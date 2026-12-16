@@ -36,6 +36,9 @@ pub async fn en_tetes(State(etat): State<Etat>, requete: Request, suite: Next) -
         .is_some_and(|v| v.starts_with("text/html"));
     let cache = if chemin.starts_with("/api/") {
         "no-store"
+    } else if chemin.starts_with("/cartes/") && chemin != "/cartes/manifeste.json" {
+        // D1118 : une tuile de carte change rarement (une reprise des Cartes) : une heure de cache.
+        "public, max-age=3600"
     } else if chemin.starts_with("/assets/") && !est_html {
         // Les fichiers de /assets/ portent une empreinte dans leur nom : cache long sans risque.
         "public, max-age=31536000, immutable"

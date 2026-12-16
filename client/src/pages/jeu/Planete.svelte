@@ -55,6 +55,19 @@
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { fondDe, tuilesDe } from '../../lib/images-carte';
+  import {
+    adresseFond,
+    adresseTuile,
+    aSesCalques,
+    CALQUES,
+    chargerManifeste,
+    etatEau,
+    GRILLES,
+    imageCarte,
+    quandUneImageArrive,
+    resolutionPour,
+    type Calque,
+  } from '../../lib/tuiles';
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import Repere from '../../lib/Repere.svelte';
@@ -948,6 +961,109 @@
     return im.complete && im.naturalWidth > 0 ? im : null;
   }
 
+  // D1118 : les cartes rendues au K421, en calques, quand le serveur les a.
+  let manifestePret = $state(false);
+  quandUneImageArrive(() => (arrivees += 1));
+  void chargerManifeste().then(() => (manifestePret = true));
+  const enCalques = $derived(manifestePret && aSesCalques(planete));
+  /** Le changement de marée : l'eau d'avant s'efface en 2,5 s sous la nouvelle. */
+  let eauAvant = $state<string | null>(null);
+  let fonduEau = $state(1);
+  let eauActuelle: string | null = null;
+  $effect(() => {
+    const etat = etatEau(vue.saison, vue.temps_maree);
+    if (eauActuelle === null || eauActuelle === etat) {
+      eauActuelle = etat;
+      return;
+    }
+    eauAvant = eauActuelle;
+    eauActuelle = etat;
+    const debut = performance.now();
+    let image = 0;
+    const pas = (maintenant: number) => {
+      fonduEau = Math.min(1, (maintenant - debut) / 2500);
+      if (fonduEau < 1) image = requestAnimationFrame(pas);
+      else eauAvant = null;
+    };
+    fonduEau = 0;
+    image = requestAnimationFrame(pas);
+    return () => cancelAnimationFrame(image);
+  });
+
+  /** Ce que montrent les calques : la saison, l'eau, et celle qui s'efface. */
+  interface EtatsCalques {
+    saison: string;
+    eau: string;
+    avant: string | null;
+    fondu: number;
+  }
+  function etatsCalques(): EtatsCalques {
+    const saison = vue.saison;
+    // La démonstration de l'IA (D545) : la mer monte de la mi-marée à la marée A et redescend.
+    if (presente === 'maree') return { saison, eau: etatEau(saison, 'a'), avant: etatEau(saison, 'mi'), fondu: maree };
+    // Pendant la prise en main, la mer reste à mi-marée (PROVISOIRE Q-K207).
+    if (guide) return { saison, eau: etatEau(saison, 'mi'), avant: null, fondu: 1 };
+    return { saison, eau: etatEau(saison, vue.temps_maree), avant: eauAvant, fondu: fonduEau };
+  }
+
+  /** Les images d'un morceau de carte, calque par calque, avec leur opacité ; null s'il en manque une (pas encore
+   *  chargée) : on garde alors la résolution d'en dessous plutôt qu'un morceau à moitié dessiné. */
+  function imagesCalques(e: EtatsCalques, adresseDe: (calque: Calque, etat: string) => string | null): [HTMLImageElement, number][] | null {
+    const sortie: [HTMLImageElement, number][] = [];
+    const ajouter = (calque: Calque, etat: string, alpha: number): boolean => {
+      const adresse = adresseDe(calque, etat);
+      if (adresse === null) return true;
+      const im = imageCarte(adresse);
+      if (im === null) return false;
+      sortie.push([im, alpha]);
+      return true;
+    };
+    for (const calque of CALQUES) {
+      if (calque !== 'eau') {
+        if (!ajouter(calque, e.saison, 1)) return null;
+        continue;
+      }
+      if (e.avant !== null && e.fondu < 1 && !ajouter('eau', e.avant, 1 - e.fondu)) return null;
+      if (!ajouter('eau', e.eau, e.avant !== null ? e.fondu : 1)) return null;
+    }
+    return sortie;
+  }
+
+  /** D1118 : un exemplaire de la planète en calques : le fond entier, puis de près les tuiles K42, puis K421. */
+  function dessinerCalques(ctx: CanvasRenderingContext2D, x: number, y: number, tw: number, th: number, pxParU: number, e: EtatsCalques): void {
+    const poser = (liste: [HTMLImageElement, number][], dx: number, dy: number, dw: number, dh: number) => {
+      for (const [im, alpha] of liste) {
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(im, dx, dy, dw + 0.5, dh + 0.5);
+      }
+      ctx.globalAlpha = 1;
+    };
+    const fond = imagesCalques(e, (calque, etat) => adresseFond(planete, calque, etat));
+    if (fond !== null) poser(fond, x, y, tw, th);
+    else {
+      // Le temps que le fond arrive : l'image embarquée d'avant.
+      const avant = fondDe(planete, vue.saison, false);
+      const im = avant ? image(avant) : null;
+      if (im) ctx.drawImage(im, x, y, tw + 0.5, th + 0.5);
+    }
+    const resolution = resolutionPour(pxParU);
+    if (resolution === 'fond') return;
+    for (const niveau of resolution === 'k421' ? (['k42', 'k421'] as const) : (['k42'] as const)) {
+      const { rangees, colonnes } = GRILLES[niveau];
+      const cw = tw / colonnes;
+      const ch = th / rangees;
+      for (let r = 0; r < rangees; r++) {
+        for (let c = 0; c < colonnes; c++) {
+          const tx = x + c * cw;
+          const ty = y + r * ch;
+          if (tx > largeur || ty > hauteur || tx + cw < 0 || ty + ch < 0) continue;
+          const tuile = imagesCalques(e, (calque, etat) => adresseTuile(planete, niveau, calque, etat, r, c));
+          if (tuile !== null) poser(tuile, tx, ty, cw, ch);
+        }
+      }
+    }
+  }
+
   /** Le sens de marche de la horde, en degrés (0 = vers le haut) : la horde du jeu ne bouge pas encore, elle
    *  menace ta base ; sa pointe la vise (PROVISOIRE, Q-K47). */
   const capHorde = $derived.by(() => {
@@ -994,6 +1110,8 @@
 
   $effect(() => {
     void arrivees;
+    void enCalques;
+    void fonduEau;
     if (toile === null || largeur === 0 || hauteur === 0) return;
     const finesse = Math.min(2, window.devicePixelRatio || 1);
     const w = Math.round(largeur * finesse);
@@ -1019,11 +1137,17 @@
     const adresse = fondDe(planete, saison, haute);
     const fond = adresse ? image(adresse) : null;
     const tuiles = tuilesDe(planete, saison, haute);
+    // D1118 : les calques rendus au K421 ; une planète visitée montre elle aussi sa saison et sa marée.
+    const calques = enCalques ? etatsCalques() : null;
     // Les bords sont reliés : la planète se répète autant de fois qu'il faut pour remplir l'écran.
     for (let ix = Math.floor(-x0 / tw); ix < Math.ceil((largeur - x0) / tw); ix++) {
       for (let iy = Math.floor(-y0 / th); iy < Math.ceil((hauteur - y0) / th); iy++) {
         const x = x0 + ix * tw;
         const y = y0 + iy * th;
+        if (calques !== null) {
+          dessinerCalques(ctx, x, y, tw, th, echelle * finesse, calques);
+          continue;
+        }
         if (fond) ctx.drawImage(fond, x, y, tw + 0.5, th + 0.5);
         if (!visite && presente === 'maree') {
           const adresseMontee = fondDe(planete, 'ete', true);

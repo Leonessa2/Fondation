@@ -5,6 +5,7 @@
 
 pub mod admin;
 pub mod bases;
+pub mod cartes;
 pub mod classements;
 pub mod colis;
 pub mod comptes;
@@ -225,6 +226,9 @@ pub fn application(etat: Etat) -> Router {
 
     Router::new()
         .nest("/api", api)
+        // D1118 : les cartes rendues au K421, servies seulement si `CARTES_DOSSIER` est posé.
+        .route("/cartes/manifeste.json", get(cartes::manifeste))
+        .route("/cartes/{planete}/{*chemin}", get(cartes::tuile))
         .fallback_service(interface)
         .layer(middleware::from_fn_with_state(
             etat.clone(),

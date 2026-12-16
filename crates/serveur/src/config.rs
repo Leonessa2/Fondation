@@ -59,6 +59,11 @@ pub struct Config {
     pub reperage_pct: Option<f64>,
     /// D741 : le Tiki Bar ouvert à toute heure (`TIKI_TOUJOURS_OUVERT=1`, pour les essais). Ignorée en prod.
     pub tiki_toujours_ouvert: bool,
+    /// D1118 : le dossier des cartes rendues au K421 (`CARTES_DOSSIER`), une planète par sous-dossier. Absent : le
+    /// client garde les images embarquées.
+    pub cartes_dossier: Option<PathBuf>,
+    /// D1118 : le sous-dossier des rendus dans chaque planète (`CARTES_SOUS_DOSSIER`, par défaut `k421`).
+    pub cartes_sous_dossier: String,
 }
 
 /// Version du programme, gravée à la construction de l'image (`FONDATION_VERSION`).
@@ -142,6 +147,8 @@ impl Config {
                 .and_then(|v| v.parse().ok()),
             tiki_toujours_ouvert: environnement != Environnement::Prod
                 && variable("TIKI_TOUJOURS_OUVERT").is_some_and(|v| v == "1"),
+            cartes_dossier: variable("CARTES_DOSSIER").map(PathBuf::from),
+            cartes_sous_dossier: variable("CARTES_SOUS_DOSSIER").unwrap_or_else(|| "k421".into()),
         })
     }
 
@@ -168,6 +175,8 @@ impl Config {
             reperage_pct: Some(100.0),
             // Les parcours ne dépendent pas de l'heure du jour.
             tiki_toujours_ouvert: true,
+            cartes_dossier: None,
+            cartes_sous_dossier: "k421".into(),
         }
     }
 }

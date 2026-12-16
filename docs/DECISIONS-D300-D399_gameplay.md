@@ -689,3 +689,42 @@ nécessaire. Il ne faut pas qu'elle puisse prendre des cubes en nombre différen
 
   Aucun ne perd de métal.
 
+**D393 · 16/12/2026 · Cap de la maquette : la Façonneuse d'abord ; moules, débouchés, peinture** (Jonathan, en réponse aux
+questions bloquantes, après le choix de poursuivre la maquette plutôt que d'intégrer) :
+- **La Façonneuse d'abord.** On fait d'abord le catalogue complet de ce que la Façonneuse peut produire. Les recettes de
+  l'Assembleuse viendront ensuite, une fois tous ces éléments connus.
+- **Les formes et les moules.** La Fonderie sort toutes les formes de base de shapez2 (rond, carré, étoile, moulin) en plus du
+  lingot. Certaines formes sont plus efficaces que d'autres pour une pièce donnée (par exemple, le rond pour les engrenages).
+- **L'origine des moules.** Très peu s'achètent. D'autres se trouvent en ramassant des épaves et d'autres choses sur la carte.
+  Les Workers avancés en fabriquent à l'Assembleuse. Le but : que chaque Worker vive une expérience différente.
+- **Les débouchés du stock.**
+  - remplir le plus vite possible les commandes publiques de la Capitale (une course) ;
+  - vendre aux traders, qui revendent dans leur boutique ;
+  - passer des annonces pour vendre ;
+  - s'en servir pour produire des machines plus complexes.
+- **La peinture** sert aux commandes des marques, et aux recettes qui demandent une couleur précise (exemple : rouleau de câble
+  électrique bleu ou rouge pour l'électricité). On la garde.
+- **Questions closes ou caduques** : Q-ING25, 30, 32, 35, 36, 38, 46, 47, 48 et 49 (Fraiseuse, Trieur, Rogneuses, tôle, tuyaux et
+  poutres n'existent plus) ; Q-ING53 et 58 (moules), Q-ING55 et 59 (peinture et émail gardés), Q-ING57 (produits : le catalogue
+  de la Façonneuse d'abord).
+
+**D394 · 16/12/2026 · Catalogue de la Façonneuse : une pièce optimale par moule** (Jonathan : « tu peux le développer encore pour
+qu'on ait au moins une pièce dans chaque forme de moule qui soit optimale ? ») :
+- **La règle des matrices.** La Formeuse presse d'abord les cubes qui tombent dans l'empreinte de sa matrice, puis les plus
+  hauts. La pièce garde la forme de ses cubes. Des cubes ronds font un engrenage rond ; des cubes carrés font un engrenage
+  carré, que la sortie refuse. Chaque moule a donc ses pièces faciles.
+
+  | Moule | Pièces où il est le meilleur départ |
+  |---|---|
+  | Lingot | plaque, barre, fil, câbles bleu et rouge, poutre 8 × 1 × 2 (nouvelle), vis |
+  | Rond | disque, demi-disque, engrenage (revu : un disque et 4 dents, 12 cubes), rouleaux de câble bleu et rouge (nouveaux) |
+  | Carré | écrou (nouveau : 8 secteurs carrés × 1) ; sans ce moule, une Formeuse Gen. 1 en tire un du lingot, avec 50 % de perte |
+  | Étoile | croisillon (nouveau : 4 branches × 2, deux par coulée, rien de perdu) |
+  | Moulin | hélice |
+
+- **Ce qui disparaît.** Le disque et l'engrenage tirés du lingot par la Formeuse : leurs cubes carrés en font un écrou ou un
+  engrenage carré. Les exemples disques_forme1, disques_forme2 et engrenages_forme sont retirés.
+- **Les montages.** Un par nouvelle pièce : cables_bleus, cables_rouges, poutres, rouleaux_bleus, rouleaux_rouges, ecrous,
+  ecrous_forme et croisillons. L'engrenage est refait. Les 25 montages vont au bout.
+- **Toujours provisoires** (Q-ING63) : les noms, les tailles et les temps des nouvelles pièces.
+
