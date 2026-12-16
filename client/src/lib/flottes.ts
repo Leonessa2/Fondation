@@ -379,7 +379,9 @@ export function refusDepart(flotte: Flotte): string | null {
     if (c.cpuFourni < c.cpu) return 'cpu_insuffisant';
   }
   const { masse, portance } = masseFlotte(flotte);
-  return masse > portance + 1e-6 ? 'trop_lourd' : null;
+  if (masse > portance + 1e-6) return 'trop_lourd';
+  // D1129 : à sec, elle ne part pas.
+  return moteurs(flotte).length > 0 && aSec(flotte) ? 'a_sec' : null;
 }
 
 /** D332 : les véhicules de la flotte qui portent une cuve, et combien sont pleines (une cuve pleine = un largage). */
@@ -494,14 +496,15 @@ export function carburantTropFort(flotte: Flotte) {
   return jeu.catalogue!.flottes.vitesse.carburant.find((c) => c.niveau_min > niveau && (flotte.soute[c.objet] ?? 0) > 0) ?? null;
 }
 
-/** D976 : vrai si la flotte roule à sec (après la prise en main, sans carburant au Réservoir). */
+/** D976 : vrai si la flotte est à sec (après la prise en main, sans carburant au Réservoir) ; D1129 : elle ne bouge plus. */
 export function aSec(flotte: Flotte): boolean {
   return (jeu.vue?.etat.tutoriel ?? TUTO.LIBRE) >= TUTO.LIBRE && carburantUtilisable(flotte) === null;
 }
 
 /** La vitesse de route de la flotte en km/h (D671) : le plus lent, ralenti par ses dégâts et sa
- * charge jusqu'au plancher. D976 : à sec, sec_pct % de cette vitesse. Sans l'équipage. */
-export function vitesseRoute(flotte: Flotte, sec = aSec(flotte)): number {
+ * charge jusqu'au plancher. D1129 : à sec, elle ne roule plus du tout (la vitesse montrée reste celle du plein). Sans
+ * l'équipage. */
+export function vitesseRoute(flotte: Flotte): number {
   const r = jeu.catalogue!.flottes.vitesse;
   const plancher = r.plancher_pct / 100;
   const max = souteMax(flotte);
@@ -515,7 +518,7 @@ export function vitesseRoute(flotte: Flotte, sec = aSec(flotte)): number {
       return caracteristiques(v).vitesse * Math.max(plancher, etat * facteurCharge);
     }),
   );
-  return sec ? (lente * r.sec_pct) / 100 : lente;
+  return lente;
 }
 
 /** Ce que la flotte peut parcourir avec son carburant (D671), en km. */

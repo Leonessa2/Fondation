@@ -89,3 +89,29 @@ montrer l'entrée depuis l'Entrepôt ni la sortie vers l'Entrepôt, juste des ta
   - usure des surfaces (tôles, sol) ;
   - deux conduites descendent du plafond sur la cage du four ;
   - pendant que le rendu se prépare, un écran sombre « Préparation du rendu… » remplace l'ancienne scène 2D.
+
+**D1204 · 16/12/2026 · Autocritique du poste de coulée et corrections** (Jonathan : « fais une autocritique de tes graphismes et
+améliore ») — maquette v33, version 1797429392-defd :
+- **Matières** : tout avait le même aspect « plastique bleu ». Les métaux reflètent maintenant la halle selon l'angle :
+  - cuivre des bobines ;
+  - acier sombre des structures ;
+  - chrome des vérins ;
+  - bras peint en ambre.
+- **Lumière** : elle venait plate d'un seul côté. Des projecteurs au plafond éclairent chaque poste, avec des faisceaux légers dans
+  l'air, et la lumière générale a été baissée pour le contraste.
+- **Sol** : les carreaux faisaient « jeu vidéo ». Le sol est fait de tôles 2 × 1 de teintes variées, avec un caillebotis sous les
+  machines et de fines bandes de sécurité rayées autour.
+- **Mur** : il répétait le même écran. Il a maintenant :
+  - des panneaux de teintes variées, avec un joint ;
+  - des grilles d'aération ;
+  - un écran un panneau sur trois et des voyants ;
+  - une conduite basse.
+- **Four** : il ressemblait à un radiateur à ressort. Les bobines ont des entretoises isolantes et le four a des vérins de
+  basculement. Le bain a une croûte qui flotte et des bords plus sombres. Le pupitre a un vrai écran (courbe, jauges).
+- **Bras** : il ressemblait à une lampe de bureau. C'est maintenant un bras industriel peint ambre, plus épais, avec ses moteurs
+  d'articulation en travers et un câble.
+- **Produits** : le minerai est fait de pierres irrégulières et pailletées, et non plus de cubes. Les coulées sont en acier sombre,
+  et non plus roses. Le jet de métal est plus épais.
+- **Tapis** : les chevrons sont plus discrets et des rouleaux sont visibles sur les flancs.
+- **Cadrage** : il est resserré sur les machines (moins de sol vide).
+- **Calcul** : rendu à 1,3 fois puis réduit, scène à 30 images par seconde.

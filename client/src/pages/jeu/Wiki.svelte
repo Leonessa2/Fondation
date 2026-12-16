@@ -520,8 +520,10 @@
     <p class="note">
       <b>Carburant, Réservoir et Cuve</b> (D976) : une flotte consomme du carburant pour rouler,
       {nombre(c.flottes.vitesse.carburant[0]?.kg_km ?? 0, 3)} kg par km et par véhicule qui roule ou vole ; il se brûle au départ
-      (ce qui n'est pas parcouru revient à l'arrêt). <b>À sec</b>, elle roule à {nombre(c.flottes.vitesse.sec_pct)} % de sa vitesse :
-      elle n'est jamais bloquée. Rien ne se brûle pendant la prise en main. Les liquides (eau, carburant) d'une flotte sont dans
+      (ce qui n'est pas parcouru revient à l'arrêt). <b>À sec</b> (D1129), elle ne bouge plus : sans assez de carburant pour tout le trajet, elle ne
+      part pas ; elle agit encore là où elle est. On lui fait le plein (la Cuve de la base, ou en Métropole directement dans son
+      Réservoir), ou on la fait remorquer jusqu'à la base ({nombre(c.flottes.regles.remorquage_tx)} TX) : remorquée à sec, son
+      colon gagne le haut fait Galérien. Rien ne se brûle pendant la prise en main. Les liquides (eau, carburant) d'une flotte sont dans
       son <b>Réservoir</b>, pas dans la soute : chaque châssis a un réservoir de bord (500 kg ; le Ravitailleur 4 000 kg), et
       l'équipement Réservoir (AstroCasse) en ajoute {nombre(c.flottes.equipement.find((e) => e.id === 'veh_reservoir')?.reservoir_kg ?? 0)}.
       Décharger la flotte à la base laisse le Réservoir à bord ; au Quai, « Remplir à la Cuve » et « Vider dans la Cuve ».
@@ -1155,7 +1157,7 @@
       et la <b>consommation</b> chaque jour : on avance le plus que la base peut tirer en une journée, et le lendemain le trop-perçu est
       déduit de la nouvelle avance. Sans de quoi payer l’avance, le réseau est coupé ; à la fin de l’abonnement, le trop-perçu est rendu.
       Produire soi-même revient bien moins cher, mais il faut régler et ravitailler la Centrale. Quand la Capitale ne produit pas assez pour
-      tout le monde, elle <b>déleste</b> : chaque abonné ne reçoit plus qu’une part de son réseau (et ne paie que ce qu’il consomme).
+      tout le monde, elle <b>déleste</b> : chaque abonné ne reçoit plus qu’une part de son réseau (et ne paie que ce qu’il consomme). Un <b>Blackout</b> (D811) fait tomber ses réseaux quelques heures (les abonnés restent servis) ; la météo l’annonce au Canal Radio la veille (D1130).
       <b>Programme d’aide aux nouveaux colons</b> (D875, D876) : dès la prise en main, la Centrale se branche sur l’électricité et l’eau de
       la Capitale, sans abonnement ni facture, jusqu’au palier de points voté au Parlement à chaque saison (500, 1 000, 1 500 = Major ou
       3 000 points ; 1 500 tant que rien n’est voté). Le colon qui l’atteint est prévenu par le Canal radio ; {nombre(c.capitale.regles_reseaux.preavis_aide_s / 3600)} h plus tard, il

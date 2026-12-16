@@ -468,6 +468,8 @@ mod tests_embuscade {
                 .insert(eq.into(), [(objet.to_string(), n)].into());
         }
         let mut f = Flotte::vide(e.position(d));
+        // D1129 : à sec, une flotte ne part pas.
+        f.soute.insert("carburant".into(), 200.0);
         f.vaisseaux.push(v);
         f.soute.insert("munitions_magique".into(), 1_000.0);
         e.flottes = vec![f];
@@ -599,6 +601,8 @@ mod tests {
         etat.tutoriel = TUTO_LIBRE;
         let chez_lui = etat.position(d);
         let mut f = Flotte::vide(chez_lui);
+        // D1129 : à sec, une flotte ne part pas.
+        f.soute.insert("carburant".into(), 200.0);
         for _ in 0..3 {
             f.vaisseaux.push(buggy(d, tourelles));
         }

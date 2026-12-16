@@ -56,6 +56,18 @@ pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
             );
         }
     }
+    // D1130 : la météo annonce le Blackout la veille (24 h avant son début).
+    if maintenant > depuis && etat.tutoriel >= crate::etat::TUTO_LIBRE {
+        let veille = 86_400;
+        for (debut, fin) in crate::reseaux::blackouts_entre(d, depuis + veille, maintenant + veille)
+        {
+            crate::journal::noter(
+                etat,
+                debut - veille,
+                crate::journal::Evenement::BlackoutAnnonce { debut, fin },
+            );
+        }
+    }
     // Le Blackout (D811) : le Canal Radio annonce le dernier qui a commencé.
     if maintenant > depuis && etat.tutoriel >= crate::etat::TUTO_LIBRE {
         if let Some(&(debut, fin)) = crate::reseaux::blackouts_entre(d, depuis, maintenant).last() {

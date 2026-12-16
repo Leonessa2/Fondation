@@ -75,9 +75,6 @@ pub struct Plein {
 pub struct ReglesVitesse {
     /// La vitesse la plus basse, en % de la normale (à 100 % de dégâts et soute pleine).
     pub plancher_pct: f64,
-    /// D976 (Jonathan, 14/12 : « les flottes consomment du carburant pour se déplacer ») : à sec, la flotte roule à ce %
-    /// de sa vitesse (jamais bloquée).
-    pub sec_pct: f64,
     /// Ce que coûte une soute pleine, en % de la vitesse.
     pub charge_pct: f64,
     #[serde(rename = "carburant")]
@@ -1168,6 +1165,30 @@ pub fn preparer(
     but: Point,
     maintenant: i64,
 ) -> Option<Trajet> {
+    preparer_avec(d, etat, flotte, but, maintenant, true)
+}
+
+/// D1129 : vrai si la flotte pourrait faire ce trajet, mais n'a pas assez de carburant pour aller jusqu'au bout.
+pub fn a_sec_pour(
+    d: &Donnees,
+    etat: &EtatBase,
+    flotte: usize,
+    but: Point,
+    maintenant: i64,
+) -> bool {
+    preparer_avec(d, etat, flotte, but, maintenant, true).is_none()
+        && preparer_avec(d, etat, flotte, but, maintenant, false).is_some()
+}
+
+/// Le trajet ; `carburant` : D1129, sans assez de carburant pour tout le trajet (hors prise en main), pas de trajet.
+fn preparer_avec(
+    d: &Donnees,
+    etat: &EtatBase,
+    flotte: usize,
+    but: Point,
+    maintenant: i64,
+    carburant: bool,
+) -> Option<Trajet> {
     let numero = flotte;
     let flotte = etat.flottes.get(flotte)?;
     if flotte.vaisseaux.is_empty() || !flotte.prete(d) || !but.iter().all(|c| c.is_finite()) {
@@ -1224,6 +1245,15 @@ pub fn preparer(
         )
     };
     let mut trajet = minuter(points);
+    // D1129 : à sec, elle ne part pas ; le carburant doit couvrir tout le trajet.
+    if carburant && libre && !flotte.moteurs(d).is_empty() {
+        let longueur = trajets::longueur(&trajet.points);
+        let couvert = trajet.carburant.as_ref().map_or(0.0, |p| p.distance_u);
+        // Rester sur place ne demande rien.
+        if longueur > 1e-6 && couvert < longueur - 1e-6 {
+            return None;
+        }
+    }
     if !air && libre {
         // D299 : à chaque changement de marée (et de saison) en route, la suite se recalcule sur la nouvelle carte ;
         // si la mer a tout coupé, la flotte s'arrête (D695).
@@ -1263,15 +1293,10 @@ fn minuter(
     let navigateur = equipe
         .iter()
         .find(|e| e.competence == crate::equipage::Competence::Navigation);
-    // D976 : le carburant fait rouler la flotte ; il se brûle au km tant qu'il en reste, puis elle roule à sec, plus
-    // lentement. Pas pendant la prise en main.
+    // D976 : le carburant fait rouler la flotte ; il se brûle au km. Pas pendant la prise en main. D1129 : sans assez de
+    // carburant, `preparer` ne donne pas de trajet (la vitesse ne change plus).
     let km_par_u = d.flottes.regles.km_par_u;
     let compte = etat.tutoriel >= TUTO_LIBRE;
-    let sec = if compte {
-        d.flottes.vitesse.sec_pct / 100.0
-    } else {
-        1.0
-    };
     let carburant = flotte.carburant_utilisable(d).filter(|_| compte).map(|c| {
         let par_u = c.kg_km * km_par_u * flotte.moteurs(d).len() as f64;
         let stock = flotte.soute.get(&c.objet).copied().unwrap_or(0.0);
@@ -1293,7 +1318,7 @@ fn minuter(
     for _ in 0..4 {
         let nav = navigateur.is_some() && t < tient;
         let plein = carburant.as_ref().is_some_and(|(_, portee, _)| x < *portee);
-        let v = normale * if nav { bonus_nav } else { 1.0 } * if plein { 1.0 } else { sec };
+        let v = normale * if nav { bonus_nav } else { 1.0 };
         let mut pas = (longueur - x) / v;
         if nav {
             pas = pas.min(tient - t);

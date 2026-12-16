@@ -75,6 +75,14 @@ pub enum Evenement {
         fin: i64,
         abonne: bool,
     },
+    /// D1130 (Jonathan, 16/12, Q-K86 : « si cause météo, Blackout annoncé la veille ») : l'orage de demain fera tomber
+    /// les réseaux de la Capitale de `debut` à `fin`.
+    BlackoutAnnonce {
+        #[ts(type = "number")]
+        debut: i64,
+        #[ts(type = "number")]
+        fin: i64,
+    },
     /// La facture du jour d'un réseau de la Capitale (D860) : ce qui a été consommé et ce qu'il coûte (taxe
     /// comprise), le trop-perçu rendu sur l'avance de la veille, l'avance du jour qui vient. `coupe` : le
     /// colon n'avait pas de quoi payer l'avance, le réseau est coupé ; `fin` : l'abonnement a pris fin.

@@ -816,6 +816,8 @@ pub enum Refus {
     PriseParLaMaree,
     /// La flotte n'est pas prise par la marée : rien à remorquer.
     PasPrise,
+    /// D1129 : pas assez de carburant pour tout le trajet : ravitailler la flotte, ou la faire remorquer.
+    ASec,
     MissionTropDure,
     MissionDejaFaite,
     FlotteMixte,
@@ -2558,8 +2560,14 @@ fn appliquer(
             {
                 return Err(Refus::PriseParLaMaree);
             }
-            let mut trajet = flottes::preparer(d, etat, *flotte, [*x, *y], maintenant)
-                .ok_or(Refus::LieuInaccessible)?;
+            let mut trajet = match flottes::preparer(d, etat, *flotte, [*x, *y], maintenant) {
+                Some(t) => t,
+                // D1129 : à sec, elle ne part pas.
+                None if flottes::a_sec_pour(d, etat, *flotte, [*x, *y], maintenant) => {
+                    return Err(Refus::ASec)
+                }
+                None => return Err(Refus::LieuInaccessible),
+            };
             match etat.tutoriel {
                 TUTO_ALLER_MISSION => etat.tutoriel = TUTO_EN_ROUTE_MISSION,
                 TUTO_PARTIR_LIVRER => {
@@ -3012,8 +3020,14 @@ fn appliquer(
                 .get(*flotte)
                 .filter(|f| !f.vaisseaux.is_empty())
                 .ok_or(Refus::EmplacementVide)?;
-            if f.prise_par_la_maree(d, etat.tutoriel, &etat.ruptures, maintenant)
-                .is_none()
+            // D1129 : prise par la marée, ou à sec (pas assez de carburant pour rentrer).
+            let prise = f
+                .prise_par_la_maree(d, etat.tutoriel, &etat.ruptures, maintenant)
+                .is_some();
+            if !prise
+                && (f.trajet.is_some()
+                    || f.est_a(d, base)
+                    || !flottes::a_sec_pour(d, etat, *flotte, base, maintenant))
             {
                 return Err(Refus::PasPrise);
             }
@@ -3025,6 +3039,10 @@ fn appliquer(
             let f = &mut etat.flottes[*flotte];
             f.arreter(maintenant);
             f.position = base;
+            // D1129 (Jonathan, Q-K188 : « Galérien automatique pour une flotte bloquée ») : à sec, remorquée.
+            if !prise {
+                crate::capitale::accorder(d, etat, "galerien", maintenant);
+            }
             Ok(())
         }
         Action::ReparerVehicules { flotte } => {
@@ -4910,8 +4928,14 @@ mod tests {
         etat.flottes.push(flotte);
         let n = etat.flottes.len() - 1;
         let but = d.carte.villes["port_selene"];
+        // D1129 : le trajet se mesure le réservoir plein (à sec, elle ne part pas).
         let duree = |etat: &EtatBase| {
-            let t = flottes::preparer(d, etat, n, but, T0).unwrap();
+            let mut e = etat.clone();
+            e.flottes[n]
+                .soute
+                .entry("carburant".into())
+                .or_insert(1000.0);
+            let t = flottes::preparer(d, &e, n, but, T0).unwrap();
             (t.arrivee - t.depart) as f64
         };
         let normale = duree(&etat);
@@ -4924,11 +4948,17 @@ mod tests {
             "{abimee} {normale}"
         );
         etat.flottes[n].vaisseaux[0].degats_pct = 0.0;
-        // D976 : sans carburant, la flotte roule à sec (sec_pct) ; avec, à sa vitesse, et il se brûle au départ.
-        let sec = d.flottes.vitesse.sec_pct / 100.0;
+        // D1129 : sans carburant, la flotte ne part pas ; avec, à sa vitesse, et il se brûle au départ.
+        assert!(!etat.flottes[n].soute.contains_key("carburant"));
+        let aller = Action::Deplacer {
+            flotte: n,
+            x: but[0],
+            y: but[1],
+        };
+        assert_eq!(jouer(&mut etat.clone(), &aller, T0), Err(Refus::ASec));
         etat.flottes[n].soute.insert("carburant".into(), 1000.0);
         let pleine = duree(&etat);
-        assert!(pleine < normale * (sec + 0.15), "{pleine} {normale}");
+        assert!((pleine - normale).abs() <= 2.0, "{pleine} {normale}");
         jouer(
             &mut etat,
             &Action::Deplacer {
@@ -4947,10 +4977,13 @@ mod tests {
         jouer(&mut etat, &Action::Arreter { flotte: n }, milieu).unwrap();
         let rendu = etat.flottes[n].soute["carburant"] - (1000.0 - brule);
         assert!((rendu - brule / 2.0).abs() < brule * 0.1, "{rendu} {brule}");
-        // Le réservoir vide, elle roule de nouveau à sec.
+        // Le réservoir vide, loin de la base : elle ne peut plus rentrer ; le remorquage la ramène.
         etat.flottes[n].soute.remove("carburant");
-        etat.flottes[n].position = etat.position(d);
-        assert_eq!(duree(&etat), normale);
+        assert!(flottes::preparer(d, &etat, n, etat.position(d), milieu).is_none());
+        let tx = etat.tx;
+        jouer(&mut etat, &Action::Remorquer { flotte: n }, milieu + 10).unwrap();
+        assert_eq!(etat.tx, tx - d.flottes.regles.remorquage_tx);
+        assert!(etat.flottes[n].est_a(d, etat.position(d)));
     }
 
     /// D976 : la Cuve de l'Entrepôt (les liquides) et le Réservoir des flottes.
@@ -5125,6 +5158,8 @@ mod tests {
         etat.tutoriel = TUTO_FINI;
         let base = etat.position(d);
         let mut flotte = Flotte::vide(base);
+        // D1129 : à sec, une flotte ne part pas.
+        flotte.soute.insert("carburant".into(), 200.0);
         flotte.vaisseaux.push(Vaisseau::d_usine(d, "maraudeur"));
         etat.flottes.push(flotte);
         let n = etat.flottes.len() - 1;
@@ -5186,6 +5221,8 @@ mod tests {
             .collect();
         for _ in &buts {
             let mut flotte = Flotte::vide(base);
+            // D1129 : à sec, une flotte ne part pas.
+            flotte.soute.insert("carburant".into(), 200.0);
             flotte.vaisseaux.push(Vaisseau::d_usine(d, "maraudeur"));
             etat.flottes.push(flotte);
         }
@@ -5808,6 +5845,8 @@ mod tests {
         let mut etat = base();
         etat.tutoriel = TUTO_LIBRE;
         let mut flotte = Flotte::vide(etat.position(d));
+        // D1129 : à sec, une flotte ne part pas.
+        flotte.soute.insert("carburant".into(), 200.0);
         for _ in 0..3 {
             let mut v = Vaisseau::d_usine(d, "buggy");
             // Un androïde de plus au poste de bord : de quoi piloter les tourelles.

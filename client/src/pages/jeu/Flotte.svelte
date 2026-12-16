@@ -311,7 +311,7 @@
         {@render jauge(tv.stock, `${nombre(soute(flotte))} / ${poids(souteMax(flotte))}`, place)}
         {@render jauge(t.reservoir, `${nombre(liquides(flotte))} / ${poids(reservoirMax(flotte))}`, ratio(liquides(flotte), reservoirMax(flotte)), sec ? '#ffb347' : '#43d1ff')}
         <p class="vitesse"><span>{tv.vitesse}</span><b>{remplir(t.kmh, { n: nombre(vitesseFlotte * (1 + gain / 100)) })}</b>{#if gain > 0}<em class="gain" title={textes.jeu.equipage.effets.navigation.replace('{pct}', nombre(gain, 1))}>+{nombre((vitesseFlotte * gain) / 100)}</em>{/if}</p>
-        {#if libre && !sec && vitesseRoute(flotte, false) < vitesseNeuve - 0.5}
+        {#if libre && !sec && vitesseRoute(flotte) < vitesseNeuve - 0.5}
           <p class="note lente">{remplir(t.vitesse_reduite, { n: nombre(vitesseNeuve) })}</p>
         {/if}
       </div>
@@ -326,7 +326,7 @@
             {:else if tropFort}
               <span>{remplir(t.reservoir_niveau, { nom: nomObjet(tropFort.objet), n: tropFort.niveau_min })}</span>
             {:else}
-              <span>{remplir(sec ? t.reservoir_vide : t.reservoir_tuto, { pct: nombre(jeu.catalogue!.flottes.vitesse.sec_pct) })}</span>
+              <span>{sec ? t.reservoir_vide : t.reservoir_tuto}</span>
             {/if}
           </div>
         </div>
@@ -398,7 +398,8 @@
             {t.arreter}
           </button>
         {/if}
-        {#if prise}
+        {#if prise || (sec && !aLaBase && !flotte.trajet)}
+          <!-- D1129 : prise par la marée, ou à sec loin de la base : le remorquage la ramène. -->
           <button
             class="btn sm plein"
             disabled={jeu.occupe}

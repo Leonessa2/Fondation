@@ -459,6 +459,14 @@ export function lire(vue: VueBase, m: Message): Ligne {
         remplir(q.abonne ? tj.blackout_abonne : tj.blackout, { duree: dureeJeuReel(Math.max(0, q.fin - m.instant)) }),
         { chemin: '/capitale/reseaux', libelle: tj.blackout_source },
       );
+    case 'blackout_annonce':
+      // D1130 : la météo annonce l'orage qui fera tomber les réseaux de la Capitale, la veille.
+      return ligne(
+        tj.blackout_source,
+        'alerte',
+        remplir(tj.blackout_annonce, { dans: dureeJeuReel(Math.max(0, q.debut - m.instant)), duree: dureeJeuReel(q.fin - q.debut) }),
+        { chemin: '/capitale/reseaux', libelle: tj.blackout_source },
+      );
     case 'fin_aide_nouveaux':
       // D876 : le palier voté au Parlement est atteint ; la Capitale prévient la fin de ses réseaux offerts.
       return ligne(

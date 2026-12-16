@@ -229,6 +229,8 @@ mod tests {
         let mut e = EtatBase::neuve_avec(d, 0);
         e.tutoriel = TUTO_FINI;
         let mut f = Flotte::vide(e.position(d));
+        // D1129 : à sec, une flotte ne part pas.
+        f.soute.insert("carburant".into(), 200.0);
         f.vaisseaux.push(buggy(d, tourelles));
         f.vaisseaux.push(buggy(d, tourelles));
         f.soute.insert("munitions_magique".into(), 1_000.0);

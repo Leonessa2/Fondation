@@ -784,6 +784,8 @@ mod tests {
         let mut etat = EtatBase::neuve(t0);
         etat.tutoriel = TUTO_LIBRE;
         let mut flotte = Flotte::vide(etat.position(d));
+        // D1129 : à sec, une flotte ne part pas.
+        flotte.soute.insert("carburant".into(), 200.0);
         flotte.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
         etat.flottes.push(flotte);
         let base = etat.position(d);

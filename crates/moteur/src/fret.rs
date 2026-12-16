@@ -1375,6 +1375,8 @@ mod tests {
         etat.tx = 1_000;
         let base = etat.position(d);
         let mut f = crate::flottes::Flotte::vide(base);
+        // D1129 : à sec, une flotte ne part pas.
+        f.soute.insert("carburant".into(), 200.0);
         f.vaisseaux
             .push(crate::flottes::Vaisseau::d_usine(d, "buggy"));
         etat.flottes.push(f);

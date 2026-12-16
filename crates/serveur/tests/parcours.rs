@@ -808,6 +808,8 @@ async fn un_point_d_interet_public_se_recupere(base: PgPool) {
     let (id_helia, mut etat_helia) = lire("Avant-poste de Helia").await;
     etat_helia.tutoriel = TUTO_LIBRE;
     let mut flotte = Flotte::vide(ici);
+    // D1129 : à sec, une flotte ne part pas.
+    flotte.soute.insert("carburant".into(), 200.0);
     flotte.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
     etat_helia.flottes = vec![flotte];
     ecrire(id_helia, etat_helia).await;
@@ -914,6 +916,8 @@ async fn le_butin_d_un_evenement_public_va_au_premier(base: PgPool) {
         etat.tutoriel = TUTO_LIBRE;
         etat.calcule_le = heure;
         let mut flotte = Flotte::vide(butin.point);
+        // D1129 : à sec, une flotte ne part pas.
+        flotte.soute.insert("carburant".into(), 200.0);
         flotte.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
         etat.flottes = vec![flotte];
         sqlx::query("update bases set etat = $2::jsonb, decalage_s = $3 where id = $1")
@@ -989,6 +993,8 @@ async fn le_camp_de_marche_noir_se_denonce_une_fois(base: PgPool) {
         })
         .expect("un camp dans les jours qui viennent");
     let mut ids = Vec::new();
+    // D1129 : sa flotte rapatriée (prise au camp, sa soute perdue) est à sec : elle ne bouge plus que sur place.
+    let mut chez = [0.0, 0.0];
     for nom in ["Avant-poste de Helia", "Avant-poste de Varek"] {
         let (id, texte): (uuid::Uuid, String) =
             sqlx::query_as("select id, etat::text from bases where nom = $1")
@@ -1000,7 +1006,10 @@ async fn le_camp_de_marche_noir_se_denonce_une_fois(base: PgPool) {
         etat.tutoriel = TUTO_LIBRE;
         etat.calcule_le = heure;
         etat.tx = 5_000;
+        chez = etat.position(d);
         let mut flotte = Flotte::vide(camp.point);
+        // D1129 : à sec, une flotte ne part pas.
+        flotte.soute.insert("carburant".into(), 200.0);
         flotte.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
         etat.flottes = vec![flotte];
         moteur::marche_noir::reperer(d, &mut etat, heure, heure + 1);
@@ -1060,7 +1069,7 @@ async fn le_camp_de_marche_noir_se_denonce_une_fois(base: PgPool) {
         .appel(
             Method::POST,
             "/api/base/action",
-            Some(json!({ "type": "deplacer", "flotte": 0, "x": d.carte.base[0], "y": d.carte.base[1] })),
+            Some(json!({ "type": "deplacer", "flotte": 0, "x": chez[0], "y": chez[1] })),
             Some(&varek),
         )
         .await;
@@ -1925,6 +1934,8 @@ async fn un_raid_entre_planetes_pille_et_met_une_prime(base: PgPool) {
     let raiders = |ville: &str| {
         let d = moteur::donnees::donnees();
         let mut f = Flotte::vide([0.0, 0.0]);
+        // D1129 : à sec, une flotte ne part pas.
+        f.soute.insert("carburant".into(), 200.0);
         f.soute.insert("munitions_magique".into(), 100.0);
         for _ in 0..3 {
             let mut v = Vaisseau::d_usine(d, "buggy");
@@ -2250,6 +2261,8 @@ async fn un_pillard_intercepte_en_route_rapporte_sa_prime(base: PgPool) {
             major(e);
             let chez_lui = e.position(moteur::donnees::donnees());
             let mut f = Flotte::vide(chez_lui);
+            // D1129 : à sec, une flotte ne part pas.
+            f.soute.insert("carburant".into(), 200.0);
             f.soute.insert("munitions_magique".into(), 100.0);
             for _ in 0..3 {
                 f.vaisseaux.push(buggy(3.0));
@@ -2264,6 +2277,8 @@ async fn un_pillard_intercepte_en_route_rapporte_sa_prime(base: PgPool) {
         Box::new(|e: &mut EtatBase| {
             major(e);
             let mut f = Flotte::vide([0.0, 0.0]);
+            // D1129 : à sec, une flotte ne part pas.
+            f.soute.insert("carburant".into(), 200.0);
             f.soute.insert("munitions_magique".into(), 100.0);
             f.vaisseaux.push(buggy(1.0));
             f.saut = Some(Saut {
@@ -2524,6 +2539,8 @@ async fn une_flotte_en_couverture_defend_la_voisine(base: PgPool) {
             major(e);
             let chez_lui = e.position(moteur::donnees::donnees());
             let mut f = Flotte::vide(chez_lui);
+            // D1129 : à sec, une flotte ne part pas.
+            f.soute.insert("carburant".into(), 200.0);
             f.soute.insert("munitions_magique".into(), 100.0);
             for _ in 0..3 {
                 f.vaisseaux.push(buggy(3.0));
@@ -2545,6 +2562,8 @@ async fn une_flotte_en_couverture_defend_la_voisine(base: PgPool) {
         Box::new(|e: &mut EtatBase| {
             major(e);
             let mut f = Flotte::vide([0.0, 0.0]);
+            // D1129 : à sec, une flotte ne part pas.
+            f.soute.insert("carburant".into(), 200.0);
             f.soute.insert("munitions_magique".into(), 100.0);
             f.vaisseaux.push(buggy(1.0));
             f.saut = Some(Saut {
@@ -2750,6 +2769,8 @@ async fn l_embuscade_engage_le_pillard_qui_passe(base: PgPool) {
             major(e);
             let chez_lui = e.position(moteur::donnees::donnees());
             let mut f = Flotte::vide(chez_lui);
+            // D1129 : à sec, une flotte ne part pas.
+            f.soute.insert("carburant".into(), 200.0);
             f.soute.insert("munitions_magique".into(), 100.0);
             for _ in 0..3 {
                 f.vaisseaux.push(buggy(3.0));
@@ -2763,6 +2784,8 @@ async fn l_embuscade_engage_le_pillard_qui_passe(base: PgPool) {
         Box::new(|e: &mut EtatBase| {
             major(e);
             let mut f = Flotte::vide([0.0, 0.0]);
+            // D1129 : à sec, une flotte ne part pas.
+            f.soute.insert("carburant".into(), 200.0);
             f.soute.insert("munitions_magique".into(), 100.0);
             let mut radar = buggy(1.0);
             radar.equipements.push(moteur::flottes::RADAR.into());
@@ -2946,6 +2969,8 @@ async fn le_pillard_fait_demi_tour_et_seme_son_poursuivant(base: PgPool) {
             major(e);
             let chez_lui = e.position(moteur::donnees::donnees());
             let mut f = Flotte::vide(chez_lui);
+            // D1129 : à sec, une flotte ne part pas.
+            f.soute.insert("carburant".into(), 200.0);
             f.soute.insert("munitions_magique".into(), 100.0);
             for _ in 0..3 {
                 f.vaisseaux.push(buggy(3.0));
@@ -2959,6 +2984,8 @@ async fn le_pillard_fait_demi_tour_et_seme_son_poursuivant(base: PgPool) {
         Box::new(|e: &mut EtatBase| {
             major(e);
             let mut f = Flotte::vide([0.0, 0.0]);
+            // D1129 : à sec, une flotte ne part pas.
+            f.soute.insert("carburant".into(), 200.0);
             f.soute.insert("munitions_magique".into(), 100.0);
             let mut radar = buggy(1.0);
             radar.equipements.push(moteur::flottes::RADAR.into());
@@ -3431,6 +3458,8 @@ async fn un_pillard_cache_ne_s_intercepte_pas(base: PgPool) {
             major(e);
             let chez_lui = e.position(moteur::donnees::donnees());
             let mut f = Flotte::vide(chez_lui);
+            // D1129 : à sec, une flotte ne part pas.
+            f.soute.insert("carburant".into(), 200.0);
             f.soute.insert("munitions_magique".into(), 100.0);
             for _ in 0..3 {
                 f.vaisseaux.push(buggy(3.0));
@@ -3444,6 +3473,8 @@ async fn un_pillard_cache_ne_s_intercepte_pas(base: PgPool) {
         Box::new(|e: &mut EtatBase| {
             major(e);
             let mut f = Flotte::vide([0.0, 0.0]);
+            // D1129 : à sec, une flotte ne part pas.
+            f.soute.insert("carburant".into(), 200.0);
             f.soute.insert("munitions_magique".into(), 100.0);
             let mut radar = buggy(1.0);
             radar.equipements.push(moteur::flottes::RADAR.into());
@@ -3512,6 +3543,8 @@ async fn un_pillard_cache_ne_s_intercepte_pas(base: PgPool) {
             // D976 : du carburant, sans quoi elle roule à sec.
             e.flottes[0].soute.insert("carburant".into(), 200.0);
             let mut guetteur = Flotte::vide(d.carte.villes["port_selene"]);
+            // D1129 : à sec, une flotte ne part pas.
+            guetteur.soute.insert("carburant".into(), 200.0);
             guetteur.vaisseaux.push(buggy(0.0));
             e.flottes.push(guetteur);
         }),
@@ -4640,6 +4673,8 @@ async fn un_train_pille_par_une_autre_planete(base: PgPool) {
                 e.batiments.get_mut(&id).unwrap().niveau = 10;
             }
             let mut f = Flotte::vide([0.0, 0.0]);
+            // D1129 : à sec, une flotte ne part pas.
+            f.soute.insert("carburant".into(), 200.0);
             f.soute.insert("munitions_magique".into(), 100.0);
             for _ in 0..3 {
                 let mut v = Vaisseau::d_usine(d, "buggy");
@@ -5224,6 +5259,8 @@ async fn la_planete_du_train_intercepte_le_pilleur(base: PgPool) {
             // D957 : une flotte lourdement armée, à sa base, pour couper la route du pilleur.
             let d = moteur::donnees::donnees();
             let mut f = Flotte::vide(e.position(d));
+            // D1129 : à sec, une flotte ne part pas.
+            f.soute.insert("carburant".into(), 200.0);
             f.soute.insert("munitions_percante".into(), 500.0);
             for _ in 0..8 {
                 let mut v = Vaisseau::d_usine(d, "buggy");
@@ -5267,6 +5304,8 @@ async fn la_planete_du_train_intercepte_le_pilleur(base: PgPool) {
                 e.batiments.get_mut(&id).unwrap().niveau = 10;
             }
             let mut f = Flotte::vide([0.0, 0.0]);
+            // D1129 : à sec, une flotte ne part pas.
+            f.soute.insert("carburant".into(), 200.0);
             f.soute.insert("munitions_magique".into(), 100.0);
             for _ in 0..3 {
                 let mut v = Vaisseau::d_usine(d, "buggy");
@@ -5518,6 +5557,8 @@ async fn un_train_de_la_capitale_se_pille(base: PgPool) {
         e.batiments.get_mut(&b).unwrap().niveau = 10;
     }
     let mut f = Flotte::vide([0.0, 0.0]);
+    // D1129 : à sec, une flotte ne part pas.
+    f.soute.insert("carburant".into(), 200.0);
     f.soute.insert("munitions_percante".into(), 500.0);
     for _ in 0..8 {
         let mut v = Vaisseau::d_usine(d, "buggy");
@@ -5655,6 +5696,8 @@ async fn flotte_a_la_base(base: &PgPool, nom: &str) {
     let d = moteur::donnees::donnees();
     let ici = etat.position(d);
     let mut f = Flotte::vide(ici);
+    // D1129 : à sec, une flotte ne part pas.
+    f.soute.insert("carburant".into(), 200.0);
     f.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
     while etat.flottes.len() < 2 {
         etat.flottes.push(Flotte::vide(ici));
@@ -5909,6 +5952,8 @@ async fn un_convoi_de_colis_se_pille(base: PgPool) {
                 e.batiments.get_mut(&b).unwrap().niveau = 10;
             }
             let mut f = Flotte::vide([0.0, 0.0]);
+            // D1129 : à sec, une flotte ne part pas.
+            f.soute.insert("carburant".into(), 200.0);
             f.soute.insert("munitions_percante".into(), 500.0);
             for _ in 0..8 {
                 let mut v = Vaisseau::d_usine(d, "buggy");

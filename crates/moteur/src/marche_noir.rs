@@ -393,6 +393,8 @@ mod tests {
         let mut etat = EtatBase::neuve(0);
         etat.tutoriel = crate::etat::TUTO_LIBRE;
         let mut flotte = crate::flottes::Flotte::vide(etat.position(d));
+        // D1129 : à sec, une flotte ne part pas.
+        flotte.soute.insert("carburant".into(), 200.0);
         flotte
             .vaisseaux
             .push(crate::flottes::Vaisseau::d_usine(d, "buggy"));
@@ -442,7 +444,7 @@ mod tests {
             .unwrap()
             .prix_tx;
         assert_eq!(avant - etat.tx, (10.0 * prix).ceil() as i64);
-        assert_eq!(etat.flottes[0].soute.get("carburant"), Some(&10.0));
+        assert_eq!(etat.flottes[0].soute.get("carburant"), Some(&210.0));
         // Ailleurs, plus d'achat possible.
         etat.flottes[0].position = [c.point[0] + 2000.0, c.point[1]];
         assert_eq!(achat(&mut etat), Err(Refus::PasSurPlace));

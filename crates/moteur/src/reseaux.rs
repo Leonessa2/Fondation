@@ -545,6 +545,12 @@ mod tests {
         assert!(r.mw > 0.0);
         assert!(r.gaz);
         assert!(r.eau_m3h > 0.0);
+        // D1130 : la veille, la météo l'annonce au Canal Radio.
+        let mut veille = EtatBase::neuve_avec(d, debut - 86_400 - 10);
+        veille.tutoriel = TUTO_FINI;
+        crate::temps::avancer_avec(d, &mut veille, debut - 86_400 + 10);
+        assert!(veille.journal.iter().any(|m| m.instant == debut - 86_400
+            && matches!(m.quoi, crate::journal::Evenement::BlackoutAnnonce { debut: b, fin: f } if b == debut && f == fin)));
     }
 
     /// D697, D860 : brancher la base au réseau soulage la Centrale ; on paie la création, l'avance du jour, puis

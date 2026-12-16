@@ -90,13 +90,13 @@ phase = 0.35
 # PROVISOIRE (Q-K68) : tous ces chiffres, et la liste des carburants (seul le carburant de LePlein pour
 # l'instant).
 # D976 (Jonathan, 14/12 : « les flottes consomment du carburant pour se déplacer ») : le carburant ne donne plus de
-# bonus, il fait rouler la flotte ; il se prend au Réservoir (les liquides de la soute) et se brûle au km. À sec, la
-# flotte roule à sec_pct % de sa vitesse : elle n'est jamais bloquée. Rien ne se brûle pendant la prise en main.
-# PROVISOIRE (Q-K176).
+# bonus, il fait rouler la flotte ; il se prend au Réservoir (les liquides de la soute) et se brûle au km. Rien ne se
+# brûle pendant la prise en main. D1129 (Jonathan, 16/12, Q-K176 : « une flotte à sec ne peut plus bouger, ni partir ni
+# rentrer ; elle doit se faire ravitailler ou dépanner, mais peut interagir avec l'élément où elle se trouve ») : sans
+# assez de carburant pour tout le trajet, elle ne part pas ; elle se fait remorquer jusqu'à la base (remorquage_tx).
 [vitesse]
 plancher_pct = 75.0
 charge_pct = 15.0
-sec_pct = 50.0
 
 [[vitesse.carburant]]
 objet = "carburant"

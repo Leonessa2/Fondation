@@ -11,11 +11,6 @@ export type ReglesVitesse = {
  */
 plancher_pct: number, 
 /**
- * D976 (Jonathan, 14/12 : « les flottes consomment du carburant pour se déplacer ») : à sec, la flotte roule à ce %
- * de sa vitesse (jamais bloquée).
- */
-sec_pct: number, 
-/**
  * Ce que coûte une soute pleine, en % de la vitesse.
  */
 charge_pct: number, carburant: Array<CarburantFlotte>, };
