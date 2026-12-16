@@ -40,8 +40,12 @@ pub struct ReglesFront {
     pub tenue_pct_h: f64,
     pub renfort_pct_h: f64,
     pub renfort_conso_pct: f64,
-    /// D1113 : les gardes de la Caserne (des Prédaciens) qui défendent le bastion au combat, à son niveau de départ.
-    pub gardes: f64,
+    /// D1114 : les escouades de Prédaciens de la Caserne qui défendent le bastion au combat, sans Caserne connue (la
+    /// Caserne en aligne une par dizaine de ses Prédaciens).
+    pub escouades: f64,
+    /// D1114 (Jonathan, 15/12 : « les munitions sont consommées à chaque combat ») : ce que tire chaque tourelle de sa
+    /// garnison à chaque combat (kg). Il n'en consomme plus à l'heure.
+    pub munitions_tourelle_kg: f64,
     pub chute_pct: f64,
     #[ts(type = "number")]
     pub nettoyage_civisme: i64,
@@ -241,7 +245,8 @@ pub fn tient_ou_renfort(r: &ReglesFront, b: &EtatBastion) -> (bool, bool) {
     tient(r, b)
 }
 
-/// Ce qu'il puise dans son dépôt par heure (munitions, carburant), selon la chaîne et le renfort.
+/// Ce qu'il puise dans son dépôt par heure (munitions, carburant), selon la chaîne et le renfort. D1114 : plus de
+/// munitions à l'heure, sa garnison les tire à chaque combat (`tirer`).
 fn puise_h(r: &ReglesFront, b: &EtatBastion) -> (f64, f64) {
     let renfort = if tient(r, b).1 {
         r.renfort_conso_pct / 100.0
@@ -249,7 +254,24 @@ fn puise_h(r: &ReglesFront, b: &EtatBastion) -> (f64, f64) {
         0.0
     };
     let part = (1.0 - fournie(r, b) + renfort).max(0.0);
-    (r.munitions_kg_h * part, r.carburant_kg_h * part)
+    (0.0, r.carburant_kg_h * part)
+}
+
+/// D1114 (Jonathan, 15/12 : « les munitions sont consommées à chaque combat ; après un combat, la Capitale ravitaille »)
+/// : au combat, les tourelles de sa garnison qui ont de quoi tirer (`munitions_tourelle_kg` chacune, et du carburant)
+/// tirent ; il les prend dans son dépôt. Rend les tourelles qui tirent.
+pub fn tirer(r: &ReglesFront, b: &mut EtatBastion, tourelles: &[String]) -> Vec<String> {
+    if b.carburant_kg <= EPSILON || b.tombe_le.is_some() {
+        return Vec::new();
+    }
+    let n = if r.munitions_tourelle_kg <= EPSILON {
+        tourelles.len()
+    } else {
+        ((b.munitions_kg + EPSILON) / r.munitions_tourelle_kg).floor() as usize
+    }
+    .min(tourelles.len());
+    b.munitions_kg = (b.munitions_kg - n as f64 * r.munitions_tourelle_kg).max(0.0);
+    tourelles[..n].to_vec()
 }
 
 /// Dans combien de secondes le bastion sera à sec, s'il ne reçoit rien (None : jamais, ou déjà).
@@ -709,12 +731,12 @@ pub fn cible_infra(
     let fiche = ici.carte.bastions.get(bastion)?;
     let region = crate::regions::de_point(ici, fiche.point);
     let places = crate::batiments_etat::emplacements(ici, niveaux, &region) as usize;
-    let gardes = crate::batiments_etat::regles_front(ici, niveaux)
+    let escouades = crate::batiments_etat::regles_front(ici, niveaux)
         .bastion(bastion)
-        .gardes;
+        .escouades;
     Some(crate::superviseurs::CibleInfra {
         sorte: crate::structures::BASTION.into(),
-        gardes: gardes.round().max(0.0) as usize,
+        escouades: escouades.round().max(0.0) as usize,
         niveau: crate::batiments_etat::niveau_structure(
             ici,
             niveaux,
@@ -854,7 +876,8 @@ mod tests {
         avancer(r, &mut b, 4 * 3600, true);
         let gagne = 4.0 * (r.tenue_pct_h + r.renfort_pct_h);
         assert!((b.etat_pct - (90.0 + gagne)).abs() < 1e-6, "{}", b.etat_pct);
-        assert!((b.ravitaillement_pct(r) - 80.0).abs() < 1e-6);
+        // D1114 : les munitions ne partent qu'au combat ; seul le carburant baisse.
+        assert!((b.ravitaillement_pct(r) - 90.0).abs() < 1e-6);
     }
 
     /// D1113 : une horde est un vrai combat contre le bastion ; à sec, sa garnison ne tire plus et il prend plus.
@@ -863,14 +886,37 @@ mod tests {
         let d = donnees();
         let cible = cible_infra(d, &crate::batiments_etat::Niveaux::new(), actif(d)).unwrap();
         assert_eq!(cible.sorte, crate::structures::BASTION);
-        assert!(cible.gardes > 0 && !cible.tourelles.is_empty());
+        assert!(cible.escouades > 0 && !cible.tourelles.is_empty());
         let horde = crate::hordes::contre_bastion(d, &crate::hordes::unites(d, 5, false));
         let mut b = EtatBastion::neuf(&d.front, 0);
-        let arme = crate::hordes::degats_bastion(d, &b, &horde, &cible, 1_000);
+        let arme =
+            crate::hordes::degats_bastion(d, &d.front, &mut b.clone(), &horde, &cible, 1_000);
         b.munitions_kg = 0.0;
-        let sec = crate::hordes::degats_bastion(d, &b, &horde, &cible, 1_000);
+        let sec = crate::hordes::degats_bastion(d, &d.front, &mut b, &horde, &cible, 1_000);
         assert!(sec > arme, "{sec} / {arme}");
         assert!(sec <= d.front.hordes.degats_bastion_pct);
+    }
+
+    /// D1114 : les munitions partent au combat, pas à l'heure : chaque tourelle qui tire prend les siennes dans le dépôt ;
+    /// sans assez, une partie seulement tire ; sans carburant, aucune.
+    #[test]
+    fn les_munitions_partent_au_combat() {
+        let d = donnees();
+        let r = &d.front;
+        let tourelles: Vec<String> = vec!["t".into(); 12];
+        let mut b = EtatBastion::neuf(r, 0);
+        b.munitions_kg = r.munitions_kg;
+        b.carburant_kg = r.carburant_kg;
+        let avant = b.munitions_kg;
+        avancer(r, &mut b, 3600, true);
+        assert_eq!(b.munitions_kg, avant);
+        assert_eq!(tirer(r, &mut b, &tourelles).len(), 12);
+        assert!((b.munitions_kg - (avant - 12.0 * r.munitions_tourelle_kg)).abs() < 1e-6);
+        b.munitions_kg = 3.5 * r.munitions_tourelle_kg;
+        assert_eq!(tirer(r, &mut b, &tourelles).len(), 3);
+        b.munitions_kg = r.munitions_kg;
+        b.carburant_kg = 0.0;
+        assert!(tirer(r, &mut b, &tourelles).is_empty());
     }
 
     /// D862 : la chaîne coupée (un Superviseur saboté), il se vide en 6 h et tombe ; infecté, il reste sur la carte,
@@ -975,17 +1021,19 @@ mod tests {
         let bastion = cible_infra(d, &rien, actif(d)).unwrap();
         let sup = crate::superviseurs::cible_infra(d, &rien, 0).unwrap();
         println!(
-            "bastion niveau {}, {} tourelles, {} gardes ; Superviseur niveau {} ; réparation {} %/h (+{} rempli)",
+            "bastion niveau {}, {} tourelles, {} escouades ; Superviseur niveau {} ; réparation {} %/h (+{} rempli)",
             bastion.niveau,
             bastion.tourelles.len(),
-            bastion.gardes,
+            bastion.escouades,
             sup.niveau,
             d.front.tenue_pct_h,
             d.front.renfort_pct_h
         );
         let mut sec = EtatBastion::neuf(&d.front, 0);
         sec.munitions_kg = 0.0;
-        let arme = EtatBastion::neuf(&d.front, 0);
+        let mut arme = EtatBastion::neuf(&d.front, 0);
+        arme.munitions_kg = d.front.munitions_kg;
+        let reparation = 24.0 * d.front.tenue_pct_h;
         for n in 1..=5usize {
             let nee = t - (n as i64 - 1) * d.flottes.combat.palier_s;
             let par_jour = 86_400.0 * h.cadence_bastion
@@ -996,11 +1044,24 @@ mod tests {
                 let gros = crate::hordes::contre_bastion(d, &u);
                 let moy =
                     |f: &dyn Fn(i64) -> f64| (0..20).map(|k| f(t + k * 7919)).sum::<f64>() / 20.0;
+                let coup = moy(&|i| {
+                    crate::hordes::degats_bastion(
+                        d,
+                        &d.front,
+                        &mut arme.clone(),
+                        &gros,
+                        &bastion,
+                        i,
+                    )
+                });
                 ligne += &format!(
-                    " | {} : bastion {:.1} % (à sec {:.1} %), Superviseur {:.1} %",
+                    " | {} : bastion {:.1} % (à sec {:.1} %, {:+.1} %/jour ravitaillé), Superviseur {:.1} %",
                     if aerienne { "air" } else { "sol" },
-                    moy(&|i| crate::hordes::degats_bastion(d, &arme, &gros, &bastion, i)),
-                    moy(&|i| crate::hordes::degats_bastion(d, &sec, &gros, &bastion, i)),
+                    coup,
+                    moy(&|i| {
+                        crate::hordes::degats_bastion(d, &d.front, &mut sec.clone(), &gros, &bastion, i)
+                    }),
+                    reparation - coup * par_jour,
                     moy(&|i| crate::hordes::degats_superviseur(d, &u, &sup, i))
                 );
             }

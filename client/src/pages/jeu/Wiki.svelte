@@ -492,6 +492,13 @@
       un Propulseur un <b>X38</b>. La vitesse est celle du type, sur terre ou dans les airs : aucun composant ne la donne. Une flotte roule ou
       vole, jamais les deux, sauf des terrestres embarqués dans des aériens qui ont la place.
     </p>
+    <p class="note">
+      <b>Prédaciens</b> (D1114) : l’infanterie terrane, de classe <b>marine</b>, fonctionne comme un châssis. Une unité au combat est une
+      <b>escouade de dix Prédaciens</b> (Attaque Normale, armure Moyenne), que Defense Steel recrute à la Métropole. On l’équipe comme un
+      véhicule (Poste, Générateur, Poste de combat, tourelles, plaques), mais elle <b>marche</b> : toujours au sol, sans Moteur ni Propulseur,
+      et elle porte elle-même son équipement ({nombre(c.flottes.vaisseau.find((v) => v.a_pied)?.porte_kg ?? 0)} kg). On compose une flotte avec
+      elles, seules ou avec des véhicules terrestres. Les bastions en alignent aussi : les Prédaciens de leur Caserne.
+    </p>
     <table>
       <thead><tr><th></th><th>Type</th><th>Classe</th><th>Terrestre</th><th>Aérien</th><th>Vitesse sol / air</th><th>Soute</th><th>Code</th><th>Attaque</th><th>Points att. / déf.</th><th>Blindage</th><th>Armure</th><th>Détection</th><th>Embarque</th><th>PV</th><th>Cadence</th><th>Tourelles</th><th>Plaques</th></tr></thead>
       <tbody>
@@ -1196,9 +1203,11 @@
       colons. <b>Dépôt</b> : {nombre(c.front.carburant_kg)} kg de carburant, {nombre(c.front.plaques)} plaques ; les
       {nombre(c.front.munitions_kg)} kg de munitions sont dans le stockage de l’<b>Enceinte</b> (D890). Sa page montre ses composants :
       le Dépôt, le Commandement (des opérateurs), le Générateur, l’Enceinte (comme le Périmètre d’une base : des emplacements de
-      tourelles, {c.front.garnison.emplacements} au niveau 0, et les munitions) et la Caserne (des Prédaciens en armure de combat
-      lourde). Chacun a un niveau, comme les bâtiments du joueur (voir « Bâtiments d’État »). Un bastion consomme énormément : {nombre(c.front.munitions_kg_h)} kg / h de munitions et
-      {nombre(c.front.carburant_kg_h)} kg / h de carburant ; la <b>Capitale</b> les lui envoie en lots, de Superviseur en Superviseur (voir
+      tourelles, {c.front.garnison.emplacements} au niveau 0, et les munitions) et la Caserne (des Prédaciens en armure de combat,
+      une escouade de dix au combat par dizaine). Chacun a un niveau, comme les bâtiments du joueur (voir « Bâtiments d’État »). Un bastion
+      brûle {nombre(c.front.carburant_kg_h)} kg / h de carburant ; ses <b>munitions</b> partent à chaque combat (D1114 : chaque tourelle qui tire en
+      prend {nombre(c.front.munitions_tourelle_kg)} kg ; sans assez, une partie seulement tire). La <b>Capitale</b> lui envoie son carburant et
+      les munitions qui manquent après un combat ({nombre(c.front.munitions_kg_h)} kg / h au plus) en lots, de Superviseur en Superviseur (voir
       « Usines de la Capitale »), tant que la <b>chaîne de ravitaillement</b> tient (la Capitale, le Superviseur le plus proche du bastion, et aucun
       lot coincé à un Superviseur en panne).
     </p>
@@ -1206,11 +1215,14 @@
       <b>Équilibre</b> (D938, D1113 : « les combats doivent se faire avec des flottes ») : un bastion ne perd rien à l'heure ;
       ce sont les <b>hordes</b> des couvées qui l'abîment, par de vrais combats. Une couvée attirée par un bastion pond ses
       hordes {nombre(c.front.hordes.cadence_bastion)} fois plus vite et y jette ses masses ({c.front.hordes.echelle_bastion} fois les unités
-      de son Essaimoir) ; chaque horde se bat contre le bastion (le modèle commun des structures, à son niveau), sa garnison
-      et les {nombre(c.front.gardes)} gardes de sa Caserne, et lui ôte au plus {nombre(c.front.hordes.degats_bastion_pct)} %. À sec, sa
-      garnison ne tire plus. Ravitaillé au-dessus de {nombre(c.front.seuil_pct)} %, il se répare de {nombre(c.front.tenue_pct_h, 2)} % / h
+      de son Essaimoir) ; chaque horde se bat contre le bastion (le modèle commun des structures, à son niveau), les tourelles de sa
+      garnison qui ont leurs munitions et les <b>escouades de Prédaciens</b> de sa Caserne ({nombre(c.front.escouades)} sans Caserne connue,
+      une par dizaine de ses Prédaciens), et lui ôte au plus {nombre(c.front.hordes.degats_bastion_pct)} %. À sec, sa garnison ne tire plus.
+      La perte d'un bastion est très lente : ravitaillé par la seule Capitale, il tient face aux couvées jusqu'au niveau 4 et perd
+      à peine plus d'un point par jour face au niveau 5 ; coupé de la Capitale, ses tourelles se taisent après quelques combats
+      et il tombe en une douzaine de jours. Ravitaillé au-dessus de {nombre(c.front.seuil_pct)} %, il se répare de {nombre(c.front.tenue_pct_h, 2)} % / h
       en posant ses plaques ; rempli par les colons au-dessus de {nombre(c.front.renfort_pct)} %, de {nombre(c.front.renfort_pct_h, 2)} % / h
-      de plus, mais il tire {nombre(c.front.renfort_conso_pct)} % de plus, que la Capitale ne fournit pas. Il n'use plus les couvées : seules
+      de plus, mais il brûle {nombre(c.front.renfort_conso_pct)} % de carburant de plus, que la Capitale ne fournit pas. Il n'use plus les couvées : seules
       les flottes des colons les abattent.
       Sous {nombre(c.front.chute_pct)} % d’état, il s’apprête à tomber : les <b>replis</b> qui le couvrent entrent en service. Sur la carte, au zoom K42, un <b>anneau</b> en pointillés entoure chaque couvée tenue, de la couleur de l’état de son bastion.
     </p>

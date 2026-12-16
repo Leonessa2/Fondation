@@ -81,15 +81,17 @@ export function tient(b: EtatBastion, rang?: number): { tient: boolean; renfort:
   return { tient: t, renfort: t && rav + 1e-6 >= r.renfort_pct };
 }
 
-/** Ce qu'il puise dans son dépôt par heure : munitions, carburant. */
+/** Ce qu'il puise dans son dépôt par heure : munitions, carburant. D1114 : plus de munitions à l'heure, sa garnison
+ *  les tire à chaque combat (`munitions_tourelle_kg` par tourelle). */
 export function puiseH(b: EtatBastion, rang?: number): [number, number] {
   const r = regles(rang);
   const part = Math.max(0, 1 - fournie(b, rang) + (tient(b, rang).renfort ? r.renfort_conso_pct / 100 : 0));
-  return [r.munitions_kg_h * part, r.carburant_kg_h * part];
+  return [0, r.carburant_kg_h * part];
 }
 
 /** Ce que la Capitale lui envoie par heure (munitions, carburant), en lots de Superviseur en Superviseur (D864), la
- *  chaîne tenant. Ils arrivent dans le dépôt, d'où il puise. */
+ *  chaîne tenant. Ils arrivent dans le dépôt, d'où il puise. D1114 : les munitions, au plus, et seulement ce qui manque
+ *  après un combat. */
 export function fourniH(b: EtatBastion, rang?: number): [number, number] {
   const r = regles(rang);
   return b.coupe ? [0, 0] : [r.munitions_kg_h, r.carburant_kg_h];

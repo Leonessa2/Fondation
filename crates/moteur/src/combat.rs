@@ -602,6 +602,18 @@ pub(crate) fn profil_tourelle_louee(d: &Donnees, objet: &str) -> Profil {
 }
 
 /// Le profil d'un garde d'Open Security (D647, D841).
+/// D1114 (Jonathan, 15/12 : « les Prédaciens sont des unités terranes qui fonctionnent sur le même principe qu'un châssis
+/// de véhicule ») : une escouade de Prédaciens d'une garnison (la Caserne d'un bastion) : le châssis à pied et son Poste
+/// de combat, comme une escouade qu'un joueur aurait montée.
+pub(crate) fn profil_escouade(d: &Donnees) -> Profil {
+    let mut v = crate::flottes::Vaisseau::d_usine(d, ESCOUADE);
+    v.equipements.push("veh_combat".into());
+    profil_vehicule(d, &v, &mut BTreeMap::new())
+}
+
+/// Le genre d'une escouade de Prédaciens au combat (D1114).
+pub const ESCOUADE: &str = crate::flottes::ESCOUADE;
+
 pub(crate) fn profil_garde(d: &Donnees) -> Profil {
     let garde = &d.securite.garde;
     Profil {
@@ -797,14 +809,14 @@ pub(crate) fn infrastructure(
         profils.push(profil_tourelle_louee(d, objet));
         sante.push(1.0);
     }
-    // D1113 : les gardes de la structure (un bastion : les Prédaciens de sa Caserne).
-    for _ in 0..cible.gardes {
+    // D1114 : les escouades de Prédaciens de la structure (un bastion : celles de sa Caserne).
+    for _ in 0..cible.escouades {
         unites.push(UniteCombat {
             camp: Camp::Defenseur,
-            genre: "garde".into(),
+            genre: ESCOUADE.into(),
             vaisseau: None,
         });
-        profils.push(profil_garde(d));
+        profils.push(profil_escouade(d));
         sante.push(1.0);
     }
     let structure = unites.len();
@@ -815,7 +827,7 @@ pub(crate) fn infrastructure(
     });
     profils.push(Profil::structure(d, &cible.sorte, cible.niveau));
     sante.push(1.0);
-    let gardes = ["tour".to_string(), "garde".to_string()];
+    let gardes = ["tour".to_string(), ESCOUADE.to_string()];
     let regle = Cible {
         genre: "bat",
         gardes: &gardes,
@@ -852,7 +864,7 @@ pub(crate) fn horde_contre_structure(
     instant: i64,
     plafond: f64,
 ) -> f64 {
-    let gardes = cible.gardes;
+    let escouades = cible.escouades;
     let mut unites = Vec::new();
     let mut profils = Vec::new();
     for (genre, n) in unites_horde {
@@ -885,13 +897,16 @@ pub(crate) fn horde_contre_structure(
         });
         profils.push(profil_tourelle_louee(d, objet));
     }
-    for _ in 0..gardes {
-        unites.push(UniteCombat {
-            camp: Camp::Defenseur,
-            genre: "garde".into(),
-            vaisseau: None,
-        });
-        profils.push(profil_garde(d));
+    if escouades > 0 {
+        let escouade = profil_escouade(d);
+        for _ in 0..escouades {
+            unites.push(UniteCombat {
+                camp: Camp::Defenseur,
+                genre: ESCOUADE.into(),
+                vaisseau: None,
+            });
+            profils.push(escouade.clone());
+        }
     }
     let structure = unites.len();
     unites.push(UniteCombat {
@@ -900,7 +915,7 @@ pub(crate) fn horde_contre_structure(
         vaisseau: None,
     });
     profils.push(Profil::structure(d, &cible.sorte, cible.niveau));
-    let gardiens = ["tour".to_string(), "garde".to_string()];
+    let gardiens = ["tour".to_string(), ESCOUADE.to_string()];
     let regle = Cible {
         genre: "bat",
         gardes: &gardiens,
@@ -1814,13 +1829,15 @@ mod tests {
     }
 
     /// D1108 : les classes qui se battent (les classes de soutien n'ont pas d'arme).
-    const CLASSES: [&str; 9] = [
+    const CLASSES: [&str; 10] = [
         "buggy",
         "chasseur",
         "maraudeur",
         "destroyer",
         "bombardier",
         "cuirasse",
+        // D1114 : l'escouade de Prédaciens, à pied (au sol seulement).
+        "predaciens",
         "furtif",
         "eclaireur",
         "porte_vaisseaux",
@@ -1830,11 +1847,13 @@ mod tests {
     /// de combat : l'arme de bord du châssis seule.
     fn monte(d: &Donnees, modele: &str, domaine: crate::donnees::Domaine) -> Vaisseau {
         let mut v = Vaisseau::carcasse(modele);
+        // D1114 : une escouade à pied n'a pas de propulsion.
+        let a_pied = d.flottes.vaisseau(modele).is_some_and(|f| f.a_pied);
         for e in d
             .flottes
             .equipements
             .iter()
-            .filter(|e| e.requis || e.propulsion == Some(domaine))
+            .filter(|e| e.requis || (!a_pied && e.propulsion == Some(domaine)))
         {
             v.equipements.push(e.id.clone());
             v.contenus.insert(e.id.clone(), e.origine.clone());
@@ -2036,14 +2055,19 @@ mod tests {
         let d = donnees_d_essai();
         let budgets = [30_000.0, 60_000.0, 120_000.0];
         for (nom, domaine) in [("SOL", Domaine::Terre), ("AIR", Domaine::Air)] {
-            let m = matrice(&d, &CLASSES, domaine, &budgets, 20);
+            let classes: Vec<&str> = CLASSES
+                .iter()
+                .copied()
+                .filter(|c| domaine == Domaine::Terre || !d.flottes.vaisseau(c).unwrap().a_pied)
+                .collect();
+            let m = matrice(&d, &classes, domaine, &budgets, 20);
             println!("{nom}");
             print!("{:>16}", "");
-            for c in CLASSES {
+            for c in &classes {
                 print!(" {:>5}", &c[..5.min(c.len())]);
             }
             println!("  moy.  siège");
-            for (a, ligne) in CLASSES.iter().zip(&m) {
+            for (a, ligne) in classes.iter().zip(&m) {
                 print!("{a:>16}");
                 for p in ligne {
                     print!(" {:>5.0}", p * 100.0);
@@ -2070,14 +2094,15 @@ mod tests {
     fn les_classes_s_equilibrent() {
         use crate::donnees::Domaine;
         let d = donnees();
-        let combat = &CLASSES[..6];
+        // D1114 : l'escouade de Prédaciens compte au sol.
+        let combat = &CLASSES[..7];
         for domaine in [Domaine::Terre, Domaine::Air] {
             let classes: Vec<&str> = combat
                 .iter()
                 .copied()
                 .filter(|c| {
-                    domaine == Domaine::Terre
-                        || d.flottes.vaisseau(c).unwrap().attaque != Attaque::Siege
+                    let f = d.flottes.vaisseau(c).unwrap();
+                    domaine == Domaine::Terre || (f.attaque != Attaque::Siege && !f.a_pied)
                 })
                 .collect();
             let m = matrice(d, &classes, domaine, &[30_000.0, 60_000.0, 120_000.0], 6);
@@ -2114,6 +2139,26 @@ mod tests {
         assert!(degats("bombardier") > degats("cuirasse"));
     }
 
+    /// D1114 : une escouade de Prédaciens marche : au sol sans propulsion, complète avec ses équipements requis ; elle porte
+    /// son équipement, et une flotte d'escouades part. Au combat, elle tire au sol.
+    #[test]
+    fn une_escouade_de_predaciens_marche() {
+        let d = donnees();
+        let v = Vaisseau::d_usine(d, ESCOUADE);
+        assert_eq!(v.domaine(d), Some(crate::donnees::Domaine::Terre));
+        assert!(v.equipements.iter().all(|e| d
+            .flottes
+            .equipement(e)
+            .is_none_or(|f| f.propulsion.is_none())));
+        assert!(v.complet(d));
+        let mut f = Flotte::vide([0.0, 0.0]);
+        f.vaisseaux.push(v.clone());
+        f.vaisseaux.push(v);
+        assert_eq!(f.depart_possible(d), Ok(()));
+        let p = profil_escouade(d);
+        assert!(!p.vole && !p.armes.is_empty());
+    }
+
     /// D1110 : attaquer une infrastructure est un vrai combat. Ses tourelles ripostent, elle est Fortifiée (le Siège y
     /// fait plus que la Normale, à points égaux), sa solidité la protège, une attaque lui ôte au plus `degats_max_pct`, et le
     /// combat se rejoue à l'identique.
@@ -2134,7 +2179,7 @@ mod tests {
             sorte: sorte.into(),
             niveau,
             tourelles: Vec::new(),
-            gardes: 0,
+            escouades: 0,
             graine: 2,
         };
         let sup = cible(crate::structures::SUPERVISEUR, 30);

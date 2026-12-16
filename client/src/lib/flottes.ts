@@ -131,6 +131,8 @@ export function risqueInterception(flotte: Flotte, planete: string): number {
 
 /** D840 : un véhicule roule ou vole selon sa propulsion montée (Moteur : terre, Propulseur : air), comme le moteur. */
 export function domaineVaisseau(v: Vaisseau): Domaine | null {
+  // D1114 : une escouade de Prédaciens marche : toujours au sol, sans propulsion.
+  if (ficheVaisseau(v.modele)?.a_pied) return 'terre';
   for (const id of v.equipements) {
     const p = ficheEquipement(id)?.propulsion;
     if (p) return p;
@@ -322,7 +324,8 @@ export function masseVehicule(v: Vaisseau): number {
 export function masseFlotte(flotte: Flotte): { masse: number; portance: number } {
   return {
     masse: flotte.vaisseaux.reduce((t, v) => t + masseVehicule(v) - poidsKg(v.modele), 0) + soute(flotte),
-    portance: flotte.vaisseaux.reduce((t, v) => t + apports(v).portance, 0),
+    // D1114 : une escouade de Prédaciens porte son équipement.
+    portance: flotte.vaisseaux.reduce((t, v) => t + apports(v).portance + (ficheVaisseau(v.modele)?.porte_kg ?? 0), 0),
   };
 }
 

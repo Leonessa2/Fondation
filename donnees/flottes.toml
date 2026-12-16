@@ -673,6 +673,37 @@ trouve_contenu = { veh_poste = { ia_bord = 1.0 } }
 # D840 : le Buggy (un Intercepteur, BIBLE §6.2) reste terrestre : sa propulsion est un Moteur et un Moteur M4.
 pieces = ["veh_generateur", "veh_moteur", "cellule_energie", "cellule_energie", "moteur_m4"]
 
+# D1114 (Jonathan, 15/12 : « les Prédaciens sont des unités terranes qui fonctionnent sur le même principe qu'un châssis
+# de véhicule ; un Prédacien sera une unité terrestre de classe marine, on les utilise en composant une flotte avec eux » ;
+# une unité au combat = une escouade de 10 ; types Normale / Moyenne ; armés comme un véhicule) : l'escouade de
+# Prédaciens, à pied (toujours au sol, sans propulsion), qui porte son équipement (porte_kg). Defense Steel la recrute ;
+# les bastions en alignent (leur Caserne). PROVISOIRE (Q-K204) : tous ces chiffres.
+[[vaisseau]]
+id = "predaciens"
+detection_u = 20.0
+usine = "terre"
+code = "MR"
+attaque = "normale"
+armure = "moyenne"
+attaque_points = 3.0
+defense_points = 3.0
+tourelles = ["normale", "percante"]
+protections = ["legere", "moyenne"]
+pv = 120.0
+cadence = 1.0
+vitesse_terre_kmh = 15.0
+vitesse_air_kmh = 0.0
+survol = false
+soute_kg = 200.0
+blindage = 0.0
+transporte = 0
+reservoir_kg = 50.0
+trouve_avec = []
+trouve_contenu = {}
+pieces = []
+a_pied = true
+porte_kg = 800.0
+
 # Les autres classes (BIBLE §6.2), vendues en coque nue par AstroCasse dans chaque Métropole (D573).
 # PROVISOIRE (Q-NEF1) : domaine, soute, blindage, places embarquées.
 [[vaisseau]]

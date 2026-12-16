@@ -420,8 +420,35 @@ pub(crate) async fn synchroniser(
     let periode_h = r.logistique.lot_toutes_s as f64 / 3600.0;
     let lot_m = r.munitions_kg_h * periode_h * production.part_munitions;
     let lot_c = r.carburant_kg_h * periode_h * production.part_carburant;
+    // D1114 (Jonathan, 15/12 : « après un combat, la Capitale ravitaille ») : les tourelles tirent leurs munitions à
+    // chaque combat ; la Capitale envoie à chaque bastion ce qui manque à son dépôt, moins ce qui est déjà en route,
+    // un lot de munitions_kg_h au plus par période.
+    let manque: std::sync::Mutex<BTreeMap<usize, f64>> = std::sync::Mutex::new(
+        en_service
+            .iter()
+            .map(|&b| {
+                let place = bastions.get(&b).map_or(0.0, |e| e.place(r.bastion(b)).0);
+                let en_route: f64 = log
+                    .lots
+                    .iter()
+                    .filter(|l| l.bastion == b && l.livraison.is_none())
+                    .map(|l| l.munitions_kg)
+                    .sum();
+                (b, (place - en_route).max(0.0))
+            })
+            .collect(),
+    );
     let envoi = |_t: i64| -> Vec<(usize, f64, f64)> {
-        en_service.iter().map(|&b| (b, lot_m, lot_c)).collect()
+        let mut manque = manque.lock().unwrap_or_else(|e| e.into_inner());
+        en_service
+            .iter()
+            .map(|&b| {
+                let reste = manque.entry(b).or_insert(0.0);
+                let m = lot_m.min(*reste);
+                *reste -= m;
+                (b, m, lot_c)
+            })
+            .collect()
     };
     let lots_arrives =
         moteur::logistique::avancer(d, &r.logistique, &mut log, instant, &hs, &envoi);
@@ -553,10 +580,11 @@ pub(crate) async fn synchroniser(
     {
         avancer(&mut bastions, rang, arrivee.min(instant));
         if let Some(b) = bastions.get_mut(&rang) {
-            // D1113 : un vrai combat contre le bastion à son niveau, sa garnison et ses gardes.
+            // D1113 : un vrai combat contre le bastion à son niveau, sa garnison et ses escouades ; D1114 : ses
+            // tourelles tirent leurs munitions.
             let degats = match moteur::front::cible_infra(d, &niveaux, rang) {
                 Some(cible) if b.tombe_le.is_none() => {
-                    moteur::hordes::degats_bastion(d, b, &unites, &cible, arrivee)
+                    moteur::hordes::degats_bastion(d, r.bastion(rang), b, &unites, &cible, arrivee)
                 }
                 _ => 0.0,
             };

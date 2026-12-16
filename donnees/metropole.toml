@@ -431,6 +431,12 @@ objet = "munitions"
 compagnie = "defense_steel"
 achat = 0.6
 
+# D1114 : Defense Steel recrute les escouades de Prédaciens (dix soldats, sans équipement). PROVISOIRE (Q-K204) : prix.
+[[article]]
+objet = "predaciens"
+compagnie = "defense_steel"
+achat = 2500.0
+
 # Coop Minière : robots miniers.
 [[article]]
 objet = "robx_1"

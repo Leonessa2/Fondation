@@ -461,20 +461,24 @@ pub fn retracer(
 }
 
 /// Les points d'état qu'une horde ôte à un bastion à son arrivée. D1113 : un vrai combat contre le bastion (`cible` :
-/// à son niveau, sa garnison, les gardes de sa Caserne) ; à sec, sa garnison ne tire plus. `degats_bastion_pct` au
-/// plus.
+/// à son niveau, sa garnison, les escouades de sa Caserne) ; `degats_bastion_pct` au plus. D1114 : seules les
+/// tourelles qui ont leurs munitions tirent, et elles les prennent dans son dépôt (`front::tirer`).
 pub fn degats_bastion(
     d: &Donnees,
-    b: &EtatBastion,
+    r: &crate::front::ReglesFront,
+    b: &mut EtatBastion,
     unites: &[(String, usize)],
     cible: &crate::superviseurs::CibleInfra,
     instant: i64,
 ) -> f64 {
+    let mut cible = cible.clone();
+    cible.tourelles = crate::front::tirer(r, b, &cible.tourelles);
+    let armee = !cible.tourelles.is_empty();
     crate::combat::horde_contre_structure(
         d,
         unites,
-        cible,
-        !b.a_sec(),
+        &cible,
+        armee,
         instant,
         regles(d).degats_bastion_pct,
     )
@@ -713,8 +717,8 @@ mod tests {
         sec.munitions_kg = 0.0;
         sec.carburant_kg = 0.0;
         let (a, b) = (
-            degats_bastion(d, &plein, &sol, &cible, 1_000),
-            degats_bastion(d, &sec, &sol, &cible, 1_000),
+            degats_bastion(d, r, &mut plein.clone(), &sol, &cible, 1_000),
+            degats_bastion(d, r, &mut sec.clone(), &sol, &cible, 1_000),
         );
         assert!(a < b && b > 0.0, "{a} / {b}");
     }

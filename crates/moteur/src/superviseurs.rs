@@ -166,7 +166,7 @@ pub fn cible_infra(
         sorte: sorte.into(),
         niveau: crate::batiments_etat::niveau_structure(ici, niveaux, sorte, &region),
         tourelles: Vec::new(),
-        gardes: 0,
+        escouades: 0,
         graine: rang,
     })
 }
@@ -178,8 +178,8 @@ pub struct CibleInfra {
     pub sorte: String,
     pub niveau: u32,
     pub tourelles: Vec<String>,
-    /// D1113 : ses gardes (un bastion : les Prédaciens de sa Caserne).
-    pub gardes: usize,
+    /// D1114 : ses escouades de Prédaciens (un bastion : celles de sa Caserne ; avant, D1113, des gardes).
+    pub escouades: usize,
     pub graine: usize,
 }
 

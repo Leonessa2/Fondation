@@ -20,7 +20,7 @@ pub const ENCEINTE: &str = "bastion_enceinte";
 pub const GENERATEUR: &str = "bastion_generateur";
 /// Bastions : le Commandement (ses opérateurs ; le renfort des colons suit leur nombre).
 pub const COMMANDEMENT: &str = "bastion_commandement";
-/// Bastions : la Caserne (ses Prédaciens ; D1113 : ils se battent comme gardes du bastion).
+/// Bastions : la Caserne (ses Prédaciens ; D1114 : une escouade au combat par dizaine).
 pub const CASERNE: &str = "bastion_caserne";
 /// Superviseurs : la Gare de transit (les lots qu'il garde en attente).
 pub const GARE: &str = "superviseur_gare";
@@ -99,11 +99,9 @@ fn appliquer_bastion(d: &Donnees, niveaux: &Niveaux, region: &str, r: &mut Regle
             r.renfort_pct_h *= n / base;
         }
     }
-    // D1113 : la Caserne, ses Prédaciens : autant de gardes de plus au combat qu'elle a de Prédaciens en plus.
-    if let (Some(n), Some(base)) = (e(CASERNE), effet_base(d, CASERNE)) {
-        if base > 0.0 {
-            r.gardes *= n / base;
-        }
+    // D1114 : la Caserne, ses Prédaciens : une escouade au combat par dizaine.
+    if let Some(n) = e(CASERNE) {
+        r.escouades = (n / crate::flottes::PREDACIENS_PAR_ESCOUADE).floor();
     }
 }
 
@@ -247,7 +245,7 @@ mod tests {
         let r0 = regles_front(d, &rien);
         assert_eq!(r0.carburant_kg, d.front.carburant_kg);
         assert_eq!(r0.munitions_kg, d.front.munitions_kg);
-        assert_eq!(r0.gardes, d.front.gardes);
+        assert!(r0.escouades >= 10.0, "{}", r0.escouades);
         assert_eq!(r0.renfort_pct_h, d.front.renfort_pct_h);
         assert_eq!(
             r0.logistique.capacite_lots,
@@ -284,7 +282,7 @@ mod tests {
         assert!(a.munitions_kg > b.munitions_kg);
         assert!(a.tenue_pct_h > b.tenue_pct_h);
         assert!(a.renfort_pct_h > b.renfort_pct_h);
-        assert!(a.gardes > b.gardes);
+        assert!(a.escouades > b.escouades);
         assert_eq!(r2.bastion(ailleurs).carburant_kg, d.front.carburant_kg);
         assert!(emplacements(d, &tout, &b0) > emplacements(d, &rien, &b0));
         assert_eq!(

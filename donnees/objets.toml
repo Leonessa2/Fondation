@@ -500,6 +500,13 @@ categorie = "vaisseau"
 vrac = false
 poids_kg = 6000.0
 
+# D1114 : une escouade de dix Prédaciens en armure de combat. PROVISOIRE (Q-K204) : poids.
+[[objet]]
+id = "predaciens"
+categorie = "vaisseau"
+vrac = false
+poids_kg = 1200.0
+
 [[objet]]
 id = "cargo"
 categorie = "vaisseau"

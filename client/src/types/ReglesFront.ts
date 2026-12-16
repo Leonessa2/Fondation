@@ -10,9 +10,15 @@ import type { ReglesLogistique } from "./ReglesLogistique";
  */
 export type ReglesFront = { munitions_kg: number, carburant_kg: number, plaques: number, munitions_kg_h: number, carburant_kg_h: number, plaques_h: number, capitale_pct: number, depart_pct: number, seuil_pct: number, renfort_pct: number, tenue_pct_h: number, renfort_pct_h: number, renfort_conso_pct: number, 
 /**
- * D1113 : les gardes de la Caserne (des Prédaciens) qui défendent le bastion au combat, à son niveau de départ.
+ * D1114 : les escouades de Prédaciens de la Caserne qui défendent le bastion au combat, sans Caserne connue (la
+ * Caserne en aligne une par dizaine de ses Prédaciens).
  */
-gardes: number, chute_pct: number, nettoyage_civisme: number, reconstruction_plaques: number, etat_releve_pct: number, prime_valeur_pct: number, civisme_par_t: number, civisme_par_100_plaques: number, mission_pct: number, acheminement_tx_par_t_ku: number, 
+escouades: number, 
+/**
+ * D1114 (Jonathan, 15/12 : « les munitions sont consommées à chaque combat ») : ce que tire chaque tourelle de sa
+ * garnison à chaque combat (kg). Il n'en consomme plus à l'heure.
+ */
+munitions_tourelle_kg: number, chute_pct: number, nettoyage_civisme: number, reconstruction_plaques: number, etat_releve_pct: number, prime_valeur_pct: number, civisme_par_t: number, civisme_par_100_plaques: number, mission_pct: number, acheminement_tx_par_t_ku: number, 
 /**
  * D890 : la garnison d'un bastion (ce qu'on voit sur sa page) : l'Enceinte et ses tourelles, le
  * Commandement et ses opérateurs, la Caserne et ses Prédaciens.

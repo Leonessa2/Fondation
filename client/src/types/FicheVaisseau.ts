@@ -75,4 +75,14 @@ station: GenreStation | null,
 /**
  * D981 : réservé aux membres de cette ligue (on ne l'active pas sinon).
  */
-ligue: Ligue | null, };
+ligue: Ligue | null, 
+/**
+ * D1114 (Jonathan, 15/12 : « les Prédaciens sont des unités terranes qui fonctionnent sur le même principe qu'un
+ * châssis de véhicule ; un Prédacien sera une unité terrestre de classe marine ») : une escouade à pied : toujours
+ * au sol, sans propulsion à monter (on ne peut pas lui en monter), à la vitesse de son châssis.
+ */
+a_pied: boolean, 
+/**
+ * D1114 : ce que porte le châssis lui-même (une escouade porte son équipement), ajouté à la portance.
+ */
+porte_kg: number, };

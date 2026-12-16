@@ -34,7 +34,7 @@
   import { SIGNES } from '../../lib/icones';
   import { BANNIERES, IMAGES, photoObjet } from '../../lib/images';
   import { generationTourelle } from '../../lib/tourelles';
-  import { CASERNE, COMMANDEMENT, DEPOT, effetEtat, emplacements as emplacementsEnceinte, ENCEINTE, GENERATEUR, niveauEtat, niveauMaxEtat, niveauStructure, regionBastion } from '../../lib/batimentsEtat';
+  import { CASERNE, COMMANDEMENT, DEPOT, effetEtat, emplacements as emplacementsEnceinte, ENCEINTE, GENERATEUR, niveauEtat, niveauMaxEtat, niveauStructure, PREDACIENS_PAR_ESCOUADE, regionBastion } from '../../lib/batimentsEtat';
   import { nomRegion } from '../../lib/regions';
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
@@ -130,7 +130,7 @@
     if (id === ENCEINTE) return remplir(tp.enceinte, { pct: nombre(v), n: nEmplacements });
     if (id === GENERATEUR) return remplir(tp.generateur, { v: nombre(r.tenue_pct_h, 1) });
     if (id === COMMANDEMENT) return remplir(tp.commandement, { v: nombre(r.renfort_pct_h, 1) });
-    if (id === CASERNE) return remplir(tp.caserne, { n: nombre(r.gardes) });
+    if (id === CASERNE) return remplir(tp.caserne, { n: nombre(r.escouades) });
     return '';
   }
   type Apport = { texte: string; ok?: boolean };
@@ -144,7 +144,7 @@
       { id: 'depot', chantier: DEPOT, image: IMAGES.soute, nom: tc.depot.nom, role: tc.depot.role, jauge: t.ravitaillement_lib, pct: ravit, etat: tombe ? t.detruit : remplir(t.ravitaille_pct, { pct: Math.round(ravit) }), ok: !tombe && ravit >= r.seuil_pct, apports: tombe ? [] : [lots, { texte: remplir(t.conso_plaques, { q: nombre(r.plaques_h) }) }] },
       { id: 'commandement', chantier: COMMANDEMENT, image: BANNIERES.commandement, nom: tc.commandement.nom, role: remplir(tc.commandement.role, { n: (sup?.numero ?? 0) + 1 }), jauge: t.liaison_lib, pct: tombe || b.coupe ? 0 : 100, etat: tombe ? t.detruit : b.coupe ? t.liaison_coupee : t.liaison, ok: !tombe && !b.coupe, apports: tombe ? [] : [{ texte: remplir(t.par_route, { route: chaine }), ok: !b.coupe }] },
       { id: 'generateur', chantier: GENERATEUR, image: BANNIERES.centrale, nom: tc.generateur.nom, role: tc.generateur.role, jauge: t.carburant, pct: tombe ? 0 : (b.carburant_kg / r.carburant_kg) * 100, etat: tombe ? t.detruit : b.carburant_kg > 1e-6 ? t.en_marche : t.a_l_arret, ok: !tombe && b.carburant_kg > 1e-6, apports: tombe ? [] : [{ texte: remplir(t.brule, { q: poids(puise[1]) }) }] },
-      { id: 'enceinte', chantier: ENCEINTE, image: BANNIERES.perimetre, nom: tc.enceinte.nom, role: remplir(tc.enceinte.role, { n: posees, total: nEmplacements }), jauge: t.munitions, pct: tombe ? 0 : (b.munitions_kg / r.munitions_kg) * 100, etat: tombe ? t.detruit : b.munitions_kg > 1e-6 ? t.a_feu : t.sans_munitions, ok: !tombe && b.munitions_kg > 1e-6, apports: tombe ? [] : [{ texte: remplir(t.tire, { q: poids(puise[0]) }) }] },
+      { id: 'enceinte', chantier: ENCEINTE, image: BANNIERES.perimetre, nom: tc.enceinte.nom, role: remplir(tc.enceinte.role, { n: posees, total: nEmplacements }), jauge: t.munitions, pct: tombe ? 0 : (b.munitions_kg / r.munitions_kg) * 100, etat: tombe ? t.detruit : b.munitions_kg > 1e-6 ? t.a_feu : t.sans_munitions, ok: !tombe && b.munitions_kg > 1e-6, apports: tombe ? [] : [{ texte: remplir(t.tire, { q: poids(r.munitions_tourelle_kg), n: posees }) }] },
       { id: 'caserne', chantier: CASERNE, image: IMAGES.predaciens, nom: tc.caserne.nom, role: tc.caserne.role, jauge: '', pct: 0, etat: tombe ? t.detruit : remplir(t.predaciens_n, { n: nombre(predaciens) }), ok: !tombe, apports: [] },
     ];
   });
@@ -197,8 +197,8 @@
               <div><dt>{t.bilan}</dt><dd class:vert={bilan > 0} class:orange={bilan <= 0}>{signe(bilan)} % / h</dd></div>
             {/if}
           {/if}
-          <!-- D1113 : plus de pression à l'heure ; les gardes de sa Caserne se battent avec lui contre les hordes. -->
-          <div><dt>{t.gardes}</dt><dd>{remplir(t.gardes_val, { n: nombre(r.gardes) })}</dd></div>
+          <!-- D1114 : les escouades de Prédaciens de sa Caserne se battent avec lui contre les hordes. -->
+          <div><dt>{t.escouades}</dt><dd>{remplir(t.escouades_val, { n: nombre(r.escouades), p: nombre(r.escouades * PREDACIENS_PAR_ESCOUADE) })}</dd></div>
           {#if fiche.genre === 'repli'}
             <div>
               <dt>{t.couvre}</dt>

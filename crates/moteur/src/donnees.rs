@@ -1413,6 +1413,14 @@ pub struct FicheVaisseau {
     /// D981 : réservé aux membres de cette ligue (on ne l'active pas sinon).
     #[serde(default)]
     pub ligue: Option<crate::types::Ligue>,
+    /// D1114 (Jonathan, 15/12 : « les Prédaciens sont des unités terranes qui fonctionnent sur le même principe qu'un
+    /// châssis de véhicule ; un Prédacien sera une unité terrestre de classe marine ») : une escouade à pied : toujours
+    /// au sol, sans propulsion à monter (on ne peut pas lui en monter), à la vitesse de son châssis.
+    #[serde(default)]
+    pub a_pied: bool,
+    /// D1114 : ce que porte le châssis lui-même (une escouade porte son équipement), ajouté à la portance.
+    #[serde(default)]
+    pub porte_kg: f64,
 }
 
 fn attaque_defaut() -> crate::armes::Attaque {

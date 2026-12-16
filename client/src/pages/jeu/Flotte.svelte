@@ -176,7 +176,9 @@
    *  ou ce qui se range dans l'un de ses équipements (D546). */
   function installable(v: Vaisseau, objet: string): boolean {
     if (flotte?.trajet !== null) return false;
-    if (ficheEquipement(objet)) return !v.equipements.includes(objet);
+    // D1114 : on ne monte pas de propulsion sur une escouade de Prédaciens : elle marche.
+    const e = ficheEquipement(objet);
+    if (e) return !v.equipements.includes(objet) && !(e.propulsion && ficheVaisseau(v.modele)?.a_pied);
     return rangementDe(v, objet) !== null;
   }
 

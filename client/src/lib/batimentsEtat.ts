@@ -10,6 +10,9 @@ import { batimentsStructure, jeu } from './base.svelte';
 import { ecart, type Point } from './carte';
 import { CAPITALE, cleRegion, regionDe } from './regions';
 
+/** D1114 : les Prédaciens d'une escouade (le moteur : `flottes::PREDACIENS_PAR_ESCOUADE`). */
+export const PREDACIENS_PAR_ESCOUADE = 10;
+
 export const DEPOT = 'bastion_depot';
 export const ENCEINTE = 'bastion_enceinte';
 export const GENERATEUR = 'bastion_generateur';
@@ -94,9 +97,8 @@ export function reglesFront(region = CAPITALE): ReglesFront {
   const cmd0 = effetEtat(COMMANDEMENT, region, 0);
   if (cmd != null && cmd0) r.renfort_pct_h *= cmd / cmd0;
   const cas = effet(CASERNE);
-  const cas0 = effetEtat(CASERNE, region, 0);
-  // D1113 : la Caserne, ses Prédaciens : autant de gardes de plus au combat.
-  if (cas != null && cas0) r.gardes *= cas / cas0;
+  // D1114 : la Caserne, ses Prédaciens : une escouade de dix au combat par dizaine.
+  if (cas != null) r.escouades = Math.floor(cas / PREDACIENS_PAR_ESCOUADE);
   // Les Superviseurs de cette région : leur Gare, leur Douane.
   const gare = effet(GARE);
   if (gare != null) r.logistique.capacite_lots = Math.max(1, Math.round(gare));

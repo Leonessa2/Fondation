@@ -163,6 +163,10 @@ pub struct Vaisseau {
     pub recharges: BTreeMap<String, i64>,
 }
 
+/// D1114 : le châssis de l'escouade de Prédaciens (dix soldats, une unité au combat).
+pub const ESCOUADE: &str = "predaciens";
+/// D1114 : les Prédaciens d'une escouade.
+pub const PREDACIENS_PAR_ESCOUADE: f64 = 10.0;
 /// L'emplacement de la soute, pour les niveaux.
 pub const SOUTE: &str = "soute";
 /// Le radar de bord (D692, D43) : la flotte qui le porte se sait prise en chasse.
@@ -233,7 +237,9 @@ impl Vaisseau {
     /// Un véhicule complet, avec le contenu d'usine de ses équipements, et la propulsion d'usine de son type.
     pub fn d_usine(d: &Donnees, modele: &str) -> Vaisseau {
         let mut v = Vaisseau::carcasse(modele);
-        let usine = d.flottes.vaisseau(modele).map(|f| f.usine);
+        let fiche = d.flottes.vaisseau(modele);
+        // D1114 : une escouade à pied n'a pas de propulsion.
+        let usine = fiche.filter(|f| !f.a_pied).map(|f| f.usine);
         for e in d
             .flottes
             .equipements
@@ -258,6 +264,10 @@ impl Vaisseau {
     /// D840 : il roule ou il vole selon sa propulsion montée (Moteur : terre, Propulseur : air) ; aucune
     /// tant qu'il n'en a pas.
     pub fn domaine(&self, d: &Donnees) -> Option<Domaine> {
+        // D1114 : une escouade à pied est toujours au sol.
+        if d.flottes.vaisseau(&self.modele).is_some_and(|f| f.a_pied) {
+            return Some(Domaine::Terre);
+        }
         self.equipements
             .iter()
             .filter_map(|e| d.flottes.equipement(e))
@@ -877,11 +887,13 @@ impl Flotte {
         self.masse_kg(d) - structures
     }
 
-    /// Ce que ses turbines soulèvent (D546).
+    /// Ce que ses turbines soulèvent (D546) ; D1114 : et ce que portent ses escouades à pied.
     pub fn portance_kg(&self, d: &Donnees) -> f64 {
         self.vaisseaux
             .iter()
-            .map(|v| v.apports(d).portance_kg)
+            .map(|v| {
+                v.apports(d).portance_kg + d.flottes.vaisseau(&v.modele).map_or(0.0, |f| f.porte_kg)
+            })
             .sum()
     }
 
