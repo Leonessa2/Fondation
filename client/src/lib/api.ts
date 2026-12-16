@@ -213,6 +213,8 @@ export const api = {
   intercepter: (demande: DemandeInterception) => appel<ReponseBase>('POST', '/intercepter', demande),
   couvrir: (demande: DemandeCouverture) => appel<ReponseBase>('POST', '/couvrir', demande),
   soutenir: (demande: DemandeSoutien) => appel<ReponseBase>('POST', '/soutenir', demande),
+  // D1127 : désinfecter une structure d'État infestée de sa planète (même demande : la flotte et la structure).
+  desinfecter: (demande: DemandeSoutien) => appel<ReponseBase>('POST', '/desinfecter', demande),
   embusquer: (demande: DemandeEmbuscade) => appel<ReponseBase>('POST', '/embusquer', demande),
   /** Le pillard fait demi-tour sur la route de son raid (D693). */
   demiTour: (demande: DemandeDemiTour) => appel<ReponseBase>('POST', '/demi-tour', demande),

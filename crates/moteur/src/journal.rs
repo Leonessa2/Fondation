@@ -177,6 +177,14 @@ pub enum Evenement {
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         manque: bool,
     },
+    /// D1127 : une flotte a désinfecté une structure d'État (`superviseur:N`, `metropole:ID`, `capitale`) ;
+    /// `manque` : elle a perdu le combat contre la horde en soutien.
+    Desinfection {
+        flotte: usize,
+        structure: String,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        manque: bool,
+    },
     /// La prime du Trésor pour une livraison au front (D861), versée par le serveur.
     PrimeFront {
         bastion: usize,

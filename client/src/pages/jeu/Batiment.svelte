@@ -5,11 +5,12 @@
   // page s'ouvre sur l'onglet de travail, et l'action conseillée tient dans un bandeau, sur tous les onglets.
   // Pendant la prise en main (`debut`, D869) : même en-tête, mais ni chiffres ni onglets ; le bouton de remise
   // en route (Allumer, Activer…) se place sous le nom, et le contenu est celui que l'IA a déjà rallumé.
-  import { agir, jeu } from '../../lib/base.svelte';
+  import { jeu } from '../../lib/base.svelte';
   import { chiffresTete } from '../../lib/chiffres';
   import { couleurEtat, nomFamille, type Portrait, TEINTES, texteFrein, A_LIGNES, nombreLignes } from '../../lib/batiments';
   import { rangeesLignes } from '../../lib/lignes';
-  import { CHEMIN_RESUME } from '../../lib/ecrans';
+  import { CHEMIN_RESUME, cheminBatiment } from '../../lib/ecrans';
+  import { aller } from '../../lib/etat.svelte';
   import { duree, mw, nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { BATIMENTS, SIGNES } from '../../lib/icones';
@@ -71,14 +72,14 @@
   type Conseil = { onglet: string; titre: string; texte: string; bouton: string; agir: () => void };
   const conseil = $derived.by((): Conseil | null => {
     const c = t.conseils;
-    // Pris par l'Essaim (D694) : le reprendre passe avant tout le reste.
+    // Infesté par l'Essaim (D694, D1127) : l'équipe de maintenance du Chantier le désinfecte.
     if (fiche.corrompu) {
       return {
         onglet: 'reprendre',
         titre: c.corrompu_titre,
         texte: c.corrompu_texte,
-        bouton: remplir(c.corrompu_bouton, { tx: nombre(fiche.purge_tx) }),
-        agir: () => void agir({ type: 'purger', batiment: id }, c.corrompu_repris),
+        bouton: c.corrompu_bouton,
+        agir: () => aller(cheminBatiment('chantier')),
       };
     }
     if (id === 'centrale' && net > 0 && marge < net * 0.1) {

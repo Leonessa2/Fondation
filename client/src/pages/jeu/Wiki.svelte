@@ -385,7 +385,10 @@
       défense et sa santé à son niveau, ses tourelles qui la défendent et tombent d'abord ; les véhicules encaissent leurs
       tirs. Une attaque lui ôte ce que le combat lui prend (D1125,
       sans plafond) ; elle se répare de {nombre(c.flottes.combat.sabotage.reparation_pct_h, 1)} points par heure sans attaque
-      (100 % en 7 h 30), plus vite avec ses bâtiments d'État. Le Siège y fait le plus de dégâts (×1,5 contre le Fortifié), le Bombardier
+      (100 % en 7 h 30), plus vite avec ses bâtiments d'État. <b>Infestée</b> (D1127) : tombée à 0 %, elle est prise par une
+      horde de l'Essaim en soutien sur elle et ne se répare plus ; une flotte armée de sa planète, envoyée en soutien, la
+      <b>désinfecte</b> sur place en détruisant cette horde et son cœur (un vrai combat, comme au bastion infecté) ; elle
+      se répare ensuite. Le Siège y fait le plus de dégâts (×1,5 contre le Fortifié), le Bombardier
       surtout pour son prix. Un
       train va de gare en gare par les Superviseurs ouverts (tronçons de {nombre(c.ligues.lignes.portee_u / 10)} km au plus) ;
       si un Superviseur de sa route est plein, il attend en gare une ligne libre ; sans route, la course ne se prend pas.
@@ -1089,8 +1092,10 @@
       Sans personne, une fois la prise en main finie, la base se répare <b>toute seule</b> :
       {nombre(c.production.commandement.reparation_seule_pct_h)} points de dégâts par heure, soit une base à 100 % réparée en
       {nombre(100 / c.production.commandement.reparation_seule_pct_h, 1)} h. Chaque robot de l’équipe de maintenance (au Chantier) en répare
-      {nombre(c.production.commandement.maintenance_pct_h)} de plus par heure, et Repair répare tout d’un coup. Seuls les robots purgent un
-      bâtiment pris par l’Essaim, lentement : {nombre(c.production.commandement.purge_pct_h)} points par heure et par robot (D879, D880).
+      {nombre(c.production.commandement.maintenance_pct_h)} de plus par heure, et Repair répare tout d’un coup. <b>Désinfecter</b> (D1127) : une vague qui fait tomber la base à 0 % infeste un de ses bâtiments (jamais le
+      Commandement, la Centrale ni l’Entrepôt) ; la colonie, elle, ne passe jamais à l’Essaim. Le bâtiment infesté ne
+      fonctionne plus ; il ne se reprend pas contre des TX : l’équipe de maintenance remet d’abord la base en état, puis le
+      désinfecte, lentement : {nombre(c.production.commandement.purge_pct_h)} points par heure et par robot (D879, D880).
     </p>
     <p class="note">
       <b>Prime Support</b> (loi du Parlement, D751, D858) : le Trésor de la planète paie le montant voté (0 ou 150 TX, PROVISOIRE) au colon
@@ -1261,7 +1266,7 @@
       ouvre sa page. Chiffres provisoires.
     </p>
     <p class="note">
-      Un Superviseur montre son état (relu au serveur chaque minute), sa panne ou sa prise par l’Essaim, si la base est dans
+      Un Superviseur montre son état (relu au serveur chaque minute), son infestation ou sa prise par l’Essaim, si la base est dans
       son rayon, et les bastions de sa région (ceux dont il est le plus proche). Un Bastion montre son rôle, son statut, son
       ravitaillement et son état ; un clic ouvre sa page.
     </p>

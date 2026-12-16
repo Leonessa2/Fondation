@@ -30,9 +30,9 @@ refus?: Refus,
  */
 connecte: boolean, 
 /**
- * Pris par l'Essaim (D694) : il ne fonctionne plus ; le reprendre coûte `purge_tx`.
+ * Infesté par l'Essaim (D694, D1127) : il ne fonctionne plus jusqu'à sa désinfection par l'équipe de maintenance.
  */
-corrompu: boolean, purge_tx: number, 
+corrompu: boolean, 
 /**
  * Son stockage (D546) ; absent pour le Quai et le Spatioport.
  */

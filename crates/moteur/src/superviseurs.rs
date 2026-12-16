@@ -3,7 +3,8 @@
 //! Les Superviseurs sont l'infrastructure de la carte que l'autre planète peut attaquer (Jonathan, 07/12) :
 //! une flotte armée en escale dans une Métropole d'une autre planète part en saboter un, comme un raid
 //! (D685) ; arrivée, elle lui ôte des points d'état selon ses armes, puis rentre à son escale. Le
-//! Superviseur se répare ensuite de lui-même, sauf tombé à 0 % : il reste alors en panne un temps. Tant
+//! Superviseur se répare ensuite de lui-même, sauf tombé à 0 % : D1127, il est alors infesté par l'Essaim jusqu'à ce
+//! qu'une flotte de la planète détruise la horde en soutien sur lui ; il se répare ensuite. Tant
 //! qu'il est à 0 %, les colons dont la base est dans son rayon ne reçoivent plus les infos de la planète et
 //! ne peuvent plus parler sur son tchat. Le serveur garde les coups portés ; ce module en tire l'état.
 //!
@@ -31,11 +32,8 @@ pub struct ReglesSuperviseurs {
     pub rayon_u: f64,
     /// D1110 : une attaque lui ôte au plus tant de points d'état.
     pub degats_max_pct: f64,
-    /// Il se répare de tant de points par heure…
+    /// Il se répare de tant de points par heure (sauf infesté, D1127).
     pub reparation_pct_h: f64,
-    /// … sauf tombé à 0 % : il reste en panne tant de secondes avant que la réparation commence.
-    #[ts(type = "number")]
-    pub panne_s: i64,
     /// D844 : la chance (%) qu'un Superviseur repère une flotte d'une autre planète qu'il a en vue.
     /// D936 : celle d'un Radar au niveau de départ (`radar_depart`).
     pub reperage_pct: f64,
@@ -198,22 +196,40 @@ pub struct Coup {
     pub degats_pct: f64,
 }
 
+/// D1127 : les points d'un « coup » qui est en fait une désinfection (une flotte a détruit la horde en soutien).
+pub const DESINFECTION: f64 = -1.0;
+
+impl Coup {
+    /// D1127 : une flotte de la planète a détruit la horde de l'Essaim en soutien sur la structure infestée.
+    pub fn desinfection(instant: i64) -> Coup {
+        Coup {
+            instant,
+            degats_pct: DESINFECTION,
+        }
+    }
+
+    pub fn desinfecte(&self) -> bool {
+        self.degats_pct < 0.0
+    }
+}
+
 /// L'état d'un Superviseur à un instant.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct EtatSuperviseur {
     /// En %, de 0 à 100.
     pub pct: f64,
-    /// Tombé à 0 % : en panne jusqu'à cette heure (temps universel), puis il se répare.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[ts(optional, type = "number")]
-    pub panne_jusqu_a: Option<i64>,
+    /// D1127 : tombé à 0 %, infesté par l'Essaim (une horde en soutien sur lui) : il ne se répare pas avant d'être
+    /// désinfecté.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(as = "Option<bool>", optional)]
+    pub infeste: bool,
 }
 
 impl EtatSuperviseur {
     pub const NEUF: EtatSuperviseur = EtatSuperviseur {
         pct: 100.0,
-        panne_jusqu_a: None,
+        infeste: false,
     };
 
     /// À 0 % : plus d'infos ni de tchat dans son rayon.
@@ -227,8 +243,9 @@ pub fn etat(r: &ReglesSuperviseurs, coups: &[Coup], t: i64) -> EtatSuperviseur {
     let mut recus: Vec<Coup> = coups.iter().filter(|c| c.instant <= t).copied().collect();
     recus.sort_by_key(|c| c.instant);
     let mut pct = 100.0_f64;
-    // La réparation court depuis cet instant (après le dernier coup, ou après la panne).
+    // La réparation court depuis cet instant (après le dernier coup, ou après la désinfection).
     let mut repare_des: Option<i64> = None;
+    let mut infeste = false;
     let reparer = |pct: f64, des: Option<i64>, jusqu_a: i64| match des {
         Some(des) if jusqu_a > des => {
             (pct + r.reparation_pct_h * (jusqu_a - des) as f64 / 3600.0).min(100.0)
@@ -236,23 +253,90 @@ pub fn etat(r: &ReglesSuperviseurs, coups: &[Coup], t: i64) -> EtatSuperviseur {
         _ => pct,
     };
     for c in recus {
+        // D1127 : la désinfection libère la structure infestée, qui se répare dès lors ; à 0 %, les coups suivants
+        // ne lui font plus rien.
+        if c.desinfecte() {
+            if infeste {
+                infeste = false;
+                repare_des = Some(c.instant);
+            }
+            continue;
+        }
+        if infeste {
+            continue;
+        }
         pct = reparer(pct, repare_des, c.instant);
         pct = (pct - c.degats_pct).max(0.0);
-        repare_des = Some(if pct <= 0.0 {
-            c.instant + r.panne_s
+        if pct <= 0.0 {
+            infeste = true;
+            repare_des = None;
         } else {
-            c.instant
-        });
+            repare_des = Some(c.instant);
+        }
     }
-    let panne_jusqu_a = repare_des.filter(|&des| pct <= 0.0 && t < des);
     EtatSuperviseur {
-        pct: if panne_jusqu_a.is_some() {
+        pct: if infeste {
             0.0
         } else {
             reparer(pct, repare_des, t)
         },
-        panne_jusqu_a,
+        infeste,
     }
+}
+
+/// D1127 (Jonathan, 16/12, Q-K75 : « une infrastructure à 0 % devient infestée ; une horde zerg va en support dessus, ce
+/// support doit être détruit pour retirer l'infection ») : la flotte `numero`, arrêtée à la structure d'État `id` de sa
+/// planète, se bat contre la horde en soutien sur elle (une horde de la couvée la plus forte de la planète et le cœur
+/// de l'infestation, comme au bastion infecté, D1113). Rend vrai si elle l'a détruite ; ses véhicules gardent les dégâts,
+/// et le journal le dit. Le serveur vérifie que la structure est infestée et note la désinfection.
+pub fn desinfecter(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    numero: usize,
+    id: &str,
+    instant: i64,
+) -> Result<bool, Refus> {
+    let rang = rang_de(d, id).ok_or(Refus::DemandeInvalide)?;
+    let (_, point) = structures(d)
+        .into_iter()
+        .nth(rang)
+        .ok_or(Refus::DemandeInvalide)?;
+    let f = etat
+        .flottes
+        .get(numero)
+        .filter(|f| !f.vaisseaux.is_empty())
+        .ok_or(Refus::EmplacementVide)?;
+    if f.trajet.is_some() || f.saut.is_some() {
+        return Err(Refus::FlotteEnRoute);
+    }
+    if !f.est_a(d, point) {
+        return Err(Refus::PasSurPlace);
+    }
+    if crate::combat::combattants(d, f).is_empty() {
+        return Err(Refus::SansArme);
+    }
+    let niveau = (0..d.carte.ruches.len())
+        .map(|ruche| crate::combat::niveau_ruche(d, etat, ruche, instant))
+        .max()
+        .unwrap_or(1);
+    let (gagne, santes) = crate::combat::infection(d, f, niveau, (instant, 10_000 + rang, numero));
+    for (i, sante) in santes {
+        if let Some(v) = etat.flottes[numero].vaisseaux.get_mut(i) {
+            let unite = d.flottes.vaisseau(&v.modele).is_some_and(|f| f.unite);
+            v.degats_pct = ((1.0 - sante) * 100.0).clamp(0.0, if unite { 100.0 } else { 99.0 });
+        }
+    }
+    etat.enterrer(d, instant);
+    crate::journal::noter(
+        etat,
+        instant,
+        crate::journal::Evenement::Desinfection {
+            flotte: numero,
+            structure: id.to_string(),
+            manque: !gagne,
+        },
+    );
+    Ok(gagne)
 }
 
 /// Les Superviseurs dont le rayon couvre `point`, du plus proche au plus loin.
@@ -515,6 +599,7 @@ mod tests {
             instant: 1000,
             degats_pct: 40.0,
         };
+        assert!(!coup.desinfecte());
         assert_eq!(etat(r, &[coup], 999), EtatSuperviseur::NEUF);
         assert_eq!(etat(r, &[coup], 1000).pct, 60.0);
         let une_heure = etat(r, &[coup], 4600).pct;
@@ -522,7 +607,7 @@ mod tests {
             (une_heure - (60.0 + r.reparation_pct_h)).abs() < 1e-9,
             "{une_heure}"
         );
-        // Trois coups de suite : à 0 %, en panne, puis il se répare.
+        // Trois coups de suite : à 0 %, infesté ; il ne se répare pas tant qu'il n'est pas désinfecté.
         let coups = [
             coup,
             Coup {
@@ -535,10 +620,18 @@ mod tests {
             },
         ];
         let tombe = etat(r, &coups, 1300);
-        assert!(tombe.hors_service());
-        assert_eq!(tombe.panne_jusqu_a, Some(1200 + r.panne_s));
-        let apres = etat(r, &coups, 1200 + r.panne_s + 3600);
-        assert!(!apres.hors_service());
+        assert!(tombe.hors_service() && tombe.infeste);
+        let longtemps = etat(r, &coups, 1300 + 30 * 86_400);
+        assert!(longtemps.infeste && longtemps.pct == 0.0);
+        let mut nettoye = coups.to_vec();
+        nettoye.push(Coup::desinfection(5000));
+        // Un coup de plus pendant l'infestation n'y change rien.
+        nettoye.push(Coup {
+            instant: 4000,
+            ..coup
+        });
+        let apres = etat(r, &nettoye, 5000 + 3600);
+        assert!(!apres.hors_service() && !apres.infeste);
         assert!((apres.pct - r.reparation_pct_h).abs() < 1e-9);
     }
 
@@ -552,7 +645,7 @@ mod tests {
         assert_eq!(coupe(ici, r, s, &etats), None);
         etats[2] = EtatSuperviseur {
             pct: 0.0,
-            panne_jusqu_a: Some(10),
+            infeste: true,
         };
         assert_eq!(
             coupe(ici, r, [s[0] + r.rayon_u / 2.0, s[1]], &etats),
@@ -695,7 +788,7 @@ mod tests_d844 {
         let en_panne = vec![
             EtatSuperviseur {
                 pct: 0.0,
-                panne_jusqu_a: Some(10),
+                infeste: true,
             };
             ici.carte.superviseurs.len()
         ];

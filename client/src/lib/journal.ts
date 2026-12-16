@@ -172,6 +172,12 @@ export function lire(vue: VueBase, m: Message): Ligne {
         libelle: tf.carte,
       });
     }
+    case 'desinfection': {
+      // D1127 : une flotte s'est battue contre la horde en soutien sur une structure d'État infestée.
+      const ts = textes.jeu.soutien;
+      const cible = nomStructure(q.structure);
+      return ligne(ts.source, q.manque ? 'alerte' : 'ok', remplir(q.manque ? ts.radio_desinfection_manque : ts.radio_desinfection, { flotte: nomFlotte(vue, q.flotte), cible }));
+    }
     case 'prime_front': {
       const tf = textes.jeu.front;
       return ligne(textes.jeu.parlement.tresor, 'ok', remplir(tf.radio_prime, { nom: nomBastion(q.bastion), tx: nombre(q.tx), civisme: nombre(q.civisme) }), {

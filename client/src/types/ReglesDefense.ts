@@ -28,8 +28,4 @@ corrompus_par_vague: number,
 /**
  * Les bâtiments que l'Essaim peut corrompre.
  */
-corruptibles: Array<IdBatiment>, 
-/**
- * Reprendre un bâtiment corrompu coûte tant de TX par niveau.
- */
-purge_tx_par_niveau: number, };
+corruptibles: Array<IdBatiment>, };

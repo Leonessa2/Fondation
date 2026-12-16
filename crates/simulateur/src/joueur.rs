@@ -451,44 +451,13 @@ fn entretenir(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
         let points = etat.degats_pct.ceil() as u32;
         j.essai(etat, &Action::CommanderRepair { points }, t, true);
     }
-    let corrompus: Vec<IdBatiment> = etat
-        .batiments
-        .iter()
-        .filter(|(_, b)| b.corrompu)
-        .map(|(id, _)| *id)
-        .collect();
-    let mut sans_le_sou = false;
-    for batiment in corrompus {
-        if !j.essai(etat, &Action::Purger { batiment }, t, true) {
-            sans_le_sou = true;
-        }
-    }
-    // Pas de quoi purger : on vend tout ce qui se vend, roches et lingots compris (le paiement arrive avec le cargo).
-    if sans_le_sou {
-        let articles: Vec<Materiau> = etat
-            .entrepot
-            .iter()
-            .filter(|(o, q)| {
-                **q >= 1.0
-                    && !matches!(o.as_str(), "plaque" | "fil")
-                    && j.d.rachat(o, "sellr").is_some()
-            })
-            .map(|(o, q)| Materiau {
-                objet: o.clone(),
-                quantite: q.floor(),
-            })
-            .collect();
-        if !articles.is_empty() {
-            j.essai(
-                etat,
-                &Action::VendreLot {
-                    compagnie: "sellr".into(),
-                    articles,
-                },
-                t,
-                true,
-            );
-        }
+    // D1127 : un bâtiment infesté ne se reprend plus contre des TX : l'équipe de maintenance remet la base en état, puis
+    // le désinfecte.
+    if etat.batiments.values().any(|b| b.corrompu)
+        && !etat.commandement.maintenance.is_empty()
+        && !etat.commandement.reparation
+    {
+        j.essai(etat, &Action::ReparerBase, t, false);
     }
     // Munitions : de quoi tenir 3 vagues (10 kg par tourelle et par combat).
     if !etat.tourelles.is_empty() {

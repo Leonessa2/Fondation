@@ -13,13 +13,9 @@ rayon_u: number,
  */
 degats_max_pct: number, 
 /**
- * Il se répare de tant de points par heure…
+ * Il se répare de tant de points par heure (sauf infesté, D1127).
  */
 reparation_pct_h: number, 
-/**
- * … sauf tombé à 0 % : il reste en panne tant de secondes avant que la réparation commence.
- */
-panne_s: number, 
 /**
  * D844 : la chance (%) qu'un Superviseur repère une flotte d'une autre planète qu'il a en vue.
  * D936 : celle d'un Radar au niveau de départ (`radar_depart`).

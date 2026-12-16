@@ -8,14 +8,14 @@ améliore l'assembleuse graphiquement ») — maquette v29 (version 1797425167-6
   Constructeur).
   - **Onglets** : Fonctionnement, un onglet par poste, Moules.
   - **Le four** : il fond 100 kg de minerai par heure, +12 % par niveau, d'après `donnees/production.toml [fonderie]`. Il faut 2 kg de minerai pour 1 kg de métal,
-    et il reste 0,1 kg de scories.
+    et il reste 0,1 kg de déchets miniers.
   - **Une coulée** : 16 cubes, soit 16 kg (1 cube = 1 kg, Q-ING68). Elle prend 32 kg de minerai et environ 19 minutes au
     niveau 1.
 - **Un poste de coulée par ligne de la Façonneuse** (Q-ING69).
   - **Son moule** est celui de l'entrée de la ligne. On le change depuis le poste ou depuis l'entrée de la ligne : la
     fenêtre de l'entrée mène au poste d'un clic. Une ligne sauvegardée continue de produire avec sa sauvegarde.
   - **Son métal** est celui du produit de la ligne (ferrite → fer, cuprite → cuivre).
-  - **« Couler »** prend le minerai à l'Entrepôt et rend les coulées et les scories.
+  - **« Couler »** prend le minerai à l'Entrepôt et rend les coulées et les déchets miniers.
 - **L'onglet Moules** montre les cinq moules : ceux du Worker, les pièces qui en sortent sans perte (D394) et l'origine de
   chacun (Q-ING70).
   - Le lingot est de base.
@@ -40,13 +40,52 @@ améliore l'assembleuse graphiquement ») — maquette v29 (version 1797425167-6
 **D1201 · 16/12/2026 · La Fonderie reste une page de réglage ; sa scène est refaite** (Jonathan : « la page réglage suffit pour
 l'instant », réponse à Q-ING71 ; « améliorer la qualité graphique, rendre ça plus immersif et cohérent ») :
 - **Pas de mini-jeu propre à la Fonderie pour l'instant.**
-- **La scène du poste de coulée** (maquette v30, version 1797426344-ab43) passe en pleine largeur, dans le langage des plateaux.
+- **La scène du poste de coulée** (maquette v30, version 1797426344-ab43 ; refaite en 3D en v31, D1202) passe en pleine largeur, dans le langage des plateaux.
   - **Décor** : un mur de fond avec ses conduites, des flaques de lumière chaude au sol et une vignette.
   - **Minerai** : une trémie et un tapis d'alimentation.
   - **Four à arc** : creuset au bain animé, trois électrodes sous potence avec des arcs quand la Fonderie coule, la température
-    du métal (fer 1 538 °C, cuivre 1 085 °C), une cheminée qui fume et un bac à scories.
+    du métal (fer 1 538 °C, cuivre 1 085 °C), une cheminée qui fume et un bac à déchets miniers.
   - **Poche sur portique** : elle se remplit au four, traverse, bascule et verse avec des étincelles.
   - **Moule** : la coulée se remplit puis refroidit, du blanc au métal, avec de la vapeur.
   - **Sortie** : la coulée est démoulée sur le tapis qui mène à la ligne de la Façonneuse.
   - **Étiquette d'étape** : elle suit le cycle et dit « aperçu » quand la Fonderie est à l'arrêt.
 
+**D1202 · 16/12/2026 · « Déchets miniers », jamais « scories » ; le poste de coulée passe en vrai 3D** (Jonathan : « on a dit
+qu'on utilise le mot déchets miniers plutôt que scories » ; « la représentation est encore très grossière et ne fait pas très
+futuriste / usine ») :
+- **Le mot** : ce qui reste de la fonte s'appelle **déchets miniers** partout dans la maquette (stock de l'Entrepôt, résultat
+  d'une coulée, bac de la scène, notes) et dans D1200–D1201.
+  - Les données du jeu (`code/donnees/objets.toml` id `scories`, `capitale.toml`, `production.toml`) et les pages du client
+    (Raffinage, Recyclage, Fiche, image `obj_scories`) emploient encore « scories » : à reprendre par la session du code.
+- **La scène du poste de coulée** (maquette v31, version 1797427113-a22d) est rendue sur la carte graphique (WebGL2, champ de
+  distance comme les sprites de la vue Surface), environ 4 ms par image.
+  - **Lumière** : ombres douces, occlusion, reflets ; lumières chaudes du bain, du jet et de la coulée.
+  - **Halle** : dalles au sol, couloirs lumineux qui défilent quand la Fonderie coule, mur à nervures avec bandeau cyan et
+    écrans, zone du four marquée au sol.
+  - **Silo de minerai** et tapis d'alimentation où roulent les pierres.
+  - **Four à induction** à la place du four à arc : creuset en céramique, bain en fusion, quatre bobines de cuivre qui
+    s'allument quand la Fonderie coule, cage d'acier, bec de coulée. Pupitre derrière.
+  - **Bac à déchets miniers** rayé jaune et noir, braises dedans.
+  - **Bras robot articulé** (tourelle, deux segments, poignet) à la place du portique : il prend la poche au four, tourne,
+    verse dans le moule avec des étincelles, revient.
+  - **Poste de moulage** : la coulée prend la vraie forme du moule (lingot, disque, carré, étoile, moulin), passe du blanc au
+    métal en refroidissant, avec de la vapeur, puis est éjectée sur le tapis de sortie.
+  - **Hologramme** cyan de la forme du moule au-dessus du poste tant qu'il attend la coulée.
+  - **Tapis de sortie** à chevrons lumineux jusqu'au portique « vers la ligne n » de la Façonneuse.
+  - **Étiquettes** reliées à leur machine ; l'étape du cycle en haut à droite.
+  - Sans WebGL2 (ou pendant la préparation), l'ancienne scène 2D s'affiche.
+
+**D1203 · 16/12/2026 · Le poste de coulée ne montre que des tapis qui entrent et qui sortent** (Jonathan : « il ne faut pas
+montrer l'entrée depuis l'Entrepôt ni la sortie vers l'Entrepôt, juste des tapis qui rentrent et qui sortent ») :
+- **Plus de silo de minerai, de bac à déchets ni de portique « vers la ligne »** dans la scène.
+- **Trois tapis traversent le bord du cadre** :
+  - le minerai entre par la gauche et passe sous un capot d'entrée du four ;
+  - les coulées sortent par la droite ;
+  - les déchets miniers tombent par une goulotte rayée au pied du four et sortent vers l'avant, sur un tapis à chevrons ambre.
+- **Qualité** (maquette v32, version 1797427626-3b7f) :
+  - rendu 1,5 fois plus fin puis réduit, pour des bords lisses ;
+  - halo calculé par la carte graphique sur tout ce qui brille (bain, bobines, coulée, écrans), à la place des lueurs dessinées à
+    plat ;
+  - usure des surfaces (tôles, sol) ;
+  - deux conduites descendent du plafond sur la cage du four ;
+  - pendant que le rendu se prépare, un écran sombre « Préparation du rendu… » remplace l'ancienne scène 2D.

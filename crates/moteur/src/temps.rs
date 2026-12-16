@@ -387,9 +387,10 @@ fn fabrique(d: &Donnees, cle: &str) -> bool {
 
 fn appliquer(d: &Donnees, etat: &mut EtatBase, bilan: &Bilan, pas: f64) {
     if maintenance_au_travail(etat) {
-        // D880 : la purge d'un bâtiment pris par l'Essaim reste lente ; les dégâts vont bien plus vite.
+        // D880 : la purge d'un bâtiment pris par l'Essaim reste lente ; les dégâts vont bien plus vite. D1127 : les dégâts
+        // d'abord, la désinfection ensuite.
         let c = &d.production.commandement;
-        let vitesse = if etat.a_purger().is_some() {
+        let vitesse = if etat.degats_pct <= 0.0 && etat.a_purger().is_some() {
             c.purge_pct_h
         } else {
             c.maintenance_pct_h

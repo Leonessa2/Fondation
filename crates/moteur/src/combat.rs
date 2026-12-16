@@ -1519,35 +1519,6 @@ pub fn corrompre(
     pris
 }
 
-/// Ce que coûte la reprise d'un bâtiment corrompu de ce niveau (D694).
-/// D696 : ce que l'équipe de maintenance a déjà purgé ne se paie plus (`integrite` en %).
-pub fn prix_purge(d: &Donnees, niveau: u32, integrite: f64) -> i64 {
-    let reste = (1.0 - integrite / 100.0).clamp(0.0, 1.0);
-    let plein = d.flottes.combat.defense.purge_tx_par_niveau * f64::from(niveau.max(1));
-    ((plein * reste).round() as i64).max(1)
-}
-
-/// Reprendre un bâtiment corrompu (D694) : il revient à 100 % et fonctionne de nouveau.
-pub fn purger(
-    d: &Donnees,
-    etat: &mut EtatBase,
-    batiment: crate::types::IdBatiment,
-) -> Result<(), crate::actions::Refus> {
-    if !etat.corrompu(batiment) {
-        return Err(crate::actions::Refus::RienAReparer);
-    }
-    let prix = prix_purge(d, etat.niveau(batiment), etat.integrite(batiment));
-    if etat.tx < prix {
-        return Err(crate::actions::Refus::TxInsuffisants);
-    }
-    etat.tx -= prix;
-    if let Some(b) = etat.batiments.get_mut(&batiment) {
-        b.corrompu = false;
-        b.integrite = 100.0;
-    }
-    Ok(())
-}
-
 /// La vague arrive : si sa ruche a été détruite entre-temps, elle ne vient pas ; sinon le combat, et
 /// les dégâts généraux de la base montent (D531). D896 : la suivante viendra d'une horde que le serveur lance.
 pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
@@ -1566,8 +1537,8 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
         if let Some(defense) = combat.defense.as_mut() {
             etat.degats_pct = (etat.degats_pct + defense.degats_pct).min(100.0);
             etat.bouclier_pv = (etat.bouclier_pv - defense.bouclier_pct).max(0.0);
-            // La horde qui atteint la base prend des bâtiments (D694).
-            if !defense.repoussee {
+            // La horde qui atteint la base prend des bâtiments (D694). D1127 : seulement si la colonie tombe à 0 %.
+            if !defense.repoussee && etat.degats_pct >= 100.0 - 1e-9 {
                 defense.corrompus = corrompre(d, etat, vague.ruche, vague.arrivee);
             }
             let issue = crate::journal::Evenement::Vague {
@@ -1758,6 +1729,9 @@ mod tests {
             unites: horde.clone(),
             aerienne: false,
         });
+        // D1127 : la colonie est déjà presque à 0 %, la vague l'y fait tomber.
+        crate::temps::avancer_avec(d, &mut etat, 4_990);
+        etat.degats_pct = 99.99;
         // Sans tourelle, la horde atteint la base.
         crate::temps::avancer_avec(d, &mut etat, 5_060);
         let c = etat.combats.last().expect("la vague a frappé");
@@ -1772,7 +1746,7 @@ mod tests {
             .as_ref()
             .is_some_and(|x| !x.repoussee && x.degats_pct > 0.0));
         assert!(etat.degats_pct > 0.0);
-        // D694 : elle prend un bâtiment, qui reste à 0 % et ne tourne plus.
+        // D694, D1127 : la colonie à 0 %, elle infeste un bâtiment, qui reste à 0 % et ne tourne plus.
         let pris = c.defense.as_ref().unwrap().corrompus.clone();
         assert_eq!(pris.len(), 1);
         assert!(etat.corrompu(pris[0]) && !etat.connecte(pris[0]));
@@ -1817,28 +1791,9 @@ mod tests {
         assert!(corrompre(d, &mut etat, 0, 2_000).is_empty());
         // Jamais le Commandement, la Centrale ni l'Entrepôt.
         assert!(!etat.corrompu(IdBatiment::Commandement));
-        // La reprise : pas sans les TX, puis à 100 %.
-        let prix = prix_purge(d, 3, 0.0);
-        assert_eq!(prix_purge(d, 3, 50.0), 225);
-        assert_eq!(prix, 450);
-        etat.tx = prix - 1;
-        assert_eq!(
-            purger(d, &mut etat, IdBatiment::Foreuse),
-            Err(crate::actions::Refus::TxInsuffisants)
-        );
-        etat.tx = prix;
-        assert_eq!(purger(d, &mut etat, IdBatiment::Foreuse), Ok(()));
-        assert_eq!(etat.tx, 0);
-        assert!(etat.connecte(IdBatiment::Foreuse));
-        assert_eq!(etat.integrite(IdBatiment::Foreuse), 100.0);
-        assert_eq!(
-            purger(d, &mut etat, IdBatiment::Foreuse),
-            Err(crate::actions::Refus::RienAReparer)
-        );
     }
 
-    /// D696 : la voie lente et gratuite — l'équipe de maintenance purge le bâtiment pris, puis
-    /// répare la base ; ce qu'elle a déjà purgé ne se paie plus.
+    /// D696, D1127 : l'équipe de maintenance remet d'abord la base en état, puis désinfecte le bâtiment pris, sans un TX.
     #[test]
     fn l_equipe_de_maintenance_purge_sans_payer() {
         use crate::types::IdBatiment;
@@ -1857,13 +1812,11 @@ mod tests {
         etat.degats_pct = 10.0;
         etat.entretenir(40.0);
         assert!(etat.corrompu(IdBatiment::Foreuse));
-        assert_eq!(etat.integrite(IdBatiment::Foreuse), 40.0);
-        assert_eq!(etat.degats_pct, 10.0, "la base attend");
-        assert_eq!(prix_purge(d, 2, 40.0), 180);
-        etat.entretenir(65.0);
+        assert_eq!(etat.degats_pct, 0.0, "la remise en état d'abord");
+        assert_eq!(etat.integrite(IdBatiment::Foreuse), 30.0);
+        etat.entretenir(75.0);
         assert!(!etat.corrompu(IdBatiment::Foreuse));
         assert_eq!(etat.integrite(IdBatiment::Foreuse), 100.0);
-        assert!((etat.degats_pct - 5.0).abs() < 1e-9);
         // Par le temps : l'ordre de réparer, des robots, et la Foreuse repart sans un TX.
         let mut etat = EtatBase::neuve_avec(d, 0);
         etat.tutoriel = crate::etat::TUTO_FINI;
@@ -1884,6 +1837,31 @@ mod tests {
         assert!(!etat.corrompu(IdBatiment::Foreuse));
         assert!(!etat.commandement.reparation);
         assert!(etat.tx >= tx);
+    }
+
+    /// D1127 : une vague qui ne fait pas tomber la colonie à 0 % n'infeste aucun bâtiment.
+    #[test]
+    fn une_colonie_debout_n_est_pas_infestee() {
+        let d = donnees();
+        let mut etat = EtatBase::neuve(0);
+        etat.tutoriel = crate::etat::TUTO_LIBRE;
+        etat.batiments
+            .get_mut(&crate::types::IdBatiment::Foreuse)
+            .unwrap()
+            .niveau = 1;
+        crate::temps::avancer_avec(d, &mut etat, 10);
+        etat.vague = Some(Vague {
+            ruche: 0,
+            arrivee: 5_000,
+            unites: crate::hordes::unites(d, 2, false),
+            aerienne: false,
+        });
+        crate::temps::avancer_avec(d, &mut etat, 5_060);
+        let c = etat.combats.last().expect("la vague a frappé");
+        assert!(c.defense.as_ref().is_some_and(|x| !x.repoussee));
+        assert!(etat.degats_pct < 100.0);
+        assert!(c.defense.as_ref().unwrap().corrompus.is_empty());
+        assert!(etat.batiments.values().all(|b| !b.corrompu));
     }
 
     /// D694 : une Foreuse corrompue ne fore plus ; un Périmètre corrompu ne tire plus.

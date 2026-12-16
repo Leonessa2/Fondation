@@ -72,8 +72,8 @@ fn maintenant_s() -> i64 {
     maintenant_ms().div_euclid(1000)
 }
 
-/// Les coups reçus par les Superviseurs d'une planète, par rang (les 30 derniers jours suffisent : il
-/// se répare bien avant).
+/// Les coups reçus par les Superviseurs d'une planète, par rang (les 90 derniers jours : il se répare bien avant ;
+/// D1127, une structure infestée laissée 90 jours sans désinfection est oubliée par l'Essaim, PROVISOIRE Q-K212).
 pub(crate) async fn coups(
     connexion: &mut sqlx::PgConnection,
     planete: &str,
@@ -81,7 +81,7 @@ pub(crate) async fn coups(
     let n = moteur::superviseurs::structures(donnees_de(planete)).len();
     let lignes: Vec<(i32, i64, f64)> = sqlx::query_as(
         "select superviseur, extract(epoch from arrivee_le)::bigint, degats from sabotages \
-         where planete = $1 and arrivee_le > now() - interval '30 days'",
+         where planete = $1 and superviseur >= 0 and arrivee_le > now() - interval '90 days'",
     )
     .bind(planete)
     .fetch_all(&mut *connexion)
@@ -189,7 +189,7 @@ pub async fn etats(
             if prises.contains(&id) {
                 EtatSuperviseur {
                     pct: 0.0,
-                    panne_jusqu_a: None,
+                    infeste: false,
                 }
             } else {
                 moteur::superviseurs::etat(r, c, t)
@@ -237,12 +237,11 @@ pub async fn ruptures(
         .collect())
 }
 
-/// Le Superviseur hors service qui coupe cette base des infos et du tchat de sa planète, et la fin de sa
-/// panne.
+/// Le Superviseur hors service qui coupe cette base des infos et du tchat de sa planète, et s'il est infesté (D1127).
 pub async fn coupure(
     connexion: &mut sqlx::PgConnection,
     base_id: Uuid,
-) -> Resultat<Option<(usize, Option<i64>)>> {
+) -> Resultat<Option<(usize, bool)>> {
     let (planete, texte): (String, String) =
         sqlx::query_as("select planete, etat::text from bases where id = $1")
             .bind(base_id)
@@ -252,7 +251,7 @@ pub async fn coupure(
     let point = lire_etat(&texte)?.position(ici);
     let etats = etats(connexion, &planete, maintenant_s()).await?;
     Ok(moteur::superviseurs::coupe(ici, regles(), point, &etats)
-        .map(|rang| (rang, etats[rang].panne_jusqu_a)))
+        .map(|rang| (rang, etats[rang].infeste)))
 }
 
 /// `GET /api/superviseurs/{planete}` — l'état des Superviseurs d'une planète (la sienne ou une autre).

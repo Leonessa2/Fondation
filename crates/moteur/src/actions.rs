@@ -106,10 +106,6 @@ pub enum Action {
     },
     /// Réparer la Centrale chez Linoi Repair.
     ReparerCentrale,
-    /// Reprendre un bâtiment corrompu par l'Essaim (D694).
-    Purger {
-        batiment: IdBatiment,
-    },
 
     /// Poser un ROBX de l'Entrepôt dans la Foreuse.
     PoserRobot {
@@ -2055,7 +2051,6 @@ fn appliquer(
             l.abo_eau_fin = maintenant + d.centrale.delai_abonnement_s;
             Ok(())
         }
-        Action::Purger { batiment } => crate::combat::purger(d, etat, *batiment),
         Action::ReparerCentrale => {
             let centrale = etat
                 .batiments
@@ -5687,6 +5682,59 @@ mod tests {
         assert_eq!((l.prime_tx, l.civisme), (524, 11));
         assert!(l.acheminement_tx > 0);
         assert_eq!(etat.tx, tx - l.acheminement_tx);
+    }
+
+    /// D1127 : une flotte armée à la Capitale infestée se bat contre la horde en soutien sur elle ; ailleurs, refusé.
+    #[test]
+    fn desinfecter_une_structure() {
+        let d = donnees();
+        let mut etat = base();
+        etat.tutoriel = TUTO_LIBRE;
+        let lieu = crate::superviseurs::structures(d)
+            .into_iter()
+            .find(|(id, _)| id == crate::superviseurs::CAPITALE)
+            .unwrap()
+            .1;
+        let mut flotte = Flotte::vide(lieu);
+        for _ in 0..6 {
+            let mut v = Vaisseau::d_usine(d, "buggy");
+            v.contenus
+                .get_mut("veh_poste")
+                .unwrap()
+                .insert("androide_1".into(), 1.0);
+            v.contenus
+                .get_mut("veh_generateur")
+                .unwrap()
+                .insert("cellule_energie".into(), 3.0);
+            v.equipements.push("veh_combat".into());
+            v.contenus.insert(
+                "veh_combat".into(),
+                [(
+                    crate::armes::objet("percante", crate::armes::Contre::Sol, 2),
+                    2.0,
+                )]
+                .into(),
+            );
+            flotte.vaisseaux.push(v);
+        }
+        etat.flottes.push(flotte);
+        let n = etat.flottes.len() - 1;
+        let id = crate::superviseurs::CAPITALE;
+        // Pas sur place : refusé.
+        let mut ailleurs = etat.clone();
+        ailleurs.flottes[n].position = d.carte.bastions[0].point;
+        assert_eq!(
+            crate::superviseurs::desinfecter(d, &mut ailleurs, n, id, T0),
+            Err(Refus::PasSurPlace)
+        );
+        // Sur place : un vrai combat ; la flotte en garde les dégâts, et le journal le dit.
+        let gagne = crate::superviseurs::desinfecter(d, &mut etat, n, id, T0).unwrap();
+        assert!(etat.flottes[n].vaisseaux.iter().any(|v| v.degats_pct > 0.0));
+        assert!(etat.journal.iter().any(|m| matches!(
+            &m.quoi,
+            crate::journal::Evenement::Desinfection { structure, manque, .. }
+                if structure == id && *manque == !gagne
+        )));
     }
 
     /// D862 : un bastion infecté se nettoie avec une flotte armée assez forte ; un bastion sain, non. D1113 : un vrai

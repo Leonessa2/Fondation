@@ -16,7 +16,7 @@
   const etape = $derived(vue.etat.tutoriel);
   const equipe = $derived(vue.etat.commandement.maintenance.length);
   const dispo = $derived([0, 1, 2, 3, 4, 5].reduce((n, g) => n + Math.floor(enStock(`robx_${g}`) + 1e-9), 0));
-  // D696 : l'équipe purge d'abord les bâtiments pris par l'Essaim, puis répare la base.
+  // D696, D1127 : l'équipe remet d'abord la base en état, puis désinfecte les bâtiments infestés par l'Essaim.
   const pris = $derived(vue.batiments.filter((b) => b.corrompu));
   const degats = $derived(vue.etat.degats_pct);
   const travail = $derived(degats + pris.reduce((n, b) => n + Math.max(0, 100 - b.etat_pct), 0));
@@ -29,9 +29,7 @@
   const aPurger = $derived(travail - degats);
   const heures = $derived.by(() => {
     if (equipe === 0) return 0;
-    const purge = aPurger / (equipe * regles.purge_pct_h);
-    const reste = Math.max(0, degats - seule * purge);
-    return purge + reste / (equipe * regles.maintenance_pct_h + seule);
+    return degats / (equipe * regles.maintenance_pct_h + seule) + aPurger / (equipe * regles.purge_pct_h);
   });
   const temps = $derived(heures > 0 ? duree(heures * 3600) : '');
 </script>

@@ -86,7 +86,7 @@ export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): 
       unite: '%',
       usage: null,
       libelleUsage: c.consommation,
-      pied: remplir(c.corrompu_pied, { tx: nombre(fiche.purge_tx) }),
+      pied: c.corrompu_pied,
     };
   }
 

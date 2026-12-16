@@ -1324,10 +1324,13 @@ impl EtatBase {
             .map(|(id, _)| *id)
     }
 
-    /// L'équipe de maintenance travaille (D696) : elle purge d'abord les bâtiments pris par l'Essaim,
-    /// un à un (leur état remonte de 0 à 100 %, et ils repartent), puis répare les dégâts de la base.
+    /// L'équipe de maintenance travaille (D696) : D1127 (Jonathan, Q-K75 : « remise en état, puis désinfection ») : elle
+    /// répare d'abord les dégâts de la base, puis désinfecte les bâtiments pris par l'Essaim, un à un (leur état remonte
+    /// de 0 à 100 %, et ils repartent).
     pub fn entretenir(&mut self, points: f64) {
-        let mut reste = points;
+        let repare = points.min(self.degats_pct).max(0.0);
+        self.reparer(repare);
+        let mut reste = points - repare;
         while reste > 0.0 {
             let Some(id) = self.a_purger() else {
                 break;
@@ -1345,7 +1348,6 @@ impl EtatBase {
                 break;
             }
         }
-        self.reparer(reste);
     }
 
     fn recevoir(&mut self, d: &Donnees, commande: Commande) {

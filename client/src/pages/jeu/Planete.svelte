@@ -254,9 +254,7 @@
     if (prises.has(`superviseur:${i}`)) return `${details.superviseur} ${tr.prise_essaim}`;
     const e = etatsSup[i];
     if (!e || e.pct >= 100) return details.superviseur;
-    const etat = e.panne_jusqu_a
-      ? remplir(tr.superviseur_hs, { temps: dureeJeuReel(Math.max(0, e.panne_jusqu_a - instant)) })
-      : remplir(tr.etat_superviseur, { pct: Math.round(e.pct) });
+    const etat = e.infeste ? tr.superviseur_hs : remplir(tr.etat_superviseur, { pct: Math.round(e.pct) });
     return `${details.superviseur} ${etat}`;
   }
   async function saboter(numero: number, rang: number): Promise<void> {
@@ -277,9 +275,7 @@
     if (prises.has(cible)) return tr.prise_essaim;
     const e = etatsSup[structuresSup.indexOf(cible)];
     if (!e || e.pct >= 100) return null;
-    return e.panne_jusqu_a
-      ? remplir(tr.structure_hs, { temps: dureeJeuReel(Math.max(0, e.panne_jusqu_a - instant)) })
-      : remplir(tr.etat_structure, { pct: Math.round(e.pct) });
+    return e.infeste ? tr.structure_hs : remplir(tr.etat_structure, { pct: Math.round(e.pct) });
   }
   /** Mes flottes parties raider une colonie de cette planète. */
   const enRaid = $derived(visite ? flottesFormees(vue).filter((f) => f.flotte.saut?.raid && villesIci.includes(f.flotte.saut.ville)) : []);
@@ -338,6 +334,17 @@
   const ts = textes.jeu.soutien;
   async function soutenir(numero: number, structure: string, nom: string): Promise<void> {
     await demander(() => api.soutenir({ flotte: numero, structure }), remplir(ts.parti, { nom: nomFlotte(vue, numero), cible: nom }));
+  }
+  /** D1127 : une flotte sur place détruit la horde de l'Essaim en soutien sur la structure infestée. */
+  async function desinfecter(numero: number, structure: string, nom: string): Promise<void> {
+    await demander(() => api.desinfecter({ flotte: numero, structure }), remplir(ts.desinfection, { nom: nomFlotte(vue, numero), cible: nom }));
+    // L'état des structures, relu tout de suite (la fiche montre la désinfection).
+    const r = await api.superviseurs(planete).catch(() => null);
+    if (r) etatsSup = r.etats;
+  }
+  /** D1127 : la structure d'État (pas un bastion) est infestée par l'Essaim. */
+  function infestee(cle: string): boolean {
+    return !cle.startsWith('bastion:') && (etatsSup[structuresSup.indexOf(cle)]?.infeste ?? false);
   }
   /** La structure de la planète que montre la fiche, qu'une flotte peut soutenir : sa clé et son nom. */
   function soutenable(f: NonNullable<typeof fiche>): { cle: string; nom: string } | null {
@@ -2248,6 +2255,11 @@
         {#each chasseurs as f (f.numero)}
           {#if f.flotte.couverture?.structure && f.flotte.couverture.base === s.cle}
             <span class="flotte ok">{remplir(f.flotte.trajet ? ts.vers : ts.ici, { nom: nomFlotte(vue, f.numero) })}</span>
+            {#if infestee(s.cle) && !f.flotte.trajet}
+              <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => void desinfecter(f.numero, s.cle, s.nom)}>
+                {remplir(ts.desinfecter, { nom: nomFlotte(vue, f.numero) })}
+              </button>
+            {/if}
           {:else}
             <button class="btn" disabled={jeu.occupe} onclick={() => void soutenir(f.numero, s.cle, s.nom)}>
               {remplir(ts.soutenir, { nom: nomFlotte(vue, f.numero) })}
@@ -2256,7 +2268,7 @@
         {:else}
           <span class="flotte">{ts.aucune_flotte}</span>
         {/each}
-        <p class="aide">{ts.aide}</p>
+        <p class="aide">{infestee(s.cle) ? ts.aide_infestee : ts.aide}</p>
       {/if}
       {#if fiche.voisin && libreCarte && !guide}
         <!-- Couvrir un voisin (D689, D60) : la flotte armée part défendre sa base. -->

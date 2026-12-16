@@ -100,6 +100,93 @@ pub async fn soutenir(
     }))
 }
 
+/// `POST /api/desinfecter` — D1127 : une flotte armée arrêtée à une structure d'État infestée de sa planète (un
+/// Superviseur, une Métropole, la Capitale) se bat contre la horde de l'Essaim en soutien sur elle ; gagné, la structure
+/// est désinfectée et se répare. `structure` : `superviseur:N`, `metropole:ID` ou `capitale`.
+pub async fn desinfecter(
+    State(etat): State<Etat>,
+    connecte: Connecte,
+    Json(demande): Json<DemandeSoutien>,
+) -> Resultat<Json<ReponseBase>> {
+    let cle = format!("desinfecter:{}", connecte.compte_id);
+    if !etat.limites.autoriser(&cle, 20, Duration::from_secs(60)) {
+        return Err(ErreurApi::TropDeDemandes);
+    }
+    let mut transaction = etat.base.begin().await?;
+    let (id, nom, planete, texte, decalage_s, vitesse, vitesse_depuis): (
+        Uuid,
+        String,
+        String,
+        String,
+        i64,
+        i16,
+        i64,
+    ) = sqlx::query_as(
+        "select id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
+         from bases where compte_id = $1 for update",
+    )
+    .bind(connecte.compte_id)
+    .fetch_optional(&mut *transaction)
+    .await?
+    .ok_or(ErreurApi::Introuvable)?;
+    let horloge = Horloge {
+        decalage_s,
+        vitesse,
+        vitesse_depuis,
+    };
+    let instant = horloge.heure(maintenant_ms());
+    let mut base = lire_etat(&texte)?;
+    moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
+    let ici = moteur::donnees::donnees_de(&planete);
+    let rang = moteur::superviseurs::rang_de(ici, &demande.structure)
+        .ok_or(ErreurApi::Invalide("structure"))?;
+    // Verrouille la planète le temps de lire l'état et de noter la désinfection (deux flottes à la fois : une seule
+    // compte).
+    sqlx::query("select pg_advisory_xact_lock(hashtext('desinfecter:' || $1))")
+        .bind(&planete)
+        .execute(&mut *transaction)
+        .await?;
+    let etats =
+        crate::superviseurs::etats(&mut transaction, &planete, maintenant_ms().div_euclid(1000))
+            .await?;
+    if !etats.get(rang).is_some_and(|e| e.infeste) {
+        return Err(ErreurApi::Regle("structure_saine".into()));
+    }
+    let d = base.donnees();
+    let gagne = moteur::superviseurs::desinfecter(
+        d,
+        &mut base,
+        demande.flotte,
+        &demande.structure,
+        instant,
+    )
+    .map_err(regle)?;
+    if gagne {
+        sqlx::query(
+            "insert into sabotages (attaquant, flotte, planete, superviseur, arrivee, arrivee_le, degats, resolu) \
+             values ($1, $2, $3, $4, $5, now(), $6, true)",
+        )
+        .bind(id)
+        .bind(i32::try_from(demande.flotte).unwrap_or(0))
+        .bind(&planete)
+        .bind(i32::try_from(rang).unwrap_or(0))
+        .bind(instant)
+        .bind(moteur::superviseurs::DESINFECTION)
+        .execute(&mut *transaction)
+        .await?;
+    }
+    enregistrer(&mut transaction, id, &base).await?;
+    transaction.commit().await?;
+    Ok(Json(ReponseBase {
+        nom,
+        planete,
+        etat: base,
+        maintenant: instant,
+        vitesse: horloge.vitesse(),
+        temps_reglable: temps_reglable(&etat, &connecte),
+    }))
+}
+
 /// Une flotte en soutien sur place, au moment d'un combat : sa base (`None` : celle du colon qui joue ; l'identifiant
 /// en texte, pour la ligne d'une attaque), son numéro, et une copie d'elle pour le combat.
 #[derive(Clone, Serialize, Deserialize)]

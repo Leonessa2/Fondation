@@ -59,7 +59,8 @@
   // L'état (D817), les prises de l'Essaim (D847), le rayon et les taxes prélevées viennent du serveur ; les lots en
   // transit du front de la planète (D864). Relus chaque minute.
   let pct = $state(100);
-  let panne = $state<number | null>(null);
+  // D1127 : à 0 %, infesté par l'Essaim jusqu'à sa désinfection.
+  let infeste = $state(false);
   let prise = $state(false);
   let rayon = $state(0);
   let taxes = $state(0);
@@ -72,7 +73,7 @@
         .superviseurs(planete)
         .then((r) => {
           pct = r.etats[rang]?.pct ?? 100;
-          panne = r.etats[rang]?.panne_jusqu_a ?? null;
+          infeste = r.etats[rang]?.infeste ?? false;
           prise = r.prises.includes(`superviseur:${rang}`);
           rayon = r.rayon_u;
           taxes = r.taxes_24h[rang] ?? 0;
@@ -89,7 +90,6 @@
   });
 
   const hs = $derived(prise || pct <= 0);
-  const enPanne = $derived(panne != null && panne > instant ? panne - instant : 0);
   const km = $derived.by(() => {
     if (!point) return 0;
     const e = ecart(vue.base as Point, point);
@@ -184,8 +184,8 @@
         {@render jauge(t.etat, `${Math.round(pct)} %`, pct, couleurEtat)}
         {#if prise}
           <p class="note rouge">{t.pris_texte}</p>
-        {:else if enPanne > 0}
-          <p class="note rouge">{remplir(t.panne, { temps: dureeJeuReel(enPanne) })}</p>
+        {:else if infeste}
+          <p class="note rouge">{t.panne}</p>
         {:else if hs}
           <p class="note rouge">{t.hs_texte}</p>
         {/if}

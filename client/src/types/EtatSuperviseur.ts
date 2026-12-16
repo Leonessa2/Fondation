@@ -9,6 +9,7 @@ export type EtatSuperviseur = {
  */
 pct: number, 
 /**
- * Tombé à 0 % : en panne jusqu'à cette heure (temps universel), puis il se répare.
+ * D1127 : tombé à 0 %, infesté par l'Essaim (une horde en soutien sur lui) : il ne se répare pas avant d'être
+ * désinfecté.
  */
-panne_jusqu_a?: number, };
+infeste?: boolean, };

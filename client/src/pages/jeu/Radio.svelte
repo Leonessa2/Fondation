@@ -9,7 +9,7 @@
   import type { MessageTchat } from '../../types/MessageTchat';
   import type { TchatPlanete } from '../../types/TchatPlanete';
   import Lien from '../../lib/Lien.svelte';
-  import { de, dureeJeuReel, nombre, poids, rebours, remplir } from '../../lib/format';
+  import { de, nombre, poids, rebours, remplir } from '../../lib/format';
   import { CHEMIN_HISTORIQUE, cheminVue } from '../../lib/ecrans';
   import { nomStructure } from '../../lib/villes';
   import Icone from '../../lib/Icone.svelte';
@@ -266,9 +266,7 @@
           <!-- D817 : le Superviseur de la région est à 0 %. -->
           {@const hs = tchat.hors_service}
           <p class="muet">
-            {hs.jusqu_a
-              ? remplir(t.hors_service, { n: hs.superviseur + 1, temps: dureeJeuReel(Math.max(0, hs.jusqu_a - vue.maintenant)) })
-              : remplir(t.hors_service_court, { n: hs.superviseur + 1 })}
+            {remplir(hs.infeste ? t.hors_service_infeste : t.hors_service_court, { n: hs.superviseur + 1 })}
           </p>
         {:else}
           <input

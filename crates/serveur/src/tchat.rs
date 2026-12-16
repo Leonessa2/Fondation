@@ -66,10 +66,8 @@ pub struct NouvellePnn {
 #[ts(export)]
 pub struct HorsService {
     pub superviseur: u32,
-    /// La fin de sa panne : il se répare ensuite (secondes).
-    #[ts(optional, type = "number")]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub jusqu_a: Option<i64>,
+    /// D1127 : infesté par l'Essaim, il attend qu'une flotte le désinfecte.
+    pub infeste: bool,
 }
 
 /// Le tchat de la planète du joueur.
@@ -194,9 +192,9 @@ async fn lire(etat: &Etat, base_id: Uuid, planete: &str) -> Resultat<TchatPlanet
     // D817 : un Superviseur à 0 % couvre la base : ni tchat ni infos de la planète.
     let hors_service = crate::superviseurs::coupure(&mut connexion, base_id)
         .await?
-        .map(|(rang, jusqu_a)| HorsService {
+        .map(|(rang, infeste)| HorsService {
             superviseur: u32::try_from(rang).unwrap_or(0),
-            jusqu_a,
+            infeste,
         });
     let coupe = hors_service.is_some();
     let (point, ligue) = {
@@ -330,7 +328,7 @@ pub async fn menage(base: &sqlx::PgPool) -> Result<(), sqlx::Error> {
     sqlx::query("delete from nouvelles where paru_le < now() - interval '7 days'")
         .execute(base)
         .await?;
-    sqlx::query("delete from sabotages where resolu and arrivee_le < now() - interval '30 days'")
+    sqlx::query("delete from sabotages where resolu and arrivee_le < now() - interval '90 days'")
         .execute(base)
         .await?;
     Ok(())

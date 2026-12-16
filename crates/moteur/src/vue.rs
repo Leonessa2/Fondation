@@ -43,10 +43,8 @@ pub struct VueBatiment {
     pub refus: Option<Refus>,
     /// Faux tant que le bâtiment n'est pas reconnecté (prise en main, D524) : l'interface le cache.
     pub connecte: bool,
-    /// Pris par l'Essaim (D694) : il ne fonctionne plus ; le reprendre coûte `purge_tx`.
+    /// Infesté par l'Essaim (D694, D1127) : il ne fonctionne plus jusqu'à sa désinfection par l'équipe de maintenance.
     pub corrompu: bool,
-    #[ts(type = "number")]
-    pub purge_tx: i64,
     /// Son stockage (D546) ; absent pour le Quai et le Spatioport.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -291,7 +289,6 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
                 refus,
                 connecte: etat.relie(fiche.id),
                 corrompu: etat.corrompu(fiche.id),
-                purge_tx: crate::combat::prix_purge(d, b.niveau, b.integrite),
                 stockage: stockage::stockage(d, &etat, fiche.id),
             }
         })

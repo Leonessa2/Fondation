@@ -5,6 +5,6 @@
  */
 export type HorsService = { superviseur: number, 
 /**
- * La fin de sa panne : il se répare ensuite (secondes).
+ * D1127 : infesté par l'Essaim, il attend qu'une flotte le désinfecte.
  */
-jusqu_a?: number, };
+infeste: boolean, };

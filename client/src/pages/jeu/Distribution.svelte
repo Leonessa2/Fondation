@@ -10,7 +10,7 @@
   import { avancementHorde, etatCouvee, naissanceRuche, numeroCouvee } from '../../lib/couvees';
   import type { Couveuse } from '../../types/Couveuse';
   import { aller } from '../../lib/etat.svelte';
-  import { dureeJeuReel, nombre, remplir } from '../../lib/format';
+  import { nombre, remplir } from '../../lib/format';
   import {
     bastions,
     COULEURS_FRONT,
@@ -76,16 +76,16 @@
       .map((point, i) => {
         const e = etats[i];
         const prise = prises.includes(`superviseur:${i}`);
-        const panne = e?.panne_jusqu_a != null && e.panne_jusqu_a > instant ? e.panne_jusqu_a - instant : 0;
+        const infeste = e?.infeste ?? false;
         const pct = prise ? 0 : (e?.pct ?? 100);
-        const etat: EtatSup = prise || panne > 0 || pct <= 0 ? 'hs' : pct < 100 ? 'abimes' : 'service';
+        const etat: EtatSup = prise || infeste || pct <= 0 ? 'hs' : pct < 100 ? 'abimes' : 'service';
         const d = km(point);
         return {
           i,
           point,
           km: d,
           pct,
-          panne,
+          infeste,
           prise,
           etat,
           couvre: rayon > 0 && d * 10 <= rayon,
@@ -251,8 +251,8 @@
         <p class="coord">{coordonnees(s.point, 1)}</p>
         {#if s.prise}
           <p class="alerte">{t.prise}</p>
-        {:else if s.panne > 0}
-          <p class="alerte">{remplir(t.hs, { temps: dureeJeuReel(s.panne) })}</p>
+        {:else if s.infeste}
+          <p class="alerte">{t.hs}</p>
         {:else}
           <div class="jauge">
             <span>{t.etat}</span><b>{Math.round(s.pct)} %</b>
