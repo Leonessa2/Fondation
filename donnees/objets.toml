@@ -500,6 +500,26 @@ categorie = "vaisseau"
 vrac = false
 poids_kg = 6000.0
 
+# D1116 : les Bâtiments-Unités d'une unité (Armement, Structure, Expérience) : ils font partie d'elle, ne se vendent
+# pas et ne pèsent rien de plus.
+[[objet]]
+id = "uni_armement"
+categorie = "unite"
+vrac = false
+poids_kg = 0.0
+
+[[objet]]
+id = "uni_structure"
+categorie = "unite"
+vrac = false
+poids_kg = 0.0
+
+[[objet]]
+id = "uni_experience"
+categorie = "unite"
+vrac = false
+poids_kg = 0.0
+
 # D1114 : une escouade de dix Prédaciens en armure de combat. PROVISOIRE (Q-K204) : poids.
 [[objet]]
 id = "predaciens"

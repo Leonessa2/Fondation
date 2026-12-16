@@ -177,8 +177,9 @@
   function installable(v: Vaisseau, objet: string): boolean {
     if (flotte?.trajet !== null) return false;
     // D1114 : on ne monte pas de propulsion sur une escouade de Prédaciens : elle marche.
+    // D1116 : un Bâtiment-Unité ne va que sur une unité, un Bâtiment-Véhicule jamais sur une unité.
     const e = ficheEquipement(objet);
-    if (e) return !v.equipements.includes(objet) && !(e.propulsion && ficheVaisseau(v.modele)?.unite);
+    if (e) return !v.equipements.includes(objet) && !!e.unite === !!ficheVaisseau(v.modele)?.unite;
     return rangementDe(v, objet) !== null;
   }
 
@@ -617,7 +618,8 @@
       <article class="soute">
         <span class="vue"><img src={IMAGES.soute} alt="" /></span>
         <div class="nom">
-          <b>{tv.soute}</b>
+          <!-- D1116 : le stockage d'une unité est son Sac à dos. -->
+          <b>{ficheVaisseau(vehicule.modele)?.unite ? tv.sac_a_dos : tv.soute}</b>
           <span>{tv.niveau} {niveauDe(vehicule, 'soute')} · {poids(souteVehicule(vehicule))}</span>
         </div>
         <div class="contenu">

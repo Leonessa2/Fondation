@@ -348,6 +348,129 @@ pub fn deployer_plaques(d: &mut Donnees) {
     }
 }
 
+/// D1116 (Jonathan, 16/12 : « le poste de combat est appelé Armement, l'endroit où on met leurs armes (sur les
+/// véhicules ce sont des tourelles, là ce seront des armes) » ; « un bâtiment-unité appelé Expérience, qui recevra un
+/// item quand il est formé ; ces items serviront de multiplicateur de dommage et de défense, ils représenteront
+/// l'expérience acquise de l'unité ») : les armes d'infanterie, une par type d'attaque et par génération
+/// (`arme_percante_2`), et les niveaux d'Expérience.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesUnites {
+    /// Les familles de tourelles qui ont leur arme d'infanterie (même type d'attaque, mêmes cibles, mêmes munitions).
+    pub familles: Vec<String>,
+    /// Par génération, de la Gen I à la dernière.
+    pub puissance: Vec<f64>,
+    pub poids_kg: Vec<f64>,
+    pub achat: Vec<f64>,
+    /// Ce qu'une arme tire de munitions de sa famille par combat (kg).
+    pub munitions_kg: f64,
+    #[serde(rename = "experience")]
+    pub experiences: Vec<NiveauExperience>,
+}
+
+/// D1116 : un niveau d'Expérience : l'objet posé dans le Bâtiment-Unité Expérience, son multiplicateur de dégâts et de
+/// défense, et les combats survécus qu'il faut pour l'atteindre.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct NiveauExperience {
+    pub id: String,
+    pub multiplicateur: f64,
+    pub combats: u32,
+}
+
+/// Une arme d'infanterie lue de son identifiant (D1116).
+#[derive(Debug, Clone, Copy)]
+pub struct ArmeUnite<'a> {
+    pub famille: &'a FamilleTourelle,
+    pub generation: u8,
+}
+
+/// Le marqueur de `accepte` qui veut dire « toutes les armes d'infanterie » (l'Armement).
+pub const TOUTES_ARMES: &str = "arme_*";
+
+/// L'arme d'infanterie d'un identifiant (`arme_normale_1`), s'il en est une.
+pub fn lire_arme<'a>(d: &'a Donnees, id: &str) -> Option<ArmeUnite<'a>> {
+    let (famille, generation) = id.strip_prefix("arme_")?.rsplit_once('_')?;
+    let generation: u8 = generation.parse().ok()?;
+    let r = &d.flottes.unites;
+    let ok = r.familles.iter().any(|f| f == famille)
+        && (1..=r.puissance.len() as u8).contains(&generation);
+    let famille = d
+        .flottes
+        .tourelles
+        .familles
+        .iter()
+        .find(|f| f.id == famille)?;
+    ok.then_some(ArmeUnite {
+        famille,
+        generation,
+    })
+}
+
+/// D1116 : le multiplicateur d'Expérience de cet objet, s'il en est un.
+pub fn experience(d: &Donnees, objet: &str) -> Option<f64> {
+    d.flottes
+        .unites
+        .experiences
+        .iter()
+        .find(|e| e.id == objet)
+        .map(|e| e.multiplicateur)
+}
+
+/// D1116 : ajoute aux données les objets, les apports et les articles des armes d'infanterie (Defense Steel, la Gen I en
+/// Métropole comme les tourelles) et les objets d'Expérience (jamais vendus) ; remplace le marqueur [`TOUTES_ARMES`].
+pub fn deployer_unites(d: &mut Donnees) {
+    let r = d.flottes.unites.clone();
+    let compagnie = d.flottes.tourelles.compagnie.clone();
+    let rachat = d.flottes.tourelles.rachat_pct;
+    let mut ids = Vec::new();
+    for f in &r.familles {
+        for g in 1..=r.puissance.len() {
+            let id = format!("arme_{f}_{g}");
+            d.objets.objets.push(FicheObjet {
+                id: id.clone(),
+                categorie: "unite".into(),
+                vrac: false,
+                poids_kg: r.poids_kg.get(g - 1).copied().unwrap_or_default(),
+                liquide: false,
+            });
+            d.flottes.apports.push(Apport {
+                objet: id.clone(),
+                cpu: 0,
+                mw: 0.0,
+                portance_kg: 0.0,
+                puissance: r.puissance.get(g - 1).copied().unwrap_or_default(),
+            });
+            let achat = r.achat.get(g - 1).copied().unwrap_or_default();
+            d.metropole.articles.push(Article {
+                objet: id.clone(),
+                compagnie: compagnie.clone(),
+                ligue: None,
+                achat: (g == 1).then_some(achat),
+                vente: Some((achat * rachat / 100.0).round()),
+            });
+            ids.push(id);
+        }
+    }
+    for e in &r.experiences {
+        d.objets.objets.push(FicheObjet {
+            id: e.id.clone(),
+            categorie: "unite".into(),
+            vrac: false,
+            poids_kg: 0.0,
+            liquide: false,
+        });
+    }
+    for e in &mut d.flottes.equipements {
+        if e.accepte.iter().any(|a| a == TOUTES_ARMES) {
+            e.accepte.retain(|a| a != TOUTES_ARMES);
+            e.accepte.extend(ids.iter().cloned());
+        }
+    }
+}
+
 /// D973 : l'armure la plus lourde, pour choisir celle que donne une plaque.
 pub fn rang_armure(a: Armure) -> u8 {
     match a {

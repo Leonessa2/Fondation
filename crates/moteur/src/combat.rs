@@ -198,13 +198,48 @@ pub struct Combat {
 }
 
 /// D1115 : garde un combat pour le replay (les 5 derniers) : il note d'abord les modèles des flottes, puis les unités
-/// mortes au combat quittent leur flotte (`EtatBase::enterrer`).
-pub fn garder(d: &Donnees, etat: &mut EtatBase, mut combat: Combat) {
+/// mortes au combat quittent leur flotte (`EtatBase::enterrer`). D1116 : les unités du joueur (son camp, `camp`) qui
+/// ont survécu s'aguerrissent (leur Expérience monte avec les combats).
+pub fn garder(d: &Donnees, etat: &mut EtatBase, mut combat: Combat, camp: Camp) {
     combat.modeles = etat
         .flottes
         .iter()
         .map(|f| f.vaisseaux.iter().map(|v| v.modele.clone()).collect())
         .collect();
+    let fin = combat.sante.last().cloned().unwrap_or_default();
+    let mut rang_raid = 0;
+    for (u, &h) in combat.unites.iter().zip(&fin) {
+        if u.camp != camp {
+            continue;
+        }
+        let place = match u.vaisseau {
+            Some(i) => {
+                let flotte = match &combat.interception {
+                    Some(x) if camp == Camp::Defenseur => x.flotte_pillard,
+                    _ => combat.flotte,
+                };
+                Some((flotte, i))
+            }
+            // Un raid : les véhicules du défenseur, dans l'ordre de ses unités « tank » (IssueRaid.defenseurs).
+            None if camp == Camp::Defenseur && u.genre == "tank" => {
+                let p = combat
+                    .raid
+                    .as_ref()
+                    .and_then(|r| r.defenseurs.get(rang_raid).copied());
+                rang_raid += 1;
+                p
+            }
+            None => None,
+        };
+        let Some((f, i)) = place.filter(|_| h > 1e-9) else {
+            continue;
+        };
+        if let Some(v) = etat.flottes.get_mut(f).and_then(|f| f.vaisseaux.get_mut(i)) {
+            if v.est_unite(d) {
+                v.aguerrir(d);
+            }
+        }
+    }
     etat.enterrer(d, combat.instant);
     etat.combats.push(combat);
     let trop = etat.combats.len().saturating_sub(5);
@@ -330,7 +365,7 @@ pub fn livrer(d: &Donnees, etat: &mut EtatBase, numero: usize, ruche: usize, ins
         flotte_detruite: combat.flotte_detruite,
     };
     crate::journal::noter(etat, instant, raconte);
-    garder(d, etat, combat);
+    garder(d, etat, combat, Camp::Assaillant);
 }
 
 impl Combat {
@@ -426,10 +461,18 @@ impl Profil {
 /// pas besoin.
 pub(crate) fn armer(d: &Donnees, objet: &str, n: f64, stock: &mut BTreeMap<String, f64>) -> f64 {
     let r = &d.flottes.tourelles;
-    let Some(m) = crate::armes::munition(r, objet) else {
-        return 1.0;
+    // D1116 : une arme d'infanterie tire les munitions de sa famille, moins qu'une tourelle.
+    let (m, par_arme) = match crate::armes::munition(r, objet) {
+        Some(m) => (m, r.munitions_kg),
+        None => match crate::armes::lire_arme(d, objet) {
+            Some(a) => (
+                format!("munitions_{}", a.famille.id),
+                d.flottes.unites.munitions_kg,
+            ),
+            None => return 1.0,
+        },
     };
-    let besoin = r.munitions_kg * n;
+    let besoin = par_arme * n;
     if besoin <= 1e-9 {
         return 1.0;
     }
@@ -497,7 +540,11 @@ pub(crate) fn profil_vehicule(
         };
         let (attaque, contre) = match crate::armes::lire(&d.flottes.tourelles, objet) {
             Some(t) => (t.famille.attaque, vec![t.contre]),
-            None => (Attaque::Normale, vec![Contre::Sol]),
+            // D1116 : une arme d'infanterie vise ce que vise sa famille.
+            None => match crate::armes::lire_arme(d, objet) {
+                Some(a) => (a.famille.attaque, a.famille.contre.clone()),
+                None => (Attaque::Normale, vec![Contre::Sol]),
+            },
         };
         let part = armer(d, objet, quantite, stock);
         if part <= 0.0 {
@@ -535,14 +582,17 @@ pub(crate) fn profil_vehicule(
         }
     }
     // D973 : la cadence du châssis multiplie la puissance de ses tourelles ; ses plaques donnent l'armure et du blindage.
+    // D1116 : l'Expérience d'une unité multiplie ses dégâts et sa défense.
+    let experience = v.experience(d);
     let cadence = fiche.map_or(1.0, |f| f.cadence);
     for arme in &mut armes {
-        arme.puissance *= cadence;
+        arme.puissance *= cadence * experience;
     }
     let (armure, plaques) = v.armure_et_plaques(d);
     // D975 : et les points de défense du châssis.
     let blindage =
-        blindage + plaques + fiche.map_or(0.0, |f| f.defense_points * r.blindage_point_chassis);
+        (blindage + plaques + fiche.map_or(0.0, |f| f.defense_points * r.blindage_point_chassis))
+            * experience;
     // D982 : les missiles de son Lance-missiles.
     let (missiles, contremesures) = crate::missiles::arsenal(d, v);
     Profil {
@@ -624,8 +674,8 @@ pub(crate) fn profil_tourelle_louee(d: &Donnees, objet: &str) -> Profil {
 /// de véhicule ») : une escouade de Prédaciens d'une garnison (la Caserne d'un bastion) : le châssis à pied et son Poste
 /// de combat, comme une escouade qu'un joueur aurait montée.
 pub(crate) fn profil_escouade(d: &Donnees) -> Profil {
-    let mut v = crate::flottes::Vaisseau::d_usine(d, ESCOUADE);
-    v.equipements.push("veh_combat".into());
+    // D1116 : formée, elle a son Armement (l'attaque de son châssis), sa Structure et son Expérience (Recrue).
+    let v = crate::flottes::Vaisseau::d_usine(d, ESCOUADE);
     profil_vehicule(d, &v, &mut BTreeMap::new())
 }
 
@@ -1454,7 +1504,7 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
             };
             crate::journal::noter(etat, vague.arrivee, issue);
         }
-        garder(d, etat, combat);
+        garder(d, etat, combat, Camp::Defenseur);
     } else {
         let arretee = crate::journal::Evenement::VagueArretee { ruche: vague.ruche };
         crate::journal::noter(etat, vague.arrivee, arretee);
@@ -1873,14 +1923,16 @@ mod tests {
     /// D1108 : un véhicule de la classe monté pour son domaine (un Moteur au sol, un Propulseur en l'air), avec son Poste
     /// de combat : l'arme de bord du châssis seule.
     fn monte(d: &Donnees, modele: &str, domaine: crate::donnees::Domaine) -> Vaisseau {
+        // D1116 : une unité est formée avec ses Bâtiments-Unités (son Armement : l'attaque de son châssis).
+        if d.flottes.vaisseau(modele).is_some_and(|f| f.unite) {
+            return Vaisseau::d_usine(d, modele);
+        }
         let mut v = Vaisseau::carcasse(modele);
-        // D1114 : une escouade à pied n'a pas de propulsion.
-        let unite = d.flottes.vaisseau(modele).is_some_and(|f| f.unite);
         for e in d
             .flottes
             .equipements
             .iter()
-            .filter(|e| e.requis || (!unite && e.propulsion == Some(domaine)))
+            .filter(|e| !e.unite && (e.requis || e.propulsion == Some(domaine)))
         {
             v.equipements.push(e.id.clone());
             v.contenus.insert(e.id.clone(), e.origine.clone());
@@ -2205,7 +2257,7 @@ mod tests {
         seule.vaisseaux.push(v);
         etat.flottes = vec![mixte, seule];
         let combat = jouer_vague(d, &etat, 0, 1_000);
-        garder(d, &mut etat, combat);
+        garder(d, &mut etat, combat, Camp::Defenseur);
         let restes: Vec<&str> = etat.flottes[0]
             .vaisseaux
             .iter()
@@ -2222,6 +2274,46 @@ mod tests {
                 .count(),
             2
         );
+    }
+
+    /// D1116 : une unité est formée avec ses Bâtiments-Unités (Armement, Structure, Expérience « Recrue »), sans MW ni CPU ;
+    /// on n'y monte ni Moteur ni Poste de combat de véhicule ; ses armes et ses armures d'infanterie s'y posent ; son
+    /// Expérience monte avec les combats survécus et multiplie ses dégâts et sa défense.
+    #[test]
+    fn une_unite_a_ses_batiments_unites() {
+        let d = donnees();
+        let mut v = Vaisseau::d_usine(d, ESCOUADE);
+        assert_eq!(
+            v.equipements,
+            ["uni_armement", "uni_structure", "uni_experience"]
+        );
+        assert_eq!(v.besoins(d), (0, 0.0));
+        assert_eq!(v.fonctionne(d), Ok(()));
+        assert!(v.porte(d, "arme_percante_1") && v.porte(d, "armure_inf_lourde"));
+        let recrue = profil_vehicule(d, &v, &mut BTreeMap::new());
+        let mut stock = BTreeMap::from([("munitions_percante".to_string(), 100.0)]);
+        v.contenus
+            .entry("uni_armement".into())
+            .or_default()
+            .insert("arme_percante_1".into(), 1.0);
+        v.contenus
+            .entry("uni_structure".into())
+            .or_default()
+            .insert("armure_inf_moyenne".into(), 1.0);
+        let armee = profil_vehicule(d, &v, &mut stock);
+        assert!(armee.armes.len() > recrue.armes.len() && armee.blindage > recrue.blindage);
+        assert_eq!(armee.armure, crate::armes::Armure::Moyenne);
+        assert!(stock["munitions_percante"] < 100.0);
+        for _ in 0..3 {
+            v.aguerrir(d);
+        }
+        assert_eq!(v.experience(d), 1.15);
+        let veteran = profil_vehicule(d, &v, &mut stock);
+        assert!(veteran.blindage > armee.blindage);
+        for _ in 0..5 {
+            v.aguerrir(d);
+        }
+        assert_eq!(v.experience(d), 1.3);
     }
 
     /// D1110 : attaquer une infrastructure est un vrai combat. Ses tourelles ripostent, elle est Fortifiée (le Siège y

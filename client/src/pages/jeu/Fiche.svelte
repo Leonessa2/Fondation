@@ -45,6 +45,7 @@
     chassisPorte,
     coutAmelioration,
     ficheEquipement,
+    ficheVaisseau,
     manquants,
     niveauDe,
     nomVaisseau,
@@ -1000,11 +1001,14 @@
           <div class="zone" data-titre={t.zone_description}>
           {#if manque.length > 0}<p class="note">{remplir(th.incomplet, { liste: manque.map(nomObjet).join(', ').toLowerCase() })}</p>{:else}<p class="note">{th.actif}</p>{/if}
           </div>
+          <!-- D1116 : une unité formée ne se range pas en pièces à l'Entrepôt. -->
+          {#if !ficheVaisseau(objet)?.unite}
           <div class="zone actions" data-titre={t.zone_actions}>
           <button class="btn bloc" disabled={jeu.occupe || debut} onclick={() => desactiver(position, objet)}>
             {th.desactiver}
           </button>
           </div>
+          {/if}
         {:else}
           <p class="note">{th.choisir}</p>
           <ul class="choix">
@@ -1356,7 +1360,8 @@
             {textes.jeu.vehicule.ameliorer_fiche}
           </button>
         {/if}
-        {#if id !== 'soute'}
+        <!-- D1116 : un Bâtiment-Unité fait partie de l'unité : il ne se démonte pas. -->
+        {#if id !== 'soute' && !ficheEquipement(id)?.unite}
           <button class="btn sm ghost bloc" disabled={jeu.occupe} onclick={() => demonterEquipement(s.flotte, s.position, id)}>
             {textes.jeu.vehicule.demonter}
           </button>

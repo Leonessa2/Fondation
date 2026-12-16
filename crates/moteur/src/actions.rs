@@ -2260,12 +2260,22 @@ fn appliquer(
                 return Err(Refus::PlusDePlace);
             }
             prendre(etat, objet, 1.0)?;
-            etat.hangar.push(Vaisseau::carcasse(objet));
+            // D1116 : une unité est formée avec ses Bâtiments-Unités, et son Expérience reçoit « Recrue ».
+            let forme = if d.flottes.vaisseau(objet).is_some_and(|f| f.unite) {
+                Vaisseau::d_usine(d, objet)
+            } else {
+                Vaisseau::carcasse(objet)
+            };
+            etat.hangar.push(forme);
             Ok(())
         }
         Action::DesactiverVaisseau { position } => {
             if *position >= etat.hangar.len() {
                 return Err(Refus::EmplacementInconnu);
+            }
+            // D1116 : une unité formée ne se range pas en pièces à l'Entrepôt.
+            if etat.hangar[*position].est_unite(d) {
+                return Err(Refus::DemandeInvalide);
             }
             // La carcasse et ses équipements se rangent séparément.
             let vaisseau = etat.hangar.remove(*position);
@@ -2380,6 +2390,10 @@ fn appliquer(
                     .flottes
                     .vaisseau(&vaisseau.modele)
                     .is_some_and(|f| f.unite);
+                // D1116 : un Bâtiment-Unité ne va que sur une unité, un Bâtiment-Véhicule jamais sur une unité.
+                if fiche.unite != unite {
+                    return Err(Refus::DemandeInvalide);
+                }
                 if fiche.propulsion.is_some() && (unite || vaisseau.domaine(d).is_some()) {
                     return Err(Refus::PropulsionMontee);
                 }
@@ -2413,6 +2427,10 @@ fn appliquer(
                 .vaisseaux
                 .get_mut(*position)
                 .ok_or(Refus::EmplacementInconnu)?;
+            // D1116 : un Bâtiment-Unité fait partie de l'unité : il ne se démonte pas.
+            if d.flottes.equipement(objet).is_some_and(|e| e.unite) {
+                return Err(Refus::DemandeInvalide);
+            }
             let rang = vaisseau.equipements.iter().position(|e| e == objet);
             vaisseau.equipements.remove(rang.ok_or(Refus::ObjetAbsent)?);
             // Ce qu'il contenait part avec lui dans la soute.

@@ -601,3 +601,73 @@ plus de possibilités aux machines » ; « il faut prendre en compte la peinture
   - le Peintre colore la pièce peu à peu ;
   - les pièces glissent à vitesse constante, et chaque livraison affiche « +1 ».
 
+**D389 · 16/12/2026 · La Formeuse à matrices revient ; clic droit ; grille de fond** (Jonathan : « il faut remettre la Formeuse
+avec la matrice » ; « quand je clique droit, ça déséquipe ce que j'avais en main, puis si je n'ai rien en main, ça retire l'élément
+sélectionné du plateau » ; « étends la grille en fond et rends-la un peu plus sombre pour les cases inutilisables ») :
+- **La Formeuse** presse dans sa matrice le nombre de cubes voulu, pris par le haut de la pièce. La pièce formée sort devant, sur le
+  plateau de la matrice, encore chaude.
+
+  | Matrice | Cubes pressés | Gen. |
+  |---|---|---|
+  | Disque | 8 | 1 et 2 |
+  | Barre (ou fil) | 4 | 1 et 2 |
+  | Vis (sur son tenon) | 1 | 1 et 2 |
+  | Engrenage | 8 | 2 |
+  | Hélice | 8 | 2 |
+
+  - Gen. 1 : le reste du métal part en débris. Gen. 2 : il sort sur le côté choisi, rien de perdu.
+  - Une pièce qui n'a pas assez de cubes pour la matrice est refusée.
+  - Un Worker sans moule peut donc faire des pièces rondes. La sortie propose les produits d'une matrice qu'il possède.
+  - Le débutant reçoit une Formeuse Gen. 1.
+  - Les chemins :
+
+    | Produit | Machines | Perte |
+    |---|---|---|
+    | Disques | Formeuse Gen. 1 | 50 % |
+    | Disques | 2 Formeuses Gen. 2 | 0 % |
+    | Engrenages | 2 Formeuses Gen. 2 | 0 % |
+    | Barres | Formeuse Gen. 1 | 75 % |
+
+- **Clic droit** : il lâche ce qu'on tient (machine ou Retirer). Les mains vides, il retire ce qui est sous la souris, sinon l'élément
+  choisi. Il en va de même sur l'Assembleuse (lâcher, puis retirer la case).
+- **La grille** continue sous toute la zone de travail. Les cases hors de la ligne sont plus sombres, et un liseré marque le bord
+  de la ligne.
+
+**D390 · 16/12/2026 · Matrice Plaque ; raccourcis entre crochets** (Jonathan : « la Formeuse doit avoir une matrice Plaque » ;
+« quand tu mets un raccourci, mets-le entre [ ] ») :
+- **La matrice Plaque** presse 4 cubes en plaque 2 × 2 × 1. Elle existe en Gen. 1 et en Gen. 2, et sert aussi aux plaques rouges.
+
+  | Montage | Plaques par lingot | Perte |
+  |---|---|---|
+  | 1 Formeuse Gen. 1 | 1 | 75 % |
+  | 4 Formeuses Gen. 2 en escalier | 4 | 0 % (61 cycles) |
+
+  Le Worker équipé reçoit une quatrième Formeuse Gen. 2.
+- **Les raccourcis** s'affichent partout entre crochets : [Échap], [Suppr], [R], [1]…[9], [Ctrl+Z], [Maj] + clic. Cela vaut
+  pour les touches des cartes de machines, les infobulles et la ligne d'aide.
+
+**D391 · 16/12/2026 · Plaque 8 × 4 × 1, Presse, mariage, plusieurs chemins** (Jonathan : « une plaque doit faire 4 de large,
+8 de long et 1 de haut » ; « ajoute la presse : une presse écrase un étage, ce qui reporte les cubes de l'étage dans l'étage
+inférieur » ; « il faut plusieurs moyens de faire une plaque : marier plusieurs lingots entre eux puis couper dans la tranche ;
+le jeu doit proposer plusieurs solutions, plus ou moins optimisées, et le Worker se débrouille avec les machines qu'il a ») :
+- **Le plateau du lingot** passe à 8 colonnes × 4 rangées. Le lingot (4 × 2 × 2, 16 cubes, D387) est posé au milieu ; les moules
+  ronds gardent 8 secteurs. Les coupes restent au milieu du plateau, donc barres, fils et vis ne changent pas.
+- **La plaque** fait 8 × 4 × 1 = 32 cubes, soit deux coulées. La plaque rouge aussi.
+- **La Presse** (Gen. 1) écrase l'étage du haut dans celui du dessous. Chaque cube va dans la case libre la plus proche, en
+  s'écartant du milieu. Deux réglages : en largeur (vers le nord et le sud ; un lingot devient 4 × 4 × 1) ou en longueur (vers
+  l'ouest et l'est ; 8 × 2 × 1). Elle ne prend que les pièces du lingot, et ce qui sort du plateau part en débris.
+- **Marier** : l'Empileuse pose la pièce venue du côté contre celle venue de l'arrière. Gen. 1 : bout à bout (deux lingots font
+  8 × 2 × 2). Gen. 2 : aussi côte à côte. Ce qui dépasse du plateau part en débris.
+- **La matrice Plaque** de la Formeuse presse 32 cubes, donc deux lingots mariés.
+- **Les chemins de la plaque** (aucun ne perd de métal ; machines, surface et énergie diffèrent) :
+
+  | Chemin | Machines | Cases | MW |
+  |---|---|---|---|
+  | Presse en largeur, puis marier bout à bout | Presse, Aiguilleur, Empileuse | 8 | 3,8 |
+  | Marier bout à bout, puis Presse en largeur | Aiguilleur, Empileuse, Presse | 8 | 3,8 |
+  | Marier, couper dans la tranche (dépiler), remarier côte à côte (sans Presse) | Aiguilleur, 2 Empileuses, Empileuse Gen. 2 | 13 | 5,2 |
+  | Marier, puis Formeuse (matrice Plaque) | Aiguilleur, Empileuse, Formeuse : le stock du début | 8 | 3,5 |
+
+- **Ce qui part** : les anciennes plaques 2 × 2 × 1 et leurs montages. Le tuto devient « Barres · Gen. 1 », et la ligne 1 du
+  débutant fait des plaques avec son stock.
+

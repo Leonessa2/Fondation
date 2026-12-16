@@ -161,12 +161,23 @@ pub struct Vaisseau {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(type = "Partial<Record<string, number>>")]
     pub recharges: BTreeMap<String, i64>,
+    /// D1116 : les combats qu'une unité a survécus (son Expérience monte avec eux).
+    #[serde(default, skip_serializing_if = "zero_u32")]
+    #[ts(as = "Option<u32>", optional)]
+    pub combats: u32,
+}
+
+fn zero_u32(n: &u32) -> bool {
+    *n == 0
 }
 
 /// D1114 : le châssis de l'escouade de Prédaciens (dix soldats, une unité au combat).
 pub const ESCOUADE: &str = "predaciens";
 /// D1114 : les Prédaciens d'une escouade.
 pub const PREDACIENS_PAR_ESCOUADE: f64 = 10.0;
+/// D1116 : les Bâtiments-Unités : l'Armement (ses armes) et l'Expérience (son objet d'Expérience).
+pub const ARMEMENT: &str = "uni_armement";
+pub const EXPERIENCE: &str = "uni_experience";
 /// L'emplacement de la soute, pour les niveaux.
 pub const SOUTE: &str = "soute";
 /// Le radar de bord (D692, D43) : la flotte qui le porte se sait prise en chasse.
@@ -193,7 +204,44 @@ impl Vaisseau {
             contenus: BTreeMap::new(),
             niveaux: BTreeMap::new(),
             recharges: BTreeMap::new(),
+            combats: 0,
         }
+    }
+
+    /// D1115 : un Châssis-Unit (une escouade), pas un véhicule.
+    pub fn est_unite(&self, d: &Donnees) -> bool {
+        d.flottes.vaisseau(&self.modele).is_some_and(|f| f.unite)
+    }
+
+    /// D1116 : son multiplicateur d'Expérience (l'objet de son Bâtiment-Unité Expérience) ; 1 sans.
+    pub fn experience(&self, d: &Donnees) -> f64 {
+        self.contenus
+            .get(EXPERIENCE)
+            .into_iter()
+            .flatten()
+            .find_map(|(o, &q)| (q > 0.0).then(|| crate::armes::experience(d, o)).flatten())
+            .unwrap_or(1.0)
+    }
+
+    /// D1116 : une unité a survécu à un combat : son Expérience monte au niveau que ses combats lui donnent.
+    pub fn aguerrir(&mut self, d: &Donnees) {
+        self.combats += 1;
+        if !self.equipements.iter().any(|e| e == EXPERIENCE) {
+            return;
+        }
+        let Some(niveau) = d
+            .flottes
+            .unites
+            .experiences
+            .iter()
+            .filter(|e| e.combats <= self.combats)
+            .max_by_key(|e| e.combats)
+        else {
+            return;
+        };
+        let mut contenu = BTreeMap::new();
+        contenu.insert(niveau.id.clone(), 1.0);
+        self.contenus.insert(EXPERIENCE.to_string(), contenu);
     }
 
     /// Niveau d'un emplacement : un équipement, ou la soute.
@@ -238,14 +286,16 @@ impl Vaisseau {
     pub fn d_usine(d: &Donnees, modele: &str) -> Vaisseau {
         let mut v = Vaisseau::carcasse(modele);
         let fiche = d.flottes.vaisseau(modele);
-        // D1114 : une escouade à pied n'a pas de propulsion.
+        // D1114 : une escouade à pied n'a pas de propulsion ; D1116 : elle a ses Bâtiments-Unités, rien d'autre.
+        let unite = fiche.is_some_and(|f| f.unite);
         let usine = fiche.filter(|f| !f.unite).map(|f| f.usine);
-        for e in d
-            .flottes
-            .equipements
-            .iter()
-            .filter(|e| e.requis || (e.propulsion.is_some() && e.propulsion == usine))
-        {
+        for e in d.flottes.equipements.iter().filter(|e| {
+            if unite {
+                e.unite
+            } else {
+                !e.unite && (e.requis || (e.propulsion.is_some() && e.propulsion == usine))
+            }
+        }) {
             v.equipements.push(e.id.clone());
             v.contenus.insert(e.id.clone(), e.origine.clone());
         }
@@ -254,6 +304,10 @@ impl Vaisseau {
 
     /// Vrai si aucun équipement indispensable ne manque, propulsion comprise (D840).
     pub fn complet(&self, d: &Donnees) -> bool {
+        // D1116 : une unité n'a pas d'équipement indispensable (ni Poste, ni Générateur, ni MW, ni CPU).
+        if self.est_unite(d) {
+            return true;
+        }
         self.domaine(d).is_some()
             && d.flottes
                 .equipements
@@ -337,6 +391,10 @@ impl Vaisseau {
         if !self.complet(d) {
             return Err(Refus::VehiculeIncomplet);
         }
+        // D1116 : une unité ne demande ni MW ni CPU.
+        if self.est_unite(d) {
+            return Ok(());
+        }
         let (cpu, mw) = self.besoins(d);
         let apports = self.apports(d);
         if apports.mw + 1e-9 < mw {
@@ -371,7 +429,11 @@ impl Vaisseau {
 
     /// D975 : la puissance de l'arme de bord du châssis (points d'attaque), s'il a un Poste de combat ; sinon 0.
     pub fn attaque_de_bord(&self, d: &Donnees) -> f64 {
-        let poste = self.equipements.iter().any(|e| e == "veh_combat");
+        // D1116 : son Armement, pour une unité.
+        let poste = self
+            .equipements
+            .iter()
+            .any(|e| e == "veh_combat" || e == ARMEMENT);
         match d.flottes.vaisseau(&self.modele) {
             Some(f) if poste => f.attaque_points * d.flottes.combat.puissance_point_chassis,
             _ => 0.0,
@@ -386,6 +448,10 @@ impl Vaisseau {
         };
         if let Some(t) = crate::armes::lire(&d.flottes.tourelles, objet) {
             return fiche.tourelles.is_empty() || fiche.tourelles.contains(&t.famille.id);
+        }
+        // D1116 : une arme d'infanterie d'une famille qu'il porte.
+        if let Some(a) = crate::armes::lire_arme(d, objet) {
+            return fiche.tourelles.is_empty() || fiche.tourelles.contains(&a.famille.id);
         }
         if let Some(p) = d.flottes.plaques.iter().find(|p| p.id == objet) {
             return fiche.protections.contains(&p.armure);

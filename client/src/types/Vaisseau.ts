@@ -21,4 +21,8 @@ niveaux: { [key in string]: number },
 /**
  * D969 : fin de la recharge de chaque emplacement amélioré (équipement, ou « soute »), en secondes.
  */
-recharges?: Partial<Record<string, number>>, };
+recharges?: Partial<Record<string, number>>, 
+/**
+ * D1116 : les combats qu'une unité a survécus (son Expérience monte avec eux).
+ */
+combats?: number, };

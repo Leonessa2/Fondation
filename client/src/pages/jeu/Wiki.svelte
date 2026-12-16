@@ -565,8 +565,7 @@
     <h3 id="wiki-units-terran">Châssis-Units-Terran</h3>
     <p class="note">
       <b>Prédaciens</b> (D1114) : l’infanterie terrane, de classe <b>marine</b>, fonctionne comme un châssis : un <b>Châssis-Unit</b>, pas un véhicule. Une unité au combat est une
-      <b>escouade de dix Prédaciens</b> (Attaque Normale, armure Moyenne), que Defense Steel recrute à la Métropole. On l’équipe comme un
-      véhicule (Poste, Générateur, Poste de combat, tourelles, plaques), mais elle <b>marche</b> : toujours au sol, sans Moteur ni Propulseur,
+      <b>escouade de dix Prédaciens</b> (Attaque Normale, armure Moyenne), que Defense Steel recrute à la Métropole. Elle a ses Bâtiments-Unités (Armement, Structure, Expérience ; voir plus bas), mais elle <b>marche</b> : toujours au sol, sans Moteur ni Propulseur,
       et elle porte elle-même son équipement ({nombre(c.flottes.vaisseau.find((v) => v.unite)?.porte_kg ?? 0)} kg). On compose une flotte avec
       elles, seules ou avec des véhicules terrestres. Les bastions en alignent aussi : les Prédaciens de leur Caserne.
     </p>
@@ -576,7 +575,7 @@
       d’un bastion meurent aussi : elles manquent aux combats suivants, et la Caserne en reforme {nombre(c.front.escouades_par_jour)} par jour.
     </p>
     <table>
-      <thead><tr><th></th><th>Type</th><th>Classe</th><th>Vitesse</th><th>Porte</th><th>Soute</th><th>Code</th><th>Attaque</th><th>Points att. / déf.</th><th>Armure</th><th>Détection</th><th>PV</th><th>Cadence</th><th>Tourelles</th><th>Plaques</th></tr></thead>
+      <thead><tr><th></th><th>Type</th><th>Classe</th><th>Vitesse</th><th>Porte</th><th>Sac à dos</th><th>Code</th><th>Attaque</th><th>Points att. / déf.</th><th>Armure</th><th>Détection</th><th>PV</th><th>Cadence</th><th>Armes</th><th>Armures</th></tr></thead>
       <tbody>
         {#each c.flottes.vaisseau.filter((v) => v.unite && garde(v.id, nomObjet(v.id), classes[v.id])) as v (v.id)}
           <tr>
@@ -591,6 +590,32 @@
         {/each}
       </tbody>
     </table>
+
+    <p class="note">
+      <b>Bâtiments-Unités</b> (D1116) : une unité est formée avec les siens, sans MW ni CPU, et on ne les démonte pas. Pas de Poste
+      (navigation), de Générateur, de Moteur ni de Propulseur, de radar ni de cuve. Son stockage est son <b>Sac à dos</b>
+      ({nombre(c.flottes.vaisseau.find((v) => v.unite)?.soute_kg ?? 0)} kg). Une unité formée ne se range pas en pièces à l’Entrepôt.
+    </p>
+    <table>
+      <thead><tr><th>Bâtiment-Unité</th><th>Rôle</th><th>Place</th><th>Accepte</th></tr></thead>
+      <tbody>
+        {#each c.flottes.equipement.filter((e) => e.unite) as e (e.id)}
+          <tr>
+            <td>{nomObjet(e.id)}<br /><span class="id">{e.id}</span></td>
+            <td class="petit">{e.id === 'uni_armement' ? 'ses armes, une par type d’attaque ; avec lui, l’attaque de son châssis' : e.id === 'uni_structure' ? 'ses équipements : son armure d’infanterie' : 'son Expérience : « Recrue » à sa formation'}</td>
+            <td>{nombre(e.stockage_kg)} kg</td><td class="petit">{e.accepte.map(nomObjet).join(', ')}</td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+    <p class="note">
+      <b>Armes d’infanterie</b> : une par type d’attaque ({c.flottes.unites.familles.map((f) => armes.familles[f as keyof typeof armes.familles] ?? f).join(', ')}),
+      mêmes cibles et mêmes munitions que la tourelle du même type ; puissance {c.flottes.unites.puissance.map((p) => nombre(p)).join(' / ')} (Gen I / Gen II),
+      {nombre(c.flottes.unites.munitions_kg)} kg de munitions par combat ; Defense Steel vend la Gen I ({nombre(c.flottes.unites.achat[0] ?? 0)} TX).
+      <b>Armures d’infanterie</b> : {c.flottes.plaque.filter((p) => p.id.startsWith('armure_inf_')).map((p) => `${armures[p.armure]} ${nombre(p.points)} points (${nombre(p.achat)} TX)`).join(', ')}.
+      <b>Expérience</b> : elle monte avec les combats survécus et multiplie les dégâts et la défense de l’unité :
+      {c.flottes.unites.experience.map((e) => `${nomObjet(e.id).replace('Expérience : ', '')} × ${nombre(e.multiplicateur, 2)} (dès ${e.combats} combat${e.combats > 1 ? 's' : ''})`).join(', ')}.
+    </p>
 
     <h3 id="wiki-units-zerg">Châssis-Units-Zerg</h3>
     <p class="note">
@@ -637,7 +662,7 @@
     <table>
       <thead><tr><th></th><th>Bâtiment-Véhicule</th><th>Groupe</th><th>Indispensable</th><th>Prend</th><th>Stockage</th><th>Accueille</th></tr></thead>
       <tbody>
-        {#each c.flottes.equipement.filter((e) => garde(e.id, nomObjet(e.id))) as e (e.id)}
+        {#each c.flottes.equipement.filter((e) => !e.unite && garde(e.id, nomObjet(e.id))) as e (e.id)}
           <tr>
             {@render vignette(photoObjet(e.id))}
             <td>{nomObjet(e.id)}<br /><span class="id">{e.id}</span></td>

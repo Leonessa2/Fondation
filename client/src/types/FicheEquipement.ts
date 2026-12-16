@@ -6,6 +6,11 @@ import type { Domaine } from "./Domaine";
  */
 export type FicheEquipement = { id: string, 
 /**
+ * D1116 (Jonathan, 16/12) : un Bâtiment-Unité (Armement, Structure, Expérience) : il ne se monte que sur un
+ * Châssis-Unit, et un Bâtiment-Véhicule jamais sur une unité.
+ */
+unite: boolean, 
+/**
  * Sans lui, le véhicule ne part pas.
  */
 requis: boolean, niveau: number, cpu: number, mw: number, 

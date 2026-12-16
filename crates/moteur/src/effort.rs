@@ -335,6 +335,7 @@ mod tests {
             contenus: Default::default(),
             niveaux: Default::default(),
             recharges: Default::default(),
+            combats: 0,
         });
         etat.flottes.clear();
         etat.flottes.push(f);

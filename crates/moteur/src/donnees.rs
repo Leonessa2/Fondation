@@ -1078,6 +1078,8 @@ pub struct FichierFlottes {
     /// D973 : les plaques de blindage (objets et articles tirés à la lecture, vendues par la compagnie des tourelles).
     #[serde(rename = "plaque", default)]
     pub plaques: Vec<PlaqueBlindage>,
+    /// D1116 : les armes d'infanterie et l'Expérience des Châssis-Units.
+    pub unites: crate::armes::ReglesUnites,
     pub saut: ReglesSaut,
     /// D981 : les stations des ligues.
     pub station: crate::stations::ReglesStations,
@@ -1467,6 +1469,10 @@ pub enum Domaine {
 #[serde(deny_unknown_fields)]
 pub struct FicheEquipement {
     pub id: String,
+    /// D1116 (Jonathan, 16/12) : un Bâtiment-Unité (Armement, Structure, Expérience) : il ne se monte que sur un
+    /// Châssis-Unit, et un Bâtiment-Véhicule jamais sur une unité.
+    #[serde(default)]
+    pub unite: bool,
     /// Sans lui, le véhicule ne part pas.
     pub requis: bool,
     pub niveau: u32,
@@ -1884,6 +1890,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
     };
     crate::armes::deployer(&mut d);
     crate::armes::deployer_plaques(&mut d);
+    crate::armes::deployer_unites(&mut d);
     deployer_generateurs(&mut d);
     crate::modules_ligne::deployer(&mut d);
     placer_missions(&mut d);

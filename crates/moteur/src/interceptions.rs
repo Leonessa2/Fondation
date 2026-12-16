@@ -338,8 +338,8 @@ fn blesser(flotte: &mut Flotte, combat: &Combat, camp: Camp) {
     }
 }
 
-fn garder(d: &Donnees, etat: &mut EtatBase, combat: &Combat) {
-    combat::garder(d, etat, combat.clone());
+fn garder(d: &Donnees, etat: &mut EtatBase, combat: &Combat, camp: Camp) {
+    combat::garder(d, etat, combat.clone(), camp);
 }
 
 /// L'intercepteur après le combat : sa flotte blessée reste au point de rencontre ; à 0 %, elle est
@@ -366,7 +366,7 @@ pub fn mener(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat) {
         prime_tx: issue.prime_tx,
     };
     crate::journal::noter(etat, combat.instant, raconte);
-    garder(d, etat, combat);
+    garder(d, etat, combat, Camp::Assaillant);
 }
 
 /// Le pillard après le combat : ses véhicules blessés continuent vers la base visée ; à 0 %, la
@@ -391,7 +391,7 @@ pub fn subir(d: &Donnees, etat: &mut EtatBase, combat: &Combat) {
         flotte_detruite: issue.pillard_detruit,
     };
     crate::journal::noter(etat, combat.instant, raconte);
-    garder(d, etat, combat);
+    garder(d, etat, combat, Camp::Defenseur);
 }
 
 /// Le pillard poursuivi par la flotte `numero` a fait demi-tour à temps (D693) : la poursuite

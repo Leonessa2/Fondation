@@ -278,6 +278,8 @@ export function ficheEquipement(id: string) {
 
 /** Les équipements sans lesquels ce véhicule ne part pas, et qu'il n'a pas. */
 export function manquants(v: Vaisseau): string[] {
+  // D1116 : une unité n'a pas d'équipement indispensable (ni Poste, ni Générateur, ni propulsion).
+  if (ficheVaisseau(v.modele)?.unite) return [];
   const requis = jeu.catalogue!.flottes.equipement.filter((e) => e.requis && !v.equipements.includes(e.id)).map((e) => e.id);
   // D840 : il lui faut aussi une propulsion, Moteur ou Propulseur.
   return domaineVaisseau(v) === null ? [...requis, PROPULSION] : requis;

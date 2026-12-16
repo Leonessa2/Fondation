@@ -11,6 +11,7 @@ import type { ReglesInteret } from "./ReglesInteret";
 import type { ReglesSaut } from "./ReglesSaut";
 import type { ReglesStations } from "./ReglesStations";
 import type { ReglesTourelles } from "./ReglesTourelles";
+import type { ReglesUnites } from "./ReglesUnites";
 import type { ReglesVitesse } from "./ReglesVitesse";
 import type { SorteInteret } from "./SorteInteret";
 
@@ -25,7 +26,11 @@ tourelles: ReglesTourelles,
 /**
  * D973 : les plaques de blindage (objets et articles tirés à la lecture, vendues par la compagnie des tourelles).
  */
-plaque: Array<PlaqueBlindage>, saut: ReglesSaut, 
+plaque: Array<PlaqueBlindage>, 
+/**
+ * D1116 : les armes d'infanterie et l'Expérience des Châssis-Units.
+ */
+unites: ReglesUnites, saut: ReglesSaut, 
 /**
  * D981 : les stations des ligues.
  */

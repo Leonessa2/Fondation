@@ -435,7 +435,7 @@ achat = 0.6
 [[article]]
 objet = "predaciens"
 compagnie = "defense_steel"
-achat = 2500.0
+achat = 4500.0
 
 # Coop Minière : robots miniers.
 [[article]]
