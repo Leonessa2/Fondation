@@ -251,6 +251,10 @@ pub struct ReseauEtat {
     /// D1166 : jusqu'où la Capitale a posé ses plaques sur ses infrastructures abîmées (0 : pas encore commencé).
     #[serde(default)]
     pub infras_soignees_le: i64,
+    /// D1167 : les robots ouvriers du Chantier de chaque structure d'État (`superviseur:2`, `metropole:x`, `capitale`,
+    /// `infra:<id>` ; ceux des bastions sont dans leur état) ; aucun dit : `robots_depart`.
+    #[serde(default)]
+    pub robots: BTreeMap<String, u32>,
     /// D1161 (lot T7) : ses besoins du jour, publiés pour les colons, et la période où ils ont été choisis.
     #[serde(default)]
     pub besoins: Vec<crate::decideur_etat::BesoinCapitale>,
@@ -407,6 +411,14 @@ impl ReseauEtat {
             }
         }
         tout
+    }
+
+    /// D1167 : les robots ouvriers du Chantier de la structure `id` (aucun dit : `robots_depart`).
+    pub fn robots_de(&self, d: &Donnees, id: &str) -> u32 {
+        self.robots
+            .get(id)
+            .copied()
+            .unwrap_or(d.front.chantier.robots_depart)
     }
 
     fn stock(&self, lieu: &str, objet: &str) -> f64 {
@@ -852,7 +864,7 @@ pub fn reparer_superviseurs(
         for k in 0..n {
             let r = regles(k);
             let q = r.plaques_reserve_pct * r.plaques_par_pct;
-            if r.par_plaques && q > 1e-9 {
+            if r.plaques_par_pct > 0.0 && q > 1e-9 {
                 res.ajouter(&registre::gare(k), "plaque", q);
                 bilan.inscrire(
                     instant,
@@ -869,23 +881,38 @@ pub fn reparer_superviseurs(
         res.soigne_le = instant;
         return (soins, bilan.registre);
     }
-    for k in 0..n.min(coups.len()) {
+    // D1167 : les robots du Chantier de chaque structure posent ses plaques : sa gare pour un Superviseur, le stock de la
+    // Capitale pour les Métropoles et la Capitale.
+    let structures = crate::superviseurs::structures(d);
+    let robot_pct_h = d.front.chantier.robot_pct_h;
+    for k in 0..structures.len().min(coups.len()) {
         if prise(k) {
             continue;
         }
-        let gare = registre::gare(k);
-        let dispo = res.stock(&gare, "plaque");
-        let (faits, posees) =
-            crate::superviseurs::soigner(&regles(k), &coups[k], res.soigne_le, instant, dispo);
+        let id = &structures[k].0;
+        let source = if k < n {
+            registre::gare(k)
+        } else {
+            registre::CAPITALE.to_string()
+        };
+        let dispo = res.stock(&source, "plaque");
+        let robots = f64::from(res.robots_de(d, id));
+        let (faits, posees) = crate::superviseurs::soigner(
+            &regles(k),
+            &coups[k],
+            (res.soigne_le, instant),
+            dispo,
+            robots * robot_pct_h,
+        );
         if posees > 1e-9 {
-            res.ajouter(&gare, "plaque", -posees);
+            res.ajouter(&source, "plaque", -posees);
             bilan.inscrire(
                 instant,
                 Mouvement::new(
                     "plaque",
                     posees,
-                    gare.clone(),
-                    format!("reparation:superviseur:{k}"),
+                    source.clone(),
+                    format!("reparation:{id}"),
                     Cause::Reparation,
                 ),
             );
@@ -908,7 +935,6 @@ pub fn reparer_infrastructures(
     garde: f64,
     instant: i64,
 ) -> (Vec<(String, crate::superviseurs::Coup)>, Vec<Inscription>) {
-    let r = &d.capitale.ateliers_capitale.reparation;
     let mut soins = Vec::new();
     let mut bilan = Bilan::default();
     let depuis = if res.infras_soignees_le <= 0 {
@@ -919,7 +945,10 @@ pub fn reparer_infrastructures(
     let mut ordre: Vec<(String, f64)> = crate::infrastructures::attaquables(d)
         .map(|m| {
             let c = coups.get(&m.id).map_or(&[][..], Vec::as_slice);
-            (m.id.clone(), crate::infrastructures::etat(r, c, depuis))
+            (
+                m.id.clone(),
+                crate::infrastructures::etat(&d.front.chantier, c, depuis),
+            )
         })
         .filter(|(_, pct)| *pct < 100.0 - 1e-9)
         .collect();
@@ -931,7 +960,9 @@ pub fn reparer_infrastructures(
             break;
         }
         let liste = coups.entry(id.clone()).or_default();
-        let (faits, posees) = crate::infrastructures::soigner(r, liste, depuis, instant, dispo);
+        let robots = res.robots_de(d, &crate::infrastructures::cible(&id));
+        let (faits, posees) =
+            crate::infrastructures::soigner(d, liste, (depuis, instant), dispo, robots);
         if posees > 1e-9 {
             res.ajouter(registre::CAPITALE, crate::infrastructures::PLAQUE, -posees);
             bilan.inscrire(
@@ -1741,7 +1772,7 @@ mod tests {
         assert_eq!(lignes.len(), n);
         let reserve = regles(0).plaques_reserve_pct * regles(0).plaques_par_pct;
         assert!((res.stock(&registre::gare(0), "plaque") - reserve).abs() < 1e-9);
-        // Le Superviseur 0 perd 30 points : il pose ses plaques (20 points) et s'arrête là.
+        // Le Superviseur 0 perd 30 points : seul, il se répare ; ses robots posent en plus les plaques de sa gare.
         coups[0].push(Coup {
             instant: 200,
             degats_pct: 30.0,
@@ -1755,9 +1786,9 @@ mod tests {
             200 + 10 * 3600,
         );
         assert!(!soins.is_empty() && soins.iter().all(|(k, _)| *k == 0));
-        assert!(res.stock(&registre::gare(0), "plaque") < 1e-9);
+        assert!(res.stock(&registre::gare(0), "plaque") < reserve - 1.0);
         let e = crate::superviseurs::etat(&regles(0), &coups[0], 200 + 10 * 3600);
-        assert!((e.pct - 90.0).abs() < 1e-6, "{e:?}");
+        assert!(e.pct > 99.9, "{e:?}");
         // La Capitale lui en envoie par ses trains : à l'arrivée, elles entrent au stock de la gare.
         let (hs, places) = sans_panne();
         let envoi = |_| Vec::new();

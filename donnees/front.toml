@@ -53,7 +53,10 @@ tourelles_par_lot = 2.0
 # D1121 (Jonathan, 16/12, Q-K75 : « 6 h à 9 h sans aucune attaque pour retrouver 100 % ») : il se répare au plus de
 # tenue_pct_h (100 % en 7 h 30) tant qu'il a des plaques ; plus de renfort tout ou rien des colons (renfort_pct, D862).
 seuil_pct = 25.0
-tenue_pct_h = 13.33
+# D1167 (Jonathan, 17/12 : « sans intervention de robot ouvrier, une infrastructure doit être remise sur pied à 100 %
+# en à peu près 24 h ») : tenue_pct_h est sa réparation seule, sans plaques (100 % en 24 h, avant 7 h 30 avec des
+# plaques) ; le Générateur de sa région l'accélère toujours. Ses robots ouvriers font le reste ([chantier]).
+tenue_pct_h = 4.1667
 escouades = 10.0
 # D1115 (Jonathan, 16/12 : « les Châssis-Units meurent lorsque leur état tombe à 0 % ») : les escouades de la Caserne
 # mortes au combat manquent aux suivants. D1159 (lot T5) : plus de reformation gratuite ; ses escouades viennent de la
@@ -101,6 +104,19 @@ subvention_pct = 100.0
 # le nombre d'emplacements et les tourelles posées sont un choix de Claude.
 # D891 : les opérateurs (Commandement) et les Prédaciens (Caserne) sont l'effet de leurs chantiers (chantiers.toml),
 # comme la capacité du Dépôt et de l'Enceinte ; chaque niveau de l'Enceinte ajoute emplacements_par_niveau.
+# D1167 (Jonathan, 17/12 : « les infrastructures, Superviseurs, bastions, Métropoles, Capitale ont un bâtiment
+# Chantier qui leur permet de mettre des robots ouvriers dans une ligne pour s'occuper des réparations » ; « l'État
+# les produit grâce au Constructeur et les donne » ; « oui, les robots en consomment [des plaques] ») : chaque
+# structure d'État a un Chantier ; chacun de ses robots répare robot_pct_h points par heure (comme à la colonie, un
+# robot vaut la réparation seule) en posant les plaques de la structure (sa gare pour un Superviseur, son dépôt pour un
+# bastion, le stock de la Capitale pour elle, les Métropoles et les infrastructures), au prix de plaques par point de
+# chaque sorte. Seule, sans robot ni plaque, une structure revient à 100 % en seule_h heures. En attendant le
+# Constructeur de la Capitale (D1168), chacune a robots_depart robots. PROVISOIRE (Q-K261).
+[chantier]
+seule_h = 24.0
+robot_pct_h = 4.1667
+robots_depart = 2
+
 [garnison]
 emplacements = 12
 emplacements_par_niveau = 2

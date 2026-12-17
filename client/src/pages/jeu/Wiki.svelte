@@ -389,10 +389,9 @@
       combat : la structure se bat avec le <b>modèle commun des structures</b> (D1112, plus bas) : Fortifiée, ses points de
       défense et sa santé à son niveau, ses tourelles qui la défendent et tombent d'abord ; les véhicules encaissent leurs
       tirs. Une attaque lui ôte ce que le combat lui prend (D1125,
-      sans plafond) ; elle se répare de {nombre(c.flottes.combat.sabotage.reparation_pct_h, 1)} points par heure sans attaque
-      (100 % en 7 h 30), plus vite avec ses bâtiments d'État. <b>Un Superviseur ne se répare qu'avec les plaques de sa gare</b>
-      (D1160, lot T6) : {nombre(c.flottes.combat.sabotage.plaques_par_pct, 1)} plaques par point ; <b>sans plaques, il ne se répare
-      plus</b>. Sa gare part avec de quoi reprendre {nombre(c.flottes.combat.sabotage.plaques_reserve_pct)} points ; la Capitale lui en
+      sans plafond) ; elle se répare seule de {nombre(c.flottes.combat.sabotage.reparation_pct_h, 2)} points par heure (100 % en 24 h, D1167),
+      plus vite avec ses bâtiments d'État, et bien plus vite avec les robots de son <b>Chantier</b>, qui posent ses plaques
+      (un Superviseur, celles de sa gare, D1160 : {nombre(c.flottes.combat.sabotage.plaques_par_pct, 1)} plaques par point). Sa gare part avec de quoi reprendre {nombre(c.flottes.combat.sabotage.plaques_reserve_pct)} points ; la Capitale lui en
       envoie par ses trains (au plus {nombre(c.flottes.combat.sabotage.plaques_par_lot)} par lot), après les bastions. Les Métropoles et la
       Capitale se réparent encore d'elles-mêmes. <b>Infestée</b> (D1127) : tombée à 0 %, elle est prise par une
       horde de l'Essaim en soutien sur elle et ne se répare plus ; une flotte armée de sa planète, envoyée en soutien, la
@@ -1356,11 +1355,18 @@
       <b>Dégâts et réparation</b> (D1164, D1166) : une infrastructure est abîmée par les flottes d’autres planètes, par les <b>hordes de
       l’Essaim</b> (une horde qui viserait une base frappe parfois, à la place, le Superviseur ou l’infrastructure le plus proche) et par les
       <b>événements de la planète</b> qui la couvrent ({c.capitale.ateliers_capitale.reparation.evenements.map((e) => (textes.jeu.planete.dangers as Record<string, { nom: string }>)[e]?.nom ?? e).join(', ').toLowerCase()}) :
-      {nombre(c.capitale.ateliers_capitale.reparation.evenement_pct_h)} % par heure. Elle se répare <b>seule, très lentement</b>
-      ({nombre(c.capitale.ateliers_capitale.reparation.seule_pct_h, 2)} % par heure) ; avec des <b>plaques</b>, bien plus vite
-      ({nombre(c.capitale.ateliers_capitale.reparation.plaques_pct_h)} % par heure, {nombre(c.capitale.ateliers_capitale.reparation.plaques_par_pct)} plaques par point).
-      La Capitale y pose les siennes en gardant {nombre(c.capitale.ateliers_capitale.reparation.garde_pct)} % de sa réserve visée pour le front ;
+      {nombre(c.capitale.ateliers_capitale.reparation.evenement_pct_h)} % par heure. Elle se répare comme toute structure d'État
+      (<b>Chantier</b>, plus bas), avec les plaques de la Capitale ({nombre(c.capitale.ateliers_capitale.reparation.plaques_par_pct)} par point),
+      qui garde {nombre(c.capitale.ateliers_capitale.reparation.garde_pct)} % de sa réserve visée pour le front ;
       un colon peut en donner de son Entrepôt depuis la fiche de l’infrastructure (posées tout de suite, autant qu’il en manque, inscrites au registre de l’État).
+    </p>
+    <p class="note">
+      <b>Le Chantier des structures d'État</b> (D1167) : un bastion, un Superviseur, une Métropole, la Capitale et chaque infrastructure ont un
+      Chantier. <b>Seule</b>, sans robot ni plaque, une structure revient à 100 % en {nombre(c.front.chantier.seule_h)} heures (son Générateur, son
+      Globe ou ses Remparts l'accélèrent). Les <b>robots ouvriers</b> de son Chantier y ajoutent chacun {nombre(c.front.chantier.robot_pct_h, 2)} points
+      par heure, en posant ses plaques : son dépôt pour un bastion, sa gare pour un Superviseur, le stock de la Capitale pour les autres.
+      L'État lui donne ses robots ({c.front.chantier.robots_depart} chacune pour l'instant ; le Constructeur de la Capitale les fabriquera).
+      Chaque page de structure montre son Chantier : ses robots, ses vitesses, ses plaques et le temps qu'il lui faut pour revenir à 100 %.
     </p>
     <p class="note">
       <b>Acheminement</b> (D1155, D1158) : toutes les {duree(c.front.logistique.lot_toutes_s)}, la Capitale prépare un lot pour chaque bastion en service
@@ -1450,9 +1456,9 @@
       de son Essaimoir) ; chaque horde se bat contre le bastion (le modèle commun des structures, à son niveau), les tourelles de sa
       garnison qui ont leurs munitions et les <b>escouades de Prédaciens</b> de sa Caserne ({nombre(c.front.escouades)} sans Caserne connue,
       une par dizaine de ses Prédaciens, qui s'aguerrissent au fil des combats survécus), sans plafond : un vrai combat. À sec, sa garnison
-      ne tire plus. <b>Le front décline lentement</b> (D1121) : ravitaillé au-dessus de {nombre(c.front.seuil_pct)} %, il se répare au plus de
-      {nombre(c.front.tenue_pct_h, 2)} % / h (100 % en 7 h 30 sans attaque) tant qu'il a des plaques, {nombre(c.front.plaques_par_pct)} par point d'état
-      (moins avec le Commandement) ; la Capitale lui en envoie par ses trains au plus {nombre(c.front.plaques_capitale_h, 1)} par heure. Sans aide, le premier bastion tombe
+      ne tire plus. <b>Le front décline lentement</b> (D1121, D1167) : il se répare seul de {nombre(c.front.tenue_pct_h, 2)} % / h (100 % en
+      24 h sans attaque, plus vite avec son Générateur), et les robots de son <b>Chantier</b> y ajoutent leur travail tant qu'il a des plaques,
+      {nombre(c.front.plaques_par_pct)} par point d'état (moins avec le Commandement) ; la Capitale lui en envoie par ses trains au plus {nombre(c.front.plaques_capitale_h, 1)} par heure. Sans aide, le premier bastion tombe
       vers le 14e jour, quand sa couvée a atteint son plus haut niveau ; chaque plaque livrée par les colons compte, mais il faut une dizaine de
       joueurs pour retarder sa chute de quelques jours. Ses escouades mortes ne reviennent que par les trains de la Capitale (D1159).
       Il n'use plus les couvées : seules les flottes des colons les abattent.

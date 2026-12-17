@@ -42,10 +42,6 @@ pub struct ReglesSuperviseurs {
     pub plaques_reserve_pct: f64,
     #[serde(default)]
     pub plaques_par_lot: f64,
-    /// D1160 : il ne se répare qu'avec ses plaques (les Superviseurs) ; sinon, de lui-même (Métropoles, Capitale).
-    #[serde(skip)]
-    #[ts(skip)]
-    pub par_plaques: bool,
     /// D844 : la chance (%) qu'un Superviseur repère une flotte d'une autre planète qu'il a en vue.
     /// D936 : celle d'un Radar au niveau de départ (`radar_depart`).
     pub reperage_pct: f64,
@@ -276,8 +272,6 @@ pub fn etat(r: &ReglesSuperviseurs, coups: &[Coup], t: i64) -> EtatSuperviseur {
     let mut repare_des: Option<i64> = None;
     let mut infeste = false;
     let reparer = |pct: f64, des: Option<i64>, jusqu_a: i64| match des {
-        // D1160 : réparé avec ses plaques, il ne se répare pas de lui-même.
-        _ if r.par_plaques => pct,
         Some(des) if jusqu_a > des => {
             (pct + r.reparation_pct_h * (jusqu_a - des) as f64 / 3600.0).min(100.0)
         }
@@ -323,20 +317,20 @@ pub fn etat(r: &ReglesSuperviseurs, coups: &[Coup], t: i64) -> EtatSuperviseur {
     }
 }
 
-/// D1160 (lot T6) : un Superviseur réparé avec les plaques de sa gare, de `depuis` à `jusqua`, par pas de 10 min : à chaque
-/// pas, au plus `reparation_pct_h`, ce qui lui manque, et ce que ses plaques (`plaques`) permettent. Rend ses soins et
-/// les plaques posées.
+/// D1160 (lot T6), D1167 : une structure d'État réparée par les robots de son Chantier avec ses plaques (`plaques`), de
+/// `depuis` à `jusqua`, par pas de 10 min : à chaque pas, au plus `robots_pct_h` (ses robots), ce qui lui manque, et ce que
+/// ses plaques permettent ; elle se répare seule en plus (`etat`). Rend ses soins et les plaques posées.
 pub fn soigner(
     r: &ReglesSuperviseurs,
     coups: &[Coup],
-    depuis: i64,
-    jusqua: i64,
+    (depuis, jusqua): (i64, i64),
     plaques: f64,
+    robots_pct_h: f64,
 ) -> (Vec<Coup>, f64) {
     const PAS: i64 = 600;
     let mut soins = Vec::new();
     let mut reste = plaques.max(0.0);
-    if !r.par_plaques || r.plaques_par_pct <= 0.0 {
+    if r.plaques_par_pct <= 0.0 || robots_pct_h <= 0.0 {
         return (soins, 0.0);
     }
     let mut tous: Vec<Coup> = coups.to_vec();
@@ -348,7 +342,7 @@ pub fn soigner(
         if e.infeste || e.pct >= 100.0 - 1e-9 {
             continue;
         }
-        let gain = (r.reparation_pct_h * pas as f64 / 3600.0)
+        let gain = (robots_pct_h * pas as f64 / 3600.0)
             .min(100.0 - e.pct)
             .min(reste / r.plaques_par_pct);
         if gain > 1e-9 {
@@ -921,43 +915,44 @@ mod tests_d1160 {
     use super::*;
     use crate::donnees::donnees;
 
-    /// D1160 (lot T6) : un Superviseur ne se répare plus de lui-même ; avec les plaques de sa gare, au plus
-    /// `reparation_pct_h` par heure, `plaques_par_pct` par point ; sans plaques, plus du tout. Une Métropole, elle, se
-    /// répare encore d'elle-même.
+    /// D1160, D1167 : un Superviseur se répare seul, 100 % en 24 h ; les robots de son Chantier posent en plus les plaques de
+    /// sa gare, `plaques_par_pct` par point, au plus leur vitesse ; sans plaques, ils ne font rien. Une Métropole se répare
+    /// seule de même (ses Remparts l'accélèrent).
     #[test]
-    fn un_superviseur_sans_plaques_ne_se_repare_plus() {
+    fn un_superviseur_se_repare_seul_et_ses_robots_posent_ses_plaques() {
         let d = donnees();
         let r = crate::batiments_etat::regles_superviseurs(d, &Default::default(), "nulle_part");
-        assert!(r.par_plaques && r.plaques_par_pct > 0.0);
+        assert!(r.plaques_par_pct > 0.0);
         let coups = vec![Coup {
             instant: 0,
             degats_pct: 50.0,
         }];
-        assert_eq!(etat(&r, &coups, 10 * 3600).pct, 50.0);
-        let (soins, posees) = soigner(&r, &coups, 0, 10 * 3600, 0.0);
+        let seul = etat(&r, &coups, 6 * 3600).pct;
+        assert!(
+            (seul - (50.0 + 6.0 * r.reparation_pct_h)).abs() < 1e-6,
+            "{seul}"
+        );
+        let robots = 2.0 * d.front.chantier.robot_pct_h;
+        let (soins, posees) = soigner(&r, &coups, (0, 6 * 3600), 0.0, robots);
         assert!(soins.is_empty() && posees == 0.0);
-        // Avec 20 points de plaques : 20 points, au plus vite.
+        // Avec 20 points de plaques : 20 points de plus, au plus vite de ses robots.
         let plaques = 20.0 * r.plaques_par_pct;
-        let (soins, posees) = soigner(&r, &coups, 0, 10 * 3600, plaques);
+        let (soins, posees) = soigner(&r, &coups, (0, 6 * 3600), plaques, robots);
         assert!((posees - plaques).abs() < 1e-9);
         let mut tous = coups.clone();
         tous.extend(soins.iter().copied());
-        assert!((etat(&r, &tous, 10 * 3600).pct - 70.0).abs() < 1e-9);
+        assert!((etat(&r, &tous, 6 * 3600).pct - (seul + 20.0)).abs() < 1e-6);
         let premiere_heure: f64 = soins
             .iter()
             .filter(|c| c.instant <= 3600)
             .filter_map(Coup::soin_pct)
             .sum();
-        assert!(
-            premiere_heure <= r.reparation_pct_h + 1e-9,
-            "{premiere_heure}"
-        );
+        assert!(premiere_heure <= robots + 1e-9, "{premiere_heure}");
         // Un soin n'est pas une désinfection, et l'inverse.
         assert!(!Coup::soin(1, 5.0).desinfecte() && Coup::desinfection(1).soin_pct().is_none());
-        // La Capitale et les Métropoles : leurs Remparts, sans plaques.
+        // La Capitale et les Métropoles : seules aussi.
         let rang = d.carte.superviseurs.len();
         let rm = crate::batiments_etat::regles_structure(d, &Default::default(), rang);
-        assert!(!rm.par_plaques);
         assert!(etat(&rm, &coups, 2 * 3600).pct > 50.0);
     }
 }

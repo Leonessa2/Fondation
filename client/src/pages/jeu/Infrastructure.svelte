@@ -12,6 +12,8 @@
   import textes from '../../textes/fr.json';
   import type { FicheInfrastructure } from '../../types/FicheInfrastructure';
   import type { VueBase } from '../../types/VueBase';
+  import type { ChantierEtat } from '../../types/ChantierEtat';
+  import { texteChantier } from '../../lib/chantierEtat';
 
   let { vue, id }: { vue: VueBase; id: string } = $props();
   const t = textes.jeu.infra;
@@ -37,6 +39,17 @@
   let don = $state(0);
   $effect(() => {
     don = Math.floor(Math.min(plaques, Math.ceil(manque)));
+  });
+  // D1167 : son Chantier (ses robots ouvriers, les plaques de la Capitale).
+  let chantier = $state<ChantierEtat | null>(null);
+  $effect(() => {
+    const planete = jeu.planete;
+    const cible = `infra:${id}`;
+    void vue.maintenant;
+    api
+      .chantiersEtat(planete)
+      .then((r) => (chantier = r.find((c) => c.id === cible) ?? null))
+      .catch(() => (chantier = null));
   });
   async function donner() {
     if (!fiche || don <= 0) return;
@@ -89,9 +102,11 @@
       {/if}
       <!-- D1166 (D1164) : la réparation, et le don de plaques d'un colon. -->
       <article>
-        <h3>{t.reparer}</h3>
-        <p class="ligne"><span>{t.seule}</span><b>{remplir(t.par_h, { p: nombre(rr.seule_pct_h, 2) })}</b></p>
-        <p class="ligne"><span>{t.avec_plaques}</span><b>{remplir(t.par_h, { p: nombre(rr.plaques_pct_h, 1) })} · {remplir(t.plaques_par_pct, { q: nombre(rr.plaques_par_pct, 1) })}</b></p>
+        <h3>{textes.jeu.chantier_etat.nom}</h3>
+        {#if chantier}
+          <p class="ligne"><span>{remplir(textes.jeu.chantier_etat.robots, { n: chantier.robots })}</span><b></b></p>
+          {#each texteChantier(chantier, f.etat_pct, 'capitale').split(' · ') as ligne (ligne)}<p class="note">{ligne}</p>{/each}
+        {/if}
         {#if f.etat_pct < 99.95}
           <p class="note">{remplir(t.manque, { q: nombre(Math.ceil(manque)), n: nombre(plaques) })}</p>
           <div class="don">

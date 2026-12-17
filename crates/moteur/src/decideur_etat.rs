@@ -251,7 +251,7 @@ impl PlaquesGares {
             .iter()
             .enumerate()
             .map(|(k, (r, pct, prise))| {
-                if !r.par_plaques || *prise {
+                if r.plaques_par_pct <= 0.0 || *prise {
                     return 0.0;
                 }
                 let gare = crate::registre::gare(k);

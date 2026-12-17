@@ -5700,18 +5700,13 @@
     },
     "infra": {
       "titre": "Infrastructures",
-      "reparer": "Réparer",
-      "seule": "Seule",
-      "avec_plaques": "Avec des plaques",
-      "par_h": "{p} % par heure",
-      "plaques_par_pct": "{q} plaques par point",
       "manque": "Il lui faut {q} plaques. Tu en as {n} à l’Entrepôt.",
       "don_quantite": "Plaques à donner",
       "donner": "Donner des plaques",
       "don_fait": "{q} plaques posées sur l’infrastructure.",
       "rien_a_reparer": "Intacte : rien à réparer.",
-      "reparer_aide": "Elle se répare seule, très lentement. La Capitale y pose ses plaques quand elle en a de reste, après le front ; un colon peut en donner de son Entrepôt : elles sont posées tout de suite, autant qu’il en manque, et ce n’est pas payé.",
-      "aide": "Les infrastructures de la Capitale sur la carte. Elles ne la livrent pas : leur état règle la productivité de ses ateliers. Une planète ennemie, une horde de l’Essaim ou un événement de la planète (incendie, séisme, inondation…) peut les abîmer ; elles se réparent seules très lentement, plus vite avec des plaques. Chacune vend aussi ce qu’elle produit, sur son propre stock, à une flotte arrêtée devant.",
+      "reparer_aide": "Seule, elle revient à 100 % en 24 h. Les robots de son Chantier vont plus vite en posant les plaques de la Capitale (qui en garde pour le front) ; un colon peut en donner de son Entrepôt : elles sont posées tout de suite, autant qu’il en manque, et ce n’est pas payé.",
+      "aide": "Les infrastructures de la Capitale sur la carte. Elles ne la livrent pas : leur état règle la productivité de ses ateliers. Une planète ennemie, une horde de l’Essaim ou un événement de la planète (incendie, séisme, inondation…) peut les abîmer ; seules, elles reviennent à 100 % en 24 h, plus vite avec les robots de leur Chantier. Chacune vend aussi ce qu’elle produit, sur son propre stock, à une flotte arrêtée devant.",
       "charge": "On interroge les infrastructures…",
       "erreur": "Les infrastructures ne répondent pas. Réessaie dans un moment.",
       "inconnue": "Cette infrastructure n’existe pas sur cette planète.",
@@ -5757,7 +5752,24 @@
         "assembleuse": "Assembleuse"
       }
     },
+    "chantier_etat": {
+      "nom": "Chantier",
+      "role": "Ses robots ouvriers la réparent en posant ses plaques ; seule, elle se répare aussi, plus lentement.",
+      "robots": "{n} robot(s) ouvrier(s)",
+      "seule": "Seule : +{v} % / h (100 % en {h} h)",
+      "avec": "Ses robots : +{v} % / h, {p} plaques le point",
+      "plaques": "Plaques à poser : {q} ({source})",
+      "sans_plaques": "Sans plaques, ses robots attendent.",
+      "retour": "De retour à 100 % dans {temps}",
+      "intacte": "Intacte : ses robots attendent.",
+      "aide": "L’État lui donne ses robots (le Constructeur de la Capitale les fabrique).",
+      "source_gare": "sa gare",
+      "source_capitale": "stock de la Capitale",
+      "source_depot": "son dépôt"
+    },
     "composants_capitale": {
+      "chantiers_titre": "Les Chantiers de l’État",
+      "chantier_ligne": "{robots} robot(s) · état {etat} %",
       "onglets": {
         "services": "Services",
         "composants": "Composants"
@@ -5787,14 +5799,16 @@
         "assembleuse": "Assembleuse",
         "residence": "Résidence",
         "caserne": "Caserne",
-        "perimetre": "Périmètre"
+        "perimetre": "Périmètre",
+        "chantier": "Chantier"
       },
       "roles": {
         "centrale": "Le courant de la Capitale : ses ateliers d’abord, puis les abonnés de la Régie.",
         "entrepot": "Le stock de l’État : ce que ses ateliers fabriquent, ce qu’elle garde, ce qu’elle envoie par ses trains.",
         "residence": "Loge les habitants de la Capitale et en fait naître, à la mesure de ses habitations.",
         "caserne": "Forme les escouades de Prédaciens des bastions : {h} habitants, {m} de munitions et {p} plaque(s) chacune.",
-        "perimetre": "Les Remparts et les défenses de la Capitale."
+        "perimetre": "Les Remparts et les défenses de la Capitale.",
+        "chantier": "Ses robots ouvriers la réparent en posant ses plaques. Ici, le Chantier de chaque structure de l’État : ses robots et son état."
       },
       "lecture": "L’État décide seul : tu agis par les lois du Parlement et en livrant ses besoins du jour.",
       "charge": "On relève les compteurs…",
@@ -6432,14 +6446,14 @@
         "gare": { "nom": "Gare de transit", "role": "Un entrepôt de transit : les trains d’État y déchargent les lots de la Capitale et des colons ; elle livre le bastion de sa région par convoi, ou les recharge dans un train pour une autre gare." },
         "douane": { "nom": "Douane", "role": "Prélève les frais d’acheminement sur les dépôts des colons qui passent par lui." },
         "radar": { "nom": "Radar", "role": "Repère l’exotique d’une autre planète au retour des flottes et les vaisseaux étrangers qui passent." },
-        "globe": { "nom": "Globe", "role": "La sphère au sommet : riposte aux sabotages et répare la tour avec les plaques de sa gare ; sans plaques, elle ne se répare plus." },
+        "globe": { "nom": "Globe", "role": "La sphère au sommet : riposte aux sabotages et accélère la réparation de la tour ; les robots de son Chantier posent les plaques de sa gare." },
         "emetteur": { "nom": "Émetteur", "role": "Fait trembler le sol de son rayon : aucun ver des sables n’y surgit tant que le projet de la Capitale est actif." }
       },
       "pouvoirs": {
         "gare": "garde {n} lots en attente",
         "douane": "frais {pct} % · {tx} TX par tonne et par 100 km",
         "radar": "{region} · Radar niveau {niveau} / {max} · repérage des étrangers {reperage} % · détection de l’exotique au retour {pct} %",
-        "globe": "réparation {v} % / h avec les plaques de sa gare : {plaques} (de quoi {pts} %) · {tourelles} tourelles en défense",
+        "globe": "réparation seule {v} % / h ; plaques de sa gare pour son Chantier : {plaques} (de quoi {pts} %) · {tourelles} tourelles en défense",
         "emetteur": "projet de la Capitale, à financer à nouveau toutes les 6 h"
       },
       "ameliorer": "Chaque bâtiment a le niveau de sa région : 10 au départ, +10 par projet que les colons financent à la Capitale, le même pour tous les Superviseurs de la région."
@@ -6482,7 +6496,7 @@
       "pouvoirs": {
         "depot": "capacité {pct} %",
         "enceinte": "munitions {pct} % · {n} emplacements",
-        "generateur": "remise en état +{v} % / h",
+        "generateur": "remise en état seule +{v} % / h",
         "commandement": "{v} plaques par point d’état réparé",
         "caserne": "{n} escouades de Prédaciens au combat"
       },

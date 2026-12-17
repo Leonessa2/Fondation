@@ -151,8 +151,6 @@ pub fn emplacements(d: &Donnees, niveaux: &Niveaux, region: &str) -> u32 {
 /// Les règles des Superviseurs d'une région, leur Globe à son niveau (D937).
 pub fn regles_superviseurs(d: &Donnees, niveaux: &Niveaux, region: &str) -> ReglesSuperviseurs {
     let mut r = d.flottes.combat.sabotage.clone();
-    // D1160 : un Superviseur se répare avec les plaques de sa gare.
-    r.par_plaques = r.plaques_par_pct > 0.0;
     if let Some(n) = effet_dans(d, niveaux, GLOBE, region) {
         r.reparation_pct_h *= n / 100.0;
     }

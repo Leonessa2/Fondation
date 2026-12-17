@@ -6,6 +6,7 @@
 pub mod admin;
 pub mod bases;
 pub mod cartes;
+pub mod chantiers_etat;
 pub mod classements;
 pub mod colis;
 pub mod comptes;
@@ -216,6 +217,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/front", get(front::front_planete))
         .route("/capitale/usines", get(front::usines))
         .route("/capitale/registre", get(registre_etat::registre))
+        .route("/chantiers-etat/{planete}", get(chantiers_etat::chantiers))
         .route("/admin", get(admin::panneau).post(admin::commander))
         .merge(jeu)
         .fallback(api_inconnue)

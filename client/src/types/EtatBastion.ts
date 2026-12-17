@@ -38,4 +38,8 @@ tourelles: number,
 /**
  * La chaîne de ravitaillement est coupée (la Capitale ou son Superviseur hors service) : le serveur le dit.
  */
-coupe?: boolean, };
+coupe?: boolean, 
+/**
+ * D1167 : les robots ouvriers de son Chantier (donnés par l'État ; aucun dit : `robots_depart`).
+ */
+robots?: number | null, };

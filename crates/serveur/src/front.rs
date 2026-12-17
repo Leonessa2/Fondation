@@ -394,6 +394,8 @@ pub(crate) async fn synchroniser(
                     escouades_perdues,
                     combats_escouades,
                     tourelles,
+                    // D1167 : ses robots ouvriers (en attendant le Constructeur de la Capitale, D1168 : ceux de départ).
+                    robots: None,
                 },
             );
         }

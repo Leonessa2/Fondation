@@ -624,16 +624,13 @@ sorte = "habitation"
 ateliers = ["residence"]
 part_pct = 20.0
 
-# D1166 (D1164 ; Jonathan, 17/12 : « à part des plaques, les joueurs peuvent aider à réparer, et comme les colonies,
-# bastions etc., ça se répare petit à petit mais très lentement (plus optimisé de réparer que d'attendre) ») : une
-# infrastructure se répare seule à seule_pct_h % par heure (100 % en 17 jours environ) ; la Capitale y pose ses plaques,
-# plaques_par_pct par point, au plus plaques_pct_h % par heure, en gardant garde_pct % de sa réserve visée de plaques
-# pour le front ; un colon en donne de son Entrepôt (posées tout de suite, autant qu'il en manque). Un des dangers
+# D1166 (D1164) puis D1167 (Jonathan, 17/12 : « sans robot ouvrier, 100 % en à peu près 24 h ») : une infrastructure
+# se répare seule comme toute structure d'État ([chantier] de front.toml) ; les robots de son Chantier posent les
+# plaques de la Capitale, plaques_par_pct par point, la Capitale gardant garde_pct % de sa réserve visée de plaques pour
+# le front ; un colon en donne de son Entrepôt (posées tout de suite, autant qu'il en manque). Un des dangers
 # evenements qui couvre une infrastructure lui ôte evenement_pct_h % par heure (D1164 : « ou event de la planète ») : le
 # feu, la terre, l'eau et le cyclone ; ni la pluie, ni la neige, ni le brouillard. PROVISOIRE (Q-K260).
 [ateliers_capitale.reparation]
-seule_pct_h = 0.25
-plaques_pct_h = 5.0
 plaques_par_pct = 2.0
 garde_pct = 50.0
 evenement_pct_h = 6.0

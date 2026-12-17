@@ -66,6 +66,8 @@ pub struct ReglesFront {
     /// D890 : la garnison d'un bastion (ce qu'on voit sur sa page) : l'Enceinte et ses tourelles, le
     /// Commandement et ses opérateurs, la Caserne et ses Prédaciens.
     pub garnison: GarnisonBastion,
+    /// D1167 : le Chantier de toute structure d'État (bastion, Superviseur, Métropole, Capitale, infrastructure).
+    pub chantier: ReglesChantierEtat,
     /// D864 : les lots de la Capitale et des dépôts, de Superviseur en Superviseur.
     pub logistique: crate::logistique::ReglesLogistique,
     /// D847 : les Essaims de chaque planète, la prise des structures d'État et la seule mauvaise fin.
@@ -186,6 +188,33 @@ pub struct EtatBastion {
     /// La chaîne de ravitaillement est coupée (la Capitale ou son Superviseur hors service) : le serveur le dit.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub coupe: bool,
+    /// D1167 : les robots ouvriers de son Chantier (donnés par l'État ; aucun dit : `robots_depart`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub robots: Option<u32>,
+}
+
+/// D1167 (Jonathan, 17/12) : le Chantier des structures d'État (`front.toml [chantier]`). PROVISOIRE (Q-K261).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesChantierEtat {
+    /// Seule, sans robot ni plaque, une structure revient à 100 % en tant d'heures.
+    pub seule_h: f64,
+    /// Ce que répare chaque robot de son Chantier, en points par heure (en posant des plaques).
+    pub robot_pct_h: f64,
+    /// Les robots de chaque structure en attendant le Constructeur de la Capitale (D1168).
+    pub robots_depart: u32,
+}
+
+impl ReglesChantierEtat {
+    /// Sa réparation seule, en points par heure.
+    pub fn seule_pct_h(&self) -> f64 {
+        if self.seule_h > 0.0 {
+            100.0 / self.seule_h
+        } else {
+            0.0
+        }
+    }
 }
 
 impl EtatBastion {
@@ -204,7 +233,13 @@ impl EtatBastion {
             escouades_perdues: 0.0,
             combats_escouades: 0.0,
             tourelles: f64::from(r.garnison.emplacements),
+            robots: None,
         }
+    }
+
+    /// D1167 : les robots ouvriers de son Chantier.
+    pub fn robots(&self, r: &ReglesFront) -> u32 {
+        self.robots.unwrap_or(r.chantier.robots_depart)
     }
 
     /// D1158 : les emplacements de tourelles libres (aucun s'il est tombé).
@@ -390,22 +425,23 @@ pub fn avancer(r: &ReglesFront, b: &mut EtatBastion, jusqua: i64, en_service: bo
         let (m_h, c_h) = puise_h(r, b);
         b.munitions_kg = (b.munitions_kg - m_h * h).max(0.0);
         b.carburant_kg = (b.carburant_kg - c_h * h).max(0.0);
-        // D1158 : plus de plaques gratuites ; elles arrivent par les trains de la Capitale.
-        if tient {
-            // D1121 : il se répare au plus vite de tenue_pct_h (100 % en 7 h 30 sans attaque), tant qu'il a des plaques à
-            // poser : plaques_par_pct par point. Celles des colons comptent une à une.
-            let possible = if r.plaques_par_pct <= EPSILON {
-                f64::INFINITY
-            } else {
-                b.plaques / r.plaques_par_pct
-            };
-            let gain = (r.tenue_pct_h * h)
-                .min(possible)
-                .min(100.0 - b.etat_pct)
-                .max(0.0);
-            b.plaques = (b.plaques - gain * r.plaques_par_pct).max(0.0);
-            b.etat_pct = (b.etat_pct + gain).min(100.0);
-        }
+        // D1167 (Jonathan, 17/12) : seul, sans plaques, il revient à 100 % en 24 h (tenue_pct_h, son Générateur
+        // l'accélère) ; les robots de son Chantier y ajoutent chacun robot_pct_h en posant ses plaques (D1158 : elles
+        // arrivent par les trains de la Capitale ; celles des colons comptent une à une).
+        let _ = tient;
+        let seul = (r.tenue_pct_h * h).min(100.0 - b.etat_pct).max(0.0);
+        b.etat_pct = (b.etat_pct + seul).min(100.0);
+        let possible = if r.plaques_par_pct <= EPSILON {
+            f64::INFINITY
+        } else {
+            b.plaques / r.plaques_par_pct
+        };
+        let gain = (f64::from(b.robots(r)) * r.chantier.robot_pct_h * h)
+            .min(possible)
+            .min(100.0 - b.etat_pct)
+            .max(0.0);
+        b.plaques = (b.plaques - gain * r.plaques_par_pct).max(0.0);
+        b.etat_pct = (b.etat_pct + gain).min(100.0);
     }
 }
 
@@ -910,16 +946,20 @@ mod tests {
         avancer(r, &mut b, 3 * 3600, true);
         assert_eq!(b.etat_pct, 100.0);
         assert!((b.carburant_kg - (c0 - 3.0 * r.carburant_kg_h)).abs() < 1e-6);
-        // Sans plaques au dépôt, il ne se répare plus.
+        // D1167 : sans plaques au dépôt, il se répare seul (100 % en 24 h), ses robots n'ayant rien à poser.
         b.etat_pct = 80.0;
         b.plaques = 0.0;
         avancer(r, &mut b, 6 * 3600, true);
-        assert_eq!(b.etat_pct, 80.0);
+        assert!(
+            (b.etat_pct - (80.0 + 3.0 * r.tenue_pct_h)).abs() < 1e-6,
+            "{}",
+            b.etat_pct
+        );
         assert_eq!(b.plaques, 0.0);
     }
 
-    /// D1121 : ravitaillé, il se répare au plus de tenue_pct_h tant qu'il a des plaques, chaque point en coûtant
-    /// plaques_par_pct. D1158 : tombé, il perd ses tourelles ; rebâti, il repart vide, sans tourelles.
+    /// D1167 : il se répare seul de tenue_pct_h ; les robots de son Chantier y ajoutent chacun robot_pct_h tant qu'il a
+    /// des plaques, chaque point en coûtant plaques_par_pct. D1158 : tombé, il perd ses tourelles ; rebâti, il repart vide.
     #[test]
     fn il_se_repare_avec_ses_plaques() {
         let d = donnees();
@@ -930,10 +970,14 @@ mod tests {
         b.etat_pct = 90.0;
         b.plaques = 5.0 * r.plaques_par_pct;
         avancer(r, &mut b, 3600, true);
-        assert!((b.etat_pct - 95.0).abs() < 1e-6, "{}", b.etat_pct);
+        assert!(
+            (b.etat_pct - (95.0 + r.tenue_pct_h)).abs() < 1e-6,
+            "{}",
+            b.etat_pct
+        );
         assert!(b.plaques < 1e-6);
         avancer(r, &mut b, 2 * 3600, true);
-        assert!((b.etat_pct - 95.0).abs() < 1e-6);
+        assert!((b.etat_pct - 100.0).abs() < 1e-6);
         // Les tourelles : tombé, il les perd ; nettoyé et rebâti avec ses plaques, il repart vide.
         subir(&mut b, 100.0, 3 * 3600);
         assert_eq!(b.tourelles, 0.0);
@@ -946,7 +990,8 @@ mod tests {
             (b.munitions_kg, b.carburant_kg, b.tourelles),
             (0.0, 0.0, 0.0)
         );
-        assert!((b.plaques - 10.0).abs() < 1e-6);
+        // D1167 : rebâti, ses robots posent ce qui reste de plaques.
+        assert!(b.plaques <= 10.0 + 1e-6);
         // Les trains lui apportent ses tourelles : il en pose au plus ses emplacements.
         let places = f64::from(r.garnison.emplacements);
         assert_eq!(b.poser_tourelles(r, places + 3.0), places);

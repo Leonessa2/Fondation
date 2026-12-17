@@ -18,6 +18,9 @@
   } from '../../lib/enseignes';
   import { baissePortPct, niveauEtat, niveauMaxEtat, niveauStructure, PORT, REMPART, reparationVilles } from '../../lib/batimentsEtat';
   import ResumeStructure from './ResumeStructure.svelte';
+  import { api } from '../../lib/api';
+  import { texteChantier } from '../../lib/chantierEtat';
+  import type { ChantierEtat } from '../../types/ChantierEtat';
   import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
@@ -49,6 +52,17 @@
     /** D875 : pendant la prise en main, les enseignes fermées sont en « Accès restreint ». */
     restreint?: boolean;
   } = $props();
+
+  // D1167 : le Chantier de la Métropole (ses robots ouvriers).
+  let chantier = $state<ChantierEtat | null>(null);
+  $effect(() => {
+    const cible = `metropole:${ville.id}`;
+    void vue.maintenant;
+    api
+      .chantiersEtat(jeu.planete)
+      .then((liste) => (chantier = liste.find((c) => c.id === cible) ?? null))
+      .catch(() => (chantier = null));
+  });
 
   const t = textes.jeu.metropole;
   const tq = t.v4;
@@ -152,6 +166,10 @@
     </dl>
     <!-- D1112 : le résumé de combat de la Métropole, comme un véhicule (son niveau : son Port et ses Remparts). -->
     <ResumeStructure sorte="metropole" niveau={niveauStructure('metropole', ville.id)} cible={`metropole:${ville.id}`} forme="bandeau" />
+    <!-- D1167 : son Chantier, ses robots ouvriers et les plaques de la Capitale. -->
+    {#if chantier}
+      <p class="chantier-etat"><b>{textes.jeu.chantier_etat.nom}</b> · {remplir(textes.jeu.chantier_etat.robots, { n: chantier.robots })} · {texteChantier(chantier, chantier.etat_pct, 'capitale')}</p>
+    {/if}
     {#if restreint}
       <p class="restreint">
         <Icone trace={SIGNES.cadenas} taille={16} couleur="#ffb547" />
@@ -224,6 +242,11 @@
 </div>
 
 <style>
+  .chantier-etat {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: #c9dbef;
+  }
   .ville {
     position: relative;
     isolation: isolate;

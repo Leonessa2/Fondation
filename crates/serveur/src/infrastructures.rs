@@ -127,7 +127,7 @@ pub(crate) async fn etats(
 ) -> Resultat<BTreeMap<String, f64>> {
     let coups = coups(&mut *connexion, planete, t).await?;
     let d = donnees_de(planete);
-    let r = &d.capitale.ateliers_capitale.reparation;
+    let r = &d.front.chantier;
     Ok(moteur::infrastructures::attaquables(d)
         .map(|m| {
             let c = coups.get(&m.id).map_or(&[][..], Vec::as_slice);

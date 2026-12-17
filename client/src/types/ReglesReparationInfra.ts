@@ -6,15 +6,7 @@
  */
 export type ReglesReparationInfra = { 
 /**
- * Seule, très lentement (en % par heure).
- */
-seule_pct_h: number, 
-/**
- * Avec les plaques de la Capitale, au plus tant de % par heure.
- */
-plaques_pct_h: number, 
-/**
- * Les plaques posées par point d'état.
+ * Les plaques posées par point d'état (par les robots de son Chantier, D1167).
  */
 plaques_par_pct: number, 
 /**

@@ -378,11 +378,13 @@ rayon_embuscade_u = 90.0
 [combat.sabotage]
 rayon_u = 600.0
 degats_max_pct = 100.0
-reparation_pct_h = 13.33
-# D1160 (lot T6, PLAN-ECONOMIE-TERRAN) : un Superviseur ne se répare plus de lui-même : il pose les plaques de
-# sa gare, plaques_par_pct par point d'état (au plus reparation_pct_h par heure) ; sans plaques, il ne se répare plus. La
-# Capitale lui en envoie par ses trains pour qu'il en garde de quoi reprendre plaques_reserve_pct points, au plus
-# plaques_par_lot par lot. Les Métropoles et la Capitale gardent leur réparation (Remparts). PROVISOIRE (Q-K256).
+# D1167 (Jonathan, 17/12) : reparation_pct_h est sa réparation seule, 100 % en 24 h (avant 13,33, 7 h 30), accélérée par
+# le Globe (Superviseur) ou les Remparts (Métropoles, Capitale) de sa région.
+reparation_pct_h = 4.1667
+# D1160 (lot T6, PLAN-ECONOMIE-TERRAN) : les plaques de sa gare, plaques_par_pct par point d'état ; la Capitale lui en
+# envoie par ses trains pour qu'il en garde de quoi reprendre plaques_reserve_pct points, au plus plaques_par_lot par lot.
+# D1167 : ce sont les robots de son Chantier qui les posent ([chantier] de front.toml) ; seul, il se répare sans plaques.
+# Les Métropoles et la Capitale posent les plaques de la Capitale. PROVISOIRE (Q-K256, Q-K261).
 plaques_par_pct = 2.0
 plaques_reserve_pct = 20.0
 plaques_par_lot = 10.0

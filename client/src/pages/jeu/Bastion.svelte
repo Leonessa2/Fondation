@@ -29,7 +29,9 @@
     regles,
     statutBastion,
     superviseurProche,
+    robotsBastion,
   } from '../../lib/front';
+  import { texteChantier } from '../../lib/chantierEtat';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { BANNIERES, IMAGES, photoObjet } from '../../lib/images';
@@ -147,6 +149,8 @@
       { id: 'commandement', chantier: COMMANDEMENT, image: BANNIERES.commandement, nom: tc.commandement.nom, role: remplir(tc.commandement.role, { n: (sup?.numero ?? 0) + 1 }), jauge: t.liaison_lib, pct: tombe || b.coupe ? 0 : 100, etat: tombe ? t.detruit : b.coupe ? t.liaison_coupee : t.liaison, ok: !tombe && !b.coupe, apports: tombe ? [] : [{ texte: remplir(t.par_route, { route: chaine }), ok: !b.coupe }] },
       { id: 'generateur', chantier: GENERATEUR, image: BANNIERES.centrale, nom: tc.generateur.nom, role: tc.generateur.role, jauge: t.carburant, pct: tombe ? 0 : (b.carburant_kg / r.carburant_kg) * 100, etat: tombe ? t.detruit : b.carburant_kg > 1e-6 ? t.en_marche : t.a_l_arret, ok: !tombe && b.carburant_kg > 1e-6, apports: tombe ? [] : [{ texte: remplir(t.brule, { q: poids(puise[1]) }) }] },
       { id: 'enceinte', chantier: ENCEINTE, image: BANNIERES.perimetre, nom: tc.enceinte.nom, role: remplir(tc.enceinte.role, { n: posees, total: nEmplacements }), jauge: t.munitions, pct: tombe ? 0 : (b.munitions_kg / r.munitions_kg) * 100, etat: tombe ? t.detruit : b.munitions_kg > 1e-6 ? t.a_feu : t.sans_munitions, ok: !tombe && b.munitions_kg > 1e-6, apports: tombe ? [] : [{ texte: remplir(t.tire, { q: poids(r.munitions_tourelle_kg), n: posees }) }] },
+      // D1167 : son Chantier, ses robots ouvriers qui posent les plaques de son dépôt.
+      { id: 'chantier', chantier: '', image: BANNIERES.chantier, nom: textes.jeu.chantier_etat.nom, role: textes.jeu.chantier_etat.role, jauge: '', pct: 0, etat: tombe ? t.detruit : remplir(textes.jeu.chantier_etat.robots, { n: robotsBastion(b) }), ok: !tombe && robotsBastion(b) > 0 && b.plaques > 1e-6, apports: tombe ? [] : texteChantier({ robots: robotsBastion(b), plaques: b.plaques, plaques_par_pct: r.plaques_par_pct, seule_pct_h: r.tenue_pct_h, robot_pct_h: r.chantier.robot_pct_h }, b.etat_pct, 'depot').split(' · ').map((texte) => ({ texte })) },
       { id: 'caserne', chantier: CASERNE, image: IMAGES.predaciens, nom: tc.caserne.nom, role: tc.caserne.role, jauge: '', pct: 0, etat: tombe ? t.detruit : remplir(t.predaciens_n, { n: nombre(predaciens) }), ok: !tombe, apports: [] },
     ];
   });
@@ -238,11 +242,11 @@
         <article class:absent={!c.ok}>
           <span class="vue"><img src={c.image} alt="" /></span>
           <div class="nom">
-            <b>{c.nom} <span class="niv">{remplir(t.niv, { n: niveauEtat(c.chantier, region) })} / {niveauMaxEtat(c.chantier)}</span></b><span>{c.etat}</span>
+            <b>{c.nom} {#if c.chantier}<span class="niv">{remplir(t.niv, { n: niveauEtat(c.chantier, region) })} / {niveauMaxEtat(c.chantier)}</span>{/if}</b><span>{c.etat}</span>
           </div>
           <div class="apports">
             <span>{c.role}</span>
-            <span class="pouvoir">{pouvoir(c.chantier)}</span>
+            {#if c.chantier}<span class="pouvoir">{pouvoir(c.chantier)}</span>{/if}
             {#each c.apports as a (a.texte)}<span class:ok={a.ok === true} class:wa={a.ok === false}>{a.texte}</span>{/each}
           </div>
           <div class="stock">

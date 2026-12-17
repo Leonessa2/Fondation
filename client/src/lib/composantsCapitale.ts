@@ -15,7 +15,8 @@ export type IdComposant =
   | 'assembleuse'
   | 'residence'
   | 'caserne'
-  | 'perimetre';
+  | 'perimetre'
+  | 'chantier';
 
 export type Composant = {
   id: IdComposant;
@@ -39,6 +40,8 @@ export const COMPOSANTS: Composant[] = [
   { id: 'residence', famille: 4, icone: BATIMENTS.commandement, image: IMAGES.capitale, atelier: false },
   { id: 'caserne', famille: 4, icone: BATIMENTS.commandement, image: IMAGES.predaciens, atelier: false },
   { id: 'perimetre', famille: 5, icone: BATIMENTS.perimetre, image: BANNIERES.perimetre, atelier: false },
+  // D1167 : son Chantier, ses robots ouvriers qui la réparent.
+  { id: 'chantier', famille: 5, icone: BATIMENTS.chantier, image: BANNIERES.chantier, atelier: false },
 ];
 
 export const composant = (id: string | null): Composant | null => COMPOSANTS.find((c) => c.id === id) ?? null;

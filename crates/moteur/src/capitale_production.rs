@@ -94,11 +94,7 @@ pub struct ReglesAteliersCapitale {
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct ReglesReparationInfra {
-    /// Seule, très lentement (en % par heure).
-    pub seule_pct_h: f64,
-    /// Avec les plaques de la Capitale, au plus tant de % par heure.
-    pub plaques_pct_h: f64,
-    /// Les plaques posées par point d'état.
+    /// Les plaques posées par point d'état (par les robots de son Chantier, D1167).
     pub plaques_par_pct: f64,
     /// La Capitale garde tant de % de sa réserve visée de plaques (pour le front).
     pub garde_pct: f64,

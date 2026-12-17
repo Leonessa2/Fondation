@@ -261,13 +261,15 @@ pub fn attaquer(
 }
 
 /// D1157 (Jonathan : « le temps que la mine se fasse réparer ») : l'état d'une infrastructure à l'instant `t`, d'après
-/// les coups reçus ; même tombée à 0 %, elle n'est pas infestée. D1166 (D1164) : elle se répare seule, très lentement
-/// (`seule_pct_h`), et ses soins (les plaques de la Capitale ou d'un colon, `Coup::soin`) lui rendent leurs points.
+/// les coups reçus ; même tombée à 0 %, elle n'est pas infestée. D1166, D1167 : elle se répare seule (`seule_h` du
+/// Chantier, 100 % en 24 h), et ses soins (les plaques posées par ses robots ou données par un colon, `Coup::soin`) lui
+/// rendent leurs points.
 pub fn etat(
-    r: &crate::capitale_production::ReglesReparationInfra,
+    r: &crate::front::ReglesChantierEtat,
     coups: &[crate::superviseurs::Coup],
     t: i64,
 ) -> f64 {
+    let seule = r.seule_pct_h();
     let mut recus: Vec<_> = coups
         .iter()
         .filter(|c| c.instant <= t && !c.desinfecte())
@@ -277,7 +279,7 @@ pub fn etat(
     let mut pct = 100.0_f64;
     let mut depuis: Option<i64> = None;
     let reparer = |pct: f64, depuis: Option<i64>, a: i64| match depuis {
-        Some(de) if a > de => (pct + r.seule_pct_h * (a - de) as f64 / 3600.0).min(100.0),
+        Some(de) if a > de => (pct + seule * (a - de) as f64 / 3600.0).min(100.0),
         _ => pct,
     };
     for c in recus {
@@ -335,32 +337,35 @@ pub fn coups_des_dangers(d: &Donnees, de: i64, a: i64) -> Vec<(String, crate::su
     coups
 }
 
-/// D1166 : une infrastructure réparée avec `plaques` plaques de la Capitale, de `depuis` à `jusqua`, par pas de 10 min :
-/// à chaque pas, au plus `plaques_pct_h`, ce qui lui manque et ce que les plaques permettent. Rend ses soins et les
-/// plaques posées.
+/// D1166, D1167 : une infrastructure réparée par `robots` robots de son Chantier avec `plaques` plaques de la Capitale, de
+/// `depuis` à `jusqua`, par pas de 10 min : à chaque pas, au plus `robots` × `robot_pct_h`, ce qui lui manque et ce que
+/// les plaques permettent. Rend ses soins et les plaques posées.
 pub fn soigner(
-    r: &crate::capitale_production::ReglesReparationInfra,
+    d: &Donnees,
     coups: &[crate::superviseurs::Coup],
-    depuis: i64,
-    jusqua: i64,
+    (depuis, jusqua): (i64, i64),
     plaques: f64,
+    robots: u32,
 ) -> (Vec<crate::superviseurs::Coup>, f64) {
     const PAS: i64 = 600;
+    let c = &d.front.chantier;
+    let r = &d.capitale.ateliers_capitale.reparation;
+    let vitesse = f64::from(robots) * c.robot_pct_h;
     let mut soins = Vec::new();
     let mut reste = plaques.max(0.0);
-    if r.plaques_par_pct <= 0.0 || r.plaques_pct_h <= 0.0 {
+    if r.plaques_par_pct <= 0.0 || vitesse <= 0.0 {
         return (soins, 0.0);
     }
     let mut tous: Vec<_> = coups.to_vec();
     let mut t = depuis;
     while t < jusqua && reste > 1e-9 {
         let pas = PAS.min(jusqua - t);
-        let pct = etat(r, &tous, t);
+        let pct = etat(c, &tous, t);
         t += pas;
         if pct >= 100.0 - 1e-9 {
             continue;
         }
-        let gain = (r.plaques_pct_h * pas as f64 / 3600.0)
+        let gain = (vitesse * pas as f64 / 3600.0)
             .min(100.0 - pct)
             .min(reste / r.plaques_par_pct);
         if gain > 1e-9 {
@@ -851,29 +856,30 @@ mod tests {
     /// D1163 (Jonathan, 17/12 : « répartis-les équitablement sur toute la planète, logiquement, pas à côté des zergs ») :
     /// sur Teide, chaque mine, ferme et infrastructure d'État est loin des ruches et des autres.
     #[test]
-    fn une_infrastructure_se_repare_lentement_ou_avec_des_plaques() {
+    fn une_infrastructure_se_repare_seule_en_24_h_ou_avec_ses_robots() {
         use crate::superviseurs::Coup;
         let d = crate::donnees::donnees();
+        let c = &d.front.chantier;
         let r = &d.capitale.ateliers_capitale.reparation;
         let coups = [Coup {
             instant: 0,
             degats_pct: 100.0,
         }];
-        // Seule, très lentement : une journée lui rend quelques points seulement.
-        let seule = etat(r, &coups, 86_400);
-        assert!(
-            (seule - r.seule_pct_h * 24.0).abs() < 1e-6 && seule < 10.0,
-            "{seule}"
-        );
-        // Avec des plaques, bien plus vite : réparer vaut mieux qu'attendre.
-        let (soins, posees) = soigner(r, &coups, 0, 86_400, 1_000.0);
+        // D1167 : seule, sans robot ni plaque, 100 % en 24 h environ.
+        assert!((etat(c, &coups, 12 * 3600) - 50.0).abs() < 0.1);
+        assert!(etat(c, &coups, 24 * 3600) > 99.9);
+        // Ses robots posent des plaques : bien plus vite ; sans plaques ou sans robots, rien de plus.
+        let (soins, posees) = soigner(d, &coups, (0, 6 * 3600), 1_000.0, 2);
         let mut tous = coups.to_vec();
         tous.extend(soins);
-        let reparee = etat(r, &tous, 86_400);
-        assert!(reparee > 99.9, "{reparee}");
-        assert!(posees < 100.0 * r.plaques_par_pct + 1e-6 && posees > 50.0 * r.plaques_par_pct);
-        // Sans plaques, rien.
-        assert_eq!(soigner(r, &coups, 0, 86_400, 0.0).1, 0.0);
+        let avec = etat(c, &tous, 6 * 3600);
+        assert!((avec - 3.0 * c.seule_pct_h() * 6.0).abs() < 0.5, "{avec}");
+        assert!(
+            (posees - (avec - c.seule_pct_h() * 6.0) * r.plaques_par_pct).abs() < 1.0,
+            "{posees}"
+        );
+        assert_eq!(soigner(d, &coups, (0, 6 * 3600), 0.0, 2).1, 0.0);
+        assert_eq!(soigner(d, &coups, (0, 6 * 3600), 1_000.0, 0).1, 0.0);
     }
 
     #[test]

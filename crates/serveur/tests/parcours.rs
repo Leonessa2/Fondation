@@ -7069,10 +7069,10 @@ async fn une_mine_tombee_ralentit_la_capitale(base: PgPool) {
     );
 }
 
-/// D1160 (lot T6) : un Superviseur ne se répare qu'avec les plaques de sa gare ; sans plaques, il reste abîmé ; ses soins
-/// sont gardés et le registre suit les plaques posées.
+/// D1160 (lot T6), D1167 : un Superviseur se répare seul (100 % en 24 h) ; les robots de son Chantier posent en plus les
+/// plaques de sa gare ; leurs soins sont gardés et le registre suit les plaques posées.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
-async fn un_superviseur_sans_plaques_ne_se_repare_plus(base: PgPool) {
+async fn un_superviseur_se_repare_seul_et_avec_ses_robots(base: PgPool) {
     let banc = banc(base.clone());
     let cookie = banc.joueur_confirme("gare@exemple.fr", "Gare", MDP).await;
     assert_eq!(
@@ -7110,7 +7110,7 @@ async fn un_superviseur_sans_plaques_ne_se_repare_plus(base: PgPool) {
             .unwrap();
         }
     };
-    // Abîmé de 30 points il y a trois heures, sa gare vide : il ne se répare pas.
+    // Abîmé de 30 points il y a trois heures, sa gare vide : il ne s'est réparé que seul.
     sqlx::query(
         "insert into sabotages (attaquant, flotte, planete, superviseur, arrivee, arrivee_le, degats, resolu) \
          values ($1, 0, 'teide', 0, 0, now() - interval '3 hours', 30, true)",
@@ -7137,11 +7137,17 @@ async fn un_superviseur_sans_plaques_ne_se_repare_plus(base: PgPool) {
             .corps["etats"][0]["pct"]
             .as_f64()
             .unwrap()
-            - 70.0)
+            - (70.0
+                + 3.0
+                    * moteur::donnees::donnees()
+                        .flottes
+                        .combat
+                        .sabotage
+                        .reparation_pct_h))
             .abs()
-            < 1e-6
+            < 0.1
     );
-    // Avec des plaques à sa gare, il les pose (au plus vite de sa réparation).
+    // Avec des plaques à sa gare, ses robots les posent (au plus vite de leur travail).
     sqlx::query("update etat_stocks set quantite = 1000 where planete = 'teide' and lieu = 'gare:0' and objet = 'plaque'")
         .execute(&base)
         .await
@@ -7173,7 +7179,8 @@ async fn un_superviseur_sans_plaques_ne_se_repare_plus(base: PgPool) {
     .fetch_one(&base)
     .await
     .unwrap();
-    assert!((posees - 30.0 * 2.0).abs() < 1e-6, "{posees}");
+    // Seul 4,17 points par heure, ses deux robots 8,33 : ils font les deux tiers des 30 points, à 2 plaques le point.
+    assert!((posees - 40.0).abs() < 3.0, "{posees}");
 }
 
 /// D1161 (lot T7) : un besoin du jour de la Capitale se livre comme une commande ; le colon touche la prime du Trésor

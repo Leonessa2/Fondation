@@ -20,6 +20,9 @@
   import type { FicheInfrastructure } from '../../types/FicheInfrastructure';
   import type { Production } from '../../types/Production';
   import type { VueBase } from '../../types/VueBase';
+  import type { ChantierEtat } from '../../types/ChantierEtat';
+  import { texteChantier } from '../../lib/chantierEtat';
+  import { nomStructure } from '../../lib/villes';
   import RegistreEtat from './RegistreEtat.svelte';
   import ResumeStructure from './ResumeStructure.svelte';
 
@@ -139,6 +142,18 @@
       .catch(() => (registrePossible = false));
   });
 
+  // D1167 : les Chantiers de l'État (le sien, et ceux de toutes ses structures).
+  let chantiers = $state<ChantierEtat[]>([]);
+  $effect(() => {
+    void vue.maintenant;
+    api
+      .chantiersEtat(jeu.planete)
+      .then((r) => (chantiers = r))
+      .catch(() => (chantiers = []));
+  });
+  const sonChantier = $derived(chantiers.find((c) => c.id === 'capitale') ?? null);
+  const nomChantier = (id: string) => (id.startsWith('infra:') ? (nomsInfra[id.slice(6)] ?? id) : nomStructure(id));
+
   const atelier = $derived(p && ouvert?.atelier ? (p.capitale.batiments.find((b) => b.id === ouvert.id) ?? null) : null);
   const infrasAtelier = $derived(ouvert ? infras.filter((f) => f.ateliers.includes(ouvert.id)) : []);
   const nomBastion = (i: number | null | undefined) => (i === null || i === undefined ? '' : (bastions()[i]?.nom ?? `${i + 1}`));
@@ -215,6 +230,15 @@
         ],
         ton: manque ? 'orange' : 'vert',
         etat: manque ? remplir(t.caserne_manque, { n: nombre(p.stock.habitant ?? 0), h }) : t.caserne_ok,
+      };
+    }
+    if (ouvert.id === 'chantier') {
+      const c = sonChantier;
+      return {
+        sous: c ? remplir(textes.jeu.chantier_etat.robots, { n: c.robots }) : '',
+        chiffres: c ? [{ lib: t.etat, val: nombre(c.etat_pct), unite: '%' }] : [],
+        ton: c && c.etat_pct < 99.5 ? 'orange' : 'vert',
+        etat: c ? texteChantier(c, c.etat_pct, 'capitale') : '',
       };
     }
     return {
@@ -487,6 +511,16 @@
                     {/if}
                   </section>
                 </div>
+              {:else if ouvert.id === 'chantier'}
+                <section class="cadre">
+                  <h3 class="lab">{t.chantiers_titre}</h3>
+                  <ul class="rangs">
+                    {#each chantiers as c (c.id)}
+                      <li class:rouge={c.etat_pct < 99.5}><span>{nomChantier(c.id)}</span><span class="mono">{remplir(t.chantier_ligne, { robots: c.robots, etat: nombre(c.etat_pct) })}</span></li>
+                    {/each}
+                  </ul>
+                  <p class="discret">{textes.jeu.chantier_etat.aide}</p>
+                </section>
               {:else if ouvert.id === 'perimetre'}
                 <section class="cadre">
                   <h3 class="lab">{t.perimetre_titre}</h3>

@@ -38,6 +38,8 @@
   import type { FrontBastion } from '../../types/FrontBastion';
   import type { LotFront } from '../../types/LotFront';
   import type { VueBase } from '../../types/VueBase';
+  import type { ChantierEtat } from '../../types/ChantierEtat';
+  import { texteChantier } from '../../lib/chantierEtat';
 
   let { vue, numero }: { vue: VueBase; numero: number } = $props();
 
@@ -66,6 +68,17 @@
   let taxes = $state(0);
   // D1160 : les plaques de sa gare, pour se réparer.
   let plaques = $state(0);
+  // D1167 : son Chantier (ses robots ouvriers).
+  let chantier = $state<ChantierEtat | null>(null);
+  $effect(() => {
+    const planete = jeu.planete;
+    const id = `superviseur:${numero}`;
+    void vue.maintenant;
+    api
+      .chantiersEtat(planete)
+      .then((r) => (chantier = r.find((c) => c.id === id) ?? null))
+      .catch(() => (chantier = null));
+  });
   let front = $state<FrontBastion[]>([]);
   $effect(() => {
     const planete = jeu.planete;
@@ -120,7 +133,7 @@
   const versReste = $derived(vers != null && vers > instant ? vers - instant : 0);
   const couleurEtat = $derived(hs ? '#ff6b78' : pct < 100 ? '#ffb547' : '#5fe0a0');
 
-  type Ligne = { id: string; image: string | undefined; nom: string; role: string; etat: string; pouvoir: string; ok: boolean; projet?: boolean };
+  type Ligne = { id: string; image: string | undefined; nom: string; role: string; etat: string; pouvoir: string; ok: boolean; projet?: boolean; sansNiveau?: boolean };
   const lignes = $derived.by((): Ligne[] => {
     const b = t.batiments;
     const p = t.pouvoirs;
@@ -129,6 +142,7 @@
       { id: DOUANE, image: BANNIERES.quai, nom: b.douane.nom, role: b.douane.role, etat: remplir(t.taxes, { tx: nombre(taxes) }), pouvoir: remplir(p.douane, { pct: nombre(effetEtat(DOUANE, regionRadar) ?? 100), tx: nombre(rf.acheminement_tx_par_t_ku) }), ok: !hs },
       { id: RADAR, image: IMAGES.supRadars, nom: b.radar.nom, role: b.radar.role, etat: hs ? t.eteint : t.en_veille, pouvoir: remplir(p.radar, { region: nomRegion(regionRadar), niveau: niveauRadar(regionRadar), max: rs.radar_max, reperage: nombre(chanceReperage(niveauRadar(regionRadar)), 1), pct: nombre(detectionRegion(regionRadar)) }), ok: !hs },
       { id: GLOBE, image: IMAGES.supGlobe, nom: b.globe.nom, role: b.globe.role, etat: `${Math.round(pct)} %`, pouvoir: remplir(p.globe, { v: nombre(rs.reparation_pct_h, 1), plaques: nombre(plaques), pts: nombre(rs.plaques_par_pct > 0 ? plaques / rs.plaques_par_pct : 0), tourelles: tourellesStructure('superviseur').length }), ok: !hs && pct >= 100 && plaques > 0 },
+      ...(chantier ? [{ id: 'chantier', image: BANNIERES.chantier, nom: textes.jeu.chantier_etat.nom, role: textes.jeu.chantier_etat.role, etat: remplir(textes.jeu.chantier_etat.robots, { n: chantier.robots }), pouvoir: texteChantier(chantier, pct, 'gare'), ok: !hs && chantier.robots > 0 && chantier.plaques > 0, sansNiveau: true }] : []),
       { id: EMETTEUR, image: IMAGES.supVers, nom: b.emetteur.nom, role: b.emetteur.role, etat: versReste > 0 ? remplir(t.actif, { temps: dureeJeuReel(versReste) }) : t.repos, pouvoir: p.emetteur, ok: !hs && versReste > 0, projet: true },
     ];
   });
@@ -208,7 +222,7 @@
             <b>
               {c.nom}
               <!-- D936, D937 : ses bâtiments ont le niveau de sa région (10 à 100). -->
-              <span class="niv">{c.projet ? t.projet : `${remplir(tf.niv, { n: niveauEtat(c.id, regionRadar) })} / ${niveauMaxEtat(c.id)}`}</span>
+              {#if !c.sansNiveau}<span class="niv">{c.projet ? t.projet : `${remplir(tf.niv, { n: niveauEtat(c.id, regionRadar) })} / ${niveauMaxEtat(c.id)}`}</span>{/if}
             </b>
             <span>{c.etat}</span>
           </div>

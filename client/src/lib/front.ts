@@ -90,12 +90,18 @@ export function fourniH(b: EtatBastion, rang?: number): [number, number] {
   return b.coupe ? [0, 0] : [r.munitions_kg_h, r.carburant_kg_h];
 }
 
-/** Sa réparation par heure (points d'état), ravitaillé : D1121, au plus `tenue_pct_h` tant qu'il a des plaques ; D1158 :
- *  sans plaques, rien (elles arrivent par les trains). Ce sont les hordes qui l'abîment, par de vrais combats (D1113). */
+/** D1167 : les robots ouvriers du Chantier d'un bastion (aucun dit : ceux de départ). */
+export function robotsBastion(b: EtatBastion): number {
+  return b.robots ?? jeu.catalogue!.front.chantier.robots_depart;
+}
+
+/** Sa réparation par heure (points d'état) : D1167, seul `tenue_pct_h` (100 % en 24 h), plus ses robots tant qu'il a
+ *  des plaques à poser (elles arrivent par les trains). Ce sont les hordes qui l'abîment, par de vrais combats (D1113). */
 export function bilanH(b: EtatBastion, rang?: number): number {
   const r = regles(rang);
-  if (!tient(b, rang).tient || b.etat_pct >= 100) return 0;
-  return b.plaques > 1e-6 || r.plaques_par_pct <= 0 ? r.tenue_pct_h : 0;
+  if (b.etat_pct >= 100) return 0;
+  const robots = b.plaques > 1e-6 || r.plaques_par_pct <= 0 ? robotsBastion(b) * r.chantier.robot_pct_h : 0;
+  return r.tenue_pct_h + robots;
 }
 
 /** L'état d'un bastion à `instant` : le dernier connu du serveur, avec les livraisons de la base pas encore
@@ -118,18 +124,16 @@ export function etatBastion(vue: VueBase, rang: number, instant: number): EtatBa
     const dt = Math.min(300, instant - t);
     t += dt;
     const h = dt / 3600;
-    const tenu = tient(b, rang).tient;
     const [m, c] = puiseH(b, rang);
     // D1115 : la Caserne reforme ses escouades mortes.
     b.munitions_kg = Math.max(0, b.munitions_kg - m * h);
     b.carburant_kg = Math.max(0, b.carburant_kg - c * h);
-    // D1121 : il pose plaques_par_pct plaques par point réparé, au plus tenue_pct_h (D1158 : elles arrivent par les trains).
-    if (tenu) {
-      const possible = r.plaques_par_pct > 0 ? b.plaques / r.plaques_par_pct : Infinity;
-      const gain = Math.max(0, Math.min(r.tenue_pct_h * h, possible, 100 - b.etat_pct));
-      b.plaques = Math.max(0, b.plaques - gain * r.plaques_par_pct);
-      b.etat_pct = Math.min(100, b.etat_pct + gain);
-    }
+    // D1167 : seul, tenue_pct_h ; ses robots posent en plus plaques_par_pct plaques par point (comme le moteur).
+    b.etat_pct = Math.min(100, b.etat_pct + Math.max(0, Math.min(r.tenue_pct_h * h, 100 - b.etat_pct)));
+    const possible = r.plaques_par_pct > 0 ? b.plaques / r.plaques_par_pct : Infinity;
+    const gain = Math.max(0, Math.min(robotsBastion(b) * r.chantier.robot_pct_h * h, possible, 100 - b.etat_pct));
+    b.plaques = Math.max(0, b.plaques - gain * r.plaques_par_pct);
+    b.etat_pct = Math.min(100, b.etat_pct + gain);
     if (b.etat_pct <= 0) {
       b.etat_pct = 0;
       b.tombe_le = t;

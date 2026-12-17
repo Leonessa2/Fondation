@@ -33,6 +33,7 @@ import type { Courses } from '../types/Courses';
 import type { DemandePillage } from '../types/DemandePillage';
 import type { TrainsVus } from '../types/TrainsVus';
 import type { RegistreEtat } from '../types/RegistreEtat';
+import type { ChantierEtat } from '../types/ChantierEtat';
 import type { Lignes } from '../types/Lignes';
 import type { PilleursVus } from '../types/PilleursVus';
 import type { DemandeInterceptionPilleur } from '../types/DemandeInterceptionPilleur';
@@ -183,6 +184,8 @@ export const api = {
   front: () => appel<FrontBastion[]>('GET', '/front'),
   /** Les usines de la Capitale et le partage de leur production (D864). */
   usines: () => appel<Production>('GET', '/capitale/usines'),
+  /** D1167 : le Chantier de chaque structure d'État d'une planète (robots, plaques, vitesses). */
+  chantiersEtat: (planete: string) => appel<ChantierEtat[]>('GET', `/chantiers-etat/${planete}`),
   /** D1165 (D1164) : le registre de l'État de sa planète, pour /admin et la ligue Logistic. */
   registreEtat: (filtre: { objet?: string; lieu?: string; cause?: string; heures?: number }) =>
     appel<RegistreEtat>(
