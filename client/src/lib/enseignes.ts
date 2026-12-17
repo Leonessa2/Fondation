@@ -61,7 +61,7 @@ export const ENSEIGNES: Enseigne[] = [
   // Defense Steel (D643) : les lasers du Périmètre. Orange militaire (D72).
   { id: 'defense_steel', sigle: 'DS', fond: '#1c1d16', encre: '#ff8a1f', vif: '#ff8a1f', quartier: 'industrie' },
   { id: 'astrocasse', sigle: 'AC', fond: '#0e2a3d', encre: '#9ef0ff', vif: '#5fd8ff', quartier: 'industrie' },
-  { id: 'total', sigle: 'LP', fond: '#e3221b', encre: '#0a0a0a', vif: '#ff5a52', quartier: 'promenade' },
+  { id: 'total', sigle: 'LP', fond: '#e3221b', encre: '#0a0a0a', vif: '#ff5a52', quartier: 'marchand' },
   // Le Comptoir (D645) : objets à prix fixe entre colons. Pas de catalogue : il ouvre en jeu libre.
   { id: 'comptoir', sigle: 'CO', fond: '#0b1a2b', encre: '#e8f3ff', vif: '#43d1ff', quartier: 'marchand' },
   // D945 : les gares des Superviseurs (le cargo qui va chercher un envoi de la bourse de fret). Pas une boutique.
