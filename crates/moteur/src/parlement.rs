@@ -51,6 +51,30 @@ pub struct Lois {
     /// Capitale (des grades provisoires, en attendant les vrais grades, Q-K71).
     #[serde(default = "aide_nouveaux_defaut")]
     pub aide_nouveaux_points: u32,
+    /// D1161 (lot T7) : l'atelier que la Capitale sert d'abord (0 munitions, 1 carburant, 2 plaques, 3 réparations,
+    /// 4 Caserne ; `decideur_etat::Priorite`).
+    #[serde(default)]
+    pub priorite_capitale: u32,
+    /// D1161 : le secteur ravitaillé d'abord (0 : le bastion le plus entamé ; 1 nord, 2 est, 3 sud, 4 ouest).
+    #[serde(default)]
+    pub front_prioritaire: u32,
+    /// D1161 : la part (%) de la caisse du Trésor promise chaque jour en primes des besoins de la Capitale.
+    #[serde(default = "budget_front_defaut")]
+    pub budget_front_pct: u32,
+    /// D1161 : la mobilisation (les ateliers de la Capitale prennent leur électricité avant les abonnés, D1156).
+    #[serde(default = "mobilisation_defaut")]
+    pub mobilisation: bool,
+}
+
+/// D1161 : la part de la caisse promise aux besoins tant que rien n'est voté.
+pub const BUDGET_FRONT_DEFAUT: u32 = 50;
+
+fn budget_front_defaut() -> u32 {
+    BUDGET_FRONT_DEFAUT
+}
+
+fn mobilisation_defaut() -> bool {
+    true
 }
 
 /// Le palier de sortie du programme d'aide tant que rien n'est voté : celui du grade Major (D876).
@@ -69,6 +93,10 @@ impl Default for Lois {
             prime_support_tx: 0,
             taxe_superviseurs_pm: 0,
             aide_nouveaux_points: AIDE_NOUVEAUX_DEFAUT,
+            priorite_capitale: 0,
+            front_prioritaire: 0,
+            budget_front_pct: BUDGET_FRONT_DEFAUT,
+            mobilisation: true,
         }
     }
 }
@@ -102,6 +130,18 @@ pub fn lois(d: &Donnees, choix: &BTreeMap<String, usize>) -> Lois {
     }
     if let Some(v) = valeur("aide_nouveaux") {
         lois.aide_nouveaux_points = v;
+    }
+    if let Some(v) = valeur("priorite_capitale") {
+        lois.priorite_capitale = v;
+    }
+    if let Some(v) = valeur("front_prioritaire") {
+        lois.front_prioritaire = v;
+    }
+    if let Some(v) = valeur("budget_front") {
+        lois.budget_front_pct = v;
+    }
+    if let Some(v) = valeur("effort_de_guerre") {
+        lois.mobilisation = v != 0;
     }
     lois
 }

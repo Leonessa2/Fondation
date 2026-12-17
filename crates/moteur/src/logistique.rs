@@ -140,13 +140,19 @@ pub fn repartir(
     abonnes: usize,
     demande: &BTreeMap<String, f64>,
     mw_capitale: f64,
+    mobilisation: bool,
 ) -> Production {
     let f = (etat_pct / 100.0).clamp(0.0, 1.0);
     let mw = capacite(d, niveaux, "electricite", f);
     let gaz = capacite(d, niveaux, "gaz", f);
     let eau = capacite(d, niveaux, "eau", f);
-    // Les bâtiments de la Capitale d'abord.
-    let mw_bastions = mw_capitale.min(mw);
+    // Les bâtiments de la Capitale d'abord (D1161 : en mobilisation ; sinon, les abonnés d'abord).
+    let mw_bastions = if mobilisation {
+        mw_capitale.min(mw)
+    } else {
+        let abonnes_mw = demande.get("electricite").copied().unwrap_or(0.0);
+        mw_capitale.min((mw - abonnes_mw).max(0.0))
+    };
     let reste = |id: &str| match id {
         "electricite" => (mw - mw_bastions).max(0.0),
         "gaz" => gaz,
@@ -241,7 +247,7 @@ mod tests {
         let d = donnees();
         // 2 400 MW ; les bâtiments de la Capitale en prennent 300 : 2 100 MW pour les abonnés, qui en demandent 2 100.
         let demande = BTreeMap::from([("electricite".to_string(), 2100.0)]);
-        let p = repartir(d, &Niveaux::new(), 0, 100.0, 7, 10, &demande, 300.0);
+        let p = repartir(d, &Niveaux::new(), 0, 100.0, 7, 10, &demande, 300.0, true);
         assert_eq!(p.parts["electricite"], 1.0);
         let centrale = p
             .usines
@@ -250,9 +256,22 @@ mod tests {
             .unwrap();
         assert_eq!(centrale.bastions_h, 300.0);
         // À 80 %, la Capitale prend encore ses 300 MW ; les abonnés n'ont plus que le reste.
-        let p = repartir(d, &Niveaux::new(), 0, 80.0, 7, 10, &demande, 300.0);
+        let p = repartir(d, &Niveaux::new(), 0, 80.0, 7, 10, &demande, 300.0, true);
         assert!(p.parts["electricite"] < 1.0, "{:?}", p.parts);
-        let p = repartir(d, &Niveaux::new(), 0, 0.0, 7, 10, &demande, 300.0);
+        // D1161 : sans mobilisation, les abonnés d'abord : ils demandent 2 300 MW, ils sont servis et la Capitale a le
+        // reste (100 MW) ; mobilisée, elle prend ses 300 MW et les abonnés manquent.
+        let forte = BTreeMap::from([("electricite".to_string(), 2300.0)]);
+        let p = repartir(d, &Niveaux::new(), 0, 100.0, 7, 10, &forte, 300.0, true);
+        assert!(p.parts["electricite"] < 1.0);
+        let p = repartir(d, &Niveaux::new(), 0, 100.0, 7, 10, &forte, 300.0, false);
+        assert_eq!(p.parts["electricite"], 1.0);
+        let centrale = p
+            .usines
+            .iter()
+            .find(|u| u.produit == "electricite")
+            .unwrap();
+        assert!(centrale.bastions_h < 300.0, "{centrale:?}");
+        let p = repartir(d, &Niveaux::new(), 0, 0.0, 7, 10, &demande, 300.0, true);
         assert_eq!(p.parts["electricite"], 0.0);
         assert_eq!(p.parts["eau"], 1.0);
         // D1156 : plus d'usine de munitions ni de carburant.

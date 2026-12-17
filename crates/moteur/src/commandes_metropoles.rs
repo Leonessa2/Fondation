@@ -76,6 +76,11 @@ fn origine(d: &Donnees) -> i64 {
     PRINTEMPS_0 + d.metropole.commandes.publication_h * 3600
 }
 
+/// D1161 : le début de la période `semaine` des commandes (un jour réel, D750).
+pub fn debut(d: &Donnees, semaine: i64) -> i64 {
+    origine(d) + semaine * d.metropole.commandes.periode_s
+}
+
 /// La semaine des commandes à l'heure `t` (négative avant la première).
 pub fn semaine(d: &Donnees, t: i64) -> i64 {
     (t - origine(d)).div_euclid(d.metropole.commandes.periode_s)

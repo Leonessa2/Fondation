@@ -333,6 +333,10 @@ pub struct EtatBase {
     /// l'écrit à chaque lecture et avant chaque action.
     #[serde(default)]
     pub commandes_livrees: BTreeMap<String, f64>,
+    /// D1161 (lot T7) : les besoins du jour de la Capitale de sa planète ; le serveur les écrit à chaque lecture et avant
+    /// chaque action.
+    #[serde(default)]
+    pub besoins_capitale: Vec<crate::decideur_etat::BesoinCapitale>,
     /// Les commandes déjà annoncées remplies à 80 % au Canal Radio (D289).
     #[serde(default)]
     pub commandes_annoncees: Vec<String>,
@@ -933,6 +937,7 @@ impl EtatBase {
             feux_eteints: Default::default(),
             stocks_exotiques: Default::default(),
             commandes_livrees: BTreeMap::new(),
+            besoins_capitale: Vec::new(),
             commandes_annoncees: Vec::new(),
             livraisons: Vec::new(),
             ventes_exotiques: Vec::new(),

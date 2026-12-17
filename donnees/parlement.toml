@@ -47,3 +47,33 @@ defaut = 0
 id = "aide_nouveaux"
 options = [500, 1000, 1500, 3000]
 defaut = 2
+
+# D1161 (lot T7, PLAN-ECONOMIE-TERRAN § 3.7, ETUDE-ECONOMIES-CAMPS § 7) : les lois du front. PROVISOIRE (Q-K257).
+# L'atelier que la Capitale sert d'abord quand elle manque : 0 munitions (la règle d'avant), 1 carburant (sa Raffinerie
+# traite le pétrole et le charbon avant la roche), 2 plaques (sa Façonneuse fait les plaques avant les vis, elle garde
+# celles des envois), 3 réparations (comme plaques, et ses trains servent les gares des Superviseurs avant les bastions),
+# 4 Caserne (elle forme ses escouades avant de faire des munitions).
+[[loi]]
+id = "priorite_capitale"
+options = [0, 1, 2, 3, 4]
+defaut = 0
+
+# Le bastion ravitaillé en premier : 0 le plus entamé (la règle d'avant), 1 ceux du nord de la Capitale, 2 de l'est,
+# 3 du sud, 4 de l'ouest (puis les plus entamés).
+[[loi]]
+id = "front_prioritaire"
+options = [0, 1, 2, 3, 4]
+defaut = 0
+
+# La part de la caisse du Trésor, en %, que la Capitale promet chaque jour en primes à ceux qui livrent ses besoins.
+[[loi]]
+id = "budget_front"
+options = [25, 50, 75]
+defaut = 1
+
+# L'effort de guerre : 1 mobilisation (la règle d'avant, D1156 : les ateliers de la Capitale prennent leur électricité
+# avant les abonnés), 0 normal (les abonnés d'abord, les ateliers ont le reste).
+[[loi]]
+id = "effort_de_guerre"
+options = [1, 0]
+defaut = 0

@@ -178,21 +178,30 @@ pub(crate) async fn commande_du_jour(
     planete: &str,
     base: uuid::Uuid,
     l: &moteur::commandes_metropoles::Livraison,
+    besoins: &[moteur::decideur_etat::BesoinCapitale],
     instant: i64,
 ) -> Resultat<()> {
     let semaine = moteur::commandes_metropoles::semaine(d, instant);
-    let Some(commande) = d
-        .metropole
-        .planetes
-        .iter()
-        .flat_map(|p| moteur::commandes_metropoles::de_la_semaine(d, &p.id, semaine))
-        .find(|c| c.id == l.commande)
-    else {
-        return Ok(());
+    // D1161 : un besoin de la Capitale se compte en unités de l'objet, comme son stock.
+    let (objet, q) = if let Some(b) = besoins.iter().find(|b| b.id == l.commande) {
+        (b.objet.clone(), l.kg)
+    } else {
+        let Some(commande) = d
+            .metropole
+            .planetes
+            .iter()
+            .flat_map(|p| moteur::commandes_metropoles::de_la_semaine(d, &p.id, semaine))
+            .find(|c| c.id == l.commande)
+        else {
+            return Ok(());
+        };
+        // Le minerai se compte à l'unité de son objet (kg pour le vrac).
+        let poids = d.poids_kg(&commande.objet);
+        (
+            commande.objet.clone(),
+            if poids > 0.0 { l.kg / poids } else { l.kg },
+        )
     };
-    // Le minerai se compte à l'unité de son objet (kg pour le vrac).
-    let poids = d.poids_kg(&commande.objet);
-    let q = if poids > 0.0 { l.kg / poids } else { l.kg };
     if q <= 1e-9 {
         return Ok(());
     }
@@ -206,14 +215,14 @@ pub(crate) async fn commande_du_jour(
     )
     .bind(planete)
     .bind(moteur::registre::CAPITALE)
-    .bind(&commande.objet)
+    .bind(&objet)
     .bind(q)
     .execute(&mut *c)
     .await?;
     let ligne = Inscription {
         instant,
         mouvement: Mouvement::new(
-            &commande.objet,
+            &objet,
             q,
             moteur::registre::colon(&base.to_string()),
             moteur::registre::CAPITALE.into(),
@@ -222,6 +231,22 @@ pub(crate) async fn commande_du_jour(
         .par(l.commande.clone()),
     };
     inscrire(c, planete, &[ligne]).await
+}
+
+/// D1161 : les besoins du jour de la Capitale de la planète (ceux que le dernier passage du front a choisis).
+pub(crate) async fn besoins(
+    c: &mut sqlx::PgConnection,
+    planete: &str,
+) -> Resultat<Vec<moteur::decideur_etat::BesoinCapitale>> {
+    let texte: Option<String> =
+        sqlx::query_scalar("select (etat -> 'besoins')::text from etat_trains where planete = $1")
+            .bind(planete)
+            .fetch_optional(&mut *c)
+            .await?
+            .flatten();
+    Ok(texte
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default())
 }
 
 /// Inscrit au registre des lignes datées, d'un seul coup.

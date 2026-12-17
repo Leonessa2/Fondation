@@ -700,6 +700,11 @@ pub enum Action {
     /// Livrer la commande du jour de la Capitale (D750, D751) : en entier, tous ses minerais dans un seul
     /// cargo. Le premier colon qui la livre la remporte ; elle est ensuite fermée jusqu'à la suivante.
     LivrerCommandeDuJour,
+    /// D1161 (lot T7) : livrer un besoin du jour de la Capitale, en entier, dans un seul cargo : payé comme une vente,
+    /// plus la prime du Trésor. Le premier colon qui le livre le remporte.
+    LivrerBesoin {
+        objet: String,
+    },
     /// Plusieurs actions d'un coup (« poser les 3 robots ») : toutes passent, ou aucune (D538).
     Lot {
         actions: Vec<Action>,
@@ -2170,6 +2175,7 @@ fn appliquer(
             Ok(())
         }
         Action::LivrerCommandeDuJour => livrer_commande_du_jour(d, etat, maintenant),
+        Action::LivrerBesoin { objet } => livrer_besoin(d, etat, objet, maintenant),
         Action::ChoisirEntreeRaffinerie { ligne, entree } => {
             let r = &d.production.raffinerie;
             if *ligne >= r.lignes(etat.niveau(IdBatiment::Raffinerie)) {
@@ -4239,6 +4245,78 @@ fn livrer_commande_du_jour(d: &Donnees, etat: &mut EtatBase, maintenant: i64) ->
                 kg: c.quantite_kg,
             });
     }
+    Ok(())
+}
+
+/// D1161 : livre un besoin du jour de la Capitale : en entier, dans un cargo ; payé au prix de la Capitale (une vente,
+/// avec sa taxe), plus la prime du Trésor de la planète (dans la limite de sa caisse, versée au départ).
+fn livrer_besoin(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    objet: &str,
+    maintenant: i64,
+) -> Result<(), Refus> {
+    if etat.tutoriel < TUTO_LIBRE {
+        return Err(Refus::DemandeInvalide);
+    }
+    let Some(besoin) = etat
+        .besoins_capitale
+        .iter()
+        .find(|b| b.objet == objet && b.debut <= maintenant && maintenant < b.fin)
+        .cloned()
+    else {
+        return Err(Refus::CommandeFermee);
+    };
+    if crate::commandes_metropoles::livre(&etat.commandes_livrees, &besoin.id) > 1e-6 {
+        return Err(Refus::CommandeFermee);
+    }
+    if etat.structures_hs.contains(crate::superviseurs::CAPITALE) {
+        return Err(Refus::StructureHorsService);
+    }
+    if etat.commandes.len() >= etat.quais(d) {
+        return Err(Refus::QuaisOccupes);
+    }
+    if etat.stock(objet) + EPSILON < besoin.quantite {
+        return Err(Refus::ObjetAbsent);
+    }
+    prendre(etat, objet, besoin.quantite)?;
+    let articles = [Materiau {
+        objet: objet.to_string(),
+        quantite: besoin.quantite,
+    }];
+    let compagnie = crate::superviseurs::CAPITALE.to_string();
+    envoyer_vente(
+        d,
+        etat,
+        &compagnie,
+        &articles,
+        besoin.quantite * besoin.prix_tx,
+        maintenant,
+        false,
+        false,
+    );
+    // La prime du Trésor, dans la limite de sa caisse.
+    let caisse = (etat.caisse.tresor_tx - etat.caisse.verse_tx).max(0);
+    let prime = ((besoin.quantite * besoin.prime_tx + 1e-9).floor() as i64).min(caisse);
+    if prime > 0 {
+        etat.tx += prime;
+        etat.caisse.verse_tx += prime;
+        crate::journal::noter(
+            etat,
+            maintenant,
+            crate::journal::Evenement::AidePublique {
+                aide: "besoin_capitale".into(),
+                tx: prime,
+            },
+        );
+    }
+    etat.commandes_livrees
+        .insert(besoin.id.clone(), besoin.quantite);
+    etat.livraisons
+        .push(crate::commandes_metropoles::Livraison {
+            commande: besoin.id,
+            kg: besoin.quantite,
+        });
     Ok(())
 }
 
@@ -7221,6 +7299,58 @@ mod tests {
         assert_eq!(etat.tx, 1000 - 112);
         let c = etat.commandes.last().unwrap();
         assert_eq!(c.arrivee - t, d.ville_de("repair").delai_s + 3600);
+    }
+
+    /// D1161 : un besoin du jour de la Capitale se livre en entier ; payé comme une vente, plus la prime du Trésor
+    /// (dans la limite de sa caisse) ; le premier qui le livre le remporte.
+    #[test]
+    fn un_besoin_de_la_capitale_se_livre() {
+        let d = donnees();
+        let t = crate::saisons::PRINTEMPS_0 + 2 * crate::saisons::SEMAINE_S + 12 * 3600;
+        let periode = crate::commandes_metropoles::semaine(d, t);
+        let debut = crate::commandes_metropoles::debut(d, periode);
+        let besoin = crate::decideur_etat::BesoinCapitale {
+            id: format!("besoin-{periode}-teide-plaque"),
+            objet: "plaque".into(),
+            quantite: 40.0,
+            prix_tx: 6.0,
+            prime_tx: 3.0,
+            debut,
+            fin: debut + d.metropole.commandes.periode_s,
+        };
+        let livrer = Action::LivrerBesoin {
+            objet: "plaque".into(),
+        };
+        let mut etat = EtatBase::neuve(t);
+        etat.tutoriel = TUTO_LIBRE;
+        assert_eq!(jouer(&mut etat, &livrer, t), Err(Refus::CommandeFermee));
+        etat.besoins_capitale = vec![besoin.clone()];
+        etat.ajouter("plaque", 39.0);
+        assert_eq!(jouer(&mut etat, &livrer, t), Err(Refus::ObjetAbsent));
+        etat.ajouter("plaque", 1.0);
+        etat.caisse.tresor_tx = 100;
+        let tx = etat.tx;
+        jouer(&mut etat, &livrer, t).unwrap();
+        // La caisse ne couvre que 100 des 120 TX de prime ; la vente, elle, est payée à l'arrivée du cargo.
+        assert_eq!(etat.tx - tx, 100);
+        assert_eq!(etat.caisse.verse_tx, 100);
+        let cargo = etat.commandes.last().unwrap();
+        assert_eq!(cargo.brut_tx, 240);
+        assert_eq!(cargo.compagnie, "capitale");
+        assert_eq!(etat.livraisons.len(), 1);
+        assert_eq!(etat.livraisons[0].commande, besoin.id);
+        // Remporté : fermé pour tout le monde ; et plus rien le jour suivant.
+        let mut autre = EtatBase::neuve(t);
+        autre.tutoriel = TUTO_LIBRE;
+        autre.besoins_capitale = vec![besoin.clone()];
+        autre.ajouter("plaque", 40.0);
+        autre.commandes_livrees.insert(besoin.id.clone(), 40.0);
+        assert_eq!(jouer(&mut autre, &livrer, t), Err(Refus::CommandeFermee));
+        autre.commandes_livrees.clear();
+        assert_eq!(
+            jouer(&mut autre, &livrer, besoin.fin),
+            Err(Refus::CommandeFermee)
+        );
     }
 
     /// D750, D751 : la commande du jour de la Capitale se livre en entier, dans un seul cargo ; le premier qui

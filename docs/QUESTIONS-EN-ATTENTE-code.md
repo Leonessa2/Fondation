@@ -6,6 +6,7 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 
 ## 1. Front, unités et combat (travail en cours)
 
+- **Q-K257 · Le décideur de l'État et les lois du front (D1161).** Les 4 lois et leurs valeurs par défaut ; les besoins du jour (3 produits, moitié du manque, prime) ; un décideur qui envoie plus quand la Capitale déborde ?
 - **Q-K256 · Plaques de réparation des Superviseurs (D1160).** 2 plaques par point, dotation 40, 10 par lot ; Métropoles et Capitale aussi en plaques ? Livraisons des colons aux gares ?
 - **Q-K255 · Population et Caserne de la Capitale (D1159).** 2 naissances / h, 10 habitants l'escouade : ≈ 5 escouades par jour pour la planète, voulu ? Une Caserne à niveaux ?
 - **Q-K254 · Tourelles de garnison (D1158).** Un seul type assemblé à la Capitale, perdu à la chute : des types distincts, des dégâts réparés aux plaques, un Atelier ?

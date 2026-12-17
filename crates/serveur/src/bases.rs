@@ -555,6 +555,8 @@ pub async fn lire(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json
     base.manques_mines = manques_mines(&mut connexion, &planete).await?;
     // D289 : ce qui a été livré aux commandes des Métropoles.
     base.commandes_livrees = commandes_livrees(&mut connexion).await?;
+    // D1161 : les besoins du jour de la Capitale.
+    base.besoins_capitale = crate::trains_etat::besoins(&mut connexion, &planete).await?;
     // D893 : les barrages endommagés de la planète, pour tracer les trajets comme le serveur.
     let anciennes = std::mem::take(&mut base.ruptures);
     base.ruptures = crate::superviseurs::ruptures(&mut connexion, &planete).await?;
@@ -696,6 +698,11 @@ pub async fn agir(
     base.manques_mines = manques_mines(&mut transaction, &planete).await?;
     // D289 : ce qui a été livré aux commandes ; ce que l'action livre s'y ajoute après.
     base.commandes_livrees = commandes_livrees(&mut transaction).await?;
+    // D1161 : les besoins du jour de la Capitale ; celui qu'on livre touche la prime du Trésor, dans la limite de sa caisse.
+    base.besoins_capitale = crate::trains_etat::besoins(&mut transaction, &planete).await?;
+    if matches!(action, Action::LivrerBesoin { .. }) {
+        base.caisse = caisse_planete(&mut transaction, &planete, true).await?;
+    }
     actions::jouer(&mut base, &action, instant).map_err(|refus| ErreurApi::Regle(refus.code()))?;
     // D1136 : la première fois sur la planète, Prem's.
     for quoi in std::mem::take(&mut base.premieres) {
@@ -719,10 +726,26 @@ pub async fn agir(
     let achats = std::mem::take(&mut base.achats_mines);
     ajouter_achats_mines(&mut transaction, d, &planete, &achats, id, instant).await?;
     let livraisons = std::mem::take(&mut base.livraisons);
-    ajouter_livraisons(&mut transaction, d, &livraisons, instant).await?;
-    // D1156 : le minerai de la commande du jour entre dans le stock de la Capitale.
+    ajouter_livraisons(
+        &mut transaction,
+        d,
+        &livraisons,
+        &base.besoins_capitale,
+        instant,
+    )
+    .await?;
+    // D1156 : le minerai de la commande du jour entre dans le stock de la Capitale ; D1161 : et ses besoins livrés.
     for l in &livraisons {
-        crate::trains_etat::commande_du_jour(&mut transaction, d, &planete, id, l, instant).await?;
+        crate::trains_etat::commande_du_jour(
+            &mut transaction,
+            d,
+            &planete,
+            id,
+            l,
+            &base.besoins_capitale,
+            instant,
+        )
+        .await?;
     }
     // D827 : un feu éteint l'est pour toute la planète.
     if matches!(action, Action::Eteindre { .. }) {
@@ -1744,10 +1767,12 @@ pub(crate) async fn ajouter_livraisons(
     connexion: &mut sqlx::PgConnection,
     d: &moteur::donnees::Donnees,
     livraisons: &[moteur::commandes_metropoles::Livraison],
+    besoins: &[moteur::decideur_etat::BesoinCapitale],
     instant: i64,
 ) -> Resultat<()> {
     for l in livraisons {
         let semaine = moteur::commandes_metropoles::semaine(d, instant);
+        // D1161 : un besoin de la Capitale se compte comme une commande (le premier qui le livre le remporte).
         let quantite = d
             .metropole
             .planetes
@@ -1755,6 +1780,12 @@ pub(crate) async fn ajouter_livraisons(
             .flat_map(|p| moteur::commandes_metropoles::de_la_semaine(d, &p.id, semaine))
             .find(|c| c.id == l.commande)
             .map(|c| c.quantite_kg)
+            .or_else(|| {
+                besoins
+                    .iter()
+                    .find(|b| b.id == l.commande)
+                    .map(|b| b.quantite)
+            })
             .ok_or(ErreurApi::Regle(actions::Refus::CommandeFermee.code()))?;
         sqlx::query(
             "insert into commandes_metropoles (id, quantite_kg) values ($1, $2) on conflict (id) do nothing",

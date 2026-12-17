@@ -453,17 +453,25 @@ pub(crate) async fn synchroniser(
     let capitale_pct = coups.last().map_or(100.0, |c| {
         moteur::superviseurs::etat(&rs(structures.len().saturating_sub(1)), c, instant).pct
     });
-    let mut en_service: Vec<usize> = (0..d.carte.bastions.len())
+    let en_service: Vec<usize> = (0..d.carte.bastions.len())
         .filter(|&rang| {
             front::en_service(d, &bastions, rang)
                 && bastions.get(&rang).is_some_and(|b| b.tombe_le.is_none())
         })
         .collect();
-    // D1157 : quand elle manque, la Capitale sert d'abord les plus abîmés.
-    en_service.sort_by(|a, b| {
-        let pct = |k: &usize| bastions.get(k).map_or(100.0, |x| x.etat_pct);
-        pct(a).total_cmp(&pct(b)).then(a.cmp(b))
-    });
+    // D1161 (lot T7) : le décideur de l'État, par règles, avec les lois du Parlement.
+    let lois = crate::bases::lois_en_vigueur(&mut *connexion)
+        .await?
+        .get(planete)
+        .copied()
+        .unwrap_or_default();
+    // D1157 : quand elle manque, la Capitale sert d'abord les plus abîmés ; D1161 : ou le secteur voté.
+    let en_service = moteur::decideur_etat::ordre_bastions(
+        d,
+        &en_service,
+        &|k| bastions.get(&k).map_or(100.0, |x| x.etat_pct),
+        lois.front_prioritaire,
+    );
     let (abonnes, demande) = demande_abonnes(&mut *connexion, planete, instant).await?;
     // D1156, D1157 : les ateliers de la Capitale prennent d'abord leur électricité ; ils tournent à l'allure de son
     // état, de son courant, de ses chantiers et des infrastructures de la carte.
@@ -489,6 +497,7 @@ pub(crate) async fn synchroniser(
         abonnes,
         &demande,
         plan.mw,
+        lois.mobilisation,
     );
     let courant = production
         .usines
@@ -507,6 +516,8 @@ pub(crate) async fn synchroniser(
         productivite: moteur::capitale_production::productivite(d, &infra),
         // D1159 : sa Résidence, au niveau de son chantier.
         residence: moteur::batiments_etat::effet(d, &niveaux, "capitale_residence").unwrap_or(0.0),
+        // D1161 : l'atelier que le Parlement a voté.
+        priorite: moteur::decideur_etat::Priorite::de_loi(lois.priorite_capitale),
     };
     for (id, l) in &depots {
         if let (Some(s), Some(point)) = (
@@ -546,80 +557,18 @@ pub(crate) async fn synchroniser(
             .execute(&mut *connexion)
             .await?;
     }
-    let periode_h = r.logistique.lot_toutes_s as f64 / 3600.0;
-    // D1114, D1158 : à chaque lot, la Capitale envoie à chaque bastion en service ce qui manque à son dépôt (munitions,
-    // carburant, plaques, tourelles de garnison), moins ce qui est déjà en route, au plus un lot par période (D1156 : pris
-    // sur son stock ; D1157 : avec sa marge, les plus abîmés d'abord). Plus rien de gratuit.
-    let tourelle = d.capitale.ateliers_capitale.tourelle.clone();
-    // D1159 : et ses escouades, formées à la Caserne de la Capitale.
-    let escouade = d.capitale.ateliers_capitale.population.escouade.clone();
-    let manque: std::sync::Mutex<BTreeMap<usize, BTreeMap<String, f64>>> = std::sync::Mutex::new(
-        en_service
-            .iter()
-            .map(|&b| {
-                let rb = r.bastion(b);
-                let (pm, pc, pp, pt, pe) =
-                    bastions.get(&b).map_or((0.0, 0.0, 0.0, 0.0, 0.0), |e| {
-                        let (m, c, p) = e.place(rb);
-                        (
-                            m,
-                            c,
-                            p,
-                            e.place_tourelles(rb),
-                            e.escouades_manquantes().floor(),
-                        )
-                    });
-                let en_route = |objet: &str| -> f64 {
-                    res.envois
-                        .iter()
-                        .filter(|e| e.bastion == Some(b) && e.livraison.is_none())
-                        .filter_map(|e| e.contenu.get(objet))
-                        .sum()
-                };
-                let manques: BTreeMap<String, f64> = [
-                    ("munitions", pm),
-                    ("carburant", pc),
-                    ("plaque", pp),
-                    (tourelle.as_str(), pt),
-                    (escouade.as_str(), pe),
-                ]
-                .into_iter()
-                .map(|(o, place)| (o.to_string(), (place - en_route(o)).max(0.0)))
-                .collect();
-                (b, manques)
-            })
-            .collect(),
-    );
-    let lot = |objet: &str| -> f64 {
-        match objet {
-            "munitions" => r.munitions_kg_h * periode_h,
-            "carburant" => r.carburant_kg_h * periode_h,
-            "plaque" => r.plaques_capitale_h * periode_h,
-            o if o == escouade => d.capitale.ateliers_capitale.population.escouades_par_lot,
-            _ => r.tourelles_par_lot,
-        }
-    };
+    // D1114, D1158, D1159 : à chaque lot, la Capitale envoie à chaque bastion en service ce qui manque à son dépôt, moins ce
+    // qui est déjà en route, au plus un lot par période (D1156 : pris sur son stock ; D1157 : avec sa marge). Plus rien de
+    // gratuit. D1161 : le décideur de l'État le calcule.
+    let envois = std::sync::Mutex::new(moteur::decideur_etat::EnvoisBastions::nouveaux(
+        d,
+        r,
+        &bastions,
+        &en_service,
+        &res,
+    ));
     let envoi = |_t: i64| -> Vec<moteur::trains_etat::DemandeEnvoi> {
-        let mut manque = manque.lock().unwrap_or_else(|e| e.into_inner());
-        en_service
-            .iter()
-            .map(|&b| {
-                let restes = manque.entry(b).or_default();
-                let mut contenu = BTreeMap::new();
-                for (objet, reste) in restes.iter_mut() {
-                    let mut q = lot(objet).min(*reste);
-                    if *objet == tourelle || *objet == escouade {
-                        q = q.floor();
-                    }
-                    if q > 1e-9 {
-                        *reste -= q;
-                        contenu.insert(objet.clone(), q);
-                    }
-                }
-                (b, contenu)
-            })
-            .filter(|(_, c)| !c.is_empty())
-            .collect()
+        envois.lock().unwrap_or_else(|e| e.into_inner()).lot()
     };
     // D1155 : un train d'État prend toutes les lignes ouvertes (les deux de la Capitale comprises), moins celles des
     // trains des joueurs.
@@ -635,49 +584,27 @@ pub(crate) async fn synchroniser(
         moteur::lignes::ouvertes(rl, totales, pct)
     };
     let joueurs = crate::lignes::occupees(&mut *connexion, planete, instant).await?;
-    // D1160 : les plaques que la Capitale envoie à chaque gare de Superviseur : de quoi réparer ce qui lui manque et garder
-    // sa réserve, moins son stock et ce qui est en route, au plus plaques_par_lot par lot.
-    let plaques_gares: std::sync::Mutex<Vec<f64>> = std::sync::Mutex::new(
+    // D1160 : les plaques que la Capitale envoie à chaque gare de Superviseur (D1161 : par le décideur).
+    let superviseurs: Vec<(moteur::superviseurs::ReglesSuperviseurs, f64, bool)> =
         (0..d.carte.superviseurs.len())
             .map(|k| {
                 let r = rs(k);
-                if !r.par_plaques || prises.contains(&moteur::superviseurs::cible(k)) {
-                    return 0.0;
-                }
-                let gare = moteur::registre::gare(k);
                 let pct = coups
                     .get(k)
                     .map_or(100.0, |c| moteur::superviseurs::etat(&r, c, instant).pct);
-                let voulu = (100.0 - pct + r.plaques_reserve_pct) * r.plaques_par_pct;
-                let tient = res
-                    .stocks
-                    .get(&gare)
-                    .and_then(|s| s.get("plaque"))
-                    .copied()
-                    .unwrap_or(0.0);
-                let en_route: f64 = res
-                    .envois
-                    .iter()
-                    .filter(|e| e.bastion.is_none() && e.vers == gare && e.livraison.is_none())
-                    .filter_map(|e| e.contenu.get("plaque"))
-                    .sum();
-                (voulu - tient - en_route).max(0.0)
+                let prise = prises.contains(&moteur::superviseurs::cible(k));
+                (r, pct, prise)
             })
-            .collect(),
-    );
+            .collect();
+    let plaques_gares = std::sync::Mutex::new(moteur::decideur_etat::PlaquesGares::nouvelles(
+        &res,
+        &superviseurs,
+    ));
     let gares = |_t: i64| -> Vec<(usize, f64)> {
-        let mut restes = plaques_gares.lock().unwrap_or_else(|e| e.into_inner());
-        restes
-            .iter_mut()
-            .enumerate()
-            .filter_map(|(k, reste)| {
-                let q = rs(k).plaques_par_lot.min(*reste);
-                (q > 1e-9).then(|| {
-                    *reste -= q;
-                    (k, q)
-                })
-            })
-            .collect()
+        plaques_gares
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .lot()
     };
     // Le contexte (des fonctions sans Sync) ne passe aucune attente.
     let passage = {
@@ -709,6 +636,30 @@ pub(crate) async fn synchroniser(
         part_carburant: fait.part_carburant,
         ..production.clone()
     };
+    // D1161 : ses besoins du jour, choisis une fois par période (celle de la commande du jour), sur son stock et la caisse
+    // du Trésor.
+    let periode = moteur::commandes_metropoles::semaine(d, instant);
+    if res.besoins_periode != Some(periode) {
+        let caisse: i64 =
+            sqlx::query_scalar("select coalesce((select tx from tresor where planete = $1), 0)")
+                .bind(planete)
+                .fetch_one(&mut *connexion)
+                .await?;
+        let vide = BTreeMap::new();
+        let stock = res.stocks.get(moteur::registre::CAPITALE).unwrap_or(&vide);
+        let visees = moteur::capitale_production::reserves(d, &besoins, plan.reserve_h);
+        res.besoins = moteur::decideur_etat::besoins_du_jour(
+            d,
+            planete,
+            periode,
+            stock,
+            &visees,
+            caisse,
+            lois.budget_front_pct,
+        );
+        res.besoins_periode = Some(periode);
+    }
+    base.besoins_capitale = res.besoins.clone();
     crate::trains_etat::ecrire(&mut *connexion, planete, &res).await?;
     // Le délestage des réseaux : le Canal Radio de l'abonné le dit quand il commence.
     for (id, &p) in &production.parts {
@@ -1199,6 +1150,7 @@ pub async fn usines(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Js
             0,
             &BTreeMap::new(),
             plan.mw,
+            true,
         );
         production.capitale = plan;
     }

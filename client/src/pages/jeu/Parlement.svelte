@@ -35,6 +35,9 @@
 
   function libelle(loi: LoiSession, i: number): string {
     const v = loi.options[i];
+    // D1161 : les lois du front, une valeur nommée par option.
+    const nommee = (t.valeurs as Record<string, Record<string, string>>)[loi.id]?.[String(v)];
+    if (nommee) return nommee;
     if (loi.id === 'traders_etrangers') return v ? t.ouvertes : t.fermees;
     if (loi.id === 'prime_support') return v ? remplir(t.prime_tx_h, { tx: String(v) }) : t.sans_prime;
     if (loi.id === 'taxe_superviseurs') return `${pourMille(v)} %`;

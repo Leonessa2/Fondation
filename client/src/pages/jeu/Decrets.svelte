@@ -35,6 +35,8 @@
   const texte = (loi: string) => remplir(noms[loi]?.texte ?? '', { planete });
   function option(loi: string, options: number[], i: number): string {
     const v = options[i];
+    const nommee = (tp.valeurs as Record<string, Record<string, string>>)[loi]?.[String(v)];
+    if (nommee) return nommee;
     if (loi === 'traders_etrangers') return v ? tp.ouvertes : tp.fermees;
     if (loi === 'prime_support') return v ? remplir(tp.prime_tx_h, { tx: String(v) }) : tp.sans_prime;
     if (loi === 'taxe_superviseurs') return `${pourMille(v)} %`;

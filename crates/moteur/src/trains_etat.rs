@@ -230,6 +230,11 @@ pub struct ReseauEtat {
     /// leur dotation).
     #[serde(default)]
     pub soigne_le: i64,
+    /// D1161 (lot T7) : ses besoins du jour, publiés pour les colons, et la période où ils ont été choisis.
+    #[serde(default)]
+    pub besoins: Vec<crate::decideur_etat::BesoinCapitale>,
+    #[serde(default)]
+    pub besoins_periode: Option<i64>,
     /// La dernière répartition de la production de la Capitale (D864), pour la page des usines.
     #[serde(default)]
     pub production: Production,
@@ -738,6 +743,11 @@ fn envois_capitale(
         let part = |o: &str| parts.get(o).copied().unwrap_or(1.0);
         res.production.part_munitions = part("munitions");
         res.production.part_carburant = part("carburant");
+        // D1161 : priorité aux réparations : les gares des Superviseurs avant les bastions.
+        let gares_d_abord = ctx.allure.priorite == crate::decideur_etat::Priorite::Reparations;
+        if gares_d_abord {
+            servir_gares(res, &mut reste, (ctx.gares)(quand), quand);
+        }
         for (bastion, voulu) in demandes {
             let Some(point) = d.carte.bastions.get(bastion).map(|x| x.point) else {
                 continue;
@@ -764,28 +774,41 @@ fn envois_capitale(
             res.deposer(CAPITALE, &vers, Some(bastion), contenu, None, quand);
         }
         // D1160 : les plaques des gares des Superviseurs, sur ce qui reste après les bastions.
-        for (k, voulu) in (ctx.gares)(quand) {
-            let dispo = reste
-                .get("plaque")
-                .copied()
-                .unwrap_or_else(|| res.stock(CAPITALE, "plaque"));
-            let q = voulu.min(dispo).max(0.0);
-            if q <= 1e-9 {
-                continue;
-            }
-            reste.insert("plaque".to_string(), dispo - q);
-            res.ajouter(CAPITALE, "plaque", -q);
-            let gare = registre::gare(k);
-            res.deposer(
-                CAPITALE,
-                &gare,
-                None,
-                BTreeMap::from([("plaque".to_string(), q)]),
-                None,
-                quand,
-            );
+        if !gares_d_abord {
+            servir_gares(res, &mut reste, (ctx.gares)(quand), quand);
         }
         res.prochain_envoi += r.lot_toutes_s.max(1);
+    }
+}
+
+/// D1160 : la Capitale envoie aux gares des Superviseurs les plaques demandées, sur ce qui lui reste (`reste` : ce
+/// que le lot n'a pas encore pris).
+fn servir_gares(
+    res: &mut ReseauEtat,
+    reste: &mut BTreeMap<String, f64>,
+    demandes: Vec<(usize, f64)>,
+    quand: i64,
+) {
+    for (k, voulu) in demandes {
+        let dispo = reste
+            .get("plaque")
+            .copied()
+            .unwrap_or_else(|| res.stock(CAPITALE, "plaque"));
+        let q = voulu.min(dispo).max(0.0);
+        if q <= 1e-9 {
+            continue;
+        }
+        reste.insert("plaque".to_string(), dispo - q);
+        res.ajouter(CAPITALE, "plaque", -q);
+        let gare = registre::gare(k);
+        res.deposer(
+            CAPITALE,
+            &gare,
+            None,
+            BTreeMap::from([("plaque".to_string(), q)]),
+            None,
+            quand,
+        );
     }
 }
 

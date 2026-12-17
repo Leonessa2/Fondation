@@ -16,4 +16,21 @@ taxe_superviseurs_pm: number,
  * D876 : les points de classement à partir desquels un colon sort du programme d'aide aux nouveaux de la
  * Capitale (des grades provisoires, en attendant les vrais grades, Q-K71).
  */
-aide_nouveaux_points: number, };
+aide_nouveaux_points: number, 
+/**
+ * D1161 (lot T7) : l'atelier que la Capitale sert d'abord (0 munitions, 1 carburant, 2 plaques, 3 réparations,
+ * 4 Caserne ; `decideur_etat::Priorite`).
+ */
+priorite_capitale: number, 
+/**
+ * D1161 : le secteur ravitaillé d'abord (0 : le bastion le plus entamé ; 1 nord, 2 est, 3 sud, 4 ouest).
+ */
+front_prioritaire: number, 
+/**
+ * D1161 : la part (%) de la caisse du Trésor promise chaque jour en primes des besoins de la Capitale.
+ */
+budget_front_pct: number, 
+/**
+ * D1161 : la mobilisation (les ateliers de la Capitale prennent leur électricité avant les abonnés, D1156).
+ */
+mobilisation: boolean, };

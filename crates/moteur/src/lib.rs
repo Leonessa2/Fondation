@@ -32,6 +32,7 @@ pub mod couvees;
 pub mod couvertures;
 pub mod coyotech;
 pub mod dangers;
+pub mod decideur_etat;
 pub mod dome;
 pub mod donnees;
 pub mod effort;

@@ -1460,6 +1460,19 @@
       plus personne</b>.
     </p>
     <p class="note">
+      <b>Le décideur de l'État et les lois du front</b> (D1161, lot T7) : sans Claude, l'État décide par règles à chaque passage. Ses
+      trains servent d'abord le bastion le plus entamé, ou ceux du secteur que le Parlement a voté (<b>front prioritaire</b> : nord, est,
+      sud, ouest vus de la Capitale). Quand elle manque, la Capitale sert d'abord l'atelier voté (<b>priorité de la Capitale</b> :
+      munitions ; carburant, sa Raffinerie traite le pétrole et le charbon avant la roche ; plaques, elle garde celles de ses envois ;
+      réparations, en plus ses trains servent les gares des Superviseurs avant les bastions ; Caserne, ses escouades avant ses
+      munitions). En <b>mobilisation</b> (effort de guerre), ses ateliers prennent leur électricité avant les abonnés ; en temps
+      normal, les abonnés d'abord. Chaque jour, elle publie ses <b>besoins</b> à la page des commandes : au plus
+      {c.capitale.ateliers_capitale.besoins.nombre} produits de son stock sous {nombre(c.capitale.ateliers_capitale.besoins.seuil_pct)} % de
+      leur réserve, les plus bas d'abord ({nombre(c.capitale.ateliers_capitale.besoins.part_pct)} % du manque). Chacun se livre en entier,
+      payé comme une vente, plus une prime du Trésor : la part de sa caisse votée au <b>budget du front</b> (au plus le prix). Le
+      premier colon qui le livre le remporte.
+    </p>
+    <p class="note">
       <b>Rien de gratuit</b> (D1158, lot T4) : au départ du serveur, chaque bastion reçoit une seule fois sa <b>dotation initiale</b>
       ({nombre(c.front.depart_pct)} % de son dépôt, et toute sa garnison), inscrite au registre de l'État. Ensuite tout vient du stock de la
       Capitale par ses trains : à chaque lot, ce qui manque à son dépôt (moins ce qui est déjà en route), au plus

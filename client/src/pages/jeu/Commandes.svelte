@@ -5,7 +5,7 @@
   // bouton pour la livrer.
   // D857 : le serveur publie une commande par jour (ses minerais) ; « livrer_commande_du_jour » l'envoie en
   // entier, dans un seul cargo. Dès qu'un minerai est livré, la commande est remportée (par toi ou un autre).
-  import { agir, commandesVille, jeu, nomObjet } from '../../lib/base.svelte';
+  import { agir, commandesVille, fiche, jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { nombre, poids, remplir, taux } from '../../lib/format';
   import { photoObjet } from '../../lib/images';
   import textes from '../../textes/fr.json';
@@ -36,6 +36,20 @@
   }
   function livrer() {
     void agir({ type: 'livrer_commande_du_jour' }, tc.livree);
+  }
+  // D1161 : les besoins du jour de la Capitale (le décideur de l'État), chacun livré en entier.
+  const besoins = $derived(
+    (vue.etat.besoins_capitale ?? [])
+      .filter((b) => b.debut <= vue.maintenant && vue.maintenant < b.fin)
+      .map((b) => ({
+        b,
+        remporte: (vue.etat.commandes_livrees?.[b.id] ?? 0) > 1e-6,
+        manque: (vue.etat.entrepot[b.objet] ?? 0) + 1e-6 < b.quantite,
+        tx: Math.floor(b.quantite * (b.prix_tx + b.prime_tx) + 1e-9),
+      })),
+  );
+  function livrerBesoin(objet: string) {
+    void agir({ type: 'livrer_besoin', objet }, tc.besoin_livre);
   }
 </script>
 
@@ -81,6 +95,28 @@
     {/if}
   {/if}
   <p class="note">{tc.note}</p>
+  {#if besoins.length > 0}
+    <h2>{tc.besoins_titre}</h2>
+    <ul>
+      {#each besoins as { b, remporte, manque, tx } (b.id)}
+        {@const photo = photoObjet(b.objet)}
+        <li class="besoin">
+          <span class="photo">{#if photo}<img src={photo} alt="" />{/if}</span>
+          <span class="objet">{nomObjet(b.objet)}</span>
+          <span class="mono">{quantiteCourte(b.objet, b.quantite)}</span>
+          <span class="mono doux">{remplir(fiche(b.objet)?.vrac ? tc.besoin_prix_kg : tc.besoin_prix, { prix: taux(b.prix_tx), prime: taux(b.prime_tx) })}</span>
+          {#if remporte}
+            <b class="remplie">{tc.besoin_remporte}</b>
+          {:else if manque}
+            <button class="btn desactive" disabled>{tc.besoin_manque}</button>
+          {:else}
+            <button class="btn plein" disabled={jeu.occupe} onclick={() => livrerBesoin(b.objet)}>{remplir(tc.besoin_livrer, { tx: nombre(tx) })}</button>
+          {/if}
+        </li>
+      {/each}
+    </ul>
+    <p class="note">{tc.besoins_note}</p>
+  {/if}
 </section>
 
 <style>
@@ -112,6 +148,9 @@
     padding: 6px 0;
     border-top: 1px solid rgba(120, 190, 255, 0.08);
     color: #e8f3ff;
+  }
+  li.besoin {
+    grid-template-columns: 44px minmax(120px, 1fr) auto auto auto;
   }
   .photo {
     width: 44px;

@@ -1689,8 +1689,9 @@ async fn le_parlement_montre_les_lois_de_la_session(base: PgPool) {
         .await;
     assert_eq!(parlement.statut, StatusCode::OK, "{:?}", parlement.corps);
     assert_eq!(parlement.corps["planete"], "teide");
-    // Les trois lois de D649, la taxe des Superviseurs (D807), la prime Support (D804) et le programme d'aide (D876).
-    assert_eq!(parlement.corps["lois"].as_array().unwrap().len(), 6);
+    // Les trois lois de D649, la taxe des Superviseurs (D807), la prime Support (D804), le programme d'aide (D876) et les
+    // quatre lois du front (D1161).
+    assert_eq!(parlement.corps["lois"].as_array().unwrap().len(), 10);
     assert_eq!(parlement.corps["quorum"], 1);
     assert_eq!(parlement.corps["tresor_tx"], 0);
     // D824 : pas d'Ambassade ; le Trésor des 7 jours reste, et les routes de l'élection sont parties.
@@ -7137,4 +7138,114 @@ async fn un_superviseur_sans_plaques_ne_se_repare_plus(base: PgPool) {
     .await
     .unwrap();
     assert!((posees - 30.0 * 2.0).abs() < 1e-6, "{posees}");
+}
+
+/// D1161 (lot T7) : un besoin du jour de la Capitale se livre comme une commande ; le colon touche la prime du Trésor
+/// (débité) ; ce qu'il livre entre dans le stock de la Capitale, inscrit au registre ; il est ensuite remporté.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_besoin_de_la_capitale_se_livre(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_LIBRE};
+    let banc = banc(base.clone());
+    let cookie = banc
+        .joueur_confirme("besoin@exemple.fr", "Besoin", MDP)
+        .await;
+    let lue = banc
+        .appel(Method::GET, "/api/base", None, Some(&cookie))
+        .await;
+    assert_eq!(lue.statut, StatusCode::OK);
+    let d = moteur::donnees::donnees();
+    let maintenant = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    let periode = moteur::commandes_metropoles::semaine(d, maintenant);
+    let debut = moteur::commandes_metropoles::debut(d, periode);
+    let besoin = moteur::decideur_etat::BesoinCapitale {
+        id: format!("besoin-{periode}-teide-plaque"),
+        objet: "plaque".into(),
+        quantite: 40.0,
+        prix_tx: 6.0,
+        prime_tx: 2.5,
+        debut,
+        fin: debut + d.metropole.commandes.periode_s,
+    };
+    // Le décideur l'a publié (on le pose à sa place dans le réseau de l'État).
+    sqlx::query(
+        "update etat_trains set etat = jsonb_set(etat, '{besoins}', $1::jsonb) where planete = 'teide'",
+    )
+    .bind(serde_json::to_string(&vec![besoin.clone()]).unwrap())
+    .execute(&base)
+    .await
+    .unwrap();
+    sqlx::query("insert into tresor (planete, tx) values ('teide', 1000)")
+        .execute(&base)
+        .await
+        .unwrap();
+    let (id, texte): (uuid::Uuid, String) =
+        sqlx::query_as("select id, etat::text from bases limit 1")
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+    etat.tutoriel = TUTO_LIBRE;
+    etat.ajouter("plaque", 40.0);
+    let tx = etat.tx;
+    sqlx::query("update bases set etat = $2::jsonb where id = $1")
+        .bind(id)
+        .bind(serde_json::to_string(&etat).unwrap())
+        .execute(&base)
+        .await
+        .unwrap();
+    let vue = banc
+        .appel(Method::GET, "/api/base", None, Some(&cookie))
+        .await;
+    assert_eq!(vue.corps["etat"]["besoins_capitale"][0]["objet"], "plaque");
+    let avant: f64 = sqlx::query_scalar(
+        "select coalesce((select quantite from etat_stocks where planete = 'teide' and lieu = 'capitale' \
+         and objet = 'plaque'), 0)",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    let livrer = json!({ "type": "livrer_besoin", "objet": "plaque" });
+    let r = banc
+        .appel(
+            Method::POST,
+            "/api/base/action",
+            Some(livrer.clone()),
+            Some(&cookie),
+        )
+        .await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    // La prime (100 TX) tout de suite ; le Trésor en est débité.
+    assert_eq!(r.corps["etat"]["tx"].as_i64().unwrap() - tx, 100);
+    let tresor: i64 = sqlx::query_scalar("select tx from tresor where planete = 'teide'")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert_eq!(tresor, 900);
+    let apres: f64 = sqlx::query_scalar(
+        "select quantite from etat_stocks where planete = 'teide' and lieu = 'capitale' and objet = 'plaque'",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert!((apres - avant - 40.0).abs() < 1e-6, "{avant} → {apres}");
+    let inscrit: f64 = sqlx::query_scalar(
+        "select coalesce(sum(quantite), 0) from etat_registre where cause = 'commande_jour' and objet = 'plaque'",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert!((inscrit - 40.0).abs() < 1e-6);
+    // Remporté : plus personne ne le livre.
+    let encore = banc
+        .appel(
+            Method::POST,
+            "/api/base/action",
+            Some(livrer),
+            Some(&cookie),
+        )
+        .await;
+    assert_ne!(encore.statut, StatusCode::OK);
 }

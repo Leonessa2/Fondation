@@ -912,6 +912,11 @@
       "aide_points": "{n} points",
       "aide_major": "{n} points · Major",
       "sans_prime": "Pas de prime",
+      "valeurs": {
+        "priorite_capitale": { "0": "Munitions", "1": "Carburant", "2": "Plaques", "3": "Réparations", "4": "Caserne" },
+        "front_prioritaire": { "0": "Le plus menacé", "1": "Nord", "2": "Est", "3": "Sud", "4": "Ouest" },
+        "effort_de_guerre": { "1": "Mobilisation", "0": "Normal" }
+      },
       "mon_vote": " · ton vote",
       "vote_fait": "Vote enregistré : {option}. Modifiable jusqu’à la clôture.",
       "vote_rate": "Le vote n’est pas passé.",
@@ -927,7 +932,8 @@
       "versements": "versements",
       "radio_aide": "{aide} : {tx} TX versés par le Trésor public.",
       "aides": {
-        "prime_support": { "nom": "Prime Support", "texte": "Votée au Parlement : pour l’interception d’un pillard en série (3 vols ou plus sans être arrêté)." }
+        "prime_support": { "nom": "Prime Support", "texte": "Votée au Parlement : pour l’interception d’un pillard en série (3 vols ou plus sans être arrêté)." },
+        "besoin_capitale": { "nom": "Prime d’un besoin de la Capitale", "texte": "Votée au Parlement (budget du front) : pour un besoin de la Capitale livré." }
       },
       "citoyens": "Citoyens actifs",
       "citoyens_texte": "{n} colons ont joué cette semaine. Il faut {quorum} voix pour qu’une loi change.",
@@ -951,6 +957,22 @@
         "aide_nouveaux": {
           "titre": "Fin du programme d’aide aux nouveaux colons",
           "texte": "La Capitale offre son électricité et son eau aux nouveaux colons de {planete} jusqu’à ce palier de points (en attendant les grades). Une fois prévenu, le colon a 24 h, puis il paie sa consommation ou se débrouille seul."
+        },
+        "priorite_capitale": {
+          "titre": "Priorité de la Capitale",
+          "texte": "L’atelier que la Capitale de {planete} sert d’abord quand elle manque : munitions, carburant (sa Raffinerie traite d’abord le pétrole et le charbon), plaques (elle garde celles de ses envois), réparations (et ses trains servent d’abord les gares des Superviseurs) ou Caserne (ses escouades avant ses munitions)."
+        },
+        "front_prioritaire": {
+          "titre": "Front prioritaire",
+          "texte": "Les bastions que les trains de la Capitale servent en premier : le plus menacé, ou ceux d’un secteur de {planete} vu de la Capitale (puis les plus menacés)."
+        },
+        "budget_front": {
+          "titre": "Budget du front",
+          "texte": "La part de la caisse du Trésor que la Capitale promet chaque jour en primes à ceux qui livrent ses besoins."
+        },
+        "effort_de_guerre": {
+          "titre": "Effort de guerre",
+          "texte": "En mobilisation, les ateliers de la Capitale prennent leur électricité avant les abonnés : on coupe les colons pour servir le front. Sinon, les abonnés d’abord."
         },
         "prime_support": {
           "titre": "Prime Support : 150 TX par interception",
@@ -5480,7 +5502,15 @@
         "remplie": "Remplie",
         "remportee": "Commande remportée : la prochaine paraît à midi.",
         "note": "Une commande se livre en entier. Certains minerais y sont payés moins que chez Sellr, mais la commande complète vaut plus. Un cargo l’emporte à la Capitale, la taxe de la vente s’applique. Le premier colon qui livre la commande complète remporte l’offre. Nouvelle commande chaque jour, à d’autres prix.",
-        "aucune": "Pas de commande en ce moment : la prochaine paraît bientôt."
+        "aucune": "Pas de commande en ce moment : la prochaine paraît bientôt.",
+        "besoins_titre": "Besoins de la Capitale",
+        "besoin_prix": "{prix} TX l’unité + {prime} TX de prime",
+        "besoin_prix_kg": "{prix} TX/kg + {prime} TX/kg de prime",
+        "besoin_livrer": "Livrer · {tx} TX",
+        "besoin_livre": "Besoin livré : un cargo l’emporte à la Capitale.",
+        "besoin_remporte": "Remporté",
+        "besoin_manque": "Il t’en manque",
+        "besoins_note": "Ce qui manque le plus à la Capitale aujourd’hui, publié par l’État. Chaque besoin se livre en entier : payé comme une vente, plus la prime du Trésor (la part de sa caisse que le Parlement a votée). Le premier colon qui le livre le remporte."
       },
       "sellr": {
         "titre": "Vendre ton Entrepôt chez Sellr",

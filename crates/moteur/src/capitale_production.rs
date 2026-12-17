@@ -80,6 +80,8 @@ pub struct ReglesAteliersCapitale {
     pub tourelles_jour_par_bastion: f64,
     /// D1159 : sa population (Résidence) et sa Caserne.
     pub population: ReglesPopulation,
+    /// D1161 (lot T7) : ses besoins du jour, publiés pour les colons.
+    pub besoins: crate::decideur_etat::ReglesBesoins,
     #[serde(rename = "infrastructure", default)]
     pub infrastructures: Vec<InfraAteliers>,
 }
@@ -481,6 +483,8 @@ pub struct Allure {
     pub productivite: BTreeMap<String, f64>,
     /// D1159 : le niveau de sa Résidence (son chantier).
     pub residence: f64,
+    /// D1161 : l'atelier qu'elle sert d'abord (la loi `priorite_capitale`).
+    pub priorite: crate::decideur_etat::Priorite,
 }
 
 impl Default for Allure {
@@ -491,6 +495,7 @@ impl Default for Allure {
             arsenal: 1.0,
             productivite: BTreeMap::new(),
             residence: 0.0,
+            priorite: Default::default(),
         }
     }
 }
@@ -825,11 +830,25 @@ pub fn produire(
     };
     let total = roche_voulue + petrole_voulu + charbon_voulu;
     let f = if total > cap { cap / total } else { 1.0 };
+    // D1161 : priorité au carburant : le pétrole et le charbon d'abord, la roche a le reste de ses lignes.
+    let (fr, fc) = if allure.priorite == crate::decideur_etat::Priorite::Carburant {
+        let carb = petrole_voulu + charbon_voulu;
+        let fc = if carb > cap { cap / carb } else { 1.0 };
+        let reste = (cap - carb * fc).max(0.0);
+        let fr = if roche_voulue > reste {
+            reste / roche_voulue
+        } else {
+            1.0
+        };
+        (fr, fc)
+    } else {
+        (f, f)
+    };
     let gardes = [FERRITE, PETROLE, CHARBON, CARBURANT];
     for (entree, q) in [
-        (roche, roche_voulue * f),
-        (PETROLE, petrole_voulu * f),
-        (CHARBON, charbon_voulu * f),
+        (roche, roche_voulue * fr),
+        (PETROLE, petrole_voulu * fc),
+        (CHARBON, charbon_voulu * fc),
     ] {
         if q <= 1e-12 {
             continue;
@@ -889,8 +908,17 @@ pub fn produire(
     } else {
         1.0
     };
+    // D1161 : priorité aux plaques (ou aux réparations) : les plaques d'abord, les vis ont le reste des lingots.
+    let mut lingots_libres = a(stock, LINGOT);
+    let garde = allure.priorite.garde_plaques();
     for (piece, q, ppl) in voulu {
-        let q = q * f;
+        let q = if garde {
+            let q = q.min(lingots_libres * ppl);
+            lingots_libres -= q / ppl.max(1e-9);
+            q
+        } else {
+            q * f
+        };
         if q > 1e-12 {
             fab.prendre(stock, "faconneuse", LINGOT, q / ppl.max(1e-9));
             fab.rendre(stock, "faconneuse", piece, q);
@@ -916,7 +944,18 @@ pub fn produire(
         fab.rendre(stock, "assembleuse", &rt.tourelle, tourelles);
         capacite -= tourelles * rt.tourelle_assemblages;
     }
-    let plaques_libres = a(stock, PLAQUE);
+    // D1161 : la Caserne d'abord, si le Parlement l'a voté.
+    let caserne_d_abord = allure.priorite == crate::decideur_etat::Priorite::Caserne;
+    if caserne_d_abord {
+        former(d, plan, stock, h, allure, fab, 0.0);
+    }
+    // D1161 : priorité aux plaques : ses munitions laissent celles qu'elle garde pour ses envois.
+    let garde_plaques = if allure.priorite.garde_plaques() {
+        b.plaques_bastions_h * d.capitale.ateliers_capitale.reserve_min_h
+    } else {
+        0.0
+    };
+    let plaques_libres = (a(stock, PLAQUE) - garde_plaques).max(0.0);
     let assemblages = capacite
         .max(0.0)
         .min(plaques_libres / plaques_a.max(1e-9))
@@ -941,11 +980,32 @@ pub fn produire(
     if naissances > 1e-12 {
         fab.rendre(stock, "residence", &pop.habitant, naissances);
     }
+    if !caserne_d_abord {
+        former(d, plan, stock, h, allure, fab, garde_plaques);
+    }
+}
+
+/// D1159 : la Caserne forme ses escouades, sur ses habitants, ses munitions et ses plaques (moins `garde_plaques`,
+/// celles que la Capitale garde pour ses envois, D1161).
+fn former(
+    d: &Donnees,
+    plan: &PlanCapitale,
+    stock: &mut BTreeMap<String, f64>,
+    h: f64,
+    allure: &Allure,
+    fab: &mut Fabrication,
+    garde_plaques: f64,
+) {
+    let visees = reserves(d, &plan.besoins, plan.reserve_h);
+    let a = |s: &BTreeMap<String, f64>, o: &str| s.get(o).copied().unwrap_or(0.0).max(0.0);
+    let pop = &d.capitale.ateliers_capitale.population;
     let escouades = (pop.caserne_h() * h * allure.de("caserne"))
         .min(a(stock, &pop.habitant) / pop.escouade_habitants.max(1e-9))
         .min(a(stock, MUNITIONS) / pop.escouade_munitions_kg.max(1e-9))
-        .min(a(stock, PLAQUE) / pop.escouade_plaques.max(1e-9))
-        .min(place(stock, &pop.escouade));
+        .min((a(stock, PLAQUE) - garde_plaques).max(0.0) / pop.escouade_plaques.max(1e-9))
+        .min(
+            (visees.get(&pop.escouade).copied().unwrap_or(0.0) - a(stock, &pop.escouade)).max(0.0),
+        );
     if escouades > 1e-12 {
         fab.prendre(
             stock,
@@ -1113,6 +1173,55 @@ mod tests {
         let mut fab = Fabrication::default();
         produire(d, &plan, &mut vide, 3600, &arret, &mut fab);
         assert!(fab.est_vide());
+    }
+
+    /// D1161 : la loi priorite_capitale : une Capitale trop petite (la moitié de ses besoins) fait plus de carburant
+    /// quand le carburant passe d'abord, garde plus de plaques quand ce sont les plaques, forme plus d'escouades quand
+    /// c'est la Caserne.
+    #[test]
+    fn la_priorite_votee_passe_d_abord() {
+        use crate::decideur_etat::Priorite;
+        let d = donnees();
+        let b = besoins(d, 7);
+        let niveaux: Niveaux = ATELIERS
+            .iter()
+            .map(|a| (a.to_string(), niveau_pour(d, &b, a, 0.5)))
+            .collect();
+        let tourner = |priorite: Priorite| {
+            let allure = Allure {
+                priorite,
+                ..Allure::default()
+            };
+            let plan = planifier(d, &b, &niveaux, &allure);
+            let mut stock = BTreeMap::from([(
+                d.capitale.ateliers_capitale.population.habitant.clone(),
+                300.0,
+            )]);
+            let mut fab = Fabrication::default();
+            for _ in 0..24 {
+                produire(d, &plan, &mut stock, 3600, &allure, &mut fab);
+            }
+            stock
+        };
+        let q = |s: &BTreeMap<String, f64>, o: &str| s.get(o).copied().unwrap_or(0.0);
+        let escouade = d.capitale.ateliers_capitale.population.escouade.as_str();
+        let base = tourner(Priorite::Munitions);
+        let carb = tourner(Priorite::Carburant);
+        let plaques = tourner(Priorite::Plaques);
+        let caserne = tourner(Priorite::Caserne);
+        assert!(
+            q(&carb, CARBURANT) > q(&base, CARBURANT),
+            "{carb:?} {base:?}"
+        );
+        assert!(
+            q(&plaques, PLAQUE) > q(&base, PLAQUE),
+            "{plaques:?} {base:?}"
+        );
+        assert!(
+            q(&caserne, escouade) >= q(&base, escouade),
+            "{caserne:?} {base:?}"
+        );
+        assert!(q(&caserne, MUNITIONS) <= q(&base, MUNITIONS) + 1e-6);
     }
 
     /// D1159 : une Capitale sans population ne forme plus personne, même avec munitions et plaques ; ses habitations
