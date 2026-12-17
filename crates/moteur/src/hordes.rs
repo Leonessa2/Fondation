@@ -293,6 +293,17 @@ pub fn superviseur_a_portee(d: &Donnees, lieu: Point) -> Option<usize> {
         .map(|(k, _)| k)
 }
 
+/// D1166 (D1164 : « causé par les zergs ») : l'infrastructure la plus proche d'une couvée, à sa portée, et sa distance.
+pub fn infrastructure_a_portee(d: &Donnees, lieu: Point) -> Option<(String, Point, f64)> {
+    crate::infrastructures::attaquables(d)
+        .filter_map(|m| {
+            let p = crate::infrastructures::point_mine(d, m)?;
+            Some((m.id.clone(), p, trajets::distance(p, lieu)))
+        })
+        .filter(|(_, _, e)| *e <= regles(d).portee_u)
+        .min_by(|a, b| a.2.total_cmp(&b.2))
+}
+
 /// D938, D1113 : les points d'état qu'une horde ôte à un Superviseur à son arrivée : un vrai combat contre lui (`cible`,
 /// à son niveau, ses tourelles), `degats_superviseur_pct` au plus (il répare ensuite, comme après une attaque).
 pub fn degats_superviseur(

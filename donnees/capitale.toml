@@ -624,6 +624,21 @@ sorte = "habitation"
 ateliers = ["residence"]
 part_pct = 20.0
 
+# D1166 (D1164 ; Jonathan, 17/12 : « à part des plaques, les joueurs peuvent aider à réparer, et comme les colonies,
+# bastions etc., ça se répare petit à petit mais très lentement (plus optimisé de réparer que d'attendre) ») : une
+# infrastructure se répare seule à seule_pct_h % par heure (100 % en 17 jours environ) ; la Capitale y pose ses plaques,
+# plaques_par_pct par point, au plus plaques_pct_h % par heure, en gardant garde_pct % de sa réserve visée de plaques
+# pour le front ; un colon en donne de son Entrepôt (posées tout de suite, autant qu'il en manque). Un des dangers
+# evenements qui couvre une infrastructure lui ôte evenement_pct_h % par heure (D1164 : « ou event de la planète ») : le
+# feu, la terre, l'eau et le cyclone ; ni la pluie, ni la neige, ni le brouillard. PROVISOIRE (Q-K260).
+[ateliers_capitale.reparation]
+seule_pct_h = 0.25
+plaques_pct_h = 5.0
+plaques_par_pct = 2.0
+garde_pct = 50.0
+evenement_pct_h = 6.0
+evenements = ["incendie", "coulee", "eboulement", "seisme", "explosion", "impact", "radiation", "inondation", "cyclone"]
+
 # D985 (Jonathan, 14/12, N4 et N7 ; Q12) : les prêts. Floresance (Capitale) prête à tous, un prêt à la fois : jusqu'à
 # plafond_base_tx + plafond_par_niveau_tx × le niveau de la base, sur une des durées, à un taux (intérêt de tout le prêt,
 # en % du capital) qui s'écarte chaque semaine de sa référence d'au plus variation_pct %. part_ventes_pct % de chaque

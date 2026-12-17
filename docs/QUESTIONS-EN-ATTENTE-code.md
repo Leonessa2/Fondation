@@ -6,6 +6,7 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 
 ## 1. Front, unités et combat (travail en cours)
 
+- **Q-K260 · Réparation des infrastructures (D1166).** Vitesses (seule 0,25 %/h, plaques 5 %/h à 2 plaques par point), événements 6 %/h ; payer le don des colons ?
 - **Q-K259 · Portée de vue d'une base sur les trains d'État (D1165).** 60 u autour de la base, PROVISOIRE : la bonne portée ?
 - **Q-K258 · Combien de colons pour tenir le front (D1162).** Au banc d'abondance, ≈ 30 colons actifs tiennent Teide 90 jours, 10 n'en gardent que 3 bastions : le bon objectif ?
 - **Q-K257 · Le décideur de l'État et les lois du front (D1161).** Les 4 lois et leurs valeurs par défaut ; les besoins du jour (3 produits, moitié du manque, prime) ; un décideur qui envoie plus quand la Capitale déborde ?

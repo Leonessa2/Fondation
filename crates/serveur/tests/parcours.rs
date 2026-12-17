@@ -7285,3 +7285,115 @@ async fn un_besoin_de_la_capitale_se_livre(base: PgPool) {
         .await;
     assert_ne!(encore.statut, StatusCode::OK);
 }
+
+/// D1166 (D1164) : une infrastructure abîmée (ici par une horde de l'Essaim, gardée une fois pour toutes) ; un colon lui
+/// donne des plaques de son Entrepôt : il ne pose que ce qui lui manque, c'est inscrit au registre de l'État.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_colon_repare_une_infrastructure(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_LIBRE};
+    let banc = banc(base.clone());
+    let cookie = banc.joueur_confirme("don@exemple.fr", "Don", MDP).await;
+    let lue = banc
+        .appel(Method::GET, "/api/base", None, Some(&cookie))
+        .await;
+    assert_eq!(lue.statut, StatusCode::OK);
+    let d = moteur::donnees::donnees();
+    let r = &d.capitale.ateliers_capitale.reparation;
+    let infra = moteur::infrastructures::attaquables(d)
+        .next()
+        .unwrap()
+        .id
+        .clone();
+    let maintenant = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    // Une horde arrivée sur elle : un vrai combat, noté une seule fois.
+    sqlx::query(
+        "insert into hordes (planete, ruche, cible, aerienne, unites, chemin, depart, arrivee) \
+         values ('teide', 0, $1, false, '[[\"gru\", 600]]'::jsonb, '[]'::jsonb, $2, $3)",
+    )
+    .bind(moteur::infrastructures::cible(&infra))
+    .bind(maintenant - 120)
+    .bind(maintenant - 60)
+    .execute(&base)
+    .await
+    .unwrap();
+    let lire = || async {
+        let fiches = banc
+            .appel(
+                Method::GET,
+                "/api/infrastructures/teide",
+                None,
+                Some(&cookie),
+            )
+            .await;
+        assert_eq!(fiches.statut, StatusCode::OK, "{:?}", fiches.corps);
+        fiches
+            .corps
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|f| f["id"] == infra.as_str())
+            .unwrap()["etat_pct"]
+            .as_f64()
+            .unwrap()
+    };
+    let abimee = lire().await;
+    assert!(abimee < 99.0, "{abimee}");
+    assert!((lire().await - abimee).abs() < 0.1);
+    let notees: i64 = sqlx::query_scalar(
+        "select count(*) from coups_infrastructures where origine like 'horde:%'",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert_eq!(notees, 1);
+
+    // Le colon donne plus qu'il ne faut : il ne pose que ce qui manque.
+    let (id, texte): (uuid::Uuid, String) =
+        sqlx::query_as("select id, etat::text from bases limit 1")
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+    etat.tutoriel = TUTO_LIBRE;
+    etat.ajouter("plaque", 1_000.0 - etat.stock("plaque"));
+    sqlx::query("update bases set etat = $2::jsonb where id = $1")
+        .bind(id)
+        .bind(serde_json::to_string(&etat).unwrap())
+        .execute(&base)
+        .await
+        .unwrap();
+    let don = json!({ "type": "donner_plaques_infra", "infra": infra, "plaques": 1000.0 });
+    let fait = banc
+        .appel(
+            Method::POST,
+            "/api/base/action",
+            Some(don.clone()),
+            Some(&cookie),
+        )
+        .await;
+    assert_eq!(fait.statut, StatusCode::OK, "{:?}", fait.corps);
+    let posees = 1_000.0
+        - fait.corps["etat"]["entrepot"]["plaque"]
+            .as_f64()
+            .unwrap_or(0.0);
+    assert!(
+        (posees - (100.0 - abimee) * r.plaques_par_pct).abs() < 0.5,
+        "{posees}"
+    );
+    assert!(lire().await > 99.9);
+    let inscrit: f64 = sqlx::query_scalar(
+        "select coalesce(sum(quantite), 0) from etat_registre where cause = 'reparation' and de like 'colon:%'",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert!((inscrit - posees).abs() < 1e-6, "{inscrit}");
+    // Réparée : un nouveau don est refusé.
+    let encore = banc
+        .appel(Method::POST, "/api/base/action", Some(don), Some(&cookie))
+        .await;
+    assert_ne!(encore.statut, StatusCode::OK);
+}

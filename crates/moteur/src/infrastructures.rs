@@ -261,8 +261,13 @@ pub fn attaquer(
 }
 
 /// D1157 (Jonathan : « le temps que la mine se fasse réparer ») : l'état d'une infrastructure à l'instant `t`, d'après
-/// les coups reçus ; elle se répare à `reparation_pct_h` depuis le dernier coup, même tombée à 0 % (pas d'infestation).
-pub fn etat(reparation_pct_h: f64, coups: &[crate::superviseurs::Coup], t: i64) -> f64 {
+/// les coups reçus ; même tombée à 0 %, elle n'est pas infestée. D1166 (D1164) : elle se répare seule, très lentement
+/// (`seule_pct_h`), et ses soins (les plaques de la Capitale ou d'un colon, `Coup::soin`) lui rendent leurs points.
+pub fn etat(
+    r: &crate::capitale_production::ReglesReparationInfra,
+    coups: &[crate::superviseurs::Coup],
+    t: i64,
+) -> f64 {
     let mut recus: Vec<_> = coups
         .iter()
         .filter(|c| c.instant <= t && !c.desinfecte())
@@ -272,15 +277,155 @@ pub fn etat(reparation_pct_h: f64, coups: &[crate::superviseurs::Coup], t: i64) 
     let mut pct = 100.0_f64;
     let mut depuis: Option<i64> = None;
     let reparer = |pct: f64, depuis: Option<i64>, a: i64| match depuis {
-        Some(de) if a > de => (pct + reparation_pct_h * (a - de) as f64 / 3600.0).min(100.0),
+        Some(de) if a > de => (pct + r.seule_pct_h * (a - de) as f64 / 3600.0).min(100.0),
         _ => pct,
     };
     for c in recus {
-        pct = (reparer(pct, depuis, c.instant) - c.degats_pct).max(0.0);
+        pct = match c.soin_pct() {
+            Some(p) => (reparer(pct, depuis, c.instant) + p).min(100.0),
+            None => (reparer(pct, depuis, c.instant) - c.degats_pct).max(0.0),
+        };
         depuis = Some(c.instant);
     }
     reparer(pct, depuis, t)
 }
+
+/// D1166 (D1164 : « ou event de la planète ») : les coups que les dangers de la planète portent à ses infrastructures de
+/// `de` à `a` : un coup toutes les 10 minutes tant qu'un des dangers retenus (`evenements`) la couvre.
+pub fn coups_des_dangers(d: &Donnees, de: i64, a: i64) -> Vec<(String, crate::superviseurs::Coup)> {
+    const PAS: i64 = 600;
+    let par_coup = d.capitale.ateliers_capitale.reparation.evenement_pct_h * PAS as f64 / 3600.0;
+    let mut coups = Vec::new();
+    if par_coup <= 0.0 {
+        return coups;
+    }
+    let places: Vec<(&str, Point)> = attaquables(d)
+        .filter_map(|m| Some((m.id.as_str(), point_mine(d, m)?)))
+        .collect();
+    for g in crate::dangers::entre(d, de, a) {
+        let Some(s) = d.dangers.sorte(&g.sorte) else {
+            continue;
+        };
+        if !d
+            .capitale
+            .ateliers_capitale
+            .reparation
+            .evenements
+            .contains(&g.sorte)
+        {
+            continue;
+        }
+        for (id, p) in &places {
+            if crate::trajets::distance(*p, g.point) > s.rayon_u {
+                continue;
+            }
+            let mut t = (g.debut.max(de) / PAS + 1) * PAS;
+            while t <= g.fin.min(a) {
+                coups.push((
+                    (*id).to_string(),
+                    crate::superviseurs::Coup {
+                        instant: t,
+                        degats_pct: par_coup,
+                    },
+                ));
+                t += PAS;
+            }
+        }
+    }
+    coups
+}
+
+/// D1166 : une infrastructure réparée avec `plaques` plaques de la Capitale, de `depuis` à `jusqua`, par pas de 10 min :
+/// à chaque pas, au plus `plaques_pct_h`, ce qui lui manque et ce que les plaques permettent. Rend ses soins et les
+/// plaques posées.
+pub fn soigner(
+    r: &crate::capitale_production::ReglesReparationInfra,
+    coups: &[crate::superviseurs::Coup],
+    depuis: i64,
+    jusqua: i64,
+    plaques: f64,
+) -> (Vec<crate::superviseurs::Coup>, f64) {
+    const PAS: i64 = 600;
+    let mut soins = Vec::new();
+    let mut reste = plaques.max(0.0);
+    if r.plaques_par_pct <= 0.0 || r.plaques_pct_h <= 0.0 {
+        return (soins, 0.0);
+    }
+    let mut tous: Vec<_> = coups.to_vec();
+    let mut t = depuis;
+    while t < jusqua && reste > 1e-9 {
+        let pas = PAS.min(jusqua - t);
+        let pct = etat(r, &tous, t);
+        t += pas;
+        if pct >= 100.0 - 1e-9 {
+            continue;
+        }
+        let gain = (r.plaques_pct_h * pas as f64 / 3600.0)
+            .min(100.0 - pct)
+            .min(reste / r.plaques_par_pct);
+        if gain > 1e-9 {
+            let soin = crate::superviseurs::Coup::soin(t, gain);
+            tous.push(soin);
+            soins.push(soin);
+            reste -= gain * r.plaques_par_pct;
+        }
+    }
+    (soins, plaques.max(0.0) - reste)
+}
+
+/// D1166 (D1164 : « les joueurs peuvent aider à réparer ») : un don de plaques à une infrastructure de sa planète,
+/// posées tout de suite ; le serveur l'inscrit (registre de l'État) et en fait un soin.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DonInfra {
+    pub infra: String,
+    pub plaques: f64,
+    /// Les points d'état qu'elles lui rendent.
+    pub pct: f64,
+    #[ts(type = "number")]
+    pub instant: i64,
+}
+
+/// D1166 : le colon donne au plus `plaques` plaques de son Entrepôt à l'infrastructure `id` de sa planète : autant qu'il
+/// lui en manque (son état, `etat.infras_pct`, écrit par le serveur avant l'action).
+pub fn donner_plaques(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    id: &str,
+    plaques: f64,
+    instant: i64,
+) -> Result<DonInfra, Refus> {
+    if etat.tutoriel < TUTO_LIBRE || !plaques.is_finite() || plaques <= 0.0 {
+        return Err(Refus::DemandeInvalide);
+    }
+    if !attaquables(d).any(|m| m.id == id) {
+        return Err(Refus::DemandeInvalide);
+    }
+    let r = &d.capitale.ateliers_capitale.reparation;
+    let manque = 100.0 - etat.infras_pct.get(id).copied().unwrap_or(100.0);
+    if manque <= 1e-6 || r.plaques_par_pct <= 0.0 {
+        return Err(Refus::RienAReparer);
+    }
+    let q = plaques
+        .min(manque * r.plaques_par_pct)
+        .min(etat.stock(PLAQUE));
+    if q <= 1e-9 {
+        return Err(Refus::ObjetAbsent);
+    }
+    etat.ajouter(PLAQUE, -q);
+    let don = DonInfra {
+        infra: id.to_string(),
+        plaques: q,
+        pct: q / r.plaques_par_pct,
+        instant,
+    };
+    *etat.infras_pct.entry(id.to_string()).or_insert(100.0) += don.pct;
+    etat.dons_infra.push(don.clone());
+    Ok(don)
+}
+
+/// Les plaques (les mêmes que celles du front).
+pub const PLAQUE: &str = "plaque";
 
 /// Une place près de `centre` : le décalage voulu, ou s'il tombe dans l'eau ou la roche d'une des cartes de la planète
 /// (saisons, marées), le même tourné d'un quart de tour, puis moitié moins loin ; à défaut, le centre lui-même.
@@ -705,6 +850,77 @@ mod tests {
 
     /// D1163 (Jonathan, 17/12 : « répartis-les équitablement sur toute la planète, logiquement, pas à côté des zergs ») :
     /// sur Teide, chaque mine, ferme et infrastructure d'État est loin des ruches et des autres.
+    #[test]
+    fn une_infrastructure_se_repare_lentement_ou_avec_des_plaques() {
+        use crate::superviseurs::Coup;
+        let d = crate::donnees::donnees();
+        let r = &d.capitale.ateliers_capitale.reparation;
+        let coups = [Coup {
+            instant: 0,
+            degats_pct: 100.0,
+        }];
+        // Seule, très lentement : une journée lui rend quelques points seulement.
+        let seule = etat(r, &coups, 86_400);
+        assert!(
+            (seule - r.seule_pct_h * 24.0).abs() < 1e-6 && seule < 10.0,
+            "{seule}"
+        );
+        // Avec des plaques, bien plus vite : réparer vaut mieux qu'attendre.
+        let (soins, posees) = soigner(r, &coups, 0, 86_400, 1_000.0);
+        let mut tous = coups.to_vec();
+        tous.extend(soins);
+        let reparee = etat(r, &tous, 86_400);
+        assert!(reparee > 99.9, "{reparee}");
+        assert!(posees < 100.0 * r.plaques_par_pct + 1e-6 && posees > 50.0 * r.plaques_par_pct);
+        // Sans plaques, rien.
+        assert_eq!(soigner(r, &coups, 0, 86_400, 0.0).1, 0.0);
+    }
+
+    #[test]
+    fn un_colon_donne_ce_qui_manque_a_une_infrastructure() {
+        let d = crate::donnees::donnees();
+        let r = &d.capitale.ateliers_capitale.reparation;
+        let id = attaquables(d).next().unwrap().id.clone();
+        let mut etat = EtatBase::arrivee_avec(d, T);
+        etat.tutoriel = TUTO_LIBRE;
+        etat.ajouter(PLAQUE, 500.0);
+        let don = Action::DonnerPlaquesInfra {
+            infra: id.clone(),
+            plaques: 100.0,
+        };
+        // Intacte : rien à réparer.
+        assert_eq!(jouer_avec(d, &mut etat, &don, T), Err(Refus::RienAReparer));
+        // À 90 % : il ne pose que ce qui manque.
+        etat.infras_pct.insert(id.clone(), 90.0);
+        jouer_avec(d, &mut etat, &don, T).unwrap();
+        assert!((etat.stock(PLAQUE) - (500.0 - 10.0 * r.plaques_par_pct)).abs() < 1e-6);
+        assert_eq!(etat.dons_infra.len(), 1);
+        assert!((etat.dons_infra[0].pct - 10.0).abs() < 1e-6);
+        assert_eq!(jouer_avec(d, &mut etat, &don, T), Err(Refus::RienAReparer));
+        // Une infrastructure inconnue est refusée.
+        let faux = Action::DonnerPlaquesInfra {
+            infra: "nulle_part".into(),
+            plaques: 1.0,
+        };
+        assert_eq!(
+            jouer_avec(d, &mut etat, &faux, T),
+            Err(Refus::DemandeInvalide)
+        );
+    }
+
+    #[test]
+    fn les_dangers_abiment_les_infrastructures_qu_ils_couvrent() {
+        let d = crate::donnees::donnees();
+        // Sur deux mois, des événements de la planète touchent ses infrastructures ; chaque coup est petit.
+        let coups = coups_des_dangers(d, T, T + 60 * 86_400);
+        assert!(!coups.is_empty());
+        let par_coup = d.capitale.ateliers_capitale.reparation.evenement_pct_h / 6.0;
+        assert!(coups
+            .iter()
+            .all(|(id, c)| attaquables(d).any(|m| &m.id == id)
+                && (c.degats_pct - par_coup).abs() < 1e-9));
+    }
+
     #[test]
     fn les_infrastructures_sont_reparties_loin_des_zergs() {
         let d = crate::donnees::donnees();

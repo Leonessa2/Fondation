@@ -2,6 +2,7 @@
 import type { InfraAteliers } from "./InfraAteliers";
 import type { ReglesBesoins } from "./ReglesBesoins";
 import type { ReglesPopulation } from "./ReglesPopulation";
+import type { ReglesReparationInfra } from "./ReglesReparationInfra";
 
 /**
  * D1157 : les réglages de ses ateliers (`capitale.toml [ateliers_capitale]`). PROVISOIRE (Q-K248, Q-K251).
@@ -36,4 +37,8 @@ population: ReglesPopulation,
 /**
  * D1161 (lot T7) : ses besoins du jour, publiés pour les colons.
  */
-besoins: ReglesBesoins, infrastructure: Array<InfraAteliers>, };
+besoins: ReglesBesoins, infrastructure: Array<InfraAteliers>, 
+/**
+ * D1166 : la réparation de ses infrastructures, et ce que leur font les dangers de la planète.
+ */
+reparation: ReglesReparationInfra, };

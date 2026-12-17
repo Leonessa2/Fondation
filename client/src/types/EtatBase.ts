@@ -9,6 +9,7 @@ import type { CompteReseau } from "./CompteReseau";
 import type { Coup } from "./Coup";
 import type { Couvee } from "./Couvee";
 import type { Don } from "./Don";
+import type { DonInfra } from "./DonInfra";
 import type { Equipier } from "./Equipier";
 import type { EtatBastion } from "./EtatBastion";
 import type { EtatBatiment } from "./EtatBatiment";
@@ -278,6 +279,14 @@ commandes_livrees: { [key in string]: number },
  * chaque action.
  */
 besoins_capitale: Array<BesoinCapitale>, 
+/**
+ * D1166 : l'état (en %) des infrastructures de sa planète ; le serveur l'écrit avant chaque action.
+ */
+infras_pct: { [key in string]: number }, 
+/**
+ * D1166 : ses dons de plaques aux infrastructures, que le serveur inscrit après l'action.
+ */
+dons_infra?: Array<DonInfra>, 
 /**
  * Les commandes déjà annoncées remplies à 80 % au Canal Radio (D289).
  */

@@ -337,6 +337,12 @@ pub struct EtatBase {
     /// chaque action.
     #[serde(default)]
     pub besoins_capitale: Vec<crate::decideur_etat::BesoinCapitale>,
+    /// D1166 : l'état (en %) des infrastructures de sa planète ; le serveur l'écrit avant chaque action.
+    #[serde(default)]
+    pub infras_pct: BTreeMap<String, f64>,
+    /// D1166 : ses dons de plaques aux infrastructures, que le serveur inscrit après l'action.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub dons_infra: Vec<crate::infrastructures::DonInfra>,
     /// Les commandes déjà annoncées remplies à 80 % au Canal Radio (D289).
     #[serde(default)]
     pub commandes_annoncees: Vec<String>,
@@ -938,6 +944,8 @@ impl EtatBase {
             stocks_exotiques: Default::default(),
             commandes_livrees: BTreeMap::new(),
             besoins_capitale: Vec::new(),
+            infras_pct: BTreeMap::new(),
+            dons_infra: Vec::new(),
             commandes_annoncees: Vec::new(),
             livraisons: Vec::new(),
             ventes_exotiques: Vec::new(),

@@ -248,6 +248,9 @@ pub struct ReseauEtat {
     /// leur dotation).
     #[serde(default)]
     pub soigne_le: i64,
+    /// D1166 : jusqu'où la Capitale a posé ses plaques sur ses infrastructures abîmées (0 : pas encore commencé).
+    #[serde(default)]
+    pub infras_soignees_le: i64,
     /// D1161 (lot T7) : ses besoins du jour, publiés pour les colons, et la période où ils ont été choisis.
     #[serde(default)]
     pub besoins: Vec<crate::decideur_etat::BesoinCapitale>,
@@ -893,6 +896,61 @@ pub fn reparer_superviseurs(
         }
     }
     res.soigne_le = res.soigne_le.max(instant);
+    (soins, bilan.registre)
+}
+
+/// D1166 (D1164) : la Capitale pose ses plaques sur ses infrastructures abîmées, de la dernière fois à `instant`, en
+/// gardant `garde` plaques (pour le front) ; les plus abîmées d'abord. Rend leurs soins et les lignes du registre.
+pub fn reparer_infrastructures(
+    d: &Donnees,
+    res: &mut ReseauEtat,
+    coups: &mut BTreeMap<String, Vec<crate::superviseurs::Coup>>,
+    garde: f64,
+    instant: i64,
+) -> (Vec<(String, crate::superviseurs::Coup)>, Vec<Inscription>) {
+    let r = &d.capitale.ateliers_capitale.reparation;
+    let mut soins = Vec::new();
+    let mut bilan = Bilan::default();
+    let depuis = if res.infras_soignees_le <= 0 {
+        instant
+    } else {
+        res.infras_soignees_le
+    };
+    let mut ordre: Vec<(String, f64)> = crate::infrastructures::attaquables(d)
+        .map(|m| {
+            let c = coups.get(&m.id).map_or(&[][..], Vec::as_slice);
+            (m.id.clone(), crate::infrastructures::etat(r, c, depuis))
+        })
+        .filter(|(_, pct)| *pct < 100.0 - 1e-9)
+        .collect();
+    ordre.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
+    for (id, _) in ordre {
+        let dispo =
+            (res.stock(registre::CAPITALE, crate::infrastructures::PLAQUE) - garde).max(0.0);
+        if dispo <= 1e-9 {
+            break;
+        }
+        let liste = coups.entry(id.clone()).or_default();
+        let (faits, posees) = crate::infrastructures::soigner(r, liste, depuis, instant, dispo);
+        if posees > 1e-9 {
+            res.ajouter(registre::CAPITALE, crate::infrastructures::PLAQUE, -posees);
+            bilan.inscrire(
+                instant,
+                Mouvement::new(
+                    crate::infrastructures::PLAQUE,
+                    posees,
+                    registre::CAPITALE.into(),
+                    format!("reparation:{}", crate::infrastructures::cible(&id)),
+                    Cause::Reparation,
+                ),
+            );
+        }
+        for c in faits {
+            liste.push(c);
+            soins.push((id.clone(), c));
+        }
+    }
+    res.infras_soignees_le = res.infras_soignees_le.max(instant);
     (soins, bilan.registre)
 }
 

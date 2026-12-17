@@ -84,6 +84,28 @@ pub struct ReglesAteliersCapitale {
     pub besoins: crate::decideur_etat::ReglesBesoins,
     #[serde(rename = "infrastructure", default)]
     pub infrastructures: Vec<InfraAteliers>,
+    /// D1166 : la réparation de ses infrastructures, et ce que leur font les dangers de la planète.
+    pub reparation: ReglesReparationInfra,
+}
+
+/// D1166 (D1164) : la réparation des infrastructures de la carte (`capitale.toml [ateliers_capitale.reparation]`).
+/// PROVISOIRE (Q-K260).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesReparationInfra {
+    /// Seule, très lentement (en % par heure).
+    pub seule_pct_h: f64,
+    /// Avec les plaques de la Capitale, au plus tant de % par heure.
+    pub plaques_pct_h: f64,
+    /// Les plaques posées par point d'état.
+    pub plaques_par_pct: f64,
+    /// La Capitale garde tant de % de sa réserve visée de plaques (pour le front).
+    pub garde_pct: f64,
+    /// Un danger de la planète qui la couvre lui ôte tant de % par heure.
+    pub evenement_pct_h: f64,
+    /// Les sortes de dangers qui l'abîment.
+    pub evenements: Vec<String>,
 }
 
 /// D1159 (lot T5, PLAN § 3.6) : la Résidence et la Caserne de la Capitale (`capitale.toml [ateliers_capitale.population]`).

@@ -705,6 +705,12 @@ pub enum Action {
     LivrerBesoin {
         objet: String,
     },
+    /// D1166 (D1164) : donner des plaques de son Entrepôt à une infrastructure abîmée de sa planète (posées tout de suite,
+    /// autant qu'il lui en manque).
+    DonnerPlaquesInfra {
+        infra: String,
+        plaques: f64,
+    },
     /// Plusieurs actions d'un coup (« poser les 3 robots ») : toutes passent, ou aucune (D538).
     Lot {
         actions: Vec<Action>,
@@ -2176,6 +2182,9 @@ fn appliquer(
         }
         Action::LivrerCommandeDuJour => livrer_commande_du_jour(d, etat, maintenant),
         Action::LivrerBesoin { objet } => livrer_besoin(d, etat, objet, maintenant),
+        Action::DonnerPlaquesInfra { infra, plaques } => {
+            crate::infrastructures::donner_plaques(d, etat, infra, *plaques, maintenant).map(|_| ())
+        }
         Action::ChoisirEntreeRaffinerie { ligne, entree } => {
             let r = &d.production.raffinerie;
             if *ligne >= r.lignes(etat.niveau(IdBatiment::Raffinerie)) {

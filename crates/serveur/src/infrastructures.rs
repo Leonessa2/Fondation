@@ -17,19 +17,33 @@ use crate::comptes::Connecte;
 use crate::erreurs::{ErreurApi, Resultat};
 use crate::etat::Etat;
 
-/// L'état (en %) de chaque infrastructure attaquable de la planète à l'instant `t` (secondes).
-pub(crate) async fn etats(
+/// D1166 : les coups reçus par chaque infrastructure de la planète jusqu'à `t` (secondes) : les attaques des flottes
+/// (sabotages), les hordes de l'Essaim arrivées, les dangers de la planète, et leurs soins (plaques de la Capitale, dons
+/// des colons).
+pub(crate) async fn coups(
     connexion: &mut sqlx::PgConnection,
     planete: &str,
     t: i64,
-) -> Resultat<BTreeMap<String, f64>> {
-    let lignes: Vec<(String, i64, f64)> = sqlx::query_as(
+) -> Resultat<BTreeMap<String, Vec<Coup>>> {
+    let ici = donnees_de(planete);
+    noter_hordes(&mut *connexion, planete, t).await?;
+    let mut lignes: Vec<(String, i64, f64)> = sqlx::query_as(
         "select infrastructure, extract(epoch from arrivee_le)::bigint, degats from sabotages \
          where planete = $1 and infrastructure is not null and arrivee_le > now() - interval '90 days'",
     )
     .bind(planete)
     .fetch_all(&mut *connexion)
     .await?;
+    lignes.extend(
+        sqlx::query_as::<_, (String, i64, f64)>(
+            "select infrastructure, instant, degats_pct from coups_infrastructures \
+             where planete = $1 and instant > $2",
+        )
+        .bind(planete)
+        .bind(t - 90 * 86_400)
+        .fetch_all(&mut *connexion)
+        .await?,
+    );
     let mut coups: BTreeMap<String, Vec<Coup>> = BTreeMap::new();
     for (id, instant, degats_pct) in lignes {
         coups.entry(id).or_default().push(Coup {
@@ -37,14 +51,87 @@ pub(crate) async fn etats(
             degats_pct,
         });
     }
-    let reparation = crate::superviseurs::regles().reparation_pct_h;
-    Ok(moteur::infrastructures::attaquables(donnees_de(planete))
+    // D1166 : les dangers des 30 derniers jours (une infrastructure se répare seule en moins de 20 jours).
+    for (id, coup) in moteur::infrastructures::coups_des_dangers(ici, t - 30 * 86_400, t) {
+        coups.entry(id).or_default().push(coup);
+    }
+    Ok(coups)
+}
+
+/// D1166 (D1164 : « causé par les zergs ») : les hordes arrivées sur une infrastructure lui ôtent leurs points (un vrai
+/// combat, comme contre un Superviseur) ; gardés une fois pour toutes.
+async fn noter_hordes(connexion: &mut sqlx::PgConnection, planete: &str, t: i64) -> Resultat<()> {
+    let ici = donnees_de(planete);
+    let hordes: Vec<(i64, String, i64, String)> = sqlx::query_as(
+        "select h.id, h.cible, h.arrivee, h.unites::text from hordes h where h.planete = $1 \
+         and h.cible like 'infra:%' and h.arrivee <= $2 and not exists \
+         (select 1 from coups_infrastructures c where c.origine = 'horde:' || h.id)",
+    )
+    .bind(planete)
+    .bind(t)
+    .fetch_all(&mut *connexion)
+    .await?;
+    for (id, cible, arrivee, unites) in hordes {
+        let Some(infra) = moteur::infrastructures::de_cible(&cible) else {
+            continue;
+        };
+        let Some(combat) = moteur::infrastructures::cible_infra(ici, infra) else {
+            continue;
+        };
+        let unites: Vec<(String, usize)> = serde_json::from_str(&unites).unwrap_or_default();
+        let degats = moteur::hordes::degats_superviseur(ici, &unites, &combat, arrivee);
+        sqlx::query(
+            "insert into coups_infrastructures (planete, infrastructure, instant, degats_pct, origine) \
+             values ($1, $2, $3, $4, $5) on conflict (origine) where origine like 'horde:%' do nothing",
+        )
+        .bind(planete)
+        .bind(infra)
+        .bind(arrivee)
+        .bind(degats)
+        .bind(format!("horde:{id}"))
+        .execute(&mut *connexion)
+        .await?;
+    }
+    Ok(())
+}
+
+/// D1166 : un soin (plaques de la Capitale, ou don d'un colon) gardé pour une infrastructure.
+pub(crate) async fn noter_soin(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    infra: &str,
+    soin: Coup,
+    origine: &str,
+    base_id: Option<uuid::Uuid>,
+) -> Resultat<()> {
+    sqlx::query(
+        "insert into coups_infrastructures (planete, infrastructure, instant, degats_pct, origine, base_id) \
+         values ($1, $2, $3, $4, $5, $6)",
+    )
+    .bind(planete)
+    .bind(infra)
+    .bind(soin.instant)
+    .bind(soin.degats_pct)
+    .bind(origine)
+    .bind(base_id)
+    .execute(&mut *connexion)
+    .await?;
+    Ok(())
+}
+
+/// L'état (en %) de chaque infrastructure attaquable de la planète à l'instant `t` (secondes).
+pub(crate) async fn etats(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    t: i64,
+) -> Resultat<BTreeMap<String, f64>> {
+    let coups = coups(&mut *connexion, planete, t).await?;
+    let d = donnees_de(planete);
+    let r = &d.capitale.ateliers_capitale.reparation;
+    Ok(moteur::infrastructures::attaquables(d)
         .map(|m| {
             let c = coups.get(&m.id).map_or(&[][..], Vec::as_slice);
-            (
-                m.id.clone(),
-                moteur::infrastructures::etat(reparation, c, t),
-            )
+            (m.id.clone(), moteur::infrastructures::etat(r, c, t))
         })
         .collect())
 }

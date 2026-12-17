@@ -703,7 +703,36 @@ pub async fn agir(
     if matches!(action, Action::LivrerBesoin { .. }) {
         base.caisse = caisse_planete(&mut transaction, &planete, true).await?;
     }
+    // D1166 : l'état des infrastructures de la planète, pour un don de plaques.
+    let reel = maintenant_ms().div_euclid(1000);
+    if matches!(action, Action::DonnerPlaquesInfra { .. }) {
+        base.infras_pct = crate::infrastructures::etats(&mut transaction, &planete, reel).await?;
+    }
     actions::jouer(&mut base, &action, instant).map_err(|refus| ErreurApi::Regle(refus.code()))?;
+    // D1166 : ses dons de plaques, posés tout de suite et inscrits au registre de l'État.
+    for don in std::mem::take(&mut base.dons_infra) {
+        let soin = moteur::superviseurs::Coup::soin(reel, don.pct);
+        crate::infrastructures::noter_soin(
+            &mut transaction,
+            &planete,
+            &don.infra,
+            soin,
+            "don",
+            Some(id),
+        )
+        .await?;
+        let ligne = moteur::trains_etat::Inscription {
+            instant: reel,
+            mouvement: moteur::registre::Mouvement::new(
+                moteur::infrastructures::PLAQUE,
+                don.plaques,
+                moteur::registre::colon(&id.to_string()),
+                format!("reparation:{}", moteur::infrastructures::cible(&don.infra)),
+                moteur::registre::Cause::Reparation,
+            ),
+        };
+        crate::trains_etat::inscrire(&mut transaction, &planete, &[ligne]).await?;
+    }
     // D1136 : la première fois sur la planète, Prem's.
     for quoi in std::mem::take(&mut base.premieres) {
         let premiere = sqlx::query(

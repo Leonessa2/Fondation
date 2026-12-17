@@ -188,13 +188,27 @@ pub(crate) async fn avancer(
         // La cible : le bastion actif qui l'attire, sinon la base la plus proche à sa portée (pas protégée par un
         // bastion, hors prise en main, sans horde déjà en route vers elle) ; D938 : très rarement, à la place de la
         // base, le Superviseur le plus proche à sa portée.
+        // D1166 (D1164 : « causé par les zergs ») : ou l'infrastructure de la Capitale la plus proche, si elle l'est plus.
         let vers_superviseur = || {
-            hordes::superviseur_a_portee(d, lieu)
-                .filter(|s| {
-                    let id = format!("superviseur:{s}");
-                    !en_route.iter().any(|(_, x)| *x == id)
-                })
-                .map(|s| (format!("superviseur:{s}"), d.carte.superviseurs[s], None))
+            let libre = |id: &str| !en_route.iter().any(|(_, x)| x == id);
+            let sup = hordes::superviseur_a_portee(d, lieu)
+                .filter(|s| libre(&format!("superviseur:{s}")))
+                .map(|s| {
+                    let p = d.carte.superviseurs[s];
+                    (
+                        format!("superviseur:{s}"),
+                        p,
+                        moteur::trajets::distance(p, lieu),
+                    )
+                });
+            let infra = hordes::infrastructure_a_portee(d, lieu)
+                .map(|(id, p, e)| (moteur::infrastructures::cible(&id), p, e))
+                .filter(|(id, _, _)| libre(id));
+            [sup, infra]
+                .into_iter()
+                .flatten()
+                .min_by(|a, b| a.2.total_cmp(&b.2))
+                .map(|(id, p, _)| (id, p, None))
         };
         let cible: Option<(String, Point, Option<Uuid>)> = match attire {
             Some(b) => Some((format!("bastion:{b}"), d.carte.bastions[b].point, None)),

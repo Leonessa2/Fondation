@@ -3,7 +3,7 @@
   // Superviseurs ») : son état, ce qu'elle fait perdre à la Capitale quand elle est abîmée, ses fortifications, et le
   // stock qu'elle vend (à part de celui de la Capitale).
   import { api } from '../../lib/api';
-  import { jeu } from '../../lib/base.svelte';
+  import { agir, jeu } from '../../lib/base.svelte';
   import { CHEMIN_INFRASTRUCTURES } from '../../lib/ecrans';
   import { nombre, poids, remplir } from '../../lib/format';
   import { IMAGES_INFRA, nomAtelier, nomInfra, nomSorteInfra } from '../../lib/infrastructures';
@@ -29,6 +29,20 @@
       .catch(() => (erreur = true));
   });
   const fiche = $derived(liste?.find((f) => f.id === id) ?? null);
+
+  // D1166 (D1164) : sa réparation ; un colon peut donner des plaques de son Entrepôt (autant qu'il en manque).
+  const rr = $derived(jeu.catalogue!.capitale.ateliers_capitale.reparation);
+  const plaques = $derived(vue.etat.entrepot.plaque ?? 0);
+  const manque = $derived(fiche ? Math.max(0, (100 - fiche.etat_pct) * rr.plaques_par_pct) : 0);
+  let don = $state(0);
+  $effect(() => {
+    don = Math.floor(Math.min(plaques, Math.ceil(manque)));
+  });
+  async function donner() {
+    if (!fiche || don <= 0) return;
+    const ok = await agir({ type: 'donner_plaques_infra', infra: fiche.id, plaques: don }, remplir(t.don_fait, { q: nombre(Math.min(don, manque)) }));
+    if (ok) liste = await api.infrastructures(jeu.planete).catch(() => liste);
+  }
 </script>
 
 <section class="infra">
@@ -73,6 +87,22 @@
           <p class="ligne"><span>{t.puissance}</span><b>{nombre(f.resume.puissance)}</b></p>
         </article>
       {/if}
+      <!-- D1166 (D1164) : la réparation, et le don de plaques d'un colon. -->
+      <article>
+        <h3>{t.reparer}</h3>
+        <p class="ligne"><span>{t.seule}</span><b>{remplir(t.par_h, { p: nombre(rr.seule_pct_h, 2) })}</b></p>
+        <p class="ligne"><span>{t.avec_plaques}</span><b>{remplir(t.par_h, { p: nombre(rr.plaques_pct_h, 1) })} · {remplir(t.plaques_par_pct, { q: nombre(rr.plaques_par_pct, 1) })}</b></p>
+        {#if f.etat_pct < 99.95}
+          <p class="note">{remplir(t.manque, { q: nombre(Math.ceil(manque)), n: nombre(plaques) })}</p>
+          <div class="don">
+            <input type="number" min="1" step="1" max={Math.floor(plaques)} bind:value={don} aria-label={t.don_quantite} />
+            <button class="btn plein" disabled={jeu.occupe || don <= 0 || plaques <= 0} onclick={() => void donner()}>{t.donner}</button>
+          </div>
+        {:else}
+          <p class="ok">{t.rien_a_reparer}</p>
+        {/if}
+        <p class="note">{t.reparer_aide}</p>
+      </article>
       <article>
         <h3>{t.stock}</h3>
         {#if f.articles.length === 0}
@@ -91,6 +121,20 @@
 </section>
 
 <style>
+  .don {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .don input {
+    width: 96px;
+    min-height: 36px;
+    padding: 4px 8px;
+    border: 1px solid rgba(120, 190, 255, 0.25);
+    background: rgba(4, 10, 22, 0.74);
+    color: #e8f3ff;
+    font: 14px var(--mono);
+  }
   .infra {
     display: flex;
     flex-direction: column;

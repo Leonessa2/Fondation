@@ -430,6 +430,36 @@ pub(crate) async fn synchroniser(
         }
         crate::trains_etat::inscrire(&mut *connexion, planete, &lignes).await?;
     }
+    // D1166 (D1164) : la Capitale pose ses plaques sur ses infrastructures abîmées, en gardant de quoi servir le front.
+    {
+        let t = maintenant_ms().div_euclid(1000);
+        let mut coups_infra = crate::infrastructures::coups(&mut *connexion, planete, t).await?;
+        let r = &d.capitale.ateliers_capitale.reparation;
+        let garde = moteur::capitale_production::reserves(
+            d,
+            &res.production.capitale.besoins,
+            res.production.capitale.reserve_h,
+        )
+        .get(moteur::infrastructures::PLAQUE)
+        .copied()
+        .unwrap_or(0.0)
+            * r.garde_pct
+            / 100.0;
+        let (soins, lignes) =
+            moteur::trains_etat::reparer_infrastructures(d, &mut res, &mut coups_infra, garde, t);
+        for (id, soin) in soins {
+            crate::infrastructures::noter_soin(
+                &mut *connexion,
+                planete,
+                &id,
+                soin,
+                "plaques",
+                None,
+            )
+            .await?;
+        }
+        crate::trains_etat::inscrire(&mut *connexion, planete, &lignes).await?;
+    }
     // D954 : un Superviseur sans ligne ouverte (75 % de dégâts ou plus, D953) ne fait plus passer les trains de la
     // Capitale non plus ; une Métropole ou la Capitale, seulement hors service.
     let rl = &d.ligues.lignes;

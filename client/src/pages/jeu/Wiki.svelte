@@ -1348,9 +1348,19 @@
       <b>Les infrastructures</b> (D1157) : sur la carte, des mines, une raffinerie pétrolière, une usine de munitions et des habitations
       ne livrent pas la Capitale : leur <b>état</b> règle la productivité de ses ateliers. Chacune ôte
       {c.capitale.ateliers_capitale.infrastructure.map((r) => `${nomSorteInfra(r.sorte).toLowerCase()} : ${nombre(r.part_pct)} % ${r.ateliers.length ? `à ${r.ateliers.map(nomAtelier).join(', ')}` : 'à la population (à venir)'}`).join(' ; ')} (pour une infrastructure tombée),
-      en proportion de ses dégâts, le temps qu’elle se répare. Toutes sont <b>fortifiées</b> (niveau {nombre(40)}, même système que les
+      en proportion de ses dégâts (deux du même genre se cumulent). Toutes sont <b>fortifiées</b> (niveau {nombre(40)}, même système que les
       Superviseurs) : une flotte ennemie peut les attaquer pour déstabiliser la planète. Chacune vend ce qu’elle produit sur <b>son propre
       stock</b>, à part de celui de la Capitale. La colonne de gauche a une vignette « Infra. » : leur liste, puis la fiche de chacune.
+    </p>
+    <p class="note">
+      <b>Dégâts et réparation</b> (D1164, D1166) : une infrastructure est abîmée par les flottes d’autres planètes, par les <b>hordes de
+      l’Essaim</b> (une horde qui viserait une base frappe parfois, à la place, le Superviseur ou l’infrastructure le plus proche) et par les
+      <b>événements de la planète</b> qui la couvrent ({c.capitale.ateliers_capitale.reparation.evenements.map((e) => (textes.jeu.planete.dangers as Record<string, { nom: string }>)[e]?.nom ?? e).join(', ').toLowerCase()}) :
+      {nombre(c.capitale.ateliers_capitale.reparation.evenement_pct_h)} % par heure. Elle se répare <b>seule, très lentement</b>
+      ({nombre(c.capitale.ateliers_capitale.reparation.seule_pct_h, 2)} % par heure) ; avec des <b>plaques</b>, bien plus vite
+      ({nombre(c.capitale.ateliers_capitale.reparation.plaques_pct_h)} % par heure, {nombre(c.capitale.ateliers_capitale.reparation.plaques_par_pct)} plaques par point).
+      La Capitale y pose les siennes en gardant {nombre(c.capitale.ateliers_capitale.reparation.garde_pct)} % de sa réserve visée pour le front ;
+      un colon peut en donner de son Entrepôt depuis la fiche de l’infrastructure (posées tout de suite, autant qu’il en manque, inscrites au registre de l’État).
     </p>
     <p class="note">
       <b>Acheminement</b> (D1155, D1158) : toutes les {duree(c.front.logistique.lot_toutes_s)}, la Capitale prépare un lot pour chaque bastion en service
