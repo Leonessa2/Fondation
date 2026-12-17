@@ -70,7 +70,7 @@
   const sec = $derived(aSecDans(b, numero));
   const service = $derived(enService(vue, numero));
   const sup = $derived(fiche ? superviseurProche(fiche.point as [number, number]) : null);
-  // D864 : la route des lots de la Capitale, sans panne : « la Capitale, Hautbourg, le Superviseur 4… ».
+  // D864, D1155 : la route des trains d'État de la Capitale, sans panne : « la Capitale, le Superviseur 2, le Superviseur 4… ».
   const chaine = $derived(fiche ? routeLot('capitale', fiche.point as [number, number]).map(nomStructure).join(', ') : '');
   const puise = $derived(puiseH(b, numero));
   const fourni = $derived(fourniH(b, numero));
@@ -362,10 +362,10 @@
           {#each front.convois as c (`${c.pseudo}-${c.arrivee}`)}
             <p class="lot" class:moi={c.moi}>{remplir(t.convoi, { pseudo: c.moi ? remplir(t.toi, { pseudo: c.pseudo }) : c.pseudo, poids: poids(c.kg), temps: duree(Math.max(0, c.arrivee - instant)) })}</p>
           {/each}
-          <!-- D864 : les lots de la Capitale et des colons, de Superviseur en Superviseur ; coincés en rouge. -->
+          <!-- D864, D1155 : les envois de la Capitale et des colons, dans les trains d'État de gare en gare ; coincés en rouge. -->
           {#each front.lots as l, i (i)}
             {@const qui = l.pseudo ? (l.moi ? remplir(t.toi, { pseudo: l.pseudo }) : l.pseudo) : t.lot_capitale}
-            <p class="lot" class:moi={l.moi} class:rouge={l.coince}>{remplir(l.coince ? t.lot_coince : t.lot, { qui, poids: poids(l.kg), noeud: nomStructure(l.noeud), temps: duree(Math.max(0, l.arrivee - instant)) })}</p>
+            <p class="lot" class:moi={l.moi} class:rouge={l.coince}>{remplir(l.coince ? t.lot_coince : l.train != null ? t.lot_train : t.lot, { qui, poids: poids(l.kg), noeud: nomStructure(l.noeud), n: l.train ?? 0, temps: duree(Math.max(0, l.arrivee - instant)) })}</p>
           {/each}
         {/if}
       </section>

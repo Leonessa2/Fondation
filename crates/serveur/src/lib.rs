@@ -31,6 +31,7 @@ pub mod securite;
 pub mod soutiens;
 pub mod superviseurs;
 pub mod tchat;
+pub mod trains_etat;
 pub mod vers;
 
 use std::time::Duration;

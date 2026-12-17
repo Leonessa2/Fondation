@@ -402,12 +402,12 @@
       Le service public ne paie pas.
     </p>
     <p class="note">
-      <b>Les trains de la Capitale</b> (D954) : les lots qu’elle envoie à ses bastions, de Superviseur en Superviseur,
-      roulent dans ses trains. Chacun prend une ligne de sa réserve au Superviseur qu’il quitte et à celui qu’il rejoint ;
-      ces lignes-là manquent alors aux joueurs. Ils ne paient pas de péage. Un Superviseur sans ligne ouverte (75 % de
+      <b>Les trains de la Capitale</b> (D954, D1155) : ce sont les trains d’État. Chacun prend une ligne à chaque Superviseur de sa
+      route, de son chargement à son arrivée ; il attend qu’elles soient libres, et les deux de la réserve de la Capitale lui
+      reviennent d’abord : ces lignes-là manquent alors aux joueurs. Ils ne paient pas de péage et ne brûlent pas de carburant. Un Superviseur sans ligne ouverte (75 % de
       dégâts ou plus) bloque aussi ses trains : saboter les Superviseurs coupe le ravitaillement des bastions. Depuis D958,
-      les autres planètes les voient et les pillent comme ceux des Logistic (deux tourelles par train) ; pillé, le lot
-      n’arrive jamais au bastion. D961 : leurs étapes durent le temps d’un train entre les deux gares.
+      les autres planètes les voient et les pillent comme ceux des Logistic (deux tourelles par train) ; pillé, le train perd toute
+      sa cargaison (inscrite au registre) et finit son trajet à vide. D961 : chaque tronçon dure le temps d’un train entre les deux gares.
     </p>
     <p class="note">
       <b>Le train ravitaille le front</b> (D946) : depuis le Quai, un Logistic charge munitions, carburant et plaques de son
@@ -1280,6 +1280,11 @@
         extrait tout son débit ; le suivant n’en extrait que {pourcent(c.capitale.mine_stock.robots.rendement_surplus * 100)}, puis plus rien
         au-delà de {c.capitale.mine_stock.robots.max_par_poste}. Ce que paient les colons va au <b>Trésor</b> de la planète, et chaque
         mouvement (extraction, achat) est inscrit au registre de l’État.
+        D1155 : des <b>robots d’État de plus</b> ({c.capitale.mine_stock.robots.robots_etat} par mine aujourd’hui, aux mêmes postes, la
+        saturation comprise) extraient pour la Capitale, au-delà de la réserve des colons, jusqu’à
+        {nombre(c.capitale.mine_stock.robots.stock_etat_max_kg)} kg par mine. Quand ce stock d’État remplit les wagons d’un train
+        ({nombre(c.front.logistique.trains.minerai_depart_kg)} kg), un train d’État vient le chercher à la gare du Superviseur de la mine et
+        le porte à la Capitale. Il n’y en a pas encore : la Capitale ne consomme pas de roche avant de fabriquer elle-même (à venir).
       {/if}
     </p>
     <p class="note">
@@ -1316,12 +1321,16 @@
       c’est le délestage. La page « Usines » de la Capitale montre, pour chaque bâtiment, ce qui part au front et ce qui part aux abonnés.
     </p>
     <p class="note">
-      <b>Acheminement</b> : toutes les {duree(c.front.logistique.lot_toutes_s)}, la Capitale envoie un lot à chaque bastion en service. Il passe
-      par la <b>Métropole</b> la plus proche du bastion, puis de <b>Superviseur en Superviseur</b> : chacun l’envoie au Superviseur le plus
-      proche parmi ceux plus près du bastion, sauf s’il en est à moins de {nombre(c.front.logistique.portee_u)} u, auquel cas il le livre
-      lui-même. Relayer un lot prend {duree(c.front.logistique.relais_s)}, le livrer {duree(c.front.logistique.livraison_s)} ; un Superviseur traite un lot
-      à la fois (la Capitale et les Métropoles les font tous partir ensemble). Un Superviseur porte au plus {c.front.logistique.capacite_lots} lots. <b>En panne</b>, il garde ceux qu’il a et n’en reçoit plus,
-      le temps des réparations : le bastion qui les attend est coupé. Les dépôts des colons au Superviseur font le même chemin.
+      <b>Acheminement</b> (D1155) : toutes les {duree(c.front.logistique.lot_toutes_s)}, la Capitale prépare un lot pour chaque bastion en service.
+      Ses <b>trains d’État</b> le portent : {c.front.logistique.trains.nombre} trains par planète, chacun avec une locomotive et
+      {c.ligues.train.wagons_max} wagons de {nombre(c.ligues.train.wagon_kg)} kg. Un train libre vient au quai où un lot attend, charge en
+      {duree(c.front.logistique.trains.chargement_s)} tout ce qui va à la même gare (tant que ses wagons le tiennent), puis roule de gare en gare
+      par la <b>route des courses</b> (le plus court chemin de tronçons d’au plus {nombre(c.ligues.lignes.portee_u)} u, par les Superviseurs
+      ouverts). Il décharge à la <b>gare du bastion</b> : celle du Superviseur le plus proche. Les gares sont des <b>entrepôts de transit</b> :
+      chacune tient au plus {c.front.logistique.capacite_lots} lots (à quai ou en route vers elle, selon le niveau de sa Gare) et livre le bastion de
+      sa région par convoi, un lot à la fois ({duree(c.front.logistique.livraison_s)} au moins). <b>En panne</b>, une gare garde ses lots, le temps des
+      réparations : le bastion qui les attend est coupé. Les dépôts des colons à une gare attendent un train de la même façon.
+      Chaque chargement, passage en gare, déchargement, livraison et pillage est inscrit au <b>registre de l’État</b>.
     </p>
 
     <h3 id="wiki-distribution">Superviseurs et Bastions (D888)</h3>

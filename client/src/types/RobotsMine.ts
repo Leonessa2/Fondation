@@ -11,4 +11,14 @@ export type RobotsMine = {
 /**
  * Les robots d'État au travail dans chaque mine.
  */
-robots: number, postes: number, optimal_par_poste: number, max_par_poste: number, robot_kg_h: number, rendement_surplus: number, };
+robots: number, postes: number, optimal_par_poste: number, max_par_poste: number, robot_kg_h: number, rendement_surplus: number, 
+/**
+ * D1155 : les robots d'État de plus qui extraient pour la Capitale (ses trains de minerai), aux mêmes postes. Leur
+ * part ([`RobotsMine::production_etat_kg_h`]) va au stock de l'État de la mine, au-delà de la réserve des colons.
+ * 0 tant que la Capitale ne consomme rien (lot T3).
+ */
+robots_etat: number, 
+/**
+ * D1155 : le stock de l'État que tient une mine au plus (kg) ; plein, ses robots d'État s'arrêtent.
+ */
+stock_etat_max_kg: number, };

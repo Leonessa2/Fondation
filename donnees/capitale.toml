@@ -437,6 +437,11 @@ optimal_par_poste = 2
 max_par_poste = 3
 robot_kg_h = 400.0
 rendement_surplus = 0.5
+# D1155 (lot T2) : les robots d'État de plus, qui extraient pour la Capitale aux mêmes postes (saturation comprise). Leur
+# roche va au stock de l'État de la mine (jusqu'à stock_etat_max_kg), que ses trains emportent à la Capitale. 0 tant que la
+# Capitale n'en consomme pas (lot T3). PROVISOIRE (Q-K245).
+robots_etat = 0
+stock_etat_max_kg = 320000.0
 
 # D1107 : les autres roches brutes sont retirées ; en attendant que Jonathan les réintègre, chaque mine vend la roche brute,
 # à un prix différent. PROVISOIRE (Q-K198).

@@ -122,41 +122,38 @@ pub async fn trains(
             poids_kg,
         });
     }
-    // D958 : les trains de la Capitale, en route d'un nœud à l'autre de l'acheminement.
-    let texte: Option<String> =
-        sqlx::query_scalar("select etat::text from logistique where planete = $1")
-            .bind(&planete)
-            .fetch_optional(&mut *connexion)
-            .await?;
-    if let Some(log) =
-        texte.and_then(|t| serde_json::from_str::<moteur::logistique::Logistique>(&t).ok())
-    {
-        for lot in log
-            .lots
-            .iter()
-            .filter(|l| l.pille_le.is_none() && l.fini_le.is_some_and(|f| f > maintenant))
-        {
-            let Some((train, contenu)) = moteur::pillages::train_capitale(ici, lot) else {
-                continue;
-            };
-            let vers = lot.vers.clone().unwrap_or_default();
-            trains.push(TrainVu {
-                course: format!("{CAPITALE}{}", lot.id),
-                logistic: "Capitale".into(),
-                de: lot.noeud.clone(),
-                vers: if vers == moteur::logistique::LIVRER {
-                    format!("bastion:{}", lot.bastion)
-                } else {
-                    vers
-                },
-                point_de: train.de,
-                point_vers: train.vers,
-                depart: train.depart,
-                arrivee: train.arrivee,
-                tourelles: train.tourelles.len(),
-                poids_kg: contenu.iter().map(|(o, q)| q * ici.poids_kg(o)).sum(),
-            });
+    // D958, D1155 : les trains d'État chargés, sur le tronçon qu'ils roulent.
+    let reseau = crate::trains_etat::lire(&mut connexion, &planete, maintenant, false).await?;
+    for t in &reseau.trains {
+        let Some(j) = t.trajet.as_ref().filter(|j| j.pille_le.is_none()) else {
+            continue;
+        };
+        let Some((train, contenu)) = moteur::pillages::train_etat(ici, &reseau, t.id, maintenant)
+        else {
+            continue;
+        };
+        if contenu.is_empty() {
+            continue;
         }
+        let i = j.heures.iter().rposition(|&h| h <= maintenant).unwrap_or(0);
+        let etape = |k: usize| {
+            j.etapes
+                .get(k)
+                .map(|e| moteur::trains_etat::structure(e))
+                .unwrap_or_default()
+        };
+        trains.push(TrainVu {
+            course: format!("{CAPITALE}{}", t.id),
+            logistic: "Capitale".into(),
+            de: etape(i),
+            vers: etape(i + 1),
+            point_de: train.de,
+            point_vers: train.vers,
+            depart: train.depart,
+            arrivee: train.arrivee,
+            tourelles: train.tourelles.len(),
+            poids_kg: contenu.iter().map(|(o, q)| q * ici.poids_kg(o)).sum(),
+        });
     }
     // D960 : les convois des colons : une flotte qui porte un colis à la gare, en route.
     type Convoi = (Uuid, Uuid, i32, String, String);
@@ -374,8 +371,8 @@ fn route_gare(base: &moteur::etat::EtatBase, numero: usize) -> String {
 /// D958 : le préfixe d'un train de la Capitale dans `TrainVu::course` et `DemandePillage::course`.
 const CAPITALE: &str = "capitale:";
 
-/// D958 : une flotte en escale pille un train de la Capitale (un lot de l'acheminement en route). L'acheminement de la
-/// planète et la base du pilleur sont verrouillés ; pillé, le lot disparaît à la rencontre et le bastion ne le reçoit pas.
+/// D958 : une flotte en escale pille un train de la Capitale. D1155 : un train d'État en route ; le réseau de la planète
+/// et la base du pilleur sont verrouillés ; pillé, le train perd sa cargaison à la rencontre (inscrite au registre).
 async fn piller_capitale(
     etat: &Etat,
     connecte: &Connecte,
@@ -418,23 +415,16 @@ async fn piller_capitale(
     if planete == moi.2 {
         return Err(regle(Refus::PasSurPlace));
     }
-    let texte: Option<String> =
-        sqlx::query_scalar("select etat::text from logistique where planete = $1 for update")
-            .bind(&planete)
-            .fetch_optional(&mut *transaction)
-            .await?;
-    let mut log: moteur::logistique::Logistique = texte
-        .and_then(|t| serde_json::from_str(&t).ok())
-        .ok_or_else(|| regle(Refus::CoursePrise))?;
+    let mut reseau = crate::trains_etat::lire(&mut transaction, &planete, instant, true).await?;
     let ici = donnees_de(&planete);
-    let k = log
-        .lots
+    let id = u32::try_from(lot_id).map_err(|_| regle(Refus::CoursePrise))?;
+    let k = reseau
+        .trains
         .iter()
-        .position(|l| {
-            l.id == lot_id && l.pille_le.is_none() && l.fini_le.is_some_and(|f| f > instant)
-        })
+        .position(|t| t.id == id && t.trajet.as_ref().is_some_and(|j| j.pille_le.is_none()))
         .ok_or_else(|| regle(Refus::CoursePrise))?;
-    let (train, contenu) = moteur::pillages::train_capitale(ici, &log.lots[k])
+    let (train, contenu) = moteur::pillages::train_etat(ici, &reseau, id, instant)
+        .filter(|(_, c)| !c.is_empty())
         .ok_or_else(|| regle(Refus::CoursePrise))?;
     let d = base.donnees();
     let issue = moteur::pillages::partir(
@@ -450,12 +440,10 @@ async fn piller_capitale(
     )
     .map_err(regle)?;
     if issue.pille {
-        log.lots[k].pille_le = Some(issue.rencontre);
-        sqlx::query("update logistique set etat = $2::jsonb where planete = $1")
-            .bind(&planete)
-            .bind(serde_json::to_string(&log).unwrap_or_default())
-            .execute(&mut *transaction)
-            .await?;
+        if let Some(j) = reseau.trains[k].trajet.as_mut() {
+            j.pille_le = Some(issue.rencontre);
+        }
+        crate::trains_etat::ecrire(&mut transaction, &planete, &reseau).await?;
     }
     let butin_kg = base
         .flottes
@@ -1022,26 +1010,19 @@ pub async fn intercepter(
                 enregistrer(&mut transaction, l.0, &base_convoi).await?;
             }
         }
-        // D958 : le train de la Capitale garde son lot.
-        if let Some(l) = lot.and_then(|l| u64::try_from(l).ok()) {
-            let texte: Option<String> = sqlx::query_scalar(
-                "select etat::text from logistique where planete = $1 for update",
-            )
-            .bind(&moi.3)
-            .fetch_optional(&mut *transaction)
-            .await?;
-            if let Some(mut log) =
-                texte.and_then(|t| serde_json::from_str::<moteur::logistique::Logistique>(&t).ok())
+        // D958, D1155 : le train d'État garde sa cargaison.
+        if let Some(l) = lot.and_then(|l| u32::try_from(l).ok()) {
+            let mut reseau =
+                crate::trains_etat::lire(&mut transaction, &moi.3, quand, true).await?;
+            for j in reseau
+                .trains
+                .iter_mut()
+                .filter(|x| x.id == l)
+                .filter_map(|x| x.trajet.as_mut())
             {
-                for x in log.lots.iter_mut().filter(|x| x.id == l) {
-                    x.pille_le = None;
-                }
-                sqlx::query("update logistique set etat = $2::jsonb where planete = $1")
-                    .bind(&moi.3)
-                    .bind(serde_json::to_string(&log).unwrap_or_default())
-                    .execute(&mut *transaction)
-                    .await?;
+                j.pille_le = None;
             }
+            crate::trains_etat::ecrire(&mut transaction, &moi.3, &reseau).await?;
         }
     }
     sqlx::query(

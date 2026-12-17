@@ -103,9 +103,10 @@
       .filter(({ b }) => superviseurProche(b.point as Point)?.numero === numero)
       .map(({ rang }) => rang),
   );
-  /** Les lots chez lui (D864) : en attente ou en cours de relais, vers quel bastion. */
+  /** Les envois à quai dans sa gare (D864, D1155 : un entrepôt de transit) : en attente d'un train ou de son convoi, vers
+   *  quel bastion. Ceux à bord d'un train parti d'ici n'y sont plus. */
   const lots = $derived(
-    front.flatMap((f) => f.lots.filter((l) => l.noeud === id).map((l): [number, LotFront] => [f.bastion, l])),
+    front.flatMap((f) => f.lots.filter((l) => l.noeud === id && l.train == null).map((l): [number, LotFront] => [f.bastion, l])),
   );
   const kgTransit = $derived(lots.reduce((s, [, l]) => s + l.kg, 0));
   // D937 : sa Gare, sa Douane, son Globe et son Radar ont le niveau de sa région.

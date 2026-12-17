@@ -486,10 +486,11 @@ pub fn acheminement(
     (tonnes * ku * tarif - 1e-9).ceil().max(0.0) as i64
 }
 
-/// L'heure d'arrivée prévue au bastion d'un dépôt fait au Superviseur `superviseur` à `instant` (D864) : de relais
-/// en relais, sans panne ni bouchon (le serveur fait voyager le lot pour de vrai).
+/// L'heure d'arrivée prévue au bastion d'un dépôt fait au Superviseur `superviseur` à `instant` (D864) : D1155, par
+/// un train d'État jusqu'à la gare du bastion, puis son convoi, sans panne ni attente (le serveur le fait voyager pour
+/// de vrai).
 pub fn arrivee_depot(d: &Donnees, superviseur: usize, bastion: Point, instant: i64) -> i64 {
-    instant + crate::logistique::duree_route(d, &crate::superviseurs::cible(superviseur), bastion)
+    instant + crate::trains_etat::duree_estimee(d, &crate::registre::gare(superviseur), bastion)
 }
 
 /// D891 : les règles du front de la planète du colon, les bâtiments de ses bastions au niveau de leurs chantiers.

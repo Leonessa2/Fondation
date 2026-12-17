@@ -44,16 +44,9 @@ pub(crate) async fn lire(
     let r = &d.ligues.lignes;
     let niveaux = crate::front::niveaux_chantiers(&mut *c, planete).await?;
     let etats = crate::superviseurs::etats(&mut *c, planete, t).await?;
-    // D954 : les trains de la Capitale (ses lots en route) prennent sa réserve.
-    let texte: Option<String> =
-        sqlx::query_scalar("select etat::text from logistique where planete = $1")
-            .bind(planete)
-            .fetch_optional(&mut *c)
-            .await?;
-    let capitale = texte
-        .and_then(|t| serde_json::from_str::<moteur::logistique::Logistique>(&t).ok())
-        .map(|log| moteur::lignes::trains_capitale(&log, t))
-        .unwrap_or_default();
+    // D954, D1155 : les trains d'État en route prennent la réserve de la Capitale.
+    let reseau = crate::trains_etat::lire(&mut *c, planete, t, false).await?;
+    let capitale = moteur::lignes::trains_capitale(&reseau, t);
     let mut e = EtatLignes {
         totales: Vec::new(),
         ouvertes: Vec::new(),

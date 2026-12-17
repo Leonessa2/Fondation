@@ -10,6 +10,7 @@ import type { VueBase } from '../types/VueBase';
 import { jeu } from './base.svelte';
 import { ecart, type Point } from './carte';
 import { regionDe } from './regions';
+import { JEU_PAR_REEL } from './format';
 
 /** La couleur d'un bastion (maquette, planche 1) : tenu, faible, à sec ; infecté (D862) ; nettoyé, en ruine à
  *  rebâtir ; un repli en réserve. */
@@ -87,7 +88,7 @@ export function puiseH(b: EtatBastion, rang?: number): [number, number] {
   return [0, r.carburant_kg_h * part];
 }
 
-/** Ce que la Capitale lui envoie par heure (munitions, carburant), en lots de Superviseur en Superviseur (D864), la
+/** Ce que la Capitale lui envoie par heure (munitions, carburant), par ses trains d'État de gare en gare (D864, D1155), la
  *  chaîne tenant. Ils arrivent dans le dépôt, d'où il puise. D1114 : les munitions, au plus, et seulement ce qui manque
  *  après un combat. */
 export function fourniH(b: EtatBastion, rang?: number): [number, number] {
@@ -231,41 +232,82 @@ export function pointNoeud(id: string): Point | null {
   return null;
 }
 
-function suivant(noeud: string, bastion: Point): string | null {
-  const carte = jeu.catalogue!.carte;
-  const ici = pointNoeud(noeud);
-  if (!ici) return null;
-  const reste = loin(ici, bastion);
-  if (noeud !== 'capitale' && reste <= regles().logistique.portee_u) return 'bastion';
-  if (noeud === 'capitale') {
-    const villes = Object.entries(carte.villes as Record<string, Point>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-    villes.sort((a, b) => loin(a[1], bastion) - loin(b[1], bastion));
-    return villes.length ? `metropole:${villes[0][0]}` : null;
-  }
-  const proches = (carte.superviseurs as Point[])
-    .map((p, rang) => ({ rang, p }))
-    .filter((s) => loin(s.p, bastion) < reste - 1e-6)
-    .map((s) => ({ rang: s.rang, d: loin(ici, s.p) }));
-  if (proches.length === 0) return 'bastion';
-  proches.sort((a, b) => a.d - b.d);
-  return `superviseur:${proches[0].rang}`;
+/** D1155 : la gare qui livre un bastion, celle du Superviseur le plus proche (la Capitale s'il n'y en a pas). */
+export function gareDuBastion(bastion: Point): string {
+  const sups = jeu.catalogue!.carte.superviseurs as Point[];
+  let mieux = -1;
+  let d = Infinity;
+  sups.forEach((p, rang) => {
+    const l = loin(p, bastion);
+    if (l < d) {
+      d = l;
+      mieux = rang;
+    }
+  });
+  return mieux < 0 ? 'capitale' : `superviseur:${mieux}`;
 }
 
-/** Les nœuds que traverse un lot parti de `depuis`, `depuis` compris (sans panne ni bouchon). */
+/** D961, D1155 : le temps du train d'État entre deux points (s), au moins `plancher`. */
+function dureeTrain(a: Point, b: Point, plancher: number): number {
+  const c = jeu.catalogue!;
+  const t = c.ligues.train;
+  const uS = (t.vitesse_kmh * JEU_PAR_REEL) / c.flottes.regles.km_par_u / 3600;
+  return Math.max(plancher, uS > 0 ? Math.ceil((loin(a, b) * t.detour) / uS) : 0);
+}
+
+/** D1155 : les gares que traverse le train d'État d'un envoi déposé à `depuis` (`capitale`, `superviseur:N`), jusqu'à
+ *  celle qui livre le bastion, `depuis` compris : la route des courses (D953), le plus court chemin de tronçons d'au
+ *  plus `portee_u`, sans panne. Même calcul que `trains_etat::route_estimee` du moteur. */
 export function routeLot(depuis: string, bastion: Point): string[] {
-  const chemin = [depuis];
-  while (chemin.length < 64) {
-    const n = suivant(chemin[chemin.length - 1], bastion);
-    if (n === null || n === 'bastion' || chemin.includes(n)) break;
-    chemin.push(n);
+  const vers = gareDuBastion(bastion);
+  const pa = pointNoeud(depuis);
+  const pb = pointNoeud(vers);
+  if (depuis === vers || !pa || !pb) return [depuis];
+  const portee = jeu.catalogue!.ligues.lignes.portee_u;
+  const noeuds: Array<{ id: string; p: Point }> = [
+    { id: depuis, p: pa },
+    { id: vers, p: pb },
+  ];
+  (jeu.catalogue!.carte.superviseurs as Point[]).forEach((p, rang) => {
+    const id = `superviseur:${rang}`;
+    if (id !== depuis && id !== vers) noeuds.push({ id, p });
+  });
+  const dist = noeuds.map(() => Infinity);
+  const avant = noeuds.map(() => -1);
+  const fait = noeuds.map(() => false);
+  dist[0] = 0;
+  for (;;) {
+    let u = -1;
+    for (let i = 0; i < noeuds.length; i++) if (!fait[i] && isFinite(dist[i]) && (u < 0 || dist[i] < dist[u])) u = i;
+    if (u < 0) return [depuis, vers];
+    if (u === 1) break;
+    fait[u] = true;
+    for (let v = 0; v < noeuds.length; v++) {
+      const l = loin(noeuds[u].p, noeuds[v].p);
+      if (!fait[v] && l <= portee && dist[u] + l < dist[v]) {
+        dist[v] = dist[u] + l;
+        avant[v] = u;
+      }
+    }
   }
-  return chemin;
+  const chemin = [1];
+  while (chemin[chemin.length - 1] !== 0) chemin.push(avant[chemin[chemin.length - 1]]);
+  return chemin.reverse().map((i) => noeuds[i].id);
 }
 
-/** Le temps qu'il faut à un lot parti de `depuis` pour arriver au bastion : un relais par étape, puis la livraison. */
+/** D1155 : le temps qu'il faut à un envoi déposé à `depuis` pour arriver au bastion : son train (chargement compris) de
+ *  gare en gare, puis le convoi de la gare du bastion. */
 export function dureeLot(depuis: string, bastion: Point): number {
   const l = regles().logistique;
-  return (routeLot(depuis, bastion).length - 1) * l.relais_s + l.livraison_s;
+  const route = routeLot(depuis, bastion);
+  let total = route.length > 1 ? l.trains.chargement_s : 0;
+  for (let i = 1; i < route.length; i++) {
+    const a = pointNoeud(route[i - 1]);
+    const b = pointNoeud(route[i]);
+    total += a && b ? dureeTrain(a, b, l.relais_s) : l.relais_s;
+  }
+  const gare = pointNoeud(route[route.length - 1]);
+  return total + (gare ? dureeTrain(gare, bastion, l.livraison_s) : l.livraison_s);
 }
 
 /** Le Superviseur le plus proche d'un point, et son numéro (à partir de 0). */

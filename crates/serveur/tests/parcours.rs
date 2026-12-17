@@ -1230,6 +1230,8 @@ async fn la_bourse_de_fret_et_le_train_logistic(base: PgPool) {
             etat.ligue = Some(Ligue::Logistic);
             etat.ajouter("locomotive", 1.0);
             etat.ajouter("wagon", 2.0);
+            // D1152 : le train d'un Logistic brûle son carburant, pris à l'Entrepôt.
+            etat.ajouter("carburant", 2_000.0);
             etat.ajouter("munitions", 500.0);
         } else {
             etat.ajouter("munitions", 300.0);
@@ -3722,7 +3724,7 @@ async fn la_capitale_partage_sa_production(base: PgPool) {
     let tom = banc.joueur_confirme("tom@exemple.fr", "Tom", MDP).await;
     let lu = banc.appel(Method::GET, "/api/base", None, Some(&tom)).await;
     assert_eq!(lu.statut, StatusCode::OK, "{:?}", lu.corps);
-    let n: (i64,) = sqlx::query_as("select count(*) from logistique where planete = 'teide'")
+    let n: (i64,) = sqlx::query_as("select count(*) from etat_trains where planete = 'teide'")
         .fetch_one(&base)
         .await
         .unwrap();
@@ -4248,6 +4250,8 @@ async fn les_courses_de_gare_en_gare(base: PgPool) {
             etat.ligue = Some(Ligue::Logistic);
             etat.ajouter("locomotive", 1.0);
             etat.ajouter("wagon", 2.0);
+            // D1152 : le train d'un Logistic brûle son carburant, pris à l'Entrepôt.
+            etat.ajouter("carburant", 2_000.0);
         }
         sqlx::query("update bases set etat = $2::jsonb where id = $1")
             .bind(id)
@@ -4672,6 +4676,8 @@ async fn un_train_pille_par_une_autre_planete(base: PgPool) {
             e.ajouter("chassis_train", 1.0);
             e.ajouter("moteur_rail", 1.0);
             e.ajouter("wagon", 1.0);
+            // D1152 : le train d'un Logistic brûle son carburant, pris à l'Entrepôt.
+            e.ajouter("carburant", 2_000.0);
             e.ajouter("munitions", 10.0);
         }),
     )
@@ -4964,6 +4970,8 @@ async fn les_lignes_des_superviseurs(base: PgPool) {
             etat.ajouter("chassis_train", 1.0);
             etat.ajouter("moteur_rail", 1.0);
             etat.ajouter("wagon", 1.0);
+            // D1152 : le train d'un Logistic brûle son carburant, pris à l'Entrepôt.
+            etat.ajouter("carburant", 2_000.0);
         }
         sqlx::query("update bases set etat = $2::jsonb where id = $1")
             .bind(id)
@@ -5107,16 +5115,26 @@ async fn les_lignes_des_superviseurs(base: PgPool) {
             >= u64::from(rl.lignes_base)
     );
 
-    // D954 : un train de la Capitale (un lot en route) quittant ce Superviseur y prend une ligne de sa réserve.
-    let mut log = moteur::logistique::Logistique::default();
-    log.deposer(depart.clone(), 0, 100.0, 0.0, 0.0, None, 0);
-    log.lots[0].vers = Some("capitale".into());
-    log.lots[0].fini_le = Some(i64::MAX / 2);
+    // D954, D1155 : un train d'État quittant ce Superviseur y prend une ligne de la réserve de la Capitale.
+    let mut reseau = moteur::trains_etat::ReseauEtat::neuf(
+        &moteur::donnees::donnees_de("teide").front.logistique,
+        0,
+    );
+    reseau.prochain_envoi = i64::MAX / 4;
+    reseau.trains[0].gare = moteur::registre::gare(rang);
+    reseau.trains[0].trajet = Some(moteur::trains_etat::Trajet {
+        etapes: vec![moteur::registre::gare(rang), "capitale".into()],
+        heures: vec![0, i64::MAX / 2],
+        charge_le: 0,
+        passe: 0,
+        vide: false,
+        pille_le: None,
+    });
     sqlx::query(
-        "insert into logistique (planete, etat) values ('teide', $1::jsonb) \
+        "insert into etat_trains (planete, etat) values ('teide', $1::jsonb) \
          on conflict (planete) do update set etat = excluded.etat",
     )
-    .bind(serde_json::to_string(&log).unwrap())
+    .bind(serde_json::to_string(&reseau).unwrap())
     .execute(&base)
     .await
     .unwrap();
@@ -5134,7 +5152,7 @@ async fn les_lignes_des_superviseurs(base: PgPool) {
         .await;
     assert_eq!(avec_capitale.corps["superviseurs"][rang]["capitale"], 1);
     assert_eq!(avec_capitale.corps["superviseurs"][rang]["prises"], 1);
-    sqlx::query("delete from logistique")
+    sqlx::query("delete from etat_trains")
         .execute(&base)
         .await
         .unwrap();
@@ -5309,6 +5327,8 @@ async fn la_planete_du_train_intercepte_le_pilleur(base: PgPool) {
             e.ajouter("chassis_train", 1.0);
             e.ajouter("moteur_rail", 1.0);
             e.ajouter("wagon", 1.0);
+            // D1152 : le train d'un Logistic brûle son carburant, pris à l'Entrepôt.
+            e.ajouter("carburant", 2_000.0);
             e.ajouter("munitions", 10.0);
         }),
     )
@@ -5618,33 +5638,40 @@ async fn un_train_de_la_capitale_se_pille(base: PgPool) {
         .execute(&base)
         .await
         .unwrap();
-    // Un train de la Capitale quitte la Métropole de Port Sélène pour une longue étape (allongée pour le test).
+    // D1155 : un train d'État quitte la Capitale pour la gare du Superviseur 0, une longue étape (allongée pour le
+    // test), chargé d'un envoi pour un bastion.
     let maintenant = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
         .as_secs() as i64;
-    let mut log = moteur::logistique::Logistique {
-        prochain_envoi: i64::MAX / 4,
-        maj_le: maintenant,
-        ..Default::default()
-    };
-    log.deposer(
-        "metropole:port_selene".into(),
-        0,
-        400.0,
-        100.0,
-        0.0,
+    let mut reseau = moteur::trains_etat::ReseauEtat::neuf(&d.front.logistique, maintenant);
+    reseau.prochain_envoi = i64::MAX / 4;
+    reseau.deposer(
+        "train:1",
+        "gare:0",
+        Some(0),
+        [
+            ("munitions".to_string(), 400.0),
+            ("carburant".to_string(), 100.0),
+        ]
+        .into(),
         None,
         maintenant,
     );
-    log.lots[0].vers = Some("superviseur:0".into());
-    log.lots[0].fini_le = Some(maintenant + d.front.logistique.relais_s.max(3_600));
-    let lot = log.lots[0].id;
+    reseau.trains[0].trajet = Some(moteur::trains_etat::Trajet {
+        etapes: vec!["capitale".into(), "gare:0".into()],
+        heures: vec![maintenant - 10, maintenant + 4 * 3_600],
+        charge_le: maintenant - 70,
+        passe: 0,
+        vide: false,
+        pille_le: None,
+    });
+    let lot = reseau.trains[0].id;
     sqlx::query(
-        "insert into logistique (planete, etat) values ('teide', $1::jsonb) \
+        "insert into etat_trains (planete, etat) values ('teide', $1::jsonb) \
          on conflict (planete) do update set etat = excluded.etat",
     )
-    .bind(serde_json::to_string(&log).unwrap())
+    .bind(serde_json::to_string(&reseau).unwrap())
     .execute(&base)
     .await
     .unwrap();
@@ -5677,12 +5704,15 @@ async fn un_train_de_la_capitale_se_pille(base: PgPool) {
     assert_eq!(en_route["butin"]["munitions"], 400.0);
     let rencontre = en_route["rencontre"].as_i64().unwrap();
     let texte: String =
-        sqlx::query_scalar("select etat::text from logistique where planete = 'teide'")
+        sqlx::query_scalar("select etat::text from etat_trains where planete = 'teide'")
             .fetch_one(&base)
             .await
             .unwrap();
-    let apres: moteur::logistique::Logistique = serde_json::from_str(&texte).unwrap();
-    assert_eq!(apres.lots[0].pille_le, Some(rencontre));
+    let apres: moteur::trains_etat::ReseauEtat = serde_json::from_str(&texte).unwrap();
+    assert_eq!(
+        apres.trains[0].trajet.as_ref().unwrap().pille_le,
+        Some(rencontre)
+    );
     let (lots, planete): (i64, String) =
         sqlx::query_as("select count(lot), max(planete) from pillages")
             .fetch_one(&base)
@@ -6689,7 +6719,8 @@ async fn une_mine_d_etat_tient_son_registre_et_paie_le_tresor(base: PgPool) {
     let prix = (10.0 * article.prix_tx - 1e-9).ceil() as i64;
     assert_eq!(tresor(base.clone()).await - avant, prix);
     let lignes: Vec<(String, f64, String, String)> = sqlx::query_as(
-        "select cause, quantite, de, vers from etat_registre where planete = 'teide' order by id",
+        "select cause, quantite, de, vers from etat_registre where planete = 'teide' \
+         and (de like 'mine:%' or vers like 'mine:%') order by id",
     )
     .fetch_all(&base)
     .await
@@ -6717,7 +6748,8 @@ async fn une_mine_d_etat_tient_son_registre_et_paie_le_tresor(base: PgPool) {
         .await;
     assert_eq!(encore.statut, StatusCode::OK, "{:?}", encore.corps);
     let causes: Vec<(String, f64)> = sqlx::query_as(
-        "select cause, quantite from etat_registre where planete = 'teide' order by id",
+        "select cause, quantite from etat_registre where planete = 'teide' \
+         and (de like 'mine:%' or vers like 'mine:%') order by id",
     )
     .fetch_all(&base)
     .await
@@ -6742,4 +6774,100 @@ async fn une_mine_d_etat_tient_son_registre_et_paie_le_tresor(base: PgPool) {
         (net - (d.capitale.mine_stock.max_kg - manque)).abs() < 1e-6,
         "{net} {manque}"
     );
+}
+
+/// D1155 (lot T2) : les trains d'État portent les envois de la Capitale de gare en gare, et le registre suit chaque
+/// mouvement : au passage d'un colon, le stock de chaque lieu de l'État (Capitale, gares, trains, mines) vaut ce que
+/// ses lignes y laissent.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn les_trains_d_etat_tiennent_le_registre(base: PgPool) {
+    let banc = banc(base.clone());
+    let cookie = banc.joueur_confirme("rail@exemple.fr", "Rail", MDP).await;
+    let lue = banc
+        .appel(Method::GET, "/api/base", None, Some(&cookie))
+        .await;
+    assert_eq!(lue.statut, StatusCode::OK);
+    let d = moteur::donnees::donnees();
+    let maintenant = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    // Le réseau a été laissé il y a trois heures, la Capitale devait envoyer juste après.
+    let mut reseau =
+        moteur::trains_etat::ReseauEtat::neuf(&d.front.logistique, maintenant - 3 * 3_600);
+    reseau.prochain_envoi = maintenant - 3 * 3_600 + 60;
+    sqlx::query(
+        "insert into etat_trains (planete, etat) values ('teide', $1::jsonb) \
+         on conflict (planete) do update set etat = excluded.etat",
+    )
+    .bind(serde_json::to_string(&reseau).unwrap())
+    .execute(&base)
+    .await
+    .unwrap();
+    sqlx::query("delete from etat_registre")
+        .execute(&base)
+        .await
+        .unwrap();
+    let encore = banc
+        .appel(Method::GET, "/api/base", None, Some(&cookie))
+        .await;
+    assert_eq!(encore.statut, StatusCode::OK);
+    type Ligne = (String, f64, String, String, String, Option<String>);
+    let lignes: Vec<Ligne> = sqlx::query_as(
+        "select objet, quantite, de, vers, cause, reference from etat_registre \
+         where planete = 'teide' order by id",
+    )
+    .fetch_all(&base)
+    .await
+    .unwrap();
+    let causes: std::collections::BTreeSet<&str> = lignes.iter().map(|l| l.4.as_str()).collect();
+    for c in [
+        "fabrication_sortie",
+        "chargement",
+        "dechargement",
+        "livraison_bastion",
+    ] {
+        assert!(causes.contains(c), "{c} : {causes:?}");
+    }
+    // Le contrôle : le registre refait ce que tient chaque lieu de l'État.
+    let mouvements: Vec<moteur::registre::Mouvement> = lignes
+        .iter()
+        .map(|(objet, q, de, vers, cause, _)| {
+            let cause = match cause.as_str() {
+                "fabrication_sortie" => moteur::registre::Cause::Fabrication,
+                "chargement" => moteur::registre::Cause::Chargement,
+                "dechargement" => moteur::registre::Cause::Dechargement,
+                "passage" => moteur::registre::Cause::Passage,
+                "livraison_bastion" => moteur::registre::Cause::LivraisonBastion,
+                autre => panic!("cause inattendue : {autre}"),
+            };
+            moteur::registre::Mouvement::new(objet, *q, de.clone(), vers.clone(), cause)
+        })
+        .collect();
+    let compte = moteur::registre::bilan(&mouvements);
+    let texte: String =
+        sqlx::query_scalar("select etat::text from etat_trains where planete = 'teide'")
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    let apres: moteur::trains_etat::ReseauEtat = serde_json::from_str(&texte).unwrap();
+    let tenus = apres.stocks_tenus();
+    for (cle, c) in &compte {
+        let q = tenus.get(cle).copied().unwrap_or(0.0);
+        assert!((q - c).abs() < 1e-6, "{cle:?} : tenu {q}, registre {c}");
+    }
+    for (cle, q) in &tenus {
+        let c = compte.get(cle).copied().unwrap_or(0.0);
+        assert!((q - c).abs() < 1e-6, "{cle:?} : tenu {q}, registre {c}");
+    }
+    // Chaque envoi livré est passé par la gare de son bastion.
+    let livre = lignes
+        .iter()
+        .find(|l| l.4 == "livraison_bastion")
+        .expect("un envoi livré");
+    assert!(
+        livre.2.starts_with("gare:") || livre.2 == "capitale",
+        "{livre:?}"
+    );
+    assert!(livre.3.starts_with("bastion:"), "{livre:?}");
 }

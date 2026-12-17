@@ -103,9 +103,24 @@ pub struct RobotsMine {
     pub max_par_poste: u32,
     pub robot_kg_h: f64,
     pub rendement_surplus: f64,
+    /// D1155 : les robots d'État de plus qui extraient pour la Capitale (ses trains de minerai), aux mêmes postes. Leur
+    /// part ([`RobotsMine::production_etat_kg_h`]) va au stock de l'État de la mine, au-delà de la réserve des colons.
+    /// 0 tant que la Capitale ne consomme rien (lot T3).
+    #[serde(default)]
+    pub robots_etat: u32,
+    /// D1155 : le stock de l'État que tient une mine au plus (kg) ; plein, ses robots d'État s'arrêtent.
+    #[serde(default)]
+    pub stock_etat_max_kg: f64,
 }
 
 impl RobotsMine {
+    /// D1155 : ce que les robots d'État de plus ajoutent par heure réelle, saturation comprise : la production de tous
+    /// les robots, moins celle des robots des colons.
+    pub fn production_etat_kg_h(&self) -> f64 {
+        (self.production_kg_h(self.robots + self.robots_etat) - self.production_kg_h(self.robots))
+            .max(0.0)
+    }
+
     /// Ce que `robots` robots extraient par heure réelle (kg), répartis sur les postes : chaque poste reçoit d'abord ses
     /// robots optimaux, puis le surplus.
     pub fn production_kg_h(&self, robots: u32) -> f64 {

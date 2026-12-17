@@ -86,23 +86,15 @@ pub struct Chasse {
     pub combat: Combat,
 }
 
-/// D958 : le train de la Capitale qui porte le lot `lot` de l'acheminement, pendant son étape en cours : sa ligne, ses
-/// heures, ses tourelles ; et ce qu'il porte. Aucun si le lot n'est pas en route.
-pub fn train_capitale(
+/// D958, D1155 : le train d'État `id` de la planète, sur le tronçon qu'il roule à l'instant `t` : sa ligne, ses heures,
+/// ses tourelles ; et ce qu'il porte. Aucun s'il n'est pas en route (en gare, ou qu'il charge).
+pub fn train_etat(
     d: &Donnees,
-    lot: &crate::logistique::Lot,
+    res: &crate::trains_etat::ReseauEtat,
+    id: u32,
+    t: i64,
 ) -> Option<(TrainEnRoute, BTreeMap<String, f64>)> {
-    let (vers, fin) = (lot.vers.as_ref()?, lot.fini_le?);
-    let r = &d.front.logistique;
-    let de = crate::logistique::point(d, &lot.noeud)?;
-    let bastion = d.carte.bastions.get(lot.bastion)?.point;
-    let point_vers = if vers == crate::logistique::LIVRER {
-        bastion
-    } else {
-        crate::logistique::point(d, vers)?
-    };
-    // D961 : l'étape dure le temps d'un train.
-    let duree = crate::logistique::duree_etape(d, r, &lot.noeud, vers, bastion);
+    let (de, point_vers, depart, arrivee) = crate::trains_etat::troncon(d, res, id, t)?;
     let t = &d.ligues.train;
     let mut munitions = BTreeMap::new();
     for objet in &t.capitale_tourelles {
@@ -110,21 +102,24 @@ pub fn train_capitale(
             *munitions.entry(m).or_insert(0.0) += t.capitale_munitions_kg;
         }
     }
-    let contenu: BTreeMap<String, f64> = [
-        ("munitions", lot.munitions_kg),
-        ("carburant", lot.carburant_kg),
-        ("plaque", lot.plaques.floor()),
-    ]
-    .into_iter()
-    .filter(|(_, q)| *q > 1e-9)
-    .map(|(o, q)| (o.to_string(), q))
-    .collect();
+    let contenu: BTreeMap<String, f64> = res
+        .a_bord(id)
+        .into_iter()
+        .map(|(o, q)| {
+            if o == "plaque" {
+                (o, q.floor())
+            } else {
+                (o, q)
+            }
+        })
+        .filter(|(_, q)| *q > 1e-9)
+        .collect();
     Some((
         TrainEnRoute {
             de,
             vers: point_vers,
-            depart: fin - duree,
-            arrivee: fin,
+            depart,
+            arrivee,
             tourelles: t.capitale_tourelles.clone(),
             munitions,
         },

@@ -20,6 +20,20 @@ pub enum Cause {
     Extraction,
     /// Un colon l'a achetée (elle quitte l'État).
     AchatJoueur,
+    /// D1155 : fabriquée par les usines de la Capitale (D864, sans entrées jusqu'au lot T3).
+    Fabrication,
+    /// D1155 : déposée par un colon à une gare, pour un bastion.
+    LivraisonColon,
+    /// D1155 : chargée dans un train d'État (à une gare, à la Capitale, à une mine).
+    Chargement,
+    /// D1155 : déchargée d'un train d'État à sa gare d'arrivée.
+    Dechargement,
+    /// D1155 : un train d'État passe une gare avec elle à bord (une ligne de suivi : de et vers sont le train).
+    Passage,
+    /// D1155 : livrée au bastion de sa région par la gare (convoi routier).
+    LivraisonBastion,
+    /// D1155 : prise à un train d'État par une flotte d'une autre planète (D958).
+    Pillage,
 }
 
 impl Cause {
@@ -28,6 +42,13 @@ impl Cause {
             Cause::DotationInitiale => "dotation_initiale",
             Cause::Extraction => "extraction",
             Cause::AchatJoueur => "achat_joueur",
+            Cause::Fabrication => "fabrication_sortie",
+            Cause::LivraisonColon => "livraison_colon",
+            Cause::Chargement => "chargement",
+            Cause::Dechargement => "dechargement",
+            Cause::Passage => "passage",
+            Cause::LivraisonBastion => "livraison_bastion",
+            Cause::Pillage => "pillage",
         }
     }
 }
@@ -50,9 +71,37 @@ pub fn base(id: &str) -> String {
 /// La création, hors de tout lieu : seulement pour une dotation initiale.
 pub const CREATION: &str = "creation";
 
-/// Un lieu qui tient un stock de l'État (les autres sont des sources ou des puits).
+/// D1155 : le stock de la Capitale.
+pub const CAPITALE: &str = "capitale";
+
+/// D1155 : les usines de la Capitale (D864) : une source, tant qu'elles fabriquent sans entrées (jusqu'au lot T3).
+pub const USINES: &str = "usines:capitale";
+
+/// D1155 : ce que prend un pilleur (un puits : la matière quitte la planète).
+pub const PILLAGE: &str = "pillage";
+
+/// D1155 : la gare du Superviseur `rang` (un entrepôt de transit).
+pub fn gare(rang: usize) -> String {
+    format!("gare:{rang}")
+}
+
+/// D1155 : un train d'État.
+pub fn train(id: u32) -> String {
+    format!("train:{id}")
+}
+
+/// D1155 : un bastion (un puits jusqu'au lot T4, où son dépôt deviendra un stock de l'État).
+pub fn bastion(rang: usize) -> String {
+    format!("bastion:{rang}")
+}
+
+/// Un lieu qui tient un stock de l'État (les autres sont des sources ou des puits) : une mine, la Capitale, la gare d'un
+/// Superviseur, un train d'État (D1155).
 pub fn est_un_stock(lieu: &str) -> bool {
-    lieu.starts_with("mine:")
+    lieu == CAPITALE
+        || lieu.starts_with("mine:")
+        || lieu.starts_with("gare:")
+        || lieu.starts_with("train:")
 }
 
 /// Une ligne du registre.

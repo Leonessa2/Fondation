@@ -70,22 +70,14 @@ pub fn coupe(r: &ReglesLignes, niveau: u32, pct: f64) -> bool {
     ouvertes(r, totales(r, niveau), pct) == 0
 }
 
-/// D954 (D948 : « la Capitale a ses propres trains pour ravitailler ses bastions ») : ses trains sont les lots de
-/// l'acheminement (D864) en route à l'instant `t` ; chacun occupe une ligne du Superviseur qu'il quitte et de celui
-/// qu'il rejoint. Rend, par rang, les lignes qu'ils y prennent.
+/// D954 (D948 : « la Capitale a ses propres trains pour ravitailler ses bastions ») : D1155, ses trains d'État en
+/// route à l'instant `t` ; chacun occupe une ligne de chaque Superviseur de sa route, de son chargement à son
+/// arrivée. Rend, par rang, les lignes qu'ils y prennent.
 pub fn trains_capitale(
-    log: &crate::logistique::Logistique,
+    res: &crate::trains_etat::ReseauEtat,
     t: i64,
 ) -> std::collections::BTreeMap<usize, u32> {
-    let mut prises = std::collections::BTreeMap::new();
-    for lot in log.lots.iter().filter(|l| l.fini_le.is_some_and(|f| f > t)) {
-        for noeud in std::iter::once(&lot.noeud).chain(lot.vers.as_ref()) {
-            if let Some(k) = crate::superviseurs::rang_vise(noeud) {
-                *prises.entry(k).or_insert(0) += 1;
-            }
-        }
-    }
-    prises
+    crate::trains_etat::lignes_prises(res, t)
 }
 
 /// Celles que les joueurs peuvent prendre, quand la Capitale en occupe `capitale` (au plus sa réserve).
@@ -277,58 +269,69 @@ mod tests {
         }
     }
 
-    /// D954 : les lots en route de la Capitale prennent une ligne à chaque Superviseur de leur étape.
+    /// D954, D1155 : les trains d'État en route prennent une ligne à chaque Superviseur de leur route.
     #[test]
     fn les_trains_de_la_capitale() {
         let d = donnees();
         let r = &d.ligues.lignes;
-        let mut log = crate::logistique::Logistique::default();
-        log.deposer("superviseur:2".into(), 0, 100.0, 0.0, 0.0, None, 0);
-        log.deposer("capitale".into(), 0, 100.0, 0.0, 0.0, None, 0);
-        log.deposer("superviseur:2".into(), 0, 100.0, 0.0, 0.0, None, 0);
-        log.lots[0].vers = Some("superviseur:5".into());
-        log.lots[0].fini_le = Some(500);
-        log.lots[1].vers = Some("metropole:hautbourg".into());
-        log.lots[1].fini_le = Some(500);
-        // Le troisième attend au Superviseur 2 : il ne roule pas.
-        let prises = trains_capitale(&log, 100);
+        let mut res = crate::trains_etat::ReseauEtat::neuf(&d.front.logistique, 0);
+        res.trains[0].trajet = Some(crate::trains_etat::Trajet {
+            etapes: vec!["capitale".into(), "gare:2".into(), "gare:5".into()],
+            heures: vec![60, 200, 500],
+            charge_le: 0,
+            passe: 0,
+            vide: false,
+            pille_le: None,
+        });
+        // Les autres attendent à la Capitale : ils ne roulent pas.
+        let prises = trains_capitale(&res, 100);
         assert_eq!(prises.get(&2), Some(&1));
         assert_eq!(prises.get(&5), Some(&1));
         assert_eq!(prises.len(), 2);
-        assert!(trains_capitale(&log, 500).is_empty());
+        assert!(trains_capitale(&res, 500).is_empty());
         // Sa réserve prise, les joueurs ont moins de lignes.
         assert_eq!(pour_joueurs(r, 6, prises[&2]), 5);
         assert!(coupe(r, 0, 100.0 - r.coupure_degats_pct));
         assert!(!coupe(r, 0, 100.0));
     }
 
-    /// D958 : un lot pillé en route disparaît à la rencontre : le bastion ne le reçoit pas.
+    /// D958, D1155 : le train d'État en route : son tronçon, ses tourelles, ce qu'il porte.
     #[test]
-    fn un_lot_pille_n_arrive_pas() {
+    fn le_train_d_etat_pillable() {
         let d = donnees();
         let r = &d.front.logistique;
-        let mut log = crate::logistique::Logistique::neuve(r, 0);
-        log.prochain_envoi = i64::MAX / 4;
-        log.deposer("superviseur:0".into(), 0, 100.0, 0.0, 0.0, None, 0);
-        log.deposer("superviseur:0".into(), 0, 100.0, 0.0, 0.0, None, 0);
-        log.lots[0].pille_le = Some(5);
-        let arrivees =
-            crate::logistique::avancer(d, r, &mut log, 100_000, &|_, _| false, &|_| Vec::new());
-        assert_eq!(arrivees.len(), 1);
-        assert!(log.lots.is_empty());
-        // Le train d'un lot en route : sa ligne, ses tourelles, ce qu'il porte.
-        let mut lot = crate::logistique::Logistique::default();
-        lot.deposer("superviseur:0".into(), 0, 80.0, 20.0, 3.0, None, 0);
-        lot.lots[0].vers = Some("superviseur:1".into());
-        lot.lots[0].fini_le = Some(1_000);
-        let (train, contenu) = crate::pillages::train_capitale(d, &lot.lots[0]).unwrap();
-        assert_eq!(train.arrivee, 1_000);
-        // D961 : l'étape dure le temps d'un train entre les deux Superviseurs, au moins le relais.
+        let mut res = crate::trains_etat::ReseauEtat::neuf(r, 0);
+        res.deposer(
+            "gare:0",
+            "gare:1",
+            Some(0),
+            std::collections::BTreeMap::from([
+                ("munitions".to_string(), 80.0),
+                ("carburant".to_string(), 20.0),
+                ("plaque".to_string(), 3.0),
+            ]),
+            None,
+            0,
+        );
+        res.envois[0].lieu = "train:1".into();
         let duree =
             crate::fret::duree_points_s(d, d.carte.superviseurs[0], d.carte.superviseurs[1])
                 .max(r.relais_s);
-        assert_eq!(train.depart, 1_000 - duree);
-        assert!(duree >= r.relais_s);
+        res.trains[0].gare = "gare:0".into();
+        res.trains[0].trajet = Some(crate::trains_etat::Trajet {
+            etapes: vec!["gare:0".into(), "gare:1".into()],
+            heures: vec![60, 60 + duree],
+            charge_le: 0,
+            passe: 0,
+            vide: false,
+            pille_le: None,
+        });
+        // En chargement, il n'est pas encore en route.
+        assert!(crate::pillages::train_etat(d, &res, 1, 30).is_none());
+        let (train, contenu) = crate::pillages::train_etat(d, &res, 1, 100).unwrap();
+        assert_eq!(train.depart, 60);
+        assert_eq!(train.arrivee, 60 + duree);
+        assert_eq!(train.de, d.carte.superviseurs[0]);
         assert_eq!(train.tourelles, d.ligues.train.capitale_tourelles);
         assert_eq!(contenu["munitions"], 80.0);
         assert_eq!(contenu["plaque"], 3.0);
