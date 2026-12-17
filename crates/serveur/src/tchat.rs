@@ -331,6 +331,10 @@ pub async fn menage(base: &sqlx::PgPool) -> Result<(), sqlx::Error> {
     sqlx::query("delete from sabotages where resolu and arrivee_le < now() - interval '90 days'")
         .execute(base)
         .await?;
+    // D1160 : les soins des Superviseurs, oubliés comme leurs coups.
+    sqlx::query("delete from soins_structures where instant < extract(epoch from now() - interval '90 days')::bigint")
+        .execute(base)
+        .await?;
     Ok(())
 }
 

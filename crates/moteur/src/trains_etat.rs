@@ -226,6 +226,10 @@ pub struct ReseauEtat {
     pub niveaux: crate::capitale_production::Niveaux,
     #[serde(default)]
     pub developpe_le: i64,
+    /// D1160 (lot T6) : jusqu'où les Superviseurs ont posé les plaques de leur gare (0 : leurs gares n'ont pas encore reçu
+    /// leur dotation).
+    #[serde(default)]
+    pub soigne_le: i64,
     /// La dernière répartition de la production de la Capitale (D864), pour la page des usines.
     #[serde(default)]
     pub production: Production,
@@ -286,6 +290,8 @@ pub struct Contexte<'a> {
     /// Ce que la Capitale envoie à cet instant, les plus pressés d'abord ; D1156 : pris sur son stock ; D1158 : munitions,
     /// carburant, plaques et tourelles de garnison, ce qui manque au bastion.
     pub envoi: &'a dyn Fn(i64) -> Vec<DemandeEnvoi>,
+    /// D1160 : les plaques que la Capitale envoie aux gares des Superviseurs, pour leurs réparations : (rang, plaques).
+    pub gares: &'a dyn Fn(i64) -> Vec<(usize, f64)>,
     /// D1156 : les bastions en service, pour lesquels la Capitale travaille.
     pub en_service: usize,
     /// D1156, D1157 : l'allure de ses ateliers (son état, son courant, ses chantiers, les infrastructures de la carte).
@@ -757,8 +763,96 @@ fn envois_capitale(
             let vers = gare_du_bastion(d, point);
             res.deposer(CAPITALE, &vers, Some(bastion), contenu, None, quand);
         }
+        // D1160 : les plaques des gares des Superviseurs, sur ce qui reste après les bastions.
+        for (k, voulu) in (ctx.gares)(quand) {
+            let dispo = reste
+                .get("plaque")
+                .copied()
+                .unwrap_or_else(|| res.stock(CAPITALE, "plaque"));
+            let q = voulu.min(dispo).max(0.0);
+            if q <= 1e-9 {
+                continue;
+            }
+            reste.insert("plaque".to_string(), dispo - q);
+            res.ajouter(CAPITALE, "plaque", -q);
+            let gare = registre::gare(k);
+            res.deposer(
+                CAPITALE,
+                &gare,
+                None,
+                BTreeMap::from([("plaque".to_string(), q)]),
+                None,
+                quand,
+            );
+        }
         res.prochain_envoi += r.lot_toutes_s.max(1);
     }
+}
+
+/// D1160 (lot T6) : les Superviseurs posent les plaques de leur gare pour se réparer, du dernier passage à `instant`.
+/// Au premier passage, chaque gare reçoit sa dotation (de quoi reprendre `plaques_reserve_pct` points). `coups` : ceux de
+/// chaque structure, par rang (les soins s'y ajoutent) ; `prise` : un Superviseur pris par l'Essaim ne se répare pas.
+/// Rend les soins (rang, soin) à garder, et les lignes du registre.
+pub fn reparer_superviseurs(
+    d: &Donnees,
+    res: &mut ReseauEtat,
+    coups: &mut [Vec<crate::superviseurs::Coup>],
+    regles: &dyn Fn(usize) -> crate::superviseurs::ReglesSuperviseurs,
+    prise: &dyn Fn(usize) -> bool,
+    instant: i64,
+) -> (Vec<(usize, crate::superviseurs::Coup)>, Vec<Inscription>) {
+    let mut soins = Vec::new();
+    let mut bilan = Bilan::default();
+    let n = d.carte.superviseurs.len();
+    if res.soigne_le <= 0 {
+        for k in 0..n {
+            let r = regles(k);
+            let q = r.plaques_reserve_pct * r.plaques_par_pct;
+            if r.par_plaques && q > 1e-9 {
+                res.ajouter(&registre::gare(k), "plaque", q);
+                bilan.inscrire(
+                    instant,
+                    Mouvement::new(
+                        "plaque",
+                        q,
+                        registre::CREATION.into(),
+                        registre::gare(k),
+                        Cause::DotationInitiale,
+                    ),
+                );
+            }
+        }
+        res.soigne_le = instant;
+        return (soins, bilan.registre);
+    }
+    for k in 0..n.min(coups.len()) {
+        if prise(k) {
+            continue;
+        }
+        let gare = registre::gare(k);
+        let dispo = res.stock(&gare, "plaque");
+        let (faits, posees) =
+            crate::superviseurs::soigner(&regles(k), &coups[k], res.soigne_le, instant, dispo);
+        if posees > 1e-9 {
+            res.ajouter(&gare, "plaque", -posees);
+            bilan.inscrire(
+                instant,
+                Mouvement::new(
+                    "plaque",
+                    posees,
+                    gare.clone(),
+                    format!("reparation:superviseur:{k}"),
+                    Cause::Reparation,
+                ),
+            );
+        }
+        for c in faits {
+            coups[k].push(c);
+            soins.push((k, c));
+        }
+    }
+    res.soigne_le = res.soigne_le.max(instant);
+    (soins, bilan.registre)
 }
 
 /// D958 : un train pillé perd sa cargaison à la rencontre.
@@ -832,18 +926,18 @@ fn rouler(d: &Donnees, res: &mut ReseauEtat, t: i64, bilan: &mut Bilan) {
                 }
                 e.lieu = ici.clone();
             }
-            // Ce qui va au stock de la Capitale y entre.
+            // Ce qui va au stock de son lieu d'arrivée y entre (D1160 : les plaques d'une gare pour son Superviseur).
             let mut entre = Vec::new();
             res.envois.retain(|e| {
-                let stock = e.bastion.is_none() && e.lieu == e.vers && e.lieu == CAPITALE;
+                let stock = e.bastion.is_none() && e.lieu == e.vers && e.livraison.is_none();
                 if stock {
-                    entre.push(e.contenu.clone());
+                    entre.push((e.lieu.clone(), e.contenu.clone()));
                 }
                 !stock
             });
-            for contenu in entre {
+            for (ou, contenu) in entre {
                 for (o, q) in contenu {
-                    res.ajouter(CAPITALE, &o, q);
+                    res.ajouter(&ou, &o, q);
                 }
             }
             res.trains[k].gare = ici;
@@ -1177,6 +1271,7 @@ mod tests {
             places: &places,
             joueurs: &[],
             envoi: &envoi,
+            gares: &|_| Vec::new(),
             en_service: 0,
             allure: Default::default(),
         };
@@ -1239,6 +1334,7 @@ mod tests {
             places: &places,
             joueurs: &joueurs,
             envoi: &envoi,
+            gares: &|_| Vec::new(),
             en_service: 0,
             allure: Default::default(),
         };
@@ -1277,6 +1373,7 @@ mod tests {
             places: &places,
             joueurs: &[],
             envoi: &envoi,
+            gares: &|_| Vec::new(),
             en_service: 0,
             allure: Default::default(),
         };
@@ -1318,6 +1415,7 @@ mod tests {
             places: &places,
             joueurs: &[],
             envoi: &envoi,
+            gares: &|_| Vec::new(),
             en_service: 2,
             allure: Default::default(),
         };
@@ -1401,6 +1499,7 @@ mod tests {
             places: &places,
             joueurs: &[],
             envoi: &envoi,
+            gares: &|_| Vec::new(),
             en_service: 7,
             allure: Default::default(),
         };
@@ -1477,6 +1576,7 @@ mod tests {
             places: &places,
             joueurs: &[],
             envoi: &envoi,
+            gares: &|_| Vec::new(),
             en_service: 0,
             allure: Default::default(),
         };
@@ -1501,5 +1601,78 @@ mod tests {
             .registre
             .iter()
             .any(|l| l.mouvement.cause == Cause::Pillage && l.mouvement.quantite == 400.0));
+    }
+
+    /// D1160 (lot T6) : au premier passage, chaque gare reçoit sa dotation de plaques ; un Superviseur abîmé les pose,
+    /// le registre le suit ; la Capitale envoie des plaques aux gares, qui entrent à leur stock.
+    #[test]
+    fn les_superviseurs_posent_les_plaques_de_leur_gare() {
+        use crate::superviseurs::Coup;
+        let d = donnees();
+        let r = &d.front.logistique;
+        let mut res = ReseauEtat::neuf(r, 0);
+        res.prochain_envoi = i64::MAX / 4;
+        let n = d.carte.superviseurs.len();
+        let regles = |k: usize| crate::batiments_etat::regles_structure(d, &Default::default(), k);
+        let mut coups: Vec<Vec<Coup>> = vec![Vec::new(); n];
+        let (soins, lignes) =
+            reparer_superviseurs(d, &mut res, &mut coups, &regles, &|_| false, 100);
+        assert!(soins.is_empty());
+        assert_eq!(lignes.len(), n);
+        let reserve = regles(0).plaques_reserve_pct * regles(0).plaques_par_pct;
+        assert!((res.stock(&registre::gare(0), "plaque") - reserve).abs() < 1e-9);
+        // Le Superviseur 0 perd 30 points : il pose ses plaques (20 points) et s'arrête là.
+        coups[0].push(Coup {
+            instant: 200,
+            degats_pct: 30.0,
+        });
+        let (soins, mut tout) = reparer_superviseurs(
+            d,
+            &mut res,
+            &mut coups,
+            &regles,
+            &|_| false,
+            200 + 10 * 3600,
+        );
+        assert!(!soins.is_empty() && soins.iter().all(|(k, _)| *k == 0));
+        assert!(res.stock(&registre::gare(0), "plaque") < 1e-9);
+        let e = crate::superviseurs::etat(&regles(0), &coups[0], 200 + 10 * 3600);
+        assert!((e.pct - 90.0).abs() < 1e-6, "{e:?}");
+        // La Capitale lui en envoie par ses trains : à l'arrivée, elles entrent au stock de la gare.
+        let (hs, places) = sans_panne();
+        let envoi = |_| Vec::new();
+        let gares = |_| vec![(0usize, 15.0)];
+        let ctx = Contexte {
+            hs: &hs,
+            places: &places,
+            joueurs: &[],
+            envoi: &envoi,
+            gares: &gares,
+            en_service: 7,
+            allure: Default::default(),
+        };
+        res.prochain_envoi = 3600;
+        let fin = 5 * 3600;
+        let bilan = avancer(d, r, &mut res, fin, &ctx);
+        tout.extend(lignes);
+        tout.extend(bilan.registre);
+        assert!(
+            res.stock(&registre::gare(0), "plaque") > 1.0,
+            "{:?}",
+            res.stocks.get(&registre::gare(0))
+        );
+        // Le registre refait les stocks (gares comprises).
+        let m: Vec<Mouvement> = tout.iter().map(|l| l.mouvement.clone()).collect();
+        let compte = registre::bilan(&m);
+        for ((lieu, objet), q) in res.stocks_tenus() {
+            if !lieu.starts_with("gare:") {
+                continue;
+            }
+            let c = compte
+                .get(&(lieu.clone(), objet.clone()))
+                .copied()
+                .unwrap_or(0.0);
+            assert!((q - c).abs() < 1e-6, "{lieu} {objet} : {q} ≠ {c}");
+        }
     }
 }

@@ -17,6 +17,11 @@ degats_max_pct: number,
  */
 reparation_pct_h: number, 
 /**
+ * D1160 (lot T6) : les plaques qu'un Superviseur pose par point d'état réparé (prises à sa gare), ce qu'il en garde
+ * (en points) et ce que la Capitale lui en envoie au plus par lot.
+ */
+plaques_par_pct: number, plaques_reserve_pct: number, plaques_par_lot: number, 
+/**
  * D844 : la chance (%) qu'un Superviseur repère une flotte d'une autre planète qu'il a en vue.
  * D936 : celle d'un Radar au niveau de départ (`radar_depart`).
  */

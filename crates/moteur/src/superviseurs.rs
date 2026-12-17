@@ -34,6 +34,18 @@ pub struct ReglesSuperviseurs {
     pub degats_max_pct: f64,
     /// Il se répare de tant de points par heure (sauf infesté, D1127).
     pub reparation_pct_h: f64,
+    /// D1160 (lot T6) : les plaques qu'un Superviseur pose par point d'état réparé (prises à sa gare), ce qu'il en garde
+    /// (en points) et ce que la Capitale lui en envoie au plus par lot.
+    #[serde(default)]
+    pub plaques_par_pct: f64,
+    #[serde(default)]
+    pub plaques_reserve_pct: f64,
+    #[serde(default)]
+    pub plaques_par_lot: f64,
+    /// D1160 : il ne se répare qu'avec ses plaques (les Superviseurs) ; sinon, de lui-même (Métropoles, Capitale).
+    #[serde(skip)]
+    #[ts(skip)]
+    pub par_plaques: bool,
     /// D844 : la chance (%) qu'un Superviseur repère une flotte d'une autre planète qu'il a en vue.
     /// D936 : celle d'un Radar au niveau de départ (`radar_depart`).
     pub reperage_pct: f64,
@@ -200,6 +212,8 @@ pub struct Coup {
 
 /// D1127 : les points d'un « coup » qui est en fait une désinfection (une flotte a détruit la horde en soutien).
 pub const DESINFECTION: f64 = -1.0;
+/// D1160 : un « coup » de `-(SOIN + p)` est un soin : `p` points réparés avec les plaques de sa gare.
+pub const SOIN: f64 = 1000.0;
 
 impl Coup {
     /// D1127 : une flotte de la planète a détruit la horde de l'Essaim en soutien sur la structure infestée.
@@ -211,7 +225,20 @@ impl Coup {
     }
 
     pub fn desinfecte(&self) -> bool {
-        self.degats_pct < 0.0
+        self.degats_pct < 0.0 && self.degats_pct > -SOIN
+    }
+
+    /// D1160 : `pct` points réparés avec des plaques à `instant`.
+    pub fn soin(instant: i64, pct: f64) -> Coup {
+        Coup {
+            instant,
+            degats_pct: -(SOIN + pct.max(0.0)),
+        }
+    }
+
+    /// D1160 : les points d'un soin.
+    pub fn soin_pct(&self) -> Option<f64> {
+        (self.degats_pct <= -SOIN).then(|| -self.degats_pct - SOIN)
     }
 }
 
@@ -249,12 +276,22 @@ pub fn etat(r: &ReglesSuperviseurs, coups: &[Coup], t: i64) -> EtatSuperviseur {
     let mut repare_des: Option<i64> = None;
     let mut infeste = false;
     let reparer = |pct: f64, des: Option<i64>, jusqu_a: i64| match des {
+        // D1160 : réparé avec ses plaques, il ne se répare pas de lui-même.
+        _ if r.par_plaques => pct,
         Some(des) if jusqu_a > des => {
             (pct + r.reparation_pct_h * (jusqu_a - des) as f64 / 3600.0).min(100.0)
         }
         _ => pct,
     };
     for c in recus {
+        // D1160 : un soin, avec les plaques de sa gare (rien s'il est infesté).
+        if let Some(p) = c.soin_pct() {
+            if !infeste {
+                pct = (reparer(pct, repare_des, c.instant) + p).min(100.0);
+                repare_des = Some(c.instant);
+            }
+            continue;
+        }
         // D1127 : la désinfection libère la structure infestée, qui se répare dès lors ; à 0 %, les coups suivants
         // ne lui font plus rien.
         if c.desinfecte() {
@@ -284,6 +321,44 @@ pub fn etat(r: &ReglesSuperviseurs, coups: &[Coup], t: i64) -> EtatSuperviseur {
         },
         infeste,
     }
+}
+
+/// D1160 (lot T6) : un Superviseur réparé avec les plaques de sa gare, de `depuis` à `jusqua`, par pas de 10 min : à chaque
+/// pas, au plus `reparation_pct_h`, ce qui lui manque, et ce que ses plaques (`plaques`) permettent. Rend ses soins et
+/// les plaques posées.
+pub fn soigner(
+    r: &ReglesSuperviseurs,
+    coups: &[Coup],
+    depuis: i64,
+    jusqua: i64,
+    plaques: f64,
+) -> (Vec<Coup>, f64) {
+    const PAS: i64 = 600;
+    let mut soins = Vec::new();
+    let mut reste = plaques.max(0.0);
+    if !r.par_plaques || r.plaques_par_pct <= 0.0 {
+        return (soins, 0.0);
+    }
+    let mut tous: Vec<Coup> = coups.to_vec();
+    let mut t = depuis;
+    while t < jusqua && reste > 1e-9 {
+        let pas = PAS.min(jusqua - t);
+        let e = etat(r, &tous, t);
+        t += pas;
+        if e.infeste || e.pct >= 100.0 - 1e-9 {
+            continue;
+        }
+        let gain = (r.reparation_pct_h * pas as f64 / 3600.0)
+            .min(100.0 - e.pct)
+            .min(reste / r.plaques_par_pct);
+        if gain > 1e-9 {
+            let soin = Coup::soin(t, gain);
+            tous.push(soin);
+            soins.push(soin);
+            reste -= gain * r.plaques_par_pct;
+        }
+    }
+    (soins, plaques.max(0.0) - reste)
 }
 
 /// D1127 (Jonathan, 16/12, Q-K75 : « une infrastructure à 0 % devient infestée ; une horde zerg va en support dessus, ce
@@ -838,5 +913,51 @@ mod tests_d844 {
             let attendu = if meme { 30 } else { 10 };
             assert_eq!(rr.chance_de(k), r.chance_reperage(attendu), "{k}");
         }
+    }
+}
+
+#[cfg(test)]
+mod tests_d1160 {
+    use super::*;
+    use crate::donnees::donnees;
+
+    /// D1160 (lot T6) : un Superviseur ne se répare plus de lui-même ; avec les plaques de sa gare, au plus
+    /// `reparation_pct_h` par heure, `plaques_par_pct` par point ; sans plaques, plus du tout. Une Métropole, elle, se
+    /// répare encore d'elle-même.
+    #[test]
+    fn un_superviseur_sans_plaques_ne_se_repare_plus() {
+        let d = donnees();
+        let r = crate::batiments_etat::regles_superviseurs(d, &Default::default(), "nulle_part");
+        assert!(r.par_plaques && r.plaques_par_pct > 0.0);
+        let coups = vec![Coup {
+            instant: 0,
+            degats_pct: 50.0,
+        }];
+        assert_eq!(etat(&r, &coups, 10 * 3600).pct, 50.0);
+        let (soins, posees) = soigner(&r, &coups, 0, 10 * 3600, 0.0);
+        assert!(soins.is_empty() && posees == 0.0);
+        // Avec 20 points de plaques : 20 points, au plus vite.
+        let plaques = 20.0 * r.plaques_par_pct;
+        let (soins, posees) = soigner(&r, &coups, 0, 10 * 3600, plaques);
+        assert!((posees - plaques).abs() < 1e-9);
+        let mut tous = coups.clone();
+        tous.extend(soins.iter().copied());
+        assert!((etat(&r, &tous, 10 * 3600).pct - 70.0).abs() < 1e-9);
+        let premiere_heure: f64 = soins
+            .iter()
+            .filter(|c| c.instant <= 3600)
+            .filter_map(Coup::soin_pct)
+            .sum();
+        assert!(
+            premiere_heure <= r.reparation_pct_h + 1e-9,
+            "{premiere_heure}"
+        );
+        // Un soin n'est pas une désinfection, et l'inverse.
+        assert!(!Coup::soin(1, 5.0).desinfecte() && Coup::desinfection(1).soin_pct().is_none());
+        // La Capitale et les Métropoles : leurs Remparts, sans plaques.
+        let rang = d.carte.superviseurs.len();
+        let rm = crate::batiments_etat::regles_structure(d, &Default::default(), rang);
+        assert!(!rm.par_plaques);
+        assert!(etat(&rm, &coups, 2 * 3600).pct > 50.0);
     }
 }

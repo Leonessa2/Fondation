@@ -216,6 +216,11 @@ pub async fn commander(
                 .bind(&planete)
                 .execute(&mut *transaction)
                 .await?;
+            // D1160 : leurs soins avec.
+            sqlx::query("delete from soins_structures where planete = $1")
+                .bind(&planete)
+                .execute(&mut *transaction)
+                .await?;
         }
         DemandeAdmin::Ver => {
             let p = lire_etat(&texte)?.position(ici);

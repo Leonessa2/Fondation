@@ -390,7 +390,11 @@
       défense et sa santé à son niveau, ses tourelles qui la défendent et tombent d'abord ; les véhicules encaissent leurs
       tirs. Une attaque lui ôte ce que le combat lui prend (D1125,
       sans plafond) ; elle se répare de {nombre(c.flottes.combat.sabotage.reparation_pct_h, 1)} points par heure sans attaque
-      (100 % en 7 h 30), plus vite avec ses bâtiments d'État. <b>Infestée</b> (D1127) : tombée à 0 %, elle est prise par une
+      (100 % en 7 h 30), plus vite avec ses bâtiments d'État. <b>Un Superviseur ne se répare qu'avec les plaques de sa gare</b>
+      (D1160, lot T6) : {nombre(c.flottes.combat.sabotage.plaques_par_pct, 1)} plaques par point ; <b>sans plaques, il ne se répare
+      plus</b>. Sa gare part avec de quoi reprendre {nombre(c.flottes.combat.sabotage.plaques_reserve_pct)} points ; la Capitale lui en
+      envoie par ses trains (au plus {nombre(c.flottes.combat.sabotage.plaques_par_lot)} par lot), après les bastions. Les Métropoles et la
+      Capitale se réparent encore d'elles-mêmes. <b>Infestée</b> (D1127) : tombée à 0 %, elle est prise par une
       horde de l'Essaim en soutien sur elle et ne se répare plus ; une flotte armée de sa planète, envoyée en soutien, la
       <b>désinfecte</b> sur place en détruisant cette horde et son cœur (un vrai combat, comme au bastion infecté) ; elle
       se répare ensuite. Le Siège y fait le plus de dégâts (×1,5 contre le Fortifié), le Bombardier

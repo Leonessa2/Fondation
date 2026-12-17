@@ -379,6 +379,13 @@ rayon_embuscade_u = 90.0
 rayon_u = 600.0
 degats_max_pct = 100.0
 reparation_pct_h = 13.33
+# D1160 (lot T6, PLAN-ECONOMIE-TERRAN) : un Superviseur ne se répare plus de lui-même : il pose les plaques de
+# sa gare, plaques_par_pct par point d'état (au plus reparation_pct_h par heure) ; sans plaques, il ne se répare plus. La
+# Capitale lui en envoie par ses trains pour qu'il en garde de quoi reprendre plaques_reserve_pct points, au plus
+# plaques_par_lot par lot. Les Métropoles et la Capitale gardent leur réparation (Remparts). PROVISOIRE (Q-K256).
+plaques_par_pct = 2.0
+plaques_reserve_pct = 20.0
+plaques_par_lot = 10.0
 # D1110 (Jonathan, 15/12 : l'attaque d'une infrastructure de ravitaillement est « un vrai combat ») : avant, 1,5 %
 # d'état par véhicule armé et 20 points d'état de riposte par véhicule. D1112 : la structure se bat avec le modèle
 # commun ([[combat.structures]] plus bas) ; elle perd au plus degats_max_pct par attaque.

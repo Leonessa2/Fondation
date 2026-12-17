@@ -40,6 +40,8 @@ pub enum Cause {
     LivraisonBastion,
     /// D1155 : prise à un train d'État par une flotte d'une autre planète (D958).
     Pillage,
+    /// D1160 : posée par un Superviseur pour se réparer (prise à sa gare).
+    Reparation,
 }
 
 impl Cause {
@@ -58,6 +60,7 @@ impl Cause {
             Cause::Passage => "passage",
             Cause::LivraisonBastion => "livraison_bastion",
             Cause::Pillage => "pillage",
+            Cause::Reparation => "reparation",
         }
     }
 }

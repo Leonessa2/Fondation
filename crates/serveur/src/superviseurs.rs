@@ -51,6 +51,8 @@ pub struct Superviseurs {
     /// D891 : par Superviseur, les frais d'acheminement prélevés sur les dépôts des colons ces dernières 24 h (sa Douane).
     #[ts(type = "Array<number>")]
     pub taxes_24h: Vec<i64>,
+    /// D1160 : par Superviseur, les plaques de sa gare pour se réparer.
+    pub plaques_gares: Vec<f64>,
 }
 
 /// Envoyer une flotte en escale saboter un Superviseur de cette planète (D817).
@@ -106,6 +108,19 @@ pub(crate) async fn coups(
     }
     // D938 : les hordes de l'Essaim arrivées sur un Superviseur (très rarement) l'abîment comme une attaque ; D1113 : un
     // vrai combat contre lui, à son niveau et avec ses tourelles.
+    // D1160 : leurs soins, avec les plaques de leur gare.
+    let soins: Vec<(i32, i64, f64)> = sqlx::query_as(
+        "select structure, instant, pct from soins_structures where planete = $1 and instant > $2",
+    )
+    .bind(planete)
+    .bind(t - 90 * 86_400)
+    .fetch_all(&mut *connexion)
+    .await?;
+    for (rang, instant, pct) in soins {
+        if let Some(liste) = usize::try_from(rang).ok().and_then(|r| par_rang.get_mut(r)) {
+            liste.push(Coup::soin(instant, pct));
+        }
+    }
     let niveaux = crate::front::niveaux_chantiers(&mut *connexion, planete).await?;
     let hordes: Vec<(String, i64, String)> = sqlx::query_as(
         "select cible, arrivee, unites::text from hordes where planete = $1 \
@@ -276,6 +291,24 @@ pub async fn superviseurs(
             .into_iter()
             .collect(),
         taxes_24h: taxes_24h(&mut connexion, &planete).await?,
+        plaques_gares: {
+            let d = donnees_de(&planete);
+            let lignes: Vec<(String, f64)> = sqlx::query_as(
+                "select lieu, quantite from etat_stocks where planete = $1 and objet = 'plaque' and lieu like 'gare:%'",
+            )
+            .bind(&planete)
+            .fetch_all(&mut *connexion)
+            .await?;
+            (0..d.carte.superviseurs.len())
+                .map(|k| {
+                    let gare = moteur::registre::gare(k);
+                    lignes
+                        .iter()
+                        .find(|(l, _)| *l == gare)
+                        .map_or(0.0, |(_, q)| q.max(0.0))
+                })
+                .collect()
+        },
     }))
 }
 

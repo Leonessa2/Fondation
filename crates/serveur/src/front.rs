@@ -400,12 +400,36 @@ pub(crate) async fn synchroniser(
     }
     // D864 : la production de la Capitale partagée ; D1155 : ses envois et les dépôts des colons dans ses trains
     // d'État, de gare en gare, jusqu'à maintenant.
-    let coups = crate::superviseurs::coups(&mut *connexion, planete).await?;
+    let mut coups = crate::superviseurs::coups(&mut *connexion, planete).await?;
     // D891, D892 : chaque structure répare au niveau de son Globe ou de ses Remparts.
     let rs = |rang: usize| moteur::batiments_etat::regles_structure(d, &niveaux, rang);
     let structures = moteur::superviseurs::structures(d);
     // D847 : une structure prise par l'Essaim est hors service.
     let prises = crate::essaims::prises(&mut *connexion, planete).await?;
+    let mut res = crate::trains_etat::lire(&mut *connexion, planete, instant, true).await?;
+    // D1160 (lot T6) : les Superviseurs posent les plaques de leur gare pour se réparer, jusqu'à maintenant.
+    {
+        let (soins, lignes) = moteur::trains_etat::reparer_superviseurs(
+            d,
+            &mut res,
+            &mut coups,
+            &rs,
+            &|k| prises.contains(&moteur::superviseurs::cible(k)),
+            instant,
+        );
+        for (k, soin) in soins {
+            sqlx::query(
+                "insert into soins_structures (planete, structure, instant, pct) values ($1, $2, $3, $4)",
+            )
+            .bind(planete)
+            .bind(i32::try_from(k).unwrap_or(i32::MAX))
+            .bind(soin.instant)
+            .bind(soin.soin_pct().unwrap_or(0.0))
+            .execute(&mut *connexion)
+            .await?;
+        }
+        crate::trains_etat::inscrire(&mut *connexion, planete, &lignes).await?;
+    }
     // D954 : un Superviseur sans ligne ouverte (75 % de dégâts ou plus, D953) ne fait plus passer les trains de la
     // Capitale non plus ; une Métropole ou la Capitale, seulement hors service.
     let rl = &d.ligues.lignes;
@@ -441,7 +465,6 @@ pub(crate) async fn synchroniser(
         pct(a).total_cmp(&pct(b)).then(a.cmp(b))
     });
     let (abonnes, demande) = demande_abonnes(&mut *connexion, planete, instant).await?;
-    let mut res = crate::trains_etat::lire(&mut *connexion, planete, instant, true).await?;
     // D1156, D1157 : les ateliers de la Capitale prennent d'abord leur électricité ; ils tournent à l'allure de son
     // état, de son courant, de ses chantiers et des infrastructures de la carte.
     let besoins = moteur::capitale_production::besoins(d, en_service.len());
@@ -612,6 +635,50 @@ pub(crate) async fn synchroniser(
         moteur::lignes::ouvertes(rl, totales, pct)
     };
     let joueurs = crate::lignes::occupees(&mut *connexion, planete, instant).await?;
+    // D1160 : les plaques que la Capitale envoie à chaque gare de Superviseur : de quoi réparer ce qui lui manque et garder
+    // sa réserve, moins son stock et ce qui est en route, au plus plaques_par_lot par lot.
+    let plaques_gares: std::sync::Mutex<Vec<f64>> = std::sync::Mutex::new(
+        (0..d.carte.superviseurs.len())
+            .map(|k| {
+                let r = rs(k);
+                if !r.par_plaques || prises.contains(&moteur::superviseurs::cible(k)) {
+                    return 0.0;
+                }
+                let gare = moteur::registre::gare(k);
+                let pct = coups
+                    .get(k)
+                    .map_or(100.0, |c| moteur::superviseurs::etat(&r, c, instant).pct);
+                let voulu = (100.0 - pct + r.plaques_reserve_pct) * r.plaques_par_pct;
+                let tient = res
+                    .stocks
+                    .get(&gare)
+                    .and_then(|s| s.get("plaque"))
+                    .copied()
+                    .unwrap_or(0.0);
+                let en_route: f64 = res
+                    .envois
+                    .iter()
+                    .filter(|e| e.bastion.is_none() && e.vers == gare && e.livraison.is_none())
+                    .filter_map(|e| e.contenu.get("plaque"))
+                    .sum();
+                (voulu - tient - en_route).max(0.0)
+            })
+            .collect(),
+    );
+    let gares = |_t: i64| -> Vec<(usize, f64)> {
+        let mut restes = plaques_gares.lock().unwrap_or_else(|e| e.into_inner());
+        restes
+            .iter_mut()
+            .enumerate()
+            .filter_map(|(k, reste)| {
+                let q = rs(k).plaques_par_lot.min(*reste);
+                (q > 1e-9).then(|| {
+                    *reste -= q;
+                    (k, q)
+                })
+            })
+            .collect()
+    };
     // Le contexte (des fonctions sans Sync) ne passe aucune attente.
     let passage = {
         let contexte = moteur::trains_etat::Contexte {
@@ -619,6 +686,7 @@ pub(crate) async fn synchroniser(
             places: &places,
             joueurs: &joueurs,
             envoi: &envoi,
+            gares: &gares,
             en_service: en_service.len(),
             allure,
         };

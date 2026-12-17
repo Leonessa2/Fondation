@@ -7031,3 +7031,110 @@ async fn une_mine_tombee_ralentit_la_capitale(base: PgPool) {
         "{foreuse:?}"
     );
 }
+
+/// D1160 (lot T6) : un Superviseur ne se répare qu'avec les plaques de sa gare ; sans plaques, il reste abîmé ; ses soins
+/// sont gardés et le registre suit les plaques posées.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_superviseur_sans_plaques_ne_se_repare_plus(base: PgPool) {
+    let banc = banc(base.clone());
+    let cookie = banc.joueur_confirme("gare@exemple.fr", "Gare", MDP).await;
+    assert_eq!(
+        banc.appel(Method::GET, "/api/base", None, Some(&cookie))
+            .await
+            .statut,
+        StatusCode::OK
+    );
+    // Le premier passage a doté les gares.
+    let dote: f64 = sqlx::query_scalar(
+        "select quantite from etat_stocks where planete = 'teide' and lieu = 'gare:0' and objet = 'plaque'",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert!(dote > 0.0);
+    let id: uuid::Uuid = sqlx::query_scalar("select id from bases limit 1")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    let recule = |secondes: i64| {
+        let base = base.clone();
+        async move {
+            let maintenant = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_secs() as i64;
+            sqlx::query(
+                "update etat_trains set etat = jsonb_set(etat, '{soigne_le}', to_jsonb($1::bigint)) \
+                 where planete = 'teide'",
+            )
+            .bind(maintenant - secondes)
+            .execute(&base)
+            .await
+            .unwrap();
+        }
+    };
+    // Abîmé de 30 points il y a trois heures, sa gare vide : il ne se répare pas.
+    sqlx::query(
+        "insert into sabotages (attaquant, flotte, planete, superviseur, arrivee, arrivee_le, degats, resolu) \
+         values ($1, 0, 'teide', 0, 0, now() - interval '3 hours', 30, true)",
+    )
+    .bind(id)
+    .execute(&base)
+    .await
+    .unwrap();
+    sqlx::query("update etat_stocks set quantite = 0 where planete = 'teide' and lieu = 'gare:0' and objet = 'plaque'")
+        .execute(&base)
+        .await
+        .unwrap();
+    recule(3 * 3600).await;
+    assert_eq!(
+        banc.appel(Method::GET, "/api/base", None, Some(&cookie))
+            .await
+            .statut,
+        StatusCode::OK
+    );
+    assert!(
+        (banc
+            .appel(Method::GET, "/api/superviseurs/teide", None, Some(&cookie))
+            .await
+            .corps["etats"][0]["pct"]
+            .as_f64()
+            .unwrap()
+            - 70.0)
+            .abs()
+            < 1e-6
+    );
+    // Avec des plaques à sa gare, il les pose (au plus vite de sa réparation).
+    sqlx::query("update etat_stocks set quantite = 1000 where planete = 'teide' and lieu = 'gare:0' and objet = 'plaque'")
+        .execute(&base)
+        .await
+        .unwrap();
+    recule(3 * 3600).await;
+    assert_eq!(
+        banc.appel(Method::GET, "/api/base", None, Some(&cookie))
+            .await
+            .statut,
+        StatusCode::OK
+    );
+    assert!(
+        banc.appel(Method::GET, "/api/superviseurs/teide", None, Some(&cookie))
+            .await
+            .corps["etats"][0]["pct"]
+            .as_f64()
+            .unwrap()
+            > 99.0
+    );
+    let soins: i64 =
+        sqlx::query_scalar("select count(*) from soins_structures where structure = 0")
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    assert!(soins > 0);
+    let posees: f64 = sqlx::query_scalar(
+        "select coalesce(sum(quantite), 0) from etat_registre where cause = 'reparation' and de = 'gare:0'",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert!((posees - 30.0 * 2.0).abs() < 1e-6, "{posees}");
+}

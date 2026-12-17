@@ -6208,14 +6208,14 @@
         "gare": { "nom": "Gare de transit", "role": "Un entrepôt de transit : les trains d’État y déchargent les lots de la Capitale et des colons ; elle livre le bastion de sa région par convoi, ou les recharge dans un train pour une autre gare." },
         "douane": { "nom": "Douane", "role": "Prélève les frais d’acheminement sur les dépôts des colons qui passent par lui." },
         "radar": { "nom": "Radar", "role": "Repère l’exotique d’une autre planète au retour des flottes et les vaisseaux étrangers qui passent." },
-        "globe": { "nom": "Globe", "role": "La sphère au sommet : riposte aux sabotages et répare la tour." },
+        "globe": { "nom": "Globe", "role": "La sphère au sommet : riposte aux sabotages et répare la tour avec les plaques de sa gare ; sans plaques, elle ne se répare plus." },
         "emetteur": { "nom": "Émetteur", "role": "Fait trembler le sol de son rayon : aucun ver des sables n’y surgit tant que le projet de la Capitale est actif." }
       },
       "pouvoirs": {
         "gare": "garde {n} lots en attente",
         "douane": "frais {pct} % · {tx} TX par tonne et par 100 km",
         "radar": "{region} · Radar niveau {niveau} / {max} · repérage des étrangers {reperage} % · détection de l’exotique au retour {pct} %",
-        "globe": "réparation {v} % / h · {tourelles} tourelles en défense",
+        "globe": "réparation {v} % / h avec les plaques de sa gare : {plaques} (de quoi {pts} %) · {tourelles} tourelles en défense",
         "emetteur": "projet de la Capitale, à financer à nouveau toutes les 6 h"
       },
       "ameliorer": "Chaque bâtiment a le niveau de sa région : 10 au départ, +10 par projet que les colons financent à la Capitale, le même pour tous les Superviseurs de la région."

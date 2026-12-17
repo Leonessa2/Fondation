@@ -24,4 +24,8 @@ prises: Array<string>,
 /**
  * D891 : par Superviseur, les frais d'acheminement prélevés sur les dépôts des colons ces dernières 24 h (sa Douane).
  */
-taxes_24h: Array<number>, };
+taxes_24h: Array<number>, 
+/**
+ * D1160 : par Superviseur, les plaques de sa gare pour se réparer.
+ */
+plaques_gares: Array<number>, };
