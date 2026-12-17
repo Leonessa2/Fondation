@@ -597,7 +597,7 @@
     <p class="note">
       <b>Mort</b> (D1115) : une unité dont l’état tombe à 0 % <b>meurt</b>. Elle quitte sa flotte avec son équipement, et le journal le dit ; une
       flotte qui n’a plus rien redevient un emplacement vide. Un véhicule, lui, est rapatrié à 0 % et se répare. Les escouades de la Caserne
-      d’un bastion meurent aussi : elles manquent aux combats suivants, et la Caserne en reforme {nombre(c.front.escouades_par_jour)} par jour.
+      d’un bastion meurent aussi : elles manquent aux combats suivants, jusqu’à ce que la Caserne de la Capitale lui en renvoie (D1159).
     </p>
     <table>
       <thead><tr><th></th><th>Type</th><th>Classe</th><th>Vitesse</th><th>Porte</th><th>Sac à dos</th><th>Code</th><th>Attaque</th><th>Points att. / déf.</th><th>Armure</th><th>Détection</th><th>PV</th><th>Cadence</th><th>Armes</th><th>Armures</th></tr></thead>
@@ -1427,7 +1427,7 @@
       {nombre(c.front.tenue_pct_h, 2)} % / h (100 % en 7 h 30 sans attaque) tant qu'il a des plaques, {nombre(c.front.plaques_par_pct)} par point d'état
       (moins avec le Commandement) ; la Capitale lui en envoie par ses trains au plus {nombre(c.front.plaques_capitale_h, 1)} par heure. Sans aide, le premier bastion tombe
       vers le 14e jour, quand sa couvée a atteint son plus haut niveau ; chaque plaque livrée par les colons compte, mais il faut une dizaine de
-      joueurs pour retarder sa chute de quelques jours. Sa Caserne reforme {nombre(c.front.escouades_par_jour)} escouades par jour, plus à ses niveaux.
+      joueurs pour retarder sa chute de quelques jours. Ses escouades mortes ne reviennent que par les trains de la Capitale (D1159).
       Il n'use plus les couvées : seules les flottes des colons les abattent.
       <b>Soutien</b> (D1122) : une flotte armée d'un colon part en soutien d'un bastion, d'un Superviseur, d'une Métropole ou de la
       Capitale de sa planète (bouton « Soutenir » de sa fiche sur la carte) ; sur place, elle se bat avec la structure contre les hordes et
@@ -1441,6 +1441,19 @@
       contre l'infection (une horde de la couvée qu'il tenait et son nid naissant ; ses véhicules gardent les dégâts, gagné ou
       perdu ; +{nombre(c.front.nettoyage_civisme)} de civisme) ; ensuite {nombre(c.front.reconstruction_plaques)} plaques le rebâtissent, et il repart à {nombre(c.front.etat_releve_pct)} % dès
       que la chaîne est remise, <b>vide</b> (D1158) : dépôt, munitions et tourelles, c'est aux trains de la Capitale de le remplir.
+    </p>
+    <p class="note">
+      <b>Population et Caserne</b> (D1159, lot T5) : la <b>Résidence</b> de la Capitale loge
+      {nombre(c.capitale.ateliers_capitale.population.habitants_base)} habitants (plus {nombre(c.capitale.ateliers_capitale.population.habitants_par_niveau)}
+      par projet de son chantier) et en fait naître {nombre(c.capitale.ateliers_capitale.population.naissances_h)} par heure (plus
+      {nombre(c.capitale.ateliers_capitale.population.naissances_par_niveau, 1)} par projet), moins quand ses <b>habitations</b> de la carte sont abîmées.
+      Elle part avec {nombre(c.capitale.ateliers_capitale.population.habitants_depart)} habitants. Sa <b>Caserne</b> forme une escouade de dix Prédaciens avec
+      {nombre(c.capitale.ateliers_capitale.population.escouade_habitants)} habitants, {nombre(c.capitale.ateliers_capitale.population.escouade_munitions_kg)} kg de munitions et
+      {nombre(c.capitale.ateliers_capitale.population.escouade_plaques, 2)} plaque, en {duree(c.capitale.ateliers_capitale.population.escouade_s)} sur chacune de ses
+      {c.capitale.ateliers_capitale.population.caserne_lignes} lignes. Ses trains portent les escouades aux bastions (au plus
+      {nombre(c.capitale.ateliers_capitale.population.escouades_par_lot)} par lot) ; la Caserne d’un bastion est son <b>casernement</b> : combien il
+      en loge. Plus de reformation gratuite : une escouade morte est perdue, avec ses habitants, et <b>une Capitale sans population ne forme
+      plus personne</b>.
     </p>
     <p class="note">
       <b>Rien de gratuit</b> (D1158, lot T4) : au départ du serveur, chaque bastion reçoit une seule fois sa <b>dotation initiale</b>

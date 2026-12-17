@@ -102,13 +102,10 @@ fn appliquer_bastion(d: &Donnees, niveaux: &Niveaux, region: &str, r: &mut Regle
             r.plaques_par_pct *= base / n;
         }
     }
-    // D1114 : la Caserne, ses Prédaciens : une escouade au combat par dizaine. D1121 (Jonathan, 16/12 : « la Caserne est
-    // un bâtiment, sa production dépend de son niveau ») : elle reforme ses escouades d'autant plus vite.
-    if let (Some(n), Some(base)) = (e(CASERNE), effet_base(d, CASERNE)) {
+    // D1114 : la Caserne, ses Prédaciens : une escouade au combat par dizaine. D1159 (lot T5) : c'est son casernement,
+    // combien d'escouades il loge ; elles viennent de la Caserne de la Capitale (plus de reformation sur place).
+    if let Some(n) = e(CASERNE) {
         r.escouades = (n / crate::flottes::PREDACIENS_PAR_ESCOUADE).floor();
-        if base > 0.0 {
-            r.escouades_par_jour *= n / base;
-        }
     }
 }
 
@@ -313,7 +310,6 @@ mod tests {
         assert_eq!(r0.munitions_kg, d.front.munitions_kg);
         assert!(r0.escouades >= 10.0, "{}", r0.escouades);
         assert_eq!(r0.plaques_par_pct, d.front.plaques_par_pct);
-        assert_eq!(r0.escouades_par_jour, d.front.escouades_par_jour);
         assert_eq!(
             r0.logistique.capacite_lots,
             d.front.logistique.capacite_lots
@@ -349,7 +345,6 @@ mod tests {
         assert!(a.munitions_kg > b.munitions_kg);
         assert!(a.tenue_pct_h > b.tenue_pct_h);
         assert!(a.plaques_par_pct < b.plaques_par_pct);
-        assert!(a.escouades_par_jour > b.escouades_par_jour);
         assert!(a.escouades > b.escouades);
         assert_eq!(r2.bastion(ailleurs).carburant_kg, d.front.carburant_kg);
         assert!(emplacements(d, &tout, &b0) > emplacements(d, &rien, &b0));

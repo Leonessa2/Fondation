@@ -121,7 +121,6 @@ export function etatBastion(vue: VueBase, rang: number, instant: number): EtatBa
     const tenu = tient(b, rang).tient;
     const [m, c] = puiseH(b, rang);
     // D1115 : la Caserne reforme ses escouades mortes.
-    if (b.escouades_perdues) b.escouades_perdues = Math.max(0, b.escouades_perdues - (r.escouades_par_jour * h) / 24);
     b.munitions_kg = Math.max(0, b.munitions_kg - m * h);
     b.carburant_kg = Math.max(0, b.carburant_kg - c * h);
     // D1121 : il pose plaques_par_pct plaques par point réparé, au plus tenue_pct_h (D1158 : elles arrivent par les trains).

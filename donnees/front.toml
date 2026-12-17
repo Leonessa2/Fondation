@@ -56,10 +56,9 @@ seuil_pct = 25.0
 tenue_pct_h = 13.33
 escouades = 10.0
 # D1115 (Jonathan, 16/12 : « les Châssis-Units meurent lorsque leur état tombe à 0 % ») : les escouades de la Caserne
-# mortes au combat manquent aux suivants ; la Caserne en reforme escouades_par_jour (en service, pas tombé).
-# PROVISOIRE (Q-K205).
-# D1121 : 6 au niveau 0 de la Caserne, plus à ses niveaux (au prorata de ses Prédaciens).
-escouades_par_jour = 6.0
+# mortes au combat manquent aux suivants. D1159 (lot T5) : plus de reformation gratuite ; ses escouades viennent de la
+# Caserne de la Capitale, par ses trains ; la Caserne du bastion (chantier bastion_caserne) est son casernement (combien
+# d'escouades il loge).
 munitions_tourelle_kg = 150.0
 
 # D862 : « les bastions de repli ne s'activent que lorsqu'un bastion du front s'apprête à tomber » : sous chute_pct.

@@ -559,6 +559,31 @@ tourelle_vis = 12.0
 tourelle_assemblages = 10.0
 tourelles_jour_par_bastion = 1.0
 
+# D1159 (lot T5, PLAN-ECONOMIE-TERRAN § 3.6, validé le 17/12) : la population de la Capitale et sa Caserne. La Résidence
+# (chantier capitale_residence, un niveau par projet) loge habitants_base + habitants_par_niveau × niveau habitants et en
+# fait naître naissances_h + naissances_par_niveau × niveau par heure réelle, à la productivité de ses habitations
+# (D1157 : une habitation tombée en ôte 20 %). Au départ : habitants_depart habitants (dotation, une seule fois). La
+# Caserne forme une escouade de Prédaciens avec escouade_habitants habitants, escouade_munitions_kg de munitions et
+# escouade_plaques plaques (20 avant la plaque à 32 kg, ÷ 16) en escouade_s secondes, sur caserne_lignes lignes ; elle en
+# prévoit escouades_jour_par_bastion par jour et par bastion en service (les pertes), et en garde sa réserve. Ses trains
+# les portent aux bastions, au plus escouades_par_lot par lot. Une escouade morte est perdue, avec ses habitants.
+# PROVISOIRE (Q-TER11, Q-TER12, Q-K255).
+[ateliers_capitale.population]
+habitant = "habitant"
+escouade = "escouade"
+habitants_base = 300.0
+habitants_par_niveau = 100.0
+naissances_h = 2.0
+naissances_par_niveau = 0.5
+habitants_depart = 300.0
+escouade_habitants = 10.0
+escouade_munitions_kg = 300.0
+escouade_plaques = 1.25
+escouade_s = 7200
+caserne_lignes = 2
+escouades_jour_par_bastion = 1.0
+escouades_par_lot = 2.0
+
 # Chaque infrastructure de cette sorte ôte part_pct % × ce qui lui manque d'état à la productivité de ces ateliers (une mine
 # à 0 % : −20 % sur la Foreuse). Les habitations serviront la population (lot T5). PROVISOIRE (Q-K250).
 [[ateliers_capitale.infrastructure]]
@@ -578,7 +603,7 @@ part_pct = 20.0
 
 [[ateliers_capitale.infrastructure]]
 sorte = "habitation"
-ateliers = []
+ateliers = ["residence"]
 part_pct = 20.0
 
 # D985 (Jonathan, 14/12, N4 et N7 ; Q12) : les prêts. Floresance (Capitale) prête à tous, un prêt à la fois : jusqu'à

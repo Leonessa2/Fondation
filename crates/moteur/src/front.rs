@@ -47,8 +47,6 @@ pub struct ReglesFront {
     /// D1114 : les escouades de Prédaciens de la Caserne qui défendent le bastion au combat, sans Caserne connue (la
     /// Caserne en aligne une par dizaine de ses Prédaciens).
     pub escouades: f64,
-    /// D1115 : les escouades que sa Caserne reforme par jour, quand il en a perdu (pas tombé, en service).
-    pub escouades_par_jour: f64,
     /// D1114 (Jonathan, 15/12 : « les munitions sont consommées à chaque combat ») : ce que tire chaque tourelle de sa
     /// garnison à chaque combat (kg). Il n'en consomme plus à l'heure.
     pub munitions_tourelle_kg: f64,
@@ -217,6 +215,29 @@ impl EtatBastion {
         (f64::from(r.garnison.emplacements) - self.tourelles).max(0.0)
     }
 
+    /// D1159 : les escouades qui lui manquent (aucune s'il est tombé).
+    pub fn escouades_manquantes(&self) -> f64 {
+        if self.tombe_le.is_some() {
+            return 0.0;
+        }
+        self.escouades_perdues.max(0.0)
+    }
+
+    /// D1159 : des escouades arrivées de la Capitale rejoignent son casernement ; rend celles qui y entrent (les autres
+    /// repartent, perdues pour lui). Elles arrivent Recrues : son aguerrissement moyen baisse d'autant.
+    pub fn recevoir_escouades(&mut self, r: &ReglesFront, nombre: f64) -> f64 {
+        let entrent = nombre.min(self.escouades_manquantes()).max(0.0);
+        if entrent > EPSILON {
+            let presentes = (r.escouades - self.escouades_perdues).max(0.0);
+            let total = presentes + entrent;
+            if total > EPSILON {
+                self.combats_escouades *= presentes / total;
+            }
+            self.escouades_perdues -= entrent;
+        }
+        entrent
+    }
+
     /// D1158 : pose des tourelles livrées dans ses emplacements libres ; rend celles qui sont posées (le reste est perdu).
     pub fn poser_tourelles(&mut self, r: &ReglesFront, nombre: f64) -> f64 {
         let posees = nombre.min(self.place_tourelles(r)).max(0.0);
@@ -353,6 +374,9 @@ pub fn avancer(r: &ReglesFront, b: &mut EtatBastion, jusqua: i64, en_service: bo
                 b.carburant_kg = 0.0;
                 b.plaques = (b.plaques - r.reconstruction_plaques).max(0.0);
                 b.tourelles = 0.0;
+                // D1159 : ses escouades sont mortes avec lui ; la Capitale lui en renvoie.
+                b.escouades_perdues = r.escouades;
+                b.combats_escouades = 0.0;
                 b.etat_pct = r.etat_releve_pct;
             }
             continue;
@@ -361,8 +385,7 @@ pub fn avancer(r: &ReglesFront, b: &mut EtatBastion, jusqua: i64, en_service: bo
             continue;
         }
         let h = pas as f64 / 3600.0;
-        // D1115 : la Caserne reforme ses escouades mortes.
-        b.escouades_perdues = (b.escouades_perdues - r.escouades_par_jour * h / 24.0).max(0.0);
+        // D1159 : plus de reformation gratuite : ses escouades arrivent de la Caserne de la Capitale par les trains.
         let tient = tient(r, b);
         let (m_h, c_h) = puise_h(r, b);
         b.munitions_kg = (b.munitions_kg - m_h * h).max(0.0);
@@ -1076,8 +1099,10 @@ mod tests {
         // D1121 : un bastion face à une couvée née avec lui, qui grandit (un niveau tous les palier_s) ; la Capitale lui
         // rend munitions et carburant après chaque combat ; chaque joueur lui livre PLAQUES_JOUEUR plaques par jour.
         const PLAQUES_JOUEUR: f64 = 500.0;
+        // D1159 : ce que la Caserne de la Capitale lui livre par jour (sa part de 7 bastions, la population limitant).
+        const ESCOUADES_LIVREES_JOUR: f64 = 0.7;
         let base = donnees();
-        // ESSAIS_DECLIN="échelle/Caserne/plaques de la Capitale par heure/plaques par point,…"
+        // ESSAIS_DECLIN="échelle/escouades livrées par jour/plaques de la Capitale par heure/plaques par point,…"
         let essais: Vec<Vec<f64>> = std::env::var("ESSAIS_DECLIN")
             .ok()
             .map(|v| {
@@ -1091,7 +1116,7 @@ mod tests {
         let essais = if essais.is_empty() {
             vec![vec![
                 f.hordes.echelle_bastion,
-                f.escouades_par_jour,
+                ESCOUADES_LIVREES_JOUR,
                 f.plaques_capitale_h,
                 f.plaques_par_pct,
             ]]
@@ -1101,11 +1126,10 @@ mod tests {
         for e in essais {
             let mut copie = base.clone();
             copie.front.hordes.echelle_bastion = e[0];
-            copie.front.escouades_par_jour = e[1];
             copie.front.plaques_capitale_h = e[2];
             copie.front.plaques_par_pct = e[3];
             println!(
-                "échelle {}, Caserne {}/jour, Capitale {} plaques/h, {} plaques par point",
+                "échelle {}, {} escouades livrées par jour, Capitale {} plaques/h, {} plaques par point",
                 e[0], e[1], e[2], e[3]
             );
             let d = &copie;
@@ -1127,6 +1151,7 @@ mod tests {
                     let livre = joueurs as f64 * PLAQUES_JOUEUR * ecart as f64 / 86_400.0
                         + d.front.plaques_capitale_h * ecart as f64 / 3600.0;
                     b.plaques = (b.plaques + livre).min(d.front.plaques);
+                    b.recevoir_escouades(&d.front, e[1] * ecart as f64 / 86_400.0);
                     t += ecart;
                     b.munitions_kg = d.front.munitions_kg;
                     b.carburant_kg = d.front.carburant_kg;

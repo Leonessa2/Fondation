@@ -36,10 +36,6 @@ tenue_pct_h: number,
  */
 escouades: number, 
 /**
- * D1115 : les escouades que sa Caserne reforme par jour, quand il en a perdu (pas tombé, en service).
- */
-escouades_par_jour: number, 
-/**
  * D1114 (Jonathan, 15/12 : « les munitions sont consommées à chaque combat ») : ce que tire chaque tourelle de sa
  * garnison à chaque combat (kg). Il n'en consomme plus à l'heure.
  */

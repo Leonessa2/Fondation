@@ -245,6 +245,8 @@ pub struct Arrivee {
     pub plaques: f64,
     /// D1158 : les tourelles de garnison.
     pub tourelles: f64,
+    /// D1159 : les escouades de Prédaciens.
+    pub escouades: f64,
     pub livraison: Option<i64>,
 }
 
@@ -587,7 +589,15 @@ fn capitale(
         prochain = cp::developper(d, &b, &mut essai);
     }
     if !res.dote && ctx.en_service > 0 {
-        for (objet, q) in cp::reserves(d, &b, regles.reserve_h) {
+        // D1159 : et ses premiers habitants.
+        let habitants = (
+            regles.population.habitant.clone(),
+            regles.population.habitants_depart,
+        );
+        for (objet, q) in cp::reserves(d, &b, regles.reserve_h)
+            .into_iter()
+            .chain([habitants])
+        {
             if q <= 1e-9 {
                 continue;
             }
@@ -606,6 +616,10 @@ fn capitale(
         res.dote = true;
     }
     let mut plan = cp::planifier(d, &b, &res.niveaux, &ctx.allure);
+    // D1159 : pas de naissances avant ses premiers habitants (sa dotation, avec ses premiers bastions en service).
+    if !res.dote {
+        plan.population.naissances_h = 0.0;
+    }
     plan.prochain_le = if prochain.is_some() {
         res.developpe_le + pas
     } else {
@@ -678,8 +692,11 @@ fn envois_capitale(
             "carburant" => b.carburant_kg_h,
             "plaque" => b.plaques_bastions_h,
             o if o == regles.tourelle => b.tourelles_h,
+            o if o == regles.population.escouade => b.escouades_h,
             _ => 0.0,
         };
+        // Les tourelles et les escouades vont une à une, sans marge.
+        let a_l_unite = |o: &str| o == regles.tourelle || o == regles.population.escouade;
         let mut objets: Vec<String> = demandes.iter().flat_map(|x| x.1.keys().cloned()).collect();
         objets.sort();
         objets.dedup();
@@ -690,8 +707,8 @@ fn envois_capitale(
             let voulu: f64 = demandes.iter().filter_map(|x| x.1.get(objet)).sum();
             let stock = res.stock(CAPITALE, objet).max(0.0);
             let garde = flux(objet) * regles.reserve_min_h;
-            // Pas de marge sur les tourelles : elles se posent une à une.
-            let marge = if *objet == regles.tourelle {
+            // Pas de marge sur les tourelles ni les escouades.
+            let marge = if a_l_unite(objet) {
                 1.0
             } else {
                 1.0 + regles.marge_pct / 100.0
@@ -723,7 +740,7 @@ fn envois_capitale(
             for (objet, v) in voulu {
                 let dispo = reste.get(&objet).copied().unwrap_or(0.0);
                 let mut q = (v * facteur.get(&objet).copied().unwrap_or(1.0)).min(dispo);
-                if objet == regles.tourelle {
+                if a_l_unite(&objet) {
                     q = q.floor();
                 }
                 if q > 1e-9 {
@@ -884,6 +901,7 @@ fn livrer(
                 carburant_kg: q("carburant"),
                 plaques: q("plaque"),
                 tourelles: q(&d.capitale.ateliers_capitale.tourelle),
+                escouades: q(&d.capitale.ateliers_capitale.population.escouade),
                 livraison: e.livraison,
             });
         }
@@ -1288,6 +1306,11 @@ mod tests {
             let mut un = lot(400.0, 200.0);
             un.insert("plaque".to_string(), 12.5);
             un.insert(tourelle.clone(), 2.0);
+            // D1159 : et une escouade de sa Caserne.
+            un.insert(
+                d.capitale.ateliers_capitale.population.escouade.clone(),
+                1.0,
+            );
             vec![(0, lot(400.0, 200.0)), (1, un)]
         };
         let ctx = Contexte {
@@ -1314,6 +1337,11 @@ mod tests {
         assert!(bilan.arrivees.iter().filter(|a| a.bastion == 1).all(|a| {
             (a.plaques - 12.5 * marge).abs() < 1e-6 && (a.tourelles - 2.0).abs() < 1e-9
         }));
+        assert!(bilan
+            .arrivees
+            .iter()
+            .filter(|a| a.bastion == 1)
+            .any(|a| (a.escouades - 1.0).abs() < 1e-9));
         assert!(bilan
             .arrivees
             .iter()

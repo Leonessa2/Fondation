@@ -11,7 +11,11 @@ plaques_bastions_h: number,
 /**
  * D1158 : les tourelles de garnison qu'elle prévoit pour ses bastions.
  */
-tourelles_h: number, assemblages_h: number, plaques_h: number, vis_h: number, lingots_h: number, ferrite_kg_h: number, 
+tourelles_h: number, 
+/**
+ * D1159 : les escouades qu'elle prévoit de former pour eux.
+ */
+escouades_h: number, assemblages_h: number, plaques_h: number, vis_h: number, lingots_h: number, ferrite_kg_h: number, 
 /**
  * La roche que sa Foreuse doit tirer, et le pétrole et le charbon qu'elle en raffine pour le carburant.
  */

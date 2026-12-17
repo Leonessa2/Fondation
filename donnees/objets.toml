@@ -94,6 +94,20 @@ poids_kg = 1.0
 # peut raffiner pour ses besoins ») : le pétrole brut, que la Raffinerie change en carburant.
 # D1158 (lot T4) : une tourelle de garnison d'un bastion, assemblée à la Capitale et livrée par ses trains ; elle prend
 # un emplacement de l'Enceinte (le type posé suit la liste de front.toml [garnison]). PROVISOIRE (Q-K254).
+# D1159 (lot T5) : un habitant de la Capitale (sa Résidence), et une escouade de dix Prédaciens formée à sa Caserne et
+# livrée aux bastions par ses trains. PROVISOIRE (Q-K255).
+[[objet]]
+id = "habitant"
+categorie = "personnel"
+vrac = false
+poids_kg = 80.0
+
+[[objet]]
+id = "escouade"
+categorie = "unite"
+vrac = false
+poids_kg = 1000.0
+
 [[objet]]
 id = "tourelle_garnison"
 categorie = "equipement"

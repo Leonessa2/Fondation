@@ -213,7 +213,7 @@ armure_batiments = "fortifiee"
 # PROVISOIRE (Q-K202) : tous ces chiffres.
 [[combat.structures]]
 id = "capitale"
-niveaux = [10, 125]
+niveaux = [10, 130]
 defense = [46.0, 50.0]
 pv = [8000.0, 16000.0]
 tourelles = [

@@ -10,6 +10,8 @@
 //! lingots ─ Façonneuse ─→ plaques et vis (les montages de la maquette qui tirent le plus d'un lingot)
 //! 1 plaque + 2 vis ─ Assembleuse ─→ 20 kg de munitions
 //! 6 plaques + 12 vis ─ Assembleuse ─→ 1 tourelle de garnison (D1158, avant les munitions)
+//! Résidence ─→ habitants (D1159, à la productivité de ses habitations)
+//! 10 habitants + 300 kg de munitions + 1,25 plaque ─ Caserne ─→ 1 escouade de Prédaciens (D1159)
 //! ```
 //!
 //! D1157 : « la Capitale extrait du sol ses ressources, comme la colonie » ; les infrastructures de la carte règlent sa
@@ -76,8 +78,50 @@ pub struct ReglesAteliersCapitale {
     pub tourelle_vis: f64,
     pub tourelle_assemblages: f64,
     pub tourelles_jour_par_bastion: f64,
+    /// D1159 : sa population (Résidence) et sa Caserne.
+    pub population: ReglesPopulation,
     #[serde(rename = "infrastructure", default)]
     pub infrastructures: Vec<InfraAteliers>,
+}
+
+/// D1159 (lot T5, PLAN § 3.6) : la Résidence et la Caserne de la Capitale (`capitale.toml [ateliers_capitale.population]`).
+/// PROVISOIRE (Q-TER11, Q-TER12, Q-K255).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesPopulation {
+    pub habitant: String,
+    pub escouade: String,
+    pub habitants_base: f64,
+    pub habitants_par_niveau: f64,
+    pub naissances_h: f64,
+    pub naissances_par_niveau: f64,
+    pub habitants_depart: f64,
+    pub escouade_habitants: f64,
+    pub escouade_munitions_kg: f64,
+    pub escouade_plaques: f64,
+    #[ts(type = "number")]
+    pub escouade_s: i64,
+    pub caserne_lignes: u32,
+    pub escouades_jour_par_bastion: f64,
+    pub escouades_par_lot: f64,
+}
+
+impl ReglesPopulation {
+    /// Les habitants que loge sa Résidence à ce niveau (son chantier).
+    pub fn habitants_max(&self, residence: f64) -> f64 {
+        self.habitants_base + self.habitants_par_niveau * residence.max(0.0)
+    }
+
+    /// Ses naissances par heure à ce niveau, à pleine productivité.
+    pub fn naissances(&self, residence: f64) -> f64 {
+        self.naissances_h + self.naissances_par_niveau * residence.max(0.0)
+    }
+
+    /// Les escouades que sa Caserne forme par heure, à pleine allure.
+    pub fn caserne_h(&self) -> f64 {
+        f64::from(self.caserne_lignes) * 3600.0 / self.escouade_s.max(1) as f64
+    }
 }
 
 /// D1157 : ce que sert une sorte d'infrastructure de la carte.
@@ -240,6 +284,8 @@ pub struct Besoins {
     pub plaques_bastions_h: f64,
     /// D1158 : les tourelles de garnison qu'elle prévoit pour ses bastions.
     pub tourelles_h: f64,
+    /// D1159 : les escouades qu'elle prévoit de former pour eux.
+    pub escouades_h: f64,
     pub assemblages_h: f64,
     pub plaques_h: f64,
     pub vis_h: f64,
@@ -262,12 +308,18 @@ pub fn besoins(d: &Donnees, en_service: usize) -> Besoins {
     let (par_assemblage, plaques_a, vis_a) = recette_munitions(d);
     let rt = &d.capitale.ateliers_capitale;
     let tourelles = n * rt.tourelles_jour_par_bastion / 24.0;
-    let assemblages = munitions / par_assemblage.max(1e-9) + tourelles * rt.tourelle_assemblages;
+    // D1159 : ses escouades prennent des munitions et des plaques à la Caserne.
+    let pop = &rt.population;
+    let escouades = n * pop.escouades_jour_par_bastion / 24.0;
+    let assemblages_munitions =
+        (munitions + escouades * pop.escouade_munitions_kg) / par_assemblage.max(1e-9);
+    let assemblages = assemblages_munitions + tourelles * rt.tourelle_assemblages;
     let plaques_bastions = n * d.front.plaques_capitale_h;
-    let plaques = munitions / par_assemblage.max(1e-9) * plaques_a
+    let plaques = assemblages_munitions * plaques_a
         + plaques_bastions
-        + tourelles * rt.tourelle_plaques;
-    let vis = munitions / par_assemblage.max(1e-9) * vis_a + tourelles * rt.tourelle_vis;
+        + tourelles * rt.tourelle_plaques
+        + escouades * pop.escouade_plaques;
+    let vis = assemblages_munitions * vis_a + tourelles * rt.tourelle_vis;
     let lingots = montage(d, PLAQUE).map_or(0.0, |m| plaques / m.pieces_par_lingot)
         + montage(d, VIS).map_or(0.0, |m| vis / m.pieces_par_lingot);
     let ferrite = lingots * d.production.fonderie.minerai_par_lingot;
@@ -294,6 +346,7 @@ pub fn besoins(d: &Donnees, en_service: usize) -> Besoins {
         carburant_kg_h: carburant,
         plaques_bastions_h: plaques_bastions,
         tourelles_h: tourelles,
+        escouades_h: escouades,
         assemblages_h: assemblages,
         plaques_h: plaques,
         vis_h: vis,
@@ -397,7 +450,12 @@ pub fn developper(d: &Donnees, b: &Besoins, niveaux: &mut Niveaux) -> Option<Str
 /// ôte `part_pct` % × ce qui lui manque d'état aux ateliers qu'elle sert.
 pub fn productivite(d: &Donnees, etats: &BTreeMap<String, f64>) -> BTreeMap<String, f64> {
     let regles = &d.capitale.ateliers_capitale.infrastructures;
-    let mut p: BTreeMap<String, f64> = ATELIERS.iter().map(|a| (a.to_string(), 1.0)).collect();
+    // D1159 : et sa Résidence (ses habitations).
+    let mut p: BTreeMap<String, f64> = ATELIERS
+        .iter()
+        .chain(&["residence"])
+        .map(|a| (a.to_string(), 1.0))
+        .collect();
     for m in crate::infrastructures::attaquables(d) {
         let manque = 1.0 - etats.get(&m.id).copied().unwrap_or(100.0).clamp(0.0, 100.0) / 100.0;
         if let Some(r) = regles.iter().find(|r| r.sorte == m.sorte()) {
@@ -421,6 +479,8 @@ pub struct Allure {
     pub raffinerie: f64,
     pub arsenal: f64,
     pub productivite: BTreeMap<String, f64>,
+    /// D1159 : le niveau de sa Résidence (son chantier).
+    pub residence: f64,
 }
 
 impl Default for Allure {
@@ -430,6 +490,7 @@ impl Default for Allure {
             raffinerie: 1.0,
             arsenal: 1.0,
             productivite: BTreeMap::new(),
+            residence: 0.0,
         }
     }
 }
@@ -489,6 +550,23 @@ pub struct PlanCapitale {
     #[serde(default)]
     #[ts(type = "number")]
     pub prochain_le: i64,
+    /// D1159 : sa Résidence et sa Caserne.
+    #[serde(default)]
+    pub population: PopulationCapitale,
+}
+
+/// D1159 : la Résidence de la Capitale (logement, naissances) et sa Caserne (escouades formées par heure).
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PopulationCapitale {
+    pub residence: f64,
+    pub habitants_max: f64,
+    /// Ses naissances par heure, à la productivité de ses habitations.
+    pub naissances_h: f64,
+    pub productivite: f64,
+    /// Les escouades que sa Caserne peut former par heure (à son allure), et ce qu'il en faut.
+    pub caserne_h: f64,
+    pub escouades_h: f64,
 }
 
 fn niveau_de(plan: &PlanCapitale, id: &str) -> u32 {
@@ -612,6 +690,18 @@ pub fn planifier(d: &Donnees, b: &Besoins, niveaux: &Niveaux, allure: &Allure) -
         reserve_h: r.reserve_h,
         prochain: None,
         prochain_le: 0,
+        population: {
+            let p = &r.population;
+            let prod = allure.productivite.get("residence").copied().unwrap_or(1.0);
+            PopulationCapitale {
+                residence: allure.residence,
+                habitants_max: p.habitants_max(allure.residence),
+                naissances_h: p.naissances(allure.residence) * prod,
+                productivite: prod,
+                caserne_h: p.caserne_h() * allure.de("caserne"),
+                escouades_h: b.escouades_h,
+            }
+        },
     }
 }
 
@@ -676,6 +766,10 @@ pub fn reserves(d: &Donnees, b: &Besoins, heures: f64) -> BTreeMap<String, f64> 
         (
             d.capitale.ateliers_capitale.tourelle.as_str(),
             b.tourelles_h,
+        ),
+        (
+            d.capitale.ateliers_capitale.population.escouade.as_str(),
+            b.escouades_h,
         ),
     ]
     .into_iter()
@@ -838,6 +932,36 @@ pub fn produire(
             assemblages * par_assemblage,
         );
     }
+
+    // D1159 : la Résidence fait naître ses habitants (jusqu'à ce qu'elle loge), la Caserne forme ses escouades.
+    let pop = &d.capitale.ateliers_capitale.population;
+    let p = &plan.population;
+    let naissances = (p.naissances_h * h * allure.etat.clamp(0.0, 1.0))
+        .min((p.habitants_max - a(stock, &pop.habitant)).max(0.0));
+    if naissances > 1e-12 {
+        fab.rendre(stock, "residence", &pop.habitant, naissances);
+    }
+    let escouades = (pop.caserne_h() * h * allure.de("caserne"))
+        .min(a(stock, &pop.habitant) / pop.escouade_habitants.max(1e-9))
+        .min(a(stock, MUNITIONS) / pop.escouade_munitions_kg.max(1e-9))
+        .min(a(stock, PLAQUE) / pop.escouade_plaques.max(1e-9))
+        .min(place(stock, &pop.escouade));
+    if escouades > 1e-12 {
+        fab.prendre(
+            stock,
+            "caserne",
+            &pop.habitant,
+            escouades * pop.escouade_habitants,
+        );
+        fab.prendre(
+            stock,
+            "caserne",
+            MUNITIONS,
+            escouades * pop.escouade_munitions_kg,
+        );
+        fab.prendre(stock, "caserne", PLAQUE, escouades * pop.escouade_plaques);
+        fab.rendre(stock, "caserne", &pop.escouade, escouades);
+    }
 }
 
 #[cfg(test)]
@@ -862,13 +986,25 @@ mod tests {
     fn les_besoins_de_teide() {
         let d = donnees();
         let b = besoins(d, 7);
+        // D1159 : et 7 escouades par jour (300 kg de munitions, soit 15 assemblages, et 1,25 plaque chacune).
         let t = 7.0 / 24.0;
         assert!((b.tourelles_h - t).abs() < 1e-9, "{b:?}");
-        assert!((b.assemblages_h - (140.0 + 10.0 * t)).abs() < 1e-6, "{b:?}");
-        assert!((b.plaques_h - (227.5 + 6.0 * t)).abs() < 1e-6, "{b:?}");
-        assert!((b.vis_h - (280.0 + 12.0 * t)).abs() < 1e-6, "{b:?}");
-        assert!((b.ferrite_kg_h - 15_239.0).abs() < 1.0, "{b:?}");
-        assert!((b.roche_kg_h - 60_956.0).abs() < 1.0, "{b:?}");
+        assert!((b.escouades_h - t).abs() < 1e-9, "{b:?}");
+        let assemblages = 140.0 + 15.0 * t;
+        assert!(
+            (b.assemblages_h - (assemblages + 10.0 * t)).abs() < 1e-6,
+            "{b:?}"
+        );
+        assert!(
+            (b.plaques_h - (assemblages + 87.5 + 6.0 * t + 1.25 * t)).abs() < 1e-6,
+            "{b:?}"
+        );
+        assert!(
+            (b.vis_h - (2.0 * assemblages + 12.0 * t)).abs() < 1e-6,
+            "{b:?}"
+        );
+        assert!((b.ferrite_kg_h - 15_560.0).abs() < 1.0, "{b:?}");
+        assert!((b.roche_kg_h - 62_239.0).abs() < 1.0, "{b:?}");
         // Le pétrole d'abord : 60,5 t de roche en donnent 3 t, soit 2,4 t de carburant pour 1,4 t voulue.
         assert!(
             (b.petrole_kg_h * 0.8 - b.carburant_kg_h).abs() < 1e-6,
@@ -955,6 +1091,9 @@ mod tests {
         assert!(q(CARBURANT) > b.carburant_kg_h, "{stock:?}");
         // D1158 : ses tourelles de garnison, avant ses munitions.
         assert!(q(&d.capitale.ateliers_capitale.tourelle) > 1.0, "{stock:?}");
+        // D1159 : sa Résidence fait naître ses habitants, sa Caserne en forme des escouades.
+        let pop = &d.capitale.ateliers_capitale.population;
+        assert!(q(&pop.escouade) > 0.0, "{stock:?}");
         assert!(fab.sorties[&("foreuse".to_string(), "roche_profonde".to_string())] > 0.0);
         assert!(fab
             .exportees
@@ -974,5 +1113,36 @@ mod tests {
         let mut fab = Fabrication::default();
         produire(d, &plan, &mut vide, 3600, &arret, &mut fab);
         assert!(fab.est_vide());
+    }
+
+    /// D1159 : une Capitale sans population ne forme plus personne, même avec munitions et plaques ; ses habitations
+    /// tombées ralentissent ses naissances.
+    #[test]
+    fn sans_population_la_caserne_ne_forme_personne() {
+        let d = donnees();
+        let pop = &d.capitale.ateliers_capitale.population;
+        let b = besoins(d, 7);
+        let niveaux = niveaux_depart(d, &b);
+        let mut plan = planifier(d, &b, &niveaux, &Allure::default());
+        plan.population.naissances_h = 0.0;
+        let mut stock = BTreeMap::from([
+            (MUNITIONS.to_string(), 10_000.0),
+            (PLAQUE.to_string(), 100.0),
+        ]);
+        let mut fab = Fabrication::default();
+        produire(d, &plan, &mut stock, 6 * 3600, &Allure::default(), &mut fab);
+        assert_eq!(stock.get(&pop.escouade).copied().unwrap_or(0.0), 0.0);
+        // Ses habitations à 0 % : −20 % de naissances.
+        let etats = BTreeMap::from([("habitations_nord".to_string(), 0.0)]);
+        let allure = Allure {
+            productivite: productivite(d, &etats),
+            ..Allure::default()
+        };
+        let p = planifier(d, &b, &niveaux, &allure).population;
+        assert!(
+            (p.naissances_h - 0.8 * pop.naissances_h).abs() < 1e-9,
+            "{p:?}"
+        );
+        assert_eq!(p.habitants_max, pop.habitants_base);
     }
 }

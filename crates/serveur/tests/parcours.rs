@@ -1724,10 +1724,10 @@ async fn le_parlement_montre_les_lois_de_la_session(base: PgPool) {
     // D828 : le projet qui repousse les vers, au repos ; D891 : puis les huit bâtiments d'État ;
     // D892 : les cinq usines de la Capitale, le Port des Métropoles, les Remparts.
     // D937 : les bâtiments des bastions et des Superviseurs, une carte par région ; D1138 : les Remparts une par ville
-    // (4), le Port dans les trois Métropoles ; les usines une fois.
+    // (4), le Port dans les trois Métropoles ; les usines une fois. D1159 : la Résidence de la Capitale.
     assert_eq!(
         chantiers.corps["chantiers"].as_array().unwrap().len(),
-        sups * 9 + 1 + 5 + 3 + 4
+        sups * 9 + 1 + 6 + 3 + 4
     );
     assert_eq!(
         chantiers.corps["chantiers"][sups + 1]["id"],
@@ -6876,6 +6876,15 @@ async fn les_trains_d_etat_tiennent_le_registre(base: PgPool) {
             lignes
                 .iter()
                 .any(|l| l.4 == "livraison_bastion" && l.0 == objet && l.3.starts_with("bastion:")),
+            "{objet}"
+        );
+    }
+    // D1159 : ses premiers habitants (sa Résidence), et des escouades pour sa réserve.
+    for objet in ["habitant", "escouade"] {
+        assert!(
+            lignes
+                .iter()
+                .any(|l| l.4 == "dotation_initiale" && l.0 == objet && l.3 == "capitale"),
             "{objet}"
         );
     }

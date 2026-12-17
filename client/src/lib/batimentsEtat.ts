@@ -98,11 +98,9 @@ export function reglesFront(region = CAPITALE): ReglesFront {
   const cmd0 = effetEtat(COMMANDEMENT, region, 0);
   if (cmd && cmd0) r.plaques_par_pct *= cmd0 / cmd;
   const cas = effet(CASERNE);
-  const cas0 = effetEtat(CASERNE, region, 0);
-  // D1114 : la Caserne, ses Prédaciens : une escouade de dix au combat par dizaine. D1121 : elle les reforme d'autant
-  // plus vite que son niveau est haut.
+  // D1114 : la Caserne, ses Prédaciens : une escouade de dix au combat par dizaine. D1159 : c'est son casernement ; ses
+  // escouades viennent de la Caserne de la Capitale.
   if (cas != null) r.escouades = Math.floor(cas / PREDACIENS_PAR_ESCOUADE);
-  if (cas != null && cas0) r.escouades_par_jour *= cas / cas0;
   // Les Superviseurs de cette région : leur Gare, leur Douane.
   const gare = effet(GARE);
   if (gare != null) r.logistique.capacite_lots = Math.max(1, Math.round(gare));

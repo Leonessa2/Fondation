@@ -482,6 +482,8 @@ pub(crate) async fn synchroniser(
         raffinerie: moteur::batiments_etat::production_usine(d, &niveaux, "raffinerie"),
         arsenal: moteur::batiments_etat::production_usine(d, &niveaux, "arsenal"),
         productivite: moteur::capitale_production::productivite(d, &infra),
+        // D1159 : sa Résidence, au niveau de son chantier.
+        residence: moteur::batiments_etat::effet(d, &niveaux, "capitale_residence").unwrap_or(0.0),
     };
     for (id, l) in &depots {
         if let (Some(s), Some(point)) = (
@@ -526,15 +528,24 @@ pub(crate) async fn synchroniser(
     // carburant, plaques, tourelles de garnison), moins ce qui est déjà en route, au plus un lot par période (D1156 : pris
     // sur son stock ; D1157 : avec sa marge, les plus abîmés d'abord). Plus rien de gratuit.
     let tourelle = d.capitale.ateliers_capitale.tourelle.clone();
+    // D1159 : et ses escouades, formées à la Caserne de la Capitale.
+    let escouade = d.capitale.ateliers_capitale.population.escouade.clone();
     let manque: std::sync::Mutex<BTreeMap<usize, BTreeMap<String, f64>>> = std::sync::Mutex::new(
         en_service
             .iter()
             .map(|&b| {
                 let rb = r.bastion(b);
-                let (pm, pc, pp, pt) = bastions.get(&b).map_or((0.0, 0.0, 0.0, 0.0), |e| {
-                    let (m, c, p) = e.place(rb);
-                    (m, c, p, e.place_tourelles(rb))
-                });
+                let (pm, pc, pp, pt, pe) =
+                    bastions.get(&b).map_or((0.0, 0.0, 0.0, 0.0, 0.0), |e| {
+                        let (m, c, p) = e.place(rb);
+                        (
+                            m,
+                            c,
+                            p,
+                            e.place_tourelles(rb),
+                            e.escouades_manquantes().floor(),
+                        )
+                    });
                 let en_route = |objet: &str| -> f64 {
                     res.envois
                         .iter()
@@ -547,6 +558,7 @@ pub(crate) async fn synchroniser(
                     ("carburant", pc),
                     ("plaque", pp),
                     (tourelle.as_str(), pt),
+                    (escouade.as_str(), pe),
                 ]
                 .into_iter()
                 .map(|(o, place)| (o.to_string(), (place - en_route(o)).max(0.0)))
@@ -560,6 +572,7 @@ pub(crate) async fn synchroniser(
             "munitions" => r.munitions_kg_h * periode_h,
             "carburant" => r.carburant_kg_h * periode_h,
             "plaque" => r.plaques_capitale_h * periode_h,
+            o if o == escouade => d.capitale.ateliers_capitale.population.escouades_par_lot,
             _ => r.tourelles_par_lot,
         }
     };
@@ -572,7 +585,7 @@ pub(crate) async fn synchroniser(
                 let mut contenu = BTreeMap::new();
                 for (objet, reste) in restes.iter_mut() {
                     let mut q = lot(objet).min(*reste);
-                    if *objet == tourelle {
+                    if *objet == tourelle || *objet == escouade {
                         q = q.floor();
                     }
                     if q > 1e-9 {
@@ -656,8 +669,8 @@ pub(crate) async fn synchroniser(
     // D864 : les dépôts aux Superviseurs voyagent en trains d'État (D1155) ; restent ici ceux portés par le colon (et les
     // anciens convois).
     type LigneLivraison = (i64, i32, i64, f64, f64, f64, String, bool);
-    // D1158 : les tourelles de garnison arrivées par les trains, par (bastion, instant).
-    let mut tourelles_arrivees: BTreeMap<(i32, i64), f64> = BTreeMap::new();
+    // D1158, D1159 : les tourelles de garnison et les escouades arrivées par les trains, par (bastion, instant).
+    let mut unites_arrivees: BTreeMap<(i32, i64), (f64, f64)> = BTreeMap::new();
     let lignes: Vec<LigneLivraison> = sqlx::query_as(
         "select id, bastion, arrivee, munitions_kg, carburant_kg, plaques, voie, nettoyage from bastion_livraisons \
          where planete = $1 and not appliquee and arrivee <= $2 and (voie = 'moi' or superviseur is null) \
@@ -677,10 +690,12 @@ pub(crate) async fn synchroniser(
     };
     let mut arrivees: Vec<LigneLivraison> = lignes;
     for a in lots_arrives {
-        if a.tourelles > 1e-9 {
-            *tourelles_arrivees
+        if a.tourelles > 1e-9 || a.escouades > 1e-9 {
+            let u = unites_arrivees
                 .entry((i32::try_from(a.bastion).unwrap_or(i32::MAX), a.instant))
-                .or_default() += a.tourelles;
+                .or_default();
+            u.0 += a.tourelles;
+            u.1 += a.escouades;
         }
         arrivees.push((
             -1,
@@ -716,8 +731,9 @@ pub(crate) async fn synchroniser(
             };
             front::recevoir(r.bastion(rang), b, &l);
             if id < 0 {
-                if let Some(t) = tourelles_arrivees.remove(&(l.bastion as i32, arrivee)) {
+                if let Some((t, e)) = unites_arrivees.remove(&(l.bastion as i32, arrivee)) {
                     b.poser_tourelles(r.bastion(rang), t);
+                    b.recevoir_escouades(r.bastion(rang), e);
                 }
             }
         }

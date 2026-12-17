@@ -553,6 +553,34 @@ quantite = 10000.0
 tx = 400000
 quantite = 15000.0
 
+# D1159 (lot T5) : Capitale · Résidence : son niveau (un par projet) ; elle loge et fait naître plus d'habitants
+# (capitale.toml [ateliers_capitale.population]). PROVISOIRE (Q-K255).
+[[chantier]]
+id = "capitale_residence"
+objet = "plaque"
+effet_base = 0.0
+effet_par_niveau = 1.0
+
+[[chantier.niveau]]
+tx = 20000
+quantite = 125.0
+
+[[chantier.niveau]]
+tx = 50000
+quantite = 250.0
+
+[[chantier.niveau]]
+tx = 100000
+quantite = 440.0
+
+[[chantier.niveau]]
+tx = 200000
+quantite = 625.0
+
+[[chantier.niveau]]
+tx = 400000
+quantite = 940.0
+
 # Capitale · Raffinerie : sa production de carburant pour les bastions, en %.
 [[chantier]]
 id = "capitale_raffinerie"
