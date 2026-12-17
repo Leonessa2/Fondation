@@ -10,7 +10,7 @@ import type { IssueInterception } from '../types/IssueInterception';
 import type { Vague } from '../types/Vague';
 import type { Flotte } from '../types/Flotte';
 import type { VueBase } from '../types/VueBase';
-import { jeu, nomObjet } from './base.svelte';
+import { jeu, niveauCouveeStructure, nomObjet } from './base.svelte';
 import { apports, estA, nomFlotte, voleSeul } from './flottes';
 import { dureeJeuReel, nombre, remplir } from './format';
 
@@ -85,9 +85,20 @@ export function prochainNiveauRuche(ruche: number, vue: VueBase): number | null 
   return haut;
 }
 
-/** Le niveau de la couvée au moment d'un combat (les anciens comptes rendus : celui d'aujourd'hui). */
+/** Le niveau de la couvée au moment d'un combat (les anciens comptes rendus : celui d'aujourd'hui), en somme des niveaux
+ * de ses bâtiments (D1151). */
 export function niveauCombat(combat: Combat): number {
-  return combat.niveau || niveauRuche(combat.ruche, jeu.vue ?? null, combat.instant);
+  return niveauCouveeStructure(combat.niveau || niveauRuche(combat.ruche, jeu.vue ?? null, combat.instant));
+}
+
+/** D1151 : le niveau d'une couvée, comme celui d'une base ou d'un bastion : la somme des niveaux de ses bâtiments (5 à 25). */
+export function niveauCouvee(ruche: number, vue: VueBase | null = jeu.vue ?? null, instant?: number): number {
+  return niveauCouveeStructure(niveauRuche(ruche, vue, instant));
+}
+
+/** D1151 : le plus haut niveau d'une couvée (tous ses bâtiments au dernier niveau). */
+export function niveauCouveeMax(): number {
+  return niveauCouveeStructure(Math.max(1, jeu.catalogue!.flottes.combat.niveaux));
 }
 
 /** La horde d'une couvée : genre → nombre (la couvée elle-même comprise). */

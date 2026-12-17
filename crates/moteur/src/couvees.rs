@@ -338,10 +338,11 @@ pub fn sporuleurs(d: &Donnees, niveau: usize) -> usize {
     au_niveau(r.sporuleurs_base, r.sporuleurs_par_niveau, niveau)
 }
 
-/// D1112 : le niveau de la couvée comme structure (le modèle commun) : la somme des niveaux de ses bâtiments, tous au
-/// niveau de la couvée.
-pub fn niveau_structure(d: &Donnees, niveau: usize) -> u32 {
-    (regles(d).poids_degats.len() * niveau.max(1)) as u32
+/// D1112, D1151 : le niveau de la couvée, comme celui d'une base, d'un bastion ou d'une Métropole : la somme des niveaux
+/// de ses cinq bâtiments. Chacun est au niveau de croissance de la couvée (`niveau`, 1 à `niveaux`, D654) : elle va du
+/// niveau 5 au niveau 25. C'est ce niveau que le jeu affiche partout et qui sert au combat.
+pub fn niveau_structure(_d: &Donnees, niveau: usize) -> u32 {
+    (BATIMENTS.len() * niveau.max(1)) as u32
 }
 
 /// D1109 : les tourelles de la Frontière de la couvée n° `ruche` à ce niveau, Aiguillons puis Sporuleurs : leur genre

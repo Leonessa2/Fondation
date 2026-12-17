@@ -1540,10 +1540,15 @@
       "partage": "Places libres : {n}, partagées entre les deux hangars.",
       "prochain_plus": "Une place de plus au Spatioport niveau {n}.",
       "carcasse": "Carcasse",
-      "incomplet": "Il manque : {liste}. Mets-le dans une flotte, charge les pièces au Quai, puis installe-les."
+      "incomplet": "Il manque : {liste}. Mets-le dans une flotte, charge les pièces au Quai, puis installe-les.",
+      "flottes_titre": "Flottes",
+      "former": "Former {nom}",
+      "ajouter_a": "Ajouter à {nom}",
+      "cliquer": "Clique un véhicule : sa fiche, dans le visiophone, le met dans une flotte."
     },
     "cases": {
       "libre_une": "1 place libre",
+      "libre_par_inventaire": "Clique un objet de l’inventaire pour le poser ici.",
       "libres": "{n} places libres",
       "place_libre": "Place libre",
       "humain_androide": "humain ou androïde"
@@ -1825,7 +1830,7 @@
       "freine": "Bride la ligne",
       "prochaine_ligne": "Ligne {n} : Centrale niveau {niveau} requis",
       "outils": "Outils",
-      "outil_vide_aide": "Poser un outil",
+      "outil_vide_aide": "Libre : clique un outil de l’inventaire",
       "emplacement_outil": "emplacement {n}",
       "puis": "puis",
       "rempli": "Rempli",
@@ -6015,10 +6020,11 @@
       },
       "titre": "Couvée {n}",
       "ouvrir": "Ouvrir la couvée",
-      "role": "Une couvée de l’Essaim. Elle grandit comme une base : un niveau tous les {jours} jours, jusqu’au niveau {max}. Ses organes grandissent avec elle : la horde qu’elle couve, les vagues qu’elle lance, ses gardes. Détruite, elle renaît jeune.",
+      "role": "Une couvée de l’Essaim. Son niveau est celui de ses cinq bâtiments additionnés, comme une base (jusqu’à {total}) ; ils grandissent d’eux-mêmes, d’un niveau tous les {jours} jours, jusqu’au niveau {max}. Ils font sa force : la horde qu’elle couve, les vagues qu’elle lance, ses gardes. Détruite, elle renaît jeune.",
       "essaim": "Essaim",
       "niveau": "Niveau",
       "prochain": "Prochain niveau",
+      "somme": "Somme de ses 5 bâtiments, chacun au niveau {n} / {max}.",
       "max": "niveau maximal",
       "sante": "Santé",
       "detruite": "Détruite · repousse dans {temps}",

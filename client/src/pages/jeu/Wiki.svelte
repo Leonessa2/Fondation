@@ -352,8 +352,10 @@
       <b>points de défense</b> (chacun vaut {nombre(c.flottes.combat.blindage_point_chassis)} de blindage, comme ceux d'un
       châssis), une <b>santé</b> (en véhicules de référence de {nombre(c.flottes.combat.pv_reference)} PV) et des
       <b>tourelles</b>, qui font sa puissance. Ses points et sa santé montent avec son <b>niveau</b> : la somme des niveaux
-      de ses bâtiments (la colonie : ceux du colon ; la couvée : ses cinq bâtiments, tous à son niveau ; un bastion, un
-      Superviseur, une Métropole, la Capitale : leurs bâtiments d'État dans leur région). La hiérarchie : Capitale &gt;
+      de ses bâtiments (la colonie : ceux du colon ; la couvée : ses cinq bâtiments, chacun de 1 à 5, donc 5 à 25, D1151 ; un bastion, un
+      Superviseur avec son Radar, une Métropole et la Capitale : leurs bâtiments d'État dans leur région ou leur ville, au combat
+      comme sur leur page, D1151). Toutes, terranes ou zergs, ont le même modèle : le type de défense Fortifiée, des points de
+      défense et des PV. La hiérarchie : Capitale &gt;
       Métropole &gt; bastion = couvée &gt; Superviseur &gt; colonie &gt; marché noir. D1125 : pas de plafond par attaque, chacune perd ce que le combat lui ôte, mais
       leur santé est telle qu'une flotte forte (8 Cuirassés) n'ôte qu'environ 10 % d'un Superviseur, 5 % d'une Métropole,
       3 % de la Capitale : il faut l'attaque commune de plusieurs colons. La couvée garde ses blessures d'un colon à l'autre ;
@@ -528,7 +530,8 @@
     </table>
     <p class="note">
       <b>Carburant, Réservoir et Cuve</b> (D976) : une flotte consomme du carburant pour rouler,
-      {nombre(c.flottes.vitesse.carburant[0]?.kg_km ?? 0, 3)} kg par km et par véhicule qui roule ou vole ; il se brûle au départ
+      {nombre(c.flottes.vitesse.carburant[0]?.kg_km ?? 0, 3)} kg par km et par véhicule qui roule ou vole (D1151 : seuls les véhicules ; une
+      escouade de Prédaciens marche, et le saut ne compte que ceux qui volent) ; il se brûle au départ
       (ce qui n'est pas parcouru revient à l'arrêt). <b>À sec</b> (D1129), elle ne bouge plus : sans assez de carburant pour tout le trajet, elle ne
       part pas ; elle agit encore là où elle est. On lui fait le plein (la Cuve de la base, ou en Métropole directement dans son
       Réservoir), ou on la fait remorquer jusqu'à la base ({nombre(c.flottes.regles.remorquage_tx)} TX) : remorquée à sec, son
@@ -860,6 +863,10 @@
       les outils et modules sur Machines et les étages) ; un clic sur la pièce ouvre sa fiche, qui l’active dans une ligne. Une pièce posée
       ne propose que « Retirer vers l’Entrepôt », et la fiche se ferme une fois la pièce retirée. Le panneau de la base ne renvoie jamais vers la
       Métropole (D914) : ni « En acheter chez… », ni « Vendre à… », ni « Aller à la Métropole ».
+      <b>Partout</b> (D1151) : aucun emplacement libre ne se clique (robots, personnel, baies, Spatioport, outils de la Centrale) ;
+      on agit toujours par un bouton ou un objet, qui ouvre le visiophone avec ce qu’on peut faire. Une flotte se forme par la fiche
+      du véhicule (au Spatioport ou sur la page d’une flotte) : « Former la flotte » ou « Ajouter à la flotte ». Le visiophone posé
+      sur une carte ou un bâtiment se replie ; ailleurs il tient sa place, et la page ne change jamais de largeur.
       Chaque ligne enchaîne trois étages (D905) : les <b>pompes</b> donnent l’eau (m³/h) ; les <b>chaudières</b> en chauffent au plus
       leur capacité (le surplus d’eau ne leur sert à rien), en brûlant du combustible pour chaque m³, et en font de la vapeur
       ({c.centrale.generation.map((g) => nombre(g.vapeur_par_m3, 1)).join(' / ')} t par m³) ; les <b>turbines</b> se partagent la vapeur
@@ -1324,7 +1331,7 @@
       bastions) ; ses <b>Remparts</b>, comme ceux des Métropoles, accélèrent la réparation après un sabotage (ville par ville).
       Métropoles : le <b>Port des cargos</b> (un par Métropole) baisse les frais de port des cargos (ventes, achats,
       livraisons), en plus de ta ligue ; c’est celui de la Métropole la plus proche de ta base qui compte. <b>Essaim</b> : une couvée a ses Bâtiments-Couvée (Extracteur, Couveuse, Bassin
-      génétique, Essaimoir, Frontière, D903), au niveau de la couvée ; eux grandissent tout seuls, un niveau tous les
+      génétique, Essaimoir, Frontière, D903) ; le niveau de la couvée est la somme des leurs (D1151) ; eux grandissent tout seuls, un niveau tous les
       {nombre(c.flottes.combat.palier_s / 86400)} jours, sans projet de personne. Un clic sur une couvée (carte, page d’un bastion)
       ouvre sa page. Chiffres provisoires.
     </p>

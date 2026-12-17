@@ -2577,14 +2577,8 @@ fn appliquer(
             {
                 return Err(Refus::PriseParLaMaree);
             }
-            let mut trajet = match flottes::preparer(d, etat, *flotte, [*x, *y], maintenant) {
-                Some(t) => t,
-                // D1129 : à sec, elle ne part pas.
-                None if flottes::a_sec_pour(d, etat, *flotte, [*x, *y], maintenant) => {
-                    return Err(Refus::ASec)
-                }
-                None => return Err(Refus::LieuInaccessible),
-            };
+            // D1129 : à sec, elle ne part pas.
+            let mut trajet = flottes::trajet_ou_refus(d, etat, *flotte, [*x, *y], maintenant)?;
             match etat.tutoriel {
                 TUTO_ALLER_MISSION => etat.tutoriel = TUTO_EN_ROUTE_MISSION,
                 TUTO_PARTIR_LIVRER => {
@@ -2873,7 +2867,8 @@ fn appliquer(
                     .clone()
                     .unwrap_or_else(|| unreachable!());
                 let but = ancien.points.last().map_or([0.0, 0.0], |p| [p[0], p[1]]);
-                if let Some(mut trajet) = flottes::preparer(d, etat, rang, but, maintenant) {
+                if let Some(mut trajet) = flottes::preparer_en_route(d, etat, rang, but, maintenant)
+                {
                     trajet.attaque = ancien.attaque;
                     let flotte = &mut etat.flottes[rang];
                     flotte.partir(trajet, maintenant);
@@ -2951,8 +2946,7 @@ fn appliquer(
             let depuis = choisie.position_a(maintenant);
             let but = crate::front::destination(d, depuis, *bastion, *voie)
                 .ok_or(Refus::DemandeInvalide)?;
-            let mut trajet = flottes::preparer(d, etat, *flotte, but, maintenant)
-                .ok_or(Refus::LieuInaccessible)?;
+            let mut trajet = flottes::trajet_ou_refus(d, etat, *flotte, but, maintenant)?;
             trajet.front = Some(crate::flottes::MissionFront {
                 bastion: *bastion,
                 voie: *voie,
@@ -2997,8 +2991,7 @@ fn appliquer(
             {
                 return Err(Refus::PriseParLaMaree);
             }
-            let mut trajet = flottes::preparer(d, etat, *flotte, lieu, maintenant)
-                .ok_or(Refus::LieuInaccessible)?;
+            let mut trajet = flottes::trajet_ou_refus(d, etat, *flotte, lieu, maintenant)?;
             trajet.front = Some(crate::flottes::MissionFront {
                 bastion: *bastion,
                 voie: crate::front::Voie::Moi,
@@ -3026,8 +3019,7 @@ fn appliquer(
             {
                 return Err(Refus::PriseParLaMaree);
             }
-            let mut trajet = flottes::preparer(d, etat, *flotte, lieu, maintenant)
-                .ok_or(Refus::LieuInaccessible)?;
+            let mut trajet = flottes::trajet_ou_refus(d, etat, *flotte, lieu, maintenant)?;
             trajet.attaque = Some(*ruche);
             let flotte = &mut etat.flottes[*flotte];
             flotte.partir(trajet, maintenant);
@@ -5030,6 +5022,47 @@ mod tests {
         jouer(&mut etat, &Action::Remorquer { flotte: n }, milieu + 10).unwrap();
         assert_eq!(etat.tx, tx - d.flottes.regles.remorquage_tx);
         assert!(etat.flottes[n].est_a(d, etat.position(d)));
+    }
+
+    /// D1151 : seuls les véhicules terrans brûlent du carburant : une escouade de Prédaciens marche, réservoir vide ; un
+    /// trajet recalculé en route compte le carburant pris pour l'ancien (un réservoir juste assez plein suffit).
+    #[test]
+    fn le_carburant_des_vehicules_seulement() {
+        let d = donnees();
+        let mut etat = base();
+        etat.tutoriel = TUTO_LIBRE;
+        let mut a_pied = Flotte::vide(etat.position(d));
+        a_pied
+            .vaisseaux
+            .push(Vaisseau::d_usine(d, crate::combat::ESCOUADE));
+        etat.flottes.push(a_pied);
+        let n = etat.flottes.len() - 1;
+        let but = d.carte.villes["port_selene"];
+        assert!(flottes::preparer(d, &etat, n, but, T0).is_some());
+        // Un Buggy avec juste le carburant du trajet : recalculé à mi-chemin, il repart.
+        let mut flotte = Flotte::vide(etat.position(d));
+        flotte.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
+        etat.flottes.push(flotte);
+        let b = etat.flottes.len() - 1;
+        etat.flottes[b].soute.insert("carburant".into(), 1000.0);
+        let t = flottes::preparer(d, &etat, b, but, T0).unwrap();
+        let juste = t.carburant.as_ref().unwrap().kg;
+        etat.flottes[b]
+            .soute
+            .insert("carburant".into(), juste + 0.01);
+        let t = flottes::preparer(d, &etat, b, but, T0).unwrap();
+        etat.flottes[b].partir(t.clone(), T0);
+        // Au départ, le réservoir est presque vide : seul le calcul qui rend le carburant pris le voit assez plein.
+        assert!(flottes::preparer(d, &etat, b, but, T0).is_none());
+        assert!(flottes::preparer_en_route(d, &etat, b, but, T0).is_some());
+        let milieu = (t.depart + t.arrivee) / 2;
+        // Le refus d'un ordre dit « à sec » quand seul le carburant manque.
+        etat.flottes[b].trajet = None;
+        etat.flottes[b].soute.remove("carburant");
+        assert_eq!(
+            flottes::trajet_ou_refus(d, &etat, b, but, milieu).err(),
+            Some(Refus::ASec)
+        );
     }
 
     /// D976 : la Cuve de l'Entrepôt (les liquides) et le Réservoir des flottes.

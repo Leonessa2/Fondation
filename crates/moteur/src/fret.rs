@@ -345,8 +345,7 @@ pub fn porter_colis_flotte(
         return Err(Refus::TxInsuffisants);
     }
     flotte.depart_possible(d)?;
-    let trajet =
-        crate::flottes::preparer(d, etat, numero, but, instant).ok_or(Refus::LieuInaccessible)?;
+    let trajet = crate::flottes::trajet_ou_refus(d, etat, numero, but, instant)?;
     let arrivee = trajet.arrivee;
     etat.tx -= prix_tx;
     let f = &mut etat.flottes[numero];

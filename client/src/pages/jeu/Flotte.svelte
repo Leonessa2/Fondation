@@ -3,7 +3,7 @@
   // la flotte qui va sur la carte. Un clic sur un véhicule ouvre sa vue Composant (maquettes Vehicule
   // et MobileVehicule) : ses équipements, leur stockage, leurs niveaux. Emplacement libre : on y
   // choisit un ou plusieurs véhicules actifs du Spatioport.
-  import { agir, fiche as ficheObjet, jeu, lot, nomObjet, quantiteCourte, resumeVehicule } from '../../lib/base.svelte';
+  import { agir, fiche as ficheObjet, jeu, nomObjet, quantiteCourte, resumeVehicule } from '../../lib/base.svelte';
   import { coordonnees } from '../../lib/carte';
   import { CHEMIN_RESUME, cheminFlotte, cheminVue } from '../../lib/ecrans';
   import {
@@ -112,7 +112,7 @@
   const ratio = (a: number, b: number) => (b > 0 ? (a / b) * 100 : a > 0 ? 100 : 0);
   const masse = $derived(flotte ? masseFlotte(flotte) : { masse: 0, portance: 0 });
   /** La flotte va à la vitesse de son véhicule le plus lent. */
-  // D671 : la vitesse de route suit l'état et la charge ; le carburant la pousse si le colon le veut.
+  // D671 : la vitesse de route suit l'état et la charge (D976 : le carburant ne la pousse plus).
   const vitesseFlotte = $derived(flotte ? vitesseRoute(flotte) : 0);
   const sec = $derived(flotte ? aSec(flotte) : false);
   const vitesseNeuve = $derived(flotte ? Math.min(...flotte.vaisseaux.map((v) => caracteristiques(v).vitesse)) : 0);
@@ -184,27 +184,9 @@
   }
 
   // --- La composition ----------------------------------------------------------------------------
-  let choisis = $state<number[]>([]);
-  let ajout = $state(false);
-  const modeles = $derived(choisis.flatMap((i) => vue.etat.hangar[i]?.modele ?? []));
-  const choisisVaisseaux = $derived(choisis.flatMap((i) => vue.etat.hangar[i] ?? []));
-  function basculer(position: number) {
-    choisis = choisis.includes(position) ? choisis.filter((p) => p !== position) : [...choisis, position];
-  }
-  /** Faux si ce véhicule ne peut pas rejoindre ceux déjà choisis (terre et air). */
+  /** Faux si ce véhicule ne peut pas rejoindre la flotte (terre et air). */
   function compatible(position: number): boolean {
-    if (choisis.includes(position)) return true;
-    return melangePossible([...(flotte?.vaisseaux ?? []), ...choisisVaisseaux, vue.etat.hangar[position]]);
-  }
-  async function former() {
-    // Du dernier au premier : en sortir un ne décale pas ceux qui restent.
-    const positions = [...choisis].sort((a, b) => b - a);
-    const noms = modeles.map(nomObjet).join(' + ');
-    const actions = positions.map((position) => ({ type: 'former_flotte' as const, flotte: numero, position }));
-    if (await agir(lot(actions), remplir(t.formee, { nom: noms }))) {
-      choisis = [];
-      ajout = false;
-    }
+    return melangePossible([...(flotte?.vaisseaux ?? []), vue.etat.hangar[position]]);
   }
 </script>
 
@@ -245,16 +227,17 @@
     <h3>{t.hangar}</h3>
     <ul class="parc">
       {#each vue.etat.hangar as v, position (position)}
-        {@const pris = choisis.includes(position)}
+        {@const pris = estSelection({ genre: 'vaisseau', position })}
         <li>
+          <!-- D1151 : le véhicule ouvre sa fiche dans le visiophone, qui le met dans une flotte. -->
           <button
             class="appareil"
             class:pris
             class:carcasse={manquants(v).length > 0}
-            class:clignote={etape === TUTO.FORMER_FLOTTE && pret() && choisis.length === 0}
+            class:clignote={etape === TUTO.FORMER_FLOTTE && pret() && !pris && position === 0}
             aria-pressed={pris}
             disabled={jeu.occupe || (!libre && etape !== TUTO.FORMER_FLOTTE) || !compatible(position)}
-            onclick={() => basculer(position)}
+            onclick={() => ouvrirFiche({ genre: 'vaisseau', position })}
           >
             {@render image(v.modele, 60)}
             <span class="pied">
@@ -268,17 +251,7 @@
         <li class="note">{t.aucun}</li>
       {/each}
     </ul>
-    <p class="note">{t.regle}</p>
-    {#if vue.etat.hangar.length > 0}
-      <button
-        class="btn plein"
-        class:clignote={etape === TUTO.FORMER_FLOTTE && choisis.length > 0}
-        disabled={jeu.occupe || choisis.length === 0}
-        onclick={former}
-      >
-        {flotte ? t.ajouter : choisis.length > 1 ? remplir(t.former_n, { n: choisis.length }) : t.former}
-      </button>
-    {/if}
+    <p class="note">{textes.jeu.hangar.cliquer} {t.regle}</p>
   </section>
 {/snippet}
 
@@ -316,7 +289,7 @@
         {/if}
       </div>
       {#if libre && !flotte.saut}
-        <!-- D976 : le carburant du Réservoir fait rouler la flotte ; il se brûle au km. À sec, elle roule plus lentement. -->
+        <!-- D976 : le carburant du Réservoir fait rouler la flotte ; il se brûle au km. D1129 : à sec, elle ne part pas (remorquage). -->
         <div class="reservoir" class:actif={reservoir !== null} class:sec>
           <ImageObjet objet={reservoir?.objet ?? 'carburant'} />
           <div>
@@ -451,17 +424,10 @@
             </Lien>
           </li>
         {/each}
-        {#if aLaBase && libre}
-          <li>
-            <button class="appareil ajout" aria-expanded={ajout} onclick={() => (ajout = !ajout)}>
-              <Icone trace={SIGNES.plus} taille={26} />
-              {t.place}
-            </button>
-          </li>
-        {/if}
       </ul>
     </section>
-    {#if ajout && aLaBase}{@render hangar()}{/if}
+    <!-- D1151 : plus de case « + place » : à la base, les véhicules du Spatioport sont là, chacun ouvre sa fiche. -->
+    {#if aLaBase && libre && vue.etat.hangar.length > 0}{@render hangar()}{/if}
 
     <!-- La soute est celle de la flotte : chaque véhicule y ajoute la sienne. -->
     <section class="carte soute-flotte">
@@ -935,12 +901,6 @@
   .pris .coche {
     background: #43d1ff;
     color: #03101c;
-  }
-  .ajout {
-    align-content: center;
-    gap: 6px;
-    border-style: dashed;
-    font-size: 13px;
   }
 
   /* --- Les équipements --- */

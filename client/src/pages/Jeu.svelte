@@ -259,7 +259,12 @@
   const pageBatiment = $derived(lieu.vue === 'composant');
   // D566 : la colonne du visiophone se replie sur le bord droit, une fois la prise en main finie (c'est elle qui la guide).
   // Elle se rouvre d'elle-même quand quelque chose doit s'y afficher : une fiche, une offre, une annonce, un appel.
-  const repliable = $derived(!guide);
+  // Posée sur le décor (cartes, Métropole, Capitale, bâtiments), la colonne passe par-dessus la page : la replier ne
+  // change pas la largeur de la page. Ailleurs, elle tient sa place et ne se replie pas : la page ne bouge jamais.
+  const dessus = $derived(
+    lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface' || lieu.vue === 'metropole' || lieu.vue === 'capitale' || pageBatiment,
+  );
+  const repliable = $derived(!guide && dessus);
   const colonneCachee = $derived(repliable && ui.colonneRepliee);
   const demandeVisio = $derived(
     ui.selection !== null || ui.offre !== null || ui.mission !== null || visio.file.length > 0,
@@ -360,7 +365,7 @@
              la page, qui prend toute la largeur. -->
         <aside
           class="droite"
-          class:dessus={lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface' || lieu.vue === 'metropole' || lieu.vue === 'capitale' || pageBatiment}
+          class:dessus
           class:cachee={colonneCachee}
           class:repliable
           bind:offsetHeight={hautVisio}
@@ -377,7 +382,7 @@
           <!-- Ce que le joueur examine s'ouvre dans le visiophone, jamais ailleurs (D531). -->
           {#if lieu.vue === 'composant' && ui.selection && !(ui.selection.genre === 'objet' && ui.selection.objet === 'hexatag')}
             <Visio {vue} replier={replier}><Fiche {vue} batiment={lieu.batiment} /></Visio>
-          {:else if lieu.vue === 'flotte' && (ui.selection?.genre === 'equipement' || ui.selection?.genre === 'contenu')}
+          {:else if lieu.vue === 'flotte' && (ui.selection?.genre === 'equipement' || ui.selection?.genre === 'contenu' || ui.selection?.genre === 'installer' || ui.selection?.genre === 'vaisseau')}
             <Visio {vue} replier={replier}><Fiche {vue} /></Visio>
           {:else if lieu.vue === 'metropole' && lieu.compagnie === 'comptoir' && !ui.selection}
             <!-- D748 (48) : au Comptoir, l'annonce se prépare dans le visiophone. -->

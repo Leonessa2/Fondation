@@ -68,8 +68,6 @@
       };
     }),
   );
-  /** Les robots se posent dans la première ligne qui a de la place. */
-  const premiereLibre = $derived(lignes.findIndex((l) => l.robots.length < parLigne));
 
   /** D887 : le stockage de l'Excavation, ce qu'elle a foré et pas encore vidé vers l'Entrepôt. */
   const stock = $derived.by(() => {
@@ -181,18 +179,8 @@
           </button>
         {/each}
         {#each Array(Math.max(0, libres)) as _, k (k)}
-          {#if ligne.i === premiereLibre}
-            <button
-              class="robot libre"
-              class:choisie={estSelection({ genre: 'libre', sorte: 'robots' })}
-              onclick={() => basculer({ genre: 'libre', sorte: 'robots' })}
-            >
-              <Icone trace={SIGNES.plus} taille={16} couleur="#6f88ad" />
-              <span>{t.poser}</span>
-            </button>
-          {:else}
-            <span class="robot libre attend"><span>{t.poser}</span></span>
-          {/if}
+          <!-- D1151 : la place libre ne se clique pas ; le robot se pose depuis l'inventaire. -->
+          <span class="robot libre attend"><span>{t.poser}</span></span>
         {/each}
       </div>
       <FlecheFlux haut={40} col={4} />

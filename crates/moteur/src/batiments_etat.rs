@@ -175,7 +175,8 @@ pub fn batiments_de(d: &Donnees, sorte: &str) -> Vec<String> {
     use crate::structures as s;
     let liste: &[&str] = match sorte {
         s::BASTION => &[DEPOT, ENCEINTE, GENERATEUR, COMMANDEMENT, CASERNE],
-        s::SUPERVISEUR => &[GARE, DOUANE, GLOBE],
+        // D1151 : le Radar (niveau 10 à 100 dans sa région, affiché sur la page) compte aussi.
+        s::SUPERVISEUR => &[GARE, DOUANE, crate::chantiers::RADAR, GLOBE],
         s::METROPOLE => &[PORT, REMPART],
         s::CAPITALE => &[REMPART],
         _ => &[],
@@ -209,6 +210,38 @@ pub fn niveau_batiment(d: &Donnees, niveaux: &Niveaux, id: &str, region: &str) -
     }
 }
 
+/// D1151 : le plus haut niveau d'un bâtiment d'État : celui d'un bâtiment par région (`radar_max`), ou le nombre de
+/// projets d'une usine de la Capitale.
+pub fn niveau_max_batiment(d: &Donnees, id: &str) -> u32 {
+    match d.chantiers.chantiers.iter().find(|c| c.id == id) {
+        Some(c) if c.par_region => d.flottes.combat.sabotage.radar_max,
+        Some(c) => c.niveaux.len() as u32,
+        None => 0,
+    }
+}
+
+/// D1151 : le niveau le plus bas (aucun projet) et le plus haut (tous les projets) d'une structure d'État : la somme
+/// de ceux de ses bâtiments. Sa fiche de combat (`niveaux`) doit dire la même chose.
+pub fn niveaux_extremes(d: &Donnees, sorte: &str) -> [u32; 2] {
+    let ids = batiments_de(d, sorte);
+    [
+        ids.iter()
+            .map(|id| niveau_batiment(d, &Niveaux::new(), id, "nulle_part"))
+            .sum(),
+        ids.iter().map(|id| niveau_max_batiment(d, id)).sum(),
+    ]
+}
+
+/// D1138, D1151 : la région dont une structure d'État de la planète (son rang, `superviseurs::structures`) prend les
+/// bâtiments : un Superviseur, sa région ; une Métropole ou la Capitale, sa ville (ses Remparts, son Port).
+pub fn region_structure(d: &Donnees, rang: usize) -> String {
+    match crate::superviseurs::structures(d).get(rang) {
+        Some(_) if rang < d.carte.superviseurs.len() => crate::regions::id_region(rang),
+        Some((_, p)) => crate::regions::ville_de_point(d, *p),
+        None => crate::regions::CAPITALE.to_string(),
+    }
+}
+
 /// D1112 : le niveau d'une structure d'État (bastion, Superviseur, Métropole, Capitale) : la somme de ceux de ses
 /// bâtiments dans sa région.
 pub fn niveau_structure(d: &Donnees, niveaux: &Niveaux, sorte: &str, region: &str) -> u32 {
@@ -222,12 +255,7 @@ pub fn niveau_structure(d: &Donnees, niveaux: &Niveaux, sorte: &str, region: &st
 /// Superviseur répare au niveau de son Globe, une Métropole ou la Capitale au niveau de ses Remparts ; D937 : ceux de
 /// sa région.
 pub fn regles_structure(d: &Donnees, niveaux: &Niveaux, rang: usize) -> ReglesSuperviseurs {
-    // D1138 : un Superviseur a sa région ; une Métropole ou la Capitale, sa ville (ses Remparts, son Port).
-    let region = match crate::superviseurs::structures(d).get(rang) {
-        Some(_) if rang < d.carte.superviseurs.len() => crate::regions::id_region(rang),
-        Some((_, p)) => crate::regions::ville_de_point(d, *p),
-        None => crate::regions::CAPITALE.to_string(),
-    };
+    let region = region_structure(d, rang);
     if rang < d.carte.superviseurs.len() {
         return regles_superviseurs(d, niveaux, &region);
     }
@@ -242,6 +270,35 @@ pub fn regles_structure(d: &Donnees, niveaux: &Niveaux, rang: usize) -> ReglesSu
 mod tests {
     use super::*;
     use crate::donnees::donnees;
+
+    /// D1151 : le même modèle partout : la fiche de combat de chaque structure d'État va du niveau de ses bâtiments sans
+    /// projet à celui de tous leurs projets (la somme de leurs niveaux) ; une Métropole et la Capitale prennent ceux de leur
+    /// ville au combat comme sur leur page.
+    #[test]
+    fn les_fiches_suivent_la_somme_des_batiments() {
+        use crate::structures as st;
+        let d = donnees();
+        for sorte in [st::BASTION, st::SUPERVISEUR, st::METROPOLE, st::CAPITALE] {
+            let fiche = st::fiche(d, sorte).unwrap();
+            assert_eq!(fiche.niveaux, niveaux_extremes(d, sorte), "{sorte}");
+        }
+        let n = d.carte.superviseurs.len();
+        for rang in n..crate::superviseurs::structures(d).len() {
+            let region = region_structure(d, rang);
+            let mut niveaux = Niveaux::new();
+            niveaux.insert(crate::regions::cle(REMPART, &region), 3);
+            let cible = crate::superviseurs::cible_infra(d, &niveaux, rang).unwrap();
+            assert_eq!(
+                cible.niveau,
+                niveau_structure(d, &niveaux, &cible.sorte, &region),
+                "{rang}"
+            );
+            assert!(
+                cible.niveau > niveaux_extremes(d, &cible.sorte)[0],
+                "{rang}"
+            );
+        }
+    }
 
     /// Sans projet de la Capitale, les règles sont celles des fichiers ; D937 : chaque projet améliore les bâtiments de
     /// sa région seulement (bastions, Superviseurs, Port, Remparts), les usines toute la planète.

@@ -3,7 +3,7 @@
   // « Attaquer la ruche » (le replay s'ouvre aussitôt) ; les véhicules abîmés, à réparer à la base ;
   // le dernier combat de la flotte, à revoir.
   import { agir, jeu } from '../../lib/base.svelte';
-  import { combattants as armes, horde, niveauRuche, nomGenre, ouvrirReplay, repousse, rucheIci, santeRuche } from '../../lib/combat.svelte';
+  import { combattants as armes, horde, niveauCouvee, nomGenre, ouvrirReplay, repousse, rucheIci, santeRuche } from '../../lib/combat.svelte';
   import { cheminRapport } from '../../lib/ecrans';
   import { estA } from '../../lib/flottes';
   import Lien from '../../lib/Lien.svelte';
@@ -56,7 +56,7 @@
         <p class="note">{remplir(t.detruite_ici, { duree: dureeJeuReel(reste) })}</p>
       {:else}
         <p>
-          <b>{remplir(t.ruche_niveau, { n: niveauRuche(ruche) })}</b> ·
+          <b>{remplir(t.ruche_niveau, { n: niveauCouvee(ruche) })}</b> ·
           {horde(ruche)
             .map(([g, n]) => (g === 'ruche' ? nomGenre(g, 1) : `${n} ${nomGenre(g, n)}`))
             .join(' · ')}

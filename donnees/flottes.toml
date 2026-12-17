@@ -83,9 +83,8 @@ phase = 0.35
 # les Maraudeurs et Porte-vaisseaux). PROVISOIRE (Q-K103).
 # La vitesse d'une flotte (D671). À 100 % d'état, la vitesse de ses équipements (91,7 km/h de jeu pour un Buggy, D831) :
 # elle doit déjà suffire. Les dégâts la font baisser jusqu'à plancher_pct % (à 100 % de dégâts) ; une
-# soute pleine coûte charge_pct %, sans passer sous le plancher. Si le colon le veut, la flotte brûle le
-# carburant de sa soute pour aller bonus_pct % plus vite (kg_km par km et par véhicule qui roule ou vole) ;
-# le réservoir vide, elle reprend sa vitesse. Chaque carburant n'est accepté qu'à partir d'un niveau de
+# soute pleine coûte charge_pct %, sans passer sous le plancher. (D671, remplacé par D976 : le carburant ne donne
+# plus de bonus.) Elle brûle kg_km par km et par véhicule qui roule ou vole (D1151 : pas les unités, qui marchent). Chaque carburant n'est accepté qu'à partir d'un niveau de
 # véhicule (somme des niveaux de ses équipements, soute comprise).
 # PROVISOIRE (Q-K68) : tous ces chiffres, et la liste des carburants (seul le carburant de LePlein pour
 # l'instant).
@@ -210,7 +209,7 @@ armure_batiments = "fortifiee"
 # PROVISOIRE (Q-K202) : tous ces chiffres.
 [[combat.structures]]
 id = "capitale"
-niveaux = [10, 600]
+niveaux = [10, 125]
 defense = [46.0, 50.0]
 pv = [8000.0, 16000.0]
 tourelles = [
@@ -264,7 +263,7 @@ pv = [4.0, 100.0]
 
 [[combat.structures]]
 id = "superviseur"
-niveaux = [30, 300]
+niveaux = [40, 400]
 defense = [25.0, 32.0]
 pv = [4000.0, 8000.0]
 tourelles = ["tourelle_normale_sol_1", "tourelle_normale_air_1"]

@@ -404,3 +404,9 @@ Faut-il que la flotte rentre seule à la base après le dépôt ?
 **Q-K233 · 17/12/2026 · L'Assembleuse (D1149)** — Provisoire : 12 MW, 5 000 TX chez Agency (Workers), 20 assemblages par heure (+10 % par niveau), les lots de munitions d'avant (20 et 10), les poids des nouvelles pièces. Faut-il aussi la Poubelle et les commandes de marque (pompe bleue) ? Les recettes du Chantier (la presse) restent-elles au Chantier ? Et le mini-jeu des bras (les lignes de la maquette) vient-il ensuite ?
 
 **Réponses de Jonathan (17/12) :** Q-K227 et Q-K230 : oui, comme la maquette, et « chaque ligne doit pouvoir choisir son moule de sortie » (D1148) ; Q-K228 : « ok pour 16 kg » (D1148) ; Q-K229 : « mets déjà les recettes de l'Assembleuse pour que je les teste » (D1149) ; le montage dans l'interface du jeu (D1147).
+
+**Q-K234 · 17/12/2026 · Bâtiments des couvées (D1151)** — Les cinq bâtiments d'une couvée grandissent ensemble (niveau 1 à 5, donc 5 à 25 pour la couvée). Veux-tu qu'ils grandissent chacun à son tour (la somme monte de 1 à chaque étape, l'Essaimoir peut être plus haut que la Frontière), et dans quel ordre ?
+
+**Q-K235 · 17/12/2026 · Défense par bâtiment (D1151)** — Aujourd'hui, le type de défense (Fortifiée), les points de défense et les PV sont ceux de la structure entière (base, bastion, couvée, Métropole…), pas de chacun de ses bâtiments ; seule la couvée répartit ses dégâts sur ses bâtiments. Est-ce ce que tu veux, ou chaque bâtiment doit-il avoir les siens ?
+
+**Q-K236 · 17/12/2026 · Ce qui se déplace sans carburant (D1151)** — Restent sans carburant : le train Logistic et ceux de la Capitale, les cargos des Métropoles (une course payée en TX), le raid d'un colon d'une autre planète, l'approche après un saut, le passage par l'Iris (péage) et le remorquage. Lesquels doivent en brûler ?

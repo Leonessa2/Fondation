@@ -184,9 +184,10 @@ pub fn embusquer(
         etat.flottes[numero].arreter(maintenant);
         maintenant
     } else {
-        let trajet = crate::flottes::preparer(d, etat, numero, point, maintenant)
-            .filter(|t| t.maree.is_none())
-            .ok_or(Refus::LieuInaccessible)?;
+        let trajet = crate::flottes::trajet_ou_refus(d, etat, numero, point, maintenant)?;
+        if trajet.maree.is_some() {
+            return Err(Refus::LieuInaccessible);
+        }
         let arrivee = trajet.arrivee;
         etat.flottes[numero].partir(trajet, maintenant);
         arrivee

@@ -877,8 +877,9 @@ impl Flotte {
 
     /// Le carburant (kg) qu'un saut de cette durée lui fait brûler.
     pub fn carburant_saut_kg(&self, d: &Donnees, duree_s: i64) -> f64 {
+        // D1151 : seuls ceux qui volent (les autres sont en soute) et pas les unités, comme sur la planète.
         let kg =
-            self.vaisseaux.len() as f64 * d.flottes.saut.carburant_kg_h * duree_s as f64 / 3600.0;
+            self.moteurs(d).len() as f64 * d.flottes.saut.carburant_kg_h * duree_s as f64 / 3600.0;
         kg.ceil()
     }
 
@@ -1024,13 +1025,15 @@ impl Flotte {
             .fold(f64::INFINITY, f64::min)
     }
 
-    /// Ceux qui roulent ou volent (les autres voyagent en soute).
-    fn moteurs(&self, d: &Donnees) -> Vec<&Vaisseau> {
+    /// Ceux qui roulent ou volent (les autres voyagent en soute). D1151 : une unité (les Prédaciens) marche, sans
+    /// carburant ; seuls les véhicules terrans en brûlent.
+    pub fn moteurs(&self, d: &Donnees) -> Vec<&Vaisseau> {
         let vole = |v: &&Vaisseau| v.vole(d);
         let aerienne = self.vaisseaux.iter().any(|v| vole(&v));
         self.vaisseaux
             .iter()
             .filter(|v| !aerienne || vole(v))
+            .filter(|v| !v.est_unite(d))
             .collect()
     }
 
@@ -1116,7 +1119,7 @@ pub fn barrages_en_route(d: &Donnees, etat: &mut EtatBase, anciennes: &[crate::m
             f.couverture.clone(),
             f.embuscade.clone(),
         );
-        match preparer(d, etat, n, but, quand) {
+        match preparer_en_route(d, etat, n, but, quand) {
             Some(mut nouveau) => {
                 nouveau.attaque = attaque;
                 nouveau.front = front;
@@ -1166,6 +1169,36 @@ pub fn preparer(
     maintenant: i64,
 ) -> Option<Trajet> {
     preparer_avec(d, etat, flotte, but, maintenant, true)
+}
+
+/// D1151 : le nouveau trajet d'une flotte déjà en route (un barrage cède, un équipier change) : le carburant pris pour
+/// l'ancien et pas encore brûlé compte (avant, la flotte pouvait être jugée à sec avec un réservoir assez plein).
+pub fn preparer_en_route(
+    d: &Donnees,
+    etat: &EtatBase,
+    flotte: usize,
+    but: Point,
+    maintenant: i64,
+) -> Option<Trajet> {
+    let mut essai = etat.clone();
+    essai.flottes.get_mut(flotte)?.arreter(maintenant);
+    preparer(d, &essai, flotte, but, maintenant)
+}
+
+/// D1151 : le trajet, ou le refus qui dit pourquoi : à sec (D1129) si seul le carburant manque, sinon le lieu est
+/// inaccessible. Tous les ordres de déplacement le disent de la même façon.
+pub fn trajet_ou_refus(
+    d: &Donnees,
+    etat: &EtatBase,
+    flotte: usize,
+    but: Point,
+    maintenant: i64,
+) -> Result<Trajet, Refus> {
+    match preparer(d, etat, flotte, but, maintenant) {
+        Some(t) => Ok(t),
+        None if a_sec_pour(d, etat, flotte, but, maintenant) => Err(Refus::ASec),
+        None => Err(Refus::LieuInaccessible),
+    }
 }
 
 /// D1129 : vrai si la flotte pourrait faire ce trajet, mais n'a pas assez de carburant pour aller jusqu'au bout.

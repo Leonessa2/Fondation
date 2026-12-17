@@ -85,8 +85,6 @@
         {:else if vehicule}
           {@const dessin = dessinObjet(vehicule, 'vaisseau')}
           <Icone trace={dessin.trace} couleur={dessin.couleur} taille={30} />
-        {:else}
-          <Icone trace={SIGNES.plus} taille={20} />
         {/if}
         <span class="bandeau">{nomFlotte(vue, numero)}</span>
       </Lien>

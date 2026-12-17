@@ -231,21 +231,23 @@
     </div>
     <div class="pb outils">
       {#each centrale.outils as outil, emplacement (emplacement)}
-        <button
-          class="slot"
-          class:vide={outil === null}
-          class:choisie={estSelection({ genre: 'outil', emplacement })}
-          onclick={() => basculer({ genre: 'outil', emplacement })}
-        >
-          {#if outil === null}
-            <Icone trace={SIGNES.plus} couleur="#8fb0d3" taille={16} />
+        {#if outil === null}
+          <!-- D1151 : l'emplacement libre ne se clique pas ; l'outil se pose depuis l'inventaire. -->
+          <span class="slot vide">
             <span class="nom">{t.outil_vide_aide}</span>
-          {:else}
+            <span class="desc">{remplir(t.emplacement_outil, { n: emplacement + 1 })}</span>
+          </span>
+        {:else}
+          <button
+            class="slot"
+            class:choisie={estSelection({ genre: 'outil', emplacement })}
+            onclick={() => basculer({ genre: 'outil', emplacement })}
+          >
             <Icone trace={OUTILS[outil].trace} couleur={OUTILS[outil].couleur} taille={26} />
             <span class="nom">{nomObjet(outil)}</span>
-          {/if}
-          <span class="desc">{remplir(t.emplacement_outil, { n: emplacement + 1 })}</span>
-        </button>
+            <span class="desc">{remplir(t.emplacement_outil, { n: emplacement + 1 })}</span>
+          </button>
+        {/if}
       {/each}
     </div>
   </section>

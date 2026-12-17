@@ -93,7 +93,7 @@
   import DemiTour from './DemiTour.svelte';
   import LivrerBastion from './LivrerBastion.svelte';
   import NettoyerBastion from './NettoyerBastion.svelte';
-  import { combattants, niveauRuche, repousse, santeRuche, toutesRuches } from '../../lib/combat.svelte';
+  import { combattants, niveauCouvee, niveauRuche, repousse, santeRuche, toutesRuches } from '../../lib/combat.svelte';
 
   // `sujet` : la possession choisie dans la colonne ; la carte se centre sur elle (D569).
   // `planete` : une autre planète que celle du colon se visite depuis la vue Espace (D570, D684) : on la
@@ -522,7 +522,7 @@
         return {
           id: `essaim${i}`,
           couche: 'essaim' as const,
-          nom: remplir(essaim ? textes.jeu.combat.couvee_debarquee : nid ? textes.jeu.combat.couvee_niveau : textes.jeu.combat.ruche_niveau, { n: couvee }),
+          nom: remplir(essaim ? textes.jeu.combat.couvee_debarquee : nid ? textes.jeu.combat.couvee_niveau : textes.jeu.combat.ruche_niveau, { n: niveauCouvee(i, vue) }),
           point,
           texte: essaim ? `${remplir(textes.jeu.combat.venue_d_ailleurs, { de_planete: de((textes.jeu.planetes as Record<string, string>)[essaim] ?? essaim) })} ${texte}` : texte,
           couvee,

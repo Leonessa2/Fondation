@@ -3,7 +3,7 @@
   // beaucoup (23 Superviseurs, 31 Bastions sur Teide) : en tête, les plus proches de la base ; puis tous, par
   // distance, avec des filtres. Un Bastion ouvre sa page (D862) ; un Superviseur montre tout sur sa carte.
   import { api } from '../../lib/api';
-  import { heure, jeu } from '../../lib/base.svelte';
+  import { heure, jeu, niveauCouveeStructure } from '../../lib/base.svelte';
   import { ecart, coordonnees, type Point } from '../../lib/carte';
   import { cheminBastion, cheminCouvee, cheminSuperviseur, cheminVue, SUJET_BASE } from '../../lib/ecrans';
   import { santeRuche, toutesRuches } from '../../lib/combat.svelte';
@@ -318,7 +318,7 @@
       <span class="photo">
         <img src={PHOTOS_ESSAIM.ruche ?? IMAGES.hordeTete} alt="" loading="lazy" />
         <span class="dist">{kmTexte(k.km)}</span>
-        <span class="genre">{k.nid ? t.genres_couvee.nid : remplir(t.niveau, { n: k.c.niveau })}</span>
+        <span class="genre">{k.nid ? t.genres_couvee.nid : remplir(t.niveau, { n: niveauCouveeStructure(k.c.niveau) })}</span>
       </span>
       <span class="texte">
         <span class="h3">{remplir(textes.jeu.couvee.titre, { n: numeroCouvee(k.c.ruche, vue) })}</span>

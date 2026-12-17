@@ -45,10 +45,13 @@
   import {
     chassisPorte,
     coutAmelioration,
+    estA,
     ficheEquipement,
     ficheVaisseau,
     manquants,
+    melangePossible,
     niveauDe,
+    nomFlotte,
     nomVaisseau,
     rangementDe,
     souteVehicule,
@@ -328,6 +331,29 @@
   );
   async function activer(objet: string) {
     const fait = await agir({ type: 'activer_vaisseau', objet }, remplir(th.active, { nom: nomObjet(objet) }));
+    if (fait) fermer();
+  }
+  /** D1151 : les flottes où mettre un véhicule du Spatioport : celles qui sont à la base et l'acceptent (terre ou air), puis
+   *  la première place de flotte libre (la former). La formation passe par cette fiche, jamais par une case vide. */
+  function ciblesFlotte(position: number): { numero: number; existe: boolean; possible: boolean }[] {
+    const v = vue.etat.hangar[position];
+    if (!v) return [];
+    const liste: { numero: number; existe: boolean; possible: boolean }[] = [];
+    let libreVue = false;
+    for (let numero = 0; numero < Math.max(1, vue.places.flottes); numero++) {
+      const f = vue.etat.flottes[numero];
+      if (f && f.vaisseaux.length > 0) {
+        liste.push({ numero, existe: true, possible: estA(f, vue.base) && melangePossible([...f.vaisseaux, v]) });
+      } else if (!libreVue) {
+        libreVue = true;
+        liste.push({ numero, existe: false, possible: true });
+      }
+    }
+    // Pendant la prise en main, seulement la formation de la première flotte.
+    return etape >= TUTO.LIBRE ? liste : liste.filter((c) => c.numero === 0 && etape === TUTO.FORMER_FLOTTE);
+  }
+  async function mettreEnFlotte(numero: number, position: number, objet: string) {
+    const fait = await agir({ type: 'former_flotte', flotte: numero, position }, remplir(textes.jeu.flotte.formee, { nom: nomObjet(objet) }));
     if (fait) fermer();
   }
   async function desactiver(position: number, objet: string) {
@@ -1002,6 +1028,22 @@
           <div class="zone" data-titre={t.zone_description}>
           {#if manque.length > 0}<p class="note">{remplir(th.incomplet, { liste: manque.map(nomObjet).join(', ').toLowerCase() })}</p>{:else}<p class="note">{th.actif}</p>{/if}
           </div>
+          <!-- D1151 : la flotte se forme d'ici (le véhicule cliqué au Spatioport ou sur la page d'une flotte). -->
+          {#if ciblesFlotte(position).length > 0}
+          <div class="zone actions" data-titre={th.flottes_titre}>
+            {#each ciblesFlotte(position) as c (c.numero)}
+              <button
+                class="btn bloc"
+                class:clignote={etape === TUTO.FORMER_FLOTTE && c.numero === 0}
+                disabled={jeu.occupe || !c.possible}
+                onclick={() => mettreEnFlotte(c.numero, position, objet)}
+              >
+                {remplir(c.existe ? th.ajouter_a : th.former, { nom: nomFlotte(vue, c.numero) })}
+              </button>
+            {/each}
+            <p class="note">{textes.jeu.flotte.regle}</p>
+          </div>
+          {/if}
           <!-- D1116 : une unité formée ne se range pas en pièces à l'Entrepôt. -->
           {#if !ficheVaisseau(objet)?.unite}
           <div class="zone actions" data-titre={t.zone_actions}>

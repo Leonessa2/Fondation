@@ -157,9 +157,11 @@ pub fn cible_infra(
     niveaux: &crate::batiments_etat::Niveaux,
     rang: usize,
 ) -> Option<CibleInfra> {
-    let (id, point) = structures(ici).into_iter().nth(rang)?;
+    let (id, _) = structures(ici).into_iter().nth(rang)?;
     let sorte = sorte_de(&id);
-    let region = crate::regions::de_point(ici, point);
+    // D1151 : une Métropole ou la Capitale prend les bâtiments de sa ville (ses Remparts, son Port), comme sa page ;
+    // avant, le combat les cherchait dans la région du Superviseur le plus proche et ne trouvait aucun projet.
+    let region = crate::batiments_etat::region_structure(ici, rang);
     Some(CibleInfra {
         sorte: sorte.into(),
         niveau: crate::batiments_etat::niveau_structure(ici, niveaux, sorte, &region),
@@ -688,7 +690,7 @@ mod tests {
         assert_eq!(sorte(0), crate::structures::SUPERVISEUR);
         assert_eq!(sorte(n), crate::structures::METROPOLE);
         assert_eq!(sorte(liste.len() - 1), crate::structures::CAPITALE);
-        assert_eq!(cible_infra(ici, &niveaux, 0).unwrap().niveau, 30);
+        assert_eq!(cible_infra(ici, &niveaux, 0).unwrap().niveau, 40);
     }
 }
 

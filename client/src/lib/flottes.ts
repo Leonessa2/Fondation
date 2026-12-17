@@ -93,7 +93,7 @@ export function dureeSaut(planete: string, instant: number): number | null {
 
 /** Carburant (kg) que la flotte brûle pendant un saut de cette durée. */
 export function carburantSaut(flotte: Flotte, duree: number): number {
-  return Math.ceil(flotte.vaisseaux.length * jeu.catalogue!.flottes.saut.carburant_kg_h * (duree / 3600));
+  return Math.ceil(moteurs(flotte).length * jeu.catalogue!.flottes.saut.carburant_kg_h * (duree / 3600));
 }
 
 /** Ce qu'il faut à bord pour partir : l'aller, et le retour s'il repartait dès l'arrivée. */
@@ -465,10 +465,11 @@ export function kilometres(trajet: Trajet): number {
   return total * jeu.catalogue!.flottes.regles.km_par_u;
 }
 
-/** Ceux qui roulent ou volent : les autres voyagent en soute (comme le moteur). */
+/** Ceux qui roulent ou volent : les autres voyagent en soute (comme le moteur). D1151 : une unité (Prédaciens) marche,
+ *  sans carburant. */
 function moteurs(flotte: Flotte): Vaisseau[] {
   const air = flotte.vaisseaux.some(voleSeul);
-  return flotte.vaisseaux.filter((v) => !air || voleSeul(v));
+  return flotte.vaisseaux.filter((v) => (!air || voleSeul(v)) && !ficheVaisseau(v.modele)?.unite);
 }
 
 /** Le niveau d'un véhicule : la somme de ceux de ses équipements, soute comprise (D546). */

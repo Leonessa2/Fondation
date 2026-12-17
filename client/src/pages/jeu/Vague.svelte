@@ -1,7 +1,7 @@
 <script lang="ts">
   // Les vagues de l'Essaim contre la base (D607), sous les tourelles du Périmètre : la vague que le
   // Superviseur a repérée (d'où elle part, ce qu'elle amène, quand elle arrive), puis la dernière, à revoir.
-  import { hordeEnMots, niveauRuche, ouvrirReplay, superviseurDe, vagueReperee } from '../../lib/combat.svelte';
+  import { hordeEnMots, niveauCouvee, ouvrirReplay, superviseurDe, vagueReperee } from '../../lib/combat.svelte';
   import { cheminRapport, cheminVue, SUJET_BASE } from '../../lib/ecrans';
   import Lien from '../../lib/Lien.svelte';
   import { aller } from '../../lib/etat.svelte';
@@ -32,7 +32,7 @@
         temps: duree(vague.arrivee - vue.maintenant),
       })}
     </p>
-    <p>{remplir(t.depart, { n: niveauRuche(vague.ruche) })}</p>
+    <p>{remplir(t.depart, { n: niveauCouvee(vague.ruche) })}</p>
     <p class="note">{remplir(t.tourelles, { n: vue.etat.tourelles.length })}</p>
     <div><button class="btn sm ghost" onclick={() => voirRuche(vague.ruche)}>{t.carte}</button></div>
   {:else}

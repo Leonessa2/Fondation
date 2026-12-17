@@ -77,7 +77,10 @@
       .filter((x) => x.genre === genre)
       .map((x) => nomObjet(x.objet))
       .join(', ');
+  // D1151 : chaque bâtiment va du niveau 1 à `niveaux` ; la couvée, de la somme des leurs (5 à 25).
   const max = Math.max(1, rc.niveaux);
+  const total = $derived(niveauCouveeStructure(niveau));
+  const totalMax = niveauCouveeStructure(max);
   const prochain = $derived((void instant, prochainNiveauRuche(ruche, vue)));
   const morte = $derived(repousse(vue, ruche));
   const monstres = $derived(horde(ruche).filter(([g]) => g !== 'ruche'));
@@ -171,14 +174,14 @@
     <nav class="retour">
       <button class="jeton" onclick={voirCarte}><Icone trace={SIGNES.gauche} taille={14} />{tf.retour}</button>
       <span class="jeton mono">{titre}</span>
-      <span class="jeton mono" style:color={couleur}>{morte !== null ? remplir(t.detruite, { temps: dureeJeuReel(morte) }) : `${tf.niv.replace('{n}', String(niveau))} / ${max}`}</span>
+      <span class="jeton mono" style:color={couleur}>{morte !== null ? remplir(t.detruite, { temps: dureeJeuReel(morte) }) : `${tf.niv.replace('{n}', String(total))} / ${totalMax}`}</span>
     </nav>
 
     <section class="hero">
       <div class="photo" class:carcasse={morte !== null}><img src={photo('ruche')} alt="" /></div>
       <div class="identite">
         <h1>{titre}</h1>
-        <p class="texte">{remplir(t.role, { jours: jours(rc.palier_s), max })}</p>
+        <p class="texte">{remplir(t.role, { jours: jours(rc.palier_s), max, total: totalMax })}</p>
         <dl>
           {#if essaim}<div><dt>{t.essaim}</dt><dd style:color={essaim.couleur}>{essaim.nom}</dd></div>{/if}
           <div><dt>{tv.position}</dt><dd>{coordonnees(point as Point, 1)}</dd></div>
@@ -196,7 +199,7 @@
         <ResumeCombat
           resume={resumeStructure(
             'couvee',
-            niveauCouveeStructure(niveau),
+            total,
             tourelles.map((x) => x.objet),
             morte !== null ? 0 : sante01 * 100,
           )}
@@ -204,8 +207,9 @@
         />
       </div>
       <div class="mesures">
-        <h3>{t.niveau} <b class="global" style:color={couleur}>{niveau} / {max}</b></h3>
-        {@render jauge(t.niveau, `${niveau} / ${max}`, (niveau / max) * 100, '#ec5bbd')}
+        <h3>{t.niveau} <b class="global" style:color={couleur}>{total} / {totalMax}</b></h3>
+        {@render jauge(t.niveau, `${total} / ${totalMax}`, (total / totalMax) * 100, '#ec5bbd')}
+        <p class="note">{remplir(t.somme, { n: niveau, max })}</p>
         <p class="note">{t.prochain} : {prochain === null ? t.max : dureeJeuReel(prochain)}</p>
         <h3>{t.etat_couvee}</h3>
         {#if morte !== null}

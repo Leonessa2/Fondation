@@ -4,7 +4,7 @@
   import { jeu } from '../../lib/base.svelte';
   import { RACINE, rangees } from '../../lib/batiments';
   import Icone from '../../lib/Icone.svelte';
-  import { CATEGORIES, COULEURS_GENERATION, SIGNES } from '../../lib/icones';
+  import { CATEGORIES, COULEURS_GENERATION } from '../../lib/icones';
   import { photoObjet } from '../../lib/images';
   import { basculer, estSelection, type Sorte } from '../../lib/interface.svelte';
   import { remplir } from '../../lib/format';
@@ -70,26 +70,18 @@
         </button>
       {/each}
       {#if libres > 0 && cartes}
+        <!-- D1151 (Jonathan : « on ne doit jamais pouvoir cliquer sur un emplacement libre ») : une place libre ne se clique
+             pas ; on y pose en cliquant l'objet dans l'inventaire, dont la fiche du visiophone dit « Mettre dans… ». -->
         {#each { length: libres }, n (n)}
-          <button
-            class="case libre"
-            class:choisie={estSelection({ genre: 'libre', sorte: rangee.sorte })}
-            onclick={() => basculer({ genre: 'libre', sorte: rangee.sorte })}
-          >
-            <Icone trace={SIGNES.plus} taille={16} />
+          <span class="case libre" title={t.libre_par_inventaire}>
             <span class="nom">{t.place_libre}</span>
             <span class="role">{rangee.sorte === 'personnel' ? t.humain_androide : rangee.aide}</span>
-          </button>
+          </span>
         {/each}
       {:else if libres > 0}
-        <button
-          class="case libre"
-          class:choisie={estSelection({ genre: 'libre', sorte: rangee.sorte })}
-          onclick={() => basculer({ genre: 'libre', sorte: rangee.sorte })}
-        >
-          <Icone trace={SIGNES.plus} taille={20} />
+        <span class="case libre" title={t.libre_par_inventaire}>
           <span class="sub">{libres === 1 ? t.libre_une : remplir(t.libres, { n: libres })}</span>
-        </button>
+        </span>
       {/if}
     </div>
   </div>

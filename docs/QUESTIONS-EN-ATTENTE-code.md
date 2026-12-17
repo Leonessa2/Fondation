@@ -9,6 +9,9 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 - **Q-K208 · Réparation des bastions (D1121).** Chaque point d'état coûte 1 500 plaques (la Capitale en envoie 200 / h) : ça te va ? Les autres infrastructures se réparent-elles en 6 à 9 h sans coût ? 500 plaques par jour et par joueur, bon repère ?
 - **Q-K209 · Soutien des structures (D1123).** Une prime ou du civisme pour le soutien d'un bastion ? Les soutiens défendent-ils aussi les Superviseurs contre les hordes ?
 - **Q-K210 · Chiffres de la Façonneuse (D1124).** D’où viennent les machines et les moules (enseigne ou Workers) ? Les temps des pièces ? (La coulée de 16 kg est réglée : D1148.)
+- **Q-K236 · Ce qui se déplace sans carburant (D1151).** Train, cargos des Métropoles, raids d’une autre planète, approche après un saut, Iris, remorquage ?
+- **Q-K235 · Défense par bâtiment (D1151).** Défense, points et PV par structure ou par bâtiment ?
+- **Q-K234 · Bâtiments des couvées (D1151).** Les faire grandir chacun à son tour ?
 - **Q-K233 · L’Assembleuse (D1149).** Énergie, prix, cadence, lots ; la Poubelle et la pompe bleue ; les recettes du Chantier ; le mini-jeu des bras ensuite ?
 - **Q-K232 · Lingots des améliorations (D1148).** Au moins un lingot de 16 kg dès le niveau 2 : les bons chiffres ?
 - **Q-K231 · Bâtiments de ligue en sommeil (D1146).** Rendent-ils leur place, et reviennent-ils au-delà des places ?

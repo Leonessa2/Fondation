@@ -66,15 +66,11 @@
           {/each}
           {#if libres > 0}
             <li>
-              <button
-                class="place libre"
-                class:choisie={estSelection({ genre: 'vaisseau', position: null })}
-                onclick={() => basculer({ genre: 'vaisseau', position: null })}
-              >
-                <Icone trace={SIGNES.plus} taille={16} couleur="#6f88ad" />
+              <!-- D1151 : la place libre ne se clique pas ; un véhicule s'active depuis l'inventaire. -->
+              <span class="place libre">
                 <span>{t.libre}</span>
                 <small>{g.domaine === 'air' ? t.libre_air : t.libre_sol}</small>
-              </button>
+              </span>
             </li>
           {/if}
         </ul>
