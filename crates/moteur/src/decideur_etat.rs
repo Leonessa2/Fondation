@@ -437,25 +437,21 @@ mod tests {
         assert!(promis <= 500.0 + 1e-6 && promis > 0.0, "{promis}");
     }
 
-    /// D1161 (lot T7, critère du plan) : sans colons ni Claude, la planète vit seule 90 jours : chaque heure, le décideur
-    /// choisit ce que la Capitale envoie, ses trains roulent, ses ateliers produisent, ses bastions consomment et se battent
-    /// contre leurs couvées (comme le banc du déclin), les replis prennent la relève. Imprime l'état tous les 10 jours.
-    /// `cargo test -q -p moteur --release --lib banc_l_etat_seul -- --ignored --nocapture` ; PRIORITE=0..4 pour la loi.
-    #[test]
-    #[ignore]
-    fn banc_l_etat_seul_90_jours() {
+    /// D1161 (lot T7, critère du plan ; PLAN-ECONOMIE-TERRAN § 6) : la planète, 90 jours, sans Claude. Chaque heure, le
+    /// décideur choisit ce que la Capitale envoie, ses trains roulent, ses ateliers produisent, ses bastions consomment et
+    /// se battent contre leurs couvées (comme le banc du déclin), les replis prennent la relève. `joueurs` colons actifs
+    /// livrent chacun `PLAQUES_COLON_JOUR` plaques par jour aux bastions les plus entamés et, s'il y en a au moins un,
+    /// remplissent chaque jour les besoins de la Capitale. Rend le nombre de bastions tombés à la fin, et imprime l'état
+    /// tous les 10 jours.
+    fn quatre_vingt_dix_jours(joueurs: usize, priorite: Priorite) -> usize {
         use crate::front::{self, LivraisonBastion, Voie};
         use crate::trains_etat::{self, Contexte};
         use std::cell::RefCell;
+        // Ce qu'un colon actif livre aux bastions par jour (le banc du déclin : 500 plaques par joueur et par jour).
+        const PLAQUES_COLON_JOUR: f64 = 500.0;
         let d = donnees();
         let niveaux = crate::batiments_etat::Niveaux::new();
         let r = crate::batiments_etat::regles_front(d, &niveaux);
-        let priorite = Priorite::de_loi(
-            std::env::var("PRIORITE")
-                .ok()
-                .and_then(|v| v.parse().ok())
-                .unwrap_or(0),
-        );
         let h = crate::hordes::regles(d);
         let t0 = 1_797_206_400;
         let n = d.carte.bastions.len();
@@ -477,7 +473,24 @@ mod tests {
             crate::lignes::totales(&d.ligues.lignes, crate::lignes::niveau(d, &niveaux, k))
         };
         let hs = |_: &str, _: i64| false;
-        println!("priorité {priorite:?}");
+        let periode_s = d.metropole.commandes.periode_s.max(1);
+        let mut periode_faite = -1i64;
+        let mut besoins_livres = 0usize;
+        println!("{joueurs} colons, priorité {priorite:?}");
+        let livraison = |bastion: usize, instant: i64, voie: Voie| LivraisonBastion {
+            bastion,
+            instant,
+            arrivee: instant,
+            munitions_kg: 0.0,
+            carburant_kg: 0.0,
+            plaques: 0.0,
+            voie,
+            prime_tx: 0,
+            civisme: 0,
+            acheminement_tx: 0,
+            nettoyage: false,
+            superviseur: None,
+        };
         for heure in 1..=90 * 24i64 {
             let t = heure * 3600;
             let en_service: Vec<usize> = (0..n)
@@ -487,6 +500,25 @@ mod tests {
                 })
                 .collect();
             let ordre = ordre_bastions(d, &en_service, &|k| bastions[&k].etat_pct, 0);
+            // Les colons remplissent les besoins du jour de la Capitale (le premier qui les livre).
+            if joueurs > 0 && res.dote && t / periode_s != periode_faite {
+                periode_faite = t / periode_s;
+                let plan = &res.production.capitale;
+                let visees = crate::capitale_production::reserves(d, &plan.besoins, plan.reserve_h);
+                let stock = res
+                    .stocks
+                    .get(crate::registre::CAPITALE)
+                    .cloned()
+                    .unwrap_or_default();
+                for b in besoins_du_jour(d, "teide", periode_faite, &stock, &visees, 0, 50) {
+                    *res.stocks
+                        .entry(crate::registre::CAPITALE.to_string())
+                        .or_default()
+                        .entry(b.objet)
+                        .or_insert(0.0) += b.quantite;
+                    besoins_livres += 1;
+                }
+            }
             let envois = RefCell::new(EnvoisBastions::nouveaux(d, &r, &bastions, &ordre, &res));
             let gares = RefCell::new(PlaquesGares::nouvelles(&res, &superviseurs));
             let envoi = |_t: i64| envois.borrow_mut().lot();
@@ -514,22 +546,31 @@ mod tests {
                 let rb = r.bastion(a.bastion);
                 front::avancer(rb, b, a.instant, service);
                 let l = LivraisonBastion {
-                    bastion: a.bastion,
-                    instant: a.instant,
-                    arrivee: a.instant,
                     munitions_kg: a.munitions_kg,
                     carburant_kg: a.carburant_kg,
                     plaques: a.plaques,
-                    voie: Voie::Superviseur,
-                    prime_tx: 0,
-                    civisme: 0,
-                    acheminement_tx: 0,
-                    nettoyage: false,
-                    superviseur: None,
+                    ..livraison(a.bastion, a.instant, Voie::Superviseur)
                 };
                 front::recevoir(rb, b, &l);
                 b.poser_tourelles(rb, a.tourelles);
                 b.recevoir_escouades(rb, a.escouades);
+            }
+            // Les plaques des colons, aux plus entamés d'abord.
+            let mut plaques = joueurs as f64 * PLAQUES_COLON_JOUR / 24.0;
+            for &k in &ordre {
+                if plaques <= 1e-9 {
+                    break;
+                }
+                let service = front::en_service(d, &bastions, k);
+                let rb = r.bastion(k);
+                let b = bastions.get_mut(&k).unwrap();
+                front::avancer(rb, b, t, service);
+                let l = LivraisonBastion {
+                    plaques,
+                    ..livraison(k, t, Voie::Moi)
+                };
+                let (_, _, entre) = front::recevoir(rb, b, &l);
+                plaques -= entre;
             }
             for (k, suivante) in prochaine.iter_mut().enumerate() {
                 let service = front::en_service(d, &bastions, k);
@@ -572,7 +613,7 @@ mod tests {
                 };
                 let a = &d.capitale.ateliers_capitale;
                 println!(
-                    "jour {:>2} : {} en service (état moyen {:.0} %), {} tombés ; Capitale : {:.0} kg de munitions, {:.0} plaques, {:.0} escouades, {:.0} habitants",
+                    "jour {:>2} : {} en service (état moyen {:.0} %), {} tombés ; Capitale : {:.0} kg de munitions, {:.0} plaques, {:.0} escouades, {:.0} habitants ; {} besoins livrés",
                     heure / 24,
                     debout.len(),
                     moyen,
@@ -581,9 +622,44 @@ mod tests {
                     q("plaque"),
                     q(&a.population.escouade),
                     q(&a.population.habitant),
+                    besoins_livres,
                 );
             }
         }
-        assert!(bastions.values().any(|b| b.tombe_le.is_none()) || res.dote);
+        assert!(res.dote);
+        bastions.values().filter(|b| b.tombe_le.is_some()).count()
+    }
+
+    fn priorite_de_l_environnement() -> Priorite {
+        Priorite::de_loi(
+            std::env::var("PRIORITE")
+                .ok()
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(0),
+        )
+    }
+
+    /// Sans colons : la planète tourne seule 90 jours sans blocage ; le front tombe, comme le prévoit le banc du déclin.
+    /// `cargo test -q -p moteur --release --lib banc_l_etat_seul -- --ignored --nocapture` ; PRIORITE=0..4 pour la loi.
+    #[test]
+    #[ignore]
+    fn banc_l_etat_seul_90_jours() {
+        quatre_vingt_dix_jours(0, priorite_de_l_environnement());
+    }
+
+    /// Le banc d'abondance (PLAN-ECONOMIE-TERRAN § 6) : avec des colons actifs qui livrent et remplissent les besoins,
+    /// le front tient. JOUEURS="3,10,30" pour d'autres nombres de colons.
+    /// `cargo test -q -p moteur --release --lib banc_d_abondance -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn banc_d_abondance() {
+        let joueurs: Vec<usize> = std::env::var("JOUEURS")
+            .ok()
+            .map(|v| v.split(',').filter_map(|x| x.trim().parse().ok()).collect())
+            .unwrap_or_else(|| vec![3, 10, 30]);
+        for j in joueurs {
+            let tombes = quatre_vingt_dix_jours(j, priorite_de_l_environnement());
+            println!("→ {j} colons : {tombes} bastions tombés en 90 jours\n");
+        }
     }
 }

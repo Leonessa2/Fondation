@@ -6,6 +6,7 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 
 ## 1. Front, unités et combat (travail en cours)
 
+- **Q-K258 · Combien de colons pour tenir le front (D1162).** Au banc d'abondance, ≈ 30 colons actifs tiennent Teide 90 jours, 10 n'en gardent que 3 bastions : le bon objectif ?
 - **Q-K257 · Le décideur de l'État et les lois du front (D1161).** Les 4 lois et leurs valeurs par défaut ; les besoins du jour (3 produits, moitié du manque, prime) ; un décideur qui envoie plus quand la Capitale déborde ?
 - **Q-K256 · Plaques de réparation des Superviseurs (D1160).** 2 plaques par point, dotation 40, 10 par lot ; Métropoles et Capitale aussi en plaques ? Livraisons des colons aux gares ?
 - **Q-K255 · Population et Caserne de la Capitale (D1159).** 2 naissances / h, 10 habitants l'escouade : ≈ 5 escouades par jour pour la planète, voulu ? Une Caserne à niveaux ?
