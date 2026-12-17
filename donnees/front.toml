@@ -6,8 +6,10 @@
 # Le dépôt d'un bastion : munitions et carburant en kg, pièces (plaques) à l'unité.
 munitions_kg = 4000.0
 carburant_kg = 2000.0
-# D1121 : 20 000 plaques au dépôt (400 avant) : les colons y apportent de quoi réparer.
-plaques = 20000.0
+# D1121 : 20 000 plaques au dépôt (400 avant) : les colons y apportent de quoi réparer. D1156 (Jonathan, 17/12, Q-K244 :
+# « je choisis B ») : la plaque pèse 32 kg (2 lingots, D1148) ; toutes les quantités de plaques du front sont divisées par
+# 16 (le même fer qu'avant) : 1 250 au dépôt.
+plaques = 1250.0
 
 # D862 (Jonathan, 09/12 : « les bastions consomment énormément de ressources que la Capitale produit et fournit ») :
 # ce qu'il consomme par heure (D1114 : les munitions, plus à l'heure mais à chaque combat ; munitions_kg_h est ce que la
@@ -20,8 +22,9 @@ carburant_kg_h = 200.0
 # il faut l'aide d'une dizaine de joueurs par bastion pour réellement avoir un petit impact, un seul joueur ne doit pas
 # pouvoir changer le cours du déclin ») : la Capitale envoie plaques_capitale_h plaques par heure ; il en pose
 # plaques_par_pct par point d'état réparé. Les plaques des colons comptent une à une : chacun ne fait qu'un peu.
-plaques_capitale_h = 200.0
-plaques_par_pct = 1500.0
+# D1156 : ÷ 16 (Q-K244, choix B).
+plaques_capitale_h = 12.5
+plaques_par_pct = 93.75
 capitale_pct = 0.0
 
 # Au départ du serveur, chaque bastion est rempli à ce point (munitions, carburant, plaques) et en bon état.
@@ -61,7 +64,8 @@ chute_pct = 20.0
 # nid naissant) ; la flotte doit abattre le nid, ses véhicules gardent les dégâts. Nettoyé, il se rebâtit avec reconstruction_plaques et repart à etat_releve_pct dès
 # que la chaîne de ravitaillement est remise.
 nettoyage_civisme = 20
-reconstruction_plaques = 400.0
+# D1156 : ÷ 16 (Q-K244, choix B).
+reconstruction_plaques = 25.0
 etat_releve_pct = 50.0
 
 # D862 : une flotte d'une autre planète peut attaquer un bastion (comme un Superviseur, D817). D1112 : un vrai combat,
@@ -72,7 +76,8 @@ etat_releve_pct = 50.0
 # Le civisme, lui, suit le tonnage.
 prime_valeur_pct = 50.0
 civisme_par_t = 6.0
-civisme_par_100_plaques = 3.0
+# D1156 : × 16, une plaque vaut 16 des anciennes (Q-K244, choix B).
+civisme_par_100_plaques = 48.0
 # La Capitale affiche une mission pour chaque bastion en service ravitaillé sous ce point (sous le renfort : il
 # faut les colons pour qu'il prenne le dessus), les plus abîmés d'abord.
 mission_pct = 75.0

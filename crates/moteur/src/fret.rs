@@ -1240,12 +1240,12 @@ mod tests {
             prendre_envoi(d, &mut etat, &de, &vers, "plaque", tonnes.ceil(), T0),
             Err(Refus::TropLourd)
         );
-        let arrivee = prendre_envoi(d, &mut etat, &de, &vers, "plaque", 10.0, T0).unwrap();
+        let arrivee = prendre_envoi(d, &mut etat, &de, &vers, "vis", 10.0, T0).unwrap();
         let attendu = duree_s(d, &train.gare, &de) + duree_s(d, &de, &vers);
         assert_eq!(arrivee, T0 + attendu);
         assert!(duree_relais_s(d, &de, &vers) > duree_s(d, &de, &vers));
         // Une deuxième course attend la fin de la première.
-        let suite = prendre_envoi(d, &mut etat, &vers, &de, "plaque", 10.0, T0).unwrap();
+        let suite = prendre_envoi(d, &mut etat, &vers, &de, "vis", 10.0, T0).unwrap();
         assert_eq!(suite, arrivee + duree_s(d, &vers, &de));
         // En route, on ne dételle ni ne range.
         assert_eq!(atteler(d, &mut etat, 3, T0), Err(Refus::TrainOccupe));

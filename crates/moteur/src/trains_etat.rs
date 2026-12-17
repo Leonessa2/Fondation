@@ -80,9 +80,8 @@ pub fn gare_de_mine(d: &Donnees, mine: &FicheMine) -> Option<String> {
     (n > 0).then(|| registre::gare(mine.superviseur % n))
 }
 
-/// Les mines d'État dont les robots travaillent pour la Capitale : la mine, sa roche, sa gare, le débit de ses robots
-/// d'État (kg/h) et le stock d'État qu'elle tient au plus.
-fn mines_etat(d: &Donnees) -> Vec<(&FicheMine, String, String, f64, f64)> {
+/// Les mines d'État (pas les fermes) : la mine, sa gare, le stock d'État qu'elle tient au plus de chaque objet.
+fn mines_etat(d: &Donnees) -> Vec<(&FicheMine, String, f64)> {
     d.capitale
         .mines
         .iter()
@@ -91,16 +90,35 @@ fn mines_etat(d: &Donnees) -> Vec<(&FicheMine, String, String, f64, f64)> {
             let robots = crate::infrastructures::regles_stock(d, &m.id)
                 .robots
                 .as_ref()?;
-            let objet = m.article.first()?.objet.clone();
             let gare = gare_de_mine(d, m)?;
-            Some((
-                m,
-                objet,
-                gare,
-                robots.production_etat_kg_h(),
-                robots.stock_etat_max_kg,
-            ))
+            Some((m, gare, robots.stock_etat_max_kg))
         })
+        .collect()
+}
+
+/// D1156 : ce que les robots d'État de chaque mine extraient pour la Capitale (mine → objet → kg/h) : sa matière brute
+/// (roche et charbon) partagée entre les mines d'État, exactement ce qu'il faut pour les bastions en service (« pas de
+/// réserve »). Le décideur leur donne autant de robots et de postes qu'il faut.
+pub fn extraction_voulue(
+    d: &Donnees,
+    plan: &crate::capitale_production::PlanCapitale,
+) -> BTreeMap<String, BTreeMap<String, f64>> {
+    let mines = mines_etat(d);
+    let k = mines.len().max(1) as f64;
+    mines
+        .into_iter()
+        .map(|(m, ..)| {
+            let objets: BTreeMap<String, f64> = [
+                (crate::capitale_production::ROCHE, plan.roche_kg_h / k),
+                (crate::capitale_production::CHARBON, plan.charbon_kg_h / k),
+            ]
+            .into_iter()
+            .filter(|(_, q)| *q > 1e-9)
+            .map(|(o, q)| (o.to_string(), q))
+            .collect();
+            (m.id.clone(), objets)
+        })
+        .filter(|(_, o)| !o.is_empty())
         .collect()
 }
 
@@ -254,6 +272,12 @@ pub struct ReseauEtat {
     /// Quand l'extraction d'État de chaque mine a été inscrite pour la dernière fois.
     #[serde(default)]
     pub mines: BTreeMap<String, i64>,
+    /// D1156 : ce que les robots d'État de chaque mine extraient (mine → objet → kg/h), réglé par le décideur.
+    #[serde(default)]
+    pub extraction: BTreeMap<String, BTreeMap<String, f64>>,
+    /// D1156 (Q-TER10) : la Capitale a reçu sa dotation de départ (3 jours de production), une seule fois.
+    #[serde(default)]
+    pub dote: bool,
     /// La dernière répartition de la production de la Capitale (D864), pour la page des usines.
     #[serde(default)]
     pub production: Production,
@@ -304,8 +328,12 @@ pub struct Contexte<'a> {
     pub places: &'a dyn Fn(usize, i64) -> u32,
     /// Les lignes prises par les trains des joueurs : (Superviseur, début, fin).
     pub joueurs: &'a [(usize, i64, i64)],
-    /// Ce que la Capitale envoie à cet instant : (bastion, munitions, carburant).
+    /// Ce que la Capitale envoie à cet instant : (bastion, munitions, carburant) ; D1156 : pris sur son stock.
     pub envoi: &'a dyn Fn(i64) -> Vec<(usize, f64, f64)>,
+    /// D1156 : les bastions en service, pour lesquels le décideur règle la Capitale et ses mines.
+    pub en_service: usize,
+    /// D1156 : l'allure de ses bâtiments (son état, ses chantiers).
+    pub allure: crate::capitale_production::Allure,
 }
 
 fn kg(d: &Donnees, contenu: &BTreeMap<String, f64>) -> f64 {
@@ -320,6 +348,9 @@ impl ReseauEtat {
             prochain_envoi: (instant.div_euclid(pas) + 1) * pas,
             ..ReseauEtat::default()
         };
+        // Rien n'a encore manqué aux bastions.
+        res.production.part_munitions = 1.0;
+        res.production.part_carburant = 1.0;
         res.completer_flotte(r);
         res
     }
@@ -407,42 +438,78 @@ impl ReseauEtat {
             .or_insert(0.0) += q;
     }
 
-    /// Le stock d'État d'une mine à l'instant `t` : ce qui est inscrit, plus ce que ses robots d'État ont extrait
-    /// depuis (jusqu'à son plafond).
+    /// Les objets que tient ou qu'extrait la mine pour l'État.
+    fn objets_mine(&self, mine: &str) -> Vec<String> {
+        let mut o: BTreeSet<String> = self
+            .extraction
+            .get(mine)
+            .map(|m| m.keys().cloned().collect())
+            .unwrap_or_default();
+        if let Some(s) = self.stocks.get(&registre::mine(mine)) {
+            o.extend(s.iter().filter(|(_, q)| **q > 1e-9).map(|(k, _)| k.clone()));
+        }
+        o.into_iter().collect()
+    }
+
+    /// Le débit d'État d'une mine (kg/h, tous objets).
+    fn debit_mine(&self, mine: &str) -> f64 {
+        self.extraction.get(mine).map_or(0.0, |m| m.values().sum())
+    }
+
+    /// Le stock d'État d'un objet d'une mine à l'instant `t` : ce qui est inscrit, plus ce que ses robots d'État ont
+    /// extrait depuis (jusqu'à son plafond).
+    pub fn stock_mine_objet(&self, d: &Donnees, mine: &str, objet: &str, t: i64) -> f64 {
+        let Some((m, _, max)) = mines_etat(d).into_iter().find(|m| m.0.id == mine) else {
+            return 0.0;
+        };
+        let tenu = self.stock(&registre::mine(&m.id), objet);
+        let debit = self
+            .extraction
+            .get(mine)
+            .and_then(|e| e.get(objet))
+            .copied()
+            .unwrap_or(0.0);
+        let depuis = self.mines.get(&m.id).copied().unwrap_or(t);
+        let extrait = debit * (t - depuis).max(0) as f64 / 3600.0;
+        (tenu + extrait).min(max.max(tenu))
+    }
+
+    /// Le stock d'État d'une mine à l'instant `t` (kg, tous objets).
     pub fn stock_mine(&self, d: &Donnees, mine: &str, t: i64) -> f64 {
-        mines_etat(d).into_iter().find(|m| m.0.id == mine).map_or(
-            0.0,
-            |(m, objet, _, debit, max)| {
-                let tenu = self.stock(&registre::mine(&m.id), &objet);
-                let depuis = self.mines.get(&m.id).copied().unwrap_or(t);
-                let extrait = debit * (t - depuis).max(0) as f64 / 3600.0;
-                (tenu + extrait).min(max.max(tenu))
-            },
-        )
+        self.objets_mine(mine)
+            .iter()
+            .map(|o| self.stock_mine_objet(d, mine, o, t) * d.poids_kg(o))
+            .sum()
     }
 
     /// Inscrit ce que les robots d'État de la mine ont extrait jusqu'à `t`.
     fn extraire(&mut self, d: &Donnees, mine: &str, t: i64, bilan: &mut Bilan) {
-        let Some((m, objet, _, _, _)) = mines_etat(d).into_iter().find(|m| m.0.id == mine) else {
-            return;
-        };
-        let lieu = registre::mine(&m.id);
-        let avant = self.stock(&lieu, &objet);
-        let apres = self.stock_mine(d, mine, t);
-        self.mines.insert(m.id.clone(), t);
-        if apres > avant + 1e-9 {
-            self.ajouter(&lieu, &objet, apres - avant);
-            bilan.inscrire(
-                t,
-                Mouvement::new(
-                    &objet,
-                    apres - avant,
-                    registre::sol(&m.id),
-                    lieu,
-                    Cause::Extraction,
-                )
-                .par("robots_etat"),
-            );
+        let lieu = registre::mine(mine);
+        let objets = self.objets_mine(mine);
+        let apres: Vec<(String, f64, f64)> = objets
+            .into_iter()
+            .map(|o| {
+                let avant = self.stock(&lieu, &o);
+                let apres = self.stock_mine_objet(d, mine, &o, t);
+                (o, avant, apres)
+            })
+            .collect();
+        self.mines.insert(mine.to_string(), t);
+        for (objet, avant, apres) in apres {
+            if apres > avant + 1e-9 {
+                self.ajouter(&lieu, &objet, apres - avant);
+                bilan.inscrire(
+                    t,
+                    Mouvement::new(
+                        &objet,
+                        apres - avant,
+                        registre::sol(mine),
+                        lieu.clone(),
+                        Cause::Extraction,
+                    )
+                    .par("robots_etat"),
+                );
+            }
         }
     }
 
@@ -546,7 +613,39 @@ pub fn avancer(
     for (m, ..) in mines_etat(d) {
         res.mines.entry(m.id.clone()).or_insert(res.maj_le);
     }
+    // D1156 : le décideur règle la Capitale et ses mines pour les bastions en service ; un nouveau débit des mines
+    // part de maintenant (l'ancien est inscrit jusque-là).
+    let plan = crate::capitale_production::planifier(d, ctx.en_service);
+    let voulue = extraction_voulue(d, &plan);
+    if voulue != res.extraction {
+        for (m, ..) in mines_etat(d) {
+            res.extraire(d, &m.id, res.maj_le, &mut bilan);
+        }
+        res.extraction = voulue;
+    }
+    // Q-TER10 : la dotation de départ de la Capitale, une seule fois : 3 jours de production.
+    if !res.dote && ctx.en_service > 0 {
+        for (objet, q) in [
+            ("munitions", plan.munitions_kg_h * DOTATION_H),
+            ("carburant", plan.carburant_kg_h * DOTATION_H),
+        ] {
+            res.ajouter(CAPITALE, objet, q);
+            bilan.inscrire(
+                res.maj_le,
+                Mouvement::new(
+                    objet,
+                    q,
+                    registre::CREATION.into(),
+                    CAPITALE.into(),
+                    Cause::DotationInitiale,
+                ),
+            );
+        }
+        res.dote = true;
+    }
+    res.production.capitale = plan.clone();
     if a <= res.maj_le {
+        res.production.stock = res.stocks.get(CAPITALE).cloned().unwrap_or_default();
         return bilan;
     }
     if a - res.maj_le > r.rattrapage_s {
@@ -554,8 +653,25 @@ pub fn avancer(
         res.prochain_envoi = res.prochain_envoi.max(res.maj_le);
     }
     let mut t = res.maj_le;
+    let mut fab_le = t;
+    let mut fab = crate::capitale_production::Fabrication::default();
     let pas = r.pas_s.max(1);
     loop {
+        // Ses bâtiments tournent sur son stock depuis le dernier pas ; le registre l'inscrit d'heure en heure.
+        let mut capitale = res.stocks.remove(CAPITALE).unwrap_or_default();
+        crate::capitale_production::produire(
+            d,
+            &plan,
+            &mut capitale,
+            t - fab_le,
+            ctx.allure,
+            &mut fab,
+        );
+        res.stocks.insert(CAPITALE.to_string(), capitale);
+        if t.div_euclid(3600) != fab_le.div_euclid(3600) || t >= a {
+            inscrire_fabrication(&mut fab, t, &mut bilan);
+        }
+        fab_le = t;
         envois_capitale(d, r, res, t, ctx, &mut bilan);
         pillages(res, t, &mut bilan);
         rouler(d, res, t, &mut bilan);
@@ -582,8 +698,9 @@ pub fn avancer(
                 suite = suite.min(f);
             }
         }
-        for (m, _, _, debit, _) in mines_etat(d) {
+        for (m, ..) in mines_etat(d) {
             let seuil = r.trains.minerai_depart_kg;
+            let debit = res.debit_mine(&m.id);
             let stock = res.stock_mine(d, &m.id, t);
             if debit > 1e-9 && stock < seuil {
                 suite = suite.min(t + ((seuil - stock) / debit * 3600.0).ceil().max(1.0) as i64);
@@ -595,6 +712,8 @@ pub fn avancer(
         if attente {
             suite = suite.min(t + pas);
         }
+        // La fabrication s'inscrit au moins d'heure en heure.
+        suite = suite.min((t.div_euclid(3600) + 1) * 3600);
         t = suite.max(t + 1).min(a);
     }
     // L'extraction d'État des mines, inscrite au plus une fois l'heure (et à chaque chargement).
@@ -603,26 +722,80 @@ pub fn avancer(
             res.extraire(d, &m.id, a, &mut bilan);
         }
     }
+    res.production.stock = res.stocks.get(CAPITALE).cloned().unwrap_or_default();
     res.maj_le = a;
     bilan
 }
 
-/// La Capitale fabrique (D864, ses usines sans entrées jusqu'au lot T3) et dépose ses envois pour les bastions.
+/// Q-TER10 : la dotation de départ de la Capitale, en heures de production. PROVISOIRE.
+pub const DOTATION_H: f64 = 72.0;
+
+/// D1156 : les entrées et les sorties des bâtiments de la Capitale, au registre.
+fn inscrire_fabrication(
+    fab: &mut crate::capitale_production::Fabrication,
+    t: i64,
+    bilan: &mut Bilan,
+) {
+    for ((bat, objet), q) in std::mem::take(&mut fab.entrees) {
+        bilan.inscrire(
+            t,
+            Mouvement::new(
+                &objet,
+                q,
+                CAPITALE.into(),
+                registre::atelier(&bat),
+                Cause::FabricationEntree,
+            ),
+        );
+    }
+    for ((bat, objet), q) in std::mem::take(&mut fab.sorties) {
+        bilan.inscrire(
+            t,
+            Mouvement::new(
+                &objet,
+                q,
+                registre::atelier(&bat),
+                CAPITALE.into(),
+                Cause::Fabrication,
+            ),
+        );
+    }
+}
+
+/// La Capitale prépare ses envois pour les bastions, pris sur son stock (D1156 : plus de fabrication sans entrées) ;
+/// s'il ne suffit pas, chacun en reçoit la même part.
 fn envois_capitale(
     d: &Donnees,
     r: &ReglesLogistique,
     res: &mut ReseauEtat,
     t: i64,
     ctx: &Contexte,
-    bilan: &mut Bilan,
+    _bilan: &mut Bilan,
 ) {
     while res.prochain_envoi <= t {
         let quand = res.prochain_envoi;
-        for (b, m, c) in (ctx.envoi)(quand) {
+        let demandes = (ctx.envoi)(quand);
+        let voulu = |k: usize| {
+            demandes
+                .iter()
+                .map(|x| if k == 0 { x.1 } else { x.2 })
+                .sum::<f64>()
+        };
+        let part = |objet: &str, voulu: f64| {
+            if voulu > 1e-9 {
+                (res.stock(CAPITALE, objet) / voulu).clamp(0.0, 1.0)
+            } else {
+                1.0
+            }
+        };
+        let (pm, pc) = (part("munitions", voulu(0)), part("carburant", voulu(1)));
+        res.production.part_munitions = pm;
+        res.production.part_carburant = pc;
+        for (b, m, c) in demandes {
             let Some(point) = d.carte.bastions.get(b).map(|x| x.point) else {
                 continue;
             };
-            let contenu: BTreeMap<String, f64> = [("munitions", m), ("carburant", c)]
+            let contenu: BTreeMap<String, f64> = [("munitions", m * pm), ("carburant", c * pc)]
                 .into_iter()
                 .filter(|(_, q)| *q > 1e-9)
                 .map(|(o, q)| (o.to_string(), q))
@@ -631,17 +804,7 @@ fn envois_capitale(
                 continue;
             }
             for (o, q) in &contenu {
-                bilan.inscrire(
-                    quand,
-                    Mouvement::new(
-                        o,
-                        *q,
-                        registre::USINES.into(),
-                        CAPITALE.into(),
-                        Cause::Fabrication,
-                    )
-                    .par(registre::bastion(b)),
-                );
+                res.ajouter(CAPITALE, o, -q);
             }
             let vers = gare_du_bastion(d, point);
             res.deposer(CAPITALE, &vers, Some(b), contenu, None, quand);
@@ -871,8 +1034,29 @@ fn partir(
             });
         }
     }
-    for (m, _, gare, _, _) in mines_etat(d) {
-        if res.stock_mine(d, &m.id, t) + 1e-6 >= r.trains.minerai_depart_kg {
+    // D1156 : un train de roche ne part que si la Capitale en manque (sous CIBLE_H heures de besoin, ce qui roule déjà
+    // vers elle compris) : sinon la mine se remplit jusqu'à son plafond et ses robots s'arrêtent (« pas de réserve »).
+    let plan = &res.production.capitale;
+    let voulu_kg = (plan.roche_kg_h + plan.charbon_kg_h) * crate::capitale_production::CIBLE_H;
+    let brut = [
+        crate::capitale_production::ROCHE,
+        crate::capitale_production::CHARBON,
+    ];
+    let kg_brut = |c: &BTreeMap<String, f64>| -> f64 {
+        brut.iter()
+            .map(|o| c.get(*o).copied().unwrap_or(0.0).max(0.0) * d.poids_kg(o))
+            .sum()
+    };
+    let a_la_capitale = res.stocks.get(CAPITALE).map_or(0.0, kg_brut)
+        + res
+            .envois
+            .iter()
+            .filter(|e| e.vers == CAPITALE)
+            .map(|e| kg_brut(&e.contenu))
+            .sum::<f64>();
+    let manque = a_la_capitale + 1e-6 < voulu_kg;
+    for (m, gare, _) in mines_etat(d) {
+        if manque && res.stock_mine(d, &m.id, t) + 1e-6 >= r.trains.minerai_depart_kg {
             demandes.push(Demande {
                 depuis: t,
                 quai: gare,
@@ -1020,19 +1204,31 @@ fn charger(
     lancer(d, r, res, k, &dem.vers, t, ctx, false)?;
     if let Some(mine) = &dem.mine {
         res.extraire(d, mine, t, bilan);
-        let Some((m, objet, _, _, _)) = mines_etat(d).into_iter().find(|m| &m.0.id == mine) else {
-            return Ok(());
-        };
-        let stock = registre::mine(&m.id);
-        let q = res
-            .stock(&stock, &objet)
-            .min(cap / d.poids_kg(&objet).max(1e-9));
-        res.ajouter(&stock, &objet, -q);
-        bilan.inscrire(
-            t,
-            Mouvement::new(&objet, q, stock, lieu.clone(), Cause::Chargement).par(dem.quai.clone()),
-        );
-        res.deposer(&lieu, CAPITALE, None, BTreeMap::from([(objet, q)]), None, t);
+        // Ce que tient la mine pour l'État (roche, charbon), à la même part de chacun s'il n'entre pas tout.
+        let stock = registre::mine(mine);
+        let tenu: Vec<(String, f64)> = res
+            .objets_mine(mine)
+            .into_iter()
+            .map(|o| {
+                let q = res.stock(&stock, &o);
+                (o, q)
+            })
+            .filter(|(_, q)| *q > 1e-9)
+            .collect();
+        let kg: f64 = tenu.iter().map(|(o, q)| q * d.poids_kg(o)).sum();
+        let f = if kg > cap { cap / kg } else { 1.0 };
+        let mut contenu = BTreeMap::new();
+        for (objet, q) in tenu {
+            let q = q * f;
+            res.ajouter(&stock, &objet, -q);
+            bilan.inscrire(
+                t,
+                Mouvement::new(&objet, q, stock.clone(), lieu.clone(), Cause::Chargement)
+                    .par(dem.quai.clone()),
+            );
+            contenu.insert(objet, q);
+        }
+        res.deposer(&lieu, CAPITALE, None, contenu, None, t);
         return Ok(());
     }
     for i in pris {
@@ -1093,6 +1289,8 @@ mod tests {
             places: &places,
             joueurs: &[],
             envoi: &envoi,
+            en_service: 0,
+            allure: Default::default(),
         };
         let bilan = avancer(d, r, &mut res, 3 * 3600, &ctx);
         assert_eq!(bilan.arrivees.len(), 1, "{bilan:?}");
@@ -1153,6 +1351,8 @@ mod tests {
             places: &places,
             joueurs: &joueurs,
             envoi: &envoi,
+            en_service: 0,
+            allure: Default::default(),
         };
         let bilan = avancer(d, r, &mut res, 20_000, &ctx);
         assert_eq!(bilan.arrivees.len(), 1);
@@ -1189,6 +1389,8 @@ mod tests {
             places: &places,
             joueurs: &[],
             envoi: &envoi,
+            en_service: 0,
+            allure: Default::default(),
         };
         let bilan = avancer(d, r, &mut res, 9_000, &ctx);
         assert!(bilan.arrivees.is_empty());
@@ -1199,7 +1401,8 @@ mod tests {
         assert!(bilan.arrivees[0].instant >= 10_000 + r.livraison_s);
     }
 
-    /// La Capitale envoie à chaque bastion en service ; ses trains portent tout.
+    /// La Capitale envoie à chaque bastion en service, sur son stock (D1156 : sa dotation de départ) ; ses trains
+    /// portent tout.
     #[test]
     fn la_capitale_envoie_par_ses_trains() {
         let d = donnees();
@@ -1212,10 +1415,16 @@ mod tests {
             places: &places,
             joueurs: &[],
             envoi: &envoi,
+            en_service: 2,
+            allure: Default::default(),
         };
         let bilan = avancer(d, r, &mut res, 5 * 3600 + 1800, &ctx);
         assert_eq!(bilan.arrivees.len(), 10, "{:?}", bilan.arrivees);
         assert!(bilan.arrivees.iter().all(|a| a.munitions_kg == 400.0));
+        assert!(bilan
+            .registre
+            .iter()
+            .any(|l| l.mouvement.cause == Cause::DotationInitiale && l.mouvement.vers == CAPITALE));
         // Le contrôle : le registre refait ce que tient chaque lieu de l'État.
         let lignes: Vec<Mouvement> = bilan.registre.iter().map(|l| l.mouvement.clone()).collect();
         let compte = registre::bilan(&lignes);
@@ -1234,28 +1443,29 @@ mod tests {
                 .unwrap_or(0.0);
             assert!((q - c).abs() < 1e-6, "{lieu} {objet} : {q} ≠ {c}");
         }
+        // Sans stock, elle n'envoie plus rien.
+        res.stocks.remove(CAPITALE);
+        let avant = res.envois.len();
+        let sec = Contexte {
+            en_service: 0,
+            ..ctx
+        };
+        avancer(d, r, &mut res, 7 * 3600, &sec);
+        assert!(res.envois.len() <= avant);
+        assert_eq!(res.production.part_munitions, 0.0);
     }
 
-    /// D1155 : les robots d'État d'une mine remplissent son stock d'État ; plein comme les wagons d'un train, un train
-    /// vient le chercher à la gare de son Superviseur et le porte à la Capitale. Le registre le suit gare par gare et
-    /// refait chaque stock.
+    /// D1155, D1156 : les robots d'État d'une mine remplissent son stock d'État de ce qu'il faut à la Capitale pour ses
+    /// bastions en service ; plein comme les wagons d'un train, un train vient le chercher à la gare de son Superviseur
+    /// et le porte à la Capitale, qui en fait des munitions. Le registre le suit gare par gare et refait chaque stock.
     #[test]
     fn un_train_de_roche_va_de_la_mine_a_la_capitale() {
-        let mut d = donnees().clone();
+        let d = donnees();
         let seuil = d.front.logistique.trains.minerai_depart_kg;
-        let robots = d.capitale.mine_stock.robots.as_mut().unwrap();
-        robots.robots_etat = 8;
-        robots.stock_etat_max_kg = 2.0 * seuil;
-        let d = &d;
         let r = &d.front.logistique;
         let mine = d.capitale.mines.iter().find(|m| !m.ferme).unwrap();
-        let debit = d
-            .capitale
-            .mine_stock
-            .robots
-            .as_ref()
-            .unwrap()
-            .production_etat_kg_h();
+        let plan = crate::capitale_production::planifier(d, 7);
+        let debit: f64 = extraction_voulue(d, &plan)[&mine.id].values().sum();
         assert!(debit > 0.0);
         let mut res = ReseauEtat::neuf(r, 0);
         res.prochain_envoi = i64::MAX / 4;
@@ -1266,6 +1476,8 @@ mod tests {
             places: &places,
             joueurs: &[],
             envoi: &envoi,
+            en_service: 7,
+            allure: Default::default(),
         };
         // Assez d'heures pour que la mine remplisse un train, et qu'il aille et revienne.
         let plein = (seuil / debit * 3600.0).ceil() as i64;
@@ -1276,12 +1488,28 @@ mod tests {
             let bilan = avancer(d, r, &mut res, t, &ctx);
             registre_total.extend(bilan.registre);
         }
-        let roche = &mine.article[0].objet;
-        let arrive = res.stock(CAPITALE, roche);
-        assert!(arrive >= seuil - 1e-6, "la Capitale a {arrive} kg");
         // La route : chargé à la gare de la mine, passé par des gares, déchargé à la Capitale.
         let gare = gare_de_mine(d, mine).unwrap();
         let lignes: Vec<&Mouvement> = registre_total.iter().map(|l| &l.mouvement).collect();
+        let arrive: f64 = lignes
+            .iter()
+            .filter(|m| m.cause == Cause::Dechargement && m.vers == CAPITALE)
+            .map(|m| m.quantite * d.poids_kg(&m.objet))
+            .sum();
+        assert!(arrive >= seuil - 1e-6, "la Capitale a reçu {arrive} kg");
+        // Elle l'a raffiné, puis en a fait des pièces.
+        for (atelier, objet) in [
+            ("raffinerie", "roche_brute"),
+            ("fonderie", "ferrite"),
+            ("faconneuse", "lingot_fer"),
+        ] {
+            assert!(
+                lignes.iter().any(|m| m.cause == Cause::FabricationEntree
+                    && m.vers == registre::atelier(atelier)
+                    && m.objet == objet),
+                "{atelier}"
+            );
+        }
         assert!(lignes
             .iter()
             .any(|m| m.cause == Cause::Extraction && m.vers == registre::mine(&mine.id)));
@@ -1315,11 +1543,14 @@ mod tests {
             let c = compte.get(cle).copied().unwrap_or(0.0);
             assert!((q - c).abs() < 1e-6, "{cle:?} : {q} ≠ {c}");
         }
-        // Sans robots d'État (aujourd'hui), aucun train de roche.
-        let d0 = donnees();
+        // Sans bastion en service, ni extraction ni train de roche.
         let mut res = ReseauEtat::neuf(r, 0);
         res.prochain_envoi = i64::MAX / 4;
-        let bilan = avancer(d0, r, &mut res, 7 * 24 * 3600, &ctx);
+        let rien = Contexte {
+            en_service: 0,
+            ..ctx
+        };
+        let bilan = avancer(d, r, &mut res, 7 * 24 * 3600, &rien);
         assert!(bilan.registre.is_empty());
     }
 
@@ -1347,6 +1578,8 @@ mod tests {
             places: &places,
             joueurs: &[],
             envoi: &envoi,
+            en_service: 0,
+            allure: Default::default(),
         };
         let depart = r.trains.chargement_s + 1;
         avancer(d, r, &mut res, depart, &ctx);

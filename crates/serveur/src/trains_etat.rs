@@ -169,6 +169,61 @@ pub(crate) async fn ecrire(
     Ok(())
 }
 
+/// D1156 (PLAN-ECONOMIE-TERRAN § 3.3) : le minerai d'une commande du jour livrée par un colon entre dans le stock de
+/// la Capitale (cause `commande_jour`). Le réseau est verrouillé le temps de l'ajout, pour qu'un passage du temps en
+/// cours ne l'écrase pas.
+pub(crate) async fn commande_du_jour(
+    c: &mut sqlx::PgConnection,
+    d: &Donnees,
+    planete: &str,
+    base: uuid::Uuid,
+    l: &moteur::commandes_metropoles::Livraison,
+    instant: i64,
+) -> Resultat<()> {
+    let semaine = moteur::commandes_metropoles::semaine(d, instant);
+    let Some(commande) = d
+        .metropole
+        .planetes
+        .iter()
+        .flat_map(|p| moteur::commandes_metropoles::de_la_semaine(d, &p.id, semaine))
+        .find(|c| c.id == l.commande)
+    else {
+        return Ok(());
+    };
+    // Le minerai se compte à l'unité de son objet (kg pour le vrac).
+    let poids = d.poids_kg(&commande.objet);
+    let q = if poids > 0.0 { l.kg / poids } else { l.kg };
+    if q <= 1e-9 {
+        return Ok(());
+    }
+    sqlx::query("select 1 from etat_trains where planete = $1 for update")
+        .bind(planete)
+        .fetch_optional(&mut *c)
+        .await?;
+    sqlx::query(
+        "insert into etat_stocks (planete, lieu, objet, quantite) values ($1, $2, $3, $4) \
+         on conflict (planete, lieu, objet) do update set quantite = etat_stocks.quantite + excluded.quantite",
+    )
+    .bind(planete)
+    .bind(moteur::registre::CAPITALE)
+    .bind(&commande.objet)
+    .bind(q)
+    .execute(&mut *c)
+    .await?;
+    let ligne = Inscription {
+        instant,
+        mouvement: Mouvement::new(
+            &commande.objet,
+            q,
+            moteur::registre::colon(&base.to_string()),
+            moteur::registre::CAPITALE.into(),
+            Cause::CommandeJour,
+        )
+        .par(l.commande.clone()),
+    };
+    inscrire(c, planete, &[ligne]).await
+}
+
 /// Inscrit au registre des lignes datées, d'un seul coup.
 pub(crate) async fn inscrire(
     c: &mut sqlx::PgConnection,

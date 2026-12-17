@@ -66,7 +66,7 @@ projet_s = 21600
 
 [[chantier.niveau]]
 tx = 30000
-quantite = 150.0
+quantite = 10.0
 
 # D891 (Jonathan, 10/12) : « les bâtiments des Superviseurs, de la Capitale, de la Métropole, des bastions, des zergs
 # sont comme ceux du joueur : ils ont un niveau qui détermine combien on peut charger d'items, leurs pouvoirs » ;
@@ -80,6 +80,8 @@ quantite = 150.0
 # quart à quatre fois l'ancienne première quantité.
 # D1138 (Jonathan, 16/12, Q-K125, Q-K147, Q-K148 : « une région par Superviseur ») : les régions sont celles des
 # Superviseurs ; le Port et les Remparts, bâtiments des villes (par_ville), se montent ville par ville.
+# D1156 (Jonathan, 17/12, Q-K244 : « je choisis B ») : la plaque pèse 32 kg ; les dons de plaques des chantiers sont divisés
+# par 16 (arrondis au-dessus), comme les quantités du front.
 
 # Bastions · Dépôt : sa capacité (carburant, plaques), en % de celle de front.toml.
 [[chantier]]
@@ -92,39 +94,39 @@ par_region = true
 
 [[chantier.niveau]]
 tx = 10000
-quantite = 50.0
+quantite = 4.0
 
 [[chantier.niveau]]
 tx = 20000
-quantite = 100.0
+quantite = 7.0
 
 [[chantier.niveau]]
 tx = 35000
-quantite = 150.0
+quantite = 10.0
 
 [[chantier.niveau]]
 tx = 55000
-quantite = 200.0
+quantite = 13.0
 
 [[chantier.niveau]]
 tx = 80000
-quantite = 300.0
+quantite = 19.0
 
 [[chantier.niveau]]
 tx = 110000
-quantite = 400.0
+quantite = 25.0
 
 [[chantier.niveau]]
 tx = 150000
-quantite = 500.0
+quantite = 32.0
 
 [[chantier.niveau]]
 tx = 200000
-quantite = 650.0
+quantite = 41.0
 
 [[chantier.niveau]]
 tx = 260000
-quantite = 800.0
+quantite = 50.0
 
 # Bastions · Enceinte : la capacité de son stockage de munitions, en % ; 2 emplacements de tourelles de plus par niveau.
 [[chantier]]
@@ -272,39 +274,39 @@ par_region = true
 
 [[chantier.niveau]]
 tx = 10000
-quantite = 50.0
+quantite = 4.0
 
 [[chantier.niveau]]
 tx = 20000
-quantite = 100.0
+quantite = 7.0
 
 [[chantier.niveau]]
 tx = 35000
-quantite = 150.0
+quantite = 10.0
 
 [[chantier.niveau]]
 tx = 55000
-quantite = 200.0
+quantite = 13.0
 
 [[chantier.niveau]]
 tx = 80000
-quantite = 300.0
+quantite = 19.0
 
 [[chantier.niveau]]
 tx = 110000
-quantite = 400.0
+quantite = 25.0
 
 [[chantier.niveau]]
 tx = 150000
-quantite = 500.0
+quantite = 32.0
 
 [[chantier.niveau]]
 tx = 200000
-quantite = 650.0
+quantite = 41.0
 
 [[chantier.niveau]]
 tx = 260000
-quantite = 800.0
+quantite = 50.0
 
 # Superviseurs · Gare de transit : les lots qu'un Superviseur peut garder en attente (capacite_lots).
 [[chantier]]
@@ -317,39 +319,39 @@ par_region = true
 
 [[chantier.niveau]]
 tx = 10000
-quantite = 50.0
+quantite = 4.0
 
 [[chantier.niveau]]
 tx = 20000
-quantite = 100.0
+quantite = 7.0
 
 [[chantier.niveau]]
 tx = 35000
-quantite = 150.0
+quantite = 10.0
 
 [[chantier.niveau]]
 tx = 55000
-quantite = 200.0
+quantite = 13.0
 
 [[chantier.niveau]]
 tx = 80000
-quantite = 300.0
+quantite = 19.0
 
 [[chantier.niveau]]
 tx = 110000
-quantite = 400.0
+quantite = 25.0
 
 [[chantier.niveau]]
 tx = 150000
-quantite = 500.0
+quantite = 32.0
 
 [[chantier.niveau]]
 tx = 200000
-quantite = 650.0
+quantite = 41.0
 
 [[chantier.niveau]]
 tx = 260000
-quantite = 800.0
+quantite = 50.0
 
 # Superviseurs · Douane : les frais d'acheminement des dépôts des colons (acheminement_tx_par_t_ku), en %.
 [[chantier]]
@@ -407,39 +409,39 @@ par_region = true
 
 [[chantier.niveau]]
 tx = 10000
-quantite = 50.0
+quantite = 4.0
 
 [[chantier.niveau]]
 tx = 20000
-quantite = 100.0
+quantite = 7.0
 
 [[chantier.niveau]]
 tx = 35000
-quantite = 150.0
+quantite = 10.0
 
 [[chantier.niveau]]
 tx = 55000
-quantite = 200.0
+quantite = 13.0
 
 [[chantier.niveau]]
 tx = 80000
-quantite = 300.0
+quantite = 19.0
 
 [[chantier.niveau]]
 tx = 110000
-quantite = 400.0
+quantite = 25.0
 
 [[chantier.niveau]]
 tx = 150000
-quantite = 500.0
+quantite = 32.0
 
 [[chantier.niveau]]
 tx = 200000
-quantite = 650.0
+quantite = 41.0
 
 [[chantier.niveau]]
 tx = 260000
-quantite = 800.0
+quantite = 50.0
 
 # D892 (suite de D891) : les bâtiments de la Capitale (ses usines), des Métropoles et des villes. PROVISOIRE (Q-K126).
 
@@ -479,23 +481,23 @@ effet_par_niveau = 20.0
 
 [[chantier.niveau]]
 tx = 20000
-quantite = 200.0
+quantite = 13.0
 
 [[chantier.niveau]]
 tx = 50000
-quantite = 400.0
+quantite = 25.0
 
 [[chantier.niveau]]
 tx = 100000
-quantite = 700.0
+quantite = 44.0
 
 [[chantier.niveau]]
 tx = 200000
-quantite = 1000.0
+quantite = 63.0
 
 [[chantier.niveau]]
 tx = 400000
-quantite = 1500.0
+quantite = 94.0
 
 # Capitale · Usine à gaz : sa production de gaz, en %.
 [[chantier]]
@@ -506,23 +508,23 @@ effet_par_niveau = 20.0
 
 [[chantier.niveau]]
 tx = 20000
-quantite = 200.0
+quantite = 13.0
 
 [[chantier.niveau]]
 tx = 50000
-quantite = 400.0
+quantite = 25.0
 
 [[chantier.niveau]]
 tx = 100000
-quantite = 700.0
+quantite = 44.0
 
 [[chantier.niveau]]
 tx = 200000
-quantite = 1000.0
+quantite = 63.0
 
 [[chantier.niveau]]
 tx = 400000
-quantite = 1500.0
+quantite = 94.0
 
 # Capitale · Arsenal : sa production de munitions pour les bastions, en %.
 [[chantier]]
@@ -637,36 +639,36 @@ par_ville = true
 
 [[chantier.niveau]]
 tx = 10000
-quantite = 50.0
+quantite = 4.0
 
 [[chantier.niveau]]
 tx = 20000
-quantite = 100.0
+quantite = 7.0
 
 [[chantier.niveau]]
 tx = 35000
-quantite = 150.0
+quantite = 10.0
 
 [[chantier.niveau]]
 tx = 55000
-quantite = 200.0
+quantite = 13.0
 
 [[chantier.niveau]]
 tx = 80000
-quantite = 300.0
+quantite = 19.0
 
 [[chantier.niveau]]
 tx = 110000
-quantite = 400.0
+quantite = 25.0
 
 [[chantier.niveau]]
 tx = 150000
-quantite = 500.0
+quantite = 32.0
 
 [[chantier.niveau]]
 tx = 200000
-quantite = 650.0
+quantite = 41.0
 
 [[chantier.niveau]]
 tx = 260000
-quantite = 800.0
+quantite = 50.0

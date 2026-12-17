@@ -24,14 +24,16 @@ prime_survivant_tx = 120
 id = "crash"
 poids = 55.0
 duree_s = 7200
-contenu = { ferraille = 120.0, plaque = 20.0, fil = 10.0 }
+# D1156 : la plaque pèse 32 kg : ses quantités ÷ 16 (arrondies au-dessus), comme le front.
+contenu = { ferraille = 120.0, plaque = 2.0, fil = 10.0 }
 
 # Un convoi attaqué par l'Essaim : ce qu'il en reste.
 [[sorte]]
 id = "attaque"
 poids = 30.0
 duree_s = 7200
-contenu = { ferraille = 80.0, plaque = 30.0, carburant = 60.0 }
+# D1156 : plaques ÷ 16.
+contenu = { ferraille = 80.0, plaque = 2.0, carburant = 60.0 }
 
 # Une pluie de météorites : du minerai raffiné éparpillé sur rayon_u autour du point d'impact.
 [[sorte]]

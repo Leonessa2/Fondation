@@ -106,6 +106,13 @@ pub struct Production {
     /// La part de leur demande que reçoivent les abonnés de chaque réseau (sous 1 : délestage).
     #[ts(type = "Record<string, number>")]
     pub parts: BTreeMap<String, f64>,
+    /// D1156 : les bâtiments de la Capitale (Raffinerie, Fonderie, Façonneuse, Assembleuse) réglés par le décideur.
+    #[serde(default)]
+    pub capitale: crate::capitale_production::PlanCapitale,
+    /// D1156 : son stock (objet → quantité) : la matière brute reçue, ce qu'elle a fabriqué.
+    #[serde(default)]
+    #[ts(type = "Record<string, number>")]
+    pub stock: BTreeMap<String, f64>,
 }
 
 fn capacite(d: &Donnees, niveaux: &Niveaux, produit: &str, f: f64) -> f64 {
@@ -117,14 +124,13 @@ fn capacite(d: &Donnees, niveaux: &Niveaux, produit: &str, f: f64) -> f64 {
         .sum()
 }
 
-fn usine_de<'a>(d: &'a Donnees, produit: &str) -> Option<&'a FicheUsine> {
-    d.capitale.usines.iter().find(|u| u.produit == produit)
-}
-
 use crate::batiments_etat::{production_usine, Niveaux};
 
-/// Partage la production de la Capitale (dans l'état `etat_pct`) entre ses `en_service` bastions, puis les abonnés
-/// dont la demande la plus forte par réseau est `demande` (MW, m³/h, kg/h).
+/// Partage la production des usines de la Capitale (dans l'état `etat_pct`) : D1156 : ses bâtiments de colonie
+/// (`capitale_production`) prennent d'abord `mw_capitale` à sa Centrale ; les abonnés, dont la demande la plus forte
+/// par réseau est `demande` (MW, m³/h, kg/h), ont le reste. Les munitions et le carburant ne sont plus des usines : la
+/// part qu'en reçoivent les bastions se lit du stock de la Capitale (`trains_etat`).
+#[allow(clippy::too_many_arguments)]
 pub fn repartir(
     d: &Donnees,
     niveaux: &Niveaux,
@@ -133,34 +139,17 @@ pub fn repartir(
     en_service: usize,
     abonnes: usize,
     demande: &BTreeMap<String, f64>,
+    mw_capitale: f64,
 ) -> Production {
     let f = (etat_pct / 100.0).clamp(0.0, 1.0);
-    let n = en_service as f64;
-    let besoin_m = n * d.front.munitions_kg_h;
-    let besoin_c = n * d.front.carburant_kg_h;
-    let mut m = besoin_m.min(capacite(d, niveaux, "munitions", f));
-    let mut c = besoin_c.min(capacite(d, niveaux, "carburant", f));
-    let mw_m = usine_de(d, "munitions").map_or(0.0, |u| u.mw_par_unite);
-    let mw_c = usine_de(d, "carburant").map_or(0.0, |u| u.mw_par_unite);
-    let gaz_c = usine_de(d, "carburant").map_or(0.0, |u| u.gaz_par_unite);
     let mw = capacite(d, niveaux, "electricite", f);
     let gaz = capacite(d, niveaux, "gaz", f);
     let eau = capacite(d, niveaux, "eau", f);
-    // Les usines des bastions d'abord : sans assez de courant ou de gaz, elles ralentissent.
-    let mw_voulu = m * mw_m + c * mw_c;
-    let s = if mw_voulu > mw { mw / mw_voulu } else { 1.0 };
-    let g = if c * gaz_c > gaz {
-        gaz / (c * gaz_c)
-    } else {
-        1.0
-    };
-    m *= s;
-    c *= s.min(g);
-    let mw_bastions = m * mw_m + c * mw_c;
-    let gaz_bastions = c * gaz_c;
+    // Les bâtiments de la Capitale d'abord.
+    let mw_bastions = mw_capitale.min(mw);
     let reste = |id: &str| match id {
         "electricite" => (mw - mw_bastions).max(0.0),
-        "gaz" => (gaz - gaz_bastions).max(0.0),
+        "gaz" => gaz,
         "eau" => eau,
         _ => 0.0,
     };
@@ -181,10 +170,8 @@ pub fn repartir(
         .map(|u| {
             let voulu = demande.get(&u.produit).copied().unwrap_or(0.0);
             let (bastions_h, abonnes_h) = match u.produit.as_str() {
-                "munitions" => (m, 0.0),
-                "carburant" => (c, 0.0),
                 "electricite" => (mw_bastions, voulu.min(reste("electricite"))),
-                "gaz" => (gaz_bastions, voulu.min(reste("gaz"))),
+                "gaz" => (0.0, voulu.min(gaz)),
                 "eau" => (0.0, voulu.min(eau)),
                 _ => (0.0, 0.0),
             };
@@ -198,22 +185,17 @@ pub fn repartir(
             }
         })
         .collect();
-    let part = |fait: f64, besoin: f64| {
-        if besoin > 1e-9 {
-            (fait / besoin).clamp(0.0, 1.0)
-        } else {
-            1.0
-        }
-    };
     Production {
         instant,
         etat_pct,
         en_service,
         abonnes,
         usines,
-        part_munitions: part(m, besoin_m),
-        part_carburant: part(c, besoin_c),
+        part_munitions: 1.0,
+        part_carburant: 1.0,
         parts,
+        capitale: Default::default(),
+        stock: BTreeMap::new(),
     }
 }
 
@@ -257,19 +239,26 @@ mod tests {
     #[test]
     fn les_bastions_avant_les_abonnes() {
         let d = donnees();
-        // 2 400 MW ; 19 bastions en service en prennent 190 : 2 210 MW pour les abonnés, qui en demandent 2 100.
+        // 2 400 MW ; les bâtiments de la Capitale en prennent 300 : 2 100 MW pour les abonnés, qui en demandent 2 100.
         let demande = BTreeMap::from([("electricite".to_string(), 2100.0)]);
-        let p = repartir(d, &Niveaux::new(), 0, 100.0, 19, 10, &demande);
-        assert_eq!(p.part_munitions, 1.0);
+        let p = repartir(d, &Niveaux::new(), 0, 100.0, 7, 10, &demande, 300.0);
         assert_eq!(p.parts["electricite"], 1.0);
-        // À 80 %, les usines des bastions tournent encore à plein ; les abonnés n'ont plus que le reste.
-        let p = repartir(d, &Niveaux::new(), 0, 80.0, 19, 10, &demande);
-        assert_eq!(p.part_munitions, 1.0);
-        assert_eq!(p.part_carburant, 1.0);
+        let centrale = p
+            .usines
+            .iter()
+            .find(|u| u.produit == "electricite")
+            .unwrap();
+        assert_eq!(centrale.bastions_h, 300.0);
+        // À 80 %, la Capitale prend encore ses 300 MW ; les abonnés n'ont plus que le reste.
+        let p = repartir(d, &Niveaux::new(), 0, 80.0, 7, 10, &demande, 300.0);
         assert!(p.parts["electricite"] < 1.0, "{:?}", p.parts);
-        let p = repartir(d, &Niveaux::new(), 0, 0.0, 19, 10, &demande);
-        assert_eq!(p.part_munitions, 0.0);
+        let p = repartir(d, &Niveaux::new(), 0, 0.0, 7, 10, &demande, 300.0);
         assert_eq!(p.parts["electricite"], 0.0);
         assert_eq!(p.parts["eau"], 1.0);
+        // D1156 : plus d'usine de munitions ni de carburant.
+        assert!(p
+            .usines
+            .iter()
+            .all(|u| u.produit != "munitions" && u.produit != "carburant"));
     }
 }

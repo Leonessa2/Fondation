@@ -720,6 +720,10 @@ pub async fn agir(
     ajouter_achats_mines(&mut transaction, d, &planete, &achats, id, instant).await?;
     let livraisons = std::mem::take(&mut base.livraisons);
     ajouter_livraisons(&mut transaction, d, &livraisons, instant).await?;
+    // D1156 : le minerai de la commande du jour entre dans le stock de la Capitale.
+    for l in &livraisons {
+        crate::trains_etat::commande_du_jour(&mut transaction, d, &planete, id, l, instant).await?;
+    }
     // D827 : un feu éteint l'est pour toute la planète.
     if matches!(action, Action::Eteindre { .. }) {
         crate::superviseurs::garder_feux_eteints(

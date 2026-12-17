@@ -3332,6 +3332,31 @@ async fn commandes_et_stock_d_exotique_partages(base: PgPool) {
         .await
         .unwrap();
     assert!((livre - c.quantite_kg).abs() < 1e-6, "{livre}");
+    // D1156 : le minerai livré entre dans le stock de la Capitale, inscrit au registre.
+    for k in &liste {
+        let au_stock: f64 = sqlx::query_scalar(
+            "select quantite from etat_stocks where planete = 'teide' and lieu = 'capitale' and objet = $1",
+        )
+        .bind(&k.objet)
+        .fetch_one(&base)
+        .await
+        .unwrap();
+        let poids = d.poids_kg(&k.objet);
+        let attendu = if poids > 0.0 {
+            k.quantite_kg / poids
+        } else {
+            k.quantite_kg
+        };
+        assert!(au_stock + 1e-6 >= attendu, "{} : {au_stock}", k.objet);
+        let ligne: i64 = sqlx::query_scalar(
+            "select count(*) from etat_registre where cause = 'commande_jour' and objet = $1 and vers = 'capitale'",
+        )
+        .bind(&k.objet)
+        .fetch_one(&base)
+        .await
+        .unwrap();
+        assert_eq!(ligne, 1);
+    }
     // Remportée par Helia : Varek arrive trop tard.
     let fermee = banc
         .appel(
@@ -3740,6 +3765,16 @@ async fn la_capitale_partage_sa_production(base: PgPool) {
     );
     assert!(usines.corps["en_service"].as_u64().unwrap() > 0);
     assert_eq!(usines.corps["part_munitions"].as_f64(), Some(1.0));
+    // D1156 : ses ateliers sont réglés pour ses bastions, et elle a reçu sa dotation de départ.
+    assert!(usines.corps["capitale"]["roche_kg_h"].as_f64().unwrap() > 0.0);
+    assert_eq!(
+        usines.corps["capitale"]["batiments"]
+            .as_array()
+            .unwrap()
+            .len(),
+        4
+    );
+    assert!(usines.corps["stock"]["munitions"].as_f64().unwrap() > 0.0);
     assert_eq!(usines.corps["parts"]["electricite"].as_f64(), Some(1.0));
 }
 
@@ -6804,10 +6839,10 @@ async fn les_trains_d_etat_tiennent_le_registre(base: PgPool) {
     .execute(&base)
     .await
     .unwrap();
-    sqlx::query("delete from etat_registre")
-        .execute(&base)
-        .await
-        .unwrap();
+    // Le registre et les stocks repartent de zéro avec le réseau.
+    for requete in ["delete from etat_registre", "delete from etat_stocks"] {
+        sqlx::query(requete).execute(&base).await.unwrap();
+    }
     let encore = banc
         .appel(Method::GET, "/api/base", None, Some(&cookie))
         .await;
@@ -6821,8 +6856,9 @@ async fn les_trains_d_etat_tiennent_le_registre(base: PgPool) {
     .await
     .unwrap();
     let causes: std::collections::BTreeSet<&str> = lignes.iter().map(|l| l.4.as_str()).collect();
+    // D1156 : la Capitale envoie sur sa dotation de départ (ses ateliers attendent la roche de ses mines).
     for c in [
-        "fabrication_sortie",
+        "dotation_initiale",
         "chargement",
         "dechargement",
         "livraison_bastion",
@@ -6835,6 +6871,10 @@ async fn les_trains_d_etat_tiennent_le_registre(base: PgPool) {
         .map(|(objet, q, de, vers, cause, _)| {
             let cause = match cause.as_str() {
                 "fabrication_sortie" => moteur::registre::Cause::Fabrication,
+                "fabrication_entree" => moteur::registre::Cause::FabricationEntree,
+                "dotation_initiale" => moteur::registre::Cause::DotationInitiale,
+                "extraction" => moteur::registre::Cause::Extraction,
+                "commande_jour" => moteur::registre::Cause::CommandeJour,
                 "chargement" => moteur::registre::Cause::Chargement,
                 "dechargement" => moteur::registre::Cause::Dechargement,
                 "passage" => moteur::registre::Cause::Passage,
@@ -6850,7 +6890,15 @@ async fn les_trains_d_etat_tiennent_le_registre(base: PgPool) {
             .fetch_one(&base)
             .await
             .unwrap();
-    let apres: moteur::trains_etat::ReseauEtat = serde_json::from_str(&texte).unwrap();
+    let mut apres: moteur::trains_etat::ReseauEtat = serde_json::from_str(&texte).unwrap();
+    let stocks: Vec<(String, String, f64)> =
+        sqlx::query_as("select lieu, objet, quantite from etat_stocks where planete = 'teide'")
+            .fetch_all(&base)
+            .await
+            .unwrap();
+    for (lieu, objet, q) in stocks {
+        apres.stocks.entry(lieu).or_default().insert(objet, q);
+    }
     let tenus = apres.stocks_tenus();
     for (cle, c) in &compte {
         let q = tenus.get(cle).copied().unwrap_or(0.0);

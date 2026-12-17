@@ -151,7 +151,8 @@ max = 8
 
 [[point_interet]]
 id = "epave"
-contenu = { ferraille = 60.0, plaque = 10.0 }
+# D1156 : la plaque pèse 32 kg : ses quantités ÷ 16 (arrondies au-dessus), comme le front.
+contenu = { ferraille = 60.0, plaque = 1.0 }
 
 [[point_interet]]
 id = "conteneur"
@@ -166,7 +167,8 @@ contenu = { teidite = 25.0 }
 [[point_interet]]
 id = "tresor"
 tempete = true
-contenu = { plaque = 30.0, fil = 30.0, teidite = 30.0 }
+# D1156 : plaques ÷ 16.
+contenu = { plaque = 2.0, fil = 30.0, teidite = 30.0 }
 
 [combat]
 salves_max = 12

@@ -402,6 +402,9 @@ pub(crate) async fn synchroniser(
         })
         .collect();
     let (abonnes, demande) = demande_abonnes(&mut *connexion, planete, instant).await?;
+    // D1156 : les bâtiments de la Capitale (Raffinerie, Fonderie, Façonneuse, Assembleuse) prennent d'abord leur
+    // électricité ; ils tournent à l'allure de son état, de son courant et de ses chantiers.
+    let plan = moteur::capitale_production::planifier(d, en_service.len());
     let production = moteur::logistique::repartir(
         d,
         &niveaux,
@@ -410,7 +413,23 @@ pub(crate) async fn synchroniser(
         en_service.len(),
         abonnes,
         &demande,
+        plan.mw,
     );
+    let courant = production
+        .usines
+        .iter()
+        .filter(|u| u.produit == "electricite")
+        .map(|u| u.bastions_h)
+        .sum::<f64>();
+    let allure = moteur::capitale_production::Allure {
+        etat: if plan.mw > 1e-9 {
+            (courant / plan.mw).min(capitale_pct / 100.0)
+        } else {
+            capitale_pct / 100.0
+        },
+        raffinerie: moteur::batiments_etat::production_usine(d, &niveaux, "raffinerie"),
+        arsenal: moteur::batiments_etat::production_usine(d, &niveaux, "arsenal"),
+    };
     let mut res = crate::trains_etat::lire(&mut *connexion, planete, instant, true).await?;
     for (id, l) in &depots {
         if let (Some(s), Some(point)) = (
@@ -451,8 +470,9 @@ pub(crate) async fn synchroniser(
             .await?;
     }
     let periode_h = r.logistique.lot_toutes_s as f64 / 3600.0;
-    let lot_m = r.munitions_kg_h * periode_h * production.part_munitions;
-    let lot_c = r.carburant_kg_h * periode_h * production.part_carburant;
+    // D1156 : la Capitale les prend sur son stock ; s'il ne suffit pas, chacun en reçoit la même part (trains_etat).
+    let lot_m = r.munitions_kg_h * periode_h;
+    let lot_c = r.carburant_kg_h * periode_h;
     // D1114 (Jonathan, 15/12 : « après un combat, la Capitale ravitaille ») : les tourelles tirent leurs munitions à
     // chaque combat ; la Capitale envoie à chaque bastion ce qui manque à son dépôt, moins ce qui est déjà en route,
     // un lot de munitions_kg_h au plus par période.
@@ -504,6 +524,8 @@ pub(crate) async fn synchroniser(
             places: &places,
             joueurs: &joueurs,
             envoi: &envoi,
+            en_service: en_service.len(),
+            allure,
         };
         moteur::trains_etat::avancer(d, &r.logistique, &mut res, instant, &contexte)
     };
@@ -515,7 +537,15 @@ pub(crate) async fn synchroniser(
             b.coupe = true;
         }
     }
-    res.production = production.clone();
+    // Ce que le moteur a fait de la Capitale (son plan, son stock, la part des bastions), avec le partage des réseaux.
+    let fait = std::mem::take(&mut res.production);
+    res.production = Production {
+        capitale: fait.capitale,
+        stock: fait.stock,
+        part_munitions: fait.part_munitions,
+        part_carburant: fait.part_carburant,
+        ..production.clone()
+    };
     crate::trains_etat::ecrire(&mut *connexion, planete, &res).await?;
     // Le délestage des réseaux : le Canal Radio de l'abonné le dit quand il commence.
     for (id, &p) in &production.parts {
@@ -973,6 +1003,7 @@ pub async fn usines(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Js
     if production.usines.is_empty() {
         let d = donnees_de(&planete);
         let n = d.carte.bastions.len();
+        let plan = moteur::capitale_production::planifier(d, n);
         production = moteur::logistique::repartir(
             d,
             &moteur::batiments_etat::Niveaux::new(),
@@ -981,7 +1012,9 @@ pub async fn usines(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Js
             n,
             0,
             &BTreeMap::new(),
+            plan.mw,
         );
+        production.capitale = plan;
     }
     Ok(Json(production))
 }

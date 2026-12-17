@@ -1,12 +1,14 @@
 <script lang="ts">
   // Les usines de la Capitale (D864, Jonathan, 09/12) : les bâtiments qui produisent l'électricité, l'eau et le gaz
-  // de ville, les munitions et le carburant du front. La Capitale sert d'abord ses bastions en service (l'Arsenal et
-  // la Raffinerie prennent leur courant et leur gaz avant tout le monde), puis les abonnés de la Régie ; quand il n'en
-  // reste pas assez, elle déleste. Une carte par bâtiment : ce qu'il peut produire, ce qui part au front, ce qui part
-  // aux abonnés. Le serveur fait le partage au passage des colons ; la page lit le dernier.
+  // de ville. La Capitale sert d'abord ses bastions en service, puis les abonnés de la Régie ; quand il n'en reste pas
+  // assez, elle déleste. Une carte par bâtiment : ce qu'il peut produire, ce qui part au front, ce qui part aux abonnés.
+  // D1156 (lot T3) : ses ateliers (les bâtiments d'une colonie, à très haut niveau) font munitions, carburant et
+  // plaques avec la roche et le charbon de ses mines ; leurs niveaux, leur débit et son stock. Le serveur fait le
+  // partage au passage des colons ; la page lit le dernier.
   import { api } from '../../lib/api';
   import { niveauEtat, niveauMaxEtat, PREFIXE_USINE, REMPART, reparationVilles } from '../../lib/batimentsEtat';
-  import { nombre, remplir } from '../../lib/format';
+  import { nombre, poids, remplir } from '../../lib/format';
+  import { libelleQuantite } from '../../lib/base.svelte';
   import Lien from '../../lib/Lien.svelte';
   import { BANNIERES } from '../../lib/images';
   import textes from '../../textes/fr.json';
@@ -25,9 +27,22 @@
     centrale: BANNIERES.centrale,
     eaux: imagePompe,
     usine_gaz: imageGaz,
-    arsenal: imageMunitions,
-    raffinerie: BANNIERES.raffinerie,
   };
+  const IMAGES_ATELIERS: Record<string, string | undefined> = {
+    raffinerie: BANNIERES.raffinerie,
+    fonderie: BANNIERES.fonderie,
+    faconneuse: BANNIERES.faconneuse,
+    assembleuse: imageMunitions,
+  };
+  const ateliers: Record<string, { nom: string; texte: string }> = t.ateliers;
+  const unitesChaine: Record<string, string> = t.unites_chaine;
+  // Le stock, dans l'ordre de la chaîne (les sous-produits ensuite).
+  const ORDRE = ['roche_brute', 'charbon', 'ferrite', 'lingot_fer', 'plaque', 'vis', 'munitions', 'carburant'];
+  const rang = (o: string) => (ORDRE.indexOf(o) < 0 ? ORDRE.length : ORDRE.indexOf(o));
+  const stockTrie = (p: Production) =>
+    Object.entries(p.stock ?? {})
+      .filter(([, q]) => q > 1e-6)
+      .sort((a, b) => rang(a[0]) - rang(b[0]));
 
   let production = $state<Production | null>(null);
   let erreur = $state(false);
@@ -73,7 +88,7 @@
             <p class="texte">{fiches[u.id]?.texte ?? ''}</p>
             <dl class="chiffres">
               <div><dt>{t.capacite}</dt><dd>{nombre(u.capacite_h)} {unite}</dd></div>
-              {#if u.produit !== 'eau'}
+              {#if u.produit === 'electricite'}
                 <div><dt>{reseau ? t.vers_usines : t.vers_bastions}</dt><dd>{nombre(u.bastions_h)} {unite}</dd></div>
               {/if}
               {#if reseau}
@@ -89,6 +104,38 @@
         </article>
       {/each}
     </div>
+    <h3 class="titre">{t.chaine_titre}</h3>
+    <p class="aide">{t.chaine_aide}</p>
+    <dl class="resume">
+      <div><dt>{t.chaine_brut}</dt><dd>{remplir(t.chaine_brut_val, { r: poids(p.capitale.roche_kg_h), c: poids(p.capitale.charbon_kg_h) })}</dd></div>
+    </dl>
+    <div class="cartes">
+      {#each p.capitale.batiments as b (b.id)}
+        {@const unite = unitesChaine[b.unite] ?? ''}
+        <article class="carte" class:deleste={b.niveau > 0 && b.capacite_h + 1e-6 < b.besoin_h}>
+          <div class="image">{#if IMAGES_ATELIERS[b.id]}<img src={IMAGES_ATELIERS[b.id]} alt="" />{/if}</div>
+          <div class="corps">
+            <h3>{ateliers[b.id]?.nom ?? b.id} <span class="niv">{remplir(t.niveau_lignes, { n: b.niveau, l: b.lignes })}</span></h3>
+            <p class="texte">{ateliers[b.id]?.texte ?? ''}</p>
+            <dl class="chiffres">
+              <div><dt>{t.debit}</dt><dd>{nombre(b.capacite_h)} {unite}</dd></div>
+              <div><dt>{t.besoin}</dt><dd>{nombre(b.besoin_h)} {unite}</dd></div>
+              <div><dt>{t.conso}</dt><dd>{nombre(b.mw)} MW</dd></div>
+            </dl>
+          </div>
+        </article>
+      {/each}
+    </div>
+    <h3 class="titre">{t.stock_titre}</h3>
+    {#if stockTrie(p).length === 0}
+      <p class="note">{t.stock_vide}</p>
+    {:else}
+      <ul class="stock">
+        {#each stockTrie(p) as [objet, q] (objet)}
+          <li>{libelleQuantite(objet, q)}</li>
+        {/each}
+      </ul>
+    {/if}
   {/if}
   <p class="note">{t.note}</p>
 </section>
@@ -216,6 +263,24 @@
     letter-spacing: 0.06em;
     color: #7fe8ff;
     vertical-align: middle;
+  }
+  .titre {
+    margin: 8px 0 0;
+    font: 600 15px/1.2 var(--corps);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #7fe8ff;
+  }
+  .stock {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-family: var(--mono, 'Share Tech Mono', monospace);
+    font-size: 14px;
+    color: #e8f3ff;
   }
   .note-niv {
     margin: 0;

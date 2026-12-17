@@ -20,8 +20,12 @@ pub enum Cause {
     Extraction,
     /// Un colon l'a achetée (elle quitte l'État).
     AchatJoueur,
-    /// D1155 : fabriquée par les usines de la Capitale (D864, sans entrées jusqu'au lot T3).
+    /// D1155 : fabriquée par un bâtiment de la Capitale (D1156 : la sortie d'un atelier, qui a pris ses entrées).
     Fabrication,
+    /// D1156 : prise par un bâtiment de la Capitale pour fabriquer (l'entrée d'un atelier).
+    FabricationEntree,
+    /// D1156 : livrée à la Capitale par un colon (la commande du jour, D750) : elle entre dans le stock de l'État.
+    CommandeJour,
     /// D1155 : déposée par un colon à une gare, pour un bastion.
     LivraisonColon,
     /// D1155 : chargée dans un train d'État (à une gare, à la Capitale, à une mine).
@@ -43,6 +47,8 @@ impl Cause {
             Cause::Extraction => "extraction",
             Cause::AchatJoueur => "achat_joueur",
             Cause::Fabrication => "fabrication_sortie",
+            Cause::FabricationEntree => "fabrication_entree",
+            Cause::CommandeJour => "commande_jour",
             Cause::LivraisonColon => "livraison_colon",
             Cause::Chargement => "chargement",
             Cause::Dechargement => "dechargement",
@@ -76,6 +82,17 @@ pub const CAPITALE: &str = "capitale";
 
 /// D1155 : les usines de la Capitale (D864) : une source, tant qu'elles fabriquent sans entrées (jusqu'au lot T3).
 pub const USINES: &str = "usines:capitale";
+
+/// D1156 : un bâtiment de la Capitale (Raffinerie, Fonderie, Façonneuse, Assembleuse) : ce qu'il prend y disparaît, ce
+/// qu'il rend en sort (il ne garde rien).
+pub fn atelier(batiment: &str) -> String {
+    format!("atelier:{batiment}")
+}
+
+/// D1156 : la commande du jour livrée par un colon (une source : la matière vient d'une base de joueur).
+pub fn colon(base: &str) -> String {
+    format!("colon:{base}")
+}
 
 /// D1155 : ce que prend un pilleur (un puits : la matière quitte la planète).
 pub const PILLAGE: &str = "pillage";

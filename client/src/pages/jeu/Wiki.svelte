@@ -1310,15 +1310,26 @@
 
     <h3 id="wiki-usines">Usines de la Capitale (D864)</h3>
     <div class="usines">
-      {#each [{ src: BANNIERES.centrale, nom: 'Centrale impériale' }, { src: imagePompe, nom: 'Station des eaux' }, { src: imageGaz, nom: 'Usine à gaz' }, { src: imageMunitions, nom: 'Arsenal' }, { src: BANNIERES.raffinerie, nom: 'Raffinerie d’État' }] as u (u.nom)}
+      {#each [{ src: BANNIERES.centrale, nom: 'Centrale impériale' }, { src: imagePompe, nom: 'Station des eaux' }, { src: imageGaz, nom: 'Usine à gaz' }, { src: BANNIERES.raffinerie, nom: 'Raffinerie' }, { src: BANNIERES.fonderie, nom: 'Fonderie' }, { src: BANNIERES.faconneuse, nom: 'Façonneuse' }, { src: imageMunitions, nom: 'Assembleuse' }] as u (u.nom)}
         <figure><img src={u.src} alt="" loading="lazy" /><figcaption>{u.nom}</figcaption></figure>
       {/each}
     </div>
     <p class="note">
-      Cinq bâtiments de la Capitale produisent : {c.capitale.usine.map((u) => `${u.id === 'centrale' ? 'la Centrale impériale' : u.id === 'eaux' ? 'la Station des eaux' : u.id === 'usine_gaz' ? 'l’Usine à gaz' : u.id === 'arsenal' ? 'l’Arsenal' : 'la Raffinerie d’État'} (${nombre(u.quantite_h)} ${({ electricite: 'MW', eau: 'm³ / h' } as Record<string, string>)[u.produit] ?? 'kg / h'})`).join(', ')}.
-      Leur production suit l’état de la Capitale (les sabotages la réduisent). Elle sert <b>d’abord les bastions en service</b> : l’Arsenal et la
-      Raffinerie prennent leur électricité et leur gaz avant tout le monde ; <b>ensuite les abonnés</b> de la Régie. Ce qui manque se partage :
-      c’est le délestage. La page « Usines » de la Capitale montre, pour chaque bâtiment, ce qui part au front et ce qui part aux abonnés.
+      Trois usines de la Capitale produisent pour la Régie : {c.capitale.usine.map((u) => `${u.id === 'centrale' ? 'la Centrale impériale' : u.id === 'eaux' ? 'la Station des eaux' : 'l’Usine à gaz'} (${nombre(u.quantite_h)} ${({ electricite: 'MW', eau: 'm³ / h' } as Record<string, string>)[u.produit] ?? 'kg / h'})`).join(', ')}.
+      Leur production suit l’état de la Capitale (les sabotages la réduisent). Elle sert <b>d’abord les bastions en service</b> : ses ateliers
+      prennent leur électricité avant tout le monde ; <b>ensuite les abonnés</b> de la Régie. Ce qui manque se partage : c’est le délestage.
+    </p>
+    <p class="note">
+      <b>Ses ateliers</b> (D1156) : la Capitale fabrique les munitions, le carburant et les plaques du front avec <b>les mêmes bâtiments
+      qu’une colonie</b>, à très haut niveau (jusqu’au niveau 500) et avec les meilleures recettes : la <b>Raffinerie</b> tire la ferrite de
+      la roche brute et le carburant du charbon ; la <b>Fonderie</b> en fait des lingots ; la <b>Façonneuse</b> des plaques (2 lingots la
+      plaque, qui pèse donc {nombre(c.objets.objet.find((o) => o.id === 'plaque')?.poids_kg ?? 0)} kg) et des vis (16 au lingot) ;
+      l’<b>Assembleuse</b> des munitions (1 plaque et 2 vis pour 20 kg). Au-delà du niveau 50, l’Assembleuse gagne une ligne tous les
+      10 niveaux. Leur niveau suit les bastions en service, juste ce qu’il faut ; ses mines d’État lui donnent exactement la roche et
+      le charbon nécessaires, que ses trains lui apportent (un train ne part que si elle en manque). <b>Sans roche, elle ne fabrique
+      plus rien</b>, et ses envois aux bastions se partagent ce qu’il lui reste. Ses chantiers <i>Arsenal</i> (Fonderie, Façonneuse,
+      Assembleuse) et <i>Raffinerie</i> les font aller plus vite. La commande du jour livrée par les colons entre dans son stock.
+      La page « Usines » de la Capitale montre chaque atelier (niveau, lignes, débit, besoin, courant) et son stock.
     </p>
     <p class="note">
       <b>Acheminement</b> (D1155) : toutes les {duree(c.front.logistique.lot_toutes_s)}, la Capitale prépare un lot pour chaque bastion en service.

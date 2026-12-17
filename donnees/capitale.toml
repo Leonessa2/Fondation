@@ -326,8 +326,9 @@ preavis_aide_s = 86400
 # Les usines : la Centrale, la Station des eaux et l'Usine à gaz ; l'Arsenal (munitions) et la Raffinerie (carburant)
 # fabriquent ce que la Capitale envoie aux bastions, et prennent d'abord leur électricité et leur gaz. Le reste va
 # aux abonnés ; s'il ne suffit pas, chacun n'en reçoit qu'une part (délestage). Tout baisse avec l'état de la
-# Capitale (sabotages). PROVISOIRE (Q-K115) : 19 bastions en service prennent 190 MW et 1,9 t / h de gaz ; il reste
-# de quoi servir une centaine d'abonnés à pleine charge (20 MW chacun) avant de délester.
+# Capitale (sabotages). PROVISOIRE (Q-K115). D1156 : les bâtiments de la Capitale (Raffinerie, Fonderie, Façonneuse,
+# Assembleuse) prennent d'abord leur électricité à la Centrale (Teide, 7 bastions en service : quelques centaines de MW) ;
+# le reste va aux abonnés (20 MW chacun à pleine charge).
 [[usine]]
 id = "centrale"
 produit = "electricite"
@@ -343,20 +344,9 @@ id = "usine_gaz"
 produit = "gaz"
 quantite_h = 20000.0
 
-# 12 t / h de munitions ; 20 kW par kg / h.
-[[usine]]
-id = "arsenal"
-produit = "munitions"
-quantite_h = 12000.0
-mw_par_unite = 0.02
-
-# 6 t / h de carburant ; 0,5 kg de gaz et 10 kW par kg / h.
-[[usine]]
-id = "raffinerie"
-produit = "carburant"
-quantite_h = 6000.0
-mw_par_unite = 0.01
-gaz_par_unite = 0.5
+# D1156 (lot T3, PLAN-ECONOMIE-TERRAN § 3.4 bis) : plus d'Arsenal ni de Raffinerie d'État parmi les usines : la Capitale
+# fabrique munitions, carburant et plaques avec les bâtiments d'une colonie (moteur : capitale_production.rs), sur la
+# roche et le charbon de ses mines. Leurs chantiers (capitale_arsenal, capitale_raffinerie) en règlent l'allure.
 
 [[reseau]]
 id = "electricite"

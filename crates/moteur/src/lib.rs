@@ -22,6 +22,7 @@ pub mod bourse;
 pub mod calcul;
 pub mod calendrier;
 pub mod capitale;
+pub mod capitale_production;
 pub mod change;
 pub mod chantiers;
 pub mod combat;

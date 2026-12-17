@@ -69,7 +69,8 @@ poids_kg = 16.0
 id = "plaque"
 categorie = "piece"
 vrac = false
-poids_kg = 2.0
+# D1156 (Jonathan, 17/12, Q-K244 : « je choisis B ») : une plaque, ce sont 2 lingots de 16 kg (D1148) : 32 kg.
+poids_kg = 32.0
 
 [[objet]]
 id = "fil"
