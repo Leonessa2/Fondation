@@ -168,7 +168,7 @@
     color: #ffb547;
   }
   .tableau {
-    padding: 4px 12px;
+    padding: 0 12px 4px;
     border: 1px solid rgba(120, 190, 255, 0.2);
     background: rgba(4, 10, 22, 0.74);
     max-height: 420px;
