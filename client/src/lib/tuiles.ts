@@ -15,11 +15,19 @@ export const GRILLES = { k42: { rangees: 4, colonnes: 8 }, k421: { rangees: 8, c
 
 let manifeste: ManifesteCartes | null = null;
 let demande: Promise<void> | null = null;
+/** D1152 : où sont les tuiles : chez le serveur (`/cartes`), ou là où le manifeste a renvoyé (Cloudflare R2, version
+ *  comprise), avec le sous-dossier de chaque planète. */
+let racine = '/cartes';
 
 /** Demande le manifeste une seule fois ; absent (pas de dossier de cartes) : rien. */
 export function chargerManifeste(): Promise<void> {
   demande ??= fetch('/cartes/manifeste.json')
-    .then((r) => (r.ok ? (r.json() as Promise<ManifesteCartes>) : null))
+    .then((r) => {
+      if (!r.ok) return null;
+      // D1152 : renvoyé ailleurs (CARTES_ADRESSE) : les tuiles sont à côté du manifeste.
+      if (r.redirected && r.url.endsWith('/manifeste.json')) racine = r.url.slice(0, -'/manifeste.json'.length);
+      return r.json() as Promise<ManifesteCartes>;
+    })
     .then((m) => {
       manifeste = m;
     })
@@ -58,13 +66,19 @@ export function adresseTuile(
   if (tuiles === undefined) return null;
   const dossier = resolution === 'k42' ? `k42/${calque}/${etat}` : `${calque}/${etat}`;
   if (tuiles.presentes[dossier]?.[r * GRILLES[resolution].colonnes + c] !== '1') return null;
-  return `/cartes/${planete}/${dossier}/${r}_${c}.webp`;
+  return `${dossierPlanete(planete)}/${dossier}/${r}_${c}.webp`;
 }
 
 /** L'adresse du fond d'un calque, ou null s'il manque. */
 export function adresseFond(planete: string, calque: Calque, etat: string): string | null {
   if (!manifeste?.planetes[planete]?.fonds.includes(`${calque}/${etat}`)) return null;
-  return `/cartes/${planete}/fond/${calque}/${planete}_${etat}.webp`;
+  return `${dossierPlanete(planete)}/fond/${calque}/${planete}_${etat}.webp`;
+}
+
+/** D1152 : le dossier des tuiles d'une planète. */
+function dossierPlanete(planete: string): string {
+  const sous = manifeste?.sous_dossier;
+  return sous ? `${racine}/${planete}/${sous}` : `${racine}/${planete}`;
 }
 
 /** Les images gardées : une tuile décodée pèse environ 7 Mo, un fond 25 Mo. Les plus anciennes partent d'abord. */
@@ -87,6 +101,8 @@ export function imageCarte(adresse: string): HTMLImageElement | null {
   if (im === undefined) {
     im = new Image();
     im.decoding = 'async';
+    // D1152 : prise ailleurs (Cloudflare R2, qui répond en CORS), l'image ne salit pas le canevas.
+    if (!adresse.startsWith('/')) im.crossOrigin = 'anonymous';
     im.onload = () => surArrivee();
     im.src = adresse;
     const max = fond ? MAX_FONDS : MAX_TUILES;

@@ -38,7 +38,9 @@
     souteMax,
     souteVehicule,
     stockageKg,
+    masseVehicule,
     vitesseRoute,
+    vitessesRoute,
   } from '../../lib/flottes';
   import { aller } from '../../lib/etat.svelte';
   import { mw, nombre, poids, rebours, remplir } from '../../lib/format';
@@ -184,6 +186,15 @@
   }
 
   // --- La composition ----------------------------------------------------------------------------
+  // D1152 (Jonathan : « ça ne sert à rien de voir 8 fois l'image du véhicule identique ; ce qui nous intéresse, c'est son
+  // état, à quelle vitesse il va, sa puissance et son poids ») : les véhicules regroupés par modèle, une image par
+  // modèle, une ligne par véhicule.
+  const vitesses = $derived(flotte ? vitessesRoute(flotte) : new Map<number, number>());
+  const groupes = $derived.by(() => {
+    const parModele = new Map<string, number[]>();
+    for (const [i, v] of (flotte?.vaisseaux ?? []).entries()) parModele.set(v.modele, [...(parModele.get(v.modele) ?? []), i]);
+    return [...parModele];
+  });
   /** Faux si ce véhicule ne peut pas rejoindre la flotte (terre et air). */
   function compatible(position: number): boolean {
     return melangePossible([...(flotte?.vaisseaux ?? []), vue.etat.hangar[position]]);
@@ -371,16 +382,8 @@
             {t.arreter}
           </button>
         {/if}
-        {#if prise || (sec && !aLaBase && !flotte.trajet)}
-          <!-- D1129 : prise par la marée, ou à sec loin de la base : le remorquage la ramène. -->
-          <button
-            class="btn sm plein"
-            disabled={jeu.occupe}
-            onclick={() => void agir({ type: 'remorquer', flotte: numero }, t.remorquee)}
-          >
-            {remplir(t.remorquer, { tx: nombre(jeu.catalogue!.flottes.regles.remorquage_tx) })}
-          </button>
-        {:else if libre && !aLaBase && !flotte.deployee}
+        <!-- D1152 : plus de bouton Remorquage ; à sec ou enlisée, l'Aide de camp propose les solutions dans le visiophone. -->
+        {#if libre && !aLaBase && !flotte.deployee && !prise && !(sec && !flotte.trajet)}
           <button
             class="btn sm"
             disabled={jeu.occupe}
@@ -406,25 +409,48 @@
 
     <!-- Les véhicules : un clic ouvre la vue Composant de l'un d'eux. -->
     <section class="carte">
-      <h3>{t.composition} · {flotte.vaisseaux.length}</h3>
-      <ul class="parc vehicules">
-        {#each flotte.vaisseaux as v, position (position)}
-          {@const cv = caracteristiques(v)}
-          {@const ev = Math.max(0, cv.capacite - v.degats_pct)}
-          <li>
-            <Lien vers={cheminFlotte(numero, position)} classe={`fiche-vehicule${manquants(v).length > 0 ? ' carcasse' : ''}${viserVehicule && position === 0 ? ' clignote' : ''}`}>
-              <span class="photo-v">{@render image(v.modele, 60)}</span>
-              <span class="ligne-v"><b>{nomVaisseau(v)}</b><span>{tv.niveau} {cv.niveau}</span></span>
-              <span class="ligne-v petite">
-                <span class:bas={ev < 100}>{tv.etat} {nombre(ev)} %</span>
-                <span>{remplir(t.kmh, { n: nombre(cv.vitesse) })}</span>
-                <span>{tv.puissance} {nombre(resumeVehicule(v)?.puissance ?? cv.puissance)}</span>
-              </span>
-              {#if manquants(v).length > 0}<span class="ligne-v petite manque">{tv.carcasse}</span>{/if}
-            </Lien>
-          </li>
+      <div class="tete-compo">
+        <h3>{t.composition} · {flotte.vaisseaux.length}</h3>
+        <!-- D1152 : répartir le chargement pour que le plus lent aille le plus vite possible. -->
+        <label class="repartir" title={t.repartir_aide}>
+          <input
+            type="checkbox"
+            checked={flotte.repartir}
+            disabled={jeu.occupe}
+            onchange={(e) => void agir({ type: 'repartir_chargement', flotte: numero, actif: e.currentTarget.checked })}
+          />
+          {t.repartir}
+        </label>
+      </div>
+      <table class="compo">
+        <thead>
+          <tr><th>{t.vehicule}</th><th>{tv.etat}</th><th>{t.vitesse}</th><th>{tv.puissance}</th><th>{t.poids}</th></tr>
+        </thead>
+        {#each groupes as [modele, positions] (modele)}
+          <tbody>
+            <tr class="modele">
+              <td colspan="5"><span class="mini-v">{@render image(modele, 28)}</span><b>{nomObjet(modele)}</b>{#if positions.length > 1}<span class="fois">&nbsp;×{positions.length}</span>{/if}</td>
+            </tr>
+            {#each positions as position (position)}
+              {@const v = flotte.vaisseaux[position]}
+              {@const cv = caracteristiques(v)}
+              {@const ev = Math.max(0, cv.capacite - v.degats_pct)}
+              {@const kmh = vitesses.get(position)}
+              <tr class:carcasse={manquants(v).length > 0}>
+                <td>
+                  <Lien vers={cheminFlotte(numero, position)} classe={`nom-v${viserVehicule && position === 0 ? ' clignote' : ''}`}>
+                    {nomVaisseau(v)} {position + 1}{#if manquants(v).length > 0} · <span class="manque">{tv.carcasse}</span>{/if}
+                  </Lien>
+                </td>
+                <td class:bas={ev < 100}>{nombre(ev)} %</td>
+                <td class:lent={kmh !== undefined && kmh <= vitesseFlotte + 0.05 && vitesses.size > 1}>{kmh === undefined ? t.en_soute : remplir(t.kmh, { n: nombre(kmh) })}</td>
+                <td>{nombre(resumeVehicule(v)?.puissance ?? cv.puissance)}</td>
+                <td>{poids(masseVehicule(v))}</td>
+              </tr>
+            {/each}
+          </tbody>
         {/each}
-      </ul>
+      </table>
     </section>
     <!-- D1151 : plus de case « + place » : à la base, les véhicules du Spatioport sont là, chacun ouvre sa fiche. -->
     {#if aLaBase && libre && vue.etat.hangar.length > 0}{@render hangar()}{/if}
@@ -1073,59 +1099,82 @@
     font-weight: 400;
     color: #e8f3ff;
   }
-  .vehicules {
-    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  }
-  .vehicules :global(.fiche-vehicule) {
+  .tete-compo {
     display: flex;
-    flex-direction: column;
-    height: 100%;
-    border: 1px solid rgba(120, 190, 255, 0.25);
-    background: rgba(2, 6, 14, 0.8);
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 16px;
+  }
+  .repartir {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: #c9dbef;
+    cursor: pointer;
+  }
+  .compo {
+    width: 100%;
+    border-collapse: collapse;
+    font: 13px var(--mono);
+  }
+  .compo th {
+    padding: 4px 8px;
+    font: 600 10px var(--titre);
+    letter-spacing: 2px;
+    color: #9db6d8;
+    text-align: right;
+    text-transform: uppercase;
+  }
+  .compo th:first-child,
+  .compo td:first-child {
+    text-align: left;
+  }
+  .compo td {
+    padding: 4px 8px;
+    border-top: 1px solid rgba(120, 190, 255, 0.1);
+    color: #e8f3ff;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .compo tr.modele td {
+    padding-top: 10px;
+    border-top: 1px solid rgba(120, 190, 255, 0.3);
+    font: 700 14px var(--titre);
+    letter-spacing: 1px;
+  }
+  .mini-v {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    margin-right: 8px;
+    vertical-align: middle;
+    overflow: hidden;
+  }
+  .mini-v :global(img) {
+    width: 28px;
+    height: 28px;
+    object-fit: cover;
+  }
+  .fois {
+    color: #7fe8ff;
+  }
+  .compo :global(.nom-v) {
     color: #c9dbef;
     text-decoration: none;
   }
-  .vehicules :global(.fiche-vehicule:hover) {
-    border-color: #43d1ff;
-    box-shadow: inset 0 0 0 1px #43d1ff;
+  .compo :global(.nom-v:hover) {
+    color: #43d1ff;
   }
-  .photo-v {
-    position: relative;
-    display: grid;
-    place-items: center;
-    height: 112px;
-    overflow: hidden;
-    background: #02060e;
+  .compo td.bas,
+  .compo td.lent {
+    color: #ffb547;
   }
-  .photo-v img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+  .compo tr.carcasse td {
+    color: #8fa3bd;
   }
-  .vehicules :global(.carcasse .photo-v img) {
-    filter: grayscale(0.85) brightness(0.6);
-  }
-  .ligne-v {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 2px 10px;
-    padding: 6px 10px 0;
-    font: 12px var(--mono);
-    color: #7fe8ff;
-  }
-  .ligne-v b {
-    font: 700 16px var(--titre);
-    letter-spacing: 1px;
-    color: #e8f3ff;
-  }
-  .ligne-v.petite {
-    padding-bottom: 8px;
-    color: #c9dbef;
-  }
-  .ligne-v .bas,
   .manque {
     color: #ffb547;
   }

@@ -36,6 +36,11 @@ const K42: (usize, usize) = (4, 8);
 #[ts(export)]
 pub struct ManifesteCartes {
     pub planetes: BTreeMap<String, TuilesPlanete>,
+    /// D1152 : le sous-dossier des tuiles dans chaque planète, pour un manifeste posé avec les cartes hébergées
+    /// ailleurs (`<planète>/k421/sol/ete/0_3.webp`) ; absent quand le serveur les sert lui-même.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub sous_dossier: Option<String>,
 }
 
 /// Les tuiles présentes d'une planète.
@@ -120,7 +125,10 @@ pub fn lire_manifeste(dossier: &Chemin, sous_dossier: &str) -> ManifesteCartes {
                 .then(|| (planete.to_string(), lire_planete(&racine, planete)))
         })
         .collect();
-    ManifesteCartes { planetes }
+    ManifesteCartes {
+        planetes,
+        sous_dossier: None,
+    }
 }
 
 /// Le dossier des cartes, s'il est posé.
@@ -137,19 +145,34 @@ fn dossier(etat: &Etat) -> Resultat<(PathBuf, String)> {
 static LU: Mutex<Option<(Instant, Arc<ManifesteCartes>)>> = Mutex::new(None);
 const GARDE: Duration = Duration::from_secs(600);
 
-/// `GET /cartes/manifeste.json` — les tuiles présentes ; introuvable sans `CARTES_DOSSIER`.
-pub async fn manifeste(State(etat): State<Etat>) -> Resultat<Json<Arc<ManifesteCartes>>> {
+/// `GET /cartes/manifeste.json` — les tuiles présentes ; introuvable sans `CARTES_DOSSIER`. D1152 : avec
+/// `CARTES_ADRESSE`, renvoie au manifeste des cartes hébergées (le navigateur y suit, et prend les tuiles là-bas).
+pub async fn manifeste(State(etat): State<Etat>) -> Resultat<Response> {
+    if let Some(adresse) = &etat.config.cartes_adresse {
+        return Ok(
+            axum::response::Redirect::temporary(&format!("{adresse}/manifeste.json"))
+                .into_response(),
+        );
+    }
     let (dossier, sous_dossier) = dossier(&etat)?;
     let garde = LU.lock().unwrap_or_else(PoisonError::into_inner).clone();
     if let Some((_, manifeste)) = garde.filter(|(quand, _)| quand.elapsed() < GARDE) {
-        return Ok(Json(manifeste));
+        return Ok(Json(manifeste).into_response());
     }
     let manifeste = tokio::task::spawn_blocking(move || lire_manifeste(&dossier, &sous_dossier))
         .await
         .map_err(|_| ErreurApi::Introuvable)?;
     let manifeste = Arc::new(manifeste);
     *LU.lock().unwrap_or_else(PoisonError::into_inner) = Some((Instant::now(), manifeste.clone()));
-    Ok(Json(manifeste))
+    Ok(Json(manifeste).into_response())
+}
+
+/// D1152 : le manifeste à poser avec les cartes hébergées (`fondation manifeste-cartes <dossier> [sous-dossier]`) : le
+/// même, avec le sous-dossier des tuiles.
+pub fn manifeste_a_poser(dossier: &Chemin, sous_dossier: &str) -> String {
+    let mut manifeste = lire_manifeste(dossier, sous_dossier);
+    manifeste.sous_dossier = Some(sous_dossier.to_string());
+    serde_json::to_string(&manifeste).unwrap_or_default()
 }
 
 /// Vrai pour un chemin de tuile sain : des noms faits de lettres, chiffres et « _ », le dernier en `.webp`.

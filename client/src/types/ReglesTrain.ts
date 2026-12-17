@@ -42,6 +42,11 @@ capitale_tourelles: Array<string>, capitale_munitions_kg: number,
  */
 detour: number, 
 /**
+ * D1152 (Jonathan, 17/12, Q-K236 : « le train des Logistic en consomme ») : le carburant qu'il brûle par km de
+ * ligne (à vide comme chargé), pris à l'Entrepôt (la Cuve) du Logistic au départ de chaque course.
+ */
+carburant_kg_km: number, 
+/**
  * Ce que porte un wagon (kg).
  */
 wagon_kg: number, wagons_max: number, 

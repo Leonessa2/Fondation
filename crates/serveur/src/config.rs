@@ -64,6 +64,29 @@ pub struct Config {
     pub cartes_dossier: Option<PathBuf>,
     /// D1118 : le sous-dossier des rendus dans chaque planète (`CARTES_SOUS_DOSSIER`, par défaut `k421`).
     pub cartes_sous_dossier: String,
+    /// D1152 (Jonathan, 17/12 : les cartes sur Cloudflare R2, rangées `cartes/v1/<planète>/k421/…`) : l'adresse des
+    /// cartes hébergées ailleurs, version comprise (`CARTES_ADRESSE`, par exemple `https://cartes.exemple.fr/cartes/v1`).
+    /// Posée, le manifeste renvoie là-bas et le navigateur y prend les tuiles ; elle passe avant `CARTES_DOSSIER`.
+    pub cartes_adresse: Option<String>,
+}
+
+/// D1152 : une adresse de cartes acceptable : en https (ou http sur la machine), sans « / » final, sans guillemet ni
+/// espace (elle entre dans la politique de sécurité).
+fn adresse_cartes(brute: String) -> Option<String> {
+    let adresse = brute.trim_end_matches('/').to_string();
+    let schema = adresse.starts_with("https://") || adresse.starts_with("http://localhost");
+    let propre = adresse
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || "-._~:/".contains(c));
+    (schema && propre).then_some(adresse)
+}
+
+/// D1152 : l'origine (schéma, hôte, port) d'une adresse de cartes, pour la politique de sécurité.
+pub fn origine(adresse: &str) -> &str {
+    let debut = adresse.find("://").map_or(0, |i| i + 3);
+    adresse[debut..]
+        .find('/')
+        .map_or(adresse, |i| &adresse[..debut + i])
 }
 
 /// Version du programme, gravée à la construction de l'image (`FONDATION_VERSION`).
@@ -149,6 +172,7 @@ impl Config {
                 && variable("TIKI_TOUJOURS_OUVERT").is_some_and(|v| v == "1"),
             cartes_dossier: variable("CARTES_DOSSIER").map(PathBuf::from),
             cartes_sous_dossier: variable("CARTES_SOUS_DOSSIER").unwrap_or_else(|| "k421".into()),
+            cartes_adresse: variable("CARTES_ADRESSE").and_then(adresse_cartes),
         })
     }
 
@@ -177,6 +201,28 @@ impl Config {
             tiki_toujours_ouvert: true,
             cartes_dossier: None,
             cartes_sous_dossier: "k421".into(),
+            cartes_adresse: None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests_cartes {
+    use super::*;
+
+    #[test]
+    fn l_adresse_des_cartes() {
+        assert_eq!(
+            adresse_cartes("https://cartes.exemple.fr/cartes/v1/".into()).as_deref(),
+            Some("https://cartes.exemple.fr/cartes/v1")
+        );
+        assert_eq!(adresse_cartes("http://exemple.fr/cartes".into()), None);
+        assert_eq!(adresse_cartes("https://x.fr/a b".into()), None);
+        assert_eq!(adresse_cartes("https://x.fr/'self'".into()), None);
+        assert_eq!(
+            origine("https://cartes.exemple.fr/cartes/v1"),
+            "https://cartes.exemple.fr"
+        );
+        assert_eq!(origine("http://localhost:9000"), "http://localhost:9000");
     }
 }

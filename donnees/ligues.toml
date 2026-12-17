@@ -75,6 +75,10 @@ munitions_max_kg = 400.0
 capitale_tourelles = ["tourelle_normale_sol_1", "tourelle_normale_sol_1"]
 capitale_munitions_kg = 50.0
 detour = 1.2
+# D1152 (Jonathan, 17/12, Q-K236 : « le train des Logistic en consomme ») : kg de carburant par km de ligne, à vide
+# comme chargé, pris à l'Entrepôt au départ de chaque course. Les trains de la Capitale n'en brûlent pas.
+# PROVISOIRE (Q-K238) : 0,5 kg/km (environ 9 fois un véhicule).
+carburant_kg_km = 0.5
 wagon_kg = 20000.0
 wagons_max = 8
 # Délais laissés à la bourse, en heures réelles (un Logistic doit avoir le temps de passer).

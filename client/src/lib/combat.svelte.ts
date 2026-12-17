@@ -11,6 +11,7 @@ import type { Vague } from '../types/Vague';
 import type { Flotte } from '../types/Flotte';
 import type { VueBase } from '../types/VueBase';
 import { jeu, niveauCouveeStructure, nomObjet } from './base.svelte';
+import { niveauAge, niveauDe, niveauMaxCouvee } from './couvees';
 import { apports, estA, nomFlotte, voleSeul } from './flottes';
 import { dureeJeuReel, nombre, remplir } from './format';
 
@@ -64,15 +65,14 @@ export function niveauRuche(ruche: number, vue: VueBase | null = jeu.vue ?? null
     : detruite !== undefined
       ? detruite + r.repousse_s
       : vue.etat.couvees_depuis - (ruche % n) * palier;
-  const age = Math.max(0, (instant ?? vue.maintenant) - naissance);
-  return Math.min(n, 1 + Math.floor(age / palier));
+  return niveauAge((instant ?? vue.maintenant) - naissance);
 }
 
 /** D892 : dans combien de secondes la couvée prend son prochain niveau (null au dernier). */
 export function prochainNiveauRuche(ruche: number, vue: VueBase): number | null {
   const r = jeu.catalogue!.flottes.combat;
   const n = niveauRuche(ruche, vue);
-  if (n >= Math.max(1, r.niveaux)) return null;
+  if (n >= niveauMaxCouvee()) return null;
   const palier = Math.max(1, r.palier_s);
   // Le niveau monte à chaque palier depuis sa naissance : on cherche le prochain, de minute en minute au plus.
   let bas = 0;
@@ -98,12 +98,13 @@ export function niveauCouvee(ruche: number, vue: VueBase | null = jeu.vue ?? nul
 
 /** D1151 : le plus haut niveau d'une couvée (tous ses bâtiments au dernier niveau). */
 export function niveauCouveeMax(): number {
-  return niveauCouveeStructure(Math.max(1, jeu.catalogue!.flottes.combat.niveaux));
+  return niveauMaxCouvee();
 }
 
 /** La horde d'une couvée : genre → nombre (la couvée elle-même comprise). */
 export function horde(ruche: number): [string, number][] {
-  const n = niveauRuche(ruche);
+  // D1152 : la horde suit le niveau de l'Essaimoir.
+  const n = niveauDe(niveauRuche(ruche), 'essaimoir');
   return jeu
     .catalogue!.flottes.combat.essaim.map((g): [string, number] => [g.genre, n < g.des_niveau ? 0 : g.nombre + g.par_niveau * (n - g.des_niveau)])
     .filter(([, q]) => q > 0);

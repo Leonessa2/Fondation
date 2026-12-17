@@ -4,4 +4,9 @@ import type { TuilesPlanete } from "./TuilesPlanete";
 /**
  * Ce que le client peut demander : pour chaque planète finie, les tuiles présentes.
  */
-export type ManifesteCartes = { planetes: { [key in string]: TuilesPlanete }, };
+export type ManifesteCartes = { planetes: { [key in string]: TuilesPlanete }, 
+/**
+ * D1152 : le sous-dossier des tuiles dans chaque planète, pour un manifeste posé avec les cartes hébergées
+ * ailleurs (`<planète>/k421/sol/ete/0_3.webp`) ; absent quand le serveur les sert lui-même.
+ */
+sous_dossier?: string, };

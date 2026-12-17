@@ -513,7 +513,8 @@
     const liste: Lieu[] = [
       // Les couvées de la planète, partagées entre colons (D682), et celles nées des nids (D683).
       ...toutesRuches(vue).map(({ ruche: i, point, nid }) => {
-        const couvee = niveauRuche(i, vue);
+        // Le repère de la carte suit l'âge de la couvée (1 à 5) ; D1152 : son niveau va de 5 à 25.
+        const couvee = Math.ceil(niveauRuche(i, vue) / 5);
         const sante = santeRuche(i, vue);
         const entamee = sante < 1 && repousse(vue, i) === null;
         // D847 : une couvée débarquée d'une planète perdue, aux couleurs de son Essaim.

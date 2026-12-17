@@ -4,7 +4,7 @@
   // la Couveuse (ses reines pondent les larves de leur Essaim), le Bassin génétique (larves + biomasse = unités),
   // l'Essaimoir (ses hordes en marche), la Frontière (Aiguillons et Sporuleurs). Pas de Cœur : chaque bâtiment a sa
   // barre de fonctionnement et sa barre de dégâts, et la couvée a les siennes, qui les rassemblent.
-  import { heure, jeu, niveauCouveeStructure, nomObjet, resumeStructure } from '../../lib/base.svelte';
+  import { heure, jeu, nomObjet, resumeStructure } from '../../lib/base.svelte';
   import ResumeCombat from './ResumeCombat.svelte';
   import { coordonnees, type Point } from '../../lib/carte';
   import {
@@ -28,6 +28,9 @@
     etatCouvee,
     hordesMax,
     naissanceRuche,
+    niveauDe,
+    niveauMaxCouvee,
+    niveauPlace,
     numeroCouvee,
     placesReines,
     production,
@@ -79,8 +82,8 @@
       .join(', ');
   // D1151 : chaque bâtiment va du niveau 1 à `niveaux` ; la couvée, de la somme des leurs (5 à 25).
   const max = Math.max(1, rc.niveaux);
-  const total = $derived(niveauCouveeStructure(niveau));
-  const totalMax = niveauCouveeStructure(max);
+  const total = $derived(niveau);
+  const totalMax = niveauMaxCouvee();
   const prochain = $derived((void instant, prochainNiveauRuche(ruche, vue)));
   const morte = $derived(repousse(vue, ruche));
   const monstres = $derived(horde(ruche).filter(([g]) => g !== 'ruche'));
@@ -181,7 +184,7 @@
       <div class="photo" class:carcasse={morte !== null}><img src={photo('ruche')} alt="" /></div>
       <div class="identite">
         <h1>{titre}</h1>
-        <p class="texte">{remplir(t.role, { jours: jours(rc.palier_s), max, total: totalMax })}</p>
+        <p class="texte">{remplir(t.role, { jours: jours(rc.palier_s / 5), max, total: totalMax })}</p>
         <dl>
           {#if essaim}<div><dt>{t.essaim}</dt><dd style:color={essaim.couleur}>{essaim.nom}</dd></div>{/if}
           <div><dt>{tv.position}</dt><dd>{coordonnees(point as Point, 1)}</dd></div>
@@ -203,13 +206,12 @@
             tourelles.map((x) => x.objet),
             morte !== null ? 0 : sante01 * 100,
           )}
-          tourelles={tourelles.map((x) => nomObjet(x.objet))}
         />
       </div>
       <div class="mesures">
         <h3>{t.niveau} <b class="global" style:color={couleur}>{total} / {totalMax}</b></h3>
         {@render jauge(t.niveau, `${total} / ${totalMax}`, (total / totalMax) * 100, '#ec5bbd')}
-        <p class="note">{remplir(t.somme, { n: niveau, max })}</p>
+        <p class="note">{remplir(t.somme, { max })}</p>
         <p class="note">{t.prochain} : {prochain === null ? t.max : dureeJeuReel(prochain)}</p>
         <h3>{t.etat_couvee}</h3>
         {#if morte !== null}
@@ -271,7 +273,7 @@
             <img src={o.id === 'extracteur' ? photo('chancre') : o.id === 'bassin' ? photo('ruche') : o.id === 'essaimoir' ? IMAGES.hordeTete : o.id === 'frontiere' ? photo('cra') : photo('beh')} alt="" />
           </span>
           <div class="nom">
-            <b>{o.nom} <span class="niv">{remplir(tf.niv, { n: niveau })} / {max}</span></b>
+            <b>{o.nom} <span class="niv">{remplir(tf.niv, { n: niveauDe(niveau, o.id) })} / {max}</span></b>
           </div>
           <div class="apports">
             <span>{o.role}</span>
@@ -294,8 +296,8 @@
                     <img src={photo('beh')} alt="" /><small>{remplir(t.reine_gen, { g: romain(q.generation) })}</small>
                   </span>
                 {/each}
-                {#each Array.from({ length: placesReines(max) - lesReines.length }, (_, k) => k) as k (k)}
-                  <span class="case vide" title={remplir(t.place_libre, { n: niveau + k + 1 })}><small>{remplir(tf.niv, { n: niveau + k + 1 })}</small></span>
+                {#each Array.from({ length: placesReines(totalMax) - lesReines.length }, (_, k) => niveauPlace(lesReines.length + k)) as n, k (k)}
+                  <span class="case vide" title={remplir(t.place_libre, { n })}><small>{remplir(tf.niv, { n })}</small></span>
                 {/each}
               </div>
               {#if nomReine}<p class="note">{nomReine}</p>{/if}

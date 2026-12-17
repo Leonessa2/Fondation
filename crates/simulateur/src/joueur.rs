@@ -221,6 +221,18 @@ impl Joueur {
         let fin = t + (self.profil.exploration_min * 60.0) as i64;
         let mut recuperes = std::collections::BTreeSet::new();
         'sortie: while t < fin && moteur::equipage::forme_a(d, etat, "charly", t) >= fatigue {
+            // D1152 : il répartit le chargement de sa flotte entre ses véhicules, pour qu'aucun ne la ralentisse.
+            if etat.flottes.first().is_some_and(|f| !f.repartir) {
+                j.essai(
+                    etat,
+                    &Action::RepartirChargement {
+                        flotte: 0,
+                        actif: true,
+                    },
+                    t,
+                    false,
+                );
+            }
             // Un cap au hasard, à 2 000 à 4 000 unités de la base (10 à 20 minutes réelles de route).
             let mut parti = false;
             for _ in 0..12 {

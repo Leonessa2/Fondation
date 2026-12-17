@@ -71,6 +71,8 @@ export type Appel = {
 
 const etroit = window.matchMedia('(max-width: 900px)');
 const CLE_COLONNE = 'fondation.colonne.repliee';
+/** D1152 : les conseils de l'Aide de camp, que le joueur peut couper (choix gardé d'une visite à l'autre). */
+const CLE_CONSEILS = 'fondation.conseils';
 
 export const ui = $state<{
   /** Vrai sur un écran étroit (téléphone) : mise en page mobile de la maquette. */
@@ -114,6 +116,8 @@ export const ui = $state<{
   onglet: string | null;
   /** D566 : la colonne du visiophone repliée sur le bord droit (choix gardé d'une visite à l'autre). */
   colonneRepliee: boolean;
+  /** D1152 : les conseils de l'Aide de camp dans le visiophone. */
+  conseils: boolean;
 }>({
   etroit: etroit.matches,
   selection: null,
@@ -138,7 +142,26 @@ export const ui = $state<{
   lignesRabattues: [],
   onglet: null,
   colonneRepliee: lireColonne(),
+  conseils: lireConseils(),
 });
+
+function lireConseils(): boolean {
+  try {
+    return localStorage.getItem(CLE_CONSEILS) !== '0';
+  } catch {
+    return true;
+  }
+}
+
+/** D1152 : active ou coupe les conseils de l'Aide de camp, et retient ce choix. */
+export function activerConseils(actifs: boolean): void {
+  ui.conseils = actifs;
+  try {
+    localStorage.setItem(CLE_CONSEILS, actifs ? '1' : '0');
+  } catch {
+    // Stockage refusé : le choix vaut pour la session.
+  }
+}
 
 function lireColonne(): boolean {
   try {

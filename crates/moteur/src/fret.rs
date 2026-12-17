@@ -53,6 +53,10 @@ pub struct ReglesTrain {
     pub capitale_munitions_kg: f64,
     /// Les lignes ne vont pas en ligne droite : la distance à vol d'oiseau, multipliée.
     pub detour: f64,
+    /// D1152 (Jonathan, 17/12, Q-K236 : « le train des Logistic en consomme ») : le carburant qu'il brûle par km de
+    /// ligne (à vide comme chargé), pris à l'Entrepôt (la Cuve) du Logistic au départ de chaque course.
+    #[serde(default)]
+    pub carburant_kg_km: f64,
     /// Ce que porte un wagon (kg).
     pub wagon_kg: f64,
     pub wagons_max: u32,
@@ -611,6 +615,19 @@ pub fn vitesse_kmh(d: &Donnees, train: &Train, poids: f64) -> f64 {
     r.vitesse_kmh * (1.0 - r.charge_pct / 100.0 * part)
 }
 
+/// D1152 : les km de ligne d'une gare à l'autre (détours compris).
+pub fn km_ligne(d: &Donnees, de: &str, vers: &str) -> f64 {
+    match (point(d, de), point(d, vers)) {
+        (Some(a), Some(b)) => distance(a, b) * d.ligues.train.detour * d.flottes.regles.km_par_u,
+        _ => 0.0,
+    }
+}
+
+/// D1152 : le carburant d'une course du train : il rejoint `de` à vide, puis file jusqu'à `vers`.
+pub fn carburant_course_kg(d: &Donnees, train: &Train, de: &str, vers: &str) -> f64 {
+    ((km_ligne(d, &train.gare, de) + km_ligne(d, de, vers)) * d.ligues.train.carburant_kg_km).ceil()
+}
+
 /// D951 : le temps de ce train d'une gare à l'autre avec `poids` kg à bord.
 pub fn duree_train_s(d: &Donnees, train: &Train, de: &str, vers: &str, poids: f64) -> i64 {
     duree_vitesse_s(d, vitesse_kmh(d, train, poids), de, vers)
@@ -899,6 +916,11 @@ fn course(
     if poids > capacite_kg(d, train) + 1e-6 {
         return Err(Refus::TropLourd);
     }
+    // D1152 : il brûle son carburant, pris à l'Entrepôt au départ ; sans assez, il ne part pas.
+    let carburant = carburant_course_kg(d, train, de, vers);
+    if etat.stock("carburant") + 1e-6 < carburant {
+        return Err(Refus::TrainASec);
+    }
     let depart = train.libre_a.max(instant);
     // D951 : il rejoint la gare de départ à vide, puis file chargé ; D953 : s'il attend une ligne, il part plus tard.
     let charge = (depart + duree_train_s(d, train, &train.gare, de, 0.0)).max(pas_avant);
@@ -916,6 +938,7 @@ fn course(
         train.gare = vers.to_string();
         train.libre_a = arrivee;
     }
+    etat.ajouter("carburant", -carburant);
     Ok(arrivee)
 }
 
@@ -1181,6 +1204,8 @@ mod tests {
         etat.ligue = Some(Ligue::Logistic);
         etat.ajouter("locomotive", 1.0);
         etat.ajouter("wagon", 3.0);
+        // D1152 : le train brûle le carburant de l'Entrepôt.
+        etat.ajouter("carburant", 10_000.0);
         etat
     }
 
@@ -1302,6 +1327,7 @@ mod tests {
         let mut etat = EtatBase::neuve(T0);
         etat.tutoriel = TUTO_LIBRE;
         etat.ligue = Some(Ligue::Logistic);
+        etat.ajouter("carburant", 10_000.0);
         etat.ajouter("wagon", 2.0);
         etat.ajouter(&r.chassis, 1.0);
         assert_eq!(
@@ -1605,7 +1631,9 @@ mod tests {
         let arrivee = livrer_bastion(d, &mut etat, 0, m, 400.0, 0.0, T0).unwrap();
         assert!(arrivee > T0);
         assert_eq!(etat.stock("munitions"), 3_000.0 - m);
-        assert_eq!(etat.stock("carburant"), 100.0);
+        // D1152 : 400 kg livrés, et ce que le train a brûlé.
+        let brule = 10_500.0 - 400.0 - etat.stock("carburant");
+        assert!(brule > 0.0, "{brule}");
         let l = etat.livraisons_bastions.last().unwrap();
         assert_eq!(
             (l.voie, l.arrivee, l.acheminement_tx),

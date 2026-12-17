@@ -7,11 +7,11 @@
 
 <script lang="ts">
   // Le résumé de la base (maquette : anneau d'état, « à faire », chiffres clés, recharges).
-  import { enStock, nomObjet, resumeStructure } from '../../lib/base.svelte';
+  import { resumeStructure } from '../../lib/base.svelte';
   import { niveauBase } from '../../lib/ventes.svelte';
   import ResumeCombat from './ResumeCombat.svelte';
   import { alertes, couleurEtat } from '../../lib/batiments';
-  import { debit, duree, nombre, poids, rebours, remplir } from '../../lib/format';
+  import { debit, duree, nombre, rebours, remplir } from '../../lib/format';
   import Lien from '../../lib/Lien.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
@@ -62,13 +62,6 @@
       sous: debit(b.entrepot_kg_h, 'kg'),
       alerte: b.entrepot_bloque,
     },
-    {
-      nom: t.minerai,
-      valeur: poids(enStock('minerai_brut')),
-      unite: '',
-      sous: debit(b.machines.foreuse?.debit_h ?? 0, 'kg'),
-      alerte: false,
-    },
   ]);
 
   const recharges = $derived(
@@ -86,8 +79,10 @@
   });
 </script>
 
-<!-- D625 : au dessin de la maquette v4 : deux rangées de deux cadres, lues de gauche à droite :
-     l'état | les chiffres clés, puis « À faire » | les recharges. -->
+<!-- D625 : au dessin de la maquette v4 : l'état | les chiffres clés, puis « À faire » | le combat. D1152 (Jonathan : « chasse
+     aux informations inutiles, n'afficher que le strict minimum ») : quatre chiffres clés sans sous-ligne (le détail est
+     sur la page de chaque bâtiment, en bulle ici) ; les recharges seulement s'il y en a ; les cadres passent à la ligne
+     plutôt que de se serrer (plus de chiffres qui se chevauchent en 1024 × 768). -->
 <div class="resume">
   <div class="rangee">
   <div class="etat cadre">
@@ -110,7 +105,7 @@
         <span class="lab">{t.etat}</span>
       </p>
     </div>
-    <div class="mesures">
+    <div class="mesures" title={t.etat_note}>
       {#each mesures as mesure (mesure.nom)}
         <p class="mesure">
           <span class="lab">{mesure.nom}</span>
@@ -118,15 +113,13 @@
           <span class="mono">{nombre(mesure.pct)} %</span>
         </p>
       {/each}
-      <p class="note">{t.etat_note}</p>
     </div>
   </div>
   <ul class="cles cadre">
     {#each cles as cle (cle.nom)}
-      <li>
+      <li title={cle.sous}>
         <span class="lab">{cle.nom}</span>
         <span class="valeur" class:ba={cle.alerte}>{cle.valeur}<small> {cle.unite}</small></span>
-        <span class="sous">{cle.sous}</span>
       </li>
     {/each}
   </ul>
@@ -149,11 +142,9 @@
   </section>
 
 
+  {#if recharges.length > 0}
   <section class="cadre">
     <h3 class="lab">{t.recharges}</h3>
-    {#if recharges.length === 0}
-      <p class="note">{t.aucune_recharge}</p>
-    {:else}
       <ul class="recharges">
         {#each recharges as recharge (recharge.id)}
           <li>
@@ -166,17 +157,13 @@
           </li>
         {/each}
       </ul>
-    {/if}
   </section>
+  {/if}
 
   <!-- D1112 : l'avant-poste au combat, résumé comme un véhicule (niveau, puissance, blindage, défense, attaque, état). -->
   <section class="cadre">
     <h3 class="lab">{t.combat}</h3>
-    <ResumeCombat
-      resume={resumeStructure('colonie', niveauBase(vue), vue.etat.tourelles, 100 - vue.etat.degats_pct)}
-      tourelles={vue.etat.tourelles.map(nomObjet)}
-    />
-    <p class="note">{t.combat_note}</p>
+    <ResumeCombat resume={resumeStructure('colonie', niveauBase(vue), vue.etat.tourelles, 100 - vue.etat.degats_pct)} />
   </section>
   </div>
 </div>
@@ -190,7 +177,7 @@
   }
   .rangee {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
     gap: 14px;
     align-items: stretch;
   }
@@ -198,11 +185,6 @@
     padding: 14px 16px;
     background: rgba(4, 10, 22, 0.55);
     border: 1px solid rgba(120, 190, 255, 0.14);
-  }
-  @container (max-width: 700px) {
-    .rangee {
-      grid-template-columns: minmax(0, 1fr);
-    }
   }
   section {
     display: flex;
@@ -295,7 +277,7 @@
 
   .cles {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-content: start;
     gap: 16px 12px;
   }
@@ -309,17 +291,13 @@
     letter-spacing: 2px;
   }
   .valeur {
-    font: 22px/1.2 var(--mono);
+    font: 20px/1.2 var(--mono);
     color: #e8f3ff;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
   .valeur small {
     font-size: 12px;
     color: #8fb0d3;
-  }
-  .sous {
-    font: 11px var(--mono);
-    color: #6f88ad;
   }
 
   .recharges {

@@ -101,7 +101,8 @@ export function carburantAllerRetour(flotte: Flotte, planete: string, instant: n
   const aller = dureeSaut(planete, instant) ?? 0;
   const { charge_s, approche_s } = jeu.catalogue!.flottes.saut;
   const retour = dureeSaut(planete, instant + charge_s + aller + approche_s) ?? 0;
-  return carburantSaut(flotte, aller) + carburantSaut(flotte, retour);
+  // D1152 : le vol d'approche brûle aussi.
+  return carburantSaut(flotte, aller + approche_s) + carburantSaut(flotte, retour);
 }
 
 /** L'exotique d'une autre planète que `planete` dans la soute, en kg (D284). */
@@ -502,24 +503,70 @@ export function aSec(flotte: Flotte): boolean {
   return (jeu.vue?.etat.tutoriel ?? TUTO.LIBRE) >= TUTO.LIBRE && carburantUtilisable(flotte) === null;
 }
 
-/** La vitesse de route de la flotte en km/h (D671) : le plus lent, ralenti par ses dégâts et sa
- * charge jusqu'au plancher. D1129 : à sec, elle ne roule plus du tout (la vitesse montrée reste celle du plein). Sans
- * l'équipage. */
-export function vitesseRoute(flotte: Flotte): number {
+/** D1152 : la vitesse de route de chacun de ceux qui roulent ou volent (km/h, par position dans la flotte), selon sa
+ * part du chargement : la même part de sa soute pour tous, ou répartie pour que le plus lent aille le plus vite possible
+ * (`repartir`, d'abord dans les véhicules portés en soute). Comme le moteur (`vitesse_route_kmh`). */
+export function vitessesRoute(flotte: Flotte): Map<number, number> {
   const r = jeu.catalogue!.flottes.vitesse;
   const plancher = r.plancher_pct / 100;
+  const k = r.charge_pct / 100;
+  const air = flotte.vaisseaux.some(voleSeul);
+  const roulent = flotte.vaisseaux.map((v, i) => [v, i] as const).filter(([v]) => !air || voleSeul(v));
+  const fiches = roulent.map(([v, i]) => ({
+    i,
+    base: caracteristiques(v).vitesse,
+    etat: 1 - (Math.min(100, Math.max(0, v.degats_pct)) / 100) * (1 - plancher),
+    soute: souteVehicule(v),
+  }));
+  const vitesse = (f: (typeof fiches)[number], charge: number) => f.base * Math.max(plancher, f.etat * (1 - Math.min(1, Math.max(0, charge)) * k));
+  const fret = Math.max(0, soute(flotte));
   const max = souteMax(flotte);
-  const charge = max > 0 ? Math.min(1, Math.max(0, soute(flotte) / max)) : 0;
-  const facteurCharge = 1 - (charge * r.charge_pct) / 100;
-  const roulent = moteurs(flotte);
-  if (roulent.length === 0) return 0;
-  const lente = Math.min(
-    ...roulent.map((v) => {
-      const etat = 1 - (Math.min(100, Math.max(0, v.degats_pct)) / 100) * (1 - plancher);
-      return caracteristiques(v).vitesse * Math.max(plancher, etat * facteurCharge);
-    }),
-  );
-  return lente;
+  const sortie = new Map<number, number>();
+  if (!flotte.repartir || k <= 0) {
+    const charge = max > 0 ? fret / max : 0;
+    for (const f of fiches) sortie.set(f.i, vitesse(f, charge));
+    return sortie;
+  }
+  const reste = Math.max(0, fret - Math.max(0, max - fiches.reduce((t, f) => t + f.soute, 0)));
+  const peut = (f: (typeof fiches)[number], cible: number): number | null => {
+    if (cible <= f.base * plancher + 1e-12) return f.soute;
+    if (cible > f.base * f.etat + 1e-12) return null;
+    return Math.min(1, Math.max(0, (1 - cible / (f.base * f.etat)) / k)) * f.soute;
+  };
+  const possible = (cible: number) => {
+    let t = 0;
+    for (const f of fiches) {
+      const x = peut(f, cible);
+      if (x === null) return false;
+      t += x;
+    }
+    return t + 1e-9 >= reste;
+  };
+  let bas = 0;
+  let haut = Math.min(...fiches.map((f) => f.base * Math.max(plancher, f.etat)));
+  if (!possible(haut)) {
+    for (let n = 0; n < 60; n++) {
+      const m = (bas + haut) / 2;
+      if (possible(m)) bas = m;
+      else haut = m;
+    }
+    haut = bas;
+  }
+  // Chacun prend la charge qui le met à cette vitesse (les plus rapides, pas plus qu'il n'en faut).
+  let aPlacer = reste;
+  for (const f of fiches) {
+    const part = Math.min(aPlacer, peut(f, haut) ?? 0);
+    aPlacer -= part;
+    sortie.set(f.i, vitesse(f, f.soute > 0 ? part / f.soute : 0));
+  }
+  return sortie;
+}
+
+/** La vitesse de route de la flotte en km/h (D671) : le plus lent, ralenti par ses dégâts et sa charge jusqu'au plancher.
+ * D1129 : à sec, elle ne roule plus du tout (la vitesse montrée reste celle du plein). Sans l'équipage. */
+export function vitesseRoute(flotte: Flotte): number {
+  const v = [...vitessesRoute(flotte).values()];
+  return v.length === 0 ? 0 : Math.min(...v);
 }
 
 /** Ce que la flotte peut parcourir avec son carburant (D671), en km. */

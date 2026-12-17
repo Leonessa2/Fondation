@@ -3,7 +3,6 @@
   // de ses bâtiments, que Jonathan donnera. Les camps viennent du panneau d'essai.
   import { api } from '../../lib/api';
   import { heure, jeu, nomObjet, resumeStructure } from '../../lib/base.svelte';
-  import { tourellesStructure } from '../../lib/batimentsEtat';
   import ResumeCombat from './ResumeCombat.svelte';
   import { coordonnees, ecart } from '../../lib/carte';
   import { dureeJeuReel as duree, nombre, remplir } from '../../lib/format';
@@ -53,7 +52,7 @@
       <p class="essai">{t.essai}</p>
       <p class="texte">{t.role}</p>
       <!-- D1112 (Jonathan : « juste une fiche ») : son résumé de combat, comme un véhicule ; un camp ne se combat pas encore. -->
-      <ResumeCombat resume={resumeStructure('marche_noir', 1)} tourelles={tourellesStructure('marche_noir').map(nomObjet)} />
+      <ResumeCombat resume={resumeStructure('marche_noir', 1)} />
     </div>
   </section>
 

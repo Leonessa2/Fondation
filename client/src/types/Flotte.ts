@@ -35,9 +35,12 @@ saut: Saut | null,
  */
 interception: Interception | null, 
 /**
- * Le colon veut brûler le carburant de la soute pour aller plus vite (D671).
+ * D1152 (Jonathan : « une option pour répartir l'inventaire entre chaque véhicule de la flotte, pour que chaque
+ * vaisseau aille au maximum de vitesse qu'il peut, pour ne pas ralentir la flotte qui va à la vitesse du plus lent ») :
+ * le chargement se répartit pour que le plus lent aille le plus vite possible ; sinon chacun en porte la même part.
+ * (Remplace le réglage D671 « brûler le carburant pour aller plus vite », mort depuis D976.)
  */
-carburant: boolean, 
+repartir: boolean, 
 /**
  * Partie couper la route d'un pillard (D688) : où et quand elle doit le rencontrer.
  */

@@ -27,7 +27,7 @@
   import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { RESSOURCES, SIGNES } from '../../lib/icones';
-  import { ui } from '../../lib/interface.svelte';
+  import { activerConseils, ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import { avatarDe } from '../../lib/avatar';
   import { musique } from '../../lib/musique.svelte';
@@ -357,6 +357,13 @@
       {#if vue.etat.tutoriel >= TUTO.LIBRE}
         <!-- Le seul chemin vers le dossier (D86) ; il s'ouvre avec le jeu libre. -->
         <Lien vers={CHEMIN_DOSSIER} classe="btn plein bloc">{t.mon_dossier}</Lien>
+      {/if}
+      {#if vue.etat.tutoriel >= TUTO.LIBRE}
+        <!-- D1152 : les réglages du joueur : les conseils de l'Aide de camp. -->
+        <label class="reglage" title={textes.jeu.conseils.reglage_aide}>
+          <input type="checkbox" checked={ui.conseils} onchange={(e) => activerConseils(e.currentTarget.checked)} />
+          {textes.jeu.conseils.reglage}
+        </label>
       {/if}
       {#if session.infos && session.infos.environnement !== 'prod'}
         <!-- Le wiki technique de l'administration (D549), hors production. -->
@@ -1023,6 +1030,14 @@
     background: rgba(4, 10, 22, 0.97);
     border: 1px solid rgba(120, 190, 255, 0.3);
     box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7);
+  }
+  .menu .reglage {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #c9dbef;
+    cursor: pointer;
   }
   .menu .pastille {
     align-self: flex-start;

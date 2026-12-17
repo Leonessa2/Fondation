@@ -1,4 +1,4 @@
-# Questions de Code en attente de Jonathan (relevé du 16/12/2026, mis à jour après les réponses du 16/12 : D1119, D1122, D1126)
+# Questions de Code en attente de Jonathan (relevé du 16/12/2026, mis à jour après les réponses du 16/12 : D1119, D1122, D1126, et du 17/12 : D1152)
 
 Tirées de `QUESTIONS-code.md`. Les questions déjà répondues ou réglées n'y sont plus. Tout ce qui suit est codé en provisoire et rien ne bloque : une réponse sert à corriger un choix. Le détail de chaque question est dans `QUESTIONS-code.md`, sous son numéro.
 
@@ -9,9 +9,11 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 - **Q-K208 · Réparation des bastions (D1121).** Chaque point d'état coûte 1 500 plaques (la Capitale en envoie 200 / h) : ça te va ? Les autres infrastructures se réparent-elles en 6 à 9 h sans coût ? 500 plaques par jour et par joueur, bon repère ?
 - **Q-K209 · Soutien des structures (D1123).** Une prime ou du civisme pour le soutien d'un bastion ? Les soutiens défendent-ils aussi les Superviseurs contre les hordes ?
 - **Q-K210 · Chiffres de la Façonneuse (D1124).** D’où viennent les machines et les moules (enseigne ou Workers) ? Les temps des pièces ? (La coulée de 16 kg est réglée : D1148.)
-- **Q-K236 · Ce qui se déplace sans carburant (D1151).** Train, cargos des Métropoles, raids d’une autre planète, approche après un saut, Iris, remorquage ?
-- **Q-K235 · Défense par bâtiment (D1151).** Défense, points et PV par structure ou par bâtiment ?
-- **Q-K234 · Bâtiments des couvées (D1151).** Les faire grandir chacun à son tour ?
+- **Q-K241 · Cartes sur Cloudflare R2 (D1152).** Sous-domaine, et qui crée le seau et envoie les 5,5 Go ?
+- **Q-K240 · Répartir le chargement (D1152).** Active d’office ? Chargement véhicule par véhicule à la main ?
+- **Q-K239 · Carburant des hypersauts (D1152).** 60 kg / h par véhicule qui vole, approche comprise : il faut un Réservoir ou un Ravitailleur pour les longs sauts.
+- **Q-K238 · Carburant du train Logistic (D1152).** 0,5 kg par km, pris à l’Entrepôt à chaque course, ou un réservoir à lui ?
+- **Q-K237 · Conseils de l’Aide de camp (D1152).** Quelles autres situations ? Réglage par navigateur ou par compte ?
 - **Q-K233 · L’Assembleuse (D1149).** Énergie, prix, cadence, lots ; la Poubelle et la pompe bleue ; les recettes du Chantier ; le mini-jeu des bras ensuite ?
 - **Q-K232 · Lingots des améliorations (D1148).** Au moins un lingot de 16 kg dès le niveau 2 : les bons chiffres ?
 - **Q-K231 · Bâtiments de ligue en sommeil (D1146).** Rendent-ils leur place, et reviennent-ils au-delà des places ?

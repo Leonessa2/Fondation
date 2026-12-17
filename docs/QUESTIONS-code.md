@@ -410,3 +410,15 @@ Faut-il que la flotte rentre seule à la base après le dépôt ?
 **Q-K235 · 17/12/2026 · Défense par bâtiment (D1151)** — Aujourd'hui, le type de défense (Fortifiée), les points de défense et les PV sont ceux de la structure entière (base, bastion, couvée, Métropole…), pas de chacun de ses bâtiments ; seule la couvée répartit ses dégâts sur ses bâtiments. Est-ce ce que tu veux, ou chaque bâtiment doit-il avoir les siens ?
 
 **Q-K236 · 17/12/2026 · Ce qui se déplace sans carburant (D1151)** — Restent sans carburant : le train Logistic et ceux de la Capitale, les cargos des Métropoles (une course payée en TX), le raid d'un colon d'une autre planète, l'approche après un saut, le passage par l'Iris (péage) et le remorquage. Lesquels doivent en brûler ?
+
+**Réponses de Jonathan (17/12) :** Q-K234 : « fais-les grandir de manière organique, un niveau pour l'un puis un niveau pour l'autre » (D1152) ; Q-K235 : « les PV et la défense appartiennent à la structure entière » (D1152) ; Q-K236 : la Capitale, les Superviseurs et les Métropoles ne consomment pas, le train des Logistic consomme, tous les véhicules terrans consomment, les hypersauts beaucoup (D1152).
+
+**Q-K237 · 17/12/2026 · Conseils de l'Aide de camp (D1152)** — Le visiophone conseille aujourd'hui pour une flotte à sec ou enlisée et pour les points à regarder de la base. Quelles autres situations doivent avoir leur conseil (flotte attaquée, couvée qui menace, bastion qui tombe, stock plein…) ? Le réglage est gardé par le navigateur : doit-il suivre le compte (même choix sur tous les appareils) ?
+
+**Q-K238 · 17/12/2026 · Carburant du train Logistic (D1152)** — 0,5 kg par km de ligne (environ 9 fois un véhicule), pris à l'Entrepôt à chaque course, à vide comme chargé. Le bon chiffre ? Le train doit-il plutôt avoir son propre réservoir à remplir ?
+
+**Q-K239 · 17/12/2026 · Carburant des hypersauts (D1152)** — 60 kg par heure et par véhicule qui vole (20 avant), vol d'approche compris ; les véhicules en soute ne brûlent rien. Un saut de 4 h 30 aller-retour demande environ 570 kg par véhicule qui vole : plus que son réservoir de bord (500 kg), il faut l'équipement Réservoir ou un Ravitailleur. Ça te va ?
+
+**Q-K240 · 17/12/2026 · Répartir le chargement (D1152)** — La répartition est automatique (pas de chargement véhicule par véhicule) et désactivée par défaut. Doit-elle être active d'office ? Faut-il aussi pouvoir charger un véhicule précis à la main ?
+
+**Q-K241 · 17/12/2026 · Cartes sur Cloudflare R2 (D1152)** — Le code est prêt (`CARTES-R2.md`). Quel sous-domaine, et me laisses-tu créer le seau et envoyer les 5,5 Go (seulement les .webp et .vide de `k421`), ou le fais-tu toi-même ?

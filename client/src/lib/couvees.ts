@@ -34,9 +34,32 @@ export function naissanceRuche(ruche: number, vue: VueBase): number {
   return partagee ? partagee.nee_le : detruite !== undefined ? detruite + r.repousse_s : vue.etat.couvees_depuis - (ruche % n) * palier;
 }
 
+// D1152 (Q-K234) : le niveau d'une couvée est la somme de ceux de ses cinq bâtiments, qui grandissent chacun à son tour
+// (moteur : couvees::niveau_age, niveau_de, age_du_niveau).
+const NB = 5;
+/** Le plus haut niveau d'une couvée (tous ses bâtiments au dernier niveau). */
+export const niveauMaxCouvee = () => NB * Math.max(1, jeu.catalogue!.flottes.combat.niveaux);
+/** Le niveau d'une couvée de cet âge (secondes réelles). */
+export function niveauAge(age: number): number {
+  const pas = Math.floor((Math.max(0, age) * NB) / Math.max(1, jeu.catalogue!.flottes.combat.palier_s));
+  return Math.min(niveauMaxCouvee(), NB + pas);
+}
+/** Le niveau d'un bâtiment dans une couvée de ce niveau (la somme). */
+export function niveauDe(niveau: number, id: IdBatimentCouvee): number {
+  const i = Math.max(0, BATIMENTS_COUVEE.indexOf(id));
+  const pas = Math.max(0, niveau - NB);
+  return pas > i ? Math.floor((pas - 1 - i) / NB) + 2 : 1;
+}
+/** L'âge (secondes) où le bâtiment `id` atteint ce niveau. */
+export function ageDuNiveau(id: IdBatimentCouvee, niveau: number): number {
+  if (niveau <= 1) return 0;
+  const i = Math.max(0, BATIMENTS_COUVEE.indexOf(id));
+  const pas = NB * (niveau - 2) + i + 1;
+  return Math.ceil((pas * Math.max(1, jeu.catalogue!.flottes.combat.palier_s)) / NB);
+}
+
 function niveauDepuis(nee: number, instant: number): number {
-  const r = jeu.catalogue!.flottes.combat;
-  return Math.min(Math.max(1, r.niveaux), 1 + Math.floor(Math.max(0, instant - nee) / Math.max(1, r.palier_s)));
+  return niveauAge(instant - nee);
 }
 
 /** D939 : où en est la horde d'une Couveuse (0 à 1) ; inactive (`pause`), elle pond au ralenti (moteur :
@@ -48,17 +71,20 @@ export function avancementHorde(c: { detruite: boolean; depuis?: number; pause?:
   return Math.min(1, Math.max(0, (actif + lent) / Math.max(1, c.plein_s)));
 }
 
-export const placesReines = (niveau: number) => auNiveau(regles().reines_base, regles().reines_par_niveau, niveau);
-export const hordesMax = (niveau: number) => regles().hordes_base + Math.floor(Math.max(0, Math.max(1, niveau) - 1) / Math.max(1, regles().hordes_tous_les));
-export const capacite = (niveau: number) => auNiveau(regles().unites_base, regles().unites_par_niveau, niveau);
-export const aiguillons = (niveau: number) => auNiveau(regles().aiguillons_base, regles().aiguillons_par_niveau, niveau);
-export const sporuleurs = (niveau: number) => auNiveau(regles().sporuleurs_base, regles().sporuleurs_par_niveau, niveau);
+export const placesReines = (niveau: number) => auNiveau(regles().reines_base, regles().reines_par_niveau, niveauDe(niveau, 'couveuse'));
+export const hordesMax = (niveau: number) => regles().hordes_base + Math.floor((niveauDe(niveau, 'essaimoir') - 1) / Math.max(1, regles().hordes_tous_les));
+export const capacite = (niveau: number) => auNiveau(regles().unites_base, regles().unites_par_niveau, niveauDe(niveau, 'essaimoir'));
+export const aiguillons = (niveau: number) => auNiveau(regles().aiguillons_base, regles().aiguillons_par_niveau, niveauDe(niveau, 'frontiere'));
+export const sporuleurs = (niveau: number) => auNiveau(regles().sporuleurs_base, regles().sporuleurs_par_niveau, niveauDe(niveau, 'frontiere'));
+/** Le niveau de la Couveuse où s'ouvre la place de reine n° `place` (0 = la première). */
+export const niveauPlace = (place: number) =>
+  place < regles().reines_base ? 1 : 1 + Math.ceil((place + 1 - regles().reines_base) / Math.max(1, regles().reines_par_niveau));
 
 /** D1109 : les tourelles de la Frontière de la couvée n° `ruche` à ce niveau, Aiguillons puis Sporuleurs : leur genre et
  *  leur objet de tourelle (moteur : `couvees::tourelles`). */
 export function tourellesCouvee(ruche: number, niveau: number): { genre: 'aiguillon' | 'sporuleur'; objet: string }[] {
   const r = regles().tourelles;
-  const generation = niveau >= r.generation_ii_niveau ? 2 : 1;
+  const generation = niveauDe(niveau, 'frontiere') >= r.generation_ii_niveau ? 2 : 1;
   const liste: { genre: 'aiguillon' | 'sporuleur'; objet: string }[] = [];
   for (const [genre, contre, n] of [['aiguillon', 'sol', aiguillons(niveau)], ['sporuleur', 'air', sporuleurs(niveau)]] as const) {
     const familles = r.familles.filter((f) => jeu.catalogue!.flottes.tourelles.famille.some((t) => t.id === f && t.contre.includes(contre)));
@@ -71,11 +97,9 @@ export function tourellesCouvee(ruche: number, niveau: number): { genre: 'aiguil
 /** Les reines d'une couvée née à `nee`, à cet instant : une par place ouverte, la plus ancienne en premier. */
 export function reines(nee: number, instant: number): ReineCouvee[] {
   const r = regles();
-  const palier = Math.max(1, jeu.catalogue!.flottes.combat.palier_s);
   const derniere = Math.max(1, r.larves_h.length);
   return Array.from({ length: placesReines(niveauDepuis(nee, instant)) }, (_, place) => {
-    const ouverte = place < r.reines_base ? 1 : 1 + Math.ceil((place + 1 - r.reines_base) / Math.max(1, r.reines_par_niveau));
-    const nee_le = nee + palier * (ouverte - 1);
+    const nee_le = nee + ageDuNiveau('couveuse', niveauPlace(place));
     const generation = Math.min(derniere, 1 + Math.floor(Math.max(0, instant - nee_le) / Math.max(1, r.generation_s)));
     return { place, nee_le, generation, larves_h: r.larves_h[generation - 1] ?? 0 };
   });
@@ -120,14 +144,15 @@ export function degats(sante: number): Record<IdBatimentCouvee, number> {
 /** Ce que produit la couvée par heure réelle : larves, biomasse, ce que peut le Bassin génétique, les unités. */
 export function production(nee: number, sante: number, instant: number) {
   const r = regles();
-  const plus = Math.max(0, niveauDepuis(nee, instant) - 1);
+  const niveau = niveauDepuis(nee, instant);
+  const plus = (id: IdBatimentCouvee) => niveauDe(niveau, id) - 1;
   const d = degats(sante);
   const marche = (id: IdBatimentCouvee) => 1 - d[id] / 100;
   const larves_h = reines(nee, instant).reduce((s, q) => s + q.larves_h, 0) * marche('couveuse');
-  const biomasse_h = (r.biomasse_base_h + r.biomasse_par_niveau_h * plus) * marche('extracteur');
-  const bassin_h = (r.bassin_base_h + r.bassin_par_niveau_h * plus) * marche('bassin');
+  const biomasse_h = (r.biomasse_base_h + r.biomasse_par_niveau_h * plus('extracteur')) * marche('extracteur');
+  const bassin_h = (r.bassin_base_h + r.bassin_par_niveau_h * plus('bassin')) * marche('bassin');
   const unites_h = Math.max(0, Math.min(larves_h, biomasse_h / Math.max(0.01, r.biomasse_par_unite), bassin_h));
-  return { larves_h, biomasse_h, bassin_h, unites_h, bassin_intact: r.bassin_base_h + r.bassin_par_niveau_h * plus };
+  return { larves_h, biomasse_h, bassin_h, unites_h, bassin_intact: r.bassin_base_h + r.bassin_par_niveau_h * plus('bassin') };
 }
 
 /** Les barres de chaque bâtiment ; le Bassin génétique fonctionne selon ce qu'il fait de ce qu'il pourrait faire intact. */

@@ -53,10 +53,25 @@ pub async fn en_tetes(State(etat): State<Etat>, requete: Request, suite: Next) -
     poser(header::CACHE_CONTROL, cache);
     // D1124 : le montage d'une ligne de la Façonneuse s'ouvre lui aussi dans un cadre du jeu.
     let cadre = chemin.starts_with("/combat/") || chemin.starts_with("/faconneuse/");
-    poser(
-        header::CONTENT_SECURITY_POLICY,
-        if cadre { CSP_CADRE } else { CSP },
-    );
+    // D1152 : les cartes hébergées ailleurs (`CARTES_ADRESSE`) : le navigateur peut y prendre images et manifeste.
+    let csp = if cadre { CSP_CADRE } else { CSP };
+    let csp = match etat.config.cartes_adresse.as_deref() {
+        Some(adresse) if !cadre => {
+            let origine = crate::config::origine(adresse);
+            HeaderValue::from_str(
+                &csp.replace(
+                    "img-src 'self' data:",
+                    &format!("img-src 'self' data: {origine}"),
+                )
+                .replace(
+                    "connect-src 'self'",
+                    &format!("connect-src 'self' {origine}"),
+                ),
+            )
+            .unwrap_or(HeaderValue::from_static(csp))
+        }
+        _ => HeaderValue::from_static(csp),
+    };
     poser(header::X_CONTENT_TYPE_OPTIONS, "nosniff");
     poser(
         header::X_FRAME_OPTIONS,
@@ -75,6 +90,7 @@ pub async fn en_tetes(State(etat): State<Etat>, requete: Request, suite: Next) -
         // L'adresse de test ne doit pas apparaître dans les moteurs de recherche.
         poser(HeaderName::from_static("x-robots-tag"), "noindex, nofollow");
     }
+    en_tetes.insert(header::CONTENT_SECURITY_POLICY, csp);
     reponse
 }
 

@@ -352,10 +352,11 @@
       <b>points de défense</b> (chacun vaut {nombre(c.flottes.combat.blindage_point_chassis)} de blindage, comme ceux d'un
       châssis), une <b>santé</b> (en véhicules de référence de {nombre(c.flottes.combat.pv_reference)} PV) et des
       <b>tourelles</b>, qui font sa puissance. Ses points et sa santé montent avec son <b>niveau</b> : la somme des niveaux
-      de ses bâtiments (la colonie : ceux du colon ; la couvée : ses cinq bâtiments, chacun de 1 à 5, donc 5 à 25, D1151 ; un bastion, un
+      de ses bâtiments (la colonie : ceux du colon ; la couvée : ses cinq bâtiments, chacun de 1 à 5, donc 5 à 25, D1151, qui grandissent à tour de rôle, D1152 ; un bastion, un
       Superviseur avec son Radar, une Métropole et la Capitale : leurs bâtiments d'État dans leur région ou leur ville, au combat
       comme sur leur page, D1151). Toutes, terranes ou zergs, ont le même modèle : le type de défense Fortifiée, des points de
-      défense et des PV. La hiérarchie : Capitale &gt;
+      défense et des PV, ceux de la structure entière (pas de chaque bâtiment, D1152). Sa fiche ne garde que l’essentiel : une
+      attaque, ou « Mixte » s’il y en a plusieurs (le détail au survol). La hiérarchie : Capitale &gt;
       Métropole &gt; bastion = couvée &gt; Superviseur &gt; colonie &gt; marché noir. D1125 : pas de plafond par attaque, chacune perd ce que le combat lui ôte, mais
       leur santé est telle qu'une flotte forte (8 Cuirassés) n'ôte qu'environ 10 % d'un Superviseur, 5 % d'une Métropole,
       3 % de la Capitale : il faut l'attaque commune de plusieurs colons. La couvée garde ses blessures d'un colon à l'autre ;
@@ -531,10 +532,14 @@
     <p class="note">
       <b>Carburant, Réservoir et Cuve</b> (D976) : une flotte consomme du carburant pour rouler,
       {nombre(c.flottes.vitesse.carburant[0]?.kg_km ?? 0, 3)} kg par km et par véhicule qui roule ou vole (D1151 : seuls les véhicules ; une
-      escouade de Prédaciens marche, et le saut ne compte que ceux qui volent) ; il se brûle au départ
+      escouade de Prédaciens marche, et le saut ne compte que ceux qui volent) ; il se brûle au départ. Tous les véhicules terrans en
+      brûlent (D1152) : le saut vers une autre planète {nombre(c.flottes.saut.carburant_kg_h)} kg par heure et par véhicule qui vole, vol
+      d’approche compris ; le train d’un Logistic {nombre(c.ligues.train.carburant_kg_km, 2)} kg par km de ligne, pris à l’Entrepôt à chaque course.
+      Les convois de la Capitale, des Superviseurs et des Métropoles n’en brûlent pas
       (ce qui n'est pas parcouru revient à l'arrêt). <b>À sec</b> (D1129), elle ne bouge plus : sans assez de carburant pour tout le trajet, elle ne
       part pas ; elle agit encore là où elle est. On lui fait le plein (la Cuve de la base, ou en Métropole directement dans son
-      Réservoir), ou on la fait remorquer jusqu'à la base ({nombre(c.flottes.regles.remorquage_tx)} TX) : remorquée à sec, son
+      Réservoir), ou on la fait remorquer jusqu'à la base ({nombre(c.flottes.regles.remorquage_tx)} TX) : la page de la flotte n’a pas de bouton
+      pour cela (D1152) ; à sec ou enlisée, c’est l’Aide de camp qui le propose dans le visiophone. Remorquée à sec, son
       colon gagne le haut fait Galérien. Rien ne se brûle pendant la prise en main. Les liquides (eau, carburant) d'une flotte sont dans
       son <b>Réservoir</b>, pas dans la soute : chaque châssis a un réservoir de bord (500 kg ; le Ravitailleur 4 000 kg), et
       l'équipement Réservoir (AstroCasse) en ajoute {nombre(c.flottes.equipement.find((e) => e.id === 'veh_reservoir')?.reservoir_kg ?? 0)}.
@@ -640,7 +645,8 @@
     <p class="note">
       <b>L’Essaim</b> (D842) : cinq classes, chacune une unité au sol et une qui vole. Au <b>corps à corps</b>, une unité ne frappe que
       ce qui est à sa hauteur ; à <b>distance</b>, le sol et les airs. Le <b>Kamikaze</b> explose en touchant sa cible. Une couvée
-      grandit d’un niveau tous les {dureeJeuReel(c.flottes.combat.palier_s)} : les unités arrivent à partir du niveau indiqué.
+      grandit : chacun de ses bâtiments prend un niveau tous les {dureeJeuReel(c.flottes.combat.palier_s)}, à tour de rôle (D1152) ; sa horde
+      suit le niveau de son Essaimoir : les unités arrivent à partir du niveau indiqué.
     </p>
     <p class="note">
       Une unité de l’Essaim meurt quand son état tombe à 0 %, comme une unité terrane (D1115). Les hordes viennent des couvées (voir
@@ -865,8 +871,14 @@
       Métropole (D914) : ni « En acheter chez… », ni « Vendre à… », ni « Aller à la Métropole ».
       <b>Partout</b> (D1151) : aucun emplacement libre ne se clique (robots, personnel, baies, Spatioport, outils de la Centrale) ;
       on agit toujours par un bouton ou un objet, qui ouvre le visiophone avec ce qu’on peut faire. Une flotte se forme par la fiche
-      du véhicule (au Spatioport ou sur la page d’une flotte) : « Former la flotte » ou « Ajouter à la flotte ». Le visiophone posé
-      sur une carte ou un bâtiment se replie ; ailleurs il tient sa place, et la page ne change jamais de largeur.
+      du véhicule (au Spatioport ou sur la page d’une flotte) : « Former la flotte » ou « Ajouter à la flotte ». Le visiophone vient
+      toujours par-dessus la page (D1152) : l’ouvrir ou le replier ne déplace rien, même en 1024 × 768.
+      <b>Conseils de l’Aide de camp</b> (D1152) : une flotte à sec ou enlisée, un bâtiment en peine : l’Aide de camp le dit dans le
+      visiophone, avec les solutions en boutons (remorquer, voir la flotte, aller au bâtiment) ; le visiophone se rouvre pour un nouveau
+      problème de flotte. Le joueur les coupe dans le menu de son compte (« Conseils de l’Aide de camp »).
+      <b>Composition d’une flotte</b> (D1152) : un tableau par modèle (l’image une fois), avec l’état, la vitesse, la puissance et le poids de
+      chaque véhicule ; le plus lent est marqué. « Répartir le chargement » partage la soute pour que chacun aille aussi vite que possible :
+      la flotte roule à la vitesse du plus lent.
       Chaque ligne enchaîne trois étages (D905) : les <b>pompes</b> donnent l’eau (m³/h) ; les <b>chaudières</b> en chauffent au plus
       leur capacité (le surplus d’eau ne leur sert à rien), en brûlant du combustible pour chaque m³, et en font de la vapeur
       ({c.centrale.generation.map((g) => nombre(g.vapeur_par_m3, 1)).join(' / ')} t par m³) ; les <b>turbines</b> se partagent la vapeur
@@ -1331,8 +1343,8 @@
       bastions) ; ses <b>Remparts</b>, comme ceux des Métropoles, accélèrent la réparation après un sabotage (ville par ville).
       Métropoles : le <b>Port des cargos</b> (un par Métropole) baisse les frais de port des cargos (ventes, achats,
       livraisons), en plus de ta ligue ; c’est celui de la Métropole la plus proche de ta base qui compte. <b>Essaim</b> : une couvée a ses Bâtiments-Couvée (Extracteur, Couveuse, Bassin
-      génétique, Essaimoir, Frontière, D903) ; le niveau de la couvée est la somme des leurs (D1151) ; eux grandissent tout seuls, un niveau tous les
-      {nombre(c.flottes.combat.palier_s / 86400)} jours, sans projet de personne. Un clic sur une couvée (carte, page d’un bastion)
+      génétique, Essaimoir, Frontière, D903) ; le niveau de la couvée est la somme des leurs (D1151) ; eux grandissent tout seuls, chacun à son
+      tour (D1152), un niveau tous les {nombre(c.flottes.combat.palier_s / 86400)} jours chacun, sans projet de personne. Un clic sur une couvée (carte, page d’un bastion)
       ouvre sa page. Chiffres provisoires.
     </p>
     <p class="note">

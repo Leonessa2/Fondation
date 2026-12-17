@@ -604,9 +604,12 @@ pub struct Flotte {
     /// La dernière interception subie (D599) : gardée jusqu'au saut suivant, pour la montrer.
     #[serde(default)]
     pub interception: Option<Interception>,
-    /// Le colon veut brûler le carburant de la soute pour aller plus vite (D671).
+    /// D1152 (Jonathan : « une option pour répartir l'inventaire entre chaque véhicule de la flotte, pour que chaque
+    /// vaisseau aille au maximum de vitesse qu'il peut, pour ne pas ralentir la flotte qui va à la vitesse du plus lent ») :
+    /// le chargement se répartit pour que le plus lent aille le plus vite possible ; sinon chacun en porte la même part.
+    /// (Remplace le réglage D671 « brûler le carburant pour aller plus vite », mort depuis D976.)
     #[serde(default)]
-    pub carburant: bool,
+    pub repartir: bool,
     /// Partie couper la route d'un pillard (D688) : où et quand elle doit le rencontrer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -742,7 +745,7 @@ impl Flotte {
             mission: None,
             saut: None,
             interception: None,
-            carburant: false,
+            repartir: false,
             poursuite: None,
             couverture: None,
             embuscade: None,
@@ -998,31 +1001,90 @@ impl Flotte {
         if tutoriel < TUTO_LIBRE {
             return d.flottes.regles.vitesse_tutoriel_u_s;
         }
+        // D831 : des km/h de jeu, le temps du jeu va JEU_PAR_REEL fois plus vite.
+        self.vitesse_route_kmh(d) * crate::calendrier::JEU_PAR_REEL
+            / d.flottes.regles.km_par_u
+            / 3600.0
+    }
+
+    /// La vitesse de route de la flotte (km/h de jeu) : celle du plus lent de ceux qui roulent ou volent. D671 : les
+    /// dégâts et la charge ralentissent, jusqu'au plancher. D1152 : chacun porte sa part du chargement (les liquides sont
+    /// au Réservoir, D976) : la même part de sa soute pour tous, ou, si le colon le demande (`repartir`), d'abord dans les
+    /// véhicules portés en soute, puis répartie pour que le plus lent aille le plus vite possible.
+    pub fn vitesse_route_kmh(&self, d: &Donnees) -> f64 {
         let vole = |v: &&Vaisseau| v.vole(d);
         let aerienne = self.vaisseaux.iter().any(|v| vole(&v));
-        // D671 : les dégâts et la charge ralentissent, jusqu'au plancher.
         let r = &d.flottes.vitesse;
         let plancher = r.plancher_pct / 100.0;
-        let max = self.soute_max_kg(d);
-        // D976 : les liquides sont au Réservoir, pas dans la soute.
-        let charge = if max > 0.0 {
-            (self.fret_kg(d) / max).clamp(0.0, 1.0)
-        } else {
-            0.0
-        };
-        let facteur_charge = 1.0 - charge * r.charge_pct / 100.0;
-        self.vaisseaux
+        let k = r.charge_pct / 100.0;
+        let roulent: Vec<&Vaisseau> = self
+            .vaisseaux
             .iter()
             .filter(|v| !aerienne || vole(v))
+            .collect();
+        if roulent.is_empty() {
+            return 0.0;
+        }
+        // Pour chacun : sa vitesse de type, son état et sa soute.
+        let fiches: Vec<(f64, f64, f64)> = roulent
+            .iter()
             .map(|v| {
                 let etat = 1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0 * (1.0 - plancher);
-                let facteur = (etat * facteur_charge).max(plancher);
-                // D831 : des km/h de jeu, le temps du jeu va JEU_PAR_REEL fois plus vite.
-                v.vitesse_kmh(d) * facteur * crate::calendrier::JEU_PAR_REEL
-                    / d.flottes.regles.km_par_u
-                    / 3600.0
+                (v.vitesse_kmh(d), etat, v.soute_max_kg(d))
             })
-            .fold(f64::INFINITY, f64::min)
+            .collect();
+        let vitesse = |(base, etat, _): (f64, f64, f64), charge: f64| {
+            base * (etat * (1.0 - charge.clamp(0.0, 1.0) * k)).max(plancher)
+        };
+        let fret = self.fret_kg(d).max(0.0);
+        let max = self.soute_max_kg(d);
+        if !self.repartir || k <= 0.0 {
+            let charge = if max > 0.0 { fret / max } else { 0.0 };
+            return fiches
+                .iter()
+                .map(|&f| vitesse(f, charge))
+                .fold(f64::INFINITY, f64::min);
+        }
+        // Les véhicules portés en soute prennent d'abord ce qu'ils peuvent : ils ne ralentissent personne.
+        let portes: f64 = max - fiches.iter().map(|f| f.2).sum::<f64>();
+        let reste = (fret - portes.max(0.0)).max(0.0);
+        // La charge que peut prendre un véhicule pour aller au moins à `cible` (None : il n'y arrive pas, même vide).
+        let peut = |(base, etat, soute): (f64, f64, f64), cible: f64| -> Option<f64> {
+            if cible <= base * plancher + 1e-12 {
+                return Some(soute);
+            }
+            if cible > base * etat + 1e-12 {
+                return None;
+            }
+            let c = ((1.0 - cible / (base * etat)) / k).clamp(0.0, 1.0);
+            Some(c * soute)
+        };
+        let possible = |cible: f64| {
+            fiches
+                .iter()
+                .map(|&f| peut(f, cible))
+                .try_fold(0.0, |t, x| x.map(|x| t + x))
+                .is_some_and(|t| t + 1e-9 >= reste)
+        };
+        let (mut bas, mut haut) = (
+            0.0,
+            fiches
+                .iter()
+                .map(|&(b, e, _)| b * e.max(plancher))
+                .fold(f64::INFINITY, f64::min),
+        );
+        if possible(haut) {
+            return haut;
+        }
+        for _ in 0..60 {
+            let milieu = (bas + haut) / 2.0;
+            if possible(milieu) {
+                bas = milieu;
+            } else {
+                haut = milieu;
+            }
+        }
+        bas
     }
 
     /// Ceux qui roulent ou volent (les autres voyagent en soute). D1151 : une unité (les Prédaciens) marche, sans

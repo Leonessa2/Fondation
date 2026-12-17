@@ -249,7 +249,9 @@ pub fn garder(d: &Donnees, etat: &mut EtatBase, mut combat: Combat, camp: Camp) 
 /// Les forces d'une couvée de ce niveau : sa horde grandit avec lui (D654).
 pub fn horde(d: &Donnees, niveau: usize) -> Vec<(String, usize)> {
     let r = &d.flottes.combat;
-    let niveau = niveau.clamp(1, r.niveaux.max(1));
+    // D1152 : la horde suit le niveau de l'Essaimoir de la couvée.
+    let niveau =
+        crate::couvees::niveau_de(niveau, crate::couvees::ESSAIMOIR).clamp(1, r.niveaux.max(1));
     r.essaim
         .iter()
         .map(|g| (g.genre.clone(), g.nombre_au(niveau)))
@@ -257,7 +259,7 @@ pub fn horde(d: &Donnees, niveau: usize) -> Vec<(String, usize)> {
         .collect()
 }
 
-/// Le niveau d'une couvée de l'Essaim à cet instant (D654, D674), de 1 à `niveaux` : elle grandit
+/// Le niveau d'une couvée de l'Essaim à cet instant (D654, D674 ; D1152 : la somme de ceux de ses bâtiments) : elle grandit
 /// d'un niveau tous les `palier_s` depuis sa naissance. Détruite par ce colon, elle renaît jeune à
 /// sa repousse ; sinon elle a déjà un âge à l'arrivée du colon (les anciennes et les jeunes se
 /// mêlent sur la carte).
@@ -271,8 +273,7 @@ pub fn niveau_ruche(d: &Donnees, etat: &EtatBase, ruche: usize, instant: i64) ->
         (None, Some(&t)) => t + r.repousse_s,
         (None, None) => etat.couvees_depuis - (ruche % n) as i64 * palier,
     };
-    let age = (instant - naissance).max(0);
-    (1 + (age / palier) as usize).min(n)
+    crate::couvees::niveau_age(d, instant - naissance)
 }
 
 /// Les véhicules qui combattent : encore debout, avec de quoi tirer (D841 : aériens compris ; leurs
@@ -1592,10 +1593,12 @@ mod tests {
         assert_eq!(vise("cra_aile"), [Contre::Sol, Contre::Air]);
         assert!(profil_essaim(d, "vermine").vole && profil_essaim(d, "vermine").kamikaze);
         // Des chancres dès le niveau 2 : chacun qui touche tombe aussitôt.
-        assert!(horde(d, 1).iter().all(|(g, _)| g != "chancre"));
+        assert!(horde(d, crate::couvees::niveau_min())
+            .iter()
+            .all(|(g, _)| g != "chancre"));
         let mut explosions = 0;
         for k in 0..10 {
-            let c = jouer(d, &flotte(3, 2), 0, 0, 2, 1.0, 1, 1_000 + k * 7919);
+            let c = jouer(d, &flotte(3, 2), 0, 0, 10, 1.0, 1, 1_000 + k * 7919);
             for (i, salve) in c.salves.iter().enumerate() {
                 for tir in salve
                     .iter()
@@ -2539,20 +2542,31 @@ mod tests {
         let niveaux: Vec<usize> = (0..r.niveaux)
             .map(|k| niveau_ruche(d, &etat, k, 1_000_000))
             .collect();
-        assert_eq!(niveaux.iter().min(), Some(&1));
-        assert_eq!(niveaux.iter().max(), Some(&r.niveaux));
-        // Un palier plus tard, la jeune a pris un niveau ; la plus vieille reste au sommet.
+        assert_eq!(niveaux.iter().min(), Some(&crate::couvees::niveau_min()));
+        assert_eq!(niveaux.iter().max(), Some(&crate::couvees::niveau_max(d)));
+        // Un palier plus tard, chaque bâtiment de la jeune a pris un niveau (D1152 : à tour de rôle) ; la plus vieille
+        // reste au sommet.
         let plus_tard = 1_000_000 + r.palier_s;
-        assert_eq!(niveau_ruche(d, &etat, 0, plus_tard), 2);
-        assert_eq!(niveau_ruche(d, &etat, r.niveaux - 1, plus_tard), r.niveaux);
+        assert_eq!(
+            niveau_ruche(d, &etat, 0, plus_tard),
+            crate::couvees::niveau_min() * 2
+        );
+        assert_eq!(
+            niveau_ruche(d, &etat, 0, 1_000_000 + r.palier_s / 5),
+            crate::couvees::niveau_min() + 1
+        );
+        assert_eq!(
+            niveau_ruche(d, &etat, r.niveaux - 1, plus_tard),
+            crate::couvees::niveau_max(d)
+        );
         // Sa horde grossit avec le niveau.
         let total = |n| horde(d, n).iter().map(|(_, k)| k).sum::<usize>();
-        assert!(total(r.niveaux) > total(1));
+        assert!(total(crate::couvees::niveau_max(d)) > total(crate::couvees::niveau_min()));
         // Détruite, elle renaît au niveau 1 à sa repousse.
         etat.ruches_detruites.insert(r.niveaux - 1, plus_tard);
         assert_eq!(
             niveau_ruche(d, &etat, r.niveaux - 1, plus_tard + r.repousse_s),
-            1
+            crate::couvees::niveau_min()
         );
     }
 

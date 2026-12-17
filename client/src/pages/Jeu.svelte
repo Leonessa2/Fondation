@@ -5,6 +5,7 @@
   import { agir, fermerBase, jeu, ouvrirBase } from '../lib/base.svelte';
   import { CHEMIN_ADMIN, sujetDe, type Lieu } from '../lib/ecrans';
   import Lien from '../lib/Lien.svelte';
+  import { conseils } from '../lib/conseils';
   import { fermerSession } from '../lib/etat.svelte';
   import { IMAGES } from '../lib/images';
   import { replierColonne, selectionner, suivreLien, ui } from '../lib/interface.svelte';
@@ -259,12 +260,15 @@
   const pageBatiment = $derived(lieu.vue === 'composant');
   // D566 : la colonne du visiophone se replie sur le bord droit, une fois la prise en main finie (c'est elle qui la guide).
   // Elle se rouvre d'elle-même quand quelque chose doit s'y afficher : une fiche, une offre, une annonce, un appel.
-  // Posée sur le décor (cartes, Métropole, Capitale, bâtiments), la colonne passe par-dessus la page : la replier ne
-  // change pas la largeur de la page. Ailleurs, elle tient sa place et ne se replie pas : la page ne bouge jamais.
-  const dessus = $derived(
+  // D1152 (Jonathan : « le visiophone doit venir par-dessus les éléments de la page, sinon les petites résolutions n'ont pas
+  // une expérience de jeu qualitative ») : sur toutes les pages, la colonne passe par-dessus la page. Une fois la prise en
+  // main finie, la page ne lui garde que la bande de l'onglet repliée (66 px) : ouvrir ou fermer le visiophone, ou y
+  // ouvrir une fiche, ne déplace plus rien. Pendant la prise en main, il reste ouvert et la page lui garde sa place.
+  const dessus = true;
+  const decor = $derived(
     lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface' || lieu.vue === 'metropole' || lieu.vue === 'capitale' || pageBatiment,
   );
-  const repliable = $derived(!guide && dessus);
+  const repliable = $derived(!guide);
   const colonneCachee = $derived(repliable && ui.colonneRepliee);
   const demandeVisio = $derived(
     ui.selection !== null || ui.offre !== null || ui.mission !== null || visio.file.length > 0,
@@ -272,6 +276,15 @@
   const replier = $derived(repliable ? () => replierColonne(true) : undefined);
   $effect(() => {
     if (demandeVisio) untrack(() => replierColonne(false));
+  });
+  // D1152 : un nouveau conseil de l'Aide de camp (une flotte à sec ou enlisée…) rouvre le visiophone, une fois.
+  const conseilsVus = new Set<string>();
+  $effect(() => {
+    const vue = jeu.vue;
+    if (!ui.conseils || !vue) return;
+    const nouveaux = conseils(vue).filter((c) => !conseilsVus.has(c.id) && !c.id.startsWith('base:'));
+    for (const c of nouveaux) conseilsVus.add(c.id);
+    if (nouveaux.length > 0) untrack(() => replierColonne(false));
   });
 </script>
 
@@ -309,7 +322,7 @@
     {@const vue = jeu.vue}
     <BarreHaut {moi} {vue} {lieu} {quitter} />
 
-    <div class="corps" style:--haut-visio="{hautVisio}px" style:--place-visio={colonneCachee ? '66px' : null}>
+    <div class="corps" style:--haut-visio={repliable ? '0px' : `${hautVisio}px`} style:--place-visio={repliable ? '66px' : null}>
       {#if !ui.etroit}
         {#if radioOuverte}<Radio {vue} />{/if}
         <Rail {lieu} {vue} />
@@ -317,6 +330,7 @@
 
       <main class:page={lieu.vue !== 'planete' && lieu.vue !== 'espace' && lieu.vue !== 'galaxie' && lieu.vue !== 'surface' && (lieu.vue !== 'composant' || ui.etroit)} class:carte={lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface'}
         class:rue={!ui.etroit && (lieu.vue === 'metropole' || (lieu.vue === 'capitale' && !lieu.service) || pageBatiment)}
+        class:sous-visio={!ui.etroit && !decor}
       >
         {#if lieu.vue === 'composant'}
           {#if ui.etroit}
@@ -514,6 +528,10 @@
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+  /* D1152 : les autres pages laissent à droite la place du visiophone replié (ou ouvert, pendant la prise en main). */
+  main.sous-visio {
+    padding-right: var(--place-visio, 286px);
   }
   /* La carte prend toute la largeur : le visiophone est posé dessus (maquette Planete). */
   main.carte {

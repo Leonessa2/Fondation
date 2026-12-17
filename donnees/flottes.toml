@@ -38,9 +38,11 @@ croissance_recharge = 1.5
 # est le cycle au temps 0). Il faut une flotte qui vole (les terrestres en soute), et du carburant
 # dans sa soute : carburant_kg_h par vaisseau et par heure de saut, payé au départ.
 # PROVISOIRE (Q-K39) : tous ces chiffres.
+# D1152 (Jonathan, 17/12, Q-K236 : « les hypersauts consomment beaucoup de carburant ») : 60 kg par heure et par
+# véhicule qui vole (20 avant), vol d'approche compris. PROVISOIRE (Q-K239).
 [saut]
 charge_s = 120
-carburant_kg_h = 20.0
+carburant_kg_h = 60.0
 # Arrivé en orbite, l'étranger se pose au hasard sur la planète (D852) et vole encore jusqu'à la
 # Métropole : c'est là que les bots de la planète peuvent l'intercepter (D284, D599).
 approche_s = 1800

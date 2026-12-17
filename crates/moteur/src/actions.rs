@@ -358,9 +358,9 @@ pub enum Action {
     EnleverDechets {
         flotte: Option<usize>,
     },
-    /// Brûler ou non le carburant de la soute pour aller plus vite (D671). En route, la flotte repart
-    /// du point où elle est.
-    Carburant {
+    /// D1152 : répartir le chargement de la flotte pour que le plus lent aille le plus vite possible (remplace le réglage
+    /// D671 du carburant). En route, la flotte repart du point où elle est, à sa nouvelle vitesse.
+    RepartirChargement {
         flotte: usize,
         actif: bool,
     },
@@ -892,6 +892,8 @@ pub enum Refus {
     TrainAbsent,
     /// D945 : le train est en route ; il faut attendre qu'il ait fini ses courses.
     TrainOccupe,
+    /// D1152 : pas assez de carburant à l'Entrepôt pour la course du train.
+    TrainASec,
     /// D945 : cet envoi n'est plus à la bourse (pris, annulé, ou fini par les Superviseurs).
     EnvoiParti,
     /// D945 : cet envoi n'est pas encore arrivé en gare.
@@ -2635,12 +2637,14 @@ fn appliquer(
             // Puis le vol depuis le point où elle se pose jusqu'à la Métropole (D852).
             let arrivee = maintenant + d.flottes.saut.charge_s + duree + d.flottes.saut.approche_s;
             let retour = choisie.carburant_saut_kg(d, destination.duree_s(arrivee));
+            // D1152 (Q-K236 : « tous les véhicules terrans consomment du carburant ») : le vol d'approche aussi.
+            let aller = duree + d.flottes.saut.approche_s;
             if choisie.soute.get("carburant").copied().unwrap_or(0.0) + EPSILON
-                < choisie.carburant_saut_kg(d, duree) + retour
+                < choisie.carburant_saut_kg(d, aller) + retour
             {
                 return Err(Refus::CarburantInsuffisant);
             }
-            bruler_carburant(d, choisie, duree)?;
+            bruler_carburant(d, choisie, aller)?;
             // D852 : elle se pose au hasard sur la planète (toujours au même point pour ce départ).
             let atterrissage = flottes::point_d_arrivee(d, ville, maintenant, *flotte)
                 .ok_or(Refus::DemandeInvalide)?;
@@ -2678,10 +2682,10 @@ fn appliquer(
             quantite,
         } => crate::marche_noir::acheter(d, etat, *flotte, camp, objet, *quantite, maintenant),
         Action::DenoncerCamp { camp } => crate::marche_noir::denoncer(d, etat, camp, maintenant),
-        Action::Carburant { flotte, actif } => {
+        Action::RepartirChargement { flotte, actif } => {
             let rang = *flotte;
             let f = etat.flottes.get_mut(rang).ok_or(Refus::DemandeInvalide)?;
-            f.carburant = *actif;
+            f.repartir = *actif;
             let en_route = f.saut.is_none()
                 && f.trajet
                     .as_ref()
@@ -5024,6 +5028,42 @@ mod tests {
         assert!(etat.flottes[n].est_a(d, etat.position(d)));
     }
 
+    /// D1152 : répartir le chargement fait aller la flotte à la vitesse de son plus lent la plus haute possible : un
+    /// véhicule abîmé porte moins, un neuf davantage ; deux véhicules pareils vont aussi vite dans les deux cas.
+    #[test]
+    fn repartir_le_chargement_accelere_la_flotte() {
+        let d = donnees();
+        let mut etat = base();
+        etat.tutoriel = TUTO_LIBRE;
+        let mut flotte = Flotte::vide(etat.position(d));
+        flotte.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
+        flotte.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
+        let max = flotte.soute_max_kg(d);
+        flotte.soute.insert("minerai_brut".into(), max * 0.5);
+        etat.flottes.push(flotte);
+        let n = etat.flottes.len() - 1;
+        let v = |e: &EtatBase| e.flottes[n].vitesse_route_kmh(d);
+        let pareil = v(&etat);
+        jouer(
+            &mut etat,
+            &Action::RepartirChargement {
+                flotte: n,
+                actif: true,
+            },
+            T0,
+        )
+        .unwrap();
+        assert!((v(&etat) - pareil).abs() < 1e-6, "{} {pareil}", v(&etat));
+        etat.flottes[n].vaisseaux[1].degats_pct = 60.0;
+        let reparti = v(&etat);
+        etat.flottes[n].repartir = false;
+        let a_parts_egales = v(&etat);
+        assert!(
+            reparti > a_parts_egales + 1e-6,
+            "{reparti} {a_parts_egales}"
+        );
+    }
+
     /// D1151 : seuls les véhicules terrans brûlent du carburant : une escouade de Prédaciens marche, réservoir vide ; un
     /// trajet recalculé en route compte le carburant pris pour l'ancien (un réservoir juste assez plein suffit).
     #[test]
@@ -5459,13 +5499,13 @@ mod tests {
             jouer(&mut etat, &sauter("salinor"), T0),
             Err(Refus::HorsDePortee)
         );
-        // Une heure de saut au moins dans chaque sens : 39 kg ne suffisent pas pour revenir.
+        // Une heure de saut au moins dans chaque sens (et le vol d'approche) : 39 kg ne suffisent pas.
         etat.flottes[n].soute.insert("carburant".into(), 39.0);
         assert_eq!(
             jouer(&mut etat, &sauter("cendrelune"), T0),
             Err(Refus::CarburantInsuffisant)
         );
-        etat.flottes[n].soute.insert("carburant".into(), 200.0);
+        etat.flottes[n].soute.insert("carburant".into(), 450.0);
         jouer(&mut etat, &sauter("cendrelune"), T0).unwrap();
         // 100 kg de téidite, pas de canon : 20 + 10 × 0,1 = 21 % de risque (D599), si les Superviseurs la
         // repèrent pendant l'approche (D844). Ici, on passe.
@@ -5512,8 +5552,11 @@ mod tests {
         etat.flottes[n].saut.as_mut().unwrap().risque_pct = 0.0;
         let duree = saut.arrivee - T0 - d.flottes.saut.charge_s - d.flottes.saut.approche_s;
         assert!((3600..=3 * 3600).contains(&duree), "{duree}");
-        let brule = (20.0 * duree as f64 / 3600.0).ceil();
-        assert_eq!(etat.flottes[n].soute["carburant"], 200.0 - brule);
+        // D1152 : le saut et le vol d'approche.
+        let brule = (d.flottes.saut.carburant_kg_h * (duree + d.flottes.saut.approche_s) as f64
+            / 3600.0)
+            .ceil();
+        assert_eq!(etat.flottes[n].soute["carburant"], 450.0 - brule);
         // En plein saut : ni vente, ni déplacement, ni déchargement à la base.
         let vendre = Action::VendreEscale { flotte: n };
         assert_eq!(jouer(&mut etat, &vendre, T0 + 60), Err(Refus::PasSurPlace));
@@ -5559,7 +5602,7 @@ mod tests {
         let mut furtif = Flotte::vide(ici);
         furtif.vaisseaux.push(Vaisseau::d_usine(d, "furtif"));
         furtif.soute.insert("teidite".into(), 10.0);
-        furtif.soute.insert("carburant".into(), 200.0);
+        furtif.soute.insert("carburant".into(), 800.0);
         etat.flottes[n] = furtif;
         jouer(&mut etat, &sauter("givremont"), retour.arrivee).unwrap();
         let saut = etat.flottes[n].saut.clone().unwrap();
@@ -5585,7 +5628,7 @@ mod tests {
         let mut flotte = Flotte::vide(ici);
         flotte.vaisseaux.push(Vaisseau::d_usine(d, "chasseur"));
         flotte.soute.insert("teidite".into(), 3000.0);
-        flotte.soute.insert("carburant".into(), 200.0);
+        flotte.soute.insert("carburant".into(), 1000.0);
         // 3 t : 20 + 30 = 50 % ; 7 t : plafond de 80 %.
         assert!((flotte.risque_interception(d, "aliare") - 50.0).abs() < 1e-9);
         flotte.soute.insert("teidite".into(), 7000.0);
@@ -5994,7 +6037,7 @@ mod tests {
         // Elle part de Port-Sélène : sur Teide, pas de téidite à acheter.
         let mut flotte = Flotte::vide(d.carte.villes["port_selene"]);
         flotte.vaisseaux.push(Vaisseau::d_usine(d, "chasseur"));
-        flotte.soute.insert("carburant".into(), 150.0);
+        flotte.soute.insert("carburant".into(), 1000.0);
         etat.flottes.push(flotte);
         let n = etat.flottes.len() - 1;
         let acheter = |objet: &str| Action::AcheterSurPlace {

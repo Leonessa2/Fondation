@@ -194,11 +194,9 @@ pub fn active(
         })
 }
 
-/// Le niveau d'une couvée née à `nee_le` (D654).
+/// Le niveau d'une couvée née à `nee_le` (D654) : D1152, la somme de ceux de ses bâtiments, qui grandissent à tour de rôle.
 pub fn niveau(d: &Donnees, nee_le: i64, instant: i64) -> usize {
-    let c = &d.flottes.combat;
-    let age = (instant - nee_le).max(0);
-    (1 + (age / c.palier_s.max(1)) as usize).min(c.niveaux.max(1))
+    crate::couvees::niveau_age(d, instant - nee_le)
 }
 
 fn vole(d: &Donnees, genre: &str) -> bool {
@@ -619,7 +617,7 @@ mod tests {
     #[test]
     fn hordes_aeriennes_et_terrestres() {
         let d = donnees();
-        let n = d.flottes.combat.niveaux;
+        let n = crate::couvees::niveau_max(d);
         let air = unites(d, n, true);
         let sol = unites(d, n, false);
         assert!(!air.is_empty() && !sol.is_empty());
@@ -636,7 +634,7 @@ mod tests {
     #[test]
     fn la_horde_est_a_la_mesure_du_colon() {
         let d = donnees();
-        let n = d.flottes.combat.niveaux;
+        let n = crate::couvees::niveau_max(d);
         let sol = unites(d, n, false);
         let mut etat = crate::etat::EtatBase::neuve(0);
         etat.tutoriel = crate::etat::TUTO_LIBRE;
@@ -690,7 +688,7 @@ mod tests {
     #[test]
     fn sans_chemin_seules_les_volantes_partent() {
         let d = donnees();
-        for niveau in 1..=d.flottes.combat.niveaux {
+        for niveau in crate::couvees::niveau_min()..=crate::couvees::niveau_max(d) {
             let (air, reste) = sans_chemin(d, niveau);
             assert!(air.iter().all(|(g, _)| vole(d, g)));
             assert!((0.0..=1.0).contains(&reste));
@@ -719,8 +717,8 @@ mod tests {
         let s = d.carte.superviseurs[0];
         assert_eq!(superviseur_a_portee(d, s), Some(0));
         let (sol, air) = (
-            unites(d, d.flottes.combat.niveaux, false),
-            unites(d, d.flottes.combat.niveaux, true),
+            unites(d, crate::couvees::niveau_max(d), false),
+            unites(d, crate::couvees::niveau_max(d), true),
         );
         let haut = if force(d, &sol) >= force(d, &air) {
             sol

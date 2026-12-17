@@ -21,7 +21,7 @@
     reglesFront,
     reglesSuperviseurs,
   } from '../../lib/batimentsEtat';
-  import { heure, jeu, nomObjet, resumeStructure } from '../../lib/base.svelte';
+  import { heure, jeu, resumeStructure } from '../../lib/base.svelte';
   import ResumeCombat from './ResumeCombat.svelte';
   import { coordonnees, ecart, type Point } from '../../lib/carte';
   import { cheminBastion, cheminVue } from '../../lib/ecrans';
@@ -176,7 +176,6 @@
         <!-- D1112 : son résumé de combat, comme un véhicule. -->
         <ResumeCombat
           resume={resumeStructure('superviseur', niveauStructure('superviseur', regionRadar), [], prise ? 0 : pct)}
-          tourelles={tourellesStructure('superviseur').map(nomObjet)}
         />
       </div>
       <div class="mesures">

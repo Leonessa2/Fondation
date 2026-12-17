@@ -211,7 +211,6 @@
         <!-- D1112 : son résumé de combat, comme un véhicule : son niveau (ses bâtiments dans sa région), sa garnison. -->
         <ResumeCombat
           resume={resumeStructure('bastion', niveauStructure('bastion', region), garnisonPosee, b.tombe_le == null ? b.etat_pct : 0)}
-          tourelles={garnisonPosee.map(nomObjet)}
         />
       </div>
       <div class="mesures">

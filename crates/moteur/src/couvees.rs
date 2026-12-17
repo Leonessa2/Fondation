@@ -149,17 +149,65 @@ fn au_niveau(base: usize, par_niveau: usize, niveau: usize) -> usize {
     base + par_niveau * niveau.max(1).saturating_sub(1)
 }
 
-/// Les places de reines de la Couveuse à ce niveau.
+/// D1152 (Jonathan, 17/12, Q-K234 : « fais-les grandir de manière organique, un niveau pour l'un puis un niveau pour
+/// l'autre, afin de simuler une progression réaliste ») : le niveau d'une couvée est la somme de ceux de ses cinq
+/// bâtiments (D1151). Ils grandissent chacun à son tour, dans l'ordre de `BATIMENTS` : un bâtiment prend un niveau
+/// tous les `palier_s` / 5. Partout, le « niveau » d'une couvée est cette somme (5 à 25) ; chaque pouvoir prend le
+/// niveau de son bâtiment (`niveau_de`).
+pub fn niveau_min() -> usize {
+    BATIMENTS.len()
+}
+
+/// Le plus haut niveau d'une couvée : tous ses bâtiments au dernier niveau.
+pub fn niveau_max(d: &Donnees) -> usize {
+    BATIMENTS.len() * d.flottes.combat.niveaux.max(1)
+}
+
+/// Le niveau d'une couvée de cet âge (secondes réelles depuis sa naissance).
+pub fn niveau_age(d: &Donnees, age: i64) -> usize {
+    let palier = d.flottes.combat.palier_s.max(1);
+    let pas = (age.max(0).saturating_mul(BATIMENTS.len() as i64) / palier) as usize;
+    (niveau_min() + pas).min(niveau_max(d))
+}
+
+/// Le niveau d'un bâtiment dans une couvée de ce niveau (la somme) : 1, puis un de plus à chaque tour.
+pub fn niveau_de(niveau: usize, id: &str) -> usize {
+    let n = BATIMENTS.len();
+    let i = BATIMENTS.iter().position(|b| *b == id).unwrap_or(0);
+    let pas = niveau.saturating_sub(n);
+    if pas > i {
+        (pas - 1 - i) / n + 2
+    } else {
+        1
+    }
+}
+
+/// L'âge (secondes) où le bâtiment `id` d'une couvée atteint ce niveau.
+pub fn age_du_niveau(d: &Donnees, id: &str, niveau: usize) -> i64 {
+    if niveau <= 1 {
+        return 0;
+    }
+    let n = BATIMENTS.len();
+    let i = BATIMENTS.iter().position(|b| *b == id).unwrap_or(0);
+    let pas = (n * (niveau - 2) + i + 1) as i64;
+    let palier = d.flottes.combat.palier_s.max(1);
+    (pas * palier + n as i64 - 1) / n as i64
+}
+
+/// Les places de reines de la Couveuse dans une couvée de ce niveau.
 pub fn places_reines(d: &Donnees, niveau: usize) -> usize {
     let r = regles(d);
-    au_niveau(r.reines_base, r.reines_par_niveau, niveau)
+    au_niveau(
+        r.reines_base,
+        r.reines_par_niveau,
+        niveau_de(niveau, COUVEUSE),
+    )
 }
 
 /// Les reines d'une couvée née à `nee_le`, à cet instant : une par place ouverte. La place `k` s'ouvre au niveau où
 /// la Couveuse en a assez ; sa reine y naît, puis prend une génération tous les `generation_s`.
 pub fn reines(d: &Donnees, nee_le: i64, instant: i64) -> Vec<Reine> {
     let r = regles(d);
-    let palier = d.flottes.combat.palier_s.max(1);
     let niveau = crate::hordes::niveau(d, nee_le, instant);
     let derniere = r.larves_h.len().max(1);
     (0..places_reines(d, niveau))
@@ -170,7 +218,7 @@ pub fn reines(d: &Donnees, nee_le: i64, instant: i64) -> Vec<Reine> {
             } else {
                 1 + (place + 1 - r.reines_base).div_ceil(r.reines_par_niveau.max(1))
             };
-            let nee = nee_le + palier * (ouverte as i64 - 1);
+            let nee = nee_le + age_du_niveau(d, COUVEUSE, ouverte);
             let age = (instant - nee).max(0);
             let generation = (1 + (age / r.generation_s.max(1)) as usize).min(derniere);
             Reine {
@@ -260,10 +308,11 @@ pub fn production(d: &Donnees, nee_le: i64, sante: f64, instant: i64) -> Product
     let r = regles(d);
     let niveau = crate::hordes::niveau(d, nee_le, instant);
     let marche = |id: &str| 1.0 - degats_de(d, sante, id) / 100.0;
-    let plus = (niveau.max(1) - 1) as f64;
+    let plus = |id: &str| (niveau_de(niveau, id) - 1) as f64;
     let larves = larves_h(d, nee_le, instant) * marche(COUVEUSE);
-    let biomasse = (r.biomasse_base_h + r.biomasse_par_niveau_h * plus) * marche(EXTRACTEUR);
-    let bassin = (r.bassin_base_h + r.bassin_par_niveau_h * plus) * marche(BASSIN);
+    let biomasse =
+        (r.biomasse_base_h + r.biomasse_par_niveau_h * plus(EXTRACTEUR)) * marche(EXTRACTEUR);
+    let bassin = (r.bassin_base_h + r.bassin_par_niveau_h * plus(BASSIN)) * marche(BASSIN);
     let unites = larves
         .min(biomasse / r.biomasse_par_unite.max(0.01))
         .min(bassin)
@@ -283,7 +332,8 @@ pub fn batiments(d: &Donnees, nee_le: i64, sante: f64, instant: i64) -> Vec<Bati
     let r = regles(d);
     let niveau = crate::hordes::niveau(d, nee_le, instant);
     let p = production(d, nee_le, sante, instant);
-    let bassin_intact = r.bassin_base_h + r.bassin_par_niveau_h * (niveau.max(1) - 1) as f64;
+    let bassin_intact =
+        r.bassin_base_h + r.bassin_par_niveau_h * (niveau_de(niveau, BASSIN) - 1) as f64;
     degats(d, sante)
         .into_iter()
         .map(|(id, x)| {
@@ -315,41 +365,52 @@ pub fn etat(d: &Donnees, nee_le: i64, sante: f64, instant: i64) -> (f64, f64) {
     )
 }
 
-/// Essaimoir : les hordes que la couvée peut avoir en marche en même temps.
+/// Essaimoir : les hordes qu'une couvée de ce niveau peut avoir en marche en même temps.
 pub fn hordes_max(d: &Donnees, niveau: usize) -> usize {
     let r = regles(d);
-    r.hordes_base + niveau.max(1).saturating_sub(1) / r.hordes_tous_les.max(1)
+    r.hordes_base + (niveau_de(niveau, ESSAIMOIR) - 1) / r.hordes_tous_les.max(1)
 }
 
-/// Essaimoir : les unités d'une horde à ce niveau.
+/// Essaimoir : les unités d'une horde d'une couvée de ce niveau.
 pub fn capacite(d: &Donnees, niveau: usize) -> usize {
     let r = regles(d);
-    au_niveau(r.unites_base, r.unites_par_niveau, niveau)
+    au_niveau(
+        r.unites_base,
+        r.unites_par_niveau,
+        niveau_de(niveau, ESSAIMOIR),
+    )
 }
 
-/// Frontière : ses Aiguillons et ses Sporuleurs à ce niveau.
+/// Frontière : ses Aiguillons et ses Sporuleurs dans une couvée de ce niveau.
 pub fn aiguillons(d: &Donnees, niveau: usize) -> usize {
     let r = regles(d);
-    au_niveau(r.aiguillons_base, r.aiguillons_par_niveau, niveau)
+    au_niveau(
+        r.aiguillons_base,
+        r.aiguillons_par_niveau,
+        niveau_de(niveau, FRONTIERE),
+    )
 }
 
 pub fn sporuleurs(d: &Donnees, niveau: usize) -> usize {
     let r = regles(d);
-    au_niveau(r.sporuleurs_base, r.sporuleurs_par_niveau, niveau)
+    au_niveau(
+        r.sporuleurs_base,
+        r.sporuleurs_par_niveau,
+        niveau_de(niveau, FRONTIERE),
+    )
 }
 
-/// D1112, D1151 : le niveau de la couvée, comme celui d'une base, d'un bastion ou d'une Métropole : la somme des niveaux
-/// de ses cinq bâtiments. Chacun est au niveau de croissance de la couvée (`niveau`, 1 à `niveaux`, D654) : elle va du
-/// niveau 5 au niveau 25. C'est ce niveau que le jeu affiche partout et qui sert au combat.
+/// D1112, D1151, D1152 : le niveau de la couvée comme structure : la somme des niveaux de ses cinq bâtiments (5 à 25),
+/// le même que partout ailleurs.
 pub fn niveau_structure(_d: &Donnees, niveau: usize) -> u32 {
-    (BATIMENTS.len() * niveau.max(1)) as u32
+    niveau.max(niveau_min()) as u32
 }
 
 /// D1109 : les tourelles de la Frontière de la couvée n° `ruche` à ce niveau, Aiguillons puis Sporuleurs : leur genre
 /// (« aiguillon », « sporuleur ») et leur objet de tourelle (`tourelle_percante_sol_1`…).
 pub fn tourelles(d: &Donnees, ruche: usize, niveau: usize) -> Vec<(&'static str, String)> {
     let r = &regles(d).tourelles;
-    let generation = if niveau >= r.generation_ii_niveau {
+    let generation = if niveau_de(niveau, FRONTIERE) >= r.generation_ii_niveau {
         2
     } else {
         1
@@ -431,10 +492,7 @@ mod tests {
         assert_eq!(jeunes.len(), places_reines(d, 1));
         assert!(jeunes.iter().all(|r| r.generation == 1 && r.nee_le == 0));
         let vieilles = reines(d, 0, palier * 10);
-        assert_eq!(
-            vieilles.len(),
-            places_reines(d, d.flottes.combat.niveaux.max(1))
-        );
+        assert_eq!(vieilles.len(), places_reines(d, niveau_max(d)));
         assert!(vieilles.len() > jeunes.len());
         // La première est la plus âgée, donc de la plus haute génération ; les autres sont nées après.
         assert!(vieilles
@@ -446,9 +504,9 @@ mod tests {
         assert!(remplissage_s(d, 0, 1.0, palier * 10) < remplissage_s(d, 0, 1.0, 0));
         // D903 : génération II au plus pendant le développement.
         assert!(vieilles.iter().all(|r| r.generation <= 2));
-        assert!(capacite(d, 5) > capacite(d, 1));
-        assert!(hordes_max(d, 5) > hordes_max(d, 1));
-        assert!(aiguillons(d, 5) > aiguillons(d, 1));
+        assert!(capacite(d, niveau_max(d)) > capacite(d, 1));
+        assert!(hordes_max(d, niveau_max(d)) > hordes_max(d, 1));
+        assert!(aiguillons(d, niveau_max(d)) > aiguillons(d, 1));
     }
 
     /// D903 : les dégâts de la couvée se répartissent sur ses bâtiments, la Frontière en premier ; leur moyenne est
@@ -488,7 +546,7 @@ mod tests {
         let d = donnees();
         let une = tourelles(d, 0, 1);
         assert_eq!(une.len(), aiguillons(d, 1) + sporuleurs(d, 1));
-        for (_, objet) in tourelles(d, 0, 5).iter().chain(&une) {
+        for (_, objet) in tourelles(d, 0, niveau_max(d)).iter().chain(&une) {
             assert!(
                 crate::armes::lire(&d.flottes.tourelles, objet).is_some(),
                 "{objet}"
@@ -496,8 +554,10 @@ mod tests {
         }
         assert!(une.iter().all(|(_, o)| o.ends_with("_1")));
         let n = d.front.couvee.tourelles.generation_ii_niveau;
-        assert!(tourelles(d, 0, n).iter().all(|(_, o)| o.ends_with("_2")));
-        assert!(tourelles(d, 3, 5)
+        assert!(tourelles(d, 0, niveau_min() * n)
+            .iter()
+            .all(|(_, o)| o.ends_with("_2")));
+        assert!(tourelles(d, 3, niveau_max(d))
             .iter()
             .filter(|(g, _)| *g == "sporuleur")
             .all(|(_, o)| !o.contains("siege") && o.contains("_air_")));

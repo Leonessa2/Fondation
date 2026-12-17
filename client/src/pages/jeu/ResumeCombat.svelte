@@ -8,22 +8,22 @@
   import type { ResumeCombat } from '../../types/ResumeCombat';
 
   // forme : en liste (les fiches en colonne, comme celle d'un véhicule) ou en bandeau (l'en-tête de la Capitale, d'une Métropole).
-  let {
-    resume,
-    tourelles = [],
-    forme = 'liste',
-  }: { resume: ResumeCombat | null; tourelles?: string[]; forme?: 'liste' | 'bandeau' } = $props();
+  // D1152 (Jonathan, 17/12 : « pas besoin de spécifier les tourelles ; si plusieurs types d'attaque, mettre juste Mixte »,
+  // « n'afficher que le strict minimum ») : niveau, puissance, défense (son blindage en bulle), attaque, PV, état.
+  let { resume, forme = 'liste' }: { resume: ResumeCombat | null; forme?: 'liste' | 'bandeau' } = $props();
 
   const t = textes.jeu.resume_combat;
   const attaquesNoms: Record<string, string> = textes.jeu.armes.attaques;
   const armuresNoms: Record<string, string> = textes.jeu.armes.armures;
 
-  // Les tourelles identiques regroupées : « T-Normal contre sol Gen II ×8 ».
-  const groupees = $derived.by(() => {
-    const n = new Map<string, number>();
-    for (const x of tourelles) n.set(x, (n.get(x) ?? 0) + 1);
-    return [...n].map(([nom, k]) => (k > 1 ? `${nom} ×${k}` : nom));
-  });
+  /** Une attaque : son nom ; plusieurs : « Mixte ». */
+  const attaque = $derived(
+    resume === null || resume.attaques.length === 0
+      ? t.ne_tire_pas
+      : resume.attaques.length > 1
+        ? t.mixte
+        : (attaquesNoms[resume.attaques[0]] ?? resume.attaques[0]),
+  );
 
   function couleurEtat(pct: number): string {
     return pct >= 70 ? '#5fe0a0' : pct >= 35 ? '#ffb547' : '#ff6b6b';
@@ -34,21 +34,14 @@
   <dl class="resume" class:bandeau={forme === 'bandeau'}>
     <div title={t.niveau_aide}><dt>{t.niveau}</dt><dd>{resume.niveau}</dd></div>
     <div title={t.puissance_aide}><dt>{t.puissance}</dt><dd class="vert">{nombre(resume.puissance)}</dd></div>
-    <div title={t.blindage_aide}>
-      <dt>{t.blindage}</dt>
-      <dd class="vert">{remplir(t.blindage_valeur, { points: nombre(resume.blindage), pct: nombre(resume.blindage_pct) })}</dd>
-    </div>
-    <div>
+    <div title={remplir(t.defense_aide, { pct: nombre(resume.blindage_pct) })}>
       <dt>{t.defense}</dt>
       <dd>{remplir(t.defense_valeur, { armure: armuresNoms[resume.armure] ?? resume.armure, points: nombre(resume.defense_points) })}</dd>
     </div>
     <div>
       <dt>{t.attaque}</dt>
-      <dd>{resume.attaques.length > 0 ? resume.attaques.map((a) => attaquesNoms[a] ?? a).join(', ') : t.ne_tire_pas}</dd>
+      <dd title={resume.attaques.length > 1 ? resume.attaques.map((a) => attaquesNoms[a] ?? a).join(', ') : undefined}>{attaque}</dd>
     </div>
-    {#if tourelles.length > 0}
-      <div class="large"><dt>{t.tourelles}</dt><dd>{groupees.join(', ')}</dd></div>
-    {/if}
     <div><dt>{t.pv}</dt><dd>{nombre(resume.pv)}</dd></div>
     <div><dt>{t.etat}</dt><dd style:color={couleurEtat(resume.etat_pct)}>{nombre(resume.etat_pct)} %</dd></div>
   </dl>
@@ -67,14 +60,6 @@
     padding: 4px 0;
     border-bottom: 1px solid rgba(120, 190, 255, 0.1);
     font-size: 14px;
-  }
-  .resume div.large {
-    flex-direction: column;
-    gap: 2px;
-  }
-  .resume div.large dd {
-    text-align: left;
-    font-weight: 500;
   }
   dt {
     color: #9db6d8;
@@ -96,8 +81,7 @@
     margin: 14px 0 0;
     padding-top: 12px;
   }
-  .resume.bandeau div,
-  .resume.bandeau div.large {
+  .resume.bandeau div {
     display: block;
     padding: 0 18px;
     border-bottom: 0;
@@ -114,10 +98,5 @@
     font: 18px var(--mono);
     text-align: left;
     white-space: nowrap;
-  }
-  .resume.bandeau div.large dd {
-    font: 13px var(--texte, inherit);
-    white-space: normal;
-    max-width: 420px;
   }
 </style>

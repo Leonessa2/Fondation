@@ -21,6 +21,7 @@
   import Icone from '../../lib/Icone.svelte';
   import { BATIMENTS, SIGNES } from '../../lib/icones';
   import { morceauxAvecBatiments } from '../../lib/batiments';
+  import { conseils as conseilsDe } from '../../lib/conseils';
   import { IMAGES, photoObjet } from '../../lib/images';
   import { dessinObjet } from '../../lib/icones';
   import { selectionner, ui } from '../../lib/interface.svelte';
@@ -128,6 +129,9 @@
   // --- Le lot de vente (D571) : les objets cochés, vendus en un seul cargo ---------------------
   const tv = textes.jeu.ventes;
   const tv5 = textes.jeu.ville_v5;
+  // D1152 : les conseils de l'Aide de camp (une flotte à sec ou enlisée, un bâtiment en peine), avec leurs solutions.
+  const tc = textes.jeu.conseils;
+  const lesConseils = $derived(ui.conseils && !compact ? conseilsDe(vue) : []);
   // D870 : les deux ventes de la prise en main passent aussi par le lot, comme en jeu libre.
   const lotOuvert = $derived(
     lot.ouvert &&
@@ -341,7 +345,7 @@
   );
 </script>
 
-{#if !compact || replique || but || hexatag || article || lotOuvert || voirPanier || mission || children || cargos.length > 0}
+{#if !compact || replique || but || hexatag || article || lotOuvert || voirPanier || mission || children || cargos.length > 0 || lesConseils.length > 0}
   <section
     class="visio"
     class:compact
@@ -828,6 +832,28 @@
       <div class="dedans">{@render children()}</div>
     {/if}
 
+    {#if lesConseils.length > 0 && replique === null}
+      <div class="conseils" aria-label={tc.titre}>
+        <p class="lab">{tc.titre}</p>
+        <ul>
+          {#each lesConseils as c (c.id)}
+            <li class:grave={c.grave}>
+              <p>{c.texte}</p>
+              <span class="solutions">
+                {#each c.solutions as s (s.libelle)}
+                  {#if s.action}
+                    <button class="btn sm" disabled={jeu.occupe} onclick={() => void agir(s.action!, s.reussite)}>{s.libelle}</button>
+                  {:else if s.vers}
+                    <Lien vers={s.vers} classe="btn sm ghost">{s.libelle}</Lien>
+                  {/if}
+                {/each}
+              </span>
+            </li>
+          {/each}
+        </ul>
+      </div>
+    {/if}
+
     {#if cargos.length > 0}
       <!-- Les cargos en route, avec leur décompte : les notifications du visiophone. -->
       <ul class="cargos" aria-label={t.cargos}>
@@ -854,6 +880,40 @@
 {/if}
 
 <style>
+  .conseils {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 12px;
+    border-top: 1px solid rgba(120, 190, 255, 0.14);
+  }
+  .conseils ul {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .conseils li {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 7px 9px;
+    background: rgba(0, 0, 0, 0.25);
+    border-left: 2px solid #ffb547;
+    font-size: 12px;
+    color: #e8f3ff;
+  }
+  .conseils li.grave {
+    border-left-color: #ff6b6b;
+  }
+  .conseils :global(.btn) {
+    max-width: 100%;
+    white-space: normal;
+  }
+  .conseils .solutions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
   .visio {
     flex: none;
     display: flex;

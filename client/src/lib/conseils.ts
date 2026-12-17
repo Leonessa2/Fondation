@@ -1,0 +1,60 @@
+// D1152 (Jonathan, 17/12 : « pas de bouton remorquage : cela doit être suggéré par l'Aide de camp via le visiophone,
+// seulement si la flotte est enlisée ; pareil si la flotte est à sec, l'Aide de camp doit suggérer les solutions
+// possibles. Il faut appliquer ce principe à tout, et que ce soit un réglage désactivable par le joueur ») : les conseils
+// de l'Aide de camp. Un problème de la base ou d'une flotte devient un conseil dans le visiophone, avec les solutions en
+// boutons ; les pages ne portent plus de bouton de dépannage. Le joueur les coupe dans le menu de son compte.
+
+import type { Action } from '../types/Action';
+import type { VueBase } from '../types/VueBase';
+import textes from '../textes/fr.json';
+import { jeu } from './base.svelte';
+import { alertes } from './batiments';
+import { cheminFlotte } from './ecrans';
+import { aSec, estA, nomFlotte, nomLieu } from './flottes';
+import { nombre, rebours, remplir } from './format';
+import { TUTO } from './visio.svelte';
+
+/** Une solution : une action à jouer, ou une page où aller. */
+export type Solution = { libelle: string; action?: Action; reussite?: string; vers?: string };
+export type Conseil = { id: string; texte: string; grave: boolean; solutions: Solution[] };
+
+const t = textes.jeu.conseils;
+
+/** Les conseils du moment (vide pendant la prise en main : l'Aide de camp guide déjà). */
+export function conseils(vue: VueBase): Conseil[] {
+  if (vue.etat.tutoriel < TUTO.LIBRE) return [];
+  const liste: Conseil[] = [];
+  const tx = nombre(jeu.catalogue!.flottes.regles.remorquage_tx);
+  const remorquer = (numero: number): Solution => ({
+    libelle: remplir(t.remorquer, { tx }),
+    action: { type: 'remorquer', flotte: numero },
+    reussite: textes.jeu.flotte.remorquee,
+  });
+  for (const [numero, flotte] of vue.etat.flottes.entries()) {
+    if (!flotte || flotte.vaisseaux.length === 0) continue;
+    const nom = nomFlotte(vue, numero);
+    const voir: Solution = { libelle: t.voir_flotte, vers: cheminFlotte(numero) };
+    const prise = vue.prises_maree.find((p) => p.flotte === numero);
+    if (prise) {
+      // Enlisée : la mer l'a prise ; elle attend, ou on la remorque.
+      liste.push({
+        id: `enlisee:${numero}`,
+        texte: remplir(t.enlisee, { nom, lieu: nomLieu(vue, flotte.position), temps: rebours(Math.max(0, prise.liberation - vue.maintenant)) }),
+        grave: true,
+        solutions: [remorquer(numero), voir],
+      });
+    } else if (aSec(flotte) && !flotte.trajet && !estA(flotte, vue.base)) {
+      liste.push({
+        id: `a_sec:${numero}`,
+        texte: remplir(t.a_sec, { nom, lieu: nomLieu(vue, flotte.position) }),
+        grave: true,
+        solutions: [remorquer(numero), voir],
+      });
+    }
+  }
+  // Les points à regarder de la base (« À faire ») : la page du bâtiment qui règle le problème.
+  for (const a of alertes(vue)) {
+    liste.push({ id: `base:${a.texte}`, texte: a.texte, grave: a.grave, solutions: [{ libelle: a.action, vers: a.vers }] });
+  }
+  return liste;
+}

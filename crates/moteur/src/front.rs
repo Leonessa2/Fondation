@@ -918,7 +918,10 @@ mod tests {
         let cible = cible_infra(d, &crate::batiments_etat::Niveaux::new(), actif(d)).unwrap();
         assert_eq!(cible.sorte, crate::structures::BASTION);
         assert!(cible.escouades > 0 && !cible.tourelles.is_empty());
-        let horde = crate::hordes::contre_bastion(d, &crate::hordes::unites(d, 5, false));
+        let horde = crate::hordes::contre_bastion(
+            d,
+            &crate::hordes::unites(d, crate::couvees::niveau_max(d), false),
+        );
         let mut b = EtatBastion::neuf(&d.front, 0);
         let arme =
             crate::hordes::degats_bastion(d, &d.front, &mut b.clone(), &horde, &cible, 1_000);
@@ -1151,6 +1154,7 @@ mod tests {
         let reparation = 24.0 * d.front.tenue_pct_h;
         for n in 1..=5usize {
             let nee = t - (n as i64 - 1) * d.flottes.combat.palier_s;
+            let n = crate::hordes::niveau(d, nee, t);
             let par_jour = 86_400.0 * h.cadence_bastion
                 / crate::couvees::remplissage_s(d, nee, 1.0, t).max(1) as f64;
             let mut ligne = format!("couvée {n} : {par_jour:.2} hordes/jour");

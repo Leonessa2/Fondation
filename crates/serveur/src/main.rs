@@ -19,6 +19,19 @@ fn main() -> ExitCode {
     if std::env::args().nth(1).as_deref() == Some("sante") {
         return controle_de_sante();
     }
+    // D1152 : `fondation manifeste-cartes <dossier> [sous-dossier]` écrit le manifeste à poser avec les cartes hébergées.
+    if std::env::args().nth(1).as_deref() == Some("manifeste-cartes") {
+        let Some(dossier) = std::env::args().nth(2) else {
+            eprintln!("usage : fondation manifeste-cartes <dossier> [sous-dossier]");
+            return ExitCode::FAILURE;
+        };
+        let sous_dossier = std::env::args().nth(3).unwrap_or_else(|| "k421".into());
+        println!(
+            "{}",
+            serveur::cartes::manifeste_a_poser(std::path::Path::new(&dossier), &sous_dossier)
+        );
+        return ExitCode::SUCCESS;
+    }
     let execution = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()
