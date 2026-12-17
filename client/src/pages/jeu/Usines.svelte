@@ -42,7 +42,7 @@
   const ateliers: Record<string, { nom: string; texte: string }> = t.ateliers;
   const unitesChaine: Record<string, string> = t.unites_chaine;
   // Le stock, dans l'ordre de la chaîne (les sous-produits ensuite).
-  const ORDRE = ['roche_profonde', 'petrole', 'charbon', 'ferrite', 'lingot_fer', 'plaque', 'vis', 'munitions', 'carburant'];
+  const ORDRE = ['roche_profonde', 'petrole', 'charbon', 'ferrite', 'lingot_fer', 'plaque', 'vis', 'tourelle_garnison', 'munitions', 'carburant'];
   const rang = (o: string) => (ORDRE.indexOf(o) < 0 ? ORDRE.length : ORDRE.indexOf(o));
   const stockTrie = (p: Production) =>
     Object.entries(p.stock ?? {})

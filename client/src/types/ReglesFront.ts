@@ -16,7 +16,15 @@ plaques_capitale_h: number,
 /**
  * D1121 : les plaques posées pour un point d'état réparé.
  */
-plaques_par_pct: number, capitale_pct: number, depart_pct: number, seuil_pct: number, 
+plaques_par_pct: number, 
+/**
+ * D1158 : la dotation initiale d'un bastion (une seule fois, au départ du serveur), en % de son dépôt.
+ */
+depart_pct: number, 
+/**
+ * D1158 : les tourelles de garnison que la Capitale lui envoie au plus par lot.
+ */
+tourelles_par_lot: number, seuil_pct: number, 
 /**
  * D1121 (Jonathan, 16/12 : « 6 h à 9 h sans aucune attaque pour retrouver 100 % ») : la réparation la plus rapide,
  * en points d'état par heure, tant qu'il a des plaques à poser.

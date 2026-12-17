@@ -44,6 +44,7 @@ function neuf(r: ReglesFront, instant: number): EtatBastion {
     etat_pct: 100,
     maj_le: instant,
     coupe: false,
+    tourelles: r.garnison.emplacements,
   };
 }
 
@@ -69,11 +70,6 @@ export function infecte(b: EtatBastion): boolean {
   return b.tombe_le != null && b.nettoye_le == null;
 }
 
-/** La part de sa consommation que la Capitale fournit (0 si la chaîne est coupée). */
-function fournie(b: EtatBastion, rang?: number): number {
-  return b.coupe ? 0 : Math.min(100, Math.max(0, regles(rang).capitale_pct)) / 100;
-}
-
 /** Il tient (ravitaillé au-dessus du seuil) : il se répare. D1121 : plus de renfort tout ou rien des colons. */
 export function tient(b: EtatBastion, rang?: number): { tient: boolean } {
   const r = regles(rang);
@@ -81,11 +77,9 @@ export function tient(b: EtatBastion, rang?: number): { tient: boolean } {
 }
 
 /** Ce qu'il puise dans son dépôt par heure : munitions, carburant. D1114 : plus de munitions à l'heure, sa garnison
- *  les tire à chaque combat (`munitions_tourelle_kg` par tourelle). */
-export function puiseH(b: EtatBastion, rang?: number): [number, number] {
-  const r = regles(rang);
-  const part = Math.max(0, 1 - fournie(b, rang));
-  return [0, r.carburant_kg_h * part];
+ *  les tire à chaque combat (`munitions_tourelle_kg` par tourelle). D1158 : tout son carburant vient de son dépôt. */
+export function puiseH(_b: EtatBastion, rang?: number): [number, number] {
+  return [0, regles(rang).carburant_kg_h];
 }
 
 /** Ce que la Capitale lui envoie par heure (munitions, carburant), par ses trains d'État de gare en gare (D864, D1155), la
@@ -96,13 +90,12 @@ export function fourniH(b: EtatBastion, rang?: number): [number, number] {
   return b.coupe ? [0, 0] : [r.munitions_kg_h, r.carburant_kg_h];
 }
 
-/** Sa réparation par heure (points d'état), ravitaillé : D1121, au plus `tenue_pct_h` tant qu'il a des plaques, sinon ce
- *  que les plaques de la Capitale permettent. Ce sont les hordes qui l'abîment, par de vrais combats (D1113). */
+/** Sa réparation par heure (points d'état), ravitaillé : D1121, au plus `tenue_pct_h` tant qu'il a des plaques ; D1158 :
+ *  sans plaques, rien (elles arrivent par les trains). Ce sont les hordes qui l'abîment, par de vrais combats (D1113). */
 export function bilanH(b: EtatBastion, rang?: number): number {
   const r = regles(rang);
   if (!tient(b, rang).tient || b.etat_pct >= 100) return 0;
-  if (b.plaques > 1e-6 || r.plaques_par_pct <= 0) return r.tenue_pct_h;
-  return b.coupe ? 0 : Math.min(r.tenue_pct_h, r.plaques_capitale_h / r.plaques_par_pct);
+  return b.plaques > 1e-6 || r.plaques_par_pct <= 0 ? r.tenue_pct_h : 0;
 }
 
 /** L'état d'un bastion à `instant` : le dernier connu du serveur, avec les livraisons de la base pas encore
@@ -131,8 +124,7 @@ export function etatBastion(vue: VueBase, rang: number, instant: number): EtatBa
     if (b.escouades_perdues) b.escouades_perdues = Math.max(0, b.escouades_perdues - (r.escouades_par_jour * h) / 24);
     b.munitions_kg = Math.max(0, b.munitions_kg - m * h);
     b.carburant_kg = Math.max(0, b.carburant_kg - c * h);
-    // D1121 : les plaques de la Capitale arrivent ; il en pose plaques_par_pct par point réparé, au plus tenue_pct_h.
-    if (!b.coupe) b.plaques = Math.min(r.plaques, b.plaques + r.plaques_capitale_h * h);
+    // D1121 : il pose plaques_par_pct plaques par point réparé, au plus tenue_pct_h (D1158 : elles arrivent par les trains).
     if (tenu) {
       const possible = r.plaques_par_pct > 0 ? b.plaques / r.plaques_par_pct : Infinity;
       const gain = Math.max(0, Math.min(r.tenue_pct_h * h, possible, 100 - b.etat_pct));
@@ -145,6 +137,7 @@ export function etatBastion(vue: VueBase, rang: number, instant: number): EtatBa
       b.munitions_kg = 0;
       b.carburant_kg = 0;
       b.plaques = 0;
+      b.tourelles = 0;
     }
   }
   b.maj_le = Math.max(b.maj_le, instant);

@@ -58,6 +58,7 @@ type LigneBastion = (
     Option<i64>,
     f64,
     f64,
+    Option<f64>,
 );
 
 /// Les livraisons de la base (D861) : comptées une fois, avec leur prime (dans la limite du Trésor) et leur civisme.
@@ -308,9 +309,9 @@ pub(crate) async fn synchroniser(
     };
     for rang in manquants {
         let b = EtatBastion::neuf(r.bastion(rang), instant);
-        sqlx::query(
-            "insert into bastions (planete, bastion, munitions_kg, carburant_kg, plaques, etat_pct, maj_le) \
-             values ($1, $2, $3, $4, $5, $6, $7) on conflict do nothing",
+        let cree = sqlx::query(
+            "insert into bastions (planete, bastion, munitions_kg, carburant_kg, plaques, etat_pct, maj_le, tourelles) \
+             values ($1, $2, $3, $4, $5, $6, $7, $8) on conflict do nothing",
         )
         .bind(planete)
         .bind(i32::try_from(rang).unwrap_or(i32::MAX))
@@ -319,13 +320,38 @@ pub(crate) async fn synchroniser(
         .bind(b.plaques)
         .bind(b.etat_pct)
         .bind(b.maj_le)
+        .bind(b.tourelles)
         .execute(&mut *connexion)
-        .await?;
+        .await?
+        .rows_affected();
+        // D1158 : sa dotation initiale, une seule fois, inscrite au registre de l'État.
+        if cree > 0 {
+            let lignes: Vec<moteur::trains_etat::Inscription> = [
+                ("munitions", b.munitions_kg),
+                ("carburant", b.carburant_kg),
+                ("plaque", b.plaques),
+                (d.capitale.ateliers_capitale.tourelle.as_str(), b.tourelles),
+            ]
+            .into_iter()
+            .filter(|(_, q)| *q > 1e-9)
+            .map(|(o, q)| moteur::trains_etat::Inscription {
+                instant,
+                mouvement: moteur::registre::Mouvement::new(
+                    o,
+                    q,
+                    moteur::registre::CREATION.to_string(),
+                    moteur::registre::bastion(rang),
+                    moteur::registre::Cause::DotationInitiale,
+                ),
+            })
+            .collect();
+            crate::trains_etat::inscrire(&mut *connexion, planete, &lignes).await?;
+        }
     }
     let depots = compter_livraisons(&mut *connexion, planete, compte_id, base).await?;
 
     let lignes: Vec<LigneBastion> = sqlx::query_as(
-        "select bastion, munitions_kg, carburant_kg, plaques, etat_pct, maj_le, tombe_le, nettoye_le, escouades_perdues, combats_escouades from bastions \
+        "select bastion, munitions_kg, carburant_kg, plaques, etat_pct, maj_le, tombe_le, nettoye_le, escouades_perdues, combats_escouades, tourelles from bastions \
          where planete = $1 order by bastion for update",
     )
     .bind(planete)
@@ -344,9 +370,16 @@ pub(crate) async fn synchroniser(
         nettoye_le,
         escouades_perdues,
         combats_escouades,
+        tourelles,
     ) in lignes
     {
         if let Ok(rang) = usize::try_from(rang) {
+            // D1158 : sans valeur, sa garnison entière (les bastions d'avant le lot T4) ; tombé, aucune.
+            let tourelles = tourelles.unwrap_or(if tombe_le.is_some() {
+                0.0
+            } else {
+                f64::from(r.bastion(rang).garnison.emplacements)
+            });
             bastions.insert(
                 rang,
                 EtatBastion {
@@ -360,6 +393,7 @@ pub(crate) async fn synchroniser(
                     coupe: coupes.get(rang).copied().unwrap_or(false),
                     escouades_perdues,
                     combats_escouades,
+                    tourelles,
                 },
             );
         }
@@ -488,37 +522,67 @@ pub(crate) async fn synchroniser(
             .await?;
     }
     let periode_h = r.logistique.lot_toutes_s as f64 / 3600.0;
-    // D1156 : la Capitale les prend sur son stock ; s'il ne suffit pas, chacun en reçoit la même part (trains_etat).
-    let lot_m = r.munitions_kg_h * periode_h;
-    let lot_c = r.carburant_kg_h * periode_h;
-    // D1114 (Jonathan, 15/12 : « après un combat, la Capitale ravitaille ») : les tourelles tirent leurs munitions à
-    // chaque combat ; la Capitale envoie à chaque bastion ce qui manque à son dépôt, moins ce qui est déjà en route,
-    // un lot de munitions_kg_h au plus par période.
-    let manque: std::sync::Mutex<BTreeMap<usize, f64>> = std::sync::Mutex::new(
+    // D1114, D1158 : à chaque lot, la Capitale envoie à chaque bastion en service ce qui manque à son dépôt (munitions,
+    // carburant, plaques, tourelles de garnison), moins ce qui est déjà en route, au plus un lot par période (D1156 : pris
+    // sur son stock ; D1157 : avec sa marge, les plus abîmés d'abord). Plus rien de gratuit.
+    let tourelle = d.capitale.ateliers_capitale.tourelle.clone();
+    let manque: std::sync::Mutex<BTreeMap<usize, BTreeMap<String, f64>>> = std::sync::Mutex::new(
         en_service
             .iter()
             .map(|&b| {
-                let place = bastions.get(&b).map_or(0.0, |e| e.place(r.bastion(b)).0);
-                let en_route: f64 = res
-                    .envois
-                    .iter()
-                    .filter(|e| e.bastion == Some(b) && e.livraison.is_none())
-                    .filter_map(|e| e.contenu.get("munitions"))
-                    .sum();
-                (b, (place - en_route).max(0.0))
+                let rb = r.bastion(b);
+                let (pm, pc, pp, pt) = bastions.get(&b).map_or((0.0, 0.0, 0.0, 0.0), |e| {
+                    let (m, c, p) = e.place(rb);
+                    (m, c, p, e.place_tourelles(rb))
+                });
+                let en_route = |objet: &str| -> f64 {
+                    res.envois
+                        .iter()
+                        .filter(|e| e.bastion == Some(b) && e.livraison.is_none())
+                        .filter_map(|e| e.contenu.get(objet))
+                        .sum()
+                };
+                let manques: BTreeMap<String, f64> = [
+                    ("munitions", pm),
+                    ("carburant", pc),
+                    ("plaque", pp),
+                    (tourelle.as_str(), pt),
+                ]
+                .into_iter()
+                .map(|(o, place)| (o.to_string(), (place - en_route(o)).max(0.0)))
+                .collect();
+                (b, manques)
             })
             .collect(),
     );
-    let envoi = |_t: i64| -> Vec<(usize, f64, f64)> {
+    let lot = |objet: &str| -> f64 {
+        match objet {
+            "munitions" => r.munitions_kg_h * periode_h,
+            "carburant" => r.carburant_kg_h * periode_h,
+            "plaque" => r.plaques_capitale_h * periode_h,
+            _ => r.tourelles_par_lot,
+        }
+    };
+    let envoi = |_t: i64| -> Vec<moteur::trains_etat::DemandeEnvoi> {
         let mut manque = manque.lock().unwrap_or_else(|e| e.into_inner());
         en_service
             .iter()
             .map(|&b| {
-                let reste = manque.entry(b).or_insert(0.0);
-                let m = lot_m.min(*reste);
-                *reste -= m;
-                (b, m, lot_c)
+                let restes = manque.entry(b).or_default();
+                let mut contenu = BTreeMap::new();
+                for (objet, reste) in restes.iter_mut() {
+                    let mut q = lot(objet).min(*reste);
+                    if *objet == tourelle {
+                        q = q.floor();
+                    }
+                    if q > 1e-9 {
+                        *reste -= q;
+                        contenu.insert(objet.clone(), q);
+                    }
+                }
+                (b, contenu)
             })
+            .filter(|(_, c)| !c.is_empty())
             .collect()
     };
     // D1155 : un train d'État prend toutes les lignes ouvertes (les deux de la Capitale comprises), moins celles des
@@ -592,6 +656,8 @@ pub(crate) async fn synchroniser(
     // D864 : les dépôts aux Superviseurs voyagent en trains d'État (D1155) ; restent ici ceux portés par le colon (et les
     // anciens convois).
     type LigneLivraison = (i64, i32, i64, f64, f64, f64, String, bool);
+    // D1158 : les tourelles de garnison arrivées par les trains, par (bastion, instant).
+    let mut tourelles_arrivees: BTreeMap<(i32, i64), f64> = BTreeMap::new();
     let lignes: Vec<LigneLivraison> = sqlx::query_as(
         "select id, bastion, arrivee, munitions_kg, carburant_kg, plaques, voie, nettoyage from bastion_livraisons \
          where planete = $1 and not appliquee and arrivee <= $2 and (voie = 'moi' or superviseur is null) \
@@ -611,6 +677,11 @@ pub(crate) async fn synchroniser(
     };
     let mut arrivees: Vec<LigneLivraison> = lignes;
     for a in lots_arrives {
+        if a.tourelles > 1e-9 {
+            *tourelles_arrivees
+                .entry((i32::try_from(a.bastion).unwrap_or(i32::MAX), a.instant))
+                .or_default() += a.tourelles;
+        }
         arrivees.push((
             -1,
             i32::try_from(a.bastion).unwrap_or(i32::MAX),
@@ -644,6 +715,11 @@ pub(crate) async fn synchroniser(
                 superviseur: None,
             };
             front::recevoir(r.bastion(rang), b, &l);
+            if id < 0 {
+                if let Some(t) = tourelles_arrivees.remove(&(l.bastion as i32, arrivee)) {
+                    b.poser_tourelles(r.bastion(rang), t);
+                }
+            }
         }
         if id >= 0 {
             sqlx::query("update bastion_livraisons set appliquee = true where id = $1")
@@ -736,7 +812,8 @@ pub(crate) async fn synchroniser(
     for (&rang, b) in &bastions {
         sqlx::query(
             "update bastions set munitions_kg = $3, carburant_kg = $4, plaques = $5, etat_pct = $6, maj_le = $7, \
-             tombe_le = $8, nettoye_le = $9, escouades_perdues = $10, combats_escouades = $11 where planete = $1 and bastion = $2",
+             tombe_le = $8, nettoye_le = $9, escouades_perdues = $10, combats_escouades = $11, tourelles = $12 \
+             where planete = $1 and bastion = $2",
         )
         .bind(planete)
         .bind(i32::try_from(rang).unwrap_or(i32::MAX))
@@ -749,6 +826,7 @@ pub(crate) async fn synchroniser(
         .bind(b.nettoye_le)
         .bind(b.escouades_perdues)
         .bind(b.combats_escouades)
+        .bind(b.tourelles)
         .execute(&mut *connexion)
         .await?;
         // Un bastion qui vient de tomber : le Canal Radio de la planète l'annonce (PNN).
@@ -1041,4 +1119,27 @@ pub async fn usines(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Js
         production.capitale = plan;
     }
     Ok(Json(production))
+}
+
+/// D1158 : les tourelles posées d'un bastion (aucune valeur : sa garnison entière, celles d'avant le lot T4), pour qu'une
+/// flotte qui l'attaque ne trouve que celles-là.
+pub(crate) async fn garder_tourelles_posees(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    bastion: usize,
+    cible: &mut moteur::superviseurs::CibleInfra,
+) -> Resultat<()> {
+    let posees: Option<f64> =
+        sqlx::query_scalar("select tourelles from bastions where planete = $1 and bastion = $2")
+            .bind(planete)
+            .bind(i32::try_from(bastion).unwrap_or(i32::MAX))
+            .fetch_optional(&mut *connexion)
+            .await?
+            .flatten();
+    if let Some(n) = posees {
+        cible
+            .tourelles
+            .truncate((n + 1e-6).floor().max(0.0) as usize);
+    }
+    Ok(())
 }

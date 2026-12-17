@@ -6,6 +6,8 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 
 ## 1. Front, unités et combat (travail en cours)
 
+- **Q-K254 · Tourelles de garnison (D1158).** Un seul type assemblé à la Capitale, perdu à la chute : des types distincts, des dégâts réparés aux plaques, un Atelier ?
+- **Q-K253 · Le front sans gratuité (D1158).** Dotation unique, rebâti vide, plafonds des lots (400 kg, 200 kg, 12,5 plaques / h) : ça te va ?
 - **Q-K252 · Qui la Capitale sert quand elle manque (D1157).** D'abord les bastions les plus abîmés, en entier : ou les plus proches du front, ceux qu'on attaque, un choix des joueurs ?
 - **Q-K251 · Réserve, marge et départ de la Capitale (D1157).** 48 h de réserve, +10 % de marge, départ entre 50 et 90 % par atelier, un niveau toutes les 6 h : les bons chiffres ? Son axe, choisi par elle ou par les joueurs ?
 - **Q-K250 · Effet et fortifications des infrastructures (D1157).** −20 % par infrastructure tombée, niveau 40 : les bons chiffres ? Les fermes hors d'atteinte ?

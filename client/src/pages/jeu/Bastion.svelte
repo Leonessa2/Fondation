@@ -117,7 +117,9 @@
   const garnison = jeu.catalogue!.front.garnison;
   const ROMAINS = ['', 'I', 'II', 'III', 'IV', 'V'];
   const nEmplacements = $derived(emplacementsEnceinte(region));
-  const emplacements = $derived(Array.from({ length: nEmplacements }, (_, i) => garnison.tourelles[i] ?? null));
+  // D1158 : seules les tourelles posées (livrées par les trains de la Capitale) occupent leur emplacement.
+  const nPosees = $derived(Math.floor((b.tourelles ?? nEmplacements) + 1e-6));
+  const emplacements = $derived(Array.from({ length: nEmplacements }, (_, i) => (i < nPosees ? (garnison.tourelles[i] ?? null) : null)));
   const posees = $derived(emplacements.filter((x) => x !== null).length);
   const garnisonPosee = $derived(emplacements.filter((x): x is string => x !== null));
   const operateurs = $derived(effetEtat(COMMANDEMENT, region) ?? 0);
@@ -141,7 +143,7 @@
     const tombe = b.tombe_le != null;
     const lots: Apport = b.coupe ? { texte: t.liaison_coupee, ok: false } : { texte: remplir(t.recoit, { m: poids(fourni[0]), c: poids(fourni[1]) }), ok: true };
     return [
-      { id: 'depot', chantier: DEPOT, image: IMAGES.soute, nom: tc.depot.nom, role: tc.depot.role, jauge: t.ravitaillement_lib, pct: ravit, etat: tombe ? t.detruit : remplir(t.ravitaille_pct, { pct: Math.round(ravit) }), ok: !tombe && ravit >= r.seuil_pct, apports: tombe ? [] : [lots, { texte: remplir(t.conso_plaques, { q: nombre(r.plaques_capitale_h), p: nombre(r.plaques_par_pct) }) }] },
+      { id: 'depot', chantier: DEPOT, image: IMAGES.soute, nom: tc.depot.nom, role: tc.depot.role, jauge: t.ravitaillement_lib, pct: ravit, etat: tombe ? t.detruit : remplir(t.ravitaille_pct, { pct: Math.round(ravit) }), ok: !tombe && ravit >= r.seuil_pct, apports: tombe ? [] : [lots, { texte: remplir(t.conso_plaques, { q: nombre(r.plaques_capitale_h, 1), p: nombre(r.plaques_par_pct, 2) }) }] },
       { id: 'commandement', chantier: COMMANDEMENT, image: BANNIERES.commandement, nom: tc.commandement.nom, role: remplir(tc.commandement.role, { n: (sup?.numero ?? 0) + 1 }), jauge: t.liaison_lib, pct: tombe || b.coupe ? 0 : 100, etat: tombe ? t.detruit : b.coupe ? t.liaison_coupee : t.liaison, ok: !tombe && !b.coupe, apports: tombe ? [] : [{ texte: remplir(t.par_route, { route: chaine }), ok: !b.coupe }] },
       { id: 'generateur', chantier: GENERATEUR, image: BANNIERES.centrale, nom: tc.generateur.nom, role: tc.generateur.role, jauge: t.carburant, pct: tombe ? 0 : (b.carburant_kg / r.carburant_kg) * 100, etat: tombe ? t.detruit : b.carburant_kg > 1e-6 ? t.en_marche : t.a_l_arret, ok: !tombe && b.carburant_kg > 1e-6, apports: tombe ? [] : [{ texte: remplir(t.brule, { q: poids(puise[1]) }) }] },
       { id: 'enceinte', chantier: ENCEINTE, image: BANNIERES.perimetre, nom: tc.enceinte.nom, role: remplir(tc.enceinte.role, { n: posees, total: nEmplacements }), jauge: t.munitions, pct: tombe ? 0 : (b.munitions_kg / r.munitions_kg) * 100, etat: tombe ? t.detruit : b.munitions_kg > 1e-6 ? t.a_feu : t.sans_munitions, ok: !tombe && b.munitions_kg > 1e-6, apports: tombe ? [] : [{ texte: remplir(t.tire, { q: poids(r.munitions_tourelle_kg), n: posees }) }] },

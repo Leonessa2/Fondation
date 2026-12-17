@@ -92,6 +92,14 @@ poids_kg = 1.0
 
 # D1157 (Jonathan, 17/12 : la Foreuse de la Capitale « extrait des roches qui contiennent du charbon, du pétrole, etc., qu'elle
 # peut raffiner pour ses besoins ») : le pétrole brut, que la Raffinerie change en carburant.
+# D1158 (lot T4) : une tourelle de garnison d'un bastion, assemblée à la Capitale et livrée par ses trains ; elle prend
+# un emplacement de l'Enceinte (le type posé suit la liste de front.toml [garnison]). PROVISOIRE (Q-K254).
+[[objet]]
+id = "tourelle_garnison"
+categorie = "equipement"
+vrac = false
+poids_kg = 400.0
+
 [[objet]]
 id = "petrole"
 categorie = "combustible"

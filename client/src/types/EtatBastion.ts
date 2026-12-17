@@ -31,6 +31,11 @@ escouades_perdues?: number,
  */
 combats_escouades?: number, 
 /**
+ * D1158 : les tourelles de garnison posées dans ses emplacements (un stock : livrées par la Capitale, perdues quand
+ * il tombe).
+ */
+tourelles: number, 
+/**
  * La chaîne de ravitaillement est coupée (la Capitale ou son Superviseur hors service) : le serveur le dit.
  */
 coupe?: boolean, };

@@ -550,6 +550,14 @@ depart_min_pct = 50.0
 depart_max_pct = 90.0
 developpement_s = 21600
 objectif_pct = 120.0
+# D1158 (lot T4) : les tourelles de garnison des bastions, assemblées par son Assembleuse (avant ses munitions) : plaques
+# et vis par tourelle, et le temps d'une tourelle en assemblages ; elle en prévoit tourelles_jour_par_bastion par jour
+# et par bastion en service (les pertes). PROVISOIRE (Q-K254).
+tourelle = "tourelle_garnison"
+tourelle_plaques = 6.0
+tourelle_vis = 12.0
+tourelle_assemblages = 10.0
+tourelles_jour_par_bastion = 1.0
 
 # Chaque infrastructure de cette sorte ôte part_pct % × ce qui lui manque d'état à la productivité de ces ateliers (une mine
 # à 0 % : −20 % sur la Foreuse). Les habitations serviront la population (lot T5). PROVISOIRE (Q-K250).

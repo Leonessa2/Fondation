@@ -6870,6 +6870,22 @@ async fn les_trains_d_etat_tiennent_le_registre(base: PgPool) {
     ] {
         assert!(causes.contains(c), "{c} : {causes:?}");
     }
+    // D1158 : plus de plaques gratuites : ses trains lui portent plaques et carburant, ce qui manque à son dépôt.
+    for objet in ["plaque", "carburant"] {
+        assert!(
+            lignes
+                .iter()
+                .any(|l| l.4 == "livraison_bastion" && l.0 == objet && l.3.starts_with("bastion:")),
+            "{objet}"
+        );
+    }
+    // Sa dotation initiale (D1158) : chaque bastion créé l'a reçue, garnison comprise.
+    let posees: Vec<Option<f64>> =
+        sqlx::query_scalar("select tourelles from bastions where planete = 'teide'")
+            .fetch_all(&base)
+            .await
+            .unwrap();
+    assert!(!posees.is_empty() && posees.iter().all(|t| t.is_some_and(|n| n >= 12.0)));
     // Le contrôle : le registre refait ce que tient chaque lieu de l'État.
     let mouvements: Vec<moteur::registre::Mouvement> = lignes
         .iter()

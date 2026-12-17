@@ -93,6 +93,8 @@ fn appliquer_bastion(d: &Donnees, niveaux: &Niveaux, region: &str, r: &mut Regle
     r.carburant_kg *= depot;
     r.plaques *= depot;
     r.munitions_kg *= pct(ENCEINTE);
+    // D1158 : ses emplacements de tourelles, au niveau de l'Enceinte de sa région.
+    r.garnison.emplacements = emplacements(d, niveaux, region);
     r.tenue_pct_h *= pct(GENERATEUR);
     // D1121 : ses opérateurs font aller les plaques plus loin (moins de plaques par point d'état réparé).
     if let (Some(n), Some(base)) = (e(COMMANDEMENT), effet_base(d, COMMANDEMENT)) {

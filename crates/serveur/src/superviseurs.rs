@@ -345,6 +345,13 @@ pub async fn saboter(
     if let Some(bastion) = demande.cible.as_deref().and_then(moteur::front::bastion_de) {
         let mut cible = moteur::front::cible_infra(ici, &niveaux, bastion)
             .ok_or(ErreurApi::Invalide("cible"))?;
+        crate::front::garder_tourelles_posees(
+            &mut transaction,
+            &demande.planete,
+            bastion,
+            &mut cible,
+        )
+        .await?;
         // D1122 : les flottes en soutien sur place se battront à l'arrivée.
         let postes = postes_au_depart(
             &mut transaction,
@@ -663,6 +670,8 @@ async fn resoudre_dus(etat: &Etat, compte_id: Uuid) -> Resultat<()> {
                     moteur::front::cible_infra(donnees_de(&planete), &niveaux, bastion);
                 if let Some(c) = combat.as_mut() {
                     c.soutiens.clone_from(&copies);
+                    crate::front::garder_tourelles_posees(&mut transaction, &planete, bastion, c)
+                        .await?;
                 }
                 let d = base.donnees();
                 let blessures = moteur::superviseurs::rentrer(

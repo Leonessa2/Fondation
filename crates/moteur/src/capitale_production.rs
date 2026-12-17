@@ -9,6 +9,7 @@
 //! ferrite ─ Fonderie ─→ lingots de fer (32 kg → 16 kg)
 //! lingots ─ Façonneuse ─→ plaques et vis (les montages de la maquette qui tirent le plus d'un lingot)
 //! 1 plaque + 2 vis ─ Assembleuse ─→ 20 kg de munitions
+//! 6 plaques + 12 vis ─ Assembleuse ─→ 1 tourelle de garnison (D1158, avant les munitions)
 //! ```
 //!
 //! D1157 : « la Capitale extrait du sol ses ressources, comme la colonie » ; les infrastructures de la carte règlent sa
@@ -68,6 +69,13 @@ pub struct ReglesAteliersCapitale {
     #[ts(type = "number")]
     pub developpement_s: i64,
     pub objectif_pct: f64,
+    /// D1158 : les tourelles de garnison des bastions (l'objet, sa recette en plaques et vis, son temps en assemblages,
+    /// et ce qu'elle en prévoit par jour et par bastion en service). PROVISOIRE (Q-K254).
+    pub tourelle: String,
+    pub tourelle_plaques: f64,
+    pub tourelle_vis: f64,
+    pub tourelle_assemblages: f64,
+    pub tourelles_jour_par_bastion: f64,
     #[serde(rename = "infrastructure", default)]
     pub infrastructures: Vec<InfraAteliers>,
 }
@@ -228,8 +236,10 @@ pub struct Besoins {
     pub en_service: usize,
     pub munitions_kg_h: f64,
     pub carburant_kg_h: f64,
-    /// Dont les plaques des bastions (gardées à la Capitale jusqu'au lot T4, qui les leur enverra par train).
+    /// Dont les plaques des bastions (D1158 : envoyées par ses trains).
     pub plaques_bastions_h: f64,
+    /// D1158 : les tourelles de garnison qu'elle prévoit pour ses bastions.
+    pub tourelles_h: f64,
     pub assemblages_h: f64,
     pub plaques_h: f64,
     pub vis_h: f64,
@@ -250,10 +260,14 @@ pub fn besoins(d: &Donnees, en_service: usize) -> Besoins {
     let munitions = n * d.front.munitions_kg_h;
     let carburant = n * d.front.carburant_kg_h;
     let (par_assemblage, plaques_a, vis_a) = recette_munitions(d);
-    let assemblages = munitions / par_assemblage.max(1e-9);
+    let rt = &d.capitale.ateliers_capitale;
+    let tourelles = n * rt.tourelles_jour_par_bastion / 24.0;
+    let assemblages = munitions / par_assemblage.max(1e-9) + tourelles * rt.tourelle_assemblages;
     let plaques_bastions = n * d.front.plaques_capitale_h;
-    let plaques = assemblages * plaques_a + plaques_bastions;
-    let vis = assemblages * vis_a;
+    let plaques = munitions / par_assemblage.max(1e-9) * plaques_a
+        + plaques_bastions
+        + tourelles * rt.tourelle_plaques;
+    let vis = munitions / par_assemblage.max(1e-9) * vis_a + tourelles * rt.tourelle_vis;
     let lingots = montage(d, PLAQUE).map_or(0.0, |m| plaques / m.pieces_par_lingot)
         + montage(d, VIS).map_or(0.0, |m| vis / m.pieces_par_lingot);
     let ferrite = lingots * d.production.fonderie.minerai_par_lingot;
@@ -279,6 +293,7 @@ pub fn besoins(d: &Donnees, en_service: usize) -> Besoins {
         munitions_kg_h: munitions,
         carburant_kg_h: carburant,
         plaques_bastions_h: plaques_bastions,
+        tourelles_h: tourelles,
         assemblages_h: assemblages,
         plaques_h: plaques,
         vis_h: vis,
@@ -658,6 +673,10 @@ pub fn reserves(d: &Donnees, b: &Besoins, heures: f64) -> BTreeMap<String, f64> 
         (VIS, b.vis_h),
         (MUNITIONS, b.munitions_kg_h),
         (CARBURANT, b.carburant_kg_h),
+        (
+            d.capitale.ateliers_capitale.tourelle.as_str(),
+            b.tourelles_h,
+        ),
     ]
     .into_iter()
     .map(|(o, q)| (o.to_string(), q * heures))
@@ -784,13 +803,31 @@ pub fn produire(
         }
     }
 
-    // Assembleuse : 1 plaque + 2 vis → 20 kg de munitions.
+    // Assembleuse : d'abord les tourelles de garnison (D1158), puis 1 plaque + 2 vis → 20 kg de munitions.
+    let mut capacite =
+        assembleuse_h(d, niveau_de(plan, "assembleuse")) * h * allure.de("assembleuse");
+    let rt = &d.capitale.ateliers_capitale;
+    let tourelles = (capacite / rt.tourelle_assemblages.max(1e-9))
+        .min(a(stock, PLAQUE) / rt.tourelle_plaques.max(1e-9))
+        .min(a(stock, VIS) / rt.tourelle_vis.max(1e-9))
+        .min(place(stock, &rt.tourelle));
+    if tourelles > 1e-12 {
+        fab.prendre(
+            stock,
+            "assembleuse",
+            PLAQUE,
+            tourelles * rt.tourelle_plaques,
+        );
+        fab.prendre(stock, "assembleuse", VIS, tourelles * rt.tourelle_vis);
+        fab.rendre(stock, "assembleuse", &rt.tourelle, tourelles);
+        capacite -= tourelles * rt.tourelle_assemblages;
+    }
     let plaques_libres = a(stock, PLAQUE);
-    let assemblages =
-        (assembleuse_h(d, niveau_de(plan, "assembleuse")) * h * allure.de("assembleuse"))
-            .min(plaques_libres / plaques_a.max(1e-9))
-            .min(a(stock, VIS) / vis_a.max(1e-9))
-            .min(place(stock, MUNITIONS) / par_assemblage.max(1e-9));
+    let assemblages = capacite
+        .max(0.0)
+        .min(plaques_libres / plaques_a.max(1e-9))
+        .min(a(stock, VIS) / vis_a.max(1e-9))
+        .min(place(stock, MUNITIONS) / par_assemblage.max(1e-9));
     if assemblages > 1e-12 {
         fab.prendre(stock, "assembleuse", PLAQUE, assemblages * plaques_a);
         fab.prendre(stock, "assembleuse", VIS, assemblages * vis_a);
@@ -819,14 +856,19 @@ mod tests {
     }
 
     /// Teide, 7 bastions en service (choix B) : 140 assemblages, 227,5 plaques (dont 87,5 pour les bastions) et 280 vis
-    /// par heure ; la roche profonde (25 % de ferrite) suffit au carburant.
+    /// par heure ; D1158 : plus 7 tourelles par jour (6 plaques, 12 vis et 10 assemblages chacune). La roche profonde
+    /// (25 % de ferrite) suffit au carburant.
     #[test]
     fn les_besoins_de_teide() {
         let d = donnees();
         let b = besoins(d, 7);
-        assert!((b.plaques_h - 227.5).abs() < 1e-6, "{b:?}");
-        assert!((b.ferrite_kg_h - 15_120.0).abs() < 1.0, "{b:?}");
-        assert!((b.roche_kg_h - 60_480.0).abs() < 1.0, "{b:?}");
+        let t = 7.0 / 24.0;
+        assert!((b.tourelles_h - t).abs() < 1e-9, "{b:?}");
+        assert!((b.assemblages_h - (140.0 + 10.0 * t)).abs() < 1e-6, "{b:?}");
+        assert!((b.plaques_h - (227.5 + 6.0 * t)).abs() < 1e-6, "{b:?}");
+        assert!((b.vis_h - (280.0 + 12.0 * t)).abs() < 1e-6, "{b:?}");
+        assert!((b.ferrite_kg_h - 15_239.0).abs() < 1.0, "{b:?}");
+        assert!((b.roche_kg_h - 60_956.0).abs() < 1.0, "{b:?}");
         // Le pétrole d'abord : 60,5 t de roche en donnent 3 t, soit 2,4 t de carburant pour 1,4 t voulue.
         assert!(
             (b.petrole_kg_h * 0.8 - b.carburant_kg_h).abs() < 1e-6,
@@ -911,6 +953,8 @@ mod tests {
         let q = |o: &str| stock.get(o).copied().unwrap_or(0.0);
         assert!(q(MUNITIONS) > b.munitions_kg_h, "{stock:?}");
         assert!(q(CARBURANT) > b.carburant_kg_h, "{stock:?}");
+        // D1158 : ses tourelles de garnison, avant ses munitions.
+        assert!(q(&d.capitale.ateliers_capitale.tourelle) > 1.0, "{stock:?}");
         assert!(fab.sorties[&("foreuse".to_string(), "roche_profonde".to_string())] > 0.0);
         assert!(fab
             .exportees

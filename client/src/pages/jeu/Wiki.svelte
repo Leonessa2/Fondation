@@ -1349,7 +1349,8 @@
       stock</b>, à part de celui de la Capitale. La colonne de gauche a une vignette « Infra. » : leur liste, puis la fiche de chacune.
     </p>
     <p class="note">
-      <b>Acheminement</b> (D1155) : toutes les {duree(c.front.logistique.lot_toutes_s)}, la Capitale prépare un lot pour chaque bastion en service.
+      <b>Acheminement</b> (D1155, D1158) : toutes les {duree(c.front.logistique.lot_toutes_s)}, la Capitale prépare un lot pour chaque bastion en service
+      (munitions, carburant, plaques et tourelles, ce qui lui manque).
       Ses <b>trains d’État</b> le portent : {c.front.logistique.trains.nombre} trains par planète, chacun avec une locomotive et
       {c.ligues.train.wagons_max} wagons de {nombre(c.ligues.train.wagon_kg)} kg. Un train libre vient au quai où un lot attend, charge en
       {duree(c.front.logistique.trains.chargement_s)} tout ce qui va à la même gare (tant que ses wagons le tiennent), puis roule de gare en gare
@@ -1424,7 +1425,7 @@
       une par dizaine de ses Prédaciens, qui s'aguerrissent au fil des combats survécus), sans plafond : un vrai combat. À sec, sa garnison
       ne tire plus. <b>Le front décline lentement</b> (D1121) : ravitaillé au-dessus de {nombre(c.front.seuil_pct)} %, il se répare au plus de
       {nombre(c.front.tenue_pct_h, 2)} % / h (100 % en 7 h 30 sans attaque) tant qu'il a des plaques, {nombre(c.front.plaques_par_pct)} par point d'état
-      (moins avec le Commandement) ; la Capitale lui en envoie {nombre(c.front.plaques_capitale_h)} par heure. Sans aide, le premier bastion tombe
+      (moins avec le Commandement) ; la Capitale lui en envoie par ses trains au plus {nombre(c.front.plaques_capitale_h, 1)} par heure. Sans aide, le premier bastion tombe
       vers le 14e jour, quand sa couvée a atteint son plus haut niveau ; chaque plaque livrée par les colons compte, mais il faut une dizaine de
       joueurs pour retarder sa chute de quelques jours. Sa Caserne reforme {nombre(c.front.escouades_par_jour)} escouades par jour, plus à ses niveaux.
       Il n'use plus les couvées : seules les flottes des colons les abattent.
@@ -1439,7 +1440,17 @@
       sa garnison). À 0 %, il n’est pas retiré de la carte : il est <b>infecté</b>. Une flotte armée le <b>nettoie</b> en gagnant un vrai combat
       contre l'infection (une horde de la couvée qu'il tenait et son nid naissant ; ses véhicules gardent les dégâts, gagné ou
       perdu ; +{nombre(c.front.nettoyage_civisme)} de civisme) ; ensuite {nombre(c.front.reconstruction_plaques)} plaques le rebâtissent, et il repart à {nombre(c.front.etat_releve_pct)} % dès
-      que la chaîne est remise.
+      que la chaîne est remise, <b>vide</b> (D1158) : dépôt, munitions et tourelles, c'est aux trains de la Capitale de le remplir.
+    </p>
+    <p class="note">
+      <b>Rien de gratuit</b> (D1158, lot T4) : au départ du serveur, chaque bastion reçoit une seule fois sa <b>dotation initiale</b>
+      ({nombre(c.front.depart_pct)} % de son dépôt, et toute sa garnison), inscrite au registre de l'État. Ensuite tout vient du stock de la
+      Capitale par ses trains : à chaque lot, ce qui manque à son dépôt (moins ce qui est déjà en route), au plus
+      {nombre(c.front.munitions_kg_h)} kg de munitions, {nombre(c.front.carburant_kg_h)} kg de carburant et {nombre(c.front.plaques_capitale_h, 1)}
+      plaques par heure, avec la marge de la Capitale quand sa réserve le permet. Il brûle tout son carburant dans son dépôt.
+      Les <b>tourelles de sa garnison</b> sont un stock : l'Assembleuse de la Capitale les assemble
+      ({nombre(c.capitale.ateliers_capitale.tourelle_plaques)} plaques et {nombre(c.capitale.ateliers_capitale.tourelle_vis)} vis chacune, avant ses munitions),
+      ses trains en portent au plus {nombre(c.front.tourelles_par_lot)} par lot ; seules les tourelles posées tirent, et il les perd quand il tombe.
     </p>
     <p class="note">
       <b>Missions de la Capitale</b> : elle demande de ravitailler les bastions en service sous {nombre(c.front.mission_pct)} %. La prime du

@@ -243,8 +243,13 @@ pub struct Arrivee {
     pub munitions_kg: f64,
     pub carburant_kg: f64,
     pub plaques: f64,
+    /// D1158 : les tourelles de garnison.
+    pub tourelles: f64,
     pub livraison: Option<i64>,
 }
+
+/// D1158 : ce que la Capitale veut envoyer à un bastion : (bastion, objet → quantité).
+pub type DemandeEnvoi = (usize, BTreeMap<String, f64>);
 
 /// Une ligne du registre, à son heure.
 #[derive(Debug, Clone, PartialEq)]
@@ -276,9 +281,9 @@ pub struct Contexte<'a> {
     pub places: &'a dyn Fn(usize, i64) -> u32,
     /// Les lignes prises par les trains des joueurs : (Superviseur, début, fin).
     pub joueurs: &'a [(usize, i64, i64)],
-    /// Ce que la Capitale envoie à cet instant : (bastion, munitions, carburant), les plus pressés d'abord ; D1156 : pris
-    /// sur son stock.
-    pub envoi: &'a dyn Fn(i64) -> Vec<(usize, f64, f64)>,
+    /// Ce que la Capitale envoie à cet instant, les plus pressés d'abord ; D1156 : pris sur son stock ; D1158 : munitions,
+    /// carburant, plaques et tourelles de garnison, ce qui manque au bastion.
+    pub envoi: &'a dyn Fn(i64) -> Vec<DemandeEnvoi>,
     /// D1156 : les bastions en service, pour lesquels la Capitale travaille.
     pub en_service: usize,
     /// D1156, D1157 : l'allure de ses ateliers (son état, son courant, ses chantiers, les infrastructures de la carte).
@@ -666,47 +671,64 @@ fn envois_capitale(
     while res.prochain_envoi <= t {
         let quand = res.prochain_envoi;
         let demandes = (ctx.envoi)(quand);
-        let b = &res.production.capitale.besoins;
-        let mut parts = [1.0_f64; 2];
-        let mut reste = [0.0_f64; 2];
-        let mut facteur = [1.0_f64; 2];
-        for (k, (objet, flux)) in [
-            ("munitions", b.munitions_kg_h),
-            ("carburant", b.carburant_kg_h),
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            let voulu: f64 = demandes
-                .iter()
-                .map(|x| if k == 0 { x.1 } else { x.2 })
-                .sum();
+        let b = res.production.capitale.besoins.clone();
+        // Ce qu'il en faut par heure à ses bastions (pour garder sa réserve avant la marge).
+        let flux = |objet: &str| match objet {
+            "munitions" => b.munitions_kg_h,
+            "carburant" => b.carburant_kg_h,
+            "plaque" => b.plaques_bastions_h,
+            o if o == regles.tourelle => b.tourelles_h,
+            _ => 0.0,
+        };
+        let mut objets: Vec<String> = demandes.iter().flat_map(|x| x.1.keys().cloned()).collect();
+        objets.sort();
+        objets.dedup();
+        let mut reste: BTreeMap<String, f64> = BTreeMap::new();
+        let mut facteur: BTreeMap<String, f64> = BTreeMap::new();
+        let mut parts: BTreeMap<String, f64> = BTreeMap::new();
+        for objet in &objets {
+            let voulu: f64 = demandes.iter().filter_map(|x| x.1.get(objet)).sum();
             let stock = res.stock(CAPITALE, objet).max(0.0);
-            let garde = flux * regles.reserve_min_h;
-            let avec_marge = voulu * (1.0 + regles.marge_pct / 100.0);
-            facteur[k] = if stock - avec_marge >= garde {
+            let garde = flux(objet) * regles.reserve_min_h;
+            // Pas de marge sur les tourelles : elles se posent une à une.
+            let marge = if *objet == regles.tourelle {
+                1.0
+            } else {
                 1.0 + regles.marge_pct / 100.0
+            };
+            let k = if stock - voulu * marge >= garde {
+                marge
             } else {
                 1.0
             };
-            reste[k] = stock;
-            if voulu > 1e-9 {
-                parts[k] = (stock / voulu).min(facteur[k]);
-            }
+            facteur.insert(objet.clone(), k);
+            reste.insert(objet.clone(), stock);
+            parts.insert(
+                objet.clone(),
+                if voulu > 1e-9 {
+                    (stock / voulu).min(1.0)
+                } else {
+                    1.0
+                },
+            );
         }
-        res.production.part_munitions = parts[0].min(1.0);
-        res.production.part_carburant = parts[1].min(1.0);
-        for (b, m, c) in demandes {
-            let Some(point) = d.carte.bastions.get(b).map(|x| x.point) else {
+        let part = |o: &str| parts.get(o).copied().unwrap_or(1.0);
+        res.production.part_munitions = part("munitions");
+        res.production.part_carburant = part("carburant");
+        for (bastion, voulu) in demandes {
+            let Some(point) = d.carte.bastions.get(bastion).map(|x| x.point) else {
                 continue;
             };
             let mut contenu = BTreeMap::new();
-            for (k, (objet, voulu)) in [("munitions", m), ("carburant", c)].into_iter().enumerate()
-            {
-                let q = (voulu * facteur[k]).min(reste[k]);
-                reste[k] -= q;
+            for (objet, v) in voulu {
+                let dispo = reste.get(&objet).copied().unwrap_or(0.0);
+                let mut q = (v * facteur.get(&objet).copied().unwrap_or(1.0)).min(dispo);
+                if objet == regles.tourelle {
+                    q = q.floor();
+                }
                 if q > 1e-9 {
-                    contenu.insert(objet.to_string(), q);
+                    reste.insert(objet.clone(), dispo - q);
+                    contenu.insert(objet, q);
                 }
             }
             if contenu.is_empty() {
@@ -716,7 +738,7 @@ fn envois_capitale(
                 res.ajouter(CAPITALE, o, -q);
             }
             let vers = gare_du_bastion(d, point);
-            res.deposer(CAPITALE, &vers, Some(b), contenu, None, quand);
+            res.deposer(CAPITALE, &vers, Some(bastion), contenu, None, quand);
         }
         res.prochain_envoi += r.lot_toutes_s.max(1);
     }
@@ -861,6 +883,7 @@ fn livrer(
                 munitions_kg: q("munitions"),
                 carburant_kg: q("carburant"),
                 plaques: q("plaque"),
+                tourelles: q(&d.capitale.ateliers_capitale.tourelle),
                 livraison: e.livraison,
             });
         }
@@ -1256,7 +1279,17 @@ mod tests {
         let r = &d.front.logistique;
         let mut res = ReseauEtat::neuf(r, 0);
         let (hs, places) = sans_panne();
-        let envoi = |_| vec![(0, 400.0, 200.0), (1, 400.0, 200.0)];
+        let lot = |m: f64, c: f64| {
+            BTreeMap::from([("munitions".to_string(), m), ("carburant".to_string(), c)])
+        };
+        // D1158 : le bastion 1 attend aussi des plaques et deux tourelles.
+        let tourelle = d.capitale.ateliers_capitale.tourelle.clone();
+        let envoi = |_| {
+            let mut un = lot(400.0, 200.0);
+            un.insert("plaque".to_string(), 12.5);
+            un.insert(tourelle.clone(), 2.0);
+            vec![(0, lot(400.0, 200.0)), (1, un)]
+        };
         let ctx = Contexte {
             hs: &hs,
             places: &places,
@@ -1277,6 +1310,15 @@ mod tests {
             "{:?}",
             bilan.arrivees
         );
+        // Les plaques ont leur marge ; les tourelles, non (elles se posent une à une).
+        assert!(bilan.arrivees.iter().filter(|a| a.bastion == 1).all(|a| {
+            (a.plaques - 12.5 * marge).abs() < 1e-6 && (a.tourelles - 2.0).abs() < 1e-9
+        }));
+        assert!(bilan
+            .arrivees
+            .iter()
+            .filter(|a| a.bastion == 0)
+            .all(|a| a.plaques == 0.0 && a.tourelles == 0.0));
         assert!(bilan
             .registre
             .iter()

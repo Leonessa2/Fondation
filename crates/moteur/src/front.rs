@@ -36,8 +36,10 @@ pub struct ReglesFront {
     pub plaques_capitale_h: f64,
     /// D1121 : les plaques posées pour un point d'état réparé.
     pub plaques_par_pct: f64,
-    pub capitale_pct: f64,
+    /// D1158 : la dotation initiale d'un bastion (une seule fois, au départ du serveur), en % de son dépôt.
     pub depart_pct: f64,
+    /// D1158 : les tourelles de garnison que la Capitale lui envoie au plus par lot.
+    pub tourelles_par_lot: f64,
     pub seuil_pct: f64,
     /// D1121 (Jonathan, 16/12 : « 6 h à 9 h sans aucune attaque pour retrouver 100 % ») : la réparation la plus rapide,
     /// en points d'état par heure, tant qu'il a des plaques à poser.
@@ -179,13 +181,17 @@ pub struct EtatBastion {
     #[serde(default, skip_serializing_if = "nul")]
     #[ts(as = "Option<f64>", optional)]
     pub combats_escouades: f64,
+    /// D1158 : les tourelles de garnison posées dans ses emplacements (un stock : livrées par la Capitale, perdues quand
+    /// il tombe).
+    #[serde(default)]
+    pub tourelles: f64,
     /// La chaîne de ravitaillement est coupée (la Capitale ou son Superviseur hors service) : le serveur le dit.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub coupe: bool,
 }
 
 impl EtatBastion {
-    /// Un bastion au départ du serveur.
+    /// Un bastion au départ du serveur : sa dotation initiale (D1158), une seule fois, avec toute sa garnison.
     pub fn neuf(r: &ReglesFront, instant: i64) -> Self {
         let part = r.depart_pct / 100.0;
         EtatBastion {
@@ -199,7 +205,23 @@ impl EtatBastion {
             coupe: false,
             escouades_perdues: 0.0,
             combats_escouades: 0.0,
+            tourelles: f64::from(r.garnison.emplacements),
         }
+    }
+
+    /// D1158 : les emplacements de tourelles libres (aucun s'il est tombé).
+    pub fn place_tourelles(&self, r: &ReglesFront) -> f64 {
+        if self.tombe_le.is_some() {
+            return 0.0;
+        }
+        (f64::from(r.garnison.emplacements) - self.tourelles).max(0.0)
+    }
+
+    /// D1158 : pose des tourelles livrées dans ses emplacements libres ; rend celles qui sont posées (le reste est perdu).
+    pub fn poser_tourelles(&mut self, r: &ReglesFront, nombre: f64) -> f64 {
+        let posees = nombre.min(self.place_tourelles(r)).max(0.0);
+        self.tourelles += posees;
+        posees
     }
 
     /// Le ravitaillement, en % : la moyenne des munitions et du carburant.
@@ -244,15 +266,7 @@ impl EtatBastion {
         self.munitions_kg = 0.0;
         self.carburant_kg = 0.0;
         self.plaques = 0.0;
-    }
-}
-
-/// La part de sa consommation que la Capitale fournit au bastion (0 si la chaîne est coupée).
-fn fournie(r: &ReglesFront, b: &EtatBastion) -> f64 {
-    if b.coupe {
-        0.0
-    } else {
-        r.capitale_pct.clamp(0.0, 100.0) / 100.0
+        self.tourelles = 0.0;
     }
 }
 
@@ -262,16 +276,15 @@ fn tient(r: &ReglesFront, b: &EtatBastion) -> bool {
     !b.a_sec() && b.ravitaillement_pct(r) + EPSILON >= r.seuil_pct
 }
 
-/// Ce qu'il puise dans son dépôt par heure (munitions, carburant), selon la chaîne. D1114 : plus de munitions à
-/// l'heure, sa garnison les tire à chaque combat (`tirer`).
-fn puise_h(r: &ReglesFront, b: &EtatBastion) -> (f64, f64) {
-    let part = (1.0 - fournie(r, b)).max(0.0);
-    (0.0, r.carburant_kg_h * part)
+/// Ce qu'il puise dans son dépôt par heure (munitions, carburant). D1114 : plus de munitions à l'heure, sa garnison les
+/// tire à chaque combat (`tirer`). D1158 : tout son carburant vient de son dépôt, que les trains remplissent.
+fn puise_h(r: &ReglesFront, _b: &EtatBastion) -> (f64, f64) {
+    (0.0, r.carburant_kg_h)
 }
 
 /// D1114 (Jonathan, 15/12 : « les munitions sont consommées à chaque combat ; après un combat, la Capitale ravitaille »)
 /// : au combat, les tourelles de sa garnison qui ont de quoi tirer (`munitions_tourelle_kg` chacune, et du carburant)
-/// tirent ; il les prend dans son dépôt. Rend les tourelles qui tirent.
+/// tirent ; il les prend dans son dépôt. Rend les tourelles qui tirent. D1158 : seulement celles qui sont posées.
 pub fn tirer(r: &ReglesFront, b: &mut EtatBastion, tourelles: &[String]) -> Vec<String> {
     if b.carburant_kg <= EPSILON || b.tombe_le.is_some() {
         return Vec::new();
@@ -281,7 +294,8 @@ pub fn tirer(r: &ReglesFront, b: &mut EtatBastion, tourelles: &[String]) -> Vec<
     } else {
         ((b.munitions_kg + EPSILON) / r.munitions_tourelle_kg).floor() as usize
     }
-    .min(tourelles.len());
+    .min(tourelles.len())
+    .min((b.tourelles + EPSILON).floor().max(0.0) as usize);
     b.munitions_kg = (b.munitions_kg - n as f64 * r.munitions_tourelle_kg).max(0.0);
     tourelles[..n].to_vec()
 }
@@ -331,13 +345,14 @@ pub fn avancer(r: &ReglesFront, b: &mut EtatBastion, jusqua: i64, en_service: bo
         if b.tombe_le.is_some() {
             if b.nettoye_le.is_some() && !b.coupe && b.plaques + EPSILON >= r.reconstruction_plaques
             {
-                // La chaîne remise, la Capitale le remplit comme au départ.
-                let neuf = EtatBastion::neuf(r, instant);
+                // D1158 : rebâti avec ses plaques, il repart vide, sans tourelles : les trains de la Capitale le
+                // remplissent (plus de remplissage gratuit).
                 b.tombe_le = None;
                 b.nettoye_le = None;
-                b.munitions_kg = neuf.munitions_kg;
-                b.carburant_kg = neuf.carburant_kg;
-                b.plaques = neuf.plaques;
+                b.munitions_kg = 0.0;
+                b.carburant_kg = 0.0;
+                b.plaques = (b.plaques - r.reconstruction_plaques).max(0.0);
+                b.tourelles = 0.0;
                 b.etat_pct = r.etat_releve_pct;
             }
             continue;
@@ -352,10 +367,7 @@ pub fn avancer(r: &ReglesFront, b: &mut EtatBastion, jusqua: i64, en_service: bo
         let (m_h, c_h) = puise_h(r, b);
         b.munitions_kg = (b.munitions_kg - m_h * h).max(0.0);
         b.carburant_kg = (b.carburant_kg - c_h * h).max(0.0);
-        // D1121 : la Capitale envoie ses plaques par la chaîne.
-        if !b.coupe {
-            b.plaques = (b.plaques + r.plaques_capitale_h * h).min(r.plaques);
-        }
+        // D1158 : plus de plaques gratuites ; elles arrivent par les trains de la Capitale.
         if tient {
             // D1121 : il se répare au plus vite de tenue_pct_h (100 % en 7 h 30 sans attaque), tant qu'il a des plaques à
             // poser : plaques_par_pct par point. Celles des colons comptent une à une.
@@ -859,57 +871,69 @@ mod tests {
         assert_eq!(d.carte.bastions[0].nom, "Halden");
     }
 
-    /// D862 : la Capitale le fournit (D864 : par ses lots) ; D1113 : il ne perd plus rien à l'heure (seules les hordes
-    /// l'abîment) et se répare lentement en posant ses plaques.
+    /// D1113 : il ne perd plus rien à l'heure (seules les hordes l'abîment). D1158 : rien de gratuit : il brûle son
+    /// carburant et ne reçoit plus de plaques d'elles-mêmes ; seuls les trains de la Capitale le remplissent.
     #[test]
-    fn seul_un_bastion_se_repare_lentement() {
+    fn seul_un_bastion_brule_son_carburant() {
         let d = donnees();
-        // D864 : comme si les lots de la Capitale arrivaient sans à-coup.
-        let mut continu = d.front.clone();
-        continu.capitale_pct = 100.0;
-        let r = &continu;
+        let r = &d.front;
         let mut b = EtatBastion::neuf(r, 0);
-        assert_eq!(a_sec_dans_s(r, &b), None);
-        avancer(r, &mut b, 10 * 3600, true);
+        assert_eq!(b.tourelles, f64::from(r.garnison.emplacements));
+        let c0 = b.carburant_kg;
+        assert_eq!(
+            a_sec_dans_s(r, &b),
+            Some((c0 / r.carburant_kg_h * 3600.0).round() as i64)
+        );
+        avancer(r, &mut b, 3 * 3600, true);
         assert_eq!(b.etat_pct, 100.0);
-        assert!((b.ravitaillement_pct(r) - 60.0).abs() < 1e-9);
-        // D1121 : sans plaques au dépôt, il se répare au rythme de celles de la Capitale.
+        assert!((b.carburant_kg - (c0 - 3.0 * r.carburant_kg_h)).abs() < 1e-6);
+        // Sans plaques au dépôt, il ne se répare plus.
         b.etat_pct = 80.0;
         b.plaques = 0.0;
-        avancer(r, &mut b, 20 * 3600, true);
-        assert!(
-            (b.etat_pct - (80.0 + 10.0 * r.plaques_capitale_h / r.plaques_par_pct)).abs() < 1e-6,
-            "{}",
-            b.etat_pct
-        );
+        avancer(r, &mut b, 6 * 3600, true);
+        assert_eq!(b.etat_pct, 80.0);
+        assert_eq!(b.plaques, 0.0);
     }
 
     /// D1121 : ravitaillé, il se répare au plus de tenue_pct_h tant qu'il a des plaques, chaque point en coûtant
-    /// plaques_par_pct ; sans plaques, au rythme de celles de la Capitale.
+    /// plaques_par_pct. D1158 : tombé, il perd ses tourelles ; rebâti, il repart vide, sans tourelles.
     #[test]
     fn il_se_repare_avec_ses_plaques() {
         let d = donnees();
-        // D864 : comme si les lots de la Capitale arrivaient sans à-coup.
-        let mut continu = d.front.clone();
-        continu.capitale_pct = 100.0;
-        let r = &continu;
+        let r = &d.front;
         let mut b = EtatBastion::neuf(r, 0);
         b.munitions_kg = r.munitions_kg;
         b.carburant_kg = r.carburant_kg;
         b.etat_pct = 90.0;
-        assert_eq!(a_sec_dans_s(r, &b), None);
         b.plaques = 5.0 * r.plaques_par_pct;
         avancer(r, &mut b, 3600, true);
-        // Une heure : 5 points avec ses plaques, et celles de la Capitale arrivées pendant l'heure.
-        let gagne = 5.0 + r.plaques_capitale_h / r.plaques_par_pct;
-        assert!((b.etat_pct - (90.0 + gagne)).abs() < 1e-6, "{}", b.etat_pct);
+        assert!((b.etat_pct - 95.0).abs() < 1e-6, "{}", b.etat_pct);
         assert!(b.plaques < 1e-6);
         avancer(r, &mut b, 2 * 3600, true);
-        assert!(
-            (b.etat_pct - (90.0 + gagne + r.plaques_capitale_h / r.plaques_par_pct)).abs() < 1e-6
+        assert!((b.etat_pct - 95.0).abs() < 1e-6);
+        // Les tourelles : tombé, il les perd ; nettoyé et rebâti avec ses plaques, il repart vide.
+        subir(&mut b, 100.0, 3 * 3600);
+        assert_eq!(b.tourelles, 0.0);
+        assert_eq!(b.place_tourelles(r), 0.0);
+        b.nettoye_le = Some(3 * 3600);
+        b.plaques = r.reconstruction_plaques + 10.0;
+        avancer(r, &mut b, 4 * 3600, true);
+        assert!(b.tombe_le.is_none());
+        assert_eq!(
+            (b.munitions_kg, b.carburant_kg, b.tourelles),
+            (0.0, 0.0, 0.0)
         );
-        // D1114 : les munitions ne partent qu'au combat ; la Capitale fournit le carburant.
-        assert!((b.ravitaillement_pct(r) - 100.0).abs() < 1e-6);
+        assert!((b.plaques - 10.0).abs() < 1e-6);
+        // Les trains lui apportent ses tourelles : il en pose au plus ses emplacements.
+        let places = f64::from(r.garnison.emplacements);
+        assert_eq!(b.poser_tourelles(r, places + 3.0), places);
+        assert_eq!(b.place_tourelles(r), 0.0);
+        // Sans munitions, ses tourelles ne tirent pas ; avec, seulement celles qui sont posées.
+        b.munitions_kg = r.munitions_kg;
+        b.carburant_kg = r.carburant_kg;
+        b.tourelles = 2.0;
+        let tirent = tirer(r, &mut b, &r.garnison.tourelles);
+        assert_eq!(tirent.len(), 2);
     }
 
     /// D1113 : une horde est un vrai combat contre le bastion ; à sec, sa garnison ne tire plus et il prend plus.
@@ -1099,7 +1123,9 @@ mod tests {
                         / crate::couvees::remplissage_s(d, nee, 1.0, t0 + t).max(1) as f64;
                     let ecart = (86_400.0 / par_jour.max(0.01)) as i64;
                     avancer(&d.front, &mut b, t + ecart, true);
-                    let livre = joueurs as f64 * PLAQUES_JOUEUR * ecart as f64 / 86_400.0;
+                    // D1158 : les plaques de la Capitale arrivent par ses trains (plaques_capitale_h par heure).
+                    let livre = joueurs as f64 * PLAQUES_JOUEUR * ecart as f64 / 86_400.0
+                        + d.front.plaques_capitale_h * ecart as f64 / 3600.0;
                     b.plaques = (b.plaques + livre).min(d.front.plaques);
                     t += ecart;
                     b.munitions_kg = d.front.munitions_kg;

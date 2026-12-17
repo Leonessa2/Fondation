@@ -392,7 +392,7 @@ async fn tomber_bastions(
     instant: i64,
 ) -> Resultat<()> {
     sqlx::query(
-        "update bastions set etat_pct = 0, munitions_kg = 0, carburant_kg = 0, plaques = 0, tombe_le = $3,          nettoye_le = null, maj_le = greatest(maj_le, $3) where planete = $1 and ($2::integer is null or bastion = $2)",
+        "update bastions set etat_pct = 0, munitions_kg = 0, carburant_kg = 0, plaques = 0, tourelles = 0, tombe_le = $3,          nettoye_le = null, maj_le = greatest(maj_le, $3) where planete = $1 and ($2::integer is null or bastion = $2)",
     )
     .bind(planete)
     .bind(rang.and_then(|r| i32::try_from(r).ok()))

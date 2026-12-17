@@ -21,4 +21,9 @@ depart_min_pct: number, depart_max_pct: number,
 /**
  * Un niveau de plus toutes les `developpement_s` secondes réelles, jusqu'à `objectif_pct` % du besoin.
  */
-developpement_s: number, objectif_pct: number, infrastructure: Array<InfraAteliers>, };
+developpement_s: number, objectif_pct: number, 
+/**
+ * D1158 : les tourelles de garnison des bastions (l'objet, sa recette en plaques et vis, son temps en assemblages,
+ * et ce qu'elle en prévoit par jour et par bastion en service). PROVISOIRE (Q-K254).
+ */
+tourelle: string, tourelle_plaques: number, tourelle_vis: number, tourelle_assemblages: number, tourelles_jour_par_bastion: number, infrastructure: Array<InfraAteliers>, };
