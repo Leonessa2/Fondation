@@ -1,23 +1,20 @@
-//! D1156 (lot T3, PLAN-ECONOMIE-TERRAN § 3.4 bis ; Jonathan, 17/12 : « la Capitale doit fonctionner avec les mêmes
-//! bâtiments qu'une colonie de joueur, la seule différence c'est qu'elle est de très haut niveau » ; « les recettes
-//! qu'utilise l'État dans ces bâtiments sont les plus optimisées » ; « fournis à l'État tout ce dont il a besoin en
-//! matière brute afin qu'il puisse transformer, produire et alimenter tous ses bastions actifs (pas de réserve) »).
-//!
-//! La Capitale fabrique les munitions et le carburant de ses bastions avec la chaîne d'une colonie, sur son stock :
+//! D1156 (lot T3, PLAN-ECONOMIE-TERRAN § 3.4 bis) puis D1157 (§ 3.4 ter ; Jonathan, 17/12) : la Capitale fabrique les
+//! munitions, le carburant et les plaques de ses bastions avec les bâtiments d'une colonie, de très haut niveau et aux
+//! meilleures recettes, sur son stock :
 //!
 //! ```text
-//! roche brute ─ Raffinerie ─→ ferrite (10 %) + teidite, cuprite, calcaire, scories
-//! charbon     ─ Raffinerie ─→ carburant (50 %) + scories
-//! ferrite     ─ Fonderie   ─→ lingots de fer (32 kg → 16 kg)
-//! lingots     ─ Façonneuse ─→ plaques et vis (les montages de la maquette qui tirent le plus d'un lingot)
+//! sol (plusieurs km) ─ Foreuse ─→ roche profonde
+//! roche profonde ─ Raffinerie ─→ ferrite, charbon, pétrole (+ teidite, cuprite, scories, vendues)
+//! pétrole, charbon ─ Raffinerie ─→ carburant
+//! ferrite ─ Fonderie ─→ lingots de fer (32 kg → 16 kg)
+//! lingots ─ Façonneuse ─→ plaques et vis (les montages de la maquette qui tirent le plus d'un lingot)
 //! 1 plaque + 2 vis ─ Assembleuse ─→ 20 kg de munitions
 //! ```
 //!
-//! Les débits sont ceux des formules des colons ([`debit_au_niveau`], lignes de la Raffinerie et de la Fonderie,
-//! temps d'une coulée de la Façonneuse), au niveau que le décideur donne à chaque bâtiment : juste ce qu'il faut pour
-//! les bastions en service ([`planifier`]). Au-delà du niveau 50, toutes les lignes de la Façonneuse tournent ensemble
-//! et l'Assembleuse a une ligne de plus tous les 10 niveaux (Q-TER18, rien ne change pour un colon). Les mines d'État
-//! fournissent exactement la roche et le charbon qu'il faut ; sans roche, la Capitale ne fabrique plus rien.
+//! D1157 : « la Capitale extrait du sol ses ressources, comme la colonie » ; les infrastructures de la carte règlent sa
+//! productivité (une mine à 0 % : −20 % sur sa Foreuse) ; « toujours un ou deux jours de réserve » ; « le niveau de
+//! départ ne doit pas permettre d'alimenter tous les bastions actifs » : chaque atelier part sous le besoin et la
+//! Capitale se développe d'un niveau à la fois, dans l'atelier le plus en retard.
 
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
@@ -29,19 +26,61 @@ use crate::donnees::{debit_au_niveau, Donnees};
 
 /// Le niveau le plus haut d'un bâtiment de la Capitale (Q-TER18).
 pub const NIVEAU_MAX: u32 = 500;
-/// La roche que tirent ses mines, et ce qui donne le carburant.
-pub const ROCHE: &str = "roche_brute";
 pub const CHARBON: &str = "charbon";
+pub const PETROLE: &str = "petrole";
 const FERRITE: &str = "ferrite";
 const LINGOT: &str = "lingot_fer";
 const PLAQUE: &str = "plaque";
 const VIS: &str = "vis";
 const MUNITIONS: &str = "munitions";
 const CARBURANT: &str = "carburant";
+/// Ce que la Capitale vend aux Métropoles (ses sous-produits, et ce qui dépasse sa réserve).
+pub const EXPORT: &str = "export";
 
-/// Les heures de besoin que la Capitale garde au plus de chaque produit avant d'arrêter le bâtiment qui le fait (sa
-/// cible de stock, § 3.7). PROVISOIRE (Q-K246).
-pub const CIBLE_H: f64 = 3.0;
+/// Ses ateliers, de l'amont à l'aval.
+pub const ATELIERS: [&str; 5] = [
+    "foreuse",
+    "raffinerie",
+    "fonderie",
+    "faconneuse",
+    "assembleuse",
+];
+
+/// D1157 : les réglages de ses ateliers (`capitale.toml [ateliers_capitale]`). PROVISOIRE (Q-K248, Q-K251).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesAteliersCapitale {
+    /// La roche que tire sa Foreuse.
+    pub roche: String,
+    pub foreuse_base_kg_h: f64,
+    pub foreuse_par_niveau: f64,
+    pub foreuse_lignes_tous_les: u32,
+    /// La réserve qu'elle vise de chaque flux de sa chaîne (heures de besoin), et celle qu'elle garde avant d'ajouter
+    /// la marge à ses envois.
+    pub reserve_h: f64,
+    pub reserve_min_h: f64,
+    pub marge_pct: f64,
+    /// Ses ateliers au départ : entre ces parts du besoin.
+    pub depart_min_pct: f64,
+    pub depart_max_pct: f64,
+    /// Un niveau de plus toutes les `developpement_s` secondes réelles, jusqu'à `objectif_pct` % du besoin.
+    #[ts(type = "number")]
+    pub developpement_s: i64,
+    pub objectif_pct: f64,
+    #[serde(rename = "infrastructure", default)]
+    pub infrastructures: Vec<InfraAteliers>,
+}
+
+/// D1157 : ce que sert une sorte d'infrastructure de la carte.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct InfraAteliers {
+    pub sorte: String,
+    pub ateliers: Vec<String>,
+    pub part_pct: f64,
+}
 
 /// La meilleure façon de faire une pièce à la Façonneuse : un montage de la maquette (`exemples.json`).
 #[derive(Debug, Clone, PartialEq)]
@@ -102,48 +141,6 @@ pub fn montage(d: &Donnees, piece: &str) -> Option<Montage> {
         .cloned()
 }
 
-/// Un bâtiment de la Capitale à son niveau : ce qu'il fait par heure, ce qu'il en faut.
-#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct BatimentCapitale {
-    /// `raffinerie`, `fonderie`, `faconneuse`, `assembleuse`.
-    pub id: String,
-    pub niveau: u32,
-    pub lignes: u32,
-    /// Ce qu'il peut faire par heure à ce niveau, et ce qu'il en faut pour les bastions en service (kg de matière
-    /// traitée, ou pièces, ou assemblages).
-    pub capacite_h: f64,
-    pub besoin_h: f64,
-    pub unite: String,
-    /// Sa consommation à ce niveau (la formule des colons, c0 × (1 + 0,15 (n − 1))).
-    pub mw: f64,
-}
-
-/// Le plan de la Capitale pour ses bastions en service : ses bâtiments, ce qu'il faut de matière brute.
-#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct PlanCapitale {
-    pub en_service: usize,
-    pub munitions_kg_h: f64,
-    pub carburant_kg_h: f64,
-    /// La matière brute qu'il lui faut (kg/h), et ce qu'en tire chaque mine d'État.
-    pub roche_kg_h: f64,
-    pub charbon_kg_h: f64,
-    pub batiments: Vec<BatimentCapitale>,
-    /// Les lignes de la Façonneuse qui font des plaques, et celles qui font des vis.
-    pub lignes_plaques: u32,
-    pub lignes_vis: u32,
-    /// Les plaques, les vis, les lingots et la ferrite qu'il faut par heure.
-    pub plaques_h: f64,
-    /// Dont les plaques des bastions (gardées à la Capitale jusqu'au lot T4, qui les leur envoie par train).
-    pub plaques_bastions_h: f64,
-    pub vis_h: f64,
-    pub lingots_h: f64,
-    pub ferrite_kg_h: f64,
-    /// Q-TER19 : ce que demande la chaîne à la Centrale de la Capitale (une capacité sans stock).
-    pub mw: f64,
-}
-
 /// Ce que donne 1 kg de cet objet à la Raffinerie (part de `sortie`).
 fn part(d: &Donnees, entree: &str, sortie: &str) -> f64 {
     d.production
@@ -171,7 +168,17 @@ fn recette_munitions(d: &Donnees) -> (f64, f64, f64) {
         })
 }
 
-/// Raffinerie : la matière qu'elle traite par heure au niveau `n` (ses lignes, chacune au débit du niveau).
+/// Foreuse : la roche qu'elle tire par heure au niveau `n` (comme la Raffinerie : ses lignes, chacune au débit du niveau).
+pub fn foreuse_kg_h(d: &Donnees, n: u32) -> f64 {
+    if n == 0 {
+        return 0.0;
+    }
+    let r = &d.capitale.ateliers_capitale;
+    let lignes = 1 + n / r.foreuse_lignes_tous_les.max(1);
+    f64::from(lignes) * debit_au_niveau(r.foreuse_base_kg_h, r.foreuse_par_niveau, n)
+}
+
+/// Raffinerie : la matière qu'elle traite par heure au niveau `n`.
 pub fn raffinerie_kg_h(d: &Donnees, n: u32) -> f64 {
     if n == 0 {
         return 0.0;
@@ -204,34 +211,41 @@ pub fn faconneuse_pieces_h(m: &Montage, n: u32) -> f64 {
     3600.0 / (m.temps_piece_s * crate::faconneuse::facteur_niveau(n)).max(1e-6)
 }
 
-/// Assembleuse : ses lignes au niveau `n` : une, puis une de plus tous les 10 niveaux au-delà du niveau 50 (Q-TER18).
-pub fn assembleuse_lignes(n: u32) -> u32 {
-    if n == 0 {
-        0
-    } else {
-        1 + n.saturating_sub(50) / 10
-    }
-}
-
-/// Assembleuse : ses assemblages par heure au niveau `n`.
+/// Assembleuse : ses assemblages par heure au niveau `n` (D1157 : une ligne de plus tous les 10 niveaux, dès le début,
+/// comme celle des colons).
 pub fn assembleuse_h(d: &Donnees, n: u32) -> f64 {
-    let a = &d.production.assembleuse;
-    f64::from(assembleuse_lignes(n)) * debit_au_niveau(a.base_par_h, a.par_niveau, n.max(1))
-}
-
-/// Le plus petit niveau (1 à 500) qui couvre le besoin ; 0 sans besoin.
-fn niveau_pour(besoin: f64, capacite: impl Fn(u32) -> f64) -> u32 {
-    if besoin <= 1e-9 {
-        return 0;
+    if n == 0 {
+        return 0.0;
     }
-    (1..=NIVEAU_MAX)
-        .find(|&n| capacite(n) + 1e-9 >= besoin)
-        .unwrap_or(NIVEAU_MAX)
+    let a = &d.production.assembleuse;
+    a.lignes(n) as f64 * debit_au_niveau(a.base_par_h, a.par_niveau, n)
 }
 
-/// Le décideur (§ 3.7, sans Claude) : les niveaux de la Capitale et la matière brute qu'il faut pour `en_service`
-/// bastions en service (munitions et carburant au plus de ce qu'ils peuvent recevoir par heure).
-pub fn planifier(d: &Donnees, en_service: usize) -> PlanCapitale {
+/// Ce qu'il faut à la Capitale par heure pour ses bastions en service.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Besoins {
+    pub en_service: usize,
+    pub munitions_kg_h: f64,
+    pub carburant_kg_h: f64,
+    /// Dont les plaques des bastions (gardées à la Capitale jusqu'au lot T4, qui les leur enverra par train).
+    pub plaques_bastions_h: f64,
+    pub assemblages_h: f64,
+    pub plaques_h: f64,
+    pub vis_h: f64,
+    pub lingots_h: f64,
+    pub ferrite_kg_h: f64,
+    /// La roche que sa Foreuse doit tirer, et le pétrole et le charbon qu'elle en raffine pour le carburant.
+    pub roche_kg_h: f64,
+    pub petrole_kg_h: f64,
+    pub charbon_kg_h: f64,
+    /// Ce que sa Raffinerie traite en tout.
+    pub raffinerie_kg_h: f64,
+}
+
+/// Ce qu'il faut à la Capitale pour `en_service` bastions (munitions et carburant au plus de ce qu'ils peuvent recevoir
+/// par heure, plus les plaques qu'elle leur doit).
+pub fn besoins(d: &Donnees, en_service: usize) -> Besoins {
     let n = en_service as f64;
     let munitions = n * d.front.munitions_kg_h;
     let carburant = n * d.front.carburant_kg_h;
@@ -240,121 +254,158 @@ pub fn planifier(d: &Donnees, en_service: usize) -> PlanCapitale {
     let plaques_bastions = n * d.front.plaques_capitale_h;
     let plaques = assemblages * plaques_a + plaques_bastions;
     let vis = assemblages * vis_a;
-    let mp = montage(d, PLAQUE);
-    let mv = montage(d, VIS);
-    let lingots = mp.as_ref().map_or(0.0, |m| plaques / m.pieces_par_lingot)
-        + mv.as_ref().map_or(0.0, |m| vis / m.pieces_par_lingot);
+    let lingots = montage(d, PLAQUE).map_or(0.0, |m| plaques / m.pieces_par_lingot)
+        + montage(d, VIS).map_or(0.0, |m| vis / m.pieces_par_lingot);
     let ferrite = lingots * d.production.fonderie.minerai_par_lingot;
-    let roche = ferrite / part(d, ROCHE, FERRITE).max(1e-9);
-    let charbon = carburant / part(d, CHARBON, CARBURANT).max(1e-9);
-    // Les niveaux, juste ce qu'il faut.
-    let nr = niveau_pour(roche + charbon, |k| raffinerie_kg_h(d, k));
-    let nf = niveau_pour(ferrite, |k| fonderie_kg_h(d, k));
-    let na = niveau_pour(assemblages, |k| assembleuse_h(d, k));
-    let lignes_pour = |k: u32| -> (u32, u32) {
-        let lp = mp
-            .as_ref()
-            .map_or(0.0, |m| (plaques / faconneuse_pieces_h(m, k) - 1e-9).ceil());
-        let lv = mv
-            .as_ref()
-            .map_or(0.0, |m| (vis / faconneuse_pieces_h(m, k) - 1e-9).ceil());
-        (lp.max(0.0) as u32, lv.max(0.0) as u32)
-    };
-    let nc = if plaques + vis <= 1e-9 {
-        0
+    let roche_id = &d.capitale.ateliers_capitale.roche;
+    let pf = part(d, roche_id, FERRITE);
+    let (pp, pc) = (part(d, roche_id, PETROLE), part(d, roche_id, CHARBON));
+    let (cp, cc) = (part(d, PETROLE, CARBURANT), part(d, CHARBON, CARBURANT));
+    // Assez de roche pour la ferrite, et pour le carburant (le pétrole d'abord, il en donne plus).
+    let mut roche = if pf > 0.0 { ferrite / pf } else { 0.0 };
+    let par_kg_roche = pp * cp + pc * cc;
+    if par_kg_roche > 0.0 {
+        roche = roche.max(carburant / par_kg_roche);
+    }
+    let du_petrole = carburant.min(roche * pp * cp);
+    let petrole = if cp > 0.0 { du_petrole / cp } else { 0.0 };
+    let charbon = if cc > 0.0 {
+        (carburant - du_petrole).max(0.0) / cc
     } else {
-        (1..=NIVEAU_MAX)
-            .find(|&k| {
-                let (lp, lv) = lignes_pour(k);
-                lp + lv <= faconneuse_lignes(k)
-            })
-            .unwrap_or(NIVEAU_MAX)
+        0.0
     };
-    let (lp, lv) = if nc == 0 { (0, 0) } else { lignes_pour(nc) };
-    let faconneuse_h = mp
-        .as_ref()
-        .map_or(0.0, |m| f64::from(lp) * faconneuse_pieces_h(m, nc))
-        + mv.as_ref()
-            .map_or(0.0, |m| f64::from(lv) * faconneuse_pieces_h(m, nc));
-    let mw = |id, niveau: u32| {
-        if niveau == 0 {
-            0.0
-        } else {
-            crate::bilan::consommation_batiment_mw(d, id, niveau)
-        }
-    };
-    let batiments = vec![
-        BatimentCapitale {
-            id: "raffinerie".into(),
-            niveau: nr,
-            lignes: if nr == 0 {
-                0
-            } else {
-                1 + nr / d.production.raffinerie.lignes_tous_les.max(1)
-            },
-            capacite_h: raffinerie_kg_h(d, nr),
-            besoin_h: roche + charbon,
-            unite: "kg".into(),
-            mw: mw(crate::types::IdBatiment::Raffinerie, nr),
-        },
-        BatimentCapitale {
-            id: "fonderie".into(),
-            niveau: nf,
-            lignes: if nf == 0 {
-                0
-            } else {
-                d.production.fonderie.lignes(nf) as u32
-            },
-            capacite_h: fonderie_kg_h(d, nf),
-            besoin_h: ferrite,
-            unite: "kg".into(),
-            mw: mw(crate::types::IdBatiment::Fonderie, nf),
-        },
-        BatimentCapitale {
-            id: "faconneuse".into(),
-            niveau: nc,
-            lignes: lp + lv,
-            capacite_h: faconneuse_h,
-            besoin_h: plaques + vis,
-            unite: "pieces".into(),
-            mw: mw(crate::types::IdBatiment::Faconneuse, nc),
-        },
-        BatimentCapitale {
-            id: "assembleuse".into(),
-            niveau: na,
-            lignes: assembleuse_lignes(na),
-            capacite_h: assembleuse_h(d, na),
-            besoin_h: assemblages,
-            unite: "assemblages".into(),
-            mw: mw(crate::types::IdBatiment::Assembleuse, na),
-        },
-    ];
-    PlanCapitale {
+    Besoins {
         en_service,
         munitions_kg_h: munitions,
         carburant_kg_h: carburant,
-        roche_kg_h: roche,
-        charbon_kg_h: charbon,
-        lignes_plaques: lp,
-        lignes_vis: lv,
-        plaques_h: plaques,
         plaques_bastions_h: plaques_bastions,
+        assemblages_h: assemblages,
+        plaques_h: plaques,
         vis_h: vis,
         lingots_h: lingots,
         ferrite_kg_h: ferrite,
-        mw: batiments.iter().map(|b| b.mw).sum(),
-        batiments,
+        roche_kg_h: roche,
+        petrole_kg_h: petrole,
+        charbon_kg_h: charbon,
+        raffinerie_kg_h: roche + petrole + charbon,
     }
 }
 
-/// L'allure des bâtiments de la Capitale (1 = leur débit au niveau) : son état (les sabotages, D822) et les chantiers
-/// de la Capitale que financent les colons (D892) : la Raffinerie d'État pour la Raffinerie, l'Arsenal pour la Fonderie,
-/// la Façonneuse et l'Assembleuse.
-#[derive(Debug, Clone, Copy, PartialEq)]
+/// Les lignes de la Façonneuse qu'il faut pour les plaques et pour les vis au niveau `n` (en fractions de ligne).
+fn lignes_voulues(d: &Donnees, b: &Besoins, n: u32) -> (f64, f64) {
+    let lignes = |piece: &str, voulu: f64| {
+        montage(d, piece).map_or(0.0, |m| voulu / faconneuse_pieces_h(&m, n.max(1)))
+    };
+    (lignes(PLAQUE, b.plaques_h), lignes(VIS, b.vis_h))
+}
+
+/// La part du besoin qu'un atelier couvre au niveau `n` (à pleine productivité) ; 1 sans besoin.
+pub fn couverture(d: &Donnees, b: &Besoins, atelier: &str, n: u32) -> f64 {
+    let ratio = |cap: f64, besoin: f64| {
+        if besoin <= 1e-9 {
+            1.0
+        } else {
+            cap / besoin
+        }
+    };
+    match atelier {
+        "foreuse" => ratio(foreuse_kg_h(d, n), b.roche_kg_h),
+        "raffinerie" => ratio(raffinerie_kg_h(d, n), b.raffinerie_kg_h),
+        "fonderie" => ratio(fonderie_kg_h(d, n), b.ferrite_kg_h),
+        "faconneuse" => {
+            let (lp, lv) = lignes_voulues(d, b, n);
+            ratio(f64::from(faconneuse_lignes(n)), lp + lv)
+        }
+        "assembleuse" => ratio(assembleuse_h(d, n), b.assemblages_h),
+        _ => 1.0,
+    }
+}
+
+/// Le plus petit niveau (1 à 500) qui couvre cette part du besoin.
+pub fn niveau_pour(d: &Donnees, b: &Besoins, atelier: &str, part: f64) -> u32 {
+    (1..=NIVEAU_MAX)
+        .find(|&n| couverture(d, b, atelier, n) + 1e-9 >= part)
+        .unwrap_or(NIVEAU_MAX)
+}
+
+/// Un nombre de 0 à 1 tiré de la planète et de l'atelier (toujours le même).
+fn tirage(planete: &str, atelier: &str) -> f64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for o in planete.bytes().chain(*b"/").chain(atelier.bytes()) {
+        h ^= u64::from(o);
+        h = h.wrapping_mul(0x0100_0000_01b3);
+    }
+    (h % 10_000) as f64 / 10_000.0
+}
+
+/// Les niveaux de ses ateliers.
+pub type Niveaux = BTreeMap<String, u32>;
+
+/// D1157 (« le niveau de départ ne doit pas permettre d'alimenter tous les bastions actifs ») : chaque atelier part entre
+/// `depart_min_pct` et `depart_max_pct` % du besoin, tiré pour la planète et l'atelier : une Capitale forte en munitions
+/// peut être à la ramasse ailleurs.
+pub fn niveaux_depart(d: &Donnees, b: &Besoins) -> Niveaux {
+    let r = &d.capitale.ateliers_capitale;
+    ATELIERS
+        .iter()
+        .map(|&a| {
+            let pct =
+                r.depart_min_pct + (r.depart_max_pct - r.depart_min_pct) * tirage(&d.planete, a);
+            // Le plus haut niveau qui ne dépasse pas cette part (une ligne de plus fait un saut).
+            let mut n = niveau_pour(d, b, a, pct / 100.0).max(1);
+            while n > 1 && couverture(d, b, a, n) > pct / 100.0 + 1e-9 {
+                n -= 1;
+            }
+            (a.to_string(), n)
+        })
+        .collect()
+}
+
+/// D1157 (« elle fait des choix… ou focalise tout sur un axe le temps de se développer ») : un niveau de plus, dans
+/// l'atelier qui couvre le moins son besoin, tant qu'il est sous `objectif_pct` %. Rend l'atelier choisi.
+pub fn developper(d: &Donnees, b: &Besoins, niveaux: &mut Niveaux) -> Option<String> {
+    let objectif = d.capitale.ateliers_capitale.objectif_pct / 100.0;
+    let (a, _) = ATELIERS
+        .iter()
+        .map(|&a| {
+            let n = niveaux.get(a).copied().unwrap_or(0);
+            (a, n, couverture(d, b, a, n))
+        })
+        .filter(|&(_, n, c)| c < objectif && n < NIVEAU_MAX)
+        .min_by(|x, y| x.2.total_cmp(&y.2))
+        .map(|(a, _, c)| (a, c))?;
+    *niveaux.entry(a.to_string()).or_insert(0) += 1;
+    Some(a.to_string())
+}
+
+/// D1157 : la productivité de chaque atelier (de 0 à 1) d'après l'état (en %) des infrastructures de la carte : chacune
+/// ôte `part_pct` % × ce qui lui manque d'état aux ateliers qu'elle sert.
+pub fn productivite(d: &Donnees, etats: &BTreeMap<String, f64>) -> BTreeMap<String, f64> {
+    let regles = &d.capitale.ateliers_capitale.infrastructures;
+    let mut p: BTreeMap<String, f64> = ATELIERS.iter().map(|a| (a.to_string(), 1.0)).collect();
+    for m in crate::infrastructures::attaquables(d) {
+        let manque = 1.0 - etats.get(&m.id).copied().unwrap_or(100.0).clamp(0.0, 100.0) / 100.0;
+        if let Some(r) = regles.iter().find(|r| r.sorte == m.sorte()) {
+            for a in &r.ateliers {
+                if let Some(x) = p.get_mut(a) {
+                    *x -= r.part_pct / 100.0 * manque;
+                }
+            }
+        }
+    }
+    p.values_mut().for_each(|x| *x = x.clamp(0.0, 1.0));
+    p
+}
+
+/// L'allure de ses ateliers : son état (les sabotages, D822), la productivité que lui laissent les infrastructures de la
+/// carte (D1157), et ses chantiers (D892) : la Raffinerie d'État pour la Raffinerie, l'Arsenal pour la Fonderie, la
+/// Façonneuse et l'Assembleuse.
+#[derive(Debug, Clone, PartialEq)]
 pub struct Allure {
     pub etat: f64,
     pub raffinerie: f64,
     pub arsenal: f64,
+    pub productivite: BTreeMap<String, f64>,
 }
 
 impl Default for Allure {
@@ -363,15 +414,199 @@ impl Default for Allure {
             etat: 1.0,
             raffinerie: 1.0,
             arsenal: 1.0,
+            productivite: BTreeMap::new(),
         }
     }
 }
 
-/// Ce qu'une fabrication a pris et rendu, par bâtiment : `(bâtiment, objet)` → quantité.
+impl Allure {
+    /// Le facteur d'un atelier.
+    pub fn de(&self, atelier: &str) -> f64 {
+        let chantier = match atelier {
+            "raffinerie" => self.raffinerie,
+            "fonderie" | "faconneuse" | "assembleuse" => self.arsenal,
+            _ => 1.0,
+        };
+        self.etat.clamp(0.0, 1.0)
+            * self.productivite.get(atelier).copied().unwrap_or(1.0)
+            * chantier.max(0.0)
+    }
+}
+
+/// Un atelier de la Capitale à son niveau : ce qu'il fait par heure, ce qu'il en faut.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct BatimentCapitale {
+    /// `foreuse`, `raffinerie`, `fonderie`, `faconneuse`, `assembleuse`.
+    pub id: String,
+    pub niveau: u32,
+    /// Le niveau qui couvrirait tout son besoin.
+    pub niveau_voulu: u32,
+    pub lignes: u32,
+    /// Ce qu'il peut faire par heure à ce niveau (à son allure), et ce qu'il en faut pour les bastions en service (kg
+    /// de matière, pièces, ou assemblages).
+    pub capacite_h: f64,
+    pub besoin_h: f64,
+    pub unite: String,
+    /// Sa productivité (les infrastructures de la carte) et son allure en tout (état, courant, chantiers), de 0 à 1.
+    pub productivite: f64,
+    pub allure: f64,
+    /// Sa consommation à ce niveau (la formule des colons, c0 × (1 + 0,15 (n − 1))).
+    pub mw: f64,
+}
+
+/// L'état de la Capitale pour ses bastions en service : ses besoins, ses ateliers.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PlanCapitale {
+    pub besoins: Besoins,
+    pub batiments: Vec<BatimentCapitale>,
+    /// Les lignes de la Façonneuse qui font des plaques, et celles qui font des vis (en fractions).
+    pub lignes_plaques: f64,
+    pub lignes_vis: f64,
+    /// La réserve qu'elle vise (heures de chaque flux).
+    pub reserve_h: f64,
+    /// Ce que demandent ses ateliers à la Centrale (Q-TER19 : une capacité sans stock).
+    pub mw: f64,
+    /// L'atelier où elle met son prochain niveau, et quand.
+    #[serde(default)]
+    pub prochain: Option<String>,
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub prochain_le: i64,
+}
+
+fn niveau_de(plan: &PlanCapitale, id: &str) -> u32 {
+    plan.batiments
+        .iter()
+        .find(|b| b.id == id)
+        .map_or(0, |b| b.niveau)
+}
+
+/// La Capitale à ces niveaux, pour ces besoins et à cette allure.
+pub fn planifier(d: &Donnees, b: &Besoins, niveaux: &Niveaux, allure: &Allure) -> PlanCapitale {
+    use crate::types::IdBatiment as Id;
+    let n = |a: &str| niveaux.get(a).copied().unwrap_or(0);
+    let mw = |id, niveau: u32| {
+        if niveau == 0 {
+            0.0
+        } else {
+            crate::bilan::consommation_batiment_mw(d, id, niveau)
+        }
+    };
+    let (lp, lv) = lignes_voulues(d, b, n("faconneuse"));
+    let total = lp + lv;
+    let lignes_f = f64::from(faconneuse_lignes(n("faconneuse")));
+    // Ses lignes de la Façonneuse, partagées entre plaques et vis comme le besoin.
+    let (lignes_plaques, lignes_vis) = if total > 1e-9 {
+        let k = (lignes_f / total).min(1.0);
+        (lp * k, lv * k)
+    } else {
+        (0.0, 0.0)
+    };
+    let pieces = |lp: f64, lv: f64| {
+        montage(d, PLAQUE).map_or(0.0, |m| {
+            lp * faconneuse_pieces_h(&m, n("faconneuse").max(1))
+        }) + montage(d, VIS).map_or(0.0, |m| {
+            lv * faconneuse_pieces_h(&m, n("faconneuse").max(1))
+        })
+    };
+    let fiche = |id: &str, besoin: f64, unite: &str, cap: f64, lignes: u32, batiment| {
+        let a = allure.de(id);
+        BatimentCapitale {
+            id: id.into(),
+            niveau: n(id),
+            niveau_voulu: if besoin > 1e-9 {
+                niveau_pour(d, b, id, 1.0)
+            } else {
+                0
+            },
+            lignes,
+            capacite_h: cap * a,
+            besoin_h: besoin,
+            unite: unite.into(),
+            productivite: allure.productivite.get(id).copied().unwrap_or(1.0),
+            allure: a,
+            mw: mw(batiment, n(id)),
+        }
+    };
+    let lignes = |tous: u32, niveau: u32| {
+        if niveau == 0 {
+            0
+        } else {
+            1 + niveau / tous.max(1)
+        }
+    };
+    let r = &d.capitale.ateliers_capitale;
+    let batiments = vec![
+        fiche(
+            "foreuse",
+            b.roche_kg_h,
+            "kg",
+            foreuse_kg_h(d, n("foreuse")),
+            lignes(r.foreuse_lignes_tous_les, n("foreuse")),
+            Id::Foreuse,
+        ),
+        fiche(
+            "raffinerie",
+            b.raffinerie_kg_h,
+            "kg",
+            raffinerie_kg_h(d, n("raffinerie")),
+            lignes(d.production.raffinerie.lignes_tous_les, n("raffinerie")),
+            Id::Raffinerie,
+        ),
+        fiche(
+            "fonderie",
+            b.ferrite_kg_h,
+            "kg",
+            fonderie_kg_h(d, n("fonderie")),
+            if n("fonderie") == 0 {
+                0
+            } else {
+                d.production.fonderie.lignes(n("fonderie")) as u32
+            },
+            Id::Fonderie,
+        ),
+        fiche(
+            "faconneuse",
+            b.plaques_h + b.vis_h,
+            "pieces",
+            pieces(lignes_plaques, lignes_vis),
+            faconneuse_lignes(n("faconneuse")),
+            Id::Faconneuse,
+        ),
+        fiche(
+            "assembleuse",
+            b.assemblages_h,
+            "assemblages",
+            assembleuse_h(d, n("assembleuse")),
+            if n("assembleuse") == 0 {
+                0
+            } else {
+                d.production.assembleuse.lignes(n("assembleuse")) as u32
+            },
+            Id::Assembleuse,
+        ),
+    ];
+    PlanCapitale {
+        besoins: b.clone(),
+        mw: batiments.iter().map(|x| x.mw).sum(),
+        batiments,
+        lignes_plaques,
+        lignes_vis,
+        reserve_h: r.reserve_h,
+        prochain: None,
+        prochain_le: 0,
+    }
+}
+
+/// Ce qu'une fabrication a pris et rendu, par atelier : `(atelier, objet)` → quantité ; `exportees` : les sous-produits
+/// qu'elle ne garde pas (vendus aux Métropoles).
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Fabrication {
     pub entrees: BTreeMap<(String, String), f64>,
     pub sorties: BTreeMap<(String, String), f64>,
+    pub exportees: BTreeMap<(String, String), f64>,
 }
 
 impl Fabrication {
@@ -397,50 +632,92 @@ impl Fabrication {
             .or_insert(0.0) += q;
     }
 
+    fn exporter(&mut self, bat: &str, objet: &str, q: f64) {
+        if q > 1e-12 {
+            *self
+                .exportees
+                .entry((bat.to_string(), objet.to_string()))
+                .or_insert(0.0) += q;
+        }
+    }
+
     pub fn est_vide(&self) -> bool {
-        self.entrees.is_empty() && self.sorties.is_empty()
+        self.entrees.is_empty() && self.sorties.is_empty() && self.exportees.is_empty()
     }
 }
 
-fn niveau_de(plan: &PlanCapitale, id: &str) -> u32 {
-    plan.batiments
-        .iter()
-        .find(|b| b.id == id)
-        .map_or(0, |b| b.niveau)
+/// La réserve visée de chaque objet de sa chaîne (quantité) : `reserve_h` heures de son flux.
+pub fn reserves(d: &Donnees, b: &Besoins, heures: f64) -> BTreeMap<String, f64> {
+    [
+        (d.capitale.ateliers_capitale.roche.as_str(), b.roche_kg_h),
+        (PETROLE, b.petrole_kg_h),
+        (CHARBON, b.charbon_kg_h),
+        (FERRITE, b.ferrite_kg_h),
+        (LINGOT, b.lingots_h),
+        (PLAQUE, b.plaques_h),
+        (VIS, b.vis_h),
+        (MUNITIONS, b.munitions_kg_h),
+        (CARBURANT, b.carburant_kg_h),
+    ]
+    .into_iter()
+    .map(|(o, q)| (o.to_string(), q * heures))
+    .collect()
 }
 
-/// Les bâtiments de la Capitale tournent `secondes` sur son stock (`stock` : objet → quantité), chacun au débit de son
-/// niveau, tant qu'il a ses entrées et que son produit est sous sa cible ([`CIBLE_H`] heures de besoin). Chaque étape
-/// prend ce que la précédente vient de faire.
+/// Ses ateliers tournent `secondes` sur son stock (`stock` : objet → quantité), chacun au débit de son niveau et à son
+/// allure, tant qu'il a ses entrées et que son produit est sous sa réserve visée. Chaque étape prend ce que la
+/// précédente vient de faire. La Foreuse tire la roche du sol (sans entrée).
 pub fn produire(
     d: &Donnees,
     plan: &PlanCapitale,
     stock: &mut BTreeMap<String, f64>,
     secondes: i64,
-    allure: Allure,
+    allure: &Allure,
     fab: &mut Fabrication,
 ) {
-    let h = secondes.max(0) as f64 / 3600.0 * allure.etat.clamp(0.0, 1.0);
+    let h = secondes.max(0) as f64 / 3600.0;
     if h <= 0.0 {
         return;
     }
-    let ha = h * allure.arsenal.max(0.0);
+    let b = &plan.besoins;
+    let visees = reserves(d, b, plan.reserve_h);
     let a = |s: &BTreeMap<String, f64>, o: &str| s.get(o).copied().unwrap_or(0.0).max(0.0);
-    // La place qui reste sous la cible d'un produit (son besoin par heure × CIBLE_H).
-    let place =
-        |s: &BTreeMap<String, f64>, o: &str, besoin_h: f64| (besoin_h * CIBLE_H - a(s, o)).max(0.0);
+    let place = |s: &BTreeMap<String, f64>, o: &str| {
+        (visees.get(o).copied().unwrap_or(0.0) - a(s, o)).max(0.0)
+    };
     let (par_assemblage, plaques_a, vis_a) = recette_munitions(d);
+    let roche = d.capitale.ateliers_capitale.roche.as_str();
 
-    // Raffinerie : la roche (pour la ferrite) et le charbon (pour le carburant), en partageant ses lignes.
-    let cap = raffinerie_kg_h(d, niveau_de(plan, "raffinerie")) * h * allure.raffinerie.max(0.0);
-    let p_fer = part(d, ROCHE, FERRITE).max(1e-9);
-    let p_carb = part(d, CHARBON, CARBURANT).max(1e-9);
-    let roche_voulue = (place(stock, FERRITE, plan.ferrite_kg_h) / p_fer).min(a(stock, ROCHE));
-    let charbon_voulu =
-        (place(stock, CARBURANT, plan.carburant_kg_h) / p_carb).min(a(stock, CHARBON));
-    let total = roche_voulue + charbon_voulu;
+    // Foreuse : la roche profonde, du sol.
+    let q = (foreuse_kg_h(d, niveau_de(plan, "foreuse")) * h * allure.de("foreuse"))
+        .min(place(stock, roche));
+    fab.rendre(stock, "foreuse", roche, q);
+
+    // Raffinerie : la roche (pour la ferrite), puis le pétrole et le charbon (pour le carburant), sur ses lignes.
+    let cap = raffinerie_kg_h(d, niveau_de(plan, "raffinerie")) * h * allure.de("raffinerie");
+    let pf = part(d, roche, FERRITE).max(1e-9);
+    let (cp, cc) = (part(d, PETROLE, CARBURANT), part(d, CHARBON, CARBURANT));
+    let roche_voulue = (place(stock, FERRITE) / pf).min(a(stock, roche));
+    let mut carb = place(stock, CARBURANT);
+    let petrole_voulu = if cp > 0.0 {
+        (carb / cp).min(a(stock, PETROLE))
+    } else {
+        0.0
+    };
+    carb -= petrole_voulu * cp;
+    let charbon_voulu = if cc > 0.0 {
+        (carb.max(0.0) / cc).min(a(stock, CHARBON))
+    } else {
+        0.0
+    };
+    let total = roche_voulue + petrole_voulu + charbon_voulu;
     let f = if total > cap { cap / total } else { 1.0 };
-    for (entree, q) in [(ROCHE, roche_voulue * f), (CHARBON, charbon_voulu * f)] {
+    let gardes = [FERRITE, PETROLE, CHARBON, CARBURANT];
+    for (entree, q) in [
+        (roche, roche_voulue * f),
+        (PETROLE, petrole_voulu * f),
+        (CHARBON, charbon_voulu * f),
+    ] {
         if q <= 1e-12 {
             continue;
         }
@@ -452,37 +729,44 @@ pub fn produire(
             .map(|s| s.iter().map(|p| (p.objet.clone(), p.part)).collect())
             .unwrap_or_default();
         for (objet, part) in sorties {
-            fab.rendre(stock, "raffinerie", &objet, q * part);
+            if gardes.contains(&objet.as_str()) {
+                fab.rendre(stock, "raffinerie", &objet, q * part);
+            } else {
+                fab.exporter("raffinerie", &objet, q * part);
+            }
+        }
+    }
+    // Le pétrole et le charbon au-delà de sa réserve sont vendus.
+    for o in [PETROLE, CHARBON] {
+        let trop = a(stock, o)
+            - visees.get(o).copied().unwrap_or(0.0).max(
+                // ce que contient la roche de sa réserve, au moins
+                visees.get(roche).copied().unwrap_or(0.0) * part(d, roche, o),
+            );
+        if trop > 1e-9 {
+            fab.prendre(stock, EXPORT, o, trop);
         }
     }
 
-    // Fonderie : la ferrite en lingots (32 kg → 16 kg et des scories).
+    // Fonderie : la ferrite en lingots (32 kg → 16 kg et des scories, vendues).
     let fo = &d.production.fonderie;
-    let ferrite = (fonderie_kg_h(d, niveau_de(plan, "fonderie")) * ha)
+    let ferrite = (fonderie_kg_h(d, niveau_de(plan, "fonderie")) * h * allure.de("fonderie"))
         .min(a(stock, FERRITE))
-        .min(place(stock, LINGOT, plan.lingots_h) * fo.minerai_par_lingot);
+        .min(place(stock, LINGOT) * fo.minerai_par_lingot);
     if ferrite > 1e-12 {
         let lingots = ferrite / fo.minerai_par_lingot.max(1e-9);
         fab.prendre(stock, "fonderie", FERRITE, ferrite);
         fab.rendre(stock, "fonderie", LINGOT, lingots);
-        fab.rendre(
-            stock,
-            "fonderie",
-            &fo.dechets,
-            lingots * fo.dechets_par_lingot,
-        );
+        fab.exporter("fonderie", &fo.dechets, lingots * fo.dechets_par_lingot);
     }
 
     // Façonneuse : ses lignes de plaques et de vis, sur les lingots.
     let nc = niveau_de(plan, "faconneuse");
     let mut voulu = Vec::new();
-    for (piece, lignes, besoin) in [
-        (PLAQUE, plan.lignes_plaques, plan.plaques_h),
-        (VIS, plan.lignes_vis, plan.vis_h),
-    ] {
+    for (piece, lignes) in [(PLAQUE, plan.lignes_plaques), (VIS, plan.lignes_vis)] {
         if let Some(m) = montage(d, piece) {
-            let q = (f64::from(lignes) * faconneuse_pieces_h(&m, nc) * ha)
-                .min(place(stock, piece, besoin));
+            let q = (lignes * faconneuse_pieces_h(&m, nc.max(1)) * h * allure.de("faconneuse"))
+                .min(place(stock, piece));
             voulu.push((piece, q, m.pieces_par_lingot));
         }
     }
@@ -501,10 +785,12 @@ pub fn produire(
     }
 
     // Assembleuse : 1 plaque + 2 vis → 20 kg de munitions.
-    let assemblages = (assembleuse_h(d, niveau_de(plan, "assembleuse")) * ha)
-        .min(a(stock, PLAQUE) / plaques_a.max(1e-9))
-        .min(a(stock, VIS) / vis_a.max(1e-9))
-        .min(place(stock, MUNITIONS, plan.munitions_kg_h) / par_assemblage.max(1e-9));
+    let plaques_libres = a(stock, PLAQUE);
+    let assemblages =
+        (assembleuse_h(d, niveau_de(plan, "assembleuse")) * h * allure.de("assembleuse"))
+            .min(plaques_libres / plaques_a.max(1e-9))
+            .min(a(stock, VIS) / vis_a.max(1e-9))
+            .min(place(stock, MUNITIONS) / par_assemblage.max(1e-9));
     if assemblages > 1e-12 {
         fab.prendre(stock, "assembleuse", PLAQUE, assemblages * plaques_a);
         fab.prendre(stock, "assembleuse", VIS, assemblages * vis_a);
@@ -532,61 +818,117 @@ mod tests {
         assert!((v.pieces_par_lingot - 16.0).abs() < 1e-9, "{v:?}");
     }
 
-    /// Le plan de Teide pour 7 bastions en service (§ 3.4 bis, choix B) : 140 assemblages, 227,5 plaques (dont 87,5 pour
-    /// les bastions) et 280 vis par heure, ≈ 151 t de roche ; chaque bâtiment couvre son besoin, à « très haut niveau ».
+    /// Teide, 7 bastions en service (choix B) : 140 assemblages, 227,5 plaques (dont 87,5 pour les bastions) et 280 vis
+    /// par heure ; la roche profonde (25 % de ferrite) suffit au carburant.
     #[test]
-    fn le_plan_de_teide() {
+    fn les_besoins_de_teide() {
         let d = donnees();
-        let p = planifier(d, 7);
-        assert!((p.roche_kg_h - 151_200.0).abs() < 1.0, "{p:?}");
-        assert!((p.plaques_h - 227.5).abs() < 1e-6, "{p:?}");
-        assert!(p.mw > 0.0, "{p:?}");
-        assert_eq!(p.charbon_kg_h, 7.0 * d.front.carburant_kg_h * 2.0);
-        for b in &p.batiments {
-            assert!(b.capacite_h + 1e-6 >= b.besoin_h, "{b:?}");
-            assert!(b.niveau > 0 && b.niveau <= NIVEAU_MAX, "{b:?}");
-        }
-        let niveau = |id: &str| p.batiments.iter().find(|b| b.id == id).unwrap().niveau;
-        assert!((140..=170).contains(&niveau("raffinerie")), "{p:?}");
-        assert!((80..=130).contains(&niveau("fonderie")), "{p:?}");
-        assert!(niveau("assembleuse") > 50, "{p:?}");
-        // Sans bastion en service, rien.
-        let rien = planifier(d, 0);
-        assert_eq!(rien.roche_kg_h, 0.0);
-        assert!(rien.batiments.iter().all(|b| b.niveau == 0));
+        let b = besoins(d, 7);
+        assert!((b.plaques_h - 227.5).abs() < 1e-6, "{b:?}");
+        assert!((b.ferrite_kg_h - 15_120.0).abs() < 1.0, "{b:?}");
+        assert!((b.roche_kg_h - 60_480.0).abs() < 1.0, "{b:?}");
+        // Le pétrole d'abord : 60,5 t de roche en donnent 3 t, soit 2,4 t de carburant pour 1,4 t voulue.
+        assert!(
+            (b.petrole_kg_h * 0.8 - b.carburant_kg_h).abs() < 1e-6,
+            "{b:?}"
+        );
+        assert_eq!(b.charbon_kg_h, 0.0);
+        assert_eq!(besoins(d, 0), Besoins::default());
     }
 
-    /// De la roche et du charbon aux munitions et au carburant ; sans roche ni charbon, rien.
+    /// D1157 : au départ, aucun atelier ne couvre tout son besoin ; elle se développe d'un niveau à la fois, toujours dans
+    /// le plus en retard, jusqu'à son objectif.
     #[test]
-    fn la_capitale_fabrique_depuis_la_roche() {
+    fn la_capitale_part_sous_le_besoin_et_se_developpe() {
         let d = donnees();
-        let plan = planifier(d, 7);
-        let mut stock = BTreeMap::from([
-            (ROCHE.to_string(), plan.roche_kg_h * 6.0),
-            (CHARBON.to_string(), plan.charbon_kg_h * 6.0),
-        ]);
+        let b = besoins(d, 7);
+        let mut niveaux = niveaux_depart(d, &b);
+        let r = &d.capitale.ateliers_capitale;
+        for a in ATELIERS {
+            let c = couverture(d, &b, a, niveaux[a]);
+            assert!(c <= r.depart_max_pct / 100.0 + 1e-9, "{a} : {c}");
+        }
+        let le_pire = ATELIERS
+            .iter()
+            .min_by(|x, y| {
+                couverture(d, &b, x, niveaux[**x]).total_cmp(&couverture(d, &b, y, niveaux[**y]))
+            })
+            .unwrap()
+            .to_string();
+        assert_eq!(developper(d, &b, &mut niveaux), Some(le_pire));
+        let mut tours = 0;
+        while developper(d, &b, &mut niveaux).is_some() {
+            tours += 1;
+            assert!(tours < 5_000);
+        }
+        for a in ATELIERS {
+            assert!(
+                couverture(d, &b, a, niveaux[a]) >= r.objectif_pct / 100.0,
+                "{a}"
+            );
+        }
+    }
+
+    /// D1157 : une mine à 0 % ôte 20 % à la Foreuse ; une usine de munitions à moitié, 10 % à la Fonderie, la Façonneuse
+    /// et l'Assembleuse.
+    #[test]
+    fn les_infrastructures_reglent_la_productivite() {
+        let d = donnees();
+        let p = productivite(d, &BTreeMap::new());
+        assert!(p.values().all(|&x| x == 1.0));
+        let mine = crate::infrastructures::attaquables(d)
+            .find(|m| m.sorte() == "mine")
+            .unwrap();
+        let usine = crate::infrastructures::attaquables(d)
+            .find(|m| m.sorte() == "usine_munitions")
+            .unwrap();
+        let etats = BTreeMap::from([(mine.id.clone(), 0.0), (usine.id.clone(), 50.0)]);
+        let p = productivite(d, &etats);
+        assert!((p["foreuse"] - 0.8).abs() < 1e-9, "{p:?}");
+        assert!((p["assembleuse"] - 0.9).abs() < 1e-9, "{p:?}");
+        assert_eq!(p["raffinerie"], 1.0);
+    }
+
+    /// Du sol aux munitions et au carburant, à des niveaux qui couvrent le besoin ; hors service, rien.
+    #[test]
+    fn la_capitale_fabrique_depuis_le_sol() {
+        let d = donnees();
+        let b = besoins(d, 7);
+        let niveaux: Niveaux = ATELIERS
+            .iter()
+            .map(|a| (a.to_string(), niveau_pour(d, &b, a, 1.2)))
+            .collect();
+        let allure = Allure::default();
+        let plan = planifier(d, &b, &niveaux, &allure);
+        for x in &plan.batiments {
+            assert!(x.capacite_h + 1e-6 >= x.besoin_h, "{x:?}");
+        }
+        let mut stock = BTreeMap::new();
         let mut fab = Fabrication::default();
-        for _ in 0..6 {
-            produire(d, &plan, &mut stock, 3600, Allure::default(), &mut fab);
+        for _ in 0..12 {
+            produire(d, &plan, &mut stock, 3600, &allure, &mut fab);
         }
         let q = |o: &str| stock.get(o).copied().unwrap_or(0.0);
-        assert!(q(MUNITIONS) > plan.munitions_kg_h, "{stock:?}");
-        assert!(q(CARBURANT) > plan.carburant_kg_h, "{stock:?}");
-        // Le fer ne se perd pas : ce qui est entré dans chaque bâtiment est sorti de son amont.
-        assert!(fab.entrees[&("raffinerie".to_string(), ROCHE.to_string())] > 0.0);
-        assert!(fab.sorties[&("assembleuse".to_string(), MUNITIONS.to_string())] > 0.0);
-        // Sans matière brute, plus rien ne se fait.
-        let mut vide = BTreeMap::new();
-        let mut fab = Fabrication::default();
-        produire(d, &plan, &mut vide, 3600, Allure::default(), &mut fab);
-        assert!(fab.est_vide());
-        // Une Capitale hors service (état 0) ne fabrique rien non plus.
-        let mut plein = BTreeMap::from([(ROCHE.to_string(), 1e6), (CHARBON.to_string(), 1e6)]);
+        assert!(q(MUNITIONS) > b.munitions_kg_h, "{stock:?}");
+        assert!(q(CARBURANT) > b.carburant_kg_h, "{stock:?}");
+        assert!(fab.sorties[&("foreuse".to_string(), "roche_profonde".to_string())] > 0.0);
+        assert!(fab
+            .exportees
+            .contains_key(&("raffinerie".to_string(), "teidite".to_string())));
+        // Rien ne dépasse sa réserve visée (le pétrole et le charbon : ce que contient la roche de sa réserve).
+        for (o, v) in reserves(d, &b, plan.reserve_h) {
+            if o == PETROLE || o == CHARBON {
+                continue;
+            }
+            assert!(q(&o) <= v + 1e-6, "{o} : {} > {v}", q(&o));
+        }
         let arret = Allure {
             etat: 0.0,
             ..Allure::default()
         };
-        produire(d, &plan, &mut plein, 3600, arret, &mut fab);
+        let mut vide = BTreeMap::new();
+        let mut fab = Fabrication::default();
+        produire(d, &plan, &mut vide, 3600, &arret, &mut fab);
         assert!(fab.est_vide());
     }
 }

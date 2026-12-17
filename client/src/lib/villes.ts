@@ -43,6 +43,11 @@ export function nomStructure(id: string): string {
   if (id.startsWith('metropole:')) return nomVille(id.slice('metropole:'.length));
   // D862 : un bastion du front d'une autre planète.
   if (id.startsWith('bastion:')) return remplir(textes.jeu.raid.nom_bastion, { n: Number(id.slice('bastion:'.length)) + 1 });
+  // D1157 : une infrastructure de la carte.
+  if (id.startsWith('infra:')) {
+    const i = id.slice('infra:'.length);
+    return (textes.jeu.infra.noms as Record<string, string>)[i] ?? i;
+  }
   return textes.jeu.raid.nom_capitale;
 }
 

@@ -36,6 +36,7 @@
   import { montre, oublierLecture, pret, TUTO, visio } from '../../lib/visio.svelte';
   import { numeroCouvee } from '../../lib/couvees';
   import textes from '../../textes/fr.json';
+  import { nomInfra } from '../../lib/infrastructures';
   import type { Moi } from '../../types/Moi';
   import type { VueBase } from '../../types/VueBase';
 
@@ -101,7 +102,7 @@
   const degats = $derived(vue.etat.tutoriel >= TUTO.ACTIVER_QUAI ? vue.etat.degats_pct : 0);
 
   const titre = $derived(
-    lieu.vue === 'metropole' ? nomVille(lieu.ville ?? '') : lieu.vue === 'rapport' ? textes.jeu.rapport.titre : lieu.vue === 'bastion' ? remplir(textes.jeu.front.titre, { nom: nomBastion(lieu.numero) }) : lieu.vue === 'superviseur' ? remplir(textes.jeu.raid.nom_superviseur, { n: lieu.numero + 1 }) : lieu.vue === 'couvee' ? remplir(textes.jeu.couvee.titre, { n: numeroCouvee(lieu.numero, vue) }) : lieu.vue === 'marchenoir' ? textes.jeu.marche_noir_essai.titre : lieu.vue === 'reseau' ? textes.jeu.reseau[lieu.sorte] : lieu.vue === 'dossier' ? textes.jeu.dossier.titre : lieu.vue === 'capitale' ? textes.jeu.capitale.titre : lieu.vue === 'planete' ? t.vues.planete : lieu.vue === 'espace' ? t.vues.espace : lieu.vue === 'galaxie' ? t.vues.galaxie : lieu.vue === 'surface' ? planetes[lieu.planete] : lieu.vue === 'flotte' ? nomFlotte(vue, lieu.numero) : jeu.nom,
+    lieu.vue === 'metropole' ? nomVille(lieu.ville ?? '') : lieu.vue === 'rapport' ? textes.jeu.rapport.titre : lieu.vue === 'bastion' ? remplir(textes.jeu.front.titre, { nom: nomBastion(lieu.numero) }) : lieu.vue === 'superviseur' ? remplir(textes.jeu.raid.nom_superviseur, { n: lieu.numero + 1 }) : lieu.vue === 'couvee' ? remplir(textes.jeu.couvee.titre, { n: numeroCouvee(lieu.numero, vue) }) : lieu.vue === 'marchenoir' ? textes.jeu.marche_noir_essai.titre : lieu.vue === 'reseau' ? textes.jeu.reseau[lieu.sorte] : lieu.vue === 'infrastructures' ? textes.jeu.infra.titre : lieu.vue === 'infrastructure' ? nomInfra(lieu.id) : lieu.vue === 'dossier' ? textes.jeu.dossier.titre : lieu.vue === 'capitale' ? textes.jeu.capitale.titre : lieu.vue === 'planete' ? t.vues.planete : lieu.vue === 'espace' ? t.vues.espace : lieu.vue === 'galaxie' ? t.vues.galaxie : lieu.vue === 'surface' ? planetes[lieu.planete] : lieu.vue === 'flotte' ? nomFlotte(vue, lieu.numero) : jeu.nom,
   );
   // Sur téléphone la bande défile : on amène sous les yeux ce que l'IA encadre.
   let bande = $state<HTMLElement | null>(null);
@@ -206,6 +207,10 @@
         return ['https://', `reseau.${jeu.planete}.gov`, `/superviseur-${l.numero + 1}`];
       case 'reseau':
         return ['https://', `${l.sorte === 'superviseurs' ? 'reseau' : 'front'}.${jeu.planete}.gov`, `/${l.sorte}`];
+      case 'infrastructures':
+        return ['https://', `infra.${jeu.planete}.gov`, '/'];
+      case 'infrastructure':
+        return ['https://', `infra.${jeu.planete}.gov`, `/${l.id.replaceAll('_', '-')}`];
     }
   }
   /** Le nom d'une page, pour les Favoris. */
@@ -245,6 +250,10 @@
         return textes.jeu.marche_noir_essai.titre;
       case 'reseau':
         return textes.jeu.reseau[l.sorte];
+      case 'infrastructures':
+        return textes.jeu.infra.titre;
+      case 'infrastructure':
+        return nomInfra(l.id);
     }
   }
   /** Le sujet dans l'adresse « web » : rien pour la base. */

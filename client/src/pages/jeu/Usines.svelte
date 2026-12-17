@@ -5,10 +5,14 @@
   // D1156 (lot T3) : ses ateliers (les bâtiments d'une colonie, à très haut niveau) font munitions, carburant et
   // plaques avec la roche et le charbon de ses mines ; leurs niveaux, leur débit et son stock. Le serveur fait le
   // partage au passage des colons ; la page lit le dernier.
+  // D1157 : sa Foreuse tire la roche profonde ; elle part sous son besoin et prend un niveau toutes les 6 heures ; les
+  // infrastructures de la carte règlent la productivité de ses ateliers.
   import { api } from '../../lib/api';
   import { niveauEtat, niveauMaxEtat, PREFIXE_USINE, REMPART, reparationVilles } from '../../lib/batimentsEtat';
   import { nombre, poids, remplir } from '../../lib/format';
   import { libelleQuantite } from '../../lib/base.svelte';
+  import { CHEMIN_INFRASTRUCTURES } from '../../lib/ecrans';
+  import { duree } from '../../lib/format';
   import Lien from '../../lib/Lien.svelte';
   import { BANNIERES } from '../../lib/images';
   import textes from '../../textes/fr.json';
@@ -29,6 +33,7 @@
     usine_gaz: imageGaz,
   };
   const IMAGES_ATELIERS: Record<string, string | undefined> = {
+    foreuse: BANNIERES.foreuse,
     raffinerie: BANNIERES.raffinerie,
     fonderie: BANNIERES.fonderie,
     faconneuse: BANNIERES.faconneuse,
@@ -37,7 +42,7 @@
   const ateliers: Record<string, { nom: string; texte: string }> = t.ateliers;
   const unitesChaine: Record<string, string> = t.unites_chaine;
   // Le stock, dans l'ordre de la chaîne (les sous-produits ensuite).
-  const ORDRE = ['roche_brute', 'charbon', 'ferrite', 'lingot_fer', 'plaque', 'vis', 'munitions', 'carburant'];
+  const ORDRE = ['roche_profonde', 'petrole', 'charbon', 'ferrite', 'lingot_fer', 'plaque', 'vis', 'munitions', 'carburant'];
   const rang = (o: string) => (ORDRE.indexOf(o) < 0 ? ORDRE.length : ORDRE.indexOf(o));
   const stockTrie = (p: Production) =>
     Object.entries(p.stock ?? {})
@@ -107,8 +112,11 @@
     <h3 class="titre">{t.chaine_titre}</h3>
     <p class="aide">{t.chaine_aide}</p>
     <dl class="resume">
-      <div><dt>{t.chaine_brut}</dt><dd>{remplir(t.chaine_brut_val, { r: poids(p.capitale.roche_kg_h), c: poids(p.capitale.charbon_kg_h) })}</dd></div>
+      <div><dt>{t.chaine_brut}</dt><dd>{remplir(t.chaine_brut_val, { r: poids(p.capitale.besoins.roche_kg_h), p: poids(p.capitale.besoins.petrole_kg_h), c: poids(p.capitale.besoins.charbon_kg_h) })}</dd></div>
+      <div><dt>{t.reserve}</dt><dd>{remplir(t.reserve_val, { h: nombre(p.capitale.reserve_h) })}</dd></div>
+      <div><dt>{t.prochain}</dt><dd>{#if p.capitale.prochain}{remplir(t.prochain_val, { atelier: ateliers[p.capitale.prochain]?.nom ?? p.capitale.prochain, temps: duree(Math.max(0, p.capitale.prochain_le - vue.maintenant)) })}{:else}{t.prochain_aucun}{/if}</dd></div>
     </dl>
+    <p class="note-niv"><Lien vers={CHEMIN_INFRASTRUCTURES}>{t.infra_lien}</Lien></p>
     <div class="cartes">
       {#each p.capitale.batiments as b (b.id)}
         {@const unite = unitesChaine[b.unite] ?? ''}
@@ -120,6 +128,12 @@
             <dl class="chiffres">
               <div><dt>{t.debit}</dt><dd>{nombre(b.capacite_h)} {unite}</dd></div>
               <div><dt>{t.besoin}</dt><dd>{nombre(b.besoin_h)} {unite}</dd></div>
+              {#if b.niveau_voulu > b.niveau}
+                <div><dt></dt><dd>{remplir(t.niveau_voulu, { n: b.niveau_voulu })}</dd></div>
+              {/if}
+              {#if b.productivite < 0.999}
+                <div><dt>{t.productivite}</dt><dd>{remplir(t.productivite_val, { p: nombre(b.productivite * 100) })}</dd></div>
+              {/if}
               <div><dt>{t.conso}</dt><dd>{nombre(b.mw)} MW</dd></div>
             </dl>
           </div>

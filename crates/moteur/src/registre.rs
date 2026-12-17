@@ -26,6 +26,8 @@ pub enum Cause {
     FabricationEntree,
     /// D1156 : livrée à la Capitale par un colon (la commande du jour, D750) : elle entre dans le stock de l'État.
     CommandeJour,
+    /// D1157 : vendue par la Capitale aux Métropoles (ses sous-produits, ce qui dépasse sa réserve) : elle quitte l'État.
+    Export,
     /// D1155 : déposée par un colon à une gare, pour un bastion.
     LivraisonColon,
     /// D1155 : chargée dans un train d'État (à une gare, à la Capitale, à une mine).
@@ -49,6 +51,7 @@ impl Cause {
             Cause::Fabrication => "fabrication_sortie",
             Cause::FabricationEntree => "fabrication_entree",
             Cause::CommandeJour => "commande_jour",
+            Cause::Export => "export",
             Cause::LivraisonColon => "livraison_colon",
             Cause::Chargement => "chargement",
             Cause::Dechargement => "dechargement",

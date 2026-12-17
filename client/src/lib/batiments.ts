@@ -700,6 +700,8 @@ export function nombreLignes(catalogue: Donnees, vue: VueBase, batiment: IdBatim
   if (batiment === 'chantier') return placesModules(catalogue, vue, 'chantier');
   // D1124 : une ligne tous les 10 niveaux.
   if (batiment === 'faconneuse') return nbLignesFaconneuse(niveau);
+  // D1157 : l'Assembleuse aussi, une ligne tous les 10 niveaux dès le début.
+  if (batiment === 'assembleuse') return 1 + Math.floor(niveau / Math.max(1, p.assembleuse.lignes_tous_les));
   return 0;
 }
 

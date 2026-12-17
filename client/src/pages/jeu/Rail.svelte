@@ -1,7 +1,7 @@
 <script lang="ts">
   // Le rail de gauche (maquette NavRail) : les lieux du joueur, puis les quatre vues.
   import { jeu, voitSuperviseurs } from '../../lib/base.svelte';
-  import { CHEMIN_BASTIONS, CHEMIN_COUVEES, CHEMIN_MARCHE_NOIR, CHEMIN_SUPERVISEURS, cheminVue, memeSujet, SUJET_BASE, type Lieu, type Sujet } from '../../lib/ecrans';
+  import { CHEMIN_BASTIONS, CHEMIN_COUVEES, CHEMIN_INFRASTRUCTURES, CHEMIN_MARCHE_NOIR, CHEMIN_SUPERVISEURS, cheminVue, memeSujet, SUJET_BASE, type Lieu, type Sujet } from '../../lib/ecrans';
   import { nomFlotte } from '../../lib/flottes';
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet, SIGNES, VUES } from '../../lib/icones';
@@ -11,6 +11,7 @@
   import { nomVille, villesConnues } from '../../lib/villes';
   import { attente, baseVisee, capitaleVisee, choixVille, flottesOuvertes, flotteVisee, metropoleVisee, montre, planeteOuverte, planeteVisee, pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
+  import { IMAGES_INFRA } from '../../lib/infrastructures';
   import type { VueBase } from '../../types/VueBase';
   import Villes from './Villes.svelte';
 
@@ -128,6 +129,15 @@
         <img src={IMAGES.bastion} alt="" />
         <span class="bandeau">{t.bastions}</span>
         <span class="hors-ecran">{textes.jeu.reseau.bastions}</span>
+      </Lien>
+      <!-- D1157 : les infrastructures de la carte, leurs fiches. -->
+      <Lien
+        vers={CHEMIN_INFRASTRUCTURES}
+        classe={`vignette${lieu.vue === 'infrastructures' || lieu.vue === 'infrastructure' ? ' actif' : ''}`}
+      >
+        <img src={IMAGES_INFRA.mine} alt="" />
+        <span class="bandeau">{t.infra}</span>
+        <span class="hors-ecran">{textes.jeu.infra.titre}</span>
       </Lien>
     {/if}
     <!-- La Métropole n'apparaît qu'au message où l'IA y envoie le joueur (D531). -->

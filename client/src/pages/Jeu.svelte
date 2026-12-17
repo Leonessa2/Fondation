@@ -40,6 +40,8 @@
   import Couvee from './jeu/Couvee.svelte';
   import MarcheNoir from './jeu/MarcheNoir.svelte';
   import Distribution from './jeu/Distribution.svelte';
+  import Infrastructures from './jeu/Infrastructures.svelte';
+  import Infrastructure from './jeu/Infrastructure.svelte';
   import Fiche from './jeu/Fiche.svelte';
   import AnnonceComptoir from './jeu/AnnonceComptoir.svelte';
   import Flotte from './jeu/Flotte.svelte';
@@ -368,6 +370,10 @@
           <MarcheNoir {vue} />
         {:else if lieu.vue === 'reseau'}
           <Distribution {vue} sorte={lieu.sorte} />
+        {:else if lieu.vue === 'infrastructures'}
+          <Infrastructures {vue} />
+        {:else if lieu.vue === 'infrastructure'}
+          <Infrastructure {vue} id={lieu.id} />
         {:else}
           <Dossier {vue} {moi} page={lieu.vue === 'dossier' ? lieu.page : undefined} />
         {/if}

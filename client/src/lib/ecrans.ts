@@ -66,6 +66,10 @@ export type Lieu =
   | { vue: 'couvee'; numero: number }
   /** D897 (essai) : le camp de marché noir de la planète, ses bâtiments à venir. */
   | { vue: 'marchenoir' }
+  /** D1157 : les infrastructures de la carte (mines, raffineries pétrolières, usines de munitions, habitations) ; une
+   *  seule, sa fiche. */
+  | { vue: 'infrastructures' }
+  | { vue: 'infrastructure'; id: string }
   /** D888 : la distribution des Superviseurs ou des Bastions de la planète, les plus proches de la base en tête. */
   | { vue: 'reseau'; sorte: 'superviseurs' | 'bastions' | 'couvees' };
 
@@ -141,6 +145,13 @@ export const CHEMIN_HISTORIQUE = '/dossier/historique';
 /** D888 : les pages de distribution des Superviseurs et des Bastions. */
 export const CHEMIN_SUPERVISEURS = '/superviseurs';
 export const CHEMIN_BASTIONS = '/bastions';
+/** D1157 : les infrastructures de la carte. */
+export const CHEMIN_INFRASTRUCTURES = '/infrastructures';
+
+/** D1157 : la fiche d'une infrastructure de la carte. */
+export function cheminInfrastructure(id: string): string {
+  return `${CHEMIN_INFRASTRUCTURES}/${id}`;
+}
 /** D901 : toutes les couvées de la planète, actives et inactives (page d'essai pour l'instant). */
 export const CHEMIN_COUVEES = '/couvees';
 export const CHEMIN_WIKI = '/wiki';
@@ -212,6 +223,9 @@ export function lieuDe(chemin: string): Lieu | null {
   if (chemin === CHEMIN_SUPERVISEURS) return { vue: 'reseau', sorte: 'superviseurs' };
   if (chemin === CHEMIN_BASTIONS) return { vue: 'reseau', sorte: 'bastions' };
   if (chemin === CHEMIN_COUVEES) return { vue: 'reseau', sorte: 'couvees' };
+  if (chemin === CHEMIN_INFRASTRUCTURES) return { vue: 'infrastructures' };
+  const infra = /^\/infrastructures\/([a-z_]{1,40})$/.exec(chemin);
+  if (infra) return { vue: 'infrastructure', id: infra[1] };
   const rapport = /^\/rapport\/([0-9]{1,15})$/.exec(chemin);
   if (rapport) return { vue: 'rapport', instant: Number(rapport[1]) };
   const bastion = /^\/bastion\/([0-9]{1,3})$/.exec(chemin);

@@ -1,0 +1,195 @@
+<script lang="ts">
+  // D1157 : la fiche d'une infrastructure de la carte (« ils sont tous une armure, fortifiés ; même système que les
+  // Superviseurs ») : son état, ce qu'elle fait perdre à la Capitale quand elle est abîmée, ses fortifications, et le
+  // stock qu'elle vend (à part de celui de la Capitale).
+  import { api } from '../../lib/api';
+  import { jeu } from '../../lib/base.svelte';
+  import { CHEMIN_INFRASTRUCTURES } from '../../lib/ecrans';
+  import { nombre, poids, remplir } from '../../lib/format';
+  import { IMAGES_INFRA, nomAtelier, nomInfra, nomSorteInfra } from '../../lib/infrastructures';
+  import { nomObjet } from '../../lib/base.svelte';
+  import Lien from '../../lib/Lien.svelte';
+  import textes from '../../textes/fr.json';
+  import type { FicheInfrastructure } from '../../types/FicheInfrastructure';
+  import type { VueBase } from '../../types/VueBase';
+
+  let { vue, id }: { vue: VueBase; id: string } = $props();
+  const t = textes.jeu.infra;
+
+  let liste = $state<FicheInfrastructure[] | null>(null);
+  let erreur = $state(false);
+  $effect(() => {
+    void vue.maintenant;
+    api
+      .infrastructures(jeu.planete)
+      .then((r) => {
+        liste = r;
+        erreur = false;
+      })
+      .catch(() => (erreur = true));
+  });
+  const fiche = $derived(liste?.find((f) => f.id === id) ?? null);
+</script>
+
+<section class="infra">
+  <p class="retour"><Lien vers={CHEMIN_INFRASTRUCTURES}>← {t.retour}</Lien></p>
+  {#if erreur}
+    <p class="note">{t.erreur}</p>
+  {:else if liste === null}
+    <p class="note">{t.charge}</p>
+  {:else if fiche === null}
+    <p class="note">{t.inconnue}</p>
+  {:else}
+    {@const f = fiche}
+    <div class="tete">
+      <img src={IMAGES_INFRA[f.sorte]} alt="" />
+      <div>
+        <h2>{nomInfra(f.id)}</h2>
+        <p class="sorte">{nomSorteInfra(f.sorte)}</p>
+        <div class="jauge"><span class:abimee={f.etat_pct < 100} style:width={`${Math.max(0, Math.min(100, f.etat_pct))}%`}></span></div>
+        <p class="ligne"><span>{t.etat}</span><b>{nombre(f.etat_pct)} %</b></p>
+      </div>
+    </div>
+    <div class="blocs">
+      <article>
+        <h3>{t.effet}</h3>
+        <p class="ligne">
+          <span>{t.sert}</span>
+          <b>{f.ateliers.length ? f.ateliers.map(nomAtelier).join(', ') : t.sert_rien}</b>
+        </p>
+        {#if f.perte_pct > 0.05}
+          <p class="perte">{remplir(t.effet_val, { p: nombre(f.perte_pct, 1) })}</p>
+        {:else}
+          <p class="ok">{t.intacte}</p>
+        {/if}
+        <p class="note">{remplir(t.effet_max, { p: nombre(f.part_pct) })}</p>
+      </article>
+      {#if f.resume}
+        <article>
+          <h3>{t.armure}</h3>
+          <p class="ligne"><span>{remplir(t.niveau, { n: f.resume.niveau })}</span><b></b></p>
+          <p class="ligne"><span>{t.defense}</span><b>{nombre(f.resume.defense_points)} · {nombre(f.resume.blindage_pct)} %</b></p>
+          <p class="ligne"><span>{t.pv}</span><b>{nombre(f.resume.pv)}</b></p>
+          <p class="ligne"><span>{t.puissance}</span><b>{nombre(f.resume.puissance)}</b></p>
+        </article>
+      {/if}
+      <article>
+        <h3>{t.stock}</h3>
+        {#if f.articles.length === 0}
+          <p class="note">{t.rien_a_vendre}</p>
+        {:else}
+          {#each f.articles as a, i (a.objet)}
+            <p class="ligne">
+              <span>{nomObjet(a.objet)} · {remplir(t.prix, { p: nombre(a.prix_tx, 2) })}</span>
+              <b>{remplir(t.stock_val, { q: poids(f.stock_kg[i] ?? 0), max: poids(f.stock_max_kg) })}</b>
+            </p>
+          {/each}
+        {/if}
+      </article>
+    </div>
+  {/if}
+</section>
+
+<style>
+  .infra {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 0 14px 18px 18px;
+  }
+  .retour {
+    margin: 0;
+    font-size: 13px;
+  }
+  .note {
+    margin: 0;
+    font-size: 13px;
+    color: #8fb0d3;
+  }
+  .tete {
+    display: flex;
+    gap: 18px;
+    align-items: stretch;
+  }
+  .tete img {
+    width: 260px;
+    height: 150px;
+    object-fit: cover;
+    filter: saturate(0.75) brightness(0.85);
+    border: 1px solid rgba(120, 190, 255, 0.18);
+  }
+  .tete > div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 260px;
+  }
+  h2 {
+    margin: 0;
+    font: 600 24px/1.2 var(--corps);
+    color: #fff;
+  }
+  .sorte {
+    margin: 0;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #8fb0d3;
+  }
+  .jauge {
+    height: 8px;
+    background: rgba(120, 190, 255, 0.12);
+  }
+  .jauge span {
+    display: block;
+    height: 100%;
+    background: #43d1ff;
+  }
+  .jauge span.abimee {
+    background: #ffb547;
+  }
+  .blocs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+  }
+  article {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 14px 14px;
+    border: 1px solid rgba(120, 190, 255, 0.18);
+    background: rgba(8, 18, 32, 0.72);
+  }
+  h3 {
+    margin: 0 0 4px;
+    font: 600 14px/1.2 var(--corps);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #7fe8ff;
+  }
+  .ligne {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0;
+    font-size: 13px;
+    color: #8fb0d3;
+  }
+  .ligne b {
+    font-weight: 400;
+    font-family: var(--mono, 'Share Tech Mono', monospace);
+    color: #e8f3ff;
+    text-align: right;
+  }
+  .perte {
+    margin: 0;
+    font-size: 13px;
+    color: #ffb547;
+  }
+  .ok {
+    margin: 0;
+    font-size: 13px;
+    color: #5fe0a0;
+  }
+</style>

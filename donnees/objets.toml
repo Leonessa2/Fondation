@@ -90,6 +90,14 @@ categorie = "combustible"
 vrac = true
 poids_kg = 1.0
 
+# D1157 (Jonathan, 17/12 : la Foreuse de la Capitale « extrait des roches qui contiennent du charbon, du pétrole, etc., qu'elle
+# peut raffiner pour ses besoins ») : le pétrole brut, que la Raffinerie change en carburant.
+[[objet]]
+id = "petrole"
+categorie = "combustible"
+vrac = true
+poids_kg = 1.0
+
 [[objet]]
 id = "gaz"
 categorie = "combustible"
@@ -553,6 +561,13 @@ poids_kg = 2200.0
 # D988 : la roche brute du sous-sol à −50 m.
 [[objet]]
 id = "roche_brute"
+categorie = "roche"
+vrac = true
+poids_kg = 1.0
+
+# D1157 : la roche profonde, que seule la Foreuse de la Capitale atteint (plusieurs km sous la surface).
+[[objet]]
+id = "roche_profonde"
 categorie = "roche"
 vrac = true
 poids_kg = 1.0

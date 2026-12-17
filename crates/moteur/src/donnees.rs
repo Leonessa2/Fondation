@@ -736,10 +736,19 @@ pub struct ReglesFaconneuse {
 pub struct ReglesAssembleuse {
     pub base_par_h: f64,
     pub par_niveau: f64,
+    /// D1157 : une ligne de plus tous les `lignes_tous_les` niveaux, dès le début (chacune au débit du niveau).
+    pub lignes_tous_les: u32,
     #[serde(rename = "recette")]
     pub recettes: Vec<RecetteFaconneuse>,
     /// D943 : les plans de Gen II (leurs recettes sont ajoutées par `modules_ligne::deployer`).
     pub plans: ReglesPlans,
+}
+
+impl ReglesAssembleuse {
+    /// D1157 : ses lignes au niveau `niveau` (une au niveau 0).
+    pub fn lignes(&self, niveau: u32) -> usize {
+        (1 + niveau / self.lignes_tous_les.max(1)) as usize
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -2371,6 +2380,12 @@ mod tests {
             // D988 : la roche brute du sous-sol, selon Jonathan : 70 % d'exotique, sans perte.
             if r.id == "roche_brute" {
                 assert!((part("teidite") - 0.70).abs() < 1e-9);
+                assert!((total - 1.0).abs() < 1e-9);
+                continue;
+            }
+            // D1157 : la roche profonde de la Capitale, hors du sous-sol des colons.
+            if r.id == d.capitale.ateliers_capitale.roche {
+                assert_eq!(r.sous_sol, 0.0);
                 assert!((total - 1.0).abs() < 1e-9);
                 continue;
             }

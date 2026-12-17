@@ -168,6 +168,8 @@ fn quantite(d: &Donnees, objet: &str) -> f64 {
         .roches
         .roches
         .iter()
+        // D1157 : la roche profonde n'est qu'à la Capitale.
+        .filter(|roche| roche.id != d.capitale.ateliers_capitale.roche)
         .flat_map(|roche| &roche.sorties)
         .filter(|s| s.objet == objet || (exotique && s.objet == "teidite"))
         .map(|s| s.part)

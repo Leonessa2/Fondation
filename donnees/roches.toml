@@ -38,3 +38,36 @@ part = 0.05
 [[roche.sortie]]
 objet = "scories"
 part = 0.05
+
+# D1157 (Jonathan, 17/12 : « la Capitale a toutes les recherches débloquées : elle règle sa Foreuse à plusieurs km sous la
+# surface et extrait des roches en très grosse quantité, qui contiennent du charbon, du pétrole, etc. ») : la roche profonde,
+# celle de la seule Capitale (hors du mélange du sous-sol des colons). PROVISOIRE (Q-K248) : sa composition.
+[[roche]]
+id = "roche_profonde"
+code = "RP01"
+sorte = "poly"
+sous_sol = 0.0
+
+[[roche.sortie]]
+objet = "teidite"
+part = 0.4
+
+[[roche.sortie]]
+objet = "ferrite"
+part = 0.25
+
+[[roche.sortie]]
+objet = "cuprite"
+part = 0.1
+
+[[roche.sortie]]
+objet = "charbon"
+part = 0.1
+
+[[roche.sortie]]
+objet = "petrole"
+part = 0.05
+
+[[roche.sortie]]
+objet = "scories"
+part = 0.1

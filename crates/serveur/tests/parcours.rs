@@ -3765,14 +3765,19 @@ async fn la_capitale_partage_sa_production(base: PgPool) {
     );
     assert!(usines.corps["en_service"].as_u64().unwrap() > 0);
     assert_eq!(usines.corps["part_munitions"].as_f64(), Some(1.0));
-    // D1156 : ses ateliers sont réglés pour ses bastions, et elle a reçu sa dotation de départ.
-    assert!(usines.corps["capitale"]["roche_kg_h"].as_f64().unwrap() > 0.0);
+    // D1156, D1157 : ses ateliers (dont sa Foreuse) sont réglés pour ses bastions, et elle a reçu sa dotation de départ.
+    assert!(
+        usines.corps["capitale"]["besoins"]["roche_kg_h"]
+            .as_f64()
+            .unwrap()
+            > 0.0
+    );
     assert_eq!(
         usines.corps["capitale"]["batiments"]
             .as_array()
             .unwrap()
             .len(),
-        4
+        5
     );
     assert!(usines.corps["stock"]["munitions"].as_f64().unwrap() > 0.0);
     assert_eq!(usines.corps["parts"]["electricite"].as_f64(), Some(1.0));
@@ -6879,6 +6884,7 @@ async fn les_trains_d_etat_tiennent_le_registre(base: PgPool) {
                 "dechargement" => moteur::registre::Cause::Dechargement,
                 "passage" => moteur::registre::Cause::Passage,
                 "livraison_bastion" => moteur::registre::Cause::LivraisonBastion,
+                "export" => moteur::registre::Cause::Export,
                 autre => panic!("cause inattendue : {autre}"),
             };
             moteur::registre::Mouvement::new(objet, *q, de.clone(), vers.clone(), cause)
@@ -6918,4 +6924,85 @@ async fn les_trains_d_etat_tiennent_le_registre(base: PgPool) {
         "{livre:?}"
     );
     assert!(livre.3.starts_with("bastion:"), "{livre:?}");
+}
+
+/// D1157 : une mine de la carte attaquée tombe à 0 % ; sa fiche le dit, et la Foreuse de la Capitale perd 20 % de sa
+/// productivité le temps qu'elle se répare.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn une_mine_tombee_ralentit_la_capitale(base: PgPool) {
+    let banc = banc(base.clone());
+    let cookie = banc.joueur_confirme("mine@exemple.fr", "Mineur", MDP).await;
+    let lue = banc
+        .appel(Method::GET, "/api/base", None, Some(&cookie))
+        .await;
+    assert_eq!(lue.statut, StatusCode::OK);
+    let liste = banc
+        .appel(
+            Method::GET,
+            "/api/infrastructures/teide",
+            None,
+            Some(&cookie),
+        )
+        .await;
+    assert_eq!(liste.statut, StatusCode::OK, "{:?}", liste.corps);
+    let fiches = liste.corps.as_array().unwrap();
+    assert!(fiches.iter().all(|f| f["etat_pct"].as_f64() == Some(100.0)));
+    for sorte in ["mine", "raffinerie", "usine_munitions", "habitation"] {
+        assert!(fiches.iter().any(|f| f["sorte"] == sorte), "{sorte}");
+    }
+    let mine = fiches.iter().find(|f| f["sorte"] == "mine").unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let id: uuid::Uuid = sqlx::query_scalar("select id from bases limit 1")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    sqlx::query(
+        "insert into sabotages (attaquant, flotte, planete, superviseur, infrastructure, arrivee, arrivee_le, degats, resolu) \
+         values ($1, 0, 'teide', -1, $2, 0, now() - interval '1 second', 100, true)",
+    )
+    .bind(id)
+    .bind(&mine)
+    .execute(&base)
+    .await
+    .unwrap();
+    let liste = banc
+        .appel(
+            Method::GET,
+            "/api/infrastructures/teide",
+            None,
+            Some(&cookie),
+        )
+        .await;
+    let f = liste
+        .corps
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|f| f["id"] == mine.as_str())
+        .unwrap()
+        .clone();
+    assert!(f["etat_pct"].as_f64().unwrap() < 1.0, "{f:?}");
+    assert!(
+        (f["perte_pct"].as_f64().unwrap() - 20.0).abs() < 0.5,
+        "{f:?}"
+    );
+    // Au passage suivant, la Foreuse de la Capitale tourne à 80 %.
+    banc.appel(Method::GET, "/api/base", None, Some(&cookie))
+        .await;
+    let usines = banc
+        .appel(Method::GET, "/api/capitale/usines", None, Some(&cookie))
+        .await;
+    let foreuse = usines.corps["capitale"]["batiments"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|b| b["id"] == "foreuse")
+        .unwrap()
+        .clone();
+    assert!(
+        (foreuse["productivite"].as_f64().unwrap() - 0.8).abs() < 0.01,
+        "{foreuse:?}"
+    );
 }

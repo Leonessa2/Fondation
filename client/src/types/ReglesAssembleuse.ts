@@ -5,7 +5,11 @@ import type { ReglesPlans } from "./ReglesPlans";
 /**
  * D1149 : l'Assembleuse : base_par_h assemblages par heure × (1 + par_niveau × (n−1)).
  */
-export type ReglesAssembleuse = { base_par_h: number, par_niveau: number, recette: Array<RecetteFaconneuse>, 
+export type ReglesAssembleuse = { base_par_h: number, par_niveau: number, 
+/**
+ * D1157 : une ligne de plus tous les `lignes_tous_les` niveaux, dès le début (chacune au débit du niveau).
+ */
+lignes_tous_les: number, recette: Array<RecetteFaconneuse>, 
 /**
  * D943 : les plans de Gen II (leurs recettes sont ajoutées par `modules_ligne::deployer`).
  */

@@ -21,7 +21,7 @@
     type Couche,
     type Point,
   } from '../../lib/carte';
-  import { CHEMIN_CAPITALE, CHEMIN_RESUME, cheminBastion, cheminCouvee, cheminSuperviseur, cheminVille, cheminVue, SUJET_BASE, type Sujet } from '../../lib/ecrans';
+  import { CHEMIN_CAPITALE, CHEMIN_RESUME, cheminBastion, cheminCouvee, cheminInfrastructure, cheminSuperviseur, cheminVille, cheminVue, SUJET_BASE, type Sujet } from '../../lib/ecrans';
   import { bastions as bastionsCarte, COULEURS_FRONT, etatBastion, infecte, ravitaillement, statutBastion } from '../../lib/front';
   import { santeRelative, tourellesStructure } from '../../lib/batimentsEtat';
   import AUTRES from '../../lib/planetes-carte.json';
@@ -575,7 +575,9 @@
                     maintenant: m.article.filter((a) => a.saison === vue.saison).map((a) => `${nomObjet(a.objet)} ${tauxFixe(a.prix_tx)} TX/kg`).join(', ') || '—',
                     saisons: m.article.map((a) => `${(t.saisons as Record<string, string>)[a.saison ?? ''] ?? ''} : ${nomObjet(a.objet)}`).join(', '),
                   })
-                : remplir(t.mine_texte, { roches: m.article.map((a) => `${nomObjet(a.objet)} ${tauxFixe(a.prix_tx)} TX/kg`).join(', ') }),
+                : m.sorte !== 'mine'
+                  ? `${t.infra_texte}${m.article.length ? ` ${m.article.map((a) => `${nomObjet(a.objet)} ${tauxFixe(a.prix_tx)} TX/kg`).join(', ')}.` : ''}`
+                  : remplir(t.mine_texte, { roches: m.article.map((a) => `${nomObjet(a.objet)} ${tauxFixe(a.prix_tx)} TX/kg`).join(', ') }),
               infra: m.ferme ? ('ferme' as const) : ('mine' as const),
             })),
           ]
@@ -2493,6 +2495,24 @@
             {/each}
           {/if}
           <p class="aide">{remplir(tr.saboter_aide, { tourelles: tourellesStructure('superviseur').length })}</p>
+        {/if}
+        <!-- D1157 : les infrastructures de la Capitale (mines, raffinerie, usine, habitations) : leur fiche, et sur une autre
+             planète, l'attaque, comme un Superviseur. -->
+        {#if fiche.infra === 'mine'}
+          {#if !libreCarte}
+            <Lien vers={cheminInfrastructure(fiche.id)} classe="btn">{tr.fiche_infra}</Lien>
+          {:else if vue.grade !== 'major'}
+            <span class="flotte">{remplir(tr.pas_major, { points: nombre(jeu.catalogue!.flottes.combat.raid.points_major) })}</span>
+          {:else}
+            {#each raideuses as f (f.numero)}
+              <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => void saboterStructure(f.numero, `infra:${fiche.id}`)}>
+                {remplir(tr.saboter, { nom: nomFlotte(vue, f.numero) })}
+              </button>
+            {:else}
+              <span class="flotte">{remplir(tr.saboter_aucune, { de_planete: de(nomPlanete) })}</span>
+            {/each}
+            <p class="aide">{remplir(tr.saboter_infra, { p: nombre(jeu.catalogue!.capitale.ateliers_capitale.infrastructure.find((r) => r.sorte === 'mine')?.part_pct ?? 0) })}</p>
+          {/if}
         {/if}
         <!-- D829 : les Métropoles et la Capitale se sabotent aussi, plus solides. -->
         {#if (fiche.couche === 'metropole' || fiche.couche === 'capitale') && libreCarte && structuresSup.length > 0}

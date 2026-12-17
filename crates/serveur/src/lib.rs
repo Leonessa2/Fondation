@@ -19,6 +19,7 @@ pub mod etat;
 pub mod fret;
 pub mod front;
 pub mod hordes;
+pub mod infrastructures;
 pub mod lignes;
 pub mod limite;
 pub mod loterie;
@@ -194,6 +195,10 @@ pub fn application(etat: Etat) -> Router {
         .route("/lignes", get(lignes::lignes))
         .route("/pillards", get(raids::pillards))
         .route("/superviseurs/{planete}", get(superviseurs::superviseurs))
+        .route(
+            "/infrastructures/{planete}",
+            get(infrastructures::infrastructures),
+        )
         .route("/menaces", get(raids::menaces))
         .route("/loterie", get(loterie::voir))
         .route("/prets", get(prets::lister))

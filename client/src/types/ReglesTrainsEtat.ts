@@ -11,8 +11,4 @@ nombre: number,
 /**
  * Charger un train à une gare.
  */
-chargement_s: number, 
-/**
- * Un train de minerai part d'une mine quand son stock d'État en a autant (kg).
- */
-minerai_depart_kg: number, };
+chargement_s: number, };

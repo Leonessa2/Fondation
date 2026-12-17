@@ -58,6 +58,7 @@ import type { Colonies } from '../types/Colonies';
 import type { DemandeRaid } from '../types/DemandeRaid';
 import type { DemandeSabotage } from '../types/DemandeSabotage';
 import type { Superviseurs } from '../types/Superviseurs';
+import type { FicheInfrastructure } from '../types/FicheInfrastructure';
 import type { Pillards } from '../types/Pillards';
 import type { Menaces } from '../types/Menaces';
 import type { DemandeInterception } from '../types/DemandeInterception';
@@ -208,6 +209,9 @@ export const api = {
   pillerTrain: (demande: DemandePillage) => appel<ReponseBase>('POST', '/piller-train', demande),
   /** L'état des Superviseurs d'une planète (D817). */
   superviseurs: (planete: string) => appel<Superviseurs>('GET', `/superviseurs/${encodeURIComponent(planete)}`),
+  /** D1157 : les infrastructures de la carte (état, effet sur la Capitale, stock). */
+  infrastructures: (planete: string) =>
+    appel<FicheInfrastructure[]>('GET', `/infrastructures/${encodeURIComponent(planete)}`),
   /** Envoyer une flotte en escale saboter un Superviseur de cette planète (D817). */
   saboter: (demande: DemandeSabotage) => appel<ReponseBase>('POST', '/saboter', demande),
   /** Les pillards en route vers une base de la planète du joueur (D688). */

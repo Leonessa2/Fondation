@@ -60,6 +60,8 @@ pub struct FichierCapitale {
     pub mine_stock: crate::infrastructures::ReglesStockMine,
     /// D1104 : le stock d'un produit d'une ferme hydroponique.
     pub ferme_stock: crate::infrastructures::ReglesStockMine,
+    /// D1157 : les ateliers de la Capitale (sa Foreuse, sa réserve, son développement, les infrastructures qui les servent).
+    pub ateliers_capitale: crate::capitale_production::ReglesAteliersCapitale,
 }
 
 /// D1139 (Jonathan, Q-K71) : ce que rapportent les tâches en réputation, et ce que coûte chaque inscription au casier.

@@ -173,6 +173,18 @@ part = 0.5
 objet = "scories"
 part = 0.05
 
+# D1157 : le pétrole de la roche profonde donne du carburant. PROVISOIRE (Q-K248).
+[[raffinerie.matiere]]
+entree = "petrole"
+
+[[raffinerie.matiere.sortie]]
+objet = "carburant"
+part = 0.8
+
+[[raffinerie.matiere.sortie]]
+objet = "scories"
+part = 0.05
+
 [perimetre]
 # Tourelles : 3 + n/4 ; celle du vieux stock (Gen 0) consomme 1 MW, les Gen I à V 3 MW (BIBLE §5.4.3) ;
 # toutes les familles pareil (D841).
@@ -239,6 +251,8 @@ par_niveau = 0.10
 # hors liste : la Poubelle (sans fin à la Façonneuse), la pompe bleue (commande de marque).
 base_par_h = 20.0
 par_niveau = 0.10
+# D1157 (Jonathan, 17/12 : « l'Assembleuse gagne une ligne tous les 10 niveaux dès le début ») : pour tout le monde.
+lignes_tous_les = 10
 # Notes reprises de l'ancienne section de la Façonneuse :
 # Assemblages : base_par_h × (1 + par_niveau × (n−1)).
 # D1126 (Jonathan, Q-K177 : « le système de température n'est pas encore créé, et ce ne sera que la Centrale qui

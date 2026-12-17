@@ -8,6 +8,7 @@
   import { jeu, nomObjet } from '../../lib/base.svelte';
   import { session } from '../../lib/etat.svelte';
   import { duree, dureeJeuReel, nombre, pourcent, taux } from '../../lib/format';
+  import { nomAtelier, nomSorteInfra } from '../../lib/infrastructures';
   import { BANNIERES, IMAGES, PHOTOS_ESSAIM, photoObjet } from '../../lib/images';
   import { fondDe } from '../../lib/images-carte';
   import { nomGenre } from '../../lib/combat.svelte';
@@ -992,7 +993,8 @@
       <b>Assembleuse</b> (D1149) : le troisième maillon de la chaîne. En kit chez Agency (ligue Worker),
       {nombre(c.batiments.batiment.find((b) => b.id === 'assembleuse')?.c0_mw ?? 0)} MW. Elle assemble les pièces de la Façonneuse en
       composants ; en attendant le mini-jeu des bras, elle travaille comme un atelier (on charge, on choisit le plan et le nombre),
-      {nombre(c.production.assembleuse.base_par_h)} assemblages par heure (+{nombre(c.production.assembleuse.par_niveau * 100)} % par niveau).
+      {nombre(c.production.assembleuse.base_par_h)} assemblages par heure (+{nombre(c.production.assembleuse.par_niveau * 100)} % par niveau)
+      sur chacune de ses lignes : une de plus tous les {c.production.assembleuse.lignes_tous_les} niveaux, dès le début (D1157).
       Recettes (provisoires, maquette de l’atelier) : {c.production.assembleuse.recette
         .filter((r) => !r.id.startsWith('plan_'))
         .map((r) => `${r.entrees.map((e) => `${nombre(e.quantite)} ${nomObjet(e.objet)}`).join(' + ')} → ${nombre(r.quantite)} ${nomObjet(r.sortie)}`)
@@ -1272,7 +1274,7 @@
       Les <b>mines industrielles</b>, près de Superviseurs (un octogone noir à bloc de minerai blanc, plus petit qu’un Superviseur, visible en K42) : une flotte à
       quai sur la mine y achète leurs roches brutes, 100 kg à la fois, plus cher que leur rachat chez Sellr. Chaque roche a un stock de
       {nombre(c.capitale.mine_stock.max_kg)} kg partagé par tous les colons de la planète, qui revient de {nombre(c.capitale.mine_stock.refait_kg_h)} kg par heure (D994) :
-      {c.capitale.mine.filter((m) => !m.ferme).map((m) => m.article.map((a) => `${nomObjet(a.objet)} ${nombre(a.prix_tx, 1)} TX/kg`).join(', ')).join(' ; ')}.
+      {c.capitale.mine.filter((m) => !m.ferme && !m.sorte).map((m) => m.article.map((a) => `${nomObjet(a.objet)} ${nombre(a.prix_tx, 1)} TX/kg`).join(', ')).join(' ; ')}.
       {#if c.capitale.mine_stock.robots}
         D1154 : ce sont les <b>robots d’État</b> de la mine qui l’extraient ({c.capitale.mine_stock.robots.robots} par mine aujourd’hui,
         {nombre(c.capitale.mine_stock.robots.robot_kg_h)} kg/h chacun). Comme des ouvriers sur un champ de minerai, ils saturent leurs postes
@@ -1280,11 +1282,7 @@
         extrait tout son débit ; le suivant n’en extrait que {pourcent(c.capitale.mine_stock.robots.rendement_surplus * 100)}, puis plus rien
         au-delà de {c.capitale.mine_stock.robots.max_par_poste}. Ce que paient les colons va au <b>Trésor</b> de la planète, et chaque
         mouvement (extraction, achat) est inscrit au registre de l’État.
-        D1155 : des <b>robots d’État de plus</b> ({c.capitale.mine_stock.robots.robots_etat} par mine aujourd’hui, aux mêmes postes, la
-        saturation comprise) extraient pour la Capitale, au-delà de la réserve des colons, jusqu’à
-        {nombre(c.capitale.mine_stock.robots.stock_etat_max_kg)} kg par mine. Quand ce stock d’État remplit les wagons d’un train
-        ({nombre(c.front.logistique.trains.minerai_depart_kg)} kg), un train d’État vient le chercher à la gare du Superviseur de la mine et
-        le porte à la Capitale. Il n’y en a pas encore : la Capitale ne consomme pas de roche avant de fabriquer elle-même (à venir).
+        D1157 : les mines ne livrent plus la Capitale (plus de trains de roche) ; ce qu’elles extraient ne sert qu’à la vente.
       {/if}
     </p>
     <p class="note">
@@ -1320,16 +1318,35 @@
       prennent leur électricité avant tout le monde ; <b>ensuite les abonnés</b> de la Régie. Ce qui manque se partage : c’est le délestage.
     </p>
     <p class="note">
-      <b>Ses ateliers</b> (D1156) : la Capitale fabrique les munitions, le carburant et les plaques du front avec <b>les mêmes bâtiments
-      qu’une colonie</b>, à très haut niveau (jusqu’au niveau 500) et avec les meilleures recettes : la <b>Raffinerie</b> tire la ferrite de
-      la roche brute et le carburant du charbon ; la <b>Fonderie</b> en fait des lingots ; la <b>Façonneuse</b> des plaques (2 lingots la
-      plaque, qui pèse donc {nombre(c.objets.objet.find((o) => o.id === 'plaque')?.poids_kg ?? 0)} kg) et des vis (16 au lingot) ;
-      l’<b>Assembleuse</b> des munitions (1 plaque et 2 vis pour 20 kg). Au-delà du niveau 50, l’Assembleuse gagne une ligne tous les
-      10 niveaux. Leur niveau suit les bastions en service, juste ce qu’il faut ; ses mines d’État lui donnent exactement la roche et
-      le charbon nécessaires, que ses trains lui apportent (un train ne part que si elle en manque). <b>Sans roche, elle ne fabrique
-      plus rien</b>, et ses envois aux bastions se partagent ce qu’il lui reste. Ses chantiers <i>Arsenal</i> (Fonderie, Façonneuse,
-      Assembleuse) et <i>Raffinerie</i> les font aller plus vite. La commande du jour livrée par les colons entre dans son stock.
-      La page « Usines » de la Capitale montre chaque atelier (niveau, lignes, débit, besoin, courant) et son stock.
+      <b>Ses ateliers</b> (D1156, D1157) : la Capitale fabrique les munitions, le carburant et les plaques du front avec <b>les mêmes bâtiments
+      qu’une colonie</b>, toutes les recherches faites (jusqu’au niveau 500) et avec les meilleures recettes. Sa <b>Foreuse</b> descend à
+      plusieurs kilomètres et tire la <b>roche profonde</b> ({nombre(c.capitale.ateliers_capitale.foreuse_base_kg_h)} kg/h la ligne au niveau 1,
+      +{nombre(c.capitale.ateliers_capitale.foreuse_par_niveau * 100)} % par niveau, une ligne de plus tous les
+      {c.capitale.ateliers_capitale.foreuse_lignes_tous_les} niveaux) : {(c.roches.roche.find((r) => r.id === c.capitale.ateliers_capitale.roche)?.sortie ?? []).map((x) => `${pourcent(x.part * 100)} de ${nomObjet(x.objet)}`).join(', ')}.
+      La <b>Raffinerie</b> en garde la ferrite, le pétrole et le charbon (le reste est vendu) et change pétrole et charbon en carburant ;
+      la <b>Fonderie</b> en fait des lingots ; la <b>Façonneuse</b> des plaques (2 lingots la plaque, qui pèse donc
+      {nombre(c.objets.objet.find((o) => o.id === 'plaque')?.poids_kg ?? 0)} kg) et des vis (16 au lingot) ; l’<b>Assembleuse</b> des
+      munitions (1 plaque et 2 vis pour 20 kg). Ses chantiers <i>Arsenal</i> (Fonderie, Façonneuse, Assembleuse) et <i>Raffinerie</i>
+      les font aller plus vite. La commande du jour livrée par les colons entre dans son stock.
+    </p>
+    <p class="note">
+      <b>Ses choix</b> (D1157) : elle ne peut pas tout couvrir dès le départ. Chaque atelier part entre
+      {nombre(c.capitale.ateliers_capitale.depart_min_pct)} et {nombre(c.capitale.ateliers_capitale.depart_max_pct)} % du besoin de ses
+      bastions (tiré au sort par planète : l’une a une très bonne chaîne de munitions et peine sur les plaques, l’autre l’inverse), puis elle
+      prend <b>un niveau toutes les {duree(c.capitale.ateliers_capitale.developpement_s)}</b> dans l’atelier le plus en retard, jusqu’à
+      {nombre(c.capitale.ateliers_capitale.objectif_pct)} % du besoin. Elle vise <b>{nombre(c.capitale.ateliers_capitale.reserve_h)} heures de
+      réserve</b> de chaque flux (sa dotation de départ). Tant qu’il lui en reste au moins {nombre(c.capitale.ateliers_capitale.reserve_min_h)} h,
+      chaque envoi porte <b>{nombre(c.capitale.ateliers_capitale.marge_pct)} % de marge</b> ; quand elle manque, elle sert d’abord les
+      <b>bastions les plus abîmés</b>, en entier, et les autres attendent. La page « Usines » de la Capitale montre chaque atelier (niveau,
+      lignes, débit, besoin, niveau qu’il faudrait, productivité, courant), le prochain niveau et son stock.
+    </p>
+    <p class="note">
+      <b>Les infrastructures</b> (D1157) : sur la carte, des mines, une raffinerie pétrolière, une usine de munitions et des habitations
+      ne livrent pas la Capitale : leur <b>état</b> règle la productivité de ses ateliers. Chacune ôte
+      {c.capitale.ateliers_capitale.infrastructure.map((r) => `${nomSorteInfra(r.sorte).toLowerCase()} : ${nombre(r.part_pct)} % ${r.ateliers.length ? `à ${r.ateliers.map(nomAtelier).join(', ')}` : 'à la population (à venir)'}`).join(' ; ')} (pour une infrastructure tombée),
+      en proportion de ses dégâts, le temps qu’elle se répare. Toutes sont <b>fortifiées</b> (niveau {nombre(40)}, même système que les
+      Superviseurs) : une flotte ennemie peut les attaquer pour déstabiliser la planète. Chacune vend ce qu’elle produit sur <b>son propre
+      stock</b>, à part de celui de la Capitale. La colonne de gauche a une vignette « Infra. » : leur liste, puis la fiche de chacune.
     </p>
     <p class="note">
       <b>Acheminement</b> (D1155) : toutes les {duree(c.front.logistique.lot_toutes_s)}, la Capitale prépare un lot pour chaque bastion en service.

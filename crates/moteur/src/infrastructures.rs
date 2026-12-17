@@ -103,24 +103,9 @@ pub struct RobotsMine {
     pub max_par_poste: u32,
     pub robot_kg_h: f64,
     pub rendement_surplus: f64,
-    /// D1155 : les robots d'État de plus qui extraient pour la Capitale (ses trains de minerai), aux mêmes postes. Leur
-    /// part ([`RobotsMine::production_etat_kg_h`]) va au stock de l'État de la mine, au-delà de la réserve des colons.
-    /// 0 tant que la Capitale ne consomme rien (lot T3).
-    #[serde(default)]
-    pub robots_etat: u32,
-    /// D1155 : le stock de l'État que tient une mine au plus (kg) ; plein, ses robots d'État s'arrêtent.
-    #[serde(default)]
-    pub stock_etat_max_kg: f64,
 }
 
 impl RobotsMine {
-    /// D1155 : ce que les robots d'État de plus ajoutent par heure réelle, saturation comprise : la production de tous
-    /// les robots, moins celle des robots des colons.
-    pub fn production_etat_kg_h(&self) -> f64 {
-        (self.production_kg_h(self.robots + self.robots_etat) - self.production_kg_h(self.robots))
-            .max(0.0)
-    }
-
     /// Ce que `robots` robots extraient par heure réelle (kg), répartis sur les postes : chaque poste reçoit d'abord ses
     /// robots optimaux, puis le surplus.
     pub fn production_kg_h(&self, robots: u32) -> f64 {
@@ -172,9 +157,12 @@ pub fn disponible(
     (r.max_kg - manque).max(0.0)
 }
 
-/// D1104 : le stock d'une mine, ou d'une ferme hydroponique (les siennes).
+/// D1104 : le stock d'une mine, ou d'une ferme hydroponique (les siennes) ; D1157 : celui que donne sa fiche.
 pub fn regles_stock<'a>(d: &'a Donnees, mine: &str) -> &'a ReglesStockMine {
-    if d.capitale.mines.iter().any(|m| m.id == mine && m.ferme) {
+    let fiche = d.capitale.mines.iter().find(|m| m.id == mine);
+    if let Some(stock) = fiche.and_then(|m| m.stock.as_ref()) {
+        stock
+    } else if fiche.is_some_and(|m| m.ferme) {
         &d.capitale.ferme_stock
     } else {
         &d.capitale.mine_stock
@@ -199,6 +187,99 @@ pub struct FicheMine {
     /// D1104 : une ferme hydroponique (fruits et légumes de saison) plutôt qu'une mine.
     #[serde(default)]
     pub ferme: bool,
+    /// D1157 : sa sorte, si ce n'est ni une mine ni une ferme : `raffinerie` (pétrolière), `usine_munitions`,
+    /// `habitation`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub sorte: Option<String>,
+    /// D1157 : son propre stock (sinon celui des mines ou des fermes).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub stock: Option<ReglesStockMine>,
+}
+
+impl FicheMine {
+    /// D1157 : `mine`, `ferme`, `raffinerie`, `usine_munitions` ou `habitation`.
+    pub fn sorte(&self) -> &str {
+        match &self.sorte {
+            Some(s) => s,
+            None if self.ferme => "ferme",
+            None => "mine",
+        }
+    }
+}
+
+/// D1157 : l'identifiant d'une infrastructure comme cible d'une attaque (`infra:<id>`).
+pub fn cible(id: &str) -> String {
+    format!("infra:{id}")
+}
+
+/// D1157 : l'infrastructure visée par une cible `infra:<id>`.
+pub fn de_cible(cible: &str) -> Option<&str> {
+    cible.strip_prefix("infra:")
+}
+
+/// D1157 : les infrastructures attaquables (toutes sauf les fermes, qui ne servent pas la Capitale).
+pub fn attaquables(d: &Donnees) -> impl Iterator<Item = &FicheMine> {
+    d.capitale.mines.iter().filter(|m| !m.ferme)
+}
+
+/// D1157 : le niveau d'une infrastructure au combat. PROVISOIRE (Q-K250).
+pub const NIVEAU: u32 = 40;
+
+/// D1157 : l'infrastructure `id` comme cible d'un combat (graine : son rang, après les structures d'État).
+pub fn cible_infra(d: &Donnees, id: &str) -> Option<crate::superviseurs::CibleInfra> {
+    let rang = attaquables(d).position(|m| m.id == id)?;
+    Some(crate::superviseurs::CibleInfra {
+        sorte: crate::structures::INFRASTRUCTURE.into(),
+        niveau: NIVEAU,
+        tourelles: Vec::new(),
+        escouades: 0,
+        combats_escouades: 0,
+        graine: crate::superviseurs::structures(d).len() + rang,
+        soutiens: Vec::new(),
+    })
+}
+
+/// D1157 : la flotte `numero`, en escale sur la planète de `ici`, part attaquer l'infrastructure `id` (sa cible
+/// `infra:<id>`, à `point`), comme un Superviseur (D817). Rend l'instant de son arrivée et les points d'état qu'elle lui
+/// ôtera.
+pub fn attaquer(
+    d: &Donnees,
+    ici: &Donnees,
+    etat: &mut EtatBase,
+    numero: usize,
+    (id, point): (&str, Point),
+    cible: &crate::superviseurs::CibleInfra,
+    maintenant: i64,
+) -> Result<(i64, f64), Refus> {
+    let arrivee = crate::raids::partir(d, ici, etat, numero, id, id, point, maintenant)?;
+    let degats = etat.flottes.get(numero).map_or(0.0, |f| {
+        crate::combat::infrastructure(d, f, cible, (arrivee, numero)).0
+    });
+    Ok((arrivee, degats))
+}
+
+/// D1157 (Jonathan : « le temps que la mine se fasse réparer ») : l'état d'une infrastructure à l'instant `t`, d'après
+/// les coups reçus ; elle se répare à `reparation_pct_h` depuis le dernier coup, même tombée à 0 % (pas d'infestation).
+pub fn etat(reparation_pct_h: f64, coups: &[crate::superviseurs::Coup], t: i64) -> f64 {
+    let mut recus: Vec<_> = coups
+        .iter()
+        .filter(|c| c.instant <= t && !c.desinfecte())
+        .copied()
+        .collect();
+    recus.sort_by_key(|c| c.instant);
+    let mut pct = 100.0_f64;
+    let mut depuis: Option<i64> = None;
+    let reparer = |pct: f64, depuis: Option<i64>, a: i64| match depuis {
+        Some(de) if a > de => (pct + reparation_pct_h * (a - de) as f64 / 3600.0).min(100.0),
+        _ => pct,
+    };
+    for c in recus {
+        pct = (reparer(pct, depuis, c.instant) - c.degats_pct).max(0.0);
+        depuis = Some(c.instant);
+    }
+    reparer(pct, depuis, t)
 }
 
 /// Une place près de `centre` : le décalage voulu, ou s'il tombe dans l'eau ou la roche d'une des cartes de la planète
@@ -397,6 +478,8 @@ pub struct MineVue {
     pub point: Point,
     pub article: Vec<ArticleMine>,
     pub ferme: bool,
+    /// D1157 : `mine`, `ferme`, `raffinerie`, `usine_munitions` ou `habitation`.
+    pub sorte: String,
 }
 
 /// Les infrastructures de la Capitale sur la carte de la planète.
@@ -420,6 +503,7 @@ pub fn vue(d: &Donnees) -> VueInfrastructures {
                     point: point_mine(d, m)?,
                     article: m.article.clone(),
                     ferme: m.ferme,
+                    sorte: m.sorte().to_string(),
                 })
             })
             .collect(),

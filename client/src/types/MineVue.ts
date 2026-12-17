@@ -4,4 +4,8 @@ import type { ArticleMine } from "./ArticleMine";
 /**
  * Une mine, vue sur la carte.
  */
-export type MineVue = { id: string, point: [number, number], article: Array<ArticleMine>, ferme: boolean, };
+export type MineVue = { id: string, point: [number, number], article: Array<ArticleMine>, ferme: boolean, 
+/**
+ * D1157 : `mine`, `ferme`, `raffinerie`, `usine_munitions` ou `habitation`.
+ */
+sorte: string, };

@@ -3,6 +3,7 @@ import type { FicheHautFait } from "./FicheHautFait";
 import type { FicheMine } from "./FicheMine";
 import type { FicheReseau } from "./FicheReseau";
 import type { FicheUsine } from "./FicheUsine";
+import type { ReglesAteliersCapitale } from "./ReglesAteliersCapitale";
 import type { ReglesBadges } from "./ReglesBadges";
 import type { ReglesBlackout } from "./ReglesBlackout";
 import type { ReglesChange } from "./ReglesChange";
@@ -63,4 +64,8 @@ mine_stock: ReglesStockMine,
 /**
  * D1104 : le stock d'un produit d'une ferme hydroponique.
  */
-ferme_stock: ReglesStockMine, };
+ferme_stock: ReglesStockMine, 
+/**
+ * D1157 : les ateliers de la Capitale (sa Foreuse, sa réserve, son développement, les infrastructures qui les servent).
+ */
+ateliers_capitale: ReglesAteliersCapitale, };

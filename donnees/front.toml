@@ -131,12 +131,11 @@ pas_s = 60
 # D1155 (lot T2, PLAN-ECONOMIE-TERRAN § 3.3) : les trains d'État remplacent les lots virtuels. Chaque planète a sa flotte,
 # chaque train une locomotive et les wagons du train des Logistic (ligues.toml [train] : wagons_max × wagon_kg). Ils vont de
 # gare en gare par la route des courses (lignes::route), attendent une ligne libre et ne brûlent pas de carburant (Q-K236).
-# Charger ou décharger prend chargement_s ; un train de minerai part d'une mine quand son stock d'État remplit ses wagons
-# (minerai_depart_kg). PROVISOIRE (Q-K245).
+# Charger ou décharger prend chargement_s. D1157 : plus de trains de minerai (les mines ne livrent plus la Capitale, leur
+# état règle sa productivité). PROVISOIRE (Q-K245).
 [logistique.trains]
 nombre = 6
 chargement_s = 60
-minerai_depart_kg = 160000.0
 
 # D847 (Jonathan, 08/12) : « plusieurs essaims par planète, et colonisation seule bad end dans laquelle le joueur ne peut
 # plus jouer et a perdu ». Chaque planète a son Essaim ; deux couvées d'Essaims différents proches se combattent. Les

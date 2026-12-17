@@ -427,11 +427,6 @@ optimal_par_poste = 2
 max_par_poste = 3
 robot_kg_h = 400.0
 rendement_surplus = 0.5
-# D1155 (lot T2) : les robots d'État de plus, qui extraient pour la Capitale aux mêmes postes (saturation comprise). Leur
-# roche va au stock de l'État de la mine (jusqu'à stock_etat_max_kg), que ses trains emportent à la Capitale. 0 tant que la
-# Capitale n'en consomme pas (lot T3). PROVISOIRE (Q-K245).
-robots_etat = 0
-stock_etat_max_kg = 320000.0
 
 # D1107 : les autres roches brutes sont retirées ; en attendant que Jonathan les réintègre, chaque mine vend la roche brute,
 # à un prix différent. PROVISOIRE (Q-K198).
@@ -496,6 +491,87 @@ article = [
   { objet = "champignons", prix_tx = 3.4, saison = "automne" },
   { objet = "poireaux", prix_tx = 1.5, saison = "hiver" },
 ]
+
+# D1157 (Jonathan, 17/12 : « la carte va posséder des infrastructures qui ne livreront pas la Capitale, mais qui agiront sur
+# son état de productivité » ; « même principe pour son raffinage, des infrastructures de raffinage pétrolier sur la carte ;
+# pour son spawn d'humains, des habitations » ; « garde et développe les usines de munitions, de carburant… le joueur peut
+# venir y acheter indépendamment du stock de la Capitale, ces entreprises ont leur propre stock ») : les autres
+# infrastructures, posées comme les mines. Chacune a son stock (vendu aux flottes arrêtées devant) ; son état règle la
+# productivité des ateliers de la Capitale qu'elle sert ([ateliers_capitale.infrastructure] plus bas). PROVISOIRE (Q-K249) :
+# places, articles, prix, stocks.
+[[mine]]
+id = "raffinerie_petroliere"
+sorte = "raffinerie"
+superviseur = 3
+decalage_u = [-50.0, 0.0]
+article = [{ objet = "carburant", prix_tx = 0.5 }]
+stock = { max_kg = 20000.0, refait_kg_h = 800.0 }
+
+[[mine]]
+id = "usine_munitions"
+sorte = "usine_munitions"
+superviseur = 6
+decalage_u = [50.0, 0.0]
+article = [{ objet = "munitions", prix_tx = 1.0 }]
+stock = { max_kg = 10000.0, refait_kg_h = 400.0 }
+
+[[mine]]
+id = "habitations_nord"
+sorte = "habitation"
+superviseur = 0
+decalage_u = [0.0, -50.0]
+article = []
+
+[[mine]]
+id = "habitations_sud"
+sorte = "habitation"
+superviseur = 9
+decalage_u = [0.0, 50.0]
+article = []
+
+# D1157 (Jonathan, 17/12, après le lot T3 ; PLAN-ECONOMIE-TERRAN § 3.4 ter) : les ateliers de la Capitale (moteur :
+# capitale_production.rs). Sa Foreuse tire la roche profonde (toutes les recherches : plusieurs km sous la surface), à
+# base_kg_h par ligne au niveau 1 (+par_niveau par niveau), une ligne de plus tous les lignes_tous_les niveaux, comme la
+# Raffinerie. « Toujours un ou deux jours de réserve » : elle vise reserve_h heures de chaque flux de sa chaîne (et en reçoit
+# autant au départ) ; « une petite marge quand c'est possible » : ses envois portent marge_pct % de plus tant qu'elle garde
+# reserve_min_h heures. « Le niveau de départ ne doit pas permettre d'alimenter tous les bastions actifs » : chaque atelier
+# part entre depart_min_pct et depart_max_pct % de ce qu'il faudrait (tiré pour chaque planète et chaque atelier) ; toutes
+# les developpement_s secondes réelles, elle gagne un niveau, qu'elle met dans l'atelier le plus en retard, jusqu'à
+# objectif_pct % du besoin. PROVISOIRE (Q-K248, Q-K251) : tous ces chiffres.
+[ateliers_capitale]
+roche = "roche_profonde"
+foreuse_base_kg_h = 150.0
+foreuse_par_niveau = 0.12
+foreuse_lignes_tous_les = 3
+reserve_h = 48.0
+reserve_min_h = 24.0
+marge_pct = 10.0
+depart_min_pct = 50.0
+depart_max_pct = 90.0
+developpement_s = 21600
+objectif_pct = 120.0
+
+# Chaque infrastructure de cette sorte ôte part_pct % × ce qui lui manque d'état à la productivité de ces ateliers (une mine
+# à 0 % : −20 % sur la Foreuse). Les habitations serviront la population (lot T5). PROVISOIRE (Q-K250).
+[[ateliers_capitale.infrastructure]]
+sorte = "mine"
+ateliers = ["foreuse"]
+part_pct = 20.0
+
+[[ateliers_capitale.infrastructure]]
+sorte = "raffinerie"
+ateliers = ["raffinerie"]
+part_pct = 20.0
+
+[[ateliers_capitale.infrastructure]]
+sorte = "usine_munitions"
+ateliers = ["fonderie", "faconneuse", "assembleuse"]
+part_pct = 20.0
+
+[[ateliers_capitale.infrastructure]]
+sorte = "habitation"
+ateliers = []
+part_pct = 20.0
 
 # D985 (Jonathan, 14/12, N4 et N7 ; Q12) : les prêts. Floresance (Capitale) prête à tous, un prêt à la fois : jusqu'à
 # plafond_base_tx + plafond_par_niveau_tx × le niveau de la base, sur une des durées, à un taux (intérêt de tout le prêt,

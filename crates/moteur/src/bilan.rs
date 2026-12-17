@@ -525,11 +525,13 @@ fn flux(
 
     // D1149 : l'Assembleuse, comme un atelier : ses recettes (maquette de l'atelier), jusqu'au nombre commandé.
     let ab = IdBatiment::Assembleuse;
+    // D1157 : une ligne de plus tous les 10 niveaux, dès le début.
     let nominal = debit_au_niveau(
         p.assembleuse.base_par_h,
         p.assembleuse.par_niveau,
         etat.niveau(ab),
-    ) * atelier;
+    ) * p.assembleuse.lignes(etat.niveau(ab)) as f64
+        * atelier;
     let recette = etat
         .assembleuse
         .recette

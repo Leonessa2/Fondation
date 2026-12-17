@@ -395,16 +395,34 @@ pub(crate) async fn synchroniser(
     let capitale_pct = coups.last().map_or(100.0, |c| {
         moteur::superviseurs::etat(&rs(structures.len().saturating_sub(1)), c, instant).pct
     });
-    let en_service: Vec<usize> = (0..d.carte.bastions.len())
+    let mut en_service: Vec<usize> = (0..d.carte.bastions.len())
         .filter(|&rang| {
             front::en_service(d, &bastions, rang)
                 && bastions.get(&rang).is_some_and(|b| b.tombe_le.is_none())
         })
         .collect();
+    // D1157 : quand elle manque, la Capitale sert d'abord les plus abîmés.
+    en_service.sort_by(|a, b| {
+        let pct = |k: &usize| bastions.get(k).map_or(100.0, |x| x.etat_pct);
+        pct(a).total_cmp(&pct(b)).then(a.cmp(b))
+    });
     let (abonnes, demande) = demande_abonnes(&mut *connexion, planete, instant).await?;
-    // D1156 : les bâtiments de la Capitale (Raffinerie, Fonderie, Façonneuse, Assembleuse) prennent d'abord leur
-    // électricité ; ils tournent à l'allure de son état, de son courant et de ses chantiers.
-    let plan = moteur::capitale_production::planifier(d, en_service.len());
+    let mut res = crate::trains_etat::lire(&mut *connexion, planete, instant, true).await?;
+    // D1156, D1157 : les ateliers de la Capitale prennent d'abord leur électricité ; ils tournent à l'allure de son
+    // état, de son courant, de ses chantiers et des infrastructures de la carte.
+    let besoins = moteur::capitale_production::besoins(d, en_service.len());
+    let niveaux_capitale = if res.niveaux.is_empty() {
+        moteur::capitale_production::niveaux_depart(d, &besoins)
+    } else {
+        res.niveaux.clone()
+    };
+    let plan = moteur::capitale_production::planifier(
+        d,
+        &besoins,
+        &niveaux_capitale,
+        &moteur::capitale_production::Allure::default(),
+    );
+    let infra = crate::infrastructures::etats(&mut *connexion, planete, instant).await?;
     let production = moteur::logistique::repartir(
         d,
         &niveaux,
@@ -429,8 +447,8 @@ pub(crate) async fn synchroniser(
         },
         raffinerie: moteur::batiments_etat::production_usine(d, &niveaux, "raffinerie"),
         arsenal: moteur::batiments_etat::production_usine(d, &niveaux, "arsenal"),
+        productivite: moteur::capitale_production::productivite(d, &infra),
     };
-    let mut res = crate::trains_etat::lire(&mut *connexion, planete, instant, true).await?;
     for (id, l) in &depots {
         if let (Some(s), Some(point)) = (
             l.superviseur,
@@ -1003,7 +1021,13 @@ pub async fn usines(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Js
     if production.usines.is_empty() {
         let d = donnees_de(&planete);
         let n = d.carte.bastions.len();
-        let plan = moteur::capitale_production::planifier(d, n);
+        let b = moteur::capitale_production::besoins(d, n);
+        let plan = moteur::capitale_production::planifier(
+            d,
+            &b,
+            &moteur::capitale_production::niveaux_depart(d, &b),
+            &moteur::capitale_production::Allure::default(),
+        );
         production = moteur::logistique::repartir(
             d,
             &moteur::batiments_etat::Niveaux::new(),
