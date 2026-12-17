@@ -33,9 +33,12 @@
   import Decrets from './Decrets.svelte';
   import Effort from './Effort.svelte';
   import Classements from './Classements.svelte';
+  import CapitaleComposants from './CapitaleComposants.svelte';
+  import { CHEMIN_COMPOSANTS } from '../../lib/ecrans';
   import { echeance, INSTITUTIONS, ouverteAuTuto, SECTIONS } from './institutions';
 
-  let { vue, service }: { vue: VueBase; service: string | null } = $props();
+  let { vue, service, composant = null }: { vue: VueBase; service: string | null; composant?: string | null } = $props();
+  const tc = textes.jeu.composants_capitale;
 
   const t = textes.jeu.capitale;
   const s: Record<string, { nom: string; carte: string }> = t.services;
@@ -77,7 +80,10 @@
   const commande = $derived(commandesVille(vue.etat.metropole)[0]);
 </script>
 
-{#if service === 'chambre' && libre}
+{#if service === 'composants' && libre}
+  <!-- D1163, D1165 (lot T8) : la sous-page Composants, ses bâtiments comme une colonie. -->
+  <CapitaleComposants {vue} id={composant} />
+{:else if service === 'chambre' && libre}
   <BatimentCapitale {vue} id="chambre"><Ligues {vue} /></BatimentCapitale>
 {:else if (service === 'preums' || service === 'commandes') && preums}
   <BatimentCapitale {vue} id="preums">
@@ -136,8 +142,15 @@
     </header>
 
     <!-- D984 (I20) : les institutions rangées en menus. -->
-    {#each SECTIONS as section (section)}
-      <h2 class="section">{sections[section]}</h2>
+    <!-- D1163, D1165 : ses deux sous-pages, Services (ici) et Composants ; les onglets remplacent le titre « Services ». -->
+    {#if libre}
+      <nav class="onglets-cap" aria-label={tc.onglets_aide}>
+        <span class="onglet choisi" aria-current="page">{tc.onglets.services}</span>
+        <Lien vers={CHEMIN_COMPOSANTS} classe="onglet">{tc.onglets.composants}</Lien>
+      </nav>
+    {/if}
+    {#each SECTIONS as section, rang (section)}
+      {#if !(libre && rang === 0)}<h2 class="section">{sections[section]}</h2>{/if}
       <div class="cartes">
         {#each INSTITUTIONS.filter((i) => i.section === section) as i (i.id)}
           {@const ok = ouverte(i.id, i.vers)}
@@ -164,6 +177,26 @@
 {/if}
 
 <style>
+  .onglets-cap {
+    display: flex;
+    gap: 26px;
+    margin: 6px 0 14px;
+    border-bottom: 1px solid rgba(120, 190, 255, 0.2);
+  }
+  .onglets-cap .onglet,
+  .onglets-cap :global(.onglet) {
+    padding: 0 2px 9px;
+    font: 600 17px/1 var(--titre);
+    color: #8fb0d3;
+    text-decoration: none;
+  }
+  .onglets-cap :global(.onglet:hover) {
+    color: #e8f3ff;
+  }
+  .onglets-cap .choisi {
+    color: #fff;
+    box-shadow: inset 0 -2px 0 #43d1ff;
+  }
   /* Le dessin de la rue d'une Métropole (Quartiers.svelte), dans les couleurs du jeu (D743). */
   .ville {
     position: relative;

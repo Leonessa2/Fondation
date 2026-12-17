@@ -113,6 +113,31 @@ pub struct Production {
     #[serde(default)]
     #[ts(type = "Record<string, number>")]
     pub stock: BTreeMap<String, f64>,
+    /// D1165 (lot T8) : la réserve visée de chaque objet de sa chaîne (quantité : `reserve_h` heures de son flux), pour la
+    /// page de son Entrepôt. Le serveur la remplit à la lecture.
+    #[serde(default)]
+    #[ts(type = "Record<string, number>")]
+    pub reserves: BTreeMap<String, f64>,
+    /// D1165 : ses envois pas encore livrés (à la Capitale, à une gare, dans un train), pour sa Caserne et son Entrepôt.
+    #[serde(default)]
+    pub en_route: Vec<EnvoiVu>,
+}
+
+/// D1165 : un envoi de la Capitale vers un bastion, tel que le montrent ses pages.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct EnvoiVu {
+    /// Le rang du bastion qu'il ravitaille ; aucun : il va au stock de son lieu d'arrivée (une gare).
+    pub bastion: Option<usize>,
+    /// Où il est : `capitale`, `gare:N`, `train:K`.
+    pub lieu: String,
+    /// Où il va.
+    pub vers: String,
+    #[ts(type = "Record<string, number>")]
+    pub contenu: BTreeMap<String, f64>,
+    /// L'instant où le convoi de sa gare l'apporte au bastion (une fois parti de la gare).
+    #[ts(type = "number | null")]
+    pub livre_le: Option<i64>,
 }
 
 fn capacite(d: &Donnees, niveaux: &Niveaux, produit: &str, f: f64) -> f64 {
@@ -202,6 +227,8 @@ pub fn repartir(
         parts,
         capitale: Default::default(),
         stock: BTreeMap::new(),
+        reserves: BTreeMap::new(),
+        en_route: Vec::new(),
     }
 }
 

@@ -7,4 +7,9 @@ export type TrainVu = { course: string, logistic: string, de: string, vers: stri
 /**
  * Il part chargé de `de`, il arrive à `vers`.
  */
-depart: number, arrivee: number, tourelles: number, poids_kg: number, };
+depart: number, arrivee: number, tourelles: number, poids_kg: number, 
+/**
+ * D1165 (lot T8) : sur sa propre planète, les objets qu'un train d'État porte (vide ailleurs : on n'en voit que le
+ * poids).
+ */
+objets: Array<string>, };

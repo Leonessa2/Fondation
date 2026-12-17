@@ -42,6 +42,9 @@ pub struct TrainVu {
     pub arrivee: i64,
     pub tourelles: usize,
     pub poids_kg: f64,
+    /// D1165 (lot T8) : sur sa propre planète, les objets qu'un train d'État porte (vide ailleurs : on n'en voit que le
+    /// poids).
+    pub objets: Vec<String>,
 }
 
 #[derive(Serialize, TS)]
@@ -60,7 +63,8 @@ pub struct DemandePillage {
     pub course: String,
 }
 
-/// `GET /api/trains/{planete}` — les trains chargés d'une course sur une autre planète que la sienne.
+/// `GET /api/trains/{planete}` — les trains chargés d'une course sur une autre planète que la sienne. D1165 (lot T8,
+/// D1164) : sur la sienne, les trains d'État qui passent dans le champ de détection de sa base ou de ses véhicules.
 pub async fn trains(
     State(etat): State<Etat>,
     connecte: Connecte,
@@ -77,13 +81,20 @@ pub async fn trains(
         return Ok(vide());
     }
     let mut connexion = etat.base.acquire().await?;
-    let ma_planete: String = sqlx::query_scalar("select planete from bases where compte_id = $1")
-        .bind(connecte.compte_id)
-        .fetch_optional(&mut *connexion)
-        .await?
-        .ok_or(ErreurApi::Introuvable)?;
+    let (ma_planete, texte_base): (String, String) =
+        sqlx::query_as("select planete, etat::text from bases where compte_id = $1")
+            .bind(connecte.compte_id)
+            .fetch_optional(&mut *connexion)
+            .await?
+            .ok_or(ErreurApi::Introuvable)?;
     if ma_planete == planete {
-        return Ok(vide());
+        let ici = donnees_de(&planete);
+        let base = lire_etat(&texte_base)?;
+        let reseau = crate::trains_etat::lire(&mut connexion, &planete, maintenant, false).await?;
+        let trains = trains_d_etat(ici, &reseau, maintenant, |point| {
+            moteur::trains_etat::en_vue(ici, &base, point, maintenant)
+        });
+        return Ok(Json(TrainsVus { maintenant, trains }));
     }
     type Ligne = (Uuid, String, String, String, i64, i64, String, f64);
     let lignes: Vec<Ligne> = sqlx::query_as(
@@ -120,41 +131,20 @@ pub async fn trains(
             arrivee,
             tourelles,
             poids_kg,
+            objets: Vec::new(),
         });
     }
     // D958, D1155 : les trains d'État chargés, sur le tronçon qu'ils roulent.
     let reseau = crate::trains_etat::lire(&mut connexion, &planete, maintenant, false).await?;
-    for t in &reseau.trains {
-        let Some(j) = t.trajet.as_ref().filter(|j| j.pille_le.is_none()) else {
-            continue;
-        };
-        let Some((train, contenu)) = moteur::pillages::train_etat(ici, &reseau, t.id, maintenant)
-        else {
-            continue;
-        };
-        if contenu.is_empty() {
-            continue;
-        }
-        let i = j.heures.iter().rposition(|&h| h <= maintenant).unwrap_or(0);
-        let etape = |k: usize| {
-            j.etapes
-                .get(k)
-                .map(|e| moteur::trains_etat::structure(e))
-                .unwrap_or_default()
-        };
-        trains.push(TrainVu {
-            course: format!("{CAPITALE}{}", t.id),
-            logistic: "Capitale".into(),
-            de: etape(i),
-            vers: etape(i + 1),
-            point_de: train.de,
-            point_vers: train.vers,
-            depart: train.depart,
-            arrivee: train.arrivee,
-            tourelles: train.tourelles.len(),
-            poids_kg: contenu.iter().map(|(o, q)| q * ici.poids_kg(o)).sum(),
-        });
-    }
+    trains.extend(
+        trains_d_etat(ici, &reseau, maintenant, |_| true)
+            .into_iter()
+            .filter(|t| t.poids_kg > 0.0)
+            .map(|t| TrainVu {
+                objets: Vec::new(),
+                ..t
+            }),
+    );
     // D960 : les convois des colons : une flotte qui porte un colis à la gare, en route.
     type Convoi = (Uuid, Uuid, i32, String, String);
     let convois: Vec<Convoi> = sqlx::query_as(
@@ -184,9 +174,60 @@ pub async fn trains(
             arrivee: route.arrivee,
             tourelles: moteur::combat::combattants(base.donnees(), f).len(),
             poids_kg: c.poids_kg,
+            objets: Vec::new(),
         });
     }
     Ok(Json(TrainsVus { maintenant, trains }))
+}
+
+/// D958, D1155 : les trains d'État de la planète sur le tronçon qu'ils roulent ; `voit` dit si l'on voit ce point.
+fn trains_d_etat(
+    ici: &moteur::donnees::Donnees,
+    reseau: &moteur::trains_etat::ReseauEtat,
+    maintenant: i64,
+    voit: impl Fn([f64; 2]) -> bool,
+) -> Vec<TrainVu> {
+    let mut trains = Vec::new();
+    for t in &reseau.trains {
+        let Some(j) = t.trajet.as_ref().filter(|j| j.pille_le.is_none()) else {
+            continue;
+        };
+        let Some((train, contenu)) = moteur::pillages::train_etat(ici, reseau, t.id, maintenant)
+        else {
+            continue;
+        };
+        let part = ((maintenant - train.depart) as f64
+            / (train.arrivee - train.depart).max(1) as f64)
+            .clamp(0.0, 1.0);
+        let ici_point = [
+            train.de[0] + (train.vers[0] - train.de[0]) * part,
+            train.de[1] + (train.vers[1] - train.de[1]) * part,
+        ];
+        if !voit(ici_point) {
+            continue;
+        }
+        let i = j.heures.iter().rposition(|&h| h <= maintenant).unwrap_or(0);
+        let etape = |k: usize| {
+            j.etapes
+                .get(k)
+                .map(|e| moteur::trains_etat::structure(e))
+                .unwrap_or_default()
+        };
+        trains.push(TrainVu {
+            course: format!("{CAPITALE}{}", t.id),
+            logistic: "Capitale".into(),
+            de: etape(i),
+            vers: etape(i + 1),
+            point_de: train.de,
+            point_vers: train.vers,
+            depart: train.depart,
+            arrivee: train.arrivee,
+            tourelles: train.tourelles.len(),
+            poids_kg: contenu.iter().map(|(o, q)| q * ici.poids_kg(o)).sum(),
+            objets: contenu.keys().cloned().collect(),
+        });
+    }
+    trains
 }
 
 /// D960 : le préfixe d'un convoi (la flotte d'un colon qui porte un colis à la gare).

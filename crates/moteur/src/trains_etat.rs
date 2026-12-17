@@ -40,6 +40,24 @@ pub struct ReglesTrainsEtat {
     /// Charger un train à une gare.
     #[ts(type = "number")]
     pub chargement_s: i64,
+    /// D1165 (D1164) : le rayon où une base voit passer un train d'État (unités) ; ses véhicules voient au leur.
+    pub detection_base_u: f64,
+}
+
+/// D1165 (D1164, Jonathan : « ils sont visibles par tout véhicule ou base dans son champ de détection ») : un colon voit
+/// un train d'État de sa planète, au point `train`, quand il passe à `detection_base_u` de sa base, ou dans le rayon de
+/// détection d'une de ses flottes restée sur la planète (pas en saut).
+pub fn en_vue(d: &Donnees, etat: &crate::etat::EtatBase, train: Point, instant: i64) -> bool {
+    if distance(etat.position(d), train) <= d.front.logistique.trains.detection_base_u {
+        return true;
+    }
+    etat.flottes.iter().any(|f| {
+        let rayon = f.detection_u(d);
+        !f.vaisseaux.is_empty()
+            && f.saut.is_none()
+            && rayon > 0.0
+            && distance(f.position_a(instant), train) <= rayon
+    })
 }
 
 /// Ce que porte un train d'État : les wagons du train des Logistic (kg).
@@ -1254,6 +1272,27 @@ fn charger(
 mod tests {
     use super::*;
     use crate::donnees::donnees;
+
+    /// D1165 : un train d'État se voit près de la base, ou dans le rayon d'un véhicule sur la planète, pas ailleurs.
+    #[test]
+    fn un_train_se_voit_dans_le_champ_de_detection() {
+        let d = donnees();
+        let mut etat = crate::etat::EtatBase::neuve(0);
+        let base = etat.position(d);
+        let r = d.front.logistique.trains.detection_base_u;
+        assert!(en_vue(d, &etat, [base[0] + r * 0.9, base[1]], 0));
+        let loin = [base[0] + r * 3.0, base[1]];
+        assert!(!en_vue(d, &etat, loin, 0));
+        // Un buggy posé à côté du train le voit (son rayon de détection).
+        let mut f = crate::flottes::Flotte::vide(loin);
+        f.vaisseaux
+            .push(crate::flottes::Vaisseau::d_usine(d, "buggy"));
+        etat.flottes.push(f);
+        assert!(en_vue(d, &etat, [loin[0] + 1.0, loin[1]], 0));
+        // Une flotte vide ne voit rien.
+        etat.flottes[0].vaisseaux.clear();
+        assert!(!en_vue(d, &etat, loin, 0));
+    }
 
     fn sans_panne() -> (impl Fn(&str, i64) -> bool, impl Fn(usize, i64) -> u32) {
         (|_: &str, _: i64| false, |_: usize, _: i64| 10)

@@ -1,0 +1,1019 @@
+<script lang="ts">
+  // La sous-page Composants de la Capitale (D1163, maquette T8 validée, D1164, D1165) : ses bâtiments présentés comme
+  // ceux d'une colonie. Le décor, la barre des bâtiments par famille, puis son résumé (état, chiffres clés, ce qui lui
+  // manque, combat) ou la page d'un bâtiment (bannière, rôle, deux chiffres, onglets, état en une ligne). Le joueur
+  // regarde seulement (D1164) : l'État décide, le joueur agit par les lois et les besoins du jour.
+  import { api } from '../../lib/api';
+  import { jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
+  import { couleurEtat } from '../../lib/batiments';
+  import { niveauEtat, niveauMaxEtat, niveauStructure, REMPART, reparationVilles } from '../../lib/batimentsEtat';
+  import { COMPOSANTS, composant as fiche, familles, rangStock } from '../../lib/composantsCapitale';
+  import { CHEMIN_CAPITALE, cheminComposantCapitale, cheminInfrastructure } from '../../lib/ecrans';
+  import { duree, nombre, remplir } from '../../lib/format';
+  import { bastions } from '../../lib/front';
+  import Icone from '../../lib/Icone.svelte';
+  import { SIGNES } from '../../lib/icones';
+  import { IMAGES } from '../../lib/images';
+  import Lien from '../../lib/Lien.svelte';
+  import { CAPITALE } from '../../lib/regions';
+  import textes from '../../textes/fr.json';
+  import type { FicheInfrastructure } from '../../types/FicheInfrastructure';
+  import type { Production } from '../../types/Production';
+  import type { VueBase } from '../../types/VueBase';
+  import RegistreEtat from './RegistreEtat.svelte';
+  import ResumeStructure from './ResumeStructure.svelte';
+
+  let { vue, id }: { vue: VueBase; id: string | null } = $props();
+
+  const t = textes.jeu.composants_capitale;
+  const tu = textes.jeu.usines;
+  const noms: Record<string, string> = t.noms;
+  const roles: Record<string, string> = t.roles;
+  const ateliers: Record<string, { nom: string; texte: string }> = tu.ateliers;
+  const unites: Record<string, string> = tu.unites_chaine;
+  const nomsInfra: Record<string, string> = textes.jeu.planete.mines;
+  const planetes: Record<string, string> = textes.jeu.planetes;
+
+  const ouvert = $derived(fiche(id));
+  const groupes = familles();
+  const image = $derived(ouvert?.image ?? IMAGES.capitale);
+
+  // Ce que le serveur dit de la Capitale (le dernier partage de sa production) et de ses infrastructures.
+  let p = $state<Production | null>(null);
+  let erreur = $state(false);
+  let infras = $state<FicheInfrastructure[]>([]);
+  $effect(() => {
+    void vue.maintenant;
+    api
+      .usines()
+      .then((r) => {
+        p = r;
+        erreur = false;
+      })
+      .catch(() => (erreur = true));
+  });
+  $effect(() => {
+    const ici = jeu.planete;
+    api
+      .infrastructures(ici)
+      .then((r) => (infras = r))
+      .catch(() => (infras = []));
+  });
+
+  const pct = (x: number) => Math.round(x * 100);
+  const regles = $derived(jeu.catalogue?.capitale.ateliers_capitale.population);
+  const niveauCapitale = $derived(niveauStructure('capitale', CAPITALE));
+
+  // Le stock contre sa réserve visée, objet par objet.
+  type LigneStock = { objet: string; stock: number; vise: number; route: number; part: number };
+  const enRoute = (prod: Production, objet: string) => prod.en_route.reduce((s, e) => s + (e.contenu[objet] ?? 0), 0);
+  const lignesStock = $derived.by((): LigneStock[] => {
+    if (!p) return [];
+    const prod = p;
+    const objets = new Set([...Object.keys(prod.stock), ...Object.keys(prod.reserves)]);
+    return [...objets]
+      .map((objet) => {
+        const stock = prod.stock[objet] ?? 0;
+        const vise = prod.reserves[objet] ?? 0;
+        return { objet, stock, vise, route: enRoute(prod, objet), part: vise > 0 ? Math.min(1, stock / vise) : 1 };
+      })
+      .filter((l) => l.stock > 1e-6 || l.vise > 1e-6)
+      .sort((a, b) => rangStock(a.objet) - rangStock(b.objet));
+  });
+  const visees = $derived(lignesStock.filter((l) => l.vise > 1e-6));
+  const reserve = $derived(visees.length ? visees.reduce((s, l) => s + l.part, 0) / visees.length : 1);
+  const plusBas = $derived(visees.length ? visees.reduce((a, b) => (b.part < a.part ? b : a)) : null);
+  const centrale = $derived(p?.usines.find((u) => u.id === 'centrale') ?? null);
+  const courant = $derived(p && centrale && p.capitale.mw > 0 ? Math.min(1, centrale.capacite_h / p.capitale.mw) : 1);
+  const productivite = $derived(p && p.capitale.batiments.length ? Math.min(...p.capitale.batiments.map((b) => b.productivite)) : 1);
+  const abimees = $derived(infras.filter((f) => f.perte_pct > 0.05));
+  const nomInfra = (f: FicheInfrastructure) => nomsInfra[f.id] ?? f.id;
+  const nomsAteliers = (ids: string[]) => ids.map((a) => ateliers[a]?.nom ?? a).join(', ');
+
+  // « Ce qui lui manque » : ses besoins du jour, ses infrastructures abîmées, sa réserve la plus basse.
+  type Manque = { texte: string; bouton: string; vers: string; grave: boolean };
+  const manques = $derived.by((): Manque[] => {
+    const liste: Manque[] = [];
+    for (const b of vue.etat.besoins_capitale ?? []) {
+      liste.push({ texte: remplir(t.manque_besoin, { objet: nomObjet(b.objet), q: quantiteCourte(b.objet, b.quantite) }), bouton: t.bouton_besoins, vers: '/capitale/commandes', grave: false });
+    }
+    for (const f of abimees) {
+      liste.push({
+        texte: remplir(t.manque_infra, { nom: nomInfra(f), etat: nombre(f.etat_pct), ateliers: nomsAteliers(f.ateliers), perte: nombre(f.perte_pct) }),
+        bouton: t.bouton_fiche,
+        vers: cheminInfrastructure(f.id),
+        grave: f.etat_pct < 1,
+      });
+    }
+    if (plusBas && plusBas.part < 0.25 && !(vue.etat.besoins_capitale ?? []).some((b) => b.objet === plusBas.objet)) {
+      liste.push({ texte: remplir(t.manque_reserve, { objet: nomObjet(plusBas.objet), pct: pct(plusBas.part) }), bouton: t.bouton_entrepot, vers: cheminComposantCapitale('entrepot'), grave: true });
+    }
+    return liste;
+  });
+
+  const PERIMETRE = 2 * Math.PI * 50;
+  const etatCapitale = $derived(p?.etat_pct ?? 100);
+
+  // La page d'un bâtiment : ses onglets.
+  let onglet = $state('fonctionnement');
+  let registrePossible = $state(true);
+  $effect(() => {
+    void id;
+    onglet = id === 'entrepot' ? 'stock' : 'fonctionnement';
+  });
+  const onglets = $derived(
+    id === 'entrepot'
+      ? [
+          { id: 'stock', nom: t.onglet_stock },
+          { id: 'besoins', nom: t.onglet_besoins },
+          ...(registrePossible ? [{ id: 'registre', nom: t.onglet_registre }] : []),
+        ]
+      : [{ id: 'fonctionnement', nom: t.onglet_fonctionnement }],
+  );
+  // La ligue Logistic (et le panneau d'essai) lisent le registre ; les autres colons n'ont pas l'onglet.
+  $effect(() => {
+    if (id !== 'entrepot') return;
+    api
+      .registreEtat({ heures: 1 })
+      .then(() => (registrePossible = true))
+      .catch(() => (registrePossible = false));
+  });
+
+  const atelier = $derived(p && ouvert?.atelier ? (p.capitale.batiments.find((b) => b.id === ouvert.id) ?? null) : null);
+  const infrasAtelier = $derived(ouvert ? infras.filter((f) => f.ateliers.includes(ouvert.id)) : []);
+  const nomBastion = (i: number | null | undefined) => (i === null || i === undefined ? '' : (bastions()[i]?.nom ?? `${i + 1}`));
+  function lieuEnvoi(lieu: string): string {
+    if (lieu.startsWith('gare:')) return remplir(t.lieu_gare, { n: Number(lieu.slice(5)) + 1 });
+    if (lieu.startsWith('train:')) return remplir(t.lieu_train, { n: Number(lieu.slice(6)) + 1 });
+    return t.lieu_capitale;
+  }
+  const versEnvoi = (e: { bastion: number | null; vers: string }) =>
+    e.bastion !== null ? remplir(t.vers_bastion, { bastion: remplir(textes.jeu.front.titre, { nom: nomBastion(e.bastion) }) }) : e.vers.startsWith('gare:') ? remplir(t.vers_gare, { n: Number(e.vers.slice(5)) + 1 }) : '';
+  const escouadesEnRoute = $derived(p ? p.en_route.filter((e) => (e.contenu.escouade ?? 0) > 0) : []);
+
+  // L'état en une ligne et les deux chiffres en haut à droite, selon le bâtiment.
+  type Chiffre = { lib: string; val: string; unite?: string; pied?: string };
+  const tete = $derived.by((): { sous: string; chiffres: Chiffre[]; ton: 'vert' | 'orange' | 'rouge'; etat: string } => {
+    const vide = { sous: '', chiffres: [], ton: 'vert' as const, etat: '' };
+    if (!p || !ouvert) return vide;
+    const pop = p.capitale.population;
+    if (atelier) {
+      const unite = unites[atelier.unite] ?? '';
+      const couvre = atelier.besoin_h > 0 ? atelier.capacite_h / atelier.besoin_h : 1;
+      const ton = atelier.productivite < 0.999 ? 'rouge' : couvre < 0.999 ? 'orange' : 'vert';
+      return {
+        sous: remplir(t.sous_atelier, { n: atelier.niveau, l: atelier.lignes }),
+        chiffres: [
+          { lib: t.peut, val: nombre(atelier.capacite_h), unite, pied: remplir(textes.jeu.composants_capitale.faut + ' {q}', { q: nombre(atelier.besoin_h) }) },
+          { lib: t.courant, val: nombre(atelier.mw), unite: 'MW', pied: `${t.allure} ${pct(atelier.allure)} %` },
+        ],
+        ton,
+        etat: ton === 'rouge' ? remplir(t.gene, { pct: pct(atelier.productivite) }) : ton === 'orange' ? remplir(t.juste, { pct: pct(couvre) }) : t.ok,
+      };
+    }
+    if (ouvert.id === 'entrepot') {
+      return {
+        sous: remplir(tu.reserve_val, { h: nombre(p.capitale.reserve_h) }),
+        chiffres: [
+          { lib: t.mesures.reserve, val: `${pct(reserve)}`, unite: '%' },
+          { lib: t.cles.envois, val: nombre(p.en_route.length) },
+        ],
+        ton: plusBas && plusBas.part < 0.25 ? 'rouge' : reserve < 0.6 ? 'orange' : 'vert',
+        etat: plusBas && plusBas.part < 0.6 ? remplir(t.stock_etat_bas, { pct: pct(reserve), objet: nomObjet(plusBas.objet) }) : remplir(t.stock_etat_ok, { pct: pct(reserve) }),
+      };
+    }
+    if (ouvert.id === 'centrale') {
+      return {
+        sous: tu.aide.split('.')[0] + '.',
+        chiffres: [
+          { lib: t.centrale_ateliers, val: nombre(p.capitale.mw), unite: 'MW' },
+          { lib: tu.capacite, val: nombre(centrale?.capacite_h ?? 0), unite: 'MW' },
+        ],
+        ton: courant < 0.999 ? 'orange' : 'vert',
+        etat: courant < 0.999 ? remplir(tu.delestage, { pct: pct(courant) }) : tu.servis,
+      };
+    }
+    if (ouvert.id === 'residence') {
+      return {
+        sous: remplir(t.residence_niveau_val, { n: pop.residence, max: nombre(pop.habitants_max) }),
+        chiffres: [
+          { lib: t.residence_habitants, val: nombre(p.stock.habitant ?? 0), pied: `/ ${nombre(pop.habitants_max)}` },
+          { lib: t.residence_naissances, val: nombre(pop.naissances_h, 1), unite: '/ h' },
+        ],
+        ton: pop.productivite < 0.999 ? 'orange' : 'vert',
+        etat: pop.productivite < 0.999 ? remplir(t.residence_gene, { p: pct(pop.productivite) }) : t.residence_ok,
+      };
+    }
+    if (ouvert.id === 'caserne') {
+      const h = regles?.escouade_habitants ?? 10;
+      const manque = (p.stock.habitant ?? 0) < h;
+      return {
+        sous: remplir(t.caserne_faut_val, { b: nombre(pop.escouades_h, 2) }),
+        chiffres: [
+          { lib: t.caserne_forme, val: nombre(pop.caserne_h, 2), unite: '/ h' },
+          { lib: t.cles.escouades, val: nombre(p.stock.escouade ?? 0) },
+        ],
+        ton: manque ? 'orange' : 'vert',
+        etat: manque ? remplir(t.caserne_manque, { n: nombre(p.stock.habitant ?? 0), h }) : t.caserne_ok,
+      };
+    }
+    return {
+      sous: remplir(t.perimetre_remparts_val, { n: niveauEtat(REMPART), max: niveauMaxEtat(REMPART), v: nombre(reparationVilles(), 1) }),
+      chiffres: [{ lib: t.etat, val: nombre(etatCapitale), unite: '%' }],
+      ton: etatCapitale < 99.5 ? 'orange' : 'vert',
+      etat: t.perimetre_aide,
+    };
+  });
+  const role = $derived(
+    !ouvert
+      ? ''
+      : ouvert.atelier
+        ? (ateliers[ouvert.id]?.texte ?? '')
+        : ouvert.id === 'caserne' && regles
+          ? remplir(roles.caserne, { h: nombre(regles.escouade_habitants), m: quantiteCourte('munitions', regles.escouade_munitions_kg), p: nombre(regles.escouade_plaques, 2) })
+          : (roles[ouvert.id] ?? ''),
+  );
+</script>
+
+<section class="detail aeree">
+  <img class="decor" src={image} alt="" />
+  <div class="voile"></div>
+  <div class="defile">
+    <div class="place-visio" aria-hidden="true"></div>
+    <div class="barre-cadre">
+      <nav class="barre-noms" aria-label={t.batiments}>
+        {#each groupes as groupe, g (g)}
+          <div class="fam-noms" role="group" aria-label={t.familles[g]} title={t.familles[g]} style:--n={groupe.length}>
+            {#each groupe as c (c.id)}
+              <Lien vers={cheminComposantCapitale(c.id)} classe={`nom${c.id === id ? ' ici' : ''}`}>
+                <span class="symbole" title={noms[c.id]}><Icone trace={c.icone.trace} couleur={c.icone.couleur} taille={16} /></span>
+                <span class="nom-texte" title={noms[c.id]}>{noms[c.id]}</span>
+              </Lien>
+            {/each}
+          </div>
+        {/each}
+      </nav>
+    </div>
+
+    <div class="contenu">
+      {#if ouvert === null}
+        <header class="tete-base">
+          <p class="sur">{remplir(t.sur, { planete: planetes[jeu.planete] ?? jeu.planete })}</p>
+          <h2>{t.titre}</h2>
+          <p class="etat-base">{remplir(t.sous, { n: niveauCapitale, b: COMPOSANTS.length })}</p>
+        </header>
+        <nav class="onglets-cap" aria-label={t.onglets_aide}>
+          <Lien vers={CHEMIN_CAPITALE} classe="onglet">{t.onglets.services}</Lien>
+          <span class="onglet choisi" aria-current="page">{t.onglets.composants}</span>
+        </nav>
+        {#if erreur}
+          <p class="note">{t.erreur}</p>
+        {:else if p === null}
+          <p class="note" role="status">{t.charge}</p>
+        {:else}
+          {@const prod = p}
+          <div class="resume">
+            <div class="rangee">
+              <div class="etat cadre">
+                <div class="anneau">
+                  <svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">
+                    <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(120,190,255,.12)" stroke-width="9" />
+                    <circle cx="60" cy="60" r="50" fill="none" stroke={couleurEtat(etatCapitale)} stroke-width="9" stroke-dasharray="{(Math.min(100, etatCapitale) / 100) * PERIMETRE} {PERIMETRE}" transform="rotate(-90 60 60)" />
+                  </svg>
+                  <p><span class="pct">{nombre(etatCapitale)}<small>%</small></span><span class="lab">{t.etat}</span></p>
+                </div>
+                <div class="mesures" title={t.etat_note}>
+                  {#each [{ nom: t.mesures.centrale, v: courant * 100 }, { nom: t.mesures.reserve, v: reserve * 100 }, { nom: t.mesures.productivite, v: productivite * 100 }] as m (m.nom)}
+                    <p class="mesure">
+                      <span class="lab">{m.nom}</span>
+                      <span class="fil"><span style:width="{Math.min(100, m.v)}%" style:background={couleurEtat(m.v)}></span></span>
+                      <span class="mono">{nombre(m.v)} %</span>
+                    </p>
+                  {/each}
+                </div>
+              </div>
+              <ul class="cles cadre">
+                <li><span class="lab">{t.cles.energie}</span><span class="valeur">{nombre(prod.capitale.mw)} / {nombre(centrale?.capacite_h ?? 0)}<small> MW</small></span></li>
+                <li><span class="lab">{t.cles.habitants}</span><span class="valeur">{nombre(prod.stock.habitant ?? 0)} / {nombre(prod.capitale.population.habitants_max)}</span></li>
+                <li><span class="lab">{t.cles.escouades}</span><span class="valeur">{nombre(prod.stock.escouade ?? 0)}</span></li>
+                <li><span class="lab">{t.cles.envois}</span><span class="valeur">{nombre(prod.en_route.length)}</span></li>
+              </ul>
+            </div>
+            <div class="rangee">
+              <section class="cadre">
+                <h3 class="lab">{t.manque}</h3>
+                <ul class="taches">
+                  {#each manques as m (m.texte)}
+                    <li class:grave={m.grave}><span>{m.texte}</span><Lien vers={m.vers} classe="btn sm">{m.bouton}</Lien></li>
+                  {:else}
+                    <li class="calme"><span>{t.rien}</span></li>
+                  {/each}
+                </ul>
+                <p class="discret">{t.lecture}</p>
+              </section>
+              <section class="cadre">
+                <h3 class="lab">{t.combat}</h3>
+                <ResumeStructure sorte="capitale" niveau={niveauCapitale} cible="capitale" />
+              </section>
+            </div>
+          </div>
+        {/if}
+      {:else}
+        <div class="batiment">
+          <header class="tete">
+            <div class="haut">
+              <div class="identite">
+                <Lien vers={cheminComposantCapitale(null)} classe="retour">
+                  <Icone trace={SIGNES.gauche} taille={13} />
+                  {t.retour}
+                  <span style:color={couleurEtat(etatCapitale)}>{remplir(t.retour_etat, { n: nombre(etatCapitale) })}</span>
+                </Lien>
+                <div class="titre">
+                  <Icone trace={ouvert.icone.trace} couleur={ouvert.icone.couleur} taille={34} />
+                  <h2>{noms[ouvert.id]}</h2>
+                </div>
+                {#if role}<p class="role">{role}</p>{/if}
+                {#if tete.sous}<p class="sous">{tete.sous}</p>{/if}
+              </div>
+              {#if tete.chiffres.length}
+                <div class="chiffres">
+                  {#each tete.chiffres as c (c.lib)}
+                    <div class="chiffre">
+                      <span class="lib">{c.lib}</span>
+                      <span class="val">{c.val}{#if c.unite}<small> {c.unite}</small>{/if}</span>
+                      {#if c.pied}<span class="pied">{c.pied}</span>{/if}
+                    </div>
+                  {/each}
+                </div>
+              {/if}
+            </div>
+            <div class="onglets" role="tablist">
+              {#each onglets as o (o.id)}
+                <button role="tab" aria-selected={onglet === o.id} class:choisi={onglet === o.id} onclick={() => (onglet = o.id)}>{o.nom}</button>
+              {/each}
+            </div>
+          </header>
+
+          <section class="partie">
+            {#if erreur}
+              <p class="note">{t.erreur}</p>
+            {:else if p === null}
+              <p class="note" role="status">{t.charge}</p>
+            {:else}
+              {@const prod = p}
+              {#if tete.etat && onglet !== 'registre'}
+                <div class="etat-ligne {tete.ton}" role="status"><span class="pt"></span><b>{tete.etat}</b></div>
+              {/if}
+
+              {#if atelier}
+                <div class="grille">
+                  <section class="cadre">
+                    <h3 class="lab">{t.onglet_fonctionnement}</h3>
+                    <dl class="liste">
+                      <div><dt>{t.niveau}</dt><dd>{atelier.niveau}{#if atelier.niveau_voulu > atelier.niveau} · {remplir(t.niveau_voulu, { n: atelier.niveau_voulu })}{/if}</dd></div>
+                      <div><dt>{t.lignes}</dt><dd>{atelier.lignes}</dd></div>
+                      <div><dt>{t.peut}</dt><dd>{nombre(atelier.capacite_h)} {unites[atelier.unite] ?? ''}</dd></div>
+                      <div><dt>{t.faut}</dt><dd>{nombre(atelier.besoin_h)} {unites[atelier.unite] ?? ''}</dd></div>
+                      <div><dt>{t.allure}</dt><dd>{pct(atelier.allure)} %</dd></div>
+                      <div><dt>{t.productivite}</dt><dd>{pct(atelier.productivite)} %</dd></div>
+                      {#if atelier.id === 'faconneuse'}<div><dt></dt><dd>{remplir(t.faconneuse_lignes, { p: nombre(prod.capitale.lignes_plaques, 1), v: nombre(prod.capitale.lignes_vis, 1) })}</dd></div>{/if}
+                    </dl>
+                    {#if prod.capitale.prochain === atelier.id}
+                      <p class="discret">{remplir(tu.prochain_val, { atelier: noms[atelier.id], temps: duree(Math.max(0, prod.capitale.prochain_le - vue.maintenant)) })}</p>
+                    {/if}
+                  </section>
+                  <section class="cadre">
+                    <h3 class="lab">{t.servie_par}</h3>
+                    {#if infrasAtelier.length === 0}
+                      <p class="discret">{t.aucune_infra}</p>
+                    {:else}
+                      <ul class="rangs">
+                        {#each infrasAtelier as f (f.id)}
+                          <li class:rouge={f.perte_pct > 0.05}>
+                            <span>{f.perte_pct > 0.05 ? remplir(t.servie_val, { nom: nomInfra(f), etat: nombre(f.etat_pct), perte: nombre(f.perte_pct) }) : remplir(t.servie_intacte, { nom: nomInfra(f) })}</span>
+                            <Lien vers={cheminInfrastructure(f.id)} classe="btn sm">{t.bouton_fiche}</Lien>
+                          </li>
+                        {/each}
+                      </ul>
+                    {/if}
+                  </section>
+                </div>
+              {:else if ouvert.id === 'entrepot' && onglet === 'stock'}
+                <section class="cadre">
+                  {#if lignesStock.length === 0}
+                    <p class="discret">{t.stock_vide}</p>
+                  {:else}
+                    <div class="stock" role="table">
+                      <div class="srang tete-t" role="row">
+                        <span role="columnheader">{t.stock_cols.produit}</span>
+                        <span role="columnheader">{t.stock_cols.stock}</span>
+                        <span role="columnheader">{remplir(t.stock_cols.vise, { h: nombre(prod.capitale.reserve_h) })}</span>
+                        <span role="columnheader">{t.stock_cols.reserve}</span>
+                        <span role="columnheader">{t.stock_cols.route}</span>
+                      </div>
+                      {#each lignesStock as l (l.objet)}
+                        {@const ton = l.vise <= 0 ? '#8fb0d3' : l.part < 0.25 ? '#ff5f5f' : l.part < 0.6 ? '#ffb547' : '#43d1ff'}
+                        <div class="srang" role="row">
+                          <span role="cell">{nomObjet(l.objet)}</span>
+                          <b class="mono" role="cell">{quantiteCourte(l.objet, l.stock)}</b>
+                          <span class="mono discret" role="cell">{l.vise > 0 ? quantiteCourte(l.objet, l.vise) : '—'}</span>
+                          <span class="jauge" role="cell">
+                            {#if l.vise > 0}
+                              <span class="fil"><span style:width="{l.part * 100}%" style:background={ton}></span></span>
+                              <span class="mono" style:color={ton}>{pct(l.part)} %</span>
+                            {/if}
+                          </span>
+                          <span class="mono discret" role="cell">{l.route > 0 ? quantiteCourte(l.objet, l.route) : '—'}</span>
+                        </div>
+                      {/each}
+                    </div>
+                  {/if}
+                </section>
+              {:else if ouvert.id === 'entrepot' && onglet === 'besoins'}
+                <section class="cadre">
+                  {#if (vue.etat.besoins_capitale ?? []).length === 0}
+                    <p class="discret">{t.besoins_vide}</p>
+                  {:else}
+                    <ul class="rangs">
+                      {#each vue.etat.besoins_capitale as b (b.id)}
+                        <li><span>{nomObjet(b.objet)}</span><span class="mono">{remplir(t.besoin_ligne, { q: quantiteCourte(b.objet, b.quantite), prix: nombre(b.prix_tx), prime: nombre(b.prime_tx) })}</span></li>
+                      {/each}
+                    </ul>
+                  {/if}
+                  <p class="discret">{t.besoins_aide} <Lien vers="/capitale/commandes">{t.commandes_lien}</Lien></p>
+                </section>
+              {:else if ouvert.id === 'entrepot' && onglet === 'registre'}
+                <section class="cadre"><RegistreEtat planete={jeu.planete} lieu="capitale" /></section>
+              {:else if ouvert.id === 'centrale'}
+                <section class="cadre">
+                  <h3 class="lab">{t.centrale_titre}</h3>
+                  <ul class="rangs">
+                    {#each prod.usines as u (u.id)}
+                      <li><span>{(tu.fiches as Record<string, { nom: string }>)[u.id]?.nom ?? u.id}</span><span class="mono">{tu.capacite} {nombre(u.capacite_h)} {(tu.unites as Record<string, string>)[u.produit] ?? ''}</span></li>
+                    {/each}
+                  </ul>
+                  <p class="discret"><Lien vers="/capitale/usines">{textes.jeu.capitale.services.usines.nom}</Lien></p>
+                </section>
+              {:else if ouvert.id === 'residence'}
+                <section class="cadre">
+                  <dl class="liste">
+                    <div><dt>{t.residence_niveau}</dt><dd>{remplir(t.residence_niveau_val, { n: prod.capitale.population.residence, max: nombre(prod.capitale.population.habitants_max) })}</dd></div>
+                    <div><dt>{t.residence_habitants}</dt><dd>{nombre(prod.stock.habitant ?? 0)}</dd></div>
+                    <div><dt>{t.residence_naissances}</dt><dd>{remplir(t.residence_naissances_val, { q: nombre(prod.capitale.population.naissances_h, 1) })}</dd></div>
+                    <div><dt>{t.residence_productivite}</dt><dd>{remplir(t.residence_productivite_val, { p: pct(prod.capitale.population.productivite) })}</dd></div>
+                  </dl>
+                </section>
+              {:else if ouvert.id === 'caserne'}
+                <div class="grille">
+                  <section class="cadre">
+                    <h3 class="lab">{t.caserne_prend}</h3>
+                    <ul class="rangs">
+                      {#each ['habitant', 'munitions', 'plaque', 'escouade'] as o (o)}
+                        {@const v = prod.reserves[o] ?? 0}
+                        <li><span>{nomObjet(o)}</span><span class="mono">{quantiteCourte(o, prod.stock[o] ?? 0)}{#if v > 0} / {quantiteCourte(o, v)}{/if}</span></li>
+                      {/each}
+                    </ul>
+                  </section>
+                  <section class="cadre">
+                    <h3 class="lab">{t.caserne_envois}</h3>
+                    {#if escouadesEnRoute.length === 0}
+                      <p class="discret">{t.caserne_aucun_envoi}</p>
+                    {:else}
+                      <ul class="rangs">
+                        {#each escouadesEnRoute as e, i (i)}
+                          <li><span>{versEnvoi(e)}</span><span class="mono">{remplir(t.envoi_val, { q: nombre(e.contenu.escouade ?? 0), lieu: lieuEnvoi(e.lieu) })}</span></li>
+                        {/each}
+                      </ul>
+                    {/if}
+                  </section>
+                </div>
+              {:else if ouvert.id === 'perimetre'}
+                <section class="cadre">
+                  <h3 class="lab">{t.perimetre_titre}</h3>
+                  <ResumeStructure sorte="capitale" niveau={niveauCapitale} cible="capitale" />
+                  <p class="discret">{remplir(t.perimetre_remparts_val, { n: niveauEtat(REMPART), max: niveauMaxEtat(REMPART), v: nombre(reparationVilles(), 1) })} · <Lien vers="/capitale/chantiers">{t.chantiers_lien}</Lien></p>
+                </section>
+              {/if}
+              {#if onglet !== 'registre'}<p class="discret lecture">{t.lecture}</p>{/if}
+            {/if}
+          </section>
+        </div>
+      {/if}
+    </div>
+  </div>
+</section>
+
+<style>
+  /* Le décor et la barre : ceux de la colonie (Composant.svelte). */
+  .detail {
+    position: relative;
+    isolation: isolate;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  .decor,
+  .voile {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .decor {
+    object-fit: cover;
+    object-position: center top;
+    opacity: 0.32;
+    filter: saturate(0.7);
+  }
+  .voile {
+    background: linear-gradient(180deg, rgba(2, 6, 14, 0.5), rgba(2, 6, 14, 0.92) 380px);
+  }
+  .defile {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .place-visio {
+    display: none;
+    float: right;
+    width: calc(var(--place-visio, 286px) - 8px);
+    height: calc(var(--haut-visio, 0px) - 22px);
+  }
+  :global(.corps:has(> .droite.dessus)) .place-visio {
+    display: block;
+  }
+  .barre-cadre {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: rgba(2, 6, 14, 0.85);
+  }
+  .barre-noms {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    padding: 8px 6px 6px 64px;
+    border-bottom: 1px solid rgba(120, 190, 255, 0.12);
+  }
+  .fam-noms {
+    flex: var(--n) 1 0;
+    min-width: 0;
+    max-width: calc(var(--n) * 116px + 12px);
+    display: flex;
+    gap: 2px;
+    padding: 0 clamp(3px, 0.3vw, 6px);
+  }
+  .fam-noms + .fam-noms {
+    border-left: 1px solid rgba(120, 190, 255, 0.16);
+  }
+  .fam-noms :global(.nom) {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 0 clamp(1px, 0.2vw, 4px) 3px;
+    border-bottom: 2px solid transparent;
+    color: #9fc0e3;
+    text-decoration: none;
+  }
+  .fam-noms :global(.nom:hover),
+  .fam-noms :global(.nom:focus-visible) {
+    color: #f4f8ff;
+  }
+  .fam-noms :global(.nom.ici) {
+    color: #fff;
+    border-bottom-color: #e8f3ff;
+  }
+  .symbole {
+    display: grid;
+    place-items: center;
+    height: 22px;
+  }
+  .nom-texte {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 600 11px/1.2 var(--corps);
+    letter-spacing: 0.02em;
+  }
+  .contenu {
+    padding: 22px 22px 28px 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Le résumé : celui de la colonie (Resume.svelte). */
+  .tete-base .sur {
+    margin: 0;
+    font: 600 11px var(--corps);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #8fb0d3;
+  }
+  .tete-base h2 {
+    margin: 4px 0 2px;
+    font: 700 26px/1.1 var(--titre);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #fff;
+  }
+  .etat-base {
+    margin: 0;
+    font-size: 13px;
+    color: #8fb0d3;
+  }
+  .onglets-cap {
+    display: flex;
+    gap: 26px;
+    border-bottom: 1px solid rgba(120, 190, 255, 0.2);
+  }
+  .onglets-cap :global(.onglet) {
+    padding: 0 2px 9px;
+    font: 600 17px/1 var(--titre);
+    color: #8fb0d3;
+    text-decoration: none;
+  }
+  .onglets-cap :global(.onglet:hover) {
+    color: #e8f3ff;
+  }
+  .onglets-cap .choisi {
+    color: #fff;
+    box-shadow: inset 0 -2px 0 #43d1ff;
+  }
+  .resume {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .rangee,
+  .grille {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 14px;
+    align-items: stretch;
+  }
+  .cadre {
+    padding: 14px 16px;
+    background: rgba(4, 10, 22, 0.55);
+    border: 1px solid rgba(120, 190, 255, 0.14);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .etat {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px 28px;
+  }
+  .anneau {
+    position: relative;
+    width: 120px;
+    height: 120px;
+    flex: none;
+  }
+  .anneau p {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+  .pct {
+    font: 30px/1 var(--mono);
+    color: #e8f3ff;
+  }
+  .pct small {
+    font-size: 14px;
+    color: #8fb0d3;
+  }
+  .lab {
+    margin: 0;
+    font: 700 11px/1.2 var(--corps);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #a9bcd3;
+  }
+  .mesures {
+    flex: 1 1 200px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    max-width: 560px;
+  }
+  .mesure {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .mesure .lab {
+    width: 96px;
+    flex: none;
+  }
+  .fil {
+    flex: 1;
+    display: block;
+    height: 7px;
+    background: rgba(120, 190, 255, 0.12);
+  }
+  .fil span {
+    display: block;
+    height: 100%;
+  }
+  .mono {
+    font-family: var(--mono);
+  }
+  .mesure .mono {
+    width: 48px;
+    font-size: 13px;
+    color: #e8f3ff;
+    text-align: right;
+  }
+  .cles {
+    margin: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 16px 12px;
+  }
+  .cles li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .valeur {
+    font: 20px/1.2 var(--mono);
+    color: #e8f3ff;
+    overflow-wrap: anywhere;
+  }
+  .valeur small {
+    font-size: 12px;
+    color: #8fb0d3;
+  }
+  .taches,
+  .rangs {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .taches li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 7px 10px 7px 12px;
+    background: rgba(0, 0, 0, 0.25);
+    border-left: 2px solid #ffb547;
+    font-size: 13px;
+    color: #e8f3ff;
+  }
+  .taches li span,
+  .rangs li span:first-child {
+    flex: 1;
+    min-width: 0;
+  }
+  .taches li.grave {
+    border-left-color: #ff6b6b;
+  }
+  .taches li.calme {
+    border-left-color: #5fe0a0;
+    color: #c9dbef;
+  }
+  .rangs li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 0;
+    border-top: 1px solid rgba(120, 190, 255, 0.08);
+    font-size: 14px;
+    color: #e8f3ff;
+  }
+  .rangs li.rouge {
+    color: #ffb0b0;
+  }
+  .discret {
+    margin: 0;
+    font-size: 13px;
+    color: #8fb0d3;
+  }
+  .note {
+    margin: 0;
+    font-size: 14px;
+    color: #8fb0d3;
+  }
+
+  /* La page d'un bâtiment : l'en-tête des pages de la colonie (Batiment.svelte). */
+  .batiment {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .tete .haut {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .identite {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    max-width: 760px;
+  }
+  .identite :global(.retour) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: 700 11px var(--corps);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #a9bcd3;
+    text-decoration: none;
+  }
+  .titre {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .titre h2 {
+    margin: 0;
+    font: 700 48px/1 var(--titre);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #fff;
+  }
+  .role {
+    margin: 0;
+    font-size: 17px;
+    color: #e8f3ff;
+  }
+  .sous {
+    margin: 0;
+    font-size: 14px;
+    color: #c9dbef;
+  }
+  .chiffres {
+    display: flex;
+    padding: 12px 18px;
+    background: rgba(4, 10, 22, 0.72);
+    border: 1px solid rgba(120, 190, 255, 0.2);
+  }
+  .chiffre {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 0 18px;
+  }
+  .chiffre + .chiffre {
+    border-left: 1px solid rgba(120, 190, 255, 0.16);
+  }
+  .chiffre .lib {
+    font: 700 11px var(--corps);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #a9bcd3;
+  }
+  .chiffre .val {
+    font: 28px/1.1 var(--mono);
+    color: #fff;
+  }
+  .chiffre .val small {
+    font-size: 13px;
+    color: #8fb0d3;
+  }
+  .chiffre .pied {
+    font-size: 13px;
+    color: #c9dbef;
+  }
+  .onglets {
+    display: flex;
+    gap: 4px;
+    margin-top: 14px;
+    border-bottom: 1px solid rgba(120, 190, 255, 0.2);
+  }
+  .onglets button {
+    min-height: 44px;
+    padding: 0 18px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: none;
+    font: 600 16px var(--corps);
+    color: #a9bcd3;
+    cursor: pointer;
+  }
+  .onglets button:hover {
+    color: #e8f3ff;
+  }
+  .onglets button.choisi {
+    color: #fff;
+    border-bottom-color: #e8f3ff;
+  }
+  .partie {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .etat-ligne {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border: 1px solid rgba(95, 224, 160, 0.35);
+    background: rgba(95, 224, 160, 0.08);
+    color: #5fe0a0;
+    font-size: 15px;
+  }
+  .etat-ligne.orange {
+    border-color: rgba(255, 181, 71, 0.4);
+    background: rgba(255, 181, 71, 0.08);
+    color: #ffd08a;
+  }
+  .etat-ligne.rouge {
+    border-color: rgba(255, 95, 95, 0.45);
+    background: rgba(255, 95, 95, 0.08);
+    color: #ffb0b0;
+  }
+  .etat-ligne .pt {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    flex: none;
+  }
+  .liste {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .liste div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    border-top: 1px solid rgba(120, 190, 255, 0.08);
+    font-size: 14px;
+  }
+  .liste dt {
+    color: #c9dbef;
+  }
+  .liste dd {
+    margin: 0;
+    font-family: var(--mono);
+    color: #e8f3ff;
+    text-align: right;
+  }
+  .stock {
+    display: flex;
+    flex-direction: column;
+    overflow-x: auto;
+  }
+  .srang {
+    display: grid;
+    grid-template-columns: minmax(150px, 1.2fr) 110px 110px minmax(160px, 2fr) 110px;
+    gap: 12px;
+    align-items: center;
+    padding: 6px 0;
+    border-top: 1px solid rgba(120, 190, 255, 0.08);
+    font-size: 14px;
+    color: #e8f3ff;
+  }
+  .srang.tete-t {
+    border-top: none;
+    font: 700 11px var(--corps);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #a9bcd3;
+  }
+  .srang b {
+    font-weight: 400;
+  }
+  .jauge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .jauge .mono {
+    width: 40px;
+    font-size: 12px;
+  }
+  .lecture {
+    margin-top: 2px;
+  }
+</style>

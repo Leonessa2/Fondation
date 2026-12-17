@@ -259,7 +259,8 @@
   // D565 : la hauteur occupée par le visiophone posé sur la page ; la page ne lui réserve que cette hauteur.
   let hautVisio = $state(0);
   // D869 : pendant la prise en main aussi, la même présentation qu'en jeu libre.
-  const pageBatiment = $derived(lieu.vue === 'composant');
+  // D1165 : les Composants de la Capitale ont la mise en page d'une colonie (décor, barre des bâtiments).
+  const pageBatiment = $derived(lieu.vue === 'composant' || (lieu.vue === 'capitale' && lieu.service === 'composants'));
   // D566 : la colonne du visiophone se replie sur le bord droit, une fois la prise en main finie (c'est elle qui la guide).
   // Elle se rouvre d'elle-même quand quelque chose doit s'y afficher : une fiche, une offre, une annonce, un appel.
   // D1152 (Jonathan : « le visiophone doit venir par-dessus les éléments de la page, sinon les petites résolutions n'ont pas
@@ -330,7 +331,7 @@
         <Rail {lieu} {vue} />
       {/if}
 
-      <main class:page={lieu.vue !== 'planete' && lieu.vue !== 'espace' && lieu.vue !== 'galaxie' && lieu.vue !== 'surface' && (lieu.vue !== 'composant' || ui.etroit)} class:carte={lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface'}
+      <main class:page={lieu.vue !== 'planete' && lieu.vue !== 'espace' && lieu.vue !== 'galaxie' && lieu.vue !== 'surface' && ((lieu.vue !== 'composant' && !pageBatiment) || ui.etroit)} class:carte={lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface'}
         class:rue={!ui.etroit && (lieu.vue === 'metropole' || (lieu.vue === 'capitale' && !lieu.service) || pageBatiment)}
         class:sous-visio={!ui.etroit && !decor}
       >
@@ -353,7 +354,7 @@
         {:else if lieu.vue === 'flotte'}
           <Flotte {vue} numero={lieu.numero} vehicule={lieu.vehicule} />
         {:else if lieu.vue === 'capitale'}
-          <Capitale {vue} service={lieu.service} />
+          <Capitale {vue} service={lieu.service} composant={lieu.composant ?? null} />
         {:else if lieu.vue === 'admin'}
           <Admin />
         {:else if lieu.vue === 'wiki'}

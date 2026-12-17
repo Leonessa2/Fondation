@@ -3782,6 +3782,42 @@ async fn la_capitale_partage_sa_production(base: PgPool) {
     );
     assert!(usines.corps["stock"]["munitions"].as_f64().unwrap() > 0.0);
     assert_eq!(usines.corps["parts"]["electricite"].as_f64(), Some(1.0));
+    // D1165 : la page Composants lit sa réserve visée et ses envois en route.
+    assert!(usines.corps["reserves"]["munitions"].as_f64().unwrap() > 0.0);
+    assert!(usines.corps["en_route"].is_array());
+
+    // D1164, D1165 : le registre de l'État n'est lisible que par la ligue Logistic (et le panneau d'essai).
+    let refuse = banc
+        .appel(Method::GET, "/api/capitale/registre", None, Some(&tom))
+        .await;
+    assert_eq!(refuse.statut, StatusCode::FORBIDDEN, "{:?}", refuse.corps);
+    sqlx::query(
+        "update bases b set etat = jsonb_set(b.etat, '{ligue}', '\"logistic\"') from comptes c \
+         where c.id = b.compte_id and c.pseudo = 'Tom'",
+    )
+    .execute(&base)
+    .await
+    .unwrap();
+    let registre = banc
+        .appel(
+            Method::GET,
+            "/api/capitale/registre?heures=720&lieu=capitale",
+            None,
+            Some(&tom),
+        )
+        .await;
+    assert_eq!(registre.statut, StatusCode::OK, "{:?}", registre.corps);
+    assert_eq!(registre.corps["planete"], "teide");
+    assert!(registre.corps["lignes"].is_array());
+
+    // D1164, D1165 : sur sa planète, les trains d'État se voient (dans le champ de détection), avec ce qu'ils portent.
+    let vus = banc
+        .appel(Method::GET, "/api/trains/teide", None, Some(&tom))
+        .await;
+    assert_eq!(vus.statut, StatusCode::OK, "{:?}", vus.corps);
+    for t in vus.corps["trains"].as_array().unwrap() {
+        assert!(t["objets"].is_array(), "{t:?}");
+    }
 }
 
 /// D847 : sur une planète perdue, toutes les routes de jeu qui écrivent sont refusées, pas seulement les actions

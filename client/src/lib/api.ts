@@ -32,6 +32,7 @@ import type { MesColis } from '../types/MesColis';
 import type { Courses } from '../types/Courses';
 import type { DemandePillage } from '../types/DemandePillage';
 import type { TrainsVus } from '../types/TrainsVus';
+import type { RegistreEtat } from '../types/RegistreEtat';
 import type { Lignes } from '../types/Lignes';
 import type { PilleursVus } from '../types/PilleursVus';
 import type { DemandeInterceptionPilleur } from '../types/DemandeInterceptionPilleur';
@@ -182,6 +183,12 @@ export const api = {
   front: () => appel<FrontBastion[]>('GET', '/front'),
   /** Les usines de la Capitale et le partage de leur production (D864). */
   usines: () => appel<Production>('GET', '/capitale/usines'),
+  /** D1165 (D1164) : le registre de l'État de sa planète, pour /admin et la ligue Logistic. */
+  registreEtat: (filtre: { objet?: string; lieu?: string; cause?: string; heures?: number }) =>
+    appel<RegistreEtat>(
+      'GET',
+      `/capitale/registre?${new URLSearchParams(Object.entries(filtre).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)])).toString()}`,
+    ),
   /** Le panneau admin des serveurs d'essai (D830). */
   admin: () => appel<PanneauAdmin>('GET', '/admin'),
   commanderAdmin: (demande: DemandeAdmin) => appel<ReponseBase>('POST', '/admin', demande),

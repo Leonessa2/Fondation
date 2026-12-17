@@ -1365,6 +1365,19 @@
       réparations : le bastion qui les attend est coupé. Les dépôts des colons à une gare attendent un train de la même façon.
       Chaque chargement, passage en gare, déchargement, livraison et pillage est inscrit au <b>registre de l’État</b>.
     </p>
+    <p class="note">
+      <b>Ses composants</b> (D1163, D1164, D1165) : la page de la Capitale a deux onglets. <b>Services</b> rassemble ses institutions ;
+      <b>Composants</b> montre ses bâtiments comme ceux d’une colonie : Centrale, Entrepôt, Foreuse, Raffinerie, Fonderie, Façonneuse,
+      Assembleuse, Résidence, Caserne et Périmètre (sans Gare : ses trains partent d’elle-même). Son résumé donne son état, son courant,
+      sa réserve, sa productivité et ce qui lui manque ; chaque bâtiment a sa page. Tu regardes seulement : l’État décide, tu agis par les
+      lois du Parlement et en livrant ses besoins du jour. Le <b>registre de l’État</b> se lit dans l’onglet Registre de son Entrepôt,
+      par la ligue <b>Logistic</b> seulement.
+    </p>
+    <p class="note">
+      <b>Trains d’État sur la carte</b> (D1164, D1165) : sur ta planète, tu vois les trains d’État qui passent dans le champ de détection
+      de ta base ({nombre(c.front.logistique.trains.detection_base_u)} u autour d’elle) ou de tes véhicules, avec ce qu’ils portent.
+      Les infrastructures se voient à tous les zooms ; une infrastructure abîmée a son liseré rouge.
+    </p>
 
     <h3 id="wiki-distribution">Superviseurs et Bastions (D888)</h3>
     <img class="banniere" src={IMAGES.supRelais} alt="" loading="lazy" />

@@ -85,6 +85,7 @@
   import type { Trajet } from '../../types/Trajet';
   import type { Voisin } from '../../types/Voisin';
   import type { TrainVu } from '../../types/TrainVu';
+  import type { FicheInfrastructure } from '../../types/FicheInfrastructure';
   import type { PilleurVu } from '../../types/PilleurVu';
   import type { VueBase } from '../../types/VueBase';
   import MarcheVille from './MarcheVille.svelte';
@@ -170,7 +171,7 @@
   const tp = textes.jeu.pillage;
   let trainsVus = $state<TrainVu[]>([]);
   $effect(() => {
-    if (!visite || !libreCarte) return;
+    if (!libreCarte) return;
     const visitee = planete;
     const lireTrains = () =>
       void api
@@ -188,7 +189,28 @@
     const part = Math.min(1, Math.max(0, (quand - tv.depart) / Math.max(1, tv.arrivee - tv.depart)));
     return [tv.point_de[0] + (tv.point_vers[0] - tv.point_de[0]) * part, tv.point_de[1] + (tv.point_vers[1] - tv.point_de[1]) * part];
   }
+  // D1165 : l'état des infrastructures de l'État de sa planète (abîmées : liseré rouge, ce qu'elles coûtent à la Capitale).
+  let fichesInfra = $state<Record<string, FicheInfrastructure>>({});
+  $effect(() => {
+    if (visite || !libreCarte) return;
+    const ici = planete;
+    void api
+      .infrastructures(ici)
+      .then((r) => {
+        if (ici === planete) fichesInfra = Object.fromEntries(r.map((f) => [f.id, f]));
+      })
+      .catch(() => (fichesInfra = {}));
+  });
   function texteTrain(tv: TrainVu): string {
+    // D1165 : un train d'État de sa planète : sa ligne et ce qu'il porte.
+    if (!visite && tv.course.startsWith('capitale:')) {
+      return remplir(tp.texte_etat, {
+        de: nomStructure(tv.de),
+        vers: nomStructure(tv.vers),
+        objets: tv.objets.length ? tv.objets.map((o) => nomObjet(o)).join(', ') : tp.a_vide,
+        temps: dureeJeuReel(Math.max(0, tv.arrivee - instant)),
+      });
+    }
     // D960 : un convoi de colis (une flotte) : ses véhicules armés, sa gare.
     if (tv.course.startsWith('convoi:')) {
       return remplir(tp.texte_convoi, {
@@ -397,6 +419,8 @@
     colonie?: Colonie;
     /** D952 : un train chargé d'une course sur la planète visitée. */
     trainVu?: TrainVu;
+    /** D1165 : une infrastructure de l'État abîmée. */
+    abimee?: boolean;
     /** Un pillard en route vers une base d'ici (D688). */
     menace?: Menace;
     /** D957 : un pilleur d'une autre planète en route vers un train d'ici. */
@@ -579,7 +603,13 @@
                   ? `${t.infra_texte}${m.article.length ? ` ${m.article.map((a) => `${nomObjet(a.objet)} ${tauxFixe(a.prix_tx)} TX/kg`).join(', ')}.` : ''}`
                   : remplir(t.mine_texte, { roches: m.article.map((a) => `${nomObjet(a.objet)} ${tauxFixe(a.prix_tx)} TX/kg`).join(', ') }),
               infra: m.ferme ? ('ferme' as const) : ('mine' as const),
-            })),
+              abimee: (fichesInfra[m.id]?.etat_pct ?? 100) < 99.5,
+            })).map((l) => {
+              const f = fichesInfra[l.id];
+              return f && f.etat_pct < 99.5
+                ? { ...l, texte: `${l.texte} ${remplir(t.infra_abimee, { etat: nombre(f.etat_pct), perte: nombre(f.perte_pct) })}` }
+                : l;
+            }),
           ]
         : []),
       ...Object.entries(carte.villes).map(([id, point]) => ({
@@ -666,6 +696,10 @@
         point: mission.retrait,
         texte: missions[mission.id].texte,
       });
+    }
+    // D1165 (D1164) : les trains d'État qui passent dans le champ de détection de ta base ou de tes véhicules.
+    for (const tv of trainsVus.filter((x) => x.arrivee > instant)) {
+      liste.push({ id: `train${tv.course}`, couche: 'colon', nom: tp.nom_capitale, point: placeTrain(tv, instant), texte: texteTrain(tv), trainVu: tv });
     }
     // La marchandise est en soute : la carte montre où la livrer (vert, D701). Pas pendant la prise en main.
     if (mission !== null && chargee && !guide) {
@@ -1834,7 +1868,7 @@
       title={l.nom}
       onclick={() => choisir(l)}
     >
-      <Repere couche={l.couche} {niveau} horde={l.id === 'horde'} cap={l.id === 'horde' ? capHorde : null} livraison={l.livraison} ligue={vue.etat.ligue ?? null} planete={l.essaim ?? planete} picto={pictoDe(l)} roche={rocheDe(l)} photo={l.photo ?? ''} couvee={l.couvee ?? 0} front={l.front} prise={l.prise ?? null} infra={l.infra ?? ''} />
+      <Repere couche={l.couche} {niveau} horde={l.id === 'horde'} cap={l.id === 'horde' ? capHorde : null} livraison={l.livraison} ligue={vue.etat.ligue ?? null} planete={l.essaim ?? planete} picto={pictoDe(l)} roche={rocheDe(l)} photo={l.photo ?? ''} couvee={l.couvee ?? 0} front={l.front} prise={l.prise ?? null} infra={l.infra ?? ''} abimee={l.abimee ?? false} />
       {#if l.id === 'horde' || ['base', 'metropole', 'capitale', 'mission', 'interet'].includes(l.couche)}<span class="nom" class:contour={l.couche === 'base'} style:top={l.couche === 'base' ? `${Math.round(l.taille * (0.5 + STATION[niveau] * 0.43))}px` : null}>{l.nom}</span>{/if}
     </button>
     {/if}
@@ -2449,7 +2483,7 @@
           <p class="aide">{remplir(tr.aide, { seuil: nombre(rr.seuil_pillage_pct), plafond: nombre(rr.plafond_pillage_pct) })}</p>
         {/if}
         <!-- D952 : un train chargé d'une course se pille depuis une escale. -->
-        {#if fiche.trainVu && libreCarte}
+        {#if fiche.trainVu && libreCarte && visite}
           {@const tv = fiche.trainVu}
           {@const rr = jeu.catalogue!.flottes.combat.raid}
           {#if vue.grade !== 'major'}

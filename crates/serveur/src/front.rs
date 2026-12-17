@@ -1128,9 +1128,8 @@ pub async fn usines(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Js
         .await?
         .ok_or(ErreurApi::Introuvable)?;
     let instant = maintenant_ms().div_euclid(1000);
-    let mut production = crate::trains_etat::lire(&mut connexion, &planete, instant, false)
-        .await?
-        .production;
+    let reseau = crate::trains_etat::lire(&mut connexion, &planete, instant, false).await?;
+    let mut production = reseau.production.clone();
     if production.usines.is_empty() {
         let d = donnees_de(&planete);
         let n = d.carte.bastions.len();
@@ -1154,6 +1153,24 @@ pub async fn usines(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Js
         );
         production.capitale = plan;
     }
+    // D1165 (lot T8) : la réserve qu'elle vise pour chaque objet, et ses envois pas encore livrés.
+    let d = donnees_de(&planete);
+    production.reserves = moteur::capitale_production::reserves(
+        d,
+        &production.capitale.besoins,
+        production.capitale.reserve_h,
+    );
+    production.en_route = reseau
+        .envois
+        .iter()
+        .map(|e| moteur::logistique::EnvoiVu {
+            bastion: e.bastion,
+            lieu: e.lieu.clone(),
+            vers: e.vers.clone(),
+            contenu: e.contenu.clone(),
+            livre_le: e.livre_le,
+        })
+        .collect();
     Ok(Json(production))
 }
 

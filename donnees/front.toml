@@ -141,6 +141,9 @@ pas_s = 60
 [logistique.trains]
 nombre = 6
 chargement_s = 60
+# D1165 (D1164 : « visibles par tout véhicule ou base dans son champ de détection ») : une base voit passer un train
+# d'État à detection_base_u (unités, 1 u = 100 m) ; un véhicule, à son detection_u (flottes.toml). PROVISOIRE (Q-K259).
+detection_base_u = 60.0
 
 # D847 (Jonathan, 08/12) : « plusieurs essaims par planète, et colonisation seule bad end dans laquelle le joueur ne peut
 # plus jouer et a perdu ». Chaque planète a son Essaim ; deux couvées d'Essaims différents proches se combattent. Les

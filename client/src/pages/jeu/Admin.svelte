@@ -9,6 +9,7 @@
   import { dureeJeuReel, nombre, remplir } from '../../lib/format';
   import { bastions } from '../../lib/front';
   import { nomStructure } from '../../lib/villes';
+  import RegistreEtat from './RegistreEtat.svelte';
   import textes from '../../textes/fr.json';
   import type { DemandeAdmin } from '../../types/DemandeAdmin';
   import type { Ligue } from '../../types/Ligue';
@@ -72,6 +73,8 @@
   {:else}
     {@const p = panneau}
     <p class="note">{t.intro}</p>
+    <!-- D1165 (lot T8) : le registre de l'État de la planète. -->
+    <div class="registre"><RegistreEtat planete={jeu.planete} /></div>
     <div class="heures">
       <span><span class="lab">{t.heure_jeu}</span> <b class="mono">{date(p.maintenant)}</b></span>
       <span><span class="lab">{t.heure_reelle}</span> <b class="mono">{date(p.reel)}</b></span>
@@ -230,6 +233,9 @@
 </section>
 
 <style>
+  .registre {
+    margin: 6px 0 14px;
+  }
   .admin {
     display: flex;
     flex-direction: column;

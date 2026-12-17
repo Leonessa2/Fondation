@@ -493,3 +493,5 @@ Faut-il que la flotte rentre seule à la base après le dépôt ?
 - Q-K87 : le relais devient un bâtiment du Superviseur, « Teide Network News » (adapté à chaque planète).
 - Q-K105 : il ne doit pas y avoir de radar dans les chantiers de la colonie.
 - Q-K106 : la Cuve sert à charger de l'eau en cas d'incendie.
+
+**Q-K259 · 17/12/2026 · Portée à laquelle une base voit les trains d'État (D1165)** — Un véhicule voit un train d'État dans son rayon de détection ; une base n'en a pas, j'ai pris 60 u (6 km) autour d'elle, PROVISOIRE. Est-ce la bonne portée, ou la base doit-elle voir plus loin (par un bâtiment, une recherche) ?

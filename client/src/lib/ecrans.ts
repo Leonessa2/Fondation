@@ -49,7 +49,7 @@ export type Lieu =
    *  véhicule : le résumé de la flotte ; avec : la vue Composant de ce véhicule (D547). */
   | { vue: 'flotte'; numero: number; vehicule: number | null }
   /** La Capitale (D77, D628) : ses institutions, ou un service ouvert (la Chambre de Commerce, D626). */
-  | { vue: 'capitale'; service: string | null }
+  | { vue: 'capitale'; service: string | null; composant?: string | null }
   /** Le dossier militaire du joueur, avec le classement des colons (D84, D540). */
   | { vue: 'dossier'; page?: 'historique' }
   /** Le wiki technique de l'administration (D549). */
@@ -76,6 +76,9 @@ export type Lieu =
 export const CHEMIN_RESUME = '/';
 export const CHEMIN_METROPOLE = '/metropole';
 export const CHEMIN_CAPITALE = '/capitale';
+/** D1163, D1165 : la sous-page Composants de la Capitale (ses bâtiments, comme une colonie), et la page de l'un d'eux. */
+export const CHEMIN_COMPOSANTS = '/capitale/composants';
+export const cheminComposantCapitale = (id: string | null): string => (id === null ? CHEMIN_COMPOSANTS : `${CHEMIN_COMPOSANTS}/${id}`);
 export const CHEMIN_PLANETE = '/planete';
 export const CHEMIN_ESPACE = '/espace';
 export const CHEMIN_GALAXIE = '/galaxie';
@@ -245,6 +248,8 @@ export function lieuDe(chemin: string): Lieu | null {
     }
   }
   if (chemin === CHEMIN_CAPITALE) return { vue: 'capitale', service: null };
+  const composant = /^\/capitale\/composants\/([a-z_]+)$/.exec(chemin);
+  if (composant) return { vue: 'capitale', service: 'composants', composant: composant[1] };
   const service = /^\/capitale\/([a-z_]+)$/.exec(chemin);
   if (service) return { vue: 'capitale', service: service[1] };
   if (chemin === CHEMIN_METROPOLE) return { vue: 'metropole', ville: null, compagnie: null };

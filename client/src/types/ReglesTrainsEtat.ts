@@ -11,4 +11,8 @@ nombre: number,
 /**
  * Charger un train à une gare.
  */
-chargement_s: number, };
+chargement_s: number, 
+/**
+ * D1165 (D1164) : le rayon où une base voit passer un train d'État (unités) ; ses véhicules voient au leur.
+ */
+detection_base_u: number, };
