@@ -1365,7 +1365,11 @@
       Chantier. <b>Seule</b>, sans robot ni plaque, une structure revient à 100 % en {nombre(c.front.chantier.seule_h)} heures (son Générateur, son
       Globe ou ses Remparts l'accélèrent). Les <b>robots ouvriers</b> de son Chantier y ajoutent chacun {nombre(c.front.chantier.robot_pct_h, 2)} points
       par heure, en posant ses plaques : son dépôt pour un bastion, sa gare pour un Superviseur, le stock de la Capitale pour les autres.
-      L'État lui donne ses robots ({c.front.chantier.robots_depart} chacune pour l'instant ; le Constructeur de la Capitale les fabriquera).
+      Chacune part avec {c.front.chantier.robots_depart} robots ; le <b>Constructeur</b> de la Capitale (D1168) en fabrique
+      {nombre(c.capitale.ateliers_capitale.constructeur.robots_h, 2)} par heure au plus ({nombre(c.capitale.ateliers_capitale.constructeur.robot_plaques)} plaques et
+      {nombre(c.capitale.ateliers_capitale.constructeur.robot_vis)} vis chacun) tant que sa réserve n'en a pas {nombre(c.capitale.ateliers_capitale.constructeur.reserve)}, et l'État
+      les donne jusqu'à {c.capitale.ateliers_capitale.constructeur.robots_max} par Chantier, les moins pourvus d'abord : par les lots des bastions
+      ({nombre(c.capitale.ateliers_capitale.constructeur.robots_par_lot)} au plus par lot), directement aux autres (inscrit au registre de l'État).
       Chaque page de structure montre son Chantier : ses robots, ses vitesses, ses plaques et le temps qu'il lui faut pour revenir à 100 %.
     </p>
     <p class="note">

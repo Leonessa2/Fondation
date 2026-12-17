@@ -59,6 +59,7 @@ type LigneBastion = (
     f64,
     f64,
     Option<f64>,
+    Option<i32>,
 );
 
 /// Les livraisons de la base (D861) : comptées une fois, avec leur prime (dans la limite du Trésor) et leur civisme.
@@ -351,7 +352,7 @@ pub(crate) async fn synchroniser(
     let depots = compter_livraisons(&mut *connexion, planete, compte_id, base).await?;
 
     let lignes: Vec<LigneBastion> = sqlx::query_as(
-        "select bastion, munitions_kg, carburant_kg, plaques, etat_pct, maj_le, tombe_le, nettoye_le, escouades_perdues, combats_escouades, tourelles from bastions \
+        "select bastion, munitions_kg, carburant_kg, plaques, etat_pct, maj_le, tombe_le, nettoye_le, escouades_perdues, combats_escouades, tourelles, robots from bastions \
          where planete = $1 order by bastion for update",
     )
     .bind(planete)
@@ -371,6 +372,7 @@ pub(crate) async fn synchroniser(
         escouades_perdues,
         combats_escouades,
         tourelles,
+        robots,
     ) in lignes
     {
         if let Ok(rang) = usize::try_from(rang) {
@@ -394,8 +396,8 @@ pub(crate) async fn synchroniser(
                     escouades_perdues,
                     combats_escouades,
                     tourelles,
-                    // D1167 : ses robots ouvriers (en attendant le Constructeur de la Capitale, D1168 : ceux de départ).
-                    robots: None,
+                    // D1167, D1168 : ses robots ouvriers (aucun dit : ceux de départ).
+                    robots: robots.and_then(|n: i32| u32::try_from(n).ok()),
                 },
             );
         }
@@ -460,6 +462,11 @@ pub(crate) async fn synchroniser(
             )
             .await?;
         }
+        crate::trains_etat::inscrire(&mut *connexion, planete, &lignes).await?;
+    }
+    // D1168 : la Capitale installe les robots de sa réserve dans les Chantiers de ses structures (sauf les bastions).
+    {
+        let lignes = moteur::trains_etat::installer_robots(d, &mut res, instant);
         crate::trains_etat::inscrire(&mut *connexion, planete, &lignes).await?;
     }
     // D954 : un Superviseur sans ligne ouverte (75 % de dégâts ou plus, D953) ne fait plus passer les trains de la
@@ -721,7 +728,7 @@ pub(crate) async fn synchroniser(
     // anciens convois).
     type LigneLivraison = (i64, i32, i64, f64, f64, f64, String, bool);
     // D1158, D1159 : les tourelles de garnison et les escouades arrivées par les trains, par (bastion, instant).
-    let mut unites_arrivees: BTreeMap<(i32, i64), (f64, f64)> = BTreeMap::new();
+    let mut unites_arrivees: BTreeMap<(i32, i64), (f64, f64, f64)> = BTreeMap::new();
     let lignes: Vec<LigneLivraison> = sqlx::query_as(
         "select id, bastion, arrivee, munitions_kg, carburant_kg, plaques, voie, nettoyage from bastion_livraisons \
          where planete = $1 and not appliquee and arrivee <= $2 and (voie = 'moi' or superviseur is null) \
@@ -741,12 +748,13 @@ pub(crate) async fn synchroniser(
     };
     let mut arrivees: Vec<LigneLivraison> = lignes;
     for a in lots_arrives {
-        if a.tourelles > 1e-9 || a.escouades > 1e-9 {
+        if a.tourelles > 1e-9 || a.escouades > 1e-9 || a.robots > 1e-9 {
             let u = unites_arrivees
                 .entry((i32::try_from(a.bastion).unwrap_or(i32::MAX), a.instant))
                 .or_default();
             u.0 += a.tourelles;
             u.1 += a.escouades;
+            u.2 += a.robots;
         }
         arrivees.push((
             -1,
@@ -782,9 +790,15 @@ pub(crate) async fn synchroniser(
             };
             front::recevoir(r.bastion(rang), b, &l);
             if id < 0 {
-                if let Some((t, e)) = unites_arrivees.remove(&(l.bastion as i32, arrivee)) {
+                if let Some((t, e, robots)) = unites_arrivees.remove(&(l.bastion as i32, arrivee)) {
                     b.poser_tourelles(r.bastion(rang), t);
                     b.recevoir_escouades(r.bastion(rang), e);
+                    // D1168 : ses robots ouvriers, dans son Chantier.
+                    b.ajouter_robots(
+                        r.bastion(rang),
+                        robots,
+                        d.capitale.ateliers_capitale.constructeur.robots_max,
+                    );
                 }
             }
         }
@@ -879,8 +893,8 @@ pub(crate) async fn synchroniser(
     for (&rang, b) in &bastions {
         sqlx::query(
             "update bastions set munitions_kg = $3, carburant_kg = $4, plaques = $5, etat_pct = $6, maj_le = $7, \
-             tombe_le = $8, nettoye_le = $9, escouades_perdues = $10, combats_escouades = $11, tourelles = $12 \
-             where planete = $1 and bastion = $2",
+             tombe_le = $8, nettoye_le = $9, escouades_perdues = $10, combats_escouades = $11, tourelles = $12, \
+             robots = $13 where planete = $1 and bastion = $2",
         )
         .bind(planete)
         .bind(i32::try_from(rang).unwrap_or(i32::MAX))
@@ -894,6 +908,7 @@ pub(crate) async fn synchroniser(
         .bind(b.escouades_perdues)
         .bind(b.combats_escouades)
         .bind(b.tourelles)
+        .bind(b.robots.and_then(|n| i32::try_from(n).ok()))
         .execute(&mut *connexion)
         .await?;
         // Un bastion qui vient de tomber : le Canal Radio de la planète l'annonce (PNN).

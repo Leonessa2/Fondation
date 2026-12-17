@@ -42,6 +42,8 @@ pub enum Cause {
     Pillage,
     /// D1160 : posée par un Superviseur pour se réparer (prise à sa gare).
     Reparation,
+    /// D1168 : un robot ouvrier installé dans le Chantier d'une structure d'État.
+    Chantier,
 }
 
 impl Cause {
@@ -61,6 +63,7 @@ impl Cause {
             Cause::LivraisonBastion => "livraison_bastion",
             Cause::Pillage => "pillage",
             Cause::Reparation => "reparation",
+            Cause::Chantier => "chantier",
         }
     }
 }

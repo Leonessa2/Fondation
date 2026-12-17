@@ -155,22 +155,27 @@ impl EnvoisBastions {
         let a = &d.capitale.ateliers_capitale;
         let tourelle = a.tourelle.clone();
         let escouade = a.population.escouade.clone();
+        // D1168 : ses robots ouvriers, jusqu'à robots_max.
+        let robot = a.constructeur.robot.clone();
         let periode_h = r.logistique.lot_toutes_s as f64 / 3600.0;
         let manque = ordre
             .iter()
             .map(|&b| {
                 let rb = r.bastion(b);
-                let (pm, pc, pp, pt, pe) =
-                    bastions.get(&b).map_or((0.0, 0.0, 0.0, 0.0, 0.0), |e| {
-                        let (m, c, p) = e.place(rb);
-                        (
-                            m,
-                            c,
-                            p,
-                            e.place_tourelles(rb),
-                            e.escouades_manquantes().floor(),
-                        )
-                    });
+                let (pm, pc, pp, pt, pe, pr) =
+                    bastions
+                        .get(&b)
+                        .map_or((0.0, 0.0, 0.0, 0.0, 0.0, 0.0), |e| {
+                            let (m, c, p) = e.place(rb);
+                            (
+                                m,
+                                c,
+                                p,
+                                e.place_tourelles(rb),
+                                e.escouades_manquantes().floor(),
+                                f64::from(a.constructeur.robots_max.saturating_sub(e.robots(rb))),
+                            )
+                        });
                 let en_route = |objet: &str| -> f64 {
                     res.envois
                         .iter()
@@ -184,6 +189,7 @@ impl EnvoisBastions {
                     ("plaque", pp),
                     (tourelle.as_str(), pt),
                     (escouade.as_str(), pe),
+                    (robot.as_str(), pr),
                 ]
                 .into_iter()
                 .map(|(o, place)| (o.to_string(), (place - en_route(o)).max(0.0)))
@@ -197,12 +203,13 @@ impl EnvoisBastions {
             ("plaque".to_string(), r.plaques_capitale_h * periode_h),
             (tourelle.clone(), r.tourelles_par_lot),
             (escouade.clone(), a.population.escouades_par_lot),
+            (robot.clone(), a.constructeur.robots_par_lot),
         ]);
         EnvoisBastions {
             ordre: ordre.to_vec(),
             manque,
             lots,
-            unites: BTreeSet::from([tourelle, escouade]),
+            unites: BTreeSet::from([tourelle, escouade, robot]),
         }
     }
 

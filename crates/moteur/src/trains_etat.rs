@@ -281,6 +281,8 @@ pub struct Arrivee {
     pub tourelles: f64,
     /// D1159 : les escouades de Prédaciens.
     pub escouades: f64,
+    /// D1168 : les robots ouvriers de son Chantier.
+    pub robots: f64,
     pub livraison: Option<i64>,
 }
 
@@ -985,6 +987,45 @@ pub fn reparer_infrastructures(
     (soins, bilan.registre)
 }
 
+/// D1168 (Jonathan, 17/12 : « l'État les donne au bastion et autres infrastructures ») : la Capitale installe les robots
+/// ouvriers de sa réserve dans les Chantiers des structures qui en ont moins de `robots_max` (Superviseurs, Métropoles,
+/// elle-même, infrastructures ; les bastions reçoivent les leurs par leurs lots), les moins pourvues d'abord.
+pub fn installer_robots(d: &Donnees, res: &mut ReseauEtat, instant: i64) -> Vec<Inscription> {
+    let rc = &d.capitale.ateliers_capitale.constructeur;
+    let mut bilan = Bilan::default();
+    let mut ids: Vec<String> = crate::superviseurs::structures(d)
+        .into_iter()
+        .map(|(id, _)| id)
+        .chain(crate::infrastructures::attaquables(d).map(|m| crate::infrastructures::cible(&m.id)))
+        .collect();
+    loop {
+        if res.stock(registre::CAPITALE, &rc.robot) < 1.0 - 1e-9 {
+            break;
+        }
+        ids.sort_by_key(|id| (res.robots_de(d, id), id.clone()));
+        let Some(id) = ids.first().cloned() else {
+            break;
+        };
+        let n = res.robots_de(d, &id);
+        if n >= rc.robots_max {
+            break;
+        }
+        res.ajouter(registre::CAPITALE, &rc.robot, -1.0);
+        res.robots.insert(id.clone(), n + 1);
+        bilan.inscrire(
+            instant,
+            Mouvement::new(
+                &rc.robot,
+                1.0,
+                registre::CAPITALE.into(),
+                format!("chantier:{id}"),
+                Cause::Chantier,
+            ),
+        );
+    }
+    bilan.registre
+}
+
 /// D958 : un train pillé perd sa cargaison à la rencontre.
 fn pillages(res: &mut ReseauEtat, t: i64, bilan: &mut Bilan) {
     for k in 0..res.trains.len() {
@@ -1126,6 +1167,7 @@ fn livrer(
                 plaques: q("plaque"),
                 tourelles: q(&d.capitale.ateliers_capitale.tourelle),
                 escouades: q(&d.capitale.ateliers_capitale.population.escouade),
+                robots: q(&d.capitale.ateliers_capitale.constructeur.robot),
                 livraison: e.livraison,
             });
         }
@@ -1756,6 +1798,40 @@ mod tests {
 
     /// D1160 (lot T6) : au premier passage, chaque gare reçoit sa dotation de plaques ; un Superviseur abîmé les pose,
     /// le registre le suit ; la Capitale envoie des plaques aux gares, qui entrent à leur stock.
+    #[test]
+    fn la_capitale_installe_ses_robots_dans_les_chantiers() {
+        let d = donnees();
+        let rc = &d.capitale.ateliers_capitale.constructeur;
+        let mut res = ReseauEtat::neuf(&d.front.logistique, 0);
+        // Sans robot en réserve, rien.
+        assert!(installer_robots(d, &mut res, 10).is_empty());
+        let ids: Vec<String> = crate::superviseurs::structures(d)
+            .into_iter()
+            .map(|(id, _)| id)
+            .chain(
+                crate::infrastructures::attaquables(d)
+                    .map(|m| crate::infrastructures::cible(&m.id)),
+            )
+            .collect();
+        // Trois robots : les trois premières structures (à égalité, dans l'ordre des noms), un chacune.
+        res.ajouter(registre::CAPITALE, &rc.robot, 3.0);
+        let lignes = installer_robots(d, &mut res, 20);
+        assert_eq!(lignes.len(), 3);
+        assert!(res.stock(registre::CAPITALE, &rc.robot) < 1e-9);
+        let depart = d.front.chantier.robots_depart;
+        let plus: Vec<&String> = ids
+            .iter()
+            .filter(|id| res.robots_de(d, id) == depart + 1)
+            .collect();
+        assert_eq!(plus.len(), 3, "{:?}", res.robots);
+        // Beaucoup de robots : chacune jusqu'à robots_max, le reste en réserve.
+        res.ajouter(registre::CAPITALE, &rc.robot, 10_000.0);
+        installer_robots(d, &mut res, 30);
+        assert!(ids.iter().all(|id| res.robots_de(d, id) == rc.robots_max));
+        let poses = f64::from(rc.robots_max - depart) * ids.len() as f64;
+        assert!((res.stock(registre::CAPITALE, &rc.robot) - (10_003.0 - poses)).abs() < 1e-6);
+    }
+
     #[test]
     fn les_superviseurs_posent_les_plaques_de_leur_gare() {
         use crate::superviseurs::Coup;

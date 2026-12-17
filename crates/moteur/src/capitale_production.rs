@@ -86,6 +86,27 @@ pub struct ReglesAteliersCapitale {
     pub infrastructures: Vec<InfraAteliers>,
     /// D1166 : la réparation de ses infrastructures, et ce que leur font les dangers de la planète.
     pub reparation: ReglesReparationInfra,
+    /// D1168 : son Constructeur, qui fabrique les robots ouvriers des Chantiers de l'État.
+    pub constructeur: ReglesConstructeur,
+}
+
+/// D1168 (Jonathan, 17/12) : le Constructeur de la Capitale (`capitale.toml [ateliers_capitale.constructeur]`).
+/// PROVISOIRE (Q-K262).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesConstructeur {
+    /// L'objet robot ouvrier, et sa recette.
+    pub robot: String,
+    pub robot_plaques: f64,
+    pub robot_vis: f64,
+    /// Au plus tant de robots par heure.
+    pub robots_h: f64,
+    /// Il en fabrique tant que sa réserve n'en a pas tant.
+    pub reserve: f64,
+    /// Les robots au plus par structure, et par lot d'un bastion.
+    pub robots_max: u32,
+    pub robots_par_lot: f64,
 }
 
 /// D1166 (D1164) : la réparation des infrastructures de la carte (`capitale.toml [ateliers_capitale.reparation]`).
@@ -797,6 +818,10 @@ pub fn reserves(d: &Donnees, b: &Besoins, heures: f64) -> BTreeMap<String, f64> 
     ]
     .into_iter()
     .map(|(o, q)| (o.to_string(), q * heures))
+    .chain(std::iter::once((
+        d.capitale.ateliers_capitale.constructeur.robot.clone(),
+        d.capitale.ateliers_capitale.constructeur.reserve,
+    )))
     .collect()
 }
 
@@ -961,6 +986,17 @@ pub fn produire(
         fab.prendre(stock, "assembleuse", VIS, tourelles * rt.tourelle_vis);
         fab.rendre(stock, "assembleuse", &rt.tourelle, tourelles);
         capacite -= tourelles * rt.tourelle_assemblages;
+    }
+    // D1168 : le Constructeur, ses robots ouvriers pour les Chantiers de l'État, jusqu'à sa réserve.
+    let rc = &rt.constructeur;
+    let robots = (rc.robots_h * h * allure.de("constructeur"))
+        .min(a(stock, PLAQUE) / rc.robot_plaques.max(1e-9))
+        .min(a(stock, VIS) / rc.robot_vis.max(1e-9))
+        .min(place(stock, &rc.robot));
+    if robots > 1e-12 {
+        fab.prendre(stock, "constructeur", PLAQUE, robots * rc.robot_plaques);
+        fab.prendre(stock, "constructeur", VIS, robots * rc.robot_vis);
+        fab.rendre(stock, "constructeur", &rc.robot, robots);
     }
     // D1161 : la Caserne d'abord, si le Parlement l'a voté.
     let caserne_d_abord = allure.priorite == crate::decideur_etat::Priorite::Caserne;
@@ -1172,6 +1208,13 @@ mod tests {
         // D1159 : sa Résidence fait naître ses habitants, sa Caserne en forme des escouades.
         let pop = &d.capitale.ateliers_capitale.population;
         assert!(q(&pop.escouade) > 0.0, "{stock:?}");
+        // D1168 : son Constructeur, des robots ouvriers pour les Chantiers de l'État, jusqu'à sa réserve.
+        let rc = &d.capitale.ateliers_capitale.constructeur;
+        assert!(
+            q(&rc.robot) > 1.0 && q(&rc.robot) <= rc.reserve + 1e-9,
+            "{stock:?}"
+        );
+        assert!(fab.sorties[&("constructeur".to_string(), rc.robot.clone())] > 1.0);
         assert!(fab.sorties[&("foreuse".to_string(), "roche_profonde".to_string())] > 0.0);
         assert!(fab
             .exportees

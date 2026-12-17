@@ -5,12 +5,12 @@
 ## État (17/12/2026)
 - **Économie de l'État (`PLAN-ECONOMIE-TERRAN.md`) : lots T0 à T8 codés** (D1154 à D1166). La Capitale a deux onglets, Services et Composants (ses bâtiments comme une colonie, en lecture seule) ; registre de l'État dans /admin et pour la ligue Logistic ; trains d'État vus dans le champ de détection ; infrastructures abîmées par les flottes, les hordes et les événements, réparées seules très lentement, par les plaques de la Capitale et par les dons des colons.
 - Tout est sur `main` (test) jusqu’à D1166 (poussé le 17/12).
-- Numéros : prochaine décision **D1168** (fin de `DECISIONS-D1100-D1199_code.md`, plage D1100–D1199 donnée à Code), prochaine question **Q-K262** (fin de `QUESTIONS-code.md`, plus une ligne dans `QUESTIONS-EN-ATTENTE-code.md` § 1). Toujours vérifier par grep juste avant d'écrire.
+- Numéros : prochaine décision **D1169** (fin de `DECISIONS-D1100-D1199_code.md`, plage D1100–D1199 donnée à Code), prochaine question **Q-K263** (fin de `QUESTIONS-code.md`, plus une ligne dans `QUESTIONS-EN-ATTENTE-code.md` § 1). Toujours vérifier par grep juste avant d'écrire.
 - Questions ouvertes : `QUESTIONS-EN-ATTENTE-code.md` (les dernières : Q-K258 nombre de colons pour tenir le front, Q-K259 portée de vue d'une base, Q-K260 réparation des infrastructures).
 
 ## En cours : la réparation des structures d'État (D1167 à D1170, demande de Jonathan du 17/12)
 - **D1167 codé** : seule en 24 h, Chantier à robots ouvriers qui posent les plaques (2 robots chacune en attendant).
-- **D1168** : le Constructeur de la Capitale fabrique les robots et les Réparateurs, l'État les donne aux structures.
+- **D1168 codé** : le Constructeur de la Capitale fabrique les robots ouvriers ; lots des bastions et installation directe ailleurs (au plus 6 par Chantier).
 - **D1169** : l'État compose des flottes de Réparateurs et les envoie sur place.
 - **D1170** : les flottes de Réparateurs des joueurs (plaques en soute consommées, carburant aussi) ; remplace le don de plaques de D1166.
 

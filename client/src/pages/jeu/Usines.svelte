@@ -10,7 +10,7 @@
   import { api } from '../../lib/api';
   import { niveauEtat, niveauMaxEtat, PREFIXE_USINE, REMPART, reparationVilles } from '../../lib/batimentsEtat';
   import { nombre, poids, remplir } from '../../lib/format';
-  import { libelleQuantite } from '../../lib/base.svelte';
+  import { jeu, libelleQuantite } from '../../lib/base.svelte';
   import { CHEMIN_INFRASTRUCTURES } from '../../lib/ecrans';
   import { duree } from '../../lib/format';
   import Lien from '../../lib/Lien.svelte';
@@ -40,9 +40,10 @@
     assembleuse: imageMunitions,
   };
   const ateliers: Record<string, { nom: string; texte: string }> = t.ateliers;
+  const rc = jeu.catalogue!.capitale.ateliers_capitale.constructeur;
   const unitesChaine: Record<string, string> = t.unites_chaine;
   // Le stock, dans l'ordre de la chaîne (les sous-produits ensuite).
-  const ORDRE = ['roche_profonde', 'petrole', 'charbon', 'ferrite', 'lingot_fer', 'plaque', 'vis', 'tourelle_garnison', 'habitant', 'escouade', 'munitions', 'carburant'];
+  const ORDRE = ['roche_profonde', 'petrole', 'charbon', 'ferrite', 'lingot_fer', 'plaque', 'vis', 'tourelle_garnison', 'robot_ouvrier', 'habitant', 'escouade', 'munitions', 'carburant'];
   const rang = (o: string) => (ORDRE.indexOf(o) < 0 ? ORDRE.length : ORDRE.indexOf(o));
   const stockTrie = (p: Production) =>
     Object.entries(p.stock ?? {})
@@ -146,6 +147,8 @@
       <div><dt>{t.residence}</dt><dd>{remplir(t.residence_val, { n: nombre(p.capitale.population.residence), max: nombre(p.capitale.population.habitants_max) })}</dd></div>
       <div class:alerte={p.capitale.population.productivite < 0.999}><dt>{t.naissances}</dt><dd>{remplir(t.naissances_val, { q: nombre(p.capitale.population.naissances_h, 1), p: nombre(p.capitale.population.productivite * 100) })}</dd></div>
       <div><dt>{t.caserne}</dt><dd>{remplir(t.caserne_val, { q: nombre(p.capitale.population.caserne_h, 2), b: nombre(p.capitale.population.escouades_h, 2) })}</dd></div>
+      <!-- D1168 : son Constructeur, les robots ouvriers des Chantiers de l'État. -->
+      <div><dt>{t.constructeur}</dt><dd>{remplir(t.constructeur_val, { q: nombre(rc.robots_h, 2), p: nombre(rc.robot_plaques), v: nombre(rc.robot_vis), r: nombre(rc.reserve), m: rc.robots_max })}</dd></div>
     </dl>
     <h3 class="titre">{t.stock_titre}</h3>
     {#if stockTrie(p).length === 0}

@@ -198,6 +198,14 @@ categorie = "ia"
 vrac = false
 poids_kg = 0.1
 
+# D1168 (Jonathan, 17/12 : « l'État les produit grâce au Constructeur et les donne au bastion et autres infrastructures ») :
+# le robot ouvrier des Chantiers de l'État, fabriqué par le Constructeur de la Capitale. Il ne se vend pas aux colons.
+[[objet]]
+id = "robot_ouvrier"
+categorie = "robot"
+vrac = false
+poids_kg = 50.0
+
 # Robot d'entretien retrouvé à l'arrivée : reprogrammé pour la Foreuse, très faible (D525).
 [[objet]]
 id = "robx_0"

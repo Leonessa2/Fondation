@@ -624,6 +624,20 @@ sorte = "habitation"
 ateliers = ["residence"]
 part_pct = 20.0
 
+# D1168 (Jonathan, 17/12 : « l'État les produit grâce au Constructeur et les donne au bastion et autres infrastructures ») :
+# le Constructeur de la Capitale fabrique des robots ouvriers (robot_plaques plaques et robot_vis vis chacun, robots_h
+# par heure au plus) tant que sa réserve n'en a pas reserve ; l'État en donne à chaque structure jusqu'à robots_max :
+# par les lots des bastions (robots_par_lot au plus par lot), directement aux autres (Superviseurs, Métropoles,
+# Capitale, infrastructures), les moins pourvues d'abord. PROVISOIRE (Q-K262).
+[ateliers_capitale.constructeur]
+robot = "robot_ouvrier"
+robot_plaques = 4.0
+robot_vis = 8.0
+robots_h = 0.5
+reserve = 4.0
+robots_max = 6
+robots_par_lot = 2.0
+
 # D1166 (D1164) puis D1167 (Jonathan, 17/12 : « sans robot ouvrier, 100 % en à peu près 24 h ») : une infrastructure
 # se répare seule comme toute structure d'État ([chantier] de front.toml) ; les robots de son Chantier posent les
 # plaques de la Capitale, plaques_par_pct par point, la Capitale gardant garde_pct % de sa réserve visée de plaques pour

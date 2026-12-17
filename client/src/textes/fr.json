@@ -610,6 +610,7 @@
       "roche_brute": "Roche brute",
       "roche_profonde": "Roche profonde",
       "tourelle_garnison": "Tourelle de garnison",
+      "robot_ouvrier": "Robot ouvrier",
       "habitant": "Habitant",
       "escouade": "Escouade de Prédaciens",
       "petrole": "Pétrole",
@@ -2172,6 +2173,7 @@
       "robx_0": "Robot d’occasion. Le précédent propriétaire l’a rendu « pour raisons personnelles ».",
       "robx_1": "Plus récent, plus rapide, toujours aussi peu bavard. Le collègue idéal.",
       "robx_2": "Dernier modèle. Il fait tout mieux que toi et il a la politesse de ne pas le dire.",
+      "robot_ouvrier": "Propriété de l’État. Il répare ce que l’Essaim casse, et il ne se plaint jamais du temps que ça prend.",
       "baie_1": "Des milliers de calculs par seconde, dont la plupart pour comprendre pourquoi on l’a allumée.",
       "baie_2": "Deux fois plus de calculs, deux fois plus de chaleur, la même question existentielle.",
       "androide_1": "Ne dort pas, ne mange pas, ne se syndique pas. Pour l’instant.",
@@ -5749,7 +5751,8 @@
         "raffinerie": "Raffinerie",
         "fonderie": "Fonderie",
         "faconneuse": "Façonneuse",
-        "assembleuse": "Assembleuse"
+        "assembleuse": "Assembleuse",
+        "constructeur": "Constructeur"
       }
     },
     "chantier_etat": {
@@ -5948,7 +5951,8 @@
         "passage": "Passage",
         "livraison_bastion": "Livraison au bastion",
         "pillage": "Pillage",
-        "reparation": "Réparation"
+        "reparation": "Réparation",
+        "chantier": "Installé au Chantier"
       }
     },
     "usines": {
@@ -5977,6 +5981,8 @@
       "naissances_val": "{q} / h (habitations à {p} %)",
       "caserne": "Caserne",
       "caserne_val": "{q} escouades / h au plus · il en faut {b} / h",
+      "constructeur": "Constructeur",
+      "constructeur_val": "{q} robot(s) ouvrier(s) / h au plus ({p} plaques et {v} vis chacun) · réserve {r} · {m} au plus par Chantier",
       "besoin": "Il en faut",
       "debit": "Peut faire",
       "conso": "Courant",

@@ -242,6 +242,14 @@ impl EtatBastion {
         self.robots.unwrap_or(r.chantier.robots_depart)
     }
 
+    /// D1168 : des robots ouvriers arrivés par un lot de la Capitale (au plus `max`).
+    pub fn ajouter_robots(&mut self, r: &ReglesFront, robots: f64, max: u32) {
+        let n = robots.floor().max(0.0) as u32;
+        if n > 0 && self.tombe_le.is_none() {
+            self.robots = Some((self.robots(r) + n).min(max));
+        }
+    }
+
     /// D1158 : les emplacements de tourelles libres (aucun s'il est tombé).
     pub fn place_tourelles(&self, r: &ReglesFront) -> f64 {
         if self.tombe_le.is_some() {
@@ -960,6 +968,23 @@ mod tests {
 
     /// D1167 : il se répare seul de tenue_pct_h ; les robots de son Chantier y ajoutent chacun robot_pct_h tant qu'il a
     /// des plaques, chaque point en coûtant plaques_par_pct. D1158 : tombé, il perd ses tourelles ; rebâti, il repart vide.
+    #[test]
+    fn ses_robots_arrivent_par_ses_lots() {
+        let d = donnees();
+        let r = &d.front.bastion(0);
+        let mut b = EtatBastion::neuf(r, 0);
+        assert_eq!(b.robots(r), r.chantier.robots_depart);
+        b.ajouter_robots(r, 1.0, 6);
+        assert_eq!(b.robots(r), r.chantier.robots_depart + 1);
+        b.ajouter_robots(r, 50.0, 6);
+        assert_eq!(b.robots(r), 6);
+        // Tombé, il n'en reçoit plus.
+        b.tombe_le = Some(1);
+        b.robots = None;
+        b.ajouter_robots(r, 3.0, 6);
+        assert_eq!(b.robots, None);
+    }
+
     #[test]
     fn il_se_repare_avec_ses_plaques() {
         let d = donnees();
