@@ -702,4 +702,38 @@ mod tests {
             1_000 - d.capitale.iris.peage_tx
         );
     }
+
+    /// D1163 (Jonathan, 17/12 : « répartis-les équitablement sur toute la planète, logiquement, pas à côté des zergs ») :
+    /// sur Teide, chaque mine, ferme et infrastructure d'État est loin des ruches et des autres.
+    #[test]
+    fn les_infrastructures_sont_reparties_loin_des_zergs() {
+        let d = crate::donnees::donnees();
+        let largeur = d.carte.largeur;
+        let ecart = |a: Point, b: Point| {
+            let dx = (a[0] - b[0]).abs();
+            (dx.min(largeur - dx)).hypot(a[1] - b[1])
+        };
+        let points: Vec<(String, Point)> = d
+            .capitale
+            .mines
+            .iter()
+            .map(|m| (m.id.clone(), point_mine(d, m).unwrap()))
+            .collect();
+        assert!(points.len() >= 10);
+        for (id, p) in &points {
+            let ruche = d
+                .carte
+                .ruches
+                .iter()
+                .map(|r| ecart(*p, *r))
+                .fold(f64::MAX, f64::min);
+            assert!(ruche > 300.0, "{id} à {ruche:.0} u d'une ruche");
+            assert!(p[1] > 0.0 && p[1] < d.carte.hauteur, "{id}");
+        }
+        for (i, (a, p)) in points.iter().enumerate() {
+            for (b, q) in &points[i + 1..] {
+                assert!(ecart(*p, *q) > 400.0, "{a} et {b}");
+            }
+        }
+    }
 }

@@ -4600,7 +4600,7 @@
       "radio_mobilisation": "Drôle d’agitation au Spatioport de la Capitale : des flottes armées décollent en hâte. Mieux vaut ne pas traîner là où il ne faut pas.",
       "iris": "Iris",
       "iris_texte": "La porte de la Capitale vers les autres planètes : une flotte faite seulement de véhicules Logistique, arrêtée devant, passe vers une de leurs Métropoles en {temps}, sans carburant, pour un péage de {tx} TX. Passage officiel : pas d’alerte. Retour par l’Iris depuis l’escale, péage payé dans la monnaie de la planète.",
-      "mines": { "mine_ferrifere": "Mine ferrifère", "mine_legere": "Mine des métaux légers", "mine_precieuse": "Mine des métaux précieux", "ferme_verger": "Verger hydroponique", "ferme_potager": "Potager hydroponique", "ferme_serres": "Serres hydroponiques", "raffinerie_petroliere": "Raffinerie pétrolière", "usine_munitions": "Usine de munitions", "habitations_nord": "Habitations du Nord", "habitations_sud": "Habitations du Sud" },
+      "mines": { "mine_ferrifere": "Mine ferrifère", "mine_legere": "Mine des métaux légers", "mine_precieuse": "Mine des métaux précieux", "ferme_verger": "Verger hydroponique", "ferme_potager": "Potager hydroponique", "ferme_serres": "Serres hydroponiques", "raffinerie_petroliere": "Raffinerie pétrolière", "usine_munitions": "Usine de munitions", "habitations_nord": "Habitations de la Capitale", "habitations_sud": "Habitations de Port-Sélène" },
       "infra_texte": "Une infrastructure de la Capitale : son état règle la productivité de ses ateliers. Elle est fortifiée comme un Superviseur.",
       "ferme_texte": "Une ferme hydroponique de la Capitale. Elle vend ses produits de saison à une flotte à quai sur la ferme. En ce moment : {maintenant}. Au fil des saisons : {saisons}.",
       "mine_texte": "Une mine industrielle de la Capitale. Elle vend ses roches brutes, cher, à une flotte à quai sur la mine : {roches}.",
@@ -5732,8 +5732,8 @@
         "mine_precieuse": "Mine précieuse",
         "raffinerie_petroliere": "Raffinerie pétrolière",
         "usine_munitions": "Usine de munitions",
-        "habitations_nord": "Habitations du Nord",
-        "habitations_sud": "Habitations du Sud"
+        "habitations_nord": "Habitations de la Capitale",
+        "habitations_sud": "Habitations de Port-Sélène"
       },
       "ateliers": {
         "foreuse": "Foreuse",

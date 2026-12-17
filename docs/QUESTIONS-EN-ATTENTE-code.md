@@ -15,7 +15,7 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 - **Q-K252 · Qui la Capitale sert quand elle manque (D1157).** D'abord les bastions les plus abîmés, en entier : ou les plus proches du front, ceux qu'on attaque, un choix des joueurs ?
 - **Q-K251 · Réserve, marge et départ de la Capitale (D1157).** 48 h de réserve, +10 % de marge, départ entre 50 et 90 % par atelier, un niveau toutes les 6 h : les bons chiffres ? Son axe, choisi par elle ou par les joueurs ?
 - **Q-K250 · Effet et fortifications des infrastructures (D1157).** −20 % par infrastructure tombée, niveau 40 : les bons chiffres ? Les fermes hors d'atteinte ?
-- **Q-K249 · Infrastructures sur la carte (D1157).** Combien, où (tu les places ?), prix et stocks de la raffinerie et de l'usine, images.
+- **Q-K249 · Infrastructures sur la carte (D1157).** Placement répondu (D1163 : réparties par Code, loin des zergs) ; restent : combien de chaque sorte, prix et stocks de la raffinerie et de l'usine, images.
 - **Q-K248 · Roche profonde de la Capitale (D1157).** Composition, débit, pétrole → carburant ; que devient ce qu'elle exporte ?
 - **Q-K247 · Prix de la plaque à 32 kg (D1156).** À équilibrer plus tard (réponse du 17/12).
 - **Q-K208 · Réparation des bastions (D1121).** Chaque point d'état coûte 1 500 plaques (la Capitale en envoie 200 / h) : ça te va ? Les autres infrastructures se réparent-elles en 6 à 9 h sans coût ? 500 plaques par jour et par joueur, bon repère ?

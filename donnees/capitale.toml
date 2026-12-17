@@ -428,24 +428,29 @@ max_par_poste = 3
 robot_kg_h = 400.0
 rendement_surplus = 0.5
 
+# D1163 (Jonathan, 17/12 : « tu peux les placer où tu veux, essaie de les répartir équitablement sur toute la planète et
+# logiquement (pas à côté des zergs) ») : les mines, les fermes et les infrastructures sont réparties sur Teide près des
+# Superviseurs les plus loin des ruches (toutes à plus de 350 u d'une ruche, à plus de 440 u l'une de l'autre), chacune
+# décalée à l'opposé de sa ruche la plus proche ; habitations près de la Capitale et de Port-Sélène, mines et fermes en
+# périphérie. Les autres planètes prennent les mêmes Superviseurs (à revoir avec leurs cartes).
 # D1107 : les autres roches brutes sont retirées ; en attendant que Jonathan les réintègre, chaque mine vend la roche brute,
 # à un prix différent. PROVISOIRE (Q-K198).
 [[mine]]
 id = "mine_ferrifere"
-superviseur = 1
-decalage_u = [50.0, 0.0]
+superviseur = 11
+decalage_u = [23.0, -55.0]
 article = [{ objet = "roche_brute", prix_tx = 1.2 }]
 
 [[mine]]
 id = "mine_legere"
-superviseur = 4
-decalage_u = [-50.0, 0.0]
+superviseur = 7
+decalage_u = [42.0, -42.0]
 article = [{ objet = "roche_brute", prix_tx = 1.3 }]
 
 [[mine]]
 id = "mine_precieuse"
-superviseur = 7
-decalage_u = [50.0, 0.0]
+superviseur = 4
+decalage_u = [23.0, -55.0]
 article = [{ objet = "roche_brute", prix_tx = 1.4 }]
 
 # D1104 (Jonathan, 14/12 : « ajoute des fermes hydroponiques sur la carte qui produisent des fruits/légumes de saison. Chaque
@@ -459,8 +464,8 @@ refait_kg_h = 60.0
 [[mine]]
 id = "ferme_verger"
 ferme = true
-superviseur = 2
-decalage_u = [0.0, 50.0]
+superviseur = 18
+decalage_u = [55.0, -23.0]
 article = [
   { objet = "fraises", prix_tx = 3.2, saison = "printemps" },
   { objet = "peches", prix_tx = 2.8, saison = "ete" },
@@ -471,8 +476,8 @@ article = [
 [[mine]]
 id = "ferme_potager"
 ferme = true
-superviseur = 5
-decalage_u = [0.0, -50.0]
+superviseur = 10
+decalage_u = [-55.0, -23.0]
 article = [
   { objet = "asperges", prix_tx = 3, saison = "printemps" },
   { objet = "tomates", prix_tx = 1.8, saison = "ete" },
@@ -483,8 +488,8 @@ article = [
 [[mine]]
 id = "ferme_serres"
 ferme = true
-superviseur = 8
-decalage_u = [0.0, 50.0]
+superviseur = 22
+decalage_u = [-55.0, -23.0]
 article = [
   { objet = "radis", prix_tx = 1.6, saison = "printemps" },
   { objet = "poivrons", prix_tx = 2.2, saison = "ete" },
@@ -502,31 +507,31 @@ article = [
 [[mine]]
 id = "raffinerie_petroliere"
 sorte = "raffinerie"
-superviseur = 3
-decalage_u = [-50.0, 0.0]
+superviseur = 19
+decalage_u = [55.0, -23.0]
 article = [{ objet = "carburant", prix_tx = 0.5 }]
 stock = { max_kg = 20000.0, refait_kg_h = 800.0 }
 
 [[mine]]
 id = "usine_munitions"
 sorte = "usine_munitions"
-superviseur = 6
-decalage_u = [50.0, 0.0]
+superviseur = 8
+decalage_u = [-23.0, 55.0]
 article = [{ objet = "munitions", prix_tx = 1.0 }]
 stock = { max_kg = 10000.0, refait_kg_h = 400.0 }
 
 [[mine]]
 id = "habitations_nord"
 sorte = "habitation"
-superviseur = 0
-decalage_u = [0.0, -50.0]
+superviseur = 15
+decalage_u = [-42.0, 42.0]
 article = []
 
 [[mine]]
 id = "habitations_sud"
 sorte = "habitation"
-superviseur = 9
-decalage_u = [0.0, 50.0]
+superviseur = 0
+decalage_u = [23.0, -55.0]
 article = []
 
 # D1157 (Jonathan, 17/12, après le lot T3 ; PLAN-ECONOMIE-TERRAN § 3.4 ter) : les ateliers de la Capitale (moteur :
