@@ -460,3 +460,36 @@ Faut-il que la flotte rentre seule à la base après le dépôt ?
 **Q-K257 · 17/12/2026 · Le décideur de l'État et les lois du front (D1161)** — (1) Les quatre lois te conviennent-elles, avec leurs valeurs par défaut (munitions, le plus entamé, 50 % de la caisse, mobilisation) ? (2) Les besoins du jour : 3 produits sous 50 % de leur réserve, la moitié du manque (20 t au plus), payés à un prix fixe plus la prime du Trésor : bons chiffres, bons produits ? Faut-il que la commande du jour (ses minerais) devienne l'un de ces besoins plutôt que de rester à côté ? (3) Le banc de 90 jours montre qu'un front sans colons tombe en 20 à 30 jours alors que la Capitale garde ≈ 11 000 plaques et 130 t de munitions : ses lots sont plafonnés (12,5 plaques par heure et par bastion). Faut-il que le décideur envoie davantage quand son stock déborde ?
 
 **Q-K258 · 17/12/2026 · Combien de colons pour tenir le front (D1162)** — Au banc d'abondance, avec 500 plaques livrées par colon et par jour (la convention du banc du déclin) et les besoins remplis, il faut environ 30 colons actifs pour que les 12 bastions de Teide tiennent 90 jours ; 10 colons n'en gardent que 3. Est-ce le bon objectif, ou le front doit-il tenir avec moins de colons ?
+
+**Réponses de Jonathan (17/12, deuxième série) :** à coder (lot R du 17/12 dans `REPRISE-CODE.md`) ; l'équilibrage est entièrement à la charge de Code (Q-K208, Q-K223, Q-K224, Q-K232, Q-K233).
+- Q-K241 : « tout toi » : Code crée le seau R2 et le sous-domaine, envoie les tuiles et pose `CARTES_ADRESSE`.
+- Q-K240 : la répartition n'est pas active d'office, et pas de chargement d'un véhicule précis.
+- Q-K239 : les vaisseaux de combat doivent pouvoir faire l'aller-retour avec une marge pour attaquer une colonie.
+- Q-K238 : le train a un réservoir, qu'il remplit en passant à une Métropole ; les lignes partent de la Capitale et des Métropoles et relient les Superviseurs et les bastions.
+- Q-K237 : un conseil pour le stock plein ; Code propose d'autres idées ; un bouton « OK, compris » fait taire une alerte pour cette situation si le joueur veut rester comme ça.
+- Q-K231 : oui, ils rendent leur place. En changeant de ligue, ses bâtiments sont désactivés et retirés de la colonie, leurs objets vont à l'Entrepôt ; le niveau de chaque bâtiment est gardé et revient si le joueur retourne dans cette ligue.
+- Q-K226 : les moules se fabriquent au Constructeur, se trouvent sur les épaves et dans les camps de pillards, et certains s'achètent.
+- Q-K225 : le Bazar ne sert qu'au développement (mettre en vente des objets en attendant leurs compagnies) ; carte blanche pour son apparence, il ne restera pas dans la version finale.
+- Q-K222 : 80 places par planète (les départs équilibrés) ; quand une planète est pleine, un nouveau système s'ouvre (au choix de Code) ; un compte inactif voit sa colonie dépérir et peut être rasé définitivement, ce qui libère la place.
+- Q-K221 : oui (la météo gêne les tirs).
+- Q-K220 et Q-K217 : plus tard.
+- Q-K219 : la réputation donne accès à des bonus ou des fonctions, comme le crédit.
+- Q-K218 : les projets doivent être très chers : plusieurs joueurs cotisent, et cela prend du temps.
+- Q-K216 : le minerai repris au pillard va à l'intercepteur.
+- Q-K215 : rien à payer, en précisant que c'est la Capitale qui subventionne.
+- Q-K214 : ok.
+- Q-K213 : les tremblements doivent se voir sur la carte.
+- Q-K212 : une infrastructure d'État infestée crée d'elle-même une mission de désinfection ; la prime est partagée selon la part d'infection que chaque flotte a enlevée (un travail d'équipe).
+- Q-K211 : les lignes produisent en même temps si le joueur le décide, mais cela coûte des MW et du CPU : la colonie peut passer dans le rouge, ce qui ralentit la fabrication et les autres bâtiments.
+- Q-K210 : « question pas assez détaillée ». Déjà réglé par la maquette des lignes : machines fabriquées par les Workers par générations, temps = pièce + surface + niveau ; les moules comme Q-K226.
+- Q-K209 : de la réputation pour le ravitaillement d'un bastion ou pour une flotte en soutien d'un bastion actif.
+- Q-K198 : pour l'instant, une roche qui donne le minerai exotique de la planète, le fer et le cuivre ; plus bas, d'autres roches et d'autres minerais, plus tard.
+- Q-K187 : Code les place ; ce sont des infrastructures d'État : un stock, une armure, la défense Fortifiée avec ses points, une cadence de production ; elles vendent au joueur qui s'y arrête, sinon elles fournissent les Métropoles.
+- Q-K178 : le Packageur est un module qui permet d'emballer des objets de l'Entrepôt dans des sacs achetés, rien de plus.
+- Q-K159 : la prime est partagée avec le transporteur s'il est un joueur.
+- Q-K153 : la flotte garde évidemment les dégâts déjà reçus.
+- Q-K64 : mesurer l'activité par le nombre de joueurs dans la zone, peut-être.
+- Q-K84 : le Furtif n'est pas invisible aux Superviseurs, mais leur chance de le repérer est extrêmement basse.
+- Q-K87 : le relais devient un bâtiment du Superviseur, « Teide Network News » (adapté à chaque planète).
+- Q-K105 : il ne doit pas y avoir de radar dans les chantiers de la colonie.
+- Q-K106 : la Cuve sert à charger de l'eau en cas d'incendie.
