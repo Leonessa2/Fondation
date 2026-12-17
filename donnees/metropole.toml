@@ -243,12 +243,13 @@ vente = 1.6
 [[article]]
 objet = "lingot_fer"
 compagnie = "sellr"
-vente = 2.6
+# D1148 : le lingot de 16 kg, au même prix au kg qu'avant (2,6 TX/kg).
+vente = 41.6
 
 [[article]]
 objet = "lingot_cuivre"
 compagnie = "sellr"
-vente = 4.0
+vente = 64.0
 
 [[article]]
 objet = "plaque"
@@ -766,6 +767,13 @@ achat = 4000.0
 
 [[article]]
 objet = "kit_faconneuse"
+compagnie = "agency"
+ligue = "worker"
+achat = 5000.0
+
+# D1149 : l'Assembleuse, comme la Façonneuse. PROVISOIRE (Q-K233) : vendeur, ligue, prix.
+[[article]]
+objet = "kit_assembleuse"
 compagnie = "agency"
 ligue = "worker"
 achat = 5000.0

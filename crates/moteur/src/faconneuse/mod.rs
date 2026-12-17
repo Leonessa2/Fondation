@@ -2059,6 +2059,43 @@ pub fn machines_posees(plan: &PlanLigne) -> BTreeMap<String, u32> {
     n
 }
 
+/// D1148 : le moule du poste de coulée `i` de la Fonderie : celui qu'on y a choisi, sinon celui de l'entrée de la ligne `i`
+/// sauvegardée, sinon le lingot.
+pub fn moule_poste(etat: &crate::etat::EtatBase, i: usize) -> String {
+    etat.moules_postes
+        .get(i)
+        .filter(|m| !m.is_empty())
+        .cloned()
+        .or_else(|| {
+            etat.lignes_faconneuse
+                .get(i)
+                .and_then(|l| l.as_ref())
+                .map(|l| l.montage.moule.clone())
+        })
+        .unwrap_or_else(|| "lingot".into())
+}
+
+/// D1148 : choisir le moule d'un poste de coulée (un par ligne possible de la Façonneuse, au plus 11) ; il faut avoir ce
+/// moule.
+pub fn choisir_moule_poste(
+    d: &Donnees,
+    etat: &mut crate::etat::EtatBase,
+    poste: usize,
+    moule: &str,
+) -> Result<(), crate::actions::Refus> {
+    if poste >= 11 || d.faconneuse_lignes.moule(moule).is_none() {
+        return Err(crate::actions::Refus::DemandeInvalide);
+    }
+    if !moule_possede(etat, moule) {
+        return Err(crate::actions::Refus::ObjetAbsent);
+    }
+    if etat.moules_postes.len() <= poste {
+        etat.moules_postes.resize(poste + 1, String::new());
+    }
+    etat.moules_postes[poste] = moule.to_string();
+    Ok(())
+}
+
 /// Le moule est-il au colon ? Le lingot, toujours ; les autres, rangés à l'Entrepôt (`moule_<forme>`, PROVISOIRE
 /// Q-K210).
 pub fn moule_possede(etat: &crate::etat::EtatBase, moule: &str) -> bool {
@@ -2229,7 +2266,7 @@ mod tests {
             .any(|r| r.id == "coulee_disque_fer" && r.entree == "ferrite"));
         assert!(d
             .objet("coulee_moulin_cuivre")
-            .is_some_and(|o| o.vrac && o.poids_kg == 1.0));
+            .is_some_and(|o| !o.vrac && o.poids_kg == 16.0));
         assert_eq!(coulee("lingot", "fer"), "lingot_fer");
         assert_eq!(
             moule_et_metal("coulee_etoile_cuivre"),
@@ -2252,6 +2289,23 @@ mod tests {
         etat.ajouter("moule_disque", 1.0);
         jouer(&mut etat, &choisir("coulee_disque_fer"), 0).unwrap();
         assert_eq!(etat.fonderie.recette.as_deref(), Some("coulee_disque_fer"));
+        // D1148 : le moule d'un poste ; sans choix, le lingot.
+        let poste = |p: u8, m: &str| Action::ChoisirMoulePoste {
+            poste: p,
+            moule: m.into(),
+        };
+        assert_eq!(moule_poste(&etat, 2), "lingot");
+        assert_eq!(
+            jouer(&mut etat, &poste(2, "etoile"), 0),
+            Err(Refus::ObjetAbsent)
+        );
+        assert_eq!(
+            jouer(&mut etat, &poste(2, "ovale"), 0),
+            Err(Refus::DemandeInvalide)
+        );
+        jouer(&mut etat, &poste(2, "disque"), 0).unwrap();
+        assert_eq!(moule_poste(&etat, 2), "disque");
+        assert_eq!(moule_poste(&etat, 0), "lingot");
     }
 
     /// D1124 : la ligne du tuto se sauvegarde avec les machines du débutant, puis produit : une coulée (un lingot de fer)

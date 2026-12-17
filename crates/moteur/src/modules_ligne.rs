@@ -51,7 +51,7 @@ fn a_deux_generations(d: &Donnees) -> Vec<String> {
 /// Ajoute aux données les plans de Gen II : leur objet, leur article en Métropole (aux Workers, chez la compagnie de
 /// la Gen I) et leur recette à la Façonneuse.
 pub fn deployer(d: &mut Donnees) {
-    let r = d.production.faconneuse.plans.clone();
+    let r = d.production.assembleuse.plans.clone();
     for racine in a_deux_generations(d) {
         let id = plan(&racine);
         let gen1 = format!("{racine}_1");
@@ -75,7 +75,7 @@ pub fn deployer(d: &mut Donnees) {
             objet: objet.into(),
             quantite,
         };
-        d.production.faconneuse.recettes.push(RecetteFaconneuse {
+        d.production.assembleuse.recettes.push(RecetteFaconneuse {
             id: id.clone(),
             sortie: format!("{racine}_2"),
             quantite: 1.0,
@@ -83,7 +83,7 @@ pub fn deployer(d: &mut Donnees) {
                 ingredient(&id, 1.0),
                 ingredient(&gen1, r.gen1),
                 ingredient("plaque", r.plaques),
-                ingredient("fil", r.fil),
+                ingredient("faisceau", r.faisceaux),
             ],
             module: None,
             ligue: Some(Ligue::Worker),
@@ -375,7 +375,7 @@ mod tests {
         let d = donnees();
         let recette = d
             .production
-            .faconneuse
+            .assembleuse
             .recettes
             .iter()
             .find(|r| r.id == "plan_robx")

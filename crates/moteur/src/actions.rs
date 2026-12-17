@@ -563,6 +563,13 @@ pub enum Action {
         montage: crate::faconneuse::MontageLigne,
     },
 
+    /// D1148 (Jonathan, 17/12 : « chaque ligne doit pouvoir choisir son moule de sortie ») : le moule du poste de coulée
+    /// de la Fonderie qui nourrit la ligne `poste` de la Façonneuse.
+    ChoisirMoulePoste {
+        poste: u8,
+        moule: String,
+    },
+
     /// Choisir le plan de la Fonderie, de la Façonneuse ou du Chantier (aucun = arrêt) et le nombre
     /// à fabriquer (D572 ; aucun : sans fin). D1124 : à la Façonneuse, `ligne:N` produit avec la ligne N sauvegardée.
     ChoisirRecette {
@@ -1159,7 +1166,8 @@ pub fn accepte(d: &Donnees, batiment: IdBatiment, objet: &str) -> bool {
     let p = &d.production;
     match batiment {
         IdBatiment::Raffinerie => objet == p.raffinerie.entree || d.roches.roche(objet).is_some(),
-        IdBatiment::Fonderie => p.fonderie.recettes.iter().any(|r| r.entree == objet),
+        // D1148 : la Fonderie prend son minerai à l'Entrepôt (maquette) ; on ne la charge plus.
+        IdBatiment::Fonderie => false,
         IdBatiment::Faconneuse => {
             p.faconneuse
                 .recettes
@@ -1167,6 +1175,11 @@ pub fn accepte(d: &Donnees, batiment: IdBatiment, objet: &str) -> bool {
                 .any(|r| r.entrees.iter().any(|i| i.objet == objet))
                 || crate::faconneuse::lingot_accepte(d, objet)
         }
+        IdBatiment::Assembleuse => p
+            .assembleuse
+            .recettes
+            .iter()
+            .any(|r| r.entrees.iter().any(|i| i.objet == objet)),
         IdBatiment::Chantier => p
             .chantier
             .recettes
@@ -3774,6 +3787,9 @@ fn appliquer(
         Action::SauvegarderLigne { ligne, montage } => {
             crate::faconneuse::sauvegarder(d, etat, usize::from(*ligne), montage)
         }
+        Action::ChoisirMoulePoste { poste, moule } => {
+            crate::faconneuse::choisir_moule_poste(d, etat, usize::from(*poste), moule)
+        }
         Action::ChoisirRecette {
             batiment,
             recette,
@@ -3787,6 +3803,7 @@ fn appliquer(
                         || crate::faconneuse::ligne(etat, id).is_some()
                 }
                 IdBatiment::Chantier => p.chantier.recettes.iter().any(|r| &r.id == id),
+                IdBatiment::Assembleuse => p.assembleuse.recettes.iter().any(|r| &r.id == id),
                 _ => false,
             };
             if let Some(id) = recette {
@@ -3817,6 +3834,7 @@ fn appliquer(
             let ligue = recette.as_ref().and_then(|id| match batiment {
                 IdBatiment::Faconneuse => p.faconneuse.recettes.iter().find(|r| &r.id == id),
                 IdBatiment::Chantier => p.chantier.recettes.iter().find(|r| &r.id == id),
+                IdBatiment::Assembleuse => p.assembleuse.recettes.iter().find(|r| &r.id == id),
                 _ => None,
             });
             if let Some(l) = ligue.and_then(|r| r.ligue) {
@@ -3831,6 +3849,7 @@ fn appliquer(
                 IdBatiment::Fonderie => &mut etat.fonderie,
                 IdBatiment::Faconneuse => &mut etat.faconneuse,
                 IdBatiment::Chantier => &mut etat.chantier,
+                IdBatiment::Assembleuse => &mut etat.assembleuse,
                 _ => return Err(Refus::DemandeInvalide),
             };
             machine.recette = recette.clone();
@@ -3927,6 +3946,8 @@ fn appliquer(
             }
             etat.ligue = Some(*ligue);
             etat.ligue_depuis = maintenant;
+            // D1146 : les bâtiments de l'ancienne ligue s'endorment, ceux de la nouvelle se réveillent.
+            crate::sommeil::appliquer(d, etat);
             // Les cadeaux d'adhésion : une fois par compte et par ligue (D24).
             if !etat.cadeaux_ligue.contains(ligue) {
                 etat.cadeaux_ligue.push(*ligue);
@@ -4700,12 +4721,12 @@ mod tests {
             jouer(&mut etat, &action, T0 + 89),
             Err(Refus::RechargeEnCours)
         );
-        // Vers le niveau 2 : 354 TX et 6 kg de lingots de fer, que la base n'a pas encore.
+        // Vers le niveau 2 : 354 TX et un lingot de fer (D1148 : 16 kg), que la base n'a pas encore.
         assert_eq!(
             jouer(&mut etat, &action, T0 + 90),
             Err(Refus::MateriauxInsuffisants)
         );
-        etat.ajouter("lingot_fer", 6.0);
+        etat.ajouter("lingot_fer", 1.0);
         jouer(&mut etat, &action, T0 + 90).expect("permise");
         assert_eq!(etat.niveau(IdBatiment::Centrale), 2);
         assert_eq!(etat.tx, 5000 - 300 - 354);
@@ -7878,12 +7899,46 @@ mod tests {
         assert_eq!(etat.commandes[0].objet, "kit_faconneuse");
     }
 
-    /// D862 : les munitions se fabriquent à la Façonneuse, par les Workers seulement.
+    /// D1149 : l'Assembleuse assemble les recettes de la maquette : un circuit = une plaque, deux câbles bleus, deux vis.
+    #[test]
+    fn l_assembleuse_assemble_un_circuit() {
+        let d = crate::donnees::donnees();
+        let mut etat = base();
+        for (objet, q) in [("plaque", 2.0), ("cable_b", 4.0), ("vis", 4.0)] {
+            etat.ajouter(objet, q);
+            jouer(
+                &mut etat,
+                &Action::Charger {
+                    batiment: IdBatiment::Assembleuse,
+                    objet: objet.into(),
+                    quantite: q,
+                },
+                T0,
+            )
+            .unwrap();
+        }
+        jouer(
+            &mut etat,
+            &Action::ChoisirRecette {
+                batiment: IdBatiment::Assembleuse,
+                recette: Some("circuit".into()),
+                quantite: Some(2),
+            },
+            T0,
+        )
+        .unwrap();
+        temps::avancer_avec(d, &mut etat, T0 + 4 * 3600);
+        let dans = |o: &str| etat.stock(&crate::etat::cle_dans(IdBatiment::Assembleuse, o));
+        assert!((dans("circuit") - 2.0).abs() < 1e-6, "{}", dans("circuit"));
+        assert!(dans("plaque") < 1e-6 && dans("vis") < 1e-6);
+    }
+
+    /// D862 : les munitions, par les Workers seulement ; D1149 : à l'Assembleuse.
     #[test]
     fn les_munitions_aux_workers() {
         let mut etat = base();
         let choisir = Action::ChoisirRecette {
-            batiment: IdBatiment::Faconneuse,
+            batiment: IdBatiment::Assembleuse,
             recette: Some("munitions_percante".into()),
             quantite: None,
         };
@@ -7891,7 +7946,7 @@ mod tests {
         etat.ligue = Some(crate::types::Ligue::Worker);
         jouer(&mut etat, &choisir, T0).unwrap();
         assert_eq!(
-            etat.faconneuse.recette.as_deref(),
+            etat.assembleuse.recette.as_deref(),
             Some("munitions_percante")
         );
     }

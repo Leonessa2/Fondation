@@ -717,13 +717,16 @@ mod tests {
     #[test]
     fn une_entree_qui_manque_freine_la_machine() {
         let mut etat = base_active();
-        // 40 kg de ferrite chargés dans la Fonderie (88 kg/h au niveau 0) ; la Raffinerie garde ses
-        // minerais dans son stockage (D572) : une fois les 40 kg fondus, la Fonderie attend.
+        // 40 kg de ferrite chargés dans la Fonderie (88 kg/h au niveau 0) et aucun à l'Entrepôt ; la Raffinerie garde
+        // ses minerais dans son stockage (D572) : une fois les 40 kg fondus, la Fonderie attend. D1148 : 32 kg de minerai
+        // par lingot de 16 kg, rangé à l'Entrepôt.
         etat.faconneuse.recette = None;
+        etat.entrepot.remove("ferrite");
+        let avant = etat.stock("lingot_fer");
         avancer(&mut etat, 4 * HEURE);
         let fonderie = |objet: &str| cle_dans(IdBatiment::Fonderie, objet);
         assert_eq!(etat.stock(&fonderie("ferrite")), 0.0);
-        assert!(proche(etat.stock(&fonderie("lingot_fer")), 20.0, 1e-6));
+        assert!(proche(etat.stock("lingot_fer") - avant, 1.25, 1e-6));
         assert_eq!(
             bilan::calculer(&etat).machines[&IdBatiment::Fonderie].frein,
             Some(crate::bilan::Frein::EntreeManquante)
@@ -734,7 +737,9 @@ mod tests {
     fn la_fonderie_s_arrete_au_nombre_commande() {
         let mut etat = base_active();
         etat.faconneuse.recette = None;
-        etat.ajouter(&cle_dans(IdBatiment::Fonderie, "ferrite"), 1_000.0);
+        // D1148 : le minerai est pris à l'Entrepôt ; 15 lingots = 480 kg.
+        etat.ajouter("ferrite", 1_000.0);
+        let avant = etat.stock("lingot_fer");
         crate::actions::jouer(
             &mut etat,
             &crate::actions::Action::ChoisirRecette {
@@ -746,7 +751,7 @@ mod tests {
         )
         .unwrap();
         avancer(&mut etat, 10 * HEURE);
-        let lingots = etat.stock(&cle_dans(IdBatiment::Fonderie, "lingot_fer"));
+        let lingots = etat.stock("lingot_fer") - avant;
         assert!(proche(lingots, 15.0, 1e-6), "{lingots}");
         assert_eq!(
             bilan::calculer(&etat).machines[&IdBatiment::Fonderie].frein,

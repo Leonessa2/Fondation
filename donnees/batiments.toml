@@ -55,10 +55,11 @@ places_niveaux = 10
 # Matériaux demandés par une amélioration, en plus des TX. PROVISOIRE (Q-K7) : la BIBLE donne les
 # paliers (lingots et plaques, puis pièces mécaniques…) mais pas encore les quantités.
 # Quantité vers le niveau n = arrondi(B × par_tx × (n − depuis_niveau + 1)), dès le niveau depuis_niveau.
+# D1148 : le lingot pèse 16 kg (il pesait 1 kg) : moins de lingots, au moins un dès le niveau 2. PROVISOIRE (Q-K232).
 [[materiau]]
 objet = "lingot_fer"
 depuis_niveau = 2
-par_tx = 0.02
+par_tx = 0.002
 
 [[materiau]]
 objet = "plaque"
@@ -167,6 +168,20 @@ base_tx = 350.0
 recharge = 1.0
 stockage_kg = 800.0
 objet = "kit_faconneuse"
+
+# D1149 (Jonathan, 17/12 : « mets déjà les recettes de l'Assembleuse pour que je les teste ») : le troisième maillon de la
+# chaîne (Fonderie › Façonneuse › Assembleuse › Constructeur) ; en kit, réservé aux Workers, comme la Façonneuse. Ses recettes
+# (production.toml, [assembleuse]) se font comme à un atelier, en attendant le mini-jeu des bras. PROVISOIRE (Q-K233) :
+# énergie, prix et stockage de la Façonneuse.
+[[batiment]]
+id = "assembleuse"
+famille = "industrie"
+role = "autre"
+c0_mw = 12.0
+base_tx = 350.0
+recharge = 1.0
+stockage_kg = 800.0
+objet = "kit_assembleuse"
 
 # D1142 (Lot 21, D1220 : « il faut créer le Constructeur ») : le dernier maillon de la chaîne ; en kit, comme la Façonneuse.
 # Son mini-jeu, ses lignes et ses recettes ne sont pas définis (Q-ING73) : il ne produit rien pour l'instant.

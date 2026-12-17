@@ -6,6 +6,7 @@
   import { jeu } from '../../lib/base.svelte';
   import { nombreLignes } from '../../lib/batiments';
   import { rangeesLignes } from '../../lib/lignes';
+  import { machinesDuColon } from '../../lib/faconneuse';
   import { nombre, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
@@ -22,6 +23,17 @@
   const rangees = $derived(rangeesLignes(catalogue, vue, batiment));
   const total = $derived(rangees.reduce((s, r) => s + r.kg, 0));
   const aStockage = $derived(vue.batiments.some((b) => b.id === batiment && b.stockage));
+  // D1148 (maquette de l'atelier) : à la Façonneuse, la ligne suivante, verrouillée, et les machines possédées (posées / stock).
+  const suivante = $derived(batiment === 'faconneuse' && n < 11 ? n * 10 : null);
+  const machines = $derived.by(() => {
+    if (batiment !== 'faconneuse') return [];
+    const stock = machinesDuColon(catalogue, vue);
+    const posees: Record<string, number> = {};
+    for (const l of vue.etat.lignes_faconneuse ?? []) for (const c of l?.montage.plan.grille ?? []) if (!c.de) posees[c.k] = (posees[c.k] ?? 0) + 1;
+    return catalogue.faconneuse_lignes.machine
+      .filter((m) => m.id === 'poubelle' || (stock[m.id] ?? 0) > 0)
+      .map((m) => ({ m, posees: posees[m.id] ?? 0, stock: m.id === 'poubelle' ? null : stock[m.id] ?? 0 }));
+  });
 </script>
 
 <Panneau titre={t.lignes} droite={remplir(batiment === 'faconneuse' ? (n === 1 ? t.total_pieces_1 : t.total_pieces) : n === 1 ? t.total_1 : t.total, { n, kg: nombre(total, total < 10 && total % 1 >= 0.05 ? 1 : 0) })}>
@@ -35,8 +47,28 @@
         <span class="ouvrir">{t.ouvrir} ›</span>
       </button>
     {/each}
+    {#if suivante !== null}
+      <div class="rangee verrou">
+        <span class="nom">{remplir(t.ligne, { n: n + 1 })}</span>
+        <span class="quoi"><b>{t.verrouillee}</b><small>{remplir(t.debloquee, { n: suivante })}</small></span>
+      </div>
+    {/if}
   </div>
 </Panneau>
+
+{#if machines.length}
+  <Panneau titre={t.machines} droite={t.posees_stock}>
+    <div class="machines">
+      {#each machines as x (x.m.id)}
+        <div class="machine">
+          <span><b>{x.m.nom}</b><small>{remplir(t.mw_chacune, { mw: nombre(x.m.mw, 1) })}</small></span>
+          <span class="compte">{x.posees} / {x.stock === null ? '∞' : x.stock}</span>
+        </div>
+      {/each}
+    </div>
+    <p class="note">{t.machines_note}</p>
+  </Panneau>
+{/if}
 
 {#if aStockage}
   <Panneau titre={t.stockage}>
@@ -48,6 +80,38 @@
 {/if}
 
 <style>
+  .rangee.verrou {
+    cursor: default;
+    opacity: 0.6;
+  }
+  .machines {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 6px;
+    max-width: 760px;
+  }
+  .machine {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background: rgba(4, 10, 22, 0.6);
+    border: 1px solid rgba(120, 190, 255, 0.16);
+    font-size: 13px;
+  }
+  .machine span:first-child {
+    display: flex;
+    flex-direction: column;
+  }
+  .machine small,
+  .note {
+    color: #8fa6c2;
+    font-size: 12px;
+  }
+  .compte {
+    color: #e8f3ff;
+    font-variant-numeric: tabular-nums;
+  }
   /* À 1366, le visiophone passe par-dessus la droite de la page : la table reste à gauche. */
   .table {
     max-width: 760px;

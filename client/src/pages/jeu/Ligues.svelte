@@ -55,7 +55,25 @@
    * dit « Rang 25 requis » (le rang = le niveau du joueur, gagné avec les chapitres) ; le moteur compte encore le
    * niveau du Commandement, le seuil affiché est le sien. */
   const tropTot = $derived((vue.etat.batiments.commandement?.niveau ?? 0) < regles.niveau_commandement);
+  /** D1146 : la ligue d'un bâtiment, celle de l'article de son kit (comme le moteur, `sommeil::ligue_du_batiment`). */
+  function ligueDu(id: string): Ligue | null {
+    const objet = jeu.catalogue!.batiments.batiment.find((b) => b.id === id)?.objet;
+    return (objet && jeu.catalogue!.metropole.article.find((a) => a.objet === objet && a.ligue != null)?.ligue) || null;
+  }
+  const nomBat = (id: string) => (textes.jeu.batiments as Record<string, { nom: string }>)[id]?.nom ?? id;
+  /** Ce que le changement ferait : les bâtiments qui s'endorment, ceux qui se réveillent. */
+  const endormis = $derived(vue.etat.installes.filter((b) => { const l = ligueDu(b); return l !== null && l !== choisie; }));
+  const reveilles = $derived((vue.etat.en_sommeil ?? []).filter((b) => ligueDu(b) === choisie));
+  /** D1146 : un avertissement à accepter avant de changer de ligue. */
+  let avertir = $state(false);
+  let accepte = $state(false);
   function adherer() {
+    if (!avertir) {
+      avertir = true;
+      accepte = false;
+      return;
+    }
+    avertir = false;
     void agir({ type: 'rejoindre_ligue', ligue: choisie }, remplir(t.fait, { nom: texte.nom }));
   }
 </script>
@@ -71,7 +89,10 @@
         style:--c={c.c}
         style:--tc={c.tc}
         aria-pressed={choisie === id}
-        onclick={() => (regardee = id)}
+        onclick={() => {
+          regardee = id;
+          avertir = false;
+        }}
       >
         <span class="nom">{liste[id].nom}</span>
         {#if mienne === id}<span class="mienne">{t.ma_ligue}</span>{/if}
@@ -139,15 +160,64 @@
           <b>{remplir(t.adherer, { nom: texte.nom })}</b> ·
           {mienne === null ? t.adherer_texte : remplir(t.quitter_texte, { ancienne: liste[mienne].nom })}
         </p>
-        <button class="btn plein" class:desactive={attente > 0} disabled={jeu.occupe || attente > 0} onclick={adherer}>
-          {attente > 0 ? remplir(t.attendre, { temps: echeance(attente) }) : remplir(t.adherer, { nom: texte.nom })}
-        </button>
+        {#if avertir}
+          <div class="avertir" role="alertdialog" aria-label={t.avertissement}>
+            <b>{t.avertissement}</b>
+            {#if endormis.length}
+              <p>{remplir(t.endormis, { ancienne: mienne ? liste[mienne].nom : '', liste: endormis.map(nomBat).join(', ') })}</p>
+            {/if}
+            {#if reveilles.length}<p>{remplir(t.reveilles, { nom: texte.nom, liste: reveilles.map(nomBat).join(', ') })}</p>{/if}
+            {#if !endormis.length && !reveilles.length}<p>{t.rien_ne_change}</p>{/if}
+            <p>{mienne === null ? t.adherer_texte : remplir(t.quitter_texte, { ancienne: liste[mienne].nom })}</p>
+            <label><input type="checkbox" bind:checked={accepte} /> {t.accepte}</label>
+            <div class="boutons">
+              <button class="btn ghost" onclick={() => (avertir = false)}>{t.annuler}</button>
+              <button class="btn plein" class:desactive={!accepte} disabled={jeu.occupe || !accepte} onclick={adherer}>{t.confirmer}</button>
+            </div>
+          </div>
+        {:else}
+          <button class="btn plein" class:desactive={attente > 0} disabled={jeu.occupe || attente > 0} onclick={adherer}>
+            {attente > 0 ? remplir(t.attendre, { temps: echeance(attente) }) : remplir(t.adherer, { nom: texte.nom })}
+          </button>
+        {/if}
       {/if}
     </div>
   </section>
 </div>
 
 <style>
+  /* D1146 : l'avertissement avant de changer de ligue. */
+  .avertir {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    border: 1px solid #ffb547;
+    background: rgba(255, 181, 71, 0.08);
+    color: #ffe2b3;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .avertir b {
+    color: #ffb547;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 12px;
+  }
+  .avertir p {
+    margin: 0;
+  }
+  .avertir label {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    color: #e8f3ff;
+  }
+  .avertir .boutons {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+  }
   .ligues {
     display: grid;
     grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);

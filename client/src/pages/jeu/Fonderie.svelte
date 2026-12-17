@@ -1,0 +1,456 @@
+<script lang="ts">
+  // D1148 : la Fonderie de la maquette de l'atelier (v48, la maquette fait foi). Fonctionnement : les postes de coulée (un
+  // par ligne de la Façonneuse), le four et le stockage de l'Entrepôt ; un onglet par poste : la ligne nourrie, le métal, le
+  // moule (Jonathan, 17/12 : « chaque ligne doit pouvoir choisir son moule de sortie ») et « Couler » ; l'onglet Moules :
+  // chaque moule, s'il est au colon, les pièces qu'il sert sans perte et d'où il vient. Le minerai est pris à l'Entrepôt,
+  // les coulées et les déchets y vont.
+  import { agir, jeu, nomObjet } from '../../lib/base.svelte';
+  import { resteCommande } from '../../lib/batiments';
+  import { ligneSauvee, nbPostesFonderie, nomPieces } from '../../lib/faconneuse';
+  import { duree, nombre, remplir } from '../../lib/format';
+  import textes from '../../textes/fr.json';
+  import type { VueBase } from '../../types/VueBase';
+  import Panneau from './circuit/Panneau.svelte';
+
+  let {
+    vue,
+    partie,
+    ouvrir = () => {},
+  }: { vue: VueBase; partie: 'fonction' | 'moules' | number; ouvrir?: (o: string) => void } = $props();
+
+  const t = textes.jeu.fonderie;
+  const catalogue = jeu.catalogue!;
+  const f = catalogue.production.fonderie;
+  const MOULES = catalogue.faconneuse_lignes.moule;
+  const metaux: Record<string, string> = textes.jeu.faconneuse.metaux;
+  const origines: Record<string, string> = t.origines;
+
+  /** Un poste par ligne de la Façonneuse ; sans Façonneuse, un seul (lingots pour la Métropole et les niveaux). */
+  const postes = $derived(Array.from({ length: nbPostesFonderie(vue) }, (_, i) => i));
+
+  const possede = (m: string) => m === 'lingot' || (vue.etat.entrepot[`moule_${m}`] ?? 0) >= 1;
+  const nomMoule = (m: string) => MOULES.find((x) => x.id === m)?.nom ?? m;
+  /** Le moule du poste (comme `faconneuse::moule_poste`). */
+  function moulePoste(i: number): string {
+    const choisi = vue.etat.moules_postes?.[i];
+    return choisi || ligneSauvee(vue, i)?.montage.moule || 'lingot';
+  }
+  /** Le métal du poste : celui choisi ici, sinon celui du produit de la ligne, sinon le fer. */
+  let metauxVus = $state<Record<number, string>>({});
+  const metalPoste = (i: number) => metauxVus[i] ?? ligneSauvee(vue, i)?.montage.metal ?? 'fer';
+  const coulee = (moule: string, metal: string) => (moule === 'lingot' ? `lingot_${metal}` : `coulee_${moule}_${metal}`);
+  const minerai = (metal: string) => f.recette.find((r) => r.sortie === `lingot_${metal}`)?.entree ?? 'ferrite';
+  const stock = (objet: string) => vue.etat.entrepot[objet] ?? 0;
+
+  const machine = $derived(vue.bilan.machines.fonderie);
+  /** Le minerai fondu par heure au niveau du bâtiment. */
+  const fonteH = $derived(machine?.capacite_h ?? f.base_kg_h);
+  const tempsCoulee = $derived(fonteH > 0 ? (f.minerai_par_lingot / fonteH) * 3600 : 0);
+  const kgCoulee = $derived(catalogue.faconneuse_lignes.cubes_coulee);
+  const reste = $derived(resteCommande(vue, 'fonderie'));
+  /** La coulée en cours ; une commande finie (plus rien à couler) n'en est plus une. */
+  const enCours = $derived(
+    vue.etat.fonderie?.recette && !(vue.etat.fonderie.quantite && reste <= 1e-9) ? vue.etat.fonderie.recette : null,
+  );
+
+  // L'onglet d'un poste.
+  let voulu = $state(12);
+  const poste = $derived(typeof partie === 'number' ? partie : null);
+  const ligne = $derived(poste === null ? null : ligneSauvee(vue, poste));
+  const moule = $derived(poste === null ? 'lingot' : moulePoste(poste));
+  const metal = $derived(poste === null ? 'fer' : metalPoste(poste));
+  const maxi = $derived(Math.floor(stock(minerai(metal)) / f.minerai_par_lingot + 1e-9));
+  const n = $derived(Math.max(0, Math.min(maxi, Math.floor(voulu || 0))));
+
+  function choisirMoule(m: string) {
+    if (poste === null || !possede(m) || m === moule) return;
+    void agir({ type: 'choisir_moule_poste', poste, moule: m }, remplir(t.moule_choisi, { n: poste + 1, moule: nomMoule(m) }));
+  }
+  function couler() {
+    if (n <= 0) return;
+    void agir(
+      { type: 'choisir_recette', batiment: 'fonderie', recette: coulee(moule, metal), quantite: n },
+      remplir(t.lance, { n, nom: nomObjet(coulee(moule, metal)).toLowerCase() }),
+    );
+  }
+  function arreter() {
+    void agir({ type: 'choisir_recette', batiment: 'fonderie' }, t.arrete);
+  }
+</script>
+
+{#if partie === 'fonction'}
+  <Panneau titre={t.postes} droite={t.postes_note}>
+    <div class="rangees">
+      {#each postes as i (i)}
+        {@const l = ligneSauvee(vue, i)}
+        {@const m = moulePoste(i)}
+        {@const c = coulee(m, metalPoste(i))}
+        <button class="rangee" onclick={() => ouvrir(`poste_${i}`)}>
+          <span class="num">{remplir(t.poste, { n: i + 1 })}</span>
+          <span class="quoi">
+            <b>{remplir(t.moule_metal, { moule: nomMoule(m).toLowerCase(), metal: metaux[metalPoste(i)] ?? metalPoste(i) })}</b>
+            <small>{l ? remplir(t.pour_ligne, { n: i + 1, pieces: nomPieces(catalogue, l.montage.piece).toLowerCase() }) : t.sans_ligne}</small>
+          </span>
+          <span class="stock"><b>{nombre(Math.floor(stock(c) + 1e-9))}</b> {t.en_stock}</span>
+          <span class="badge" class:vert={enCours === c} class:orange={!possede(m)}>
+            {enCours === c ? t.coule : possede(m) ? t.pret : t.moule_manquant}
+          </span>
+          <span class="ouvrir">{t.ouvrir}</span>
+        </button>
+      {/each}
+    </div>
+  </Panneau>
+  <div class="deux">
+    <Panneau titre={t.four} droite={t.four_note}>
+      <dl class="four">
+        <dt>{t.une_coulee}</dt>
+        <dd><b>{remplir(t.cubes, { n: kgCoulee })}</b><small>{t.cube_kg}</small></dd>
+        <dt>{t.prend}</dt>
+        <dd>
+          <b>{remplir(t.kg_minerai, { kg: nombre(f.minerai_par_lingot) })}</b>
+          <small>{remplir(t.par_kg, { n: nombre(f.minerai_par_lingot / kgCoulee, 1) })}</small>
+        </dd>
+        <dt>{t.laisse}</dt>
+        <dd>
+          <b>{remplir(t.kg_dechets, { kg: nombre(f.dechets_par_lingot, 1) })}</b>
+          <small>{remplir(t.dechets_par_kg, { n: nombre(f.dechets_par_lingot / kgCoulee, 1) })}</small>
+        </dd>
+        <dt>{t.temps}</dt>
+        <dd>
+          <b>{duree(tempsCoulee)}</b>
+          <small>{remplir(t.fonte, { kg: nombre(fonteH), pct: nombre(f.par_niveau * 100) })}</small>
+        </dd>
+      </dl>
+    </Panneau>
+    <Panneau titre={t.stockage} droite={t.entrepot}>
+      <ul class="stocks">
+        {#each [...new Set(f.recette.map((r) => r.entree))] as o (o)}
+          <li><span>{nomObjet(o)}</span><b>{nombre(stock(o))}</b></li>
+        {/each}
+        {#each f.recette as r (r.id)}
+          {#if !r.moule || stock(r.sortie) >= 1}<li><span>{nomObjet(r.sortie)}</span><b>{nombre(Math.floor(stock(r.sortie) + 1e-9))}</b></li>{/if}
+        {/each}
+        <li><span>{nomObjet(f.dechets)}</span><b>{nombre(stock(f.dechets))}</b></li>
+      </ul>
+      <p class="note">{t.stockage_note}</p>
+    </Panneau>
+  </div>
+{:else if partie === 'moules'}
+  <Panneau titre={t.moules} droite={remplir(t.moules_compte, { n: MOULES.filter((m) => possede(m.id)).length, total: MOULES.length })}>
+    <div class="moules">
+      {#each MOULES as m (m.id)}
+        {@const sans = catalogue.faconneuse_lignes.piece.filter((p) => p.moule === m.id)}
+        <article class="moule" class:a-toi={possede(m.id)}>
+          <span class="badge" class:vert={possede(m.id)}>{possede(m.id) ? t.possede : t.pas_a_toi}</span>
+          <h3>{m.nom}</h3>
+          <small>{m.dims}</small>
+          <p><b>{t.sans_perte}</b> {sans.length ? sans.map((p) => p.nom.toLowerCase()).join(', ') : t.aucune}</p>
+          <p class="origine">{origines[m.id] ?? ''}</p>
+        </article>
+      {/each}
+    </div>
+    <p class="note">{t.moules_note}</p>
+  </Panneau>
+{:else if poste !== null}
+  <Panneau
+    titre={remplir(t.poste_titre, { n: poste + 1 })}
+    droite={remplir(t.nourrit, { n: poste + 1 })}
+    badge={enCours === coulee(moule, metal) ? t.coule : possede(moule) ? t.pret : t.moule_manquant}
+    ton={enCours === coulee(moule, metal) ? 'vert' : possede(moule) ? 'neutre' : 'orange'}
+  >
+    <div class="poste">
+      <div class="col">
+        <span class="k">{remplir(t.ligne_de, { n: poste + 1 })}</span>
+        <b>{ligne ? nomPieces(catalogue, ligne.montage.piece) : t.sans_ligne_court}</b>
+      </div>
+      <div class="col">
+        <span class="k">{t.metal}</span>
+        <div class="choix">
+          {#each Object.keys(metaux) as x (x)}
+            <button class="opt" aria-pressed={metal === x} onclick={() => (metauxVus[poste] = x)}>{metaux[x]}</button>
+          {/each}
+        </div>
+        <small>{remplir(t.fondu_depuis, { minerai: nomObjet(minerai(metal)).toLowerCase() })}</small>
+      </div>
+      <div class="col large">
+        <span class="k">{t.moule}</span>
+        <div class="choix" role="radiogroup" aria-label={t.moule}>
+          {#each MOULES as m (m.id)}
+            <button
+              class="opt moule-opt"
+              role="radio"
+              aria-checked={moule === m.id}
+              class:manque={!possede(m.id)}
+              disabled={jeu.occupe || !possede(m.id)}
+              title={m.role}
+              onclick={() => choisirMoule(m.id)}
+            >
+              {m.nom}<small>{possede(m.id) ? (ligne && catalogue.faconneuse_lignes.piece.find((p) => p.id === ligne.montage.piece)?.moule === m.id ? t.sans_perte_court : '') : t.pas_a_toi}</small>
+            </button>
+          {/each}
+        </div>
+        {#if ligne && ligne.montage.moule !== moule}
+          <small class="wa">{remplir(t.ligne_autre_moule, { n: poste + 1, ancien: nomMoule(ligne.montage.moule).toLowerCase(), moule: nomMoule(moule).toLowerCase() })}</small>
+        {:else}
+          <small>{t.moule_aide}</small>
+        {/if}
+      </div>
+    </div>
+    <div class="prod">
+      {#if enCours !== null}
+        <p class="en-cours">
+          <b>{remplir(t.en_cours, { nom: nomObjet(enCours).toLowerCase() })}</b>
+          · {vue.etat.fonderie.quantite ? remplir(t.reste, { n: nombre(Math.ceil(reste - 1e-9)) }) : ''}
+        </p>
+        <button class="btn sm ghost" disabled={jeu.occupe} onclick={arreter}>{t.arreter}</button>
+      {:else}
+        <div class="qte">
+          <span class="k">{t.a_faire}</span>
+          <button class="pas" aria-label={t.moins} onclick={() => (voulu = Math.max(0, n - 1))}>−</button>
+          <b>{n}</b>
+          <button class="pas" aria-label={t.plus} onclick={() => (voulu = Math.min(maxi, n + 1))}>+</button>
+          <button class="pas max" onclick={() => (voulu = maxi)}>{t.max}</button>
+        </div>
+        {#if n > 0}
+          <div class="res">
+            <div>
+              <span class="k">{t.resultat}</span>
+              <b>{remplir(t.resultat_v, { n, metal: metaux[metal] ?? metal, dechets: nombre(n * f.dechets_par_lingot, 1) })}</b>
+            </div>
+            <div><span class="k">{t.duree}</span><b>{duree(n * tempsCoulee)}</b></div>
+            <div><span class="k">{t.prend}</span><b>{remplir(t.prend_v, { kg: nombre(n * f.minerai_par_lingot), minerai: nomObjet(minerai(metal)).toLowerCase() })}</b></div>
+          </div>
+        {:else}
+          <p class="note wa">{remplir(t.pas_de_minerai, { kg: nombre(f.minerai_par_lingot), minerai: nomObjet(minerai(metal)).toLowerCase() })}</p>
+        {/if}
+        <button class="btn plein" disabled={jeu.occupe || n <= 0 || !possede(moule)} onclick={couler}>{t.couler}</button>
+      {/if}
+    </div>
+  </Panneau>
+{/if}
+
+<style>
+  .rangees {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .rangee {
+    display: grid;
+    grid-template-columns: 90px minmax(0, 1fr) auto auto auto;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 14px;
+    text-align: left;
+    color: inherit;
+    background: rgba(4, 10, 22, 0.6);
+    border: 1px solid rgba(120, 190, 255, 0.16);
+    cursor: pointer;
+  }
+  .rangee:hover {
+    border-color: rgba(67, 209, 255, 0.5);
+  }
+  .num,
+  .k,
+  dt {
+    font: 600 11px var(--titre);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #8fa6c2;
+  }
+  .quoi {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  b {
+    color: #e8f3ff;
+  }
+  small,
+  .stock,
+  .note {
+    color: #8fa6c2;
+    font-size: 12px;
+  }
+  .note {
+    margin: 10px 0 0;
+    font-size: 13px;
+  }
+  .wa,
+  .note.wa {
+    color: #ffb547;
+  }
+  .badge {
+    padding: 2px 8px;
+    font: 600 10px var(--titre);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #8fb0d3;
+    border: 1px solid rgba(143, 176, 211, 0.4);
+  }
+  .badge.vert {
+    color: #5fe0a0;
+    border-color: rgba(95, 224, 160, 0.5);
+  }
+  .badge.orange {
+    color: #ffb547;
+    border-color: rgba(255, 181, 71, 0.5);
+  }
+  .ouvrir {
+    color: #43d1ff;
+    font-size: 12px;
+  }
+  .deux {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .four {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 4px;
+    margin: 0;
+  }
+  .four dd {
+    display: flex;
+    flex-direction: column;
+    margin: 0 0 8px;
+  }
+  .stocks {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .stocks li {
+    display: flex;
+    justify-content: space-between;
+    padding: 5px 0;
+    border-bottom: 1px solid rgba(120, 190, 255, 0.08);
+    font-size: 13px;
+    color: #cfe6f5;
+  }
+  .moules {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .moule {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px;
+    background: rgba(4, 10, 22, 0.6);
+    border: 1px solid rgba(120, 190, 255, 0.16);
+    font-size: 12px;
+    color: #cfe6f5;
+  }
+  .moule.a-toi {
+    border-color: rgba(95, 224, 160, 0.4);
+  }
+  .moule h3 {
+    margin: 0;
+    font: 700 14px var(--titre);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #e8f3ff;
+  }
+  .moule p {
+    margin: 0;
+  }
+  .moule .badge {
+    align-self: flex-start;
+  }
+  .origine {
+    color: #8fa6c2;
+  }
+  .poste {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 0.9fr) minmax(0, 2fr);
+    gap: 18px;
+    margin-bottom: 14px;
+  }
+  .col {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .choix {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .opt {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 6px 12px;
+    font-size: 13px;
+    color: #cfe6f5;
+    background: rgba(4, 10, 22, 0.6);
+    border: 1px solid rgba(120, 190, 255, 0.22);
+    cursor: pointer;
+  }
+  .opt[aria-pressed='true'],
+  .opt[aria-checked='true'] {
+    border-color: #43d1ff;
+    color: #e8f3ff;
+    background: rgba(67, 209, 255, 0.12);
+  }
+  .opt.manque {
+    color: #6f86a3;
+    cursor: not-allowed;
+  }
+  .opt small {
+    font-size: 10px;
+    color: #5fe0a0;
+  }
+  .opt.manque small {
+    color: #ffb547;
+  }
+  .prod {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    border: 1px solid rgba(120, 190, 255, 0.16);
+    background: rgba(4, 10, 22, 0.6);
+  }
+  .qte {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .qte .k {
+    flex: 1;
+  }
+  .qte b {
+    min-width: 40px;
+    text-align: center;
+    font-size: 17px;
+  }
+  .pas {
+    min-width: 32px;
+    height: 30px;
+    border: 1px solid rgba(120, 190, 255, 0.3);
+    background: rgba(8, 18, 34, 0.8);
+    color: #e8f3ff;
+    cursor: pointer;
+  }
+  .pas.max {
+    padding: 0 10px;
+  }
+  .res {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .res div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .en-cours {
+    margin: 0;
+    color: #5fe0a0;
+  }
+</style>

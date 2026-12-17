@@ -16,6 +16,7 @@
   import { echeance } from './institutions';
   import type { VueBase } from '../../types/VueBase';
   import Atelier from './Atelier.svelte';
+  import Fonderie from './Fonderie.svelte';
   import Bloc from './Bloc.svelte';
   import Cases from './Cases.svelte';
   import Chargement from './Chargement.svelte';
@@ -32,7 +33,7 @@
   import Inventaire from './Inventaire.svelte';
   import Lignes from './Lignes.svelte';
   import LigneFaconneuse from './LigneFaconneuse.svelte';
-  import { nbLignesFaconneuse } from '../../lib/faconneuse';
+  import { nbLignesFaconneuse, nbPostesFonderie } from '../../lib/faconneuse';
   import Maintenance from './Maintenance.svelte';
   import LignesChantier from './LignesChantier.svelte';
   import Operateurs from './Operateurs.svelte';
@@ -63,6 +64,8 @@
   } = $props();
   /** D917 : la sous-page d'une ligne (« ligne_0 »…), ou aucune. */
   const seule = $derived(onglet?.startsWith('ligne_') ? Number(onglet.slice(6)) : null);
+  /** D1148 : l'onglet d'un poste de coulée de la Fonderie (« poste_0 »…), ou aucun. */
+  const poste = $derived(onglet?.startsWith('poste_') ? Number(onglet.slice(6)) : null);
   /** D917 : le Fonctionnement résume les lignes, chacune a sa sous-page. */
   const resume = $derived(onglet === 'fonction' && !toutes && A_LIGNES.includes(portrait.id));
   const voir = (partie: string) => onglet === null || onglet === partie;
@@ -82,8 +85,9 @@
   );
   const machine = $derived(vue.bilan.machines[id]);
   /** D1142 (Lot 21, D1220) : la scène animée en tête du Fonctionnement, pour les bâtiments de la chaîne qui en ont une. */
-  const SCENES: Partial<Record<string, 'o' | 'sf' | 'sc'>> = { fonderie: 'o', faconneuse: 'sf', constructeur: 'sc' };
-  const scene = $derived(seule === null ? SCENES[id] : undefined);
+  // D1149 : l'Assembleuse et sa scène (cellule de trois bras), portée avec les autres (D1142).
+  const SCENES: Partial<Record<string, 'o' | 'sf' | 'sa' | 'sc'>> = { fonderie: 'o', faconneuse: 'sf', assembleuse: 'sa', constructeur: 'sc' };
+  const scene = $derived(seule === null && poste === null && onglet !== 'moules' ? SCENES[id] : undefined);
   /** D1144 : le moule et le métal de la coulée en cours à la Fonderie. */
   const coulee = $derived(jeu.catalogue!.production.fonderie.recette.find((r) => r.id === vue.etat.fonderie?.recette) ?? null);
   /** Le mot d'état, dans le titre de la partie État. */
@@ -132,7 +136,12 @@
         {:else if id === 'foreuse'}<Lignes {vue} />{:else if id === 'commandement'}<Operateurs {vue} />{:else}<Cases {vue} batiment={id} />{/if}
         <!-- D1124 : sans onglets (prise en main, téléphone), les lignes de la Façonneuse l'une sous l'autre (règle D869). -->
         {#if id === 'faconneuse' && !resume && seule === null}{#each Array.from({ length: nbLignesFaconneuse(vue.etat.batiments.faconneuse?.niveau ?? 0) }, (_, i) => i) as i (i)}<LigneFaconneuse {vue} seule={i} />{/each}{/if}
-        {#if id === 'fonderie' || id === 'faconneuse'}<Atelier {vue} batiment={id} />{/if}
+        {#if id === 'fonderie'}
+          <Fonderie {vue} partie="fonction" {ouvrir} />
+          {#if onglet === null}{#each Array.from({ length: nbPostesFonderie(vue) }, (_, i) => i) as i (i)}<Fonderie {vue} partie={i} />{/each}<Fonderie {vue} partie="moules" />{/if}
+        {/if}
+        <!-- D1149 : les anciens assemblages de la Façonneuse sont à l'Assembleuse. -->
+        {#if id === 'assembleuse'}<Atelier {vue} batiment={id} />{/if}
         {#if id === 'chantier' && !resume}<LignesChantier {vue} />{/if}
         {#if id === 'chantier'}<Maintenance {vue} />{/if}
         <!-- D994 : la recherche en cours se réalise au Chantier. -->
@@ -167,13 +176,59 @@
         {#if id === 'foreuse'}<Lignes {vue} {seule} />{:else if id === 'raffinerie'}<Raffinage {vue} {seule} />{:else if id === 'chantier'}<LignesChantier {vue} {seule} />{:else if id === 'faconneuse'}<LigneFaconneuse {vue} {seule} />{/if}
       </div>
     {/if}
+    {#if id === 'fonderie' && poste !== null}<div class="seule sous-parties"><Fonderie {vue} partie={poste} /></div>{/if}
+    {#if id === 'fonderie' && onglet === 'moules'}<div class="seule sous-parties"><Fonderie {vue} partie="moules" /></div>{/if}
     {#if stockage && voir('stockage')}{@render partie(t.stockage, STOCKAGE, stock, poidsStockage)}{/if}
   {/if}
 
   {#if voir('niveau')}{@render partie(t.technique, TECHNIQUE, technique, undefined, true)}{/if}
+  <!-- D1148 (maquette de l'atelier) : à la Façonneuse, les lignes que débloque chaque niveau. -->
+  {#if id === 'faconneuse' && onglet === 'niveau'}
+    {@const niveau = vue.etat.batiments.faconneuse?.niveau ?? 0}
+    <div class="seule">
+      <p class="lignes-niveaux-t">{t.lignes_par_niveau}</p>
+      <div class="lignes-niveaux">
+        {#each Array.from({ length: 11 }, (_, i) => i) as i (i)}
+          <span class:ouverte={nbLignesFaconneuse(niveau) > i}>
+            <b>{remplir(t.ligne_n, { n: i + 1 })}</b>{i === 0 ? t.a_la_construction : remplir(t.au_niveau, { n: i * 10 })}
+          </span>
+        {/each}
+      </div>
+    </div>
+  {/if}
 </div>
 
 <style>
+  .lignes-niveaux-t {
+    margin: 12px 0 8px;
+    color: #8fa6c2;
+    font-size: 13px;
+  }
+  .lignes-niveaux {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    max-width: 760px;
+  }
+  .lignes-niveaux span {
+    display: flex;
+    flex-direction: column;
+    padding: 8px 12px;
+    font-size: 12px;
+    color: #6f86a3;
+    border: 1px solid rgba(120, 190, 255, 0.12);
+    background: rgba(4, 10, 22, 0.6);
+  }
+  .lignes-niveaux span.ouverte {
+    color: #8fb0d3;
+    border-color: rgba(67, 209, 255, 0.45);
+  }
+  .lignes-niveaux b {
+    font: 600 11px var(--titre);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #cfe6f5;
+  }
   /* D1142 : l'encart orange « À définir » de la maquette d'ingénierie (.pb-etat.orange). */
   .a-definir {
     display: flex;

@@ -12,6 +12,11 @@ export function nbLignesFaconneuse(niveau: number): number {
   return Math.min(11, 1 + Math.floor(Math.max(0, niveau) / 10));
 }
 
+/** D1148 : les postes de coulée de la Fonderie, un par ligne de la Façonneuse ; sans Façonneuse, un seul. */
+export function nbPostesFonderie(vue: VueBase): number {
+  return vue.etat.installes.includes('faconneuse') ? nbLignesFaconneuse(vue.etat.batiments.faconneuse?.niveau ?? 0) : 1;
+}
+
 /** La ligne sauvegardée de rang `i`, ou rien. */
 export function ligneSauvee(vue: VueBase, i: number): LigneSauvee | null {
   return vue.etat.lignes_faconneuse?.[i] ?? null;

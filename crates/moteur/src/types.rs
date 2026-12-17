@@ -33,6 +33,9 @@ pub enum IdBatiment {
     Raffinerie,
     Fonderie,
     Faconneuse,
+    /// D1149 : le troisième maillon de la chaîne ; ses recettes (maquette de l'atelier) se font comme à un atelier, en
+    /// attendant le mini-jeu des bras.
+    Assembleuse,
     /// D1142 (Lot 21, D1220) : le dernier maillon de la chaîne (Fonderie › Façonneuse › Assembleuse › Constructeur) ; son
     /// mini-jeu n'est pas encore défini (Q-ING73) : il ne produit rien.
     Constructeur,
@@ -62,6 +65,7 @@ impl IdBatiment {
             IdBatiment::Raffinerie => "raffinerie",
             IdBatiment::Fonderie => "fonderie",
             IdBatiment::Faconneuse => "faconneuse",
+            IdBatiment::Assembleuse => "assembleuse",
             IdBatiment::Constructeur => "constructeur",
             IdBatiment::Chantier => "chantier",
             IdBatiment::AtelierVehicules => "atelier_vehicules",
@@ -72,7 +76,7 @@ impl IdBatiment {
         }
     }
 
-    pub const TOUS: [IdBatiment; 17] = [
+    pub const TOUS: [IdBatiment; 18] = [
         IdBatiment::Commandement,
         IdBatiment::Centrale,
         IdBatiment::TourDrones,
@@ -83,6 +87,7 @@ impl IdBatiment {
         IdBatiment::Raffinerie,
         IdBatiment::Fonderie,
         IdBatiment::Faconneuse,
+        IdBatiment::Assembleuse,
         IdBatiment::Constructeur,
         IdBatiment::Chantier,
         IdBatiment::AtelierVehicules,
@@ -109,6 +114,7 @@ impl<'de> Deserialize<'de> for IdBatiment {
             Raffinerie,
             Fonderie,
             Faconneuse,
+            Assembleuse,
             Constructeur,
             #[serde(alias = "atelier")]
             Chantier,
@@ -129,6 +135,7 @@ impl<'de> Deserialize<'de> for IdBatiment {
             Lu::Raffinerie => IdBatiment::Raffinerie,
             Lu::Fonderie => IdBatiment::Fonderie,
             Lu::Faconneuse => IdBatiment::Faconneuse,
+            Lu::Assembleuse => IdBatiment::Assembleuse,
             Lu::Constructeur => IdBatiment::Constructeur,
             Lu::Chantier => IdBatiment::Chantier,
             Lu::AtelierVehicules => IdBatiment::AtelierVehicules,

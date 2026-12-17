@@ -29,6 +29,8 @@ export const BATIMENTS: Record<IdBatiment, Dessin> = {
   chantier: { trace: 'M6 3h9l3 3v15H6z M9 10h6 M9 14h4', couleur: '#ff8fc8' },
   // D979 : l'Atelier des véhicules (une clé plate).
   // D983 : la Bourse des Traders (une courbe qui monte).
+  // D1149 : l'icône de l'Assembleuse de la maquette d'ingénierie (ICONES_B.a).
+  assembleuse: { trace: 'M3 21h18 M6 21v-5h12v5 M12 16v-6 M12 10 8 6 M8 6 5 8 M12 10h5v3', couleur: '#b6c3d2' },
   // D1142 : l'icône du Constructeur de la maquette d'ingénierie (ICONES_B.c).
   constructeur: { trace: 'M3 17h18 M5 17v-5h14v5 M8 12V9h8v3 M7 20a1.6 1.6 0 1 0 0-.1 M17 20a1.6 1.6 0 1 0 0-.1', couleur: '#b6c3d2' },
   bourse: { trace: 'M3 20h18M4 16l5-5 4 3 7-8M15 6h5v5', couleur: '#5be49b' },

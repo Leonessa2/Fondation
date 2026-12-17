@@ -52,16 +52,18 @@ vrac = true
 poids_kg = 1.0
 
 [[objet]]
+# D1148 (Jonathan, 17/12 : « ok pour 16 kg ») : un lingot est une coulée de la Fonderie, 16 cubes de 1 kg (Q-ING68) ; il se
+# compte à l'unité. Les coulées des autres moules (`coulee_disque_fer`…) reprennent cette fiche (D1144).
 id = "lingot_fer"
 categorie = "ressource"
-vrac = true
-poids_kg = 1.0
+vrac = false
+poids_kg = 16.0
 
 [[objet]]
 id = "lingot_cuivre"
 categorie = "ressource"
-vrac = true
-poids_kg = 1.0
+vrac = false
+poids_kg = 16.0
 
 [[objet]]
 id = "plaque"
@@ -748,6 +750,44 @@ id = "kit_constructeur"
 categorie = "kit"
 vrac = false
 poids_kg = 500.0
+
+# D1149 : l'Assembleuse, ses pièces intermédiaires (maquette de l'atelier, A_PIECES) et les machines qu'elle fabrique en plus
+# de celles des lignes. PROVISOIRE (Q-K233) : poids.
+[[objet]]
+id = "kit_assembleuse"
+categorie = "kit"
+vrac = false
+poids_kg = 500.0
+
+[[objet]]
+id = "circuit"
+categorie = "piece"
+vrac = false
+poids_kg = 0.5
+
+[[objet]]
+id = "faisceau"
+categorie = "piece"
+vrac = false
+poids_kg = 1.0
+
+[[objet]]
+id = "fixation"
+categorie = "piece"
+vrac = false
+poids_kg = 0.1
+
+[[objet]]
+id = "machine_bras"
+categorie = "ligne"
+vrac = false
+poids_kg = 60.0
+
+[[objet]]
+id = "matrice_formeuse"
+categorie = "ligne"
+vrac = false
+poids_kg = 10.0
 
 # D979 : l'Atelier des véhicules.
 [[objet]]

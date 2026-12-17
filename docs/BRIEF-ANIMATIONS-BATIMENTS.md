@@ -23,7 +23,7 @@ Les rôles ci-dessous sont ceux du jeu. Ce que montre chaque scène est **à pro
 | Bâtiment | Rôle dans le jeu | Statut |
 |---|---|---|
 | Commandement | Le cerveau de la base : Aide de camp et opérateurs donnent le CPU | à faire |
-| Centrale | Produit l'énergie (pompes → chaudière → turbine, GAMEPLAY-BATIMENTS.md) | maquette v9 (D1226) : une ligne au charbon, sombre, à valider |
+| Centrale | Produit l'énergie (pompes → chaudière → turbine, GAMEPLAY-BATIMENTS.md) | maquette v10 (D1227) : trois plans qui tournent (pompes, chaudière au charbon, turbines), à valider |
 | Tour de drones | Fabrique et loge les drones | à faire |
 | Entrepôt | Stocke tout, au poids | à faire |
 | Quai | Charge et décharge les vaisseaux | à faire |

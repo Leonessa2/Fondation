@@ -190,11 +190,13 @@ poids_kg = 300.0
 achat = 2400.0
 
 [fonderie]
-# Minerai fondu : base_kg_h × (1 + par_niveau × (n−1)) ; 2 kg de minerai → 1 kg de lingot + 0,1 kg de déchets.
+# Minerai fondu : base_kg_h × (1 + par_niveau × (n−1)) ; 2 kg de minerai → 1 kg de métal + 0,1 kg de déchets. D1148 : une
+# coulée (un lingot) fait 16 kg de métal : 32 kg de minerai, 1,6 kg de déchets (maquette de l'atelier). Le minerai est pris
+# à l'Entrepôt et les coulées y vont (maquette ; ce qu'on avait chargé dans la Fonderie passe d'abord).
 base_kg_h = 100.0
 par_niveau = 0.12
-minerai_par_lingot = 2.0
-dechets_par_lingot = 0.1
+minerai_par_lingot = 32.0
+dechets_par_lingot = 1.6
 dechets = "scories"
 
 [[fonderie.recette]]
@@ -208,96 +210,276 @@ entree = "cuprite"
 sortie = "lingot_cuivre"
 
 [faconneuse]
-# Assemblages : base_par_h × (1 + par_niveau × (n−1)).
+# Assemblages : base_par_h × (1 + par_niveau × (n−1)). D1124 : les pièces se font sur les lignes que le colon monte
+# (donnees/faconneuse.toml). D1149 : ses anciens assemblages (munitions, modules, Gen II) passent à l'Assembleuse.
 base_par_h = 20.0
 par_niveau = 0.10
+
+[assembleuse]
+# D1149 (Jonathan, 17/12 : « mets déjà les recettes de l'Assembleuse pour que je les teste ») : les produits de la maquette de
+# l'atelier (A_LISTE_P, liste validée D395, D396), assemblés comme un atelier (chargé, plan, nombre voulu) en attendant
+# le mini-jeu des bras. Une pièce de base, puis les pièces fixées dessus. PROVISOIRE (Q-K233) : quantités, lots, cadence ;
+# hors liste : la Poubelle (sans fin à la Façonneuse), la pompe bleue (commande de marque).
+base_par_h = 20.0
+par_niveau = 0.10
+# Notes reprises de l'ancienne section de la Façonneuse :
+# Assemblages : base_par_h × (1 + par_niveau × (n−1)).
 # D1126 (Jonathan, Q-K177 : « le système de température n'est pas encore créé, et ce ne sera que la Centrale qui
 # chauffera ») : plus de chauffe de la Façonneuse (D977 retirée).
-
 # D1124 : les plaques, les fils et les autres pièces se font sur les lignes que le colon monte (donnees/faconneuse.toml) ;
 # ne restent ici que les assemblages, en attendant l'Assembleuse (PROVISOIRE).
-
 # D862 (Jonathan, 09/12 : « les munitions seront fabriquées par les Workers ») : réservées à la ligue Worker. Les
 # munitions des bastions (munitions), et celles des tourelles selon leur famille. Quantités en kg par assemblage.
 # PROVISOIRE (Q-K114).
-[[faconneuse.recette]]
-id = "munitions"
-sortie = "munitions"
-quantite = 20.0
-ligue = "worker"
-entrees = [{ objet = "plaque", quantite = 1.0 }]
-
-[[faconneuse.recette]]
-id = "munitions_normale"
-sortie = "munitions_normale"
-quantite = 10.0
-ligue = "worker"
-entrees = [{ objet = "plaque", quantite = 1.0 }]
-
-[[faconneuse.recette]]
-id = "munitions_siege"
-sortie = "munitions_siege"
-quantite = 10.0
-ligue = "worker"
-entrees = [{ objet = "plaque", quantite = 2.0 }]
-
-[[faconneuse.recette]]
-id = "munitions_percante"
-sortie = "munitions_percante"
-quantite = 10.0
-ligue = "worker"
-entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "fil", quantite = 2.0 }]
-
-[[faconneuse.recette]]
-id = "munitions_magique"
-sortie = "munitions_magique"
-quantite = 10.0
-ligue = "worker"
-entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "fil", quantite = 1.0 }]
-
 # D972 : les munitions des deux nouvelles familles. PROVISOIRE (Q-K172).
-[[faconneuse.recette]]
-id = "munitions_chaos"
-sortie = "munitions_chaos"
-quantite = 10.0
-ligue = "worker"
-entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "fil", quantite = 2.0 }]
-
-[[faconneuse.recette]]
-id = "munitions_heros"
-sortie = "munitions_heros"
-quantite = 10.0
-ligue = "worker"
-entrees = [{ objet = "plaque", quantite = 3.0 }, { objet = "fil", quantite = 2.0 }]
-
 # D943 (Jonathan, Q-K145, Q-K139 : « un module acheté aux Workers ») : les modules de ligne, fabriqués par la ligue
 # Worker à la Façonneuse et revendus au Comptoir. Le module de vidage se pose dans une ligne de l'Excavation et la vide
 # dans l'Entrepôt quand son stockage atteint vidage_pct ; le module de ravitaillement se pose dans une ligne de la
 # Centrale et remplit le stock de combustible de la Centrale depuis l'Entrepôt sous un seuil réglable (en % de sa
 # capacité, seuil_pct par défaut), jusqu'à pleine capacité ou d'une quantité fixe. Chacun occupe cpu CPU. PROVISOIRE
 # (Q-K154) : recettes, CPU par défaut, seuil.
-[[faconneuse.recette]]
-id = "module_vidage"
-sortie = "module_vidage"
-quantite = 1.0
-ligue = "worker"
-entrees = [{ objet = "plaque", quantite = 4.0 }, { objet = "fil", quantite = 2.0 }]
-
-[[faconneuse.recette]]
-id = "module_ravitaillement"
-sortie = "module_ravitaillement"
-quantite = 1.0
-ligue = "worker"
-entrees = [{ objet = "plaque", quantite = 4.0 }, { objet = "fil", quantite = 3.0 }]
-
 # D943 (Jonathan, Q-K135 : « le plan est un consommable, on ne peut en produire qu'un par plan ; plaques + fil +
 # 3 Gen I ») : chaque équipement qui a une Gen I et une Gen II a son plan (« plan_<équipement> »), vendu en Métropole
 # aux Workers par la compagnie de sa Gen I (prix_pct du prix de la Gen I) ; à la Façonneuse (ligue Worker), un plan,
 # gen1 Gen I, des plaques et du fil donnent une Gen II. PROVISOIRE (Q-K154) : quantités et prix.
-[faconneuse.plans]
+
+# Pièces intermédiaires
+[[assembleuse.recette]]
+id = "circuit"
+sortie = "circuit"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "cable_b", quantite = 2.0 }, { objet = "vis", quantite = 2.0 }]
+
+[[assembleuse.recette]]
+id = "faisceau"
+sortie = "faisceau"
+quantite = 1.0
+entrees = [{ objet = "rouleau_b", quantite = 1.0 }, { objet = "rouleau_r", quantite = 1.0 }, { objet = "croisillon", quantite = 1.0 }]
+
+[[assembleuse.recette]]
+id = "fixation"
+sortie = "fixation"
+quantite = 1.0
+entrees = [{ objet = "ecrou", quantite = 1.0 }, { objet = "vis", quantite = 1.0 }]
+
+# Munitions
+[[assembleuse.recette]]
+id = "munitions"
+sortie = "munitions"
+quantite = 20.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "vis", quantite = 2.0 }]
+
+[[assembleuse.recette]]
+id = "munitions_normale"
+sortie = "munitions_normale"
+quantite = 10.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "vis", quantite = 2.0 }]
+
+[[assembleuse.recette]]
+id = "munitions_siege"
+sortie = "munitions_siege"
+quantite = 10.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "poutre", quantite = 1.0 }]
+
+[[assembleuse.recette]]
+id = "munitions_percante"
+sortie = "munitions_percante"
+quantite = 10.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "barre", quantite = 1.0 }, { objet = "fil", quantite = 2.0 }]
+
+[[assembleuse.recette]]
+id = "munitions_magique"
+sortie = "munitions_magique"
+quantite = 10.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }]
+
+[[assembleuse.recette]]
+id = "munitions_chaos"
+sortie = "munitions_chaos"
+quantite = 10.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "demi", quantite = 2.0 }, { objet = "croisillon", quantite = 1.0 }]
+
+[[assembleuse.recette]]
+id = "munitions_heros"
+sortie = "munitions_heros"
+quantite = 10.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "disque_j", quantite = 1.0 }]
+
+# Modules de ligne
+[[assembleuse.recette]]
+id = "module_vidage"
+sortie = "module_vidage"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 3.0 }, { objet = "engrenage", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "vis", quantite = 4.0 }]
+
+[[assembleuse.recette]]
+id = "module_ravitaillement"
+sortie = "module_ravitaillement"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 3.0 }, { objet = "helice", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "vis", quantite = 4.0 }]
+
+# Équipements Gen I
+[[assembleuse.recette]]
+id = "pompe_1"
+sortie = "pompe_1"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "helice", quantite = 1.0 }, { objet = "engrenage", quantite = 1.0 }, { objet = "cable_r", quantite = 2.0 }, { objet = "fixation", quantite = 2.0 }]
+
+[[assembleuse.recette]]
+id = "chaudiere_1"
+sortie = "chaudiere_1"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 4.0 }, { objet = "poutre", quantite = 2.0 }, { objet = "cable_r", quantite = 2.0 }, { objet = "vis", quantite = 6.0 }]
+
+[[assembleuse.recette]]
+id = "turbine_1"
+sortie = "turbine_1"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "helice", quantite = 3.0 }, { objet = "barre", quantite = 1.0 }, { objet = "rouleau_r", quantite = 2.0 }, { objet = "fixation", quantite = 2.0 }]
+
+# Train
+[[assembleuse.recette]]
+id = "moteur_rail"
+sortie = "moteur_rail"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 6.0 }, { objet = "engrenage", quantite = 4.0 }, { objet = "rouleau_r", quantite = 2.0 }, { objet = "circuit", quantite = 2.0 }, { objet = "fixation", quantite = 4.0 }]
+
+[[assembleuse.recette]]
+id = "wagon"
+sortie = "wagon"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 12.0 }, { objet = "poutre", quantite = 4.0 }, { objet = "disque", quantite = 4.0 }, { objet = "fixation", quantite = 4.0 }]
+
+# Raiders
+[[assembleuse.recette]]
+id = "missile_assaut_1"
+sortie = "missile_assaut_1"
+quantite = 1.0
+entrees = [{ objet = "plaque_r", quantite = 1.0 }, { objet = "demi", quantite = 2.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "carburant", quantite = 10.0 }]
+
+[[assembleuse.recette]]
+id = "missile_assaut_2"
+sortie = "missile_assaut_2"
+quantite = 1.0
+entrees = [{ objet = "missile_assaut_1", quantite = 1.0 }, { objet = "plaque_r", quantite = 1.0 }, { objet = "circuit", quantite = 2.0 }]
+
+[[assembleuse.recette]]
+id = "contremesure_1"
+sortie = "contremesure_1"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "cable_r", quantite = 1.0 }]
+
+[[assembleuse.recette]]
+id = "contremesure_2"
+sortie = "contremesure_2"
+quantite = 1.0
+entrees = [{ objet = "contremesure_1", quantite = 1.0 }, { objet = "plaque", quantite = 1.0 }, { objet = "circuit", quantite = 2.0 }]
+
+# Machines des lignes
+[[assembleuse.recette]]
+id = "machine_tapis"
+sortie = "machine_tapis"
+quantite = 4.0
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "barre", quantite = 2.0 }, { objet = "disque", quantite = 2.0 }, { objet = "vis", quantite = 4.0 }]
+
+[[assembleuse.recette]]
+id = "machine_aiguilleur"
+sortie = "machine_aiguilleur"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "engrenage", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }]
+
+[[assembleuse.recette]]
+id = "machine_coupeuse"
+sortie = "machine_coupeuse"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "engrenage", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "vis", quantite = 4.0 }]
+
+[[assembleuse.recette]]
+id = "machine_formeuse"
+sortie = "machine_formeuse"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 3.0 }, { objet = "poutre", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "fixation", quantite = 2.0 }]
+
+[[assembleuse.recette]]
+id = "matrice_formeuse"
+sortie = "matrice_formeuse"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "barre", quantite = 2.0 }]
+
+[[assembleuse.recette]]
+id = "machine_presse"
+sortie = "machine_presse"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 4.0 }, { objet = "poutre", quantite = 2.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "fixation", quantite = 4.0 }]
+
+[[assembleuse.recette]]
+id = "machine_tourneuse"
+sortie = "machine_tourneuse"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "disque", quantite = 1.0 }, { objet = "engrenage", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }]
+
+[[assembleuse.recette]]
+id = "machine_empileuse"
+sortie = "machine_empileuse"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "barre", quantite = 2.0 }, { objet = "croisillon", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }]
+
+[[assembleuse.recette]]
+id = "machine_peintre"
+sortie = "machine_peintre"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "helice", quantite = 1.0 }, { objet = "cable_b", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }]
+
+[[assembleuse.recette]]
+id = "machine_pompe"
+sortie = "machine_pompe"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "helice", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }]
+
+[[assembleuse.recette]]
+id = "machine_bras"
+sortie = "machine_bras"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "barre", quantite = 2.0 }, { objet = "faisceau", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "vis", quantite = 4.0 }]
+
+# Moules de la Fonderie
+[[assembleuse.recette]]
+id = "moule_disque"
+sortie = "moule_disque"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "disque", quantite = 1.0 }, { objet = "fixation", quantite = 2.0 }]
+
+[[assembleuse.recette]]
+id = "moule_carre"
+sortie = "moule_carre"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "ecrou", quantite = 1.0 }, { objet = "fixation", quantite = 2.0 }]
+
+[[assembleuse.recette]]
+id = "moule_etoile"
+sortie = "moule_etoile"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "croisillon", quantite = 1.0 }, { objet = "fixation", quantite = 2.0 }]
+
+[[assembleuse.recette]]
+id = "moule_moulin"
+sortie = "moule_moulin"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "helice", quantite = 1.0 }, { objet = "fixation", quantite = 2.0 }]
+
+# D943 : à l'Assembleuse (ligue Worker), un plan, gen1 Gen I, des plaques et des faisceaux donnent une Gen II (D1149 : la
+# maquette remplace les fils par un faisceau électrique). PROVISOIRE (Q-K154).
+[assembleuse.plans]
 gen1 = 3.0
 plaques = 2.0
-fil = 2.0
+faisceaux = 1.0
 prix_pct = 50.0
 
 [modules_ligne]

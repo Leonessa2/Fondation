@@ -533,3 +533,39 @@ dans la même ambiance sombre que l'Excavation.
 - Aucune jauge ni aucun chiffre : la température reste à imaginer ensemble (D995). Boucle de 12 s vérifiée en pixels,
   préparation du rendu 1,9 s.
 - À valider : Q-ANI10 (une scène par combustible ?), Q-ANI11 (montrer autant de lignes que le joueur en a posé ?).
+
+**D1227 · 16/12/2026 · Centrale en trois plans qui tournent, dystopiques et monumentaux** (Jonathan : « non ça va pas pour
+la centrale, on va faire une rotation entre 3 petites scènes […] dystopique, épique, futuriste, usée et vieillie par des
+années d'utilisation, qu'on ressente de la puissance et qu'on soit impressionné ») — maquette animations-batiments v10,
+version 1797450694-ccf0. Remplace la ligne unique de D1226.
+- **Rotation** : trois plans de 8 s, séparés par un passage au noir ; la boucle dure 24 s. Même angle de caméra (D1206) ;
+  chaque plan avance lentement vers la machine, celui des turbines tremble.
+- **Plan 1, les pompes de la nappe** : une batterie de groupes qui continue hors du cadre ; dans chaque groupe, trois pompes
+  à piston plongeur sur un pont au-dessus d'un puits, un vilebrequin, un volant et un moteur. L'eau noire ondule au fond,
+  l'eau refoulée file dans des sections vitrées.
+- **Plan 2, la chaudière au charbon** : mur de tôles et de tubes, ballon de vapeur et soupapes qui crachent. La gueule du
+  foyer est ouverte sur le feu. Un convoyeur verse le charbon en pluie dans la trémie, et la grille à chaîne l'emmène dans
+  le feu. La pompe alimentaire aspire l'eau sous le sol et la refoule dans le ballon. Des braises jaillissent du foyer.
+- **Plan 3, les turbines** : groupe turbo-alternateur sur sa table de béton ; les aubes filent sous les vitres de contrôle.
+  Les barres de sortie montent vers le poste, et leurs traversées usées crachent des arcs.
+- Échelle : 1 u ≈ 3 m. Les garde-corps, les échelles et les portes donnent la taille humaine.
+- Chaque plan a son propre rendu, préparé après le précédent. Le premier s'affiche en 2,8 s ; les trois sont prêts en
+  13 s environ, avant d'être nécessaires. Les raccords passent par le noir (vérifié en pixels).
+- À valider : Q-ANI10 (une scène par combustible ?). Q-ANI12 : Jonathan parle de GW, alors que les règles comptent la
+  puissance en MW ; l'image n'affiche aucun chiffre.
+
+**D1228 · 17/12/2026 · Fonderie : toutes les formes de shapez2 en moules** (Jonathan : « il manque des moules à la fonderie,
+j'avais dit toutes les shapes de shapez2 ») — maquette v49 :
+- Trois moules de plus, les formes du mode hexagonal de shapez2 : **Hexagone**, **Fleur** (8 pétales) et **Pignon** (8 dents ;
+  nommé ainsi pour ne pas se confondre avec le produit « engrenages », qui sort de l'étoile). Lettres H, F, G dans les codes.
+- Ils restent en 8 secteurs sur deux étages, soit 16 cubes (D387), pas en 6 parties comme dans shapez2.
+- La Fonderie compte maintenant 8 moules (lingot, disque, carré, étoile, moulin, hexagone, fleur, pignon). Les trois nouveaux
+  se trouvent dans les épaves et se fabriquent à l'Assembleuse (Q-ING70) ; le Worker équipé les a.
+- Aucune pièce ne sort encore sans perte de ces trois moules : à décider (Q-ING75). Dans shapez2, le moulin s'appelle
+  aujourd'hui « losange » (même lettre W) : voir D1229.
+- Vignettes, scène 3D du poste de coulée et hologramme du moule à jour. Le jeu (D1144) n'a encore que les cinq premiers.
+
+**D1229 · 17/12/2026 · Le moule Moulin devient Losange** (Jonathan, réponse à Q-ING76 : « Passer à Losange ») — maquette v49.1 :
+le moule s'appelle **Losange** (8 pointes × 2), comme la forme W de shapez2 aujourd'hui ; l'objet « Moule losange », les textes
+d'origine et le produit hélices suivent. La forme dessinée ne change pas. L'identifiant interne reste `moulin` (sauvegardes,
+jeu D1144) ; le Code pourra renommer l'affichage de la même façon.

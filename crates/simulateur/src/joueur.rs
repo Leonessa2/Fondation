@@ -544,22 +544,7 @@ fn logistique(j: &mut Tentatives, etat: &mut EtatBase, t: i64, confort: bool) {
             };
             j.essai(etat, &recette, t, false);
         }
-        let q = etat
-            .stock("ferrite")
-            .floor()
-            .min(stockage::place_kg(d, etat, IdBatiment::Fonderie).floor());
-        if q >= 1.0 {
-            j.essai(
-                etat,
-                &Action::Charger {
-                    batiment: IdBatiment::Fonderie,
-                    objet: "ferrite".into(),
-                    quantite: q,
-                },
-                t,
-                false,
-            );
-        }
+        // D1148 : la Fonderie prend la ferrite à l'Entrepôt ; rien à charger.
     }
     // Vente : tout ce que Sellr rachète, sauf ce qui sert à la base.
     let b = bilan::calculer_avec(d, etat);
@@ -569,10 +554,12 @@ fn logistique(j: &mut Tentatives, etat: &mut EtatBase, t: i64, confort: bool) {
         match objet {
             "plaque" | "fil" | "lingot_fer" => {
                 let besoin = besoin_materiau(d, etat, objet);
+                // D1148 : un lingot pèse 16 kg ; en garder 2 d'avance, comme 20 plaques.
+                let avance = if objet == "lingot_fer" { 2.0 } else { 20.0 };
                 if deborde {
                     besoin
                 } else {
-                    besoin * 2.0 + 20.0
+                    besoin * 2.0 + avance
                 }
             }
             // La ferraille ne s'évacue pas (le Centre de recyclage n'enlève que les scories) : vendue tout de suite.

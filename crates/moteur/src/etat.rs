@@ -15,7 +15,7 @@ use crate::flottes::{Flotte, Vaisseau};
 use crate::types::{Combustible, IdBatiment, Ligue, Mode, Outil, Piece};
 
 /// Version du format de l'état (pour le faire évoluer sans casser les bases existantes).
-pub const VERSION_ETAT: u32 = 14;
+pub const VERSION_ETAT: u32 = 15;
 
 /// D1107 : les roches brutes retirées du jeu (il ne reste que la roche brute du sous-sol).
 pub const ROCHES_RETIREES: [&str; 21] = [
@@ -146,9 +146,16 @@ pub struct EtatBase {
     /// D1124 : les lignes de la Façonneuse, sauvegardées (une tous les 10 niveaux) ; vide : aucune.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub lignes_faconneuse: Vec<Option<crate::faconneuse::LigneSauvee>>,
+    /// D1148 : le moule choisi à chaque poste de coulée de la Fonderie (un poste par ligne de la Façonneuse) ; vide ou
+    /// absent : celui de l'entrée de la ligne sauvegardée, sinon le lingot (`faconneuse::moule_poste`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub moules_postes: Vec<String>,
     /// Ce que fabrique le Chantier avec sa presse (D572).
     #[serde(default)]
     pub chantier: EtatRecette,
+    /// D1149 : ce qu'assemble l'Assembleuse.
+    #[serde(default)]
+    pub assembleuse: EtatRecette,
     /// Les modules posés dans les bâtiments (D572) : la presse au Chantier, le bras chargeur au
     /// Recycleur…
     #[serde(default)]
@@ -157,6 +164,9 @@ pub struct EtatBase {
     /// préinstallés n'y sont pas : ils sont toujours là.
     #[serde(default)]
     pub installes: Vec<IdBatiment>,
+    /// D1146 : les bâtiments de ligue endormis parce que le colon a quitté leur ligue ; ils se réveillent à son retour.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub en_sommeil: Vec<IdBatiment>,
     /// L'Entrepôt : quantité de chaque objet (kg si vrac, sinon unités).
     pub entrepot: BTreeMap<String, f64>,
     /// Le hangar du Spatioport : les vaisseaux actifs, un par emplacement (D536, D537).
@@ -875,9 +885,12 @@ impl EtatBase {
             fonderie: EtatRecette::default(),
             faconneuse: EtatRecette::default(),
             lignes_faconneuse: Vec::new(),
+            moules_postes: Vec::new(),
             chantier: EtatRecette::default(),
+            assembleuse: EtatRecette::default(),
             modules: BTreeMap::new(),
             // La base d'essai a tout ; le colon qui arrive n'a que les préinstallés (`arrivee_avec`).
+            en_sommeil: Vec::new(),
             installes: d
                 .batiments
                 .batiments
@@ -1060,7 +1073,21 @@ impl EtatBase {
         if self.version < 14 {
             self.retirer_les_roches();
         }
+        if self.version < 15 {
+            self.lingots_de_16_kg();
+        }
         self.version = VERSION_ETAT;
+    }
+
+    /// D1148 : un lingot pesait 1 kg, il en pèse 16 (une coulée) : les lingots rangés (Entrepôt et bâtiments) sont comptés
+    /// à nouveau, au même poids de métal.
+    pub fn lingots_de_16_kg(&mut self) {
+        for (cle, q) in self.entrepot.iter_mut() {
+            let objet = cle.rsplit_once(':').map_or(cle.as_str(), |(_, o)| o);
+            if objet == "lingot_fer" || objet == "lingot_cuivre" {
+                *q /= 16.0;
+            }
+        }
     }
 
     /// D1107 (Jonathan, 15/12 : « supprime tout et garde seulement la liste que je t'avais donnée ») : les 21 roches brutes
@@ -1163,6 +1190,7 @@ impl EtatBase {
             &mut self.plan_fusion,
             &mut self.faconneuse.recette,
             &mut self.chantier.recette,
+            &mut self.assembleuse.recette,
         ] {
             if let Some(n) = o.as_deref().and_then(objet) {
                 *o = Some(n);
@@ -1775,6 +1803,20 @@ impl EtatBase {
 mod tests {
     use super::*;
 
+    /// D1148 : une base d'avant la version 15 compte ses lingots en kg : 32 kg font 2 lingots de 16 kg.
+    #[test]
+    fn les_lingots_passent_a_16_kg() {
+        let mut base = EtatBase::neuve(0);
+        base.version = 14;
+        base.entrepot.insert("lingot_fer".into(), 32.0);
+        base.entrepot
+            .insert("faconneuse:lingot_cuivre".into(), 16.0);
+        base.mettre_a_jour();
+        assert_eq!(base.stock("lingot_fer"), 2.0);
+        assert_eq!(base.stock("faconneuse:lingot_cuivre"), 1.0);
+        assert_eq!(base.version, VERSION_ETAT);
+    }
+
     /// D911 : une base d'avant la version 12 voit ses pièces de Centrale d'origine devenir des Gen I, posées ou rangées.
     #[test]
     fn les_pieces_d_origine_deviennent_des_gen_1() {
@@ -1840,7 +1882,7 @@ mod tests {
     #[test]
     fn la_base_neuve_a_tout_au_niveau_0() {
         let base = EtatBase::neuve(1_000);
-        assert_eq!(base.batiments.len(), 17);
+        assert_eq!(base.batiments.len(), 18);
         assert!(base.batiments.values().all(|b| b.niveau == 0));
         assert_eq!(base.centrale.lignes.len(), 1);
         assert_eq!(base.centrale.lignes[0].chaudieres, vec![Some(1)]);

@@ -57,6 +57,7 @@ pub fn changer_ligue(
 ) {
     etat.ligue = ligue;
     etat.ligue_depuis = maintenant;
+    crate::sommeil::appliquer(d, etat);
     let Some(ligue) = ligue else {
         return;
     };

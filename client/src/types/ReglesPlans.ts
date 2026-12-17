@@ -7,7 +7,11 @@ export type ReglesPlans = {
 /**
  * Les Gen I du même équipement par Gen II.
  */
-gen1: number, plaques: number, fil: number, 
+gen1: number, plaques: number, 
+/**
+ * D1149 : un faisceau électrique (maquette), à la place des fils.
+ */
+faisceaux: number, 
 /**
  * Le prix d'un plan en Métropole, en % du prix de la Gen I.
  */

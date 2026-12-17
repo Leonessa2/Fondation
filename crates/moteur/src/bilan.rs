@@ -439,18 +439,31 @@ fn flux(
         },
         Some(recette) => {
             let capacite = nominal * facteur * branche(fb);
+            // D1148 (maquette) : le minerai chargé dans la Fonderie d'abord (d'avant D1148), puis celui de l'Entrepôt ; les
+            // coulées et les déchets vont à l'Entrepôt.
             let source = cle_dans(fb, &recette.entree);
-            let mut entree = limiter(capacite, disponible(etat, &debits, &source));
+            let charge = disponible(etat, &debits, &source);
+            let au_depot = disponible(etat, &debits, &recette.entree);
+            let dispo = match (charge, au_depot) {
+                (Some(a), Some(b)) => Some(a + b),
+                _ => None,
+            };
+            let mut entree = limiter(capacite, dispo);
             let reste = reste_commande(etat, &debits, fb, &etat.fonderie);
             if let Some(reste) = reste {
                 entree = entree.min(reste * p.fonderie.minerai_par_lingot);
             }
             let lingots = entree / p.fonderie.minerai_par_lingot;
-            ajouter(&mut debits, &source, -entree);
-            ajouter(&mut debits, &cle_dans(fb, &recette.sortie), lingots);
+            let du_charge = match charge {
+                None => entree,
+                Some(c) => entree.min(c),
+            };
+            ajouter(&mut debits, &source, -du_charge);
+            ajouter(&mut debits, &recette.entree, -(entree - du_charge));
+            ajouter(&mut debits, &recette.sortie, lingots);
             ajouter(
                 &mut debits,
-                &cle_dans(fb, &p.fonderie.dechets),
+                &p.fonderie.dechets,
                 lingots * p.fonderie.dechets_par_lingot,
             );
             if reste.is_some() {
@@ -505,6 +518,29 @@ fn flux(
         (nominal, capacite, alimentation),
     );
     machines.insert(IdBatiment::Faconneuse, machine);
+
+    // D1149 : l'Assembleuse, comme un atelier : ses recettes (maquette de l'atelier), jusqu'au nombre commandé.
+    let ab = IdBatiment::Assembleuse;
+    let nominal = debit_au_niveau(
+        p.assembleuse.base_par_h,
+        p.assembleuse.par_niveau,
+        etat.niveau(ab),
+    ) * atelier;
+    let recette = etat
+        .assembleuse
+        .recette
+        .as_ref()
+        .and_then(|id| p.assembleuse.recettes.iter().find(|r| &r.id == id));
+    let capacite = nominal * facteur * branche(ab);
+    let machine = assembler(
+        etat,
+        &mut debits,
+        ab,
+        &etat.assembleuse,
+        recette,
+        (nominal, capacite, alimentation),
+    );
+    machines.insert(ab, machine);
 
     // Chantier (D572) : avec la presse, il fabrique des pièces de la Centrale, comme la Façonneuse.
     let cb = IdBatiment::Chantier;
@@ -933,7 +969,7 @@ mod tests {
     use super::*;
     use crate::donnees::donnees;
 
-    /// D317 : base neuve = 28 MW de bâtiments (D979 : + 1,5 MW pour l'Atelier ; D983 : + 1 MW pour la Bourse ; D1142 : + 3 MW pour le Constructeur) ; avec le matériel offert, 44,5 MW.
+    /// D317 : base neuve = 28 MW de bâtiments (D979 : + 1,5 MW pour l'Atelier ; D983 : + 1 MW pour la Bourse ; D1142 : + 3 MW pour le Constructeur ; D1149 : + 3 MW pour l'Assembleuse) ; avec le matériel offert, 47,5 MW.
     #[test]
     fn la_base_neuve_est_tout_juste_alimentee() {
         let d = donnees();
@@ -942,10 +978,10 @@ mod tests {
             .into_iter()
             .map(|id| consommation_batiment_mw(d, id, 0))
             .sum();
-        assert!((batiments - 33.5).abs() < 1e-9);
+        assert!((batiments - 36.5).abs() < 1e-9);
         let bilan = calculer(&etat);
         assert!(
-            (bilan.demande_mw - 44.5).abs() < 1e-9,
+            (bilan.demande_mw - 47.5).abs() < 1e-9,
             "{}",
             bilan.demande_mw
         );
@@ -1057,14 +1093,14 @@ mod tests {
         etat.foreuse.profondeurs = vec![100; 8];
         let bilan = calculer(&etat);
         assert!(
-            (bilan.demande_mw - 61.5).abs() < 1e-9,
+            (bilan.demande_mw - 64.5).abs() < 1e-9,
             "{}",
             bilan.demande_mw
         );
         // Prioritaires : Commandement 2,5 + 2 baies 10 + Périmètre 2 = 14,5 MW.
         assert!((bilan.prioritaire_mw - 14.5).abs() < 1e-9);
         assert_eq!(bilan.alimentation_prioritaire, 1.0);
-        let attendu = (bilan.centrale.net_mw - 14.5) / (61.5 - 14.5);
+        let attendu = (bilan.centrale.net_mw - 14.5) / (64.5 - 14.5);
         assert!((bilan.alimentation - attendu).abs() < 1e-9);
         assert!((bilan.machines[&IdBatiment::Foreuse].debit_h - 150.0 * attendu).abs() < 1e-9);
     }
@@ -1112,9 +1148,10 @@ mod tests {
             Some(Frein::EtatDegrade)
         );
         assert!(bilan.entrepot_kg_h <= 1e-9);
-        // (3 + 2 + 14) × 100 + 6 × 60 = 2260 sur 25 (D979 : l'Atelier ; D983 : la Bourse ; D1142 : le Constructeur).
+        // (3 + 2 + 15) × 100 + 6 × 60 = 2360 sur 26 (D979 : l'Atelier ; D983 : la Bourse ; D1142 : le Constructeur ; D1149 :
+        // l'Assembleuse).
         assert!(
-            (bilan.etat_base_pct - 2260.0 / 25.0).abs() < 1e-9,
+            (bilan.etat_base_pct - 2360.0 / 26.0).abs() < 1e-9,
             "{}",
             bilan.etat_base_pct
         );

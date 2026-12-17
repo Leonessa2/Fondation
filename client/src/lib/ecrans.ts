@@ -13,6 +13,8 @@ export const TOUS_BATIMENTS: IdBatiment[] = [
   'raffinerie',
   'fonderie',
   'faconneuse',
+  // D1149 : l'Assembleuse (ses recettes de la maquette, comme un atelier).
+  'assembleuse',
   // D1142 : le Constructeur, dernier maillon de la chaîne (mini-jeu à venir).
   'constructeur',
   'chantier',

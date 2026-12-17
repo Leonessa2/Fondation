@@ -25,7 +25,10 @@
   const metaux: Record<string, string> = t.metaux;
 
   const l = $derived(ligneSauvee(vue, seule));
-  const marche = $derived(ligneEnMarche(vue) === seule);
+  // Une commande finie (plus rien à produire) n'est plus « en production ».
+  const marche = $derived(
+    ligneEnMarche(vue) === seule && !(vue.etat.faconneuse.quantite && resteCommande(vue, 'faconneuse') <= 1e-9),
+  );
   const parCoulee = $derived(l ? piecesParCoulee(l) : 0);
   const temps = $derived(l ? tempsCoulee(catalogue, vue, l) : null);
   // D1144 : la coulée du moule de la ligne (le lingot, ou « coulee_disque_fer »…), comme le moteur.
@@ -39,6 +42,9 @@
   let montage = $state(false);
 
   const nb = (x: number) => nombre(x, x % 1 ? 1 : 0);
+  /** D1148 (maquette de l'atelier) : la miniature du plan sauvegardé, à gauche de l'onglet de la ligne. */
+  const familleDe = (k: string) => catalogue.faconneuse_lignes.machine.find((m) => m.id === k)?.famille ?? '';
+  const COULEURS: Record<string, string> = { tapis: '#2f7fd8', poubelle: '#6f86a3' };
   /** Les facteurs du temps, avec leurs décimales (1,05 ; 0,995). */
   const fin = (x: number, d: number) => x.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
 
@@ -61,6 +67,20 @@
   badge={marche ? t.en_production : l ? t.prete : t.a_configurer_court}
   ton={marche ? 'vert' : l ? 'neutre' : 'orange'}
 >
+  <div class="avec-plan">
+  {#if l}
+    {@const p = l.montage.plan}
+    <svg class="mini" viewBox="-0.5 -0.5 {p.largeur + 1} {p.hauteur + 1}" role="img" aria-label={t.plan_mini}>
+      {#each Array.from({ length: p.largeur * p.hauteur }, (_, i) => i) as i (i)}
+        <rect x={i % p.largeur + 0.04} y={Math.floor(i / p.largeur) + 0.04} width="0.92" height="0.92" class="case" />
+      {/each}
+      {#each p.grille as c (c.x + ',' + c.y)}
+        <rect x={c.x + 0.08} y={c.y + 0.08} width="0.84" height="0.84" rx="0.12" fill={COULEURS[familleDe(c.k)] ?? '#e0a23a'} opacity={c.de ? 0.7 : 1} />
+      {/each}
+      <rect x={p.entree.x + 0.2} y={p.entree.y + 0.2} width="0.6" height="0.6" class="entree" />
+      <rect x={p.sortie.x + 0.2} y={p.sortie.y + 0.2} width="0.6" height="0.6" class="sortie" />
+    </svg>
+  {/if}
   <div class="ligne">
     {#if l && temps}
       <div class="chiffres">
@@ -119,11 +139,37 @@
       </div>
     {/if}
   </div>
+  </div>
 </Panneau>
 
 {#if montage}<MontageFaconneuse {vue} ligne={seule} fermer={() => (montage = false)} />{/if}
 
 <style>
+  .avec-plan {
+    display: flex;
+    gap: 18px;
+    align-items: flex-start;
+  }
+  .mini {
+    flex: none;
+    width: 240px;
+    max-height: 240px;
+    background: rgba(4, 10, 22, 0.7);
+    border: 1px solid rgba(120, 190, 255, 0.16);
+  }
+  .mini .case {
+    fill: rgba(120, 190, 255, 0.06);
+  }
+  .mini .entree {
+    fill: none;
+    stroke: #5fe0a0;
+    stroke-width: 0.12;
+  }
+  .mini .sortie {
+    fill: none;
+    stroke: #43d1ff;
+    stroke-width: 0.12;
+  }
   .ligne {
     display: flex;
     flex-direction: column;

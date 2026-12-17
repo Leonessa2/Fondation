@@ -9,6 +9,7 @@
   import imageO from '../../images/scenes/scene-o.webp';
   import imageSf from '../../images/scenes/scene-sf.webp';
   import imageSc from '../../images/scenes/scene-sc.webp';
+  import imageSa from '../../images/scenes/scene-sa.webp';
 
   // D1144 : le poste de coulée montre le moule et le métal de la recette choisie à la Fonderie.
   let {
@@ -18,7 +19,7 @@
     metal = 'fer',
   }: { cle: CleScene; coule?: boolean; moule?: string; metal?: string } = $props();
 
-  const IMAGES: Partial<Record<CleScene, string>> = { o: imageO, sf: imageSf, sc: imageSc };
+  const IMAGES: Partial<Record<CleScene, string>> = { o: imageO, sf: imageSf, sa: imageSa, sc: imageSc };
   let hote: HTMLDivElement;
   let moteur: typeof import('../../lib/scenes/moteur') | null = $state(null);
 

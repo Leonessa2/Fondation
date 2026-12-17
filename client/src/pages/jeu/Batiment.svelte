@@ -11,6 +11,7 @@
   import { rangeesLignes } from '../../lib/lignes';
   import { CHEMIN_RESUME, cheminBatiment } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
+  import { nbPostesFonderie } from '../../lib/faconneuse';
   import { duree, mw, nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { BATIMENTS, SIGNES } from '../../lib/icones';
@@ -143,6 +144,15 @@
       liste.push({ id: 'fonction', nom: o.fonction, probleme: frein !== null && !discret });
       // D917 (Jonathan : « l'Excavation et les autres bâtiments s'organisent comme la Centrale : une sous-page
       // Fonctionnement qui résume tout, et des sous-pages pour leurs lignes »).
+      // D1148 : la Fonderie de la maquette : un onglet par poste de coulée, puis les moules ; son minerai et ses coulées
+      // sont à l'Entrepôt (Stockage seulement s'il reste quelque chose de chargé d'avant).
+      if (id === 'fonderie') {
+        for (let i = 0; i < nbPostesFonderie(vue); i++) liste.push({ id: `poste_${i}`, nom: remplir(o.poste, { n: i + 1 }) });
+        liste.push({ id: 'moules', nom: o.moules });
+        if (stockage && stockage.poids_kg > 0) liste.push({ id: 'stockage', nom: o.stockage, probleme: pctStock >= 90 });
+        liste.push({ id: 'niveau', nom: o.niveau });
+        return liste;
+      }
       if (A_LIGNES.includes(id)) {
         const etats = rangeesLignes(jeu.catalogue!, vue, id);
         for (let i = 0; i < nombreLignes(jeu.catalogue!, vue, id); i++)

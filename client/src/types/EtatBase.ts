@@ -67,9 +67,18 @@ plan_fusion: string | null, fonderie: EtatRecette, faconneuse: EtatRecette,
  */
 lignes_faconneuse?: Array<LigneSauvee | null>, 
 /**
+ * D1148 : le moule choisi à chaque poste de coulée de la Fonderie (un poste par ligne de la Façonneuse) ; vide ou
+ * absent : celui de l'entrée de la ligne sauvegardée, sinon le lingot (`faconneuse::moule_poste`).
+ */
+moules_postes?: Array<string>, 
+/**
  * Ce que fabrique le Chantier avec sa presse (D572).
  */
 chantier: EtatRecette, 
+/**
+ * D1149 : ce qu'assemble l'Assembleuse.
+ */
+assembleuse: EtatRecette, 
 /**
  * Les modules posés dans les bâtiments (D572) : la presse au Chantier, le bras chargeur au
  * Recycleur…
@@ -80,6 +89,10 @@ modules: { [key in IdBatiment]?: Array<string> },
  * préinstallés n'y sont pas : ils sont toujours là.
  */
 installes: Array<IdBatiment>, 
+/**
+ * D1146 : les bâtiments de ligue endormis parce que le colon a quitté leur ligue ; ils se réveillent à son retour.
+ */
+en_sommeil?: Array<IdBatiment>, 
 /**
  * L'Entrepôt : quantité de chaque objet (kg si vrac, sinon unités).
  */

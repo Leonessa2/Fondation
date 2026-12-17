@@ -2,7 +2,7 @@
 // puis ce qu'il consomme (ou, pour la Centrale, la base et le combustible ; pour le Quai et la Tour
 // de drones, sans chiffre de travail, ce que donnera le niveau suivant).
 import { nomObjet } from './base.svelte';
-import { ligneEnMarche } from './faconneuse';
+import { ligneEnMarche, ligneSauvee, nbLignesFaconneuse, piecesParCoulee } from './faconneuse';
 import { type Portrait } from './batiments';
 import { duree, nombre, remplir } from './format';
 import textes from '../textes/fr.json';
@@ -98,6 +98,45 @@ export function chiffresTete(vue: VueBase, catalogue: Donnees, p: Portrait): Chi
         sous: remplir(robots === 1 ? t.robot_1 : t.robots_n, { n: robots }),
       },
       { libelle: t.places_libres, valeur: String(Math.max(0, vue.places.robots - robots)), unite: `/ ${vue.places.robots}`, sous: '' },
+    ];
+  }
+  // D1148 : les chiffres de la maquette de l'atelier : la fonte et les coulées de la Fonderie ; la production en pièces
+  // et les lignes prêtes de la Façonneuse.
+  if (id === 'fonderie' && machine) {
+    const parCoulee = catalogue.production.fonderie.minerai_par_lingot;
+    const coulees = machine.capacite_h / parCoulee;
+    return [
+      { libelle: t.fonte, valeur: court(machine.capacite_h), unite: 'kg/h', sous: remplir(t.fonte_sous, { n: fiche.niveau }) },
+      {
+        libelle: t.coulees,
+        valeur: nombre(coulees, 1),
+        unite: '/h',
+        sous: coulees > 0 ? remplir(t.coulees_sous, { temps: duree(3600 / coulees) }) : '',
+      },
+    ];
+  }
+  if (id === 'faconneuse' && machine) {
+    const n = nbLignesFaconneuse(fiche.niveau);
+    const pretes = Array.from({ length: n }, (_, i) => ligneSauvee(vue, i)).filter((l) => l !== null).length;
+    // Une commande finie n'est plus en production.
+    const finie = !!vue.etat.faconneuse.quantite && (vue.etat.entrepot['faconneuse:#commande'] ?? 0) <= 1e-9;
+    const enMarche = finie ? null : ligneEnMarche(vue);
+    const l = enMarche === null ? null : ligneSauvee(vue, enMarche);
+    const pieces = l ? machine.debit_h * piecesParCoulee(l) : 0;
+    const suivante = n < 11 ? n * 10 : null;
+    return [
+      {
+        libelle: t.production_pieces,
+        valeur: `+${court(pieces)}`,
+        unite: t.pieces_h,
+        sous: remplir(t.lignes_en_prod, { n: enMarche === null ? 0 : 1 }),
+      },
+      {
+        libelle: t.lignes_pretes,
+        valeur: String(pretes),
+        unite: `/ ${n}`,
+        sous: suivante === null ? t.toutes : remplir(t.suivante, { n: suivante }),
+      },
     ];
   }
   if (machine) {

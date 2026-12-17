@@ -243,9 +243,9 @@
     </p>
     <p class="note">
       <b>Plans de Gen II</b> (D943) : chaque équipement qui a une Gen I et une Gen II a son plan, vendu en Métropole aux seuls Workers
-      par la compagnie de sa Gen I ({c.production.faconneuse.plans.prix_pct} % du prix de la Gen I). Un plan est un consommable : à la
-      Façonneuse (ligue Worker), un plan, {c.production.faconneuse.plans.gen1} Gen I du même équipement,
-      {c.production.faconneuse.plans.plaques} plaques et {c.production.faconneuse.plans.fil} fils donnent <b>une</b> Gen II.
+      par la compagnie de sa Gen I ({c.production.assembleuse.plans.prix_pct} % du prix de la Gen I). Un plan est un consommable : à
+      l’Assembleuse (ligue Worker, D1149), un plan, {c.production.assembleuse.plans.gen1} Gen I du même équipement,
+      {c.production.assembleuse.plans.plaques} plaques et {c.production.assembleuse.plans.faisceaux} faisceau électrique donnent <b>une</b> Gen II.
       Le Fusionneur reste une autre voie (dix Gen I).
     </p>
     <p class="note">
@@ -460,8 +460,10 @@
     <p class="note">
       <b>Places de bâtiments</b> (D855) : {c.batiments.regles.places_base} places au départ, une de plus tous les
       {c.batiments.regles.places_niveaux} niveaux du Commandement. Les bâtiments <b>préinstallés</b> y comptent et ne se désinstallent pas.
-      La Fonderie, le Recycleur, l’Atelier et la Bourse s’achètent <b>en kit</b> chez Agency, à la Métropole (D984 : l’Office des bâtiments de la Capitale n’existe plus) ; la Façonneuse, le Constructeur et le Fusionneur sont des
-      bâtiments de ligue (kit réservé aux Workers, provisoire). Le kit arrive par cargo à l’Entrepôt ; un clic dessus l’installe s’il reste une
+      La Fonderie, le Recycleur, l’Atelier et la Bourse s’achètent <b>en kit</b> chez Agency, à la Métropole (D984 : l’Office des bâtiments de la Capitale n’existe plus) ; la Façonneuse, l’Assembleuse, le Constructeur et le Fusionneur sont des
+      bâtiments de ligue (kit réservé aux Workers, provisoire). <b>Changer de ligue</b> (D1146) : après un avertissement à accepter, les
+      bâtiments de l’ancienne ligue sont désactivés et disparaissent de la colonie ; tout ce qu’ils contiennent va à l’Entrepôt et leurs
+      commandes s’arrêtent. Ils gardent leur niveau, rendent leur place et reviennent si le colon retourne dans leur ligue. Le kit arrive par cargo à l’Entrepôt ; un clic dessus l’installe s’il reste une
       place. Un bâtiment en kit se désinstalle au niveau 0, vide : son kit revient à l’Entrepôt. La Tour de drones (retirée de l’interface pour l’instant, D913) ne prend pas de place en
       attendant son rôle.
     </p>
@@ -938,11 +940,15 @@
       de la barre d’inventaire charge d’un coup toutes les roches de l’Entrepôt, tant que le stockage a de la place.
     </p>
     <p class="note">
-      Fonderie : {nombre(c.production.fonderie.base_kg_h)} kg/h, {nombre(c.production.fonderie.minerai_par_lingot, 1)} kg de minerai par lingot.
+      <b>Fonderie</b> (D1148, maquette de l’atelier) : elle fond {nombre(c.production.fonderie.base_kg_h)} kg de minerai par heure
+      (+{nombre(c.production.fonderie.par_niveau * 100)} % par niveau), pris directement à l’Entrepôt ; ses coulées et ses déchets miniers y vont.
+      Une coulée (un lingot) fait {c.faconneuse_lignes.cubes_coulee} cubes, soit {c.faconneuse_lignes.cubes_coulee} kg de métal : elle prend
+      {nombre(c.production.fonderie.minerai_par_lingot)} kg de minerai et laisse {nombre(c.production.fonderie.dechets_par_lingot, 1)} kg de déchets.
       Recettes : {c.production.fonderie.recette.filter((r) => !r.moule).map((r) => `${nomObjet(r.entree)} → ${nomObjet(r.sortie)}`).join(' · ')}.
-      <b>Forme en sortie</b> (D1144) : la Fonderie coule le lingot, ou dans un autre moule de la Façonneuse à lignes que le colon possède
-      ({c.faconneuse_lignes.moule.filter((m) => m.id !== 'lingot').map((m) => m.nom.toLowerCase()).join(', ')}) ; une coulée pèse le poids d’un lingot.
-      Une ligne de la Façonneuse prend les coulées de son moule (un lingot pour le moule Lingot, une coulée disque pour le moule Disque…).
+      Sa page a un <b>poste de coulée</b> par ligne de la Façonneuse (un seul sans Façonneuse) : on y choisit le métal et le <b>moule</b>
+      (le lingot, ou {c.faconneuse_lignes.moule.filter((m) => m.id !== 'lingot').map((m) => m.nom.toLowerCase()).join(', ')} si le colon a le moule),
+      puis le nombre de coulées. Une ligne de la Façonneuse prend les coulées du moule de sa dernière sauvegarde ; changer le moule du poste
+      demande de reconfigurer la ligne. L’onglet <b>Moules</b> dit, pour chacun, s’il est à toi, les pièces qu’il sert sans perte et d’où il vient.
     </p>
     <img class="banniere" src={BANNIERES.faconneuse} alt="" loading="lazy" />
     <p class="note">
@@ -960,10 +966,17 @@
       produit à la fois (provisoire).
     </p>
     <p class="note">
-      Assemblages de la Façonneuse (provisoire, en attendant l'Assembleuse) : {c.production.faconneuse.recette
+      La Façonneuse ne chauffe pas (D1126 : seule la Centrale chauffera, quand la température existera).
+    </p>
+    <p class="note">
+      <b>Assembleuse</b> (D1149) : le troisième maillon de la chaîne. En kit chez Agency (ligue Worker),
+      {nombre(c.batiments.batiment.find((b) => b.id === 'assembleuse')?.c0_mw ?? 0)} MW. Elle assemble les pièces de la Façonneuse en
+      composants ; en attendant le mini-jeu des bras, elle travaille comme un atelier (on charge, on choisit le plan et le nombre),
+      {nombre(c.production.assembleuse.base_par_h)} assemblages par heure (+{nombre(c.production.assembleuse.par_niveau * 100)} % par niveau).
+      Recettes (provisoires, maquette de l’atelier) : {c.production.assembleuse.recette
+        .filter((r) => !r.id.startsWith('plan_'))
         .map((r) => `${r.entrees.map((e) => `${nombre(e.quantite)} ${nomObjet(e.objet)}`).join(' + ')} → ${nombre(r.quantite)} ${nomObjet(r.sortie)}`)
         .join(' · ')}.
-      La Façonneuse ne chauffe pas (D1126 : seule la Centrale chauffera, quand la température existera).
     </p>
     <img class="banniere" src={sceneConstructeur} alt="" loading="lazy" />
     <p class="note">

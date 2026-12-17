@@ -24,6 +24,8 @@
 
   function etat(id: IdBatiment, objet: string): string | null {
     if (vue.etat.installes.includes(id)) return t.installe;
+    // D1146 : endormi parce que le colon a quitté sa ligue ; il revient avec elle.
+    if ((vue.etat.en_sommeil ?? []).includes(id)) return t.en_sommeil;
     if ((vue.etat.entrepot[objet] ?? 0) >= 1) return t.en_stock;
     if (vue.etat.commandes.some((c) => c.objet === objet)) return t.en_route;
     return null;

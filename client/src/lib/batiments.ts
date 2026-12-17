@@ -597,10 +597,10 @@ export function effetObjet(catalogue: Donnees, objet: string): string {
 // --- Les bâtiments de production et leur stockage (D572) -------------------------------------
 
 /** Les bâtiments qu'on charge depuis l'Entrepôt, et qu'on vide vers lui. */
-export const PRODUCTION: IdBatiment[] = ['raffinerie', 'fonderie', 'faconneuse', 'chantier', 'recycleur', 'fusionneur'];
+export const PRODUCTION: IdBatiment[] = ['raffinerie', 'fonderie', 'faconneuse', 'assembleuse', 'chantier', 'recycleur', 'fusionneur'];
 
 /** Les bâtiments réservés à la ligue Worker (D572), quand les ligues existeront. */
-export const LIGUE_WORKER: IdBatiment[] = ['fonderie', 'faconneuse', 'fusionneur'];
+export const LIGUE_WORKER: IdBatiment[] = ['fonderie', 'faconneuse', 'assembleuse', 'fusionneur'];
 
 /** Ce qu'il y a de cet objet dans le stockage du bâtiment. */
 export function dansBatiment(vue: VueBase, batiment: IdBatiment, objet: string): number {
@@ -634,12 +634,16 @@ export function accepte(catalogue: Donnees, batiment: IdBatiment, objet: string)
   switch (batiment) {
     case 'raffinerie':
       return objet === p.raffinerie.entree || catalogue.roches.roche.some((r) => r.id === objet);
+    // D1148 : la Fonderie prend son minerai à l'Entrepôt ; on ne la charge plus.
     case 'fonderie':
-      return p.fonderie.recette.some((r) => r.entree === objet);
+      return false;
     case 'faconneuse':
       return p.faconneuse.recette.some((r) => r.entrees.some((i) => i.objet === objet)) || lingotDesLignes(catalogue, objet);
     case 'chantier':
       return p.chantier.recette.some((r) => r.entrees.some((i) => i.objet === objet));
+    // D1149 : l'Assembleuse, ses recettes de la maquette.
+    case 'assembleuse':
+      return p.assembleuse.recette.some((r) => r.entrees.some((i) => i.objet === objet));
     case 'recycleur':
       return p.recycleur.broyables.includes(objet);
     case 'fusionneur':

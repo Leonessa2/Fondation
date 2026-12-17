@@ -322,6 +322,8 @@ pub struct FichierProduction {
     pub raffinerie: ReglesRaffinerie,
     pub fonderie: ReglesFonderie,
     pub faconneuse: ReglesFaconneuse,
+    /// D1149 : l'Assembleuse et ses recettes.
+    pub assembleuse: ReglesAssembleuse,
     pub recycleur: ReglesRecycleur,
     pub chantier: ReglesChantier,
     pub fusionneur: ReglesFusionneur,
@@ -357,7 +359,8 @@ pub struct ReglesPlans {
     /// Les Gen I du même équipement par Gen II.
     pub gen1: f64,
     pub plaques: f64,
-    pub fil: f64,
+    /// D1149 : un faisceau électrique (maquette), à la place des fils.
+    pub faisceaux: f64,
     /// Le prix d'un plan en Métropole, en % du prix de la Gen I.
     pub prix_pct: f64,
 }
@@ -663,6 +666,18 @@ pub struct RecetteFonderie {
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct ReglesFaconneuse {
+    pub base_par_h: f64,
+    pub par_niveau: f64,
+    /// D1149 : plus d'assemblages ici (ils sont à l'Assembleuse) ; les pièces se font sur les lignes.
+    #[serde(rename = "recette", default)]
+    pub recettes: Vec<RecetteFaconneuse>,
+}
+
+/// D1149 : l'Assembleuse : base_par_h assemblages par heure × (1 + par_niveau × (n−1)).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesAssembleuse {
     pub base_par_h: f64,
     pub par_niveau: f64,
     #[serde(rename = "recette")]
@@ -2100,7 +2115,13 @@ mod tests {
             cites.push(r.entree.clone());
             cites.push(r.sortie.clone());
         }
-        for r in &d.production.faconneuse.recettes {
+        for r in d
+            .production
+            .faconneuse
+            .recettes
+            .iter()
+            .chain(&d.production.assembleuse.recettes)
+        {
             cites.push(r.sortie.clone());
             cites.extend(r.entrees.iter().map(|e| e.objet.clone()));
         }
