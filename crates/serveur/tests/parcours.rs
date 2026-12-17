@@ -7183,6 +7183,91 @@ async fn un_superviseur_se_repare_seul_et_avec_ses_robots(base: PgPool) {
     assert!((posees - 40.0).abs() < 3.0, "{posees}");
 }
 
+/// D1169 : un Superviseur très abîmé reçoit une flotte de Réparateurs de la Capitale, avec des plaques et du carburant
+/// en soute ; sa page de Chantier la montre, le registre l'inscrit.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn la_capitale_envoie_ses_reparateurs(base: PgPool) {
+    let banc = banc(base.clone());
+    let cookie = banc
+        .joueur_confirme("repare@exemple.fr", "Repare", MDP)
+        .await;
+    let lue = banc
+        .appel(Method::GET, "/api/base", None, Some(&cookie))
+        .await;
+    assert_eq!(lue.statut, StatusCode::OK);
+    let id: uuid::Uuid = sqlx::query_scalar("select id from bases limit 1")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    sqlx::query(
+        "insert into sabotages (attaquant, flotte, planete, superviseur, arrivee, arrivee_le, degats, resolu) \
+         values ($1, 0, 'teide', 0, 0, now() - interval '1 minute', 60, true)",
+    )
+    .bind(id)
+    .execute(&base)
+    .await
+    .unwrap();
+    let r = &moteur::donnees::donnees()
+        .capitale
+        .ateliers_capitale
+        .reparateurs;
+    for (objet, q) in [
+        (r.vaisseau.as_str(), 3.0),
+        ("plaque", 100_000.0),
+        ("carburant", 100_000.0),
+    ] {
+        sqlx::query(
+            "insert into etat_stocks (planete, lieu, objet, quantite) values ('teide', 'capitale', $1, $2) \
+             on conflict (planete, lieu, objet) do update set quantite = excluded.quantite",
+        )
+        .bind(objet)
+        .bind(q)
+        .execute(&base)
+        .await
+        .unwrap();
+    }
+    let lue = banc
+        .appel(Method::GET, "/api/base", None, Some(&cookie))
+        .await;
+    assert_eq!(lue.statut, StatusCode::OK);
+    let chantiers = banc
+        .appel(
+            Method::GET,
+            "/api/chantiers-etat/teide",
+            None,
+            Some(&cookie),
+        )
+        .await
+        .corps;
+    let sup = chantiers
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["id"] == "superviseur:0")
+        .unwrap()
+        .clone();
+    let flottes = sup["reparateurs"].as_array().unwrap();
+    assert_eq!(flottes.len(), 1, "{sup}");
+    assert_eq!(
+        flottes[0]["vaisseaux"].as_u64(),
+        Some(u64::from(r.par_flotte.min(3)))
+    );
+    assert!(flottes[0]["plaques"].as_f64().unwrap() > 1.0);
+    let chargees: i64 = sqlx::query_scalar(
+        "select count(*) from etat_registre where cause = 'chargement' and vers like 'flotte_etat:%'",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert!(chargees >= 3, "{chargees}");
+    // Les bastions sont aussi dans la liste des Chantiers.
+    assert!(chantiers
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|c| c["id"].as_str().is_some_and(|i| i.starts_with("bastion:"))));
+}
+
 /// D1161 (lot T7) : un besoin du jour de la Capitale se livre comme une commande ; le colon touche la prime du Trésor
 /// (débité) ; ce qu'il livre entre dans le stock de la Capitale, inscrit au registre ; il est ensuite remporté.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]

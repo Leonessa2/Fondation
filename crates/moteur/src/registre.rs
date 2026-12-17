@@ -44,6 +44,8 @@ pub enum Cause {
     Reparation,
     /// D1168 : un robot ouvrier installé dans le Chantier d'une structure d'État.
     Chantier,
+    /// D1169 : le carburant brûlé par le trajet d'une flotte de Réparateurs de l'État.
+    Trajet,
 }
 
 impl Cause {
@@ -64,6 +66,7 @@ impl Cause {
             Cause::Pillage => "pillage",
             Cause::Reparation => "reparation",
             Cause::Chantier => "chantier",
+            Cause::Trajet => "trajet",
         }
     }
 }
@@ -102,6 +105,9 @@ pub fn atelier(batiment: &str) -> String {
 pub fn colon(base: &str) -> String {
     format!("colon:{base}")
 }
+
+/// D1169 : ce que brûle une flotte de l'État (un puits : son carburant).
+pub const CONSOMMATION: &str = "consommation";
 
 /// D1155 : ce que prend un pilleur (un puits : la matière quitte la planète).
 pub const PILLAGE: &str = "pillage";

@@ -191,6 +191,17 @@ pub struct EtatBastion {
     /// D1167 : les robots ouvriers de son Chantier (donnés par l'État ; aucun dit : `robots_depart`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub robots: Option<u32>,
+    /// D1169 : les Réparateurs de l'État au travail sur place (posé par le serveur à chaque passage, jamais gardé).
+    #[serde(skip)]
+    #[ts(skip)]
+    pub renfort: Option<RenfortBastion>,
+}
+
+/// D1169 : une flotte de Réparateurs de l'État au travail sur un bastion : ses robots, les plaques de sa soute.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct RenfortBastion {
+    pub robots: u32,
+    pub plaques: f64,
 }
 
 /// D1167 (Jonathan, 17/12) : le Chantier des structures d'État (`front.toml [chantier]`). PROVISOIRE (Q-K261).
@@ -234,6 +245,7 @@ impl EtatBastion {
             combats_escouades: 0.0,
             tourelles: f64::from(r.garnison.emplacements),
             robots: None,
+            renfort: None,
         }
     }
 
@@ -450,6 +462,20 @@ pub fn avancer(r: &ReglesFront, b: &mut EtatBastion, jusqua: i64, en_service: bo
             .max(0.0);
         b.plaques = (b.plaques - gain * r.plaques_par_pct).max(0.0);
         b.etat_pct = (b.etat_pct + gain).min(100.0);
+        // D1169 : les Réparateurs de l'État au travail posent les plaques de leur soute.
+        if let Some(rf) = b.renfort.as_mut() {
+            let possible = if r.plaques_par_pct <= EPSILON {
+                f64::INFINITY
+            } else {
+                rf.plaques / r.plaques_par_pct
+            };
+            let gain = (f64::from(rf.robots) * r.chantier.robot_pct_h * h)
+                .min(possible)
+                .min(100.0 - b.etat_pct)
+                .max(0.0);
+            rf.plaques = (rf.plaques - gain * r.plaques_par_pct).max(0.0);
+            b.etat_pct = (b.etat_pct + gain).min(100.0);
+        }
     }
 }
 
@@ -968,6 +994,35 @@ mod tests {
 
     /// D1167 : il se répare seul de tenue_pct_h ; les robots de son Chantier y ajoutent chacun robot_pct_h tant qu'il a
     /// des plaques, chaque point en coûtant plaques_par_pct. D1158 : tombé, il perd ses tourelles ; rebâti, il repart vide.
+    /// D1169 : des Réparateurs de l'État au travail posent les plaques de leur soute, en plus de ses robots.
+    #[test]
+    fn ses_reparateurs_posent_les_plaques_de_leur_soute() {
+        let d = donnees();
+        let r = &d.front;
+        let essai = |renfort: Option<RenfortBastion>| {
+            let mut b = EtatBastion::neuf(r, 0);
+            b.munitions_kg = r.munitions_kg;
+            b.carburant_kg = r.carburant_kg;
+            b.etat_pct = 50.0;
+            b.plaques = 0.0;
+            b.renfort = renfort;
+            avancer(r, &mut b, 3600, true);
+            b
+        };
+        let seul = essai(None);
+        let plaques = 20.0 * r.plaques_par_pct;
+        let aide = essai(Some(RenfortBastion { robots: 3, plaques }));
+        let gain = 3.0 * r.chantier.robot_pct_h;
+        assert!(
+            (aide.etat_pct - seul.etat_pct - gain).abs() < 1e-6,
+            "{} {}",
+            aide.etat_pct,
+            seul.etat_pct
+        );
+        let reste = aide.renfort.as_ref().unwrap().plaques;
+        assert!((reste - (plaques - gain * r.plaques_par_pct)).abs() < 1e-6);
+    }
+
     #[test]
     fn ses_robots_arrivent_par_ses_lots() {
         let d = donnees();

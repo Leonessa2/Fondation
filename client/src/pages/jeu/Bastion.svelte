@@ -32,6 +32,7 @@
     robotsBastion,
   } from '../../lib/front';
   import { texteChantier } from '../../lib/chantierEtat';
+  import type { FlotteReparatrice } from '../../types/FlotteReparatrice';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { BANNIERES, IMAGES, photoObjet } from '../../lib/images';
@@ -59,6 +60,16 @@
   const region = $derived(regionBastion(numero));
   const fiche = $derived(bastions()[numero] ?? null);
   const nom = $derived(nomBastion(numero));
+  // D1169 : les flottes de Réparateurs de l'État envoyées sur lui.
+  let reparateurs = $state<FlotteReparatrice[]>([]);
+  $effect(() => {
+    const cible = `bastion:${numero}`;
+    void vue.maintenant;
+    api
+      .chantiersEtat(jeu.planete)
+      .then((liste) => (reparateurs = liste.find((c) => c.id === cible)?.reparateurs ?? []))
+      .catch(() => (reparateurs = []));
+  });
   // L'heure, pour que les stocks baissent à l'écran entre deux réponses du serveur.
   let instant = $state(Math.floor(heure()));
   onMount(() => {
@@ -150,7 +161,7 @@
       { id: 'generateur', chantier: GENERATEUR, image: BANNIERES.centrale, nom: tc.generateur.nom, role: tc.generateur.role, jauge: t.carburant, pct: tombe ? 0 : (b.carburant_kg / r.carburant_kg) * 100, etat: tombe ? t.detruit : b.carburant_kg > 1e-6 ? t.en_marche : t.a_l_arret, ok: !tombe && b.carburant_kg > 1e-6, apports: tombe ? [] : [{ texte: remplir(t.brule, { q: poids(puise[1]) }) }] },
       { id: 'enceinte', chantier: ENCEINTE, image: BANNIERES.perimetre, nom: tc.enceinte.nom, role: remplir(tc.enceinte.role, { n: posees, total: nEmplacements }), jauge: t.munitions, pct: tombe ? 0 : (b.munitions_kg / r.munitions_kg) * 100, etat: tombe ? t.detruit : b.munitions_kg > 1e-6 ? t.a_feu : t.sans_munitions, ok: !tombe && b.munitions_kg > 1e-6, apports: tombe ? [] : [{ texte: remplir(t.tire, { q: poids(r.munitions_tourelle_kg), n: posees }) }] },
       // D1167 : son Chantier, ses robots ouvriers qui posent les plaques de son dépôt.
-      { id: 'chantier', chantier: '', image: BANNIERES.chantier, nom: textes.jeu.chantier_etat.nom, role: textes.jeu.chantier_etat.role, jauge: '', pct: 0, etat: tombe ? t.detruit : remplir(textes.jeu.chantier_etat.robots, { n: robotsBastion(b) }), ok: !tombe && robotsBastion(b) > 0 && b.plaques > 1e-6, apports: tombe ? [] : texteChantier({ robots: robotsBastion(b), plaques: b.plaques, plaques_par_pct: r.plaques_par_pct, seule_pct_h: r.tenue_pct_h, robot_pct_h: r.chantier.robot_pct_h }, b.etat_pct, 'depot').split(' · ').map((texte) => ({ texte })) },
+      { id: 'chantier', chantier: '', image: BANNIERES.chantier, nom: textes.jeu.chantier_etat.nom, role: textes.jeu.chantier_etat.role, jauge: '', pct: 0, etat: tombe ? t.detruit : remplir(textes.jeu.chantier_etat.robots, { n: robotsBastion(b) }), ok: !tombe && robotsBastion(b) > 0 && b.plaques > 1e-6, apports: tombe ? [] : texteChantier({ robots: robotsBastion(b), plaques: b.plaques, plaques_par_pct: r.plaques_par_pct, seule_pct_h: r.tenue_pct_h, robot_pct_h: r.chantier.robot_pct_h, reparateurs }, b.etat_pct, 'depot', vue.maintenant).split(' · ').map((texte) => ({ texte })) },
       { id: 'caserne', chantier: CASERNE, image: IMAGES.predaciens, nom: tc.caserne.nom, role: tc.caserne.role, jauge: '', pct: 0, etat: tombe ? t.detruit : remplir(t.predaciens_n, { n: nombre(predaciens) }), ok: !tombe, apports: [] },
     ];
   });

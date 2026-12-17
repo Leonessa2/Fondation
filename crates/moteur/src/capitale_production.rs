@@ -88,6 +88,8 @@ pub struct ReglesAteliersCapitale {
     pub reparation: ReglesReparationInfra,
     /// D1168 : son Constructeur, qui fabrique les robots ouvriers des Chantiers de l'État.
     pub constructeur: ReglesConstructeur,
+    /// D1169 : les Réparateurs de l'État (sa recette au Constructeur, ses flottes).
+    pub reparateurs: crate::reparateurs_etat::ReglesReparateursEtat,
 }
 
 /// D1168 (Jonathan, 17/12) : le Constructeur de la Capitale (`capitale.toml [ateliers_capitale.constructeur]`).
@@ -822,6 +824,10 @@ pub fn reserves(d: &Donnees, b: &Besoins, heures: f64) -> BTreeMap<String, f64> 
         d.capitale.ateliers_capitale.constructeur.robot.clone(),
         d.capitale.ateliers_capitale.constructeur.reserve,
     )))
+    .chain(std::iter::once((
+        d.capitale.ateliers_capitale.reparateurs.vaisseau.clone(),
+        d.capitale.ateliers_capitale.reparateurs.reserve,
+    )))
     .collect()
 }
 
@@ -997,6 +1003,22 @@ pub fn produire(
         fab.prendre(stock, "constructeur", PLAQUE, robots * rc.robot_plaques);
         fab.prendre(stock, "constructeur", VIS, robots * rc.robot_vis);
         fab.rendre(stock, "constructeur", &rc.robot, robots);
+    }
+    // D1169 : puis ses Réparateurs, jusqu'à sa réserve à quai.
+    let rr = &rt.reparateurs;
+    let vaisseaux = (rr.vaisseaux_h * h * allure.de("constructeur"))
+        .min(a(stock, PLAQUE) / rr.vaisseau_plaques.max(1e-9))
+        .min(a(stock, VIS) / rr.vaisseau_vis.max(1e-9))
+        .min(place(stock, &rr.vaisseau));
+    if vaisseaux > 1e-12 {
+        fab.prendre(
+            stock,
+            "constructeur",
+            PLAQUE,
+            vaisseaux * rr.vaisseau_plaques,
+        );
+        fab.prendre(stock, "constructeur", VIS, vaisseaux * rr.vaisseau_vis);
+        fab.rendre(stock, "constructeur", &rr.vaisseau, vaisseaux);
     }
     // D1161 : la Caserne d'abord, si le Parlement l'a voté.
     let caserne_d_abord = allure.priorite == crate::decideur_etat::Priorite::Caserne;

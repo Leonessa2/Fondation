@@ -105,7 +105,7 @@
         <h3>{textes.jeu.chantier_etat.nom}</h3>
         {#if chantier}
           <p class="ligne"><span>{remplir(textes.jeu.chantier_etat.robots, { n: chantier.robots })}</span><b></b></p>
-          {#each texteChantier(chantier, f.etat_pct, 'capitale').split(' · ') as ligne (ligne)}<p class="note">{ligne}</p>{/each}
+          {#each texteChantier(chantier, f.etat_pct, 'capitale', vue.maintenant).split(' · ') as ligne (ligne)}<p class="note">{ligne}</p>{/each}
         {/if}
         {#if f.etat_pct < 99.95}
           <p class="note">{remplir(t.manque, { q: nombre(Math.ceil(manque)), n: nombre(plaques) })}</p>

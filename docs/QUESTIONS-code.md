@@ -37,3 +37,8 @@ Ajouter les nouvelles questions de Code À LA FIN de ce fichier. Seules les ques
 **Q-K261 · 17/12/2026 · Le Chantier des structures d'État (D1167)** — Seule, une structure revient à 100 % en 24 h ; chaque robot de son Chantier ajoute autant (4,17 points par heure) en posant ses plaques, et chacune a 2 robots en attendant le Constructeur. Un bastion pose 93,75 plaques par point (D1121), un Superviseur ou une infrastructure 2 : faut-il rapprocher ces prix ? Et combien de robots au plus par structure ?
 
 **Q-K262 · 17/12/2026 · Le Constructeur et ses robots (D1168)** — 0,5 robot ouvrier par heure (4 plaques et 8 vis chacun), une réserve de 4, au plus 6 robots par Chantier, 2 par lot d'un bastion. Avec une trentaine de Chantiers, il faut environ 10 jours réels pour tous les remplir. Est-ce le bon rythme ? Et un robot peut-il être détruit (par une attaque, ou quand sa structure tombe) ?
+
+**Q-K263 · 17/12/2026 · Les flottes de Réparateurs de l'État (D1169)**
+- Les chiffres proposés : 20 plaques et 40 vis par Réparateur, 0,1 par heure, 6 à quai au plus, 3 par flotte, départ sous 80 %, 1 robot par Réparateur, 2 kg de carburant par heure de travail.
+- Un point bloque : un Réparateur ne porte que 15 plaques (500 kg de soute). Sur un bastion (93,75 plaques le point, D1121), une flotte ne rend que 0,5 point. Faut-il ramener le prix d'un point de bastion vers celui des Superviseurs (2), ou donner plus de soute au Réparateur ?
+- Faut-il dessiner ces flottes sur la carte ? Et peuvent-elles être attaquées en route ?

@@ -5768,7 +5768,13 @@
       "aide": "L’État lui donne ses robots (le Constructeur de la Capitale les fabrique).",
       "source_gare": "sa gare",
       "source_capitale": "stock de la Capitale",
-      "source_depot": "son dépôt"
+      "source_depot": "son dépôt",
+      "flotte_route": "{n} Réparateur(s) de l’État en route, arrivée dans {temps} ({q} plaques en soute)",
+      "flotte_travail": "{n} Réparateur(s) de l’État au travail : +{v} % / h ({q} plaques en soute)",
+      "flotte_retour": "{n} Réparateur(s) de l’État rentrent à la Capitale",
+      "flottes_titre": "Flottes de Réparateurs de l’État",
+      "flottes_vide": "Aucune flotte de Réparateurs en mission.",
+      "flottes_aide": "Sous {seuil} % d’état, la Capitale envoie une flotte de Réparateurs (au plus {n}) avec des plaques en soute ; chacun travaille comme {r} robot(s) ouvrier(s) et brûle {c} kg de carburant par heure."
     },
     "composants_capitale": {
       "chantiers_titre": "Les Chantiers de l’État",
@@ -5952,7 +5958,8 @@
         "livraison_bastion": "Livraison au bastion",
         "pillage": "Pillage",
         "reparation": "Réparation",
-        "chantier": "Installé au Chantier"
+        "chantier": "Installé au Chantier",
+        "trajet": "Trajet d’une flotte"
       }
     },
     "usines": {
@@ -5983,6 +5990,8 @@
       "caserne_val": "{q} escouades / h au plus · il en faut {b} / h",
       "constructeur": "Constructeur",
       "constructeur_val": "{q} robot(s) ouvrier(s) / h au plus ({p} plaques et {v} vis chacun) · réserve {r} · {m} au plus par Chantier",
+      "constructeur_reparateurs": "Réparateurs",
+      "constructeur_reparateurs_val": "{q} Réparateur(s) / h au plus ({p} plaques et {v} vis chacun) · {r} à quai au plus",
       "besoin": "Il en faut",
       "debit": "Peut faire",
       "conso": "Courant",

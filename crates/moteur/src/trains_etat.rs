@@ -255,6 +255,9 @@ pub struct ReseauEtat {
     /// `infra:<id>` ; ceux des bastions sont dans leur état) ; aucun dit : `robots_depart`.
     #[serde(default)]
     pub robots: BTreeMap<String, u32>,
+    /// D1169 : ses flottes de Réparateurs (en route, au travail, sur le retour).
+    #[serde(default)]
+    pub reparateurs: Vec<crate::reparateurs_etat::FlotteReparatrice>,
     /// D1161 (lot T7) : ses besoins du jour, publiés pour les colons, et la période où ils ont été choisis.
     #[serde(default)]
     pub besoins: Vec<crate::decideur_etat::BesoinCapitale>,
@@ -304,7 +307,7 @@ pub struct Bilan {
 }
 
 impl Bilan {
-    fn inscrire(&mut self, instant: i64, mouvement: Mouvement) {
+    pub(crate) fn inscrire(&mut self, instant: i64, mouvement: Mouvement) {
         if mouvement.quantite > 1e-9 {
             self.registre.push(Inscription { instant, mouvement });
         }
@@ -423,7 +426,7 @@ impl ReseauEtat {
             .unwrap_or(d.front.chantier.robots_depart)
     }
 
-    fn stock(&self, lieu: &str, objet: &str) -> f64 {
+    pub(crate) fn stock(&self, lieu: &str, objet: &str) -> f64 {
         self.stocks
             .get(lieu)
             .and_then(|s| s.get(objet))
@@ -431,7 +434,7 @@ impl ReseauEtat {
             .unwrap_or(0.0)
     }
 
-    fn ajouter(&mut self, lieu: &str, objet: &str, q: f64) {
+    pub(crate) fn ajouter(&mut self, lieu: &str, objet: &str, q: f64) {
         *self
             .stocks
             .entry(lieu.to_string())
@@ -887,11 +890,16 @@ pub fn reparer_superviseurs(
     // Capitale pour les Métropoles et la Capitale.
     let structures = crate::superviseurs::structures(d);
     let robot_pct_h = d.front.chantier.robot_pct_h;
+    let rr = &d.capitale.ateliers_capitale.reparateurs;
     for k in 0..structures.len().min(coups.len()) {
+        let id = &structures[k].0;
         if prise(k) {
+            // D1169 : ses Réparateurs repartent.
+            for f in res.reparateurs.iter_mut().filter(|f| &f.cible == id) {
+                crate::reparateurs_etat::rappeler(d, f, instant, &mut bilan);
+            }
             continue;
         }
-        let id = &structures[k].0;
         let source = if k < n {
             registre::gare(k)
         } else {
@@ -923,6 +931,28 @@ pub fn reparer_superviseurs(
             coups[k].push(c);
             soins.push((k, c));
         }
+        // D1169 : les Réparateurs de l'État au travail posent les plaques de leur soute.
+        for f in res
+            .reparateurs
+            .iter_mut()
+            .filter(|f| &f.cible == id && f.au_travail(instant))
+        {
+            let depuis = res.soigne_le.max(f.travail_le).max(f.arrive_le);
+            let fin = instant.min(depuis.saturating_add(f.secondes_possibles(d, rr) as i64));
+            let (faits, posees) = crate::superviseurs::soigner(
+                &regles(k),
+                &coups[k],
+                (depuis, fin),
+                f.plaques,
+                f64::from(f.robots(rr)) * robot_pct_h,
+            );
+            for c in faits {
+                coups[k].push(c);
+                soins.push((k, c));
+            }
+            let pct = crate::superviseurs::etat(&regles(k), &coups[k], fin).pct;
+            crate::reparateurs_etat::travailler(d, f, posees, fin, pct, &mut bilan);
+        }
     }
     res.soigne_le = res.soigne_le.max(instant);
     (soins, bilan.registre)
@@ -952,17 +982,42 @@ pub fn reparer_infrastructures(
                 crate::infrastructures::etat(&d.front.chantier, c, depuis),
             )
         })
-        .filter(|(_, pct)| *pct < 100.0 - 1e-9)
+        .filter(|(id, pct)| {
+            *pct < 100.0 - 1e-9
+                || res
+                    .reparateurs
+                    .iter()
+                    .any(|f| f.cible == crate::infrastructures::cible(id))
+        })
         .collect();
     ordre.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
+    let rr = &d.capitale.ateliers_capitale.reparateurs;
     for (id, _) in ordre {
         let dispo =
             (res.stock(registre::CAPITALE, crate::infrastructures::PLAQUE) - garde).max(0.0);
-        if dispo <= 1e-9 {
-            break;
-        }
         let liste = coups.entry(id.clone()).or_default();
-        let robots = res.robots_de(d, &crate::infrastructures::cible(&id));
+        let cible = crate::infrastructures::cible(&id);
+        // D1169 : les Réparateurs de l'État au travail posent les plaques de leur soute.
+        for f in res
+            .reparateurs
+            .iter_mut()
+            .filter(|f| f.cible == cible && f.au_travail(instant))
+        {
+            let debut = depuis.max(f.travail_le).max(f.arrive_le);
+            let fin = instant.min(debut.saturating_add(f.secondes_possibles(d, rr) as i64));
+            let (faits, posees) =
+                crate::infrastructures::soigner(d, liste, (debut, fin), f.plaques, f.robots(rr));
+            for c in faits {
+                liste.push(c);
+                soins.push((id.clone(), c));
+            }
+            let pct = crate::infrastructures::etat(&d.front.chantier, liste, fin);
+            crate::reparateurs_etat::travailler(d, f, posees, fin, pct, &mut bilan);
+        }
+        if dispo <= 1e-9 {
+            continue;
+        }
+        let robots = res.robots_de(d, &cible);
         let (faits, posees) =
             crate::infrastructures::soigner(d, liste, (depuis, instant), dispo, robots);
         if posees > 1e-9 {

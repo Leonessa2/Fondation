@@ -1370,6 +1370,11 @@
       {nombre(c.capitale.ateliers_capitale.constructeur.robot_vis)} vis chacun) tant que sa réserve n'en a pas {nombre(c.capitale.ateliers_capitale.constructeur.reserve)}, et l'État
       les donne jusqu'à {c.capitale.ateliers_capitale.constructeur.robots_max} par Chantier, les moins pourvus d'abord : par les lots des bastions
       ({nombre(c.capitale.ateliers_capitale.constructeur.robots_par_lot)} au plus par lot), directement aux autres (inscrit au registre de l'État).
+      Il fabrique aussi des <b>Réparateurs</b> (D1169) : quand une structure passe sous {nombre(c.capitale.ateliers_capitale.reparateurs.seuil_pct)} %,
+      la Capitale lui envoie une flotte (au plus {c.capitale.ateliers_capitale.reparateurs.par_flotte} Réparateurs) avec des plaques en soute et le carburant
+      du trajet et du travail ; sur place, chaque Réparateur travaille comme {c.capitale.ateliers_capitale.reparateurs.robots_par_vaisseau} robot ouvrier,
+      pose les plaques de sa soute et brûle {nombre(c.capitale.ateliers_capitale.reparateurs.carburant_kg_h)} kg de carburant par heure. Elle repart quand
+      la structure est réparée ou quand sa soute est vide, et rentre à la Capitale avec ce qui lui reste.
       Chaque page de structure montre son Chantier : ses robots, ses vitesses, ses plaques et le temps qu'il lui faut pour revenir à 100 %.
     </p>
     <p class="note">

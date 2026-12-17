@@ -72,6 +72,7 @@ pub mod recherches;
 pub mod recyclage;
 pub mod regions;
 pub mod registre;
+pub mod reparateurs_etat;
 pub mod reseaux;
 pub mod saisons;
 pub mod securite;

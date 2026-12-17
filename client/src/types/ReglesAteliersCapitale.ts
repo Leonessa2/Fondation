@@ -3,6 +3,7 @@ import type { InfraAteliers } from "./InfraAteliers";
 import type { ReglesBesoins } from "./ReglesBesoins";
 import type { ReglesConstructeur } from "./ReglesConstructeur";
 import type { ReglesPopulation } from "./ReglesPopulation";
+import type { ReglesReparateursEtat } from "./ReglesReparateursEtat";
 import type { ReglesReparationInfra } from "./ReglesReparationInfra";
 
 /**
@@ -46,4 +47,8 @@ reparation: ReglesReparationInfra,
 /**
  * D1168 : son Constructeur, qui fabrique les robots ouvriers des Chantiers de l'État.
  */
-constructeur: ReglesConstructeur, };
+constructeur: ReglesConstructeur, 
+/**
+ * D1169 : les Réparateurs de l'État (sa recette au Constructeur, ses flottes).
+ */
+reparateurs: ReglesReparateursEtat, };

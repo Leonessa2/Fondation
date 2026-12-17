@@ -21,7 +21,7 @@
   import type { Production } from '../../types/Production';
   import type { VueBase } from '../../types/VueBase';
   import type { ChantierEtat } from '../../types/ChantierEtat';
-  import { texteChantier } from '../../lib/chantierEtat';
+  import { texteChantier, textesFlottes } from '../../lib/chantierEtat';
   import { nomStructure } from '../../lib/villes';
   import RegistreEtat from './RegistreEtat.svelte';
   import ResumeStructure from './ResumeStructure.svelte';
@@ -151,6 +151,7 @@
       .then((r) => (chantiers = r))
       .catch(() => (chantiers = []));
   });
+  const rrep = jeu.catalogue!.capitale.ateliers_capitale.reparateurs;
   const sonChantier = $derived(chantiers.find((c) => c.id === 'capitale') ?? null);
   const nomChantier = (id: string) => (id.startsWith('infra:') ? (nomsInfra[id.slice(6)] ?? id) : nomStructure(id));
 
@@ -238,7 +239,7 @@
         sous: c ? remplir(textes.jeu.chantier_etat.robots, { n: c.robots }) : '',
         chiffres: c ? [{ lib: t.etat, val: nombre(c.etat_pct), unite: '%' }] : [],
         ton: c && c.etat_pct < 99.5 ? 'orange' : 'vert',
-        etat: c ? texteChantier(c, c.etat_pct, 'capitale') : '',
+        etat: c ? texteChantier(c, c.etat_pct, 'capitale', vue.maintenant) : '',
       };
     }
     return {
@@ -520,6 +521,22 @@
                     {/each}
                   </ul>
                   <p class="discret">{textes.jeu.chantier_etat.aide}</p>
+                </section>
+                <!-- D1169 : ses flottes de Réparateurs en mission. -->
+                <section class="cadre">
+                  <h3 class="lab">{textes.jeu.chantier_etat.flottes_titre}</h3>
+                  {#if chantiers.every((c) => c.reparateurs.length === 0)}
+                    <p class="discret">{textes.jeu.chantier_etat.flottes_vide}</p>
+                  {:else}
+                    <ul class="rangs">
+                      {#each chantiers.filter((c) => c.reparateurs.length > 0) as c (c.id)}
+                        {#each textesFlottes(c, vue.maintenant) as ligne, i (i)}
+                          <li><span>{nomChantier(c.id)}</span><span class="mono">{ligne}</span></li>
+                        {/each}
+                      {/each}
+                    </ul>
+                  {/if}
+                  <p class="discret">{remplir(textes.jeu.chantier_etat.flottes_aide, { seuil: nombre(rrep.seuil_pct), n: rrep.par_flotte, r: rrep.robots_par_vaisseau, c: nombre(rrep.carburant_kg_h) })}</p>
                 </section>
               {:else if ouvert.id === 'perimetre'}
                 <section class="cadre">

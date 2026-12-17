@@ -398,6 +398,7 @@ pub(crate) async fn synchroniser(
                     tourelles,
                     // D1167, D1168 : ses robots ouvriers (aucun dit : ceux de départ).
                     robots: robots.and_then(|n: i32| u32::try_from(n).ok()),
+                    renfort: None,
                 },
             );
         }
@@ -467,6 +468,47 @@ pub(crate) async fn synchroniser(
     // D1168 : la Capitale installe les robots de sa réserve dans les Chantiers de ses structures (sauf les bastions).
     {
         let lignes = moteur::trains_etat::installer_robots(d, &mut res, instant);
+        crate::trains_etat::inscrire(&mut *connexion, planete, &lignes).await?;
+    }
+    // D1169 : ses flottes de Réparateurs rentrées, puis celles qu'elle envoie aux structures abîmées.
+    {
+        let mut lignes = moteur::reparateurs_etat::rentrer(d, &mut res, instant);
+        let mut abimees: Vec<moteur::reparateurs_etat::Abimee> = structures
+            .iter()
+            .enumerate()
+            .filter(|(k, (id, _))| !prises.contains(id) && *k < coups.len())
+            .map(|(k, (id, _))| {
+                let regles = rs(k);
+                let pct = moteur::superviseurs::etat(&regles, &coups[k], instant).pct;
+                (id.clone(), pct, regles.plaques_par_pct)
+            })
+            .collect();
+        let par_pct = d.capitale.ateliers_capitale.reparation.plaques_par_pct;
+        for (id, pct) in crate::infrastructures::etats(&mut *connexion, planete, instant).await? {
+            abimees.push((moteur::infrastructures::cible(&id), pct, par_pct));
+        }
+        for (&k, b) in &bastions {
+            if b.tombe_le.is_none() && front::en_service(d, &bastions, k) {
+                abimees.push((
+                    format!("bastion:{k}"),
+                    b.etat_pct,
+                    r.bastion(k).plaques_par_pct,
+                ));
+            }
+        }
+        let garde = moteur::capitale_production::reserves(
+            d,
+            &res.production.capitale.besoins,
+            res.production.capitale.reserve_h,
+        )
+        .get("plaque")
+        .copied()
+        .unwrap_or(0.0)
+            * d.capitale.ateliers_capitale.reparation.garde_pct
+            / 100.0;
+        lignes.extend(moteur::reparateurs_etat::composer(
+            d, &mut res, &abimees, garde, instant,
+        ));
         crate::trains_etat::inscrire(&mut *connexion, planete, &lignes).await?;
     }
     // D954 : un Superviseur sans ligne ouverte (75 % de dégâts ou plus, D953) ne fait plus passer les trains de la
@@ -722,6 +764,22 @@ pub(crate) async fn synchroniser(
         .iter()
         .map(|(&k, b)| (k, b.tombe_le.is_some()))
         .collect();
+    // D1169 : les Réparateurs de l'État au travail sur un bastion posent les plaques de leur soute.
+    let rr = &d.capitale.ateliers_capitale.reparateurs;
+    for f in res.reparateurs.iter().filter(|f| f.au_travail(instant)) {
+        let Some(k) = f
+            .cible
+            .strip_prefix("bastion:")
+            .and_then(|k| k.parse::<usize>().ok())
+        else {
+            continue;
+        };
+        if let Some(b) = bastions.get_mut(&k) {
+            let rf = b.renfort.get_or_insert_with(Default::default);
+            rf.robots += f.robots(rr);
+            rf.plaques += f.plaques;
+        }
+    }
 
     // Les livraisons arrivées, dans l'ordre : chaque bastion avance jusqu'à l'arrivée, puis les reçoit.
     // D864 : les dépôts aux Superviseurs voyagent en trains d'État (D1155) ; restent ici ceux portés par le colon (et les
@@ -888,6 +946,45 @@ pub(crate) async fn synchroniser(
     let rangs: Vec<usize> = bastions.keys().copied().collect();
     for rang in rangs {
         avancer(&mut bastions, rang, instant);
+    }
+    // D1169 : ce que les Réparateurs ont posé sur chaque bastion (partagé entre ses flottes au prorata de leur soute) ;
+    // elles repartent s'il est réparé ou tombé.
+    {
+        let mut bilan = moteur::trains_etat::Bilan::default();
+        let mut totaux: BTreeMap<usize, f64> = BTreeMap::new();
+        for f in res.reparateurs.iter().filter(|f| f.au_travail(instant)) {
+            if let Some(k) = f
+                .cible
+                .strip_prefix("bastion:")
+                .and_then(|k| k.parse::<usize>().ok())
+            {
+                *totaux.entry(k).or_default() += f.plaques;
+            }
+        }
+        for f in res.reparateurs.iter_mut().filter(|f| f.au_travail(instant)) {
+            let Some(k) = f
+                .cible
+                .strip_prefix("bastion:")
+                .and_then(|k| k.parse::<usize>().ok())
+            else {
+                continue;
+            };
+            let Some(b) = bastions.get(&k) else {
+                moteur::reparateurs_etat::rappeler(d, f, instant, &mut bilan);
+                continue;
+            };
+            let avant = totaux.get(&k).copied().unwrap_or(0.0);
+            let part = if avant > 1e-9 { f.plaques / avant } else { 0.0 };
+            let posees = (avant - b.renfort.as_ref().map_or(0.0, |rf| rf.plaques)).max(0.0) * part;
+            let pct = if b.tombe_le.is_some() {
+                100.0
+            } else {
+                b.etat_pct
+            };
+            moteur::reparateurs_etat::travailler(d, f, posees, instant, pct, &mut bilan);
+        }
+        crate::trains_etat::inscrire(&mut *connexion, planete, &bilan.registre).await?;
+        crate::trains_etat::ecrire(&mut *connexion, planete, &res).await?;
     }
 
     for (&rang, b) in &bastions {

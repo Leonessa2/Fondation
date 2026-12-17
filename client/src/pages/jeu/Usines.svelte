@@ -41,9 +41,10 @@
   };
   const ateliers: Record<string, { nom: string; texte: string }> = t.ateliers;
   const rc = jeu.catalogue!.capitale.ateliers_capitale.constructeur;
+  const rrep = jeu.catalogue!.capitale.ateliers_capitale.reparateurs;
   const unitesChaine: Record<string, string> = t.unites_chaine;
   // Le stock, dans l'ordre de la chaîne (les sous-produits ensuite).
-  const ORDRE = ['roche_profonde', 'petrole', 'charbon', 'ferrite', 'lingot_fer', 'plaque', 'vis', 'tourelle_garnison', 'robot_ouvrier', 'habitant', 'escouade', 'munitions', 'carburant'];
+  const ORDRE = ['roche_profonde', 'petrole', 'charbon', 'ferrite', 'lingot_fer', 'plaque', 'vis', 'tourelle_garnison', 'robot_ouvrier', 'reparateur', 'habitant', 'escouade', 'munitions', 'carburant'];
   const rang = (o: string) => (ORDRE.indexOf(o) < 0 ? ORDRE.length : ORDRE.indexOf(o));
   const stockTrie = (p: Production) =>
     Object.entries(p.stock ?? {})
@@ -148,6 +149,7 @@
       <div class:alerte={p.capitale.population.productivite < 0.999}><dt>{t.naissances}</dt><dd>{remplir(t.naissances_val, { q: nombre(p.capitale.population.naissances_h, 1), p: nombre(p.capitale.population.productivite * 100) })}</dd></div>
       <div><dt>{t.caserne}</dt><dd>{remplir(t.caserne_val, { q: nombre(p.capitale.population.caserne_h, 2), b: nombre(p.capitale.population.escouades_h, 2) })}</dd></div>
       <!-- D1168 : son Constructeur, les robots ouvriers des Chantiers de l'État. -->
+      <div><dt>{t.constructeur_reparateurs}</dt><dd>{remplir(t.constructeur_reparateurs_val, { q: nombre(rrep.vaisseaux_h, 2), p: nombre(rrep.vaisseau_plaques), v: nombre(rrep.vaisseau_vis), r: nombre(rrep.reserve) })}</dd></div>
       <div><dt>{t.constructeur}</dt><dd>{remplir(t.constructeur_val, { q: nombre(rc.robots_h, 2), p: nombre(rc.robot_plaques), v: nombre(rc.robot_vis), r: nombre(rc.reserve), m: rc.robots_max })}</dd></div>
     </dl>
     <h3 class="titre">{t.stock_titre}</h3>

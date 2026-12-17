@@ -444,3 +444,32 @@ Suite de D1167. Jonathan (17/12) : « l'État les produit grâce au Constructeur
   - Les Superviseurs, les Métropoles, la Capitale et les infrastructures les reçoivent directement de la réserve de la Capitale à chaque passage (`trains_etat::installer_robots`), les moins pourvus d'abord. Chaque robot est inscrit au registre de l'État (nouvelle cause « Installé au Chantier », destination `chantier:<structure>`).
 - Client : le Constructeur sur la page Usines (sa cadence, sa recette, sa réserve, le plafond par Chantier) ; le robot ouvrier dans le stock de la Capitale ; la cause au registre ; le Wiki (paragraphe du Chantier).
 - Tests : la Capitale fabrique ses robots jusqu'à sa réserve ; elle les installe dans les Chantiers, un chacun d'abord, puis jusqu'à `robots_max` ; les robots d'un bastion arrivent par ses lots, au plus `robots_max`, et plus aucun une fois tombé.
+
+## D1169 · 17/12/2026 · Les flottes de Réparateurs de l'État
+Suite de D1167 et D1168. Jonathan (17/12) : « l'État peut composer une flotte de vaisseaux réparateurs et l'envoyer sur place pour aider aux réparations ».
+- **Le Constructeur** fabrique aussi des **Réparateurs** (l'objet `reparateur` au stock de la Capitale). Chacun demande 20 plaques et 40 vis, et il en fait 0,1 par heure au plus, tant qu'il en a moins de 6 à quai (`capitale.toml [ateliers_capitale.reparateurs]`, PROVISOIRE, Q-K263).
+- **La Capitale compose ses flottes** (`moteur::reparateurs_etat::composer`, à chaque passage).
+  - Elle envoie une flotte à chaque structure d'État sous `seuil_pct` = 80 %, les plus abîmées d'abord : bastion en service, Superviseur non pris, Métropole, Capitale, infrastructure. Une flotte au plus par structure, et au plus `par_flotte` = 3 Réparateurs.
+  - Sa soute porte les plaques qu'il faut pour revenir à 100 %, dans la limite de la soute des Réparateurs (500 kg chacun, soit 15 plaques) et de ce que la Capitale peut donner (elle garde la moitié de sa réserve visée, comme pour ses infrastructures).
+  - Elle emporte aussi le carburant de l'aller, du retour et des heures de travail ; sans lui, elle ne part pas.
+  - Elle roule à la vitesse du Réparateur (`flottes.toml`, D831), et l'aller brûle son carburant au départ.
+- **Sur place**, chaque Réparateur travaille comme `robots_par_vaisseau` = 1 robot ouvrier : il pose les plaques de sa soute et brûle `carburant_kg_h` = 2 kg par heure de travail. Cela se passe :
+  - pour les Superviseurs, les Métropoles et la Capitale, dans `trains_etat::reparer_superviseurs` (des soins de plus) ;
+  - pour les infrastructures, dans `reparer_infrastructures` (même quand la Capitale n'a plus de plaques à donner) ;
+  - pour les bastions, par un `renfort` posé sur l'état du bastion à chaque passage (`front::RenfortBastion`, jamais gardé), partagé entre ses flottes au prorata de leur soute.
+- **Le départ et le retour** : une flotte repart quand la structure est à 100 %, quand sa soute est vide, ou quand il ne lui reste que le carburant du retour. Elle repart aussi tout de suite si sa structure est prise ou tombée. À son retour, ses Réparateurs et ce qui reste dans sa soute rentrent au stock de la Capitale.
+- **Le registre de l'État** inscrit chaque mouvement :
+  - au départ, la cause « chargement » vers `flotte_etat:<id>` ;
+  - les plaques posées, la cause « réparation » ;
+  - le carburant brûlé vers le puits `consommation`, avec la nouvelle cause « trajet » pour le chemin, « réparation » pour le travail ;
+  - au retour, la cause « déchargement ».
+- Serveur : `ReseauEtat.reparateurs` (gardé dans `etat_trains`) ; `/api/chantiers-etat` donne, pour chaque Chantier, les flottes envoyées sur place, et compte maintenant les bastions.
+- Client :
+  - le texte du Chantier dit où en est chaque flotte (en route avec l'heure d'arrivée, au travail avec sa vitesse, sur le retour), et compte ses Réparateurs dans le temps de retour à 100 % ; c'est le cas sur les pages du Superviseur, du bastion, de la Métropole et de l'infrastructure ;
+  - dans les Composants de la Capitale, le Chantier liste les flottes en mission ;
+  - la page Usines montre les Réparateurs du Constructeur ;
+  - le Wiki et la cause « trajet » au registre sont à jour.
+- Tests :
+  - moteur : la Capitale envoie ses Réparateurs aux plus abîmées ; une flotte répare un Superviseur plus vite que ses robots seuls, puis rentre ; une structure prise renvoie ses Réparateurs ; les Réparateurs d'un bastion posent les plaques de leur soute ;
+  - parcours : `la_capitale_envoie_ses_reparateurs`.
+- Pas encore : les flottes de l'État ne sont pas dessinées sur la carte.

@@ -168,7 +168,7 @@
     <ResumeStructure sorte="metropole" niveau={niveauStructure('metropole', ville.id)} cible={`metropole:${ville.id}`} forme="bandeau" />
     <!-- D1167 : son Chantier, ses robots ouvriers et les plaques de la Capitale. -->
     {#if chantier}
-      <p class="chantier-etat"><b>{textes.jeu.chantier_etat.nom}</b> · {remplir(textes.jeu.chantier_etat.robots, { n: chantier.robots })} · {texteChantier(chantier, chantier.etat_pct, 'capitale')}</p>
+      <p class="chantier-etat"><b>{textes.jeu.chantier_etat.nom}</b> · {remplir(textes.jeu.chantier_etat.robots, { n: chantier.robots })} · {texteChantier(chantier, chantier.etat_pct, 'capitale', vue.maintenant)}</p>
     {/if}
     {#if restreint}
       <p class="restreint">
