@@ -77,8 +77,44 @@ pub fn de_saison(article: &ArticleMine, instant: i64) -> bool {
 pub struct ReglesStockMine {
     /// Le stock plein d'une roche d'une mine (kg).
     pub max_kg: f64,
-    /// Ce qui revient par heure réelle (kg).
+    /// Ce qui revient par heure réelle (kg). D1154 : pour les mines, calculé au chargement d'après leurs robots
+    /// ([`RobotsMine::production_kg_h`]) ; les fermes le donnent directement.
+    #[serde(default)]
     pub refait_kg_h: f64,
+    /// D1154 : les robots d'État qui extraient la roche de chaque mine (les fermes n'en ont pas).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub robots: Option<RobotsMine>,
+}
+
+/// D1154 (Jonathan, 17/12 : « l'État a des infrastructures minières sur la carte, qui extraient et ravitaillent la
+/// Capitale, les joueurs peuvent s'y rendre et acheter de la roche brute » ; « inspire-toi de StarCraft 2 ») : les robots
+/// d'État d'une mine travaillent à ses postes. Jusqu'à `optimal_par_poste` robots par poste, chacun extrait
+/// `robot_kg_h` ; au-delà (jusqu'à `max_par_poste`), chaque robot de plus n'en extrait que `rendement_surplus` (la
+/// saturation) ; au-delà encore, plus rien. PROVISOIRE (Q-K243).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct RobotsMine {
+    /// Les robots d'État au travail dans chaque mine.
+    pub robots: u32,
+    pub postes: u32,
+    pub optimal_par_poste: u32,
+    pub max_par_poste: u32,
+    pub robot_kg_h: f64,
+    pub rendement_surplus: f64,
+}
+
+impl RobotsMine {
+    /// Ce que `robots` robots extraient par heure réelle (kg), répartis sur les postes : chaque poste reçoit d'abord ses
+    /// robots optimaux, puis le surplus.
+    pub fn production_kg_h(&self, robots: u32) -> f64 {
+        let pleins = self.postes * self.optimal_par_poste;
+        let surplus = self.postes * self.max_par_poste.saturating_sub(self.optimal_par_poste);
+        let utiles = f64::from(robots.min(pleins));
+        let de_trop = f64::from(robots.saturating_sub(pleins).min(surplus));
+        self.robot_kg_h * (utiles + self.rendement_surplus * de_trop)
+    }
 }
 
 /// D994 : ce qui manque au stock d'une roche d'une mine, à l'heure `le` (la planète entière l'a acheté).
@@ -98,6 +134,8 @@ pub type ManquesMines = std::collections::BTreeMap<String, ManqueMine>;
 pub struct AchatMine {
     pub cle: String,
     pub kg: f64,
+    /// D1154 : ce que le colon a payé ; le serveur le verse au Trésor de la planète (avant : ces TX disparaissaient).
+    pub tx: i64,
 }
 
 pub fn cle(mine: &str, objet: &str) -> String {
@@ -241,7 +279,11 @@ pub fn acheter(
             le: instant,
         },
     );
-    etat.achats_mines.push(AchatMine { cle: k, kg });
+    etat.achats_mines.push(AchatMine {
+        cle: k,
+        kg,
+        tx: cout,
+    });
     Ok(())
 }
 
@@ -469,7 +511,8 @@ mod tests {
             etat.achats_mines,
             vec![AchatMine {
                 cle: cle(&mine.id, &a.objet),
-                kg
+                kg,
+                tx: (10.0 * a.prix_tx - 1e-9).ceil() as i64,
             }]
         );
         // D994 : le stock est partagé par la planète ; vidé, il refuse, puis revient avec le temps.

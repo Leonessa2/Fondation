@@ -6631,3 +6631,115 @@ async fn une_planete_pleine_n_accueille_plus(base: PgPool) {
         ferme.corps
     );
 }
+
+/// D1154 : un colon achète de la roche brute à une mine d'État : ce qu'il paie va au Trésor de la planète, et le registre
+/// de l'État inscrit la mine pleine au départ, puis l'achat ; au second achat, ce que les robots ont extrait entre-temps.
+/// Le registre refait le stock de la mine.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn une_mine_d_etat_tient_son_registre_et_paie_le_tresor(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_LIBRE};
+    use moteur::flottes::{Flotte, Vaisseau};
+
+    let banc = banc(base.clone());
+    let cookie = banc.joueur_confirme("mina@exemple.fr", "Mina", MDP).await;
+    let lue = banc
+        .appel(Method::GET, "/api/base", None, Some(&cookie))
+        .await;
+    assert_eq!(lue.statut, StatusCode::OK);
+    let d = moteur::donnees::donnees();
+    let mine = &d.capitale.mines[0];
+    let article = &mine.article[0];
+    let (id, texte): (uuid::Uuid, String) =
+        sqlx::query_as("select id, etat::text from bases where nom = 'Avant-poste de Mina'")
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+    etat.tutoriel = TUTO_LIBRE;
+    etat.tx = 10_000;
+    let mut flotte = Flotte::vide(moteur::infrastructures::point_mine(d, mine).unwrap());
+    flotte.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
+    etat.flottes.push(flotte);
+    let n = etat.flottes.len() - 1;
+    sqlx::query("update bases set etat = $2::jsonb where id = $1")
+        .bind(id)
+        .bind(serde_json::to_string(&etat).unwrap())
+        .execute(&base)
+        .await
+        .unwrap();
+    let tresor = |base: PgPool| async move {
+        sqlx::query_scalar::<_, i64>(
+            "select coalesce((select tx from tresor where planete = 'teide'), 0)",
+        )
+        .fetch_one(&base)
+        .await
+        .unwrap()
+    };
+    let avant = tresor(base.clone()).await;
+    let acheter = json!({ "type": "acheter_mine", "flotte": n, "mine": mine.id, "objet": article.objet, "quantite": 10 });
+    let achat = banc
+        .appel(
+            Method::POST,
+            "/api/base/action",
+            Some(acheter.clone()),
+            Some(&cookie),
+        )
+        .await;
+    assert_eq!(achat.statut, StatusCode::OK, "{:?}", achat.corps);
+    let prix = (10.0 * article.prix_tx - 1e-9).ceil() as i64;
+    assert_eq!(tresor(base.clone()).await - avant, prix);
+    let lignes: Vec<(String, f64, String, String)> = sqlx::query_as(
+        "select cause, quantite, de, vers from etat_registre where planete = 'teide' order by id",
+    )
+    .fetch_all(&base)
+    .await
+    .unwrap();
+    let kg = 10.0 * d.objet(&article.objet).unwrap().poids_kg;
+    let ici = format!("mine:{}", mine.id);
+    assert_eq!(lignes.len(), 2, "{lignes:?}");
+    assert_eq!(lignes[0].0, "dotation_initiale");
+    assert_eq!(lignes[0].1, d.capitale.mine_stock.max_kg);
+    assert_eq!(lignes[1].0, "achat_joueur");
+    assert_eq!((lignes[1].1, &lignes[1].2), (kg, &ici));
+    assert_eq!(lignes[1].3, format!("base:{id}"));
+    // Une heure plus tard (on recule l'achat d'une heure), le second achat inscrit d'abord ce que les robots ont extrait.
+    sqlx::query("update stocks_mines set le = le - 3600")
+        .execute(&base)
+        .await
+        .unwrap();
+    let encore = banc
+        .appel(
+            Method::POST,
+            "/api/base/action",
+            Some(acheter),
+            Some(&cookie),
+        )
+        .await;
+    assert_eq!(encore.statut, StatusCode::OK, "{:?}", encore.corps);
+    let causes: Vec<(String, f64)> = sqlx::query_as(
+        "select cause, quantite from etat_registre where planete = 'teide' order by id",
+    )
+    .fetch_all(&base)
+    .await
+    .unwrap();
+    assert_eq!(causes.len(), 4, "{causes:?}");
+    assert_eq!(causes[2].0, "extraction");
+    assert!((causes[2].1 - kg).abs() < 1e-6, "{causes:?}");
+    // Le registre refait le stock de la mine : plein, moins deux achats, plus ce qui est revenu.
+    let net: f64 = sqlx::query_scalar(
+        "select sum(case when vers = $1 then quantite else 0 end) - sum(case when de = $1 then quantite else 0 end) \
+         from etat_registre where planete = 'teide'",
+    )
+    .bind(&ici)
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    let manque: f64 = sqlx::query_scalar("select kg from stocks_mines where planete = 'teide'")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert!(
+        (net - (d.capitale.mine_stock.max_kg - manque)).abs() < 1e-6,
+        "{net} {manque}"
+    );
+}

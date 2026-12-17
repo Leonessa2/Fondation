@@ -2015,8 +2015,20 @@ pub fn temps_coulee_s(d: &Donnees, etat: &crate::etat::EtatBase, l: &LigneSauvee
         .map_or(10.0, |p| p.base_s);
     let m = &l.mesures;
     let pieces = f64::from(m.produits.values().sum::<u32>()) / f64::from(m.coulees.max(1));
-    let niveau = f64::from(etat.niveau(crate::types::IdBatiment::Faconneuse).max(1));
-    (base * (1.0 + f64::from(m.cases) / 100.0) * (1.0 - (niveau - 1.0) / 200.0) * pieces).max(0.1)
+    let niveau = etat.niveau(crate::types::IdBatiment::Faconneuse);
+    (base * (1.0 + f64::from(m.cases) / 100.0) * facteur_niveau(niveau) * pieces).max(0.1)
+}
+
+/// D356 : ce que le niveau ôte au temps d'une coulée, 1 − (n − 1) / 200 jusqu'au niveau 50 (0,755). D1153 (Jonathan :
+/// « adapte la Façonneuse pour qu'elle puisse fonctionner jusqu'au level 500 sans négatif ») : au-delà, le gain continue
+/// en ralentissant, × √(50 / n) : 0,534 au niveau 100, 0,239 au niveau 500 ; jamais nul ni négatif.
+pub fn facteur_niveau(niveau: u32) -> f64 {
+    let n = f64::from(niveau.max(1));
+    if n <= 50.0 {
+        1.0 - (n - 1.0) / 200.0
+    } else {
+        (1.0 - 49.0 / 200.0) * (50.0 / n).sqrt()
+    }
 }
 
 /// D1124 : la puissance des machines de la ligne que la Façonneuse fait tourner (aucune : 0).
@@ -2188,6 +2200,23 @@ pub fn sauvegarder(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// D1153 : le facteur de niveau reste celui de D356 jusqu'au niveau 50, puis baisse encore sans jamais devenir nul
+    /// ni négatif, jusqu'au niveau 500 de la Capitale.
+    #[test]
+    fn le_facteur_de_niveau_tient_jusqu_au_niveau_500() {
+        assert!((facteur_niveau(1) - 1.0).abs() < 1e-12);
+        assert!((facteur_niveau(21) - 0.9).abs() < 1e-12);
+        assert!((facteur_niveau(50) - 0.755).abs() < 1e-12);
+        assert!((facteur_niveau(51) - 0.755 * (50.0_f64 / 51.0).sqrt()).abs() < 1e-12);
+        let mut avant = facteur_niveau(1);
+        for n in 2..=500 {
+            let f = facteur_niveau(n);
+            assert!(f > 0.0 && f < avant, "niveau {n} : {f}");
+            avant = f;
+        }
+        assert!((facteur_niveau(500) - 0.755 * 0.1_f64.sqrt()).abs() < 1e-12);
+    }
 
     fn catalogue() -> CatalogueFaconneuse {
         toml::from_str(include_str!("../../../../donnees/faconneuse.toml"))

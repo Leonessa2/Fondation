@@ -1,0 +1,227 @@
+//! Le registre de l'économie de l'État (D1154, PLAN-ECONOMIE-TERRAN § 3.1 ; Jonathan, 17/12 : « qu'il y ait une
+//! traçabilité de A à Z sans possibilité de faire spawn illimité »).
+//!
+//! Chaque mouvement d'une matière de l'État (extraite par une mine, achetée par un colon, chargée dans un train,
+//! fabriquée, consommée…) est une ligne : de quel lieu, vers quel lieu, combien, pourquoi. Le serveur les écrit dans la
+//! table `etat_registre` et n'en efface jamais. Un lieu qui n'est pas un stock de l'État (le sol d'une mine, la base
+//! d'un colon) est une **source** ou un **puits** : ce qui en vient ou y va n'a pas de stock à tenir.
+//!
+//! Le contrôle : pour chaque lieu de l'État et chaque objet, le stock tenu doit valoir ce qui y est entré moins ce qui
+//! en est sorti ([`bilan`]). Un écart, c'est une matière apparue ou disparue sans ligne : un « spawn ».
+
+use std::collections::BTreeMap;
+
+/// Pourquoi une matière bouge.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Cause {
+    /// Le stock de départ d'un lieu, une seule fois (une mine ouverte pleine).
+    DotationInitiale,
+    /// Des robots d'État l'ont tirée du sol.
+    Extraction,
+    /// Un colon l'a achetée (elle quitte l'État).
+    AchatJoueur,
+}
+
+impl Cause {
+    pub fn texte(self) -> &'static str {
+        match self {
+            Cause::DotationInitiale => "dotation_initiale",
+            Cause::Extraction => "extraction",
+            Cause::AchatJoueur => "achat_joueur",
+        }
+    }
+}
+
+/// Le sol d'une mine : ce que ses robots en tirent n'a pas de stock avant eux.
+pub fn sol(mine: &str) -> String {
+    format!("sol:{mine}")
+}
+
+/// Le stock d'une mine.
+pub fn mine(mine: &str) -> String {
+    format!("mine:{mine}")
+}
+
+/// La base d'un colon (hors de l'État).
+pub fn base(id: &str) -> String {
+    format!("base:{id}")
+}
+
+/// La création, hors de tout lieu : seulement pour une dotation initiale.
+pub const CREATION: &str = "creation";
+
+/// Un lieu qui tient un stock de l'État (les autres sont des sources ou des puits).
+pub fn est_un_stock(lieu: &str) -> bool {
+    lieu.starts_with("mine:")
+}
+
+/// Une ligne du registre.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Mouvement {
+    pub objet: String,
+    /// Toujours positive : ce qui va de `de` à `vers`.
+    pub quantite: f64,
+    pub de: String,
+    pub vers: String,
+    pub cause: Cause,
+    /// Ce qui l'a fait : une base, un train, une commande… (facultatif).
+    pub reference: Option<String>,
+}
+
+impl Mouvement {
+    pub fn new(objet: &str, quantite: f64, de: String, vers: String, cause: Cause) -> Mouvement {
+        Mouvement {
+            objet: objet.to_string(),
+            quantite,
+            de,
+            vers,
+            cause,
+            reference: None,
+        }
+    }
+
+    pub fn par(mut self, reference: impl Into<String>) -> Mouvement {
+        self.reference = Some(reference.into());
+        self
+    }
+}
+
+/// Ce que les mouvements laissent dans chaque stock de l'État : `(lieu, objet)` → quantité.
+pub fn bilan<'a>(
+    mouvements: impl IntoIterator<Item = &'a Mouvement>,
+) -> BTreeMap<(String, String), f64> {
+    let mut stocks = BTreeMap::new();
+    for m in mouvements {
+        if est_un_stock(&m.vers) {
+            *stocks
+                .entry((m.vers.clone(), m.objet.clone()))
+                .or_insert(0.0) += m.quantite;
+        }
+        if est_un_stock(&m.de) {
+            *stocks.entry((m.de.clone(), m.objet.clone())).or_insert(0.0) -= m.quantite;
+        }
+    }
+    stocks
+}
+
+/// Les mouvements d'un achat à une mine, à l'instant où il a lieu : ce que les robots ont extrait depuis le dernier
+/// mouvement (borné par la place qui manquait), puis ce que le colon emporte. `manque` est ce qui manquait au stock au
+/// dernier mouvement, `extrait_kg_h` le débit des robots, `secondes` le temps écoulé. La première fois (aucun
+/// mouvement encore), la mine est inscrite pleine.
+#[allow(clippy::too_many_arguments)]
+pub fn achat_mine(
+    mine_id: &str,
+    objet: &str,
+    premier: Option<f64>,
+    manque: f64,
+    extrait_kg_h: f64,
+    secondes: i64,
+    kg: f64,
+    acheteur: &str,
+) -> Vec<Mouvement> {
+    let mut lignes = Vec::new();
+    if let Some(max) = premier {
+        lignes.push(Mouvement::new(
+            objet,
+            max,
+            CREATION.into(),
+            mine(mine_id),
+            Cause::DotationInitiale,
+        ));
+    }
+    let extrait = (extrait_kg_h * secondes.max(0) as f64 / 3600.0).min(manque.max(0.0));
+    if extrait > 0.0 {
+        lignes.push(Mouvement::new(
+            objet,
+            extrait,
+            sol(mine_id),
+            mine(mine_id),
+            Cause::Extraction,
+        ));
+    }
+    if kg > 0.0 {
+        lignes.push(
+            Mouvement::new(objet, kg, mine(mine_id), base(acheteur), Cause::AchatJoueur)
+                .par(base(acheteur)),
+        );
+    }
+    lignes
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::infrastructures::{cle, disponible, ManqueMine, ManquesMines};
+
+    /// D1154 : le registre d'une mine refait exactement son stock : plein au départ, + ce qu'extraient les robots,
+    /// − ce qu'achètent les colons. Rien n'apparaît sans ligne.
+    #[test]
+    fn le_registre_d_une_mine_refait_son_stock() {
+        let d = crate::donnees::donnees();
+        let mine_id = &d.capitale.mines[0].id;
+        let objet = "roche_brute";
+        let r = &d.capitale.mine_stock;
+        let debit = r.refait_kg_h;
+        let mut manques = ManquesMines::new();
+        let mut registre = Vec::new();
+        let mut premier = Some(r.max_kg);
+        // Trois achats à des heures différentes, comme le serveur les inscrirait.
+        for (instant, kg) in [(0, 15_000.0), (1_800, 4_000.0), (36_000, 4_500.0)] {
+            let reste = disponible(d, &manques, mine_id, objet, instant);
+            assert!(kg <= reste, "le jeu refuserait l'achat (MineVide)");
+            let (manque, le) = manques
+                .get(&cle(mine_id, objet))
+                .map_or((0.0, instant), |m| (m.kg, m.le));
+            registre.extend(achat_mine(
+                mine_id,
+                objet,
+                premier.take(),
+                manque,
+                debit,
+                instant - le,
+                kg,
+                "b1",
+            ));
+            manques.insert(
+                cle(mine_id, objet),
+                ManqueMine {
+                    kg: r.max_kg - reste + kg,
+                    le: instant,
+                },
+            );
+            let tenu = disponible(d, &manques, mine_id, objet, instant);
+            let compte = bilan(&registre)[&(mine(mine_id), objet.to_string())];
+            assert!(
+                (tenu - compte).abs() < 1e-6,
+                "{instant} : {tenu} ≠ {compte}"
+            );
+        }
+        // Rien n'est venu d'ailleurs que du sol et de la dotation.
+        assert!(registre.iter().all(|m| m.vers != mine(mine_id)
+            || matches!(m.cause, Cause::Extraction | Cause::DotationInitiale)));
+    }
+
+    /// D1154 : la saturation des postes, comme les ouvriers de StarCraft 2 : 2 robots par poste, c'est l'optimum, le
+    /// 3ᵉ rapporte moitié moins, le 4ᵉ rien.
+    #[test]
+    fn les_robots_d_une_mine_saturent_leurs_postes() {
+        let d = crate::donnees::donnees();
+        let r = d.capitale.mine_stock.robots.as_ref().unwrap();
+        let k = r.robot_kg_h;
+        assert_eq!(r.production_kg_h(0), 0.0);
+        assert_eq!(r.production_kg_h(1), k);
+        let optimum = r.postes * r.optimal_par_poste;
+        assert_eq!(r.production_kg_h(optimum), k * f64::from(optimum));
+        assert_eq!(
+            r.production_kg_h(optimum + 1),
+            k * (f64::from(optimum) + r.rendement_surplus)
+        );
+        let plein = r.postes * r.max_par_poste;
+        assert_eq!(r.production_kg_h(plein + 5), r.production_kg_h(plein));
+        // Le stock des colons revient au débit des robots (400 kg/h aujourd'hui, comme avant D1154).
+        assert_eq!(
+            d.capitale.mine_stock.refait_kg_h,
+            r.production_kg_h(r.robots)
+        );
+    }
+}

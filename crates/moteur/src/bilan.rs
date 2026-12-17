@@ -372,10 +372,12 @@ fn flux(
         let Some(objet) = objet_dans(rb, cle) else {
             continue;
         };
-        if objet == p.raffinerie.entree {
-            chargees.push((cle.clone(), &p.raffinerie.sorties));
-        } else if let Some(roche) = d.roches.roche(objet) {
-            chargees.push((cle.clone(), &roche.sorties));
+        // Minerai brut, roches, et D1153 le charbon (→ carburant).
+        if let Some(sorties) = p
+            .raffinerie
+            .traite(&d.roches, &etat.raffinerie.ordre, objet)
+        {
+            chargees.push((cle.clone(), sorties));
         }
     }
     // D1100 : dans l'ordre de la file du joueur (l'ancienne charge de minerai brut reste devant).
@@ -424,8 +426,10 @@ fn flux(
     // Fonderie (D572) : le minerai chargé dans son stockage → lingots + un peu de déchets, rangés dans
     // son stockage, jusqu'au nombre commandé.
     let fb = IdBatiment::Fonderie;
-    let nominal =
-        debit_au_niveau(p.fonderie.base_kg_h, p.fonderie.par_niveau, etat.niveau(fb)) * atelier;
+    // D1153 : 1 + n/10 lignes de fonte, chacune au débit du niveau.
+    let nominal = debit_au_niveau(p.fonderie.base_kg_h, p.fonderie.par_niveau, etat.niveau(fb))
+        * atelier
+        * p.fonderie.lignes(etat.niveau(fb)) as f64;
     let recette = etat
         .fonderie
         .recette
@@ -1075,6 +1079,41 @@ mod tests {
         assert_eq!(
             bilan.machines[&IdBatiment::Faconneuse].frein,
             Some(Frein::SansRecette)
+        );
+    }
+
+    /// D1153 : la Raffinerie liquéfie le charbon (2 kg → 1 kg de carburant) ; la Fonderie a une ligne de plus tous les
+    /// 10 niveaux.
+    #[test]
+    fn la_raffinerie_fait_du_carburant_et_la_fonderie_a_des_lignes() {
+        let d = donnees();
+        let mut etat = EtatBase::neuve(0);
+        etat.ajouter(&cle_dans(IdBatiment::Raffinerie, "charbon"), 500.0);
+        // Pas chargé par le joueur (celui que laisse le minerai brut) : il reste tel quel.
+        assert_eq!(
+            calculer(&etat).machines[&IdBatiment::Raffinerie].debit_h,
+            0.0
+        );
+        etat.raffinerie.ordre.push("charbon".into());
+        let bilan = calculer(&etat);
+        let traite = bilan.machines[&IdBatiment::Raffinerie].debit_h;
+        assert!((traite - 132.0).abs() < 1e-9, "{traite}");
+        let carburant = bilan.debits[&cle_dans(IdBatiment::Raffinerie, "carburant")];
+        assert!((carburant - traite * 0.5).abs() < 1e-9, "{carburant}");
+        assert!(crate::actions::accepte(
+            d,
+            IdBatiment::Raffinerie,
+            "charbon"
+        ));
+        assert!(!crate::actions::accepte(
+            d,
+            IdBatiment::Raffinerie,
+            "carburant"
+        ));
+        let f = &d.production.fonderie;
+        assert_eq!(
+            [0, 9, 10, 25, 50, 500].map(|n| f.lignes(n)),
+            [1, 1, 2, 3, 6, 51]
         );
     }
 

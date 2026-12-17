@@ -18,7 +18,7 @@ export function ouSUtilise(c: Donnees, objet: string): string[] {
   const p = c.production;
 
   // La chaîne de production.
-  if (p.raffinerie.entree === objet || categorie === 'roche') lieux.add(nomBatiment('raffinerie'));
+  if (p.raffinerie.entree === objet || categorie === 'roche' || (p.raffinerie.matiere ?? []).some((m) => m.entree === objet)) lieux.add(nomBatiment('raffinerie'));
   if (p.fonderie.recette.some((r) => r.entree === objet)) lieux.add(nomBatiment('fonderie'));
   if (p.faconneuse.recette.some((r) => r.entrees.some((i) => i.objet === objet)) || lingotDesLignes(c, objet)) lieux.add(nomBatiment('faconneuse'));
   if (p.assembleuse.recette.some((r) => r.entrees.some((i) => i.objet === objet))) lieux.add(nomBatiment('assembleuse'));

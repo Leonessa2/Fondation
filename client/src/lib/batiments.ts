@@ -633,7 +633,8 @@ export function accepte(catalogue: Donnees, batiment: IdBatiment, objet: string)
   const p = catalogue.production;
   switch (batiment) {
     case 'raffinerie':
-      return objet === p.raffinerie.entree || catalogue.roches.roche.some((r) => r.id === objet);
+      // D1153 : et les autres matières (le charbon → carburant).
+      return objet === p.raffinerie.entree || catalogue.roches.roche.some((r) => r.id === objet) || (p.raffinerie.matiere ?? []).some((m) => m.entree === objet);
     // D1148 : la Fonderie prend son minerai à l'Entrepôt ; on ne la charge plus.
     case 'fonderie':
       return false;

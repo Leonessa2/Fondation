@@ -626,6 +626,52 @@ pub struct ReglesRaffinerie {
     pub lignes_tous_les: u32,
     #[serde(rename = "sortie")]
     pub sorties: Vec<PartSortie>,
+    /// D1153 : les autres matières que la Raffinerie traite (le charbon, qui donne le carburant).
+    #[serde(rename = "matiere", default)]
+    pub matieres: Vec<MatiereRaffinerie>,
+}
+
+/// D1153 : une matière que la Raffinerie traite en plus du minerai brut et des roches.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct MatiereRaffinerie {
+    pub entree: String,
+    #[serde(rename = "sortie")]
+    pub sorties: Vec<PartSortie>,
+}
+
+impl ReglesRaffinerie {
+    /// D1153 : ce que la Raffinerie tire de cet objet (minerai brut, roche ou autre matière) ; rien s'il ne s'y traite pas.
+    pub fn sorties_de<'a>(
+        &'a self,
+        roches: &'a FichierRoches,
+        objet: &str,
+    ) -> Option<&'a [PartSortie]> {
+        if objet == self.entree {
+            return Some(&self.sorties);
+        }
+        if let Some(roche) = roches.roche(objet) {
+            return Some(&roche.sorties);
+        }
+        self.matieres
+            .iter()
+            .find(|m| m.entree == objet)
+            .map(|m| m.sorties.as_slice())
+    }
+
+    /// D1153 : ce que la Raffinerie traite vraiment de son stockage. Une autre matière (le charbon) n'y passe que si le
+    /// joueur l'a chargée (elle est dans sa file, `ordre`) : celui que le minerai brut laisse n'y repasse pas tout seul.
+    pub fn traite<'a>(
+        &'a self,
+        roches: &'a FichierRoches,
+        ordre: &[String],
+        objet: &str,
+    ) -> Option<&'a [PartSortie]> {
+        let sorties = self.sorties_de(roches, objet)?;
+        let matiere = objet != self.entree && roches.roche(objet).is_none();
+        (!matiere || ordre.iter().any(|o| o == objet)).then_some(sorties)
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -645,8 +691,18 @@ pub struct ReglesFonderie {
     pub minerai_par_lingot: f64,
     pub dechets_par_lingot: f64,
     pub dechets: String,
+    /// D1153 (Jonathan : « la Fonderie peut disposer de plusieurs lignes, une tous les 10 niveaux ») : une ligne de plus
+    /// tous les `lignes_tous_les` niveaux ; chacune fond `base_kg_h` au niveau du bâtiment.
+    pub lignes_tous_les: u32,
     #[serde(rename = "recette")]
     pub recettes: Vec<RecetteFonderie>,
+}
+
+impl ReglesFonderie {
+    /// D1153 : nombre de lignes de fonte au niveau `n` : 1 + n / 10.
+    pub fn lignes(&self, niveau: u32) -> usize {
+        (1 + niveau / self.lignes_tous_les.max(1)) as usize
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -1932,6 +1988,10 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
     crate::modules_ligne::deployer(&mut d);
     crate::faconneuse::deployer_coulees(&mut d);
     placer_missions(&mut d);
+    // D1154 : ce qui revient au stock d'une mine, c'est ce qu'extraient ses robots d'État.
+    if let Some(r) = &d.capitale.mine_stock.robots {
+        d.capitale.mine_stock.refait_kg_h = r.production_kg_h(r.robots);
+    }
     Ok(d)
 }
 

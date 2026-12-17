@@ -159,6 +159,20 @@ part = 0.006
 objet = "scories"
 part = 0.448
 
+# D1153 (Jonathan, 17/12 : « le carburant doit être produit par la Raffinerie, mais pas avec la teidite, trouve autre
+# chose ») : la Raffinerie liquéfie le charbon. 2 kg de charbon → 1 kg de carburant + 0,1 kg de déchets (le reste part en
+# gaz de procédé). Le charbon se charge comme une roche. PROVISOIRE (Q-K242).
+[[raffinerie.matiere]]
+entree = "charbon"
+
+[[raffinerie.matiere.sortie]]
+objet = "carburant"
+part = 0.5
+
+[[raffinerie.matiere.sortie]]
+objet = "scories"
+part = 0.05
+
 [perimetre]
 # Tourelles : 3 + n/4 ; celle du vieux stock (Gen 0) consomme 1 MW, les Gen I à V 3 MW (BIBLE §5.4.3) ;
 # toutes les familles pareil (D841).
@@ -198,6 +212,9 @@ par_niveau = 0.12
 minerai_par_lingot = 32.0
 dechets_par_lingot = 1.6
 dechets = "scories"
+# D1153 (Jonathan, 17/12 : « la Fonderie peut disposer de plusieurs lignes, une tous les 10 niveaux ») : 1 + n/10 lignes,
+# chacune fond base_kg_h au niveau du bâtiment (même métal pour toutes : la recette choisie).
+lignes_tous_les = 10
 
 [[fonderie.recette]]
 id = "lingot_fer"

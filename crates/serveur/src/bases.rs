@@ -717,7 +717,7 @@ pub async fn agir(
     let ventes = std::mem::take(&mut base.ventes_exotiques);
     ajouter_ventes_exotiques(&mut transaction, d, &ventes, instant).await?;
     let achats = std::mem::take(&mut base.achats_mines);
-    ajouter_achats_mines(&mut transaction, d, &planete, &achats, instant).await?;
+    ajouter_achats_mines(&mut transaction, d, &planete, &achats, id, instant).await?;
     let livraisons = std::mem::take(&mut base.livraisons);
     ajouter_livraisons(&mut transaction, d, &livraisons, instant).await?;
     // D827 : un feu éteint l'est pour toute la planète.
@@ -1640,15 +1640,45 @@ pub(crate) async fn manques_mines(
 }
 
 /// Ajoute au manque des mines ce qu'une action y a acheté, après y avoir remis ce qui est revenu jusqu'à `instant` :
-/// en une requête, pour que deux achats en même temps s'additionnent.
+/// en une requête, pour que deux achats en même temps s'additionnent. D1154 : la ligne de la mine est verrouillée le
+/// temps d'inscrire au registre ce que ses robots ont extrait depuis le dernier achat, puis l'achat ; ce que le colon a
+/// payé va au Trésor de la planète.
 pub(crate) async fn ajouter_achats_mines(
     connexion: &mut sqlx::PgConnection,
     d: &moteur::donnees::Donnees,
     planete: &str,
     achats: &[moteur::infrastructures::AchatMine],
+    base_id: Uuid,
     instant: i64,
 ) -> Resultat<()> {
     for a in achats {
+        let regles = moteur::infrastructures::regles_stock_cle(d, &a.cle);
+        let avant: Option<(f64, i64)> = sqlx::query_as(
+            "select kg, le from stocks_mines where planete = $1 and cle = $2 for update",
+        )
+        .bind(planete)
+        .bind(&a.cle)
+        .fetch_optional(&mut *connexion)
+        .await?;
+        let (mine, objet) = a.cle.split_once('/').unwrap_or((&a.cle, ""));
+        let (premier, manque, le) = match avant {
+            None => (Some(regles.max_kg), 0.0, instant),
+            Some((kg, le)) => (None, kg, le),
+        };
+        let lignes = moteur::registre::achat_mine(
+            mine,
+            objet,
+            premier,
+            manque,
+            regles.refait_kg_h,
+            instant - le,
+            a.kg,
+            &base_id.to_string(),
+        );
+        inscrire_registre(&mut *connexion, planete, instant, &lignes).await?;
+        if a.tx > 0 {
+            mouvement_tresor(&mut *connexion, planete, a.tx).await?;
+        }
         sqlx::query(
             "insert into stocks_mines (planete, cle, kg, le) values ($1, $2, $3, $4) \
              on conflict (planete, cle) do update set \
@@ -1659,7 +1689,33 @@ pub(crate) async fn ajouter_achats_mines(
         .bind(&a.cle)
         .bind(a.kg)
         .bind(instant)
-        .bind(moteur::infrastructures::regles_stock_cle(d, &a.cle).refait_kg_h)
+        .bind(regles.refait_kg_h)
+        .execute(&mut *connexion)
+        .await?;
+    }
+    Ok(())
+}
+
+/// D1154 : inscrit des mouvements au registre de l'État de la planète (on n'y efface jamais rien).
+pub(crate) async fn inscrire_registre(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    instant: i64,
+    lignes: &[moteur::registre::Mouvement],
+) -> Resultat<()> {
+    for m in lignes {
+        sqlx::query(
+            "insert into etat_registre (planete, instant, objet, quantite, de, vers, cause, reference) \
+             values ($1, $2, $3, $4, $5, $6, $7, $8)",
+        )
+        .bind(planete)
+        .bind(instant)
+        .bind(&m.objet)
+        .bind(m.quantite)
+        .bind(&m.de)
+        .bind(&m.vers)
+        .bind(m.cause.texte())
+        .bind(m.reference.as_deref())
         .execute(&mut *connexion)
         .await?;
     }

@@ -422,3 +422,9 @@ Faut-il que la flotte rentre seule à la base après le dépôt ?
 **Q-K240 · 17/12/2026 · Répartir le chargement (D1152)** — La répartition est automatique (pas de chargement véhicule par véhicule) et désactivée par défaut. Doit-elle être active d'office ? Faut-il aussi pouvoir charger un véhicule précis à la main ?
 
 **Q-K241 · 17/12/2026 · Cartes sur Cloudflare R2 (D1152)** — Le code est prêt (`CARTES-R2.md`). Quel sous-domaine, et me laisses-tu créer le seau et envoyer les 5,5 Go (seulement les .webp et .vide de `k421`), ou le fais-tu toi-même ?
+
+**Q-K242 · 17/12/2026 · Carburant de la Raffinerie (D1153)** — La Raffinerie liquéfie le charbon : 2 kg donnent 1 kg de carburant et 0,1 kg de déchets. Le charbon se vend 0,1 TX/kg en Métropole et le carburant 0,3 : fabriquer le sien coûte 0,2 TX/kg de charbon plus l'électricité. Le bon rendement ? Faut-il un charbon que l'État extrait lui-même (une mine de charbon) pour la Capitale ?
+
+**Q-K243 · 17/12/2026 · Robots des mines d'État (D1154)** — 8 postes par mine, 2 robots par poste au plein débit (400 kg/h chacun), le 3ᵉ à moitié, au-delà rien. Aujourd'hui un seul robot par mine (le débit d'avant). Les bons chiffres ? Les robots d'État se fabriquent-ils à la Capitale (Assembleuse) ?
+
+**Q-K244 · 17/12/2026 · Poids de la plaque (D1153)** — Une plaque est faite de 2 lingots de 16 kg (32 kg de fer, D1148) mais pèse 2 kg dans les données, et le front compte ses plaques par milliers (1 500 par point d'état réparé, 20 000 par dépôt). Avec une seule plaque : je propose de la passer à 32 kg et de diviser par 16 toutes les quantités de plaques du front (réparation ≈ 94 par point, dépôt 1 250, reconstruction 25). La Capitale de Teide demanderait alors ≈ 151 t de roche par heure (≈ 990 t sans la division). D'accord ? Le prix d'AstroCasse (15 TX la plaque) et les dons aux chantiers (50 à 800 plaques) sont à revoir avec.

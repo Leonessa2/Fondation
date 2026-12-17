@@ -423,7 +423,20 @@ vehicules = ["logistique"]
 # il se vide quand on achète et se remplit avec le temps (durées réelles). PROVISOIRE (Q-K191).
 [mine_stock]
 max_kg = 20000.0
-refait_kg_h = 400.0
+
+# D1154 (Jonathan, 17/12 : « l'État a des infrastructures minières sur la carte, qui extraient et ravitaillent la Capitale,
+# les joueurs peuvent s'y rendre et acheter de la roche brute » ; inspiré de StarCraft 2) : le stock ne revient plus de
+# lui-même, ce sont les robots d'État de la mine qui l'extraient. Jusqu'à optimal_par_poste robots par poste, chacun extrait
+# robot_kg_h ; le suivant (jusqu'à max_par_poste) n'en extrait que rendement_surplus × robot_kg_h ; au-delà, rien.
+# Aujourd'hui un robot par mine : les 400 kg/h d'avant D1154, tout pour les colons. Les robots qui ravitailleront la
+# Capitale viendront avec ses trains et ses bâtiments (PLAN-ECONOMIE-TERRAN, T2 et T3). PROVISOIRE (Q-K243).
+[mine_stock.robots]
+robots = 1
+postes = 8
+optimal_par_poste = 2
+max_par_poste = 3
+robot_kg_h = 400.0
+rendement_surplus = 0.5
 
 # D1107 : les autres roches brutes sont retirées ; en attendant que Jonathan les réintègre, chaque mine vend la roche brute,
 # à un prix différent. PROVISOIRE (Q-K198).

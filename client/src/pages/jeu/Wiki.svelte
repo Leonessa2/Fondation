@@ -953,6 +953,7 @@
       Raffinerie : {nombre(c.production.raffinerie.base_kg_h)} kg/h par ligne au niveau 1, +{pourcent(c.production.raffinerie.par_niveau * 100)} par niveau ;
       une ligne de plus tous les {c.production.raffinerie.lignes_tous_les} niveaux. Chaque ligne traite une roche brute chargée ou
       le minerai brut chargé ({c.production.raffinerie.sortie.map((p) => `${nomObjet(p.objet)} ${pourcent(p.part * 100)}`).join(', ')}).
+      D1153 : elle traite aussi {(c.production.raffinerie.matiere ?? []).map((m) => `le ${nomObjet(m.entree).toLowerCase()} (${m.sortie.map((p) => `${nomObjet(p.objet)} ${pourcent(p.part * 100)}`).join(', ')})`).join(' ; ')} : c’est ainsi qu’on fabrique le carburant.
       D889 : l’inventaire de la Raffinerie propose toutes les roches brutes de l’Entrepôt ; un clic sur l’une ouvre sa fiche, qui la
       charge dans le stockage de la Raffinerie. Les minerais qui en sortent restent dans ce stockage : on les vide vers l’Entrepôt.
       D1100 : les roches chargées forment une file, visible dans l’Entrée et réordonnable. D1105 : le bouton <b>Tout le minerai</b>
@@ -960,7 +961,7 @@
     </p>
     <p class="note">
       <b>Fonderie</b> (D1148, maquette de l’atelier) : elle fond {nombre(c.production.fonderie.base_kg_h)} kg de minerai par heure
-      (+{nombre(c.production.fonderie.par_niveau * 100)} % par niveau), pris directement à l’Entrepôt ; ses coulées et ses déchets miniers y vont.
+      (+{nombre(c.production.fonderie.par_niveau * 100)} % par niveau) sur chacune de ses lignes (D1153 : une de plus tous les {c.production.fonderie.lignes_tous_les} niveaux), pris directement à l’Entrepôt ; ses coulées et ses déchets miniers y vont.
       Une coulée (un lingot) fait {c.faconneuse_lignes.cubes_coulee} cubes, soit {c.faconneuse_lignes.cubes_coulee} kg de métal : elle prend
       {nombre(c.production.fonderie.minerai_par_lingot)} kg de minerai et laisse {nombre(c.production.fonderie.dechets_par_lingot, 1)} kg de déchets.
       Recettes : {c.production.fonderie.recette.filter((r) => !r.moule).map((r) => `${nomObjet(r.entree)} → ${nomObjet(r.sortie)}`).join(' · ')}.
@@ -978,7 +979,7 @@
       Le test passe {c.faconneuse_lignes.coulees_test} coulées ; <b>Sauvegarder</b> ne s'allume que si seule la pièce voulue
       arrive à la sortie et que rien ne reste bloqué, et le serveur rejoue le test. Ensuite, <b>Produire</b> : chaque lingot donne
       les pièces de la ligne, et ses cubes perdus deviennent des débris de métal (1 kg par lingot perdu). Le temps d'une pièce :
-      sa base × (1 + cases / 100) × (1 − (niveau − 1) / 200) ; la ligne tire les MW de ses machines. Une machine posée sur une
+      sa base × (1 + cases / 100) × (1 − (niveau − 1) / 200) jusqu’au niveau 50, puis le gain continue en ralentissant (× √(50 / niveau), D1153) ; la ligne tire les MW de ses machines. Une machine posée sur une
       ligne ne sert pas aux autres. Pièces : {c.faconneuse_lignes.piece.map((p) => `${p.nom.toLowerCase()} (${p.base_s} s)`).join(', ')}.
       Le débutant a {Object.entries(c.faconneuse_lignes.stock.debutant ?? {}).map(([k, n]) => `${n} ${nomObjet('machine_' + k).toLowerCase()}`).join(', ')}
       et le moule lingot ; les autres machines et moules se rangent à l'Entrepôt (provisoire : panneau d'essai). Une seule ligne
@@ -1272,6 +1273,14 @@
       quai sur la mine y achète leurs roches brutes, 100 kg à la fois, plus cher que leur rachat chez Sellr. Chaque roche a un stock de
       {nombre(c.capitale.mine_stock.max_kg)} kg partagé par tous les colons de la planète, qui revient de {nombre(c.capitale.mine_stock.refait_kg_h)} kg par heure (D994) :
       {c.capitale.mine.filter((m) => !m.ferme).map((m) => m.article.map((a) => `${nomObjet(a.objet)} ${nombre(a.prix_tx, 1)} TX/kg`).join(', ')).join(' ; ')}.
+      {#if c.capitale.mine_stock.robots}
+        D1154 : ce sont les <b>robots d’État</b> de la mine qui l’extraient ({c.capitale.mine_stock.robots.robots} par mine aujourd’hui,
+        {nombre(c.capitale.mine_stock.robots.robot_kg_h)} kg/h chacun). Comme des ouvriers sur un champ de minerai, ils saturent leurs postes
+        ({c.capitale.mine_stock.robots.postes} par mine) : jusqu’à {c.capitale.mine_stock.robots.optimal_par_poste} robots par poste, chacun
+        extrait tout son débit ; le suivant n’en extrait que {pourcent(c.capitale.mine_stock.robots.rendement_surplus * 100)}, puis plus rien
+        au-delà de {c.capitale.mine_stock.robots.max_par_poste}. Ce que paient les colons va au <b>Trésor</b> de la planète, et chaque
+        mouvement (extraction, achat) est inscrit au registre de l’État.
+      {/if}
     </p>
     <p class="note">
       Les <b>fermes hydroponiques</b> (D1104), elles aussi près de Superviseurs (un hexagone noir à liseré vert et une pousse, visible en K42) :

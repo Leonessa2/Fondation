@@ -49,7 +49,9 @@ export function rangeesLignes(catalogue: Donnees, vue: VueBase, batiment: IdBati
     for (const [cle, q] of Object.entries(vue.etat.entrepot)) {
       if (!cle.startsWith('raffinerie:') || (q ?? 0) <= 1e-9) continue;
       const objet = cle.slice('raffinerie:'.length);
-      if (objet === regles.entree || catalogue.roches.roche.some((r) => r.id === objet)) chargees.push(objet);
+      // D1153 : une autre matière (le charbon) seulement si le joueur l'a chargée (elle est dans la file).
+      const matiere = (regles.matiere ?? []).some((m) => m.entree === objet) && vue.etat.raffinerie.ordre.includes(objet);
+      if (objet === regles.entree || catalogue.roches.roche.some((r) => r.id === objet) || matiere) chargees.push(objet);
     }
     const parLigne = debit / Math.max(1, Math.min(n, chargees.length));
     return Array.from({ length: n }, (_, i) => {

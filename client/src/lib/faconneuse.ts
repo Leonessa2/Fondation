@@ -44,7 +44,8 @@ export function tempsCoulee(catalogue: Donnees, vue: VueBase, l: LigneSauvee): {
   const base = catalogue.faconneuse_lignes.piece.find((p) => p.id === l.montage.piece)?.base_s ?? 10;
   const niv = Math.max(1, vue.etat.batiments.faconneuse?.niveau ?? 1);
   const surface = 1 + l.mesures.cases / 100;
-  const niveau = 1 - (niv - 1) / 200;
+  // D1153 : comme le moteur (faconneuse::facteur_niveau), × √(50 / n) au-delà du niveau 50.
+  const niveau = niv <= 50 ? 1 - (niv - 1) / 200 : (1 - 49 / 200) * Math.sqrt(50 / niv);
   return { s: Math.max(0.1, base * surface * niveau * piecesParCoulee(l)), base, surface, niveau };
 }
 

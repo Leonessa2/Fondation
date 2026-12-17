@@ -1150,7 +1150,7 @@ pub fn file_raffinerie(d: &Donnees, etat: &EtatBase) -> Vec<String> {
         .iter()
         .filter(|(_, q)| **q > EPSILON)
         .filter_map(|(cle, _)| objet_dans(IdBatiment::Raffinerie, cle))
-        .filter(|o| *o == p.entree || d.roches.roche(o).is_some())
+        .filter(|o| p.traite(&d.roches, &etat.raffinerie.ordre, o).is_some())
         .map(str::to_string)
         .collect();
     let rang = |o: &String| {
@@ -1167,7 +1167,7 @@ pub fn file_raffinerie(d: &Donnees, etat: &EtatBase) -> Vec<String> {
 pub fn accepte(d: &Donnees, batiment: IdBatiment, objet: &str) -> bool {
     let p = &d.production;
     match batiment {
-        IdBatiment::Raffinerie => objet == p.raffinerie.entree || d.roches.roche(objet).is_some(),
+        IdBatiment::Raffinerie => p.raffinerie.sorties_de(&d.roches, objet).is_some(),
         // D1148 : la Fonderie prend son minerai à l'Entrepôt (maquette) ; on ne la charge plus.
         IdBatiment::Fonderie => false,
         IdBatiment::Faconneuse => {
@@ -2176,7 +2176,7 @@ fn appliquer(
                 return Err(Refus::EmplacementInconnu);
             }
             if let Some(objet) = entree {
-                if *objet != r.entree && d.roches.roche(objet).is_none() {
+                if r.sorties_de(&d.roches, objet).is_none() {
                     return Err(Refus::RecetteInconnue);
                 }
             }

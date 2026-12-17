@@ -151,6 +151,120 @@ La sortie coûte le plus cher. Le prix change peu avec le nombre de joueurs : il
 5. **Essai sur l'adresse d'essai** avec une planète, mesure du coût réel, puis réglage des bornes et des tempéraments.
 6. **Simulateur** : ordres par défaut, ou rejeu d'ordres enregistrés.
 
+## 7 bis. Ajout du 17/12 (Jonathan) : un Esprit zerg et un Gouvernement terran par planète
+
+Demande de Jonathan : « un Esprit Zerg par planète, et un Gouvernement Terran par planète ».
+
+Le principe est le même pour les deux camps :
+
+- **Les règles et les moyens** de chaque camp sont fixés dans les données (moteur) :
+  - l'Esprit a les couvées, les hordes et plus tard les vers ;
+  - le Gouvernement a les Superviseurs, les bastions, les Métropoles et la Capitale.
+- **À chaque tour** (heure ou jour), chaque camp reçoit son **rapport**. C'est ce qu'il sait de la planète : ses propres moyens en entier, et seulement ce qu'il voit de l'adversaire.
+- **Claude choisit** parmi les ordres possibles. Le moteur les applique et contrôle tout.
+
+**Les joueurs restent du côté terran.** Le Gouvernement ne joue pas à leur place : il **gouverne** ce qu'aucun joueur ne tient (les structures d'État) et il **s'adresse aux joueurs**. Leviers possibles, à valider :
+
+- priorités du front (quel bastion renforcer, lequel abandonner) ;
+- commandes et primes à la Métropole (ce dont le front a besoin, mieux payé) ;
+- appels à mobilisation et missions (« tenir le fort nord 48 h ») ;
+- répartition des moyens de l'État entre les bastions.
+
+**Point d'équilibrage.** Si les deux Claude cherchent seulement à gagner, les joueurs risquent de devenir des figurants, ou la planète peut tomber trop vite. Il faudrait donc :
+
+- que l'Esprit garde l'objectif de D938 : une pression forte, mais un déclin lent sur plusieurs jours, pour mobiliser les joueurs ;
+- que le Gouvernement ne puisse **pas** gagner sans les joueurs : ses leviers orientent et récompensent, ils ne remplacent pas leur travail.
+
+Les deux rapports se font au même tour. Le coût du § 5 est donc à peu près doublé.
+
+## 7 ter. Proposition : rapports et ordres de chaque camp (17/12, à valider)
+
+Chaque ordre s'appuie sur une mécanique qui existe déjà quand c'est possible. La colonne « État » le dit :
+
+- **existe** : le moteur a déjà la règle ; l'ordre ne fait que la régler ;
+- **à coder** : il faut une mécanique nouvelle.
+
+Chaque ordre a des **bornes** vérifiées par le serveur. Un ordre hors bornes est ignoré et la règle actuelle s'applique.
+
+### L'Esprit zerg
+
+**Son rapport** (ce qu'il sait) :
+
+- **ses couvées** : niveau, santé, reines, production, hordes en marche et leur cible ;
+- **le grand nid** et l'autre Essaim s'il y en a un : positions et force des couvées rivales ;
+- **les bastions** en service et en réserve, avec leur état **en tranches** (solide, entamé, au bord de la chute), pas le chiffre exact ;
+- **les structures d'État** : menacées, prises, Superviseurs à 0 % ;
+- **les colons**, en **agrégé par zone** seulement : nombre de bases et défense en tranches, défense au sol ou contre l'air plus forte. Jamais de nom ni de texte de joueur ;
+- **le bilan des dernières 24 h** : hordes repoussées ou victorieuses, couvées perdues, bastions tombés ou repris ;
+- **la saison, la marée et les chemins coupés**.
+
+**Ses ordres** :
+
+| N° | Ordre | Bornes | Mécanique | État |
+|---|---|---|---|---|
+| E1 | **Front principal** : le bastion actif à presser en priorité | Un bastion en service de la liste, ou aucun | `hordes::bastion_attire`, `cadence_bastion` | existe |
+| E2 | **Répartition des cibles** : bastions, colons, Superviseurs | `superviseur_pct` de ×0 à ×2 ; les bastions gardent la priorité (D938) | `hordes::vise_superviseur` | existe |
+| E3 | **Part aérienne** des hordes | De 0 à 1 de la part possible (selon les unités volantes de la couvée) | `hordes::aerienne` | existe |
+| E4 | **Couper la chaîne** : viser un Superviseur relais qui ravitaille un bastion | Compte dans le quota Superviseurs de E2 | `superviseurs`, `logistique` | existe |
+| E5 | **Attaque groupée** : des couvées retiennent leur horde pour la lancer ensemble | La moitié des couvées au plus, retenue de 6 h au plus | — | à coder |
+| E6 | **Composition** : orienter le Bassin génétique vers les unités volantes, au sol ou résistantes | Même total produit ; mélange de ±30 % au plus | `couvees::production`, `hordes::unites` | à coder |
+| E7 | **Ver de nidus** : où l'ouvrir, derrière le front | Une sortie parmi celles que calcule `sortie_ver`, une par jour au plus | `hordes::sortie_ver` | à coder |
+| E8 | **Rivalité** : face à l'Essaim étranger, l'attaquer en priorité ou l'éviter | Change la rivalité de ×0,5 à ×1,5 | `essaims::rivalite` | existe |
+| E9 | **Invasion** : après une planète perdue, l'ordre des planètes à envahir | Parmi les planètes du système | `essaims::invasion` | existe |
+
+**Interdits** : la taille d'une horde (toujours « à sa mesure »), les dégâts, la vitesse, la production totale, et tout ce qu'il ne voit pas.
+
+**Objectif donné dans son prompt** : gagner la planète, mais **lentement** : une pression forte, qui fait décliner les colons sur plusieurs jours (D938). Il ne cherche pas l'écrasement en une nuit.
+
+### Le Gouvernement terran
+
+**Son rapport** (ce qu'il sait) :
+
+- **les bastions** : état exact, garnison, stocks, livraisons des colons sur 24 h, réserves de repli ;
+- **la chaîne de ravitaillement** : production de la Capitale, lots en route, Superviseurs hors service ou pleins, coupures des réseaux ;
+- **les structures d'État** : état, sabotages subis, menaces de l'Essaim ;
+- **le Trésor** et les lois en vigueur ;
+- **l'Essaim tel que les Superviseurs le voient** : couvées repérées et hordes en marche. Les couvées hors de vue restent inconnues ;
+- **les colons en agrégé** : combien livrent au front, combien sont actifs, dans quelles zones. Jamais de nom ni de texte de joueur ;
+- **la commande du jour** et sa livraison.
+
+**Ses ordres** :
+
+| N° | Ordre | Bornes | Mécanique | État |
+|---|---|---|---|---|
+| G1 | **Priorité de ravitaillement** : l'ordre des bastions servis en premier par la Capitale | Seulement entre bastions en service ; les abonnés restent après les bastions (D864) | `logistique::repartir` | existe (ordre fixe aujourd'hui) |
+| G2 | **Repli** : engager un bastion de repli plus tôt, ou le garder en réserve | ±25 % sur le seuil actuel | `front` (bastions de repli) | existe |
+| G3 | **Prime du front** : majorer la prime de livraison sur un bastion | ×1 à ×2, sur une enveloppe fixe par jour, sans argent nouveau | prime du front (`front`) | existe (prime fixe aujourd'hui) |
+| G4 | **Commande du jour** : choisir un des 3 minerais parmi ceux utiles au front | Les règles actuelles restent : un rare au moins, pas le même deux jours de suite | `commandes_metropoles` | existe (tirage fixe aujourd'hui) |
+| G5 | **Mission** : un objectif pour les colons (« tenir le bastion nord 48 h », « nettoyer la couvée X », « dégager le Superviseur B ») | 2 missions ouvertes au plus ; récompense en **hauts faits** de la Capitale, pas en argent | `capitale` (hauts faits) | à coder |
+| G6 | **Délestage** : en cas de manque, quelles zones d'abonnés sont coupées d'abord | Tournant et annoncé ; aucune zone coupée plus de 24 h de suite | `logistique`, `reseaux` | à coder |
+| G7 | **Bulletin de guerre** sur le Canal Radio : la situation, les appels | 400 caractères au plus, un par tour ; texte écrit par Claude, relu par le filtre du tchat | Canal Radio (D636) | à coder |
+| G8 | **Projet de loi** : proposer une loi au Parlement, que **les colons votent** | Parmi les lois de `parlement.toml`, une par semaine au plus | `parlement` | à coder, à valider (D824) |
+| G9 | **Inspections** : relâcher ou renforcer les fouilles de la Capitale en temps de guerre | De ×0,5 à ×1,5 de la fréquence | `capitale` (inspections) | existe |
+
+**Interdits** :
+
+- verser de l'argent ou des aides aux colons (D824 : toute la politique passe par le Parlement) ;
+- agir sur la base d'un colon ;
+- voter à la place des colons ;
+- toucher aux combats ;
+- savoir ce que les Superviseurs ne voient pas.
+
+**Objectif donné dans son prompt** : tenir la planète **avec** les colons. Il les oriente, les récompense et les informe. Il ne peut pas gagner seul.
+
+### Les deux camps ne se parlent pas
+
+Chacun ne connaît de l'autre que ce que son rapport montre. Les ordres des deux camps sont pris au même tour, sans qu'aucun voie ceux de l'autre.
+
+### Un premier lot possible
+
+- **Esprit** : E1, E2, E3. C'est le plus simple : il ne règle que des choses qui existent déjà.
+- **Gouvernement** : G1, G5, G7. Ce sont les ordres que les joueurs voient vraiment : priorités, missions, bulletin.
+- **Ensuite** : E4, E8, G2, G3, G4, G9 (des réglages de mécaniques existantes).
+- **Enfin** : E5, E6, E7, G6, G8 (des mécaniques nouvelles).
+
+> **Suite (17/12)** : les économies des deux camps, rendues traçables de A à Z, le jeu sans Claude et le Parlement sont étudiés dans [ETUDE-ECONOMIES-CAMPS.md](ETUDE-ECONOMIES-CAMPS.md).
+
 ## 8. Questions pour Jonathan
 
 1. Est-ce qu'on veut un Essaim qui a des **intentions** (feintes, concentration, adaptation), ou est-ce que les règles fixes suffisent ?
