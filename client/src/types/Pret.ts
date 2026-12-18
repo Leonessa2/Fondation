@@ -8,7 +8,11 @@ export type Pret = { preteur: Preteur, capital_tx: number, taux_pct: number,
 /**
  * Ce qui reste à rembourser.
  */
-du_tx: number, debut: number, echeance: number, 
+du_tx: number, debut: number, 
+/**
+ * D1191 : l'échéance d'un prêt de Trader ; un prêt de Floresance n'en a pas.
+ */
+echeance: number | null, 
 /**
  * La pénalité de retard a été appliquée.
  */

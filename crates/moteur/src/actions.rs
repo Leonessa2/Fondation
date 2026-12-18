@@ -262,11 +262,10 @@ pub enum Action {
     },
     /// D986 : une équipe d'Agency au Chantier, quelques heures.
     EquipeChantier,
-    /// D985 : emprunter à Floresance `montant` TX, sur la durée de rang `duree`.
+    /// D985 : emprunter à Floresance `montant` TX ; D1191 : au taux du jour, sans échéance.
     EmprunterFloresance {
         #[ts(type = "number")]
         montant: i64,
-        duree: usize,
     },
     /// D985 : le prêt de départ de la prise en main, chez Floresance.
     EmprunterDepart,
@@ -809,6 +808,8 @@ pub enum Refus {
     PasSurPlace,
     /// D1188 : la colonie détruite attend que son colon choisisse où la réinstaller.
     ColonieDetruite,
+    /// D1191 : ce qui court (abonnement, contrat, location) ne se renouvelle qu'à l'approche de sa fin.
+    RenouvellementTropTot,
     /// Pas de Tempête solaire en ce moment : les Métropoles ne donnent pas d'eau (D827). Plus servi
     /// depuis D853 (on charge l'eau dès qu'un feu brûle) ; gardé pour les textes.
     PasDeTempete,
@@ -3364,8 +3365,8 @@ fn appliquer(
             crate::locations::equipe_batiment(d, etat, *batiment, maintenant)
         }
         Action::EquipeChantier => crate::locations::equipe_chantier(d, etat, maintenant),
-        Action::EmprunterFloresance { montant, duree } => {
-            crate::prets::emprunter_floresance(d, etat, *montant, *duree, maintenant)
+        Action::EmprunterFloresance { montant } => {
+            crate::prets::emprunter_floresance(d, etat, *montant, maintenant)
         }
         Action::EmprunterDepart => crate::prets::emprunter_depart(d, etat, maintenant),
         Action::Rembourser { pret, tx } => crate::prets::rembourser(etat, *pret, *tx, maintenant),
@@ -4118,6 +4119,12 @@ fn appliquer(
                 .iter()
                 .find(|v| &v.acheteur == compagnie)
                 .ok_or(Refus::DemandeInvalide)?;
+            crate::reseaux::renouvelable(
+                d,
+                etat,
+                etat.contrats.get(compagnie.as_str()).copied().unwrap_or(0),
+                maintenant,
+            )?;
             if etat.tx < ville.contrat_tx {
                 return Err(Refus::TxInsuffisants);
             }
@@ -6782,7 +6789,12 @@ mod tests {
         jouer(&mut etat, &vendre(1000.0), T0).unwrap();
         assert_eq!(etat.commandes[0].course_tx, 0);
         assert_eq!(etat.commandes[0].net_tx, 400);
-        jouer(&mut etat, &contrat("sellr"), T0 + 100).unwrap();
+        // D1191 : il ne se prolonge qu'à l'approche de sa fin.
+        assert_eq!(
+            jouer(&mut etat, &contrat("sellr"), T0 + 100),
+            Err(Refus::RenouvellementTropTot)
+        );
+        jouer(&mut etat, &contrat("sellr"), T0 + 6 * 86_400).unwrap();
         assert_eq!(etat.contrats["sellr"], T0 + 14 * 86_400);
         // À la fin du contrat, la course revient.
         let apres = T0 + 14 * 86_400;

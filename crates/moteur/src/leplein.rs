@@ -31,6 +31,12 @@ pub fn souscrire(d: &Donnees, etat: &mut EtatBase, maintenant: i64) -> Result<()
     if etat.tutoriel < crate::etat::TUTO_LIBRE {
         return Err(Refus::DemandeInvalide);
     }
+    crate::reseaux::renouvelable(
+        d,
+        etat,
+        etat.contrats.get(COMPAGNIE).copied().unwrap_or(0),
+        maintenant,
+    )?;
     if etat.tx < regles.contrat_tx {
         return Err(Refus::TxInsuffisants);
     }

@@ -22,8 +22,6 @@
   const depart = $derived(!vue.etat.pret_depart && !chezFloresance);
   // D1191 (Jonathan, 18/12 : griser ce qu'on ne peut pas encore faire) : pendant la prise en main, seul le prêt de départ.
   const debutTuto = $derived(vue.etat.tutoriel < TUTO.LIBRE);
-  let montant = $state(1000);
-  const somme = $derived(Math.max(0, Math.min(Math.floor(montant || 0), f.plafond_tx)));
   /** Ce que le joueur rembourse à la main, par prêt. */
   let versements = $state<Record<number, number>>({});
 
@@ -49,36 +47,31 @@
   }
 </script>
 
-<Panneau titre={t.titre} badge={remplir(t.changent, { temps: echeance(f.fin_semaine - vue.maintenant) })} droite={t.aide}>
+<Panneau titre={t.titre} badge={remplir(t.changent, { temps: echeance(f.fin_jour - vue.maintenant) })} droite={t.aide}>
   {#if depart}
     <div class="depart">
-      <p>{remplir(t.depart, { tx: nombre(r.depart_tx), taux: nombre(r.depart_taux_pct, 1), jours: r.depart_jours })}</p>
+      <p>{remplir(t.depart, { tx: nombre(r.depart_tx), taux: nombre(r.depart_taux_pct, 1) })}</p>
       <button class="btn plein" class:clignote={attente() === 'pret_depart'} disabled={jeu.occupe} onclick={() => void agir({ type: 'emprunter_depart' }, t.emprunte)}>{t.prendre_depart}</button>
     </div>
   {/if}
 
-  <h3>{t.semaine}</h3>
+  <!-- D1191 (Jonathan, 18/12) : des montants selon la taille de la colonie, au taux du jour, sans durée. -->
+  <h3>{remplir(t.du_jour, { taux: nombre(f.taux_pct, 1) })}</h3>
   {#if chezFloresance}
     <p class="note">{t.un_a_la_fois}</p>
   {:else}
-    <label class="montant">
-      {t.montant}
-      <input type="number" min="1" step="100" max={f.plafond_tx} bind:value={montant} />
-      <small>{remplir(t.plafond, { tx: nombre(f.plafond_tx) })}</small>
-    </label>
     <div class="durees">
-      {#each r.durees as duree, i (duree.jours)}
-        {@const taux = f.taux_pct[i] ?? duree.taux_pct}
+      {#each f.propositions_tx as somme (somme)}
         <div class="duree">
-          <b>{remplir(t.jours, { n: duree.jours })}</b>
-          <span class="taux">{nombre(taux, 1)} %</span>
-          <small>{remplir(t.rendre, { tx: nombre(du(somme, taux)) })}</small>
+          <b>{nombre(somme)} TX</b>
+          <span class="taux">{nombre(f.taux_pct, 1)} %</span>
+          <small>{remplir(t.rendre, { tx: nombre(du(somme, f.taux_pct)) })}</small>
           <button
             class="btn sm"
-            disabled={jeu.occupe || somme <= 0 || debutTuto}
-            onclick={() => void agir({ type: 'emprunter_floresance', montant: somme, duree: i }, t.emprunte)}
+            disabled={jeu.occupe || debutTuto}
+            onclick={() => void agir({ type: 'emprunter_floresance', montant: somme }, t.emprunte)}
           >
-            {t.emprunter}
+            {debutTuto ? t.apres_tuto : t.emprunter}
           </button>
         </div>
       {/each}
@@ -114,13 +107,13 @@
       <thead><tr><th>{t.preteur}</th><th>{t.capital}</th><th>{t.reste}</th><th>{t.echeance}</th><th>{t.rembourser}</th></tr></thead>
       <tbody>
         {#each vue.etat.prets as p, i (i)}
-          {@const retard = vue.maintenant > p.echeance}
+          {@const retard = p.echeance != null && vue.maintenant > p.echeance}
           {@const tx = Math.max(1, Math.min(p.du_tx, Math.floor(versements[i] ?? p.du_tx)))}
           <tr>
             <td><b>{nomPreteur(p)}</b> <small>{nombre(p.taux_pct, 1)} %</small></td>
             <td class="nb">{nombre(p.capital_tx)} TX</td>
             <td class="nb">{nombre(p.du_tx)} TX</td>
-            <td class="nb" class:retard>{retard ? t.en_retard : remplir(t.dans, { temps: echeance(p.echeance - vue.maintenant) })}</td>
+            <td class="nb" class:retard>{p.echeance == null ? t.sans_echeance : retard ? t.en_retard : remplir(t.dans, { temps: echeance(p.echeance - vue.maintenant) })}</td>
             <td class="ordre">
               <input
                 type="number"
@@ -167,13 +160,7 @@
   .depart p {
     margin: 0;
   }
-  .montant {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    margin-bottom: 10px;
-    font-size: 13px;
-  }
+
   .durees {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));

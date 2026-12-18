@@ -3,6 +3,7 @@
   // et sa soute, vendue sur place ; puis la fenêtre « Dans ton Entrepôt », une case à cocher par objet (le lot
   // coché se règle dans le visiophone et part en un seul cargo, D571) ; puis tout ce que l'acheteur rachète,
   // ce que le joueur possède en jaune et en tête. L'onglet Services : le contrat de transport (D554).
+  import { pasEncoreRenouvelable } from '../../lib/renouvellement';
   import { agir, jeu, nomObjet, quantiteCourte, unites } from '../../lib/base.svelte';
   import { nombre, remplir, taux } from '../../lib/format';
   import { echeance } from './institutions';
@@ -105,15 +106,15 @@
       <button
         class="vendre"
         class:manque={vue.etat.tx < ville.contrat_tx}
-        disabled={jeu.occupe || vue.etat.tx < ville.contrat_tx}
+        disabled={jeu.occupe || vue.etat.tx < ville.contrat_tx || pasEncoreRenouvelable(vue, finContrat) !== null}
         onclick={souscrire}
       >
-        {vue.etat.tx < ville.contrat_tx
+        {pasEncoreRenouvelable(vue, finContrat) ?? (vue.etat.tx < ville.contrat_tx
           ? remplir(textes.jeu.ville_v5.manque, { tx: nombre(ville.contrat_tx - vue.etat.tx) })
           : remplir(contratActif ? tm.contrat.prolonger : tm.contrat.souscrire, {
               tx: nombre(ville.contrat_tx),
               jours: ville.contrat_jours,
-            })}
+            }))}
       </button>
       {#if contratActif}
         <p class="note">{remplir(tm.contrat.en_cours, { temps: echeance(finContrat - vue.maintenant) })}</p>

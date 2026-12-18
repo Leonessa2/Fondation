@@ -292,12 +292,13 @@
     </p>
     <p class="note">
       <b>Prêts</b> (D985) : <b>Floresance</b>, à la Capitale, prête à tous les colons, un prêt à la fois, jusqu’à
-      {nombre(c.capitale.prets.plafond_base_tx)} TX plus {nombre(c.capitale.prets.plafond_par_niveau_tx)} par niveau de la base, sur
-      {c.capitale.prets.durees.map((x) => `${x.jours} jours (${nombre(x.taux_pct, 1)} %)`).join(', ')} ; ces taux s’écartent chaque semaine
-      d’au plus {nombre(c.capitale.prets.variation_pct)} %. Pendant la prise en main, l’IA fait prendre le <b>prêt de départ</b>
-      ({nombre(c.capitale.prets.depart_tx)} TX à {nombre(c.capitale.prets.depart_taux_pct, 1)} % sur {c.capitale.prets.depart_jours} jours, une seule
+      {nombre(c.capitale.prets.plafond_base_tx)} TX plus {nombre(c.capitale.prets.plafond_par_niveau_tx)} par niveau de la base ; D1191 : elle
+      propose {c.capitale.prets.propositions_pct.map((p) => `${nombre(p)} %`).join(', ')} de ce plafond (selon la taille de la colonie), <b>sans échéance</b>, au
+      taux du jour ({nombre(c.capitale.prets.taux_pct, 1)} % de référence, qui s’en écarte chaque jour d’au plus {nombre(c.capitale.prets.variation_pct)} %) ;
+      aucun autre prêt pendant la prise en main. Pendant la prise en main, l’IA fait prendre le <b>prêt de départ</b>
+      ({nombre(c.capitale.prets.depart_tx)} TX à {nombre(c.capitale.prets.depart_taux_pct, 1)} %, sans échéance, une seule
       fois), puis, avec cet argent, les trois abonnements de la Régie (D1191). {nombre(c.capitale.prets.part_ventes_pct)} % de chaque vente encaissée rembourse, le plus ancien prêt d’abord ; passé
-      l’échéance, le reste dû prend {nombre(c.capitale.prets.penalite_pct)} % et toute vente y passe ; on peut aussi rembourser à la
+      l’échéance d’un prêt de Trader, le reste dû prend {nombre(c.capitale.prets.penalite_pct)} % et toute vente y passe ; on peut aussi rembourser à la
       main. Un <b>Trader</b> qui a une Bourse prête aussi ses TX ({c.capitale.prets.trader_offres_max} offres au plus, jusqu’à
       {nombre(c.capitale.prets.trader_montant_max_tx)} TX, de {nombre(c.capitale.prets.trader_taux_min_pct)} à
       {nombre(c.capitale.prets.trader_taux_max_pct)} %, {c.capitale.prets.trader_jours_max} jours au plus) : ses offres paraissent chez

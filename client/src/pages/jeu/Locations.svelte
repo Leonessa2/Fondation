@@ -2,6 +2,7 @@
   // Les locations des enseignes (D986 ; Jonathan, N8) : Sellr loue des ROBX, posés tout de suite sur la Foreuse et
   // rendus à la fin ; Open Security loue des tourelles armées ; Agency loue une équipe d'ouvriers à la mission. Une
   // durée au choix (D963 : pas une fin au changement de saison).
+  import { pasEncoreRenouvelable } from '../../lib/renouvellement';
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
   import { nombre, remplir } from '../../lib/format';
   import { TUTO } from '../../lib/visio.svelte';
@@ -21,6 +22,15 @@
   let nombres = $state<Record<string, number>>({});
   const n = (cle: string) => Math.max(1, Math.floor(nombres[cle] ?? 1));
   const jours = $derived(r.durees_j[duree] ?? 1);
+  /** D1191 : la fin la plus lointaine des locations de cette chose (comme `locations::fin_location`). */
+  function finLocation(genre: string, cle: string | number): number {
+    return Math.max(
+      0,
+      ...vue.etat.locations
+        .filter((l) => l.loue.genre === genre && (genre === 'robot' ? 'generation' in l.loue && l.loue.generation === cle : 'objet' in l.loue && l.loue.objet === cle))
+        .map((l) => l.fin),
+    );
+  }
 
   // Les places libres de la Foreuse (comme `places_robots` du moteur).
   const places = $derived.by(() => {
@@ -80,10 +90,10 @@
           <input type="number" min="1" max={Math.max(1, places)} aria-label={t.nombre} value={n(cle)} oninput={(e) => (nombres[cle] = Number((e.currentTarget as HTMLInputElement).value))} />
           <button
             class="btn sm"
-            disabled={jeu.occupe || places < n(cle) || vue.etat.tx < prix}
+            disabled={jeu.occupe || places < n(cle) || vue.etat.tx < prix || pasEncoreRenouvelable(vue, finLocation('robot', robot.generation)) !== null}
             onclick={() => void agir({ type: 'louer_robots', generation: robot.generation, nombre: n(cle), duree }, t.loue)}
           >
-            {remplir(t.louer, { tx: nombre(prix) })}
+            {pasEncoreRenouvelable(vue, finLocation('robot', robot.generation)) ?? remplir(t.louer, { tx: nombre(prix) })}
           </button>
         </div>
       {/each}
@@ -97,10 +107,10 @@
           <input type="number" min="1" max={r.tourelles_max} aria-label={t.nombre} value={n(tour.objet)} oninput={(e) => (nombres[tour.objet] = Number((e.currentTarget as HTMLInputElement).value))} />
           <button
             class="btn sm"
-            disabled={jeu.occupe || tourellesLouees + n(tour.objet) > r.tourelles_max || vue.etat.tx < prix}
+            disabled={jeu.occupe || tourellesLouees + n(tour.objet) > r.tourelles_max || vue.etat.tx < prix || pasEncoreRenouvelable(vue, finLocation('tourelle', tour.objet)) !== null}
             onclick={() => void agir({ type: 'louer_tourelles', objet: tour.objet, nombre: n(tour.objet), duree }, t.loue)}
           >
-            {remplir(t.louer, { tx: nombre(prix) })}
+            {pasEncoreRenouvelable(vue, finLocation('tourelle', tour.objet)) ?? remplir(t.louer, { tx: nombre(prix) })}
           </button>
         </div>
       {/each}

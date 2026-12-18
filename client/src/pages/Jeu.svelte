@@ -121,8 +121,6 @@
         pret: nombre(d.capitale.prets.depart_tx),
         part: nombre(d.capitale.prets.part_ventes_pct),
         taux: nombre(d.capitale.prets.depart_taux_pct),
-        jours: d.capitale.prets.depart_jours,
-        penalite: nombre(d.capitale.prets.penalite_pct),
       });
     });
   });

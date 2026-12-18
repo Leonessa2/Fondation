@@ -117,6 +117,16 @@ fn payer(etat: &mut EtatBase, prix: i64) -> Result<(), Refus> {
     Ok(())
 }
 
+/// D1191 : la fin la plus lointaine des locations de cette chose (0 s'il n'y en a pas).
+pub fn fin_location(etat: &EtatBase, loue: &Loue) -> i64 {
+    etat.locations
+        .iter()
+        .filter(|l| &l.loue == loue)
+        .map(|l| l.fin)
+        .max()
+        .unwrap_or(0)
+}
+
 /// Les ROBX loués de cette génération, encore en location.
 pub fn robots_loues(etat: &EtatBase, generation: u8) -> u32 {
     etat.locations
@@ -175,6 +185,9 @@ pub fn louer_robots(
     if etat.foreuse.robots.len() + nombre as usize > places {
         return Err(Refus::PlusDePlace);
     }
+    // D1191 : relouer ce qui est déjà loué, c'est renouveler : seulement à l'approche de la fin.
+    let loue = Loue::Robot { generation };
+    crate::reseaux::renouvelable(d, etat, fin_location(etat, &loue), instant)?;
     payer(etat, fiche.prix_jour_tx * i64::from(j) * i64::from(nombre))?;
     etat.foreuse
         .robots
@@ -209,6 +222,11 @@ pub fn louer_tourelles(
     if tourelles(etat, instant).len() + nombre as usize > r.tourelles_max as usize {
         return Err(Refus::PlusDePlace);
     }
+    // D1191 : relouer ce qui est déjà loué, c'est renouveler : seulement à l'approche de la fin.
+    let loue = Loue::Tourelle {
+        objet: objet.to_string(),
+    };
+    crate::reseaux::renouvelable(d, etat, fin_location(etat, &loue), instant)?;
     payer(etat, fiche.prix_jour_tx * i64::from(j) * i64::from(nombre))?;
     etat.locations.push(Location {
         loue: Loue::Tourelle {

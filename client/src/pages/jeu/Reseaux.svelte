@@ -5,6 +5,7 @@
   // (le trop-perçu revient le lendemain). Chaque réseau en une carte : ce qu'il apporte, son tarif, son compte.
   // D746, D747 (maquette V5) : un abonnement au-delà du solde dit « Il te manque N TX » ; dessous, la sortie
   // vers Sellr dit ce que la vente de l'Entrepôt rapporterait et si elle suffit.
+  import { pasEncoreRenouvelable } from '../../lib/renouvellement';
   import { agir, jeu } from '../../lib/base.svelte';
   import { cheminCompagnie } from '../../lib/ecrans';
   import { dureeJeuReel, nombre, remplir, taux } from '../../lib/format';
@@ -61,6 +62,7 @@
   <div class="cartes">
     {#each vue.reseaux as r (r.id)}
       {@const branche = r.fin != null}
+      {@const tot = branche ? pasEncoreRenouvelable(vue, r.fin!) : null}
       <article class="carte" class:branche>
         <header>
           <h3>{fiches[r.id]?.nom ?? r.id}</h3>
@@ -89,7 +91,9 @@
             <div><dt>{t.creation}</dt><dd>{nombre(r.creation_tx)} TX</dd></div>
           {/if}
         </dl>
-        {#if vue.etat.tx < r.prix_tx}
+        {#if tot !== null}
+          <button class="btn" disabled>{tot}</button>
+        {:else if vue.etat.tx < r.prix_tx}
           <button class="btn manque" disabled>{remplir(tc.manque_tx, { tx: nombre(r.prix_tx - vue.etat.tx) })}</button>
         {:else}
           <button

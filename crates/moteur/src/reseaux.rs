@@ -60,6 +60,25 @@ pub struct ReglesReseaux {
     #[serde(default)]
     #[ts(type = "number")]
     pub preavis_aide_s: i64,
+    /// D1191 : ce qui court (abonnement, contrat, location) ne se renouvelle que dans ses dernières secondes.
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub renouveler_avant_s: i64,
+}
+
+/// D1191 (Jonathan, 18/12) : ce qui court jusqu'à `fin` peut-il être renouvelé à `maintenant` ? Seulement dans ses
+/// dernières secondes (`renouveler_avant_s`), et jamais pendant la prise en main. Ce qui ne court plus se reprend.
+pub fn renouvelable(d: &Donnees, etat: &EtatBase, fin: i64, maintenant: i64) -> Result<(), Refus> {
+    if fin <= maintenant {
+        return Ok(());
+    }
+    if etat.tutoriel < TUTO_LIBRE {
+        return Err(Refus::DemandeInvalide);
+    }
+    if fin - maintenant > d.capitale.regles_reseaux.renouveler_avant_s {
+        return Err(Refus::RenouvellementTropTot);
+    }
+    Ok(())
 }
 
 /// Le compte du jour d'un abonnement (D860).
@@ -299,6 +318,14 @@ pub fn abonner(d: &Donnees, etat: &mut EtatBase, id: &str, maintenant: i64) -> R
         return Err(Refus::DemandeInvalide);
     }
     let fiche = fiche(d, id).ok_or(Refus::DemandeInvalide)?;
+    if actif(etat, id, maintenant) {
+        renouvelable(
+            d,
+            etat,
+            etat.contrats.get(&cle(id)).copied().unwrap_or(0),
+            maintenant,
+        )?;
+    }
     // Un compte resté ouvert d'un abonnement fini se solde d'abord.
     facturer(d, etat, maintenant);
     let prix = prix(d, etat, fiche, maintenant);
@@ -612,9 +639,16 @@ mod tests {
         assert_eq!(rendu, avance - cout);
         assert_eq!(etat.tx, tx + rendu - avance2);
         assert_eq!(etat.reseaux["electricite"].depuis, r.facture_s);
-        // Renouveler ajoute une semaine, à moitié prix de la création.
+        // D1191 : pas de renouvellement loin de la fin.
+        assert_eq!(
+            abonner(d, &mut etat, "electricite", r.facture_s),
+            Err(Refus::RenouvellementTropTot)
+        );
+        // Renouveler ajoute une semaine, à moitié prix de la création (ici, avec une fenêtre d'une semaine).
+        let mut large = d.clone();
+        large.capitale.regles_reseaux.renouveler_avant_s = r.duree_s;
         let tx = etat.tx;
-        abonner(d, &mut etat, "electricite", r.facture_s).unwrap();
+        abonner(&large, &mut etat, "electricite", r.facture_s).unwrap();
         assert_eq!(etat.tx, tx - renouvellement_tx(d, &etat, &fiche));
         assert_eq!(etat.contrats[&cle("electricite")], 2 * r.duree_s);
         // Sans de quoi payer l'avance, le réseau est coupé.
@@ -630,6 +664,38 @@ mod tests {
         assert_eq!(
             abonner(d, &mut etat, "eau", 2 * r.facture_s),
             Err(Refus::TxInsuffisants)
+        );
+    }
+
+    /// D1191 : ce qui court ne se renouvelle que dans ses dernières heures, et jamais pendant la prise en main.
+    #[test]
+    fn on_ne_renouvelle_qu_a_l_approche_de_la_fin() {
+        let d = donnees();
+        let r = &d.capitale.regles_reseaux;
+        let mut etat = EtatBase::neuve_avec(d, 0);
+        etat.tutoriel = TUTO_LIBRE;
+        etat.tx = 1_000_000;
+        abonner(d, &mut etat, "eau", 0).unwrap();
+        let fin = r.duree_s;
+        assert_eq!(
+            abonner(d, &mut etat, "eau", fin - r.renouveler_avant_s - 1),
+            Err(Refus::RenouvellementTropTot)
+        );
+        abonner(d, &mut etat, "eau", fin - r.renouveler_avant_s).unwrap();
+        assert_eq!(etat.contrats[&cle("eau")], fin + r.duree_s);
+        // Pendant la prise en main : le premier abonnement oui, le renouvellement non.
+        etat.tutoriel = TUTO_OUVRIR_ANNONCES;
+        abonner(d, &mut etat, "electricite", 0).unwrap();
+        assert_eq!(
+            abonner(d, &mut etat, "electricite", fin - 10),
+            Err(Refus::DemandeInvalide)
+        );
+        // Les contrats et les locations suivent la même règle.
+        assert_eq!(renouvelable(d, &etat, 0, 5), Ok(()));
+        etat.tutoriel = TUTO_LIBRE;
+        assert_eq!(
+            renouvelable(d, &etat, 5 + r.renouveler_avant_s + 1, 5),
+            Err(Refus::RenouvellementTropTot)
         );
     }
 

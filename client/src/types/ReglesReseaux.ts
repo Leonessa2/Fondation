@@ -31,4 +31,8 @@ offerts: Array<string>,
 /**
  * D876 : le préavis entre l'annonce de la sortie du programme d'aide et la fin du cadeau, en secondes.
  */
-preavis_aide_s: number, };
+preavis_aide_s: number, 
+/**
+ * D1191 : ce qui court (abonnement, contrat, location) ne se renouvelle que dans ses dernières secondes.
+ */
+renouveler_avant_s: number, };

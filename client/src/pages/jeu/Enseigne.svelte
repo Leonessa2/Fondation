@@ -3,6 +3,7 @@
   // décor illustré sur toute la largeur, la plaque de la marque dans sa police et son slogan, l'encadré de ce
   // que l'enseigne fait pour toi (44, D750 : le solde reste dans la barre du haut), puis son catalogue ou ses
   // services. Le visiophone est posé sur la page (38) : la place qu'il occupe est gardée le long du bord droit.
+  import { pasEncoreRenouvelable } from '../../lib/renouvellement';
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
   import { cheminCompagnie, cheminVille } from '../../lib/ecrans';
   import {
@@ -408,15 +409,15 @@
             <button
               class="cta"
               class:manque={vue.etat.tx < reglesPlein.contrat_tx}
-              disabled={jeu.occupe || vue.etat.tx < reglesPlein.contrat_tx}
+              disabled={jeu.occupe || vue.etat.tx < reglesPlein.contrat_tx || pasEncoreRenouvelable(vue, finPlein) !== null}
               onclick={() => void souscrirePlein()}
             >
-              {vue.etat.tx < reglesPlein.contrat_tx
+              {pasEncoreRenouvelable(vue, finPlein) ?? (vue.etat.tx < reglesPlein.contrat_tx
                 ? remplir(tv.manque, { tx: nombre(reglesPlein.contrat_tx - vue.etat.tx) })
                 : remplir(pleinActif ? t.contrat.prolonger : t.contrat.souscrire, {
                     tx: nombre(reglesPlein.contrat_tx),
                     jours: reglesPlein.contrat_jours,
-                  })}
+                  }))}
             </button>
           {/if}
           {#if pleinActif}

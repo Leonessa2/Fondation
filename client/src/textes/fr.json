@@ -98,6 +98,10 @@
     "sans_jeton": "Cette page s’ouvre depuis le lien reçu par mail."
   },
   "jeu": {
+    "renouvellement": {
+      "dans": "Renouvelable dans {temps}",
+      "tuto": "Renouvelable après la prise en main"
+    },
     "regions": {
       "superviseur": "Région du Superviseur {n}",
       "capitale": "la Capitale",
@@ -1491,6 +1495,7 @@
       "pas_sur_place": "La flotte n’est pas sur place.",
       "pas_abandonnee": "Cette colonie n’est pas abandonnée : son colon joue encore.",
       "colonie_detruite": "Ta colonie a été détruite : choisis d’abord où la réinstaller.",
+      "renouvellement_trop_tot": "Trop tôt : on ne renouvelle qu’à l’approche de la fin.",
       "pas_detruite": "Ta colonie n’est pas détruite : elle est toujours à sa place.",
       "emplacement_pris": "Cet emplacement vient d’être pris : choisis-en un autre.",
       "pas_de_tempete": "Les Métropoles ne donnent de l’eau que pendant une Tempête solaire.",
@@ -2043,11 +2048,13 @@
     "floresance": {
       "titre": "Floresance",
       "nom": "Floresance",
-      "aide": "Floresance prête à tous les colons, un prêt à la fois, à un taux qui change chaque semaine. Les Traders de la planète proposent aussi leurs prêts.",
-      "changent": "taux · changent dans {temps}",
-      "depart": "Prêt de départ : {tx} TX à {taux} % sur {jours} jours, une seule fois.",
+      "aide": "Floresance prête à tous les colons, un prêt à la fois, selon la taille de ta colonie, à un taux qui change chaque jour. Pas d’échéance : il se rembourse sur tes ventes de minerai. Les Traders de la planète proposent aussi leurs prêts.",
+      "changent": "taux du jour · change dans {temps}",
+      "depart": "Prêt de départ : {tx} TX à {taux} %, sans échéance, une seule fois.",
       "prendre_depart": "Prendre le prêt de départ",
-      "semaine": "Les taux de la semaine",
+      "du_jour": "Ce que Floresance te propose aujourd’hui : {taux} %",
+        "apres_tuto": "Après la prise en main",
+        "sans_echeance": "sans échéance",
       "un_a_la_fois": "Un prêt de Floresance est en cours : un seul à la fois.",
       "montant": "Montant",
       "plafond": "jusqu’à {tx} TX",
@@ -2070,7 +2077,7 @@
       "en_retard": "en retard",
       "rembourser": "Rembourser",
       "rembourse": "Remboursement versé.",
-      "note": "{part} % de chaque vente encaissée rembourse tes prêts, le plus ancien d’abord. Passé l’échéance, le reste dû prend {penalite} % et toute vente y passe."
+      "note": "{part} % de chaque vente encaissée rembourse tes prêts, le plus ancien d’abord. Ceux de Floresance n’ont pas d’échéance ; passé l’échéance d’un prêt de Trader, le reste dû prend {penalite} % et toute vente y passe."
     },
     "prets_trader": {
       "titre": "Prêter",
@@ -3150,7 +3157,7 @@
           {
             "code": "E18M3D",
             "voix": "ia",
-            "texte": "Il se rembourse tout seul : {part} % de chaque vente de minerai part chez Floresance, jusqu’à ce que le prêt et ses intérêts ({taux} %) soient payés. Il faut l’avoir soldé en {jours} jours : après, le reste dû prend {penalite} % de plus, et toute la vente y passe."
+            "texte": "Il se rembourse tout seul : {part} % de chaque vente de minerai part chez Floresance, jusqu’à ce que le prêt et ses intérêts ({taux} %) soient payés. Pas d’échéance : plus tu vends, plus vite il est soldé."
           },
           {
             "code": "E18M3E",

@@ -6,6 +6,8 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 
 ## 1. Front, unités et combat (travail en cours)
 
+- **Q-K290 · Les prêts de Floresance (D1192).** 25/50/100 % du plafond, 4 % ± 15 % par jour, sans échéance : ça te va ?
+- **Q-K289 · Quand renouveler (D1192).** Les 24 dernières heures ; relouer = renouveler : ça te va ?
 - **Q-K288 · Les zones de danger pendant le glisser (D1191).** Arrêtées le temps du geste, particules arrêtées en K : ça te va ? La carte rame-t-elle encore en ligne ?
 - **Q-K287 · Les abonnements de la prise en main (D1191).** S'abonner fait quitter le programme d'aide ; garder le gaz (951 TX) ?
 - **Q-K286 · Le radar du Périmètre (D1189).** 15 km / 30 km, 4 / 8 MW, 1 500 / 4 000 TX ; annoncer aussi les vagues de l'Essaim ?

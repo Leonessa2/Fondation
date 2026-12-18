@@ -1,6 +1,7 @@
 <script lang="ts">
   // Open Security (BIBLE §9.2, D647) : des contrats de défense temporaire. Les gardes tiennent le
   // Périmètre avec les tourelles quand une vague de l'Essaim arrive, jusqu'à la fin du contrat.
+  import { pasEncoreRenouvelable } from '../../lib/renouvellement';
   import { agir, jeu } from '../../lib/base.svelte';
   import { nombre, remplir } from '../../lib/format';
   import { echeance } from './institutions';
@@ -57,13 +58,14 @@
         <button
           class="cta"
           class:manque={vue.etat.tx < c.prix_tx}
-          disabled={jeu.occupe || vue.etat.tx < c.prix_tx}
+          disabled={jeu.occupe || vue.etat.tx < c.prix_tx || pasEncoreRenouvelable(vue, enPoste?.fin ?? 0) !== null}
           onclick={() =>
             void agir({ type: 'contrat_securite', contrat: c.id }, remplir(t.signe, { nom: noms[c.id]?.nom ?? c.id }))}
         >
-          {vue.etat.tx < c.prix_tx
-            ? remplir(tv.manque, { tx: nombre(c.prix_tx - vue.etat.tx) })
-            : remplir(enPoste ? t.prolonger : t.signer, { tx: nombre(c.prix_tx) })}
+          {pasEncoreRenouvelable(vue, enPoste?.fin ?? 0) ??
+            (vue.etat.tx < c.prix_tx
+              ? remplir(tv.manque, { tx: nombre(c.prix_tx - vue.etat.tx) })
+              : remplir(enPoste ? t.prolonger : t.signer, { tx: nombre(c.prix_tx) }))}
         </button>
       </li>
     {/each}

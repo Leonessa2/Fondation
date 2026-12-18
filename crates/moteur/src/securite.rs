@@ -70,6 +70,7 @@ pub fn signer(d: &Donnees, etat: &mut EtatBase, contrat: &str, instant: i64) -> 
         .iter()
         .find(|c| c.id == contrat)
         .ok_or(Refus::PasEnVente)?;
+    crate::reseaux::renouvelable(d, etat, etat.securite.map_or(0, |g| g.fin), instant)?;
     if etat.tx < fiche.prix_tx {
         return Err(Refus::TxInsuffisants);
     }
@@ -110,7 +111,18 @@ mod tests {
         signer(d, &mut etat, "escouade", 0).unwrap();
         assert_eq!(en_poste(&etat, 10), escouade.gardes);
         // Prolonger avec un contrat plus petit garde les gardes et allonge la fin.
-        signer(d, &mut etat, "patrouille", 10).unwrap();
+        // D1191 : seulement à l'approche de la fin.
+        assert_eq!(
+            signer(d, &mut etat, "patrouille", 10),
+            Err(Refus::RenouvellementTropTot)
+        );
+        signer(
+            d,
+            &mut etat,
+            "patrouille",
+            i64::from(escouade.duree_h) * 3600 - 3600,
+        )
+        .unwrap();
         let g = etat.securite.unwrap();
         assert_eq!(g.gardes, escouade.gardes.max(patrouille.gardes));
         assert_eq!(
