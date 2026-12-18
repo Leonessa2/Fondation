@@ -24,7 +24,7 @@
   import { conseils as conseilsDe } from '../../lib/conseils';
   import { IMAGES, photoObjet } from '../../lib/images';
   import { dessinObjet } from '../../lib/icones';
-  import { selectionner, ui } from '../../lib/interface.svelte';
+  import { oublierTus, selectionner, taireConseil, ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import type { Snippet } from 'svelte';
   import { aBouton, montre, objectif, pret, progression, repliqueSuivante, TUTO, visio } from '../../lib/visio.svelte';
@@ -131,7 +131,12 @@
   const tv5 = textes.jeu.ville_v5;
   // D1152 : les conseils de l'Aide de camp (une flotte à sec ou enlisée, un bâtiment en peine), avec leurs solutions.
   const tc = textes.jeu.conseils;
-  const lesConseils = $derived(ui.conseils && !compact ? conseilsDe(vue) : []);
+  // D1171 (Q-K237) : « OK, compris » fait taire un conseil tant que sa situation dure.
+  const tousLesConseils = $derived(ui.conseils ? conseilsDe(vue) : []);
+  const lesConseils = $derived(compact ? [] : tousLesConseils.filter((c) => !ui.conseilsTus.includes(c.id)));
+  $effect(() => {
+    if (ui.conseils) oublierTus(tousLesConseils.map((c) => c.id));
+  });
   // D870 : les deux ventes de la prise en main passent aussi par le lot, comme en jeu libre.
   const lotOuvert = $derived(
     lot.ouvert &&
@@ -847,6 +852,7 @@
                     <Lien vers={s.vers} classe="btn sm ghost">{s.libelle}</Lien>
                   {/if}
                 {/each}
+                <button class="btn sm ghost" title={tc.compris_aide} onclick={() => taireConseil(c.id)}>{tc.compris}</button>
               </span>
             </li>
           {/each}

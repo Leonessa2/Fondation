@@ -54,7 +54,8 @@ export function conseils(vue: VueBase): Conseil[] {
   }
   // Les points à regarder de la base (« À faire ») : la page du bâtiment qui règle le problème.
   for (const a of alertes(vue)) {
-    liste.push({ id: `base:${a.texte}`, texte: a.texte, grave: a.grave, solutions: [{ libelle: a.action, vers: a.vers }] });
+    // D1171 : son identifiant est sa situation (pas ses chiffres), pour que « OK, compris » la fasse taire.
+    liste.push({ id: `base:${a.cle ?? a.texte}`, texte: a.texte, grave: a.grave, solutions: [{ libelle: a.action, vers: a.vers }] });
   }
   return liste;
 }

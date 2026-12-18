@@ -830,7 +830,9 @@ porte_kg = 800.0
 # Les autres classes (BIBLE §6.2), vendues en coque nue par AstroCasse dans chaque Métropole (D573).
 # PROVISOIRE (Q-NEF1) : domaine, soute, blindage, places embarquées.
 [[vaisseau]]
+# D1171 (Q-K239) : un vaisseau de combat fait l'aller-retour du plus long saut avec un tiers de marge.
 id = "maraudeur"
+reservoir_kg = 800.0
 detection_u = 25.0
 usine = "terre"
 code = "MA"
@@ -852,7 +854,9 @@ trouve_contenu = {}
 pieces = []
 
 [[vaisseau]]
+# D1171 (Q-K239) : un vaisseau de combat fait l'aller-retour du plus long saut avec un tiers de marge.
 id = "chasseur"
+reservoir_kg = 800.0
 detection_u = 25.0
 usine = "air"
 code = "CH"
@@ -874,7 +878,9 @@ trouve_contenu = {}
 pieces = []
 
 [[vaisseau]]
+# D1171 (Q-K239) : un vaisseau de combat fait l'aller-retour du plus long saut avec un tiers de marge.
 id = "bombardier"
+reservoir_kg = 800.0
 detection_u = 20.0
 usine = "air"
 code = "BO"
@@ -898,7 +904,9 @@ trouve_contenu = {}
 pieces = []
 
 [[vaisseau]]
+# D1171 (Q-K239) : un vaisseau de combat fait l'aller-retour du plus long saut avec un tiers de marge.
 id = "furtif"
+reservoir_kg = 800.0
 detection_u = 35.0
 usine = "air"
 code = "FU"
@@ -920,7 +928,9 @@ trouve_contenu = {}
 pieces = []
 
 [[vaisseau]]
+# D1171 (Q-K239) : un vaisseau de combat fait l'aller-retour du plus long saut avec un tiers de marge.
 id = "porte_vaisseaux"
+reservoir_kg = 800.0
 detection_u = 30.0
 usine = "air"
 code = "PV"
@@ -1014,7 +1024,9 @@ pieces = []
 # pas de points d'attaque : sans tourelle, elles ne tirent pas (le Chasseur prend l'ascendant sur elles). Le Réparateur et l'Éclaireur n'ont pas encore leur rôle (réparer, voir loin :
 # l'Éclaireur a seulement une grande détection). PROVISOIRE (Q-K175) : tout sauf l'attaque, l'armure et les points.
 [[vaisseau]]
+# D1171 (Q-K239) : un vaisseau de combat fait l'aller-retour du plus long saut avec un tiers de marge.
 id = "destroyer"
+reservoir_kg = 800.0
 code = "DE"
 detection_u = 30.0
 usine = "terre"
@@ -1036,7 +1048,9 @@ trouve_contenu = {}
 pieces = []
 
 [[vaisseau]]
+# D1171 (Q-K239) : un vaisseau de combat fait l'aller-retour du plus long saut avec un tiers de marge.
 id = "cuirasse"
+reservoir_kg = 800.0
 code = "CU"
 detection_u = 30.0
 usine = "terre"
@@ -1058,7 +1072,9 @@ trouve_contenu = {}
 pieces = []
 
 [[vaisseau]]
+# D1171 (Q-K239) : un vaisseau de combat fait l'aller-retour du plus long saut avec un tiers de marge.
 id = "eclaireur"
+reservoir_kg = 800.0
 code = "EC"
 detection_u = 60.0
 usine = "air"

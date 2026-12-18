@@ -285,7 +285,7 @@
   $effect(() => {
     const vue = jeu.vue;
     if (!ui.conseils || !vue) return;
-    const nouveaux = conseils(vue).filter((c) => !conseilsVus.has(c.id) && !c.id.startsWith('base:'));
+    const nouveaux = conseils(vue).filter((c) => !conseilsVus.has(c.id) && !c.id.startsWith('base:') && !ui.conseilsTus.includes(c.id));
     for (const c of nouveaux) conseilsVus.add(c.id);
     if (nouveaux.length > 0) untrack(() => replierColonne(false));
   });

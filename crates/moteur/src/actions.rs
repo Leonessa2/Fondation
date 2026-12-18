@@ -5579,6 +5579,36 @@ mod tests {
         assert_eq!(jouer(&mut etat, &deposer, T0), Err(Refus::EmplacementVide));
     }
 
+    /// D1171 (Jonathan, 17/12, Q-K239 : « les vaisseaux de combat doivent pouvoir faire l'aller-retour avec une marge pour
+    /// attaquer une colonie ») : le réservoir de bord d'un vaisseau de combat tient l'aller (saut et approche) et le retour
+    /// du plus long saut, avec un quart de marge au moins.
+    #[test]
+    fn un_vaisseau_de_combat_fait_l_aller_retour_du_plus_long_saut() {
+        let d = donnees();
+        let s = &d.flottes.saut;
+        let plus_long = s.destinations.iter().map(|p| p.max_h).fold(0.0, f64::max);
+        // Par véhicule qui vole : l'aller (saut et approche), puis le retour.
+        let heures = plus_long * 2.0 + s.approche_s as f64 / 3600.0;
+        let besoin = heures * s.carburant_kg_h;
+        for id in [
+            "maraudeur",
+            "chasseur",
+            "bombardier",
+            "furtif",
+            "porte_vaisseaux",
+            "destroyer",
+            "cuirasse",
+            "eclaireur",
+        ] {
+            let fiche = d.flottes.vaisseau(id).unwrap();
+            assert!(
+                fiche.reservoir_kg >= 1.25 * besoin,
+                "{id} : {} < 1,25 × {besoin}",
+                fiche.reservoir_kg
+            );
+        }
+    }
+
     #[test]
     fn le_saut_vers_aliare() {
         let d = donnees();

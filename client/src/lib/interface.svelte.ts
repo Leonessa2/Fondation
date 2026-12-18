@@ -73,6 +73,8 @@ const etroit = window.matchMedia('(max-width: 900px)');
 const CLE_COLONNE = 'fondation.colonne.repliee';
 /** D1152 : les conseils de l'Aide de camp, que le joueur peut couper (choix gardé d'une visite à l'autre). */
 const CLE_CONSEILS = 'fondation.conseils';
+/** D1171 (Q-K237) : les conseils que le joueur a fait taire (« OK, compris »), tant que leur situation dure. */
+const CLE_TUS = 'fondation.conseils.tus';
 
 export const ui = $state<{
   /** Vrai sur un écran étroit (téléphone) : mise en page mobile de la maquette. */
@@ -118,6 +120,8 @@ export const ui = $state<{
   colonneRepliee: boolean;
   /** D1152 : les conseils de l'Aide de camp dans le visiophone. */
   conseils: boolean;
+  /** D1171 : les conseils tus (leurs identifiants), jusqu'à ce que leur situation cesse. */
+  conseilsTus: string[];
 }>({
   etroit: etroit.matches,
   selection: null,
@@ -143,7 +147,41 @@ export const ui = $state<{
   onglet: null,
   colonneRepliee: lireColonne(),
   conseils: lireConseils(),
+  conseilsTus: lireTus(),
 });
+
+function lireTus(): string[] {
+  try {
+    const liste: unknown = JSON.parse(localStorage.getItem(CLE_TUS) ?? '[]');
+    return Array.isArray(liste) ? liste.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function garderTus(): void {
+  try {
+    localStorage.setItem(CLE_TUS, JSON.stringify(ui.conseilsTus));
+  } catch {
+    // Stockage refusé : le choix vaut pour la session.
+  }
+}
+
+/** D1171 (Jonathan, 17/12, Q-K237 : « un bouton OK, compris fait taire une alerte pour cette situation si le joueur veut
+ * rester comme ça ») : ce conseil se tait jusqu'à ce que sa situation cesse. */
+export function taireConseil(id: string): void {
+  if (!ui.conseilsTus.includes(id)) ui.conseilsTus = [...ui.conseilsTus, id];
+  garderTus();
+}
+
+/** D1171 : une situation qui a cessé n'est plus tue : si elle revient, son conseil revient aussi. */
+export function oublierTus(actifs: string[]): void {
+  const restent = ui.conseilsTus.filter((id) => actifs.includes(id));
+  if (restent.length !== ui.conseilsTus.length) {
+    ui.conseilsTus = restent;
+    garderTus();
+  }
+}
 
 function lireConseils(): boolean {
   try {

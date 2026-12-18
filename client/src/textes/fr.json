@@ -6097,7 +6097,9 @@
       "enlisee": "{nom} est enlisée ({lieu}) : la mer la libère dans {temps}. Tu peux attendre, ou la faire remorquer jusqu’à la base.",
       "a_sec": "{nom} est à sec ({lieu}) : elle ne peut plus bouger. Envoie-lui un Ravitailleur avec du carburant, ou fais-la remorquer jusqu’à la base.",
       "reglage": "Conseils de l’Aide de camp",
-      "reglage_aide": "Le visiophone propose des solutions quand une flotte est à sec ou enlisée, ou qu’un bâtiment a un problème."
+      "reglage_aide": "Le visiophone propose des solutions quand une flotte est à sec ou enlisée, ou qu’un bâtiment a un problème.",
+      "compris": "OK, compris",
+      "compris_aide": "Ne plus le dire tant que la situation dure : il reviendra si elle se reproduit."
     },
     "resume_combat": {
       "niveau": "Niveau",

@@ -545,7 +545,7 @@
       Réservoir), ou on la fait remorquer jusqu'à la base ({nombre(c.flottes.regles.remorquage_tx)} TX) : la page de la flotte n’a pas de bouton
       pour cela (D1152) ; à sec ou enlisée, c’est l’Aide de camp qui le propose dans le visiophone. Remorquée à sec, son
       colon gagne le haut fait Galérien. Rien ne se brûle pendant la prise en main. Les liquides (eau, carburant) d'une flotte sont dans
-      son <b>Réservoir</b>, pas dans la soute : chaque châssis a un réservoir de bord (500 kg ; le Ravitailleur 4 000 kg), et
+      son <b>Réservoir</b>, pas dans la soute : chaque châssis a un réservoir de bord (500 kg ; {nombre(c.flottes.vaisseaux.find((v) => v.id === 'chasseur')?.reservoir_kg ?? 0)} kg pour les vaisseaux de combat, de quoi faire l'aller-retour du plus long saut avec un tiers de marge, D1171 ; le Ravitailleur 4 000 kg), et
       l'équipement Réservoir (AstroCasse) en ajoute {nombre(c.flottes.equipement.find((e) => e.id === 'veh_reservoir')?.reservoir_kg ?? 0)}.
       Décharger la flotte à la base laisse le Réservoir à bord ; au Quai, « Remplir à la Cuve » et « Vider dans la Cuve ».
       À l'Entrepôt, les liquides vont dans la <b>Cuve</b> : {nombre(c.production.entrepot.cuve_kg)} kg au niveau 1, puis la même
@@ -879,7 +879,7 @@
       toujours par-dessus la page (D1152) : l’ouvrir ou le replier ne déplace rien, même en 1024 × 768.
       <b>Conseils de l’Aide de camp</b> (D1152) : une flotte à sec ou enlisée, un bâtiment en peine : l’Aide de camp le dit dans le
       visiophone, avec les solutions en boutons (remorquer, voir la flotte, aller au bâtiment) ; le visiophone se rouvre pour un nouveau
-      problème de flotte. Le joueur les coupe dans le menu de son compte (« Conseils de l’Aide de camp »).
+      problème de flotte. Le joueur les coupe dans le menu de son compte (« Conseils de l’Aide de camp »). Chaque conseil a aussi un bouton <b>OK, compris</b> (D1171) : il se tait tant que sa situation dure, et revient si elle se reproduit.
       <b>Composition d’une flotte</b> (D1152) : un tableau par modèle (l’image une fois), avec l’état, la vitesse, la puissance et le poids de
       chaque véhicule ; le plus lent est marqué. « Répartir le chargement » partage la soute pour que chacun aille aussi vite que possible :
       la flotte roule à la vitesse du plus lent.

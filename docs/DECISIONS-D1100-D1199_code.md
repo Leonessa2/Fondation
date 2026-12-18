@@ -491,3 +491,17 @@ Fin de la demande du 17/12 (D1167 à D1170). Jonathan : « les joueurs peuvent a
 - **Tests** :
   - moteur : un colon met sa flotte au Chantier puis la rappelle (refus, réserve du retour, flotte bloquée, restitution) ; la flotte d'un colon ne rentre pas à la Capitale et ne bloque pas une flotte de l'État ;
   - parcours : `un_colon_met_ses_reparateurs_au_chantier`.
+
+## D1171 · 18/12/2026 · Lot R1 : carburant des vaisseaux de combat, répartition, « OK, compris »
+Premier morceau du lot R (réponses de Jonathan du 17/12, fin de `QUESTIONS-reglees.md`).
+- **Q-K239** (« les vaisseaux de combat doivent pouvoir faire l'aller-retour avec une marge pour attaquer une colonie ») :
+  - le réservoir de bord du Maraudeur, du Chasseur, du Bombardier, du Furtif, du Porte-vaisseaux, du Destroyer, du Cuirassé et de l'Éclaireur passe de 500 à 800 kg (`flottes.toml`, `reservoir_kg`) ;
+  - le plus long saut (Celean, 4 h 30, plus 30 min d'approche à l'aller) demande 570 kg aller-retour par véhicule qui vole, à 60 kg par heure : il reste un tiers de marge, sans équipement Réservoir ;
+  - un test garde au moins un quart de marge pour chacun.
+- **Q-K240** (« la répartition n'est pas active d'office, et pas de chargement d'un véhicule précis ») : c'est déjà le cas (D1152) ; rien à changer.
+- **Q-K237** (« un conseil pour le stock plein ; Code propose d'autres idées ; un bouton OK, compris fait taire une alerte pour cette situation si le joueur veut rester comme ça ») :
+  - les conseils de l'Entrepôt saturé et en surcharge existent déjà ;
+  - chaque conseil du visiophone a maintenant un bouton « OK, compris » : il se tait tant que sa situation dure, puis revient si elle se reproduit ; le choix est gardé par le navigateur (`fondation.conseils.tus`) ;
+  - chaque alerte de la base a une clé stable (`Alerte.cle`) quand son texte porte des chiffres (combustible, énergie, vague, état bas, bâtiment infesté) ;
+  - les autres idées de conseils sont proposées à Jonathan (Q-K265).
+- Le Wiki est à jour (réservoir des vaisseaux de combat, « OK, compris »). Le simulateur ne fait pas de sauts : les chiffres de la base ne changent pas.

@@ -277,7 +277,8 @@ export function couleurEtat(pct: number): string {
 
 // --- À faire ---------------------------------------------------------------------------------
 
-export type Alerte = { texte: string; grave: boolean; vers: string; action: string };
+/** `cle` : la situation (D1171), quand le texte change avec ses chiffres ; sinon le texte lui-même. */
+export type Alerte = { texte: string; grave: boolean; vers: string; action: string; cle?: string };
 
 export function alertes(vue: VueBase): Alerte[] {
   const b = vue.bilan;
@@ -289,6 +290,7 @@ export function alertes(vue: VueBase): Alerte[] {
     liste.push({ texte: a.combustible_vide, grave: true, vers: centrale, action: t.batiments.centrale.nom });
   } else if (b.autonomie_h !== undefined && b.autonomie_h < 2) {
     liste.push({
+      cle: 'combustible_bas',
       texte: remplir(a.combustible_bas, { duree: duree(b.autonomie_h * 3600) }),
       grave: false,
       vers: centrale,
@@ -297,6 +299,7 @@ export function alertes(vue: VueBase): Alerte[] {
   }
   if (b.alimentation < 0.999) {
     liste.push({
+      cle: 'energie',
       texte: remplir(a.energie, {
         net: nombre(b.centrale.net_mw + b.reseau_mw),
         demande: nombre(b.demande_mw),
@@ -323,6 +326,7 @@ export function alertes(vue: VueBase): Alerte[] {
   for (const fiche of vue.batiments) {
     if (!fiche.corrompu) continue;
     liste.push({
+      cle: `corrompu:${fiche.id}`,
       texte: remplir(a.corrompu, { nom: t.batiments[fiche.id].nom }),
       grave: true,
       vers: cheminBatiment(fiche.id),
@@ -332,6 +336,7 @@ export function alertes(vue: VueBase): Alerte[] {
   const vague = vagueReperee(vue);
   if (vague) {
     liste.push({
+      cle: 'vague',
       texte: remplir(a.vague, { temps: duree(vague.arrivee - vue.maintenant) }),
       grave: true,
       vers: cheminBatiment('perimetre'),
@@ -340,6 +345,7 @@ export function alertes(vue: VueBase): Alerte[] {
   }
   if (b.etat_base_pct < 60) {
     liste.push({
+      cle: 'etat_bas',
       texte: remplir(a.etat_bas, { pct: nombre(b.etat_base_pct) }),
       grave: b.etat_base_pct < 50,
       vers: centrale,

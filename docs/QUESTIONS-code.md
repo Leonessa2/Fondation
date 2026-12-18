@@ -47,3 +47,15 @@ Ajouter les nouvelles questions de Code À LA FIN de ce fichier. Seules les ques
 - Toutes les plaques de la soute passent au Chantier, et la flotte garde 1,5 fois le carburant de la ligne droite pour rentrer. Est-ce bien ainsi ?
 - Le colon gagne-t-il quelque chose (une prime du Trésor, du civisme), comme pour un ravitaillement du front ?
 - Faut-il encore le don de plaques direct à une infrastructure (D1166) ?
+
+**Q-K265 · 18/12/2026 · D'autres conseils de l'Aide de camp (D1171, Q-K237)** — Voici les idées que je propose. Lesquelles veux-tu ?
+- une flotte interceptée ou attaquée : la voir, la ramener ;
+- un bastion de sa région qui passe sous 30 % ou qui tombe : le ravitailler, le réparer avec ses Réparateurs ;
+- une structure d'État abîmée près de la base : y mettre ses Réparateurs ;
+- une couvée qui grossit près de la base ;
+- un besoin du jour de la Capitale que la base peut livrer ;
+- une commande de Métropole presque remplie ;
+- une location de ROBX qui finit ;
+- une flotte au Chantier dont la soute est vide.
+
+Le choix « OK, compris » est gardé par le navigateur : doit-il suivre le compte ?
