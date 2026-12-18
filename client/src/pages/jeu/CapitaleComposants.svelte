@@ -24,6 +24,7 @@
   import type { VueBase } from '../../types/VueBase';
   import type { ChantierEtat } from '../../types/ChantierEtat';
   import { texteChantier, textesFlottes } from '../../lib/chantierEtat';
+  import GestionChantier from './GestionChantier.svelte';
   import ReparerAvecFlotte from './ReparerAvecFlotte.svelte';
   import { nomStructure } from '../../lib/villes';
   import RegistreEtat from './RegistreEtat.svelte';
@@ -425,7 +426,7 @@
           <div class="lignes-bat">
             <LignesBatiments titre={tb.titre} lignes={lignesInfra} voir={tb.voir}>
               {#snippet apres(lid)}
-                {#if lid === 'chantier'}<ReparerAvecFlotte {vue} cible="capitale" point={jeu.catalogue!.carte.capitale as [number, number]} abimee={etatCapitale < 99.95} />{/if}
+                {#if lid === 'chantier'}<ReparerAvecFlotte {vue} cible="capitale" point={jeu.catalogue!.carte.capitale as [number, number]} abimee={etatCapitale < 99.95} /><GestionChantier {vue} id="capitale" chantier={sonChantier} />{/if}
               {/snippet}
             </LignesBatiments>
             <LignesBatiments titre={t.production} lignes={lignesProduction} voir={tb.voir} />

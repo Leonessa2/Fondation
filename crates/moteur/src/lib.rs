@@ -49,6 +49,7 @@ pub mod faconneuse;
 pub mod flottes;
 pub mod fret;
 pub mod front;
+pub mod gestion_structures;
 pub mod heure;
 pub mod hordes;
 pub mod incendies;

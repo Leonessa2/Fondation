@@ -255,6 +255,9 @@ pub struct ReseauEtat {
     /// `infra:<id>` ; ceux des bastions sont dans leur état) ; aucun dit : `robots_depart`.
     #[serde(default)]
     pub robots: BTreeMap<String, u32>,
+    /// D1301 : la gestion des structures à Chantier (leur Dépôt de robots, leur gérant), par structure.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub gestions: BTreeMap<String, crate::gestion_structures::GestionStructure>,
     /// D1169 : ses flottes de Réparateurs (en route, au travail, sur le retour).
     #[serde(default)]
     pub reparateurs: Vec<crate::reparateurs_etat::FlotteReparatrice>,
@@ -1048,32 +1051,39 @@ pub fn reparer_infrastructures(
 pub fn installer_robots(d: &Donnees, res: &mut ReseauEtat, instant: i64) -> Vec<Inscription> {
     let rc = &d.capitale.ateliers_capitale.constructeur;
     let mut bilan = Bilan::default();
-    let mut ids: Vec<String> = crate::superviseurs::structures(d)
-        .into_iter()
-        .map(|(id, _)| id)
-        .chain(crate::infrastructures::attaquables(d).map(|m| crate::infrastructures::cible(&m.id)))
-        .collect();
+    // D1301 : sans gérant, le Dépôt d'une structure installe d'abord ses robots.
+    res.installer_reserves(d, instant);
+    let mut ids = crate::gestion_structures::structures(d);
+    // D1301 : ses robots, au Chantier et au Dépôt.
+    let compte = |res: &ReseauEtat, id: &str| res.robots_de(d, id) + res.gestion(id).reserve_robots;
     loop {
         if res.stock(registre::CAPITALE, &rc.robot) < 1.0 - 1e-9 {
             break;
         }
-        ids.sort_by_key(|id| (res.robots_de(d, id), id.clone()));
+        ids.sort_by_key(|id| (compte(res, id), id.clone()));
         let Some(id) = ids.first().cloned() else {
             break;
         };
-        let n = res.robots_de(d, &id);
-        if n >= rc.robots_max {
+        if compte(res, &id) >= rc.robots_max {
             break;
         }
         res.ajouter(registre::CAPITALE, &rc.robot, -1.0);
-        res.robots.insert(id.clone(), n + 1);
+        // D1301 : une structure gérée à la main garde le robot à son Dépôt.
+        let vers = if res.geree(d, &id, instant) {
+            res.gestions.entry(id.clone()).or_default().reserve_robots += 1;
+            format!("reserve:{id}")
+        } else {
+            let n = res.robots_de(d, &id);
+            res.robots.insert(id.clone(), n + 1);
+            format!("chantier:{id}")
+        };
         bilan.inscrire(
             instant,
             Mouvement::new(
                 &rc.robot,
                 1.0,
                 registre::CAPITALE.into(),
-                format!("chantier:{id}"),
+                vers,
                 Cause::Chantier,
             ),
         );

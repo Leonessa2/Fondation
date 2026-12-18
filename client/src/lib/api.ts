@@ -58,6 +58,8 @@ import type { Chantiers } from '../types/Chantiers';
 import type { FrontBastion } from '../types/FrontBastion';
 import type { EtatBastion } from '../types/EtatBastion';
 import type { GesteBastion } from '../types/GesteBastion';
+import type { GesteStructure } from '../types/GesteStructure';
+import type { GestionStructure } from '../types/GestionStructure';
 import type { Production } from '../types/Production';
 import type { Recyclage } from '../types/Recyclage';
 import type { Session } from '../types/Session';
@@ -194,6 +196,9 @@ export const api = {
   front: () => appel<FrontBastion[]>('GET', '/front'),
   /** D1198 : un geste d'un compte admin sur un bastion de sa planète. */
   gererBastion: (rang: number, geste: GesteBastion) => appel<EtatBastion>('POST', `/etat/bastions/${rang}`, geste),
+  // D1301 : un geste d'un compte admin sur une structure à Chantier (`superviseur:2`, `metropole:x`, `capitale`, `infra:<id>`).
+  gererStructure: (id: string, geste: GesteStructure) =>
+    appel<{ gestion: GestionStructure; robots: number }>('POST', `/etat/structures/${encodeURIComponent(id)}`, geste),
   /** Les usines de la Capitale et le partage de leur production (D864). */
   usines: () => appel<Production>('GET', '/capitale/usines'),
   /** D1167 : le Chantier de chaque structure d'État d'une planète (robots, plaques, vitesses). */

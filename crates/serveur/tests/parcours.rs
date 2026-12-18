@@ -8184,6 +8184,90 @@ async fn l_horloge_fait_avancer_les_planetes_sans_colon(base: PgPool) {
     assert_eq!(ailleurs, 0);
 }
 
+/// D1301 : un compte admin range au Dépôt un robot du Chantier d'un Superviseur, la page des Chantiers le montre, et
+/// rendu à l'automatique, le robot revient au Chantier ; un autre colon ne le peut pas.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_compte_admin_gere_un_superviseur(base: PgPool) {
+    let mut config = Config::pour_tests();
+    config.comptes_admin = vec!["helia@exemple.fr".into()];
+    let banc = banc_avec(base.clone(), config);
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let varek = banc.joueur_confirme("varek@exemple.fr", "Varek", MDP).await;
+    for cookie in [&helia, &varek] {
+        let lue = banc
+            .appel(Method::GET, "/api/base", None, Some(cookie))
+            .await;
+        assert_eq!(lue.statut, StatusCode::OK);
+    }
+    let geste = |cookie: String, corps: Value| {
+        let banc = &banc;
+        async move {
+            banc.appel(
+                Method::POST,
+                "/api/etat/structures/superviseur:0",
+                Some(corps),
+                Some(&cookie),
+            )
+            .await
+        }
+    };
+    let interdit = geste(
+        varek.clone(),
+        json!({ "geste": "retirer_robots", "nombre": 1 }),
+    )
+    .await;
+    assert_eq!(interdit.statut, StatusCode::NOT_FOUND);
+    let chantiers = banc
+        .appel(Method::GET, "/api/chantiers-etat/teide", None, Some(&helia))
+        .await;
+    let robots = |corps: &Value| {
+        corps
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["id"] == json!("superviseur:0"))
+            .cloned()
+            .unwrap()
+    };
+    let avant = robots(&chantiers.corps)["robots"].as_u64().unwrap();
+    let retire = geste(
+        helia.clone(),
+        json!({ "geste": "retirer_robots", "nombre": 1 }),
+    )
+    .await;
+    assert_eq!(retire.statut, StatusCode::OK, "{:?}", retire.corps);
+    assert_eq!(retire.corps["gestion"]["reserve_robots"], json!(1));
+    assert_eq!(retire.corps["gestion"]["gerant"], json!("Helia"));
+    assert_eq!(retire.corps["robots"].as_u64(), Some(avant - 1));
+    let trop = geste(
+        helia.clone(),
+        json!({ "geste": "affecter_robots", "nombre": 5 }),
+    )
+    .await;
+    assert_eq!(trop.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    let inconnue = banc
+        .appel(
+            Method::POST,
+            "/api/etat/structures/superviseur:9999",
+            Some(json!({ "geste": "prendre_en_charge" })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(inconnue.statut, StatusCode::NOT_FOUND);
+    // La page des Chantiers montre son Dépôt et son gérant.
+    let lue = banc
+        .appel(Method::GET, "/api/chantiers-etat/teide", None, Some(&varek))
+        .await;
+    let s = robots(&lue.corps);
+    assert_eq!(s["robots"].as_u64(), Some(avant - 1));
+    assert_eq!(s["gestion"]["reserve_robots"], json!(1));
+    assert_eq!(s["gestion"]["gerant"], json!("Helia"));
+    let rendu = geste(helia.clone(), json!({ "geste": "rendre_automatique" })).await;
+    assert_eq!(rendu.statut, StatusCode::OK, "{:?}", rendu.corps);
+    assert_eq!(rendu.corps["robots"].as_u64(), Some(avant));
+    assert_eq!(rendu.corps["gestion"]["reserve_robots"], json!(0));
+}
+
 /// D1198 : un compte admin gère un bastion de sa planète (retirer des tourelles au Dépôt, les reposer, le rendre à
 /// l'automatique) ; un autre colon ne le peut pas ; les bastions suivants gardent le Dépôt et le gérant.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]

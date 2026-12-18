@@ -1,12 +1,14 @@
 //! D1198 (Jonathan, 18/12 : « en tant que compte admin je dois pouvoir gérer les items dans les Superviseurs, bastions,
 //! Métropoles, Capitale, couvées, infrastructures… comme si un joueur était en charge de ces bâtiments, avec un
 //! fonctionnement automatique si personne ne s'en charge ; et l'Esprit terran et zerg se serviront de ce système ») :
-//! les gestes d'un compte admin sur les structures d'État. D'abord les bastions.
+//! les gestes d'un compte admin sur les structures d'État : les bastions (D1198), puis les structures à Chantier
+//! (Superviseurs, Métropoles, Capitale, infrastructures, D1301).
 
 use axum::extract::{Path, State};
 use axum::Json;
 use moteur::donnees::donnees_de;
 use moteur::front::{EtatBastion, GesteBastion, GestionBastion};
+use moteur::gestion_structures::{GesteStructure, GestionStructure};
 
 use crate::bases::{maintenant_ms, Horloge};
 use crate::comptes::Connecte;
@@ -141,4 +143,69 @@ pub async fn gerer_bastion(
     let b = appliquer_geste(&mut transaction, &planete, rang, &geste, &pseudo, instant).await?;
     transaction.commit().await?;
     Ok(Json(b))
+}
+
+/// D1301 : applique un geste à une structure à Chantier de la planète (`superviseur:2`, `metropole:x`, `capitale`,
+/// `infra:<id>`), sous le nom `gerant`, et l'enregistre dans le réseau de l'État. Rend sa gestion et ses robots au
+/// Chantier.
+pub(crate) async fn appliquer_geste_structure(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    id: &str,
+    geste: &GesteStructure,
+    gerant: &str,
+    instant: i64,
+) -> Resultat<(GestionStructure, u32)> {
+    let d = donnees_de(planete);
+    if !moteur::gestion_structures::structures(d)
+        .iter()
+        .any(|s| s == id)
+    {
+        return Err(ErreurApi::Introuvable);
+    }
+    let mut res = crate::trains_etat::lire(&mut *connexion, planete, instant, true).await?;
+    res.gerer(d, id, geste, gerant, instant)
+        .map_err(|refus| ErreurApi::Regle(refus.code()))?;
+    crate::trains_etat::ecrire(&mut *connexion, planete, &res).await?;
+    Ok((res.gestion(id), res.robots_de(d, id)))
+}
+
+/// Ce que rend un geste sur une structure à Chantier : sa gestion et ses robots au Chantier.
+#[derive(Debug, serde::Serialize)]
+pub struct GestionRendue {
+    pub gestion: GestionStructure,
+    pub robots: u32,
+}
+
+/// `POST /api/etat/structures/{id}` — un geste d'un compte admin sur une structure à Chantier de sa planète (D1301).
+pub async fn gerer_structure(
+    State(etat): State<Etat>,
+    connecte: Connecte,
+    Path(id): Path<String>,
+    Json(geste): Json<GesteStructure>,
+) -> Resultat<Json<GestionRendue>> {
+    if !gestionnaire(&etat, &connecte) {
+        return Err(ErreurApi::Introuvable);
+    }
+    let mut transaction = etat.base.begin().await?;
+    type Ligne = (String, String, i64, i16, i64);
+    let (planete, pseudo, decalage_s, vitesse, vitesse_depuis): Ligne = sqlx::query_as(
+        "select b.planete, c.pseudo, b.decalage_s, b.vitesse, b.vitesse_depuis from bases b \
+         join comptes c on c.id = b.compte_id where b.compte_id = $1",
+    )
+    .bind(connecte.compte_id)
+    .fetch_optional(&mut *transaction)
+    .await?
+    .ok_or(ErreurApi::Introuvable)?;
+    let instant = Horloge {
+        decalage_s,
+        vitesse,
+        vitesse_depuis,
+    }
+    .heure(maintenant_ms());
+    let (gestion, robots) =
+        appliquer_geste_structure(&mut transaction, &planete, &id, &geste, &pseudo, instant)
+            .await?;
+    transaction.commit().await?;
+    Ok(Json(GestionRendue { gestion, robots }))
 }

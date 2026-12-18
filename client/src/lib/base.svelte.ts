@@ -10,6 +10,8 @@ import type { Action } from '../types/Action';
 import type { CommandeVille } from '../types/CommandeVille';
 import type { DemandeAdmin } from '../types/DemandeAdmin';
 import type { GesteBastion } from '../types/GesteBastion';
+import type { GesteStructure } from '../types/GesteStructure';
+import type { GestionStructure } from '../types/GestionStructure';
 import type { Bilan } from '../types/Bilan';
 import type { Donnees } from '../types/Donnees';
 import type { EtatBase } from '../types/EtatBase';
@@ -418,6 +420,28 @@ export async function gererBastion(rang: number, geste: GesteBastion, message: s
     const code = erreur instanceof ErreurApi ? erreur.code : '';
     annoncer({ genre: 'erreur', texte: refus[code] ?? texteErreur(erreur) });
     return false;
+  } finally {
+    jeu.occupe = false;
+  }
+}
+
+/** D1301 : un geste d'un compte admin sur une structure à Chantier ; rend sa gestion et ses robots (null : refusé). */
+export async function gererStructure(
+  id: string,
+  geste: GesteStructure,
+  message: string,
+): Promise<{ gestion: GestionStructure; robots: number } | null> {
+  if (jeu.occupe) return null;
+  jeu.occupe = true;
+  try {
+    const r = await api.gererStructure(id, geste);
+    annoncer({ genre: 'succes', texte: message });
+    return r;
+  } catch (erreur) {
+    const refus: Record<string, string> = textes.jeu.refus;
+    const code = erreur instanceof ErreurApi ? erreur.code : '';
+    annoncer({ genre: 'erreur', texte: refus[code] ?? texteErreur(erreur) });
+    return null;
   } finally {
     jeu.occupe = false;
   }

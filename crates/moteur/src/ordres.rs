@@ -75,6 +75,11 @@ pub struct OrdresGouvernement {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(as = "Option<Vec<GesteOrdre>>", optional)]
     pub bastions: Vec<GesteOrdre>,
+    /// G9 (D1301) : des gestes sur les structures à Chantier (Superviseurs, Métropoles, Capitale, infrastructures), les
+    /// mêmes qu'un compte admin (au plus 20), faits une fois quand l'ordre est posé, sous le nom « gouvernement ».
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<GesteStructureOrdre>>", optional)]
+    pub structures: Vec<GesteStructureOrdre>,
     #[serde(default)]
     pub motif: String,
 }
@@ -85,6 +90,15 @@ pub struct OrdresGouvernement {
 pub struct GesteOrdre {
     pub bastion: usize,
     pub geste: crate::front::GesteBastion,
+}
+
+/// G9 (D1301) : un geste du Gouvernement sur une structure à Chantier (`superviseur:2`, `metropole:x`, `capitale`,
+/// `infra:<id>`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct GesteStructureOrdre {
+    pub structure: String,
+    pub geste: crate::gestion_structures::GesteStructure,
 }
 
 /// Le camp d'un ordre.
@@ -178,10 +192,28 @@ pub fn borner_gouvernement(
             bastions.push(g.clone());
         }
     }
+    let connues = crate::gestion_structures::structures(d);
+    let mut structures = Vec::new();
+    for g in &o.structures {
+        if !connues.contains(&g.structure) {
+            corrections.push(format!(
+                "structures : « {} » n'est pas une structure à Chantier",
+                texte_borne(&g.structure, 40)
+            ));
+        } else if structures.len() >= GESTES_MAX {
+            corrections.push(format!(
+                "structures : {GESTES_MAX} gestes au plus, les suivants sont ignorés"
+            ));
+            break;
+        } else {
+            structures.push(g.clone());
+        }
+    }
     let r = OrdresGouvernement {
         priorites,
         bulletin,
         bastions,
+        structures,
         motif: texte_borne(&o.motif, MOTIF_MAX),
     };
     (r, corrections)
@@ -267,17 +299,29 @@ mod tests {
                         geste: crate::front::GesteBastion::PrendreEnCharge,
                     },
                 ],
+                structures: vec![
+                    GesteStructureOrdre {
+                        structure: "capitale".into(),
+                        geste: crate::gestion_structures::GesteStructure::PrendreEnCharge,
+                    },
+                    GesteStructureOrdre {
+                        structure: "nulle-part".into(),
+                        geste: crate::gestion_structures::GesteStructure::PrendreEnCharge,
+                    },
+                ],
                 motif: String::new(),
             },
         );
         assert_eq!(o.priorites, vec![3, 1, 2, 4, 5]);
         // G8 : le bastion qui n'existe pas est écarté.
         assert_eq!(o.bastions.len(), 1);
+        // G9 : la structure qui n'existe pas est écartée.
+        assert_eq!(o.structures.len(), 1);
         assert_eq!(
             o.bulletin.as_ref().map(|b| b.chars().count()),
             Some(BULLETIN_MAX)
         );
-        assert_eq!(c.len(), 5, "{c:?}");
+        assert_eq!(c.len(), 6, "{c:?}");
         assert_eq!(duree(None), DUREE_DEFAUT_S);
         assert_eq!(duree(Some(10 * 86_400)), DUREE_MAX_S);
     }

@@ -18,6 +18,7 @@
   import type { Ville } from '../../types/Ville';
   import type { VueBase } from '../../types/VueBase';
   import LignesBatiments from './LignesBatiments.svelte';
+  import GestionChantier from './GestionChantier.svelte';
   import ReparerAvecFlotte from './ReparerAvecFlotte.svelte';
   import ResumeStructure from './ResumeStructure.svelte';
 
@@ -77,7 +78,7 @@
   <div class="corps">
     <LignesBatiments titre={t.titre} {lignes}>
       {#snippet apres(id)}
-        {#if id === 'chantier'}<ReparerAvecFlotte {vue} cible={`metropole:${ville.id}`} {point} abimee={etatPct < 99.95} />{/if}
+        {#if id === 'chantier'}<ReparerAvecFlotte {vue} cible={`metropole:${ville.id}`} {point} abimee={etatPct < 99.95} /><GestionChantier {vue} id={`metropole:${ville.id}`} {chantier} />{/if}
       {/snippet}
     </LignesBatiments>
   </div>

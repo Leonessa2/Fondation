@@ -227,6 +227,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/chantiers-etat/{planete}", get(chantiers_etat::chantiers))
         .route("/admin", get(admin::panneau).post(admin::commander))
         .route("/etat/bastions/{rang}", post(gestion_etat::gerer_bastion))
+        .route("/etat/structures/{id}", post(gestion_etat::gerer_structure))
         .merge(jeu)
         .fallback(api_inconnue)
         .layer(DefaultBodyLimit::max(16 * 1024))

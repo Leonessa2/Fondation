@@ -4,6 +4,7 @@
   // transit (les lots qu'il relaie), la Douane (les frais d'acheminement qu'il prélève), le Radar, le Globe et
   // l'Émetteur contre les vers (D828).
   import { api } from '../../lib/api';
+  import GestionChantier from './GestionChantier.svelte';
   import ReparerAvecFlotte from './ReparerAvecFlotte.svelte';
   import {
     DEPOT_SUPERVISEUR,
@@ -265,7 +266,7 @@
           <div class="apports">
             <span>{c.role}</span>
             <span class="pouvoir">{c.pouvoir}</span>
-            {#if c.id === 'chantier'}<ReparerAvecFlotte {vue} cible={`superviseur:${numero}`} {point} abimee={pct < 99.95} />{/if}
+            {#if c.id === 'chantier'}<ReparerAvecFlotte {vue} cible={`superviseur:${numero}`} {point} abimee={pct < 99.95} /><GestionChantier {vue} id={`superviseur:${numero}`} {chantier} />{/if}
           </div>
           <div class="stock">
             {#if c.id === GARE}

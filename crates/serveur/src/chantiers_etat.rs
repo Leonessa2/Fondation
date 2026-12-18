@@ -35,6 +35,8 @@ pub struct ChantierEtat {
     pub robot_pct_h: f64,
     /// D1169 : les flottes de Réparateurs de l'État envoyées sur place (en route, au travail, sur le retour).
     pub reparateurs: Vec<moteur::reparateurs_etat::FlotteReparatrice>,
+    /// D1301 : son Dépôt (les robots qu'il garde sans les installer) et qui le gère (les bastions : leur page).
+    pub gestion: moteur::gestion_structures::GestionStructure,
 }
 
 /// D1170 : l'état (en %) de chaque structure d'État de la planète, pour une action de réparation : Superviseurs,
@@ -245,6 +247,7 @@ pub async fn chantiers(
                 seule_pct_h: r.reparation_pct_h,
                 robot_pct_h: c.robot_pct_h,
                 reparateurs: flottes(&id),
+                gestion: res.gestion(&id),
                 id,
             }
         })
@@ -261,6 +264,7 @@ pub async fn chantiers(
             seule_pct_h: c.seule_pct_h(),
             robot_pct_h: c.robot_pct_h,
             reparateurs: flottes(&id),
+            gestion: res.gestion(&id),
             id,
         }
     }));
@@ -289,6 +293,7 @@ pub async fn chantiers(
             seule_pct_h: rb.tenue_pct_h,
             robot_pct_h: rb.chantier.robot_pct_h,
             reparateurs: flottes(&id),
+            gestion: Default::default(),
             id,
         });
     }

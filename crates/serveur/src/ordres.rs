@@ -234,6 +234,24 @@ pub async fn poser(
                     ));
                 }
             }
+            // G9 (D1301) : ses gestes sur les structures à Chantier.
+            for g in &o.structures {
+                if let Err(e) = crate::gestion_etat::appliquer_geste_structure(
+                    &mut transaction,
+                    &planete,
+                    &g.structure,
+                    &g.geste,
+                    "gouvernement",
+                    instant,
+                )
+                .await
+                {
+                    c.push(format!(
+                        "structures : geste refusé sur {} ({e})",
+                        g.structure
+                    ));
+                }
+            }
             (serde_json::to_value(o).unwrap_or_default(), c)
         }
     };

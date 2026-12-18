@@ -14,6 +14,7 @@
   import type { VueBase } from '../../types/VueBase';
   import type { ChantierEtat } from '../../types/ChantierEtat';
   import { texteChantier } from '../../lib/chantierEtat';
+  import GestionChantier from './GestionChantier.svelte';
   import ReparerAvecFlotte from './ReparerAvecFlotte.svelte';
   import LignesBatiments from './LignesBatiments.svelte';
   import { lignesInfrastructure } from '../../lib/infraEtat';
@@ -111,6 +112,7 @@
           {#each texteChantier(chantier, f.etat_pct, 'capitale', vue.maintenant).split(' · ') as ligne (ligne)}<p class="note">{ligne}</p>{/each}
         {/if}
         <ReparerAvecFlotte {vue} cible={`infra:${f.id}`} point={f.point} abimee={f.etat_pct < 99.95} />
+        <GestionChantier {vue} id={`infra:${f.id}`} {chantier} />
         {#if f.etat_pct < 99.95}
           <p class="note">{remplir(t.manque, { q: nombre(Math.ceil(manque)), n: nombre(plaques) })}</p>
           <div class="don">

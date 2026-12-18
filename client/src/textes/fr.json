@@ -6673,7 +6673,10 @@
       "reserve": "Au Dépôt, pas installé :",
       "r_tourelles": "{n} tourelle(s)",
       "r_robots": "{n} robot(s) ouvrier(s)",
-      "r_escouades": "{n} escouade(s)"
+      "r_escouades": "{n} escouade(s)",
+      "chantier_auto": "Personne ne s’en charge : les robots ouvriers que la Capitale envoie s’installent au Chantier.",
+      "pris_structure": "Pris en charge.",
+      "rendu_structure": "Rendu à l’automatique : le Dépôt s’installe au Chantier."
     },
     "front": {
       "titre": "Bastion {nom}",

@@ -6,6 +6,7 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 
 ## 1. Front, unités et combat (travail en cours)
 
+- **Q-K302 · Structures à Chantier (D1301).** Créer les contenus des Enceintes, Casernes et Dépôts des Métropoles et de la Capitale, ou passer aux couvées ?
 - **Q-K301 · Portée de vue et rayon des hordes (D1300).** Vue de 5 km à 50 % sans radar ? La zone d’une horde doit-elle compter dans le jeu ?
 - **Q-K299 · Gestion des bastions (D1198).** Automatique après 48 h sans geste : ça te va ? D’autres gestes ?
 - **Q-K297 · Entrepôt et Cuve (D1197).** Deux onglets séparés, ou une Cuve bâtiment à part ?
