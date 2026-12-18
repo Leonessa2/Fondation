@@ -499,11 +499,18 @@ vente = 200.0
 # D1145 (Jonathan, 16/12 : Agency ne fait pas commerce des équipements de colonie, « c'est une autre entreprise » ;
 # « mets ça dans une entreprise fourre-tout qu'on réorganisera plus tard ») : les équipements de la Centrale, les outils et
 # les modules passent d'Agency au Bazar. Agency ne garde que les bâtiments en kit et ses ouvriers à la mission.
-# PROVISOIRE (Q-K225) : le nom du Bazar, la répartition entre compagnies.
+# D1176 (Jonathan, 17/12, Q-K225) : le Bazar ne sert qu'au développement (mettre en vente des objets en attendant
+# leurs compagnies) ; il ne restera pas dans la version finale.
 [[article]]
 objet = "pompe_1"
 compagnie = "bazar"
 achat = 300.0
+
+# D1176 (Q-K226 : « certains s'achètent ») : le moule disque (D1200 le proposait en Métropole). PROVISOIRE (Q-K271).
+[[article]]
+objet = "moule_disque"
+compagnie = "bazar"
+achat = 900.0
 
 [[article]]
 objet = "chaudiere_1"

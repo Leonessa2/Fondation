@@ -353,6 +353,7 @@ pub fn ramasser(
         id: butin.sorte.clone(),
         contenu: butin.contenu.clone(),
         tempete: false,
+        rares: Default::default(),
     };
     point.contenu = crate::interet::contenu_adapte(d, &sorte_adaptee, niveau);
     crate::actions::recuperer_dans(d, etat, flotte, &point)?;

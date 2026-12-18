@@ -4,6 +4,8 @@
 import { BANNIERES, photoObjet } from './images';
 import { nomObjet } from './base.svelte';
 import hAgency from '../images/h_agency.jpg';
+// D1176 (Q-K225 : « carte blanche pour son apparence ») : le vieux hangar, déjà dans le jeu (bannière de l'Entrepôt).
+import hBazar from '../images/ban_entrepot.webp';
 import hAstrocasse from '../images/h_astrocasse.jpg';
 import hAvis from '../images/h_avis.jpg';
 import hComptoir from '../images/h_comptoir.jpg';
@@ -49,7 +51,8 @@ export const ENSEIGNES: Enseigne[] = [
   { id: 'cashcaillou', sigle: 'CC', fond: '#1f8f4d', encre: '#f1ffe0', vif: '#4fd68a', quartier: 'marchand' },
   { id: 'coop_miniere', sigle: 'CM', fond: '#0a0d07', encre: '#c8ff00', vif: '#c8ff00', quartier: 'industrie' },
   { id: 'agency', sigle: 'AG', fond: '#1d1b22', encre: '#ff4f8b', vif: '#ff4f8b', quartier: 'industrie' },
-  // D1145 : le Bazar, fourre-tout provisoire (équipements de la Centrale, outils, modules, partis d'Agency).
+  // D1145 : le Bazar, fourre-tout provisoire (équipements de la Centrale, outils, modules, partis d'Agency). D1176
+  // (Jonathan, 17/12, Q-K225 : « le Bazar ne sert qu'au développement… il ne restera pas dans la version finale »).
   { id: 'bazar', sigle: 'BZ', fond: '#2a2216', encre: '#ffd27a', vif: '#ffb547', quartier: 'industrie' },
   { id: 'latter_electronics', sigle: 'LE', fond: '#d4ff2a', encre: '#0b0d05', vif: '#d4ff2a', quartier: 'industrie' },
   // Le Centre de recyclage (D646) : rachat d'occasion et revente. Pas de catalogue : il ouvre en jeu libre.
@@ -73,6 +76,9 @@ export const ENSEIGNES: Enseigne[] = [
 ];
 
 /** L'illustration d'une enseigne (D739) : le décor de sa page et l'image de sa carte sur la Métropole. */
+/** D1176 : les enseignes provisoires, outils de développement : leur page le dit. */
+export const ENSEIGNES_PROVISOIRES = ['bazar'];
+
 export const IMAGES_ENSEIGNES: Record<string, string | undefined> = {
   sellr: hSellr,
   // Les acheteurs des autres Métropoles reprennent l'illustration de Sellr (PROVISOIRE : pas d'image à eux).
@@ -82,8 +88,8 @@ export const IMAGES_ENSEIGNES: Record<string, string | undefined> = {
   comptoir: hComptoir,
   coop_miniere: hCoopMiniere,
   agency: hAgency,
-  // D1145 : PROVISOIRE, l'illustration d'Agency en attendant la sienne.
-  bazar: hAgency,
+  // D1145, D1176 : le Bazar a son décor à lui (il ne restera pas dans la version finale).
+  bazar: hBazar,
   latter_electronics: hLatter,
   recyclage: hRecyclage,
   coyotech: hCoyotech,

@@ -1157,6 +1157,7 @@
       },
       "enseigne": {
         "enseignes": "Enseignes de la Métropole",
+        "provisoire": "Provisoire · outil de développement : ses objets passeront à leurs compagnies",
         "racc_ferme": "{nom} · fermé, ouvre dans {temps}",
         "racc_restreint": "{nom} · accès restreint jusqu’à la fin de la prise en main",
         "racc_panier": "{nom} · panier en cours",
@@ -3681,7 +3682,7 @@
       "ligne_n": "Ligne {n}",
       "a_la_construction": "à la construction",
       "au_niveau": "niveau {n}",
-      "a_definir_constructeur": "Le mini-jeu du Constructeur, ses lignes et ses réglages ne sont pas encore définis. Cette page montre comment il fonctionne.",
+      "a_definir_constructeur": "Le mini-jeu du Constructeur, ses lignes et ses réglages ne sont pas encore définis. En attendant, il fait les moules de la Fonderie comme un atelier : charge-le, choisis le moule et le nombre voulu.",
       "chiffres": {
         "fonte": "Fonte",
         "fonte_sous": "de minerai, niveau {n}",
@@ -5272,6 +5273,7 @@
       },
       "ligue_worker": "Bâtiment de la ligue Worker",
       "plans": "Plans",
+      "moules_constructeur": "Moules de la Fonderie",
       "plans_aide": "Choisis le plan, puis le nombre voulu. Les matières se chargent depuis la barre rapide.",
       "charge": "chargé",
       "nombre": "Nombre voulu",
@@ -5363,10 +5365,10 @@
       "moules_note": "Chaque moule donne une coulée de 16 cubes. Certaines formes servent mieux certaines pièces : la liste dit lesquelles sortent sans perte.",
       "origines": {
         "lingot": "De base. Fourni avec la Fonderie.",
-        "disque": "Métropole · Assembleuse. S’achète à la Métropole (l’un des rares moules en vente) ; se fabrique aussi à l’Assembleuse (Moule disque).",
-        "carre": "Épaves · Assembleuse. Se trouve dans les épaves ; se fabrique à l’Assembleuse (Moule carré).",
-        "etoile": "Épaves · Assembleuse. Se trouve dans les épaves ; se fabrique à l’Assembleuse (Moule étoile).",
-        "moulin": "Épaves · Assembleuse. Se trouve dans les épaves ; se fabrique à l’Assembleuse (Moule moulin)."
+        "disque": "Métropole · Constructeur. S’achète au Bazar de la Métropole (le seul moule en vente) ; se fabrique au Constructeur (Moule disque).",
+        "carre": "Épaves · Constructeur. Se trouve parfois dans les épaves ; se fabrique au Constructeur (Moule carré).",
+        "etoile": "Épaves · Marché noir · Constructeur. Se trouve parfois dans les épaves, se revend au camp de marché noir ; se fabrique au Constructeur (Moule étoile).",
+        "moulin": "Épaves · Marché noir · Constructeur. Se trouve parfois dans les épaves, se revend au camp de marché noir ; se fabrique au Constructeur (Moule moulin)."
       },
       "ligne_de": "Ligne {n} de la Façonneuse",
       "metal": "Métal",

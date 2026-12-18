@@ -158,6 +158,8 @@ max = 8
 id = "epave"
 # D1156 : la plaque pèse 32 kg : ses quantités ÷ 16 (arrondies au-dessus), comme le front.
 contenu = { ferraille = 60.0, plaque = 1.0 }
+# D1176 (Q-K226) : une épave cache parfois un moule de la Fonderie (chance en %, tirée pour chacun). PROVISOIRE (Q-K271).
+rares = { moule_carre = 6.0, moule_etoile = 4.0, moule_moulin = 3.0 }
 
 [[point_interet]]
 id = "conteneur"

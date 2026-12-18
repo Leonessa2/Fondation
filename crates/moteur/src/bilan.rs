@@ -548,6 +548,31 @@ fn flux(
     );
     machines.insert(ab, machine);
 
+    // D1176 : le Constructeur fait les moules de la Fonderie, comme un atelier, en attendant son mini-jeu.
+    let kb = IdBatiment::Constructeur;
+    if etat.installe(kb) {
+        let nominal = debit_au_niveau(
+            p.constructeur.base_par_h,
+            p.constructeur.par_niveau,
+            etat.niveau(kb),
+        ) * atelier;
+        let recette = etat
+            .constructeur
+            .recette
+            .as_ref()
+            .and_then(|id| p.constructeur.recettes.iter().find(|r| &r.id == id));
+        let capacite = nominal * facteur * branche(kb);
+        let machine = assembler(
+            etat,
+            &mut debits,
+            kb,
+            &etat.constructeur,
+            recette,
+            (nominal, capacite, alimentation),
+        );
+        machines.insert(kb, machine);
+    }
+
     // Chantier (D572) : avec la presse, il fabrique des pièces de la Centrale, comme la Façonneuse.
     let cb = IdBatiment::Chantier;
     let nominal = debit_au_niveau(

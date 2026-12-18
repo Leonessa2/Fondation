@@ -9,6 +9,7 @@
     compteARebours,
     horaires,
     identite,
+    ENSEIGNES_PROVISOIRES,
     IMAGES_ENSEIGNES,
     ouvreDans,
     QUARTIERS,
@@ -301,6 +302,10 @@
         </h1>
       </div>
       <p class="slogan">{compagnies[id]?.slogan}</p>
+      {#if ENSEIGNES_PROVISOIRES.includes(id)}
+        <!-- D1176 (Q-K225) : un outil de développement, qui disparaîtra quand chaque objet aura sa compagnie. -->
+        <p class="provisoire">{te.provisoire}</p>
+      {/if}
     </div>
     <dl class="cadre">
       <div class:orange={cadre.orange}>
@@ -697,6 +702,18 @@
     color: #170d2b;
     padding: 6px 10px 2px;
   }
+  .provisoire {
+    margin: 10px 0 0;
+    padding: 4px 10px;
+    display: inline-block;
+    border: 1px dashed currentColor;
+    border-radius: 3px;
+    font: 600 11px/1.4 var(--mono, monospace);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+
   .slogan {
     margin: 0;
     max-width: 44ch;

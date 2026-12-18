@@ -53,6 +53,16 @@ prix_tx = 350.0
 objet = "robx_2"
 prix_tx = 850.0
 
+# D1176 (Jonathan, 17/12, Q-K226 : les moules « se trouvent … dans les camps de pillards ») : le camp de marché noir revend
+# des moules de la Fonderie. PROVISOIRE (Q-K271) : il n'y a pas de camp de pillards dans le jeu ; les prix.
+[[article]]
+objet = "moule_etoile"
+prix_tx = 1500.0
+
+[[article]]
+objet = "moule_moulin"
+prix_tx = 1800.0
+
 # Les reçus de déchets traités (D670) : le contrôleur de la Capitale les accepte comme une facture du Centre
 # de recyclage. Moins cher que l'enlèvement légal pour qui a jeté ses déchets dans la nature.
 [[article]]

@@ -7,4 +7,8 @@ export type SorteInteret = { id: string, contenu: { [key in string]: number },
 /**
  * Le trésor qu'une tempête déterre (D813) : jamais tiré au hasard en route.
  */
-tempete: boolean, };
+tempete: boolean, 
+/**
+ * D1176 (Q-K226) : des objets rares (un moule de la Fonderie dans une épave), chacun avec sa chance en %.
+ */
+rares?: { [key in string]: number }, };

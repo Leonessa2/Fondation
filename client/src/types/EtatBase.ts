@@ -83,6 +83,10 @@ chantier: EtatRecette,
  */
 assembleuse: EtatRecette, 
 /**
+ * D1176 : le Constructeur, atelier des moules.
+ */
+constructeur: EtatRecette, 
+/**
  * Les modules posés dans les bâtiments (D572) : la presse au Chantier, le bras chargeur au
  * Recycleur…
  */

@@ -22,7 +22,7 @@
     vue,
     batiment,
     entete = true,
-  }: { vue: VueBase; batiment: 'fonderie' | 'faconneuse' | 'chantier' | 'assembleuse'; entete?: boolean } = $props();
+  }: { vue: VueBase; batiment: 'fonderie' | 'faconneuse' | 'chantier' | 'assembleuse' | 'constructeur'; entete?: boolean } = $props();
 
   const t = textes.jeu.atelier;
   const freins: Record<string, string> = textes.jeu.freins;
@@ -45,7 +45,14 @@
         }));
     }
     const liste =
-      batiment === 'assembleuse' ? p.assembleuse.recette : batiment === 'faconneuse' ? p.faconneuse.recette : p.chantier.recette;
+      // D1176 : le Constructeur fait les moules de la Fonderie.
+      batiment === 'constructeur'
+        ? p.constructeur.recette
+        : batiment === 'assembleuse'
+          ? p.assembleuse.recette
+          : batiment === 'faconneuse'
+            ? p.faconneuse.recette
+            : p.chantier.recette;
     return liste.map((r) => ({ id: r.id, sortie: r.sortie, parUnite: r.quantite, entrees: r.entrees, module: r.module, ligue: r.ligue }));
   });
   const machine = $derived(vue.etat[batiment] ?? { recette: null });
@@ -105,7 +112,7 @@
 <section class="atelier">
   {#if entete}
   <header>
-    <h3>{batiment === 'assembleuse' ? textes.jeu.faconneuse.assemblages : t.plans}</h3>
+    <h3>{batiment === 'assembleuse' ? textes.jeu.faconneuse.assemblages : batiment === 'constructeur' ? t.moules_constructeur : t.plans}</h3>
     {#if LIGUE_WORKER.includes(batiment)}<span class="ligue">{t.ligue_worker}</span>{/if}
   </header>
   {/if}

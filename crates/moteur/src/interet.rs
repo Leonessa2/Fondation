@@ -48,6 +48,20 @@ pub struct SorteInteret {
     /// Le trésor qu'une tempête déterre (D813) : jamais tiré au hasard en route.
     #[serde(default)]
     pub tempete: bool,
+    /// D1176 (Q-K226) : des objets rares (un moule de la Fonderie dans une épave), chacun avec sa chance en %.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(as = "Option<BTreeMap<String, f64>>", optional)]
+    pub rares: BTreeMap<String, f64>,
+}
+
+/// D1176 : les objets rares trouvés dans ce point (un de chaque au plus, chacun à sa chance), tirés de `graine`.
+pub fn rares_trouves(sorte: &SorteInteret, graine: i64, cle: &str) -> BTreeMap<String, f64> {
+    sorte
+        .rares
+        .iter()
+        .filter(|(objet, chance)| tirage(graine, &format!("{cle}:rare:{objet}"), 0) < **chance)
+        .map(|(objet, _)| (objet.clone(), 1.0))
+        .collect()
 }
 
 /// Un point d'intérêt sur la carte.
@@ -269,7 +283,12 @@ pub fn reperer(
             * sortes.len() as f64) as usize;
         let rang = rang.min(sortes.len() - 1);
         let sorte = sortes[rang].id.clone();
-        let contenu = contenu_adapte(d, sortes[rang], niveau);
+        let mut contenu = contenu_adapte(d, sortes[rang], niveau);
+        contenu.extend(rares_trouves(
+            sortes[rang],
+            trajet.depart,
+            &format!("{equipier}:{k}"),
+        ));
         etat.points_interet_vus += 1;
         trouvailles += 1;
         etat.points_interet.push(PointInteret {
@@ -539,6 +558,31 @@ mod tests {
                 .count()
                 == 1
         );
+    }
+
+    /// D1176 (Q-K226) : une épave cache parfois un moule de la Fonderie, à la chance des données.
+    #[test]
+    fn une_epave_cache_parfois_un_moule() {
+        let d = donnees();
+        let epave = d
+            .flottes
+            .sortes_interet
+            .iter()
+            .find(|s| s.id == "epave")
+            .unwrap();
+        let chance = epave.rares["moule_carre"];
+        assert!(chance > 0.0 && chance < 50.0);
+        let n = 4000;
+        let trouves = (0..n)
+            .filter(|&g| rares_trouves(epave, g * 7919, "Savanah:3").contains_key("moule_carre"))
+            .count();
+        let part = trouves as f64 * 100.0 / n as f64;
+        assert!(
+            (part - chance).abs() < 2.0,
+            "{part} % au lieu de {chance} %"
+        );
+        // Le même point donne toujours la même chose.
+        assert_eq!(rares_trouves(epave, 42, "x"), rares_trouves(epave, 42, "x"));
     }
 
     #[test]

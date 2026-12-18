@@ -976,7 +976,7 @@
       Sa page a un <b>poste de coulée</b> par ligne de la Façonneuse (un seul sans Façonneuse) : on y choisit le métal et le <b>moule</b>
       (le lingot, ou {c.faconneuse_lignes.moule.filter((m) => m.id !== 'lingot').map((m) => m.nom.toLowerCase()).join(', ')} si le colon a le moule),
       puis le nombre de coulées. Une ligne de la Façonneuse prend les coulées du moule de sa dernière sauvegarde ; changer le moule du poste
-      demande de reconfigurer la ligne. L’onglet <b>Moules</b> dit, pour chacun, s’il est à toi, les pièces qu’il sert sans perte et d’où il vient.
+      demande de reconfigurer la ligne. L’onglet <b>Moules</b> dit, pour chacun, s’il est à toi, les pièces qu’il sert sans perte et d’où il vient (D1176 : Constructeur, épaves, marché noir, Bazar).
     </p>
     <img class="banniere" src={BANNIERES.faconneuse} alt="" loading="lazy" />
     <p class="note">
@@ -1012,7 +1012,9 @@
       <b>Constructeur</b> (D1142, D1220) : le dernier maillon de la chaîne Fonderie › Façonneuse › Assembleuse › Constructeur. Il
       construit les objets les plus complexes (tourelles de combat, missiles, châssis, dont celui du train), avec de nombreuses pièces
       électroniques. En kit chez Agency (ligue Worker), {nombre(c.batiments.batiment.find((b) => b.id === 'constructeur')?.c0_mw ?? 0)} MW.
-      Son mini-jeu, ses lignes et ses recettes ne sont pas encore définis : il ne produit rien pour l’instant. Son onglet Fonctionnement
+      Son mini-jeu et ses lignes ne sont pas encore définis. En attendant, il fait les <b>moules de la Fonderie</b> comme un atelier
+      (D1176 : chargé, moule choisi, nombre voulu ; {nombre(c.production.constructeur.base_par_h)} par heure au niveau 0). Les moules se trouvent aussi parfois dans
+      les épaves (carré, étoile, moulin), le camp de marché noir revend l’étoile et le moulin, et le Bazar vend le disque. Son onglet Fonctionnement
       montre comment il fonctionne, comme ceux de la Fonderie et de la Façonneuse : une scène animée en 3D, qui choisit sa qualité
       selon l’ordinateur (bouton en haut à droite pour la forcer) et montre une image fixe sur les petites configurations.
     </p>
@@ -1171,7 +1173,7 @@
       À l’inspection de la base, le contrôleur suppose {nombre(c.capitale.inspection.taux_roche, 1)} kg de déchets par kg de roche brute
       vendue et {nombre(c.capitale.inspection.taux_raffine, 2)} kg par kg de minerai raffiné ; il en tolère {nombre(c.capitale.inspection.tolerance_pct)} %
       de moins (D658, D934).
-      <b>Agency</b> ne fait pas commerce des équipements de colonie (D1128, D1145 : c’est une autre entreprise) : elle vend les bâtiments en kit et loue ses ouvriers ; les équipements de la Centrale, les outils et les modules sont au <b>Bazar</b> (fourre-tout provisoire), et l’occasion se cède au Centre de Recyclage. <b>Repair</b> facture {nombre(c.metropole.repair.tx_par_point, 2)} TX
+      <b>Agency</b> ne fait pas commerce des équipements de colonie (D1128, D1145 : c’est une autre entreprise) : elle vend les bâtiments en kit et loue ses ouvriers ; les équipements de la Centrale, les outils et les modules sont au <b>Bazar</b> (D1176 : un outil de développement, qui met en vente des objets en attendant leurs compagnies et disparaîtra de la version finale), et l’occasion se cède au Centre de Recyclage. <b>Repair</b> facture {nombre(c.metropole.repair.tx_par_point, 2)} TX
       le point, arrondi au TX inférieur (le tutoriel laisse donc 1 TX après la réparation). Plus la base est grosse (la
       somme des niveaux de ses bâtiments), plus le point coûte et plus les travaux durent : au-delà du niveau
       {c.metropole.repair.niveaux_offerts}, +{nombre(c.metropole.repair.hausse_pct_par_niveau)} % par niveau sur le prix et sur la

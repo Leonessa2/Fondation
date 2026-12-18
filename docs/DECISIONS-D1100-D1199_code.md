@@ -564,3 +564,22 @@ Réponses de Jonathan du 17/12.
   - J'ai essayé le partage (50 % au transporteur), puis je l'ai retiré : il n'aurait servi à rien. Reposé avec ce contexte (Q-K270).
 - **Q-K178** (« le Packageur est un module qui permet d'emballer des objets de l'Entrepôt dans des sacs achetés, rien de plus ») : c'est déjà D978 (module du Chantier, paquet payant) ; rien à changer.
 - **Vérification** : aucun code Rust touché ; client vérifié (0 erreur) et vu dans la partie d'essai (page du Superviseur 1).
+
+## D1176 · 18/12/2026 · Lot R6 : le Bazar, outil de développement ; les moules au Constructeur
+Réponses de Jonathan du 17/12.
+- **Q-K225** (« le Bazar ne sert qu'au développement… carte blanche pour son apparence, il ne restera pas dans la version finale ») :
+  - le Bazar a son propre décor : le vieux hangar, déjà dans le jeu (bannière de l'Entrepôt), qui va avec ses couleurs ; il ne reprend plus l'illustration d'Agency ;
+  - sa page porte la mention « Provisoire · outil de développement » (`ENSEIGNES_PROVISOIRES`) ;
+  - il vend toujours les équipements de la Centrale, les outils et les modules, en attendant leurs compagnies.
+- **Q-K226** (« les moules se fabriquent au Constructeur, se trouvent sur les épaves et dans les camps de pillards, et certains s'achètent ») :
+  - **au Constructeur** : il fait les moules de la Fonderie comme un atelier (chargé, moule choisi, nombre voulu), en attendant son mini-jeu (Q-ING73). Les recettes des moules quittent l'Assembleuse (`[constructeur]` de `production.toml`, `ReglesAtelierConstructeur`, `EtatBase.constructeur`). Cadence : 2 par heure au niveau 0, +10 % par niveau ;
+  - **dans les épaves** : le point d'intérêt « épave » cache parfois un moule (`SorteInteret.rares`, chacun tiré à sa chance : carré 6 %, étoile 4 %, moulin 3 %) ;
+  - **camps de pillards** : il n'y en a pas dans le jeu ; en attendant, le camp de marché noir revend le moule étoile (1 500 TX) et le moule moulin (1 800 TX) ;
+  - **à l'achat** : le Bazar vend le moule disque (900 TX), comme D1200 le proposait en Métropole ;
+  - les origines des moules (onglet Moules de la Fonderie), la page du Constructeur et le Wiki le disent. Chiffres PROVISOIRES (Q-K271).
+- **Tests** : `le_constructeur_fait_les_moules` (et l'Assembleuse n'en fait plus), `une_epave_cache_parfois_un_moule` (la part trouvée suit la chance).
+- **Ailleurs** : les types TS du Constructeur de la Capitale (D1168) gardent leur nom ; celui de la colonie s'appelle `ReglesAtelierConstructeur`. Le simulateur ne fait pas de moules.
+- **Simulateur** : les chiffres de référence changent (Acharné 90 · 57 526 → 49 380 TX ; Régulier 89 → 78, 3 268 → 8 227 TX).
+  - La seule cause est l'objet rare des épaves : sans lui, on retrouve exactement l'ancien repère.
+  - Avec une pompe rare à la place des moules, Régulier finit au niveau 93 : le joueur automatique est très sensible au contenu des épaves (une trouvaille de plus ou de moins déplace ses trajets).
+  - Aucun défaut de règle trouvé : il rapporte les moules, les range et ne s'en sert pas. Nouveau repère : Acharné 90 · 49 380 TX, Régulier 78 · 8 227.

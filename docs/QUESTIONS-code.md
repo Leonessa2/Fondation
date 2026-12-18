@@ -80,3 +80,50 @@ Laquelle ?
 - (2) laisser comme c'est.
 
 Lequel ?
+
+**Q-K271 · 18/12/2026 · D'où viennent les moules (D1176)** — Provisoire : le Constructeur en fait 2 par heure au niveau 0 ; une épave cache un moule carré 6 fois sur 100, étoile 4 fois, moulin 3 fois ; le Bazar vend le disque 900 TX ; le camp de marché noir revend l'étoile 1 500 TX et le moulin 1 800 TX. Les « camps de pillards » n'existent pas dans le jeu : est-ce le camp de marché noir, ou faut-il de vrais camps de pillards sur la carte (à attaquer pour leur butin) ?
+
+**Q-K272 · 18/12/2026 · Ce que donne la réputation (Q-K219, à préparer)** — Tu as dit « des bonus ou des fonctions, comme le crédit ». Je propose des paliers :
+- **100** : −5 % aux enseignes de la Métropole ;
+- **250** : les missions spéciales de la Capitale (mieux payées) ;
+- **500** : deux fois moins de contrôles de l'inspecteur des déchets ;
+- **1 000** : un badge et une place au classement de la planète ;
+- **sous −100** : deux fois plus de contrôles, et la Chambre de Commerce prend 5 % de plus.
+
+Lesquels garder ou changer ?
+
+**Q-K273 · 18/12/2026 · Les projets des régions (Q-K218, à préparer)** — Tu as dit « très chers, plusieurs joueurs cotisent, et cela prend du temps ». Je propose :
+- garder les prix d'aujourd'hui (10 000 à 260 000 TX par projet) sans les diviser ;
+- quand un projet est financé, 24 h réelles de travaux avant qu'il prenne effet.
+
+Ça te va ?
+
+**Q-K274 · 18/12/2026 · Places des planètes et colonies abandonnées (Q-K222, à préparer)** — 80 places par planète. Je propose :
+- les systèmes suivants dans l'ordre de D1141 (Jademe, Naesepe, Meride, puis Thalys, Veyra, Ossane, puis Aurèle, Lazuria, Opaline), chacun ouvert quand le précédent est plein ;
+- un compte sans connexion depuis 14 jours voit sa colonie perdre 2 % d'état par jour ;
+- à 30 jours, elle est rasée pour de bon et sa place est libérée.
+
+Les bonnes durées ?
+
+**Q-K275 · 18/12/2026 · La mission de désinfection (Q-K212, à préparer)** — Une structure d'État infestée crée sa mission. Je propose :
+- une prime de 2 000 TX du Trésor pour un Superviseur, 5 000 TX pour une Métropole et 10 000 TX pour la Capitale ;
+- la prime est partagée selon la part d'infection que chaque flotte a enlevée.
+
+Les bons montants ?
+
+**Q-K276 · 18/12/2026 · Les lignes de la Façonneuse en même temps (Q-K211, à préparer)** — Je propose :
+- chaque ligne active consomme les MW de ses machines et 1 CPU de plus ;
+- le joueur coche les lignes qu'il fait tourner ;
+- dans le rouge (MW ou CPU), tout ralentit comme aujourd'hui.
+
+Ça te va ?
+
+**Q-K277 · 18/12/2026 · Les mines industrielles (Q-K187, à préparer)** — Je les place. Je propose :
+- 3 par planète, près de Superviseurs éloignés de la Capitale ;
+- un stock de 20 t, produit à 2 t par heure ;
+- l'armure et la défense Fortifiée d'un Superviseur ;
+- elles vendent la roche au joueur qui s'arrête, sinon elles livrent les Métropoles par les trains d'État.
+
+Les bons chiffres ?
+
+**Q-K278 · 18/12/2026 · L'activité d'une zone (Q-K64, à préparer)** — Tu as dit « mesurer l'activité par le nombre de joueurs dans la zone, peut-être ». Je propose : le nombre d'événements à ramasser d'un secteur de la carte suit les colons actifs dans ce secteur, et non plus ceux de toute la planète. D'accord ?

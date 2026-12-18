@@ -324,6 +324,8 @@ pub struct FichierProduction {
     pub faconneuse: ReglesFaconneuse,
     /// D1149 : l'Assembleuse et ses recettes.
     pub assembleuse: ReglesAssembleuse,
+    /// D1176 : le Constructeur, atelier des moules de la Fonderie en attendant son mini-jeu.
+    pub constructeur: ReglesAtelierConstructeur,
     pub recycleur: ReglesRecycleur,
     pub chantier: ReglesChantier,
     pub fusionneur: ReglesFusionneur,
@@ -742,6 +744,17 @@ pub struct ReglesAssembleuse {
     pub recettes: Vec<RecetteFaconneuse>,
     /// D943 : les plans de Gen II (leurs recettes sont ajoutées par `modules_ligne::deployer`).
     pub plans: ReglesPlans,
+}
+
+/// D1176 (Jonathan, 17/12, Q-K226) : le Constructeur fait les moules de la Fonderie, comme un atelier.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesAtelierConstructeur {
+    pub base_par_h: f64,
+    pub par_niveau: f64,
+    #[serde(rename = "recette")]
+    pub recettes: Vec<RecetteFaconneuse>,
 }
 
 impl ReglesAssembleuse {
@@ -2193,6 +2206,7 @@ mod tests {
             .recettes
             .iter()
             .chain(&d.production.assembleuse.recettes)
+            .chain(&d.production.constructeur.recettes)
         {
             cites.push(r.sortie.clone());
             cites.extend(r.entrees.iter().map(|e| e.objet.clone()));

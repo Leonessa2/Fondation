@@ -1206,6 +1206,11 @@ pub fn accepte(d: &Donnees, batiment: IdBatiment, objet: &str) -> bool {
             .recettes
             .iter()
             .any(|r| r.entrees.iter().any(|i| i.objet == objet)),
+        IdBatiment::Constructeur => p
+            .constructeur
+            .recettes
+            .iter()
+            .any(|r| r.entrees.iter().any(|i| i.objet == objet)),
         IdBatiment::Chantier => p
             .chantier
             .recettes
@@ -3841,6 +3846,7 @@ fn appliquer(
                 }
                 IdBatiment::Chantier => p.chantier.recettes.iter().any(|r| &r.id == id),
                 IdBatiment::Assembleuse => p.assembleuse.recettes.iter().any(|r| &r.id == id),
+                IdBatiment::Constructeur => p.constructeur.recettes.iter().any(|r| &r.id == id),
                 _ => false,
             };
             if let Some(id) = recette {
@@ -3872,6 +3878,7 @@ fn appliquer(
                 IdBatiment::Faconneuse => p.faconneuse.recettes.iter().find(|r| &r.id == id),
                 IdBatiment::Chantier => p.chantier.recettes.iter().find(|r| &r.id == id),
                 IdBatiment::Assembleuse => p.assembleuse.recettes.iter().find(|r| &r.id == id),
+                IdBatiment::Constructeur => p.constructeur.recettes.iter().find(|r| &r.id == id),
                 _ => None,
             });
             if let Some(l) = ligue.and_then(|r| r.ligue) {
@@ -3887,6 +3894,7 @@ fn appliquer(
                 IdBatiment::Faconneuse => &mut etat.faconneuse,
                 IdBatiment::Chantier => &mut etat.chantier,
                 IdBatiment::Assembleuse => &mut etat.assembleuse,
+                IdBatiment::Constructeur => &mut etat.constructeur,
                 _ => return Err(Refus::DemandeInvalide),
             };
             machine.recette = recette.clone();
@@ -8235,6 +8243,60 @@ mod tests {
         let dans = |o: &str| etat.stock(&crate::etat::cle_dans(IdBatiment::Assembleuse, o));
         assert!((dans("circuit") - 2.0).abs() < 1e-6, "{}", dans("circuit"));
         assert!(dans("plaque") < 1e-6 && dans("vis") < 1e-6);
+    }
+
+    /// D1176 (Jonathan, 17/12, Q-K226 : « les moules se fabriquent au Constructeur ») : le Constructeur fait un moule disque
+    /// comme un atelier ; l'Assembleuse ne fait plus de moules.
+    #[test]
+    fn le_constructeur_fait_les_moules() {
+        let d = crate::donnees::donnees();
+        let mut etat = base();
+        if !etat.installe(IdBatiment::Constructeur) {
+            etat.installes.push(IdBatiment::Constructeur);
+        }
+        assert!(!d
+            .production
+            .assembleuse
+            .recettes
+            .iter()
+            .any(|r| r.sortie.starts_with("moule_")));
+        let recette = d
+            .production
+            .constructeur
+            .recettes
+            .iter()
+            .find(|r| r.id == "moule_disque")
+            .unwrap();
+        for i in &recette.entrees {
+            etat.ajouter(&i.objet, i.quantite);
+            jouer(
+                &mut etat,
+                &Action::Charger {
+                    batiment: IdBatiment::Constructeur,
+                    objet: i.objet.clone(),
+                    quantite: i.quantite,
+                },
+                T0,
+            )
+            .unwrap();
+        }
+        jouer(
+            &mut etat,
+            &Action::ChoisirRecette {
+                batiment: IdBatiment::Constructeur,
+                recette: Some("moule_disque".into()),
+                quantite: Some(1),
+            },
+            T0,
+        )
+        .unwrap();
+        temps::avancer_avec(d, &mut etat, T0 + 4 * 3600);
+        let dans = |o: &str| etat.stock(&crate::etat::cle_dans(IdBatiment::Constructeur, o));
+        assert!(
+            (dans("moule_disque") - 1.0).abs() < 1e-6,
+            "{}",
+            dans("moule_disque")
+        );
     }
 
     /// D862 : les munitions, par les Workers seulement ; D1149 : à l'Assembleuse.

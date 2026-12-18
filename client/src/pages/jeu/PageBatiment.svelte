@@ -131,7 +131,7 @@
           <div class="a-definir" role="status"><i></i><b>{t.a_definir}</b><span>{t.a_definir_constructeur}</span></div>
         {/if}
         {#if scene}<SceneFonctionnement cle={scene} coule={scene === 'o' && (machine?.debit_h ?? 0) > 0} moule={coulee?.moule ?? 'lingot'} metal={coulee?.sortie.endsWith('cuivre') ? 'cuivre' : 'fer'} />{/if}
-        {#if id === 'constructeur'}<!-- rien à régler pour l'instant -->{:else if resume}
+        {#if resume}
         <ResumeLignes {vue} batiment={id} {ouvrir} />
         {:else if id === 'foreuse'}<Lignes {vue} />{:else if id === 'commandement'}<Operateurs {vue} />{:else}<Cases {vue} batiment={id} />{/if}
         <!-- D1124 : sans onglets (prise en main, téléphone), les lignes de la Façonneuse l'une sous l'autre (règle D869). -->
@@ -142,6 +142,8 @@
         {/if}
         <!-- D1149 : les anciens assemblages de la Façonneuse sont à l'Assembleuse. -->
         {#if id === 'assembleuse'}<Atelier {vue} batiment={id} />{/if}
+        <!-- D1176 (Q-K226) : en attendant son mini-jeu, le Constructeur fait les moules de la Fonderie comme un atelier. -->
+        {#if id === 'constructeur'}<Atelier {vue} batiment={id} />{/if}
         {#if id === 'chantier' && !resume}<LignesChantier {vue} />{/if}
         {#if id === 'chantier'}<Maintenance {vue} />{/if}
         <!-- D994 : la recherche en cours se réalise au Chantier. -->

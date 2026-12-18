@@ -480,26 +480,33 @@ sortie = "machine_bras"
 quantite = 1.0
 entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "barre", quantite = 2.0 }, { objet = "faisceau", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "vis", quantite = 4.0 }]
 
+# D1176 (Jonathan, 17/12, Q-K226 : « les moules se fabriquent au Constructeur, se trouvent sur les épaves et dans les camps
+# de pillards, et certains s'achètent ») : le Constructeur fait les moules de la Fonderie comme un atelier (chargé, plan,
+# nombre voulu), en attendant son mini-jeu (Q-ING73). PROVISOIRE (Q-K271) : la cadence.
+[constructeur]
+base_par_h = 2.0
+par_niveau = 0.10
+
 # Moules de la Fonderie
-[[assembleuse.recette]]
+[[constructeur.recette]]
 id = "moule_disque"
 sortie = "moule_disque"
 quantite = 1.0
 entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "disque", quantite = 1.0 }, { objet = "fixation", quantite = 2.0 }]
 
-[[assembleuse.recette]]
+[[constructeur.recette]]
 id = "moule_carre"
 sortie = "moule_carre"
 quantite = 1.0
 entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "ecrou", quantite = 1.0 }, { objet = "fixation", quantite = 2.0 }]
 
-[[assembleuse.recette]]
+[[constructeur.recette]]
 id = "moule_etoile"
 sortie = "moule_etoile"
 quantite = 1.0
 entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "croisillon", quantite = 1.0 }, { objet = "fixation", quantite = 2.0 }]
 
-[[assembleuse.recette]]
+[[constructeur.recette]]
 id = "moule_moulin"
 sortie = "moule_moulin"
 quantite = 1.0

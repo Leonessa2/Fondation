@@ -82,6 +82,7 @@ fn vider(d: &Donnees, etat: &mut EtatBase, b: IdBatiment) {
         IdBatiment::Fonderie => etat.fonderie = EtatRecette::default(),
         IdBatiment::Chantier => etat.chantier = EtatRecette::default(),
         IdBatiment::Assembleuse => etat.assembleuse = EtatRecette::default(),
+        IdBatiment::Constructeur => etat.constructeur = EtatRecette::default(),
         IdBatiment::Fusionneur => etat.plan_fusion = None,
         _ => {}
     }

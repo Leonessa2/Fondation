@@ -22,6 +22,7 @@ export function ouSUtilise(c: Donnees, objet: string): string[] {
   if (p.fonderie.recette.some((r) => r.entree === objet)) lieux.add(nomBatiment('fonderie'));
   if (p.faconneuse.recette.some((r) => r.entrees.some((i) => i.objet === objet)) || lingotDesLignes(c, objet)) lieux.add(nomBatiment('faconneuse'));
   if (p.assembleuse.recette.some((r) => r.entrees.some((i) => i.objet === objet))) lieux.add(nomBatiment('assembleuse'));
+  if (p.constructeur.recette.some((r) => r.entrees.some((i) => i.objet === objet))) lieux.add(nomBatiment('constructeur'));
   if (p.chantier.recette.some((r) => r.entrees.some((i) => i.objet === objet))) lieux.add(nomBatiment('chantier'));
   if (p.recycleur.objet === objet || p.recycleur.broyables.includes(objet)) lieux.add(nomBatiment('recycleur'));
   if (categorie === 'piece') lieux.add(t.retaper);

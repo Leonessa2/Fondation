@@ -156,6 +156,9 @@ pub struct EtatBase {
     /// D1149 : ce qu'assemble l'Assembleuse.
     #[serde(default)]
     pub assembleuse: EtatRecette,
+    /// D1176 : le Constructeur, atelier des moules.
+    #[serde(default)]
+    pub constructeur: EtatRecette,
     /// Les modules posés dans les bâtiments (D572) : la presse au Chantier, le bras chargeur au
     /// Recycleur…
     #[serde(default)]
@@ -907,6 +910,7 @@ impl EtatBase {
             moules_postes: Vec::new(),
             chantier: EtatRecette::default(),
             assembleuse: EtatRecette::default(),
+            constructeur: EtatRecette::default(),
             modules: BTreeMap::new(),
             // La base d'essai a tout ; le colon qui arrive n'a que les préinstallés (`arrivee_avec`).
             en_sommeil: Vec::new(),
@@ -1216,6 +1220,7 @@ impl EtatBase {
             &mut self.faconneuse.recette,
             &mut self.chantier.recette,
             &mut self.assembleuse.recette,
+            &mut self.constructeur.recette,
         ] {
             if let Some(n) = o.as_deref().and_then(objet) {
                 *o = Some(n);
