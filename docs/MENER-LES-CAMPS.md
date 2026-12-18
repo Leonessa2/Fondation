@@ -10,6 +10,8 @@ Les camps ne se parlent pas : on lit le rapport de l'un, on décide pour lui, pu
 ## 1. La routine
 
 1. Prendre la clé : la variable d'environnement `RAPPORTS_CLE`, jamais écrite dans un fichier du dépôt. En production, elle est dans Coolify.
+   - Site de test (`https://fondation-test.digitalcollectible.net`) : la clé est dans Coolify (application `fondation-test`, posée le 18/12 avec l'accord de Jonathan) ; sa copie est hors du dépôt, dans `%USERPROFILE%\.fondation\rapports_cle_test.txt`. En PowerShell : `$env:RAPPORTS_CLE = Get-Content "$env:USERPROFILE\.fondation\rapports_cle_test.txt"`, puis `node outils/rapports.mjs https://fondation-test.digitalcollectible.net`.
+   - Production : pas encore d'application dans Coolify ; il faudra une autre clé.
 2. **Lire la vue d'ensemble** (une ligne par planète ouverte, pour chaque camp) :
    - `GET /api/rapports?camp=gouvernement&format=texte`
    - `GET /api/rapports?camp=esprit&format=texte`
