@@ -250,6 +250,8 @@
             temps: duree(Math.max(0, train.libre_a - maintenant)),
           })}
           · {remplir(t.capacite, { wagons: train.wagons, kg: poids(capacite) })}
+          <!-- D1172 : son réservoir, rempli à chaque Métropole où il s'arrête. -->
+          · {remplir(t.reservoir, { kg: poids(train.carburant_kg ?? regles.reservoir_kg), max: poids(regles.reservoir_kg) })}
         </p>
         <p class="note">
           {remplir(t.vitesse, { vide: nombre(Math.round(vitesse(0))), plein: nombre(Math.round(vitesse(capacite))) })}

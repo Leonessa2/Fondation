@@ -3,7 +3,8 @@
 //! prévienne avec une vérification à accepter ») : un bâtiment de ligue (son kit est réservé à une ligue) s'endort quand
 //! le colon quitte cette ligue. Il sort des bâtiments installés (il ne se voit plus, ne tourne plus et rend sa place), garde
 //! son niveau et ses lignes, et tout ce qu'il contenait (chargé, fabriqué, modules posés) va à l'Entrepôt. Il se réveille
-//! quand le colon revient dans sa ligue. PROVISOIRE (Q-K231) : la place rendue, le réveil même au-delà des places.
+//! quand le colon revient dans sa ligue. Jonathan l'a confirmé le 17/12 (Q-K231, D1172) : la place est rendue, et le
+//! réveil se fait même au-delà des places.
 
 use crate::donnees::Donnees;
 use crate::etat::{objet_dans, EtatBase, EtatRecette};

@@ -5,7 +5,7 @@
 ## État (18/12/2026)
 - **Économie de l'État (`PLAN-ECONOMIE-TERRAN.md`) : lots T0 à T8 codés** (D1154 à D1166). La Capitale a deux onglets, Services et Composants (ses bâtiments comme une colonie, en lecture seule) ; registre de l'État dans /admin et pour la ligue Logistic ; trains d'État vus dans le champ de détection ; infrastructures abîmées par les flottes, les hordes et les événements, réparées seules très lentement, par les plaques de la Capitale et par les dons des colons.
 - Sur `main` (test) jusqu’à D1166 (poussé le 17/12) ; D1167 à D1170 commités en local, pas encore poussés.
-- Numéros : prochaine décision **D1172** (fin de `DECISIONS-D1100-D1199_code.md`, plage D1100–D1199 donnée à Code), prochaine question **Q-K266** (fin de `QUESTIONS-code.md`, plus une ligne dans `QUESTIONS-EN-ATTENTE-code.md` § 1). Toujours vérifier par grep juste avant d'écrire.
+- Numéros : prochaine décision **D1173** (fin de `DECISIONS-D1100-D1199_code.md`, plage D1100–D1199 donnée à Code), prochaine question **Q-K267** (fin de `QUESTIONS-code.md`, plus une ligne dans `QUESTIONS-EN-ATTENTE-code.md` § 1). Toujours vérifier par grep juste avant d'écrire.
 - Questions ouvertes : `QUESTIONS-EN-ATTENTE-code.md` (les dernières : Q-K258 nombre de colons pour tenir le front, Q-K259 portée de vue d'une base, Q-K260 réparation des infrastructures, Q-K261 à Q-K264 Chantiers et Réparateurs).
 
 ## Fait : la réparation des structures d'État (D1167 à D1170, demande de Jonathan du 17/12)
@@ -15,9 +15,7 @@
 - **D1170 codé** : un colon met au Chantier une flotte de Réparateurs arrêtée sur place (plaques et carburant de sa soute, il garde celui du retour) ; il peut la rappeler. Le don de D1166 reste.
 
 ## En cours : le lot R (réponses de Jonathan du 17/12, détail à la fin de `QUESTIONS-reglees.md`)
-R1 codé (D1171 : Q-K239, Q-K240, Q-K237) ; le reste à suivre ; l'équilibrage est à Code (Q-K208, Q-K223, Q-K224, Q-K232, Q-K233).
-- **Train** : réservoir rempli aux Métropoles (Q-K238).
-- **Ligues** : en changeant de ligue, les bâtiments de l'ancienne rendent leur place, niveau gardé (Q-K231, voir D1146).
+R1 codé (D1171 : Q-K239, Q-K240, Q-K237), R2 codé (D1172 : Q-K238 réservoir du train, Q-K231 déjà fait) ; le reste à suivre ; l'équilibrage est à Code (Q-K208, Q-K223, Q-K224, Q-K232, Q-K233).
 - **Moules** au Constructeur, sur les épaves et chez les pillards (Q-K226) ; **Bazar** outil de développement (Q-K225).
 - **Planètes** : 80 places puis un nouveau système ; colonie inactive rasée (Q-K222, voir D1141).
 - **Réputation** : bonus et fonctions comme le crédit (Q-K219), gagnée au ravitaillement ou en soutien d'un bastion (Q-K209). **Projets des régions** très chers, à plusieurs (Q-K218).

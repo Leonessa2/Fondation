@@ -505,3 +505,13 @@ Premier morceau du lot R (réponses de Jonathan du 17/12, fin de `QUESTIONS-regl
   - chaque alerte de la base a une clé stable (`Alerte.cle`) quand son texte porte des chiffres (combustible, énergie, vague, état bas, bâtiment infesté) ;
   - les autres idées de conseils sont proposées à Jonathan (Q-K265).
 - Le Wiki est à jour (réservoir des vaisseaux de combat, « OK, compris »). Le simulateur ne fait pas de sauts : les chiffres de la base ne changent pas.
+
+## D1172 · 18/12/2026 · Lot R2 : le réservoir du train des Logistic
+Jonathan (17/12, Q-K238) : « le train a un réservoir, qu'il remplit en passant à une Métropole ; les lignes partent de la Capitale et des Métropoles et relient les Superviseurs et les bastions ».
+- **Le carburant est à bord** : le train a un réservoir de 1 500 kg (`ligues.toml [train] reservoir_kg`, PROVISOIRE, Q-K266), gardé dans `Train.carburant_kg` (aucun dit : plein). Il ne prend plus son carburant à l'Entrepôt.
+- **Le plein aux Métropoles** : à chaque course (`fret::plein_course`), il fait le plein à chaque Métropole où il s'arrête : la gare où il attend, la gare de départ, la gare d'arrivée. Entre deux, il brûle 0,5 kg par km de ligne, tronçon par tronçon.
+- **Le prix et les refus** : le plein se paie au prix du carburant à la Métropole (`front::prix`), en TX, au départ de la course (`tx_insuffisants` s'il ne peut pas payer). S'il n'a pas assez à bord pour un tronçon, il ne part pas (`train_a_sec`, nouveau texte : le faire passer par une Métropole).
+- **Les lignes** : les gares sont déjà les Superviseurs, les Métropoles et la Capitale, et le train ravitaille les bastions (D946). Rien de plus à coder pour la seconde partie de la réponse.
+- **Client** : la page Fret montre le réservoir (« réservoir X / 1 500 kg, le plein à chaque Métropole ») ; le Wiki est à jour. Le simulateur ne fait pas rouler de train.
+- **Q-K231** (« oui, ils rendent leur place… le niveau de chaque bâtiment est gardé et revient si le joueur retourne dans cette ligue ») : D1146 fait déjà tout cela (`sommeil.rs`) ; la mention PROVISOIRE est retirée.
+- **Tests** : `le_train_fait_le_plein_aux_metropoles` (sans achat entre Superviseurs, refus presque vide, plein au départ et à l'arrivée d'une Métropole, prix payé) ; `le_train_ravitaille_un_bastion` (l'Entrepôt n'est plus touché).

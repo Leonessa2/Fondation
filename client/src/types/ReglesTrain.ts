@@ -47,6 +47,10 @@ detour: number,
  */
 carburant_kg_km: number, 
 /**
+ * D1172 : son réservoir (kg), rempli à chaque Métropole où il s'arrête.
+ */
+reservoir_kg: number, 
+/**
  * Ce que porte un wagon (kg).
  */
 wagon_kg: number, wagons_max: number, 

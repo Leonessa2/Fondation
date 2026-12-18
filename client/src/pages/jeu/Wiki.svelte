@@ -538,7 +538,7 @@
       {nombre(c.flottes.vitesse.carburant[0]?.kg_km ?? 0, 3)} kg par km et par véhicule qui roule ou vole (D1151 : seuls les véhicules ; une
       escouade de Prédaciens marche, et le saut ne compte que ceux qui volent) ; il se brûle au départ. Tous les véhicules terrans en
       brûlent (D1152) : le saut vers une autre planète {nombre(c.flottes.saut.carburant_kg_h)} kg par heure et par véhicule qui vole, vol
-      d’approche compris ; le train d’un Logistic {nombre(c.ligues.train.carburant_kg_km, 2)} kg par km de ligne, pris à l’Entrepôt à chaque course.
+      d’approche compris ; le train d’un Logistic {nombre(c.ligues.train.carburant_kg_km, 2)} kg par km de ligne, pris à son réservoir ({nombre(c.ligues.train.reservoir_kg)} kg, D1172) : il fait le plein à chaque Métropole où il s’arrête (départ, arrivée ou gare où il attend), au prix de la Métropole ; sans assez à bord pour un tronçon, il ne part pas.
       Les convois de la Capitale, des Superviseurs et des Métropoles n’en brûlent pas
       (ce qui n'est pas parcouru revient à l'arrêt). <b>À sec</b> (D1129), elle ne bouge plus : sans assez de carburant pour tout le trajet, elle ne
       part pas ; elle agit encore là où elle est. On lui fait le plein (la Cuve de la base, ou en Métropole directement dans son

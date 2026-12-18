@@ -6,6 +6,7 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 
 ## 1. Front, unités et combat (travail en cours)
 
+- **Q-K266 · Le réservoir du train (D1172).** 1 500 kg, le plein payé à chaque Métropole où il s'arrête ; à la Capitale aussi ? en traversant une Métropole ?
 - **Q-K265 · D'autres conseils de l'Aide de camp (D1171).** Huit idées proposées (flotte attaquée, bastion en danger, structure abîmée, couvée, besoin du jour, commande, location, Chantier vide) ; « OK, compris » suit-il le compte ?
 - **Q-K264 · Les Réparateurs des colons (D1170).** Toute la soute au Chantier, 1,5 fois le carburant du retour gardé ; une prime ou du civisme pour le colon ? garder le don de plaques de D1166 ?
 - **Q-K263 · Les flottes de Réparateurs de l'État (D1169).** Chiffres provisoires ; 15 plaques en soute ne font que 0,5 point sur un bastion (93,75 le point) ; dessinées sur la carte, attaquables ?

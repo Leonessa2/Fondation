@@ -79,6 +79,11 @@ detour = 1.2
 # comme chargé, pris à l'Entrepôt au départ de chaque course. Les trains de la Capitale n'en brûlent pas.
 # PROVISOIRE (Q-K238) : 0,5 kg/km (environ 9 fois un véhicule).
 carburant_kg_km = 0.5
+# D1172 (Jonathan, 17/12, Q-K238 : « le train a un réservoir, qu'il remplit en passant à une Métropole ») : le carburant
+# est à bord, plus à l'Entrepôt. Il fait le plein à chaque Métropole où il s'arrête (départ ou arrivée d'une course, ou
+# la gare où il attend), payé au prix de la Métropole ; sans assez à bord pour un tronçon, il ne part pas.
+# PROVISOIRE (Q-K266) : 1 500 kg (de quoi faire plusieurs courses d'un bout à l'autre de la planète).
+reservoir_kg = 1500.0
 wagon_kg = 20000.0
 wagons_max = 8
 # Délais laissés à la bourse, en heures réelles (un Logistic doit avoir le temps de passer).

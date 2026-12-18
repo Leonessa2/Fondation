@@ -57,6 +57,9 @@ pub struct ReglesTrain {
     /// ligne (à vide comme chargé), pris à l'Entrepôt (la Cuve) du Logistic au départ de chaque course.
     #[serde(default)]
     pub carburant_kg_km: f64,
+    /// D1172 : son réservoir (kg), rempli à chaque Métropole où il s'arrête.
+    #[serde(default)]
+    pub reservoir_kg: f64,
     /// Ce que porte un wagon (kg).
     pub wagon_kg: f64,
     pub wagons_max: u32,
@@ -527,6 +530,50 @@ pub struct Train {
     /// D952 : les munitions à bord, pour ses tourelles.
     #[serde(default)]
     pub munitions: BTreeMap<String, f64>,
+    /// D1172 : le carburant de son réservoir (kg) ; aucun dit : plein.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub carburant_kg: Option<f64>,
+}
+
+impl Train {
+    /// D1172 : le carburant à bord (kg).
+    pub fn carburant(&self, d: &Donnees) -> f64 {
+        self.carburant_kg.unwrap_or(d.ligues.train.reservoir_kg)
+    }
+}
+
+/// D1172 : une gare de Métropole, où le train fait le plein.
+pub fn est_metropole(gare: &str) -> bool {
+    gare.starts_with("metropole:")
+}
+
+/// D1172 (Jonathan, 17/12, Q-K238) : le carburant d'une course, tronçon par tronçon : le plein à chaque Métropole où il
+/// s'arrête (la gare où il attend, celle du départ, celle de l'arrivée). Rend ce qui reste à bord à l'arrivée et ce
+/// qu'il a acheté en route ; aucun : il n'a pas assez à bord pour un tronçon.
+pub fn plein_course(d: &Donnees, train: &Train, de: &str, vers: &str) -> Option<(f64, f64)> {
+    let r = &d.ligues.train;
+    let mut bord = train.carburant(d).min(r.reservoir_kg);
+    let mut achat = 0.0;
+    let mut plein = |gare: &str, bord: &mut f64| {
+        if est_metropole(gare) {
+            achat += (r.reservoir_kg - *bord).max(0.0);
+            *bord = r.reservoir_kg;
+        }
+    };
+    for (gare, km) in [
+        (train.gare.as_str(), km_ligne(d, &train.gare, de)),
+        (de, km_ligne(d, de, vers)),
+    ] {
+        plein(gare, &mut bord);
+        let brule = (km * r.carburant_kg_km).ceil();
+        if bord + 1e-6 < brule {
+            return None;
+        }
+        bord -= brule;
+    }
+    plein(vers, &mut bord);
+    Some((bord.max(0.0), achat))
 }
 
 /// Une course du train : d'une gare à l'autre, avec un envoi.
@@ -743,6 +790,7 @@ pub fn mettre_en_service(
         pieces,
         tourelles: Vec::new(),
         munitions: BTreeMap::new(),
+        carburant_kg: None,
     });
     Ok(())
 }
@@ -916,10 +964,12 @@ fn course(
     if poids > capacite_kg(d, train) + 1e-6 {
         return Err(Refus::TropLourd);
     }
-    // D1152 : il brûle son carburant, pris à l'Entrepôt au départ ; sans assez, il ne part pas.
-    let carburant = carburant_course_kg(d, train, de, vers);
-    if etat.stock("carburant") + 1e-6 < carburant {
-        return Err(Refus::TrainASec);
+    // D1152 puis D1172 : il brûle le carburant de son réservoir, et fait le plein aux Métropoles (payé à leur prix) ;
+    // sans assez à bord pour un tronçon, il ne part pas.
+    let (reste, achat) = plein_course(d, train, de, vers).ok_or(Refus::TrainASec)?;
+    let prix = (achat * crate::front::prix(d, "carburant")).ceil() as i64;
+    if etat.tx < prix {
+        return Err(Refus::TxInsuffisants);
     }
     let depart = train.libre_a.max(instant);
     // D951 : il rejoint la gare de départ à vide, puis file chargé ; D953 : s'il attend une ligne, il part plus tard.
@@ -937,8 +987,9 @@ fn course(
         });
         train.gare = vers.to_string();
         train.libre_a = arrivee;
+        train.carburant_kg = Some(reste);
     }
-    etat.ajouter("carburant", -carburant);
+    etat.tx -= prix;
     Ok(arrivee)
 }
 
@@ -1609,6 +1660,61 @@ mod tests {
         );
     }
 
+    /// D1172 (Jonathan, 17/12, Q-K238 : « le train a un réservoir, qu'il remplit en passant à une Métropole ») : il brûle
+    /// le carburant de son réservoir ; il fait le plein à chaque Métropole où il s'arrête, au prix de la Métropole ; sans
+    /// assez à bord pour un tronçon, il ne part pas.
+    #[test]
+    fn le_train_fait_le_plein_aux_metropoles() {
+        let d = donnees();
+        let r = &d.ligues.train;
+        let villes: Vec<String> = d
+            .carte
+            .villes
+            .keys()
+            .map(|v| format!("metropole:{v}"))
+            .collect();
+        let sup = |k: usize| crate::superviseurs::cible(k);
+        let mut train = Train {
+            wagons: 1,
+            gare: sup(0),
+            libre_a: 0,
+            courses: Vec::new(),
+            pieces: Vec::new(),
+            tourelles: Vec::new(),
+            munitions: BTreeMap::new(),
+            carburant_kg: None,
+        };
+        // Plein au départ : une course entre deux Superviseurs brûle ce qu'il faut, sans rien acheter.
+        let (reste, achat) = plein_course(d, &train, &sup(0), &sup(1)).unwrap();
+        let km = km_ligne(d, &sup(0), &sup(1));
+        assert!((r.reservoir_kg - reste - (km * r.carburant_kg_km).ceil()).abs() < 1e-6);
+        assert_eq!(achat, 0.0);
+        // Presque vide : il ne part pas ; vers une Métropole d'où il est, il fait le plein avant de partir.
+        train.carburant_kg = Some(1.0);
+        assert!(plein_course(d, &train, &sup(0), &sup(1)).is_none());
+        train.gare = villes[0].clone();
+        let (reste, achat) = plein_course(d, &train, &villes[0], &sup(0)).unwrap();
+        assert!((achat - (r.reservoir_kg - 1.0)).abs() < 1e-6);
+        assert!(reste < r.reservoir_kg);
+        // Arrivé à une Métropole, il refait le plein : il repart plein.
+        train.gare = sup(0);
+        train.carburant_kg = None;
+        let (reste, achat) = plein_course(d, &train, &sup(0), &villes[0]).unwrap();
+        assert_eq!(reste, r.reservoir_kg);
+        assert!(achat > 0.0);
+        // Le plein se paie au prix de la Métropole.
+        let mut etat = logisticien();
+        mettre_en_service(d, &mut etat, 1, T0).unwrap();
+        etat.train.as_mut().unwrap().carburant_kg = Some(800.0);
+        let gare = etat.train.as_ref().unwrap().gare.clone();
+        let tx = etat.tx;
+        let (_, achat) = plein_course(d, etat.train.as_ref().unwrap(), &gare, &villes[0]).unwrap();
+        prendre_envoi(d, &mut etat, &gare, &villes[0], "plaque", 1.0, T0).unwrap();
+        let prix = (achat * crate::front::prix(d, "carburant")).ceil() as i64;
+        assert_eq!(tx - etat.tx, prix);
+        assert!(prix > 0);
+    }
+
     #[test]
     fn le_train_ravitaille_un_bastion() {
         let d = donnees();
@@ -1631,9 +1737,9 @@ mod tests {
         let arrivee = livrer_bastion(d, &mut etat, 0, m, 400.0, 0.0, T0).unwrap();
         assert!(arrivee > T0);
         assert_eq!(etat.stock("munitions"), 3_000.0 - m);
-        // D1152 : 400 kg livrés, et ce que le train a brûlé.
-        let brule = 10_500.0 - 400.0 - etat.stock("carburant");
-        assert!(brule > 0.0, "{brule}");
+        // D1172 : 400 kg livrés ; le train brûle le carburant de son réservoir, pas celui de l'Entrepôt.
+        assert_eq!(etat.stock("carburant"), 10_500.0 - 400.0);
+        assert!(etat.train.as_ref().unwrap().carburant(d) < d.ligues.train.reservoir_kg);
         let l = etat.livraisons_bastions.last().unwrap();
         assert_eq!(
             (l.voie, l.arrivee, l.acheminement_tx),

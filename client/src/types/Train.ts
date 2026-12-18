@@ -28,4 +28,8 @@ tourelles: Array<string>,
 /**
  * D952 : les munitions à bord, pour ses tourelles.
  */
-munitions: { [key in string]: number }, };
+munitions: { [key in string]: number }, 
+/**
+ * D1172 : le carburant de son réservoir (kg) ; aucun dit : plein.
+ */
+carburant_kg?: number, };

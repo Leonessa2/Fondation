@@ -59,3 +59,8 @@ Ajouter les nouvelles questions de Code À LA FIN de ce fichier. Seules les ques
 - une flotte au Chantier dont la soute est vide.
 
 Le choix « OK, compris » est gardé par le navigateur : doit-il suivre le compte ?
+
+**Q-K266 · 18/12/2026 · Le réservoir du train (D1172)**
+- Le réservoir fait 1 500 kg. Il se remplit à chaque Métropole où le train s'arrête, et se paie au prix de la Métropole.
+- Faut-il aussi faire le plein à la Capitale ?
+- Faut-il le faire en traversant une Métropole sans s'y arrêter ?
