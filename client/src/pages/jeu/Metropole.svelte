@@ -11,6 +11,7 @@
   import { attente, batimentVise, choixVille, pret, TUTO, TUTO_FINI } from '../../lib/visio.svelte';
   import Annuaire from './Annuaire.svelte';
   import EnseignePage from './Enseigne.svelte';
+  import MetropoleComposants from './MetropoleComposants.svelte';
   import type { Ville } from '../../types/Ville';
   import type { VueBase } from '../../types/VueBase';
 
@@ -99,7 +100,10 @@
 </script>
 
 <!-- D870 : pendant la prise en main aussi, l'annuaire et les pages d'enseigne du jeu libre. -->
-{#if enseigne === null}
+<!-- D1193 : la sous-page Composants (ses bâtiments). -->
+{#if compagnie === 'composants'}
+  <MetropoleComposants {vue} {ville} />
+{:else if enseigne === null}
   <Annuaire {vue} {ville} toutes={visibles} ouvertes={ouvertesEnVille} {cible} retour={retourBase} restreint={false} />
 {:else}
   {#key enseigne.id}

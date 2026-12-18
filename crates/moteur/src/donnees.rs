@@ -1252,8 +1252,13 @@ pub struct ReglesCombat {
     /// Blindage du véhicule et de ses équipements : part des dégâts arrêtée = b / (b + moitie).
     pub blindage_moitie: f64,
     pub blindage_max: f64,
-    /// Les couvées ont 1 à `niveaux` niveaux (D654) ; elles en prennent un tous les `palier_s`.
+    /// Les couvées ont 1 à `niveaux` niveaux (D654) ; elles en prennent un tous les `palier_s`. D1193 : c'est le niveau
+    /// de leur horde (et de leurs symboles) ; leurs bâtiments, eux, montent jusqu'à `niveau_batiment_max`.
     pub niveaux: usize,
+    /// D1193 (Jonathan, 18/12 : « les bâtiments zerg sont sur le même modèle que ceux des Terrans, ils peuvent être montés
+    /// en continu, il n'y a pas de niveau 5/5 ») : le plus haut niveau d'un bâtiment de couvée (comme un bâtiment d'État).
+    #[serde(default = "niveau_batiment_max")]
+    pub niveau_batiment_max: usize,
     #[ts(type = "number")]
     pub palier_s: i64,
     /// Tant que plus de `gardes_max` gardes tiennent, la ruche est `ruche_gardee` fois moins visée.
@@ -2183,6 +2188,11 @@ fn localiser(teide: &Donnees, planete: &str, carte: &str) -> Result<Donnees, tom
 /// Les règles des bâtiments du jeu.
 pub fn batiments() -> &'static FichierBatiments {
     &donnees().batiments
+}
+
+/// D1193 : un bâtiment de couvée monte jusqu'au niveau 100, comme un bâtiment d'État.
+fn niveau_batiment_max() -> usize {
+    100
 }
 
 #[cfg(test)]

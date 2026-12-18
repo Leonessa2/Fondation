@@ -308,11 +308,13 @@ quantite = 41.0
 tx = 260000
 quantite = 50.0
 
-# Superviseurs · Gare de transit : les lots qu'un Superviseur peut garder en attente (capacite_lots).
+# Superviseurs · Gare de transit. D1193 (Jonathan, 18/12 : « la Gare de transit détermine combien de trains peuvent se
+# déplacer en même temps sur sa ligne en direction d'autres Superviseurs ») : ses lignes, autant de trains à la fois
+# (ligues.toml [lignes] : lignes_base + lignes_par_niveau par projet ; l'effet le répète pour la page).
 [[chantier]]
 id = "superviseur_gare"
 objet = "plaque"
-effet_base = 6.0
+effet_base = 4.0
 effet_par_niveau = 2.0
 par_region = true
 
@@ -398,12 +400,15 @@ quantite = 650.0
 tx = 260000
 quantite = 800.0
 
-# Superviseurs · Globe : la vitesse de réparation après un sabotage (reparation_pct_h), en %.
+# Superviseurs · Dépôt. D1193 (Jonathan, 18/12 : « les Superviseurs doivent avoir un bâtiment Dépôt pour stocker items et
+# liquides en attente d'être livrés, ainsi que ses propres items ») : les lots qu'il garde en attente (capacite_lots,
+# avant D1193 l'effet de la Gare). Le Globe (vitesse de réparation) est retiré : son Enceinte est le Radar (tourelles,
+# bouclier, radar, munitions), la Douane devient un module de son Chantier, avec l'Émetteur et Teide Network News.
 [[chantier]]
-id = "superviseur_globe"
+id = "superviseur_depot"
 objet = "plaque"
-effet_base = 100.0
-effet_par_niveau = 20.0
+effet_base = 6.0
+effet_par_niveau = 2.0
 par_region = true
 
 
@@ -661,6 +666,196 @@ id = "rempart"
 objet = "plaque"
 effet_base = 100.0
 effet_par_niveau = 20.0
+par_region = true
+par_ville = true
+
+
+[[chantier.niveau]]
+tx = 10000
+quantite = 4.0
+
+[[chantier.niveau]]
+tx = 20000
+quantite = 7.0
+
+[[chantier.niveau]]
+tx = 35000
+quantite = 10.0
+
+[[chantier.niveau]]
+tx = 55000
+quantite = 13.0
+
+[[chantier.niveau]]
+tx = 80000
+quantite = 19.0
+
+[[chantier.niveau]]
+tx = 110000
+quantite = 25.0
+
+[[chantier.niveau]]
+tx = 150000
+quantite = 32.0
+
+[[chantier.niveau]]
+tx = 200000
+quantite = 41.0
+
+[[chantier.niveau]]
+tx = 260000
+quantite = 50.0
+
+# D1193 (Jonathan, 18/12 : « l'infrastructure de la Capitale doit posséder un bâtiment Chantier pour les réparations, un
+# Enceinte pour les tourelles, le bouclier, le radar et les munitions, une Caserne pour les unités, un Dépôt pour stocker
+# items et liquides, un Commandement pour y mettre des androïdes afin d'avoir du CPU ; les Métropoles ont les mêmes ») :
+# leur Chantier est celui des Remparts (la vitesse de réparation) ; voici les quatre autres, ville par ville comme les
+# Remparts, de 10 à 100. Leur niveau compte dans celui de la structure (combat). PROVISOIRE (Q-K291) : leurs effets ne
+# changent encore rien d'autre que ce niveau ; les chiffres sont ceux des Remparts.
+# Capitale et Métropoles · Enceinte : tourelles, bouclier, radar et munitions, en %.
+[[chantier]]
+id = "etat_enceinte"
+objet = "plaque"
+effet_base = 100.0
+effet_par_niveau = 25.0
+par_region = true
+par_ville = true
+
+
+[[chantier.niveau]]
+tx = 10000
+quantite = 4.0
+
+[[chantier.niveau]]
+tx = 20000
+quantite = 7.0
+
+[[chantier.niveau]]
+tx = 35000
+quantite = 10.0
+
+[[chantier.niveau]]
+tx = 55000
+quantite = 13.0
+
+[[chantier.niveau]]
+tx = 80000
+quantite = 19.0
+
+[[chantier.niveau]]
+tx = 110000
+quantite = 25.0
+
+[[chantier.niveau]]
+tx = 150000
+quantite = 32.0
+
+[[chantier.niveau]]
+tx = 200000
+quantite = 41.0
+
+[[chantier.niveau]]
+tx = 260000
+quantite = 50.0
+
+# Capitale et Métropoles · Caserne : ses unités, en %.
+[[chantier]]
+id = "etat_caserne"
+objet = "plaque"
+effet_base = 100.0
+effet_par_niveau = 25.0
+par_region = true
+par_ville = true
+
+
+[[chantier.niveau]]
+tx = 10000
+quantite = 4.0
+
+[[chantier.niveau]]
+tx = 20000
+quantite = 7.0
+
+[[chantier.niveau]]
+tx = 35000
+quantite = 10.0
+
+[[chantier.niveau]]
+tx = 55000
+quantite = 13.0
+
+[[chantier.niveau]]
+tx = 80000
+quantite = 19.0
+
+[[chantier.niveau]]
+tx = 110000
+quantite = 25.0
+
+[[chantier.niveau]]
+tx = 150000
+quantite = 32.0
+
+[[chantier.niveau]]
+tx = 200000
+quantite = 41.0
+
+[[chantier.niveau]]
+tx = 260000
+quantite = 50.0
+
+# Capitale et Métropoles · Dépôt : ce qu’il garde (objets et liquides), en %.
+[[chantier]]
+id = "etat_depot"
+objet = "plaque"
+effet_base = 100.0
+effet_par_niveau = 25.0
+par_region = true
+par_ville = true
+
+
+[[chantier.niveau]]
+tx = 10000
+quantite = 4.0
+
+[[chantier.niveau]]
+tx = 20000
+quantite = 7.0
+
+[[chantier.niveau]]
+tx = 35000
+quantite = 10.0
+
+[[chantier.niveau]]
+tx = 55000
+quantite = 13.0
+
+[[chantier.niveau]]
+tx = 80000
+quantite = 19.0
+
+[[chantier.niveau]]
+tx = 110000
+quantite = 25.0
+
+[[chantier.niveau]]
+tx = 150000
+quantite = 32.0
+
+[[chantier.niveau]]
+tx = 200000
+quantite = 41.0
+
+[[chantier.niveau]]
+tx = 260000
+quantite = 50.0
+
+# Capitale et Métropoles · Commandement : ses androïdes, le CPU, en %.
+[[chantier]]
+id = "etat_commandement"
+objet = "fil"
+effet_base = 100.0
+effet_par_niveau = 10.0
 par_region = true
 par_ville = true
 

@@ -15,6 +15,8 @@
   import type { ChantierEtat } from '../../types/ChantierEtat';
   import { texteChantier } from '../../lib/chantierEtat';
   import ReparerAvecFlotte from './ReparerAvecFlotte.svelte';
+  import LignesBatiments from './LignesBatiments.svelte';
+  import { lignesInfrastructure } from '../../lib/infraEtat';
 
   let { vue, id }: { vue: VueBase; id: string } = $props();
   const t = textes.jeu.infra;
@@ -134,6 +136,21 @@
         {/if}
       </article>
     </div>
+    <!-- D1193 (Jonathan, 18/12) : son infrastructure, Chantier, Enceinte, Caserne, Dépôt, Commandement ; un niveau fixe, le
+         cinquième du sien (PROVISOIRE, Q-K291). -->
+    <div class="bat">
+      <LignesBatiments
+        titre={textes.jeu.batiments_etat.titre}
+        lignes={lignesInfrastructure(f.id, {
+          chantier,
+          etatPct: f.etat_pct,
+          maintenant: vue.maintenant,
+          tourelles: 0,
+          niveauFixe: Math.max(1, Math.round((f.resume?.niveau ?? 40) / 5)),
+        })}
+      />
+      <p class="note">{textes.jeu.batiments_etat.infra_sous}</p>
+    </div>
   {/if}
 </section>
 
@@ -252,5 +269,8 @@
     margin: 0;
     font-size: 13px;
     color: #5fe0a0;
+  }
+  .bat {
+    margin-top: 18px;
   }
 </style>

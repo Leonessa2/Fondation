@@ -38,7 +38,8 @@ export function naissanceRuche(ruche: number, vue: VueBase): number {
 // (moteur : couvees::niveau_age, niveau_de, age_du_niveau).
 const NB = 5;
 /** Le plus haut niveau d'une couvée (tous ses bâtiments au dernier niveau). */
-export const niveauMaxCouvee = () => NB * Math.max(1, jeu.catalogue!.flottes.combat.niveaux);
+// D1193 : plus de 5/5, ses bâtiments montent jusqu’à `niveau_batiment_max` (100), comme ceux des Terrans.
+export const niveauMaxCouvee = () => NB * Math.max(1, jeu.catalogue!.flottes.combat.niveau_batiment_max);
 /** Le niveau d'une couvée de cet âge (secondes réelles). */
 export function niveauAge(age: number): number {
   const pas = Math.floor((Math.max(0, age) * NB) / Math.max(1, jeu.catalogue!.flottes.combat.palier_s));

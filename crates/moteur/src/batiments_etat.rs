@@ -22,19 +22,36 @@ pub const GENERATEUR: &str = "bastion_generateur";
 pub const COMMANDEMENT: &str = "bastion_commandement";
 /// Bastions : la Caserne (ses Prédaciens ; D1114 : une escouade au combat par dizaine).
 pub const CASERNE: &str = "bastion_caserne";
-/// Superviseurs : la Gare de transit (les lots qu'il garde en attente).
+/// Superviseurs : la Gare de transit ; D1193 : ses lignes, autant de trains à la fois (`lignes.rs`).
 pub const GARE: &str = "superviseur_gare";
-/// Superviseurs : la Douane (les frais d'acheminement des dépôts des colons, en %).
+/// Superviseurs : la Douane (les frais d'acheminement des dépôts des colons, en %) ; D1193 : un module de son Chantier.
 pub const DOUANE: &str = "superviseur_douane";
-/// Superviseurs : le Globe (la vitesse de réparation après un sabotage, en %).
-pub const GLOBE: &str = "superviseur_globe";
+/// D1193 : Superviseurs : le Dépôt (les lots qu'il garde en attente ; avant, l'effet de la Gare). Le Globe est retiré.
+pub const DEPOT_SUPERVISEUR: &str = "superviseur_depot";
 
 /// D892 : la Capitale. Chaque usine (`capitale.toml`) a son chantier `capitale_{id}` : sa production, en %.
 pub const PREFIXE_USINE: &str = "capitale_";
 /// D892 : les Métropoles : le Port des cargos (la baisse des frais de port, en %).
 pub const PORT: &str = "metropole_port";
-/// D892 : les Remparts des Métropoles et de la Capitale (la vitesse de réparation après un sabotage, en %).
+/// D892 : les Remparts des Métropoles et de la Capitale (la vitesse de réparation après un sabotage, en %). D1193 : c'est
+/// leur Chantier.
 pub const REMPART: &str = "rempart";
+/// D1193 : l'Enceinte de la Capitale et des Métropoles (tourelles, bouclier, radar, munitions).
+pub const ENCEINTE_ETAT: &str = "etat_enceinte";
+/// D1193 : leur Caserne (les unités).
+pub const CASERNE_ETAT: &str = "etat_caserne";
+/// D1193 : leur Dépôt (objets et liquides).
+pub const DEPOT_ETAT: &str = "etat_depot";
+/// D1193 : leur Commandement (les androïdes, le CPU).
+pub const COMMANDEMENT_ETAT: &str = "etat_commandement";
+/// D1193 : les bâtiments de l'infrastructure de la Capitale et des Métropoles, dans l'ordre de leur page Composants.
+pub const INFRASTRUCTURE: [&str; 5] = [
+    REMPART,
+    ENCEINTE_ETAT,
+    CASERNE_ETAT,
+    DEPOT_ETAT,
+    COMMANDEMENT_ETAT,
+];
 
 /// Les niveaux des chantiers d'une planète, comme le serveur les garde (ou la copie qu'en a la base).
 pub type Niveaux = BTreeMap<String, u32>;
@@ -114,13 +131,13 @@ fn appliquer_bastion(d: &Donnees, niveaux: &Niveaux, region: &str, r: &mut Regle
 /// Douane au niveau de la sienne. Les règles de tête sont celles d'un bastion sans projet.
 pub fn regles_front(d: &Donnees, niveaux: &Niveaux) -> ReglesFront {
     let mut r = d.front.clone();
-    if let Some(n) = effet_base(d, GARE) {
+    if let Some(n) = effet_base(d, DEPOT_SUPERVISEUR) {
         r.logistique.capacite_lots = n.round().max(1.0) as usize;
     }
     let region_sup = |rang: usize| crate::regions::du_superviseur(d, rang).unwrap_or_default();
     r.logistique.lots_par_superviseur = (0..d.carte.superviseurs.len())
         .map(|k| {
-            effet_dans(d, niveaux, GARE, &region_sup(k))
+            effet_dans(d, niveaux, DEPOT_SUPERVISEUR, &region_sup(k))
                 .map_or(r.logistique.capacite_lots, |n| n.round().max(1.0) as usize)
         })
         .collect();
@@ -148,13 +165,9 @@ pub fn emplacements(d: &Donnees, niveaux: &Niveaux, region: &str) -> u32 {
     g.emplacements + g.emplacements_par_niveau * projets(d, niveaux, ENCEINTE, region)
 }
 
-/// Les règles des Superviseurs d'une région, leur Globe à son niveau (D937).
-pub fn regles_superviseurs(d: &Donnees, niveaux: &Niveaux, region: &str) -> ReglesSuperviseurs {
-    let mut r = d.flottes.combat.sabotage.clone();
-    if let Some(n) = effet_dans(d, niveaux, GLOBE, region) {
-        r.reparation_pct_h *= n / 100.0;
-    }
-    r
+/// Les règles des Superviseurs d'une région (D937). D1193 : sans Globe, ils réparent à la vitesse de base.
+pub fn regles_superviseurs(d: &Donnees, _niveaux: &Niveaux, _region: &str) -> ReglesSuperviseurs {
+    d.flottes.combat.sabotage.clone()
 }
 
 /// D892 : la production d'une usine de la Capitale, en part de celle de `capitale.toml` (1 sans chantier).
@@ -175,9 +188,24 @@ pub fn batiments_de(d: &Donnees, sorte: &str) -> Vec<String> {
     let liste: &[&str] = match sorte {
         s::BASTION => &[DEPOT, ENCEINTE, GENERATEUR, COMMANDEMENT, CASERNE],
         // D1151 : le Radar (niveau 10 à 100 dans sa région, affiché sur la page) compte aussi.
-        s::SUPERVISEUR => &[GARE, DOUANE, crate::chantiers::RADAR, GLOBE],
-        s::METROPOLE => &[PORT, REMPART],
-        s::CAPITALE => &[REMPART],
+        // D1193 : Gare, Dépôt, Enceinte (le Radar) ; la Douane, module du Chantier, garde ses niveaux.
+        s::SUPERVISEUR => &[GARE, DEPOT_SUPERVISEUR, crate::chantiers::RADAR, DOUANE],
+        // D1193 : leur infrastructure (Chantier = Remparts, Enceinte, Caserne, Dépôt, Commandement) ; le Port en plus.
+        s::METROPOLE => &[
+            PORT,
+            REMPART,
+            ENCEINTE_ETAT,
+            CASERNE_ETAT,
+            DEPOT_ETAT,
+            COMMANDEMENT_ETAT,
+        ],
+        s::CAPITALE => &[
+            REMPART,
+            ENCEINTE_ETAT,
+            CASERNE_ETAT,
+            DEPOT_ETAT,
+            COMMANDEMENT_ETAT,
+        ],
         _ => &[],
     };
     let mut ids: Vec<String> = liste.iter().map(|id| id.to_string()).collect();
@@ -332,7 +360,7 @@ mod tests {
             CASERNE,
             GARE,
             DOUANE,
-            GLOBE,
+            DEPOT_SUPERVISEUR,
             REMPART,
         ];
         let tout: Niveaux = ids
@@ -352,7 +380,7 @@ mod tests {
             emplacements(d, &tout, "nulle_part"),
             d.front.garnison.emplacements
         );
-        // Les Superviseurs de cette région : plus de lots, moins de frais, réparation plus vite.
+        // Les Superviseurs de cette région : plus de lots (leur Dépôt), moins de frais.
         let sup = (0..d.carte.superviseurs.len())
             .find(|&k| crate::regions::du_superviseur(d, k).as_deref() == Some(b0.as_str()))
             .unwrap();
@@ -371,9 +399,10 @@ mod tests {
             r2.acheminement_au(Some(autre)),
             r0.acheminement_au(Some(autre))
         );
-        assert!(
-            regles_structure(d, &tout, sup).reparation_pct_h
-                > d.flottes.combat.sabotage.reparation_pct_h
+        // D1193 : plus de Globe, la réparation reste celle de base.
+        assert_eq!(
+            regles_structure(d, &tout, sup).reparation_pct_h,
+            d.flottes.combat.sabotage.reparation_pct_h
         );
         assert_eq!(
             regles_structure(d, &tout, autre).reparation_pct_h,

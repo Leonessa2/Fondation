@@ -45,14 +45,18 @@
     bastion_caserne: IMG.predaciens,
     superviseur_gare: IMG.supGare,
     superviseur_douane: BANNIERES.quai,
-    superviseur_globe: IMG.supGlobe,
+    superviseur_depot: BANNIERES.entrepot,
     capitale_centrale: BANNIERES.centrale,
     capitale_eaux: imagePompe,
     capitale_usine_gaz: imageGaz,
     capitale_arsenal: imageMunitions,
     capitale_raffinerie: BANNIERES.raffinerie,
     metropole_port: BANNIERES.spatioport,
-    rempart: IMG.metropole,
+    rempart: BANNIERES.chantier,
+    etat_enceinte: BANNIERES.perimetre,
+    etat_caserne: IMG.predaciens,
+    etat_depot: BANNIERES.entrepot,
+    etat_commandement: BANNIERES.commandement,
   };
   const planete = $derived((textes.jeu.planetes as Record<string, string>)[jeu.planete] ?? jeu.planete);
 

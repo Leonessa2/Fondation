@@ -1116,7 +1116,12 @@ mod tests {
         assert!(cible.escouades > 0 && !cible.tourelles.is_empty());
         let horde = crate::hordes::contre_bastion(
             d,
-            &crate::hordes::unites(d, crate::couvees::niveau_max(d), false),
+            // D1193 : une couvée de niveau 25 (l'ancien sommet) ; plus haut, elle écrase le bastion armé ou non.
+            &crate::hordes::unites(
+                d,
+                crate::couvees::niveau_min() * d.flottes.combat.niveaux,
+                false,
+            ),
         );
         let mut b = EtatBastion::neuf(&d.front, 0);
         let arme =

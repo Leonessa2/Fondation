@@ -2614,9 +2614,11 @@ mod tests {
             .map(|k| niveau_ruche(d, &etat, k, 1_000_000))
             .collect();
         assert_eq!(niveaux.iter().min(), Some(&crate::couvees::niveau_min()));
-        assert_eq!(niveaux.iter().max(), Some(&crate::couvees::niveau_max(d)));
-        // Un palier plus tard, chaque bâtiment de la jeune a pris un niveau (D1152 : à tour de rôle) ; la plus vieille
-        // reste au sommet.
+        // La plus vieille a (niveaux - 1) paliers.
+        let vieille = crate::couvees::niveau_min() * r.niveaux;
+        assert_eq!(niveaux.iter().max(), Some(&vieille));
+        // Un palier plus tard, chaque bâtiment de la jeune a pris un niveau (D1152 : à tour de rôle) ; D1193 : la plus
+        // vieille aussi (plus de plafond à 5).
         let plus_tard = 1_000_000 + r.palier_s;
         assert_eq!(
             niveau_ruche(d, &etat, 0, plus_tard),
@@ -2628,11 +2630,16 @@ mod tests {
         );
         assert_eq!(
             niveau_ruche(d, &etat, r.niveaux - 1, plus_tard),
+            vieille + crate::couvees::niveau_min()
+        );
+        // Elle s'arrête au plus haut niveau de ses bâtiments.
+        assert_eq!(
+            crate::couvees::niveau_age(d, i64::MAX / 8),
             crate::couvees::niveau_max(d)
         );
         // Sa horde grossit avec le niveau.
         let total = |n| horde(d, n).iter().map(|(_, k)| k).sum::<usize>();
-        assert!(total(crate::couvees::niveau_max(d)) > total(crate::couvees::niveau_min()));
+        assert!(total(vieille) > total(crate::couvees::niveau_min()));
         // Détruite, elle renaît au niveau 1 à sa repousse.
         etat.ruches_detruites.insert(r.niveaux - 1, plus_tard);
         assert_eq!(

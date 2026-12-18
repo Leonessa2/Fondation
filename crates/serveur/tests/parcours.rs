@@ -1725,10 +1725,11 @@ async fn le_parlement_montre_les_lois_de_la_session(base: PgPool) {
     // D828 : le projet qui repousse les vers, au repos ; D891 : puis les huit bâtiments d'État ;
     // D892 : les cinq usines de la Capitale, le Port des Métropoles, les Remparts.
     // D937 : les bâtiments des bastions et des Superviseurs, une carte par région ; D1138 : les Remparts une par ville
-    // (4), le Port dans les trois Métropoles ; les usines une fois. D1159 : la Résidence de la Capitale.
+    // (4), le Port dans les trois Métropoles ; les usines une fois. D1159 : la Résidence de la Capitale. D1193 : le Dépôt
+    // remplace le Globe ; l'Enceinte, la Caserne, le Dépôt et le Commandement des quatre villes.
     assert_eq!(
         chantiers.corps["chantiers"].as_array().unwrap().len(),
-        sups * 9 + 1 + 6 + 3 + 4
+        sups * 9 + 1 + 6 + 3 + 4 + 4 * 4
     );
     assert_eq!(
         chantiers.corps["chantiers"][sups + 1]["id"],

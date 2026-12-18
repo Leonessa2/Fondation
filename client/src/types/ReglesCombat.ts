@@ -42,9 +42,15 @@ puissance_par_point: number,
  */
 blindage_moitie: number, blindage_max: number, 
 /**
- * Les couvées ont 1 à `niveaux` niveaux (D654) ; elles en prennent un tous les `palier_s`.
+ * Les couvées ont 1 à `niveaux` niveaux (D654) ; elles en prennent un tous les `palier_s`. D1193 : c'est le niveau
+ * de leur horde (et de leurs symboles) ; leurs bâtiments, eux, montent jusqu'à `niveau_batiment_max`.
  */
-niveaux: number, palier_s: number, 
+niveaux: number, 
+/**
+ * D1193 (Jonathan, 18/12 : « les bâtiments zerg sont sur le même modèle que ceux des Terrans, ils peuvent être montés
+ * en continu, il n'y a pas de niveau 5/5 ») : le plus haut niveau d'un bâtiment de couvée (comme un bâtiment d'État).
+ */
+niveau_batiment_max: number, palier_s: number, 
 /**
  * Tant que plus de `gardes_max` gardes tiennent, la ruche est `ruche_gardee` fois moins visée.
  */

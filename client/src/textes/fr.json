@@ -895,7 +895,8 @@
         "bastion_generateur": { "nom": "Générateur des bastions", "tag": "Bastions", "texte": "Les bastions ravitaillés de la région se remettent en état plus vite.", "effet": "remise en état {n} %" },
         "bastion_commandement": { "nom": "Commandement des bastions", "tag": "Bastions", "texte": "Plus d’opérateurs dans les bastions de la région : le renfort des colons pèse plus sur la couvée.", "effet": "{n} opérateurs" },
         "bastion_caserne": { "nom": "Caserne des bastions", "tag": "Bastions", "texte": "Le casernement de chaque bastion de la région : il loge plus d’escouades de Prédaciens, envoyées par la Caserne de la Capitale.", "effet": "{n} Prédaciens" },
-        "superviseur_gare": { "nom": "Gares de transit", "tag": "Superviseurs", "texte": "Chaque Superviseur de la région garde plus de lots en attente : moins de bouchons sur la route des bastions.", "effet": "{n} lots" },
+        "superviseur_gare": { "nom": "Gares de transit", "tag": "Superviseurs", "texte": "Chaque Superviseur de la région a plus de lignes : plus de trains roulent en même temps vers les autres Superviseurs.", "effet": "{n} lignes" },
+        "superviseur_depot": { "nom": "Dépôts des Superviseurs", "tag": "Superviseurs", "texte": "Chaque Superviseur de la région garde plus de lots en attente d’être livrés : moins de bouchons sur la route des bastions.", "effet": "{n} lots" },
         "superviseur_douane": { "nom": "Douanes", "tag": "Superviseurs", "texte": "Baisse les frais d’acheminement que les Superviseurs de la région prélèvent sur les dépôts des colons.", "effet": "frais {n} %" },
         "capitale_centrale": { "nom": "Centrale de la Capitale", "tag": "Capitale", "texte": "Plus d’électricité pour les ateliers de la Capitale et les abonnés : moins de délestage.", "effet": "production {n} %" },
         "capitale_eaux": { "nom": "Station des eaux", "tag": "Capitale", "texte": "Plus d’eau pour les abonnés de la Régie.", "effet": "production {n} %" },
@@ -904,8 +905,11 @@
         "capitale_residence": { "nom": "Résidence de la Capitale", "tag": "Capitale", "texte": "La Résidence loge plus d’habitants et en fait naître plus vite : la Caserne de la Capitale forme plus d’escouades pour les bastions.", "effet": "niveau {n}" },
         "capitale_raffinerie": { "nom": "Raffinerie de la Capitale", "tag": "Capitale", "texte": "La Raffinerie de la Capitale traite plus de roche et de charbon : plus de carburant pour les bastions.", "effet": "allure {n} %" },
         "metropole_port": { "nom": "Ports des cargos", "tag": "Métropoles", "texte": "Le Port de la Métropole de la région : ses cargos demandent moins de frais de port, pour les ventes, les achats et les livraisons des colons dont elle est la plus proche.", "effet": "frais de port −{n} %" },
-        "rempart": { "nom": "Remparts des villes", "tag": "Métropoles", "texte": "La ville de la région (Métropole ou Capitale), sabotée, se répare plus vite.", "effet": "réparation {n} %" },
-        "superviseur_globe": { "nom": "Globes des Superviseurs", "tag": "Superviseurs", "texte": "Les Superviseurs de la région, sabotés, se réparent plus vite.", "effet": "réparation {n} %" },
+        "rempart": { "nom": "Chantiers des villes", "tag": "Métropoles", "texte": "Le Chantier de la ville de la région (Métropole ou Capitale) : sabotée, elle se répare plus vite.", "effet": "réparation {n} %" },
+        "etat_enceinte": { "nom": "Enceintes des villes", "tag": "Métropoles", "texte": "Tourelles, bouclier, radar et munitions de la ville de la région.", "effet": "{n} %" },
+        "etat_caserne": { "nom": "Casernes des villes", "tag": "Métropoles", "texte": "Les unités de la ville de la région.", "effet": "{n} %" },
+        "etat_depot": { "nom": "Dépôts des villes", "tag": "Métropoles", "texte": "Ce que la ville de la région garde, objets et liquides.", "effet": "{n} %" },
+        "etat_commandement": { "nom": "Commandements des villes", "tag": "Métropoles", "texte": "Les androïdes de la ville de la région, son CPU.", "effet": "{n} %" },
         "repousse_vers": {
           "nom": "Superviseurs contre les vers",
           "tag": "Projet",
@@ -1103,6 +1107,7 @@
         "assez_pour": "Assez pour {noms}. Il manquerait encore {reste}.",
         "encore_pour": "≈ {tx} TX pour {nom}"
       },
+      "composants": { "port": "Port des cargos", "port_role": "Ses cargos emportent les ventes et les achats des colons." },
       "annuaire": {
         "favorite": "Ta favorite",
         "rendre_favorite": "En faire ta favorite",
@@ -5840,6 +5845,45 @@
         "constructeur": "Constructeur"
       }
     },
+    "batiments_etat": {
+      "titre": "Ses bâtiments",
+      "voir": "Ouvrir",
+      "niv": "niv {n} / {max}",
+      "etat": "État",
+      "en_service": "en service",
+      "hors_service": "hors service",
+      "onglet_composants": "Composants",
+      "onglet_enseignes": "Enseignes",
+      "chantier": {
+        "nom": "Chantier",
+        "role": "Ses robots ouvriers la réparent après un sabotage, avec les plaques de la Capitale."
+      },
+      "enceinte": {
+        "nom": "Enceinte",
+        "role": "Ses tourelles, son bouclier, son radar et ses munitions."
+      },
+      "caserne": {
+        "nom": "Caserne",
+        "role": "Loge ses unités."
+      },
+      "depot": {
+        "nom": "Dépôt",
+        "role": "Stocke ses objets et ses liquides."
+      },
+      "commandement": {
+        "nom": "Commandement",
+        "role": "Ses androïdes y donnent le CPU."
+      },
+      "pouvoirs": {
+        "chantier": "réparation seule {v} % / h",
+        "enceinte": "{pct} % · {tourelles} tourelles en défense",
+        "caserne": "{pct} % d’unités",
+        "depot": "{pct} % de capacité",
+        "commandement": "{pct} % de CPU"
+      },
+      "metropole_sous": "Ses bâtiments, au niveau que leur donnent les chantiers de la Capitale (niveau de la ville {n}).",
+      "infra_sous": "Ses bâtiments ont un niveau fixe tant que la Capitale ne les monte pas."
+    },
     "chantier_etat": {
       "nom": "Chantier",
       "role": "Ses robots ouvriers la réparent en posant ses plaques ; seule, elle se répare aussi, plus lentement.",
@@ -5873,6 +5917,12 @@
       "flottes_aide": "Sous {seuil} % d’état, la Capitale envoie une flotte de Réparateurs (au plus {n}) avec des plaques en soute ; chacun travaille comme {r} robot(s) ouvrier(s) et brûle {c} kg de carburant par heure."
     },
     "composants_capitale": {
+      "production": "Sa production",
+      "etat_caserne": "{n} escouades prêtes",
+      "etat_depot": "réserve {pct} % · {n} envois en route",
+      "pouvoir_centrale": "{mw} MW demandés pour {cap} MW",
+      "pouvoir_atelier": "{q} {unite} / h · {mw} MW",
+      "pouvoir_residence": "{n} habitants sur {max} · {b} naissances / h",
       "chantiers_titre": "Les Chantiers de l’État",
       "chantier_ligne": "{robots} robot(s) · état {etat} %",
       "onglets": {
@@ -5896,7 +5946,7 @@
       ],
       "noms": {
         "centrale": "Centrale",
-        "entrepot": "Entrepôt",
+        "entrepot": "Dépôt",
         "foreuse": "Foreuse",
         "raffinerie": "Raffinerie",
         "fonderie": "Fonderie",
@@ -5904,7 +5954,7 @@
         "assembleuse": "Assembleuse",
         "residence": "Résidence",
         "caserne": "Caserne",
-        "perimetre": "Périmètre",
+        "perimetre": "Enceinte",
         "chantier": "Chantier"
       },
       "roles": {
@@ -6542,6 +6592,9 @@
       "batiments_titre": "Bâtiments du Superviseur",
       "projet": "PROJET",
       "lots_n": "{n} / {cap} lots",
+      "trains_n": "{n} / {max} trains en route",
+      "trains": "Trains en route",
+      "module_chantier": "module du Chantier",
       "taxes": "{tx} TX prélevés · 24 h",
       "tx_24h": "TX prélevés en 24 h",
       "eteint": "éteint",
@@ -6558,18 +6611,18 @@
       "capitale": "la Capitale",
       "coince": "coincé",
       "batiments": {
-        "gare": { "nom": "Gare de transit", "role": "Un entrepôt de transit : les trains d’État y déchargent les lots de la Capitale et des colons ; elle livre le bastion de sa région par convoi, ou les recharge dans un train pour une autre gare." },
+        "gare": { "nom": "Gare de transit", "role": "Ses lignes vers les autres Superviseurs : autant de lignes, autant de trains qui roulent en même temps. Les dégâts du Superviseur en ferment." },
+        "depot": { "nom": "Dépôt", "role": "Garde les objets et les liquides en attente d’être livrés : les trains d’État y déchargent les lots de la Capitale et des colons ; il livre le bastion de sa région par convoi, ou les recharge dans un train pour une autre gare. Il garde aussi ses propres réserves." },
         "douane": { "nom": "Douane", "role": "Prélève les frais d’acheminement sur les dépôts des colons qui passent par lui." },
-        "radar": { "nom": "Radar", "role": "Repère l’exotique d’une autre planète au retour des flottes et les vaisseaux étrangers qui passent." },
-        "globe": { "nom": "Globe", "role": "La sphère au sommet : riposte aux sabotages et accélère la réparation de la tour ; les robots de son Chantier posent les plaques de sa gare." },
+        "radar": { "nom": "Enceinte", "role": "Ses tourelles, son bouclier, son radar et ses munitions : le radar repère l’exotique d’une autre planète au retour des flottes et les vaisseaux étrangers qui passent." },
         "emetteur": { "nom": "Émetteur", "role": "Fait trembler le sol de son rayon : aucun ver des sables n’y surgit tant que le projet de la Capitale est actif." },
         "tnn": { "nom": "{planete} Network News", "role": "Le relais de la planète : les alertes et les nouvelles de la planète, et le tchat, passent par lui pour les bases de son rayon. Hors service, plus rien n’y passe." }
       },
       "pouvoirs": {
-        "gare": "garde {n} lots en attente",
+        "gare": "{n} lignes, {ouvertes} ouvertes : autant de trains à la fois vers les autres Superviseurs",
+        "depot": "garde {n} lots en attente ({kg} à quai)",
         "douane": "frais {pct} % · {tx} TX par tonne et par 100 km",
-        "radar": "{region} · Radar niveau {niveau} / {max} · repérage des étrangers {reperage} % · détection de l’exotique au retour {pct} %",
-        "globe": "réparation seule {v} % / h ; plaques de sa gare pour son Chantier : {plaques} (de quoi {pts} %) · {tourelles} tourelles en défense",
+        "radar": "{region} · niveau {niveau} / {max} · {tourelles} tourelles en défense · repérage des étrangers {reperage} % · détection de l’exotique au retour {pct} %",
         "emetteur": "projet de la Capitale, à financer à nouveau toutes les 6 h",
         "tnn": "Canal Radio et tchat des bases à moins de {rayon} u"
       },

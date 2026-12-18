@@ -18,9 +18,12 @@ export const ENCEINTE = 'bastion_enceinte';
 export const GENERATEUR = 'bastion_generateur';
 export const COMMANDEMENT = 'bastion_commandement';
 export const CASERNE = 'bastion_caserne';
+/** D1193 : la Gare de transit : ses lignes, autant de trains à la fois vers les autres Superviseurs. */
 export const GARE = 'superviseur_gare';
+/** D1193 : un module du Chantier du Superviseur. */
 export const DOUANE = 'superviseur_douane';
-export const GLOBE = 'superviseur_globe';
+/** D1193 : le Dépôt du Superviseur : les lots en attente d'être livrés (avant, l'effet de la Gare). Plus de Globe. */
+export const DEPOT_SUPERVISEUR = 'superviseur_depot';
 /** Les Radars des Superviseurs (D224) et le projet contre les vers (D828) sont aussi des bâtiments du Superviseur. */
 export const RADAR = 'radar';
 export const EMETTEUR = 'repousse_vers';
@@ -28,6 +31,13 @@ export const EMETTEUR = 'repousse_vers';
 export const PREFIXE_USINE = 'capitale_';
 export const PORT = 'metropole_port';
 export const REMPART = 'rempart';
+/** D1193 : l'infrastructure de la Capitale et des Métropoles : Chantier (les Remparts), Enceinte, Caserne, Dépôt,
+ *  Commandement, ville par ville. */
+export const ENCEINTE_ETAT = 'etat_enceinte';
+export const CASERNE_ETAT = 'etat_caserne';
+export const DEPOT_ETAT = 'etat_depot';
+export const COMMANDEMENT_ETAT = 'etat_commandement';
+export const INFRASTRUCTURE = [REMPART, ENCEINTE_ETAT, CASERNE_ETAT, DEPOT_ETAT, COMMANDEMENT_ETAT] as const;
 
 
 function chantiers(): { [id: string]: Avancement } {
@@ -101,9 +111,9 @@ export function reglesFront(region = CAPITALE): ReglesFront {
   // D1114 : la Caserne, ses Prédaciens : une escouade de dix au combat par dizaine. D1159 : c'est son casernement ; ses
   // escouades viennent de la Caserne de la Capitale.
   if (cas != null) r.escouades = Math.floor(cas / PREDACIENS_PAR_ESCOUADE);
-  // Les Superviseurs de cette région : leur Gare, leur Douane.
-  const gare = effet(GARE);
-  if (gare != null) r.logistique.capacite_lots = Math.max(1, Math.round(gare));
+  // Les Superviseurs de cette région : leur Dépôt (D1193), leur Douane.
+  const depot = effet(DEPOT_SUPERVISEUR);
+  if (depot != null) r.logistique.capacite_lots = Math.max(1, Math.round(depot));
   const douane = effet(DOUANE);
   if (douane != null) r.acheminement_tx_par_t_ku *= Math.max(0, douane / 100);
   memo.set(region, { de, r });
@@ -138,12 +148,9 @@ export function detectionRegion(region: string, projets = projetsRadar(region)):
   return effetEtat(RADAR, region, projets) ?? 0;
 }
 
-/** Les règles des Superviseurs d'une région, leur Globe à son niveau. */
-export function reglesSuperviseurs(region = CAPITALE): ReglesSuperviseurs {
-  const r = { ...jeu.catalogue!.flottes.combat.sabotage };
-  const globe = effetEtat(GLOBE, region);
-  if (globe != null) r.reparation_pct_h *= globe / 100;
-  return r;
+/** Les règles des Superviseurs d'une région. D1193 : sans Globe, ils réparent à la vitesse de base. */
+export function reglesSuperviseurs(_region = CAPITALE): ReglesSuperviseurs {
+  return { ...jeu.catalogue!.flottes.combat.sabotage };
 }
 
 /** D937 : la Métropole la plus proche d'un lieu (sans la Capitale), pour le Port des cargos. */

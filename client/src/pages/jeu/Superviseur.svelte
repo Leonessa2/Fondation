@@ -6,11 +6,11 @@
   import { api } from '../../lib/api';
   import ReparerAvecFlotte from './ReparerAvecFlotte.svelte';
   import {
+    DEPOT_SUPERVISEUR,
     DOUANE,
     effetEtat,
     EMETTEUR,
     GARE,
-    GLOBE,
     chanceReperage,
     detectionRegion,
     niveauEtat,
@@ -40,6 +40,7 @@
   import type { LotFront } from '../../types/LotFront';
   import type { VueBase } from '../../types/VueBase';
   import type { ChantierEtat } from '../../types/ChantierEtat';
+  import type { LigneVue } from '../../types/LigneVue';
   import { texteChantier } from '../../lib/chantierEtat';
 
   let { vue, numero }: { vue: VueBase; numero: number } = $props();
@@ -67,8 +68,6 @@
   let prise = $state(false);
   let rayon = $state(0);
   let taxes = $state(0);
-  // D1160 : les plaques de sa gare, pour se réparer.
-  let plaques = $state(0);
   // D1167 : son Chantier (ses robots ouvriers).
   let chantier = $state<ChantierEtat | null>(null);
   $effect(() => {
@@ -79,6 +78,16 @@
       .chantiersEtat(planete)
       .then((r) => (chantier = r.find((c) => c.id === id) ?? null))
       .catch(() => (chantier = null));
+  });
+  /** D1193 : ses lignes : autant de trains à la fois vers les autres Superviseurs. */
+  let ligne = $state<LigneVue | null>(null);
+  $effect(() => {
+    const rang = numero;
+    void vue.maintenant;
+    api
+      .lignes()
+      .then((r) => (ligne = r.superviseurs[rang] ?? null))
+      .catch(() => (ligne = null));
   });
   let front = $state<FrontBastion[]>([]);
   $effect(() => {
@@ -93,7 +102,6 @@
           prise = r.prises.includes(`superviseur:${rang}`);
           rayon = r.rayon_u;
           taxes = r.taxes_24h[rang] ?? 0;
-          plaques = r.plaques_gares[rang] ?? 0;
         })
         .catch(() => {});
       void api
@@ -126,7 +134,8 @@
     front.flatMap((f) => f.lots.filter((l) => l.noeud === id && l.train == null).map((l): [number, LotFront] => [f.bastion, l])),
   );
   const kgTransit = $derived(lots.reduce((s, [, l]) => s + l.kg, 0));
-  // D937 : sa Gare, sa Douane, son Globe et son Radar ont le niveau de sa région.
+  // D937 : ses bâtiments ont le niveau de sa région. D1193 : Gare, Dépôt, Enceinte (le Radar), et la Douane, module du
+  // Chantier ; plus de Globe.
   const rf = $derived(reglesFront(regionRadar));
   const rs = $derived(reglesSuperviseurs(regionRadar));
   const capacite = $derived(rf.logistique.capacite_lots);
@@ -134,16 +143,25 @@
   const versReste = $derived(vers != null && vers > instant ? vers - instant : 0);
   const couleurEtat = $derived(hs ? '#ff6b78' : pct < 100 ? '#ffb547' : '#5fe0a0');
 
-  type Ligne = { id: string; image: string | undefined; nom: string; role: string; etat: string; pouvoir: string; ok: boolean; projet?: boolean; sansNiveau?: boolean };
+  type Ligne = { id: string; image: string | undefined; nom: string; role: string; etat: string; pouvoir: string; ok: boolean; projet?: boolean; sansNiveau?: boolean; module?: boolean };
   const lignes = $derived.by((): Ligne[] => {
     const b = t.batiments;
     const p = t.pouvoirs;
     return [
-      { id: GARE, image: IMAGES.supGare, nom: b.gare.nom, role: b.gare.role, etat: remplir(t.lots_n, { n: lots.length, cap: capacite }), pouvoir: remplir(p.gare, { n: capacite }), ok: !hs && lots.length < capacite },
-      { id: DOUANE, image: BANNIERES.quai, nom: b.douane.nom, role: b.douane.role, etat: remplir(t.taxes, { tx: nombre(taxes) }), pouvoir: remplir(p.douane, { pct: nombre(effetEtat(DOUANE, regionRadar) ?? 100), tx: nombre(rf.acheminement_tx_par_t_ku) }), ok: !hs },
-      { id: RADAR, image: IMAGES.supRadars, nom: b.radar.nom, role: b.radar.role, etat: hs ? t.eteint : t.en_veille, pouvoir: remplir(p.radar, { region: nomRegion(regionRadar), niveau: niveauRadar(regionRadar), max: rs.radar_max, reperage: nombre(chanceReperage(niveauRadar(regionRadar)), 1), pct: nombre(detectionRegion(regionRadar)) }), ok: !hs },
-      { id: GLOBE, image: IMAGES.supGlobe, nom: b.globe.nom, role: b.globe.role, etat: `${Math.round(pct)} %`, pouvoir: remplir(p.globe, { v: nombre(rs.reparation_pct_h, 1), plaques: nombre(plaques), pts: nombre(rs.plaques_par_pct > 0 ? plaques / rs.plaques_par_pct : 0), tourelles: tourellesStructure('superviseur').length }), ok: !hs && pct >= 100 && plaques > 0 },
+      {
+        id: GARE,
+        image: IMAGES.supGare,
+        nom: b.gare.nom,
+        role: b.gare.role,
+        etat: ligne ? remplir(t.trains_n, { n: ligne.prises, max: ligne.ouvertes }) : '',
+        pouvoir: remplir(p.gare, { n: ligne?.totales ?? 0, ouvertes: ligne?.ouvertes ?? 0 }),
+        ok: !hs && (ligne?.ouvertes ?? 0) > 0,
+      },
+      { id: DEPOT_SUPERVISEUR, image: BANNIERES.entrepot, nom: b.depot.nom, role: b.depot.role, etat: remplir(t.lots_n, { n: lots.length, cap: capacite }), pouvoir: remplir(p.depot, { n: capacite, kg: poids(kgTransit) }), ok: !hs && lots.length < capacite },
+      { id: RADAR, image: IMAGES.supRadars, nom: b.radar.nom, role: b.radar.role, etat: hs ? t.eteint : t.en_veille, pouvoir: remplir(p.radar, { region: nomRegion(regionRadar), niveau: niveauRadar(regionRadar), max: rs.radar_max, reperage: nombre(chanceReperage(niveauRadar(regionRadar)), 1), pct: nombre(detectionRegion(regionRadar)), tourelles: tourellesStructure('superviseur').length }), ok: !hs },
       ...(chantier ? [{ id: 'chantier', image: BANNIERES.chantier, nom: textes.jeu.chantier_etat.nom, role: textes.jeu.chantier_etat.role, etat: remplir(textes.jeu.chantier_etat.robots, { n: chantier.robots }), pouvoir: texteChantier(chantier, pct, 'gare', vue.maintenant), ok: !hs && chantier.robots > 0 && chantier.plaques > 0, sansNiveau: true }] : []),
+      // D1193 (Jonathan, 18/12) : la Douane, Teide Network News et l'Émetteur sont des modules de son Chantier.
+      { id: DOUANE, image: BANNIERES.quai, nom: b.douane.nom, role: b.douane.role, etat: remplir(t.taxes, { tx: nombre(taxes) }), pouvoir: remplir(p.douane, { pct: nombre(effetEtat(DOUANE, regionRadar) ?? 100), tx: nombre(rf.acheminement_tx_par_t_ku) }), ok: !hs, module: true },
       // D1175 (Jonathan, 17/12, Q-K87 : « le relais devient un bâtiment du Superviseur, Teide Network News, adapté à chaque
       // planète ») : il porte les alertes, les nouvelles de la planète et le tchat dans son rayon ; hors service, plus rien (D817).
       {
@@ -155,8 +173,9 @@
         pouvoir: remplir(p.tnn, { rayon: nombre(rs.rayon_u) }),
         ok: !hs,
         sansNiveau: true,
+        module: true,
       },
-      { id: EMETTEUR, image: IMAGES.supVers, nom: b.emetteur.nom, role: b.emetteur.role, etat: versReste > 0 ? remplir(t.actif, { temps: dureeJeuReel(versReste) }) : t.repos, pouvoir: p.emetteur, ok: !hs && versReste > 0, projet: true },
+      { id: EMETTEUR, image: IMAGES.supVers, nom: b.emetteur.nom, role: b.emetteur.role, etat: versReste > 0 ? remplir(t.actif, { temps: dureeJeuReel(versReste) }) : t.repos, pouvoir: p.emetteur, ok: !hs && versReste > 0, projet: true, module: true },
     ];
   });
 
@@ -229,11 +248,12 @@
     <section class="equipements">
       <h3>{t.batiments_titre}</h3>
       {#each lignes as c (c.id)}
-        <article class:absent={!c.ok}>
+        <article class:absent={!c.ok} class:module={c.module}>
           <span class="vue"><img src={c.image} alt="" /></span>
           <div class="nom">
             <b>
               {c.nom}
+              {#if c.module}<span class="niv module-du">{t.module_chantier}</span>{/if}
               <!-- D936, D937 : ses bâtiments ont le niveau de sa région (10 à 100). -->
               {#if !c.sansNiveau}<span class="niv">{c.projet ? t.projet : `${remplir(tf.niv, { n: niveauEtat(c.id, regionRadar) })} / ${niveauMaxEtat(c.id)}`}</span>{/if}
             </b>
@@ -246,6 +266,9 @@
           </div>
           <div class="stock">
             {#if c.id === GARE}
+              <!-- D1193 : ses lignes, les trains en route. -->
+              {@render jauge(t.trains, ligne ? `${ligne.prises} / ${ligne.ouvertes}` : '—', ligne ? (ligne.prises / Math.max(1, ligne.ouvertes)) * 100 : 0, '#43d1ff')}
+            {:else if c.id === DEPOT_SUPERVISEUR}
               {#if lots.length === 0}
                 <span class="vide">{t.aucun_lot}</span>
               {:else}
@@ -261,8 +284,6 @@
               {/if}
             {:else if c.id === DOUANE}
               <div class="gros"><b>{nombre(taxes)}</b> <span>{t.tx_24h}</span></div>
-            {:else if c.id === GLOBE}
-              {@render jauge(t.etat, `${Math.round(pct)} %`, pct, couleurEtat)}
             {:else if c.id === 'chantier'}
               <!-- D1167 : les plaques que ses robots ont à poser (celles de sa gare). -->
               <div class="gros"><b>{nombre(chantier?.plaques ?? 0)}</b> <span>{textes.jeu.chantier_etat.plaques_court}</span></div>
@@ -471,6 +492,14 @@
   }
   .absent {
     border: 1px dashed rgba(255, 181, 71, 0.6);
+  }
+  /* D1193 : les modules du Chantier, rangés sous lui. */
+  article.module {
+    margin-left: 28px;
+  }
+  .module-du {
+    border-color: rgba(255, 181, 71, 0.5);
+    color: #ffcf85;
   }
   .vue {
     flex: none;

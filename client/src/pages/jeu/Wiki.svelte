@@ -220,17 +220,17 @@
         <tr><th>Rôle</th><th>Colonie</th><th>Véhicule</th><th>Bastion</th><th>Superviseur</th><th>Métropole</th><th>Capitale</th><th>Couvée (Essaim)</th></tr>
       </thead>
       <tbody>
-        <tr><td>Commandement (CPU, opérateurs, androïdes)</td><td>Commandement</td><td>Navigation</td><td>Commandement</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+        <tr><td>Commandement (CPU, opérateurs, androïdes)</td><td>Commandement</td><td>Navigation</td><td>Commandement</td><td>—</td><td>Commandement</td><td>Commandement</td><td>—</td></tr>
         <tr><td>Énergie</td><td>Centrale</td><td>Générateur</td><td>Générateur</td><td>—</td><td>—</td><td>Centrale (usine)</td><td>Extracteur (biomasse)</td></tr>
-        <tr><td>Stockage</td><td>Entrepôt</td><td>Soute</td><td>Dépôt</td><td>Gare de transit (lots)</td><td>Réserve <i>(à venir)</i></td><td>Stockage <i>(à venir)</i></td><td>—</td></tr>
-        <tr><td>Défense (tourelles)</td><td>Périmètre</td><td>Poste de combat</td><td>Enceinte</td><td>—</td><td>Remparts</td><td>Remparts</td><td>Frontière (Aiguillons, Sporuleurs)</td></tr>
+        <tr><td>Stockage</td><td>Entrepôt</td><td>Soute</td><td>Dépôt</td><td>Dépôt (lots)</td><td>Dépôt</td><td>Dépôt</td><td>—</td></tr>
+        <tr><td>Défense (tourelles)</td><td>Périmètre</td><td>Poste de combat</td><td>Enceinte</td><td>Enceinte (Radar)</td><td>Enceinte</td><td>Enceinte</td><td>Frontière (Aiguillons, Sporuleurs)</td></tr>
         <tr><td>Extraction (robots)</td><td>Excavation</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>Couveuse (reines)</td></tr>
         <tr><td>Fabrication</td><td>Raffinerie, Fonderie, Façonneuse, Fusionneur</td><td>—</td><td>—</td><td>—</td><td>—</td><td>Usines</td><td>Bassin génétique</td></tr>
-        <tr><td>Véhicules, départ</td><td>Spatioport</td><td>Moteur ou Propulseur</td><td>—</td><td>—</td><td>Port des cargos</td><td>—</td><td>Essaimoir (hordes)</td></tr>
-        <tr><td>Personnel</td><td>—</td><td>—</td><td>Caserne</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
-        <tr><td>Détection</td><td>—</td><td>Radar</td><td>—</td><td>Radar</td><td>—</td><td>—</td><td>—</td></tr>
-        <tr><td>Réparation</td><td>—</td><td>—</td><td>Générateur</td><td>Globe</td><td>Remparts</td><td>Remparts</td><td>—</td></tr>
-        <tr><td>Commerce</td><td>Quai</td><td>—</td><td>—</td><td>Douane</td><td>Port des cargos</td><td>Chambre de Commerce</td><td>—</td></tr>
+        <tr><td>Véhicules, départ</td><td>Spatioport</td><td>Moteur ou Propulseur</td><td>—</td><td>Gare de transit (trains)</td><td>Port des cargos</td><td>—</td><td>Essaimoir (hordes)</td></tr>
+        <tr><td>Personnel</td><td>—</td><td>—</td><td>Caserne</td><td>—</td><td>Caserne</td><td>Caserne</td><td>—</td></tr>
+        <tr><td>Détection</td><td>—</td><td>Radar</td><td>—</td><td>Enceinte (Radar)</td><td>Enceinte</td><td>Enceinte</td><td>—</td></tr>
+        <tr><td>Réparation</td><td>—</td><td>—</td><td>Générateur</td><td>Chantier</td><td>Chantier (Remparts)</td><td>Chantier (Remparts)</td><td>—</td></tr>
+        <tr><td>Commerce</td><td>Quai</td><td>—</td><td>—</td><td>Douane (module du Chantier)</td><td>Port des cargos</td><td>Chambre de Commerce</td><td>—</td></tr>
       </tbody>
     </table>
     <p class="note">
@@ -354,7 +354,7 @@
       <b>points de défense</b> (chacun vaut {nombre(c.flottes.combat.blindage_point_chassis)} de blindage, comme ceux d'un
       châssis), une <b>santé</b> (en véhicules de référence de {nombre(c.flottes.combat.pv_reference)} PV) et des
       <b>tourelles</b>, qui font sa puissance. Ses points et sa santé montent avec son <b>niveau</b> : la somme des niveaux
-      de ses bâtiments (la colonie : ceux du colon ; la couvée : ses cinq bâtiments, chacun de 1 à 5, donc 5 à 25, D1151, qui grandissent à tour de rôle, D1152 ; un bastion, un
+      de ses bâtiments (la colonie : ceux du colon ; la couvée : ses cinq bâtiments, qui grandissent à tour de rôle, D1152, et montent jusqu’au niveau {c.flottes.combat.niveau_batiment_max} comme ceux des Terrans, D1193 ; sa force au combat s’arrête au niveau 25 pour l’instant ; un bastion, un
       Superviseur avec son Radar, une Métropole et la Capitale : leurs bâtiments d'État dans leur région ou leur ville, au combat
       comme sur leur page, D1151). Toutes, terranes ou zergs, ont le même modèle : le type de défense Fortifiée, des points de
       défense et des PV, ceux de la structure entière (pas de chaque bâtiment, D1152). Sa fiche ne garde que l’essentiel : une
@@ -1424,8 +1424,7 @@
     </p>
     <p class="note">
       <b>Le Chantier des structures d'État</b> (D1167) : un bastion, un Superviseur, une Métropole, la Capitale et chaque infrastructure ont un
-      Chantier. <b>Seule</b>, sans robot ni plaque, une structure revient à 100 % en {nombre(c.front.chantier.seule_h)} heures (son Générateur, son
-      Globe ou ses Remparts l'accélèrent). Les <b>robots ouvriers</b> de son Chantier y ajoutent chacun {nombre(c.front.chantier.robot_pct_h, 2)} points
+      Chantier. <b>Seule</b>, sans robot ni plaque, une structure revient à 100 % en {nombre(c.front.chantier.seule_h)} heures (le Générateur d'un bastion ou les Remparts d'une ville l'accélèrent). Les <b>robots ouvriers</b> de son Chantier y ajoutent chacun {nombre(c.front.chantier.robot_pct_h, 2)} points
       par heure, en posant ses plaques : son dépôt pour un bastion, sa gare pour un Superviseur, le stock de la Capitale pour les autres.
       Chacune part avec {c.front.chantier.robots_depart} robots ; le <b>Constructeur</b> de la Capitale (D1168) en fabrique
       {nombre(c.capitale.ateliers_capitale.constructeur.robots_h, 2)} par heure au plus ({nombre(c.capitale.ateliers_capitale.constructeur.robot_plaques)} plaques et
@@ -1490,12 +1489,19 @@
       <b>Dépôt</b> (capacité en carburant et plaques), <b>Enceinte</b> (stockage des munitions, {c.front.garnison.emplacements_par_niveau}
       emplacements de tourelles de plus par projet), <b>Générateur</b> (remise en état du bastion ravitaillé), <b>Commandement</b>
       (opérateurs ; le renfort des colons suit leur nombre), <b>Caserne</b> (Prédaciens ; ils retiennent la pression de la couvée).
-      Superviseur : <b>Gare de transit</b> (les lots en attente qu’il peut garder), <b>Douane</b> (elle prélève les frais
-      d’acheminement des dépôts des colons ; chaque niveau les baisse), <b>Radar</b> (repère l’exotique d’ailleurs, D601),
-      <b>Globe</b> (riposte et vitesse de réparation après un sabotage), <b>Émetteur</b> (le projet contre les vers, D828) et
+      Superviseur (D1193) : <b>Gare de transit</b> (ses lignes : autant de trains qui roulent en même temps vers les autres
+      Superviseurs), <b>Dépôt</b> (les lots en attente d’être livrés qu’il peut garder, et ses réserves), <b>Enceinte</b> (ses
+      tourelles et son radar, qui repère l’exotique d’ailleurs, D601), son <b>Chantier</b> et ses trois modules : la <b>Douane</b> (elle prélève les frais
+      d’acheminement des dépôts des colons ; chaque niveau les baisse), l’<b>Émetteur</b> (le projet contre les vers, D828) et
       <b>{(textes.jeu.planetes as Record<string, string>)[c.planete] ?? c.planete} Network News</b> (D1175, sans niveau : le relais du Canal Radio et du tchat des bases
       à moins de {nombre(c.flottes.combat.sabotage.rayon_u)} u, coupé quand la tour est hors service, D817). Un clic
       sur un Superviseur ouvre sa page : ses bâtiments, les marchandises en transit chez lui, les taxes prélevées sur 24 h.
+      La Capitale, chaque Métropole et chaque infrastructure ont la même <b>infrastructure</b> (D1193) : un <b>Chantier</b> (les
+      réparations ; les Remparts d’une ville), une <b>Enceinte</b> (tourelles, bouclier, radar, munitions), une <b>Caserne</b> (les
+      unités), un <b>Dépôt</b> (objets et liquides) et un <b>Commandement</b> (des androïdes, pour le CPU). Ceux de la Capitale et des
+      Métropoles se montent ville par ville par les chantiers de la Capitale (10 à 100) ; ceux d’une infrastructure ont un niveau fixe
+      pour l’instant. Leur sous-page <b>Composants</b> les montre en lignes, comme les bâtiments d’un Superviseur (la Métropole : onglet
+      à côté de ses enseignes) ; le Port des cargos s’y ajoute pour une Métropole, les ateliers pour la Capitale.
       Capitale (D892) : chaque <b>usine</b> (Centrale, Station des eaux, Usine à gaz, Arsenal, Raffinerie) a son niveau, le même
       pour toute la planète (un projet par niveau), qui augmente sa production (moins de délestage, plus de lots pour les
       bastions) ; ses <b>Remparts</b>, comme ceux des Métropoles, accélèrent la réparation après un sabotage (ville par ville).

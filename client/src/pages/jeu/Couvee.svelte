@@ -81,7 +81,8 @@
       .map((x) => nomObjet(x.objet))
       .join(', ');
   // D1151 : chaque bâtiment va du niveau 1 à `niveaux` ; la couvée, de la somme des leurs (5 à 25).
-  const max = Math.max(1, rc.niveaux);
+  // D1193 : ses bâtiments montent jusqu’au niveau 100 (avant D1193 : 5).
+  const max = Math.max(1, rc.niveau_batiment_max);
   const total = $derived(niveau);
   const totalMax = niveauMaxCouvee();
   const prochain = $derived((void instant, prochainNiveauRuche(ruche, vue)));

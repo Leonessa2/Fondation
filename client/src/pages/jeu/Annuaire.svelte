@@ -17,12 +17,8 @@
     varsMarque,
     type Enseigne,
   } from '../../lib/enseignes';
-  import { baissePortPct, niveauEtat, niveauMaxEtat, niveauStructure, PORT, REMPART, reparationVilles } from '../../lib/batimentsEtat';
+  import { niveauStructure } from '../../lib/batimentsEtat';
   import ResumeStructure from './ResumeStructure.svelte';
-  import { api } from '../../lib/api';
-  import { texteChantier } from '../../lib/chantierEtat';
-  import ReparerAvecFlotte from './ReparerAvecFlotte.svelte';
-  import type { ChantierEtat } from '../../types/ChantierEtat';
   import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
@@ -55,16 +51,6 @@
     restreint?: boolean;
   } = $props();
 
-  // D1167 : le Chantier de la Métropole (ses robots ouvriers).
-  let chantier = $state<ChantierEtat | null>(null);
-  $effect(() => {
-    const cible = `metropole:${ville.id}`;
-    void vue.maintenant;
-    api
-      .chantiersEtat(jeu.planete)
-      .then((liste) => (chantier = liste.find((c) => c.id === cible) ?? null))
-      .catch(() => (chantier = null));
-  });
 
   const t = textes.jeu.metropole;
   const tq = t.v4;
@@ -135,6 +121,11 @@
       {remplir(t.surtitre_planete, { de, planete })}{sousVille(ville.id) ? ` · ${sousVille(ville.id)}` : ''}
     </p>
     <h1>{nomVille(ville.id)}</h1>
+    <!-- D1193 : ses enseignes, ou ses bâtiments (Composants), comme la Capitale. -->
+    <nav class="onglets-cap" aria-label={textes.jeu.batiments_etat.titre}>
+      <span class="onglet choisi" aria-current="page">{textes.jeu.batiments_etat.onglet_enseignes}</span>
+      <Lien vers={cheminCompagnie('composants', ville.id)} classe="onglet">{textes.jeu.batiments_etat.onglet_composants}</Lien>
+    </nav>
     <button
       class="favori"
       class:actif={favorite}
@@ -166,16 +157,6 @@
           {paniersOuverts.length}{#if paniersOuverts.length > 0}&nbsp;· {nombre(totalPaniers)}&nbsp;TX{/if}
         </dd>
       </div>
-      <!-- D892 : les bâtiments d'État des Métropoles, au niveau de leurs chantiers à la Capitale ; D937 : ceux de la
-           région de cette ville. -->
-      <div>
-        <dt>{remplir(tv.annuaire.port, { n: niveauEtat(PORT, ville.id) })} / {niveauMaxEtat(PORT)}</dt>
-        <dd>{remplir(tv.annuaire.port_val, { pct: nombre(baissePortPct(jeu.catalogue!, vue.etat.chantiers, ville.id)) })}</dd>
-      </div>
-      <div>
-        <dt>{remplir(tv.annuaire.remparts, { n: niveauEtat(REMPART, ville.id) })} / {niveauMaxEtat(REMPART)}</dt>
-        <dd>{remplir(tv.annuaire.remparts_val, { v: nombre(reparationVilles(ville.id), 1) })}</dd>
-      </div>
       <div class="taxe">
         <dt>{tq.taxe}</dt>
         <dd>
@@ -186,11 +167,7 @@
     </dl>
     <!-- D1112 : le résumé de combat de la Métropole, comme un véhicule (son niveau : son Port et ses Remparts). -->
     <ResumeStructure sorte="metropole" niveau={niveauStructure('metropole', ville.id)} cible={`metropole:${ville.id}`} forme="bandeau" />
-    <!-- D1167 : son Chantier, ses robots ouvriers et les plaques de la Capitale. -->
-    {#if chantier}
-      <p class="chantier-etat"><b>{textes.jeu.chantier_etat.nom}</b> · {remplir(textes.jeu.chantier_etat.robots, { n: chantier.robots })} · {texteChantier(chantier, chantier.etat_pct, 'capitale', vue.maintenant)}</p>
-      <ReparerAvecFlotte {vue} cible={`metropole:${ville.id}`} point={(jeu.catalogue!.carte.villes as Record<string, [number, number]>)[ville.id] ?? null} abimee={chantier.etat_pct < 99.95} />
-    {/if}
+    <!-- D1193 : son Chantier et ses autres bâtiments sont sur sa sous-page Composants. -->
     {#if restreint}
       <p class="restreint">
         <Icone trace={SIGNES.cadenas} taille={16} couleur="#ffb547" />
@@ -263,11 +240,7 @@
 </div>
 
 <style>
-  .chantier-etat {
-    margin: 6px 0 0;
-    font-size: 13px;
-    color: #c9dbef;
-  }
+
   .ville {
     position: relative;
     isolation: isolate;
@@ -334,7 +307,25 @@
     letter-spacing: clamp(4px, 0.7vw, 10px);
     color: #f4f8ff;
     text-shadow: 0 2px 18px rgba(0, 0, 0, 0.6);
+  }  /* D1193 : Enseignes · Composants, comme la Capitale. */
+  .onglets-cap {
+    display: flex;
+    gap: 26px;
+    margin: 6px 0 10px;
   }
+  .onglets-cap :global(.onglet),
+  .onglets-cap .onglet {
+    padding-bottom: 4px;
+    font: 700 13px var(--titre);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #8fb3d6;
+  }
+  .onglets-cap .choisi {
+    color: #e8f3ff;
+    border-bottom: 2px solid #43d1ff;
+  }
+
   /* D875 : pendant la prise en main, une ligne dit pourquoi tant d'enseignes sont fermées. */
   .restreint {
     display: flex;

@@ -199,6 +199,11 @@ blindage_max = 0.6
 # jeune à sa repousse. PROVISOIRE (Q-K65) : la cadence, et la horde de chaque niveau (par_niveau).
 niveaux = 5
 palier_s = 172800
+# D1193 (Jonathan, 18/12 : « les bâtiments zerg sont sur le même modèle que ceux des Terrans, ils peuvent être montés en
+# continu, il n'y a pas de niveau 5/5 ») : chaque bâtiment d'une couvée prend un niveau à son tour (D1152) jusqu'à 100,
+# comme un bâtiment d'État ; `niveaux` reste celui de sa horde. PROVISOIRE (Q-K292) : sa force au combat (la fiche
+# couvee, niveaux 5 à 25) ne grandit plus au-delà de 25.
+niveau_batiment_max = 100
 gardes = ["gru", "beh"]
 gardes_max = 2
 ruche_gardee = 0.04
@@ -220,7 +225,7 @@ armure_batiments = "fortifiee"
 # PROVISOIRE (Q-K202) : tous ces chiffres.
 [[combat.structures]]
 id = "capitale"
-niveaux = [10, 130]
+niveaux = [50, 530]
 defense = [46.0, 50.0]
 pv = [8000.0, 16000.0]
 tourelles = [
@@ -239,7 +244,7 @@ tourelles = [
 
 [[combat.structures]]
 id = "metropole"
-niveaux = [20, 200]
+niveaux = [60, 600]
 defense = [40.0, 46.0]
 pv = [6000.0, 12000.0]
 tourelles = [

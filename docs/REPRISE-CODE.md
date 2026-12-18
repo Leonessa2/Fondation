@@ -4,8 +4,8 @@
 
 ## État (18/12/2026)
 - **Économie de l'État (`PLAN-ECONOMIE-TERRAN.md`) : lots T0 à T8 codés** (D1154 à D1166). La Capitale a deux onglets, Services et Composants (ses bâtiments comme une colonie, en lecture seule) ; registre de l'État dans /admin et pour la ligue Logistic ; trains d'État vus dans le champ de détection ; infrastructures abîmées par les flottes, les hordes et les événements, réparées seules très lentement, par les plaques de la Capitale et par les dons des colons.
-- Sur `main` (test) jusqu’à D1190 (poussé le 18/12, CI #218 verte) ; D1191 et D1192 commités en local, **pas poussés**.
-- Numéros : prochaine décision **D1193** (fin de `DECISIONS-D1100-D1199_code.md`, plage D1100–D1199 donnée à Code), prochaine question **Q-K291** (fin de `QUESTIONS-code.md`, plus une ligne dans `QUESTIONS-EN-ATTENTE-code.md` § 1). Toujours vérifier par grep juste avant d'écrire.
+- Sur `main` (test) jusqu’à D1190 (poussé le 18/12, CI #218 verte) ; D1191 à D1193 commités en local, **pas poussés**.
+- Numéros : prochaine décision **D1194** (fin de `DECISIONS-D1100-D1199_code.md`, plage D1100–D1199 donnée à Code), prochaine question **Q-K293** (fin de `QUESTIONS-code.md`, plus une ligne dans `QUESTIONS-EN-ATTENTE-code.md` § 1). Toujours vérifier par grep juste avant d'écrire.
 - Questions ouvertes : `QUESTIONS-EN-ATTENTE-code.md` (les dernières : Q-K258 nombre de colons pour tenir le front, Q-K259 portée de vue d'une base, Q-K260 réparation des infrastructures, Q-K261 à Q-K264 Chantiers et Réparateurs).
 
 ## Fait : la réparation des structures d'État (D1167 à D1170, demande de Jonathan du 17/12)

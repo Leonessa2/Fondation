@@ -158,9 +158,10 @@ pub fn niveau_min() -> usize {
     BATIMENTS.len()
 }
 
-/// Le plus haut niveau d'une couvée : tous ses bâtiments au dernier niveau.
+/// Le plus haut niveau d'une couvée : tous ses bâtiments au dernier niveau. D1193 : plus de 5/5, ils montent comme ceux
+/// des Terrans (`niveau_batiment_max`, 100).
 pub fn niveau_max(d: &Donnees) -> usize {
-    BATIMENTS.len() * d.flottes.combat.niveaux.max(1)
+    BATIMENTS.len() * d.flottes.combat.niveau_batiment_max.max(1)
 }
 
 /// Le niveau d'une couvée de cet âge (secondes réelles depuis sa naissance).
@@ -492,7 +493,8 @@ mod tests {
         assert_eq!(jeunes.len(), places_reines(d, 1));
         assert!(jeunes.iter().all(|r| r.generation == 1 && r.nee_le == 0));
         let vieilles = reines(d, 0, palier * 10);
-        assert_eq!(vieilles.len(), places_reines(d, niveau_max(d)));
+        // D1193 : plus de plafond à 5, les places suivent son âge.
+        assert_eq!(vieilles.len(), places_reines(d, niveau_age(d, palier * 10)));
         assert!(vieilles.len() > jeunes.len());
         // La première est la plus âgée, donc de la plus haute génération ; les autres sont nées après.
         assert!(vieilles

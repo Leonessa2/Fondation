@@ -6,7 +6,9 @@
   import { api } from '../../lib/api';
   import { jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { couleurEtat } from '../../lib/batiments';
-  import { niveauEtat, niveauMaxEtat, niveauStructure, REMPART, reparationVilles } from '../../lib/batimentsEtat';
+  import { niveauEtat, niveauMaxEtat, niveauStructure, PREFIXE_USINE, REMPART, reparationVilles, tourellesStructure } from '../../lib/batimentsEtat';
+  import { lignesInfrastructure } from '../../lib/infraEtat';
+  import LignesBatiments, { type LigneBatiment } from './LignesBatiments.svelte';
   import { COMPOSANTS, composant as fiche, familles, rangStock } from '../../lib/composantsCapitale';
   import { CHEMIN_CAPITALE, cheminComposantCapitale, cheminInfrastructure } from '../../lib/ecrans';
   import { duree, nombre, remplir } from '../../lib/format';
@@ -157,6 +159,82 @@
   const nomChantier = (id: string) => (id.startsWith('infra:') ? (nomsInfra[id.slice(6)] ?? id) : nomStructure(id));
 
   const atelier = $derived(p && ouvert?.atelier ? (p.capitale.batiments.find((b) => b.id === ouvert.id) ?? null) : null);
+
+  // D1193 (Jonathan, 18/12 : « les composants de la Capitale doivent être présentés comme ceux des Superviseurs ») : son
+  // infrastructure (Chantier, Enceinte, Caserne, Dépôt, Commandement), puis sa production, en lignes ; chacun ouvre sa page.
+  const tb = textes.jeu.batiments_etat;
+  const imageDe = (id: string) => COMPOSANTS.find((c) => c.id === id)?.image;
+  const niveauUsine = (id: string) => {
+    const max = niveauMaxEtat(`${PREFIXE_USINE}${id}`);
+    return max > 0 ? remplir(tb.niv, { n: niveauEtat(`${PREFIXE_USINE}${id}`), max }) : undefined;
+  };
+  const lignesInfra = $derived.by((): LigneBatiment[] =>
+    lignesInfrastructure(CAPITALE, {
+      chantier: sonChantier,
+      etatPct: etatCapitale,
+      maintenant: vue.maintenant,
+      tourelles: tourellesStructure('capitale').length,
+      vers: {
+        chantier: cheminComposantCapitale('chantier'),
+        enceinte: cheminComposantCapitale('perimetre'),
+        caserne: cheminComposantCapitale('caserne'),
+        depot: cheminComposantCapitale('entrepot'),
+      },
+      etats: p
+        ? {
+            caserne: remplir(t.etat_caserne, { n: nombre(p.stock.escouade ?? 0) }),
+            depot: remplir(t.etat_depot, { pct: pct(reserve), n: nombre(p.en_route.length) }),
+          }
+        : {},
+    }),
+  );
+  const lignesProduction = $derived.by((): LigneBatiment[] => {
+    if (!p) return [];
+    const prod = p;
+    const liste: LigneBatiment[] = [
+      {
+        id: 'centrale',
+        image: imageDe('centrale'),
+        nom: noms.centrale,
+        niveau: niveauUsine('centrale'),
+        role: roles.centrale ?? '',
+        etat: courant < 0.999 ? remplir(tu.delestage, { pct: pct(courant) }) : tu.servis,
+        pouvoir: remplir(t.pouvoir_centrale, { mw: nombre(prod.capitale.mw), cap: nombre(centrale?.capacite_h ?? 0) }),
+        ok: courant >= 0.999,
+        vers: cheminComposantCapitale('centrale'),
+        jauge: { lib: t.mesures.centrale, val: `${pct(courant)} %`, pct: courant * 100, couleur: couleurEtat(courant * 100) },
+      },
+    ];
+    for (const b of prod.capitale.batiments) {
+      const couvre = b.besoin_h > 0 ? b.capacite_h / b.besoin_h : 1;
+      const ton = b.productivite < 0.999 ? 'rouge' : couvre < 0.999 ? 'orange' : 'vert';
+      liste.push({
+        id: b.id,
+        image: imageDe(b.id),
+        nom: ateliers[b.id]?.nom ?? noms[b.id] ?? b.id,
+        niveau: remplir(tb.niv, { n: b.niveau, max: b.niveau }).split(' / ')[0],
+        role: ateliers[b.id]?.texte ?? '',
+        etat: ton === 'rouge' ? remplir(t.gene, { pct: pct(b.productivite) }) : ton === 'orange' ? remplir(t.juste, { pct: pct(couvre) }) : t.ok,
+        pouvoir: remplir(t.pouvoir_atelier, { q: nombre(b.capacite_h), unite: unites[b.unite] ?? '', mw: nombre(b.mw) }),
+        ok: ton === 'vert',
+        vers: cheminComposantCapitale(b.id),
+        jauge: { lib: t.mesures.productivite, val: `${pct(b.productivite)} %`, pct: b.productivite * 100, couleur: couleurEtat(b.productivite * 100) },
+      });
+    }
+    const pop = prod.capitale.population;
+    liste.push({
+      id: 'residence',
+      image: imageDe('residence'),
+      nom: noms.residence,
+      niveau: remplir(tb.niv, { n: pop.residence, max: pop.residence }).split(' / ')[0],
+      role: roles.residence ?? '',
+      etat: pop.productivite < 0.999 ? remplir(t.residence_gene, { p: pct(pop.productivite) }) : t.residence_ok,
+      pouvoir: remplir(t.pouvoir_residence, { n: nombre(prod.stock.habitant ?? 0), max: nombre(pop.habitants_max), b: nombre(pop.naissances_h, 1) }),
+      ok: pop.productivite >= 0.999,
+      vers: cheminComposantCapitale('residence'),
+    });
+    return liste;
+  });
   const infrasAtelier = $derived(ouvert ? infras.filter((f) => f.ateliers.includes(ouvert.id)) : []);
   const nomBastion = (i: number | null | undefined) => (i === null || i === undefined ? '' : (bastions()[i]?.nom ?? `${i + 1}`));
   function lieuEnvoi(lieu: string): string {
@@ -266,7 +344,8 @@
   <div class="voile"></div>
   <div class="defile">
     <div class="place-visio" aria-hidden="true"></div>
-    <div class="barre-cadre">
+    <!-- D1193 : la barre des bâtiments sur leurs pages ; le résumé les montre en lignes, comme un Superviseur. -->
+    {#if ouvert !== null}<div class="barre-cadre">
       <nav class="barre-noms" aria-label={t.batiments}>
         {#each groupes as groupe, g (g)}
           <div class="fam-noms" role="group" aria-label={t.familles[g]} title={t.familles[g]} style:--n={groupe.length}>
@@ -279,14 +358,14 @@
           </div>
         {/each}
       </nav>
-    </div>
+    </div>{/if}
 
     <div class="contenu">
       {#if ouvert === null}
         <header class="tete-base">
           <p class="sur">{remplir(t.sur, { planete: planetes[jeu.planete] ?? jeu.planete })}</p>
           <h2>{t.titre}</h2>
-          <p class="etat-base">{remplir(t.sous, { n: niveauCapitale, b: COMPOSANTS.length })}</p>
+          <p class="etat-base">{remplir(t.sous, { n: niveauCapitale, b: lignesInfra.length + (lignesProduction.length || COMPOSANTS.length - 4) })}</p>
         </header>
         <nav class="onglets-cap" aria-label={t.onglets_aide}>
           <Lien vers={CHEMIN_CAPITALE} classe="onglet">{t.onglets.services}</Lien>
@@ -342,6 +421,14 @@
                 <ResumeStructure sorte="capitale" niveau={niveauCapitale} cible="capitale" />
               </section>
             </div>
+          </div>
+          <div class="lignes-bat">
+            <LignesBatiments titre={tb.titre} lignes={lignesInfra} voir={tb.voir}>
+              {#snippet apres(lid)}
+                {#if lid === 'chantier'}<ReparerAvecFlotte {vue} cible="capitale" point={jeu.catalogue!.carte.capitale as [number, number]} abimee={etatCapitale < 99.95} />{/if}
+              {/snippet}
+            </LignesBatiments>
+            <LignesBatiments titre={t.production} lignes={lignesProduction} voir={tb.voir} />
           </div>
         {/if}
       {:else}
@@ -1069,5 +1156,11 @@
   }
   .lecture {
     margin-top: 2px;
+  }
+  .lignes-bat {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-top: 18px;
   }
 </style>
