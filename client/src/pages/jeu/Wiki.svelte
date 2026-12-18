@@ -1488,7 +1488,7 @@
       charger), les effectifs et le pouvoir du bâtiment. Bastion :
       <b>Dépôt</b> (capacité en carburant et plaques), <b>Enceinte</b> (stockage des munitions, {c.front.garnison.emplacements_par_niveau}
       emplacements de tourelles de plus par projet), <b>Générateur</b> (remise en état du bastion ravitaillé), <b>Commandement</b>
-      (opérateurs ; le renfort des colons suit leur nombre), <b>Caserne</b> (Prédaciens ; ils retiennent la pression de la couvée).
+      (opérateurs ; le renfort des colons suit leur nombre), <b>Caserne</b> (Prédaciens ; ils retiennent la pression de la couvée). <b>Gestion</b> (D1198) : un bastion est en <b>automatique</b> tant que personne ne s’en charge (ce que la Capitale envoie, tourelles, robots ouvriers, escouades, s’installe à l’arrivée). Un compte admin (ou le Gouvernement, par ses ordres) peut le <b>prendre en charge</b> comme un joueur : ce qui arrive reste alors au Dépôt, et il installe ou retire lui-même les tourelles (Enceinte), les robots ouvriers (Chantier) et les escouades (Caserne). Sans geste pendant {nombre(c.front.gestion_abandon_h)} h, le bastion repasse en automatique et ce que garde son Dépôt s’installe.
       Superviseur (D1193) : <b>Gare de transit</b> (ses lignes : autant de trains qui roulent en même temps vers les autres
       Superviseurs), <b>Dépôt</b> (les lots en attente d’être livrés qu’il peut garder, et ses réserves), <b>Enceinte</b> (ses
       tourelles et son radar, qui repère l’exotique d’ailleurs, D601), son <b>Chantier</b> et ses trois modules : la <b>Douane</b> (elle prélève les frais

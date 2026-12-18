@@ -42,6 +42,7 @@ Un ordre dure 1 jour sans durée donnée, 3 jours au plus. Sans ordre, les règl
 |---|---|---|
 | `priorites` | les bastions que la Capitale sert d'abord quand elle manque, **après** le secteur voté par le Parlement | 5 rangs au plus |
 | `bulletin` | un message au Canal Radio de la planète (source « Gouvernement ») | 400 caractères, un par heure au plus |
+| `bastions` | G8 (D1198) : des gestes sur les bastions, les mêmes qu'un compte admin : `{ "bastion": 1, "geste": { "geste": "retirer_tourelles", "nombre": 2 } }`. Gestes : `poser_tourelles` / `retirer_tourelles` (Dépôt ↔ Enceinte), `affecter_robots` / `retirer_robots` (Dépôt ↔ Chantier), `affecter_escouades` / `retirer_escouades` (Dépôt ↔ Caserne), `prendre_en_charge`, `rendre_automatique`. Faits une fois, quand l'ordre est posé ; le bastion est alors géré par « gouvernement » (ce qui arrive reste au Dépôt) jusqu'à 48 h sans geste, puis repasse en automatique. Un geste impossible devient une correction. | 20 gestes par ordre |
 
 **Les lois du Parlement** sont votées par les colons. Le rapport du Gouvernement les donne sur la ligne « Lois du Parlement » :
 

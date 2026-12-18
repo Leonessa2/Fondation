@@ -379,7 +379,7 @@
         {:else if lieu.vue === 'rapport'}
           <Rapport {vue} instant={lieu.instant} />
         {:else if lieu.vue === 'bastion'}
-          <Bastion {vue} numero={lieu.numero} />
+          <Bastion {vue} numero={lieu.numero} admin={moi.admin} />
         {:else if lieu.vue === 'superviseur'}
           <Superviseur {vue} numero={lieu.numero} />
         {:else if (lieu.vue === 'couvee' || lieu.vue === 'marchenoir' || (lieu.vue === 'reseau' && lieu.sorte === 'couvees')) && !moi.admin}

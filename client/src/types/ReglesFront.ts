@@ -46,6 +46,10 @@ munitions_tourelle_kg: number, chute_pct: number, nettoyage_civisme: number, rec
  */
 subvention_pct: number, 
 /**
+ * D1198 : sans geste de son gérant depuis tant d'heures, un bastion repasse en automatique.
+ */
+gestion_abandon_h: number, 
+/**
  * D890 : la garnison d'un bastion (ce qu'on voit sur sa page) : l'Enceinte et ses tourelles, le
  * Commandement et ses opérateurs, la Caserne et ses Prédaciens.
  */

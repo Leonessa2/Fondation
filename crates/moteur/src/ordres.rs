@@ -18,6 +18,8 @@ pub const DUREE_DEFAUT_S: i64 = 86_400;
 pub const FACTEUR_MAX: f64 = 2.0;
 /// Le Gouvernement nomme au plus tant de bastions prioritaires.
 pub const PRIORITES_MAX: usize = 5;
+/// G8 (D1198) : les gestes sur les bastions d'un même ordre, au plus.
+pub const GESTES_MAX: usize = 20;
 /// Un bulletin du Gouvernement fait au plus tant de caractères.
 pub const BULLETIN_MAX: usize = 400;
 /// Le motif d'un ordre (gardé pour le relire, jamais montré aux colons).
@@ -68,8 +70,21 @@ pub struct OrdresGouvernement {
     /// G7 : un bulletin au Canal Radio de la planète (400 caractères au plus), publié une fois.
     #[serde(default)]
     pub bulletin: Option<String>,
+    /// G8 (D1198, Jonathan : « l'Esprit terran et zerg se serviront de tout ce système ») : des gestes sur les bastions,
+    /// les mêmes qu'un compte admin (au plus 20), faits une fois quand l'ordre est posé, sous le nom « gouvernement ».
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<GesteOrdre>>", optional)]
+    pub bastions: Vec<GesteOrdre>,
     #[serde(default)]
     pub motif: String,
+}
+
+/// G8 (D1198) : un geste du Gouvernement sur un bastion.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct GesteOrdre {
+    pub bastion: usize,
+    pub geste: crate::front::GesteBastion,
 }
 
 /// Le camp d'un ordre.
@@ -150,9 +165,23 @@ pub fn borner_gouvernement(
         }
         (!propre.is_empty()).then_some(propre)
     });
+    let mut bastions = Vec::new();
+    for g in &o.bastions {
+        if g.bastion >= d.carte.bastions.len() {
+            corrections.push(format!("bastions : le bastion {} n'existe pas", g.bastion));
+        } else if bastions.len() >= GESTES_MAX {
+            corrections.push(format!(
+                "bastions : {GESTES_MAX} gestes au plus, les suivants sont ignorés"
+            ));
+            break;
+        } else {
+            bastions.push(g.clone());
+        }
+    }
     let r = OrdresGouvernement {
         priorites,
         bulletin,
+        bastions,
         motif: texte_borne(&o.motif, MOTIF_MAX),
     };
     (r, corrections)
@@ -228,15 +257,27 @@ mod tests {
             &OrdresGouvernement {
                 priorites: vec![3, 3, 1, 9_999, 2, 4, 5, 6],
                 bulletin: Some("x".repeat(500)),
+                bastions: vec![
+                    GesteOrdre {
+                        bastion: 0,
+                        geste: crate::front::GesteBastion::RetirerTourelles { nombre: 1 },
+                    },
+                    GesteOrdre {
+                        bastion: 9_999,
+                        geste: crate::front::GesteBastion::PrendreEnCharge,
+                    },
+                ],
                 motif: String::new(),
             },
         );
         assert_eq!(o.priorites, vec![3, 1, 2, 4, 5]);
+        // G8 : le bastion qui n'existe pas est écarté.
+        assert_eq!(o.bastions.len(), 1);
         assert_eq!(
             o.bulletin.as_ref().map(|b| b.chars().count()),
             Some(BULLETIN_MAX)
         );
-        assert_eq!(c.len(), 4, "{c:?}");
+        assert_eq!(c.len(), 5, "{c:?}");
         assert_eq!(duree(None), DUREE_DEFAUT_S);
         assert_eq!(duree(Some(10 * 86_400)), DUREE_MAX_S);
     }

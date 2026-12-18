@@ -6,7 +6,7 @@
   // Les commandes ouvertes, les réserves d'Alliance, les tourelles et le front sur 3 jours viendront ensuite.
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
-  import { heure, jeu, nomObjet, resumeStructure } from '../../lib/base.svelte';
+  import { gererBastion, heure, jeu, nomObjet, resumeStructure } from '../../lib/base.svelte';
   import ResumeCombat from './ResumeCombat.svelte';
   import { coordonnees } from '../../lib/carte';
   import { niveauCouvee, repousse, santeRuche } from '../../lib/combat.svelte';
@@ -44,6 +44,7 @@
   import Lien from '../../lib/Lien.svelte';
   import textes from '../../textes/fr.json';
   import type { FrontBastion } from '../../types/FrontBastion';
+  import type { GesteBastion } from '../../types/GesteBastion';
   import type { VueBase } from '../../types/VueBase';
   import { nomStructure } from '../../lib/villes';
   import imageBastion from '../../images/front_bastion.jpg';
@@ -51,7 +52,7 @@
   import ZoneStockage from './ZoneStockage.svelte';
   import { numeroCouvee } from '../../lib/couvees';
 
-  let { vue, numero }: { vue: VueBase; numero: number } = $props();
+  let { vue, numero, admin = false }: { vue: VueBase; numero: number; admin?: boolean } = $props();
 
   const t = textes.jeu.front;
   const tv = textes.jeu.vehicule;
@@ -78,6 +79,14 @@
     return () => clearInterval(minuteur);
   });
   const b = $derived(etatBastion(vue, numero, instant));
+  // D1198 (Jonathan, 18/12) : un compte admin gère le bastion comme un joueur qui en aurait la charge ; personne ne
+  // s'en charge : l'automatique (ce qui arrive s'installe).
+  const tg = textes.jeu.gestion_etat;
+  const gestion = $derived(b.gestion ?? {});
+  const gere = $derived(gestion.gerant != null && gestion.gere_le != null && vue.maintenant - gestion.gere_le < r.gestion_abandon_h * 3600);
+  function geste(g: GesteBastion, message: string) {
+    void gererBastion(numero, g, message);
+  }
   const statut = $derived(statutBastion(vue, numero, b));
   const couleur = $derived(COULEURS_FRONT[statut]);
   const ravit = $derived(ravitaillement(b, numero));
@@ -250,6 +259,20 @@
     <section class="equipements">
       <!-- D937 : ses bâtiments ont le niveau de sa région. -->
       <h3>{t.composants} · {nomRegion(region)}</h3>
+      <!-- D1198 : qui le gère ; un compte admin le prend en charge ou le rend à l'automatique. -->
+      <div class="gestion" class:geree={gere}>
+        <span>
+          <b>{gere ? remplir(tg.gere_par, { nom: gestion.gerant ?? '' }) : tg.automatique}</b>
+          <small>{gere ? tg.gere_texte : tg.automatique_texte}</small>
+        </span>
+        {#if admin && b.tombe_le == null}
+          {#if gere}
+            <button class="btn sm ghost" disabled={jeu.occupe} onclick={() => geste({ geste: 'rendre_automatique' }, tg.rendu)}>{tg.rendre}</button>
+          {:else}
+            <button class="btn sm" disabled={jeu.occupe} onclick={() => geste({ geste: 'prendre_en_charge' }, tg.pris)}>{tg.prendre}</button>
+          {/if}
+        {/if}
+      </div>
       {#each composants as c (c.id)}
         <article class:absent={!c.ok}>
           <span class="vue"><img src={c.image} alt="" /></span>
@@ -261,10 +284,28 @@
             {#if c.chantier}<span class="pouvoir">{pouvoir(c.chantier)}</span>{/if}
             {#each c.apports as a (a.texte)}<span class:ok={a.ok === true} class:wa={a.ok === false}>{a.texte}</span>{/each}
             {#if c.id === 'chantier' && b.tombe_le == null}<ReparerAvecFlotte {vue} cible={`bastion:${numero}`} point={fiche?.point ?? null} abimee={b.etat_pct < 99.95} />{/if}
+            {#if admin && b.tombe_le == null && (c.id === 'enceinte' || c.id === 'chantier' || c.id === 'caserne')}
+              {@const g = c.id === 'enceinte' ? (['poser_tourelles', 'retirer_tourelles'] as const) : c.id === 'chantier' ? (['affecter_robots', 'retirer_robots'] as const) : (['affecter_escouades', 'retirer_escouades'] as const)}
+              {@const auDepot = c.id === 'enceinte' ? (gestion.reserve_tourelles ?? 0) : c.id === 'chantier' ? (gestion.reserve_robots ?? 0) : (gestion.reserve_escouades ?? 0)}
+              {@const enPlace = c.id === 'enceinte' ? posees : c.id === 'chantier' ? robotsBastion(b) : Math.max(0, r.escouades - (b.escouades_perdues ?? 0))}
+              <span class="gerer">
+                <button class="btn sm ghost" disabled={jeu.occupe || enPlace < 1} onclick={() => geste({ geste: g[1], nombre: 1 }, tg.au_depot)}>{tg.vers_depot}</button>
+                <button class="btn sm" disabled={jeu.occupe || auDepot < 1} onclick={() => geste({ geste: g[0], nombre: 1 }, tg.installe)}>{tg.depuis_depot}</button>
+              </span>
+            {/if}
           </div>
           <div class="stock">
             {#if c.id === 'depot'}
               <ZoneStockage contenu={contenuDepot} charge={chargeDepot} capacite={capaciteDepot} aide={`${t.carburant}, ${t.plaques}`} />
+              <!-- D1198 : ce que garde son Dépôt sans l'avoir installé. -->
+              {#if (gestion.reserve_tourelles ?? 0) + (gestion.reserve_robots ?? 0) + (gestion.reserve_escouades ?? 0) > 0}
+                <p class="reserve">
+                  {tg.reserve}
+                  {#if (gestion.reserve_tourelles ?? 0) > 0}<span>{remplir(tg.r_tourelles, { n: nombre(gestion.reserve_tourelles ?? 0) })}</span>{/if}
+                  {#if (gestion.reserve_robots ?? 0) > 0}<span>{remplir(tg.r_robots, { n: nombre(gestion.reserve_robots ?? 0) })}</span>{/if}
+                  {#if (gestion.reserve_escouades ?? 0) > 0}<span>{remplir(tg.r_escouades, { n: nombre(gestion.reserve_escouades ?? 0) })}</span>{/if}
+                </p>
+              {/if}
             {:else if c.id === 'enceinte'}
               <!-- D890 : comme le Périmètre d'une base : les emplacements de tourelles, puis le stockage des munitions. -->
               <div class="cases" class:tombe={b.tombe_le != null}>
@@ -800,5 +841,48 @@
     letter-spacing: 0.14em;
     text-transform: uppercase;
     cursor: pointer;
+  }
+  /* D1198 : la gestion du bastion. */
+  .gestion {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    border: 1px solid rgba(120, 190, 255, 0.16);
+    background: rgba(4, 10, 22, 0.6);
+  }
+  .gestion.geree {
+    border-color: #ffb347;
+  }
+  .gestion span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .gestion b {
+    font: 700 13px var(--titre);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #e8f3ff;
+  }
+  .gestion small {
+    font-size: 12px;
+    color: #8fb0d3;
+  }
+  .gerer {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+  .reserve {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    margin-top: 6px;
+    font-size: 12px;
+    color: #ffb347;
   }
 </style>

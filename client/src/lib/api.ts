@@ -56,6 +56,8 @@ import type { ClassementsCapitale } from '../types/ClassementsCapitale';
 import type { TchatPlanete } from '../types/TchatPlanete';
 import type { Chantiers } from '../types/Chantiers';
 import type { FrontBastion } from '../types/FrontBastion';
+import type { EtatBastion } from '../types/EtatBastion';
+import type { GesteBastion } from '../types/GesteBastion';
 import type { Production } from '../types/Production';
 import type { Recyclage } from '../types/Recyclage';
 import type { Session } from '../types/Session';
@@ -190,6 +192,8 @@ export const api = {
   chantiers: () => appel<Chantiers>('GET', '/chantiers'),
   /** Les colons et les convois de chaque bastion du front (D861). */
   front: () => appel<FrontBastion[]>('GET', '/front'),
+  /** D1198 : un geste d'un compte admin sur un bastion de sa planète. */
+  gererBastion: (rang: number, geste: GesteBastion) => appel<EtatBastion>('POST', `/etat/bastions/${rang}`, geste),
   /** Les usines de la Capitale et le partage de leur production (D864). */
   usines: () => appel<Production>('GET', '/capitale/usines'),
   /** D1167 : le Chantier de chaque structure d'État d'une planète (robots, plaques, vitesses). */

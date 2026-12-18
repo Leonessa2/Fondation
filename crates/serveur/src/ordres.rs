@@ -216,6 +216,24 @@ pub async fn poser(
                     }
                 }
             }
+            // G8 (D1198) : ses gestes sur les bastions, comme ceux d'un compte admin, une fois.
+            for g in &o.bastions {
+                if let Err(e) = crate::gestion_etat::appliquer_geste(
+                    &mut transaction,
+                    &planete,
+                    g.bastion,
+                    &g.geste,
+                    "gouvernement",
+                    instant,
+                )
+                .await
+                {
+                    c.push(format!(
+                        "bastions : geste refusé sur le bastion {} ({e})",
+                        g.bastion
+                    ));
+                }
+            }
             (serde_json::to_value(o).unwrap_or_default(), c)
         }
     };

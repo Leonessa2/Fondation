@@ -1,0 +1,144 @@
+//! D1198 (Jonathan, 18/12 : « en tant que compte admin je dois pouvoir gérer les items dans les Superviseurs, bastions,
+//! Métropoles, Capitale, couvées, infrastructures… comme si un joueur était en charge de ces bâtiments, avec un
+//! fonctionnement automatique si personne ne s'en charge ; et l'Esprit terran et zerg se serviront de ce système ») :
+//! les gestes d'un compte admin sur les structures d'État. D'abord les bastions.
+
+use axum::extract::{Path, State};
+use axum::Json;
+use moteur::donnees::donnees_de;
+use moteur::front::{EtatBastion, GesteBastion, GestionBastion};
+
+use crate::bases::{maintenant_ms, Horloge};
+use crate::comptes::Connecte;
+use crate::erreurs::{ErreurApi, Resultat};
+use crate::etat::Etat;
+
+/// Vrai si ce compte gère les structures d'État (`COMPTES_ADMIN`).
+pub(crate) fn gestionnaire(etat: &Etat, connecte: &Connecte) -> bool {
+    etat.config
+        .comptes_admin
+        .contains(&connecte.email.to_lowercase())
+}
+
+/// Applique un geste à un bastion de la planète, sous le nom `gerant`, et l'enregistre. Rend son nouvel état (les
+/// champs de sa garnison et de son Dépôt ; le reste tel qu'enregistré).
+pub(crate) async fn appliquer_geste(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    rang: usize,
+    geste: &GesteBastion,
+    gerant: &str,
+    instant: i64,
+) -> Resultat<EtatBastion> {
+    let d = donnees_de(planete);
+    if rang >= d.carte.bastions.len() {
+        return Err(ErreurApi::Introuvable);
+    }
+    let niveaux = crate::front::niveaux_chantiers(&mut *connexion, planete).await?;
+    let regles = moteur::batiments_etat::regles_front(d, &niveaux);
+    let r = regles.bastion(rang);
+    type Ligne = (
+        f64,
+        f64,
+        f64,
+        f64,
+        i64,
+        Option<i64>,
+        Option<i64>,
+        f64,
+        f64,
+        Option<f64>,
+        Option<i32>,
+        String,
+    );
+    let ligne: Option<Ligne> = sqlx::query_as(
+        "select munitions_kg, carburant_kg, plaques, etat_pct, maj_le, tombe_le, nettoye_le, escouades_perdues, \
+         combats_escouades, tourelles, robots, gestion::text from bastions where planete = $1 and bastion = $2 \
+         for update",
+    )
+    .bind(planete)
+    .bind(i32::try_from(rang).unwrap_or(i32::MAX))
+    .fetch_optional(&mut *connexion)
+    .await?;
+    let Some((
+        munitions_kg,
+        carburant_kg,
+        plaques,
+        etat_pct,
+        maj_le,
+        tombe_le,
+        nettoye_le,
+        escouades_perdues,
+        combats_escouades,
+        tourelles,
+        robots,
+        gestion,
+    )) = ligne
+    else {
+        return Err(ErreurApi::Introuvable);
+    };
+    let mut b = EtatBastion::neuf(r, maj_le);
+    b.munitions_kg = munitions_kg;
+    b.carburant_kg = carburant_kg;
+    b.plaques = plaques;
+    b.etat_pct = etat_pct;
+    b.tombe_le = tombe_le;
+    b.nettoye_le = nettoye_le;
+    b.escouades_perdues = escouades_perdues;
+    b.combats_escouades = combats_escouades;
+    b.tourelles = tourelles.unwrap_or(if tombe_le.is_some() {
+        0.0
+    } else {
+        f64::from(r.garnison.emplacements)
+    });
+    b.robots = robots.and_then(|n| u32::try_from(n).ok());
+    b.gestion = serde_json::from_str::<GestionBastion>(&gestion).unwrap_or_default();
+    let robots_max = d.capitale.ateliers_capitale.constructeur.robots_max;
+    b.gerer(r, geste, gerant, robots_max, instant)
+        .map_err(|refus| ErreurApi::Regle(refus.code()))?;
+    sqlx::query(
+        "update bastions set escouades_perdues = $3, combats_escouades = $4, tourelles = $5, robots = $6, \
+         gestion = $7::jsonb where planete = $1 and bastion = $2",
+    )
+    .bind(planete)
+    .bind(i32::try_from(rang).unwrap_or(i32::MAX))
+    .bind(b.escouades_perdues)
+    .bind(b.combats_escouades)
+    .bind(b.tourelles)
+    .bind(b.robots.and_then(|n| i32::try_from(n).ok()))
+    .bind(serde_json::to_string(&b.gestion).map_err(|_| ErreurApi::Interne)?)
+    .execute(&mut *connexion)
+    .await?;
+    Ok(b)
+}
+
+/// `POST /api/etat/bastions/{rang}` — un geste d'un compte admin sur un bastion de sa planète (D1198).
+pub async fn gerer_bastion(
+    State(etat): State<Etat>,
+    connecte: Connecte,
+    Path(rang): Path<usize>,
+    Json(geste): Json<GesteBastion>,
+) -> Resultat<Json<EtatBastion>> {
+    if !gestionnaire(&etat, &connecte) {
+        return Err(ErreurApi::Introuvable);
+    }
+    let mut transaction = etat.base.begin().await?;
+    type Ligne = (String, String, i64, i16, i64);
+    let (planete, pseudo, decalage_s, vitesse, vitesse_depuis): Ligne = sqlx::query_as(
+        "select b.planete, c.pseudo, b.decalage_s, b.vitesse, b.vitesse_depuis from bases b \
+         join comptes c on c.id = b.compte_id where b.compte_id = $1",
+    )
+    .bind(connecte.compte_id)
+    .fetch_optional(&mut *transaction)
+    .await?
+    .ok_or(ErreurApi::Introuvable)?;
+    let instant = Horloge {
+        decalage_s,
+        vitesse,
+        vitesse_depuis,
+    }
+    .heure(maintenant_ms());
+    let b = appliquer_geste(&mut transaction, &planete, rang, &geste, &pseudo, instant).await?;
+    transaction.commit().await?;
+    Ok(Json(b))
+}

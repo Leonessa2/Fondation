@@ -8183,3 +8183,135 @@ async fn l_horloge_fait_avancer_les_planetes_sans_colon(base: PgPool) {
             .unwrap();
     assert_eq!(ailleurs, 0);
 }
+
+/// D1198 : un compte admin gère un bastion de sa planète (retirer des tourelles au Dépôt, les reposer, le rendre à
+/// l'automatique) ; un autre colon ne le peut pas ; les bastions suivants gardent le Dépôt et le gérant.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_compte_admin_gere_un_bastion(base: PgPool) {
+    let mut config = Config::pour_tests();
+    config.comptes_admin = vec!["helia@exemple.fr".into()];
+    let banc = banc_avec(base.clone(), config);
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let varek = banc.joueur_confirme("varek@exemple.fr", "Varek", MDP).await;
+    for cookie in [&helia, &varek] {
+        let lue = banc
+            .appel(Method::GET, "/api/base", None, Some(cookie))
+            .await;
+        assert_eq!(lue.statut, StatusCode::OK);
+    }
+    let geste = |cookie: String, corps: Value| {
+        let banc = &banc;
+        async move {
+            banc.appel(
+                Method::POST,
+                "/api/etat/bastions/0",
+                Some(corps),
+                Some(&cookie),
+            )
+            .await
+        }
+    };
+    let interdit = geste(
+        varek.clone(),
+        json!({ "geste": "retirer_tourelles", "nombre": 2 }),
+    )
+    .await;
+    assert_eq!(interdit.statut, StatusCode::NOT_FOUND);
+    let avant: f64 = sqlx::query_scalar(
+        "select tourelles from bastions where planete = 'teide' and bastion = 0",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    let retire = geste(
+        helia.clone(),
+        json!({ "geste": "retirer_tourelles", "nombre": 2 }),
+    )
+    .await;
+    assert_eq!(retire.statut, StatusCode::OK, "{:?}", retire.corps);
+    assert_eq!(retire.corps["gestion"]["reserve_tourelles"], json!(2.0));
+    assert_eq!(retire.corps["gestion"]["gerant"], json!("Helia"));
+    let trop = geste(
+        helia.clone(),
+        json!({ "geste": "poser_tourelles", "nombre": 5 }),
+    )
+    .await;
+    assert_eq!(trop.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    // Le passage suivant du front garde le Dépôt (géré à la main).
+    let lue = banc
+        .appel(Method::GET, "/api/base", None, Some(&varek))
+        .await;
+    assert_eq!(lue.statut, StatusCode::OK);
+    let (tourelles, gestion): (f64, String) = sqlx::query_as(
+        "select tourelles, gestion::text from bastions where planete = 'teide' and bastion = 0",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert_eq!(tourelles, avant - 2.0);
+    assert!(gestion.contains("Helia"), "{gestion}");
+    // Rendu à l'automatique : les tourelles reviennent dans l'Enceinte.
+    let rendu = geste(helia.clone(), json!({ "geste": "rendre_automatique" })).await;
+    assert_eq!(rendu.statut, StatusCode::OK, "{:?}", rendu.corps);
+    let tourelles: f64 = sqlx::query_scalar(
+        "select tourelles from bastions where planete = 'teide' and bastion = 0",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert_eq!(tourelles, avant);
+}
+
+/// D1198 (G8) : les ordres du Gouvernement font les mêmes gestes qu'un compte admin sur les bastions, sous le nom
+/// « gouvernement » ; un geste impossible devient une correction.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn le_gouvernement_gere_les_bastions_par_ses_ordres(base: PgPool) {
+    let mut config = Config::pour_tests();
+    config.rapports_cle = Some("une-cle-de-rapports-assez-longue".into());
+    let banc = banc_avec(base.clone(), config);
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let lue = banc
+        .appel(Method::GET, "/api/base", None, Some(&helia))
+        .await;
+    assert_eq!(lue.statut, StatusCode::OK);
+    let avant: f64 = sqlx::query_scalar(
+        "select tourelles from bastions where planete = 'teide' and bastion = 1",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    let ordre = json!({
+        "camp": "gouvernement",
+        "ordres": {
+            "bastions": [
+                { "bastion": 1, "geste": { "geste": "retirer_tourelles", "nombre": 3 } },
+                { "bastion": 1, "geste": { "geste": "poser_tourelles", "nombre": 50 } }
+            ],
+            "motif": "essai"
+        }
+    });
+    let requete = Request::builder()
+        .method(Method::POST)
+        .uri("/api/ordres/teide")
+        .header("x-cle-rapports", "une-cle-de-rapports-assez-longue")
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(ordre.to_string()))
+        .unwrap();
+    let reponse = banc.app.clone().oneshot(requete).await.unwrap();
+    assert_eq!(reponse.status(), StatusCode::OK);
+    let octets = reponse.into_body().collect().await.unwrap().to_bytes();
+    let pose: Value = serde_json::from_slice(&octets).unwrap();
+    assert_eq!(
+        pose["corrections"].as_array().map(Vec::len),
+        Some(1),
+        "{pose}"
+    );
+    let (tourelles, gestion): (f64, String) = sqlx::query_as(
+        "select tourelles, gestion::text from bastions where planete = 'teide' and bastion = 1",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert_eq!(tourelles, avant - 3.0);
+    assert!(gestion.contains("gouvernement"), "{gestion}");
+}

@@ -100,6 +100,11 @@ acheminement_tx_par_t_ku = 30.0
 # paie que (100 − subvention_pct) % de l'acheminement au dépôt, donc rien ; la Capitale paie le reste au Trésor (après
 # la prime, dans la limite de sa caisse).
 subvention_pct = 100.0
+# D1198 (Jonathan, 18/12 : « comme si un joueur était en charge de ces bâtiments… avec un fonctionnement automatique si
+# personne ne s'en charge ») : un compte admin (ou un ordre du Gouvernement) prend un bastion en charge ; ce qui arrive
+# de la Capitale reste alors dans son Dépôt et il l'installe lui-même. Sans geste depuis gestion_abandon_h, le bastion
+# repasse en automatique (tout s'installe à l'arrivée). PROVISOIRE (Q-K299).
+gestion_abandon_h = 48.0
 
 # D890 (Jonathan, 10/12) : la garnison d'un bastion. L'Enceinte fonctionne comme le Périmètre d'une base : des
 # emplacements de tourelles et un stockage de munitions (le dépôt). « Le commandement tu mets 50 opérateurs », « un

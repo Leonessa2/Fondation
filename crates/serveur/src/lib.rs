@@ -20,6 +20,7 @@ pub mod essaims;
 pub mod etat;
 pub mod fret;
 pub mod front;
+pub mod gestion_etat;
 pub mod hordes;
 pub mod infrastructures;
 pub mod lignes;
@@ -225,6 +226,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/abandonnee/reinstaller", post(abandon::reinstaller))
         .route("/chantiers-etat/{planete}", get(chantiers_etat::chantiers))
         .route("/admin", get(admin::panneau).post(admin::commander))
+        .route("/etat/bastions/{rang}", post(gestion_etat::gerer_bastion))
         .merge(jeu)
         .fallback(api_inconnue)
         .layer(DefaultBodyLimit::max(16 * 1024))

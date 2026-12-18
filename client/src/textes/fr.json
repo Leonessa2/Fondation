@@ -6655,6 +6655,24 @@
       },
       "ameliorer": "Chaque bâtiment a le niveau de sa région : 10 au départ, +10 par projet que les colons financent à la Capitale, le même pour tous les Superviseurs de la région."
     },
+    "gestion_etat": {
+      "automatique": "Automatique",
+      "automatique_texte": "Personne ne s’en charge : ce que la Capitale envoie s’installe à l’arrivée.",
+      "gere_par": "Géré par {nom}",
+      "gere_texte": "Ce qui arrive reste au Dépôt : son gérant l’installe. Sans geste pendant 48 h, il repasse en automatique.",
+      "prendre": "Prendre en charge",
+      "pris": "Bastion pris en charge.",
+      "rendre": "Rendre à l’automatique",
+      "rendu": "Bastion rendu à l’automatique.",
+      "vers_depot": "→ Dépôt",
+      "depuis_depot": "Installer depuis le Dépôt",
+      "au_depot": "Retiré au Dépôt.",
+      "installe": "Installé depuis le Dépôt.",
+      "reserve": "Au Dépôt, pas installé :",
+      "r_tourelles": "{n} tourelle(s)",
+      "r_robots": "{n} robot(s) ouvrier(s)",
+      "r_escouades": "{n} escouade(s)"
+    },
     "front": {
       "titre": "Bastion {nom}",
       "source": "Front",

@@ -206,3 +206,5 @@ Les bons chiffres ?
 **Q-K298 · 18/12 · Les structures d'État en Bâtiments-Véhicule (D1197).** Enceinte → tourelles, Caserne → Châssis-Units-Terran, Chantier → robots ouvriers, Dépôt → stock, comme la page Composants d'un véhicule. Ta phrase s'arrête sur « Il faut qu'un humain… » : que voulais-tu dire ? Les bastions ont déjà ces contenus ; les Superviseurs, Métropoles et la Capitale non.
 
 > **Réponse de Jonathan (18/12)** : « en tant que compte admin je dois pouvoir gérer les items dans les Superviseurs / bastions / Métro / Capitale / couvées / infrastructures du gouvernement… imagine ça comme si un joueur était en charge de ces bâtiments, il faut qu’il puisse faire toutes les actions possibles, avec un fonctionnement automatique si personne ne s’en charge. Et l’Esprit terran et zerg se serviront de tout ce système. »
+
+**Q-K299 · 18/12 · Gestion des bastions (D1198).** Un geste prend le bastion en charge ; sans geste pendant 48 h, il repasse en automatique. Ça te va ? Faut-il d'autres gestes (déplacer munitions, carburant ou plaques d'un bastion à l'autre, renvoyer à la Capitale) ?

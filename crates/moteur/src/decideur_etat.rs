@@ -186,9 +186,13 @@ impl EnvoisBastions {
                                 m,
                                 c,
                                 p,
-                                e.place_tourelles(rb),
+                                e.tourelles_manquantes(rb),
                                 e.escouades_manquantes().floor(),
-                                f64::from(a.constructeur.robots_max.saturating_sub(e.robots(rb))),
+                                f64::from(
+                                    a.constructeur
+                                        .robots_max
+                                        .saturating_sub(e.robots(rb) + e.gestion.reserve_robots),
+                                ),
                             )
                         });
                 let en_route = |objet: &str| -> f64 {

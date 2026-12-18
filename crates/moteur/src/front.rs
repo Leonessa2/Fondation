@@ -63,6 +63,9 @@ pub struct ReglesFront {
     /// D1134 puis D1173 : la part de l'acheminement que la Capitale paie (le colon paie le reste au dépôt).
     #[serde(default)]
     pub subvention_pct: f64,
+    /// D1198 : sans geste de son gérant depuis tant d'heures, un bastion repasse en automatique.
+    #[serde(default = "gestion_abandon_h")]
+    pub gestion_abandon_h: f64,
     /// D890 : la garnison d'un bastion (ce qu'on voit sur sa page) : l'Enceinte et ses tourelles, le
     /// Commandement et ses opérateurs, la Caserne et ses Prédaciens.
     pub garnison: GarnisonBastion,
@@ -151,6 +154,72 @@ fn nul(x: &f64) -> bool {
     *x <= EPSILON
 }
 
+fn gestion_abandon_h() -> f64 {
+    48.0
+}
+
+fn zero_u32(n: &u32) -> bool {
+    *n == 0
+}
+
+/// D1198 (Jonathan, 18/12 : « en tant que compte admin je dois pouvoir gérer les items dans les … bastions …, comme si
+/// un joueur était en charge de ces bâtiments … avec un fonctionnement automatique si personne ne s'en charge ») : ce que
+/// garde son Dépôt sans l'avoir installé (tourelles, robots ouvriers, escouades), et qui le gère.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct GestionBastion {
+    /// Les tourelles de garnison au Dépôt, pas posées dans l'Enceinte.
+    #[serde(default, skip_serializing_if = "nul")]
+    #[ts(as = "Option<f64>", optional)]
+    pub reserve_tourelles: f64,
+    /// Les robots ouvriers au Dépôt, pas au Chantier.
+    #[serde(default, skip_serializing_if = "zero_u32")]
+    #[ts(as = "Option<u32>", optional)]
+    pub reserve_robots: u32,
+    /// Les escouades de Prédaciens au Dépôt, pas à la Caserne (elles ne se battent pas).
+    #[serde(default, skip_serializing_if = "nul")]
+    #[ts(as = "Option<f64>", optional)]
+    pub reserve_escouades: f64,
+    /// Qui le gère (un compte admin, ou « gouvernement ») ; personne : l'automatique.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub gerant: Option<String>,
+    /// Son dernier geste.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "number")]
+    pub gere_le: Option<i64>,
+}
+
+impl GestionBastion {
+    /// Rien au Dépôt et personne pour le gérer.
+    pub fn vide(&self) -> bool {
+        *self == GestionBastion::default()
+    }
+}
+
+/// D1198 : un geste de gestion sur un bastion, le même pour un compte admin et pour les ordres du Gouvernement.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(tag = "geste", rename_all = "snake_case")]
+pub enum GesteBastion {
+    /// Du Dépôt à l'Enceinte.
+    PoserTourelles { nombre: u32 },
+    /// De l'Enceinte au Dépôt.
+    RetirerTourelles { nombre: u32 },
+    /// Du Dépôt au Chantier.
+    AffecterRobots { nombre: u32 },
+    /// Du Chantier au Dépôt.
+    RetirerRobots { nombre: u32 },
+    /// Du Dépôt à la Caserne.
+    AffecterEscouades { nombre: u32 },
+    /// De la Caserne au Dépôt.
+    RetirerEscouades { nombre: u32 },
+    /// Le prendre en charge sans rien bouger.
+    PrendreEnCharge,
+    /// Le rendre à l'automatique : tout ce que garde le Dépôt s'installe.
+    RendreAutomatique,
+}
+
 /// L'état d'un bastion, tenu par le serveur pour toute la planète.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -195,6 +264,10 @@ pub struct EtatBastion {
     #[serde(skip)]
     #[ts(skip)]
     pub renfort: Option<RenfortBastion>,
+    /// D1198 : son Dépôt (ce qui n'est pas installé) et son gérant.
+    #[serde(default, skip_serializing_if = "GestionBastion::vide")]
+    #[ts(as = "Option<GestionBastion>", optional)]
+    pub gestion: GestionBastion,
 }
 
 /// D1169 : une flotte de Réparateurs de l'État au travail sur un bastion : ses robots, les plaques de sa soute.
@@ -246,7 +319,150 @@ impl EtatBastion {
             tourelles: f64::from(r.garnison.emplacements),
             robots: None,
             renfort: None,
+            gestion: GestionBastion::default(),
         }
+    }
+
+    /// D1198 : géré à la main (un gérant qui a agi depuis moins de `gestion_abandon_h`) ; sinon, l'automatique.
+    pub fn manuel(&self, r: &ReglesFront, instant: i64) -> bool {
+        let abandon = (r.gestion_abandon_h * 3600.0) as i64;
+        self.gestion.gerant.is_some() && self.gestion.gere_le.is_some_and(|t| instant - t < abandon)
+    }
+
+    /// D1198 : ses escouades à la Caserne.
+    pub fn escouades_presentes(&self, r: &ReglesFront) -> f64 {
+        (r.escouades - self.escouades_perdues).max(0.0)
+    }
+
+    /// D1198 : les tourelles que la Capitale doit encore lui envoyer (ses emplacements libres moins celles du Dépôt).
+    pub fn tourelles_manquantes(&self, r: &ReglesFront) -> f64 {
+        (self.place_tourelles(r) - self.gestion.reserve_tourelles).max(0.0)
+    }
+
+    /// D1198 : des tourelles, escouades et robots arrivés par un lot de la Capitale. En automatique, ils s'installent
+    /// (Enceinte, Caserne, Chantier) ; géré à la main, ils restent au Dépôt.
+    pub fn recevoir_unites(
+        &mut self,
+        r: &ReglesFront,
+        unites: (f64, f64, f64),
+        robots_max: u32,
+        instant: i64,
+    ) {
+        let (tourelles, escouades, robots) = unites;
+        if !self.manuel(r, instant) {
+            self.poser_tourelles(r, tourelles);
+            self.recevoir_escouades(r, escouades);
+            self.ajouter_robots(r, robots, robots_max);
+            return;
+        }
+        if self.tombe_le.is_some() {
+            return;
+        }
+        let g = &mut self.gestion;
+        let place =
+            (f64::from(r.garnison.emplacements) - self.tourelles - g.reserve_tourelles).max(0.0);
+        g.reserve_tourelles += tourelles.min(place).max(0.0);
+        g.reserve_escouades += escouades
+            .min(self.escouades_perdues - g.reserve_escouades)
+            .max(0.0);
+        let n = robots.floor().max(0.0) as u32;
+        let deja = self.robots.unwrap_or(r.chantier.robots_depart) + g.reserve_robots;
+        g.reserve_robots += n.min(robots_max.saturating_sub(deja));
+    }
+
+    /// D1198 : en automatique, ce que garde le Dépôt s'installe.
+    pub fn installer_reserves(&mut self, r: &ReglesFront, robots_max: u32, instant: i64) {
+        if self.manuel(r, instant) || self.tombe_le.is_some() {
+            return;
+        }
+        let g = std::mem::take(&mut self.gestion);
+        self.gestion.gerant = None;
+        self.gestion.gere_le = None;
+        let posees = self.poser_tourelles(r, g.reserve_tourelles);
+        self.gestion.reserve_tourelles = g.reserve_tourelles - posees;
+        let presentes = self.escouades_presentes(r);
+        let entrent = g.reserve_escouades.min(self.escouades_perdues).max(0.0);
+        if entrent > EPSILON {
+            let total = presentes + entrent;
+            if total > EPSILON {
+                self.combats_escouades *= presentes / total;
+            }
+            self.escouades_perdues -= entrent;
+        }
+        self.gestion.reserve_escouades = g.reserve_escouades - entrent;
+        let avant = self.robots(r);
+        let apres = (avant + g.reserve_robots).min(robots_max.max(avant));
+        if apres != avant {
+            self.robots = Some(apres);
+        }
+        self.gestion.reserve_robots = g.reserve_robots - (apres - avant);
+    }
+
+    /// D1198 : un geste de son gérant (un compte admin, ou « gouvernement »). Tout geste le prend en charge, sauf
+    /// `RendreAutomatique`.
+    pub fn gerer(
+        &mut self,
+        r: &ReglesFront,
+        geste: &GesteBastion,
+        gerant: &str,
+        robots_max: u32,
+        instant: i64,
+    ) -> Result<(), Refus> {
+        if self.tombe_le.is_some() {
+            return Err(Refus::DemandeInvalide);
+        }
+        let assez = |dispo: f64, n: u32| {
+            if n == 0 || f64::from(n) > dispo + EPSILON {
+                Err(Refus::QuantiteInvalide)
+            } else {
+                Ok(f64::from(n))
+            }
+        };
+        match geste {
+            GesteBastion::PoserTourelles { nombre } => {
+                let n = assez(
+                    self.gestion.reserve_tourelles.min(self.place_tourelles(r)),
+                    *nombre,
+                )?;
+                self.tourelles += n;
+                self.gestion.reserve_tourelles -= n;
+            }
+            GesteBastion::RetirerTourelles { nombre } => {
+                let n = assez(self.tourelles, *nombre)?;
+                self.tourelles -= n;
+                self.gestion.reserve_tourelles += n;
+            }
+            GesteBastion::AffecterRobots { nombre } => {
+                assez(f64::from(self.gestion.reserve_robots), *nombre)?;
+                self.robots = Some(self.robots(r) + nombre);
+                self.gestion.reserve_robots -= nombre;
+            }
+            GesteBastion::RetirerRobots { nombre } => {
+                assez(f64::from(self.robots(r)), *nombre)?;
+                self.robots = Some(self.robots(r) - nombre);
+                self.gestion.reserve_robots += nombre;
+            }
+            GesteBastion::AffecterEscouades { nombre } => {
+                let n = assez(self.gestion.reserve_escouades, *nombre)?;
+                self.gestion.reserve_escouades -= n;
+                self.escouades_perdues = (self.escouades_perdues - n).max(0.0);
+            }
+            GesteBastion::RetirerEscouades { nombre } => {
+                let n = assez(self.escouades_presentes(r), *nombre)?;
+                self.escouades_perdues += n;
+                self.gestion.reserve_escouades += n;
+            }
+            GesteBastion::PrendreEnCharge => {}
+            GesteBastion::RendreAutomatique => {
+                self.gestion.gerant = None;
+                self.gestion.gere_le = None;
+                self.installer_reserves(r, robots_max, instant);
+                return Ok(());
+            }
+        }
+        self.gestion.gerant = Some(gerant.to_string());
+        self.gestion.gere_le = Some(instant);
+        Ok(())
     }
 
     /// D1167 : les robots ouvriers de son Chantier.
@@ -270,18 +486,23 @@ impl EtatBastion {
         (f64::from(r.garnison.emplacements) - self.tourelles).max(0.0)
     }
 
-    /// D1159 : les escouades qui lui manquent (aucune s'il est tombé).
+    /// D1159 : les escouades qui lui manquent (aucune s'il est tombé). D1198 : celles du Dépôt ne manquent pas.
     pub fn escouades_manquantes(&self) -> f64 {
         if self.tombe_le.is_some() {
             return 0.0;
         }
-        self.escouades_perdues.max(0.0)
+        (self.escouades_perdues - self.gestion.reserve_escouades).max(0.0)
     }
 
     /// D1159 : des escouades arrivées de la Capitale rejoignent son casernement ; rend celles qui y entrent (les autres
     /// repartent, perdues pour lui). Elles arrivent Recrues : son aguerrissement moyen baisse d'autant.
     pub fn recevoir_escouades(&mut self, r: &ReglesFront, nombre: f64) -> f64 {
-        let entrent = nombre.min(self.escouades_manquantes()).max(0.0);
+        let entrent = nombre.min(self.escouades_perdues.max(0.0)).max(0.0);
+        let entrent = if self.tombe_le.is_some() {
+            0.0
+        } else {
+            entrent
+        };
         if entrent > EPSILON {
             let presentes = (r.escouades - self.escouades_perdues).max(0.0);
             let total = presentes + entrent;
@@ -343,6 +564,10 @@ impl EtatBastion {
         self.carburant_kg = 0.0;
         self.plaques = 0.0;
         self.tourelles = 0.0;
+        // D1198 : son Dépôt avec ; son gérant le reste.
+        self.gestion.reserve_tourelles = 0.0;
+        self.gestion.reserve_robots = 0;
+        self.gestion.reserve_escouades = 0.0;
     }
 }
 
@@ -1452,5 +1677,102 @@ mod tests {
             );
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod gestion_des_bastions {
+    use super::*;
+    use crate::donnees::donnees;
+
+    const T: i64 = 1_000_000;
+
+    /// D1198 : un gérant retire des tourelles, des robots et des escouades au Dépôt et les remet ; géré, ce qui arrive
+    /// de la Capitale reste au Dépôt ; rendu à l'automatique (ou abandonné), tout s'installe.
+    #[test]
+    fn un_gerant_installe_et_retire_puis_l_automatique_reprend() {
+        let r = &donnees().front;
+        let mut b = EtatBastion::neuf(r, T);
+        let tourelles = b.tourelles;
+        let robots = b.robots(r);
+        assert!(!b.manuel(r, T));
+        b.gerer(
+            r,
+            &GesteBastion::RetirerTourelles { nombre: 2 },
+            "Jonathan",
+            6,
+            T,
+        )
+        .unwrap();
+        assert_eq!(b.tourelles, tourelles - 2.0);
+        assert_eq!(b.gestion.reserve_tourelles, 2.0);
+        assert!(b.manuel(r, T + 3600));
+        b.gerer(
+            r,
+            &GesteBastion::RetirerRobots { nombre: 1 },
+            "Jonathan",
+            6,
+            T,
+        )
+        .unwrap();
+        assert_eq!(b.robots(r), robots - 1);
+        b.gerer(
+            r,
+            &GesteBastion::RetirerEscouades { nombre: 3 },
+            "Jonathan",
+            6,
+            T,
+        )
+        .unwrap();
+        assert!((b.escouades_presentes(r) - (r.escouades - 3.0)).abs() < 1e-9);
+        // Les escouades du Dépôt ne manquent pas : la Capitale n'en renvoie pas.
+        assert_eq!(b.escouades_manquantes(), 0.0);
+        // Pas plus qu'il n'y en a.
+        assert_eq!(
+            b.gerer(
+                r,
+                &GesteBastion::PoserTourelles { nombre: 3 },
+                "Jonathan",
+                6,
+                T
+            ),
+            Err(Refus::QuantiteInvalide)
+        );
+        b.gerer(
+            r,
+            &GesteBastion::PoserTourelles { nombre: 1 },
+            "Jonathan",
+            6,
+            T,
+        )
+        .unwrap();
+        assert_eq!(b.gestion.reserve_tourelles, 1.0);
+        // Une tourelle perdue au combat ; géré, le lot de la Capitale qui la remplace reste au Dépôt.
+        b.tourelles -= 1.0;
+        b.recevoir_unites(r, (1.0, 0.0, 0.0), 6, T + 60);
+        assert_eq!(b.gestion.reserve_tourelles, 2.0);
+        assert_eq!(b.tourelles, tourelles - 2.0);
+        // Rendu à l'automatique : tout s'installe.
+        b.gerer(r, &GesteBastion::RendreAutomatique, "Jonathan", 6, T + 120)
+            .unwrap();
+        assert!(!b.manuel(r, T + 120));
+        assert_eq!(b.tourelles, tourelles);
+        assert_eq!(b.gestion.reserve_tourelles, 0.0);
+        assert_eq!(b.robots(r), robots);
+        assert!((b.escouades_presentes(r) - r.escouades).abs() < 1e-9);
+        // Abandonné (aucun geste depuis gestion_abandon_h) : l'automatique reprend aussi.
+        b.gerer(
+            r,
+            &GesteBastion::RetirerTourelles { nombre: 1 },
+            "Jonathan",
+            6,
+            T,
+        )
+        .unwrap();
+        let plus_tard = T + (r.gestion_abandon_h * 3600.0) as i64 + 1;
+        assert!(!b.manuel(r, plus_tard));
+        b.installer_reserves(r, 6, plus_tard);
+        assert_eq!(b.gestion.reserve_tourelles, 0.0);
+        assert_eq!(b.gestion.gerant, None);
     }
 }

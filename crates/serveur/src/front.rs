@@ -60,6 +60,7 @@ type LigneBastion = (
     f64,
     Option<f64>,
     Option<i32>,
+    String,
 );
 
 /// Les livraisons de la base (D861) : comptées une fois, avec leur prime (dans la limite du Trésor) et leur civisme.
@@ -358,7 +359,7 @@ pub(crate) async fn synchroniser(
     let depots = compter_livraisons(&mut *connexion, planete, compte_id, base).await?;
 
     let lignes: Vec<LigneBastion> = sqlx::query_as(
-        "select bastion, munitions_kg, carburant_kg, plaques, etat_pct, maj_le, tombe_le, nettoye_le, escouades_perdues, combats_escouades, tourelles, robots from bastions \
+        "select bastion, munitions_kg, carburant_kg, plaques, etat_pct, maj_le, tombe_le, nettoye_le, escouades_perdues, combats_escouades, tourelles, robots, gestion::text from bastions \
          where planete = $1 order by bastion for update",
     )
     .bind(planete)
@@ -379,6 +380,7 @@ pub(crate) async fn synchroniser(
         combats_escouades,
         tourelles,
         robots,
+        gestion,
     ) in lignes
     {
         if let Ok(rang) = usize::try_from(rang) {
@@ -405,6 +407,8 @@ pub(crate) async fn synchroniser(
                     // D1167, D1168 : ses robots ouvriers (aucun dit : ceux de départ).
                     robots: robots.and_then(|n: i32| u32::try_from(n).ok()),
                     renfort: None,
+                    // D1198 : son Dépôt et son gérant.
+                    gestion: serde_json::from_str(&gestion).unwrap_or_default(),
                 },
             );
         }
@@ -861,13 +865,12 @@ pub(crate) async fn synchroniser(
             front::recevoir(r.bastion(rang), b, &l);
             if id < 0 {
                 if let Some((t, e, robots)) = unites_arrivees.remove(&(l.bastion as i32, arrivee)) {
-                    b.poser_tourelles(r.bastion(rang), t);
-                    b.recevoir_escouades(r.bastion(rang), e);
-                    // D1168 : ses robots ouvriers, dans son Chantier.
-                    b.ajouter_robots(
+                    // D1168 : ses robots ouvriers, dans son Chantier. D1198 : géré à la main, tout reste au Dépôt.
+                    b.recevoir_unites(
                         r.bastion(rang),
-                        robots,
+                        (t, e, robots),
                         d.capitale.ateliers_capitale.constructeur.robots_max,
+                        arrivee,
                     );
                 }
             }
@@ -1005,11 +1008,19 @@ pub(crate) async fn synchroniser(
         crate::trains_etat::ecrire(&mut *connexion, planete, &res).await?;
     }
 
+    // D1198 : sans gérant (ou abandonné), ce que garde le Dépôt s'installe.
+    for (&rang, b) in &mut bastions {
+        b.installer_reserves(
+            r.bastion(rang),
+            d.capitale.ateliers_capitale.constructeur.robots_max,
+            instant,
+        );
+    }
     for (&rang, b) in &bastions {
         sqlx::query(
             "update bastions set munitions_kg = $3, carburant_kg = $4, plaques = $5, etat_pct = $6, maj_le = $7, \
              tombe_le = $8, nettoye_le = $9, escouades_perdues = $10, combats_escouades = $11, tourelles = $12, \
-             robots = $13 where planete = $1 and bastion = $2",
+             robots = $13, gestion = $14::jsonb where planete = $1 and bastion = $2",
         )
         .bind(planete)
         .bind(i32::try_from(rang).unwrap_or(i32::MAX))
@@ -1024,6 +1035,7 @@ pub(crate) async fn synchroniser(
         .bind(b.combats_escouades)
         .bind(b.tourelles)
         .bind(b.robots.and_then(|n| i32::try_from(n).ok()))
+        .bind(serde_json::to_string(&b.gestion).unwrap_or_else(|_| "{}".into()))
         .execute(&mut *connexion)
         .await?;
         // Un bastion qui vient de tomber : le Canal Radio de la planète l'annonce (PNN).

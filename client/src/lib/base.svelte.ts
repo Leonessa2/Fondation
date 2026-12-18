@@ -9,6 +9,7 @@ import { textesDePlanete } from './planete-textes';
 import type { Action } from '../types/Action';
 import type { CommandeVille } from '../types/CommandeVille';
 import type { DemandeAdmin } from '../types/DemandeAdmin';
+import type { GesteBastion } from '../types/GesteBastion';
 import type { Bilan } from '../types/Bilan';
 import type { Donnees } from '../types/Donnees';
 import type { EtatBase } from '../types/EtatBase';
@@ -392,6 +393,25 @@ export async function reinstaller(emplacement: number): Promise<boolean> {
   jeu.occupe = true;
   try {
     recevoir(await api.reinstaller({ emplacement }));
+    return true;
+  } catch (erreur) {
+    const refus: Record<string, string> = textes.jeu.refus;
+    const code = erreur instanceof ErreurApi ? erreur.code : '';
+    annoncer({ genre: 'erreur', texte: refus[code] ?? texteErreur(erreur) });
+    return false;
+  } finally {
+    jeu.occupe = false;
+  }
+}
+
+/** D1198 : un geste d'un compte admin sur un bastion, puis la base relue (le bastion avec). */
+export async function gererBastion(rang: number, geste: GesteBastion, message: string): Promise<boolean> {
+  if (jeu.occupe) return false;
+  jeu.occupe = true;
+  try {
+    await api.gererBastion(rang, geste);
+    recevoir(await api.base());
+    annoncer({ genre: 'succes', texte: message });
     return true;
   } catch (erreur) {
     const refus: Record<string, string> = textes.jeu.refus;
