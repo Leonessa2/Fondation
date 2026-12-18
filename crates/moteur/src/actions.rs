@@ -209,6 +209,12 @@ pub enum Action {
         objet: String,
         quantite: f64,
     },
+    /// D1197 : donner un nom à un véhicule d'une flotte (vide : il reprend celui de son modèle).
+    RenommerVaisseau {
+        flotte: usize,
+        position: usize,
+        nom: String,
+    },
     /// Décharger la soute à la base. D976 : hors prise en main, les liquides restent au Réservoir.
     Decharger {
         flotte: usize,
@@ -883,6 +889,8 @@ pub enum Refus {
     StockagePlein,
     EnergieInsuffisante,
     TropLourd,
+    /// D1197 : la soute est surchargée : la flotte ne bouge plus tant qu'on ne l'a pas allégée.
+    Surchargee,
     /// D978 : il faut le Packageur posé au Chantier pour emballer un colis.
     PackageurRequis,
     SourceFermee,
@@ -1113,6 +1121,9 @@ pub fn peut_ameliorer(
     }
     Ok(cout)
 }
+
+/// D1197 : la longueur maximale du nom d'un véhicule.
+pub const NOM_VAISSEAU_MAX: usize = 24;
 
 /// L'objet carburant (D671).
 const CARBURANT: &str = "carburant";
@@ -2481,7 +2492,16 @@ fn appliquer(
             prendre(etat, objet, *quantite)?;
             let choisie = &mut etat.flottes[*flotte];
             *choisie.soute.entry(objet.clone()).or_insert(0.0) += quantite;
-            choisie.debordee(d)?;
+            // D1197 : la soute se surcharge (la flotte ne bouge plus), jusqu'à une limite ; le Réservoir, jamais.
+            if choisie.liquides_kg(d) > choisie.reservoir_max_kg(d) + 1e-6 {
+                return Err(Refus::ReservoirPlein);
+            }
+            let limite =
+                choisie.soute_max_kg(d) * (1.0 + d.flottes.regles.surcharge_soute_pct / 100.0);
+            if choisie.fret_kg(d) > limite + 1e-6 {
+                return Err(Refus::SoutePleine);
+            }
+            choisie.surchargee = choisie.fret_kg(d) > choisie.soute_max_kg(d) + 1e-6;
             if etat.tutoriel == TUTO_CHARGER_PIECES
                 && !pieces_du_buggy(d)
                     .iter()
@@ -3464,6 +3484,24 @@ fn appliquer(
                 etat.ranger(d, &objet, quantite);
             }
             verifier_entrepot(d, etat)?;
+            Ok(())
+        }
+        Action::RenommerVaisseau {
+            flotte,
+            position,
+            nom,
+        } => {
+            let nom: String = nom.chars().filter(|c| !c.is_control()).collect();
+            let nom = nom.trim();
+            if nom.chars().count() > NOM_VAISSEAU_MAX {
+                return Err(Refus::DemandeInvalide);
+            }
+            let vaisseau = etat
+                .flottes
+                .get_mut(*flotte)
+                .and_then(|f| f.vaisseaux.get_mut(*position))
+                .ok_or(Refus::DemandeInvalide)?;
+            vaisseau.nom = (!nom.is_empty()).then(|| nom.to_string());
             Ok(())
         }
         Action::DechargerObjet {
@@ -8708,5 +8746,102 @@ mod decharger_un_objet {
         };
         assert_eq!(jouer(&mut etat, &trop, t), Err(Refus::ObjetAbsent));
         let _ = d;
+    }
+}
+
+#[cfg(test)]
+mod renommer_un_vaisseau {
+    use super::*;
+
+    /// D1197 : on renomme un véhicule ; un nom vide lui rend celui de son modèle ; pas plus de 24 caractères.
+    #[test]
+    fn on_renomme_un_vehicule() {
+        let (mut etat, t) = prise_en_main_jouee("teide", 1_797_206_400).expect("jouée");
+        let renommer = |nom: &str| Action::RenommerVaisseau {
+            flotte: 0,
+            position: 0,
+            nom: nom.into(),
+        };
+        jouer(&mut etat, &renommer("  Renard roux "), t).expect("renommé");
+        assert_eq!(
+            etat.flottes[0].vaisseaux[0].nom.as_deref(),
+            Some("Renard roux")
+        );
+        assert_eq!(
+            jouer(&mut etat, &renommer(&"x".repeat(NOM_VAISSEAU_MAX + 1)), t),
+            Err(Refus::DemandeInvalide)
+        );
+        jouer(&mut etat, &renommer(""), t).expect("nom effacé");
+        assert_eq!(etat.flottes[0].vaisseaux[0].nom, None);
+    }
+}
+
+#[cfg(test)]
+mod raffinerie_lente_sur_les_roches {
+    use super::*;
+
+    /// D1197 : la Raffinerie traite une roche brute à `part_roches` de son débit, le minerai brut à plein.
+    #[test]
+    fn la_roche_brute_se_raffine_lentement() {
+        let mesure = |objet: &str| {
+            let (mut etat, t) = prise_en_main_jouee("teide", 1_797_206_400).expect("jouée");
+            etat.ajouter(objet, 1000.0);
+            let charger = Action::Charger {
+                batiment: IdBatiment::Raffinerie,
+                objet: objet.into(),
+                quantite: 1000.0,
+            };
+            jouer(&mut etat, &charger, t).expect("chargé");
+            let cle = cle_dans(IdBatiment::Raffinerie, objet);
+            let avant = etat.stock(&cle);
+            temps::avancer(&mut etat, t + 3600);
+            avant - etat.stock(&cle)
+        };
+        let d = crate::donnees::donnees_de("teide");
+        let roche = mesure("roche_brute");
+        let minerai = mesure("minerai_brut");
+        assert!(roche > 0.0);
+        assert!((roche / minerai - d.production.raffinerie.part_roches).abs() < 0.02);
+        // Une tonne de roche brute demande plus d'une demi-journée au niveau d'arrivée.
+        assert!(1000.0 / roche > 12.0);
+    }
+}
+
+#[cfg(test)]
+mod surcharge_au_quai {
+    use super::*;
+
+    /// D1197 : au Quai, on surcharge la soute ; la flotte surchargée ne part plus ; allégée, elle repart.
+    #[test]
+    fn une_flotte_surchargee_ne_bouge_plus() {
+        let (mut etat, t) = prise_en_main_jouee("teide", 1_797_206_400).expect("jouée");
+        let d = etat.donnees();
+        let place = etat.flottes[0].soute_max_kg(d) - etat.flottes[0].fret_kg(d);
+        let n = (place / d.poids_kg("ferrite")).floor() + 10.0;
+        etat.ajouter("ferrite", n);
+        let charger = Action::ChargerSoute {
+            flotte: 0,
+            objet: "ferrite".into(),
+            quantite: n,
+        };
+        jouer(&mut etat, &charger, t).expect("surchargée");
+        assert_eq!(etat.flottes[0].depart_possible(d), Err(Refus::Surchargee));
+        let alleger = Action::DechargerObjet {
+            flotte: 0,
+            objet: "ferrite".into(),
+            quantite: 10.0,
+        };
+        jouer(&mut etat, &alleger, t).expect("allégée");
+        assert_eq!(etat.flottes[0].depart_possible(d), Ok(()));
+        // Au-delà de la limite, refusé.
+        let trop =
+            etat.flottes[0].soute_max_kg(d) * (2.0 + d.flottes.regles.surcharge_soute_pct / 100.0);
+        etat.ajouter("ferrite", trop);
+        let charger = Action::ChargerSoute {
+            flotte: 0,
+            objet: "ferrite".into(),
+            quantite: trop.floor(),
+        };
+        assert_eq!(jouer(&mut etat, &charger, t), Err(Refus::SoutePleine));
     }
 }

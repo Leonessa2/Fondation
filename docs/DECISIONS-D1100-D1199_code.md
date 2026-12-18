@@ -851,3 +851,17 @@ Réponses de Jonathan du 17/12.
 - Page de l'Entrepôt et page de la flotte : les mêmes deux catégories, Entrepôt puis Cuve (avec sa jauge).
 - Test moteur `on_decharge_une_quantite_choisie_de_la_cuve_a_la_cuve`, Wiki.
 - Simulateur après D1195 et D1196 (le Fox sort de la prise en main le réservoir plein, il roule plus tôt) : Acharné 77 · 48 450 TX, Régulier 83 · 25 518, Régulier confort 82 · 1 410, Du soir 38 · 225, Week-end 52 · 2 286, Occasionnel 4 · 1 453, Régulier sans Buggy 88 · 17 146 (inchangé).
+
+**D1197 · 18/12/2026 · Retours de Jonathan sur le Quai, la colonne, l'en-tête et la Raffinerie** (Jonathan, 18/12).
+- Colonne de gauche : Superviseurs, Bastions et Infrastructures réservés aux comptes admin (`COMPTES_ADMIN`), comme le marché noir et la couvée (D1191).
+- « Du vieux stock » n'existe plus : la tourelle de l'arrivée s'appelle « T-Magique contre sol Gen 0 ».
+- Barre du haut : l'état de la colonie (`etat_base_pct`, alerte sous 50 %, vers le Commandement) remplace l'Entrepôt.
+- Raffinerie : une ligne qui traite une roche (roche brute, calcaire…) va à `part_roches` = 50 % de son débit (1 t de roche brute ≈ 15 h au niveau d'arrivée ; à 20 %, le simulateur s'effondrait : Acharné 27, presque aucun TX) ; le minerai brut et le charbon gardent leur débit. PROVISOIRE (Q-K295). Le premier lot de la prise en main sort toujours tout de suite. Constat : à 150 kg/h, la roche demandait déjà des heures ; le « pas même une minute » vient sans doute du temps accéléré du compte.
+- Les éléments de bâtiment à installer ne pèsent rien : kits, modules du Chantier, baies, machines de ligne (35 objets, `poids_kg = 0`).
+- Véhicules renommables : `Vaisseau.nom` (24 caractères au plus, vide = le nom du modèle), action `RenommerVaisseau`, bouton « Renommer » sur la page du véhicule ; « Fox 2 » s'il n'a pas de nom (`nomNumerote`).
+- Quai en trois niveaux : un dossier par flotte, puis ses véhicules, puis le stockage du véhicule, avec un fil de retour.
+- Surcharge : au Quai, la soute se charge jusqu'à `surcharge_soute_pct` = 100 % de plus que sa contenance (le Réservoir, jamais) ; la flotte est alors `surchargee` et `depart_possible` la refuse (`Refus::Surchargee`) tant que sa soute dépasse sa contenance. Le Quai prévient avant. PROVISOIRE (Q-K296).
+- Entrepôt et Cuve dissociés : deux onglets séparés sur la page de l'Entrepôt et dans le stockage du Quai (au lieu d'une liste commune). PROVISOIRE (Q-K297).
+- Tests moteur `on_renomme_un_vehicule`, `une_flotte_surchargee_ne_bouge_plus`, `la_roche_brute_se_raffine_lentement` ; Wiki.
+- Simulateur après D1197 : Acharné 78 · 3 646 TX, Régulier 70 · 18 843, Régulier confort 81 · 6 741, Du soir 42 · 193, Week-end 51 · 1 387, Occasionnel 5 · 744, Régulier sans Buggy 93 · 3 124.
+- Pas encore fait : les structures d'État (Superviseurs, infrastructures, Métropoles, Capitale, bastions, couvées) en Bâtiments-Véhicule à composants (Enceinte → tourelles, Caserne → Châssis-Units-Terran, Chantier → robots ouvriers, Dépôt → stock) : Q-K298.

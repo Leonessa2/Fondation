@@ -6,6 +6,9 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 
 ## 1. Front, unités et combat (travail en cours)
 
+- **Q-K297 · Entrepôt et Cuve (D1197).** Deux onglets séparés, ou une Cuve bâtiment à part ?
+- **Q-K296 · Surcharge au Quai (D1197).** +100 % de soute, flotte immobilisée : ça te va ?
+- **Q-K295 · Raffinerie lente sur les roches (D1197).** 50 % du débit (à 20 %, l’économie s’effondre) : assez lent ?
 - **Q-K294 · Stockage par véhicule (D1196).** Au Quai, la soute et la Cuve d’un véhicule restent celles de sa flotte : faut-il un stockage propre à chaque véhicule ?
 - **Q-K292 · Couvées sans plafond (D1193).** Bâtiments jusqu’à 100 ; horde et force bornées : ça te va ?
 - **Q-K291 · Bâtiments des villes et infrastructures (D1193).** Que font Enceinte, Caserne, Dépôt, Commandement ?

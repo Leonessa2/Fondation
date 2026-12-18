@@ -117,6 +117,9 @@ recherche = "gisement_50m"
 [raffinerie]
 # Minerai brut traité : base_kg_h × (1 + par_niveau × (n−1)).
 base_kg_h = 150.0
+# D1197 (Jonathan, 18/12 : « le traitement des roches brutes par la Raffinerie doit être assez lent ») : une ligne qui
+# traite une roche (roche brute, calcaire…) va à cette part de son débit (à 0,2, l'économie du simulateur s'effondre). PROVISOIRE (Q-K295).
+part_roches = 0.5
 par_niveau = 0.12
 entree = "minerai_brut"
 charge = "minerai_charge"

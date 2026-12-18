@@ -196,3 +196,13 @@ Les bons chiffres ?
 **Q-K293 · 18/12/2026 · Le monde de l'État n'avance qu'avec les colons (séance des camps du 18/12)** — Sur le site de test (Teide, 1 colon), la Capitale a 67 t de carburant et 134 t de munitions en stock, mais aucun envoi en route, et 7 bastions seront à sec dans 6 h, dont Ferro et Contrefort, visés par 5 hordes. Le front, les trains d'État et les hordes ne se calculent que quand un colon se connecte : le serveur n'a pas d'horloge qui fait vivre la planète sans eux. Veux-tu une horloge serveur (par exemple toutes les 10 minutes) qui fait avancer le front et les trains de chaque planète, même vide ? Elle coûterait un peu de calcul au VPS, mais le Gouvernement et l'Esprit joueraient vraiment en ton absence. — **Réponse de Jonathan (18/12) : « oui, code l’horloge ». Codé : D1194.**
 
 **Q-K294 · 18/12 · Stockage par véhicule ou par flotte ? (D1196)** Au Quai, on choisit maintenant un véhicule, mais la soute et la Cuve restent communes à sa flotte (D968) : charger le Fox 3 remplit le stockage de toute la flotte. Faut-il un vrai stockage par véhicule (chaque Fox porte le sien, et la flotte additionne) ? PROVISOIRE : stockage de la flotte, montré sur chaque véhicule.
+
+**Q-K295 · 18/12 · Vitesse de la Raffinerie sur les roches (D1197).** Une roche se raffine à 50 % du débit (1 t de roche brute ≈ 15 h au niveau d'arrivée), le minerai brut à plein. À 20 %, l'économie du simulateur s'effondre (les roches de l'Excavation sont le revenu principal). Assez lent ? Faut-il aussi ralentir le minerai brut ?
+
+**Q-K296 · 18/12 · Surcharge au Quai (D1197).** Jusqu'à +100 % de la soute ; surchargée, la flotte ne bouge plus. Quelle limite ? Une autre conséquence (vitesse, usure) plutôt que l'immobilisation complète ?
+
+**Q-K297 · 18/12 · « Entrepôt et Cuve dissociés » (D1197).** Fait en deux onglets séparés (page de l'Entrepôt, stockage du Quai). Voulais-tu plutôt une Cuve comme bâtiment à part, avec sa page et son niveau ?
+
+**Q-K298 · 18/12 · Les structures d'État en Bâtiments-Véhicule (D1197).** Enceinte → tourelles, Caserne → Châssis-Units-Terran, Chantier → robots ouvriers, Dépôt → stock, comme la page Composants d'un véhicule. Ta phrase s'arrête sur « Il faut qu'un humain… » : que voulais-tu dire ? Les bastions ont déjà ces contenus ; les Superviseurs, Métropoles et la Capitale non.
+
+> **Réponse de Jonathan (18/12)** : « en tant que compte admin je dois pouvoir gérer les items dans les Superviseurs / bastions / Métro / Capitale / couvées / infrastructures du gouvernement… imagine ça comme si un joueur était en charge de ces bâtiments, il faut qu’il puisse faire toutes les actions possibles, avec un fonctionnement automatique si personne ne s’en charge. Et l’Esprit terran et zerg se serviront de tout ce système. »

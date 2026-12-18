@@ -662,6 +662,13 @@ pub struct ReglesRaffinerie {
     /// D1153 : les autres matières que la Raffinerie traite (le charbon, qui donne le carburant).
     #[serde(rename = "matiere", default)]
     pub matieres: Vec<MatiereRaffinerie>,
+    /// D1197 : la part du débit d'une ligne qui traite une roche (plus lente que le minerai brut).
+    #[serde(default = "part_roches")]
+    pub part_roches: f64,
+}
+
+fn part_roches() -> f64 {
+    1.0
 }
 
 /// D1153 : une matière que la Raffinerie traite en plus du minerai brut et des roches.
@@ -1488,6 +1495,9 @@ pub struct ReglesFlottes {
     pub km_par_u: f64,
     pub vitesse_tutoriel_u_s: f64,
     pub portee_u: f64,
+    /// D1197 : la surcharge permise au Quai, en % de la soute ; surchargée, la flotte ne bouge plus.
+    #[serde(default)]
+    pub surcharge_soute_pct: f64,
     pub rayon_horde_u: f64,
     /// Remorquer jusqu'à la base une flotte prise par la marée (D695), en TX.
     #[ts(type = "number")]

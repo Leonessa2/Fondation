@@ -24,7 +24,7 @@
     masseFlotte,
     melangePossible,
     domaineVaisseau,
-    nomVaisseau,
+    nomNumerote, nomVaisseau,
     niveauDe,
     nomFlotte,
     nomLieu,
@@ -105,6 +105,13 @@
   // --- Le véhicule ouvert ------------------------------------------------------------------------
   const rang = $derived(choix ?? 0);
   const vehicule = $derived(choix === null ? null : (flotte?.vaisseaux[choix] ?? null));
+  /** D1197 : le nom en cours de saisie (null : on ne renomme pas). */
+  let nouveauNom = $state<string | null>(null);
+  async function renommer() {
+    if (choix === null || nouveauNom === null) return;
+    const ok = await agir({ type: 'renommer_vaisseau', flotte: numero, position: choix, nom: nouveauNom }, textes.jeu.vehicule.renomme);
+    if (ok) nouveauNom = null;
+  }
   const c = $derived(vehicule ? caracteristiques(vehicule) : null);
   // D1112 : le résumé de combat, le même que celui des structures (puissance cadence comprise, part du blindage).
   const rv = $derived(vehicule ? resumeVehicule(vehicule) : null);
@@ -443,7 +450,7 @@
               <tr class:carcasse={manquants(v).length > 0}>
                 <td>
                   <Lien vers={cheminFlotte(numero, position)} classe={`nom-v${viserVehicule && position === 0 ? ' clignote' : ''}`}>
-                    {nomVaisseau(v)} {position + 1}{#if manquants(v).length > 0} · <span class="manque">{tv.carcasse}</span>{/if}
+                    {nomNumerote(v, position)}{#if manquants(v).length > 0} · <span class="manque">{tv.carcasse}</span>{/if}
                   </Lien>
                 </td>
                 <td class:bas={ev < 100}>{nombre(ev)} %</td>
@@ -497,7 +504,7 @@
         {#each flotte.vaisseaux as v, position (position)}
           {@const porte = Object.values(v.contenus).flatMap((c) => Object.entries(c ?? {})).filter(([, q]) => (q ?? 0) > 0)}
           <li>
-            <Lien vers={cheminFlotte(numero, position)} classe="nom-v">{nomVaisseau(v)} {position + 1}</Lien>
+            <Lien vers={cheminFlotte(numero, position)} classe="nom-v">{nomNumerote(v, position)}</Lien>
             <span class="part">{remplir(t.part_soute, { kg: poids(souteVehicule(v)) })}</span>
             <span class="porte">
               {#each porte as [objet, quantite], k (k)}
@@ -536,7 +543,28 @@
         {#if manque.length > 0}<span class="etiquette">{tv.carcasse}</span>{/if}
       </div>
       <div class="identite">
-        <h1 class:encadre={montre('vehicule:nom')}>{nomVaisseau(vehicule)}</h1>
+        <!-- D1197 (Jonathan, 18/12) : on renomme ses véhicules. -->
+        {#if nouveauNom === null}
+          <div class="nommer">
+            <h1 class:encadre={montre('vehicule:nom')}>{nomVaisseau(vehicule)}</h1>
+            {#if etape >= TUTO.LIBRE}
+              <button class="btn sm ghost" onclick={() => (nouveauNom = vehicule.nom ?? '')}>{tv.renommer}</button>
+            {/if}
+          </div>
+        {:else}
+          <form
+            class="nommer"
+            onsubmit={(e) => {
+              e.preventDefault();
+              void renommer();
+            }}
+          >
+            <!-- svelte-ignore a11y_autofocus -->
+            <input bind:value={nouveauNom} maxlength="24" placeholder={nomObjet(vehicule.modele)} aria-label={tv.renommer} autofocus />
+            <button class="btn sm" type="submit" disabled={jeu.occupe}>{tv.renommer_ok}</button>
+            <button class="btn sm ghost" type="button" onclick={() => (nouveauNom = null)}>{tv.renommer_annuler}</button>
+          </form>
+        {/if}
         <dl>
           <div class:encadre={montre('vehicule:niveau')}><dt>{tv.niveau}</dt><dd>{c!.niveau}</dd></div>
           <div class="vert" class:encadre={montre('vehicule:combat')}><dt>{tv.puissance}</dt><dd>{nombre(rv?.puissance ?? c!.puissance)}</dd></div>
@@ -1342,5 +1370,22 @@
   }
   .passifs b {
     color: #5fe0a0;
+  }
+  /* D1197 : renommer un véhicule. */
+  .nommer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .nommer input {
+    height: 40px;
+    min-width: 260px;
+    padding: 0 10px;
+    border: 1px solid #43d1ff;
+    background: rgba(2, 6, 14, 0.85);
+    color: #e8f3ff;
+    font: 700 22px var(--titre);
+    letter-spacing: 1px;
   }
 </style>

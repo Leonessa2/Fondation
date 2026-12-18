@@ -162,6 +162,10 @@ pub struct Vaisseau {
     #[serde(default, skip_serializing_if = "zero_u32")]
     #[ts(as = "Option<u32>", optional)]
     pub combats: u32,
+    /// D1197 : le nom que le joueur lui a donné (sinon, celui de son modèle).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub nom: Option<String>,
 }
 
 fn zero_u32(n: &u32) -> bool {
@@ -202,6 +206,7 @@ impl Vaisseau {
             niveaux: BTreeMap::new(),
             recharges: BTreeMap::new(),
             combats: 0,
+            nom: None,
         }
     }
 
@@ -610,6 +615,10 @@ pub struct Flotte {
     /// (Remplace le réglage D671 « brûler le carburant pour aller plus vite », mort depuis D976.)
     #[serde(default)]
     pub repartir: bool,
+    /// D1197 : surchargée au Quai ; tant que sa soute dépasse sa contenance, elle ne bouge plus.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(as = "Option<bool>", optional)]
+    pub surchargee: bool,
     /// Partie couper la route d'un pillard (D688) : où et quand elle doit le rencontrer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -750,6 +759,7 @@ impl Flotte {
             saut: None,
             interception: None,
             repartir: false,
+            surchargee: false,
             poursuite: None,
             couverture: None,
             embuscade: None,
@@ -1003,6 +1013,10 @@ impl Flotte {
         }
         for v in &self.vaisseaux {
             v.fonctionne(d)?;
+        }
+        // D1197 : surchargée au Quai, elle ne bouge plus.
+        if self.surchargee && self.fret_kg(d) > self.soute_max_kg(d) + 1e-6 {
+            return Err(Refus::Surchargee);
         }
         if self.charge_kg(d) > self.portance_kg(d) + 1e-6 {
             return Err(Refus::TropLourd);

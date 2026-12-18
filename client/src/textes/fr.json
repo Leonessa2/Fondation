@@ -314,7 +314,7 @@
       "ressources_titre": "Ressources de la base",
       "ressources": {
         "tx": "TX",
-        "minerai": "Entrepôt",
+        "etat": "État",
         "watt": "Watt",
         "cpu": "CPU"
       },
@@ -683,7 +683,7 @@
       "ossanium": "Ossanium",
       "minerai_charge": "Minerai chargé",
       "tourelle": "Tourelle",
-      "tourelle_magique_sol_0": "T-Magique du vieux stock",
+      "tourelle_magique_sol_0": "T-Magique contre sol Gen 0",
       "tourelle_normale_sol": "T-Normal contre sol",
       "arme_normale": "Arme Normale",
       "arme_percante": "Arme Perçante",
@@ -1537,6 +1537,7 @@
       "stockage_plein": "Plus de place dans ce stockage.",
       "energie_insuffisante": "Pas assez d’énergie : il faut des cellules d’énergie dans le générateur.",
       "trop_lourd": "Trop lourd : le moteur ne porte pas tout ça. Allège la soute.",
+      "surchargee": "Surchargée : la soute dépasse sa contenance, la flotte ne bouge plus. Décharge-la au Quai.",
       "packageur_requis": "Pour emballer un colis, pose un Packageur au Chantier (le Bazar).",
       "propulsion_montee": "Ce véhicule a déjà sa propulsion (Moteur ou Propulseur) : démonte-la d’abord.",
       "source_fermee": "Cette roche n’est pas un des deux gisements de ta base.",
@@ -4944,6 +4945,10 @@
       ]
     },
     "vehicule": {
+      "renommer": "Renommer",
+      "renommer_ok": "Valider",
+      "renommer_annuler": "Annuler",
+      "renomme": "Véhicule renommé.",
       "carcasse": "Carcasse",
       "niveau": "Niveau",
       "puissance": "Puissance",
@@ -5014,6 +5019,13 @@
       "ouvrir": "Améliorer · Niv {n}"
     },
     "chargement": {
+      "choisir_flotte": "Choisis la flotte",
+      "flottes": "Flottes",
+      "vehicules": "Véhicules",
+      "n_vehicules": "{n} véhicule(s)",
+      "surchargee": "Surchargée : immobilisée",
+      "surchargee_texte": "Sa soute est surchargée : la flotte ne bouge plus tant que tu ne l’as pas allégée.",
+      "surcharge_avertit": "La soute sera surchargée : la flotte ne pourra plus bouger tant que tu ne l’auras pas allégée.",
       "titre": "Véhicules à quai",
       "aide": "Choisis un véhicule, puis charge ou décharge son stockage.",
       "aucune": "Aucun véhicule posé à la base.",

@@ -12,6 +12,9 @@ km_par_u = 0.1
 vitesse_tutoriel_u_s = 12.0
 # Être « sur place » : distance au lieu, en unités.
 portee_u = 12.0
+# D1197 (Jonathan, 18/12) : au Quai, on peut surcharger la soute d'une flotte jusqu'à cette part en plus ; surchargée,
+# elle ne bouge plus. PROVISOIRE (Q-K296).
+surcharge_soute_pct = 100.0
 # Un trajet passe au moins à cette distance d'une horde de l'Essaim.
 rayon_horde_u = 45.0
 # La marée prend les véhicules au sol (D695, Jonathan 07/12 : « véhicule bloqué … remorquage payant

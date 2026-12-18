@@ -69,6 +69,8 @@
   const solides = $derived(liste.filter((o) => !o.fiche.liquide));
   const liquides = $derived(liste.filter((o) => o.fiche.liquide));
   const tc = textes.jeu.chargement;
+  /** D1197 (Jonathan, 18/12 : « Entrepôt et Cuve doivent être dissociés ») : deux onglets. */
+  let onglet = $state<'entrepot' | 'cuve'>('entrepot');
 </script>
 
 {#snippet cartes(groupe: typeof objets)}
@@ -98,6 +100,13 @@
 
 <section class="contenu" aria-label={textes.jeu.inventaire.titre}>
   <div class="tete">
+    {#if !debut}
+      <div class="onglets" role="group" aria-label={textes.jeu.inventaire.titre}>
+        <button aria-pressed={onglet === 'entrepot'} onclick={() => (onglet = 'entrepot')}>{tc.entrepot} · {solides.length}</button>
+        <button aria-pressed={onglet === 'cuve'} onclick={() => (onglet = 'cuve')}>{tc.cuve} · {liquides.length}</button>
+      </div>
+    {/if}
+    {#if debut || onglet === 'entrepot'}
     <div class="filtres" role="group" aria-label={textes.jeu.inventaire.titre}>
       <button aria-pressed={filtre === null} onclick={() => (filtre = null)}>{t.tout} · {objets.length}</button>
       {#each familles as famille (famille)}
@@ -107,6 +116,7 @@
         </button>
       {/each}
     </div>
+    {/if}
   </div>
 
   {#if debut}
@@ -121,13 +131,12 @@
         </li>
       {/each}
     </ul>
-  {:else}
-    <h4 class="categorie">{tc.entrepot} · {solides.length}</h4>
+  {:else if onglet === 'entrepot'}
     <ul class="objets">
       {@render cartes(solides)}
       {#if solides.length === 0}<li class="vide">{textes.jeu.inventaire.vide ?? ''}</li>{/if}
     </ul>
-    <h4 class="categorie">{tc.cuve} · {liquides.length}</h4>
+  {:else}
     <div class="cuve" aria-label={tf.cuve}>
       <span class="mono">{remplir(tf.cuve_detail, { kg: poids(cuveKg), max: poids(cuveMax), lignes: cuve.length, lignes_max: lignesMax })}</span>
       <span class="jauge"><span style:width="{cuveMax > 0 ? Math.min(100, (cuveKg / cuveMax) * 100) : 0}%"></span></span>
@@ -378,13 +387,25 @@
     grid-column: 1 / -1;
     color: #8fa6c8;
   }
-  /* D1196 : les deux catégories du stockage. */
-  .categorie {
-    margin: 0;
-    padding: 10px 12px 0;
+  /* D1197 : l'Entrepôt et la Cuve, dissociés en deux onglets. */
+  .onglets {
+    display: flex;
+    gap: 4px;
+  }
+  .onglets button {
+    height: 34px;
+    padding: 0 16px;
+    border: 1px solid rgba(120, 190, 255, 0.16);
+    background: transparent;
+    color: #8fb0d3;
     font: 700 12px var(--titre);
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: #43d1ff;
+    cursor: pointer;
+  }
+  .onglets button[aria-pressed='true'] {
+    border-color: #43d1ff;
+    background: rgba(67, 209, 255, 0.12);
+    color: #e8f3ff;
   }
 </style>

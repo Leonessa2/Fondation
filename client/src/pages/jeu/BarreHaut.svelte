@@ -72,16 +72,15 @@
     vers: string;
   };
 
-  const entrepotKg = $derived(vue.batiments.find((b) => b.id === 'entrepot')?.stockage?.poids_kg ?? 0);
   const ressources = $derived.by((): Ressource[] => {
     const b = vue.bilan;
     // Pendant la prise en main, une ressource ne s'affiche qu'une fois utile (D529).
     const etape = vue.etat.tutoriel;
-    const depuis = { tx: TUTO.OUVRIR_METROPOLE, minerai: TUTO.OUVRIR_METROPOLE, watt: TUTO.REBRANCHER_COMMANDEMENT, cpu: TUTO.RETAPER };
+    const depuis = { tx: TUTO.OUVRIR_METROPOLE, etat: TUTO.OUVRIR_METROPOLE, watt: TUTO.REBRANCHER_COMMANDEMENT, cpu: TUTO.RETAPER };
     const toutes: Ressource[] = [
       { cle: 'tx', valeur: nombre(vue.etat.tx), alerte: false, vers: CHEMIN_METROPOLE },
-      // D750 : tout ce que garde l'Entrepôt, en kg ; la case s'appelle « Entrepôt » depuis D934 (Q-K116, avant « Minerai »).
-      { cle: 'minerai', valeur: `${nombre(entrepotKg)}\u00a0kg`, alerte: false, vers: cheminBatiment('entrepot') },
+      // D1197 (Jonathan, 18/12) : l'état de la colonie à la place de l'Entrepôt (D750, D934).
+      { cle: 'etat', valeur: `${nombre(b.etat_base_pct)}\u00a0%`, alerte: b.etat_base_pct < 50, vers: cheminBatiment('commandement') },
       {
         cle: 'watt',
         valeur: `${nombre(b.demande_mw)} / ${nombre(b.centrale.net_mw + b.reseau_mw)}`,
@@ -532,7 +531,7 @@
           saisie = null;
         }}
       >
-        <Icone trace={adresse ? RESSOURCES.minerai.trace : WEB} taille={15} />
+        <Icone trace={adresse ? RESSOURCES.etat.trace : WEB} taille={15} />
       </button>
     {/if}
 

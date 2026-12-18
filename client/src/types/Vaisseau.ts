@@ -25,4 +25,8 @@ recharges?: Partial<Record<string, number>>,
 /**
  * D1116 : les combats qu'une unité a survécus (son Expérience monte avec eux).
  */
-combats?: number, };
+combats?: number, 
+/**
+ * D1197 : le nom que le joueur lui a donné (sinon, celui de son modèle).
+ */
+nom?: string, };

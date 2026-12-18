@@ -14,4 +14,8 @@ lignes_tous_les: number, sortie: Array<PartSortie>,
 /**
  * D1153 : les autres matières que la Raffinerie traite (le charbon, qui donne le carburant).
  */
-matiere: Array<MatiereRaffinerie>, };
+matiere: Array<MatiereRaffinerie>, 
+/**
+ * D1197 : la part du débit d'une ligne qui traite une roche (plus lente que le minerai brut).
+ */
+part_roches: number, };

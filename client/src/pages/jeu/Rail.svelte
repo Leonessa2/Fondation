@@ -100,7 +100,8 @@
         <span class="hors-ecran">{textes.jeu.reseau.couvees}</span>
       </Lien>
     {/if}
-    {#if etape >= TUTO.LIBRE}
+    <!-- D1197 (Jonathan, 18/12) : Superviseurs, Bastions et Infrastructures dans la colonne : comptes admin seulement. -->
+    {#if admin && etape >= TUTO.LIBRE}
       {#if voitSuperviseurs(vue)}
       <Lien vers={CHEMIN_SUPERVISEURS} classe={`vignette${(lieu.vue === 'reseau' && lieu.sorte === 'superviseurs') || lieu.vue === 'superviseur' ? ' actif' : ''}`}>
         <img src={IMAGES.superviseur} alt="" />

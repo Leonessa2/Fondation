@@ -4,9 +4,11 @@
   // 2. son stockage s'ouvre : à gauche la base, à droite le véhicule, chacun en deux catégories, l'Entrepôt (les objets
   // physiques) et la Cuve (les liquides : eau, carburant). Un clic coche ce qu'on charge ; chaque ligne à bord se décharge
   // à la quantité voulue (un liquide de la Cuve du véhicule à celle de la base). La soute reste celle de sa flotte.
+  // D1197 (Jonathan, 18/12) : trois niveaux, un dossier par flotte, puis ses véhicules, puis le stockage du véhicule. La
+  // soute se surcharge (jusqu'à une limite) : la flotte ne bouge plus tant qu'on ne l'a pas allégée.
   // Pendant la prise en main, on n'y voit que les pièces du véhicule à remonter.
   import { agir, enStock, jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
-  import { estA, flottesFormees, liquides, nomFlotte, nomVaisseau, reservoirMax, soute, souteMax } from '../../lib/flottes';
+  import { estA, flottesFormees, liquides, nomFlotte, nomNumerote, reservoirMax, soute, souteMax } from '../../lib/flottes';
   import { nombre, poids, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { BATIMENTS, dessinObjet, SIGNES } from '../../lib/icones';
@@ -28,18 +30,26 @@
   const debut = $derived(etape < TUTO.LIBRE);
   const flottes = $derived(flottesFormees(vue).filter((f) => estA(f.flotte, vue.base)));
 
-  /** Les véhicules posés à la base, chacun avec sa flotte. */
+  /** Le dossier ouvert (une flotte), puis le véhicule choisi dans ce dossier. */
+  let dossier = $state<number | null>(null);
+  const ouverte = $derived(flottes.find((f) => f.numero === dossier) ?? null);
+  /** Les véhicules de la flotte ouverte. */
   const vehicules = $derived(
-    flottes.flatMap((f) =>
-      f.flotte.vaisseaux.map((v, i) => ({ cle: `${f.numero}:${i}`, numero: f.numero, flotte: f.flotte, v, nom: `${nomVaisseau(v)} ${i + 1}` })),
-    ),
+    ouverte ? ouverte.flotte.vaisseaux.map((v, i) => ({ cle: `${ouverte.numero}:${i}`, numero: ouverte.numero, flotte: ouverte.flotte, v, nom: nomNumerote(v, i) })) : [],
   );
   let choix = $state<string | null>(null);
   const choisi = $derived(vehicules.find((x) => x.cle === choix) ?? null);
-  function choisir(cle: string, numero: number) {
-    choix = choix === cle ? null : cle;
+  function ouvrir(numero: number) {
+    dossier = numero;
+    choix = null;
     ui.flotte = numero;
   }
+  function choisir(cle: string) {
+    choix = cle;
+  }
+  const surcharge = jeu.catalogue!.flottes.regles.surcharge_soute_pct ?? 0;
+  /** D1197 : l'Entrepôt et la Cuve, dissociés en deux onglets. */
+  let onglet = $state<'entrepot' | 'cuve'>('entrepot');
 
   function fiche(id: string) {
     return jeu.catalogue!.objets.objet.find((o) => o.id === id);
@@ -68,7 +78,10 @@
   const poidsDe = (lignes: [string, number][]) => lignes.reduce((s, [id, n]) => s + n * (fiche(id)?.poids_kg ?? 1), 0);
   const poidsSolide = $derived(poidsDe(choisis.filter(([id]) => !liquide(id))));
   const poidsLiquide = $derived(poidsDe(choisis.filter(([id]) => liquide(id))));
-  const trop = $derived(poidsSolide > placeSoute + 1e-6 || poidsLiquide > placeCuve + 1e-6);
+  /** D1197 : au-delà de la contenance, la soute se surcharge jusqu'à une limite ; le Réservoir, jamais. */
+  const limiteSoute = $derived(choisi ? souteMax(choisi.flotte) * (1 + surcharge / 100) - soute(choisi.flotte) : 0);
+  const trop = $derived(poidsSolide > limiteSoute + 1e-6 || poidsLiquide > placeCuve + 1e-6);
+  const surchargera = $derived(poidsSolide > placeSoute + 1e-6 && !trop);
 
   function cocher(id: string) {
     if (selection[id] !== undefined) {
@@ -167,45 +180,63 @@
   </ul>
 {/snippet}
 
-<Panneau titre={t.titre} badge={String(vehicules.length)}>
-  {#if vehicules.length === 0}
+<Panneau titre={t.titre} badge={String(flottes.length)}>
+  {#if flottes.length === 0}
     <div class="aucune">
       <Icone trace={BATIMENTS.quai.trace} couleur="#8fb0d3" taille={34} />
       <b>{t.aucune}</b>
     </div>
-  {:else}
-    <p class="etape"><span>1</span>{t.choisir_vehicule}</p>
-    <div class="vehicules" role="group" aria-label={t.choisir_vehicule}>
-      {#each vehicules as x (x.cle)}
-        {@const ici = x.cle === choix}
-        <button
-          class="vehicule"
-          class:ici
-          class:clignote={etape === TUTO.CHARGER_PIECES && pret() && choix === null}
-          aria-pressed={ici}
-          onclick={() => choisir(x.cle, x.numero)}
-        >
-          <span class="photo">{#if photoObjet(x.v.modele)}<img src={photoObjet(x.v.modele)} alt="" />{/if}</span>
+  {:else if ouverte === null}
+    <p class="etape"><span>1</span>{t.choisir_flotte}</p>
+    <div class="vehicules" role="group" aria-label={t.choisir_flotte}>
+      {#each flottes as f (f.numero)}
+        <button class="vehicule dossier" class:clignote={etape === TUTO.CHARGER_PIECES && pret()} onclick={() => ouvrir(f.numero)}>
+          <span class="photo">{#if photoObjet(f.flotte.vaisseaux[0]?.modele ?? '')}<img src={photoObjet(f.flotte.vaisseaux[0].modele)} alt="" />{/if}</span>
           <span class="texte">
-            <b>{x.nom}</b>
-            <small>{remplir(t.de_flotte, { nom: nomFlotte(vue, x.numero) })}</small>
-            <small class="mono">{t.entrepot} {nombre(soute(x.flotte))} / {poids(souteMax(x.flotte))}</small>
-            <small class="mono">{t.cuve} {nombre(liquides(x.flotte))} / {poids(reservoirMax(x.flotte))}</small>
+            <b>{nomFlotte(vue, f.numero)}</b>
+            <small>{remplir(t.n_vehicules, { n: f.flotte.vaisseaux.length })}</small>
+            <small class="mono">{t.entrepot} {nombre(soute(f.flotte))} / {poids(souteMax(f.flotte))}</small>
+            <small class="mono">{t.cuve} {nombre(liquides(f.flotte))} / {poids(reservoirMax(f.flotte))}</small>
+            {#if f.flotte.surchargee && soute(f.flotte) > souteMax(f.flotte) + 1e-6}<small class="alerte">{t.surchargee}</small>{/if}
           </span>
         </button>
       {/each}
     </div>
-
+  {:else}
+    <nav class="fil">
+      <button class="btn sm ghost" onclick={() => (dossier = null)}>← {t.flottes}</button>
+      <span>{nomFlotte(vue, ouverte.numero)}</span>
+      {#if choisi}<span>›</span><button class="btn sm ghost" onclick={() => (choix = null)}>{t.vehicules}</button><span>{choisi.nom}</span>{/if}
+    </nav>
     {#if choisi === null}
-      <p class="note">{t.d_abord}</p>
+      <p class="etape"><span>2</span>{t.choisir_vehicule}</p>
+      <div class="vehicules" role="group" aria-label={t.choisir_vehicule}>
+        {#each vehicules as x (x.cle)}
+          <button class="vehicule" class:clignote={etape === TUTO.CHARGER_PIECES && pret()} onclick={() => choisir(x.cle)}>
+            <span class="photo">{#if photoObjet(x.v.modele)}<img src={photoObjet(x.v.modele)} alt="" />{/if}</span>
+            <span class="texte">
+              <b>{x.nom}</b>
+              <small>{remplir(t.de_flotte, { nom: nomFlotte(vue, x.numero) })}</small>
+            </span>
+          </button>
+        {/each}
+      </div>
     {:else}
-      <p class="etape"><span>2</span>{remplir(t.stockage_de, { nom: choisi.nom })}</p>
+      <p class="etape"><span>3</span>{remplir(t.stockage_de, { nom: choisi.nom })}</p>
+      {#if choisi.flotte.surchargee && soute(choisi.flotte) > souteMax(choisi.flotte) + 1e-6}<p class="alerte">{t.surchargee_texte}</p>{/if}
+      {#if !debut}
+        <div class="onglets" role="group" aria-label={remplir(t.stockage_de, { nom: choisi.nom })}>
+          <button aria-pressed={onglet === 'entrepot'} onclick={() => (onglet = 'entrepot')}>{t.entrepot}</button>
+          <button aria-pressed={onglet === 'cuve'} onclick={() => (onglet = 'cuve')}>{t.cuve}</button>
+        </div>
+      {/if}
       <Circuit colonnes="minmax(0, 1fr) var(--fleche, 88px) minmax(280px, 340px)" serre="minmax(0, 1fr) var(--fleche) minmax(230px, 270px)">
         <ColonneTete titre={t.a_la_base} valeur={String(objets.length)} col={1} />
         <div class="gauche" style:--col={1}>
-          <p class="k">{t.entrepot} · {solides.length}</p>
-          {@render tuiles(solides, t.rien)}
-          {#if !debut}
+          {#if debut || onglet === 'entrepot'}
+            <p class="k">{t.entrepot} · {solides.length}</p>
+            {@render tuiles(solides, t.rien)}
+          {:else}
             <p class="k">{t.cuve} · {fluides.length}</p>
             {@render tuiles(fluides, t.rien_cuve)}
           {/if}
@@ -214,9 +245,10 @@
 
         <ColonneTete titre={remplir(t.a_bord, { nom: choisi.nom })} valeur={nomFlotte(vue, choisi.numero)} couleur="#43d1ff" col={3} />
         <div class="soute" style:--col={3}>
-          <p class="k">{t.entrepot} · {nombre(soute(choisi.flotte))} / {poids(souteMax(choisi.flotte))}</p>
-          {@render lignesABord(aBordSolides, textes.jeu.vehicule.vide)}
-          {#if !debut}
+          {#if debut || onglet === 'entrepot'}
+            <p class="k">{t.entrepot} · {nombre(soute(choisi.flotte))} / {poids(souteMax(choisi.flotte))}</p>
+            {@render lignesABord(aBordSolides, textes.jeu.vehicule.vide)}
+          {:else}
             <p class="k">{t.cuve} · {nombre(liquides(choisi.flotte))} / {poids(reservoirMax(choisi.flotte))}</p>
             {@render lignesABord(aBordLiquides, t.rien_cuve)}
           {/if}
@@ -236,11 +268,12 @@
               {/each}
             </ul>
             {#if poidsSolide > 0}
-              <p class="mono" class:ba={poidsSolide > placeSoute + 1e-6}>{remplir(t.poids_choisi, { kg: poids(poidsSolide), place: poids(Math.max(0, placeSoute)) })}</p>
+              <p class="mono" class:ba={trop} class:jaune={surchargera}>{remplir(t.poids_choisi, { kg: poids(poidsSolide), place: poids(Math.max(0, placeSoute)) })}</p>
             {/if}
             {#if poidsLiquide > 0}
               <p class="mono" class:ba={poidsLiquide > placeCuve + 1e-6}>{remplir(t.poids_cuve, { kg: poids(poidsLiquide), place: poids(Math.max(0, placeCuve)) })}</p>
             {/if}
+            {#if surchargera}<p class="alerte">{t.surcharge_avertit}</p>{/if}
             <button class="btn plein" class:clignote={etape === TUTO.CHARGER_PIECES && pret()} disabled={jeu.occupe || trop} onclick={() => void charger()}>
               {t.transferer}
             </button>
@@ -309,10 +342,7 @@
   .vehicule:hover {
     border-color: rgba(67, 209, 255, 0.6);
   }
-  .vehicule.ici {
-    border-color: #43d1ff;
-    background: rgba(67, 209, 255, 0.12);
-  }
+
   .photo {
     flex: none;
     width: 86px;
@@ -340,6 +370,45 @@
   .texte small {
     font-size: 12px;
     color: #8fb0d3;
+  }
+  /* D1197 : l'Entrepôt et la Cuve, dissociés en deux onglets. */
+  .onglets {
+    display: flex;
+    gap: 4px;
+  }
+  .onglets button {
+    height: 34px;
+    padding: 0 16px;
+    border: 1px solid rgba(120, 190, 255, 0.16);
+    background: transparent;
+    color: #8fb0d3;
+    font: 700 12px var(--titre);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .onglets button[aria-pressed='true'] {
+    border-color: #43d1ff;
+    background: rgba(67, 209, 255, 0.12);
+    color: #e8f3ff;
+  }
+  .onglets {
+    margin-bottom: 10px;
+  }
+  .fil {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    font: 600 13px var(--corps);
+    color: #8fb0d3;
+  }
+  .alerte {
+    color: #ffb347;
+    font-size: 13px;
+  }
+  .mono.jaune {
+    color: #ffb347;
   }
   .gauche {
     display: flex;

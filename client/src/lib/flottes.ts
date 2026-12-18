@@ -154,9 +154,16 @@ export function voleSeul(v: Vaisseau): boolean {
 
 /** D840 : le nom d'un véhicule selon sa propulsion (un Stockeur à moteur est un Camion, à propulseur un X38). */
 export function nomVaisseau(v: Vaisseau): string {
+  // D1197 : le nom que le joueur lui a donné.
+  if (v.nom) return v.nom;
   const variantes: Record<string, Partial<Record<Domaine, string>>> = textes.jeu.variantes_vaisseaux;
   const domaine = domaineVaisseau(v);
   return (domaine && variantes[v.modele]?.[domaine]) || nomObjet(v.modele);
+}
+
+/** D1197 : le nom d’un véhicule dans sa flotte : le sien s’il en a un, sinon « Fox 2 ». */
+export function nomNumerote(v: Vaisseau, position: number): string {
+  return v.nom || `${nomVaisseau(v)} ${position + 1}`;
 }
 
 /** Vrai si la flotte peut sauter : elle vole, ses terrestres tiennent dans les soutes. */
@@ -385,6 +392,8 @@ export function refusDepart(flotte: Flotte): string | null {
     if (c.mwFourni + 1e-9 < c.mw) return 'energie_insuffisante';
     if (c.cpuFourni < c.cpu) return 'cpu_insuffisant';
   }
+  // D1197 : surchargée au Quai, elle ne bouge plus.
+  if (flotte.surchargee && soute(flotte) > souteMax(flotte) + 1e-6) return 'surchargee';
   const { masse, portance } = masseFlotte(flotte);
   if (masse > portance + 1e-6) return 'trop_lourd';
   // D1129 : à sec, elle ne part pas.

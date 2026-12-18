@@ -416,7 +416,10 @@ fn flux(
     if !chargees.is_empty() {
         for i in 0..lignes {
             let (source, sorties) = &chargees[i % chargees.len()];
-            let entree = limiter(capacite, disponible(etat, &debits, source));
+            // D1197 : une roche se traite plus lentement que le minerai brut.
+            let roche = objet_dans(rb, source).is_some_and(|o| d.roches.roche(o).is_some());
+            let part = if roche { p.raffinerie.part_roches } else { 1.0 };
+            let entree = limiter(capacite * part, disponible(etat, &debits, source));
             ajouter(&mut debits, source, -entree);
             for sortie in *sorties {
                 ajouter(

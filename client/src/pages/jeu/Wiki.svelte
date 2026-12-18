@@ -472,7 +472,7 @@
     <p class="note">
       <b>Places de bâtiments</b> (D855) : {c.batiments.regles.places_base} places au départ, une de plus tous les
       {c.batiments.regles.places_niveaux} niveaux du Commandement. Les bâtiments <b>préinstallés</b> y comptent et ne se désinstallent pas.
-      La Fonderie, le Recycleur, l’Atelier et la Bourse s’achètent <b>en kit</b> chez Agency, à la Métropole (D984 : l’Office des bâtiments de la Capitale n’existe plus) ; la Façonneuse, l’Assembleuse, le Constructeur et le Fusionneur sont des
+      D1197 : un élément de bâtiment à installer (kit, module du Chantier, baie, machine de ligne) <b>ne pèse rien</b>. La Fonderie, le Recycleur, l’Atelier et la Bourse s’achètent <b>en kit</b> chez Agency, à la Métropole (D984 : l’Office des bâtiments de la Capitale n’existe plus) ; la Façonneuse, l’Assembleuse, le Constructeur et le Fusionneur sont des
       bâtiments de ligue (kit réservé aux Workers, provisoire). <b>Changer de ligue</b> (D1146) : après un avertissement à accepter, les
       bâtiments de l’ancienne ligue sont désactivés et disparaissent de la colonie ; tout ce qu’ils contiennent va à l’Entrepôt et leurs
       commandes s’arrêtent. Ils gardent leur niveau, rendent leur place et reviennent si le colon retourne dans leur ligue. Le kit arrive par cargo à l’Entrepôt ; un clic dessus l’installe s’il reste une
@@ -552,7 +552,7 @@
       colon gagne le haut fait Galérien. Rien ne se brûle pendant la prise en main. Les liquides (eau, carburant) d'une flotte sont dans
       son <b>Réservoir</b>, pas dans la soute : chaque châssis a un réservoir de bord (500 kg ; {nombre(c.flottes.vaisseau.find((v) => v.id === 'chasseur')?.reservoir_kg ?? 0)} kg pour les vaisseaux de combat, de quoi faire l'aller-retour du plus long saut avec un tiers de marge, D1171 ; le Ravitailleur 4 000 kg), et
       l'équipement Réservoir (AstroCasse) en ajoute {nombre(c.flottes.equipement.find((e) => e.id === 'veh_reservoir')?.reservoir_kg ?? 0)}.
-      Décharger toute la flotte à la base laisse le Réservoir à bord. D1196 : au <b>Quai</b>, on choisit d’abord le véhicule, puis son stockage s’ouvre en deux catégories, à la base comme à bord : l’<b>Entrepôt</b> (les objets physiques) et la <b>Cuve</b> (les liquides). On coche ce qu’on charge, et chaque ligne à bord se décharge à la quantité voulue : l’eau et le carburant passent de la Cuve de la base à celle du véhicule, et retour (le carburant déchargé va à la Cuve, pas à la Centrale). La page de l’Entrepôt et celle de la flotte montrent les mêmes deux catégories.
+      Décharger toute la flotte à la base laisse le Réservoir à bord. D1196, D1197 : au <b>Quai</b>, un dossier par flotte ; on y entre, on choisit le véhicule, puis son stockage s’ouvre en deux onglets dissociés, à la base comme à bord : l’<b>Entrepôt</b> (les objets physiques) et la <b>Cuve</b> (les liquides). On coche ce qu’on charge, et chaque ligne à bord se décharge à la quantité voulue : l’eau et le carburant passent de la Cuve de la base à celle du véhicule, et retour (le carburant déchargé va à la Cuve, pas à la Centrale). On peut <b>surcharger</b> la soute, jusqu’à {nombre(c.flottes.regles.surcharge_soute_pct ?? 0)} % de plus : la flotte ne bouge plus tant qu’on ne l’a pas allégée. La page de l’Entrepôt a les mêmes deux onglets. On <b>renomme</b> un véhicule depuis sa page (24 caractères au plus).
       À l'Entrepôt, les liquides vont dans la <b>Cuve</b> : {nombre(c.production.entrepot.cuve_kg)} kg au niveau 1, puis la même
       croissance que l'Entrepôt ; {c.production.entrepot.cuve_lignes} ligne (un liquide par ligne), une de plus tous les
       {c.production.entrepot.cuve_palier} niveaux, jusqu'à {c.production.entrepot.cuve_lignes_max}. Le dépôt des bastions garde
@@ -780,7 +780,7 @@
     </table>
     <p class="note">
       <b>Tourelles</b> : deux catégories, <b>contre Sol</b> et <b>contre Air</b>, et six familles, une par type d’attaque (D972) : T-Normal, T-Perçante, T-Siège (contre Sol seulement), T-Magique (ex-UV), T-Chaos, T-Héros, chacune avec ses munitions (M-Normal…). Chaque famille
-      existe en Gen I et Gen II (D904), vendue par Defense Steel ; la Gen 0 est le vieux stock de T-Magique (ex-UV) trouvé à l’arrivée. Elles se montent
+      existe en Gen I et Gen II (D904), vendue par Defense Steel ; la <b>T-Magique contre sol Gen 0</b> est celle trouvée à l’arrivée (D1197 : plus d’appellation « vieux stock »). Elles se montent
       dans le Poste de combat d’un véhicule (plusieurs familles à la fois) ou se posent au Périmètre. Puissance et prix par génération :
       les mêmes pour toutes les familles. Au Périmètre, un tir tue déjà une unité de l’Essaim : la génération compte par la cadence (D941),
       {tr.tirs.map((n) => n).join(' · ')} tirs par salve de la Gen 0 à la Gen II.
@@ -973,7 +973,7 @@
     <p class="note">
       Raffinerie : {nombre(c.production.raffinerie.base_kg_h)} kg/h par ligne au niveau 1, +{pourcent(c.production.raffinerie.par_niveau * 100)} par niveau ;
       une ligne de plus tous les {c.production.raffinerie.lignes_tous_les} niveaux. Chaque ligne traite une roche brute chargée ou
-      le minerai brut chargé ({c.production.raffinerie.sortie.map((p) => `${nomObjet(p.objet)} ${pourcent(p.part * 100)}`).join(', ')}).
+      le minerai brut chargé (D1197 : une roche se traite à {pourcent(c.production.raffinerie.part_roches * 100)} du débit, bien plus lentement ; {c.production.raffinerie.sortie.map((p) => `${nomObjet(p.objet)} ${pourcent(p.part * 100)}`).join(', ')}).
       D1153 : elle traite aussi {(c.production.raffinerie.matiere ?? []).map((m) => `le ${nomObjet(m.entree).toLowerCase()} (${m.sortie.map((p) => `${nomObjet(p.objet)} ${pourcent(p.part * 100)}`).join(', ')})`).join(' ; ')} : c’est ainsi qu’on fabrique le carburant.
       D889 : l’inventaire de la Raffinerie propose toutes les roches brutes de l’Entrepôt ; un clic sur l’une ouvre sa fiche, qui la
       charge dans le stockage de la Raffinerie. Les minerais qui en sortent restent dans ce stockage : on les vide vers l’Entrepôt.
@@ -1709,7 +1709,7 @@
       Toutes les tourelles tirent des munitions de leur famille : {c.flottes.tourelles.famille.map((f) => nomObjet(`munitions_${f.id}`)).join(', ')}.
       Une tourelle en prend {nombre(c.flottes.tourelles.munitions_kg)} kg par combat, dans l’Entrepôt (Périmètre) ou dans la soute de sa flotte
       (véhicule) ; sans, elle ne tire pas. Les <b>Workers</b> les fabriquent à la Façonneuse (recettes réservées à leur ligue) ; Defense Steel en
-      vend aussi à la Métropole, plus cher ({nombre(c.flottes.tourelles.munitions_achat, 1)} TX / kg). Le vieux stock trouvé à l’arrivée a encore
+      vend aussi à la Métropole, plus cher ({nombre(c.flottes.tourelles.munitions_achat, 1)} TX / kg). Les tourelles Gen 0 trouvées à l’arrivée ont encore
       {nombre(c.depart.arrivee.munitions_magique_kg)} kg de M-Magique. Les munitions des bastions (« Munitions ») se fabriquent aussi chez les Workers.
     </p>
 

@@ -232,13 +232,13 @@ poids_kg = 60.0
 id = "baie_1"
 categorie = "baie"
 vrac = false
-poids_kg = 100.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 100.0).
 
 [[objet]]
 id = "baie_2"
 categorie = "baie"
 vrac = false
-poids_kg = 110.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 110.0).
 
 
 
@@ -666,34 +666,34 @@ poids_kg = 1.0
 id = "presse"
 categorie = "module"
 vrac = false
-poids_kg = 250.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 250.0).
 
 # D978 : le Packageur : posé au Chantier, il emballe des objets de l'Entrepôt en colis pour le train. PROVISOIRE : poids.
 [[objet]]
 id = "packageur"
 categorie = "module"
 vrac = false
-poids_kg = 180.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 180.0).
 
 # Le bras chargeur : posé au Recycleur, il le laisse se servir lui-même dans l'Entrepôt.
 [[objet]]
 id = "bras_chargeur"
 categorie = "module"
 vrac = false
-poids_kg = 120.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 120.0).
 
 # D943 : les modules de ligne des Workers (Excavation, Centrale). PROVISOIRE : poids.
 [[objet]]
 id = "module_vidage"
 categorie = "module"
 vrac = false
-poids_kg = 60.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 60.0).
 
 [[objet]]
 id = "module_ravitaillement"
 categorie = "module"
 vrac = false
-poids_kg = 80.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 80.0).
 
 # D944 : le train de la ligue Logistic (locomotive et wagons), fabriqué par les Workers. PROVISOIRE : poids.
 [[objet]]
@@ -776,26 +776,26 @@ poids_kg = 0.0
 id = "kit_fonderie"
 categorie = "kit"
 vrac = false
-poids_kg = 500.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 500.0).
 
 [[objet]]
 id = "kit_recycleur"
 categorie = "kit"
 vrac = false
-poids_kg = 500.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 500.0).
 
 [[objet]]
 id = "kit_faconneuse"
 categorie = "kit"
 vrac = false
-poids_kg = 500.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 500.0).
 
 # D1142 : le Constructeur.
 [[objet]]
 id = "kit_constructeur"
 categorie = "kit"
 vrac = false
-poids_kg = 500.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 500.0).
 
 # D1149 : l'Assembleuse, ses pièces intermédiaires (maquette de l'atelier, A_PIECES) et les machines qu'elle fabrique en plus
 # de celles des lignes. PROVISOIRE (Q-K233) : poids.
@@ -803,7 +803,7 @@ poids_kg = 500.0
 id = "kit_assembleuse"
 categorie = "kit"
 vrac = false
-poids_kg = 500.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 500.0).
 
 [[objet]]
 id = "circuit"
@@ -827,7 +827,7 @@ poids_kg = 0.1
 id = "machine_bras"
 categorie = "ligne"
 vrac = false
-poids_kg = 60.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 60.0).
 
 [[objet]]
 id = "matrice_formeuse"
@@ -840,20 +840,20 @@ poids_kg = 10.0
 id = "kit_atelier"
 categorie = "kit"
 vrac = false
-poids_kg = 500.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 500.0).
 
 # D983 : la Bourse des Traders.
 [[objet]]
 id = "kit_bourse"
 categorie = "kit"
 vrac = false
-poids_kg = 400.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 400.0).
 
 [[objet]]
 id = "kit_fusionneur"
 categorie = "kit"
 vrac = false
-poids_kg = 500.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 500.0).
 
 # D1104 : les fruits et légumes de saison des fermes hydroponiques (au kg). PROVISOIRE (Q-K196).
 [[objet]]
@@ -1037,115 +1037,115 @@ poids_kg = 1.0
 id = "machine_tapis"
 categorie = "ligne"
 vrac = false
-poids_kg = 20.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 20.0).
 
 [[objet]]
 id = "machine_tapis2"
 categorie = "ligne"
 vrac = false
-poids_kg = 20.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 20.0).
 
 [[objet]]
 id = "machine_pont"
 categorie = "ligne"
 vrac = false
-poids_kg = 20.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 20.0).
 
 [[objet]]
 id = "machine_aiguilleur"
 categorie = "ligne"
 vrac = false
-poids_kg = 150.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 150.0).
 
 [[objet]]
 id = "machine_aiguilleur2"
 categorie = "ligne"
 vrac = false
-poids_kg = 150.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 150.0).
 
 [[objet]]
 id = "machine_coupeuse"
 categorie = "ligne"
 vrac = false
-poids_kg = 150.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 150.0).
 
 [[objet]]
 id = "machine_coupeuse2"
 categorie = "ligne"
 vrac = false
-poids_kg = 150.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 150.0).
 
 [[objet]]
 id = "machine_formeuse"
 categorie = "ligne"
 vrac = false
-poids_kg = 150.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 150.0).
 
 [[objet]]
 id = "machine_formeuse2"
 categorie = "ligne"
 vrac = false
-poids_kg = 150.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 150.0).
 
 [[objet]]
 id = "machine_presse"
 categorie = "ligne"
 vrac = false
-poids_kg = 150.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 150.0).
 
 [[objet]]
 id = "machine_tourneuse"
 categorie = "ligne"
 vrac = false
-poids_kg = 150.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 150.0).
 
 [[objet]]
 id = "machine_tourneuse2"
 categorie = "ligne"
 vrac = false
-poids_kg = 150.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 150.0).
 
 [[objet]]
 id = "machine_empileuse"
 categorie = "ligne"
 vrac = false
-poids_kg = 150.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 150.0).
 
 [[objet]]
 id = "machine_empileuse2"
 categorie = "ligne"
 vrac = false
-poids_kg = 150.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 150.0).
 
 [[objet]]
 id = "machine_peintre"
 categorie = "ligne"
 vrac = false
-poids_kg = 150.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 150.0).
 
 [[objet]]
 id = "machine_peintre2"
 categorie = "ligne"
 vrac = false
-poids_kg = 150.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 150.0).
 
 [[objet]]
 id = "machine_pompe"
 categorie = "ligne"
 vrac = false
-poids_kg = 150.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 150.0).
 
 [[objet]]
 id = "machine_tuyau"
 categorie = "ligne"
 vrac = false
-poids_kg = 20.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 20.0).
 
 [[objet]]
 id = "machine_melangeur"
 categorie = "ligne"
 vrac = false
-poids_kg = 150.0
+poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 150.0).
 
 [[objet]]
 id = "moule_disque"
