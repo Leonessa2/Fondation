@@ -6,6 +6,7 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 
 ## 1. Front, unités et combat (travail en cours)
 
+- **Q-K283 · La force des bandits (D1186).** Niveau 1 + Commandement / 5 ; un Buggy au niveau 1, 4 au niveau 5, une dizaine Gen. II au niveau 10 : ça te va ?
 - **Q-K282 · Les tapis prennent-ils du CPU ? (D1185).** 1 CPU par machine qui travaille ; tapis, pont, tuyau et Poubelle hors CPU (MW seulement) : ça te va ?
 - **Q-K273 · Les projets des régions (Q-K218).** Prix gardés, 24 h de travaux après le financement ?
 - **Q-K272 · Ce que donne la réputation (Q-K219).** Paliers 100 / 250 / 500 / 1 000 et sous −100 ; lesquels ?

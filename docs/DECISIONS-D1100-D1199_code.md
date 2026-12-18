@@ -737,3 +737,22 @@ Réponses de Jonathan du 17/12.
 - Les lignes prennent leur CPU avant les robots de l'Excavation ; s'il en manque, toutes les lignes ralentissent au prorata (frein « pas assez de CPU »), la principale aussi.
 - Page de la ligne (« Calcul : n CPU pendant la production »), Wiki à jour. Le simulateur ne fait pas tourner de lignes : il ne change pas.
 - **Tests** : `le_cpu_d_une_ligne_compte_ses_machines`, `deux_lignes_de_la_faconneuse_tournent_en_meme_temps`.
+
+**D1186 · 18/12/2026 · Les camps de bandits, un vrai combat** (Jonathan, 18/12, Q-K279 : « oui un vrai combat, aucun lien avec le marché noir, juste des camps de bandits à nettoyer proportionnellement au niveau de capacité que peut remporter une colonie »).
+- **Le combat** : arrêter une flotte armée sur un camp de bandits et le ramasser lance un combat (`combat::bandits`). En face, ses pillards (`[[combat.bandits]]` de `flottes.toml`, les mêmes champs que l'Essaim) et sa palissade (la structure d'un nid naissant, au quart de sa santé, `palissade_bandits`).
+  - pillard : masse, 1 + 1 par niveau ;
+  - technique : assaut perçant, dès le niveau 3 ;
+  - blindé : tank de siège, dès le niveau 6.
+- **À la mesure du colon** : le camp est du niveau 1 + Commandement / `bandits_niveaux` (5) du colon qui l'attaque. Le même camp sur la carte est donc plus dur pour un colon avancé.
+- **Étalonnage**, en victoires sur 40 combats :
+  - 1 Buggy Gen. I : 37 au niveau 1, 28 au niveau 2 ;
+  - 4 Buggys Gen. I : tout jusqu'au niveau 5 ;
+  - 6 Buggys Gen. II : 13 au niveau 7 ;
+  - 10 Buggys Gen. II : 36 au niveau 10.
+- **Gagné** : comme avant, le butin à la mesure du colon, la prime de la Métropole (250 TX) et le haut fait « exterminateur ».
+- **Perdu** : la flotte garde ses dégâts (ses unités à 0 % meurent), le camp reste à prendre et rien n'est ramassé.
+- Le journal le dit dans les deux cas (« a nettoyé » / « a été repoussée », avec le niveau).
+- Aucun lien avec le camp de marché noir (D638).
+- **Wiki** et fiche du camp à jour.
+- **Test** : `un_camp_de_bandits_se_prend_au_combat`.
+- PROVISOIRE (Q-K283) : les chiffres des pillards et `bandits_niveaux`.

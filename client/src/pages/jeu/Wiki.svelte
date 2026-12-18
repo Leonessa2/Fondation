@@ -1159,7 +1159,7 @@
       Sortes : {c.evenements.sorte.filter((s) => !s.planetaire).map((s) => `${(textes.jeu.planete.butins as Record<string, string>)[s.id] ?? s.id}${s.arme ? ' (flotte armée)' : ''}`).join(', ')}.
       Une fois par jour, un événement de toute la planète : {c.evenements.sorte.filter((s) => s.planetaire).map((s) => (textes.jeu.planete.butins as Record<string, string>)[s.id] ?? s.id).join(', ').toLowerCase()}.
       Le premier qui arrête une flotte dessus l’emporte. Les survivants d’un appel de détresse se déposent dans une Métropole ou à la
-      Capitale ({nombre(c.evenements.regles.prime_survivant_tx)} TX chacun) ; un camp de bandits ou un nid ne se nettoie qu’avec une flotte armée.
+      Capitale ({nombre(c.evenements.regles.prime_survivant_tx)} TX chacun) ; un camp de bandits ou un nid ne se nettoie qu’avec une flotte armée. Un camp de bandits se prend par un <b>vrai combat</b> (D1186) : ses pillards sont du niveau 1 + Commandement / {c.evenements.regles.bandits_niveaux} du colon qui attaque, à la mesure de ce que sa colonie peut remporter ; perdu, la flotte garde ses dégâts et le camp reste là.
     </p>
 
     <h3 id="wiki-commandes">Commande du jour (Capitale)</h3>

@@ -563,6 +563,48 @@ attaque = "normale"
 armure = "fortifiee"
 blindage = 0.63
 
+# D1186 (Jonathan, 18/12, Q-K279 : « un vrai combat … des camps de bandits à nettoyer proportionnellement au niveau de
+# capacité que peut remporter une colonie ») : les pillards d'un camp de bandits, au niveau du camp (celui du colon qui
+# l'attaque, evenements.toml [regles] bandits_niveaux), avec les mêmes champs que l'Essaim. Ils roulent au sol ; leur
+# camp a la palissade d'un nid naissant, au quart de sa santé (combat.palissade_bandits). PROVISOIRE (Q-K283) : leurs chiffres.
+[[combat.bandits]]
+genre = "pillard"
+classe = "masse"
+vole = false
+portee = "distance"
+nombre = 1
+par_niveau = 1
+puissance = 0.1
+attaque = "normale"
+armure = "legere"
+blindage = 0.05
+
+[[combat.bandits]]
+genre = "technique"
+classe = "assaut"
+vole = false
+portee = "distance"
+des_niveau = 3
+nombre = 1
+par_niveau = 1
+puissance = 0.24
+attaque = "percante"
+armure = "moyenne"
+blindage = 0.2
+
+[[combat.bandits]]
+genre = "blinde"
+classe = "tank"
+vole = false
+portee = "distance"
+des_niveau = 6
+nombre = 1
+par_niveau = 0
+puissance = 0.6
+attaque = "siege"
+armure = "lourde"
+blindage = 0.35
+
 # D841 (Jonathan, 08/12 : « exactement le même système » que Warcraft 3 The Frozen Throne, page
 # warcraft3.judgehype.com/ft-armesarmures) : la part des dégâts d'une attaque qui passe, selon l'armure
 # de la cible (1 = 100 %). Une unité choisit sa cible d'autant plus que son attaque y fait mal (au cube).

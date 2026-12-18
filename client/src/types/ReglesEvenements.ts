@@ -22,4 +22,8 @@ secteurs: [number, number],
 /**
  * Ce que la Métropole paie par survivant ramené d'un appel de détresse.
  */
-prime_survivant_tx: number, };
+prime_survivant_tx: number, 
+/**
+ * D1186 : un camp de bandits est du niveau 1 + (niveau du Commandement du colon qui l'attaque) / ceci.
+ */
+bandits_niveaux: number, };

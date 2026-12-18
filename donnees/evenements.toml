@@ -18,6 +18,9 @@ max_par_periode = 6
 secteurs = [3, 2]
 # Ce que la Métropole paie par survivant ramené (D636).
 prime_survivant_tx = 120
+# D1186 (Q-K279) : un camp de bandits est du niveau 1 + (niveau du Commandement du colon qui l'attaque) / bandits_niveaux :
+# ses pillards (flottes.toml [[combat.bandits]]) suivent ce que la colonie peut remporter. PROVISOIRE (Q-K283).
+bandits_niveaux = 5
 
 # Un cargo s'écrase.
 [[sorte]]
@@ -55,7 +58,8 @@ contenu = { survivant = 4.0 }
 
 # D1178 (Jonathan, 18/12 : « des camps de bandits à nettoyer avec une flotte de combat ») : un camp de pillards installé
 # là. Seule une flotte armée (des tourelles ou des vaisseaux de combat) le nettoie ; la Métropole paie prime_tx et ce
-# qu'ils ont volé se ramasse. PROVISOIRE (Q-K279) : poids, durée, prime et butin.
+# qu'ils ont volé se ramasse. D1186 : un vrai combat contre ses pillards ; perdu, la flotte garde ses dégâts et le camp
+# reste. PROVISOIRE : poids, durée, prime et butin.
 [[sorte]]
 id = "bandits"
 poids = 25.0

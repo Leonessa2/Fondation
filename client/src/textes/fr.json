@@ -129,6 +129,8 @@
       "aide_infestee": "Tombée à 0 %, cette structure est infestée : une horde de l’Essaim la tient. Envoie une flotte armée en soutien ; sur place, « Désinfecter » lance le combat contre la horde et son cœur. Gagné, la structure se répare (100 % en 7 h 30). Perdu, ta flotte en garde les dégâts.",
       "radio_desinfection": "{flotte} a détruit la horde sur {cible} : désinfectée, elle se répare.",
       "radio_desinfection_manque": "{flotte} n’a pas pu détruire la horde sur {cible} : il faut une flotte plus forte, ou plusieurs.",
+      "radio_bandits_gagne": "{flotte} a nettoyé le camp de bandits (niveau {niveau}) : la Métropole paie la prime, le butin est en soute.",
+      "radio_bandits_perdu": "{flotte} a été repoussée par le camp de bandits (niveau {niveau}) : elle garde ses dégâts, le camp tient toujours.",
       "radio_desinfection_part": "{flotte} a entamé la horde sur {cible} : {enleve} points d’infection enlevés, il en reste {reste}. Une autre flotte peut finir le travail.",
       "radio_prime_desinfection": "{cible} désinfectée : ta part de la prime du Trésor, {part} % de l’infection enlevée, {tx} TX.",
       "source": "Soutien"
@@ -4568,7 +4570,7 @@
         "meteorites": "Un fragment tombé pendant la pluie de météorites : du minerai déjà raffiné. Il y en a d’autres tout autour ; chacun va au premier qui arrête une flotte dessus.",
         "detresse": "Des survivants attendent du secours. Recueille-les avec une flotte qui a de la place en soute, puis ramène-les dans une Métropole ou à la Capitale : elle paie une prime pour chacun.",
         "nid": "Un nid de l’Essaim, sur le point d’éclore. Seule une flotte armée (des tourelles) peut le détruire avant : la Métropole paie une prime, et la biomasse se ramasse.",
-        "bandits": "Des pillards ont installé leur camp ici. Seule une flotte armée (des tourelles ou des vaisseaux de combat) peut le nettoyer : la Métropole paie une prime, et ce qu’ils ont volé se ramasse."
+        "bandits": "Des pillards ont installé leur camp ici. Il faut les battre avec une flotte armée : un vrai combat, à la mesure de ta colonie. Gagné, la Métropole paie une prime et ce qu’ils ont volé se ramasse ; perdu, ta flotte garde ses dégâts et le camp reste."
       },
       "radio_butins": {
         "crash": "NNN : un cargo s’est écrasé en {position}. Son épave est à qui la ramasse en premier.",

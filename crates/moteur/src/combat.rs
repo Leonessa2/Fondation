@@ -1108,10 +1108,55 @@ pub(crate) fn infection_depuis(
     d: &Donnees,
     flotte: &Flotte,
     niveau: usize,
-    (instant, bastion, numero): (i64, usize, usize),
+    graine: (i64, usize, usize),
     depart: f64,
 ) -> (bool, f64, Vec<(usize, f64)>) {
+    let horde = horde_vague(d, niveau);
+    assaut_camp(
+        d,
+        flotte,
+        &horde,
+        |g| profil_essaim(d, g),
+        graine,
+        (depart, depart),
+    )
+}
+
+/// D1186 (Jonathan, 18/12, Q-K279 : « oui un vrai combat … juste des camps de bandits à nettoyer proportionnellement au
+/// niveau de capacité que peut remporter une colonie ») : une flotte attaque un camp de bandits de ce niveau : ses
+/// pillards (`[[combat.bandits]]` de `flottes.toml`) et sa palissade. Vrai si elle abat la palissade ; la santé de
+/// chacun de ses véhicules à la fin.
+pub(crate) fn bandits(
+    d: &Donnees,
+    flotte: &Flotte,
+    niveau: usize,
+    graine: (i64, usize, usize),
+) -> (bool, Vec<(usize, f64)>) {
+    let r = &d.flottes.combat;
+    let horde: Vec<(String, usize)> = r
+        .bandits
+        .iter()
+        .map(|g| (g.genre.clone(), g.nombre_au(niveau)))
+        .filter(|(_, n)| *n > 0)
+        .collect();
+    let profil = |g: &str| profil_fiche(r.bandits.iter().find(|f| f.genre == g));
+    let palissade = r.palissade_bandits;
+    let (abattu, _, vehicules) = assaut_camp(d, flotte, &horde, profil, graine, (1.0, palissade));
+    (abattu, vehicules)
+}
+
+/// Une flotte contre des défenseurs (`horde` : genre, nombre) et leur structure (la structure d'une couvée de niveau 1 :
+/// un nid naissant, ou la palissade d'un camp) ; `depart` : la santé à laquelle entrent les défenseurs, puis la structure.
+fn assaut_camp(
+    d: &Donnees,
+    flotte: &Flotte,
+    horde: &[(String, usize)],
+    profil: impl Fn(&str) -> Profil,
+    (instant, bastion, numero): (i64, usize, usize),
+    (depart, structure): (f64, f64),
+) -> (bool, f64, Vec<(usize, f64)>) {
     let depart = depart.clamp(0.01, 1.0);
+    let structure = structure.clamp(0.01, 1.0);
     let mut unites = Vec::new();
     let mut profils = Vec::new();
     let mut sante = Vec::new();
@@ -1130,15 +1175,14 @@ pub(crate) fn infection_depuis(
     if siens.is_empty() {
         return (false, depart, Vec::new());
     }
-    let horde = horde_vague(d, niveau);
-    for (genre, n) in &horde {
+    for (genre, n) in horde {
         for _ in 0..*n {
             unites.push(UniteCombat {
                 camp: Camp::Defenseur,
                 genre: genre.clone(),
                 vaisseau: None,
             });
-            profils.push(profil_essaim(d, genre));
+            profils.push(profil(genre));
             sante.push(depart);
         }
     }
@@ -1153,7 +1197,7 @@ pub(crate) fn infection_depuis(
         crate::structures::NID,
         crate::couvees::niveau_structure(d, 1),
     ));
-    sante.push(depart);
+    sante.push(structure);
     let gardes: Vec<String> = horde.iter().map(|(g, _)| g.clone()).collect();
     let regle = Cible {
         genre: "bat",
@@ -1187,7 +1231,11 @@ pub(crate) fn infection_depuis(
 
 /// Le profil d'un genre de l'Essaim.
 fn profil_essaim(d: &Donnees, genre: &str) -> Profil {
-    let fiche = d.flottes.combat.essaim.iter().find(|g| g.genre == genre);
+    profil_fiche(d.flottes.combat.essaim.iter().find(|g| g.genre == genre))
+}
+
+/// Le profil d'une fiche d'unité (de l'Essaim ou, D1186, des bandits).
+fn profil_fiche(fiche: Option<&crate::donnees::GenreEssaim>) -> Profil {
     let mut armes = Vec::new();
     if let Some(g) = fiche {
         crate::armes::cumuler(

@@ -1339,7 +1339,7 @@ fn approche_reperee(
     .is_some()
 }
 
-fn flotte_arretee(etat: &mut EtatBase, flotte: usize) -> Result<&mut Flotte, Refus> {
+pub(crate) fn flotte_arretee(etat: &mut EtatBase, flotte: usize) -> Result<&mut Flotte, Refus> {
     let flotte = etat
         .flottes
         .get_mut(flotte)

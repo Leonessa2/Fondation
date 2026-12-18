@@ -180,6 +180,15 @@ export function lire(vue: VueBase, m: Message): Ligne {
         libelle: tf.carte,
       });
     }
+    case 'bandits': {
+      // D1186 : un vrai combat contre un camp de bandits.
+      const ts = textes.jeu.soutien;
+      return ligne(
+        ts.source,
+        q.gagne ? 'ok' : 'alerte',
+        remplir(q.gagne ? ts.radio_bandits_gagne : ts.radio_bandits_perdu, { flotte: nomFlotte(vue, q.flotte), niveau: q.niveau }),
+      );
+    }
     case 'desinfection': {
       // D1127 : une flotte s'est battue contre la horde en soutien sur une structure d'État infestée.
       const ts = textes.jeu.soutien;

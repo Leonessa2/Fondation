@@ -169,3 +169,5 @@ Les bons chiffres ?
 **Réponse de Jonathan (18/12)** : le CPU et les MW sont pris pour chaque machine utilisée dans la configuration : une ligne peut coûter 5 CPU et 5 MW, et cela pendant tout le temps de fabrication.
 
 **Q-K282 · 18/12/2026 · Les tapis prennent-ils du CPU ? (D1185)** — J'ai codé ta règle : 1 CPU et ses MW par machine de la ligne, pendant toute la fabrication. J'ai laissé hors du CPU les convoyeurs (tapis, tapis rapide, pont, tuyau) et la Poubelle : ils consomment leurs MW mais pas de CPU. Sinon, la ligne de barres du tuto (3 tapis, une Coupeuse, une Empileuse) prendrait 5 CPU sur les 6 d'une base neuve, et les robots de l'Excavation s'arrêteraient. Ça te va ?
+
+**Q-K283 · 18/12/2026 · La force des bandits (D1186)** — Un camp de bandits est du niveau 1 + Commandement / 5 du colon qui l'attaque. Au niveau 1, un seul Buggy armé gagne presque toujours ; au niveau 5 (Commandement 20), il faut 4 Buggys ; au niveau 10 (Commandement 45), une dizaine de Buggys Gen. II. Cette progression te va, ou les camps doivent-ils être plus faciles ou plus durs ?

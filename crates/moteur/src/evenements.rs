@@ -45,6 +45,19 @@ pub struct ReglesEvenements {
     /// Ce que la Métropole paie par survivant ramené d'un appel de détresse.
     #[ts(type = "number")]
     pub prime_survivant_tx: i64,
+    /// D1186 : un camp de bandits est du niveau 1 + (niveau du Commandement du colon qui l'attaque) / ceci.
+    #[serde(default = "cinq")]
+    pub bandits_niveaux: u32,
+}
+
+fn cinq() -> u32 {
+    5
+}
+
+/// D1186 : le niveau d'un camp de bandits pour ce colon (proportionnel à ce que sa colonie peut remporter).
+pub fn niveau_bandits(d: &Donnees, etat: &crate::etat::EtatBase) -> usize {
+    let n = etat.niveau(crate::types::IdBatiment::Commandement);
+    1 + (n / d.evenements.regles.bandits_niveaux.max(1)) as usize
 }
 
 /// Une sorte d'événement et son butin.
@@ -376,12 +389,13 @@ fn poser(
 
 /// Ramasser un butin avec une flotte arrêtée dessus (D636) : son contenu va en soute, et sa prime
 /// s'il en a une. Un nid de l'Essaim ne se détruit qu'avec une flotte armée.
+/// D1186 : rend faux si la flotte a perdu contre un camp de bandits : elle garde ses dégâts, le camp reste là.
 pub fn ramasser(
     d: &Donnees,
     etat: &mut crate::etat::EtatBase,
     flotte: usize,
     butin: &Butin,
-) -> Result<(), crate::actions::Refus> {
+) -> Result<bool, crate::actions::Refus> {
     let sorte = d.evenements.sortes.iter().find(|s| s.id == butin.sorte);
     let armee = etat
         .flottes
@@ -389,6 +403,36 @@ pub fn ramasser(
         .is_some_and(|f| !crate::combat::combattants(d, f).is_empty());
     if sorte.is_some_and(|s| s.arme) && !armee {
         return Err(crate::actions::Refus::SansArme);
+    }
+    // D1186 : un camp de bandits se prend par un vrai combat, à la mesure du colon.
+    if butin.sorte == "bandits" {
+        let niveau = niveau_bandits(d, etat);
+        let f = crate::actions::flotte_arretee(etat, flotte)?;
+        if crate::trajets::distance(f.position, butin.point) > d.flottes.regles.portee_u {
+            return Err(crate::actions::Refus::PasSurPlace);
+        }
+        let graine = (butin.debut, 20_000 + (butin.fin % 1000) as usize, flotte);
+        let (gagne, santes) = crate::combat::bandits(d, f, niveau, graine);
+        for (i, sante) in santes {
+            if let Some(v) = etat.flottes[flotte].vaisseaux.get_mut(i) {
+                let unite = d.flottes.vaisseau(&v.modele).is_some_and(|f| f.unite);
+                v.degats_pct = ((1.0 - sante) * 100.0).clamp(0.0, if unite { 100.0 } else { 99.0 });
+            }
+        }
+        let t = etat.calcule_le;
+        etat.enterrer(d, t);
+        crate::journal::noter(
+            etat,
+            t,
+            crate::journal::Evenement::Bandits {
+                flotte,
+                niveau,
+                gagne,
+            },
+        );
+        if !gagne {
+            return Ok(false);
+        }
     }
     // D977 (Jonathan, 14/12 : « les épaves doivent fournir un contenu en fonction du grade du joueur ») : le butin d'un
     // événement, le même pour tous sur la carte, se ramasse à la mesure du colon, comme les trouvailles de l'équipage
@@ -410,7 +454,7 @@ pub fn ramasser(
         _ => "ferrailleur",
     };
     crate::capitale::accorder(d, etat, id, etat.calcule_le);
-    Ok(())
+    Ok(true)
 }
 
 /// Les nids éclos entre `de` (exclu) et `a` (inclus) : ceux que personne n'a détruits à temps
@@ -603,6 +647,76 @@ mod tests {
         ramasser(d, &mut etat, 0, &nid).unwrap();
         assert_eq!(etat.tx - avant, 200);
         assert_eq!(etat.flottes[0].soute["biomasse"], 60.0);
+    }
+
+    /// D1186 (Q-K279) : un camp de bandits se prend par un vrai combat, à la mesure du colon : une petite flotte bat un
+    /// camp de débutant ; contre un colon avancé, elle perd, garde ses dégâts, et le camp reste (rien de ramassé).
+    #[test]
+    fn un_camp_de_bandits_se_prend_au_combat() {
+        use crate::flottes::{Flotte, Vaisseau};
+        let d = donnees();
+        let mut camp = (0..(24 * 30))
+            .flat_map(|h| actifs(d, &Activite::new(), 1_800_000_000 + h * 3600))
+            .next()
+            .expect("un butin dans le mois");
+        camp.sorte = "bandits".into();
+        camp.contenu = BTreeMap::from([("ferraille".to_string(), 60.0)]);
+        let attaquer = |buggies: usize, commandement: u32| {
+            let mut etat = crate::etat::EtatBase::neuve(0);
+            etat.tutoriel = crate::etat::TUTO_LIBRE;
+            etat.batiments
+                .get_mut(&crate::types::IdBatiment::Commandement)
+                .unwrap()
+                .niveau = commandement;
+            let mut flotte = Flotte::vide(camp.point);
+            for _ in 0..buggies {
+                let mut v = Vaisseau::d_usine(d, "buggy");
+                v.contenus
+                    .get_mut("veh_poste")
+                    .unwrap()
+                    .insert("androide_1".into(), 1.0);
+                v.contenus
+                    .get_mut("veh_generateur")
+                    .unwrap()
+                    .insert("cellule_energie".into(), 3.0);
+                v.equipements.push("veh_combat".into());
+                v.contenus.insert(
+                    "veh_combat".into(),
+                    [(
+                        crate::armes::objet("percante", crate::armes::Contre::Sol, 1),
+                        2.0,
+                    )]
+                    .into(),
+                );
+                flotte.vaisseaux.push(v);
+            }
+            etat.flottes = vec![flotte];
+            let avant = etat.tx;
+            let pris = ramasser(d, &mut etat, 0, &camp).unwrap();
+            (pris, etat, avant)
+        };
+        assert_eq!(niveau_bandits(d, &crate::etat::EtatBase::neuve(0)), 1);
+        // Quatre Buggys contre un camp de débutant : gagné, prime et butin.
+        let (pris, etat, avant) = attaquer(4, 0);
+        assert!(pris);
+        assert_eq!(etat.tx - avant, 250);
+        assert!(etat.flottes[0].soute["ferraille"] >= 60.0);
+        // Un seul Buggy contre le camp d'un colon au Commandement 25 (niveau 6) : perdu.
+        let (pris, etat, avant) = attaquer(1, 25);
+        assert!(!pris);
+        assert_eq!(etat.tx, avant);
+        assert!(etat
+            .flottes
+            .first()
+            .is_none_or(|f| !f.soute.contains_key("ferraille")));
+        assert!(etat.journal.iter().any(|m| matches!(
+            m.quoi,
+            crate::journal::Evenement::Bandits {
+                niveau: 6,
+                gagne: false,
+                ..
+            }
+        )));
     }
 
     /// D977 : le butin d'une épave se ramasse à la mesure du colon (niveau du Commandement).

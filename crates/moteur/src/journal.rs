@@ -214,6 +214,12 @@ pub enum Evenement {
         #[ts(type = "number")]
         tx: i64,
     },
+    /// D1186 : une flotte a attaqué un camp de bandits de ce niveau ; perdu, le camp reste là.
+    Bandits {
+        flotte: usize,
+        niveau: usize,
+        gagne: bool,
+    },
     /// La prime du Trésor pour une livraison au front (D861), versée par le serveur.
     PrimeFront {
         bastion: usize,

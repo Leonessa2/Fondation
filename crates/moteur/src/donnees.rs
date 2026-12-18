@@ -1241,6 +1241,12 @@ pub struct ReglesCombat {
     pub sabotage: crate::superviseurs::ReglesSuperviseurs,
     #[serde(rename = "essaim")]
     pub essaim: Vec<GenreEssaim>,
+    /// D1186 : les pillards d'un camp de bandits, comme les genres de l'Essaim (au niveau du camp).
+    #[serde(default)]
+    pub bandits: Vec<GenreEssaim>,
+    /// D1186 : la palissade d'un camp de bandits : la structure d'un nid naissant, à cette part de sa santé.
+    #[serde(default = "palissade_defaut")]
+    pub palissade_bandits: f64,
     /// D841 : la part des dégâts qui passe, selon l'attaque et l'armure (le tableau de Warcraft 3).
     pub degats: crate::armes::TableDegats,
     /// D841 : l'armure des bâtiments (la base, les tourelles du Périmètre).
@@ -1343,6 +1349,10 @@ pub struct GenreEssaim {
 
 fn un() -> usize {
     1
+}
+
+fn palissade_defaut() -> f64 {
+    0.25
 }
 
 impl GenreEssaim {

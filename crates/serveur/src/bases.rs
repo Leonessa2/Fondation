@@ -1368,8 +1368,21 @@ pub async fn recuperer_butin(
         return Err(ErreurApi::Regle(actions::Refus::DemandeInvalide.code()));
     }
     let flotte = usize::try_from(demande.flotte).map_err(|_| ErreurApi::Invalide("flotte"))?;
-    moteur::evenements::ramasser(d, &mut base, flotte, &butin)
+    let pris = moteur::evenements::ramasser(d, &mut base, flotte, &butin)
         .map_err(|refus| ErreurApi::Regle(refus.code()))?;
+    // D1186 : la flotte a perdu contre les bandits : elle garde ses dégâts, le camp reste à prendre.
+    if !pris {
+        enregistrer(&mut transaction, id, &base).await?;
+        transaction.commit().await?;
+        return Ok(Json(ReponseBase {
+            nom,
+            planete,
+            etat: base,
+            maintenant: instant,
+            vitesse: horloge.vitesse(),
+            temps_reglable: temps_reglable(&etat, &connecte),
+        }));
+    }
     let pris = sqlx::query(
         "insert into butins_pris (planete, id, base_id) values ($1, $2, $3)          on conflict do nothing",
     )
