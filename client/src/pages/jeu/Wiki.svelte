@@ -396,7 +396,11 @@
       Capitale se réparent encore d'elles-mêmes. <b>Infestée</b> (D1127) : tombée à 0 %, elle est prise par une
       horde de l'Essaim en soutien sur elle et ne se répare plus ; une flotte armée de sa planète, envoyée en soutien, la
       <b>désinfecte</b> sur place en détruisant cette horde et son cœur (un vrai combat, comme au bastion infecté) ; elle
-      se répare ensuite. Le Siège y fait le plus de dégâts (×1,5 contre le Fortifié), le Bombardier
+      se répare ensuite. D1181 : l'infection se réduit par morceaux, flotte après flotte (chacune se bat contre ce qu'il en reste ;
+      sous {nombre(c.capitale.desinfection.reste_min_pct)} points, les restes s'enfuient). Désinfectée, le Trésor paie une prime
+      ({nombre(c.capitale.desinfection.superviseur_tx)} TX pour un Superviseur, {nombre(c.capitale.desinfection.metropole_tx)} pour une
+      Métropole, {nombre(c.capitale.desinfection.capitale_tx)} pour la Capitale, dans la limite de sa caisse), partagée selon la part
+      d'infection que chaque colon a enlevée. Le Siège y fait le plus de dégâts (×1,5 contre le Fortifié), le Bombardier
       surtout pour son prix. Un
       train va de gare en gare par les Superviseurs ouverts (tronçons de {nombre(c.ligues.lignes.portee_u / 10)} km au plus) ;
       si un Superviseur de sa route est plein, il attend en gare une ligne libre ; sans route, la course ne se prend pas.

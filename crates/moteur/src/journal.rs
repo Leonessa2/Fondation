@@ -200,6 +200,19 @@ pub enum Evenement {
         structure: String,
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         manque: bool,
+        /// D1181 : la part de l'infection que la flotte a enlevée, et ce qu'il en reste (points, de 0 à 100).
+        #[serde(default)]
+        enleve_pct: f64,
+        #[serde(default)]
+        reste_pct: f64,
+    },
+    /// D1181 : la part de la prime de désinfection d'une structure (partagée selon l'infection enlevée), versée par le
+    /// Trésor quand elle est désinfectée.
+    PrimeDesinfection {
+        structure: String,
+        part_pct: f64,
+        #[ts(type = "number")]
+        tx: i64,
     },
     /// La prime du Trésor pour une livraison au front (D861), versée par le serveur.
     PrimeFront {

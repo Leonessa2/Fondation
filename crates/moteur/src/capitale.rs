@@ -30,6 +30,8 @@ use crate::etat::EtatBase;
 pub struct FichierCapitale {
     /// D1139 : la réputation des colons.
     pub reputation: ReglesReputation,
+    /// D1181 : la prime d'une désinfection.
+    pub desinfection: ReglesDesinfection,
     pub inspection: ReglesInspection,
     pub police: ReglesPolice,
     #[serde(rename = "haut_fait")]
@@ -62,6 +64,55 @@ pub struct FichierCapitale {
     pub ferme_stock: crate::infrastructures::ReglesStockMine,
     /// D1157 : les ateliers de la Capitale (sa Foreuse, sa réserve, son développement, les infrastructures qui les servent).
     pub ateliers_capitale: crate::capitale_production::ReglesAteliersCapitale,
+}
+
+/// D1181 (Jonathan, 18/12, Q-K275) : la prime du Trésor quand une structure d'État infestée est désinfectée, partagée
+/// entre les colons selon la part d'infection que chacun a enlevée.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesDesinfection {
+    #[ts(type = "number")]
+    pub superviseur_tx: i64,
+    #[ts(type = "number")]
+    pub metropole_tx: i64,
+    #[ts(type = "number")]
+    pub capitale_tx: i64,
+    /// Sous ce reste d'infection (points sur 100), les restes de la horde s'enfuient : la structure est désinfectée.
+    pub reste_min_pct: f64,
+}
+
+impl ReglesDesinfection {
+    /// La prime d'une structure (`superviseur:N`, `metropole:ID`, `capitale`).
+    pub fn prime(&self, structure: &str) -> i64 {
+        if structure.starts_with("superviseur:") {
+            self.superviseur_tx
+        } else if structure.starts_with("metropole:") {
+            self.metropole_tx
+        } else {
+            self.capitale_tx
+        }
+    }
+}
+
+/// D1181 : les parts d'une prime `prime_tx` selon l'infection que chacun a enlevée (`parts` : qui, combien) ; les TX
+/// arrondis vers le bas, sans jamais dépasser la prime.
+pub fn partager<K: Clone>(prime_tx: i64, parts: &[(K, f64)]) -> Vec<(K, f64, i64)> {
+    let total: f64 = parts.iter().map(|p| p.1.max(0.0)).sum();
+    if total <= 1e-9 || prime_tx <= 0 {
+        return parts.iter().map(|p| (p.0.clone(), 0.0, 0)).collect();
+    }
+    parts
+        .iter()
+        .map(|(k, v)| {
+            let part = v.max(0.0) / total;
+            (
+                k.clone(),
+                part * 100.0,
+                (prime_tx as f64 * part).floor() as i64,
+            )
+        })
+        .collect()
 }
 
 /// D1139 (Jonathan, Q-K71) : ce que rapportent les tâches en réputation, et ce que coûte chaque inscription au casier.
@@ -561,6 +612,72 @@ mod tests {
     use super::*;
     use crate::donnees::donnees;
     use crate::flottes::{Flotte, Vaisseau};
+
+    /// D1181 : la prime d'une désinfection se partage selon l'infection enlevée, sans dépasser la prime.
+    #[test]
+    fn la_prime_de_desinfection_se_partage() {
+        let d = donnees();
+        let r = &d.capitale.desinfection;
+        assert_eq!(r.prime("superviseur:3"), r.superviseur_tx);
+        assert_eq!(r.prime("metropole:port_selene"), r.metropole_tx);
+        assert_eq!(r.prime("capitale"), r.capitale_tx);
+        let parts = partager(1000, &[("a", 60.0), ("b", 30.0), ("c", 10.0)]);
+        assert_eq!(
+            parts.iter().map(|p| p.2).collect::<Vec<_>>(),
+            vec![600, 300, 100]
+        );
+        let parts = partager(1000, &[("a", 1.0), ("b", 1.0), ("c", 1.0)]);
+        assert!(parts.iter().map(|p| p.2).sum::<i64>() <= 1000);
+        assert!(partager(1000, &[("a", 0.0)]).iter().all(|p| p.2 == 0));
+    }
+
+    /// D1181 : une flotte trop faible entame l'infection d'une structure ; la suivante repart de ce qui reste.
+    #[test]
+    fn l_infection_se_reduit_par_morceaux() {
+        let d = donnees();
+        let mut etat = EtatBase::neuve(0);
+        etat.tutoriel = crate::etat::TUTO_LIBRE;
+        let lieu = crate::superviseurs::structures(d)
+            .into_iter()
+            .find(|(id, _)| id == crate::superviseurs::CAPITALE)
+            .unwrap()
+            .1;
+        let mut flotte = Flotte::vide(lieu);
+        let mut v = Vaisseau::d_usine(d, "buggy");
+        v.equipements.push("veh_combat".into());
+        v.contenus.insert(
+            "veh_combat".into(),
+            [(crate::armes::VIEUX_STOCK.to_string(), 2.0)].into(),
+        );
+        flotte.vaisseaux.push(v);
+        etat.flottes.push(flotte);
+        let (enleve, gagne) = crate::superviseurs::desinfecter(
+            d,
+            &mut etat,
+            0,
+            crate::superviseurs::CAPITALE,
+            1_000,
+            100.0,
+        )
+        .unwrap();
+        assert!(!gagne, "un seul Buggy ne vient pas à bout de la horde");
+        assert!(enleve > 0.0 && enleve < 100.0, "{enleve}");
+        // Une infection presque enlevée se termine plus facilement.
+        let mut frais = etat.clone();
+        for v in &mut frais.flottes[0].vaisseaux {
+            v.degats_pct = 0.0;
+        }
+        let (fin, _) = crate::superviseurs::desinfecter(
+            d,
+            &mut frais,
+            0,
+            crate::superviseurs::CAPITALE,
+            2_000,
+            1.0,
+        )
+        .unwrap();
+        assert!(fin <= 1.0 + 1e-9, "{fin}");
+    }
 
     /// D1139 : une tâche rapporte de la réputation, chaque prise au casier en coûte selon son motif, jusqu'au plancher.
     #[test]

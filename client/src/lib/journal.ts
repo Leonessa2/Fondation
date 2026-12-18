@@ -184,7 +184,22 @@ export function lire(vue: VueBase, m: Message): Ligne {
       // D1127 : une flotte s'est battue contre la horde en soutien sur une structure d'État infestée.
       const ts = textes.jeu.soutien;
       const cible = nomStructure(q.structure);
-      return ligne(ts.source, q.manque ? 'alerte' : 'ok', remplir(q.manque ? ts.radio_desinfection_manque : ts.radio_desinfection, { flotte: nomFlotte(vue, q.flotte), cible }));
+      // D1181 : une part de l'infection enlevée, sans venir à bout de la horde.
+      const texte = !q.manque ? ts.radio_desinfection : q.enleve_pct > 0.05 ? ts.radio_desinfection_part : ts.radio_desinfection_manque;
+      return ligne(
+        ts.source,
+        q.manque ? 'alerte' : 'ok',
+        remplir(texte, { flotte: nomFlotte(vue, q.flotte), cible, enleve: nombre(q.enleve_pct, 1), reste: nombre(q.reste_pct, 1) }),
+      );
+    }
+    case 'prime_desinfection': {
+      // D1181 : la part de la prime de désinfection, selon l'infection enlevée.
+      const ts = textes.jeu.soutien;
+      return ligne(
+        textes.jeu.parlement.tresor,
+        'ok',
+        remplir(ts.radio_prime_desinfection, { cible: nomStructure(q.structure), part: nombre(q.part_pct), tx: nombre(q.tx) }),
+      );
     }
     case 'prime_front': {
       const tf = textes.jeu.front;

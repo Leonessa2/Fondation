@@ -7,6 +7,7 @@ import type { ReglesAteliersCapitale } from "./ReglesAteliersCapitale";
 import type { ReglesBadges } from "./ReglesBadges";
 import type { ReglesBlackout } from "./ReglesBlackout";
 import type { ReglesChange } from "./ReglesChange";
+import type { ReglesDesinfection } from "./ReglesDesinfection";
 import type { ReglesEffort } from "./ReglesEffort";
 import type { ReglesInspection } from "./ReglesInspection";
 import type { ReglesIris } from "./ReglesIris";
@@ -20,7 +21,11 @@ export type FichierCapitale = {
 /**
  * D1139 : la réputation des colons.
  */
-reputation: ReglesReputation, inspection: ReglesInspection, police: ReglesPolice, haut_fait: Array<FicheHautFait>, 
+reputation: ReglesReputation, 
+/**
+ * D1181 : la prime d'une désinfection.
+ */
+desinfection: ReglesDesinfection, inspection: ReglesInspection, police: ReglesPolice, haut_fait: Array<FicheHautFait>, 
 /**
  * D990 : les seuils des hauts faits automatiques.
  */

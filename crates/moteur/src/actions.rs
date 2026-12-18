@@ -6080,12 +6080,16 @@ mod tests {
         let mut ailleurs = etat.clone();
         ailleurs.flottes[n].position = d.carte.bastions[0].point;
         assert_eq!(
-            crate::superviseurs::desinfecter(d, &mut ailleurs, n, id, T0),
+            crate::superviseurs::desinfecter(d, &mut ailleurs, n, id, T0, 100.0),
             Err(Refus::PasSurPlace)
         );
         // Sur place : un vrai combat ; la flotte en garde les dégâts, et le journal le dit.
-        let gagne = crate::superviseurs::desinfecter(d, &mut etat, n, id, T0).unwrap();
+        let (enleve, gagne) =
+            crate::superviseurs::desinfecter(d, &mut etat, n, id, T0, 100.0).unwrap();
         assert!(etat.flottes[n].vaisseaux.iter().any(|v| v.degats_pct > 0.0));
+        // D1181 : elle enlève une part de l'infection ; tout, si elle gagne.
+        assert!(enleve > 0.0 && enleve <= 100.0, "{enleve}");
+        assert_eq!(gagne, (enleve - 100.0).abs() < 1e-9);
         assert!(etat.journal.iter().any(|m| matches!(
             &m.quoi,
             crate::journal::Evenement::Desinfection { structure, manque, .. }

@@ -153,14 +153,50 @@ pub async fn desinfecter(
         return Err(ErreurApi::Regle("structure_saine".into()));
     }
     let d = base.donnees();
-    let gagne = moteur::superviseurs::desinfecter(
+    // D1181 : ce qu'il reste de l'infection (une ligne par structure entamée ; aucune : intacte).
+    let reste: f64 = sqlx::query_scalar(
+        "select reste_pct from infections_structures where planete = $1 and structure = $2",
+    )
+    .bind(&planete)
+    .bind(&demande.structure)
+    .fetch_optional(&mut *transaction)
+    .await?
+    .unwrap_or(100.0);
+    let (enleve, gagne) = moteur::superviseurs::desinfecter(
         d,
         &mut base,
         demande.flotte,
         &demande.structure,
         instant,
+        reste,
     )
     .map_err(regle)?;
+    if enleve > 1e-9 {
+        sqlx::query(
+            "insert into desinfection_parts (planete, structure, compte_id, enleve_pct) values ($1, $2, $3, $4)",
+        )
+        .bind(&planete)
+        .bind(&demande.structure)
+        .bind(connecte.compte_id)
+        .bind(enleve)
+        .execute(&mut *transaction)
+        .await?;
+    }
+    if !gagne {
+        sqlx::query(
+            "insert into infections_structures (planete, structure, reste_pct) values ($1, $2, $3) \
+             on conflict (planete, structure) do update set reste_pct = excluded.reste_pct",
+        )
+        .bind(&planete)
+        .bind(&demande.structure)
+        .bind((reste - enleve).max(0.01))
+        .execute(&mut *transaction)
+        .await?;
+    } else {
+        regler_prime(&mut transaction, &planete, &demande.structure).await?;
+        // Sa part, tout de suite.
+        payer_desinfections(&mut transaction, connecte.compte_id, &mut base, instant).await?;
+    }
     if gagne {
         sqlx::query(
             "insert into sabotages (attaquant, flotte, planete, superviseur, arrivee, arrivee_le, degats, resolu) \
@@ -185,6 +221,94 @@ pub async fn desinfecter(
         vitesse: horloge.vitesse(),
         temps_reglable: temps_reglable(&etat, &connecte),
     }))
+}
+
+/// D1181 (Q-K275) : la structure désinfectée, le Trésor règle sa prime, partagée selon l'infection que chaque colon a
+/// enlevée (dans la limite de sa caisse) ; ce qu'il en restait est oublié.
+async fn regler_prime(c: &mut sqlx::PgConnection, planete: &str, structure: &str) -> Resultat<()> {
+    sqlx::query("delete from infections_structures where planete = $1 and structure = $2")
+        .bind(planete)
+        .bind(structure)
+        .execute(&mut *c)
+        .await?;
+    let parts: Vec<(Uuid, f64)> = sqlx::query_as(
+        "select compte_id, sum(enleve_pct) from desinfection_parts \
+         where planete = $1 and structure = $2 and not regle group by compte_id order by compte_id",
+    )
+    .bind(planete)
+    .bind(structure)
+    .fetch_all(&mut *c)
+    .await?;
+    let caisse: i64 = sqlx::query_scalar("select tx from tresor where planete = $1")
+        .bind(planete)
+        .fetch_optional(&mut *c)
+        .await?
+        .unwrap_or(0);
+    let prime = moteur::donnees::donnees()
+        .capitale
+        .desinfection
+        .prime(structure)
+        .min(caisse.max(0));
+    let partage = moteur::capitale::partager(prime, &parts);
+    let verse: i64 = partage.iter().map(|p| p.2).sum();
+    for (compte, part_pct, tx) in partage {
+        // Sa dernière ligne porte sa part ; les autres sont réglées sans rien.
+        let derniere: Option<i64> = sqlx::query_scalar(
+            "update desinfection_parts set regle = true, part_pct = $4 \
+             where planete = $1 and structure = $2 and compte_id = $3 and not regle returning id",
+        )
+        .bind(planete)
+        .bind(structure)
+        .bind(compte)
+        .bind(part_pct)
+        .fetch_all(&mut *c)
+        .await?
+        .into_iter()
+        .max();
+        if let Some(id) = derniere {
+            sqlx::query(
+                "update desinfection_parts set a_payer = true, prime_tx = $2 where id = $1",
+            )
+            .bind(id)
+            .bind(tx)
+            .execute(&mut *c)
+            .await?;
+        }
+    }
+    if verse > 0 {
+        crate::bases::mouvement_tresor(&mut *c, planete, -verse).await?;
+    }
+    Ok(())
+}
+
+/// D1181 : les parts de primes de désinfection dues à ce colon, versées à sa base (seulement là où elle est enregistrée
+/// dans la même transaction : ses actions).
+pub(crate) async fn payer_desinfections(
+    c: &mut sqlx::PgConnection,
+    compte_id: Uuid,
+    base: &mut EtatBase,
+    instant: i64,
+) -> Resultat<()> {
+    let dues: Vec<(String, f64, i64)> = sqlx::query_as(
+        "update desinfection_parts set a_payer = false where compte_id = $1 and a_payer \
+         returning structure, part_pct, prime_tx",
+    )
+    .bind(compte_id)
+    .fetch_all(&mut *c)
+    .await?;
+    for (structure, part_pct, tx) in dues {
+        base.tx += tx;
+        moteur::journal::noter(
+            base,
+            instant,
+            moteur::journal::Evenement::PrimeDesinfection {
+                structure,
+                part_pct,
+                tx,
+            },
+        );
+    }
+    Ok(())
 }
 
 /// Une flotte en soutien sur place, au moment d'un combat : sa base (`None` : celle du colon qui joue ; l'identifiant

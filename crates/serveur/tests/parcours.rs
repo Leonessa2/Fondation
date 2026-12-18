@@ -7879,3 +7879,158 @@ async fn une_colonie_abandonnee_s_attaque_et_se_reinstalle(base: PgPool) {
     let e = retour.corps["etat"]["emplacement"].as_u64().unwrap();
     assert!(e != 0 && e != u64::from(e_helia), "{e}");
 }
+
+/// D1181 (Q-K275) : l'infection d'un Superviseur infesté se réduit par morceaux, flotte après flotte ; désinfecté, le
+/// Trésor paie sa prime, partagée selon l'infection que chaque colon a enlevée.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn la_prime_de_desinfection_se_partage(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_LIBRE};
+    use moteur::flottes::{Flotte, Vaisseau};
+
+    let banc = banc(base.clone());
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let varek = banc.joueur_confirme("varek@exemple.fr", "Varek", MDP).await;
+    for cookie in [&helia, &varek] {
+        let lue = banc
+            .appel(Method::GET, "/api/base", None, Some(cookie))
+            .await;
+        assert_eq!(lue.statut, StatusCode::OK);
+    }
+    sqlx::query("update bases set planete = 'teide'")
+        .execute(&base)
+        .await
+        .unwrap();
+    sqlx::query("insert into tresor (planete, tx) values ('teide', 50000) on conflict (planete) do update set tx = 50000")
+        .execute(&base)
+        .await
+        .unwrap();
+    let d = moteur::donnees::donnees_de("teide");
+    let lieu = d.carte.superviseurs[0];
+    // Le Superviseur 0 tombé à 0 % : infesté.
+    let (id_helia,): (uuid::Uuid,) =
+        sqlx::query_as("select id from bases where nom = 'Avant-poste de Helia'")
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    sqlx::query(
+        "insert into sabotages (attaquant, flotte, planete, superviseur, arrivee, arrivee_le, degats, resolu) \
+         values ($1, 0, 'teide', 0, 0, now() - interval '1 hour', 150, true)",
+    )
+    .bind(id_helia)
+    .execute(&base)
+    .await
+    .unwrap();
+    let armer = |n: usize, generation: u8| {
+        let mut flotte = Flotte::vide(lieu);
+        flotte.soute.insert("carburant".into(), 200.0);
+        for _ in 0..n {
+            let mut v = Vaisseau::d_usine(d, "buggy");
+            v.contenus
+                .get_mut("veh_poste")
+                .unwrap()
+                .insert("androide_1".into(), 1.0);
+            v.contenus
+                .get_mut("veh_generateur")
+                .unwrap()
+                .insert("cellule_energie".into(), 3.0);
+            v.equipements.push("veh_combat".into());
+            v.contenus.insert(
+                "veh_combat".into(),
+                [(
+                    moteur::armes::objet("percante", moteur::armes::Contre::Sol, generation),
+                    2.0,
+                )]
+                .into(),
+            );
+            flotte.vaisseaux.push(v);
+        }
+        flotte
+    };
+    let poser = |nom: &'static str, flotte: Flotte| {
+        let base = base.clone();
+        async move {
+            let texte: String = sqlx::query_scalar("select etat::text from bases where nom = $1")
+                .bind(nom)
+                .fetch_one(&base)
+                .await
+                .unwrap();
+            let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+            etat.tutoriel = TUTO_LIBRE;
+            etat.flottes = vec![flotte];
+            sqlx::query("update bases set etat = $2::jsonb where nom = $1")
+                .bind(nom)
+                .bind(serde_json::to_string(&etat).unwrap())
+                .execute(&base)
+                .await
+                .unwrap();
+        }
+    };
+    let demande = json!({ "structure": "superviseur:0", "flotte": 0 });
+    // Varek, avec un seul Buggy, entame l'infection.
+    poser("Avant-poste de Varek", armer(1, 1)).await;
+    let essai = banc
+        .appel(
+            Method::POST,
+            "/api/desinfecter",
+            Some(demande.clone()),
+            Some(&varek),
+        )
+        .await;
+    assert_eq!(essai.statut, StatusCode::OK, "{:?}", essai.corps);
+    let reste: f64 = sqlx::query_scalar(
+        "select reste_pct from infections_structures where planete = 'teide' and structure = 'superviseur:0'",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert!(reste < 100.0, "{reste}");
+    // Helia insiste, flotte réparée à chaque fois, jusqu'à la désinfection.
+    let mut fini = false;
+    for _ in 0..15 {
+        poser("Avant-poste de Helia", armer(6, 2)).await;
+        let r = banc
+            .appel(
+                Method::POST,
+                "/api/desinfecter",
+                Some(demande.clone()),
+                Some(&helia),
+            )
+            .await;
+        if r.statut != StatusCode::OK {
+            assert_eq!(r.corps["erreur"], "structure_saine", "{:?}", r.corps);
+            fini = true;
+            break;
+        }
+        let paye = r.corps["etat"]["journal"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|m| m["quoi"]["type"] == "prime_desinfection");
+        if paye {
+            fini = true;
+            break;
+        }
+    }
+    assert!(fini, "la structure finit désinfectée");
+    // Deux parts réglées, la somme dans la prime ; celle de Varek l'attend.
+    let parts: Vec<(String, f64, i64)> = sqlx::query_as(
+        "select c.pseudo, p.part_pct, p.prime_tx from desinfection_parts p join comptes c on c.id = p.compte_id \
+         where p.a_payer or p.prime_tx > 0 order by c.pseudo",
+    )
+    .fetch_all(&base)
+    .await
+    .unwrap();
+    assert_eq!(parts.len(), 2, "{parts:?}");
+    let prime = moteur::donnees::donnees()
+        .capitale
+        .desinfection
+        .superviseur_tx;
+    let total: i64 = parts.iter().map(|p| p.2).sum();
+    assert!(total <= prime && total > prime - 3, "{parts:?}");
+    assert!((parts.iter().map(|p| p.1).sum::<f64>() - 100.0).abs() < 1e-6);
+    let tresor: i64 = sqlx::query_scalar("select tx from tresor where planete = 'teide'")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert_eq!(tresor, 50_000 - total);
+}

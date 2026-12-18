@@ -655,3 +655,20 @@ Réponses de Jonathan du 17/12.
   - moteur : `une_base_est_abandonnee_au_bout_de_sept_jours`, `une_base_abandonnee_ne_se_repare_plus`, `une_base_detruite_se_reinstalle` ;
   - parcours : `une_colonie_abandonnee_s_attaque_et_se_reinstalle` (pas abandonnée : refus ; signalée ; attaquée puis détruite ; disparue de la carte ; réinstallée au retour).
 - PROVISOIRE (Q-K280) : la réinstallation automatique sur le premier emplacement libre, les dégâts remis à zéro, aucune prime.
+
+**D1181 · 18/12/2026 · La désinfection par morceaux, et sa prime partagée** (Jonathan, 18/12, Q-K275 : « équilibrage à la charge de Code ; c'est partagé selon l'infection enlevée » ; Q-K212).
+- **L'infection se réduit par morceaux** :
+  - une structure d'État infestée garde ce qu'il reste de son infection (table `infections_structures`, de 0 à 100 points ; pas de ligne : intacte) ;
+  - chaque flotte se bat contre la horde et le cœur **à ce reste** (`combat::infection_depuis`) et en enlève une part : ce que la horde et le cœur ont perdu de santé moyenne ;
+  - le nid abattu, ou un reste sous `reste_min_pct` (5 points : les restes de la horde s'enfuient), et la structure est désinfectée, comme avant (D1127).
+  - Pourquoi le seuil : le combat est proportionnel, l'infection fondait de moitié à chaque essai sans jamais finir.
+- **La prime** (`[desinfection]` de `capitale.toml`, PROVISOIRE) : 2 000 TX pour un Superviseur, 5 000 pour une Métropole, 10 000 pour la Capitale.
+  - Le Trésor la paie à la désinfection, dans la limite de sa caisse.
+  - Elle est **partagée selon la part d'infection que chaque colon a enlevée** depuis l'infestation (table `desinfection_parts`, `capitale::partager`, TX arrondis vers le bas).
+  - Celui qui finit reçoit sa part tout de suite ; les autres à leur prochaine action. Le journal le dit (« ta part de la prime… »).
+- La réputation (+40) reste à celui qui finit la désinfection.
+- **Journal** : « a entamé la horde… points enlevés, il en reste… ».
+- **Wiki** à jour. Le bastion infecté (D1113) garde son combat d'un coup.
+- **Tests** :
+  - moteur : `la_prime_de_desinfection_se_partage`, `l_infection_se_reduit_par_morceaux`, `desinfecter_une_structure` (la part enlevée) ;
+  - parcours : `la_prime_de_desinfection_se_partage` (Varek entame avec un Buggy, Helia finit ; deux parts, somme dans la prime, Trésor débité d'autant).

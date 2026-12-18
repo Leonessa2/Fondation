@@ -358,15 +358,19 @@ pub fn soigner(
 /// D1127 (Jonathan, 16/12, Q-K75 : « une infrastructure à 0 % devient infestée ; une horde zerg va en support dessus, ce
 /// support doit être détruit pour retirer l'infection ») : la flotte `numero`, arrêtée à la structure d'État `id` de sa
 /// planète, se bat contre la horde en soutien sur elle (une horde de la couvée la plus forte de la planète et le cœur
-/// de l'infestation, comme au bastion infecté, D1113). Rend vrai si elle l'a détruite ; ses véhicules gardent les dégâts,
-/// et le journal le dit. Le serveur vérifie que la structure est infestée et note la désinfection.
+/// de l'infestation, comme au bastion infecté, D1113). Ses véhicules gardent les dégâts, et le journal le dit. Le serveur
+/// vérifie que la structure est infestée et note la désinfection.
+/// D1181 (Jonathan, 18/12, Q-K275 : « partagée selon l'infection enlevée ») : l'infection se réduit par morceaux. La
+/// horde entre à `reste_pct` (ce qu'il en reste, de 0 à 100) ; la flotte en enlève une part. Rend la part enlevée (en
+/// points) et vrai si la structure est désinfectée (le nid abattu).
 pub fn desinfecter(
     d: &Donnees,
     etat: &mut EtatBase,
     numero: usize,
     id: &str,
     instant: i64,
-) -> Result<bool, Refus> {
+    reste_pct: f64,
+) -> Result<(f64, bool), Refus> {
     let rang = rang_de(d, id).ok_or(Refus::DemandeInvalide)?;
     let (_, point) = structures(d)
         .into_iter()
@@ -390,7 +394,13 @@ pub fn desinfecter(
         .map(|ruche| crate::combat::niveau_ruche(d, etat, ruche, instant))
         .max()
         .unwrap_or(1);
-    let (gagne, santes) = crate::combat::infection(d, f, niveau, (instant, 10_000 + rang, numero));
+    let depart = (reste_pct / 100.0).clamp(0.01, 1.0);
+    let (abattu, reste, santes) =
+        crate::combat::infection_depuis(d, f, niveau, (instant, 10_000 + rang, numero), depart);
+    // Sous le reste minimum, les restes de la horde s'enfuient.
+    let gagne = abattu || reste * 100.0 < d.capitale.desinfection.reste_min_pct;
+    let reste = if gagne { 0.0 } else { reste };
+    let enleve_pct = ((depart - reste) * 100.0).max(0.0);
     for (i, sante) in santes {
         if let Some(v) = etat.flottes[numero].vaisseaux.get_mut(i) {
             let unite = d.flottes.vaisseau(&v.modele).is_some_and(|f| f.unite);
@@ -405,6 +415,8 @@ pub fn desinfecter(
             flotte: numero,
             structure: id.to_string(),
             manque: !gagne,
+            enleve_pct,
+            reste_pct: (reste * 100.0).max(0.0),
         },
     );
     // D1139 : désinfecter une structure de la planète rapporte de la réputation.
@@ -412,7 +424,7 @@ pub fn desinfecter(
         let gain = d.capitale.reputation.desinfection;
         crate::capitale::reputation(etat, "desinfection", gain, instant);
     }
-    Ok(gagne)
+    Ok((enleve_pct, gagne))
 }
 
 /// Les Superviseurs dont le rayon couvre `point`, du plus proche au plus loin.

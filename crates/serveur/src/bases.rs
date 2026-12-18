@@ -1631,6 +1631,8 @@ pub(crate) async fn ma_base(
     etat.commandes_livrees = commandes_livrees(&mut *connexion).await?;
     couvees(&mut *connexion, &planete, compte_id, &mut etat, instant).await?;
     crate::front::payer_dues(&mut *connexion, &planete, compte_id, &mut etat).await?;
+    // D1181 : ses parts de primes de désinfection.
+    crate::soutiens::payer_desinfections(&mut *connexion, compte_id, &mut etat, instant).await?;
     crate::courses::payer(&mut *connexion, id, &mut etat, instant).await?;
     // D985 : ce que les emprunteurs de ce Trader lui ont remboursé.
     crate::prets::payer(&mut *connexion, id, &mut etat, instant).await?;

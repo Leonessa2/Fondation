@@ -1094,8 +1094,24 @@ pub(crate) fn infection(
     d: &Donnees,
     flotte: &Flotte,
     niveau: usize,
-    (instant, bastion, numero): (i64, usize, usize),
+    graine: (i64, usize, usize),
 ) -> (bool, Vec<(usize, f64)>) {
+    let (abattu, _, vehicules) = infection_depuis(d, flotte, niveau, graine, 1.0);
+    (abattu, vehicules)
+}
+
+/// D1181 (Q-K212, Q-K275 : « la prime est partagée selon l'infection enlevée ») : le même combat contre une infection
+/// déjà entamée : la horde et le nid entrent à `depart` (de 0 à 1, ce qu'il reste de l'infection). Rend : le nid abattu,
+/// ce qu'il reste de l'infection à la fin (la santé moyenne de la horde et du nid ; 0 si le nid est abattu), et la santé
+/// de chaque véhicule de la flotte.
+pub(crate) fn infection_depuis(
+    d: &Donnees,
+    flotte: &Flotte,
+    niveau: usize,
+    (instant, bastion, numero): (i64, usize, usize),
+    depart: f64,
+) -> (bool, f64, Vec<(usize, f64)>) {
+    let depart = depart.clamp(0.01, 1.0);
     let mut unites = Vec::new();
     let mut profils = Vec::new();
     let mut sante = Vec::new();
@@ -1112,7 +1128,7 @@ pub(crate) fn infection(
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
     }
     if siens.is_empty() {
-        return (false, Vec::new());
+        return (false, depart, Vec::new());
     }
     let horde = horde_vague(d, niveau);
     for (genre, n) in &horde {
@@ -1123,7 +1139,7 @@ pub(crate) fn infection(
                 vaisseau: None,
             });
             profils.push(profil_essaim(d, genre));
-            sante.push(1.0);
+            sante.push(depart);
         }
     }
     let nid = unites.len();
@@ -1137,7 +1153,7 @@ pub(crate) fn infection(
         crate::structures::NID,
         crate::couvees::niveau_structure(d, 1),
     ));
-    sante.push(1.0);
+    sante.push(depart);
     let gardes: Vec<String> = horde.iter().map(|(g, _)| g.clone()).collect();
     let regle = Cible {
         genre: "bat",
@@ -1159,7 +1175,14 @@ pub(crate) fn infection(
         .enumerate()
         .map(|(k, &i)| (i, fin.get(k).copied().unwrap_or(1.0)))
         .collect();
-    (fin.get(nid).copied().unwrap_or(1.0) <= 0.0, vehicules)
+    let abattu = fin.get(nid).copied().unwrap_or(1.0) <= 0.0;
+    let defenseurs = &fin[siens.len().min(fin.len())..];
+    let reste = if abattu || defenseurs.is_empty() {
+        0.0
+    } else {
+        (defenseurs.iter().sum::<f64>() / defenseurs.len() as f64).clamp(0.0, depart)
+    };
+    (abattu, reste, vehicules)
 }
 
 /// Le profil d'un genre de l'Essaim.

@@ -13,6 +13,16 @@
 # par inscription au casier selon son motif (camp de marché noir, contrebande, déchets, police ; les autres motifs :
 # perte_autre). La réputation ne descend pas sous plancher. PROVISOIRE (Q-K219) : tous ces chiffres, et ce qu'elle
 # donne.
+# D1181 (Jonathan, 18/12, Q-K275 : « équilibrage à la charge de Code ; partagée selon l'infection enlevée ») : la prime
+# du Trésor quand une structure infestée est désinfectée, partagée selon la part d'infection que chaque colon a enlevée
+# (dans la limite de la caisse). PROVISOIRE.
+[desinfection]
+superviseur_tx = 2000
+metropole_tx = 5000
+capitale_tx = 10000
+# Sous ce reste d'infection (points sur 100), les restes de la horde s'enfuient : la structure est désinfectée.
+reste_min_pct = 5.0
+
 [reputation]
 survivant = 2
 feu = 10

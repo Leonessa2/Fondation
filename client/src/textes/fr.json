@@ -129,6 +129,8 @@
       "aide_infestee": "Tombée à 0 %, cette structure est infestée : une horde de l’Essaim la tient. Envoie une flotte armée en soutien ; sur place, « Désinfecter » lance le combat contre la horde et son cœur. Gagné, la structure se répare (100 % en 7 h 30). Perdu, ta flotte en garde les dégâts.",
       "radio_desinfection": "{flotte} a détruit la horde sur {cible} : désinfectée, elle se répare.",
       "radio_desinfection_manque": "{flotte} n’a pas pu détruire la horde sur {cible} : il faut une flotte plus forte, ou plusieurs.",
+      "radio_desinfection_part": "{flotte} a entamé la horde sur {cible} : {enleve} points d’infection enlevés, il en reste {reste}. Une autre flotte peut finir le travail.",
+      "radio_prime_desinfection": "{cible} désinfectée : ta part de la prime du Trésor, {part} % de l’infection enlevée, {tx} TX.",
       "source": "Soutien"
     },
     "couverture": {
