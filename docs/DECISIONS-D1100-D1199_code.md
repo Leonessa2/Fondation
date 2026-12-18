@@ -672,3 +672,20 @@ Réponses de Jonathan du 17/12.
 - **Tests** :
   - moteur : `la_prime_de_desinfection_se_partage`, `l_infection_se_reduit_par_morceaux`, `desinfecter_une_structure` (la part enlevée) ;
   - parcours : `la_prime_de_desinfection_se_partage` (Varek entame avec un Buggy, Helia finit ; deux parts, somme dans la prime, Trésor débité d'autant).
+
+**D1182 · 18/12/2026 · Les infrastructures placées sur chaque planète** (Jonathan, 18/12, Q-K277 : « équilibrage à la charge de Code » ; Q-K187, D1163).
+- **Constat** : les mines, fermes, raffinerie, usine et habitations étaient placées par le rang d'un Superviseur, choisi pour Teide (D1163). Les autres planètes prenaient les mêmes rangs. Sur Aliare, une habitation tombait à 107 u d'une ruche et des mines à 230 u ; sur Teide même, une mine était à 251 u.
+- **Règle** : le moteur applique la règle de D1163 sur chaque planète (`infrastructures::placement`, recalculé à partir de la carte) :
+  - les **habitations** aux Superviseurs les plus près de la Capitale, à plus de 350 u d'une ruche ;
+  - les **autres** aux Superviseurs les plus loin des ruches, à plus de 440 u l'une de l'autre et de la Capitale (puis 220 u, puis sans écart s'il le faut) ;
+  - chacune **décalée à l'opposé de sa ruche la plus proche** (la carte boucle : l'écart replié), de la longueur du décalage de sa fiche ;
+  - `superviseur` de la fiche ne sert plus qu'en secours.
+- Résultat : sur les 12 planètes, toutes à plus de 200 u d'une ruche, chacune à son Superviseur. Celean, la plus infestée, n'a que trois Superviseurs à plus de 350 u.
+- Le reste de Q-K277 était déjà codé :
+  - stock de 20 t par roche (D994) ;
+  - robots d'État qui extraient (D1154, 400 kg/h pour les colons) ;
+  - vente au colon qui s'arrête ;
+  - infrastructure fortifiée et attaquable, qui se répare (D1157, D1166) ;
+  - elle règle la productivité de la Capitale (D1157).
+  - Les Métropoles n'ont pas d'économie de la roche : rien ne leur est livré.
+- **Test** : `les_infrastructures_sont_loin_des_ruches_sur_chaque_planete`.

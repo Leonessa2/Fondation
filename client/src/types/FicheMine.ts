@@ -7,7 +7,8 @@ import type { ReglesStockMine } from "./ReglesStockMine";
  */
 export type FicheMine = { id: string, 
 /**
- * Le Superviseur près duquel elle est (son rang, modulo leur nombre sur la planète).
+ * Le Superviseur près duquel elle est (son rang, modulo leur nombre sur la planète). D1182 : seulement si le placement
+ * automatique (`placement`) ne lui en trouve pas ; son décalage n'en donne plus que la longueur.
  */
 superviseur: number, decalage_u: [number, number], article: Array<ArticleMine>, 
 /**

@@ -448,6 +448,9 @@ rendement_surplus = 0.5
 # Superviseurs les plus loin des ruches (toutes à plus de 350 u d'une ruche, à plus de 440 u l'une de l'autre), chacune
 # décalée à l'opposé de sa ruche la plus proche ; habitations près de la Capitale et de Port-Sélène, mines et fermes en
 # périphérie. Les autres planètes prennent les mêmes Superviseurs (à revoir avec leurs cartes).
+# D1182 (Q-K277) : cette règle est maintenant appliquée par le moteur sur chaque planète (infrastructures::placement) ;
+# « superviseur » ne sert plus qu'en secours, et « decalage_u » ne donne plus que la distance au Superviseur (la direction :
+# à l'opposé de la ruche la plus proche).
 # D1107 : les autres roches brutes sont retirées ; en attendant que Jonathan les réintègre, chaque mine vend la roche brute,
 # à un prix différent. PROVISOIRE (Q-K198).
 [[mine]]

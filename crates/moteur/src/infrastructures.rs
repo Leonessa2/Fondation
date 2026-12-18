@@ -180,7 +180,8 @@ pub fn regles_stock_cle<'a>(d: &'a Donnees, cle: &str) -> &'a ReglesStockMine {
 #[serde(deny_unknown_fields)]
 pub struct FicheMine {
     pub id: String,
-    /// Le Superviseur près duquel elle est (son rang, modulo leur nombre sur la planète).
+    /// Le Superviseur près duquel elle est (son rang, modulo leur nombre sur la planète). D1182 : seulement si le placement
+    /// automatique (`placement`) ne lui en trouve pas ; son décalage n'en donne plus que la longueur.
     pub superviseur: usize,
     pub decalage_u: [f64; 2],
     pub article: Vec<ArticleMine>,
@@ -465,8 +466,112 @@ pub fn point_mine(d: &Donnees, mine: &FicheMine) -> Option<Point> {
     if s.is_empty() {
         return None;
     }
-    Some(place(d, s[mine.superviseur % s.len()], mine.decalage_u))
+    let rang = d.capitale.mines.iter().position(|m| m.id == mine.id);
+    let places = placement(d);
+    let (sup, decalage) = rang
+        .and_then(|r| places.get(r).copied())
+        .unwrap_or((mine.superviseur % s.len(), mine.decalage_u));
+    Some(place(d, s[sup], decalage))
 }
+
+/// D1182 (Jonathan, 18/12, Q-K277 : « équilibrage à la charge de Code ») : la règle de D1163 appliquée à chaque planète
+/// (« répartis équitablement sur toute la planète et logiquement, pas à côté des zergs »). Pour chaque fiche des
+/// infrastructures, dans l'ordre : son Superviseur et son décalage.
+/// - Les habitations d'abord, aux Superviseurs les plus près de la Capitale à plus de `LOIN_DES_RUCHES` d'une ruche.
+/// - Les autres (mines, fermes, raffinerie, usine), aux Superviseurs les plus loin des ruches, à plus de `ECART` l'une
+///   de l'autre et de la Capitale (puis de la moitié, puis sans écart s'il le faut).
+/// - Chacune décalée à l'opposé de sa ruche la plus proche, de la longueur du décalage de sa fiche.
+pub fn placement(d: &Donnees) -> Vec<(usize, [f64; 2])> {
+    let sups = &d.carte.superviseurs;
+    let fiches = &d.capitale.mines;
+    if sups.is_empty() {
+        return Vec::new();
+    }
+    let ruche_proche = |p: Point| -> Option<(f64, Point)> {
+        d.carte
+            .ruches
+            .iter()
+            .map(|&r| (crate::trajets::distance(r, p), r))
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+    };
+    let loin = |i: usize| ruche_proche(sups[i]).map_or(f64::INFINITY, |r| r.0);
+    let mut pris: Vec<usize> = Vec::new();
+    let mut choix: Vec<Option<usize>> = vec![None; fiches.len()];
+    // Les habitations, près de la Capitale.
+    let mut pres: Vec<usize> = (0..sups.len()).collect();
+    pres.sort_by(|&a, &b| {
+        crate::trajets::distance(sups[a], d.carte.capitale)
+            .total_cmp(&crate::trajets::distance(sups[b], d.carte.capitale))
+    });
+    for (k, f) in fiches.iter().enumerate() {
+        if f.sorte() != "habitation" {
+            continue;
+        }
+        let i = pres
+            .iter()
+            .copied()
+            .find(|i| !pris.contains(i) && loin(*i) >= LOIN_DES_RUCHES)
+            .or_else(|| pres.iter().copied().find(|i| !pris.contains(i)));
+        if let Some(i) = i {
+            pris.push(i);
+            choix[k] = Some(i);
+        }
+    }
+    // Les autres, loin des ruches et l'une de l'autre.
+    let mut eloignes: Vec<usize> = (0..sups.len()).collect();
+    eloignes.sort_by(|&a, &b| loin(b).total_cmp(&loin(a)).then(a.cmp(&b)));
+    let mut points: Vec<Point> = vec![d.carte.capitale];
+    for (k, f) in fiches.iter().enumerate() {
+        if f.sorte() == "habitation" {
+            continue;
+        }
+        let libre = |i: &usize, ecart: f64| {
+            !pris.contains(i)
+                && points
+                    .iter()
+                    .all(|&p| crate::trajets::distance(p, sups[*i]) >= ecart)
+        };
+        let i = [ECART, ECART / 2.0, 0.0]
+            .iter()
+            .find_map(|&e| eloignes.iter().copied().find(|i| libre(i, e)));
+        if let Some(i) = i {
+            pris.push(i);
+            points.push(sups[i]);
+            choix[k] = Some(i);
+        }
+    }
+    fiches
+        .iter()
+        .zip(choix)
+        .map(|(f, c)| {
+            let sup = c.unwrap_or(f.superviseur % sups.len());
+            let longueur = f.decalage_u[0].hypot(f.decalage_u[1]);
+            // La carte boucle : l'écart à la ruche, replié.
+            let (largeur, hauteur) = crate::trajets::taille();
+            let replie = |e: f64, t: f64| {
+                let e = e.rem_euclid(t);
+                if e > t / 2.0 {
+                    e - t
+                } else {
+                    e
+                }
+            };
+            let decalage = match ruche_proche(sups[sup]) {
+                Some((dist, r)) if dist > 1e-6 => [
+                    replie(sups[sup][0] - r[0], largeur) / dist * longueur,
+                    replie(sups[sup][1] - r[1], hauteur) / dist * longueur,
+                ],
+                _ => f.decalage_u,
+            };
+            (sup, decalage)
+        })
+        .collect()
+}
+
+/// D1182 : une infrastructure à moins de cette distance d'une ruche est « à côté des zergs » (u ; D1163).
+pub const LOIN_DES_RUCHES: f64 = 350.0;
+/// D1182 : l'écart voulu entre deux infrastructures de la périphérie, et avec la Capitale (u ; D1163).
+pub const ECART: f64 = 440.0;
 
 /// Acheter `quantite` d'une roche à une mine, avec une flotte arrêtée devant.
 pub fn acheter(
@@ -955,6 +1060,44 @@ mod tests {
         for (i, (a, p)) in points.iter().enumerate() {
             for (b, q) in &points[i + 1..] {
                 assert!(ecart(*p, *q) > 400.0, "{a} et {b}");
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests_d1182 {
+    /// D1182 : sur chaque planète, les infrastructures sont à des Superviseurs différents, toutes à plus de 200 u (20 km)
+    /// d'une ruche (Celean, la plus infestée, n'a que trois Superviseurs à plus de 350 u).
+    #[test]
+    fn les_infrastructures_sont_loin_des_ruches_sur_chaque_planete() {
+        for p in crate::donnees::PLANETES {
+            let d = crate::donnees::donnees_de(p);
+            let places = super::placement(d);
+            assert_eq!(places.len(), d.capitale.mines.len(), "{p}");
+            let mut sups: Vec<usize> = places.iter().map(|x| x.0).collect();
+            sups.sort_unstable();
+            sups.dedup();
+            assert_eq!(
+                sups.len(),
+                places.len().min(d.carte.superviseurs.len()),
+                "{p} : deux au même Superviseur"
+            );
+            let ruche = |pt| {
+                d.carte
+                    .ruches
+                    .iter()
+                    .map(|&r| crate::trajets::distance(r, pt))
+                    .fold(f64::INFINITY, f64::min)
+            };
+            for m in &d.capitale.mines {
+                let pt = super::point_mine(d, m).unwrap();
+                assert!(
+                    ruche(pt) >= 200.0,
+                    "{p} {} à {:.0} u d'une ruche",
+                    m.id,
+                    ruche(pt)
+                );
             }
         }
     }
