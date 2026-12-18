@@ -1120,8 +1120,16 @@
     <img class="banniere" src={fondDe('teide', 'ete', true)} alt="" loading="lazy" />
     <p class="note">
       <b>Coordonnées</b> (D1137, grille de la maquette v4) : la carte est quadrillée en cases K de 30 km, une lettre de colonne
-      (A à P, au bord bas, D1191) et une lettre de ligne (A à J, au bord gauche) : « K / C ». En K42, chaque case K se divise en 10 × 10 cases de 3 km
-      (« G6 »). Les coordonnées sous le curseur (en haut à gauche) se précisent avec le zoom : K / C, K4 / C2, K42 / C22. Les noms des infrastructures de l’État (mines, usines…) ne s’écrivent qu’en K42 (D1191).
+      (A à P) et une lettre de ligne (A à J) : « K / C ». Les noms s’écrivent dans deux règles sombres, les colonnes en haut et les lignes à
+      gauche, au milieu de leur case (D1199, comme la maquette Planète). De près, chaque case K se divise en 10 × 10 cases de 3 km
+      (« G6 »), et les règles en donnent les dixièmes. Les coordonnées sous le curseur (en haut à gauche) se précisent avec le zoom : K / C, K4 / C2, K42 / C22. Les noms des infrastructures de l’État (mines, usines…) ne s’écrivent qu’en K42 (D1191).
+    </p>
+    <p class="note">
+      <b>Ta base et tes flottes sur la carte</b> (D1199, maquette Planète) : ta base est un rond cyan à étoile, avec un signal qui
+      s’élargit autour ; si un radar marche dans son Périmètre (D1189), sa portée est tracée en cercle, balayée par le radar (un tour en
+      10 s). Chaque flotte est une flèche tournée vers où elle va (rouge à l’attaque d’une ruche, verte quand elle rentre, cyan sinon),
+      avec à côté « F1 · » et le temps qui lui reste, ou « immobile ». Le cercle autour est sa zone radar : là où elle voit passer
+      une flotte ennemie (le rayon de son meilleur véhicule, doublé par un radar de bord chargé, D851).
     </p>
     <p class="note">
       <b>Météo au combat</b> (D810, D1140) : un combat qui se joue dans un danger du ciel perd de la précision, pour les deux camps :
@@ -1643,7 +1651,8 @@
       {c.front.couvee.tourelles.familles.join(', ')} ; le Siège ne vise pas l'air) et une génération (II dès le niveau
       {c.front.couvee.tourelles.generation_ii_niveau} ; puissance {c.front.couvee.tourelles.puissance.map((p) => nombre(p)).join(' puis ')}).
       Chaque couvée a son mélange de familles, visible sur sa page (survol de la Frontière) : à repérer avant d'attaquer.
-      Prête, la horde part vers sa cible, et toute la planète la voit marcher sur la carte (couche Essaim), avec son chemin restant.
+      Prête, la horde part vers sa cible, et toute la planète la voit marcher sur la carte (couche Essaim), avec son chemin restant :
+      une nuée rose en pointillé qui grouille, son nom dessous (D1199, maquette Planète), plus pâle pour une horde aérienne.
       Une horde sur {nombre(100 / c.front.hordes.part_aerienne_pct)} environ est <b>aérienne</b> (seulement les unités volantes de la couvée,
       tout droit, {nombre(c.front.hordes.vitesse_air_u_h / 10)} km/h réels) ; les autres sont <b>terrestres</b> (les unités au sol,
       {nombre(c.front.hordes.vitesse_sol_u_h / 10)} km/h réels sur le coût des cases) et suivent les chemins de la saison, de la marée et des

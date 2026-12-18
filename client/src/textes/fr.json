@@ -4565,6 +4565,7 @@
     },
     "planete": {
       "carte": "Carte de la planète : glisser pour se déplacer, molette ou deux doigts pour zoomer",
+      "fleche_immobile": "immobile",
       "curseur": "Coordonnées",
       "zoomer": "Zoomer",
       "dezoomer": "Dézoomer",

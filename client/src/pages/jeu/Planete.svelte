@@ -12,7 +12,6 @@
     RANG,
     TAILLES,
     TAILLES_INFRA,
-    STATION,
     TAILLE_FLOTTE,
     TAILLE_HORDE,
     niveauDe,
@@ -30,6 +29,7 @@
     aPorteeDuFeu,
     cuves,
     destination,
+    detectionDe,
     escale,
     estA,
     finRaid,
@@ -965,6 +965,16 @@
             }),
           ),
   );
+  /** D1199 : la nuée d'une horde (maquette Planète) : son rayon (u), borné à l'écran (px). PROVISOIRE (Q-K300). */
+  const RAYON_HORDE_U = 100;
+  const RAYON_HORDE_MIN = 22;
+  const RAYON_HORDE_MAX = 140;
+  /** Les 46 points qui grouillent (maquette Planète) : chacun tourne à sa vitesse, à sa distance du centre. */
+  const GROUILLANTS = Array.from({ length: 46 }, (_, k) => {
+    const duree = (2 * Math.PI * (700 + (k % 7) * 90)) / 1000;
+    const depart = (k * 2.399) % (2 * Math.PI);
+    return { k, r: 46 * Math.sqrt((k * 0.618) % 1), duree, retard: (depart / (2 * Math.PI)) * duree, sombre: k % 5 === 0 };
+  });
   /** D991 : les Vers de l'Essaim d'où sortent les hordes au sol en marche (le début de leur chemin, sur un point de base). */
   const versCarte = $derived(
     hordesCarte
@@ -1209,6 +1219,27 @@
   // D1191 : chaque trait garde sa clé (sa position en u), pour que glisser la carte déplace les traits au lieu de les
   // détruire et de les refaire à chaque image.
   type Trait = { u: number; ecran: number; nom: string; fort: boolean };
+  // D1199 (Jonathan, 18/12, image de la maquette Planète : « les coordonnées devraient être comme ça ») : les noms dans
+  // deux règles sombres, en haut (colonnes) et à gauche (lignes), au milieu de leur case ; de près, les dixièmes
+  // (« K0 » à « K9 »), le premier plus clair.
+  const nomsGrille = $derived.by(() => {
+    const vide = { x: [] as Trait[], y: [] as Trait[] };
+    if (largeur === 0 || hauteur === 0 || echelle <= 0) return vide;
+    const fine = CASE_K4 * echelle >= 34;
+    const pas = fine ? CASE_K4 : CASE_K;
+    const noms = (milieu: number, demi: number, taille: number, cote: number): Trait[] => {
+      const liste: Trait[] = [];
+      const de = Math.floor((milieu - demi / echelle) / pas) * pas;
+      for (let u = de; u <= milieu + demi / echelle; u += pas) {
+        const v = ((u % taille) + taille) % taille;
+        const lettre = String.fromCharCode(65 + Math.floor(v / CASE_K));
+        const nom = fine ? lettre + Math.floor((v % CASE_K) / CASE_K4) : lettre;
+        liste.push({ u, ecran: cote / 2 + (u + pas / 2 - milieu) * echelle, nom, fort: !fine || v % CASE_K === 0 });
+      }
+      return liste;
+    };
+    return { x: noms(centre[0], largeur / 2, carte.largeur, largeur), y: noms(centre[1], hauteur / 2, carte.hauteur, hauteur) };
+  });
   const grille = $derived.by(() => {
     const vide = { x: [] as Trait[], y: [] as Trait[] };
     if (largeur === 0 || hauteur === 0 || echelle <= 0) return vide;
@@ -1457,13 +1488,13 @@
   /** Le cristal d'un point d'intérêt « cristaux » (D635). */
   const rocheDe = (l: Lieu) => l.roche ?? (l.interet?.sorte === 'cristaux' ? 'cristaux' : '');
   /**
-   * L'image de la planche de vol de F1 (D635) : 16 directions, la première vers le haut, dans le sens des
-   * aiguilles d'une montre. En route, elle regarde où elle va ; arrêtée, elle garde sa dernière direction.
-   * C'est un drone (D637) : il pivote sur place vers son nouveau cap (un demi-tour par seconde), sans à-coup.
+   * D1199 : le cap de la flèche d'une flotte, en degrés (0 : vers le haut, dans le sens des aiguilles d'une montre).
+   * En route, elle regarde où elle va ; arrêtée, elle garde sa dernière direction. Elle pivote vers son nouveau cap
+   * (un demi-tour par seconde), sans à-coup (D637).
    */
   const caps = new Map<number, number>();
   const vus = new Map<number, { cap: number; t: number }>();
-  function imageVol(numero: number, flotte: Flotte): number {
+  function capDe(numero: number, flotte: Flotte): number {
     if (flotte.trajet !== null) {
       const [dx, dy] = ecart(placeDe(flotte, instant), placeDe(flotte, instant + 3));
       if (Math.hypot(dx, dy) > 0.05) caps.set(numero, Math.atan2(dx, -dy));
@@ -1478,7 +1509,20 @@
       cap = vu.cap + Math.max(-pas, Math.min(pas, reste));
     }
     vus.set(numero, { cap, t: maintenant });
-    return (Math.round(cap / (Math.PI / 8)) + 16) % 16;
+    return (cap * 180) / Math.PI;
+  }
+  /** D1199 : l'état écrit sous la flèche : le temps qui lui reste, sinon « immobile » (maquette Planète). */
+  function etatFlotte(flotte: Flotte): string {
+    const trajet = flotte.trajet;
+    return trajet === null ? t.fleche_immobile : rebours(Math.max(0, trajet.arrivee - instant));
+  }
+  /** D1199 : la couleur de la flèche (maquette Planète) : rouge à l'attaque, verte qui rentre, cyan sinon. */
+  function tonFlotte(flotte: Flotte): string {
+    const trajet = flotte.trajet;
+    if (trajet === null) return '';
+    if (trajet.attaque != null) return 'attaque';
+    const fin = destination(flotte);
+    return fin !== null && surPlace(fin, vue.base) ? 'rentre' : '';
   }
   const pictoDe = (l: Lieu) => (l.danger ? (dessins?.[l.danger.sorte]?.picto ?? '') : '');
 
@@ -1519,10 +1563,7 @@
       .sort((a, b) => rangDe(a) - rangDe(b));
     // Les flottes gardent leur place : on range les repères autour (D702).
     const rayonFlotte = TAILLE_FLOTTE[niveau] / 2;
-    // D878 : F1 est dessinée en vol, 2,2 fois plus large qu'un repère de flotte : on lui réserve toute sa
-    // largeur, sinon le lieu où elle s'arrête (la mission du tuto) reste dessous et ne se clique plus.
-    const rayonVol = Math.round(TAILLE_FLOTTE[niveau] * 2.2) / 2;
-    const pris = flottes.map((f) => ({ c: ecranPose(placeDe(f.flotte, instant)), r: f.numero === 0 ? rayonVol : rayonFlotte }));
+    const pris = flottes.map((f) => ({ c: ecranPose(placeDe(f.flotte, instant)), r: rayonFlotte }));
     const rayonMax = Math.max(rayonFlotte, ...pris.map((p) => p.r));
     const libre = (c: Point, r: number) => pris.every((o) => Math.hypot(c[0] - o.c[0], c[1] - o.c[1]) >= r + o.r + 3);
     const ranges: Place[] = [];
@@ -1805,9 +1846,9 @@
     onpointerleave={() => (curseur = null)}
   ></canvas>
 
-  <!-- D1137 : la grille des coordonnées (maquette v4), sous les repères. D1191 (Jonathan, 18/12 : « pas fidèle à la
-       maquette, très laid ») : comme les planches K4 et K42, les lettres de colonne au bord bas de la carte (la barre des
-       flottes passe dessus), celles de ligne au bord gauche, juste après les boutons de vue. -->
+  <!-- D1137 : la grille des coordonnées (maquette v4), sous les repères. D1199 (Jonathan, 18/12) : les noms des cases
+       dans deux règles sombres, comme la maquette Planète : les colonnes en haut, les lignes à gauche, juste après les
+       boutons de vue. -->
   <svg class="grille" aria-hidden="true">
     {#each grille.x as g (g.u)}
       <line x1={g.ecran} y1="0" x2={g.ecran} y2={hauteur} class:fort={g.fort} />
@@ -1816,15 +1857,17 @@
       <line x1="0" y1={g.ecran} x2={largeur} y2={g.ecran} class:fort={g.fort} />
     {/each}
   </svg>
-  <div class="grille-noms" aria-hidden="true">
-    {#each grille.x as g (g.u)}
-      {#if g.ecran > 64 && g.ecran < libre - 24}
-        <span class="col" class:fort={g.fort} style:transform="translate({g.ecran + 3}px, {hauteur - 24}px)">{g.nom}</span>
+  <div class="regle haut" aria-hidden="true">
+    {#each nomsGrille.x as g (g.u)}
+      {#if g.ecran > 80 && g.ecran < largeur - 12}
+        <span class:fort={g.fort} style:transform="translate({g.ecran}px, 0) translate(-50%, 0)">{g.nom}</span>
       {/if}
     {/each}
-    {#each grille.y as g (g.u)}
-      {#if g.ecran > 64 && g.ecran < hauteur - 48}
-        <span class="lig" class:fort={g.fort} style:transform="translate(62px, {g.ecran + 4}px)">{g.nom}</span>
+  </div>
+  <div class="regle gauche" aria-hidden="true">
+    {#each nomsGrille.y as g (g.u)}
+      {#if g.ecran > 30 && g.ecran < hauteur - 8}
+        <span class:fort={g.fort} style:transform="translate(0, {g.ecran}px) translate(0, -50%)">{g.nom}</span>
       {/if}
     {/each}
   </div>
@@ -1858,6 +1901,17 @@
       {/each}
     </div>
   {/if}
+
+  <!-- D1199 (Jonathan, 18/12 : « représente ma base par le même symbole que sur l'image, en incluant la portée du radar
+       et l'animation ») : la portée du radar du Périmètre (D1189) et son balayage qui tourne (maquette Planète), sous
+       les repères ; le signal qui s'élargit autour de la base. -->
+  {#each reperes.filter((l) => l.couche === 'base') as l (l.id)}
+    {@const r = Math.max(0, vue.bilan.radar_u) * pose.echelle}
+    {#if r > 6}
+      <span class="radar-base" aria-hidden="true" style:width="{2 * r}px" style:height="{2 * r}px" style:transform="translate({l.place[0]}px, {l.place[1]}px) translate(-50%, -50%)"></span>
+    {/if}
+    <span class="signal-base" aria-hidden="true" style:left="{l.place[0]}px" style:top="{l.place[1]}px"></span>
+  {/each}
 
   <!-- Un repère déplacé : un fil et un point marquent sa vraie place (D702). -->
   <svg class="fils" aria-hidden="true">
@@ -1912,7 +1966,7 @@
     >
       <Repere couche={l.couche} {niveau} horde={l.id === 'horde'} cap={l.id === 'horde' ? capHorde : null} livraison={l.livraison} ligue={vue.etat.ligue ?? null} planete={l.essaim ?? planete} picto={pictoDe(l)} roche={rocheDe(l)} photo={l.photo ?? ''} couvee={l.couvee ?? 0} front={l.front} prise={l.prise ?? null} infra={l.infra ?? ''} abimee={l.abimee ?? false} />
       <!-- D1191 (Jonathan, 18/12) : le nom des infrastructures de l'État (mines, usines…), de tout près seulement (K42). -->
-      {#if (l.id === 'horde' || ['base', 'metropole', 'capitale', 'mission', 'interet'].includes(l.couche)) && !(l.infra && niveau < 2)}<span class="nom" class:contour={l.couche === 'base'} style:top={l.couche === 'base' ? `${Math.round(l.taille * (0.5 + STATION[niveau] * 0.43))}px` : null}>{l.nom}</span>{/if}
+      {#if (l.id === 'horde' || ['base', 'metropole', 'capitale', 'mission', 'interet'].includes(l.couche)) && !(l.infra && niveau < 2)}<span class="nom" class:base={l.couche === 'base'}>{l.nom}</span>{/if}
     </button>
     {/if}
   {/each}
@@ -1951,6 +2005,14 @@
   {/each}
 
   <!-- D896 : les hordes de l'Essaim en marche, et ce qui leur reste de chemin. -->
+  <svg class="defs" aria-hidden="true">
+    <defs>
+      <radialGradient id="degrade-horde">
+        <stop offset="0" stop-color="rgba(200, 40, 120, 0.32)" />
+        <stop offset="1" stop-color="rgba(200, 40, 120, 0.04)" />
+      </radialGradient>
+    </defs>
+  </svg>
   {#if hordesCarte.length > 0}
     <svg class="fils routes-hordes" aria-hidden="true">
       {#each hordesCarte as l (l.id)}
@@ -1958,20 +2020,33 @@
       {/each}
     </svg>
   {/if}
+  <!-- D1199 (Jonathan, 18/12 : « une horde de l'Essaim avait une icône de prévue aussi dans une ancienne maquette ») :
+       la nuée de la maquette Planète : un cercle rose en pointillé qui tourne, des points qui grouillent dedans, son nom
+       dessous. Seul son cœur se clique, pour ne pas gêner la carte. -->
   {#each hordesCarte as l (l.id)}
     {@const place = ecranPose(l.point)}
-    <button
+    {@const r = Math.min(RAYON_HORDE_MAX, Math.max(RAYON_HORDE_MIN, RAYON_HORDE_U * pose.echelle))}
+    <div
       class="horde-marche"
       class:air={l.horde!.aerienne}
       class:moi={l.horde!.vers_moi}
       class:choisi={choisi === l.id}
-      aria-label={l.nom}
-      title={l.nom}
+      style:width="{2 * r}px"
+      style:height="{2 * r}px"
       style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, -50%)"
-      onclick={() => choisir(l)}
     >
-      <span class="nom-raid">{nombreUnites(l.horde!)}</span>
-    </button>
+      <svg viewBox="-50 -50 100 100" aria-hidden="true">
+        <circle class="nuee" r="48" />
+        <circle class="bord" r="48" />
+        {#each GROUILLANTS as g (g.k)}
+          <g class="tourne" style:animation-duration="{g.duree}s" style:animation-delay="-{g.retard}s">
+            <circle cx={g.r} cy="0" r="2.2" class:sombre={g.sombre} />
+          </g>
+        {/each}
+      </svg>
+      <button class="coeur" aria-label={l.nom} title={l.nom} onclick={() => choisir(l)}></button>
+      <span class="nom-horde">{l.nom} · {nombreUnites(l.horde!)}</span>
+    </div>
   {/each}
 
   <!-- D991 : le Ver de l'Essaim d'où sort une horde au sol. -->
@@ -2012,44 +2087,28 @@
       ></span>
     {/if}
   {/each}
+  <!-- D1199 (Jonathan, 18/12 : « représente-les avec une flèche et leur zone radar comme sur l'image ») : le rayon où
+       chaque flotte voit passer une flotte ennemie (D851, doublé par un radar de bord). -->
+  {#each flottes as f (f.numero)}
+    {@const r = detectionDe(f.flotte) * pose.echelle}
+    {#if r > 6}
+      {@const place = ecranPose(placeDe(f.flotte, instant))}
+      <span
+        class="zone-radar"
+        class:menee={f.numero === menee?.numero}
+        aria-hidden="true"
+        style:width="{2 * r}px"
+        style:height="{2 * r}px"
+        style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, -50%)"
+      ></span>
+    {/if}
+  {/each}
   {#each flottes as f (f.numero)}
     {@const place = ecranPose(placeDe(f.flotte, instant))}
-    {#if f.numero === 0}
-      <!-- F1 en vol, animée avec la planche de Jonathan (D635) : elle tourne vers où elle va, son ombre
-           suit en dessous, elle plane doucement. Un drone (D637) : il prend de la hauteur en route et se pose
-           presque à l'arrêt ; son ombre s'éloigne et pâlit quand il monte. -->
-      {@const k = imageVol(f.numero, f.flotte)}
-      {@const w = Math.round(TAILLE_FLOTTE[niveau] * 2.2)}
-      {@const h = Math.round((w * 52) / 64)}
-      <button
-        class="vol"
-        class:menee={f.numero === menee?.numero}
-        class:roule={f.flotte.trajet !== null}
-        style:width="{w}px"
-        style:height="{h}px"
-        style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, -50%)"
-        aria-label={nomFlotte(vue, f.numero)}
-        title={nomFlotte(vue, f.numero)}
-        onclick={() => (ui.flotte = f.numero)}
-      >
-        <span
-          class="ombre-vol"
-          style:background-image="url({IMAGES.f1Vol})"
-          style:background-size="{w * 16}px {h * 2}px"
-          style:background-position="{-k * w}px {-h}px"
-        ></span>
-        <span
-          class="corps-vol"
-          style:background-image="url({IMAGES.f1Vol})"
-          style:background-size="{w * 16}px {h * 2}px"
-          style:background-position="{-k * w}px 0"
-        ></span>
-        <span class="numero-vol">F{f.numero + 1}</span>
-      </button>
-    {:else}
-    <!-- Elle garde sa place ; le lieu où elle est arrêtée glisse de côté (D702). -->
+    {@const ton = tonFlotte(f.flotte)}
+    <!-- D1199 : une flèche tournée vers où la flotte va, comme la maquette Planète ; « F1 · 0:42 » ou « F1 · immobile ». -->
     <button
-      class="vehicule"
+      class="fleche {ton}"
       class:menee={f.numero === menee?.numero}
       style:width="{TAILLE_FLOTTE[niveau]}px"
       style:height="{TAILLE_FLOTTE[niveau]}px"
@@ -2058,10 +2117,11 @@
       title={nomFlotte(vue, f.numero)}
       onclick={() => (ui.flotte = f.numero)}
     >
-      <!-- « F1 » pour la flotte 1 plutôt qu'une image (Jonathan, D617). -->
-      <span class="numero" style:font-size="{Math.round(TAILLE_FLOTTE[niveau] * 0.42)}px">F{f.numero + 1}</span>
+      <svg viewBox="-12 -12 24 24" aria-hidden="true">
+        <path d="M0 -10L6 7L0 3.4L-6 7Z" transform="rotate({capDe(f.numero, f.flotte)})" />
+      </svg>
+      <span class="etiquette">F{f.numero + 1} · {etatFlotte(f.flotte)}</span>
     </button>
-    {/if}
   {/each}
 
   {#if fiche?.libre}
@@ -2943,26 +3003,47 @@
     stroke: rgba(220, 235, 255, 0.3);
     stroke-width: 1.5;
   }
-  .grille-noms {
+  /* D1199 : les règles de la maquette Planète : une bande sombre en haut (colonnes), une à gauche (lignes), après la
+     colonne des vues (46 px). */
+  .regle {
     position: absolute;
-    inset: 0;
-    pointer-events: none;
+    z-index: 2;
     overflow: hidden;
+    pointer-events: none;
+    background: rgba(2, 6, 14, 0.72);
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 20px;
+    color: rgba(160, 210, 255, 0.5);
   }
-  .grille-noms span {
+  .regle.haut {
+    left: 46px;
+    right: 0;
+    top: 0;
+    height: 20px;
+  }
+  .regle.gauche {
+    left: 46px;
+    top: 20px;
+    bottom: 0;
+    width: 22px;
+    text-align: center;
+  }
+  .regle span {
     position: absolute;
     left: 0;
     top: 0;
-    padding: 0 4px;
-    background: rgba(2, 6, 14, 0.5);
-    color: #c9dbef;
-    font-family: var(--mono);
-    font-size: 12px;
-    line-height: 16px;
+    white-space: nowrap;
   }
-  .grille-noms span.fort {
-    background: rgba(2, 6, 14, 0.75);
-    color: #e8f3ff;
+  .regle.haut span {
+    left: -46px;
+  }
+  .regle.gauche span {
+    top: -20px;
+    width: 22px;
+  }
+  .regle span.fort {
+    color: rgba(160, 210, 255, 0.9);
   }
   .fils {
     position: absolute;
@@ -3051,17 +3132,132 @@
   }
 
   /* Le nom de ta base : contour noir, sans fond, sous la station (D635). */
-  .nom.contour {
+  /* D1199 : le nom de ma base, comme « RIVERDALE » dans la maquette Planète. */
+  .nom.base {
+    top: calc(100% + 6px);
+    border-color: rgba(67, 209, 255, 0.35);
+    color: #43d1ff;
+    text-transform: uppercase;
+  }
+  .defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+  }
+  /* D1199 : la portée du radar de ma base et son balayage (un dixième de tour qui s'éteint, un tour en 10 s). */
+  .radar-base {
+    position: absolute;
+    left: 0;
+    top: 0;
+    border: 1px solid rgba(67, 209, 255, 0.55);
+    border-radius: 50%;
+    background: rgba(67, 209, 255, 0.05);
+    box-shadow: 0 0 0 1px rgba(2, 6, 14, 0.35);
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .radar-base::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, rgba(67, 209, 255, 0.35) 0deg, rgba(67, 209, 255, 0) 43deg, rgba(67, 209, 255, 0) 360deg);
+    animation: balayage-radar 10s linear infinite;
+  }
+  @keyframes balayage-radar {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  /* Le signal de la base (maquette Planète) : un anneau qui s'élargit et s'efface, toutes les 2,2 s. */
+  .signal-base {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 34px;
+    height: 34px;
+    margin: -17px 0 0 -17px;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: signal 2.2s ease-out infinite;
+  }
+  @keyframes signal {
+    from {
+      scale: 0.5;
+      opacity: 0.9;
+    }
+    to {
+      scale: 2.6;
+      opacity: 0;
+    }
+  }
+  /* D1199 : une flotte, une flèche (maquette Planète) avec son halo, son nom et son état à côté ; sa zone radar. */
+  .zone-radar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    border: 1px solid rgba(67, 209, 255, 0.35);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(67, 209, 255, 0.03) 60%, rgba(67, 209, 255, 0.1) 100%);
+    pointer-events: none;
+  }
+  .zone-radar.menee {
+    border-color: rgba(67, 209, 255, 0.6);
+  }
+  .fleche {
+    --ton: #43d1ff;
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 1;
     padding: 0;
-    background: none;
     border: 0;
-    font-size: 14px;
-    text-shadow:
-      -1px -1px 0 #000,
-      1px -1px 0 #000,
-      -1px 1px 0 #000,
-      1px 1px 0 #000,
-      0 0 3px #000;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(67, 209, 255, 0.6), rgba(67, 209, 255, 0) 70%);
+    cursor: pointer;
+  }
+  .fleche.attaque {
+    --ton: #ff6b6b;
+  }
+  .fleche.rentre {
+    --ton: #5fe0a0;
+  }
+  .fleche svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .fleche path {
+    fill: #e8f3ff;
+    stroke: var(--ton);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+  .fleche.menee::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 34px;
+    height: 34px;
+    margin: -17px 0 0 -17px;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: signal 2.2s ease-out infinite;
+  }
+  .fleche .etiquette {
+    position: absolute;
+    left: calc(100% + 4px);
+    bottom: calc(100% - 6px);
+    padding: 0 6px;
+    background: rgba(2, 8, 18, 0.78);
+    color: var(--ton);
+    font: 600 12px/18px var(--mono);
+    text-transform: uppercase;
+    white-space: nowrap;
+    pointer-events: none;
   }
 
   .main {
@@ -3096,9 +3292,9 @@
 
   .outils {
     position: absolute;
-    /* À droite de la colonne des vues, posée sur la carte. */
-    left: 60px;
-    top: 14px;
+    /* À droite de la colonne des vues et de la règle des lignes, sous celle des colonnes (D1199). */
+    left: 80px;
+    top: 30px;
     z-index: 3;
     display: flex;
     flex-direction: column;
@@ -3392,32 +3588,6 @@
     text-overflow: ellipsis;
   }
 
-  .vehicule {
-    position: absolute;
-    left: 0;
-    top: 0;
-    z-index: 1;
-    display: grid;
-    place-items: center;
-    width: 38px;
-    height: 38px;
-    padding: 0;
-    border: 2px solid #43d1ff;
-    border-radius: 50%;
-    background: rgba(6, 40, 66, 0.94);
-    cursor: pointer;
-  }
-  .vehicule {
-    overflow: hidden;
-    box-shadow: 0 0 0 2px rgba(2, 6, 14, 0.7);
-  }
-  .vehicule .numero {
-    font-family: Rajdhani, sans-serif;
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: 0.02em;
-    color: #e8f3ff;
-  }
   .repere.horde {
     z-index: 1;
   }
@@ -3473,36 +3643,96 @@
         0 0 16px rgba(255, 70, 60, 1);
     }
   }
-  /* D896 : une horde de l'Essaim en marche : un rond vert-poison (rose pour celle qui vient sur ta base), plus
-     clair pour une horde aérienne ; son chemin restant en pointillé. */
+  /* D896, D1199 : une horde de l'Essaim en marche, la nuée de la maquette Planète : un disque rose qui pâlit vers le
+     bord, un cercle en pointillé qui tourne, 46 points qui grouillent ; plus pâle et en pointillé plus court dans les
+     airs, plus vive quand elle vient sur ta base. Son chemin restant en pointillé. */
   .horde-marche {
     position: absolute;
     left: 0;
     top: 0;
     z-index: 2;
-    width: 20px;
-    height: 20px;
+    pointer-events: none;
+  }
+  .horde-marche svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .horde-marche .nuee {
+    fill: url(#degrade-horde);
+  }
+  .horde-marche .bord {
+    fill: none;
+    stroke: rgba(255, 95, 170, 0.85);
+    stroke-width: 1.4;
+    vector-effect: non-scaling-stroke;
+    stroke-dasharray: 6 5;
+    animation: bord-horde 1.8s linear infinite;
+  }
+  .horde-marche.air .bord {
+    stroke: rgba(255, 170, 215, 0.8);
+    stroke-dasharray: 2 5;
+  }
+  .horde-marche.moi .bord {
+    stroke: #ff5fb4;
+    stroke-width: 2;
+  }
+  .horde-marche.choisi .bord {
+    stroke: #fff;
+  }
+  .horde-marche .tourne {
+    animation: tourne-horde linear infinite;
+  }
+  .horde-marche .tourne circle {
+    fill: rgba(255, 120, 190, 0.9);
+  }
+  .horde-marche.air .tourne circle {
+    fill: rgba(255, 200, 230, 0.85);
+  }
+  .horde-marche .tourne circle.sombre {
+    fill: rgba(40, 6, 24, 0.9);
+  }
+  .horde-marche .coeur {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 26px;
+    height: 26px;
     padding: 0;
-    border: 2px solid #1a0f14;
+    transform: translate(-50%, -50%);
+    border: 0;
     border-radius: 50%;
-    background: #9be05f;
-    box-shadow: 0 0 8px rgba(155, 224, 95, 0.9);
+    background: none;
     cursor: pointer;
+    pointer-events: auto;
   }
-  .horde-marche.air {
-    background: #d6f5a8;
-    border-style: dashed;
+  .horde-marche .nom-horde {
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 6px);
+    transform: translateX(-50%);
+    padding: 0 6px;
+    background: rgba(2, 8, 18, 0.75);
+    color: #ff8ac4;
+    font: 700 12px/17px Rajdhani, sans-serif;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    white-space: nowrap;
   }
-  .horde-marche.moi {
-    background: #ff5fb4;
-    box-shadow: 0 0 10px rgba(255, 95, 180, 1);
+  .horde-marche.moi .nom-horde {
     animation: alerte-pillard 1.2s ease-in-out infinite;
   }
-  .horde-marche.choisi {
-    border-color: #fff;
+  @keyframes bord-horde {
+    to {
+      stroke-dashoffset: -22;
+    }
   }
-  .horde-marche .nom-raid {
-    top: 22px;
+  @keyframes tourne-horde {
+    to {
+      transform: rotate(360deg);
+    }
   }
   .ver-essaim {
     position: absolute;
@@ -3554,65 +3784,6 @@
       -1px 0 #000,
       0 1px #000,
       0 -1px #000;
-  }
-  /* F1 en vol (D635). */
-  .vol {
-    position: absolute;
-    left: 0;
-    top: 0;
-    z-index: 1;
-    padding: 0;
-    background: none;
-    border: 0;
-    cursor: pointer;
-  }
-  .vol > span {
-    position: absolute;
-    inset: 0;
-    background-repeat: no-repeat;
-  }
-  .ombre-vol {
-    opacity: 0.4;
-    transform: translate(18%, 34%) scale(0.85);
-    animation: ombre-plane 2.6s ease-in-out infinite;
-    transition:
-      inset 0.9s ease-in-out,
-      filter 0.9s ease-in-out;
-  }
-  .corps-vol {
-    filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 3px rgba(0, 0, 0, 0.6)) brightness(1.12);
-    animation: plane 2.6s ease-in-out infinite;
-    transition: inset 0.9s ease-in-out;
-  }
-  /* En route, le drone monte (D637) : le corps s'élève, l'ombre s'écarte et s'estompe ; il oscille plus vite. */
-  .vol.roule .corps-vol {
-    inset: -7px 0 7px 0;
-    animation-duration: 1.4s;
-  }
-  .vol.roule .ombre-vol {
-    inset: 4px -4px -4px 4px;
-    filter: blur(1px);
-    animation-duration: 1.4s;
-  }
-  .vol.menee::before {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: 62%;
-    width: 70%;
-    height: 34%;
-    transform: translate(-50%, -50%);
-    border: 2px solid #43d1ff;
-    border-radius: 50%;
-  }
-  .vol .numero-vol {
-    inset: auto auto -12px 50%;
-    transform: translateX(-50%);
-    padding: 0 4px;
-    background: rgba(6, 40, 66, 0.94);
-    border: 1px solid #43d1ff;
-    color: #e8f3ff;
-    font: 700 10px/13px Rajdhani, sans-serif;
   }
   @keyframes plane {
     50% {

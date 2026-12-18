@@ -3,7 +3,7 @@
   // carte » et « Couleurs et tailles des repères »). Une couleur, un rôle (D701) : cyan = toi, gris = les
   // autres colons, blanc, or et noir = les lieux du monde, orange = ce qui se ramasse, vert = où livrer,
   // rose = l'Essaim, rouge = le danger. La taille suit le zoom (D702).
-  import { COULEURS_ESSAIM, COULEURS_LIGUE, CRISTAUX, STATION, TAILLES, TAILLE_HORDE, TAILLES_INFRA, type Couche } from './carte';
+  import { COULEURS_ESSAIM, COULEURS_LIGUE, CRISTAUX, TAILLES, TAILLE_HORDE, TAILLES_INFRA, type Couche } from './carte';
   import { IMAGES } from './images';
 
   // `horde` : une horde sauvage de l'Essaim en marche (D548), une bête et non un lieu.
@@ -156,8 +156,9 @@
       </svg>
     {/if}
   {:else if couche === 'base'}
-    <!-- Ta base : la station fournie par Jonathan, anneaux compris (D635). -->
-    <img class="station" src={IMAGES.station} alt="" style:width="{Math.round(taille * (petit ? 1.4 : STATION[Math.max(0, Math.min(2, niveau))]))}px" />
+    <!-- D1199 (Jonathan, 18/12 : « représente ma base par le même symbole que sur l'image ») : le rond cyan à étoile,
+         liseré blanc, de la maquette Planète (avant : la station, D635). -->
+    <span class="ma-base" style:width="{Math.round(taille * (petit ? 0.8 : 0.75))}px" style:height="{Math.round(taille * (petit ? 0.8 : 0.75))}px" style:font-size="{Math.round(taille * (petit ? 0.8 : 0.75) * 0.6)}px">★</span>
   {:else if couche === 'colon' || couche === 'ligue'}
     <!-- Une autre base : le rond gris ; l'anneau prend la couleur de ta ligue si elle en est (D700). -->
     <svg width={taille} height={taille} viewBox="0 0 24 24" class="ombre">
@@ -304,14 +305,17 @@
     border-radius: 50%;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
   }
-  .station {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    max-width: none;
-    height: auto;
-    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.7));
+  .ma-base {
+    display: grid;
+    place-items: center;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    background: #43d1ff;
+    color: #03101c;
+    font-family: Rajdhani, sans-serif;
+    font-weight: 700;
+    line-height: 1;
+    box-shadow: 0 0 10px rgba(67, 209, 255, 0.55);
   }
   .cristal {
     background-repeat: no-repeat;

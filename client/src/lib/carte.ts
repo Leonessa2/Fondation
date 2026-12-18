@@ -36,10 +36,6 @@ export const TAILLES: Record<Couche, [number, number, number]> = {
 export const TAILLES_INFRA: Record<'iris' | 'mine' | 'ferme', [number, number, number]> = { iris: [0, 0, 30], mine: [16, 19, 22], ferme: [16, 19, 22] };
 /** La horde (D702) ; une flotte n'est jamais plus grosse que ta base (Jonathan, D617). */
 export const TAILLE_HORDE: [number, number, number] = [30, 40, 48];
-/** La station de ta base (D635) : sa largeur en multiple de la taille du repère, en K, K4 et K42. Elle garde
- *  sa taille en K42 (Jonathan) et rapetisse quand on s'éloigne, pour ne pas couvrir la carte. */
-export const STATION: [number, number, number] = [1.1, 1.7, 3];
-
 export const TAILLE_FLOTTE: [number, number, number] = [26, 34, 40];
 
 /** Qui reste à sa place quand deux repères se touchent : le plus petit rang (D702). */
