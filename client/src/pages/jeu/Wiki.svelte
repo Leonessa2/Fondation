@@ -1564,6 +1564,15 @@
 
     <h3 id="wiki-hordes">Hordes de l’Essaim (D896)</h3>
     <p class="note">
+      <b>Les deux camps ont un chef</b> (D1177, D1179) : chaque planète a un Esprit de l’Essaim et un Gouvernement. Chacun reçoit son
+      rapport (l’Esprit ne voit des colons que des tranches et des comptes par région, jamais un nom) et peut donner des ordres bornés,
+      pour un jour : l’Esprit désigne un <b>front principal</b> (les couvées attirées par ce bastion pondent encore
+      {nombre(c.front.hordes.cadence_front)} fois plus vite), vise plus ou moins les Superviseurs et envoie plus ou moins de hordes par les
+      airs (de ×0 à ×2) ; le Gouvernement choisit les bastions que la Capitale sert d’abord (après le secteur voté par le Parlement : les
+      colons gardent le dernier mot) et publie des <b>bulletins</b> au Canal Radio (un par heure au plus). Sans ordre, les règles jouent.
+      Ni l’un ni l’autre ne touche aux combats, à la taille des hordes, ni à l’argent des colons.
+    </p>
+    <p class="note">
       <b>Numéros</b> (D934) : les couvées de la carte gardent leur numéro ; celles nées d’un nid ou d’une invasion prennent les numéros
       suivants, dans l’ordre de leur naissance (« Couvée 12 »).
       <b>Production</b> (D902, D903) : une couvée a ses Bâtiments-Couvée, comme une base. Pas de Cœur : chaque bâtiment a sa barre de

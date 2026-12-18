@@ -25,6 +25,10 @@ use crate::donnees::{Donnees, Point};
 use crate::front::{EtatBastion, GenreBastion};
 use crate::trajets::{self, Chemin};
 
+fn un() -> f64 {
+    1.0
+}
+
 /// Les règles des hordes (bloc `[hordes]` de `donnees/front.toml`). PROVISOIRE (Q-K130).
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -54,6 +58,9 @@ pub struct ReglesHordes {
     pub echelle_bastion: f64,
     /// D938 : une couvée attirée par un bastion pond ses hordes ce nombre de fois plus vite.
     pub cadence_bastion: f64,
+    /// D1179 : attirée par le front principal de l'Esprit (ordre E1), elle pond encore ce nombre de fois plus vite.
+    #[serde(default = "un")]
+    pub cadence_front: f64,
     /// D938 : la chance (en %) qu'une horde qui viserait une base frappe plutôt le Superviseur le plus proche.
     pub superviseur_pct: f64,
     /// D938, D1113 : contre un Superviseur, un vrai combat ; une horde lui ôte au plus ces points d'état.
@@ -271,14 +278,24 @@ pub fn sans_chemin(d: &Donnees, niveau: usize) -> (Vec<(String, usize)>, f64) {
 
 /// La horde part-elle par les airs ? Tirée au sort (`part_aerienne_pct`), seulement si la couvée a des unités volantes.
 pub fn aerienne(d: &Donnees, ruche: usize, instant: i64, niveau: usize) -> bool {
+    aerienne_pct(d, ruche, instant, niveau, regles(d).part_aerienne_pct)
+}
+
+/// D1179 : la même, avec la part aérienne que l'Esprit a ordonnée (`ordres::part_aerienne_pct`).
+pub fn aerienne_pct(d: &Donnees, ruche: usize, instant: i64, niveau: usize, part_pct: f64) -> bool {
     !unites(d, niveau, true).is_empty()
         && (unites(d, niveau, false).is_empty()
-            || crate::flottes::tirage(instant, "horde", ruche) < regles(d).part_aerienne_pct)
+            || crate::flottes::tirage(instant, "horde", ruche) < part_pct)
 }
 
 /// D938 : une horde qui viserait une base frappe plutôt un Superviseur (très rarement, `superviseur_pct`).
 pub fn vise_superviseur(d: &Donnees, ruche: usize, instant: i64) -> bool {
-    crate::flottes::tirage(instant, "horde_superviseur", ruche) < regles(d).superviseur_pct
+    vise_superviseur_pct(ruche, instant, regles(d).superviseur_pct)
+}
+
+/// D1179 : la même, avec la chance que l'Esprit a ordonnée (`ordres::superviseur_pct`).
+pub fn vise_superviseur_pct(ruche: usize, instant: i64, pct: f64) -> bool {
+    crate::flottes::tirage(instant, "horde_superviseur", ruche) < pct
 }
 
 /// D938 : le Superviseur le plus proche d'une couvée, à sa portée (`portee_u`).

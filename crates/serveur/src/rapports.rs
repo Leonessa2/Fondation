@@ -35,7 +35,7 @@ pub struct Demande {
 }
 
 /// L'accès : la clé des rapports, ou un compte d'essai hors production.
-async fn autorise(etat: &Etat, en_tetes: &HeaderMap) -> Resultat<()> {
+pub(crate) async fn autorise(etat: &Etat, en_tetes: &HeaderMap) -> Resultat<()> {
     if let Some(cle) = etat.config.rapports_cle.as_deref() {
         let donnee = en_tetes
             .get("x-cle-rapports")
@@ -118,6 +118,8 @@ struct Faits {
     envois_en_route: u32,
     zones: Vec<ZoneColons>,
     bilan: Bilan24h,
+    ordres_esprit: Option<moteur::ordres::OrdresEsprit>,
+    ordres_gouvernement: Option<moteur::ordres::OrdresGouvernement>,
 }
 
 fn nom_serde<T: serde::Serialize>(v: &T) -> String {
@@ -455,7 +457,21 @@ impl Faits {
             livre_front_kg: livraisons.iter().map(|l| l.2).sum::<f64>().max(0.0),
         };
 
+        // D1179 : les ordres en vigueur de chaque camp.
+        let ordres: Vec<(String, String)> = sqlx::query_as(
+            "select camp, ordres::text from ordres_camps where planete = $1 and expire_le > $2",
+        )
+        .bind(planete)
+        .bind(instant)
+        .fetch_all(&mut *c)
+        .await?;
+        let lire = |camp: &str| ordres.iter().find(|o| o.0 == camp).map(|o| o.1.clone());
+        let ordres_esprit = lire("esprit").and_then(|t| serde_json::from_str(&t).ok());
+        let ordres_gouvernement = lire("gouvernement").and_then(|t| serde_json::from_str(&t).ok());
+
         Ok(Faits {
+            ordres_esprit,
+            ordres_gouvernement,
             contexte,
             bastions,
             structures,
@@ -495,6 +511,7 @@ impl Faits {
                 livre_front_kg: 0.0,
                 ..self.bilan.clone()
             },
+            ordres: self.ordres_esprit.clone(),
         }
     }
 
@@ -526,6 +543,7 @@ impl Faits {
             couvees_vues: vues,
             zones: self.zones.clone(),
             bilan: self.bilan.clone(),
+            ordres: self.ordres_gouvernement.clone(),
         }
     }
 }

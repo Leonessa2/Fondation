@@ -136,10 +136,13 @@
     // D817 : les nouvelles de PNN (Preda Network News) : les attaques venues d'une autre planète.
     const nouvelles = (tchat?.nouvelles ?? []).map((n): LigneRadio => ({
       instant: n.instant,
-      source: t.pnn,
-      ton: 'alerte',
+      source: n.genre === 'bulletin' ? t.gouvernement : t.pnn,
+      ton: n.genre === 'bulletin' ? 'info' : 'alerte',
       texte:
-        n.genre === 'sabotage' && n.cible
+        // D1179 (G7) : un bulletin du Gouvernement de la planète.
+        n.genre === 'bulletin'
+          ? n.cible ?? ''
+          : n.genre === 'sabotage' && n.cible
           ? remplir(t.pnn_sabotage_structure, { de_planete: de(planetes[n.origine] ?? n.origine), pillard: n.pillard, cible: nomStructure(n.cible), pct: n.etat_pct ?? 0 })
           : n.genre === 'bastion_tombe'
           ? remplir(t.pnn_bastion, { cible: n.cible ?? '' })

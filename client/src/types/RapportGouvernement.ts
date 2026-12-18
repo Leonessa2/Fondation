@@ -4,6 +4,7 @@ import type { Bilan24h } from "./Bilan24h";
 import type { Contexte } from "./Contexte";
 import type { CouveeVue } from "./CouveeVue";
 import type { HordeVue } from "./HordeVue";
+import type { OrdresGouvernement } from "./OrdresGouvernement";
 import type { StructureVue } from "./StructureVue";
 import type { ZoneColons } from "./ZoneColons";
 
@@ -22,4 +23,8 @@ trains: number, envois_en_route: number,
 /**
  * Les couvées et les hordes que les Superviseurs en service voient.
  */
-couvees_vues: Array<CouveeVue>, hordes_vues: Array<HordeVue>, zones: Array<ZoneColons>, bilan: Bilan24h, };
+couvees_vues: Array<CouveeVue>, hordes_vues: Array<HordeVue>, zones: Array<ZoneColons>, bilan: Bilan24h, 
+/**
+ * D1179 : ses ordres en vigueur (aucun : les règles jouent).
+ */
+ordres: OrdresGouvernement | null, };

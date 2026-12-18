@@ -559,6 +559,12 @@ pub(crate) async fn synchroniser(
         &|k| bastions.get(&k).map_or(100.0, |x| x.etat_pct),
         lois.front_prioritaire,
     );
+    // D1179 (G1) : les bastions que le Gouvernement sert d'abord, juste après le secteur voté par le Parlement.
+    let ordres = crate::ordres::gouvernement(&mut *connexion, planete, instant).await?;
+    let en_service = moteur::ordres::avec_priorites(&en_service, &ordres.priorites, &|k| {
+        lois.front_prioritaire != 0
+            && moteur::decideur_etat::secteur(d, k) == lois.front_prioritaire
+    });
     let (abonnes, demande) = demande_abonnes(&mut *connexion, planete, instant).await?;
     // D1156, D1157 : les ateliers de la Capitale prennent d'abord leur électricité ; ils tournent à l'allure de son
     // état, de son courant, de ses chantiers et des infrastructures de la carte.

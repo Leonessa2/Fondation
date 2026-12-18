@@ -5,7 +5,7 @@
 ## État (18/12/2026)
 - **Économie de l'État (`PLAN-ECONOMIE-TERRAN.md`) : lots T0 à T8 codés** (D1154 à D1166). La Capitale a deux onglets, Services et Composants (ses bâtiments comme une colonie, en lecture seule) ; registre de l'État dans /admin et pour la ligue Logistic ; trains d'État vus dans le champ de détection ; infrastructures abîmées par les flottes, les hordes et les événements, réparées seules très lentement, par les plaques de la Capitale et par les dons des colons.
 - Sur `main` (test) jusqu’à D1166 (poussé le 17/12) ; D1167 et la suite commités en local, **pas poussés** (Jonathan : « Continuer sans pousser »).
-- Numéros : prochaine décision **D1179** (fin de `DECISIONS-D1100-D1199_code.md`, plage D1100–D1199 donnée à Code), prochaine question **Q-K280** (fin de `QUESTIONS-code.md`, plus une ligne dans `QUESTIONS-EN-ATTENTE-code.md` § 1). Toujours vérifier par grep juste avant d'écrire.
+- Numéros : prochaine décision **D1180** (fin de `DECISIONS-D1100-D1199_code.md`, plage D1100–D1199 donnée à Code), prochaine question **Q-K280** (fin de `QUESTIONS-code.md`, plus une ligne dans `QUESTIONS-EN-ATTENTE-code.md` § 1). Toujours vérifier par grep juste avant d'écrire.
 - Questions ouvertes : `QUESTIONS-EN-ATTENTE-code.md` (les dernières : Q-K258 nombre de colons pour tenir le front, Q-K259 portée de vue d'une base, Q-K260 réparation des infrastructures, Q-K261 à Q-K264 Chantiers et Réparateurs).
 
 ## Fait : la réparation des structures d'État (D1167 à D1170, demande de Jonathan du 17/12)
@@ -17,7 +17,8 @@
 ## Nuit du 18/12 (Jonathan absent quelques heures : avancer seul, commits locaux)
 - **D1177 codé** : rapports de chaque camp par planète, `GET /api/rapports/{planete}?camp=esprit|gouvernement&format=texte`, clé `RAPPORTS_CLE` (en-tête `x-cle-rapports`) ; outil `node outils/rapports.mjs`.
 - **D1178 codé** : spots d'activité d'abord dans les secteurs des colons actifs ; camps de bandits ; survivants à la Capitale.
-- Plan : D1179 ordres des camps (E1–E3, G1, G7) ; colonies abandonnées (Q-K274 réglée : 7 jours, attaquables par sa planète, détruites à 0 %, réinstallées) ; désinfection (Q-K275) ; mines (Q-K277) ; lignes de la Façonneuse (Q-K276).
+- **D1179 codé** : ordres bornés des camps (E1–E3, G1, G7), `POST /api/ordres/{planete}`, outil `node outils/ordres.mjs`.
+- Plan : colonies abandonnées (Q-K274 réglée : 7 jours, attaquables par sa planète, détruites à 0 %, réinstallées) ; désinfection (Q-K275) ; mines (Q-K277) ; lignes de la Façonneuse (Q-K276).
 
 ## En cours : le lot R (réponses de Jonathan du 17/12, détail à la fin de `QUESTIONS-reglees.md`)
 R1 codé (D1171 : Q-K239, Q-K240, Q-K237), R2 codé (D1172 : Q-K238 réservoir du train, Q-K231 déjà fait), R3 codé (D1173 : Q-K215, Q-K216, Q-K213 ; Q-K221, Q-K153 déjà faits) ; R4 codé (D1174 : Q-K84, Q-K209 ; Q-K106 déjà fait, Q-K105 reposée) ; R5 codé (D1175 : Q-K87 TNN ; Q-K178 déjà fait, Q-K159 reposée) ; R6 codé (D1176 : Q-K225 Bazar, Q-K226 moules) ; questions préparées pour la suite : Q-K272 à Q-K278 ; le reste à suivre ; l'équilibrage est à Code (Q-K208, Q-K223, Q-K224, Q-K232, Q-K233).

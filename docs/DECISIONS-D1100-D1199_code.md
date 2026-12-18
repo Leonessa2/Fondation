@@ -615,3 +615,25 @@ Réponses de Jonathan du 17/12.
 - **Tests** :
   - `les_spots_tombent_d_abord_pres_des_colons_actifs` : codage, et le premier événement dans le secteur actif ;
   - `les_survivants_se_deposent_en_metropole` : la Capitale en plus.
+
+**D1179 · 18/12/2026 · Les ordres de chaque camp** (Jonathan, 18/12 : « que tu puisses mener les gouvernements de chaque planète ainsi que les zergs » ; étude ETUDE-SDK-RUST-ESSAIM.md, § 7 ter, premier lot ; consigne du 17/12 : le jeu tourne sans Claude).
+- **Principe** : un stratège (Claude, un outil, ou personne) pose les ordres d'un camp d'une planète à côté du jeu, avec la clé des rapports (D1177). Le serveur les **borne**, dit ce qu'il a corrigé, les garde un jour (trois au plus) et les lit au passage du front. Sans ordre en vigueur, les règles d'avant jouent.
+- **Ordres de l'Esprit** :
+  - **E1, front principal** : un bastion. Les couvées qu'il attire pondent encore `cadence_front` fois plus vite (×1,5, `front.toml`, PROVISOIRE), en plus de `cadence_bastion` ;
+  - **E2, Superviseurs** : ×0 à ×2 sur la chance qu'une horde qui viserait une base frappe un Superviseur ;
+  - **E3, part aérienne** : ×0 à ×2 sur la part des hordes qui partent par les airs, quand la couvée a des unités volantes.
+- **Ordres du Gouvernement** :
+  - **G1, priorités** : au plus 5 bastions que la Capitale sert d'abord quand elle manque. Ils passent **après le secteur voté par le Parlement**, puis l'ordre du décideur par règles (D1161) ;
+  - **G7, bulletin** : un texte au Canal Radio de la planète (400 caractères au plus, nettoyé comme le tchat), un par heure au plus. Il paraît avec la source « Gouvernement ».
+- **Interdits** : la taille des hordes, les dégâts, la vitesse, la production, l'argent des colons, les combats.
+- **Accès** :
+  - `POST /api/ordres/{planete}` (`{camp, ordres, duree_s}`) et `GET /api/ordres/{planete}`, avec la même clé que les rapports ;
+  - tables `ordres_camps` et `ordres_camps_historique` (30 jours, avec les corrections) ;
+  - outil `node outils/ordres.mjs` ;
+  - les rapports disent les ordres en vigueur.
+- **Pas encore** : E4 à E9, G2 à G6, G8, G9 (§ 7 ter) ; le stratège lui-même (Claude par le SDK, ou un stratège par règles plus fin).
+- **Wiki** : paragraphe « Les deux camps ont un chef ».
+- **Tests** :
+  - moteur : `les_ordres_de_l_esprit_sont_bornes`, `les_ordres_du_gouvernement_sont_bornes`, `les_priorites_passent_apres_le_vote` ;
+  - parcours : `les_ordres_des_camps_sont_bornes_et_relus` (sans clé : 404 ; corrections ; bulletin publié une fois par heure ; relecture ; rapport).
+- Le simulateur ne joue pas les camps : rien à apprendre.

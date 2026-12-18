@@ -50,6 +50,10 @@ echelle_bastion: number,
  */
 cadence_bastion: number, 
 /**
+ * D1179 : attirée par le front principal de l'Esprit (ordre E1), elle pond encore ce nombre de fois plus vite.
+ */
+cadence_front: number, 
+/**
  * D938 : la chance (en %) qu'une horde qui viserait une base frappe plutôt le Superviseur le plus proche.
  */
 superviseur_pct: number, 

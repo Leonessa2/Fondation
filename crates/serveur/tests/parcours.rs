@@ -7670,3 +7670,85 @@ async fn les_rapports_des_camps_sont_reserves(base: PgPool) {
     assert!(texte.starts_with("RAPPORT DU GOUVERNEMENT"), "{texte}");
     assert!(!texte.contains("Helia"));
 }
+
+/// D1179 : un stratège pose les ordres d'un camp avec la clé des rapports ; ils sont bornés, relus, et le bulletin du
+/// Gouvernement paraît au Canal Radio, un par heure au plus.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn les_ordres_des_camps_sont_bornes_et_relus(base: PgPool) {
+    let mut config = Config::pour_tests();
+    config.rapports_cle = Some("une-cle-de-rapports-assez-longue".into());
+    let banc = banc_avec(base.clone(), config);
+    let cle = "une-cle-de-rapports-assez-longue";
+    let envoyer = |methode: Method, chemin: &str, corps: Option<Value>, cle: Option<&str>| {
+        let mut requete = Request::builder().method(methode).uri(chemin);
+        if let Some(cle) = cle {
+            requete = requete.header("x-cle-rapports", cle);
+        }
+        let requete = match corps {
+            Some(v) => requete
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(v.to_string())),
+            None => requete.body(Body::empty()),
+        }
+        .unwrap();
+        let app = banc.app.clone();
+        async move {
+            let reponse = app.oneshot(requete).await.unwrap();
+            let statut = reponse.status();
+            let octets = reponse.into_body().collect().await.unwrap().to_bytes();
+            (statut, String::from_utf8_lossy(&octets).to_string())
+        }
+    };
+    let gouv = json!({
+        "camp": "gouvernement",
+        "ordres": { "priorites": [9999, 3, 3], "bulletin": "Tenez le nord : primes doublées sur Brisant.", "motif": "essai" }
+    });
+    // Sans clé : l'adresse n'existe pas.
+    let (statut, _) = envoyer(Method::POST, "/api/ordres/teide", Some(gouv.clone()), None).await;
+    assert_eq!(statut, StatusCode::NOT_FOUND);
+    let (statut, corps) = envoyer(
+        Method::POST,
+        "/api/ordres/teide",
+        Some(gouv.clone()),
+        Some(cle),
+    )
+    .await;
+    assert_eq!(statut, StatusCode::OK, "{corps}");
+    let pose: Value = serde_json::from_str(&corps).unwrap();
+    assert_eq!(pose["ordres"]["priorites"], json!([3]));
+    assert_eq!(pose["corrections"].as_array().map(Vec::len), Some(2));
+    assert_eq!(pose["bulletin_publie"], true);
+    let bulletins: i64 = sqlx::query_scalar(
+        "select count(*) from nouvelles where planete = 'teide' and genre = 'bulletin'",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert_eq!(bulletins, 1);
+    // Un second bulletin dans l'heure ne paraît pas.
+    let (_, corps) = envoyer(Method::POST, "/api/ordres/teide", Some(gouv), Some(cle)).await;
+    let pose: Value = serde_json::from_str(&corps).unwrap();
+    assert_eq!(pose["bulletin_publie"], false);
+
+    let esprit = json!({ "camp": "esprit", "ordres": { "front_principal": 3, "superviseurs": 5.0, "aerien": 0.5 } });
+    let (statut, corps) = envoyer(Method::POST, "/api/ordres/teide", Some(esprit), Some(cle)).await;
+    assert_eq!(statut, StatusCode::OK, "{corps}");
+    let pose: Value = serde_json::from_str(&corps).unwrap();
+    assert_eq!(pose["ordres"]["superviseurs"], 2.0);
+    let (statut, corps) = envoyer(Method::GET, "/api/ordres/teide", None, Some(cle)).await;
+    assert_eq!(statut, StatusCode::OK);
+    let lus: Value = serde_json::from_str(&corps).unwrap();
+    assert_eq!(lus["esprit"]["ordres"]["front_principal"], 3);
+    assert_eq!(lus["gouvernement"]["ordres"]["priorites"], json!([3]));
+    let (_, texte) = envoyer(
+        Method::GET,
+        "/api/rapports/teide?camp=esprit&format=texte",
+        None,
+        Some(cle),
+    )
+    .await;
+    assert!(
+        texte.contains("Tes ordres en vigueur : front principal bastion 3"),
+        "{texte}"
+    );
+}

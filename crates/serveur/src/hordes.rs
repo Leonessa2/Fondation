@@ -109,6 +109,10 @@ pub(crate) async fn avancer(
     .fetch_all(&mut *connexion)
     .await?;
     let regles = &d.front.hordes;
+    // D1179 : les ordres de l'Esprit (front principal, part des Superviseurs, part aérienne), bornés ; aucun : les règles.
+    let ordres = crate::ordres::esprit(&mut *connexion, planete, instant).await?;
+    let superviseur_pct = moteur::ordres::superviseur_pct(d, &ordres);
+    let part_aerienne_pct = moteur::ordres::part_aerienne_pct(d, &ordres);
     // D901 : les bases qui réveillent les couvées (hors prise en main).
     let bases_libres: Vec<Point> = colons
         .iter()
@@ -175,7 +179,11 @@ pub(crate) async fn avancer(
         };
         // D938 : attirée par un bastion, elle pond ses hordes plus vite (une pression forte sur le front).
         let attire = hordes::bastion_attire(d, &base.bastions, lieu);
+        // D1179 (E1) : le front principal de l'Esprit presse plus encore.
         let plein = match attire {
+            Some(b) if ordres.front_principal == Some(b) => ((plein as f64)
+                / (regles.cadence_bastion.max(1.0) * regles.cadence_front.max(1.0)))
+            .round() as i64,
             Some(_) => ((plein as f64) / regles.cadence_bastion.max(1.0)).round() as i64,
             None => plein,
         }
@@ -229,7 +237,7 @@ pub(crate) async fn avancer(
                     .min_by(|a, b| a.2.total_cmp(&b.2))
                     .map(|(c, p, _)| (format!("base:{}", c.0), p, Some(c.0)));
                 match base_visee {
-                    Some(b) if hordes::vise_superviseur(d, rang, instant) => {
+                    Some(b) if hordes::vise_superviseur_pct(rang, instant, superviseur_pct) => {
                         vers_superviseur().or(Some(b))
                     }
                     autre => autre,
@@ -239,7 +247,7 @@ pub(crate) async fn avancer(
         let Some((cible, point, colon)) = cible else {
             continue;
         };
-        let mut aerienne = hordes::aerienne(d, rang, instant, niveau);
+        let mut aerienne = hordes::aerienne_pct(d, rang, instant, niveau, part_aerienne_pct);
         let mut unites = hordes::unites(d, niveau, aerienne);
         // D940 (Q-K129) : sans chemin au sol, seules ses unités volantes partent ; les autres restent en stock
         // jusqu'à ce qu'un chemin existe (sa Couveuse garde cette part de sa horde).

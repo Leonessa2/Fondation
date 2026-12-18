@@ -4,6 +4,7 @@ import type { Bilan24h } from "./Bilan24h";
 import type { Contexte } from "./Contexte";
 import type { CouveeVue } from "./CouveeVue";
 import type { HordeVue } from "./HordeVue";
+import type { OrdresEsprit } from "./OrdresEsprit";
 import type { StructureVue } from "./StructureVue";
 import type { ZoneColons } from "./ZoneColons";
 
@@ -14,4 +15,8 @@ export type RapportEsprit = { contexte: Contexte, couvees: Array<CouveeVue>, hor
 /**
  * Les structures d'État, en tranches.
  */
-structures: Array<StructureVue>, zones: Array<ZoneColons>, bilan: Bilan24h, };
+structures: Array<StructureVue>, zones: Array<ZoneColons>, bilan: Bilan24h, 
+/**
+ * D1179 : ses ordres en vigueur (aucun : les règles jouent).
+ */
+ordres: OrdresEsprit | null, };

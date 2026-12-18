@@ -243,6 +243,9 @@ echelle_bastion = 38.0
 # Superviseur le plus proche à sa portée : 15 points d'état pour une horde du plus haut niveau (il répare ensuite,
 # comme après un sabotage). PROVISOIRE (Q-K149).
 cadence_bastion = 2.0
+# D1179 : le bastion que l'Esprit désigne comme front principal (son ordre E1) : les couvées qu'il attire pondent encore
+# ce nombre de fois plus vite. PROVISOIRE.
+cadence_front = 1.5
 superviseur_pct = 5.0
 degats_superviseur_pct = 15.0
 # D991 (Jonathan, 14/12 : « Superviseur = Ver de Nydus », renommé Ver de l'Essaim) : dès le niveau 3, une couvée fait

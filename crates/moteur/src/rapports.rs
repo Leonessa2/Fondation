@@ -187,6 +187,8 @@ pub struct RapportEsprit {
     pub structures: Vec<StructureVue>,
     pub zones: Vec<ZoneColons>,
     pub bilan: Bilan24h,
+    /// D1179 : ses ordres en vigueur (aucun : les règles jouent).
+    pub ordres: Option<crate::ordres::OrdresEsprit>,
 }
 
 /// D1177 : le rapport du Gouvernement terran d'une planète.
@@ -208,6 +210,8 @@ pub struct RapportGouvernement {
     pub hordes_vues: Vec<HordeVue>,
     pub zones: Vec<ZoneColons>,
     pub bilan: Bilan24h,
+    /// D1179 : ses ordres en vigueur (aucun : les règles jouent).
+    pub ordres: Option<crate::ordres::OrdresGouvernement>,
 }
 
 /// Ce que l'Esprit sait d'une structure : sa tranche, sans le chiffre (D1177, § 7 ter).
@@ -340,6 +344,20 @@ pub fn texte_esprit(r: &RapportEsprit) -> String {
     lignes_zones(&mut t, &r.zones);
     let _ = writeln!(t);
     ligne_bilan(&mut t, &r.bilan);
+    let _ = writeln!(
+        t,
+        "\nTes ordres en vigueur : {}",
+        match &r.ordres {
+            Some(o) => format!(
+                "front principal {}, Superviseurs ×{}, part aérienne ×{}",
+                o.front_principal
+                    .map_or("aucun".to_string(), |b| format!("bastion {b}")),
+                o.superviseurs,
+                o.aerien
+            ),
+            None => "aucun (les règles jouent)".to_string(),
+        }
+    );
     t
 }
 
@@ -412,6 +430,16 @@ pub fn texte_gouvernement(r: &RapportGouvernement) -> String {
     lignes_zones(&mut t, &r.zones);
     let _ = writeln!(t);
     ligne_bilan(&mut t, &r.bilan);
+    let _ = writeln!(
+        t,
+        "\nTes ordres en vigueur : {}",
+        match &r.ordres {
+            Some(o) if !o.priorites.is_empty() =>
+                format!("bastions servis d'abord {:?}", o.priorites),
+            Some(_) => "aucune priorité".to_string(),
+            None => "aucun (les règles jouent)".to_string(),
+        }
+    );
     t
 }
 
@@ -456,6 +484,7 @@ mod tests {
             structures: vec![e],
             zones: Vec::new(),
             bilan: Bilan24h::default(),
+            ordres: None,
         };
         let t = texte_esprit(&r);
         assert!(t.contains("superviseur:3 : entamé, menacée"));
