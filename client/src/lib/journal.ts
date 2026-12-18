@@ -46,6 +46,14 @@ function nomCompagnie(id: string): string {
 }
 
 /** Ce qu'un cargo arrivé a fait : vente payée, achat livré, réparation (D529, D553, D571, D574). */
+/** D1173 (Q-K216) : le minerai volé repris au pillard abattu, chargé dans la soute de l'intercepteur. */
+function avecRepris(texte: string, repris: Partial<Record<string, number>> | undefined): string {
+  const lignes = Object.entries(repris ?? {}).filter((l): l is [string, number] => (l[1] ?? 0) > 0);
+  if (lignes.length === 0) return texte;
+  const contenu = lignes.map(([objet, q]) => `${quantiteCourte(objet, q)} ${nomObjet(objet)}`).join(', ');
+  return remplir(tj.repris, { texte, contenu });
+}
+
 export function texteCargo(c: Commande): string {
   const compagnie = nomCompagnie(c.compagnie);
   if (c.compagnie === 'repair') return remplir(t.repare, { points: nombre(c.quantite) });
@@ -393,7 +401,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
       return ligne(
         tj.source_interception,
         q.flotte_detruite ? 'alerte' : 'ok',
-        q.prime_tx > 0 ? remplir(tj.raid_prime, { texte, tx: nombre(q.prime_tx) }) : texte,
+        avecRepris(q.prime_tx > 0 ? remplir(tj.raid_prime, { texte, tx: nombre(q.prime_tx) }) : texte, q.repris),
         rapport,
       );
     }

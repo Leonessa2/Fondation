@@ -42,7 +42,7 @@ escouades: number,
  */
 munitions_tourelle_kg: number, chute_pct: number, nettoyage_civisme: number, reconstruction_plaques: number, etat_releve_pct: number, prime_valeur_pct: number, civisme_par_t: number, civisme_par_100_plaques: number, mission_pct: number, acheminement_tx_par_t_ku: number, 
 /**
- * D1134 : la part de l'acheminement que le Trésor rembourse (la Capitale subventionne la course).
+ * D1134 puis D1173 : la part de l'acheminement que la Capitale paie (le colon paie le reste au dépôt).
  */
 subvention_pct: number, 
 /**

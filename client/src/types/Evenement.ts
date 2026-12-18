@@ -18,7 +18,11 @@ acheminement_tx: number, } | { "type": "unites_mortes", flotte: number, n: numbe
 /**
  * D1135 : l'heure où la flotte chargée sera de retour à son escale.
  */
-retour?: number, } | { "type": "drapeau_pris", flotte: number, colon: string, cible: string, } | { "type": "victoire", semaine: number, } | { "type": "drapeau_vole", par: string, colon: string, } | { "type": "drapeaux_deposes", flotte: number, n: number, } | { "type": "drapeaux_perdus", flotte: number, n: number, } | { "type": "raid_annule", flotte: number, cible: string, } | { "type": "raid_repousse", flotte: number, cible: string, } | { "type": "recherche_finie", recherche: string, } | { "type": "location_finie", loue: Loue, nombre: number, } | { "type": "pret_rembourse", preteur: string, capital_tx: number, } | { "type": "remboursements_recus", tx: number, } | { "type": "loterie_gagnee", rang: number, tx: number, } | { "type": "interception_menee", flotte: number, pillard: string, pillard_detruit: boolean, flotte_detruite: boolean, prime_tx: number, } | { "type": "interceptee", flotte: number, intercepteur: string, cible: string, flotte_detruite: boolean, } | { "type": "sabotage", flotte: number, superviseur: number, etat_pct: number, riposte_pct: number, 
+retour?: number, } | { "type": "drapeau_pris", flotte: number, colon: string, cible: string, } | { "type": "victoire", semaine: number, } | { "type": "drapeau_vole", par: string, colon: string, } | { "type": "drapeaux_deposes", flotte: number, n: number, } | { "type": "drapeaux_perdus", flotte: number, n: number, } | { "type": "raid_annule", flotte: number, cible: string, } | { "type": "raid_repousse", flotte: number, cible: string, } | { "type": "recherche_finie", recherche: string, } | { "type": "location_finie", loue: Loue, nombre: number, } | { "type": "pret_rembourse", preteur: string, capital_tx: number, } | { "type": "remboursements_recus", tx: number, } | { "type": "loterie_gagnee", rang: number, tx: number, } | { "type": "interception_menee", flotte: number, pillard: string, pillard_detruit: boolean, flotte_detruite: boolean, prime_tx: number, 
+/**
+ * D1173 (Q-K216) : le minerai volé repris au pillard abattu sur le chemin du retour, chargé dans la soute.
+ */
+repris?: { [key in string]: number }, } | { "type": "interceptee", flotte: number, intercepteur: string, cible: string, flotte_detruite: boolean, } | { "type": "sabotage", flotte: number, superviseur: number, etat_pct: number, riposte_pct: number, 
 /**
  * D829 : une Métropole (`metropole:ID`) ou la Capitale (`capitale`) plutôt qu'un Superviseur.
  */

@@ -20,4 +20,8 @@ demi_tour?: number,
  * D1135 : le retour chargé du pillard après son raid (un demi-tour pris à l'arrivée, au pas de la flotte chargée) :
  * il se poursuit et se tend des embuscades comme à l'aller.
  */
-charge?: boolean, };
+charge?: boolean, 
+/**
+ * D1173 : ce qu'il rapporte de son raid (le minerai volé), que reprend celui qui l'abat sur le chemin du retour.
+ */
+pille?: { [key in string]: number }, };

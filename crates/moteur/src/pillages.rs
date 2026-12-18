@@ -452,6 +452,7 @@ pub fn rattraper(
         arrivee: pillage.rencontre,
         demi_tour: None,
         charge: false,
+        pille: Default::default(),
     };
     crate::interceptions::rencontre(d, etat, numero, depuis, &raid, maintenant)
 }

@@ -3,4 +3,9 @@
 /**
  * Un ver sur la carte, pour le dessin : sous terre (des vibrations) ou sorti (une grande zone).
  */
-export type VerVu = { id: string, point: [number, number], surgi: boolean, };
+export type VerVu = { id: string, point: [number, number], surgi: boolean, 
+/**
+ * D1173 (Jonathan, 17/12, Q-K213 : « les tremblements doivent se voir sur la carte ») : il va surgir derrière une
+ * flotte du colon dans moins de `teaser_s` secondes : le sol tremble autour d'elle, ici (à tous les zooms).
+ */
+tremble?: [number, number], };

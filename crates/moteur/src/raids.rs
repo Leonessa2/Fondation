@@ -42,6 +42,10 @@ pub struct RaidEnRoute {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(as = "Option<bool>", optional)]
     pub charge: bool,
+    /// D1173 : ce qu'il rapporte de son raid (le minerai volé), que reprend celui qui l'abat sur le chemin du retour.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(as = "Option<BTreeMap<String, f64>>", optional)]
+    pub pille: BTreeMap<String, f64>,
 }
 
 /// D851 : la première de mes flottes qui a eu ce pillard (parti de `depuis`) dans son rayon de détection, de son
@@ -209,6 +213,7 @@ pub fn partir(
         arrivee,
         demi_tour: None,
         charge: false,
+        pille: Default::default(),
     });
     Ok(arrivee)
 }
@@ -552,6 +557,7 @@ pub fn mener(
                     raid.arrivee = combat.instant;
                     raid.demi_tour = Some(combat.instant);
                     raid.charge = true;
+                    raid.pille.clone_from(&issue.pille);
                 }
                 _ => saut.raid = None,
             }
@@ -732,6 +738,7 @@ mod tests {
             arrivee: combat.instant,
             demi_tour: None,
             charge: false,
+            pille: Default::default(),
         });
         charge.flottes.push(f);
         mener(donnees(), &mut charge, 0, &combat, Some(depuis));
@@ -982,6 +989,7 @@ mod tests {
             arrivee: 1000,
             demi_tour: None,
             charge: false,
+            pille: Default::default(),
         };
         let buggy = |position| {
             let mut f = Flotte::vide(position);

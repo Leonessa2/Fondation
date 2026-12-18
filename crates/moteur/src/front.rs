@@ -60,7 +60,7 @@ pub struct ReglesFront {
     pub civisme_par_100_plaques: f64,
     pub mission_pct: f64,
     pub acheminement_tx_par_t_ku: f64,
-    /// D1134 : la part de l'acheminement que le Trésor rembourse (la Capitale subventionne la course).
+    /// D1134 puis D1173 : la part de l'acheminement que la Capitale paie (le colon paie le reste au dépôt).
     #[serde(default)]
     pub subvention_pct: f64,
     /// D890 : la garnison d'un bastion (ce qu'on voit sur sa page) : l'Enceinte et ses tourelles, le
@@ -539,7 +539,7 @@ pub struct LivraisonBastion {
     pub prime_tx: i64,
     #[ts(type = "number")]
     pub civisme: i64,
-    /// Le coût d'acheminement payé au Superviseur (D862).
+    /// Le coût d'acheminement de la course (D862) ; D1173 : la Capitale en paie `subvention_pct` %.
     #[serde(default, skip_serializing_if = "zero")]
     #[ts(type = "number")]
     pub acheminement_tx: i64,
@@ -571,6 +571,18 @@ pub fn prime(d: &Donnees, munitions_kg: f64, carburant_kg: f64, plaques: f64) ->
     let tonnes = (munitions_kg + carburant_kg) / 1000.0;
     let civisme = tonnes * r.civisme_par_t + plaques / 100.0 * r.civisme_par_100_plaques;
     ((tx + 1e-9).floor() as i64, civisme.round() as i64)
+}
+
+/// D1173 (Jonathan, 17/12, Q-K215 : « rien à payer, en précisant que c'est la Capitale qui subventionne ») : ce que le
+/// colon paie de l'acheminement au dépôt ; la Capitale paie le reste.
+pub fn part_colon(r: &ReglesFront, acheminement_tx: i64) -> i64 {
+    let part = (100.0 - r.subvention_pct).clamp(0.0, 100.0) / 100.0;
+    ((acheminement_tx.max(0) as f64) * part).ceil() as i64
+}
+
+/// D1173 : ce que la Capitale paie de l'acheminement (au Trésor de la planète).
+pub fn part_capitale(r: &ReglesFront, acheminement_tx: i64) -> i64 {
+    acheminement_tx.max(0) - part_colon(r, acheminement_tx)
 }
 
 /// Le coût d'acheminement d'un dépôt au Superviseur `depuis` jusqu'au bastion (D862) : au tonnage et à la route.
@@ -664,10 +676,12 @@ pub fn livrer(
         Voie::Moi | Voie::Train => 0,
         Voie::Superviseur => acheminement(d, r, depuis, fiche.point, munitions, carburant, plaques),
     };
-    if etat.tx < acheminement_tx {
+    // D1173 (Q-K215) : la Capitale subventionne la course ; le colon n'en paie que le reste.
+    let paye = part_colon(r, acheminement_tx);
+    if etat.tx < paye {
         return Err(Refus::TxInsuffisants);
     }
-    etat.tx -= acheminement_tx;
+    etat.tx -= paye;
     let soute = &mut etat.flottes[flotte].soute;
     for (objet, n) in [
         ("munitions", munitions),

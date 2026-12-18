@@ -5958,7 +5958,7 @@ mod tests {
             ),
             Err(Refus::DepotPlein)
         );
-        // Par le Superviseur : le colon paie l'acheminement, le lot va de Superviseur en Superviseur (D864).
+        // Par le Superviseur : le lot va de Superviseur en Superviseur (D864) ; D1173 : la Capitale paie l'acheminement.
         let confort = Action::AllerRavitailler {
             flotte: n + 1,
             bastion: proches[1],
@@ -5974,7 +5974,11 @@ mod tests {
         assert!(l.superviseur.is_some());
         assert_eq!((l.prime_tx, l.civisme), (524, 11));
         assert!(l.acheminement_tx > 0);
-        assert_eq!(etat.tx, tx - l.acheminement_tx);
+        assert_eq!(etat.tx, tx);
+        assert_eq!(
+            crate::front::part_capitale(&d.front, l.acheminement_tx),
+            l.acheminement_tx
+        );
     }
 
     /// D1127 : une flotte armée à la Capitale infestée se bat contre la horde en soutien sur elle ; ailleurs, refusé.

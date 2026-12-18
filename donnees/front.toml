@@ -95,7 +95,10 @@ mission_pct = 75.0
 acheminement_tx_par_t_ku = 30.0
 # D1134 (Jonathan, 16/12, Q-K158 : « les joueurs peuvent envoyer des ressources directement aux bastions par
 # l'intermédiaire de la logistique et des Superviseurs ; leur course est subventionnée par la Capitale ») : le Trésor de
-# la planète rembourse subvention_pct % de l'acheminement avec la prime (dans la limite de sa caisse). PROVISOIRE (Q-K215).
+# la planète rembourse subvention_pct % de l'acheminement avec la prime (dans la limite de sa caisse).
+# D1173 (Jonathan, 17/12, Q-K215 : « rien à payer, en précisant que c'est la Capitale qui subventionne ») : le colon ne
+# paie que (100 − subvention_pct) % de l'acheminement au dépôt, donc rien ; la Capitale paie le reste au Trésor (après
+# la prime, dans la limite de sa caisse).
 subvention_pct = 100.0
 
 # D890 (Jonathan, 10/12) : la garnison d'un bastion. L'Enceinte fonctionne comme le Périmètre d'une base : des

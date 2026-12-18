@@ -31,4 +31,9 @@ prime_tx: number,
 /**
  * Vrai : le pillard est tombé dans une embuscade (D691).
  */
-embuscade: boolean, };
+embuscade: boolean, 
+/**
+ * D1173 (Jonathan, 17/12, Q-K216 : « le minerai repris au pillard va à l'intercepteur ») : mis à 0 % sur le chemin
+ * du retour, le pillard lâche ce qu'il avait volé ; l'intercepteur le prend dans sa soute (ce qui tient).
+ */
+repris?: { [key in string]: number }, };

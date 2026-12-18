@@ -203,6 +203,12 @@ export function prime(munitions: number, carburant: number, plaques: number): { 
 
 /** Le coût d'acheminement d'un dépôt au Superviseur `depuis` jusqu'au bastion (D862) ; D937 : au tarif de la Douane
  *  de ce Superviseur, celle de sa région. */
+/** D1173 (Q-K215) : ce que le colon paie de l'acheminement ; la Capitale paie le reste. */
+export function partColon(acheminementTx: number, depuis: Point): number {
+  const part = Math.min(100, Math.max(0, 100 - reglesFront(regionDe(depuis)).subvention_pct)) / 100;
+  return Math.ceil(Math.max(0, acheminementTx) * part - 1e-9);
+}
+
 export function acheminement(depuis: Point, bastion: Point, munitions: number, carburant: number, plaques: number): number {
   const plaqueKg = jeu.catalogue!.objets.objet.find((o) => o.id === 'plaque')?.poids_kg ?? 1;
   const tonnes = (munitions + carburant + plaques * plaqueKg) / 1000;

@@ -14,7 +14,7 @@ arrivee: number, munitions_kg: number, carburant_kg: number, plaques: number, vo
  */
 prime_tx: number, civisme: number, 
 /**
- * Le coût d'acheminement payé au Superviseur (D862).
+ * Le coût d'acheminement de la course (D862) ; D1173 : la Capitale en paie `subvention_pct` %.
  */
 acheminement_tx?: number, 
 /**

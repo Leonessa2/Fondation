@@ -1089,6 +1089,13 @@
       {c.dangers.sorte.filter((g) => g.tirs_pct > 0).map((g) => `${((textes.jeu.planete.dangers as Record<string, { nom: string }>)[g.id]?.nom ?? g.id)} −${nombre(g.tirs_pct)} %`).join(', ')}. Dans plusieurs à la fois, celui qui
       gêne le plus compte. On peut attendre qu’il passe.
     </p>
+    {#if c.dangers.ver}
+      <p class="note">
+        <b>Vers des sables</b> (D820, D1131, D1173) : sous terre, un ver ne se voit que de tout près (le sol vibre, en K42). Quand il va
+        surgir derrière une de tes flottes au sol, le Canal Radio le dit {nombre(c.dangers.ver.teaser_s)} s avant, et le sol tremble autour
+        d’elle sur la carte, à tous les zooms : c’est le moment de filer.
+      </p>
+    {/if}
     <p class="note">
       Chaque planète a <b>12 cartes de passage</b> (cartes officielles D1013) : 4 saisons, une par semaine (D632), et 3 temps de marée.
       La marée tourne sur <b>24 h, en miroir</b> : 9 h de marée haute du <b>côté A</b> de la planète (l’autre côté est bas), 3 h de
@@ -1218,7 +1225,8 @@
       pour tout le train. Base à 0 % à la fin de la minute : les <b>forces de sécurité</b> de la planète la tiennent
       {nombre(c.flottes.combat.raid.securisee_s / 3600)} h et mettent à 0 % toute flotte qui arrive.
       <b>Retour chargé</b> (D1135) : le pillard qui a pillé rentre à son escale, ralenti par le minerai volé ; en route, on peut
-      encore lui couper la route ou l’attendre en embuscade (mis à 0 %, il perd tout). Arrivé à l’escale, il peut sauter chez lui.
+      encore lui couper la route ou l’attendre en embuscade. Mis à 0 %, il perd tout ; D1173 : le minerai volé qu’il portait va à
+      l’intercepteur, dans la place libre de sa soute (le reste est perdu). Arrivé à l’escale, il peut sauter chez lui.
     </p>
 
     <h3 id="wiki-reseaux">Réseaux de la Capitale (D697, D860)</h3>
@@ -1531,8 +1539,8 @@
       +{nombre(c.front.civisme_par_t)} de civisme par tonne, +{nombre(c.front.civisme_par_100_plaques)} par 100 plaques. <b>Livrer</b> (depuis la vue Planète ou les missions de la Capitale ; plus depuis la page du bastion, D889), deux voies :
       soi-même jusqu’au bastion (la marge, le risque), ou au Superviseur le plus proche (le confort : un coût d’acheminement de
       {nombre(c.front.acheminement_tx_par_t_ku)} TX par tonne et par 1000 u de route ; le lot va de Superviseur en Superviseur comme ceux de la
-      Capitale ; D1134 : la Capitale subventionne la course, le Trésor rembourse {nombre(c.front.subvention_pct)} % de l’acheminement avec la prime,
-      dans la limite de sa caisse). <i>Pas encore dans le jeu</i> : le mucus qui avance et recule, les offensives, les commandes et
+      Capitale ; D1134, D1173 : la Capitale subventionne la course, le colon n’a rien à payer : elle en paie {nombre(c.front.subvention_pct)} %
+      au Trésor, après la prime, dans la limite de sa caisse). <i>Pas encore dans le jeu</i> : le mucus qui avance et recule, les offensives, les commandes et
       réserves d’Alliance, le budget de la Capitale.
     </p>
 

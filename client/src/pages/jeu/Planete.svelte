@@ -1718,14 +1718,18 @@
     });
   });
   /** Les vibrations des vers sous terre, seulement de tout près (K42, D820). */
+  // D1173 (Q-K213) : le sol qui tremble autour d'une de tes flottes, juste avant qu'un ver surgisse, se voit à tous les zooms.
   const vibrations = $derived(
-    niveau < 2
-      ? []
-      : versSousTerre
-          .map((v) => {
-            const [x, y] = ecran(v.point);
-            return { id: v.id, x, y, html: dessinVibration(`vb${v.id.replace(/W/g, '')}-`) };
-          })
+    [
+      ...(niveau < 2 ? [] : versSousTerre).map((v) => ({ id: v.id, point: v.point, k: echelle / 2 })),
+      ...versSousTerre
+        .filter((v) => v.tremble)
+        .map((v) => ({ id: `t${v.id}`, point: v.tremble!, k: Math.max(echelle / 2, 0.7) })),
+    ]
+      .map((v) => {
+        const [x, y] = ecran(v.point);
+        return { id: v.id, x, y, k: v.k, html: dessinVibration(`vb${v.id.replace(/W/g, '')}-`) };
+      })
           .filter(({ x, y }) => {
             const marge = 170 * (echelle / 2);
             return x > -marge && y > -marge && x < largeur + marge && y < hauteur + marge;
@@ -1812,7 +1816,7 @@
   {#if vibrations.length > 0 && coucheVisible('danger')}
     <div class="zones" aria-hidden="true">
       {#each vibrations as v (v.id)}
-        <div class="zone" style:transform="translate({v.x}px, {v.y}px) scale({echelle / 2})" use:immobile>{@html v.html}</div>
+        <div class="zone" style:transform="translate({v.x}px, {v.y}px) scale({v.k})" use:immobile>{@html v.html}</div>
       {/each}
     </div>
   {/if}

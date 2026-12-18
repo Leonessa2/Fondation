@@ -6,6 +6,8 @@
 //! avant lui), joue le combat à la rencontre et en tire les effets sur chacune des deux flottes. Le
 //! serveur tient les interceptions en cours, les primes et l'ordre des combats.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -69,6 +71,52 @@ pub struct IssueInterception {
     /// Vrai : le pillard est tombé dans une embuscade (D691).
     #[serde(default)]
     pub embuscade: bool,
+    /// D1173 (Jonathan, 17/12, Q-K216 : « le minerai repris au pillard va à l'intercepteur ») : mis à 0 % sur le chemin
+    /// du retour, le pillard lâche ce qu'il avait volé ; l'intercepteur le prend dans sa soute (ce qui tient).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(as = "Option<BTreeMap<String, f64>>", optional)]
+    pub repris: BTreeMap<String, f64>,
+}
+
+/// D1173 : ce que le pillard abattu lâche : le minerai volé qu'il rapporte encore (au plus ce qui est dans sa soute).
+fn butin_lache(pillard: &Flotte) -> BTreeMap<String, f64> {
+    let Some(raid) = pillard.saut.as_ref().and_then(|s| s.raid.as_ref()) else {
+        return BTreeMap::new();
+    };
+    if !raid.charge {
+        return BTreeMap::new();
+    }
+    raid.pille
+        .iter()
+        .map(|(o, q)| {
+            (
+                o.clone(),
+                q.min(pillard.soute.get(o).copied().unwrap_or(0.0)),
+            )
+        })
+        .filter(|(_, q)| *q > 1e-9)
+        .collect()
+}
+
+/// D1173 : l'intercepteur charge le minerai repris, dans la place libre de sa soute ; le reste est perdu. Rend ce qu'il a
+/// pris.
+fn reprendre(
+    d: &Donnees,
+    flotte: &mut Flotte,
+    repris: &BTreeMap<String, f64>,
+) -> BTreeMap<String, f64> {
+    let mut libre = (flotte.soute_max_kg(d) - flotte.fret_kg(d)).max(0.0);
+    let mut pris = BTreeMap::new();
+    for (objet, q) in repris {
+        let poids = d.poids_kg(objet).max(1e-9);
+        let n = q.min(libre / poids);
+        if n > 1e-9 {
+            *flotte.soute.entry(objet.clone()).or_insert(0.0) += n;
+            libre -= n * poids;
+            pris.insert(objet.clone(), n);
+        }
+    }
+    pris
 }
 
 /// Les points où l'on cherche à rattraper le pillard, le long de sa route.
@@ -331,6 +379,11 @@ pub fn jouer(
             pillard_detruit,
             prime_tx: 0,
             embuscade: flotte.poursuite.as_ref().is_some_and(|p| p.embuscade),
+            repris: if pillard_detruit && !flotte_detruite {
+                butin_lache(pillard)
+            } else {
+                BTreeMap::new()
+            },
         }),
         meteo,
         modeles: Vec::new(),
@@ -372,12 +425,15 @@ pub fn mener(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat) {
         return;
     };
     let base = etat.position(d);
+    let mut repris = BTreeMap::new();
     if let Some(flotte) = etat.flottes.get_mut(numero) {
         combat::consommer(d, flotte, combat, Camp::Assaillant);
         blesser(flotte, combat, Camp::Assaillant);
         flotte.poursuite = None;
         if combat.flotte_detruite {
             flotte.tomber(d, base);
+        } else {
+            repris = reprendre(d, flotte, &issue.repris);
         }
     }
     etat.tx += issue.prime_tx;
@@ -392,6 +448,7 @@ pub fn mener(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat) {
         pillard_detruit: issue.pillard_detruit,
         flotte_detruite: combat.flotte_detruite,
         prime_tx: issue.prime_tx,
+        repris,
     };
     crate::journal::noter(etat, combat.instant, raconte);
     garder(d, etat, combat, Camp::Assaillant);
@@ -479,7 +536,7 @@ mod tests_embuscade {
     use crate::etat::TUTO_FINI;
     use crate::flottes::Vaisseau;
 
-    fn armee(d: &Donnees) -> EtatBase {
+    pub(super) fn armee(d: &Donnees) -> EtatBase {
         let mut e = EtatBase::neuve_avec(d, 0);
         e.tutoriel = TUTO_FINI;
         let mut v = Vaisseau::d_usine(d, "buggy");
@@ -504,7 +561,7 @@ mod tests_embuscade {
         e
     }
 
-    fn raid(depuis: Point, vers: Point) -> RaidEnRoute {
+    pub(super) fn raid(depuis: Point, vers: Point) -> RaidEnRoute {
         let _ = depuis;
         RaidEnRoute {
             base: "cible".into(),
@@ -514,6 +571,7 @@ mod tests_embuscade {
             arrivee: 1_000 + 4_800,
             demi_tour: None,
             charge: false,
+            pille: Default::default(),
         }
     }
 
@@ -654,6 +712,7 @@ mod tests {
             arrivee: 1_000 + 600,
             demi_tour: None,
             charge: false,
+            pille: Default::default(),
         };
         (etat, depuis, raid)
     }
@@ -710,6 +769,53 @@ mod tests {
             rencontre(d, &sans, 0, depuis, &raid, 1_000),
             Err(Refus::SansArme)
         );
+    }
+
+    /// D1173 (Jonathan, 17/12, Q-K216 : « le minerai repris au pillard va à l'intercepteur ») : le pillard abattu sur le
+    /// chemin du retour lâche le minerai volé qu'il porte encore ; l'intercepteur en prend ce qui tient dans sa soute.
+    #[test]
+    fn le_minerai_repris_au_pillard_va_a_l_intercepteur() {
+        let d = donnees_de("teide");
+        let mut pillard = Flotte::vide([0.0, 0.0]);
+        let mut r = super::tests_embuscade::raid([0.0, 0.0], [100.0, 0.0]);
+        r.pille.insert("ferrite".into(), 300.0);
+        r.pille.insert("cuprite".into(), 40.0);
+        pillard.saut = Some(crate::flottes::Saut {
+            ville: "cendrelune".into(),
+            depart: 0,
+            arrivee: 10,
+            retour: false,
+            alerte: false,
+            risque_pct: 0.0,
+            resolu: true,
+            zone: None,
+            raid: Some(r),
+            pillage: None,
+            iris: false,
+        });
+        pillard.soute.insert("ferrite".into(), 200.0);
+        pillard.soute.insert("munitions_magique".into(), 20.0);
+        // À l'aller, il n'a rien volé : rien à reprendre.
+        assert!(butin_lache(&pillard).is_empty());
+        // Au retour chargé : ce qu'il a volé et porte encore (la cuprite est déjà partie).
+        pillard.saut.as_mut().unwrap().raid.as_mut().unwrap().charge = true;
+        let lache = butin_lache(&pillard);
+        assert_eq!(lache, [("ferrite".to_string(), 200.0)].into());
+        // L'intercepteur le charge, dans la place libre de sa soute ; le reste est perdu.
+        let mut e = super::tests_embuscade::armee(d);
+        let flotte = &mut e.flottes[0];
+        flotte.soute.remove("munitions_magique");
+        let libre = flotte.soute_max_kg(d) - flotte.fret_kg(d);
+        let pris = reprendre(d, flotte, &lache);
+        let kg: f64 = pris.iter().map(|(o, q)| q * d.poids_kg(o)).sum();
+        assert!(kg > 0.0 && kg <= libre + 1e-6, "{kg} / {libre}");
+        assert_eq!(
+            flotte.soute.get("ferrite").copied(),
+            pris.get("ferrite").copied()
+        );
+        let beaucoup = [("ferrite".to_string(), 1e9)].into();
+        reprendre(d, flotte, &beaucoup);
+        assert!((flotte.fret_kg(d) - flotte.soute_max_kg(d)).abs() < 1e-6);
     }
 
     #[test]

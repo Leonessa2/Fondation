@@ -1,6 +1,8 @@
 //! Le journal du Canal Radio (D610) : ce qui arrive à la base, noté à l'heure où ça arrive, même
 //! quand le joueur n'est pas là. Le Canal Radio le relit à chaque ouverture du jeu.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -332,6 +334,10 @@ pub enum Evenement {
         flotte_detruite: bool,
         #[ts(type = "number")]
         prime_tx: i64,
+        /// D1173 (Q-K216) : le minerai volé repris au pillard abattu sur le chemin du retour, chargé dans la soute.
+        #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+        #[ts(as = "Option<BTreeMap<String, f64>>", optional)]
+        repris: BTreeMap<String, f64>,
     },
     /// En route vers sa cible, la flotte s'est fait intercepter par un colon d'ici (D688).
     Interceptee {

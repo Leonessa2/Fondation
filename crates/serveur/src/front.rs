@@ -125,13 +125,16 @@ async fn verser_prime(
             .bind(planete)
             .fetch_one(&mut *connexion)
             .await?;
-    // D1134 : la Capitale subventionne la course par les Superviseurs (l'acheminement payé au dépôt revient).
-    let subvention =
-        ((l.acheminement_tx as f64) * base.donnees().front.subvention_pct / 100.0).floor() as i64;
-    let verse = (l.prime_tx + subvention.max(0)).min(caisse.max(0));
+    // D1173 (Q-K215) : la prime va au colon ; la Capitale paie ensuite sa part de la course au Trésor (le colon n'a
+    // payé au dépôt que le reste, rien d'office).
+    let verse = l.prime_tx.max(0).min(caisse.max(0));
     if verse > 0 {
         base.tx += verse;
-        mouvement_tresor(&mut *connexion, planete, -verse).await?;
+    }
+    let course = moteur::front::part_capitale(&base.donnees().front, l.acheminement_tx)
+        .min(caisse.max(0) - verse);
+    if verse + course.max(0) > 0 {
+        mouvement_tresor(&mut *connexion, planete, -(verse + course.max(0))).await?;
     }
     // Le civisme compte avec celui des chantiers (D651) : classement et rang.
     if let (Some(base_id), true) = (base_id, l.civisme > 0) {

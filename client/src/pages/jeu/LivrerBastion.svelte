@@ -10,6 +10,7 @@
   import { duree, nombre, poids, remplir } from '../../lib/format';
   import {
     acheminement,
+    partColon,
     etatBastion,
     nomBastion,
     bastions,
@@ -87,7 +88,9 @@
   const distanceSupU = $derived(sup ? Math.round(Math.hypot(depuis[0] - sup.point[0], depuis[1] - sup.point[1])) : 0);
   const primeMoi = $derived(prime(livre.munitions, livre.carburant, livre.plaque));
   const cout = $derived(sup ? acheminement(sup.point, pointBastion, livre.munitions, livre.carburant, livre.plaque) : 0);
-  const assezTx = $derived(vue.etat.tx >= cout);
+  // D1173 (Q-K215) : la Capitale subventionne la course ; le colon n'en paie que le reste (rien d'office).
+  const aPayer = $derived(sup ? partColon(cout, sup.point) : 0);
+  const assezTx = $derived(vue.etat.tx >= aPayer);
   // D864, D1155 : par un train d'État de gare en gare, sans panne ni attente.
   const routeSup = $derived(sup ? routeLot(`superviseur:${sup.numero}`, pointBastion) : []);
   const dureeSup = $derived(sup ? dureeLot(`superviseur:${sup.numero}`, pointBastion) : 0);
@@ -203,7 +206,7 @@
               <span class="m">{versSup === null ? '—' : remplir(routeSup.length > 1 ? t.convoi_val : t.convoi_val_direct, { arrivee: duree(dureeSup), relais: routeSup.length - 1 })}</span>
             </div>
             <div><span>{t.prime}</span><span class="m">{nombre(primeMoi.tx)} TX</span></div>
-            <div><span>{t.acheminement}</span><span class="m" class:orange={assezTx} class:rouge={!assezTx}>{remplir(t.acheminement_val, { tx: nombre(cout) })}</span></div>
+            <div><span>{t.acheminement}</span><span class="m" class:vert={aPayer === 0} class:orange={aPayer > 0 && assezTx} class:rouge={!assezTx}>{aPayer === 0 ? remplir(t.acheminement_capitale, { tx: nombre(cout) }) : remplir(t.acheminement_val, { tx: nombre(aPayer) })}</span></div>
             <div><span>{t.civisme}</span><span class="m vert">+{primeMoi.civisme}</span></div>
             <p>{remplir(t.sup_texte, { chargement: duree(r.logistique.trains.chargement_s), livraison: duree(r.logistique.livraison_s) })}</p>
             <button class="btn2" disabled={total <= 0 || versSup === null || !assezTx} onclick={() => partir('superviseur')}>{t.deposer_btn}</button>

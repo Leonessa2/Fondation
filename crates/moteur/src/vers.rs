@@ -121,6 +121,11 @@ pub struct VerVu {
     pub id: String,
     pub point: Point,
     pub surgi: bool,
+    /// D1173 (Jonathan, 17/12, Q-K213 : « les tremblements doivent se voir sur la carte ») : il va surgir derrière une
+    /// flotte du colon dans moins de `teaser_s` secondes : le sol tremble autour d'elle, ici (à tous les zooms).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "[number, number]")]
+    pub tremble: Option<Point>,
 }
 
 /// Les règles, si la planète a des vers.
@@ -154,24 +159,35 @@ pub fn vus(d: &Donnees, etat: &crate::etat::EtatBase, t: i64) -> Vec<VerVu> {
     if etat.tutoriel < crate::etat::TUTO_LIBRE {
         return Vec::new();
     }
-    let chasses: Vec<&ChasseVer> = etat
+    let chasses: Vec<(&crate::flottes::Flotte, &ChasseVer)> = etat
         .flottes
         .iter()
-        .filter_map(|f| f.trajet.as_ref())
-        .flat_map(|tr| &tr.vers)
+        .filter_map(|f| f.trajet.as_ref().map(|tr| (f, tr)))
+        .flat_map(|(f, tr)| tr.vers.iter().map(move |c| (f, c)))
         .collect();
+    let teaser = regles(d).map_or(0, |r| r.teaser_s);
     crate::dangers::actifs(d, t)
         .into_iter()
         .filter(|g| est_ver(d, g))
         .map(|g| {
             let sorti = chasses
                 .iter()
-                .filter(|c| c.ver == g.id)
-                .find_map(|c| c.position(t as f64));
+                .filter(|(_, c)| c.ver == g.id)
+                .find_map(|(_, c)| c.position(t as f64));
+            // D1173 : le sol tremble autour de la flotte qu'il va chasser, dans les secondes d'avant.
+            let tremble = chasses
+                .iter()
+                .filter(|(_, c)| c.ver == g.id && sorti.is_none())
+                .find(|(_, c)| {
+                    let surgit = c.debut() as i64;
+                    t >= surgit - teaser && t < surgit
+                })
+                .map(|(f, _)| f.position_a(t));
             VerVu {
                 id: g.id.clone(),
                 point: sorti.unwrap_or_else(|| sous_terre(d, &g, t)),
                 surgi: sorti.is_some(),
+                tremble,
             }
         })
         .collect()
@@ -360,6 +376,15 @@ mod tests {
         let v = vibrations(d, &etat, t, surgit);
         assert_eq!(v, vec![((surgit - r.teaser_s).max(t + 1), 0)]);
         assert!(vibrations(d, &etat, surgit, surgit + 600).is_empty());
+        // D1173 (Q-K213) : pendant ces secondes, le sol tremble sur la carte autour de la flotte ; plus avant, rien.
+        let quand = (surgit - r.teaser_s / 2).max(t + 1);
+        let vu = vus(d, &etat, quand);
+        let ce_ver = vu.iter().find(|v| v.id == droit.vers[0].ver).unwrap();
+        assert_eq!(ce_ver.tremble, Some(etat.flottes[0].position_a(quand)));
+        if surgit - r.teaser_s - 10 > t {
+            let avant = vus(d, &etat, surgit - r.teaser_s - 10);
+            assert!(avant.iter().all(|v| v.tremble.is_none()));
+        }
     }
 
     /// D820 : une flotte qui file à l'opposé, au bord de son flair, le distance : il replonge.

@@ -515,3 +515,22 @@ Jonathan (17/12, Q-K238) : « le train a un réservoir, qu'il remplit en passant
 - **Client** : la page Fret montre le réservoir (« réservoir X / 1 500 kg, le plein à chaque Métropole ») ; le Wiki est à jour. Le simulateur ne fait pas rouler de train.
 - **Q-K231** (« oui, ils rendent leur place… le niveau de chaque bâtiment est gardé et revient si le joueur retourne dans cette ligue ») : D1146 fait déjà tout cela (`sommeil.rs`) ; la mention PROVISOIRE est retirée.
 - **Tests** : `le_train_fait_le_plein_aux_metropoles` (sans achat entre Superviseurs, refus presque vide, plein au départ et à l'arrivée d'une Métropole, prix payé) ; `le_train_ravitaille_un_bastion` (l'Entrepôt n'est plus touché).
+
+## D1173 · 18/12/2026 · Lot R3 : le front subventionné, le minerai repris, les tremblements du ver
+Réponses de Jonathan du 17/12.
+- **Q-K215** (« rien à payer, en précisant que c'est la Capitale qui subventionne ») :
+  - un dépôt au Superviseur pour un bastion ne coûte plus rien au colon : il paie `front::part_colon` = (100 − `subvention_pct`) % de l'acheminement, soit rien à 100 % ;
+  - la Capitale paie le reste au Trésor de la planète (`part_capitale`), après la prime du colon, dans la limite de la caisse ;
+  - l'acheminement reste calculé et affiché (« X TX, payés par la Capitale ») dans la page Livrer, le Canal Radio et le Wiki ;
+  - la Douane d'un Superviseur (D937) baisse désormais ce que paie la Capitale.
+- **Q-K216** (« le minerai repris au pillard va à l'intercepteur ») :
+  - le pillard qui rentre chargé garde ce qu'il a volé (`RaidEnRoute.pille`) ;
+  - mis à 0 % sur le chemin du retour, il lâche ce qu'il en porte encore (`IssueInterception.repris`) ;
+  - l'intercepteur le charge dans la place libre de sa soute ; le reste est perdu (`interceptions::reprendre`) ;
+  - le Canal Radio le dit (« Minerai volé repris et chargé : … »).
+- **Q-K213** (« les tremblements doivent se voir sur la carte ») :
+  - pendant les `teaser_s` secondes avant qu'un ver surgisse derrière une flotte du colon, `VerVu.tremble` donne la position de la flotte ;
+  - la carte y dessine les vibrations du ver, à tous les zooms (les vers sous terre restent visibles seulement en K42).
+- **Déjà faits, notés** : Q-K221 (la météo gêne les tirs : D810, D1140) ; Q-K153 (la flotte garde ses dégâts : `blesser` à chaque combat) ; Q-K214 (« ok »).
+- **Tests** : `le_minerai_repris_au_pillard_va_a_l_intercepteur`, le test des vibrations étendu au tremblement, le test du ravitaillement par le Superviseur (le colon ne paie plus).
+- **Ailleurs** : Wiki à jour (vers des sables, retour chargé, subvention). Le simulateur ne fait ni raids ni dépôts au front : ses chiffres ne bougent pas.
