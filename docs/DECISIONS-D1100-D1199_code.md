@@ -550,3 +550,17 @@ Réponses de Jonathan du 17/12.
 - **Q-K105** (« il ne doit pas y avoir de radar dans les chantiers de la colonie ») : la réponse peut se lire de deux façons ; reposée (Q-K268), rien de changé.
 - **Tests** : la part des approches repérées d'un Furtif (au moins 90 sur 100 passent, plus que sans Furtif), l'alerte du Furtif suit son repérage, la réputation d'une livraison.
 - Le simulateur ne fait ni sauts ni front : ses chiffres ne bougent pas.
+
+## D1175 · 18/12/2026 · Lot R5 : le bâtiment « Network News » du Superviseur ; fret et Packageur
+Réponses de Jonathan du 17/12.
+- **Q-K87** (« le relais devient un bâtiment du Superviseur, Teide Network News, adapté à chaque planète ») :
+  - la page de chaque Superviseur a une ligne « {Planète} Network News » (Teide Network News sur Teide), avec l'image du relais et sans niveau ;
+  - c'est le relais qui porte les alertes, les nouvelles de la planète et le tchat pour les bases de son rayon (600 u) ;
+  - il est « en ligne », ou « coupé » quand la tour est hors service : c'est la règle de D817, qui ne change pas ;
+  - le Wiki le cite parmi les bâtiments du Superviseur.
+- **Q-K159** (« la prime est partagée avec le transporteur s'il est un joueur ») : sans objet aujourd'hui.
+  - Depuis D950, le front ne passe plus par la bourse de fret (un envoi pour un bastion y est refusé).
+  - Aucun joueur ne transporte donc la livraison d'un autre vers un bastion : un colon y va lui-même, passe par les Superviseurs (trains d'État), ou prend son propre train de Logistic.
+  - J'ai essayé le partage (50 % au transporteur), puis je l'ai retiré : il n'aurait servi à rien. Reposé avec ce contexte (Q-K270).
+- **Q-K178** (« le Packageur est un module qui permet d'emballer des objets de l'Entrepôt dans des sacs achetés, rien de plus ») : c'est déjà D978 (module du Chantier, paquet payant) ; rien à changer.
+- **Vérification** : aucun code Rust touché ; client vérifié (0 erreur) et vu dans la partie d'essai (page du Superviseur 1).

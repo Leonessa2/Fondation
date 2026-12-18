@@ -74,3 +74,9 @@ Le choix « OK, compris » est gardé par le navigateur : doit-il suivre le comp
 Laquelle ?
 
 **Q-K269 · 18/12/2026 · La réputation du front (D1174)** — +2 par tonne livrée à un bastion, +10 par combat d'une flotte en soutien d'un bastion attaqué. Les bons chiffres ? Faut-il aussi gagner pour le temps passé en soutien sans combat ?
+
+**Q-K270 · 18/12/2026 · La prime partagée avec le transporteur (D1175, Q-K159)** — Tu as répondu « la prime est partagée avec le transporteur s'il est un joueur ». Mais depuis D950, le front ne passe plus par la bourse de fret : un colon ravitaille un bastion lui-même, par les Superviseurs (trains d'État) ou avec son propre train de Logistic. Aucun joueur ne porte donc l'envoi d'un autre vers un bastion.
+- (1) rouvrir la bourse au front, avec la prime partagée (par exemple 50 % au Logistic qui porte l'envoi) ;
+- (2) laisser comme c'est.
+
+Lequel ?

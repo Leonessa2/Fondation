@@ -6463,6 +6463,8 @@
       "tx_24h": "TX prélevés en 24 h",
       "eteint": "éteint",
       "en_veille": "en veille",
+      "tnn_en_ligne": "en ligne",
+      "tnn_coupe": "coupé",
       "actif": "actif · encore {temps}",
       "repos": "au repos",
       "detection": "Détection",
@@ -6477,14 +6479,16 @@
         "douane": { "nom": "Douane", "role": "Prélève les frais d’acheminement sur les dépôts des colons qui passent par lui." },
         "radar": { "nom": "Radar", "role": "Repère l’exotique d’une autre planète au retour des flottes et les vaisseaux étrangers qui passent." },
         "globe": { "nom": "Globe", "role": "La sphère au sommet : riposte aux sabotages et accélère la réparation de la tour ; les robots de son Chantier posent les plaques de sa gare." },
-        "emetteur": { "nom": "Émetteur", "role": "Fait trembler le sol de son rayon : aucun ver des sables n’y surgit tant que le projet de la Capitale est actif." }
+        "emetteur": { "nom": "Émetteur", "role": "Fait trembler le sol de son rayon : aucun ver des sables n’y surgit tant que le projet de la Capitale est actif." },
+        "tnn": { "nom": "{planete} Network News", "role": "Le relais de la planète : les alertes et les nouvelles de la planète, et le tchat, passent par lui pour les bases de son rayon. Hors service, plus rien n’y passe." }
       },
       "pouvoirs": {
         "gare": "garde {n} lots en attente",
         "douane": "frais {pct} % · {tx} TX par tonne et par 100 km",
         "radar": "{region} · Radar niveau {niveau} / {max} · repérage des étrangers {reperage} % · détection de l’exotique au retour {pct} %",
         "globe": "réparation seule {v} % / h ; plaques de sa gare pour son Chantier : {plaques} (de quoi {pts} %) · {tourelles} tourelles en défense",
-        "emetteur": "projet de la Capitale, à financer à nouveau toutes les 6 h"
+        "emetteur": "projet de la Capitale, à financer à nouveau toutes les 6 h",
+        "tnn": "Canal Radio et tchat des bases à moins de {rayon} u"
       },
       "ameliorer": "Chaque bâtiment a le niveau de sa région : 10 au départ, +10 par projet que les colons financent à la Capitale, le même pour tous les Superviseurs de la région."
     },

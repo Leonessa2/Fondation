@@ -1443,7 +1443,9 @@
       (opérateurs ; le renfort des colons suit leur nombre), <b>Caserne</b> (Prédaciens ; ils retiennent la pression de la couvée).
       Superviseur : <b>Gare de transit</b> (les lots en attente qu’il peut garder), <b>Douane</b> (elle prélève les frais
       d’acheminement des dépôts des colons ; chaque niveau les baisse), <b>Radar</b> (repère l’exotique d’ailleurs, D601),
-      <b>Globe</b> (riposte et vitesse de réparation après un sabotage) et <b>Émetteur</b> (le projet contre les vers, D828). Un clic
+      <b>Globe</b> (riposte et vitesse de réparation après un sabotage), <b>Émetteur</b> (le projet contre les vers, D828) et
+      <b>{(textes.jeu.planetes as Record<string, string>)[c.planete] ?? c.planete} Network News</b> (D1175, sans niveau : le relais du Canal Radio et du tchat des bases
+      à moins de {nombre(c.flottes.combat.sabotage.rayon_u)} u, coupé quand la tour est hors service, D817). Un clic
       sur un Superviseur ouvre sa page : ses bâtiments, les marchandises en transit chez lui, les taxes prélevées sur 24 h.
       Capitale (D892) : chaque <b>usine</b> (Centrale, Station des eaux, Usine à gaz, Arsenal, Raffinerie) a son niveau, le même
       pour toute la planète (un projet par niveau), qui augmente sa production (moins de délestage, plus de lots pour les

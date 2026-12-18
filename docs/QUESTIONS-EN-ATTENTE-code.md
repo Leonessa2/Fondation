@@ -6,6 +6,7 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 
 ## 1. Front, unités et combat (travail en cours)
 
+- **Q-K270 · La prime partagée avec le transporteur (D1175).** Le front ne passe plus par la bourse (D950) : la rouvrir avec la prime partagée, ou laisser ?
 - **Q-K269 · La réputation du front (D1174).** +2 par tonne livrée, +10 par combat en soutien ; et le temps en soutien sans combat ?
 - **Q-K268 · Le radar des chantiers (D1174).** Retirer le chantier « Radars des Superviseurs », ou rien à changer (pas de radar dans la colonie) ?
 - **Q-K267 · Le Furtif repéré (D1174).** 5 % de la chance normale des Superviseurs ; le bon chiffre ?

@@ -144,6 +144,18 @@
       { id: RADAR, image: IMAGES.supRadars, nom: b.radar.nom, role: b.radar.role, etat: hs ? t.eteint : t.en_veille, pouvoir: remplir(p.radar, { region: nomRegion(regionRadar), niveau: niveauRadar(regionRadar), max: rs.radar_max, reperage: nombre(chanceReperage(niveauRadar(regionRadar)), 1), pct: nombre(detectionRegion(regionRadar)) }), ok: !hs },
       { id: GLOBE, image: IMAGES.supGlobe, nom: b.globe.nom, role: b.globe.role, etat: `${Math.round(pct)} %`, pouvoir: remplir(p.globe, { v: nombre(rs.reparation_pct_h, 1), plaques: nombre(plaques), pts: nombre(rs.plaques_par_pct > 0 ? plaques / rs.plaques_par_pct : 0), tourelles: tourellesStructure('superviseur').length }), ok: !hs && pct >= 100 && plaques > 0 },
       ...(chantier ? [{ id: 'chantier', image: BANNIERES.chantier, nom: textes.jeu.chantier_etat.nom, role: textes.jeu.chantier_etat.role, etat: remplir(textes.jeu.chantier_etat.robots, { n: chantier.robots }), pouvoir: texteChantier(chantier, pct, 'gare', vue.maintenant), ok: !hs && chantier.robots > 0 && chantier.plaques > 0, sansNiveau: true }] : []),
+      // D1175 (Jonathan, 17/12, Q-K87 : « le relais devient un bâtiment du Superviseur, Teide Network News, adapté à chaque
+      // planète ») : il porte les alertes, les nouvelles de la planète et le tchat dans son rayon ; hors service, plus rien (D817).
+      {
+        id: 'tnn',
+        image: IMAGES.supRelais,
+        nom: remplir(b.tnn.nom, { planete: (textes.jeu.planetes as Record<string, string>)[jeu.planete] ?? jeu.planete }),
+        role: b.tnn.role,
+        etat: hs ? t.tnn_coupe : t.tnn_en_ligne,
+        pouvoir: remplir(p.tnn, { rayon: nombre(rs.rayon_u) }),
+        ok: !hs,
+        sansNiveau: true,
+      },
       { id: EMETTEUR, image: IMAGES.supVers, nom: b.emetteur.nom, role: b.emetteur.role, etat: versReste > 0 ? remplir(t.actif, { temps: dureeJeuReel(versReste) }) : t.repos, pouvoir: p.emetteur, ok: !hs && versReste > 0, projet: true },
     ];
   });
@@ -254,6 +266,9 @@
             {:else if c.id === 'chantier'}
               <!-- D1167 : les plaques que ses robots ont à poser (celles de sa gare). -->
               <div class="gros"><b>{nombre(chantier?.plaques ?? 0)}</b> <span>{textes.jeu.chantier_etat.plaques_court}</span></div>
+            {:else if c.id === 'tnn'}
+              <!-- D1175 : le relais, en ligne tant que la tour tient. -->
+              {@render jauge(t.etat, hs ? t.tnn_coupe : t.tnn_en_ligne, hs ? 0 : 100, couleurEtat)}
             {:else if c.id === RADAR}
               {@render jauge(t.reperage, `${nombre(chanceReperage(niveauRadar(regionRadar)), 1)} %`, chanceReperage(niveauRadar(regionRadar)), '#43d1ff')}
             {:else}
