@@ -1584,10 +1584,11 @@ impl EtatBase {
             {
                 let par_iris = flotte.saut.as_ref().is_some_and(|s| s.iris);
                 let kg = flotte.exotique_etranger_kg(d, &chez_soi);
+                // D1174 (Q-K84) : tout en Furtif, les Superviseurs la repèrent aussi, avec une chance extrêmement basse.
                 if kg > 1e-6
                     && !par_iris
-                    && !flotte.furtive()
-                    && crate::flottes::tirage(arrivee, "superviseurs", rang) < detection
+                    && crate::flottes::tirage(arrivee, "superviseurs", rang)
+                        < detection * flotte.facteur_reperage(d)
                 {
                     reperees.push((rang, arrivee));
                 }

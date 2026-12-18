@@ -155,6 +155,9 @@ async fn verser_prime(
         civisme: l.civisme,
     };
     moteur::journal::noter(base, l.instant, note);
+    // D1174 (Q-K209) : ravitailler un bastion rapporte de la réputation.
+    let gain = moteur::front::reputation_livraison(base.donnees(), l);
+    moteur::capitale::reputation(base, "ravitaillement", gain, l.instant);
     Ok(())
 }
 
@@ -933,6 +936,8 @@ pub(crate) async fn synchroniser(
                         (&nom, ESSAIM, false),
                         arrivee,
                     );
+                    // D1174 (Q-K209) : chaque flotte en soutien du bastion attaqué gagne de la réputation.
+                    crate::soutiens::recompenser(base, &mut autres, &postes, arrivee);
                     degats
                 }
                 _ => 0.0,

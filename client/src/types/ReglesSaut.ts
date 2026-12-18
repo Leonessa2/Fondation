@@ -18,6 +18,10 @@ carburant_kg_h: number,
  */
 approche_s: number, 
 /**
+ * D1174 : la part (%) de la chance normale de repérage qu'ont les Superviseurs contre une flotte toute en Furtif.
+ */
+furtif_reperage_pct: number, 
+/**
  * Risque d'interception par les bots (D599) : base, par tonne d'exotique, plafond, en %.
  */
 interception_base_pct: number, interception_par_tonne_pct: number, interception_max_pct: number, 

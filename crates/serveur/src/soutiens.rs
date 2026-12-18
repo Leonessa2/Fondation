@@ -299,6 +299,22 @@ pub(crate) fn blesser(
     }
 }
 
+/// D1174 (Jonathan, 17/12, Q-K209 : « de la réputation … pour une flotte en soutien d'un bastion actif ») : chaque flotte
+/// qui s'est battue en soutien d'un bastion rapporte de la réputation à son colon.
+pub(crate) fn recompenser(moi: &mut EtatBase, autres: &mut Autres, postes: &[Poste], instant: i64) {
+    for p in postes {
+        let base = match p.base.as_deref().map(Uuid::parse_str) {
+            None => Some(&mut *moi),
+            Some(Ok(id)) => autres.get_mut(&id),
+            Some(Err(_)) => None,
+        };
+        if let Some(base) = base {
+            let gain = base.donnees().capitale.reputation.soutien;
+            moteur::capitale::reputation(base, "soutien", gain, instant);
+        }
+    }
+}
+
 /// Enregistre les bases des autres colons qui se sont battus.
 pub(crate) async fn enregistrer_autres(
     connexion: &mut sqlx::PgConnection,

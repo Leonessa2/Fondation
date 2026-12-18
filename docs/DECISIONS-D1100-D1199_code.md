@@ -534,3 +534,19 @@ Réponses de Jonathan du 17/12.
 - **Déjà faits, notés** : Q-K221 (la météo gêne les tirs : D810, D1140) ; Q-K153 (la flotte garde ses dégâts : `blesser` à chaque combat) ; Q-K214 (« ok »).
 - **Tests** : `le_minerai_repris_au_pillard_va_a_l_intercepteur`, le test des vibrations étendu au tremblement, le test du ravitaillement par le Superviseur (le colon ne paie plus).
 - **Ailleurs** : Wiki à jour (vers des sables, retour chargé, subvention). Le simulateur ne fait ni raids ni dépôts au front : ses chiffres ne bougent pas.
+
+## D1174 · 18/12/2026 · Lot R4 : le Furtif repérable, la réputation du front
+Réponses de Jonathan du 17/12.
+- **Q-K84** (« le Furtif n'est pas invisible aux Superviseurs, mais leur chance de le repérer est extrêmement basse ») :
+  - une flotte toute en Furtif est repérée avec `furtif_reperage_pct` % (5 %, PROVISOIRE, Q-K267) de la chance normale des Superviseurs (`Flotte::facteur_reperage`) ;
+  - cela vaut à l'approche d'un saut (`approche_reperee`) et au retour avec de l'exotique d'ailleurs (contrebande, `etat.rs`) ;
+  - repérée avec de l'exotique d'ailleurs, elle donne l'alerte et risque l'interception comme une autre (`alerte_si_reperee`, `risque_si_reperee`) ;
+  - la page Saut le dit (« N fois moins de chances d'être repérée »), contrebande comprise ; le Wiki a un paragraphe Furtif.
+- **Q-K209** (« de la réputation pour le ravitaillement d'un bastion ou pour une flotte en soutien d'un bastion actif ») :
+  - +2 par tonne livrée à un bastion, arrondi au-dessus (`front::reputation_livraison`, versée avec la prime) ;
+  - +10 à chaque combat d'une flotte en soutien d'un bastion attaqué, pour son colon (`soutiens::recompenser`) ;
+  - chiffres PROVISOIRES (Q-K269) ; nouveaux motifs du journal ; Wiki à jour.
+- **Q-K106** (« la Cuve sert à charger de l'eau en cas d'incendie ») : c'est déjà le cas (D853) ; rien à changer.
+- **Q-K105** (« il ne doit pas y avoir de radar dans les chantiers de la colonie ») : la réponse peut se lire de deux façons ; reposée (Q-K268), rien de changé.
+- **Tests** : la part des approches repérées d'un Furtif (au moins 90 sur 100 passent, plus que sans Furtif), l'alerte du Furtif suit son repérage, la réputation d'une livraison.
+- Le simulateur ne fait ni sauts ni front : ses chiffres ne bougent pas.

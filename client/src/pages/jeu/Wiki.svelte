@@ -589,6 +589,10 @@
       que le Cuirassé contre le Fortifié). Le Siège <b>ne tire pas en l’air</b> : en l’air,
       le Bombardier et le Cuirassé ont besoin d’une escorte. Le Furtif, l’Éclaireur et le Porte-vaisseaux ne sont pas faits pour combattre.
     </p>
+    <p class="note">
+      <b>Furtif</b> (D284, D1174) : une flotte toute en Furtif n’est pas invisible aux Superviseurs, mais ils la repèrent avec {nombre(c.flottes.saut.furtif_reperage_pct)} %
+      de leur chance normale, à l’approche d’un saut comme au retour avec de l’exotique d’ailleurs. Repérée, elle donne l’alerte comme une autre.
+    </p>
 
     <h3 id="wiki-units-terran">Châssis-Units-Terran</h3>
     <p class="note">
@@ -1253,7 +1257,8 @@
     <p class="note">
       Chaque colon a des points de <b>réputation</b>, affichés dans son Dossier. Les tâches en rapportent : +{nombre(c.capitale.reputation.survivant)} par
       survivant ramené, +{nombre(c.capitale.reputation.feu)} par feu éteint, +{nombre(c.capitale.reputation.desinfection)} par structure désinfectée,
-      +{nombre(c.capitale.reputation.interception)} par pillard arrêté. Chaque inscription au casier en coûte : camp de marché noir
+      +{nombre(c.capitale.reputation.interception)} par pillard arrêté, +{nombre(c.capitale.reputation.ravitaillement_par_t)} par tonne livrée à un bastion
+      et +{nombre(c.capitale.reputation.soutien)} par combat d’une flotte en soutien d’un bastion attaqué (D1174). Chaque inscription au casier en coûte : camp de marché noir
       −{nombre(c.capitale.reputation.pertes.camp ?? 0)}, contrebande −{nombre(c.capitale.reputation.pertes.contrebande ?? 0)}, déchets non justifiés
       −{nombre(c.capitale.reputation.pertes.dechets ?? 0)}, police −{nombre(c.capitale.reputation.pertes.police ?? 0)}. Elle ne descend pas sous
       {nombre(c.capitale.reputation.plancher)}. Effacer son casier ne la rend pas.

@@ -870,9 +870,31 @@ impl Flotte {
         !self.furtive() && self.exotique_etranger_kg(d, planete) > 1e-6
     }
 
+    /// D1174 (Q-K84) : la part de la chance normale des Superviseurs de la repérer : toute en Furtif, très basse.
+    pub fn facteur_reperage(&self, d: &Donnees) -> f64 {
+        if self.furtive() {
+            d.flottes.saut.furtif_reperage_pct.clamp(0.0, 100.0) / 100.0
+        } else {
+            1.0
+        }
+    }
+
+    /// D1174 : repérée par les Superviseurs, elle donne l'alerte si elle porte de l'exotique d'ailleurs, même en Furtif.
+    pub fn alerte_si_reperee(&self, d: &Donnees, planete: &str) -> bool {
+        self.exotique_etranger_kg(d, planete) > 1e-6
+    }
+
     /// Le risque (%) que les bots de `planete` l'interceptent à l'approche (D599).
     pub fn risque_interception(&self, d: &Donnees, planete: &str) -> f64 {
         if !self.donne_l_alerte(d, planete) {
+            return 0.0;
+        }
+        self.risque_si_reperee(d, planete)
+    }
+
+    /// D1174 : le risque d'interception d'une flotte repérée qui donne l'alerte (un Furtif repéré compris).
+    pub fn risque_si_reperee(&self, d: &Donnees, planete: &str) -> f64 {
+        if !self.alerte_si_reperee(d, planete) {
             return 0.0;
         }
         let r = &d.flottes.saut;

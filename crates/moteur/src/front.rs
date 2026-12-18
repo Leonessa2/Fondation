@@ -561,6 +561,15 @@ pub fn prix(d: &Donnees, objet: &str) -> f64 {
         .unwrap_or(0.0)
 }
 
+/// D1174 (Jonathan, 17/12, Q-K209) : la réputation d'une livraison à un bastion, au tonnage (arrondi au-dessus).
+pub fn reputation_livraison(d: &Donnees, l: &LivraisonBastion) -> i64 {
+    let kg = l.munitions_kg + l.carburant_kg + d.poids_kg("plaque") * l.plaques;
+    if kg <= 1e-9 {
+        return 0;
+    }
+    ((kg / 1000.0).ceil() as i64) * d.capitale.reputation.ravitaillement_par_t
+}
+
 /// La prime et le civisme d'une livraison (D862) : la moitié de la valeur des ressources, le civisme au tonnage.
 pub fn prime(d: &Donnees, munitions_kg: f64, carburant_kg: f64, plaques: f64) -> (i64, i64) {
     let r = &d.front;
@@ -1195,6 +1204,35 @@ mod tests {
         subir(&mut b, 80.0, 20);
         assert_eq!(b.tombe_le, Some(20));
         assert!(b.infecte());
+    }
+
+    /// D1174 (Jonathan, 17/12, Q-K209) : ravitailler un bastion rapporte de la réputation, au tonnage arrondi au-dessus.
+    #[test]
+    fn ravitailler_rapporte_de_la_reputation() {
+        let d = donnees();
+        let par_t = d.capitale.reputation.ravitaillement_par_t;
+        assert!(par_t > 0 && d.capitale.reputation.soutien > 0);
+        let mut l = LivraisonBastion {
+            bastion: 0,
+            instant: 0,
+            arrivee: 0,
+            munitions_kg: 0.0,
+            carburant_kg: 0.0,
+            plaques: 0.0,
+            voie: Voie::Moi,
+            prime_tx: 0,
+            civisme: 0,
+            acheminement_tx: 0,
+            nettoyage: false,
+            superviseur: None,
+        };
+        assert_eq!(reputation_livraison(d, &l), 0);
+        l.munitions_kg = 1500.0;
+        assert_eq!(reputation_livraison(d, &l), 2 * par_t);
+        l.carburant_kg = 500.0;
+        assert_eq!(reputation_livraison(d, &l), 2 * par_t);
+        l.plaques = 1.0;
+        assert_eq!(reputation_livraison(d, &l), 3 * par_t);
     }
 
     /// D862 : la mission paie la moitié de la valeur (2 t de munitions à 0,6 TX/kg = 600 TX) ; depuis un Superviseur,

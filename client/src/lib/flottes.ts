@@ -112,6 +112,12 @@ export function exotiqueEtrangerKg(flotte: Flotte, planete: string): number {
     .reduce((kg, p) => kg + (flotte.soute[p.exotique] ?? 0), 0);
 }
 
+/** D1174 : la part de la chance normale des Superviseurs de la repérer (tout en Furtif : très basse). */
+export function facteurReperage(flotte: Flotte): number {
+  const furtive = flotte.vaisseaux.length > 0 && flotte.vaisseaux.every((v) => v.modele === 'furtif');
+  return furtive ? Math.min(100, Math.max(0, jeu.catalogue!.flottes.saut.furtif_reperage_pct)) / 100 : 1;
+}
+
 /** Vrai si l'arrivée sur `planete` y déclenche l'alerte : exotique d'ailleurs, pas tout en Furtif. */
 export function donneLAlerte(flotte: Flotte, planete: string): boolean {
   return !flotte.vaisseaux.every((v) => v.modele === 'furtif') && exotiqueEtrangerKg(flotte, planete) > 1e-6;

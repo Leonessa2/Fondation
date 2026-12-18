@@ -6,6 +6,9 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 
 ## 1. Front, unités et combat (travail en cours)
 
+- **Q-K269 · La réputation du front (D1174).** +2 par tonne livrée, +10 par combat en soutien ; et le temps en soutien sans combat ?
+- **Q-K268 · Le radar des chantiers (D1174).** Retirer le chantier « Radars des Superviseurs », ou rien à changer (pas de radar dans la colonie) ?
+- **Q-K267 · Le Furtif repéré (D1174).** 5 % de la chance normale des Superviseurs ; le bon chiffre ?
 - **Q-K266 · Le réservoir du train (D1172).** 1 500 kg, le plein payé à chaque Métropole où il s'arrête ; à la Capitale aussi ? en traversant une Métropole ?
 - **Q-K265 · D'autres conseils de l'Aide de camp (D1171).** Huit idées proposées (flotte attaquée, bastion en danger, structure abîmée, couvée, besoin du jour, commande, location, Chantier vide) ; « OK, compris » suit-il le compte ?
 - **Q-K264 · Les Réparateurs des colons (D1170).** Toute la soute au Chantier, 1,5 fois le carburant du retour gardé ; une prime ou du civisme pour le colon ? garder le don de plaques de D1166 ?

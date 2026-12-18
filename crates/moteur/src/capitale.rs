@@ -77,6 +77,14 @@ pub struct ReglesReputation {
     pub desinfection: i64,
     #[ts(type = "number")]
     pub interception: i64,
+    /// D1174 : par tonne livrée à un bastion.
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub ravitaillement_par_t: i64,
+    /// D1174 : par combat d'une flotte en soutien d'un bastion attaqué.
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub soutien: i64,
     /// La perte par motif d'inscription au casier.
     #[ts(type = "Record<string, number>")]
     pub pertes: std::collections::BTreeMap<String, i64>,

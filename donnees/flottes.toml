@@ -42,6 +42,11 @@ croissance_recharge = 1.5
 # véhicule qui vole (20 avant), vol d'approche compris. PROVISOIRE (Q-K239).
 [saut]
 charge_s = 120
+# D1174 (Jonathan, 17/12, Q-K84 : « le Furtif n'est pas invisible aux Superviseurs, mais leur chance de le repérer est
+# extrêmement basse ») : une flotte toute en Furtif est repérée avec cette part (%) de la chance normale d'un
+# Superviseur, à l'approche d'un saut comme au retour avec de l'exotique d'ailleurs. Repérée, elle donne l'alerte
+# comme une autre. PROVISOIRE (Q-K267) : 5 %.
+furtif_reperage_pct = 5.0
 carburant_kg_h = 60.0
 # Arrivé en orbite, l'étranger se pose au hasard sur la planète (D852) et vole encore jusqu'à la
 # Métropole : c'est là que les bots de la planète peuvent l'intercepter (D284, D599).

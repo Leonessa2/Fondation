@@ -5,6 +5,14 @@
  */
 export type ReglesReputation = { survivant: number, feu: number, desinfection: number, interception: number, 
 /**
+ * D1174 : par tonne livrée à un bastion.
+ */
+ravitaillement_par_t: number, 
+/**
+ * D1174 : par combat d'une flotte en soutien d'un bastion attaqué.
+ */
+soutien: number, 
+/**
  * La perte par motif d'inscription au casier.
  */
 pertes: Record<string, number>, perte_autre: number, plancher: number, };

@@ -9,6 +9,7 @@
     carburantAllerRetour,
     carburantSaut,
     donneLAlerte,
+    facteurReperage,
     dureeSaut,
     escale,
     raidDe,
@@ -104,7 +105,9 @@
     return { objet: p.exotique, tx: Math.max(1, Math.ceil(charge * marche.exotique.achat_chez_soi_tx - 1e-9)) };
   });
   /** Au retour, ce que risque l'exotique d'ailleurs à bord : l'Avis de Recherche (BIBLE §11.4, D601). */
-  const contrebande = $derived(flotte && ici && donneLAlerte(flotte, chezSoi.id));
+  // D1174 (Q-K84) : tout en Furtif aussi, mais les Superviseurs la repèrent bien moins souvent.
+  const contrebande = $derived(flotte && ici && exotiqueEtrangerKg(flotte, chezSoi.id) > 1e-6);
+  const moinsVueFurtif = $derived(Math.round(100 / Math.max(0.01, catalogue.flottes.saut.furtif_reperage_pct)));
   /** La dernière interception, tant que la flotte n'est pas repartie. */
   const interception = $derived.by(() => {
     const i = flotte?.interception;
@@ -170,7 +173,8 @@
         <p class="alerte">
           {remplir(t.contrebande, {
             planete: planetes[chezSoi.id] ?? '',
-            pct: nombre(catalogue.flottes.saut.detection_pct),
+            pct: nombre(catalogue.flottes.saut.detection_pct * facteurReperage(flotte), 2),
+            n: moinsVueFurtif,
             duree: duree(catalogue.flottes.saut.avis_recherche_s),
           })}
         </p>
@@ -269,7 +273,7 @@
             {#if d.alerte}
               <span class="manque">{remplir(t.risque, { risque: nombre(d.risque) })}</span>
             {:else if d.exotique}
-              <span class="vert">{t.furtif}</span>
+              <span class="vert">{remplir(t.furtif, { n: moinsVueFurtif })}</span>
             {/if}
           </div>
           <div class="boutons">

@@ -1356,6 +1356,9 @@ pub struct ReglesSaut {
     /// Le vol de la zone des étrangers à la Métropole, à l'arrivée (D288, D599).
     #[ts(type = "number")]
     pub approche_s: i64,
+    /// D1174 : la part (%) de la chance normale de repérage qu'ont les Superviseurs contre une flotte toute en Furtif.
+    #[serde(default)]
+    pub furtif_reperage_pct: f64,
     /// Risque d'interception par les bots (D599) : base, par tonne d'exotique, plafond, en %.
     pub interception_base_pct: f64,
     pub interception_par_tonne_pct: f64,

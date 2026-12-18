@@ -6212,7 +6212,7 @@
       "statut_retour": "En saut : retour vers la base",
       "statut_retour_iris": "Dans l’Iris : retour vers la Capitale",
       "risque": "Si les Superviseurs la repèrent, risque d’interception à l’approche : {risque} %",
-      "furtif": "Tout en Furtif : pas d’alerte, pas d’interception",
+      "furtif": "Tout en Furtif : {n} fois moins de chances d’être repérée par les Superviseurs",
       "interceptee": "Interceptée en approche de {ville} · {planete} par les bots de la planète : soute perdue ({perte}). La flotte est rapatriée.",
       "interceptee_rien": "Interceptée en approche de {ville} · {planete} par les bots de la planète. La flotte est rapatriée.",
       "approche": "Le saut, puis tu te poses à un point tiré au hasard sur la planète et tu voles 30 min jusqu’à la Métropole. Posée, ta flotte n’est pas vue ; en vol, chaque Superviseur qui a ta route en vue a {pct} % de chances de te repérer ; les montagnes peuvent te cacher. Repérée avec de l’exotique d’ailleurs, la flotte risque l’interception par les bots de la planète.",
@@ -6220,7 +6220,7 @@
       "acheter": "+{kg} kg de {nom} · {tx} TX",
       "achete": "{kg} kg de {nom} chargés dans la soute.",
       "acheter_exotique": "+{kg} kg d’{nom} · {tx} TX",
-      "contrebande": "Au retour sur {planete}, les Superviseurs repèrent l’exotique d’ailleurs {pct} fois sur 100 : la police de Teide peut alors prendre la flotte en chasse jusqu’à la base. Tout en Furtif, personne ne la voit."
+      "contrebande": "Au retour sur {planete}, les Superviseurs repèrent l’exotique d’ailleurs {pct} fois sur 100 : la police de Teide peut alors prendre la flotte en chasse jusqu’à la base. Tout en Furtif, ils la voient {n} fois moins."
     },
     "avis_recherche": {
       "pillards": "Pillards recherchés",
@@ -6780,7 +6780,9 @@
         "survivants": "survivants ramenés",
         "feu": "feu éteint",
         "desinfection": "structure désinfectée",
-        "interception": "pillard arrêté"
+        "interception": "pillard arrêté",
+        "ravitaillement": "bastion ravitaillé",
+        "soutien": "bastion soutenu au combat"
       },
       "commandes_source": "Capitale",
       "commandes_publiees": "La Capitale de {planete} publie la commande du jour, payée 2 à 3 fois le prix de Sellr, jusqu’à demain midi.",

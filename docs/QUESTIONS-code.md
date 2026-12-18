@@ -64,3 +64,13 @@ Le choix « OK, compris » est gardé par le navigateur : doit-il suivre le comp
 - Le réservoir fait 1 500 kg. Il se remplit à chaque Métropole où le train s'arrête, et se paie au prix de la Métropole.
 - Faut-il aussi faire le plein à la Capitale ?
 - Faut-il le faire en traversant une Métropole sans s'y arrêter ?
+
+**Q-K267 · 18/12/2026 · Le Furtif repéré (D1174)** — Une flotte toute en Furtif est repérée avec 5 % de la chance normale des Superviseurs : 20 fois moins souvent, à l'approche d'un saut comme au retour avec de la contrebande. Le bon chiffre ?
+
+**Q-K268 · 18/12/2026 · Le radar des chantiers (D1174, Q-K105)** — Tu as répondu : « il ne doit pas y avoir de radar dans les chantiers de la colonie ». Deux lectures :
+- (1) retirer le chantier planétaire « Radars des Superviseurs » (financé par les colons, D224, D936), et faire monter les Radars autrement ;
+- (2) le garder : il ne doit simplement pas y avoir de radar dans les bâtiments de la colonie (c'est déjà le cas).
+
+Laquelle ?
+
+**Q-K269 · 18/12/2026 · La réputation du front (D1174)** — +2 par tonne livrée à un bastion, +10 par combat d'une flotte en soutien d'un bastion attaqué. Les bons chiffres ? Faut-il aussi gagner pour le temps passé en soutien sans combat ?

@@ -1297,8 +1297,9 @@ fn approche_reperee(
     d: &Donnees,
     ville: &str,
     atterrissage: Point,
-    arrivee: i64,
-    graine: i64,
+    (arrivee, graine): (i64, i64),
+    // D1174 : la part de leur chance normale (un Furtif : très basse).
+    facteur: f64,
 ) -> bool {
     let Some(planete) = d.planete_de_ville(ville) else {
         return false;
@@ -1313,7 +1314,9 @@ fn approche_reperee(
     let debut = arrivee - approche;
     let pas_s = (approche as f64 * 10.0 / longueur).ceil() as i64;
     // D850 : le moteur ne connaît pas les projets de l'autre planète : ses radars sont comptés au niveau 1.
-    let r = &d.flottes.combat.sabotage.au_niveau(0);
+    let mut r = d.flottes.combat.sabotage.au_niveau(0);
+    r.reperage_pct *= facteur;
+    let r = &r;
     crate::superviseurs::reperage(ici, r, debut, arrivee, pas_s, true, graine, &[], |t| {
         trajets::point_a(&chemin, longueur * (t - debut) as f64 / approche as f64)
     })
@@ -2681,13 +2684,19 @@ fn appliquer(
             let atterrissage = flottes::point_d_arrivee(d, ville, maintenant, *flotte)
                 .ok_or(Refus::DemandeInvalide)?;
             // D844 : en volant de là à la Métropole, les Superviseurs de la planète la repèrent peut-être ; elle peut
-            // passer derrière le relief (D326). Tout en Furtif : pas d'alerte générale (D284). Seule une flotte
-            // repérée qui donne l'alerte risque l'interception par les bots (D599).
-            let repere =
-                approche_reperee(d, ville, atterrissage, arrivee, maintenant + *flotte as i64);
-            let alerte = repere && choisie.donne_l_alerte(d, &planete.id);
+            // passer derrière le relief (D326). Seule une flotte repérée qui donne l'alerte risque l'interception par
+            // les bots (D599). D1174 (Q-K84) : tout en Furtif, ils la repèrent aussi, mais avec une chance extrêmement
+            // basse.
+            let repere = approche_reperee(
+                d,
+                ville,
+                atterrissage,
+                (arrivee, maintenant + *flotte as i64),
+                choisie.facteur_reperage(d),
+            );
+            let alerte = repere && choisie.alerte_si_reperee(d, &planete.id);
             let risque_pct = if alerte {
-                choisie.risque_interception(d, &planete.id)
+                choisie.risque_si_reperee(d, &planete.id)
             } else {
                 0.0
             };
@@ -5645,7 +5654,13 @@ mod tests {
         // repèrent pendant l'approche (D844). Ici, on passe.
         let saut = etat.flottes[n].saut.clone().unwrap();
         let atterrissage = flottes::point_d_arrivee(d, "cendrelune", T0, n).unwrap();
-        let repere = approche_reperee(d, "cendrelune", atterrissage, saut.arrivee, T0 + n as i64);
+        let repere = approche_reperee(
+            d,
+            "cendrelune",
+            atterrissage,
+            (saut.arrivee, T0 + n as i64),
+            1.0,
+        );
         assert_eq!(saut.alerte, repere);
         assert!(!saut.retour);
         assert_eq!(saut.zone, None);
@@ -5676,12 +5691,25 @@ mod tests {
         let passees = (0..100)
             .filter(|&g| {
                 let p = flottes::point_d_arrivee(d, "cendrelune", g * 3600, 0).unwrap();
-                !approche_reperee(d, "cendrelune", p, saut.arrivee, g)
+                !approche_reperee(d, "cendrelune", p, (saut.arrivee, g), 1.0)
             })
             .count();
         assert!(
             (1..100).contains(&passees),
             "{passees} approches passées sur 100"
+        );
+        // D1174 (Q-K84) : tout en Furtif, les Superviseurs la repèrent aussi, mais très rarement.
+        let facteur = d.flottes.saut.furtif_reperage_pct / 100.0;
+        assert!(facteur > 0.0 && facteur <= 0.1);
+        let furtives = (0..100)
+            .filter(|&g| {
+                let p = flottes::point_d_arrivee(d, "cendrelune", g * 3600, 0).unwrap();
+                !approche_reperee(d, "cendrelune", p, (saut.arrivee, g), facteur)
+            })
+            .count();
+        assert!(
+            furtives > passees && furtives >= 90,
+            "{furtives} / {passees}"
         );
         etat.flottes[n].saut.as_mut().unwrap().risque_pct = 0.0;
         let duree = saut.arrivee - T0 - d.flottes.saut.charge_s - d.flottes.saut.approche_s;
@@ -5732,7 +5760,8 @@ mod tests {
         temps::avancer(&mut etat, retour.arrivee);
         assert!(etat.flottes[n].saut.is_none());
         assert!(etat.flottes[n].est_a(d, ici));
-        // Tout en Furtif : pas d'alerte ; un Buggy seul ne saute pas.
+        // Tout en Furtif : l'alerte seulement si les Superviseurs la repèrent, très rarement (D1174) ; un Buggy seul ne
+        // saute pas.
         let mut furtif = Flotte::vide(ici);
         furtif.vaisseaux.push(Vaisseau::d_usine(d, "furtif"));
         furtif.soute.insert("teidite".into(), 10.0);
@@ -5740,7 +5769,16 @@ mod tests {
         etat.flottes[n] = furtif;
         jouer(&mut etat, &sauter("givremont"), retour.arrivee).unwrap();
         let saut = etat.flottes[n].saut.clone().unwrap();
-        assert!(!saut.alerte && saut.risque_pct == 0.0);
+        let p = flottes::point_d_arrivee(d, "givremont", retour.arrivee, n).unwrap();
+        let vue_furtif = approche_reperee(
+            d,
+            "givremont",
+            p,
+            (saut.arrivee, retour.arrivee + n as i64),
+            etat.flottes[n].facteur_reperage(d),
+        );
+        assert_eq!(saut.alerte, vue_furtif);
+        assert_eq!(saut.risque_pct > 0.0, vue_furtif);
         let mut buggy = Flotte::vide(ici);
         buggy.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
         buggy.soute.insert("carburant".into(), 200.0);

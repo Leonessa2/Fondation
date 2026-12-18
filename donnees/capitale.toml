@@ -18,6 +18,11 @@ survivant = 2
 feu = 10
 desinfection = 40
 interception = 15
+# D1174 (Jonathan, 17/12, Q-K209 : « de la réputation pour le ravitaillement d'un bastion ou pour une flotte en soutien
+# d'un bastion actif ») : par tonne livrée à un bastion (arrondi au-dessus), et par combat d'une flotte en soutien d'un
+# bastion attaqué. PROVISOIRE (Q-K269).
+ravitaillement_par_t = 2
+soutien = 10
 pertes = { camp = 50, contrebande = 30, dechets = 20, police = 30 }
 perte_autre = 20
 plancher = -500
