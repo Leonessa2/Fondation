@@ -10,6 +10,7 @@ import type { Action } from '../types/Action';
 import type { CommandeVille } from '../types/CommandeVille';
 import type { DemandeAdmin } from '../types/DemandeAdmin';
 import type { GesteBastion } from '../types/GesteBastion';
+import type { GesteCouvee } from '../types/GesteCouvee';
 import type { GesteStructure } from '../types/GesteStructure';
 import type { GestionStructure } from '../types/GestionStructure';
 import type { Bilan } from '../types/Bilan';
@@ -412,6 +413,25 @@ export async function gererBastion(rang: number, geste: GesteBastion, message: s
   jeu.occupe = true;
   try {
     await api.gererBastion(rang, geste);
+    recevoir(await api.base());
+    annoncer({ genre: 'succes', texte: message });
+    return true;
+  } catch (erreur) {
+    const refus: Record<string, string> = textes.jeu.refus;
+    const code = erreur instanceof ErreurApi ? erreur.code : '';
+    annoncer({ genre: 'erreur', texte: refus[code] ?? texteErreur(erreur) });
+    return false;
+  } finally {
+    jeu.occupe = false;
+  }
+}
+
+/** D1302 : un geste d'un compte admin sur une couvée, puis la base relue (la couvée avec). */
+export async function gererCouvee(ruche: number, geste: GesteCouvee, message: string): Promise<boolean> {
+  if (jeu.occupe) return false;
+  jeu.occupe = true;
+  try {
+    await api.gererCouvee(ruche, geste);
     recevoir(await api.base());
     annoncer({ genre: 'succes', texte: message });
     return true;

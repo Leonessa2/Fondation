@@ -175,7 +175,26 @@ pub async fn poser(
         CampOrdres::Esprit => {
             let o: OrdresEsprit = serde_json::from_value(demande.ordres)
                 .map_err(|_| ErreurApi::Invalide("ordres"))?;
-            let (o, c) = moteur::ordres::borner_esprit(d, &o);
+            let (o, mut c) = moteur::ordres::borner_esprit(d, &o);
+            // E4 (D1302) : ses gestes sur les couvées.
+            for g in &o.couvees {
+                let ruche = i32::try_from(g.couvee).unwrap_or(i32::MAX);
+                if let Err(e) = crate::gestion_etat::appliquer_geste_couvee(
+                    &mut transaction,
+                    &planete,
+                    ruche,
+                    &g.geste,
+                    "esprit",
+                    instant,
+                )
+                .await
+                {
+                    c.push(format!(
+                        "couvees : geste refusé sur la couvée {} ({e})",
+                        g.couvee
+                    ));
+                }
+            }
             (serde_json::to_value(o).unwrap_or_default(), c)
         }
         CampOrdres::Gouvernement => {

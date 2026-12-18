@@ -2,13 +2,13 @@
 //! Métropoles, Capitale, couvées, infrastructures… comme si un joueur était en charge de ces bâtiments, avec un
 //! fonctionnement automatique si personne ne s'en charge ; et l'Esprit terran et zerg se serviront de ce système ») :
 //! les gestes d'un compte admin sur les structures d'État : les bastions (D1198), puis les structures à Chantier
-//! (Superviseurs, Métropoles, Capitale, infrastructures, D1301).
+//! (Superviseurs, Métropoles, Capitale, infrastructures, D1301), les couvées de l'Essaim (D1302).
 
 use axum::extract::{Path, State};
 use axum::Json;
 use moteur::donnees::donnees_de;
 use moteur::front::{EtatBastion, GesteBastion, GestionBastion};
-use moteur::gestion_structures::{GesteStructure, GestionStructure};
+use moteur::gestion_structures::{GesteCouvee, GesteStructure, GestionCouvee, GestionStructure};
 
 use crate::bases::{maintenant_ms, Horloge};
 use crate::comptes::Connecte;
@@ -208,4 +208,68 @@ pub async fn gerer_structure(
             .await?;
     transaction.commit().await?;
     Ok(Json(GestionRendue { gestion, robots }))
+}
+
+/// D1302 : un geste sur la couvée `ruche` d'une planète, par `gerant` (un compte admin, ou « esprit » pour ses ordres).
+/// Une couvée inconnue ou détruite : 404.
+pub(crate) async fn appliquer_geste_couvee(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    ruche: i32,
+    geste: &GesteCouvee,
+    gerant: &str,
+    instant: i64,
+) -> Resultat<GestionCouvee> {
+    let d = donnees_de(planete);
+    let texte: Option<String> = sqlx::query_scalar(
+        "select gestion::text from couvees where planete = $1 and ruche = $2 and detruite_le is null for update",
+    )
+    .bind(planete)
+    .bind(ruche)
+    .fetch_optional(&mut *connexion)
+    .await?;
+    let texte = texte.ok_or(ErreurApi::Introuvable)?;
+    let mut gestion: GestionCouvee = serde_json::from_str(&texte).unwrap_or_default();
+    gestion
+        .gerer(d, geste, gerant, instant)
+        .map_err(|refus| ErreurApi::Regle(refus.code()))?;
+    sqlx::query("update couvees set gestion = $3::jsonb where planete = $1 and ruche = $2")
+        .bind(planete)
+        .bind(ruche)
+        .bind(serde_json::to_string(&gestion).unwrap_or_else(|_| "{}".into()))
+        .execute(&mut *connexion)
+        .await?;
+    Ok(gestion)
+}
+
+/// `POST /api/etat/couvees/{ruche}` — un geste d'un compte admin sur une couvée de sa planète (D1302).
+pub async fn gerer_couvee(
+    State(etat): State<Etat>,
+    connecte: Connecte,
+    Path(ruche): Path<i32>,
+    Json(geste): Json<GesteCouvee>,
+) -> Resultat<Json<GestionCouvee>> {
+    if !gestionnaire(&etat, &connecte) {
+        return Err(ErreurApi::Introuvable);
+    }
+    let mut transaction = etat.base.begin().await?;
+    type Ligne = (String, String, i64, i16, i64);
+    let (planete, pseudo, decalage_s, vitesse, vitesse_depuis): Ligne = sqlx::query_as(
+        "select b.planete, c.pseudo, b.decalage_s, b.vitesse, b.vitesse_depuis from bases b \
+         join comptes c on c.id = b.compte_id where b.compte_id = $1",
+    )
+    .bind(connecte.compte_id)
+    .fetch_optional(&mut *transaction)
+    .await?
+    .ok_or(ErreurApi::Introuvable)?;
+    let instant = Horloge {
+        decalage_s,
+        vitesse,
+        vitesse_depuis,
+    }
+    .heure(maintenant_ms());
+    let gestion =
+        appliquer_geste_couvee(&mut transaction, &planete, ruche, &geste, &pseudo, instant).await?;
+    transaction.commit().await?;
+    Ok(Json(gestion))
 }

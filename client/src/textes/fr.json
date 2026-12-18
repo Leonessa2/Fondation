@@ -6678,6 +6678,25 @@
       "pris_structure": "Pris en charge.",
       "rendu_structure": "Rendu à l’automatique : le Dépôt s’installe au Chantier."
     },
+    "gestion_couvee": {
+      "automatique_texte": "Personne ne s’en charge : l’Essaim choisit ses cibles et lance ses hordes dès qu’elles sont prêtes.",
+      "gere_texte": "Ses choix guident ses prochaines hordes. Sans geste pendant 48 h, elle repasse en automatique.",
+      "retenir": "Retenir ses hordes",
+      "relacher": "Relâcher ses hordes",
+      "retenue": "Hordes retenues",
+      "retenue_faite": "Hordes retenues : la prochaine attend.",
+      "relachee": "Hordes relâchées.",
+      "cible": "Cible",
+      "voie": "Voie",
+      "auto": "Automatique",
+      "sol": "Au sol",
+      "air": "Par les airs",
+      "superviseur": "Superviseur {n}",
+      "vise": "Cible choisie.",
+      "voie_choisie": "Voie choisie.",
+      "prise": "Couvée prise en charge.",
+      "rendue": "Couvée rendue à l’automatique."
+    },
     "front": {
       "titre": "Bastion {nom}",
       "source": "Front",

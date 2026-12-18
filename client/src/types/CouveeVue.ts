@@ -15,4 +15,8 @@ en_pause: boolean,
 /**
  * Sa prochaine horde, dans tant d'heures (si on le sait).
  */
-prochaine_horde_h: number | null, };
+prochaine_horde_h: number | null, 
+/**
+ * D1302 : gérée (par un compte admin ou l'Esprit) : qui, et ses choix ; aucun : l'automatique.
+ */
+gestion?: string, };

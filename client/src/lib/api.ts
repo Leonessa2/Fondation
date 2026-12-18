@@ -58,7 +58,9 @@ import type { Chantiers } from '../types/Chantiers';
 import type { FrontBastion } from '../types/FrontBastion';
 import type { EtatBastion } from '../types/EtatBastion';
 import type { GesteBastion } from '../types/GesteBastion';
+import type { GesteCouvee } from '../types/GesteCouvee';
 import type { GesteStructure } from '../types/GesteStructure';
+import type { GestionCouvee } from '../types/GestionCouvee';
 import type { GestionStructure } from '../types/GestionStructure';
 import type { Production } from '../types/Production';
 import type { Recyclage } from '../types/Recyclage';
@@ -197,6 +199,8 @@ export const api = {
   /** D1198 : un geste d'un compte admin sur un bastion de sa planète. */
   gererBastion: (rang: number, geste: GesteBastion) => appel<EtatBastion>('POST', `/etat/bastions/${rang}`, geste),
   // D1301 : un geste d'un compte admin sur une structure à Chantier (`superviseur:2`, `metropole:x`, `capitale`, `infra:<id>`).
+  // D1302 : un geste d'un compte admin sur une couvée de sa planète.
+  gererCouvee: (ruche: number, geste: GesteCouvee) => appel<GestionCouvee>('POST', `/etat/couvees/${ruche}`, geste),
   gererStructure: (id: string, geste: GesteStructure) =>
     appel<{ gestion: GestionStructure; robots: number }>('POST', `/etat/structures/${encodeURIComponent(id)}`, geste),
   /** Les usines de la Capitale et le partage de leur production (D864). */

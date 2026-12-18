@@ -8184,6 +8184,103 @@ async fn l_horloge_fait_avancer_les_planetes_sans_colon(base: PgPool) {
     assert_eq!(ailleurs, 0);
 }
 
+/// D1302 : un compte admin retient une couvée et lui choisit une cible (la base la montre) ; une cible inconnue est
+/// refusée, un autre colon ne le peut pas ; l'Esprit, par ses ordres (E4), la rend à l'automatique, et un geste sur une
+/// couvée inconnue devient une correction.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_compte_admin_gere_une_couvee_et_l_esprit_aussi(base: PgPool) {
+    let mut config = Config::pour_tests();
+    config.comptes_admin = vec!["helia@exemple.fr".into()];
+    config.rapports_cle = Some("une-cle-de-rapports-assez-longue".into());
+    let banc = banc_avec(base.clone(), config);
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let varek = banc.joueur_confirme("varek@exemple.fr", "Varek", MDP).await;
+    for cookie in [&helia, &varek] {
+        let lue = banc
+            .appel(Method::GET, "/api/base", None, Some(cookie))
+            .await;
+        assert_eq!(lue.statut, StatusCode::OK);
+    }
+    let ruche: i32 = sqlx::query_scalar(
+        "select ruche from couvees where planete = 'teide' and detruite_le is null order by ruche limit 1",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    let chemin = format!("/api/etat/couvees/{ruche}");
+    let interdit = banc
+        .appel(
+            Method::POST,
+            &chemin,
+            Some(json!({ "geste": "retenir" })),
+            Some(&varek),
+        )
+        .await;
+    assert_eq!(interdit.statut, StatusCode::NOT_FOUND);
+    let retenue = banc
+        .appel(
+            Method::POST,
+            &chemin,
+            Some(json!({ "geste": "retenir" })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(retenue.statut, StatusCode::OK, "{:?}", retenue.corps);
+    assert_eq!(retenue.corps["retenue"], json!(true));
+    assert_eq!(retenue.corps["gerant"], json!("Helia"));
+    let mauvaise = banc
+        .appel(
+            Method::POST,
+            &chemin,
+            Some(json!({ "geste": "viser", "cible": "bastion:99999" })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(mauvaise.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    let visee = banc
+        .appel(
+            Method::POST,
+            &chemin,
+            Some(json!({ "geste": "viser", "cible": "superviseur:0" })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(visee.statut, StatusCode::OK, "{:?}", visee.corps);
+    let lue = banc
+        .appel(Method::GET, "/api/base", None, Some(&helia))
+        .await;
+    let gestion = &lue.corps["etat"]["couvees"][ruche.to_string()]["gestion"];
+    assert_eq!(gestion["cible"], json!("superviseur:0"), "{gestion:?}");
+    assert_eq!(gestion["retenue"], json!(true));
+
+    // E4 : l'Esprit la rend à l'automatique ; la couvée 999999 n'existe pas.
+    let esprit = json!({ "camp": "esprit", "ordres": { "couvees": [
+        { "couvee": ruche, "geste": { "geste": "rendre_automatique" } },
+        { "couvee": 999_999, "geste": { "geste": "retenir" } }
+    ] } });
+    let requete = Request::builder()
+        .method(Method::POST)
+        .uri("/api/ordres/teide")
+        .header("x-cle-rapports", "une-cle-de-rapports-assez-longue")
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(esprit.to_string()))
+        .unwrap();
+    let reponse = banc.app.clone().oneshot(requete).await.unwrap();
+    assert_eq!(reponse.status(), StatusCode::OK);
+    let octets = reponse.into_body().collect().await.unwrap().to_bytes();
+    let pose: Value = serde_json::from_slice(&octets).unwrap();
+    let corrections = pose["corrections"].to_string();
+    assert!(corrections.contains("couvée 999999"), "{corrections}");
+    let reste: String = sqlx::query_scalar(
+        "select gestion::text from couvees where planete = 'teide' and ruche = $1",
+    )
+    .bind(ruche)
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert_eq!(reste, "{}");
+}
+
 /// D1301 : un compte admin range au Dépôt un robot du Chantier d'un Superviseur, la page des Chantiers le montre, et
 /// rendu à l'automatique, le robot revient au Chantier ; un autre colon ne le peut pas.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]

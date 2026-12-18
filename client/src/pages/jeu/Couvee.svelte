@@ -5,6 +5,7 @@
   // l'Essaimoir (ses hordes en marche), la Frontière (Aiguillons et Sporuleurs). Pas de Cœur : chaque bâtiment a sa
   // barre de fonctionnement et sa barre de dégâts, et la couvée a les siennes, qui les rassemblent.
   import { heure, jeu, nomObjet, resumeStructure } from '../../lib/base.svelte';
+  import GererCouvee from './GererCouvee.svelte';
   import ResumeCombat from './ResumeCombat.svelte';
   import { coordonnees, type Point } from '../../lib/carte';
   import {
@@ -304,6 +305,7 @@
               {#if nomReine}<p class="note">{nomReine}</p>{/if}
             {:else if o.id === 'essaimoir'}
               <p class="note">{remplir(t.en_marche, { k: enMarche.length, max: hordesMax(niveau) })}</p>
+              {#if morte === null}<GererCouvee {vue} {ruche} />{/if}
               <!-- Les genres qu'elle mêle dans ses hordes à ce niveau (au sol et dans les airs). -->
               <div class="cases">
                 {#each monstres as [g] (g)}

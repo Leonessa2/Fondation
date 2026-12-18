@@ -6,6 +6,7 @@
 
 use moteur::donnees::{donnees_de, Donnees, Point};
 use moteur::etat::{EtatBase, TUTO_LIBRE};
+use moteur::gestion_structures::GestionCouvee;
 use moteur::hordes::{self, Horde};
 use uuid::Uuid;
 
@@ -86,9 +87,11 @@ pub(crate) async fn avancer(
         Option<f64>,
         Option<i64>,
         Option<i64>,
+        String,
     );
     let couvees: Vec<Couvee> = sqlx::query_as(
-        "select ruche, nee_le, sante, detruite_le, x, y, sortie_le, pause_le from couvees where planete = $1 \
+        "select ruche, nee_le, sante, detruite_le, x, y, sortie_le, pause_le, gestion::text from couvees \
+         where planete = $1 \
          order by ruche for update",
     )
     .bind(planete)
@@ -119,7 +122,7 @@ pub(crate) async fn avancer(
         .filter(|c| c.3.unwrap_or(0) >= i64::from(TUTO_LIBRE))
         .map(|c| position(d, c.2))
         .collect();
-    for (ruche, nee_le, sante, detruite_le, x, y, sortie_le, pause_le) in couvees {
+    for (ruche, nee_le, sante, detruite_le, x, y, sortie_le, pause_le, gestion) in couvees {
         let Ok(rang) = usize::try_from(ruche) else {
             continue;
         };
@@ -134,6 +137,9 @@ pub(crate) async fn avancer(
             continue;
         };
         let niveau = hordes::niveau(d, nee_le, instant);
+        // D1302 : son gérant (un compte admin, ou l'Esprit) : ses choix comptent tant qu'il ne l'a pas laissée 48 h.
+        let gestion: GestionCouvee = serde_json::from_str(&gestion).unwrap_or_default();
+        let gere = gestion.manuel(d, instant);
         // D902 : le temps de pondre une horde de l'Essaimoir, au rythme de ses reines.
         let plein = moteur::couvees::remplissage_s(d, nee_le, sante, instant).max(1);
         let Some(sortie_le) = sortie_le else {
@@ -193,6 +199,25 @@ pub(crate) async fn avancer(
         if instant < sortie_le + plein || en_marche >= moteur::couvees::hordes_max(d, niveau) {
             continue;
         }
+        // D1302 : retenue par son gérant, la horde prête attend.
+        if gere && gestion.retenue {
+            continue;
+        }
+        // D1302 : la cible choisie par son gérant (une base : par son nom, hors prise en main) ; introuvable :
+        // l'automatique.
+        let choisie: Option<(String, Point, Option<Uuid>)> = gestion
+            .cible
+            .as_deref()
+            .filter(|_| gere)
+            .and_then(|c| match c.strip_prefix("base:") {
+                Some(nom) => colons
+                    .iter()
+                    .find(|x| x.1 == nom && x.3.unwrap_or(0) >= i64::from(TUTO_LIBRE))
+                    .map(|x| (format!("base:{}", x.0), position(d, x.2), Some(x.0))),
+                None => {
+                    moteur::gestion_structures::point_cible(d, c).map(|p| (c.to_string(), p, None))
+                }
+            });
         // La cible : le bastion actif qui l'attire, sinon la base la plus proche à sa portée (pas protégée par un
         // bastion, hors prise en main, sans horde déjà en route vers elle) ; D938 : très rarement, à la place de la
         // base, le Superviseur le plus proche à sa portée.
@@ -218,36 +243,47 @@ pub(crate) async fn avancer(
                 .min_by(|a, b| a.2.total_cmp(&b.2))
                 .map(|(id, p, _)| (id, p, None))
         };
-        let cible: Option<(String, Point, Option<Uuid>)> = match attire {
-            Some(b) => Some((format!("bastion:{b}"), d.carte.bastions[b].point, None)),
-            None => {
-                let base_visee = colons
-                    .iter()
-                    .filter(|c| c.3.unwrap_or(0) >= i64::from(TUTO_LIBRE))
-                    .filter(|c| {
-                        let id = format!("base:{}", c.0);
-                        !en_route.iter().any(|(_, x)| *x == id)
-                    })
-                    .map(|c| (c, position(d, c.2)))
-                    .map(|(c, p)| (c, p, moteur::trajets::distance(p, lieu)))
-                    .filter(|&(_, p, e)| {
-                        e <= regles.portee_u
-                            && hordes::bastion_attire(d, &base.bastions, p).is_none()
-                    })
-                    .min_by(|a, b| a.2.total_cmp(&b.2))
-                    .map(|(c, p, _)| (format!("base:{}", c.0), p, Some(c.0)));
-                match base_visee {
-                    Some(b) if hordes::vise_superviseur_pct(rang, instant, superviseur_pct) => {
-                        vers_superviseur().or(Some(b))
+        let cible: Option<(String, Point, Option<Uuid>)> = match (choisie, attire) {
+            (Some(c), _) => Some(c),
+            (None, attire) => match attire {
+                Some(b) => Some((format!("bastion:{b}"), d.carte.bastions[b].point, None)),
+                None => {
+                    let base_visee = colons
+                        .iter()
+                        .filter(|c| c.3.unwrap_or(0) >= i64::from(TUTO_LIBRE))
+                        .filter(|c| {
+                            let id = format!("base:{}", c.0);
+                            !en_route.iter().any(|(_, x)| *x == id)
+                        })
+                        .map(|c| (c, position(d, c.2)))
+                        .map(|(c, p)| (c, p, moteur::trajets::distance(p, lieu)))
+                        .filter(|&(_, p, e)| {
+                            e <= regles.portee_u
+                                && hordes::bastion_attire(d, &base.bastions, p).is_none()
+                        })
+                        .min_by(|a, b| a.2.total_cmp(&b.2))
+                        .map(|(c, p, _)| (format!("base:{}", c.0), p, Some(c.0)));
+                    match base_visee {
+                        Some(b) if hordes::vise_superviseur_pct(rang, instant, superviseur_pct) => {
+                            vers_superviseur().or(Some(b))
+                        }
+                        autre => autre,
                     }
-                    autre => autre,
                 }
-            }
+            },
         };
         let Some((cible, point, colon)) = cible else {
             continue;
         };
-        let mut aerienne = hordes::aerienne_pct(d, rang, instant, niveau, part_aerienne_pct);
+        // D1302 : la voie qu'impose son gérant, si elle a des unités pour elle.
+        let mut aerienne = moteur::gestion_structures::voie(
+            d,
+            rang,
+            instant,
+            niveau,
+            part_aerienne_pct,
+            gestion.aerienne.filter(|_| gere),
+        );
         let mut unites = hordes::unites(d, niveau, aerienne);
         // D940 (Q-K129) : sans chemin au sol, seules ses unités volantes partent ; les autres restent en stock
         // jusqu'à ce qu'un chemin existe (sa Couveuse garde cette part de sa horde).
@@ -264,7 +300,7 @@ pub(crate) async fn avancer(
             garde = reste;
         }
         // D1113 : contre un bastion, la couvée y jette ses masses.
-        if attire.is_some() {
+        if cible.starts_with("bastion:") {
             unites = hordes::contre_bastion(d, &unites);
         }
         if let Some(colon) = colon {

@@ -105,6 +105,10 @@ pub struct Couvee {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub essaim: Option<String>,
+    /// D1302 : qui la gère et ses choix (aucun : l'automatique).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub gestion: Option<crate::gestion_structures::GestionCouvee>,
 }
 
 /// Le rang de la couvée née d'un nid (D683), le même pour tous les colons : après les ruches de la
@@ -356,6 +360,7 @@ pub fn livrer(d: &Donnees, etat: &mut EtatBase, numero: usize, ruche: usize, ins
                 sante,
                 point,
                 essaim,
+                gestion: None,
             },
         );
     }
@@ -2660,6 +2665,7 @@ mod tests {
                 sante: 1.0,
                 point: None,
                 essaim: None,
+                gestion: None,
             },
         );
         let mut coups = 0;
@@ -2712,6 +2718,7 @@ mod tests {
                 sante: 1.0,
                 point: Some(point),
                 essaim: None,
+                gestion: None,
             },
         );
         assert_eq!(lieu_ruche(d, &a, ruche), Some(point));

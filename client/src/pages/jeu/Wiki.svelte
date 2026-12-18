@@ -1522,6 +1522,10 @@
       génétique, Essaimoir, Frontière, D903) ; le niveau de la couvée est la somme des leurs (D1151) ; eux grandissent tout seuls, chacun à son
       tour (D1152), un niveau tous les {nombre(c.flottes.combat.palier_s / 86400)} jours chacun, sans projet de personne. Un clic sur une couvée (carte, page d’un bastion)
       ouvre sa page. Chiffres provisoires.
+      <b>Gestion</b> (D1302) : une couvée est en automatique tant que personne ne s’en charge (l’Essaim choisit ses cibles et lance
+      ses hordes dès qu’elles sont prêtes). Un compte admin (ou l’Esprit de l’Essaim, par ses ordres) peut la prendre en charge :
+      retenir ses hordes (la horde prête attend), leur choisir une cible (un bastion, un Superviseur, une base) et une voie (au sol
+      ou par les airs, si elle a les unités pour). Sans geste pendant {nombre(c.front.gestion_abandon_h)} h, elle repasse en automatique.
     </p>
     <p class="note">
       Un Superviseur montre son état (relu au serveur chaque minute), son infestation ou sa prise par l’Essaim, si la base est dans

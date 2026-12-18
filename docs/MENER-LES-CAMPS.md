@@ -35,6 +35,7 @@ Un ordre dure 1 jour sans durée donnée, 3 jours au plus. Sans ordre, les règl
 | `front_principal` | le bastion à presser : les couvées qu'il attire pondent plus vite (`cadence_front` de `front.toml`, ×1,5) | un rang de bastion en service et debout, sinon ignoré |
 | `superviseurs` | facteur sur la chance qu'une horde vise un Superviseur plutôt qu'une base | ×0 à ×2 |
 | `aerien` | facteur sur la part des hordes qui partent par les airs (couvées volantes seulement) | ×0 à ×2 |
+| `couvees` | E4 (D1302) : des gestes sur les couvées, les mêmes qu'un compte admin : `{ "couvee": 3, "geste": { "geste": "viser", "cible": "bastion:2" } }`. Gestes : `retenir` / `relacher` (la horde prête attend ou part), `viser` (`cible` : `bastion:<rang>`, `superviseur:<rang>`, `infra:<id>`, `base:<nom de la base>`), `viser_auto`, `voie` (`aerienne` : `true`, `false`, absent = automatique), `prendre_en_charge`, `rendre_automatique`. Faits une fois, quand l'ordre est posé ; la couvée est alors gérée par « esprit » jusqu'à 48 h sans geste. Une base introuvable ou en prise en main : l'automatique choisit. Une couvée inconnue, détruite, ou une cible inconnue devient une correction. | 20 gestes par ordre |
 
 ### Gouvernement terran (`OrdresGouvernement`)
 

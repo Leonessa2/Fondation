@@ -431,15 +431,16 @@ async fn couvees(
         Option<f64>,
         Option<f64>,
         Option<String>,
+        String,
     );
     let lignes: Vec<Ligne> = sqlx::query_as(
-        "select ruche, nee_le, sante, detruite_le, x, y, essaim from couvees where planete = $1",
+        "select ruche, nee_le, sante, detruite_le, x, y, essaim, gestion::text from couvees where planete = $1",
     )
     .bind(planete)
     .fetch_all(&mut *connexion)
     .await?;
     base.couvees.clear();
-    for (ruche, nee_le, sante, detruite_le, x, y, essaim) in lignes {
+    for (ruche, nee_le, sante, detruite_le, x, y, essaim, gestion) in lignes {
         let Ok(ruche) = usize::try_from(ruche) else {
             continue;
         };
@@ -450,6 +451,12 @@ async fn couvees(
                 sante,
                 point: x.zip(y).map(|(x, y)| [x, y]),
                 essaim,
+                // D1302 : qui la gère (rien : l'automatique).
+                gestion: serde_json::from_str::<moteur::gestion_structures::GestionCouvee>(
+                    &gestion,
+                )
+                .ok()
+                .filter(|g| !g.vide()),
             },
         );
         if let Some(t) = detruite_le {

@@ -43,6 +43,11 @@ pub struct OrdresEsprit {
     /// E3 : facteur sur la part des hordes qui partent par les airs, quand la couvée a des unités volantes (×0 à ×2).
     #[serde(default = "un")]
     pub aerien: f64,
+    /// E4 (D1302) : des gestes sur les couvées, les mêmes qu'un compte admin (au plus 20), faits une fois quand l'ordre
+    /// est posé, sous le nom « esprit ».
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<GesteCouveeOrdre>>", optional)]
+    pub couvees: Vec<GesteCouveeOrdre>,
     /// Pourquoi (pour relire ses ordres ; jamais montré aux colons).
     #[serde(default)]
     pub motif: String,
@@ -54,6 +59,7 @@ impl Default for OrdresEsprit {
             front_principal: None,
             superviseurs: 1.0,
             aerien: 1.0,
+            couvees: Vec::new(),
             motif: String::new(),
         }
     }
@@ -90,6 +96,14 @@ pub struct OrdresGouvernement {
 pub struct GesteOrdre {
     pub bastion: usize,
     pub geste: crate::front::GesteBastion,
+}
+
+/// E4 (D1302) : un geste de l'Esprit sur une couvée (son rang).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct GesteCouveeOrdre {
+    pub couvee: usize,
+    pub geste: crate::gestion_structures::GesteCouvee,
 }
 
 /// G9 (D1301) : un geste du Gouvernement sur une structure à Chantier (`superviseur:2`, `metropole:x`, `capitale`,
@@ -143,10 +157,21 @@ pub fn borner_esprit(d: &Donnees, o: &OrdresEsprit) -> (OrdresEsprit, Vec<String
         }
         autre => autre,
     };
+    let mut couvees = Vec::new();
+    for g in &o.couvees {
+        if couvees.len() >= GESTES_MAX {
+            corrections.push(format!(
+                "couvees : {GESTES_MAX} gestes au plus, les suivants sont ignorés"
+            ));
+            break;
+        }
+        couvees.push(g.clone());
+    }
     let r = OrdresEsprit {
         front_principal,
         superviseurs: facteur("superviseurs", o.superviseurs, &mut corrections),
         aerien: facteur("aerien", o.aerien, &mut corrections),
+        couvees,
         motif: texte_borne(&o.motif, MOTIF_MAX),
     };
     (r, corrections)
@@ -268,13 +293,21 @@ mod tests {
                 front_principal: Some(10_000),
                 superviseurs: 9.0,
                 aerien: -1.0,
+                couvees: vec![
+                    GesteCouveeOrdre {
+                        couvee: 0,
+                        geste: crate::gestion_structures::GesteCouvee::Retenir,
+                    };
+                    GESTES_MAX + 1
+                ],
                 motif: "presser\nle nord".into(),
             },
         );
         assert_eq!(o.front_principal, None);
         assert_eq!((o.superviseurs, o.aerien), (2.0, 0.0));
         assert_eq!(o.motif, "presser le nord");
-        assert_eq!(c.len(), 3, "{c:?}");
+        assert_eq!(o.couvees.len(), GESTES_MAX);
+        assert_eq!(c.len(), 4, "{c:?}");
         let (o, c) = borner_esprit(d, &OrdresEsprit::default());
         assert!(c.is_empty());
         assert_eq!(superviseur_pct(d, &o), d.front.hordes.superviseur_pct);

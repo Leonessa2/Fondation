@@ -79,6 +79,10 @@ pub struct CouveeVue {
     pub en_pause: bool,
     /// Sa prochaine horde, dans tant d'heures (si on le sait).
     pub prochaine_horde_h: Option<f64>,
+    /// D1302 : gérée (par un compte admin ou l'Esprit) : qui, et ses choix ; aucun : l'automatique.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub gestion: Option<String>,
 }
 
 /// Une horde en marche.
@@ -391,6 +395,9 @@ fn lignes_couvees(t: &mut String, couvees: &[CouveeVue]) {
                 .map(|h| format!(", prochaine horde dans {h:.1} h"))
                 .unwrap_or_default()
         );
+        if let Some(g) = &c.gestion {
+            let _ = writeln!(t, "  {g}");
+        }
     }
 }
 

@@ -6207,6 +6207,7 @@ mod tests {
                 sante: 0.01,
                 point: None,
                 essaim: None,
+                gestion: None,
             },
         );
         jouer(&mut etat, &attaquer(0), T0).unwrap();

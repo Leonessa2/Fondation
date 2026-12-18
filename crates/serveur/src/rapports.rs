@@ -322,9 +322,9 @@ impl Faits {
 
         // L'Essaim : ses couvées et ses hordes en marche.
         let couveuses = crate::hordes::couveuses(&mut *c, planete, &etats, instant).await?;
-        type Lieu = (i32, String, Option<f64>, Option<f64>, f64);
+        type Lieu = (i32, String, Option<f64>, Option<f64>, f64, String);
         let lieux: Vec<Lieu> = sqlx::query_as(
-            "select ruche, coalesce(essaim, ''), x, y, sante from couvees where planete = $1",
+            "select ruche, coalesce(essaim, ''), x, y, sante, gestion::text from couvees where planete = $1",
         )
         .bind(planete)
         .fetch_all(&mut *c)
@@ -354,6 +354,14 @@ impl Faits {
                         }
                         _ => None,
                     },
+                    // D1302 : gérée, qui et ses choix.
+                    gestion: lieu
+                        .and_then(|l| {
+                            serde_json::from_str::<moteur::gestion_structures::GestionCouvee>(&l.5)
+                                .ok()
+                        })
+                        .filter(|g| g.manuel(d, instant))
+                        .map(|g| g.resume()),
                 }
             })
             .collect();
