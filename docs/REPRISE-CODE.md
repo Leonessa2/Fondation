@@ -18,7 +18,7 @@
 - **Mener les camps** : rapports D1177 (`GET /api/rapports/{planete}?camp=…&format=texte`, clé `RAPPORTS_CLE`, en-tête `x-cle-rapports`), ordres bornés D1179 (`outils/ordres.mjs`), vue d'ensemble et lois D1184 (`outils/rapports.mjs`) ; mode d'emploi `MENER-LES-CAMPS.md`.
 - **Codé** : D1178 spots près des colons actifs ; D1180 colonies abandonnées ; D1181 désinfection par morceaux et prime partagée ; D1182 infrastructures placées par planète ; D1183 lignes de la Façonneuse en même temps ; D1185 1 CPU par machine ; D1186 bandits en vrai combat ; D1187 table des butins et moules (Workers au Constructeur) ; D1188 réinstallation à la place choisie, débris pillés ; D1189 radar du Périmètre ; D1190 bastions proches de la Capitale servis d'abord (Q-K252), Q-K266 et Q-K267 notées.
 - **Réponses du 18/12** (voir QUESTIONS-code.md) : toutes codées (D1185 à D1190).
-- **D1191, retours de Jonathan sur la version en ligne** (10 points) : codés et commités en local. Reste : poser `COMPTES_ADMIN` dans Coolify avec l'adresse de son compte (son accord et son adresse d'abord).
+- **D1191, retours de Jonathan sur la version en ligne** (10 points) : codés et commités en local. `COMPTES_ADMIN` posé dans Coolify le 18/12 avec l'adresse de son compte (site de test seulement, ignoré en prod ; l'adresse n'est pas écrite dans le dépôt), application redémarrée.
 - **Séance des camps du 18/12** (site de test, Teide, 1 colon) : Gouvernement priorités [1, 31, 0, 2, 5] + bulletin ; Esprit superviseurs ×0,5, sans front principal ; 24 h. Q-K293 répondue : horloge des planètes codée (D1194, toutes les 10 min, `HORLOGE_PLANETES_S`).
 - Lot R (17/12) fini : R1–R6 = D1171–D1176. Rappel : ne pas coder les lignes planétaires ni les autres planètes sans les Cartes (D845).
 
