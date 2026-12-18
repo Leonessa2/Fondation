@@ -293,6 +293,9 @@ pub enum Evenement {
         pille_kg: f64,
         flotte_detruite: bool,
         detruite: bool,
+        /// D1188 : les débris pillés en plus en la détruisant (kg).
+        #[serde(default)]
+        debris_kg: f64,
     },
     /// D1180 : la colonie détruite pendant l'absence du colon est réinstallée à son retour.
     Reinstallee {

@@ -28,7 +28,14 @@ pub fn abandonnee(d: &Donnees, etat: &EtatBase, t: i64) -> bool {
 
 /// La flotte `numero` de l'assaillant, arrêtée sur la colonie, a combattu (`raids::jouer`) : elle garde ses dégâts et
 /// prend le pillage dans sa soute ; à 0 %, sa soute perdue, elle est rapatriée à sa base.
-pub fn mener(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat, cible: &str) {
+pub fn mener(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    numero: usize,
+    combat: &Combat,
+    cible: &str,
+    niveau_cible: u32,
+) {
     let Some(issue) = &combat.raid else {
         return;
     };
@@ -45,11 +52,30 @@ pub fn mener(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat, c
             }
         }
     }
+    let mut debris_kg = 0.0;
     if combat.flotte_detruite {
         flotte.tomber(d, base);
     } else {
         for (objet, quantite) in &issue.pille {
             *flotte.soute.entry(objet.clone()).or_insert(0.0) += quantite;
+        }
+        // D1188 (Q-K280) : détruite, elle laisse ses débris, dans la place qui reste en soute.
+        if issue.tombee {
+            let debris = debris(d, niveau_cible);
+            let voulu = crate::raids::kg_pille(d, &debris);
+            let place = (flotte.soute_max_kg(d) - flotte.fret_kg(d)).max(0.0);
+            let part = if voulu > 0.0 {
+                (place / voulu).min(1.0)
+            } else {
+                0.0
+            };
+            for (objet, kg) in debris {
+                let q = (kg * part).floor();
+                if q > 0.0 {
+                    *flotte.soute.entry(objet).or_insert(0.0) += q;
+                }
+            }
+            debris_kg = (voulu * part).floor();
         }
     }
     let raconte = crate::journal::Evenement::AbandonneeAttaquee {
@@ -59,9 +85,20 @@ pub fn mener(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat, c
         pille_kg: crate::raids::kg_pille(d, &issue.pille),
         flotte_detruite: combat.flotte_detruite,
         detruite: issue.tombee && !combat.flotte_detruite,
+        debris_kg,
     };
     crate::journal::noter(etat, combat.instant, raconte);
     crate::combat::garder(d, etat, combat.clone(), Camp::Assaillant);
+}
+
+/// D1188 (Q-K280) : les débris d'une colonie détruite, selon le niveau de sa base.
+pub fn debris(d: &Donnees, niveau: u32) -> std::collections::BTreeMap<String, f64> {
+    d.metropole
+        .peuplement
+        .debris_par_niveau
+        .iter()
+        .map(|(o, kg)| (o.clone(), kg * f64::from(niveau.max(1))))
+        .collect()
 }
 
 /// La colonie tombée à 0 % est détruite : retirée de la planète (son emplacement est libéré).
@@ -169,5 +206,22 @@ mod tests {
         assert_eq!(etat.niveau_base(), niveau);
         let ici = etat.position(d);
         assert!(etat.flottes.iter().all(|f| f.est_a(d, ici)));
+    }
+
+    /// D1188 (Q-K280) : détruite, elle ne fait rien avant d'être réinstallée ; ses débris suivent le niveau de sa base.
+    #[test]
+    fn une_base_detruite_attend_et_laisse_ses_debris() {
+        let d = donnees();
+        let mut etat = libre();
+        detruire(&mut etat, 500);
+        assert_eq!(
+            crate::actions::jouer(&mut etat, &crate::actions::Action::TransfererIa, 600),
+            Err(crate::actions::Refus::ColonieDetruite)
+        );
+        let un = debris(d, 1);
+        let dix = debris(d, 10);
+        assert!(un.get("debris_fer").is_some_and(|kg| *kg > 0.0));
+        assert!(un.get("debris_cuivre").is_some_and(|kg| *kg > 0.0));
+        assert_eq!(dix["debris_fer"], 10.0 * un["debris_fer"]);
     }
 }

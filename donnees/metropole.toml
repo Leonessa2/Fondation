@@ -121,6 +121,10 @@ colons_max = 150
 # D1180 (Jonathan, 18/12, Q-K274) : 7 jours sans rien faire, la colonie est abandonnée : elle ne se répare plus seule et
 # les colons de sa planète peuvent l'attaquer ; à 0 %, détruite, pillée et retirée de la planète, jusqu'au retour du colon.
 abandon_s = 604800
+# D1188 (Jonathan, 18/12, Q-K280 : « ceux qui la détruisent peuvent piller des débris de métal, cuivre, etc. ») : en la
+# détruisant, la flotte pille en plus ces débris (kg), par niveau de la base, dans la place qui reste en soute.
+# PROVISOIRE (Q-K285) : les quantités.
+debris_par_niveau = { debris_fer = 10.0, debris_cuivre = 4.0 }
 systemes = [
     ["teide", "aliare", "celean"],
     ["jademe", "naesepe", "meride"],

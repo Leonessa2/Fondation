@@ -7892,15 +7892,83 @@ async fn une_colonie_abandonnee_s_attaque_et_se_reinstalle(base: PgPool) {
         .await;
     assert_eq!(voisins.corps["voisins"].as_array().map(Vec::len), Some(0));
 
-    // Varek revient : sa base est réinstallée, sans dégâts, sur un emplacement libre.
+    // D1188 (Q-K280) : Helia a pillé en plus les débris de la colonie.
+    let (_, pilleuse) = lire("Avant-poste de Helia").await;
+    let soute = &pilleuse.flottes[0].soute;
+    assert!(
+        soute.get("debris_fer").copied().unwrap_or(0.0) > 0.0
+            && soute.get("debris_cuivre").copied().unwrap_or(0.0) > 0.0,
+        "{soute:?}"
+    );
+
+    // D1188 : Varek revient ; sa base détruite attend qu'il choisisse un emplacement, et ne fait rien d'ici là.
     let retour = banc
         .appel(Method::GET, "/api/base", None, Some(&varek))
         .await;
     assert_eq!(retour.statut, StatusCode::OK);
-    assert!(retour.corps["etat"].get("detruite_le").is_none());
-    assert_eq!(retour.corps["etat"]["degats_pct"], 0.0);
-    let e = retour.corps["etat"]["emplacement"].as_u64().unwrap();
-    assert!(e != 0 && e != u64::from(e_helia), "{e}");
+    assert!(retour.corps["etat"].get("detruite_le").is_some());
+    let action = banc
+        .appel(
+            Method::POST,
+            "/api/base/action",
+            Some(json!({ "type": "transferer_ia" })),
+            Some(&varek),
+        )
+        .await;
+    assert_eq!(
+        action.statut,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "{:?}",
+        action.corps
+    );
+    let libres = banc
+        .appel(
+            Method::GET,
+            "/api/abandonnee/emplacements",
+            None,
+            Some(&varek),
+        )
+        .await;
+    assert_eq!(libres.statut, StatusCode::OK);
+    let lieux: Vec<u64> = libres
+        .corps
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["lieu"].as_u64().unwrap())
+        .collect();
+    assert!(!lieux.contains(&u64::from(e_helia)), "{lieux:?}");
+    // Il choisit le dernier, pas le premier.
+    let choisi = *lieux.last().unwrap();
+    let pris = banc
+        .appel(
+            Method::POST,
+            "/api/abandonnee/reinstaller",
+            Some(json!({ "emplacement": e_helia })),
+            Some(&varek),
+        )
+        .await;
+    assert_eq!(pris.corps["erreur"], "emplacement_pris");
+    let reinstallee = banc
+        .appel(
+            Method::POST,
+            "/api/abandonnee/reinstaller",
+            Some(json!({ "emplacement": choisi })),
+            Some(&varek),
+        )
+        .await;
+    assert_eq!(
+        reinstallee.statut,
+        StatusCode::OK,
+        "{:?}",
+        reinstallee.corps
+    );
+    assert!(reinstallee.corps["etat"].get("detruite_le").is_none());
+    assert_eq!(reinstallee.corps["etat"]["degats_pct"], 0.0);
+    assert_eq!(
+        reinstallee.corps["etat"]["emplacement"].as_u64(),
+        Some(choisi)
+    );
 }
 
 /// D1181 (Q-K275) : l'infection d'un Superviseur infesté se réduit par morceaux, flotte après flotte ; désinfecté, le

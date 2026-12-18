@@ -224,6 +224,8 @@ pub fn application(etat: Etat) -> Router {
         .route("/rapports/{planete}", get(rapports::rapport))
         .route("/ordres/{planete}", get(ordres::lire).post(ordres::poser))
         .route("/abandonnee/attaquer", post(abandon::attaquer))
+        .route("/abandonnee/emplacements", get(abandon::emplacements))
+        .route("/abandonnee/reinstaller", post(abandon::reinstaller))
         .route("/chantiers-etat/{planete}", get(chantiers_etat::chantiers))
         .route("/admin", get(admin::panneau).post(admin::commander))
         .merge(jeu)

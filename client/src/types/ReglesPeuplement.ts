@@ -15,4 +15,8 @@ systemes: Array<Array<string>>,
 /**
  * D1180 : une colonie dont le colon n'a rien fait depuis tant de secondes est abandonnée.
  */
-abandon_s: number, };
+abandon_s: number, 
+/**
+ * D1188 (Q-K280) : les débris (kg) qu'on pille en plus en détruisant une colonie abandonnée, par niveau de sa base.
+ */
+debris_par_niveau: { [key in string]: number }, };

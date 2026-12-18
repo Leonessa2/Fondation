@@ -341,12 +341,12 @@ export function lire(vue: VueBase, m: Message): Ligne {
       );
     case 'abandonnee_attaquee': {
       // D1180 : une colonie abandonnée de la planète attaquée, pillée, peut-être détruite.
-      const valeurs = { nom: nomFlotte(vue, q.flotte), cible: q.cible, kg: poids(q.pille_kg), pct: nombre(q.base_pct) };
+      const valeurs = { nom: nomFlotte(vue, q.flotte), cible: q.cible, kg: poids(q.pille_kg), pct: nombre(q.base_pct), debris: poids(q.debris_kg ?? 0) };
       const texte = q.flotte_detruite ? tj.abandonnee_repoussee : q.detruite ? tj.abandonnee_detruite : tj.abandonnee_attaquee;
       return ligne(tj.abandonnee, q.flotte_detruite ? 'alerte' : 'ok', remplir(texte, valeurs), rapport);
     }
     case 'reinstallee':
-      // D1180 : la colonie détruite pendant l'absence du colon, réinstallée à son retour.
+      // D1180 : la colonie détruite pendant l'absence du colon, réinstallée à son retour (D1188 : à la place qu'il a choisie).
       return ligne(tj.abandonnee, 'alerte', tj.reinstallee);
     case 'raid_mene': {
       // La flotte revient de son raid (D685) ; la prime d'un pillard raidé (D673).

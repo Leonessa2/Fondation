@@ -802,6 +802,8 @@ pub enum Refus {
     QuaisOccupes,
     FlotteEnRoute,
     PasSurPlace,
+    /// D1188 : la colonie détruite attend que son colon choisisse où la réinstaller.
+    ColonieDetruite,
     /// Pas de Tempête solaire en ce moment : les Métropoles ne donnent pas d'eau (D827). Plus servi
     /// depuis D853 (on charge l'eau dès qu'un feu brûle) ; gardé pour les textes.
     PasDeTempete,
@@ -1111,6 +1113,10 @@ pub fn jouer_avec(
     maintenant: i64,
 ) -> Result<(), Refus> {
     temps::avancer_avec(d, etat, maintenant);
+    // D1188 : détruite, la colonie ne fait rien avant d'être réinstallée.
+    if etat.detruite_le.is_some() {
+        return Err(Refus::ColonieDetruite);
+    }
     // On travaille sur une copie : une action refusée à mi-chemin ne laisse aucune trace.
     let mut essai = etat.clone();
     appliquer(d, &mut essai, action, maintenant)?;

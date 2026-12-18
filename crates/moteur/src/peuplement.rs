@@ -21,6 +21,9 @@ pub struct ReglesPeuplement {
     /// D1180 : une colonie dont le colon n'a rien fait depuis tant de secondes est abandonnée.
     #[ts(type = "number")]
     pub abandon_s: i64,
+    /// D1188 (Q-K280) : les débris (kg) qu'on pille en plus en détruisant une colonie abandonnée, par niveau de sa base.
+    #[serde(default)]
+    pub debris_par_niveau: std::collections::BTreeMap<String, f64>,
 }
 
 impl ReglesPeuplement {

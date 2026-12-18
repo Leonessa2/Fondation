@@ -12,6 +12,8 @@ import type { DemandeEmail } from '../types/DemandeEmail';
 import type { DemandeInscription } from '../types/DemandeInscription';
 import type { DemandeInteret } from '../types/DemandeInteret';
 import type { DemandeAbandonnee } from '../types/DemandeAbandonnee';
+import type { DemandeReinstallation } from '../types/DemandeReinstallation';
+import type { EmplacementLibre } from '../types/EmplacementLibre';
 import type { DemandeButin } from '../types/DemandeButin';
 import type { DemandeCadeau } from '../types/DemandeCadeau';
 import type { DemandeJeton } from '../types/DemandeJeton';
@@ -145,6 +147,9 @@ export const api = {
   recupererButin: (demande: DemandeButin) => appel<ReponseBase>('POST', '/butin/recuperer', demande),
   // D1180 : attaquer une colonie abandonnée de sa planète.
   attaquerAbandonnee: (demande: DemandeAbandonnee) => appel<ReponseBase>('POST', '/abandonnee/attaquer', demande),
+  // D1188 : la colonie détruite, réinstallée à l'emplacement libre que le colon choisit.
+  emplacementsLibres: () => appel<EmplacementLibre[]>('GET', '/abandonnee/emplacements'),
+  reinstaller: (demande: DemandeReinstallation) => appel<ReponseBase>('POST', '/abandonnee/reinstaller', demande),
   offrirCadeau: (demande: DemandeCadeau) => appel<ReponseBase>('POST', '/cadeau/offrir', demande),
   // D1101 : PredaMillion, la loterie de la planète.
   loterie: () => appel<Loterie>('GET', '/loterie'),

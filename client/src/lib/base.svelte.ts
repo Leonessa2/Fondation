@@ -387,6 +387,23 @@ export async function attaquerAbandonnee(demande: DemandeAbandonnee, succes: str
   }
 }
 
+/** D1188 (Q-K280) : réinstalle la colonie détruite à l'emplacement libre choisi. Rend vrai si c'est fait. */
+export async function reinstaller(emplacement: number): Promise<boolean> {
+  if (jeu.occupe) return false;
+  jeu.occupe = true;
+  try {
+    recevoir(await api.reinstaller({ emplacement }));
+    return true;
+  } catch (erreur) {
+    const refus: Record<string, string> = textes.jeu.refus;
+    const code = erreur instanceof ErreurApi ? erreur.code : '';
+    annoncer({ genre: 'erreur', texte: refus[code] ?? texteErreur(erreur) });
+    return false;
+  } finally {
+    jeu.occupe = false;
+  }
+}
+
 /** Le panneau admin (D830) : une commande, puis la base relue. Rend vrai si elle est passée. */
 export async function commanderAdmin(demande: DemandeAdmin, message: string): Promise<boolean> {
   if (jeu.occupe) return false;

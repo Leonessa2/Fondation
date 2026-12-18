@@ -51,6 +51,7 @@
   import Espace from './jeu/Espace.svelte';
   import Galaxie from './jeu/Galaxie.svelte';
   import PremiersPas from './jeu/PremiersPas.svelte';
+  import Reinstaller from './jeu/Reinstaller.svelte';
   import Radio from './jeu/Radio.svelte';
   import Rail from './jeu/Rail.svelte';
   import Replay from './jeu/Replay.svelte';
@@ -321,6 +322,9 @@
       {/if}
       <button class="btn plein" onclick={quitter} disabled={sortie}>{t.quitter}</button>
     </div>
+  {:else if jeu.vue.etat.detruite_le != null && lieu.vue !== 'admin'}
+    <!-- D1188 : la colonie détruite attend que son colon choisisse où la réinstaller. -->
+    <Reinstaller {quitter} {sortie} />
   {:else}
     {@const vue = jeu.vue}
     <BarreHaut {moi} {vue} {lieu} {quitter} />

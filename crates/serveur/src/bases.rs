@@ -551,16 +551,8 @@ pub async fn lire(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json
             .fetch_optional(&etat.base)
             .await?;
     }
-    let (nom, planete, mut texte, decalage_s, vitesse, vitesse_depuis) =
+    let (nom, planete, texte, decalage_s, vitesse, vitesse_depuis) =
         ligne.ok_or(ErreurApi::Interne)?;
-    // D1180 : sa base détruite pendant son absence, le colon la réinstalle en revenant.
-    if lire_etat(&texte)?.detruite_le.is_some() {
-        let mut transaction = etat.base.begin().await?;
-        let moi = ma_base(&mut transaction, connecte.compte_id).await?;
-        enregistrer(&mut transaction, moi.id, &moi.etat).await?;
-        transaction.commit().await?;
-        texte = ecrire_etat(&moi.etat)?;
-    }
     let horloge = Horloge {
         decalage_s,
         vitesse,
@@ -1652,9 +1644,8 @@ pub(crate) async fn ma_base(
     // D1101 : ce que ses tickets de PredaMillion ont gagné.
     crate::loterie::payer(&mut *connexion, id, &mut etat, instant).await?;
     moteur::temps::avancer_avec(etat.donnees(), &mut etat, instant);
-    // D1180 : détruite pendant son absence, sa base est réinstallée ; et sa dernière action est notée (au bout de 7 jours
-    // sans rien faire, elle est abandonnée).
-    crate::abandon::reinstaller_si_detruite(&mut *connexion, &planete, &mut etat, instant).await?;
+    // D1180 : sa dernière action est notée (au bout de 7 jours sans rien faire, elle est abandonnée). D1188 : détruite
+    // pendant son absence, elle attend que le colon choisisse où la réinstaller (`POST /api/abandonnee/reinstaller`).
     etat.vu_le = instant;
     // D990 : les hauts faits automatiques (Blabla, Anniversaire, Nocturne, Vintage, Général), à chaque écriture.
     let (messages, anciennete_j): (i32, f64) = sqlx::query_as(

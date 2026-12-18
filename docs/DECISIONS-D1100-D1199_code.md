@@ -776,3 +776,13 @@ Réponses de Jonathan du 17/12.
 - **Tests** : `la_table_des_butins_tient`, `le_tirage_suit_les_chances_et_le_niveau`, `le_constructeur_fait_les_moules` (refus hors Worker).
 - **Simulateur** : Acharné 90 · 61 623 TX (49 380 avant), Régulier 83 · 13 784 (niveau 78 · 8 227 avant). Les objets trouvés changent tout le parcours (une seule ligne essayée seule fait tantôt mieux, tantôt moins bien) ; la table entière le fait avancer, comme voulu.
 - PROVISOIRE (Q-K284) : toute la table.
+
+**D1188 · 18/12/2026 · La colonie détruite se réinstalle où son colon choisit ; ses débris se pillent** (Jonathan, 18/12, Q-K280 : « à l'emplacement que le colon choisit ; oui, elle repart neuve. Ceux qui la détruisent peuvent piller des débris de métal, cuivre, etc. »). Remplace la réinstallation automatique de D1180.
+- **Le retour du colon** : sa colonie détruite (`detruite_le`) attend. Le jeu lui montre un écran qui liste les emplacements libres de la planète, groupés par Métropole de rattachement, avec leur rang et leurs deux gisements (`GET /api/abandonnee/emplacements`).
+  - Il en choisit un (`POST /api/abandonnee/reinstaller`), et sa colonie y repart réparée, avec tout ce qu'elle avait, sauf le pillage.
+  - Un emplacement pris entre-temps est refusé (`emplacement_pris`) et la liste est relue. Les bases de la planète sont verrouillées pendant le choix.
+  - D'ici là, la base ne joue aucune action (refus `colonie_detruite`).
+- **Les débris** : celui qui la détruit pille en plus 10 kg de débris de fer et 4 kg de débris de cuivre par niveau de la base (`[peuplement] debris_par_niveau`). Ils vont dans la place qui reste en soute. Le journal le dit.
+- **Wiki** (Colonies abandonnées) et textes à jour.
+- **Tests** : `une_base_detruite_attend_et_laisse_ses_debris` (moteur) ; parcours `une_colonie_abandonnee_s_attaque_et_se_reinstalle` (débris pillés, action refusée, liste, place prise refusée, réinstallation à la dernière place).
+- L'écran de choix est une liste simple, dans le style de l'écran de fin. PROVISOIRE (Q-K285) : une maquette, ou un choix sur la carte de la planète, et les quantités de débris.

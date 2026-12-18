@@ -1,18 +1,22 @@
 //! D1180 : les colonies abandonnées (`moteur::abandon`). Un colon attaque une colonie abandonnée de sa planète avec une
 //! flotte armée arrêtée dessus : le combat des raids, sans train ni forces de sécurité ; à 0 %, elle est détruite,
-//! pillée et retirée de la planète. Son colon la réinstalle à son retour, sur le premier emplacement libre.
+//! pillée (et ses débris, D1188) et retirée de la planète. Son colon la réinstalle à son retour, à l'emplacement libre
+//! qu'il choisit (D1188).
 
 use std::time::Duration;
 
 use axum::extract::State;
 use axum::Json;
 use moteur::donnees::donnees_de;
-use moteur::etat::EtatBase;
-use serde::Deserialize;
+
+use moteur::donnees::Point;
+use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 use uuid::Uuid;
 
-use crate::bases::{enregistrer, lire_etat, maintenant_ms, temps_reglable, Horloge, ReponseBase};
+use crate::bases::{
+    enregistrer, lire_etat, ma_base, maintenant_ms, temps_reglable, Horloge, ReponseBase,
+};
 use crate::comptes::Connecte;
 use crate::erreurs::{ErreurApi, Resultat};
 use crate::etat::Etat;
@@ -25,8 +29,8 @@ pub struct DemandeAbandonnee {
     pub flotte: usize,
 }
 
-/// Le premier emplacement libre de la planète (D292), lu dans la transaction.
-async fn emplacement_libre(c: &mut sqlx::PgConnection, planete: &str) -> Resultat<u32> {
+/// Les emplacements libres de la planète (D292), lus dans la transaction.
+async fn libres(c: &mut sqlx::PgConnection, planete: &str) -> Resultat<Vec<u32>> {
     let pris: Vec<i64> = sqlx::query_scalar(
         "select coalesce((etat->>'emplacement')::bigint, 0) from bases where planete = $1",
     )
@@ -38,23 +42,93 @@ async fn emplacement_libre(c: &mut sqlx::PgConnection, planete: &str) -> Resulta
         .filter_map(|l| u32::try_from(l).ok())
         .collect();
     Ok(donnees_de(planete)
-        .premier_emplacement_libre(&pris)
-        .unwrap_or(0))
+        .carte
+        .emplacements
+        .iter()
+        .map(|e| e.lieu)
+        .filter(|l| !pris.contains(l))
+        .collect())
 }
 
-/// D1180 : la base détruite pendant l'absence de son colon est réinstallée, sur le premier emplacement libre.
-pub(crate) async fn reinstaller_si_detruite(
-    c: &mut sqlx::PgConnection,
-    planete: &str,
-    etat: &mut EtatBase,
-    instant: i64,
-) -> Resultat<bool> {
-    if etat.detruite_le.is_none() {
-        return Ok(false);
+/// D1188 : un emplacement libre où réinstaller sa colonie.
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct EmplacementLibre {
+    pub lieu: u32,
+    /// Son rang d'installation (D292).
+    pub ordre: u32,
+    pub point: Point,
+    /// La Métropole de rattachement (1 à 3).
+    pub metropole: u8,
+    /// Ses deux gisements (roches), celui de volume puis le rare.
+    pub gisements: Vec<String>,
+}
+
+/// `GET /api/abandonnee/emplacements` — D1188 (Jonathan, 18/12, Q-K280 : « à l'emplacement que le colon choisit ») : les
+/// emplacements libres de sa planète, pour y réinstaller sa colonie détruite.
+pub async fn emplacements(
+    State(etat): State<Etat>,
+    connecte: Connecte,
+) -> Resultat<Json<Vec<EmplacementLibre>>> {
+    let planete: String = sqlx::query_scalar("select planete from bases where compte_id = $1")
+        .bind(connecte.compte_id)
+        .fetch_optional(&etat.base)
+        .await?
+        .ok_or(ErreurApi::Introuvable)?;
+    let mut connexion = etat.base.acquire().await?;
+    let libres = libres(&mut connexion, &planete).await?;
+    let d = donnees_de(&planete);
+    let mut liste: Vec<EmplacementLibre> = d
+        .carte
+        .emplacements
+        .iter()
+        .filter(|e| libres.contains(&e.lieu))
+        .map(|e| EmplacementLibre {
+            lieu: e.lieu,
+            ordre: e.ordre,
+            point: e.point,
+            metropole: e.metropole,
+            gisements: d.gisements_de(e.lieu),
+        })
+        .collect();
+    liste.sort_by_key(|e| e.ordre);
+    Ok(Json(liste))
+}
+
+/// Ce que le colon demande : réinstaller sa colonie détruite à l'emplacement `emplacement`.
+#[derive(Deserialize, TS)]
+#[ts(export)]
+pub struct DemandeReinstallation {
+    pub emplacement: u32,
+}
+
+/// `POST /api/abandonnee/reinstaller` — D1188 : réinstaller sa colonie détruite à l'emplacement libre qu'il choisit ; elle
+/// repart réparée, avec tout ce qu'elle avait sauf ce qui a été pillé.
+pub async fn reinstaller(
+    State(etat): State<Etat>,
+    connecte: Connecte,
+    Json(demande): Json<DemandeReinstallation>,
+) -> Resultat<Json<ReponseBase>> {
+    let mut transaction = etat.base.begin().await?;
+    let mut moi = ma_base(&mut transaction, connecte.compte_id).await?;
+    if moi.etat.detruite_le.is_none() {
+        return Err(ErreurApi::Regle("pas_detruite".into()));
     }
-    let emplacement = emplacement_libre(&mut *c, planete).await?;
-    moteur::abandon::reinstaller(etat, emplacement, instant);
-    Ok(true)
+    // Les bases de la planète, verrouillées : deux colons ne prennent pas la même place.
+    sqlx::query("select 1 from bases where planete = $1 for update")
+        .bind(&moi.planete)
+        .execute(&mut *transaction)
+        .await?;
+    if !libres(&mut transaction, &moi.planete)
+        .await?
+        .contains(&demande.emplacement)
+    {
+        return Err(ErreurApi::Regle("emplacement_pris".into()));
+    }
+    moteur::abandon::reinstaller(&mut moi.etat, demande.emplacement, moi.instant);
+    enregistrer(&mut transaction, moi.id, &moi.etat).await?;
+    transaction.commit().await?;
+    Ok(moi.reponse(&etat, &connecte))
 }
 
 /// `POST /api/abandonnee/attaquer` — attaquer une colonie abandonnée de sa planète.
@@ -132,7 +206,14 @@ pub async fn attaquer(
         issue.cible = cible.2.clone();
     }
     moteur::raids::subir(d, &mut colonie, &combat);
-    moteur::abandon::mener(d, &mut base, demande.flotte, &combat, &cible.2);
+    moteur::abandon::mener(
+        d,
+        &mut base,
+        demande.flotte,
+        &combat,
+        &cible.2,
+        colonie.niveau_base(),
+    );
     let tombee = combat
         .raid
         .as_ref()
