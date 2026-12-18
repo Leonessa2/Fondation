@@ -64,4 +64,8 @@ colis?: ColisAbord,
 /**
  * D981 : la station de la flotte est déployée (elle sert, mais ne bouge pas).
  */
-deployee: boolean, };
+deployee: boolean, 
+/**
+ * D1170 : ses Réparateurs travaillent au Chantier de cette structure d'État (elle ne bouge pas).
+ */
+chantier?: string, };

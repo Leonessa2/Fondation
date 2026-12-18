@@ -10,6 +10,7 @@ import type { Coup } from "./Coup";
 import type { Couvee } from "./Couvee";
 import type { Don } from "./Don";
 import type { DonInfra } from "./DonInfra";
+import type { Engagement } from "./Engagement";
 import type { Equipier } from "./Equipier";
 import type { EtatBastion } from "./EtatBastion";
 import type { EtatBatiment } from "./EtatBatiment";
@@ -287,6 +288,15 @@ infras_pct: { [key in string]: number },
  * D1166 : ses dons de plaques aux infrastructures, que le serveur inscrit après l'action.
  */
 dons_infra?: Array<DonInfra>, 
+/**
+ * D1170 : l'état (en %) des structures d'État de sa planète (`bastion:3`, `superviseur:2`, `infra:<id>`…) ; le
+ * serveur l'écrit avant une action de réparation.
+ */
+chantiers_pct?: { [key in string]: number }, 
+/**
+ * D1170 : ses flottes mises au Chantier d'une structure, ou rappelées, que le serveur traite après l'action.
+ */
+engagements_chantier?: Array<Engagement>, rappels_chantier?: Array<number>, 
 /**
  * Les commandes déjà annoncées remplies à 80 % au Canal Radio (D289).
  */

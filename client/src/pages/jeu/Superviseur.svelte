@@ -4,6 +4,7 @@
   // transit (les lots qu'il relaie), la Douane (les frais d'acheminement qu'il prélève), le Radar, le Globe et
   // l'Émetteur contre les vers (D828).
   import { api } from '../../lib/api';
+  import ReparerAvecFlotte from './ReparerAvecFlotte.svelte';
   import {
     DOUANE,
     effetEtat,
@@ -229,6 +230,7 @@
           <div class="apports">
             <span>{c.role}</span>
             <span class="pouvoir">{c.pouvoir}</span>
+            {#if c.id === 'chantier'}<ReparerAvecFlotte {vue} cible={`superviseur:${numero}`} {point} abimee={pct < 99.95} />{/if}
           </div>
           <div class="stock">
             {#if c.id === GARE}
@@ -249,6 +251,9 @@
               <div class="gros"><b>{nombre(taxes)}</b> <span>{t.tx_24h}</span></div>
             {:else if c.id === GLOBE}
               {@render jauge(t.etat, `${Math.round(pct)} %`, pct, couleurEtat)}
+            {:else if c.id === 'chantier'}
+              <!-- D1167 : les plaques que ses robots ont à poser (celles de sa gare). -->
+              <div class="gros"><b>{nombre(chantier?.plaques ?? 0)}</b> <span>{textes.jeu.chantier_etat.plaques_court}</span></div>
             {:else if c.id === RADAR}
               {@render jauge(t.reperage, `${nombre(chanceReperage(niveauRadar(regionRadar)), 1)} %`, chanceReperage(niveauRadar(regionRadar)), '#43d1ff')}
             {:else}

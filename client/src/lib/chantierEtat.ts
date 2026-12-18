@@ -31,6 +31,8 @@ export function textesFlottes(c: ChantierVu, t: number): string[] {
   return (c.reparateurs ?? []).map((f) => {
     const n = f.vaisseaux;
     const q = nombre(f.plaques);
+    // D1170 : la flotte d'un colon (déjà sur place, elle ne rentre pas à la Capitale).
+    if (f.colon) return `${remplir(tc.colon_nom, { nom: f.colon.nom })} : ${remplir(tc.flotte_travail, { n, q, v: nombre(n * r.robots_par_vaisseau * c.robot_pct_h, 2) })}`;
     if (f.repart_le !== null) return remplir(tc.flotte_retour, { n });
     if (f.arrive_le > t) return remplir(tc.flotte_route, { n, q, temps: dureeJeuReel(f.arrive_le - t) });
     return remplir(tc.flotte_travail, { n, q, v: nombre(n * r.robots_par_vaisseau * c.robot_pct_h, 2) });

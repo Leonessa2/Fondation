@@ -27,4 +27,8 @@ robots_par_vaisseau: number,
 /**
  * Et brûle tant de carburant par heure de travail.
  */
-carburant_kg_h: number, };
+carburant_kg_h: number, 
+/**
+ * D1170 : la flotte d'un colon garde pour rentrer tant de fois le carburant de la ligne droite jusqu'à sa base.
+ */
+marge_retour: number, };

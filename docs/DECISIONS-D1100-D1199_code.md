@@ -473,3 +473,21 @@ Suite de D1167 et D1168. Jonathan (17/12) : « l'État peut composer une flotte 
   - moteur : la Capitale envoie ses Réparateurs aux plus abîmées ; une flotte répare un Superviseur plus vite que ses robots seuls, puis rentre ; une structure prise renvoie ses Réparateurs ; les Réparateurs d'un bastion posent les plaques de leur soute ;
   - parcours : `la_capitale_envoie_ses_reparateurs`.
 - Pas encore : les flottes de l'État ne sont pas dessinées sur la carte.
+
+## D1170 · 18/12/2026 · Les colons mettent leurs Réparateurs au Chantier des structures d'État
+Fin de la demande du 17/12 (D1167 à D1170). Jonathan : « les joueurs peuvent aider à réparer en envoyant une flotte de vaisseaux réparateurs pour agir comme des robots ouvriers, mais il faut aussi avoir des plaques en soute pour réparer (elles se consomment, et le carburant aussi) ».
+- **Le geste** : l'action `reparer_structure { flotte, cible }`, pour une flotte arrêtée sur une structure d'État abîmée (bastion debout, Superviseur, Métropole, Capitale, infrastructure). La flotte doit avoir au moins un Réparateur (sinon le nouveau refus `reparateur_requis`), des plaques et du carburant en soute. Le serveur donne l'état des structures avant l'action (`EtatBase.chantiers_pct`).
+- **Ce qui passe au Chantier** : toutes les plaques de sa soute, et son carburant moins celui qu'il lui faut pour rentrer à la base. Cette réserve vaut `marge_retour` = 1,5 fois la ligne droite (`capitale.toml [ateliers_capitale.reparateurs]`, PROVISOIRE, Q-K264).
+- **Sur place** : la flotte devient une `FlotteReparatrice` de la planète, avec son colon (compte, base, nom, rang de la flotte, objet carburant). Elle est arrivée tout de suite et travaille comme celles de l'État (D1169) : chaque Réparateur vaut un robot ouvrier, pose les plaques et brûle 2 kg de carburant par heure. Elle ne rentre pas à la Capitale et ne bloque pas l'envoi d'une flotte de l'État.
+- **La flotte bloquée** : `Flotte.chantier` la retient, et `depart_possible` refuse de la faire partir (`flotte_occupee`). Elle reste jusqu'à la fin du travail (structure réparée, soute vide, plus de carburant ou structure prise) ou jusqu'à ce que le colon la rappelle (`quitter_chantier { flotte }`). Ce qui reste dans sa soute lui revient alors, au passage suivant de sa base ou tout de suite s'il la rappelle.
+- **Le registre de l'État** : au départ, la cause « chargement » de `colon:<base>` vers `flotte_colon:<id>` ; les plaques posées et le carburant brûlé, comme pour l'État ; au retour, la cause « déchargement » vers le colon. `/api/chantiers-etat` montre ces flottes avec le nom de la base, sans le compte ni l'identifiant de la base.
+- **Le don de plaques** d'un colon à une infrastructure (D1166) reste.
+- **Client** :
+  - un bloc « Tes Réparateurs » (`ReparerAvecFlotte.svelte`) dans le Chantier du Superviseur, du bastion, de la Métropole, de l'infrastructure et de la Capitale : les flottes arrêtées sur place avec leurs plaques et le bouton « Mettre au Chantier », celles au travail avec « Rappeler », sinon le mode d'emploi ;
+  - la carte de la flotte dit « Au Chantier de… » ;
+  - le texte du Chantier nomme les flottes des colons ;
+  - le Wiki est à jour.
+- **Le simulateur** ne joue aucun geste du front ni des structures d'État : il n'y a rien à lui apprendre.
+- **Tests** :
+  - moteur : un colon met sa flotte au Chantier puis la rappelle (refus, réserve du retour, flotte bloquée, restitution) ; la flotte d'un colon ne rentre pas à la Capitale et ne bloque pas une flotte de l'État ;
+  - parcours : `un_colon_met_ses_reparateurs_au_chantier`.

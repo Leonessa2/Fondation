@@ -2,18 +2,17 @@
 
 > Page de travail de la conversation Code (Claude Code), **8 Ko au plus** (règle 8 de `ORGANISATION.md`) : l'état, la prochaine étape, l'atelier et les pièges. Les décisions faites sont dans les fichiers `DECISIONS-…_code.md` et dans git ; l'ancien journal (D963 à D1166) est dans `_corbeille/REPRISE-CODE-journal-1712.md`.
 
-## État (17/12/2026)
+## État (18/12/2026)
 - **Économie de l'État (`PLAN-ECONOMIE-TERRAN.md`) : lots T0 à T8 codés** (D1154 à D1166). La Capitale a deux onglets, Services et Composants (ses bâtiments comme une colonie, en lecture seule) ; registre de l'État dans /admin et pour la ligue Logistic ; trains d'État vus dans le champ de détection ; infrastructures abîmées par les flottes, les hordes et les événements, réparées seules très lentement, par les plaques de la Capitale et par les dons des colons.
-- Tout est sur `main` (test) jusqu’à D1166 (poussé le 17/12).
-- Numéros : prochaine décision **D1170** (fin de `DECISIONS-D1100-D1199_code.md`, plage D1100–D1199 donnée à Code), prochaine question **Q-K264** (fin de `QUESTIONS-code.md`, plus une ligne dans `QUESTIONS-EN-ATTENTE-code.md` § 1). Toujours vérifier par grep juste avant d'écrire.
-- Questions ouvertes : `QUESTIONS-EN-ATTENTE-code.md` (les dernières : Q-K258 nombre de colons pour tenir le front, Q-K259 portée de vue d'une base, Q-K260 réparation des infrastructures).
+- Sur `main` (test) jusqu’à D1166 (poussé le 17/12) ; D1167 à D1170 commités en local, pas encore poussés.
+- Numéros : prochaine décision **D1171** (fin de `DECISIONS-D1100-D1199_code.md`, plage D1100–D1199 donnée à Code), prochaine question **Q-K265** (fin de `QUESTIONS-code.md`, plus une ligne dans `QUESTIONS-EN-ATTENTE-code.md` § 1). Toujours vérifier par grep juste avant d'écrire.
+- Questions ouvertes : `QUESTIONS-EN-ATTENTE-code.md` (les dernières : Q-K258 nombre de colons pour tenir le front, Q-K259 portée de vue d'une base, Q-K260 réparation des infrastructures, Q-K261 à Q-K264 Chantiers et Réparateurs).
 
-## En cours : la réparation des structures d'État (D1167 à D1170, demande de Jonathan du 17/12)
+## Fait : la réparation des structures d'État (D1167 à D1170, demande de Jonathan du 17/12)
 - **D1167 codé** : seule en 24 h, Chantier à robots ouvriers qui posent les plaques (2 robots chacune en attendant).
 - **D1168 codé** : le Constructeur de la Capitale fabrique les robots ouvriers ; lots des bastions et installation directe ailleurs (au plus 6 par Chantier).
 - **D1169 codé** : la Capitale compose des flottes de Réparateurs (plaques et carburant en soute) vers ses structures sous 80 %, qui travaillent comme des robots puis rentrent.
-- **D1170** : les flottes de Réparateurs des joueurs (plaques en soute consommées, carburant aussi) ; remplace le don de plaques de D1166.
-  - Plan prévu (rien de codé) : `Flotte.chantier: Option<String>` (bloque `depart_possible`, Refus::FlotteOccupee) ; actions `ReparerStructure { flotte, cible }` et `QuitterChantier { flotte }` ; le serveur écrit `base.chantiers_pct` avant l'action (comme `infras_pct`, D1166) ; la flotte doit être arrêtée sur la structure (`reparateurs_etat::point_cible`), avoir des Réparateurs, des plaques et du carburant ; ses plaques et son carburant (moins celui du retour à `etat.position(d)`) passent dans une `FlotteReparatrice` avec `joueur` (clé `compte_id`, lieu `flotte_colon:<id>`), arrivée tout de suite, sans retour ; `rentrer`/`composer` ignorent les flottes des joueurs ; à la fin, `front::synchroniser` rend le reste à la soute du joueur et débloque la flotte. Nouveau refus `ReparateurRequis`. Interface : un bloc « Réparer avec ma flotte » dans le Chantier de chaque page de structure. Le simulateur ne joue pas les gestes du front : rien à lui apprendre.
+- **D1170 codé** : un colon met au Chantier une flotte de Réparateurs arrêtée sur place (plaques et carburant de sa soute, il garde celui du retour) ; il peut la rappeler. Le don de D1166 reste.
 
 ## Ensuite : le lot R (réponses de Jonathan du 17/12, détail à la fin de `QUESTIONS-reglees.md`)
 Rien n'est encore codé ; l'équilibrage est à Code (Q-K208, Q-K223, Q-K224, Q-K232, Q-K233).

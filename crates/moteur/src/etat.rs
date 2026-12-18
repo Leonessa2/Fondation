@@ -343,6 +343,15 @@ pub struct EtatBase {
     /// D1166 : ses dons de plaques aux infrastructures, que le serveur inscrit après l'action.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dons_infra: Vec<crate::infrastructures::DonInfra>,
+    /// D1170 : l'état (en %) des structures d'État de sa planète (`bastion:3`, `superviseur:2`, `infra:<id>`…) ; le
+    /// serveur l'écrit avant une action de réparation.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub chantiers_pct: BTreeMap<String, f64>,
+    /// D1170 : ses flottes mises au Chantier d'une structure, ou rappelées, que le serveur traite après l'action.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub engagements_chantier: Vec<crate::reparateurs_etat::Engagement>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rappels_chantier: Vec<usize>,
     /// Les commandes déjà annoncées remplies à 80 % au Canal Radio (D289).
     #[serde(default)]
     pub commandes_annoncees: Vec<String>,
@@ -946,6 +955,9 @@ impl EtatBase {
             besoins_capitale: Vec::new(),
             infras_pct: BTreeMap::new(),
             dons_infra: Vec::new(),
+            chantiers_pct: BTreeMap::new(),
+            engagements_chantier: Vec::new(),
+            rappels_chantier: Vec::new(),
             commandes_annoncees: Vec::new(),
             livraisons: Vec::new(),
             ventes_exotiques: Vec::new(),

@@ -53,7 +53,7 @@
   import Lien from '../../lib/Lien.svelte';
   import ImageObjet from './ImageObjet.svelte';
   import Repere from '../../lib/Repere.svelte';
-  import { nomCouvert, nomVille } from '../../lib/villes';
+  import { nomCouvert, nomStructure, nomVille } from '../../lib/villes';
   import { attente, montre, planeteVisee, pret, TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
@@ -359,6 +359,9 @@
         {:else if prise}
           {remplir(t.prise_maree, { lieu: nomLieu(vue, flotte.position) })}
           <b>{rebours(Math.max(0, prise.liberation - vue.maintenant))}</b>
+        {:else if flotte.chantier}
+          <!-- D1170 : ses Réparateurs travaillent au Chantier d'une structure d'État. -->
+          {remplir(textes.jeu.chantier_etat.colon_flotte, { lieu: nomStructure(flotte.chantier) })}
         {:else if flotte.deployee}
           <!-- D981 : la station déployée sert, mais ne bouge plus. -->
           {remplir(genreStation === 'radar' ? t.station_radar_deployee : t.station_marchande_deployee, { lieu: nomLieu(vue, flotte.position) })}

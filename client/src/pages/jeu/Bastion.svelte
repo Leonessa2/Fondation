@@ -32,6 +32,7 @@
     robotsBastion,
   } from '../../lib/front';
   import { texteChantier } from '../../lib/chantierEtat';
+  import ReparerAvecFlotte from './ReparerAvecFlotte.svelte';
   import type { FlotteReparatrice } from '../../types/FlotteReparatrice';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
@@ -259,6 +260,7 @@
             <span>{c.role}</span>
             {#if c.chantier}<span class="pouvoir">{pouvoir(c.chantier)}</span>{/if}
             {#each c.apports as a (a.texte)}<span class:ok={a.ok === true} class:wa={a.ok === false}>{a.texte}</span>{/each}
+            {#if c.id === 'chantier' && b.tombe_le == null}<ReparerAvecFlotte {vue} cible={`bastion:${numero}`} point={fiche?.point ?? null} abimee={b.etat_pct < 99.95} />{/if}
           </div>
           <div class="stock">
             {#if c.id === 'depot'}

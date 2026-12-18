@@ -20,6 +20,7 @@
   import ResumeStructure from './ResumeStructure.svelte';
   import { api } from '../../lib/api';
   import { texteChantier } from '../../lib/chantierEtat';
+  import ReparerAvecFlotte from './ReparerAvecFlotte.svelte';
   import type { ChantierEtat } from '../../types/ChantierEtat';
   import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
@@ -169,6 +170,7 @@
     <!-- D1167 : son Chantier, ses robots ouvriers et les plaques de la Capitale. -->
     {#if chantier}
       <p class="chantier-etat"><b>{textes.jeu.chantier_etat.nom}</b> · {remplir(textes.jeu.chantier_etat.robots, { n: chantier.robots })} · {texteChantier(chantier, chantier.etat_pct, 'capitale', vue.maintenant)}</p>
+      <ReparerAvecFlotte {vue} cible={`metropole:${ville.id}`} point={(jeu.catalogue!.carte.villes as Record<string, [number, number]>)[ville.id] ?? null} abimee={chantier.etat_pct < 99.95} />
     {/if}
     {#if restreint}
       <p class="restreint">

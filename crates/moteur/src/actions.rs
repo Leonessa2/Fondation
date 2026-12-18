@@ -711,6 +711,17 @@ pub enum Action {
         infra: String,
         plaques: f64,
     },
+    /// D1170 : mettre au Chantier d'une structure d'État abîmée (`bastion:3`, `superviseur:2`, `metropole:<ville>`,
+    /// `capitale`, `infra:<id>`) une flotte arrêtée sur place : ses Réparateurs y travaillent comme des robots ouvriers,
+    /// avec les plaques et le carburant de sa soute.
+    ReparerStructure {
+        flotte: usize,
+        cible: String,
+    },
+    /// D1170 : rappeler une flotte du Chantier ; ce qui reste dans sa soute lui revient.
+    QuitterChantier {
+        flotte: usize,
+    },
     /// Plusieurs actions d'un coup (« poser les 3 robots ») : toutes passent, ou aucune (D538).
     Lot {
         actions: Vec<Action>,
@@ -935,6 +946,8 @@ pub enum Refus {
     PilleurParti,
     /// D1124 : le test de la ligne n'est pas conforme : la pièce voulue n'arrive pas seule à la sortie (D342).
     LigneNonConforme,
+    /// D1170 : il faut un Réparateur dans la flotte.
+    ReparateurRequis,
 }
 
 impl Refus {
@@ -2182,6 +2195,10 @@ fn appliquer(
         }
         Action::LivrerCommandeDuJour => livrer_commande_du_jour(d, etat, maintenant),
         Action::LivrerBesoin { objet } => livrer_besoin(d, etat, objet, maintenant),
+        Action::ReparerStructure { flotte, cible } => {
+            crate::reparateurs_etat::engager(d, etat, *flotte, cible)
+        }
+        Action::QuitterChantier { flotte } => crate::reparateurs_etat::quitter(etat, *flotte),
         Action::DonnerPlaquesInfra { infra, plaques } => {
             crate::infrastructures::donner_plaques(d, etat, infra, *plaques, maintenant).map(|_| ())
         }

@@ -1375,6 +1375,11 @@
       du trajet et du travail ; sur place, chaque Réparateur travaille comme {c.capitale.ateliers_capitale.reparateurs.robots_par_vaisseau} robot ouvrier,
       pose les plaques de sa soute et brûle {nombre(c.capitale.ateliers_capitale.reparateurs.carburant_kg_h)} kg de carburant par heure. Elle repart quand
       la structure est réparée ou quand sa soute est vide, et rentre à la Capitale avec ce qui lui reste.
+      <b>Un colon peut aider</b> (D1170) : il arrête sur la structure une flotte avec des Réparateurs, des plaques et du carburant
+      en soute, et la met au Chantier depuis la page de la structure (« Mettre au Chantier »). Ses Réparateurs y travaillent comme
+      ceux de l'État : ses plaques se posent, son carburant brûle ; elle garde {nombre(c.capitale.ateliers_capitale.reparateurs.marge_retour)} fois
+      le carburant de la ligne droite jusqu'à sa base pour rentrer. Elle ne bouge plus jusqu'à la fin du travail (structure réparée,
+      soute vide, plus de carburant) ou jusqu'à ce qu'il la rappelle ; ce qui reste dans sa soute lui revient alors.
       Chaque page de structure montre son Chantier : ses robots, ses vitesses, ses plaques et le temps qu'il lui faut pour revenir à 100 %.
     </p>
     <p class="note">

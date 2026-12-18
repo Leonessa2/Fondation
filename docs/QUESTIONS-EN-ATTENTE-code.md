@@ -6,6 +6,7 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 
 ## 1. Front, unités et combat (travail en cours)
 
+- **Q-K264 · Les Réparateurs des colons (D1170).** Toute la soute au Chantier, 1,5 fois le carburant du retour gardé ; une prime ou du civisme pour le colon ? garder le don de plaques de D1166 ?
 - **Q-K263 · Les flottes de Réparateurs de l'État (D1169).** Chiffres provisoires ; 15 plaques en soute ne font que 0,5 point sur un bastion (93,75 le point) ; dessinées sur la carte, attaquables ?
 - **Q-K262 · Le Constructeur et ses robots (D1168).** 0,5 robot / h, réserve 4, 6 par Chantier, 2 par lot ; un robot peut-il être détruit ?
 - **Q-K261 · Le Chantier des structures d'État (D1167).** 24 h seule, 4,17 %/h par robot, 2 robots chacune ; plaques par point très différentes (bastion 93,75, Superviseur 2) ; combien de robots au plus ?

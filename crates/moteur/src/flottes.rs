@@ -633,6 +633,10 @@ pub struct Flotte {
     /// D981 : la station de la flotte est déployée (elle sert, mais ne bouge pas).
     #[serde(default)]
     pub deployee: bool,
+    /// D1170 : ses Réparateurs travaillent au Chantier de cette structure d'État (elle ne bouge pas).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub chantier: Option<String>,
 }
 
 /// Une flotte interceptée par les bots d'une autre planète (D599) : sa soute est perdue, elle est
@@ -752,6 +756,7 @@ impl Flotte {
             chasse: None,
             colis: None,
             deployee: false,
+            chantier: None,
         }
     }
 
@@ -969,6 +974,10 @@ impl Flotte {
         // D981 : une station déployée se replie d'abord.
         if self.deployee {
             return Err(Refus::StationDeployee);
+        }
+        // D1170 : au Chantier d'une structure d'État, elle le quitte d'abord.
+        if self.chantier.is_some() {
+            return Err(Refus::FlotteOccupee);
         }
         for v in &self.vaisseaux {
             v.fonctionne(d)?;

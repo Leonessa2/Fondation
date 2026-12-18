@@ -7268,6 +7268,118 @@ async fn la_capitale_envoie_ses_reparateurs(base: PgPool) {
         .any(|c| c["id"].as_str().is_some_and(|i| i.starts_with("bastion:"))));
 }
 
+/// D1170 : un colon met au Chantier d'un Superviseur abîmé sa flotte de Réparateurs, arrêtée sur place avec des plaques
+/// et du carburant ; la flotte apparaît dans le Chantier, le registre l'inscrit ; rappelée, ce qui reste lui revient.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_colon_met_ses_reparateurs_au_chantier(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_LIBRE};
+    use moteur::flottes::{Flotte, Vaisseau};
+    let banc = banc(base.clone());
+    let cookie = banc
+        .joueur_confirme("chantier@exemple.fr", "Chantier", MDP)
+        .await;
+    let lue = banc
+        .appel(Method::GET, "/api/base", None, Some(&cookie))
+        .await;
+    assert_eq!(lue.statut, StatusCode::OK);
+    let d = moteur::donnees::donnees();
+    let r = &d.capitale.ateliers_capitale.reparateurs;
+    let (id, texte): (uuid::Uuid, String) =
+        sqlx::query_as("select id, etat::text from bases limit 1")
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    sqlx::query(
+        "insert into sabotages (attaquant, flotte, planete, superviseur, arrivee, arrivee_le, degats, resolu) \
+         values ($1, 0, 'teide', 0, 0, now() - interval '1 minute', 50, true)",
+    )
+    .bind(id)
+    .execute(&base)
+    .await
+    .unwrap();
+    let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+    etat.tutoriel = TUTO_LIBRE;
+    let mut flotte =
+        Flotte::vide(moteur::reparateurs_etat::point_cible(d, "superviseur:0").unwrap());
+    flotte.vaisseaux.push(Vaisseau::d_usine(d, &r.vaisseau));
+    flotte.vaisseaux.push(Vaisseau::d_usine(d, &r.vaisseau));
+    flotte.soute.insert("plaque".into(), 20.0);
+    flotte.soute.insert("carburant".into(), 400.0);
+    etat.flottes.push(flotte);
+    let n = etat.flottes.len() - 1;
+    sqlx::query("update bases set etat = $2::jsonb where id = $1")
+        .bind(id)
+        .bind(serde_json::to_string(&etat).unwrap())
+        .execute(&base)
+        .await
+        .unwrap();
+    let geste = banc
+        .appel(
+            Method::POST,
+            "/api/base/action",
+            Some(json!({ "type": "reparer_structure", "flotte": n, "cible": "superviseur:0" })),
+            Some(&cookie),
+        )
+        .await;
+    assert_eq!(geste.statut, StatusCode::OK, "{}", geste.corps);
+    assert_eq!(
+        geste.corps["etat"]["flottes"][n]["chantier"],
+        "superviseur:0"
+    );
+    let chantiers = banc
+        .appel(
+            Method::GET,
+            "/api/chantiers-etat/teide",
+            None,
+            Some(&cookie),
+        )
+        .await
+        .corps;
+    let sup = chantiers
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["id"] == "superviseur:0")
+        .unwrap()
+        .clone();
+    let colons: Vec<&serde_json::Value> = sup["reparateurs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|f| f["colon"].is_object())
+        .collect();
+    assert_eq!(colons.len(), 1, "{sup}");
+    assert_eq!(colons[0]["colon"]["nom"], "Avant-poste de Chantier");
+    // Son compte ne se montre pas.
+    assert_eq!(colons[0]["colon"]["compte"], "");
+    let chargees: i64 = sqlx::query_scalar(
+        "select count(*) from etat_registre where cause = 'chargement' and vers like 'flotte_colon:%'",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert_eq!(chargees, 2);
+    // Rappelée : elle peut repartir, ses plaques lui reviennent.
+    let rappel = banc
+        .appel(
+            Method::POST,
+            "/api/base/action",
+            Some(json!({ "type": "quitter_chantier", "flotte": n })),
+            Some(&cookie),
+        )
+        .await;
+    assert_eq!(rappel.statut, StatusCode::OK, "{}", rappel.corps);
+    let f = &rappel.corps["etat"]["flottes"][n];
+    assert!(f["chantier"].is_null());
+    assert!(f["soute"]["plaque"].as_f64().unwrap() > 19.0, "{f}");
+    let etat: String =
+        sqlx::query_scalar("select etat::text from etat_trains where planete = 'teide'")
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    assert!(!etat.contains("\"colon\""), "{etat}");
+}
+
 /// D1161 (lot T7) : un besoin du jour de la Capitale se livre comme une commande ; le colon touche la prime du Trésor
 /// (débité) ; ce qu'il livre entre dans le stock de la Capitale, inscrit au registre ; il est ensuite remporté.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]

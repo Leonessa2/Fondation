@@ -983,6 +983,10 @@ pub(crate) async fn synchroniser(
             };
             moteur::reparateurs_etat::travailler(d, f, posees, instant, pct, &mut bilan);
         }
+        // D1170 : ses flottes revenues du Chantier lui rendent ce qui reste dans leur soute.
+        bilan.registre.extend(crate::chantiers_etat::rendre(
+            &mut res, compte_id, base, instant,
+        ));
         crate::trains_etat::inscrire(&mut *connexion, planete, &bilan.registre).await?;
         crate::trains_etat::ecrire(&mut *connexion, planete, &res).await?;
     }

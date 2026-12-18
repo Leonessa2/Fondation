@@ -37,6 +37,155 @@ pub struct ChantierEtat {
     pub reparateurs: Vec<moteur::reparateurs_etat::FlotteReparatrice>,
 }
 
+/// D1170 : l'état (en %) de chaque structure d'État de la planète, pour une action de réparation : Superviseurs,
+/// Métropoles, Capitale, infrastructures (`infra:<id>`) et bastions debout (`bastion:3`).
+pub(crate) async fn etats(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    t: i64,
+) -> Resultat<std::collections::BTreeMap<String, f64>> {
+    let d = donnees_de(planete);
+    let mut liste = std::collections::BTreeMap::new();
+    let etats = crate::superviseurs::etats(&mut *connexion, planete, t).await?;
+    for (rang, (id, _)) in moteur::superviseurs::structures(d).into_iter().enumerate() {
+        liste.insert(id, etats.get(rang).map_or(100.0, |e| e.pct));
+    }
+    for (id, pct) in crate::infrastructures::etats(&mut *connexion, planete, t).await? {
+        liste.insert(moteur::infrastructures::cible(&id), pct);
+    }
+    let bastions: Vec<(i32, f64)> = sqlx::query_as(
+        "select bastion, etat_pct from bastions where planete = $1 and tombe_le is null",
+    )
+    .bind(planete)
+    .fetch_all(&mut *connexion)
+    .await?;
+    for (k, pct) in bastions {
+        liste.insert(format!("bastion:{k}"), pct);
+    }
+    Ok(liste)
+}
+
+/// D1170 : les flottes mises au Chantier par le colon (après son action) : ajoutées aux flottes de Réparateurs de la
+/// planète ; celles qu'il rappelle s'arrêtent, et ce qui reste dans leur soute lui revient.
+pub(crate) async fn engager(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    (compte, base_id, nom): (uuid::Uuid, uuid::Uuid, &str),
+    base: &mut moteur::etat::EtatBase,
+    instant: i64,
+) -> Resultat<()> {
+    let engagements = std::mem::take(&mut base.engagements_chantier);
+    let rappels = std::mem::take(&mut base.rappels_chantier);
+    if engagements.is_empty() && rappels.is_empty() {
+        return Ok(());
+    }
+    let d = donnees_de(planete);
+    let mut res = crate::trains_etat::lire(&mut *connexion, planete, instant, true).await?;
+    let colon = moteur::registre::colon(&base_id.to_string());
+    let mut lignes = Vec::new();
+    let ligne =
+        |objet: &str, q: f64, de: String, vers: String, cause| moteur::trains_etat::Inscription {
+            instant,
+            mouvement: moteur::registre::Mouvement::new(objet, q, de, vers, cause),
+        };
+    for e in engagements {
+        res.prochain_id += 1;
+        let f = moteur::reparateurs_etat::FlotteReparatrice {
+            id: res.prochain_id,
+            cible: e.cible.clone(),
+            vaisseaux: e.vaisseaux,
+            plaques: e.plaques,
+            carburant_kg: e.carburant_kg,
+            part_le: instant,
+            arrive_le: instant,
+            travail_le: instant,
+            repart_le: None,
+            rentre_le: None,
+            posees: 0.0,
+            colon: Some(moteur::reparateurs_etat::ColonReparateur {
+                compte: compte.to_string(),
+                base: base_id.to_string(),
+                nom: nom.to_string(),
+                flotte: e.flotte,
+                carburant: e.carburant.clone(),
+            }),
+        };
+        for (objet, q) in [
+            ("plaque", e.plaques),
+            (e.carburant.as_str(), e.carburant_kg),
+        ] {
+            if q > 1e-9 {
+                lignes.push(ligne(
+                    objet,
+                    q,
+                    colon.clone(),
+                    f.lieu(),
+                    moteur::registre::Cause::Chargement,
+                ));
+            }
+        }
+        res.reparateurs.push(f);
+    }
+    for n in rappels {
+        let mien = |f: &moteur::reparateurs_etat::FlotteReparatrice| {
+            f.colon
+                .as_ref()
+                .is_some_and(|c| c.compte == compte.to_string() && c.flotte == n)
+        };
+        let mut bilan = moteur::trains_etat::Bilan::default();
+        for f in res.reparateurs.iter_mut().filter(|f| mien(f)) {
+            moteur::reparateurs_etat::rappeler(d, f, instant, &mut bilan);
+        }
+        lignes.extend(bilan.registre);
+    }
+    lignes.extend(rendre(&mut res, compte, base, instant));
+    crate::trains_etat::inscrire(&mut *connexion, planete, &lignes).await?;
+    crate::trains_etat::ecrire(&mut *connexion, planete, &res).await?;
+    Ok(())
+}
+
+/// D1170 : les flottes du colon revenues du Chantier (réparation finie, soute vide, rappelées) : ce qui reste dans leur
+/// soute lui revient, elles peuvent repartir.
+pub(crate) fn rendre(
+    res: &mut moteur::trains_etat::ReseauEtat,
+    compte: uuid::Uuid,
+    base: &mut moteur::etat::EtatBase,
+    instant: i64,
+) -> Vec<moteur::trains_etat::Inscription> {
+    let (finies, restent): (Vec<_>, Vec<_>) = std::mem::take(&mut res.reparateurs)
+        .into_iter()
+        .partition(|f| {
+            f.repart_le.is_some()
+                && f.colon
+                    .as_ref()
+                    .is_some_and(|c| c.compte == compte.to_string())
+        });
+    res.reparateurs = restent;
+    let mut lignes = Vec::new();
+    for f in finies {
+        moteur::reparateurs_etat::restituer(base, &f);
+        let (carburant, colon) = f.colon.as_ref().map_or_else(
+            || ("carburant".to_string(), String::new()),
+            |c| (c.carburant.clone(), moteur::registre::colon(&c.base)),
+        );
+        for (objet, q) in [("plaque", f.plaques), (carburant.as_str(), f.carburant_kg)] {
+            if q > 1e-9 {
+                lignes.push(moteur::trains_etat::Inscription {
+                    instant,
+                    mouvement: moteur::registre::Mouvement::new(
+                        objet,
+                        q,
+                        f.lieu(),
+                        colon.clone(),
+                        moteur::registre::Cause::Dechargement,
+                    ),
+                });
+            }
+        }
+    }
+    lignes
+}
+
 /// `GET /api/chantiers-etat/{planete}` — le Chantier de chaque structure d'État de la planète.
 pub async fn chantiers(
     State(etat): State<Etat>,
@@ -61,11 +210,19 @@ pub async fn chantiers(
             .unwrap_or(0.0)
     };
     let c = &d.front.chantier;
+    // D1170 : le compte et la base d'un colon ne se montrent pas.
     let flottes = |id: &str| -> Vec<moteur::reparateurs_etat::FlotteReparatrice> {
         res.reparateurs
             .iter()
             .filter(|f| f.cible == id)
             .cloned()
+            .map(|mut f| {
+                if let Some(c) = f.colon.as_mut() {
+                    c.compte.clear();
+                    c.base.clear();
+                }
+                f
+            })
             .collect()
     };
     let n = d.carte.superviseurs.len();

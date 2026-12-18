@@ -654,6 +654,8 @@ par_flotte = 3
 seuil_pct = 80.0
 robots_par_vaisseau = 1
 carburant_kg_h = 2.0
+# D1170 : la flotte d'un colon mise au Chantier garde pour rentrer marge_retour fois le carburant de la ligne droite.
+marge_retour = 1.5
 
 # D1166 (D1164) puis D1167 (Jonathan, 17/12 : « sans robot ouvrier, 100 % en à peu près 24 h ») : une infrastructure
 # se répare seule comme toute structure d'État ([chantier] de front.toml) ; les robots de son Chantier posent les

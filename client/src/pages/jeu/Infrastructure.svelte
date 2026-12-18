@@ -14,6 +14,7 @@
   import type { VueBase } from '../../types/VueBase';
   import type { ChantierEtat } from '../../types/ChantierEtat';
   import { texteChantier } from '../../lib/chantierEtat';
+  import ReparerAvecFlotte from './ReparerAvecFlotte.svelte';
 
   let { vue, id }: { vue: VueBase; id: string } = $props();
   const t = textes.jeu.infra;
@@ -107,6 +108,7 @@
           <p class="ligne"><span>{remplir(textes.jeu.chantier_etat.robots, { n: chantier.robots })}</span><b></b></p>
           {#each texteChantier(chantier, f.etat_pct, 'capitale', vue.maintenant).split(' · ') as ligne (ligne)}<p class="note">{ligne}</p>{/each}
         {/if}
+        <ReparerAvecFlotte {vue} cible={`infra:${f.id}`} point={f.point} abimee={f.etat_pct < 99.95} />
         {#if f.etat_pct < 99.95}
           <p class="note">{remplir(t.manque, { q: nombre(Math.ceil(manque)), n: nombre(plaques) })}</p>
           <div class="don">

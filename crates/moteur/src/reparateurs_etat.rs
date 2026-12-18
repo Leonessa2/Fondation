@@ -38,6 +38,8 @@ pub struct ReglesReparateursEtat {
     pub robots_par_vaisseau: u32,
     /// Et brûle tant de carburant par heure de travail.
     pub carburant_kg_h: f64,
+    /// D1170 : la flotte d'un colon garde pour rentrer tant de fois le carburant de la ligne droite jusqu'à sa base.
+    pub marge_retour: f64,
 }
 
 /// Une flotte de Réparateurs de l'État (gardée dans `ReseauEtat.reparateurs`).
@@ -67,6 +69,39 @@ pub struct FlotteReparatrice {
     /// Les plaques posées sur place.
     #[serde(default)]
     pub posees: f64,
+    /// D1170 : la flotte d'un colon (elle est déjà sur place et ne rentre pas à la Capitale) ; aucune : de l'État.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub colon: Option<ColonReparateur>,
+}
+
+/// D1170 : à qui est une flotte de Réparateurs d'un colon.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ColonReparateur {
+    /// Son compte et sa base (le serveur les efface avant de montrer la flotte aux autres).
+    #[serde(default)]
+    pub compte: String,
+    #[serde(default)]
+    pub base: String,
+    /// Le nom de sa base.
+    pub nom: String,
+    /// Le rang de sa flotte.
+    pub flotte: usize,
+    /// Le carburant de sa soute (l'objet).
+    pub carburant: String,
+}
+
+/// D1170 : une flotte d'un colon mise au Chantier, que le serveur ajoute aux flottes de Réparateurs de la planète.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Engagement {
+    pub flotte: usize,
+    pub cible: String,
+    pub vaisseaux: u32,
+    pub plaques: f64,
+    pub carburant: String,
+    pub carburant_kg: f64,
 }
 
 impl FlotteReparatrice {
@@ -82,14 +117,26 @@ impl FlotteReparatrice {
 
     /// Le lieu de sa soute, au registre.
     pub fn lieu(&self) -> String {
-        format!("flotte_etat:{}", self.id)
+        if self.colon.is_some() {
+            format!("flotte_colon:{}", self.id)
+        } else {
+            format!("flotte_etat:{}", self.id)
+        }
+    }
+
+    /// Le carburant qu'elle garde pour rentrer à la Capitale (aucun pour celle d'un colon, déjà sur place, D1170).
+    pub fn retour_kg(&self, d: &Donnees) -> f64 {
+        if self.colon.is_some() {
+            0.0
+        } else {
+            carburant_trajet_kg(d, &self.cible, self.vaisseaux)
+        }
     }
 
     /// Les secondes de travail que permet encore son carburant (en gardant celui du retour).
     pub fn secondes_possibles(&self, d: &Donnees, r: &ReglesReparateursEtat) -> f64 {
         let kg_s = f64::from(self.vaisseaux) * r.carburant_kg_h / 3600.0;
-        let libre =
-            (self.carburant_kg - carburant_trajet_kg(d, &self.cible, self.vaisseaux)).max(0.0);
+        let libre = (self.carburant_kg - self.retour_kg(d)).max(0.0);
         if kg_s <= 1e-12 {
             f64::INFINITY
         } else {
@@ -169,7 +216,11 @@ pub fn composer(
     let mut liste: Vec<&Abimee> = abimees
         .iter()
         .filter(|(id, pct, _)| {
-            *pct < r.seuil_pct && !res.reparateurs.iter().any(|f| &f.cible == id)
+            *pct < r.seuil_pct
+                && !res
+                    .reparateurs
+                    .iter()
+                    .any(|f| f.colon.is_none() && &f.cible == id)
         })
         .collect();
     liste.sort_by(|a, b| a.1.total_cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
@@ -221,6 +272,7 @@ pub fn composer(
             repart_le: None,
             rentre_le: None,
             posees: 0.0,
+            colon: None,
         };
         for (objet, q) in [
             (r.vaisseau.as_str(), f64::from(n)),
@@ -309,10 +361,15 @@ pub fn travailler(
         );
     }
     f.travail_le = f.travail_le.max(jusqua);
-    let retour = carburant_trajet_kg(d, &f.cible, f.vaisseaux);
+    let retour = f.retour_kg(d);
     if etat_pct >= 99.95 || f.plaques <= 1e-6 || f.carburant_kg <= retour + 1e-6 {
         f.repart_le = Some(jusqua);
-        f.rentre_le = Some(jusqua + trajet_s(d, &f.cible));
+        let trajet = if f.colon.is_some() {
+            0
+        } else {
+            trajet_s(d, &f.cible)
+        };
+        f.rentre_le = Some(jusqua + trajet);
         let q = retour.min(f.carburant_kg);
         f.carburant_kg -= q;
         if q > 1e-9 {
@@ -343,7 +400,7 @@ pub fn rentrer(d: &Donnees, res: &mut ReseauEtat, instant: i64) -> Vec<Inscripti
     let mut bilan = Bilan::default();
     let (rentrees, restent): (Vec<_>, Vec<_>) = std::mem::take(&mut res.reparateurs)
         .into_iter()
-        .partition(|f| f.rentre_le.is_some_and(|t| t <= instant));
+        .partition(|f| f.colon.is_none() && f.rentre_le.is_some_and(|t| t <= instant));
     res.reparateurs = restent;
     for f in rentrees {
         let t = f.rentre_le.unwrap_or(instant);
@@ -368,6 +425,122 @@ pub fn rentrer(d: &Donnees, res: &mut ReseauEtat, instant: i64) -> Vec<Inscripti
         }
     }
     bilan.registre
+}
+
+/// D1170 (Jonathan, 17/12 : « les joueurs peuvent aider à réparer en envoyant une flotte de vaisseaux réparateurs pour
+/// agir comme des robots ouvriers, mais il faut aussi avoir des plaques en soute pour réparer (elles se consomment, et le
+/// carburant aussi) ») : un colon met au Chantier d'une structure d'État abîmée une flotte arrêtée sur place, qui a des
+/// Réparateurs, des plaques et du carburant. Les plaques de sa soute et son carburant, moins celui qu'il lui faut pour
+/// rentrer à la base (`marge_retour` fois la ligne droite), passent au Chantier ; elle ne bouge plus jusqu'à la fin du
+/// travail ou jusqu'à ce qu'il la rappelle.
+pub fn engager(
+    d: &Donnees,
+    etat: &mut crate::etat::EtatBase,
+    flotte: usize,
+    cible: &str,
+) -> Result<(), crate::actions::Refus> {
+    use crate::actions::Refus;
+    if etat.tutoriel < crate::etat::TUTO_LIBRE {
+        return Err(Refus::DemandeInvalide);
+    }
+    let point = point_cible(d, cible).ok_or(Refus::DemandeInvalide)?;
+    let r = &d.capitale.ateliers_capitale.reparateurs;
+    let pct = etat.chantiers_pct.get(cible).copied().unwrap_or(100.0);
+    let base = etat.position(d);
+    let f = etat
+        .flottes
+        .get_mut(flotte)
+        .filter(|f| !f.vaisseaux.is_empty())
+        .ok_or(Refus::EmplacementVide)?;
+    if f.trajet.is_some() || f.saut.is_some() {
+        return Err(Refus::FlotteEnRoute);
+    }
+    if f.chantier.is_some() || f.deployee {
+        return Err(Refus::FlotteOccupee);
+    }
+    if !f.est_a(d, point) {
+        return Err(Refus::PasSurPlace);
+    }
+    if pct >= 99.95 {
+        return Err(Refus::RienAReparer);
+    }
+    let n = f
+        .vaisseaux
+        .iter()
+        .filter(|v| v.modele == r.vaisseau)
+        .count() as u32;
+    if n == 0 {
+        return Err(Refus::ReparateurRequis);
+    }
+    let plaques = f.soute.get("plaque").copied().unwrap_or(0.0).floor();
+    if plaques < 1.0 {
+        return Err(Refus::ObjetAbsent);
+    }
+    let c = f
+        .carburant_utilisable(d)
+        .ok_or(Refus::CarburantInsuffisant)?;
+    let par_u = c.kg_km * d.flottes.regles.km_par_u * f.moteurs(d).len() as f64;
+    let retour = crate::trajets::distance(f.position, base) * par_u * r.marge_retour;
+    let objet = c.objet.clone();
+    let carburant = (f.soute.get(&objet).copied().unwrap_or(0.0) - retour).max(0.0);
+    if carburant <= 1e-6 {
+        return Err(Refus::CarburantInsuffisant);
+    }
+    for (o, q) in [("plaque", plaques), (objet.as_str(), carburant)] {
+        if let Some(s) = f.soute.get_mut(o) {
+            *s -= q;
+            if *s <= 1e-9 {
+                f.soute.remove(o);
+            }
+        }
+    }
+    f.chantier = Some(cible.to_string());
+    etat.engagements_chantier.push(Engagement {
+        flotte,
+        cible: cible.to_string(),
+        vaisseaux: n,
+        plaques,
+        carburant: objet,
+        carburant_kg: carburant,
+    });
+    Ok(())
+}
+
+/// D1170 : un colon rappelle sa flotte du Chantier ; le serveur lui rend ce qui reste dans la soute.
+pub fn quitter(
+    etat: &mut crate::etat::EtatBase,
+    flotte: usize,
+) -> Result<(), crate::actions::Refus> {
+    let f = etat
+        .flottes
+        .get_mut(flotte)
+        .ok_or(crate::actions::Refus::EmplacementVide)?;
+    if f.chantier.take().is_none() {
+        return Err(crate::actions::Refus::DemandeInvalide);
+    }
+    etat.rappels_chantier.push(flotte);
+    Ok(())
+}
+
+/// D1170 : la flotte d'un colon revenue du Chantier : ce qui reste dans sa soute lui revient, elle peut repartir.
+pub fn restituer(etat: &mut crate::etat::EtatBase, f: &FlotteReparatrice) {
+    let Some(c) = &f.colon else {
+        return;
+    };
+    let Some(flotte) = etat.flottes.get_mut(c.flotte) else {
+        return;
+    };
+    if flotte.chantier.as_deref() == Some(f.cible.as_str()) {
+        flotte.chantier = None;
+    }
+    for (o, q) in [
+        ("plaque", f.plaques),
+        (c.carburant.as_str(), f.carburant_kg),
+    ] {
+        if q > 1e-9 {
+            *flotte.soute.entry(o.to_string()).or_insert(0.0) += q;
+        }
+    }
 }
 
 /// Les robots en renfort sur une structure à l'instant `t` (ses flottes au travail).
@@ -514,5 +687,158 @@ mod tests {
         reparer_superviseurs(d, &mut res, &mut coups, &regles, &|k| k == 0, arrivee + 60);
         assert!(res.reparateurs[0].repart_le.is_some());
         assert_eq!(renfort(d, &res, "superviseur:0", arrivee + 60), 0);
+    }
+
+    /// D1170 : un colon met au Chantier une flotte arrêtée sur une structure abîmée, avec des Réparateurs, des plaques et
+    /// du carburant ; elle garde celui du retour, ne bouge plus, et ce qui reste lui revient quand il la rappelle.
+    #[test]
+    fn un_colon_met_sa_flotte_au_chantier_puis_la_rappelle() {
+        use crate::actions::{jouer_avec, Action, Refus};
+        use crate::etat::{EtatBase, TUTO_LIBRE};
+        use crate::flottes::{Flotte, Vaisseau};
+        let d = donnees();
+        let r = &d.capitale.ateliers_capitale.reparateurs;
+        let mut etat = EtatBase::arrivee_avec(d, 0);
+        etat.tutoriel = TUTO_LIBRE;
+        let cible = "superviseur:0";
+        let mut f = Flotte::vide(point_cible(d, cible).unwrap());
+        f.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
+        f.soute.insert("plaque".into(), 20.0);
+        f.soute.insert("carburant".into(), 400.0);
+        etat.flottes.push(f);
+        let n = etat.flottes.len() - 1;
+        let a = Action::ReparerStructure {
+            flotte: n,
+            cible: cible.into(),
+        };
+        // Intacte : rien à réparer ; abîmée, sans Réparateur : refusé.
+        assert_eq!(jouer_avec(d, &mut etat, &a, 10), Err(Refus::RienAReparer));
+        etat.chantiers_pct.insert(cible.into(), 60.0);
+        assert_eq!(
+            jouer_avec(d, &mut etat, &a, 10),
+            Err(Refus::ReparateurRequis)
+        );
+        etat.flottes[n].vaisseaux = vec![
+            Vaisseau::d_usine(d, &r.vaisseau),
+            Vaisseau::d_usine(d, &r.vaisseau),
+        ];
+        jouer_avec(d, &mut etat, &a, 10).unwrap();
+        let e = etat.engagements_chantier[0].clone();
+        assert_eq!((e.vaisseaux, e.plaques), (2, 20.0));
+        assert!(e.carburant_kg > 0.0 && e.carburant_kg < 400.0, "{e:?}");
+        let flotte = &etat.flottes[n];
+        assert!(!flotte.soute.contains_key("plaque"));
+        assert!((flotte.soute["carburant"] + e.carburant_kg - 400.0).abs() < 1e-6);
+        assert_eq!(flotte.chantier.as_deref(), Some(cible));
+        assert_eq!(flotte.depart_possible(d), Err(Refus::FlotteOccupee));
+        assert_eq!(jouer_avec(d, &mut etat, &a, 20), Err(Refus::FlotteOccupee));
+        // Ailleurs que sur place : refusé.
+        let loin = Action::ReparerStructure {
+            flotte: n,
+            cible: "capitale".into(),
+        };
+        etat.chantiers_pct.insert("capitale".into(), 50.0);
+        etat.flottes[n].chantier = None;
+        assert_eq!(jouer_avec(d, &mut etat, &loin, 20), Err(Refus::PasSurPlace));
+        etat.flottes[n].chantier = Some(cible.into());
+        // Rappelée : elle peut repartir ; le serveur lui rend ce qui reste.
+        jouer_avec(d, &mut etat, &Action::QuitterChantier { flotte: n }, 30).unwrap();
+        assert_eq!(etat.rappels_chantier, vec![n]);
+        assert!(etat.flottes[n].chantier.is_none());
+        let fr = FlotteReparatrice {
+            id: 1,
+            cible: cible.into(),
+            vaisseaux: 2,
+            plaques: 5.0,
+            carburant_kg: 10.0,
+            part_le: 10,
+            arrive_le: 10,
+            travail_le: 30,
+            repart_le: Some(30),
+            rentre_le: Some(30),
+            posees: 15.0,
+            colon: Some(ColonReparateur {
+                compte: String::new(),
+                base: String::new(),
+                nom: "Essai".into(),
+                flotte: n,
+                carburant: e.carburant.clone(),
+            }),
+        };
+        let avant = etat.flottes[n].soute["carburant"];
+        restituer(&mut etat, &fr);
+        assert_eq!(etat.flottes[n].soute["plaque"], 5.0);
+        assert!((etat.flottes[n].soute["carburant"] - avant - 10.0).abs() < 1e-9);
+    }
+
+    /// D1170 : la flotte d'un colon travaille comme celle de l'État, mais ne rentre pas à la Capitale : elle reste dans
+    /// la liste jusqu'à ce que le serveur la rende au colon, et ne bloque pas les flottes de l'État.
+    #[test]
+    fn la_flotte_d_un_colon_ne_rentre_pas_a_la_capitale() {
+        let d = donnees();
+        let regles = |k: usize| crate::batiments_etat::regles_structure(d, &Default::default(), k);
+        let n = crate::superviseurs::structures(d).len();
+        let mut res = reseau(d);
+        let mut coups: Vec<Vec<Coup>> = vec![Vec::new(); n];
+        reparer_superviseurs(d, &mut res, &mut coups, &regles, &|_| false, 100);
+        coups[0].push(Coup {
+            instant: 150,
+            degats_pct: 30.0,
+        });
+        res.reparateurs.push(FlotteReparatrice {
+            id: 99,
+            cible: "superviseur:0".into(),
+            vaisseaux: 2,
+            plaques: 100.0,
+            carburant_kg: 500.0,
+            part_le: 200,
+            arrive_le: 200,
+            travail_le: 200,
+            repart_le: None,
+            rentre_le: None,
+            posees: 0.0,
+            colon: Some(ColonReparateur {
+                compte: "c".into(),
+                base: "b".into(),
+                nom: "Essai".into(),
+                flotte: 0,
+                carburant: "carburant".into(),
+            }),
+        });
+        // Elle ne bloque pas une flotte de l'État.
+        composer(
+            d,
+            &mut res,
+            &[("superviseur:0".into(), 40.0, 2.0)],
+            0.0,
+            200,
+        );
+        assert_eq!(res.reparateurs.len(), 2);
+        res.reparateurs.truncate(1);
+        reparer_superviseurs(
+            d,
+            &mut res,
+            &mut coups,
+            &regles,
+            &|_| false,
+            200 + 48 * 3600,
+        );
+        let f = res.reparateurs[0].clone();
+        assert!(f.posees > 1.0 && f.repart_le.is_some(), "{f:?}");
+        assert_eq!(f.rentre_le, f.repart_le);
+        assert!(f.lieu().starts_with("flotte_colon:"));
+        let quai = res.stock(
+            registre::CAPITALE,
+            &d.capitale.ateliers_capitale.reparateurs.vaisseau,
+        );
+        rentrer(d, &mut res, 200 + 49 * 3600);
+        assert_eq!(res.reparateurs.len(), 1);
+        assert_eq!(
+            res.stock(
+                registre::CAPITALE,
+                &d.capitale.ateliers_capitale.reparateurs.vaisseau
+            ),
+            quai
+        );
     }
 }

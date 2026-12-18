@@ -22,6 +22,7 @@
   import type { VueBase } from '../../types/VueBase';
   import type { ChantierEtat } from '../../types/ChantierEtat';
   import { texteChantier, textesFlottes } from '../../lib/chantierEtat';
+  import ReparerAvecFlotte from './ReparerAvecFlotte.svelte';
   import { nomStructure } from '../../lib/villes';
   import RegistreEtat from './RegistreEtat.svelte';
   import ResumeStructure from './ResumeStructure.svelte';
@@ -521,6 +522,8 @@
                     {/each}
                   </ul>
                   <p class="discret">{textes.jeu.chantier_etat.aide}</p>
+                  <!-- D1170 : les Réparateurs du colon, au Chantier de la Capitale. -->
+                  <ReparerAvecFlotte {vue} cible="capitale" point={jeu.catalogue!.carte.capitale as [number, number]} abimee={(sonChantier?.etat_pct ?? 100) < 99.95} />
                 </section>
                 <!-- D1169 : ses flottes de Réparateurs en mission. -->
                 <section class="cadre">

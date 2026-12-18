@@ -708,7 +708,22 @@ pub async fn agir(
     if matches!(action, Action::DonnerPlaquesInfra { .. }) {
         base.infras_pct = crate::infrastructures::etats(&mut transaction, &planete, reel).await?;
     }
+    // D1170 : l'état des structures d'État, pour mettre une flotte au Chantier.
+    if matches!(action, Action::ReparerStructure { .. }) {
+        base.chantiers_pct =
+            crate::chantiers_etat::etats(&mut transaction, &planete, instant).await?;
+    }
     actions::jouer(&mut base, &action, instant).map_err(|refus| ErreurApi::Regle(refus.code()))?;
+    base.chantiers_pct.clear();
+    // D1170 : ses flottes mises au Chantier ou rappelées.
+    crate::chantiers_etat::engager(
+        &mut transaction,
+        &planete,
+        (connecte.compte_id, id, &nom),
+        &mut base,
+        instant,
+    )
+    .await?;
     // D1166 : ses dons de plaques, posés tout de suite et inscrits au registre de l'État.
     for don in std::mem::take(&mut base.dons_infra) {
         let soin = moteur::superviseurs::Coup::soin(reel, don.pct);

@@ -42,3 +42,8 @@ Ajouter les nouvelles questions de Code À LA FIN de ce fichier. Seules les ques
 - Les chiffres proposés : 20 plaques et 40 vis par Réparateur, 0,1 par heure, 6 à quai au plus, 3 par flotte, départ sous 80 %, 1 robot par Réparateur, 2 kg de carburant par heure de travail.
 - Un point bloque : un Réparateur ne porte que 15 plaques (500 kg de soute). Sur un bastion (93,75 plaques le point, D1121), une flotte ne rend que 0,5 point. Faut-il ramener le prix d'un point de bastion vers celui des Superviseurs (2), ou donner plus de soute au Réparateur ?
 - Faut-il dessiner ces flottes sur la carte ? Et peuvent-elles être attaquées en route ?
+
+**Q-K264 · 18/12/2026 · Les Réparateurs des colons (D1170)**
+- Toutes les plaques de la soute passent au Chantier, et la flotte garde 1,5 fois le carburant de la ligne droite pour rentrer. Est-ce bien ainsi ?
+- Le colon gagne-t-il quelque chose (une prime du Trésor, du civisme), comme pour un ravitaillement du front ?
+- Faut-il encore le don de plaques direct à une infrastructure (D1166) ?
