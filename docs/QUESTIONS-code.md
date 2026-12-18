@@ -18,6 +18,8 @@ Ajouter les nouvelles questions de Code À LA FIN de ce fichier. Seules les ques
 
 **Q-K252 · 17/12/2026 · Qui sert-elle quand elle manque (D1157)** — Aujourd'hui elle sert d'abord, en entier, les bastions les plus abîmés ; les autres attendent le lot suivant. Préfères-tu les plus proches du front, ceux qu'on attaque en ce moment, ou un choix des joueurs ?
 
+**Réponse de Jonathan (18/12)** : c'est là que Claude fera la différence avec son jugement (les ordres du Gouvernement) ; sinon, par défaut, la Capitale ravitaille d'abord les bastions les plus proches de la Capitale et des Métropoles, qui sont la fin du jeu.
+
 **Q-K253 · 17/12/2026 · Le front sans gratuité (D1158)** — Un bastion créé reçoit une seule fois 60 % de son dépôt et toute sa garnison ; rebâti, il repart vide et attend les trains. La Capitale envoie à chaque lot ce qui manque, au plus 400 kg de munitions, 200 kg de carburant et 12,5 plaques par heure (et sa marge de 10 %). Au banc, sans colons, le premier bastion tombe au jour 13,1. Les bons plafonds ? Un bastion rebâti doit-il recevoir une dotation, ou partir vide comme aujourd'hui ?
 
 **Q-K254 · 17/12/2026 · Les tourelles de garnison (D1158)** — Un objet « tourelle de garnison » (400 kg), assemblé à la Capitale (6 plaques + 12 vis, le temps de 10 assemblages), 1 par jour et par bastion prévu, 2 au plus par lot ; perdues à la chute seulement. Faut-il des types distincts (normale, siège, perçante, sol, air) fabriqués à part, des tourelles abîmées au combat et réparées avec des plaques (§ 3.5 du plan), et un Atelier dédié plutôt que l'Assembleuse ?
@@ -65,13 +67,19 @@ Le choix « OK, compris » est gardé par le navigateur : doit-il suivre le comp
 - Faut-il aussi faire le plein à la Capitale ?
 - Faut-il le faire en traversant une Métropole sans s'y arrêter ?
 
+**Réponse de Jonathan (18/12)** : le joueur peut faire le plein à chaque Métropole ; à lui de gérer son stock.
+
 **Q-K267 · 18/12/2026 · Le Furtif repéré (D1174)** — Une flotte toute en Furtif est repérée avec 5 % de la chance normale des Superviseurs : 20 fois moins souvent, à l'approche d'un saut comme au retour avec de la contrebande. Le bon chiffre ?
+
+**Réponse de Jonathan (18/12)** : d'accord pour 5 %.
 
 **Q-K268 · 18/12/2026 · Le radar des chantiers (D1174, Q-K105)** — Tu as répondu : « il ne doit pas y avoir de radar dans les chantiers de la colonie ». Deux lectures :
 - (1) retirer le chantier planétaire « Radars des Superviseurs » (financé par les colons, D224, D936), et faire monter les Radars autrement ;
 - (2) le garder : il ne doit simplement pas y avoir de radar dans les bâtiments de la colonie (c'est déjà le cas).
 
 Laquelle ?
+
+**Réponse de Jonathan (18/12)** : la Capitale peut proposer un projet de financement pour améliorer les radars des Superviseurs. Les colonies des joueurs peuvent installer dans leur Périmètre un objet radar qui augmente la portée de détection autour de la colonie.
 
 **Q-K269 · 18/12/2026 · La réputation du front (D1174)** — +2 par tonne livrée à un bastion, +10 par combat d'une flotte en soutien d'un bastion attaqué. Les bons chiffres ? Faut-il aussi gagner pour le temps passé en soutien sans combat ?
 
@@ -82,6 +90,8 @@ Laquelle ?
 Lequel ?
 
 **Q-K271 · 18/12/2026 · D'où viennent les moules (D1176)** — Provisoire : le Constructeur en fait 2 par heure au niveau 0 ; une épave cache un moule carré 6 fois sur 100, étoile 4 fois, moulin 3 fois ; le Bazar vend le disque 900 TX ; le camp de marché noir revend l'étoile 1 500 TX et le moulin 1 800 TX. Les « camps de pillards » n'existent pas dans le jeu : est-ce le camp de marché noir, ou faut-il de vrais camps de pillards sur la carte (à attaquer pour leur butin) ?
+
+**Réponse de Jonathan (18/12)** : les moules se trouvent dans les camps de pillards, au marché noir, et peuvent être fabriqués par les Workers avec le Constructeur.
 
 **Q-K272 · 18/12/2026 · Ce que donne la réputation (Q-K219, à préparer)** — Tu as dit « des bonus ou des fonctions, comme le crédit ». Je propose des paliers :
 - **100** : −5 % aux enseignes de la Métropole ;
@@ -143,11 +153,19 @@ Les bons chiffres ?
   1. Faut-il un **vrai combat** contre les bandits (des unités en face, des pertes possibles), ou suffit-il d'arriver avec une flotte armée, comme pour le nid ?
   2. Est-ce que le **camp de marché noir** (D638) doit en faire partie, ou ce sont deux choses à part ?
 
+**Réponse de Jonathan (18/12)** : oui, un vrai combat ; aucun lien avec le marché noir, juste des camps de bandits à nettoyer, proportionnels à ce qu'une colonie peut remporter. Une table des butins (cartographie, camps, épaves…) doit exister et suivre le niveau du joueur, pour ne pas l'arrêter dans son développement.
+
 **Q-K280 · 18/12/2026 · La réinstallation d'une colonie détruite (D1180)** — J'ai codé les colonies abandonnées comme tu l'as décrit. Pour aller vite, à son retour, le colon retrouve sa base **réinstallée automatiquement** sur le premier emplacement libre, sans dégâts. Trois points à confirmer :
 1. Veux-tu qu'il **choisisse** l'emplacement sur la carte (un écran de plus), ou l'automatique te va ?
 2. Ses dégâts remis à zéro au déménagement, ça te va ? Ou elle doit repartir abîmée ?
 3. Faut-il une **récompense** pour celui qui détruit une colonie abandonnée (en plus du pillage), par exemple une prime de la Capitale, puisqu'il libère une place ?
 
+**Réponse de Jonathan (18/12)** : à l'emplacement que le colon choisit ; oui, elle repart neuve. Ceux qui la détruisent peuvent piller des débris de métal, cuivre, etc.
+
 **Q-K281 · 18/12/2026 · Le CPU des lignes de la Façonneuse (D1183)** — Les lignes tournent maintenant en même temps. Chacune coûte selon sa configuration : les MW de ses machines, sa durée selon ses coulées et la quantité. J'ai choisi un CPU de **1, plus 1 par 4 machines posées**, pour chaque ligne **en plus** de la première (qui tourne avec le CPU du bâtiment, comme avant). Questions :
 1. Ce barème te va ?
 2. La première ligne doit-elle aussi payer son CPU ? Aujourd'hui, elle ne coûte rien de plus.
+
+**Réponse de Jonathan (18/12)** : le CPU et les MW sont pris pour chaque machine utilisée dans la configuration : une ligne peut coûter 5 CPU et 5 MW, et cela pendant tout le temps de fabrication.
+
+**Q-K282 · 18/12/2026 · Les tapis prennent-ils du CPU ? (D1185)** — J'ai codé ta règle : 1 CPU et ses MW par machine de la ligne, pendant toute la fabrication. J'ai laissé hors du CPU les convoyeurs (tapis, tapis rapide, pont, tuyau) et la Poubelle : ils consomment leurs MW mais pas de CPU. Sinon, la ligne de barres du tuto (3 tapis, une Coupeuse, une Empileuse) prendrait 5 CPU sur les 6 d'une base neuve, et les robots de l'Excavation s'arrêteraient. Ça te va ?

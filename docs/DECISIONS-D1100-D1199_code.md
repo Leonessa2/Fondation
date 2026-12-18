@@ -729,3 +729,11 @@ Réponses de Jonathan du 17/12.
 - **Mode d'emploi** : `docs/MENER-LES-CAMPS.md` (routine, leviers et bornes, règles de conduite, lecture d'une planète en une minute).
 - Rien ne change pour les colons : pas de Wiki.
 - **Tests** : `les_lois_en_une_ligne` ; parcours `les_rapports_des_camps_sont_reserves` (lois, vue d'ensemble réservée, une ligne par planète, l'Esprit ne voit pas le Trésor).
+
+**D1185 · 18/12/2026 · Le CPU d'une ligne, machine par machine** (Jonathan, 18/12, Q-K281 : « les CPU et MW sont utilisés pour chaque machine qu'on utilise dans la config, donc une ligne peut avoir une config qui coûte 5 CPU et 5 MW, et cela durant tout le temps de craft »). Remplace le barème de D1183.
+- **Chaque ligne qui produit, la principale comprise**, prend **1 CPU par machine qui travaille** (`faconneuse::cpu_ligne`, `compte_cpu`) et les MW de toutes ses machines, tant qu'elle produit (sa commande pas encore faite).
+  - Les convoyeurs (tapis, tapis rapide, pont, tuyau) et la Poubelle ne prennent pas de CPU (PROVISOIRE, Q-K282) : sinon une ligne de barres coûterait 5 CPU sur les 6 d'une base neuve.
+  - Exemples : barres Gen. I 2 CPU, vis Gen. I 6 CPU, câbles bleus 4 CPU.
+- Les lignes prennent leur CPU avant les robots de l'Excavation ; s'il en manque, toutes les lignes ralentissent au prorata (frein « pas assez de CPU »), la principale aussi.
+- Page de la ligne (« Calcul : n CPU pendant la production »), Wiki à jour. Le simulateur ne fait pas tourner de lignes : il ne change pas.
+- **Tests** : `le_cpu_d_une_ligne_compte_ses_machines`, `deux_lignes_de_la_faconneuse_tournent_en_meme_temps`.

@@ -124,7 +124,7 @@
         </div>
         <div>
           <span class="k">{t.cpu}</span>
-          <b>{remplir(t.cpu_v, { n: cpuLigne(l) })}</b>
+          <b>{remplir(t.cpu_v, { n: cpuLigne(catalogue, l) })}</b>
         </div>
       </div>
     {:else}
@@ -168,7 +168,7 @@
           {:else}
             <p class="note wa">{remplir(t.pas_de_lingots, { nom: nomObjet(lingot).toLowerCase() })}</p>
           {/if}
-          {#if occupee}<p class="note">{remplir(t.autre, { cpu: cpuLigne(l), mw: nombre(l.mesures.mw, 1) })}</p>{/if}
+          {#if occupee}<p class="note">{remplir(t.autre, { cpu: cpuLigne(catalogue, l), mw: nombre(l.mesures.mw, 1) })}</p>{/if}
           <button class="btn plein" disabled={jeu.occupe || n <= 0} onclick={produire}>{occupee ? t.produire_parallele : t.produire}</button>
         {/if}
       </div>

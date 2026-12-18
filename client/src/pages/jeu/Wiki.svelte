@@ -996,10 +996,10 @@
       Le débutant a {Object.entries(c.faconneuse_lignes.stock.debutant ?? {}).map(([k, n]) => `${n} ${nomObjet('machine_' + k).toLowerCase()}`).join(', ')}
       et le moule lingot ; les autres machines et moules se rangent à l'Entrepôt (provisoire : panneau d'essai).
       <b>Plusieurs lignes en même temps</b> (D1183) : si une ligne tourne déjà, <b>Produire en même temps</b> lance la suivante
-      avec sa propre commande. Chaque ligne en plus coûte selon sa configuration : les MW de ses machines, 1 CPU et 1 de plus
-      par 4 machines posées, et sa durée suit ses coulées et la quantité demandée. La première ligne tourne avec le CPU du
-      bâtiment. Les lignes en plus prennent leur CPU avant les robots de l'Excavation ; s'il en manque, la colonie passe
-      dans le rouge : elles ralentissent, et les robots s'arrêtent.
+      avec sa propre commande. Chaque ligne qui produit, la première comprise, coûte selon sa configuration et pendant toute
+      la fabrication (D1185) : les MW de ses machines et 1 CPU par machine qui travaille (les tapis, ponts, tuyaux et la
+      Poubelle ne comptent pas) ; sa durée suit ses coulées et la quantité demandée. Les lignes prennent leur CPU avant les
+      robots de l'Excavation ; s'il en manque, la colonie passe dans le rouge : elles ralentissent, et les robots s'arrêtent.
     </p>
     <p class="note">
       La Façonneuse ne chauffe pas (D1126 : seule la Centrale chauffera, quand la température existera).

@@ -2032,11 +2032,37 @@ pub fn facteur_niveau(niveau: u32) -> f64 {
 }
 
 /// D1183 (Jonathan, 18/12, Q-K276 : « la consommation d'une ligne en CPU, en MW et en durée dépend de sa configuration
-/// (nombre de machines, quantité à produire…) ») : le CPU d'une ligne qui tourne en plus de la principale : 1, et 1 de
-/// plus par 4 machines posées. La principale tourne avec le CPU du bâtiment. Ses MW sont ceux de ses machines (son
-/// test), sa durée celle de ses coulées (D356) fois la quantité commandée. PROVISOIRE.
-pub fn cpu_ligne(l: &LigneSauvee) -> u32 {
-    1 + machines_posees(&l.montage.plan).values().sum::<u32>() / 4
+/// (nombre de machines, quantité à produire…) ») ; D1185 (Q-K281 : « le CPU et les MW sont utilisés pour chaque machine
+/// qu'on utilise dans la config : une ligne peut coûter 5 CPU et 5 MW, et cela durant tout le temps de craft ») : le CPU
+/// d'une ligne qui produit, la principale comme les autres : 1 par machine qui travaille. Les convoyeurs (tapis, pont,
+/// tuyau) et la Poubelle ne comptent pas (PROVISOIRE, Q-K282). Ses MW sont ceux de toutes ses machines (son test), sa
+/// durée celle de ses coulées (D356) fois la quantité commandée.
+pub fn cpu_ligne(cat: &CatalogueFaconneuse, l: &LigneSauvee) -> u32 {
+    machines_posees(&l.montage.plan)
+        .iter()
+        .filter(|(k, _)| compte_cpu(cat, k))
+        .map(|(_, n)| n)
+        .sum()
+}
+
+/// D1185 : une machine qui travaille (pas un convoyeur ni la Poubelle) prend 1 CPU.
+pub fn compte_cpu(cat: &CatalogueFaconneuse, id: &str) -> bool {
+    cat.machine
+        .iter()
+        .find(|m| m.id == id)
+        .is_some_and(|m| m.famille != "tapis" && m.famille != "poubelle" && m.id != "tuyau")
+}
+
+/// D1185 : la ligne principale, si elle produit (une ligne sauvegardée, sa commande pas encore faite).
+pub fn principale(etat: &crate::etat::EtatBase) -> Option<&LigneSauvee> {
+    let f = &etat.faconneuse;
+    let reste = etat.stock(&crate::etat::cle_commande(
+        crate::types::IdBatiment::Faconneuse,
+    ));
+    if f.quantite.is_some() && reste <= 1e-9 {
+        return None;
+    }
+    f.recette.as_deref().and_then(|r| ligne(etat, r))
 }
 
 /// D1183 : le compteur de ce qui reste à faire d'une ligne en parallèle (`ligne:N`).
@@ -2062,16 +2088,20 @@ pub fn paralleles(
     })
 }
 
-/// D1183 : le CPU des lignes qui tournent en même temps que la principale.
-pub fn cpu_paralleles(etat: &crate::etat::EtatBase) -> u32 {
-    paralleles(etat).map(|(_, l)| cpu_ligne(l)).sum()
+/// D1185 : le CPU de toutes les lignes qui produisent, la principale comprise.
+pub fn cpu_lignes(d: &Donnees, etat: &crate::etat::EtatBase) -> u32 {
+    let cat = &d.faconneuse_lignes;
+    principale(etat).map_or(0, |l| cpu_ligne(cat, l))
+        + paralleles(etat)
+            .map(|(_, l)| cpu_ligne(cat, l))
+            .sum::<u32>()
 }
 
 /// D1183 (Q-K211 : « la colonie peut passer dans le rouge, ce qui ralentit la fabrication et les autres bâtiments ») : la
-/// part de leur rythme que tiennent les lignes en parallèle avec le CPU laissé par les bâtiments (1 : assez ; moins :
-/// dans le rouge, elles ralentissent et les robots de l'Excavation n'ont plus de CPU).
+/// part de leur rythme que tiennent les lignes avec le CPU laissé par les bâtiments (1 : assez ; moins : dans le rouge,
+/// elles ralentissent et les robots de l'Excavation n'ont plus de CPU). D1185 : toutes les lignes, la principale comprise.
 pub fn part_cpu(d: &Donnees, etat: &crate::etat::EtatBase) -> f64 {
-    let besoin = cpu_paralleles(etat);
+    let besoin = cpu_lignes(d, etat);
     if besoin == 0 {
         return 1.0;
     }
@@ -2086,17 +2116,7 @@ pub fn mw(etat: &crate::etat::EtatBase) -> f64 {
 }
 
 fn mw_principale(etat: &crate::etat::EtatBase) -> f64 {
-    let f = &etat.faconneuse;
-    let reste = etat.stock(&crate::etat::cle_commande(
-        crate::types::IdBatiment::Faconneuse,
-    ));
-    if f.quantite.is_some() && reste <= 1e-9 {
-        return 0.0;
-    }
-    f.recette
-        .as_deref()
-        .and_then(|r| ligne(etat, r))
-        .map_or(0.0, |l| l.mesures.mw)
+    principale(etat).map_or(0.0, |l| l.mesures.mw)
 }
 
 /// D1124 : les machines que possède le colon, par sorte : le stock de départ (PROVISOIRE Q-K210 : celui du débutant pour
@@ -2269,6 +2289,20 @@ mod tests {
             avant = f;
         }
         assert!((facteur_niveau(500) - 0.755 * 0.1_f64.sqrt()).abs() < 1e-12);
+    }
+
+    /// D1185 (Q-K281) : 1 CPU par machine qui travaille ; ni les convoyeurs (tapis, pont, tuyau) ni la Poubelle.
+    #[test]
+    fn le_cpu_d_une_ligne_compte_ses_machines() {
+        let cat = catalogue();
+        let cpu = |id: &str| {
+            let montage = exemple(id).unwrap();
+            let mesures = tester(&cat, &montage).unwrap();
+            cpu_ligne(&cat, &LigneSauvee { montage, mesures })
+        };
+        assert_eq!(cpu("barres_g1"), 2);
+        assert_eq!(cpu("vis_g1"), 6);
+        assert_eq!(cpu("cables_bleus"), 4);
     }
 
     fn catalogue() -> CatalogueFaconneuse {

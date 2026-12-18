@@ -6,17 +6,11 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 
 ## 1. Front, unités et combat (travail en cours)
 
-- **Q-K281 · Le CPU des lignes de la Façonneuse (D1183).** 1 + 1 par 4 machines pour chaque ligne en plus ; la première ligne doit-elle aussi payer son CPU ?
-- **Q-K280 · La réinstallation d'une colonie détruite (D1180).** Choisir l'emplacement ou automatique ? Dégâts remis à zéro ? Une prime pour celui qui la détruit ?
-- **Q-K279 · Les camps de bandits (D1178).** Un vrai combat contre eux, ou une flotte armée suffit ? Un lien avec le camp de marché noir ?
+- **Q-K282 · Les tapis prennent-ils du CPU ? (D1185).** 1 CPU par machine qui travaille ; tapis, pont, tuyau et Poubelle hors CPU (MW seulement) : ça te va ?
 - **Q-K273 · Les projets des régions (Q-K218).** Prix gardés, 24 h de travaux après le financement ?
 - **Q-K272 · Ce que donne la réputation (Q-K219).** Paliers 100 / 250 / 500 / 1 000 et sous −100 ; lesquels ?
-- **Q-K271 · D'où viennent les moules (D1176).** Chiffres ; « camps de pillards » = le marché noir, ou de vrais camps à créer ?
 - **Q-K270 · La prime partagée avec le transporteur (D1175).** Le front ne passe plus par la bourse (D950) : la rouvrir avec la prime partagée, ou laisser ?
 - **Q-K269 · La réputation du front (D1174).** +2 par tonne livrée, +10 par combat en soutien ; et le temps en soutien sans combat ?
-- **Q-K268 · Le radar des chantiers (D1174).** Retirer le chantier « Radars des Superviseurs », ou rien à changer (pas de radar dans la colonie) ?
-- **Q-K267 · Le Furtif repéré (D1174).** 5 % de la chance normale des Superviseurs ; le bon chiffre ?
-- **Q-K266 · Le réservoir du train (D1172).** 1 500 kg, le plein payé à chaque Métropole où il s'arrête ; à la Capitale aussi ? en traversant une Métropole ?
 - **Q-K265 · D'autres conseils de l'Aide de camp (D1171).** Huit idées proposées (flotte attaquée, bastion en danger, structure abîmée, couvée, besoin du jour, commande, location, Chantier vide) ; « OK, compris » suit-il le compte ?
 - **Q-K264 · Les Réparateurs des colons (D1170).** Toute la soute au Chantier, 1,5 fois le carburant du retour gardé ; une prime ou du civisme pour le colon ? garder le don de plaques de D1166 ?
 - **Q-K263 · Les flottes de Réparateurs de l'État (D1169).** Chiffres provisoires ; 15 plaques en soute ne font que 0,5 point sur un bastion (93,75 le point) ; dessinées sur la carte, attaquables ?
@@ -30,7 +24,6 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 - **Q-K255 · Population et Caserne de la Capitale (D1159).** 2 naissances / h, 10 habitants l'escouade : ≈ 5 escouades par jour pour la planète, voulu ? Une Caserne à niveaux ?
 - **Q-K254 · Tourelles de garnison (D1158).** Un seul type assemblé à la Capitale, perdu à la chute : des types distincts, des dégâts réparés aux plaques, un Atelier ?
 - **Q-K253 · Le front sans gratuité (D1158).** Dotation unique, rebâti vide, plafonds des lots (400 kg, 200 kg, 12,5 plaques / h) : ça te va ?
-- **Q-K252 · Qui la Capitale sert quand elle manque (D1157).** D'abord les bastions les plus abîmés, en entier : ou les plus proches du front, ceux qu'on attaque, un choix des joueurs ?
 - **Q-K251 · Réserve, marge et départ de la Capitale (D1157).** 48 h de réserve, +10 % de marge, départ entre 50 et 90 % par atelier, un niveau toutes les 6 h : les bons chiffres ? Son axe, choisi par elle ou par les joueurs ?
 - **Q-K250 · Effet et fortifications des infrastructures (D1157).** −20 % par infrastructure tombée, niveau 40 : les bons chiffres ? Les fermes hors d'atteinte ?
 - **Q-K249 · Infrastructures sur la carte (D1157).** Placement répondu (D1163 : réparties par Code, loin des zergs) ; restent : combien de chaque sorte, prix et stocks de la raffinerie et de l'usine, images. D1164 : dégâts aussi par les Essaims et les événements, réparation par plaques et dons des colons, et seule très lentement (vitesse provisoire).

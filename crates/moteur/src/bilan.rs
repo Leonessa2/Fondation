@@ -527,8 +527,11 @@ fn flux(
             .as_ref()
             .and_then(|id| p.faconneuse.recettes.iter().find(|r| &r.id == id))
     });
-    let capacite = nominal * facteur * branche(IdBatiment::Faconneuse);
-    let machine = assembler(
+    // D1185 : une ligne prend le CPU de ses machines ; s'il en manque, toutes les lignes ralentissent.
+    let part = crate::faconneuse::part_cpu(d, etat);
+    let part_principale = if ligne.is_some() { part } else { 1.0 };
+    let capacite = nominal * part_principale * facteur * branche(IdBatiment::Faconneuse);
+    let mut machine = assembler(
         etat,
         &mut debits,
         IdBatiment::Faconneuse,
@@ -536,10 +539,12 @@ fn flux(
         recette,
         (nominal, capacite, alimentation),
     );
+    if part_principale < 1.0 - 1e-9 && machine.frein != Some(Frein::CommandeFinie) {
+        machine.frein = Some(Frein::SansCpu);
+    }
     machines.insert(IdBatiment::Faconneuse, machine);
 
     // D1183 : les lignes qui tournent en même temps, chacune à son rythme (D356), ralenties si le CPU manque.
-    let part = crate::faconneuse::part_cpu(d, etat);
     let actives: Vec<&str> = crate::faconneuse::paralleles(etat)
         .filter_map(|(m, _)| m.recette.as_deref())
         .collect();
@@ -570,7 +575,7 @@ fn flux(
         paralleles.push(LigneParallele {
             recette: id.to_string(),
             cpu: if active {
-                crate::faconneuse::cpu_ligne(l)
+                crate::faconneuse::cpu_ligne(&d.faconneuse_lignes, l)
             } else {
                 0
             },
@@ -739,8 +744,8 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
     // --- CPU, GPU, robots ---
     let cpu_total = cpu_total(d, etat);
     let cpu_batiments = cpu_utilise(d, etat);
-    // D1183 : les lignes de la Façonneuse en parallèle prennent leur CPU avant les robots de l'Excavation.
-    let cpu_lignes = crate::faconneuse::cpu_paralleles(etat);
+    // D1183, D1185 : les lignes de la Façonneuse (la principale comprise) prennent leur CPU avant les robots de l'Excavation.
+    let cpu_lignes = crate::faconneuse::cpu_lignes(d, etat);
     let robots = robots(
         d,
         etat,

@@ -4819,7 +4819,7 @@ mod tests {
         );
         jouer(&mut etat, &tourner(1, Some(10)), T0).unwrap();
         let l = crate::faconneuse::ligne(&etat, "ligne:1").unwrap().clone();
-        let cpu = crate::faconneuse::cpu_ligne(&l);
+        let cpu = crate::faconneuse::cpu_ligne(&d.faconneuse_lignes, &l);
         assert!(cpu >= 1);
         let b = crate::bilan::calculer(&etat);
         assert_eq!(b.lignes_paralleles.len(), 1);
