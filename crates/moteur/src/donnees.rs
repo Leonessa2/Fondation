@@ -38,6 +38,7 @@ const ROCHES_TOML: &str = include_str!("../../../donnees/roches.toml");
 const LIGUES_TOML: &str = include_str!("../../../donnees/ligues.toml");
 const DANGERS_TOML: &str = include_str!("../../../donnees/dangers.toml");
 const EVENEMENTS_TOML: &str = include_str!("../../../donnees/evenements.toml");
+const BUTINS_TOML: &str = include_str!("../../../donnees/butins.toml");
 const MARCHE_NOIR_TOML: &str = include_str!("../../../donnees/marche_noir.toml");
 const CAPITALE_TOML: &str = include_str!("../../../donnees/capitale.toml");
 const TIKI_TOML: &str = include_str!("../../../donnees/tiki_bar.toml");
@@ -1663,6 +1664,8 @@ pub struct Donnees {
     pub dangers: crate::dangers::FichierDangers,
     /// Les événements publics de la planète (D636).
     pub evenements: crate::evenements::FichierEvenements,
+    /// D1187 : la table des butins selon le niveau du colon.
+    pub butins: crate::butins::FichierButins,
     /// Le camp de marché noir (D638).
     pub marche_noir: crate::marche_noir::FichierMarcheNoir,
     /// Les inspections et les hauts faits de la Capitale (D640, D641).
@@ -2006,6 +2009,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         ligues: toml::from_str(LIGUES_TOML)?,
         dangers: toml::from_str(DANGERS_TOML)?,
         evenements: toml::from_str(EVENEMENTS_TOML)?,
+        butins: toml::from_str(BUTINS_TOML)?,
         marche_noir: toml::from_str(MARCHE_NOIR_TOML)?,
         capitale: toml::from_str(CAPITALE_TOML)?,
         tiki: toml::from_str(TIKI_TOML)?,

@@ -1021,10 +1021,16 @@
       construit les objets les plus complexes (tourelles de combat, missiles, châssis, dont celui du train), avec de nombreuses pièces
       électroniques. En kit chez Agency (ligue Worker), {nombre(c.batiments.batiment.find((b) => b.id === 'constructeur')?.c0_mw ?? 0)} MW.
       Son mini-jeu et ses lignes ne sont pas encore définis. En attendant, il fait les <b>moules de la Fonderie</b> comme un atelier
-      (D1176 : chargé, moule choisi, nombre voulu ; {nombre(c.production.constructeur.base_par_h)} par heure au niveau 0). Les moules se trouvent aussi parfois dans
-      les épaves (carré, étoile, moulin), le camp de marché noir revend l’étoile et le moulin, et le Bazar vend le disque. Son onglet Fonctionnement
+      (D1176 : chargé, moule choisi, nombre voulu ; {nombre(c.production.constructeur.base_par_h)} par heure au niveau 0), pour un Worker seulement (D1187). Les moules se trouvent aussi parfois dans
+      les épaves (carré, étoile, moulin) et les camps de bandits (les quatre), le camp de marché noir revend l’étoile et le moulin, et le Bazar vend le disque. Son onglet Fonctionnement
       montre comment il fonctionne, comme ceux de la Fonderie et de la Façonneuse : une scène animée en 3D, qui choisit sa qualité
       selon l’ordinateur (bouton en haut à droite pour la forcer) et montre une image fixe sur les petites configurations.
+    </p>
+    <p class="note">
+      <b>Table des butins</b> (D1187) : chaque butin (points de Savanah, épaves, conteneurs, cristaux, trésors, cargos écrasés,
+      convois, camps de bandits, météorites) donne en plus, parfois, ce qui sert au palier du colon (niveau du Commandement) :
+      {['0 à 9', '10 à 29', '30 et plus'].map((p, i) => `${p} : ${[...new Set(c.butins.ligne.filter((l) => (i === 0 ? l.niveau_min <= 9 : i === 1 ? l.niveau_min <= 29 && l.niveau_max >= 10 : l.niveau_max >= 30) && !l.objet.startsWith('moule_')).map((l) => nomObjet(l.objet).toLowerCase()))].join(', ')}`).join(' ; ')}.
+      Rien qui saute une étape : ce qu’on trouve sert à son palier.
     </p>
     <p class="note">
       <b>Épaves des événements</b> (D977) : le butin, le même pour tous sur la carte, se ramasse à la mesure du colon, comme les

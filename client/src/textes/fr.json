@@ -5377,10 +5377,10 @@
       "moules_note": "Chaque moule donne une coulée de 16 cubes. Certaines formes servent mieux certaines pièces : la liste dit lesquelles sortent sans perte.",
       "origines": {
         "lingot": "De base. Fourni avec la Fonderie.",
-        "disque": "Métropole · Constructeur. S’achète au Bazar de la Métropole (le seul moule en vente) ; se fabrique au Constructeur (Moule disque).",
-        "carre": "Épaves · Constructeur. Se trouve parfois dans les épaves ; se fabrique au Constructeur (Moule carré).",
-        "etoile": "Épaves · Marché noir · Constructeur. Se trouve parfois dans les épaves, se revend au camp de marché noir ; se fabrique au Constructeur (Moule étoile).",
-        "moulin": "Épaves · Marché noir · Constructeur. Se trouve parfois dans les épaves, se revend au camp de marché noir ; se fabrique au Constructeur (Moule moulin)."
+        "disque": "Métropole · Camps de bandits · Constructeur. S’achète au Bazar de la Métropole ; se trouve dans les camps de bandits ; se fabrique au Constructeur par un Worker (Moule disque).",
+        "carre": "Épaves · Camps de bandits · Constructeur. Se trouve parfois dans les épaves et les camps de bandits ; se fabrique au Constructeur par un Worker (Moule carré).",
+        "etoile": "Épaves · Camps de bandits · Marché noir · Constructeur. Se trouve parfois dans les épaves et les camps de bandits, se revend au camp de marché noir ; se fabrique au Constructeur par un Worker (Moule étoile).",
+        "moulin": "Épaves · Camps de bandits · Marché noir · Constructeur. Se trouve parfois dans les épaves et les camps de bandits, se revend au camp de marché noir ; se fabrique au Constructeur par un Worker (Moule moulin)."
       },
       "ligne_de": "Ligne {n} de la Façonneuse",
       "metal": "Métal",

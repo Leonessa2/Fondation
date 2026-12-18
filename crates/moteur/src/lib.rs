@@ -20,6 +20,7 @@ pub mod batiments;
 pub mod batiments_etat;
 pub mod bilan;
 pub mod bourse;
+pub mod butins;
 pub mod calcul;
 pub mod calendrier;
 pub mod capitale;

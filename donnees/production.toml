@@ -482,7 +482,9 @@ entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "barre", quantite = 2
 
 # D1176 (Jonathan, 17/12, Q-K226 : « les moules se fabriquent au Constructeur, se trouvent sur les épaves et dans les camps
 # de pillards, et certains s'achètent ») : le Constructeur fait les moules de la Fonderie comme un atelier (chargé, plan,
-# nombre voulu), en attendant son mini-jeu (Q-ING73). PROVISOIRE (Q-K271) : la cadence.
+# nombre voulu), en attendant son mini-jeu (Q-ING73). D1187 (Jonathan, 18/12, Q-K271 : « les moules peuvent être trouvés
+# dans les camps de pillards, au marché noir et être craftés par les Workers avec le Constructeur ») : aux Workers seulement.
+# PROVISOIRE : la cadence.
 [constructeur]
 base_par_h = 2.0
 par_niveau = 0.10
@@ -490,24 +492,28 @@ par_niveau = 0.10
 # Moules de la Fonderie
 [[constructeur.recette]]
 id = "moule_disque"
+ligue = "worker"
 sortie = "moule_disque"
 quantite = 1.0
 entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "disque", quantite = 1.0 }, { objet = "fixation", quantite = 2.0 }]
 
 [[constructeur.recette]]
 id = "moule_carre"
+ligue = "worker"
 sortie = "moule_carre"
 quantite = 1.0
 entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "ecrou", quantite = 1.0 }, { objet = "fixation", quantite = 2.0 }]
 
 [[constructeur.recette]]
 id = "moule_etoile"
+ligue = "worker"
 sortie = "moule_etoile"
 quantite = 1.0
 entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "croisillon", quantite = 1.0 }, { objet = "fixation", quantite = 2.0 }]
 
 [[constructeur.recette]]
 id = "moule_moulin"
+ligue = "worker"
 sortie = "moule_moulin"
 quantite = 1.0
 entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "helice", quantite = 1.0 }, { objet = "fixation", quantite = 2.0 }]

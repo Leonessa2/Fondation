@@ -446,6 +446,11 @@ pub fn ramasser(
         rares: Default::default(),
     };
     point.contenu = crate::interet::contenu_adapte(d, &sorte_adaptee, niveau);
+    // D1187 : la table des butins ajoute ce qui sert au palier du colon.
+    crate::butins::ajouter(
+        &mut point.contenu,
+        crate::butins::tirer(d, &butin.sorte, niveau, butin.debut, &butin.id),
+    );
     crate::actions::recuperer_dans(d, etat, flotte, &point)?;
     etat.tx += sorte.map_or(0, |s| s.prime_tx);
     let id = match butin.sorte.as_str() {

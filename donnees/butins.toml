@@ -1,0 +1,178 @@
+# D1187 (Jonathan, 18/12, Q-K279 : « une table des loots pour la cartographie, les camps, épaves etc. doit exister et être
+# en lien avec le niveau du joueur pour ne pas l'arrêter dans son développement ») : ce que chaque source de butin donne
+# EN PLUS de son contenu de base (qui suit déjà le niveau du Commandement : quantité et générations, D631, D977).
+# - sources : les points de Savanah (epave, conteneur, cristaux, tresor) et les événements à ramasser (crash, attaque,
+#   bandits, meteorites, nid) ;
+# - une ligne compte si le niveau du Commandement du colon est entre niveau_min et niveau_max (inclus) ; elle est tirée
+#   à chance % (une fois par butin, le même tirage pour le même butin) et donne quantite de l'objet ;
+# - par paliers : du débutant (0 à 9) qui manque de pièces de base, au colon avancé (30 et plus) qui cherche des
+#   machines Gen. 2, des robots et des plans. Rien qui saute une étape : ce qu'il trouve sert à son palier.
+# D1187 (Q-K271 : « les moules peuvent être trouvés dans les camps de pillards, au marché noir et être craftés par les
+# Workers avec le Constructeur ») : les camps de bandits cachent des moules. PROVISOIRE (Q-K284) : toute la table.
+
+# --- Débutant (Commandement 0 à 9) ---
+[[ligne]]
+sources = ["epave", "crash", "attaque"]
+objet = "circuit"
+quantite = 1.0
+chance = 30.0
+niveau_max = 9
+
+[[ligne]]
+sources = ["epave", "crash", "conteneur"]
+objet = "vis"
+quantite = 8.0
+chance = 35.0
+niveau_max = 9
+
+[[ligne]]
+sources = ["conteneur", "bandits"]
+objet = "cellule_energie"
+quantite = 1.0
+chance = 25.0
+niveau_max = 14
+
+[[ligne]]
+sources = ["epave", "crash"]
+objet = "machine_tapis"
+quantite = 2.0
+chance = 12.0
+niveau_max = 9
+
+[[ligne]]
+sources = ["epave", "bandits"]
+objet = "machine_coupeuse"
+quantite = 1.0
+chance = 6.0
+niveau_max = 14
+
+# --- Intermédiaire (Commandement 10 à 29) ---
+[[ligne]]
+sources = ["epave", "crash", "attaque", "conteneur"]
+objet = "faisceau"
+quantite = 2.0
+chance = 30.0
+niveau_min = 10
+niveau_max = 29
+
+[[ligne]]
+sources = ["epave", "crash"]
+objet = "circuit"
+quantite = 3.0
+chance = 30.0
+niveau_min = 10
+niveau_max = 29
+
+[[ligne]]
+sources = ["epave", "bandits"]
+objet = "machine_empileuse"
+quantite = 1.0
+chance = 8.0
+niveau_min = 10
+niveau_max = 29
+
+[[ligne]]
+sources = ["epave", "tresor"]
+objet = "machine_tourneuse"
+quantite = 1.0
+chance = 6.0
+niveau_min = 10
+niveau_max = 29
+
+[[ligne]]
+sources = ["bandits"]
+objet = "missile_assaut_1"
+quantite = 2.0
+chance = 20.0
+niveau_min = 10
+niveau_max = 29
+
+[[ligne]]
+sources = ["conteneur", "tresor"]
+objet = "robx_1"
+quantite = 1.0
+chance = 4.0
+niveau_min = 10
+niveau_max = 29
+
+[[ligne]]
+sources = ["cristaux", "meteorites"]
+objet = "titane"
+quantite = 10.0
+chance = 15.0
+niveau_min = 10
+
+# --- Avancé (Commandement 30 et plus) ---
+[[ligne]]
+sources = ["epave", "crash", "attaque"]
+objet = "faisceau"
+quantite = 5.0
+chance = 35.0
+niveau_min = 30
+
+[[ligne]]
+sources = ["epave", "bandits"]
+objet = "machine_formeuse2"
+quantite = 1.0
+chance = 5.0
+niveau_min = 30
+
+[[ligne]]
+sources = ["epave", "bandits"]
+objet = "machine_coupeuse2"
+quantite = 1.0
+chance = 5.0
+niveau_min = 30
+
+[[ligne]]
+sources = ["bandits"]
+objet = "missile_assaut_2"
+quantite = 2.0
+chance = 20.0
+niveau_min = 30
+
+[[ligne]]
+sources = ["conteneur", "tresor"]
+objet = "robx_2"
+quantite = 1.0
+chance = 3.0
+niveau_min = 30
+
+[[ligne]]
+sources = ["tresor", "bandits"]
+objet = "plan_chassis_train"
+quantite = 1.0
+chance = 2.0
+niveau_min = 30
+
+[[ligne]]
+sources = ["cristaux", "meteorites"]
+objet = "uranium"
+quantite = 5.0
+chance = 10.0
+niveau_min = 30
+
+# --- Les moules dans les camps de pillards (Q-K271), à tous les niveaux ---
+[[ligne]]
+sources = ["bandits"]
+objet = "moule_disque"
+quantite = 1.0
+chance = 8.0
+
+[[ligne]]
+sources = ["bandits"]
+objet = "moule_carre"
+quantite = 1.0
+chance = 6.0
+
+[[ligne]]
+sources = ["bandits"]
+objet = "moule_etoile"
+quantite = 1.0
+chance = 4.0
+
+[[ligne]]
+sources = ["bandits"]
+objet = "moule_moulin"
+quantite = 1.0
+chance = 3.0

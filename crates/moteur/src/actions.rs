@@ -8426,7 +8426,7 @@ mod tests {
     }
 
     /// D1176 (Jonathan, 17/12, Q-K226 : « les moules se fabriquent au Constructeur ») : le Constructeur fait un moule disque
-    /// comme un atelier ; l'Assembleuse ne fait plus de moules.
+    /// comme un atelier ; l'Assembleuse ne fait plus de moules. D1187 : pour un Worker seulement.
     #[test]
     fn le_constructeur_fait_les_moules() {
         let d = crate::donnees::donnees();
@@ -8460,6 +8460,17 @@ mod tests {
             )
             .unwrap();
         }
+        // D1187 (Q-K271) : les moules, aux Workers seulement.
+        let commande = Action::ChoisirRecette {
+            batiment: IdBatiment::Constructeur,
+            recette: Some("moule_disque".into()),
+            quantite: Some(1),
+        };
+        assert_eq!(
+            jouer(&mut etat.clone(), &commande, T0),
+            Err(Refus::LigueRequise)
+        );
+        etat.ligue = Some(crate::types::Ligue::Worker);
         jouer(
             &mut etat,
             &Action::ChoisirRecette {

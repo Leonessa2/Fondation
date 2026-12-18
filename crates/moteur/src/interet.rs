@@ -289,6 +289,11 @@ pub fn reperer(
             trajet.depart,
             &format!("{equipier}:{k}"),
         ));
+        // D1187 : la table des butins ajoute ce qui sert au palier du colon.
+        crate::butins::ajouter(
+            &mut contenu,
+            crate::butins::tirer(d, &sorte, niveau, trajet.depart, &format!("{equipier}:{k}")),
+        );
         etat.points_interet_vus += 1;
         trouvailles += 1;
         etat.points_interet.push(PointInteret {

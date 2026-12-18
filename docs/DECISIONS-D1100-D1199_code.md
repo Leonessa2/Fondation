@@ -756,3 +756,23 @@ Réponses de Jonathan du 17/12.
 - **Wiki** et fiche du camp à jour.
 - **Test** : `un_camp_de_bandits_se_prend_au_combat`.
 - PROVISOIRE (Q-K283) : les chiffres des pillards et `bandits_niveaux`.
+
+**D1187 · 18/12/2026 · La table des butins, et d'où viennent les moules** (Jonathan, 18/12, Q-K279 : « une table des loots pour la cartographie, les camps, épaves etc. doit exister et être en lien avec le niveau du joueur pour ne pas l'arrêter dans son développement » ; Q-K271 : « les moules peuvent être trouvés dans les camps de pillards, au marché noir et être craftés par les Workers avec le Constructeur »).
+- **La table** (`donnees/butins.toml`, `moteur::butins`) : chaque ligne donne un objet en plus du contenu de base, qui suit déjà le niveau (quantité et générations, D631, D977). Une ligne précise :
+  - ses sources : points de Savanah (épave, conteneur, cristaux, trésor) ou événements (cargo écrasé, convoi, camp de bandits, météorites, nid) ;
+  - les niveaux du Commandement où elle compte ;
+  - sa chance, tirée une fois par butin (le même tirage pour le même butin) ;
+  - sa quantité.
+- **Trois paliers**, rien qui saute une étape :
+  - **0 à 9** : circuits, vis, cellules d'énergie, tapis, Coupeuse ;
+  - **10 à 29** : faisceaux, circuits, Empileuse, Tourneuse, missiles d'assaut Gen. I, ROBX Gen. I, titane ;
+  - **30 et plus** : faisceaux, Formeuse et Coupeuse Gen. 2, missiles Gen. II, ROBX Gen. II, plan du châssis de train, uranium.
+- **Les moules** :
+  - les camps de bandits cachent les quatre moules (disque 8 %, carré 6 %, étoile 4 %, moulin 3 %) ;
+  - les épaves gardent leurs moules (D1176), et le marché noir et le Bazar les vendent toujours ;
+  - le Constructeur ne fait les moules que pour un **Worker** (`ligue = "worker"`).
+- Savanah : le butin d'un point est tiré pour le colon qui le repère, comme son contenu.
+- **Wiki** (paragraphe « Table des butins », Constructeur) et fiches des moules à jour.
+- **Tests** : `la_table_des_butins_tient`, `le_tirage_suit_les_chances_et_le_niveau`, `le_constructeur_fait_les_moules` (refus hors Worker).
+- **Simulateur** : Acharné 90 · 61 623 TX (49 380 avant), Régulier 83 · 13 784 (niveau 78 · 8 227 avant). Les objets trouvés changent tout le parcours (une seule ligne essayée seule fait tantôt mieux, tantôt moins bien) ; la table entière le fait avancer, comme voulu.
+- PROVISOIRE (Q-K284) : toute la table.
