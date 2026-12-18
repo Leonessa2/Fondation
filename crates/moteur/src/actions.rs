@@ -213,6 +213,13 @@ pub enum Action {
     Decharger {
         flotte: usize,
     },
+    /// D1196 : au Quai, décharger une quantité d'un objet de la soute d'une flotte posée à la base : un objet physique à
+    /// l'Entrepôt, un liquide (eau, carburant) de son Réservoir à la Cuve.
+    DechargerObjet {
+        flotte: usize,
+        objet: String,
+        quantite: f64,
+    },
     /// D989 : passer l'Iris vers une Métropole d'une autre planète.
     FranchirIris {
         flotte: usize,
@@ -3455,6 +3462,41 @@ fn appliquer(
             }
             for (objet, quantite) in liquides {
                 etat.ranger(d, &objet, quantite);
+            }
+            verifier_entrepot(d, etat)?;
+            Ok(())
+        }
+        Action::DechargerObjet {
+            flotte,
+            objet,
+            quantite,
+        } => {
+            let fiche = d.objet(objet).ok_or(Refus::DemandeInvalide)?;
+            if !etat.connecte(IdBatiment::Quai) {
+                return Err(Refus::DemandeInvalide);
+            }
+            if !quantite_valide(*quantite) || (!fiche.vrac && quantite.fract() != 0.0) {
+                return Err(Refus::QuantiteInvalide);
+            }
+            let choisie = {
+                let base = etat.position(d);
+                flotte_sur_place(d, etat, *flotte, base)?
+            };
+            let a_bord = choisie.soute.get(objet).copied().unwrap_or(0.0);
+            if a_bord + EPSILON < *quantite {
+                return Err(Refus::ObjetAbsent);
+            }
+            let reste = a_bord - quantite;
+            if reste <= EPSILON {
+                choisie.soute.remove(objet);
+            } else {
+                choisie.soute.insert(objet.clone(), reste);
+            }
+            // Un liquide va à la Cuve (pas à la Centrale) ; le reste est rangé comme au déchargement.
+            if fiche.liquide {
+                etat.ajouter(objet, *quantite);
+            } else {
+                etat.ranger(d, objet, *quantite);
             }
             verifier_entrepot(d, etat)?;
             Ok(())
@@ -8607,5 +8649,64 @@ mod sortie_de_prise_en_main {
         assert!(fox.liquides_kg(d) + d.poids_kg("carburant") > fox.reservoir_max_kg(d));
         assert!(fox.carburant_utilisable(d).is_some());
         assert!(fox.debordee(d).is_ok());
+    }
+}
+
+#[cfg(test)]
+mod decharger_un_objet {
+    use super::*;
+
+    /// D1196 : au Quai, on décharge une quantité choisie : le carburant du Réservoir va à la Cuve (pas à la Centrale), un
+    /// objet à l'Entrepôt ; on ne décharge pas plus qu'il n'y a à bord.
+    #[test]
+    fn on_decharge_une_quantite_choisie_de_la_cuve_a_la_cuve() {
+        let (mut etat, t) = prise_en_main_jouee("teide", 1_797_206_400).expect("jouée");
+        let d = etat.donnees();
+        let a_bord = etat.flottes[0]
+            .soute
+            .get("carburant")
+            .copied()
+            .unwrap_or(0.0);
+        assert!(a_bord >= 100.0);
+        let cuve = etat.stock("carburant");
+        let centrale = etat.centrale.stock_total_kg();
+        jouer(
+            &mut etat,
+            &Action::DechargerObjet {
+                flotte: 0,
+                objet: "carburant".into(),
+                quantite: 100.0,
+            },
+            t,
+        )
+        .expect("déchargé");
+        assert!((etat.stock("carburant") - cuve - 100.0).abs() < 1e-6);
+        assert!((etat.centrale.stock_total_kg() - centrale).abs() < 1e-6);
+        let reste = etat.flottes[0]
+            .soute
+            .get("carburant")
+            .copied()
+            .unwrap_or(0.0);
+        assert!((a_bord - 100.0 - reste).abs() < 1e-6);
+        // Puis on le recharge, de la Cuve au Réservoir.
+        jouer(
+            &mut etat,
+            &Action::ChargerSoute {
+                flotte: 0,
+                objet: "carburant".into(),
+                quantite: 100.0,
+            },
+            t,
+        )
+        .expect("rechargé");
+        assert!((etat.flottes[0].soute["carburant"] - a_bord).abs() < 1e-6);
+        // Pas plus qu'à bord.
+        let trop = Action::DechargerObjet {
+            flotte: 0,
+            objet: "carburant".into(),
+            quantite: a_bord + 1.0,
+        };
+        assert_eq!(jouer(&mut etat, &trop, t), Err(Refus::ObjetAbsent));
+        let _ = d;
     }
 }

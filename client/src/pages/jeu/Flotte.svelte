@@ -199,6 +199,7 @@
   function compatible(position: number): boolean {
     return melangePossible([...(flotte?.vaisseaux ?? []), vue.etat.hangar[position]]);
   }
+  const estLiquide = (o: string) => jeu.catalogue!.objets.objet.find((x) => x.id === o)?.liquide ?? false;
 </script>
 
 {#snippet image(objet: string, taille: number)}
@@ -460,7 +461,9 @@
 
     <!-- La soute est celle de la flotte : chaque véhicule y ajoute la sienne. -->
     <section class="carte soute-flotte">
+      <!-- D1196 (Jonathan, 18/12) : deux catégories, l'Entrepôt (les objets physiques) et la Cuve (les liquides). -->
       <h3>{tv.soute} · {nombre(soute(flotte))} / {poids(souteMax(flotte))}</h3>
+      <h4 class="par-vehicule-titre">{textes.jeu.chargement.entrepot}</h4>
       <div class="contenu">
         {#if flotte.mission}
           <span class="tuile">
@@ -468,13 +471,24 @@
             <span><b>{annonces[flotte.mission].titre}</b></span>
           </span>
         {/if}
-        {#each Object.entries(flotte.soute) as [objet, quantite] (objet)}
+        {#each Object.entries(flotte.soute).filter(([o]) => !estLiquide(o)) as [objet, quantite] (objet)}
           <span class="tuile">
             <span class="mini">{@render image(objet, 28)}</span>
             <span><b>{nomObjet(objet)}</b><small>{quantiteCourte(objet, quantite ?? 0)}</small></span>
           </span>
         {/each}
-        {#if !flotte.mission && Object.keys(flotte.soute).length === 0}<span class="note">{tv.vide}</span>{/if}
+        {#if !flotte.mission && !Object.keys(flotte.soute).some((o) => !estLiquide(o))}<span class="note">{tv.vide}</span>{/if}
+      </div>
+      <h4 class="par-vehicule-titre">{textes.jeu.chargement.cuve} · {nombre(liquides(flotte))} / {poids(reservoirMax(flotte))}</h4>
+      <div class="contenu">
+        {#each Object.entries(flotte.soute).filter(([o]) => estLiquide(o)) as [objet, quantite] (objet)}
+          <span class="tuile">
+            <span class="mini">{@render image(objet, 28)}</span>
+            <span><b>{nomObjet(objet)}</b><small>{quantiteCourte(objet, quantite ?? 0)}</small></span>
+          </span>
+        {:else}
+          <span class="note">{textes.jeu.chargement.rien_cuve}</span>
+        {/each}
       </div>
       <!-- D968 (Jonathan, 14/12) : la soute de chaque véhicule de la flotte : sa part de la soute commune et ce que
            portent ses stockages (cellules, eau, munitions…). -->

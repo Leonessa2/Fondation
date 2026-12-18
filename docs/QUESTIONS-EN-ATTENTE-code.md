@@ -6,6 +6,7 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 
 ## 1. Front, unités et combat (travail en cours)
 
+- **Q-K294 · Stockage par véhicule (D1196).** Au Quai, la soute et la Cuve d’un véhicule restent celles de sa flotte : faut-il un stockage propre à chaque véhicule ?
 - **Q-K292 · Couvées sans plafond (D1193).** Bâtiments jusqu’à 100 ; horde et force bornées : ça te va ?
 - **Q-K291 · Bâtiments des villes et infrastructures (D1193).** Que font Enceinte, Caserne, Dépôt, Commandement ?
 - **Q-K290 · Les prêts de Floresance (D1192).** 25/50/100 % du plafond, 4 % ± 15 % par jour, sans échéance : ça te va ?

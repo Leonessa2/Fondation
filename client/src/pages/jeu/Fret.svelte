@@ -14,8 +14,6 @@
   import type { Fret } from '../../types/Fret';
   import type { Lignes } from '../../types/Lignes';
   import type { VueBase } from '../../types/VueBase';
-  import ColisQuai from './Colis.svelte';
-  import CoursesQuai from './Courses.svelte';
   import ImageObjet from './ImageObjet.svelte';
 
   let { vue }: { vue: VueBase } = $props();
@@ -24,8 +22,6 @@
   const regles = catalogue.ligues.train;
 
   let bourse = $state<Fret | null>(null);
-  // D950 : colis et courses se rechargent ensemble.
-  let tic = $state(0);
   function charger() {
     api
       .fret()
@@ -107,19 +103,6 @@
   const courses = $derived(envois.filter((e) => e.par_moi && !e.de_moi && (e.arrivee ?? 0) > maintenant));
 
   /** Un marché surveillé comme le Comptoir : ni humains, ni équipage, ni contrebande. */
-  const interdit = (o: string) =>
-    !fiche(o) ||
-    o === 'humain' ||
-    o === 'survivant' ||
-    fiche(o)?.categorie === 'equipage' ||
-    catalogue.marche_noir.article.some((a) => a.prohibe && a.objet === o);
-  const aEnvoyer = $derived(
-    Object.entries(vue.etat.entrepot as Record<string, number>)
-      .filter(([o, q]) => q > 0 && !interdit(o))
-      .map(([o]) => o)
-      .sort((a, b) => nomObjet(a).localeCompare(nomObjet(b))),
-  );
-
   let wagons = $state(1);
   const fiches = $derived(bastions());
   /** La place libre de chaque dépôt (munitions et carburant, kg) : le nom de la liste la dit. */
@@ -437,10 +420,7 @@
     </div>
   {/if}
 
-  <!-- D950 : les colis et les courses remplacent le dépôt d'envois à la bourse (D945) ; les envois déjà faits
-       finissent leur route ci-dessus. -->
-  <ColisQuai {vue} objets={aEnvoyer} {tic} changer={() => tic++} />
-  <CoursesQuai {vue} {tic} changer={() => tic++} />
+  <!-- D1196 (Jonathan, 18/12 : « je ne veux pas voir Courses ni Tes colis dans le bâtiment Quai ») : retirés du Quai. -->
 
 </section>
 

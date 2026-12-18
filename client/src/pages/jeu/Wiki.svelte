@@ -424,7 +424,7 @@
       part. Il touche la <b>prime entière</b> et le civisme, comme s’il l’avait portée lui-même, sans acheminement à payer.
     </p>
     <p class="note">
-      <b>Les courses</b> (D950, D959) : au Quai, une de tes flottes porte un colis prêt à la gare la plus proche (en
+      <b>Les courses</b> (D950, D959 ; D1196 : plus montrées au Quai) : au Quai, une de tes flottes porte un colis prêt à la gare la plus proche (en
       route, elle ne va nulle part ailleurs ; tombée, le colis est perdu et le prix rendu ; D960 : les autres planètes la
       voient et peuvent la piller, flotte contre flotte, et le colis pillé n’est pas remboursé) ; tu paies d’avance
       selon l’urgence (prioritaire : 2 h pour qu’un Logistic la prenne, 1 h pour la livrer ; normale : 9 h et 3 h ; non
@@ -435,7 +435,7 @@
       seconde main, sans remboursement. Une course prise ne s’annule plus. Le front ne passe pas par la bourse.
     </p>
     <p class="note">
-      <b>Les colis</b> (D949) : au Quai, on achète un paquet et on y met ce qu’on veut de l’Entrepôt (tout ou rien), avec un
+      <b>Les colis</b> (D949 ; D1196 : plus montrés au Quai) : au Quai, on achète un paquet et on y met ce qu’on veut de l’Entrepôt (tout ou rien), avec un
       <b>Packageur</b> posé au Chantier (D978 ; un module vendu par le Bazar) ; le paquet est le plus petit des trois qui contient tout (D1132 : {c.ligues.colis.taille.map((p) => `${p.id} ${nombre(p.poids_max_kg / 1000)} t, ${p.objets_max} objets, ${nombre(p.prix_tx)} TX`).join(' ; ')}) ;
       il pèse la somme de son contenu, que seul son propriétaire connaît. Tant qu’il est à la base, on peut le défaire :
       tout revient, le paquet est perdu. Chaque colis garde un historique complet ; les trains de la refonte (D948) ne
@@ -552,7 +552,7 @@
       colon gagne le haut fait Galérien. Rien ne se brûle pendant la prise en main. Les liquides (eau, carburant) d'une flotte sont dans
       son <b>Réservoir</b>, pas dans la soute : chaque châssis a un réservoir de bord (500 kg ; {nombre(c.flottes.vaisseau.find((v) => v.id === 'chasseur')?.reservoir_kg ?? 0)} kg pour les vaisseaux de combat, de quoi faire l'aller-retour du plus long saut avec un tiers de marge, D1171 ; le Ravitailleur 4 000 kg), et
       l'équipement Réservoir (AstroCasse) en ajoute {nombre(c.flottes.equipement.find((e) => e.id === 'veh_reservoir')?.reservoir_kg ?? 0)}.
-      Décharger la flotte à la base laisse le Réservoir à bord ; au Quai, « Remplir à la Cuve » et « Vider dans la Cuve ».
+      Décharger toute la flotte à la base laisse le Réservoir à bord. D1196 : au <b>Quai</b>, on choisit d’abord le véhicule, puis son stockage s’ouvre en deux catégories, à la base comme à bord : l’<b>Entrepôt</b> (les objets physiques) et la <b>Cuve</b> (les liquides). On coche ce qu’on charge, et chaque ligne à bord se décharge à la quantité voulue : l’eau et le carburant passent de la Cuve de la base à celle du véhicule, et retour (le carburant déchargé va à la Cuve, pas à la Centrale). La page de l’Entrepôt et celle de la flotte montrent les mêmes deux catégories.
       À l'Entrepôt, les liquides vont dans la <b>Cuve</b> : {nombre(c.production.entrepot.cuve_kg)} kg au niveau 1, puis la même
       croissance que l'Entrepôt ; {c.production.entrepot.cuve_lignes} ligne (un liquide par ligne), une de plus tous les
       {c.production.entrepot.cuve_palier} niveaux, jusqu'à {c.production.entrepot.cuve_lignes_max}. Le dépôt des bastions garde

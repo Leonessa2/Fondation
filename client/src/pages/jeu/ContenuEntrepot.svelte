@@ -65,17 +65,38 @@
   const cuveKg = $derived(cuve.reduce((s, o) => s + (vue.etat.entrepot[o.fiche.id] ?? 0) * o.fiche.poids_kg, 0));
   let filtre = $state<string | null>(null);
   const liste = $derived(filtre === null ? objets : objets.filter((o) => o.fiche.categorie === filtre));
+  // D1196 (Jonathan, 18/12) : deux catégories, l'Entrepôt (les objets physiques) et la Cuve (les liquides).
+  const solides = $derived(liste.filter((o) => !o.fiche.liquide));
+  const liquides = $derived(liste.filter((o) => o.fiche.liquide));
+  const tc = textes.jeu.chargement;
 </script>
 
+{#snippet cartes(groupe: typeof objets)}
+  {#each groupe as o (o.fiche.id)}
+    {@const photo = photoObjet(o.fiche.id)}
+    {@const dessin = dessinObjet(o.fiche.id, o.fiche.categorie)}
+    <li>
+      <button
+        class="objet"
+        style:--groupe={teinteCategorie(o.fiche.categorie)}
+        class:ouvert={estSelection({ genre: 'objet', objet: o.fiche.id })}
+        class:fige={!examinable(etape, o.fiche.id)}
+        class:encadre={o.fiche.id === 'robx_0' && montre('robots')}
+        title={categories[o.fiche.categorie] ?? o.fiche.categorie}
+        onclick={() => choisir(o.fiche.id)}
+      >
+        <span class="image" style:--teinte={dessin.couleur ?? '#e0803a'}>
+          {#if photo}<img src={photo} alt="" loading="lazy" />{:else}<Icone trace={dessin.trace} couleur={dessin.couleur} taille={26} />{/if}
+          <!-- D965 : combien, sur l'illustration, comme dans les stockages des véhicules. -->
+          <span class="combien mono">{quantiteCourte(o.fiche.id, o.quantite)}</span>
+        </span>
+        <span class="nom">{nomObjet(o.fiche.id)}</span>
+      </button>
+    </li>
+  {/each}
+{/snippet}
+
 <section class="contenu" aria-label={textes.jeu.inventaire.titre}>
-  {#if !debut}
-    <div class="cuve" aria-label={tf.cuve}>
-      <b>{tf.cuve}</b>
-      <span class="mono">{remplir(tf.cuve_detail, { kg: poids(cuveKg), max: poids(cuveMax), lignes: cuve.length, lignes_max: lignesMax })}</span>
-      <span class="jauge"><span style:width="{cuveMax > 0 ? Math.min(100, (cuveKg / cuveMax) * 100) : 0}%"></span></span>
-      {#if cuve.length === 0}<small>{tf.cuve_vide}</small>{/if}
-    </div>
-  {/if}
   <div class="tete">
     <div class="filtres" role="group" aria-label={textes.jeu.inventaire.titre}>
       <button aria-pressed={filtre === null} onclick={() => (filtre = null)}>{t.tout} · {objets.length}</button>
@@ -88,32 +109,9 @@
     </div>
   </div>
 
-  <ul class="objets">
-    {#each liste as o (o.fiche.id)}
-      {@const photo = photoObjet(o.fiche.id)}
-      {@const dessin = dessinObjet(o.fiche.id, o.fiche.categorie)}
-      <li>
-        <button
-          class="objet"
-          style:--groupe={teinteCategorie(o.fiche.categorie)}
-          class:ouvert={estSelection({ genre: 'objet', objet: o.fiche.id })}
-          class:fige={!examinable(etape, o.fiche.id)}
-          class:encadre={o.fiche.id === 'robx_0' && montre('robots')}
-          title={categories[o.fiche.categorie] ?? o.fiche.categorie}
-          onclick={() => choisir(o.fiche.id)}
-        >
-          <span class="image" style:--teinte={dessin.couleur ?? '#e0803a'}>
-            {#if photo}<img src={photo} alt="" loading="lazy" />{:else}<Icone trace={dessin.trace} couleur={dessin.couleur} taille={26} />{/if}
-            <!-- D965 : combien, sur l'illustration, comme dans les stockages des véhicules. -->
-            <span class="combien mono">{quantiteCourte(o.fiche.id, o.quantite)}</span>
-          </span>
-          <span class="nom">{nomObjet(o.fiche.id)}</span>
-        </button>
-      </li>
-    {:else}
-      {#if !debut}<li class="vide">{textes.jeu.inventaire.vide ?? ''}</li>{/if}
-    {/each}
-    {#if debut}
+  {#if debut}
+    <ul class="objets">
+      {@render cartes(liste)}
       {#each INCONNUS as rang (rang)}
         <li>
           <span class="objet inconnu" style:--rang={rang}>
@@ -122,8 +120,25 @@
           </span>
         </li>
       {/each}
+    </ul>
+  {:else}
+    <h4 class="categorie">{tc.entrepot} · {solides.length}</h4>
+    <ul class="objets">
+      {@render cartes(solides)}
+      {#if solides.length === 0}<li class="vide">{textes.jeu.inventaire.vide ?? ''}</li>{/if}
+    </ul>
+    <h4 class="categorie">{tc.cuve} · {liquides.length}</h4>
+    <div class="cuve" aria-label={tf.cuve}>
+      <span class="mono">{remplir(tf.cuve_detail, { kg: poids(cuveKg), max: poids(cuveMax), lignes: cuve.length, lignes_max: lignesMax })}</span>
+      <span class="jauge"><span style:width="{cuveMax > 0 ? Math.min(100, (cuveKg / cuveMax) * 100) : 0}%"></span></span>
+      {#if cuve.length === 0}<small>{tf.cuve_vide}</small>{/if}
+    </div>
+    {#if liquides.length > 0}
+      <ul class="objets">
+        {@render cartes(liquides)}
+      </ul>
     {/if}
-  </ul>
+  {/if}
   {#if debut}<p class="note">{textes.jeu.tutoriel.entrepot.note}</p>{/if}
 </section>
 
@@ -349,11 +364,7 @@
     border: 1px solid rgba(120, 190, 255, 0.18);
     background: rgba(4, 10, 22, 0.5);
   }
-  .cuve b {
-    font-size: 11px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-  }
+
   .cuve .jauge {
     height: 5px;
     background: rgba(120, 190, 255, 0.15);
@@ -366,5 +377,14 @@
   .cuve small {
     grid-column: 1 / -1;
     color: #8fa6c8;
+  }
+  /* D1196 : les deux catégories du stockage. */
+  .categorie {
+    margin: 0;
+    padding: 10px 12px 0;
+    font: 700 12px var(--titre);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #43d1ff;
   }
 </style>
