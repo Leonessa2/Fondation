@@ -7669,6 +7669,29 @@ async fn les_rapports_des_camps_sont_reserves(base: PgPool) {
     let (_, texte) = lire("/api/rapports/teide?format=texte", cle).await;
     assert!(texte.starts_with("RAPPORT DU GOUVERNEMENT"), "{texte}");
     assert!(!texte.contains("Helia"));
+    // D1184 : les lois du Parlement, que le Gouvernement applique.
+    assert!(texte.contains("Lois du Parlement : "), "{texte}");
+    assert_eq!(gouv["lois"]["budget_front_pct"], 50);
+
+    // D1184 : la vue d'ensemble des planètes ouvertes, une ligne chacune, réservée comme les rapports.
+    assert_eq!(lire("/api/rapports", None).await.0, StatusCode::NOT_FOUND);
+    let (statut, ensemble) = lire("/api/rapports?format=texte", cle).await;
+    assert_eq!(statut, StatusCode::OK, "{ensemble}");
+    assert!(
+        ensemble.starts_with("LES GOUVERNEMENTS : LES PLANÈTES"),
+        "{ensemble}"
+    );
+    for p in moteur::donnees::PLANETES_OUVERTES {
+        assert!(
+            ensemble.contains(&format!("- {p} : bastions ")),
+            "{ensemble}"
+        );
+    }
+    let (_, lignes) = lire("/api/rapports?camp=esprit", cle).await;
+    let lignes: Vec<String> = serde_json::from_str(&lignes).unwrap();
+    assert_eq!(lignes.len(), moteur::donnees::PLANETES_OUVERTES.len());
+    assert!(lignes[0].contains(" couvées (niveau "), "{lignes:?}");
+    assert!(!lignes[0].contains("Trésor"));
 }
 
 /// D1179 : un stratège pose les ordres d'un camp avec la clé des rapports ; ils sont bornés, relus, et le bulletin du

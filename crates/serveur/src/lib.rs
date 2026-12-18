@@ -220,6 +220,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/front", get(front::front_planete))
         .route("/capitale/usines", get(front::usines))
         .route("/capitale/registre", get(registre_etat::registre))
+        .route("/rapports", get(rapports::ensemble))
         .route("/rapports/{planete}", get(rapports::rapport))
         .route("/ordres/{planete}", get(ordres::lire).post(ordres::poser))
         .route("/abandonnee/attaquer", post(abandon::attaquer))

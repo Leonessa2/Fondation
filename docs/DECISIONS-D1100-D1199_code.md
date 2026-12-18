@@ -707,3 +707,25 @@ Réponses de Jonathan du 17/12.
 - **Wiki** à jour. Le simulateur ne fait pas tourner de lignes de la Façonneuse : aucun geste à lui apprendre.
 - **Test** : `deux_lignes_de_la_faconneuse_tournent_en_meme_temps` (refus, MW et CPU en plus, robots, commande faite, rouge, passage en principale).
 - PROVISOIRE (Q-K281) : le CPU d'une ligne en plus (1 + machines / 4) ; la première ligne sans CPU de plus.
+
+**D1184 · 18/12/2026 · La vue d'ensemble des planètes, et les lois dans le rapport du Gouvernement** (Jonathan, 18/12 : « que tu puisses être informé de la situation globale de ce qui se passe une fois le jeu lancé, pour que tu puisses mener les gouvernements de chaque planète ainsi que les zergs »).
+- **Vue d'ensemble** : `GET /api/rapports?camp=esprit|gouvernement&format=texte` (JSON : les lignes), réservée comme les rapports (clé `x-cle-rapports`, sinon 404). Elle donne une ligne par planète ouverte, vue par le camp :
+  - **Gouvernement** :
+    - bastions en service, tombés, à sec sous 12 h ;
+    - structures prises et menacées ;
+    - Trésor ;
+    - couvées vues et hordes en route ;
+    - colons ;
+    - bilan des 24 h.
+  - **Esprit** :
+    - couvées et leur niveau le plus haut ;
+    - hordes en route ;
+    - bastions tombés et au bord, en tranches ;
+    - structures prises ;
+    - colons ;
+    - bilan des 24 h.
+  - `outils/rapports.mjs` la met en tête de `resume.txt`.
+- **Les lois du Parlement** dans le rapport du Gouvernement (`lois`, ligne « Lois du Parlement ») : priorité de la Capitale, front prioritaire, budget du front, mobilisation, taxes, Traders. Le Gouvernement les applique et ne les change pas.
+- **Mode d'emploi** : `docs/MENER-LES-CAMPS.md` (routine, leviers et bornes, règles de conduite, lecture d'une planète en une minute).
+- Rien ne change pour les colons : pas de Wiki.
+- **Tests** : `les_lois_en_une_ligne` ; parcours `les_rapports_des_camps_sont_reserves` (lois, vue d'ensemble réservée, une ligne par planète, l'Esprit ne voit pas le Trésor).

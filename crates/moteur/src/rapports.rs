@@ -212,6 +212,109 @@ pub struct RapportGouvernement {
     pub bilan: Bilan24h,
     /// D1179 : ses ordres en vigueur (aucun : les règles jouent).
     pub ordres: Option<crate::ordres::OrdresGouvernement>,
+    /// D1184 : les lois que le Parlement a votées : le Gouvernement les applique, il ne les change pas.
+    #[serde(default)]
+    pub lois: crate::parlement::Lois,
+}
+
+/// D1184 : les secteurs d'une loi `front_prioritaire` (0 : le bastion le plus entamé d'abord).
+const SECTEURS: [&str; 5] = ["le plus entamé", "nord", "est", "sud", "ouest"];
+/// D1184 : les ateliers d'une loi `priorite_capitale` (`decideur_etat::Priorite`).
+const ATELIERS: [&str; 5] = [
+    "munitions",
+    "carburant",
+    "plaques",
+    "réparations",
+    "Caserne",
+];
+
+/// D1184 : les lois en vigueur, en une ligne.
+pub fn ligne_lois(l: &crate::parlement::Lois) -> String {
+    format!(
+        "Capitale sert d'abord : {} · front prioritaire : {} · {} % du Trésor en primes du front · mobilisation : {} · \
+         taxe exotique {} % · Traders {}{} · prime de soutien {} TX · taxe des Superviseurs {} ‰",
+        ATELIERS.get(l.priorite_capitale as usize).unwrap_or(&"?"),
+        SECTEURS.get(l.front_prioritaire as usize).unwrap_or(&"?"),
+        l.budget_front_pct,
+        if l.mobilisation { "oui" } else { "non" },
+        l.taxe_exotique_pct,
+        if l.traders_ouverts { "ouverts" } else { "fermés" },
+        if l.traders_ouverts && l.taxe_traders_pct > 0 {
+            format!(" (taxe {} %)", l.taxe_traders_pct)
+        } else {
+            String::new()
+        },
+        l.prime_support_tx,
+        l.taxe_superviseurs_pm,
+    )
+}
+
+/// D1184 : une planète en une ligne, vue par le Gouvernement (la vue d'ensemble des planètes).
+pub fn resume_gouvernement(r: &RapportGouvernement) -> String {
+    let en_service = r
+        .bastions
+        .iter()
+        .filter(|b| b.en_service && !b.tombe)
+        .count();
+    let tombes = r.bastions.iter().filter(|b| b.tombe).count();
+    let a_sec = r
+        .bastions
+        .iter()
+        .filter(|b| b.a_sec_h.is_some_and(|h| h < 12.0))
+        .count();
+    let prises = r.structures.iter().filter(|s| s.prise).count();
+    let menacees = r.structures.iter().filter(|s| s.menacee).count();
+    let colons: u32 = r.zones.iter().map(|z| z.bases).sum();
+    format!(
+        "{} : bastions {} en service, {} tombés, {} à sec sous 12 h · structures {} prises, {} menacées · \
+         Trésor {} TX · {} couvées vues, {} hordes en route · {} colons · 24 h : {} hordes, {} victorieuses, \
+         {:.0} kg livrés au front",
+        r.contexte.planete,
+        en_service,
+        tombes,
+        a_sec,
+        prises,
+        menacees,
+        r.tresor_tx,
+        r.couvees_vues.len(),
+        r.hordes_vues.len(),
+        colons,
+        r.bilan.hordes_arrivees,
+        r.bilan.hordes_victorieuses,
+        r.bilan.livre_front_kg,
+    )
+}
+
+/// D1184 : une planète en une ligne, vue par l'Esprit de l'Essaim.
+pub fn resume_esprit(r: &RapportEsprit) -> String {
+    let niveau = r.couvees.iter().map(|c| c.niveau).max().unwrap_or(0);
+    let tombes = r
+        .bastions
+        .iter()
+        .filter(|b| b.tranche == Tranche::Tombe)
+        .count();
+    let au_bord = r
+        .bastions
+        .iter()
+        .filter(|b| b.tranche == Tranche::AuBord)
+        .count();
+    let prises = r.structures.iter().filter(|s| s.prise).count();
+    let colons: u32 = r.zones.iter().map(|z| z.bases).sum();
+    format!(
+        "{} : {} couvées (niveau {} au plus), {} hordes en route · bastions {} tombés, {} au bord · {} structures prises · \
+         {} colons · 24 h : {} hordes, {} victorieuses, {} couvées détruites",
+        r.contexte.planete,
+        r.couvees.len(),
+        niveau,
+        r.hordes.len(),
+        tombes,
+        au_bord,
+        prises,
+        colons,
+        r.bilan.hordes_arrivees,
+        r.bilan.hordes_victorieuses,
+        r.bilan.couvees_detruites,
+    )
 }
 
 /// Ce que l'Esprit sait d'une structure : sa tranche, sans le chiffre (D1177, § 7 ter).
@@ -430,6 +533,7 @@ pub fn texte_gouvernement(r: &RapportGouvernement) -> String {
     lignes_zones(&mut t, &r.zones);
     let _ = writeln!(t);
     ligne_bilan(&mut t, &r.bilan);
+    let _ = writeln!(t, "\nLois du Parlement : {}", ligne_lois(&r.lois));
     let _ = writeln!(
         t,
         "\nTes ordres en vigueur : {}",
@@ -446,6 +550,21 @@ pub fn texte_gouvernement(r: &RapportGouvernement) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// D1184 : les lois en une ligne, avec leurs valeurs par défaut.
+    #[test]
+    fn les_lois_en_une_ligne() {
+        let l = crate::parlement::Lois::default();
+        let t = ligne_lois(&l);
+        assert!(
+            t.starts_with(
+                "Capitale sert d'abord : munitions · front prioritaire : le plus entamé · 50 %"
+            ),
+            "{t}"
+        );
+        assert!(t.contains("mobilisation : oui"));
+        assert!(t.contains("Traders ouverts ·"));
+    }
 
     #[test]
     fn les_tranches() {

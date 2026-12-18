@@ -99,6 +99,44 @@ pub async fn rapport(
     })
 }
 
+/// `GET /api/rapports` — D1184 : la vue d'ensemble des planètes ouvertes, une ligne chacune, vue par un camp
+/// (`camp=esprit|gouvernement`) ; `format=texte` ou JSON (les lignes).
+pub async fn ensemble(
+    State(etat): State<Etat>,
+    en_tetes: HeaderMap,
+    Query(demande): Query<Demande>,
+) -> Resultat<Response> {
+    autorise(&etat, &en_tetes).await?;
+    if !etat
+        .limites
+        .autoriser("rapports", 120, std::time::Duration::from_secs(60))
+    {
+        return Err(ErreurApi::TropDeDemandes);
+    }
+    let mut connexion = etat.base.acquire().await?;
+    let instant = maintenant_ms().div_euclid(1000);
+    let esprit = demande.camp.as_deref() == Some("esprit");
+    let mut lignes = Vec::new();
+    for planete in moteur::donnees::PLANETES_OUVERTES {
+        let faits = Faits::lire(&mut connexion, planete, instant).await?;
+        lignes.push(if esprit {
+            moteur::rapports::resume_esprit(&faits.esprit())
+        } else {
+            moteur::rapports::resume_gouvernement(&faits.gouvernement())
+        });
+    }
+    Ok(if demande.format.as_deref() == Some("texte") {
+        let titre = if esprit {
+            "L'ESPRIT DE L'ESSAIM : LES PLANÈTES"
+        } else {
+            "LES GOUVERNEMENTS : LES PLANÈTES"
+        };
+        texte_brut(format!("{titre}\n- {}\n", lignes.join("\n- ")))
+    } else {
+        Json(lignes).into_response()
+    })
+}
+
 fn texte_brut(t: String) -> Response {
     ([(header::CONTENT_TYPE, "text/plain; charset=utf-8")], t).into_response()
 }
@@ -120,6 +158,7 @@ struct Faits {
     bilan: Bilan24h,
     ordres_esprit: Option<moteur::ordres::OrdresEsprit>,
     ordres_gouvernement: Option<moteur::ordres::OrdresGouvernement>,
+    lois: moteur::parlement::Lois,
 }
 
 fn nom_serde<T: serde::Serialize>(v: &T) -> String {
@@ -473,7 +512,14 @@ impl Faits {
         let ordres_esprit = lire("esprit").and_then(|t| serde_json::from_str(&t).ok());
         let ordres_gouvernement = lire("gouvernement").and_then(|t| serde_json::from_str(&t).ok());
 
+        // D1184 : les lois votées par le Parlement de la planète.
+        let lois = crate::bases::lois_en_vigueur(&mut *c)
+            .await?
+            .remove(planete)
+            .unwrap_or_default();
+
         Ok(Faits {
+            lois,
             ordres_esprit,
             ordres_gouvernement,
             contexte,
@@ -548,6 +594,7 @@ impl Faits {
             zones: self.zones.clone(),
             bilan: self.bilan.clone(),
             ordres: self.ordres_gouvernement.clone(),
+            lois: self.lois,
         }
     }
 }

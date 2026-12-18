@@ -41,6 +41,11 @@ for (const planete of planetes) {
     resume.push(`${planete} · ${camp} : ${bilan}`);
   }
 }
+// D1184 : la vue d'ensemble de chaque camp, une ligne par planète, en tête du résumé.
+for (const camp of ['gouvernement', 'esprit']) {
+  const r = await fetch(`${adresse}/api/rapports?camp=${camp}&format=texte`, { headers: { 'x-cle-rapports': cle } });
+  if (r.ok) resume.unshift((await r.text()).trimEnd(), '');
+}
 writeFileSync(join(dossier, 'resume.txt'), resume.join('\n') + '\n');
 console.log(resume.join('\n'));
 console.log(`\nRapports écrits dans ${dossier}`);

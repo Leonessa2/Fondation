@@ -4,6 +4,7 @@ import type { Bilan24h } from "./Bilan24h";
 import type { Contexte } from "./Contexte";
 import type { CouveeVue } from "./CouveeVue";
 import type { HordeVue } from "./HordeVue";
+import type { Lois } from "./Lois";
 import type { OrdresGouvernement } from "./OrdresGouvernement";
 import type { StructureVue } from "./StructureVue";
 import type { ZoneColons } from "./ZoneColons";
@@ -27,4 +28,8 @@ couvees_vues: Array<CouveeVue>, hordes_vues: Array<HordeVue>, zones: Array<ZoneC
 /**
  * D1179 : ses ordres en vigueur (aucun : les règles jouent).
  */
-ordres: OrdresGouvernement | null, };
+ordres: OrdresGouvernement | null, 
+/**
+ * D1184 : les lois que le Parlement a votées : le Gouvernement les applique, il ne les change pas.
+ */
+lois: Lois, };
