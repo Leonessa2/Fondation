@@ -6620,7 +6620,7 @@
       },
       "pouvoirs": {
         "gare": "{n} lignes, {ouvertes} ouvertes : autant de trains à la fois vers les autres Superviseurs",
-        "depot": "garde {n} lots en attente ({kg} à quai)",
+        "depot": "garde {n} lots en attente ({kg} à quai) · ses réserves : {plaques} plaques",
         "douane": "frais {pct} % · {tx} TX par tonne et par 100 km",
         "radar": "{region} · niveau {niveau} / {max} · {tourelles} tourelles en défense · repérage des étrangers {reperage} % · détection de l’exotique au retour {pct} %",
         "emetteur": "projet de la Capitale, à financer à nouveau toutes les 6 h",

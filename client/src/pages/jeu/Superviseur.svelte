@@ -68,6 +68,8 @@
   let prise = $state(false);
   let rayon = $state(0);
   let taxes = $state(0);
+  // D1160, D1193 : ses propres réserves, les plaques de sa gare (son Chantier les pose).
+  let plaques = $state(0);
   // D1167 : son Chantier (ses robots ouvriers).
   let chantier = $state<ChantierEtat | null>(null);
   $effect(() => {
@@ -102,6 +104,7 @@
           prise = r.prises.includes(`superviseur:${rang}`);
           rayon = r.rayon_u;
           taxes = r.taxes_24h[rang] ?? 0;
+          plaques = r.plaques_gares[rang] ?? 0;
         })
         .catch(() => {});
       void api
@@ -157,7 +160,7 @@
         pouvoir: remplir(p.gare, { n: ligne?.totales ?? 0, ouvertes: ligne?.ouvertes ?? 0 }),
         ok: !hs && (ligne?.ouvertes ?? 0) > 0,
       },
-      { id: DEPOT_SUPERVISEUR, image: BANNIERES.entrepot, nom: b.depot.nom, role: b.depot.role, etat: remplir(t.lots_n, { n: lots.length, cap: capacite }), pouvoir: remplir(p.depot, { n: capacite, kg: poids(kgTransit) }), ok: !hs && lots.length < capacite },
+      { id: DEPOT_SUPERVISEUR, image: BANNIERES.entrepot, nom: b.depot.nom, role: b.depot.role, etat: remplir(t.lots_n, { n: lots.length, cap: capacite }), pouvoir: remplir(p.depot, { n: capacite, kg: poids(kgTransit), plaques: nombre(plaques) }), ok: !hs && lots.length < capacite },
       { id: RADAR, image: IMAGES.supRadars, nom: b.radar.nom, role: b.radar.role, etat: hs ? t.eteint : t.en_veille, pouvoir: remplir(p.radar, { region: nomRegion(regionRadar), niveau: niveauRadar(regionRadar), max: rs.radar_max, reperage: nombre(chanceReperage(niveauRadar(regionRadar)), 1), pct: nombre(detectionRegion(regionRadar)), tourelles: tourellesStructure('superviseur').length }), ok: !hs },
       ...(chantier ? [{ id: 'chantier', image: BANNIERES.chantier, nom: textes.jeu.chantier_etat.nom, role: textes.jeu.chantier_etat.role, etat: remplir(textes.jeu.chantier_etat.robots, { n: chantier.robots }), pouvoir: texteChantier(chantier, pct, 'gare', vue.maintenant), ok: !hs && chantier.robots > 0 && chantier.plaques > 0, sansNiveau: true }] : []),
       // D1193 (Jonathan, 18/12) : la Douane, Teide Network News et l'Émetteur sont des modules de son Chantier.
