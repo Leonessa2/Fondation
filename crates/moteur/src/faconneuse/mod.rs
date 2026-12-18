@@ -2031,8 +2031,61 @@ pub fn facteur_niveau(niveau: u32) -> f64 {
     }
 }
 
-/// D1124 : la puissance des machines de la ligne que la Façonneuse fait tourner (aucune : 0).
+/// D1183 (Jonathan, 18/12, Q-K276 : « la consommation d'une ligne en CPU, en MW et en durée dépend de sa configuration
+/// (nombre de machines, quantité à produire…) ») : le CPU d'une ligne qui tourne en plus de la principale : 1, et 1 de
+/// plus par 4 machines posées. La principale tourne avec le CPU du bâtiment. Ses MW sont ceux de ses machines (son
+/// test), sa durée celle de ses coulées (D356) fois la quantité commandée. PROVISOIRE.
+pub fn cpu_ligne(l: &LigneSauvee) -> u32 {
+    1 + machines_posees(&l.montage.plan).values().sum::<u32>() / 4
+}
+
+/// D1183 : le compteur de ce qui reste à faire d'une ligne en parallèle (`ligne:N`).
+pub fn cle_commande_ligne(recette: &str) -> String {
+    format!(
+        "{}:#commande:{recette}",
+        crate::types::IdBatiment::Faconneuse.cle()
+    )
+}
+
+/// D1183 : les lignes qui tournent en même temps que la principale, avec leur ligne sauvegardée ; celles dont la
+/// commande est faite ne tournent plus.
+pub fn paralleles(
+    etat: &crate::etat::EtatBase,
+) -> impl Iterator<Item = (&crate::etat::EtatRecette, &LigneSauvee)> {
+    etat.faconneuse_paralleles.iter().filter_map(move |m| {
+        let id = m.recette.as_deref()?;
+        let l = ligne(etat, id)?;
+        if m.quantite.is_some() && etat.stock(&cle_commande_ligne(id)) <= 1e-9 {
+            return None;
+        }
+        Some((m, l))
+    })
+}
+
+/// D1183 : le CPU des lignes qui tournent en même temps que la principale.
+pub fn cpu_paralleles(etat: &crate::etat::EtatBase) -> u32 {
+    paralleles(etat).map(|(_, l)| cpu_ligne(l)).sum()
+}
+
+/// D1183 (Q-K211 : « la colonie peut passer dans le rouge, ce qui ralentit la fabrication et les autres bâtiments ») : la
+/// part de leur rythme que tiennent les lignes en parallèle avec le CPU laissé par les bâtiments (1 : assez ; moins :
+/// dans le rouge, elles ralentissent et les robots de l'Excavation n'ont plus de CPU).
+pub fn part_cpu(d: &Donnees, etat: &crate::etat::EtatBase) -> f64 {
+    let besoin = cpu_paralleles(etat);
+    if besoin == 0 {
+        return 1.0;
+    }
+    let libre = crate::bilan::cpu_total(d, etat).saturating_sub(crate::bilan::cpu_utilise(d, etat));
+    (f64::from(libre) / f64::from(besoin)).min(1.0)
+}
+
+/// D1124 : la puissance des machines de la ligne que la Façonneuse fait tourner (aucune : 0). D1183 : et celle des
+/// lignes qui tournent en même temps.
 pub fn mw(etat: &crate::etat::EtatBase) -> f64 {
+    mw_principale(etat) + paralleles(etat).map(|(_, l)| l.mesures.mw).sum::<f64>()
+}
+
+fn mw_principale(etat: &crate::etat::EtatBase) -> f64 {
     let f = &etat.faconneuse;
     let reste = etat.stock(&crate::etat::cle_commande(
         crate::types::IdBatiment::Faconneuse,

@@ -147,3 +147,7 @@ Les bons chiffres ?
 1. Veux-tu qu'il **choisisse** l'emplacement sur la carte (un écran de plus), ou l'automatique te va ?
 2. Ses dégâts remis à zéro au déménagement, ça te va ? Ou elle doit repartir abîmée ?
 3. Faut-il une **récompense** pour celui qui détruit une colonie abandonnée (en plus du pillage), par exemple une prime de la Capitale, puisqu'il libère une place ?
+
+**Q-K281 · 18/12/2026 · Le CPU des lignes de la Façonneuse (D1183)** — Les lignes tournent maintenant en même temps. Chacune coûte selon sa configuration : les MW de ses machines, sa durée selon ses coulées et la quantité. J'ai choisi un CPU de **1, plus 1 par 4 machines posées**, pour chaque ligne **en plus** de la première (qui tourne avec le CPU du bâtiment, comme avant). Questions :
+1. Ce barème te va ?
+2. La première ligne doit-elle aussi payer son CPU ? Aujourd'hui, elle ne coûte rien de plus.

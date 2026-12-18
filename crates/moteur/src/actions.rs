@@ -570,6 +570,17 @@ pub enum Action {
         moule: String,
     },
 
+    /// D1183 (Jonathan, 18/12, Q-K211 : « les lignes produisent en même temps si le joueur le décide, mais cela coûte des
+    /// MW et du CPU ») : faire tourner la ligne sauvegardée `ligne` de la Façonneuse en même temps que la principale,
+    /// jusqu'à `quantite` pièces (aucune : sans fin) ; `marche` faux : l'arrêter.
+    FaireTournerLigne {
+        ligne: u8,
+        marche: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        quantite: Option<u32>,
+    },
+
     /// Choisir le plan de la Fonderie, de la Façonneuse ou du Chantier (aucun = arrêt) et le nombre
     /// à fabriquer (D572 ; aucun : sans fin). D1124 : à la Façonneuse, `ligne:N` produit avec la ligne N sauvegardée.
     ChoisirRecette {
@@ -3913,6 +3924,48 @@ fn appliquer(
             if reste > 0.0 {
                 etat.entrepot.insert(cle, reste);
             }
+            // D1183 : une ligne qui devient la principale ne tourne plus en parallèle.
+            if *batiment == IdBatiment::Faconneuse {
+                if let Some(id) = recette {
+                    etat.faconneuse_paralleles
+                        .retain(|m| m.recette.as_ref() != Some(id));
+                    etat.entrepot
+                        .remove(&crate::faconneuse::cle_commande_ligne(id));
+                }
+            }
+            Ok(())
+        }
+
+        Action::FaireTournerLigne {
+            ligne,
+            marche,
+            quantite,
+        } => {
+            let id = format!("{}{ligne}", crate::faconneuse::PREFIXE);
+            if *marche {
+                if crate::faconneuse::ligne(etat, &id).is_none() {
+                    return Err(Refus::RecetteInconnue);
+                }
+                if etat.faconneuse.recette.as_deref() == Some(id.as_str()) {
+                    return Err(Refus::DemandeInvalide);
+                }
+                if quantite.is_some_and(|q| q == 0 || q > 1_000_000) {
+                    return Err(Refus::QuantiteInvalide);
+                }
+            }
+            let cle = crate::faconneuse::cle_commande_ligne(&id);
+            etat.faconneuse_paralleles
+                .retain(|m| m.recette.as_deref() != Some(id.as_str()));
+            etat.entrepot.remove(&cle);
+            if *marche {
+                etat.faconneuse_paralleles.push(EtatRecette {
+                    recette: Some(id),
+                    quantite: *quantite,
+                });
+                if let Some(q) = quantite {
+                    etat.entrepot.insert(cle, f64::from(*q));
+                }
+            }
             Ok(())
         }
 
@@ -4700,6 +4753,116 @@ pub fn prise_en_main_jouee(planete: &str, debut: i64) -> Result<(EtatBase, i64),
 mod tests {
     use super::*;
     use crate::donnees::donnees;
+
+    /// D1183 (Q-K211, Q-K276) : une ligne sauvegardée tourne en même temps que la principale ; elle ajoute ses MW et
+    /// son CPU (selon ses machines), passe avant les robots de l'Excavation, s'arrête une fois sa commande faite, et
+    /// ralentit si le CPU manque.
+    #[test]
+    fn deux_lignes_de_la_faconneuse_tournent_en_meme_temps() {
+        let d = donnees();
+        let mut etat = EtatBase::neuve(T0);
+        etat.tutoriel = TUTO_LIBRE;
+        if !etat.installes.contains(&IdBatiment::Faconneuse) {
+            etat.installes.push(IdBatiment::Faconneuse);
+        }
+        etat.batiments
+            .get_mut(&IdBatiment::Faconneuse)
+            .unwrap()
+            .niveau = 10;
+        for m in &d.faconneuse_lignes.machine {
+            etat.ajouter(&format!("machine_{}", m.id), 20.0);
+        }
+        etat.commandement.personnel.extend([0, 0, 0]);
+        etat.foreuse.robots = vec![1; 6];
+        // Une Centrale qui tourne (comme la base active des tests du temps), des bâtiments en état.
+        for b in etat.batiments.values_mut() {
+            b.integrite = 100.0;
+        }
+        etat.batiments
+            .get_mut(&IdBatiment::Centrale)
+            .unwrap()
+            .niveau = 1;
+        etat.centrale.lignes[0] = crate::etat::Ligne::simple(1, 1, 1);
+
+        let barres = crate::faconneuse::exemple("barres_g1").unwrap();
+        crate::faconneuse::sauvegarder(d, &mut etat, 0, &barres).unwrap();
+        crate::faconneuse::sauvegarder(d, &mut etat, 1, &barres).unwrap();
+        etat.ajouter(&cle_dans(IdBatiment::Faconneuse, "lingot_fer"), 100_000.0);
+        jouer(
+            &mut etat,
+            &Action::ChoisirRecette {
+                batiment: IdBatiment::Faconneuse,
+                recette: Some("ligne:0".into()),
+                quantite: None,
+            },
+            T0,
+        )
+        .unwrap();
+        let avant = crate::bilan::calculer(&etat);
+        // La principale ne tourne pas une seconde fois ; une ligne pas sauvegardée non plus.
+        let tourner = |ligne, quantite| Action::FaireTournerLigne {
+            ligne,
+            marche: true,
+            quantite,
+        };
+        assert_eq!(
+            jouer(&mut etat.clone(), &tourner(0, None), T0),
+            Err(Refus::DemandeInvalide)
+        );
+        assert_eq!(
+            jouer(&mut etat.clone(), &tourner(1, Some(0)), T0),
+            Err(Refus::QuantiteInvalide)
+        );
+        assert_eq!(
+            jouer(&mut etat.clone(), &tourner(2, None), T0),
+            Err(Refus::RecetteInconnue)
+        );
+        jouer(&mut etat, &tourner(1, Some(10)), T0).unwrap();
+        let l = crate::faconneuse::ligne(&etat, "ligne:1").unwrap().clone();
+        let cpu = crate::faconneuse::cpu_ligne(&l);
+        assert!(cpu >= 1);
+        let b = crate::bilan::calculer(&etat);
+        assert_eq!(b.lignes_paralleles.len(), 1);
+        assert_eq!(b.lignes_paralleles[0].cpu, cpu);
+        assert!(b.lignes_paralleles[0].machine.debit_h > 0.0);
+        let mw = |b: &crate::bilan::Bilan| b.consommation_mw[&IdBatiment::Faconneuse];
+        assert!((mw(&b) - mw(&avant) - l.mesures.mw).abs() < 1e-9);
+        assert_eq!(b.cpu_utilise.min(b.cpu_total), b.cpu_utilise);
+        assert!(b.robots_actifs + cpu >= avant.robots_actifs);
+        // Sa commande faite, elle ne prend plus ni CPU ni MW.
+        crate::temps::avancer(&mut etat, T0 + 24 * 3600);
+        let cle = crate::faconneuse::cle_commande_ligne("ligne:1");
+        assert!(etat.stock(&cle) <= 1e-9);
+        let fin = crate::bilan::calculer(&etat);
+        assert_eq!(fin.lignes_paralleles[0].cpu, 0);
+        assert_eq!(
+            fin.lignes_paralleles[0].machine.frein,
+            Some(crate::bilan::Frein::CommandeFinie)
+        );
+        // Sans CPU libre, elle ralentit : la colonie est dans le rouge.
+        let mut rouge = etat.clone();
+        jouer(&mut rouge, &tourner(1, None), T0 + 24 * 3600).unwrap();
+        rouge.commandement.personnel.clear();
+        assert!(crate::faconneuse::part_cpu(d, &rouge) < 1.0);
+        let b = crate::bilan::calculer(&rouge);
+        assert_eq!(b.robots_actifs, 0);
+        assert_eq!(
+            b.lignes_paralleles[0].machine.frein,
+            Some(crate::bilan::Frein::SansCpu)
+        );
+        // Choisie comme principale, elle ne tourne plus en parallèle.
+        jouer(
+            &mut rouge,
+            &Action::ChoisirRecette {
+                batiment: IdBatiment::Faconneuse,
+                recette: Some("ligne:1".into()),
+                quantite: None,
+            },
+            T0,
+        )
+        .unwrap();
+        assert!(rouge.faconneuse_paralleles.is_empty());
+    }
 
     const T0: i64 = 1_000_000;
 

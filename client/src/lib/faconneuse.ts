@@ -23,6 +23,22 @@ export function ligneSauvee(vue: VueBase, i: number): LigneSauvee | null {
 }
 
 /** Le rang de la ligne qui produit, ou rien (la Façonneuse fait un assemblage, ou rien). */
+/** D1183 : le CPU d'une ligne qui tourne en même temps que la principale : 1, et 1 par 4 machines posées (comme le moteur). */
+export function cpuLigne(l: LigneSauvee): number {
+  return 1 + Math.floor(l.montage.plan.grille.filter((c) => !c.de).length / 4);
+}
+
+/** D1183 : le compteur de la commande d'une ligne en parallèle. */
+export function cleCommandeLigne(n: number): string {
+  return `faconneuse:#commande:${PREFIXE}${n}`;
+}
+
+/** D1183 : la ligne n tourne-t-elle en même temps que la principale (sa commande pas encore faite) ? */
+export function enParallele(vue: VueBase, n: number): boolean {
+  const m = (vue.etat.faconneuse_paralleles ?? []).find((x) => x.recette === `${PREFIXE}${n}`);
+  return !!m && !(m.quantite && (vue.etat.entrepot[cleCommandeLigne(n)] ?? 0) <= 1e-9);
+}
+
 export function ligneEnMarche(vue: VueBase): number | null {
   const r = vue.etat.faconneuse.recette;
   return r?.startsWith(PREFIXE) ? Number(r.slice(PREFIXE.length)) : null;

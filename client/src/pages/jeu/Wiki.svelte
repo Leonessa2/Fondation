@@ -994,8 +994,12 @@
       sa base × (1 + cases / 100) × (1 − (niveau − 1) / 200) jusqu’au niveau 50, puis le gain continue en ralentissant (× √(50 / niveau), D1153) ; la ligne tire les MW de ses machines. Une machine posée sur une
       ligne ne sert pas aux autres. Pièces : {c.faconneuse_lignes.piece.map((p) => `${p.nom.toLowerCase()} (${p.base_s} s)`).join(', ')}.
       Le débutant a {Object.entries(c.faconneuse_lignes.stock.debutant ?? {}).map(([k, n]) => `${n} ${nomObjet('machine_' + k).toLowerCase()}`).join(', ')}
-      et le moule lingot ; les autres machines et moules se rangent à l'Entrepôt (provisoire : panneau d'essai). Une seule ligne
-      produit à la fois (provisoire).
+      et le moule lingot ; les autres machines et moules se rangent à l'Entrepôt (provisoire : panneau d'essai).
+      <b>Plusieurs lignes en même temps</b> (D1183) : si une ligne tourne déjà, <b>Produire en même temps</b> lance la suivante
+      avec sa propre commande. Chaque ligne en plus coûte selon sa configuration : les MW de ses machines, 1 CPU et 1 de plus
+      par 4 machines posées, et sa durée suit ses coulées et la quantité demandée. La première ligne tourne avec le CPU du
+      bâtiment. Les lignes en plus prennent leur CPU avant les robots de l'Excavation ; s'il en manque, la colonie passe
+      dans le rouge : elles ralentissent, et les robots s'arrêtent.
     </p>
     <p class="note">
       La Façonneuse ne chauffe pas (D1126 : seule la Centrale chauffera, quand la température existera).

@@ -146,6 +146,10 @@ pub struct EtatBase {
     /// D1124 : les lignes de la Façonneuse, sauvegardées (une tous les 10 niveaux) ; vide : aucune.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub lignes_faconneuse: Vec<Option<crate::faconneuse::LigneSauvee>>,
+    /// D1183 (Jonathan, 18/12, Q-K211, Q-K276) : les lignes sauvegardées qui tournent en même temps que la principale
+    /// (`faconneuse`), chacune avec sa commande (`faconneuse::cle_commande_ligne`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub faconneuse_paralleles: Vec<EtatRecette>,
     /// D1148 : le moule choisi à chaque poste de coulée de la Fonderie (un poste par ligne de la Façonneuse) ; vide ou
     /// absent : celui de l'entrée de la ligne sauvegardée, sinon le lingot (`faconneuse::moule_poste`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -916,6 +920,7 @@ impl EtatBase {
             fonderie: EtatRecette::default(),
             faconneuse: EtatRecette::default(),
             lignes_faconneuse: Vec::new(),
+            faconneuse_paralleles: Vec::new(),
             moules_postes: Vec::new(),
             chantier: EtatRecette::default(),
             assembleuse: EtatRecette::default(),

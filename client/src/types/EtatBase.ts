@@ -70,6 +70,11 @@ plan_fusion: string | null, fonderie: EtatRecette, faconneuse: EtatRecette,
  */
 lignes_faconneuse?: Array<LigneSauvee | null>, 
 /**
+ * D1183 (Jonathan, 18/12, Q-K211, Q-K276) : les lignes sauvegardées qui tournent en même temps que la principale
+ * (`faconneuse`), chacune avec sa commande (`faconneuse::cle_commande_ligne`).
+ */
+faconneuse_paralleles?: Array<EtatRecette>, 
+/**
  * D1148 : le moule choisi à chaque poste de coulée de la Fonderie (un poste par ligne de la Façonneuse) ; vide ou
  * absent : celui de l'entrée de la ligne sauvegardée, sinon le lingot (`faconneuse::moule_poste`).
  */

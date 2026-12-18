@@ -115,6 +115,20 @@ pub struct Bilan {
     /// Variation de chaque objet de l'Entrepôt, par heure (kg ou unités).
     pub debits: BTreeMap<String, f64>,
     pub machines: BTreeMap<IdBatiment, Machine>,
+    /// D1183 : les lignes de la Façonneuse qui tournent en même temps que la principale.
+    #[serde(default)]
+    pub lignes_paralleles: Vec<LigneParallele>,
+}
+
+/// D1183 : une ligne de la Façonneuse qui tourne en même temps que la principale : sa recette (`ligne:N`), son CPU et
+/// ses MW (0 une fois sa commande faite), et ce qu'elle fait.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct LigneParallele {
+    pub recette: String,
+    pub cpu: u32,
+    pub mw: f64,
+    pub machine: Machine,
 }
 
 /// CPU occupé par un bâtiment de ce niveau : 1 par tranche de 5 niveaux, aucun au niveau 0.
@@ -205,6 +219,7 @@ fn robots(d: &Donnees, etat: &EtatBase, cpu_libre: u32) -> Robots {
 struct Flux {
     debits: BTreeMap<String, f64>,
     machines: BTreeMap<IdBatiment, Machine>,
+    paralleles: Vec<LigneParallele>,
 }
 
 fn ajouter(debits: &mut BTreeMap<String, f64>, objet: &str, quantite: f64) {
@@ -453,7 +468,7 @@ fn flux(
                 _ => None,
             };
             let mut entree = limiter(capacite, dispo);
-            let reste = reste_commande(etat, &debits, fb, &etat.fonderie);
+            let reste = reste_commande(etat, &debits, &cle_commande(fb), &etat.fonderie);
             if let Some(reste) = reste {
                 entree = entree.min(reste * p.fonderie.minerai_par_lingot);
             }
@@ -522,6 +537,47 @@ fn flux(
         (nominal, capacite, alimentation),
     );
     machines.insert(IdBatiment::Faconneuse, machine);
+
+    // D1183 : les lignes qui tournent en même temps, chacune à son rythme (D356), ralenties si le CPU manque.
+    let part = crate::faconneuse::part_cpu(d, etat);
+    let actives: Vec<&str> = crate::faconneuse::paralleles(etat)
+        .filter_map(|(m, _)| m.recette.as_deref())
+        .collect();
+    let mut paralleles = Vec::new();
+    for m in &etat.faconneuse_paralleles {
+        let Some(id) = m.recette.as_deref() else {
+            continue;
+        };
+        let Some(l) = crate::faconneuse::ligne(etat, id) else {
+            continue;
+        };
+        let nominal = 3600.0 / crate::faconneuse::temps_coulee_s(d, etat, l) * atelier;
+        let recette = crate::faconneuse::recette(d, etat, id);
+        let capacite = nominal * part * facteur * branche(IdBatiment::Faconneuse);
+        let mut machine = assembler_cle(
+            etat,
+            &mut debits,
+            IdBatiment::Faconneuse,
+            m,
+            recette.as_ref(),
+            (nominal, capacite, alimentation),
+            &crate::faconneuse::cle_commande_ligne(id),
+        );
+        if part < 1.0 - 1e-9 && machine.frein != Some(Frein::CommandeFinie) {
+            machine.frein = Some(Frein::SansCpu);
+        }
+        let active = actives.contains(&id);
+        paralleles.push(LigneParallele {
+            recette: id.to_string(),
+            cpu: if active {
+                crate::faconneuse::cpu_ligne(l)
+            } else {
+                0
+            },
+            mw: if active { l.mesures.mw } else { 0.0 },
+            machine,
+        });
+    }
 
     // D1149 : l'Assembleuse, comme un atelier : ses recettes (maquette de l'atelier), jusqu'au nombre commandé.
     let ab = IdBatiment::Assembleuse;
@@ -658,7 +714,11 @@ fn flux(
     );
 
     debits.retain(|_, v| v.abs() > 1e-12);
-    Flux { debits, machines }
+    Flux {
+        debits,
+        machines,
+        paralleles,
+    }
 }
 
 fn poids_par_heure(d: &Donnees, debits: &BTreeMap<String, f64>) -> f64 {
@@ -679,8 +739,14 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
     // --- CPU, GPU, robots ---
     let cpu_total = cpu_total(d, etat);
     let cpu_batiments = cpu_utilise(d, etat);
-    let robots = robots(d, etat, cpu_total.saturating_sub(cpu_batiments));
-    let cpu_utilise = cpu_batiments + robots.actifs;
+    // D1183 : les lignes de la Façonneuse en parallèle prennent leur CPU avant les robots de l'Excavation.
+    let cpu_lignes = crate::faconneuse::cpu_paralleles(etat);
+    let robots = robots(
+        d,
+        etat,
+        cpu_total.saturating_sub(cpu_batiments + cpu_lignes),
+    );
+    let cpu_utilise = cpu_batiments + cpu_lignes + robots.actifs;
 
     // --- demande d'énergie ---
     let mut consommation_mw = BTreeMap::new();
@@ -911,6 +977,7 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
         entrepot_kg_h,
         debits: resultat.debits,
         machines: resultat.machines,
+        lignes_paralleles: resultat.paralleles,
     }
 }
 
@@ -919,14 +986,13 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
 fn reste_commande(
     etat: &EtatBase,
     debits: &BTreeMap<String, f64>,
-    batiment: IdBatiment,
+    cle: &str,
     machine: &EtatRecette,
 ) -> Option<f64> {
     machine.quantite?;
-    let cle = cle_commande(batiment);
     // Tant qu'il en reste, la machine tourne à plein régime : le temps s'arrête au moment où le
     // compteur tombe à zéro (un stock qui se vide), et elle s'arrête alors.
-    Some(disponible(etat, debits, &cle).unwrap_or(f64::INFINITY))
+    Some(disponible(etat, debits, cle).unwrap_or(f64::INFINITY))
 }
 
 /// Une machine qui assemble des objets chargés dans son stockage selon une recette, jusqu'au nombre
@@ -938,6 +1004,27 @@ fn assembler(
     machine: &EtatRecette,
     recette: Option<&RecetteFaconneuse>,
     regime: (f64, f64, f64),
+) -> Machine {
+    assembler_cle(
+        etat,
+        debits,
+        batiment,
+        machine,
+        recette,
+        regime,
+        &cle_commande(batiment),
+    )
+}
+
+/// `assembler`, avec le compteur de la commande à `cle` (D1183 : une ligne en parallèle a le sien).
+fn assembler_cle(
+    etat: &EtatBase,
+    debits: &mut BTreeMap<String, f64>,
+    batiment: IdBatiment,
+    machine: &EtatRecette,
+    recette: Option<&RecetteFaconneuse>,
+    regime: (f64, f64, f64),
+    commande: &str,
 ) -> Machine {
     let (nominal, capacite, alimentation) = regime;
     let Some(recette) = recette else {
@@ -953,7 +1040,7 @@ fn assembler(
             assemblages = assemblages.min(max / ingredient.quantite);
         }
     }
-    let reste = reste_commande(etat, debits, batiment, machine);
+    let reste = reste_commande(etat, debits, commande, machine);
     if let Some(reste) = reste {
         assemblages = assemblages.min(reste / (recette.quantite));
     }
@@ -978,11 +1065,7 @@ fn assembler(
         );
     }
     if reste.is_some() {
-        ajouter(
-            debits,
-            &cle_commande(batiment),
-            -assemblages * recette.quantite,
-        );
+        ajouter(debits, commande, -assemblages * recette.quantite);
     }
     Machine {
         capacite_h: nominal,

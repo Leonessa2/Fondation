@@ -689,3 +689,21 @@ Réponses de Jonathan du 17/12.
   - elle règle la productivité de la Capitale (D1157).
   - Les Métropoles n'ont pas d'économie de la roche : rien ne leur est livré.
 - **Test** : `les_infrastructures_sont_loin_des_ruches_sur_chaque_planete`.
+
+**D1183 · 18/12/2026 · Plusieurs lignes de la Façonneuse en même temps** (Jonathan, 16/12, Q-K211 : « les lignes produisent en même temps si le joueur le décide, mais cela coûte des MW et du CPU : la colonie peut passer dans le rouge, ce qui ralentit la fabrication et les autres bâtiments » ; 18/12, Q-K276 : « la consommation d'une ligne en CPU, en MW et en durée dépend de sa configuration (nombre de machines, quantité à produire…) »).
+- **Lancer** : la ligne principale reste celle de « Produire » (D1124). Si elle tourne déjà, le bouton d'une autre ligne sauvegardée devient « **Produire en même temps** » (action `faire_tourner_ligne`) :
+  - la ligne tourne avec sa propre commande (`EtatBase.faconneuse_paralleles`, compteur `faconneuse:#commande:ligne:N`) et s'arrête quand elle est faite ;
+  - « Arrêter » l'arrête ; choisie comme principale, elle quitte les lignes en parallèle.
+- **Ce qu'elle coûte, selon sa configuration** :
+  - **MW** : ceux de ses machines (son test) ;
+  - **CPU** : 1, et 1 de plus par 4 machines posées (`faconneuse::cpu_ligne`) ;
+  - **durée** : celle de ses coulées (D356 : pièce, surface, niveau) fois la quantité demandée.
+  - La ligne principale tourne avec le CPU du bâtiment, comme avant : rien ne change pour qui ne fait tourner qu'une ligne.
+- **Dans le rouge** :
+  - les lignes en plus prennent leur CPU avant les robots de l'Excavation, qui s'arrêtent s'il n'en reste plus ;
+  - si le CPU laissé par les bâtiments ne suffit pas, elles ralentissent au prorata (frein « pas assez de CPU ») ;
+  - les MW en plus pèsent sur la Centrale comme tout bâtiment (alimentation au prorata).
+- **Bilan** : `lignes_paralleles` (recette, CPU, MW, débit et frein de chacune). Les pièces vont au même stockage que la ligne principale.
+- **Wiki** à jour. Le simulateur ne fait pas tourner de lignes de la Façonneuse : aucun geste à lui apprendre.
+- **Test** : `deux_lignes_de_la_faconneuse_tournent_en_meme_temps` (refus, MW et CPU en plus, robots, commande faite, rouge, passage en principale).
+- PROVISOIRE (Q-K281) : le CPU d'une ligne en plus (1 + machines / 4) ; la première ligne sans CPU de plus.

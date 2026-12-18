@@ -4,7 +4,10 @@
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
   import { dansBatiment, resteCommande } from '../../lib/batiments';
   import {
+    cleCommandeLigne,
+    cpuLigne,
     debrisParCoulee,
+    enParallele,
     ligneEnMarche,
     ligneSauvee,
     nomPieces,
@@ -29,6 +32,15 @@
   const marche = $derived(
     ligneEnMarche(vue) === seule && !(vue.etat.faconneuse.quantite && resteCommande(vue, 'faconneuse') <= 1e-9),
   );
+  // D1183 : elle tourne en même temps que la principale ; la principale est prise par autre chose.
+  const parallele = $derived(enParallele(vue, seule));
+  const occupee = $derived(
+    !!vue.etat.faconneuse.recette && !marche && !(vue.etat.faconneuse.quantite && resteCommande(vue, 'faconneuse') <= 1e-9),
+  );
+  const resteParallele = $derived(vue.etat.entrepot[cleCommandeLigne(seule)] ?? 0);
+  const quantiteParallele = $derived(
+    (vue.etat.faconneuse_paralleles ?? []).find((x) => x.recette === `${PREFIXE}${seule}`)?.quantite,
+  );
   const parCoulee = $derived(l ? piecesParCoulee(l) : 0);
   const temps = $derived(l ? tempsCoulee(catalogue, vue, l) : null);
   // D1144 : la coulée du moule de la ligne (le lingot, ou « coulee_disque_fer »…), comme le moteur.
@@ -51,12 +63,25 @@
   function produire() {
     if (!l || n <= 0) return;
     const pieces = Math.max(1, Math.floor(n * parCoulee + 1e-9));
+    const nom = nomPieces(catalogue, l.montage.piece).toLowerCase();
+    // D1183 : la principale est prise : celle-ci tourne en même temps.
+    if (occupee) {
+      void agir(
+        { type: 'faire_tourner_ligne', ligne: seule, marche: true, quantite: pieces },
+        remplir(t.lance_parallele, { n: seule + 1, q: pieces, nom }),
+      );
+      return;
+    }
     void agir(
       { type: 'choisir_recette', batiment: 'faconneuse', recette: `${PREFIXE}${seule}`, quantite: pieces },
       remplir(t.lance, { n: seule + 1, q: pieces, nom: nomPieces(catalogue, l.montage.piece).toLowerCase() }),
     );
   }
   function arreter() {
+    if (parallele) {
+      void agir({ type: 'faire_tourner_ligne', ligne: seule, marche: false }, t.arrete);
+      return;
+    }
     void agir({ type: 'choisir_recette', batiment: 'faconneuse' }, t.arrete);
   }
 </script>
@@ -64,8 +89,8 @@
 <Panneau
   titre={remplir(t.titre_ligne, { n: seule + 1 })}
   droite={l ? remplir(t.produit, { piece: nomPieces(catalogue, l.montage.piece), metal: metaux[l.montage.metal] ?? l.montage.metal }) : ''}
-  badge={marche ? t.en_production : l ? t.prete : t.a_configurer_court}
-  ton={marche ? 'vert' : l ? 'neutre' : 'orange'}
+  badge={marche ? t.en_production : parallele ? t.en_parallele : l ? t.prete : t.a_configurer_court}
+  ton={marche || parallele ? 'vert' : l ? 'neutre' : 'orange'}
 >
   <div class="avec-plan">
   {#if l}
@@ -97,6 +122,10 @@
           <span class="k">{t.puissance}</span>
           <b>{remplir(t.puissance_v, { mw: nombre(l.mesures.mw, 1) })}</b>
         </div>
+        <div>
+          <span class="k">{t.cpu}</span>
+          <b>{remplir(t.cpu_v, { n: cpuLigne(l) })}</b>
+        </div>
       </div>
     {:else}
       <p class="vide">{t.vide}</p>
@@ -106,10 +135,16 @@
 
     {#if l && temps}
       <div class="prod">
-        {#if marche}
+        {#if marche || parallele}
           <p class="en-cours">
-            <b>{t.en_production}</b>
-            · {vue.etat.faconneuse.quantite ? remplir(t.reste, { n: nombre(Math.ceil(reste - 1e-9)) }) : t.sans_fin}
+            <b>{parallele ? t.en_parallele : t.en_production}</b>
+            · {parallele
+              ? quantiteParallele
+                ? remplir(t.reste, { n: nombre(Math.ceil(resteParallele - 1e-9)) })
+                : t.sans_fin
+              : vue.etat.faconneuse.quantite
+                ? remplir(t.reste, { n: nombre(Math.ceil(reste - 1e-9)) })
+                : t.sans_fin}
           </p>
           <button class="btn sm ghost" disabled={jeu.occupe} onclick={arreter}>{t.arreter}</button>
         {:else}
@@ -133,8 +168,8 @@
           {:else}
             <p class="note wa">{remplir(t.pas_de_lingots, { nom: nomObjet(lingot).toLowerCase() })}</p>
           {/if}
-          {#if vue.etat.faconneuse.recette && !marche}<p class="note">{t.autre}</p>{/if}
-          <button class="btn plein" disabled={jeu.occupe || n <= 0} onclick={produire}>{t.produire}</button>
+          {#if occupee}<p class="note">{remplir(t.autre, { cpu: cpuLigne(l), mw: nombre(l.mesures.mw, 1) })}</p>{/if}
+          <button class="btn plein" disabled={jeu.occupe || n <= 0} onclick={produire}>{occupee ? t.produire_parallele : t.produire}</button>
         {/if}
       </div>
     {/if}
