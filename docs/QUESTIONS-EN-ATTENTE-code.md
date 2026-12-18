@@ -6,11 +6,7 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 
 ## 1. Front, unités et combat (travail en cours)
 
-- **Q-K278 · L'activité d'une zone (Q-K64).** Les événements d'un secteur suivent les colons actifs du secteur ?
-- **Q-K277 · Les mines industrielles (Q-K187).** 3 par planète, stock 20 t, 2 t/h, défense Fortifiée ; les bons chiffres ?
-- **Q-K276 · Les lignes de la Façonneuse en même temps (Q-K211).** MW des machines + 1 CPU par ligne active, lignes cochées ?
-- **Q-K275 · La mission de désinfection (Q-K212).** Prime 2 000 / 5 000 / 10 000 TX, partagée selon l'infection enlevée ?
-- **Q-K274 · Places et colonies abandonnées (Q-K222).** 14 jours sans connexion : −2 %/jour ; 30 jours : rasée ; ordre des systèmes de D1141 ?
+- **Q-K279 · Les camps de bandits (D1178).** Un vrai combat contre eux, ou une flotte armée suffit ? Un lien avec le camp de marché noir ?
 - **Q-K273 · Les projets des régions (Q-K218).** Prix gardés, 24 h de travaux après le financement ?
 - **Q-K272 · Ce que donne la réputation (Q-K219).** Paliers 100 / 250 / 500 / 1 000 et sous −100 ; lesquels ?
 - **Q-K271 · D'où viennent les moules (D1176).** Chiffres ; « camps de pillards » = le marché noir, ou de vrais camps à créer ?

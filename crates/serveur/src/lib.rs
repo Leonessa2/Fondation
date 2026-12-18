@@ -28,6 +28,7 @@ pub mod peuplement;
 pub mod pillages;
 pub mod prets;
 pub mod raids;
+pub mod rapports;
 pub mod registre_etat;
 pub mod remise;
 pub mod securite;
@@ -217,6 +218,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/front", get(front::front_planete))
         .route("/capitale/usines", get(front::usines))
         .route("/capitale/registre", get(registre_etat::registre))
+        .route("/rapports/{planete}", get(rapports::rapport))
         .route("/chantiers-etat/{planete}", get(chantiers_etat::chantiers))
         .route("/admin", get(admin::panneau).post(admin::commander))
         .merge(jeu)

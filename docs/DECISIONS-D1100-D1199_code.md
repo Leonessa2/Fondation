@@ -583,3 +583,35 @@ Réponses de Jonathan du 17/12.
   - La seule cause est l'objet rare des épaves : sans lui, on retrouve exactement l'ancien repère.
   - Avec une pompe rare à la place des moules, Régulier finit au niveau 93 : le joueur automatique est très sensible au contenu des épaves (une trouvaille de plus ou de moins déplace ses trajets).
   - Aucun défaut de règle trouvé : il rapporte les moules, les range et ne s'en sert pas. Nouveau repère : Acharné 90 · 49 380 TX, Régulier 78 · 8 227.
+
+**D1177 · 18/12/2026 · Rapports de chaque camp, par planète** (Jonathan, 18/12 : « afin que tu puisses être informé de la situation globale de ce qui se passe une fois le jeu lancé, pour que tu puisses mener les gouvernements de chaque planète ainsi que les zergs » ; étude ETUDE-SDK-RUST-ESSAIM.md, § 7 bis et 7 ter).
+- **Le rapport du Gouvernement terran** : chaque bastion en entier (état, genre, en service ou en réserve, stocks, tourelles, à sec dans combien d'heures, livraisons des colons sur 24 h et nombre de livreurs) ; chaque structure d'État (état, hors service, prise, menacée, sabotages sur 24 h) ; le Trésor, le stock de la Capitale, les trains d'État et les envois en route ; **l'Essaim tel que ses Superviseurs en service le voient** (couvées dans leur rayon ; hordes de ces couvées, et toute horde qui vise un bastion ou une structure).
+- **Le rapport de l'Esprit zerg** : toutes ses couvées (niveau, santé, région, en pause, prochaine horde) et ses hordes en marche ; des Terrans, **seulement des tranches** (solide ≥ 70 %, entamé ≥ 30 %, au bord de la chute, tombé), jamais le chiffre ni les sabotages ; ni les livraisons des colons.
+- **Les colons, dans les deux rapports, en agrégé par région** de Superviseur : bases (après la prise en main seulement, Q-K274), actives sur 24 h, niveau moyen, tourelles au sol et contre l'air, livreurs du front. **Jamais un nom ni un texte de joueur** ; une horde qui vise une base s'écrit « colonie ».
+- **Le bilan des 24 h** : hordes arrivées (et celles qui ont fait des dégâts), couvées détruites, bastions tombés, sabotages, tonnes livrées au front.
+- **Accès** : `GET /api/rapports/{planete}?camp=esprit|gouvernement&format=texte|json`. L'adresse n'existe que :
+  - avec la clé du serveur `RAPPORTS_CLE` (16 caractères au moins, à poser dans Coolify, jamais dans le dépôt) dans l'en-tête `x-cle-rapports` ;
+  - ou, hors production, pour un compte d'essai (`COMPTES_TEMPS`).
+  - Sinon, 404. Limite : 120 lectures par minute.
+- **Outil** : `node outils/rapports.mjs [adresse] [dossier]`, avec `RAPPORTS_CLE` en variable d'environnement : lit les deux rapports de chaque planète ouverte et les écrit en texte, avec un résumé.
+- **Code** : le moteur (`moteur::rapports`) a les types, les tranches et la rédaction, purs et sans réseau ; le serveur (`serveur::rapports`) les remplit d'après la base, sans rien écrire. C'est la première pierre des stratèges (§ 4 de l'étude) : ils liront ces rapports ; les ordres viendront ensuite.
+- **Tests** : `l_esprit_ne_voit_que_des_tranches`, `les_superviseurs_ne_voient_que_dans_leur_rayon`, `les_tranches` ; parcours `les_rapports_des_camps_sont_reserves` (sans clé, mauvaise clé ou simple joueur : 404 ; l'Esprit n'a pas le chiffre ; pas de nom de joueur).
+
+**D1178 · 18/12/2026 · Spots d'activité près des colons actifs, camps de bandits** (Jonathan, 18/12, Q-K278 : « quand le joueur est actif sur la carte, il est récompensé par des spots d'activité, comme des camps de bandits à nettoyer avec une flotte de combat, des personnes à secourir et à ramener à la Métropole ou à la Capitale, des épaves avec du contenu à récupérer… » ; « des events récompense si la planète est active, par exemple des astéroïdes qui tombent dans une zone, et toute la planète peut venir récupérer les morceaux »).
+- **Ce qui existait déjà** (D631, D636, D652, D653) :
+  - les points de Savanah, publics après leur délai ;
+  - les événements à ramasser, dont le nombre suit les colons actifs de la dernière heure : épave de cargo, convoi attaqué, appel de détresse ;
+  - un événement planétaire par jour : pluie de météorites, nid de l'Essaim.
+- **Près des colons actifs** : les événements de chaque heure tombent **d'abord dans les secteurs de la carte où des colons ont joué** dans l'heure (après la prise en main), puis dans les autres. La carte reste coupée en 3 × 2 secteurs.
+  - Le serveur range ces secteurs avec le nombre de la période : un bit par secteur au-dessus des 8 bits du nombre (`evenements::valeur`, `nombre_de`, `secteurs_de`).
+  - Les bases déjà enregistrées restent valables : sans bit, le placement ne change pas.
+- **Camps de bandits** : nouvelle sorte d'événement à ramasser (`bandits`).
+  - Seule une flotte armée le nettoie : des tourelles ou un vaisseau de combat.
+  - Prime de la Métropole : 250 TX. Butin : 60 kg de ferraille, 80 kg de carburant, 40 kg de munitions. Haut fait « exterminateur », comme le nid.
+  - Annonce au Canal Radio, fiche sur la carte. PROVISOIRE (Q-K279).
+- **Survivants** : ils se déposent aussi à la **Capitale**, pas seulement dans une Métropole, avec la même prime.
+  - Les textes le disent ; le Canal Radio annonce « survivants mis à l'abri ».
+- **Wiki** : paragraphe « Spots d'activité », dans la carte au sol.
+- **Tests** :
+  - `les_spots_tombent_d_abord_pres_des_colons_actifs` : codage, et le premier événement dans le secteur actif ;
+  - `les_survivants_se_deposent_en_metropole` : la Capitale en plus.

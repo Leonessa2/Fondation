@@ -187,13 +187,25 @@ async fn activite(
             .into_iter()
             .filter(|b| b.id.ends_with("-0") && b.id.contains('.') && !pris.contains(&b.id))
             .count();
-        let colons: i64 = sqlx::query_scalar(
-            "select count(*) from bases where planete = $1 and modifie_le > now() - interval '1 hour'",
+        // D1178 : les colons actifs dans la dernière heure, et les secteurs de la carte où ils sont : les événements de
+        // la période y tombent d'abord.
+        let actifs: Vec<String> = sqlx::query_scalar(
+            "select etat::text from bases where planete = $1 and modifie_le > now() - interval '1 hour'",
         )
         .bind(planete)
-        .fetch_one(&mut *connexion)
+        .fetch_all(&mut *connexion)
         .await?;
-        let nombre = moteur::evenements::nombre(d, u32::try_from(colons).unwrap_or(0), en_cours);
+        let colons = actifs.len();
+        let secteurs: std::collections::BTreeSet<u32> = actifs
+            .iter()
+            .filter_map(|texte| lire_etat(texte).ok())
+            .filter(|b| b.tutoriel >= moteur::etat::TUTO_LIBRE)
+            .map(|b| moteur::evenements::secteur(d, b.position(d)))
+            .collect();
+        let nombre = moteur::evenements::valeur(
+            moteur::evenements::nombre(d, u32::try_from(colons).unwrap_or(0), en_cours),
+            &secteurs.into_iter().collect::<Vec<_>>(),
+        );
         sqlx::query(
             "insert into activite_evenements (planete, periode, nombre) values ($1, $2, $3)              on conflict do nothing",
         )

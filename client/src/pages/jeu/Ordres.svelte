@@ -53,7 +53,9 @@
       });
     }
     const survivants = flotte.soute.survivant ?? 0;
-    if (survivants > 0 && Object.values(jeu.catalogue!.carte.villes).some((lieu) => estA(flotte, lieu))) {
+    // D1178 : la Capitale les reçoit aussi.
+    const accueils = [...Object.values(jeu.catalogue!.carte.villes), jeu.catalogue!.carte.capitale];
+    if (survivants > 0 && accueils.some((lieu) => estA(flotte, lieu))) {
       const prime = survivants * jeu.catalogue!.evenements.regles.prime_survivant_tx;
       liste.push({
         action: { type: 'deposer_survivants', flotte: numero },

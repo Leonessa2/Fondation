@@ -2765,7 +2765,14 @@ fn appliquer(
         }
         Action::DeposerSurvivants { flotte } => {
             let choisie = flotte_arretee(etat, *flotte)?;
-            if !d.carte.villes.values().any(|lieu| choisie.est_a(d, *lieu)) {
+            // D1178 (Jonathan, 18/12 : « ramener à la Métropole ou à la Capitale ») : la Capitale les reçoit aussi.
+            if !d
+                .carte
+                .villes
+                .values()
+                .chain(std::iter::once(&d.carte.capitale))
+                .any(|lieu| choisie.est_a(d, *lieu))
+            {
                 return Err(Refus::PasSurPlace);
             }
             let n = choisie.soute.remove("survivant").unwrap_or(0.0).round() as i64;
@@ -5594,6 +5601,12 @@ mod tests {
         assert_eq!(etat.tx - avant, 4 * d.evenements.regles.prime_survivant_tx);
         assert!(etat.flottes[n].soute.is_empty());
         assert_eq!(jouer(&mut etat, &deposer, T0), Err(Refus::EmplacementVide));
+        // D1178 : la Capitale les reçoit aussi.
+        etat.flottes[n].soute.insert("survivant".into(), 2.0);
+        etat.flottes[n].position = d.carte.capitale;
+        let avant = etat.tx;
+        jouer(&mut etat, &deposer, T0).unwrap();
+        assert_eq!(etat.tx - avant, 2 * d.evenements.regles.prime_survivant_tx);
     }
 
     /// D1171 (Jonathan, 17/12, Q-K239 : « les vaisseaux de combat doivent pouvoir faire l'aller-retour avec une marge pour

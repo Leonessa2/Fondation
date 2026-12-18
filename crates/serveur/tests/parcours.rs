@@ -7601,3 +7601,72 @@ async fn un_colon_repare_une_infrastructure(base: PgPool) {
         .await;
     assert_ne!(encore.statut, StatusCode::OK);
 }
+
+/// D1177 : les rapports de chaque camp ne s'ouvrent qu'avec la clé des rapports ; le Gouvernement voit le chiffre de
+/// ses bastions, l'Esprit seulement leur tranche ; aucun nom de joueur.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn les_rapports_des_camps_sont_reserves(base: PgPool) {
+    let mut config = Config::pour_tests();
+    config.rapports_cle = Some("une-cle-de-rapports-assez-longue".into());
+    let banc = banc_avec(base.clone(), config);
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let lue = banc
+        .appel(Method::GET, "/api/base", None, Some(&helia))
+        .await;
+    assert_eq!(lue.statut, StatusCode::OK);
+    let lire = |chemin: &str, cle: Option<&str>| {
+        let mut requete = Request::builder().method(Method::GET).uri(chemin);
+        if let Some(cle) = cle {
+            requete = requete.header("x-cle-rapports", cle);
+        }
+        let app = banc.app.clone();
+        let requete = requete.body(Body::empty()).unwrap();
+        async move {
+            let reponse = app.oneshot(requete).await.unwrap();
+            let statut = reponse.status();
+            let octets = reponse.into_body().collect().await.unwrap().to_bytes();
+            (statut, String::from_utf8_lossy(&octets).to_string())
+        }
+    };
+    // Sans clé, ni avec une mauvaise, ni avec un simple compte de joueur : l'adresse n'existe pas.
+    assert_eq!(
+        lire("/api/rapports/teide", None).await.0,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        lire("/api/rapports/teide", Some("mauvaise")).await.0,
+        StatusCode::NOT_FOUND
+    );
+    let refus = banc
+        .appel(Method::GET, "/api/rapports/teide", None, Some(&helia))
+        .await;
+    assert_eq!(refus.statut, StatusCode::NOT_FOUND);
+    let cle = Some("une-cle-de-rapports-assez-longue");
+    assert_eq!(
+        lire("/api/rapports/inconnue", cle).await.0,
+        StatusCode::NOT_FOUND
+    );
+
+    let (statut, gouv) = lire("/api/rapports/teide", cle).await;
+    assert_eq!(statut, StatusCode::OK, "{gouv}");
+    let gouv: Value = serde_json::from_str(&gouv).unwrap();
+    assert_eq!(gouv["contexte"]["planete"], "teide");
+    assert!(gouv["bastions"].as_array().is_some_and(|b| !b.is_empty()));
+    assert!(gouv["bastions"][0]["etat_pct"].is_number());
+
+    let (statut, esprit) = lire("/api/rapports/teide?camp=esprit", cle).await;
+    assert_eq!(statut, StatusCode::OK, "{esprit}");
+    let esprit: Value = serde_json::from_str(&esprit).unwrap();
+    assert!(esprit["bastions"][0]["tranche"].is_string());
+    assert!(esprit["bastions"][0].get("etat_pct").is_none());
+
+    let (statut, texte) = lire("/api/rapports/teide?camp=esprit&format=texte", cle).await;
+    assert_eq!(statut, StatusCode::OK);
+    assert!(
+        texte.starts_with("RAPPORT DE L'ESPRIT DE L'ESSAIM"),
+        "{texte}"
+    );
+    let (_, texte) = lire("/api/rapports/teide?format=texte", cle).await;
+    assert!(texte.starts_with("RAPPORT DU GOUVERNEMENT"), "{texte}");
+    assert!(!texte.contains("Helia"));
+}

@@ -4554,24 +4554,27 @@
         "attaque": "Convoi détruit par l’Essaim",
         "meteorites": "Fragment de météorite",
         "detresse": "Appel de détresse",
-        "nid": "Nid de l’Essaim"
+        "nid": "Nid de l’Essaim",
+        "bandits": "Camp de bandits"
       },
       "butins_details": {
         "crash": "Un cargo s’est écrasé ici. Son épave est à tout le monde : le premier qui arrête une flotte dessus la ramasse.",
         "attaque": "Ce qu’il reste d’un convoi attaqué par l’Essaim. Les bêtes ne sont peut-être pas loin. Le premier qui arrête une flotte dessus ramasse ce qui traîne.",
         "meteorites": "Un fragment tombé pendant la pluie de météorites : du minerai déjà raffiné. Il y en a d’autres tout autour ; chacun va au premier qui arrête une flotte dessus.",
-        "detresse": "Des survivants attendent du secours. Recueille-les avec une flotte qui a de la place en soute, puis ramène-les dans une Métropole : elle paie une prime pour chacun.",
-        "nid": "Un nid de l’Essaim, sur le point d’éclore. Seule une flotte armée (des tourelles) peut le détruire avant : la Métropole paie une prime, et la biomasse se ramasse."
+        "detresse": "Des survivants attendent du secours. Recueille-les avec une flotte qui a de la place en soute, puis ramène-les dans une Métropole ou à la Capitale : elle paie une prime pour chacun.",
+        "nid": "Un nid de l’Essaim, sur le point d’éclore. Seule une flotte armée (des tourelles) peut le détruire avant : la Métropole paie une prime, et la biomasse se ramasse.",
+        "bandits": "Des pillards ont installé leur camp ici. Seule une flotte armée (des tourelles ou des vaisseaux de combat) peut le nettoyer : la Métropole paie une prime, et ce qu’ils ont volé se ramasse."
       },
       "radio_butins": {
         "crash": "NNN : un cargo s’est écrasé en {position}. Son épave est à qui la ramasse en premier.",
         "attaque": "NNN : l’Essaim a attaqué un convoi en {position}. Restes à ramasser, prudence aux abords.",
         "meteorites": "NNN : pluie de météorites autour de {position}. Des fragments de minerai raffiné sont tombés sur plusieurs kilomètres.",
-        "detresse": "NNN : appel de détresse en {position}. Des survivants attendent qu’on les ramène dans une Métropole.",
-        "nid": "NNN : un nid de l’Essaim a été repéré en {position}. Il faut le détruire avant qu’il éclose : prime de la Métropole."
+        "detresse": "NNN : appel de détresse en {position}. Des survivants attendent qu’on les ramène dans une Métropole ou à la Capitale.",
+        "nid": "NNN : un nid de l’Essaim a été repéré en {position}. Il faut le détruire avant qu’il éclose : prime de la Métropole.",
+        "bandits": "NNN : un camp de bandits s’est installé en {position}. Flottes armées demandées pour le nettoyer : prime de la Métropole."
       },
       "eclosion": "Éclosion dans",
-      "radio_survivants": "{n} survivants déposés en Métropole : prime de {prime} TX.",
+      "radio_survivants": "{n} survivants mis à l’abri : prime de {prime} TX.",
       "radio_eau": "{litres} L d’eau chargés gratuitement en Métropole pour les feux de la Tempête solaire.",
       "radio_feu": "Feu éteint avec l’eau de la soute.",
       "radio_brasier": "Brasier éteint avec l’eau de la soute : il n’avance plus vers le Superviseur.",

@@ -53,6 +53,17 @@ poids = 20.0
 duree_s = 14400
 contenu = { survivant = 4.0 }
 
+# D1178 (Jonathan, 18/12 : « des camps de bandits à nettoyer avec une flotte de combat ») : un camp de pillards installé
+# là. Seule une flotte armée (des tourelles ou des vaisseaux de combat) le nettoie ; la Métropole paie prime_tx et ce
+# qu'ils ont volé se ramasse. PROVISOIRE (Q-K279) : poids, durée, prime et butin.
+[[sorte]]
+id = "bandits"
+poids = 25.0
+duree_s = 10800
+arme = true
+prime_tx = 250
+contenu = { ferraille = 60.0, carburant = 80.0, munitions = 40.0 }
+
 # Un nid de l'Essaim : il éclot au bout de duree_s. Seule une flotte armée (des tourelles) le détruit ;
 # la Métropole paie prime_tx, et la biomasse se ramasse.
 [[sorte]]

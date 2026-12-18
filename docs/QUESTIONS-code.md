@@ -105,11 +105,15 @@ Lesquels garder ou changer ?
 
 Les bonnes durées ?
 
+**Réponse de Jonathan (18/12)** : on n'est placé sur la planète qu'après le tuto ; 7 jours sans jouer : la base ne se répare plus seule et les colons de sa planète peuvent l'attaquer ; à 0 %, elle peut être détruite : retirée de la planète et pillée ; à son retour, le joueur la réinstalle sur une place libre et la retrouve comme avant sa destruction.
+
 **Q-K275 · 18/12/2026 · La mission de désinfection (Q-K212, à préparer)** — Une structure d'État infestée crée sa mission. Je propose :
 - une prime de 2 000 TX du Trésor pour un Superviseur, 5 000 TX pour une Métropole et 10 000 TX pour la Capitale ;
 - la prime est partagée selon la part d'infection que chaque flotte a enlevée.
 
 Les bons montants ?
+
+**Réponse de Jonathan (18/12)** : équilibrage à la charge de Code ; la prime est partagée selon l'infection enlevée.
 
 **Q-K276 · 18/12/2026 · Les lignes de la Façonneuse en même temps (Q-K211, à préparer)** — Je propose :
 - chaque ligne active consomme les MW de ses machines et 1 CPU de plus ;
@@ -117,6 +121,8 @@ Les bons montants ?
 - dans le rouge (MW ou CPU), tout ralentit comme aujourd'hui.
 
 Ça te va ?
+
+**Réponse de Jonathan (18/12)** : la consommation d'une ligne en CPU, en MW et en durée dépend de sa configuration (nombre de machines, quantité à produire…).
 
 **Q-K277 · 18/12/2026 · Les mines industrielles (Q-K187, à préparer)** — Je les place. Je propose :
 - 3 par planète, près de Superviseurs éloignés de la Capitale ;
@@ -126,4 +132,13 @@ Les bons montants ?
 
 Les bons chiffres ?
 
+**Réponse de Jonathan (18/12)** : équilibrage à la charge de Code.
+
 **Q-K278 · 18/12/2026 · L'activité d'une zone (Q-K64, à préparer)** — Tu as dit « mesurer l'activité par le nombre de joueurs dans la zone, peut-être ». Je propose : le nombre d'événements à ramasser d'un secteur de la carte suit les colons actifs dans ce secteur, et non plus ceux de toute la planète. D'accord ?
+
+**Réponse de Jonathan (18/12)** : Savanah (cartographe, à bord d'un vaisseau) repère des gisements ou points d'intérêt que ses flottes peuvent récupérer ; passé un délai, ils tombent dans le domaine public, visibles et récupérables par tous. Un joueur actif sur la carte est récompensé par des spots d'activité (camps de bandits à nettoyer avec une flotte de combat, personnes à secourir et ramener à la Métropole ou à la Capitale, épaves à vider…). Une planète active a aussi ses événements (des astéroïdes qui tombent dans une zone, dont toute la planète peut ramasser les morceaux).
+**Q-K279 · 18/12/2026 · Les camps de bandits (D1178)** — Un camp de bandits est un événement à ramasser, posé près des colons actifs, qu'on ne nettoie qu'avec une flotte armée.
+- Ce que je propose (PROVISOIRE) : il reste 3 h ; la Métropole paie 250 TX ; il laisse 60 kg de ferraille, 80 kg de carburant et 40 kg de munitions ; il est un peu moins fréquent que l'épave de cargo.
+- Deux questions :
+  1. Faut-il un **vrai combat** contre les bandits (des unités en face, des pertes possibles), ou suffit-il d'arriver avec une flotte armée, comme pour le nid ?
+  2. Est-ce que le **camp de marché noir** (D638) doit en faire partie, ou ce sont deux choses à part ?

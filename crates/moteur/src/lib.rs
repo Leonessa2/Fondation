@@ -68,6 +68,7 @@ pub mod peuplement;
 pub mod pillages;
 pub mod prets;
 pub mod raids;
+pub mod rapports;
 pub mod recherches;
 pub mod recyclage;
 pub mod regions;

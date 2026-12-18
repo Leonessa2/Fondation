@@ -1136,6 +1136,15 @@
       Métropoles pendant cette marée, loin des villes ; il part quand la marée remonte. On le découvre en passant à moins de {nombre(c.marche_noir.regles.rayon_u / 10, 1)} km avec une
       flotte, et l’on n’y commerce qu’avec une flotte arrêtée dessus.
     </p>
+    <p class="note">
+      <b>Spots d’activité</b> (D636, D652, D1178) : chaque heure, la planète reçoit des événements à ramasser, {nombre(c.evenements.regles.par_colon)}
+      par colon actif dans l’heure (au plus {nombre(c.evenements.regles.max_par_periode)}). Ils tombent <b>d’abord là où des colons jouent</b>
+      (la carte est coupée en {c.evenements.regles.secteurs[0] * c.evenements.regles.secteurs[1]} secteurs) : être actif sur la carte rapporte.
+      Sortes : {c.evenements.sorte.filter((s) => !s.planetaire).map((s) => `${(textes.jeu.planete.butins as Record<string, string>)[s.id] ?? s.id}${s.arme ? ' (flotte armée)' : ''}`).join(', ')}.
+      Une fois par jour, un événement de toute la planète : {c.evenements.sorte.filter((s) => s.planetaire).map((s) => (textes.jeu.planete.butins as Record<string, string>)[s.id] ?? s.id).join(', ').toLowerCase()}.
+      Le premier qui arrête une flotte dessus l’emporte. Les survivants d’un appel de détresse se déposent dans une Métropole ou à la
+      Capitale ({nombre(c.evenements.regles.prime_survivant_tx)} TX chacun) ; un camp de bandits ou un nid ne se nettoie qu’avec une flotte armée.
+    </p>
 
     <h3 id="wiki-commandes">Commande du jour (Capitale)</h3>
     <p class="note">

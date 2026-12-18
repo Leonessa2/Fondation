@@ -111,8 +111,47 @@ pub struct Butin {
     pub contenu: BTreeMap<String, f64>,
 }
 
-/// Le nombre d'événements à ramasser de chaque période, fixé par le serveur (D652).
+/// Le nombre d'événements à ramasser de chaque période, fixé par le serveur (D652). D1178 : les bits au-dessus de
+/// `DECALAGE_SECTEURS` disent les secteurs où des colons étaient actifs (un bit par secteur) : ses événements y
+/// tombent d'abord (`valeur`, `nombre_de`, `secteurs_de`). Sans bit, comme avant.
 pub type Activite = BTreeMap<i64, u32>;
+
+/// D1178 : où commencent les bits des secteurs actifs dans une valeur d'`Activite`.
+pub const DECALAGE_SECTEURS: u32 = 8;
+
+/// D1178 : la valeur d'une période : son nombre d'événements et les secteurs de ses colons actifs.
+pub fn valeur(nombre: u32, secteurs: &[u32]) -> u32 {
+    let masque = secteurs
+        .iter()
+        .filter(|&&s| s < 32 - DECALAGE_SECTEURS)
+        .fold(0u32, |m, &s| m | (1 << s));
+    nombre.min((1 << DECALAGE_SECTEURS) - 1) | (masque << DECALAGE_SECTEURS)
+}
+
+/// D1178 : le nombre d'événements d'une période.
+pub fn nombre_de(valeur: u32) -> u32 {
+    valeur & ((1 << DECALAGE_SECTEURS) - 1)
+}
+
+/// D1178 : les secteurs où des colons étaient actifs pendant la période.
+pub fn secteurs_de(valeur: u32) -> Vec<u32> {
+    let masque = valeur >> DECALAGE_SECTEURS;
+    (0..32 - DECALAGE_SECTEURS)
+        .filter(|s| masque & (1 << s) != 0)
+        .collect()
+}
+
+/// D1178 : le secteur d'un point de la carte (colonne + ligne × colonnes).
+pub fn secteur(d: &Donnees, p: Point) -> u32 {
+    let [colonnes, lignes] = [
+        d.evenements.regles.secteurs[0].max(1),
+        d.evenements.regles.secteurs[1].max(1),
+    ];
+    let (largeur, hauteur) = trajets::taille();
+    let col = ((p[0] / largeur * f64::from(colonnes)).floor().max(0.0) as u32).min(colonnes - 1);
+    let lig = ((p[1] / hauteur * f64::from(lignes)).floor().max(0.0) as u32).min(lignes - 1);
+    col + lig * colonnes
+}
 
 /// Combien d'événements à ramasser faire naître dans une période (D652) : selon les colons actifs
 /// sur la planète, moins ceux qui attendent encore d'être ramassés.
@@ -211,15 +250,22 @@ pub fn entre(d: &Donnees, activite: &Activite, de: i64, a: i64) -> Vec<Butin> {
     let pas = (secteurs / 2..=secteurs)
         .find(|&k| k > 0 && pgcd(k, secteurs) == 1)
         .unwrap_or(1);
-    for (&periode, &n) in activite.range(premiere..=a.div_euclid(p)) {
+    for (&periode, &v) in activite.range(premiere..=a.div_euclid(p)) {
         let decalage = (tirage(periode, "ramasser", 0) / 100.0 * f64::from(secteurs)) as u32;
-        for j in 0..n.min(r.max_par_periode) {
+        // D1178 (Jonathan, 18/12 : un joueur actif sur la carte est récompensé par des spots d'activité) : les
+        // secteurs des colons actifs d'abord, dans l'ordre du tirage ; les autres ensuite.
+        let actifs = secteurs_de(v);
+        let mut ordre: Vec<u32> = (0..secteurs)
+            .map(|j| (decalage + j * pas) % secteurs)
+            .collect();
+        ordre.sort_by_key(|s| !actifs.contains(s));
+        for j in 0..nombre_de(v).min(r.max_par_periode) {
             let tire = |k: usize| tirage(periode, "ramasser", 1 + j as usize * 512 + k) / 100.0;
             let Some((_, sorte)) = choisir(d, false, tire(0)) else {
                 break;
             };
             let debut = periode * p + (tire(1) * p as f64) as i64;
-            let s = (decalage + j * pas) % secteurs;
+            let s = ordre[(j % secteurs) as usize];
             let (col, lig) = (f64::from(s % colonnes), f64::from(s / colonnes));
             let (lc, lh) = (largeur / f64::from(colonnes), hauteur / f64::from(lignes));
             let zone = [col * lc, lig * lh, lc, lh];
@@ -358,10 +404,10 @@ pub fn ramasser(
     point.contenu = crate::interet::contenu_adapte(d, &sorte_adaptee, niveau);
     crate::actions::recuperer_dans(d, etat, flotte, &point)?;
     etat.tx += sorte.map_or(0, |s| s.prime_tx);
-    let id = if butin.sorte == "nid" {
-        "exterminateur"
-    } else {
-        "ferrailleur"
+    let id = match butin.sorte.as_str() {
+        // D1178 : nettoyer un camp de bandits, c'est aussi un haut fait de soldat.
+        "nid" | "bandits" => "exterminateur",
+        _ => "ferrailleur",
     };
     crate::capitale::accorder(d, etat, id, etat.calcule_le);
     Ok(())
@@ -497,6 +543,37 @@ mod tests {
         assert_eq!(nombre(d, 4, 0), 2);
         assert_eq!(nombre(d, 4, 2), 0);
         assert_eq!(nombre(d, 100, 0), d.evenements.regles.max_par_periode);
+    }
+
+    /// D1178 : une période garde son nombre d'événements et les secteurs de ses colons actifs ; ses événements y
+    /// tombent d'abord. Sans secteur, comme avant.
+    #[test]
+    fn les_spots_tombent_d_abord_pres_des_colons_actifs() {
+        let d = donnees();
+        assert_eq!(nombre_de(valeur(3, &[1, 4])), 3);
+        assert_eq!(secteurs_de(valeur(3, &[1, 4])), vec![1, 4]);
+        assert_eq!(valeur(3, &[]), 3);
+        assert!(secteurs_de(3).is_empty());
+        let (largeur, hauteur) = trajets::taille();
+        assert_eq!(secteur(d, [1.0, 1.0]), 0);
+        let [c, l] = d.evenements.regles.secteurs;
+        assert_eq!(secteur(d, [largeur - 1.0, hauteur - 1.0]), c * l - 1);
+        let t = 1_800_000_000;
+        let k = periode(d, t);
+        let fin = (k + 1) * d.evenements.regles.periode_s;
+        // Pour chaque secteur seul actif : le premier événement de la période y tombe (s'il a trouvé une terre).
+        let mut vus = 0;
+        for cible in 0..c * l {
+            let activite = Activite::from([(k, valeur(1, &[cible]))]);
+            let premier = entre(d, &activite, k * d.evenements.regles.periode_s, fin)
+                .into_iter()
+                .find(|b| b.id.contains(&format!("-{k}.0-")));
+            if let Some(b) = premier {
+                assert_eq!(secteur(d, b.centre), cible, "{b:?}");
+                vus += 1;
+            }
+        }
+        assert!(vus >= (c * l) / 2, "{vus}");
     }
 
     /// Un nid de l'Essaim ne se détruit qu'avec une flotte armée ; la prime est payée.
