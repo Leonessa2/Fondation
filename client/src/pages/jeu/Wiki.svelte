@@ -545,7 +545,7 @@
       Réservoir), ou on la fait remorquer jusqu'à la base ({nombre(c.flottes.regles.remorquage_tx)} TX) : la page de la flotte n’a pas de bouton
       pour cela (D1152) ; à sec ou enlisée, c’est l’Aide de camp qui le propose dans le visiophone. Remorquée à sec, son
       colon gagne le haut fait Galérien. Rien ne se brûle pendant la prise en main. Les liquides (eau, carburant) d'une flotte sont dans
-      son <b>Réservoir</b>, pas dans la soute : chaque châssis a un réservoir de bord (500 kg ; {nombre(c.flottes.vaisseaux.find((v) => v.id === 'chasseur')?.reservoir_kg ?? 0)} kg pour les vaisseaux de combat, de quoi faire l'aller-retour du plus long saut avec un tiers de marge, D1171 ; le Ravitailleur 4 000 kg), et
+      son <b>Réservoir</b>, pas dans la soute : chaque châssis a un réservoir de bord (500 kg ; {nombre(c.flottes.vaisseau.find((v) => v.id === 'chasseur')?.reservoir_kg ?? 0)} kg pour les vaisseaux de combat, de quoi faire l'aller-retour du plus long saut avec un tiers de marge, D1171 ; le Ravitailleur 4 000 kg), et
       l'équipement Réservoir (AstroCasse) en ajoute {nombre(c.flottes.equipement.find((e) => e.id === 'veh_reservoir')?.reservoir_kg ?? 0)}.
       Décharger la flotte à la base laisse le Réservoir à bord ; au Quai, « Remplir à la Cuve » et « Vider dans la Cuve ».
       À l'Entrepôt, les liquides vont dans la <b>Cuve</b> : {nombre(c.production.entrepot.cuve_kg)} kg au niveau 1, puis la même
