@@ -64,4 +64,9 @@ lignes_paralleles: Array<LigneParallele>,
 /**
  * D1189 : le rayon (u) où le radar du Périmètre repère les pillards autour de la colonie (0 : aucun).
  */
-radar_u: number, };
+radar_u: number, 
+/**
+ * D1300 : la portée de vue de la colonie (u) : celle du radar s'il porte plus loin, sinon sa vue ; et la chance
+ * (%) qu'elle voie un pillard qui y passe.
+ */
+vue_u: number, vue_pct: number, };

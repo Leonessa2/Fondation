@@ -121,6 +121,12 @@ pub struct Bilan {
     /// D1189 : le rayon (u) où le radar du Périmètre repère les pillards autour de la colonie (0 : aucun).
     #[serde(default)]
     pub radar_u: f64,
+    /// D1300 : la portée de vue de la colonie (u) : celle du radar s'il porte plus loin, sinon sa vue ; et la chance
+    /// (%) qu'elle voie un pillard qui y passe.
+    #[serde(default)]
+    pub vue_u: f64,
+    #[serde(default)]
+    pub vue_pct: f64,
 }
 
 /// D1183 : une ligne de la Façonneuse qui tourne en même temps que la principale : sa recette (`ligne:N`), son CPU et
@@ -991,6 +997,8 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
         machines: resultat.machines,
         lignes_paralleles: resultat.paralleles,
         radar_u: crate::dome::rayon_radar(d, etat),
+        vue_u: crate::dome::vue(d, etat).0,
+        vue_pct: crate::dome::vue(d, etat).1,
     }
 }
 

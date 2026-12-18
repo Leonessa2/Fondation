@@ -83,6 +83,19 @@ pub fn rayon_radar(d: &Donnees, etat: &EtatBase) -> f64 {
     radar(d, etat).map_or(0.0, |r| r.rayon_u)
 }
 
+/// D1300 (Jonathan, 18/12 : « il faut une portée de vue, les vaisseaux ennemis qui traversent le cercle ont une chance
+/// d'être vus et donc détectés ») : le rayon (u) où la colonie voit passer les pillards, et la chance (%) qu'elle voie
+/// celui qui y passe : un radar du Périmètre qui marche et porte plus loin voit tout, sûrement ; sinon, sa vue.
+pub fn vue(d: &Donnees, etat: &EtatBase) -> (f64, f64) {
+    let p = &d.production.perimetre;
+    let radar = rayon_radar(d, etat);
+    if radar > 0.0 && radar >= p.vue_u {
+        (radar, 100.0)
+    } else {
+        (p.vue_u, p.vue_chance_pct)
+    }
+}
+
 /// Les places de générateurs du Dôme (D1120 : une de plus tous les 10 niveaux du Périmètre).
 pub fn places(d: &Donnees, etat: &EtatBase) -> usize {
     d.production

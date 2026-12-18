@@ -129,6 +129,8 @@
     aide={t.radar_aide}
   >
     <p class="effet">{radar ? (b.radar_u > 0 ? remplir(t.radar_effet, { km: nombre(b.radar_u / 10) }) : t.radar_coupe) : t.radar_vide}</p>
+    <!-- D1300 : la vue de la colonie, sans radar qui porte plus loin. -->
+    {#if b.vue_pct < 100}<p class="effet">{remplir(t.vue_colonie, { km: nombre(b.vue_u / 10), pct: nombre(b.vue_pct) })}</p>{/if}
     <ul class="generateurs" aria-label={t.radar}>
       {#if radar}
         {@const choisie = estSelection({ genre: 'radar' })}

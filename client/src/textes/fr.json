@@ -4905,6 +4905,7 @@
       "radar_absent": "Aucun",
       "radar_effet": "Il repère les pillards en route à {km} km autour de la colonie : ils s’affichent sur la carte et peuvent être interceptés, même hors de portée des Superviseurs.",
       "radar_vide": "Aucun radar : posé dans le Périmètre, un radar repère les pillards en route autour de la colonie.",
+      "vue_colonie": "Sans radar qui porte plus loin, la colonie voit à {km} km : un pillard qui passe dans ce cercle a {pct} % de chance d’être vu.",
       "radar_coupe": "Le Périmètre n’est pas relié : le radar ne voit rien.",
       "radar_libre": "prends-le dans l’Entrepôt",
       "radar_fiche": "{km} km · {mw}",

@@ -6,7 +6,7 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 
 ## 1. Front, unités et combat (travail en cours)
 
-- **Q-K300 · Carte comme la maquette (D1199).** Base sans radar = pas de cercle ? Nuée des hordes à rayon fixe ? Traits des régions ?
+- **Q-K301 · Portée de vue et rayon des hordes (D1300).** Vue de 5 km à 50 % sans radar ? La zone d’une horde doit-elle compter dans le jeu ?
 - **Q-K299 · Gestion des bastions (D1198).** Automatique après 48 h sans geste : ça te va ? D’autres gestes ?
 - **Q-K297 · Entrepôt et Cuve (D1197).** Deux onglets séparés, ou une Cuve bâtiment à part ?
 - **Q-K296 · Surcharge au Quai (D1197).** +100 % de soute, flotte immobilisée : ça te va ?

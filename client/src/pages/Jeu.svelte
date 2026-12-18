@@ -617,7 +617,8 @@
   .rouvrir {
     position: absolute;
     top: 16px;
-    left: 14px;
+    /* D1300 : contre le bord de la colonne, pour laisser voir la règle des lignes de la carte. */
+    left: 0;
     z-index: 2;
     display: flex;
     flex-direction: column;

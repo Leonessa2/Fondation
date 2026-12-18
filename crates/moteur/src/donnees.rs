@@ -571,6 +571,12 @@ pub struct ReglesPerimetre {
     /// D1189 : les radars qu'on pose dans le Périmètre.
     #[serde(default, rename = "radar")]
     pub radars: Vec<RadarPerimetre>,
+    /// D1300 : sans radar qui porte plus loin, la colonie voit les pillards à moins de `vue_u`, chacun avec
+    /// `vue_chance_pct` de chance.
+    #[serde(default)]
+    pub vue_u: f64,
+    #[serde(default)]
+    pub vue_chance_pct: f64,
 }
 
 /// D1189 (Q-K268) : un radar du Périmètre : il repère les pillards en route dans son rayon autour de la colonie.

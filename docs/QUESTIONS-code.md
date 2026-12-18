@@ -210,3 +210,7 @@ Les bons chiffres ?
 **Q-K299 · 18/12 · Gestion des bastions (D1198).** Un geste prend le bastion en charge ; sans geste pendant 48 h, il repasse en automatique. Ça te va ? Faut-il d'autres gestes (déplacer munitions, carburant ou plaques d'un bastion à l'autre, renvoyer à la Capitale) ?
 
 **Q-K300 · 18/12 · La carte comme la maquette Planète (D1199).** Sans radar au Périmètre, ta base n'a pas de portée : je ne trace que le signal. Faut-il une portée de vue de base (Q-K259) ? La nuée d'une horde fait 100 u de rayon (10 km), quel que soit son nombre d'unités : la faire grandir avec la horde ? Et les traits des régions R1–R8 de la maquette : les tracer (il faudrait des régions en blocs de cases, aujourd'hui une région = le Superviseur le plus proche) ?
+
+> **Réponse de Jonathan (18/12)** : « oui il faut une portée de vue, les vaisseaux ennemis qui traversent le cercle ont une chance d'être vus et donc détectés. Oui le rayon de la horde doit dépendre de sa composition. » Codé en D1300. Les traits des régions R1–R8 : pas de réponse, rien de tracé.
+
+**Q-K301 · 18/12 · Portée de vue et rayon des hordes (D1300).** Sans radar, la colonie voit à 5 km, avec 50 % de chance par pillard qui passe : ces deux chiffres te vont ? Le radar, lui, voit tout ce qui passe dans son rayon. La zone d'une horde : kamikaze 10, masse 15, assaut 25, artilleur 25, tank 80, ruche 200 u² par unité, au moins 1,5 km de rayon. Faut-il qu'elle compte dans le jeu (une flotte qui la traverse est attaquée, par exemple) ?

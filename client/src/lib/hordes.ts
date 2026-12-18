@@ -3,6 +3,7 @@
 
 import textes from '../textes/fr.json';
 import type { Horde } from '../types/Horde';
+import { jeu } from './base.svelte';
 import type { Point } from './carte';
 import { nomGenre } from './combat.svelte';
 import { bastions } from './front';
@@ -36,6 +37,21 @@ export function fait(h: Horde, instant: number): number {
 
 export function ouEst(h: Horde, instant: number): Point {
   return pointA(h.chemin, fait(h, instant));
+}
+
+/**
+ * D1300 (Jonathan, 18/12 : « le rayon de la horde doit dépendre de sa composition ») : le rayon (u) du disque qu'elle
+ * couvre : la place au sol de toutes ses unités selon leur classe, jamais moins que le minimum. Miroir de
+ * `hordes::rayon_u`.
+ */
+export function rayonHorde(h: Horde): number {
+  const c = jeu.catalogue!;
+  const regles = c.front.hordes;
+  const surface = h.unites.reduce((s, [genre, n]) => {
+    const classe = c.flottes.combat.essaim.find((g) => g.genre === genre)?.classe;
+    return s + (classe ? (regles.emprise_u2[classe] ?? 0) : 0) * n;
+  }, 0);
+  return Math.max(regles.rayon_min_u, Math.sqrt(surface / Math.PI));
 }
 
 export function nombreUnites(h: Horde): number {

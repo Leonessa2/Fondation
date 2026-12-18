@@ -201,6 +201,12 @@ tourelle_mw = [1.0, 3.0, 3.0, 3.0, 3.0, 3.0]
 dome_places = 3
 # D1120 (Jonathan, 16/12, Q-K174 : « oui, tous les 10 lvl ») : une place de plus tous les 10 niveaux du Périmètre.
 dome_places_tous_les = 10
+# D1300 (Jonathan, 18/12 : « oui il faut une portée de vue, les vaisseaux ennemis qui traversent le cercle ont une
+# chance d'être vus et donc détectés ») : sans radar qui marche, la colonie voit les pillards qui passent à moins de
+# vue_u, chacun avec vue_chance_pct de chance (tiré une fois par pillard). Un radar qui porte plus loin voit tout son
+# rayon, sûrement. PROVISOIRE (Q-K301) : les deux chiffres.
+vue_u = 50.0
+vue_chance_pct = 50.0
 
 [[perimetre.generateur]]
 id = "gen_bouclier_1"

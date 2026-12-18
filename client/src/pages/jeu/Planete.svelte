@@ -79,7 +79,7 @@
   import type { PointInteret } from '../../types/PointInteret';
   import type { Maree } from '../../types/Maree';
   import type { Horde } from '../../types/Horde';
-  import { cibleEnMots, fait as faitHorde, nombreUnites, ouEst, texteHorde } from '../../lib/hordes';
+  import { cibleEnMots, fait as faitHorde, nombreUnites, ouEst, rayonHorde, texteHorde } from '../../lib/hordes';
   import '../../lib/dangers-dessins.css';
   import { dessinVibration } from '../../lib/vibration-ver';
   import type { Trajet } from '../../types/Trajet';
@@ -965,16 +965,11 @@
             }),
           ),
   );
-  /** D1199 : la nuée d'une horde (maquette Planète) : son rayon (u), borné à l'écran (px). PROVISOIRE (Q-K300). */
-  const RAYON_HORDE_U = 100;
-  const RAYON_HORDE_MIN = 22;
-  const RAYON_HORDE_MAX = 140;
-  /** Les 46 points qui grouillent (maquette Planète) : chacun tourne à sa vitesse, à sa distance du centre. */
-  const GROUILLANTS = Array.from({ length: 46 }, (_, k) => {
-    const duree = (2 * Math.PI * (700 + (k % 7) * 90)) / 1000;
-    const depart = (k * 2.399) % (2 * Math.PI);
-    return { k, r: 46 * Math.sqrt((k * 0.618) % 1), duree, retard: (depart / (2 * Math.PI)) * duree, sombre: k % 5 === 0 };
-  });
+  /** D1300 : vers où marche une horde, en degrés (0 : vers le haut), pour la pointe de son disque (D703). */
+  function capDeHorde(h: Horde): number | null {
+    const [dx, dy] = ecart(ouEst(h, instant), ouEst(h, instant + 60));
+    return Math.hypot(dx, dy) < 0.01 ? null : Math.round((Math.atan2(dx, -dy) * 180) / Math.PI);
+  }
   /** D991 : les Vers de l'Essaim d'où sortent les hordes au sol en marche (le début de leur chemin, sur un point de base). */
   const versCarte = $derived(
     hordesCarte
@@ -1847,8 +1842,8 @@
   ></canvas>
 
   <!-- D1137 : la grille des coordonnées (maquette v4), sous les repères. D1199 (Jonathan, 18/12) : les noms des cases
-       dans deux règles sombres, comme la maquette Planète : les colonnes en haut, les lignes à gauche, juste après les
-       boutons de vue. -->
+       dans deux règles sombres, comme la maquette Planète. D1300 (Jonathan : « plutôt en haut et à droite ») : les
+       colonnes en haut, les lignes à droite. -->
   <svg class="grille" aria-hidden="true">
     {#each grille.x as g (g.u)}
       <line x1={g.ecran} y1="0" x2={g.ecran} y2={hauteur} class:fort={g.fort} />
@@ -1859,12 +1854,12 @@
   </svg>
   <div class="regle haut" aria-hidden="true">
     {#each nomsGrille.x as g (g.u)}
-      {#if g.ecran > 80 && g.ecran < largeur - 12}
+      {#if g.ecran > 60 && g.ecran < largeur - 34}
         <span class:fort={g.fort} style:transform="translate({g.ecran}px, 0) translate(-50%, 0)">{g.nom}</span>
       {/if}
     {/each}
   </div>
-  <div class="regle gauche" aria-hidden="true">
+  <div class="regle droite" aria-hidden="true">
     {#each nomsGrille.y as g (g.u)}
       {#if g.ecran > 30 && g.ecran < hauteur - 8}
         <span class:fort={g.fort} style:transform="translate(0, {g.ecran}px) translate(0, -50%)">{g.nom}</span>
@@ -1903,10 +1898,10 @@
   {/if}
 
   <!-- D1199 (Jonathan, 18/12 : « représente ma base par le même symbole que sur l'image, en incluant la portée du radar
-       et l'animation ») : la portée du radar du Périmètre (D1189) et son balayage qui tourne (maquette Planète), sous
-       les repères ; le signal qui s'élargit autour de la base. -->
+       et l'animation ») : sa portée de vue (D1300 : sa vue, ou le radar du Périmètre s'il porte plus loin, D1189) et le
+       balayage qui tourne (maquette Planète), sous les repères ; le signal qui s'élargit autour de la base. -->
   {#each reperes.filter((l) => l.couche === 'base') as l (l.id)}
-    {@const r = Math.max(0, vue.bilan.radar_u) * pose.echelle}
+    {@const r = Math.max(0, vue.bilan.vue_u) * pose.echelle}
     {#if r > 6}
       <span class="radar-base" aria-hidden="true" style:width="{2 * r}px" style:height="{2 * r}px" style:transform="translate({l.place[0]}px, {l.place[1]}px) translate(-50%, -50%)"></span>
     {/if}
@@ -2005,14 +2000,6 @@
   {/each}
 
   <!-- D896 : les hordes de l'Essaim en marche, et ce qui leur reste de chemin. -->
-  <svg class="defs" aria-hidden="true">
-    <defs>
-      <radialGradient id="degrade-horde">
-        <stop offset="0" stop-color="rgba(200, 40, 120, 0.32)" />
-        <stop offset="1" stop-color="rgba(200, 40, 120, 0.04)" />
-      </radialGradient>
-    </defs>
-  </svg>
   {#if hordesCarte.length > 0}
     <svg class="fils routes-hordes" aria-hidden="true">
       {#each hordesCarte as l (l.id)}
@@ -2020,33 +2007,35 @@
       {/each}
     </svg>
   {/if}
-  <!-- D1199 (Jonathan, 18/12 : « une horde de l'Essaim avait une icône de prévue aussi dans une ancienne maquette ») :
-       la nuée de la maquette Planète : un cercle rose en pointillé qui tourne, des points qui grouillent dedans, son nom
-       dessous. Seul son cœur se clique, pour ne pas gêner la carte. -->
+  <!-- D1300 (Jonathan, 18/12 : « c'était une image que j'avais créée pour les hordes ») : la tête de bête de profil dans
+       son disque à pointes (D720), la pointe vers où elle marche ; autour, la zone qu'elle couvre, selon ses unités
+       (`rayonHorde`) ; son nom dessous. -->
   {#each hordesCarte as l (l.id)}
     {@const place = ecranPose(l.point)}
-    {@const r = Math.min(RAYON_HORDE_MAX, Math.max(RAYON_HORDE_MIN, RAYON_HORDE_U * pose.echelle))}
-    <div
+    {@const r = rayonHorde(l.horde!) * pose.echelle}
+    {#if r > 6}
+      <span
+        class="zone-horde"
+        class:air={l.horde!.aerienne}
+        class:moi={l.horde!.vers_moi}
+        aria-hidden="true"
+        style:width="{2 * r}px"
+        style:height="{2 * r}px"
+        style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, -50%)"
+      ></span>
+    {/if}
+    <button
       class="horde-marche"
-      class:air={l.horde!.aerienne}
       class:moi={l.horde!.vers_moi}
       class:choisi={choisi === l.id}
-      style:width="{2 * r}px"
-      style:height="{2 * r}px"
+      aria-label={l.nom}
+      title={l.nom}
       style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, -50%)"
+      onclick={() => choisir(l)}
     >
-      <svg viewBox="-50 -50 100 100" aria-hidden="true">
-        <circle class="nuee" r="48" />
-        <circle class="bord" r="48" />
-        {#each GROUILLANTS as g (g.k)}
-          <g class="tourne" style:animation-duration="{g.duree}s" style:animation-delay="-{g.retard}s">
-            <circle cx={g.r} cy="0" r="2.2" class:sombre={g.sombre} />
-          </g>
-        {/each}
-      </svg>
-      <button class="coeur" aria-label={l.nom} title={l.nom} onclick={() => choisir(l)}></button>
-      <span class="nom-horde">{l.nom} · {nombreUnites(l.horde!)}</span>
-    </div>
+      <Repere couche="essaim" {niveau} horde cap={capDeHorde(l.horde!)} {planete} />
+      <span class="nom-horde">{l.nom} · {nombre(nombreUnites(l.horde!))}</span>
+    </button>
   {/each}
 
   <!-- D991 : le Ver de l'Essaim d'où sort une horde au sol. -->
@@ -3003,8 +2992,8 @@
     stroke: rgba(220, 235, 255, 0.3);
     stroke-width: 1.5;
   }
-  /* D1199 : les règles de la maquette Planète : une bande sombre en haut (colonnes), une à gauche (lignes), après la
-     colonne des vues (46 px). */
+  /* D1199, D1300 : les règles de la maquette Planète : une bande sombre en haut (colonnes) après la colonne des vues
+     (46 px), une à droite (lignes). */
   .regle {
     position: absolute;
     z-index: 2;
@@ -3022,8 +3011,8 @@
     top: 0;
     height: 20px;
   }
-  .regle.gauche {
-    left: 46px;
+  .regle.droite {
+    right: 0;
     top: 20px;
     bottom: 0;
     width: 22px;
@@ -3038,7 +3027,7 @@
   .regle.haut span {
     left: -46px;
   }
-  .regle.gauche span {
+  .regle.droite span {
     top: -20px;
     width: 22px;
   }
@@ -3139,10 +3128,71 @@
     color: #43d1ff;
     text-transform: uppercase;
   }
-  .defs {
+  /* D896, D1300 : une horde de l'Essaim en marche : la tête de bête de Jonathan dans son disque (D720), son nom dessous,
+     et la zone qu'elle couvre (selon ses unités), un cercle rouge en pointillé qui tourne ; plus pâle dans les airs, plus
+     vive quand elle vient sur ta base. Son chemin restant en pointillé. */
+  .horde-marche {
     position: absolute;
-    width: 0;
-    height: 0;
+    left: 0;
+    top: 0;
+    z-index: 2;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  .horde-marche .nom-horde {
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 4px);
+    transform: translateX(-50%);
+    padding: 0 6px;
+    background: rgba(2, 8, 18, 0.78);
+    color: #ff8a95;
+    font: 700 12px/17px Rajdhani, sans-serif;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .horde-marche.moi .nom-horde {
+    animation: alerte-pillard 1.2s ease-in-out infinite;
+  }
+  .horde-marche.choisi .nom-horde {
+    outline: 1px solid #fff;
+  }
+  .zone-horde {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 77, 94, 0.2), rgba(255, 77, 94, 0.04) 70%, rgba(255, 77, 94, 0.08));
+    pointer-events: none;
+  }
+  .zone-horde::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1.5px dashed rgba(255, 77, 94, 0.85);
+    border-radius: 50%;
+    animation: tourne-horde 24s linear infinite;
+  }
+  .zone-horde.air {
+    background: radial-gradient(circle, rgba(255, 140, 150, 0.14), rgba(255, 140, 150, 0.03) 70%);
+  }
+  .zone-horde.air::before {
+    border-color: rgba(255, 160, 170, 0.75);
+    border-style: dotted;
+  }
+  .zone-horde.moi::before {
+    border: 2px solid #ff4d5e;
+    animation: none;
+  }
+  @keyframes tourne-horde {
+    to {
+      transform: rotate(360deg);
+    }
   }
   /* D1199 : la portée du radar de ma base et son balayage (un dixième de tour qui s'éteint, un tour en 10 s). */
   .radar-base {
@@ -3292,8 +3342,8 @@
 
   .outils {
     position: absolute;
-    /* À droite de la colonne des vues et de la règle des lignes, sous celle des colonnes (D1199). */
-    left: 80px;
+    /* À droite de la colonne des vues, sous la règle des colonnes (D1199, D1300). */
+    left: 60px;
     top: 30px;
     z-index: 3;
     display: flex;
@@ -3643,97 +3693,7 @@
         0 0 16px rgba(255, 70, 60, 1);
     }
   }
-  /* D896, D1199 : une horde de l'Essaim en marche, la nuée de la maquette Planète : un disque rose qui pâlit vers le
-     bord, un cercle en pointillé qui tourne, 46 points qui grouillent ; plus pâle et en pointillé plus court dans les
-     airs, plus vive quand elle vient sur ta base. Son chemin restant en pointillé. */
-  .horde-marche {
-    position: absolute;
-    left: 0;
-    top: 0;
-    z-index: 2;
-    pointer-events: none;
-  }
-  .horde-marche svg {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-  }
-  .horde-marche .nuee {
-    fill: url(#degrade-horde);
-  }
-  .horde-marche .bord {
-    fill: none;
-    stroke: rgba(255, 95, 170, 0.85);
-    stroke-width: 1.4;
-    vector-effect: non-scaling-stroke;
-    stroke-dasharray: 6 5;
-    animation: bord-horde 1.8s linear infinite;
-  }
-  .horde-marche.air .bord {
-    stroke: rgba(255, 170, 215, 0.8);
-    stroke-dasharray: 2 5;
-  }
-  .horde-marche.moi .bord {
-    stroke: #ff5fb4;
-    stroke-width: 2;
-  }
-  .horde-marche.choisi .bord {
-    stroke: #fff;
-  }
-  .horde-marche .tourne {
-    animation: tourne-horde linear infinite;
-  }
-  .horde-marche .tourne circle {
-    fill: rgba(255, 120, 190, 0.9);
-  }
-  .horde-marche.air .tourne circle {
-    fill: rgba(255, 200, 230, 0.85);
-  }
-  .horde-marche .tourne circle.sombre {
-    fill: rgba(40, 6, 24, 0.9);
-  }
-  .horde-marche .coeur {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 26px;
-    height: 26px;
-    padding: 0;
-    transform: translate(-50%, -50%);
-    border: 0;
-    border-radius: 50%;
-    background: none;
-    cursor: pointer;
-    pointer-events: auto;
-  }
-  .horde-marche .nom-horde {
-    position: absolute;
-    left: 50%;
-    top: calc(100% + 6px);
-    transform: translateX(-50%);
-    padding: 0 6px;
-    background: rgba(2, 8, 18, 0.75);
-    color: #ff8ac4;
-    font: 700 12px/17px Rajdhani, sans-serif;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-  .horde-marche.moi .nom-horde {
-    animation: alerte-pillard 1.2s ease-in-out infinite;
-  }
-  @keyframes bord-horde {
-    to {
-      stroke-dashoffset: -22;
-    }
-  }
-  @keyframes tourne-horde {
-    to {
-      transform: rotate(360deg);
-    }
-  }
+
   .ver-essaim {
     position: absolute;
     top: 0;

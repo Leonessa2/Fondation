@@ -81,7 +81,8 @@ pub fn vu_par_mes_flottes(
 }
 
 /// D1189 (Q-K268) : le radar du Périmètre de ma colonie a-t-il eu ce pillard (parti de `depuis`) dans son rayon, de son
-/// départ jusqu'à `instant` ? Vu une fois, il reste suivi.
+/// départ jusqu'à `instant` ? Vu une fois, il reste suivi. D1300 : sans radar, la vue de la colonie (plus courte) ne le
+/// voit qu'avec une chance, tirée une fois pour ce pillard et cette colonie.
 pub fn vu_par_ma_colonie(
     d: &Donnees,
     etat: &EtatBase,
@@ -89,12 +90,18 @@ pub fn vu_par_ma_colonie(
     raid: &RaidEnRoute,
     instant: i64,
 ) -> bool {
-    let rayon = crate::dome::rayon_radar(d, etat);
+    let (rayon, chance) = crate::dome::vue(d, etat);
     let fin = instant.min(raid.fin());
     if rayon <= 0.0 || fin < raid.depart {
         return false;
     }
     let ici = etat.position(d);
+    if chance < 100.0 {
+        let observateur = (ici[0].to_bits() ^ ici[1].to_bits().rotate_left(17)) as usize;
+        if crate::flottes::tirage(raid.depart, &raid.base, observateur) >= chance {
+            return false;
+        }
+    }
     let duree = (raid.arrivee - raid.depart).max(1) as f64;
     let v = trajets::distance(depuis, raid.point) / duree;
     let pas = ((rayon / v.max(1e-6)) / 2.0).floor().clamp(1.0, 600.0) as i64;
@@ -995,6 +1002,47 @@ mod tests {
         assert_eq!(prime_restante(r, p, 0, 0), p);
         assert!(prime_restante(r, p, 0, r.prime_duree_s / 2) < p);
         assert_eq!(prime_restante(r, p, 0, r.prime_duree_s), 0.0);
+    }
+
+    /// D1300 : sans radar, la colonie voit un pillard qui passe à moins de `vue_u` avec sa chance : toujours à 100 %,
+    /// jamais à 0 %, et pas plus loin que sa vue.
+    #[test]
+    fn la_vue_de_la_colonie_voit_avec_une_chance() {
+        let mut d = donnees().clone();
+        let mut etat = EtatBase::neuve(0);
+        etat.tutoriel = TUTO_LIBRE;
+        let ici = etat.position(&d);
+        let ecart = d.production.perimetre.vue_u * 0.6;
+        let raid = |dy: f64| RaidEnRoute {
+            base: "b".into(),
+            nom: "Autre".into(),
+            point: [ici[0] + 1000.0, ici[1] + dy],
+            depart: 0,
+            arrivee: 1000,
+            demi_tour: None,
+            charge: false,
+            pille: Default::default(),
+        };
+        let depuis = |dy: f64| [ici[0] - 1000.0, ici[1] + dy];
+        assert_eq!(crate::dome::vue(&d, &etat).0, d.production.perimetre.vue_u);
+        d.production.perimetre.vue_chance_pct = 100.0;
+        assert!(
+            vu_par_ma_colonie(&d, &etat, depuis(ecart), &raid(ecart), 1000),
+            "à 100 %"
+        );
+        assert!(
+            !vu_par_ma_colonie(&d, &etat, depuis(ecart * 3.0), &raid(ecart * 3.0), 1000),
+            "hors de vue"
+        );
+        d.production.perimetre.vue_chance_pct = 0.0;
+        assert!(
+            !vu_par_ma_colonie(&d, &etat, depuis(ecart), &raid(ecart), 1000),
+            "à 0 %"
+        );
+        assert_eq!(
+            crate::bilan::calculer_avec(&d, &etat).vue_u,
+            d.production.perimetre.vue_u
+        );
     }
 
     /// D1189 (Q-K268) : le radar posé dans le Périmètre repère le pillard qui passe dans son rayon autour de la colonie ;

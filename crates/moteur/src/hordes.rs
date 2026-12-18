@@ -74,6 +74,36 @@ pub struct ReglesHordes {
     pub ver_auto: bool,
     pub ver_rayon_u: f64,
     pub ver_ecart_u: f64,
+    /// D1300 : le rayon que couvre une horde dépend de ses unités : chacune prend cette place au sol (u²) selon sa
+    /// classe ; jamais moins de `rayon_min_u`.
+    #[serde(default)]
+    pub rayon_min_u: f64,
+    #[serde(default)]
+    pub emprise_u2: std::collections::BTreeMap<crate::armes::ClasseEssaim, f64>,
+}
+
+/// D1300 (Jonathan, 18/12 : « le rayon de la horde doit dépendre de sa composition ») : le rayon (u) du disque que
+/// couvre une horde : la place au sol de toutes ses unités (selon leur classe), jamais moins que le minimum.
+pub fn rayon_u(d: &Donnees, unites: &[(String, usize)]) -> f64 {
+    let r = &d.front.hordes;
+    let surface: f64 = unites
+        .iter()
+        .map(|(genre, n)| {
+            let classe = d
+                .flottes
+                .combat
+                .essaim
+                .iter()
+                .find(|g| g.genre == *genre)
+                .map(|g| g.classe);
+            classe
+                .and_then(|c| r.emprise_u2.get(&c))
+                .copied()
+                .unwrap_or(0.0)
+                * *n as f64
+        })
+        .sum();
+    (surface / std::f64::consts::PI).sqrt().max(r.rayon_min_u)
 }
 
 /// D991 (Jonathan, 14/12 : « Superviseur = Ver de Nydus : permet au zerg de faire sortir sur un des points de base un
@@ -548,6 +578,32 @@ pub fn combat_bastion(
 mod tests {
     use super::*;
     use crate::donnees::donnees;
+
+    /// D1300 : plus une horde a d'unités, et de grosses, plus elle couvre ; jamais moins que le minimum.
+    #[test]
+    fn le_rayon_d_une_horde_depend_de_ses_unites() {
+        let d = donnees();
+        let genre = |c: crate::armes::ClasseEssaim| {
+            d.flottes
+                .combat
+                .essaim
+                .iter()
+                .find(|g| g.classe == c)
+                .map(|g| g.genre.clone())
+                .unwrap()
+        };
+        let masse = genre(crate::armes::ClasseEssaim::Masse);
+        let tank = genre(crate::armes::ClasseEssaim::Tank);
+        assert_eq!(rayon_u(d, &[]), d.front.hordes.rayon_min_u);
+        let petite = rayon_u(d, &[(masse.clone(), 50)]);
+        let grande = rayon_u(d, &[(masse.clone(), 900)]);
+        assert!(petite < grande, "{petite} {grande}");
+        assert!(rayon_u(d, &[(tank, 900)]) > grande);
+        let attendu = (900.0 * d.front.hordes.emprise_u2[&crate::armes::ClasseEssaim::Masse]
+            / std::f64::consts::PI)
+            .sqrt();
+        assert!((grande - attendu).abs() < 1e-9);
+    }
 
     /// D991 : une couvée assez grande fait sortir sa horde par un Ver, sur un point de base à sa portée, plus près
     /// de la cible ; trop jeune, elle n'en a pas.

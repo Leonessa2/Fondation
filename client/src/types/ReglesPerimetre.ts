@@ -21,4 +21,9 @@ dome_places_tous_les: number, generateur: Array<GenerateurBouclier>,
 /**
  * D1189 : les radars qu'on pose dans le Périmètre.
  */
-radar: Array<RadarPerimetre>, };
+radar: Array<RadarPerimetre>, 
+/**
+ * D1300 : sans radar qui porte plus loin, la colonie voit les pillards à moins de `vue_u`, chacun avec
+ * `vue_chance_pct` de chance.
+ */
+vue_u: number, vue_chance_pct: number, };
