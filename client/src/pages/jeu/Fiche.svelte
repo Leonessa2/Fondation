@@ -158,6 +158,15 @@
     if (enStock(objet) < 1 - 1e-9) fermer();
   }
 
+  /** D1189 : un radar de l'Entrepôt va dans le Périmètre ; celui qui y était retourne à l'Entrepôt. */
+  async function poserRadar(objet: string) {
+    await agir({ type: 'poser_radar', objet }, remplir(t.radar_pose, { nom: nomObjet(objet) }));
+    if (enStock(objet) < 1 - 1e-9) fermer();
+  }
+  async function retirerRadar(objet: string) {
+    const fait = await agir({ type: 'retirer_radar' }, remplir(t.range, { nom: nomObjet(objet) }));
+    if (fait) fermer();
+  }
   /** D974 : des générateurs de bouclier de l'Entrepôt vont dans le Dôme. */
   async function poserGenerateurs(objet: string, combien: number) {
     const actions: Action[] = Array(combien).fill({ type: 'poser_generateur', objet });
@@ -478,6 +487,8 @@
                   ? t.titre_equipement
                 : s.genre === 'generateur'
                   ? t.titre_generateur
+                : s.genre === 'radar'
+                  ? t.titre_radar
                 : s.genre === 'installer'
                   ? ficheEquipement(s.objet)
                     ? t.titre_installer
@@ -563,6 +574,10 @@
           undefined,
           BANNIERES[s.batiment],
         );
+      case 'radar': {
+        const objet = vue.etat.radar_perimetre ?? 'radar_perimetre_1';
+        return a(dessinObjet(objet, 'defense'), nomObjet(objet), t.titre_radar, undefined, photoObjet(objet));
+      }
       case 'generateur': {
         const objet = (vue.etat.dome ?? [])[s.position] ?? 'gen_bouclier_1';
         return a(dessinObjet(objet, 'defense'), nomObjet(objet), remplir(t.emplacement_n, { n: s.position + 1 }), undefined, photoObjet(objet));
@@ -748,6 +763,13 @@
               {plein ? t.plus_de_place_batiment : remplir(t.places_batiments, { pris: vue.places.batiments_pris, total: vue.places.batiments })}
             </p>
           {/if}
+        {:else if s.objet.startsWith('radar_perimetre_')}
+          <!-- D1189 : un seul radar dans le Périmètre ; un autre prend sa place. -->
+          {@const ancien = vue.etat.radar_perimetre}
+          <button class="btn plein bloc" disabled={jeu.occupe || stock < 1} onclick={() => void poserRadar(s.objet)}>
+            {t.radar_poser}
+          </button>
+          {#if ancien}<p class="note">{remplir(t.radar_remplace, { nom: nomObjet(ancien) })}</p>{/if}
         {:else if s.objet.startsWith('gen_bouclier_')}
           {@const libres = placesDome(catalogue, vue) - (vue.etat.dome ?? []).length}
           <Lot
@@ -1156,6 +1178,25 @@
               {t.retrograder}
             </button>
             <button class="btn sm ghost bloc" onclick={fermer}>{t.annuler}</button>
+          </div>
+        {/if}
+      {:else if s.genre === 'radar'}
+        {@const posee = vue.etat.radar_perimetre}
+        {#if posee == null}
+          <p class="note">{blocages.emplacement_vide}</p>
+        {:else}
+          {@const r = catalogue.production.perimetre.radar.find((x) => x.id === posee)}
+          <div class="zone" data-titre={t.zone_information}>
+            <dl class="kvl">
+              <dt>{t.radar_portee}</dt>
+              <dd>{nombre((r?.rayon_u ?? 0) / 10)} km</dd>
+              <dt>{t.consomme}</dt>
+              <dd>{mw(r?.mw ?? 0)}</dd>
+            </dl>
+          </div>
+          <div class="zone actions" data-titre={t.zone_actions}>
+            <button class="btn bloc" disabled={jeu.occupe} onclick={() => void retirerRadar(posee)}>{t.radar_ranger}</button>
+            <p class="note">{t.radar_aide}</p>
           </div>
         {/if}
       {:else if s.genre === 'generateur'}

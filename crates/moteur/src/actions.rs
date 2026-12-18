@@ -445,6 +445,11 @@ pub enum Action {
     RetirerGenerateur {
         position: usize,
     },
+    /// D1189 : poser un radar de l'Entrepôt dans le Périmètre (celui qui y était retourne à l'Entrepôt), ou l'y reprendre.
+    PoserRadar {
+        objet: String,
+    },
+    RetirerRadar,
     /// Charger du minerai brut dans la Raffinerie (au plus `kg`).
     ChargerRaffinerie {
         kg: f64,
@@ -3524,6 +3529,27 @@ fn appliquer(
             }
             prendre(etat, objet, 1.0)?;
             etat.dome.push(objet.clone());
+            Ok(())
+        }
+        Action::PoserRadar { objet } => {
+            if !etat.connecte(IdBatiment::Perimetre) {
+                return Err(Refus::DemandeInvalide);
+            }
+            if crate::dome::fiche_radar(d, objet).is_none() {
+                return Err(Refus::DemandeInvalide);
+            }
+            prendre(etat, objet, 1.0)?;
+            if let Some(ancien) = etat.radar_perimetre.replace(objet.clone()) {
+                etat.ajouter(&ancien, 1.0);
+            }
+            Ok(())
+        }
+        Action::RetirerRadar => {
+            let objet = etat
+                .radar_perimetre
+                .take()
+                .ok_or(Refus::EmplacementInconnu)?;
+            etat.ajouter(&objet, 1.0);
             Ok(())
         }
         Action::RetirerGenerateur { position } => {

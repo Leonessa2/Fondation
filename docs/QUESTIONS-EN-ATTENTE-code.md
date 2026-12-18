@@ -6,6 +6,7 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 
 ## 1. Front, unités et combat (travail en cours)
 
+- **Q-K286 · Le radar du Périmètre (D1189).** 15 km / 30 km, 4 / 8 MW, 1 500 / 4 000 TX ; annoncer aussi les vagues de l'Essaim ?
 - **Q-K285 · La nouvelle place d'une colonie détruite (D1188).** Liste des emplacements libres ou choix sur la carte ? Débris : 10 kg de fer et 4 de cuivre par niveau ?
 - **Q-K284 · La table des butins (D1187).** Trois paliers du Commandement, moules aux bandits : objets, chances, autres sources ?
 - **Q-K283 · La force des bandits (D1186).** Niveau 1 + Commandement / 5 ; un Buggy au niveau 1, 4 au niveau 5, une dizaine Gen. II au niveau 10 : ça te va ?

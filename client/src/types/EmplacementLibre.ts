@@ -13,6 +13,10 @@ ordre: number, point: [number, number],
  */
 metropole: number, 
 /**
- * Ses deux gisements (roches), celui de volume puis le rare.
+ * Ses deux gisements (roches), celui de volume puis le rare (aucun en attendant la nouvelle carte, D1107).
  */
-gisements: Array<string>, };
+gisements: Array<string>, 
+/**
+ * Sa distance à sa Métropole (u, 1 u = 100 m), à vol d'oiseau.
+ */
+distance_u: number, };

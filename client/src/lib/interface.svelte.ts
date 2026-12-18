@@ -45,6 +45,8 @@ export type Selection =
   | { genre: 'tourelle'; position: number }
   /** D974 : un générateur de bouclier posé dans le Dôme. */
   | { genre: 'generateur'; position: number }
+  /** D1189 : le radar posé dans le Périmètre. */
+  | { genre: 'radar' }
   /** D943 : le module d'une ligne de l'Excavation (vidage) ou de la Centrale (ravitaillement). */
   | { genre: 'module_ligne'; batiment: 'foreuse' | 'centrale'; ligne: number }
   /** Un module posé dans un bâtiment (D572, D575). */

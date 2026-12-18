@@ -118,6 +118,9 @@ pub struct Bilan {
     /// D1183 : les lignes de la Façonneuse qui tournent en même temps que la principale.
     #[serde(default)]
     pub lignes_paralleles: Vec<LigneParallele>,
+    /// D1189 : le rayon (u) où le radar du Périmètre repère les pillards autour de la colonie (0 : aucun).
+    #[serde(default)]
+    pub radar_u: f64,
 }
 
 /// D1183 : une ligne de la Façonneuse qui tourne en même temps que la principale : sa recette (`ligne:N`), son CPU et
@@ -778,8 +781,9 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
                             .get(t.generation as usize)
                     })
                     .sum::<f64>();
-                // D974 : la consommation de ses générateurs, allumé.
+                // D974 : la consommation de ses générateurs, allumé. D1189 : et celle de son radar.
                 mw += crate::dome::mw(d, etat);
+                mw += crate::dome::radar(d, etat).map_or(0.0, |r| r.mw);
             }
             IdBatiment::Commandement => {
                 mw += etat.commandement.baies.len() as f64 * d.production.commandement.baie_mw
@@ -983,6 +987,7 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
         debits: resultat.debits,
         machines: resultat.machines,
         lignes_paralleles: resultat.paralleles,
+        radar_u: crate::dome::rayon_radar(d, etat),
     }
 }
 

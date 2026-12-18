@@ -778,7 +778,7 @@ Réponses de Jonathan du 17/12.
 - PROVISOIRE (Q-K284) : toute la table.
 
 **D1188 · 18/12/2026 · La colonie détruite se réinstalle où son colon choisit ; ses débris se pillent** (Jonathan, 18/12, Q-K280 : « à l'emplacement que le colon choisit ; oui, elle repart neuve. Ceux qui la détruisent peuvent piller des débris de métal, cuivre, etc. »). Remplace la réinstallation automatique de D1180.
-- **Le retour du colon** : sa colonie détruite (`detruite_le`) attend. Le jeu lui montre un écran qui liste les emplacements libres de la planète, groupés par Métropole de rattachement, avec leur rang et leurs deux gisements (`GET /api/abandonnee/emplacements`).
+- **Le retour du colon** : sa colonie détruite (`detruite_le`) attend. Le jeu lui montre un écran qui liste les emplacements libres de la planète, groupés par Métropole de rattachement, avec leur rang, leur distance à la Métropole et leurs gisements quand la carte en aura (aucun depuis D1107) (`GET /api/abandonnee/emplacements`).
   - Il en choisit un (`POST /api/abandonnee/reinstaller`), et sa colonie y repart réparée, avec tout ce qu'elle avait, sauf le pillage.
   - Un emplacement pris entre-temps est refusé (`emplacement_pris`) et la liste est relue. Les bases de la planète sont verrouillées pendant le choix.
   - D'ici là, la base ne joue aucune action (refus `colonie_detruite`).
@@ -786,3 +786,27 @@ Réponses de Jonathan du 17/12.
 - **Wiki** (Colonies abandonnées) et textes à jour.
 - **Tests** : `une_base_detruite_attend_et_laisse_ses_debris` (moteur) ; parcours `une_colonie_abandonnee_s_attaque_et_se_reinstalle` (débris pillés, action refusée, liste, place prise refusée, réinstallation à la dernière place).
 - L'écran de choix est une liste simple, dans le style de l'écran de fin. PROVISOIRE (Q-K285) : une maquette, ou un choix sur la carte de la planète, et les quantités de débris.
+
+**D1189 · 18/12/2026 · Le radar du Périmètre ; les radars des Superviseurs restent un projet de la Capitale** (Jonathan, 18/12, Q-K268 : « la Capitale peut proposer un projet de financement pour améliorer les radars des Superviseurs. Les colonies des joueurs peuvent installer dans leur Périmètre un objet radar qui augmente la portée de détection autour de la colonie »).
+- **Superviseurs** : le chantier planétaire « Radars des Superviseurs » (D224, D936) est ce projet. Il reste tel quel.
+- **Le radar du Périmètre** : une ligne 3 du Périmètre, une seule place (`EtatBase.radar_perimetre`).
+  - Deux radars, vendus par la compagnie des tourelles comme les générateurs du Dôme (`[[perimetre.radar]]`) : Gen I à 15 km (150 u), 4 MW, 1 500 TX ; Gen II à 30 km, 8 MW, 4 000 TX.
+  - Posé depuis sa fiche de l'Entrepôt (`poser_radar`) : un autre radar prend la place de l'ancien, qui retourne à l'Entrepôt. On le retire depuis sa fiche (`retirer_radar`, D575).
+- **Ce qu'il fait** : tant que le Périmètre est relié et pas pris par l'Essaim, il repère les pillards en route dans son rayon autour de la colonie (`raids::vu_par_ma_colonie`), comme une flotte qui les voit passer (D851).
+  - Ils s'affichent sur la carte, même hors de portée des Superviseurs, avec « Le radar de ta colonie l'a repéré » (`Menace.vu_radar`), et s'interceptent.
+  - Il consomme ses MW au Périmètre ; son rayon est au bilan (`radar_u`).
+- **Page Défense** (ligne 3), fiche, **Wiki** (Radar du Périmètre) à jour.
+- **Test** : `le_radar_du_perimetre_voit_le_pillard`.
+- Le simulateur ne subit pas de raids : il n'apprend pas ce geste.
+- PROVISOIRE (Q-K286) : portées, MW, prix.
+
+**D1190 · 18/12/2026 · Qui la Capitale sert d'abord ; le plein du train ; le Furtif** (réponses de Jonathan du 18/12).
+- **Q-K252** (« c'est là que Claude fera la différence avec son jugement (les ordres du Gouvernement) ; sinon, par défaut, la Capitale ravitaille d'abord les bastions les plus proches de la Capitale et des Métropoles, qui sont la fin du jeu »).
+  - Par défaut, quand elle manque, la Capitale sert d'abord les bastions les plus proches de la Capitale ou d'une Métropole (`decideur_etat::eloignement`). Avant, c'étaient les plus abîmés ; à distance égale, le plus abîmé passe devant.
+  - L'ordre complet reste : le secteur voté par le Parlement, puis les bastions que le Gouvernement désigne (ordre G1, D1179 : c'est là que Claude juge), puis cet ordre par défaut.
+  - Wiki et note de la page Usines à jour. Test `l_ordre_des_bastions`.
+- **Q-K266** (« le joueur peut faire le plein à chaque Métropole ; à lui de gérer son stock ») : c'est déjà ce que fait D1172.
+  - Le train fait le plein à chaque Métropole où il s'arrête, pas à la Capitale.
+  - Les lignes vont droit d'une gare à l'autre : aucune Métropole n'est traversée en route.
+  - Le réservoir de 1 500 kg n'est plus provisoire.
+- **Q-K267** (« d'accord pour 5 % ») : le repérage du Furtif à 5 % n'est plus provisoire.

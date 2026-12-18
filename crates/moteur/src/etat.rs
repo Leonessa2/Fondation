@@ -403,6 +403,10 @@ pub struct EtatBase {
     /// D974 : les générateurs de bouclier posés dans le Dôme, et les PV du bouclier en ce moment.
     #[serde(default)]
     pub dome: Vec<String>,
+    /// D1189 : le radar posé dans le Périmètre.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub radar_perimetre: Option<String>,
     #[serde(default)]
     pub bouclier_pv: f64,
     /// Étape de la prise en main (`TUTO_*`). Les bases d'avant le scénario sont « finies ».
@@ -1002,6 +1006,7 @@ impl EtatBase {
             tourelles: Vec::new(),
             bouclier: false,
             dome: d.depart.arrivee.dome.clone(),
+            radar_perimetre: None,
             bouclier_pv: 0.0,
             tutoriel: TUTO_FINI,
             // Une base d'avant le scénario n'est pas dans le programme d'aide (D876).

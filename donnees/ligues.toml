@@ -82,7 +82,9 @@ carburant_kg_km = 0.5
 # D1172 (Jonathan, 17/12, Q-K238 : « le train a un réservoir, qu'il remplit en passant à une Métropole ») : le carburant
 # est à bord, plus à l'Entrepôt. Il fait le plein à chaque Métropole où il s'arrête (départ ou arrivée d'une course, ou
 # la gare où il attend), payé au prix de la Métropole ; sans assez à bord pour un tronçon, il ne part pas.
-# PROVISOIRE (Q-K266) : 1 500 kg (de quoi faire plusieurs courses d'un bout à l'autre de la planète).
+# D1190 (Jonathan, 18/12, Q-K266 : « le joueur peut faire le plein à chaque Métropole ; à lui de gérer son stock ») : pas
+# de plein à la Capitale ; à lui de faire passer son train par les Métropoles. 1 500 kg : de quoi faire plusieurs
+# courses d'un bout à l'autre de la planète.
 reservoir_kg = 1500.0
 wagon_kg = 20000.0
 wagons_max = 8

@@ -80,6 +80,28 @@ pub fn vu_par_mes_flottes(
     })
 }
 
+/// D1189 (Q-K268) : le radar du Périmètre de ma colonie a-t-il eu ce pillard (parti de `depuis`) dans son rayon, de son
+/// départ jusqu'à `instant` ? Vu une fois, il reste suivi.
+pub fn vu_par_ma_colonie(
+    d: &Donnees,
+    etat: &EtatBase,
+    depuis: Point,
+    raid: &RaidEnRoute,
+    instant: i64,
+) -> bool {
+    let rayon = crate::dome::rayon_radar(d, etat);
+    let fin = instant.min(raid.fin());
+    if rayon <= 0.0 || fin < raid.depart {
+        return false;
+    }
+    let ici = etat.position(d);
+    let duree = (raid.arrivee - raid.depart).max(1) as f64;
+    let v = trajets::distance(depuis, raid.point) / duree;
+    let pas = ((rayon / v.max(1e-6)) / 2.0).floor().clamp(1.0, 600.0) as i64;
+    let voit = |t: i64| trajets::distance(raid.position(depuis, t), ici) <= rayon;
+    (raid.depart..=fin).step_by(pas as usize).any(voit) || voit(fin)
+}
+
 impl RaidEnRoute {
     /// L'heure où le raid finit : à la colonie, ou de retour à l'escale après un demi-tour.
     pub fn fin(&self) -> i64 {
@@ -973,6 +995,83 @@ mod tests {
         assert_eq!(prime_restante(r, p, 0, 0), p);
         assert!(prime_restante(r, p, 0, r.prime_duree_s / 2) < p);
         assert_eq!(prime_restante(r, p, 0, r.prime_duree_s), 0.0);
+    }
+
+    /// D1189 (Q-K268) : le radar posé dans le Périmètre repère le pillard qui passe dans son rayon autour de la colonie ;
+    /// sans radar, ou Périmètre éteint, rien. Il compte au bilan (rayon, MW).
+    #[test]
+    fn le_radar_du_perimetre_voit_le_pillard() {
+        let d = donnees();
+        let mut etat = EtatBase::neuve(0);
+        etat.tutoriel = TUTO_LIBRE;
+        for b in etat.batiments.values_mut() {
+            b.integrite = 100.0;
+        }
+        let ici = etat.position(d);
+        // Le pillard passe à 100 u de la colonie, sans s'y arrêter.
+        let depuis = [ici[0] - 1000.0, ici[1] + 100.0];
+        let raid = RaidEnRoute {
+            base: "b".into(),
+            nom: "Autre".into(),
+            point: [ici[0] + 1000.0, ici[1] + 100.0],
+            depart: 0,
+            arrivee: 1000,
+            demi_tour: None,
+            charge: false,
+            pille: Default::default(),
+        };
+        assert!(
+            !vu_par_ma_colonie(d, &etat, depuis, &raid, 1000),
+            "sans radar"
+        );
+        let bilan_avant = crate::bilan::calculer_avec(d, &etat);
+        assert_eq!(bilan_avant.radar_u, 0.0);
+        etat.ajouter("radar_perimetre_1", 1.0);
+        crate::actions::jouer(
+            &mut etat,
+            &crate::actions::Action::PoserRadar {
+                objet: "radar_perimetre_1".into(),
+            },
+            0,
+        )
+        .unwrap();
+        assert_eq!(etat.stock("radar_perimetre_1"), 0.0);
+        assert!(
+            !vu_par_ma_colonie(d, &etat, depuis, &raid, 300),
+            "pas encore à portée"
+        );
+        assert!(
+            vu_par_ma_colonie(d, &etat, depuis, &raid, 600),
+            "il passe à 100 u"
+        );
+        let bilan = crate::bilan::calculer_avec(d, &etat);
+        assert_eq!(bilan.radar_u, 150.0);
+        let perimetre = |b: &crate::bilan::Bilan| {
+            b.consommation_mw
+                .get(&crate::types::IdBatiment::Perimetre)
+                .copied()
+                .unwrap_or(0.0)
+        };
+        assert!((perimetre(&bilan) - perimetre(&bilan_avant) - 4.0).abs() < 1e-9);
+        // Un meilleur radar prend sa place ; l'ancien retourne à l'Entrepôt.
+        etat.ajouter("radar_perimetre_2", 1.0);
+        crate::actions::jouer(
+            &mut etat,
+            &crate::actions::Action::PoserRadar {
+                objet: "radar_perimetre_2".into(),
+            },
+            0,
+        )
+        .unwrap();
+        assert_eq!(etat.stock("radar_perimetre_1"), 1.0);
+        crate::actions::jouer(&mut etat, &crate::actions::Action::RetirerRadar, 0).unwrap();
+        assert_eq!(
+            (
+                etat.radar_perimetre.as_deref(),
+                etat.stock("radar_perimetre_2")
+            ),
+            (None, 1.0)
+        );
     }
 
     /// D851 : une de mes flottes voit le pillard passer dans son rayon : arrêtée près de sa route, ou quand leurs

@@ -4,7 +4,7 @@
   import { onMount } from 'svelte';
   import { api, texteErreur } from '../../lib/api';
   import { jeu, nomObjet, reinstaller } from '../../lib/base.svelte';
-  import { remplir } from '../../lib/format';
+  import { nombre, remplir } from '../../lib/format';
   import { nomVille } from '../../lib/villes';
   import textes from '../../textes/fr.json';
   import type { EmplacementLibre } from '../../types/EmplacementLibre';
@@ -62,7 +62,10 @@
           <div class="place">
             <div>
               <b>{remplir(t.detruite_place, { ordre: e.ordre })}</b>
-              <span class="note">{remplir(t.detruite_gisements, { roches: e.gisements.map((r) => nomObjet(r)).join(', ') })}</span>
+              <span class="note">{remplir(t.detruite_distance, { km: nombre(e.distance_u / 10, 1) })}</span>
+              {#if e.gisements.length > 0}
+                <span class="note">{remplir(t.detruite_gisements, { roches: e.gisements.map((r) => nomObjet(r)).join(', ') })}</span>
+              {/if}
             </div>
             <button class="btn plein" disabled={jeu.occupe} onclick={() => void choisir(e.lieu)}>{t.detruite_choisir}</button>
           </div>
@@ -94,7 +97,12 @@
   .detruite > .lab {
     color: #e0569a;
   }
+  .panne > :not(.liste),
+  .liste > * {
+    flex-shrink: 0;
+  }
   .liste {
+    flex: 1 1 auto;
     display: flex;
     flex-direction: column;
     gap: 8px;

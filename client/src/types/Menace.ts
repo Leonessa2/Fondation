@@ -43,4 +43,8 @@ poursuivants: Array<number>,
 /**
  * D851 : la flotte du joueur qui l'a vu passer dans son rayon de détection.
  */
-vu_par?: number, };
+vu_par?: number, 
+/**
+ * D1189 : le radar du Périmètre de ma colonie l'a repéré.
+ */
+vu_radar: boolean, };

@@ -60,8 +60,10 @@ pub struct EmplacementLibre {
     pub point: Point,
     /// La Métropole de rattachement (1 à 3).
     pub metropole: u8,
-    /// Ses deux gisements (roches), celui de volume puis le rare.
+    /// Ses deux gisements (roches), celui de volume puis le rare (aucun en attendant la nouvelle carte, D1107).
     pub gisements: Vec<String>,
+    /// Sa distance à sa Métropole (u, 1 u = 100 m), à vol d'oiseau.
+    pub distance_u: f64,
 }
 
 /// `GET /api/abandonnee/emplacements` — D1188 (Jonathan, 18/12, Q-K280 : « à l'emplacement que le colon choisit ») : les
@@ -89,6 +91,12 @@ pub async fn emplacements(
             point: e.point,
             metropole: e.metropole,
             gisements: d.gisements_de(e.lieu),
+            distance_u: d
+                .metropole
+                .villes
+                .get(usize::from(e.metropole).saturating_sub(1))
+                .and_then(|v| d.carte.villes.get(&v.id))
+                .map_or(0.0, |v| moteur::trajets::distance(e.point, *v).round()),
         })
         .collect();
     liste.sort_by_key(|e| e.ordre);

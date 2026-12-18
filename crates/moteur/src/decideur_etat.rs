@@ -114,8 +114,22 @@ pub fn secteur(d: &Donnees, bastion: usize) -> u32 {
     }
 }
 
+/// D1190 (Jonathan, 18/12, Q-K252 : « par défaut, la Capitale ravitaille d'abord les bastions les plus proches de la Capitale
+/// et des Métropoles, qui sont la fin du jeu ») : la distance (u) d'un bastion à la plus proche de la Capitale et des
+/// Métropoles.
+pub fn eloignement(d: &Donnees, bastion: usize) -> f64 {
+    let Some(b) = d.carte.bastions.get(bastion) else {
+        return f64::INFINITY;
+    };
+    std::iter::once(d.carte.capitale)
+        .chain(d.carte.villes.values().copied())
+        .map(|p| crate::trajets::distance(b.point, p))
+        .fold(f64::INFINITY, f64::min)
+}
+
 /// L'ordre dans lequel la Capitale sert ses bastions en service : ceux du secteur voté d'abord (`front_prioritaire`,
-/// 0 : aucun), puis les plus entamés (D1157).
+/// 0 : aucun), puis les plus proches de la Capitale et des Métropoles (D1190, Q-K252 ; avant : les plus entamés, D1157),
+/// le plus entamé d'abord à distance égale. Les ordres du Gouvernement passent juste après le secteur voté (D1179, G1).
 pub fn ordre_bastions(
     d: &Donnees,
     en_service: &[usize],
@@ -127,6 +141,7 @@ pub fn ordre_bastions(
     ordre.sort_by(|&a, &b| {
         dans(b)
             .cmp(&dans(a))
+            .then(eloignement(d, a).total_cmp(&eloignement(d, b)))
             .then(etat_pct(a).total_cmp(&etat_pct(b)))
             .then(a.cmp(&b))
     });
@@ -400,14 +415,18 @@ mod tests {
         assert!(!l.mobilisation);
     }
 
-    /// Le plus entamé d'abord ; avec un secteur voté, ceux de ce secteur passent devant.
+    /// D1190 (Q-K252) : le plus proche de la Capitale ou d'une Métropole d'abord ; avec un secteur voté, ceux de ce
+    /// secteur passent devant.
     #[test]
     fn l_ordre_des_bastions() {
         let d = donnees();
         let tous: Vec<usize> = (0..d.carte.bastions.len()).collect();
         let pct = |k: usize| 100.0 - k as f64;
         let ordre = ordre_bastions(d, &tous, &pct, 0);
-        assert_eq!(ordre.first(), tous.last());
+        assert!(ordre
+            .windows(2)
+            .all(|w| eloignement(d, w[0]) <= eloignement(d, w[1])));
+        assert!(eloignement(d, ordre[0]) < eloignement(d, *ordre.last().unwrap()));
         for s in 1..=4u32 {
             let ordre = ordre_bastions(d, &tous, &pct, s);
             let n = tous.iter().filter(|&&k| secteur(d, k) == s).count();

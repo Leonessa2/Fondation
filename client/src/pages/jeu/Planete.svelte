@@ -932,8 +932,9 @@
         const point: Point = [m.depuis[0] + dx * part, m.depuis[1] + dy * part];
         // D826 : hors du rayon d'un Superviseur en service, le sonar le perd (sauf si mes flottes le poursuivent, ou
         // si l'une d'elles l'a vu passer, D851).
-        const vu = m.poursuivants.length > 0 || m.vu_par != null || sonarVoit(point);
-        return vu ? [{ id: `pillard${m.id}`, couche: 'colon', nom: m.pillard, point, texte: m.vu_par != null ? remplir(ti.texte_vu, { de_planete, nom: nomFlotte(vue, m.vu_par) }) : remplir(ti.texte, { de_planete }), menace: m }] : [];
+        // D1189 : ou que le radar du Périmètre de ma colonie l'a repéré.
+        const vu = m.poursuivants.length > 0 || m.vu_par != null || m.vu_radar || sonarVoit(point);
+        return vu ? [{ id: `pillard${m.id}`, couche: 'colon', nom: m.pillard, point, texte: m.vu_par != null ? remplir(ti.texte_vu, { de_planete, nom: nomFlotte(vue, m.vu_par) }) : m.vu_radar ? remplir(ti.texte_radar, { de_planete }) : remplir(ti.texte, { de_planete }), menace: m }] : [];
       })
       .concat(
         pilleursTrains

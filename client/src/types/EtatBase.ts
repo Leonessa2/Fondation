@@ -345,7 +345,11 @@ bouclier: boolean,
 /**
  * D974 : les générateurs de bouclier posés dans le Dôme, et les PV du bouclier en ce moment.
  */
-dome: Array<string>, bouclier_pv: number, 
+dome: Array<string>, 
+/**
+ * D1189 : le radar posé dans le Périmètre.
+ */
+radar_perimetre?: string, bouclier_pv: number, 
 /**
  * Étape de la prise en main (`TUTO_*`). Les bases d'avant le scénario sont « finies ».
  */

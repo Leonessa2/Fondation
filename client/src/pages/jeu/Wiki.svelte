@@ -720,6 +720,14 @@
       Allumé, le bouclier prend les dégâts d’une vague ou d’un raid avant la base (1 PV = 1 point de dégâts), tant qu’il a des PV,
       et se recharge. La base arrive avec un générateur Gen I dans le Dôme.
     </p>
+    <p class="note">
+      <b>Radar du Périmètre</b> (D1189) : la ligne 3 du Périmètre, une seule place. Un radar (Defense Steel) y repère les pillards
+      en route autour de la colonie, même hors de portée des Superviseurs : ils s’affichent sur la carte et peuvent être interceptés,
+      comme ceux qu’une flotte voit passer (D851). Il consomme tant que le Périmètre est relié :
+      {c.production.perimetre.radar.map((r) => `${nomObjet(r.id)} ${nombre(r.rayon_u / 10)} km, ${nombre(r.mw)} MW, ${nombre(r.achat)} TX`).join(' · ')}.
+      Les radars des Superviseurs, eux, montent par le projet que la Capitale propose aux colons de financer (chantier « Radars
+      des Superviseurs », D936).
+    </p>
     {#if c.dangers.tempete_solaire}
       {@const eau = c.dangers.tempete_solaire.eau}
       <p class="note">
@@ -1388,7 +1396,8 @@
       {nombre(c.capitale.ateliers_capitale.objectif_pct)} % du besoin. Elle vise <b>{nombre(c.capitale.ateliers_capitale.reserve_h)} heures de
       réserve</b> de chaque flux (sa dotation de départ). Tant qu’il lui en reste au moins {nombre(c.capitale.ateliers_capitale.reserve_min_h)} h,
       chaque envoi porte <b>{nombre(c.capitale.ateliers_capitale.marge_pct)} % de marge</b> ; quand elle manque, elle sert d’abord les
-      <b>bastions les plus abîmés</b>, en entier, et les autres attendent. La page « Usines » de la Capitale montre chaque atelier (niveau,
+      <b>bastions les plus proches de la Capitale et des Métropoles</b> (D1190 : ils sont la fin du jeu), en entier, et les autres
+      attendent ; le secteur voté par le Parlement passe devant, puis les bastions que le Gouvernement désigne. La page « Usines » de la Capitale montre chaque atelier (niveau,
       lignes, débit, besoin, niveau qu’il faudrait, productivité, courant), le prochain niveau et son stock.
     </p>
     <p class="note">

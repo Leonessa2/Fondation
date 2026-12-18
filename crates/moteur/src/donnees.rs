@@ -568,26 +568,56 @@ pub struct ReglesPerimetre {
     pub dome_places_tous_les: u32,
     #[serde(rename = "generateur")]
     pub generateurs: Vec<GenerateurBouclier>,
+    /// D1189 : les radars qu'on pose dans le Périmètre.
+    #[serde(default, rename = "radar")]
+    pub radars: Vec<RadarPerimetre>,
+}
+
+/// D1189 (Q-K268) : un radar du Périmètre : il repère les pillards en route dans son rayon autour de la colonie.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct RadarPerimetre {
+    pub id: String,
+    pub rayon_u: f64,
+    pub mw: f64,
+    pub poids_kg: f64,
+    pub achat: f64,
 }
 
 /// D974 : les générateurs de bouclier deviennent des objets (catégorie « defense ») vendus par la compagnie des tourelles.
 fn deployer_generateurs(d: &mut Donnees) {
     let compagnie = d.flottes.tourelles.compagnie.clone();
     let rachat = d.flottes.tourelles.rachat_pct;
-    for g in d.production.perimetre.generateurs.clone() {
+    // D1189 : et les radars du Périmètre, de la même façon.
+    let fiches: Vec<(String, f64, f64)> = d
+        .production
+        .perimetre
+        .generateurs
+        .iter()
+        .map(|g| (g.id.clone(), g.poids_kg, g.achat))
+        .chain(
+            d.production
+                .perimetre
+                .radars
+                .iter()
+                .map(|r| (r.id.clone(), r.poids_kg, r.achat)),
+        )
+        .collect();
+    for (id, poids_kg, achat) in fiches {
         d.objets.objets.push(FicheObjet {
-            id: g.id.clone(),
+            id: id.clone(),
             categorie: "defense".into(),
             vrac: false,
-            poids_kg: g.poids_kg,
+            poids_kg,
             liquide: false,
         });
         d.metropole.articles.push(Article {
-            objet: g.id.clone(),
+            objet: id,
             compagnie: compagnie.clone(),
             ligue: None,
-            achat: Some(g.achat),
-            vente: Some((g.achat * rachat / 100.0).round()),
+            achat: Some(achat),
+            vente: Some((achat * rachat / 100.0).round()),
         });
     }
 }

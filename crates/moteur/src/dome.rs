@@ -3,7 +3,7 @@
 //! consommation. Allumé, le bouclier prend les dégâts d'une vague ou d'un raid avant la base, tant qu'il a des PV ; il
 //! se recharge tant qu'il est allumé. Ses PV se comptent en points de dégâts de la base (1 PV = 1 % de dégâts évité).
 
-use crate::donnees::{Donnees, GenerateurBouclier};
+use crate::donnees::{Donnees, GenerateurBouclier, RadarPerimetre};
 use crate::etat::EtatBase;
 
 /// La fiche d'un générateur de bouclier, s'il en est un.
@@ -61,6 +61,26 @@ pub fn recharger(d: &Donnees, etat: &mut EtatBase, heures: f64) {
         etat.bouclier_pv = (etat.bouclier_pv + recharge_pv_h(d, etat) * heures).min(max);
     }
     etat.bouclier_pv = etat.bouclier_pv.clamp(0.0, max);
+}
+
+/// D1189 : la fiche d'un radar du Périmètre, s'il en est un.
+pub fn fiche_radar<'a>(d: &'a Donnees, objet: &str) -> Option<&'a RadarPerimetre> {
+    d.production.perimetre.radars.iter().find(|r| r.id == objet)
+}
+
+/// D1189 (Q-K268) : le radar posé dans le Périmètre, s'il marche (Périmètre relié, pas pris par l'Essaim).
+pub fn radar<'a>(d: &'a Donnees, etat: &EtatBase) -> Option<&'a RadarPerimetre> {
+    if !etat.connecte(crate::types::IdBatiment::Perimetre) {
+        return None;
+    }
+    etat.radar_perimetre
+        .as_deref()
+        .and_then(|r| fiche_radar(d, r))
+}
+
+/// Le rayon (u) où le radar du Périmètre repère les pillards autour de la colonie ; 0 sans radar qui marche.
+pub fn rayon_radar(d: &Donnees, etat: &EtatBase) -> f64 {
+    radar(d, etat).map_or(0.0, |r| r.rayon_u)
 }
 
 /// Les places de générateurs du Dôme (D1120 : une de plus tous les 10 niveaux du Périmètre).

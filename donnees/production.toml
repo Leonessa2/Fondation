@@ -215,6 +215,25 @@ mw = 15.0
 poids_kg = 300.0
 achat = 2400.0
 
+# D1189 (Jonathan, 18/12, Q-K268 : « les colonies des joueurs peuvent installer dans leur Périmètre un objet radar qui
+# augmente la portée de détection autour de la colonie ») : un radar posé dans le Périmètre (une place) repère les pillards
+# en route dans son rayon autour de la colonie (rayon_u), comme une flotte qui les voit passer (D851) : ils s'affichent
+# sur la carte et s'interceptent. Il consomme mw tant que le Périmètre est relié. Vendus par la compagnie des tourelles.
+# PROVISOIRE (Q-K286) : tous les chiffres.
+[[perimetre.radar]]
+id = "radar_perimetre_1"
+rayon_u = 150.0
+mw = 4.0
+poids_kg = 300.0
+achat = 1500.0
+
+[[perimetre.radar]]
+id = "radar_perimetre_2"
+rayon_u = 300.0
+mw = 8.0
+poids_kg = 350.0
+achat = 4000.0
+
 [fonderie]
 # Minerai fondu : base_kg_h × (1 + par_niveau × (n−1)) ; 2 kg de minerai → 1 kg de métal + 0,1 kg de déchets. D1148 : une
 # coulée (un lingot) fait 16 kg de métal : 32 kg de minerai, 1,6 kg de déchets (maquette de l'atelier). Le minerai est pris

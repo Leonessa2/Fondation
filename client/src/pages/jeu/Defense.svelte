@@ -28,6 +28,7 @@
   const allume = $derived(vue.etat.bouclier ?? false);
   const b = $derived(vue.bilan);
   const generateurs = $derived(vue.etat.dome ?? []);
+  const radar = $derived(vue.etat.radar_perimetre ?? null);
   const fiches = $derived(generateurs.map((g) => regles.generateur.find((x) => x.id === g)).filter((g) => g !== undefined));
   const pvMax = $derived(fiches.reduce((s, g) => s + g.pv, 0));
   const rechargeH = $derived(fiches.reduce((s, g) => s + g.recharge_pv_h, 0));
@@ -117,6 +118,37 @@
           <small>{t.generateur_libre}</small>
         </li>
       {/each}
+    </ul>
+  </Panneau>
+
+  <!-- D1189 (Q-K268) : le radar du Périmètre ; un clic ouvre sa fiche (D575 : retirer depuis la fiche). -->
+  <Panneau
+    titre={remplir(t.ligne, { n: 3, nom: t.radar })}
+    badge={radar ? t.radar_actif : t.radar_absent}
+    ton={radar && b.radar_u > 0 ? 'vert' : 'neutre'}
+    aide={t.radar_aide}
+  >
+    <p class="effet">{radar ? (b.radar_u > 0 ? remplir(t.radar_effet, { km: nombre(b.radar_u / 10) }) : t.radar_coupe) : t.radar_vide}</p>
+    <ul class="generateurs" aria-label={t.radar}>
+      {#if radar}
+        {@const choisie = estSelection({ genre: 'radar' })}
+        {@const fiche = regles.radar.find((x) => x.id === radar)}
+        <li>
+          <button class="place" class:choisie aria-pressed={choisie} title={nomObjet(radar)} onclick={() => basculer({ genre: 'radar' })}>
+            <span class="photo">{#if photoObjet(radar)}<img src={photoObjet(radar)} alt="" />{:else}<Icone trace={SIGNES.hexagone} taille={26} couleur="#43d1ff" />{/if}</span>
+            <span class="nom">
+              <b>{nomObjet(radar)}</b>
+              {#if fiche}<span class="v">{remplir(t.radar_fiche, { km: nombre(fiche.rayon_u / 10), mw: mw(fiche.mw) })}</span>{/if}
+            </span>
+          </button>
+        </li>
+      {:else}
+        <li class="place libre">
+          <Icone trace={SIGNES.plus} taille={16} couleur="#6f88ad" />
+          <span>{t.libre}</span>
+          <small>{t.radar_libre}</small>
+        </li>
+      {/if}
     </ul>
   </Panneau>
 {/if}

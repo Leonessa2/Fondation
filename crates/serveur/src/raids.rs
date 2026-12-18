@@ -1184,6 +1184,8 @@ pub struct Menace {
     #[ts(optional)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub vu_par: Option<usize>,
+    /// D1189 : le radar du Périmètre de ma colonie l'a repéré.
+    pub vu_radar: bool,
 }
 
 #[derive(Serialize, TS)]
@@ -1339,7 +1341,11 @@ pub async fn menaces(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
         let vu_par = moi
             .as_ref()
             .and_then(|m| moteur::raids::vu_par_mes_flottes(d, m, depuis, &raid, instant));
-        if poursuivants.is_empty() && vu_par.is_none() {
+        // D1189 : ou le radar du Périmètre de ma colonie.
+        let vu_radar = moi
+            .as_ref()
+            .is_some_and(|m| moteur::raids::vu_par_ma_colonie(d, m, depuis, &raid, instant));
+        if poursuivants.is_empty() && vu_par.is_none() && !vu_radar {
             if sonar.is_none() {
                 sonar = Some(crate::superviseurs::etats(&mut connexion, &ici, instant).await?);
                 radar = Some(crate::superviseurs::regles_radar(&mut connexion, &ici).await?);
@@ -1379,6 +1385,7 @@ pub async fn menaces(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
                 .filter_map(|f| usize::try_from(f).ok())
                 .collect(),
             vu_par,
+            vu_radar,
         });
     }
     Ok(Json(Menaces { menaces }))
@@ -1638,7 +1645,8 @@ pub async fn intercepter(
         let forcee = etat.config.reperage_pct;
         let radar = crate::superviseurs::regles_radar(&mut transaction, &moi.3).await?;
         // D851 : vu par une de mes flottes, il s'intercepte aussi.
-        let vu = moteur::raids::vu_par_mes_flottes(d, &base, depuis, &raid, instant).is_some();
+        let vu = moteur::raids::vu_par_mes_flottes(d, &base, depuis, &raid, instant).is_some()
+            || moteur::raids::vu_par_ma_colonie(d, &base, depuis, &raid, instant);
         if !vu
             && !sur_le_sonar(
                 forcee,

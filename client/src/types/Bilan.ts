@@ -60,4 +60,8 @@ debits: { [key in string]: number }, machines: { [key in IdBatiment]?: Machine }
 /**
  * D1183 : les lignes de la Façonneuse qui tournent en même temps que la principale.
  */
-lignes_paralleles: Array<LigneParallele>, };
+lignes_paralleles: Array<LigneParallele>, 
+/**
+ * D1189 : le rayon (u) où le radar du Périmètre repère les pillards autour de la colonie (0 : aucun).
+ */
+radar_u: number, };
