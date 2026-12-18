@@ -563,7 +563,7 @@
       Bombardier (BO), Destroyer (DE), Cuirassé (CU), Furtif (FU), Éclaireur (EC), Porte-vaisseaux (PV), Stockeur (ST ; l'aérien
       s'appelle Cargo), Ravitailleur (RV), Logistique (LO), Réparateur (RE). Chaque véhicule a un nom terrestre et un nom aérien, et un
       code : classe, environnement (T terrestre, A aérien ; plus tard M maritime, S souterrain), génération (10 pour la Gen I, 20 pour la
-      Gen II) : <b>IN-T10</b> est un Fox de première génération. Le Fox de la prise en main reste terrestre (un Moteur).
+      Gen II) : <b>IN-T10</b> est un Fox de première génération. Le Fox de la prise en main reste terrestre (un Moteur). À la sortie de la prise en main, l’IA lui refait le plein : son Réservoir est plein (D1195).
       Points d'attaque et de défense par défaut (D1108 : réglés au banc à partir du tableau de Jonathan) : l'arme de bord du châssis, de son type d'attaque, tire avec un
       Poste de combat monté ({nombre(c.flottes.combat.puissance_point_chassis)} de puissance par point ; elle vise le sol et les airs, sauf
       le Siège) ; chaque point de défense ajoute {nombre(c.flottes.combat.blindage_point_chassis)} au blindage (les six classes de combat n'ont pas

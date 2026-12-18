@@ -3677,6 +3677,11 @@
             "texte": "Le dernier occupant avait un Recycleur, mais il est parti avec. Agency, à la Métropole, en vend en kit : une fois livré à l’Entrepôt, clique dessus pour l’installer."
           },
           {
+            "code": "E39M4",
+            "voix": "ia",
+            "texte": "Et j’ai refait le plein du Fox : son réservoir est plein, il est prêt à repartir."
+          },
+          {
             "code": "E42M0",
             "voix": "ia",
             "texte": "N’oublie pas les abonnements de la Régie : chaque semaine, renouvelle l’électricité, l’eau et le gaz. Sans eux, la Centrale devra tenir seule."

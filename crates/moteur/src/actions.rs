@@ -1107,6 +1107,9 @@ pub fn peut_ameliorer(
     Ok(cout)
 }
 
+/// L'objet carburant (D671).
+const CARBURANT: &str = "carburant";
+
 /// Fait avancer la base jusqu'à `maintenant`, puis applique l'action.
 pub fn jouer(etat: &mut EtatBase, action: &Action, maintenant: i64) -> Result<(), Refus> {
     jouer_avec(etat.donnees(), etat, action, maintenant)
@@ -1125,10 +1128,29 @@ pub fn jouer_avec(
     }
     // On travaille sur une copie : une action refusée à mi-chemin ne laisse aucune trace.
     let mut essai = etat.clone();
+    let avant = essai.tutoriel;
     appliquer(d, &mut essai, action, maintenant)?;
     essai.avancer_tutoriel(d);
+    // D1195 : à la sortie de la prise en main, ses flottes repartent le réservoir plein.
+    if avant < TUTO_LIBRE && essai.tutoriel >= TUTO_LIBRE {
+        plein_de_sortie(d, &mut essai);
+    }
     *etat = essai;
     Ok(())
+}
+
+/// D1195 (Jonathan, 18/12 : « à la sortie du tuto tu dois avoir un Fox fonctionnel, or ce n'est pas le cas ») : pendant
+/// la prise en main, le joueur décharge le carburant du Fox pour rallumer le Périmètre ; il en sortait le réservoir vide,
+/// sa flotte à sec. L'IA lui fait le plein : chaque flotte reçoit du carburant jusqu'à remplir son Réservoir.
+pub fn plein_de_sortie(d: &Donnees, etat: &mut EtatBase) {
+    let poids = d.poids_kg(CARBURANT).max(1e-9);
+    for f in &mut etat.flottes {
+        let place = (f.reservoir_max_kg(d) - f.liquides_kg(d)).max(0.0);
+        let q = (place / poids).floor();
+        if q > 0.0 {
+            *f.soute.entry(CARBURANT.to_string()).or_insert(0.0) += q;
+        }
+    }
 }
 
 /// Le cours du jour d'un objet dans une Métropole (D582) : le prix de base pendant la prise en main.
@@ -8570,5 +8592,20 @@ mod prise_en_main_du_simulateur {
         let (etat, fin) = super::prise_en_main_jouee("teide", 1_797_206_400).expect("jouée");
         assert_eq!(etat.tutoriel, crate::etat::TUTO_LIBRE);
         assert!(fin > 1_797_206_400);
+    }
+}
+
+#[cfg(test)]
+mod sortie_de_prise_en_main {
+    /// D1195 : à la sortie de la prise en main, le Fox a son réservoir plein et peut partir.
+    #[test]
+    fn le_fox_sort_de_la_prise_en_main_le_reservoir_plein() {
+        let (etat, _) = super::prise_en_main_jouee("teide", 1_797_206_400).expect("jouée");
+        let d = etat.donnees();
+        let fox = etat.flottes.first().expect("le Fox");
+        assert!(fox.reservoir_max_kg(d) > 0.0);
+        assert!(fox.liquides_kg(d) + d.poids_kg("carburant") > fox.reservoir_max_kg(d));
+        assert!(fox.carburant_utilisable(d).is_some());
+        assert!(fox.debordee(d).is_ok());
     }
 }
