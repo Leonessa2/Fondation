@@ -8127,3 +8127,59 @@ async fn la_prime_de_desinfection_se_partage(base: PgPool) {
         .unwrap();
     assert_eq!(tresor, 50_000 - total);
 }
+
+/// D1194 (Q-K293) : l'horloge des planètes fait avancer le front d'une planète habitée sans qu'aucun colon se connecte ;
+/// la base du colon n'y change pas, et une planète vide reste intacte.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn l_horloge_fait_avancer_les_planetes_sans_colon(base: PgPool) {
+    let banc = banc(base.clone());
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let lue = banc
+        .appel(Method::GET, "/api/base", None, Some(&helia))
+        .await;
+    assert_eq!(lue.statut, StatusCode::OK);
+    // Une heure sans personne : ses bastions et ses couvées en sont restés là.
+    sqlx::query("update bastions set maj_le = maj_le - 3600 where planete = 'teide'")
+        .execute(&base)
+        .await
+        .unwrap();
+    let avant: String = sqlx::query_scalar("select b.etat::text from bases b join comptes c on c.id = b.compte_id where c.pseudo = 'Helia'")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    let faites = serveur::bases::avancer_planetes(&base).await.unwrap();
+    assert_eq!(faites, vec!["teide"]);
+    let maintenant = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    let plus_ancien: i64 =
+        sqlx::query_scalar("select min(maj_le) from bastions where planete = 'teide'")
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    assert!(
+        plus_ancien >= maintenant - 60,
+        "{plus_ancien} / {maintenant}"
+    );
+    // Les couvées de la planète ont leur première sortie fixée (les hordes partent à leur heure).
+    let sorties: i64 = sqlx::query_scalar(
+        "select count(*) from couvees where planete = 'teide' and sortie_le is not null",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert!(sorties > 0);
+    let apres: String = sqlx::query_scalar("select b.etat::text from bases b join comptes c on c.id = b.compte_id where c.pseudo = 'Helia'")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert_eq!(avant, apres);
+    // Aliare n'a aucun colon : rien n'y naît.
+    let ailleurs: i64 =
+        sqlx::query_scalar("select count(*) from bastions where planete <> 'teide'")
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    assert_eq!(ailleurs, 0);
+}

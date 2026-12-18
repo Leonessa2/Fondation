@@ -91,7 +91,23 @@ async fn servir() -> Result<(), String> {
         tracing::warn!("pas de clé Brevo : les mails sont écrits dans ce journal, pas envoyés");
     }
     let adresse = config.adresse;
+    let horloge_planetes_s = config.horloge_planetes_s;
     let etat = Etat::new(base.clone(), config, courrier);
+
+    // D1194 (Q-K293) : l'horloge des planètes : front, trains d'État, couvées et hordes avancent même sans colon connecté.
+    if horloge_planetes_s > 0 {
+        let pool = base.clone();
+        tokio::spawn(async move {
+            let mut horloge = tokio::time::interval(Duration::from_secs(horloge_planetes_s));
+            loop {
+                horloge.tick().await;
+                match serveur::bases::avancer_planetes(&pool).await {
+                    Ok(faites) => tracing::debug!("horloge des planètes : {faites:?}"),
+                    Err(erreur) => tracing::error!("horloge des planètes : {erreur:?}"),
+                }
+            }
+        });
+    }
 
     // Ménage toutes les heures (sessions et liens expirés, comptes jamais confirmés), et la photo du
     // jour des classements.

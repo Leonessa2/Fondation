@@ -1608,6 +1608,11 @@
 
     <h3 id="wiki-hordes">Hordes de l’Essaim (D896)</h3>
     <p class="note">
+      <b>Le monde vit sans toi</b> (D1194) : toutes les 10 minutes, chaque planète habitée avance, même si aucun colon n’est connecté :
+      ses bastions consomment, les trains de la Capitale partent et arrivent, ses ateliers produisent, les couvées pondent et les hordes
+      marchent. Rien n’y est pris ni donné à ta base : tu retrouves seulement le front tel qu’il a vécu.
+    </p>
+    <p class="note">
       <b>Les deux camps ont un chef</b> (D1177, D1179) : chaque planète a un Esprit de l’Essaim et un Gouvernement. Chacun reçoit son
       rapport (l’Esprit ne voit des colons que des tranches et des comptes par région, jamais un nom) et peut donner des ordres bornés,
       pour un jour : l’Esprit désigne un <b>front principal</b> (les couvées attirées par ce bastion pondent encore

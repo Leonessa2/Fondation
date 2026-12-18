@@ -26,7 +26,7 @@ Les camps ne se parlent pas : on lit le rapport de l'un, on décide pour lui, pu
 
 ## 2. Les leviers et leurs bornes
 
-Un ordre dure 1 jour sans durée donnée, 3 jours au plus. Sans ordre, les règles du moteur jouent seules.
+Un ordre dure 1 jour sans durée donnée, 3 jours au plus. Sans ordre, les règles du moteur jouent seules. Depuis D1194, le serveur fait avancer chaque planète habitée toutes les 10 minutes : les ordres jouent même quand aucun colon n'est connecté.
 
 ### Esprit de l'Essaim (`OrdresEsprit`)
 

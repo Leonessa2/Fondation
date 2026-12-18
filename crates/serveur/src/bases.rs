@@ -471,6 +471,33 @@ async fn couvees(
     Ok(())
 }
 
+/// D1194 (Jonathan, 18/12, Q-K293 : « oui, code l'horloge ») : fait avancer chaque planète ouverte où vit au moins un
+/// colon, comme si un colon s'y connectait : son front et ses bastions, les trains et les ateliers de la Capitale, ses
+/// structures, ses couvées et ses hordes. Une base « fantôme » (aucun compte, jetée ensuite) porte le passage : aucun
+/// colon n'y gagne ni n'y perd rien, et les ordres du Gouvernement et de l'Esprit jouent même quand personne ne joue.
+/// Renvoie les planètes avancées.
+pub async fn avancer_planetes(pool: &sqlx::PgPool) -> Resultat<Vec<&'static str>> {
+    let instant = maintenant_ms().div_euclid(1000);
+    let mut faites = Vec::new();
+    for planete in moteur::donnees::PLANETES_OUVERTES.iter().copied() {
+        let colons: i64 = sqlx::query_scalar(
+            "select count(*) from bases where planete = $1 and etat->>'detruite_le' is null",
+        )
+        .bind(planete)
+        .fetch_one(pool)
+        .await?;
+        if colons == 0 {
+            continue;
+        }
+        let mut tx = pool.begin().await?;
+        let mut fantome = EtatBase::neuve_avec(moteur::donnees::donnees_de(planete), instant);
+        couvees(&mut tx, planete, Uuid::nil(), &mut fantome, instant).await?;
+        tx.commit().await?;
+        faites.push(planete);
+    }
+    Ok(faites)
+}
+
 async fn emplacement_libre(etat: &Etat, planete: &str) -> Resultat<u32> {
     let pris: Vec<i64> = sqlx::query_scalar(
         "select coalesce((etat->>'emplacement')::bigint, 0) from bases where planete = $1",

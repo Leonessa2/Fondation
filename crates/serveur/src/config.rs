@@ -60,6 +60,10 @@ pub struct Config {
     /// D1177 : la clé des rapports de chaque camp (`RAPPORTS_CLE`, 16 caractères au moins), pour un stratège qui tourne
     /// à côté du jeu (en-tête `x-cle-rapports`). Absente : seuls les comptes d'essai les lisent, hors production.
     pub rapports_cle: Option<String>,
+    /// D1194 (Jonathan, 18/12, Q-K293 : « oui, code l'horloge ») : toutes les combien de secondes le serveur fait avancer
+    /// chaque planète habitée (front, trains d'État, couvées, hordes), même sans colon connecté (`HORLOGE_PLANETES_S`,
+    /// 600 par défaut, 0 l'arrête).
+    pub horloge_planetes_s: u64,
     /// D844 : la chance (%) qu'un Superviseur repère un pillard qu'il a en vue, à la place de celle des données
     /// (`REPERAGE_PCT`, pour les essais : 100 = toujours repéré, 0 = jamais). Ignorée en prod.
     pub reperage_pct: Option<f64>,
@@ -181,6 +185,9 @@ impl Config {
             comptes_admin,
             animation_cle: variable("ANIMATION_CLE").filter(|cle| cle.len() >= 16),
             rapports_cle: variable("RAPPORTS_CLE").filter(|cle| cle.len() >= 16),
+            horloge_planetes_s: variable("HORLOGE_PLANETES_S")
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(600),
             reperage_pct: variable("REPERAGE_PCT")
                 .filter(|_| environnement != Environnement::Prod)
                 .and_then(|v| v.parse().ok()),
@@ -213,6 +220,8 @@ impl Config {
             comptes_admin: Vec::new(),
             animation_cle: None,
             rapports_cle: None,
+            // Les parcours font avancer les planètes eux-mêmes (`bases::avancer_planetes`).
+            horloge_planetes_s: 0,
             // Les parcours suivent un pillard du début à la fin : il est toujours repéré.
             reperage_pct: Some(100.0),
             // Les parcours ne dépendent pas de l'heure du jour.

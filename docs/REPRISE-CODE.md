@@ -5,7 +5,7 @@
 ## État (18/12/2026)
 - **Économie de l'État (`PLAN-ECONOMIE-TERRAN.md`) : lots T0 à T8 codés** (D1154 à D1166). La Capitale a deux onglets, Services et Composants (ses bâtiments comme une colonie, en lecture seule) ; registre de l'État dans /admin et pour la ligue Logistic ; trains d'État vus dans le champ de détection ; infrastructures abîmées par les flottes, les hordes et les événements, réparées seules très lentement, par les plaques de la Capitale et par les dons des colons.
 - Sur `main` (test) jusqu’à D1193 (poussé le 18/12, CI #219).
-- Numéros : prochaine décision **D1194** (fin de `DECISIONS-D1100-D1199_code.md`, plage D1100–D1199 donnée à Code), prochaine question **Q-K294** (fin de `QUESTIONS-code.md`, plus une ligne dans `QUESTIONS-EN-ATTENTE-code.md` § 1). Toujours vérifier par grep juste avant d'écrire.
+- Numéros : prochaine décision **D1195** (fin de `DECISIONS-D1100-D1199_code.md`, plage D1100–D1199 donnée à Code), prochaine question **Q-K294** (fin de `QUESTIONS-code.md`, plus une ligne dans `QUESTIONS-EN-ATTENTE-code.md` § 1). Toujours vérifier par grep juste avant d'écrire.
 - Questions ouvertes : `QUESTIONS-EN-ATTENTE-code.md` (les dernières : Q-K258 nombre de colons pour tenir le front, Q-K259 portée de vue d'une base, Q-K260 réparation des infrastructures, Q-K261 à Q-K264 Chantiers et Réparateurs).
 
 ## Fait : la réparation des structures d'État (D1167 à D1170, demande de Jonathan du 17/12)
@@ -19,7 +19,7 @@
 - **Codé** : D1178 spots près des colons actifs ; D1180 colonies abandonnées ; D1181 désinfection par morceaux et prime partagée ; D1182 infrastructures placées par planète ; D1183 lignes de la Façonneuse en même temps ; D1185 1 CPU par machine ; D1186 bandits en vrai combat ; D1187 table des butins et moules (Workers au Constructeur) ; D1188 réinstallation à la place choisie, débris pillés ; D1189 radar du Périmètre ; D1190 bastions proches de la Capitale servis d'abord (Q-K252), Q-K266 et Q-K267 notées.
 - **Réponses du 18/12** (voir QUESTIONS-code.md) : toutes codées (D1185 à D1190).
 - **D1191, retours de Jonathan sur la version en ligne** (10 points) : codés et commités en local. Reste : poser `COMPTES_ADMIN` dans Coolify avec l'adresse de son compte (son accord et son adresse d'abord).
-- **Séance des camps du 18/12** (site de test, Teide, 1 colon) : Gouvernement priorités [1, 31, 0, 2, 5] + bulletin ; Esprit superviseurs ×0,5, sans front principal ; 24 h. Q-K293 (horloge serveur).
+- **Séance des camps du 18/12** (site de test, Teide, 1 colon) : Gouvernement priorités [1, 31, 0, 2, 5] + bulletin ; Esprit superviseurs ×0,5, sans front principal ; 24 h. Q-K293 répondue : horloge des planètes codée (D1194, toutes les 10 min, `HORLOGE_PLANETES_S`).
 - Lot R (17/12) fini : R1–R6 = D1171–D1176. Rappel : ne pas coder les lignes planétaires ni les autres planètes sans les Cartes (D845).
 
 ## Atelier local (Rust n'est pas installé : tout passe par Docker Desktop, à lancer d'abord)
