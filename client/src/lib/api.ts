@@ -11,6 +11,7 @@ import type { DemandeConnexion } from '../types/DemandeConnexion';
 import type { DemandeEmail } from '../types/DemandeEmail';
 import type { DemandeInscription } from '../types/DemandeInscription';
 import type { DemandeInteret } from '../types/DemandeInteret';
+import type { DemandeAbandonnee } from '../types/DemandeAbandonnee';
 import type { DemandeButin } from '../types/DemandeButin';
 import type { DemandeCadeau } from '../types/DemandeCadeau';
 import type { DemandeJeton } from '../types/DemandeJeton';
@@ -142,6 +143,8 @@ export const api = {
   /** Récupérer un point d'intérêt qu'un autre colon a repéré, devenu public (D631). */
   recupererInteret: (demande: DemandeInteret) => appel<ReponseBase>('POST', '/interet/recuperer', demande),
   recupererButin: (demande: DemandeButin) => appel<ReponseBase>('POST', '/butin/recuperer', demande),
+  // D1180 : attaquer une colonie abandonnée de sa planète.
+  attaquerAbandonnee: (demande: DemandeAbandonnee) => appel<ReponseBase>('POST', '/abandonnee/attaquer', demande),
   offrirCadeau: (demande: DemandeCadeau) => appel<ReponseBase>('POST', '/cadeau/offrir', demande),
   // D1101 : PredaMillion, la loterie de la planète.
   loterie: () => appel<Loterie>('GET', '/loterie'),

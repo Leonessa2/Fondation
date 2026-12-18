@@ -637,3 +637,21 @@ Réponses de Jonathan du 17/12.
   - moteur : `les_ordres_de_l_esprit_sont_bornes`, `les_ordres_du_gouvernement_sont_bornes`, `les_priorites_passent_apres_le_vote` ;
   - parcours : `les_ordres_des_camps_sont_bornes_et_relus` (sans clé : 404 ; corrections ; bulletin publié une fois par heure ; relecture ; rapport).
 - Le simulateur ne joue pas les camps : rien à apprendre.
+
+**D1180 · 18/12/2026 · Les colonies abandonnées** (Jonathan, 18/12, Q-K274 : « pour être positionné sur la planète il faut avoir fini le tuto ; si le joueur passe 7 jours AFK, sa base ne se répare plus toute seule, elle peut être attaquée par les membres de sa planète ; quand elle sera à 0 %, elle peut être détruite, retirée de la planète et pillée. Si le joueur revient plus tard, il pourra réinstaller sa base sur un emplacement libre de la planète et retrouver sa base comme elle était avant qu'elle soit détruite »).
+- **Abandonnée** : le serveur note la dernière action du colon (`EtatBase.vu_le`, à chaque action). Sept jours sans rien faire (`abandon_s`, bloc `[peuplement]` de `metropole.toml`), une fois la prise en main finie, la colonie est abandonnée :
+  - elle ne se répare plus seule et son équipe de maintenance s'arrête ; le moteur s'arrête pile à cette heure ;
+  - une base sans dernière action connue (celles d'avant ce lot) ne l'est jamais avant que son colon ait rejoué.
+- **Signalée** : la liste des voisins dit `abandonnee` ; la carte la décrit (« Colonie abandonnée… »).
+- **Attaquée** : un colon de **sa planète** arrête une flotte armée dessus et l'attaque (`POST /api/abandonnee/attaquer`, bouton dans les ordres de la flotte).
+  - C'est le combat d'un raid (`raids::jouer`) : ses tourelles, ses gardes et ses flottes à la base la défendent ; rien d'autre ne plafonne le pillage que la soute. Il n'y a ni train ni forces de sécurité, et pas de prime.
+  - L'assaillant garde ses dégâts et met le pillage dans sa soute ; à 0 %, il est rapatrié, sa soute perdue. Le journal le dit des deux côtés.
+- **Détruite** : tombée à 0 %, elle est retirée de la planète (`detruite_le`, emplacement libéré).
+  - Les hordes, les listes de colonies et les rapports l'ignorent.
+- **Réinstallée** : quand son colon revient (première lecture de sa base, ou première action), elle est réinstallée sur le premier emplacement libre de la planète. Tout y est comme avant, sauf ce qui a été pillé ; ses dégâts sont réparés et ses flottes au repos la suivent. Le journal le dit.
+- **Wiki** : paragraphe « Colonies abandonnées ».
+- **Simulateur** : son joueur note sa dernière action à chaque connexion, comme le serveur. Aucun profil ne reste 7 jours sans jouer.
+- **Tests** :
+  - moteur : `une_base_est_abandonnee_au_bout_de_sept_jours`, `une_base_abandonnee_ne_se_repare_plus`, `une_base_detruite_se_reinstalle` ;
+  - parcours : `une_colonie_abandonnee_s_attaque_et_se_reinstalle` (pas abandonnée : refus ; signalée ; attaquée puis détruite ; disparue de la carte ; réinstallée au retour).
+- PROVISOIRE (Q-K280) : la réinstallation automatique sur le premier emplacement libre, les dégâts remis à zéro, aucune prime.

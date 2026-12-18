@@ -175,6 +175,20 @@ pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
             .chain(crate::recherches::prochaine_fin(etat))
             .min()
             .filter(|&f| f <= maintenant);
+        // D1180 : la colonie devient abandonnée : on s'arrête à cette heure, elle cesse ensuite de se réparer.
+        let abandon =
+            crate::abandon::debut(d, etat).filter(|&a| a > etat.calcule_le && a <= maintenant);
+        if let Some(a) = abandon.filter(|&a| {
+            cargo.is_none_or(|c| a <= c)
+                && vague.is_none_or(|v| a <= v)
+                && plein.is_none_or(|p| a <= p)
+                && facture.is_none_or(|x| a <= x)
+                && location.is_none_or(|l| a <= l)
+        }) {
+            avancer_sans_cargo(d, etat, a);
+            etat.arriver(d, a);
+            continue;
+        }
         if let Some(f) = location.filter(|&f| {
             cargo.is_none_or(|c| f <= c)
                 && vague.is_none_or(|v| f <= v)
@@ -379,7 +393,10 @@ fn prochain_pas(d: &Donnees, etat: &EtatBase, bilan: &Bilan) -> f64 {
 /// D879 : la réparation lente, en points par heure. Pas pendant la prise en main, dont le scénario
 /// compte les dégâts (99 %, puis 25 % après Repair…).
 fn reparation_seule(d: &Donnees, etat: &EtatBase) -> f64 {
-    if etat.tutoriel >= crate::etat::TUTO_LIBRE {
+    // D1180 : abandonnée, elle ne se répare plus seule.
+    if etat.tutoriel >= crate::etat::TUTO_LIBRE
+        && !crate::abandon::abandonnee(d, etat, etat.calcule_le)
+    {
         d.production.commandement.reparation_seule_pct_h
     } else {
         0.0
@@ -408,7 +425,8 @@ fn fabrique(d: &Donnees, cle: &str) -> bool {
 }
 
 fn appliquer(d: &Donnees, etat: &mut EtatBase, bilan: &Bilan, pas: f64) {
-    if maintenance_au_travail(etat) {
+    // D1180 : abandonnée, son équipe de maintenance ne travaille plus.
+    if maintenance_au_travail(etat) && !crate::abandon::abandonnee(d, etat, etat.calcule_le) {
         // D880 : la purge d'un bâtiment pris par l'Essaim reste lente ; les dégâts vont bien plus vite. D1127 : les dégâts
         // d'abord, la désinfection ensuite.
         let c = &d.production.commandement;

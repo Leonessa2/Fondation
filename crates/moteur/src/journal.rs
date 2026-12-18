@@ -266,6 +266,20 @@ pub enum Evenement {
         pille_kg: f64,
         flotte_detruite: bool,
     },
+    /// D1180 : une flotte a attaqué une colonie abandonnée de sa planète : son état après, le pillage, détruite ou non.
+    AbandonneeAttaquee {
+        flotte: usize,
+        cible: String,
+        base_pct: f64,
+        pille_kg: f64,
+        flotte_detruite: bool,
+        detruite: bool,
+    },
+    /// D1180 : la colonie détruite pendant l'absence du colon est réinstallée à son retour.
+    Reinstallee {
+        #[ts(type = "number")]
+        perdue_le: i64,
+    },
     /// Une flotte revient de son raid (D685) : pillage, flotte à 0 %, prime touchée (D673).
     RaidMene {
         flotte: usize,

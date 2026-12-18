@@ -7,4 +7,8 @@ export type Voisin = { nom: string, point: [number, number],
 /**
  * Vrai si elle est de la ligue du joueur ; on ne sait rien de la ligue des autres (D700).
  */
-allie: boolean, };
+allie: boolean, 
+/**
+ * D1180 : abandonnée (son colon n'a rien fait depuis 7 jours) : une flotte armée arrêtée dessus peut l'attaquer.
+ */
+abandonnee: boolean, };

@@ -3,6 +3,7 @@
 //! Un seul programme sert l'API (`/api/...`) et les fichiers de l'interface (tout le reste).
 //! Le serveur est l'arbitre : le navigateur affiche et demande, il ne décide jamais rien.
 
+pub mod abandon;
 pub mod admin;
 pub mod bases;
 pub mod cartes;
@@ -221,6 +222,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/capitale/registre", get(registre_etat::registre))
         .route("/rapports/{planete}", get(rapports::rapport))
         .route("/ordres/{planete}", get(ordres::lire).post(ordres::poser))
+        .route("/abandonnee/attaquer", post(abandon::attaquer))
         .route("/chantiers-etat/{planete}", get(chantiers_etat::chantiers))
         .route("/admin", get(admin::panneau).post(admin::commander))
         .merge(jeu)

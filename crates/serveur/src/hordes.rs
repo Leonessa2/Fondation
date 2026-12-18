@@ -103,7 +103,7 @@ pub(crate) async fn avancer(
     type Colon = (Uuid, String, Option<i64>, Option<i64>);
     let colons: Vec<Colon> = sqlx::query_as(
         "select compte_id, nom, (etat->>'emplacement')::bigint, (etat->>'tutoriel')::bigint \
-         from bases where planete = $1",
+         from bases where planete = $1 and etat->>'detruite_le' is null",
     )
     .bind(planete)
     .fetch_all(&mut *connexion)

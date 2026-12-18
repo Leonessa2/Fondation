@@ -142,3 +142,8 @@ Les bons chiffres ?
 - Deux questions :
   1. Faut-il un **vrai combat** contre les bandits (des unités en face, des pertes possibles), ou suffit-il d'arriver avec une flotte armée, comme pour le nid ?
   2. Est-ce que le **camp de marché noir** (D638) doit en faire partie, ou ce sont deux choses à part ?
+
+**Q-K280 · 18/12/2026 · La réinstallation d'une colonie détruite (D1180)** — J'ai codé les colonies abandonnées comme tu l'as décrit. Pour aller vite, à son retour, le colon retrouve sa base **réinstallée automatiquement** sur le premier emplacement libre, sans dégâts. Trois points à confirmer :
+1. Veux-tu qu'il **choisisse** l'emplacement sur la carte (un écran de plus), ou l'automatique te va ?
+2. Ses dégâts remis à zéro au déménagement, ça te va ? Ou elle doit repartir abîmée ?
+3. Faut-il une **récompense** pour celui qui détruit une colonie abandonnée (en plus du pillage), par exemple une prime de la Capitale, puisqu'il libère une place ?

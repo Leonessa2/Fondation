@@ -13,6 +13,7 @@
 //! Chemin d'une action : [`temps::avancer`] amène la base à « maintenant », [`actions`]
 //! applique la demande du joueur, [`vue`] calcule ce que l'écran affiche.
 
+pub mod abandon;
 pub mod actions;
 pub mod armes;
 pub mod batiments;

@@ -432,6 +432,15 @@ pub struct EtatBase {
     /// serveur à la création. 0 : l'emplacement d'essai commun (`carte.base`, Q-K15).
     #[serde(default)]
     pub emplacement: u32,
+    /// D1180 : la dernière action du colon (heure du jeu), écrite par le serveur ; 0 : inconnue (jamais abandonnée).
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub vu_le: i64,
+    /// D1180 : abandonnée et tombée à 0 %, la colonie a été détruite et retirée de la planète à cette heure ; le colon la
+    /// réinstalle à son retour.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "number")]
+    pub detruite_le: Option<i64>,
     /// La ligue du joueur (D584) ; aucune au départ (D171).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -998,6 +1007,8 @@ impl EtatBase {
             parts_reseaux: BTreeMap::new(),
             metropole: d.ville_proche().id.clone(),
             emplacement: 0,
+            vu_le: 0,
+            detruite_le: None,
             ligue: None,
             portefeuille: BTreeMap::new(),
             historique_bourse: Vec::new(),

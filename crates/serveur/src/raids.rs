@@ -154,7 +154,7 @@ pub async fn colonies(
     type Ligne = (Uuid, Uuid, String, String);
     let lignes: Vec<Ligne> = sqlx::query_as(
         "select id, compte_id, nom, etat::text \
-         from bases where planete = $1 and compte_id <> $2 order by cree_le",
+         from bases where planete = $1 and compte_id <> $2 and etat->>'detruite_le' is null order by cree_le",
     )
     .bind(&planete)
     .bind(connecte.compte_id)

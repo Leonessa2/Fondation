@@ -118,6 +118,9 @@ facteur_rare = 3.0
 # groupent les neuf planètes dans l'ordre des cartes officielles (D1013).
 [peuplement]
 colons_max = 150
+# D1180 (Jonathan, 18/12, Q-K274) : 7 jours sans rien faire, la colonie est abandonnée : elle ne se répare plus seule et
+# les colons de sa planète peuvent l'attaquer ; à 0 %, détruite, pillée et retirée de la planète, jusqu'au retour du colon.
+abandon_s = 604800
 systemes = [
     ["teide", "aliare", "celean"],
     ["jademe", "naesepe", "meride"],

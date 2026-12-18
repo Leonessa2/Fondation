@@ -1082,6 +1082,14 @@
       dans le système ouvert, sur la planète de son choix si elle n’est pas pleine, sinon sur la moins peuplée. Quand les trois
       planètes d’un système sont pleines, on bascule sur le suivant.
     </p>
+    <p class="note">
+      <b>Colonies abandonnées</b> (D1180) : une colonie n’est sur la planète qu’une fois la prise en main finie. Son colon n’a rien fait
+      depuis {nombre(c.metropole.peuplement.abandon_s / 86400)} jours : elle est <b>abandonnée</b>. Elle ne se répare plus seule et son
+      équipe de maintenance s’arrête ; la carte la signale. Un colon de la planète peut l’attaquer avec une flotte armée arrêtée dessus
+      (le combat d’un raid, sans forces de sécurité) et piller son minerai ; à 0 %, elle est <b>détruite</b> : pillée, retirée de la
+      planète, son emplacement libéré. Quand son colon revient, il la réinstalle sur un emplacement libre et la retrouve comme avant,
+      sauf ce qui a été pillé.
+    </p>
 
     <h3 id="wiki-carte-sol">Carte au sol : saisons, marées, barrages, forêt dense (D299, D893)</h3>
     <img class="banniere" src={fondDe('teide', 'ete', true)} alt="" loading="lazy" />

@@ -390,6 +390,10 @@ impl Faits {
             .collect();
         for (compte, texte, active) in &bases {
             let Ok(base) = lire_etat(texte) else { continue };
+            // D1180 : une colonie détruite n'est plus sur la planète.
+            if base.detruite_le.is_some() {
+                continue;
+            }
             if base.tutoriel < moteur::etat::TUTO_LIBRE {
                 // Pas encore sur la planète (Q-K274 : il faut avoir fini la prise en main).
                 continue;

@@ -134,6 +134,7 @@
         publics.liste = r.interets;
         publics.pris = r.butins_pris;
         publics.raids = r.raids;
+        publics.abandonnees = r.voisins.filter((v) => v.abandonnee);
       })
       .catch(() => (voisins = []));
   });
@@ -144,9 +145,11 @@
       void api
         .voisins()
         .then((r) => {
+          voisins = r.voisins;
           publics.liste = r.interets;
           publics.pris = r.butins_pris;
           publics.raids = r.raids;
+          publics.abandonnees = r.voisins.filter((v) => v.abandonnee);
         })
         .catch(() => {});
     }, 60_000);
@@ -628,7 +631,8 @@
           couche: allie ? ('ligue' as const) : ('colon' as const),
           nom: v.nom,
           point: v.point,
-          texte: allie ? details.ligue : details.colon,
+          // D1180 : une colonie abandonnée le dit.
+          texte: v.abandonnee ? t.details.abandonnee : allie ? details.ligue : details.colon,
           voisin: v,
         };
       }),

@@ -6,6 +6,7 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 
 ## 1. Front, unités et combat (travail en cours)
 
+- **Q-K280 · La réinstallation d'une colonie détruite (D1180).** Choisir l'emplacement ou automatique ? Dégâts remis à zéro ? Une prime pour celui qui la détruit ?
 - **Q-K279 · Les camps de bandits (D1178).** Un vrai combat contre eux, ou une flotte armée suffit ? Un lien avec le camp de marché noir ?
 - **Q-K273 · Les projets des régions (Q-K218).** Prix gardés, 24 h de travaux après le financement ?
 - **Q-K272 · Ce que donne la réputation (Q-K219).** Paliers 100 / 250 / 500 / 1 000 et sous −100 ; lesquels ?

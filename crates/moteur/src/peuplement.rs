@@ -18,6 +18,9 @@ pub struct ReglesPeuplement {
     pub colons_max: u32,
     /// Les systèmes, dans l'ordre où ils s'ouvrent : leurs planètes.
     pub systemes: Vec<Vec<String>>,
+    /// D1180 : une colonie dont le colon n'a rien fait depuis tant de secondes est abandonnée.
+    #[ts(type = "number")]
+    pub abandon_s: i64,
 }
 
 impl ReglesPeuplement {

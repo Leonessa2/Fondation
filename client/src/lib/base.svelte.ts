@@ -12,9 +12,11 @@ import type { DemandeAdmin } from '../types/DemandeAdmin';
 import type { Bilan } from '../types/Bilan';
 import type { Donnees } from '../types/Donnees';
 import type { EtatBase } from '../types/EtatBase';
+import type { DemandeAbandonnee } from '../types/DemandeAbandonnee';
 import type { DemandeInteret } from '../types/DemandeInteret';
 import type { DemandeButin } from '../types/DemandeButin';
 import type { Raid } from '../types/Raid';
+import type { Voisin } from '../types/Voisin';
 import type { DemandeCadeau } from '../types/DemandeCadeau';
 import type { FicheObjet } from '../types/FicheObjet';
 import type { InteretPublic } from '../types/InteretPublic';
@@ -261,7 +263,12 @@ export async function agirPour(action: Action): Promise<{ ok: boolean; texte: st
 
 /** Les points d'intérêt des autres colons de la planète, devenus publics (D631) : la carte les demande. */
 /** Les points publics des autres colons (D631), les butins déjà pris (D636), les raids de la Capitale (D638). */
-export const publics = $state<{ liste: InteretPublic[]; pris: string[]; raids: Raid[] }>({ liste: [], pris: [], raids: [] });
+export const publics = $state<{ liste: InteretPublic[]; pris: string[]; raids: Raid[]; abandonnees: Voisin[] }>({
+  liste: [],
+  pris: [],
+  raids: [],
+  abandonnees: [],
+});
 
 /** Une demande au serveur qui renvoie la base (Comptoir, D645) : message de réussite ou de refus. */
 export async function demander(appel: () => Promise<ReponseBase>, succes: string): Promise<boolean> {
@@ -352,6 +359,27 @@ export async function recupererPublic(demande: DemandeInteret, succes: string): 
     if (code === 'interet_perdu') {
       publics.liste = publics.liste.filter((p) => p.base !== demande.base || p.point.numero !== demande.numero);
     }
+    annoncer({ genre: 'erreur', texte: refus[code] ?? texteErreur(erreur) });
+    return false;
+  } finally {
+    jeu.occupe = false;
+  }
+}
+
+/** D1180 : une flotte armée arrêtée sur une colonie abandonnée de la planète l'attaque. Rend vrai si c'est fait. */
+export async function attaquerAbandonnee(demande: DemandeAbandonnee, succes: string): Promise<boolean> {
+  if (jeu.occupe) return false;
+  jeu.occupe = true;
+  try {
+    const reponse = await api.attaquerAbandonnee(demande);
+    recevoir(reponse);
+    // Détruite, elle a quitté la planète : la carte la redemandera.
+    annoncer({ genre: 'succes', texte: succes });
+    return true;
+  } catch (erreur) {
+    const refus: Record<string, string> = textes.jeu.refus;
+    const code = erreur instanceof ErreurApi ? erreur.code : '';
+    if (code === 'pas_abandonnee') publics.abandonnees = publics.abandonnees.filter((v) => v.nom !== demande.base);
     annoncer({ genre: 'erreur', texte: refus[code] ?? texteErreur(erreur) });
     return false;
   } finally {

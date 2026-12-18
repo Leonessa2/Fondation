@@ -7752,3 +7752,130 @@ async fn les_ordres_des_camps_sont_bornes_et_relus(base: PgPool) {
         "{texte}"
     );
 }
+
+/// D1180 (Q-K274) : une colonie dont le colon n'a rien fait depuis 7 jours est abandonnée : la carte la signale, un colon
+/// de sa planète l'attaque avec une flotte armée arrêtée dessus ; à 0 %, elle est détruite et quitte la planète ; son
+/// colon, de retour, la retrouve réinstallée sur un emplacement libre.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn une_colonie_abandonnee_s_attaque_et_se_reinstalle(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_LIBRE};
+    use moteur::flottes::{Flotte, Vaisseau};
+
+    let banc = banc(base.clone());
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let varek = banc.joueur_confirme("varek@exemple.fr", "Varek", MDP).await;
+    for cookie in [&helia, &varek] {
+        let lue = banc
+            .appel(Method::GET, "/api/base", None, Some(cookie))
+            .await;
+        assert_eq!(lue.statut, StatusCode::OK);
+    }
+    // Les deux sur Teide.
+    sqlx::query("update bases set planete = 'teide'")
+        .execute(&base)
+        .await
+        .unwrap();
+    let d = moteur::donnees::donnees_de("teide");
+    let maintenant = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    let lire = |nom: &'static str| {
+        let base = base.clone();
+        async move {
+            let (id, texte): (uuid::Uuid, String) =
+                sqlx::query_as("select id, etat::text from bases where nom = $1")
+                    .bind(nom)
+                    .fetch_one(&base)
+                    .await
+                    .unwrap();
+            (id, serde_json::from_str::<EtatBase>(&texte).unwrap())
+        }
+    };
+    let ecrire = |id: uuid::Uuid, etat: EtatBase| {
+        let base = base.clone();
+        async move {
+            sqlx::query("update bases set etat = $2::jsonb where id = $1")
+                .bind(id)
+                .bind(serde_json::to_string(&etat).unwrap())
+                .execute(&base)
+                .await
+                .unwrap();
+        }
+    };
+    let (id_helia, mut etat_helia) = lire("Avant-poste de Helia").await;
+    let (id_varek, mut etat_varek) = lire("Avant-poste de Varek").await;
+    let e_helia = d.premier_emplacement_libre(&[]).unwrap();
+    let e_varek = d.premier_emplacement_libre(&[e_helia]).unwrap();
+    etat_helia.emplacement = e_helia;
+    etat_varek.emplacement = e_varek;
+    // Varek vient de jouer : pas abandonné.
+    etat_varek.tutoriel = TUTO_LIBRE;
+    etat_varek.vu_le = maintenant;
+    etat_varek.degats_pct = 99.99;
+    let ici = etat_varek.position(d);
+    ecrire(id_varek, etat_varek.clone()).await;
+    // Helia a une flotte armée arrêtée sur la colonie de Varek.
+    etat_helia.tutoriel = TUTO_LIBRE;
+    let mut flotte = Flotte::vide(ici);
+    flotte.soute.insert("carburant".into(), 200.0);
+    let mut buggy = Vaisseau::d_usine(d, "buggy");
+    buggy.equipements.push("veh_combat".into());
+    buggy.contenus.insert(
+        "veh_combat".into(),
+        [(moteur::armes::VIEUX_STOCK.to_string(), 2.0)].into(),
+    );
+    flotte.vaisseaux.push(buggy);
+    etat_helia.flottes = vec![flotte];
+    ecrire(id_helia, etat_helia).await;
+    let attaque = json!({ "base": "Avant-poste de Varek", "flotte": 0 });
+    let refus = banc
+        .appel(
+            Method::POST,
+            "/api/abandonnee/attaquer",
+            Some(attaque.clone()),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(refus.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(refus.corps["erreur"], "pas_abandonnee");
+
+    // Huit jours sans rien faire : abandonnée, et la carte de Helia le dit.
+    etat_varek.vu_le = maintenant - 8 * 86_400;
+    ecrire(id_varek, etat_varek).await;
+    let voisins = banc
+        .appel(Method::GET, "/api/voisins", None, Some(&helia))
+        .await;
+    assert_eq!(
+        voisins.corps["voisins"][0]["abandonnee"], true,
+        "{:?}",
+        voisins.corps
+    );
+    let menee = banc
+        .appel(
+            Method::POST,
+            "/api/abandonnee/attaquer",
+            Some(attaque),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(menee.statut, StatusCode::OK, "{:?}", menee.corps);
+    let (_, detruite) = lire("Avant-poste de Varek").await;
+    assert!(detruite.detruite_le.is_some(), "elle tombe à 0 %");
+    assert_eq!(detruite.emplacement, 0, "son emplacement est libéré");
+    // Une colonie détruite n'est plus sur la carte.
+    let voisins = banc
+        .appel(Method::GET, "/api/voisins", None, Some(&helia))
+        .await;
+    assert_eq!(voisins.corps["voisins"].as_array().map(Vec::len), Some(0));
+
+    // Varek revient : sa base est réinstallée, sans dégâts, sur un emplacement libre.
+    let retour = banc
+        .appel(Method::GET, "/api/base", None, Some(&varek))
+        .await;
+    assert_eq!(retour.statut, StatusCode::OK);
+    assert!(retour.corps["etat"].get("detruite_le").is_none());
+    assert_eq!(retour.corps["etat"]["degats_pct"], 0.0);
+    let e = retour.corps["etat"]["emplacement"].as_u64().unwrap();
+    assert!(e != 0 && e != u64::from(e_helia), "{e}");
+}

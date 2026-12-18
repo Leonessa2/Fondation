@@ -488,7 +488,7 @@ pub(crate) fn armer(d: &Donnees, objet: &str, n: f64, stock: &mut BTreeMap<Strin
 }
 
 /// D862 : les véhicules du camp `camp` qui ont combattu ont tiré les munitions de la soute de leur flotte.
-pub(crate) fn consommer(d: &Donnees, flotte: &mut Flotte, combat: &Combat, camp: Camp) {
+pub fn consommer(d: &Donnees, flotte: &mut Flotte, combat: &Combat, camp: Camp) {
     let mut soute = std::mem::take(&mut flotte.soute);
     for (j, u) in combat
         .unites

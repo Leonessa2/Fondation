@@ -378,6 +378,15 @@ metropole: string,
  */
 emplacement: number, 
 /**
+ * D1180 : la dernière action du colon (heure du jeu), écrite par le serveur ; 0 : inconnue (jamais abandonnée).
+ */
+vu_le: number, 
+/**
+ * D1180 : abandonnée et tombée à 0 %, la colonie a été détruite et retirée de la planète à cette heure ; le colon la
+ * réinstalle à son retour.
+ */
+detruite_le?: number, 
+/**
  * La ligue du joueur (D584) ; aucune au départ (D171).
  */
 ligue?: Ligue, 

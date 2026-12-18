@@ -11,4 +11,8 @@ colons_max: number,
 /**
  * Les systèmes, dans l'ordre où ils s'ouvrent : leurs planètes.
  */
-systemes: Array<Array<string>>, };
+systemes: Array<Array<string>>, 
+/**
+ * D1180 : une colonie dont le colon n'a rien fait depuis tant de secondes est abandonnée.
+ */
+abandon_s: number, };

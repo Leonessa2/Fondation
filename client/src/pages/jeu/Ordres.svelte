@@ -1,7 +1,7 @@
 <script lang="ts">
   // Ce qu'une flotte arrêtée peut faire là où elle est : charger, livrer, décharger (D544), prospecter
   // un gisement (D555). Les mêmes boutons sur la carte et sur la page de la flotte.
-  import { agir, jeu, nomObjet, publics, recupererButin, recupererPublic } from '../../lib/base.svelte';
+  import { agir, attaquerAbandonnee, jeu, nomObjet, publics, recupererButin, recupererPublic } from '../../lib/base.svelte';
   import { aPorteeDuFeu, cuves, estA, nomFlotte, vole } from '../../lib/flottes';
   import { nombre, remplir } from '../../lib/format';
   import { nomVille } from '../../lib/villes';
@@ -81,6 +81,14 @@
         faire: () =>
           recupererPublic({ base: p.base, numero: p.point.numero, flotte: numero }, remplir(t.recupere_interet, { nom })),
         libelle: remplir(t.recuperer_public, { nom: p.repere_par }),
+        etape: TUTO.LIBRE,
+      });
+    }
+    // D1180 : une colonie abandonnée de la planète, sous la flotte : l'attaquer (il faut des armes).
+    for (const v of publics.abandonnees.filter((v) => estA(flotte, v.point))) {
+      liste.push({
+        faire: () => attaquerAbandonnee({ base: v.nom, flotte: numero }, remplir(t.abandonnee_attaquee, { nom: v.nom })),
+        libelle: remplir(t.attaquer_abandonnee, { nom: v.nom }),
         etape: TUTO.LIBRE,
       });
     }
