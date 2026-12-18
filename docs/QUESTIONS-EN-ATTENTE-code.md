@@ -6,6 +6,8 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 
 ## 1. Front, unités et combat (travail en cours)
 
+- **Q-K288 · Les zones de danger pendant le glisser (D1191).** Arrêtées le temps du geste, particules arrêtées en K : ça te va ? La carte rame-t-elle encore en ligne ?
+- **Q-K287 · Les abonnements de la prise en main (D1191).** S'abonner fait quitter le programme d'aide ; garder le gaz (951 TX) ?
 - **Q-K286 · Le radar du Périmètre (D1189).** 15 km / 30 km, 4 / 8 MW, 1 500 / 4 000 TX ; annoncer aussi les vagues de l'Essaim ?
 - **Q-K285 · La nouvelle place d'une colonie détruite (D1188).** Liste des emplacements libres ou choix sur la carte ? Débris : 10 kg de fer et 4 de cuivre par niveau ?
 - **Q-K284 · La table des butins (D1187).** Trois paliers du Commandement, moules aux bandits : objets, chances, autres sources ?

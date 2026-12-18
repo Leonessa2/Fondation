@@ -41,6 +41,9 @@
   const eteint = $derived(debut ? statutDebut(etape, id) : null);
   // Le seul « Retaper » de la prise en main : celui de la mine (TUTO.RETAPER).
   const retaperDebut = $derived(debut && etape === TUTO.RETAPER && id === 'foreuse');
+  // D1191 (Jonathan, 18/12 : « il manque les sous-pages à la Centrale lors du tuto ») : dès que l'IA fait découvrir la
+  // Salle des machines, la Centrale a ses sous-pages du jeu libre (Machines, Pompes, Chaudières, Turbines, Puissance).
+  const sousPages = $derived(!debut || (id === 'centrale' && etape >= TUTO.REGLER_CHARGE));
   const machine = $derived(vue.bilan.machines[id]);
   const stockage = $derived(vue.batiments.find((b) => b.id === id)?.stockage ?? null);
   const frein = $derived(machine?.frein && machine.frein !== 'sans_recette' ? machine.frein : null);
@@ -160,7 +163,8 @@
       }
       if (stockage) liste.push({ id: 'stockage', nom: o.stockage, probleme: pctStock >= 90 });
     }
-    liste.push({ id: 'niveau', nom: o.niveau });
+    // Pendant la prise en main, pas de travaux : pas de sous-page Niveau.
+    if (!debut) liste.push({ id: 'niveau', nom: o.niveau });
     return liste;
   });
 
@@ -310,7 +314,7 @@
       </div>
     {/if}
     </div>
-    {#if !debut}
+    {#if sousPages}
     <div class="onglets" role="tablist" aria-label={t.onglets_aide}>
       {#each onglets as o (o.id)}
         <button role="tab" aria-selected={onglet === o.id} class:choisi={onglet === o.id} onclick={() => ouvrir(o.id)}>
@@ -324,7 +328,7 @@
     {/if}
   </header>
 
-  {#if debut}
+  {#if !sousPages}
     <section class="partie"><Debut {vue} batiment={id} /></section>
   {:else}
   {#if bandeau}

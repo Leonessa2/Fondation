@@ -102,10 +102,7 @@ async fn session(
 ) -> Result<Json<Session>, ErreurApi> {
     let moi = comptes::chercher_connecte(&etat, &en_tetes)
         .await?
-        .map(|connecte| comptes::Moi {
-            pseudo: connecte.pseudo,
-            email: connecte.email,
-        });
+        .map(|connecte| comptes::Moi::de(&etat, connecte.pseudo, connecte.email));
     Ok(Json(Session {
         infos: infos_du_serveur(&etat),
         moi,

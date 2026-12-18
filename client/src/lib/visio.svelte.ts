@@ -6,6 +6,7 @@ import { untrack } from 'svelte';
 import textes from '../textes/fr.json';
 import type { Action } from '../types/Action';
 import type { IdBatiment } from '../types/IdBatiment';
+import type { VueBase } from '../types/VueBase';
 import { remplir } from './format';
 import { ui } from './interface.svelte';
 import { jeu } from './base.svelte';
@@ -148,6 +149,13 @@ export function remplissageForeuse(etape: number): number {
 }
 
 /** Vrai quand l'IA apprend au joueur à choisir sa Métropole favorite. */
+/** D1191 : les abonnements que la prise en main fait prendre à la Régie (comme `reseaux::ABONNEMENTS_TUTO`). */
+export const ABONNEMENTS_TUTO = ['electricite', 'eau', 'gaz'];
+/** D1191 : vrai quand les trois abonnements de la prise en main courent. */
+export function abonnementsPris(vue: VueBase | null): boolean {
+  return vue !== null && ABONNEMENTS_TUTO.every((id) => vue.reseaux.some((r) => r.id === id && r.fin != null));
+}
+
 export function choixVille(): boolean {
   return attente() === 'villes' || attente() === 'favori';
 }

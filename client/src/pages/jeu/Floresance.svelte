@@ -5,6 +5,7 @@
   import { api } from '../../lib/api';
   import { agir, demander, jeu } from '../../lib/base.svelte';
   import { nombre, remplir } from '../../lib/format';
+  import { attente, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { Prets } from '../../types/Prets';
   import type { VueBase } from '../../types/VueBase';
@@ -19,6 +20,8 @@
 
   const chezFloresance = $derived(vue.etat.prets.some((p) => p.preteur.genre === 'floresance'));
   const depart = $derived(!vue.etat.pret_depart && !chezFloresance);
+  // D1191 (Jonathan, 18/12 : griser ce qu'on ne peut pas encore faire) : pendant la prise en main, seul le prêt de départ.
+  const debutTuto = $derived(vue.etat.tutoriel < TUTO.LIBRE);
   let montant = $state(1000);
   const somme = $derived(Math.max(0, Math.min(Math.floor(montant || 0), f.plafond_tx)));
   /** Ce que le joueur rembourse à la main, par prêt. */
@@ -50,7 +53,7 @@
   {#if depart}
     <div class="depart">
       <p>{remplir(t.depart, { tx: nombre(r.depart_tx), taux: nombre(r.depart_taux_pct, 1), jours: r.depart_jours })}</p>
-      <button class="btn plein" disabled={jeu.occupe} onclick={() => void agir({ type: 'emprunter_depart' }, t.emprunte)}>{t.prendre_depart}</button>
+      <button class="btn plein" class:clignote={attente() === 'pret_depart'} disabled={jeu.occupe} onclick={() => void agir({ type: 'emprunter_depart' }, t.emprunte)}>{t.prendre_depart}</button>
     </div>
   {/if}
 
@@ -72,7 +75,7 @@
           <small>{remplir(t.rendre, { tx: nombre(du(somme, taux)) })}</small>
           <button
             class="btn sm"
-            disabled={jeu.occupe || somme <= 0}
+            disabled={jeu.occupe || somme <= 0 || debutTuto}
             onclick={() => void agir({ type: 'emprunter_floresance', montant: somme, duree: i }, t.emprunte)}
           >
             {t.emprunter}
@@ -96,7 +99,7 @@
             <td class="nb">{nombre(o.taux_pct, 1)} %</td>
             <td class="nb">{remplir(t.jours, { n: o.jours })}</td>
             <td class="nb">{nombre(du(o.montant_tx, o.taux_pct))} TX</td>
-            <td><button class="btn sm" disabled={jeu.occupe} onclick={() => void emprunterTrader(o.id)}>{t.emprunter}</button></td>
+            <td><button class="btn sm" disabled={jeu.occupe || debutTuto} onclick={() => void emprunterTrader(o.id)}>{t.emprunter}</button></td>
           </tr>
         {/each}
       </tbody>

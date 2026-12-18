@@ -51,6 +51,9 @@ pub struct Config {
     /// Les comptes (adresses mail, séparées par des virgules) qui peuvent régler la vitesse du temps
     /// de leur base (`COMPTES_TEMPS`, D556). Ignorée en prod.
     pub comptes_temps: Vec<String>,
+    /// Les comptes d'administration (`COMPTES_ADMIN`, adresses séparées par des virgules) : ceux de Jonathan. Eux seuls
+    /// voient le camp de marché noir et les couvées dans la colonne. Ignorée en prod.
+    pub comptes_admin: Vec<String>,
     /// La clé de l'équipe d'animation (`ANIMATION_CLE`, D641) : elle décerne des hauts faits.
     /// Absente : personne ne le peut.
     pub animation_cle: Option<String>,
@@ -151,6 +154,14 @@ impl Config {
                 .collect(),
             _ => Vec::new(),
         };
+        let comptes_admin = match variable("COMPTES_ADMIN") {
+            Some(liste) if environnement != Environnement::Prod => liste
+                .split(',')
+                .map(|adresse| adresse.trim().to_lowercase())
+                .filter(|adresse| !adresse.is_empty())
+                .collect(),
+            _ => Vec::new(),
+        };
         let mail_expediteur = variable("MAIL_EXPEDITEUR");
         if brevo_cle.is_some() && mail_expediteur.is_none() {
             return Err("MAIL_EXPEDITEUR est obligatoire quand BREVO_API_KEY est posée".into());
@@ -167,6 +178,7 @@ impl Config {
                 .unwrap_or_else(|| "Fondation".into()),
             code_invitation: variable("CODE_INVITATION"),
             comptes_temps,
+            comptes_admin,
             animation_cle: variable("ANIMATION_CLE").filter(|cle| cle.len() >= 16),
             rapports_cle: variable("RAPPORTS_CLE").filter(|cle| cle.len() >= 16),
             reperage_pct: variable("REPERAGE_PCT")
@@ -198,6 +210,7 @@ impl Config {
             mail_expediteur_nom: "Fondation".into(),
             code_invitation: None,
             comptes_temps: Vec::new(),
+            comptes_admin: Vec::new(),
             animation_cle: None,
             rapports_cle: None,
             // Les parcours suivent un pillard du début à la fin : il est toujours repéré.

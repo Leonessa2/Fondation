@@ -3,7 +3,8 @@
   // enseignes sur une page, en cartes rangées par quartier ; chacune s'ouvre d'un clic. Le visiophone est posé
   // sur la page et liste les paniers, chacun avec son bouton « Commander » (Visio). Pendant la prise en main,
   // la rue d'avant reste (Metropole.svelte).
-  import { jeu } from '../../lib/base.svelte';
+  import { agir, jeu } from '../../lib/base.svelte';
+  import { attente, TUTO } from '../../lib/visio.svelte';
   import { CHEMIN_RESUME, cheminCompagnie, cheminVille } from '../../lib/ecrans';
   import { ecart } from '../../lib/carte';
   import {
@@ -28,7 +29,7 @@
   import { IMAGES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
   import { comptePanier, enseignesAvecPanier } from '../../lib/ventes.svelte';
-  import { nomVille, sousVille, villesConnues } from '../../lib/villes';
+  import { nomVille, sousVille, villeProche, villesConnues } from '../../lib/villes';
   import textes from '../../textes/fr.json';
   import type { Ville } from '../../types/Ville';
   import type { VueBase } from '../../types/VueBase';
@@ -87,6 +88,12 @@
       }),
   );
 
+  // D1191 (Jonathan, 18/12 : « on ajoutera plutôt un bouton favori dans chaque Métropole, et celui qu'enclenchera le
+  // joueur définira le raccourci ») : la Métropole qui s'ouvre d'un clic sur MÉTRO se choisit ici (plus au survol).
+  const favorite = $derived(vue.etat.metropole === ville.id);
+  const debutTuto = $derived(vue.etat.tutoriel < TUTO.LIBRE);
+  const visePort = $derived(attente() === 'villes');
+
   /** L'heure réelle de l'appareil, relue à chaque battement du jeu : les horaires du Tiki Bar (D742). */
   const heure = $derived((void vue.maintenant, new Date()));
 
@@ -128,11 +135,23 @@
       {remplir(t.surtitre_planete, { de, planete })}{sousVille(ville.id) ? ` · ${sousVille(ville.id)}` : ''}
     </p>
     <h1>{nomVille(ville.id)}</h1>
+    <button
+      class="favori"
+      class:actif={favorite}
+      class:clignote={attente() === 'favori' && ville.id === villeProche().id && !favorite}
+      aria-pressed={favorite}
+      title={tv.annuaire.favorite_aide}
+      disabled={jeu.occupe || favorite || (debutTuto && ville.id !== villeProche().id)}
+      onclick={() => void agir({ type: 'choisir_metropole', ville: ville.id })}
+    >
+      <Icone trace={SIGNES.coeur} taille={15} />
+      {favorite ? tv.annuaire.favorite : tv.annuaire.rendre_favorite}
+    </button>
     {#if autres.length > 0}
       <nav class="autres" aria-label={t.autres}>
         <span class="k">{t.autres}</span>
         {#each autres as a (a.id)}
-          <Lien vers={cheminVille(a.id)} classe="autre">
+          <Lien vers={cheminVille(a.id)} classe={`autre${visePort && a.id === villeProche().id ? ' clignote' : ''}`}>
             <b>{nomVille(a.id)}</b>
             <small>{remplir(t.autre_km, { km: nombre(a.km) })}</small>
             <Icone trace={SIGNES.droite} taille={14} />
@@ -333,6 +352,33 @@
     display: flex;
     flex-wrap: wrap;
     margin: 28px 0 0;
+  }
+  /* D1191 : le bouton favori, sous le nom de la ville. */
+  .favori {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 14px 0 0;
+    padding: 6px 12px;
+    font: 600 12px var(--titre);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #e8f3ff;
+    background: rgba(2, 6, 14, 0.6);
+    border: 1px solid rgba(255, 105, 160, 0.45);
+    cursor: pointer;
+  }
+  .favori:hover:not(:disabled) {
+    background: rgba(255, 105, 160, 0.14);
+  }
+  .favori.actif {
+    color: #ff8fbf;
+    border-color: #ff69a0;
+    cursor: default;
+  }
+  .favori:disabled:not(.actif) {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
   /* D864 : les deux autres Métropoles, sous le titre. */
   .autres {

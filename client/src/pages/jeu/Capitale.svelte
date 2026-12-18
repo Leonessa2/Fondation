@@ -15,7 +15,7 @@
   import { SIGNES } from '../../lib/icones';
   import { IMAGES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
-  import { pret, TUTO } from '../../lib/visio.svelte';
+  import { attente, pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { Parlement as SessionParlement } from '../../types/Parlement';
   import type { VueBase } from '../../types/VueBase';
@@ -111,7 +111,7 @@
   <BatimentCapitale {vue} id="classements"><Classements /></BatimentCapitale>
 {:else if service === 'chantiers' && libre}
   <BatimentCapitale {vue} id="chantiers"><Chantiers {vue} /></BatimentCapitale>
-{:else if service === 'reseaux' && libre}
+{:else if service === 'reseaux' && ouverte('reseaux', '/capitale/reseaux')}
   <BatimentCapitale {vue} id="reseaux"><Reseaux {vue} /></BatimentCapitale>
 {:else if service === 'usines' && libre}
   <BatimentCapitale {vue} id="usines"><Usines {vue} /></BatimentCapitale>
@@ -149,12 +149,14 @@
         <Lien vers={CHEMIN_COMPOSANTS} classe="onglet">{tc.onglets.composants}</Lien>
       </nav>
     {/if}
-    {#each SECTIONS as section, rang (section)}
+    {#each SECTIONS.filter((section) => libre || INSTITUTIONS.some((i) => i.section === section && ouverte(i.id, i.vers))) as section, rang (section)}
       {#if !(libre && rang === 0)}<h2 class="section">{sections[section]}</h2>{/if}
       <div class="cartes">
-        {#each INSTITUTIONS.filter((i) => i.section === section) as i (i.id)}
+        <!-- D1191 (Jonathan, 18/12) : pendant la prise en main, seulement les institutions où l'IA envoie le joueur ;
+             celle qu'elle attend clignote. -->
+        {#each INSTITUTIONS.filter((i) => i.section === section && (libre || ouverte(i.id, i.vers))) as i (i.id)}
           {@const ok = ouverte(i.id, i.vers)}
-          {@const vise = i.id === 'preums' && etape === TUTO.OUVRIR_ANNONCES && pret()}
+          {@const vise = attente() === `service:${i.id}` || (i.id === 'preums' && etape === TUTO.OUVRIR_ANNONCES && pret() && attente() === null)}
           {#snippet contenu()}
             <span class="image">{#if i.image}<img src={i.image} alt="" />{/if}</span>
             {#if !ok}<span class="pastille">{libre || i.vers === undefined ? t.bientot : t.restreint}</span>{/if}

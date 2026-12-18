@@ -12,7 +12,7 @@ use ts_rs::TS;
 use crate::actions::Refus;
 use crate::donnees::Donnees;
 use crate::energie::Reseaux;
-use crate::etat::{EtatBase, TUTO_ALLUMER_CENTRALE, TUTO_LIBRE};
+use crate::etat::{EtatBase, TUTO_ALLUMER_CENTRALE, TUTO_LIBRE, TUTO_OUVRIR_ANNONCES};
 use crate::journal::{noter, Evenement};
 use crate::types::{Combustible, Piece};
 
@@ -117,14 +117,18 @@ pub fn blackouts_entre(d: &Donnees, de: i64, a: i64) -> Vec<(i64, i64)> {
         .collect()
 }
 
+/// D1191 : les abonnements que la prise en main fait prendre à la Régie, avec le prêt de départ.
+pub const ABONNEMENTS_TUTO: [&str; 3] = ["electricite", "eau", "gaz"];
+
 /// La clé de l'abonnement parmi les contrats.
 pub fn cle(id: &str) -> String {
     format!("reseau_{id}")
 }
 
-/// Vrai si l'abonnement à ce réseau court à cet instant.
+/// Vrai si l'abonnement à ce réseau court à cet instant. D1191 : on s'abonne dès la visite de la Capitale de la prise
+/// en main.
 pub fn actif(etat: &EtatBase, id: &str, instant: i64) -> bool {
-    etat.tutoriel >= TUTO_LIBRE && etat.contrat_actif(&cle(id), instant)
+    etat.tutoriel >= TUTO_OUVRIR_ANNONCES && etat.contrat_actif(&cle(id), instant)
 }
 
 /// D875, D876 : vrai si la Capitale offre ce réseau à la base à cet instant : le programme d'aide aux nouveaux
@@ -291,7 +295,7 @@ pub fn prix(d: &Donnees, etat: &EtatBase, fiche: &FicheReseau, maintenant: i64) 
 
 /// S'abonner (création et première avance), ou renouveler pour une semaine.
 pub fn abonner(d: &Donnees, etat: &mut EtatBase, id: &str, maintenant: i64) -> Result<(), Refus> {
-    if etat.tutoriel < TUTO_LIBRE {
+    if etat.tutoriel < TUTO_OUVRIR_ANNONCES {
         return Err(Refus::DemandeInvalide);
     }
     let fiche = fiche(d, id).ok_or(Refus::DemandeInvalide)?;
@@ -302,6 +306,11 @@ pub fn abonner(d: &Donnees, etat: &mut EtatBase, id: &str, maintenant: i64) -> R
         return Err(Refus::TxInsuffisants);
     }
     etat.tx -= prix;
+    // D1191 (Jonathan, 18/12 : la prise en main fait prendre les abonnements avec le prêt de départ) : s'abonner, c'est
+    // quitter le programme d'aide aux nouveaux colons, tout de suite et pour toujours ; ce qu'on consomme se paie.
+    if etat.sortie_aide.is_none_or(|fin| fin > maintenant) {
+        etat.sortie_aide = Some(maintenant);
+    }
     let duree = d.capitale.regles_reseaux.duree_s;
     if actif(etat, id, maintenant) {
         *etat.contrats.entry(cle(id)).or_insert(maintenant) += duree;
@@ -813,8 +822,20 @@ mod tests {
             .is_empty());
         // Une base d'avant le scénario n'est pas dans le programme.
         assert_eq!(branches(d, &EtatBase::neuve_avec(d, 0), 0).mw, 0.0);
-        // La prise en main jouée : toujours dans le programme, sous le palier.
+        // D1191 : la prise en main jouée fait prendre les trois abonnements avec le prêt de départ : la base a quitté le
+        // programme, ses réseaux se paient.
         let (mut fini, t) = crate::actions::prise_en_main_jouee(&d.planete, 1_000).unwrap();
+        assert!(fini.pret_depart);
+        for reseau in ABONNEMENTS_TUTO {
+            assert!(actif(&fini, reseau, t), "{reseau}");
+        }
+        assert!(fini.sortie_aide.is_some_and(|fin| fin <= t));
+        assert!(!offert(d, &fini, "electricite", t));
+        assert!(fini.tx >= 0);
+        // Sans abonnement : toujours dans le programme, sous le palier.
+        fini.sortie_aide = None;
+        fini.contrats.retain(|cle, _| !cle.starts_with("reseau_"));
+        fini.reseaux.clear();
         assert!(crate::vue::points(&fini) < i64::from(AIDE_NOUVEAUX_DEFAUT));
         verifier_aide(d, &mut fini, t);
         assert_eq!(fini.sortie_aide, None);

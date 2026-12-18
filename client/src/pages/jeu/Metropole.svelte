@@ -3,7 +3,7 @@
   // chaque enseigne à ses couleurs (Enseigne.svelte). Ventes et achats partent par cargo (D529, D553) ; une
   // flotte en ville emporte ses achats tout de suite (D544). D870 : la même présentation pendant la prise
   // en main, où l'enseigne visée par l'IA clignote. D875 : toutes les enseignes y sont, celles que la prise en
-  // main n'utilise pas en « Accès restreint » : le joueur voit ce qui l'attend sans pouvoir s'y perdre.
+  // main n'utilise pas en « Accès restreint ». D1191 : plus maintenant, elles sont cachées pendant la prise en main.
   import { jeu } from '../../lib/base.svelte';
   import { ENSEIGNES } from '../../lib/enseignes';
   import { ui } from '../../lib/interface.svelte';
@@ -53,6 +53,10 @@
   // D626 : la Chambre de Commerce est à la Capitale (on y entre depuis la carte), plus dans les quartiers.
   const enVille = $derived(toutes.filter((e) => e.id !== 'chambre'));
   const ouvertesEnVille = $derived(ouvertes.filter((e) => e.id !== 'chambre'));
+  // D1191 (Jonathan, 18/12 : « lors du tuto il ne doit pas voir toutes les entreprises de la Métropole, sinon il va être
+  // perdu ») : pendant la prise en main, seules les enseignes ouvertes sont montrées (D875 les montrait en « Accès
+  // restreint »).
+  const visibles = $derived(restreint ? ouvertesEnVille : enVille);
 
   // Les paniers (D574, D746) viennent avec le jeu libre : le visiophone les montre sur la page de la
   // Métropole, et celui de l'enseigne ouverte quand elle vend.
@@ -96,18 +100,18 @@
 
 <!-- D870 : pendant la prise en main aussi, l'annuaire et les pages d'enseigne du jeu libre. -->
 {#if enseigne === null}
-  <Annuaire {vue} {ville} toutes={enVille} ouvertes={ouvertesEnVille} {cible} retour={retourBase} {restreint} />
+  <Annuaire {vue} {ville} toutes={visibles} ouvertes={ouvertesEnVille} {cible} retour={retourBase} restreint={false} />
 {:else}
   {#key enseigne.id}
     <EnseignePage
       {vue}
       {ville}
       {enseigne}
-      toutes={enVille}
+      toutes={visibles}
       ouvertes={ouvertesEnVille}
       {cible}
       retour={retourBase}
-      {restreint}
+      restreint={false}
     />
   {/key}
 {/if}

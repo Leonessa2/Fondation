@@ -89,6 +89,20 @@ pub struct DemandeNouveauMotDePasse {
 pub struct Moi {
     pub pseudo: String,
     pub email: String,
+    /// Le compte de Jonathan (`COMPTES_ADMIN`, hors production) : il voit les outils de suivi réservés (camp de marché
+    /// noir, couvées).
+    pub admin: bool,
+}
+
+impl Moi {
+    pub(crate) fn de(etat: &Etat, pseudo: String, email: String) -> Self {
+        let admin = etat.config.comptes_admin.contains(&email.to_lowercase());
+        Self {
+            pseudo,
+            email,
+            admin,
+        }
+    }
 }
 
 /// Réponse d'une action réussie qui n'a rien d'autre à dire.
@@ -473,7 +487,7 @@ pub async fn confirmation(
     transaction.commit().await?;
 
     let cookie = ouvrir_session(&etat, compte_id).await?;
-    Ok(([(SET_COOKIE, cookie)], Json(Moi { pseudo, email })).into_response())
+    Ok(([(SET_COOKIE, cookie)], Json(Moi::de(&etat, pseudo, email))).into_response())
 }
 
 /// `POST /api/confirmation/renvoi` — renvoie le mail de confirmation.
@@ -537,7 +551,7 @@ pub async fn connexion(
         return Err(ErreurApi::Refuse("email_non_confirme"));
     }
     let cookie = ouvrir_session(&etat, compte_id).await?;
-    Ok(([(SET_COOKIE, cookie)], Json(Moi { pseudo, email })).into_response())
+    Ok(([(SET_COOKIE, cookie)], Json(Moi::de(&etat, pseudo, email))).into_response())
 }
 
 /// `POST /api/deconnexion` — ferme la session en cours (sans erreur si elle n'existe plus).
@@ -553,11 +567,8 @@ pub async fn deconnexion(State(etat): State<Etat>, en_tetes: HeaderMap) -> Resul
 }
 
 /// `GET /api/moi` — qui suis-je ? (401 si personne n'est connecté)
-pub async fn moi(connecte: Connecte) -> Json<Moi> {
-    Json(Moi {
-        pseudo: connecte.pseudo,
-        email: connecte.email,
-    })
+pub async fn moi(State(etat): State<Etat>, connecte: Connecte) -> Json<Moi> {
+    Json(Moi::de(&etat, connecte.pseudo, connecte.email))
 }
 
 /// `POST /api/mot-de-passe/oubli` — envoie le lien pour choisir un nouveau mot de passe.

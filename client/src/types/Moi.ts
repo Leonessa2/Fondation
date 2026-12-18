@@ -3,4 +3,9 @@
 /**
  * Le joueur connecté, tel que l'interface le voit.
  */
-export type Moi = { pseudo: string, email: string, };
+export type Moi = { pseudo: string, email: string, 
+/**
+ * Le compte de Jonathan (`COMPTES_ADMIN`, hors production) : il voit les outils de suivi réservés (camp de marché
+ * noir, couvées).
+ */
+admin: boolean, };

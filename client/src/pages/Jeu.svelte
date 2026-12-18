@@ -13,6 +13,7 @@
   import { lirePaniers, lot, viderLot } from '../lib/ventes.svelte';
   import { villeOuverte, villeProche } from '../lib/villes';
   import {
+    abonnementsPris,
     attente,
     batimentCache,
     flottesOuvertes,
@@ -116,6 +117,12 @@
         degats: nombre(d.metropole.repair.degats_passe_pct),
         prime: nombre(d.missions.mission.find((m) => m.id === d.missions.tutoriel)?.prime_tx ?? 0),
         livraison: nombre(r.livraison_tx),
+        // D1191 : le prêt de départ et ses modalités de remboursement.
+        pret: nombre(d.capitale.prets.depart_tx),
+        part: nombre(d.capitale.prets.part_ventes_pct),
+        taux: nombre(d.capitale.prets.depart_taux_pct),
+        jours: d.capitale.prets.depart_jours,
+        penalite: nombre(d.capitale.prets.penalite_pct),
       });
     });
   });
@@ -197,7 +204,8 @@
       (lieu.vue === 'planete' && geste === `lieu:${ui.lieuCarte}`) ||
       (geste === 'offre' && (ui.offre !== null || lot.ouvert)) ||
       (lieu.vue === 'planete' && geste === `zoom:${ui.zoom}`) ||
-      (geste === 'villes' && ui.villes) ||
+      // D1191 : ouvrir Port-Sélène (sa page porte le bouton favori) ; sur téléphone, la liste des Métropoles.
+      (geste === 'villes' && (ui.villes || (lieu.vue === 'metropole' && (lieu.ville ?? jeu.vue?.etat.metropole) === villeProche().id))) ||
       (geste === 'favori' && jeu.vue?.etat.metropole === villeProche().id) ||
       (geste === 'puissance' && selection?.genre === 'puissance') ||
       (geste === 'carcasse' && selection?.genre === 'vaisseau' && selection.position !== null) ||
@@ -208,7 +216,9 @@
       (geste === 'capitale' && lieu.vue === 'capitale') ||
       (lieu.vue === 'capitale' && geste === `service:${lieu.service ?? ''}`) ||
       // D985 : le prêt de départ, pris chez Floresance.
-      (geste === 'pret_depart' && jeu.vue?.etat.pret_depart === true);
+      (geste === 'pret_depart' && jeu.vue?.etat.pret_depart === true) ||
+      // D1191 : les trois abonnements de la Régie pris.
+      (geste === 'abonnements' && abonnementsPris(jeu.vue));
     if (fait) untrack(repliqueSuivante);
   });
 
@@ -290,10 +300,15 @@
     for (const c of nouveaux) conseilsVus.add(c.id);
     if (nouveaux.length > 0) untrack(() => replierColonne(false));
   });
+  // D1191 (Jonathan, 18/12 : « les boutons qu'on ne peut pas encore cliquer pendant le tuto doivent être grisés, afin de
+  // ne pas perdre le joueur ») : tant que l'IA n'a pas fini de parler, le jeu refuse les actions (D538) ; leurs boutons
+  // sont grisés et ne se cliquent pas. Ceux de la parole de l'IA (suite, relire, passer) restent actifs.
+  const attendIa = $derived(jeu.vue !== null && jeu.vue.etat.tutoriel < TUTO.LIBRE && visio.file.length > 1 && attente() === null);
 </script>
 
 <div
   class="fd cadre"
+  class:attend-ia={attendIa}
   class:etroit={ui.etroit}
   class:eteint={jeu.vue !== null && jeu.vue.etat.tutoriel <= TUTO.ALLUMER_CENTRALE}
 >
@@ -332,7 +347,7 @@
     <div class="corps" style:--haut-visio={repliable ? '0px' : `${hautVisio}px`} style:--place-visio={repliable ? '66px' : null}>
       {#if !ui.etroit}
         {#if radioOuverte}<Radio {vue} />{/if}
-        <Rail {lieu} {vue} />
+        <Rail {lieu} {vue} admin={moi.admin} />
       {/if}
 
       <main class:page={lieu.vue !== 'planete' && lieu.vue !== 'espace' && lieu.vue !== 'galaxie' && lieu.vue !== 'surface' && ((lieu.vue !== 'composant' && !pageBatiment) || ui.etroit)} class:carte={lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface'}
@@ -369,6 +384,9 @@
           <Bastion {vue} numero={lieu.numero} />
         {:else if lieu.vue === 'superviseur'}
           <Superviseur {vue} numero={lieu.numero} />
+        {:else if (lieu.vue === 'couvee' || lieu.vue === 'marchenoir' || (lieu.vue === 'reseau' && lieu.sorte === 'couvees')) && !moi.admin}
+          <!-- Le camp de marché noir et les couvées : des outils de suivi réservés au compte de Jonathan. -->
+          <p class="note">{t.reserve_admin}</p>
         {:else if lieu.vue === 'couvee'}
           <Couvee {vue} ruche={lieu.numero} />
         {:else if lieu.vue === 'marchenoir'}
@@ -495,6 +513,11 @@
     50% {
       opacity: 0.35;
     }
+  }
+  .attend-ia :global(button.btn:not(.parole button):not(.clignote)) {
+    opacity: 0.4;
+    filter: grayscale(0.6);
+    pointer-events: none;
   }
   .panne {
     position: relative;

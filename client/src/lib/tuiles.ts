@@ -87,6 +87,9 @@ const MAX_FONDS = 12;
 const tuiles = new Map<string, HTMLImageElement>();
 const fonds = new Map<string, HTMLImageElement>();
 let surArrivee: () => void = () => {};
+/** D1191 : les images déjà décodées. Une image seulement chargée se décode au premier dessin, sur le fil du jeu : la carte
+ *  se figeait en entrant dans une zone nouvelle. Elle n'est dessinée qu'une fois décodée, hors du fil. */
+const decodees = new WeakSet<HTMLImageElement>();
 
 /** Ce qu'il faut faire quand une image finit de charger (redessiner la carte). */
 export function quandUneImageArrive(rappel: () => void): void {
@@ -103,7 +106,14 @@ export function imageCarte(adresse: string): HTMLImageElement | null {
     im.decoding = 'async';
     // D1152 : prise ailleurs (Cloudflare R2, qui répond en CORS), l'image ne salit pas le canevas.
     if (!adresse.startsWith('/')) im.crossOrigin = 'anonymous';
-    im.onload = () => surArrivee();
+    const prete = im;
+    im.onload = () => {
+      const fini = () => {
+        decodees.add(prete);
+        surArrivee();
+      };
+      prete.decode().then(fini, fini);
+    };
     im.src = adresse;
     const max = fond ? MAX_FONDS : MAX_TUILES;
     while (gardees.size >= max) {
@@ -117,5 +127,5 @@ export function imageCarte(adresse: string): HTMLImageElement | null {
     gardees.delete(adresse);
   }
   gardees.set(adresse, im);
-  return im.complete && im.naturalWidth > 0 ? im : null;
+  return decodees.has(im) && im.naturalWidth > 0 ? im : null;
 }

@@ -39,7 +39,8 @@ export const INSTITUTIONS: Institution[] = [
  * annonces : le prêt de départ, puis les missions).
  */
 export function ouverteAuTuto(id: string): boolean {
-  return id === 'preums' || id === 'floresance';
+  // D1191 : la Régie aussi, pour les abonnements pris avec le prêt de départ.
+  return id === 'preums' || id === 'floresance' || id === 'reseaux';
 }
 
 /**

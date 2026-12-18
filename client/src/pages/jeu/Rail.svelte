@@ -4,18 +4,17 @@
   import { CHEMIN_BASTIONS, CHEMIN_COUVEES, CHEMIN_INFRASTRUCTURES, CHEMIN_MARCHE_NOIR, CHEMIN_SUPERVISEURS, cheminVue, memeSujet, SUJET_BASE, type Lieu, type Sujet } from '../../lib/ecrans';
   import { nomFlotte } from '../../lib/flottes';
   import Icone from '../../lib/Icone.svelte';
-  import { dessinObjet, SIGNES, VUES } from '../../lib/icones';
+  import { dessinObjet, VUES } from '../../lib/icones';
   import { IMAGES, PHOTOS_ESSAIM, photoObjet } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
   import { ui } from '../../lib/interface.svelte';
-  import { nomVille, villesConnues } from '../../lib/villes';
+  import { nomVille } from '../../lib/villes';
   import { attente, baseVisee, capitaleVisee, choixVille, flottesOuvertes, flotteVisee, metropoleVisee, montre, planeteOuverte, planeteVisee, pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import { IMAGES_INFRA } from '../../lib/infrastructures';
   import type { VueBase } from '../../types/VueBase';
-  import Villes from './Villes.svelte';
 
-  let { lieu, vue }: { lieu: Lieu; vue: VueBase } = $props();
+  let { lieu, vue, admin = false }: { lieu: Lieu; vue: VueBase; admin?: boolean } = $props();
 
   // Les lieux s'ouvrent un à un pendant la prise en main (D529).
   const etape = $derived(vue.etat.tutoriel);
@@ -36,27 +35,14 @@
   const ailleurs = $derived(
     lieu.vue !== 'metropole' || (etape === TUTO.REVENDRE && lieu.ville !== vue.etat.metropole),
   );
-  const viseMetro = $derived(choixVille() ? !ui.villes : ailleurs && metropoleVisee(etape) && pret());
+  // D1191 : la favorite se choisit dans la page de chaque Métropole ; pendant ce passage du tuto, MÉTRO clignote tant
+  // qu'on n'est pas à la Métropole.
+  const viseMetro = $derived(choixVille() ? attente() === 'villes' && lieu.vue !== 'metropole' : ailleurs && metropoleVisee(etape) && pret());
   const viseCapitale = $derived(capitaleVisee(etape) && pret() && lieu.vue !== 'capitale');
 
-  // La souris posée sur MÉTRO une seconde ouvre la liste des Métropoles (D539).
-  const plusieurs = $derived(villesConnues(vue).length > 1);
-  let minuterie: ReturnType<typeof setTimeout> | undefined;
-  function entrer(evenement: PointerEvent) {
-    if (evenement.pointerType === 'touch' || !plusieurs) return;
-    clearTimeout(minuterie);
-    minuterie = setTimeout(() => (ui.villes = true), 1000);
-  }
-  function sortir(evenement: PointerEvent) {
-    if (evenement.pointerType === 'touch') return;
-    clearTimeout(minuterie);
-    minuterie = setTimeout(() => (ui.villes = false), 350);
-  }
-  function cliquer() {
-    // Un clic ouvre la favorite : pas de liste par-dessus, sauf si l'IA est en train de la montrer.
-    if (attente() !== 'villes') clearTimeout(minuterie);
-  }
-  $effect(() => () => clearTimeout(minuterie));
+  // D1191 (Jonathan, 18/12) : plus de liste des Métropoles au survol de MÉTRO (D539) : un clic ouvre la favorite, et la
+  // favorite se choisit dans la page de chaque Métropole.
+
 
   const t = textes.jeu.cadre;
   const VUES_AVANT = ['espace', 'planete', 'lieu'] as const;
@@ -97,8 +83,8 @@
     <!-- D888 : les Superviseurs et les Bastions de la planète, au-dessus de la Métropole et de la Capitale ; chacun ouvre
          sa page de distribution, les plus proches de la base en tête. Après la prise en main. -->
     <!-- D897 (essai seulement) : le camp de marché noir et la couvée la plus proche, au-dessus des Superviseurs, pour
-         suivre leur production pendant le développement. -->
-    {#if jeu.tempsReglable}
+         suivre leur production pendant le développement. D1191 : réservés au compte de Jonathan (COMPTES_ADMIN). -->
+    {#if admin}
       <Lien vers={CHEMIN_MARCHE_NOIR} classe={`vignette essai${lieu.vue === 'marchenoir' ? ' actif' : ''}`}>
         <img src={IMAGES.campNoir} alt="" />
         <span class="bandeau">{t.marche_noir}</span>
@@ -142,8 +128,7 @@
     {/if}
     <!-- La Métropole n'apparaît qu'au message où l'IA y envoie le joueur (D531). -->
     {#if etape > TUTO.OUVRIR_METROPOLE || (etape === TUTO.OUVRIR_METROPOLE && pret())}
-      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-      <div class="metro" onpointerenter={entrer} onpointerleave={sortir} onclick={cliquer}>
+      <div class="metro">
         <Lien
           vers={vers({ genre: 'metropole', ville: null })}
           classe={`vignette${choisi({ genre: 'metropole', ville: null }) ? ' actif' : ''}${viseMetro ? ' clignote' : ''}`}
@@ -152,18 +137,6 @@
           <span class="bandeau">{t.metro}</span>
           <span class="hors-ecran">{nomVille(vue.etat.metropole)}</span>
         </Lien>
-        {#if plusieurs}
-          <!-- Au clavier ou au doigt, sans souris à poser : une flèche ouvre la même liste. -->
-          <button
-            class="deplier"
-            aria-label={textes.jeu.villes_liste.ouvrir}
-            aria-expanded={ui.villes}
-            onclick={() => (ui.villes = !ui.villes)}
-          >
-            <Icone trace={SIGNES.droite} taille={14} />
-          </button>
-          {#if ui.villes}<div class="liste"><Villes {vue} /></div>{/if}
-        {/if}
       </div>
     {/if}
     <!-- La Capitale (D628) : ses institutions, dont la Chambre de Commerce. D984 : dès l'étape des annonces (Preum's). -->
@@ -313,32 +286,6 @@
   }
   .metro {
     position: relative;
-  }
-  .liste {
-    position: absolute;
-    left: 58px;
-    bottom: -6px;
-    z-index: 30;
-    width: 290px;
-  }
-  .deplier {
-    position: absolute;
-    top: 0;
-    right: -7px;
-    display: grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    border: 1px solid #43d1ff;
-    background: #04101f;
-    color: #e8f3ff;
-    cursor: pointer;
-  }
-  @media (hover: hover) {
-    .deplier:not(:focus-visible) {
-      opacity: 0;
-      pointer-events: none;
-    }
   }
   .vide {
     flex: 1;

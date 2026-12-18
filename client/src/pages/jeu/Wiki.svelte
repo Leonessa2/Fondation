@@ -296,7 +296,7 @@
       {c.capitale.prets.durees.map((x) => `${x.jours} jours (${nombre(x.taux_pct, 1)} %)`).join(', ')} ; ces taux s’écartent chaque semaine
       d’au plus {nombre(c.capitale.prets.variation_pct)} %. Pendant la prise en main, l’IA fait prendre le <b>prêt de départ</b>
       ({nombre(c.capitale.prets.depart_tx)} TX à {nombre(c.capitale.prets.depart_taux_pct, 1)} % sur {c.capitale.prets.depart_jours} jours, une seule
-      fois). {nombre(c.capitale.prets.part_ventes_pct)} % de chaque vente encaissée rembourse, le plus ancien prêt d’abord ; passé
+      fois), puis, avec cet argent, les trois abonnements de la Régie (D1191). {nombre(c.capitale.prets.part_ventes_pct)} % de chaque vente encaissée rembourse, le plus ancien prêt d’abord ; passé
       l’échéance, le reste dû prend {nombre(c.capitale.prets.penalite_pct)} % et toute vente y passe ; on peut aussi rembourser à la
       main. Un <b>Trader</b> qui a une Bourse prête aussi ses TX ({c.capitale.prets.trader_offres_max} offres au plus, jusqu’à
       {nombre(c.capitale.prets.trader_montant_max_tx)} TX, de {nombre(c.capitale.prets.trader_taux_min_pct)} à
@@ -1119,8 +1119,8 @@
     <img class="banniere" src={fondDe('teide', 'ete', true)} alt="" loading="lazy" />
     <p class="note">
       <b>Coordonnées</b> (D1137, grille de la maquette v4) : la carte est quadrillée en cases K de 30 km, une lettre de colonne
-      (A à P, en haut) et une lettre de ligne (A à J, à gauche) : « K / C ». En K42, chaque case K se divise en 10 × 10 cases de 3 km
-      (« G6 »). Les coordonnées sous le curseur (en haut à gauche) se précisent avec le zoom : K / C, K4 / C2, K42 / C22.
+      (A à P, au bord bas, D1191) et une lettre de ligne (A à J, au bord gauche) : « K / C ». En K42, chaque case K se divise en 10 × 10 cases de 3 km
+      (« G6 »). Les coordonnées sous le curseur (en haut à gauche) se précisent avec le zoom : K / C, K4 / C2, K42 / C22. Les noms des infrastructures de l’État (mines, usines…) ne s’écrivent qu’en K42 (D1191).
     </p>
     <p class="note">
       <b>Météo au combat</b> (D810, D1140) : un combat qui se joue dans un danger du ciel perd de la précision, pour les deux camps :
@@ -1206,7 +1206,9 @@
       <b>Barre du haut</b> : ce que le joueur possède. « Entrepôt » = tout ce que contient l’Entrepôt, en kg (lien vers l’Entrepôt ; « Minerai » avant D934) ; la date
       s’écrit « Automne, J32 · 08:04 ». Le <b>smartphone</b> remplace les Extensions : Playlist, Journal (le Canal radio), Tiki Bar ; Bloc-note,
       Messages, Calculs, AG et Réglages sont « à venir ». <b>Métropole</b> : les enseignes en cartes par quartier (pendant la prise en main,
-      celles qu’elle n’utilise pas sont en « Accès restreint » : visibles, mais fermées, D875), le visiophone et les paniers
+      seules celles où l’IA envoie le joueur sont montrées, D1191 ; de même pour les institutions de la Capitale). Sous le nom
+      de la ville, le bouton <b>« En faire ta favorite »</b> choisit la Métropole qui s’ouvre d’un clic sur MÉTRO (D1191 ; plus de
+      liste au survol) ; les autres Métropoles connues sont listées dessous. Puis le visiophone et les paniers
       par enseigne (taxe de l’Imperium : 20 % sur les ventes, 10 % sur le combustible ; ce que le joueur paie est arrondi au TX inférieur). La
       zone industrielle ne vend que la <b>Gen I</b> (robots, pompes, chaudières, turbines, tourelles) : la suite est fabriquée par la ligue
       Worker (D741). Le <b>Centre de Recyclage</b> n’enlève que les déchets ({c.recyclage.enleve.map((o) => nomObjet(o)).join(', ')}, {nombre(c.recyclage.enlevement_kg_tx, 1)} TX le kg) ;
@@ -1292,7 +1294,9 @@
       <b>Programme d’aide aux nouveaux colons</b> (D875, D876) : dès la prise en main, la Centrale se branche sur l’électricité et l’eau de
       la Capitale, sans abonnement ni facture, jusqu’au palier de points voté au Parlement à chaque saison (500, 1 000, 1 500 = Major ou
       3 000 points ; 1 500 tant que rien n’est voté). Le colon qui l’atteint est prévenu par le Canal radio ; {nombre(c.capitale.regles_reseaux.preavis_aide_s / 3600)} h plus tard, il
-      paie sa consommation ou se débrouille seul, pour toujours. La page Centrale montre où il en est (ses points face au palier,
+      paie sa consommation ou se débrouille seul, pour toujours. <b>S’abonner</b> à la Régie fait aussi quitter le programme, tout de
+      suite et pour toujours (D1191) : c’est ce que fait la prise en main, qui fait prendre, avec le prêt de départ, les abonnements à
+      l’électricité, à l’eau et au gaz. La page Centrale montre où il en est (ses points face au palier,
       puis le temps qui reste pendant le préavis) et d’où vient le courant : ce que la Centrale produit, ce que la Capitale offre (D877).
     </p>
 

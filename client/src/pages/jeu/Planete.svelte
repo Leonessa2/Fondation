@@ -975,9 +975,10 @@
   );
   /** Ce qui reste du chemin d'une horde, à l'écran (le chemin est déroulé : on suit ses écarts depuis la horde). */
   function resteHorde(h: Horde, ici: Point): string {
-    const debut = ecran(ici);
+    // Dans le calque des repères (D1191).
+    const debut = ecranPose(ici);
     const deja = faitHorde(h, instant);
-    const points = [debut, ...h.chemin.filter((p) => p[2] > deja).map((p): Point => [debut[0] + (p[0] - ici[0]) * echelle, debut[1] + (p[1] - ici[1]) * echelle])];
+    const points = [debut, ...h.chemin.filter((p) => p[2] > deja).map((p): Point => [debut[0] + (p[0] - ici[0]) * pose.echelle, debut[1] + (p[1] - ici[1]) * pose.echelle])];
     return points.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
   }
   $effect(() => {
@@ -1173,12 +1174,41 @@
     return [largeur / 2 + dx * echelle, hauteur / 2 + dy * echelle];
   }
 
+  // D1191 (Jonathan, 18/12 : « de gros ralentissements quand je me déplace sur la carte ») : pendant qu'on fait glisser
+  // la carte, les repères ne sont plus recalculés un à un à chaque image (9 ms en K pour 65 repères) : ils sont posés pour
+  // un centre fixe (`pose`), et leur calque entier glisse d'un seul déplacement (`decalage`). Ils se reposent au lâcher,
+  // au zoom, ou quand le calque a glissé d'un quart d'écran ; ceux d'un quart d'écran autour sont posés d'avance.
+  let pose = $state<{ centre: Point; echelle: number }>({ centre: [2400, 1500], echelle: 0 });
+  const margeX = $derived(largeur / 4);
+  const margeY = $derived(hauteur / 4);
+  $effect(() => {
+    const c = centre;
+    const e = echelle;
+    const enGlisse = glisse;
+    untrack(() => {
+      const [dx, dy] = ecart(c, pose.centre);
+      const loin = Math.abs(dx * e) > margeX || Math.abs(dy * e) > margeY;
+      if (!enGlisse || e !== pose.echelle || loin) pose = { centre: c, echelle: e };
+    });
+  });
+  const decalage = $derived.by((): Point => {
+    const [dx, dy] = ecart(centre, pose.centre);
+    return [dx * echelle, dy * echelle];
+  });
+  /** L'endroit d'un point dans le calque des repères (posé pour `pose`). */
+  function ecranPose(point: Point): Point {
+    const [dx, dy] = ecart(pose.centre, point);
+    return [largeur / 2 + dx * pose.echelle, hauteur / 2 + dy * pose.echelle];
+  }
+
   // D1137 (Jonathan, 16/12 : « ajouter à la carte le système de coordonnées de la maquette, je ne peux pas me repérer ») :
   // la grille des planches K et K42 de la maquette v4. Une case K fait 300 u : une lettre de colonne (en bas), une lettre
   // de ligne (à gauche), comme « K / C ». De plus près, les cases K4 de 30 u (« G6 »), les traits des cases K plus marqués.
   const CASE_K = 300;
   const CASE_K4 = 30;
-  type Trait = { ecran: number; nom: string; fort: boolean };
+  // D1191 : chaque trait garde sa clé (sa position en u), pour que glisser la carte déplace les traits au lieu de les
+  // détruire et de les refaire à chaque image.
+  type Trait = { u: number; ecran: number; nom: string; fort: boolean };
   const grille = $derived.by(() => {
     const vide = { x: [] as Trait[], y: [] as Trait[] };
     if (largeur === 0 || hauteur === 0 || echelle <= 0) return vide;
@@ -1191,7 +1221,7 @@
         const v = ((u % taille) + taille) % taille;
         const lettre = String.fromCharCode(65 + Math.floor(v / CASE_K));
         const fort = v % CASE_K === 0;
-        liste.push({ ecran: cote / 2 + (u - milieu) * echelle, nom: fine ? lettre + Math.floor((v % CASE_K) / CASE_K4) : lettre, fort });
+        liste.push({ u, ecran: cote / 2 + (u - milieu) * echelle, nom: fine ? lettre + Math.floor((v % CASE_K) / CASE_K4) : lettre, fort });
       }
       return liste;
     };
@@ -1402,12 +1432,12 @@
       ...versSurgis.map((v) => ({ id: `ver-${v.id}`, point: v.point, k: grandeurSurgi })),
     ]
       .map((g) => {
-        const [x, y] = ecran(g.point);
+        const [x, y] = ecranPose(g.point);
         return { id: g.id, x, y, k: g.k, html: zonesHtml.get(g.id) ?? '' };
       })
       .filter(({ x, y, k }) => {
-        const marge = 170 * k * (echelle / 2);
-        return x > -marge && y > -marge && x < largeur + marge && y < hauteur + marge;
+        const marge = 170 * k * (pose.echelle / 2);
+        return x > -marge - margeX && y > -marge - margeY && x < largeur + marge + margeX && y < hauteur + marge + margeY;
       }),
   );
   /** Si le système demande moins de mouvement, les animations SVG s'arrêtent aussi (D713). */
@@ -1484,15 +1514,15 @@
   const reperes = $derived.by((): Place[] => {
     const visibles = lieux
       .filter((l) => coucheVisible(l.couche) && montreA(l) && !cache(l))
-      .map((l) => ({ ...l, place: ecran(l.point), taille: tailleDe(l) }))
-      .filter(({ place: [x, y] }) => x > -30 && y > -30 && x < largeur + 30 && y < hauteur + 30)
+      .map((l) => ({ ...l, place: ecranPose(l.point), taille: tailleDe(l) }))
+      .filter(({ place: [x, y] }) => x > -30 - margeX && y > -30 - margeY && x < largeur + 30 + margeX && y < hauteur + 30 + margeY)
       .sort((a, b) => rangDe(a) - rangDe(b));
     // Les flottes gardent leur place : on range les repères autour (D702).
     const rayonFlotte = TAILLE_FLOTTE[niveau] / 2;
     // D878 : F1 est dessinée en vol, 2,2 fois plus large qu'un repère de flotte : on lui réserve toute sa
     // largeur, sinon le lieu où elle s'arrête (la mission du tuto) reste dessous et ne se clique plus.
     const rayonVol = Math.round(TAILLE_FLOTTE[niveau] * 2.2) / 2;
-    const pris = flottes.map((f) => ({ c: ecran(placeDe(f.flotte, instant)), r: f.numero === 0 ? rayonVol : rayonFlotte }));
+    const pris = flottes.map((f) => ({ c: ecranPose(placeDe(f.flotte, instant)), r: f.numero === 0 ? rayonVol : rayonFlotte }));
     const rayonMax = Math.max(rayonFlotte, ...pris.map((p) => p.r));
     const libre = (c: Point, r: number) => pris.every((o) => Math.hypot(c[0] - o.c[0], c[1] - o.c[1]) >= r + o.r + 3);
     const ranges: Place[] = [];
@@ -1713,13 +1743,13 @@
         .filter((r) => ruches[r])
         .map((r) => {
           const c = ruches[r];
-          const [cx, cy] = ecran([c[0], c[1]]);
+          const [cx, cy] = ecranPose([c[0], c[1]]);
           const [dx, dy] = ecart([c[0], c[1]], b.point as Point);
-          const rayon = Math.hypot(dx, dy) * echelle;
+          const rayon = Math.hypot(dx, dy) * pose.echelle;
           const tirets = statut === 'ok' ? '9 5' : statut === 'faible' ? '6 6' : '2 5';
           return { id: `${i}-${r}`, cx, cy, rayon, couleur: COULEURS_FRONT[statut], tirets };
         })
-        .filter(({ cx, cy, rayon }) => cx > -rayon && cy > -rayon && cx < largeur + rayon && cy < hauteur + rayon);
+        .filter(({ cx, cy, rayon }) => cx > -rayon - margeX && cy > -rayon - margeY && cx < largeur + rayon + margeX && cy < hauteur + rayon + margeY);
     });
   });
   /** Les vibrations des vers sous terre, seulement de tout près (K42, D820). */
@@ -1732,12 +1762,12 @@
         .map((v) => ({ id: `t${v.id}`, point: v.tremble!, k: Math.max(echelle / 2, 0.7) })),
     ]
       .map((v) => {
-        const [x, y] = ecran(v.point);
+        const [x, y] = ecranPose(v.point);
         return { id: v.id, x, y, k: v.k, html: dessinVibration(`vb${v.id.replace(/W/g, '')}-`) };
       })
           .filter(({ x, y }) => {
-            const marge = 170 * (echelle / 2);
-            return x > -marge && y > -marge && x < largeur + marge && y < hauteur + marge;
+            const marge = 170 * (pose.echelle / 2);
+            return x > -marge - margeX && y > -marge - margeY && x < largeur + marge + margeX && y < hauteur + marge + margeY;
           }),
   );
   /** La fiche s'ouvre à côté du point, sans sortir de la carte. */
@@ -1775,35 +1805,38 @@
     onpointerleave={() => (curseur = null)}
   ></canvas>
 
-  <!-- D1137 : la grille des coordonnées (maquette v4), sous les repères. Les lettres de colonne en haut (en bas, la barre
-       des flottes les cachait), celles de ligne à gauche. -->
+  <!-- D1137 : la grille des coordonnées (maquette v4), sous les repères. D1191 (Jonathan, 18/12 : « pas fidèle à la
+       maquette, très laid ») : comme les planches K4 et K42, les lettres de colonne au bord bas de la carte (la barre des
+       flottes passe dessus), celles de ligne au bord gauche, juste après les boutons de vue. -->
   <svg class="grille" aria-hidden="true">
-    {#each grille.x as g (g.ecran)}
+    {#each grille.x as g (g.u)}
       <line x1={g.ecran} y1="0" x2={g.ecran} y2={hauteur} class:fort={g.fort} />
     {/each}
-    {#each grille.y as g (g.ecran)}
+    {#each grille.y as g (g.u)}
       <line x1="0" y1={g.ecran} x2={largeur} y2={g.ecran} class:fort={g.fort} />
     {/each}
   </svg>
   <div class="grille-noms" aria-hidden="true">
-    {#each grille.x as g (g.ecran)}
+    {#each grille.x as g (g.u)}
       {#if g.ecran > 64 && g.ecran < libre - 24}
-        <span class="col" class:fort={g.fort} style:transform="translate({g.ecran + 4}px, 60px)">{g.nom}</span>
+        <span class="col" class:fort={g.fort} style:transform="translate({g.ecran + 3}px, {hauteur - 24}px)">{g.nom}</span>
       {/if}
     {/each}
-    {#each grille.y as g (g.ecran)}
-      {#if g.ecran > 120 && g.ecran < hauteur - 40}
+    {#each grille.y as g (g.u)}
+      {#if g.ecran > 64 && g.ecran < hauteur - 48}
         <span class="lig" class:fort={g.fort} style:transform="translate(62px, {g.ecran + 4}px)">{g.nom}</span>
       {/if}
     {/each}
   </div>
 
+  <!-- D1191 : le calque des repères, qui glisse d'un bloc pendant qu'on fait glisser la carte. -->
+  <div class="calque-reperes" class:fige={glisse} class:loin={niveau === 0} style:transform="translate({decalage[0]}px, {decalage[1]}px)">
   <!-- Les zones de danger, animées, toujours sous les repères (D702, D704 à D722) ; le dessin de la maquette, à
        2 px par unité, suit le zoom. -->
   {#if dessins && coucheVisible('danger')}
     <div class="zones" aria-hidden="true">
       {#each zones as z (z.id)}
-        <div class="zone" style:transform="translate({z.x}px, {z.y}px) scale({(z.k * echelle) / 2})" use:immobile>{@html z.html}</div>
+        <div class="zone" style:transform="translate({z.x}px, {z.y}px) scale({(z.k * pose.echelle) / 2})" use:immobile>{@html z.html}</div>
       {/each}
     </div>
   {/if}
@@ -1878,14 +1911,15 @@
       onclick={() => choisir(l)}
     >
       <Repere couche={l.couche} {niveau} horde={l.id === 'horde'} cap={l.id === 'horde' ? capHorde : null} livraison={l.livraison} ligue={vue.etat.ligue ?? null} planete={l.essaim ?? planete} picto={pictoDe(l)} roche={rocheDe(l)} photo={l.photo ?? ''} couvee={l.couvee ?? 0} front={l.front} prise={l.prise ?? null} infra={l.infra ?? ''} abimee={l.abimee ?? false} />
-      {#if l.id === 'horde' || ['base', 'metropole', 'capitale', 'mission', 'interet'].includes(l.couche)}<span class="nom" class:contour={l.couche === 'base'} style:top={l.couche === 'base' ? `${Math.round(l.taille * (0.5 + STATION[niveau] * 0.43))}px` : null}>{l.nom}</span>{/if}
+      <!-- D1191 (Jonathan, 18/12) : le nom des infrastructures de l'État (mines, usines…), de tout près seulement (K42). -->
+      {#if (l.id === 'horde' || ['base', 'metropole', 'capitale', 'mission', 'interet'].includes(l.couche)) && !(l.infra && niveau < 2)}<span class="nom" class:contour={l.couche === 'base'} style:top={l.couche === 'base' ? `${Math.round(l.taille * (0.5 + STATION[niveau] * 0.43))}px` : null}>{l.nom}</span>{/if}
     </button>
     {/if}
   {/each}
 
   <!-- La flotte de la Capitale envoyée contre un camp dénoncé (D638) : visible de tous. -->
   {#each raidsEnRoute as raid (raid.camp)}
-    {@const place = ecran(raid.point)}
+    {@const place = ecranPose(raid.point)}
     <span class="raid" aria-label={t.raid} title={t.raid} style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, -50%)">
       <span class="nom-raid">{t.raid}</span>
     </span>
@@ -1895,15 +1929,15 @@
   {#if pillards.length > 0}
     <svg class="fils routes-pillards" aria-hidden="true">
       {#each pillards as p (p.id)}
-        {@const a = ecran(p.point)}
-        {@const b = ecran(p.menace?.point ?? p.pilleurTrain!.point)}
+        {@const a = ecranPose(p.point)}
+        {@const b = ecranPose(p.menace?.point ?? p.pilleurTrain!.point)}
         <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} />
         <circle cx={b[0]} cy={b[1]} r="5" />
       {/each}
     </svg>
   {/if}
   {#each pillards as p (p.id)}
-    {@const place = ecran(p.point)}
+    {@const place = ecranPose(p.point)}
     <button
       class="pillard"
       class:choisi={choisi === p.id}
@@ -1925,7 +1959,7 @@
     </svg>
   {/if}
   {#each hordesCarte as l (l.id)}
-    {@const place = ecran(l.point)}
+    {@const place = ecranPose(l.point)}
     <button
       class="horde-marche"
       class:air={l.horde!.aerienne}
@@ -1942,7 +1976,7 @@
 
   <!-- D991 : le Ver de l'Essaim d'où sort une horde au sol. -->
   {#each versCarte as v (v.id)}
-    {@const place = ecran(v.point)}
+    {@const place = ecranPose(v.point)}
     <span class="ver-essaim" aria-label={th.ver} title={th.ver} style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, -50%)">
       <svg width="22" height="22" viewBox="-12 -12 24 24" aria-hidden="true">
         <circle r="10" fill="#1a0d12" stroke="#c4475a" stroke-width="1.8" />
@@ -1956,7 +1990,7 @@
 
   <!-- Mes flottes parties raider une colonie de la planète visitée (D685). -->
   {#each mesRaids as r (r.numero)}
-    {@const place = ecran(r.point)}
+    {@const place = ecranPose(r.point)}
     <span class="raid" aria-label={r.nom} title={r.nom} style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, -50%)">
       <span class="nom-raid">{r.nom}</span>
     </span>
@@ -1967,19 +2001,19 @@
   {#each flottes as f (f.numero)}
     {@const r = rayonCartographe(jeu.catalogue!, vue, f.numero, instant)}
     {#if r}
-      {@const place = ecran(placeDe(f.flotte, instant))}
+      {@const place = ecranPose(placeDe(f.flotte, instant))}
       <span
         class="detection"
         class:travail={r.travail}
         aria-hidden="true"
-        style:width="{2 * r.rayon * echelle}px"
-        style:height="{2 * r.rayon * echelle * Math.SQRT1_2}px"
+        style:width="{2 * r.rayon * pose.echelle}px"
+        style:height="{2 * r.rayon * pose.echelle * Math.SQRT1_2}px"
         style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, -50%)"
       ></span>
     {/if}
   {/each}
   {#each flottes as f (f.numero)}
-    {@const place = ecran(placeDe(f.flotte, instant))}
+    {@const place = ecranPose(placeDe(f.flotte, instant))}
     {#if f.numero === 0}
       <!-- F1 en vol, animée avec la planche de Jonathan (D635) : elle tourne vers où elle va, son ombre
            suit en dessous, elle plane doucement. Un drone (D637) : il prend de la hauteur en route et se pose
@@ -2031,9 +2065,10 @@
   {/each}
 
   {#if fiche?.libre}
-    {@const place = ecran(fiche.point)}
+    {@const place = ecranPose(fiche.point)}
     <span class="cible" aria-hidden="true" style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, -50%)"></span>
   {/if}
+  </div>
 
   {#if presente === 'maree'}
     <p class="maree" class:haute={maree > 0.5}>{maree > 0.5 ? t.maree_haute : t.maree_calme}</p>
@@ -2722,6 +2757,26 @@
     overflow: clip;
     background: #040c18;
   }
+  /* D1191 : le calque des repères ; il laisse passer les clics vers la carte, sauf sur ce qui se clique. */
+  .calque-reperes {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    will-change: transform;
+  }
+  .calque-reperes > :is(.repere, .pillard, .horde-marche, .vol, .vehicule, .liste-pile) {
+    pointer-events: auto;
+  }
+  /* D1191 : les zones de danger coûtaient 5 ms par image, même carte immobile (neige : 140 flocons par zone, pluie : 240
+     gouttes), redessinées avec leurs filtres. Pendant qu'on fait glisser la carte, elles s'arrêtent le temps du geste ;
+     en K, où une zone fait 35 px et une particule moins d'un pixel, les particules s'arrêtent (la zone reste animée). */
+  .calque-reperes.fige :global(.zone *) {
+    animation-play-state: paused !important;
+  }
+  .calque-reperes.loin
+    :global(.zone :is([style*='zFlocon'], [style*='zGoutte'], [style*='zFile'], [style*='zFlick'], [style*='zSpark'])) {
+    animation-play-state: paused !important;
+  }
   canvas {
     position: absolute;
     inset: 0;
@@ -2850,7 +2905,8 @@
   .zones {
     position: absolute;
     inset: 0;
-    overflow: hidden;
+    /* D1191 : les zones posées d'avance autour de l'écran ; la carte (.planete) coupe ce qui dépasse. */
+    overflow: visible;
     pointer-events: none;
   }
   .zone {

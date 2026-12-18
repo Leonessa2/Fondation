@@ -276,6 +276,7 @@
     "ouverture": "Ouverture de la base…",
     "panne_titre": "Base injoignable",
     "panne_texte": "Ta base n’a pas pu s’ouvrir. Vérifie ta connexion, puis réessaie.",
+    "reserve_admin": "Cette page est réservée à l’administration du jeu.",
     "perdue_k": "Colonisation totale",
     "perdue_titre": "La planète est perdue",
     "perdue_texte": "L’Essaim a pris tous les bastions et toutes les structures d’État de {planete}. Plus rien ne le retient : la partie est perdue pour ses colons.",
@@ -1099,6 +1100,9 @@
         "encore_pour": "≈ {tx} TX pour {nom}"
       },
       "annuaire": {
+        "favorite": "Ta favorite",
+        "rendre_favorite": "En faire ta favorite",
+        "favorite_aide": "La Métropole favorite s’ouvre d’un simple clic sur MÉTRO, dans la colonne de gauche.",
         "port": "Port des cargos · NIV {n}",
         "port_val": "frais de port −{pct} %",
         "remparts": "Remparts · NIV {n}",
@@ -3023,16 +3027,16 @@
           {
             "code": "E14M2",
             "voix": "ia",
-            "texte": "Laisse ta souris deux secondes sur MÉTRO, à gauche, sans cliquer : les trois Métropoles s’affichent.",
+            "texte": "Clique sur MÉTRO, à gauche. Sous le nom de la ville, les autres Métropoles connues sont listées : ouvre Port-Sélène.",
             "attend": "villes",
-            "tel": "Touche la flèche, à côté de MÉTRO, en haut de l’écran : les trois Métropoles s’affichent."
+            "tel": "Touche MÉTRO, en haut de l’écran. Sous le nom de la ville, les autres Métropoles connues sont listées : ouvre Port-Sélène."
           },
           {
             "code": "E14M3",
             "voix": "ia",
-            "texte": "Chaque Métropole a un petit cœur, en haut à droite de sa case : il choisit celle qui s’ouvre d’un simple clic sur MÉTRO. Clique sur le cœur de Port-Sélène.",
+            "texte": "Chaque Métropole a un bouton « En faire ta favorite », sous son nom : il choisit celle qui s’ouvre d’un simple clic sur MÉTRO. Clique sur celui de Port-Sélène.",
             "attend": "favori",
-            "tel": "Chaque Métropole a un petit cœur, en haut à droite de sa case : il choisit celle qui s’ouvre quand tu touches MÉTRO. Touche le cœur de Port-Sélène."
+            "tel": "Chaque Métropole a un bouton « En faire ta favorite », sous son nom : il choisit celle qui s’ouvre quand tu touches MÉTRO. Touche celui de Port-Sélène."
           },
           {
             "code": "E14M4",
@@ -3140,13 +3144,35 @@
           {
             "code": "E18M3C",
             "voix": "ia",
-            "texte": "Prends le prêt de départ. Il se rembourse tout seul : une part de chaque vente de minerai y passe.",
+            "texte": "Prends le prêt de départ : {pret} TX, tout de suite.",
             "attend": "pret_depart"
+          },
+          {
+            "code": "E18M3D",
+            "voix": "ia",
+            "texte": "Il se rembourse tout seul : {part} % de chaque vente de minerai part chez Floresance, jusqu’à ce que le prêt et ses intérêts ({taux} %) soient payés. Il faut l’avoir soldé en {jours} jours : après, le reste dû prend {penalite} % de plus, et toute la vente y passe."
+          },
+          {
+            "code": "E18M3E",
+            "voix": "ia",
+            "texte": "Utilisons cet argent : la Capitale ne va pas nous offrir son courant éternellement. Entre à la Régie des réseaux.",
+            "attend": "service:reseaux"
+          },
+          {
+            "code": "E18M3F",
+            "voix": "ia",
+            "texte": "Abonne-toi à l’électricité, à l’eau et au gaz. Chaque abonnement dure une semaine ; tu paies sa création et l’avance du premier jour.",
+            "attend": "abonnements"
+          },
+          {
+            "code": "E18M3G",
+            "voix": "ia",
+            "texte": "Voilà : la base a ses réseaux. Une facture par jour, prise sur l’avance ; ce qu’on n’a pas consommé revient. Pense à renouveler chaque semaine, ici même."
           },
           {
             "code": "E18M4",
             "voix": "ia",
-            "texte": "Voilà de la marge. Maintenant, entre chez Preum’s.",
+            "texte": "Maintenant, entre chez Preum’s, c’est là qu’on trouve les missions.",
             "attend": "service:preums"
           },
           {
@@ -3641,7 +3667,7 @@
           {
             "code": "E42M0",
             "voix": "ia",
-            "texte": "La Capitale nous garde dans son programme d’aide aux nouveaux colons : électricité et eau offertes, jusqu’au palier que vote le Parlement. Ce jour-là, on sera prévenus : la Centrale devra tenir seule… ou il faudra t’abonner à ses réseaux, à la Régie de la Capitale."
+            "texte": "N’oublie pas les abonnements de la Régie : chaque semaine, renouvelle l’électricité, l’eau et le gaz. Sans eux, la Centrale devra tenir seule."
           },
           {
             "code": "E42M1",

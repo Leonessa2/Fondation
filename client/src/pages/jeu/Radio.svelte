@@ -10,7 +10,7 @@
   import type { TchatPlanete } from '../../types/TchatPlanete';
   import Lien from '../../lib/Lien.svelte';
   import { de, nombre, poids, rebours, remplir } from '../../lib/format';
-  import { CHEMIN_HISTORIQUE, cheminVue } from '../../lib/ecrans';
+  import { cheminVue } from '../../lib/ecrans';
   import { nomStructure } from '../../lib/villes';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
@@ -199,14 +199,15 @@
         <Icone trace={ui.etroit ? SIGNES.croix : SIGNES.gauche} taille={18} />
       </button>
     </header>
-    <p class="frequence">{citoyen ? remplir(t.frequence_planete, { planete: nomPlanete }) : t.frequence}</p>
+    <!-- D1191 (Jonathan, 18/12) : plus de ligne « Fréquence de … · tchats et infos » ni de lien vers l'historique en jeu libre :
+         de la place gagnée (l'historique reste dans le Dossier). -->
+    {#if !citoyen}<p class="frequence">{t.frequence}</p>{/if}
     {#if citoyen}
       <div class="filtres">
         {#each ONGLETS as o (o)}
           <button class:choisi={onglet === o} aria-pressed={onglet === o} onclick={() => (onglet = o)}>{nomsOnglets[o]}</button>
         {/each}
       </div>
-      <Lien vers={CHEMIN_HISTORIQUE} classe="historique">{t.historique} ›</Lien>
     {/if}
 
     <ol class="messages">

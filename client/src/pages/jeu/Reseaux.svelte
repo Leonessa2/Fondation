@@ -15,6 +15,7 @@
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import { echeance } from './institutions';
+  import { ABONNEMENTS_TUTO, attente } from '../../lib/visio.svelte';
 
   let { vue }: { vue: VueBase } = $props();
 
@@ -93,6 +94,7 @@
         {:else}
           <button
             class="btn plein"
+            class:clignote={attente() === 'abonnements' && !branche && ABONNEMENTS_TUTO.includes(r.id)}
             disabled={jeu.occupe}
             onclick={() => void agir({ type: 'abonner_reseau', reseau: r.id }, branche ? t.prolonge : t.abonne)}
           >

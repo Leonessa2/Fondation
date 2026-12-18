@@ -220,10 +220,9 @@ export async function agir(action: Action, succes?: string): Promise<boolean> {
   if (jeu.occupe) return false;
   // Pendant la prise en main, on n'agit pas en avance : l'IA doit d'abord avoir fini de parler (D538).
   const debut = (jeu.vue?.etat.tutoriel ?? TUTO.LIBRE) < TUTO.LIBRE;
-  const libre =
-    action.type === 'visiter' ||
-    action.type === 'passer_tutoriel' ||
-    (action.type === 'choisir_metropole' && attente() === 'favori');
+  // D1191 : quand l'IA attend un geste (prêt de départ, favori, abonnements…), elle a fini de parler : le geste passe,
+  // et le serveur vérifie qu'il est permis à cette étape.
+  const libre = action.type === 'visiter' || action.type === 'passer_tutoriel' || attente() !== null;
   if (debut && visio.file.length > 1 && !libre) {
     afficher({ genre: 'erreur', texte: textes.jeu.tutoriel.lire_avant });
     return false;

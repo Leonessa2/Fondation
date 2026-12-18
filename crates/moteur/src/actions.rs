@@ -1582,6 +1582,8 @@ fn permise(d: &Donnees, etat: &EtatBase, action: &Action) -> bool {
         Action::ViderForeuse => etape == TUTO_VIDER_FOREUSE,
         // D985 : le prêt de départ se prend chez Floresance, à l'étape des annonces (la Capitale).
         Action::EmprunterDepart => etape >= TUTO_OUVRIR_ANNONCES,
+        // D1191 : puis, avec ce prêt, les abonnements à l'électricité, à l'eau et au gaz de la Capitale (la Régie).
+        Action::AbonnerReseau { .. } => etape >= TUTO_OUVRIR_ANNONCES,
         Action::RetirerRobot { .. } => etape == TUTO_RETIRER_ROBOTS,
         Action::AffecterMaintenance { .. } => etape == TUTO_AFFECTER_MAINTENANCE,
         Action::RetirerMaintenance => etape == TUTO_REPRENDRE_ROBOTS,
@@ -4770,6 +4772,13 @@ pub fn prise_en_main_jouee(planete: &str, debut: i64) -> Result<(EtatBase, i64),
         // D985 : l'IA fait prendre le prêt de départ chez Floresance, à l'étape des annonces.
         if etat.tutoriel >= TUTO_OUVRIR_ANNONCES && !etat.pret_depart {
             jouer(&mut etat, &Action::EmprunterDepart, maintenant)?;
+            // D1191 : puis les trois abonnements de la Régie.
+            for reseau in crate::reseaux::ABONNEMENTS_TUTO {
+                let action = Action::AbonnerReseau {
+                    reseau: reseau.to_string(),
+                };
+                let _ = jouer(&mut etat, &action, maintenant);
+            }
         }
         let avant = etat.tutoriel;
         let geste = geste_attendu(d, &etat);
