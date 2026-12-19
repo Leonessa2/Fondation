@@ -13,6 +13,7 @@
 mod joueur;
 mod mesure;
 mod profils;
+mod raids;
 mod rapport;
 mod regles;
 mod vagues;
@@ -90,43 +91,74 @@ fn main() {
     };
     let profils: Profils =
         toml::from_str(&profils).unwrap_or_else(|e| arreter(&format!("profils : {e}")));
-    let mut donnees = donnees_de(&o.planete).clone();
-    for regle in &o.regles {
-        regles::appliquer(&mut donnees, regle).unwrap_or_else(|e| arreter(&format!("--regle {e}")));
+    // D1319 : chaque planète des joueurs, avec les mêmes --regle.
+    let mut planetes: std::collections::BTreeMap<String, moteur::donnees::Donnees> =
+        Default::default();
+    let mut noms = vec![o.planete.clone()];
+    noms.extend(profils.joueur.iter().filter_map(|p| p.planete.clone()));
+    for nom in noms {
+        if planetes.contains_key(&nom) {
+            continue;
+        }
+        if !moteur::donnees::PLANETES_OUVERTES.contains(&nom.as_str()) {
+            arreter(&format!("planète inconnue : {nom}"));
+        }
+        let mut donnees = donnees_de(&nom).clone();
+        for regle in &o.regles {
+            regles::appliquer(&mut donnees, regle)
+                .unwrap_or_else(|e| arreter(&format!("--regle {e}")));
+        }
+        planetes.insert(nom, donnees);
     }
-    let d = &donnees;
+    let d = &planetes[&o.planete];
     if o.vagues {
         vagues::tableau(d);
         return;
     }
     let fin = DEBUT + i64::from(o.jours) * JOUR;
 
-    let mut joueurs: Vec<(Joueur, moteur::etat::EtatBase, Suivi)> = Vec::new();
+    let mut joueurs: Vec<raids::Colon> = Vec::new();
     for (rang, profil) in profils.joueur.iter().enumerate() {
         // Chaque joueur arrive au début, et passe la prise en main (on ne simule que le jeu libre).
         // La prise en main jouée en entier, comme un joueur pressé (quelques minutes), puis le jeu libre.
-        let (mut etat, fin_tuto) = prise_en_main_jouee(&o.planete, DEBUT)
+        let planete = profil.planete.clone().unwrap_or_else(|| o.planete.clone());
+        let (mut etat, fin_tuto) = prise_en_main_jouee(&planete, DEBUT)
             .unwrap_or_else(|r| arreter(&format!("prise en main : {r:?}")));
-        jouer_avec(d, &mut etat, &Action::PasserTutoriel, fin_tuto)
-            .unwrap_or_else(|r| arreter(&format!("prise en main : {r:?}")));
+        jouer_avec(
+            &planetes[&planete],
+            &mut etat,
+            &Action::PasserTutoriel,
+            fin_tuto,
+        )
+        .unwrap_or_else(|r| arreter(&format!("prise en main : {r:?}")));
         let joueur = Joueur::nouveau(profil.clone(), rang as u64);
         let suivi = Suivi::nouveau();
-        joueurs.push((joueur, etat, suivi));
+        joueurs.push((joueur, etat, suivi, planete));
     }
 
-    for (joueur, etat, suivi) in &mut joueurs {
-        let mut minuit = DEBUT;
-        let mut libre = DEBUT;
-        for t in joueur.connexions(DEBUT, fin) {
+    // D1319 : les connexions de tous les joueurs dans l'ordre du temps (les raids lient deux bases).
+    let mut agenda: Vec<(i64, usize)> = Vec::new();
+    for (i, (joueur, _, _, _)) in joueurs.iter_mut().enumerate() {
+        agenda.extend(joueur.connexions(DEBUT, fin).into_iter().map(|t| (t, i)));
+    }
+    agenda.sort_unstable();
+    let mut minuits = vec![DEBUT; joueurs.len()];
+    let mut libres = vec![DEBUT; joueurs.len()];
+    let mut securisee = vec![i64::MIN; joueurs.len()];
+    for (t, i) in agenda {
+        {
+            let d = &planetes[&joueurs[i].3];
+            let (joueur, etat, suivi, _) = &mut joueurs[i];
+            let (minuit, libre) = (&mut minuits[i], &mut libres[i]);
             // Encore en sortie de la connexion d'avant.
-            if t <= libre {
+            if t <= *libre {
                 continue;
             }
             // Les mesures de minuit tombées avant cette connexion.
-            while minuit <= t {
-                avancer_avec(d, etat, minuit);
-                suivi.mesurer(d, etat, minuit, DEBUT, false);
-                minuit += JOUR;
+            while *minuit <= t {
+                avancer_avec(d, etat, *minuit);
+                suivi.mesurer(d, etat, *minuit, DEBUT, false);
+                *minuit += JOUR;
             }
             avancer_avec(d, etat, t);
             // D929 : l'Excavation déjà pleine à l'arrivée du joueur (D887) : elle ne fore plus depuis un moment.
@@ -144,11 +176,18 @@ fn main() {
                 .iter()
                 .any(|l| l.chaudieres_a_sec > 0 && l.vapeur_th <= 0.0);
             suivi.centrale_a_sec += u32::from(a_sec);
-            libre = joueur.jouer(d, etat, t, suivi);
+            *libre = joueur.jouer(d, etat, t, suivi);
             // D1180 : comme le serveur à chaque action, la dernière action du colon (7 jours sans rien : abandonnée).
-            etat.vu_le = libre;
-            suivi.mesurer(d, etat, libre, DEBUT, true);
+            etat.vu_le = *libre;
+            suivi.mesurer(d, etat, *libre, DEBUT, true);
         }
+        // D1319 : en fin de connexion, le pillard part raider une autre planète ; sa flotte est prise le temps du saut.
+        let retour = raids::raider(&planetes, &mut joueurs, i, libres[i], &mut securisee);
+        libres[i] = libres[i].max(retour.min(libres[i] + 2 * JOUR));
+    }
+    for (i, (joueur, etat, suivi, planete)) in joueurs.iter_mut().enumerate() {
+        let d = &planetes[planete.as_str()];
+        let mut minuit = minuits[i];
         while minuit <= fin {
             avancer_avec(d, etat, minuit);
             suivi.mesurer(d, etat, minuit, DEBUT, false);
@@ -201,7 +240,7 @@ fn main() {
     std::fs::create_dir_all(&o.sortie)
         .unwrap_or_else(|e| arreter(&format!("{}: {e}", o.sortie.display())));
     let suivis: Vec<(&Joueur, &moteur::etat::EtatBase, &Suivi)> =
-        joueurs.iter().map(|(j, e, s)| (j, e, s)).collect();
+        joueurs.iter().map(|(j, e, s, _)| (j, e, s)).collect();
     let json = rapport::donnees(d, &suivis, o.jours, &o.planete, &o.regles);
     let chemin_json = o.sortie.join("simulation.json");
     let chemin_html = o.sortie.join("simulation.html");

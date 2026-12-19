@@ -34,6 +34,12 @@ pub struct Profil {
     /// Après une vague perdue, remplace une vieille tourelle par une tourelle T-Magique (ex-UV) de génération I (800 TX).
     #[serde(default)]
     pub defense: bool,
+    /// D1319 : sa planète (sinon celle de --planete).
+    #[serde(default)]
+    pub planete: Option<String>,
+    /// D1319 : Major, il raide les colons des autres planètes (src/raids.rs).
+    #[serde(default)]
+    pub pillard: bool,
 }
 
 fn un() -> u32 {

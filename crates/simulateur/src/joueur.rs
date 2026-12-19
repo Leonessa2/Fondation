@@ -48,6 +48,14 @@ pub struct Joueur {
     pris: std::collections::BTreeSet<String>,
     pub evenements: u32,
     pub camps: u32,
+    /// D1319 : les raids entre planètes (src/raids.rs) : menés, minerai pillé, flottes perdues ; subis, perdu, tombée.
+    pub dernier_raid: i64,
+    pub raids: u32,
+    pub pille_kg: f64,
+    pub flottes_perdues: u32,
+    pub subis: u32,
+    pub perdu_kg: f64,
+    pub tombee: u32,
 }
 
 impl Joueur {
@@ -64,6 +72,13 @@ impl Joueur {
             pris: std::collections::BTreeSet::new(),
             evenements: 0,
             camps: 0,
+            dernier_raid: i64::MIN / 2,
+            raids: 0,
+            pille_kg: 0.0,
+            flottes_perdues: 0,
+            subis: 0,
+            perdu_kg: 0.0,
+            tombee: 0,
         }
     }
 

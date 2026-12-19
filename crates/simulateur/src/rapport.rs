@@ -146,6 +146,10 @@ pub fn donnees(
                 j.trouvailles,
                 j.evenements,
                 j.camps,
+                j.raids,
+                j.pille_kg.round(),
+                j.subis,
+                j.perdu_kg.round(),
                 j.butin.get("plaque").copied().unwrap_or(0.0).round(),
                 m.map_or(0.0, |m| m.etat_pct.round()),
             ])
@@ -248,7 +252,7 @@ pub fn donnees(
         "graphes": graphes,
         "constats": constats,
         "fin": {
-            "entetes": ["Joueur", "Connexions", "Niveau base", "Bât. le plus haut", "Points", "TX", "Ventes / jour (7 derniers)", "Roches / h", "Robots", "Trouvailles", "Événements", "Camps de bandits", "Plaques trouvées", "État %"],
+            "entetes": ["Joueur", "Connexions", "Niveau base", "Bât. le plus haut", "Points", "TX", "Ventes / jour (7 derniers)", "Roches / h", "Robots", "Trouvailles", "Événements", "Camps de bandits", "Raids menés", "Pillé (kg)", "Raids subis", "Perdu (kg)", "Plaques trouvées", "État %"],
             "lignes": fin_lignes,
         },
         "jalons": { "entetes": jalons_entetes, "lignes": jalons_lignes },

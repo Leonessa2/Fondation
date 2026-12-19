@@ -10,6 +10,7 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 - **Q-K309 · Les premiers niveaux (D1313).** 20 % puis 50 % du prix, lingot au niveau 3 ; joueur du soir encore lent ; plus de TX à la sortie de la prise en main ?
 - **Q-K310 · Butin des camps de bandits (D1318).** ~900 kg au niveau du joueur, un Buggy n'en porte pas la moitié : plus petit, ramasser ce qui tient, ou un cargo obligatoire ?
 - **Q-K311 · Poste de combat (D1318).** Vendu par AstroCasse mais prohibé et saisi à l'inspection : le retirer de la vente, ou ne plus le saisir ?
+- **Q-K312 · Raids hors de portée (D1319).** Un Buggy armé perd à chaque raid ; il en faut ~16 pour piller (seuil 25 %) : seuil plus haut, défenses plus faibles, ou tel quel ?
 - **Q-K301 · Portée de vue et rayon des hordes (D1300).** Vue de 5 km à 50 % sans radar ? La zone d’une horde doit-elle compter dans le jeu ?
 - **Q-K299 · Gestion des bastions (D1198).** Automatique après 48 h sans geste : ça te va ? D’autres gestes ?
 - **Q-K297 · Entrepôt et Cuve (D1197).** Deux onglets séparés, ou une Cuve bâtiment à part ?

@@ -9,6 +9,8 @@
 # - explore      : sort le Buggy avec Savanah à chaque connexion où il est reposé (points d'intérêt : plaques…).
 # - defense      : après une vague perdue, achète une tourelle T-Magique (ex-UV) de génération I (800 TX) à la place d'une vieille.
 # - exploration_min : durée d'une sortie, en minutes réelles (le joueur reste connecté).
+# - planete     : sa planète (sinon celle de --planete).
+# - pillard     : Major, il raide les colons des autres planètes (D1319).
 
 [[joueur]]
 nom = "Acharné"
@@ -76,3 +78,15 @@ ecart_min = 30
 confort = false
 explore = false
 defense = true
+
+# D1319 : un pillard d'une autre planète, qui raide les colons de Teide une fois Major (src/raids.rs).
+[[joueur]]
+nom = "Pillard (Aliare)"
+description = "matin, midi et soir, sur Aliare ; Major, il raide la base la plus riche d'une autre planète"
+planete = "aliare"
+heures = [7.5, 12.5, 20]
+ecart_min = 30
+confort = false
+explore = true
+defense = true
+pillard = true
