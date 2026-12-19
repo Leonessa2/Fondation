@@ -64,7 +64,7 @@ export function cause(fin: number, duree: number): Cause | null {
     .filter((i) => i.startTime <= fin && i.startTime + i.duration >= fin - duree)
     .sort((a, b) => b.duration - a.duration)[0];
   // Le fil du jeu n'a pas eu d'image lente à ce moment, ou bien plus courte que l'attente : il n'est pas en cause.
-  if (proche === undefined || proche.duration < duree * 0.5) return { horsFil: true, script: 0, rendu: 0, style: 0, ou: '', detail: partsEntre(fin - duree, fin) };
+  if (proche === undefined || proche.duration < duree * 0.5) return { horsFil: true, script: 0, rendu: 0, style: 0, ou: '', detail: avecEnvois(partsEntre(fin - duree, fin), fin - duree, fin) };
   const script = proche.scripts.reduce((s, x) => s + x.duration, 0);
   const finImage = proche.startTime + proche.duration;
   const style = proche.styleAndLayoutStart > 0 ? finImage - proche.styleAndLayoutStart : 0;
@@ -72,7 +72,7 @@ export function cause(fin: number, duree: number): Cause | null {
   const long = [...proche.scripts].sort((a, b) => b.duration - a.duration)[0];
   const fichier = long?.sourceURL ? (long.sourceURL.split('/').pop() ?? '').split('?')[0] : '';
   const ou = long ? [fichier, long.sourceFunctionName || long.invoker || ''].filter(Boolean).join(' · ') : '';
-  return { horsFil: false, script: Math.round(script), rendu: Math.round(rendu), style: Math.round(style), ou, detail: partsEntre(proche.startTime, finImage) };
+  return { horsFil: false, script: Math.round(script), rendu: Math.round(rendu), style: Math.round(style), ou, detail: avecEnvois(partsEntre(proche.startTime, finImage), fin - duree, fin) };
 }
 
 // D1314 : les chronomètres du compteur [F3]. Seulement quand le compteur est ouvert : on note combien de temps prennent
@@ -109,4 +109,12 @@ export function partsEntre(debut: number, fin: number): [string, number, number]
     somme.set(p.nom, [s[0] + p.d, s[1] + 1]);
   }
   return [...somme.entries()].map(([n, [d, k]]): [string, number, number] => [n, Math.round(d), k]).sort((a, b) => b[1] - a[1]);
+}
+
+/** D1317 : les textures envoyées juste avant la pire image (la carte graphique les traite après coup : leur coût retarde
+ *  l'image suivante, sans compter dans le script). */
+function avecEnvois(detail: [string, number, number][], debut: number, fin: number): [string, number, number][] {
+  const avant = partsEntre(debut - 150, fin).find(([n]) => n === 'envoi de texture');
+  if (avant === undefined || detail.some(([n]) => n === 'envoi de texture')) return detail;
+  return [...detail, ['envoi de texture juste avant', avant[1], avant[2]]];
 }

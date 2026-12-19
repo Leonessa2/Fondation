@@ -71,6 +71,8 @@ export class TerrainGL {
   private aEnvoyer: ImageBitmap[] = [];
   private envoiPrevu = 0;
   private dernierMouvement = 0;
+  private dernierEnvoiMouvement = 0;
+  private relance = 0;
   private signature = '';
   private arreterEcoute: () => void;
   /** Pour le compteur [F3] : envois à la carte graphique (pendant un mouvement / d'avance), depuis le début. */
@@ -181,8 +183,19 @@ export class TerrainGL {
     if (w === 0 || h === 0) return false;
     const octets = Math.round(w * h * 4 * 1.34);
     if (this.envoisCetteImage > 0 && octets > this.envoiRestant) return false;
+    // D1317 : pendant un mouvement, la carte graphique ne reçoit presque rien (un envoi la retardait de 50 à 150 ms) : au
+    // plus un envoi par demi-seconde, en secours ; la tuile manquante est remplacée par sa version moins fine, et arrive
+    // dès que la carte s'arrête. Rien sur la carte graphique encore (ouverture) : on envoie.
+    const bouge = this.enMouvement();
+    if (bouge && this.octets > 0 && performance.now() - this.dernierEnvoiMouvement < 500) {
+      this.relancerApres(300);
+      return false;
+    }
     if (!this.envoyer(source, w, h)) return false;
-    if (this.enMouvement()) this.envoisEnMouvement += 1;
+    if (bouge) {
+      this.envoisEnMouvement += 1;
+      this.dernierEnvoiMouvement = performance.now();
+    }
     this.envoiRestant -= octets;
     this.envoisCetteImage += 1;
     return true;
@@ -205,6 +218,16 @@ export class TerrainGL {
     }, delai);
   }
 
+  /** Demande à la carte de se redessiner (une tuile refusée en mouvement, ou arrivée d'avance). Le rappel de perte du
+   *  contexte sert aussi à ça : appelé avec l'état actuel, il ne change rien d'autre que redessiner. */
+  private relancerApres(delai: number): void {
+    if (this.relance !== 0) return;
+    this.relance = window.setTimeout(() => {
+      this.relance = 0;
+      if (!this.perdu) this.surPerte(false);
+    }, delai);
+  }
+
   /** Un envoi d'avance, si la carte est immobile ; sinon plus tard. */
   private envoyerDAvance(): void {
     if (this.perdu) return;
@@ -213,7 +236,17 @@ export class TerrainGL {
       const image = this.aEnvoyer.shift()!;
       // Déjà envoyée, ou libérée entre-temps par la réserve des images fusionnées (largeur 0).
       if (this.textures.has(image) || image.width === 0) continue;
-      if (this.envoyer(image, image.width, image.height)) this.envoisDAvance += 1;
+      // D1317 : un envoi d'avance ne chasse jamais une texture : il garde un dixième de la réserve libre, sinon il attend.
+      const octets = Math.round(image.width * image.height * 4 * 1.34);
+      if (this.octets + octets > REGLAGES[this.qualite].reserveMo * 1024 * 1024 * 0.9) {
+        this.aEnvoyer.unshift(image);
+        return this.prevoirEnvoi(1000);
+      }
+      if (this.envoyer(image, image.width, image.height)) {
+        this.envoisDAvance += 1;
+        // La tuile attendait peut-être à l'écran (remplacée par sa version moins fine) : la carte se redessine.
+        this.relancerApres(0);
+      }
       break;
     }
     this.prevoirEnvoi(16);
@@ -320,6 +353,7 @@ export class TerrainGL {
   detruire(): void {
     this.arreterEcoute();
     clearTimeout(this.envoiPrevu);
+    clearTimeout(this.relance);
     if ('cancelIdleCallback' in window) cancelIdleCallback(this.envoiPrevu);
     this.aEnvoyer = [];
     this.toile.removeEventListener('webglcontextlost', this.perte);
