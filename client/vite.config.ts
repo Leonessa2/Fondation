@@ -10,6 +10,6 @@ export default defineConfig({
   },
   server: {
     // En développement, l'API est le serveur Rust lancé à côté.
-    proxy: { '/api': 'http://localhost:8080' },
+    proxy: { '/api': { target: 'http://localhost:8080', ws: true }, '/cartes': 'http://localhost:8080' },
   },
 });

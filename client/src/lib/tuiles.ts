@@ -81,9 +81,10 @@ function dossierPlanete(planete: string): string {
   return sous ? `${racine}/${planete}/${sous}` : `${racine}/${planete}`;
 }
 
-/** Les images gardées : une tuile décodée pèse environ 7 Mo, un fond 25 Mo. Les plus anciennes partent d'abord. */
-const MAX_TUILES = 96;
-const MAX_FONDS = 12;
+/** Les images gardées : une tuile décodée pèse environ 7 Mo, un fond 25 Mo. Les plus anciennes partent d'abord.
+ *  D1308 : elles ne servent plus qu'à composer les images fusionnées (plus bas), d'où des réserves plus petites. */
+const MAX_TUILES = 64;
+const MAX_FONDS = 8;
 const tuiles = new Map<string, HTMLImageElement>();
 const fonds = new Map<string, HTMLImageElement>();
 let surArrivee: () => void = () => {};
@@ -128,4 +129,61 @@ export function imageCarte(adresse: string): HTMLImageElement | null {
   }
   gardees.set(adresse, im);
   return decodees.has(im) && im.naturalWidth > 0 ? im : null;
+}
+
+// D1308 (fluidité de la carte) : les quatre calques d'un morceau de carte (sol, forêt, mucus, eau) sont fusionnés une
+// fois pour toutes dans une seule toile. La carte dessine alors une image par morceau au lieu de quatre, et la carte
+// graphique garde quatre fois moins de textures. Une toile par adresse de calques (saison et marée comprises).
+const MAX_COMPOSEES_TUILES = 40;
+const MAX_COMPOSEES_FONDS = 4;
+/** Au plus tant de fusions par image dessinée, pour ne pas figer la carte en entrant dans une zone nouvelle. */
+const FUSIONS_PAR_IMAGE = 1;
+const composees = new Map<string, HTMLCanvasElement>();
+const composeesFonds = new Map<string, HTMLCanvasElement>();
+let fusionsRestantes = FUSIONS_PAR_IMAGE;
+let relance = 0;
+
+/** À appeler au début de chaque dessin de la carte : rend le droit de fusionner. */
+export function nouveauDessin(): void {
+  fusionsRestantes = FUSIONS_PAR_IMAGE;
+}
+
+/** L'image fusionnée de ces calques (dans l'ordre, null = calque vide à cet endroit), ou null si elle n'est pas encore
+ *  prête : ses calques sont alors demandés, ou la fusion attend l'image suivante. */
+export function imageFusionnee(adresses: (string | null)[]): HTMLCanvasElement | null {
+  const presentes = adresses.filter((a): a is string => a !== null);
+  if (presentes.length === 0) return null;
+  const cle = presentes.join('|');
+  const fond = presentes[0].includes('/fond/');
+  const gardees = fond ? composeesFonds : composees;
+  const deja = gardees.get(cle);
+  if (deja !== undefined) {
+    gardees.delete(cle);
+    gardees.set(cle, deja);
+    return deja;
+  }
+  const images = presentes.map((a) => imageCarte(a));
+  if (images.some((im) => im === null)) return null;
+  if (fusionsRestantes <= 0) {
+    // Les fusions de trop attendent l'image suivante.
+    if (relance === 0) relance = requestAnimationFrame(() => ((relance = 0), surArrivee()));
+    return null;
+  }
+  fusionsRestantes -= 1;
+  const premiere = images[0]!;
+  const toile = document.createElement('canvas');
+  toile.width = premiere.naturalWidth;
+  toile.height = premiere.naturalHeight;
+  const ctx = toile.getContext('2d');
+  if (ctx === null) return null;
+  for (const im of images) ctx.drawImage(im!, 0, 0, toile.width, toile.height);
+  const max = fond ? MAX_COMPOSEES_FONDS : MAX_COMPOSEES_TUILES;
+  while (gardees.size >= max) {
+    const [ancienne, vieille] = gardees.entries().next().value as [string, HTMLCanvasElement];
+    vieille.width = 0;
+    vieille.height = 0;
+    gardees.delete(ancienne);
+  }
+  gardees.set(cle, toile);
+  return toile;
 }

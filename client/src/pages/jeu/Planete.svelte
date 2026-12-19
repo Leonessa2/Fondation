@@ -63,7 +63,8 @@
     chargerManifeste,
     etatEau,
     GRILLES,
-    imageCarte,
+    imageFusionnee,
+    nouveauDessin,
     quandUneImageArrive,
     resolutionPour,
     type Calque,
@@ -211,7 +212,7 @@
         de: nomStructure(tv.de),
         vers: nomStructure(tv.vers),
         objets: tv.objets.length ? tv.objets.map((o) => nomObjet(o)).join(', ') : tp.a_vide,
-        temps: dureeJeuReel(Math.max(0, tv.arrivee - instant)),
+        temps: dureeJeuReel(Math.max(0, tv.arrivee - lent)),
       });
     }
     // D960 : un convoi de colis (une flotte) : ses véhicules armés, sa gare.
@@ -220,7 +221,7 @@
         vers: nomStructure(tv.vers),
         poids: poids(tv.poids_kg),
         n: tv.tourelles,
-        temps: dureeJeuReel(Math.max(0, tv.arrivee - instant)),
+        temps: dureeJeuReel(Math.max(0, tv.arrivee - lent)),
       });
     }
     return remplir(tp.texte, {
@@ -228,7 +229,7 @@
       vers: nomStructure(tv.vers),
       poids: poids(tv.poids_kg),
       n: tv.tourelles,
-      temps: dureeJeuReel(Math.max(0, tv.arrivee - instant)),
+      temps: dureeJeuReel(Math.max(0, tv.arrivee - lent)),
     });
   }
   async function pillerTrain(numero: number, tv: TrainVu): Promise<void> {
@@ -522,7 +523,7 @@
           colonie: c,
         })),
         ...trainsVus
-          .filter((tv) => tv.arrivee > instant)
+          .filter((tv) => tv.arrivee > lent)
           .map((tv) => ({
             id: `train${tv.course}`,
             couche: 'colon' as const,
@@ -531,7 +532,7 @@
               : tv.course.startsWith('convoi:')
                 ? remplir(tp.nom_convoi, { colon: tv.logistic })
                 : remplir(tp.nom, { logistic: tv.logistic }),
-            point: placeTrain(tv, instant),
+            point: placeTrain(tv, lent),
             texte: texteTrain(tv),
             trainVu: tv,
           })),
@@ -689,7 +690,7 @@
     }
     // Le ver sorti du sable, qui fonce sur une flotte au sol (D820).
     for (const v of versSurgis) {
-      const g: Danger = { id: `ver-${v.id}`, sorte: 'vers', point: v.point, debut: instant, fin: instant };
+      const g: Danger = { id: `ver-${v.id}`, sorte: 'vers', point: v.point, debut: lent, fin: lent };
       liste.push({ id: `ver-${v.id}`, couche: 'danger', nom: textes.jeu.vers.nom, point: v.point, texte: textes.jeu.vers.texte, danger: g });
     }
     if (mission !== null && !chargee) {
@@ -702,8 +703,8 @@
       });
     }
     // D1165 (D1164) : les trains d'État qui passent dans le champ de détection de ta base ou de tes véhicules.
-    for (const tv of trainsVus.filter((x) => x.arrivee > instant)) {
-      liste.push({ id: `train${tv.course}`, couche: 'colon', nom: tp.nom_capitale, point: placeTrain(tv, instant), texte: texteTrain(tv), trainVu: tv });
+    for (const tv of trainsVus.filter((x) => x.arrivee > lent)) {
+      liste.push({ id: `train${tv.course}`, couche: 'colon', nom: tp.nom_capitale, point: placeTrain(tv, lent), texte: texteTrain(tv), trainVu: tv });
     }
     // La marchandise est en soute : la carte montre où la livrer (vert, D701). Pas pendant la prise en main.
     if (mission !== null && chargee && !guide) {
@@ -896,6 +897,11 @@
 
   // Les flottes en route avancent en continu, pas une fois par seconde.
   let instant = $state(heure());
+  // D1308 (fluidité de la carte) : la liste des lieux (une soixantaine, avec les trains vus) et le rangement des repères
+  // ne se refont plus à chaque image quand quelque chose roule, mais 10 fois par seconde (temps réel) ; les flèches des
+  // flottes, les hordes, les pillards et les raids restent à chaque image.
+  let lent = $state(heure());
+  let lentVu = 0;
   const roule = $derived(
     flottes.some((f) => f.flotte.trajet !== null) || enRaid.length > 0 || menaces.length > 0 || pilleursTrains.length > 0,
   );
@@ -987,11 +993,17 @@
     return points.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
   }
   $effect(() => {
-    instant = heure();
+    const maintenant = heure();
+    instant = maintenant;
+    lent = maintenant;
     if (!roule) return;
     let image = 0;
-    const pas = () => {
+    const pas = (maintenant: number) => {
       instant = heure();
+      if (maintenant - lentVu >= 100) {
+        lentVu = maintenant;
+        lent = instant;
+      }
       image = requestAnimationFrame(pas);
     };
     image = requestAnimationFrame(pas);
@@ -1077,62 +1089,73 @@
     return { saison, eau: etatEau(saison, vue.temps_maree), avant: eauAvant, fondu: fonduEau };
   }
 
-  /** Les images d'un morceau de carte, calque par calque, avec leur opacité ; null s'il en manque une (pas encore
-   *  chargée) : on garde alors la résolution d'en dessous plutôt qu'un morceau à moitié dessiné. */
-  function imagesCalques(e: EtatsCalques, adresseDe: (calque: Calque, etat: string) => string | null): [HTMLImageElement, number][] | null {
-    const sortie: [HTMLImageElement, number][] = [];
-    const ajouter = (calque: Calque, etat: string, alpha: number): boolean => {
-      const adresse = adresseDe(calque, etat);
-      if (adresse === null) return true;
-      const im = imageCarte(adresse);
-      if (im === null) return false;
-      sortie.push([im, alpha]);
-      return true;
-    };
-    for (const calque of CALQUES) {
-      if (calque !== 'eau') {
-        if (!ajouter(calque, e.saison, 1)) return null;
-        continue;
-      }
-      if (e.avant !== null && e.fondu < 1 && !ajouter('eau', e.avant, 1 - e.fondu)) return null;
-      if (!ajouter('eau', e.eau, e.avant !== null ? e.fondu : 1)) return null;
+  type AdresseDe = (calque: Calque, etat: string) => string | null;
+  /** D1308 : un morceau de carte prêt à dessiner : ses quatre calques fusionnés (cache de tuiles.ts), celui de l'eau
+   *  d'avant pendant le fondu de marée, et s'il couvre tout son carré (il a un sol). */
+  type Morceau = { image: HTMLCanvasElement; avant: HTMLCanvasElement | null; plein: boolean };
+  function morceau(e: EtatsCalques, adresseDe: AdresseDe): Morceau | null {
+    const fusion = (eau: string) => imageFusionnee(CALQUES.map((calque) => adresseDe(calque, calque === 'eau' ? eau : e.saison)));
+    const image = fusion(e.eau);
+    if (image === null) return null;
+    const avant = e.avant !== null && e.fondu < 1 ? fusion(e.avant) : null;
+    return { image, avant, plein: adresseDe('sol', e.saison) !== null };
+  }
+  function poserMorceau(ctx: CanvasRenderingContext2D, m: Morceau, e: EtatsCalques, x: number, y: number, w: number, h: number): void {
+    if (m.avant !== null) {
+      ctx.drawImage(m.avant, x, y, w + 0.5, h + 0.5);
+      ctx.globalAlpha = e.fondu;
     }
-    return sortie;
+    ctx.drawImage(m.image, x, y, w + 0.5, h + 0.5);
+    ctx.globalAlpha = 1;
   }
 
-  /** D1118 : un exemplaire de la planète en calques : le fond entier, puis de près les tuiles K42, puis K421. */
+  /** D1118 : un exemplaire de la planète en calques : le fond entier, puis de près les tuiles K42, puis K421.
+   *  D1308 (fluidité) : seule la résolution voulue est dessinée ; celles d'en dessous ne le sont que sous ses trous (tuiles
+   *  pas encore prêtes), au lieu de trois couches de quatre calques les unes sur les autres à chaque image. */
   function dessinerCalques(ctx: CanvasRenderingContext2D, x: number, y: number, tw: number, th: number, pxParU: number, e: EtatsCalques): void {
-    const poser = (liste: [HTMLImageElement, number][], dx: number, dy: number, dw: number, dh: number) => {
-      for (const [im, alpha] of liste) {
-        ctx.globalAlpha = alpha;
-        ctx.drawImage(im, dx, dy, dw + 0.5, dh + 0.5);
-      }
-      ctx.globalAlpha = 1;
-    };
-    const fond = imagesCalques(e, (calque, etat) => adresseFond(planete, calque, etat));
-    if (fond !== null) poser(fond, x, y, tw, th);
-    else {
-      // Le temps que le fond arrive : l'image embarquée d'avant.
-      const avant = fondDe(planete, vue.saison, false);
-      const im = avant ? image(avant) : null;
-      if (im) ctx.drawImage(im, x, y, tw + 0.5, th + 0.5);
-    }
-    const resolution = resolutionPour(pxParU);
-    if (resolution === 'fond') return;
-    for (const niveau of resolution === 'k421' ? (['k42', 'k421'] as const) : (['k42'] as const)) {
+    // Le fond est toujours demandé, pour être prêt quand on s'éloigne.
+    const fond = morceau(e, (calque, etat) => adresseFond(planete, calque, etat));
+    type Case = { r: number; c: number; x: number; y: number; w: number; h: number; m: Morceau | null };
+    const cases = (niveau: 'k42' | 'k421', garder: (r: number, c: number) => boolean = () => true): Case[] => {
       const { rangees, colonnes } = GRILLES[niveau];
       const cw = tw / colonnes;
       const ch = th / rangees;
+      const liste: Case[] = [];
       for (let r = 0; r < rangees; r++) {
         for (let c = 0; c < colonnes; c++) {
           const tx = x + c * cw;
           const ty = y + r * ch;
-          if (tx > largeur || ty > hauteur || tx + cw < 0 || ty + ch < 0) continue;
-          const tuile = imagesCalques(e, (calque, etat) => adresseTuile(planete, niveau, calque, etat, r, c));
-          if (tuile !== null) poser(tuile, tx, ty, cw, ch);
+          if (tx > largeur || ty > hauteur || tx + cw < 0 || ty + ch < 0 || !garder(r, c)) continue;
+          liste.push({ r, c, x: tx, y: ty, w: cw, h: ch, m: morceau(e, (calque, etat) => adresseTuile(planete, niveau, calque, etat, r, c)) });
         }
       }
+      return liste;
+    };
+    const resolution = resolutionPour(pxParU);
+    const troue = (k: Case) => k.m === null || !k.m.plein;
+    let fines: Case[] = [];
+    let dessous: Case[] = [];
+    let fondUtile = resolution === 'fond';
+    if (resolution !== 'fond') {
+      fines = cases(resolution);
+      const trous = fines.filter(troue);
+      if (trous.length > 0 && resolution === 'k421') {
+        // Sous une tuile K421 pas prête, la tuile K42 qui la contient (une K42 couvre 2 × 2 K421).
+        const parents = new Set(trous.map((k) => `${k.r >> 1}_${k.c >> 1}`));
+        dessous = cases('k42', (r, c) => parents.has(`${r}_${c}`));
+        fondUtile = dessous.some(troue);
+      } else fondUtile = trous.length > 0;
     }
+    if (fondUtile) {
+      if (fond !== null) poserMorceau(ctx, fond, e, x, y, tw, th);
+      else {
+        // Le temps que le fond arrive : l'image embarquée d'avant.
+        const avant = fondDe(planete, vue.saison, false);
+        const im = avant ? image(avant) : null;
+        if (im) ctx.drawImage(im, x, y, tw + 0.5, th + 0.5);
+      }
+    }
+    for (const k of [...dessous, ...fines]) if (k.m !== null) poserMorceau(ctx, k.m, e, k.x, k.y, k.w, k.h);
   }
 
   /** Le sens de marche de la horde, en degrés (0 = vers le haut) : la horde du jeu ne bouge pas encore, elle
@@ -1271,7 +1294,9 @@
     ctx.setTransform(finesse, 0, 0, finesse, 0, 0);
     ctx.fillStyle = '#040c18';
     ctx.fillRect(0, 0, largeur, hauteur);
-    ctx.imageSmoothingQuality = 'high';
+    // D1308 : lissage rapide pendant qu'on fait glisser la carte ou qu'elle voyage, le plus fin à l'arrêt.
+    ctx.imageSmoothingQuality = glisse || enVoyage ? 'low' : 'high';
+    nouveauDessin();
     const tw = carte.largeur * echelle;
     const th = carte.hauteur * echelle;
     const x0 = largeur / 2 - centre[0] * echelle;
@@ -1558,7 +1583,7 @@
       .sort((a, b) => rangDe(a) - rangDe(b));
     // Les flottes gardent leur place : on range les repères autour (D702).
     const rayonFlotte = TAILLE_FLOTTE[niveau] / 2;
-    const pris = flottes.map((f) => ({ c: ecranPose(placeDe(f.flotte, instant)), r: rayonFlotte }));
+    const pris = flottes.map((f) => ({ c: ecranPose(placeDe(f.flotte, lent)), r: rayonFlotte }));
     const rayonMax = Math.max(rayonFlotte, ...pris.map((p) => p.r));
     const libre = (c: Point, r: number) => pris.every((o) => Math.hypot(c[0] - o.c[0], c[1] - o.c[1]) >= r + o.r + 3);
     const ranges: Place[] = [];
@@ -2775,8 +2800,8 @@
     gap: 14px;
     max-width: calc(100% - 24px);
     padding: 8px 10px 8px 14px;
-    background: rgba(4, 10, 22, 0.86);
-    backdrop-filter: blur(12px);
+    /* D1308 : sans flou d'arrière-plan (il se recalculait à chaque image de la carte), un fond plus couvrant. */
+    background: rgba(4, 10, 22, 0.94);
     border: 1px solid rgba(120, 190, 255, 0.2);
     border-left: 2px solid #b998ff;
     font-size: 13px;
@@ -3358,8 +3383,8 @@
   }
   .barre,
   .legende {
-    background: rgba(4, 10, 22, 0.74);
-    backdrop-filter: blur(10px);
+    /* D1308 : sans flou d'arrière-plan (il se recalculait à chaque image de la carte), un fond plus couvrant. */
+    background: rgba(4, 10, 22, 0.88);
     border: 1px solid rgba(120, 190, 255, 0.14);
   }
   .barre {
@@ -3488,8 +3513,8 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    background: rgba(4, 10, 22, 0.86);
-    backdrop-filter: blur(14px);
+    /* D1308 : sans flou d'arrière-plan (il se recalculait à chaque image de la carte), un fond plus couvrant. */
+    background: rgba(4, 10, 22, 0.94);
     border: 1px solid rgba(120, 190, 255, 0.2);
     font-size: 13px;
   }
