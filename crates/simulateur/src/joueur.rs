@@ -1058,7 +1058,14 @@ fn investir(
             .filter(|id| !liste.contains(id) && *id != IdBatiment::TourDrones && etat.connecte(*id))
             .collect();
         let mut fait = false;
-        let autres = if epargne { Vec::new() } else { autres };
+        // D1313 : les autres bâtiments seulement avec une marge d'énergie (10 %) : leurs premiers niveaux coûtent peu, le
+        // joueur ne monte pas ce qu'il ne peut pas alimenter.
+        let marge = b.demande_mw <= b.centrale.net_mw * 0.9;
+        let autres = if epargne || !marge {
+            Vec::new()
+        } else {
+            autres
+        };
         // Énergie très en dessous de la demande, et la Centrale peut monter (ni plaque ni fil ne manque) : on
         // n'améliore qu'elle.
         let centrale_libre = moteur::actions::cout_amelioration(

@@ -6,6 +6,9 @@
 niveau_max = 50
 # Coût en TX de l'amélioration vers le niveau n : B × croissance_cout^(n−1).
 croissance_cout = 1.18
+# D1313 (Jonathan, 19/12 : « le joueur devrait, une fois sorti du tuto, arriver à up facilement ») : les premiers niveaux
+# coûtent une part du prix : remise_premiers_niveaux[n−1] × B × croissance_cout^(n−1). PROVISOIRE (Q-K309).
+remise_premiers_niveaux = [0.2, 0.5]
 # Recharge après l'amélioration vers le niveau n (D854, table de Jonathan du 08/12, secondes réelles) : recharges_s[n−1]
 # × multiplicateur du bâtiment ; au-delà du niveau 31, recharge_au_dela_s de plus par niveau (3 h 09, l'écart de la
 # table depuis le niveau 11). PROVISOIRE (Q-K107) : les niveaux 32 à 50. D856 : niveaux 4 et 5 adoucis (3 h 52 et 4 h 50
@@ -56,9 +59,10 @@ places_niveaux = 10
 # paliers (lingots et plaques, puis pièces mécaniques…) mais pas encore les quantités.
 # Quantité vers le niveau n = arrondi(B × par_tx × (n − depuis_niveau + 1)), dès le niveau depuis_niveau.
 # D1148 : le lingot pèse 16 kg (il pesait 1 kg) : moins de lingots, au moins un dès le niveau 2. PROVISOIRE (Q-K232).
+# D1313 : dès le niveau 3 (il l'était dès le niveau 2) : les deux premiers niveaux ne demandent que des TX. PROVISOIRE.
 [[materiau]]
 objet = "lingot_fer"
-depuis_niveau = 2
+depuis_niveau = 3
 par_tx = 0.002
 
 [[materiau]]

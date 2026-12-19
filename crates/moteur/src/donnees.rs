@@ -72,6 +72,9 @@ pub struct FichierBatiments {
 pub struct ReglesBatiments {
     pub niveau_max: u32,
     pub croissance_cout: f64,
+    /// D1313 : la part du prix des premiers niveaux (le niveau 1 d'abord) ; au-delà, le prix entier.
+    #[serde(default)]
+    pub remise_premiers_niveaux: Vec<f64>,
     /// Recharge après l'amélioration vers chaque niveau, en secondes réelles (D854), à partir du niveau 1.
     pub recharges_s: Vec<f64>,
     /// Au-delà de la table : tant de secondes de plus par niveau.

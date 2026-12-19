@@ -466,6 +466,9 @@
       {/each}
     </div>
     <p class="note">
+      <b>Premiers niveaux</b> (D1313) : à la sortie de la prise en main, on monte vite : le niveau 1 d’un bâtiment coûte
+      {nombre((c.batiments.regles.remise_premiers_niveaux?.[0] ?? 1) * 100)} % de son prix, le niveau 2
+      {nombre((c.batiments.regles.remise_premiers_niveaux?.[1] ?? 1) * 100)} %, et ils ne demandent que des TX.
       <b>Matériaux des niveaux</b> (D1143) : {c.batiments.materiau.map((m) => `${nomObjet(m.objet).toLowerCase()} dès le niveau ${m.depuis_niveau}`).join(', ')}. Les lingots
       viennent de la Fonderie ; les plaques et le fil, des épaves, des trésors des tempêtes, des Workers (Façonneuse, Comptoir)
       ou d’AstroCasse, qui vend sa récupération cher :

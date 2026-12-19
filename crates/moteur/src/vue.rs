@@ -208,7 +208,8 @@ pub fn points(etat: &EtatBase) -> i64 {
     for (id, batiment) in &etat.batiments {
         let base_tx = d.batiments.fiche(*id).base_tx;
         for niveau in 1..=batiment.niveau {
-            tx += crate::batiments::cout_amelioration(base_tx, niveau).unwrap_or(0) as i64;
+            // D1313 : au prix plein, sans la remise des premiers niveaux.
+            tx += crate::batiments::cout_plein(base_tx, niveau).unwrap_or(0) as i64;
         }
     }
     tx / 10
@@ -671,7 +672,7 @@ mod tests {
             .find(|b| b.id == IdBatiment::Centrale)
             .unwrap();
         assert_eq!(centrale.refus, None);
-        assert_eq!(centrale.amelioration.as_ref().unwrap().tx, 300);
+        assert_eq!(centrale.amelioration.as_ref().unwrap().tx, 60);
         assert_eq!(centrale.amelioration.as_ref().unwrap().recharge_s, 90);
         assert_eq!(vue.centrale.generation_max, 1);
         assert_eq!(vue.centrale.prochaine_ligne_niveau, Some(5));

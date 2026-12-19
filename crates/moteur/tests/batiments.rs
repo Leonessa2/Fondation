@@ -1,6 +1,8 @@
 //! Tests chiffrés tirés de la BIBLE §5.4.1 (repères de recharge et de coût).
 
-use moteur::batiments::{cout_amelioration, recharge_secondes, remboursement_retrogradation};
+use moteur::batiments::{
+    cout_amelioration, cout_plein, recharge_secondes, remboursement_retrogradation,
+};
 
 /// Recharge en minutes (arrondie) après l'amélioration vers le niveau `n`, multiplicateur ×1.
 fn recharge_min(n: u32) -> u64 {
@@ -36,7 +38,10 @@ fn le_multiplicateur_du_batiment_allonge_la_recharge() {
 #[test]
 fn reperes_de_cout_de_la_bible() {
     // « TX = B × 1,18^(n−1) (×4 au niv 10, ×23 au niv 20, ×120 au niv 30, ×3 300 au niv 50) »
-    assert_eq!(cout_amelioration(1000.0, 1), Some(1000));
+    // D1313 : le prix plein ; le joueur paie 20 % du niveau 1 et 50 % du niveau 2.
+    assert_eq!(cout_plein(1000.0, 1), Some(1000));
+    assert_eq!(cout_amelioration(1000.0, 1), Some(200));
+    assert_eq!(cout_amelioration(1000.0, 2), Some(590));
     assert_eq!(cout_amelioration(1000.0, 10), Some(4435));
     let x20 = cout_amelioration(1000.0, 20).unwrap();
     assert!((23_000..=23_500).contains(&x20), "niv 20 = {x20}");
@@ -48,7 +53,8 @@ fn reperes_de_cout_de_la_bible() {
 
 #[test]
 fn retrograder_rend_80_pour_cent() {
-    assert_eq!(remboursement_retrogradation(1000.0, 1), Some(800));
+    // D1313 : 80 % de ce qu'il a payé (20 % du prix plein au niveau 1).
+    assert_eq!(remboursement_retrogradation(1000.0, 1), Some(160));
     assert_eq!(remboursement_retrogradation(1000.0, 10), Some(3548));
 }
 

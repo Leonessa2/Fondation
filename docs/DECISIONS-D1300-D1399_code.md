@@ -72,3 +72,10 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. PROVISO
 - **Canal Radio** : fermé à l'ouverture du jeu, même sur un grand écran (il s'ouvrait d'office à partir de 1 600 px) ; la prise en main l'ouvre à son étape.
 - Constat du simulateur, en question (Q-K308) : tous les profils finissent leur première session au niveau 1 ; ils mettent 2 à 6 jours pour atteindre le niveau 3.
 - Tests : serveur `les_cargos_et_flottes_d_un_colon_en_route` ; moteur (tests de la Centrale rendus indépendants de sa capacité) ; Wiki.
+
+**D1313 · 19/12/2026 · Monter facilement après la prise en main** (Jonathan, 19/12, réponse à Q-K308 : « non, le joueur devrait, une fois sorti du tuto, arriver à up facilement »).
+- Les premiers niveaux d'un bâtiment coûtent une part de leur prix : 20 % pour le niveau 1, 50 % pour le niveau 2 (`remise_premiers_niveaux`, `batiments.toml`). Les points de classement (et le grade Major, D687) se comptent toujours au prix plein (`batiments::cout_plein`).
+- Le lingot de fer est demandé dès le niveau 3 (il l'était dès le niveau 2, D1148) : les deux premiers niveaux ne demandent que des TX, sans la Fonderie (4 000 TX).
+- Simulateur : le joueur automatique ne monte ses bâtiments « autres » (pas utiles tout de suite) que s'il lui reste 10 % de marge d'énergie ; sinon, avec des niveaux bon marché, il dépassait sa Centrale et restait bloqué (« Acharné » au niveau 18 dès le jour 41).
+- Simulateur, niveau de base aux jours 1 à 3 → fin : Acharné 2-3 → 4-5 (fin 86 → 91), Régulier 1-3 → 1-5 (84 → 88), Régulier confort 1-2 → 1-6 (81 → 60), Du soir 1 → 1 (41 → 47), Week-end 1 → 1 (67 → 50), Occasionnel 3 → 4, Régulier sans Buggy 1 → 3 (79 → 89). Le début va plus vite ; « Du soir » reste au niveau 1 sa première semaine (ses TX vont au charbon) et deux profils finissent plus bas : à suivre. PROVISOIRE (Q-K309).
+- Tests moteur mis à jour (prix des niveaux 1 et 2, lingot au niveau 3) ; Wiki.

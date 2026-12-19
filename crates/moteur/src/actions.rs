@@ -5157,21 +5157,26 @@ mod tests {
         };
         jouer(&mut etat, &action, T0).expect("permise");
         assert_eq!(etat.niveau(IdBatiment::Centrale), 1);
-        assert_eq!(etat.tx, 5000 - 300);
+        // D1313 : le niveau 1 à 20 % de ses 300 TX.
+        assert_eq!(etat.tx, 5000 - 60);
         // Recharge vers le niveau 1 : 1 min 30 (D854).
         assert_eq!(
             jouer(&mut etat, &action, T0 + 89),
             Err(Refus::RechargeEnCours)
         );
-        // Vers le niveau 2 : 354 TX et un lingot de fer (D1148 : 16 kg), que la base n'a pas encore.
+        // Vers le niveau 2 : D1313, 50 % de 354 TX, sans lingot.
+        jouer(&mut etat, &action, T0 + 90).expect("permise");
+        assert_eq!(etat.niveau(IdBatiment::Centrale), 2);
+        assert_eq!(etat.tx, 5000 - 60 - 177);
+        // Vers le niveau 3 : un lingot de fer (D1148 : 16 kg), que la base n'a pas encore.
+        let apres = T0 + 90 + 816;
         assert_eq!(
-            jouer(&mut etat, &action, T0 + 90),
+            jouer(&mut etat, &action, apres),
             Err(Refus::MateriauxInsuffisants)
         );
         etat.ajouter("lingot_fer", 1.0);
-        jouer(&mut etat, &action, T0 + 90).expect("permise");
-        assert_eq!(etat.niveau(IdBatiment::Centrale), 2);
-        assert_eq!(etat.tx, 5000 - 300 - 354);
+        jouer(&mut etat, &action, apres).expect("permise");
+        assert_eq!(etat.niveau(IdBatiment::Centrale), 3);
         assert_eq!(etat.stock("lingot_fer"), 0.0);
     }
 
@@ -7384,8 +7389,8 @@ mod tests {
         )
         .unwrap();
         assert_eq!(etat.niveau(centrale), 0);
-        // 80 % des 300 TX du niveau 1 sont rendus.
-        assert_eq!(etat.tx, 5000 - 300 + 240);
+        // 80 % des 60 TX du niveau 1 (D1313 : 20 % de 300) sont rendus.
+        assert_eq!(etat.tx, 5000 - 60 + 48);
     }
 
     #[test]

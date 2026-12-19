@@ -5,6 +5,10 @@
  */
 export type ReglesBatiments = { niveau_max: number, croissance_cout: number, 
 /**
+ * D1313 : la part du prix des premiers niveaux (le niveau 1 d'abord) ; au-delà, le prix entier.
+ */
+remise_premiers_niveaux: Array<number>, 
+/**
  * Recharge après l'amélioration vers chaque niveau, en secondes réelles (D854), à partir du niveau 1.
  */
 recharges_s: Array<number>, 
