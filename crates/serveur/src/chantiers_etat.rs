@@ -37,6 +37,26 @@ pub struct ChantierEtat {
     pub reparateurs: Vec<moteur::reparateurs_etat::FlotteReparatrice>,
     /// D1301 : son Dépôt (les robots qu'il garde sans les installer) et qui le gère (les bastions : leur page).
     pub gestion: moteur::gestion_structures::GestionStructure,
+    /// D1304 : le stock d'une ville (son Dépôt, et sa Cuve pour les liquides) : objet → quantité ; vide pour les autres.
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    #[ts(as = "Option<std::collections::BTreeMap<String, f64>>", optional)]
+    pub stock: std::collections::BTreeMap<String, f64>,
+}
+
+/// D1304 : ce que garde le stock d'État d'un lieu (les quantités non nulles).
+fn stock_de(
+    res: &moteur::trains_etat::ReseauEtat,
+    lieu: &str,
+) -> std::collections::BTreeMap<String, f64> {
+    res.stocks
+        .get(lieu)
+        .map(|s| {
+            s.iter()
+                .filter(|(_, q)| **q > 1e-6)
+                .map(|(o, q)| (o.clone(), *q))
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// D1170 : l'état (en %) de chaque structure d'État de la planète, pour une action de réparation : Superviseurs,
@@ -248,6 +268,11 @@ pub async fn chantiers(
                 robot_pct_h: c.robot_pct_h,
                 reparateurs: flottes(&id),
                 gestion: res.gestion(&id),
+                stock: if moteur::gestion_structures::est_ville(&id) {
+                    stock_de(&res, &id)
+                } else {
+                    Default::default()
+                },
                 id,
             }
         })
@@ -265,6 +290,7 @@ pub async fn chantiers(
             robot_pct_h: c.robot_pct_h,
             reparateurs: flottes(&id),
             gestion: res.gestion(&id),
+            stock: Default::default(),
             id,
         }
     }));
@@ -294,6 +320,7 @@ pub async fn chantiers(
             robot_pct_h: rb.chantier.robot_pct_h,
             reparateurs: flottes(&id),
             gestion: Default::default(),
+            stock: Default::default(),
             id,
         });
     }

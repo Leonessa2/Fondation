@@ -69,6 +69,9 @@ pub struct ReglesFront {
     /// D1303 : les escouades de la Caserne d'une Métropole (`metropole`) et de la Capitale (`capitale`).
     #[serde(default)]
     pub escouades_villes: std::collections::BTreeMap<String, u32>,
+    /// D1304 : les escouades mortes qu'une ville reforme par jour réel.
+    #[serde(default)]
+    pub escouades_villes_reforme_j: f64,
     /// D890 : la garnison d'un bastion (ce qu'on voit sur sa page) : l'Enceinte et ses tourelles, le
     /// Commandement et ses opérateurs, la Caserne et ses Prédaciens.
     pub garnison: GarnisonBastion,

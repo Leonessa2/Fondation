@@ -18,7 +18,7 @@ use crate::donnees::Donnees;
 use crate::trains_etat::ReseauEtat;
 
 /// D1301 : le Dépôt d'une structure à Chantier (les robots ouvriers qu'il garde sans les installer) et qui la gère.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct GestionStructure {
     #[serde(default)]
@@ -31,6 +31,13 @@ pub struct GestionStructure {
     #[serde(default, skip_serializing_if = "est_zero")]
     #[ts(as = "Option<u32>", optional)]
     pub reserve_escouades: u32,
+    /// D1304 : les escouades de la ville mortes au combat, pas encore reformées, à l'heure `perdues_le`.
+    #[serde(default, skip_serializing_if = "est_nul")]
+    #[ts(as = "Option<f64>", optional)]
+    pub escouades_perdues: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "number")]
+    pub perdues_le: Option<i64>,
     /// Le pseudo du compte admin, ou « gouvernement ».
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -45,13 +52,28 @@ fn est_zero(n: &u32) -> bool {
     *n == 0
 }
 
+fn est_nul(x: &f64) -> bool {
+    *x <= 1e-9
+}
+
 impl GestionStructure {
     /// Rien au Dépôt et personne qui gère.
     pub fn vide(&self) -> bool {
         self.reserve_robots == 0
             && self.reserve_tourelles == 0
             && self.reserve_escouades == 0
+            && self.escouades_perdues <= 1e-9
             && self.gerant.is_none()
+    }
+
+    /// D1304 : les escouades mortes encore à reformer à `instant` (la Caserne en reforme `escouades_villes_reforme_j`
+    /// par jour depuis `perdues_le`).
+    pub fn perdues(&self, d: &Donnees, instant: i64) -> f64 {
+        let depuis = self.perdues_le.unwrap_or(instant);
+        let reformees = d.front.escouades_villes_reforme_j.max(0.0)
+            * (instant - depuis).max(0) as f64
+            / 86_400.0;
+        (self.escouades_perdues - reformees).max(0.0)
     }
 
     /// Vrai si un gérant s'en occupe encore (un geste depuis moins de `gestion_abandon_h`).
@@ -62,7 +84,7 @@ impl GestionStructure {
 }
 
 /// D1301 : un geste du gérant d'une structure à Chantier.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(tag = "geste", rename_all = "snake_case")]
 pub enum GesteStructure {
@@ -81,6 +103,13 @@ pub enum GesteStructure {
     /// D1303 : range au Dépôt des tourelles de l'Enceinte d'une ville.
     RetirerTourelles {
         nombre: u32,
+    },
+    /// D1304 : fait venir au Dépôt d'une Métropole `quantite` d'un objet du stock de la Capitale (`vers_ville`), ou l'y
+    /// renvoie. Les liquides vont dans sa Cuve.
+    Transferer {
+        objet: String,
+        quantite: f64,
+        vers_ville: bool,
     },
     /// D1303 : réinstalle à la Caserne d'une ville des escouades du Dépôt.
     AffecterEscouades {
@@ -139,13 +168,33 @@ impl ReseauEtat {
 
     /// D1303 : une ville au combat n'a que ce qui est en place : ses tourelles moins celles rangées au Dépôt, ses
     /// escouades moins celles rangées. Rien à faire pour une autre structure.
-    pub fn equiper(&self, d: &Donnees, id: &str, cible: &mut crate::superviseurs::CibleInfra) {
+    /// D1304 : moins ses escouades mortes pas encore reformées.
+    pub fn equiper(
+        &self,
+        d: &Donnees,
+        id: &str,
+        cible: &mut crate::superviseurs::CibleInfra,
+        instant: i64,
+    ) {
         if !est_ville(id) {
             return;
         }
         let g = self.gestion(id);
         cible.tourelles_rangees = g.reserve_tourelles as usize;
-        cible.escouades = escouades_ville(d, id).saturating_sub(g.reserve_escouades) as usize;
+        cible.escouades = escouades_ville(d, id)
+            .saturating_sub(g.reserve_escouades)
+            .saturating_sub(g.perdues(d, instant).ceil() as u32) as usize;
+    }
+
+    /// D1304 : des escouades de la ville sont mortes au combat : elles manquent à sa Caserne jusqu'à ce qu'elle les
+    /// reforme.
+    pub fn perdre_escouades(&mut self, d: &Donnees, id: &str, mortes: usize, instant: i64) {
+        if !est_ville(id) || mortes == 0 {
+            return;
+        }
+        let g = self.gestions.entry(id.to_string()).or_default();
+        g.escouades_perdues = g.perdues(d, instant) + mortes as f64;
+        g.perdues_le = Some(instant);
     }
 
     /// D1301 : vrai si un gérant s'occupe de cette structure : ce que la Capitale lui envoie reste au Dépôt.
@@ -171,6 +220,11 @@ impl ReseauEtat {
             // D1303 : l'Enceinte et la Caserne reprennent ce que garde le Dépôt.
             g.reserve_tourelles = 0;
             g.reserve_escouades = 0;
+            // D1304 : toutes reformées, le compte des pertes s'efface.
+            if g.perdues(d, instant) <= 1e-9 {
+                g.escouades_perdues = 0.0;
+                g.perdues_le = None;
+            }
             let apres = (avant + g.reserve_robots).min(max.max(avant));
             g.reserve_robots -= apres - avant;
             if g.vide() {
@@ -222,12 +276,17 @@ impl ReseauEtat {
                 if !est_ville(id) {
                     return Err(Refus::DemandeInvalide);
                 }
+                let perdues = g.perdues(d, instant).ceil() as u32;
                 let (reserve, total) = match geste {
                     GesteStructure::PoserTourelles { .. }
                     | GesteStructure::RetirerTourelles { .. } => {
                         (&mut g.reserve_tourelles, tourelles_ville(d, id))
                     }
-                    _ => (&mut g.reserve_escouades, escouades_ville(d, id)),
+                    // D1304 : les mortes ne sont ni en place ni au Dépôt.
+                    _ => (
+                        &mut g.reserve_escouades,
+                        escouades_ville(d, id).saturating_sub(perdues),
+                    ),
                 };
                 let en_place = total.saturating_sub(*reserve);
                 match geste {
@@ -237,6 +296,43 @@ impl ReseauEtat {
                     }
                     _ => *reserve += assez(en_place, *nombre)?,
                 }
+            }
+            GesteStructure::Transferer {
+                objet,
+                quantite,
+                vers_ville,
+            } => {
+                if !id.starts_with("metropole:") || d.objet(objet).is_none() {
+                    return Err(Refus::DemandeInvalide);
+                }
+                let capitale = crate::superviseurs::CAPITALE;
+                let (de, vers) = if *vers_ville {
+                    (capitale, id)
+                } else {
+                    (id, capitale)
+                };
+                let dispo = self
+                    .stocks
+                    .get(de)
+                    .and_then(|s| s.get(objet))
+                    .copied()
+                    .unwrap_or(0.0);
+                if !quantite.is_finite() || *quantite <= 1e-9 || *quantite > dispo + 1e-9 {
+                    return Err(Refus::QuantiteInvalide);
+                }
+                let q = quantite.min(dispo);
+                *self
+                    .stocks
+                    .entry(de.to_string())
+                    .or_default()
+                    .entry(objet.clone())
+                    .or_default() -= q;
+                *self
+                    .stocks
+                    .entry(vers.to_string())
+                    .or_default()
+                    .entry(objet.clone())
+                    .or_default() += q;
             }
             GesteStructure::PrendreEnCharge => {}
             GesteStructure::RendreAutomatique => {
@@ -476,7 +572,7 @@ mod tests {
         let mut cible =
             crate::superviseurs::cible_infra(d, &crate::batiments_etat::Niveaux::new(), rang)
                 .unwrap();
-        res.equiper(d, id, &mut cible);
+        res.equiper(d, id, &mut cible, 10);
         assert_eq!((cible.tourelles_rangees, cible.escouades), (2, 0));
         res.gerer(
             d,
@@ -491,10 +587,46 @@ mod tests {
             .unwrap();
         let g = res.gestion(id);
         assert_eq!((g.reserve_tourelles, g.reserve_escouades), (0, 0));
-        res.equiper(d, id, &mut cible);
+        res.equiper(d, id, &mut cible, 20);
         assert_eq!(
             (cible.tourelles_rangees, cible.escouades as u32),
             (0, escouades)
+        );
+        // D1304 : deux escouades meurent ; la Caserne en reforme `escouades_villes_reforme_j` par jour.
+        res.perdre_escouades(d, id, 2, 100);
+        res.equiper(d, id, &mut cible, 100);
+        assert_eq!(cible.escouades as u32, escouades - 2);
+        let un_jour = 100 + (86_400.0 / d.front.escouades_villes_reforme_j) as i64;
+        res.equiper(d, id, &mut cible, un_jour);
+        assert_eq!(cible.escouades as u32, escouades - 1);
+        res.equiper(d, id, &mut cible, 100 + 3 * 86_400 * 10);
+        assert_eq!(cible.escouades as u32, escouades);
+        // D1304 : une Métropole fait venir un objet du stock de la Capitale, puis le renvoie.
+        let m = structures(d)
+            .into_iter()
+            .find(|s| s.starts_with("metropole:"))
+            .unwrap();
+        res.stocks
+            .entry(id.to_string())
+            .or_default()
+            .insert("plaque".into(), 10.0);
+        let venir = |q: f64, vers_ville: bool| GesteStructure::Transferer {
+            objet: "plaque".into(),
+            quantite: q,
+            vers_ville,
+        };
+        assert_eq!(
+            res.gerer(d, &m, &venir(11.0, true), "Helia", 30),
+            Err(Refus::QuantiteInvalide)
+        );
+        res.gerer(d, &m, &venir(4.0, true), "Helia", 30).unwrap();
+        assert_eq!(res.stocks[&m]["plaque"], 4.0);
+        assert_eq!(res.stocks[id]["plaque"], 6.0);
+        res.gerer(d, &m, &venir(1.0, false), "Helia", 30).unwrap();
+        assert_eq!(res.stocks[&m]["plaque"], 3.0);
+        assert_eq!(
+            res.gerer(d, id, &venir(1.0, true), "Helia", 30),
+            Err(Refus::DemandeInvalide)
         );
     }
 

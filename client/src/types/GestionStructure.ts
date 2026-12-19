@@ -13,6 +13,10 @@ reserve_tourelles?: number,
  */
 reserve_escouades?: number, 
 /**
+ * D1304 : les escouades de la ville mortes au combat, pas encore reformées, à l'heure `perdues_le`.
+ */
+escouades_perdues?: number, perdues_le?: number, 
+/**
  * Le pseudo du compte admin, ou « gouvernement ».
  */
 gerant?: string, 

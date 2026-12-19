@@ -856,8 +856,21 @@ pub(crate) fn infrastructure(
     d: &Donnees,
     flotte: &Flotte,
     cible: &crate::superviseurs::CibleInfra,
-    (instant, numero): (i64, usize),
+    quand: (i64, usize),
 ) -> IssueInfra {
+    infrastructure_pertes(d, flotte, cible, quand).0
+}
+
+/// D1304 : le nombre d'escouades de la structure mortes au combat.
+pub(crate) type EscouadesMortes = usize;
+
+/// D1304 : le même combat, et les escouades de la structure mortes (à 0 %).
+pub(crate) fn infrastructure_pertes(
+    d: &Donnees,
+    flotte: &Flotte,
+    cible: &crate::superviseurs::CibleInfra,
+    (instant, numero): (i64, usize),
+) -> (IssueInfra, EscouadesMortes) {
     let rang = cible.graine;
     let r = &d.flottes.combat.sabotage;
     let mut unites = Vec::new();
@@ -876,7 +889,7 @@ pub(crate) fn infrastructure(
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
     }
     if siens.is_empty() {
-        return (0.0, Vec::new(), Vec::new());
+        return ((0.0, Vec::new(), Vec::new()), 0);
     }
     let fiche = crate::structures::fiche(d, &cible.sorte);
     let tourelles = if cible.tourelles.is_empty() {
@@ -898,6 +911,7 @@ pub(crate) fn infrastructure(
     }
     // D1114 : les escouades de Prédaciens de la structure (un bastion : celles de sa Caserne ; D1121 : aguerries).
     let escouade = profil_escouade_aguerrie(d, cible.combats_escouades);
+    let premiere_escouade = unites.len();
     for _ in 0..cible.escouades {
         unites.push(UniteCombat {
             camp: Camp::Defenseur,
@@ -942,10 +956,17 @@ pub(crate) fn infrastructure(
         .enumerate()
         .map(|(k, &i)| (i, fin.get(k).copied().unwrap_or(1.0)))
         .collect();
+    // D1304 : les escouades de la structure à 0 % sont mortes.
+    let mortes = (premiere_escouade..premiere_escouade + cible.escouades)
+        .filter(|&k| fin.get(k).copied().unwrap_or(1.0) <= 1e-9)
+        .count();
     (
-        perdu.min(r.degats_max_pct),
-        vehicules,
-        sante_soutiens(&aides, &fin),
+        (
+            perdu.min(r.degats_max_pct),
+            vehicules,
+            sante_soutiens(&aides, &fin),
+        ),
+        mortes,
     )
 }
 

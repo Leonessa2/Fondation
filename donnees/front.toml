@@ -108,6 +108,9 @@ gestion_abandon_h = 48.0
 # D1303 (Jonathan, 19/12, Q-K302 : « Contenus des villes ») : les escouades de Prédaciens de la Caserne d'une Métropole et
 # de la Capitale, qui la défendent quand une flotte la sabote ; son gérant peut les ranger au Dépôt. PROVISOIRE (Q-K304).
 escouades_villes = { metropole = 2, capitale = 4 }
+# D1304 (Jonathan, 19/12 : « les escouades des villes meurent au combat ») : celles qui meurent quand une flotte sabote la
+# ville manquent à sa Caserne, qui en reforme tant par jour réel. PROVISOIRE (Q-K305).
+escouades_villes_reforme_j = 1.0
 
 # D890 (Jonathan, 10/12) : la garnison d'un bastion. L'Enceinte fonctionne comme le Périmètre d'une base : des
 # emplacements de tourelles et un stockage de munitions (le dépôt). « Le commandement tu mets 50 opérateurs », « un

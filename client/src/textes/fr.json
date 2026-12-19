@@ -6680,7 +6680,17 @@
       "tourelles_en_place": "{n} / {total} tourelles en place",
       "escouades_en_place": "{n} / {total} escouades de Prédaciens en place",
       "au_depot_n": "{n} au Dépôt",
-      "depot_vide": "Rien de rangé au Dépôt."
+      "depot_vide": "Rien de rangé au Dépôt.",
+      "mortes_n": "{n} morte(s), à reformer",
+      "son_depot": "Dépôt · objets",
+      "sa_cuve": "Cuve · liquides",
+      "quantite": "Quantité",
+      "de_la_capitale": "Du stock de la Capitale",
+      "faire_venir": "Faire venir",
+      "vers_la_capitale": "De son Dépôt ou sa Cuve",
+      "renvoyer": "Renvoyer à la Capitale",
+      "venu": "Arrivé au Dépôt de la Métropole.",
+      "renvoye": "Renvoyé à la Capitale."
     },
     "gestion_couvee": {
       "automatique_texte": "Personne ne s’en charge : l’Essaim choisit ses cibles et lance ses hordes dès qu’elles sont prêtes.",

@@ -33,12 +33,19 @@
   const de = $derived(/^[aeiouyâéèêîôû]/i.test(planete) ? 'd’' : 'de ');
 
   let chantier = $state<ChantierEtat | null>(null);
+  // D1304 : celui de la Capitale, pour son stock (d'où la Métropole fait venir).
+  let chantierCapitale = $state<ChantierEtat | null>(null);
+  let relire = $state(0);
   $effect(() => {
     const cible = `metropole:${ville.id}`;
     void vue.maintenant;
+    void relire;
     api
       .chantiersEtat(jeu.planete)
-      .then((liste) => (chantier = liste.find((c) => c.id === cible) ?? null))
+      .then((liste) => {
+        chantier = liste.find((c) => c.id === cible) ?? null;
+        chantierCapitale = liste.find((c) => c.id === 'capitale') ?? null;
+      })
       .catch(() => (chantier = null));
   });
   const etatPct = $derived(chantier?.etat_pct ?? 100);
@@ -85,7 +92,7 @@
     <LignesBatiments titre={t.titre} {lignes}>
       {#snippet apres(id)}
         {#if id === 'chantier'}<ReparerAvecFlotte {vue} cible={`metropole:${ville.id}`} {point} abimee={etatPct < 99.95} /><GestionChantier {vue} id={`metropole:${ville.id}`} {chantier} onrendu={rendu} />{/if}
-        {#if id === 'enceinte' || id === 'caserne' || id === 'depot'}<GererVille id={`metropole:${ville.id}`} {chantier} partie={id} onrendu={rendu} />{/if}
+        {#if id === 'enceinte' || id === 'caserne' || id === 'depot'}<GererVille id={`metropole:${ville.id}`} {chantier} partie={id} onrendu={rendu} capitale={chantierCapitale} onstock={() => relire++} />{/if}
       {/snippet}
     </LignesBatiments>
   </div>

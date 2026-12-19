@@ -8388,6 +8388,49 @@ async fn un_compte_admin_gere_un_superviseur(base: PgPool) {
     )
     .await;
     assert_eq!(sans.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    // D1304 : une Métropole fait venir au Dépôt un objet du stock de la Capitale ; la page des Chantiers le montre.
+    let lue = banc
+        .appel(Method::GET, "/api/chantiers-etat/teide", None, Some(&helia))
+        .await;
+    let liste = lue.corps.as_array().unwrap().clone();
+    let capitale = liste.iter().find(|c| c["id"] == json!("capitale")).unwrap();
+    let (objet, _) = capitale["stock"]
+        .as_object()
+        .and_then(|s| s.iter().find(|(_, q)| q.as_f64().unwrap_or(0.0) >= 1.0))
+        .expect("la Capitale a un stock");
+    let objet = objet.clone();
+    let metropole = liste
+        .iter()
+        .find(|c| {
+            c["id"]
+                .as_str()
+                .is_some_and(|i| i.starts_with("metropole:"))
+        })
+        .unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let venu = banc
+        .appel(
+            Method::POST,
+            &format!("/api/etat/structures/{metropole}"),
+            Some(json!({ "geste": "transferer", "objet": objet, "quantite": 1.0, "vers_ville": true })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(venu.statut, StatusCode::OK, "{:?}", venu.corps);
+    let lue = banc
+        .appel(Method::GET, "/api/chantiers-etat/teide", None, Some(&helia))
+        .await;
+    let m = lue
+        .corps
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["id"] == json!(metropole))
+        .cloned()
+        .unwrap();
+    assert_eq!(m["stock"][&objet], json!(1.0), "{m:?}");
 }
 
 /// D1198 : un compte admin gère un bastion de sa planète (retirer des tourelles au Dépôt, les reposer, le rendre à

@@ -2,7 +2,8 @@
   // D1303 (Jonathan, 19/12, Q-K302 : « Contenus des villes ») : l'Enceinte (ses tourelles), la Caserne (ses escouades
   // de Prédaciens) et le Dépôt (ce qu'on y a rangé) d'une Métropole ou de la Capitale. Un compte admin range au Dépôt
   // ou réinstalle ; sans gérant, tout est en place. Un sabotage ne trouve que ce qui est en place.
-  import { gererStructure, jeu } from '../../lib/base.svelte';
+  import { fiche, gererStructure, heure, jeu, nomObjet } from '../../lib/base.svelte';
+  import ZoneStockage from './ZoneStockage.svelte';
   import { tourellesStructure } from '../../lib/batimentsEtat';
   import { session } from '../../lib/etat.svelte';
   import { remplir } from '../../lib/format';
@@ -16,11 +17,17 @@
     chantier,
     partie,
     onrendu,
+    capitale = null,
+    onstock,
   }: {
     id: string;
     chantier: ChantierEtat | null;
     partie: 'enceinte' | 'caserne' | 'depot';
     onrendu: (r: { gestion: GestionStructure; robots: number }) => void;
+    /** D1304 : le Chantier de la Capitale (son stock, d'où une Métropole fait venir). */
+    capitale?: ChantierEtat | null;
+    /** D1304 : après un transfert, la page relit les stocks. */
+    onstock?: () => void;
   } = $props();
 
   const tg = textes.jeu.gestion_etat;
@@ -29,7 +36,30 @@
   const admin = $derived(session.moi?.admin ?? false);
   const total = $derived(partie === 'enceinte' ? tourellesStructure(sorte).length : (jeu.catalogue!.front.escouades_villes[sorte] ?? 0));
   const auDepot = $derived(partie === 'enceinte' ? (gestion.reserve_tourelles ?? 0) : (gestion.reserve_escouades ?? 0));
-  const enPlace = $derived(Math.max(0, total - auDepot));
+  // D1304 : les escouades mortes au combat manquent jusqu'à ce que la Caserne les reforme.
+  const reformees = () =>
+    ((jeu.catalogue!.front.escouades_villes_reforme_j ?? 0) * Math.max(0, heure() - (gestion.perdues_le ?? heure()))) / 86_400;
+  const perdues = $derived(partie === 'caserne' ? Math.ceil(Math.max(0, (gestion.escouades_perdues ?? 0) - reformees())) : 0);
+  const enPlace = $derived(Math.max(0, total - auDepot - perdues));
+  // D1304 : son stock, en deux : le Dépôt (objets) et la Cuve (liquides).
+  const ts = textes.jeu.gestion_etat;
+  const stock = $derived(Object.entries(chantier?.stock ?? {}) as [string, number][]);
+  const solides = $derived(stock.filter(([o]) => !fiche(o)?.liquide));
+  const liquides = $derived(stock.filter(([o]) => fiche(o)?.liquide));
+  const kg = (l: [string, number][]) => l.reduce((s, [o, q]) => s + q * (fiche(o)?.poids_kg ?? 1), 0);
+  const metropole = $derived(id.startsWith('metropole:'));
+  const deLaCapitale = $derived(Object.entries(capitale?.stock ?? {}) as [string, number][]);
+  let objetVenir = $state('');
+  let objetRenvoi = $state('');
+  let quantite = $state(1);
+  async function transferer(objet: string, versVille: boolean) {
+    if (!objet || !(quantite > 0)) return;
+    const r = await gererStructure(id, { geste: 'transferer', objet, quantite, vers_ville: versVille }, versVille ? ts.venu : ts.renvoye);
+    if (r) {
+      onrendu(r);
+      onstock?.();
+    }
+  }
   const gestes = $derived(partie === 'enceinte' ? (['poser_tourelles', 'retirer_tourelles'] as const) : (['affecter_escouades', 'retirer_escouades'] as const));
   const reserves = $derived(
     [
@@ -49,10 +79,40 @@
   <div class="ville">
     {#if partie === 'depot'}
       <span class={reserves.length > 0 ? 'reserve' : 'calme'}>{reserves.length > 0 ? `${tg.reserve} ${reserves.join(' · ')}` : tg.depot_vide}</span>
+      <!-- D1304 : son stock d'objets (le Dépôt) et ses liquides (la Cuve). -->
+      <b class="zone">{ts.son_depot}</b>
+      <ZoneStockage contenu={solides} charge={kg(solides)} capacite={Math.max(1, kg(solides))} titre={false} />
+      <b class="zone">{ts.sa_cuve}</b>
+      <ZoneStockage contenu={liquides} charge={kg(liquides)} capacite={Math.max(1, kg(liquides))} titre={false} />
+      {#if admin && metropole}
+        <span class="gerer">
+          <label>
+            <span>{ts.quantite}</span>
+            <input type="number" min="1" step="1" bind:value={quantite} />
+          </label>
+          <label>
+            <span>{ts.de_la_capitale}</span>
+            <select bind:value={objetVenir}>
+              <option value="">—</option>
+              {#each deLaCapitale as [o, q] (o)}<option value={o}>{nomObjet(o)} ({Math.floor(q)})</option>{/each}
+            </select>
+          </label>
+          <button class="btn sm" disabled={jeu.occupe || !objetVenir} onclick={() => transferer(objetVenir, true)}>{ts.faire_venir}</button>
+          <label>
+            <span>{ts.vers_la_capitale}</span>
+            <select bind:value={objetRenvoi}>
+              <option value="">—</option>
+              {#each stock as [o, q] (o)}<option value={o}>{nomObjet(o)} ({Math.floor(q)})</option>{/each}
+            </select>
+          </label>
+          <button class="btn sm ghost" disabled={jeu.occupe || !objetRenvoi} onclick={() => transferer(objetRenvoi, false)}>{ts.renvoyer}</button>
+        </span>
+      {/if}
     {:else}
       <span class="compte">
         {remplir(partie === 'enceinte' ? tg.tourelles_en_place : tg.escouades_en_place, { n: enPlace, total })}
         {#if auDepot > 0}<em>· {remplir(tg.au_depot_n, { n: auDepot })}</em>{/if}
+        {#if perdues > 0}<em class="mortes">· {remplir(tg.mortes_n, { n: perdues })}</em>{/if}
       </span>
       {#if admin && total > 0}
         <span class="gerer">
@@ -85,9 +145,39 @@
   .calme {
     color: #8fb0d3;
   }
+  .compte em.mortes {
+    color: #ff6b78;
+  }
+  .zone {
+    margin-top: 4px;
+    font: 700 11px var(--titre);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #8fb0d3;
+  }
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 11px;
+    color: #8fb0d3;
+  }
+  select,
+  input {
+    max-width: 170px;
+    padding: 4px 6px;
+    font-size: 12px;
+    color: #e8f3ff;
+    background: rgba(4, 10, 22, 0.85);
+    border: 1px solid rgba(120, 190, 255, 0.25);
+  }
+  input {
+    width: 70px;
+  }
   .gerer {
     display: flex;
     flex-wrap: wrap;
+    align-items: flex-end;
     gap: 6px;
   }
 </style>

@@ -33,4 +33,8 @@ reparateurs: Array<FlotteReparatrice>,
 /**
  * D1301 : son Dépôt (les robots qu'il garde sans les installer) et qui le gère (les bastions : leur page).
  */
-gestion: GestionStructure, };
+gestion: GestionStructure, 
+/**
+ * D1304 : le stock d'une ville (son Dépôt, et sa Cuve pour les liquides) : objet → quantité ; vide pour les autres.
+ */
+stock?: { [key in string]: number }, };

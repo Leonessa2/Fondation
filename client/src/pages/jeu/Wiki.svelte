@@ -1504,6 +1504,9 @@
       D1303 : une Métropole et la Capitale ont aussi leur <b>Enceinte</b> (les tourelles de leur fiche de combat) et leur <b>Caserne</b>
       ({nombre(c.front.escouades_villes.metropole ?? 0)} escouades de Prédaciens par Métropole, {nombre(c.front.escouades_villes.capitale ?? 0)} à la Capitale) ;
       leur gérant en range au Dépôt ou les réinstalle, et une flotte qui sabote la ville ne trouve que ce qui est en place.
+      D1304 : les escouades d’une ville meurent au combat ; sa Caserne en reforme {nombre(c.front.escouades_villes_reforme_j, 1)} par jour.
+      Son Dépôt a un stock d’objets à lui et une <b>Cuve</b> pour les liquides ; le gérant d’une Métropole y fait venir un objet du
+      stock de la Capitale, ou l’y renvoie.
       Superviseur (D1193) : <b>Gare de transit</b> (ses lignes : autant de trains qui roulent en même temps vers les autres
       Superviseurs), <b>Dépôt</b> (les lots en attente d’être livrés qu’il peut garder, et ses réserves), <b>Enceinte</b> (ses
       tourelles et son radar, qui repère l’exotique d’ailleurs, D601), son <b>Chantier</b> et ses trois modules : la <b>Douane</b> (elle prélève les frais

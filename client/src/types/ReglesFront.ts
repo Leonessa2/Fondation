@@ -54,6 +54,10 @@ gestion_abandon_h: number,
  */
 escouades_villes: { [key in string]: number }, 
 /**
+ * D1304 : les escouades mortes qu'une ville reforme par jour réel.
+ */
+escouades_villes_reforme_j: number, 
+/**
  * D890 : la garnison d'un bastion (ce qu'on voit sur sa page) : l'Enceinte et ses tourelles, le
  * Commandement et ses opérateurs, la Caserne et ses Prédaciens.
  */

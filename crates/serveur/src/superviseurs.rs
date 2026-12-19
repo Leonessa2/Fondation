@@ -517,7 +517,7 @@ pub async fn saboter(
     // D1303 : une ville n'a que les tourelles et les escouades que son gérant a laissées en place.
     crate::trains_etat::lire(&mut transaction, &demande.planete, instant, false)
         .await?
-        .equiper(ici, &structure, &mut cible);
+        .equiper(ici, &structure, &mut cible, instant);
     let postes = postes_au_depart(
         &mut transaction,
         (&demande.planete, &structure),
@@ -763,12 +763,12 @@ async fn resoudre_dus(etat: &Etat, compte_id: Uuid) -> Resultat<()> {
                 // D1303 : ce que son gérant a laissé en place.
                 crate::trains_etat::lire(&mut transaction, &planete, arrivee_le, false)
                     .await?
-                    .equiper(donnees_de(&planete), &id, c);
+                    .equiper(donnees_de(&planete), &id, c, arrivee_le);
             }
             let cle = id.clone();
             let autre = (!id.starts_with("superviseur:")).then_some(id);
             let d = base.donnees();
-            let blessures = moteur::superviseurs::rentrer(
+            let (blessures, mortes) = moteur::superviseurs::rentrer_avec_pertes(
                 d,
                 &mut base,
                 numero,
@@ -777,6 +777,14 @@ async fn resoudre_dus(etat: &Etat, compte_id: Uuid) -> Resultat<()> {
                 combat.as_ref(),
                 arrivee,
             );
+            // D1304 : les escouades d'une ville mortes au combat manquent à sa Caserne.
+            if mortes > 0 && moteur::gestion_structures::est_ville(&cle) {
+                let ici = donnees_de(&planete);
+                let mut res =
+                    crate::trains_etat::lire(&mut transaction, &planete, arrivee_le, true).await?;
+                res.perdre_escouades(ici, &cle, mortes, arrivee_le);
+                crate::trains_etat::ecrire(&mut transaction, &planete, &res).await?;
+            }
             let nom = moteur::couvertures::structure(donnees_de(&planete), &cle)
                 .map_or(cle.clone(), |(n, _)| n);
             blesser_au_retour(

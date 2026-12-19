@@ -640,17 +640,32 @@ pub fn rentrer(
     d: &Donnees,
     etat: &mut EtatBase,
     numero: usize,
-    (rang, cible): (usize, Option<String>),
+    quoi: (usize, Option<String>),
     pct: f64,
     combat: Option<&CibleInfra>,
     instant: i64,
 ) -> Vec<Vec<(usize, f64)>> {
+    rentrer_avec_pertes(d, etat, numero, quoi, pct, combat, instant).0
+}
+
+/// D1304 : le même retour, et les escouades de la structure mortes au combat (une ville les compte, D1304).
+pub fn rentrer_avec_pertes(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    numero: usize,
+    (rang, cible): (usize, Option<String>),
+    pct: f64,
+    combat: Option<&CibleInfra>,
+    instant: i64,
+) -> (Vec<Vec<(usize, f64)>>, usize) {
     let mut riposte = 0.0;
     let mut soutiens = Vec::new();
+    let mut mortes = 0;
     if let (Some(flotte), Some(combat)) = (etat.flottes.get_mut(numero), combat) {
-        let (_, santes, aides) =
-            crate::combat::infrastructure(d, flotte, combat, (instant, numero));
+        let ((_, santes, aides), tombees) =
+            crate::combat::infrastructure_pertes(d, flotte, combat, (instant, numero));
         soutiens = aides;
+        mortes = tombees;
         for &(i, sante) in &santes {
             if let Some(v) = flotte.vaisseaux.get_mut(i) {
                 let apres = (100.0 * (1.0 - sante)).clamp(v.degats_pct, 100.0);
@@ -669,7 +684,7 @@ pub fn rentrer(
         cible,
     };
     crate::journal::noter(etat, instant, quoi);
-    soutiens
+    (soutiens, mortes)
 }
 
 #[cfg(test)]
