@@ -1759,7 +1759,8 @@
   /** D1199 : l'état écrit sous la flèche : le temps qui lui reste, sinon « immobile » (maquette Planète). */
   function etatFlotte(flotte: Flotte): string {
     const trajet = flotte.trajet;
-    return trajet === null ? t.fleche_immobile : rebours(Math.max(0, trajet.arrivee - instant));
+    // D1315 (Jonathan, 19/12 : « pas besoin de préciser immobile ») : rien pour une flotte arrêtée.
+    return trajet === null ? '' : rebours(Math.max(0, trajet.arrivee - instant));
   }
   /** D1199 : la couleur de la flèche (maquette Planète) : rouge à l'attaque, verte qui rentre, cyan sinon. */
   function tonFlotte(flotte: Flotte): string {
@@ -2171,13 +2172,12 @@
 
   <!-- D1199 (Jonathan, 18/12 : « représente ma base par le même symbole que sur l'image, en incluant la portée du radar
        et l'animation ») : sa portée de vue (D1300 : sa vue, ou le radar du Périmètre s'il porte plus loin, D1189) et le
-       balayage qui tourne (maquette Planète), sous les repères ; le signal qui s'élargit autour de la base. -->
+       balayage qui tourne (maquette Planète), sous les repères. D1315 : plus de signal qui s'élargit autour de la base. -->
   {#each reperes.filter((l) => l.couche === 'base') as l (l.id)}
     {@const r = Math.max(0, vue.bilan.vue_u) * pose.echelle}
     {#if r > 6}
       <span class="radar-base" aria-hidden="true" style:width="{2 * r}px" style:height="{2 * r}px" style:transform="translate({l.place[0]}px, {l.place[1]}px) translate(-50%, -50%)"></span>
     {/if}
-    <span class="signal-base" aria-hidden="true" style:left="{l.place[0]}px" style:top="{l.place[1]}px"></span>
   {/each}
 
   <!-- Un repère déplacé : un fil et un point marquent sa vraie place (D702). -->
@@ -2306,7 +2306,8 @@
       onclick={() => choisir(l)}
     >
       <Repere couche="essaim" {niveau} horde cap={capDeHorde(l.horde!)} {planete} />
-      <span class="nom-horde">{l.nom} · {nombre(nombreUnites(l.horde!))}</span>
+      <!-- D1315 (Jonathan, 19/12) : le nom de la horde seulement en K42 ; de plus loin, le repère seul. -->
+      {#if niveau === 2}<span class="nom-horde">{l.nom} · {nombre(nombreUnites(l.horde!))}</span>{/if}
     </button>
   {/each}
 
@@ -2381,7 +2382,7 @@
       <svg viewBox="-12 -12 24 24" aria-hidden="true">
         <path d="M0 -10L6 7L0 3.4L-6 7Z" transform="rotate({capDe(f.numero, f.flotte)})" />
       </svg>
-      <span class="etiquette">F{f.numero + 1} · {etatFlotte(f.flotte)}</span>
+      <span class="etiquette">F{f.numero + 1}{f.flotte.trajet !== null ? ` · ${etatFlotte(f.flotte)}` : ''}</span>
     </button>
   {/each}
 
@@ -3520,29 +3521,8 @@
       transform: rotate(360deg);
     }
   }
-  /* Le signal de la base (maquette Planète) : un anneau qui s'élargit et s'efface, toutes les 2,2 s. */
-  .signal-base {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 34px;
-    height: 34px;
-    margin: -17px 0 0 -17px;
-    border: 2px solid #ffffff;
-    border-radius: 50%;
-    pointer-events: none;
-    animation: signal 2.2s ease-out infinite;
-  }
-  @keyframes signal {
-    from {
-      scale: 0.5;
-      opacity: 0.9;
-    }
-    to {
-      scale: 2.6;
-      opacity: 0;
-    }
-  }
+  /* D1315 (Jonathan, 19/12 : « l'effet de pulsation sur la base et les flottes peut être supprimé ») : plus d'anneau qui
+     s'élargit autour de la base ni de la flotte choisie. */
   /* D1199 : une flotte, une flèche (maquette Planète) avec son halo, son nom et son état à côté ; sa zone radar. */
   .zone-radar {
     position: absolute;
@@ -3584,19 +3564,6 @@
     stroke: var(--ton);
     stroke-width: 1.5;
     stroke-linejoin: round;
-  }
-  .fleche.menee::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 34px;
-    height: 34px;
-    margin: -17px 0 0 -17px;
-    border: 2px solid #ffffff;
-    border-radius: 50%;
-    pointer-events: none;
-    animation: signal 2.2s ease-out infinite;
   }
   .fleche .etiquette {
     position: absolute;

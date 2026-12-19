@@ -175,9 +175,11 @@
       <path d="M12 1.5l2.4 8.1 8.1 2.4-8.1 2.4-2.4 8.1-2.4-8.1L1.5 12l8.1-2.4z" fill="#4a2a00" />
     </svg>
   {:else if couche === 'front'}
-    <!-- Un bastion du front (D861, maquette « Front de l'Essaim ») : anneau de la couleur de son état, petite tour. -->
+    <!-- Un bastion du front (D861, maquette « Front de l'Essaim ») : contour de la couleur de son état, petite tour.
+         D1315 (Jonathan, 19/12 : « les icônes de bastion doivent plutôt être hexagonales ») : un hexagone à plat (celui des
+         Superviseurs est pointu en haut). -->
     <svg width={taille} height={taille} viewBox="-12 -12 24 24" class="ombre">
-      <circle r="10.5" fill="#0b0f16" stroke={front} stroke-width="2.6" />
+      <polygon points="-10.8,0 -5.4,-9.35 5.4,-9.35 10.8,0 5.4,9.35 -5.4,9.35" fill="#0b0f16" stroke={front} stroke-width="2.4" stroke-linejoin="round" />
       <path d="M-5 5.5V-1.2l2.5-1.5V0h1.8v-3.7l.7-.6.7.6V0h1.8v-2.7L5-1.2v6.7z" fill={front} />
     </svg>
   {:else if couche === 'superviseur'}
