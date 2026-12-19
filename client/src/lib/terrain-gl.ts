@@ -4,6 +4,7 @@
 // et un glissement au rythme de l'écran. La carte choisit quoi poser (Planete.svelte) ; ce module ne fait que poser.
 
 import { REGLAGES, type Qualite } from './qualite-carte';
+import { quandUneFusionArrive } from './tuiles';
 
 /** Un morceau de carte à poser : son image, sa place en pixels CSS, son opacité. */
 /** Une image de carte : fusionnée par le worker (ImageBitmap), au fil du jeu (toile) ou embarquée (image). */
@@ -63,6 +64,17 @@ export class TerrainGL {
   private envoiRestant = 0;
   private envoisCetteImage = 0;
   private derniere: { poses: Pose[]; largeur: number; hauteur: number; finesse: number } | null = null;
+  // D1312 : les images fusionnées arrivées du worker (tuiles de l'écran ou de l'anneau chargé d'avance) sont envoyées à la
+  // carte graphique pendant les temps morts, carte immobile, une à la fois : en glissant, elles sont déjà prêtes au lieu
+  // d'être envoyées au moment où elles entrent à l'écran (image plus longue en plein mouvement).
+  private aEnvoyer: ImageBitmap[] = [];
+  private envoiPrevu = 0;
+  private dernierMouvement = 0;
+  private signature = '';
+  private arreterEcoute: () => void;
+  /** Pour le compteur [F3] : envois à la carte graphique (pendant un mouvement / d'avance), depuis le début. */
+  envoisEnMouvement = 0;
+  envoisDAvance = 0;
   /** Vrai entre la perte du contexte (veille, pilote) et son retour. */
   perdu = false;
   qualite: Qualite;
@@ -75,6 +87,11 @@ export class TerrainGL {
   ) {
     this.gl = gl;
     this.qualite = qualite;
+    this.arreterEcoute = quandUneFusionArrive((image) => {
+      this.aEnvoyer.push(image);
+      if (this.aEnvoyer.length > 24) this.aEnvoyer.shift();
+      this.prevoirEnvoi(0);
+    });
     toile.addEventListener('webglcontextlost', this.perte);
     toile.addEventListener('webglcontextrestored', this.retour);
     this.preparer();
@@ -163,6 +180,47 @@ export class TerrainGL {
     if (w === 0 || h === 0) return false;
     const octets = Math.round(w * h * 4 * 1.34);
     if (this.envoisCetteImage > 0 && octets > this.envoiRestant) return false;
+    if (!this.envoyer(source, w, h)) return false;
+    if (this.enMouvement()) this.envoisEnMouvement += 1;
+    this.envoiRestant -= octets;
+    this.envoisCetteImage += 1;
+    return true;
+  }
+
+  /** Vrai si la carte a bougé il y a moins de 200 ms. */
+  private enMouvement(): boolean {
+    return performance.now() - this.dernierMouvement < 200;
+  }
+
+  private prevoirEnvoi(delai: number): void {
+    if (this.envoiPrevu !== 0 || this.aEnvoyer.length === 0) return;
+    const lancer = () => {
+      this.envoiPrevu = 0;
+      this.envoyerDAvance();
+    };
+    this.envoiPrevu = window.setTimeout(() => {
+      if ('requestIdleCallback' in window) this.envoiPrevu = requestIdleCallback(lancer, { timeout: 1000 });
+      else lancer();
+    }, delai);
+  }
+
+  /** Un envoi d'avance, si la carte est immobile ; sinon plus tard. */
+  private envoyerDAvance(): void {
+    if (this.perdu) return;
+    if (this.enMouvement()) return this.prevoirEnvoi(250);
+    while (this.aEnvoyer.length > 0) {
+      const image = this.aEnvoyer.shift()!;
+      // Déjà envoyée, ou libérée entre-temps par la réserve des images fusionnées (largeur 0).
+      if (this.textures.has(image) || image.width === 0) continue;
+      if (this.envoyer(image, image.width, image.height)) this.envoisDAvance += 1;
+      break;
+    }
+    this.prevoirEnvoi(16);
+  }
+
+  /** Envoie une image à la carte graphique, avec ses versions réduites et le filtrage de la qualité. */
+  private envoyer(source: Source, w: number, h: number): boolean {
+    const octets = Math.round(w * h * 4 * 1.34);
     const gl = this.gl;
     const tex = gl.createTexture();
     if (tex === null) return false;
@@ -180,8 +238,6 @@ export class TerrainGL {
     }
     this.textures.set(source, { tex, octets, vue: this.image });
     this.octets += octets;
-    this.envoiRestant -= octets;
-    this.envoisCetteImage += 1;
     this.liberer();
     return true;
   }
@@ -203,6 +259,13 @@ export class TerrainGL {
   dessiner(poses: Pose[], largeur: number, hauteur: number, finesse: number): void {
     if (this.perdu || this.programme === null) return;
     this.derniere = { poses, largeur, hauteur, finesse };
+    // La carte bouge si la place du premier morceau a changé depuis l'image d'avant.
+    const p0 = poses[0];
+    const signature = p0 ? `${p0.x.toFixed(1)},${p0.y.toFixed(1)},${p0.w.toFixed(1)}` : '';
+    if (signature !== this.signature) {
+      this.signature = signature;
+      this.dernierMouvement = performance.now();
+    }
     const gl = this.gl;
     const w = Math.round(largeur * finesse);
     const h = Math.round(hauteur * finesse);
@@ -248,6 +311,10 @@ export class TerrainGL {
   }
 
   detruire(): void {
+    this.arreterEcoute();
+    clearTimeout(this.envoiPrevu);
+    if ('cancelIdleCallback' in window) cancelIdleCallback(this.envoiPrevu);
+    this.aEnvoyer = [];
     this.toile.removeEventListener('webglcontextlost', this.perte);
     this.toile.removeEventListener('webglcontextrestored', this.retour);
     for (const t of this.textures.values()) this.gl.deleteTexture(t.tex);

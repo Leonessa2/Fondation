@@ -73,6 +73,7 @@
   import { TerrainGL, type Pose, type Source } from '../../lib/terrain-gl';
   import { choisir as choisirQualite, choix as choixQualite, descendre, FENETRE_IMAGES, qualite as qualiteDepart, REGLAGES, SEUIL_LENT_MS, type Choix, type Qualite } from '../../lib/qualite-carte';
   import { session } from '../../lib/etat.svelte';
+  import { cause as causeImage, pris as causesPrises, suivre as suivreImagesLentes } from '../../lib/diagnostic-carte';
   import Lien from '../../lib/Lien.svelte';
   import Repere from '../../lib/Repere.svelte';
   import { nomCouvert, nomStructure, nomVille, sousVille, trajet as temps } from '../../lib/villes';
@@ -1377,7 +1378,7 @@
   // au développement et au compte admin (COMPTES_ADMIN, ignoré en production). Il permet aussi d'imposer une qualité.
   const compteurPermis = $derived(import.meta.env.DEV || session.moi?.admin === true);
   let compteur = $state(false);
-  let mesure = $state({ ips: 0, pire: 0, memoire: 0 });
+  let mesure = $state({ ips: 0, pire: 0, memoire: 0, cause: '', envois: '' });
   let choixCarte = $state<Choix>(choixQualite());
   const QUALITES: Choix[] = ['auto', 'haute', 'moyenne', 'basse', '2d'];
   $effect(() => {
@@ -1395,6 +1396,8 @@
     let avant = 0;
     let dernier = performance.now();
     const ecarts: { t: number; d: number }[] = [];
+    // D1312 : la cause de la pire image (script, rendu, style, ou hors du fil du jeu).
+    const arreterSuivi = suivreImagesLentes();
     const pas = (t: number) => {
       if (avant > 0) ecarts.push({ t, d: t - avant });
       avant = t;
@@ -1402,16 +1405,30 @@
       if (t - dernier >= 250) {
         dernier = t;
         const seconde = ecarts.filter((x) => x.t >= t - 1000);
+        const pire = ecarts.reduce((a, x) => (x.d > a.d ? x : a), { t: 0, d: 0 });
+        const c = causeImage(pire.t, pire.d);
         mesure = {
           ips: seconde.length,
-          pire: Math.round(Math.max(0, ...ecarts.map((x) => x.d))),
+          pire: Math.round(pire.d),
           memoire: moteur?.memoireMo ?? 0,
+          cause:
+            pire.d < 50
+              ? ''
+              : !causesPrises
+                ? textes.jeu.planete.compteur_cause_inconnue
+                : c === null || c.horsFil
+                  ? textes.jeu.planete.compteur_cause_hors
+                  : remplir(textes.jeu.planete.compteur_cause, { script: c.script, rendu: c.rendu, style: c.style, ou: c.ou ? ` (${c.ou})` : '' }),
+          envois: moteur ? remplir(textes.jeu.planete.compteur_envois, { m: moteur.envoisEnMouvement, a: moteur.envoisDAvance }) : '',
         };
       }
       image = requestAnimationFrame(pas);
     };
     image = requestAnimationFrame(pas);
-    return () => cancelAnimationFrame(image);
+    return () => {
+      cancelAnimationFrame(image);
+      arreterSuivi();
+    };
   });
   // Essais (développement seulement) : comparer l'image WebGL à celle du canevas 2D.
   if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__carte = { instantane: () => moteur?.instantane() ?? null, toile: () => toile, imposer: (c: Choix) => imposerQualite(c) };
@@ -2060,6 +2077,8 @@
       <b>{t.compteur_titre}</b>
       <span>{remplir(t.compteur_ips, { n: mesure.ips })}</span>
       <span>{remplir(t.compteur_pire, { n: mesure.pire })}</span>
+      {#if mesure.cause}<span>{mesure.cause}</span>{/if}
+      {#if mesure.envois}<span>{mesure.envois}</span>{/if}
       <span>{glActif ? remplir(t.compteur_webgl, { q: t.qualites[qualiteCarte], n: mesure.memoire }) : t.compteur_2d}</span>
       <label>
         {t.compteur_qualite}

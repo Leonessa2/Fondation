@@ -154,6 +154,12 @@ const enRoute = new Map<number, string>();
 const demandees = new Set<string>();
 const echecs = new Set<string>();
 let numero = 0;
+/** D1312 : ceux qui veulent chaque image fusionnée dès son arrivée (le moteur WebGL l'envoie d'avance à la carte graphique). */
+const surFusion = new Set<(image: ImageBitmap) => void>();
+export function quandUneFusionArrive(rappel: (image: ImageBitmap) => void): () => void {
+  surFusion.add(rappel);
+  return () => surFusion.delete(rappel);
+}
 
 function garder(cle: string, image: Fusionnee): void {
   const gardees = cle.includes('/fond/') ? composeesFonds : composees;
@@ -180,8 +186,10 @@ function lancerTravailleur(): Worker | null {
       enRoute.delete(e.data.id);
       if (cle === undefined) return;
       demandees.delete(cle);
-      if (e.data.image) garder(cle, e.data.image);
-      else echecs.add(cle);
+      if (e.data.image) {
+        garder(cle, e.data.image);
+        for (const rappel of surFusion) rappel(e.data.image);
+      } else echecs.add(cle);
       surArrivee();
     };
     w.onerror = () => {
