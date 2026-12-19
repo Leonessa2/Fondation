@@ -70,6 +70,9 @@
     type Calque,
   } from '../../lib/tuiles';
   import { ui } from '../../lib/interface.svelte';
+  import { TerrainGL, type Pose, type Source } from '../../lib/terrain-gl';
+  import { choisir as choisirQualite, choix as choixQualite, descendre, FENETRE_IMAGES, qualite as qualiteDepart, REGLAGES, SEUIL_LENT_MS, type Choix, type Qualite } from '../../lib/qualite-carte';
+  import { session } from '../../lib/etat.svelte';
   import Lien from '../../lib/Lien.svelte';
   import Repere from '../../lib/Repere.svelte';
   import { nomCouvert, nomStructure, nomVille, sousVille, trajet as temps } from '../../lib/villes';
@@ -1092,27 +1095,33 @@
   type AdresseDe = (calque: Calque, etat: string) => string | null;
   /** D1308 : un morceau de carte prêt à dessiner : ses quatre calques fusionnés (cache de tuiles.ts), celui de l'eau
    *  d'avant pendant le fondu de marée, et s'il couvre tout son carré (il a un sol). */
-  type Morceau = { image: CanvasImageSource; avant: CanvasImageSource | null; plein: boolean };
+  type Morceau = { image: Source; avant: Source | null; plein: boolean };
+  // D1310 : ce que l'image en cours pose, dans l'ordre, et si une image est posable à cette image (en WebGL, sa texture
+  // doit être sur la carte graphique ; sinon la résolution d'en dessous la remplace, comme une tuile pas encore chargée).
+  let posesCourantes: Pose[] = [];
+  let pretCourant: (source: Source) => boolean = () => true;
+  function poser(source: Source, x: number, y: number, w: number, h: number, alpha = 1): void {
+    if (pretCourant(source)) posesCourantes.push({ source, x, y, w: w + 0.5, h: h + 0.5, alpha });
+  }
   function morceau(e: EtatsCalques, adresseDe: AdresseDe): Morceau | null {
     const fusion = (eau: string) => imageFusionnee(CALQUES.map((calque) => adresseDe(calque, calque === 'eau' ? eau : e.saison)));
     const image = fusion(e.eau);
-    if (image === null) return null;
-    const avant = e.avant !== null && e.fondu < 1 ? fusion(e.avant) : null;
+    if (image === null || !pretCourant(image)) return null;
+    const avantBrut = e.avant !== null && e.fondu < 1 ? fusion(e.avant) : null;
+    const avant = avantBrut !== null && pretCourant(avantBrut) ? avantBrut : null;
     return { image, avant, plein: adresseDe('sol', e.saison) !== null };
   }
-  function poserMorceau(ctx: CanvasRenderingContext2D, m: Morceau, e: EtatsCalques, x: number, y: number, w: number, h: number): void {
+  function poserMorceau(m: Morceau, e: EtatsCalques, x: number, y: number, w: number, h: number): void {
     if (m.avant !== null) {
-      ctx.drawImage(m.avant, x, y, w + 0.5, h + 0.5);
-      ctx.globalAlpha = e.fondu;
-    }
-    ctx.drawImage(m.image, x, y, w + 0.5, h + 0.5);
-    ctx.globalAlpha = 1;
+      poser(m.avant, x, y, w, h);
+      poser(m.image, x, y, w, h, e.fondu);
+    } else poser(m.image, x, y, w, h);
   }
 
   /** D1118 : un exemplaire de la planète en calques : le fond entier, puis de près les tuiles K42, puis K421.
    *  D1308 (fluidité) : seule la résolution voulue est dessinée ; celles d'en dessous ne le sont que sous ses trous (tuiles
    *  pas encore prêtes), au lieu de trois couches de quatre calques les unes sur les autres à chaque image. */
-  function dessinerCalques(ctx: CanvasRenderingContext2D, x: number, y: number, tw: number, th: number, pxParU: number, e: EtatsCalques): void {
+  function dessinerCalques(x: number, y: number, tw: number, th: number, pxParU: number, e: EtatsCalques): void {
     // Le fond est toujours demandé, pour être prêt quand on s'éloigne.
     const fond = morceau(e, (calque, etat) => adresseFond(planete, calque, etat));
     type Case = { r: number; c: number; x: number; y: number; w: number; h: number; m: Morceau | null };
@@ -1157,15 +1166,15 @@
       } else fondUtile = trous.length > 0;
     }
     if (fondUtile) {
-      if (fond !== null) poserMorceau(ctx, fond, e, x, y, tw, th);
+      if (fond !== null) poserMorceau(fond, e, x, y, tw, th);
       else {
         // Le temps que le fond arrive : l'image embarquée d'avant.
         const avant = fondDe(planete, vue.saison, false);
         const im = avant ? image(avant) : null;
-        if (im) ctx.drawImage(im, x, y, tw + 0.5, th + 0.5);
+        if (im) poser(im, x, y, tw, th);
       }
     }
-    for (const k of [...dessous, ...fines]) if (k.m !== null) poserMorceau(ctx, k.m, e, k.x, k.y, k.w, k.h);
+    for (const k of [...dessous, ...fines]) if (k.m !== null) poserMorceau(k.m, e, k.x, k.y, k.w, k.h);
   }
 
   /** Le sens de marche de la horde, en degrés (0 = vers le haut) : la horde du jeu ne bouge pas encore, elle
@@ -1287,29 +1296,124 @@
     return { x: traits(centre[0], largeur / 2, carte.largeur, largeur), y: traits(centre[1], hauteur / 2, carte.hauteur, hauteur) };
   });
 
+  // D1310 (plan WebGL, lots W1 et W5) : le terrain est posé par la carte graphique (`terrain-gl.ts`) dans une toile sous
+  // celle-ci, qui ne garde que ce qui se dessine par-dessus (masque « Se déplacer », trajets) et les gestes. En qualité
+  // « 2D » (sans WebGL2, rendu logiciel, carte trop lente, ou choix), tout se dessine ici comme avant.
+  let toileGl = $state<HTMLCanvasElement | null>(null);
+  let qualiteCarte = $state<Qualite>(qualiteDepart());
+  let moteur: TerrainGL | null = null;
+  let glActif = $state(false);
+  $effect(() => {
+    const t = toileGl;
+    if (t === null) return;
+    const m = untrack(() => TerrainGL.creer(t, qualiteCarte, (perdu) => {
+      glActif = !perdu;
+      arrivees += 1;
+    }));
+    if (m === null) {
+      // Pas de WebGL2 ici : le dessin 2D, retenu pour cette machine.
+      untrack(() => (qualiteCarte = descendre('basse') ?? '2d'));
+      return;
+    }
+    moteur = m;
+    glActif = true;
+    return () => {
+      m.detruire();
+      if (moteur === m) moteur = null;
+      glActif = false;
+    };
+  });
+  $effect(() => {
+    if (moteur !== null && qualiteCarte !== '2d') moteur.qualite = qualiteCarte;
+  });
+  // W5 : en « auto », si la carte reste lente pendant le mouvement (médiane des images au-dessus de 34 ms sur 90 images),
+  // un cran plus bas, retenu pour la suite. Fenêtre sans focus ou cachée : rien n'est compté (le navigateur y bride la page).
+  $effect(() => {
+    if (!bouge) return;
+    let image = 0;
+    let avant = 0;
+    const ecarts: number[] = [];
+    const pas = (t: number) => {
+      if (avant > 0 && document.hasFocus() && document.visibilityState === 'visible' && t - avant < 250) ecarts.push(t - avant);
+      avant = t;
+      if (ecarts.length >= FENETRE_IMAGES) {
+        const tries = [...ecarts].sort((a, b) => a - b);
+        ecarts.length = 0;
+        if (tries[tries.length >> 1] > SEUIL_LENT_MS) {
+          const plus = descendre(qualiteCarte);
+          if (plus !== null) qualiteCarte = plus;
+        }
+      }
+      image = requestAnimationFrame(pas);
+    };
+    image = requestAnimationFrame(pas);
+    return () => cancelAnimationFrame(image);
+  });
+  let dessusAvant = true;
+
+  // D1310 (plan WebGL, lot W0) : le compteur d'images, pour mesurer sur son propre écran. [F3] l'ouvre et le ferme ; réservé
+  // au développement et au compte admin (COMPTES_ADMIN, ignoré en production). Il permet aussi d'imposer une qualité.
+  const compteurPermis = $derived(import.meta.env.DEV || session.moi?.admin === true);
+  let compteur = $state(false);
+  let mesure = $state({ ips: 0, pire: 0, memoire: 0 });
+  let choixCarte = $state<Choix>(choixQualite());
+  const QUALITES: Choix[] = ['auto', 'haute', 'moyenne', 'basse', '2d'];
+  $effect(() => {
+    const touche = (e: KeyboardEvent) => {
+      if (e.key !== 'F3' || !compteurPermis) return;
+      e.preventDefault();
+      compteur = !compteur;
+    };
+    window.addEventListener('keydown', touche);
+    return () => window.removeEventListener('keydown', touche);
+  });
+  $effect(() => {
+    if (!compteur) return;
+    let image = 0;
+    let avant = 0;
+    let dernier = performance.now();
+    const ecarts: { t: number; d: number }[] = [];
+    const pas = (t: number) => {
+      if (avant > 0) ecarts.push({ t, d: t - avant });
+      avant = t;
+      while (ecarts.length > 0 && ecarts[0].t < t - 5000) ecarts.shift();
+      if (t - dernier >= 250) {
+        dernier = t;
+        const seconde = ecarts.filter((x) => x.t >= t - 1000);
+        mesure = {
+          ips: seconde.length,
+          pire: Math.round(Math.max(0, ...ecarts.map((x) => x.d))),
+          memoire: moteur?.memoireMo ?? 0,
+        };
+      }
+      image = requestAnimationFrame(pas);
+    };
+    image = requestAnimationFrame(pas);
+    return () => cancelAnimationFrame(image);
+  });
+  // Essais (développement seulement) : comparer l'image WebGL à celle du canevas 2D.
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__carte = { instantane: () => moteur?.instantane() ?? null, toile: () => toile, imposer: (c: Choix) => imposerQualite(c) };
+  function imposerQualite(c: Choix): void {
+    choisirQualite(c);
+    choixCarte = c;
+    qualiteCarte = qualiteDepart();
+  }
+
   $effect(() => {
     void arrivees;
     void enCalques;
     void fonduEau;
     if (toile === null || largeur === 0 || hauteur === 0) return;
+    const gl = glActif ? moteur : null;
     // D1309 : pleine finesse à l'arrêt ; en mouvement, celle de l'écran sans le zoom de Windows (au plus 1). La résolution
-    // des tuiles se choisit toujours sur la pleine finesse, pour ne pas changer de tuiles en cours de geste.
+    // des tuiles se choisit toujours sur la pleine finesse, pour ne pas changer de tuiles en cours de geste. D1310 : en
+    // WebGL, la finesse en mouvement dépend de la qualité (pleine en Haute).
     const finesseRepos = Math.min(2, window.devicePixelRatio || 1);
-    const finesse = bouge ? Math.min(1, finesseRepos) : finesseRepos;
-    const w = Math.round(largeur * finesse);
-    const h = Math.round(hauteur * finesse);
-    if (toile.width !== w || toile.height !== h) {
-      toile.width = w;
-      toile.height = h;
-    }
-    const ctx = toile.getContext('2d');
-    if (ctx === null) return;
-    ctx.setTransform(finesse, 0, 0, finesse, 0, 0);
-    ctx.fillStyle = '#040c18';
-    ctx.fillRect(0, 0, largeur, hauteur);
-    // D1308 : lissage rapide pendant qu'on fait glisser la carte ou qu'elle voyage, le plus fin à l'arrêt.
-    ctx.imageSmoothingQuality = bouge ? 'low' : 'high';
+    const finesse = bouge ? Math.min(gl ? REGLAGES[qualiteCarte].finesseMouvement : 1, finesseRepos) : finesseRepos;
     nouveauDessin();
+    gl?.nouvelleImage();
+    pretCourant = gl ? (source) => gl.pret(source) : () => true;
+    posesCourantes = [];
     const tw = carte.largeur * echelle;
     const th = carte.hauteur * echelle;
     const x0 = largeur / 2 - centre[0] * echelle;
@@ -1329,16 +1433,14 @@
         const x = x0 + ix * tw;
         const y = y0 + iy * th;
         if (calques !== null) {
-          dessinerCalques(ctx, x, y, tw, th, echelle * finesseRepos, calques);
+          dessinerCalques(x, y, tw, th, echelle * finesseRepos, calques);
           continue;
         }
-        if (fond) ctx.drawImage(fond, x, y, tw + 0.5, th + 0.5);
+        if (fond) poser(fond, x, y, tw, th);
         if (!visite && presente === 'maree') {
           const adresseMontee = fondDe(planete, 'ete', true);
           const montee = adresseMontee ? image(adresseMontee) : null;
-          ctx.globalAlpha = maree;
-          if (montee) ctx.drawImage(montee, x, y, tw + 0.5, th + 0.5);
-          ctx.globalAlpha = 1;
+          if (montee) poser(montee, x, y, tw, th, maree);
           continue;
         }
         // De près, les tuiles fines, seulement celles qu'on voit.
@@ -1352,10 +1454,43 @@
             if (tx > largeur || ty > hauteur || tx + cw < 0 || ty + ch < 0) continue;
             if (tuiles[r][c] === undefined) continue;
             const tuile = image(tuiles[r][c]);
-            if (tuile) ctx.drawImage(tuile, tx, ty, cw + 0.5, ch + 0.5);
+            if (tuile) poser(tuile, tx, ty, cw, ch);
           }
         }
       }
+    }
+    const poses = posesCourantes;
+    posesCourantes = [];
+    pretCourant = () => true;
+    if (gl) gl.dessiner(poses, largeur, hauteur, finesse);
+    // Ce qui se dessine par-dessus le terrain.
+    const missionVue = mission !== null && !chargee && coucheVisible('mission');
+    const trajets = flottes.some(({ flotte }) => flotte.trajet !== null) || apercu !== null;
+    const dessus = masqueTerre !== null || missionVue || trajets;
+    // En WebGL, la toile du dessus reste vide (et n'est pas retouchée) tant qu'il n'y a rien à y mettre.
+    if (gl && !dessus && !dessusAvant) return;
+    // En 2D, la toile porte tout le terrain : elle devra être effacée au retour du WebGL.
+    dessusAvant = dessus || !gl;
+    const w = Math.round(largeur * finesse);
+    const h = Math.round(hauteur * finesse);
+    if (toile.width !== w || toile.height !== h) {
+      toile.width = w;
+      toile.height = h;
+    }
+    const ctx = toile.getContext('2d');
+    if (ctx === null) return;
+    ctx.setTransform(finesse, 0, 0, finesse, 0, 0);
+    if (gl) ctx.clearRect(0, 0, largeur, hauteur);
+    else {
+      ctx.fillStyle = '#040c18';
+      ctx.fillRect(0, 0, largeur, hauteur);
+      // D1308 : lissage rapide pendant qu'on fait glisser la carte ou qu'elle voyage, le plus fin à l'arrêt.
+      ctx.imageSmoothingQuality = bouge ? 'low' : 'high';
+      for (const p of poses) {
+        ctx.globalAlpha = p.alpha;
+        ctx.drawImage(p.source, p.x, p.y, p.w, p.h);
+      }
+      ctx.globalAlpha = 1;
     }
     // D966 : les zones hors de portée par la terre, grisées pendant « Se déplacer ».
     if (masqueTerre !== null) {
@@ -1366,7 +1501,7 @@
       }
     }
     // Le trajet de la mission : du retrait à la livraison.
-    if (mission !== null && !chargee && coucheVisible('mission')) {
+    if (missionVue) {
       const [ax, ay] = ecran(mission.retrait);
       const [dx, dy] = ecart(mission.retrait, mission.livraison);
       ctx.beginPath();
@@ -1895,6 +2030,25 @@
 </script>
 
 <div class="planete" class:etroit={ui.etroit} class:vise={deplacement} bind:clientWidth={largeur} bind:clientHeight={hauteur}>
+  {#if qualiteCarte !== '2d'}
+    <canvas class="terrain" bind:this={toileGl} aria-hidden="true"></canvas>
+  {/if}
+  {#if compteur}
+    <div class="compteur" role="status">
+      <b>{t.compteur_titre}</b>
+      <span>{remplir(t.compteur_ips, { n: mesure.ips })}</span>
+      <span>{remplir(t.compteur_pire, { n: mesure.pire })}</span>
+      <span>{glActif ? remplir(t.compteur_webgl, { q: t.qualites[qualiteCarte], n: mesure.memoire }) : t.compteur_2d}</span>
+      <label>
+        {t.compteur_qualite}
+        <select value={choixCarte} onchange={(e) => imposerQualite((e.currentTarget as HTMLSelectElement).value as Choix)}>
+          {#each QUALITES as q (q)}
+            <option value={q}>{q === 'auto' ? remplir(t.qualite_auto, { q: t.qualites[qualiteCarte] }) : t.qualites[q]}</option>
+          {/each}
+        </select>
+      </label>
+    </div>
+  {/if}
   <canvas
     bind:this={toile}
     class:glisse
@@ -2901,6 +3055,31 @@
   }
   canvas.glisse {
     cursor: grabbing;
+  }
+  .compteur {
+    position: absolute;
+    left: 12px;
+    bottom: 64px;
+    z-index: 6;
+    display: grid;
+    gap: 3px;
+    padding: 8px 10px;
+    font: 12px/1.35 'Share Tech Mono', monospace;
+    color: #cfe8ff;
+    background: rgba(4, 10, 22, 0.9);
+    border: 1px solid rgba(120, 190, 255, 0.25);
+    border-radius: 4px;
+  }
+  .compteur select {
+    margin-left: 6px;
+    font: inherit;
+    color: inherit;
+    background: #08142a;
+    border: 1px solid rgba(120, 190, 255, 0.3);
+  }
+  /* D1310 : la toile WebGL du terrain, sous celle des gestes (qui reste transparente en WebGL). */
+  canvas.terrain {
+    pointer-events: none;
   }
   .detection {
     position: absolute;

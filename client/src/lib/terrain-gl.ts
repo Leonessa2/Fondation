@@ -1,0 +1,263 @@
+// D1310 (plan docs/PLAN-CARTE-WEBGL.md, lot W1) : le terrain de la carte Planète dessiné par la carte graphique (WebGL2).
+// Même image que le canevas 2D (mêmes morceaux, mêmes places, même ordre), mais chaque morceau devient une texture avec
+// ses versions réduites (mipmaps) et, si possible, un filtrage en biais (anisotrope) : plus de scintillement en reculant,
+// et un glissement au rythme de l'écran. La carte choisit quoi poser (Planete.svelte) ; ce module ne fait que poser.
+
+import { REGLAGES, type Qualite } from './qualite-carte';
+
+/** Un morceau de carte à poser : son image, sa place en pixels CSS, son opacité. */
+/** Une image de carte : fusionnée par le worker (ImageBitmap), au fil du jeu (toile) ou embarquée (image). */
+export type Source = ImageBitmap | HTMLCanvasElement | HTMLImageElement;
+
+export interface Pose {
+  source: Source;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  alpha: number;
+}
+
+interface Texture {
+  tex: WebGLTexture;
+  octets: number;
+  vue: number;
+}
+
+const SOMMETS = `#version 300 es
+in vec2 aCoin;
+uniform vec4 uRect;
+uniform vec2 uEcran;
+out vec2 vUv;
+void main() {
+  vec2 p = uRect.xy + aCoin * uRect.zw;
+  vec2 c = p / uEcran * 2.0 - 1.0;
+  gl_Position = vec4(c.x, -c.y, 0.0, 1.0);
+  vUv = aCoin;
+}`;
+
+const PIXELS = `#version 300 es
+precision highp float;
+in vec2 vUv;
+uniform sampler2D uImage;
+uniform float uAlpha;
+out vec4 couleur;
+void main() {
+  couleur = texture(uImage, vUv) * uAlpha;
+}`;
+
+/** Au plus tant d'octets envoyés à la carte graphique par image (au moins un morceau passe toujours). */
+const ENVOI_PAR_IMAGE = 12 * 1024 * 1024;
+
+export class TerrainGL {
+  private gl: WebGL2RenderingContext;
+  private programme: WebGLProgram | null = null;
+  private tampon: WebGLBuffer | null = null;
+  private uRect: WebGLUniformLocation | null = null;
+  private uEcran: WebGLUniformLocation | null = null;
+  private uAlpha: WebGLUniformLocation | null = null;
+  private aniso: EXT_texture_filter_anisotropic | null = null;
+  private textures = new Map<Source, Texture>();
+  private octets = 0;
+  private image = 0;
+  private envoiRestant = 0;
+  private envoisCetteImage = 0;
+  private derniere: { poses: Pose[]; largeur: number; hauteur: number; finesse: number } | null = null;
+  /** Vrai entre la perte du contexte (veille, pilote) et son retour. */
+  perdu = false;
+  qualite: Qualite;
+
+  private constructor(
+    readonly toile: HTMLCanvasElement,
+    gl: WebGL2RenderingContext,
+    qualite: Qualite,
+    private surPerte: (perdu: boolean) => void,
+  ) {
+    this.gl = gl;
+    this.qualite = qualite;
+    toile.addEventListener('webglcontextlost', this.perte);
+    toile.addEventListener('webglcontextrestored', this.retour);
+    this.preparer();
+  }
+
+  /** Le moteur sur cette toile, ou null si le navigateur n'a pas de WebGL2. */
+  static creer(toile: HTMLCanvasElement, qualite: Qualite, surPerte: (perdu: boolean) => void): TerrainGL | null {
+    const gl = toile.getContext('webgl2', {
+      alpha: false,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      premultipliedAlpha: true,
+      preserveDrawingBuffer: false,
+      powerPreference: 'high-performance',
+    });
+    if (gl === null) return null;
+    const moteur = new TerrainGL(toile, gl, qualite, surPerte);
+    return moteur.programme === null ? null : moteur;
+  }
+
+  private perte = (e: Event) => {
+    e.preventDefault();
+    this.perdu = true;
+    this.textures.clear();
+    this.octets = 0;
+    this.surPerte(true);
+  };
+
+  private retour = () => {
+    this.perdu = false;
+    this.preparer();
+    this.surPerte(false);
+  };
+
+  private preparer(): void {
+    const gl = this.gl;
+    const shader = (sorte: number, code: string) => {
+      const s = gl.createShader(sorte)!;
+      gl.shaderSource(s, code);
+      gl.compileShader(s);
+      return s;
+    };
+    const p = gl.createProgram()!;
+    gl.attachShader(p, shader(gl.VERTEX_SHADER, SOMMETS));
+    gl.attachShader(p, shader(gl.FRAGMENT_SHADER, PIXELS));
+    gl.bindAttribLocation(p, 0, 'aCoin');
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      this.programme = null;
+      return;
+    }
+    this.programme = p;
+    this.uRect = gl.getUniformLocation(p, 'uRect');
+    this.uEcran = gl.getUniformLocation(p, 'uEcran');
+    this.uAlpha = gl.getUniformLocation(p, 'uAlpha');
+    this.tampon = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.tampon);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    this.aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.disable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  }
+
+  /** À appeler avant de choisir les morceaux d'une image : rend le droit d'envoyer des textures. */
+  nouvelleImage(): void {
+    this.image += 1;
+    this.envoiRestant = ENVOI_PAR_IMAGE;
+    this.envoisCetteImage = 0;
+  }
+
+  /** Vrai si ce morceau peut être posé à cette image : sa texture existe, ou elle vient d'être envoyée. Faux s'il attend
+   *  l'image suivante (trop d'envois déjà) : la carte pose alors la résolution d'en dessous. */
+  pret(source: Source): boolean {
+    if (this.perdu) return false;
+    const deja = this.textures.get(source);
+    if (deja !== undefined) {
+      deja.vue = this.image;
+      return true;
+    }
+    const [w, h] = taille(source);
+    if (w === 0 || h === 0) return false;
+    const octets = Math.round(w * h * 4 * 1.34);
+    if (this.envoisCetteImage > 0 && octets > this.envoiRestant) return false;
+    const gl = this.gl;
+    const tex = gl.createTexture();
+    if (tex === null) return false;
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const biais = REGLAGES[this.qualite].anisotropie;
+    if (this.aniso !== null && biais > 1) {
+      const max = gl.getParameter(this.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) as number;
+      gl.texParameterf(gl.TEXTURE_2D, this.aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(biais, max));
+    }
+    this.textures.set(source, { tex, octets, vue: this.image });
+    this.octets += octets;
+    this.envoiRestant -= octets;
+    this.envoisCetteImage += 1;
+    this.liberer();
+    return true;
+  }
+
+  /** Les textures les plus anciennes partent quand la réserve de la qualité est dépassée (jamais celles de l'image). */
+  private liberer(): void {
+    const max = REGLAGES[this.qualite].reserveMo * 1024 * 1024;
+    if (this.octets <= max) return;
+    const anciennes = [...this.textures.entries()].filter(([, t]) => t.vue < this.image).sort((a, b) => a[1].vue - b[1].vue);
+    for (const [source, t] of anciennes) {
+      if (this.octets <= max) break;
+      this.gl.deleteTexture(t.tex);
+      this.textures.delete(source);
+      this.octets -= t.octets;
+    }
+  }
+
+  /** Pose les morceaux, dans l'ordre, sur le fond de la carte. */
+  dessiner(poses: Pose[], largeur: number, hauteur: number, finesse: number): void {
+    if (this.perdu || this.programme === null) return;
+    this.derniere = { poses, largeur, hauteur, finesse };
+    const gl = this.gl;
+    const w = Math.round(largeur * finesse);
+    const h = Math.round(hauteur * finesse);
+    if (this.toile.width !== w || this.toile.height !== h) {
+      this.toile.width = w;
+      this.toile.height = h;
+    }
+    gl.viewport(0, 0, w, h);
+    gl.clearColor(4 / 255, 12 / 255, 24 / 255, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.useProgram(this.programme);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.tampon);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.uniform2f(this.uEcran, largeur, hauteur);
+    gl.activeTexture(gl.TEXTURE0);
+    for (const p of poses) {
+      const t = this.textures.get(p.source);
+      if (t === undefined) continue;
+      t.vue = this.image;
+      gl.bindTexture(gl.TEXTURE_2D, t.tex);
+      gl.uniform4f(this.uRect, p.x, p.y, p.w, p.h);
+      gl.uniform1f(this.uAlpha, p.alpha);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+  }
+
+  /** Mémoire vidéo prise par les textures, en Mo (pour le compteur [F3]). */
+  get memoireMo(): number {
+    return Math.round(this.octets / (1024 * 1024));
+  }
+
+  /** La dernière image, redessinée et copiée dans une toile 2D (essais : comparer au canevas 2D). */
+  instantane(): HTMLCanvasElement | null {
+    if (this.derniere === null) return null;
+    const { poses, largeur, hauteur, finesse } = this.derniere;
+    this.dessiner(poses, largeur, hauteur, finesse);
+    const copie = document.createElement('canvas');
+    copie.width = this.toile.width;
+    copie.height = this.toile.height;
+    copie.getContext('2d')?.drawImage(this.toile, 0, 0);
+    return copie;
+  }
+
+  detruire(): void {
+    this.toile.removeEventListener('webglcontextlost', this.perte);
+    this.toile.removeEventListener('webglcontextrestored', this.retour);
+    for (const t of this.textures.values()) this.gl.deleteTexture(t.tex);
+    this.textures.clear();
+    this.octets = 0;
+    this.gl.getExtension('WEBGL_lose_context')?.loseContext();
+  }
+}
+
+function taille(source: Source): [number, number] {
+  if (source instanceof HTMLImageElement) return [source.naturalWidth, source.naturalHeight];
+  return [source.width, source.height];
+}
