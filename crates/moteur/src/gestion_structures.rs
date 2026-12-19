@@ -5,6 +5,10 @@
 //! compte admin, ou le Gouvernement par ses ordres) range au Dépôt les robots ouvriers de leur Chantier ou les y
 //! installe ; tant qu'il gère, ceux que la Capitale envoie restent au Dépôt. Sans geste pendant `gestion_abandon_h`
 //! (`front.toml`), l'automatique reprend et installe ce que garde le Dépôt.
+//!
+//! D1303 (Jonathan, 19/12, Q-K302 : « Contenus des villes ») : une Métropole et la Capitale ont aussi le contenu de leur
+//! Enceinte (les tourelles de leur fiche de combat) et de leur Caserne (`escouades_villes`, `front.toml`) : leur gérant
+//! les range au Dépôt ou les réinstalle, et un sabotage ne trouve que ce qui est en place.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -19,6 +23,14 @@ use crate::trains_etat::ReseauEtat;
 pub struct GestionStructure {
     #[serde(default)]
     pub reserve_robots: u32,
+    /// D1303 : les tourelles de l'Enceinte d'une ville rangées au Dépôt (les dernières de sa fiche).
+    #[serde(default, skip_serializing_if = "est_zero")]
+    #[ts(as = "Option<u32>", optional)]
+    pub reserve_tourelles: u32,
+    /// D1303 : les escouades de la Caserne d'une ville rangées au Dépôt.
+    #[serde(default, skip_serializing_if = "est_zero")]
+    #[ts(as = "Option<u32>", optional)]
+    pub reserve_escouades: u32,
     /// Le pseudo du compte admin, ou « gouvernement ».
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -29,10 +41,17 @@ pub struct GestionStructure {
     pub gere_le: Option<i64>,
 }
 
+fn est_zero(n: &u32) -> bool {
+    *n == 0
+}
+
 impl GestionStructure {
     /// Rien au Dépôt et personne qui gère.
     pub fn vide(&self) -> bool {
-        self.reserve_robots == 0 && self.gerant.is_none()
+        self.reserve_robots == 0
+            && self.reserve_tourelles == 0
+            && self.reserve_escouades == 0
+            && self.gerant.is_none()
     }
 
     /// Vrai si un gérant s'en occupe encore (un geste depuis moins de `gestion_abandon_h`).
@@ -55,8 +74,51 @@ pub enum GesteStructure {
     RetirerRobots {
         nombre: u32,
     },
+    /// D1303 : réinstalle à l'Enceinte d'une ville des tourelles du Dépôt.
+    PoserTourelles {
+        nombre: u32,
+    },
+    /// D1303 : range au Dépôt des tourelles de l'Enceinte d'une ville.
+    RetirerTourelles {
+        nombre: u32,
+    },
+    /// D1303 : réinstalle à la Caserne d'une ville des escouades du Dépôt.
+    AffecterEscouades {
+        nombre: u32,
+    },
+    /// D1303 : range au Dépôt des escouades de la Caserne d'une ville.
+    RetirerEscouades {
+        nombre: u32,
+    },
     PrendreEnCharge,
     RendreAutomatique,
+}
+
+/// D1303 : vrai si cette structure à Chantier est une ville (une Métropole ou la Capitale) : elle a une Enceinte et une
+/// Caserne à gérer.
+pub fn est_ville(id: &str) -> bool {
+    id == crate::superviseurs::CAPITALE || id.starts_with("metropole:")
+}
+
+/// D1303 : les tourelles de l'Enceinte d'une ville (celles de sa fiche de combat ; rien pour une autre structure).
+pub fn tourelles_ville(d: &Donnees, id: &str) -> u32 {
+    if !est_ville(id) {
+        return 0;
+    }
+    crate::structures::fiche(d, crate::superviseurs::sorte_de(id))
+        .map_or(0, |f| f.tourelles.len() as u32)
+}
+
+/// D1303 : les escouades de la Caserne d'une ville (`escouades_villes` ; rien pour une autre structure).
+pub fn escouades_ville(d: &Donnees, id: &str) -> u32 {
+    if !est_ville(id) {
+        return 0;
+    }
+    d.front
+        .escouades_villes
+        .get(crate::superviseurs::sorte_de(id))
+        .copied()
+        .unwrap_or(0)
 }
 
 /// Les structures à Chantier de la planète : Superviseurs, Métropoles, Capitale (`superviseur:2`, `metropole:x`,
@@ -73,6 +135,17 @@ impl ReseauEtat {
     /// D1301 : la gestion de cette structure (vide si personne ne s'en est occupé).
     pub fn gestion(&self, id: &str) -> GestionStructure {
         self.gestions.get(id).cloned().unwrap_or_default()
+    }
+
+    /// D1303 : une ville au combat n'a que ce qui est en place : ses tourelles moins celles rangées au Dépôt, ses
+    /// escouades moins celles rangées. Rien à faire pour une autre structure.
+    pub fn equiper(&self, d: &Donnees, id: &str, cible: &mut crate::superviseurs::CibleInfra) {
+        if !est_ville(id) {
+            return;
+        }
+        let g = self.gestion(id);
+        cible.tourelles_rangees = g.reserve_tourelles as usize;
+        cible.escouades = escouades_ville(d, id).saturating_sub(g.reserve_escouades) as usize;
     }
 
     /// D1301 : vrai si un gérant s'occupe de cette structure : ce que la Capitale lui envoie reste au Dépôt.
@@ -95,6 +168,9 @@ impl ReseauEtat {
             };
             g.gerant = None;
             g.gere_le = None;
+            // D1303 : l'Enceinte et la Caserne reprennent ce que garde le Dépôt.
+            g.reserve_tourelles = 0;
+            g.reserve_escouades = 0;
             let apres = (avant + g.reserve_robots).min(max.max(avant));
             g.reserve_robots -= apres - avant;
             if g.vide() {
@@ -138,6 +214,29 @@ impl ReseauEtat {
                 let n = assez(robots, *nombre)?;
                 g.reserve_robots += n;
                 self.robots.insert(id.to_string(), robots - n);
+            }
+            GesteStructure::PoserTourelles { nombre }
+            | GesteStructure::RetirerTourelles { nombre }
+            | GesteStructure::AffecterEscouades { nombre }
+            | GesteStructure::RetirerEscouades { nombre } => {
+                if !est_ville(id) {
+                    return Err(Refus::DemandeInvalide);
+                }
+                let (reserve, total) = match geste {
+                    GesteStructure::PoserTourelles { .. }
+                    | GesteStructure::RetirerTourelles { .. } => {
+                        (&mut g.reserve_tourelles, tourelles_ville(d, id))
+                    }
+                    _ => (&mut g.reserve_escouades, escouades_ville(d, id)),
+                };
+                let en_place = total.saturating_sub(*reserve);
+                match geste {
+                    GesteStructure::PoserTourelles { .. }
+                    | GesteStructure::AffecterEscouades { .. } => {
+                        *reserve -= assez(*reserve, *nombre)?;
+                    }
+                    _ => *reserve += assez(en_place, *nombre)?,
+                }
             }
             GesteStructure::PrendreEnCharge => {}
             GesteStructure::RendreAutomatique => {
@@ -326,6 +425,78 @@ pub enum GesteCouvee {
 mod tests {
     use super::*;
     use crate::donnees::donnees;
+
+    /// D1303 : le gérant d'une ville range des tourelles et des escouades au Dépôt ; un sabotage ne trouve que ce qui
+    /// est en place ; un Superviseur n'en a pas ; rendue à l'automatique, tout se réinstalle.
+    #[test]
+    fn une_ville_range_ses_tourelles_et_ses_escouades() {
+        let d = donnees();
+        let mut res = ReseauEtat::default();
+        let id = crate::superviseurs::CAPITALE;
+        let tourelles = tourelles_ville(d, id);
+        let escouades = escouades_ville(d, id);
+        assert!(tourelles > 2 && escouades > 0, "{tourelles} {escouades}");
+        res.gerer(
+            d,
+            id,
+            &GesteStructure::RetirerTourelles { nombre: 2 },
+            "Helia",
+            10,
+        )
+        .unwrap();
+        res.gerer(
+            d,
+            id,
+            &GesteStructure::RetirerEscouades { nombre: escouades },
+            "Helia",
+            10,
+        )
+        .unwrap();
+        assert_eq!(
+            res.gerer(
+                d,
+                id,
+                &GesteStructure::RetirerEscouades { nombre: 1 },
+                "Helia",
+                10
+            ),
+            Err(Refus::QuantiteInvalide)
+        );
+        assert_eq!(
+            res.gerer(
+                d,
+                "superviseur:0",
+                &GesteStructure::RetirerTourelles { nombre: 1 },
+                "Helia",
+                10
+            ),
+            Err(Refus::DemandeInvalide)
+        );
+        let rang = crate::superviseurs::rang_de(d, id).unwrap();
+        let mut cible =
+            crate::superviseurs::cible_infra(d, &crate::batiments_etat::Niveaux::new(), rang)
+                .unwrap();
+        res.equiper(d, id, &mut cible);
+        assert_eq!((cible.tourelles_rangees, cible.escouades), (2, 0));
+        res.gerer(
+            d,
+            id,
+            &GesteStructure::PoserTourelles { nombre: 1 },
+            "Helia",
+            10,
+        )
+        .unwrap();
+        assert_eq!(res.gestion(id).reserve_tourelles, 1);
+        res.gerer(d, id, &GesteStructure::RendreAutomatique, "Helia", 20)
+            .unwrap();
+        let g = res.gestion(id);
+        assert_eq!((g.reserve_tourelles, g.reserve_escouades), (0, 0));
+        res.equiper(d, id, &mut cible);
+        assert_eq!(
+            (cible.tourelles_rangees, cible.escouades as u32),
+            (0, escouades)
+        );
+    }
 
     /// D1302 : un gérant retient la couvée, vise un bastion, impose les airs ; une cible inconnue est refusée ; 48 h
     /// sans geste, ses choix ne comptent plus ; rendue à l'automatique, ils s'effacent.

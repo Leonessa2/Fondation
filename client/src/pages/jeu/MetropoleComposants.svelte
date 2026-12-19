@@ -15,9 +15,11 @@
   import { nomVille, sousVille } from '../../lib/villes';
   import textes from '../../textes/fr.json';
   import type { ChantierEtat } from '../../types/ChantierEtat';
+  import type { GestionStructure } from '../../types/GestionStructure';
   import type { Ville } from '../../types/Ville';
   import type { VueBase } from '../../types/VueBase';
   import LignesBatiments from './LignesBatiments.svelte';
+  import GererVille from './GererVille.svelte';
   import GestionChantier from './GestionChantier.svelte';
   import ReparerAvecFlotte from './ReparerAvecFlotte.svelte';
   import ResumeStructure from './ResumeStructure.svelte';
@@ -40,10 +42,14 @@
       .catch(() => (chantier = null));
   });
   const etatPct = $derived(chantier?.etat_pct ?? 100);
+  // D1303 : après un geste, la gestion rendue (le Chantier relu ensuite à l'heure suivante).
+  const rendu = (r: { gestion: GestionStructure; robots: number }) => {
+    if (chantier) chantier = { ...chantier, gestion: r.gestion, robots: r.robots };
+  };
   const niveau = $derived(niveauStructure('metropole', ville.id));
   const point = $derived((jeu.catalogue!.carte.villes as Record<string, [number, number]>)[ville.id] ?? null);
   const lignes = $derived([
-    ...lignesInfrastructure(ville.id, { chantier, etatPct, maintenant: vue.maintenant, tourelles: tourellesStructure('metropole').length }),
+    ...lignesInfrastructure(ville.id, { chantier, etatPct, maintenant: vue.maintenant, tourelles: Math.max(0, tourellesStructure('metropole').length - (chantier?.gestion.reserve_tourelles ?? 0)) }),
     {
       id: 'port',
       image: BANNIERES.spatioport,
@@ -78,7 +84,8 @@
   <div class="corps">
     <LignesBatiments titre={t.titre} {lignes}>
       {#snippet apres(id)}
-        {#if id === 'chantier'}<ReparerAvecFlotte {vue} cible={`metropole:${ville.id}`} {point} abimee={etatPct < 99.95} /><GestionChantier {vue} id={`metropole:${ville.id}`} {chantier} />{/if}
+        {#if id === 'chantier'}<ReparerAvecFlotte {vue} cible={`metropole:${ville.id}`} {point} abimee={etatPct < 99.95} /><GestionChantier {vue} id={`metropole:${ville.id}`} {chantier} onrendu={rendu} />{/if}
+        {#if id === 'enceinte' || id === 'caserne' || id === 'depot'}<GererVille id={`metropole:${ville.id}`} {chantier} partie={id} onrendu={rendu} />{/if}
       {/snippet}
     </LignesBatiments>
   </div>

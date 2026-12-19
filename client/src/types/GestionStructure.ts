@@ -5,6 +5,14 @@
  */
 export type GestionStructure = { reserve_robots: number, 
 /**
+ * D1303 : les tourelles de l'Enceinte d'une ville rangées au Dépôt (les dernières de sa fiche).
+ */
+reserve_tourelles?: number, 
+/**
+ * D1303 : les escouades de la Caserne d'une ville rangées au Dépôt.
+ */
+reserve_escouades?: number, 
+/**
  * Le pseudo du compte admin, ou « gouvernement ».
  */
 gerant?: string, 

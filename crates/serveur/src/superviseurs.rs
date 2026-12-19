@@ -514,6 +514,10 @@ pub async fn saboter(
     let autre = (!structure.starts_with("superviseur:")).then_some(structure.as_str());
     let mut cible = moteur::superviseurs::cible_infra(ici, &niveaux, rang)
         .ok_or(ErreurApi::Invalide("cible"))?;
+    // D1303 : une ville n'a que les tourelles et les escouades que son gérant a laissées en place.
+    crate::trains_etat::lire(&mut transaction, &demande.planete, instant, false)
+        .await?
+        .equiper(ici, &structure, &mut cible);
     let postes = postes_au_depart(
         &mut transaction,
         (&demande.planete, &structure),
@@ -756,6 +760,10 @@ async fn resoudre_dus(etat: &Etat, compte_id: Uuid) -> Resultat<()> {
                 moteur::superviseurs::cible_infra(donnees_de(&planete), &niveaux, rang);
             if let Some(c) = combat.as_mut() {
                 c.soutiens.clone_from(&copies);
+                // D1303 : ce que son gérant a laissé en place.
+                crate::trains_etat::lire(&mut transaction, &planete, arrivee_le, false)
+                    .await?
+                    .equiper(donnees_de(&planete), &id, c);
             }
             let cle = id.clone();
             let autre = (!id.starts_with("superviseur:")).then_some(id);

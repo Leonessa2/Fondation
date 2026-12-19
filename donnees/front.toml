@@ -105,6 +105,9 @@ subvention_pct = 100.0
 # de la Capitale reste alors dans son Dépôt et il l'installe lui-même. Sans geste depuis gestion_abandon_h, le bastion
 # repasse en automatique (tout s'installe à l'arrivée). PROVISOIRE (Q-K299).
 gestion_abandon_h = 48.0
+# D1303 (Jonathan, 19/12, Q-K302 : « Contenus des villes ») : les escouades de Prédaciens de la Caserne d'une Métropole et
+# de la Capitale, qui la défendent quand une flotte la sabote ; son gérant peut les ranger au Dépôt. PROVISOIRE (Q-K304).
+escouades_villes = { metropole = 2, capitale = 4 }
 
 # D890 (Jonathan, 10/12) : la garnison d'un bastion. L'Enceinte fonctionne comme le Périmètre d'une base : des
 # emplacements de tourelles et un stockage de munitions (le dépôt). « Le commandement tu mets 50 opérateurs », « un

@@ -13,7 +13,18 @@
   import type { GestionStructure } from '../../types/GestionStructure';
   import type { VueBase } from '../../types/VueBase';
 
-  let { vue, id, chantier }: { vue: VueBase; id: string; chantier: ChantierEtat | null } = $props();
+  let {
+    vue,
+    id,
+    chantier,
+    onrendu,
+  }: {
+    vue: VueBase;
+    id: string;
+    chantier: ChantierEtat | null;
+    // D1303 : la page garde la gestion à jour pour ses autres lignes (Enceinte, Caserne, Dépôt d'une ville).
+    onrendu?: (r: { gestion: GestionStructure; robots: number }) => void;
+  } = $props();
 
   const tg = textes.jeu.gestion_etat;
   // Ce que le serveur a rendu après un geste, en attendant la prochaine lecture des Chantiers.
@@ -31,7 +42,10 @@
 
   async function geste(g: GesteStructure, message: string) {
     const r = await gererStructure(id, g, message);
-    if (r) rendu = r;
+    if (r) {
+      rendu = r;
+      onrendu?.(r);
+    }
   }
 </script>
 

@@ -23,7 +23,9 @@
   import type { Production } from '../../types/Production';
   import type { VueBase } from '../../types/VueBase';
   import type { ChantierEtat } from '../../types/ChantierEtat';
+  import type { GestionStructure } from '../../types/GestionStructure';
   import { texteChantier, textesFlottes } from '../../lib/chantierEtat';
+  import GererVille from './GererVille.svelte';
   import GestionChantier from './GestionChantier.svelte';
   import ReparerAvecFlotte from './ReparerAvecFlotte.svelte';
   import { nomStructure } from '../../lib/villes';
@@ -157,6 +159,10 @@
   });
   const rrep = jeu.catalogue!.capitale.ateliers_capitale.reparateurs;
   const sonChantier = $derived(chantiers.find((c) => c.id === 'capitale') ?? null);
+  // D1303 : après un geste, la gestion rendue (les Chantiers relus ensuite à l'heure suivante).
+  const rendu = (r: { gestion: GestionStructure; robots: number }) => {
+    chantiers = chantiers.map((c) => (c.id === 'capitale' ? { ...c, gestion: r.gestion, robots: r.robots } : c));
+  };
   const nomChantier = (id: string) => (id.startsWith('infra:') ? (nomsInfra[id.slice(6)] ?? id) : nomStructure(id));
 
   const atelier = $derived(p && ouvert?.atelier ? (p.capitale.batiments.find((b) => b.id === ouvert.id) ?? null) : null);
@@ -174,7 +180,7 @@
       chantier: sonChantier,
       etatPct: etatCapitale,
       maintenant: vue.maintenant,
-      tourelles: tourellesStructure('capitale').length,
+      tourelles: Math.max(0, tourellesStructure('capitale').length - (sonChantier?.gestion.reserve_tourelles ?? 0)),
       vers: {
         chantier: cheminComposantCapitale('chantier'),
         enceinte: cheminComposantCapitale('perimetre'),
@@ -426,7 +432,8 @@
           <div class="lignes-bat">
             <LignesBatiments titre={tb.titre} lignes={lignesInfra} voir={tb.voir}>
               {#snippet apres(lid)}
-                {#if lid === 'chantier'}<ReparerAvecFlotte {vue} cible="capitale" point={jeu.catalogue!.carte.capitale as [number, number]} abimee={etatCapitale < 99.95} /><GestionChantier {vue} id="capitale" chantier={sonChantier} />{/if}
+                {#if lid === 'chantier'}<ReparerAvecFlotte {vue} cible="capitale" point={jeu.catalogue!.carte.capitale as [number, number]} abimee={etatCapitale < 99.95} /><GestionChantier {vue} id="capitale" chantier={sonChantier} onrendu={rendu} />{/if}
+                {#if lid === 'enceinte' || lid === 'caserne' || lid === 'depot'}<GererVille id="capitale" chantier={sonChantier} partie={lid} onrendu={rendu} />{/if}
               {/snippet}
             </LignesBatiments>
             <LignesBatiments titre={t.production} lignes={lignesProduction} voir={tb.voir} />

@@ -217,4 +217,8 @@ Les bons chiffres ?
 
 **Q-K302 · 18/12 · Gestion des structures à Chantier (D1301).** Les Superviseurs, Métropoles, Capitale et infrastructures ne gardent d'eux-mêmes que les robots ouvriers de leur Chantier : c'est ce qu'un gérant peut ranger ou installer. Pour aller plus loin, il faut leur donner des contenus : tourelles dans l'Enceinte et unités dans la Caserne des Métropoles et de la Capitale, stock propre au Dépôt. Je les crée, ou on passe d'abord aux couvées (Esprit zerg) ?
 
+> **Réponse de Jonathan (19/12)** : « Contenus des villes » (après les couvées, D1302). Codé en D1303.
+
 **Q-K303 · 18/12 · Couvées gérées (D1302).** Une couvée retenue garde sa horde prête aussi longtemps que son gérant la retient (48 h sans geste au plus). Et une cible choisie n'a pas de limite de portée : une couvée peut frapper une base à l'autre bout de la planète. Je garde ça, ou une horde retenue part d'elle-même au bout d'un temps, et la cible doit être à portée (`portee_u`) ?
+
+**Q-K304 · 19/12 · Contenus des villes (D1303).** J'ai donné 2 escouades de Prédaciens à la Caserne de chaque Métropole et 4 à celle de la Capitale (avant, aucune). Elles ne meurent pas au combat et ne se renouvellent pas, contrairement à celles des bastions. Ces nombres te vont, et faut-il les faire mourir et remplacer comme aux bastions ? Le Dépôt d'une ville ne garde que ce qu'on y range (tourelles, robots, escouades) : faut-il aussi lui donner un stock d'objets à lui ?

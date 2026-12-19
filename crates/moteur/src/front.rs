@@ -66,6 +66,9 @@ pub struct ReglesFront {
     /// D1198 : sans geste de son gérant depuis tant d'heures, un bastion repasse en automatique.
     #[serde(default = "gestion_abandon_h")]
     pub gestion_abandon_h: f64,
+    /// D1303 : les escouades de la Caserne d'une Métropole (`metropole`) et de la Capitale (`capitale`).
+    #[serde(default)]
+    pub escouades_villes: std::collections::BTreeMap<String, u32>,
     /// D890 : la garnison d'un bastion (ce qu'on voit sur sa page) : l'Enceinte et ses tourelles, le
     /// Commandement et ses opérateurs, la Caserne et ses Prédaciens.
     pub garnison: GarnisonBastion,
@@ -1109,6 +1112,7 @@ pub fn cible_infra(
         .escouades;
     Some(crate::superviseurs::CibleInfra {
         sorte: crate::structures::BASTION.into(),
+        tourelles_rangees: 0,
         escouades: escouades.round().max(0.0) as usize,
         combats_escouades: 0,
         soutiens: Vec::new(),

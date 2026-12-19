@@ -235,6 +235,7 @@ pub fn cible_infra(d: &Donnees, id: &str) -> Option<crate::superviseurs::CibleIn
         sorte: crate::structures::INFRASTRUCTURE.into(),
         niveau: NIVEAU,
         tourelles: Vec::new(),
+        tourelles_rangees: 0,
         escouades: 0,
         combats_escouades: 0,
         graine: crate::superviseurs::structures(d).len() + rang,

@@ -3,4 +3,4 @@
 /**
  * D1301 : un geste du gérant d'une structure à Chantier.
  */
-export type GesteStructure = { "geste": "affecter_robots", nombre: number, } | { "geste": "retirer_robots", nombre: number, } | { "geste": "prendre_en_charge" } | { "geste": "rendre_automatique" };
+export type GesteStructure = { "geste": "affecter_robots", nombre: number, } | { "geste": "retirer_robots", nombre: number, } | { "geste": "poser_tourelles", nombre: number, } | { "geste": "retirer_tourelles", nombre: number, } | { "geste": "affecter_escouades", nombre: number, } | { "geste": "retirer_escouades", nombre: number, } | { "geste": "prendre_en_charge" } | { "geste": "rendre_automatique" };

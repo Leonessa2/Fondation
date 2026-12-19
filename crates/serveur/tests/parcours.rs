@@ -8363,6 +8363,31 @@ async fn un_compte_admin_gere_un_superviseur(base: PgPool) {
     assert_eq!(rendu.statut, StatusCode::OK, "{:?}", rendu.corps);
     assert_eq!(rendu.corps["robots"].as_u64(), Some(avant));
     assert_eq!(rendu.corps["gestion"]["reserve_robots"], json!(0));
+    // D1303 : la Capitale range des tourelles de son Enceinte ; un Superviseur n'a pas d'Enceinte à gérer.
+    let ville = |corps: Value| {
+        let banc = &banc;
+        let helia = helia.clone();
+        async move {
+            banc.appel(
+                Method::POST,
+                "/api/etat/structures/capitale",
+                Some(corps),
+                Some(&helia),
+            )
+            .await
+        }
+    };
+    let rangees = ville(json!({ "geste": "retirer_tourelles", "nombre": 2 })).await;
+    assert_eq!(rangees.statut, StatusCode::OK, "{:?}", rangees.corps);
+    assert_eq!(rangees.corps["gestion"]["reserve_tourelles"], json!(2));
+    let escouades = ville(json!({ "geste": "retirer_escouades", "nombre": 1 })).await;
+    assert_eq!(escouades.corps["gestion"]["reserve_escouades"], json!(1));
+    let sans = geste(
+        helia.clone(),
+        json!({ "geste": "retirer_tourelles", "nombre": 1 }),
+    )
+    .await;
+    assert_eq!(sans.statut, StatusCode::UNPROCESSABLE_ENTITY);
 }
 
 /// D1198 : un compte admin gère un bastion de sa planète (retirer des tourelles au Dépôt, les reposer, le rendre à

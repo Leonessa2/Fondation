@@ -6676,7 +6676,11 @@
       "r_escouades": "{n} escouade(s)",
       "chantier_auto": "Personne ne s’en charge : les robots ouvriers que la Capitale envoie s’installent au Chantier.",
       "pris_structure": "Pris en charge.",
-      "rendu_structure": "Rendu à l’automatique : le Dépôt s’installe au Chantier."
+      "rendu_structure": "Rendu à l’automatique : le Dépôt s’installe au Chantier.",
+      "tourelles_en_place": "{n} / {total} tourelles en place",
+      "escouades_en_place": "{n} / {total} escouades de Prédaciens en place",
+      "au_depot_n": "{n} au Dépôt",
+      "depot_vide": "Rien de rangé au Dépôt."
     },
     "gestion_couvee": {
       "automatique_texte": "Personne ne s’en charge : l’Essaim choisit ses cibles et lance ses hordes dès qu’elles sont prêtes.",

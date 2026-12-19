@@ -1501,6 +1501,9 @@
       D1301 : de même pour le Chantier des Superviseurs, des Métropoles, de la Capitale et des infrastructures : pris en charge, les
       robots ouvriers que la Capitale envoie restent à leur Dépôt, et le gérant les installe au Chantier ou les y range ; sans geste
       pendant {nombre(c.front.gestion_abandon_h)} h, l’automatique installe le Dépôt.
+      D1303 : une Métropole et la Capitale ont aussi leur <b>Enceinte</b> (les tourelles de leur fiche de combat) et leur <b>Caserne</b>
+      ({nombre(c.front.escouades_villes.metropole ?? 0)} escouades de Prédaciens par Métropole, {nombre(c.front.escouades_villes.capitale ?? 0)} à la Capitale) ;
+      leur gérant en range au Dépôt ou les réinstalle, et une flotte qui sabote la ville ne trouve que ce qui est en place.
       Superviseur (D1193) : <b>Gare de transit</b> (ses lignes : autant de trains qui roulent en même temps vers les autres
       Superviseurs), <b>Dépôt</b> (les lots en attente d’être livrés qu’il peut garder, et ses réserves), <b>Enceinte</b> (ses
       tourelles et son radar, qui repère l’exotique d’ailleurs, D601), son <b>Chantier</b> et ses trois modules : la <b>Douane</b> (elle prélève les frais

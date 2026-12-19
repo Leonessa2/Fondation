@@ -880,7 +880,10 @@ pub(crate) fn infrastructure(
     }
     let fiche = crate::structures::fiche(d, &cible.sorte);
     let tourelles = if cible.tourelles.is_empty() {
-        fiche.map(|f| f.tourelles.clone()).unwrap_or_default()
+        // D1303 : moins celles que son gérant a rangées au Dépôt.
+        let mut t = fiche.map(|f| f.tourelles.clone()).unwrap_or_default();
+        t.truncate(t.len().saturating_sub(cible.tourelles_rangees));
+        t
     } else {
         cible.tourelles.clone()
     };
@@ -1024,9 +1027,11 @@ pub(crate) fn horde_contre_structure(
     let tourelles = if !armee {
         Vec::new()
     } else if cible.tourelles.is_empty() {
-        crate::structures::fiche(d, &cible.sorte)
+        let mut t = crate::structures::fiche(d, &cible.sorte)
             .map(|f| f.tourelles.clone())
-            .unwrap_or_default()
+            .unwrap_or_default();
+        t.truncate(t.len().saturating_sub(cible.tourelles_rangees));
+        t
     } else {
         cible.tourelles.clone()
     };
@@ -2466,6 +2471,7 @@ mod tests {
             sorte: sorte.into(),
             niveau,
             tourelles: Vec::new(),
+            tourelles_rangees: 0,
             escouades: 0,
             combats_escouades: 0,
             graine: 2,
@@ -2532,6 +2538,7 @@ mod tests {
                     sorte: s.id.clone(),
                     niveau,
                     tourelles: Vec::new(),
+                    tourelles_rangees: 0,
                     escouades: 0,
                     combats_escouades: 0,
                     graine: 2,

@@ -174,6 +174,7 @@ pub fn cible_infra(
         sorte: sorte.into(),
         niveau: crate::batiments_etat::niveau_structure(ici, niveaux, sorte, &region),
         tourelles: Vec::new(),
+        tourelles_rangees: 0,
         escouades: 0,
         combats_escouades: 0,
         graine: rang,
@@ -188,6 +189,8 @@ pub struct CibleInfra {
     pub sorte: String,
     pub niveau: u32,
     pub tourelles: Vec<String>,
+    /// D1303 : sans `tourelles` à elle, les dernières tourelles de sa fiche que son gérant a rangées au Dépôt.
+    pub tourelles_rangees: usize,
     /// D1114 : ses escouades de Prédaciens (un bastion : celles de sa Caserne ; avant, D1113, des gardes).
     pub escouades: usize,
     /// D1121 : les combats survécus de ces escouades (leur Expérience).

@@ -50,6 +50,10 @@ subvention_pct: number,
  */
 gestion_abandon_h: number, 
 /**
+ * D1303 : les escouades de la Caserne d'une Métropole (`metropole`) et de la Capitale (`capitale`).
+ */
+escouades_villes: { [key in string]: number }, 
+/**
  * D890 : la garnison d'un bastion (ce qu'on voit sur sa page) : l'Enceinte et ses tourelles, le
  * Commandement et ses opérateurs, la Caserne et ses Prédaciens.
  */
