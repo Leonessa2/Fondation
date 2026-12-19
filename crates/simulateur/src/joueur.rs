@@ -26,6 +26,9 @@ use crate::profils::Profil;
 
 /// Les TX gardés de côté pour les imprévus (Repair, munitions).
 const RESERVE_TX: i64 = 150;
+/// D1318 : l'arme du Buggy pour les camps de bandits (il porte les familles Perçante et Normale), et ses munitions.
+const TOURELLE_BUGGY: &str = "tourelle_percante_sol_1";
+const MUNITIONS_BUGGY: &str = "munitions_percante";
 /// Pas de temps pendant une sortie en Buggy (le joueur regarde l'écran).
 const PAS_S: i64 = 20;
 
@@ -168,11 +171,84 @@ impl Joueur {
                 break;
             }
         }
+        // D1318 : le Poste de combat acheté arrive, il le monte tout de suite.
+        if etat.commandes.iter().any(|c| {
+            [
+                "veh_combat",
+                "cellule_energie",
+                TOURELLE_BUGGY,
+                MUNITIONS_BUGGY,
+            ]
+            .contains(&c.objet.as_str())
+        }) {
+            t = attendre_cargos(d, etat, t);
+        }
+        self.armer(&mut j, etat, t);
         if !fonderie_avant && etat.installes.contains(&IdBatiment::Fonderie) {
             self.noter_premiere("fonderie", t);
         }
         self.quais_pleins = j.quais_pleins;
         t
+    }
+
+    /// D1318 : à la base, il monte le Poste de combat sur son premier véhicule dès qu'il l'a (il arme la flotte) :
+    /// laissé à l'Entrepôt, l'inspection de la Capitale le saisirait (article prohibé, D657).
+    fn armer(&mut self, j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
+        let d = j.d;
+        if etat.flottes.is_empty() {
+            return;
+        }
+        let base = etat.position(d);
+        if moteur::trajets::distance(etat.flottes[0].position, base) > d.flottes.regles.portee_u {
+            return;
+        }
+        // Après un combat (un camp de bandits, D1186), il fait réparer le Buggy à la base (D604).
+        if etat.flottes[0].vaisseaux.iter().any(|v| v.degats_pct > 0.0) {
+            j.essai(etat, &Action::ReparerVehicules { flotte: 0 }, t, true);
+        }
+        // Le Poste de combat (2 MW) et une troisième Cellule d'énergie au Générateur, sans laquelle le Buggy (12 MW pour
+        // 12,2 demandés) ne roulerait plus.
+        // Puis une tourelle Perçante dans le Poste, et ses munitions en soute (10 kg par combat).
+        for objet in ["veh_combat", "cellule_energie", TOURELLE_BUGGY] {
+            if etat.stock(objet) >= 1.0
+                && j.essai(
+                    etat,
+                    &Action::ChargerSoute {
+                        flotte: 0,
+                        objet: objet.into(),
+                        quantite: 1.0,
+                    },
+                    t,
+                    false,
+                )
+                && j.essai(
+                    etat,
+                    &Action::MonterEquipement {
+                        flotte: 0,
+                        position: 0,
+                        objet: objet.into(),
+                    },
+                    t,
+                    false,
+                )
+                && objet == "veh_combat"
+            {
+                self.noter_premiere("arme", t);
+            }
+        }
+        let munitions = etat.stock(MUNITIONS_BUGGY).floor();
+        if munitions >= 1.0 {
+            j.essai(
+                etat,
+                &Action::ChargerSoute {
+                    flotte: 0,
+                    objet: MUNITIONS_BUGGY.into(),
+                    quantite: munitions,
+                },
+                t,
+                false,
+            );
+        }
     }
 
     /// D1316 : les événements de la carte (D636, D652), comme le serveur les fait naître pour un colon seul : à chaque
@@ -187,6 +263,7 @@ impl Joueur {
             return t;
         }
         let base = etat.position(d);
+        self.armer(j, etat, t);
         let periode = ev::periode(d, t);
         if !etat.activite.contains_key(&periode) {
             let en_cours = ev::actifs(d, &etat.activite, t)
@@ -218,9 +295,12 @@ impl Joueur {
                         && (armee || !arme(&b.sorte))
                         && moteur::trajets::distance(base, b.point) <= 4_000.0
                 })
+                // D1318 : armé, il va d'abord aux camps (leur butin et le module de ravitaillement, D1311).
                 .min_by(|a, b| {
-                    moteur::trajets::distance(ici, a.point)
-                        .total_cmp(&moteur::trajets::distance(ici, b.point))
+                    (!arme(&a.sorte)).cmp(&!arme(&b.sorte)).then(
+                        moteur::trajets::distance(ici, a.point)
+                            .total_cmp(&moteur::trajets::distance(ici, b.point)),
+                    )
                 })
             else {
                 break;
@@ -248,7 +328,13 @@ impl Joueur {
                 break;
             }
             avancer_avec(d, etat, t);
-            match ev::ramasser(d, etat, 0, &butin) {
+            // Comme le serveur : un refus ne change rien (ramasser remplit la soute avant de dire qu'elle déborde).
+            let mut essai = etat.clone();
+            let issue = ev::ramasser(d, &mut essai, 0, &butin);
+            if issue.is_ok() {
+                *etat = essai;
+            }
+            match issue {
                 Ok(true) => {
                     self.evenements += 1;
                     self.noter_premiere("evenement", t);
@@ -261,7 +347,12 @@ impl Joueur {
                 Err(_) => {}
             }
         }
-        if sorti {
+        // D1318 : une flotte arrêtée loin de la base (un retour trop long la veille) y rentre aussi.
+        let f = &etat.flottes[0];
+        let egaree = f.trajet.as_ref().is_none_or(|tr| tr.arrivee <= t)
+            && f.saut.is_none()
+            && moteur::trajets::distance(f.position, base) > d.flottes.regles.portee_u;
+        if sorti || egaree {
             if j.essai(
                 etat,
                 &Action::Deplacer {
@@ -272,6 +363,9 @@ impl Joueur {
                 t,
                 false,
             ) {
+                t = attendre_arrivee(d, etat, t, t + 3600);
+            } else if egaree && j.essai(etat, &Action::Remorquer { flotte: 0 }, t, true) {
+                // D1318 : prise par la marée (D695), il paie le remorquage plutôt que d'attendre la mer.
                 t = attendre_arrivee(d, etat, t, t + 3600);
             }
             let soute = etat.flottes[0].soute.clone();
@@ -1121,6 +1215,77 @@ fn investir(
             moteur::actions::cout_amelioration(d, *id, etat.niveau(*id) + 1)
                 .is_some_and(|c| c.materiaux.iter().any(|m| m.objet == "lingot_fer"))
         });
+    // D1318 (Jonathan, 19/12 : « arme-le ») : un Poste de combat pour le Buggy (AstroCasse, 800 TX) et une Cellule d'énergie (150 TX) pour le faire marcher, pour prendre les camps
+    // de bandits ; quand il ne met pas de côté pour la Fonderie et qu'il lui reste de quoi améliorer.
+    let poste = etat.flottes.first().is_some_and(|f| {
+        f.vaisseaux
+            .iter()
+            .any(|v| v.equipements.iter().any(|e| e == "veh_combat"))
+    }) || etat.stock("veh_combat") >= 1.0
+        || en_route(etat, "veh_combat");
+    // Puis une tourelle Perçante (Defense Steel, 800 TX) pour le Poste, et de quoi tirer quatre combats.
+    let monte = etat
+        .flottes
+        .first()
+        .and_then(|f| f.vaisseaux.first())
+        .is_some_and(|v| {
+            v.contenus
+                .get("veh_combat")
+                .is_some_and(|c| c.keys().any(|o| o.starts_with("tourelle_")))
+        });
+    if poste
+        && !monte
+        && !epargne
+        && etat.stock(TOURELLE_BUGGY) < 1.0
+        && !en_route(etat, TOURELLE_BUGGY)
+        && etat.tx >= 800 + 1000 + RESERVE_TX
+    {
+        j.essai(
+            etat,
+            &Action::Acheter {
+                objet: TOURELLE_BUGGY.into(),
+                quantite: 1.0,
+                ville: None,
+            },
+            t,
+            true,
+        );
+    }
+    let en_soute = etat
+        .flottes
+        .first()
+        .and_then(|f| f.soute.get(MUNITIONS_BUGGY).copied())
+        .unwrap_or(0.0);
+    if monte
+        && en_soute + etat.stock(MUNITIONS_BUGGY) < 20.0
+        && !en_route(etat, MUNITIONS_BUGGY)
+        && etat.tx >= 60 + RESERVE_TX
+    {
+        j.essai(
+            etat,
+            &Action::Acheter {
+                objet: MUNITIONS_BUGGY.into(),
+                quantite: 40.0,
+                ville: None,
+            },
+            t,
+            true,
+        );
+    }
+    if !poste && !epargne && !etat.flottes.is_empty() && etat.tx >= 950 + 1000 + RESERVE_TX {
+        for objet in ["veh_combat", "cellule_energie"] {
+            j.essai(
+                etat,
+                &Action::Acheter {
+                    objet: objet.into(),
+                    quantite: 1.0,
+                    ville: None,
+                },
+                t,
+                true,
+            );
+        }
+    }
     if epargne && etat.tx >= 4000 + RESERVE_TX {
         j.essai(
             etat,

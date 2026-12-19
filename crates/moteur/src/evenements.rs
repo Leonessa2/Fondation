@@ -404,6 +404,23 @@ pub fn ramasser(
     if sorte.is_some_and(|s| s.arme) && !armee {
         return Err(crate::actions::Refus::SansArme);
     }
+    // D977 (Jonathan, 14/12 : « les épaves doivent fournir un contenu en fonction du grade du joueur ») : le butin d'un
+    // événement, le même pour tous sur la carte, se ramasse à la mesure du colon, comme les trouvailles de l'équipage
+    // (D631) : plus de quantité et des générations plus hautes avec le niveau du Commandement.
+    let mut point = comme_point(butin);
+    let niveau = etat.niveau(crate::types::IdBatiment::Commandement);
+    let sorte_adaptee = crate::interet::SorteInteret {
+        id: butin.sorte.clone(),
+        contenu: butin.contenu.clone(),
+        tempete: false,
+        rares: Default::default(),
+    };
+    point.contenu = crate::interet::contenu_adapte(d, &sorte_adaptee, niveau);
+    // D1187 : la table des butins ajoute ce qui sert au palier du colon.
+    crate::butins::ajouter(
+        &mut point.contenu,
+        crate::butins::tirer(d, &butin.sorte, niveau, butin.debut, &butin.id),
+    );
     // D1186 : un camp de bandits se prend par un vrai combat, à la mesure du colon.
     if butin.sorte == "bandits" {
         let niveau = niveau_bandits(d, etat);
@@ -411,6 +428,13 @@ pub fn ramasser(
         if crate::trajets::distance(f.position, butin.point) > d.flottes.regles.portee_u {
             return Err(crate::actions::Refus::PasSurPlace);
         }
+        // D1318 : la place pour le butin se voit avant le combat ; sans quoi un combat gagné était refusé après coup
+        // (« soute pleine »), effacé, et se rejouait.
+        let mut pleine = f.clone();
+        for (objet, quantite) in point.contenu(d) {
+            *pleine.soute.entry(objet).or_insert(0.0) += quantite;
+        }
+        pleine.debordee(d)?;
         let graine = (butin.debut, 20_000 + (butin.fin % 1000) as usize, flotte);
         let (gagne, santes) = crate::combat::bandits(d, f, niveau, graine);
         for (i, sante) in santes {
@@ -434,23 +458,6 @@ pub fn ramasser(
             return Ok(false);
         }
     }
-    // D977 (Jonathan, 14/12 : « les épaves doivent fournir un contenu en fonction du grade du joueur ») : le butin d'un
-    // événement, le même pour tous sur la carte, se ramasse à la mesure du colon, comme les trouvailles de l'équipage
-    // (D631) : plus de quantité et des générations plus hautes avec le niveau du Commandement.
-    let mut point = comme_point(butin);
-    let niveau = etat.niveau(crate::types::IdBatiment::Commandement);
-    let sorte_adaptee = crate::interet::SorteInteret {
-        id: butin.sorte.clone(),
-        contenu: butin.contenu.clone(),
-        tempete: false,
-        rares: Default::default(),
-    };
-    point.contenu = crate::interet::contenu_adapte(d, &sorte_adaptee, niveau);
-    // D1187 : la table des butins ajoute ce qui sert au palier du colon.
-    crate::butins::ajouter(
-        &mut point.contenu,
-        crate::butins::tirer(d, &butin.sorte, niveau, butin.debut, &butin.id),
-    );
     crate::actions::recuperer_dans(d, etat, flotte, &point)?;
     etat.tx += sorte.map_or(0, |s| s.prime_tx);
     let id = match butin.sorte.as_str() {
@@ -706,8 +713,9 @@ mod tests {
         assert!(pris);
         assert_eq!(etat.tx - avant, 250);
         assert!(etat.flottes[0].soute["ferraille"] >= 60.0);
-        // Un seul Buggy contre le camp d'un colon au Commandement 25 (niveau 6) : perdu.
-        let (pris, etat, avant) = attaquer(1, 25);
+        // Quatre Buggys contre le camp d'un colon au Commandement 25 (niveau 6) : perdu (D1318 : un seul n'aurait pas la
+        // place pour son butin, refusé avant le combat).
+        let (pris, etat, avant) = attaquer(4, 25);
         assert!(!pris);
         assert_eq!(etat.tx, avant);
         assert!(etat
@@ -722,6 +730,35 @@ mod tests {
                 ..
             }
         )));
+    }
+
+    /// D1318 : sans place pour le butin, le camp est refusé avant le combat (rien ne change, pas de dégâts).
+    #[test]
+    fn sans_place_pas_de_combat() {
+        use crate::flottes::{Flotte, Vaisseau};
+        let d = donnees();
+        let mut camp = (0..(24 * 30))
+            .flat_map(|h| actifs(d, &Activite::new(), 1_800_000_000 + h * 3600))
+            .next()
+            .expect("un butin dans le mois");
+        camp.sorte = "bandits".into();
+        camp.contenu = BTreeMap::from([("ferraille".to_string(), 60.0)]);
+        let mut etat = crate::etat::EtatBase::neuve(0);
+        etat.tutoriel = crate::etat::TUTO_LIBRE;
+        let mut flotte = Flotte::vide(camp.point);
+        let mut v = Vaisseau::d_usine(d, "buggy");
+        v.equipements.push("veh_combat".into());
+        flotte.vaisseaux.push(v);
+        let pleine = flotte.soute_max_kg(d);
+        flotte.soute.insert("ferraille".into(), pleine);
+        etat.flottes = vec![flotte];
+        let avant = etat.clone();
+        assert_eq!(
+            ramasser(d, &mut etat, 0, &camp),
+            Err(crate::actions::Refus::SoutePleine)
+        );
+        assert_eq!(etat.flottes[0].vaisseaux[0].degats_pct, 0.0);
+        assert_eq!(etat.journal.len(), avant.journal.len());
     }
 
     /// D977 : le butin d'une épave se ramasse à la mesure du colon (niveau du Commandement).

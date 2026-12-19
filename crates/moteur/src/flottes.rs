@@ -1111,8 +1111,13 @@ impl Flotte {
                 .try_fold(0.0, |t, x| x.map(|x| t + x))
                 .is_some_and(|t| t + 1e-9 >= reste)
         };
+        // D1318 : surchargée (plus de fret que toutes les soutes), elle roule comme pleine, comme sans répartition ; elle
+        // n'est jamais à l'arrêt (une vitesse nulle donnait un trajet « arrivé » en une seconde, sans bouger).
         let (mut bas, mut haut) = (
-            0.0,
+            fiches
+                .iter()
+                .map(|&(b, e, _)| b * (e * (1.0 - k)).max(plancher))
+                .fold(f64::INFINITY, f64::min),
             fiches
                 .iter()
                 .map(|&(b, e, _)| b * e.max(plancher))

@@ -5515,6 +5515,27 @@ mod tests {
         );
     }
 
+    /// D1318 : surchargée, avec ou sans répartition, la flotte roule comme pleine (jamais à l'arrêt).
+    #[test]
+    fn surchargee_et_repartie_elle_roule_comme_pleine() {
+        let d = donnees();
+        let mut etat = base();
+        etat.tutoriel = TUTO_LIBRE;
+        let mut flotte = Flotte::vide(etat.position(d));
+        flotte.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
+        let max = flotte.soute_max_kg(d);
+        flotte.soute.insert("ferraille".into(), max * 1.45);
+        flotte.soute.insert("carburant".into(), 1000.0);
+        etat.flottes.push(flotte);
+        let n = etat.flottes.len() - 1;
+        let sans = etat.flottes[n].vitesse_route_kmh(d);
+        etat.flottes[n].repartir = true;
+        let avec = etat.flottes[n].vitesse_route_kmh(d);
+        assert!(sans > 0.0 && (avec - sans).abs() < 1e-6, "{avec} {sans}");
+        let t = flottes::preparer(d, &etat, n, d.carte.villes["port_selene"], T0).unwrap();
+        assert!(t.arrivee > T0 + 60, "{}", t.arrivee - T0);
+    }
+
     /// D1151 : seuls les véhicules terrans brûlent du carburant : une escouade de Prédaciens marche, réservoir vide ; un
     /// trajet recalculé en route compte le carburant pris pour l'ancien (un réservoir juste assez plein suffit).
     #[test]

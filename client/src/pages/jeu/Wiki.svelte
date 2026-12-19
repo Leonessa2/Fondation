@@ -904,7 +904,7 @@
       problème de flotte. Le joueur les coupe dans le menu de son compte (« Conseils de l’Aide de camp »). Chaque conseil a aussi un bouton <b>OK, compris</b> (D1171) : il se tait tant que sa situation dure, et revient si elle se reproduit.
       <b>Composition d’une flotte</b> (D1152) : un tableau par modèle (l’image une fois), avec l’état, la vitesse, la puissance et le poids de
       chaque véhicule ; le plus lent est marqué. « Répartir le chargement » partage la soute pour que chacun aille aussi vite que possible :
-      la flotte roule à la vitesse du plus lent.
+      la flotte roule à la vitesse du plus lent. Surchargée, elle roule comme si elle était pleine, répartie ou non (D1318).
       Chaque ligne enchaîne trois étages (D905) : les <b>pompes</b> donnent l’eau (m³/h) ; les <b>chaudières</b> en chauffent au plus
       leur capacité (le surplus d’eau ne leur sert à rien), en brûlant du combustible pour chaque m³, et en font de la vapeur
       ({c.centrale.generation.map((g) => nombre(g.vapeur_par_m3, 1)).join(' / ')} t par m³) ; les <b>turbines</b> se partagent la vapeur
@@ -1190,7 +1190,7 @@
       Sortes : {c.evenements.sorte.filter((s) => !s.planetaire).map((s) => `${(textes.jeu.planete.butins as Record<string, string>)[s.id] ?? s.id}${s.arme ? ' (flotte armée)' : ''}`).join(', ')}.
       Une fois par jour, un événement de toute la planète : {c.evenements.sorte.filter((s) => s.planetaire).map((s) => (textes.jeu.planete.butins as Record<string, string>)[s.id] ?? s.id).join(', ').toLowerCase()}.
       Le premier qui arrête une flotte dessus l’emporte. Les survivants d’un appel de détresse se déposent dans une Métropole ou à la
-      Capitale ({nombre(c.evenements.regles.prime_survivant_tx)} TX chacun) ; un camp de bandits ou un nid ne se nettoie qu’avec une flotte armée. Un camp de bandits se prend par un <b>vrai combat</b> (D1186) : ses pillards sont du niveau 1 + Commandement / {c.evenements.regles.bandits_niveaux} du colon qui attaque, à la mesure de ce que sa colonie peut remporter ; perdu, la flotte garde ses dégâts et le camp reste là.
+      Capitale ({nombre(c.evenements.regles.prime_survivant_tx)} TX chacun) ; un camp de bandits ou un nid ne se nettoie qu’avec une flotte armée. Un camp de bandits se prend par un <b>vrai combat</b> (D1186) : ses pillards sont du niveau 1 + Commandement / {c.evenements.regles.bandits_niveaux} du colon qui attaque, à la mesure de ce que sa colonie peut remporter ; perdu, la flotte garde ses dégâts et le camp reste là. D1318 : la place pour le butin se vérifie <b>avant</b> le combat ; une soute qui ne peut pas le prendre (avec le carburant du Réservoir) n’attaque pas.
     </p>
 
     <h3 id="wiki-commandes">Commande du jour (Capitale)</h3>
