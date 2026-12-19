@@ -26,4 +26,8 @@ achat: boolean,
  * Tous les articles du cargo quand il en porte plusieurs : un lot de vente (D571) ou un
  * panier (D574). Vide pour un seul article ; `objet` et `quantite` disent alors le premier.
  */
-lignes: Array<Materiau>, };
+lignes: Array<Materiau>, 
+/**
+ * D1307 : la livraison du plein automatique de LePlein : elle seule remplit la Centrale à l'arrivée.
+ */
+plein?: boolean, };

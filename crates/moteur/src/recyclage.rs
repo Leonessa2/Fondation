@@ -98,10 +98,8 @@ pub fn acheter(
         return Err(Refus::QuaisOccupes);
     }
     let poids = d.objet(objet).map_or(0.0, |f| f.poids_kg);
-    let poids_apres = etat.poids_entrepot_kg(d) + etat.poids_attendu_kg(d) + quantite * poids;
-    if poids_apres > actions::limite_entrepot_kg(d, etat) + 1e-6 {
-        return Err(Refus::EntrepotPlein);
-    }
+    // D1307 : un liquide à la Cuve, le reste à l'Entrepôt.
+    actions::place_commande(d, etat, &[(objet, quantite * poids)])?;
     etat.tx -= prix;
     let ville = d.ville(&etat.metropole).unwrap_or_else(|| d.ville_proche());
     etat.commandes.push(Commande {
@@ -117,6 +115,7 @@ pub fn acheter(
         depart: instant,
         arrivee: instant + ville.delai_s,
         achat: true,
+        plein: false,
         lignes: Vec::new(),
     });
     Ok(prix)

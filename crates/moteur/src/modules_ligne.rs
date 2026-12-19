@@ -219,10 +219,15 @@ pub fn regler(
 }
 
 /// Le combustible que ravitaille la ligne : le premier de son ordre (ou de l'ordre général) qu'a l'Entrepôt.
-fn combustible_de(etat: &EtatBase, ligne: usize) -> Option<Combustible> {
+/// D1307 : le module prend à l'Entrepôt, pas à la Cuve : un liquide (le carburant) y reste pour les véhicules ; on le met
+/// à la Centrale à la main, ou par le plein automatique de LePlein.
+fn combustible_de(d: &Donnees, etat: &EtatBase, ligne: usize) -> Option<Combustible> {
     let l = etat.centrale.lignes.get(ligne)?;
     let ordre = l.priorites.as_ref().unwrap_or(&etat.centrale.priorites);
-    ordre.iter().copied().find(|c| etat.stock(c.nom()) > 1e-9)
+    ordre
+        .iter()
+        .copied()
+        .find(|c| !d.liquide(c.nom()) && etat.stock(c.nom()) > 1e-9)
 }
 
 /// Le seuil (kg) de vidage du stockage de l'Excavation.
@@ -257,7 +262,7 @@ pub fn agir(d: &Donnees, etat: &mut EtatBase) {
         if !etat.connecte(IdBatiment::Centrale) {
             break;
         }
-        let Some(c) = combustible_de(etat, ligne) else {
+        let Some(c) = combustible_de(d, etat, ligne) else {
             continue;
         };
         let capacite = d
@@ -340,7 +345,7 @@ pub fn prochain(d: &Donnees, etat: &EtatBase, bilan: &Bilan) -> Option<f64> {
         let Some(module) = &l.ravitaillement else {
             continue;
         };
-        let Some(c) = combustible_de(etat, ligne) else {
+        let Some(c) = combustible_de(d, etat, ligne) else {
             continue;
         };
         let kg_h = bilan
@@ -441,5 +446,19 @@ mod tests {
         assert!(etat.stock("charbon") < 10_000.0 - 3_000.0);
         assert!(regler(&mut etat, 1, 30.0, None).is_err());
         assert!(regler(&mut etat, 0, 130.0, None).is_err());
+    }
+
+    /// D1307 : le module ne prend pas le carburant de la Cuve (gardé pour les véhicules), même sans autre combustible.
+    #[test]
+    fn le_module_laisse_le_carburant_a_la_cuve() {
+        let d = donnees();
+        let mut etat = base_libre();
+        etat.ajouter("module_ravitaillement", 1.0);
+        poser(d, &mut etat, IdBatiment::Centrale, 0).unwrap();
+        etat.centrale.stock.clear();
+        etat.ajouter("carburant", 500.0);
+        crate::temps::avancer_avec(d, &mut etat, 3600);
+        assert_eq!(etat.stock("carburant"), 500.0);
+        assert_eq!(etat.centrale.stock_de(Combustible::Carburant), 0.0);
     }
 }

@@ -743,6 +743,13 @@ fn capitale(
         res.dote = true;
     }
     let mut plan = cp::planifier(d, &b, &res.niveaux, &ctx.allure);
+    // D1306 (Q-K306) : sa Caserne forme aussi de quoi remplacer les escouades mortes de ses villes (sa réserve visée
+    // en compte autant de plus, moins celles déjà en route vers elles).
+    let manque = escouades_manquantes_villes(d, res);
+    if manque > 0.0 && plan.reserve_h > 0.0 {
+        plan.besoins.escouades_h += manque / plan.reserve_h;
+        plan.population.escouades_h += manque / plan.reserve_h;
+    }
     // D1159 : pas de naissances avant ses premiers habitants (sa dotation, avec ses premiers bastions en service).
     if !res.dote {
         plan.population.naissances_h = 0.0;
@@ -897,6 +904,19 @@ fn envois_capitale(
         remplacer_escouades_villes(d, res, quand);
         res.prochain_envoi += r.lot_toutes_s.max(1);
     }
+}
+
+/// D1306 : les escouades mortes de ses villes, moins celles en route vers elles.
+pub fn escouades_manquantes_villes(d: &Donnees, res: &ReseauEtat) -> f64 {
+    let escouade = &d.capitale.ateliers_capitale.population.escouade;
+    crate::gestion_structures::structures(d)
+        .into_iter()
+        .filter(|id| crate::gestion_structures::est_ville(id))
+        .map(|id| {
+            let route = res.en_route_vers(&id).get(escouade).copied().unwrap_or(0.0);
+            (res.gestion(&id).perdues().ceil() - route).max(0.0)
+        })
+        .sum()
 }
 
 /// D1305 : en automatique, la Capitale remplace les escouades mortes de ses villes par de nouvelles, prises sur son
@@ -2150,5 +2170,24 @@ mod tests {
                 .unwrap_or(0.0);
             assert!((q - c).abs() < 1e-6, "{lieu} {objet} : {q} ≠ {c}");
         }
+    }
+
+    /// D1306 : la Caserne de la Capitale vise aussi les escouades mortes de ses villes, moins celles en route.
+    #[test]
+    fn la_caserne_forme_pour_les_mortes_des_villes() {
+        let d = donnees();
+        let mut res = ReseauEtat::neuf(&d.front.logistique, 0);
+        assert_eq!(escouades_manquantes_villes(d, &res), 0.0);
+        let m = crate::gestion_structures::structures(d)
+            .into_iter()
+            .find(|s| s.starts_with("metropole:"))
+            .unwrap();
+        res.perdre_escouades(d, CAPITALE, 2, 0);
+        res.perdre_escouades(d, &m, 3, 0);
+        assert_eq!(escouades_manquantes_villes(d, &res), 5.0);
+        let escouade = d.capitale.ateliers_capitale.population.escouade.clone();
+        res.ajouter(CAPITALE, &escouade, 1.0);
+        res.envoyer_ville(d, &m, BTreeMap::from([(escouade, 1.0)]), 0);
+        assert_eq!(escouades_manquantes_villes(d, &res), 4.0);
     }
 }

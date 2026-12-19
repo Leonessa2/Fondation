@@ -171,12 +171,8 @@ pub fn deballer(
     etat: &mut EtatBase,
     contenu: &BTreeMap<String, f64>,
 ) -> Result<(), Refus> {
-    let poids: f64 = contenu.iter().map(|(o, &q)| poids_kg(d, o, q)).sum();
-    if etat.poids_entrepot_kg(d) + etat.poids_attendu_kg(d) + poids
-        > actions::limite_entrepot_kg(d, etat) + 1e-6
-    {
-        return Err(Refus::EntrepotPlein);
-    }
+    // D1307 : les liquides à la Cuve, le reste à l'Entrepôt.
+    actions::place_commande(d, etat, &articles_kg(d, contenu))?;
     for (objet, &quantite) in contenu {
         etat.ajouter(objet, quantite);
     }
@@ -251,6 +247,7 @@ pub fn porter_colis(
         depart: instant,
         arrivee: instant + 2 * aller,
         achat: false,
+        plein: false,
         lignes: Vec::new(),
     });
     Ok((gare, instant + aller))
@@ -475,12 +472,8 @@ pub fn retirer_colis(
     if etat.commandes.len() >= etat.quais(d) {
         return Err(Refus::QuaisOccupes);
     }
-    let poids: f64 = contenu.iter().map(|(o, &q)| poids_kg(d, o, q)).sum();
-    if etat.poids_entrepot_kg(d) + etat.poids_attendu_kg(d) + poids
-        > actions::limite_entrepot_kg(d, etat) + 1e-6
-    {
-        return Err(Refus::EntrepotPlein);
-    }
+    // D1307 : les liquides à la Cuve, le reste à l'Entrepôt.
+    actions::place_commande(d, etat, &articles_kg(d, contenu))?;
     let lignes: Vec<actions::Materiau> = contenu
         .iter()
         .map(|(o, &q)| actions::Materiau {
@@ -503,6 +496,7 @@ pub fn retirer_colis(
         depart: instant,
         arrivee,
         achat: true,
+        plein: false,
         lignes: if lignes.len() > 1 { lignes } else { Vec::new() },
     });
     Ok(arrivee)
@@ -939,6 +933,14 @@ pub fn demonter_tourelle(
 }
 
 /// Le poids d'un envoi.
+/// D1307 : un contenu en (objet, kg), pour la place qu'il prend à la base.
+fn articles_kg<'a>(d: &Donnees, contenu: &'a BTreeMap<String, f64>) -> Vec<(&'a str, f64)> {
+    contenu
+        .iter()
+        .map(|(o, &q)| (o.as_str(), poids_kg(d, o, q)))
+        .collect()
+}
+
 pub fn poids_kg(d: &Donnees, objet: &str, quantite: f64) -> f64 {
     d.objet(objet).map_or(0.0, |f| f.poids_kg * quantite)
 }
@@ -1219,11 +1221,8 @@ pub fn retirer(
     if etat.commandes.len() >= etat.quais(d) {
         return Err(Refus::QuaisOccupes);
     }
-    let poids_apres =
-        etat.poids_entrepot_kg(d) + etat.poids_attendu_kg(d) + poids_kg(d, objet, quantite);
-    if poids_apres > actions::limite_entrepot_kg(d, etat) + 1e-6 {
-        return Err(Refus::EntrepotPlein);
-    }
+    // D1307 : un liquide à la Cuve, le reste à l'Entrepôt.
+    actions::place_commande(d, etat, &[(objet, poids_kg(d, objet, quantite))])?;
     etat.commandes.push(Commande {
         compagnie: COMPAGNIE.to_string(),
         objet: objet.to_string(),
@@ -1237,6 +1236,7 @@ pub fn retirer(
         depart: instant,
         arrivee: instant + duree_retrait_s(d, etat, gare).max(1),
         achat: true,
+        plein: false,
         lignes: Vec::new(),
     });
     Ok(())

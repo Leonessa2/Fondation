@@ -151,6 +151,7 @@ pub fn verifier(d: &Donnees, etat: &mut EtatBase, instant: i64) {
         arrivee: instant + delai,
         achat: true,
         lignes: Vec::new(),
+        plein: true,
     });
     crate::journal::noter(
         etat,
@@ -220,5 +221,43 @@ mod tests {
             .journal
             .iter()
             .any(|n| matches!(n.quoi, crate::journal::Evenement::PleinAutomatique { .. })));
+    }
+
+    /// D1307 : le carburant acheté (à l'Enseigne de LePlein ou ailleurs) va à la Cuve de la base, même si la Centrale a de
+    /// la place ; seul le plein automatique la remplit.
+    #[test]
+    fn le_carburant_achete_va_a_la_cuve() {
+        let d = donnees();
+        let mut etat = EtatBase::neuve(0);
+        etat.centrale.stock.clear();
+        let cargo = |plein: bool| Commande {
+            compagnie: COMPAGNIE.to_string(),
+            objet: "carburant".into(),
+            quantite: 50.0,
+            brut_tx: 0,
+            course_tx: 0,
+            taxe_tx: 0,
+            net_tx: 0,
+            decote_tx: 0,
+            scripte: false,
+            depart: 0,
+            arrivee: 1,
+            achat: true,
+            lignes: Vec::new(),
+            plein,
+        };
+        etat.commandes.push(cargo(false));
+        assert_eq!(etat.cuve_attendue_kg(d), 50.0);
+        etat.livrer(d, 1);
+        assert_eq!(etat.stock("carburant"), 50.0);
+        assert_eq!(etat.centrale.stock_de(Combustible::Carburant), 0.0);
+        etat.commandes.push(cargo(true));
+        assert_eq!(etat.cuve_attendue_kg(d), 0.0);
+        etat.livrer(d, 2);
+        assert_eq!(etat.stock("carburant"), 50.0);
+        assert_eq!(etat.centrale.stock_de(Combustible::Carburant), 50.0);
+        // Le charbon acheté va toujours d'abord à la Centrale.
+        etat.ranger(d, "charbon", 10.0);
+        assert_eq!(etat.centrale.stock_de(Combustible::Charbon), 10.0);
     }
 }

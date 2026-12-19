@@ -546,6 +546,10 @@ pub struct Commande {
     /// panier (D574). Vide pour un seul article ; `objet` et `quantite` disent alors le premier.
     #[serde(default)]
     pub lignes: Vec<Materiau>,
+    /// D1307 : la livraison du plein automatique de LePlein : elle seule remplit la Centrale à l'arrivée.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(as = "Option<bool>", optional)]
+    pub plein: bool,
 }
 
 impl Commande {
@@ -1454,7 +1458,11 @@ impl EtatBase {
         };
         if commande.achat {
             for (objet, quantite) in commande.articles() {
-                self.ranger(d, objet, quantite);
+                if commande.plein {
+                    self.ranger_centrale(d, objet, quantite);
+                } else {
+                    self.ranger(d, objet, quantite);
+                }
             }
         } else if commande.compagnie == "repair" {
             self.reparer(commande.quantite);
@@ -1490,9 +1498,20 @@ impl EtatBase {
         }
     }
 
-    /// Range ce qui arrive à la base : un combustible va d'abord dans la Centrale, tant qu'elle a de
-    /// la place ; le reste à l'Entrepôt.
+    /// Range ce qui arrive à la base : un combustible solide va d'abord dans la Centrale, tant qu'elle a de la place ;
+    /// le reste à l'Entrepôt. D1307 : un liquide (le carburant) va toujours à la Cuve : la Centrale le prend par son
+    /// module de ligne, par le joueur, ou par le plein automatique de LePlein ([`Self::ranger_centrale`]).
     pub fn ranger(&mut self, d: &Donnees, objet: &str, quantite: f64) {
+        if d.liquide(objet) {
+            self.ajouter(objet, quantite);
+            return;
+        }
+        self.ranger_centrale(d, objet, quantite);
+    }
+
+    /// Range ce qui arrive à la base, un combustible d'abord dans la Centrale (liquide compris), le reste à
+    /// l'Entrepôt (D1307 : le plein automatique de LePlein).
+    pub fn ranger_centrale(&mut self, d: &Donnees, objet: &str, quantite: f64) {
         let mut reste = quantite;
         if let Some(combustible) = Combustible::TOUS.into_iter().find(|c| c.nom() == objet) {
             let capacite = d
@@ -1833,7 +1852,8 @@ impl EtatBase {
     pub fn liquides_attendus(&self, d: &Donnees) -> std::collections::BTreeSet<String> {
         self.commandes
             .iter()
-            .filter(|c| c.achat)
+            // D1307 : le plein automatique va à la Centrale, pas à la Cuve.
+            .filter(|c| c.achat && !c.plein)
             .flat_map(|c| c.articles())
             .filter(|(objet, _)| d.liquide(objet))
             .map(|(objet, _)| objet.to_string())
@@ -1843,7 +1863,8 @@ impl EtatBase {
     pub fn cuve_attendue_kg(&self, d: &Donnees) -> f64 {
         self.commandes
             .iter()
-            .filter(|c| c.achat)
+            // D1307 : le plein automatique va à la Centrale, pas à la Cuve.
+            .filter(|c| c.achat && !c.plein)
             .flat_map(|c| c.articles())
             .filter(|(objet, _)| d.liquide(objet))
             .map(|(objet, quantite)| quantite * d.poids_kg(objet))

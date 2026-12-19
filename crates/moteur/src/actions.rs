@@ -1801,6 +1801,7 @@ fn appliquer(
                 arrivee: maintenant + delai,
                 scripte: etat.tutoriel < TUTO_LIBRE,
                 achat: false,
+                plein: false,
                 lignes: Vec::new(),
             });
             if etat.tutoriel == TUTO_COMMANDER_REPAIR {
@@ -3562,8 +3563,9 @@ fn appliquer(
             if soute.is_empty() {
                 return Err(Refus::EmplacementVide);
             }
+            // D1307 : pendant la prise en main, son carburant va à la Centrale (après, les liquides restent à bord).
             for (objet, quantite) in soute {
-                etat.ranger(d, &objet, quantite);
+                etat.ranger_centrale(d, &objet, quantite);
             }
             verifier_entrepot(d, etat)?;
             if etat.tutoriel == TUTO_DECHARGER {
@@ -4170,6 +4172,7 @@ fn appliquer(
                 depart: maintenant,
                 arrivee: maintenant + delai,
                 achat: true,
+                plein: false,
                 lignes: Vec::new(),
             });
             Ok(())
@@ -4431,6 +4434,7 @@ fn envoyer_vente(
         arrivee: maintenant + delai,
         scripte: etat.tutoriel < TUTO_LIBRE,
         achat: false,
+        plein: false,
         lignes: if articles.len() > 1 {
             articles.to_vec()
         } else {
@@ -4641,6 +4645,7 @@ fn commander_panier(
         depart: maintenant,
         arrivee: maintenant + ville.delai_s,
         achat: true,
+        plein: false,
         lignes: if articles.len() > 1 {
             articles.to_vec()
         } else {
@@ -6691,6 +6696,30 @@ mod tests {
         )
         .unwrap();
         assert!((etat.stock("charbon") - 1500.0).abs() < 1e-9);
+    }
+
+    /// D1307 : le carburant acheté arrive à la Cuve, pas à la Centrale.
+    #[test]
+    fn le_carburant_commande_arrive_a_la_cuve() {
+        let d = &prix_de_base();
+        let mut etat = base();
+        etat.tx = 100_000;
+        etat.centrale.stock.clear();
+        let achat = Action::Acheter {
+            objet: "carburant".into(),
+            quantite: 100.0,
+            ville: None,
+        };
+        jouer_avec(d, &mut etat, &achat, T0).unwrap();
+        let arrivee = etat.commandes[0].arrivee;
+        temps::avancer(&mut etat, arrivee + 1);
+        assert!(etat.commandes.is_empty());
+        assert!(
+            (etat.stock("carburant") - 100.0).abs() < 1e-6,
+            "{:?}",
+            etat.entrepot
+        );
+        assert_eq!(etat.centrale.stock_de(Combustible::Carburant), 0.0);
     }
 
     #[test]
