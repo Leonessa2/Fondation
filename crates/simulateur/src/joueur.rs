@@ -41,6 +41,10 @@ pub struct Joueur {
     pub premieres: BTreeMap<&'static str, i64>,
     vagues_perdues_vues: u32,
     journal_vu: i64,
+    /// D1316 : les événements de la carte qu'il a ramassés (ou tentés), et combien de camps de bandits il a pris.
+    pris: std::collections::BTreeSet<String>,
+    pub evenements: u32,
+    pub camps: u32,
 }
 
 impl Joueur {
@@ -54,6 +58,9 @@ impl Joueur {
             premieres: BTreeMap::new(),
             vagues_perdues_vues: 0,
             journal_vu: i64::MIN,
+            pris: std::collections::BTreeSet::new(),
+            evenements: 0,
+            camps: 0,
         }
     }
 
@@ -138,6 +145,9 @@ impl Joueur {
         }
         if self.profil.explore {
             t = self.explorer(&mut j, etat, t);
+            // D1316 (Jonathan, 19/12 : le joueur trouve du loot, nettoie les camps de pillards) : les événements de la
+            // carte.
+            t = self.ramasser_evenements(&mut j, etat, t);
         }
         logistique(&mut j, etat, t, self.profil.confort);
         let fonderie_avant = etat.installes.contains(&IdBatiment::Fonderie);
@@ -162,6 +172,115 @@ impl Joueur {
             self.noter_premiere("fonderie", t);
         }
         self.quais_pleins = j.quais_pleins;
+        t
+    }
+
+    /// D1316 : les événements de la carte (D636, D652), comme le serveur les fait naître pour un colon seul : à chaque
+    /// période où il joue, autant que `par_colon` pour un colon actif, d'abord dans le secteur de sa base (D1178). Il va
+    /// ramasser ceux qui finissent assez tard, le plus proche d'abord ; les camps de bandits et les nids seulement avec
+    /// une flotte armée (le combat du moteur, D1186) ; pas les appels de détresse (les survivants vont en Métropole).
+    fn ramasser_evenements(&mut self, j: &mut Tentatives, etat: &mut EtatBase, debut: i64) -> i64 {
+        use moteur::evenements as ev;
+        let d = j.d;
+        let mut t = debut;
+        if etat.tutoriel < moteur::etat::TUTO_LIBRE || etat.flottes.is_empty() {
+            return t;
+        }
+        let base = etat.position(d);
+        let periode = ev::periode(d, t);
+        if !etat.activite.contains_key(&periode) {
+            let en_cours = ev::actifs(d, &etat.activite, t)
+                .iter()
+                .filter(|b| {
+                    b.id.ends_with("-0") && b.id.contains('.') && !self.pris.contains(&b.id)
+                })
+                .count();
+            let n = ev::nombre(d, 1, en_cours);
+            etat.activite
+                .insert(periode, ev::valeur(n, &[ev::secteur(d, base)]));
+            etat.activite.retain(|p, _| *p > periode - 12);
+        }
+        let mut sorti = false;
+        for _ in 0..4 {
+            let f = &etat.flottes[0];
+            if f.trajet.as_ref().is_some_and(|tr| tr.arrivee > t) || f.saut.is_some() {
+                break;
+            }
+            let armee = !moteur::combat::combattants(d, f).is_empty();
+            let ici = f.position;
+            let arme = |sorte: &str| d.evenements.sortes.iter().any(|s| s.id == sorte && s.arme);
+            let Some(butin) = ev::actifs(d, &etat.activite, t)
+                .into_iter()
+                .filter(|b| {
+                    !self.pris.contains(&b.id)
+                        && b.sorte != "detresse"
+                        && b.fin > t + 1800
+                        && (armee || !arme(&b.sorte))
+                        && moteur::trajets::distance(base, b.point) <= 4_000.0
+                })
+                .min_by(|a, b| {
+                    moteur::trajets::distance(ici, a.point)
+                        .total_cmp(&moteur::trajets::distance(ici, b.point))
+                })
+            else {
+                break;
+            };
+            self.pris.insert(butin.id.clone());
+            if !j.essai(
+                etat,
+                &Action::Deplacer {
+                    flotte: 0,
+                    x: butin.point[0],
+                    y: butin.point[1],
+                },
+                t,
+                false,
+            ) {
+                continue;
+            }
+            sorti = true;
+            t = attendre_arrivee(d, etat, t, t + 3600);
+            if etat.flottes[0]
+                .trajet
+                .as_ref()
+                .is_some_and(|tr| tr.arrivee > t)
+            {
+                break;
+            }
+            avancer_avec(d, etat, t);
+            match ev::ramasser(d, etat, 0, &butin) {
+                Ok(true) => {
+                    self.evenements += 1;
+                    self.noter_premiere("evenement", t);
+                    if butin.sorte == "bandits" {
+                        self.camps += 1;
+                        self.noter_premiere("camp_bandits", t);
+                    }
+                }
+                Ok(false) => break,
+                Err(_) => {}
+            }
+        }
+        if sorti {
+            if j.essai(
+                etat,
+                &Action::Deplacer {
+                    flotte: 0,
+                    x: base[0],
+                    y: base[1],
+                },
+                t,
+                false,
+            ) {
+                t = attendre_arrivee(d, etat, t, t + 3600);
+            }
+            let soute = etat.flottes[0].soute.clone();
+            if decharger_si_a_la_base(j, etat, t, base) {
+                for (objet, q) in soute {
+                    *self.butin.entry(objet).or_insert(0.0) += q;
+                }
+            }
+        }
         t
     }
 

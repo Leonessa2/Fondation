@@ -144,6 +144,8 @@ pub fn donnees(
                 m.map_or(0.0, |m| m.roches_h.round()),
                 e.foreuse.robots.len(),
                 j.trouvailles,
+                j.evenements,
+                j.camps,
                 j.butin.get("plaque").copied().unwrap_or(0.0).round(),
                 m.map_or(0.0, |m| m.etat_pct.round()),
             ])
@@ -246,7 +248,7 @@ pub fn donnees(
         "graphes": graphes,
         "constats": constats,
         "fin": {
-            "entetes": ["Joueur", "Connexions", "Niveau base", "Bât. le plus haut", "Points", "TX", "Ventes / jour (7 derniers)", "Roches / h", "Robots", "Trouvailles", "Plaques trouvées", "État %"],
+            "entetes": ["Joueur", "Connexions", "Niveau base", "Bât. le plus haut", "Points", "TX", "Ventes / jour (7 derniers)", "Roches / h", "Robots", "Trouvailles", "Événements", "Camps de bandits", "Plaques trouvées", "État %"],
             "lignes": fin_lignes,
         },
         "jalons": { "entetes": jalons_entetes, "lignes": jalons_lignes },
