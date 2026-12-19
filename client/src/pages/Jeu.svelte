@@ -308,6 +308,7 @@
   class="fd cadre"
   class:attend-ia={attendIa}
   class:etroit={ui.etroit}
+  class:sous-carte={lieu.vue === 'planete'}
   class:eteint={jeu.vue !== null && jeu.vue.etat.tutoriel <= TUTO.ALLUMER_CENTRALE}
 >
   <img class="fond" src={IMAGES.fond} alt="" />
@@ -488,6 +489,11 @@
     height: 106%;
     object-fit: cover;
     animation: derive 60s ease-in-out infinite alternate;
+  }
+  /* D1309 : sur la carte Planète, le fond n'est vu qu'à travers le flou des colonnes : sa lente dérive y est arrêtée,
+     sinon ce flou se recalcule à chaque image même quand la carte est immobile. */
+  .sous-carte .fond {
+    animation-play-state: paused;
   }
   @keyframes derive {
     to {

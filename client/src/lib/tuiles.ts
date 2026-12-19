@@ -132,16 +132,71 @@ export function imageCarte(adresse: string): HTMLImageElement | null {
 }
 
 // D1308 (fluidité de la carte) : les quatre calques d'un morceau de carte (sol, forêt, mucus, eau) sont fusionnés une
-// fois pour toutes dans une seule toile. La carte dessine alors une image par morceau au lieu de quatre, et la carte
-// graphique garde quatre fois moins de textures. Une toile par adresse de calques (saison et marée comprises).
-const MAX_COMPOSEES_TUILES = 40;
+// fois pour toutes dans une seule image. La carte dessine alors une image par morceau au lieu de quatre, et la carte
+// graphique garde quatre fois moins de textures. Une image par adresse de calques (saison et marée comprises).
+// D1309 : la fusion se fait dans un worker (fusion.worker.ts), téléchargement et décodage compris ; si le navigateur ne
+// le permet pas (ou s'il échoue pour un morceau), elle se fait ici comme en D1308, une par image dessinée.
+type Fusionnee = ImageBitmap | HTMLCanvasElement;
+const MAX_COMPOSEES_TUILES = 56;
 const MAX_COMPOSEES_FONDS = 4;
-/** Au plus tant de fusions par image dessinée, pour ne pas figer la carte en entrant dans une zone nouvelle. */
+/** Au plus tant de fusions au fil du jeu par image dessinée (secours sans worker). */
 const FUSIONS_PAR_IMAGE = 1;
-const composees = new Map<string, HTMLCanvasElement>();
-const composeesFonds = new Map<string, HTMLCanvasElement>();
+/** Au plus tant de morceaux en route dans le worker : ceux de l'écran passent avant ceux chargés d'avance. */
+const EN_ROUTE_ECRAN = 6;
+const EN_ROUTE_AVANCE = 2;
+const composees = new Map<string, Fusionnee>();
+const composeesFonds = new Map<string, Fusionnee>();
 let fusionsRestantes = FUSIONS_PAR_IMAGE;
 let relance = 0;
+
+let travailleur: Worker | null | undefined;
+const enRoute = new Map<number, string>();
+const demandees = new Set<string>();
+const echecs = new Set<string>();
+let numero = 0;
+
+function garder(cle: string, image: Fusionnee): void {
+  const gardees = cle.includes('/fond/') ? composeesFonds : composees;
+  const max = gardees === composeesFonds ? MAX_COMPOSEES_FONDS : MAX_COMPOSEES_TUILES;
+  while (gardees.size >= max) {
+    const [ancienne, vieille] = gardees.entries().next().value as [string, Fusionnee];
+    if (vieille instanceof ImageBitmap) vieille.close();
+    else {
+      vieille.width = 0;
+      vieille.height = 0;
+    }
+    gardees.delete(ancienne);
+  }
+  gardees.set(cle, image);
+}
+
+function lancerTravailleur(): Worker | null {
+  if (travailleur !== undefined) return travailleur;
+  try {
+    if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') throw new Error('non pris en charge');
+    const w = new Worker(new URL('./fusion.worker.ts', import.meta.url), { type: 'module' });
+    w.onmessage = (e: MessageEvent<{ id: number; image?: ImageBitmap; erreur?: string }>) => {
+      const cle = enRoute.get(e.data.id);
+      enRoute.delete(e.data.id);
+      if (cle === undefined) return;
+      demandees.delete(cle);
+      if (e.data.image) garder(cle, e.data.image);
+      else echecs.add(cle);
+      surArrivee();
+    };
+    w.onerror = () => {
+      // Le worker ne tourne pas : tout repasse au fil du jeu.
+      travailleur = null;
+      for (const cle of enRoute.values()) demandees.delete(cle);
+      enRoute.clear();
+      surArrivee();
+    };
+    travailleur = w;
+  } catch {
+    travailleur = null;
+  }
+  return travailleur;
+}
 
 /** À appeler au début de chaque dessin de la carte : rend le droit de fusionner. */
 export function nouveauDessin(): void {
@@ -149,19 +204,32 @@ export function nouveauDessin(): void {
 }
 
 /** L'image fusionnée de ces calques (dans l'ordre, null = calque vide à cet endroit), ou null si elle n'est pas encore
- *  prête : ses calques sont alors demandés, ou la fusion attend l'image suivante. */
-export function imageFusionnee(adresses: (string | null)[]): HTMLCanvasElement | null {
+ *  prête : elle est alors demandée. `avance` : un morceau juste hors de l'écran, chargé d'avance s'il y a de la place. */
+export function imageFusionnee(adresses: (string | null)[], avance = false): Fusionnee | null {
   const presentes = adresses.filter((a): a is string => a !== null);
   if (presentes.length === 0) return null;
   const cle = presentes.join('|');
-  const fond = presentes[0].includes('/fond/');
-  const gardees = fond ? composeesFonds : composees;
+  const gardees = presentes[0].includes('/fond/') ? composeesFonds : composees;
   const deja = gardees.get(cle);
   if (deja !== undefined) {
     gardees.delete(cle);
     gardees.set(cle, deja);
     return deja;
   }
+  const w = echecs.has(cle) ? null : lancerTravailleur();
+  if (w !== null) {
+    if (!demandees.has(cle) && enRoute.size < (avance ? EN_ROUTE_AVANCE : EN_ROUTE_ECRAN)) {
+      // Une adresse relative se lit depuis la page, pas depuis le dossier du worker.
+      const absolues = presentes.map((a) => new URL(a, location.href).href);
+      numero += 1;
+      enRoute.set(numero, cle);
+      demandees.add(cle);
+      w.postMessage({ id: numero, adresses: absolues });
+    }
+    return null;
+  }
+  // Secours (D1308) : au fil du jeu.
+  if (avance) return null;
   const images = presentes.map((a) => imageCarte(a));
   if (images.some((im) => im === null)) return null;
   if (fusionsRestantes <= 0) {
@@ -177,13 +245,6 @@ export function imageFusionnee(adresses: (string | null)[]): HTMLCanvasElement |
   const ctx = toile.getContext('2d');
   if (ctx === null) return null;
   for (const im of images) ctx.drawImage(im!, 0, 0, toile.width, toile.height);
-  const max = fond ? MAX_COMPOSEES_FONDS : MAX_COMPOSEES_TUILES;
-  while (gardees.size >= max) {
-    const [ancienne, vieille] = gardees.entries().next().value as [string, HTMLCanvasElement];
-    vieille.width = 0;
-    vieille.height = 0;
-    gardees.delete(ancienne);
-  }
-  gardees.set(cle, toile);
+  garder(cle, toile);
   return toile;
 }

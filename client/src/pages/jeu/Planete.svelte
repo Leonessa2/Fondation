@@ -1092,7 +1092,7 @@
   type AdresseDe = (calque: Calque, etat: string) => string | null;
   /** D1308 : un morceau de carte prêt à dessiner : ses quatre calques fusionnés (cache de tuiles.ts), celui de l'eau
    *  d'avant pendant le fondu de marée, et s'il couvre tout son carré (il a un sol). */
-  type Morceau = { image: HTMLCanvasElement; avant: HTMLCanvasElement | null; plein: boolean };
+  type Morceau = { image: CanvasImageSource; avant: CanvasImageSource | null; plein: boolean };
   function morceau(e: EtatsCalques, adresseDe: AdresseDe): Morceau | null {
     const fusion = (eau: string) => imageFusionnee(CALQUES.map((calque) => adresseDe(calque, calque === 'eau' ? eau : e.saison)));
     const image = fusion(e.eau);
@@ -1125,7 +1125,17 @@
         for (let c = 0; c < colonnes; c++) {
           const tx = x + c * cw;
           const ty = y + r * ch;
-          if (tx > largeur || ty > hauteur || tx + cw < 0 || ty + ch < 0 || !garder(r, c)) continue;
+          if (!garder(r, c)) continue;
+          if (tx > largeur || ty > hauteur || tx + cw < 0 || ty + ch < 0) {
+            // D1309 : l'anneau d'une tuile autour de l'écran est chargé d'avance (sans être dessiné).
+            if (tx <= largeur + cw && ty <= hauteur + ch && tx + 2 * cw >= 0 && ty + 2 * ch >= 0) {
+              imageFusionnee(
+                CALQUES.map((calque) => adresseTuile(planete, niveau, calque, calque === 'eau' ? e.eau : e.saison, r, c)),
+                true,
+              );
+            }
+            continue;
+          }
           liste.push({ r, c, x: tx, y: ty, w: cw, h: ch, m: morceau(e, (calque, etat) => adresseTuile(planete, niveau, calque, etat, r, c)) });
         }
       }
@@ -1282,7 +1292,10 @@
     void enCalques;
     void fonduEau;
     if (toile === null || largeur === 0 || hauteur === 0) return;
-    const finesse = Math.min(2, window.devicePixelRatio || 1);
+    // D1309 : pleine finesse à l'arrêt ; en mouvement, celle de l'écran sans le zoom de Windows (au plus 1). La résolution
+    // des tuiles se choisit toujours sur la pleine finesse, pour ne pas changer de tuiles en cours de geste.
+    const finesseRepos = Math.min(2, window.devicePixelRatio || 1);
+    const finesse = bouge ? Math.min(1, finesseRepos) : finesseRepos;
     const w = Math.round(largeur * finesse);
     const h = Math.round(hauteur * finesse);
     if (toile.width !== w || toile.height !== h) {
@@ -1295,7 +1308,7 @@
     ctx.fillStyle = '#040c18';
     ctx.fillRect(0, 0, largeur, hauteur);
     // D1308 : lissage rapide pendant qu'on fait glisser la carte ou qu'elle voyage, le plus fin à l'arrêt.
-    ctx.imageSmoothingQuality = glisse || enVoyage ? 'low' : 'high';
+    ctx.imageSmoothingQuality = bouge ? 'low' : 'high';
     nouveauDessin();
     const tw = carte.largeur * echelle;
     const th = carte.hauteur * echelle;
@@ -1316,7 +1329,7 @@
         const x = x0 + ix * tw;
         const y = y0 + iy * th;
         if (calques !== null) {
-          dessinerCalques(ctx, x, y, tw, th, echelle * finesse, calques);
+          dessinerCalques(ctx, x, y, tw, th, echelle * finesseRepos, calques);
           continue;
         }
         if (fond) ctx.drawImage(fond, x, y, tw + 0.5, th + 0.5);
@@ -1329,7 +1342,7 @@
           continue;
         }
         // De près, les tuiles fines, seulement celles qu'on voit.
-        if (echelle * finesse <= 0.85) continue;
+        if (echelle * finesseRepos <= 0.85) continue;
         const cw = tw / 8;
         const ch = th / 4;
         for (let r = 0; r < 4; r++) {
@@ -1392,6 +1405,20 @@
   let ecartement = 0;
   let parcouru = 0;
   let glisse = $state(false);
+  // D1309 : la carte bouge vraiment (glissée de plus de 6 px, pincée, zoomée à la molette, ou en voyage). Pendant ce
+  // temps seulement, les flous d'arrière-plan des panneaux sont coupés (règle `carte-bouge` de styles.css) et le
+  // terrain se dessine à la finesse normale de l'écran ; tout revient au lâcher. Un simple clic ne change rien.
+  let enMouvement = $state(false);
+  let molette = $state(false);
+  let finMolette: ReturnType<typeof setTimeout> | undefined;
+  const bouge = $derived(enMouvement || molette || enVoyage);
+  $effect(() => {
+    document.documentElement.classList.toggle('carte-bouge', bouge);
+  });
+  $effect(() => () => {
+    clearTimeout(finMolette);
+    document.documentElement.classList.remove('carte-bouge');
+  });
   function position(e: MouseEvent): Point {
     const cadre = toile!.getBoundingClientRect();
     return [e.clientX - cadre.left, e.clientY - cadre.top];
@@ -1423,9 +1450,11 @@
       if (ecartement > 0 && d > 0) zoomer((z * d) / ecartement, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
       ecartement = d;
       parcouru = 99;
+      enMouvement = true;
       return;
     }
     parcouru += Math.abs(ici[0] - avant[0]) + Math.abs(ici[1] - avant[1]);
+    if (parcouru >= 6) enMouvement = true;
     centre = boucler([centre[0] - (ici[0] - avant[0]) / echelle, centre[1] - (ici[1] - avant[1]) / echelle]);
   }
   function lacher(e: PointerEvent) {
@@ -1442,6 +1471,7 @@
     delete doigts[e.pointerId];
     ecartement = 0;
     glisse = Object.keys(doigts).length > 0;
+    if (!glisse) enMouvement = false;
   }
   // La molette : écoutée « à la main » pour pouvoir empêcher la page de défiler.
   $effect(() => {
@@ -1450,6 +1480,9 @@
     const rouler = (e: WheelEvent) => {
       e.preventDefault();
       zoomer(z * Math.exp(-e.deltaY * 0.0015), ...position(e));
+      molette = true;
+      clearTimeout(finMolette);
+      finMolette = setTimeout(() => (molette = false), 250);
     };
     element.addEventListener('wheel', rouler, { passive: false });
     return () => element.removeEventListener('wheel', rouler);
@@ -1491,6 +1524,13 @@
         return x > -marge - margeX && y > -marge - margeY && x < largeur + marge + margeX && y < hauteur + marge + margeY;
       }),
   );
+  /** D1309 : une zone de danger posée dans la marge du glissement (D1191) mais hors de l'écran : ses animations dorment. */
+  function zoneHorsEcran(z: { x: number; y: number; k: number }): boolean {
+    const marge = 170 * z.k * (pose.echelle / 2);
+    const x = z.x + decalage[0];
+    const y = z.y + decalage[1];
+    return x < -marge || y < -marge || x > largeur + marge || y > hauteur + marge;
+  }
   /** Si le système demande moins de mouvement, les animations SVG s'arrêtent aussi (D713). */
   function immobile(noeud: HTMLElement) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -1899,7 +1939,7 @@
   {#if dessins && coucheVisible('danger')}
     <div class="zones" aria-hidden="true">
       {#each zones as z (z.id)}
-        <div class="zone" style:transform="translate({z.x}px, {z.y}px) scale({(z.k * pose.echelle) / 2})" use:immobile>{@html z.html}</div>
+        <div class="zone" class:dort={zoneHorsEcran(z)} style:transform="translate({z.x}px, {z.y}px) scale({(z.k * pose.echelle) / 2})" use:immobile>{@html z.html}</div>
       {/each}
     </div>
   {/if}
@@ -2800,8 +2840,8 @@
     gap: 14px;
     max-width: calc(100% - 24px);
     padding: 8px 10px 8px 14px;
-    /* D1308 : sans flou d'arrière-plan (il se recalculait à chaque image de la carte), un fond plus couvrant. */
-    background: rgba(4, 10, 22, 0.94);
+    background: rgba(4, 10, 22, 0.86);
+    backdrop-filter: blur(12px);
     border: 1px solid rgba(120, 190, 255, 0.2);
     border-left: 2px solid #b998ff;
     font-size: 13px;
@@ -2982,6 +3022,10 @@
     /* D1191 : les zones posées d'avance autour de l'écran ; la carte (.planete) coupe ce qui dépasse. */
     overflow: visible;
     pointer-events: none;
+  }
+  /* D1309 : hors de l'écran, une zone de danger ne s'anime plus (elle reprend où elle en était en revenant). */
+  .zone.dort :global(*) {
+    animation-play-state: paused !important;
   }
   .zone {
     position: absolute;
@@ -3383,8 +3427,8 @@
   }
   .barre,
   .legende {
-    /* D1308 : sans flou d'arrière-plan (il se recalculait à chaque image de la carte), un fond plus couvrant. */
-    background: rgba(4, 10, 22, 0.88);
+    background: rgba(4, 10, 22, 0.74);
+    backdrop-filter: blur(10px);
     border: 1px solid rgba(120, 190, 255, 0.14);
   }
   .barre {
@@ -3513,8 +3557,8 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    /* D1308 : sans flou d'arrière-plan (il se recalculait à chaque image de la carte), un fond plus couvrant. */
-    background: rgba(4, 10, 22, 0.94);
+    background: rgba(4, 10, 22, 0.86);
+    backdrop-filter: blur(14px);
     border: 1px solid rgba(120, 190, 255, 0.2);
     font-size: 13px;
   }
