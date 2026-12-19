@@ -2,7 +2,8 @@
   // D1303 (Jonathan, 19/12, Q-K302 : « Contenus des villes ») : l'Enceinte (ses tourelles), la Caserne (ses escouades
   // de Prédaciens) et le Dépôt (ce qu'on y a rangé) d'une Métropole ou de la Capitale. Un compte admin range au Dépôt
   // ou réinstalle ; sans gérant, tout est en place. Un sabotage ne trouve que ce qui est en place.
-  import { fiche, gererStructure, heure, jeu, nomObjet } from '../../lib/base.svelte';
+  import { fiche, gererStructure, jeu, nomObjet } from '../../lib/base.svelte';
+  import { nombre } from '../../lib/format';
   import ZoneStockage from './ZoneStockage.svelte';
   import { tourellesStructure } from '../../lib/batimentsEtat';
   import { session } from '../../lib/etat.svelte';
@@ -37,9 +38,8 @@
   const total = $derived(partie === 'enceinte' ? tourellesStructure(sorte).length : (jeu.catalogue!.front.escouades_villes[sorte] ?? 0));
   const auDepot = $derived(partie === 'enceinte' ? (gestion.reserve_tourelles ?? 0) : (gestion.reserve_escouades ?? 0));
   // D1304 : les escouades mortes au combat manquent jusqu'à ce que la Caserne les reforme.
-  const reformees = () =>
-    ((jeu.catalogue!.front.escouades_villes_reforme_j ?? 0) * Math.max(0, heure() - (gestion.perdues_le ?? heure()))) / 86_400;
-  const perdues = $derived(partie === 'caserne' ? Math.ceil(Math.max(0, (gestion.escouades_perdues ?? 0) - reformees())) : 0);
+  // D1305 : une morte est morte : seule une nouvelle, envoyée par la Capitale, prend sa place.
+  const perdues = $derived(partie === 'caserne' ? Math.ceil(gestion.escouades_perdues ?? 0) : 0);
   const enPlace = $derived(Math.max(0, total - auDepot - perdues));
   // D1304 : son stock, en deux : le Dépôt (objets) et la Cuve (liquides).
   const ts = textes.jeu.gestion_etat;
@@ -49,6 +49,10 @@
   const kg = (l: [string, number][]) => l.reduce((s, [o, q]) => s + q * (fiche(o)?.poids_kg ?? 1), 0);
   const metropole = $derived(id.startsWith('metropole:'));
   const deLaCapitale = $derived(Object.entries(capitale?.stock ?? {}) as [string, number][]);
+  // D1305 : ce qui est en route vers elle (train puis convoi), et la place de son Dépôt et de sa Cuve.
+  const enRoute = $derived(Object.entries(chantier?.en_route ?? {}) as [string, number][]);
+  const capDepot = $derived(chantier?.capacite_depot_kg ?? 0);
+  const capCuve = $derived(chantier?.capacite_cuve_kg ?? 0);
   let objetVenir = $state('');
   let objetRenvoi = $state('');
   let quantite = $state(1);
@@ -80,10 +84,13 @@
     {#if partie === 'depot'}
       <span class={reserves.length > 0 ? 'reserve' : 'calme'}>{reserves.length > 0 ? `${tg.reserve} ${reserves.join(' · ')}` : tg.depot_vide}</span>
       <!-- D1304 : son stock d'objets (le Dépôt) et ses liquides (la Cuve). -->
-      <b class="zone">{ts.son_depot}</b>
-      <ZoneStockage contenu={solides} charge={kg(solides)} capacite={Math.max(1, kg(solides))} titre={false} />
-      <b class="zone">{ts.sa_cuve}</b>
-      <ZoneStockage contenu={liquides} charge={kg(liquides)} capacite={Math.max(1, kg(liquides))} titre={false} />
+      <b class="zone">{ts.son_depot}{#if capDepot > 0} · {nombre(Math.round(kg(solides)))} / {nombre(Math.round(capDepot))} kg{/if}</b>
+      <ZoneStockage contenu={solides} charge={kg(solides)} capacite={capDepot > 0 ? capDepot : Math.max(1, kg(solides))} titre={false} />
+      <b class="zone">{ts.sa_cuve}{#if capCuve > 0} · {nombre(Math.round(kg(liquides)))} / {nombre(Math.round(capCuve))} kg{/if}</b>
+      <ZoneStockage contenu={liquides} charge={kg(liquides)} capacite={capCuve > 0 ? capCuve : Math.max(1, kg(liquides))} titre={false} />
+      {#if enRoute.length > 0}
+        <span class="route">{ts.en_route} {enRoute.map(([o, q]) => `${nomObjet(o)} ×${nombre(q)}`).join(' · ')}</span>
+      {/if}
       {#if admin && metropole}
         <span class="gerer">
           <label>
@@ -144,6 +151,9 @@
   }
   .calme {
     color: #8fb0d3;
+  }
+  .route {
+    color: #7fd3ff;
   }
   .compte em.mortes {
     color: #ff6b78;

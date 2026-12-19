@@ -182,6 +182,13 @@ pub struct Envoi {
     /// Sur la route du bastion, le convoi de sa gare arrive à cet instant.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub livre_le: Option<i64>,
+    /// D1305 : la Métropole qu'il ravitaille (`metropole:<ville>`) : de sa gare (`vers`), un convoi routier l'y porte.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ville: Option<String>,
+    /// D1305 : parti d'une Métropole (`lieu`), le convoi routier le porte à cette gare (à `livre_le`) ; de là, un train
+    /// le mène à `vers` (la Capitale).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub relais: Option<String>,
 }
 
 /// Le trajet d'un train d'État : ses gares et l'heure où il est à chacune.
@@ -388,8 +395,75 @@ impl ReseauEtat {
             livraison,
             depuis: instant,
             livre_le: None,
+            ville: None,
+            relais: None,
         });
         self.prochain_id
+    }
+
+    /// D1305 : la Capitale envoie `contenu` (pris sur son stock) à la Métropole `ville` : un train jusqu'à la gare la
+    /// plus proche, puis un convoi routier. Rend le numéro de l'envoi.
+    pub fn envoyer_ville(
+        &mut self,
+        d: &Donnees,
+        ville: &str,
+        contenu: BTreeMap<String, f64>,
+        instant: i64,
+    ) -> Option<u64> {
+        let point = crate::logistique::point(d, ville)?;
+        for (o, q) in &contenu {
+            self.ajouter(CAPITALE, o, -q);
+        }
+        let gare = gare_du_bastion(d, point);
+        let id = self.deposer(CAPITALE, &gare, None, contenu, None, instant);
+        if let Some(e) = self.envois.iter_mut().find(|e| e.id == id) {
+            e.ville = Some(ville.to_string());
+        }
+        Some(id)
+    }
+
+    /// D1305 : la Métropole `ville` renvoie `contenu` (pris sur son stock) à la Capitale : un convoi routier jusqu'à la
+    /// gare la plus proche, puis un train.
+    pub fn renvoyer_ville(
+        &mut self,
+        d: &Donnees,
+        ville: &str,
+        contenu: BTreeMap<String, f64>,
+        instant: i64,
+    ) -> Option<u64> {
+        let point = crate::logistique::point(d, ville)?;
+        for (o, q) in &contenu {
+            self.ajouter(ville, o, -q);
+        }
+        let gare = gare_du_bastion(d, point);
+        let convoi = crate::logistique::duree_etape(
+            d,
+            &d.front.logistique,
+            &structure(&gare),
+            crate::logistique::LIVRER,
+            point,
+        );
+        let id = self.deposer(ville, CAPITALE, None, contenu, None, instant);
+        if let Some(e) = self.envois.iter_mut().find(|e| e.id == id) {
+            e.relais = Some(gare);
+            e.livre_le = Some(instant + convoi);
+        }
+        Some(id)
+    }
+
+    /// D1305 : ce qui est en route vers la Métropole `ville` (objet → quantité).
+    pub fn en_route_vers(&self, ville: &str) -> BTreeMap<String, f64> {
+        let mut tout = BTreeMap::new();
+        for e in self
+            .envois
+            .iter()
+            .filter(|e| e.ville.as_deref() == Some(ville))
+        {
+            for (o, q) in &e.contenu {
+                *tout.entry(o.clone()).or_insert(0.0) += q;
+            }
+        }
+        tout
     }
 
     /// Ce que porte le train `id`.
@@ -576,6 +650,7 @@ pub fn avancer(
         pillages(res, t, &mut bilan);
         rouler(d, res, t, &mut bilan);
         let attente = livrer(d, r, res, t, ctx, &mut bilan);
+        convoyer_villes(d, r, res, t, &mut bilan);
         let (attend, reveil) = partir(d, r, res, t, ctx, &mut bilan);
         let attente = attente || attend;
         if t >= a {
@@ -818,7 +893,44 @@ fn envois_capitale(
         if !gares_d_abord {
             servir_gares(res, &mut reste, (ctx.gares)(quand), quand);
         }
+        // D1305 : les villes sans gérant reçoivent de nouvelles escouades à la place de leurs mortes.
+        remplacer_escouades_villes(d, res, quand);
         res.prochain_envoi += r.lot_toutes_s.max(1);
+    }
+}
+
+/// D1305 : en automatique, la Capitale remplace les escouades mortes de ses villes par de nouvelles, prises sur son
+/// stock : les siennes rejoignent aussitôt sa Caserne, celles d'une Métropole partent par train et convoi. Une ville
+/// gérée attend que son gérant les fasse venir.
+fn remplacer_escouades_villes(d: &Donnees, res: &mut ReseauEtat, t: i64) {
+    let escouade = d.capitale.ateliers_capitale.population.escouade.clone();
+    let villes: Vec<String> = crate::gestion_structures::structures(d)
+        .into_iter()
+        .filter(|id| crate::gestion_structures::est_ville(id))
+        .collect();
+    for ville in villes {
+        if res.geree(d, &ville, t) {
+            continue;
+        }
+        let mortes = res.gestion(&ville).escouades_perdues.ceil();
+        let en_route = res
+            .en_route_vers(&ville)
+            .get(&escouade)
+            .copied()
+            .unwrap_or(0.0);
+        let q = (mortes - en_route)
+            .min(res.stock(CAPITALE, &escouade))
+            .floor();
+        if q < 1.0 {
+            continue;
+        }
+        if ville == CAPITALE {
+            res.ajouter(CAPITALE, &escouade, -q);
+            let reste = res.recevoir_escouades_ville(d, &ville, q, t);
+            res.ajouter(CAPITALE, &escouade, reste);
+        } else {
+            res.envoyer_ville(d, &ville, BTreeMap::from([(escouade.clone(), q)]), t);
+        }
     }
 }
 
@@ -1165,7 +1277,10 @@ fn rouler(d: &Donnees, res: &mut ReseauEtat, t: i64, bilan: &mut Bilan) {
             // Ce qui va au stock de son lieu d'arrivée y entre (D1160 : les plaques d'une gare pour son Superviseur).
             let mut entre = Vec::new();
             res.envois.retain(|e| {
-                let stock = e.bastion.is_none() && e.lieu == e.vers && e.livraison.is_none();
+                let stock = e.bastion.is_none()
+                    && e.ville.is_none()
+                    && e.lieu == e.vers
+                    && e.livraison.is_none();
                 if stock {
                     entre.push((e.lieu.clone(), e.contenu.clone()));
                 }
@@ -1269,6 +1384,75 @@ fn livrer(
     attente
 }
 
+/// D1305 : les convois routiers des Métropoles. À sa gare, un envoi pour une Métropole part sur la route ; arrivé, il
+/// entre dans son stock (une escouade rejoint sa Caserne, à la place d'une morte). Un renvoi d'une Métropole arrivé à
+/// sa gare y attend le train de la Capitale.
+pub(crate) fn convoyer_villes(
+    d: &Donnees,
+    r: &ReglesLogistique,
+    res: &mut ReseauEtat,
+    t: i64,
+    bilan: &mut Bilan,
+) {
+    let escouade = d.capitale.ateliers_capitale.population.escouade.clone();
+    let mut arrives = Vec::new();
+    for e in res.envois.iter_mut() {
+        // Le retour : le convoi arrive à la gare.
+        if let (Some(gare), Some(f)) = (e.relais.clone(), e.livre_le) {
+            if f <= t {
+                for (o, q) in &e.contenu {
+                    bilan.inscrire(
+                        f,
+                        Mouvement::new(o, *q, e.lieu.clone(), gare.clone(), Cause::Convoi)
+                            .par(format!("envoi:{}", e.id)),
+                    );
+                }
+                e.lieu = gare;
+                e.relais = None;
+                e.livre_le = None;
+                e.depuis = f;
+            }
+            continue;
+        }
+        let Some(ville) = e.ville.clone() else {
+            continue;
+        };
+        if e.lieu != e.vers {
+            continue;
+        }
+        match e.livre_le {
+            None => {
+                let point = crate::logistique::point(d, &ville).unwrap_or(d.carte.capitale);
+                e.livre_le = Some(t + duree_etape(d, r, &structure(&e.lieu), LIVRER, point));
+            }
+            Some(f) if f <= t => arrives.push(e.id),
+            Some(_) => {}
+        }
+    }
+    for id in arrives {
+        let Some(i) = res.envois.iter().position(|e| e.id == id) else {
+            continue;
+        };
+        let e = res.envois.remove(i);
+        let ville = e.ville.clone().unwrap_or_default();
+        let fin = e.livre_le.unwrap_or(t);
+        for (o, q) in &e.contenu {
+            bilan.inscrire(
+                fin,
+                Mouvement::new(o, *q, e.lieu.clone(), ville.clone(), Cause::Convoi)
+                    .par(format!("envoi:{}", e.id)),
+            );
+            let mut reste = *q;
+            if *o == escouade {
+                reste = res.recevoir_escouades_ville(d, &ville, reste, fin);
+            }
+            if reste > 1e-9 {
+                res.ajouter(&ville, o, reste);
+            }
+        }
+    }
+}
+
 /// Une demande de train : un chargement qui attend à une gare.
 struct Demande {
     depuis: i64,
@@ -1301,7 +1485,7 @@ fn partir(
     let mut ordre: Vec<&Envoi> = res
         .envois
         .iter()
-        .filter(|e| !e.lieu.starts_with("train:") && e.lieu != e.vers)
+        .filter(|e| !e.lieu.starts_with("train:") && e.lieu != e.vers && e.livre_le.is_none())
         .collect();
     ordre.sort_by_key(|e| (e.depuis, e.id));
     for e in ordre {

@@ -7,7 +7,7 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 ## 1. Front, unités et combat (travail en cours)
 
 - **Q-K303 · Couvées gérées (D1302).** Une horde retenue attend sans limite, une cible choisie sans limite de portée : garder, ou borner ?
-- **Q-K305 · Stock et Caserne des villes (D1304).** Reformation des escouades (1 par jour ou par train) ; transferts immédiats ou par train ; capacité et usage du stock ; pertes des bastions aux sabotages ?
+- **Q-K306 · Villes : capacités et escouades (D1305).** Capacités du Dépôt et de la Cuve ; escouades formées pour les villes sans bastion en service ; convois visibles et pillables ?
 - **Q-K301 · Portée de vue et rayon des hordes (D1300).** Vue de 5 km à 50 % sans radar ? La zone d’une horde doit-elle compter dans le jeu ?
 - **Q-K299 · Gestion des bastions (D1198).** Automatique après 48 h sans geste : ça te va ? D’autres gestes ?
 - **Q-K297 · Entrepôt et Cuve (D1197).** Deux onglets séparés, ou une Cuve bâtiment à part ?

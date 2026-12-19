@@ -517,7 +517,7 @@ pub async fn saboter(
     // D1303 : une ville n'a que les tourelles et les escouades que son gérant a laissées en place.
     crate::trains_etat::lire(&mut transaction, &demande.planete, instant, false)
         .await?
-        .equiper(ici, &structure, &mut cible, instant);
+        .equiper(ici, &structure, &mut cible);
     let postes = postes_au_depart(
         &mut transaction,
         (&demande.planete, &structure),
@@ -711,7 +711,7 @@ async fn resoudre_dus(etat: &Etat, compte_id: Uuid) -> Resultat<()> {
                         .await?;
                 }
                 let d = base.donnees();
-                let blessures = moteur::superviseurs::rentrer(
+                let (blessures, mortes) = moteur::superviseurs::rentrer_avec_pertes(
                     d,
                     &mut base,
                     numero,
@@ -720,6 +720,9 @@ async fn resoudre_dus(etat: &Etat, compte_id: Uuid) -> Resultat<()> {
                     combat.as_ref(),
                     arrivee,
                 );
+                // D1305 : ses escouades mortes au combat manquent à sa Caserne.
+                crate::front::perdre_escouades_bastion(&mut transaction, &planete, bastion, mortes)
+                    .await?;
                 let nom = moteur::couvertures::structure(donnees_de(&planete), &cible)
                     .map_or(cible.clone(), |(n, _)| n);
                 blesser_au_retour(
@@ -763,7 +766,7 @@ async fn resoudre_dus(etat: &Etat, compte_id: Uuid) -> Resultat<()> {
                 // D1303 : ce que son gérant a laissé en place.
                 crate::trains_etat::lire(&mut transaction, &planete, arrivee_le, false)
                     .await?
-                    .equiper(donnees_de(&planete), &id, c, arrivee_le);
+                    .equiper(donnees_de(&planete), &id, c);
             }
             let cle = id.clone();
             let autre = (!id.starts_with("superviseur:")).then_some(id);

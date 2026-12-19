@@ -31,13 +31,10 @@ pub struct GestionStructure {
     #[serde(default, skip_serializing_if = "est_zero")]
     #[ts(as = "Option<u32>", optional)]
     pub reserve_escouades: u32,
-    /// D1304 : les escouades de la ville mortes au combat, pas encore reformées, à l'heure `perdues_le`.
+    /// D1304, D1305 : les escouades de la ville mortes au combat, pas encore remplacées par de nouvelles.
     #[serde(default, skip_serializing_if = "est_nul")]
     #[ts(as = "Option<f64>", optional)]
     pub escouades_perdues: f64,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[ts(optional, type = "number")]
-    pub perdues_le: Option<i64>,
     /// Le pseudo du compte admin, ou « gouvernement ».
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -66,14 +63,10 @@ impl GestionStructure {
             && self.gerant.is_none()
     }
 
-    /// D1304 : les escouades mortes encore à reformer à `instant` (la Caserne en reforme `escouades_villes_reforme_j`
-    /// par jour depuis `perdues_le`).
-    pub fn perdues(&self, d: &Donnees, instant: i64) -> f64 {
-        let depuis = self.perdues_le.unwrap_or(instant);
-        let reformees = d.front.escouades_villes_reforme_j.max(0.0)
-            * (instant - depuis).max(0) as f64
-            / 86_400.0;
-        (self.escouades_perdues - reformees).max(0.0)
+    /// D1305 : les escouades mortes pas encore remplacées (une morte est morte : seule une nouvelle, envoyée par la
+    /// Capitale, prend sa place).
+    pub fn perdues(&self) -> f64 {
+        self.escouades_perdues.max(0.0)
     }
 
     /// Vrai si un gérant s'en occupe encore (un geste depuis moins de `gestion_abandon_h`).
@@ -150,6 +143,28 @@ pub fn escouades_ville(d: &Donnees, id: &str) -> u32 {
         .unwrap_or(0)
 }
 
+/// D1305 : ce que tiennent le Dépôt (objets) et la Cuve (liquides) d'une Métropole, en kg : `depot_ville_kg` et
+/// `cuve_ville_kg` (`front.toml`) au taux de son Dépôt d'État (`etat_depot`, 100 % + 25 % par niveau).
+pub fn capacites_ville(
+    d: &Donnees,
+    niveaux: &crate::batiments_etat::Niveaux,
+    id: &str,
+) -> (f64, f64) {
+    let taux = crate::superviseurs::rang_de(d, id)
+        .map(|rang| crate::batiments_etat::region_structure(d, rang))
+        .and_then(|region| {
+            crate::batiments_etat::effet_dans(
+                d,
+                niveaux,
+                crate::batiments_etat::DEPOT_ETAT,
+                &region,
+            )
+        })
+        .unwrap_or(100.0)
+        / 100.0;
+    (d.front.depot_ville_kg * taux, d.front.cuve_ville_kg * taux)
+}
+
 /// Les structures à Chantier de la planète : Superviseurs, Métropoles, Capitale (`superviseur:2`, `metropole:x`,
 /// `capitale`), puis les infrastructures (`infra:<id>`). Les bastions ont leur propre gestion (D1198).
 pub fn structures(d: &Donnees) -> Vec<String> {
@@ -168,14 +183,8 @@ impl ReseauEtat {
 
     /// D1303 : une ville au combat n'a que ce qui est en place : ses tourelles moins celles rangées au Dépôt, ses
     /// escouades moins celles rangées. Rien à faire pour une autre structure.
-    /// D1304 : moins ses escouades mortes pas encore reformées.
-    pub fn equiper(
-        &self,
-        d: &Donnees,
-        id: &str,
-        cible: &mut crate::superviseurs::CibleInfra,
-        instant: i64,
-    ) {
+    /// D1304, D1305 : moins ses escouades mortes pas encore remplacées.
+    pub fn equiper(&self, d: &Donnees, id: &str, cible: &mut crate::superviseurs::CibleInfra) {
         if !est_ville(id) {
             return;
         }
@@ -183,7 +192,25 @@ impl ReseauEtat {
         cible.tourelles_rangees = g.reserve_tourelles as usize;
         cible.escouades = escouades_ville(d, id)
             .saturating_sub(g.reserve_escouades)
-            .saturating_sub(g.perdues(d, instant).ceil() as u32) as usize;
+            .saturating_sub(g.perdues().ceil() as u32) as usize;
+    }
+
+    /// D1305 : ce que pèsent le stock d'une Métropole et ce qui est en route vers elle : (objets, liquides), en kg.
+    pub fn charge_ville(&self, d: &Donnees, id: &str) -> (f64, f64) {
+        let mut tout = self.en_route_vers(id);
+        for (o, q) in self.stocks.get(id).into_iter().flatten() {
+            *tout.entry(o.clone()).or_insert(0.0) += q;
+        }
+        let mut charge = (0.0, 0.0);
+        for (o, q) in tout {
+            let kg = q.max(0.0) * d.poids_kg(&o).max(0.0);
+            if d.liquide(&o) {
+                charge.1 += kg;
+            } else {
+                charge.0 += kg;
+            }
+        }
+        charge
     }
 
     /// D1304 : des escouades de la ville sont mortes au combat : elles manquent à sa Caserne jusqu'à ce qu'elle les
@@ -192,9 +219,22 @@ impl ReseauEtat {
         if !est_ville(id) || mortes == 0 {
             return;
         }
+        let _ = (d, instant);
         let g = self.gestions.entry(id.to_string()).or_default();
-        g.escouades_perdues = g.perdues(d, instant) + mortes as f64;
-        g.perdues_le = Some(instant);
+        g.escouades_perdues = g.perdues() + mortes as f64;
+    }
+
+    /// D1305 : de nouvelles escouades arrivent à la ville `id` : chacune prend la place d'une morte (au Dépôt si un
+    /// gérant s'en occupe, sinon à la Caserne). Rend celles qui n'ont pas de place (elles restent au stock).
+    pub fn recevoir_escouades_ville(&mut self, d: &Donnees, id: &str, n: f64, instant: i64) -> f64 {
+        let gere = self.geree(d, id, instant);
+        let g = self.gestions.entry(id.to_string()).or_default();
+        let entrent = n.min(g.escouades_perdues.floor()).max(0.0).floor();
+        g.escouades_perdues -= entrent;
+        if gere {
+            g.reserve_escouades += entrent as u32;
+        }
+        n - entrent
     }
 
     /// D1301 : vrai si un gérant s'occupe de cette structure : ce que la Capitale lui envoie reste au Dépôt.
@@ -220,11 +260,6 @@ impl ReseauEtat {
             // D1303 : l'Enceinte et la Caserne reprennent ce que garde le Dépôt.
             g.reserve_tourelles = 0;
             g.reserve_escouades = 0;
-            // D1304 : toutes reformées, le compte des pertes s'efface.
-            if g.perdues(d, instant) <= 1e-9 {
-                g.escouades_perdues = 0.0;
-                g.perdues_le = None;
-            }
             let apres = (avant + g.reserve_robots).min(max.max(avant));
             g.reserve_robots -= apres - avant;
             if g.vide() {
@@ -241,6 +276,7 @@ impl ReseauEtat {
     pub fn gerer(
         &mut self,
         d: &Donnees,
+        niveaux: &crate::batiments_etat::Niveaux,
         id: &str,
         geste: &GesteStructure,
         gerant: &str,
@@ -276,7 +312,7 @@ impl ReseauEtat {
                 if !est_ville(id) {
                     return Err(Refus::DemandeInvalide);
                 }
-                let perdues = g.perdues(d, instant).ceil() as u32;
+                let perdues = g.perdues().ceil() as u32;
                 let (reserve, total) = match geste {
                     GesteStructure::PoserTourelles { .. }
                     | GesteStructure::RetirerTourelles { .. } => {
@@ -306,11 +342,7 @@ impl ReseauEtat {
                     return Err(Refus::DemandeInvalide);
                 }
                 let capitale = crate::superviseurs::CAPITALE;
-                let (de, vers) = if *vers_ville {
-                    (capitale, id)
-                } else {
-                    (id, capitale)
-                };
+                let de = if *vers_ville { capitale } else { id };
                 let dispo = self
                     .stocks
                     .get(de)
@@ -321,18 +353,23 @@ impl ReseauEtat {
                     return Err(Refus::QuantiteInvalide);
                 }
                 let q = quantite.min(dispo);
-                *self
-                    .stocks
-                    .entry(de.to_string())
-                    .or_default()
-                    .entry(objet.clone())
-                    .or_default() -= q;
-                *self
-                    .stocks
-                    .entry(vers.to_string())
-                    .or_default()
-                    .entry(objet.clone())
-                    .or_default() += q;
+                let contenu = std::collections::BTreeMap::from([(objet.clone(), q)]);
+                // D1305 : rien n'arrive aussitôt : un train et un convoi routier, dans la place du Dépôt ou de la Cuve.
+                if *vers_ville {
+                    let (depot, cuve) = capacites_ville(d, niveaux, id);
+                    let (solides, liquides) = self.charge_ville(d, id);
+                    let kg = q * d.poids_kg(objet).max(0.0);
+                    if d.liquide(objet) {
+                        if liquides + kg > cuve + 1e-6 {
+                            return Err(Refus::CuvePleine);
+                        }
+                    } else if solides + kg > depot + 1e-6 {
+                        return Err(Refus::DepotPlein);
+                    }
+                    self.envoyer_ville(d, id, contenu, instant);
+                } else {
+                    self.renvoyer_ville(d, id, contenu, instant);
+                }
             }
             GesteStructure::PrendreEnCharge => {}
             GesteStructure::RendreAutomatique => {
@@ -534,6 +571,7 @@ mod tests {
         assert!(tourelles > 2 && escouades > 0, "{tourelles} {escouades}");
         res.gerer(
             d,
+            &crate::batiments_etat::Niveaux::new(),
             id,
             &GesteStructure::RetirerTourelles { nombre: 2 },
             "Helia",
@@ -542,6 +580,7 @@ mod tests {
         .unwrap();
         res.gerer(
             d,
+            &crate::batiments_etat::Niveaux::new(),
             id,
             &GesteStructure::RetirerEscouades { nombre: escouades },
             "Helia",
@@ -551,6 +590,7 @@ mod tests {
         assert_eq!(
             res.gerer(
                 d,
+                &crate::batiments_etat::Niveaux::new(),
                 id,
                 &GesteStructure::RetirerEscouades { nombre: 1 },
                 "Helia",
@@ -561,6 +601,7 @@ mod tests {
         assert_eq!(
             res.gerer(
                 d,
+                &crate::batiments_etat::Niveaux::new(),
                 "superviseur:0",
                 &GesteStructure::RetirerTourelles { nombre: 1 },
                 "Helia",
@@ -572,10 +613,11 @@ mod tests {
         let mut cible =
             crate::superviseurs::cible_infra(d, &crate::batiments_etat::Niveaux::new(), rang)
                 .unwrap();
-        res.equiper(d, id, &mut cible, 10);
+        res.equiper(d, id, &mut cible);
         assert_eq!((cible.tourelles_rangees, cible.escouades), (2, 0));
         res.gerer(
             d,
+            &crate::batiments_etat::Niveaux::new(),
             id,
             &GesteStructure::PoserTourelles { nombre: 1 },
             "Helia",
@@ -583,23 +625,30 @@ mod tests {
         )
         .unwrap();
         assert_eq!(res.gestion(id).reserve_tourelles, 1);
-        res.gerer(d, id, &GesteStructure::RendreAutomatique, "Helia", 20)
-            .unwrap();
+        res.gerer(
+            d,
+            &crate::batiments_etat::Niveaux::new(),
+            id,
+            &GesteStructure::RendreAutomatique,
+            "Helia",
+            20,
+        )
+        .unwrap();
         let g = res.gestion(id);
         assert_eq!((g.reserve_tourelles, g.reserve_escouades), (0, 0));
-        res.equiper(d, id, &mut cible, 20);
+        res.equiper(d, id, &mut cible);
         assert_eq!(
             (cible.tourelles_rangees, cible.escouades as u32),
             (0, escouades)
         );
-        // D1304 : deux escouades meurent ; la Caserne en reforme `escouades_villes_reforme_j` par jour.
+        // D1305 : deux escouades meurent ; une morte est morte : seule une nouvelle prend sa place.
         res.perdre_escouades(d, id, 2, 100);
-        res.equiper(d, id, &mut cible, 100);
+        res.equiper(d, id, &mut cible);
         assert_eq!(cible.escouades as u32, escouades - 2);
-        let un_jour = 100 + (86_400.0 / d.front.escouades_villes_reforme_j) as i64;
-        res.equiper(d, id, &mut cible, un_jour);
-        assert_eq!(cible.escouades as u32, escouades - 1);
-        res.equiper(d, id, &mut cible, 100 + 3 * 86_400 * 10);
+        res.equiper(d, id, &mut cible);
+        assert_eq!(cible.escouades as u32, escouades - 2);
+        assert_eq!(res.recevoir_escouades_ville(d, id, 3.0, 200), 1.0);
+        res.equiper(d, id, &mut cible);
         assert_eq!(cible.escouades as u32, escouades);
         // D1304 : une Métropole fait venir un objet du stock de la Capitale, puis le renvoie.
         let m = structures(d)
@@ -616,16 +665,86 @@ mod tests {
             vers_ville,
         };
         assert_eq!(
-            res.gerer(d, &m, &venir(11.0, true), "Helia", 30),
+            res.gerer(
+                d,
+                &crate::batiments_etat::Niveaux::new(),
+                &m,
+                &venir(11.0, true),
+                "Helia",
+                30
+            ),
             Err(Refus::QuantiteInvalide)
         );
-        res.gerer(d, &m, &venir(4.0, true), "Helia", 30).unwrap();
-        assert_eq!(res.stocks[&m]["plaque"], 4.0);
+        // D1305 : rien n'arrive aussitôt : un train jusqu'à la gare la plus proche, puis un convoi routier.
+        res.gerer(
+            d,
+            &crate::batiments_etat::Niveaux::new(),
+            &m,
+            &venir(4.0, true),
+            "Helia",
+            30,
+        )
+        .unwrap();
         assert_eq!(res.stocks[id]["plaque"], 6.0);
-        res.gerer(d, &m, &venir(1.0, false), "Helia", 30).unwrap();
+        assert!(res.stocks.get(&m).and_then(|s| s.get("plaque")).is_none());
+        assert_eq!(res.en_route_vers(&m)["plaque"], 4.0);
+        // Le train l'a déposé à la gare : le convoi part, puis arrive.
+        for e in res.envois.iter_mut() {
+            e.lieu = e.vers.clone();
+        }
+        let mut bilan = crate::trains_etat::Bilan::default();
+        crate::trains_etat::convoyer_villes(d, &d.front.logistique, &mut res, 40, &mut bilan);
+        let arrivee = res.envois[0].livre_le.unwrap();
+        assert!(arrivee > 40);
+        crate::trains_etat::convoyer_villes(d, &d.front.logistique, &mut res, arrivee, &mut bilan);
+        assert_eq!(res.stocks[&m]["plaque"], 4.0);
+        assert!(res.envois.is_empty());
+        // Le renvoi : un convoi jusqu'à la gare, où il attend le train de la Capitale.
+        res.gerer(
+            d,
+            &crate::batiments_etat::Niveaux::new(),
+            &m,
+            &venir(1.0, false),
+            "Helia",
+            50,
+        )
+        .unwrap();
         assert_eq!(res.stocks[&m]["plaque"], 3.0);
+        let a_la_gare = res.envois[0].livre_le.unwrap();
+        crate::trains_etat::convoyer_villes(
+            d,
+            &d.front.logistique,
+            &mut res,
+            a_la_gare,
+            &mut bilan,
+        );
+        assert!(res.envois[0].lieu.starts_with("gare:"));
+        assert_eq!(res.envois[0].vers, crate::superviseurs::CAPITALE);
+        // D1305 : la place du Dépôt.
+        res.stocks
+            .entry(id.to_string())
+            .or_default()
+            .insert("plaque".into(), 1e12);
         assert_eq!(
-            res.gerer(d, id, &venir(1.0, true), "Helia", 30),
+            res.gerer(
+                d,
+                &crate::batiments_etat::Niveaux::new(),
+                &m,
+                &venir(1e11, true),
+                "Helia",
+                60
+            ),
+            Err(Refus::DepotPlein)
+        );
+        assert_eq!(
+            res.gerer(
+                d,
+                &crate::batiments_etat::Niveaux::new(),
+                id,
+                &venir(1.0, true),
+                "Helia",
+                30
+            ),
             Err(Refus::DemandeInvalide)
         );
     }
@@ -711,6 +830,7 @@ mod tests {
         assert_eq!(
             res.gerer(
                 d,
+                &crate::batiments_etat::Niveaux::new(),
                 &id,
                 &GesteStructure::RetirerRobots { nombre: 0 },
                 "admin",
@@ -721,6 +841,7 @@ mod tests {
         assert_eq!(
             res.gerer(
                 d,
+                &crate::batiments_etat::Niveaux::new(),
                 "superviseur:9999",
                 &GesteStructure::PrendreEnCharge,
                 "admin",
@@ -730,6 +851,7 @@ mod tests {
         );
         res.gerer(
             d,
+            &crate::batiments_etat::Niveaux::new(),
             &id,
             &GesteStructure::RetirerRobots { nombre: 1 },
             "admin",
@@ -757,6 +879,7 @@ mod tests {
         // Remis au Chantier à la main.
         res.gerer(
             d,
+            &crate::batiments_etat::Niveaux::new(),
             &id,
             &GesteStructure::AffecterRobots { nombre: 1 },
             "admin",
@@ -767,6 +890,7 @@ mod tests {
         assert_eq!(
             res.gerer(
                 d,
+                &crate::batiments_etat::Niveaux::new(),
                 &id,
                 &GesteStructure::AffecterRobots { nombre: 9 },
                 "admin",
@@ -793,6 +917,7 @@ mod tests {
         let depart = res.robots_de(d, &id);
         res.gerer(
             d,
+            &crate::batiments_etat::Niveaux::new(),
             &id,
             &GesteStructure::RetirerRobots { nombre: 1 },
             "gouvernement",
@@ -801,6 +926,7 @@ mod tests {
         .unwrap();
         res.gerer(
             d,
+            &crate::batiments_etat::Niveaux::new(),
             &id,
             &GesteStructure::RendreAutomatique,
             "gouvernement",

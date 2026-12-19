@@ -6134,7 +6134,8 @@
         "pillage": "Pillage",
         "reparation": "Réparation",
         "chantier": "Installé au Chantier",
-        "trajet": "Trajet d’une flotte"
+        "trajet": "Trajet d’une flotte",
+        "convoi": "Convoi d’une Métropole"
       }
     },
     "usines": {
@@ -6681,7 +6682,7 @@
       "escouades_en_place": "{n} / {total} escouades de Prédaciens en place",
       "au_depot_n": "{n} au Dépôt",
       "depot_vide": "Rien de rangé au Dépôt.",
-      "mortes_n": "{n} morte(s), à reformer",
+      "mortes_n": "{n} morte(s), à remplacer",
       "son_depot": "Dépôt · objets",
       "sa_cuve": "Cuve · liquides",
       "quantite": "Quantité",
@@ -6689,8 +6690,9 @@
       "faire_venir": "Faire venir",
       "vers_la_capitale": "De son Dépôt ou sa Cuve",
       "renvoyer": "Renvoyer à la Capitale",
-      "venu": "Arrivé au Dépôt de la Métropole.",
-      "renvoye": "Renvoyé à la Capitale."
+      "venu": "Parti de la Capitale : il arrive par train puis convoi.",
+      "en_route": "En route vers elle :",
+      "renvoye": "Parti vers la Capitale : convoi puis train."
     },
     "gestion_couvee": {
       "automatique_texte": "Personne ne s’en charge : l’Essaim choisit ses cibles et lance ses hordes dès qu’elles sont prêtes.",

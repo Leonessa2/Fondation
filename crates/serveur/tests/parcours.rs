@@ -8388,7 +8388,7 @@ async fn un_compte_admin_gere_un_superviseur(base: PgPool) {
     )
     .await;
     assert_eq!(sans.statut, StatusCode::UNPROCESSABLE_ENTITY);
-    // D1304 : une Métropole fait venir au Dépôt un objet du stock de la Capitale ; la page des Chantiers le montre.
+    // D1304, D1305 : une Métropole fait venir au Dépôt un objet du stock de la Capitale ; la page des Chantiers le montre en route.
     let lue = banc
         .appel(Method::GET, "/api/chantiers-etat/teide", None, Some(&helia))
         .await;
@@ -8430,7 +8430,13 @@ async fn un_compte_admin_gere_un_superviseur(base: PgPool) {
         .find(|c| c["id"] == json!(metropole))
         .cloned()
         .unwrap();
-    assert_eq!(m["stock"][&objet], json!(1.0), "{m:?}");
+    // D1305 : rien n'arrive aussitôt : il est en route (train puis convoi), et la Métropole a une capacité.
+    assert_eq!(m["en_route"][&objet], json!(1.0), "{m:?}");
+    assert!(m["stock"].get(&objet).is_none(), "{m:?}");
+    assert!(
+        m["capacite_depot_kg"].as_f64().unwrap_or(0.0) > 0.0,
+        "{m:?}"
+    );
 }
 
 /// D1198 : un compte admin gère un bastion de sa planète (retirer des tourelles au Dépôt, les reposer, le rendre à

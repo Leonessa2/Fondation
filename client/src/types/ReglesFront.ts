@@ -54,9 +54,9 @@ gestion_abandon_h: number,
  */
 escouades_villes: { [key in string]: number }, 
 /**
- * D1304 : les escouades mortes qu'une ville reforme par jour réel.
+ * D1305 : ce que tiennent le Dépôt (objets) et la Cuve (liquides) d'une Métropole au niveau 0 de son Dépôt (kg).
  */
-escouades_villes_reforme_j: number, 
+depot_ville_kg: number, cuve_ville_kg: number, 
 /**
  * D890 : la garnison d'un bastion (ce qu'on voit sur sa page) : l'Enceinte et ses tourelles, le
  * Commandement et ses opérateurs, la Caserne et ses Prédaciens.

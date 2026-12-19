@@ -37,4 +37,12 @@ gestion: GestionStructure,
 /**
  * D1304 : le stock d'une ville (son Dépôt, et sa Cuve pour les liquides) : objet → quantité ; vide pour les autres.
  */
-stock?: { [key in string]: number }, };
+stock?: { [key in string]: number }, 
+/**
+ * D1305 : ce qui est en route vers une Métropole (train puis convoi), objet → quantité.
+ */
+en_route?: { [key in string]: number }, 
+/**
+ * D1305 : ce que tiennent son Dépôt (objets) et sa Cuve (liquides), en kg (une Métropole ; 0 ailleurs).
+ */
+capacite_depot_kg?: number, capacite_cuve_kg?: number, };

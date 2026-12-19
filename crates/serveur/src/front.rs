@@ -1356,17 +1356,46 @@ pub(crate) async fn garder_tourelles_posees(
     bastion: usize,
     cible: &mut moteur::superviseurs::CibleInfra,
 ) -> Resultat<()> {
-    let posees: Option<f64> =
-        sqlx::query_scalar("select tourelles from bastions where planete = $1 and bastion = $2")
-            .bind(planete)
-            .bind(i32::try_from(bastion).unwrap_or(i32::MAX))
-            .fetch_optional(&mut *connexion)
-            .await?
-            .flatten();
+    let ligne: Option<(Option<f64>, f64)> = sqlx::query_as(
+        "select tourelles, escouades_perdues from bastions where planete = $1 and bastion = $2",
+    )
+    .bind(planete)
+    .bind(i32::try_from(bastion).unwrap_or(i32::MAX))
+    .fetch_optional(&mut *connexion)
+    .await?;
+    let Some((posees, perdues)) = ligne else {
+        return Ok(());
+    };
     if let Some(n) = posees {
         cible
             .tourelles
             .truncate((n + 1e-6).floor().max(0.0) as usize);
     }
+    // D1305 : ses escouades mortes (aux hordes, aux sabotages) ne se battent plus.
+    cible.escouades = cible
+        .escouades
+        .saturating_sub(perdues.ceil().max(0.0) as usize);
+    Ok(())
+}
+
+/// D1305 (Jonathan, 19/12 : « tout ce qui est units doit pouvoir mourir au combat ») : des escouades d'un bastion mortes
+/// quand une flotte l'a saboté manquent à sa Caserne, comme celles que tuent les hordes (la Capitale en renvoie).
+pub(crate) async fn perdre_escouades_bastion(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    bastion: usize,
+    mortes: usize,
+) -> Resultat<()> {
+    if mortes == 0 {
+        return Ok(());
+    }
+    sqlx::query(
+        "update bastions set escouades_perdues = escouades_perdues + $3 where planete = $1 and bastion = $2",
+    )
+    .bind(planete)
+    .bind(i32::try_from(bastion).unwrap_or(i32::MAX))
+    .bind(mortes as f64)
+    .execute(&mut *connexion)
+    .await?;
     Ok(())
 }

@@ -69,9 +69,11 @@ pub struct ReglesFront {
     /// D1303 : les escouades de la Caserne d'une Métropole (`metropole`) et de la Capitale (`capitale`).
     #[serde(default)]
     pub escouades_villes: std::collections::BTreeMap<String, u32>,
-    /// D1304 : les escouades mortes qu'une ville reforme par jour réel.
+    /// D1305 : ce que tiennent le Dépôt (objets) et la Cuve (liquides) d'une Métropole au niveau 0 de son Dépôt (kg).
     #[serde(default)]
-    pub escouades_villes_reforme_j: f64,
+    pub depot_ville_kg: f64,
+    #[serde(default)]
+    pub cuve_ville_kg: f64,
     /// D890 : la garnison d'un bastion (ce qu'on voit sur sa page) : l'Enceinte et ses tourelles, le
     /// Commandement et ses opérateurs, la Caserne et ses Prédaciens.
     pub garnison: GarnisonBastion,

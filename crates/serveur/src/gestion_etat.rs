@@ -164,7 +164,9 @@ pub(crate) async fn appliquer_geste_structure(
         return Err(ErreurApi::Introuvable);
     }
     let mut res = crate::trains_etat::lire(&mut *connexion, planete, instant, true).await?;
-    res.gerer(d, id, geste, gerant, instant)
+    // D1305 : la place du Dépôt et de la Cuve d'une Métropole suit le niveau de son Dépôt d'État.
+    let niveaux = crate::front::niveaux_chantiers(&mut *connexion, planete).await?;
+    res.gerer(d, &niveaux, id, geste, gerant, instant)
         .map_err(|refus| ErreurApi::Regle(refus.code()))?;
     crate::trains_etat::ecrire(&mut *connexion, planete, &res).await?;
     Ok((res.gestion(id), res.robots_de(d, id)))

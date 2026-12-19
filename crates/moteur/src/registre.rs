@@ -46,6 +46,8 @@ pub enum Cause {
     Chantier,
     /// D1169 : le carburant brûlé par le trajet d'une flotte de Réparateurs de l'État.
     Trajet,
+    /// D1305 : un convoi routier entre une gare et une Métropole (à l'aller comme au retour).
+    Convoi,
 }
 
 impl Cause {
@@ -67,6 +69,7 @@ impl Cause {
             Cause::Reparation => "reparation",
             Cause::Chantier => "chantier",
             Cause::Trajet => "trajet",
+            Cause::Convoi => "convoi",
         }
     }
 }

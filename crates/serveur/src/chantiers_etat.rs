@@ -41,6 +41,21 @@ pub struct ChantierEtat {
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     #[ts(as = "Option<std::collections::BTreeMap<String, f64>>", optional)]
     pub stock: std::collections::BTreeMap<String, f64>,
+    /// D1305 : ce qui est en route vers une Métropole (train puis convoi), objet → quantité.
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    #[ts(as = "Option<std::collections::BTreeMap<String, f64>>", optional)]
+    pub en_route: std::collections::BTreeMap<String, f64>,
+    /// D1305 : ce que tiennent son Dépôt (objets) et sa Cuve (liquides), en kg (une Métropole ; 0 ailleurs).
+    #[serde(skip_serializing_if = "est_nul")]
+    #[ts(as = "Option<f64>", optional)]
+    pub capacite_depot_kg: f64,
+    #[serde(skip_serializing_if = "est_nul")]
+    #[ts(as = "Option<f64>", optional)]
+    pub capacite_cuve_kg: f64,
+}
+
+fn est_nul(x: &f64) -> bool {
+    *x <= 0.0
 }
 
 /// D1304 : ce que garde le stock d'État d'un lieu (les quantités non nulles).
@@ -273,6 +288,17 @@ pub async fn chantiers(
                 } else {
                     Default::default()
                 },
+                en_route: res.en_route_vers(&id),
+                capacite_depot_kg: if id.starts_with("metropole:") {
+                    moteur::gestion_structures::capacites_ville(d, &niveaux, &id).0
+                } else {
+                    0.0
+                },
+                capacite_cuve_kg: if id.starts_with("metropole:") {
+                    moteur::gestion_structures::capacites_ville(d, &niveaux, &id).1
+                } else {
+                    0.0
+                },
                 id,
             }
         })
@@ -291,6 +317,9 @@ pub async fn chantiers(
             reparateurs: flottes(&id),
             gestion: res.gestion(&id),
             stock: Default::default(),
+            en_route: Default::default(),
+            capacite_depot_kg: 0.0,
+            capacite_cuve_kg: 0.0,
             id,
         }
     }));
@@ -321,6 +350,9 @@ pub async fn chantiers(
             reparateurs: flottes(&id),
             gestion: Default::default(),
             stock: Default::default(),
+            en_route: Default::default(),
+            capacite_depot_kg: 0.0,
+            capacite_cuve_kg: 0.0,
             id,
         });
     }
