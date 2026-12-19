@@ -208,7 +208,32 @@
       })
       .catch(() => (fichesInfra = {}));
   });
+  /** D1311 : le nom d'un vaisseau vu sur la carte, selon sa sorte. */
+  function nomTrain(tv: TrainVu): string {
+    if (tv.course.startsWith('capitale:')) return tp.nom_capitale;
+    if (tv.course.startsWith('convoi:')) return remplir(tp.nom_convoi, { colon: tv.logistic });
+    if (tv.course.startsWith('ville:')) return remplir(tp.nom_ville, { ville: nomStructure(tv.logistic) });
+    if (tv.course.startsWith('reparateurs:')) return tp.nom_reparateurs;
+    if (tv.course.startsWith('flotte:')) return remplir(tp.nom_flotte, { colon: tv.logistic });
+    if (tv.course.startsWith('cargo:')) return remplir(tp.nom_cargo, { colon: tv.logistic });
+    return remplir(tp.nom, { logistic: tv.logistic });
+  }
   function texteTrain(tv: TrainVu): string {
+    const temps = dureeJeuReel(Math.max(0, tv.arrivee - lent));
+    // D1311 : les autres vaisseaux de sa planète, dans son champ de détection.
+    if (!visite && tv.course.startsWith('ville:')) {
+      const objets = tv.objets.length ? tv.objets.map((o) => nomObjet(o)).join(', ') : tp.a_vide;
+      return `${remplir(tp.texte_ville, { de: nomStructure(tv.de), vers: nomStructure(tv.vers), objets, temps })} ${tp.en_vue}`;
+    }
+    if (!visite && tv.course.startsWith('reparateurs:')) {
+      return `${remplir(tp.texte_reparateurs, { vers: nomStructure(tv.vers), temps })} ${tp.en_vue}`;
+    }
+    if (!visite && tv.course.startsWith('flotte:')) {
+      return `${remplir(tp.texte_flotte, { colon: tv.logistic, n: tv.tourelles, temps })} ${tp.en_vue}`;
+    }
+    if (!visite && tv.course.startsWith('cargo:')) {
+      return `${remplir(tp.texte_cargo, { colon: tv.logistic, temps })} ${tp.en_vue}`;
+    }
     // D1165 : un train d'État de sa planète : sa ligne et ce qu'il porte.
     if (!visite && tv.course.startsWith('capitale:')) {
       return remplir(tp.texte_etat, {
@@ -530,11 +555,7 @@
           .map((tv) => ({
             id: `train${tv.course}`,
             couche: 'colon' as const,
-            nom: tv.course.startsWith('capitale:')
-              ? tp.nom_capitale
-              : tv.course.startsWith('convoi:')
-                ? remplir(tp.nom_convoi, { colon: tv.logistic })
-                : remplir(tp.nom, { logistic: tv.logistic }),
+            nom: nomTrain(tv),
             point: placeTrain(tv, lent),
             texte: texteTrain(tv),
             trainVu: tv,
@@ -705,9 +726,10 @@
         texte: missions[mission.id].texte,
       });
     }
-    // D1165 (D1164) : les trains d'État qui passent dans le champ de détection de ta base ou de tes véhicules.
+    // D1165 (D1164), D1311 : les trains, convois, flottes et cargos qui passent dans le champ de détection de ta base ou
+    // de tes véhicules.
     for (const tv of trainsVus.filter((x) => x.arrivee > lent)) {
-      liste.push({ id: `train${tv.course}`, couche: 'colon', nom: tp.nom_capitale, point: placeTrain(tv, lent), texte: texteTrain(tv), trainVu: tv });
+      liste.push({ id: `train${tv.course}`, couche: 'colon', nom: nomTrain(tv), point: placeTrain(tv, lent), texte: texteTrain(tv), trainVu: tv });
     }
     // La marchandise est en soute : la carte montre où la livrer (vert, D701). Pas pendant la prise en main.
     if (mission !== null && chargee && !guide) {
@@ -1096,7 +1118,7 @@
   /** D1308 : un morceau de carte prêt à dessiner : ses quatre calques fusionnés (cache de tuiles.ts), celui de l'eau
    *  d'avant pendant le fondu de marée, et s'il couvre tout son carré (il a un sol). */
   type Morceau = { image: Source; avant: Source | null; plein: boolean };
-  // D1310 : ce que l'image en cours pose, dans l'ordre, et si une image est posable à cette image (en WebGL, sa texture
+  // D1311 : ce que l'image en cours pose, dans l'ordre, et si une image est posable à cette image (en WebGL, sa texture
   // doit être sur la carte graphique ; sinon la résolution d'en dessous la remplace, comme une tuile pas encore chargée).
   let posesCourantes: Pose[] = [];
   let pretCourant: (source: Source) => boolean = () => true;
@@ -1296,7 +1318,7 @@
     return { x: traits(centre[0], largeur / 2, carte.largeur, largeur), y: traits(centre[1], hauteur / 2, carte.hauteur, hauteur) };
   });
 
-  // D1310 (plan WebGL, lots W1 et W5) : le terrain est posé par la carte graphique (`terrain-gl.ts`) dans une toile sous
+  // D1311 (plan WebGL, lots W1 et W5) : le terrain est posé par la carte graphique (`terrain-gl.ts`) dans une toile sous
   // celle-ci, qui ne garde que ce qui se dessine par-dessus (masque « Se déplacer », trajets) et les gestes. En qualité
   // « 2D » (sans WebGL2, rendu logiciel, carte trop lente, ou choix), tout se dessine ici comme avant.
   let toileGl = $state<HTMLCanvasElement | null>(null);
@@ -1351,7 +1373,7 @@
   });
   let dessusAvant = true;
 
-  // D1310 (plan WebGL, lot W0) : le compteur d'images, pour mesurer sur son propre écran. [F3] l'ouvre et le ferme ; réservé
+  // D1311 (plan WebGL, lot W0) : le compteur d'images, pour mesurer sur son propre écran. [F3] l'ouvre et le ferme ; réservé
   // au développement et au compte admin (COMPTES_ADMIN, ignoré en production). Il permet aussi d'imposer une qualité.
   const compteurPermis = $derived(import.meta.env.DEV || session.moi?.admin === true);
   let compteur = $state(false);
@@ -1406,7 +1428,7 @@
     if (toile === null || largeur === 0 || hauteur === 0) return;
     const gl = glActif ? moteur : null;
     // D1309 : pleine finesse à l'arrêt ; en mouvement, celle de l'écran sans le zoom de Windows (au plus 1). La résolution
-    // des tuiles se choisit toujours sur la pleine finesse, pour ne pas changer de tuiles en cours de geste. D1310 : en
+    // des tuiles se choisit toujours sur la pleine finesse, pour ne pas changer de tuiles en cours de geste. D1311 : en
     // WebGL, la finesse en mouvement dépend de la qualité (pleine en Haute).
     const finesseRepos = Math.min(2, window.devicePixelRatio || 1);
     const finesse = bouge ? Math.min(gl ? REGLAGES[qualiteCarte].finesseMouvement : 1, finesseRepos) : finesseRepos;
@@ -3077,7 +3099,7 @@
     background: #08142a;
     border: 1px solid rgba(120, 190, 255, 0.3);
   }
-  /* D1310 : la toile WebGL du terrain, sous celle des gestes (qui reste transparente en WebGL). */
+  /* D1311 : la toile WebGL du terrain, sous celle des gestes (qui reste transparente en WebGL). */
   canvas.terrain {
     pointer-events: none;
   }

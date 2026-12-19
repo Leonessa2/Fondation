@@ -153,6 +153,15 @@ chance = 10.0
 niveau_min = 30
 
 # --- Les moules dans les camps de pillards (Q-K271), à tous les niveaux ---
+# D1311 (Jonathan, 19/12 : « le module doit être trouvé sur un camp, ou acheté au marché noir, le joueur n'en dispose pas
+# au début de son aventure ») : le module de ravitaillement de la Centrale, dans les camps de bandits, à tous les niveaux.
+# PROVISOIRE (chance).
+[[ligne]]
+sources = ["bandits"]
+objet = "module_ravitaillement"
+quantite = 1.0
+chance = 6.0
+
 [[ligne]]
 sources = ["bandits"]
 objet = "moule_disque"

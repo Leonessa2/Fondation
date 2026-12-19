@@ -128,8 +128,9 @@ export const ui = $state<{
   etroit: etroit.matches,
   selection: null,
   appel: null,
-  // Déplié d'office sur un grand écran, comme dans la maquette.
-  radio: window.innerWidth >= 1600,
+  // D1311 (Jonathan, 19/12 : « le canal radio doit être de base fermé ») : fermé à l'ouverture du jeu, même sur un grand
+  // écran ; la prise en main l'ouvre à son étape.
+  radio: false,
   offre: null,
   acheteur: null,
   mission: null,

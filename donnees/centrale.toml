@@ -18,7 +18,7 @@ usure_exposant = 1.5
 # Sous cet état, le surcadençage est refusé (la charge est ramenée à 100 %).
 etat_min_surcadence_pct = 50.0
 # Stock de combustible : stock_kg_par_niveau × niveau (et autant au niveau 0).
-stock_kg_par_niveau = 1000.0
+stock_kg_par_niveau = 4000.0
 # Lignes : 1 + niveau / lignes_tous_les ; outils : 1 + niveau / outils_tous_les.
 lignes_tous_les = 5
 outils_tous_les = 10

@@ -6663,19 +6663,23 @@ mod tests {
     #[test]
     fn combustible_entre_entrepot_et_centrale() {
         let mut etat = base();
-        // Stock déjà plein (1 t) : on peut dépasser jusqu'à 130 %, pas plus.
-        etat.ajouter("charbon", 500.0);
+        // Stock déjà plein : on peut dépasser jusqu'à 130 %, pas plus.
+        let cap = crate::donnees::donnees()
+            .centrale
+            .capacite_stock_kg(etat.niveau(IdBatiment::Centrale));
+        etat.centrale.stock.insert(Combustible::Charbon, cap);
+        etat.ajouter("charbon", 0.5 * cap);
         jouer(
             &mut etat,
             &Action::AjouterCombustible {
                 combustible: Combustible::Charbon,
-                kg: 500.0,
+                kg: 0.5 * cap,
             },
             T0,
         )
         .unwrap();
-        assert!((etat.centrale.stock_de(Combustible::Charbon) - 1300.0).abs() < 1e-9);
-        assert!((etat.stock("charbon") - 200.0).abs() < 1e-9);
+        assert!((etat.centrale.stock_de(Combustible::Charbon) - 1.3 * cap).abs() < 1e-6);
+        assert!((etat.stock("charbon") - 0.2 * cap).abs() < 1e-6);
         assert_eq!(
             jouer(
                 &mut etat,
@@ -6695,7 +6699,7 @@ mod tests {
             T0,
         )
         .unwrap();
-        assert!((etat.stock("charbon") - 1500.0).abs() < 1e-9);
+        assert!((etat.stock("charbon") - 1.5 * cap).abs() < 1e-6);
     }
 
     /// D1307 : le carburant acheté arrive à la Cuve, pas à la Centrale.
@@ -6856,7 +6860,11 @@ mod tests {
         let d = &prix_de_base();
         let jouer = |etat: &mut EtatBase, action: &Action, t: i64| jouer_avec(d, etat, action, t);
         let mut etat = base();
-        etat.centrale.stock.insert(Combustible::Charbon, 200.0);
+        // D1311 : la Centrale a 800 kg de place.
+        etat.centrale.stock.insert(
+            Combustible::Charbon,
+            d.centrale.capacite_stock_kg(0) - 800.0,
+        );
         let acheter = |quantite| Action::Acheter {
             objet: "charbon".into(),
             quantite,

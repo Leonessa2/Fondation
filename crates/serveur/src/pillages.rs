@@ -87,15 +87,15 @@ pub async fn trains(
             .fetch_optional(&mut *connexion)
             .await?
             .ok_or(ErreurApi::Introuvable)?;
-    if ma_planete == planete {
-        let ici = donnees_de(&planete);
-        let base = lire_etat(&texte_base)?;
-        let reseau = crate::trains_etat::lire(&mut connexion, &planete, maintenant, false).await?;
-        let trains = trains_d_etat(ici, &reseau, maintenant, |point| {
-            moteur::trains_etat::en_vue(ici, &base, point, maintenant)
-        });
-        return Ok(Json(TrainsVus { maintenant, trains }));
-    }
+    // D1311 (Jonathan, 19/12 : « tout vaisseau, de Métropole, du Gouvernement, des joueurs, doit être visible dans le rayon
+    // de détection d'une colonie ou d'une flotte du joueur ») : sur sa planète, tout ce qui roule ou vole, s'il est en vue.
+    let chez_moi = ma_planete == planete;
+    let base = lire_etat(&texte_base)?;
+    let ici = donnees_de(&planete);
+    let en_vue = |tv: &TrainVu| -> bool {
+        !chez_moi
+            || moteur::trains_etat::en_vue(ici, &base, point_maintenant(tv, maintenant), maintenant)
+    };
     type Ligne = (Uuid, String, String, String, i64, i64, String, f64);
     let lignes: Vec<Ligne> = sqlx::query_as(
         "select c.id, b.nom, c.gare_depart, c.gare_arrivee, c.charge_le, c.arrivee, b.etat::text, k.poids_kg \
@@ -107,7 +107,6 @@ pub async fn trains(
     .bind(maintenant)
     .fetch_all(&mut *connexion)
     .await?;
-    let ici = donnees_de(&planete);
     let mut trains = Vec::new();
     for (id, logistic, de, vers, depart, arrivee, texte, poids_kg) in lignes {
         let (Some(point_de), Some(point_vers)) = (
@@ -134,17 +133,24 @@ pub async fn trains(
             objets: Vec::new(),
         });
     }
-    // D958, D1155 : les trains d'État chargés, sur le tronçon qu'ils roulent.
+    // D958, D1155 : les trains d'État chargés, sur le tronçon qu'ils roulent. D1165 : sur sa planète, ceux en vue (et ce
+    // qu'ils portent).
     let reseau = crate::trains_etat::lire(&mut connexion, &planete, maintenant, false).await?;
-    trains.extend(
-        trains_d_etat(ici, &reseau, maintenant, |_| true)
-            .into_iter()
-            .filter(|t| t.poids_kg > 0.0)
-            .map(|t| TrainVu {
-                objets: Vec::new(),
-                ..t
-            }),
-    );
+    if chez_moi {
+        trains.extend(trains_d_etat(ici, &reseau, maintenant, |point| {
+            moteur::trains_etat::en_vue(ici, &base, point, maintenant)
+        }));
+    } else {
+        trains.extend(
+            trains_d_etat(ici, &reseau, maintenant, |_| true)
+                .into_iter()
+                .filter(|t| t.poids_kg > 0.0)
+                .map(|t| TrainVu {
+                    objets: Vec::new(),
+                    ..t
+                }),
+        );
+    }
     // D960 : les convois des colons : une flotte qui porte un colis à la gare, en route.
     type Convoi = (Uuid, Uuid, i32, String, String);
     let convois: Vec<Convoi> = sqlx::query_as(
@@ -177,8 +183,186 @@ pub async fn trains(
             objets: Vec::new(),
         });
     }
+    if chez_moi {
+        trains.extend(vaisseaux_d_ici(ici, &reseau, maintenant));
+        type Autre = (String, String);
+        let autres: Vec<Autre> = sqlx::query_as(
+            "select nom, etat::text from bases where planete = $1 and compte_id <> $2",
+        )
+        .bind(&planete)
+        .bind(connecte.compte_id)
+        .fetch_all(&mut *connexion)
+        .await?;
+        for (nom, texte) in autres {
+            if let Ok(autre) = lire_etat(&texte) {
+                trains.extend(vaisseaux_d_un_colon(ici, &nom, &autre, maintenant));
+            }
+        }
+    }
+    // Les colis des convois et les trains déjà comptés gardent leur fiche ; tout est filtré à la détection.
+    trains.retain(|tv| tv.course.starts_with(CAPITALE) && chez_moi || en_vue(tv));
     Ok(Json(TrainsVus { maintenant, trains }))
 }
+
+/// D1311 : où est un vaisseau à cet instant, sur sa ligne droite.
+fn point_maintenant(tv: &TrainVu, t: i64) -> [f64; 2] {
+    let part = ((t - tv.depart) as f64 / (tv.arrivee - tv.depart).max(1) as f64).clamp(0.0, 1.0);
+    [
+        tv.point_de[0] + (tv.point_vers[0] - tv.point_de[0]) * part,
+        tv.point_de[1] + (tv.point_vers[1] - tv.point_de[1]) * part,
+    ]
+}
+
+/// D1311 : les vaisseaux de l'État de la planète en route : les convois routiers des Métropoles (D1305) et les flottes de
+/// Réparateurs (D1169).
+fn vaisseaux_d_ici(
+    ici: &moteur::donnees::Donnees,
+    reseau: &moteur::trains_etat::ReseauEtat,
+    maintenant: i64,
+) -> Vec<TrainVu> {
+    let point = |id: &str| moteur::logistique::point(ici, &moteur::trains_etat::structure(id));
+    let mut vus = Vec::new();
+    for e in &reseau.envois {
+        let Some(fin) = e.livre_le.filter(|f| *f > maintenant) else {
+            continue;
+        };
+        // Vers la Métropole (de sa gare), ou d'elle vers sa gare.
+        let (de, vers, ville) = match (&e.ville, &e.relais) {
+            (Some(v), _) if e.lieu == e.vers => (e.lieu.clone(), v.clone(), v.clone()),
+            (_, Some(g)) => (e.lieu.clone(), g.clone(), e.lieu.clone()),
+            _ => continue,
+        };
+        let (Some(p_de), Some(p_vers)) = (point(&de), point(&vers)) else {
+            continue;
+        };
+        let p_ville = point(&ville).unwrap_or(p_vers);
+        let gare = if de == ville { &vers } else { &de };
+        let duree = moteur::logistique::duree_etape(
+            ici,
+            &ici.front.logistique,
+            &moteur::trains_etat::structure(gare),
+            moteur::logistique::LIVRER,
+            p_ville,
+        );
+        vus.push(TrainVu {
+            course: format!("{VILLE}{}", e.id),
+            logistic: ville.clone(),
+            de: moteur::trains_etat::structure(&de),
+            vers: moteur::trains_etat::structure(&vers),
+            point_de: p_de,
+            point_vers: p_vers,
+            depart: fin - duree,
+            arrivee: fin,
+            tourelles: 0,
+            poids_kg: e.contenu.iter().map(|(o, q)| q * ici.poids_kg(o)).sum(),
+            objets: e.contenu.keys().cloned().collect(),
+        });
+    }
+    let capitale = point(moteur::superviseurs::CAPITALE);
+    for f in &reseau.reparateurs {
+        let (Some(p_cap), Some(p_cible)) = (capitale, point(&f.cible)) else {
+            continue;
+        };
+        let (de, vers, depart, arrivee) = match (f.repart_le, f.rentre_le) {
+            (Some(r), Some(fin)) if maintenant >= r => (p_cible, p_cap, r, fin),
+            _ if maintenant < f.arrive_le => (p_cap, p_cible, f.part_le, f.arrive_le),
+            _ => continue,
+        };
+        if arrivee <= maintenant {
+            continue;
+        }
+        vus.push(TrainVu {
+            course: format!("{REPARATEURS}{}", f.id),
+            logistic: String::new(),
+            de: moteur::superviseurs::CAPITALE.into(),
+            vers: f.cible.clone(),
+            point_de: de,
+            point_vers: vers,
+            depart,
+            arrivee,
+            tourelles: 0,
+            poids_kg: 0.0,
+            objets: Vec::new(),
+        });
+    }
+    vus
+}
+
+/// D1311 : les vaisseaux d'un autre colon de la planète en route : ses flottes (hors saut) et les cargos de ses achats et
+/// de ses ventes (entre sa Métropole et sa base).
+fn vaisseaux_d_un_colon(
+    ici: &moteur::donnees::Donnees,
+    nom: &str,
+    base: &moteur::etat::EtatBase,
+    maintenant: i64,
+) -> Vec<TrainVu> {
+    let mut vus = Vec::new();
+    for (n, f) in base.flottes.iter().enumerate() {
+        let Some(t) = f.trajet.as_ref().filter(|t| t.arrivee > maintenant) else {
+            continue;
+        };
+        if f.saut.is_some() || f.vaisseaux.is_empty() {
+            continue;
+        }
+        let ici_point = f.position_a(maintenant);
+        let Some(&fin) = t.points.last() else {
+            continue;
+        };
+        vus.push(TrainVu {
+            course: format!("{FLOTTE}{nom}:{n}"),
+            logistic: nom.to_string(),
+            de: String::new(),
+            vers: String::new(),
+            point_de: ici_point,
+            point_vers: [fin[0], fin[1]],
+            depart: maintenant,
+            arrivee: t.arrivee,
+            tourelles: f.vaisseaux.len(),
+            poids_kg: 0.0,
+            objets: Vec::new(),
+        });
+    }
+    let ville = ici
+        .ville(&base.metropole)
+        .map(|v| v.id.clone())
+        .unwrap_or_default();
+    let p_ville = moteur::logistique::point(ici, &format!("metropole:{ville}"));
+    let p_base = base.position(ici);
+    for (k, c) in base.commandes.iter().enumerate() {
+        if c.scripte || c.arrivee <= maintenant || c.compagnie == "repair" {
+            continue;
+        }
+        let Some(p_ville) = p_ville else {
+            continue;
+        };
+        let (de, vers) = if c.achat {
+            (p_ville, p_base)
+        } else {
+            (p_base, p_ville)
+        };
+        vus.push(TrainVu {
+            course: format!("{CARGO}{nom}:{k}"),
+            logistic: nom.to_string(),
+            de: String::new(),
+            vers: String::new(),
+            point_de: de,
+            point_vers: vers,
+            depart: c.depart,
+            arrivee: c.arrivee,
+            tourelles: 0,
+            poids_kg: 0.0,
+            objets: Vec::new(),
+        });
+    }
+    vus
+}
+
+/// D1311 : les préfixes des vaisseaux vus sur sa planète (un convoi de Métropole, des Réparateurs d'État, la flotte ou le
+/// cargo d'un autre colon).
+const VILLE: &str = "ville:";
+const REPARATEURS: &str = "reparateurs:";
+const FLOTTE: &str = "flotte:";
+const CARGO: &str = "cargo:";
 
 /// D958, D1155 : les trains d'État de la planète sur le tronçon qu'ils roulent ; `voit` dit si l'on voit ce point.
 fn trains_d_etat(
@@ -1089,4 +1273,45 @@ pub async fn intercepter(
         vitesse: horloge.vitesse(),
         temps_reglable: temps_reglable(&etat, &connecte),
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// D1311 : le cargo d'un autre colon en route se voit, entre sa Métropole et sa base ; un cargo arrivé et une flotte
+    /// à l'arrêt, non.
+    #[test]
+    fn les_cargos_et_flottes_d_un_colon_en_route() {
+        let ici = donnees_de("teide");
+        let mut autre = moteur::etat::EtatBase::neuve(0);
+        autre.commandes.push(moteur::etat::Commande {
+            compagnie: "total".into(),
+            objet: "carburant".into(),
+            quantite: 10.0,
+            brut_tx: 0,
+            course_tx: 0,
+            taxe_tx: 0,
+            net_tx: 0,
+            decote_tx: 0,
+            scripte: false,
+            depart: 100,
+            arrivee: 200,
+            achat: true,
+            lignes: Vec::new(),
+            plein: false,
+        });
+        let vus = vaisseaux_d_un_colon(ici, "Helia", &autre, 150);
+        assert_eq!(
+            vus.len(),
+            1,
+            "{:?}",
+            vus.iter().map(|v| &v.course).collect::<Vec<_>>()
+        );
+        assert!(vus[0].course.starts_with(CARGO));
+        assert_eq!(vus[0].point_vers, autre.position(ici));
+        let p = point_maintenant(&vus[0], 150);
+        assert!(p != vus[0].point_de && p != vus[0].point_vers);
+        assert!(vaisseaux_d_un_colon(ici, "Helia", &autre, 250).is_empty());
+    }
 }

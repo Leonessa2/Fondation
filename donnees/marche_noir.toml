@@ -45,6 +45,11 @@ prohibe = true
 objet = "carburant"
 prix_tx = 0.2
 
+# D1311 (Jonathan, 19/12) : le module de ravitaillement de la Centrale s'achète aussi au marché noir. PROVISOIRE (prix).
+[[article]]
+objet = "module_ravitaillement"
+prix_tx = 400.0
+
 [[article]]
 objet = "androide_1"
 prix_tx = 350.0

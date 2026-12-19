@@ -256,7 +256,9 @@
       <b>module de ravitaillement</b> se pose dans une ligne de la Centrale (encart « Ravitaillement » de l’étage des chaudières) :
       quand le combustible de la ligne (le premier de son ordre que l’Entrepôt a) passe sous son seuil (en % de la capacité de la
       Centrale, {c.production.modules_ligne.seuil_pct} % au départ), il remplit le stock de la Centrale depuis l’Entrepôt, jusqu’à
-      pleine capacité ou d’une quantité fixe. Un module se pose, se règle et se range depuis sa fiche dans le visiophone.
+      pleine capacité ou d’une quantité fixe. Un module se pose, se règle et se range depuis sa fiche dans le visiophone. D1311 : on
+      ne l’a pas au départ ; le module de ravitaillement se trouve dans les camps de bandits ou s’achète au marché noir. Le stock
+      de la Centrale tient {nombre(c.centrale.stock_kg_par_niveau)} kg par niveau (une journée d’une ligne Gen. I à pleine charge).
     </p>
     <p class="note">
       <b>Bourse</b> (D983, ligue Trader) : un bâtiment en kit, vendu chez Agency aux seuls Traders. Chaque compagnie des
@@ -1476,7 +1478,8 @@
     <p class="note">
       <b>Trains d’État sur la carte</b> (D1164, D1165) : sur ta planète, tu vois les trains d’État qui passent dans le champ de détection
       de ta base ({nombre(c.front.logistique.trains.detection_base_u)} u autour d’elle) ou de tes véhicules, avec ce qu’ils portent.
-      Les infrastructures se voient à tous les zooms ; une infrastructure abîmée a son liseré rouge.
+      D1311 : tout ce qui roule ou vole sur ta planète se voit de même dans ce champ : les convois
+      routiers des Métropoles, les Réparateurs de l’État, les trains, convois, flottes et cargos des autres colons. Les infrastructures se voient à tous les zooms ; une infrastructure abîmée a son liseré rouge.
     </p>
 
     <h3 id="wiki-distribution">Superviseurs et Bastions (D888)</h3>
