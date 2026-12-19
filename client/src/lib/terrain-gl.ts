@@ -5,6 +5,7 @@
 
 import { REGLAGES, type Qualite } from './qualite-carte';
 import { quandUneFusionArrive } from './tuiles';
+import { chrono } from './diagnostic-carte';
 
 /** Un morceau de carte à poser : son image, sa place en pixels CSS, son opacité. */
 /** Une image de carte : fusionnée par le worker (ImageBitmap), au fil du jeu (toile) ou embarquée (image). */
@@ -220,6 +221,9 @@ export class TerrainGL {
 
   /** Envoie une image à la carte graphique, avec ses versions réduites et le filtrage de la qualité. */
   private envoyer(source: Source, w: number, h: number): boolean {
+    return chrono('envoi de texture', () => this.envoyerTexture(source, w, h));
+  }
+  private envoyerTexture(source: Source, w: number, h: number): boolean {
     const octets = Math.round(w * h * 4 * 1.34);
     const gl = this.gl;
     const tex = gl.createTexture();
@@ -257,6 +261,9 @@ export class TerrainGL {
 
   /** Pose les morceaux, dans l'ordre, sur le fond de la carte. */
   dessiner(poses: Pose[], largeur: number, hauteur: number, finesse: number): void {
+    chrono('dessin WebGL', () => this.poserTout(poses, largeur, hauteur, finesse));
+  }
+  private poserTout(poses: Pose[], largeur: number, hauteur: number, finesse: number): void {
     if (this.perdu || this.programme === null) return;
     this.derniere = { poses, largeur, hauteur, finesse };
     // La carte bouge si la place du premier morceau a changé depuis l'image d'avant.

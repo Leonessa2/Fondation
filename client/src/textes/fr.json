@@ -4581,6 +4581,7 @@
       "compteur_cause_hors": "cause : hors du fil du jeu (carte graphique ou affichage de la page)",
       "compteur_cause_inconnue": "cause : non mesurable dans ce navigateur",
       "compteur_envois": "textures envoyées : {m} en mouvement, {a} d'avance",
+      "compteur_detail": "dont : {parts}",
       "compteur_webgl": "WebGL {q} · {n} Mo de textures",
       "compteur_2d": "Dessin 2D (sans WebGL)",
       "compteur_qualite": "Qualité",

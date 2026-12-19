@@ -73,7 +73,7 @@
   import { TerrainGL, type Pose, type Source } from '../../lib/terrain-gl';
   import { choisir as choisirQualite, choix as choixQualite, descendre, FENETRE_IMAGES, qualite as qualiteDepart, REGLAGES, SEUIL_LENT_MS, type Choix, type Qualite } from '../../lib/qualite-carte';
   import { session } from '../../lib/etat.svelte';
-  import { cause as causeImage, pris as causesPrises, suivre as suivreImagesLentes } from '../../lib/diagnostic-carte';
+  import { activerChronos, cause as causeImage, chrono, pris as causesPrises, suivre as suivreImagesLentes } from '../../lib/diagnostic-carte';
   import Lien from '../../lib/Lien.svelte';
   import Repere from '../../lib/Repere.svelte';
   import { nomCouvert, nomStructure, nomVille, sousVille, trajet as temps } from '../../lib/villes';
@@ -524,7 +524,7 @@
   /** La marchandise de la mission est déjà dans une soute : il n'y a plus rien à aller chercher. */
   const chargee = $derived(flottes.some((f) => f.flotte.mission !== null && f.flotte.mission === vue.etat.mission));
 
-  const lieux = $derived.by((): Lieu[] => {
+  const lieux = $derived.by((): Lieu[] => chrono('liste des lieux', (): Lieu[] => {
     if (autre !== null) {
       return [
         ...autre.ruches.map((point, i) => ({ id: `essaim${i}`, couche: 'essaim' as const, nom: t.ruche, point, texte: details.essaim })),
@@ -744,7 +744,7 @@
       });
     }
     return liste;
-  });
+  }));
 
   // --- Le point de vue : centre de l'écran et zoom -----------------------------------------------
   let largeur = $state(0);
@@ -1378,7 +1378,7 @@
   // au développement et au compte admin (COMPTES_ADMIN, ignoré en production). Il permet aussi d'imposer une qualité.
   const compteurPermis = $derived(import.meta.env.DEV || session.moi?.admin === true);
   let compteur = $state(false);
-  let mesure = $state({ ips: 0, pire: 0, memoire: 0, cause: '', envois: '' });
+  let mesure = $state({ ips: 0, pire: 0, memoire: 0, cause: '', detail: '', envois: '' });
   let choixCarte = $state<Choix>(choixQualite());
   const QUALITES: Choix[] = ['auto', 'haute', 'moyenne', 'basse', '2d'];
   $effect(() => {
@@ -1398,6 +1398,7 @@
     const ecarts: { t: number; d: number }[] = [];
     // D1312 : la cause de la pire image (script, rendu, style, ou hors du fil du jeu).
     const arreterSuivi = suivreImagesLentes();
+    activerChronos(true);
     const pas = (t: number) => {
       if (avant > 0) ecarts.push({ t, d: t - avant });
       avant = t;
@@ -1419,6 +1420,15 @@
                 : c === null || c.horsFil
                   ? textes.jeu.planete.compteur_cause_hors
                   : remplir(textes.jeu.planete.compteur_cause, { script: c.script, rendu: c.rendu, style: c.style, ou: c.ou ? ` (${c.ou})` : '' }),
+          detail:
+            c !== null && c.detail.length > 0 && pire.d >= 50
+              ? remplir(textes.jeu.planete.compteur_detail, {
+                  parts: c.detail
+                    .slice(0, 4)
+                    .map(([n, ms, k]) => (k > 1 ? `${n} ${ms} ms (${k} fois)` : `${n} ${ms} ms`))
+                    .join(', '),
+                })
+              : '',
           envois: moteur ? remplir(textes.jeu.planete.compteur_envois, { m: moteur.envoisEnMouvement, a: moteur.envoisDAvance }) : '',
         };
       }
@@ -1428,6 +1438,7 @@
     return () => {
       cancelAnimationFrame(image);
       arreterSuivi();
+      activerChronos(false);
     };
   });
   // Essais (développement seulement) : comparer l'image WebGL à celle du canevas 2D.
@@ -1438,7 +1449,7 @@
     qualiteCarte = qualiteDepart();
   }
 
-  $effect(() => {
+  $effect(() => chrono('choix des tuiles et toile 2D', () => {
     void arrivees;
     void enCalques;
     void fonduEau;
@@ -1555,7 +1566,7 @@
     // Les trajets des flottes, et celui que l'IA propose.
     for (const { flotte } of flottes) if (flotte.trajet) tracer(ctx, flotte.trajet, false);
     if (apercu) tracer(ctx, apercu, true);
-  });
+  }));
   function tracer(ctx: CanvasRenderingContext2D, trajet: Trajet, propose: boolean) {
     const [premier] = trajet.points;
     const [x, y] = ecran([premier[0], premier[1]]);
@@ -1789,7 +1800,7 @@
     if (l.couche === 'base' || l.couche === 'danger' || l.id === 'horde' || l.id === choisi) return false;
     return caches.some((c) => Math.hypot(...ecart(c.point, l.point)) < c.rayon);
   }
-  const reperes = $derived.by((): Place[] => {
+  const reperes = $derived.by((): Place[] => chrono('placement des repères', (): Place[] => {
     const visibles = lieux
       .filter((l) => coucheVisible(l.couche) && montreA(l) && !cache(l))
       .map((l) => ({ ...l, place: ecranPose(l.point), taille: tailleDe(l) }))
@@ -1827,7 +1838,7 @@
       ranges.push({ ...l, place, vraie: l.place, pile });
     }
     return ranges;
-  });
+  }));
   /** La pile dont la liste est ouverte (D702). */
   let pileOuverte = $state<string | null>(null);
   // Un lieu ouvert depuis une autre page (la ruche d'une vague, D607) : la carte le montre avec la base.
@@ -2078,6 +2089,7 @@
       <span>{remplir(t.compteur_ips, { n: mesure.ips })}</span>
       <span>{remplir(t.compteur_pire, { n: mesure.pire })}</span>
       {#if mesure.cause}<span>{mesure.cause}</span>{/if}
+      {#if mesure.detail}<span>{mesure.detail}</span>{/if}
       {#if mesure.envois}<span>{mesure.envois}</span>{/if}
       <span>{glActif ? remplir(t.compteur_webgl, { q: t.qualites[qualiteCarte], n: mesure.memoire }) : t.compteur_2d}</span>
       <label>
