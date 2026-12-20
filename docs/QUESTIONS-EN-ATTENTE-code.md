@@ -10,6 +10,7 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 - **Q-K309 · Les premiers niveaux (D1313).** 20 % puis 50 % du prix, lingot au niveau 3 ; joueur du soir encore lent ; plus de TX à la sortie de la prise en main ?
 - **Q-K310 · Butin des camps de bandits (D1318).** ~900 kg au niveau du joueur, un Buggy n'en porte pas la moitié : plus petit, ramasser ce qui tient, ou un cargo obligatoire ?
 - **Q-K311 · Poste de combat (D1318).** Vendu par AstroCasse mais prohibé et saisi à l'inspection : le retirer de la vente, ou ne plus le saisir ?
+- **Q-K315 · Croissance, soins et tourelles payés (D1321).** Une couvée endormie grandit deux fois moins vite, une couvée blessée se soigne (0,5 point/h) : garder ?
 - **Q-K313 · Production d'une couvée attirée (D1320).** Stock et survivantes : ×7 (et non ×38) garde le déclin ; bastion tombé au 59e jour sans colon, 23–44 % avec : plus lent, plus rapide ?
 - **Q-K314 · Hordes contre Superviseurs et infrastructures (D1320).** Elles rentrent entières pour l'instant : compter leurs mortes ? Les mortes laissent-elles de la biomasse (L2) ?
 - **Q-K312 · Raids hors de portée (D1319).** Un Buggy armé perd à chaque raid ; il en faut ~16 pour piller (seuil 25 %) : seuil plus haut, défenses plus faibles, ou tel quel ?

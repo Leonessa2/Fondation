@@ -1566,7 +1566,7 @@ mod tests {
             let rythme = crate::couvees::rythme(d, true, true, false);
             for joueurs in [0usize, 1, 3, 10] {
                 let mut b = EtatBastion::neuf(&d.front, 0);
-                let nee = t0;
+                let mut nee = t0;
                 let mut stock = crate::couvees::StockCouvee::dote(d, 1, t0);
                 let mut t = 0i64;
                 let mut jours = Vec::new();
@@ -1579,7 +1579,14 @@ mod tests {
                         + d.front.plaques_capitale_h * PAS_S as f64 / 3600.0;
                     b.plaques = (b.plaques + livre).min(d.front.plaques);
                     b.recevoir_escouades(&d.front, e[1] * PAS_S as f64 / 86_400.0);
-                    crate::couvees::avancer_stock(d, &mut stock, nee, 1.0, rythme, t0 + t);
+                    crate::couvees::avancer_stock(
+                        d,
+                        &mut stock,
+                        &mut nee,
+                        &mut 1.0,
+                        rythme,
+                        t0 + t,
+                    );
                     let n = crate::hordes::niveau(d, nee, t0 + t);
                     let gros =
                         crate::hordes::contre_bastion(d, &crate::hordes::unites(d, n, false));

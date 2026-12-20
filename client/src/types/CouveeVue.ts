@@ -25,7 +25,7 @@ unites_pretes: number, taille_horde: number,
  */
 biomasse: number, larves: number, 
 /**
- * D1320 : les unités qu'elle a perdues au combat depuis qu'elle tient un stock.
+ * D1320 : les unités qu'elle a perdues au combat depuis qu'elle tient un stock (D1321 : sa garde comprise).
  */
 pertes: number, 
 /**

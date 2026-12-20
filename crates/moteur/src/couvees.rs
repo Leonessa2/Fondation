@@ -90,6 +90,19 @@ pub struct ReglesCouvee {
     /// larves et la biomasse, autant d'unités à faire.
     #[serde(default = "soixante_quatre")]
     pub stock_max_x: f64,
+    /// D1321 (lot L2) : grandir coûte de la biomasse : par heure, cette part de ce que son Extracteur tire à pleine santé
+    /// et à plein rythme. Ce qu'elle ne paie pas, elle ne le grandit pas (sa naissance recule d'autant).
+    #[serde(default = "croissance_part")]
+    pub croissance_part: f64,
+    /// D1321 : blessée, elle se soigne de `soin_pct_h` points par heure au plus, chacun pour `biomasse_par_pct` de biomasse.
+    #[serde(default)]
+    pub soin_pct_h: f64,
+    #[serde(default)]
+    pub biomasse_par_pct: f64,
+    /// D1321 : chaque tourelle vivante de sa Frontière (Aiguillon, Sporuleur) coûte cette biomasse ; perdue au combat, elle
+    /// est refaite.
+    #[serde(default)]
+    pub biomasse_par_tourelle: f64,
     /// D1320 : le stock de départ d'une couvée qui n'en avait pas (une couvée d'avant L1, ou une nouvelle) : ce nombre de
     /// hordes de son Essaimoir.
     #[serde(default = "un")]
@@ -168,6 +181,10 @@ fn soixante_quatre() -> f64 {
     64.0
 }
 
+fn croissance_part() -> f64 {
+    0.1
+}
+
 /// D1320 (lot L1, ETUDE-ECONOMIES-CAMPS § 4.2 ; Jonathan, 17/12 : « une traçabilité de A à Z sans possibilité de faire
 /// spawn illimité ») : le stock d'une couvée, tenu par le serveur (colonne `couvees.stock`). La Couveuse pond les larves,
 /// l'Extracteur tire la biomasse, le Bassin génétique en fait des unités prêtes (une larve et `biomasse_par_unite` de
@@ -198,6 +215,27 @@ pub struct StockCouvee {
     pub mortes: f64,
     #[serde(default)]
     pub rentrees: f64,
+    /// D1321 (lot L2) : les unités de sa garde tuées chez elle (elles sortent du stock).
+    #[serde(default)]
+    pub garde_mortes: f64,
+    /// D1321 : ses tourelles vivantes debout (aucune : pas encore comptées, elle a toutes celles de son niveau).
+    #[serde(default)]
+    pub tourelles: Option<usize>,
+    #[serde(default)]
+    pub tourelles_faites: usize,
+    /// D1321 : la biomasse déjà mise dans la prochaine tourelle.
+    #[serde(default)]
+    pub tourelle_avance: f64,
+    #[serde(default)]
+    pub tourelles_perdues: usize,
+    /// D1321 : la biomasse qu'elle a mise à grandir, à se soigner, et le temps de croissance qu'elle n'a pas pu payer.
+    #[serde(default)]
+    pub biomasse_croissance: f64,
+    #[serde(default)]
+    pub biomasse_soins: f64,
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub retard_s: i64,
 }
 
 impl StockCouvee {
@@ -212,9 +250,28 @@ impl StockCouvee {
         }
     }
 
-    /// La trace tient : unités prêtes = dotation + produites − parties + rentrées.
+    /// La trace tient : unités prêtes = dotation + produites − parties + rentrées − garde tuée (D1321).
     pub fn trace_tient(&self) -> bool {
-        (self.unites - (self.dotation + self.produites - self.parties + self.rentrees)).abs() < 1e-6
+        let attendu =
+            self.dotation + self.produites - self.parties + self.rentrees - self.garde_mortes;
+        (self.unites - attendu).abs() < 1e-6
+    }
+
+    /// D1321 : sa garde a perdu `n` unités chez elle.
+    pub fn perdre_garde(&mut self, n: f64) {
+        let n = n.clamp(0.0, self.unites);
+        self.unites -= n;
+        self.garde_mortes += n;
+    }
+
+    /// D1321 : `n` de ses tourelles vivantes sont tombées.
+    pub fn perdre_tourelles(&mut self, d: &Donnees, niveau: usize, n: usize) {
+        let debout = self
+            .tourelles
+            .unwrap_or_else(|| nombre_tourelles(d, niveau));
+        let n = n.min(debout);
+        self.tourelles = Some(debout - n);
+        self.tourelles_perdues += n;
     }
 
     /// Une horde part avec `n` unités : faux (rien ne change) si le stock n'en a pas assez.
@@ -277,6 +334,11 @@ pub fn temps_pour(d: &Donnees, nee_le: i64, sante: f64, rythme: f64, n: f64, ins
     (n / par_h * 3600.0).ceil() as i64
 }
 
+/// D1321 : le nombre de tourelles vivantes de sa Frontière à ce niveau.
+pub fn nombre_tourelles(d: &Donnees, niveau: usize) -> usize {
+    aiguillons(d, niveau) + sporuleurs(d, niveau)
+}
+
 /// D1320 : le plus d'unités prêtes que garde une couvée de ce niveau.
 pub fn stock_max(d: &Donnees, niveau: usize) -> f64 {
     capacite(d, niveau) as f64 * regles(d).stock_max_x.max(1.0)
@@ -285,26 +347,70 @@ pub fn stock_max(d: &Donnees, niveau: usize) -> f64 {
 /// D1320 : fait avancer le stock jusqu'à `a`, au `rythme` donné (1 : active ; `rythme_inactive` ; attirée par un bastion :
 /// `cadence_bastion × production_bastion_x`), heure par heure ; les survivantes arrivées rentrent. Rend les unités
 /// produites.
+/// D1321 (lot L2) : la biomasse passe d'abord à grandir (sa part, `croissance_part` ; ce qu'elle ne peut pas payer recule
+/// sa naissance `nee_le` d'autant), puis à se soigner (`sante` remonte), puis à refaire ses tourelles, enfin au Bassin.
 pub fn avancer_stock(
     d: &Donnees,
     stock: &mut StockCouvee,
-    nee_le: i64,
-    sante: f64,
+    nee_le: &mut i64,
+    sante: &mut f64,
     rythme: f64,
     a: i64,
 ) -> f64 {
     let r = regles(d);
     let par_unite = r.biomasse_par_unite.max(0.0);
-    let mut t = stock.calcule_le.max(nee_le);
+    let mut t = stock.calcule_le.max(*nee_le);
     let mut faites = 0.0;
     while t < a {
         let dt = (a - t).min(3600);
-        let niveau = crate::hordes::niveau(d, nee_le, t);
+        let h = dt as f64 / 3600.0;
+        let niveau = crate::hordes::niveau(d, *nee_le, t);
         let max = stock_max(d, niveau);
-        let p = production(d, nee_le, sante, t);
-        let k = rythme.max(0.0) * r.production_x.max(0.0) * dt as f64 / 3600.0;
+        let p = production(d, *nee_le, *sante, t);
+        let k = rythme.max(0.0) * r.production_x.max(0.0) * h;
         stock.larves = (stock.larves + p.larves_h * k).min(max);
         stock.biomasse = (stock.biomasse + p.biomasse_h * k).min(max * par_unite.max(1.0));
+        // D1321 : grandir se paie (sa part de ce que tire un Extracteur à pleine santé, à plein rythme).
+        let cout = production(d, *nee_le, 1.0, t).biomasse_h * r.croissance_part.max(0.0) * h;
+        if cout > 0.0 {
+            let paye = stock.biomasse.min(cout);
+            stock.biomasse -= paye;
+            stock.biomasse_croissance += paye;
+            let retard = ((1.0 - paye / cout) * dt as f64).round() as i64;
+            *nee_le += retard;
+            stock.retard_s += retard;
+        }
+        // D1321 : se soigner se paie.
+        if *sante > 0.0 && *sante < 1.0 && r.soin_pct_h > 0.0 {
+            let voulu = (r.soin_pct_h * h).min((1.0 - *sante) * 100.0);
+            let possible = if r.biomasse_par_pct > 0.0 {
+                stock.biomasse / r.biomasse_par_pct
+            } else {
+                voulu
+            };
+            let pct = voulu.min(possible).max(0.0);
+            stock.biomasse = (stock.biomasse - pct * r.biomasse_par_pct).max(0.0);
+            stock.biomasse_soins += pct * r.biomasse_par_pct;
+            *sante = (*sante + pct / 100.0).min(1.0);
+        }
+        // D1321 : ses tourelles vivantes, refaites une à une : tant qu'il en manque, la moitié de la biomasse libre y va.
+        let voulues = nombre_tourelles(d, niveau);
+        let mut debout = stock.tourelles.unwrap_or(voulues);
+        if debout < voulues {
+            let part = stock.biomasse * 0.5;
+            stock.biomasse -= part;
+            stock.tourelle_avance += part;
+            while debout < voulues && stock.tourelle_avance + 1e-9 >= r.biomasse_par_tourelle {
+                stock.tourelle_avance = (stock.tourelle_avance - r.biomasse_par_tourelle).max(0.0);
+                debout += 1;
+                stock.tourelles_faites += 1;
+            }
+            if debout >= voulues {
+                stock.biomasse += stock.tourelle_avance;
+                stock.tourelle_avance = 0.0;
+            }
+        }
+        stock.tourelles = Some(debout);
         let possible = if par_unite > 0.0 {
             stock.biomasse / par_unite
         } else {
@@ -766,7 +872,7 @@ mod tests {
         let jour = 86_400;
         let mut s = StockCouvee::dote(d, 1, 0);
         assert_eq!(s.unites, capacite(d, 1) as f64);
-        let faites = avancer_stock(d, &mut s, 0, 1.0, 1.0, 3 * jour);
+        let faites = avancer_stock(d, &mut s, &mut 0, &mut 1.0, 1.0, 3 * jour);
         let attendu = production(d, 0, 1.0, 0).unites_h * 72.0;
         assert!(
             faites > 0.5 * attendu && faites < 2.0 * attendu,
@@ -779,12 +885,19 @@ mod tests {
         avancer_stock(
             d,
             &mut lent,
-            0,
-            1.0,
+            &mut 0,
+            &mut 1.0,
             rythme(d, false, false, false),
             3 * jour,
         );
-        avancer_stock(d, &mut vite, 0, 1.0, rythme(d, true, true, false), 3 * jour);
+        avancer_stock(
+            d,
+            &mut vite,
+            &mut 0,
+            &mut 1.0,
+            rythme(d, true, true, false),
+            3 * jour,
+        );
         assert!(lent.produites < faites && vite.produites > faites);
         // Une horde prend ce que le stock a, pas plus.
         let avant = s.unites;
@@ -794,14 +907,14 @@ mod tests {
         // Ses survivantes rentrent à leur arrivée ; les autres sont mortes.
         s.rentrer(avant, avant - 3.0, 3 * jour + 600);
         assert_eq!(s.mortes, 3.0);
-        avancer_stock(d, &mut s, 0, 1.0, 0.0, 3 * jour + 300);
+        avancer_stock(d, &mut s, &mut 0, &mut 1.0, 0.0, 3 * jour + 300);
         assert_eq!(s.rentrees, 0.0);
-        avancer_stock(d, &mut s, 0, 1.0, 0.0, 3 * jour + 600);
+        avancer_stock(d, &mut s, &mut 0, &mut 1.0, 0.0, 3 * jour + 600);
         assert_eq!(s.rentrees, avant - 3.0);
         assert!(s.trace_tient());
         // Le plafond : jamais plus de stock_max unités faites, même en un an.
         let mut plein = StockCouvee::dote(d, 1, 0);
-        avancer_stock(d, &mut plein, 0, 1.0, 1.0, 365 * jour);
+        avancer_stock(d, &mut plein, &mut 0, &mut 1.0, 1.0, 365 * jour);
         let niveau = crate::hordes::niveau(d, 0, 365 * jour);
         assert!(plein.unites <= stock_max(d, niveau) + 1e-6);
     }
@@ -811,8 +924,60 @@ mod tests {
     fn sans_sante_rien_ne_se_fait() {
         let d = donnees();
         let mut s = StockCouvee::dote(d, 1, 0);
-        assert_eq!(avancer_stock(d, &mut s, 0, 0.0, 1.0, 86_400), 0.0);
+        assert_eq!(avancer_stock(d, &mut s, &mut 0, &mut 0.0, 1.0, 86_400), 0.0);
         assert_eq!(temps_pour(d, 0, 1.0, 1.0, 0.0, 0), 0);
         assert!(temps_pour(d, 0, 1.0, 1.0, 10.0, 0) > 0);
+    }
+
+    /// D1321 (lot L2) : grandir se paie : bien nourrie, elle grandit à son âge ; endormie, deux fois moins vite ; sans
+    /// Extracteur (presque détruite), à peine.
+    #[test]
+    fn grandir_se_paie() {
+        let d = donnees();
+        let semaine = 7 * 86_400;
+        let grandir = |rythme: f64, sante: f64| {
+            let mut s = StockCouvee::dote(d, 1, 0);
+            let (mut nee, mut sv) = (0, sante);
+            avancer_stock(d, &mut s, &mut nee, &mut sv, rythme, semaine);
+            (nee, s)
+        };
+        let (pleine, s) = grandir(1.0, 1.0);
+        assert_eq!(pleine, 0, "bien nourrie, elle grandit à son âge");
+        assert!(s.biomasse_croissance > 0.0);
+        let (endormie, _) = grandir(rythme(d, false, false, false), 1.0);
+        assert!(
+            endormie > semaine / 3 && endormie < 2 * semaine / 3,
+            "{endormie}"
+        );
+        let (affamee, _) = grandir(1.0, 0.02);
+        assert!(affamee > endormie, "{affamee}");
+        assert!(crate::hordes::niveau(d, affamee, semaine) <= crate::hordes::niveau(d, 0, semaine));
+    }
+
+    /// D1321 : blessée, elle se soigne en payant de la biomasse ; ses tourelles tombées sont refaites.
+    #[test]
+    fn soins_et_tourelles_se_paient() {
+        let d = donnees();
+        let r = regles(d);
+        let mut s = StockCouvee::dote(d, 1, 0);
+        s.perdre_tourelles(d, 1, 99);
+        assert_eq!(s.tourelles, Some(0));
+        assert_eq!(s.tourelles_perdues, nombre_tourelles(d, 1));
+        let (mut nee, mut sante) = (0, 0.5);
+        avancer_stock(d, &mut s, &mut nee, &mut sante, 1.0, 10 * 86_400);
+        assert!(sante > 0.5, "{sante}");
+        assert!((s.biomasse_soins - (sante - 0.5) * 100.0 * r.biomasse_par_pct).abs() < 1e-6);
+        assert!(s.tourelles.unwrap() >= nombre_tourelles(d, 1));
+        // Un mois plus tard, sa Frontière suit son niveau, qui grandit encore (à 10 % près).
+        avancer_stock(d, &mut s, &mut nee, &mut sante, 1.0, 40 * 86_400);
+        let niveau = crate::hordes::niveau(d, nee, 40 * 86_400);
+        let debout = s.tourelles.unwrap();
+        assert!(debout * 10 >= nombre_tourelles(d, niveau) * 9, "{debout}");
+        assert!(s.tourelles_faites >= nombre_tourelles(d, 1));
+        // Sa garde tuée sort du stock ; la trace tient.
+        let avant = s.unites;
+        s.perdre_garde(2.0);
+        assert_eq!(s.unites, avant - 2.0);
+        assert!(s.trace_tient());
     }
 }

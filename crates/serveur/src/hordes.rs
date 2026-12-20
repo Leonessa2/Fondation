@@ -21,6 +21,62 @@ fn lire_unites(texte: &str) -> Vec<(String, usize)> {
     serde_json::from_str(texte).unwrap_or_default()
 }
 
+/// D1321 (lot L2) : un colon a frappé la couvée `ruche` : sa garde tuée (`garde_mortes`) et ses tourelles tombées sortent
+/// de son stock ; rasée (`detruite`), elle perd tout son stock, survivantes en route comprises (registre de l'État).
+pub(crate) async fn pertes_couvee(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    ruche: i32,
+    (garde_mortes, tourelles_perdues, detruite): (f64, usize, bool),
+    instant: i64,
+) -> Resultat<()> {
+    let Ok(rang) = usize::try_from(ruche) else {
+        return Ok(());
+    };
+    let ligne: Option<(Option<String>, i64)> = sqlx::query_as(
+        "select stock::text, nee_le from couvees where planete = $1 and ruche = $2 \
+         and detruite_le is null for update",
+    )
+    .bind(planete)
+    .bind(ruche)
+    .fetch_optional(&mut *connexion)
+    .await?;
+    let Some((Some(texte), nee_le)) = ligne else {
+        return Ok(());
+    };
+    let Ok(mut stock) = serde_json::from_str::<StockCouvee>(&texte) else {
+        return Ok(());
+    };
+    let d = donnees_de(planete);
+    let avant = stock.unites;
+    stock.perdre_garde(garde_mortes);
+    stock.perdre_tourelles(d, hordes::niveau(d, nee_le, instant), tourelles_perdues);
+    let mut mortes = avant - stock.unites;
+    let nouveau = if detruite {
+        mortes += stock.unites + stock.retours.iter().map(|r| r.1).sum::<f64>();
+        None
+    } else {
+        Some(serde_json::to_string(&stock).unwrap_or_default())
+    };
+    sqlx::query("update couvees set stock = $3::jsonb where planete = $1 and ruche = $2")
+        .bind(planete)
+        .bind(ruche)
+        .bind(nouveau)
+        .execute(&mut *connexion)
+        .await?;
+    if mortes > 0.0 {
+        let ligne = [Mouvement::new(
+            reg::UNITES_ESSAIM,
+            mortes,
+            reg::couvee(rang),
+            reg::MORTS_ESSAIM.to_string(),
+            Cause::MortHorde,
+        )];
+        crate::bases::inscrire_registre(&mut *connexion, planete, instant, &ligne).await?;
+    }
+    Ok(())
+}
+
 /// D1320 (lot L1) : une horde (`id`) de la couvée `ruche` a fini son combat : de ses `(parties, survivantes)`, les
 /// survivantes rentrent au stock de leur couvée à `retour_le`, les autres sont mortes (registre de l'État). Une couvée
 /// détruite (ou sans stock) ne les reprend pas : elles se perdent.
@@ -245,7 +301,9 @@ pub(crate) async fn avancer(
         .filter(|c| c.3.unwrap_or(0) >= i64::from(TUTO_LIBRE))
         .map(|c| position(d, c.2))
         .collect();
-    for (ruche, nee_le, sante, detruite_le, x, y, sortie_le, _pause_le, gestion, stock) in couvees {
+    for (ruche, mut nee_le, mut sante, detruite_le, x, y, sortie_le, _pause_le, gestion, stock) in
+        couvees
+    {
         let Ok(rang) = usize::try_from(ruche) else {
             continue;
         };
@@ -292,7 +350,10 @@ pub(crate) async fn avancer(
                 s
             }
         };
-        let faites = moteur::couvees::avancer_stock(d, &mut stock, nee_le, sante, rythme, instant);
+        // D1321 (lot L2) : grandir et se soigner se paient en biomasse : sa naissance recule de ce qu'elle n'a pas pu
+        // payer, sa santé remonte de ce qu'elle a payé.
+        let faites =
+            moteur::couvees::avancer_stock(d, &mut stock, &mut nee_le, &mut sante, rythme, instant);
         if faites > 0.0 {
             lignes.push(Mouvement::new(
                 reg::UNITES_ESSAIM,
@@ -304,7 +365,7 @@ pub(crate) async fn avancer(
         }
         sqlx::query(
             "update couvees set stock = $3::jsonb, \
-             pause_le = case when $4 then null else coalesce(pause_le, $5) end \
+             pause_le = case when $4 then null else coalesce(pause_le, $5) end, nee_le = $6, sante = $7 \
              where planete = $1 and ruche = $2",
         )
         .bind(planete)
@@ -312,6 +373,8 @@ pub(crate) async fn avancer(
         .bind(serde_json::to_string(&stock).unwrap_or_default())
         .bind(active)
         .bind(instant)
+        .bind(nee_le)
+        .bind(sante)
         .execute(&mut *connexion)
         .await?;
         crate::bases::inscrire_registre(&mut *connexion, planete, instant, &lignes).await?;

@@ -7,4 +7,8 @@ export type Coup = { ruche: number, instant: number,
 /**
  * La santé enlevée (0 à 1).
  */
-degats: number, detruite: boolean, };
+degats: number, detruite: boolean, 
+/**
+ * D1321 (lot L2) : les unités de sa garde tuées, et ses tourelles vivantes tombées.
+ */
+garde_mortes: number, tourelles_perdues: number, };

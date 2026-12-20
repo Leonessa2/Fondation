@@ -333,6 +333,17 @@ production_x = 1.0
 production_bastion_x = 7.0
 stock_max_x = 64.0
 dotation_hordes = 1.0
+# D1321 (lot L2, ETUDE-ECONOMIES-CAMPS § 4.2 : « la croissance se paie », « la garde et les tourelles vivantes sont des
+# unités du stock », « la santé remonte en consommant de la biomasse ») : la biomasse paie d'abord la croissance
+# (croissance_part de ce que tire son Extracteur à pleine santé et plein rythme ; ce qui n'est pas payé ne grandit pas :
+# une couvée endormie, qui produit à rythme_inactive, grandit deux fois moins vite ; une couvée blessée, moins encore),
+# puis les soins (soin_pct_h points par heure au plus, biomasse_par_pct chacun), puis les tourelles de sa Frontière
+# (biomasse_par_tourelle chacune, refaites quand elles tombent : tant qu'il en manque, la moitié de la biomasse libre y
+# va), enfin le Bassin génétique. Sa garde est prise sur ses unités prêtes et meurt pour de bon. PROVISOIRE (Q-K315).
+croissance_part = 0.1
+soin_pct_h = 0.5
+biomasse_par_pct = 0.2
+biomasse_par_tourelle = 4.0
 
 # D1109 (Jonathan, 15/12) : les tourelles vivantes sont sur le système des tourelles terranes : Aiguillon (contre le
 # sol) et Sporuleur (contre l'air) d'une famille (son type d'attaque) et d'une génération ; tirs de [tourelles]

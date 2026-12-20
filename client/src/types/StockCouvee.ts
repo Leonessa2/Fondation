@@ -19,4 +19,20 @@ calcule_le: number,
 /**
  * Les survivantes d'une horde, en route vers la couvée : (arrivée, unités).
  */
-retours: Array<[number, number]>, dotation: number, produites: number, parties: number, mortes: number, rentrees: number, };
+retours: Array<[number, number]>, dotation: number, produites: number, parties: number, mortes: number, rentrees: number, 
+/**
+ * D1321 (lot L2) : les unités de sa garde tuées chez elle (elles sortent du stock).
+ */
+garde_mortes: number, 
+/**
+ * D1321 : ses tourelles vivantes debout (aucune : pas encore comptées, elle a toutes celles de son niveau).
+ */
+tourelles: number | null, tourelles_faites: number, 
+/**
+ * D1321 : la biomasse déjà mise dans la prochaine tourelle.
+ */
+tourelle_avance: number, tourelles_perdues: number, 
+/**
+ * D1321 : la biomasse qu'elle a mise à grandir, à se soigner, et le temps de croissance qu'elle n'a pas pu payer.
+ */
+biomasse_croissance: number, biomasse_soins: number, retard_s: number, };

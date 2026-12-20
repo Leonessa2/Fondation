@@ -246,6 +246,9 @@
           {@const s = couveuse.stock}
           <p class="note">{remplir(te.stock, { unites: nombre(Math.floor(s.unites)), taille: nombre(Math.ceil(couveuse.taille)), larves: nombre(Math.floor(s.larves)), biomasse: nombre(Math.floor(s.biomasse)) })}</p>
           <p class="note">{remplir(te.pertes, { parties: nombre(Math.floor(s.parties)), mortes: nombre(Math.floor(s.mortes)), retour: nombre(Math.floor(s.retours.reduce((a: number, [, n]: [number, number]) => a + n, 0))) })}</p>
+          <!-- D1321 (lot L2) : sa garde, ses tourelles et ce que lui coûtent sa croissance et ses soins. -->
+          <p class="note">{remplir(te.garde, { garde: nombre(Math.floor(s.garde_mortes)), tourelles: nombre(s.tourelles ?? 0), perdues: nombre(s.tourelles_perdues), faites: nombre(s.tourelles_faites) })}</p>
+          <p class="note">{remplir(te.depense, { croissance: nombre(Math.floor(s.biomasse_croissance)), soins: nombre(Math.floor(s.biomasse_soins)), retard: dureeJeuReel(s.retard_s) })}</p>
         {/if}
         <div class="cases">
           {#each couveuse.production as [g, n] (g)}

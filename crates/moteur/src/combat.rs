@@ -109,6 +109,15 @@ pub struct Couvee {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub gestion: Option<crate::gestion_structures::GestionCouvee>,
+    /// D1321 (lot L2) : les unités prêtes de son stock, sa garde au plus (aucune : pas de stock connu, la garde de son
+    /// niveau).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub garde: Option<f64>,
+    /// D1321 : ses tourelles vivantes debout (aucune : toutes celles de son niveau).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub tourelles: Option<usize>,
 }
 
 /// Le rang de la couvée née d'un nid (D683), le même pour tous les colons : après les ruches de la
@@ -153,6 +162,11 @@ pub struct Coup {
     /// La santé enlevée (0 à 1).
     pub degats: f64,
     pub detruite: bool,
+    /// D1321 (lot L2) : les unités de sa garde tuées, et ses tourelles vivantes tombées.
+    #[serde(default)]
+    pub garde_mortes: f64,
+    #[serde(default)]
+    pub tourelles_perdues: usize,
 }
 
 /// Le compte rendu d'un combat, de quoi le rejouer.
@@ -313,9 +327,17 @@ pub fn livrer(d: &Donnees, etat: &mut EtatBase, numero: usize, ruche: usize, ins
     let lieu = lieu_ruche(d, etat, ruche);
     let point = etat.couvees.get(&ruche).and_then(|c| c.point);
     let presentes = hordes_presentes(d, etat, ruche, niveau, instant);
+    // D1321 : sa garde et ses tourelles sont celles de son stock.
+    let garde = etat.couvees.get(&ruche).and_then(|c| c.garde);
+    let tourelles = etat.couvees.get(&ruche).and_then(|c| c.tourelles);
     let choisie = &mut etat.flottes[numero];
-    let mut combat = jouer(
-        d, choisie, numero, ruche, niveau, entamee, presentes, instant,
+    let mut combat = jouer_defendue(
+        d,
+        choisie,
+        (numero, ruche, niveau),
+        entamee,
+        (presentes, garde, tourelles),
+        instant,
     );
     combat.lieu = lieu;
     let fin = combat.sante.last().cloned().unwrap_or_default();
@@ -338,13 +360,43 @@ pub fn livrer(d: &Donnees, etat: &mut EtatBase, numero: usize, ruche: usize, ins
         .zip(&fin)
         .find(|(u, _)| u.genre == "ruche")
         .map_or(entamee, |(_, h)| *h);
-    if entamee - reste > 1e-9 || combat.ruche_detruite {
+    // D1321 : ce que sa garde et sa Frontière ont perdu.
+    let tombees = |genres: &[&str]| {
+        combat
+            .unites
+            .iter()
+            .zip(&fin)
+            .filter(|(u, &h)| {
+                u.camp == Camp::Defenseur && genres.contains(&u.genre.as_str()) && h <= 1e-9
+            })
+            .count()
+    };
+    let tourelles_perdues = tombees(&["aiguillon", "sporuleur"]);
+    let garde_mortes = combat
+        .unites
+        .iter()
+        .zip(&fin)
+        .filter(|(u, &h)| {
+            u.camp == Camp::Defenseur
+                && u.vaisseau.is_none()
+                && !["ruche", "aiguillon", "sporuleur"].contains(&u.genre.as_str())
+                && h <= 1e-9
+        })
+        .count() as f64;
+    if entamee - reste > 1e-9
+        || combat.ruche_detruite
+        || garde_mortes > 0.0
+        || tourelles_perdues > 0
+    {
         etat.coups_couvees.push(Coup {
             ruche,
             instant,
             degats: (entamee - reste).max(0.0),
             detruite: combat.ruche_detruite,
+            garde_mortes,
+            tourelles_perdues,
         });
+        let avant = etat.couvees.get(&ruche).cloned();
         let nee_le = etat.couvees.get(&ruche).map_or(instant, |c| c.nee_le);
         let essaim = etat.couvees.get(&ruche).and_then(|c| c.essaim.clone());
         let sante = if combat.ruche_detruite { 1.0 } else { reste };
@@ -361,6 +413,15 @@ pub fn livrer(d: &Donnees, etat: &mut EtatBase, numero: usize, ruche: usize, ins
                 point,
                 essaim,
                 gestion: None,
+                // D1321 : jusqu'au prochain passage du serveur, ce qu'il lui reste.
+                garde: avant
+                    .as_ref()
+                    .and_then(|c| c.garde)
+                    .map(|g| (g - garde_mortes).max(0.0)),
+                tourelles: avant
+                    .as_ref()
+                    .and_then(|c| c.tourelles)
+                    .map(|n| n.saturating_sub(tourelles_perdues)),
             },
         );
     }
@@ -742,6 +803,26 @@ pub fn jouer(
     presentes: usize,
     instant: i64,
 ) -> Combat {
+    jouer_defendue(
+        d,
+        flotte,
+        (numero, ruche, niveau),
+        entamee,
+        (presentes, None, None),
+        instant,
+    )
+}
+
+/// D1321 (lot L2) : comme `jouer`, la garde (`presentes` hordes chez elle) bornée aux unités prêtes de son stock, et ses
+/// tourelles à celles qu'elle a debout (aucune borne : celles de son niveau).
+pub fn jouer_defendue(
+    d: &Donnees,
+    flotte: &Flotte,
+    (numero, ruche, niveau): (usize, usize, usize),
+    entamee: f64,
+    (presentes, garde, tourelles): (usize, Option<f64>, Option<usize>),
+    instant: i64,
+) -> Combat {
     let r = &d.flottes.combat;
     let mut unites = Vec::new();
     let mut profils = Vec::new();
@@ -757,14 +838,23 @@ pub fn jouer(
         profils.push(profil_vehicule(d, v, &mut soute));
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
     }
-    for (genre, n) in horde(d, niveau) {
-        // Ses hordes chez elle : la garde entière quand aucune n'est partie, d'autant moins qu'elles sont parties.
-        let max = crate::couvees::hordes_max(d, niveau).max(1);
-        let n = if genre == "ruche" {
-            1
-        } else {
-            (n * presentes.min(max)).div_ceil(max)
-        };
+    // Ses hordes chez elle : la garde entière quand aucune n'est partie, d'autant moins qu'elles sont parties ; D1321 :
+    // jamais plus que les unités prêtes de son stock.
+    let max = crate::couvees::hordes_max(d, niveau).max(1);
+    let gardes: Vec<(String, usize)> = horde(d, niveau)
+        .into_iter()
+        .filter(|(g, _)| g != "ruche")
+        .map(|(g, n)| (g, (n * presentes.min(max)).div_ceil(max)))
+        .collect();
+    let gardes = match garde {
+        Some(g) => crate::hordes::ramener(&gardes, g.floor().max(0.0) as usize),
+        None => gardes,
+    };
+    let structure = horde(d, niveau)
+        .into_iter()
+        .filter(|(g, _)| g == "ruche")
+        .map(|(g, _)| (g, 1));
+    for (genre, n) in structure.chain(gardes) {
         for _ in 0..n {
             unites.push(UniteCombat {
                 camp: Camp::Defenseur,
@@ -785,7 +875,11 @@ pub fn jouer(
     }
     // D902 : la Frontière de la couvée, ses Aiguillons (contre ce qui roule) et ses Sporuleurs (contre ce qui vole) ;
     // D903 : ceux encore debout, selon ses dégâts ; D1109 : des tourelles du système terran, Fortifiées.
-    let toutes = crate::couvees::tourelles(d, ruche, niveau);
+    let mut toutes = crate::couvees::tourelles(d, ruche, niveau);
+    // D1321 : celles qu'elle a debout (refaites avec sa biomasse).
+    if let Some(n) = tourelles {
+        toutes.truncate(n);
+    }
     for genre in ["aiguillon", "sporuleur"] {
         let siennes: Vec<&String> = toutes
             .iter()
@@ -1906,6 +2000,37 @@ mod tests {
         assert_eq!(etat.combats.len(), avant);
     }
 
+    /// D1321 (lot L2) : la garde d'une couvée est prise sur son stock, ses tourelles sont celles qu'elle a debout.
+    #[test]
+    fn la_garde_vient_du_stock() {
+        let d = donnees();
+        let f = flotte(2, 2);
+        let compte = |c: &Combat, genres: &[&str]| {
+            c.unites
+                .iter()
+                .filter(|u| u.camp == Camp::Defenseur && genres.contains(&u.genre.as_str()))
+                .count()
+        };
+        let tourelles = ["aiguillon", "sporuleur"];
+        let pleine = jouer_defendue(d, &f, (0, 1, 4), 1.0, (1, None, None), 42);
+        let vide = jouer_defendue(d, &f, (0, 1, 4), 1.0, (1, Some(0.0), Some(0)), 42);
+        let gardes = |c: &Combat| {
+            c.unites
+                .iter()
+                .filter(|u| {
+                    u.camp == Camp::Defenseur
+                        && u.genre != "ruche"
+                        && !tourelles.contains(&u.genre.as_str())
+                })
+                .count()
+        };
+        assert!(gardes(&pleine) > 0 && compte(&pleine, &tourelles) > 0);
+        assert_eq!((gardes(&vide), compte(&vide, &tourelles)), (0, 0));
+        assert_eq!(compte(&vide, &["ruche"]), 1);
+        let deux = jouer_defendue(d, &f, (0, 1, 4), 1.0, (1, Some(2.0), Some(1)), 42);
+        assert!(gardes(&deux) <= 2 && compte(&deux, &tourelles) <= 1);
+    }
+
     /// D694 : la horde qui atteint la base prend un bâtiment ; il ne fonctionne plus jusqu'à la reprise.
     #[test]
     fn la_horde_corrompt_un_batiment_qu_on_reprend() {
@@ -2730,6 +2855,8 @@ mod tests {
                 point: None,
                 essaim: None,
                 gestion: None,
+                garde: None,
+                tourelles: None,
             },
         );
         let mut coups = 0;
@@ -2783,6 +2910,8 @@ mod tests {
                 point: Some(point),
                 essaim: None,
                 gestion: None,
+                garde: None,
+                tourelles: None,
             },
         );
         assert_eq!(lieu_ruche(d, &a, ruche), Some(point));

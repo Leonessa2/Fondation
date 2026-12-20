@@ -60,6 +60,20 @@ production_bastion_x: number,
  */
 stock_max_x: number, 
 /**
+ * D1321 (lot L2) : grandir coûte de la biomasse : par heure, cette part de ce que son Extracteur tire à pleine santé
+ * et à plein rythme. Ce qu'elle ne paie pas, elle ne le grandit pas (sa naissance recule d'autant).
+ */
+croissance_part: number, 
+/**
+ * D1321 : blessée, elle se soigne de `soin_pct_h` points par heure au plus, chacun pour `biomasse_par_pct` de biomasse.
+ */
+soin_pct_h: number, biomasse_par_pct: number, 
+/**
+ * D1321 : chaque tourelle vivante de sa Frontière (Aiguillon, Sporuleur) coûte cette biomasse ; perdue au combat, elle
+ * est refaite.
+ */
+biomasse_par_tourelle: number, 
+/**
  * D1320 : le stock de départ d'une couvée qui n'en avait pas (une couvée d'avant L1, ou une nouvelle) : ce nombre de
  * hordes de son Essaimoir.
  */

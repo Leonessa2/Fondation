@@ -21,4 +21,13 @@ essaim?: string,
 /**
  * D1302 : qui la gère et ses choix (aucun : l'automatique).
  */
-gestion?: GestionCouvee, };
+gestion?: GestionCouvee, 
+/**
+ * D1321 (lot L2) : les unités prêtes de son stock, sa garde au plus (aucune : pas de stock connu, la garde de son
+ * niveau).
+ */
+garde?: number, 
+/**
+ * D1321 : ses tourelles vivantes debout (aucune : toutes celles de son niveau).
+ */
+tourelles?: number, };

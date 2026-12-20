@@ -398,6 +398,15 @@ async fn couvees(
         if nouveau.rows_affected() == 0 {
             continue;
         }
+        // D1321 (lot L2) : sa garde tuée et ses tourelles tombées sortent de son stock ; rasée, elle perd tout son stock.
+        crate::hordes::pertes_couvee(
+            &mut *connexion,
+            planete,
+            ruche,
+            (coup.garde_mortes, coup.tourelles_perdues, coup.detruite),
+            coup.instant,
+        )
+        .await?;
         if coup.detruite {
             sqlx::query(
                 "update couvees set detruite_le = $3, nee_le = $3 + $4, sante = 1                  where planete = $1 and ruche = $2 and detruite_le is null",
@@ -432,15 +441,20 @@ async fn couvees(
         Option<f64>,
         Option<String>,
         String,
+        Option<String>,
     );
     let lignes: Vec<Ligne> = sqlx::query_as(
-        "select ruche, nee_le, sante, detruite_le, x, y, essaim, gestion::text from couvees where planete = $1",
+        "select ruche, nee_le, sante, detruite_le, x, y, essaim, gestion::text, stock::text from couvees \
+         where planete = $1",
     )
     .bind(planete)
     .fetch_all(&mut *connexion)
     .await?;
     base.couvees.clear();
-    for (ruche, nee_le, sante, detruite_le, x, y, essaim, gestion) in lignes {
+    for (ruche, nee_le, sante, detruite_le, x, y, essaim, gestion, stock) in lignes {
+        // D1321 : sa garde et ses tourelles sont celles de son stock.
+        let stock: Option<moteur::couvees::StockCouvee> =
+            stock.and_then(|s| serde_json::from_str(&s).ok());
         let Ok(ruche) = usize::try_from(ruche) else {
             continue;
         };
@@ -457,6 +471,8 @@ async fn couvees(
                 )
                 .ok()
                 .filter(|g| !g.vide()),
+                garde: stock.as_ref().map(|s| s.unites),
+                tourelles: stock.as_ref().and_then(|s| s.tourelles),
             },
         );
         if let Some(t) = detruite_le {

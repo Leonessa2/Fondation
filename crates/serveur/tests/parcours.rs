@@ -4078,6 +4078,50 @@ async fn les_hordes_de_l_essaim(base: PgPool) {
     assert!(stocks
         .iter()
         .any(|s| s.mortes > 0.0 || !s.retours.is_empty()));
+    // D1321 (lot L2) : un colon frappe une couvée : sa garde tuée et ses tourelles tombées sortent de son stock.
+    let (ruche, avant): (i32, String) = sqlx::query_as(
+        "select ruche, stock::text from couvees where planete = 'teide' and stock is not null \
+         and detruite_le is null order by ruche limit 1",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    let avant: moteur::couvees::StockCouvee = serde_json::from_str(&avant).unwrap();
+    let texte: String = sqlx::query_scalar("select etat::text from bases where compte_id = $1")
+        .bind(compte)
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+    etat.coups_couvees.push(moteur::combat::Coup {
+        ruche: ruche as usize,
+        instant: etat.calcule_le,
+        degats: 0.0,
+        detruite: false,
+        garde_mortes: 3.0,
+        tourelles_perdues: 1,
+    });
+    sqlx::query("update bases set etat = $2::jsonb where compte_id = $1")
+        .bind(compte)
+        .bind(serde_json::to_string(&etat).unwrap())
+        .execute(&base)
+        .await
+        .unwrap();
+    let lu = banc.appel(Method::GET, "/api/base", None, Some(&tom)).await;
+    assert_eq!(lu.statut, StatusCode::OK, "{:?}", lu.corps);
+    let apres: String = sqlx::query_scalar(
+        "select stock::text from couvees where planete = 'teide' and ruche = $1",
+    )
+    .bind(ruche)
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    let apres: moteur::couvees::StockCouvee = serde_json::from_str(&apres).unwrap();
+    assert_eq!(apres.garde_mortes, avant.garde_mortes + 3.0);
+    assert_eq!(apres.tourelles_perdues, avant.tourelles_perdues + 1);
+    assert!(apres.trace_tient());
+    // La base voit la garde et les tourelles de la couvée (celles de son stock).
+    assert!(lu.corps["etat"]["couvees"][ruche.to_string()]["garde"].is_number());
     let front = banc
         .appel(Method::GET, "/api/front", None, Some(&tom))
         .await;

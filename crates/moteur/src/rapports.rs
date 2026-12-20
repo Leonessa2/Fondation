@@ -89,7 +89,7 @@ pub struct CouveeVue {
     pub biomasse: f64,
     #[serde(default)]
     pub larves: f64,
-    /// D1320 : les unités qu'elle a perdues au combat depuis qu'elle tient un stock.
+    /// D1320 : les unités qu'elle a perdues au combat depuis qu'elle tient un stock (D1321 : sa garde comprise).
     #[serde(default)]
     pub pertes: f64,
     /// D1302 : gérée (par un compte admin ou l'Esprit) : qui, et ses choix ; aucun : l'automatique.

@@ -6573,6 +6573,8 @@
         "detruite": "Couvée détruite : plus de production.",
         "stock": "Stock : {unites} sur les {taille} unités de sa prochaine horde ; {larves} larves et {biomasse} de biomasse en réserve.",
         "pertes": "Depuis qu’elle tient un stock : {parties} unités parties, {mortes} mortes au combat, {retour} en route vers la couvée.",
+        "garde": "Sa garde a perdu {garde} unités chez elle ; {tourelles} tourelles vivantes debout ({perdues} tombées, {faites} refaites).",
+        "depense": "Biomasse mise à grandir : {croissance} ; à se soigner : {soins}. Croissance retardée de {retard} faute de biomasse.",
         "en_marche": "Horde {voie} de {n} unités en marche vers {cible} : arrivée dans {temps}.",
         "aerienne": "aérienne",
         "terrestre": "terrestre",

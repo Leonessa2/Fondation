@@ -1699,6 +1699,12 @@
       du chemin du retour) et repartiront avec la horde suivante. Tuer les unités d’une horde, c’est donc vider la couvée : une couvée
       qui perd ses hordes met longtemps à en refaire une. Une couvée détruite ne reprend pas ses survivantes. La page d’une couvée
       (panneau d’essai) montre son stock, ses larves, sa biomasse et ses pertes.
+      <b>Tout se paie en biomasse</b> (D1321) : d’abord grandir ({pourcent(c.front.couvee.croissance_part * 100)} de ce que tire son
+      Extracteur ; ce qu’elle ne peut pas payer, elle ne le grandit pas : une couvée endormie grandit environ deux fois moins vite, une
+      couvée blessée moins encore), puis se soigner ({nombre(c.front.couvee.soin_pct_h, 1)} point de santé par heure au plus,
+      {nombre(c.front.couvee.biomasse_par_pct, 1)} de biomasse chacun), puis refaire les tourelles de sa Frontière
+      ({nombre(c.front.couvee.biomasse_par_tourelle)} de biomasse chacune), enfin ses unités. Sa <b>garde</b> est prise sur ses unités
+      prêtes : ce que ta flotte tue chez elle est perdu pour elle, comme ses tourelles abattues. Rasée, elle perd tout son stock.
     </p>
     <p class="note">
       <b>Cibles</b> : seuls les bastions à moins de {nombre(c.front.hordes.rayon_nid_u / 10)} km du grand nid sont <b>actifs</b> ; les autres

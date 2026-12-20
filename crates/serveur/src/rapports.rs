@@ -358,7 +358,11 @@ impl Faits {
                     taille_horde: cv.taille,
                     biomasse: cv.stock.as_ref().map_or(0.0, |s| s.biomasse.floor()),
                     larves: cv.stock.as_ref().map_or(0.0, |s| s.larves.floor()),
-                    pertes: cv.stock.as_ref().map_or(0.0, |s| s.mortes.floor()),
+                    // D1321 : sa garde tuée chez elle compte aussi.
+                    pertes: cv
+                        .stock
+                        .as_ref()
+                        .map_or(0.0, |s| (s.mortes + s.garde_mortes).floor()),
                     // D1302 : gérée, qui et ses choix.
                     gestion: lieu
                         .and_then(|l| {

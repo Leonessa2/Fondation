@@ -6239,6 +6239,8 @@ mod tests {
                 point: None,
                 essaim: None,
                 gestion: None,
+                garde: None,
+                tourelles: None,
             },
         );
         jouer(&mut etat, &attaquer(0), T0).unwrap();
