@@ -16,6 +16,11 @@ etat_pct: number, en_service: number, abonnes: number, usines: Array<VueUsine>,
  */
 part_munitions: number, part_carburant: number, 
 /**
+ * D1331 : la part de leur besoin que reçoivent les Relais énergétiques des structures (sous 1 : elles tournent au
+ * ralenti), de 0 à 1.
+ */
+part_relais: number, 
+/**
  * La part de leur demande que reçoivent les abonnés de chaque réseau (sous 1 : délestage).
  */
 parts: Record<string, number>, 

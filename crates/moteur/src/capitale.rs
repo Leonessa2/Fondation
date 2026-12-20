@@ -44,6 +44,9 @@ pub struct FichierCapitale {
     /// Les usines de la Capitale (D864).
     #[serde(rename = "usine", default)]
     pub usines: Vec<crate::logistique::FicheUsine>,
+    /// D1331 : les Relais énergétiques des structures d'État.
+    #[serde(default)]
+    pub relais: crate::logistique::ReglesRelais,
     /// Les abonnements payés à la consommation (D860).
     pub regles_reseaux: crate::reseaux::ReglesReseaux,
     /// Les bonus de la planète qui gagne l'Effort de Guerre (D800).

@@ -13,6 +13,7 @@ import type { ReglesInspection } from "./ReglesInspection";
 import type { ReglesIris } from "./ReglesIris";
 import type { ReglesPolice } from "./ReglesPolice";
 import type { ReglesPrets } from "./ReglesPrets";
+import type { ReglesRelais } from "./ReglesRelais";
 import type { ReglesReputation } from "./ReglesReputation";
 import type { ReglesReseaux } from "./ReglesReseaux";
 import type { ReglesStockMine } from "./ReglesStockMine";
@@ -38,6 +39,10 @@ reseau: Array<FicheReseau>,
  * Les usines de la Capitale (D864).
  */
 usine: Array<FicheUsine>, 
+/**
+ * D1331 : les Relais énergétiques des structures d'État.
+ */
+relais: ReglesRelais, 
 /**
  * Les abonnements payés à la consommation (D860).
  */

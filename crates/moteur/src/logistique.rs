@@ -103,6 +103,10 @@ pub struct Production {
     /// La part de leur besoin que reçoivent les bastions (munitions, carburant), de 0 à 1.
     pub part_munitions: f64,
     pub part_carburant: f64,
+    /// D1331 : la part de leur besoin que reçoivent les Relais énergétiques des structures (sous 1 : elles tournent au
+    /// ralenti), de 0 à 1.
+    #[serde(default = "un")]
+    pub part_relais: f64,
     /// La part de leur demande que reçoivent les abonnés de chaque réseau (sous 1 : délestage).
     #[ts(type = "Record<string, number>")]
     pub parts: BTreeMap<String, f64>,
@@ -140,6 +144,40 @@ pub struct EnvoiVu {
     pub livre_le: Option<i64>,
 }
 
+/// D1331 (Preda, 20/12 : « le Relais énergétique reçoit le courant de la Capitale ; la Capitale produit le courant et
+/// l'envoie directement aux relais, qui consomment les MW pour le bon fonctionnement de leur infrastructure ») : ce que
+/// consomme le Relais de chaque sorte de structure. PROVISOIRE (Q-K325).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesRelais {
+    pub metropole_mw: f64,
+    pub bastion_mw: f64,
+    pub superviseur_mw: f64,
+    pub infrastructure_mw: f64,
+}
+
+impl Default for ReglesRelais {
+    fn default() -> Self {
+        ReglesRelais {
+            metropole_mw: 60.0,
+            bastion_mw: 20.0,
+            superviseur_mw: 10.0,
+            infrastructure_mw: 10.0,
+        }
+    }
+}
+
+/// D1331 : les MW que demandent les Relais de la planète : ses Métropoles, ses bastions en service, ses Superviseurs et
+/// ses infrastructures.
+pub fn mw_relais(d: &Donnees, bastions: usize, superviseurs: usize, infrastructures: usize) -> f64 {
+    let r = &d.capitale.relais;
+    d.carte.villes.len().saturating_sub(1) as f64 * r.metropole_mw
+        + bastions as f64 * r.bastion_mw
+        + superviseurs as f64 * r.superviseur_mw
+        + infrastructures as f64 * r.infrastructure_mw
+}
+
 fn capacite(d: &Donnees, niveaux: &Niveaux, produit: &str, f: f64) -> f64 {
     d.capitale
         .usines
@@ -164,11 +202,19 @@ pub fn repartir(
     en_service: usize,
     abonnes: usize,
     demande: &BTreeMap<String, f64>,
-    mw_capitale: f64,
+    (mw_capitale, mw_relais): (f64, f64),
     mobilisation: bool,
 ) -> Production {
     let f = (etat_pct / 100.0).clamp(0.0, 1.0);
-    let mw = capacite(d, niveaux, "electricite", f);
+    let produits = capacite(d, niveaux, "electricite", f);
+    // D1331 : les Relais énergétiques d'abord, directement.
+    let relais = mw_relais.min(produits).max(0.0);
+    let part_relais = if mw_relais > 1e-9 {
+        relais / mw_relais
+    } else {
+        1.0
+    };
+    let mw = produits - relais;
     let gaz = capacite(d, niveaux, "gaz", f);
     let eau = capacite(d, niveaux, "eau", f);
     // Les bâtiments de la Capitale d'abord (D1161 : en mobilisation ; sinon, les abonnés d'abord).
@@ -201,7 +247,7 @@ pub fn repartir(
         .map(|u| {
             let voulu = demande.get(&u.produit).copied().unwrap_or(0.0);
             let (bastions_h, abonnes_h) = match u.produit.as_str() {
-                "electricite" => (mw_bastions, voulu.min(reste("electricite"))),
+                "electricite" => (mw_bastions + relais, voulu.min(reste("electricite"))),
                 "gaz" => (0.0, voulu.min(gaz)),
                 "eau" => (0.0, voulu.min(eau)),
                 _ => (0.0, 0.0),
@@ -224,12 +270,17 @@ pub fn repartir(
         usines,
         part_munitions: 1.0,
         part_carburant: 1.0,
+        part_relais,
         parts,
         capitale: Default::default(),
         stock: BTreeMap::new(),
         reserves: BTreeMap::new(),
         en_route: Vec::new(),
     }
+}
+
+fn un() -> f64 {
+    1.0
 }
 
 /// Le nœud où un lot est livré au bastion (pas un nœud du réseau).
@@ -274,7 +325,17 @@ mod tests {
         let d = donnees();
         // 2 400 MW ; les bâtiments de la Capitale en prennent 300 : 2 100 MW pour les abonnés, qui en demandent 2 100.
         let demande = BTreeMap::from([("electricite".to_string(), 2100.0)]);
-        let p = repartir(d, &Niveaux::new(), 0, 100.0, 7, 10, &demande, 300.0, true);
+        let p = repartir(
+            d,
+            &Niveaux::new(),
+            0,
+            100.0,
+            7,
+            10,
+            &demande,
+            (300.0, 0.0),
+            true,
+        );
         assert_eq!(p.parts["electricite"], 1.0);
         let centrale = p
             .usines
@@ -283,14 +344,44 @@ mod tests {
             .unwrap();
         assert_eq!(centrale.bastions_h, 300.0);
         // À 80 %, la Capitale prend encore ses 300 MW ; les abonnés n'ont plus que le reste.
-        let p = repartir(d, &Niveaux::new(), 0, 80.0, 7, 10, &demande, 300.0, true);
+        let p = repartir(
+            d,
+            &Niveaux::new(),
+            0,
+            80.0,
+            7,
+            10,
+            &demande,
+            (300.0, 0.0),
+            true,
+        );
         assert!(p.parts["electricite"] < 1.0, "{:?}", p.parts);
         // D1161 : sans mobilisation, les abonnés d'abord : ils demandent 2 300 MW, ils sont servis et la Capitale a le
         // reste (100 MW) ; mobilisée, elle prend ses 300 MW et les abonnés manquent.
         let forte = BTreeMap::from([("electricite".to_string(), 2300.0)]);
-        let p = repartir(d, &Niveaux::new(), 0, 100.0, 7, 10, &forte, 300.0, true);
+        let p = repartir(
+            d,
+            &Niveaux::new(),
+            0,
+            100.0,
+            7,
+            10,
+            &forte,
+            (300.0, 0.0),
+            true,
+        );
         assert!(p.parts["electricite"] < 1.0);
-        let p = repartir(d, &Niveaux::new(), 0, 100.0, 7, 10, &forte, 300.0, false);
+        let p = repartir(
+            d,
+            &Niveaux::new(),
+            0,
+            100.0,
+            7,
+            10,
+            &forte,
+            (300.0, 0.0),
+            false,
+        );
         assert_eq!(p.parts["electricite"], 1.0);
         let centrale = p
             .usines
@@ -298,7 +389,17 @@ mod tests {
             .find(|u| u.produit == "electricite")
             .unwrap();
         assert!(centrale.bastions_h < 300.0, "{centrale:?}");
-        let p = repartir(d, &Niveaux::new(), 0, 0.0, 7, 10, &demande, 300.0, true);
+        let p = repartir(
+            d,
+            &Niveaux::new(),
+            0,
+            0.0,
+            7,
+            10,
+            &demande,
+            (300.0, 0.0),
+            true,
+        );
         assert_eq!(p.parts["electricite"], 0.0);
         assert_eq!(p.parts["eau"], 1.0);
         // D1156 : plus d'usine de munitions ni de carburant.
@@ -306,5 +407,51 @@ mod tests {
             .usines
             .iter()
             .all(|u| u.produit != "munitions" && u.produit != "carburant"));
+    }
+
+    /// D1331 : la Capitale sert d'abord les Relais énergétiques ; ce qui reste va à ses bâtiments et aux abonnés.
+    #[test]
+    fn les_relais_passent_d_abord() {
+        let d = donnees();
+        let demande = BTreeMap::from([("electricite".to_string(), 2000.0)]);
+        let relais = mw_relais(d, 7, d.carte.superviseurs.len(), 2);
+        assert!(relais > 0.0);
+        let p = repartir(
+            d,
+            &Niveaux::new(),
+            0,
+            100.0,
+            7,
+            10,
+            &demande,
+            (300.0, relais),
+            true,
+        );
+        assert_eq!(p.part_relais, 1.0);
+        let sans = repartir(
+            d,
+            &Niveaux::new(),
+            0,
+            100.0,
+            7,
+            10,
+            &demande,
+            (300.0, 0.0),
+            true,
+        );
+        assert!(p.parts["electricite"] < sans.parts["electricite"]);
+        // Une Capitale à 2 % de son état ne les sert qu'en partie.
+        let faible = repartir(
+            d,
+            &Niveaux::new(),
+            0,
+            2.0,
+            7,
+            10,
+            &demande,
+            (300.0, relais * 100.0),
+            true,
+        );
+        assert!(faible.part_relais < 1.0);
     }
 }

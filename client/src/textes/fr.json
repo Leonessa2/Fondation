@@ -888,7 +888,7 @@
         },
         "bastion_depot": { "nom": "Entrepôt des bastions", "tag": "Bastions", "texte": "Un projet par région : agrandit l’Entrepôt de tous les bastions de la région (+10 niveaux) : plus de carburant et de plaques en réserve.", "effet": "capacité {n} %" },
         "bastion_enceinte": { "nom": "Périmètre des bastions", "tag": "Bastions", "texte": "Agrandit le stockage de munitions du Périmètre et ajoute 2 emplacements de tourelles à chaque projet, pour tous les bastions de la région.", "effet": "munitions {n} %" },
-        "bastion_generateur": { "nom": "Générateur des bastions", "tag": "Bastions", "texte": "Les bastions ravitaillés de la région se remettent en état plus vite.", "effet": "remise en état {n} %" },
+        "bastion_generateur": { "nom": "Relais énergétiques des bastions", "tag": "Bastions", "texte": "Les bastions ravitaillés de la région se remettent en état plus vite.", "effet": "remise en état {n} %" },
         "bastion_commandement": { "nom": "Commandement des bastions", "tag": "Bastions", "texte": "Plus d’opérateurs dans les bastions de la région : le renfort des colons pèse plus sur la couvée.", "effet": "{n} opérateurs" },
         "bastion_caserne": { "nom": "Caserne des bastions", "tag": "Bastions", "texte": "Le casernement de chaque bastion de la région : il loge plus d’escouades de Prédaciens, envoyées par la Caserne de la Capitale.", "effet": "{n} Prédaciens" },
         "superviseur_gare": { "nom": "Gares de transit", "tag": "Superviseurs", "texte": "Chaque Superviseur de la région a plus de lignes : plus de trains roulent en même temps vers les autres Superviseurs.", "effet": "{n} lignes" },
@@ -6157,6 +6157,7 @@
     },
     "usines": {
       "remparts": "Chantier de la Capitale · NIV {n}",
+      "relais": "Relais énergétiques servis",
       "reparation": "réparation {v} % / h",
       "niveaux": "Chaque usine a le niveau de son projet planétaire : il augmente sa production.",
       "aide": "La Capitale produit énormément. Elle sert d’abord ses bastions en service : ses ateliers prennent leur courant avant tout le monde. Ce qui reste va aux abonnés de la Régie. Quand il n’en reste pas assez (une Capitale sabotée, beaucoup d’abonnés), elle déleste : chaque abonné n’en reçoit plus qu’une part.",
@@ -6820,7 +6821,7 @@
       "comp": {
         "depot": { "nom": "Entrepôt", "role": "Carburant et plaques ; les munitions sont dans le Périmètre." },
         "commandement": { "nom": "Commandement", "role": "La liaison avec la Capitale, d’où viennent ses lots." },
-        "generateur": { "nom": "Générateur", "role": "Tourne au carburant : projecteurs, moteurs des tourelles." },
+        "generateur": { "nom": "Relais énergétique", "role": "Reçoit le courant de la Capitale : il remet le bastion en état ; sous-alimenté, il le fait moins vite." },
         "enceinte": { "nom": "Périmètre", "role": "Comme le Périmètre d’une base : {n} tourelles sur {total} emplacements, et le stockage des munitions qu’elles tirent sur la couvée." },
         "caserne": { "nom": "Caserne", "role": "La garnison du bastion : des Prédaciens en armure de combat, qui se battent en escouades de dix avec lui." }
       },

@@ -79,6 +79,8 @@
     <dl class="resume">
       <div class:alerte={p.etat_pct < 100}><dt>{t.etat}</dt><dd>{nombre(p.etat_pct)} %</dd></div>
       <div><dt>{t.bastions}</dt><dd>{remplir(t.bastions_val, { n: p.en_service, m: pct(p.part_munitions), c: pct(p.part_carburant) })}</dd></div>
+      <!-- D1331 : la part de leur courant que reçoivent les Relais énergétiques des structures. -->
+      <div class:alerte={p.part_relais < 1}><dt>{t.relais}</dt><dd>{pct(p.part_relais)} %</dd></div>
       <div><dt>{t.abonnes}</dt><dd>{nombre(p.abonnes)}</dd></div>
       <div><dt>{remplir(t.remparts, { n: niveauEtat(REMPART) })} / {niveauMaxEtat(REMPART)}</dt><dd>{remplir(t.reparation, { v: nombre(reparationVilles(), 1) })}</dd></div>
     </dl>

@@ -300,7 +300,19 @@ pub(crate) async fn synchroniser(
     let d = donnees_de(planete);
     // D891 : les bâtiments des bastions et des Superviseurs au niveau des chantiers de la planète.
     let niveaux = niveaux_chantiers(&mut *connexion, planete).await?;
-    let r = &moteur::batiments_etat::regles_front(d, &niveaux);
+    let mut regles = moteur::batiments_etat::regles_front(d, &niveaux);
+    // D1331 : sous-alimenté par la Capitale, son Relais énergétique ne le remet en état que d'autant (la part reçue au
+    // dernier partage de la Capitale).
+    let part_relais: Option<f64> = sqlx::query_scalar(
+        "select case when jsonb_array_length(etat -> 'production' -> 'usines') > 0 \
+         then (etat -> 'production' ->> 'part_relais')::float8 end from etat_trains where planete = $1",
+    )
+    .bind(planete)
+    .fetch_optional(&mut *connexion)
+    .await?
+    .flatten();
+    regles.tenue_pct_h *= part_relais.unwrap_or(1.0).clamp(0.0, 1.0);
+    let r = &regles;
     if d.carte.bastions.is_empty() {
         base.bastions.clear();
         base.livraisons_bastions.clear();
@@ -599,7 +611,16 @@ pub(crate) async fn synchroniser(
         en_service.len(),
         abonnes,
         &demande,
-        plan.mw,
+        (
+            plan.mw,
+            // D1331 : les Relais énergétiques des structures de la planète.
+            moteur::logistique::mw_relais(
+                d,
+                en_service.len(),
+                d.carte.superviseurs.len(),
+                infra.len(),
+            ),
+        ),
         lois.mobilisation,
     );
     let courant = production
@@ -1376,7 +1397,10 @@ pub async fn usines(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Js
             n,
             0,
             &BTreeMap::new(),
-            plan.mw,
+            (
+                plan.mw,
+                moteur::logistique::mw_relais(d, n, d.carte.superviseurs.len(), 0),
+            ),
             true,
         );
         production.capitale = plan;

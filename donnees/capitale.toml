@@ -349,6 +349,16 @@ renouveler_avant_s = 86400
 # Capitale (sabotages). PROVISOIRE (Q-K115). D1156 : les bâtiments de la Capitale (Raffinerie, Fonderie, Façonneuse,
 # Assembleuse) prennent d'abord leur électricité à la Centrale (Teide, 7 bastions en service : quelques centaines de MW) ;
 # le reste va aux abonnés (20 MW chacun à pleine charge).
+# D1331 (Preda, 20/12 : « le Relais énergétique reçoit le courant de la Capitale ») : chaque Métropole, chaque bastion
+# en service, chaque Superviseur et chaque infrastructure a un Relais ; la Centrale de la Capitale les sert d'abord,
+# avant ses propres bâtiments et ses abonnés. Sous-alimentés, les bastions se réparent moins vite d'eux-mêmes.
+# PROVISOIRE (Q-K325) : les MW de chaque Relais.
+[relais]
+metropole_mw = 60.0
+bastion_mw = 20.0
+superviseur_mw = 10.0
+infrastructure_mw = 10.0
+
 [[usine]]
 id = "centrale"
 produit = "electricite"

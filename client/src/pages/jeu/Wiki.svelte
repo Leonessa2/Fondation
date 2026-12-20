@@ -1436,7 +1436,7 @@
     </p>
     <p class="note">
       <b>Le Chantier des structures d'État</b> (D1167) : un bastion, un Superviseur, une Métropole, la Capitale et chaque infrastructure ont un
-      Chantier. <b>Seule</b>, sans robot ni plaque, une structure revient à 100 % en {nombre(c.front.chantier.seule_h)} heures (le Générateur d'un bastion ou le Chantier d'une ville l'accélèrent). Les <b>robots ouvriers</b> de son Chantier y ajoutent chacun {nombre(c.front.chantier.robot_pct_h, 2)} points
+      Chantier. <b>Seule</b>, sans robot ni plaque, une structure revient à 100 % en {nombre(c.front.chantier.seule_h)} heures (le Relais énergétique d'un bastion ou le Chantier d'une ville l'accélèrent). Les <b>robots ouvriers</b> de son Chantier y ajoutent chacun {nombre(c.front.chantier.robot_pct_h, 2)} points
       par heure, en posant ses plaques : son dépôt pour un bastion, sa gare pour un Superviseur, le stock de la Capitale pour les autres.
       Chacune part avec {c.front.chantier.robots_depart} robots ; le <b>Constructeur</b> de la Capitale (D1168) en fabrique
       {nombre(c.capitale.ateliers_capitale.constructeur.robots_h, 2)} par heure au plus ({nombre(c.capitale.ateliers_capitale.constructeur.robot_plaques)} plaques et
@@ -1500,7 +1500,7 @@
       même bâtiment de tous les bastions ou de tous les Superviseurs de la région. Le niveau donne la place (ce qu’on peut y
       charger), les effectifs et le pouvoir du bâtiment. Bastion :
       <b>Entrepôt</b> (capacité en carburant et plaques), <b>Périmètre</b> (stockage des munitions, {c.front.garnison.emplacements_par_niveau}
-      emplacements de tourelles de plus par projet), <b>Générateur</b> (remise en état du bastion ravitaillé), <b>Commandement</b>
+      emplacements de tourelles de plus par projet), <b>Relais énergétique</b> (remise en état du bastion ; D1331 : il reçoit son courant de la Capitale, qui sert les Relais de ses Métropoles, bastions, Superviseurs et infrastructures avant ses abonnés ; sous-alimenté, il répare moins vite), <b>Commandement</b>
       (opérateurs ; le renfort des colons suit leur nombre), <b>Caserne</b> (Prédaciens ; ils retiennent la pression de la couvée). <b>Gestion</b> (D1198) : un bastion est en <b>automatique</b> tant que personne ne s’en charge (ce que la Capitale envoie, tourelles, robots ouvriers, escouades, s’installe à l’arrivée). Un compte admin (ou le Gouvernement, par ses ordres) peut le <b>prendre en charge</b> comme un joueur : ce qui arrive reste alors à l’Entrepôt, et il installe ou retire lui-même les tourelles (Périmètre), les robots ouvriers (Chantier) et les escouades (Caserne). Sans geste pendant {nombre(c.front.gestion_abandon_h)} h, le bastion repasse en automatique et ce que garde son Entrepôt s’installe.
       D1301 : de même pour le Chantier des Superviseurs, des Métropoles, de la Capitale et des infrastructures : pris en charge, les
       robots ouvriers que la Capitale envoie restent à leur Entrepôt, et le gérant les installe au Chantier ou les y range ; sans geste
@@ -1553,7 +1553,7 @@
       font face au grand nid, {c.carte.bastion.filter((b) => b.genre === 'repli').length} de repli). Le serveur tient leur état pour tous les
       colons. <b>Entrepôt</b> : {nombre(c.front.carburant_kg)} kg de carburant, {nombre(c.front.plaques)} plaques ; les
       {nombre(c.front.munitions_kg)} kg de munitions sont dans le stockage de le <b>Périmètre</b> (D890). Sa page montre ses composants :
-      l’Entrepôt, le Commandement (des opérateurs), le Générateur, le Périmètre (comme le Périmètre d’une base : des emplacements de
+      l’Entrepôt, le Commandement (des opérateurs), le Relais énergétique, le Périmètre (comme le Périmètre d’une base : des emplacements de
       tourelles, {c.front.garnison.emplacements} au niveau 0, et les munitions) et la Caserne (des Prédaciens en armure de combat,
       une escouade de dix au combat par dizaine). Chacun a un niveau, comme les bâtiments du joueur (voir « Bâtiments d’État »). Un bastion
       brûle {nombre(c.front.carburant_kg_h)} kg / h de carburant ; ses <b>munitions</b> partent à chaque combat (D1114 : chaque tourelle qui tire en

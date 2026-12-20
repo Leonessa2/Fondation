@@ -272,3 +272,5 @@ Les bons chiffres ?
 **Q-K323 · 20/12 · Atelier, Sonar et Stockage des véhicules (D1327).** (1) Que fait le Sonar dans l'Atelier d'un véhicule : repérer les pillards et les hordes autour de la flotte (comme le sonar des Superviseurs, D826), dans quel rayon ? (2) Le Stockage indispensable : est-ce la soute actuelle du châssis (sa contenance), devenue un bâtiment à installer, ou une soute de plus ? (3) L'Atelier accepte-t-il d'autres modules que le Sonar ?
 
 **Q-K324 · 20/12 · Où vont les effets de la Tour de drones et de l'Atelier (D1328).** Le Périmètre repère maintenant les drones d'espionnage (comme la Tour de drones avant), et le Spatioport accélère les améliorations des véhicules (comme l'Atelier). Garder ? (Q-K321 : les drones eux-mêmes.)
+
+**Q-K325 · 20/12 · Les Relais énergétiques (D1331).** 60 MW par Métropole, 20 par bastion en service, 10 par Superviseur et par infrastructure, servis avant les abonnés de la Capitale ; sous-alimenté, un bastion se répare moins vite. Que doit faire un Relais sous-alimenté dans une Métropole ou un Superviseur (ventes, trains, radar plus lents ?) ?
