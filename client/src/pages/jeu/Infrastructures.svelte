@@ -1,5 +1,5 @@
 <script lang="ts">
-  // D1157 (Jonathan, 17/12 : « un bouton dans la colonne de la Métropole, Bastions, etc. pour accéder à la fiche de chaque
+  // D1157 (Preda, 17/12 : « un bouton dans la colonne de la Métropole, Bastions, etc. pour accéder à la fiche de chaque
   // bâtiment d'infrastructure ; même système que les Superviseurs ») : les infrastructures de la carte, les plus proches
   // de la base en tête. Une carte ouvre sa fiche.
   import { api } from '../../lib/api';

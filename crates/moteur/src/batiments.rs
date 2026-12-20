@@ -38,7 +38,7 @@ fn cout(base_tx: f64, niveau_vise: u32, avec_remise: bool) -> Option<u64> {
 }
 
 /// Temps de recharge, en secondes, après l'amélioration **vers** le niveau `niveau_vise` (D854) : la table
-/// de Jonathan (`recharges_s`), puis `recharge_au_dela_s` de plus par niveau au-delà, × multiplicateur du
+/// de Preda (`recharges_s`), puis `recharge_au_dela_s` de plus par niveau au-delà, × multiplicateur du
 /// bâtiment, arrondi à la seconde.
 ///
 /// Renvoie `None` si le niveau est hors limites.

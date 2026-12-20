@@ -1,6 +1,6 @@
 //! L'état des Superviseurs (BIBLE §12.2 « un Superviseur peut être endommagé, état jusqu'à 0 % », D817).
 //!
-//! Les Superviseurs sont l'infrastructure de la carte que l'autre planète peut attaquer (Jonathan, 07/12) :
+//! Les Superviseurs sont l'infrastructure de la carte que l'autre planète peut attaquer (Preda, 07/12) :
 //! une flotte armée en escale dans une Métropole d'une autre planète part en saboter un, comme un raid
 //! (D685) ; arrivée, elle lui ôte des points d'état selon ses armes, puis rentre à son escale. Le
 //! Superviseur se répare ensuite de lui-même, sauf tombé à 0 % : D1127, il est alors infesté par l'Essaim jusqu'à ce
@@ -45,7 +45,7 @@ pub struct ReglesSuperviseurs {
     /// D844 : la chance (%) qu'un Superviseur repère une flotte d'une autre planète qu'il a en vue.
     /// D936 : celle d'un Radar au niveau de départ (`radar_depart`).
     pub reperage_pct: f64,
-    /// D936 (Jonathan, Q-K144 : « départ niveau 10, et au niveau 100 on est dans les 85 % ») : le bâtiment Radar de
+    /// D936 (Preda, Q-K144 : « départ niveau 10, et au niveau 100 on est dans les 85 % ») : le bâtiment Radar de
     /// chaque Superviseur part de `radar_depart`, chaque projet de la Capitale dans sa région lui ajoute
     /// `radar_par_projet` niveaux, jusqu'à `radar_max`, où la chance vaut `reperage_max_pct` (toujours un échec possible).
     pub radar_depart: u32,
@@ -196,7 +196,7 @@ pub struct CibleInfra {
     /// D1121 : les combats survécus de ces escouades (leur Expérience).
     pub combats_escouades: u32,
     pub graine: usize,
-    /// D1122 (Jonathan, 16/12, Q-K205 : « les joueurs peuvent mettre des flottes véhicule ou unité en support sur les
+    /// D1122 (Preda, 16/12, Q-K205 : « les joueurs peuvent mettre des flottes véhicule ou unité en support sur les
     /// bastions ou autres bâtiments pour les protéger ») : les flottes de colons en soutien, sur place.
     pub soutiens: Vec<crate::flottes::Flotte>,
 }
@@ -358,12 +358,12 @@ pub fn soigner(
     (soins, plaques.max(0.0) - reste)
 }
 
-/// D1127 (Jonathan, 16/12, Q-K75 : « une infrastructure à 0 % devient infestée ; une horde zerg va en support dessus, ce
+/// D1127 (Preda, 16/12, Q-K75 : « une infrastructure à 0 % devient infestée ; une horde zerg va en support dessus, ce
 /// support doit être détruit pour retirer l'infection ») : la flotte `numero`, arrêtée à la structure d'État `id` de sa
 /// planète, se bat contre la horde en soutien sur elle (une horde de la couvée la plus forte de la planète et le cœur
 /// de l'infestation, comme au bastion infecté, D1113). Ses véhicules gardent les dégâts, et le journal le dit. Le serveur
 /// vérifie que la structure est infestée et note la désinfection.
-/// D1181 (Jonathan, 18/12, Q-K275 : « partagée selon l'infection enlevée ») : l'infection se réduit par morceaux. La
+/// D1181 (Preda, 18/12, Q-K275 : « partagée selon l'infection enlevée ») : l'infection se réduit par morceaux. La
 /// horde entre à `reste_pct` (ce qu'il en reste, de 0 à 100) ; la flotte en enlève une part. Rend la part enlevée (en
 /// points) et vrai si la structure est désinfectée (le nid abattu).
 pub fn desinfecter(

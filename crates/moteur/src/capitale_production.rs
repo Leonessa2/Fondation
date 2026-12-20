@@ -1,4 +1,4 @@
-//! D1156 (lot T3, PLAN-ECONOMIE-TERRAN § 3.4 bis) puis D1157 (§ 3.4 ter ; Jonathan, 17/12) : la Capitale fabrique les
+//! D1156 (lot T3, PLAN-ECONOMIE-TERRAN § 3.4 bis) puis D1157 (§ 3.4 ter ; Preda, 17/12) : la Capitale fabrique les
 //! munitions, le carburant et les plaques de ses bastions avec les bâtiments d'une colonie, de très haut niveau et aux
 //! meilleures recettes, sur son stock :
 //!
@@ -92,7 +92,7 @@ pub struct ReglesAteliersCapitale {
     pub reparateurs: crate::reparateurs_etat::ReglesReparateursEtat,
 }
 
-/// D1168 (Jonathan, 17/12) : le Constructeur de la Capitale (`capitale.toml [ateliers_capitale.constructeur]`).
+/// D1168 (Preda, 17/12) : le Constructeur de la Capitale (`capitale.toml [ateliers_capitale.constructeur]`).
 /// PROVISOIRE (Q-K262).
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]

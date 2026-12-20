@@ -1,4 +1,4 @@
-// D971 (Jonathan, 14/12 : « un système de couleur discret pour identifier facilement à quel groupe appartient
+// D971 (Preda, 14/12 : « un système de couleur discret pour identifier facilement à quel groupe appartient
 // l'item ») : une teinte par catégorie d'objet, la même partout (Entrepôt, Wiki). Discrète : un liseré et une
 // pastille, jamais un fond plein.
 const TEINTES: Record<string, string> = {

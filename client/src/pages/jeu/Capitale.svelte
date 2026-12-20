@@ -152,7 +152,7 @@
     {#each SECTIONS.filter((section) => libre || INSTITUTIONS.some((i) => i.section === section && ouverte(i.id, i.vers))) as section, rang (section)}
       {#if !(libre && rang === 0)}<h2 class="section">{sections[section]}</h2>{/if}
       <div class="cartes">
-        <!-- D1191 (Jonathan, 18/12) : pendant la prise en main, seulement les institutions où l'IA envoie le joueur ;
+        <!-- D1191 (Preda, 18/12) : pendant la prise en main, seulement les institutions où l'IA envoie le joueur ;
              celle qu'elle attend clignote. -->
         {#each INSTITUTIONS.filter((i) => i.section === section && (libre || ouverte(i.id, i.vers))) as i (i.id)}
           {@const ok = ouverte(i.id, i.vers)}

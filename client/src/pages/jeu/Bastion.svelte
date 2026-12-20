@@ -1,6 +1,6 @@
 <script lang="ts">
   // La page d'un bastion du front de l'Essaim (D861, D862) : la même présentation que la vue Composant d'un véhicule
-  // (Jonathan, 09/12) : les jetons de retour, la fiche (photo, identité, dépôt et état en jauges), puis ses composants
+  // (Preda, 09/12) : les jetons de retour, la fiche (photo, identité, dépôt et état en jauges), puis ses composants
   // en lignes comme des équipements (le Stockage avec ses cases) ; dessous l'effet sur le front, les colons qui l'ont
   // ravitaillé et les lots en route (D864) ; en bas, Nettoyer s'il est infecté (D889 : plus de Livrer ici).
   // Les commandes ouvertes, les réserves d'Alliance, les tourelles et le front sur 3 jours viendront ensuite.
@@ -79,7 +79,7 @@
     return () => clearInterval(minuteur);
   });
   const b = $derived(etatBastion(vue, numero, instant));
-  // D1198 (Jonathan, 18/12) : un compte admin gère le bastion comme un joueur qui en aurait la charge ; personne ne
+  // D1198 (Preda, 18/12) : un compte admin gère le bastion comme un joueur qui en aurait la charge ; personne ne
   // s'en charge : l'automatique (ce qui arrive s'installe).
   const tg = textes.jeu.gestion_etat;
   const gestion = $derived(b.gestion ?? {});

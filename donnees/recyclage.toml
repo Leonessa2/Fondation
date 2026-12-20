@@ -2,7 +2,7 @@
 # équipements — payée tout de suite, collecte gratuite ; ce que les colons lui ont cédé, il le revend
 # d'occasion à toute la planète. Les prix suivent le prix neuf le plus haut des enseignes.
 # PROVISOIRE (Q-K58) : tous ces chiffres.
-# Rachat : ce pourcentage du prix neuf (la taxe de l'Imperium s'en déduit). D986 (Jonathan, N8 : « vieux items repris
+# Rachat : ce pourcentage du prix neuf (la taxe de l'Imperium s'en déduit). D986 (Preda, N8 : « vieux items repris
 # 1/4 de sa valeur, hors minerai et ressources de craft ») : un quart.
 rachat_pct = 25
 # Revente d'occasion : ce pourcentage du prix neuf, livré par cargo.

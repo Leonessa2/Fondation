@@ -3,7 +3,7 @@
 _Mis à jour le 04/12/2026 à 7 h 40 : les six planètes ont leurs aperçus complets._ À lire après REPRISE.md, docs/ORGANISATION.md, docs/REPRISE-CARTES-V3.md (remise en route de l'outil).
 Décisions : D260 à D269 (plage D260–D299). Rien n'est publié.
 
-## Ce que Jonathan a demandé (03/12, 15 h 24 à 15 h 50)
+## Ce que Preda a demandé (03/12, 15 h 24 à 15 h 50)
 - Voir les couleurs avant d'avancer ; **une carte à la fois** ; **chaque planète bien distincte** (couleurs ET structure du relief) ;
   **chaque Essaim est une race différente** avec sa couleur (D268, D269).
 - Planche de comparaison validée : maquettes/cartes_concepts/v3/biomes_comparaison_v2.jpg.
@@ -35,14 +35,14 @@ Fiches de Méride (magma) et de Naesepe (soufre et acide) à corriger dans la vu
 1. Remettre l'outil en ligne (docs/REPRISE-CARTES-V3.md §3), puis l'état des six planètes : dans maquettes/outils/carte/v3/etat_calcul/,
    `cat etat_<planète>.tar.xz.part* | tar -xJf -` (empreintes : md5_etat_6.txt). **Ne pas relancer chaine.sh** : relief, emplacements et vallons
    sont déjà calculés (graines dans planet.py).
-2. Thalys : `PLANET=thalys sh refaire.sh` (refait tout, ~35 min) puis `python3 build4.py pres carte planche vue`, copie sur le PC, montrer à Jonathan.
+2. Thalys : `PLANET=thalys sh refaire.sh` (refait tout, ~35 min) puis `python3 build4.py pres carte planche vue`, copie sur le PC, montrer à Preda.
 3. Veyra, puis Ossane : pareil, une planète à la fois, montrer chaque planche avant de passer à la suivante.
 4. Piège : une des deux listes de refaire.sh s'arrête parfois sans message (mémoire) → relancer ses rendus manquants à la main.
 
 ## Le 04/12/2026 (7 h 40)
 Thalys, Veyra et Ossane rendues à partir de l'état sauvegardé (sans recalcul du relief). Les six planètes sont en aperçu complet dans
 maquettes/cartes_concepts/v3/ (`<planète>_v3_planche.jpg` d'abord, `_saisons.html`, carte 4800, coin infesté, mucus K421 / K4210, saisons de près,
-images de base dans tuiles/). **Prochaine étape** : avis de Jonathan planète par planète ; ensuite, après son go, tuiles K42 et planches d'atelier
+images de base dans tuiles/). **Prochaine étape** : avis de Preda planète par planète ; ensuite, après son go, tuiles K42 et planches d'atelier
 (comme Aliare et Celean, voir REPRISE-CARTES-V3.md §4–5). Méride 201 départs : validé (D273). Ossane ×3,9 : seulement autour d'une ruche au printemps, rien à corriger (D273).
 
 ## Le 04/12/2026 (après-midi) — planches d'atelier (D274)
@@ -53,8 +53,8 @@ cartes_concepts/v3/tuiles/<planète>_k42_<saison>_0.zip ; adresses : outils/cart
 `sh prep_up.sh <p>` (regroupe et prépare l'envoi), upload_asset par 10, noter « adresse empreinte » dans atelier/up_<p>.txt, `python3 assets6.py <p>
 atelier/up_<p>.txt`, `PLANET=<p> python3 build7.py`, `python3 canevas6.py <canvas.json en ligne> <sortie> <p>`, publish_files (mode patch,
 la planche + canvas.json), puis `python3 pc_atelier.py <p>` pour la copie sur le PC.
-**À vérifier à l'écran par Jonathan** : les six planches (saisons, marée, départs, zoom K42), PC et mobile.
-**Fait le 05/12 (D275)** : paquets cartes-jeu/ des six planètes (export_jeu.py puis ajout_lignes.py). **Reste** : validation des lignes par Jonathan ; tuiles K42 avec marée (×6, ~1 h 30 chacune, utiles seulement si l'atelier les montre encore).
+**À vérifier à l'écran par Preda** : les six planches (saisons, marée, départs, zoom K42), PC et mobile.
+**Fait le 05/12 (D275)** : paquets cartes-jeu/ des six planètes (export_jeu.py puis ajout_lignes.py). **Reste** : validation des lignes par Preda ; tuiles K42 avec marée (×6, ~1 h 30 chacune, utiles seulement si l'atelier les montre encore).
 
 ## Le 04/12/2026 (16 h 55) — lignes planétaires (D222), par la conversation Cartes v3
 Les lignes des six planètes sont tracées (maquettes/cartes_concepts/v3/lignes_<planète>_sanscroisement.jpg et .json ; outil
@@ -71,6 +71,6 @@ ruches d'une planète bougent, relancer l'outil : `PLANET=<p> python3 lignes_san
 - Carte interactive : `maquettes/cartes_concepts/v3/gisements/carte_gisements.html` ; outils : `maquettes/outils/carte/v3/gisements/`
   (gisements.py → gisements_<p>.json, depart80.py, verif80.py, exotique.py, carte_gis.py, planche_eq.py ; modèle de la carte :
   carte_gisements_modele.html, données à recoller avec les lieux et les fonds).
-- Mots au Code dans LaPoste (05/12 : 11 h 45, 12 h 30, 13 h, 13 h 30). **Prochaine étape : go de Jonathan au Code.**
+- Mots au Code dans LaPoste (05/12 : 11 h 45, 12 h 30, 13 h, 13 h 30). **Prochaine étape : go de Preda au Code.**
 - Plus tard, si utile : tuiles K42 avec marée des six planètes ; vue souterraine (essai d'Ossane, maquettes/cartes_concepts/v3/sous_sol/).
 

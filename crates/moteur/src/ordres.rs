@@ -1,4 +1,4 @@
-//! D1179 (Jonathan, 18/12 : « pour que tu puisses mener les gouvernements de chaque planète ainsi que les zergs ») : les
+//! D1179 (Preda, 18/12 : « pour que tu puisses mener les gouvernements de chaque planète ainsi que les zergs ») : les
 //! ordres de chaque camp d'une planète (étude ETUDE-SDK-RUST-ESSAIM.md, § 7 ter, premier lot : E1, E2, E3 ; G1, G7).
 //! Un stratège (Claude, un outil, ou personne) les pose à côté du jeu ; le serveur les garde et le moteur les lit comme
 //! des données, toujours **bornées** : un ordre hors bornes est ramené dans les bornes, et la correction est dite. Sans
@@ -76,7 +76,7 @@ pub struct OrdresGouvernement {
     /// G7 : un bulletin au Canal Radio de la planète (400 caractères au plus), publié une fois.
     #[serde(default)]
     pub bulletin: Option<String>,
-    /// G8 (D1198, Jonathan : « l'Esprit terran et zerg se serviront de tout ce système ») : des gestes sur les bastions,
+    /// G8 (D1198, Preda : « l'Esprit terran et zerg se serviront de tout ce système ») : des gestes sur les bastions,
     /// les mêmes qu'un compte admin (au plus 20), faits une fois quand l'ordre est posé, sous le nom « gouvernement ».
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(as = "Option<Vec<GesteOrdre>>", optional)]

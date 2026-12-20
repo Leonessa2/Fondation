@@ -1,4 +1,4 @@
-//! Le calendrier du jeu (D831 ; Jonathan, 08/12 : « chaque semaine on change de saison, donc 7 jours réels = 90 jours
+//! Le calendrier du jeu (D831 ; Preda, 08/12 : « chaque semaine on change de saison, donc 7 jours réels = 90 jours
 //! de jeu » ; « il faut qu'on parle en mètres et km, des échelles réalistes »). Le temps du jeu va 90/7 ≈ 12,86 fois
 //! plus vite que le temps réel : une journée de jeu dure 1 h 52 réelles, une saison (90 jours) une semaine réelle,
 //! une année (360 jours) quatre semaines. Les durées des données restent en secondes réelles ; seuls l'affichage et

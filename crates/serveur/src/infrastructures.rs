@@ -1,4 +1,4 @@
-//! D1157 (Jonathan, 17/12 : « la carte va posséder des infrastructures qui ne livreront pas la Capitale, mais qui
+//! D1157 (Preda, 17/12 : « la carte va posséder des infrastructures qui ne livreront pas la Capitale, mais qui
 //! agiront sur son état de productivité » ; « ils sont tous une armure, fortifiés ; même système que les
 //! Superviseurs ») : l'état des infrastructures de la carte (mines, raffineries pétrolières, usines de munitions,
 //! habitations), d'après les attaques qu'elles ont reçues, et leur liste pour les fiches.

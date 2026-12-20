@@ -1,6 +1,6 @@
 # Questions de la conversation Code
 
-Ajouter les nouvelles questions de Code À LA FIN de ce fichier. Seules les questions qui attendent une réponse de Jonathan restent ici ; une fois réglées, elles partent dans `QUESTIONS-reglees.md` (règle 8 de `ORGANISATION.md`).
+Ajouter les nouvelles questions de Code À LA FIN de ce fichier. Seules les questions qui attendent une réponse de Preda restent ici ; une fois réglées, elles partent dans `QUESTIONS-reglees.md` (règle 8 de `ORGANISATION.md`).
 
 **Q-K217 · 16/12/2026 · Les premières de Prem's (D1136)** — Provisoire : Prem's au premier colon de la planète qui met en service un type de véhicule (les châssis s'achètent encore ; ce sera au Constructeur quand on les fabriquera). Quelles autres premières faut-il compter ? Idées : premier raid réussi, premier à finir la prise en main, premier Major, premier niveau 10 d'un bâtiment, premier ver tué, premier trésor de tempête.
 
@@ -18,7 +18,7 @@ Ajouter les nouvelles questions de Code À LA FIN de ce fichier. Seules les ques
 
 **Q-K252 · 17/12/2026 · Qui sert-elle quand elle manque (D1157)** — Aujourd'hui elle sert d'abord, en entier, les bastions les plus abîmés ; les autres attendent le lot suivant. Préfères-tu les plus proches du front, ceux qu'on attaque en ce moment, ou un choix des joueurs ?
 
-**Réponse de Jonathan (18/12)** : c'est là que Claude fera la différence avec son jugement (les ordres du Gouvernement) ; sinon, par défaut, la Capitale ravitaille d'abord les bastions les plus proches de la Capitale et des Métropoles, qui sont la fin du jeu.
+**Réponse de Preda (18/12)** : c'est là que Claude fera la différence avec son jugement (les ordres du Gouvernement) ; sinon, par défaut, la Capitale ravitaille d'abord les bastions les plus proches de la Capitale et des Métropoles, qui sont la fin du jeu.
 
 **Q-K253 · 17/12/2026 · Le front sans gratuité (D1158)** — Un bastion créé reçoit une seule fois 60 % de son dépôt et toute sa garnison ; rebâti, il repart vide et attend les trains. La Capitale envoie à chaque lot ce qui manque, au plus 400 kg de munitions, 200 kg de carburant et 12,5 plaques par heure (et sa marge de 10 %). Au banc, sans colons, le premier bastion tombe au jour 13,1. Les bons plafonds ? Un bastion rebâti doit-il recevoir une dotation, ou partir vide comme aujourd'hui ?
 
@@ -67,11 +67,11 @@ Le choix « OK, compris » est gardé par le navigateur : doit-il suivre le comp
 - Faut-il aussi faire le plein à la Capitale ?
 - Faut-il le faire en traversant une Métropole sans s'y arrêter ?
 
-**Réponse de Jonathan (18/12)** : le joueur peut faire le plein à chaque Métropole ; à lui de gérer son stock.
+**Réponse de Preda (18/12)** : le joueur peut faire le plein à chaque Métropole ; à lui de gérer son stock.
 
 **Q-K267 · 18/12/2026 · Le Furtif repéré (D1174)** — Une flotte toute en Furtif est repérée avec 5 % de la chance normale des Superviseurs : 20 fois moins souvent, à l'approche d'un saut comme au retour avec de la contrebande. Le bon chiffre ?
 
-**Réponse de Jonathan (18/12)** : d'accord pour 5 %.
+**Réponse de Preda (18/12)** : d'accord pour 5 %.
 
 **Q-K268 · 18/12/2026 · Le radar des chantiers (D1174, Q-K105)** — Tu as répondu : « il ne doit pas y avoir de radar dans les chantiers de la colonie ». Deux lectures :
 - (1) retirer le chantier planétaire « Radars des Superviseurs » (financé par les colons, D224, D936), et faire monter les Radars autrement ;
@@ -79,7 +79,7 @@ Le choix « OK, compris » est gardé par le navigateur : doit-il suivre le comp
 
 Laquelle ?
 
-**Réponse de Jonathan (18/12)** : la Capitale peut proposer un projet de financement pour améliorer les radars des Superviseurs. Les colonies des joueurs peuvent installer dans leur Périmètre un objet radar qui augmente la portée de détection autour de la colonie.
+**Réponse de Preda (18/12)** : la Capitale peut proposer un projet de financement pour améliorer les radars des Superviseurs. Les colonies des joueurs peuvent installer dans leur Périmètre un objet radar qui augmente la portée de détection autour de la colonie.
 
 **Q-K269 · 18/12/2026 · La réputation du front (D1174)** — +2 par tonne livrée à un bastion, +10 par combat d'une flotte en soutien d'un bastion attaqué. Les bons chiffres ? Faut-il aussi gagner pour le temps passé en soutien sans combat ?
 
@@ -91,7 +91,7 @@ Lequel ?
 
 **Q-K271 · 18/12/2026 · D'où viennent les moules (D1176)** — Provisoire : le Constructeur en fait 2 par heure au niveau 0 ; une épave cache un moule carré 6 fois sur 100, étoile 4 fois, moulin 3 fois ; le Bazar vend le disque 900 TX ; le camp de marché noir revend l'étoile 1 500 TX et le moulin 1 800 TX. Les « camps de pillards » n'existent pas dans le jeu : est-ce le camp de marché noir, ou faut-il de vrais camps de pillards sur la carte (à attaquer pour leur butin) ?
 
-**Réponse de Jonathan (18/12)** : les moules se trouvent dans les camps de pillards, au marché noir, et peuvent être fabriqués par les Workers avec le Constructeur.
+**Réponse de Preda (18/12)** : les moules se trouvent dans les camps de pillards, au marché noir, et peuvent être fabriqués par les Workers avec le Constructeur.
 
 **Q-K272 · 18/12/2026 · Ce que donne la réputation (Q-K219, à préparer)** — Tu as dit « des bonus ou des fonctions, comme le crédit ». Je propose des paliers :
 - **100** : −5 % aux enseignes de la Métropole ;
@@ -115,7 +115,7 @@ Lesquels garder ou changer ?
 
 Les bonnes durées ?
 
-**Réponse de Jonathan (18/12)** : on n'est placé sur la planète qu'après le tuto ; 7 jours sans jouer : la base ne se répare plus seule et les colons de sa planète peuvent l'attaquer ; à 0 %, elle peut être détruite : retirée de la planète et pillée ; à son retour, le joueur la réinstalle sur une place libre et la retrouve comme avant sa destruction.
+**Réponse de Preda (18/12)** : on n'est placé sur la planète qu'après le tuto ; 7 jours sans jouer : la base ne se répare plus seule et les colons de sa planète peuvent l'attaquer ; à 0 %, elle peut être détruite : retirée de la planète et pillée ; à son retour, le joueur la réinstalle sur une place libre et la retrouve comme avant sa destruction.
 
 **Q-K275 · 18/12/2026 · La mission de désinfection (Q-K212, à préparer)** — Une structure d'État infestée crée sa mission. Je propose :
 - une prime de 2 000 TX du Trésor pour un Superviseur, 5 000 TX pour une Métropole et 10 000 TX pour la Capitale ;
@@ -123,7 +123,7 @@ Les bonnes durées ?
 
 Les bons montants ?
 
-**Réponse de Jonathan (18/12)** : équilibrage à la charge de Code ; la prime est partagée selon l'infection enlevée.
+**Réponse de Preda (18/12)** : équilibrage à la charge de Code ; la prime est partagée selon l'infection enlevée.
 
 **Q-K276 · 18/12/2026 · Les lignes de la Façonneuse en même temps (Q-K211, à préparer)** — Je propose :
 - chaque ligne active consomme les MW de ses machines et 1 CPU de plus ;
@@ -132,7 +132,7 @@ Les bons montants ?
 
 Ça te va ?
 
-**Réponse de Jonathan (18/12)** : la consommation d'une ligne en CPU, en MW et en durée dépend de sa configuration (nombre de machines, quantité à produire…).
+**Réponse de Preda (18/12)** : la consommation d'une ligne en CPU, en MW et en durée dépend de sa configuration (nombre de machines, quantité à produire…).
 
 **Q-K277 · 18/12/2026 · Les mines industrielles (Q-K187, à préparer)** — Je les place. Je propose :
 - 3 par planète, près de Superviseurs éloignés de la Capitale ;
@@ -142,31 +142,31 @@ Les bons montants ?
 
 Les bons chiffres ?
 
-**Réponse de Jonathan (18/12)** : équilibrage à la charge de Code.
+**Réponse de Preda (18/12)** : équilibrage à la charge de Code.
 
 **Q-K278 · 18/12/2026 · L'activité d'une zone (Q-K64, à préparer)** — Tu as dit « mesurer l'activité par le nombre de joueurs dans la zone, peut-être ». Je propose : le nombre d'événements à ramasser d'un secteur de la carte suit les colons actifs dans ce secteur, et non plus ceux de toute la planète. D'accord ?
 
-**Réponse de Jonathan (18/12)** : Savanah (cartographe, à bord d'un vaisseau) repère des gisements ou points d'intérêt que ses flottes peuvent récupérer ; passé un délai, ils tombent dans le domaine public, visibles et récupérables par tous. Un joueur actif sur la carte est récompensé par des spots d'activité (camps de bandits à nettoyer avec une flotte de combat, personnes à secourir et ramener à la Métropole ou à la Capitale, épaves à vider…). Une planète active a aussi ses événements (des astéroïdes qui tombent dans une zone, dont toute la planète peut ramasser les morceaux).
+**Réponse de Preda (18/12)** : Savanah (cartographe, à bord d'un vaisseau) repère des gisements ou points d'intérêt que ses flottes peuvent récupérer ; passé un délai, ils tombent dans le domaine public, visibles et récupérables par tous. Un joueur actif sur la carte est récompensé par des spots d'activité (camps de bandits à nettoyer avec une flotte de combat, personnes à secourir et ramener à la Métropole ou à la Capitale, épaves à vider…). Une planète active a aussi ses événements (des astéroïdes qui tombent dans une zone, dont toute la planète peut ramasser les morceaux).
 **Q-K279 · 18/12/2026 · Les camps de bandits (D1178)** — Un camp de bandits est un événement à ramasser, posé près des colons actifs, qu'on ne nettoie qu'avec une flotte armée.
 - Ce que je propose (PROVISOIRE) : il reste 3 h ; la Métropole paie 250 TX ; il laisse 60 kg de ferraille, 80 kg de carburant et 40 kg de munitions ; il est un peu moins fréquent que l'épave de cargo.
 - Deux questions :
   1. Faut-il un **vrai combat** contre les bandits (des unités en face, des pertes possibles), ou suffit-il d'arriver avec une flotte armée, comme pour le nid ?
   2. Est-ce que le **camp de marché noir** (D638) doit en faire partie, ou ce sont deux choses à part ?
 
-**Réponse de Jonathan (18/12)** : oui, un vrai combat ; aucun lien avec le marché noir, juste des camps de bandits à nettoyer, proportionnels à ce qu'une colonie peut remporter. Une table des butins (cartographie, camps, épaves…) doit exister et suivre le niveau du joueur, pour ne pas l'arrêter dans son développement.
+**Réponse de Preda (18/12)** : oui, un vrai combat ; aucun lien avec le marché noir, juste des camps de bandits à nettoyer, proportionnels à ce qu'une colonie peut remporter. Une table des butins (cartographie, camps, épaves…) doit exister et suivre le niveau du joueur, pour ne pas l'arrêter dans son développement.
 
 **Q-K280 · 18/12/2026 · La réinstallation d'une colonie détruite (D1180)** — J'ai codé les colonies abandonnées comme tu l'as décrit. Pour aller vite, à son retour, le colon retrouve sa base **réinstallée automatiquement** sur le premier emplacement libre, sans dégâts. Trois points à confirmer :
 1. Veux-tu qu'il **choisisse** l'emplacement sur la carte (un écran de plus), ou l'automatique te va ?
 2. Ses dégâts remis à zéro au déménagement, ça te va ? Ou elle doit repartir abîmée ?
 3. Faut-il une **récompense** pour celui qui détruit une colonie abandonnée (en plus du pillage), par exemple une prime de la Capitale, puisqu'il libère une place ?
 
-**Réponse de Jonathan (18/12)** : à l'emplacement que le colon choisit ; oui, elle repart neuve. Ceux qui la détruisent peuvent piller des débris de métal, cuivre, etc.
+**Réponse de Preda (18/12)** : à l'emplacement que le colon choisit ; oui, elle repart neuve. Ceux qui la détruisent peuvent piller des débris de métal, cuivre, etc.
 
 **Q-K281 · 18/12/2026 · Le CPU des lignes de la Façonneuse (D1183)** — Les lignes tournent maintenant en même temps. Chacune coûte selon sa configuration : les MW de ses machines, sa durée selon ses coulées et la quantité. J'ai choisi un CPU de **1, plus 1 par 4 machines posées**, pour chaque ligne **en plus** de la première (qui tourne avec le CPU du bâtiment, comme avant). Questions :
 1. Ce barème te va ?
 2. La première ligne doit-elle aussi payer son CPU ? Aujourd'hui, elle ne coûte rien de plus.
 
-**Réponse de Jonathan (18/12)** : le CPU et les MW sont pris pour chaque machine utilisée dans la configuration : une ligne peut coûter 5 CPU et 5 MW, et cela pendant tout le temps de fabrication.
+**Réponse de Preda (18/12)** : le CPU et les MW sont pris pour chaque machine utilisée dans la configuration : une ligne peut coûter 5 CPU et 5 MW, et cela pendant tout le temps de fabrication.
 
 **Q-K282 · 18/12/2026 · Les tapis prennent-ils du CPU ? (D1185)** — J'ai codé ta règle : 1 CPU et ses MW par machine de la ligne, pendant toute la fabrication. J'ai laissé hors du CPU les convoyeurs (tapis, tapis rapide, pont, tuyau) et la Poubelle : ils consomment leurs MW mais pas de CPU. Sinon, la ligne de barres du tuto (3 tapis, une Coupeuse, une Empileuse) prendrait 5 CPU sur les 6 d'une base neuve, et les robots de l'Excavation s'arrêteraient. Ça te va ?
 
@@ -193,7 +193,7 @@ Les bons chiffres ?
 
 **Q-K292 · 18/12/2026 · Les couvées sans plafond (D1193)** — Leurs bâtiments montent maintenant jusqu'au niveau 100 (un niveau chacun à son tour tous les 2 jours) : plus de reines, de biomasse, d'unités et de tourelles vivantes avec l'âge. J'ai gardé la taille de la horde (5 niveaux) et leur force au combat (jusqu'au niveau 25). Faut-il que leur force et leurs hordes grandissent aussi sans fin ? Et la cadence de 2 jours te va ?
 
-**Q-K293 · 18/12/2026 · Le monde de l'État n'avance qu'avec les colons (séance des camps du 18/12)** — Sur le site de test (Teide, 1 colon), la Capitale a 67 t de carburant et 134 t de munitions en stock, mais aucun envoi en route, et 7 bastions seront à sec dans 6 h, dont Ferro et Contrefort, visés par 5 hordes. Le front, les trains d'État et les hordes ne se calculent que quand un colon se connecte : le serveur n'a pas d'horloge qui fait vivre la planète sans eux. Veux-tu une horloge serveur (par exemple toutes les 10 minutes) qui fait avancer le front et les trains de chaque planète, même vide ? Elle coûterait un peu de calcul au VPS, mais le Gouvernement et l'Esprit joueraient vraiment en ton absence. — **Réponse de Jonathan (18/12) : « oui, code l’horloge ». Codé : D1194.**
+**Q-K293 · 18/12/2026 · Le monde de l'État n'avance qu'avec les colons (séance des camps du 18/12)** — Sur le site de test (Teide, 1 colon), la Capitale a 67 t de carburant et 134 t de munitions en stock, mais aucun envoi en route, et 7 bastions seront à sec dans 6 h, dont Ferro et Contrefort, visés par 5 hordes. Le front, les trains d'État et les hordes ne se calculent que quand un colon se connecte : le serveur n'a pas d'horloge qui fait vivre la planète sans eux. Veux-tu une horloge serveur (par exemple toutes les 10 minutes) qui fait avancer le front et les trains de chaque planète, même vide ? Elle coûterait un peu de calcul au VPS, mais le Gouvernement et l'Esprit joueraient vraiment en ton absence. — **Réponse de Preda (18/12) : « oui, code l’horloge ». Codé : D1194.**
 
 **Q-K294 · 18/12 · Stockage par véhicule ou par flotte ? (D1196)** Au Quai, on choisit maintenant un véhicule, mais la soute et la Cuve restent communes à sa flotte (D968) : charger le Fox 3 remplit le stockage de toute la flotte. Faut-il un vrai stockage par véhicule (chaque Fox porte le sien, et la flotte additionne) ? PROVISOIRE : stockage de la flotte, montré sur chaque véhicule.
 
@@ -205,41 +205,41 @@ Les bons chiffres ?
 
 **Q-K298 · 18/12 · Les structures d'État en Bâtiments-Véhicule (D1197).** Enceinte → tourelles, Caserne → Châssis-Units-Terran, Chantier → robots ouvriers, Dépôt → stock, comme la page Composants d'un véhicule. Ta phrase s'arrête sur « Il faut qu'un humain… » : que voulais-tu dire ? Les bastions ont déjà ces contenus ; les Superviseurs, Métropoles et la Capitale non.
 
-> **Réponse de Jonathan (18/12)** : « en tant que compte admin je dois pouvoir gérer les items dans les Superviseurs / bastions / Métro / Capitale / couvées / infrastructures du gouvernement… imagine ça comme si un joueur était en charge de ces bâtiments, il faut qu’il puisse faire toutes les actions possibles, avec un fonctionnement automatique si personne ne s’en charge. Et l’Esprit terran et zerg se serviront de tout ce système. »
+> **Réponse de Preda (18/12)** : « en tant que compte admin je dois pouvoir gérer les items dans les Superviseurs / bastions / Métro / Capitale / couvées / infrastructures du gouvernement… imagine ça comme si un joueur était en charge de ces bâtiments, il faut qu’il puisse faire toutes les actions possibles, avec un fonctionnement automatique si personne ne s’en charge. Et l’Esprit terran et zerg se serviront de tout ce système. »
 
 **Q-K299 · 18/12 · Gestion des bastions (D1198).** Un geste prend le bastion en charge ; sans geste pendant 48 h, il repasse en automatique. Ça te va ? Faut-il d'autres gestes (déplacer munitions, carburant ou plaques d'un bastion à l'autre, renvoyer à la Capitale) ?
 
 **Q-K300 · 18/12 · La carte comme la maquette Planète (D1199).** Sans radar au Périmètre, ta base n'a pas de portée : je ne trace que le signal. Faut-il une portée de vue de base (Q-K259) ? La nuée d'une horde fait 100 u de rayon (10 km), quel que soit son nombre d'unités : la faire grandir avec la horde ? Et les traits des régions R1–R8 de la maquette : les tracer (il faudrait des régions en blocs de cases, aujourd'hui une région = le Superviseur le plus proche) ?
 
-> **Réponse de Jonathan (18/12)** : « oui il faut une portée de vue, les vaisseaux ennemis qui traversent le cercle ont une chance d'être vus et donc détectés. Oui le rayon de la horde doit dépendre de sa composition. » Codé en D1300. Les traits des régions R1–R8 : pas de réponse, rien de tracé.
+> **Réponse de Preda (18/12)** : « oui il faut une portée de vue, les vaisseaux ennemis qui traversent le cercle ont une chance d'être vus et donc détectés. Oui le rayon de la horde doit dépendre de sa composition. » Codé en D1300. Les traits des régions R1–R8 : pas de réponse, rien de tracé.
 
 **Q-K301 · 18/12 · Portée de vue et rayon des hordes (D1300).** Sans radar, la colonie voit à 5 km, avec 50 % de chance par pillard qui passe : ces deux chiffres te vont ? Le radar, lui, voit tout ce qui passe dans son rayon. La zone d'une horde : kamikaze 10, masse 15, assaut 25, artilleur 25, tank 80, ruche 200 u² par unité, au moins 1,5 km de rayon. Faut-il qu'elle compte dans le jeu (une flotte qui la traverse est attaquée, par exemple) ?
 
 **Q-K302 · 18/12 · Gestion des structures à Chantier (D1301).** Les Superviseurs, Métropoles, Capitale et infrastructures ne gardent d'eux-mêmes que les robots ouvriers de leur Chantier : c'est ce qu'un gérant peut ranger ou installer. Pour aller plus loin, il faut leur donner des contenus : tourelles dans l'Enceinte et unités dans la Caserne des Métropoles et de la Capitale, stock propre au Dépôt. Je les crée, ou on passe d'abord aux couvées (Esprit zerg) ?
 
-> **Réponse de Jonathan (19/12)** : « Contenus des villes » (après les couvées, D1302). Codé en D1303.
+> **Réponse de Preda (19/12)** : « Contenus des villes » (après les couvées, D1302). Codé en D1303.
 
 **Q-K303 · 18/12 · Couvées gérées (D1302).** Une couvée retenue garde sa horde prête aussi longtemps que son gérant la retient (48 h sans geste au plus). Et une cible choisie n'a pas de limite de portée : une couvée peut frapper une base à l'autre bout de la planète. Je garde ça, ou une horde retenue part d'elle-même au bout d'un temps, et la cible doit être à portée (`portee_u`) ?
 
 **Q-K304 · 19/12 · Contenus des villes (D1303).** J'ai donné 2 escouades de Prédaciens à la Caserne de chaque Métropole et 4 à celle de la Capitale (avant, aucune). Elles ne meurent pas au combat et ne se renouvellent pas, contrairement à celles des bastions. Ces nombres te vont, et faut-il les faire mourir et remplacer comme aux bastions ? Le Dépôt d'une ville ne garde que ce qu'on y range (tourelles, robots, escouades) : faut-il aussi lui donner un stock d'objets à lui ?
 
-> **Réponse de Jonathan (19/12)** : « les escouades des villes meurent au combat, et oui le dépôt d'une ville doit avoir un stock d'objets à lui et une cuve ». Codé en D1304. Les nombres 2 et 4 : pas de réponse, gardés.
+> **Réponse de Preda (19/12)** : « les escouades des villes meurent au combat, et oui le dépôt d'une ville doit avoir un stock d'objets à lui et une cuve ». Codé en D1304. Les nombres 2 et 4 : pas de réponse, gardés.
 
 **Q-K305 · 19/12 · Stock et Caserne des villes (D1304).** (1) Une Caserne de ville reforme 1 escouade morte par jour réel : ça te va, ou la Capitale doit-elle les envoyer par train comme aux bastions ? (2) Faire venir un objet de la Capitale à une Métropole est immédiat : faut-il qu'il voyage par train (et s'inscrive au registre de l'État) ? (3) Le Dépôt et la Cuve d'une ville n'ont pas de capacité et rien ne consomme leur stock : à quoi doit-il servir (munitions des tourelles, ventes de la Métropole…) ? (4) Les escouades d'un bastion ne meurent qu'aux hordes, pas aux sabotages des flottes : les faire mourir aussi ?
 
-> **Réponse de Jonathan (19/12)** : « 1/ une escouade morte est morte, on en crée une nouvelle et on doit l'envoyer sur le lieu qu'on veut. 2/ rien n'est jamais immédiat, tout doit toujours prendre un délai d'acheminement, le plus réaliste possible. 3/ mets une capacité aux Dépôt et Cuve pour pouvoir contenir des ressources. 4/ oui, tout ce qui est units doit pouvoir mourir au combat. » Codé en D1305.
+> **Réponse de Preda (19/12)** : « 1/ une escouade morte est morte, on en crée une nouvelle et on doit l'envoyer sur le lieu qu'on veut. 2/ rien n'est jamais immédiat, tout doit toujours prendre un délai d'acheminement, le plus réaliste possible. 3/ mets une capacité aux Dépôt et Cuve pour pouvoir contenir des ressources. 4/ oui, tout ce qui est units doit pouvoir mourir au combat. » Codé en D1305.
 
 **Q-K306 · 19/12 · Villes : capacités et escouades (D1305).** (1) Le Dépôt d'une Métropole tient 200 000 kg et sa Cuve 100 000 kg au niveau 0 de son Dépôt d'État (+25 % par niveau) ; la Capitale garde sa réserve sans plafond : ces chiffres te vont ? (2) [Choix provisoire D1306 : elle forme aussi de quoi remplacer les mortes des villes, tant qu'elle a des habitants.] La Caserne de la Capitale forme ses escouades au rythme de ses bastions en service (`escouades_jour_par_bastion`) : sans bastion en service, elle n'en forme pas, et les villes attendent. Faut-il qu'elle en forme aussi pour les villes ? (3) Un convoi routier de Métropole prend le temps d'une livraison de bastion : faut-il des véhicules visibles sur la carte (et pillables) comme les trains ?
 
-> **Réponse de Jonathan (19/12)** : « les capacités c'est de l'équilibrage qui te revient. Oui tout vaisseau qui soit de Métropole, gouv, joueurs etc. doit être visible dans le rayon détection d'une colonie ou d'une flotte du joueur. » Codé en D1311.
+> **Réponse de Preda (19/12)** : « les capacités c'est de l'équilibrage qui te revient. Oui tout vaisseau qui soit de Métropole, gouv, joueurs etc. doit être visible dans le rayon détection d'une colonie ou d'une flotte du joueur. » Codé en D1311.
 
 **Q-K307 · 19/12 · Carburant de la Cuve et Centrale (D1307).** (1) Le module de ravitaillement d'une ligne de la Centrale ne prend plus le carburant de la Cuve (il le vidait dans la Centrale dès qu'il manquait du charbon) : seulement les combustibles solides de l'Entrepôt. Pour brûler du carburant, on le met à la main ou par le plein automatique de LePlein. Ça te va, ou veux-tu une case « autoriser le carburant » sur le module ? (2) Le simulateur montre qu'un joueur qui se connecte une fois par jour, sans abonnement, laisse sa Centrale à sec la plupart du temps : au niveau 1 elle tient 1 000 kg, soit environ 6 h de charbon. Avant D1307, le carburant acheté pour la flotte la remplissait par erreur et le masquait (« Du soir » finit au niveau 42 avant, 3 après). Faut-il agrandir le stock de la Centrale au départ, ou apprendre au joueur automatique le module de ravitaillement ou LePlein ?
 
-> **Réponse de Jonathan (19/12) à Q-K307** : « les premiers niveaux sont très rapides et très facilement accessibles donc le joueur devrait arriver à être aux alentours du niveau 3 à 5 avant qu'il déco. Le module doit être trouvé sur un camp, ou acheté au marché noir, le joueur n'en dispose pas au début de son aventure. » Codé en D1311 (stock de la Centrale ×4, module dans les camps et au marché noir).
+> **Réponse de Preda (19/12) à Q-K307** : « les premiers niveaux sont très rapides et très facilement accessibles donc le joueur devrait arriver à être aux alentours du niveau 3 à 5 avant qu'il déco. Le module doit être trouvé sur un camp, ou acheté au marché noir, le joueur n'en dispose pas au début de son aventure. » Codé en D1311 (stock de la Centrale ×4, module dans les camps et au marché noir).
 
 **Q-K308 · 19/12 · Le rythme de la première session (D1311).** Tu dis qu'un joueur arrive au niveau 3 à 5 avant de se déconnecter la première fois. Le simulateur, qui joue la prise en main puis le jeu libre, finit sa première session au niveau 1 pour tous les profils, et met 2 à 6 jours pour atteindre le niveau 3 (il commence le jeu libre avec 71 TX). Est-ce qu'il parle du même niveau que toi (le niveau de base) ? Si oui, veux-tu que j'accélère le début (plus de TX à la fin de la prise en main, premiers niveaux moins chers) ?
 
-> **Réponse de Jonathan (19/12) à Q-K308** : « non, le joueur devrait, une fois sorti du tuto, arriver à up facilement. » Codé en D1313.
+> **Réponse de Preda (19/12) à Q-K308** : « non, le joueur devrait, une fois sorti du tuto, arriver à up facilement. » Codé en D1313.
 
 **Q-K309 · 19/12 · Les premiers niveaux (D1313).** Le niveau 1 d'un bâtiment coûte 20 % de son prix, le niveau 2 50 %, et le lingot de fer ne vient qu'au niveau 3. Dans le simulateur, un joueur régulier est au niveau de base 4 à 5 dès le premier ou le deuxième jour (2 à 3 avant). Un joueur du soir reste au niveau 1 sa première semaine : ses TX partent dans le charbon de la Centrale. Ça te va comme rythme, ou faut-il aussi plus de TX à la sortie de la prise en main (il en reste 71) ?
 
@@ -256,3 +256,13 @@ Les bons chiffres ?
 **Q-K315 · 20/12 · La croissance, les soins et les tourelles des couvées se paient (D1321).** Grandir coûte 10 % de ce que tire l'Extracteur : une couvée endormie (loin des colons et des bastions) grandit donc environ deux fois moins vite qu'avant, une couvée bien abîmée presque plus. Une couvée blessée se soigne maintenant de 0,5 point par heure (avant : jamais). Une tourelle vivante coûte 4 de biomasse (deux unités). Proposition : garder ces chiffres. Faut-il que les couvées endormies grandissent à leur âge comme avant (la croissance payée par une part plus petite), ou que les couvées ne se soignent pas ?
 
 **Q-K316 · 20/12 · Reines, essaimages et invasion (D1322).** Le grand nid fait une reine par jour (six prêtes au plus) et les donne aussitôt aux couvées de son Essaim ; une couvée détruite n'est refondée que par un essaimage (une horde d'unités, 10 de biomasse et une reine), au plus tôt 3 jours après, et les nids des événements éclosent ainsi ; une planète perdue envoie la moitié de ses unités et une reine par couvée d'invasion. Propositions : garder ces chiffres ; la reine voyage tout de suite (pas de convoi de reines à intercepter) ; les colons arrêtent un essaimage en détruisant la couvée qui l'envoie. Faut-il que les colons puissent intercepter la horde d'essaimage elle-même, ou qu'un Essaim venu d'ailleurs ait son propre grand nid ?
+
+**Q-K317 · 20/12 · Noms « Item-Terran-… » (D1324).** Robots → Item-Terran-Excavation, outils → -Chantier, baies et androïdes → -Commandement, défense → -Périmètre, équipements de véhicule → -Véhicule ; les ressources, pièces, combustibles, roches, documents gardent leur nom. Proposition : garder ; quel nom pour les catégories qui servent à plusieurs bâtiments ?
+
+**Q-K318 · 20/12 · Bâtiments d'État hors de la liste (D1324).** La Douane du Superviseur, les Eaux, l'Usine à gaz, l'Arsenal et la Résidence de la Capitale ne sont pas dans la liste de Preda : retirés, ou fondus dans un autre (Centrale, Caserne…) ?
+
+**Q-K319 · 20/12 · Le Labo et les strates (D1324).** Les strates plus profondes de la mine et de la pompe se débloquent aujourd'hui sans Labo (D988) : passent-elles toutes par le Labo et un projet au Chantier ?
+
+**Q-K320 · 20/12 · Le Réservoir des véhicules (D1324).** Le Réservoir (eau, carburant, D976) n'est pas dans la liste des Bâtiments-Véhicule : fondu dans le Stockage ?
+
+**Q-K321 · 20/12 · Les drones (D1324).** La Tour de drones n'est plus un bâtiment de la colonie : où vont les drones ?

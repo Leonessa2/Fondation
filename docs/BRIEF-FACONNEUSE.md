@@ -1,7 +1,7 @@
 # BRIEF — Coder la Façonneuse (lignes programmables) dans le jeu
 
 > Préparé le 16/12/2026 par la conversation « Atelier d'idées » pour la conversation Code (lot 20 de D963).
-> Jonathan valide le passage de la **Façonneuse** au jeu (16/12, après la maquette v23).
+> Preda valide le passage de la **Façonneuse** au jeu (16/12, après la maquette v23).
 > **Mis à jour pour la v27 (16/12, D398)** : sortie rejet, Formeuse à la taille exacte, trois chemins retirés. La référence est
 > maintenant `outils/reference-v27.json` (22 montages) ; `reference-v23.json` est périmée.
 > **L'Assembleuse n'est pas dans ce lot.** Ses recettes sont en cours de refonte : elles utiliseront toutes les pièces de la
@@ -35,7 +35,7 @@ sauvegardée fixe ce que la production rend, ce qu'elle perd, ce qu'elle coûte 
   - Les régénérer : `node outils/essai-v18.js` (sortie texte).
 - **`index.html`** : la page (montage plein écran, barre d'outils, fiche de droite, pupitre du test). C'est la disposition à
   suivre.
-- `LISEZMOI.md` : l'historique v2 à v23 et les questions Q-ING encore ouvertes (section « Questions pour Jonathan »).
+- `LISEZMOI.md` : l'historique v2 à v23 et les questions Q-ING encore ouvertes (section « Questions pour Preda »).
 - Décisions : D335 à D394 dans `DECISIONS-D300-D399_gameplay.md`. Beaucoup ont été remplacées en route (Tronçonneuse,
   Refendeuse, Fraiseuse, Jointeuse, Trieur, Rogneuses, tôle, IPN, tuyaux… n'existent plus). **En cas de conflit, la v23 et
   la décision la plus récente l'emportent.** Les plus utiles : D387, D388, D389, D391, D392, D393, D394.
@@ -61,7 +61,7 @@ sauvegardée fixe ce que la production rend, ce qu'elle perd, ce qu'elle coûte 
     valeurs de `BASE_S` sont dans `index.html`, provisoires (Q-ING26).
   - **Le coût** : la somme des MW des machines posées (`F_OUTILS[k].mw`).
   - **Le garde-fou** (D343) : la production est refusée si l'Entrepôt n'a pas assez de coulées.
-  - **La chauffe actuelle (D977)** : à garder ou non → question à Jonathan (proposé : la garder telle quelle par-dessus).
+  - **La chauffe actuelle (D977)** : à garder ou non → question à Preda (proposé : la garder telle quelle par-dessus).
 
 ### Les coulées (Fonderie)
 
@@ -177,7 +177,7 @@ sauvegardée fixe ce que la production rend, ce qu'elle perd, ce qu'elle coûte 
 - L'origine réelle des moules (épaves, fabrication) et des machines (enseigne, fabrication).
 - Le classement planétaire par pièce (D357, Q-ING29).
 
-## 7. Questions à poser à Jonathan avant ou pendant le lot (à numéroter en Q-K)
+## 7. Questions à poser à Preda avant ou pendant le lot (à numéroter en Q-K)
 
 1. Garder la chauffe D977 en plus du temps des lignes ?
 2. Le poids d'un cube, donc d'une pièce, pour le stockage en kg.
@@ -194,4 +194,4 @@ sauvegardée fixe ce que la production rend, ce qu'elle perd, ce qu'elle coûte 
 - Les recettes d'assemblage (munitions, modules) marchent toujours.
 - Prise en main, Wiki, simulateur et `/admin` sont à jour.
 - `cargo test`, `clippy`, `npm run verifier` et `npm run build` passent.
-- Rien en production sans le go de Jonathan.
+- Rien en production sans le go de Preda.

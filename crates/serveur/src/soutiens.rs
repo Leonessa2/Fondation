@@ -1,4 +1,4 @@
-//! D1122 (Jonathan, 16/12, Q-K205 : « les joueurs peuvent mettre des flottes véhicule ou unité en support sur les
+//! D1122 (Preda, 16/12, Q-K205 : « les joueurs peuvent mettre des flottes véhicule ou unité en support sur les
 //! bastions ou autres bâtiments / colonies alliées pour les protéger ») : une flotte armée d'un colon part en soutien d'une
 //! structure de sa planète (un bastion, un Superviseur, une Métropole, la Capitale) ; sur place, elle se bat avec elle
 //! contre les hordes de l'Essaim et les attaques des autres planètes, et en garde les dégâts.
@@ -423,7 +423,7 @@ pub(crate) fn blesser(
     }
 }
 
-/// D1174 (Jonathan, 17/12, Q-K209 : « de la réputation … pour une flotte en soutien d'un bastion actif ») : chaque flotte
+/// D1174 (Preda, 17/12, Q-K209 : « de la réputation … pour une flotte en soutien d'un bastion actif ») : chaque flotte
 /// qui s'est battue en soutien d'un bastion rapporte de la réputation à son colon.
 pub(crate) fn recompenser(moi: &mut EtatBase, autres: &mut Autres, postes: &[Poste], instant: i64) {
     for p in postes {

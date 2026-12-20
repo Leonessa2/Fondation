@@ -65,11 +65,11 @@
   const cuveKg = $derived(cuve.reduce((s, o) => s + (vue.etat.entrepot[o.fiche.id] ?? 0) * o.fiche.poids_kg, 0));
   let filtre = $state<string | null>(null);
   const liste = $derived(filtre === null ? objets : objets.filter((o) => o.fiche.categorie === filtre));
-  // D1196 (Jonathan, 18/12) : deux catégories, l'Entrepôt (les objets physiques) et la Cuve (les liquides).
+  // D1196 (Preda, 18/12) : deux catégories, l'Entrepôt (les objets physiques) et la Cuve (les liquides).
   const solides = $derived(liste.filter((o) => !o.fiche.liquide));
   const liquides = $derived(liste.filter((o) => o.fiche.liquide));
   const tc = textes.jeu.chargement;
-  /** D1197 (Jonathan, 18/12 : « Entrepôt et Cuve doivent être dissociés ») : deux onglets. */
+  /** D1197 (Preda, 18/12 : « Entrepôt et Cuve doivent être dissociés ») : deux onglets. */
   let onglet = $state<'entrepot' | 'cuve'>('entrepot');
 </script>
 
@@ -83,7 +83,7 @@
         style:--groupe={teinteCategorie(o.fiche.categorie)}
         class:ouvert={estSelection({ genre: 'objet', objet: o.fiche.id })}
         class:fige={!examinable(etape, o.fiche.id)}
-        class:encadre={o.fiche.id === 'robx_0' && montre('robots')}
+        class:encadre={o.fiche.id === 'robx_1' && montre('robots')}
         title={categories[o.fiche.categorie] ?? o.fiche.categorie}
         onclick={() => choisir(o.fiche.id)}
       >

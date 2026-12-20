@@ -1,5 +1,5 @@
 <script lang="ts">
-  // D1301 (Jonathan, 18/12 : « en tant que compte admin je dois pouvoir gérer les items dans les Superviseurs / Métro /
+  // D1301 (Preda, 18/12 : « en tant que compte admin je dois pouvoir gérer les items dans les Superviseurs / Métro /
   // Capitale / infrastructures du gouvernement… comme si un joueur était en charge de ces bâtiments, avec un
   // fonctionnement automatique si personne ne s'en charge ») : qui gère le Chantier d'une structure d'État, ce que garde
   // son Dépôt ; un compte admin y range des robots ouvriers ou les installe, la prend en charge ou la rend à

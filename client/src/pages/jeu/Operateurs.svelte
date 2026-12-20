@@ -49,7 +49,7 @@
   </Circuit>
 </Panneau>
 
-<!-- D965 : les modules sous les opérateurs (demande de Jonathan). -->
+<!-- D965 : les modules sous les opérateurs (demande de Preda). -->
 <Panneau titre={t.modules} badge="{vue.etat.commandement.ia ? 1 : 0} / 1" droite={t.modules_aide}>
   {#if vue.etat.commandement.ia}<Operateur {vue} titre={false} />{:else}<p class="vide">{t.modules_vide}</p>{/if}
 </Panneau>

@@ -36,7 +36,7 @@ applique BIBLE §11.4, D283, D287 ; suite de D598 à D600) :
   carte » (la maquette les propose ; ils attendent la chasse entre joueurs) ; image de vitrine provisoire (bannière du Périmètre).
 
 **D603 · 06/12/2026 · Premier combat : attaquer une ruche de l'Essaim, avec le replay de la maquette** (conversation Code, demande de
-Jonathan ; applique BIBLE §11, D40 et la maquette du replay validée le 05/12, maquettes/combat/combat_replay.html) :
+Preda ; applique BIBLE §11, D40 et la maquette du replay validée le 05/12, maquettes/combat/combat_replay.html) :
 - **Où** : une flotte arrêtée sur une ruche de l'Essaim (les ruches de la carte de Teide) voit, sur sa page, la ruche et sa horde
   (grouillants, cracheurs, béhémoths) et « Attaquer la ruche ». Les ruches ont 3 niveaux (PROVISOIRE : selon leur rang sur la carte) ;
   la horde grandit avec le niveau.
@@ -62,13 +62,13 @@ combat restent sur les véhicules (« Aucun appareil n'est détruit », maquette
 véhicules · <prix> TX », **3 TX par point de dégâts**, tout d'un coup. PROVISOIRE (Q-K43) : le prix, réparation instantanée, pas de
 Chantier ni de pièces ; un véhicule à 0 % ne se bat plus mais roule encore.
 
-**D605 · 06/12/2026 · Une flotte étrangère repérée : le Superviseur donne l'alerte** (décision de Jonathan, 06/12) : quand une flotte
+**D605 · 06/12/2026 · Une flotte étrangère repérée : le Superviseur donne l'alerte** (décision de Preda, 06/12) : quand une flotte
 d'un joueur d'une autre planète est repérée sur notre planète, **le Superviseur qui la détecte donne l'alerte**. Cela répond en partie à
 Q-K42 (effet de l'Avis de Recherche). À coder avec les autres joueurs sur la carte : aujourd'hui, aucune flotte étrangère ne vient sur
 Teide (notre propre flotte déclenche déjà l'alerte quand elle arrive sur Aliare ou Celean avec de l'exotique, D284, D599).
 
 **D606 · 06/12/2026 · Attaquer une ruche depuis la carte : la flotte y va et combat en arrivant** (conversation Code, en
-autonomie ; suite de D603, demande de Jonathan « poursuit sur les combats ») :
+autonomie ; suite de D603, demande de Preda « poursuit sur les combats ») :
 - Sur la carte (zoom K42), la fiche d'une ruche propose « Attaquer la ruche : <flotte> » (bouton rouge) à côté de « Envoyer », qui
   devient le bouton secondaire (D597). La flotte part par le meilleur chemin ; sa page dit « En route pour attaquer la ruche ».
 - À l'arrivée, le combat a lieu tout seul, à l'heure d'arrivée (même calcul que D603). Si le joueur regarde le jeu à ce moment, le
@@ -172,7 +172,7 @@ de route « Canal Radio : notifications et historique réels », maquette CanalR
   avec le bouton CARTE.
 - PROVISOIRE (Q-K46) : tous les chiffres, les trois sortes et leur contenu.
 
-**D612 · 06/12/2026 · Carte Planète : les repères de la maquette v4 passent dans le jeu** (Jonathan : « ajoute les nouveautés
+**D612 · 06/12/2026 · Carte Planète : les repères de la maquette v4 passent dans le jeu** (Preda : « ajoute les nouveautés
 de la maquette » ; conversation Code ; applique D595, D700, D701, D702) :
 - **Formes et couleurs (D701)** : ta base = son image dans un rond cyan ; ta flotte = la photo du véhicule dans un rond cyan ;
   Métropole = carré blanc « M » ; Capitale = losange doré à étoile ; Superviseur = hexagone noir à tour blanche ; gisement = rond
@@ -194,9 +194,9 @@ de la maquette » ; conversation Code ; applique D595, D700, D701, D702) :
 - Pas encore repris : les zones de danger animées et la nouvelle horde (D703 à D714, à valider), les chevrons de trajet prévu.
 - PROVISOIRE : l'ordre de glissement (huit directions, jusqu'à trois écarts) et le seuil de la pile (4 px à l'écran).
 
-**D613 · 06/12/2026 · Carte Planète : la nouvelle horde de la maquette v4 passe dans le jeu** (Jonathan : « tu peux poursuivre en
+**D613 · 06/12/2026 · Carte Planète : la nouvelle horde de la maquette v4 passe dans le jeu** (Preda : « tu peux poursuivre en
 faisant les adaptations de la maquette » ; conversation Code ; applique D703, D706, D707, D720, validés en D721) :
-- **Horde sauvage** : la tête de bête de profil fournie par Jonathan (`client/src/images/horde_tete.webp`, réduite à 96 px de large,
+- **Horde sauvage** : la tête de bête de profil fournie par Preda (`client/src/images/horde_tete.webp`, réduite à 96 px de large,
   5 Ko) dans le disque presque noir à pointes, liseré rouge et anneau fin, comme la planche « Dangers de la carte ». La tête reste droite
   et regarde vers où va la horde (retournée vers la droite). Elle « respire » (zoom léger en 1,9 s), arrêté si le système demande
   moins de mouvement. Tailles de D612 (30, 40, 48 px), tête à 92 % du disque. L'ancien anneau rouge autour de l'icône est retiré.
@@ -211,7 +211,7 @@ faisant les adaptations de la maquette » ; conversation Code ; applique D703, D
 - Vérifié dans le jeu local : horde posée près de Leonessa, vue en K4 et K42, tête tournée vers la base, pointe juste, halo cyan quand
   elle est choisie ; Leonessa remise comme avant.
 
-**D614 · 06/12/2026 · Carte Planète : couleur de l'Essaim, tailles logiques ; ligues à la moitié du jeu** (Jonathan) :
+**D614 · 06/12/2026 · Carte Planète : couleur de l'Essaim, tailles logiques ; ligues à la moitié du jeu** (Preda) :
 - **Essaim** (« adapter sa couleur à la couleur de son nid ou rester sur du rouge ») : les deux. Les **ruches et nids** prennent la
   couleur de l'Essaim de leur planète (D161, D192) : Teide violet-framboise, Aliare sable et rouille, Celean glace bleutée. La
   **horde** reste rouge : c'est un danger (D701).
@@ -219,7 +219,7 @@ faisant les adaptations de la maquette » ; conversation Code ; applique D703, D
   Superviseur sont plus petits que notre base ; une horde est massive et peut avoir la taille d'une base ») — en px, K / K4 / K42 :
   ta base 30 / 40 / 48 (la référence) ; Métropole 40 / 46 / 64 ; Capitale 44 / 50 / 72 ; flotte 24 / 32 / 38 ; Superviseur
   18 / 26 / 32 ; horde 30 / 40 / 48 ; base d'un autre colon de la taille d'un Superviseur, 18 / 26 / 32. Remplace les tailles de D702
-  pour ces repères. Retouche du même jour (Jonathan : « en K4 Capitale et Métropole sont beaucoup trop grosses, une colonie d'un
+  pour ces repères. Retouche du même jour (Preda : « en K4 Capitale et Métropole sont beaucoup trop grosses, une colonie d'un
   autre joueur doit être de la taille d'un Superviseur ») : Métropole et Capitale ramenées de 54 et 60 à 46 et 50 px en K4.
   PROVISOIRE : les chiffres exacts.
 - **Ligues** (« les joueurs commencent toujours sans ligue, c'est à la moitié du jeu qu'on choisit sa ligue ») : la Chambre de
@@ -228,7 +228,7 @@ faisant les adaptations de la maquette » ; conversation Code ; applique D703, D
   de la moitié du jeu.
 - Séisme : validé (D722) ; il passe dans le jeu avec les autres dangers (D615).
 
-**D615 · 06/12/2026 · Les dangers de la carte passent dans le jeu, avec leurs effets** (Jonathan : « je te laisse décider des
+**D615 · 06/12/2026 · Les dangers de la carte passent dans le jeu, avec leurs effets** (Preda : « je te laisse décider des
 effets, tu me feras un compte rendu » ; « séisme est validé » ; dessins validés en D721 et D722) :
 - **Dans le moteur** (`crates/moteur/src/dangers.rs`, `donnees/dangers.toml`) : 18 sortes de dangers. Ils naissent et s'éteignent
   tout seuls, tirés au sort toutes les 6 h (10 places, 60 % de chance chacune), à un endroit praticable. Ils sont les mêmes pour
@@ -258,7 +258,7 @@ effets, tu me feras un compte rendu » ; « séisme est validé » ; dessins val
 - Vérifié : tests du moteur (les mêmes dangers pour tous et qui passent, contournement, ralentissement, dégâts à l'arrivée et
   message radio) ; dans le jeu local, dangers en K, fiche, triangle et zone de fumées animée en K42.
 
-**D616 · 06/12/2026 · Carte Planète : retour aux tailles de repères d'avant** (Jonathan : « reviens à la taille qu'on avait avant car
+**D616 · 06/12/2026 · Carte Planète : retour aux tailles de repères d'avant** (Preda : « reviens à la taille qu'on avait avant car
 les réglages que je t'ai fait faire ne sont pas bons, gère les tailles toi-même ») :
 - Les tailles de D614 (Métropole et Capitale plus grandes que la base, colons à la taille d'un Superviseur, flottes plus petites)
   sont abandonnées. On revient aux tailles de la maquette v4 (D702, déjà codées en D612), en px pour K / K4 / K42 : flotte 30 / 44 / 52 ;
@@ -267,17 +267,17 @@ les réglages que je t'ai fait faire ne sont pas bons, gère les tailles toi-mê
 - Les tailles reviennent à la conversation Code : elle les retouche au besoin, en les notant ici.
 - Le reste de D614 (couleur de l'Essaim par planète, ligues au Commandement 25) tient.
 
-**D617 · 06/12/2026 · Carte Planète : la flotte en « F1 », jamais plus grosse que ta base** (Jonathan : « le buggy et toute autre flotte
+**D617 · 06/12/2026 · Carte Planète : la flotte en « F1 », jamais plus grosse que ta base** (Preda : « le buggy et toute autre flotte
 ne doivent pas être plus gros que la base du joueur, et plutôt que mettre une illustration, la mention F1 pour flotte 1 serait plus adaptée ») :
 - Sur la carte, une flotte est un rond cyan marqué « F1 », « F2 »… (son numéro), sans photo ni dessin du véhicule.
 - Sa taille passe de 30 / 44 / 52 à 26 / 34 / 40 px en K / K4 / K42 : toujours plus petite que ta base (30 / 40 / 48).
 - La colonne de gauche garde ses vignettes de flottes (non demandé).
 
-**D618 · 06/12/2026 · Carte Planète : ta base s'appelle « Base »** (Jonathan : « mets seulement Base comme nom sur la carte pour ma
+**D618 · 06/12/2026 · Carte Planète : ta base s'appelle « Base »** (Preda : « mets seulement Base comme nom sur la carte pour ma
 base plutôt que Avant-poste de Leonessa ») : le repère de ta base et sa fiche sur la carte disent « Base ». Le nom complet reste
 ailleurs (page de la base, visiophone).
 
-**D619 · 06/12/2026 · Pages bâtiment : la mise en page de la maquette v4, lue de gauche à droite** (Jonathan : « fais les
+**D619 · 06/12/2026 · Pages bâtiment : la mise en page de la maquette v4, lue de gauche à droite** (Preda : « fais les
 mêmes mises en page que la maquette pour les pages des bâtiments de la base ; la lecture se fait de gauche à droite, au pire de haut
 en bas ») :
 - Comparées une à une aux planches v4 (1920 × 1080) : Fonderie, Centrale, Foreuse, Raffinerie, Façonneuse, Chantier, Fusionneur,
@@ -290,7 +290,7 @@ en bas ») :
 - Laissé tel quel (non demandé) : la colonne « Chargé » de l'Atelier du Chantier (la maquette met les modules à gauche, le jeu les
   garde en dessous) ; le bandeau « Prochaine action conseillée » et la ligne d'état de l'Entrepôt.
 
-**D620 · 06/12/2026 · Pages bâtiment : les colonnes restent sur une ligne, même sur un écran plus étroit** (Jonathan : « en
+**D620 · 06/12/2026 · Pages bâtiment : les colonnes restent sur une ligne, même sur un écran plus étroit** (Preda : « en
 1920 × 1080 les colonnes sont verticales alors que j'aimerais qu'elles soient horizontales ; essaie de gagner un peu de place pour tout
 faire tenir sur une ligne, c'est plus facile à comprendre pour le joueur ») :
 - La cause : les circuits (entrée → machine → sortie) passaient l'un sous l'autre dès que leur cadre faisait moins de 900 px. Avec le
@@ -301,7 +301,7 @@ faire tenir sur une ligne, c'est plus facile à comprendre pour le joueur ») :
 - Vérifié dans le jeu local en 1536 × 864 avec le Canal Radio ouvert : Fonderie, Raffinerie, Centre d'exploitation, Recycleur, Quai,
   Commandement, Fusionneur, Centrale. Au-dessus de 900 px, rien ne change.
 
-**D621 · 06/12/2026 · Barre des bâtiments : les symboles seuls sur un petit écran** (Jonathan : « en petite résolution d'écran,
+**D621 · 06/12/2026 · Barre des bâtiments : les symboles seuls sur un petit écran** (Preda : « en petite résolution d'écran,
 qu'on ne voie que les icônes de la barre de navigation des bâtiments, et qu'elles aient toutes la même largeur, ça ferait plus beau ;
 sans le texte dessous ») :
 - Quand la barre fait moins de 1 300 px de large (ex. écran 1280 × 800, ou 1536 px avec le Canal Radio ouvert), le nom sous chaque
@@ -314,7 +314,7 @@ adaptations de la maquette ») : entre 620 et 900 px, les trois cartes « Aujour
 côte à côte, mais chaque ligne met le libellé au-dessus et le chiffre dessous, à droite : plus de mots coupés un par un
 (« Énergie / de / la / base »). Au-dessus de 900 px, la ligne reste comme la maquette (libellé à gauche, chiffre à droite).
 
-**D623 · 06/12/2026 · Barre des bâtiments : elle reste en haut quand la page défile** (Jonathan : « que cette barre d'icônes
+**D623 · 06/12/2026 · Barre des bâtiments : elle reste en haut quand la page défile** (Preda : « que cette barre d'icônes
 puisse descendre quand je défile vers le bas, afin de changer rapidement de page sans devoir remonter ; mets un effet de noir dégradé
 à partir d'en dessous de la barre aussi ») :
 - Sur les pages bâtiment, la barre des bâtiments reste collée en haut de la page quand on défile : un clic suffit pour changer de
@@ -341,7 +341,7 @@ jauges | les chiffres clés (Énergie, CPU, Robots au travail, Entrepôt, Minera
 cours ». Chaque partie a son cadre. Sous 700 px de large, les cadres passent l'un sous l'autre. Le titre de la page ne change pas.
 
 **D626 · 06/12/2026 · Pas de vente directe ; la Chambre de Commerce à la Capitale ; l'Entrepôt en cartes ; le Quai à sélection**
-(Jonathan : « la chambre du commerce sera à la Capitale. Tu peux enlever les informations au-dessus et en dessous des flèches. On ne
+(Preda : « la chambre du commerce sera à la Capitale. Tu peux enlever les informations au-dessus et en dessous des flèches. On ne
 peut pas vendre directement à Sellr, il faut soit passer commande à la Métropole, soit charger son minerai ou ce qu'on veut vendre
 dans la soute d'une flotte et aller à la Métropole vendre. Fais les modifs dans l'Entrepôt, et présente ça en items, pas en tableau.
 Dans le Quai, des boutons dépassent de leur cadre ; ajoute des filtres et un système pour sélectionner ce qu'on veut transférer. Il
@@ -358,7 +358,7 @@ faut que le véhicule soit à la base pour transférer des choses dedans, et que
   restante, et « Transférer dans la soute ». Seules les flottes **à la base** sont proposées, et la place vient du niveau de la soute.
   Les boutons restent dans leur cadre.
 
-**D627 · 06/12/2026 · Les bâtiments travaillent en lignes ; deux hangars ; le bouclier dôme ; une seule taille de case** (Jonathan :
+**D627 · 06/12/2026 · Les bâtiments travaillent en lignes ; deux hangars ; le bouclier dôme ; une seule taille de case** (Preda :
 « le chantier ne crafte pas directement, le chantier permet d'installer une ligne d'un équipement, et cet équipement, par exemple une
 presse, peut crafter ; il existe différents équipements qui peuvent faire autre chose. Le fusionneur fonctionne comme la façonneuse :
 tu choisis le plan pour ta ligne, puis tu as ton entrée de matière, le plan, puis ce qui sort dans le stockage. Le recycleur a
@@ -383,7 +383,7 @@ désactivé, il consomme énormément. » et « toutes les items de stockage doi
   l'allumer dépasse ce que fournit la Centrale, la page le dit avant. Codé dans le moteur (action « bouclier », testé). PROVISOIRE
   (Q-PROD11). Visible après la prise en main.
 
-**D628 · 06/12/2026 · Le plan du Fusionneur gardé par le jeu ; la Capitale ; le fil des quartiers reste en haut** (Jonathan : « non, le
+**D628 · 06/12/2026 · Le plan du Fusionneur gardé par le jeu ; la Capitale ; le fil des quartiers reste en haut** (Preda : « non, le
 plan utilisé est gardé par le jeu », « peux-tu ajouter la Capitale », « quand je suis dans un quartier de la Métropole, que l'en-tête de
 navigation descende avec moi pour pouvoir repartir facilement en arrière ») :
 - **Fusionneur** : le plan choisi est gardé par le jeu (moteur : action « choisir_plan_fusion », état « plan_fusion », testé), plus par
@@ -397,7 +397,7 @@ navigation descende avec moi pour pouvoir repartir facilement en arrière ») :
 - **Quartiers de la Métropole** : le fil « ‹ Port-Sélène · Quartier marchand · Zone industrielle · Promenade » reste collé en haut
   quand la page défile, avec un fond noir et un dégradé dessous (comme la barre des bâtiments, D623).
 
-**D629 · 06/12/2026 · Le fil des quartiers sur toute la largeur ; la Capitale au dessin de la Métropole** (Jonathan : « il y a un
+**D629 · 06/12/2026 · Le fil des quartiers sur toute la largeur ; la Capitale au dessin de la Métropole** (Preda : « il y a un
 problème avec la barre qui reste collée en haut dans la Métropole, elle ne prend pas toute la page » ; « la Capitale doit être aussi
 jolie que la Métropole ») :
 - **Fil des quartiers** : il va d'un bord à l'autre de la page (jusqu'au visiophone), sur une seule ligne. Dans un quartier, la page ne
@@ -407,7 +407,7 @@ jolie que la Métropole ») :
   « Entrer › » ou « Bientôt » (carte grisée). Images provisoires : celles déjà dans le jeu (Métropole, Capitale, Commandement,
   Atelier, Périmètre, Spatioport), à remplacer.
 
-**D630 · 06/12/2026 · Vendre la soute d'une flotte arrêtée dans une Métropole** (essai de la vente demandé par Jonathan ; suit D626) :
+**D630 · 06/12/2026 · Vendre la soute d'une flotte arrêtée dans une Métropole** (essai de la vente demandé par Preda ; suit D626) :
 - Une flotte arrêtée dans une Métropole de Teide peut vendre sa soute à l'acheteur de cette ville (à Port-Sélène : Sellr), sans
   passer par le Quai ni attendre un cargo. Avant, seule une flotte en escale sur une autre planète pouvait vendre (D600).
 - Le prix est celui du rachat de l'acheteur, multiplié par le cours du jour de la ville ; la taxe de la ville est retirée. Le
@@ -420,7 +420,7 @@ jolie que la Métropole ») :
 - Chaque ligne de la soute montre le gain net (taxe déduite), comme le bouton.
 
 **D631 · 06/12/2026 · La Cartographie de Charly : une trouvaille fatigue, privée 5 minutes, publique ensuite, 1 heure en
-tout** (Jonathan : « elle a un rayon de détection et quand elle se déplace d'un point A à un point B, elle a des chances de faire
+tout** (Preda : « elle a un rayon de détection et quand elle se déplace d'un point A à un point B, elle a des chances de faire
 apparaître des choses ; on n'a plus qu'à envoyer une flotte rapide pour récupérer. À chaque fois qu'elle détecte un gisement sa
 fatigue augmente ; les gisements doivent être adaptés selon son niveau de développement ; un gisement qu'elle fait apparaître est
 privé, seul le joueur le voit, au bout de 5 minutes il tombe dans le domaine public, après une heure il disparaît ») ; remplace
@@ -440,13 +440,13 @@ une partie de D609 et D611 :
   qu'un véhicule aérien, mais il subit la carte (détours, eau, Essaim).
 - **Serveur** : la carte demande chaque minute les points publics des autres colons ; une récupération verrouille les deux
   bases ensemble, le premier arrivé l'emporte (« Trop tard : quelqu'un l'a déjà récupéré »).
-- **Rappel (Jonathan)** : la Fonderie, la Façonneuse et le Fusionneur sont des bâtiments de la ligue Worker (déjà le cas dans le
+- **Rappel (Preda)** : la Fonderie, la Façonneuse et le Fusionneur sont des bâtiments de la ligue Worker (déjà le cas dans le
   jeu). Le Chantier n'est pas la suite de la Façonneuse : il baisse le coût et l'attente des améliorations, mobilise les robots
   de la mine pour réparer la colonie après une attaque (équipe de maintenance), et installe des équipements de chantier qui
   fabriquent des plans précis (D572, D627 : déjà le cas dans le jeu).
 - PROVISOIRE (Q-K46) : tous les chiffres.
 
-**D632 · 06/12/2026 · Les saisons de Teide changent chaque semaine** (Jonathan : « les saisons des planètes doivent changer
+**D632 · 06/12/2026 · Les saisons de Teide changent chaque semaine** (Preda : « les saisons des planètes doivent changer
 toutes les semaines ») :
 - **Rythme** : printemps, été, automne, hiver, une semaine chacune ; la saison change le **lundi à 0 h (temps universel)**.
   Repère PROVISOIRE (Q-K47) : la semaine du 30 novembre 2026 est l'été, celle du 7 décembre l'automne.
@@ -460,7 +460,7 @@ toutes les semaines ») :
 - **Interface** : la barre de la carte affiche la saison et le temps avant la suivante (« Été · automne dans 7:22:36 ») ; le
   Canal Radio annonce chaque changement (NNN). Les autres planètes, visitées depuis l'Espace, restent en été pour l'instant.
 
-**D633 · 06/12/2026 · La barre rapide des flottes, des trajets de deux minutes, le rayon de Charly** (Jonathan : « en bas, à la
+**D633 · 06/12/2026 · La barre rapide des flottes, des trajets de deux minutes, le rayon de Charly** (Preda : « en bas, à la
 place de "Buggy à l'arrêt", une barre rapide de sélection pour sélectionner mes flottes et pouvoir lancer des actions comme se
 déplacer librement » ; « un joueur doit mettre en gros deux minutes pour rallier la Métropole d'où il est » ; « ajoute son
 rayon de détection, ça doit apparaître autour d'elle, pas sur elle ») :
@@ -475,10 +475,10 @@ rayon de détection, ça doit apparaître autour d'elle, pas sur elle ») :
   elle cartographie le trajet, pointillé quand elle attend à bord, compétence allumée). Ses trouvailles apparaissent **autour
   d'elle**, à une distance de 40 à 100 % de son rayon, dans une direction tirée au sort, **jamais sur elle ni sur son chemin** ;
   sur l'eau ou la roche, on essaie six directions, sinon rien n'est trouvé.
-- **Repos de Charly** (rappel de Jonathan : « si Charly n'est pas complètement épuisée, elle doit pouvoir récupérer quand
+- **Repos de Charly** (rappel de Preda : « si Charly n'est pas complètement épuisée, elle doit pouvoir récupérer quand
   même ») : c'est déjà le cas, elle reprend 25 points par heure à la base quelle que soit sa forme (D609).
 
-**D634 · 06/12/2026 · Les marées de Teide ; les saisons favorisent des catastrophes et des temps** (Jonathan : « ajoute les
+**D634 · 06/12/2026 · Les marées de Teide ; les saisons favorisent des catastrophes et des temps** (Preda : « ajoute les
 marées ; elles doivent redessiner les déplacements possibles avec les buggys, afin d'ouvrir des routes et d'en fermer d'autres ;
 elles changent aussi le comportement des hordes ; une marée dure plusieurs heures » ; « les saisons favorisent des catastrophes et
 des météos ») :
@@ -499,21 +499,21 @@ des météos ») :
   printemps, le **brouillard** ×2,5 et le **vent** ×2,5 en automne, l'**aurore** ×3 en hiver, etc. (`donnees/dangers.toml`,
   ligne `saisons` de chaque sorte).
 
-**D635 · 06/12/2026 · Les images de la base, de F1 et des cristaux sur la carte** (Jonathan : « remplace ma base cercle compris,
+**D635 · 06/12/2026 · Les images de la base, de F1 et des cristaux sur la carte** (Preda : « remplace ma base cercle compris,
 par cette image, et utilise ce spritesheet pour animer la flotte F1, et utilise l'autre image pour les ressources sur la carte » ;
 « grossis-la et mets le nom avec un contour noir et sans fond » ; « la bonne taille en K42, mais elle grossit trop en K4 et elle
 est énorme en K ») :
-- **La base** : l'image de la station de Jonathan remplace le repère rond (anneau compris). Sa largeur suit le zoom :
+- **La base** : l'image de la station de Preda remplace le repère rond (anneau compris). Sa largeur suit le zoom :
   **33 px en K, 68 px en K4, 144 px en K42**. Le nom « Base » est posé dessous, en blanc **cerné de noir, sans fond**.
-- **F1** : la flotte F1 est dessinée avec la planche d'images de Jonathan (16 directions, ombre à part) ; elle se tourne vers
+- **F1** : la flotte F1 est dessinée avec la planche d'images de Preda (16 directions, ombre à part) ; elle se tourne vers
   sa destination, plane doucement, et la flotte menée porte une ellipse cyan. Les autres flottes gardent leur repère rond.
-- **Les gisements** : un cristal de l'image de Jonathan (6 couleurs × 3 tailles) remplace leur symbole ; la taille suit le zoom,
+- **Les gisements** : un cristal de l'image de Preda (6 couleurs × 3 tailles) remplace leur symbole ; la taille suit le zoom,
   un gisement pas encore acquis est terne. Couleur par roche (PROVISOIRE, Q-K50) : blanc pour le platine, la bauxite, la
   pegmatite et l'argent ; or pour l'or et les sulfures ; rouge pour l'hématite, la chalcopyrite, la cuprite, la téidite et les
   cristaux ; noir pour le charbon, le titane, le carbone et la ferrite ; glace pour le lithium et les diamants ; vert pour
   l'uranium et les terres rares.
 
-**D636 · 06/12/2026 · Les événements publics de la planète : épaves, pluie de météorites, détresse, nid de l'Essaim** (Jonathan :
+**D636 · 06/12/2026 · Les événements publics de la planète : épaves, pluie de météorites, détresse, nid de l'Essaim** (Preda :
 « des épaves publiques de temps en temps, annoncées comme un crash ou une attaque de l'Essaim, avec les coordonnées » ; « pluie de
 météorites : du minerai raffiné éparpillé sur une grande zone » ; « un nid à détruire avant l'éclosion » ; « détresse : ramener les
 survivants à la Métropole ») :
@@ -534,7 +534,7 @@ survivants à la Métropole ») :
   - **nid de l'Essaim** (20 %, 6 h avant l'éclosion) : seule une **flotte armée** le détruit (« Détruire le nid · +200 TX ») ;
     sa biomasse se ramasse. Ce qui se passe à l'éclosion reste à décider (Q-K50).
 
-**D637 · 06/12/2026 · F1 se déplace comme un drone ; le rond de détection est vu incliné** (Jonathan : « l'image que je t'ai
+**D637 · 06/12/2026 · F1 se déplace comme un drone ; le rond de détection est vu incliné** (Preda : « l'image que je t'ai
 donnée pour représenter la flotte 1 est un sprite de drone, fais-le se comporter comme il devrait, car là il ne se déplace pas
 comme un drone » ; « le rond de détection ne doit pas être un cercle droit, il doit être légèrement incliné à 45° pour être
 plus cohérent ») :
@@ -550,7 +550,7 @@ plus cohérent ») :
 - **Le rond de détection** de Charly (D633) est dessiné **vu à 45°**, comme la station et le drone : une ellipse aplatie
   (hauteur = largeur × 0,71). Ce qu'elle repère reste dans un vrai cercle autour d'elle, jamais sur son chemin (même tout droit).
 
-**D638 · 06/12/2026 · Le camp de marché noir** (concept de Jonathan du 06/12 : « un marché noir temporaire s'installe
+**D638 · 06/12/2026 · Le camp de marché noir** (concept de Preda du 06/12 : « un marché noir temporaire s'installe
 quelque part sur la carte ; on ne le détecte qu'en passant près de lui avec un vaisseau ; on ne commerce avec lui qu'avec le
 vaisseau sur place ; le découvrir est une quête secondaire ; on y achète des équipements prohibés par le régime, on y fait de
 bonnes affaires ; on peut le signaler à la Capitale contre une récompense ; la Capitale envoie alors une flotte visible : il
@@ -577,7 +577,7 @@ faut déguerpir, sinon amende ; on peut garder le secret pour en profiter, mais 
   l'annonce les prévient (« vague imminente, prépare tes défenses »). PROVISOIRE (Q-K50).
 - Le serveur sait quels nids ont été détruits ; il applique l'éclosion à la prochaine action du colon.
 
-**D640 · 06/12/2026 · Les inspections de la Capitale ; les déchets jetés dans la nature** (Jonathan : « inspections de la
+**D640 · 06/12/2026 · Les inspections de la Capitale ; les déchets jetés dans la nature** (Preda : « inspections de la
 Capitale (contrebande, déchets jetés dans la nature = haut fait / badge) ») :
 - **Inspection** : une flotte qui arrive dans une Métropole ou à la Capitale est fouillée **35 fois sur 100** (même tirage à
   chaque calcul). Les articles **interdits** (ceux du marché noir, D638 : poste de combat, aliarium, céléanium) sont **saisis**
@@ -587,10 +587,10 @@ Capitale (contrebande, déchets jetés dans la nature = haut fait / badge) ») :
   ferraille) : la soute se libère, et le colon obtient le haut fait **Pollueur** (D641).
 - Chiffres PROVISOIRES (Q-K53).
 
-**D641 · 06/12/2026 · Les hauts faits (badges)** (Jonathan : « badges = hauts faits illustrés par des images drôles ou
+**D641 · 06/12/2026 · Les hauts faits (badges)** (Preda : « badges = hauts faits illustrés par des images drôles ou
 troll, aussi donnés par l'équipe d'animation ») :
 - Un haut fait s'obtient **une fois** ; le Canal Radio l'annonce ; le **dossier** (section Badges) les liste, du plus récent
-  au plus ancien, avec leur nom, leur texte et la date. Leurs **images viendront de Jonathan** : en attendant, nom et texte.
+  au plus ancien, avec leur nom, leur texte et la date. Leurs **images viendront de Preda** : en attendant, nom et texte.
 - Pour l'instant (PROVISOIRE, Q-K53) : Pollueur (déchets jetés dans la nature), Contrebandier malchanceux (saisie à une
   inspection), La Balance (camp dénoncé), Flibustier (achat au marché noir), Fouineur (camp découvert), Pris la main dans le
   sac (amende au camp), Ferrailleur (épave publique ramassée), Exterminateur (nid détruit), Bon Samaritain (survivants
@@ -598,14 +598,14 @@ troll, aussi donnés par l'équipe d'animation ») :
 - **L'équipe d'animation** décerne un haut fait à un colon (par le nom de sa base) avec la clé `ANIMATION_CLE` du serveur
   (adresse `POST /api/animation/haut-fait`). Sans clé configurée, l'adresse n'existe pas.
 
-**D642 · 06/12/2026 · Le Tiki Bar : des cadeaux entre colons** (Jonathan : « les compagnies petit à petit » ; BIBLE §9.2 :
+**D642 · 06/12/2026 · Le Tiki Bar : des cadeaux entre colons** (Preda : « les compagnies petit à petit » ; BIBLE §9.2 :
 « Tiki Bar : divertissement, cadeaux à un autre joueur (badge rose « fleurs », chaton, alcool, poupée maudite) ») :
 - Première compagnie ajoutée de la liste de la BIBLE : une enseigne de la **Promenade**, dans chaque Métropole, ouverte en jeu
   libre. On y choisit un **colon de la planète** puis un cadeau : **badge rose « fleurs »** (40 TX), **chaton** (120 TX),
   **alcool** (80 TX), **poupée maudite** (200 TX) — prix PROVISOIRES (Q-K54).
 - L'expéditeur paie ; le destinataire le reçoit dans son **dossier** (section Badges, « Cadeaux reçus » : combien de chaque,
   et le dernier à en avoir offert) ; le Canal Radio prévient l'un et l'autre. Pas de cadeau à soi-même.
-- Images des cadeaux à fournir par Jonathan. Compagnies suivantes de la BIBLE, une à une : LePlein (abonnement), Comptoir,
+- Images des cadeaux à fournir par Preda. Compagnies suivantes de la BIBLE, une à une : LePlein (abonnement), Comptoir,
   Centre de recyclage, Defense Steel, Open Security, CoyoTech.
 
 **D643 · 06/12/2026 · Defense Steel : les lasers du Périmètre** (conversation Code, en autonomie ; BIBLE §9.2 : « Defense Steel :
@@ -674,7 +674,7 @@ contrats de défense temporaire ») :
 - PROVISOIRE (Q-K60) : prix, chances de repérage, précision du rapport.
 
 **D649 · 06/12/2026 · Le Parlement, première version** (conversation Code, en autonomie ; BIBLE §12.3, D23, D290 ; maquette
-« Capitale · Parlement » ; Jonathan : « la politique en dernier ») :
+« Capitale · Parlement » ; Preda : « la politique en dernier ») :
 - La carte **Parlement** de la Capitale s'ouvre en jeu libre, au dessin de la maquette : à gauche la **session** (cycle de 7 jours en
   barre J1…J7, phase et compte à rebours) puis les **lois** (titre, texte, option en vigueur, options en boutons avec leur part des
   voix, quorum ✓/✗, statut) ; à droite le **Trésor public** et les citoyens actifs.
@@ -731,7 +731,7 @@ BIBLE §12.1, D23, D224 ; maquette « Capitale · Chantiers ») :
   express), car leurs effets n'existent pas encore dans le jeu ; les **lignes planétaires** (D222) ; le financement par le Trésor ; le
   badge et le classement de civisme dans l'onglet Classements. PROVISOIRE (Q-K63).
 
-**D652 · 07/12/2026 · Les événements publics à ramasser suivent l'activité des colons** (Jonathan, relecture de Q-K50 : « le spawn
+**D652 · 07/12/2026 · Les événements publics à ramasser suivent l'activité des colons** (Preda, relecture de Q-K50 : « le spawn
 d'event publics à collecter (crash, détresse etc) doivent être indexés sur l'activité entreprise sur la vue surface des joueurs de la
 planète ainsi que sur l'accomplissement des events publics en cours ») :
 - Les événements **à ramasser** (épave d'un crash, détresse, conteneurs…) ne tombent plus à heure fixe : leur nombre suit
@@ -742,23 +742,23 @@ planète ainsi que sur l'accomplissement des events publics en cours ») :
 - Remplace le tirage « toutes les 3 h » de D636 pour ces événements. Chiffres (mesure de l'activité, nombre d'apparitions) :
   PROVISOIRE (Q-K64).
 
-**D653 · 07/12/2026 · Les événements planétaires une fois par jour réel** (Jonathan : « les events planétaires comme pluie de
+**D653 · 07/12/2026 · Les événements planétaires une fois par jour réel** (Preda : « les events planétaires comme pluie de
 météores, incendie, nouveau nid etc une fois par jour réel ») :
 - Les grands événements de la planète (pluie de météorites, incendie, nouveau nid de l'Essaim…) arrivent **une fois par jour
   réel**, pour toute la planète. Remplace le tirage « toutes les 3 h » de D636 pour eux.
 
-**D654 · 07/12/2026 · Les couvées de l'Essaim sont des bases qui grandissent** (Jonathan : « les couvées (nids de zerg) sont comme
+**D654 · 07/12/2026 · Les couvées de l'Essaim sont des bases qui grandissent** (Preda : « les couvées (nids de zerg) sont comme
 des bases de joueurs, les anciennes sont très haut niveau avec de lourdes défenses et armées qui protègent, alors que les nouvelles
 sont petites et peuvent être rasées en coopérant entre joueurs ») :
 - Une **couvée** (nid de l'Essaim) vit comme une base de colon : elle **monte en niveau avec le temps**, avec ses défenses et une
   armée qui la protège. Une **jeune** couvée est petite et se rase **en coopérant** entre colons ; une **ancienne** est de très haut
   niveau, lourdement défendue.
 - Sur la carte, un **symbole qui évolue** avec l'âge : **triangle → étoile à 4 branches → étoile à 5 branches → étoile à 6
-  branches → tête de mort** pour les anciennes (idée de Jonathan, « tu vois l'idée » : à dessiner).
+  branches → tête de mort** pour les anciennes (idée de Preda, « tu vois l'idée » : à dessiner).
 - Rejoint les ruches (D606, D608) et le nid qui éclot (D639) : un nid non détruit **devient une couvée**. Paliers, durées et
   forces : PROVISOIRE (Q-K65).
 
-**D655 · 07/12/2026 · Le Buggy aura son dessin ; on crée des unités drones** (Jonathan, relecture de Q-K51 : « le buggy aura sa
+**D655 · 07/12/2026 · Le Buggy aura son dessin ; on crée des unités drones** (Preda, relecture de Q-K51 : « le buggy aura sa
 propre animation et design, le design actuel n'était qu'un test et représentait une animation et design de drone. on va créer des
 unités drones ») :
 - Le dessin et le vol de F1 (D635, D637) sont ceux d'un **drone** : ils iront aux futures **unités drones** (nouveau type de
@@ -766,7 +766,7 @@ unités drones ») :
 - Le **Buggy** recevra **son propre dessin et sa propre animation** et redeviendra un véhicule au sol (routes, eau et marées
   le gênent). Q-K51 close.
 
-**D656 · 07/12/2026 · Le camp de marché noir, deuxième version** (Jonathan, relecture de Q-K52) :
+**D656 · 07/12/2026 · Le camp de marché noir, deuxième version** (Preda, relecture de Q-K52) :
 - Le camp ne s'installe **jamais près d'une Métropole ni de la Capitale**, et autant que possible **loin des Superviseurs**.
 - **Dénoncer** rapporte aussi un **badge** (en plus de la prime).
 - Les **forces de l'ordre arrivent en 10 min**. Elles **attaquent tous les vaisseaux de colons encore dans le camp** : ces flottes
@@ -777,10 +777,10 @@ unités drones ») :
   nommer le camp).
 - Articles : l'aliarium, le céléanium et le carburant sont retenus ; les autres restent à trouver. On y ajoutera un **service très
   cher pour effacer son casier**.
-- Sur la carte, une **illustration** prise en ligne sert d'image au camp, en attendant le modèle de Jonathan.
+- Sur la carte, une **illustration** prise en ligne sert d'image au camp, en attendant le modèle de Preda.
 - Chiffres : PROVISOIRE (Q-K52).
 
-**D657 · 07/12/2026 · Le casier ; les inspections se font à la base ; la police de Teide prend en chasse** (Jonathan, relecture
+**D657 · 07/12/2026 · Le casier ; les inspections se font à la base ; la police de Teide prend en chasse** (Preda, relecture
 de Q-K53 : « les inspections pour déchets et contrebande sont sur la base du joueur pas sur ses flottes. un vaisseau qui rentre
 sur Teide depuis une autre planète peut se faire courser par la police de Teide ») :
 - Chaque colon a un **casier** : amendes, saisies et infractions y sont inscrites. Il compte pour créer une équipe (D667) ; un
@@ -792,7 +792,7 @@ sur Teide depuis une autre planète peut se faire courser par la police de Teide
   articles interdits **saisis**, **amende**, **inscription au casier**. Rejoint les Superviseurs et l'Avis de Recherche (D601).
 - Chiffres (chance de poursuite, vitesse de la police, fréquence des inspections de base) : PROVISOIRE (Q-K66).
 
-**D658 · 07/12/2026 · Les déchets : les jeter en cachette, ou payer pour les faire enlever** (Jonathan : « une mécanique de
+**D658 · 07/12/2026 · Les déchets : les jeter en cachette, ou payer pour les faire enlever** (Preda : « une mécanique de
 gameplay qui nous permette de jeter dans la nature (charger flotte, partir un peu plus loin sur la carte et vider la soute) et un
 moyen d'échapper au contrôle ») :
 - **Jeter** : charger les déchets dans une flotte, partir un peu plus loin sur la carte, **vider la soute** (D640 garde ce geste).
@@ -801,27 +801,27 @@ moyen d'échapper au contrôle ») :
   Ni déchets ni facture : **sanction** (amende, casier).
 - Il faut aussi **un moyen d'échapper au contrôle** : à trouver (Q-K67).
 
-**D659 · 07/12/2026 · Beaucoup de hauts faits, beaucoup décernés par l'équipe** (Jonathan : « il y aura de nombreux hauts faits
+**D659 · 07/12/2026 · Beaucoup de hauts faits, beaucoup décernés par l'équipe** (Preda : « il y aura de nombreux hauts faits
 (badges) et de nombreux aussi décernés par l'équipe ») : la liste de D641 n'est qu'un début ; l'équipe d'animation en décernera
 beaucoup (`ANIMATION_CLE`).
 
-**D660 · 07/12/2026 · Les cadeaux du Tiki Bar restent symboliques** (Jonathan, relecture de Q-K54 : « tout ce qui est achetable au
+**D660 · 07/12/2026 · Les cadeaux du Tiki Bar restent symboliques** (Preda, relecture de Q-K54 : « tout ce qui est achetable au
 Tiki Bar est juste symbolique d'un joueur à un autre, il faudra un cooldown ») :
 - Aucun effet de jeu. Un **délai** empêche un colon de recevoir trop souvent **le même cadeau de la même personne**. Durée :
   PROVISOIRE (Q-K54).
 
-**D661 · 07/12/2026 · Les générations ne creusent pas trop l'écart** (Jonathan, relecture de Q-K55 : « les tourelles ont une
+**D661 · 07/12/2026 · Les générations ne creusent pas trop l'écart** (Preda, relecture de Q-K55 : « les tourelles ont une
 puissance de P1 / P1,5 / P2, il ne faut pas trop creuser l'écart entre les différentes générations afin qu'un combat contre une
 génération au-dessus puisse être comblé avec une quantité plus importante de vaisseaux de génération inférieure ») :
 - La puissance monte **par demi-palier** d'une génération à la suivante (P1, P1,5, P2…) : **le nombre compense la génération**.
   Vaut pour les tourelles de Defense Steel et, par la même idée, pour les vaisseaux. Remplace les puissances 30 à 90 de D643.
   Gen IV et V : PROVISOIRE (Q-K55).
 
-**D662 · 07/12/2026 · Les véhicules au sol s'arment comme les aériens** (Jonathan : « les véhicules terrestres fonctionnent comme
+**D662 · 07/12/2026 · Les véhicules au sol s'arment comme les aériens** (Preda : « les véhicules terrestres fonctionnent comme
 ceux aériens, on peut les équiper d'armement anti-aérien ou anti-sol ou anti-infanterie ») : trois familles d'armes pour les
 véhicules au sol comme pour les vaisseaux : **anti-aérien**, **anti-sol**, **anti-infanterie** (suite de D150).
 
-**D663 · 07/12/2026 · Le carburant fait aller plus vite ; LePlein suit les cours** (Jonathan, relecture de Q-K56) :
+**D663 · 07/12/2026 · Le carburant fait aller plus vite ; LePlein suit les cours** (Preda, relecture de Q-K56) :
 - **LePlein** : ses **prix fluctuent**, avec **frais de livraison** et **taxe**.
 - **Les flottes consomment du carburant** pour un **déplacement beaucoup plus rapide** ; sans carburant, le vaisseau avance à
   **cadence normale**. La cadence normale est volontairement **un peu lente** (« un peu mou du genou ») pour donner envie d'acheter
@@ -830,25 +830,25 @@ véhicules au sol comme pour les vaisseaux : **anti-aérien**, **anti-sol**, **a
   (qui le vend à prix fixe).
 - Chiffres (vitesse normale, gain avec carburant, consommation) : PROVISOIRE (Q-K68).
 
-**D664 · 07/12/2026 · Comptoir et Centre de recyclage, deuxième version** (Jonathan, relecture de Q-K57 et Q-K58) :
+**D664 · 07/12/2026 · Comptoir et Centre de recyclage, deuxième version** (Preda, relecture de Q-K57 et Q-K58) :
 - **Comptoir** : il doit faciliter les échanges sans **handicaper le Trader** : ouvert à tous, sans prise de tête, mais avec **frais
   de livraison** et **taxe**. Ne s'y vendent **ni les humains ni la contrebande** (c'est un marché surveillé).
 - **Centre de recyclage** : c'est le service de la Métropole qui **enlève les déchets légalement** (il remet une **facture**, D658) ;
   on peut les **apporter soi-même** pour éviter les frais de livraison. On y **revend à prix cassé** les équipements de génération
   précédente dont on ne se sert plus, pour avoir l'argent **tout de suite** au lieu d'attendre un acheteur au Comptoir.
 
-**D665 · 07/12/2026 · Open Security loue une flotte de soutien** (Jonathan, relecture de Q-K59) :
+**D665 · 07/12/2026 · Open Security loue une flotte de soutien** (Preda, relecture de Q-K59) :
 - On loue une flotte **plus ou moins grande** en **soutien sur sa base** pour une durée, quand on craint une attaque de **colons
   ennemis** ou de **l'Essaim**. Elle met un **délai à arriver**, s'**ajoute à la défense** de la base et **encaisse les coups** ;
   elle peut tomber à 0 % et elle s'en va.
 - Première location : une **quête** ou un **badge**.
 
-**D666 · 07/12/2026 · Chaque compagnie a un catalogue public et un catalogue par ligue** (Jonathan, relecture de Q-K60 :
+**D666 · 07/12/2026 · Chaque compagnie a un catalogue public et un catalogue par ligue** (Preda, relecture de Q-K60 :
 « CoyoTech comme d'autres entreprises de la Métropole doit pouvoir fournir un catalogue public et un catalogue pour ligue privée ») :
 - Les compagnies de la Métropole (CoyoTech et les autres) ont un **catalogue public** et un **catalogue réservé à une ligue**.
-- Les drones de CoyoTech et le Parlement (Q-K61) restent en l'état : Jonathan ne sait pas encore où ils vont.
+- Les drones de CoyoTech et le Parlement (Q-K61) restent en l'état : Preda ne sait pas encore où ils vont.
 
-**D667 · 07/12/2026 · Le gouvernement bâtit les infrastructures ; on peut créer une équipe** (Jonathan, relecture de Q-K62 et
+**D667 · 07/12/2026 · Le gouvernement bâtit les infrastructures ; on peut créer une équipe** (Preda, relecture de Q-K62 et
 Q-K63) :
 - **Le gouvernement** sert à lancer des **infrastructures planétaires** : **relier les Métropoles aux Superviseurs** (lignes
   planétaires, D222) pour faciliter la vente et baisser les coûts ; des **infrastructures énergétiques** de la Capitale qui vendent
@@ -858,21 +858,21 @@ Q-K63) :
   chef donne des **rôles** qui ouvrent des droits d'action.
 - Chiffres et lien avec les Alliances (BIBLE §12.2) : Q-K69.
 
-**D668 · 07/12/2026 · Une équipe, c'est l'Alliance** (Jonathan, Q-K69 : « c'est l'alliance de la bible qui peut prendre un
+**D668 · 07/12/2026 · Une équipe, c'est l'Alliance** (Preda, Q-K69 : « c'est l'alliance de la bible qui peut prendre un
 superviseur sur sa planète et attaquer les planètes ennemies pour contrôler les leurs ») : l'équipe de D667 est l'**Alliance** de la
 BIBLE §12.2. Elle peut prendre un **Superviseur de sa planète** et **attaquer les planètes ennemies** pour contrôler les leurs.
 Chiffres (emplacement, membres, réputation) : PROVISOIRE (Q-K69).
 
-**D669 · 07/12/2026 · Gen IV et V des tourelles : P2,5 et P3** (Jonathan : « ok, on équilibrera par la suite au pire ») : la
+**D669 · 07/12/2026 · Gen IV et V des tourelles : P2,5 et P3** (Preda : « ok, on équilibrera par la suite au pire ») : la
 puissance des tourelles Gen I à V suit P1, P1,5, P2, P2,5, P3 (D661). PROVISOIRE.
 
-**D670 · 07/12/2026 · Échapper au contrôle des déchets** (Jonathan, Q-K67) :
+**D670 · 07/12/2026 · Échapper au contrôle des déchets** (Preda, Q-K67) :
 - **Ne pas vendre son minerai** à une compagnie de la Métropole : le contrôleur (D658) ne peut alors pas estimer ce que le colon
   a produit.
 - Acheter au **marché noir** un **reçu de déchets traités** ; il en existe **de plusieurs quantités**. Le contrôleur l'accepte
   comme une facture. Prix et quantités : PROVISOIRE (Q-K67).
 
-**D671 · 07/12/2026 · La vitesse d'une flotte : état, carburant, surcharge** (Jonathan, Q-K68 : « une flotte avec un état à
+**D671 · 07/12/2026 · La vitesse d'une flotte : état, carburant, surcharge** (Preda, Q-K68 : « une flotte avec un état à
 100 % va à une cadence, exemple 120 km/h ; elle peut prendre du carburant dans son réservoir et si le joueur a décidé de
 l'utiliser elle ira à 160 et consommera ce carburant ; quand elle n'en a plus elle tombe à 120 ; si son état baisse à cause de
 dégâts reçus ou de surcharge sa vitesse diminue jusqu'à une certaine limite ; à 100 % de dégâts la flotte rentre à 90 ») :
@@ -885,12 +885,12 @@ dégâts reçus ou de surcharge sa vitesse diminue jusqu'à une certaine limite 
 - Remplace l'idée « un peu mou du genou » de D663 : la vitesse normale n'est pas punitive, le carburant est un bonus.
   Chiffres : PROVISOIRE (Q-K68).
 
-**D672 · 07/12/2026 · La police de Teide : le frisson de temps en temps** (Jonathan, Q-K66 : « la police a un % de chance de se
+**D672 · 07/12/2026 · La police de Teide : le frisson de temps en temps** (Preda, Q-K66 : « la police a un % de chance de se
 lancer à la poursuite de ceux repérés par les Superviseurs, l'idéal est d'offrir juste le frisson de la course poursuite de temps
 en temps ») : seule une flotte **repérée par les Superviseurs** (D601, D651) peut être poursuivie, et seulement **une fois sur
 quelques-unes**. Précise D657. Chance : PROVISOIRE (Q-K66).
 
-**D673 · 07/12/2026 · L'Avis de Recherche vise les pillards d'autres planètes** (Jonathan : « les avis de recherche sont des
+**D673 · 07/12/2026 · L'Avis de Recherche vise les pillards d'autres planètes** (Preda : « les avis de recherche sont des
 primes mises sur la tête de joueurs ennemis d'autres planètes qui viennent effectuer des raids sur les bases de chez nous et
 piller du minerai ou attaquer nos infrastructures / flottes ») :
 - Un colon **d'une autre planète** qui **raide** une base de chez nous (pillage, attaque d'infrastructures ou de flottes) voit une
@@ -900,7 +900,7 @@ piller du minerai ou attaquer nos infrastructures / flottes ») :
 - **Corrige D601 et D602** : un colon repéré par les Superviseurs avec de l'exotique ne va plus à l'Avis de Recherche ; il risque
   la **police de Teide** (D672). La page de l'Avis de Recherche (D602) attend les raids entre planètes.
 
-**D674 · 07/12/2026 · Le symbole d'une couvée suit son niveau** (Jonathan, Q-K65 : « les symboles doivent être indexés sur le
+**D674 · 07/12/2026 · Le symbole d'une couvée suit son niveau** (Preda, Q-K65 : « les symboles doivent être indexés sur le
 niveau de la couvée, la cadence de développement de la couvée je ne sais pas ») : le symbole (D654) dépend du **niveau** de la
 couvée, pas de son âge en jours. La vitesse à laquelle elle monte de niveau : PROVISOIRE (Q-K65).
 
@@ -920,7 +920,7 @@ couvée, pas de son âge en jours. La vitesse à laquelle elle monte de niveau :
 - **Tourelles** : la règle 15 × (1 + génération) donne déjà **P1, P1,5, P2, P2,5, P3** de la Gen I à la Gen V : rien à changer.
 - Chiffres PROVISOIRES (Q-K52, Q-K54).
 
-**D676 · 07/12/2026 · Tout se montre en images** (Jonathan : « tu peux télécharger toute image pour illustrer les entreprises
+**D676 · 07/12/2026 · Tout se montre en images** (Preda : « tu peux télécharger toute image pour illustrer les entreprises
 et autres pour le jeu ; la liste des objets dans le Comptoir doit être avec leur illustration, il faut que ce soit toujours très
 visuel pour préserver l'immersion et la facilité de compréhension du joueur ») :
 - Le **Comptoir** choisit l'objet à vendre en **cartes illustrées** (image, nom, quantité), plus de liste déroulante ; ses annonces
@@ -1009,7 +1009,7 @@ d'une flotte restent visibles jusqu'à leur fin, marqués « ancien avis ». Le 
 - **Rasée, elle ne repousse pas** : passé le temps de repousse des ruches (3 jours), elle disparaît de la carte. Les ruches de la
   carte, elles, repoussent toujours au niveau 1. PROVISOIRE (Q-K65).
 
-**D684 · 07/12/2026 · Aliare et Celean s'ouvrent aux nouveaux colons** (codé ; Jonathan : « Oui, ouvre-les ») :
+**D684 · 07/12/2026 · Aliare et Celean s'ouvrent aux nouveaux colons** (codé ; Preda : « Oui, ouvre-les ») :
 - À l'**inscription**, le joueur choisit sa planète parmi **Teide, Aliare et Celean**, sur trois cartes illustrées (photo de la
   planète, nom, une ligne tirée de la vue Espace). Sans choix, il rejoint la **moins peuplée** (à égalité : Teide, puis Aliare,
   puis Celean). On ne change plus de planète ensuite ; « Recommencer » repart sur la même. Les colons déjà installés restent sur
@@ -1030,7 +1030,7 @@ d'une flotte restent visibles jusqu'à leur fin, marqués « ancien avis ». Le 
 - Ce que ça ouvre : des colons sur plusieurs planètes rendent possibles les **raids entre planètes** (primes de l'Avis de
   Recherche, D673) et les **Alliances** (Q-K69), pas encore codés.
 
-**D685 · 07/12/2026 · Raids entre planètes** (codé ; suite de BIBLE §11.2 ter, D35, D673 ; Jonathan : « poursuit le
+**D685 · 07/12/2026 · Raids entre planètes** (codé ; suite de BIBLE §11.2 ter, D35, D673 ; Preda : « poursuit le
 développement sans t'arrêter ») :
 - Une flotte **armée en escale** dans une Métropole d'une autre planète peut **raider une colonie** de cette planète : sur la vue
   Surface de la planète visitée, les bases de ses colons s'affichent ; leur fiche donne l'abri éventuel, la prime et le bouton
@@ -1055,12 +1055,12 @@ développement sans t'arrêter ») :
   délai 2 h, protection 3 jours, sécurisée 8 h, primes) ; le seuil de pillage ; le retour instantané à l'escale ; pas encore
   d'interception des pillards (§11.2 quater) ni de grade Major ; les raids ne visent que les colonies d'une **autre** planète.
 
-**D686 · 07/12/2026 · Pillage gradué, replay dans le rapport, décors des planètes** (codé ; réponses de Jonathan à Q-K71 et
+**D686 · 07/12/2026 · Pillage gradué, replay dans le rapport, décors des planètes** (codé ; réponses de Preda à Q-K71 et
 à la capture du rapport) :
 - **Le rapport de combat s'ouvre sur le replay** (« il faut remplacer la toute première scène de combat par celle qu'on voit quand on
   clique sur rejouer ») : la scène salve par salve est retirée ; le replay est intégré en haut du rapport (sans ✕ ni « Rapport
   détaillé », on y est déjà), « Voir en plein écran » l'ouvre en grand. Le détail chiffré reste en dessous.
-- **Pillage gradué** (Jonathan : « à partir d'un état de dégâts à 75 % on récupère 5 à 10 % de ce qu'on est en mesure de porter, et à
+- **Pillage gradué** (Preda : « à partir d'un état de dégâts à 75 % on récupère 5 à 10 % de ce qu'on est en mesure de porter, et à
   100 % de dégâts entre 80 et 100 % ») : au seuil de pillage (base à 25 % d'état), le pillard remplit 5 à 10 % de sa place en soute ;
   base à 0 %, 80 à 100 %. Entre les deux, les bornes suivent l'état de la base en ligne droite, avec un tirage dans la fourchette
   (déterministe, rejoué à l'identique). La place compte toujours l'état de la flotte, et le plafond de 25 % du minerai stocké par
@@ -1068,13 +1068,13 @@ développement sans t'arrêter ») :
 - **Décor de la planète** : un raid ou une défense sur Aliare ou Celean se joue sur le relief de cette planète, plus sur la plaine
   de Teide. Les terrains sont tirés de la grille de la carte et du fond v3 par `outils/decor-replay.mjs` (emplacement de base le
   plus plat, mini-carte et globe), puis intégrés au replay par `outils/replay-combat.mjs`.
-- **Planète contre planète** (Jonathan : « de base on va faire planète contre planète », porte ouverte au combat sur une même planète
+- **Planète contre planète** (Preda : « de base on va faire planète contre planète », porte ouverte au combat sur une même planète
   selon le nombre de joueurs) : la règle de D685 reste.
-- **Protection** : Jonathan veut protéger les colonies **jusqu'à un certain grade**, les grades venant avec le développement et
+- **Protection** : Preda veut protéger les colonies **jusqu'à un certain grade**, les grades venant avec le développement et
   l'histoire. Les grades n'existent pas encore dans le jeu : la protection de 3 jours et la prise en main restent en attendant
   (Q-K71).
 
-**D687 · 07/12/2026 · À l'abri des raids jusqu'au grade Major** (codé ; Jonathan, à « quel grade met fin à l'abri ? » :
+**D687 · 07/12/2026 · À l'abri des raids jusqu'au grade Major** (codé ; Preda, à « quel grade met fin à l'abri ? » :
 « Major ») :
 - Un colon est **à l'abri des raids tant qu'il n'est pas Major**, et il faut **être Major pour raider** une colonie d'une autre
   planète (BIBLE §4.2) : le même seuil dans les deux sens, personne ne raide en restant intouchable. La protection de 3 jours
@@ -1083,11 +1083,11 @@ développement sans t'arrêter ») :
   **1 500 points de classement** (le développement de la base ; environ tous les bâtiments au niveau 3). Le Dossier montre le
   grade ; la fiche d'une colonie dit « Protégée tant que son colon n'est pas Major » ; un Recrue qui visite une autre planète
   lit ce qu'il lui faut pour raider, à la place du bouton.
-- PROVISOIRE (Q-K71) : comment on gagne les grades (Jonathan n'a pas encore dit : chapitres, niveau, les deux ?), les
+- PROVISOIRE (Q-K71) : comment on gagne les grades (Preda n'a pas encore dit : chapitres, niveau, les deux ?), les
   1 500 points (`points_major` de `[combat.raid]`), les grades entre Recrue et Major, et Capitaine.
 
 **D688 · 07/12/2026 · Intercepter les pillards en route** (codé ; suite de BIBLE §11.2 quater, D40, D43, D673, D685 ;
-Jonathan : « poursuit le développement sans t'arrêter ») :
+Preda : « poursuit le développement sans t'arrêter ») :
 - Un raid en route est **vu par tous les colons de la planète visée** (les radars des Superviseurs le suivent) : sur la carte de
   la planète, le pillard est un losange rouge sur sa route en pointillés, de la Métropole où il était en escale jusqu'à la
   colonie visée. Sa fiche dit qui il vise (« Ta base » si c'est toi), quand il arrive, combien de véhicules, la prime sur sa tête,
@@ -1108,7 +1108,7 @@ Jonathan : « poursuit le développement sans t'arrêter ») :
   d'interception pendant le saut entre planètes (déjà D599) ni d'embuscade sur un point vide (D52).
 
 **D689 · 07/12/2026 · Couvrir la base d'un voisin** (codé ; suite de D60, BIBLE §11.3, D685 ; maquette principale
-`Planete.dc.html`, ordre « Couvrir » ; Jonathan : « poursuit le développement sans t'arrêter ») :
+`Planete.dc.html`, ordre « Couvrir » ; Preda : « poursuit le développement sans t'arrêter ») :
 - Sur la carte de sa planète, la fiche de la base d'un autre colon propose **« Couvrir avec F… »** pour chaque flotte armée.
   La flotte part chez lui (« F1 part couvrir … Sur place, elle défendra sa base en cas d'attaque », texte de la maquette) ;
   arrivée, elle est **« En couverture · {base} »** (barre des flottes, page de la flotte, fiche de la base). Un autre ordre
@@ -1126,7 +1126,7 @@ Jonathan : « poursuit le développement sans t'arrêter ») :
   sur place ni de relève (§11.3) ; pas de limite au nombre de flottes en couverture chez un même colon.
 
 **D690 · 07/12/2026 · Les avantages du Raider comptent** (codé ; suite de D593, D685 ; maquette principale `Ligues.dc.html` ;
-Jonathan : « poursuit le développement sans t'arrêter ») :
+Preda : « poursuit le développement sans t'arrêter ») :
 - Avec les raids, les deux premiers avantages du Raider de la maquette sont appliqués et marqués « actif » à la Chambre de
   Commerce : **Soute de pillage +15 %** (le butin d'un raid, jamais plus que la place libre en soute) et **Délai entre deux
   raids −20 %** (le délai de 2 h par colonie, D35, passe à 1 h 36).
@@ -1136,7 +1136,7 @@ Jonathan : « poursuit le développement sans t'arrêter ») :
 - PROVISOIRE (Q-K29) : les deux chiffres de la maquette, tels quels.
 
 **D691 · 07/12/2026 · L'embuscade** (codé ; suite de D52, D688, BIBLE §11.2 quater ; maquette principale `Planete.dc.html`,
-« EMBUSCADE », « EN EMBUSCADE » ; Jonathan : « poursuit le développement, on fera la loi plus tard ») :
+« EMBUSCADE », « EN EMBUSCADE » ; Preda : « poursuit le développement, on fera la loi plus tard ») :
 - Sur un point libre de sa planète (« Se déplacer » puis un clic sur la carte), une flotte armée a **« Embuscade avec F… »** : elle
   s'y rend en posture d'attaque (texte de la maquette : « Aucune cible fixe ici… engage la première flotte hostile qui passe à
   portée ») ; arrivée, elle est **« En embuscade »** (barre des flottes, page de la flotte, fiche du point).
@@ -1152,7 +1152,7 @@ Jonathan : « poursuit le développement sans t'arrêter ») :
   déjà ce qui va se passer.
 
 **D692 · 07/12/2026 · Le radar de bord : le pillard se sait pris en chasse** (codé ; suite de D43, D688, D691 ; maquette
-principale `Ligues.dc.html`, cadeau Support « Radar · Module » ; Jonathan, à « je code le module Radar avec des chiffres
+principale `Ligues.dc.html`, cadeau Support « Radar · Module » ; Preda, à « je code le module Radar avec des chiffres
 provisoires ? » : « Oui, code-le ») :
 - Un nouvel équipement de véhicule, le **Radar de bord** (`veh_radar`) : il se monte comme le poste de combat, depuis la soute
   d'une flotte arrêtée. Il ne prend pas de CPU, 1,5 MW, 60 kg, et ne range rien.
@@ -1168,7 +1168,7 @@ provisoires ? » : « Oui, code-le ») :
   flottes en vol, ni une portée : la maquette dit « portée 3 ») ; on ne peut toujours pas fuir (D43 : rentrer avant la rencontre
   attend les ordres en vol pendant un raid) ; l'alerte par un Superviseur de sa planète (D43) attend les radars de la Capitale.
 
-**D693 · 07/12/2026 · Le demi-tour du pillard** (codé ; suite de D43, D692 ; Jonathan : « poursuit le développement ») :
+**D693 · 07/12/2026 · Le demi-tour du pillard** (codé ; suite de D43, D692 ; Preda : « poursuit le développement ») :
 - Sur la route de son raid, le pillard peut **faire demi-tour** (page de la flotte, panneau Saut ; fiche de la colonie visée
   sur la carte de surface) : sa flotte rentre à sa Métropole d'escale **au même pas**, le retour prend le temps déjà roulé. Pas
   de raid, pas de combat à la colonie ; un seul demi-tour, et plus une fois arrivé.
@@ -1186,7 +1186,7 @@ provisoires ? » : « Oui, code-le ») :
 - PROVISOIRE (Q-K74) : le retour au même pas et en ligne droite ; un demi-tour ne compte pas comme un raid (pas de délai, pas de
   prime) ; on ne fait demi-tour que pendant un raid (pas encore pendant une livraison ou une mission).
 
-**D694 · 07/12/2026 · Les bâtiments corrompus par l'Essaim** (codé ; suite de D607 ; Jonathan, réponses du 07/12 dans
+**D694 · 07/12/2026 · Les bâtiments corrompus par l'Essaim** (codé ; suite de D607 ; Preda, réponses du 07/12 dans
 BRIEF-OUTIL-CARTES : « aucun bâtiment n'est détruit : pris par le zerg, il tombe à 0 %, devient corrompu et inopérant. On peut
 le reprendre ») :
 - Une vague de l'Essaim **qui atteint la base** (pas repoussée par les tourelles) **prend un bâtiment** : il tombe à 0 %,
@@ -1199,7 +1199,7 @@ le reprendre ») :
 - PROVISOIRE (Q-K75) : un bâtiment par vague ; le Commandement, la Centrale et l'Entrepôt ne sont jamais pris (la base reste
   jouable) ; la reprise est immédiate et coûte 150 TX par niveau (`donnees/flottes.toml`, `[combat.defense]`).
 
-**D695 · 07/12/2026 · Le véhicule pris par la marée, et le remorquage** (codé ; suite de D633, D634 ; Jonathan, réponses du
+**D695 · 07/12/2026 · Le véhicule pris par la marée, et le remorquage** (codé ; suite de D633, D634 ; Preda, réponses du
 07/12 dans BRIEF-OUTIL-CARTES : « véhicule bloqué par la marée montante … il peut être attaqué ; remorquage payant à la
 Métropole ») :
 - **Une flotte au sol arrêtée sur un gué** quand la mer change, et que l'eau recouvre, est **prise par la marée** : elle ne
@@ -1218,7 +1218,7 @@ Métropole ») :
   sables mouvants pour l'instant.
 
 **D696 · 07/12/2026 · La voie lente : l'équipe de maintenance purge les bâtiments pris** (codé ; suite de D694, D531 ;
-principe de Jonathan « une voie facile, une voie exigeante », confort contre marge) :
+principe de Preda « une voie facile, une voie exigeante », confort contre marge) :
 - Un bâtiment pris par l'Essaim se reprend de deux façons : **tout de suite contre des TX** (D694), ou **sans frais** par
   l'équipe de maintenance du Chantier. Une fois l'ordre « Réparer la base » donné, elle purge d'abord les bâtiments pris, un à
   un (leur état remonte de 0 à 100 %, puis ils repartent), et répare ensuite les dégâts généraux de la base.
@@ -1228,7 +1228,7 @@ principe de Jonathan « une voie facile, une voie exigeante », confort contre m
   estimé compte la purge ; le bandeau du bâtiment pris rappelle les deux voies.
 - PROVISOIRE (Q-K75) : la purge va au même pas que la réparation (2 % par heure et par robot).
 
-**D697 · 07/12/2026 · Les réseaux de la Capitale, et ses bâtiments en vue Composant** (codé ; Jonathan, 07/12 : « développer
+**D697 · 07/12/2026 · Les réseaux de la Capitale, et ses bâtiments en vue Composant** (codé ; Preda, 07/12 : « développer
 la Capitale, vois ses bâtiments dans une vue composant, et permettre au joueur dans sa centrale de se connecter au réseau de la
 Capitale s'il a souscrit un abo à la Capitale pour l'élec, le gaz, l'eau etc. » ; principe confort contre marge) :
 - **Chaque service ouvert de la Capitale se montre comme un bâtiment de la base** (dessin de D577) : bannière fondue derrière le

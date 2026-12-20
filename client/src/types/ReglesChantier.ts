@@ -6,6 +6,6 @@ import type { RecetteFaconneuse } from "./RecetteFaconneuse";
  */
 export type ReglesChantier = { places_base: number, places_tous_les: number, 
 /**
- * D978 (Jonathan, N2 : « pour le Chantier un Outil Packageur ») : le module qui permet d'emballer des colis.
+ * D978 (Preda, N2 : « pour le Chantier un Outil Packageur ») : le module qui permet d'emballer des colis.
  */
 packageur: string, base_par_h: number, par_niveau: number, recette: Array<RecetteFaconneuse>, };

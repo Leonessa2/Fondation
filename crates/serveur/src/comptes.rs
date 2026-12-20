@@ -89,7 +89,7 @@ pub struct DemandeNouveauMotDePasse {
 pub struct Moi {
     pub pseudo: String,
     pub email: String,
-    /// Le compte de Jonathan (`COMPTES_ADMIN`, hors production) : il voit les outils de suivi réservés (camp de marché
+    /// Le compte de Preda (`COMPTES_ADMIN`, hors production) : il voit les outils de suivi réservés (camp de marché
     /// noir, couvées).
     pub admin: bool,
 }

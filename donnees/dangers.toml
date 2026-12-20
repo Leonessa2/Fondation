@@ -2,7 +2,7 @@
 # Ils naissent et s'éteignent tout seuls, les mêmes pour tous les colons d'une planète : chaque période,
 # quelques places sont tirées au sort ; chacune peut recevoir un danger (sorte au poids, endroit praticable).
 # Un trajet est calculé au départ avec les dangers présents à ce moment-là.
-# PROVISOIRE (Q-K40) : tous les chiffres et tous les effets (Jonathan : « je te laisse décider des effets »).
+# PROVISOIRE (Q-K40) : tous les chiffres et tous les effets (Preda : « je te laisse décider des effets »).
 # Pas de danger pendant la prise en main.
 
 [regles]
@@ -26,7 +26,7 @@ feux = 20
 feu = "incendie"
 pluie = "pluie"
 
-# Les brasiers (D827 ; Jonathan, 07/12 : « des feux naissent près des Superviseurs, avancent et les abîment ») :
+# Les brasiers (D827 ; Preda, 07/12 : « des feux naissent près des Superviseurs, avancent et les abîment ») :
 # `nombre` brasiers par tempête, chacun près d'un Superviseur différent, allumés pendant le premier tiers. Ils
 # naissent à depart_u (32 km) et avancent de pas_u toutes les pas_s ; à atteint_u du Superviseur, ils lui
 # ôtent degats_pct_h points d'état par heure jusqu'à la pluie ou jusqu'à ce qu'on les éteigne. PROVISOIRE (Q-K90).
@@ -49,7 +49,7 @@ rayon_u = 20.0
 portee_u = 60.0
 mouillee_s = 18000
 
-# Les vers des sables (D820 ; Jonathan, 07/12 : « le ver poursuit les unités au sol et les met à 0 % s'il les
+# Les vers des sables (D820 ; Preda, 07/12 : « le ver poursuit les unités au sol et les met à 0 % s'il les
 # attrape ; il avance discrètement, on ne le repère qu'avec des vibrations en vue K42 ; quand il sort, il a une
 # grosse zone et se dirige vers les flottes terrestres ; inspiré de Dune ») : la sorte « vers » les fait naître,
 # sous terre. Ils errent jusqu'à errance_u de leur place (un tour en errance_s). Une flotte au sol qui roule à
@@ -67,7 +67,7 @@ prise_u = 20.0
 rayon_surgi_u = 90.0
 # D828 : un ver qui surgit prévient les bases à cette distance (vibrations au Canal Radio).
 alerte_u = 900.0
-# D1131 (Jonathan, 16/12, Q-K95 : « prévenir des vers avant qu'ils surgissent : un teaser, des vibrations au sol ») : la
+# D1131 (Preda, 16/12, Q-K95 : « prévenir des vers avant qu'ils surgissent : un teaser, des vibrations au sol ») : la
 # flotte qu'un ver va chasser sent le sol vibrer teaser_s secondes avant qu'il surgisse. PROVISOIRE (Q-K213).
 teaser_s = 90
 
@@ -78,7 +78,7 @@ teaser_s = 90
 # - degats_sol_pct / degats_air_pct : l'état perdu par chaque véhicule qui le traverse ;
 # - cache : ce qui est dedans n'est pas visible sur la carte (sauf ta base, tes flottes, la horde) ;
 # - tirs_pct : la précision perdue par tous les tirs d'un combat qui se joue dedans (BIBLE §11.2 : « un orage
-#   réduit l'efficacité des tirs (on peut attendre qu'il passe) », D810) ; D1140 (Jonathan, 16/12, Q-K85 : « oui,
+#   réduit l'efficacité des tirs (on peut attendre qu'il passe) », D810) ; D1140 (Preda, 16/12, Q-K85 : « oui,
 #   d'autres dangers météo ») : aussi le brouillard, les fumées, le nuage magnétique, la neige, la pluie et le vent
 #   (PROVISOIRE, Q-K221 : ces chiffres) ; dans plusieurs dangers à la fois, celui qui gêne le plus compte ;
 # - deterre_s : après son passage, pendant deterre_s secondes, la terre qu'il a balayée laisse voir un trésor à

@@ -6,19 +6,19 @@
 # Le dépôt d'un bastion : munitions et carburant en kg, pièces (plaques) à l'unité.
 munitions_kg = 4000.0
 carburant_kg = 2000.0
-# D1121 : 20 000 plaques au dépôt (400 avant) : les colons y apportent de quoi réparer. D1156 (Jonathan, 17/12, Q-K244 :
+# D1121 : 20 000 plaques au dépôt (400 avant) : les colons y apportent de quoi réparer. D1156 (Preda, 17/12, Q-K244 :
 # « je choisis B ») : la plaque pèse 32 kg (2 lingots, D1148) ; toutes les quantités de plaques du front sont divisées par
 # 16 (le même fer qu'avant) : 1 250 au dépôt.
 plaques = 1250.0
 
-# D862 (Jonathan, 09/12 : « les bastions consomment énormément de ressources que la Capitale produit et fournit ») :
+# D862 (Preda, 09/12 : « les bastions consomment énormément de ressources que la Capitale produit et fournit ») :
 # ce qu'il consomme par heure (D1114 : les munitions, plus à l'heure mais à chaque combat ; munitions_kg_h est ce que la
 # Capitale peut lui en envoyer par heure au plus). D864 : la Capitale n'apporte plus rien d'elle-même au dépôt : ses
 # usines fabriquent les munitions et le carburant, qu'elle envoie par lots de Superviseur en Superviseur ([logistique]
 # plus bas) ; un Superviseur en panne sur la route les bloque, et le bastion puise dans son dépôt.
 munitions_kg_h = 400.0
 carburant_kg_h = 200.0
-# D1121 (Jonathan, 16/12, Q-K203 : « les premiers bastions doivent tomber au bout de deux semaines sans aide de joueurs ;
+# D1121 (Preda, 16/12, Q-K203 : « les premiers bastions doivent tomber au bout de deux semaines sans aide de joueurs ;
 # il faut l'aide d'une dizaine de joueurs par bastion pour réellement avoir un petit impact, un seul joueur ne doit pas
 # pouvoir changer le cours du déclin ») : la Capitale envoie plaques_capitale_h plaques par heure ; il en pose
 # plaques_par_pct par point d'état réparé. Les plaques des colons comptent une à une : chacun ne fait qu'un peu.
@@ -37,28 +37,28 @@ depart_pct = 60.0
 tourelles_par_lot = 2.0
 
 # D862 : « une couvée doit être légèrement plus forte qu'un bastion ; c'est avec l'assistance des joueurs qu'il peut
-# rivaliser, voire l'emporter ». D1113 (Jonathan, 15/12 : « enlève tous les calculs fixes du jeu, les combats doivent se
+# rivaliser, voire l'emporter ». D1113 (Preda, 15/12 : « enlève tous les calculs fixes du jeu, les combats doivent se
 # faire avec des flottes ; les bastions doivent progressivement perdre ou pas leur état à cause de combats incessants
 # par les couvées ») : un bastion ne perd plus d'état à l'heure (avant : la pression de la couvée, 2,75 %/h, et 3 %/h à
 # sec) et n'use plus les couvées (avant : 0,02 de leur santé par heure) ; seules les hordes (des vrais combats, plus bas)
 # et les flottes l'abîment. Ravitaillé au-dessus de seuil_pct, il se répare de tenue_pct_h en posant ses plaques ; rempli
 # par les colons au-dessus de renfort_pct, de renfort_pct_h de plus, mais il puise renfort_conso_pct de plus dans son
 # dépôt, que la Capitale ne fournit pas. À sec (munitions ou carburant à 0), sa garnison ne tire plus. PROVISOIRE (Q-K203).
-# D1114 (Jonathan, 15/12 : « les Prédaciens sont des unités terranes qui fonctionnent sur le même principe qu'un châssis
+# D1114 (Preda, 15/12 : « les Prédaciens sont des unités terranes qui fonctionnent sur le même principe qu'un châssis
 # de véhicule… le système actuel est donc à revoir ») : les Prédaciens de sa Caserne se battent avec lui en escouades de
 # dix (le châssis « predaciens » de flottes.toml) : une par dizaine (escouades : sans Caserne connue). « Les munitions
 # sont consommées à chaque combat ; après un combat, la Capitale ravitaille » : chaque tourelle de sa garnison tire
 # munitions_tourelle_kg par combat (il n'en consomme plus à l'heure) ; la Capitale lui envoie ce qui manque à son
 # dépôt, munitions_kg_h au plus. PROVISOIRE (Q-K204).
-# D1121 (Jonathan, 16/12, Q-K75 : « 6 h à 9 h sans aucune attaque pour retrouver 100 % ») : il se répare au plus de
+# D1121 (Preda, 16/12, Q-K75 : « 6 h à 9 h sans aucune attaque pour retrouver 100 % ») : il se répare au plus de
 # tenue_pct_h (100 % en 7 h 30) tant qu'il a des plaques ; plus de renfort tout ou rien des colons (renfort_pct, D862).
 seuil_pct = 25.0
-# D1167 (Jonathan, 17/12 : « sans intervention de robot ouvrier, une infrastructure doit être remise sur pied à 100 %
+# D1167 (Preda, 17/12 : « sans intervention de robot ouvrier, une infrastructure doit être remise sur pied à 100 %
 # en à peu près 24 h ») : tenue_pct_h est sa réparation seule, sans plaques (100 % en 24 h, avant 7 h 30 avec des
 # plaques) ; le Générateur de sa région l'accélère toujours. Ses robots ouvriers font le reste ([chantier]).
 tenue_pct_h = 4.1667
 escouades = 10.0
-# D1115 (Jonathan, 16/12 : « les Châssis-Units meurent lorsque leur état tombe à 0 % ») : les escouades de la Caserne
+# D1115 (Preda, 16/12 : « les Châssis-Units meurent lorsque leur état tombe à 0 % ») : les escouades de la Caserne
 # mortes au combat manquent aux suivants. D1159 (lot T5) : plus de reformation gratuite ; ses escouades viennent de la
 # Caserne de la Capitale, par ses trains ; la Caserne du bastion (chantier bastion_caserne) est son casernement (combien
 # d'escouades il loge).
@@ -93,22 +93,22 @@ mission_pct = 75.0
 # D862 : « on peut envoyer depuis les Superviseurs, mais on paie un coût d'acheminement » : TX par tonne et par
 # 1000 u de route jusqu'au bastion. D864 : le dépôt part de Superviseur en Superviseur comme les lots de la Capitale.
 acheminement_tx_par_t_ku = 30.0
-# D1134 (Jonathan, 16/12, Q-K158 : « les joueurs peuvent envoyer des ressources directement aux bastions par
+# D1134 (Preda, 16/12, Q-K158 : « les joueurs peuvent envoyer des ressources directement aux bastions par
 # l'intermédiaire de la logistique et des Superviseurs ; leur course est subventionnée par la Capitale ») : le Trésor de
 # la planète rembourse subvention_pct % de l'acheminement avec la prime (dans la limite de sa caisse).
-# D1173 (Jonathan, 17/12, Q-K215 : « rien à payer, en précisant que c'est la Capitale qui subventionne ») : le colon ne
+# D1173 (Preda, 17/12, Q-K215 : « rien à payer, en précisant que c'est la Capitale qui subventionne ») : le colon ne
 # paie que (100 − subvention_pct) % de l'acheminement au dépôt, donc rien ; la Capitale paie le reste au Trésor (après
 # la prime, dans la limite de sa caisse).
 subvention_pct = 100.0
-# D1198 (Jonathan, 18/12 : « comme si un joueur était en charge de ces bâtiments… avec un fonctionnement automatique si
+# D1198 (Preda, 18/12 : « comme si un joueur était en charge de ces bâtiments… avec un fonctionnement automatique si
 # personne ne s'en charge ») : un compte admin (ou un ordre du Gouvernement) prend un bastion en charge ; ce qui arrive
 # de la Capitale reste alors dans son Dépôt et il l'installe lui-même. Sans geste depuis gestion_abandon_h, le bastion
 # repasse en automatique (tout s'installe à l'arrivée). PROVISOIRE (Q-K299).
 gestion_abandon_h = 48.0
-# D1303 (Jonathan, 19/12, Q-K302 : « Contenus des villes ») : les escouades de Prédaciens de la Caserne d'une Métropole et
+# D1303 (Preda, 19/12, Q-K302 : « Contenus des villes ») : les escouades de Prédaciens de la Caserne d'une Métropole et
 # de la Capitale, qui la défendent quand une flotte la sabote ; son gérant peut les ranger au Dépôt. PROVISOIRE (Q-K304).
 escouades_villes = { metropole = 2, capitale = 4 }
-# D1305 (Jonathan, 19/12 : « une escouade morte est morte, on en crée une nouvelle et on doit l'envoyer sur le lieu qu'on
+# D1305 (Preda, 19/12 : « une escouade morte est morte, on en crée une nouvelle et on doit l'envoyer sur le lieu qu'on
 # veut ») : une escouade morte manque à la Caserne de sa ville jusqu'à ce qu'une nouvelle, formée par la Caserne de la
 # Capitale, y arrive par train et convoi.
 # D1305 (« mets une capacité aux Dépôt et Cuve ») : ce que tiennent le Dépôt (objets) et la Cuve (liquides) d'une
@@ -117,13 +117,13 @@ escouades_villes = { metropole = 2, capitale = 4 }
 depot_ville_kg = 200000.0
 cuve_ville_kg = 100000.0
 
-# D890 (Jonathan, 10/12) : la garnison d'un bastion. L'Enceinte fonctionne comme le Périmètre d'une base : des
+# D890 (Preda, 10/12) : la garnison d'un bastion. L'Enceinte fonctionne comme le Périmètre d'une base : des
 # emplacements de tourelles et un stockage de munitions (le dépôt). « Le commandement tu mets 50 opérateurs », « un
 # bâtiment caserne et à l'intérieur 100 Prédaciens ». PROVISOIRE : ces nombres ne jouent pas encore dans le combat ;
 # le nombre d'emplacements et les tourelles posées sont un choix de Claude.
 # D891 : les opérateurs (Commandement) et les Prédaciens (Caserne) sont l'effet de leurs chantiers (chantiers.toml),
 # comme la capacité du Dépôt et de l'Enceinte ; chaque niveau de l'Enceinte ajoute emplacements_par_niveau.
-# D1167 (Jonathan, 17/12 : « les infrastructures, Superviseurs, bastions, Métropoles, Capitale ont un bâtiment
+# D1167 (Preda, 17/12 : « les infrastructures, Superviseurs, bastions, Métropoles, Capitale ont un bâtiment
 # Chantier qui leur permet de mettre des robots ouvriers dans une ligne pour s'occuper des réparations » ; « l'État
 # les produit grâce au Constructeur et les donne » ; « oui, les robots en consomment [des plaques] ») : chaque
 # structure d'État a un Chantier ; chacun de ses robots répare robot_pct_h points par heure (comme à la colonie, un
@@ -148,7 +148,7 @@ tourelles = [
   "tourelle_normale_air_2", "tourelle_normale_air_2", "tourelle_percante_air_2", "tourelle_percante_air_2",
 ]
 
-# D864 (Jonathan, 09/12) : « elle envoie son stock par l'intermédiaire des Superviseurs, qui véhiculent entre eux la
+# D864 (Preda, 09/12) : « elle envoie son stock par l'intermédiaire des Superviseurs, qui véhiculent entre eux la
 # marchandise. Capitale -> Métropole -> Superviseur A -> Superviseur B -> Bastion. » Un Superviseur qui reçoit un
 # lot l'envoie au Superviseur le plus proche (parmi ceux plus près du bastion), à moins d'être assez près pour livrer
 # lui-même. « Relayer un paquet prend 1 minute, le livrer lui-même 2 minutes. » Chaque nœud traite un lot à la fois.
@@ -180,7 +180,7 @@ chargement_s = 60
 # d'État à detection_base_u (unités, 1 u = 100 m) ; un véhicule, à son detection_u (flottes.toml). PROVISOIRE (Q-K259).
 detection_base_u = 60.0
 
-# D847 (Jonathan, 08/12) : « plusieurs essaims par planète, et colonisation seule bad end dans laquelle le joueur ne peut
+# D847 (Preda, 08/12) : « plusieurs essaims par planète, et colonisation seule bad end dans laquelle le joueur ne peut
 # plus jouer et a perdu ». Chaque planète a son Essaim ; deux couvées d'Essaims différents proches se combattent. Les
 # structures d'État ne sont jamais détruites : l'Essaim les prend (hors service) quand le bastion qui les garde (le plus
 # proche) est infecté, ou de proche en proche depuis une structure prise ; elles se reprennent quand la menace cesse.
@@ -224,7 +224,7 @@ couleur = "#b8ccff"
 planete = "celean"
 reine = "Reine de Celean"
 
-# D896 (Jonathan, 11/12) : « il faudrait que les unités soient produites par les bâtiments zerg, puis à partir d'un
+# D896 (Preda, 11/12) : « il faudrait que les unités soient produites par les bâtiments zerg, puis à partir d'un
 # certain seuil qu'elles attaquent ; on les verrait sur la carte se déplacer vers leur cible ; les attaques peuvent être
 # aériennes, avec que des flottes aériennes, ou des flottes terrestres. Les bastions actifs ne doivent être que ceux à
 # proximité du nid principal ; ils captent / attirent les attaques dans leur rayon. Les couvées isolées attaquent les
@@ -247,14 +247,14 @@ part_aerienne_pct = 33.0
 ratio_defense = 1.0
 degats_geres_pct = 5.0
 force_min = 1.5
-# D1113 (Jonathan, 15/12 : « les bastions doivent progressivement perdre ou pas leur état à cause de combats incessants
+# D1113 (Preda, 15/12 : « les bastions doivent progressivement perdre ou pas leur état à cause de combats incessants
 # par les couvées qui envoient des flottes sur eux régulièrement ») : contre un bastion, une horde est un vrai combat
 # (le bastion à son niveau, ses tourelles qui ont leurs munitions, les escouades de Prédaciens de sa Caserne, D1114) ;
 # elle lui ôte au plus degats_bastion_pct points. Une horde lancée contre un bastion a echelle_bastion fois les unités
-# de l'Essaimoir (un bastion est bien plus solide qu'une colonie). D1114 (Jonathan : « il faut que la perte des bastions
+# de l'Essaimoir (un bastion est bien plus solide qu'une colonie). D1114 (Preda : « il faut que la perte des bastions
 # soit très lente ») : 3 (6 en D1113). D1115 : 2,5, les escouades de la Caserne mourant au combat. PROVISOIRE (Q-K203,
 # Q-K204, Q-K205).
-# D1121 (Jonathan, 16/12, Q-K96 : pas de valeur fixe) : plus de plafond par combat ; une horde contre un bastion a
+# D1121 (Preda, 16/12, Q-K96 : pas de valeur fixe) : plus de plafond par combat ; une horde contre un bastion a
 # 7 fois les unités de l'Essaimoir : sans aide, le premier bastion tombe vers le 14e jour (banc_du_declin).
 # D1320 : echelle_bastion fois (38 depuis), et ces unités sont produites par la couvée (production_bastion_x, [couvee])
 # et prises sur son stock.
@@ -270,23 +270,23 @@ cadence_bastion = 2.0
 cadence_front = 1.5
 superviseur_pct = 5.0
 degats_superviseur_pct = 15.0
-# D991 (Jonathan, 14/12 : « Superviseur = Ver de Nydus », renommé Ver de l'Essaim) : dès le niveau 3, une couvée fait
+# D991 (Preda, 14/12 : « Superviseur = Ver de Nydus », renommé Ver de l'Essaim) : dès le niveau 3, une couvée fait
 # sortir ses hordes au sol par un ver, sur un point de base (un emplacement, libre ou pris) à moins de 40 km d'elle, le
 # plus proche de sa cible, jamais à moins de 3 km de celle-ci. Les hordes volantes partent toujours de la couvée.
 # PROVISOIRE (Q-K189).
-# D994 (Jonathan, 14/12 : « attaquable et destructible ; les couvées ne peuvent en créer qu'à un certain niveau, le temps
+# D994 (Preda, 14/12 : « attaquable et destructible ; les couvées ne peuvent en créer qu'à un certain niveau, le temps
 # d'en faire mûrir un nouveau est très long (1 par semaine) ; ils ne l'utilisent que dans des cas rares » ; « jamais
 # seul » ; « niveau 4 ») : ver_auto = false, aucune couvée ne s'en sert d'elle-même.
 ver_niveau = 4
 ver_auto = false
 ver_rayon_u = 400.0
 ver_ecart_u = 30.0
-# D1300 (Jonathan, 18/12 : « le rayon de la horde doit dépendre de sa composition ») : la place au sol (u²) d'une unité
+# D1300 (Preda, 18/12 : « le rayon de la horde doit dépendre de sa composition ») : la place au sol (u²) d'une unité
 # de chaque classe ; la horde couvre un disque de leur somme, jamais moins de rayon_min_u. PROVISOIRE (Q-K301).
 rayon_min_u = 15.0
 emprise_u2 = { kamikaze = 10.0, masse = 15.0, assaut = 25.0, artilleur = 25.0, tank = 80.0, ruche = 200.0 }
 
-# D902 (Jonathan, 11/12) : les bâtiments d'une couvée. « Un bâtiment comme l'Excavation = Couveuse ; à la place des
+# D902 (Preda, 11/12) : les bâtiments d'une couvée. « Un bâtiment comme l'Excavation = Couveuse ; à la place des
 # robots mineurs ce sont des reines fourmis, et selon le type de reine (reine de Teide, d'Aliare…) cela produit des
 # larves de zerg de Teide, d'Aliare… Il y a aussi un système de génération sur les reines : plus elles sont âgées, plus
 # elles produisent. » « Le Spatioport c'est ??? : il détermine le nombre de flottes (hordes) qu'elle peut avoir en même
@@ -299,9 +299,9 @@ emprise_u2 = { kamikaze = 10.0, masse = 15.0, assaut = 25.0, artilleur = 25.0, t
 reines_base = 1
 reines_par_niveau = 1
 generation_s = 172800
-# D903 (Jonathan : « pour le bien du développement, contente-toi de Gen. 2 max ») : génération II au plus.
+# D903 (Preda : « pour le bien du développement, contente-toi de Gen. 2 max ») : génération II au plus.
 larves_h = [0.139, 0.2]
-# D903 (Jonathan, 11/12) : « un Extracteur qui produit de la biomasse ; un Bassin génétique qui consomme des larves et de
+# D903 (Preda, 11/12) : « un Extracteur qui produit de la biomasse ; un Bassin génétique qui consomme des larves et de
 # la biomasse ». Une unité = une larve + 2 de biomasse. Au niveau 1, les reines décident (le Bassin et la biomasse
 # suivent) ; au niveau 5, la biomasse aussi compte.
 biomasse_base_h = 0.4
@@ -320,11 +320,11 @@ aiguillons_base = 1
 aiguillons_par_niveau = 1
 sporuleurs_base = 0
 sporuleurs_par_niveau = 1
-# D939 (Jonathan, Q-K132 : « une couvée inactive se développe très lentement, pour être prête si une de ses sœurs
-# tombe ») : inactive, sa Couveuse pond au dixième de son rythme (avant : en pause). D1120 (Jonathan, 16/12, Q-K150 :
+# D939 (Preda, Q-K132 : « une couvée inactive se développe très lentement, pour être prête si une de ses sœurs
+# tombe ») : inactive, sa Couveuse pond au dixième de son rythme (avant : en pause). D1120 (Preda, 16/12, Q-K150 :
 # « plus lent ») : au vingtième.
 rythme_inactive = 0.05
-# D1320 (lot L1, ETUDE-ECONOMIES-CAMPS § 4.2 ; Jonathan, 17/12 : « sans possibilité de faire spawn illimité ») : la
+# D1320 (lot L1, ETUDE-ECONOMIES-CAMPS § 4.2 ; Preda, 17/12 : « sans possibilité de faire spawn illimité ») : la
 # couvée tient un stock (larves de la Couveuse, biomasse de l'Extracteur, unités prêtes du Bassin génétique) ; une
 # horde part avec des unités prises sur ce stock, ses survivantes y rentrent. production_x multiplie toute sa
 # production ; attirée par un bastion, elle produit production_bastion_x fois plus (à la place de l'ancien ×38 qui
@@ -361,7 +361,7 @@ essaimage_hordes = 1.0
 essaimage_seuil_hordes = 2.0
 essaimage_biomasse = 10.0
 
-# D1109 (Jonathan, 15/12) : les tourelles vivantes sont sur le système des tourelles terranes : Aiguillon (contre le
+# D1109 (Preda, 15/12) : les tourelles vivantes sont sur le système des tourelles terranes : Aiguillon (contre le
 # sol) et Sporuleur (contre l'air) d'une famille (son type d'attaque) et d'une génération ; tirs de [tourelles]
 # (flottes.toml), puissance des couvées, armure Fortifiée comme tous les bâtiments, sans munitions. Avant : 15 points, Perçante
 # pour l'Aiguillon, Normale pour le Sporuleur, armure moyenne. Chaque couvée a son mélange de familles (la k-ième

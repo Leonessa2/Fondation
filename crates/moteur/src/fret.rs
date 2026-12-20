@@ -1,4 +1,4 @@
-//! Le train de la ligue Logistic et la bourse de fret (D945, Jonathan, 11/12).
+//! Le train de la ligue Logistic et la bourse de fret (D945, Preda, 11/12).
 //!
 //! « Les Superviseurs agissent comme des gares, et le véhicule des Logistic comme un train. » « Ils peuvent livrer de
 //! Métropole à Superviseur à bastion, mais pas jusqu'à la base du joueur : la marchandise sera déposée dans le
@@ -53,7 +53,7 @@ pub struct ReglesTrain {
     pub capitale_munitions_kg: f64,
     /// Les lignes ne vont pas en ligne droite : la distance à vol d'oiseau, multipliée.
     pub detour: f64,
-    /// D1152 (Jonathan, 17/12, Q-K236 : « le train des Logistic en consomme ») : le carburant qu'il brûle par km de
+    /// D1152 (Preda, 17/12, Q-K236 : « le train des Logistic en consomme ») : le carburant qu'il brûle par km de
     /// ligne (à vide comme chargé), pris à l'Entrepôt (la Cuve) du Logistic au départ de chaque course.
     #[serde(default)]
     pub carburant_kg_km: f64,
@@ -85,7 +85,7 @@ pub struct ReglesColis {
     pub tailles: Vec<TaillePaquet>,
 }
 
-/// D1132 (Jonathan, Q-K161 : « 3 tailles de paquets selon la capacité ») : une taille de paquet.
+/// D1132 (Preda, Q-K161 : « 3 tailles de paquets selon la capacité ») : une taille de paquet.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(deny_unknown_fields)]
@@ -309,7 +309,7 @@ pub fn colis_retient(d: &Donnees, flotte: &crate::flottes::Flotte, but: Point) -
     })
 }
 
-/// D959 (D955, Jonathan, 14/12 : « une flotte attaquable » plutôt qu'un cargo) : la flotte `numero`, à la base, charge
+/// D959 (D955, Preda, 14/12 : « une flotte attaquable » plutôt qu'un cargo) : la flotte `numero`, à la base, charge
 /// le colis et part le porter à la gare la plus proche ; la course est payée d'avance. Tant qu'elle le porte, elle ne
 /// va nulle part ailleurs. Rend la gare et l'heure prévue de son arrivée. Rien ne change si un refus tombe.
 #[allow(clippy::too_many_arguments)]
@@ -542,7 +542,7 @@ pub fn est_metropole(gare: &str) -> bool {
     gare.starts_with("metropole:")
 }
 
-/// D1172 (Jonathan, 17/12, Q-K238) : le carburant d'une course, tronçon par tronçon : le plein à chaque Métropole où il
+/// D1172 (Preda, 17/12, Q-K238) : le carburant d'une course, tronçon par tronçon : le plein à chaque Métropole où il
 /// s'arrête (la gare où il attend, celle du départ, celle de l'arrivée). Rend ce qui reste à bord à l'arrivée et ce
 /// qu'il a acheté en route ; aucun : il n'a pas assez à bord pour un tronçon.
 pub fn plein_course(d: &Donnees, train: &Train, de: &str, vers: &str) -> Option<(f64, f64)> {
@@ -1660,7 +1660,7 @@ mod tests {
         );
     }
 
-    /// D1172 (Jonathan, 17/12, Q-K238 : « le train a un réservoir, qu'il remplit en passant à une Métropole ») : il brûle
+    /// D1172 (Preda, 17/12, Q-K238 : « le train a un réservoir, qu'il remplit en passant à une Métropole ») : il brûle
     /// le carburant de son réservoir ; il fait le plein à chaque Métropole où il s'arrête, au prix de la Métropole ; sans
     /// assez à bord pour un tronçon, il ne part pas.
     #[test]

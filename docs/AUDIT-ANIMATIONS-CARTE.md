@@ -1,7 +1,7 @@
 # Audit autocritique des animations de la carte Planète
 
 06/12/2026. Ce document passe en revue les animations que j'ai faites pour la maquette v4 PC : les planches « Dangers de la carte » et
-« Dangers de la carte · suite », décisions D703 à D713. Il est rédigé par la conversation qui les a produites, à la demande de Jonathan.
+« Dangers de la carte · suite », décisions D703 à D713. Il est rédigé par la conversation qui les a produites, à la demande de Preda.
 
 **Méthode.**
 - Chaque planche a été figée à trois instants (0,4 s, 1,6 s et 3,1 s), puis j'ai comparé les vignettes.
@@ -100,7 +100,7 @@
 
 ## Suite donnée (06/12/2026, décision D714)
 
-Jonathan a dit « oui, corrige » pour les points 1 à 5. Publié en version 1796553288-c23e.
+Preda a dit « oui, corrige » pour les points 1 à 5. Publié en version 1796553288-c23e.
 
 1. **Cyclone** : un grand œil vide, où l'on voit la mer sous un voile, entouré d'un mur blanc ; des bandes plus fines et plus serrées. Il
    ne ressemble plus à la tempête.
@@ -115,7 +115,7 @@ Le point 6 (coût dans le jeu, échelle de durées commune) relève du code et n
 
 ## Validation (06/12/2026, décision D721)
 
-Jonathan a validé toutes les animations, sauf le séisme. Celui-ci est refait : plus de secousse ni de cailloux qui sautent. Des ondes douces
+Preda a validé toutes les animations, sauf le séisme. Celui-ci est refait : plus de secousse ni de cailloux qui sautent. Des ondes douces
 se répandent depuis l'épicentre autour d'une faille qui s'ouvre une fois puis reste immobile. Le point 6 reste à décider.
 
-Puis (06/12/2026, décision D722) : Jonathan a validé toutes les animations, séisme compris.
+Puis (06/12/2026, décision D722) : Preda a validé toutes les animations, séisme compris.

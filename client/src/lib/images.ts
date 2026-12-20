@@ -71,9 +71,9 @@ import dessinPorte from '../images/nef_porte_vaisseaux.webp';
 import dessinCargo from '../images/nef_cargo.webp';
 import dessinRavitailleur from '../images/nef_ravitailleur.webp';
 import dessinLogistique from '../images/nef_logistique.webp';
-// La tête de la horde sauvage, fournie par Jonathan (D720).
+// La tête de la horde sauvage, fournie par Preda (D720).
 import hordeTete from '../images/horde_tete.webp';
-// Fournies par Jonathan (D635) : la station de sa base, la planche de vol de la flotte F1 (16 directions,
+// Fournies par Preda (D635) : la station de sa base, la planche de vol de la flotte F1 (16 directions,
 // la ligne du bas est l'ombre) et les cristaux des ressources (6 sortes × 3 tailles).
 import station from '../images/carte/base_station.png';
 import f1Vol from '../images/carte/f1_vol.png';
@@ -190,7 +190,7 @@ export const BANNIERES: Partial<Record<IdBatiment, string>> = {
 export const PHOTOS_PIECES: Record<Piece, string> = { pompe, chaudiere, turbine };
 
 /** Image provisoire d'un objet (tuiles de l'inventaire), d'après le début de son identifiant.
- * Sans image : son dessin au trait. Jonathan remplacera ces images par les siennes (D526). */
+ * Sans image : son dessin au trait. Preda remplacera ces images par les siennes (D526). */
 const PHOTOS_OBJETS: Record<string, string> = {
   // L'équipage (D609) : ses portraits.
   graham: avatarGraham,

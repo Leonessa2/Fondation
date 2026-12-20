@@ -201,7 +201,7 @@
 {/snippet}
 
 <section class="fret" aria-label={t.titre}>
-  <!-- D965 : plus de titre « Fret · gares des Superviseurs » au Quai (demande de Jonathan) ; les blocs restent. -->
+  <!-- D965 : plus de titre « Fret · gares des Superviseurs » au Quai (demande de Preda) ; les blocs restent. -->
 
   {#if logistic}
     <div class="bloc train">
@@ -420,7 +420,7 @@
     </div>
   {/if}
 
-  <!-- D1196 (Jonathan, 18/12 : « je ne veux pas voir Courses ni Tes colis dans le bâtiment Quai ») : retirés du Quai. -->
+  <!-- D1196 (Preda, 18/12 : « je ne veux pas voir Courses ni Tes colis dans le bâtiment Quai ») : retirés du Quai. -->
 
 </section>
 

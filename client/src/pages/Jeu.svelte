@@ -272,7 +272,7 @@
   const pageBatiment = $derived(lieu.vue === 'composant' || (lieu.vue === 'capitale' && lieu.service === 'composants'));
   // D566 : la colonne du visiophone se replie sur le bord droit, une fois la prise en main finie (c'est elle qui la guide).
   // Elle se rouvre d'elle-même quand quelque chose doit s'y afficher : une fiche, une offre, une annonce, un appel.
-  // D1152 (Jonathan : « le visiophone doit venir par-dessus les éléments de la page, sinon les petites résolutions n'ont pas
+  // D1152 (Preda : « le visiophone doit venir par-dessus les éléments de la page, sinon les petites résolutions n'ont pas
   // une expérience de jeu qualitative ») : sur toutes les pages, la colonne passe par-dessus la page. Une fois la prise en
   // main finie, la page ne lui garde que la bande de l'onglet repliée (66 px) : ouvrir ou fermer le visiophone, ou y
   // ouvrir une fiche, ne déplace plus rien. Pendant la prise en main, il reste ouvert et la page lui garde sa place.
@@ -298,7 +298,7 @@
     for (const c of nouveaux) conseilsVus.add(c.id);
     if (nouveaux.length > 0) untrack(() => replierColonne(false));
   });
-  // D1191 (Jonathan, 18/12 : « les boutons qu'on ne peut pas encore cliquer pendant le tuto doivent être grisés, afin de
+  // D1191 (Preda, 18/12 : « les boutons qu'on ne peut pas encore cliquer pendant le tuto doivent être grisés, afin de
   // ne pas perdre le joueur ») : tant que l'IA n'a pas fini de parler, le jeu refuse les actions (D538) ; leurs boutons
   // sont grisés et ne se cliquent pas. Ceux de la parole de l'IA (suite, relire, passer) restent actifs.
   const attendIa = $derived(jeu.vue !== null && jeu.vue.etat.tutoriel < TUTO.LIBRE && visio.file.length > 1 && attente() === null);
@@ -384,7 +384,7 @@
         {:else if lieu.vue === 'superviseur'}
           <Superviseur {vue} numero={lieu.numero} />
         {:else if (lieu.vue === 'couvee' || lieu.vue === 'marchenoir' || (lieu.vue === 'reseau' && lieu.sorte === 'couvees')) && !moi.admin}
-          <!-- Le camp de marché noir et les couvées : des outils de suivi réservés au compte de Jonathan. -->
+          <!-- Le camp de marché noir et les couvées : des outils de suivi réservés au compte de Preda. -->
           <p class="note">{t.reserve_admin}</p>
         {:else if lieu.vue === 'couvee'}
           <Couvee {vue} ruche={lieu.numero} />
@@ -414,7 +414,7 @@
         >
           {#if colonneCachee}
             <!-- Repliée, la bande qui dépasse rouvre la colonne d'un clic. -->
-            <!-- D915 (Jonathan : « quand j'ouvre et je ferme le visiophone, ça me déforme la page ») : repliée, la colonne ne
+            <!-- D915 (Preda : « quand j'ouvre et je ferme le visiophone, ça me déforme la page ») : repliée, la colonne ne
                  laisse plus dépasser des bouts de texte coupés ; un onglet « Visiophone » sur le bord droit la rouvre. -->
             <button class="rouvrir" onclick={() => replierColonne(false)} title={t.colonne.deplier} aria-label={t.colonne.deplier}>
               <span class="fl" aria-hidden="true">‹</span>

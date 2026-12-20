@@ -1,10 +1,10 @@
 <script lang="ts">
-  // Le chargement au Quai (D545, D619, D626). D1196 (Jonathan, 18/12 : « je dois d'abord sélectionner le véhicule que je
+  // Le chargement au Quai (D545, D619, D626). D1196 (Preda, 18/12 : « je dois d'abord sélectionner le véhicule que je
   // souhaite transférer, puis je charge ou décharge dans son stockage ») : 1. on choisit le véhicule posé à la base ;
   // 2. son stockage s'ouvre : à gauche la base, à droite le véhicule, chacun en deux catégories, l'Entrepôt (les objets
   // physiques) et la Cuve (les liquides : eau, carburant). Un clic coche ce qu'on charge ; chaque ligne à bord se décharge
   // à la quantité voulue (un liquide de la Cuve du véhicule à celle de la base). La soute reste celle de sa flotte.
-  // D1197 (Jonathan, 18/12) : trois niveaux, un dossier par flotte, puis ses véhicules, puis le stockage du véhicule. La
+  // D1197 (Preda, 18/12) : trois niveaux, un dossier par flotte, puis ses véhicules, puis le stockage du véhicule. La
   // soute se surcharge (jusqu'à une limite) : la flotte ne bouge plus tant qu'on ne l'a pas allégée.
   // Pendant la prise en main, on n'y voit que les pièces du véhicule à remonter.
   import { agir, enStock, jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';

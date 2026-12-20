@@ -1,4 +1,4 @@
-//! Les hordes de l'Essaim en marche (D896, demande de Jonathan du 11/12) : chaque couvée produit ses unités (sa
+//! Les hordes de l'Essaim en marche (D896, demande de Preda du 11/12) : chaque couvée produit ses unités (sa
 //! Couveuse, D892) ; quand elle en a assez, une horde part, aérienne (seulement ses unités volantes, tout droit) ou
 //! terrestre (ses unités au sol, par les chemins de la carte du moment : saison, marée, barrages, D893). Toute la
 //! planète la voit marcher vers sa cible sur la carte.
@@ -10,7 +10,7 @@
 //!   avec une horde à leur mesure (la plus grande que leur défense tient, `ratio_defense`). Un colon
 //!   dans le rayon d'un bastion actif est protégé : le bastion attire la horde.
 //!
-//! - D938 (Jonathan, Q-K130 : « priorité aux bastions, puis aux joueurs, et très rarement aux Superviseurs ») : une
+//! - D938 (Preda, Q-K130 : « priorité aux bastions, puis aux joueurs, et très rarement aux Superviseurs ») : une
 //!   couvée qui viserait une base frappe parfois (`superviseur_pct`) le Superviseur le plus proche à sa portée ; une
 //!   couvée attirée par un bastion pond ses hordes `cadence_bastion` fois plus vite (« une pression forte et
 //!   intense : ils doivent être en difficulté et décliner lentement, sur plusieurs jours, pour mobiliser les joueurs »).
@@ -69,7 +69,7 @@ pub struct ReglesHordes {
     /// point de base (un emplacement) à moins de `ver_rayon_u` d'elle, le plus proche de sa cible ; jamais à moins de
     /// `ver_ecart_u` de la cible.
     pub ver_niveau: usize,
-    /// D994 (Jonathan : « jamais seul ») : faux, aucune couvée ne s'en sert d'elle-même ; seuls l'équipe d'animation
+    /// D994 (Preda : « jamais seul ») : faux, aucune couvée ne s'en sert d'elle-même ; seuls l'équipe d'animation
     /// ou un joueur Essaim (à venir) le feront.
     pub ver_auto: bool,
     pub ver_rayon_u: f64,
@@ -82,7 +82,7 @@ pub struct ReglesHordes {
     pub emprise_u2: std::collections::BTreeMap<crate::armes::ClasseEssaim, f64>,
 }
 
-/// D1300 (Jonathan, 18/12 : « le rayon de la horde doit dépendre de sa composition ») : le rayon (u) du disque que
+/// D1300 (Preda, 18/12 : « le rayon de la horde doit dépendre de sa composition ») : le rayon (u) du disque que
 /// couvre une horde : la place au sol de toutes ses unités (selon leur classe), jamais moins que le minimum.
 pub fn rayon_u(d: &Donnees, unites: &[(String, usize)]) -> f64 {
     let r = &d.front.hordes;
@@ -106,7 +106,7 @@ pub fn rayon_u(d: &Donnees, unites: &[(String, usize)]) -> f64 {
     (surface / std::f64::consts::PI).sqrt().max(r.rayon_min_u)
 }
 
-/// D991 (Jonathan, 14/12 : « Superviseur = Ver de Nydus : permet au zerg de faire sortir sur un des points de base un
+/// D991 (Preda, 14/12 : « Superviseur = Ver de Nydus : permet au zerg de faire sortir sur un des points de base un
 /// ver dans le rayon de sa couvée ; le ver permet de faire sortir les hordes de la couvée depuis l'emplacement du
 /// ver ») : où sort le Ver d'une couvée de ce niveau, en `lieu`, pour une horde au sol vers `cible`. Rien si la couvée
 /// est trop jeune, ou si aucun point de base à sa portée n'est plus près de la cible qu'elle, sur une terre d'où la
@@ -289,7 +289,7 @@ fn a_la_capacite(d: &Donnees, niveau: usize, aerienne: Option<bool>) -> Vec<(Str
         .collect()
 }
 
-/// D940 (Jonathan, Q-K129 : « elle n'envoie que les aériennes ; les terrestres restent en stock jusqu'à ce qu'un
+/// D940 (Preda, Q-K129 : « elle n'envoie que les aériennes ; les terrestres restent en stock jusqu'à ce qu'un
 /// chemin existe ») : sans chemin au sol vers sa cible, la couvée n'envoie que les unités volantes de sa horde
 /// complète (le mélange de ses deux sortes) ; renvoie ces unités et la part de la horde qui reste en stock (ses
 /// unités au sol, de 0 à 1). Aucune unité si elle n'en a pas qui volent.

@@ -1,4 +1,4 @@
-//! Les stations des ligues (D981 ; Jonathan, 14/12, N4 et N5).
+//! Les stations des ligues (D981 ; Preda, 14/12, N4 et N5).
 //!
 //! Une station est un véhicule de ligue qui prend une flotte à elle seule (« chacune monopolise une flotte, qui ne
 //! contient rien d'autre »). Elle avance très lentement sur la vue Surface, ne saute jamais vers une autre planète et

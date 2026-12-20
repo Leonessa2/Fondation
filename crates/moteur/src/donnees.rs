@@ -495,8 +495,6 @@ pub struct ReglesForeuse {
     /// changer de nouveau.
     #[ts(type = "number")]
     pub delai_source_s: i64,
-    /// Le robot d'entretien de la prise en main (« génération 0 »).
-    pub entretien: FicheRobx,
     pub robx: Vec<FicheRobx>,
     /// D988 : les profondeurs du sous-sol et des gisements, et leurs plafonds.
     pub profondeur: crate::recherches::ReglesProfondeur,
@@ -538,10 +536,10 @@ impl ReglesForeuse {
         ((self.cases_base + niveau / self.cases_tous_les) * self.robots_par_case) as usize
     }
 
-    /// La fiche d'un robot : 0 = robot d'entretien, 1 à 5 = ROBX de cette génération.
+    /// La fiche d'un ROBX de cette génération (D1323 : plus de robot d'entretien, la génération 0).
     pub fn robx(&self, generation: u8) -> Option<&FicheRobx> {
         if generation == 0 {
-            return Some(&self.entretien);
+            return None;
         }
         self.robx.get(generation as usize - 1)
     }
@@ -740,7 +738,7 @@ pub struct ReglesFonderie {
     pub minerai_par_lingot: f64,
     pub dechets_par_lingot: f64,
     pub dechets: String,
-    /// D1153 (Jonathan : « la Fonderie peut disposer de plusieurs lignes, une tous les 10 niveaux ») : une ligne de plus
+    /// D1153 (Preda : « la Fonderie peut disposer de plusieurs lignes, une tous les 10 niveaux ») : une ligne de plus
     /// tous les `lignes_tous_les` niveaux ; chacune fond `base_kg_h` au niveau du bâtiment.
     pub lignes_tous_les: u32,
     #[serde(rename = "recette")]
@@ -793,7 +791,7 @@ pub struct ReglesAssembleuse {
     pub plans: ReglesPlans,
 }
 
-/// D1176 (Jonathan, 17/12, Q-K226) : le Constructeur fait les moules de la Fonderie, comme un atelier.
+/// D1176 (Preda, 17/12, Q-K226) : le Constructeur fait les moules de la Fonderie, comme un atelier.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(deny_unknown_fields)]
@@ -867,7 +865,7 @@ pub struct ReglesRecycleur {
 pub struct ReglesChantier {
     pub places_base: u32,
     pub places_tous_les: u32,
-    /// D978 (Jonathan, N2 : « pour le Chantier un Outil Packageur ») : le module qui permet d'emballer des colis.
+    /// D978 (Preda, N2 : « pour le Chantier un Outil Packageur ») : le module qui permet d'emballer des colis.
     pub packageur: String,
     pub base_par_h: f64,
     pub par_niveau: f64,
@@ -919,7 +917,7 @@ pub struct FicheObjet {
     /// Vrai : la quantité est en kg. Faux : en unités entières de `poids_kg`.
     pub vrac: bool,
     pub poids_kg: f64,
-    /// D976 (Jonathan, Q7 du 14/12) : un liquide (eau, carburant) se range dans la Cuve de l'Entrepôt et dans le
+    /// D976 (Preda, Q7 du 14/12) : un liquide (eau, carburant) se range dans la Cuve de l'Entrepôt et dans le
     /// Réservoir des flottes, pas avec le reste.
     #[serde(default)]
     pub liquide: bool,
@@ -1271,7 +1269,7 @@ pub struct ReglesCombat {
     /// Les couvées ont 1 à `niveaux` niveaux (D654) ; elles en prennent un tous les `palier_s`. D1193 : c'est le niveau
     /// de leur horde (et de leurs symboles) ; leurs bâtiments, eux, montent jusqu'à `niveau_batiment_max`.
     pub niveaux: usize,
-    /// D1193 (Jonathan, 18/12 : « les bâtiments zerg sont sur le même modèle que ceux des Terrans, ils peuvent être montés
+    /// D1193 (Preda, 18/12 : « les bâtiments zerg sont sur le même modèle que ceux des Terrans, ils peuvent être montés
     /// en continu, il n'y a pas de niveau 5/5 ») : le plus haut niveau d'un bâtiment de couvée (comme un bâtiment d'État).
     #[serde(default = "niveau_batiment_max")]
     pub niveau_batiment_max: usize,
@@ -1357,7 +1355,7 @@ pub struct ReglesRaid {
     /// On ne pille que sous cet état de la base, en %.
     pub seuil_pillage_pct: f64,
     /// La part de ce que la flotte peut porter qu'elle pille, en % (tirée entre les deux bornes) : juste
-    /// au seuil, et quand la base tombe à 0 % ; entre les deux, en ligne droite (Jonathan, 07/12).
+    /// au seuil, et quand la base tombe à 0 % ; entre les deux, en ligne droite (Preda, 07/12).
     pub part_au_seuil_pct: [f64; 2],
     pub part_a_zero_pct: [f64; 2],
     /// Le pillage d'un raid entier ne dépasse pas cette part du minerai stocké, en %.
@@ -1551,7 +1549,7 @@ pub struct FicheVaisseau {
     /// Ce que contiennent encore ces équipements (D546).
     pub trouve_contenu: BTreeMap<String, BTreeMap<String, f64>>,
     pub pieces: Vec<String>,
-    /// D973 (Jonathan, 14/12 : « le châssis définit quel type de tourelle peut être installé ») : les familles de
+    /// D973 (Preda, 14/12 : « le châssis définit quel type de tourelle peut être installé ») : les familles de
     /// tourelles qu'il porte ; vide : toutes.
     #[serde(default)]
     pub tourelles: Vec<String>,
@@ -1566,7 +1564,7 @@ pub struct FicheVaisseau {
     /// D973 : sa cadence : la puissance de ses tourelles est multipliée par elle.
     #[serde(default = "cadence_defaut")]
     pub cadence: f64,
-    /// D975 (nomenclature militaire de Jonathan, 14/12) : le code de sa classe (IN, CH, MA…), son type d'attaque et ses
+    /// D975 (nomenclature militaire de Preda, 14/12) : le code de sa classe (IN, CH, MA…), son type d'attaque et ses
     /// points d'attaque et de défense par défaut.
     #[serde(default)]
     pub code: String,
@@ -1585,7 +1583,7 @@ pub struct FicheVaisseau {
     /// D981 : réservé aux membres de cette ligue (on ne l'active pas sinon).
     #[serde(default)]
     pub ligue: Option<crate::types::Ligue>,
-    /// D1114 (Jonathan, 15/12 : « les Prédaciens sont des unités terranes qui fonctionnent sur le même principe qu'un
+    /// D1114 (Preda, 15/12 : « les Prédaciens sont des unités terranes qui fonctionnent sur le même principe qu'un
     /// châssis de véhicule ; un Prédacien sera une unité terrestre de classe marine ») : un Châssis-Unit (une escouade à
     /// pied) : toujours au sol, sans propulsion à monter (on ne peut pas lui en monter), à la vitesse de son châssis.
     /// D1115 (« les Châssis-Units meurent lorsque leur état tombe à 0 % ») : à 0 %, elle meurt et quitte sa flotte.
@@ -1639,7 +1637,7 @@ pub enum Domaine {
 #[serde(deny_unknown_fields)]
 pub struct FicheEquipement {
     pub id: String,
-    /// D1116 (Jonathan, 16/12) : un Bâtiment-Unité (Armement, Structure, Expérience) : il ne se monte que sur un
+    /// D1116 (Preda, 16/12) : un Bâtiment-Unité (Armement, Structure, Expérience) : il ne se monte que sur un
     /// Châssis-Unit, et un Bâtiment-Véhicule jamais sur une unité.
     #[serde(default)]
     pub unite: bool,
@@ -2384,7 +2382,7 @@ mod tests {
     #[test]
     fn chaque_emplacement_a_ses_deux_gisements() {
         // D1107 : les roches des gisements sont retirées ; les emplacements gardent leurs codes en attendant la nouvelle
-        // carte de Jonathan, et un gisement n'est jamais une roche qui n'existe plus.
+        // carte de Preda, et un gisement n'est jamais une roche qui n'existe plus.
         for planete in PLANETES_OUVERTES {
             let d = donnees_de(planete);
             assert_eq!(d.carte.emplacements.len(), 80, "{planete}");
@@ -2467,7 +2465,7 @@ mod tests {
                     .sum::<f64>()
             };
             let total: f64 = r.sorties.iter().map(|s| s.part).sum();
-            // D988 : la roche brute du sous-sol, selon Jonathan : 70 % d'exotique, sans perte.
+            // D988 : la roche brute du sous-sol, selon Preda : 70 % d'exotique, sans perte.
             if r.id == "roche_brute" {
                 assert!((part("teidite") - 0.70).abs() < 1e-9);
                 assert!((total - 1.0).abs() < 1e-9);

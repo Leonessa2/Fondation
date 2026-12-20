@@ -1,4 +1,4 @@
-//! D1128 (Jonathan, 16/12, Q-K110 : « l'heure de Paris, en hiver puis en été au changement d'heure ») : l'heure réelle
+//! D1128 (Preda, 16/12, Q-K110 : « l'heure de Paris, en hiver puis en été au changement d'heure ») : l'heure réelle
 //! du jeu (Tiki Bar, badge Nocturne, tirage du PredaMillion) est celle de Paris, UTC + 1 en hiver et UTC + 2 en été,
 //! du dernier dimanche de mars au dernier dimanche d'octobre (1 h UTC, la règle européenne).
 

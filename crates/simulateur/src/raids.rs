@@ -1,4 +1,4 @@
-//! D1319 (Jonathan, 19/12 : « le pillage, pas entre colons de la même planète, seulement avec ceux des autres
+//! D1319 (Preda, 19/12 : « le pillage, pas entre colons de la même planète, seulement avec ceux des autres
 //! planètes ») : les raids d'un joueur « pillard » sur les colons d'une autre planète (BIBLE §11.2 ter, D35, D685).
 //!
 //! Le combat et ses effets sont ceux du moteur (`raids::jouer`, `subir`, `mener`) ; ce que le serveur tient entre

@@ -580,14 +580,14 @@ pub enum Action {
         montage: crate::faconneuse::MontageLigne,
     },
 
-    /// D1148 (Jonathan, 17/12 : « chaque ligne doit pouvoir choisir son moule de sortie ») : le moule du poste de coulée
+    /// D1148 (Preda, 17/12 : « chaque ligne doit pouvoir choisir son moule de sortie ») : le moule du poste de coulée
     /// de la Fonderie qui nourrit la ligne `poste` de la Façonneuse.
     ChoisirMoulePoste {
         poste: u8,
         moule: String,
     },
 
-    /// D1183 (Jonathan, 18/12, Q-K211 : « les lignes produisent en même temps si le joueur le décide, mais cela coûte des
+    /// D1183 (Preda, 18/12, Q-K211 : « les lignes produisent en même temps si le joueur le décide, mais cela coûte des
     /// MW et du CPU ») : faire tourner la ligne sauvegardée `ligne` de la Façonneuse en même temps que la principale,
     /// jusqu'à `quantite` pièces (aucune : sans fin) ; `marche` faux : l'arrêter.
     FaireTournerLigne {
@@ -695,8 +695,8 @@ pub enum Action {
     CommanderRepair {
         points: u32,
     },
-    /// Affecter un robot de l'Entrepôt à l'équipe de maintenance du Chantier (D572) : le robot
-    /// d'entretien, ou un ROBX de la génération donnée (aucune : le robot d'entretien).
+    /// Affecter un robot de l'Entrepôt à l'équipe de maintenance du Chantier (D572) : un ROBX de la génération
+    /// donnée (aucune : Gen I, D1323).
     AffecterMaintenance {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
@@ -1157,7 +1157,7 @@ pub fn jouer_avec(
     Ok(())
 }
 
-/// D1195 (Jonathan, 18/12 : « à la sortie du tuto tu dois avoir un Fox fonctionnel, or ce n'est pas le cas ») : pendant
+/// D1195 (Preda, 18/12 : « à la sortie du tuto tu dois avoir un Fox fonctionnel, or ce n'est pas le cas ») : pendant
 /// la prise en main, le joueur décharge le carburant du Fox pour rallumer le Périmètre ; il en sortait le réservoir vide,
 /// sa flotte à sec. L'IA lui fait le plein : chaque flotte reçoit du carburant jusqu'à remplir son Réservoir.
 pub fn plein_de_sortie(d: &Donnees, etat: &mut EtatBase) {
@@ -1618,7 +1618,7 @@ fn permise(d: &Donnees, etat: &EtatBase, action: &Action) -> bool {
             etape >= TUTO_OUVRIR_ANNONCES && *mission == d.missions.tutoriel
         }
         Action::PoserRobot { generation } => {
-            matches!(etape, TUTO_POSER_ROBOTS | TUTO_REMETTRE_FOREUSE) && *generation == 0
+            matches!(etape, TUTO_POSER_ROBOTS | TUTO_REMETTRE_FOREUSE) && *generation == 1
         }
         Action::ViderForeuse => etape == TUTO_VIDER_FOREUSE,
         // D985 : le prêt de départ se prend chez Floresance, à l'étape des annonces (la Capitale).
@@ -1836,7 +1836,7 @@ fn appliquer(
             Ok(())
         }
         Action::AffecterMaintenance { generation } => {
-            let generation = generation.unwrap_or(0);
+            let generation = generation.unwrap_or(1);
             if etat.tutoriel < TUTO_AFFECTER_MAINTENANCE
                 || d.production.foreuse.robx(generation).is_none()
             {
@@ -2395,7 +2395,7 @@ fn appliquer(
                 Vaisseau::carcasse(objet)
             };
             etat.hangar.push(forme);
-            // D1136 (Jonathan, Q-K188 : « Prem's au premier qui réalise la première création d'un type de châssis ») :
+            // D1136 (Preda, Q-K188 : « Prem's au premier qui réalise la première création d'un type de châssis ») :
             // mettre en service un véhicule de ce type, une première possible sur la planète. PROVISOIRE (Q-K217) : au
             // Constructeur quand les châssis s'y feront.
             etat.premieres.push(format!("chassis:{objet}"));
@@ -2625,7 +2625,7 @@ fn appliquer(
             if tx < cout {
                 return Err(Refus::TxInsuffisants);
             }
-            // D971 (Jonathan, Q-K171) : pendant la prise en main, seul le passage du niveau 0 au niveau 1 est
+            // D971 (Preda, Q-K171) : pendant la prise en main, seul le passage du niveau 0 au niveau 1 est
             // immédiat, comme pour la colonie ; ensuite, la recharge s'applique toujours.
             let recharge = if tutoriel < TUTO_LIBRE && niveau == 0 {
                 0
@@ -2739,7 +2739,7 @@ fn appliquer(
             if crate::stations::station(d, choisie).is_some() {
                 return Err(Refus::StationSansSaut);
             }
-            // D993 (Jonathan : « Logistique : pas d'hyperespace, peut utiliser l'Iris »).
+            // D993 (Preda : « Logistique : pas d'hyperespace, peut utiliser l'Iris »).
             if crate::infrastructures::sans_hyperespace(d, choisie) {
                 return Err(Refus::SansHyperespace);
             }
@@ -2840,7 +2840,7 @@ fn appliquer(
         }
         Action::DeposerSurvivants { flotte } => {
             let choisie = flotte_arretee(etat, *flotte)?;
-            // D1178 (Jonathan, 18/12 : « ramener à la Métropole ou à la Capitale ») : la Capitale les reçoit aussi.
+            // D1178 (Preda, 18/12 : « ramener à la Métropole ou à la Capitale ») : la Capitale les reçoit aussi.
             if !d
                 .carte
                 .villes
@@ -3183,7 +3183,7 @@ fn appliquer(
             let f = &mut etat.flottes[*flotte];
             f.arreter(maintenant);
             f.position = base;
-            // D1129 (Jonathan, Q-K188 : « Galérien automatique pour une flotte bloquée ») : à sec, remorquée.
+            // D1129 (Preda, Q-K188 : « Galérien automatique pour une flotte bloquée ») : à sec, remorquée.
             if !prise {
                 crate::capitale::accorder(d, etat, "galerien", maintenant);
             }
@@ -4789,7 +4789,7 @@ fn geste_attendu(d: &Donnees, etat: &EtatBase) -> Action {
                 .unwrap_or(1),
         },
         TUTO_RELANCER_FOREUSE => relancer(IdBatiment::Foreuse),
-        TUTO_POSER_ROBOTS => Action::PoserRobot { generation: 0 },
+        TUTO_POSER_ROBOTS => Action::PoserRobot { generation: 1 },
         TUTO_VIDER_FOREUSE => Action::ViderForeuse,
         TUTO_RETIRER_ROBOTS => Action::RetirerRobot { position: 0 },
         TUTO_AFFECTER_MAINTENANCE => Action::AffecterMaintenance { generation: None },
@@ -4843,7 +4843,7 @@ fn geste_attendu(d: &Donnees, etat: &EtatBase) -> Action {
             quantite: 300.0,
         },
         TUTO_REPRENDRE_ROBOTS => Action::RetirerMaintenance,
-        TUTO_REMETTRE_FOREUSE => Action::PoserRobot { generation: 0 },
+        TUTO_REMETTRE_FOREUSE => Action::PoserRobot { generation: 1 },
         TUTO_DECHARGER => Action::Decharger { flotte: 0 },
         TUTO_RELANCER_PERIMETRE => relancer(IdBatiment::Perimetre),
         TUTO_POSER_TOURELLES => Action::PoserTourelle {
@@ -5345,7 +5345,7 @@ mod tests {
         assert!(!etat.centrale.lignes[0].abo_eau_coupe);
     }
 
-    /// D911 (Jonathan : « départ en Gen I, supprime d'origine ») : la ligne de départ est Gen I ; une pièce Gen I se
+    /// D911 (Preda : « départ en Gen I, supprime d'origine ») : la ligne de départ est Gen I ; une pièce Gen I se
     /// pose dès le niveau 0 (la remplacée va à l'Entrepôt), une Gen II demande le niveau 8.
     #[test]
     fn la_ligne_de_depart_est_gen_1() {
@@ -5953,7 +5953,7 @@ mod tests {
         assert_eq!(etat.tx - avant, 2 * d.evenements.regles.prime_survivant_tx);
     }
 
-    /// D1171 (Jonathan, 17/12, Q-K239 : « les vaisseaux de combat doivent pouvoir faire l'aller-retour avec une marge pour
+    /// D1171 (Preda, 17/12, Q-K239 : « les vaisseaux de combat doivent pouvoir faire l'aller-retour avec une marge pour
     /// attaquer une colonie ») : le réservoir de bord d'un vaisseau de combat tient l'aller (saut et approche) et le retour
     /// du plus long saut, avec un quart de marge au moins.
     #[test]
@@ -7526,7 +7526,7 @@ mod tests {
         // D750 : 82,88 TX arrondis au TX inférieur.
         assert_eq!(etat.tx, 1);
         assert_eq!(etat.tutoriel, TUTO_RELANCER_FOREUSE);
-        let poser = Action::PoserRobot { generation: 0 };
+        let poser = Action::PoserRobot { generation: 1 };
         assert_eq!(jouer(&mut etat, &poser, 5003), Err(Refus::DemandeInvalide));
         jouer(&mut etat, &relancer(IdBatiment::Foreuse), 5003).unwrap();
         jouer(&mut etat, &visiter(LieuVisite::Entrepot), 5004).unwrap();
@@ -7932,7 +7932,7 @@ mod tests {
     /// des deux gisements de la base (D279), jamais une autre roche.
     #[test]
     fn une_ligne_de_la_mine_change_de_source() {
-        // D1107 : les 21 roches des gisements sont retirées en attendant la nouvelle carte de Jonathan : une base n'a
+        // D1107 : les 21 roches des gisements sont retirées en attendant la nouvelle carte de Preda : une base n'a
         // plus de gisement, et seule le sous-sol s'ouvre à ses lignes.
         let mut etat = base();
         etat.tutoriel = TUTO_LIBRE;
@@ -8348,7 +8348,7 @@ mod tests {
                 place: 0,
             });
         }
-        for objet in ["minerai_brut", "robx_0", "charbon"] {
+        for objet in ["minerai_brut", "robx_1", "charbon"] {
             for quantite in [1.0, 50.0, 200.0] {
                 let objet = objet.to_string();
                 for compagnie in ["sellr", "cashcaillou"] {
@@ -8385,7 +8385,7 @@ mod tests {
             Action::TransfererIa,
             Action::AllumerCentrale,
             Action::CommanderRepair { points: 1 },
-            Action::PoserRobot { generation: 0 },
+            Action::PoserRobot { generation: 1 },
             Action::RetirerRobot { position: 0 },
             Action::ViderForeuse,
             Action::AffecterMaintenance { generation: None },
@@ -8647,7 +8647,7 @@ mod tests {
         assert!(dans("plaque") < 1e-6 && dans("vis") < 1e-6);
     }
 
-    /// D1176 (Jonathan, 17/12, Q-K226 : « les moules se fabriquent au Constructeur ») : le Constructeur fait un moule disque
+    /// D1176 (Preda, 17/12, Q-K226 : « les moules se fabriquent au Constructeur ») : le Constructeur fait un moule disque
     /// comme un atelier ; l'Assembleuse ne fait plus de moules. D1187 : pour un Worker seulement.
     #[test]
     fn le_constructeur_fait_les_moules() {

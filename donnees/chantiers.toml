@@ -6,7 +6,7 @@ points_par_100_tx = 1
 # Radars des Superviseurs (D224, maquette « Capitale · Chantiers ») : la chance que les Superviseurs repèrent
 # l'exotique d'une autre planète au retour d'une flotte (D601), en %. La maquette demande des « Circuits », qui
 # n'existent pas dans le jeu : du fil de cuivre en attendant.
-# D936 (Jonathan, 11/12, Q-K144) : un projet par région ; chaque niveau monte de 10 le bâtiment Radar de tous les
+# D936 (Preda, 11/12, Q-K144) : un projet par région ; chaque niveau monte de 10 le bâtiment Radar de tous les
 # Superviseurs de la région (10 au départ, 100 au plus : 9 projets ; repérage des étrangers dans flottes.toml). La
 # détection de l'exotique au retour suit le Radar de la région de la base : 40 % au départ, +4 par projet (76 %).
 # Prix PROVISOIRES (Q-K147).
@@ -54,7 +54,7 @@ tx = 260000
 quantite = 800.0
 
 
-# D828 (Jonathan, 07/12) : « projet de Capitale qui actionne les Superviseurs pour repousser les vers un temps ».
+# D828 (Preda, 07/12) : « projet de Capitale qui actionne les Superviseurs pour repousser les vers un temps ».
 # Un projet : chaque fois qu'il est financé, les Superviseurs gardent les vers sous terre dans leur rayon pendant
 # projet_s secondes ; il se finance ensuite à nouveau. Chiffres PROVISOIRES (Q-K95).
 [[chantier]]
@@ -68,19 +68,19 @@ projet_s = 21600
 tx = 30000
 quantite = 10.0
 
-# D891 (Jonathan, 10/12) : « les bâtiments des Superviseurs, de la Capitale, de la Métropole, des bastions, des zergs
+# D891 (Preda, 10/12) : « les bâtiments des Superviseurs, de la Capitale, de la Métropole, des bastions, des zergs
 # sont comme ceux du joueur : ils ont un niveau qui détermine combien on peut charger d'items, leurs pouvoirs » ;
 # la Capitale les fait monter par ses projets planétaires. Un chantier par bâtiment d'État : son niveau est celui du
 # bâtiment, son effet ce que le bâtiment gagne (moteur : batiments_etat.rs). Chiffres PROVISOIRES (Q-K125).
-# D937 (Jonathan, 11/12, Q-K144 : « même principe pour le reste et bastion ») : comme le Radar (D936), les bâtiments
+# D937 (Preda, 11/12, Q-K144 : « même principe pour le reste et bastion ») : comme le Radar (D936), les bâtiments
 # des bastions, des Superviseurs, le Port des Métropoles et les Remparts se montent région par région (par_region ;
 # le Port seulement dans les régions des Métropoles, sans_capitale) : chaque projet monte de 10 niveaux le bâtiment
 # de toute la région (10 au départ, 100 au plus : 9 projets), l'effet gagne effet_par_niveau par projet. Les usines
 # de la Capitale restent un seul chantier pour la planète. Prix PROVISOIRES (Q-K148) : 10 000 à 260 000 TX, et du
 # quart à quatre fois l'ancienne première quantité.
-# D1138 (Jonathan, 16/12, Q-K125, Q-K147, Q-K148 : « une région par Superviseur ») : les régions sont celles des
+# D1138 (Preda, 16/12, Q-K125, Q-K147, Q-K148 : « une région par Superviseur ») : les régions sont celles des
 # Superviseurs ; le Port et les Remparts, bâtiments des villes (par_ville), se montent ville par ville.
-# D1156 (Jonathan, 17/12, Q-K244 : « je choisis B ») : la plaque pèse 32 kg ; les dons de plaques des chantiers sont divisés
+# D1156 (Preda, 17/12, Q-K244 : « je choisis B ») : la plaque pèse 32 kg ; les dons de plaques des chantiers sont divisés
 # par 16 (arrondis au-dessus), comme les quantités du front.
 
 # Bastions · Dépôt : sa capacité (carburant, plaques), en % de celle de front.toml.
@@ -308,7 +308,7 @@ quantite = 41.0
 tx = 260000
 quantite = 50.0
 
-# Superviseurs · Gare de transit. D1193 (Jonathan, 18/12 : « la Gare de transit détermine combien de trains peuvent se
+# Superviseurs · Gare de transit. D1193 (Preda, 18/12 : « la Gare de transit détermine combien de trains peuvent se
 # déplacer en même temps sur sa ligne en direction d'autres Superviseurs ») : ses lignes, autant de trains à la fois
 # (ligues.toml [lignes] : lignes_base + lignes_par_niveau par projet ; l'effet le répète pour la page).
 [[chantier]]
@@ -400,7 +400,7 @@ quantite = 650.0
 tx = 260000
 quantite = 800.0
 
-# Superviseurs · Dépôt. D1193 (Jonathan, 18/12 : « les Superviseurs doivent avoir un bâtiment Dépôt pour stocker items et
+# Superviseurs · Dépôt. D1193 (Preda, 18/12 : « les Superviseurs doivent avoir un bâtiment Dépôt pour stocker items et
 # liquides en attente d'être livrés, ainsi que ses propres items ») : les lots qu'il garde en attente (capacite_lots,
 # avant D1193 l'effet de la Gare). Le Globe (vitesse de réparation) est retiré : son Enceinte est le Radar (tourelles,
 # bouclier, radar, munitions), la Douane devient un module de son Chantier, avec l'Émetteur et Teide Network News.
@@ -706,7 +706,7 @@ quantite = 41.0
 tx = 260000
 quantite = 50.0
 
-# D1193 (Jonathan, 18/12 : « l'infrastructure de la Capitale doit posséder un bâtiment Chantier pour les réparations, un
+# D1193 (Preda, 18/12 : « l'infrastructure de la Capitale doit posséder un bâtiment Chantier pour les réparations, un
 # Enceinte pour les tourelles, le bouclier, le radar et les munitions, une Caserne pour les unités, un Dépôt pour stocker
 # items et liquides, un Commandement pour y mettre des androïdes afin d'avoir du CPU ; les Métropoles ont les mêmes ») :
 # leur Chantier est celui des Remparts (la vitesse de réparation) ; voici les quatre autres, ville par ville comme les

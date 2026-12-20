@@ -6,7 +6,7 @@
 # Capacité au niveau n : base_kg × croissance^(n−1) (au niveau 0 : base_kg / croissance).
 base_kg = 10000.0
 croissance = 1.12
-# D976 (Jonathan, 14/12 : « l'entrepôt doit disposer d'une ligne cuve, sa contenance et le nombre de lignes augmentent
+# D976 (Preda, 14/12 : « l'entrepôt doit disposer d'une ligne cuve, sa contenance et le nombre de lignes augmentent
 # au fil des Up ») : les liquides (eau, carburant) vont à la Cuve. Contenance au niveau 1 : cuve_kg, puis la même
 # croissance ; lignes (un liquide par ligne) : cuve_lignes, une de plus tous les cuve_palier niveaux, au plus
 # cuve_lignes_max. PROVISOIRE (Q-K176).
@@ -37,7 +37,7 @@ maintenance_pct_h = 20.0
 # D880, inchangée : la purge reste lente). PROVISOIRE.
 purge_pct_h = 2.0
 # D879, D880 : sans personne, la base se répare toute seule (points de dégâts généraux par heure) :
-# 20 = une base à 100 % de dégâts réparée en 5 h (demande de Jonathan). PROVISOIRE.
+# 20 = une base à 100 % de dégâts réparée en 5 h (demande de Preda). PROVISOIRE.
 reparation_seule_pct_h = 20.0
 
 [spatioport]
@@ -58,20 +58,15 @@ places_niveau_0 = 3
 objet = "minerai_brut"
 # D838 : une ligne qui change de source attend 2 h réelles (≈ 1 j 2 h de jeu) avant de pouvoir en
 # changer de nouveau (provisoire, Q-K100).
-# D993 (Jonathan, 14/12 : « même délai, mais passe-le à 5 minutes ») : source et profondeur, un seul délai.
+# D993 (Preda, 14/12 : « même délai, mais passe-le à 5 minutes ») : source et profondeur, un seul délai.
 delai_source_s = 300
 
 # Les lignes de l'Excavation (D548, D549) : une par case de robots. Chaque ligne puise
 # dans le sous-sol (tout le monde l'a : un mélange de roches, donnees/roches.toml) ou dans un gisement
 # que la base possède (une seule roche).
 
-# Robot d'entretien reprogrammé (prise en main) : il gratte un peu de minerai, sans plus.
-[foreuse.entretien]
-kg_h = 8.0
-gpu = 0
-mw = 0.5
-
-# ROBX Gen I et II (D904, Jonathan : « Gen. 2 partout » ; les Gen III à V d'avant : 65, 100, 160 kg/h) : minerai brut par
+# D1323 (Preda, 20/12) : plus de robot d'entretien ; la prise en main donne des ROBX Gen I.
+# ROBX Gen I et II (D904, Preda : « Gen. 2 partout » ; les Gen III à V d'avant : 65, 100, 160 kg/h) : minerai brut par
 # heure, GPU occupé, consommation.
 [[foreuse.robx]]
 kg_h = 25.0
@@ -83,7 +78,7 @@ kg_h = 40.0
 gpu = 2
 mw = 4.0
 
-# D988 (Jonathan, 14/12, R12 : « le Sous-sol à −50 m permet d'en extraire jusqu'à 50 m³/h, 3 robots en extraient 10 m³
+# D988 (Preda, 14/12, R12 : « le Sous-sol à −50 m permet d'en extraire jusqu'à 50 m³/h, 3 robots en extraient 10 m³
 # chacun ; il donne la roche brute de Teide (70 % de teidite, 10 % de cuivre, 10 % de fer, 5 % de calcaire, 5 % de
 # déchets) ; on peut faire des recherches pour descendre plus bas (−100 m, une ou deux autres roches brutes) ; les
 # gisements aussi : surface 50 m³/h, −50 m 100 m³/h ») : chaque source de l'Excavation travaille à sa plus grande
@@ -102,7 +97,7 @@ roches = { roche_brute = 1.0 }
 m = 100
 plafond_m3h = 100.0
 recherche = "sous_sol_100m"
-# D1107 : les autres roches brutes sont retirées ; Jonathan dira lesquelles reviennent à −100 m.
+# D1107 : les autres roches brutes sont retirées ; Preda dira lesquelles reviennent à −100 m.
 roches = { roche_brute = 1.0 }
 
 [[foreuse.profondeur.gisement]]
@@ -117,7 +112,7 @@ recherche = "gisement_50m"
 [raffinerie]
 # Minerai brut traité : base_kg_h × (1 + par_niveau × (n−1)).
 base_kg_h = 150.0
-# D1197 (Jonathan, 18/12 : « le traitement des roches brutes par la Raffinerie doit être assez lent ») : une ligne qui
+# D1197 (Preda, 18/12 : « le traitement des roches brutes par la Raffinerie doit être assez lent ») : une ligne qui
 # traite une roche (roche brute, calcaire…) va à cette part de son débit (à 0,2, l'économie du simulateur s'effondre). PROVISOIRE (Q-K295).
 part_roches = 0.5
 par_niveau = 0.12
@@ -162,7 +157,7 @@ part = 0.006
 objet = "scories"
 part = 0.448
 
-# D1153 (Jonathan, 17/12 : « le carburant doit être produit par la Raffinerie, mais pas avec la teidite, trouve autre
+# D1153 (Preda, 17/12 : « le carburant doit être produit par la Raffinerie, mais pas avec la teidite, trouve autre
 # chose ») : la Raffinerie liquéfie le charbon. 2 kg de charbon → 1 kg de carburant + 0,1 kg de déchets (le reste part en
 # gaz de procédé). Le charbon se charge comme une roche. PROVISOIRE (Q-K242).
 [[raffinerie.matiere]]
@@ -194,14 +189,14 @@ part = 0.05
 places_base = 3
 places_tous_les = 4
 tourelle_mw = [1.0, 3.0, 3.0, 3.0, 3.0, 3.0]
-# Le bouclier dôme (D627) : il s'allume et s'éteint. D974 (Jonathan, 14/12 : « les stats du dôme dépendent des
+# Le bouclier dôme (D627) : il s'allume et s'éteint. D974 (Preda, 14/12 : « les stats du dôme dépendent des
 # générateurs de bouclier qu'on met dans sa ligne ») : chaque générateur posé dans le Dôme lui donne des PV (1 PV =
 # 1 point de dégâts de la base arrêté), une recharge par heure (allumé) et une consommation (allumé). Une vague ou un
 # raid tape d'abord le bouclier, puis la base. Vendus par Defense Steel. PROVISOIRE (Q-K174) : tous les chiffres.
 dome_places = 3
-# D1120 (Jonathan, 16/12, Q-K174 : « oui, tous les 10 lvl ») : une place de plus tous les 10 niveaux du Périmètre.
+# D1120 (Preda, 16/12, Q-K174 : « oui, tous les 10 lvl ») : une place de plus tous les 10 niveaux du Périmètre.
 dome_places_tous_les = 10
-# D1300 (Jonathan, 18/12 : « oui il faut une portée de vue, les vaisseaux ennemis qui traversent le cercle ont une
+# D1300 (Preda, 18/12 : « oui il faut une portée de vue, les vaisseaux ennemis qui traversent le cercle ont une
 # chance d'être vus et donc détectés ») : sans radar qui marche, la colonie voit les pillards qui passent à moins de
 # vue_u, chacun avec vue_chance_pct de chance (tiré une fois par pillard). Un radar qui porte plus loin voit tout son
 # rayon, sûrement. PROVISOIRE (Q-K301) : les deux chiffres.
@@ -224,7 +219,7 @@ mw = 15.0
 poids_kg = 300.0
 achat = 2400.0
 
-# D1189 (Jonathan, 18/12, Q-K268 : « les colonies des joueurs peuvent installer dans leur Périmètre un objet radar qui
+# D1189 (Preda, 18/12, Q-K268 : « les colonies des joueurs peuvent installer dans leur Périmètre un objet radar qui
 # augmente la portée de détection autour de la colonie ») : un radar posé dans le Périmètre (une place) repère les pillards
 # en route dans son rayon autour de la colonie (rayon_u), comme une flotte qui les voit passer (D851) : ils s'affichent
 # sur la carte et s'interceptent. Il consomme mw tant que le Périmètre est relié. Vendus par la compagnie des tourelles.
@@ -252,7 +247,7 @@ par_niveau = 0.12
 minerai_par_lingot = 32.0
 dechets_par_lingot = 1.6
 dechets = "scories"
-# D1153 (Jonathan, 17/12 : « la Fonderie peut disposer de plusieurs lignes, une tous les 10 niveaux ») : 1 + n/10 lignes,
+# D1153 (Preda, 17/12 : « la Fonderie peut disposer de plusieurs lignes, une tous les 10 niveaux ») : 1 + n/10 lignes,
 # chacune fond base_kg_h au niveau du bâtiment (même métal pour toutes : la recette choisie).
 lignes_tous_les = 10
 
@@ -273,31 +268,31 @@ base_par_h = 20.0
 par_niveau = 0.10
 
 [assembleuse]
-# D1149 (Jonathan, 17/12 : « mets déjà les recettes de l'Assembleuse pour que je les teste ») : les produits de la maquette de
+# D1149 (Preda, 17/12 : « mets déjà les recettes de l'Assembleuse pour que je les teste ») : les produits de la maquette de
 # l'atelier (A_LISTE_P, liste validée D395, D396), assemblés comme un atelier (chargé, plan, nombre voulu) en attendant
 # le mini-jeu des bras. Une pièce de base, puis les pièces fixées dessus. PROVISOIRE (Q-K233) : quantités, lots, cadence ;
 # hors liste : la Poubelle (sans fin à la Façonneuse), la pompe bleue (commande de marque).
 base_par_h = 20.0
 par_niveau = 0.10
-# D1157 (Jonathan, 17/12 : « l'Assembleuse gagne une ligne tous les 10 niveaux dès le début ») : pour tout le monde.
+# D1157 (Preda, 17/12 : « l'Assembleuse gagne une ligne tous les 10 niveaux dès le début ») : pour tout le monde.
 lignes_tous_les = 10
 # Notes reprises de l'ancienne section de la Façonneuse :
 # Assemblages : base_par_h × (1 + par_niveau × (n−1)).
-# D1126 (Jonathan, Q-K177 : « le système de température n'est pas encore créé, et ce ne sera que la Centrale qui
+# D1126 (Preda, Q-K177 : « le système de température n'est pas encore créé, et ce ne sera que la Centrale qui
 # chauffera ») : plus de chauffe de la Façonneuse (D977 retirée).
 # D1124 : les plaques, les fils et les autres pièces se font sur les lignes que le colon monte (donnees/faconneuse.toml) ;
 # ne restent ici que les assemblages, en attendant l'Assembleuse (PROVISOIRE).
-# D862 (Jonathan, 09/12 : « les munitions seront fabriquées par les Workers ») : réservées à la ligue Worker. Les
+# D862 (Preda, 09/12 : « les munitions seront fabriquées par les Workers ») : réservées à la ligue Worker. Les
 # munitions des bastions (munitions), et celles des tourelles selon leur famille. Quantités en kg par assemblage.
 # PROVISOIRE (Q-K114).
 # D972 : les munitions des deux nouvelles familles. PROVISOIRE (Q-K172).
-# D943 (Jonathan, Q-K145, Q-K139 : « un module acheté aux Workers ») : les modules de ligne, fabriqués par la ligue
+# D943 (Preda, Q-K145, Q-K139 : « un module acheté aux Workers ») : les modules de ligne, fabriqués par la ligue
 # Worker à la Façonneuse et revendus au Comptoir. Le module de vidage se pose dans une ligne de l'Excavation et la vide
 # dans l'Entrepôt quand son stockage atteint vidage_pct ; le module de ravitaillement se pose dans une ligne de la
 # Centrale et remplit le stock de combustible de la Centrale depuis l'Entrepôt sous un seuil réglable (en % de sa
 # capacité, seuil_pct par défaut), jusqu'à pleine capacité ou d'une quantité fixe. Chacun occupe cpu CPU. PROVISOIRE
 # (Q-K154) : recettes, CPU par défaut, seuil.
-# D943 (Jonathan, Q-K135 : « le plan est un consommable, on ne peut en produire qu'un par plan ; plaques + fil +
+# D943 (Preda, Q-K135 : « le plan est un consommable, on ne peut en produire qu'un par plan ; plaques + fil +
 # 3 Gen I ») : chaque équipement qui a une Gen I et une Gen II a son plan (« plan_<équipement> »), vendu en Métropole
 # aux Workers par la compagnie de sa Gen I (prix_pct du prix de la Gen I) ; à la Façonneuse (ligue Worker), un plan,
 # gen1 Gen I, des plaques et du fil donnent une Gen II. PROVISOIRE (Q-K154) : quantités et prix.
@@ -508,9 +503,9 @@ sortie = "machine_bras"
 quantite = 1.0
 entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "barre", quantite = 2.0 }, { objet = "faisceau", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "vis", quantite = 4.0 }]
 
-# D1176 (Jonathan, 17/12, Q-K226 : « les moules se fabriquent au Constructeur, se trouvent sur les épaves et dans les camps
+# D1176 (Preda, 17/12, Q-K226 : « les moules se fabriquent au Constructeur, se trouvent sur les épaves et dans les camps
 # de pillards, et certains s'achètent ») : le Constructeur fait les moules de la Fonderie comme un atelier (chargé, plan,
-# nombre voulu), en attendant son mini-jeu (Q-ING73). D1187 (Jonathan, 18/12, Q-K271 : « les moules peuvent être trouvés
+# nombre voulu), en attendant son mini-jeu (Q-ING73). D1187 (Preda, 18/12, Q-K271 : « les moules peuvent être trouvés
 # dans les camps de pillards, au marché noir et être craftés par les Workers avec le Constructeur ») : aux Workers seulement.
 # PROVISOIRE : la cadence.
 [constructeur]
@@ -583,7 +578,7 @@ part = 0.10
 # pièces). PROVISOIRE.
 places_base = 1
 places_tous_les = 5
-# D978 (Jonathan, N2) : le Packageur, posé au Chantier, permet d'emballer des objets de l'Entrepôt en colis pour le train.
+# D978 (Preda, N2) : le Packageur, posé au Chantier, permet d'emballer des objets de l'Entrepôt en colis pour le train.
 packageur = "packageur"
 # Pièces fabriquées par heure avec la presse : base_par_h × (1 + par_niveau × (n−1)).
 base_par_h = 2.0
@@ -672,7 +667,7 @@ entrees = [{ objet = "contremesure_1", quantite = 1.0 }, { objet = "plaque", qua
 
 [fusionneur]
 # Combiner des équipements identiques (D572) : « nombre » objets de génération n → 1 de génération
-# n + saut, jusqu'à la génération 2 (D904 : Gen. 2 partout ; avant, 5). Exemple de Jonathan : 10 objets → 1 objet deux crans au-dessus.
+# n + saut, jusqu'à la génération 2 (D904 : Gen. 2 partout ; avant, 5). Exemple de Preda : 10 objets → 1 objet deux crans au-dessus.
 # PROVISOIRE.
 # D911 : plus d'objets d'origine ; PROVISOIRE (Q-K139) : 10 Gen I → 1 Gen II.
 nombre = 10
@@ -681,7 +676,7 @@ generation_max = 2
 
 # D988 : les recherches (une à la fois, payée au départ, durée en secondes réelles). Elles ouvrent les profondeurs de
 # l'Excavation et les nappes profondes des pompes de la Centrale (D916). PROVISOIRE (Q-K186) : prix et durées.
-# D994 (Jonathan, 14/12 : « chaque recherche se lance dans le bâtiment qu'elle améliore mais sa réalisation se fait au
+# D994 (Preda, 14/12 : « chaque recherche se lance dans le bâtiment qu'elle améliore mais sa réalisation se fait au
 # chantier ; il faudra mettre ou louer des robots ouvriers et peut-être des ressources ») : robots = les ouvriers au
 # Chantier (ceux de l'inventaire, rendus à la fin, ou loués à Agency) ; la durée raccourcit avec le niveau du Chantier.
 # PROVISOIRE (Q-K191) : nombre de robots ; aucun matériau encore.

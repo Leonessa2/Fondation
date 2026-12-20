@@ -16,7 +16,7 @@ priorites: Array<number>,
  */
 bulletin: string | null, 
 /**
- * G8 (D1198, Jonathan : « l'Esprit terran et zerg se serviront de tout ce système ») : des gestes sur les bastions,
+ * G8 (D1198, Preda : « l'Esprit terran et zerg se serviront de tout ce système ») : des gestes sur les bastions,
  * les mêmes qu'un compte admin (au plus 20), faits une fois quand l'ordre est posé, sous le nom « gouvernement ».
  */
 bastions?: Array<GesteOrdre>, 

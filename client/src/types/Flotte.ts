@@ -35,7 +35,7 @@ saut: Saut | null,
  */
 interception: Interception | null, 
 /**
- * D1152 (Jonathan : « une option pour répartir l'inventaire entre chaque véhicule de la flotte, pour que chaque
+ * D1152 (Preda : « une option pour répartir l'inventaire entre chaque véhicule de la flotte, pour que chaque
  * vaisseau aille au maximum de vitesse qu'il peut, pour ne pas ralentir la flotte qui va à la vitesse du plus lent ») :
  * le chargement se répartit pour que le plus lent aille le plus vite possible ; sinon chacun en porte la même part.
  * (Remplace le réglage D671 « brûler le carburant pour aller plus vite », mort depuis D976.)

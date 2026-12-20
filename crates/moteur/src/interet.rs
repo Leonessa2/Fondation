@@ -89,7 +89,7 @@ pub struct PointInteret {
     pub tempete: Option<String>,
 }
 
-/// D1133 (Jonathan, 16/12, Q-K88 : « un trésor de tempête par planète ») : oublie les trésors qu'un autre colon a déjà
+/// D1133 (Preda, 16/12, Q-K88 : « un trésor de tempête par planète ») : oublie les trésors qu'un autre colon a déjà
 /// ramassés (`tresors_pris`, tenu par le serveur).
 pub fn oublier_tresors_pris(etat: &mut EtatBase) {
     let pris = etat.tresors_pris.clone();

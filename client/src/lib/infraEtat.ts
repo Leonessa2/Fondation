@@ -1,4 +1,4 @@
-// D1193 (Jonathan, 18/12) : l'infrastructure d'une structure d'État : « un bâtiment Chantier pour les réparations, une
+// D1193 (Preda, 18/12) : l'infrastructure d'une structure d'État : « un bâtiment Chantier pour les réparations, une
 // Enceinte pour les tourelles, le bouclier, le radar et les munitions, une Caserne pour les unités, un Dépôt pour stocker
 // items et liquides, un Commandement pour y mettre des androïdes afin d'avoir du CPU ». La Capitale et les Métropoles les
 // ont au niveau de leur ville (chantiers.toml : rempart, etat_*) ; une infrastructure de la carte à un niveau fixe.

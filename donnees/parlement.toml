@@ -33,13 +33,13 @@ defaut = 0
 
 # Prime Support (D804, D750, D751, D858) : TX payés par le Trésor public au colon qui intercepte un pillard en
 # série (3 vols ou plus sans être arrêté, moteur::tresor::PRIME_SUPPORT_SERIE). 0 = pas de prime ; caisse trop
-# courte, elle paie ce qu'elle a. PROVISOIRE (D751, Jonathan « à toi de voir ») : 150 TX, 3 vols.
+# courte, elle paie ce qu'elle a. PROVISOIRE (D751, Preda « à toi de voir ») : 150 TX, 3 vols.
 [[loi]]
 id = "prime_support"
 options = [0, 150]
 defaut = 0
 
-# Programme d'aide aux nouveaux colons (D876, Jonathan 10/12) : l'électricité et l'eau de la Capitale sont offertes
+# Programme d'aide aux nouveaux colons (D876, Preda 10/12) : l'électricité et l'eau de la Capitale sont offertes
 # jusqu'à ce palier, en points de classement (grades provisoires en attendant les vrais grades, Q-K71 ;
 # 1 500 = grade Major). Le colon qui l'atteint est prévenu et sort du programme 24 h plus tard, pour toujours.
 # Voté à chaque session, donc à chaque saison (une semaine).

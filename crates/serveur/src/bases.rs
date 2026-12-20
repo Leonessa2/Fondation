@@ -520,7 +520,7 @@ async fn couvees(
     Ok(())
 }
 
-/// D1194 (Jonathan, 18/12, Q-K293 : « oui, code l'horloge ») : fait avancer chaque planète ouverte où vit au moins un
+/// D1194 (Preda, 18/12, Q-K293 : « oui, code l'horloge ») : fait avancer chaque planète ouverte où vit au moins un
 /// colon, comme si un colon s'y connectait : son front et ses bastions, les trains et les ateliers de la Capitale, ses
 /// structures, ses couvées et ses hordes. Une base « fantôme » (aucun compte, jetée ensuite) porte le passage : aucun
 /// colon n'y gagne ni n'y perd rien, et les ordres du Gouvernement et de l'Esprit jouent même quand personne ne joue.

@@ -1,4 +1,4 @@
-//! D1301 (Jonathan, 18/12 : « en tant que compte admin je dois pouvoir gérer les items dans les Superviseurs / bastions /
+//! D1301 (Preda, 18/12 : « en tant que compte admin je dois pouvoir gérer les items dans les Superviseurs / bastions /
 //! Métro / Capitale / couvées / infrastructures du gouvernement… comme si un joueur était en charge de ces bâtiments,
 //! avec un fonctionnement automatique si personne ne s'en charge » ; la suite de D1198, les bastions) : les structures
 //! d'État à Chantier (Superviseurs, Métropoles, Capitale, infrastructures) gérées comme par un joueur. Leur gérant (un
@@ -6,7 +6,7 @@
 //! installe ; tant qu'il gère, ceux que la Capitale envoie restent au Dépôt. Sans geste pendant `gestion_abandon_h`
 //! (`front.toml`), l'automatique reprend et installe ce que garde le Dépôt.
 //!
-//! D1303 (Jonathan, 19/12, Q-K302 : « Contenus des villes ») : une Métropole et la Capitale ont aussi le contenu de leur
+//! D1303 (Preda, 19/12, Q-K302 : « Contenus des villes ») : une Métropole et la Capitale ont aussi le contenu de leur
 //! Enceinte (les tourelles de leur fiche de combat) et de leur Caserne (`escouades_villes`, `front.toml`) : leur gérant
 //! les range au Dépôt ou les réinstalle, et un sabotage ne trouve que ce qui est en place.
 
@@ -386,7 +386,7 @@ impl ReseauEtat {
     }
 }
 
-/// D1302 (Jonathan : « … couvée … comme si un joueur était en charge ; et l'Esprit zerg se servira de tout ce
+/// D1302 (Preda : « … couvée … comme si un joueur était en charge ; et l'Esprit zerg se servira de tout ce
 /// système ») : une couvée gérée par un compte admin ou l'Esprit. Prise en charge, elle peut retenir ses hordes (la
 /// horde prête attend), viser une cible choisie (`bastion:3`, `superviseur:2`, `infra:<id>`, `base:<nom de base>`) et
 /// imposer la voie (sol ou air). Sans geste pendant `gestion_abandon_h`, l'automatique reprend.

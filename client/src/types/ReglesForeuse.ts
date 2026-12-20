@@ -11,11 +11,7 @@ places_niveau_0: number, objet: string,
  * D838 : après un changement de source, la ligne attend ce temps (secondes réelles) avant d'en
  * changer de nouveau.
  */
-delai_source_s: number, 
-/**
- * Le robot d'entretien de la prise en main (« génération 0 »).
- */
-entretien: FicheRobx, robx: Array<FicheRobx>, 
+delai_source_s: number, robx: Array<FicheRobx>, 
 /**
  * D988 : les profondeurs du sous-sol et des gisements, et leurs plafonds.
  */

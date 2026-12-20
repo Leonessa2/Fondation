@@ -27,7 +27,7 @@ plaques_par_pct: number, plaques_reserve_pct: number, plaques_par_lot: number,
  */
 reperage_pct: number, 
 /**
- * D936 (Jonathan, Q-K144 : « départ niveau 10, et au niveau 100 on est dans les 85 % ») : le bâtiment Radar de
+ * D936 (Preda, Q-K144 : « départ niveau 10, et au niveau 100 on est dans les 85 % ») : le bâtiment Radar de
  * chaque Superviseur part de `radar_depart`, chaque projet de la Capitale dans sa région lui ajoute
  * `radar_par_projet` niveaux, jusqu'à `radar_max`, où la chance vaut `reperage_max_pct` (toujours un échec possible).
  */

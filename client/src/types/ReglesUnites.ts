@@ -2,7 +2,7 @@
 import type { NiveauExperience } from "./NiveauExperience";
 
 /**
- * D1116 (Jonathan, 16/12 : « le poste de combat est appelé Armement, l'endroit où on met leurs armes (sur les
+ * D1116 (Preda, 16/12 : « le poste de combat est appelé Armement, l'endroit où on met leurs armes (sur les
  * véhicules ce sont des tourelles, là ce seront des armes) » ; « un bâtiment-unité appelé Expérience, qui recevra un
  * item quand il est formé ; ces items serviront de multiplicateur de dommage et de défense, ils représenteront
  * l'expérience acquise de l'unité ») : les armes d'infanterie, une par type d'attaque et par génération

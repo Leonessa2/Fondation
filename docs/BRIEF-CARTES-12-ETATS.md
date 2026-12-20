@@ -20,4 +20,4 @@ Lire d'abord `cartes-jeu/LISEZMOI.md` (en tête : le nouveau paquet). En bref, p
 4. **Forêt dense** : cache au sol et vitesse × 0,8 dans la forêt de la saison.
 5. Tests : `cartes-jeu/<planète>/essais.json` (100 trajets de référence, recalculés sur les grilles de compatibilité).
 
-Rien en production sans l'accord de Jonathan.
+Rien en production sans l'accord de Preda.

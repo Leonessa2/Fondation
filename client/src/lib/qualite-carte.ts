@@ -15,7 +15,7 @@ export interface Reglage {
   finesseMouvement: number;
 }
 
-// D1317 (mesure de Jonathan : 511 Mo pour 512, textures jetées puis renvoyées en plein mouvement) : réserves agrandies.
+// D1317 (mesure de Preda : 511 Mo pour 512, textures jetées puis renvoyées en plein mouvement) : réserves agrandies.
 export const REGLAGES: Record<Qualite, Reglage> = {
   haute: { anisotropie: 8, reserveMo: 1024, finesseMouvement: 2 },
   moyenne: { anisotropie: 4, reserveMo: 384, finesseMouvement: 1 },

@@ -1,11 +1,11 @@
 <script lang="ts">
   // La Salle des machines de la Centrale, comme la maquette v4 (D578) : chaque ligne en trois étages,
   // pompes → chaudières → turbines, l'eau, la vapeur et l'électricité entre eux, la production au bout.
-  // Un étage additionne ses pièces ; la ligne tourne au rythme du plus faible. D883 (maquette de Jonathan) :
+  // Un étage additionne ses pièces ; la ligne tourne au rythme du plus faible. D883 (maquette de Preda) :
   // chaque étage est une grande carte, dont le « Réglages » vaut pour toutes ses pièces de la ligne, et dessous
   // ses emplacements en petites cases. Les « Réglages généraux » ouvrent la puissance dans le visiophone (D538).
   // Pendant la prise en main, c'est la seule partie de la Centrale que l'IA montre, et seul ce bouton répond.
-  // D905 (Jonathan) : en tête de chaque ligne, des boutons disent si elle utilise l'abonnement à l'eau, celui au gaz,
+  // D905 (Preda) : en tête de chaque ligne, des boutons disent si elle utilise l'abonnement à l'eau, celui au gaz,
   // et si ses pompes tournent ; l'eau des pompes et de l'abonnement, la vapeur des chaudières, la part de chaque turbine.
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
   import { etageDe, forceEtage, forcePiece, performance, PIECES_LIGNE } from '../../lib/batiments';
@@ -22,7 +22,7 @@
   import type { Piece } from '../../types/Piece';
   import type { VueBase } from '../../types/VueBase';
 
-  // D908 (Jonathan : « l'affichage est trop complexe ; Machines sera un résumé des lignes, et des sous-pages Pompes,
+  // D908 (Preda : « l'affichage est trop complexe ; Machines sera un résumé des lignes, et des sous-pages Pompes,
   // Chaudières, Turbines avec toutes les lignes mais seulement leur colonne ») : `mode` = tout (prise en main),
   // resume (Machines) ou un étage ; `ouvrir` mène à la sous-page d'un étage.
   let {
@@ -31,7 +31,7 @@
     ouvrir,
   }: { vue: VueBase; mode?: 'tout' | 'resume' | Piece; ouvrir?: (onglet: string) => void } = $props();
   const seul = $derived(mode !== 'tout' && mode !== 'resume');
-  // D909 (Jonathan) : sur Chaudières et Turbines, chaque ligne a une colonne « ce qui est envoyé à l'étage ».
+  // D909 (Preda) : sur Chaudières et Turbines, chaque ligne a une colonne « ce qui est envoyé à l'étage ».
   const avecEntree = $derived(mode === 'chaudiere' || mode === 'turbine');
   const piecesVues = $derived(PIECES_LIGNE.filter((piece) => !seul || piece === mode));
 
@@ -62,7 +62,7 @@
   const abonneGaz = $derived(vue.reseaux.some((r) => r.id === 'gaz' && r.fin != null && r.fin > vue.maintenant));
   const libre = $derived(vue.etat.tutoriel >= TUTO.LIBRE);
 
-  // D906 (Jonathan) : dans la colonne des pompes, un encart pour l'abonnement à l'eau ; dans celle des chaudières,
+  // D906 (Preda) : dans la colonne des pompes, un encart pour l'abonnement à l'eau ; dans celle des chaudières,
   // pour le gaz. Chacun règle la part de l'abonnement réservée à la ligne, au plus ce que les autres lignes laissent.
   type Abo = 'eau' | 'gaz';
   const UNITE_ABO: Record<Abo, string> = { eau: 'm³/h', gaz: 'kg/h' };
@@ -180,7 +180,7 @@
 </script>
 
 {#snippet abonnements()}
-  <!-- D906 (Jonathan : « une ligne qui résume les abonnements actifs par colonne avec ce qu'on reçoit et ce qu'on
+  <!-- D906 (Preda : « une ligne qui résume les abonnements actifs par colonne avec ce qu'on reçoit et ce qu'on
        consomme ») : l'eau sous les pompes, le gaz sous les chaudières, l'électricité sous les turbines. -->
   <div class="etages resume" class:un={seul} class:trois={mode === 'resume'} role="group" aria-label={ta.resume}>
     {#each resume as r, e (r.id)}
@@ -202,7 +202,7 @@
   </div>
 {/snippet}
 
-<!-- D915 (Jonathan : « dans Machines, la partie abonnement de la salle des machines doit aller dans une fenêtre dédiée qu'on
+<!-- D915 (Preda : « dans Machines, la partie abonnement de la salle des machines doit aller dans une fenêtre dédiée qu'on
      appellera Abonnement ») : les trois abonnements de la Centrale. D916 : au-dessus de la salle des machines. -->
 {#if mode === 'resume'}
 <section class="panel abonnement">
@@ -214,7 +214,7 @@
 <section class="panel salle">
   <div class="ph">
     <h3>{t.salle}</h3>
-    <!-- D913 (Jonathan) : « Réglages généraux » seulement sur la sous-page Machines (et la salle entière de la prise en main). -->
+    <!-- D913 (Preda) : « Réglages généraux » seulement sur la sous-page Machines (et la salle entière de la prise en main). -->
     {#if mode === 'tout' || mode === 'resume'}
     <button
       class="btn sm ghost"
@@ -313,9 +313,9 @@
         {#if ouverte}
           <div class="etages" class:un={seul} class:avec-entree={avecEntree}>
             {#if avecEntree}
-              <!-- D909 (Jonathan : « une colonne qui montre combien d'eau et de combustible, et lequel, lui est envoyé ;
+              <!-- D909 (Preda : « une colonne qui montre combien d'eau et de combustible, et lequel, lui est envoyé ;
                    même principe pour les turbines ») : ce que reçoit l'étage, d'où cela vient. -->
-              <!-- D912 (Jonathan) : une boîte par envoyeur, pour savoir qui envoie quoi : les pompes (l'eau), le combustible
+              <!-- D912 (Preda) : une boîte par envoyeur, pour savoir qui envoie quoi : les pompes (l'eau), le combustible
                    (avec le réglage de l'ordre de priorité) ; pour les turbines, les chaudières (la vapeur). -->
               <div class="entree">
                 {#if mode === 'chaudiere'}
@@ -349,7 +349,7 @@
                       {#if (calcul?.chaudieres_a_sec ?? 0) > 0}<small class="wa">{t.sans_combustible}</small>{/if}
                     {/if}
                     <small>{ligne.priorites === null ? te.ordre_general : te.ordre_ligne}</small>
-                    <!-- D914 (Jonathan : « dans la partie Combustible de la ligne, je dois avoir le bouton activer ou désactiver ») :
+                    <!-- D914 (Preda : « dans la partie Combustible de la ligne, je dois avoir le bouton activer ou désactiver ») :
                          la coupure de D907 quitte la carte des chaudières pour cette boîte. Désactivé, la ligne ne brûle que le gaz
                          de son abonnement. -->
                     <div class="marche" role="group" aria-label={t.sources.alimentation}>
@@ -385,11 +385,11 @@
               {@const usage = flux.usage}
               {@const arret = (calcul?.eau_m3h ?? 0) <= 0}
               <div class="corps" style:--col={2 * e + 1} style:--etage={e + 1}>
-                <!-- D883 (maquette de Jonathan) : la grande carte est l'étage entier de la ligne ; son bouton
+                <!-- D883 (maquette de Preda) : la grande carte est l'étage entier de la ligne ; son bouton
                      « Réglages » vaut pour toutes ses pièces. D906 : ses emplacements sont dans la carte, avec la marche
-                     des pompes ; l'étiquette de génération sur la photo est retirée (Jonathan). -->
+                     des pompes ; l'étiquette de génération sur la photo est retirée (Preda). -->
                 <div class="piece etage" class:frein class:choisie={choisi}>
-                <!-- D917 (Jonathan : « pas de bouton Réglages sur l'illustration de la chaudière, ça fait doublon ») : la carte des
+                <!-- D917 (Preda : « pas de bouton Réglages sur l'illustration de la chaudière, ça fait doublon ») : la carte des
                      chaudières n'ouvre rien ; leurs réglages sont dans la boîte Combustible. -->
                 <svelte:element
                   this={piece === 'chaudiere' ? 'div' : 'button'}
@@ -416,7 +416,7 @@
                       <span style:width="{usage * 100}%"></span>
                     </span>
                     {#if piece === 'chaudiere'}
-                      <!-- D917 (Jonathan) : ce que l'équipement consomme par rapport à ce qui est disponible (eau, combustible),
+                      <!-- D917 (Preda) : ce que l'équipement consomme par rapport à ce qui est disponible (eau, combustible),
                            ce qu'il produit, et son efficacité par rapport à ce qu'il produirait au maximum, nourri à la
                            capacité de toutes ses chaudières. -->
                       {@const gens = ligne.chaudieres.flatMap((g) => (g === null ? [] : [catalogue.centrale.generation[g]]))}
@@ -496,7 +496,7 @@
                     {/each}
                   </div>
                 {:else if piece === 'chaudiere' && mode !== 'chaudiere'}
-                  <!-- D907 (Jonathan : « pour la chaudière je dois pouvoir couper l'alimentation en carburant ») : coupé,
+                  <!-- D907 (Preda : « pour la chaudière je dois pouvoir couper l'alimentation en carburant ») : coupé,
                        les chaudières ne brûlent que le gaz de l'abonnement réservé à la ligne. -->
                   <div class="marche" role="group" aria-label={t.sources.alimentation}>
                     {#each [false, true] as coupe (coupe)}
@@ -509,13 +509,13 @@
                 {/if}
                 </div>
                 {#if piece !== 'turbine' && abonne(piece === 'pompe' ? 'eau' : 'gaz')}
-                  <!-- D906 (Jonathan : « un encart dédié à l'abonnement avec le réglage de combien je veux allouer par
+                  <!-- D906 (Preda : « un encart dédié à l'abonnement avec le réglage de combien je veux allouer par
                        rapport à la capacité que me permet mon abonnement ») : l'eau sous les pompes, le gaz sous les chaudières. -->
                   {@const id = piece === 'pompe' ? 'eau' : 'gaz'}
                   {@const cle = `${i}-${id}`}
                   {@const valeur = brouillon[cle] ?? partDe(ligne, id)}
                   {@const max = maxPour(ligne, id)}
-                  <!-- D907 : l'encart n'apparaît qu'avec un abonnement en cours (Jonathan). -->
+                  <!-- D907 : l'encart n'apparaît qu'avec un abonnement en cours (Preda). -->
                   <div class="encart {id}" class:actif={partDe(ligne, id) > 0 && !(id === 'eau' && ligne.abo_eau_coupe)}>
                     <p class="et">
                       <span class="voyant" aria-hidden="true"></span>{id === 'eau' ? ta.eau : ta.gaz}
@@ -531,7 +531,7 @@
                       {/if}
                     </p>
                     {#if id === 'eau'}
-                      <!-- D917 (Jonathan : « un bouton pour activer ou désactiver l'abonnement eau pour la ligne, et un réglage
+                      <!-- D917 (Preda : « un bouton pour activer ou désactiver l'abonnement eau pour la ligne, et un réglage
                            pour choisir la quantité voulue, qui s'ouvre dans le panneau pour confirmer ») -->
                       <p class="enote">
                         {remplir(ta.part_ligne, { n: nombre(partDe(ligne, 'eau')), max: nombre(max), unite: UNITE_ABO.eau })}
@@ -543,7 +543,7 @@
                       {#if ligne.abo_eau_fin > vue.maintenant}
                         <p class="enote wa">{remplir(ta.attente, { temps: dureeJeuReel(ligne.abo_eau_fin - vue.maintenant) })}</p>
                       {:else if !debut}
-                        <!-- D932 (Jonathan : « 5 min pour tout le reste y compris activé/désactivé, avec une alerte pour prévenir ») -->
+                        <!-- D932 (Preda : « 5 min pour tout le reste y compris activé/désactivé, avec une alerte pour prévenir ») -->
                         <p class="enote wa">{remplir(ta.prevenir, { temps: dureeJeuReel(jeu.catalogue!.centrale.delai_abonnement_s) })}</p>
                       {/if}
                       <div class="marche" role="group" aria-label={ta.eau}>
@@ -577,7 +577,7 @@
                   </div>
                 {/if}
                 {#if piece === 'chaudiere' && !debut}
-                  <!-- D943 (Jonathan, Q-K139 : « le module de ravitaillement est par ligne, on peut lui donner un seuil ou une
+                  <!-- D943 (Preda, Q-K139 : « le module de ravitaillement est par ligne, on peut lui donner un seuil ou une
                        quantité définie ») : il remplit le stock de la Centrale depuis l'Entrepôt ; sa fiche s'ouvre dans le panneau. -->
                   {@const rav = ligne.ravitaillement ?? null}
                   <div class="encart ravitaillement" class:actif={rav !== null}>
@@ -599,10 +599,10 @@
                   </div>
                 {/if}
                 {#if piece === 'pompe' && mode === 'pompe'}
-                  <!-- D916 (Jonathan : « dans la ligne 1, dans la colonne où il y a l'abonnement eau, mets en dessous une
+                  <!-- D916 (Preda : « dans la ligne 1, dans la colonne où il y a l'abonnement eau, mets en dessous une
                        catégorie nappe phréatique avec un choix, par exemple nappe de surface 50 m³ ; plus tard, quand le joueur
                        aura fait la recherche, il pourra choisir nappe à 50 m, 500 m… ») : la nappe borne le débit des pompes. -->
-                  <!-- D917 (Jonathan : « le choix de la nappe se fait depuis un bouton Réglages qui s'ouvre dans un panneau, avec un
+                  <!-- D917 (Preda : « le choix de la nappe se fait depuis un bouton Réglages qui s'ouvre dans un panneau, avec un
                        délai avant de pouvoir en changer ») -->
                   {@const n = catalogue.centrale.nappe[ligne.nappe]}
                   <div class="encart nappe actif">
@@ -693,7 +693,7 @@
   .abonnement {
     container-type: inline-size;
   }
-  /* V5 (15) : le fond sombre des autres bâtiments. D917 (Jonathan : « le fond de la salle des machines doit être sombre ») :
+  /* V5 (15) : le fond sombre des autres bâtiments. D917 (Preda : « le fond de la salle des machines doit être sombre ») :
      presque opaque, la photo du bâtiment ne passe plus au travers. */
   .panel.salle,
   .panel.abonnement {
@@ -832,7 +832,7 @@
     gap: 8px;
     min-width: 0;
   }
-  /* D883 (maquette de Jonathan) : la grande carte de l'étage, son « Réglages », et dessous les petites cases
+  /* D883 (maquette de Preda) : la grande carte de l'étage, son « Réglages », et dessous les petites cases
      de ses emplacements. */
   .piece.frein {
     border-color: rgba(255, 181, 71, 0.7);

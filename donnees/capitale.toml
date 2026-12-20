@@ -7,13 +7,13 @@
 # brute) ou taux_raffine (minerai raffiné). Il les cherche à la base, dans les factures du Centre de
 # recyclage et dans les reçus du marché noir (D670) ; s'il en manque plus que tolerance_pct, amende de
 # amende_kg_tx par kg manquant (au moins amende_dechets_min_tx). Tout est inscrit au casier.
-# D1139 (Jonathan, 16/12, Q-K71 : « on gagne de la réputation en réalisant des tâches (sauvetages…), on en perd quand on
+# D1139 (Preda, 16/12, Q-K71 : « on gagne de la réputation en réalisant des tâches (sauvetages…), on en perd quand on
 # se fait prendre au marché noir, pour un contrôle de déchetterie, etc. ») : les points de réputation d'un colon. Gains
 # par tâche (par survivant déposé, par feu éteint, par structure désinfectée, par pillard intercepté et touché), pertes
 # par inscription au casier selon son motif (camp de marché noir, contrebande, déchets, police ; les autres motifs :
 # perte_autre). La réputation ne descend pas sous plancher. PROVISOIRE (Q-K219) : tous ces chiffres, et ce qu'elle
 # donne.
-# D1181 (Jonathan, 18/12, Q-K275 : « équilibrage à la charge de Code ; partagée selon l'infection enlevée ») : la prime
+# D1181 (Preda, 18/12, Q-K275 : « équilibrage à la charge de Code ; partagée selon l'infection enlevée ») : la prime
 # du Trésor quand une structure infestée est désinfectée, partagée selon la part d'infection que chaque colon a enlevée
 # (dans la limite de la caisse). PROVISOIRE.
 [desinfection]
@@ -28,7 +28,7 @@ survivant = 2
 feu = 10
 desinfection = 40
 interception = 15
-# D1174 (Jonathan, 17/12, Q-K209 : « de la réputation pour le ravitaillement d'un bastion ou pour une flotte en soutien
+# D1174 (Preda, 17/12, Q-K209 : « de la réputation pour le ravitaillement d'un bastion ou pour une flotte en soutien
 # d'un bastion actif ») : par tonne livrée à un bastion (arrondi au-dessus), et par combat d'une flotte en soutien d'un
 # bastion attaqué. PROVISOIRE (Q-K269).
 ravitaillement_par_t = 2
@@ -44,7 +44,7 @@ chance_pct = 40.0
 amende_tx = 250
 dechets = ["scories", "ferraille"]
 taux_roche = 0.2
-# D934 (Jonathan, 11/12, Q-K118 : « le contrôleur attend 0,8 kg par kg, mais avec une marge d'erreur ») : la
+# D934 (Preda, 11/12, Q-K118 : « le contrôleur attend 0,8 kg par kg, mais avec une marge d'erreur ») : la
 # Raffinerie laisse environ 0,87 kg de déchets par kg (avant : 1 kg attendu, un joueur honnête était à l'amende).
 # D1143 : depuis D1107, la roche brute (seule roche) ne laisse que 5 % de scories, soit 0,053 kg par kg vendu : le
 # contrôleur attend 0,05 kg par kg (à 0,8, tout joueur honnête était à l'amende). PROVISOIRE (Q-K224).
@@ -64,7 +64,7 @@ vitesse_u_s = 1.5
 amende_tx = 400
 
 # Les hauts faits (badges), une fois chacun. Leurs noms et leurs textes sont dans textes/fr.json ; leurs
-# images viendront de Jonathan (drôles ou troll). equipe = décerné seulement par l'équipe d'animation.
+# images viendront de Preda (drôles ou troll). equipe = décerné seulement par l'équipe d'animation.
 [[haut_fait]]
 id = "pollueur"
 
@@ -100,7 +100,7 @@ equipe = true
 id = "legende_locale"
 equipe = true
 
-# D990 (Jonathan, 14/12, N10 : sa liste de badges ; Q : « automatiques ou donnés par l'équipe animation, au bon sens de
+# D990 (Preda, 14/12, N10 : sa liste de badges ; Q : « automatiques ou donnés par l'équipe animation, au bon sens de
 # Code ») : auto = décerné par le jeu (seuils de [badges]) ; equipe = par l'équipe d'animation ; retire = ne se décerne
 # plus (ceux qui l'ont gagnent Vintage). Cookies, Bouquet et Predner sont des cadeaux du Tiki Bar (tiki_bar.toml).
 [[haut_fait]]
@@ -123,7 +123,7 @@ equipe = true
 id = "age_sombre"
 equipe = true
 
-# D1136 (Jonathan, 16/12, Q-K188) : au premier colon de la planète qui met en service un type de châssis.
+# D1136 (Preda, 16/12, Q-K188) : au premier colon de la planète qui met en service un type de châssis.
 # PROVISOIRE (Q-K217) : les autres premières.
 [[haut_fait]]
 id = "prems"
@@ -301,12 +301,12 @@ anniversaire_j = 365
 nocturne_de_h = 5
 nocturne_a_h = 7
 general = 60
-# D994 (Jonathan : Galérien « automatique ») : une flotte coincée par la marée depuis 3 h. PROVISOIRE (Q-K191).
+# D994 (Preda : Galérien « automatique ») : une flotte coincée par la marée depuis 3 h. PROVISOIRE (Q-K191).
 galerien_s = 10800
 
-# Les réseaux de la Capitale (D697, Jonathan 07/12 : « permettre au joueur dans sa Centrale de se connecter
+# Les réseaux de la Capitale (D697, Preda 07/12 : « permettre au joueur dans sa Centrale de se connecter
 # au réseau de la Capitale s'il a souscrit un abonnement à la Capitale pour l'électricité, le gaz, l'eau »).
-# D860 (Jonathan, 09/12) : « création + renouvellement + consommation quotidienne » ; le colon paie d'avance le
+# D860 (Preda, 09/12) : « création + renouvellement + consommation quotidienne » ; le colon paie d'avance le
 # maximum d'une journée, le trop-perçu est déduit de la facture du lendemain ; taxe sur la consommation. Payer
 # est beaucoup plus cher que produire soi-même, mais tranquille.
 # - electricite : mw livrés au plus ; la Centrale en produit d'autant moins. tx_unite : le MWh tiré.
@@ -327,20 +327,20 @@ renouvellement_pct = 50
 duree_s = 604800
 # Une facture par jour.
 facture_s = 86400
-# D875, D876 (Jonathan, 10/12) : le programme d'aide aux nouveaux colons. Dès la prise en main, la Centrale se
+# D875, D876 (Preda, 10/12) : le programme d'aide aux nouveaux colons. Dès la prise en main, la Centrale se
 # branche sur l'électricité et l'eau de la Capitale, offertes (sans abonnement ni facture) jusqu'à ce que le colon
 # atteigne le palier voté au Parlement (loi aide_nouveaux, parlement.toml) ; il est alors prévenu, et le cadeau
 # s'arrête après le préavis, pour toujours.
 offerts = ["electricite", "eau"]
 # Le préavis : 24 h réelles.
 preavis_aide_s = 86400
-# D1191 (Jonathan, 18/12 : « on ne peut renouveler que quand on approche de la fin de la durée de l'abonnement, même pour
+# D1191 (Preda, 18/12 : « on ne peut renouveler que quand on approche de la fin de la durée de l'abonnement, même pour
 # les locations ») : un abonnement, un contrat (acheteur, LePlein, Open Security) ou une location déjà en cours ne se
 # renouvelle que dans ses renouveler_avant_s dernières secondes ; jamais pendant la prise en main. PROVISOIRE (Q-K289) :
 # les 24 dernières heures réelles.
 renouveler_avant_s = 86400
 
-# D864 (Jonathan, 09/12) : « il faut que l'électricité, l'eau, le gaz soient produits par un bâtiment de la Capitale ;
+# D864 (Preda, 09/12) : « il faut que l'électricité, l'eau, le gaz soient produits par un bâtiment de la Capitale ;
 # qu'on puisse voir les bâtiments qui la composent. La Capitale produit énormément et alloue en priorité sa production
 # aux bastions en service, puis à son réseau d'abonnés, ce qui peut créer des coupures. »
 # Les usines : la Centrale, la Station des eaux et l'Usine à gaz ; l'Arsenal (munitions) et la Raffinerie (carburant)
@@ -373,9 +373,9 @@ id = "electricite"
 tx_unite = 0.4
 mw = 20.0
 
-# D905 (Jonathan, 11/12) : l'abonnement à l'eau donne m3h d'eau, à répartir entre les lignes qui l'utilisent, en plus de
+# D905 (Preda, 11/12) : l'abonnement à l'eau donne m3h d'eau, à répartir entre les lignes qui l'utilisent, en plus de
 # leurs pompes (qui peuvent aussi être arrêtées) ; celui au gaz, kg_h de gaz de ville pour les chaudières des lignes qui
-# l'utilisent (au-delà, elles prennent le gaz de la Centrale). PROVISOIRE (Q-K136) : 50 m³/h (l'exemple de Jonathan) ;
+# l'utilisent (au-delà, elles prennent le gaz de la Centrale). PROVISOIRE (Q-K136) : 50 m³/h (l'exemple de Preda) ;
 # 300 kg/h de gaz (de quoi chauffer 100 m³/h).
 [[reseau]]
 id = "eau"
@@ -390,21 +390,21 @@ kg_h = 300.0
 # Le Blackout (BIBLE §14, D811) : les structures énergétiques de la Capitale sont touchées. Chaque jour (temps
 # universel), chance_pct chances sur 100, à une heure tirée au sort, pour duree_s : les radars des Superviseurs ne donnent plus l'alerte et ne suivent plus
 # les pillards. Le même pour tous les colons d'une planète. Les abonnés aux réseaux gardent l'électricité et le gaz :
-# l'abonnement garantit une production stable pour sa période (Jonathan, Q-K86). PROVISOIRE (Q-K86).
+# l'abonnement garantit une production stable pour sa période (Preda, Q-K86). PROVISOIRE (Q-K86).
 [blackout]
 chance_pct = 12.0
 duree_s = 14400
 
 # L'Effort de Guerre (D699, D800) : la planète qui gagne la semaine a, de la clôture (mardi 0 h) jusqu'à
 # bonus_s plus tard (jeudi soir), extraction_pct d'extraction en plus à la Foreuse et exotique_pct sur le
-# rachat du minerai exotique. D859 (Jonathan, 09/12) : bonus retirés (0 %), l'idée est gardée pour plus
+# rachat du minerai exotique. D859 (Preda, 09/12) : bonus retirés (0 %), l'idée est gardée pour plus
 # tard ; à 0, le jeu n'annonce plus de bonus (la victoire reste au journal et au registre).
 [effort]
 bonus_s = 259200
 extraction_pct = 0.0
 exotique_pct = 0.0
 
-# D987 (Jonathan, 14/12, R10 : « la monnaie fixe de référence est le Px, les monnaies de chaque planète fluctuent ») :
+# D987 (Preda, 14/12, R10 : « la monnaie fixe de référence est le Px, les monnaies de chaque planète fluctuent ») :
 # le bureau de change de la Capitale. Chaque planète a ses TX ; un TX vaut chaque jour un peu plus ou un peu moins
 # d'un Px (au plus volatilite_pct % d'écart en un jour, rappel × l'écart revient vers 1 chaque jour) ; le Px est fixe.
 # Changer coûte frais_pct % à la Capitale, frais_bourse_pct % à la Bourse d'un Trader. PROVISOIRE (Q-K185).
@@ -414,7 +414,7 @@ frais_bourse_pct = 1.0
 volatilite_pct = 1.0
 rappel = 0.08
 
-# D989 (Jonathan, 14/12, N9 : « Iris (une stargate verrouillée par un iris) sur la map surface ; des mines industrielles
+# D989 (Preda, 14/12, N9 : « Iris (une stargate verrouillée par un iris) sur la map surface ; des mines industrielles
 # qui vendent des roches brutes, chaque mine a deux ou trois gisements différents et vend très cher » ; « le Logistique,
 # pas d'hyperespace, peut utiliser l'Iris ») : l'Iris est près de la Capitale (decalage_u, en unités de carte) ; une
 # flotte arrêtée devant passe vers une Métropole d'une autre planète en duree_s, sans voler ni carburant, contre
@@ -425,16 +425,16 @@ rappel = 0.08
 decalage_u = [90.0, 0.0]
 peage_tx = 250
 duree_s = 600
-# D993 (Jonathan, 14/12 : « l'Iris utilisable que par les véhicules Logistique » ; « que des Logistique » dans la flotte).
+# D993 (Preda, 14/12 : « l'Iris utilisable que par les véhicules Logistique » ; « que des Logistique » dans la flotte).
 # Eux ne sautent pas dans l'hyperespace (sa liste : « Logistique : pas d'HyperEspace, peut utiliser l'Iris »).
 vehicules = ["logistique"]
 
-# D994 (Jonathan, 14/12 : « stock limité ») : chaque roche d'une mine a un stock partagé par tous les colons de la planète ;
+# D994 (Preda, 14/12 : « stock limité ») : chaque roche d'une mine a un stock partagé par tous les colons de la planète ;
 # il se vide quand on achète et se remplit avec le temps (durées réelles). PROVISOIRE (Q-K191).
 [mine_stock]
 max_kg = 20000.0
 
-# D1154 (Jonathan, 17/12 : « l'État a des infrastructures minières sur la carte, qui extraient et ravitaillent la Capitale,
+# D1154 (Preda, 17/12 : « l'État a des infrastructures minières sur la carte, qui extraient et ravitaillent la Capitale,
 # les joueurs peuvent s'y rendre et acheter de la roche brute » ; inspiré de StarCraft 2) : le stock ne revient plus de
 # lui-même, ce sont les robots d'État de la mine qui l'extraient. Jusqu'à optimal_par_poste robots par poste, chacun extrait
 # robot_kg_h ; le suivant (jusqu'à max_par_poste) n'en extrait que rendement_surplus × robot_kg_h ; au-delà, rien.
@@ -448,7 +448,7 @@ max_par_poste = 3
 robot_kg_h = 400.0
 rendement_surplus = 0.5
 
-# D1163 (Jonathan, 17/12 : « tu peux les placer où tu veux, essaie de les répartir équitablement sur toute la planète et
+# D1163 (Preda, 17/12 : « tu peux les placer où tu veux, essaie de les répartir équitablement sur toute la planète et
 # logiquement (pas à côté des zergs) ») : les mines, les fermes et les infrastructures sont réparties sur Teide près des
 # Superviseurs les plus loin des ruches (toutes à plus de 350 u d'une ruche, à plus de 440 u l'une de l'autre), chacune
 # décalée à l'opposé de sa ruche la plus proche ; habitations près de la Capitale et de Port-Sélène, mines et fermes en
@@ -456,7 +456,7 @@ rendement_surplus = 0.5
 # D1182 (Q-K277) : cette règle est maintenant appliquée par le moteur sur chaque planète (infrastructures::placement) ;
 # « superviseur » ne sert plus qu'en secours, et « decalage_u » ne donne plus que la distance au Superviseur (la direction :
 # à l'opposé de la ruche la plus proche).
-# D1107 : les autres roches brutes sont retirées ; en attendant que Jonathan les réintègre, chaque mine vend la roche brute,
+# D1107 : les autres roches brutes sont retirées ; en attendant que Preda les réintègre, chaque mine vend la roche brute,
 # à un prix différent. PROVISOIRE (Q-K198).
 [[mine]]
 id = "mine_ferrifere"
@@ -476,7 +476,7 @@ superviseur = 4
 decalage_u = [23.0, -55.0]
 article = [{ objet = "roche_brute", prix_tx = 1.4 }]
 
-# D1104 (Jonathan, 14/12 : « ajoute des fermes hydroponiques sur la carte qui produisent des fruits/légumes de saison. Chaque
+# D1104 (Preda, 14/12 : « ajoute des fermes hydroponiques sur la carte qui produisent des fruits/légumes de saison. Chaque
 # saison de nouveaux items à acheter. Même principe que les mines ») : trois fermes près des Superviseurs 3, 6 et 9 (les mines
 # sont près des 2, 5 et 8). Chacune vend un produit par saison, au kg, à une flotte arrêtée devant ; hors saison, refus. Leur
 # stock est partagé par la planète comme celui des mines, plus petit. PROVISOIRE (Q-K196) : produits, prix, stock, places.
@@ -520,7 +520,7 @@ article = [
   { objet = "poireaux", prix_tx = 1.5, saison = "hiver" },
 ]
 
-# D1157 (Jonathan, 17/12 : « la carte va posséder des infrastructures qui ne livreront pas la Capitale, mais qui agiront sur
+# D1157 (Preda, 17/12 : « la carte va posséder des infrastructures qui ne livreront pas la Capitale, mais qui agiront sur
 # son état de productivité » ; « même principe pour son raffinage, des infrastructures de raffinage pétrolier sur la carte ;
 # pour son spawn d'humains, des habitations » ; « garde et développe les usines de munitions, de carburant… le joueur peut
 # venir y acheter indépendamment du stock de la Capitale, ces entreprises ont leur propre stock ») : les autres
@@ -557,7 +557,7 @@ superviseur = 0
 decalage_u = [23.0, -55.0]
 article = []
 
-# D1157 (Jonathan, 17/12, après le lot T3 ; PLAN-ECONOMIE-TERRAN § 3.4 ter) : les ateliers de la Capitale (moteur :
+# D1157 (Preda, 17/12, après le lot T3 ; PLAN-ECONOMIE-TERRAN § 3.4 ter) : les ateliers de la Capitale (moteur :
 # capitale_production.rs). Sa Foreuse tire la roche profonde (toutes les recherches : plusieurs km sous la surface), à
 # base_kg_h par ligne au niveau 1 (+par_niveau par niveau), une ligne de plus tous les lignes_tous_les niveaux, comme la
 # Raffinerie. « Toujours un ou deux jours de réserve » : elle vise reserve_h heures de chaque flux de sa chaîne (et en reçoit
@@ -647,7 +647,7 @@ sorte = "habitation"
 ateliers = ["residence"]
 part_pct = 20.0
 
-# D1168 (Jonathan, 17/12 : « l'État les produit grâce au Constructeur et les donne au bastion et autres infrastructures ») :
+# D1168 (Preda, 17/12 : « l'État les produit grâce au Constructeur et les donne au bastion et autres infrastructures ») :
 # le Constructeur de la Capitale fabrique des robots ouvriers (robot_plaques plaques et robot_vis vis chacun, robots_h
 # par heure au plus) tant que sa réserve n'en a pas reserve ; l'État en donne à chaque structure jusqu'à robots_max :
 # par les lots des bastions (robots_par_lot au plus par lot), directement aux autres (Superviseurs, Métropoles,
@@ -661,7 +661,7 @@ reserve = 4.0
 robots_max = 6
 robots_par_lot = 2.0
 
-# D1169 (Jonathan, 17/12 : « l'État peut composer une flotte de vaisseaux réparateurs et l'envoyer sur place pour aider
+# D1169 (Preda, 17/12 : « l'État peut composer une flotte de vaisseaux réparateurs et l'envoyer sur place pour aider
 # aux réparations ») : le Constructeur fabrique aussi des Réparateurs (vaisseau_plaques plaques et vaisseau_vis vis
 # chacun, vaisseaux_h par heure au plus, tant qu'il en a moins de reserve à quai). Quand une structure d'État passe sous
 # seuil_pct, la Capitale lui envoie une flotte (par_flotte Réparateurs au plus) avec des plaques en soute et le carburant
@@ -680,7 +680,7 @@ carburant_kg_h = 2.0
 # D1170 : la flotte d'un colon mise au Chantier garde pour rentrer marge_retour fois le carburant de la ligne droite.
 marge_retour = 1.5
 
-# D1166 (D1164) puis D1167 (Jonathan, 17/12 : « sans robot ouvrier, 100 % en à peu près 24 h ») : une infrastructure
+# D1166 (D1164) puis D1167 (Preda, 17/12 : « sans robot ouvrier, 100 % en à peu près 24 h ») : une infrastructure
 # se répare seule comme toute structure d'État ([chantier] de front.toml) ; les robots de son Chantier posent les
 # plaques de la Capitale, plaques_par_pct par point, la Capitale gardant garde_pct % de sa réserve visée de plaques pour
 # le front ; un colon en donne de son Entrepôt (posées tout de suite, autant qu'il en manque). Un des dangers
@@ -692,8 +692,8 @@ garde_pct = 50.0
 evenement_pct_h = 6.0
 evenements = ["incendie", "coulee", "eboulement", "seisme", "explosion", "impact", "radiation", "inondation", "cyclone"]
 
-# D985 (Jonathan, 14/12, N4 et N7 ; Q12) : les prêts. Floresance (Capitale) prête à tous, un prêt à la fois : jusqu'à
-# plafond_base_tx + plafond_par_niveau_tx × le niveau de la base. D1191 (Jonathan, 18/12 : « les emprunts proposés seront
+# D985 (Preda, 14/12, N4 et N7 ; Q12) : les prêts. Floresance (Capitale) prête à tous, un prêt à la fois : jusqu'à
+# plafond_base_tx + plafond_par_niveau_tx × le niveau de la base. D1191 (Preda, 18/12 : « les emprunts proposés seront
 # selon la taille de la colonie, ils n'auront pas de durée dans le temps, ils se prélèvent et se remboursent sur les ventes
 # de minerai ; leur taux peut être de 4 % aujourd'hui et 3,5 % le lendemain ») : Floresance propose propositions_pct % de
 # ce plafond, sans échéance, au taux du jour (intérêt de tout le prêt, en % du capital), qui s'écarte chaque jour de

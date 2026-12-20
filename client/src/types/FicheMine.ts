@@ -3,7 +3,7 @@ import type { ArticleMine } from "./ArticleMine";
 import type { ReglesStockMine } from "./ReglesStockMine";
 
 /**
- * Une mine industrielle. Le code la place (Jonathan, 14/12 : « si ce n'est pas bon je retoucherai »).
+ * Une mine industrielle. Le code la place (Preda, 14/12 : « si ce n'est pas bon je retoucherai »).
  */
 export type FicheMine = { id: string, 
 /**

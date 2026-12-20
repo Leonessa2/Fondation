@@ -1,9 +1,9 @@
-//! D1146 (Jonathan, 17/12 : « quand je change de ligue, il faut que mes anciens bâtiments de ligue soient désactivés et
+//! D1146 (Preda, 17/12 : « quand je change de ligue, il faut que mes anciens bâtiments de ligue soient désactivés et
 //! invisibles dans ma colonie, que tous les objets à l'intérieur soient rangés dans l'Entrepôt, et qu'un avertissement me
 //! prévienne avec une vérification à accepter ») : un bâtiment de ligue (son kit est réservé à une ligue) s'endort quand
 //! le colon quitte cette ligue. Il sort des bâtiments installés (il ne se voit plus, ne tourne plus et rend sa place), garde
 //! son niveau et ses lignes, et tout ce qu'il contenait (chargé, fabriqué, modules posés) va à l'Entrepôt. Il se réveille
-//! quand le colon revient dans sa ligue. Jonathan l'a confirmé le 17/12 (Q-K231, D1172) : la place est rendue, et le
+//! quand le colon revient dans sa ligue. Preda l'a confirmé le 17/12 (Q-K231, D1172) : la place est rendue, et le
 //! réveil se fait même au-delà des places.
 
 use crate::donnees::Donnees;

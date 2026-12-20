@@ -35,7 +35,7 @@ pub fn capacite_kg(d: &Donnees, etat: &EtatBase, id: IdBatiment) -> f64 {
     }
 }
 
-/// D917 (Jonathan) : une notification quand le stockage d'un bâtiment arrive à 90 % de sa capacité. Une seule fois :
+/// D917 (Preda) : une notification quand le stockage d'un bâtiment arrive à 90 % de sa capacité. Une seule fois :
 /// le bâtiment est retenu jusqu'à redescendre sous 85 %.
 pub const ALERTE_STOCKAGE: f64 = 0.9;
 const REARME_STOCKAGE: f64 = 0.85;

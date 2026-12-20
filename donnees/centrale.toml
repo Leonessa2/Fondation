@@ -34,18 +34,18 @@ refroidisseur_facteur = 0.50
 # demande ; un réglage à la main au plus juste brûle moins de combustible, au risque d'en manquer.
 auto_reserve_pct = 10.0
 
-# D911 (Jonathan : « départ en Gen I, supprime d'origine ») : la génération 0 (d'origine) n'a plus de pièces ; elle
+# D911 (Preda : « départ en Gen I, supprime d'origine ») : la génération 0 (d'origine) n'a plus de pièces ; elle
 # reste ici pour garder les numéros. Gen I dès le niveau 0 (avant, niveau 1).
-# Générations des équipements, dans l'ordre : d'origine (0), Gen I et Gen II (D904, Jonathan : « Gen. 2 partout » ; les
+# Générations des équipements, dans l'ordre : d'origine (0), Gen I et Gen II (D904, Preda : « Gen. 2 partout » ; les
 # Gen III à V d'avant : 100, 160, 256 m³/h, niveaux 18, 28, 38).
-# D905 (Jonathan, 11/12) : la pompe donne de l'eau ; la chaudière en chauffe au plus chaudiere_m3h (le surplus d'eau
+# D905 (Preda, 11/12) : la pompe donne de l'eau ; la chaudière en chauffe au plus chaudiere_m3h (le surplus d'eau
 # ne lui sert à rien), en brûlant du combustible, et en fait vapeur_par_m3 tonnes de vapeur par m³ ; la turbine en
 # prend au plus turbine_th (le surplus est perdu) et donne mw_par_th MW par tonne. Plusieurs turbines d'une ligne se
-# partagent la vapeur à parts égales. Exemple de Jonathan : 10 m³ d'eau → 22 t de vapeur → la turbine en prend 20.
+# partagent la vapeur à parts égales. Exemple de Preda : 10 m³ d'eau → 22 t de vapeur → la turbine en prend 20.
 # PROVISOIRE (Q-K136) : mêmes MW qu'avant pour une ligne d'une génération (d'origine 40, Gen I 80, Gen II 140,8 MW).
 # D917 : changer de nappe, ou la part de l'abonnement eau d'une ligne, se règle dans le visiophone et bloque le réglage
 # suivant un moment (secondes réelles).
-# D932 (Jonathan, 11/12, Q-K142 : « changer sa nappe est extrêmement rare, met 5 min, et 5 min pour tout le reste y
+# D932 (Preda, 11/12, Q-K142 : « changer sa nappe est extrêmement rare, met 5 min, et 5 min pour tout le reste y
 # compris activé/désactivé, avec une alerte pour prévenir » ; blocage après le changement) : 5 min partout ; Activé /
 # Désactivé de l'abonnement eau partage l'attente de la part d'eau (avant : 2 h et 30 min, Activé/Désactivé libre).
 delai_nappe_s = 300
@@ -106,7 +106,7 @@ kg_par_t = 0.002
 # D904 : Gen II au plus partout ; avant, une chaudière Gen IV. PROVISOIRE (Q-K135).
 chaudiere_min = 2
 
-# D916 (Jonathan : « dans la colonne de l'abonnement eau, une catégorie nappe phréatique avec un choix, par exemple nappe de
+# D916 (Preda : « dans la colonne de l'abonnement eau, une catégorie nappe phréatique avec un choix, par exemple nappe de
 # surface 50 m³ ; plus tard, quand le joueur aura fait la recherche, il pourra choisir nappe à 50 m, 500 m… ») : la nappe où
 # les pompes d'une ligne aspirent ; elle borne leur débit. D988 : recherche = la recherche qui l'ouvre (production.toml).
 # PROVISOIRE (Q-K141) : débits.

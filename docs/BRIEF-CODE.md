@@ -3,7 +3,7 @@
 _Écrit par la conversation Gameplay le 03/12/2026. À lire après REPRISE.md et docs/ORGANISATION.md. **Le plan technique détaillé est docs/PLAN-RUST.md.** Décisions de la conversation Code : **D500 à D599** (D400–D499 était déjà pris par l'Interface, voir D500)._
 
 ## Choix déjà faits (03/12/2026)
-- **Serveur en Rust — confirmé par Jonathan le 03/12/2026 (D324)** : sa priorité est la performance, le VPS est petit et partagé.
+- **Serveur en Rust — confirmé par Preda le 03/12/2026 (D324)** : sa priorité est la performance, le VPS est petit et partagé.
   - `moteur` : les règles du jeu pures (Centrale, production, améliorations, déplacements, combats), sans réseau ni base. Compilé aussi en
     **WebAssembly** pour l'interface : une seule écriture des règles, mêmes chiffres à l'écran et sur le serveur.
   - `serveur` : Rust (axum + sqlx), PostgreSQL ; le temps est géré par événements datés (TECHNIQUE.md), la production se calcule à la demande.
@@ -11,7 +11,7 @@ _Écrit par la conversation Gameplay le 03/12/2026. À lire après REPRISE.md et
 - **Tout se construit sur GitHub Actions** (image Docker publiée sur ghcr.io) ; **le VPS ne compile jamais**, il ne fait que tourner
   (mesure du 03/12 : 2 vCPU, 8 Go, ≈ 2,7 Go et ≈ 18 % de CPU déjà pris ; un build sur le VPS est monté à 80 % de CPU).
 - **Connexion** : email + mot de passe, mail de confirmation par Brevo.
-- **Première version (entre amis)** : la base **+ la carte + les flottes** (choix de Jonathan).
+- **Première version (entre amis)** : la base **+ la carte + les flottes** (choix de Preda).
 
 ## Première version : contenu
 1. Inscription / connexion, une base sur Teide.
@@ -31,4 +31,4 @@ _Écrit par la conversation Gameplay le 03/12/2026. À lire après REPRISE.md et
 - Dépôt **public** **Leonessa2/Fondation** (D515 : tout ce qui y est envoyé est lisible par tous ; aucun jeton, secret ou détail d'accès dans les fichiers ou le chat).
 - Adresses : **fondation.digitalcollectible.net** (définitive) et une adresse de test : DNS et Coolify appartiennent au projet
   « Serveur & domaines » du réseau VeVe → lui déposer un MESSAGE dans D:\Programme\Claude\Projects\LaPoste.
-- Le MCP Coolify est disponible pour lire l'état du VPS ; rien ne redémarre ni ne se déploie sans le go de Jonathan.
+- Le MCP Coolify est disponible pour lire l'état du VPS ; rien ne redémarre ni ne se déploie sans le go de Preda.

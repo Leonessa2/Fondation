@@ -1,4 +1,4 @@
-//! D1177 (Jonathan, 18/12 : « afin que tu puisses être informé de la situation globale … une fois le jeu lancé, pour que
+//! D1177 (Preda, 18/12 : « afin que tu puisses être informé de la situation globale … une fois le jeu lancé, pour que
 //! tu puisses mener les gouvernements de chaque planète ainsi que les zergs ») : les rapports de chaque camp, par planète
 //! (étude ETUDE-SDK-RUST-ESSAIM.md, § 7 bis et 7 ter). L'Esprit zerg sait tout de ses couvées et ne voit des Terrans que
 //! des tranches et des agrégats par zone ; le Gouvernement terran sait tout de ses structures et ne voit de l'Essaim que

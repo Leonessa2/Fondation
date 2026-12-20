@@ -671,7 +671,6 @@
       "refroidisseur": "Refroidisseur",
       "hexatag": "Hexatag",
       "buggy": "Fox",
-      "robx_0": "Robot d’entretien",
       "teidite": "Téidite",
       "aliarium": "Aliarium",
       "celeanium": "Céleanium",
@@ -835,15 +834,15 @@
       "ressource": "Ressources",
       "piece": "Pièces",
       "combustible": "Combustibles",
-      "equipement": "Équipements de Centrale",
-      "robot": "Robots",
-      "baie": "Baies de calcul",
-      "personnel": "Androïdes",
-      "outil": "Outils",
+      "equipement": "Item-Terran-Central",
+      "robot": "Item-Terran-Excavation",
+      "baie": "Item-Terran-Commandement · baies",
+      "personnel": "Item-Terran-Commandement · androïdes",
+      "outil": "Item-Terran-Chantier",
       "ia": "Intelligence artificielle",
       "vaisseau": "Vaisseaux",
-      "defense": "Défense",
-      "vehicule": "Équipement de véhicule",
+      "defense": "Item-Terran-Périmètre",
+      "vehicule": "Item-Terran-Véhicule",
       "drone": "Drones",
       "roche": "Roches brutes",
       "vivre": "Fruits et légumes",
@@ -1349,7 +1348,7 @@
       },
       "bazar": {
         "nom": "Le Bazar",
-        "metier": "Équipements de Centrale, outils et modules (en attendant mieux).",
+        "metier": "Item-Terran-Central, outils et modules (en attendant mieux).",
         "slogan": "Un peu de tout, en attendant de mettre de l’ordre."
       },
       "repair": {
@@ -2210,8 +2209,7 @@
       "carburant": "Il paraît que c’est un bon débouche-évier.",
       "nucleaire": "Une petite barre, beaucoup d’énergie, et une demi-vie plus longue que ton contrat d’assurance.",
       "munitions": "Livrées sans mode d’emploi. Le mode d’emploi, c’est l’Essaim.",
-      "robx_0": "Robot d’occasion. Le précédent propriétaire l’a rendu « pour raisons personnelles ».",
-      "robx_1": "Plus récent, plus rapide, toujours aussi peu bavard. Le collègue idéal.",
+      "robx_1": "Robuste, rapide, toujours aussi peu bavard. Le collègue idéal.",
       "robx_2": "Dernier modèle. Il fait tout mieux que toi et il a la politesse de ne pas le dire.",
       "robot_ouvrier": "Propriété de l’État. Il répare ce que l’Essaim casse, et il ne se plaint jamais du temps que ça prend.",
       "baie_1": "Des milliers de calculs par seconde, dont la plupart pour comprendre pourquoi on l’a allumée.",
@@ -2963,14 +2961,14 @@
           {
             "code": "E10M1",
             "voix": "ia",
-            "texte": "L’Excavation répond, mais personne n’y travaille. L’indexation de l’Entrepôt avance, et j’y vois des robots d’entretien qu’on pourrait reprogrammer pour la mine. Va voir dans l’Entrepôt."
+            "texte": "L’Excavation répond, mais personne n’y travaille. L’indexation de l’Entrepôt avance, et j’y vois trois ROBX Gen I qu’on pourrait remettre en service à la mine. Va voir dans l’Entrepôt."
           }
         ],
         "13": [
           {
             "code": "E11M1",
             "voix": "ia",
-            "texte": "Ce ne sont pas des robots dédiés au minage. Ni à une quelconque tâche d’ailleurs, à part nettoyer le sol. Mais en les reprogrammant, faute de mieux, ça aidera toujours.",
+            "texte": "Des ROBX Gen I, des robots miniers. Ils n’attendaient qu’un peu de courant : à l’Excavation, ils vont enfin servir.",
             "montre": "robots"
           },
           {
@@ -3709,7 +3707,7 @@
         "vide": "Aucun robot affecté.",
         "robots": "{n} robots dans l’équipe.",
         "robots_un": "1 robot dans l’équipe.",
-        "aide": "Pour affecter un robot (d’entretien ou ROBX), sélectionne-le dans la barre rapide de l’Entrepôt.",
+        "aide": "Pour affecter un ROBX, sélectionne-le dans la barre rapide de l’Entrepôt.",
         "estime": "Temps estimé des réparations : {temps} ({degats} % de dégâts).",
         "reparer": "Réparer la base",
         "en_cours": "Réparation en cours · reste {temps}",
@@ -6561,7 +6559,7 @@
       "articles": "Ce qu’il vend",
       "prohibe": "prohibé",
       "batiments": "Bâtiments du camp",
-      "batiments_attente": "Liste à donner par Jonathan."
+      "batiments_attente": "Liste à donner par Preda."
     },
     "couvee": {
       "essai": {

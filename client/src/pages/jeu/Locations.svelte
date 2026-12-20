@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Les locations des enseignes (D986 ; Jonathan, N8) : Sellr loue des ROBX, posés tout de suite sur la Foreuse et
+  // Les locations des enseignes (D986 ; Preda, N8) : Sellr loue des ROBX, posés tout de suite sur la Foreuse et
   // rendus à la fin ; Open Security loue des tourelles armées ; Agency loue une équipe d'ouvriers à la mission. Une
   // durée au choix (D963 : pas une fin au changement de saison).
   import { pasEncoreRenouvelable } from '../../lib/renouvellement';

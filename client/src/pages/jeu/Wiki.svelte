@@ -1,7 +1,7 @@
 <script lang="ts">
   // Le wiki technique (D549) : tout ce qui est dans le jeu, lu dans ses données (le catalogue du
   // moteur, les textes). Rien n'est recopié à la main : chaque version du jeu met la page à jour.
-  // D840 : rangé comme Jonathan décrit le jeu (Bâtiments-Colonie, Bâtiments-Véhicule, composants et leurs objets) ;
+  // D840 : rangé comme Preda décrit le jeu (Bâtiments-Colonie, Bâtiments-Véhicule, composants et leurs objets) ;
   // ce que le jeu ne fait pas encore est dit « pas encore dans le jeu ».
   // Réservé à l'administration : hors production seulement, en attendant les rôles.
   // Chaque ligne porte son illustration quand le jeu en a une (les mêmes images que dans la base).
@@ -69,7 +69,7 @@
   const planetesNoms: Record<string, string> = textes.jeu.planetes;
   const classes: Record<string, string> = textes.jeu.classes_vaisseaux;
   const variantes: Record<string, { terre?: string; air?: string }> = textes.jeu.variantes_vaisseaux;
-  /** Ce que chaque Bâtiment-Colonie accueille (Jonathan, 08/12). */
+  /** Ce que chaque Bâtiment-Colonie accueille (Preda, 08/12). */
   const accueille: Record<string, string> = textes.jeu.wiki.accueille;
   const effets: Record<string, string> = { ...textes.jeu.outils, ...textes.jeu.wiki.effets_modules };
   // D841 : les armes et les armures.
@@ -210,7 +210,7 @@
       schéma (dernière colonne).
     </p>
     <p class="note">
-      D973 (Jonathan, 14/12) : les châssis des colons s’appellent <b>Châssis-Véhicule-Terran</b> (ex-Châssis-Véhicule). D991 : ceux de
+      D973 (Preda, 14/12) : les châssis des colons s’appellent <b>Châssis-Véhicule-Terran</b> (ex-Châssis-Véhicule). D991 : ceux de
       l’Essaim, le <b>Châssis-Véhicule-Essaim</b>, sont ses unités (tableau « L’Essaim » plus bas) : une classe, sol ou air, une portée,
       une attaque et une armure, comme les châssis des colons ; son Superviseur est le <b>Ver de l’Essaim</b>. L’Essaim sera jouable par des humains,
       pour la guilde de l’animation (événements, rééquilibrage) : prévu, pas encore codé (D994).
@@ -564,12 +564,12 @@
       déjà son carburant à part.
     </p>
     <p class="note">
-      Les treize classes (D975, nomenclature de Jonathan) : Intercepteur (IN, le Fox, ex-Buggy), Chasseur (CH), Maraudeur (MA),
+      Les treize classes (D975, nomenclature de Preda) : Intercepteur (IN, le Fox, ex-Buggy), Chasseur (CH), Maraudeur (MA),
       Bombardier (BO), Destroyer (DE), Cuirassé (CU), Furtif (FU), Éclaireur (EC), Porte-vaisseaux (PV), Stockeur (ST ; l'aérien
       s'appelle Cargo), Ravitailleur (RV), Logistique (LO), Réparateur (RE). Chaque véhicule a un nom terrestre et un nom aérien, et un
       code : classe, environnement (T terrestre, A aérien ; plus tard M maritime, S souterrain), génération (10 pour la Gen I, 20 pour la
       Gen II) : <b>IN-T10</b> est un Fox de première génération. Le Fox de la prise en main reste terrestre (un Moteur). À la sortie de la prise en main, l’IA lui refait le plein : son Réservoir est plein (D1195).
-      Points d'attaque et de défense par défaut (D1108 : réglés au banc à partir du tableau de Jonathan) : l'arme de bord du châssis, de son type d'attaque, tire avec un
+      Points d'attaque et de défense par défaut (D1108 : réglés au banc à partir du tableau de Preda) : l'arme de bord du châssis, de son type d'attaque, tire avec un
       Poste de combat monté ({nombre(c.flottes.combat.puissance_point_chassis)} de puissance par point ; elle vise le sol et les airs, sauf
       le Siège) ; chaque point de défense ajoute {nombre(c.flottes.combat.blindage_point_chassis)} au blindage (les six classes de combat n'ont pas
       d'autre blindage de châssis : leur défense, ce sont leurs points). Les classes de soutien n'ont pas de points d'attaque : le
@@ -587,7 +587,7 @@
       Chaque classe a ses PV et sa cadence (le Fox 100 PV, cadence 1,2 ; le Cuirassé 400 PV, cadence 0,8).
     </p>
     <p class=note>
-      <b>Équilibrage des classes</b> (D1108, Jonathan : « équilibrer entre véhicules de même type, air contre air ou sol contre sol ») :
+      <b>Équilibrage des classes</b> (D1108, Preda : « équilibrer entre véhicules de même type, air contre air ou sol contre sol ») :
       un banc du moteur fait combattre chaque classe contre chacune, à budget égal (châssis, Poste de combat et propulsion au prix
       d’AstroCasse, prix inchangés), sur plusieurs budgets, une fois tous au sol et une fois tous en l’air, et mesure aussi les dégâts
       faits à un bâtiment pour 10 000 TX. Seuls les types et les points ont été réglés. L’arme de bord tire un coup par tranche de
@@ -825,7 +825,7 @@
     </p>
 
     <h3 id="wiki-objets">Objets ({c.objets.objet.length})</h3>
-    <!-- D970 (Jonathan, 14/12 : « dans le wiki ranger les objets par catégorie ») : un groupe par catégorie, et où chaque
+    <!-- D970 (Preda, 14/12 : « dans le wiki ranger les objets par catégorie ») : un groupe par catégorie, et où chaque
          objet s'utilise (lu dans les données). -->
     <table>
       <thead><tr><th></th><th>Id</th><th>Nom</th><th>Compte</th><th>Poids</th><th>Prix</th><th>S’utilise</th></tr></thead>
@@ -848,7 +848,7 @@
     <p class="note">
       D988 : en jeu libre, le sous-sol à −50 m ne donne que la <b>roche brute</b> de la planète ; à −100 m (après la recherche),
       {Object.entries(c.production.foreuse.profondeur.sous_sol.at(-1)?.roches ?? {}).map(([r, q]) => `${nomObjet(r)} ${pourcent(q * 100)}`).join(', ')}.
-      <b>D1107</b> (Jonathan, 15/12) : la roche brute est désormais la <b>seule roche</b> ; les 21 autres (hématite, chalcopyrite…) sont retirées
+      <b>D1107</b> (Preda, 15/12) : la roche brute est désormais la <b>seule roche</b> ; les 21 autres (hématite, chalcopyrite…) sont retirées
       et reviendront une à une, avec la nouvelle carte des gisements des bases. Celles qu’une base avait sont devenues de la roche brute, au
       même poids. En attendant, les bases n’ont plus de gisement, les mines industrielles vendent de la roche brute et les commandes de la
       Capitale ne demandent que l’exotique, le fer, le cuivre et le calcaire. Valeur = ce que rapporte 1 kg raffiné, au prix de Sellr.
@@ -908,7 +908,7 @@
       Chaque ligne enchaîne trois étages (D905) : les <b>pompes</b> donnent l’eau (m³/h) ; les <b>chaudières</b> en chauffent au plus
       leur capacité (le surplus d’eau ne leur sert à rien), en brûlant du combustible pour chaque m³, et en font de la vapeur
       ({c.centrale.generation.map((g) => nombre(g.vapeur_par_m3, 1)).join(' / ')} t par m³) ; les <b>turbines</b> se partagent la vapeur
-      <b>à parts égales</b>, chacune en prend au plus sa capacité (le reste est perdu) et en fait des MW. Exemple de Jonathan : une pompe
+      <b>à parts égales</b>, chacune en prend au plus sa capacité (le reste est perdu) et en fait des MW. Exemple de Preda : une pompe
       donne 10 m³, la chaudière en fait 22 t de vapeur, la turbine en prend 20 ; deux turbines en recevraient 11 chacune. Une ligne
       d’une seule génération :
       {c.centrale.generation
@@ -966,7 +966,6 @@
     <table>
       <thead><tr><th></th><th>Robot</th><th>kg/h</th><th>MW</th></tr></thead>
       <tbody>
-        <tr>{@render vignette(photoObjet('robx_0'))}<td>{nomObjet('robx_0')}</td><td>{nombre(c.production.foreuse.entretien.kg_h)}</td><td>{nombre(c.production.foreuse.entretien.mw, 1)}</td></tr>
         {#each c.production.foreuse.robx as r, i (i)}
           <tr>{@render vignette(photoObjet(`robx_${i + 1}`))}<td>{nomObjet(`robx_${i + 1}`)}</td><td>{nombre(r.kg_h)}</td><td>{nombre(r.mw, 1)}</td></tr>
         {/each}
@@ -1337,7 +1336,7 @@
       autres viennent du jeu ({c.capitale.haut_fait.filter((h) => !h.auto && !h.equipe).map((h) => nomHautFait(h.id)).join(', ')})
       ou de l’<b>équipe d’animation</b> ({c.capitale.haut_fait.filter((h) => h.equipe).length} hauts faits : {c.capitale.haut_fait.filter((h) => h.equipe).map((h) => nomHautFait(h.id)).join(', ')}).
       Au Tiki Bar, on offre {c.tiki.cadeau.map((x) => (textes.jeu.tiki_bar.cadeaux as Record<string, { nom: string }>)[x.id]?.nom ?? x.id).join(', ')}.
-      Leurs images viendront de Jonathan.
+      Leurs images viendront de Preda.
     </p>
 
     <h3 id="wiki-iris">L’Iris, les mines industrielles et les fermes hydroponiques (D989, D1104)</h3>

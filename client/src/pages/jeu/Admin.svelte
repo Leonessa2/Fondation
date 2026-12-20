@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Le panneau admin des serveurs d'essai (D830 ; Jonathan, 08/12 : « un panneau admin pour déclencher les events
+  // Le panneau admin des serveurs d'essai (D830 ; Preda, 08/12 : « un panneau admin pour déclencher les events
   // et autres, afin qu'on puisse les tester à notre guise »). Réservé aux comptes qui règlent le temps (D556),
   // jamais en production. Les événements tirés au sort d'après l'heure se voient en avançant l'horloge de la
   // base ; les sabotages, vers surgis, projet contre les vers et nouvelles de PNN s'écrivent directement.

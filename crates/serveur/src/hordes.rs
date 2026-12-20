@@ -1118,7 +1118,7 @@ pub(crate) async fn avancer(
                 .await?;
                 continue;
             }
-            // D940 (Jonathan, Q-K131 : « la horde change de cible ») : plus de chemin au sol vers sa cible, elle
+            // D940 (Preda, Q-K131 : « la horde change de cible ») : plus de chemin au sol vers sa cible, elle
             // vise la plus proche qu'elle peut atteindre d'où elle est : un autre bastion en service (si elle allait
             // sur un bastion), sinon une autre base à sa portée, à sa mesure. Aucune : elle garde son ancien chemin.
             let ici = hordes::point_atteint(d, &ancien, depart, instant);
@@ -1156,7 +1156,7 @@ pub(crate) async fn avancer(
                 }
             }
             let Some((nouvelle, (chemin, arrivee), colon)) = trouvee else {
-                // D1120 (Jonathan, 16/12, Q-K151 : « elle rentre chez elle et repartira au prochain changement de marée ») :
+                // D1120 (Preda, 16/12, Q-K151 : « elle rentre chez elle et repartira au prochain changement de marée ») :
                 // aucune autre cible : elle rentre à sa couvée ; la couvée ne ressort qu'au changement de marée qui suit.
                 let couvee: Option<(i64, f64, Option<f64>, Option<f64>)> = sqlx::query_as(
                     "select nee_le, sante, x, y from couvees where planete = $1 and ruche = $2",

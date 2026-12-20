@@ -1,5 +1,5 @@
 <script lang="ts">
-  // D917 (Jonathan : « le choix de la nappe phréatique doit être fait depuis un bouton Réglages qui s'ouvre dans un panneau,
+  // D917 (Preda : « le choix de la nappe phréatique doit être fait depuis un bouton Réglages qui s'ouvre dans un panneau,
   // et un délai avant de pouvoir en changer ») : la nappe où aspirent les pompes d'une ligne de la Centrale. On vise, on voit
   // ce que la ligne donnerait, on confirme ; ensuite, le réglage attend un moment.
   import { agir, apercu, jeu } from '../../lib/base.svelte';

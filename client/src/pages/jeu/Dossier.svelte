@@ -204,7 +204,7 @@
           {#if vue.etat.hauts_faits.length === 0}
             <p class="vide">{t.aucun_badge}</p>
           {:else}
-            <!-- Les hauts faits (D641) : leurs images viendront de Jonathan ; en attendant, leur nom et leur texte. -->
+            <!-- Les hauts faits (D641) : leurs images viendront de Preda ; en attendant, leur nom et leur texte. -->
             <ul class="hauts-faits">
               {#each [...vue.etat.hauts_faits].reverse() as h (h.id)}
                 {@const fiche = hautsFaits[h.id] ?? { nom: h.id, texte: '' }}

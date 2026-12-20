@@ -1,5 +1,5 @@
 <script lang="ts">
-  // D1303 (Jonathan, 19/12, Q-K302 : « Contenus des villes ») : l'Enceinte (ses tourelles), la Caserne (ses escouades
+  // D1303 (Preda, 19/12, Q-K302 : « Contenus des villes ») : l'Enceinte (ses tourelles), la Caserne (ses escouades
   // de Prédaciens) et le Dépôt (ce qu'on y a rangé) d'une Métropole ou de la Capitale. Un compte admin range au Dépôt
   // ou réinstalle ; sans gérant, tout est en place. Un sabotage ne trouve que ce qui est en place.
   import { fiche, gererStructure, jeu, nomObjet } from '../../lib/base.svelte';

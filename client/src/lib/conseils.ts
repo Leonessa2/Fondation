@@ -1,4 +1,4 @@
-// D1152 (Jonathan, 17/12 : « pas de bouton remorquage : cela doit être suggéré par l'Aide de camp via le visiophone,
+// D1152 (Preda, 17/12 : « pas de bouton remorquage : cela doit être suggéré par l'Aide de camp via le visiophone,
 // seulement si la flotte est enlisée ; pareil si la flotte est à sec, l'Aide de camp doit suggérer les solutions
 // possibles. Il faut appliquer ce principe à tout, et que ce soit un réglage désactivable par le joueur ») : les conseils
 // de l'Aide de camp. Un problème de la base ou d'une flotte devient un conseil dans le visiophone, avec les solutions en

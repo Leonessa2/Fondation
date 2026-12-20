@@ -54,7 +54,7 @@
   // D626 : la Chambre de Commerce est à la Capitale (on y entre depuis la carte), plus dans les quartiers.
   const enVille = $derived(toutes.filter((e) => e.id !== 'chambre'));
   const ouvertesEnVille = $derived(ouvertes.filter((e) => e.id !== 'chambre'));
-  // D1191 (Jonathan, 18/12 : « lors du tuto il ne doit pas voir toutes les entreprises de la Métropole, sinon il va être
+  // D1191 (Preda, 18/12 : « lors du tuto il ne doit pas voir toutes les entreprises de la Métropole, sinon il va être
   // perdu ») : pendant la prise en main, seules les enseignes ouvertes sont montrées (D875 les montrait en « Accès
   // restreint »).
   const visibles = $derived(restreint ? ouvertesEnVille : enVille);

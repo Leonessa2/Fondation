@@ -2,7 +2,7 @@
   // D887 : les réglages d'une ligne de l'Excavation, ouverts par son bouton « Réglages » : ce que la ligne
   // excave. Le sous-sol de la planète (des roches brutes au hasard) ou l'un des gisements de l'emplacement de
   // la base (D277, D279), qui ne donne que sa roche. Un changement bloque la ligne un moment (D838).
-  // D993 (Jonathan : « je dois choisir ce que je veux excaver, puis à quelle profondeur, selon ce que j'ai débloqué ») :
+  // D993 (Preda : « je dois choisir ce que je veux excaver, puis à quelle profondeur, selon ce que j'ai débloqué ») :
   // la source, puis sa profondeur parmi celles ouvertes par les recherches ; le plafond d'une profondeur est partagé
   // par les lignes qui y creusent la même source. Un seul délai pour les deux (5 min).
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';

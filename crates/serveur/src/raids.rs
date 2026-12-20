@@ -97,7 +97,7 @@ async fn abri(
     if etat.tutoriel < TUTO_LIBRE {
         return Ok(Some(("tutoriel".into(), None)));
     }
-    // À l'abri jusqu'au grade Major (D687, Jonathan : « Major »).
+    // À l'abri jusqu'au grade Major (D687, Preda : « Major »).
     if moteur::vue::grade(etat) != moteur::vue::Grade::Major {
         return Ok(Some(("protegee".into(), None)));
     }

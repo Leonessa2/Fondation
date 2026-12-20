@@ -6,13 +6,13 @@
 niveau_max = 50
 # Coût en TX de l'amélioration vers le niveau n : B × croissance_cout^(n−1).
 croissance_cout = 1.18
-# D1313 (Jonathan, 19/12 : « le joueur devrait, une fois sorti du tuto, arriver à up facilement ») : les premiers niveaux
+# D1313 (Preda, 19/12 : « le joueur devrait, une fois sorti du tuto, arriver à up facilement ») : les premiers niveaux
 # coûtent une part du prix : remise_premiers_niveaux[n−1] × B × croissance_cout^(n−1). PROVISOIRE (Q-K309).
 remise_premiers_niveaux = [0.2, 0.5]
-# Recharge après l'amélioration vers le niveau n (D854, table de Jonathan du 08/12, secondes réelles) : recharges_s[n−1]
+# Recharge après l'amélioration vers le niveau n (D854, table de Preda du 08/12, secondes réelles) : recharges_s[n−1]
 # × multiplicateur du bâtiment ; au-delà du niveau 31, recharge_au_dela_s de plus par niveau (3 h 09, l'écart de la
 # table depuis le niveau 11). PROVISOIRE (Q-K107) : les niveaux 32 à 50. D856 : niveaux 4 et 5 adoucis (3 h 52 et 4 h 50
-# dans la table de Jonathan), pour éviter le saut × 11 après le niveau 3.
+# dans la table de Preda), pour éviter le saut × 11 après le niveau 3.
 #   1 : 1 min 30 · 2 : 13 min 36 · 3 : 20 min 24 · 4 : 1 h 30 · 5 : 3 h · 6 : 5 h 48 · 7 : 10 h 59 min 45
 #   8 : 12 h 33 min 59 · 9 : 14 h 08 min 14 · 10 : 15 h 42 min 29 · 11 : 1 j 10 h 39 · puis + 3 h 09 par niveau
 #   jusqu'à 31 : 4 j 1 h 39.
@@ -39,7 +39,7 @@ poids_surcharge = 6.0
 # destinés au bâtiment (robots, personnel, tourelles, minerai…). stockage_kg = 0 : pas de stockage (Quai,
 # Spatioport). L'Entrepôt et la Centrale gardent leurs propres capacités. PROVISOIRE (Q-K19).
 croissance_stockage = 1.12
-# Le Chantier accélère les améliorations (D854, Jonathan) : recharge / (1 + niveau × chantier_vitesse_par_niveau) ;
+# Le Chantier accélère les améliorations (D854, Preda) : recharge / (1 + niveau × chantier_vitesse_par_niveau) ;
 # niveau 10 = 10 % de vitesse en plus.
 chantier_vitesse_par_niveau = 0.01
 # D979 : l'Atelier fait de même pour les améliorations des équipements des véhicules (le Chantier ne s'en occupe plus).
@@ -50,7 +50,7 @@ chantier_remise_tx_par_niveau = 0.005
 chantier_remise_tx_max = 0.25
 # Sous cet état de la base, les améliorations sont bloquées.
 etat_min_ameliorations_pct = 50.0
-# D855 (Jonathan, 08/12) : 12 places de bâtiments dès le départ, plus ensuite avec le Commandement. Les préinstallés y
+# D855 (Preda, 08/12) : 12 places de bâtiments dès le départ, plus ensuite avec le Commandement. Les préinstallés y
 # comptent. PROVISOIRE (Q-K108) : une place de plus tous les 10 niveaux du Commandement (17 au niveau 50).
 places_base = 12
 places_niveaux = 10
@@ -86,7 +86,7 @@ role = "commandement"
 c0_mw = 10.0
 base_tx = 400.0
 recharge = 1.5
-# D881 : pas de stockage ; des emplacements d'opérateurs et de modules (Jonathan, 10/12).
+# D881 : pas de stockage ; des emplacements d'opérateurs et de modules (Preda, 10/12).
 stockage_kg = 0.0
 
 [[batiment]]
@@ -173,7 +173,7 @@ recharge = 1.0
 stockage_kg = 800.0
 objet = "kit_faconneuse"
 
-# D1149 (Jonathan, 17/12 : « mets déjà les recettes de l'Assembleuse pour que je les teste ») : le troisième maillon de la
+# D1149 (Preda, 17/12 : « mets déjà les recettes de l'Assembleuse pour que je les teste ») : le troisième maillon de la
 # chaîne (Fonderie › Façonneuse › Assembleuse › Constructeur) ; en kit, réservé aux Workers, comme la Façonneuse. Ses recettes
 # (production.toml, [assembleuse]) se font comme à un atelier, en attendant le mini-jeu des bras. PROVISOIRE (Q-K233) :
 # énergie, prix et stockage de la Façonneuse.
@@ -210,7 +210,7 @@ recharge = 1.0
 # D572 : la presse y range ses pièces. PROVISOIRE.
 stockage_kg = 1000.0
 
-# D979 (Jonathan, N1 : « Atelier, comme le Chantier mais pour les véhicules ») : en kit, vendu par la Capitale ; son
+# D979 (Preda, N1 : « Atelier, comme le Chantier mais pour les véhicules ») : en kit, vendu par la Capitale ; son
 # niveau accélère les améliorations des équipements des véhicules. PROVISOIRE (Q-K179) : énergie, prix.
 [[batiment]]
 id = "atelier_vehicules"
@@ -222,7 +222,7 @@ recharge = 1.0
 stockage_kg = 0.0
 objet = "kit_atelier"
 
-# D983 (Jonathan, N4 : « un bâtiment Bourse qui permet de suivre le cours de chaque action ») : en kit, vendu par la
+# D983 (Preda, N4 : « un bâtiment Bourse qui permet de suivre le cours de chaque action ») : en kit, vendu par la
 # Capitale aux seuls Traders ; son niveau baisse les frais des ordres. PROVISOIRE (Q-K182) : énergie, prix.
 [[batiment]]
 id = "bourse"

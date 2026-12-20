@@ -114,7 +114,7 @@ pub fn secteur(d: &Donnees, bastion: usize) -> u32 {
     }
 }
 
-/// D1190 (Jonathan, 18/12, Q-K252 : « par défaut, la Capitale ravitaille d'abord les bastions les plus proches de la Capitale
+/// D1190 (Preda, 18/12, Q-K252 : « par défaut, la Capitale ravitaille d'abord les bastions les plus proches de la Capitale
 /// et des Métropoles, qui sont la fin du jeu ») : la distance (u) d'un bastion à la plus proche de la Capitale et des
 /// Métropoles.
 pub fn eloignement(d: &Donnees, bastion: usize) -> f64 {

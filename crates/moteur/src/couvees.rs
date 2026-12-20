@@ -1,4 +1,4 @@
-//! D902, D903 : les bâtiments d'une couvée de l'Essaim (Jonathan, 11/12), sur le modèle de ceux d'une base :
+//! D902, D903 : les bâtiments d'une couvée de l'Essaim (Preda, 11/12), sur le modèle de ceux d'une base :
 //! - l'**Extracteur** : il produit la biomasse ;
 //! - la **Couveuse**, comme l'Excavation : à la place des robots mineurs, des reines. Chaque reine est de l'Essaim de
 //!   sa couvée (reine de Teide, d'Aliare…) et pond les larves de cet Essaim ; plus elle est âgée (sa génération, comme
@@ -21,7 +21,7 @@ use ts_rs::TS;
 use crate::armes::Contre;
 use crate::donnees::Donnees;
 
-/// D1109 (Jonathan, 15/12 : « passe toutes les tourelles en Fortifiée, il faudra rework les tourelles des zergs pour
+/// D1109 (Preda, 15/12 : « passe toutes les tourelles en Fortifiée, il faudra rework les tourelles des zergs pour
 /// qu'elles soient sur le même système que celui des terranes (perçante, etc.) ») : les tourelles vivantes de la
 /// Frontière sont des tourelles du système terran (D841, D972) : une famille (son type d'attaque), contre le sol
 /// (l'Aiguillon) ou contre l'air (le Sporuleur), une génération ; leur puissance et leurs tirs sont ceux de
@@ -202,7 +202,7 @@ fn croissance_part() -> f64 {
     0.1
 }
 
-/// D1320 (lot L1, ETUDE-ECONOMIES-CAMPS § 4.2 ; Jonathan, 17/12 : « une traçabilité de A à Z sans possibilité de faire
+/// D1320 (lot L1, ETUDE-ECONOMIES-CAMPS § 4.2 ; Preda, 17/12 : « une traçabilité de A à Z sans possibilité de faire
 /// spawn illimité ») : le stock d'une couvée, tenu par le serveur (colonne `couvees.stock`). La Couveuse pond les larves,
 /// l'Extracteur tire la biomasse, le Bassin génétique en fait des unités prêtes (une larve et `biomasse_par_unite` de
 /// biomasse chacune) ; une horde part avec des unités prises sur ce stock, ses survivantes y reviennent. Les compteurs
@@ -522,7 +522,7 @@ fn au_niveau(base: usize, par_niveau: usize, niveau: usize) -> usize {
     base + par_niveau * niveau.max(1).saturating_sub(1)
 }
 
-/// D1152 (Jonathan, 17/12, Q-K234 : « fais-les grandir de manière organique, un niveau pour l'un puis un niveau pour
+/// D1152 (Preda, 17/12, Q-K234 : « fais-les grandir de manière organique, un niveau pour l'un puis un niveau pour
 /// l'autre, afin de simuler une progression réaliste ») : le niveau d'une couvée est la somme de ceux de ses cinq
 /// bâtiments (D1151). Ils grandissent chacun à son tour, dans l'ordre de `BATIMENTS` : un bâtiment prend un niveau
 /// tous les `palier_s` / 5. Partout, le « niveau » d'une couvée est cette somme (5 à 25) ; chaque pouvoir prend le

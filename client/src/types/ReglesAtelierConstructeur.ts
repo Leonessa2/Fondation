@@ -2,6 +2,6 @@
 import type { RecetteFaconneuse } from "./RecetteFaconneuse";
 
 /**
- * D1176 (Jonathan, 17/12, Q-K226) : le Constructeur fait les moules de la Fonderie, comme un atelier.
+ * D1176 (Preda, 17/12, Q-K226) : le Constructeur fait les moules de la Fonderie, comme un atelier.
  */
 export type ReglesAtelierConstructeur = { base_par_h: number, par_niveau: number, recette: Array<RecetteFaconneuse>, };

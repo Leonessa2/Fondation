@@ -1,4 +1,4 @@
-//! D1124 (lot 20 ; Jonathan, 16/12 : la Façonneuse passe au jeu) : les lignes programmables de la Façonneuse, portées de
+//! D1124 (lot 20 ; Preda, 16/12 : la Façonneuse passe au jeu) : les lignes programmables de la Façonneuse, portées de
 //! la maquette v27 de l'Atelier d'idées (`maquettes/atelier-idees/ingenierie/moteur.js`, D335 à D398).
 //!
 //! Le joueur pose des machines sur un plateau ; une coulée de 16 cubes monte par l'entrée à chaque cadence, les machines
@@ -1939,7 +1939,7 @@ pub fn lingot_accepte(d: &Donnees, objet: &str) -> bool {
     })
 }
 
-/// D1144 (Jonathan, 16/12 : « la Fonderie doit me donner un moyen de sélectionner le type de forme qu'elle doit produire
+/// D1144 (Preda, 16/12 : « la Fonderie doit me donner un moyen de sélectionner le type de forme qu'elle doit produire
 /// en sortie (si lingot, disque, etc.) ») : pour chaque recette de lingot, une recette par autre moule (disque, carré,
 /// étoile, moulin), et l'objet de sa coulée (le même poids que le lingot).
 pub fn deployer_coulees(d: &mut Donnees) {
@@ -2019,7 +2019,7 @@ pub fn temps_coulee_s(d: &Donnees, etat: &crate::etat::EtatBase, l: &LigneSauvee
     (base * (1.0 + f64::from(m.cases) / 100.0) * facteur_niveau(niveau) * pieces).max(0.1)
 }
 
-/// D356 : ce que le niveau ôte au temps d'une coulée, 1 − (n − 1) / 200 jusqu'au niveau 50 (0,755). D1153 (Jonathan :
+/// D356 : ce que le niveau ôte au temps d'une coulée, 1 − (n − 1) / 200 jusqu'au niveau 50 (0,755). D1153 (Preda :
 /// « adapte la Façonneuse pour qu'elle puisse fonctionner jusqu'au level 500 sans négatif ») : au-delà, le gain continue
 /// en ralentissant, × √(50 / n) : 0,534 au niveau 100, 0,239 au niveau 500 ; jamais nul ni négatif.
 pub fn facteur_niveau(niveau: u32) -> f64 {
@@ -2031,7 +2031,7 @@ pub fn facteur_niveau(niveau: u32) -> f64 {
     }
 }
 
-/// D1183 (Jonathan, 18/12, Q-K276 : « la consommation d'une ligne en CPU, en MW et en durée dépend de sa configuration
+/// D1183 (Preda, 18/12, Q-K276 : « la consommation d'une ligne en CPU, en MW et en durée dépend de sa configuration
 /// (nombre de machines, quantité à produire…) ») ; D1185 (Q-K281 : « le CPU et les MW sont utilisés pour chaque machine
 /// qu'on utilise dans la config : une ligne peut coûter 5 CPU et 5 MW, et cela durant tout le temps de craft ») : le CPU
 /// d'une ligne qui produit, la principale comme les autres : 1 par machine qui travaille. Les convoyeurs (tapis, pont,

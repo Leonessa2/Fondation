@@ -46,7 +46,7 @@ commence par lire `REPRISE.md`, puis les documents utiles. Ainsi rien ne se perd
   Le code est dans `code\` (dépôt GitHub **public** `Leonessa2/Fondation`, D515) ; `code\docs` est une **copie** de ce dossier `docs` (D510), refaite par `code\outils\copier-docs.ps1` (premier niveau seulement : les fichiers de décisions restent donc au premier niveau de `docs`).
 - **Conversations Claude Code ouvertes depuis le 06-07/12** : « Audit graphique et UX » (D700–D799, maquettes `maquettes/audit-ui/`), « Sprites de la vue Surface » (dessins des colonies, Superviseurs, forts, Capitale), « Moteur de cartes » (`maquettes/outils/carte/moteur/`). Chacune a sa section dans REPRISE.md.
 - Fichiers partagés (Planete.dc.html, MobilePlanete.dc.html) : relire la copie du dossier avant de modifier, ne toucher qu'à sa partie,
-  noter le changement dans REPRISE.md. Une seule publication à la fois (chacune après le go de Jonathan).
+  noter le changement dans REPRISE.md. Une seule publication à la fois (chacune après le go de Preda).
 
 ## Où vit quoi
 | Quoi | Où |

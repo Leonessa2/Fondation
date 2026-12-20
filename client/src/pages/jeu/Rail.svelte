@@ -40,7 +40,7 @@
   const viseMetro = $derived(choixVille() ? attente() === 'villes' && lieu.vue !== 'metropole' : ailleurs && metropoleVisee(etape) && pret());
   const viseCapitale = $derived(capitaleVisee(etape) && pret() && lieu.vue !== 'capitale');
 
-  // D1191 (Jonathan, 18/12) : plus de liste des Métropoles au survol de MÉTRO (D539) : un clic ouvre la favorite, et la
+  // D1191 (Preda, 18/12) : plus de liste des Métropoles au survol de MÉTRO (D539) : un clic ouvre la favorite, et la
   // favorite se choisit dans la page de chaque Métropole.
 
 
@@ -83,7 +83,7 @@
     <!-- D888 : les Superviseurs et les Bastions de la planète, au-dessus de la Métropole et de la Capitale ; chacun ouvre
          sa page de distribution, les plus proches de la base en tête. Après la prise en main. -->
     <!-- D897 (essai seulement) : le camp de marché noir et la couvée la plus proche, au-dessus des Superviseurs, pour
-         suivre leur production pendant le développement. D1191 : réservés au compte de Jonathan (COMPTES_ADMIN). -->
+         suivre leur production pendant le développement. D1191 : réservés au compte de Preda (COMPTES_ADMIN). -->
     {#if admin}
       <Lien vers={CHEMIN_MARCHE_NOIR} classe={`vignette essai${lieu.vue === 'marchenoir' ? ' actif' : ''}`}>
         <img src={IMAGES.campNoir} alt="" />
@@ -100,7 +100,7 @@
         <span class="hors-ecran">{textes.jeu.reseau.couvees}</span>
       </Lien>
     {/if}
-    <!-- D1197 (Jonathan, 18/12) : Superviseurs, Bastions et Infrastructures dans la colonne : comptes admin seulement. -->
+    <!-- D1197 (Preda, 18/12) : Superviseurs, Bastions et Infrastructures dans la colonne : comptes admin seulement. -->
     {#if admin && etape >= TUTO.LIBRE}
       {#if voitSuperviseurs(vue)}
       <Lien vers={CHEMIN_SUPERVISEURS} classe={`vignette${(lieu.vue === 'reseau' && lieu.sorte === 'superviseurs') || lieu.vue === 'superviseur' ? ' actif' : ''}`}>
@@ -303,7 +303,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    /* En haut du rail (retour de Jonathan, D524), pas au milieu. */
+    /* En haut du rail (retour de Preda, D524), pas au milieu. */
     justify-content: flex-start;
     padding-top: 12px;
     gap: 10px;

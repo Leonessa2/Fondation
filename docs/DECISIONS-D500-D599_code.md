@@ -25,7 +25,7 @@ chaque guichet de l'API est testé de bout en bout sur une vraie base (une base 
 si le nombre de requêtes explose.
 
 **D504 · 03/12/2026 · Session = jeton tiré au hasard, gardé en base sous forme d'empreinte ; pas de `SESSION_SECRET`.** Cookie `HttpOnly`,
-`Secure`, `SameSite=Lax`, préfixe `__Host-`, 30 jours. Un secret de moins à poser par Jonathan, et une session peut être fermée côté serveur
+`Secure`, `SameSite=Lax`, préfixe `__Host-`, 30 jours. Un secret de moins à poser par Preda, et une session peut être fermée côté serveur
 (déconnexion, changement de mot de passe). Même principe pour les liens des mails (confirmation 48 h, mot de passe 1 h, usage unique).
 
 **D505 · 03/12/2026 · Limite d'abus écrite à la main, en mémoire, au lieu de tower-governor.** Raisons : il faut limiter par adresse IP **et**
@@ -37,7 +37,7 @@ Soixante lignes testées, aucune bibliothèque en plus.
 seulement si les tests passent » s'écrit d'une ligne dans un fichier unique. Attention au budget : sur un dépôt privé, GitHub offre un nombre
 limité de minutes par mois (2 000 sur l'offre gratuite) ; une construction complète en coûte une dizaine. Donc : tout est d'abord vérifié en
 local dans Docker, un nouvel envoi annule la construction précédente, `docs/` et les `.md` ne lancent rien. La prod ne se déploie jamais
-toute seule (étiquette `v*` + go de Jonathan) ; l'adresse de test se met à jour à chaque envoi sur `main`.
+toute seule (étiquette `v*` + go de Preda) ; l'adresse de test se met à jour à chaque envoi sur `main`.
 
 **D507 · 03/12/2026 · Chiffres d'équilibrage intégrés au programme à la construction ; calculs identiques au bit près partout.** Les fichiers
 `donnees/*.toml` sont intégrés au serveur et au moteur WebAssembly d'une même version (impossible d'avoir deux jeux de chiffres). Dans le moteur,
@@ -78,16 +78,16 @@ copie de `docs/` (BIBLE, DECISIONS…). Vérifié : aucun secret, aucune clé, a
 choix : **privé** (conseillé, c'est ce que prévoient D324 et le BRIEF) = le VPS a besoin d'un jeton de lecture pour télécharger l'image, et les
 minutes GitHub Actions sont comptées (environ 9 min par construction) ; **public** = minutes gratuites et pas de jeton, mais règles du jeu,
 décisions et code visibles de tous. Le passage en privé se fait à deux endroits (le dépôt, puis le paquet `fondation`). Décision à prendre
-par Jonathan : Q-K6. En attendant, plus rien n'est envoyé sur GitHub.
+par Preda : Q-K6. En attendant, plus rien n'est envoyé sur GitHub.
 
-**D515 · 03/12/2026 · Le dépôt GitHub `Leonessa2/Fondation` et l'image restent PUBLICS** (choix de Jonathan, Q-K6 close). Remplace le mot
+**D515 · 03/12/2026 · Le dépôt GitHub `Leonessa2/Fondation` et l'image restent PUBLICS** (choix de Preda, Q-K6 close). Remplace le mot
 « privé » de D324, du BRIEF-CODE et du PLAN-RUST §1. Conséquences : 1) le VPS télécharge l'image **sans jeton** (plus de `read:packages` à créer) ;
 2) les minutes GitHub Actions sont gratuites sur un dépôt public : la réserve notée en D506 et Q-K4 ne s'applique plus ; 3) **tout ce qui est
 envoyé est lisible par tous** — code, règles, décisions, historique compris. Donc, règle durcie : jamais de secret, de clé, d'adresse
 personnelle, d'adresse IP ou de détail d'accès au serveur dans le dépôt ni dans `docs/` (un fichier retiré reste visible dans l'historique).
 La sécurité du jeu ne repose pas sur le secret du code : le serveur décide de tout et les règles tournent déjà dans le navigateur.
 
-**D516 · 03/12/2026 · Le dépôt reste public pendant le développement, il passera en privé à l'ouverture du jeu** (précision de Jonathan sur D515).
+**D516 · 03/12/2026 · Le dépôt reste public pendant le développement, il passera en privé à l'ouverture du jeu** (précision de Preda sur D515).
 À ce moment-là : créer le jeton `read:packages` pour le VPS (PLAN-RUST §1) et revoir les minutes GitHub Actions (Q-K4).
 
 **D517 · 03/12/2026 · L'état d'une base est UN document (JSON) rangé dans une seule ligne de la table `bases`.** Remplace les tables séparées
@@ -120,7 +120,7 @@ Fonderie, Façonneuse, Recycleur, Commandement) · Entrepôt · Métropole · Cl
 Entrepôt, CPU, GPU, état) ; sur téléphone, les onglets sont collés en bas de l'écran. Les bâtiments dont le rôle arrive plus tard (Tour de
 drones, Quai, Spatioport, Atelier, Fusionneur, Périmètre) s'améliorent déjà et portent la mention « Rôle à venir ».
 
-**D522 · 03/12/2026 · Écart constaté par Jonathan : les écrans de J2 ne suivent pas la maquette — ils sont à refaire dessus.** Le BRIEF-CODE
+**D522 · 03/12/2026 · Écart constaté par Preda : les écrans de J2 ne suivent pas la maquette — ils sont à refaire dessus.** Le BRIEF-CODE
 dit « style et écrans = maquettes publiées ». Pour J2, le Code a repris la charte (couleurs, polices, verre) mais a inventé sa propre
 disposition (six onglets, cartes), ce qui remplace D521 comme cible. Règle rappelée : **la maquette principale (`maquettes/principale/project`)
 fait foi pour la disposition et l'apparence** ; le Code ne change que ce que la technique impose, et le dit. Les règles, le serveur et les
@@ -131,7 +131,7 @@ page Centrale ; Métropole ; versions téléphone).
 les ressources, Canal Radio, rail Possessions + vues, colonne de droite « fiche » ou « premiers pas »), vue Composant (bandeau du bâtiment,
 sélecteur par famille, emplacements, réglage, inventaire en bas), Résumé de la base, page Centrale, Métropole (rue + page de compagnie),
 Capitale, et les versions téléphone (en-tête, bandeau de ressources, onglets, accordéon par bâtiment, fiche qui monte du bas, barre du bas).
-Choix provisoires du Code, à revoir par Jonathan s'il le souhaite :
+Choix provisoires du Code, à revoir par Preda s'il le souhaite :
 1) **Canal Radio** = journal de bord de la session (ce que fait la base) ; le tchat arrive plus tard, la zone « Parler » est grisée.
 2) **Capitale** = le classement seulement (Parlement et le reste plus tard).
 3) Les vues **Espace, Planète, Lieu, Téléphone** sont dessinées mais grisées « bientôt » (elles arrivent avec J3 et la suite).
@@ -145,8 +145,8 @@ Métropole sont aux couleurs de chaque compagnie, sans photo.
 9) Résumé : trois barres (Centrale, Entrepôt, Rendement) ; l'avancement d'une recharge est estimé à partir du plus long temps restant vu.
 10) Les slogans des compagnies sont adaptés à ce que chacune vend en J2 ; les textes gardent le tutoiement.
 
-**D524 · 03/12/2026 · Retour de Jonathan sur les écrans de J2 : début de partie scénarisé, plus de GPU, « retaper » au lieu d'« améliorer ».**
-Détail complet dans **docs/SCENARIO-DEBUT.md** (incomplet, Jonathan continue). À coder, rien n'est fait :
+**D524 · 03/12/2026 · Retour de Preda sur les écrans de J2 : début de partie scénarisé, plus de GPU, « retaper » au lieu d'« améliorer ».**
+Détail complet dans **docs/SCENARIO-DEBUT.md** (incomplet, Preda continue). À coder, rien n'est fait :
 1) Les boutons des vues vont **en haut** du rail. 2) Départ avec **Commandement, Centrale, Entrepôt** seulement, dont deux à l'arrêt ; les
 autres bâtiments se « reconnectent » au fil du scénario (remplace « tous les bâtiments posés au niveau 0 » de D317 pour le début).
 3) **Plus de GPU, seul le CPU existe** (remplace la règle des baies de calcul de D312 et suivantes) ; un robot est posé d'office dans le
@@ -155,25 +155,25 @@ filtre (remplace D403 sur ce point). 5) **Minimap / visiophone** qui reste en pl
 compagnies ; **notifications** à droite avec décompte. 6) Ventes et achats **livrés par cargo** avec délai, course et taxe de 20 % ;
 les **Quais** fixent le nombre de commandes en cours (3 au départ) et la taille des vaisseaux qui se posent. 7) Compagnie **Repair** qui
 remonte l'état de la base ; **équipe de maintenance** de robots d'entretien dans le Commandement. 8) On ne dit plus « améliorer » mais
-**retaper / remettre en état** (même mécanique de niveaux). 9) Une commande de test pour **accélérer le temps** sur la session de Jonathan (serveur de test et son compte seulement).
+**retaper / remettre en état** (même mécanique de niveaux). 9) Une commande de test pour **accélérer le temps** sur la session de Preda (serveur de test et son compte seulement).
 
-**D525 · 03/12/2026 · Début de partie : dix précisions de Jonathan** (liste dans docs/SCENARIO-DEBUT.md, « Précisions »). L'essentiel :
+**D525 · 03/12/2026 · Début de partie : dix précisions de Preda** (liste dans docs/SCENARIO-DEBUT.md, « Précisions »). L'essentiel :
 Commandement et Centrale à l'arrêt au départ ; l'IA est l'IA personnelle du joueur ; le CPU limite les robots (1 CPU par robot au
 travail) ; robots d'entretien = robots très faibles du tutoriel, pas des ROBX, qui disparaissent ensuite ; cargo instantané pendant la
 prise en main puis 1 à 2 min selon la distance, pour les ventes comme pour les achats ; contrat Sellr = abonnement sans frais de course ;
 taxe de 20 % sur toutes les ventes ; départ à 0 TX, 300 de minerai brut, un peu de charbon, 3 robots d'entretien ; commande de test =
 vitesse du temps ×1, ×5, ×10.
 
-**D526 · 04/12/2026 · Retour de Jonathan : Entrepôt en quantité, état de la base, ordre des barres.**
+**D526 · 04/12/2026 · Retour de Preda : Entrepôt en quantité, état de la base, ordre des barres.**
 1) **L'Entrepôt compte en quantité, plus en tonnes** (exemple : 1 000 de stockage), plus simple pour le joueur (remplace l'« Entrepôt
 au poids » de D313). Il **peut déborder**, ce qui **fait chuter fortement son état**. *À coder dans le moteur.*
 2) **L'état de la base vient de l'état de tous ses bâtiments.** Laisser un bâtiment sous 100 % ne doit jamais être un bon calcul : la
 pénalité doit être nette, et dure quand l'état descend très bas. *À chiffrer avec le Gameplay puis à coder.*
 3) Dans un bâtiment, la **barre d'état passe au-dessus** de la barre de remplissage ; dans l'Entrepôt, le **remplissage se lit sous le
 titre « Inventaire »** ; la page Entrepôt garde ses filtres. *Fait le 04/12, avec des tuiles plus grandes.*
-4) **Icônes** pour les bâtiments et les objets utilisés : Jonathan veut des **images d'illustration provisoires dès maintenant** ; il mettra les siennes à la toute fin du développement (04/12). Fait le 04/12 avec les images déjà dans le projet : 12 bâtiments sur 14 (vignette dans le sélecteur), et pompes, chaudières, turbines, ROBX dans l'inventaire. Puis, avec son accord, 16 photos libres de droits téléchargées sur Wikimedia Commons (sources et licences dans docs/IMAGES.md) : Fusionneur, Recycleur et 14 objets. Restent au trait : scories, carburant, Régulateur, Refroidisseur (pas de photo convenable trouvée).
+4) **Icônes** pour les bâtiments et les objets utilisés : Preda veut des **images d'illustration provisoires dès maintenant** ; il mettra les siennes à la toute fin du développement (04/12). Fait le 04/12 avec les images déjà dans le projet : 12 bâtiments sur 14 (vignette dans le sélecteur), et pompes, chaudières, turbines, ROBX dans l'inventaire. Puis, avec son accord, 16 photos libres de droits téléchargées sur Wikimedia Commons (sources et licences dans docs/IMAGES.md) : Fusionneur, Recycleur et 14 objets. Restent au trait : scories, carburant, Régulateur, Refroidisseur (pas de photo convenable trouvée).
 
-**D527 · 04/12/2026 · Visiophone et premières étapes du début scénarisé : codés.** Jonathan a demandé d'ajouter le visiophone (« indispensable »)
+**D527 · 04/12/2026 · Visiophone et premières étapes du début scénarisé : codés.** Preda a demandé d'ajouter le visiophone (« indispensable »)
 et de poursuivre en autonomie. Fait et joué en local avec un compte neuf :
 1) **Visiophone / minimap** dans le cadre du jeu (colonne de droite sur PC, bande au-dessus de la barre du bas sur téléphone) : il ne se
 recharge pas d'une page à l'autre. En veille : plan de la base. En appel : l'IA du joueur ou Sellr, répliques une à une, puis l'objectif en
@@ -189,25 +189,25 @@ cargo, course, taxe de 20 %, Quais, Repair, équipe de maintenance et la suite d
 Centrale tourne sans brûler le charbon versé (règle D317 inchangée) ; d) les comptes créés avant gardent leur base et sont « prise en main
 finie » ; e) la vitesse du temps ×1 / ×5 / ×10 n'est pas codée.
 
-**D528 · 04/12/2026 · Bouton « Recommencer à zéro » pendant le développement** (demande de Jonathan, pour tester toujours avec le même
+**D528 · 04/12/2026 · Bouton « Recommencer à zéro » pendant le développement** (demande de Preda, pour tester toujours avec le même
 compte). Dans le menu du compte (l'avatar en haut à droite), en deux clics : la base repart de l'arrivée scénarisée, le compte et le pseudo
 sont gardés. Le bouton et l'adresse du serveur (`/api/base/recommencer`) n'existent **pas en production** (`ENVIRONNEMENT=prod`) : à
 retirer ou à garder pour les seuls administrateurs à l'ouverture.
 
-**D529 · 04/12/2026 · Prise en main refaite sur le déroulé de Jonathan (Hexatag, 10 étapes)** : le joueur arrive avec son seul
+**D529 · 04/12/2026 · Prise en main refaite sur le déroulé de Preda (Hexatag, 10 étapes)** : le joueur arrive avec son seul
 **Hexatag** ; il transfère son IA dans le Commandement, rallume la Centrale (zone Stockage, bouton Allumer), ouvre l'Entrepôt « non
 répertorié », vend son minerai à Sellr (offre détaillée dans le visiophone : taxe 20 %, course du cargo), suit le cargo (décompte sous le
 visiophone, ligne dans le Canal Radio), relance la Foreuse et y assigne les robots d'entretien. Chaque réplique porte un numéro (E1M3).
 Les ventes partent désormais **par cargo** et sont payées à l'arrivée (3 commandes à la fois). Détail et choix provisoires :
 docs/SCENARIO-DEBUT.md. Compte d'essai local renommé **Leonessa**.
 
-**D530 · 04/12/2026 · Prise en main, deuxième version de Jonathan (18 étapes)** : après la Centrale, le joueur réactive le **Quai**
+**D530 · 04/12/2026 · Prise en main, deuxième version de Preda (18 étapes)** : après la Centrale, le joueur réactive le **Quai**
 (1 commande à la fois, +1 par niveau), puis Entrepôt, vente à Sellr, **pilote de Sellr** qui rabote le prix, commande à **Repair**
 (80 TX, base remontée à 75 %), Foreuse et robots d'entretien, **équipe de maintenance** dans le Commandement (+2 points d'état par heure
 et par robot), deuxième vente, **retaper** (niveau 1 gratuit pendant la prise en main), **charge de la Centrale**, **Spatioport**. La base
 arrive à 1 % d'état ; la pénalité d'état ne s'applique qu'après le chapitre. Détail et choix provisoires : docs/SCENARIO-DEBUT.md.
 
-**D531 · 04/12/2026 · Prise en main, troisième révision de Jonathan (mise en scène)** : les répliques **s'enchaînent quand le joueur
+**D531 · 04/12/2026 · Prise en main, troisième révision de Preda (mise en scène)** : les répliques **s'enchaînent quand le joueur
 fait le geste** ; un bâtiment, le bouton MÉTRO et le Canal Radio **n'apparaissent qu'au message qui les annonce** ; **tout s'ouvre dans
 le visiophone** (offres, Retaper, fiches) ; les boutons Allumer / Rebrancher / Réactiver / Relancer / Activer sont **à la place de
 Retaper**, en bas à droite de la bannière ; écran **gris** jusqu'à l'allumage de la Centrale ; nouvelle étape « rebrancher le
@@ -223,7 +223,7 @@ chiffres de la barre du haut** (Watt, Dégâts, TX), qui clignotent quand elle e
 chapitre ; le retrait des robots de la Foreuse est mieux justifié (E13M2). Joué en entier sur PC et sur téléphone. La fin du chapitre
 n'est pas retouchée : une suite est prévue. Détail : docs/SCENARIO-DEBUT.md.
 
-**D533 · 04/12/2026 · Prise en main, quatrième série de retouches de Jonathan** : **cadre jaune** autour du chiffre dont parle l'IA ;
+**D533 · 04/12/2026 · Prise en main, quatrième série de retouches de Preda** : **cadre jaune** autour du chiffre dont parle l'IA ;
 bouton **Suite qui clignote** ; « Passer » seulement à la première réplique ; **effet de glitch** sur les communications ; enseignes
 Sellr / Repair qui clignotent vraiment ; robots d'entretien posés **par leur fiche dans le visiophone** (emplacements visibles sur la
 page Foreuse, un seul objet « ×3 » dans la barre rapide) ; nouvelle étape **« vider le stockage de la Foreuse vers l'Entrepôt »**
@@ -231,7 +231,7 @@ page Foreuse, un seul objet « ×3 » dans la barre rapide) ; nouvelle étape **
 Commandement ; chemin de **Retaper** indiqué pas à pas (BASE, Foreuse, Retaper). 22 étapes. Le stockage de la Foreuse n'existe pour
 l'instant que dans la prise en main (règle générale à décider). Détail : docs/SCENARIO-DEBUT.md.
 
-**D534 · 04/12/2026 · Retours de Jonathan après essai sur téléphone** : fait — la ligne des cargos a sa propre rangée sous la
+**D534 · 04/12/2026 · Retours de Preda après essai sur téléphone** : fait — la ligne des cargos a sa propre rangée sous la
 réplique dans le visiophone du téléphone (elle écrasait le texte) ; à la deuxième vente, plus de pilote : l'IA signale seulement les
 60 TX reçus ; **la barre des vues appartient au lieu choisi dans la colonne du joueur** (Base, Métropole, Capitale ont chacune leurs
 vues : en cliquant sur MÉTRO on est dans la vue Composant de la Métropole). À faire (prochaine session) : la charge de la Centrale doit
@@ -245,13 +245,13 @@ brûle maintenant **un dixième du combustible normal quand il y en a** (400 kg 
 combustible elle continue de tourner** comme avant : la base n'est jamais bloquée. Chiffre : `donnees/centrale.toml`,
 `origine_combustible_facteur`. Reste à décider : ce qui se passe quand le stock est vide (Q-K8).
 
-**D536 · 04/12/2026 · Spatioport : un hangar réservé aux vaisseaux** (demande de Jonathan, D534) : **2 emplacements au départ, +1 tous les
+**D536 · 04/12/2026 · Spatioport : un hangar réservé aux vaisseaux** (demande de Preda, D534) : **2 emplacements au départ, +1 tous les
 10 niveaux** (remplace « +1 tous les 5 niveaux » de la BIBLE §5.4). Un vaisseau va toujours au hangar, jamais à l'Entrepôt ; hangar
 plein = achat refusé ; on ne rétrograde pas le Spatioport si ses emplacements sont occupés. Premier vaisseau du catalogue : le **Buggy**.
 Aucun moyen d'en obtenir un pour l'instant : le hangar reste vide jusqu'à la suite du scénario (Q-K9).
 Chiffres : `donnees/production.toml`, `[spatioport]`.
 
-**D537 · 04/12/2026 · Vaisseaux actifs, flottes, lignes de la Centrale** (demande de Jonathan, corrige D536) :
+**D537 · 04/12/2026 · Vaisseaux actifs, flottes, lignes de la Centrale** (demande de Preda, corrige D536) :
 **Spatioport** — une flotte ne se forme qu'avec des unités **actives** ; un vaisseau est actif quand il est rangé au Spatioport,
 **désactivé** quand il est à l'Entrepôt (il y occupe son poids). Le Spatioport fixe aussi le **nombre de flottes** : 2, +1 tous les
 10 niveaux. Un vaisseau acheté arrive à l'Entrepôt. **Avant-poste** (résumé de la base) : plus d'accès rapide à l'inventaire.
@@ -261,7 +261,7 @@ occupe la ligne pendant un **délai d'installation** (60 s, PROVISOIRE, Q-K10 ; 
 priorité **par ligne**, ou **réglages généraux** pour les lignes qui n'ont pas le leur ; tout se règle dans le visiophone.
 Chiffres : `donnees/production.toml` `[spatioport]`, `donnees/centrale.toml` `installation_s`.
 
-**D538 · 04/12/2026 · Prise en main : on ne peut plus la casser, quantités au choix, réglages généraux** (demande de Jonathan) :
+**D538 · 04/12/2026 · Prise en main : on ne peut plus la casser, quantités au choix, réglages généraux** (demande de Preda) :
 **Couleurs** — le **jaune qui clignote est réservé à ce que la prise en main demande de cliquer** ; le suivi des cargos passe en bleu, en
 plus doux. **Foreuse** — 3 places au niveau 0 (6 dès le niveau 1). **Quantités** — poser, ranger et affecter à la maintenance se font en
 un clic, avec − / + à droite du bouton ; tout passe ou rien. **Clics en avance** — une action est refusée tant que l'IA n'a pas fini de
@@ -272,7 +272,7 @@ répertoriés. **Centrale** — le joueur découvre la Salle des machines à l'�
 Métropole. Choix provisoire : pendant la prise en main, la charge se règle librement au-dessus de l'actuelle, jusqu'à 100 %.
 Chiffre : `donnees/production.toml`, `places_niveau_0`.
 
-**D539 · 04/12/2026 · Trois Métropoles, Métropole favorite, IA Opératrice à 9 CPU** (demande de Jonathan) :
+**D539 · 04/12/2026 · Trois Métropoles, Métropole favorite, IA Opératrice à 9 CPU** (demande de Preda) :
 **Métropoles** — chacune a sa **compagnie d'achat de minerai**, son **cours**, son **trajet** et le prix de sa course. La première vente se
 fait à la **plus éloignée** (la seule que l'IA connaisse), pour ne pas gâcher la relation avec Sellr ; la deuxième à la **plus proche**,
 que l'IA découvre en actualisant ses données. Sellr y est amical, **offre la course** et invite à prendre un contrat (pas encore codé).
@@ -283,7 +283,7 @@ ils étaient coupés par la forme des boutons du haut sur PC : corrigé (Watt, T
 saute, à la place du trait de scan (remplace D538). Provisoire (Q-K12) : noms, cours et trajets ; les autres enseignes sont partout.
 Chiffres : `donnees/metropole.toml` `[[ville]]`, `donnees/production.toml` `ia_cpu`.
 
-**D540 · 04/12/2026 · Pas de surcadence pendant le tuto, dossier militaire codé, Capitale retirée** (demande de Jonathan) :
+**D540 · 04/12/2026 · Pas de surcadence pendant le tuto, dossier militaire codé, Capitale retirée** (demande de Preda) :
 **Puissance** — tant que la prise en main n'est pas finie (chapitre libre compris), le curseur s'arrête à **100 %** ; le serveur refuse au-delà.
 **Watt** — encadré en jaune à E17M1, vérifié sur PC et téléphone.
 **Capitale** — bouton et page retirés tant qu'elle ne sert à rien ; les anciennes adresses mènent au dossier.
@@ -291,32 +291,32 @@ Chiffres : `donnees/metropole.toml` `[[ville]]`, `donnees/production.toml` `ia_c
 02 Faits d'armes, 03 Badges, **04 Classement des colons**. Matricule = ordre d'arrivée. Provisoire (Q-K14) : capacités, ordres,
 affectations, ligue, grade et portrait attendent leurs règles ; la page d'arrivée reste la Base.
 
-**D541 · 04/12/2026 · Suite de la prise en main : annonces de missions, vue Planète, point de reprise** (demande de Jonathan) :
+**D541 · 04/12/2026 · Suite de la prise en main : annonces de missions, vue Planète, point de reprise** (demande de Preda) :
 **Puissance** — l'IA demande « beaucoup, beaucoup plus de puissance » ; le stock de combustible ne tiendra que quelques jours.
 **Missions** — certaines Métropoles publient des annonces, de tout niveau, **au premier qui accomplit la mission**, chez **Preum's** (nom
 provisoire). Le détail s'ouvre dans le visiophone ; une mission suivie est marquée sur la carte. L'accomplir n'est pas encore codé.
 **Vue Planète** — codée avec la carte v3 de Teide (été, sans marée) : bords reliés, zooms K / K4 / K42, coordonnées, filtres, légende, fiche
 du lieu cliqué. L'IA présente l'interface puis fait apparaître les éléments un à un : base, Métropoles, Capitale, Superviseurs, Essaim,
-mission. Retouches de Jonathan (04/12, soir) : la carte prend **toute la largeur**, le visiophone et les boutons des vues sont posés dessus, **sans colonne teintée** ; elle reste **bloquée en K**
+mission. Retouches de Preda (04/12, soir) : la carte prend **toute la largeur**, le visiophone et les boutons des vues sont posés dessus, **sans colonne teintée** ; elle reste **bloquée en K**
 jusqu'à ce que l'IA parle du zoom ; pour l'Essaim, la carte zoome sur son **plus grand nid**. Le chapitre libre passe de l'étape 22 à l'étape **25** ; les parties arrêtées à 22 continuent d'elles-mêmes.
 **Point de reprise** — menu du compte, « Reprendre à la moitié du tuto » (outil de test, absent en production) : juste avant la Centrale.
 Provisoire (Q-K15). Chiffres : `donnees/missions.toml`, `donnees/carte.toml`.
 
-**D542 · 04/12/2026 · Prise en main améliorée** (demande ouverte de Jonathan, « essaye d'améliorer le tuto » ; choix provisoires du Code) :
+**D542 · 04/12/2026 · Prise en main améliorée** (demande ouverte de Preda, « essaye d'améliorer le tuto » ; choix provisoires du Code) :
 **Se repérer** — le visiophone montre l'avancement en **6 chapitres** ; une flèche **‹** relit les messages précédents.
 **Voir** — ce qu'il faut cliquer vient de lui-même à l'écran, même sur un petit portable ; un seul élément clignote à la fois (le reste est
 seulement encadré). La légende se replie quand il faut cliquer sur la mission.
 **Carte** — le joueur la fait glisser pour de vrai avant la suite.
 **Textes** — messages longs coupés en deux (E13M3B, E17M1B) ; E3M6 est fondu dans E3M5 ; les autres numéros ne changent pas.
 
-**D543 · 04/12/2026 · Une histoire pour la prise en main** (demande de Jonathan : « côté narratif c'est bas de gamme », il manquait le contexte
+**D543 · 04/12/2026 · Une histoire pour la prise en main** (demande de Preda : « côté narratif c'est bas de gamme », il manquait le contexte
 de l'arrivée) : le joueur sort de prison et occupe une colonie abandonnée au lieu de finir sa peine (programme **Seconde Chance**) ; il doit
 passer sous **30 % de dégâts** avant la ronde du **commandant Varek**. Son IA s'appelle **Rixe**. Deux mystères portent la suite : l'Essaim
 n'a pas fait de nid ici, et un hangar est verrouillé de l'intérieur. Les 25 étapes, les gestes et les chiffres ne changent pas ; 12 répliques
 ajoutées (E0M1 à E0M5, E1M3B, E13M1B, E14M0, E14M0B, E16M1B, E18M1B, E21M2), les autres gardent leur numéro.
 « Passer la prise en main » est proposé pendant toute l'arrivée. Provisoire (Q-K16). Détail : docs/HISTOIRE.md.
 
-**D544 · 04/12/2026 · Première flotte, première mission, défense et raffinage** (scénario de Jonathan ; chiffres provisoires du Code). La
+**D544 · 04/12/2026 · Première flotte, première mission, défense et raffinage** (scénario de Preda ; chiffres provisoires du Code). La
 prise en main passe à **42 étapes** et 9 chapitres. Après la carte :
 **Spatioport** — rallumé pour trouver un véhicule : un Buggy (500 kg de soute). Il n'est plus rallumé avant la carte.
 **Flottes** — les emplacements FLOTTE 1, FLOTTE 2… sont dans la colonne du joueur ; chacun a sa page (véhicule, trajet, soute). On y choisit un
@@ -331,7 +331,7 @@ véhicule actif du Spatioport.
 scories. Traiter les déchets est la suite du scénario.
 Provisoire (Q-K17). Chiffres : `donnees/flottes.toml`, `metropole.toml`, `production.toml`.
 
-**D545 · 04/12/2026 · Le Buggy se remonte, un véhicule est fait d'équipements** (demande de Jonathan ; chiffres provisoires du Code, Q-K18) :
+**D545 · 04/12/2026 · Le Buggy se remonte, un véhicule est fait d'équipements** (demande de Preda ; chiffres provisoires du Code, Q-K18) :
 - **L'histoire de D543 est retirée** (prison, Varek, Rixe) : ce n'est pas la direction voulue. Les anciens textes sont revenus mot pour mot.
 - Le Spatioport abrite la **carcasse** d'un Buggy : poste de commandement et soute seulement. Le joueur la met dans la flotte 1 (la flotte
   prend le nom de son véhicule), charge le générateur et la propulsion depuis l'Entrepôt, **au Quai**, puis les installe d'un clic.
@@ -342,7 +342,7 @@ Provisoire (Q-K17). Chiffres : `donnees/flottes.toml`, `metropole.toml`, `produc
 - **Carte** : l'IA emmène le joueur sur les trois Métropoles, montre le grand nid en K4 puis en K42, et fait aller et venir la marée.
 - L'icône de la vue à ouvrir devient jaune, avec son nom en grand à côté.
 
-**D546 · 05/12/2026 · Chaque bâtiment et chaque équipement a son stockage** (demande de Jonathan ; chiffres provisoires du Code, Q-K19) :
+**D546 · 05/12/2026 · Chaque bâtiment et chaque équipement a son stockage** (demande de Preda ; chiffres provisoires du Code, Q-K19) :
 - **Stockage** dans chaque bâtiment de la base et chaque équipement de véhicule, avec une barre de remplissage (en %, et en kg). Sans
   stockage : le Quai et le Spatioport. On n'y range que ce qui sert au bâtiment ou à l'équipement ; l'Entrepôt (et plus tard la soute)
   prend tout. Ce qu'on y range « rapporte » : il fait marcher le bâtiment ou l'équipement.
@@ -355,7 +355,7 @@ Provisoire (Q-K17). Chiffres : `donnees/flottes.toml`, `metropole.toml`, `produc
   viendront plus tard. Entrepôt : sa capacité grandit déjà avec son niveau.
 - Prise en main : le joueur charge au Quai le générateur, la turbine, deux cellules et un moteur Z8, puis les installe d'un clic.
 
-**D547 · 05/12/2026 · La flotte d'abord, puis ses véhicules ; barre du navigateur** (demande de Jonathan ; choix provisoires du Code, Q-K20) :
+**D547 · 05/12/2026 · La flotte d'abord, puis ses véhicules ; barre du navigateur** (demande de Preda ; choix provisoires du Code, Q-K20) :
 - **Page Flotte = résumé** : tous les véhicules de la flotte (masse, soute, vitesse du plus lent, route, fiches). Un clic sur un véhicule
   ouvre **sa vue Composant** (adresse `/flotte/N/V`) pour changer ses équipements ; un bandeau ramène à la flotte.
 - **Un véhicule seul n'a pas de vue Planète** : c'est la flotte qui va sur la carte, se déplace et agit.
@@ -372,7 +372,7 @@ Provisoire (Q-K17). Chiffres : `donnees/flottes.toml`, `metropole.toml`, `produc
 - **La Capitale est une base** : celle de l'Imperium (compris comme un type de base, comme l'Avant-poste pour le joueur).
 - Prise en main : FLOTTE 1 ouvre le résumé, puis le joueur entre dans le Buggy ; il revient au résumé de la flotte avant la carte.
 
-**D548 · 05/12/2026 · Visiophone en trois zones, Centre d'exploitation minière et ses lignes** (demande de Jonathan ; choix provisoires du Code, Q-K21) :
+**D548 · 05/12/2026 · Visiophone en trois zones, Centre d'exploitation minière et ses lignes** (demande de Preda ; choix provisoires du Code, Q-K21) :
 - **Horde sauvage** : sur la carte, une icône de bête de l'Essaim (carapace, pattes, mandibules), plus le losange des ruches.
 - **Téléphone** : « À faire » se replie en une ligne (le choix est gardé dans le navigateur).
 - **Total → LePlein** (nom affiché ; l'identifiant interne reste `total`).
@@ -392,10 +392,10 @@ Provisoire (Q-K17). Chiffres : `donnees/flottes.toml`, `metropole.toml`, `produc
   **entrée** (sous-sol de Teide ; mine de fer, de cuivre, gisement de téidite : fermées tant que leur gisement n'est pas trouvé sur la
   carte) et reçoit ses **équipements** (les robots, 6 par ligne, posés dans l'ordre des lignes). Sortie : l'objet de la source.
 
-**D549 · 05/12/2026 · Roches brutes, sous-sol, Raffinerie à lignes, wiki technique** (demande de Jonathan ; choix provisoires du Code, Q-K22) :
+**D549 · 05/12/2026 · Roches brutes, sous-sol, Raffinerie à lignes, wiki technique** (demande de Preda ; choix provisoires du Code, Q-K22) :
 - **21 roches brutes** (matières non transformées) : 11 **monominérales** (RB01 Hématite → fer … RB11 Kimberlite → diamants) et 10
   **polymétalliques** (RM01 Minerai sulfuré polymétallique → cuivre, or, platine … RM10 Minerai sulfuré aurifère → or, cuivre), selon
-  le tableau de Jonathan. Nouveaux minerais : uranium, or, platine, aluminium, titane, lithium, terres rares, diamants. Fer = ferrite,
+  le tableau de Preda. Nouveaux minerais : uranium, or, platine, aluminium, titane, lithium, terres rares, diamants. Fer = ferrite,
   cuivre = cuprite (noms déjà en jeu). Données dans `donnees/roches.toml`.
 - **Centre d'exploitation minière** : chaque ligne puise dans le **sous-sol** (tout le monde l'a) ou dans un **gisement** que la base
   possède (une roche précise). Le sous-sol donne au hasard un mélange de roches mono et polymétalliques ; comme la production se
@@ -409,7 +409,7 @@ Provisoire (Q-K17). Chiffres : `donnees/flottes.toml`, `metropole.toml`, `produc
   roches, mine, transformations, véhicules, métropoles, missions, refus. Elle suit le jeu toute seule ; cachée en production.
 - **Retaper** passe à droite de l'en-tête des bâtiments.
 
-**D550 · 05/12/2026 · Avatar illustré, items qui « appellent » dans le visiophone, tailles d'items, Quai, pages bâtiment** (demande de Jonathan ; choix provisoires du Code, Q-K23) :
+**D550 · 05/12/2026 · Avatar illustré, items qui « appellent » dans le visiophone, tailles d'items, Quai, pages bâtiment** (demande de Preda ; choix provisoires du Code, Q-K23) :
 - **Avatar** : un portrait illustré (portraits d'équipage provisoires, docs/IMAGES.md), le même dans le haut de l'écran et dans le
   dossier. Cliquer le portrait ouvre le dossier ; la petite flèche à côté ouvre le menu du compte.
 - **Visiophone** : cliquer un item ou un bouton (objet, robot, case, Retaper, équipement de véhicule, offre de rachat…) fait
@@ -428,7 +428,7 @@ Provisoire (Q-K17). Chiffres : `donnees/flottes.toml`, `metropole.toml`, `produc
   et de la Raffinerie (les lignes le montrent déjà), le titre « Stockage » en double, le frein répété sous la bannière ; rôles de la
   mine et de la Raffinerie corrigés (roches brutes).
 
-**D551 · 05/12/2026 · Pages bâtiment : audit et autocritique de D550** (demande de Jonathan ; choix provisoires du Code, Q-K23) :
+**D551 · 05/12/2026 · Pages bâtiment : audit et autocritique de D550** (demande de Preda ; choix provisoires du Code, Q-K23) :
 - **Couleurs fixes par partie** (avant : Fonctionnement prenait la couleur du bâtiment, si bien qu'au Commandement État et
   Fonctionnement étaient du même bleu, et au Spatioport du même vert) : **État** prend la couleur de la santé (vert, orange, rouge),
   **Fonctionnement** est toujours bleu, **Stockage** violet, **Fiche technique** gris.
@@ -451,7 +451,7 @@ choix provisoires du Code, Q-K24) :
 - **Prise en main, chapitre des déchets** (à la place de l'ancien jeu libre de l'étape 44) : l'IA montre les minerais raffinés et
   annonce le problème des scories (E39) ; le joueur relance le Recycleur (44), y met les scories depuis la barre rapide (45, E40), le
   passe en automatique (46, E41) ; l'IA lui laisse la main (47, E42). E39M2 retouchée, E39M3 et E40 à E42 écrites par le Code : **à
-  relire par Jonathan**.
+  relire par Preda**.
 - Le Recycleur se règle donc à la main pendant la prise en main ; les bases d'avant gardent leur Recycleur automatique (c'était son
   seul mode). Sauvegardes migrées (version 7).
 - **Corrigés après l'essai** : page du Recycleur vide pendant la prise en main (ni réglage, ni barre rapide) ; sorties affichées
@@ -496,8 +496,8 @@ conversation Cartes propose un autre modèle, D276 à D278 et docs/GISEMENTS.md,
 - **Au passage** : sur un PC de moins de 1 340 px de large, les intitulés du menu du compte étaient cachés (corrigé) ; une nouvelle
   base s'appelle « Avant-poste d'Essai » et non plus « Avant-poste de Essai » (les bases existantes gardent leur nom).
 
-**D557 · 05/12/2026 · Page de la Métropole refaite sur l'exemple de Jonathan** (capture envoyée le 05/12) :
-- **Toute la largeur** (deuxième retour de Jonathan) : l'image de la ville fait le **fond de toute la page**, sans cadre ; le
+**D557 · 05/12/2026 · Page de la Métropole refaite sur l'exemple de Preda** (capture envoyée le 05/12) :
+- **Toute la largeur** (deuxième retour de Preda) : l'image de la ville fait le **fond de toute la page**, sans cadre ; le
   visiophone est posé dessus en haut à droite et l'image passe sous la colonne des vues (comme sur la carte) ; les quartiers occupent toute la largeur en dessous. **Plus de
   bouton « Base »** (sauf sur téléphone, quand la prise en main y renvoie).
 - **Haut de page** : « Métropole de Teide », le nom de la ville en très grand, puis une ligne : nombre d'enseignes · livraison ~
@@ -512,7 +512,7 @@ conversation Cartes propose un autre modèle, D276 à D278 et docs/GISEMENTS.md,
 - Images des quartiers **provisoires** (bannières du Quai, de la Fonderie et du Spatioport) : trois images à produire
   (IMAGES-A-PRODUIRE). La note du bas disait encore « les achats sont immédiats » : corrigée (D553).
 
-**D558 · 05/12/2026 · Pages bâtiment aérées, sur toute la largeur (PC, jeu libre)** (capture de Jonathan, page Centrale) :
+**D558 · 05/12/2026 · Pages bâtiment aérées, sur toute la largeur (PC, jeu libre)** (capture de Preda, page Centrale) :
 - **Décor** : l'image du bâtiment fait le fond de toute la page, assombrie, jusque sous la colonne des vues ; plus de cadre ni de
   bannière. Le visiophone reste à droite.
 - **En haut** : les bâtiments rangés par famille, chaque vignette avec son niveau ; puis « ‹ Avant-poste · état de la base », le
@@ -528,7 +528,7 @@ conversation Cartes propose un autre modèle, D276 à D278 et docs/GISEMENTS.md,
 - Inchangés : la prise en main (ses pages gardent leur bannière, pour ne pas toucher au scénario), le résumé de la base et le
   téléphone (les parties restent les unes sous les autres).
 
-**D559 · 05/12/2026 · Pages bâtiment : barre des noms et cartes en bas (remplace les onglets de D558) — REMPLACÉE par D560** (Jonathan : « ce n'est pas
+**D559 · 05/12/2026 · Pages bâtiment : barre des noms et cartes en bas (remplace les onglets de D558) — REMPLACÉE par D560** (Preda : « ce n'est pas
 ce que j'avais en tête », nouvelle capture de la Centrale) :
 - **Barre de navigation** en haut de chaque page bâtiment (PC, jeu libre) : le **nom** de chaque bâtiment, rangé par famille (petit
   titre de famille devant). Le bâtiment ouvert est souligné ; un point orange ou rouge signale un souci. **Au survol** (ou au clavier),
@@ -545,7 +545,7 @@ ce que j'avais en tête », nouvelle capture de la Centrale) :
 - Inchangés : la prise en main et le téléphone.
 
 **D560 · 05/12/2026 · Pages bâtiment PC = maquette v3 « Pages bâtiment PC — la Centrale et ses onglets » (remplace D559)**
-(Jonathan : « ça ne va toujours pas, ce n'est pas fonctionnel ; applique le design de la maquette v3 à valider ») :
+(Preda : « ça ne va toujours pas, ce n'est pas fonctionnel ; applique le design de la maquette v3 à valider ») :
 - **Barre des bâtiments** en haut, toujours visible : une case de 52 px par bâtiment (son image), rangée par famille avec le
   nom de la famille au-dessus ; le niveau dans le coin, un point orange ou rouge sur un problème ; le bâtiment ouvert encadré
   de blanc et souligné. **Survol** (ou clavier) : une bulle avec l'image, le NOM, « Niveau n · famille », ce qui ne va pas, et
@@ -561,7 +561,7 @@ ce que j'avais en tête », nouvelle capture de la Centrale) :
   dans l'action conseillée ni de barre de travaux sous les cases (le moteur ne les donne pas encore) ; les cases montrent les
   photos actuelles des bâtiments, pas des rendus détourés. Inchangés : prise en main et téléphone.
 
-**D561 · 05/12/2026 · Pages bâtiment : visiophone posé sur la page, cases à la taille de l'écran** (Jonathan : « le
+**D561 · 05/12/2026 · Pages bâtiment : visiophone posé sur la page, cases à la taille de l'écran** (Preda : « le
 visiophone doit venir par-dessus le design, sinon sa colonne prend trop de place » ; « ajuste la taille des icônes selon l'écran
 pour tout faire tenir en une ligne ») :
 - Comme sur la carte et dans la Métropole, le visiophone (et Premiers pas) est **posé sur la page bâtiment** : le décor passe
@@ -572,7 +572,7 @@ pour tout faire tenir en une ligne ») :
 - Les **onglets** passent sous le nom quand ils ne tiennent pas à côté ; sous 1180 px ils se resserrent.
 
 **D562 · 05/12/2026 · Pages bâtiment : un menu qui se déplie à la place de la barre d'images (remplace la barre de D560–D561) — REMPLACÉE par D563**
-(Jonathan : « ne donne pas d'aperçu quand je passe la souris sur les illustrations ; fais un menu qui se déplie avec les
+(Preda : « ne donne pas d'aperçu quand je passe la souris sur les illustrations ; fais un menu qui se déplie avec les
 illustrations ; en temps normal ne mets que le nom du bâtiment avec son symbole ») :
 - En temps normal, en haut de la page : « ‹ Avant-poste · état », puis **le symbole et le nom du bâtiment ouvert** avec une flèche ▾.
 - **Un clic le déplie** : un panneau avec l'illustration de chaque bâtiment, rangés par famille (une colonne par famille), avec
@@ -582,7 +582,7 @@ illustrations ; en temps normal ne mets que le nom du bâtiment avec son symbole
 - Vérifié en **1920 × 1080** (la résolution la plus répandue sur ordinateur ; ~1920 × 960 de page dans le navigateur) : les sept
   familles tiennent sur une ligne dans le menu.
 
-**D563 · 05/12/2026 · Pages bâtiment : barre des noms repliée, dépliée au survol (remplace D562)** (Jonathan : « je voulais
+**D563 · 05/12/2026 · Pages bâtiment : barre des noms repliée, dépliée au survol (remplace D562)** (Preda : « je voulais
 une barre qui se replie en haut pour ne voir que le nom et pas les icônes, et ce menu s'ouvre dès que je mets la souris dessus ») :
 - En haut de chaque page bâtiment (PC, jeu libre), une **barre repliée** : le symbole et le nom de chaque bâtiment, rangés par
   famille (petit titre de famille au-dessus) ; le bâtiment ouvert souligné, un point orange ou rouge sur un problème.
@@ -592,7 +592,7 @@ une barre qui se replie en haut pour ne voir que le nom et pas les icônes, et c
 - Le titre de la page redevient simple : symbole + nom (plus de menu ▾). Les touches [ et ] restent.
 - En 1920 × 1080 : une ligne quand le Canal Radio est fermé, deux lignes quand il est ouvert à gauche.
 
-**D564 · 05/12/2026 · Barre des noms : toujours sur une ligne, symbole au-dessus du nom (complète D563)** (Jonathan : « je
+**D564 · 05/12/2026 · Barre des noms : toujours sur une ligne, symbole au-dessus du nom (complète D563)** (Preda : « je
 veux que ça tienne sur une ligne, quitte à réduire le nom ; l'icône au-dessus du nom, sans faire varier la hauteur de la ligne ») :
 - La barre repliée tient **toujours sur une ligne** : le texte rapetisse avec l'écran (13 px en 1920, 11 px en 1280), puis les
   noms trop longs sont coupés (« Centre d'exploitati… », nom entier au survol). Chaque nom garde au moins 54 px : ce sont les noms
@@ -604,7 +604,7 @@ veux que ça tienne sur une ligne, quitte à réduire le nom ; l'icône au-dessu
   raccourcis.
 
 **D565 · 05/12/2026 · Barre des noms sans dépliage ; Premiers pas repliable ; la page n'évite le visiophone que sur sa hauteur**
-(Jonathan : « le menu qui s'ouvre rend mal, supprime-le » ; « Premiers pas doit pouvoir être rétréci afin d'exploiter tout cet
+(Preda : « le menu qui s'ouvre rend mal, supprime-le » ; « Premiers pas doit pouvoir être rétréci afin d'exploiter tout cet
 espace de page ») :
 - La barre des bâtiments (D564) **ne se déplie plus** : symbole au-dessus du nom, une ligne, rien au survol (sauf la couleur).
 - **Premiers pas** se replie d'un clic sur son titre (flèche ▴/▾) : il ne garde que « PREMIERS PAS · n / 4 ». Le choix est gardé
@@ -616,7 +616,7 @@ espace de page ») :
   bas (lignes de la Raffinerie, etc.) qui s'élargissent. Les largeurs maximales des onglets (1 000 / 1 100 px) sont retirées.
 
 **D566 · 05/12/2026 · Onglets sans chiffres ; colonne du visiophone repliable à droite ; barre des noms en cases égales**
-(Jonathan : « marque juste Machines et pas Machines 1 ligne » ; « donne-moi la possibilité de la replier à droite » ; « quand
+(Preda : « marque juste Machines et pas Machines 1 ligne » ; « donne-moi la possibilité de la replier à droite » ; « quand
 j'ouvre la radio, cela casse le menu de navigation entre les bâtiments » ; puis « le bouton replier doit être vertical sur le côté
 gauche du visiophone », « très fine » ; puis « mets la languette à l'intérieur de la largeur du visiophone, ne la fais pas
 descendre jusqu'en bas, ne cache pas totalement la colonne, fais-la juste dépasser de 30 px ; le bouton pour rouvrir ne doit pas
@@ -633,7 +633,7 @@ dépasser la colonne de 60 plutôt que 30 ») :
   les noms longs sont coupés « … » (nom complet au survol).
 - Vérifié en 1536 × 730 (écran 1920 à 125 %) et 1920 × 960, Radio ouverte, colonne ouverte puis repliée.
 
-**D567 · 05/12/2026 · La page Avant-poste prend la mise en page des pages bâtiment** (Jonathan : « c'est mieux, mets à jour la
+**D567 · 05/12/2026 · La page Avant-poste prend la mise en page des pages bâtiment** (Preda : « c'est mieux, mets à jour la
 page avant-poste ») :
 - Après la prise en main, la page Avant-poste (résumé de la base) quitte l'ancienne bannière et ses vignettes : **image de la base
   en décor sur toute la page**, **barre des noms** des bâtiments en haut (D564–D566), visiophone **posé sur la page** et
@@ -643,7 +643,7 @@ page avant-poste ») :
 - Choix provisoire : la maquette v3 « Main » dessine une autre page de base (bâtiments dessinés, raid, action conseillée) ;
   elle n'est pas reprise ici, seulement l'habillage commun aux pages bâtiment. Pendant la prise en main, rien ne change.
 
-**D568 · 05/12/2026 · Plus d'onglet Aperçu dans les pages bâtiment ; barre du haut retouchée** (Jonathan : « la page aperçu […]
+**D568 · 05/12/2026 · Plus d'onglet Aperçu dans les pages bâtiment ; barre du haut retouchée** (Preda : « la page aperçu […]
 au quotidien elle est chiante et oblige le joueur à faire plusieurs clics, il faut minimiser les clics ») :
 - Pages bâtiment PC : l'onglet **Aperçu est retiré** (il remplace en partie D558 et D560). La page s'ouvre directement sur l'onglet de
   travail (Machines pour la Centrale, Contenu pour l'Entrepôt, Fonctionnement pour les autres). L'état tient sur la ligne sous le nom
@@ -658,7 +658,7 @@ au quotidien elle est chiante et oblige le joueur à faire plusieurs clics, il f
   la bande du haut, le flou de l'en-tête enfermait le voile) et avec Échap.
 - Vérifié à 910, 1 000, 1 200 et 1 920 px de large et sur téléphone 375 px (Centrale, Raffinerie, Entrepôt).
 
-**D569 · 05/12/2026 · La colonne choisit le sujet, les vues sont les siennes ; vue Espace intégrée** (Jonathan : « la colonne base,
+**D569 · 05/12/2026 · La colonne choisit le sujet, les vues sont les siennes ; vue Espace intégrée** (Preda : « la colonne base,
 buggy, toutes les flottes + Métropole + Capitale + BlackMarket, ce sont des bâtiments (fixes ou mobiles) et la colonne des vues doit
 être raccordée logiquement à eux ») — précise D534 :
 - Chaque case de la colonne de gauche (Base, chaque flotte, Métropole) est un **sujet**. Les vues Espace, Planète et Composant sont
@@ -680,7 +680,7 @@ buggy, toutes les flottes + Métropole + Capitale + BlackMarket, ce sont des bâ
   Sur téléphone, la vue Composant garde sa rangée Base / Buggy / Métro ; les vues Espace et Planète suivent le dernier sujet choisi.
 - Vérifié sur PC (1 280 px) et téléphone (375 px) : Espace → Buggy → Planète du Buggy en K4 → Métropole → K42 (ruche visible).
 
-**D570 · 05/12/2026 · Les surfaces des autres planètes se visitent depuis la vue Espace** (Jonathan : « intègre les surfaces de
+**D570 · 05/12/2026 · Les surfaces des autres planètes se visitent depuis la vue Espace** (Preda : « intègre les surfaces de
 chaque planète que je puisse les visiter depuis la vue spatiale ») :
 - Dans la vue Espace, la fiche de chacune des huit autres planètes du secteur (Aliare, Celean, Jademe, Veyra, Ossane, Meride,
   Naesepe, Thalys) a son bouton « Vue surface », qui ouvre `/surface/<planète>`. Teide garde la carte du sujet (D569) ;
@@ -693,7 +693,7 @@ chaque planète que je puisse les visiter depuis la vue spatiale ») :
   seulement). Les Métropoles des autres planètes s'appellent provisoirement « Métropole 1, 2, 3 » (pas de nom écrit).
 - Vérifié sur PC (les huit surfaces) et téléphone (375 px, bandeau lisible).
 
-**D571 · 05/12/2026 · Un lot de vente = une seule course de cargo** (Jonathan : « Oui, un lot », sur la proposition de la maquette
+**D571 · 05/12/2026 · Un lot de vente = une seule course de cargo** (Preda : « Oui, un lot », sur la proposition de la maquette
 v4 PC) — précise D525 et D554 :
 - Le joueur coche plusieurs objets (Entrepôt, ou « Ce que tu peux vendre » chez l'acheteur de la ville) et les vend **en un lot** :
   un seul cargo, **une seule course** (`course_tx` de la ville : 20 TX à Port-Sélène), la taxe de l'Imperium (20 %) sur le total.
@@ -704,7 +704,7 @@ v4 PC) — précise D525 et D554 :
 - À coder : moteur (vente de plusieurs objets en une course), Entrepôt (cases à cocher, « Vendre la sélection »), page de
   l'acheteur et offre du visiophone (détail du lot). Écrans : maquette v4 PC, planches Entrepôt et Sellr.
 
-**D572 · 05/12/2026 · Bâtiments de production : on charge leur stockage, ils y rangent ce qu'ils fabriquent** (Jonathan, liste de
+**D572 · 05/12/2026 · Bâtiments de production : on charge leur stockage, ils y rangent ce qu'ils fabriquent** (Preda, liste de
 retours du 05/12 sur les pages des bâtiments) — revoit en partie D570 (tuiles) ; chiffres marqués PROVISOIRE dans `donnees/*.toml` :
 - **Surface** : entrer sur une planète depuis la vue Espace ouvre la carte en **K4**, centrée sur la Capitale. Les **tuiles K42** des
   huit autres planètes sont maintenant dans le client (`client/src/images/carte/k42/<planète>/`, 32 tuiles chacune, environ 101 Mo en
@@ -734,11 +734,11 @@ retours du 05/12 sur les pages des bâtiments) — revoit en partie D570 (tuiles
   actions `charger`, `vider`, `poser_module`, `retirer_module`, `fusionner` ; `choisir_recette` prend un nombre. Tests du
   moteur passés, vérifié sur PC (Raffinerie, Fonderie, Chantier, Recycleur, Fusionneur, Centrale, Commandement, surface Méride).
 
-**D573 · 05/12/2026 · Tourelles illustrées, AstroCasse vend les vaisseaux, vue Espace allégée** (Jonathan : « mettre une
+**D573 · 05/12/2026 · Tourelles illustrées, AstroCasse vend les vaisseaux, vue Espace allégée** (Preda : « mettre une
 illustration aux tourelles », « un vendeur pour les différents types de vaisseau », « optimiser la vue spatiale… tour général
 d'optimisation ») :
 - **Tourelles** : une illustration (image Pixabay, `images/obj_tourelle.webp`) dans chaque emplacement du Périmètre (liseré à
-  la couleur de la génération), dans l'inventaire et dans la fiche. Jonathan : « je ne veux pas de svg, je veux toujours des
+  la couleur de la génération), dans l'inventaire et dans la fiche. Preda : « je ne veux pas de svg, je veux toujours des
   illustrations », puis « je voulais que tu les prennes en ligne comme les autres, pas que tu les fasses » : dessins au trait et
   rendus 3D faits maison abandonnés ; images libres de droits prises en ligne (sources dans docs/IMAGES.md).
 - **AstroCasse** (zone industrielle de chaque Métropole) vend les **coques nues** des neuf classes de la BIBLE §6.2 : Buggy
@@ -756,7 +756,7 @@ d'optimisation ») :
 - **Tour général** : la vue de la base n'est plus suivie en profondeur par Svelte (remplacée en bloc chaque seconde) ; elle n'est plus
   recalculée quand l'onglet est caché ; le jeu se télécharge après la connexion (page d'accueil : 593 Ko de JavaScript → 161 Ko).
 
-**D574 · 05/12/2026 · Un panier par enseigne** (Jonathan, sur la maquette v4 PC : « elles doivent avoir des paniers pour pouvoir
+**D574 · 05/12/2026 · Un panier par enseigne** (Preda, sur la maquette v4 PC : « elles doivent avoir des paniers pour pouvoir
 acheter groupé par entreprise ») — précise D553 :
 - Chaque enseigne qui vend (Agency, Coop Minière, Latter Electronics, AstroCasse, LePlein) a **son panier**. « Au panier » sur une
   carte du catalogue ; quantité et « Retirer » dans le panier, ouvert dans le visiophone de l'enseigne.
@@ -764,13 +764,13 @@ acheter groupé par entreprise ») — précise D553 :
   Quai occupé, un seul message radio. LePlein compte sa livraison de combustible (15 TX, D544) une fois par panier.
 - Les paniers restent ouverts quand on change d'enseigne : le visiophone de la Métropole les liste, groupés par enseigne, avec leur
   total ; chaque enseigne montre aussi « Tes autres paniers ». La Métropole marque les enseignes qui ont un panier (« Panier · 3 »).
-- PROVISOIRE (maquette, à valider par Jonathan) : les paniers ne réservent ni TX ni stock ; ils se commandent un par un (un Quai
+- PROVISOIRE (maquette, à valider par Preda) : les paniers ne réservent ni TX ni stock ; ils se commandent un par un (un Quai
   libre par commande, D530) ; ils sont gardés d'une session à l'autre.
 - À coder : panier par enseigne (moteur : commande de plusieurs articles en un cargo), pages d'enseigne en cartes, liste des
   paniers dans le visiophone de la Métropole.
 
 **D575 · 05/12/2026 · Règle permanente : ce qui est posé se retire depuis le panneau d'interaction, jamais depuis sa place**
-(Jonathan : « je ne devrais pas pouvoir retirer la tourelle directement de son emplacement dans Périmètre, elle devrait ouvrir un
+(Preda : « je ne devrais pas pouvoir retirer la tourelle directement de son emplacement dans Périmètre, elle devrait ouvrir un
 bouton dans le panneau interaction pour la retirer vers l'Entrepôt. Fais un checkup général, et mets-y une règle une fois pour toutes »).
 - **La règle** : un objet posé dans un emplacement (bâtiment, Centrale, hangar, équipe, équipement de véhicule) n'a **jamais de bouton
   d'action dans sa case**. Cliquer la case la **sélectionne** (cadre cyan) et ouvre sa fiche dans le **panneau d'interaction**
@@ -786,7 +786,7 @@ bouton dans le panneau interaction pour la retirer vers l'Entrepôt. Fais un che
 - Pas concerné : « Rendre » sur la page d'un véhicule (la page est déjà la fiche du véhicule) ; « Retirer » dans un panier (D574).
 - Règle écrite aussi dans INTERFACE.md (« Règles permanentes ») et GAMEPLAY-BATIMENTS.md (« Règles communes »).
 
-**D576 · 05/12/2026 · Un clic dans la colonne ouvre d'abord la vue Composant du sujet** (Jonathan : « quand je clique sur un des
+**D576 · 05/12/2026 · Un clic dans la colonne ouvre d'abord la vue Composant du sujet** (Preda : « quand je clique sur un des
 éléments base, buggy, flottes 1/2, etc., Capitale, Métro, etc., la première vue que je dois voir est leur vue Composant ») — précise D569 :
 - La Base, chaque flotte (Buggy, Flotte 2…) et la Métropole ouvrent toujours leur **vue Composant** (la base, la page de la flotte, la
   rue de la Métropole), même si l'on regardait la vue Espace ou Planète d'un autre sujet. On passe ensuite à Espace ou Planète avec les
@@ -794,7 +794,7 @@ bouton dans le panneau interaction pour la retirer vers l'Entrepôt. Fais un che
 - Avant (D569), la colonne gardait la vue en cours (Espace ou Planète) en changeant de sujet.
 - La Capitale et le BlackMarket suivront la même règle quand ils seront dans la colonne.
 
-**D577 · 05/12/2026 · La présentation des pages de la maquette v4 PC est validée** (Jonathan : « tu peux valider cette
+**D577 · 05/12/2026 · La présentation des pages de la maquette v4 PC est validée** (Preda : « tu peux valider cette
 présentation », sur la maquette v4 PC, version 1796492982-d166, sources maquettes/audit-ui/v4) — précise D560 et D568 :
 - **Validé : la mise en page des 34 planches, en 1920 × 1080.** Elle devient la référence pour coder les écrans PC, à la place de la
   maquette v3 (D560). La barre du haut, la colonne de gauche (Rail), la barre des noms et le visiophone restent ceux du jeu.
@@ -814,7 +814,7 @@ présentation », sur la maquette v4 PC, version 1796492982-d166, sources maquet
   provisoires des paniers (D574).
 - À coder : reprendre cette présentation page par page (pages bâtiment et leurs onglets, Métropole, quartiers, enseignes).
 
-**D578 · 05/12/2026 · Centrale : une ligne en étages, plusieurs pièces par étage** (Jonathan : « Oui, je valide », sur la
+**D578 · 05/12/2026 · Centrale : une ligne en étages, plusieurs pièces par étage** (Preda : « Oui, je valide », sur la
 proposition de la maquette v4 PC, planche « Centrale · 1 pompe, 2 chaudières, 2 turbines ») — remplace dans D316 la règle « une ligne =
 1 pompe → 1 chaudière → 1 turbine » ; le reste de D316 tient (nombre de lignes, générations, génération maximale selon le niveau) :
 - Une ligne a **trois étages** : pompes, chaudières, turbines. Un étage peut recevoir **plusieurs pièces**, de générations différentes.
@@ -827,7 +827,7 @@ proposition de la maquette v4 PC, planche « Centrale · 1 pompe, 2 chaudières,
 - À coder : moteur (étages additionnés, partage de la vapeur), page Machines de la Centrale (une pièce seule = grande carte, plusieurs =
   cartes compactes, comme la maquette v4), banc d'essai.
 
-**D579 · 05/12/2026 · Paniers : les détails provisoires de D574 deviennent la règle ; la colonne « Sur la base » reste** (Jonathan :
+**D579 · 05/12/2026 · Paniers : les détails provisoires de D574 deviennent la règle ; la colonne « Sur la base » reste** (Preda :
 « Oui, je valide ») — précise D574 et D577 :
 - Un panier **ne réserve ni TX ni stock** : le solde et le stock de l'enseigne se vérifient au moment de commander.
 - Les paniers **se commandent un par un** : chaque commande demande un Quai libre (D530).
@@ -835,7 +835,7 @@ proposition de la maquette v4 PC, planche « Centrale · 1 pompe, 2 chaudières,
 - Onglet Niveau des pages bâtiment : la colonne « Sur la base » (effet du niveau suivant sur l'énergie et le CPU de la base) est gardée.
 
 **D580 · 05/12/2026 · Vente en lot et paniers codés ; le Régulateur garde une réserve** (conversation Code, en autonomie ; applique
-D571, D574, D577 et D579, et l'idée « le confort coûte de la marge » donnée par Jonathan le 05/12 au soir, voir D581) :
+D571, D574, D577 et D579, et l'idée « le confort coûte de la marge » donnée par Preda le 05/12 au soir, voir D581) :
 - **Moteur** : actions `vendre_lot` (plusieurs objets à un acheteur : un cargo, une course, la taxe sur le total, **un seul arrondi au
   TX du dessous** pour tout le lot) et `commander_panier` (articles d'une même enseigne, payés à la commande, un cargo, un Quai, la
   livraison d'un combustible comptée une fois). Un cargo garde la liste de ses articles (`lignes`). Pendant la prise en main : pas de
@@ -858,7 +858,7 @@ D571, D574, D577 et D579, et l'idée « le confort coûte de la marge » donnée
   (`auto_reserve_pct`, PROVISOIRE). Le confort brûle un peu plus ; un réglage à la main au plus juste économise du combustible, au risque
   d'en manquer quand la demande monte.
 
-**D581 · 05/12/2026 · Idée principale du jeu : le confort coûte de la marge** (Jonathan, 05/12 au soir : « c'est vraiment l'idée
+**D581 · 05/12/2026 · Idée principale du jeu : le confort coûte de la marge** (Preda, 05/12 au soir : « c'est vraiment l'idée
 principale qui doit guider le développement du jeu ») :
 - Le joueur prend le jeu en main avec tous les conforts proposés (livraisons, services des entreprises, réglage AUTO). Il comprend au
   bout d'un moment qu'il ne dégagera de vraie marge qu'en **se passant de ces conforts**.
@@ -869,7 +869,7 @@ principale qui doit guider le développement du jeu ») :
   plus. Exemples : la Centrale en AUTO ou réglée à la main pour gagner quelques MW et brûler moins (D580).
 - Voies de développement citées : des **cargos qui fouillent la surface** (épaves, caisses oubliées, ressources à exploiter ou
   revendre) ; la voie du **contrebandier** (vaisseaux à camouflage, la classe Furtif, qui font passer du minerai d'autres planètes
-  pour profiter d'un cours très intéressant ; « Banshee » est le mot de Jonathan, nom pris à StarCraft donc provisoire
+  pour profiter d'un cours très intéressant ; « Banshee » est le mot de Preda, nom pris à StarCraft donc provisoire
   selon D10) ; le joueur qui **achète dans une Métropole et revend dans une autre** pour quelques % d'écart.
 - Règle pour la suite : chaque bâtiment, service ou entreprise prévoit la voie confortable (payante, lente) et la voie impliquée
   (moins chère, plus de gestes). La voie confortable n'est jamais bloquante ; la voie impliquée n'est jamais obligatoire.
@@ -927,7 +927,7 @@ maquette « Ligues ») :
 - PROVISOIRE (Q-K29) : tout ce qui précède.
 
 **D585 · 05/12/2026 · Les trois Métropoles de chaque planète, avec leurs prix du jour** (conversation Code, en autonomie ; demande
-de Jonathan du 05/12 au soir « installer les métropoles sur chaque planète » ; applique D29, D282, D283 recalé par D287, D570, D581
+de Preda du 05/12 au soir « installer les métropoles sur chaque planète » ; applique D29, D282, D283 recalé par D287, D570, D581
 et D582) :
 - Les neuf planètes ont chacune **trois Métropoles nommées**, dans l'ordre de leur carte (`code/donnees/metropole.toml`,
   `[[planete]]`) : Teide garde Port-Sélène, Hautbourg et Val-Nadir ; Aliare reçoit les noms de D29 (Cendrelune, Ferrocq,
@@ -1081,15 +1081,15 @@ planches « Raffinerie · Stockage » et « Tour de drones ») :
   réparation et de ravitaillement de flottes en vol, de Defense Steel et de CoyoTech, rien de tout cela n'existe encore dans le jeu.
 - PROVISOIRE (Q-K38) : le choix du Ravitailleur ; pas de pilote ni de radar (ils n'existent pas encore au catalogue).
 
-**D595 · 06/12/2026 · Carte Planète : Métropole, Capitale et Superviseur restent des symboles, même choisis** (Jonathan :
+**D595 · 06/12/2026 · Carte Planète : Métropole, Capitale et Superviseur restent des symboles, même choisis** (Preda :
 « je préfère que la Capitale soit un symbole plutôt qu'une image, même chose pour Métropole, et les Superviseurs », sur la maquette v4 PC) :
 - Sur la carte, ces trois repères gardent leur forme (D118, D194, D198) à tous les zooms et dans tous les états ; jamais une image à leur place.
 - Choisi : le symbole grandit un peu et prend un liseré et un halo cyan (le cyan ne sert qu'à la sélection). L'illustration n'apparaît
   que dans la fiche, dans le visiophone.
-- PROVISOIRE : illustration de la fiche du Superviseur = Pixabay 7216478 (docs/IMAGES.md), en attendant les images de Jonathan (D526).
+- PROVISOIRE : illustration de la fiche du Superviseur = Pixabay 7216478 (docs/IMAGES.md), en attendant les images de Preda (D526).
 - Planches : « Repères de la carte » et « Teide entière en K » de la maquette v4 PC. Rien n'est encore codé.
 
-**D596 · 06/12/2026 · Carte Planète : la horde et les dangers ont leurs symboles** (demande de Jonathan : « des symboles pour les hordes
+**D596 · 06/12/2026 · Carte Planète : la horde et les dangers ont leurs symboles** (demande de Preda : « des symboles pour les hordes
 qui se déplacent, les tempêtes, les incendies, les cyclones, les inondations, les éboulements, un énorme brouillard de guerre, les explosions » ;
 validé : « oui, ça me va », sur la maquette v4 PC) :
 - **Triangle = danger** : aucun autre repère de la carte n'a cette forme. Couleur du liseré = famille : Essaim (rouge #ff4d5e), Ciel,
@@ -1104,7 +1104,7 @@ validé : « oui, ça me va », sur la maquette v4 PC) :
 - PROVISOIRE (Q-K40) : les **effets** des nouveaux dangers restent à décider ; « croise ta route » et « Contourner » de la fiche de la
   horde sont des propositions de la maquette. Planches « Dangers de la carte » et « Dangers en situation ». Rien n'est encore codé.
 
-**D597 · 06/12/2026 · Vue Planète v4 : sur une ruche, « Envoyer » n'est qu'un bouton secondaire** (Jonathan : « oui secondaire »,
+**D597 · 06/12/2026 · Vue Planète v4 : sur une ruche, « Envoyer » n'est qu'un bouton secondaire** (Preda : « oui secondaire »,
 sur la planche K42 de la maquette v4 PC) :
 - La fiche d'une ruche (zoom K42) garde son texte (« Ne pas approcher sans flotte armée ») ; « Envoyer : Buggy » y passe en bouton
   secondaire, jamais en bouton principal cyan. Le jeu le montre aujourd'hui en bouton principal : à reprendre en codant la vue.

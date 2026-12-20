@@ -128,7 +128,7 @@ export const ui = $state<{
   etroit: etroit.matches,
   selection: null,
   appel: null,
-  // D1311 (Jonathan, 19/12 : « le canal radio doit être de base fermé ») : fermé à l'ouverture du jeu, même sur un grand
+  // D1311 (Preda, 19/12 : « le canal radio doit être de base fermé ») : fermé à l'ouverture du jeu, même sur un grand
   // écran ; la prise en main l'ouvre à son étape.
   radio: false,
   offre: null,
@@ -170,7 +170,7 @@ function garderTus(): void {
   }
 }
 
-/** D1171 (Jonathan, 17/12, Q-K237 : « un bouton OK, compris fait taire une alerte pour cette situation si le joueur veut
+/** D1171 (Preda, 17/12, Q-K237 : « un bouton OK, compris fait taire une alerte pour cette situation si le joueur veut
  * rester comme ça ») : ce conseil se tait jusqu'à ce que sa situation cesse. */
 export function taireConseil(id: string): void {
   if (!ui.conseilsTus.includes(id)) ui.conseilsTus = [...ui.conseilsTus, id];

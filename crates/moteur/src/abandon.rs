@@ -1,4 +1,4 @@
-//! D1180 (Jonathan, 18/12, Q-K274 : « pour être positionné sur la planète il faut avoir fini le tuto ; si le joueur passe
+//! D1180 (Preda, 18/12, Q-K274 : « pour être positionné sur la planète il faut avoir fini le tuto ; si le joueur passe
 //! 7 jours AFK, sa base ne se répare plus toute seule, elle peut être attaquée par les membres de sa planète ; quand elle
 //! sera à 0 %, elle peut être détruite, retirée de la planète et pillée. Si le joueur revient plus tard, il pourra
 //! réinstaller sa base sur un emplacement libre de la planète et retrouver sa base comme elle était avant qu'elle soit

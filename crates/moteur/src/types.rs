@@ -12,7 +12,7 @@ pub enum Ligue {
     Trader,
     Worker,
     Support,
-    /// D944 (Jonathan, 11/12 : « Trader finance, Worker crée, Logistique amène, Support protège, Raider attaque ») : le
+    /// D944 (Preda, 11/12 : « Trader finance, Worker crée, Logistique amène, Support protège, Raider attaque ») : le
     /// train des gares des Superviseurs.
     Logistic,
 }
@@ -41,12 +41,12 @@ pub enum IdBatiment {
     Constructeur,
     /// L'ancien Atelier (D546).
     Chantier,
-    /// D979 (Jonathan, N1 : « Atelier, comme le Chantier mais pour les véhicules ») : il accélère les améliorations des
+    /// D979 (Preda, N1 : « Atelier, comme le Chantier mais pour les véhicules ») : il accélère les améliorations des
     /// équipements des véhicules. Sa clé n'est pas « atelier », l'ancien nom du Chantier.
     AtelierVehicules,
     Fusionneur,
     Recycleur,
-    /// D983 (Jonathan, N4) : la Bourse des Traders (actions des compagnies, indices des planètes).
+    /// D983 (Preda, N4) : la Bourse des Traders (actions des compagnies, indices des planètes).
     Bourse,
     Perimetre,
 }

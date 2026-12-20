@@ -1,4 +1,4 @@
-//! Les armes et les armures (D841). Jonathan, 08/12 : « il faut qu'il n'y ait que 2 catégories de
+//! Les armes et les armures (D841). Preda, 08/12 : « il faut qu'il n'y ait que 2 catégories de
 //! tourelle (tourelle contre Sol / tourelle contre Air) et qu'il y ait différents types de tourelle,
 //! Laser, UV, etc., sur le même principe que celui de Warcraft 3 Frozen Throne […] je veux exactement le
 //! même système ». Chaque arme a un type d'attaque, chaque unité un type d'armure ; le tableau
@@ -75,7 +75,7 @@ impl Contre {
     }
 }
 
-/// D842 : la classe d'une unité de l'Essaim (Jonathan, 08/12 : Kamikaze, Masse, Artilleur, Assaut, Tank),
+/// D842 : la classe d'une unité de l'Essaim (Preda, 08/12 : Kamikaze, Masse, Artilleur, Assaut, Tank),
 /// et la ruche elle-même.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -200,7 +200,7 @@ pub fn objet(famille: &str, contre: Contre, generation: u8) -> String {
     format!("tourelle_{famille}_{}_{generation}", contre.nom())
 }
 
-/// Les tourelles UV du vieux stock trouvé à l'arrivée (Jonathan, 08/12 : « des tourelles de type UV
+/// Les tourelles UV du vieux stock trouvé à l'arrivée (Preda, 08/12 : « des tourelles de type UV
 /// retrouvées dans un vieux stock, afin de faire face à la première attaque de zerg »).
 pub const VIEUX_STOCK: &str = "tourelle_magique_sol_0";
 
@@ -348,7 +348,7 @@ pub fn deployer_plaques(d: &mut Donnees) {
     }
 }
 
-/// D1116 (Jonathan, 16/12 : « le poste de combat est appelé Armement, l'endroit où on met leurs armes (sur les
+/// D1116 (Preda, 16/12 : « le poste de combat est appelé Armement, l'endroit où on met leurs armes (sur les
 /// véhicules ce sont des tourelles, là ce seront des armes) » ; « un bâtiment-unité appelé Expérience, qui recevra un
 /// item quand il est formé ; ces items serviront de multiplicateur de dommage et de défense, ils représenteront
 /// l'expérience acquise de l'unité ») : les armes d'infanterie, une par type d'attaque et par génération

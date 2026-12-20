@@ -1,7 +1,7 @@
 # BRIEF — Scènes animées du « Fonctionnement » et bâtiment Constructeur
 
 > Préparé le 16/12/2026 par la conversation « Atelier d'idées » pour la conversation Code (lot 21).
-> Jonathan valide la scène du Constructeur (« c'est parfait », maquette v47) et demande son intégration, avec deux consignes
+> Preda valide la scène du Constructeur (« c'est parfait », maquette v47) et demande son intégration, avec deux consignes
 > (16/12) :
 > - « optimise au maximum les performances pour que ce soit très léger à charger et à traiter, et trouve une alternative comme
 >   une image fixe pour les très petites configs » : fait dans la maquette v48 (D1220) ;
@@ -52,7 +52,7 @@ Afficher la scène de chaque bâtiment **en tête de son onglet Fonctionnement**
 | Pause | Une scène hors de l'écran (`IntersectionObserver`) ou dans un onglet caché ne calcule rien. |
 | Repli | Sans WebGL2 ou en cas d'échec de compilation : l'image fixe (la Fonderie garde son dessin 2D). |
 
-Coût mesuré sur le PC de Jonathan (RTX 2080 Super, 1396 × 404 affichés) :
+Coût mesuré sur le PC de Preda (RTX 2080 Super, 1396 × 404 affichés) :
 
 | Scène | Très haute | Haute | Basse |
 |---|---|---|---|
@@ -94,7 +94,7 @@ Ce qu'il faut coder, au plus près du modèle des autres bâtiments de la chaîn
 ## 5. Ce qui n'est pas dans ce lot
 
 - **L'Assembleuse** : le bâtiment n'existe pas et ses recettes sont en refonte. On porte sa scène avec les autres (elle partage
-  le moteur), mais on ne la branche nulle part. Choix provisoire de l'Atelier, à confirmer par Jonathan.
+  le moteur), mais on ne la branche nulle part. Choix provisoire de l'Atelier, à confirmer par Preda.
 - Le mini-jeu du Constructeur (Q-ING73).
 - Toute retouche du rendu : la maquette fait foi. Si un détail ne passe pas dans le client (taille, police du calque 2D),
   le signaler plutôt que le corriger à la main.
@@ -108,7 +108,7 @@ Ce qu'il faut coder, au plus près du modèle des autres bâtiments de la chaîn
 4. Ouvrir et quitter dix fois la page d'un bâtiment : le nombre de contextes WebGL ne grimpe pas.
 5. La console reste vide.
 
-## 7. Questions à poser à Jonathan (Q-K)
+## 7. Questions à poser à Preda (Q-K)
 
 - Énergie, prix et stockage du Constructeur (proposition : ceux de la Façonneuse).
 - Qui vend le kit Constructeur, et à partir de quand ?

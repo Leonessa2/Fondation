@@ -24,7 +24,7 @@
   const plusFort = $derived(Math.max(1, ...lignes.map((l) => l.degats)));
   const fin = $derived(combat ? issue(combat) : null);
 
-  /** Le replay du combat, dans la page (D608, demandé par Jonathan le 07/12). */
+  /** Le replay du combat, dans la page (D608, demandé par Preda le 07/12). */
   const adresse = $derived(combat ? adresseReplay(vue, combat, true) : '');
 
   const date = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });

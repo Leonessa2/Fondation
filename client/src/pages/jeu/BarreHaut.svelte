@@ -79,7 +79,7 @@
     const depuis = { tx: TUTO.OUVRIR_METROPOLE, etat: TUTO.OUVRIR_METROPOLE, watt: TUTO.REBRANCHER_COMMANDEMENT, cpu: TUTO.RETAPER };
     const toutes: Ressource[] = [
       { cle: 'tx', valeur: nombre(vue.etat.tx), alerte: false, vers: CHEMIN_METROPOLE },
-      // D1197 (Jonathan, 18/12) : l'état de la colonie à la place de l'Entrepôt (D750, D934).
+      // D1197 (Preda, 18/12) : l'état de la colonie à la place de l'Entrepôt (D750, D934).
       { cle: 'etat', valeur: `${nombre(b.etat_base_pct)}\u00a0%`, alerte: b.etat_base_pct < 50, vers: cheminBatiment('commandement') },
       {
         cle: 'watt',

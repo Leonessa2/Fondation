@@ -9,7 +9,7 @@ export type FicheObjet = { id: string, categorie: string,
  */
 vrac: boolean, poids_kg: number, 
 /**
- * D976 (Jonathan, Q7 du 14/12) : un liquide (eau, carburant) se range dans la Cuve de l'Entrepôt et dans le
+ * D976 (Preda, Q7 du 14/12) : un liquide (eau, carburant) se range dans la Cuve de l'Entrepôt et dans le
  * Réservoir des flottes, pas avec le reste.
  */
 liquide: boolean, };

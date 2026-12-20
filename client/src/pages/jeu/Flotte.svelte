@@ -145,7 +145,7 @@
       puissance: liste.some((a) => a.puissance > 0),
     };
   }
-  /** D969 (Jonathan, 14/12) : un clic sur une pièce ouvre le panneau « Installer » (ou « Activer ») ; rien ne
+  /** D969 (Preda, 14/12) : un clic sur une pièce ouvre le panneau « Installer » (ou « Activer ») ; rien ne
    *  s'installe d'office. */
   function monter(objet: string) {
     if (!vehicule) return;
@@ -193,7 +193,7 @@
   }
 
   // --- La composition ----------------------------------------------------------------------------
-  // D1152 (Jonathan : « ça ne sert à rien de voir 8 fois l'image du véhicule identique ; ce qui nous intéresse, c'est son
+  // D1152 (Preda : « ça ne sert à rien de voir 8 fois l'image du véhicule identique ; ce qui nous intéresse, c'est son
   // état, à quelle vitesse il va, sa puissance et son poids ») : les véhicules regroupés par modèle, une image par
   // modèle, une ligne par véhicule.
   const vitesses = $derived(flotte ? vitessesRoute(flotte) : new Map<number, number>());
@@ -230,7 +230,7 @@
     {@const cout = coutAmelioration(vehicule, id)}
     {@const sel = { genre: 'equipement' as const, flotte: numero, position: rang, equipement: id }}
     <!-- Les boutons ouvrent la fiche dans le visiophone : prix, effet, confirmation (D548). -->
-    <!-- D969 (Jonathan, 14/12) : un seul bouton « Équipement » ; le panneau améliore ou démonte. -->
+    <!-- D969 (Preda, 14/12) : un seul bouton « Équipement » ; le panneau améliore ou démonte. -->
     <div class="actions">
       {#if aLaBase || id !== 'soute'}
         <button class="btn sm" class:plein={estSelection(sel)} title={cout === null ? tv.niveau_max : remplir(tv.ameliorer, { n: niveauDe(vehicule, id) + 1 })} onclick={() => ouvrirFiche(sel)}>
@@ -468,7 +468,7 @@
 
     <!-- La soute est celle de la flotte : chaque véhicule y ajoute la sienne. -->
     <section class="carte soute-flotte">
-      <!-- D1196 (Jonathan, 18/12) : deux catégories, l'Entrepôt (les objets physiques) et la Cuve (les liquides). -->
+      <!-- D1196 (Preda, 18/12) : deux catégories, l'Entrepôt (les objets physiques) et la Cuve (les liquides). -->
       <h3>{tv.soute} · {nombre(soute(flotte))} / {poids(souteMax(flotte))}</h3>
       <h4 class="par-vehicule-titre">{textes.jeu.chargement.entrepot}</h4>
       <div class="contenu">
@@ -497,7 +497,7 @@
           <span class="note">{textes.jeu.chargement.rien_cuve}</span>
         {/each}
       </div>
-      <!-- D968 (Jonathan, 14/12) : la soute de chaque véhicule de la flotte : sa part de la soute commune et ce que
+      <!-- D968 (Preda, 14/12) : la soute de chaque véhicule de la flotte : sa part de la soute commune et ce que
            portent ses stockages (cellules, eau, munitions…). -->
       <h4 class="par-vehicule-titre">{t.soute_vehicules}</h4>
       <ul class="par-vehicule">
@@ -543,7 +543,7 @@
         {#if manque.length > 0}<span class="etiquette">{tv.carcasse}</span>{/if}
       </div>
       <div class="identite">
-        <!-- D1197 (Jonathan, 18/12) : on renomme ses véhicules. -->
+        <!-- D1197 (Preda, 18/12) : on renomme ses véhicules. -->
         {#if nouveauNom === null}
           <div class="nommer">
             <h1 class:encadre={montre('vehicule:nom')}>{nomVaisseau(vehicule)}</h1>

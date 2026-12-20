@@ -1,6 +1,6 @@
-//! Les régions d'une planète (D936, Jonathan, 11/12, Q-K144 : « les Superviseurs sont divisés en régions ; ils
+//! Les régions d'une planète (D936, Preda, 11/12, Q-K144 : « les Superviseurs sont divisés en régions ; ils
 //! contiennent un bâtiment Radar d'un certain niveau au départ, et les projets de la Capitale permettent de monter de 10
-//! niveaux le bâtiment Radar de tous les Superviseurs de la région »). D1138 (Jonathan, 16/12, Q-K125, Q-K147, Q-K148 :
+//! niveaux le bâtiment Radar de tous les Superviseurs de la région »). D1138 (Preda, 16/12, Q-K125, Q-K147, Q-K148 :
 //! « une région par Superviseur ») : la région `sup{rang}` est celle du Superviseur de ce rang ; un lieu de la carte (un
 //! bastion, une base) est de la région du Superviseur le plus proche. Un chantier de la Capitale « par région »
 //! (`par_region` dans `chantiers.toml`) a un avancement par région, rangé sous la clé `{chantier}@{région}`. Les

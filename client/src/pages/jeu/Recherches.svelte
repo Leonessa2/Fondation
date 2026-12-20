@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Les recherches et la profondeur (D988 ; Jonathan, R12) : chaque source de l'Excavation travaille à sa plus grande
+  // Les recherches et la profondeur (D988 ; Preda, R12) : chaque source de l'Excavation travaille à sa plus grande
   // profondeur ouverte, sous un plafond en m³/h ; une recherche (payée, une durée, une à la fois) creuse plus bas. Les
   // nappes profondes des pompes de la Centrale (D916) s'ouvrent de même.
   import { agir, jeu } from '../../lib/base.svelte';

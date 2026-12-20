@@ -1,4 +1,4 @@
-//! Les bâtiments des structures d'État (D891, Jonathan, 10/12) : « les bâtiments des Superviseurs, de la Capitale,
+//! Les bâtiments des structures d'État (D891, Preda, 10/12) : « les bâtiments des Superviseurs, de la Capitale,
 //! de la Métropole, des bastions, des zergs sont comme ceux du joueur : ils ont un niveau qui détermine combien on
 //! peut charger d'items, leurs pouvoirs ». La Capitale les fait monter par ses projets planétaires : chaque bâtiment
 //! d'État a son chantier (`chantiers.toml`), dont le niveau est celui du bâtiment sur toute la planète, et dont

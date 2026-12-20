@@ -1,7 +1,7 @@
 //! D1118 : les cartes des 12 planètes rendues au K421 par la conversation Cartes, lues en calques (sol, forêt, mucus,
 //! eau) à trois résolutions (K421, K42, fond). Le serveur ne les sert que si `CARTES_DOSSIER` est posé : sur le PC, le
 //! dossier des rendus, monté en lecture seule (rien n'est copié dans le dépôt). Sans lui, le client garde les images
-//! embarquées d'avant. L'hébergement des tuiles (environ 5 Go) reste à décider avec Jonathan.
+//! embarquées d'avant. L'hébergement des tuiles (environ 5 Go) reste à décider avec Preda.
 //!
 //! Rangement d'une planète (message des Cartes du 16/12) : `<dossier>/<planète>/<sous-dossier>/` avec
 //! `sol|foret|mucus/<saison>/<r>_<c>.webp`, `eau/<saison>_<A|mi|B>/<r>_<c>.webp` (8 × 16 tuiles, `.vide` pour une tuile

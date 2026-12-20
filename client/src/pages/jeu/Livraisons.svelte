@@ -1,5 +1,5 @@
 <script lang="ts">
-  // D966 (Jonathan, 14/12) : toutes les commandes en cours de livraison, discrètement, en bas à droite de l'écran : les
+  // D966 (Preda, 14/12) : toutes les commandes en cours de livraison, discrètement, en bas à droite de l'écran : les
   // cargos des achats, des ventes, de Repair, de LePlein, du Comptoir. Replié, une ligne ; un clic déplie la liste.
   import { nomObjet } from '../../lib/base.svelte';
   import { enseigneDe } from '../../lib/enseignes';

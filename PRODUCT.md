@@ -10,7 +10,7 @@ web
 Joueurs d'un jeu de gestion et de stratégie spatiale persistant, joué dans le navigateur, surtout sur ordinateur (PC d'abord,
 téléphone ensuite). Le joueur incarne un colon d'une planète conquise au nom de l'Impératrice : il revient plusieurs fois par jour
 vérifier sa base, régler ses bâtiments, vendre et acheter à la Métropole, préparer ses flottes. Sessions courtes et répétées.
-Jonathan, auteur du jeu, valide chaque écran avant qu'il passe en production.
+Preda, auteur du jeu, valide chaque écran avant qu'il passe en production.
 
 ## Product Purpose
 Fondation (nom de travail) : développer une base, exploiter les ressources, commercer, combattre, suivre une histoire en
@@ -33,7 +33,7 @@ voyagent) et un univers impérial au ton bureaucratique et cynique, porté par u
   l'original est dans le dossier du projet, `code/docs` en est une copie.
 - Textes du jeu : `client/src/textes/fr.json`. Le jeu **tutoie** le joueur.
 - Les maquettes publiées font foi pour la disposition et l'apparence des écrans (maquette principale, puis maquettes v3, v4).
-- Rien ne part en production sans l'accord de Jonathan.
+- Rien ne part en production sans l'accord de Preda.
 
 ## Brand Commitments
 - Charte existante : fond bleu nuit, cyan pour l'action, orange pour l'alerte, rouge pour le danger, vert pour ce qui va bien ;

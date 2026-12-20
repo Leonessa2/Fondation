@@ -1,7 +1,7 @@
 # Scénario du début de partie (prise en main)
 
 **Version en vigueur : la troisième révision du 04/12/2026 (D531), ses finitions (D532) et la quatrième série de retouches de
-Jonathan (D533), codées et jouées en entier en local, sur PC et sur téléphone ; complétées par D538 et D539 (trois Métropoles).** Là où les règles plus bas disent « Sellr » pour la première vente, lire **CashCaillou**, à Val-Nadir. Les répliques sont provisoires : chacune porte un **numéro affiché dans le visiophone** (« E8M3 » = étape 8, message 3) ;
+Preda (D533), codées et jouées en entier en local, sur PC et sur téléphone ; complétées par D538 et D539 (trois Métropoles).** Là où les règles plus bas disent « Sellr » pour la première vente, lire **CashCaillou**, à Val-Nadir. Les répliques sont provisoires : chacune porte un **numéro affiché dans le visiophone** (« E8M3 » = étape 8, message 3) ;
 pour en retoucher une, donner son numéro. Elles sont dans `client/src/textes/fr.json`, section `jeu.tutoriel.scenes`.
 
 **Depuis D543, l'histoire est dans docs/HISTOIRE.md** : l'arrivée du joueur (E0M1 à E0M5) et les raisons de chaque geste. Le déroulé
@@ -22,7 +22,7 @@ ci-dessous reste juste pour les étapes et les gestes ; l'IA s'appelle désormai
 - **Pas de vrai délai** pour les vaisseaux pendant le chapitre : la ligne sous le visiophone affiche « en cours… » et le vaisseau arrive
   quand le scénario le dit. Pas de lien de retour vers l'avant-poste dans la Métropole : on revient par BASE.
 
-## Retouches de Jonathan (D533)
+## Retouches de Preda (D533)
 - **Cadre jaune** autour du chiffre dont parle l'IA dans la barre du haut (Watt, Dégâts, TX) : il guide le regard, au lieu de clignoter.
 - Le bouton **Suite clignote** tant qu'il faut faire avancer le dialogue.
 - **« Passer la prise en main »** n'est proposé qu'à la toute première réplique ; ensuite il disparaît.
@@ -79,8 +79,8 @@ ci-dessous reste juste pour les étapes et les gestes ; l'IA s'appelle désormai
 | 24 | Fait **glisser** la carte, passe en **K4**, puis en **K42**, découvre les coordonnées et la légende, clique sur la **mission** | Base, Métropoles, Capitale, Superviseurs, Essaim et mission apparaissent un à un | E20M1 à E20M11 |
 | 25 | — | Jeu libre ; il manque un véhicule pour partir (suite à écrire) | E21M1 |
 
-**Choix provisoires du Code (à valider par Jonathan)** :
-- **Hexatag** : dessiné par un hexagone en attendant l'image de Jonathan. « Zerg » est écrit **« l'Essaim »** (E1M3).
+**Choix provisoires du Code (à valider par Preda)** :
+- **Hexatag** : dessiné par un hexagone en attendant l'image de Preda. « Zerg » est écrit **« l'Essaim »** (E1M3).
 - **Première vente** : 300 de minerai annoncés à 150 TX ; le pilote enlève 15 % (10 % qualité + 5 % cours), puis 20 % de taxe et
   20 TX de course : **83 TX reçus**. Chiffres dans `donnees/metropole.toml`.
 - **Repair** : 1,12 TX le point de dégâts ; pendant le chapitre le montant est fixé à tout ce que le joueur peut payer
@@ -125,7 +125,7 @@ Noms en vigueur (D548) : la Foreuse s'appelle **Centre d'exploitation minière**
 | 47 | jeu libre : l'IA lui laisse la main | E42 |
 
 **Fait (D552)** : les déchets (scories) se donnent au Recycleur, qui en tire un peu de ferraille (E39M3 et E40 à E42 écrites par le
-Code, à relire par Jonathan).
+Code, à relire par Preda).
 **La suite à écrire** : la Fonderie, la Façonneuse, le Chantier et les autres bâtiments restent débranchés (lien « Reconnecter toute
 la base ») ; puis les combats (tourelles, hordes, missions de niveau 2 et plus).
 
@@ -181,7 +181,7 @@ la base ») ; puis les combats (tourelles, hordes, missions de niveau 2 et plus)
 
 *(suite à venir)*
 
-## Précisions de Jonathan (03/12 au soir, D525)
+## Précisions de Preda (03/12 au soir, D525)
 1. À l'arrêt au départ : **Commandement** et **Centrale** ; l'Entrepôt fonctionne.
 2. L'IA est **l'IA personnelle du joueur** (pas un personnage de la maquette) ; c'est elle qui relance le Commandement.
 3. Sans GPU, c'est le **CPU** qui limite les robots : chaque robot au travail coûte 1 CPU, en plus du CPU des niveaux.
@@ -192,12 +192,12 @@ la base ») ; puis les combats (tourelles, hordes, missions de niveau 2 et plus)
 7. Les **achats** arrivent aussi par cargo (même délai, un Quai occupé).
 8. Un **contrat** Sellr = abonnement payant qui supprime le prix de la course ; la **taxe de 20 %** de l'Imperium vaut pour toutes les ventes.
 9. Départ : **0 TX**, 300 de minerai brut, un peu de charbon, 3 robots d'entretien dans l'Entrepôt (remplace les 5 000 TX offerts).
-10. Commande de test : **vitesse du temps ×1, ×5, ×10** (serveur de test, compte de Jonathan seulement).
-11. La prise en main **peut être passée** (réponse de Jonathan, 03/12 au soir).
+10. Commande de test : **vitesse du temps ×1, ×5, ×10** (serveur de test, compte de Preda seulement).
+11. La prise en main **peut être passée** (réponse de Preda, 03/12 au soir).
 
 ## Retours sur l'interface
 - Les **boutons des vues** (Espace, Planète, Lieu, Composant) doivent être **en haut** du rail, pas au milieu.
 - La **barre de l'Entrepôt** (en bas) ne propose **que les objets utilisables ou déposables dans le bâtiment de la vue active**.
   Pas de nombre d'objets, pas de capacité en tonnes, pas de filtre.
-- Pour ses essais, Jonathan a besoin d'une **commande pour accélérer le temps** sur sa session (précisé le 03/12 au soir).
+- Pour ses essais, Preda a besoin d'une **commande pour accélérer le temps** sur sa session (précisé le 03/12 au soir).
   Elle ne doit exister que sur le serveur de test et pour son compte, jamais pour les autres joueurs.

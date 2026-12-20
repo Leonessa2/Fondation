@@ -1,5 +1,5 @@
 <script lang="ts">
-  // D1302 (Jonathan, 18/12 : « en tant que compte admin je dois pouvoir gérer … les couvées … comme si un joueur
+  // D1302 (Preda, 18/12 : « en tant que compte admin je dois pouvoir gérer … les couvées … comme si un joueur
   // était en charge de ces bâtiments, avec un fonctionnement automatique si personne ne s'en charge ; et l'Esprit zerg
   // se servira de tout ce système ») : qui gère la couvée et ses choix ; un compte admin retient ses hordes, leur
   // choisit une cible et une voie, la prend en charge ou la rend à l'automatique. Sans geste pendant 48 h,

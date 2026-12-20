@@ -1,4 +1,4 @@
-//! Les vers des sables (BIBLE §14, repris par Jonathan le 07/12, D820 : « le ver a pour fonction de poursuivre les
+//! Les vers des sables (BIBLE §14, repris par Preda le 07/12, D820 : « le ver a pour fonction de poursuivre les
 //! unités au sol et de les mettre à 0 % s'il les attrape ; il avance discrètement, on ne le repère qu'avec des
 //! vibrations en vue K42 ; quand il sort, il a une grosse zone et se dirige vers les flottes terrestres ; c'est
 //! inspiré de Dune »).
@@ -121,7 +121,7 @@ pub struct VerVu {
     pub id: String,
     pub point: Point,
     pub surgi: bool,
-    /// D1173 (Jonathan, 17/12, Q-K213 : « les tremblements doivent se voir sur la carte ») : il va surgir derrière une
+    /// D1173 (Preda, 17/12, Q-K213 : « les tremblements doivent se voir sur la carte ») : il va surgir derrière une
     /// flotte du colon dans moins de `teaser_s` secondes : le sol tremble autour d'elle, ici (à tous les zooms).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional, type = "[number, number]")]

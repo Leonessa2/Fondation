@@ -36,7 +36,7 @@ Ce que ça montre :
 - **La marée change en moyenne 1 à 8 % des trajets** (Opaline seule fait mieux). Entre 8 000 et 12 700 cases changent avec la marée, mais presque toutes **en bordure de côte**, pas sur les axes. Le brief v3 (§4) demandait qu'elle « défigure profondément » la carte : ce n'est pas atteint.
 - **Les saisons font mieux** (10 à 40 %), mais de façon inégale : Opaline 90 % de trajets touchés, Veyra 15 %. Il n'y a ni règle ni équilibre entre planètes.
 
-## 2. Les besoins de Jonathan, en exigences vérifiables
+## 2. Les besoins de Preda, en exigences vérifiables
 
 Chaque besoin est accompagné d'un contrôle que l'outil calcule tout seul. Les seuils sont **des propositions à trancher** (section 6).
 
@@ -46,7 +46,7 @@ Chaque besoin est accompagné d'un contrôle que l'outil calcule tout seul. Les 
   - à marée basse, des gués et des chaussées relient des zones séparées ;
   - à marée haute, des basses terres et des cols côtiers sont noyés.
 - **Vases communicants** (brief v3 §4) : quand un passage se ferme, un autre s'ouvre ailleurs.
-- **Contrôle (demande de Jonathan, 07/12)** : à pleine marée, **environ 50 % des trajets** de référence changent nettement (plus de 15 %), et cela **dans chacune des 4 saisons**, sur chaque planète. Au moins 2 axes majeurs (reliant deux Métropoles ou une Métropole et la Capitale) changent de route entre marée basse et pleine marée.
+- **Contrôle (demande de Preda, 07/12)** : à pleine marée, **environ 50 % des trajets** de référence changent nettement (plus de 15 %), et cela **dans chacune des 4 saisons**, sur chaque planète. Au moins 2 axes majeurs (reliant deux Métropoles ou une Métropole et la Capitale) changent de route entre marée basse et pleine marée.
 - **Effet sur le front de l'Essaim** : la marée coupe ou ouvre aussi les routes des Rampants. À pleine marée, une couvée isolée par l'eau se tourne vers un autre fort, ce qui laisse un **répit** au bastion qu'elle assiégeait. Ce répit est l'occasion de le ravitailler et de le réparer.
 - **Interconnexion garantie** : à tout moment de la marée, toute base peut joindre sa Métropole et la Capitale, même par un détour.
 
@@ -99,7 +99,7 @@ Chaque besoin est accompagné d'un contrôle que l'outil calcule tout seul. Les 
 - **Contrôle proposé** : sur chaque indicateur, aucune planète ne s'écarte de plus de 10 % de la moyenne des 12, sauf écart voulu et noté (une planète « difficile » assumée).
 - **Équité des départs** : deux bases de départ d'une même planète ne diffèrent pas de plus de 10 % sur ces indicateurs.
 
-### B7. Des zones d'événements à des endroits précis (demande de Jonathan, 07/12)
+### B7. Des zones d'événements à des endroits précis (demande de Preda, 07/12)
 
 - L'outil marque sur la carte **où chaque type d'événement peut apparaître**, d'après le relief, le sol et l'eau. Quelques exemples :
 
@@ -117,7 +117,7 @@ Chaque besoin est accompagné d'un contrôle que l'outil calcule tout seul. Les 
 - Une **coulée peut fermer un axe pour un temps**. Elle compte alors dans les trajets et dans l'équilibrage, comme la marée.
 - **Contrôle** : chaque planète a des zones pour chaque type d'événement prévu par son profil, et aucune zone n'est posée sous le mucus, sur une ligne de train ou sur une base.
 
-### B8. Connaître le relief partout, pour le décor des combats (demande de Jonathan, 07/12)
+### B8. Connaître le relief partout, pour le décor des combats (demande de Preda, 07/12)
 
 - Pour tout point de la carte, le jeu sait dire :
   - l'altitude et la pente ;
@@ -148,7 +148,7 @@ C'est la réponse directe à « on aurait dû avoir une carte vierge et une cart
 ### A2. Un mucus vivant
 
 - Masque calculé par le jeu à partir de l'état du front (bastions ravitaillés ou non) : le mucus avance et recule pour de vrai.
-- Le **style du mucus reste celui du jeu actuel** (choix de Jonathan, 07/12). Seule son étendue devient variable.
+- Le **style du mucus reste celui du jeu actuel** (choix de Preda, 07/12). Seule son étendue devient variable.
 - D713 (on n'anime pas le mucus) reste respectée : le masque change entre deux états, il n'ondule pas.
 
 ### A3. Des contrôles automatiques à chaque export
@@ -210,7 +210,7 @@ Risques :
 - Le serveur garde des grilles de passage, mais les **déduit des couches** : niveau d'eau au moment voulu, saison, mucus.
 - Plus de 8 PNG figés par planète.
 
-### P3. Un seul moteur pour les 12 planètes (réponse à Jonathan, 07/12)
+### P3. Un seul moteur pour les 12 planètes (réponse à Preda, 07/12)
 
 Jusqu'ici, chaque planète a été fabriquée presque à la main : scripts relancés, retouches, vérifications à l'œil. **Ce n'est pas la bonne méthode pour 12 planètes.**
 
@@ -250,7 +250,7 @@ On peut avancer par morceaux utiles dès le début :
 
 ## 6. Questions à trancher
 
-1. ~~Force de la marée~~ : **réglé par Jonathan le 07/12**. Environ 50 % des trajets changent à pleine marée, dans chaque saison.
+1. ~~Force de la marée~~ : **réglé par Preda le 07/12**. Environ 50 % des trajets changent à pleine marée, dans chaque saison.
 2. **Marée progressive** : combien de paliers par jour (6 ? 8 ?), et à quelle heure fixe ou décalée selon la planète ?
 3. **Profils de saison** : quelle planète est glacée, tempérée ou aride ? On part des biomes actuels ou on redistribue ?
 4. **Équilibrage** : tolérance de 10 % entre planètes, ou planètes volontairement plus dures ?
@@ -258,7 +258,7 @@ On peut avancer par morceaux utiles dès le début :
 6. **Garder la géographie actuelle** (continents, côtes, noms) et seulement la rendre modifiable, ou **régénérer** les planètes avec le nouvel outil ?
 7. **Ordre** : commencer par la marée (stratégie) ou par les couches et le mucus (front de l'Essaim) ?
 
-### Réponses de Jonathan (07/12)
+### Réponses de Preda (07/12)
 
 - **Rampants** : ils suivent les mêmes chemins que les véhicules terrestres. Les **hordes volantes** ne subissent pas la marée.
 - **Grand nid** : il peut être éradiqué.
@@ -327,7 +327,7 @@ Le cycle dure 24 h. Les deux côtés d'une planète marchent en miroir.
 25. **Les hordes volantes** : comment les forts s'en défendent-ils ?
 26. **Le cycle de marée proposé** (3 h de montée, 9 h fixes, en miroir) : est-il validé ?
 
-### Réponses de Jonathan (07/12, suite)
+### Réponses de Preda (07/12, suite)
 
 - **Cycle de marée** : validé.
 - **Pas de mouvement en direct.**
@@ -382,7 +382,7 @@ Le K4210 complet est **trop lourd**. Pour l'avoir quand même, deux voies :
 
 27. **Le zoom K4210** : choisir entre (a), K4210 autour des lieux seulement, et (b), dessiné sur l'appareil pour ce seul niveau.
 
-### Décisions de Jonathan (07/12, fin)
+### Décisions de Preda (07/12, fin)
 
 - **Zoom maximal : K421.** Le K4210 est abandonné, et la question 27 est réglée.
 - **Bastions et bastions de repli** : le moteur place, pour chaque front de couvée :
@@ -405,4 +405,4 @@ Le K4210 complet est **trop lourd**. Pour l'avoir quand même, deux voies :
 - **Géographie refaite entièrement** par le moteur. **Aucune planète ne ressemble à une autre** : la graine et les réglages de chaque planète doivent donner des formes vraiment différentes (continents, archipels, côtes, montagnes).
   - Le relief est conçu dès le départ pour la marée : gués, chaussées et basses terres placés pour atteindre la règle des 50 %.
 - **Première planète : Teide**, puis le reste du système Hélia (Aliare, Celean).
-- **Le jeu est en développement, pas ouvert au public** : on peut tout changer (emplacements, bases, lignes), sans reprise des données existantes. La mise en production reste soumise à l'accord de Jonathan.
+- **Le jeu est en développement, pas ouvert au public** : on peut tout changer (emplacements, bases, lignes), sans reprise des données existantes. La mise en production reste soumise à l'accord de Preda.

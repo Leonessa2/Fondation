@@ -10,7 +10,7 @@ const regles = () => jeu.catalogue!.front.couvee;
 const auNiveau = (base: number, parNiveau: number, niveau: number) => base + parNiveau * Math.max(0, Math.max(1, niveau) - 1);
 
 /**
- * D934 (Jonathan, Q-K132 : « Couvée N° court ») : le numéro montré d'une couvée. Les ruches de la carte gardent le leur
+ * D934 (Preda, Q-K132 : « Couvée N° court ») : le numéro montré d'une couvée. Les ruches de la carte gardent le leur
  * (rang + 1) ; celles nées d'un nid ou d'une invasion (rangs au-delà du million) suivent, dans l'ordre de naissance.
  */
 export function numeroCouvee(ruche: number, vue: VueBase): number {

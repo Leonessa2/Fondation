@@ -45,7 +45,7 @@
   const parLigne = $derived(niveau === 0 ? r.places_niveau_0 : r.robots_par_case);
   /** Niveau du bâtiment qui ouvre la ligne suivante. */
   const prochainNiveau = $derived((nombreLignes + 1 - r.cases_base) * r.cases_tous_les);
-  const kgRobot = (g: number) => (g === 0 ? r.entretien.kg_h : (r.robx[g - 1]?.kg_h ?? 0));
+  const kgRobot = (g: number) => r.robx[g - 1]?.kg_h ?? 0;
   /** Les robots en marche : les premiers, autant que le CPU en laisse. */
   const actifs = $derived(vue.bilan.robots_actifs);
   const nominal = $derived(vue.etat.foreuse.robots.slice(0, actifs).reduce((s, g) => s + kgRobot(g), 0));

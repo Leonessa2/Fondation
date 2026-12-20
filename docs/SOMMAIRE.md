@@ -20,4 +20,4 @@ On n'ouvre que ce qui sert à la tâche. Les fichiers restent tous au premier ni
 - **Cartes v3 (terminées)** : `REPRISE-CARTES-V3.md`, `BRIEF-CARTES-V3.md`, `BRIEF-CARTES-6-PLANETES.md`, `REPRISE-CARTES-6-PLANETES.md`, `EQUITE-LIGNES.md` ; `BRIEF-RELIEF-FORET.md` = retouche : montagnes et forêt d'équilibrage par planète (relief et radar, D327) ; `BRIEF-CARTES.md` = premier brief (v1-v2, historique)
 
 ## Images
-- `IMAGES-A-PRODUIRE.md` — ce que Jonathan doit fournir · `IMAGES.md` — sources des images provisoires
+- `IMAGES-A-PRODUIRE.md` — ce que Preda doit fournir · `IMAGES.md` — sources des images provisoires

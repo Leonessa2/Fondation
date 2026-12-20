@@ -1,8 +1,8 @@
-//! PredaMillion, la loterie au Tiki Bar, commune à toutes les planètes (D1101, D1102 ; Jonathan, 14/12 : « avec des rangs », puis « je valide »
+//! PredaMillion, la loterie au Tiki Bar, commune à toutes les planètes (D1101, D1102 ; Preda, 14/12 : « avec des rangs », puis « je valide »
 //! les règles proposées ; D1103 : 4 numéros sur 20, trois rangs) : un ticket de 5 numéros de 1 à 25, 50 TX, 5 tickets par semaine au plus ; tirage chaque
 //! lundi ; la cagnotte reçoit 90 % des tickets (le reste va au Trésor public) ; quatre rangs (5, 4, 3, 2 bons numéros)
 //! se partagent 60, 20, 12 et 8 % de la cagnotte ; la part d'un rang sans gagnant est reportée à la semaine suivante.
-//! Le gagnant du premier rang reçoit aussi un haut fait. D1102 (Jonathan : « plutôt que TeideMillion faire le
+//! Le gagnant du premier rang reçoit aussi un haut fait. D1102 (Preda : « plutôt que TeideMillion faire le
 //! PredaMillion, commun à toutes les planètes ») : une seule cagnotte et un seul tirage pour tout Preda.
 //!
 //! Le temps de la loterie est le temps **réel** (comme les heures du Tiki Bar, D741) : la même semaine pour tous les

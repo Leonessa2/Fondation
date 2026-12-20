@@ -1,4 +1,4 @@
-//! Le camp de marché noir (D638, concept de Jonathan) : un camp temporaire s'installe quelque part
+//! Le camp de marché noir (D638, concept de Preda) : un camp temporaire s'installe quelque part
 //! sur la carte, le même pour tous les colons de la planète. On ne le voit qu'en passant près de lui
 //! avec une flotte ; on n'y commerce qu'avec une flotte arrêtée dessus. Il vend des équipements que
 //! le régime interdit et fait de bonnes affaires. Le découvrir est une quête secondaire : on peut
@@ -106,7 +106,7 @@ pub fn entre(d: &Donnees, de: i64, a: i64) -> Vec<CampNoir> {
         }
         let (debut, fin) = crate::marees::bornes(periode);
         let maree = crate::marees::maree(debut);
-        // D933 (Jonathan : « seulement à marée équilibrée ») : pas de camp pendant les marées hautes.
+        // D933 (Preda : « seulement à marée équilibrée ») : pas de camp pendant les marées hautes.
         if maree != crate::marees::Maree::Mi {
             continue;
         }

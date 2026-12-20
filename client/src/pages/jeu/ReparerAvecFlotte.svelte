@@ -1,5 +1,5 @@
 <script lang="ts">
-  // D1170 (Jonathan, 17/12 : « les joueurs peuvent aider à réparer en envoyant une flotte de vaisseaux réparateurs pour
+  // D1170 (Preda, 17/12 : « les joueurs peuvent aider à réparer en envoyant une flotte de vaisseaux réparateurs pour
   // agir comme des robots ouvriers, mais il faut aussi avoir des plaques en soute ») : dans le Chantier d'une structure
   // d'État, les flottes du colon qui ont des Réparateurs : celles arrêtées sur place se mettent au Chantier, celles qui
   // y travaillent se rappellent.

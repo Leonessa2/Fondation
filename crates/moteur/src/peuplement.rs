@@ -1,4 +1,4 @@
-//! Le peuplement des systèmes (D1141, Jonathan, 16/12, Q-K128 : « les 9 autres planètes ne seront disponibles que quand
+//! Le peuplement des systèmes (D1141, Preda, 16/12, Q-K128 : « les 9 autres planètes ne seront disponibles que quand
 //! les 3 premières seront complètes » ; « complètes en termes de joueurs : il faut que les 3 planètes soient pleines pour
 //! qu'on bascule sur un nouveau système »). Une planète accueille au plus `colons_max` colons ; les systèmes s'ouvrent
 //! l'un après l'autre : le système ouvert est le premier dont une planète n'est pas pleine. Un nouveau colon ne s'installe

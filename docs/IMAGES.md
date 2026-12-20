@@ -34,11 +34,11 @@ Les planètes (vue Espace) et le terrain (vue Planète) ne sont pas des images :
 - cen_chaudiere.webp : Dave Meckler, « industrial pipes and valves above an open furnace door » — https://unsplash.com/photos/industrial-pipes-and-valves-above-an-open-furnace-door-1Xb5mJ9KxOw
 - cen_turbine.webp : Peter Herrmann, « a very large machine in a very dirty building » — https://unsplash.com/photos/a-very-large-machine-in-a-very-dirty-building-B1iKeYH9oH0
 Recadrées en 480 × 360 ; copies dans maquettes/images_provisoires/ ; sur le canevas : /_blob/43f729dfb83830a49d298cf81dea77e2 (pompe),
-/_blob/6a6fdee862d56c0f847fca40aa03fd25 (chaudière), /_blob/3a1b36794a9ad61b5faeaaf0a6ecf01a (turbine). À remplacer par les images de Jonathan (IMAGES-A-PRODUIRE.md).
+/_blob/6a6fdee862d56c0f847fca40aa03fd25 (chaudière), /_blob/3a1b36794a9ad61b5faeaaf0a6ecf01a (turbine). À remplacer par les images de Preda (IMAGES-A-PRODUIRE.md).
 
 ## Icônes provisoires du jeu (04/12/2026, D526) — Wikimedia Commons
-Photos libres de droits téléchargées avec l'accord de Jonathan, réduites à 320 px, dans `code/client/src/images/` (`obj_*.jpg`, `bat_fusionneur.jpg`,
-`bat_recycleur.jpg`). Provisoires : Jonathan les remplacera par ses images à la fin du développement.
+Photos libres de droits téléchargées avec l'accord de Preda, réduites à 320 px, dans `code/client/src/images/` (`obj_*.jpg`, `bat_fusionneur.jpg`,
+`bat_recycleur.jpg`). Provisoires : Preda les remplacera par ses images à la fin du développement.
 
 | Objet | Fichier d'origine | Auteur | Licence | Page |
 |---|---|---|---|---|
@@ -71,7 +71,7 @@ crew_charly), réduites et envoyées comme ressources de ce canevas. Copies réd
 
 
 ## Tête de la horde sauvage (06/12/2026, D613)
-`code/client/src/images/horde_tete.webp` : la tête de bête de profil fournie par Jonathan (D720, image détourée
+`code/client/src/images/horde_tete.webp` : la tête de bête de profil fournie par Preda (D720, image détourée
 `maquettes/audit-ui/v4/sources/horde_tete.png`), réduite à 96 px de large pour le jeu.
 
 
@@ -264,7 +264,7 @@ D891 (10/12/2026), bâtiments d'un Superviseur. Licence Pixabay (usage commercia
 | sup_gare.jpg | Gare de transit d'un Superviseur, chantier « Gares de transit » | 1363771 | gare de triage de fret la nuit, wagons et lumières |
 | sup_globe.jpg | Globe d'un Superviseur, chantier « Globes des Superviseurs » | 8059542 | tour effilée portant une sphère lumineuse orange |
 
-D1114 (16/12/2026), l'escouade de Prédaciens (châssis `predaciens`). Téléchargée avec l'accord de Jonathan. Licence Pixabay (usage commercial autorisé, sans attribution). Même série (GBTaylor) que `bastion_predaciens.jpg` (la Caserne) : mêmes armures. Original dans `maquettes/images_provisoires/sources_d888/8655558.png` ; dans le jeu, recadrée et réduite en WebP 960 × 538 comme les autres châssis :
+D1114 (16/12/2026), l'escouade de Prédaciens (châssis `predaciens`). Téléchargée avec l'accord de Preda. Licence Pixabay (usage commercial autorisé, sans attribution). Même série (GBTaylor) que `bastion_predaciens.jpg` (la Caserne) : mêmes armures. Original dans `maquettes/images_provisoires/sources_d888/8655558.png` ; dans le jeu, recadrée et réduite en WebP 960 × 538 comme les autres châssis :
 
 | Fichier | Où | Pixabay | Sujet |
 |---|---|---|---|

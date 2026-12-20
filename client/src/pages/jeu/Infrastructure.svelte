@@ -138,7 +138,7 @@
         {/if}
       </article>
     </div>
-    <!-- D1193 (Jonathan, 18/12) : son infrastructure, Chantier, Enceinte, Caserne, Dépôt, Commandement ; un niveau fixe, le
+    <!-- D1193 (Preda, 18/12) : son infrastructure, Chantier, Enceinte, Caserne, Dépôt, Commandement ; un niveau fixe, le
          cinquième du sien (PROVISOIRE, Q-K291). -->
     <div class="bat">
       <LignesBatiments

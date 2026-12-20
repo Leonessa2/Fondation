@@ -51,7 +51,7 @@ pub struct Config {
     /// Les comptes (adresses mail, séparées par des virgules) qui peuvent régler la vitesse du temps
     /// de leur base (`COMPTES_TEMPS`, D556). Ignorée en prod.
     pub comptes_temps: Vec<String>,
-    /// Les comptes d'administration (`COMPTES_ADMIN`, adresses séparées par des virgules) : ceux de Jonathan. Eux seuls
+    /// Les comptes d'administration (`COMPTES_ADMIN`, adresses séparées par des virgules) : ceux de Preda. Eux seuls
     /// voient le camp de marché noir et les couvées dans la colonne. Ignorée en prod.
     pub comptes_admin: Vec<String>,
     /// La clé de l'équipe d'animation (`ANIMATION_CLE`, D641) : elle décerne des hauts faits.
@@ -60,7 +60,7 @@ pub struct Config {
     /// D1177 : la clé des rapports de chaque camp (`RAPPORTS_CLE`, 16 caractères au moins), pour un stratège qui tourne
     /// à côté du jeu (en-tête `x-cle-rapports`). Absente : seuls les comptes d'essai les lisent, hors production.
     pub rapports_cle: Option<String>,
-    /// D1194 (Jonathan, 18/12, Q-K293 : « oui, code l'horloge ») : toutes les combien de secondes le serveur fait avancer
+    /// D1194 (Preda, 18/12, Q-K293 : « oui, code l'horloge ») : toutes les combien de secondes le serveur fait avancer
     /// chaque planète habitée (front, trains d'État, couvées, hordes), même sans colon connecté (`HORLOGE_PLANETES_S`,
     /// 600 par défaut, 0 l'arrête).
     pub horloge_planetes_s: u64,
@@ -74,7 +74,7 @@ pub struct Config {
     pub cartes_dossier: Option<PathBuf>,
     /// D1118 : le sous-dossier des rendus dans chaque planète (`CARTES_SOUS_DOSSIER`, par défaut `k421`).
     pub cartes_sous_dossier: String,
-    /// D1152 (Jonathan, 17/12 : les cartes sur Cloudflare R2, rangées `cartes/v1/<planète>/k421/…`) : l'adresse des
+    /// D1152 (Preda, 17/12 : les cartes sur Cloudflare R2, rangées `cartes/v1/<planète>/k421/…`) : l'adresse des
     /// cartes hébergées ailleurs, version comprise (`CARTES_ADRESSE`, par exemple `https://cartes.exemple.fr/cartes/v1`).
     /// Posée, le manifeste renvoie là-bas et le navigateur y prend les tuiles ; elle passe avant `CARTES_DOSSIER`.
     pub cartes_adresse: Option<String>,

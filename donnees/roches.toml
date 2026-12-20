@@ -6,10 +6,10 @@
 # dose, 5 % de pertes, et le reste en déchets (objet « scories »). Les mêmes roches sur toutes les
 # planètes. Prix des roches brutes chez Sellr : 35 % de leur valeur raffinée (Q-K22).
 
-# D988 (Jonathan, R12) : la roche brute de la planète, celle du sous-sol à −50 m (production.toml, [foreuse.profondeur]) :
+# D988 (Preda, R12) : la roche brute de la planète, celle du sous-sol à −50 m (production.toml, [foreuse.profondeur]) :
 # 70 % du minerai exotique de la planète, 10 % de cuivre, 10 % de fer, 5 % de calcaire, 5 % de déchets. Elle n'entre pas
 # dans le mélange d'avant (sous_sol = 0).
-# D1107 (Jonathan, 15/12 : « supprime tout et garde seulement la liste que je t'avais donnée, je les réintègre
+# D1107 (Preda, 15/12 : « supprime tout et garde seulement la liste que je t'avais donnée, je les réintègre
 # progressivement » ; sa liste du 14/12 : « on supprime les autres roches brutes, je les ajoute petit à petit et je referai la
 # carte des gisements pour les bases ») : la roche brute est la seule roche ; les 21 autres (hématite…) sont retirées.
 [[roche]]
@@ -39,7 +39,7 @@ part = 0.05
 objet = "scories"
 part = 0.05
 
-# D1157 (Jonathan, 17/12 : « la Capitale a toutes les recherches débloquées : elle règle sa Foreuse à plusieurs km sous la
+# D1157 (Preda, 17/12 : « la Capitale a toutes les recherches débloquées : elle règle sa Foreuse à plusieurs km sous la
 # surface et extrait des roches en très grosse quantité, qui contiennent du charbon, du pétrole, etc. ») : la roche profonde,
 # celle de la seule Capitale (hors du mélange du sous-sol des colons). PROVISOIRE (Q-K248) : sa composition.
 [[roche]]

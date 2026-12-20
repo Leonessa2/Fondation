@@ -265,7 +265,7 @@ pub fn entre(d: &Donnees, activite: &Activite, de: i64, a: i64) -> Vec<Butin> {
         .unwrap_or(1);
     for (&periode, &v) in activite.range(premiere..=a.div_euclid(p)) {
         let decalage = (tirage(periode, "ramasser", 0) / 100.0 * f64::from(secteurs)) as u32;
-        // D1178 (Jonathan, 18/12 : un joueur actif sur la carte est récompensé par des spots d'activité) : les
+        // D1178 (Preda, 18/12 : un joueur actif sur la carte est récompensé par des spots d'activité) : les
         // secteurs des colons actifs d'abord, dans l'ordre du tirage ; les autres ensuite.
         let actifs = secteurs_de(v);
         let mut ordre: Vec<u32> = (0..secteurs)
@@ -404,7 +404,7 @@ pub fn ramasser(
     if sorte.is_some_and(|s| s.arme) && !armee {
         return Err(crate::actions::Refus::SansArme);
     }
-    // D977 (Jonathan, 14/12 : « les épaves doivent fournir un contenu en fonction du grade du joueur ») : le butin d'un
+    // D977 (Preda, 14/12 : « les épaves doivent fournir un contenu en fonction du grade du joueur ») : le butin d'un
     // événement, le même pour tous sur la carte, se ramasse à la mesure du colon, comme les trouvailles de l'équipage
     // (D631) : plus de quantité et des générations plus hautes avec le niveau du Commandement.
     let mut point = comme_point(butin);

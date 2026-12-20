@@ -66,7 +66,7 @@ pub struct EmplacementLibre {
     pub distance_u: f64,
 }
 
-/// `GET /api/abandonnee/emplacements` — D1188 (Jonathan, 18/12, Q-K280 : « à l'emplacement que le colon choisit ») : les
+/// `GET /api/abandonnee/emplacements` — D1188 (Preda, 18/12, Q-K280 : « à l'emplacement que le colon choisit ») : les
 /// emplacements libres de sa planète, pour y réinstaller sa colonie détruite.
 pub async fn emplacements(
     State(etat): State<Etat>,

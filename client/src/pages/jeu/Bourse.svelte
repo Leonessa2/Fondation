@@ -1,5 +1,5 @@
 <script lang="ts">
-  // La Bourse des Traders (D983), en sous-pages (D996 ; Jonathan : « il faut améliorer le bâtiment Bourse avec des
+  // La Bourse des Traders (D983), en sous-pages (D996 ; Preda : « il faut améliorer le bâtiment Bourse avec des
   // sous-pages car sinon trop compliqué, il faut pouvoir voir les graphiques des compagnies ainsi qu'un historique des
   // actions entreprises ») : Marché, Compagnie (graphique et ordre), Portefeuille, Historique, Prêts, Change. Les cours
   // et les courbes viennent du moteur (vue.bourse, serieBourse), les mêmes partout.

@@ -609,7 +609,7 @@ pub struct Flotte {
     /// La dernière interception subie (D599) : gardée jusqu'au saut suivant, pour la montrer.
     #[serde(default)]
     pub interception: Option<Interception>,
-    /// D1152 (Jonathan : « une option pour répartir l'inventaire entre chaque véhicule de la flotte, pour que chaque
+    /// D1152 (Preda : « une option pour répartir l'inventaire entre chaque véhicule de la flotte, pour que chaque
     /// vaisseau aille au maximum de vitesse qu'il peut, pour ne pas ralentir la flotte qui va à la vitesse du plus lent ») :
     /// le chargement se répartit pour que le plus lent aille le plus vite possible ; sinon chacun en porte la même part.
     /// (Remplace le réglage D671 « brûler le carburant pour aller plus vite », mort depuis D976.)
@@ -1024,7 +1024,7 @@ impl Flotte {
         Ok(())
     }
 
-    /// D1115 (Jonathan, 16/12 : « les Châssis-Units meurent lorsque leur état tombe à 0 % ») : ses unités à 0 % meurent et
+    /// D1115 (Preda, 16/12 : « les Châssis-Units meurent lorsque leur état tombe à 0 % ») : ses unités à 0 % meurent et
     /// la quittent, avec leur équipement. Rend combien sont mortes.
     pub fn enterrer(&mut self, d: &Donnees) -> usize {
         let avant = self.vaisseaux.len();
@@ -1198,7 +1198,7 @@ impl Flotte {
     }
 }
 
-/// D942 (Jonathan, Q-K127 : « recalculer les trajets en route quand un barrage cède ») : les barrages endommagés de la
+/// D942 (Preda, Q-K127 : « recalculer les trajets en route quand un barrage cède ») : les barrages endommagés de la
 /// planète ont changé depuis `anciennes` (ceux que voyaient les trajets lancés) ; chaque flotte au sol encore en route
 /// repart, depuis le point atteint au changement (au plus tôt au dernier calcul de la base), sur le meilleur chemin de la
 /// nouvelle carte vers le même but, avec la même mission. Sans chemin, la route est coupée comme par la marée (D695).

@@ -1,4 +1,4 @@
-//! Les recherches et la profondeur (D988 ; Jonathan, 14/12, R12 : « le Sous-sol peut être exploité à différentes
+//! Les recherches et la profondeur (D988 ; Preda, 14/12, R12 : « le Sous-sol peut être exploité à différentes
 //! profondeurs ; le Sous-sol à −50 m permet d'en extraire jusqu'à 50 m³/h ; on peut faire des recherches pour descendre
 //! plus bas (−100 m, qui offrira une ou deux autres roches brutes) ; les gisements aussi : surface 50 m³/h, −50 m
 //! 100 m³/h » ; réponse : le système par profondeur est pour la pompe et la foreuse).
@@ -61,7 +61,7 @@ pub struct Profondeur {
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct ReglesProfondeur {
-    /// Un ROBX Gen I tire 10 m³/h (Jonathan) pour ses 25 kg/h : tant de kg de roche par m³.
+    /// Un ROBX Gen I tire 10 m³/h (Preda) pour ses 25 kg/h : tant de kg de roche par m³.
     pub kg_par_m3: f64,
     pub sous_sol: Vec<Profondeur>,
     pub gisement: Vec<Profondeur>,
@@ -116,7 +116,7 @@ pub fn robots_libres(etat: &EtatBase) -> Vec<u8> {
     libres
 }
 
-/// Lancer une recherche (D994, Jonathan : « chaque recherche se lance dans le bâtiment qu'elle améliore mais sa
+/// Lancer une recherche (D994, Preda : « chaque recherche se lance dans le bâtiment qu'elle améliore mais sa
 /// réalisation se fait au chantier » : il y faut des robots ouvriers, les siens ou loués, et peut-être des matériaux).
 /// `louer` : Agency fournit les ouvriers ; sinon ceux de l'inventaire, les moins avancés d'abord.
 pub fn lancer(
@@ -210,7 +210,7 @@ pub fn niveaux<'a>(d: &'a Donnees, source: &str) -> &'a [Profondeur] {
     }
 }
 
-/// D993 (Jonathan : « dans ma ligne je dois choisir ce que je veux excaver, puis à quelle profondeur, selon ce que
+/// D993 (Preda : « dans ma ligne je dois choisir ce que je veux excaver, puis à quelle profondeur, selon ce que
 /// j'ai débloqué ») : la profondeur où creuse une ligne : celle choisie si elle est ouverte, sinon la moins profonde.
 pub fn profondeur_ligne<'a>(
     d: &'a Donnees,
@@ -301,7 +301,7 @@ mod tests {
         jouer_avec(d, &mut etat, &creuser, T).unwrap();
         assert_eq!(m_ligne(d, &etat, 0), 100);
         // À −100 m, son plafond à elle (le double) ; D1107 : toujours la roche brute, en attendant les roches que
-        // Jonathan y mettra.
+        // Preda y mettra.
         let bilan = calculer_avec(d, &etat);
         assert!(bilan.machines[&IdBatiment::Foreuse].debit_h > plafond + 1.0);
         assert!(bilan.debits.contains_key(&brute));

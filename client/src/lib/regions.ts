@@ -1,4 +1,4 @@
-// D936 (Jonathan, 11/12, Q-K144) : les régions d'une planète. D1138 (Jonathan, 16/12 : « une région par Superviseur ») :
+// D936 (Preda, 11/12, Q-K144) : les régions d'une planète. D1138 (Preda, 16/12 : « une région par Superviseur ») :
 // la région `sup{rang}` est celle du Superviseur de ce rang ; un lieu est de la région du Superviseur le plus proche.
 // Les bâtiments des villes (Port, Remparts) se montent ville par ville (la Capitale, chaque Métropole). Miroir de
 // `crates/moteur/src/regions.rs`. Un chantier de la Capitale « par région » a son avancement sous la clé

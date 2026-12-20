@@ -71,7 +71,7 @@ pub struct IssueInterception {
     /// Vrai : le pillard est tombé dans une embuscade (D691).
     #[serde(default)]
     pub embuscade: bool,
-    /// D1173 (Jonathan, 17/12, Q-K216 : « le minerai repris au pillard va à l'intercepteur ») : mis à 0 % sur le chemin
+    /// D1173 (Preda, 17/12, Q-K216 : « le minerai repris au pillard va à l'intercepteur ») : mis à 0 % sur le chemin
     /// du retour, le pillard lâche ce qu'il avait volé ; l'intercepteur le prend dans sa soute (ce qui tient).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(as = "Option<BTreeMap<String, f64>>", optional)]
@@ -771,7 +771,7 @@ mod tests {
         );
     }
 
-    /// D1173 (Jonathan, 17/12, Q-K216 : « le minerai repris au pillard va à l'intercepteur ») : le pillard abattu sur le
+    /// D1173 (Preda, 17/12, Q-K216 : « le minerai repris au pillard va à l'intercepteur ») : le pillard abattu sur le
     /// chemin du retour lâche le minerai volé qu'il porte encore ; l'intercepteur en prend ce qui tient dans sa soute.
     #[test]
     fn le_minerai_repris_au_pillard_va_a_l_intercepteur() {

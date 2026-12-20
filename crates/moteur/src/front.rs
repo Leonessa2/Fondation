@@ -41,13 +41,13 @@ pub struct ReglesFront {
     /// D1158 : les tourelles de garnison que la Capitale lui envoie au plus par lot.
     pub tourelles_par_lot: f64,
     pub seuil_pct: f64,
-    /// D1121 (Jonathan, 16/12 : « 6 h à 9 h sans aucune attaque pour retrouver 100 % ») : la réparation la plus rapide,
+    /// D1121 (Preda, 16/12 : « 6 h à 9 h sans aucune attaque pour retrouver 100 % ») : la réparation la plus rapide,
     /// en points d'état par heure, tant qu'il a des plaques à poser.
     pub tenue_pct_h: f64,
     /// D1114 : les escouades de Prédaciens de la Caserne qui défendent le bastion au combat, sans Caserne connue (la
     /// Caserne en aligne une par dizaine de ses Prédaciens).
     pub escouades: f64,
-    /// D1114 (Jonathan, 15/12 : « les munitions sont consommées à chaque combat ») : ce que tire chaque tourelle de sa
+    /// D1114 (Preda, 15/12 : « les munitions sont consommées à chaque combat ») : ce que tire chaque tourelle de sa
     /// garnison à chaque combat (kg). Il n'en consomme plus à l'heure.
     pub munitions_tourelle_kg: f64,
     pub chute_pct: f64,
@@ -170,7 +170,7 @@ fn zero_u32(n: &u32) -> bool {
     *n == 0
 }
 
-/// D1198 (Jonathan, 18/12 : « en tant que compte admin je dois pouvoir gérer les items dans les … bastions …, comme si
+/// D1198 (Preda, 18/12 : « en tant que compte admin je dois pouvoir gérer les items dans les … bastions …, comme si
 /// un joueur était en charge de ces bâtiments … avec un fonctionnement automatique si personne ne s'en charge ») : ce que
 /// garde son Dépôt sans l'avoir installé (tourelles, robots ouvriers, escouades), et qui le gère.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
@@ -253,7 +253,7 @@ pub struct EtatBastion {
     #[serde(default, skip_serializing_if = "nul")]
     #[ts(as = "Option<f64>", optional)]
     pub escouades_perdues: f64,
-    /// D1121 (Jonathan, 16/12, Q-K206 : « les escouades des bastions s'aguerrissent ») : les combats survécus de ses
+    /// D1121 (Preda, 16/12, Q-K206 : « les escouades des bastions s'aguerrissent ») : les combats survécus de ses
     /// escouades, en moyenne sur toute sa garnison (une escouade reformée arrive Recrue, à 0).
     #[serde(default, skip_serializing_if = "nul")]
     #[ts(as = "Option<f64>", optional)]
@@ -289,7 +289,7 @@ pub struct RenfortBastion {
     pub plaques: f64,
 }
 
-/// D1167 (Jonathan, 17/12) : le Chantier des structures d'État (`front.toml [chantier]`). PROVISOIRE (Q-K261).
+/// D1167 (Preda, 17/12) : le Chantier des structures d'État (`front.toml [chantier]`). PROVISOIRE (Q-K261).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(deny_unknown_fields)]
@@ -596,7 +596,7 @@ fn puise_h(r: &ReglesFront, _b: &EtatBastion) -> (f64, f64) {
     (0.0, r.carburant_kg_h)
 }
 
-/// D1114 (Jonathan, 15/12 : « les munitions sont consommées à chaque combat ; après un combat, la Capitale ravitaille »)
+/// D1114 (Preda, 15/12 : « les munitions sont consommées à chaque combat ; après un combat, la Capitale ravitaille »)
 /// : au combat, les tourelles de sa garnison qui ont de quoi tirer (`munitions_tourelle_kg` chacune, et du carburant)
 /// tirent ; il les prend dans son dépôt. Rend les tourelles qui tirent. D1158 : seulement celles qui sont posées.
 pub fn tirer(r: &ReglesFront, b: &mut EtatBastion, tourelles: &[String]) -> Vec<String> {
@@ -648,7 +648,7 @@ pub fn en_service(d: &Donnees, bastions: &BTreeMap<usize, EtatBastion>, rang: us
 
 /// Avance un bastion jusqu'à `jusqua` (D862) : il puise dans son dépôt, se répare s'il est ravitaillé (plus vite si
 /// les colons l'ont rempli). Nettoyé, il se relève quand il a ses plaques et que la chaîne est remise. D1113
-/// (Jonathan, 15/12 : « enlève tous les calculs fixes du jeu, les combats doivent se faire avec des flottes ») : il ne
+/// (Preda, 15/12 : « enlève tous les calculs fixes du jeu, les combats doivent se faire avec des flottes ») : il ne
 /// perd plus d'état à l'heure (pression de la couvée, à sec) et n'use plus les couvées : seules les hordes qui
 /// l'attaquent (`hordes::degats_bastion`) et les flottes l'abîment.
 pub fn avancer(r: &ReglesFront, b: &mut EtatBastion, jusqua: i64, en_service: bool) {
@@ -683,7 +683,7 @@ pub fn avancer(r: &ReglesFront, b: &mut EtatBastion, jusqua: i64, en_service: bo
         let (m_h, c_h) = puise_h(r, b);
         b.munitions_kg = (b.munitions_kg - m_h * h).max(0.0);
         b.carburant_kg = (b.carburant_kg - c_h * h).max(0.0);
-        // D1167 (Jonathan, 17/12) : seul, sans plaques, il revient à 100 % en 24 h (tenue_pct_h, son Générateur
+        // D1167 (Preda, 17/12) : seul, sans plaques, il revient à 100 % en 24 h (tenue_pct_h, son Générateur
         // l'accélère) ; les robots de son Chantier y ajoutent chacun robot_pct_h en posant ses plaques (D1158 : elles
         // arrivent par les trains de la Capitale ; celles des colons comptent une à une).
         let _ = tient;
@@ -801,7 +801,7 @@ pub fn prix(d: &Donnees, objet: &str) -> f64 {
         .unwrap_or(0.0)
 }
 
-/// D1174 (Jonathan, 17/12, Q-K209) : la réputation d'une livraison à un bastion, au tonnage (arrondi au-dessus).
+/// D1174 (Preda, 17/12, Q-K209) : la réputation d'une livraison à un bastion, au tonnage (arrondi au-dessus).
 pub fn reputation_livraison(d: &Donnees, l: &LivraisonBastion) -> i64 {
     let kg = l.munitions_kg + l.carburant_kg + d.poids_kg("plaque") * l.plaques;
     if kg <= 1e-9 {
@@ -822,7 +822,7 @@ pub fn prime(d: &Donnees, munitions_kg: f64, carburant_kg: f64, plaques: f64) ->
     ((tx + 1e-9).floor() as i64, civisme.round() as i64)
 }
 
-/// D1173 (Jonathan, 17/12, Q-K215 : « rien à payer, en précisant que c'est la Capitale qui subventionne ») : ce que le
+/// D1173 (Preda, 17/12, Q-K215 : « rien à payer, en précisant que c'est la Capitale qui subventionne ») : ce que le
 /// colon paie de l'acheminement au dépôt ; la Capitale paie le reste.
 pub fn part_colon(r: &ReglesFront, acheminement_tx: i64) -> i64 {
     let part = (100.0 - r.subvention_pct).clamp(0.0, 100.0) / 100.0;
@@ -1458,7 +1458,7 @@ mod tests {
         assert!(b.infecte());
     }
 
-    /// D1174 (Jonathan, 17/12, Q-K209) : ravitailler un bastion rapporte de la réputation, au tonnage arrondi au-dessus.
+    /// D1174 (Preda, 17/12, Q-K209) : ravitailler un bastion rapporte de la réputation, au tonnage arrondi au-dessus.
     #[test]
     fn ravitailler_rapporte_de_la_reputation() {
         let d = donnees();
@@ -1755,7 +1755,7 @@ mod gestion_des_bastions {
         b.gerer(
             r,
             &GesteBastion::RetirerTourelles { nombre: 2 },
-            "Jonathan",
+            "Preda",
             6,
             T,
         )
@@ -1763,19 +1763,13 @@ mod gestion_des_bastions {
         assert_eq!(b.tourelles, tourelles - 2.0);
         assert_eq!(b.gestion.reserve_tourelles, 2.0);
         assert!(b.manuel(r, T + 3600));
-        b.gerer(
-            r,
-            &GesteBastion::RetirerRobots { nombre: 1 },
-            "Jonathan",
-            6,
-            T,
-        )
-        .unwrap();
+        b.gerer(r, &GesteBastion::RetirerRobots { nombre: 1 }, "Preda", 6, T)
+            .unwrap();
         assert_eq!(b.robots(r), robots - 1);
         b.gerer(
             r,
             &GesteBastion::RetirerEscouades { nombre: 3 },
-            "Jonathan",
+            "Preda",
             6,
             T,
         )
@@ -1788,7 +1782,7 @@ mod gestion_des_bastions {
             b.gerer(
                 r,
                 &GesteBastion::PoserTourelles { nombre: 3 },
-                "Jonathan",
+                "Preda",
                 6,
                 T
             ),
@@ -1797,7 +1791,7 @@ mod gestion_des_bastions {
         b.gerer(
             r,
             &GesteBastion::PoserTourelles { nombre: 1 },
-            "Jonathan",
+            "Preda",
             6,
             T,
         )
@@ -1809,7 +1803,7 @@ mod gestion_des_bastions {
         assert_eq!(b.gestion.reserve_tourelles, 2.0);
         assert_eq!(b.tourelles, tourelles - 2.0);
         // Rendu à l'automatique : tout s'installe.
-        b.gerer(r, &GesteBastion::RendreAutomatique, "Jonathan", 6, T + 120)
+        b.gerer(r, &GesteBastion::RendreAutomatique, "Preda", 6, T + 120)
             .unwrap();
         assert!(!b.manuel(r, T + 120));
         assert_eq!(b.tourelles, tourelles);
@@ -1820,7 +1814,7 @@ mod gestion_des_bastions {
         b.gerer(
             r,
             &GesteBastion::RetirerTourelles { nombre: 1 },
-            "Jonathan",
+            "Preda",
             6,
             T,
         )

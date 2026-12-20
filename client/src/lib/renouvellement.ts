@@ -1,4 +1,4 @@
-// D1191 (Jonathan, 18/12 : « on ne peut renouveler que quand on approche de la fin de la durée de l'abonnement, même pour
+// D1191 (Preda, 18/12 : « on ne peut renouveler que quand on approche de la fin de la durée de l'abonnement, même pour
 // les locations ; lors du tuto il ne doit pas être possible de renouveler ») : la règle du moteur
 // (`reseaux::renouvelable`), pour griser les boutons et dire quand le renouvellement ouvre.
 import { jeu } from './base.svelte';

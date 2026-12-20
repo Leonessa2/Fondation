@@ -1,6 +1,6 @@
 # Fiche pour le Code : maquette v5, pages bâtiments en 1366 × 768 (D734–D736)
 
-**Validé par Jonathan le 08/12/2026** (D736, retouché en D737). **Mis en place le 10/12/2026 (D870).** La maquette fait foi : https://claude.ai/artifact/5ADP5PeDAWDmswcDc7sYcs.
+**Validé par Preda le 08/12/2026** (D736, retouché en D737). **Mis en place le 10/12/2026 (D870).** La maquette fait foi : https://claude.ai/artifact/5ADP5PeDAWDmswcDc7sYcs.
 Chaque ligne du canevas montre AVANT (jeu en ligne), APRÈS (V5) et une note. Les pastilles magenta numérotées
 correspondent aux numéros ci-dessous.
 
@@ -28,7 +28,7 @@ Les corrections sont écrites en CSS sur le jeu **e6ecdbc** (image en ligne du 0
 | 15 | **Centrale : panneaux au même fond que les autres bâtiments**, `rgba(4,10,22,0.8)` + `backdrop-filter: blur(12px)` (avant : 2 % de blanc, presque transparents). Vaut pour les quatre onglets. | `Centrale.svelte` (`.cjx > .panel`) |
 | 16 | **« Commande terminée » n'est plus un problème** : bandeau gris neutre, en-tête « À l'arrêt » avec un point vert, pas de point orange dans la barre des bâtiments. Dans le code : traiter `commande_finie` comme `sans_recette` / `sans_robot` (frein « discret ») dans `lib/batiments.ts` (statut `ok`), et dans `Batiment.svelte` (`ton`) ne pas passer en orange pour un frein discret. | `lib/batiments.ts` (~l. 187), `Batiment.svelte` (~l. 204) |
 
-Restent tels quels : la Raffinerie qui dit « remplis-le depuis la barre rapide » (normal, Jonathan, 08/12) ; la colonne de gauche
+Restent tels quels : la Raffinerie qui dit « remplis-le depuis la barre rapide » (normal, Preda, 08/12) ; la colonne de gauche
 (forme inchangée, seuls ses textes passent à 11 px).
 
 Vérification conseillée : 1366 × 768 et 1920 × 1080, les 19 pages de la maquette. On compare à `maquettes/audit-ui/v5/captures/corr/1366x768/`.

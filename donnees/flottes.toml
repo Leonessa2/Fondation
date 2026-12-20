@@ -2,7 +2,7 @@
 # PROVISOIRE (Q-K17) : tous ces chiffres.
 
 [regles]
-# D831 (Jonathan, 08/12 : « des échelles réalistes, en mètres et km ») : 1 unité = 100 m, la carte de 4 800 unités
+# D831 (Preda, 08/12 : « des échelles réalistes, en mètres et km ») : 1 unité = 100 m, la carte de 4 800 unités
 # fait 480 km. Le temps du jeu va 90/7 fois plus vite que le temps réel (calendrier.rs) : les vitesses sont des km/h
 # de jeu, et un Buggy rejoint toujours la Métropole voisine en deux minutes réelles environ (39 km, 26 min de jeu).
 # Avant : 90 unités = 1 km, en temps réel (D541, D633).
@@ -12,12 +12,12 @@ km_par_u = 0.1
 vitesse_tutoriel_u_s = 12.0
 # Être « sur place » : distance au lieu, en unités.
 portee_u = 12.0
-# D1197 (Jonathan, 18/12) : au Quai, on peut surcharger la soute d'une flotte jusqu'à cette part en plus ; surchargée,
+# D1197 (Preda, 18/12) : au Quai, on peut surcharger la soute d'une flotte jusqu'à cette part en plus ; surchargée,
 # elle ne bouge plus. PROVISOIRE (Q-K296).
 surcharge_soute_pct = 100.0
 # Un trajet passe au moins à cette distance d'une horde de l'Essaim.
 rayon_horde_u = 45.0
-# La marée prend les véhicules au sol (D695, Jonathan 07/12 : « véhicule bloqué … remorquage payant
+# La marée prend les véhicules au sol (D695, Preda 07/12 : « véhicule bloqué … remorquage payant
 # à la Métropole ») : remorqué jusqu'à la base pour ce prix, en TX. PROVISOIRE (Q-K76).
 remorquage_tx = 300
 # Améliorer un équipement de véhicule, ou sa soute (D547) : à la base, flotte arrêtée, en TX.
@@ -27,9 +27,9 @@ amelioration_tx = 120.0
 croissance_cout = 1.6
 croissance_stockage = 1.12
 niveau_max = 10
-# D969 (Jonathan, 14/12 : « un délai de up … comme pour ceux de la colonie ») : après une amélioration, l'emplacement
+# D969 (Preda, 14/12 : « un délai de up … comme pour ceux de la colonie ») : après une amélioration, l'emplacement
 # attend avant la suivante : amelioration_recharge_s × croissance_recharge^(niveau atteint - 2), divisé par la
-# vitesse du Chantier comme pour les bâtiments. D971 (Jonathan, Q-K171) : aussi pendant la prise en main (seul
+# vitesse du Chantier comme pour les bâtiments. D971 (Preda, Q-K171) : aussi pendant la prise en main (seul
 # le niveau 0 → 1 y est immédiat) ; le véhicule roule et agit pendant la recharge. PROVISOIRE : 1 min vers le
 # niveau 2, environ 26 min vers le niveau 10.
 amelioration_recharge_s = 60.0
@@ -41,20 +41,20 @@ croissance_recharge = 1.5
 # est le cycle au temps 0). Il faut une flotte qui vole (les terrestres en soute), et du carburant
 # dans sa soute : carburant_kg_h par vaisseau et par heure de saut, payé au départ.
 # PROVISOIRE (Q-K39) : tous ces chiffres.
-# D1152 (Jonathan, 17/12, Q-K236 : « les hypersauts consomment beaucoup de carburant ») : 60 kg par heure et par
+# D1152 (Preda, 17/12, Q-K236 : « les hypersauts consomment beaucoup de carburant ») : 60 kg par heure et par
 # véhicule qui vole (20 avant), vol d'approche compris. PROVISOIRE (Q-K239).
 [saut]
 charge_s = 120
-# D1174 (Jonathan, 17/12, Q-K84 : « le Furtif n'est pas invisible aux Superviseurs, mais leur chance de le repérer est
+# D1174 (Preda, 17/12, Q-K84 : « le Furtif n'est pas invisible aux Superviseurs, mais leur chance de le repérer est
 # extrêmement basse ») : une flotte toute en Furtif est repérée avec cette part (%) de la chance normale d'un
 # Superviseur, à l'approche d'un saut comme au retour avec de l'exotique d'ailleurs. Repérée, elle donne l'alerte
-# comme une autre. 5 % : accordé par Jonathan le 18/12 (Q-K267, D1190).
+# comme une autre. 5 % : accordé par Preda le 18/12 (Q-K267, D1190).
 furtif_reperage_pct = 5.0
 carburant_kg_h = 60.0
 # Arrivé en orbite, l'étranger se pose au hasard sur la planète (D852) et vole encore jusqu'à la
 # Métropole : c'est là que les bots de la planète peuvent l'intercepter (D284, D599).
 approche_s = 1800
-# D852 (Jonathan, 08/12) : plus de zones des étrangers (D288) ; la flotte se pose à un point tiré au hasard sur la
+# D852 (Preda, 08/12) : plus de zones des étrangers (D288) ; la flotte se pose à un point tiré au hasard sur la
 # terre ferme de la planète, puis vole jusqu'à la Métropole. PROVISOIRE (Q-K98) : l'approche dure toujours approche_s.
 # Risque d'interception quand l'alerte est donnée (pas tout en Furtif, exotique d'ailleurs à bord) :
 # base_pct + par_tonne_pct par tonne d'exotique, au plus max_pct ; la puissance de feu de la flotte le
@@ -98,9 +98,9 @@ phase = 0.35
 # véhicule (somme des niveaux de ses équipements, soute comprise).
 # PROVISOIRE (Q-K68) : tous ces chiffres, et la liste des carburants (seul le carburant de LePlein pour
 # l'instant).
-# D976 (Jonathan, 14/12 : « les flottes consomment du carburant pour se déplacer ») : le carburant ne donne plus de
+# D976 (Preda, 14/12 : « les flottes consomment du carburant pour se déplacer ») : le carburant ne donne plus de
 # bonus, il fait rouler la flotte ; il se prend au Réservoir (les liquides de la soute) et se brûle au km. Rien ne se
-# brûle pendant la prise en main. D1129 (Jonathan, 16/12, Q-K176 : « une flotte à sec ne peut plus bouger, ni partir ni
+# brûle pendant la prise en main. D1129 (Preda, 16/12, Q-K176 : « une flotte à sec ne peut plus bouger, ni partir ni
 # rentrer ; elle doit se faire ravitailler ou dépanner, mais peut interagir avec l'élément où elle se trouve ») : sans
 # assez de carburant pour tout le trajet, elle ne part pas ; elle se fait remorquer jusqu'à la base (remorquage_tx).
 [vitesse]
@@ -202,7 +202,7 @@ blindage_max = 0.6
 # jeune à sa repousse. PROVISOIRE (Q-K65) : la cadence, et la horde de chaque niveau (par_niveau).
 niveaux = 5
 palier_s = 172800
-# D1193 (Jonathan, 18/12 : « les bâtiments zerg sont sur le même modèle que ceux des Terrans, ils peuvent être montés en
+# D1193 (Preda, 18/12 : « les bâtiments zerg sont sur le même modèle que ceux des Terrans, ils peuvent être montés en
 # continu, il n'y a pas de niveau 5/5 ») : chaque bâtiment d'une couvée prend un niveau à son tour (D1152) jusqu'à 100,
 # comme un bâtiment d'État ; `niveaux` reste celui de sa horde. PROVISOIRE (Q-K292) : sa force au combat (la fiche
 # couvee, niveaux 5 à 25) ne grandit plus au-delà de 25.
@@ -216,7 +216,7 @@ reparation_tx_par_point = 3.0
 # Superviseurs, les forts, les Métropoles et la Capitale).
 armure_batiments = "fortifiee"
 
-# D1112 (Jonathan, 15/12 : « uniformise tout pour qu'on ait un système cohérent » ; « CAPITALE > MÉTROPOLE > BASTION /
+# D1112 (Preda, 15/12 : « uniformise tout pour qu'on ait un système cohérent » ; « CAPITALE > MÉTROPOLE > BASTION /
 # Couvée > Superviseur > Colonie > Marché Noir ») : le modèle commun des structures. Chacune est Fortifiée, a des points
 # de défense (blindage_point_chassis de blindage chacun, comme un châssis) et une santé (en véhicules de référence de
 # pv_reference PV) qui montent avec son niveau (la somme des niveaux de ses bâtiments), en ligne droite du niveau le plus
@@ -287,7 +287,7 @@ defense = [25.0, 32.0]
 pv = [4000.0, 8000.0]
 tourelles = ["tourelle_normale_sol_1", "tourelle_normale_air_1"]
 
-# D1157 (Jonathan, 17/12 : les infrastructures de la carte « ont toutes une armure, sont fortifiées ; même système que les
+# D1157 (Preda, 17/12 : les infrastructures de la carte « ont toutes une armure, sont fortifiées ; même système que les
 # Superviseurs ») : mines, raffineries pétrolières, usines de munitions, habitations. PROVISOIRE (Q-K250).
 [[combat.structures]]
 id = "infrastructure"
@@ -312,7 +312,7 @@ tourelles = ["tourelle_normale_sol_1"]
 # Les vagues de l'Essaim contre la base (D607). PROVISOIRE (Q-K44) : une vague tous les 3 jours, partie
 # de la ruche debout la plus proche ; le Superviseur la repère 6 h avant. Les tourelles du Périmètre se
 # battent ; si la horde atteint la base, ses dégâts généraux montent (D531), au plus de degats_max_pct.
-# D982 (Jonathan, 14/12, N6) : les missiles des Raiders. Le Lance-missiles (équipement de véhicule, vendu aux Raiders)
+# D982 (Preda, 14/12, N6) : les missiles des Raiders. Le Lance-missiles (équipement de véhicule, vendu aux Raiders)
 # contient des missiles d'assaut et des contre-mesures, faits au Chantier par les Workers. Au début du combat, chaque
 # missile d'assaut part sur l'ennemi debout le plus solide, avec puissance[génération] points de dégâts, du type
 # d'attaque attaque ; une contre-mesure du camp visé l'intercepte à interception_pct %, plus ou moins ecart_pct % par
@@ -336,11 +336,11 @@ blindage_tourelle = 0.0
 # D1112 : la colonie se bat au modèle commun des structures ([[combat.structures]], avant : blindage caché 0,7) ; une
 # vague lui ôte au plus degats_max_pct points d'état.
 degats_max_pct = 15.0
-# Les bâtiments corrompus (D694 ; Jonathan, 07/12 : « aucun bâtiment n'est détruit : pris par le zerg, il
+# Les bâtiments corrompus (D694 ; Preda, 07/12 : « aucun bâtiment n'est détruit : pris par le zerg, il
 # tombe à 0 %, devient corrompu et inopérant. On peut le reprendre »). Une vague qui atteint la base
 # corrompt corrompus_par_vague bâtiments parmi ceux-ci (jamais le Commandement, la Centrale ni
 # l'Entrepôt : la base reste jouable).
-# D1127 (Jonathan, 16/12, Q-K75 : « une colonie à 0 % ne passe jamais aux zergs mais peut avoir des bâtiments
+# D1127 (Preda, 16/12, Q-K75 : « une colonie à 0 % ne passe jamais aux zergs mais peut avoir des bâtiments
 # infestés : remise en état, puis désinfection par des robots ouvriers dans une partie Désinfecter du Chantier ») :
 # seule une vague qui laisse la colonie à 0 % (100 % de dégâts) infeste ; plus de reprise contre des TX.
 corrompus_par_vague = 1
@@ -352,10 +352,10 @@ corruptibles = ["foreuse", "raffinerie", "fonderie", "faconneuse", "chantier", "
 # salve ; d'autres colons enchaînent entre-temps (le « train »). On pille le minerai brut ou raffiné (jamais
 # de TX) sous seuil_pillage_pct : juste au seuil, la flotte prend part_au_seuil_pct de ce qu'elle peut porter
 # (tiré entre les deux bornes) ; base tombée à 0 %, part_a_zero_pct ; en ligne droite entre les deux
-# (Jonathan, 07/12). Au plus plafond_pillage_pct du minerai stocké pour tout le raid. Base à 0 %
+# (Preda, 07/12). Au plus plafond_pillage_pct du minerai stocké pour tout le raid. Base à 0 %
 # à l'arrivée des forces : sécurisée securisee_s ; sinon délai par assaillant. Une prime est mise sur la
 # tête du pillard (D673) ; elle baisse jusqu'à rien en prime_duree_s. Grade Major (BIBLE §4.2, D687) : il faut
-# l'être pour raider, et on est à l'abri des raids jusqu'à l'être (Jonathan : « Major »). On le devient en
+# l'être pour raider, et on est à l'abri des raids jusqu'à l'être (Preda : « Major »). On le devient en
 # finissant la prise en main avec points_major points de classement (≈ tous les bâtiments au niveau 3).
 # PROVISOIRE (Q-K71) : tous ces chiffres, et la façon de gagner les grades.
 [combat.raid]
@@ -379,13 +379,13 @@ prime_interception_pct = 100.0
 # (10 u = 1 km, D831). PROVISOIRE.
 rayon_embuscade_u = 90.0
 
-# Saboter un Superviseur (BIBLE §12.2, D817 ; Jonathan, 07/12 : « il faudrait une infrastructure sur la carte pour
+# Saboter un Superviseur (BIBLE §12.2, D817 ; Preda, 07/12 : « il faudrait une infrastructure sur la carte pour
 # que la planète ennemie puisse s'en prendre : ce seront les Superviseurs ; quand son état tombe à 0 %, les
 # personnes dans son rayon ne reçoivent plus les infos des Métropoles ni ne parlent dans le tchat ») : une flotte
 # armée en escale sur une autre planète va en saboter un, comme un raid ; elle lui ôte degats_par_arme_pct points
 # par véhicule armé (au plus degats_max_pct). Il se répare de reparation_pct_h points par heure ; D1127 : tombé à 0 %,
 # il est infesté par l'Essaim et ne se répare qu'une fois désinfecté. Son rayon : les bases qu'il couvre (600 u = 60 km, D831). PROVISOIRE (Q-K92).
-# D822 (Jonathan, 07/12 : « les Superviseurs, comme les forts, les Métropoles, les Capitales, sont des structures
+# D822 (Preda, 07/12 : « les Superviseurs, comme les forts, les Métropoles, les Capitales, sont des structures
 # d'État super costaudes, dont on ne peut venir à bout qu'avec l'enchaînement de plusieurs flottes de joueurs bien
 # développées » ; « un globe à son sommet peut tirer des rayons pour se défendre ») : une flotte n'ôte plus que
 # quelques points, il en faut plusieurs à la suite ; et le globe riposte, chaque véhicule de la flotte perd
@@ -393,7 +393,7 @@ rayon_embuscade_u = 90.0
 [combat.sabotage]
 rayon_u = 600.0
 degats_max_pct = 100.0
-# D1167 (Jonathan, 17/12) : reparation_pct_h est sa réparation seule, 100 % en 24 h (avant 13,33, 7 h 30), accélérée par
+# D1167 (Preda, 17/12) : reparation_pct_h est sa réparation seule, 100 % en 24 h (avant 13,33, 7 h 30), accélérée par
 # le Globe (Superviseur) ou les Remparts (Métropoles, Capitale) de sa région.
 reparation_pct_h = 4.1667
 # D1160 (lot T6, PLAN-ECONOMIE-TERRAN) : les plaques de sa gare, plaques_par_pct par point d'état ; la Capitale lui en
@@ -403,19 +403,19 @@ reparation_pct_h = 4.1667
 plaques_par_pct = 2.0
 plaques_reserve_pct = 20.0
 plaques_par_lot = 10.0
-# D1110 (Jonathan, 15/12 : l'attaque d'une infrastructure de ravitaillement est « un vrai combat ») : avant, 1,5 %
+# D1110 (Preda, 15/12 : l'attaque d'une infrastructure de ravitaillement est « un vrai combat ») : avant, 1,5 %
 # d'état par véhicule armé et 20 points d'état de riposte par véhicule. D1112 : la structure se bat avec le modèle
 # commun ([[combat.structures]] plus bas) ; elle perd au plus degats_max_pct par attaque.
-# D829 (Jonathan, 07/12 : « saboter aussi les forts, les Métropoles et la Capitale ») : les Métropoles et la Capitale
+# D829 (Preda, 07/12 : « saboter aussi les forts, les Métropoles et la Capitale ») : les Métropoles et la Capitale
 # s'attaquent comme un Superviseur. À 0 %, une Métropole ne rachète plus rien en escale et ne donne plus d'eau ; la
 # Capitale ferme ses chantiers. D1112 : leur solidité vient du modèle commun ([[combat.structures]]).
-# D844 (Jonathan, 08/12 : « un % de chance de se faire détecter ») : une flotte d'une autre planète que l'antenne d'un
+# D844 (Preda, 08/12 : « un % de chance de se faire détecter ») : une flotte d'une autre planète que l'antenne d'un
 # Superviseur a en vue (D326 : dans son rayon, sans montagne entre eux) a cette chance d'être repérée, tirée une fois par
 # Superviseur et par passage ; repérée, le sonar la montre (D826). PROVISOIRE (Q-K105).
-# D850 (Jonathan : « la chance d'être repéré dépend du niveau des Superviseurs, et ce niveau se monte depuis les projets
+# D850 (Preda : « la chance d'être repéré dépend du niveau des Superviseurs, et ce niveau se monte depuis les projets
 # de la Capitale ; en pratique ce sera d'abord 15 % ») : reperage_pct est la chance au niveau 1 (projet « Radars des
 # Superviseurs » pas encore monté) ; chaque niveau du projet ajoute reperage_par_niveau_pct (5 niveaux : 50 %).
-# D936 (Jonathan, 11/12, Q-K144 : « les Superviseurs sont divisés en régions, ils contiennent un bâtiment Radar d'un
+# D936 (Preda, 11/12, Q-K144 : « les Superviseurs sont divisés en régions, ils contiennent un bâtiment Radar d'un
 # certain niveau au départ, et les projets de la Capitale montent de 10 niveaux le Radar de tous les Superviseurs de la
 # région » ; « départ niveau 10, et au niveau 100 on est dans les 85 % » ; « il faut toujours qu'un mince échec de
 # repérage subsiste ») : reperage_pct au niveau radar_depart, reperage_max_pct au niveau radar_max, en ligne droite.
@@ -427,9 +427,9 @@ reperage_max_pct = 85.0
 # D851 : un radar de bord (D692) qui marche multiplie le rayon de détection de la flotte. PROVISOIRE (Q-K107).
 detection_radar_x = 2.0
 
-# D842 (Jonathan, 08/12) : les unités de l'Essaim, par classe, une au sol et une dans les airs : Kamikaze (explose en
+# D842 (Preda, 08/12) : les unités de l'Essaim, par classe, une au sol et une dans les airs : Kamikaze (explose en
 # touchant), Masse, Artilleur, Assaut, Tank ; et la ruche. vole : elle vole ; portee : cac (corps à corps : seulement ce qui
-# est à sa hauteur) ou distance (sol et air). Armure et portée : celles de Jonathan. PROVISOIRE (Q-K104) : les noms (les
+# est à sa hauteur) ou distance (sol et air). Armure et portée : celles de Preda. PROVISOIRE (Q-K104) : les noms (les
 # siens étaient ceux d'un autre jeu), l'attaque de chaque classe (Kamikaze chaos, Masse et Tank normale, Artilleur
 # perçante, Assaut siège), les chiffres, et le niveau de couvée d'où chacune apparaît (des_niveau).
 [[combat.essaim]]
@@ -571,7 +571,7 @@ attaque = "normale"
 armure = "fortifiee"
 blindage = 0.63
 
-# D1186 (Jonathan, 18/12, Q-K279 : « un vrai combat … des camps de bandits à nettoyer proportionnellement au niveau de
+# D1186 (Preda, 18/12, Q-K279 : « un vrai combat … des camps de bandits à nettoyer proportionnellement au niveau de
 # capacité que peut remporter une colonie ») : les pillards d'un camp de bandits, au niveau du camp (celui du colon qui
 # l'attaque, evenements.toml [regles] bandits_niveaux), avec les mêmes champs que l'Essaim. Ils roulent au sol ; leur
 # camp a la palissade d'un nid naissant, au quart de sa santé (combat.palissade_bandits). PROVISOIRE (Q-K283) : leurs chiffres.
@@ -613,7 +613,7 @@ attaque = "siege"
 armure = "lourde"
 blindage = 0.35
 
-# D841 (Jonathan, 08/12 : « exactement le même système » que Warcraft 3 The Frozen Throne, page
+# D841 (Preda, 08/12 : « exactement le même système » que Warcraft 3 The Frozen Throne, page
 # warcraft3.judgehype.com/ft-armesarmures) : la part des dégâts d'une attaque qui passe, selon l'armure
 # de la cible (1 = 100 %). Une unité choisit sa cible d'autant plus que son attaque y fait mal (au cube).
 # Ensuite le blindage (les points d'armure) : b / (b + blindage_moitie), la formule de la page
@@ -630,21 +630,21 @@ heros = { legere = 1.0, moyenne = 1.0, lourde = 1.0, fortifiee = 0.5, heros = 1.
 # D841 : les tourelles. Deux catégories, contre Sol et contre Air (ce qu'elles peuvent viser : un véhicule
 # aérien ne tire sur le sol qu'avec des tourelles contre Sol), et des familles, chacune un type d'attaque.
 # Chaque famille existe en Gen I et Gen II (D904 : « Gen. 2 partout » ; avant, jusqu'à la Gen V), vendue par Defense Steel ; la Gen 0 est le vieux stock de
-# tourelles UV trouvé à l'arrivée (Jonathan, 08/12 : « afin de faire face à la première attaque de zerg »).
+# tourelles UV trouvé à l'arrivée (Preda, 08/12 : « afin de faire face à la première attaque de zerg »).
 # Elles se montent dans le Poste de combat d'un véhicule ou se posent au Périmètre. Par génération (0 à V) :
 # puissance (la même règle qu'avant : 15 × (1 + génération) ; P = 30 à la Gen I, D661), poids ; prix d'achat
 # de la Gen I à la Gen V ; rachat en % de l'achat. PROVISOIRE (Q-K103) : les familles, leurs types, les prix.
 [tourelles]
 compagnie = "defense_steel"
 puissance = [15.0, 30.0, 45.0]
-# D941 (Jonathan, Q-K120 : « la génération doit compter plus au combat ») : une Gen II tirait deux fois par salve (trois fois
-# la Gen I). D1120 (Jonathan, 16/12, Q-K152 : « une tourelle Gen II doit être un peu plus forte qu'une Gen I ») : un tir par
+# D941 (Preda, Q-K120 : « la génération doit compter plus au combat ») : une Gen II tirait deux fois par salve (trois fois
+# la Gen I). D1120 (Preda, 16/12, Q-K152 : « une tourelle Gen II doit être un peu plus forte qu'une Gen I ») : un tir par
 # salve pour toutes ; la Gen II garde sa puissance de 45 (1,5 fois la Gen I).
 tirs = [1, 1, 1]
 poids_kg = [150.0, 180.0, 210.0]
 achat = [800.0, 1600.0]
 rachat_pct = 40.0
-# D862 (Jonathan, 09/12 : « désormais toutes les tourelles ont besoin de munitions selon leur type ; les munitions
+# D862 (Preda, 09/12 : « désormais toutes les tourelles ont besoin de munitions selon leur type ; les munitions
 # seront fabriquées par les Workers ») : chaque famille a ses munitions (munitions_normale, munitions_percante…,
 # D972). Une tourelle en tire munitions_kg par combat, de l'Entrepôt (Périmètre) ou de la
 # soute de sa flotte (véhicule) ; sans, elle ne tire pas. Les Workers les fabriquent à la Façonneuse ; Defense Steel
@@ -652,7 +652,7 @@ rachat_pct = 40.0
 munitions_kg = 10.0
 munitions_achat = 1.5
 
-# D972 (Jonathan, 14/12 : « les tourelles sont désormais de type Normal / Perçante / Siège / UV / Chaos / Héros », UV
+# D972 (Preda, 14/12 : « les tourelles sont désormais de type Normal / Perçante / Siège / UV / Chaos / Héros », UV
 # renommé Magique le temps du développement) : une famille par type d'attaque, du même nom (T-Normal… ; ses munitions
 # M-Normal…). Les familles Mitrailleuse, Laser, Obus et UV de D841 deviennent Normale, Perçante, Siège et Magique ;
 # Chaos et Héros s'ajoutent. Le Siège ne vise que le sol (ce qu'il faut contre les bâtiments).
@@ -716,7 +716,7 @@ points = 80.0
 poids_kg = 220.0
 achat = 1600.0
 
-# D1116 (Jonathan, 16/12 : « la structure est l'endroit où on met leurs équipements » ; « armure spéciale infanterie
+# D1116 (Preda, 16/12 : « la structure est l'endroit où on met leurs équipements » ; « armure spéciale infanterie
 # comme les véhicules (légère, moyenne, lourde etc.) ») : les armures d'infanterie, posées dans la Structure d'une
 # unité. PROVISOIRE (Q-K206) : points, poids, prix.
 [[plaque]]
@@ -740,7 +740,7 @@ points = 20.0
 poids_kg = 40.0
 achat = 600.0
 
-# D1116 (Jonathan, 16/12 : « les châssis-unités n'ont pas besoin de MW ni de CPU ; le poste de combat est appelé
+# D1116 (Preda, 16/12 : « les châssis-unités n'ont pas besoin de MW ni de CPU ; le poste de combat est appelé
 # Armement ; la structure est l'endroit où on met leurs équipements ; leur réservoir est appelé sac à dos, c'est leur
 # stockage ; pas de radar, pas de cuve, pas de propulseur / moteur, pas de navigation, pas de générateur ; un
 # bâtiment-unité appelé Expérience ») : les Bâtiments-Unités, sans MW ni CPU, que l'unité a dès sa formation. Le Sac à
@@ -783,7 +783,7 @@ origine = { experience_recrue = 1.0 }
 
 # D1116 : les armes d'infanterie (arme_normale_1…), une par type d'attaque, Gen I et Gen II, mêmes cibles et mêmes
 # munitions que la famille de tourelles du même nom ; Defense Steel vend la Gen I. L'Expérience : l'unité reçoit
-# « Recrue » à sa formation ; elle passe Vétéran puis Élite après autant de combats survécus (Jonathan : « monte avec
+# « Recrue » à sa formation ; elle passe Vétéran puis Élite après autant de combats survécus (Preda : « monte avec
 # les combats ») ; le multiplicateur s'applique à ses dégâts et à sa défense. PROVISOIRE (Q-K206).
 [unites]
 familles = ["normale", "percante", "siege", "magique"]
@@ -807,12 +807,12 @@ id = "experience_elite"
 multiplicateur = 1.3
 combats = 8
 
-# D973 (Jonathan, 14/12) : chaque châssis (Châssis-Véhicule-Terran) dit les familles de tourelles qu'il porte
+# D973 (Preda, 14/12) : chaque châssis (Châssis-Véhicule-Terran) dit les familles de tourelles qu'il porte
 # (tourelles), les plaques qu'il accepte (protections : armures), ses PV et sa cadence (× la puissance de ses
 # tourelles). PROVISOIRE (Q-K173) : tous ces choix ; PV 100 et cadence 1 partout pour garder l'équilibre d'avant, en
 # attendant le tableau des classes (lot 9) et le simulateur.
 # Un véhicule est une structure (un type : Maraudeur, Stockeur…) avec sa soute, où l'on monte des composants
-# (D545). D840 (Jonathan, 08/12) : le type ne dit pas s'il roule ou s'il vole, c'est la propulsion montée : un
+# (D545). D840 (Preda, 08/12) : le type ne dit pas s'il roule ou s'il vole, c'est la propulsion montée : un
 # Moteur (objet Moteur M4) en fait un véhicule terrestre, un Propulseur (objet Moteur A8) un véhicule aérien.
 # usine = la propulsion d'un véhicule donné tout monté. La vitesse est celle du type, sur terre ou dans les airs
 # (vitesse_terre_kmh, vitesse_air_kmh), et non celle d'un composant. PROVISOIRE (Q-K102) : les vitesses.
@@ -820,7 +820,7 @@ combats = 8
 # transporteurs aériens (transporte = nombre de véhicules embarqués).
 # trouve_avec = équipements encore montés sur la carcasse retrouvée, et ce qu'ils contiennent ;
 # pieces = ce qui attend à l'Entrepôt (une ligne par unité).
-# D851 (Jonathan, 08/12 : « chaque vaisseau a un rayon de détection, même minime ») : detection_u = le rayon où le
+# D851 (Preda, 08/12 : « chaque vaisseau a un rayon de détection, même minime ») : detection_u = le rayon où le
 # vaisseau voit une flotte ennemie (un pillard) qui passe, même quand leurs trajets se croisent ; vue, elle peut être
 # interceptée. La flotte voit au rayon de son meilleur vaisseau, × detection_radar_x avec un radar de bord qui marche.
 # PROVISOIRE (Q-K107) : 1,5 à 3,5 km selon le type.
@@ -839,7 +839,7 @@ pv = 100.0
 cadence = 1.2
 vitesse_terre_kmh = 91.7
 vitesse_air_kmh = 91.7
-# D966 (Jonathan, 14/12 : « les véhicules terrestres ne doivent pas pouvoir traverser l’océan ») : il roule, par la terre
+# D966 (Preda, 14/12 : « les véhicules terrestres ne doivent pas pouvoir traverser l’océan ») : il roule, par la terre
 # (D637 et Q-K51, où il passait partout comme un drone, ne valent plus).
 survol = false
 soute_kg = 500.0
@@ -850,7 +850,7 @@ trouve_contenu = { veh_poste = { ia_bord = 1.0 } }
 # D840 : le Buggy (un Intercepteur, BIBLE §6.2) reste terrestre : sa propulsion est un Moteur et un Moteur M4.
 pieces = ["veh_generateur", "veh_moteur", "cellule_energie", "cellule_energie", "moteur_m4"]
 
-# D1114 (Jonathan, 15/12 : « les Prédaciens sont des unités terranes qui fonctionnent sur le même principe qu'un châssis
+# D1114 (Preda, 15/12 : « les Prédaciens sont des unités terranes qui fonctionnent sur le même principe qu'un châssis
 # de véhicule ; un Prédacien sera une unité terrestre de classe marine, on les utilise en composant une flotte avec eux » ;
 # une unité au combat = une escouade de 10 ; types Normale / Moyenne ; armés comme un véhicule) : l'escouade de
 # Prédaciens, à pied (toujours au sol, sans propulsion), qui porte son équipement (porte_kg). Defense Steel la recrute ;
@@ -943,7 +943,7 @@ usine = "air"
 code = "BO"
 attaque = "siege"
 armure = "moyenne"
-# D1111 (Jonathan : « monter sa cadence ») : cadence 1,2 (avant 0,8), le meilleur contre l'infrastructure pour son prix ;
+# D1111 (Preda : « monter sa cadence ») : cadence 1,2 (avant 0,8), le meilleur contre l'infrastructure pour son prix ;
 # moins de PV (110, avant 150) et sans point de défense (avant 5), pour ne pas dominer les véhicules.
 attaque_points = 10.0
 defense_points = 0.0
@@ -1076,7 +1076,7 @@ trouve_avec = []
 trouve_contenu = {}
 pieces = []
 
-# D975 (Jonathan, 14/12 : nomenclature militaire) : Destroyer, Cuirassé, Éclaireur et Réparateur rejoignent les classes,
+# D975 (Preda, 14/12 : nomenclature militaire) : Destroyer, Cuirassé, Éclaireur et Réparateur rejoignent les classes,
 # vendus en coque nue par AstroCasse. Les classes de soutien (Stockeur, Ravitailleur, Logistique, Réparateur) n'ont
 # pas de points d'attaque : sans tourelle, elles ne tirent pas (le Chasseur prend l'ascendant sur elles). Le Réparateur et l'Éclaireur n'ont pas encore leur rôle (réparer, voir loin :
 # l'Éclaireur a seulement une grande détection). PROVISOIRE (Q-K175) : tout sauf l'attaque, l'armure et les points.
@@ -1174,7 +1174,7 @@ trouve_avec = []
 trouve_contenu = {}
 pieces = []
 
-# D981 (Jonathan, 14/12, N4 et N5) : les stations des ligues. Seules dans leur flotte, très lentes, jamais de saut ;
+# D981 (Preda, 14/12, N4 et N5) : les stations des ligues. Seules dans leur flotte, très lentes, jamais de saut ;
 # elles ne servent que déployées. La station radar (Support) voit loin et répare les flottes arrimées ; elle porte des
 # tourelles. La station marchande (Trader) reçoit des cargos comme des Quais de plus. Vendues par AstroCasse aux seuls
 # membres de la ligue. PROVISOIRE (Q-K180) : tous les chiffres.
@@ -1291,7 +1291,7 @@ stockage_kg = 300.0
 accepte = ["tourelle_*"]
 origine = {}
 
-# D973 (Jonathan, 14/12 : « le châssis définit quel type de protection peut être installé dans son bâtiment
+# D973 (Preda, 14/12 : « le châssis définit quel type de protection peut être installé dans son bâtiment
 # Structure ») : la Structure reçoit les plaques de blindage ; le véhicule prend l'armure de la plus lourde (si son
 # châssis l'accepte, `protections`) et leurs points de blindage. PROVISOIRE (Q-K173).
 [[equipement]]

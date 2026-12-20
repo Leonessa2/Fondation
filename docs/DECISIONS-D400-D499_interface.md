@@ -4,7 +4,7 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 
 ### Plage D300 à D399 : réservée à la conversation « Gameplay » (03/12/2026)
 
-**D400 · 03/12/2026 · Orbites rangées selon la chaleur ; Kessir à une seule étoile ; plus de comète ; dézoom = Galaxie** (demande de Jonathan ;
+**D400 · 03/12/2026 · Orbites rangées selon la chaleur ; Kessir à une seule étoile ; plus de comète ; dézoom = Galaxie** (demande de Preda ;
 corrige D145 et D148) :
 - La planète la plus brûlante tourne au plus près de son étoile, la plus froide au plus loin, dans chaque système :
   **Hélia** : Aliare (désert brûlé) → Teide → Celean (glace). **Orvande** : Veyra (face brûlante tournée vers l'étoile) → Jademe (jungle tiède)
@@ -15,7 +15,7 @@ corrige D145 et D148) :
   trois systèmes) ; on passe d'un système à l'autre par les onglets HÉLIA · ORVANDE · KESSIR. En refermant la Galaxie, on revient au système quitté.
 - Minimap de la vue Espace et version mobile mises au même ordre.
 
-**D401 · 03/12/2026 · Secteur Hélia en triangle, deux portes par système, quatre secteurs retirés de la carte** (demande de Jonathan) :
+**D401 · 03/12/2026 · Secteur Hélia en triangle, deux portes par système, quatre secteurs retirés de la carte** (demande de Preda) :
 - Les trois systèmes forment un **triangle équilatéral** de 2 400 UA de côté (plus d'alignement).
 - **Deux portes de saut par système**, chacune tournée vers l'un des deux autres (Hélia → Orvande et Hélia → Kessir, etc.) ; les voies
   pointillées relient les portes deux à deux (les trois côtés du triangle). Portes un peu plus grandes, avec un halo qui pulse ; fiche de
@@ -23,7 +23,7 @@ corrige D145 et D148) :
 - Onglets dans l'ordre **ORVANDE · HÉLIA · KESSIR** (Hélia au milieu), PC et mobile.
 - Galaxie : les secteurs **DRAIS-19, DRAAR-67, LUNIDE-95 et ULETH-63** passent en **secteurs non cartographiés** (sous la brume).
 
-**D402 · 03/12/2026 · Un seul modèle de soleil, trois portes par système, plus de traits** (demande de Jonathan ; corrige D149 et D401) :
+**D402 · 03/12/2026 · Un seul modèle de soleil, trois portes par système, plus de traits** (demande de Preda ; corrige D149 et D401) :
 - **Plus de traits entre les portes de saut.** Les routes de flottes d'Hélia (Mule, trafic, signature Raider) ne s'affichent plus quand on
   regarde Orvande ou Kessir.
 - **Troisième porte** dans chaque système, à l'opposé des deux autres : elle mène **hors du secteur Hélia** (fiche « → HORS SECTEUR »), pour
@@ -33,7 +33,7 @@ corrige D145 et D148) :
   « respire » doucement, cœur plus éblouissant.
 - **Ossane** réduite (taille 23 → 15).
 
-**D403 · 03/12/2026 · Inventaire filtré sur deux étages, bannières plus hautes, zoom sans saccades, Galaxie centrée sur Hélia** (demande de Jonathan) :
+**D403 · 03/12/2026 · Inventaire filtré sur deux étages, bannières plus hautes, zoom sans saccades, Galaxie centrée sur Hélia** (demande de Preda) :
 - **Inventaire (vue Composant)** : le poids « 17,7 t / 19,7 t » quitte la barre (il reste dans le résumé et l'Entrepôt) ; à la place, le nombre
   d'objets et une **zone de filtres** par famille (Tout, Ressources, Centrale, Équipage, Modules, Outils, Plans, Défense, Kits — seules les
   familles présentes s'affichent) ; **le nom de chaque objet** est écrit sous son image ; au-delà de 14 cases, la barre passe sur **deux étages**.
@@ -42,7 +42,7 @@ corrige D145 et D148) :
   chaque image).
 - **Galaxie** : l'aperçu est centré sur le secteur Hélia.
 
-**D404 · 03/12/2026 · Galaxie : les factions de l'Empire, l'empire automate des Omniaques, l'Essaim probable** (demande de Jonathan) :
+**D404 · 03/12/2026 · Galaxie : les factions de l'Empire, l'empire automate des Omniaques, l'Essaim probable** (demande de Preda) :
 - **Empire** : l'immense majorité des secteurs est **prédacienne** (Empire de l'Impératrice Preda). Subsistent quatre secteurs minoritaires, un
   par faction : **Synthétiques** (consciences humaines sauvegardées dans des corps de synthèse, au fond de l'Empire, turquoise), **Augmentés**
   (humains à prothèses, au cœur des provinces, corail), **Résistants** (contre l'Impératrice Preda, aux confins, rouge), **Contrebandiers**
@@ -53,7 +53,7 @@ corrige D145 et D148) :
   toujours sous la brume : au survol, « NON CARTOGRAPHIÉ · ESSAIM PROBABLE, NON CONFIRMÉ ».
 - Retirés : le mot « NOYAU » (et son cercle pointillé, son infobulle) et les « ? » de la carte.
 
-**D405 · 03/12/2026 · Galaxie : textures au lieu de couleurs, secteurs perdus** (demande de Jonathan ; corrige D404) :
+**D405 · 03/12/2026 · Galaxie : textures au lieu de couleurs, secteurs perdus** (demande de Preda ; corrige D404) :
 - L'Empire garde **exactement sa taille d'origine** (23 secteurs, dont 21 prédaciens).
 - **Synthétiques** et **Augmentés** : chacun un secteur de l'Empire, **en bleu impérial**, distingués par une **texture** (lignes fines pour les
   Synthétiques, points en quinconce pour les Augmentés).
@@ -66,7 +66,7 @@ reprendre un numéro, la conversation Gameplay numérote à partir de **D300**. 
 Depuis le 03/12 à 13 h 30 : conversation Cartes (tuiles et planches d'Aliare et de Celean) = D219 à D259 ; conversation « Cartes des six autres
 planètes » (docs/BRIEF-CARTES-6-PLANETES.md) = **D260 à D299**.
 
-**D406 · 05/12/2026 · Pubs in-game : 14 spots en trois familles** (demande de Jonathan, esprit Cyberpunk 2077 / Helldivers 2, rien n'en
+**D406 · 05/12/2026 · Pubs in-game : 14 spots en trois familles** (demande de Preda, esprit Cyberpunk 2077 / Helldivers 2, rien n'en
 est repris). **Propagande impériale** (L'Impératrice vous regarde, Signalez le mucus, Effort de Guerre avec compteur, Frappe purificatrice :
 pas de panique), **compagnies de la Métropole** (Linoi Repair, Coop Minière / ROBX, Le Plein, Preum's, Tiki Bar, Latter Electronics, NNN),
 **signal piraté** (Ghost·Net, Convoi Zéro, Résistants coupés par un tampon « CENSURÉ »). Chaque spot : 10 s en trois temps (accroche →
@@ -76,7 +76,7 @@ Canevas à part « Fondation — Pubs in-game » : https://claude.ai/artifact/41
 lecteur, planche des affiches) ; copie : maquettes/pubs/project/. La pub de carburant dit « Le Plein » et non « Total » (Q-PUB1).
 Raison : faire sentir l'univers (Empire, compagnies, BlackMarket) sans écran de plus, avec un contenu prêt à reprendre dans le code.
 
-**D407 · 05/12/2026 · Pubs v2 : images, personnages et culte impérial fanatique** (suite de D406, demande de Jonathan). 17 spots au lieu de 14.
+**D407 · 05/12/2026 · Pubs v2 : images, personnages et culte impérial fanatique** (suite de D406, demande de Preda). 17 spots au lieu de 14.
 Le côté impérial devient un **culte** à la Warhammer (référence seulement, rien n'en est repris) : bandeau de litanies en lettres gothiques
 (« Ave Preda ✠ Pureté ✠ Obéissance ✠ Sacrifice »), sceaux de pureté en cire avec rubans, braises, rayons dorés, l'**Impératrice en icône
 sacrée** (masque d'or sans visage, couronne à pointes, auréole, sceptre, crâne en pendentif). Trois spots impériaux ajoutés : **Saint-Office
@@ -86,9 +86,9 @@ l'Impératrice barrée à la bombe rouge, puis le tampon « CENSURÉ ✠ AVE PRE
 Images : photos provisoires déjà libres de droits du projet (Capitale, Métropole, base, foreuse, volcan, mucus, Tiki Bar, ROBX, Buggy, cargo,
 labo) et portraits provisoires de l'équipage **utilisés comme figurants** sous d'autres noms (Inquisitrice Vell, Légionnaire Dobrak,
 Sœur-Ouvrière Maëva, Kaz, « Personne »). L'Impératrice, le Purificateur et la poupée maudite sont dessinés en code. Tout est provisoire :
-images définitives à produire par Jonathan (IMAGES-A-PRODUIRE.md, section « Pubs in-game »).
+images définitives à produire par Preda (IMAGES-A-PRODUIRE.md, section « Pubs in-game »).
 
-**D408 · 05/12/2026 · Pubs v3 : l'Empire glorifié, ton français gothique, menace de l'Essaim, saisons** (corrige D407, demande de Jonathan).
+**D408 · 05/12/2026 · Pubs v3 : l'Empire glorifié, ton français gothique, menace de l'Essaim, saisons** (corrige D407, demande de Preda).
 - **L'Empire se glorifie sincèrement** (plus de moquerie ; l'ironie reste aux compagnies, au BlackMarket et, rarement, dans une petite
   ligne) : « Une Impératrice. Un Empire. Une Foi. », « Les Prédaciens ont allumé les étoiles », « Tu es la frontière », « Ils ont tenu
   Celean. Tiendrez-vous Teide ? », « Le minerai de Teide arme les Légions ». 8 spots impériaux.
@@ -105,7 +105,7 @@ images définitives à produire par Jonathan (IMAGES-A-PRODUIRE.md, section « P
 22 spots en tout (8 Empire, 4 saisons, 7 compagnies, 3 piratés). Canevas : https://claude.ai/artifact/4128559tEB3ryUov837nAf.
 
 **D409 · 05/12/2026 · Pubs de l'Empire à la manière des affiches de recrutement** (corrige D408 pour la famille impériale, demande de
-Jonathan : « plutôt à la Helldivers », référence seulement, rien n'en est repris). Gardés : « Tu es la frontière » et « L'Essaim vient ».
+Preda : « plutôt à la Helldivers », référence seulement, rien n'en est repris). Gardés : « Tu es la frontière » et « L'Essaim vient ».
 Retirés : Ave Preda (icône seule), Saint-Office, Sceau de pureté, Ciel de feu. Ajoutés : **« Engagez-vous dans les Légions ! »**
 (« Devenez un héros. Devenez une légende. »), **« Chaque kilo est une balle ! »**, **« Teide a besoin de toi »** (l'Impératrice),
 **« Une planète qui respire ! »** (un nid détruit, le mucus recule), **« Parce que tu veilles »** (un légionnaire veille sur une famille).
@@ -118,7 +118,7 @@ slogan qui tombe mot par mot, bandeau d'accroche jaune, devise « Foi · Fer · 
   « robot »), cape au vent, faisceaux de lumière et halo derrière lui, grande fleur de lys en filigrane ; Grouillants plus gros et
   visibles dans « L'Essaim vient » ; trait de couleur sous le slogan ; écrans du lecteur agrandis (736 × 414 et 340 × 340).
 
-**D410 · 05/12/2026 · 46 pubs, chacune avec un rôle** (demande de Jonathan : en faire beaucoup d'autres, de qualité, en se demandant ce
+**D410 · 05/12/2026 · 46 pubs, chacune avec un rôle** (demande de Preda : en faire beaucoup d'autres, de qualité, en se demandant ce
 qu'elles apportent). Chaque spot a un ou plusieurs rôles : INFO (apprendre une règle au bon moment), GLOIRE, HUMOUR, LORE, ÉVÉNEMENT,
 SECRET. 25 spots ajoutés : visa, lignes de train, baptême des lieux, Jour de la Couronne, Opération Recyclage, interception, face-à-face,
 grande marée, NNN Découverte (Purificateurs), Seconde Peau (Augmentés), Agency, Club AG, Open Security, CoyoTech, Defense Steel, OreBay,
@@ -127,7 +127,7 @@ CashCaillou, Centre de recyclage, Comptoir, Chambre de Commerce, La Veuve, Les R
 ou un repère de carte. Le lecteur affiche, pour chaque spot, ce qu'il apporte, quand le diffuser et son message caché. Référence : docs/PUBS.md.
 Les règles de jeu citées sont celles déjà décidées (D43, D44, D112, D222, D223, D225) ; ce qui est nouveau est une proposition (Q-PUB3 à Q-PUB5).
 
-**D411 · 05/12/2026 · Pubs refaites en photo, ton adulte** (retour de Jonathan : « un peu enfantin, pas assez réaliste ni recherché »).
+**D411 · 05/12/2026 · Pubs refaites en photo, ton adulte** (retour de Preda : « un peu enfantin, pas assez réaliste ni recherché »).
 - **Plus aucun personnage dessiné en code** (légionnaire, poupée, train, robot, Purificateur) : chaque spot repose sur une **photo plein
   cadre** étalonnée (photos libres de droits déjà dans le projet : fonderie, bunker, salle de contrôle, centrale, radar, raffinerie, androïde…,
   et les vraies cartes de Teide). Les portraits de l'équipage restent des figurants provisoires.
@@ -144,7 +144,7 @@ dans le jeu ils seront lus en direct. Images définitives : IMAGES-A-PRODUIRE.md
   double retiré quand l'Impératrice est déjà à l'écran, signature « — Preda, Impératrice des Prédaciens » sur sa ligne, onde de la
   station 7.7 réparée, titre qui ne se rejoue plus entre le 1er et le 2e temps.
 
-**D412 · 05/12/2026 · Autocritique appliquée + 15 nouvelles pubs (61 au total)** (demande de Jonathan : « vois si tu peux encore
+**D412 · 05/12/2026 · Autocritique appliquée + 15 nouvelles pubs (61 au total)** (demande de Preda : « vois si tu peux encore
 améliorer, fais une autocritique, applique, puis poursuis avec le même niveau »).
 Autocritique de la version D411 et corrections :
 - **Mise en page trop répétitive** (toujours texte à gauche, sujet à droite) → les proclamations solennelles sont **centrées**, sceau au-dessus
@@ -164,7 +164,7 @@ Autocritique de la version D411 et corrections :
 - **Signal piraté (1)** : Pavillon noir (Contrebandiers) — image subliminale « HÉLIA · PORTE 3 ».
 Ce qui n'existe pas encore dans le jeu est une **proposition** (Q-PUB7).
 
-**D413 · 05/12/2026 · Spots plus lents + quatre nouveaux supports de pub** (retour de Jonathan : « certains textes sont un peu
+**D413 · 05/12/2026 · Spots plus lents + quatre nouveaux supports de pub** (retour de Preda : « certains textes sont un peu
 rapides » ; demande : « des concepts radio, des pubs et d'autres grandes catégories »).
 - **Spots de 15 s au lieu de 10** : accroche 3,75 s, titre et texte 5,5 s, signature 5,75 s. Le texte de lecture reste plus de 5 s à l'écran.
 - **Radio de Teide** (14 émissions, 4 stations) : Radio Couronne 101.1 (officielle : top horaire avec les vrais chiffres, bulletin de
@@ -181,7 +181,7 @@ rapides » ; demande : « des concepts radio, des pubs et d'autres grandes caté
   Mireille et le minerai tiède ; la 12.9 démentie par l'Empire). C'est ce qui rend le monde crédible.
 Ce qui n'existe pas encore dans le jeu reste une proposition (Q-PUB8). Référence : docs/PUBS.md § 7.
 
-**D414 · 05/12/2026 · L'Impératrice : jamais nommée, jamais en direct ; les joueurs sont des Prédaciens** (demande de Jonathan).
+**D414 · 05/12/2026 · L'Impératrice : jamais nommée, jamais en direct ; les joueurs sont des Prédaciens** (demande de Preda).
 - Dans toutes les pubs, la radio, les enseignes et les messages, on dit **« l'Impératrice »**, jamais son nom. Devise : « Ave Imperatrix ».
 - Elle **ne parle jamais en direct** : ce qu'elle veut est toujours transmis par un Ministère (Parole impériale, Foi impériale,
   Information…) ou un Héraut. Elle n'est jamais montrée (Q-PUB6 confirmée dans ce sens).
@@ -193,12 +193,12 @@ Tous les écrans passent le spot « Prière pour l'Impératrice », les stations
 du Chapelain et réponses « Nous tenons, pour toi »), et le visiophone propose « Se recueillir ». Proposition : se recueillir donne des
 points de civisme (le civisme existe déjà : badge et classement).
 
-**D416 · 05/12/2026 · Emblème impérial refait** (retour de Jonathan : « pas assez beau ni travaillé ») : sceau rond à double anneau,
+**D416 · 05/12/2026 · Emblème impérial refait** (retour de Preda : « pas assez beau ni travaillé ») : sceau rond à double anneau,
 devise qui tourne, couronne de perles, rayons de gloire, fleur de lys héraldique ailée, couronne fermée surmontée d'une croix, laurier.
 Utilisé partout (grand sceau, petit sceau, icône d'en-tête, hologramme). Fichiers : maquettes/pubs/embleme_imperial.svg et .png.
 Version définitive à faire produire (IMAGES-A-PRODUIRE.md).
 
-**D417 · 05/12/2026 · 28 nouvelles pubs (89 au total) et nouveaux thèmes** (demande de Jonathan) :
+**D417 · 05/12/2026 · 28 nouvelles pubs (89 au total) et nouveaux thèmes** (demande de Preda) :
 - Effort de Guerre et rivalités : course aux drapeaux, drapeau volé (avec minuteur), classement en barres, compte à rebours du
   face-à-face, comparatif Teide–Aliare, « Celean dort », propagande d'Aliare captée et tamponnée « contre-vérité ».
 - Études et reportages sur l'Essaim : Institut impérial d'étude de l'Essaim (ruche, mucus, Grouillants, biomasse) et documentaires NNN
@@ -211,7 +211,7 @@ Version définitive à faire produire (IMAGES-A-PRODUIRE.md).
 - Rendu : coupe de montage entre les temps (plan large → plan serré → plan large), barres de score, pochettes de disque.
 Les chiffres des rivalités (taxes, drapeaux) sont des exemples : dans le jeu, ils sont lus en direct.
 
-**D418 · 05/12/2026 · Transitions variées** (retour de Jonathan : « les transitions sont souvent identiques »).
+**D418 · 05/12/2026 · Transitions variées** (retour de Preda : « les transitions sont souvent identiques »).
 - **Entre deux spots**, la transition dépend de la famille du spot qui arrive (avant : toujours le brouillage « SIGNAL PIRATÉ ») :
   Empire = voile pourpre et rai de lumière dorée « AVE IMPERATRIX » · Bulletins = balayage lumineux de haut en bas · Compagnies =
   rideau de couleur qui traverse « PUBLICITÉ » · Signal piraté = brouillage · Effort de Guerre = alarme rouge et bande de danger ·
@@ -221,7 +221,7 @@ Les chiffres des rivalités (taxes, drapeaux) sont des exemples : dans le jeu, i
   montée, resserrement des lettres, flou, tampon, machine à écrire, glissé, chute) et mouvement de caméra (plan serré, recul, panoramique,
   plongée). Le choix dépend de la famille et varie d'un spot à l'autre ; les spots « beauté » ont des mouvements lents et fondus.
 
-**D419 · 05/12/2026 · Audit des 89 spots** (demande de Jonathan). Chaque spot vérifié à l'écran à ses trois temps, en 16:9 et en carré
+**D419 · 05/12/2026 · Audit des 89 spots** (demande de Preda). Chaque spot vérifié à l'écran à ses trois temps, en 16:9 et en carré
 (534 images), plus un contrôle automatique des textes. Corrigé :
 - **Débordements** : grands titres des bulletins trop longs (FACE-À-FACE coupé, LES GROUILLANTS qui sortait du carré) → taille qui
   s'adapte à la longueur ; accroches des signaux pirates qui dépassaient de leur cadre ; tampon « CENSURÉ / CONTRE-VÉRITÉ » sur deux
@@ -236,13 +236,13 @@ Les chiffres des rivalités (taxes, drapeaux) sont des exemples : dans le jeu, i
 Reste (hors code) : images définitives ; quelques images de fond ne montrent pas leur sujet (le rail montre une grue, le visa un poste
 de commande) → IMAGES-A-PRODUIRE.md.
 
-**D420 · 05/12/2026 · Transitions : retour en arrière partiel** (retour de Jonathan : « les transitions étaient mieux avant »).
-D418 est annulée, sauf trois transitions entre les spots que Jonathan garde : **Publicité** (rideau de couleur), **Arsenal** (diaphragme
+**D420 · 05/12/2026 · Transitions : retour en arrière partiel** (retour de Preda : « les transitions étaient mieux avant »).
+D418 est annulée, sauf trois transitions entre les spots que Preda garde : **Publicité** (rideau de couleur), **Arsenal** (diaphragme
 en diagonale) et **Études et reportages** (quadrillage), puis aussi **Musique** (iris et anneaux) et **Signal piraté** (brouillage). Toutes les autres familles reprennent le brouillage d'origine, et l'intérieur
 des spots reprend ses animations d'avant (balayage du titre). La « coupe de montage » de D417 (saut de zoom de l'image entre
 les temps d'un même spot) est retirée aussi : c'était elle qui gênait ; l'image garde seulement son lent zoom continu.
 
-**D421 · 05/12/2026 · Actualités des secteurs : ce qui se passe hors d'Hélia** (demande de Jonathan : plus de background).
+**D421 · 05/12/2026 · Actualités des secteurs : ce qui se passe hors d'Hélia** (demande de Preda : plus de background).
 13 spots « dépêches » (102 au total), avec une **petite carte des secteurs** qui situe l'événement par rapport à Hélia. Les noms viennent
 de la vraie carte galactique du jeu (Galaxie.dc.html, D114, D115, D145, D404, D405) :
 - **Systèmes voisins du secteur Hélia** (portes fermées) : Orvande — « Jademe ne répond plus » (colonie perdue dans la jungle) ; Kessir —
@@ -259,7 +259,7 @@ de la vraie carte galactique du jeu (Galaxie.dc.html, D114, D115, D145, D404, D4
 - Radio Couronne : « Le journal des secteurs » (19 émissions). Pistes proposées (Q-PUB10) : épave du Sainte-Ostie, balise d'Autora
   cachée sur Hélia, signal de Vigie-7, ouverture future des portes d'Orvande et de Kessir.
 
-**D422 · 06/12/2026 · Optimisation de l'affichage des pubs** (question de Jonathan). Même rendu, beaucoup moins de calcul.
+**D422 · 06/12/2026 · Optimisation de l'affichage des pubs** (question de Preda). Même rendu, beaucoup moins de calcul.
 Mesures dans le navigateur de test (sans carte graphique, donc pire qu'un vrai PC) :
 - planche des 102 affiches : **11 → 60 images/seconde** ; 9 spots qui tournent en même temps : **27 → 56 images/seconde** ;
   fichier de la brique Spot : 154 → 130 Ko.
@@ -273,7 +273,7 @@ Ce qui a changé :
 Pour le vrai jeu (à faire à l'intégration) : images en plusieurs tailles (320, 640, 1280 px), une seule pub animée à la fois dans
 l'écran de bord, pause quand l'onglet est caché.
 
-**D423 · 06/12/2026 · « Atlas impérial des mondes » : les nouvelles surfaces en pub** (demande de Jonathan). 9 spots (111 au total),
+**D423 · 06/12/2026 · « Atlas impérial des mondes » : les nouvelles surfaces en pub** (demande de Preda). 9 spots (111 au total),
 un par planète hors d'Hélia, sur le gros plan d'été de sa carte v3 (maquettes/cartes_concepts/v3/<planète>_v3_saisons_de_pres.jpg) :
 - Orvande : **Veyra** (sel face à l'étoile, glace derrière, vie au crépuscule), **Jademe** (jungle et marais), **Ossane** (sa grande lune
   grise sous la géante violette).
@@ -284,7 +284,7 @@ Chaque pub cite les faits des décisions : biome, couleur de l'Essaim, minerai e
 Les dépêches « Jademe ne répond plus » et « Ruée sur Thalys » prennent aussi ces surfaces. Correction : Kessir n'a qu'une étoile, une
 géante bleue (D400) ; la dépêche de Thalys disait « deux soleils bleus ». Dans le lecteur : groupe « ATLAS DES MONDES ».
 
-**D424 · 06/12/2026 · Pubs : nouvelles pistes tirées des nouveautés du jeu (carte blanche de Jonathan)** — 19 spots (130), et 4 nouveaux formats.
+**D424 · 06/12/2026 · Pubs : nouvelles pistes tirées des nouveautés du jeu (carte blanche de Preda)** — 19 spots (130), et 4 nouveaux formats.
 - **Faits divers et événements** (nouveau groupe) : météo de la semaine (saison du lundi 0 h, marée, dangers favorisés, D632, D634),
   pluie de météorites, crash d'un cargo, balise de détresse (120 TX par survivant), nid de l'Essaim qui éclot, aurore (D615, D636, D639).
 - **Empire** : Douanes impériales (35 % de fouilles, D640), prime pour dénoncer un camp (D638), tableau d'honneur (hauts faits, D641).
@@ -302,7 +302,7 @@ géante bleue (D400) ; la dépêche de Thalys disait « deux soleils bleus ». D
   seulement près du camp) ; météo et Sellr mis à jour. Visiophone : vague repérée, inspection, plein automatique, cadeau reçu ; message
   Sellr corrigé. Petites annonces : rubrique « Le Comptoir · prix fixes » (D645).
 
-**D425 · 06/12/2026 · Pubs : « L'âge d'or », réclames rétro inspirées des pubs de Fallout** (demande de Jonathan : « inspire-toi des
+**D425 · 06/12/2026 · Pubs : « L'âge d'or », réclames rétro inspirées des pubs de Fallout** (demande de Preda : « inspire-toi des
 pubs de Fallout, avec le PrédaCola »). Rien n'est repris de Fallout : ni nom, ni personnage, ni image. Style à nous : papier crème,
 soleil rayonnant qui tourne, trame, cadre double, macaron étoilé, titre en écriture cursive, dessins faits pour le jeu. 6 spots (136) :
 **PrédaCola** (le soda des Prédaciens, bouchons dorés), **PrédaCola Aurore** (édition d'hiver qui brille dans le noir), **Ragoût Bonne
@@ -310,7 +310,7 @@ Mine** (conserve qui se garde trois hivers), **ROBX Majordome** (Coop Minière),
 que faire quand la vague arrive ; Boulon est le chien perdu de la petite annonce n° 14), **Buggy Familial** (Forges de Hautbourg).
 Jingle PrédaCola sur Teide FM. Le nom « PrédaCola » vient de « Prédacien », pas du nom de l'Impératrice (Q-PUB12).
 
-**D426 · 06/12/2026 · L'âge d'or, suite : ambiance rétro façon Fallout** (Jonathan : « ambiance fallout, poursuis les pubs »). Toujours rien
+**D426 · 06/12/2026 · L'âge d'or, suite : ambiance rétro façon Fallout** (Preda : « ambiance fallout, poursuis les pubs »). Toujours rien
 de repris de Fallout. 9 réclames de plus (145 spots) : **Dôme Douillet** (le bouclier dôme en abri familial), **Pétales de Téidite**
 (céréales, un ROBX miniature en jouet), **Poste Couronne 7** (la radio réglée sur la prière de 18 h ; ses petites lignes nomment la
 fréquence 12.9), **Sentinelle de Jardin** (tourelle Gen I), **Blancheur Impériale** (la lessive qui « enlève même le mucus »), **Teide
@@ -320,7 +320,7 @@ Nouveau rendu « film d'instruction » pour les deux films de Boulon : amorce av
 Radio : « Les réclames de l'âge d'or » sur Teide FM (24 émissions). Enseignes : néons **PrédaCola** et **ABRI · Défense civile** (14).
 La planche des affiches passe à 7 colonnes (le canevas limite la hauteur d'une planche).
 
-**D427 · 07/12/2026 · Audit des 34 dernières pubs (D424 à D426)** (demande de Jonathan). Chaque spot revu à ses trois temps, en 16:9,
+**D427 · 07/12/2026 · Audit des 34 dernières pubs (D424 à D426)** (demande de Preda). Chaque spot revu à ses trois temps, en 16:9,
 en carré et en affiche. Corrections :
 - **Fluidité** : les réclames rétro passent de 34 à 59 images/s (9 à l'écran) : soleil et dessins animés sans recalcul de l'image,
   plus de filtre sépia sur tout le spot (couleurs sépia choisies à la place), rayures du film déplacées sans repeinture, calque
@@ -329,7 +329,7 @@ en carré et en affiche. Corrections :
 - **Seconde Peau** : nouveau dessin du bras (épaule, vérins, coude doré, poing), plus lisible.
 - **Marées** : une seule étiquette « ◂ MARÉE BASSE · MARÉE HAUTE ▸ » sur le trait (l'autre était cachée par l'ombre).
 
-**D428 · 07/12/2026 · « La Gazette de la Lisière » : pubs pixel art de survie en communauté** (Jonathan : « dans le style de Hordes »).
+**D428 · 07/12/2026 · « La Gazette de la Lisière » : pubs pixel art de survie en communauté** (Preda : « dans le style de Hordes »).
 Seulement l'esprit : rien n'est repris de Hordes (ni nom, ni image, ni texte). Style à nous : papier déchiré sur fond de terre, dessins
 en pixel art faits dans le code, titres en police pixel, mot manuscrit épinglé, jauge en cases. Ton : humour noir, vie de la colonie,
 vrais noms de colons. 6 spots (151) : **La Gazette** (bilan de la vague de la nuit), **Les conseils de Ginette** (la doyenne),
@@ -337,7 +337,7 @@ vrais noms de colons. 6 spots (151) : **La Gazette** (bilan de la vague de la nu
 colons), **L'objet du jour**, **Tableau des veilleurs**. Pistes de jeu notées (non décidées) : chantiers planétaires communs, mots
 cloués par les joueurs, gazette nourrie par le vrai rapport de vague.
 
-**D429 · 07/12/2026 · Direction artistique unifiée pour les réclames rétro et la Gazette** (retour de Jonathan : « la DA de tes dernières
+**D429 · 07/12/2026 · Direction artistique unifiée pour les réclames rétro et la Gazette** (retour de Preda : « la DA de tes dernières
 pubs ne colle pas avec celle majoritaire »). Audit : fond crème clair, cadre propre, bandeau et ruban à part, sans le cadre commun.
 Correction : les 15 réclames rétro (D425, D426) et les 6 pubs de la Gazette (D428) reprennent la base de tous les spots : fond sombre,
 en-tête (émetteur + étiquette), coins de cadrage, texte vertical, balayage, barre de temps et ruban du bas en police mono.
@@ -347,7 +347,7 @@ en-tête (émetteur + étiquette), coins de cadrage, texte vertical, balayage, b
   lumineux, mot manuscrit épinglé gardé. Étiquette « VIE DE LA COLONIE ».
 Les idées, textes et dessins ne changent pas.
 
-**D430 · 07/12/2026 · Réclames rétro et Gazette illustrées d'images** (Jonathan : « utilise des images pour illustrer »). Les 21 spots
+**D430 · 07/12/2026 · Réclames rétro et Gazette illustrées d'images** (Preda : « utilise des images pour illustrer »). Les 21 spots
 de D425, D426 et D428 ont maintenant une vraie image en décor, assombrie sous le texte, comme les autres pubs : la Métropole (PrédaCola,
 Bouchon doré), l'Entrepôt (Ragoût), la station (ROBX, Ginette), le Périmètre (films de Boulon, veilleurs), le replay du dôme (Dôme
 Douillet), la cabine (Pétales), le Tiki Bar (Poste Couronne 7), les tourelles, le mucus (Blancheur), le vaisseau en ville (fusée),
@@ -357,5 +357,5 @@ Buggy. Les dessins restent pour ce qui n'a pas encore d'image (bouteilles, conse
 Typographie : espace insécable avant « ! ? : ; » dans tous les textes des spots (plus de « ! » seul en fin de ligne).
 
 **D431 · 07/12/2026 · Pubs : défauts de design signalés par le détecteur corrigés** (maquettes/DEFAUTS-DESIGN-a-corriger.md, signalé par
-Jonathan). Plus aucun texte sous 12 px dans les planches des pubs, interlettrage et contraste corrigés, marge du bandeau des néons.
+Preda). Plus aucun texte sous 12 px dans les planches des pubs, interlettrage et contraste corrigés, marge du bandeau des néons.
 Les halos des lumières (voyant, aiguille, néons) et l'image du spot bord à bord dans le lecteur sont gardés : voulus.

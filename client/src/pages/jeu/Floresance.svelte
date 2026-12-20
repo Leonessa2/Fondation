@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Floresance (D985 ; Jonathan, 14/12, N4 : « prêt de TX à taux d'intérêt variable ; le joueur devra en contracter un
+  // Floresance (D985 ; Preda, 14/12, N4 : « prêt de TX à taux d'intérêt variable ; le joueur devra en contracter un
   // au tuto ; il se rembourse sur la vente de minerai ») : le prêt de départ, un prêt à la semaine (un à la fois), les
   // offres des Traders de la planète (Q12 : deux prêteurs concurrents) et les prêts en cours, remboursables à la main.
   import { api } from '../../lib/api';
@@ -20,7 +20,7 @@
 
   const chezFloresance = $derived(vue.etat.prets.some((p) => p.preteur.genre === 'floresance'));
   const depart = $derived(!vue.etat.pret_depart && !chezFloresance);
-  // D1191 (Jonathan, 18/12 : griser ce qu'on ne peut pas encore faire) : pendant la prise en main, seul le prêt de départ.
+  // D1191 (Preda, 18/12 : griser ce qu'on ne peut pas encore faire) : pendant la prise en main, seul le prêt de départ.
   const debutTuto = $derived(vue.etat.tutoriel < TUTO.LIBRE);
   /** Ce que le joueur rembourse à la main, par prêt. */
   let versements = $state<Record<number, number>>({});
@@ -55,7 +55,7 @@
     </div>
   {/if}
 
-  <!-- D1191 (Jonathan, 18/12) : des montants selon la taille de la colonie, au taux du jour, sans durée. -->
+  <!-- D1191 (Preda, 18/12) : des montants selon la taille de la colonie, au taux du jour, sans durée. -->
   <h3>{remplir(t.du_jour, { taux: nombre(f.taux_pct, 1) })}</h3>
   {#if chezFloresance}
     <p class="note">{t.un_a_la_fois}</p>

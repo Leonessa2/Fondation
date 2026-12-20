@@ -52,7 +52,7 @@ export const ENSEIGNES: Enseigne[] = [
   { id: 'coop_miniere', sigle: 'CM', fond: '#0a0d07', encre: '#c8ff00', vif: '#c8ff00', quartier: 'industrie' },
   { id: 'agency', sigle: 'AG', fond: '#1d1b22', encre: '#ff4f8b', vif: '#ff4f8b', quartier: 'industrie' },
   // D1145 : le Bazar, fourre-tout provisoire (équipements de la Centrale, outils, modules, partis d'Agency). D1176
-  // (Jonathan, 17/12, Q-K225 : « le Bazar ne sert qu'au développement… il ne restera pas dans la version finale »).
+  // (Preda, 17/12, Q-K225 : « le Bazar ne sert qu'au développement… il ne restera pas dans la version finale »).
   { id: 'bazar', sigle: 'BZ', fond: '#2a2216', encre: '#ffd27a', vif: '#ffb547', quartier: 'industrie' },
   { id: 'latter_electronics', sigle: 'LE', fond: '#d4ff2a', encre: '#0b0d05', vif: '#d4ff2a', quartier: 'industrie' },
   // Le Centre de recyclage (D646) : rachat d'occasion et revente. Pas de catalogue : il ouvre en jeu libre.
@@ -249,7 +249,7 @@ export function compteARebours(secondes: number): string {
 // --- Catalogues (D741) ------------------------------------------------------------------------------------
 
 /** Les Métropoles ne vendent que la Gen I ; les Gen II et suivantes sont fabriquées par les Workers (règle de
- * Jonathan). Filtre PROVISOIRE côté client tant que les données du serveur les gardent. */
+ * Preda). Filtre PROVISOIRE côté client tant que les données du serveur les gardent. */
 export function venduEnMetropole(objet: string, compagnie: string): boolean {
   if (/\bGen\s(II|III|IV|V|VI)\b/.test(nomObjet(objet))) return false;
   // D750 : CoyoTech n'a qu'un radar (« Radar de bord » retiré).

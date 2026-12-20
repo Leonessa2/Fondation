@@ -1,6 +1,6 @@
 # Plan de code : l'économie de l'État terran, traçable de A à Z
 
-17/12/2026. C'est un plan, rien n'est codé. Il fait suite à [ETUDE-ECONOMIES-CAMPS.md](ETUDE-ECONOMIES-CAMPS.md) et aux réponses de Jonathan du 17/12 :
+17/12/2026. C'est un plan, rien n'est codé. Il fait suite à [ETUDE-ECONOMIES-CAMPS.md](ETUDE-ECONOMIES-CAMPS.md) et aux réponses de Preda du 17/12 :
 
 - des infrastructures de la planète alimentent la Capitale ;
 - la Capitale a des bâtiments de production ;
@@ -13,7 +13,7 @@
 
 Chaque réglage marqué **[à confirmer]** est une proposition. La liste complète est au § 9. Un « oui » suffit.
 
-> **Réponses de Jonathan (17/12, 2ᵉ tour)**
+> **Réponses de Preda (17/12, 2ᵉ tour)**
 > - **Validés** : les mines d'État (§ 3.2), les trains d'État (§ 3.3), les bastions servis par train (§ 3.5), la Résidence et la Caserne (§ 3.6), le registre (§ 3.1).
 > - **Refusé, les usines (§ 3.4)** : « la Capitale doit fonctionner avec les mêmes bâtiments qu'une colonie de joueur, la seule différence c'est qu'elle est de très haut niveau (genre level 500) ». Elle utilise **les recettes les plus optimisées**. Le § 3.4 est réécrit en conséquence (voir § 3.4 bis).
 > - **La Caserne sera aussi ajoutée aux colonies des joueurs.**
@@ -186,11 +186,11 @@ L'**Assembleuse** fixe la limite : il faut lui donner le niveau 61, ou lui perme
 
 **Les entrées de la Centrale de la Capitale.** Elle brûle du gaz ou du nucléaire. Les mines d'État fournissent la roche, mais pas le combustible. Proposition (Q-TER19) : le combustible de la Centrale de la Capitale reste **une capacité sans stock**, comme l'électricité dans Q-ECO9. On ne remonte pas plus haut.
 
-### 3.4 ter Changement d'idée : la Capitale extrait elle-même, les infrastructures de la carte règlent sa productivité (Jonathan, 17/12, après T3)
+### 3.4 ter Changement d'idée : la Capitale extrait elle-même, les infrastructures de la carte règlent sa productivité (Preda, 17/12, après T3)
 
 Ce bloc **remplace** la partie « mines d'État → trains de roche → Capitale » des § 3.2, 3.3 et 3.4 bis.
 
-**Ce qu'a dit Jonathan (17/12).**
+**Ce qu'a dit Preda (17/12).**
 
 - « Il faut que la Capitale ait toujours dans ses stocks un ou deux jours de réserve (minerai, plaques, munitions, etc.). Les planètes ennemies peuvent cibler ces approvisionnements pour déstabiliser la planète. »
 - « Les envois aux bastions doivent toujours avoir une petite marge quand c'est possible. »
@@ -279,7 +279,7 @@ Chaque lot se termine avec : tests verts, simulateur lancé, Wiki à jour, une d
 | **T5** | Résidence, population, Caserne à la Capitale, escouades par train, casernement des bastions | Plus aucune escouade gratuite ; une Capitale sans population ne forme plus personne |
 | **T6** | Réparation des structures avec les plaques de leur gare | Un Superviseur sans plaques ne se répare plus |
 | **T7** | Décideur par règles, besoins de la Capitale, lois du Parlement | Sans Claude, la planète vit seule 90 jours au simulateur (D1143) |
-| **T8** | Interface : stocks, files, trains sur la carte, page Résidence et Caserne, registre dans /admin | Les maquettes sont validées par Jonathan avant ce lot (règle « la maquette fait foi ») |
+| **T8** | Interface : stocks, files, trains sur la carte, page Résidence et Caserne, registre dans /admin | Les maquettes sont validées par Preda avant ce lot (règle « la maquette fait foi ») |
 
 - **T0 et T1** peuvent se faire en parallèle de la maquette du T8.
 - **T2 à T5** se suivent, parce qu'ils touchent les mêmes fichiers (`front.rs`, `logistique.rs`).
@@ -310,7 +310,7 @@ Ces éléments restent tels quels :
 - **Les planètes déjà ouvertes (adresse d'essai)** : la migration du T4 donne la dotation initiale une fois. Sur l'adresse d'essai, on peut aussi repartir de zéro.
 - **Le front qui s'effondre** si un réglage est faux. Les bancs du simulateur bloquent l'envoi tant que le banc du déclin n'est pas tenu.
 
-## 9. À confirmer par Jonathan
+## 9. À confirmer par Preda
 
 Toutes les questions viennent avec une proposition. Les chiffres sont provisoires et seront réglés au simulateur.
 

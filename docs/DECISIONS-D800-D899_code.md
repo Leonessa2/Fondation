@@ -78,7 +78,7 @@ Parlement », loi L-16 « Prime Support : 40 TX par heure de couverture ») :
 - **Filtres** de la maquette : Tous, Tchat (les colons), Base (le journal de la base), Planète (NNN, Effort de Guerre, Trésor).
 - Pas encore (Q-K82) : les autres fréquences (la Capitale, saisie libre), le tchat d'Alliance, le temps réel sans relecture.
 
-**D807 · 07/12/2026 · La taxe des Superviseurs, votée au Parlement** (règle de Jonathan du 07/12, PAS ENCORE CODÉE : la taxe va aux
+**D807 · 07/12/2026 · La taxe des Superviseurs, votée au Parlement** (règle de Preda du 07/12, PAS ENCORE CODÉE : la taxe va aux
 caisses de la Capitale, sauf si le Superviseur est revendiqué par une Alliance, de la planète ou non ; elle va alors à cette Alliance.
 À coder avec les Alliances, Q-K69 ; codé ; BIBLE §12.3, suite de D649 ; maquette
 « Capitale », registre des lois, L-12 « Taxe des Superviseurs à 0,5 % — sur les transactions entre colons ») :
@@ -90,7 +90,7 @@ caisses de la Capitale, sauf si le Superviseur est revendiqué par une Alliance,
 - Pas encore (Q-K83) : la taxe sur les cadeaux du Tiki Bar (L-07, rejetée dans la maquette), la part d'une Alliance qui
   contrôle un Superviseur (BIBLE §12.2).
 
-**D808 · 07/12/2026 · L'alerte du Superviseur à la colonie visée** (REMPLACÉ par D826 ; codé ; applique D605, décision de Jonathan du 06/12 ;
+**D808 · 07/12/2026 · L'alerte du Superviseur à la colonie visée** (REMPLACÉ par D826 ; codé ; applique D605, décision de Preda du 06/12 ;
 suite de D685, D688) :
 - Quand un pillard d'une autre planète part raider une colonie, **le Superviseur qui le repère** donne l'alerte à la colonie
   visée, sur son Canal Radio : « Superviseur N · Alerte : un pillard de Teide, Avant-poste de Vera, roule vers ta base avec
@@ -150,7 +150,7 @@ NNN restent en ligne pendant un Blackout », de « blackout total » à « radio
 - Image de la carte : antennes cornets d'une tour relais (Wikimedia Commons, CC BY 4.0, créditée dans IMAGES.md).
 - Pas encore (Q-K87) : NNN (les nouvelles de la planète) n'est pas encore un service à part ; le relais ne garde donc que le tchat.
 
-**D813 · 07/12/2026 · La tempête déterre des trésors** (Jonathan, 07/12 : « à voir si ce n'est pas trop déséquilibré : pour tous les
+**D813 · 07/12/2026 · La tempête déterre des trésors** (Preda, 07/12 : « à voir si ce n'est pas trop déséquilibré : pour tous les
 joueurs, ou une seule fois ? » ; proposé : une seule fois par tempête pour la planète, le premier qui le cartographie, Q-K88 ; codé ; applique BIBLE §14 « Tempête de sable localisée : déblaye
 la terre et révèle des trésors à cartographier et récupérer » ; suite de D611, D615, D631) :
 - Une **tempête** de la carte (D615), une fois passée, laisse sa zone balayée **6 heures**. L'équipier qui cartographie
@@ -189,7 +189,7 @@ suite de D615) :
 - Pas encore (Q-K90) : **éteindre les feux** avec de l'eau prise aux Métropoles (la seconde partie de la Bible), et le chantier
   « Stations de pompage » de la maquette qui en donne plus.
 
-**D816 · 07/12/2026 · Les vues Espace et Galaxie cinématiques entrent dans le jeu** (codé ; demande de Jonathan : « intègre la
+**D816 · 07/12/2026 · Les vues Espace et Galaxie cinématiques entrent dans le jeu** (codé ; demande de Preda : « intègre la
 nouvelle vue Espace et la vue Galaxie qu'on a développées hier » ; applique D710, D717, D719, D725 à D729) :
 - La vue **Espace** du jeu est maintenant le plan cinématique de la maquette v4 (D726–D729) : même moteur, même DOM que les planches,
   copiés tels quels par `maquettes/audit-ui/v4/sources/gen_client.js` dans `code/client/src/lib/espace/cinematique.js` (une seule
@@ -211,7 +211,7 @@ nouvelle vue Espace et la vue Galaxie qu'on a développées hier » ; applique D
 - Choix provisoires (Q-K91) : deux portes par système (la planche, D728) au lieu de trois (D402) ; les textes des fiches restent ceux
   du moteur ; D726 à D729 attendent toujours leur validation.
 
-**D817 · 07/12/2026 · Saboter les Superviseurs d'une planète rivale ; PNN annonce les attaques** (codé ; demande de Jonathan
+**D817 · 07/12/2026 · Saboter les Superviseurs d'une planète rivale ; PNN annonce les attaques** (codé ; demande de Preda
 sur D812, « à faire en priorité » : « il faudrait une infrastructure sur la carte pour que la planète ennemie puisse s'en prendre.
 Ce seront les Superviseurs ; quand son état tombe à 0 %, les personnes dans son rayon ne reçoivent plus les infos des Métropoles
 ni ne parlent dans le tchat » ; et sur D808/D809 : « PNN (Preda Network News) informe qu'il y a eu une attaque » ; remplace D812) :
@@ -226,17 +226,17 @@ ni ne parlent dans le tchat » ; et sur D808/D809 : « PNN (Preda Network News) 
 - Le **Relais NNN blindé** (D812) est retiré : le Blackout (D811) ne coupe plus le tchat.
 - Pas encore (Q-K92) : défendre un Superviseur, le réparer plus vite, les annonces PNN des raids (D808/D809 à reprendre), le sonar.
 
-**D818 · 07/12/2026 · Pas de sourdine de l'Ambassade ; le Blackout épargne les abonnés** (codé ; retours de Jonathan sur D806 :
+**D818 · 07/12/2026 · Pas de sourdine de l'Ambassade ; le Blackout épargne les abonnés** (codé ; retours de Preda sur D806 :
 « je ne suis pas certain de vouloir développer les ambassadeurs, je préfère que toute la politique se fasse par vote » ; et sur
 Q-K86 : « l'abonnement est pour une période donnée et fournit une production stable ») :
 - **Tchat** : l'Ambassade ne peut plus rendre un colon muet (bouton Sourdine, durées, message « muet » retirés ; la route
   `/api/tchat/sourdine` aussi). Les bannissements restent à l'admin. La table `tchat_muets` reste, vide, pour l'instant.
 - **Blackout** (D811) : il ne coupe plus l'électricité ni le gaz des abonnés aux réseaux de la Capitale ; seuls les radars
   des Superviseurs restent aveugles. La page Réseaux et le Canal Radio le disent.
-- L'Ambassade elle-même (D650) n'est pas retirée : ses aides publiques restent, en attendant que Jonathan dise ce qu'il en garde
+- L'Ambassade elle-même (D650) n'est pas retirée : ses aides publiques restent, en attendant que Preda dise ce qu'il en garde
   (Q-K94).
 
-**D819 · 07/12/2026 · Le ver près de la base attire l'Essaim, jusqu'à ce qu'on l'élimine** (REMPLACÉ par D820 ; codé ; remplace D814 ; Jonathan sur
+**D819 · 07/12/2026 · Le ver près de la base attire l'Essaim, jusqu'à ce qu'on l'élimine** (REMPLACÉ par D820 ; codé ; remplace D814 ; Preda sur
 D814 : « non, il se fera juste attaquer plus souvent, par une flotte de zerglings par exemple, jusqu'à ce que le joueur élimine le
 ver ») :
 - Plus de Mortier Mucus : la production ne baisse plus, le chantier des **Dômes anti-mucus** est retiré (avec son image).
@@ -248,7 +248,7 @@ ver ») :
   à l'arrivée, le ver est éliminé (sans combat pour l'instant) et le Canal Radio le dit. Les vagues reprennent leur rythme.
 - Choix provisoires dans Q-K95.
 
-**D820 · 07/12/2026 · Les vers des sables chassent les flottes au sol** (codé ; remplace D819 ; Jonathan, 07/12 : « correction
+**D820 · 07/12/2026 · Les vers des sables chassent les flottes au sol** (codé ; remplace D819 ; Preda, 07/12 : « correction
 pour le ver, j'ai confondu : le ver a pour fonction de poursuivre les unités au sol et de les mettre à 0 % s'il les attrape ; il
 avance discrètement, on ne le repère qu'avec des vibrations en vue K42 ; quand il sort il a une grosse zone et se dirige vers les
 flottes terrestres. C'est inspiré de Dune. Grâce au ver on peut être alerté d'une présence. Un projet de Capitale pourra
@@ -269,12 +269,12 @@ permettre d'actionner les Superviseurs pour les repousser temporairement ») :
 - Pas encore (Q-K95) : être **alerté d'une présence** grâce au ver (un ver qui surgit pour la flotte d'un autre, d'un pillard) ;
   le **projet de Capitale** qui actionne les Superviseurs pour **repousser les vers** un temps ; voir le ver sur la route prévue.
 
-**D821 · 07/12/2026 · La saison et la marée sans compte à rebours** (codé ; Jonathan, 07/12 : « dans la vue Surface pas besoin
+**D821 · 07/12/2026 · La saison et la marée sans compte à rebours** (codé ; Preda, 07/12 : « dans la vue Surface pas besoin
 de mettre le décompte avant la prochaine saison, ni la prochaine marée ») :
 - En haut de la carte, on lit seulement la saison (« Hiver ») et l'état de la mer (« Marée haute » / « Marée basse »), sans
   « printemps dans 2 j » ni « monte dans 3 h ». Les bulles d'aide restent, sans durée.
 
-**D822 · 07/12/2026 · Les Superviseurs, structures d'État très solides, et leur globe qui riposte** (codé ; Jonathan, 07/12 :
+**D822 · 07/12/2026 · Les Superviseurs, structures d'État très solides, et leur globe qui riposte** (codé ; Preda, 07/12 :
 « les superviseurs sont de grandes tours avec à leur sommet un globe qui peut tirer des rayons pour se défendre ou être utilisé
 pour projeter un tunnel hologramme pour faire transiter les ressources d'une Métropole ou Capitale vers les bases, le front ou
 les joueurs ; les Superviseurs, comme les forts, les Métropoles, les Capitales, sont des structures d'État super costaudes dont on
@@ -288,13 +288,13 @@ sabote en les attaquant » ; corrige les chiffres de D817) :
 - Pas encore (Q-K96) : saboter les forts, les Métropoles et la Capitale ; le tunnel hologramme pour faire transiter les
   ressources (à rapprocher des lignes planétaires, §12.2 bis) ; un dessin de la tour et des rayons.
 
-**D823 · 07/12/2026 · Les vibrations du ver : des ondes seulement** (codé ; Jonathan, 07/12 : « pas de fissure ni de point
+**D823 · 07/12/2026 · Les vibrations du ver : des ondes seulement** (codé ; Preda, 07/12 : « pas de fissure ni de point
 lumineux, et ne fais pas apparaître le ver quand il est sous terre » ; corrige D820) :
 - Sous terre, le ver ne se dessine plus que par des **ondes** qui s'élargissent dans le sable, un sol un peu assombri qui
   pulse et une légère secousse. Plus de sillon ni de bosse (qui montraient le ver), plus de fissures, plus de grains clairs.
 
-**D824 · 07/12/2026 · Réponses de Jonathan : le ver surgit pour tous, le tunnel hologramme est le train, pas d'Ambassade**
-(noté ; Jonathan, 07/12 : « le ver ne surgit pas que pour un pillard, il surgit pour tous les joueurs » ; « le tunnel hologramme est
+**D824 · 07/12/2026 · Réponses de Preda : le ver surgit pour tous, le tunnel hologramme est le train, pas d'Ambassade**
+(noté ; Preda, 07/12 : « le ver ne surgit pas que pour un pillard, il surgit pour tous les joueurs » ; « le tunnel hologramme est
 le train des lignes planétaires » ; « le design de la tour, du fort est en création, il n'a pas ma validation pour l'instant » ;
 « non, pas d'Ambassade pour l'instant ») :
 - **Vers** : un ver surgit pour la flotte au sol de **n'importe quel joueur** (c'est déjà le cas dans le moteur pour chaque
@@ -302,12 +302,12 @@ le train des lignes planétaires » ; « le design de la tour, du fort est en cr
   les bases proches. Pas encore codé.
 - **Lignes planétaires** (§12.2 bis) : le « train » est le **tunnel hologramme** projeté par les globes des Superviseurs. Mêmes
   règles ; seul le nom et l'image changent.
-- **Tour du Superviseur et fort** : leur dessin est **en création par Jonathan**, sans validation : rien à dessiner ni à
+- **Tour du Superviseur et fort** : leur dessin est **en création par Preda**, sans validation : rien à dessiner ni à
   intégrer de notre côté pour l'instant.
 - **Ambassade** (Q-K94) : **pas d'Ambassade pour l'instant**. À retirer du jeu (élection, aides publiques, page et textes de
   D650, ce qu'il en reste dans D806 et D818). Pas encore fait : première tâche de la prochaine conversation.
 
-**D825 · 07/12/2026 · L'Ambassade est retirée du jeu** (codé ; applique D824, Jonathan, 07/12 : « non, pas d'Ambassade pour
+**D825 · 07/12/2026 · L'Ambassade est retirée du jeu** (codé ; applique D824, Preda, 07/12 : « non, pas d'Ambassade pour
 l'instant » ; « je préfère que toute la politique se fasse par vote » ; retire D650 et ce qu'il restait de D806 et D818) :
 - Plus d'**élection** : ni candidature en binôme, ni programme, ni vote pour un ambassadeur, ni mandat. Les routes
   `/api/parlement/candidater`, `/api/parlement/elire` et `/api/parlement/aide` sont retirées.
@@ -322,7 +322,7 @@ l'instant » ; « je préfère que toute la politique se fasse par vote » ; ret
 - Vérifié : tests du moteur et du serveur, clippy, svelte-check.
 
 **D826 · 08/12/2026 · Plus d'alerte à l'avance : PNN annonce le raid après coup, le sonar suit dans le rayon des Superviseurs**
-(codé ; Jonathan, 07/12 : « PNN annonce les raids une fois qu'ils ont eu lieu ; on retire les alertes données à l'avance ; le
+(codé ; Preda, 07/12 : « PNN annonce les raids une fois qu'ils ont eu lieu ; on retire les alertes données à l'avance ; le
 sonar ne montre les flottes sur la carte que dans le rayon du Superviseur qui les détecte » ; remplace D808 et D809, suite de
 D688, D811, D817) :
 - **Plus d'alerte au départ d'un raid** : ni la ligne « Superviseur N · Alerte » dans le journal de la colonie visée (D808), ni
@@ -340,7 +340,7 @@ D688, D811, D817) :
 - Vérifié : tests du moteur et du serveur (le parcours du raid : pas d'alerte, nouvelle PNN après le combat ; le sonar, Blackout
   compris), clippy, svelte-check. Choix provisoires dans Q-K84.
 
-**D827 · 08/12/2026 · La Tempête solaire, seconde partie : les brasiers et l'eau des Métropoles** (codé ; Jonathan, 07/12 :
+**D827 · 08/12/2026 · La Tempête solaire, seconde partie : les brasiers et l'eau des Métropoles** (codé ; Preda, 07/12 :
 « des feux naissent près des Superviseurs, avancent et les abîment ; on charge gratuitement de l'eau dans la soute à une
 Métropole et on va l'y jeter sur le feu » ; suite de D815, BIBLE §14) :
 - **Brasiers** : en plus des 20 feux de D815, chaque Tempête solaire allume **6 brasiers**, chacun près d'un Superviseur
@@ -361,7 +361,7 @@ Métropole et on va l'y jeter sur le feu » ; suite de D815, BIBLE §14) :
   de dégâts au Superviseur ensuite), du serveur, clippy, svelte-check.
 
 **D828 · 08/12/2026 · Vers des sables : l'alerte de présence et le projet de la Capitale qui les repousse** (codé ;
-Jonathan, 07/12 : « un ver qui surgit pour la flotte de n'importe quel joueur prévient les bases proches » ; « projet de
+Preda, 07/12 : « un ver qui surgit pour la flotte de n'importe quel joueur prévient les bases proches » ; « projet de
 Capitale qui actionne les Superviseurs pour repousser les vers un temps » ; suite de D820 et D824, BIBLE §14) :
 - **Alerte de présence** : au départ d'une flotte au sol, le serveur garde l'heure et le point où chaque ver surgira
   pour elle (recalculés si elle change de route). Quand il surgit, toute base à moins de **900 u** le sent : une ligne
@@ -375,7 +375,7 @@ Capitale qui actionne les Superviseurs pour repousser les vers un temps » ; sui
   du rayon peut encore y poursuivre sa flotte.
 - Les chiffres sont PROVISOIRES (Q-K95).
 
-**D829 · 08/12/2026 · Saboter aussi les Métropoles et la Capitale ; le tunnel hologramme est le train** (codé ; Jonathan,
+**D829 · 08/12/2026 · Saboter aussi les Métropoles et la Capitale ; le tunnel hologramme est le train** (codé ; Preda,
 07/12 : « saboter aussi les forts, les Métropoles et la Capitale » ; « le tunnel hologramme est le train des lignes
 planétaires » ; « ne pas dessiner la tour ni le fort » ; suite de D822 et D824, BIBLE §12.2) :
 - **Structures d'État** : en visite sur une autre planète, la fiche d'une **Métropole** ou de la **Capitale** propose
@@ -385,14 +385,14 @@ planétaires » ; « ne pas dessiner la tour ni le fort » ; suite de D822 et D8
 - **Ce qu'on perd à 0 %** : une Métropole ne rachète plus rien aux flottes en escale (D630) et ne donne plus d'eau
   pendant la Tempête solaire (D827) ; la Capitale ferme ses chantiers (D651, D828). Refus : « Sabotée par une autre
   planète, elle est hors service le temps d'être réparée. »
-- **Les forts** ne sont pas encore sur la carte, et leur dessin est en création chez Jonathan : rien à saboter pour
+- **Les forts** ne sont pas encore sur la carte, et leur dessin est en création chez Preda : rien à saboter pour
   l'instant. **La tour du Superviseur** reste sans dessin elle aussi.
 - **Tunnel hologramme = train** : les lignes planétaires (§12.2 bis) ne sont pas encore dans le jeu ; aucun texte du jeu
   ne parle de « train ». La Bible dit déjà que le train est le tunnel hologramme : ce sera son nom quand les lignes
   seront codées.
 - Les chiffres et ce qu'on perd sont PROVISOIRES (Q-K96).
 
-**D830 · 08/12/2026 · Le panneau d'essai pour déclencher les événements** (codé ; Jonathan, 08/12 : « créer un panneau admin
+**D830 · 08/12/2026 · Le panneau d'essai pour déclencher les événements** (codé ; Preda, 08/12 : « créer un panneau admin
 pour déclencher les events et autres afin qu'on puisse les tester à notre guise ») :
 - **Où** : menu du compte → « Panneau d'essai » (adresse /admin). Réservé aux comptes d'essai qui règlent déjà la vitesse du
   temps (D556) ; il n'existe pas en production (l'adresse y répond « introuvable »).
@@ -406,7 +406,7 @@ pour déclencher les events et autres afin qu'on puisse les tester à notre guis
 - Pas encore dans le panneau : les vagues de l'Essaim, les raids de joueurs, le camp de marché noir, les événements publics
   (épaves, météorites, détresse, nids : ils dépendent de l'activité de la planète). À ajouter à la demande.
 
-**D831 · 08/12/2026 · Des échelles réalistes : 1 u = 100 m, 7 jours réels = 90 jours de jeu** (codé ; Jonathan, 08/12 : « il faut
+**D831 · 08/12/2026 · Des échelles réalistes : 1 u = 100 m, 7 jours réels = 90 jours de jeu** (codé ; Preda, 08/12 : « il faut
 qu'on parle en mètres et km, pareil pour la vitesse, des échelles réalistes ; chaque semaine on change de saison, donc 7 jours
 réels = 90 jours de jeu » ; proposition docs/PROPOSITION-ECHELLES.md validée : « oui ») :
 - **Distances** : 1 unité de carte = **100 m** (`km_par_u = 0.1`, avant 90 u = 1 km). Une planète de 4 800 u fait 480 km.
@@ -424,7 +424,7 @@ réels = 90 jours de jeu » ; proposition docs/PROPOSITION-ECHELLES.md validée 
   trancher (Q-K97).
 
 **D832 · 08/12/2026 · Les événements du monde comptés en temps de jeu** (codé ; suite de D831, applique le §4 de
-docs/PROPOSITION-ECHELLES.md validé par Jonathan : « durées en temps de jeu, avec le temps réel pour les attentes ») :
+docs/PROPOSITION-ECHELLES.md validé par Preda : « durées en temps de jeu, avec le temps réel pour les attentes ») :
 - Les durées des **événements du monde** s'affichent en temps de jeu, le temps réel entre parenthèses (aide `dureeJeuReel`
   du client) : « Tempête solaire sur Teide pendant 3 j 5 h (6 h réelles) ». Sont concernés : Tempête solaire et Blackout
   (Canal Radio, page Réseaux de la Capitale), retard causé par un danger de la carte, orage sur une ruche, ruche détruite
@@ -434,11 +434,11 @@ docs/PROPOSITION-ECHELLES.md validé par Jonathan : « durées en temps de jeu, 
   jeu) : « Hors service encore 3 j 5 h (6 h réelles) », « Réparé dans … ».
 - Restent en temps réel, exprès : les comptes à rebours (1:02:09, on les regarde passer), la production et l'autonomie de
   la base, les contrats et les cargos, le calendrier réel du Parlement et de l'Effort de Guerre (clôtures le mardi), l'heure
-  des messages du Canal Radio et des rapports. À revoir si Jonathan le souhaite (Q-K97).
+  des messages du Canal Radio et des rapports. À revoir si Preda le souhaite (Q-K97).
 - Aucune durée réelle ne change : seul l'affichage bouge.
 
 **D833 · 08/12/2026 · Les gisements sont dans la base ; 40 % d'exotique dans chaque roche ; l'argent** (codé ; applique D276 à D286
-validés par Jonathan le 05/12, docs/GISEMENTS.md, et ses précisions du 08/12 sur la mine) :
+validés par Preda le 05/12, docs/GISEMENTS.md, et ses précisions du 08/12 sur la mine) :
 - **Deux gisements par base**, ceux de son emplacement (`cartes-jeu/<planète>/gisements.json`) : un de volume (RBxx) et un rare
   (RMxx), écrits dans `donnees/carte*.toml` (`volume`, `rare` de chaque `[[emplacement]]`, outils `emplacements.mjs` et
   `carte-planete.mjs`). On ne va nulle part : chaque ligne du Centre d'exploitation minière choisit le **sous-sol** (réglage de
@@ -487,7 +487,7 @@ validés par Jonathan le 05/12, docs/GISEMENTS.md, et ses précisions du 08/12 s
 déchets ; le Recycleur en broie 500 kg/h dès le niveau 1 (+20 % par niveau), en automatique avec le bras chargeur depuis
 l'Entrepôt. Sans lui, l'Entrepôt de 10 t serait plein en ≈ 3 jours. Rien à changer.
 
-**D838 · 08/12/2026 · Changer l'entrée d'une ligne minière : valider, puis attendre** (codé ; demandé par Jonathan) :
+**D838 · 08/12/2026 · Changer l'entrée d'une ligne minière : valider, puis attendre** (codé ; demandé par Preda) :
 - Dans le Centre minier, cliquer une autre source (sous-sol, gisement de volume, gisement rare) ne la change plus tout de
   suite : un cadre demande « Passer la ligne N sur … ? » et prévient du délai ; **Valider** ou **Annuler**.
 - Après un changement, la ligne attend **2 h réelles (≈ 25 h 43 de jeu)** avant de pouvoir en changer encore (PROVISOIRE,
@@ -498,7 +498,7 @@ l'Entrepôt. Sans lui, l'Entrepôt de 10 t serait plein en ≈ 3 jours. Rien à 
   exotiques, minerais des commandes), une bannière par grande section, et deux sections nouvelles : « Minerais exotiques »
   (D282, D287, D288) et « Commandes du lundi » (D289, D836). Consigne : le tenir à jour à chaque lot.
 
-**D839 · 08/12/2026 · Les commandes du lundi passent par la Capitale** (codé ; Jonathan : « les commandes du lundi seront
+**D839 · 08/12/2026 · Les commandes du lundi passent par la Capitale** (codé ; Preda : « les commandes du lundi seront
 plutôt dans la Capitale ») :
 - Chaque lundi, la **Capitale** de chaque planète publie les commandes (et non plus chaque Métropole) : **3 commandes**,
   au moins un rare, jamais deux semaines de suite le même minerai. Pour garder le volume demandé à la planète, la quantité
@@ -508,14 +508,14 @@ plutôt dans la Capitale ») :
 - Le cargo va à la Capitale (trajet et course de la Métropole la plus proche) ; une Capitale sabotée ne reçoit plus rien.
   Le Canal Radio renvoie vers le Bureau des commandes.
 
-**D840 · 08/12/2026 · Bâtiments-Véhicule : la structure et ses composants** (codé ; description de Jonathan du 08/12) :
+**D840 · 08/12/2026 · Bâtiments-Véhicule : la structure et ses composants** (codé ; description de Preda du 08/12) :
 - Un véhicule est une **structure** d'un type défini (Maraudeur, Chasseur, Intercepteur, Bombardier, Porte-vaisseaux,
   Furtif, Stockeur, Ravitailleur, Logistique), avec les caractéristiques de sa classe. Ce n'est plus le type qui dit s'il
   roule ou vole : c'est le composant de propulsion installé. **Moteur** (objet Moteur M4) → terrestre ; **Propulseur**
   (l'ancienne Turbine, objet Moteur A8, l'ancien « Z8 ») → aérien. Un seul des deux par véhicule (refus
   `propulsion_montee`) ; sans l'un ou l'autre, le véhicule est incomplet.
 - Noms : un Stockeur (Cargo) avec un Moteur est un **Camion**, avec un Propulseur un **X38**. Les autres types gardent
-  leur nom + « terrestre » / « aérien » en attendant les noms de Jonathan.
+  leur nom + « terrestre » / « aérien » en attendant les noms de Preda.
 - **La vitesse est celle du type** (une sur terre, une dans les airs), et non celle d'un composant. PROVISOIRE (Q-K102) :
   Buggy 92/92, Maraudeur 60/75, Chasseur 65/85, Furtif 60/80, Logistique 50/65, Cargo, Ravitailleur 45/60,
   Bombardier 45/60, Porte-vaisseaux 35/45 km/h.
@@ -528,12 +528,12 @@ plutôt dans la Capitale ») :
   IA de bord, Cellule d'énergie, Moteur M4, Moteur A8) : sans eux, une structure achetée nue ne pouvait jamais partir.
   PROVISOIRE (Q-K102) : les prix.
 - **Pas encore** : les trois tourelles (UV fort contre le Zerg, aérienne, terrestre), les modules sur les véhicules.
-- Le **wiki** est rangé comme Jonathan décrit le jeu : Bâtiments-Colonie (avec ce que chacun accueille, et les modules),
+- Le **wiki** est rangé comme Preda décrit le jeu : Bâtiments-Colonie (avec ce que chacun accueille, et les modules),
   Bâtiments-Véhicule, Composants de véhicule et leurs objets, puis objets, roches, mine, raffinerie, planètes (9 planètes,
   3 Métropoles et 1 Capitale chacune, exotique et son cours), commandes à la Capitale. Ce qui n'est pas codé y est marqué
-  « pas encore dans le jeu ». Bâtiments-Capitale, Métropole, Superviseur, Forts, Ligue : Jonathan les décrira.
+  « pas encore dans le jeu ». Bâtiments-Capitale, Métropole, Superviseur, Forts, Ligue : Preda les décrira.
 
-**D841 · 08/12/2026 · Les tourelles : armes et armures, le système de Warcraft 3** (codé ; Jonathan : « il faut qu'il n'y
+**D841 · 08/12/2026 · Les tourelles : armes et armures, le système de Warcraft 3** (codé ; Preda : « il faut qu'il n'y
 ait que 2 catégories de tourelle (contre Sol / contre Air) et différents types de tourelle, Laser, UV, etc., sur le même
 principe que Warcraft 3 Frozen Throne […] je veux exactement le même système ») :
 - Chaque arme a un **type d'attaque** (les noms de la page : Normale, Perçante, Siège, Magique, Chaos, Sorts, Héros),
@@ -543,22 +543,22 @@ principe que Warcraft 3 Frozen Throne […] je veux exactement le même système
   page (0,06 × a / (1 + 0,06 × a) = b / (b + 100), 1 point d'armure = 6 de blindage). Une unité choisit d'autant plus
   une cible que son attaque y fait mal.
 - **Deux catégories de tourelle** : contre Sol, contre Air (ce qu'elles peuvent viser). Un véhicule aérien armé se bat
-  désormais (ruches, raids, interceptions), mais ne vise le sol qu'avec des tourelles contre Sol (Jonathan : « selon le
+  désormais (ruches, raids, interceptions), mais ne vise le sol qu'avec des tourelles contre Sol (Preda : « selon le
   type d'armes ils peuvent ou non attaquer les unités au sol »).
 - **Familles** (PROVISOIRE, Q-K103) : Mitrailleuse (Normale), Laser (Perçante), Canon à obus (Siège, contre Sol
-  seulement), UV (Magique), chacune Gen I à V, vendues par Defense Steel (Jonathan : « tout ») : 800 à 12 800 TX, rachat
+  seulement), UV (Magique), chacune Gen I à V, vendues par Defense Steel (Preda : « tout ») : 800 à 12 800 TX, rachat
   40 % ; puissance 30 à 90 (la règle d'avant). Objets `tourelle_{famille}_{sol|air}_{génération}`, tirés de
   `[tourelles]` (flottes.toml) à la lecture des données. Elles se montent dans le Poste de combat (plusieurs familles à la
   fois) ou se posent au Périmètre (qui garde maintenant l'objet de chaque tourelle).
-- **Départ** : les tourelles de l'arrivée sont des **tourelles UV d'un vieux stock** (Gen 0, puissance 15 ; Jonathan :
+- **Départ** : les tourelles de l'arrivée sont des **tourelles UV d'un vieux stock** (Gen 0, puissance 15 ; Preda :
   « afin de faire face à la première attaque de zerg »). Les bases existantes sont mises à jour : `tourelle_0` → vieux
   stock UV, les lasers Gen I à V de Defense Steel → Laser contre Sol de même génération (Entrepôt, stockages, soutes,
   Postes de combat, commandes en route, Périmètre).
-- **Armures** : véhicules selon leur type (Jonathan : « selon le type ») : Légère pour Intercepteur (Buggy), Chasseur,
+- **Armures** : véhicules selon leur type (Preda : « selon le type ») : Légère pour Intercepteur (Buggy), Chasseur,
   Furtif ; Moyenne pour Bombardier, Stockeur, Ravitailleur, Logistique ; Lourde pour Maraudeur, Porte-vaisseaux.
   Fortifiée : les bâtiments (la base, les tourelles du Périmètre, la ruche). Héros : personne pour l'instant. Sans
   armure : les gardes d'Open Security à pied (plus tard les drones et l'équipage).
-- **Essaim** (Jonathan : « ça dépend du type d'unité zerg » ; PROVISOIRE, Q-K103) : grouillant Légère / Normale ;
+- **Essaim** (Preda : « ça dépend du type d'unité zerg » ; PROVISOIRE, Q-K103) : grouillant Légère / Normale ;
   cracheur Lourde / Perçante (il touche aussi ce qui vole) ; béhémoth Lourde / Siège ; ruche Fortifiée. Les puissances
   sont recalées pour garder les mêmes dégâts qu'avant contre un Buggy. Il faut maintenant des **obus** contre une ruche
   et pour raider une base (l'UV n'y fait que 35 %) ; l'UV, lui, fait le double sur les Cracheurs et les Béhémoths.
@@ -567,17 +567,17 @@ principe que Warcraft 3 Frozen Throne […] je veux exactement le même système
 - Wiki : nouvelle section « Armes et armures » (tableau, familles, armure de chaque unité) ; l'armure du type sur la fiche
   d'un véhicule ; une seule photo pour toutes les tourelles en attendant une par famille.
 
-**D842 · 08/12/2026 · Les unités de l'Essaim par classe** (codé ; description de Jonathan du 08/12) :
-- Cinq classes, chacune une unité au sol et une qui vole, avec l'armure et la portée données par Jonathan : **Kamikaze**
+**D842 · 08/12/2026 · Les unités de l'Essaim par classe** (codé ; description de Preda du 08/12) :
+- Cinq classes, chacune une unité au sol et une qui vole, avec l'armure et la portée données par Preda : **Kamikaze**
   (sans armure, corps à corps), **Masse** (légère, corps à corps), **Artilleur** (légère, distance), **Assaut** (moyenne ;
   corps à corps au sol, distance dans les airs), **Tank** (lourde, corps à corps). Plus la ruche (fortifiée).
-- **Noms** : Jonathan a repris ceux d'un autre jeu ; le Code ne peut pas les mettre dans Fondation. Gardés : Chancre,
+- **Noms** : Preda a repris ceux d'un autre jeu ; le Code ne peut pas les mettre dans Fondation. Gardés : Chancre,
   Vermine, Cafard, Cafard ailé (les siens, des mots ordinaires) ; les autres prennent les noms déjà dans le jeu et
   « ailé » pour ceux qui volent, sur son modèle « Cafard ailé » : Grouillant / Grouillant ailé (Masse), Cracheur /
   Cracheur ailé (Artilleur), Béhémoth / Béhémoth ailé (Tank). PROVISOIRE (Q-K104).
 - **Portée** : au corps à corps, une unité ne frappe que ce qui est à sa hauteur (au sol si elle rampe, dans les airs si
   elle vole) ; à distance, le sol et les airs. Un **Kamikaze** explose en touchant sa cible (il tombe aussitôt).
-- **Attaques** (PROVISOIRE, Q-K104 ; Jonathan n'en a pas donné) : Kamikaze Chaos (dégâts pleins partout), Masse et Tank
+- **Attaques** (PROVISOIRE, Q-K104 ; Preda n'en a pas donné) : Kamikaze Chaos (dégâts pleins partout), Masse et Tank
   Normale, Artilleur Perçante, Assaut Siège (il casse les bâtiments). Le Cracheur passe d'armure lourde à légère.
 - Une couvée gagne ses unités avec ses niveaux (`des_niveau`) : niveau 1 Grouillants, Cracheurs ; niveau 2 Chancres,
   Béhémoths ; niveau 3 Cafards, Grouillants ailés, Vermine ; niveau 4 Cracheurs et Cafards ailés ; niveau 5 Béhémoth ailé.
@@ -587,15 +587,15 @@ principe que Warcraft 3 Frozen Throne […] je veux exactement le même système
 - Wiki : la table de l'Essaim (classe, sol / air, portée, armure, attaque, ce qu'elle vise, niveau d'apparition). Le replay
   ne dessine encore que le Grouillant, le Cracheur et le Béhémoth : les nouvelles unités prennent le dessin le plus proche.
 
-**D843 · 08/12/2026 · Les noms des unités de l'Essaim** (codé ; Jonathan : « Ta proposition ») :
+**D843 · 08/12/2026 · Les noms des unités de l'Essaim** (codé ; Preda : « Ta proposition ») :
 - Kamikaze : Chancre (sol) / Vermine (air) ; Masse : Grouillant / **Nuée** ; Artilleur : Cracheur / **Gargouille** (la
   gargouille « crache ») ; Assaut : Cafard / Cafard ailé ; Tank : Béhémoth / **Outre** (un énorme sac de chair qui flotte).
-  Remplace les « ailé » provisoires de D842 (sauf Cafard ailé, le mot de Jonathan) ; les identifiants ne changent pas
+  Remplace les « ailé » provisoires de D842 (sauf Cafard ailé, le mot de Preda) ; les identifiants ne changent pas
   (gru_aile, cra_aile, beh_aile). Ferme la partie « noms » de Q-K104.
 - Images provisoires (même jour) : photos d'insectes et d'arachnides de Wikimedia Commons dans le tableau de l'Essaim du
   wiki (sources dans IMAGES.md) ; les silhouettes du replay restent à produire.
 
-**D844 · 08/12/2026 · Détection des étrangers : une chance, et des angles morts** (codé le 08/12 ; Jonathan : « pas d'alerte pour vendeur
+**D844 · 08/12/2026 · Détection des étrangers : une chance, et des angles morts** (codé le 08/12 ; Preda : « pas d'alerte pour vendeur
 étrangers, les seules alertes sont quand une flotte d'un joueur d'une autre planète arrive sur la nôtre et passe dans le champ
 de détection des Superviseurs : il a un % de chance de se faire détecter et donc signaler ; la prime sur sa tête, c'est quand il
 commet un délit comme attaquer une base de nos joueurs ; le vendeur étranger peut essayer de passer par les montagnes et
@@ -606,7 +606,7 @@ autres angles morts pour ne pas se faire détecter ») :
 - Les **montagnes et autres angles morts** du relief font baisser cette chance : le vendeur peut y faire passer sa route.
 - La **prime** sur sa tête ne vient que d'un **délit** (attaquer une base de nos colons, nos infrastructures, nos flottes) :
   c'est déjà D673.
-- **Codé** (avec D326, « le relief masque le radar », validé par Jonathan) :
+- **Codé** (avec D326, « le relief masque le radar », validé par Preda) :
   - Les angles morts sont ceux du banc validé : **ligne de vue** depuis l'antenne de chaque Superviseur (80 m), seules les
     **montagnes** coupent les ondes, sur 15 km derrière elles au plus ; une flotte aérienne vole à 3 000 m (plus haut au-dessus
     des sommets) et se cache moins qu'une flotte au sol. Précalculé pour chaque case de 1 km par `outils/couverture-radar.mjs`
@@ -625,36 +625,36 @@ autres angles morts pour ne pas se faire détecter ») :
   - Pas encore : la forêt dense qui camoufle (D327, cartes à retoucher), la flotte radar de la ligue Support, tempêtes,
     nuages et feux (D328, D329), le bonus des radars des chantiers (D651) sur cette chance.
 
-**D845 · 08/12/2026 · En attente côté Cartes** (Jonathan) : les **lignes planétaires** (D222) sont en cours de retravail ; les
+**D845 · 08/12/2026 · En attente côté Cartes** (Preda) : les **lignes planétaires** (D222) sont en cours de retravail ; les
 **cartes** des six autres planètes (D275) et d'Ysmar (D227) seront peut-être refaites : on ne les branche pas pour l'instant.
 
-**D846 · 08/12/2026 · Tous les bâtiments ont l'armure Fortifiée** (Jonathan : « oui, tous les bâtiments ont une armure
+**D846 · 08/12/2026 · Tous les bâtiments ont l'armure Fortifiée** (Preda : « oui, tous les bâtiments ont une armure
 fortifiée ») : confirme D841 (base, ruches) et l'étend aux structures d'État (Superviseurs, forts, Métropoles, Capitale) le
 jour où elles combattront.
 
-**D847 · 08/12/2026 · Plusieurs Essaims par planète ; la colonisation, seule mauvaise fin** (Jonathan : « je valide pour
+**D847 · 08/12/2026 · Plusieurs Essaims par planète ; la colonisation, seule mauvaise fin** (Preda : « je valide pour
 plusieurs essaims par planète, et colonisation seule bad end dans laquelle le joueur ne peut plus jouer et a perdu ») :
 - Une planète peut porter **plusieurs Essaims**, qui peuvent être ennemis entre eux.
 - Si l'Essaim **colonise toute la planète**, c'est la **seule mauvaise fin** : les joueurs de cette planète **ne peuvent plus
   jouer et ont perdu**.
 - **À coder.**
 
-**D848 · 08/12/2026 · Les fronts de l'Essaim, ravitaillés par la Capitale et les joueurs** (Jonathan : « oui il faut créer les
+**D848 · 08/12/2026 · Les fronts de l'Essaim, ravitaillés par la Capitale et les joueurs** (Preda : « oui il faut créer les
 fronts et le ravitaillement par la Capitale et les joueurs » ; valide la proposition « Front de l'Essaim » du 07/12, maquette
 en 4 planches) : des fronts tenus contre l'Essaim, que la Capitale et les colons ravitaillent. **À coder**, d'après la maquette.
 
-**D849 · 08/12/2026 · Vues Galaxie et Espace validées** (Jonathan : « vue galaxie et espace validées ; vue lieu on y
+**D849 · 08/12/2026 · Vues Galaxie et Espace validées** (Preda : « vue galaxie et espace validées ; vue lieu on y
 travaille ») : D710 et D726 à D729 ne sont plus « à valider ». La vue Lieu est en cours de travail (pas de code de ce côté
 pour l'instant).
 
-**D850 · 08/12/2026 · La chance de repérage dépend du niveau des Superviseurs** (Jonathan : « la chance d'être repéré
+**D850 · 08/12/2026 · La chance de repérage dépend du niveau des Superviseurs** (Preda : « la chance d'être repéré
 dépend du niveau des superviseurs, et ce niveau se monte depuis les projets de la Capitale ; on peut lui attribuer 50 %
 pour l'instant mais en pratique ce sera d'abord 15 % ») : la chance de D844 est celle d'un Superviseur de **niveau 1 :
 15 %** ; des **projets de la Capitale** montent le niveau des Superviseurs de la planète, et la chance avec lui. Pour
 l'instant le jeu garde **50 %** (réglage `reperage_pct`) tant que les niveaux n'existent pas. À coder : niveaux des
 Superviseurs, projets de la Capitale qui les montent, chance par niveau (Q-K105). Rien n'est codé.
 
-**D851 · 08/12/2026 · Chaque vaisseau détecte autour de lui ; flottes qui se croisent** (Jonathan : « chaque vaisseau a
+**D851 · 08/12/2026 · Chaque vaisseau détecte autour de lui ; flottes qui se croisent** (Preda : « chaque vaisseau a
 un rayon de détection, même minime ; s'il croise une flotte ennemie et la détecte, donc que le joueur la voit, il doit
 pouvoir tenter une action d'attaque, donc d'interception » ; « si un ennemi a une flotte qui avance plus vite que celle du
 joueur, qu'il vient de droite à gauche et que le joueur vient de gauche à droite, ils se croiseront et le joueur pourra
@@ -675,7 +675,7 @@ l'attaquer / l'intercepter ») :
   Blackout, et accepte l'interception. La fiche du pillard dit « {Flotte} l'a vu passer ». Pas encore : les vendeurs
   étrangers ne sont toujours interceptables que par les bots (Q-K98). Chiffres : Q-K107.
 
-**D852 · 08/12/2026 · Arrivée d'hyperespace au hasard ; repéré seulement en mouvement** (Jonathan : « quand une personne
+**D852 · 08/12/2026 · Arrivée d'hyperespace au hasard ; repéré seulement en mouvement** (Preda : « quand une personne
 part en hyperespace, donc dans la vue spatiale, puis rentre dans une planète alliée ou ennemie, en vue surface, son
 positionnement sur la map d'arrivée est aléatoire ; un superviseur ennemi ne pourra le repérer que quand il sera en
 mouvement, selon son % de chance ») :
@@ -691,7 +691,7 @@ mouvement, selon son % de chance ») :
   pilote pas elle-même sur l'autre planète (elle vole droit vers la Métropole) : pour choisir sa route par les angles
   morts, il faudra que la flotte vive sur la carte de l'autre planète.
 
-**D853 · 08/12/2026 · La cuve : l'eau qui éteint les feux** (codé ; Jonathan : « il faudra coder les cuves aussi »,
+**D853 · 08/12/2026 · La cuve : l'eau qui éteint les feux** (codé ; Preda : « il faudra coder les cuves aussi »,
 « fais la cuve maintenant » ; Gameplay D332 à D334, change D827) :
 - **Cuve** (`veh_cuve`, AstroCasse 800 TX) : un module de véhicule qui ne se pose que sur un **Stockeur (Cargo), un
   Ravitailleur ou un Logistique** (nouveau champ `sur` des équipements ; ailleurs, refus `module_incompatible`). Elle
@@ -718,10 +718,10 @@ mouvement, selon son % de chance ») :
   feu, sans cuve, cuves pleines ; largage au sol depuis le bord, en vol au-dessus seulement ; 2 km et pas tout le
   brasier ; une cuve = un largage ; le Superviseur sauvé quand le dernier feu est éteint), serveur, clippy, svelte-check.
 
-**D854 · 08/12/2026 · Durées des améliorations : la table de Jonathan ; le Chantier accélère** (codé ; Jonathan : « pour
+**D854 · 08/12/2026 · Durées des améliorations : la table de Preda ; le Chantier accélère** (codé ; Preda : « pour
 le up je propose ça » ; « le chantier 1 % de vitesse par niveau, chantier niveau 10 = 10 % » ; formule
 T_final = T_base / (1 + C × b)) :
-- Après chaque amélioration d'un bâtiment, l'attente avant la suivante suit la table de Jonathan (temps réel) : niveau 1
+- Après chaque amélioration d'un bâtiment, l'attente avant la suivante suit la table de Preda (temps réel) : niveau 1
   : 1 min 30 · 2 : 13 min 36 · 3 : 20 min 24 · 4 : 3 h 52 · 5 : 4 h 50 · 6 : 5 h 48 · 7 : 10 h 59 min 45 · 8 : 12 h 33 min
   59 · 9 : 14 h 08 min 14 · 10 : 15 h 42 min 29 · 11 : 1 j 10 h 39 · puis 3 h 09 de plus par niveau jusqu'au 31 (4 j 1 h 39).
   Remplace la courbe 1 min × 1,16^(n−1) de la BIBLE §5.4.1.
@@ -731,7 +731,7 @@ T_final = T_base / (1 + C × b)) :
   au 50) ; le multiplicateur de chaque bâtiment (colonne « Recharge » : 0,8 à 1,5) est gardé par-dessus la table.
 - Wiki à jour ; tests : la table, le Chantier niveau 10 (90 s → 82 s), la prise en main (1 min 30 au lieu de 1 min).
 
-**D855 · 08/12/2026 · Places de bâtiments ; Fonderie, Recycleur et bâtiments de ligue en kit** (codé ; Jonathan : « le
+**D855 · 08/12/2026 · Places de bâtiments ; Fonderie, Recycleur et bâtiments de ligue en kit** (codé ; Preda : « le
 nombre d'emplacements de Bâtiments-Colonie est limité par le niveau du bâtiment Commandement (12 places) ; la plupart
 des bâtiments sont préinstallés et comptent dans ce chiffre. Fonderie et Recycleur sont des bâtiments qu'on obtient à la
 Capitale : un item qu'on achète ou fait livrer, il arrive dans l'Entrepôt, et de l'Entrepôt, quand on clique sur l'item,
@@ -749,7 +749,7 @@ revoir le tuto ») :
   Avec 12 places, on installe trois des quatre kits avant le niveau 10 du Commandement.
 - **Désinstaller** : depuis la fiche de travaux du bâtiment, au niveau 0 et vide (stock, charge, modules) ; le kit
   revient à l'Entrepôt et la place se libère.
-- **La Tour de drones** ne prend pas de place et reste comme avant, en attendant que Jonathan lui trouve un rôle.
+- **La Tour de drones** ne prend pas de place et reste comme avant, en attendant que Preda lui trouve un rôle.
 - **Prise en main** : les étapes du Recycleur (44 à 46) sont retirées ; après le premier raffinage, le jeu libre
   commence. Le chapitre « Les déchets » quitte le guide. Le reste du tutoriel sera revu plus tard.
 - **Bases existantes** (version d'état 10) : un bâtiment en kit reste installé s'il était déjà ouvert (Fonderie,
@@ -761,14 +761,14 @@ revoir le tuto ») :
 - Wiki : places, colonne « Mise en place ». Tests : installer, plus de place, préinstallé, niveau 0, place du
   Commandement niveau 10, kit réservé aux Workers, migration ; parcours de prise en main.
 
-**D856 · 08/12/2026 · Améliorations : les niveaux 4 et 5 adoucis** (codé ; Jonathan : « oui, adoucis », après l'avis de
+**D856 · 08/12/2026 · Améliorations : les niveaux 4 et 5 adoucis** (codé ; Preda : « oui, adoucis », après l'avis de
 Code sur la table de D854) : le passage du niveau 3 au niveau 4 multipliait l'attente par 11 (20 min 24 → 3 h 52).
 L'attente après l'amélioration vers le niveau 4 passe à **1 h 30**, celle vers le niveau 5 à **3 h** ; le reste de la
 table ne change pas (5 h 48 au niveau 6). Chaque niveau suivant arrive 4 h 12 plus tôt. Wiki et test des repères à jour.
 
 **D857 · 09/12/2026 · La maquette V5 de la Métropole et de la Capitale dans le jeu** (codé ; brief
 `docs/BRIEF-V5-METROPOLE-CAPITALE.md`, D738 à D751, maquette `maquettes/audit-ui/v5-ville/`, 1366 × 768). Sur le site de
-test seulement ; **rien en production** sans le go de Jonathan sur le résultat.
+test seulement ; **rien en production** sans le go de Preda sur le résultat.
 - **Barre du haut** : date « Automne, J32 · 08:04 » (sans nom de planète) ; « Minerai » = tout l'Entrepôt en kg, lien vers
   l'Entrepôt ; l'icône **smartphone** remplace les Extensions (téléphone 300 × 600 : accueil, Playlist ; Journal ouvre le
   Canal radio ; Tiki Bar ; Bloc-note, Messages, Calculs, AG, Réglages « à venir »). La barre du bas mobile ne change pas.
@@ -814,7 +814,7 @@ test seulement ; **rien en production** sans le go de Jonathan sur le résultat.
   retirés, « embarque 1 véhicule », « à venir » sur la Capitale, « Il te manque N TX » au Comptoir, titres de la barre
   des enseignes (fermé, panier en cours), bandeau de Sellr à 3 décimales, cadeaux du Tiki Bar visibles sans voisin,
   smartphone sans mention « à venir » sous les icônes (elle reste en info-bulle).
-- **Pas changé, à trancher par Jonathan** (Q-K109) : le bonus de victoire de l'Effort de guerre (extraction +10 %,
+- **Pas changé, à trancher par Preda** (Q-K109) : le bonus de victoire de l'Effort de guerre (extraction +10 %,
   exotique +8 %, D800) est toujours appliqué et affiché après une victoire, alors que D749 dit que la saison rapporte
   des crédits d'ordres de manœuvre et des allocations à la Capitale (rien n'est défini) ; le rang (Chambre « Rang 25 »,
   accès à la Capitale) ; Repair « selon le niveau de ta base » (Q-D750-3) ; 9 cartes à la Capitale avec l'Office des
@@ -823,7 +823,7 @@ test seulement ; **rien en production** sans le go de Jonathan sur le résultat.
 - **Téléphone** (moins de 900 px) : les pages V5 ne gardent plus la place du visiophone ni la marge de la colonne des vues (l'en-tête de la Métropole était écrasé à 0 px) ; logo de l'enseigne à moitié taille et panier dessous ; les minerais de la commande du jour sur deux rangées ; tableaux de rachat, registre des décrets et classements qui défilent dans leur cadre.
 - Tests : moteur 421, serveur 74 + 27 parcours (commande remportée par le premier, refus du second ; Prime Support payée par le Trésor à l'interception d'un pillard en série), svelte-check 0/0.
 
-**D859 · 09/12/2026 · Réponses de Jonathan sur la V5** (codé).
+**D859 · 09/12/2026 · Réponses de Preda sur la V5** (codé).
 - **Effort de guerre** : le bonus de victoire (extraction +10 %, exotique +8 %, D800) est **retiré**, l'idée est gardée :
   `capitale.toml` met les deux à 0 ; le mécanisme reste. À 0, ni le registre des décrets ni la page Effort n'annoncent
   de bonus ; le journal dit seulement « Ta planète a gagné la semaine N ».
@@ -836,9 +836,9 @@ test seulement ; **rien en production** sans le go de Jonathan sur le résultat.
 - **Cartes de la Capitale** (laissé au Code) : quatre par rangée comme la maquette ; une carte seule sur la dernière
   rangée (l'Office des bâtiments, 9e) la prend en bandeau, image à gauche.
 - **Commande du jour** : jour réel (24 h), comme codé en D858.
-- **Sprites du Superviseur et du Fort** : pas encore conformes, Jonathan explore d'autres pistes.
+- **Sprites du Superviseur et du Fort** : pas encore conformes, Preda explore d'autres pistes.
 
-**D860 · 09/12/2026 · Idée de Jonathan : abonnements aux réseaux payés à la consommation** (à coder après les bastions).
+**D860 · 09/12/2026 · Idée de Preda : abonnements aux réseaux payés à la consommation** (à coder après les bastions).
 La Régie des réseaux (électricité, eau, gaz de ville, D697) ne vend plus un forfait à la semaine :
 - le colon paie la **création** de l'abonnement, son **renouvellement**, et sa **consommation quotidienne** ;
 - pour ne pas flouer la Capitale, il **paie d'avance le maximum** qu'il peut consommer en un jour ; le lendemain, le
@@ -872,7 +872,7 @@ Questions de détail : Q-K112.
   d'Alliance, les tourelles du bastion, le budget de la Capitale, le sabotage, le front sur 3 jours. Tous les chiffres
   sont PROVISOIRES (Q-K113).
 
-**D862 · 09/12/2026 · Jonathan corrige le front (après D861)** (codé le 09/12, voir plus bas).
+**D862 · 09/12/2026 · Preda corrige le front (après D861)** (codé le 09/12, voir plus bas).
 - **Équilibre** : une couvée est **légèrement plus forte** qu'un bastion seul ; c'est avec l'aide des joueurs qu'il la
   vaut, voire l'emporte.
 - Les bastions **consomment énormément** ; c'est la **Capitale** qui produit et fournit ces ressources.
@@ -889,7 +889,7 @@ Questions de détail : Q-K112.
 - **Vue Composant du bastion**, comme celle des véhicules : son stockage, son commandement, son générateur, etc.
 - **Anneau d'état** sur la carte : oui, mais en vue « P44 » (à préciser : Q-K114).
 
-Codé le 09/12 (Jonathan : « code tout ce que je t'ai dit, je te ferai des retours ensuite »). Choix PROVISOIRES (Q-K114),
+Codé le 09/12 (Preda : « code tout ce que je t'ai dit, je te ferai des retours ensuite »). Choix PROVISOIRES (Q-K114),
 chiffres dans `donnees/front.toml` :
 - **Force** : la couvée ôte 2,5 % d'état par heure au bastion (× sa santé : une couvée blessée par les flottes presse
   moins) ; ravitaillé au-dessus de 25 %, il en regagne 2 en posant ses plaques. Seul, il perd 0,5 %/h. Rempli par les
@@ -917,12 +917,12 @@ chiffres dans `donnees/front.toml` :
   renforts.
 - **Vue Composant** : la page du bastion montre ses composants (Stockage, Commandement, Générateur, Batterie de tourelles,
   Murs) ; leur état suit son dépôt, la chaîne et ses murs.
-- **Anneau** : Jonathan précise le 09/12 que « P44 » veut dire le zoom K42. Comme sur la planche 1 de la maquette : autour de
+- **Anneau** : Preda précise le 09/12 que « P44 » veut dire le zoom K42. Comme sur la planche 1 de la maquette : autour de
   chaque couvée tenue par un bastion actif, un cercle en pointillés qui passe par le bastion, de la couleur de son état
   (vert, orange, rouge, violet infecté, gris nettoyé), au trait plus haché quand il flanche ; visible seulement en K42,
   avec la couche Front.
 
-**D863 · 09/12/2026 · Les réseaux payés à la consommation (D860)** (codé ; Jonathan : « passe aux réseaux à la consommation »).
+**D863 · 09/12/2026 · Les réseaux payés à la consommation (D860)** (codé ; Preda : « passe aux réseaux à la consommation »).
 La Régie des réseaux ne vend plus un forfait à la semaine. Choix PROVISOIRES (Q-K112), chiffres dans
 `donnees/capitale.toml` (`[regles_reseaux]`, `[[reseau]]`) :
 - **Création** : un jour de consommation maximale, hors taxe. **Renouvellement** d'une semaine : la moitié de la création,
@@ -937,9 +937,9 @@ La Régie des réseaux ne vend plus un forfait à la semaine. Choix PROVISOIRES 
 - La facture paraît dans le Canal Radio ; la page de la Régie montre le tarif, l'avance d'une journée, la consommation
   depuis la dernière facture, le trop-perçu attendu et l'heure de la prochaine facture.
 - Les abonnements déjà payés au forfait courent jusqu'à leur fin sans facture de consommation.
-- **Pas de résiliation** avant la fin de la semaine (Jonathan, 09/12 : « Non, pas besoin ») : on laisse l'abonnement finir.
+- **Pas de résiliation** avant la fin de la semaine (Preda, 09/12 : « Non, pas besoin ») : on laisse l'abonnement finir.
 
-**D864 · 09/12/2026 · Les usines de la Capitale et l'acheminement de Superviseur en Superviseur** (codé ; Jonathan, 09/12 :
+**D864 · 09/12/2026 · Les usines de la Capitale et l'acheminement de Superviseur en Superviseur** (codé ; Preda, 09/12 :
 « il faut que l'électricité, l'eau, le gaz soient produits par un bâtiment de la Capitale […] elle envoie son stock par
 l'intermédiaire des Superviseurs »). Choix PROVISOIRES (Q-K115), chiffres dans `donnees/capitale.toml` (`[[usine]]`) et
 `donnees/front.toml` (`[logistique]`) :
@@ -970,13 +970,13 @@ l'intermédiaire des Superviseurs »). Choix PROVISOIRES (Q-K115), chiffres dans
 - Le serveur garde l'acheminement de chaque planète (table `logistique`, migration 0032) et le fait avancer au
   passage de chaque colon ; un retard de plus de 7 jours n'est pas rattrapé.
 - **Métropole** : sous le titre, un menu rapide vers les deux autres Métropoles, avec leur distance en km depuis la base.
-- **Page du bastion** (Jonathan, 09/12 : « le bastion doit avoir la même présentation qu'une page composant véhicule ») :
+- **Page du bastion** (Preda, 09/12 : « le bastion doit avoir la même présentation qu'une page composant véhicule ») :
   elle reprend la vue Composant d'un véhicule : jetons de retour (Vue Planète, n° du bastion, son état), la fiche en
   trois colonnes (photo ; nom, rôle et chiffres ; dépôt et état en jauges), puis les composants en lignes comme des
   équipements (image, nom et état, ce qu'ils font et prennent, le Stockage avec ses cases), et dessous l'effet sur le
   front, les colons et les lots en route.
 
-**D865 · 09/12/2026 · Revue de la prise en main, partie jouée en entier** (codé ; Jonathan, 09/12 : « revois le tuto en
+**D865 · 09/12/2026 · Revue de la prise en main, partie jouée en entier** (codé ; Preda, 09/12 : « revois le tuto en
 profondeur » ; déjà en D855 : « il va falloir profondément revoir le tuto »). Partie complète d'un compte neuf, en
 local, de l'étape 0 à la fin ; ce qui clochait est corrigé côté client (le moteur ne change pas) :
 - **Fin de la prise en main** : depuis D855, le premier lot de la Raffinerie mène tout droit au jeu libre ; les répliques
@@ -1003,7 +1003,7 @@ local, de l'étape 0 à la fin ; ce qui clochait est corrigé côté client (le 
   REVENDRE) ; la liste des Métropoles affiche le délai de livraison de la prise en main tant qu'elle dure.
 - **Ouvert** : Q-K116 (la barre du haut « Minerai » compte tout l'Entrepôt, robots et munitions compris, D750).
 
-**D866 · 09/12/2026 · Plusieurs Essaims par planète, la colonisation comme seule mauvaise fin** (codé ; Jonathan, 08/12,
+**D866 · 09/12/2026 · Plusieurs Essaims par planète, la colonisation comme seule mauvaise fin** (codé ; Preda, 08/12,
 D847 : « je valide pour plusieurs essaims par planète, et colonisation seule bad end dans laquelle le joueur ne peut plus
 jouer et a perdu »). Le serveur tient tout pour la planète entière, comme les bastions ; le calcul est dans
 `moteur::essaims`, les chiffres dans le bloc `[essaims]` de `donnees/front.toml` (PROVISOIRES, Q-K117).
@@ -1050,7 +1050,7 @@ jouer et a perdu »). Le serveur tient tout pour la planète entière, comme les
 - **Le rapport** : `simulation.html` (page autonome aux couleurs du jeu : constats, 12 courbes, tableaux de fin, jalons, niveaux des bâtiments, freins) et `simulation.json`. Les constats sont tirés de la simulation (écart entre joueurs, paliers, premier frein, vagues perdues, TX sans emploi) et des chiffres des données (scories laissées par la Raffinerie face à l'inspection, source de chaque matériau des niveaux).
 - **Options** : `--jours`, `--planete`, `--profils`, `--sortie` ; `--regle fichier.chemin=valeur` (répétable) change un chiffre des données pour un essai sans toucher aux fichiers (ex. `--regle capitale.inspection.taux_raffine=0.7`) ; `--vagues` joue un banc des défenses (tourelles × génération × niveau de ruche) ; `SIM_TRACE="<joueur>"` écrit chaque action et son résultat.
 - **Hors simulation** : tout ce que tient le serveur entre les joueurs (raids, commande du jour, événements publics, Comptoir, Parlement, chantiers, front, sabotages, santé partagée des ruches), les ligues (Commandement 25), la Façonneuse, le Fusionneur, le Recycleur, les vaisseaux.
-- **Premier passage (règles du 10/12)**, niveau de base au jour 90 : Week-end 56, Acharné 51, Régulier 46, Régulier confort 46, Du soir 26, Occasionnel 5, Régulier sans Buggy 2. Constats, à trancher par Jonathan (Q-K118 à Q-K121) :
+- **Premier passage (règles du 10/12)**, niveau de base au jour 90 : Week-end 56, Acharné 51, Régulier 46, Régulier confort 46, Du soir 26, Occasionnel 5, Régulier sans Buggy 2. Constats, à trancher par Preda (Q-K118 à Q-K121) :
   1. **Mur du fil au niveau 10** : le fil n'a qu'une source hors ligue, les trésors des tempêtes. Le Commandement ne passe pas 10, donc le CPU plafonne (19) ; les trois joueurs les plus assidus sont au palier dès les jours 22 à 28 et finissent avec 115 000 à 187 000 TX qu'ils ne peuvent plus dépenser.
   2. **Inspection plus exigeante que la Raffinerie** : 1 kg de minerai raffiné vendu laisse en moyenne 0,87 kg de scories, le contrôleur en attend 1,0 (au moins 0,9 avec la tolérance). Un joueur honnête est à l'amende (495 TX au jour 3 pour 570 kg manquants) ; sans le butin des épaves, l'amende suivie d'une vague qui corrompt la Foreuse le laisse sans TX pour purger : il ne se relève jamais (« Régulier sans Buggy », « Occasionnel »). Avec `--regle capitale.inspection.taux_raffine=0.7`, le Régulier sans Buggy finit au niveau 32 au lieu de 2 ; l'Occasionnel, lui, reste au niveau 4.
   3. **Vagues de l'Essaim** : 203 perdues sur 203. Banc `--vagues` : la génération des tourelles ne change presque rien (6 × Gen V ≈ 6 × Gen I), seul leur nombre compte ; dès la ruche niveau 3 (6 jours après sa naissance), aucune défense ne tient (0/40). Chaque vague coûte un bâtiment corrompu et jusqu'à 15 % de dégâts, tous les 3 jours.
@@ -1058,39 +1058,39 @@ jouer et a perdu »). Le serveur tient tout pour la planète entière, comme les
 - Code : `crates/simulateur/src/{main, profils, joueur, mesure, rapport, regles, vagues}.rs`, `rapport.html` ; dans le moteur, `actions::prise_en_main_jouee` et son test. Lancer : `docker exec fondation-dev sh -c "cd /code && cargo run -q --release -p simulateur -- --sortie /code/target/simulation"`, puis ouvrir `code/target/simulation/simulation.html`.
 - **Ouvert** : Q-K118 à Q-K121.
 
-**D872 · 10/12/2026 · Langue prédacienne : charte d'écriture de l'univers (v2)** — Demande de Jonathan (10/12 : une identité linguistique proche de Warhammer, avec une Impératrice, Préda, mettant en avant le français et les mots en -trice ; « il faut que tu prennes en main cette mission »). Charte : `docs/LANGUE-PREDACIENNE.md`. Tranché par Jonathan sur la v1 :
+**D872 · 10/12/2026 · Langue prédacienne : charte d'écriture de l'univers (v2)** — Demande de Preda (10/12 : une identité linguistique proche de Warhammer, avec une Impératrice, Préda, mettant en avant le français et les mots en -trice ; « il faut que tu prennes en main cette mission »). Charte : `docs/LANGUE-PREDACIENNE.md`. Tranché par Preda sur la v1 :
 - le **-trice** sert à faire parler **l'Ordre des Bénédictrices** (prêtresses des machines), à la manière du Mechanicus de Warhammer — la manière seulement, aucun de ses mots : machines au féminin (« la Buggy »), vrai nom en -trice (Foreuse = l'Excavatrice), rites d'entretien, chiffres récités, chant en code (« le Chappe »), « Qu'elle tourne » ;
 - **pas de « Ave Imperatrix »** (trop cliché), aucun latin : salut proposé « Elle veille. » / « Nous tenons. » (Q-LANG2) ;
 - **aucun renommage de ce que le joueur manipule** (ligues Raider/Trader/Worker/Support, bâtiments, vaisseaux, drapeaux, TX) : l'univers passe par les descriptions et les dialogues.
 Rien n'est changé dans le jeu ; questions ouvertes Q-LANG1 à Q-LANG8 (`docs/QUESTIONS.md`).
 
-**D873 · 10/12/2026 · La voix de l'Ordre des Bénédictrices entre dans le jeu** — Demande de Jonathan (10/12 : « oui, commence », après la charte D872). Première application de `docs/LANGUE-PREDACIENNE.md` §2, sans aucun nom d'interface changé :
+**D873 · 10/12/2026 · La voix de l'Ordre des Bénédictrices entre dans le jeu** — Demande de Preda (10/12 : « oui, commence », après la charte D872). Première application de `docs/LANGUE-PREDACIENNE.md` §2, sans aucun nom d'interface changé :
 - **Pages bâtiment** : sous le rôle, une ligne dorée en italique, signée « Ordre des Bénédictrices », où la prêtresse appelle la machine par son vrai nom (Commandement = la Calculatrice, Centrale = la Génératrice, Tour de drones = la Colombière, Entrepôt = la Peseuse, Quai = la Transbordeuse, Spatioport = la Grande Nef, Foreuse = l'Excavatrice, Raffinerie = la Séparatrice, Fonderie = la Fondeuse, Façonneuse, Chantier = la Bâtisseuse, Fusionneur = l'Unificatrice, Recycleur = la Rédemptrice, Périmètre = la Gardienne). Même ligne pendant la prise en main (même page).
 - **Journal** : une réplique de l'Ordre quand une flotte tombe à 0 % (trois messages) et quand l'Essaim prend des bâtiments.
 - **Wiki** : la réplique sous le rôle de chaque bâtiment, et un paragraphe « Voix de l'Ordre ».
 - Code : `fr.json` (`jeu.batiments.*.ordre`, `page_batiment.ordre_signature`, quatre messages de `journal`), `Batiment.svelte`, `Wiki.svelte`. Pur décor, aucune règle touchée. Vérifié : `npm run verifier`, `npm run build`, page du Commandement en local.
 - Pas encore : un personnage de l'Ordre au visiophone (Sœur-Ouvrière Maëva), les corrections « Imperium » (attendent Q-LANG5).
 
-**D874 · 10/12/2026 · Langue prédacienne : réponses de Jonathan (Q-LANG1 à Q-LANG8)** — Questions posées le 10/12, réponses de Jonathan :
+**D874 · 10/12/2026 · Langue prédacienne : réponses de Preda (Q-LANG1 à Q-LANG8)** — Questions posées le 10/12, réponses de Preda :
 - **Preda** sans accent (Prédacien garde le sien) ; **salut « Gloire à l'Impératrice »** à la place de « Ave Imperatrix » ; **cri de guerre « Pour l'Impératrice ! »** ; la Capitale de Teide s'appelle **Fort-Couronne** ; **« Imperium » reste** (retiré de la liste des mots interdits) ; **pas de saintes** pour les régions des Superviseurs ; **bestiaire de l'Essaim** en légendes françaises validé (Vouivre, Gargouille, Tarasque, la Bête, le Drac) ; tics de l'Ordre : **tous sauf « la Buggy »**.
 - Appliqué dans le jeu (`fr.json`) : surtitre de la Capitale « Fort-Couronne · Capitale impériale · siège du gouvernement », légende de la carte « Fort-Couronne, la base de l'Imperium sur Teide », réplique de fin perdue « Les Purificateurs arrivent pour purifier la planète par le feu : l'Empire ne peut plus la tenir » (les Purificateurs n'obéissent pas à l'Impératrice).
 - Appliqué dans la maquette des pubs (copie locale `maquettes/pubs/` : Spot, Main, Radio, `embleme_imperial.svg`) : « Ave Imperatrix » → « Gloire à l'Impératrice ». **Pas encore** : `embleme_imperial.png` à refaire depuis le SVG, canevas publié des pubs (conversation Interface) à republier.
 - BIBLE §14 : « Ver de Nydus » → **Vouivre**, « Mortier Mucus » → **Gargouille** ; §12.1 : Fort-Couronne. Charte `docs/LANGUE-PREDACIENNE.md` passée en v3 (validée).
 - Vérifié : `npm run verifier`. Non vu à l'écran : la page Capitale (le compte d'essai local est au début de la prise en main).
 
-**D875 · 10/12/2026 · L'IA devient l'Aide de camp ; la Capitale offre ses réseaux pendant la prise en main ; enseignes en « Accès restreint »** — Demande de Jonathan (10/12 : « l'IA ne doit pas être un opérateur finalement mais un module ajouté au Commandement, appelé Aide de camp ; le tuto doit brancher la Centrale sur l'énergie/eau de la Capitale, qui lui est offert pendant un petit temps, le temps qu'il se développe ou finisse le tuto ; les autres compagnies de la Métropole doivent être marquées accès restreint et inaccessibles pour ne pas perdre le joueur durant le tuto »).
+**D875 · 10/12/2026 · L'IA devient l'Aide de camp ; la Capitale offre ses réseaux pendant la prise en main ; enseignes en « Accès restreint »** — Demande de Preda (10/12 : « l'IA ne doit pas être un opérateur finalement mais un module ajouté au Commandement, appelé Aide de camp ; le tuto doit brancher la Centrale sur l'énergie/eau de la Capitale, qui lui est offert pendant un petit temps, le temps qu'il se développe ou finisse le tuto ; les autres compagnies de la Métropole doivent être marquées accès restreint et inaccessibles pour ne pas perdre le joueur durant le tuto »).
 - **Aide de camp** : l'IA n'occupe plus de place d'opérateur (elle n'en prenait déjà pas dans le moteur) ; c'est un module du Commandement, montré à part au-dessus des opérateurs (carte « Module du Commandement · Aide de camp », `Operateur.svelte`), dans le tuto comme en jeu libre. Ses `ia_cpu` = 9 CPU ne changent pas. Les compteurs d'opérateurs ne comptent plus l'IA. Textes : rôle du Commandement, aide du CPU, dossier (« L'IA devient l'Aide de camp »), réplique E3M1, voix du visiophone (« Ton IA · Aide de camp »). Le nom du champ `ia_cpu` reste.
 - **Réseaux offerts** : à l'étape de la Centrale, le joueur ne rallume plus la chaudière au charbon, il **branche la Centrale sur la Capitale** (bouton « Brancher », répliques E2M2-E2M3) : électricité (20 MW) et eau (20 m³/h par ligne) offertes, sans abonnement, sans facture et sans délestage, jusqu'à la fin de la prise en main, puis encore `offerts_apres_s` = 2 jours réels (PROVISOIRE, Q-K122 ; réplique E42M0 à la fin). Le gaz n'est pas offert. La chaudière d'origine tourne toujours à côté. Moteur : `reseaux::offert` / `alimente`, `EtatBase::reseau_offert_jusqu_a` posé au passage au jeu libre (ou en passant la prise en main), `[regles_reseaux] offerts` dans `capitale.toml` ; le temps s'arrête à la fin du cadeau ; le Blackout épargne la base tant qu'elle est servie.
 - **Accès restreint** : pendant la prise en main, l'annuaire de la Métropole montre **toutes** les enseignes ; celles que le tuto n'utilise pas portent la pastille « Accès restreint » (cadenas) et ne s'ouvrent pas, avec une ligne en tête : elles ouvriront à la fin de la prise en main. La barre des enseignes le dit au survol. Nouvelle réplique E5M0 à la première visite. Le moteur refusait déjà leurs actions (`permise`).
 - Vérifié : `cargo test` (test `la_capitale_offre_ses_reseaux_pendant_la_prise_en_main`), `npm run verifier`, `npm run build`, essai local.
 
-**D876 · 10/12/2026 · Programme d'aide aux nouveaux colons, « Aide de camp » partout, robot figé pendant E11M1** — Réponses de Jonathan (10/12) à D875 / Q-K122 : « selon un certain grade, on prévient que désormais il sort du programme d'aide aux nouveaux de la Capitale et qu'il faudra désormais payer sa consommation ou se débrouiller seul ; le niveau de grade peut être voté au Parlement à chaque début de saison » ; « faudra renommer ton IA en Aide de camp » ; questions tranchées (paliers de points, sortie définitive, 24 h de préavis, « Aide de camp » sans s).
+**D876 · 10/12/2026 · Programme d'aide aux nouveaux colons, « Aide de camp » partout, robot figé pendant E11M1** — Réponses de Preda (10/12) à D875 / Q-K122 : « selon un certain grade, on prévient que désormais il sort du programme d'aide aux nouveaux de la Capitale et qu'il faudra désormais payer sa consommation ou se débrouiller seul ; le niveau de grade peut être voté au Parlement à chaque début de saison » ; « faudra renommer ton IA en Aide de camp » ; questions tranchées (paliers de points, sortie définitive, 24 h de préavis, « Aide de camp » sans s).
 - **Programme d'aide** : l'électricité et l'eau offertes (D875) ne s'arrêtent plus 2 jours après la prise en main, mais quand le colon atteint le **palier voté au Parlement** : nouvelle loi `aide_nouveaux` (`parlement.toml`), options 500 / 1 000 / **1 500 (grade Major, par défaut)** / 3 000 points de classement, en attendant les vrais grades (Q-K71). Une session par semaine = une saison : le palier se vote à chaque saison. Le colon qui l'atteint (jeu libre) reçoit un message au Canal radio (`FinAideNouveaux`) : il sort du programme, le cadeau dure encore `preavis_aide_s` = 24 h réelles, puis il paie sa consommation (abonnement) ou se débrouille avec sa Centrale. **Sortie définitive**, même si le Parlement relève ensuite le palier. Moteur : `EtatBase::sortie_aide` (absent = dans le programme ; une base créée hors scénario n'y est pas), `reseaux::verifier_aide` à chaque avance du temps. Réplique E42M0 et note de la Centrale réécrites ; Wiki.
 - **« Aide de camp »** : l'IA s'appelle ainsi partout, visiophone compris (« Aide de camp · ton assistante de bord »), dossier, Hexatag, note du Commandement, outil d'essai. Seuls des commentaires du code disent encore « IA » ; Angie (l'IA de Teide) et l'IA de bord des véhicules ne changent pas.
 - **Tuto, étape « poser les robots » (E11M1)** : le robot d'entretien se montrait cliquable dès l'explication et ouvrait sa fenêtre d'action, ce qui déboussolait le joueur. Il reste encadré mais ne s'ouvre qu'à la consigne E11M3 (`examinable`, `visio.svelte.ts`).
 - Q-K122 répondue. Vérifié : `cargo test` (`le_programme_d_aide_aux_nouveaux`), `npm run verifier`, `npm run build`.
 
-**D877 · 10/12/2026 · Prise en main rejouée en nouveau joueur : onglets nommés, courant expliqué, jauge du programme d'aide** — Demande de Jonathan (10/12) : « tu as champ libre pour bonifier le jeu […] améliore le tuto et la prise en main ». Prise en main rejouée avec un compte neuf en 1366 × 768, jusqu'à la Salle des machines (E18M3) ; ce qui gênait a été corrigé, rien de nouveau n'a été inventé dans le scénario.
+**D877 · 10/12/2026 · Prise en main rejouée en nouveau joueur : onglets nommés, courant expliqué, jauge du programme d'aide** — Demande de Preda (10/12) : « tu as champ libre pour bonifier le jeu […] améliore le tuto et la prise en main ». Prise en main rejouée avec un compte neuf en 1366 × 768, jusqu'à la Salle des machines (E18M3) ; ce qui gênait a été corrigé, rien de nouveau n'a été inventé dans le scénario.
 - **Onglets des bâtiments nommés** : sous 1300 px de large, la barre du haut ne montrait que des symboles (D621), alors que l'Aide de camp dit « ouvre le Chantier », « ouvre le Centre d'exploitation minière ». Tant que la base compte **10 bâtiments ou moins**, chaque case écrit son nom (coupé par « … » s'il manque de place, nom entier en info-bulle) ; les symboles seuls reviennent au-delà de 10 bâtiments, ou sous 700 px de large (`Composant.svelte`, classe `peu`).
 - **D'où vient le courant** : la Centrale affichait « 40 MW disponibles » pour 20 MW produits. Quand la Capitale offre son électricité, la ligne dit « 60 MW disponibles : 40 MW de la Centrale, 20 MW offerts par la Capitale ».
 - **Jauge du programme d'aide (D876)** : à la Centrale, pendant la prise en main comme en jeu libre, un encadré explique le programme et montre les points du colon face au palier voté (« 20 / 1 500 points ») ; pendant le préavis, le temps qui reste avant la coupure. Le moteur envoie désormais les points de classement dans la vue (`VueBase::points`). Il remplace la simple note de la Centrale.
@@ -1101,7 +1101,7 @@ Rien n'est changé dans le jeu ; questions ouvertes Q-LANG1 à Q-LANG8 (`docs/QU
 - Vérifié : `cargo test` (460 moteur, 78 + 31 serveur), clippy, `npm run verifier`, `npm run build`, essai local (compte neuf).
 
 
-**D878 · 10/12/2026 · Major dès la fin de la prise en main ; prise en main rejouée jusqu'au bout (repères de la carte, dossier)** — Réponse de Jonathan (10/12) à Q-K123 : « oui dès la fin, on améliorera par la suite, continue ». Suite de D877 : prise en main rejouée avec le compte neuf, des chapitres 6 à 9 (Preum's, carte, Spatioport, Buggy, caisses, horde, LePlein, Périmètre, Raffinerie) jusqu'à l'étape « libre ».
+**D878 · 10/12/2026 · Major dès la fin de la prise en main ; prise en main rejouée jusqu'au bout (repères de la carte, dossier)** — Réponse de Preda (10/12) à Q-K123 : « oui dès la fin, on améliorera par la suite, continue ». Suite de D877 : prise en main rejouée avec le compte neuf, des chapitres 6 à 9 (Preum's, carte, Spatioport, Buggy, caisses, horde, LePlein, Périmètre, Raffinerie) jusqu'à l'étape « libre ».
 - **Grade Major** : il s'obtient dès l'étape « libre » (fin de la prise en main), plus besoin du bouton « Passer », toujours avec `points_major` = 1 500 points de classement (`vue::grade`, test `le_grade_major_demande_l_histoire_et_la_base`). Le serveur comptait déjà l'étape « libre » comme finie pour le tchat, le Parlement et la protection contre les raids. Wiki (Rang) mis à jour.
 - **Bug corrigé, carte** : la flotte F1 est dessinée en vol (sprite 2,2 fois plus large qu'un repère de flotte) ; arrêtée sur un lieu (caisses perdues, Port-Sélène), elle recouvrait le bas du repère, qui ne se cliquait plus alors que l'Aide de camp dit « clique sur le lieu ». Le lieu s'écarte maintenant de la largeur réelle du sprite (`Planete.svelte`, `reperes`) ; vérifié à Port-Sélène, le repère se clique en entier.
 - **Dossier, Parcours** : il s'arrêtait au Spatioport et annonçait toujours « le prochain chapitre arrive ». Il suit maintenant l'histoire : Première flotte, Caisses livrées à Port-Sélène, Périmètre rallumé, Une base qui tourne seule ; à l'étape « libre », la dernière ligne reprend la consigne du visiophone (raffiner, vendre, missions, carte). Ces jalons ne s'affichent pas une fois l'étape « fini » atteinte, puisque « Passer » y mène aussi sans les avoir joués.
@@ -1109,7 +1109,7 @@ Rien n'est changé dans le jeu ; questions ouvertes Q-LANG1 à Q-LANG8 (`docs/QU
 - Relevé, non corrigé (petit) : « Flottes possibles » du Spatioport et « Lignes de raffinage » en partie sous le visiophone en 1366 ; codes E23M1D/E23M1E dans le désordre ; « Bientôt : atelier, quai mobile » sur la page du véhicule ; le visiophone rejoue le début du chapitre après une reconnexion. Juste après la prise en main, la Raffinerie est vide (le tuto a raffiné tout le minerai brut) et le frein dit « remplis-le depuis la barre rapide » alors qu'elle est vide le temps que la mine en produise.
 - Q-K123 répondue. Vérifié : `cargo test` (460 moteur), clippy, `npm run verifier`, `npm run build`, essai local (compte neuf jusqu'à l'étape « libre »).
 
-**D879 · 10/12/2026 · Symbole des bâtiments dans les répliques, réparation lente de la base, petits défauts de la prise en main** — Demandes de Jonathan (10/12) : « "ouvre le Chantier" : tu n'as qu'à rajouter le symbole comme marque de repère » ; « il faut que la colonie se répare toute seule mais très lentement, c'est pour ça que mettre des robots à la réparation augmente drastiquement les réparations, ou faire venir Repair » ; « corrige les problèmes repérés » (ceux relevés en D878).
+**D879 · 10/12/2026 · Symbole des bâtiments dans les répliques, réparation lente de la base, petits défauts de la prise en main** — Demandes de Preda (10/12) : « "ouvre le Chantier" : tu n'as qu'à rajouter le symbole comme marque de repère » ; « il faut que la colonie se répare toute seule mais très lentement, c'est pour ça que mettre des robots à la réparation augmente drastiquement les réparations, ou faire venir Repair » ; « corrige les problèmes repérés » (ceux relevés en D878).
 - **Symbole des bâtiments** : dans le visiophone, quand une réplique ou la consigne « À faire » nomme un bâtiment (« ouvre le Chantier », « la Raffinerie »), son symbole est posé devant le nom, le même que dans la barre des bâtiments (`morceauxAvecBatiments`, `batiments.ts` ; `Visio.svelte`). Les noms sont ceux du jeu (`fr.json`, `batiments.*.nom`).
 - **Réparation lente** : une fois la prise en main finie (étape « libre » et après), la base se répare toute seule de `reparation_seule_pct_h` = **0,1 point de dégâts par heure** (PROVISOIRE, Q-K124), sans robot ni Repair ; chaque robot de maintenance en ajoute 2 par heure (20 fois plus), Repair répare tout d'un coup. Elle ne touche que les dégâts généraux (pas la purge des bâtiments pris par l'Essaim). Pas pendant la prise en main, dont les répliques comptent les dégâts (99 %, puis 25 % après Repair). Moteur : `production.toml` [commandement], `temps::reparation_seule` (test `la_base_se_repare_toute_seule_tres_lentement`). Le panneau de l'équipe de maintenance (Chantier) dit combien de temps prendrait la réparation lente et que robots ou Repair vont bien plus vite. Wiki (Repair).
 - **Petits défauts de D878 corrigés** :
@@ -1120,7 +1120,7 @@ Rien n'est changé dans le jeu ; questions ouvertes Q-LANG1 à Q-LANG8 (`docs/QU
   - pages bâtiments : 14 px d'air entre le visiophone et ce qui le longe (« Flottes possibles » du Spatioport touchait son ombre). « Lignes de raffinage » ne passait pas dessous (13 px d'écart mesurés) : il paraissait caché sur l'image chargée.
 - Vérifié : `cargo test` (461 moteur, 78 + 31 serveur), clippy, `npm run verifier`, `npm run build`, essai local en 1366 × 768.
 
-**D880 · 10/12/2026 · La base se répare seule en 5 h ; robots de maintenance plus rapides ; « ton assistante de bord » retiré** — Réponse de Jonathan (10/12) à D879 / Q-K124 : « non c'est trop lent, il faut qu'en 5 h la base soit complètement réparée seule » ; « tu peux enlever "ton assistante de bord" ».
+**D880 · 10/12/2026 · La base se répare seule en 5 h ; robots de maintenance plus rapides ; « ton assistante de bord » retiré** — Réponse de Preda (10/12) à D879 / Q-K124 : « non c'est trop lent, il faut qu'en 5 h la base soit complètement réparée seule » ; « tu peux enlever "ton assistante de bord" ».
 - **Réparation seule** : `reparation_seule_pct_h` = **20 points de dégâts par heure** (au lieu de 0,1) : une base à 100 % de dégâts est réparée en 5 h, sans robot ni Repair. Toujours seulement après la prise en main (étape « libre »).
 - **Robots de maintenance** : pour rester « drastiquement » plus rapides (D879), chaque robot répare **20 points par heure** (au lieu de 2) : un robot double la vitesse, trois la quadruplent (100 % en 1 h 15). Repair répare toujours tout d'un coup. PROVISOIRE.
 - **Purge inchangée** : la purge d'un bâtiment pris par l'Essaim (D696) garde l'ancienne vitesse, nouveau réglage `purge_pct_h` = 2 points par heure et par robot ; seuls les robots purgent. L'équilibre face à l'Essaim ne bouge pas.
@@ -1129,7 +1129,7 @@ Rien n'est changé dans le jeu ; questions ouvertes Q-LANG1 à Q-LANG8 (`docs/QU
 - **Visiophone** : sous « Aide de camp », la mention « ton assistante de bord » est retirée (les autres voix gardent leur rôle).
 - Q-K124 répondue. Vérifié : `cargo test` (461 moteur, dont `la_base_se_repare_toute_seule_en_cinq_heures` ; 78 + 31 serveur), clippy, `npm run verifier`, `npm run build`.
 
-**D881 · 10/12/2026 · Commandement sans stockage, sources de la Centrale, « Excavation », citations de l'Ordre retirées, bataille au dépôt des robots** — Demandes de Jonathan (10/12) : « le Commandement n'a pas de stockage, il a un emplacement pour les opérateurs et un emplacement pour les modules » ; « dans la Centrale, il faut pouvoir régler les pompes sur la ressource Capitale (si on paye l'abonnement) ou sur forage ; pareil pour la chaudière : soit sur Capitale (si abonnement gaz), soit sur Entrepôt » ; « tu peux enlever les « La Peseuse sait tout ce que vous possédez… » — Ordre des Bénédictrices » ; « quand je mets des robots dans le Centre d'exploitation minière, ça me déclenche une bataille » ; « renomme Centre d'exploitation minière en Excavation » ; « les opérateurs et les modules doivent être séparés dans le Commandement ».
+**D881 · 10/12/2026 · Commandement sans stockage, sources de la Centrale, « Excavation », citations de l'Ordre retirées, bataille au dépôt des robots** — Demandes de Preda (10/12) : « le Commandement n'a pas de stockage, il a un emplacement pour les opérateurs et un emplacement pour les modules » ; « dans la Centrale, il faut pouvoir régler les pompes sur la ressource Capitale (si on paye l'abonnement) ou sur forage ; pareil pour la chaudière : soit sur Capitale (si abonnement gaz), soit sur Entrepôt » ; « tu peux enlever les « La Peseuse sait tout ce que vous possédez… » — Ordre des Bénédictrices » ; « quand je mets des robots dans le Centre d'exploitation minière, ça me déclenche une bataille » ; « renomme Centre d'exploitation minière en Excavation » ; « les opérateurs et les modules doivent être séparés dans le Commandement ».
 - **Commandement** : plus de stockage (`stockage_kg` = 0, `batiments.toml` ; il ne gardait rien, les opérateurs et l'Aide de camp occupent leurs places sans compter dans les kg, D548). Sa page montre deux emplacements séparés : **Modules** (l'Aide de camp, 1 / 1) et **Opérateurs** (humains, androïdes → CPU de la base) (`Operateurs.svelte`), aussi pendant la prise en main (`Debut.svelte`).
 - **Sources de la Centrale** : deux réglages dans la page Centrale (`Sources.svelte`), actions `choisir_eau` et `choisir_chaudieres`, champs `EtatCentrale::eau` / `chaudieres` :
   - **Pompes** : *Capitale* (le réseau d'eau, avec l'abonnement ou pendant le programme d'aide) : chaque ligne prend l'eau du réseau seule (`m3h_par_ligne`), les pompes ne forent pas et ne consomment rien ; *Forage* : les pompes forent, le réseau n'est ni tiré ni facturé. Avant, l'eau du réseau s'ajoutait à celle des pompes.
@@ -1141,28 +1141,28 @@ Rien n'est changé dans le jeu ; questions ouvertes Q-LANG1 à Q-LANG8 (`docs/QU
 - Détails : la colonne Opérateurs ne compte plus que le CPU des opérateurs (celui de l'Aide de camp est dans Modules) ; une pompe qui ne consomme rien s'affiche « 0 MW » et non « −0 MW ».
 - Vérifié : `cargo test` (464 moteur, 78 + 31 serveur), clippy, `npm run verifier`, `npm run build`, essai local.
 
-**D882 · 10/12/2026 · Salle des machines : une colonne par étage, ses « Réglages », ses emplacements numérotés ; sources par ligne** — Demande de Jonathan (10/12), capture de la Centrale à l'appui : « la ligne des centrales est mal faite ; tu devrais avoir dans la ligne 1 une colonne Pompes et en dessous le 1er emplacement pour y mettre une pompe, tout en pouvant régler les paramètres de toutes les pompes de la ligne ».
+**D882 · 10/12/2026 · Salle des machines : une colonne par étage, ses « Réglages », ses emplacements numérotés ; sources par ligne** — Demande de Preda (10/12), capture de la Centrale à l'appui : « la ligne des centrales est mal faite ; tu devrais avoir dans la ligne 1 une colonne Pompes et en dessous le 1er emplacement pour y mettre une pompe, tout en pouvant régler les paramètres de toutes les pompes de la ligne ».
 - Chaque étage d'une ligne (Pompes, Chaudières, Turbines) est une colonne : en tête son nom, le nombre de pièces, sa capacité, sa barre et un bouton **Réglages** qui vaut pour toutes les pièces de l'étage de cette ligne ; dessous ses emplacements, chacun avec son numéro (« Emplacement 1 », « Emplacement 2 »…), puis l'emplacement fermé et son niveau (`Salle.svelte`).
 - Les **Réglages** s'ouvrent dans le visiophone (sélection `etage`, `ReglagesEtage.svelte`) : pièces posées / emplacements, capacité ; **Pompes** : eau de la Capitale ou forage ; **Chaudières** : gaz de la Capitale ou combustible de l'Entrepôt, et l'ordre des combustibles de la ligne ; **Turbines** : elles suivent la puissance de la Centrale (mode et charge), bouton vers les réglages généraux.
 - Les sources de D881 passent de la Centrale entière à **chaque ligne** (`Ligne::source_eau`, `Ligne::source_chaudieres` ; actions `choisir_eau` / `choisir_chaudieres` avec `ligne`). Le bloc « Sources » de l'onglet Puissance est retiré. Mêmes règles qu'en D881 : la Capitale seulement avec le réseau qui alimente la base, retour au forage / au combustible chargé sinon, réglable après la prise en main. Pendant la prise en main, les boutons Réglages sont grisés comme les pièces.
 - Wiki (Réseaux), textes de la Régie, commentaires de `capitale.toml` mis à jour.
-- Note : la capture de Jonathan montrait un bouton « Réglages » sur chaque carte et des cases « Emplacement libre » sous les pièces, qui ne sont pas dans le code de main (version d'un autre site ou d'une autre conversation) ; la disposition ci-dessus suit sa demande écrite.
+- Note : la capture de Preda montrait un bouton « Réglages » sur chaque carte et des cases « Emplacement libre » sous les pièces, qui ne sont pas dans le code de main (version d'un autre site ou d'une autre conversation) ; la disposition ci-dessus suit sa demande écrite.
 - Vérifié : `cargo test` (464 moteur, 78 + 31 serveur), clippy, `npm run verifier`, `npm run build`, essai local à 1366.
 
-**D883 · 10/12/2026 · Salle des machines selon la maquette de Jonathan** — Après D882, Jonathan : « non, ce n'est pas comme ça que je veux » ; sa capture était sa propre maquette (« c'est moi qui l'ai faite »), et il a choisi la disposition « grande carte Pompes ».
+**D883 · 10/12/2026 · Salle des machines selon la maquette de Preda** — Après D882, Preda : « non, ce n'est pas comme ça que je veux » ; sa capture était sa propre maquette (« c'est moi qui l'ai faite »), et il a choisi la disposition « grande carte Pompes ».
 - Plus d'en-tête au-dessus des étages : chaque étage d'une ligne est une **grande carte** (photo, génération si toutes ses pièces sont de la même, « Pompes » / « Chaudières » / « Turbines », capacité totale, une ligne d'état : eau de la Capitale ou consommation des pompes, combustible des chaudières, MW des turbines ; « bride la ligne » en orange si l'étage freine) avec son bouton **Réglages**, qui ouvre les réglages de l'étage de D882 pour toutes ses pièces de la ligne.
 - Dessous, dans un cadre, les **emplacements en petites cases carrées** : une pièce posée montre sa génération et sa capacité ; un emplacement vide « + Emplacement libre ». Un clic ouvre la pièce ou l'emplacement dans le visiophone, comme avant. Puis l'emplacement fermé et son niveau.
 - Les flèches relient les grandes cartes ; la production reste au bout de la ligne, sous son titre. Mêmes cartes pendant la prise en main (boutons grisés). Wiki (Réseaux) mis à jour.
 - Vérifié : `npm run verifier`, `npm run build`, essai local à 1366.
 
-**D884 · 10/12/2026 · Salle des machines : la chaîne eau → vapeur → MW à l'écran, pose d'une pièce depuis l'Entrepôt, cases plus belles** — Jonathan (10/12) : « la pompe produit de l'eau, la chaudière utilise cette eau et un combustible pour produire de la vapeur et la turbine utilise cette vapeur pour faire des MW, mais j'ai pas l'impression que tu respectes ça » ; « les emplacements libres, j'arrive pas à mettre d'item pompe Gen I, puis la présentation est pas belle, améliore ».
+**D884 · 10/12/2026 · Salle des machines : la chaîne eau → vapeur → MW à l'écran, pose d'une pièce depuis l'Entrepôt, cases plus belles** — Preda (10/12) : « la pompe produit de l'eau, la chaudière utilise cette eau et un combustible pour produire de la vapeur et la turbine utilise cette vapeur pour faire des MW, mais j'ai pas l'impression que tu respectes ça » ; « les emplacements libres, j'arrive pas à mettre d'item pompe Gen I, puis la présentation est pas belle, améliore ».
 - Le moteur respectait déjà la chaîne (vapeur = min(chaudières × charge, eau, turbines), 1 m³ d'eau → 1 t de vapeur, MW = vapeur × rendement des turbines) ; c'est l'écran qui ne la montrait pas. Chaque grande carte d'étage dit maintenant ce qu'elle **reçoit** et ce qu'elle **donne** : pompes ← le réseau de la Capitale ou du courant pour forer, → l'eau ; chaudières ← l'eau + le combustible (kg/h), → la vapeur ; turbines ← la vapeur, → les MW. Les flèches entre les cartes portent le débit et sa nature (eau en bleu, vapeur en blanc, électricité en jaune). La capacité « max » est celle du calcul (l'eau du réseau compte pour des pompes réglées sur la Capitale).
 - **Pompe Gen I** : la fiche d'un emplacement ne proposait que les générations en stock ; elle les liste toutes, avec le stock et le niveau de Centrale requis (Gen I : Centrale niveau 1 ; la base d'essai est au niveau 0, d'où le blocage), et le lien d'achat. Une pompe, chaudière ou turbine de l'Entrepôt se pose aussi depuis sa fiche dans la barre rapide (« Poser dans la Centrale · ligne n, emplacement k », premier emplacement libre ; sinon on remplace depuis la salle des machines). Un emplacement de pompe vide sur une ligne réglée sur la Capitale ne dit plus « la ligne ne tourne pas sans elle ».
 - **Présentation** : les emplacements sont des cases carrées sur trois colonnes, numérotées, illustrées par la photo de la pièce (génération, capacité) ; l'emplacement suivant, fermé, est une case avec son cadenas et son niveau.
 - Wiki : nouvelle section **Centrale** (la chaîne, les cartes, la pose, les niveaux par génération).
 - Vérifié : `npm run verifier`, `npm run build`, essai local à 1366 (fiche d'un emplacement de pompe vide).
 
-**D885 · 10/12/2026 · Centrale : les emplacements libres n'ouvrent rien, on pose depuis l'inventaire en choisissant la ligne ; trait de ligne vert ou rouge** — Jonathan (10/12) : « les emplacements libres ne doivent pas pouvoir ouvrir de panneau et avoir de fonction. Normalement, je regarde mon inventaire, je clique sur l'item, ce qui m'ouvre son panneau, et là j'ai le choix d'où je l'active, ligne 1 ou autre selon les places dispo » ; « pas besoin de marquer « aucune pièce posée » » ; « le trait de la ligne 1 doit être vert si optimal, rouge si ne marche pas ».
+**D885 · 10/12/2026 · Centrale : les emplacements libres n'ouvrent rien, on pose depuis l'inventaire en choisissant la ligne ; trait de ligne vert ou rouge** — Preda (10/12) : « les emplacements libres ne doivent pas pouvoir ouvrir de panneau et avoir de fonction. Normalement, je regarde mon inventaire, je clique sur l'item, ce qui m'ouvre son panneau, et là j'ai le choix d'où je l'active, ligne 1 ou autre selon les places dispo » ; « pas besoin de marquer « aucune pièce posée » » ; « le trait de la ligne 1 doit être vert si optimal, rouge si ne marche pas ».
 - Un emplacement libre de la salle des machines n'est plus un bouton (case « + Emplacement libre », sans action) ; une pièce posée s'ouvre toujours d'un clic (la remplacer, la ranger).
 - La fiche d'une pompe, chaudière ou turbine de l'inventaire propose **Activer dans la Centrale** : un bouton par ligne qui a une place libre à cet étage (« Ligne 1 · emplacement 1 »), grisé avec le compte à rebours si la ligne est en installation ; sinon « aucun emplacement libre ». Génération trop haute : le niveau de Centrale requis.
 - « Aucune pièce posée » n'est plus écrit sur la carte d'un étage vide.
@@ -1170,19 +1170,19 @@ Rien n'est changé dans le jeu ; questions ouvertes Q-LANG1 à Q-LANG8 (`docs/QU
 - Les cases passent à la ligne quand la colonne est étroite (fiche ouverte).
 - Vérifié : `npm run verifier`, `npm run build`, essai local à 1366 (fiche de la pompe d'origine, trait vert).
 
-**D886 · 10/12/2026 · Salle des machines : présentation des cartes d'étage** — Jonathan (10/12) : « travaille sur la présentation de ces informations ».
+**D886 · 10/12/2026 · Salle des machines : présentation des cartes d'étage** — Preda (10/12) : « travaille sur la présentation de ces informations ».
 - Chaque carte d'étage se lit de haut en bas : le **bouton Réglages** passe sur la photo (en haut à droite) ; le nom de l'étage ; **ce qu'il donne en grand**, à la couleur de son flux (16,0 m³/h d'eau en bleu, 16,0 t/h de vapeur en blanc, 32,0 MW en jaune ; gris à l'arrêt) ; une **barre de charge** sur sa capacité (« 80 % de 20 m³/h », orange avec « bride la ligne » si l'étage freine) ; puis, sous un filet, **ce qu'il reçoit**.
 - Les flèches entre les cartes ne portent plus que la nature du flux (eau, vapeur, électricité) à sa couleur : les chiffres sont sur les cartes.
 - Vérifié : `npm run verifier`, `npm run build`, essai local à 1366.
 
-**D887 · 10/12/2026 · Excavation : réglages de ligne et stockage à vider** — Jonathan (10/12) : « dans l excavation je devrai aussi avoir un bouton pour regler ce que la ligne excave, ce bouton doit ouvrir le panneau avec le choix sous-sol ou les minerai celons ou ce situe ma base et tout ce qui es produit par mon excavation doit aller dans son stockage a elle, et le joueur doit regulierement vider dans son entrepot ».
+**D887 · 10/12/2026 · Excavation : réglages de ligne et stockage à vider** — Preda (10/12) : « dans l excavation je devrai aussi avoir un bouton pour regler ce que la ligne excave, ce bouton doit ouvrir le panneau avec le choix sous-sol ou les minerai celons ou ce situe ma base et tout ce qui es produit par mon excavation doit aller dans son stockage a elle, et le joueur doit regulierement vider dans son entrepot ».
 - Chaque ligne a un bouton **Réglages** sous sa carte d'entrée ; il ouvre dans le visiophone « Réglages de la ligne » : le sous-sol (roches brutes au hasard) puis les gisements de l'emplacement de la base (une roche chacun). La source en cours est marquée ; un autre choix demande validation, puis la ligne attend le délai de D838 (compte à rebours sous le bouton). Les boutons de source dans la ligne disparaissent. Le bouton est grisé pendant la prise en main.
 - **Moteur** : en jeu libre, ce que fore l'Excavation va dans **son stockage** (clés « foreuse:roche », 800 kg au niveau 0, croissance du stockage des bâtiments), plus dans l'Entrepôt. Plein, elle s'arrête (frein « stockage plein ») et le temps s'arrête pile à ce moment. L'Entrepôt plein ne la freine plus. « Vider vers l'Entrepôt » (`vider` sur la foreuse, ou `vider_foreuse` de la prise en main) rend les roches et le minerai brut.
 - La colonne de droite de la ligne devient **Stockage** : poids / capacité, barre de remplissage, les quatre roches principales, le bouton « Vider vers l'Entrepôt » et une alerte quand il est plein.
 - Tests : quatre tests revus (les roches arrivent dans le stockage de l'Excavation), `trente_jours_jusqu_au_stockage_de_l_excavation_plein` (s'arrête plein, se vide). Wiki (Excavation) mis à jour.
 - Vérifié : cargo fmt / clippy / test (464 + 5 + 78 + 31), wasm, `npm run verifier`, `npm run build`, essai local à 1366 (panneau des sources, vidage 18 kg → Entrepôt).
 
-**D888 · 10/12/2026 · Superviseurs et Bastions dans le rail, pages de distribution** — Jonathan (10/12) : « j'aimerai que tu m'ajoute aussi Superviseur et Bastion au dessus de Métropole / capital. comme il y a beaucoup de superviseur et Bastion Actif/Reserve il faudra faire une page de distribution avec une partie qui met les proches de sa base. trouve des illustration graphique (image) en liens avec le theme pour illustrer tout ça ».
+**D888 · 10/12/2026 · Superviseurs et Bastions dans le rail, pages de distribution** — Preda (10/12) : « j'aimerai que tu m'ajoute aussi Superviseur et Bastion au dessus de Métropole / capital. comme il y a beaucoup de superviseur et Bastion Actif/Reserve il faudra faire une page de distribution avec une partie qui met les proches de sa base. trouve des illustration graphique (image) en liens avec le theme pour illustrer tout ça ».
 - **Rail** : deux vignettes au-dessus de Métro et Capitale, « Superv. » et « Bastion », après la prise en main. Elles ouvrent `/superviseurs` et `/bastions` (nouveau lieu `reseau`) ; la vignette Bastion reste allumée sur la page d'un bastion.
 - **Page de distribution** (Distribution.svelte), une pour chaque sorte, avec deux onglets pour passer de l'une à l'autre : en-tête illustré (titre, rôle, compteurs) ; **Près de ta base** : les 4 plus proches, en grandes cartes ; puis **Tous**, du plus proche au plus loin, avec des filtres.
   - Superviseur : distance en km, coordonnées, état (relu au serveur chaque minute), panne ou prise par l'Essaim, « Ta base dans son rayon », bastions de sa région (ceux dont il est le plus proche), « Voir sur la carte ». Filtres : en service, endommagés, hors service.
@@ -1191,14 +1191,14 @@ Rien n'est changé dans le jeu ; questions ouvertes Q-LANG1 à Q-LANG8 (`docs/QU
 - Wiki : section « Superviseurs et Bastions ».
 - Vérifié : `npm run verifier`, `npm run build`, essai local à 1366 (les deux pages, clic vers le Bastion Écueil, aucune erreur en console).
 
-**D889 · 10/12/2026 · Roches dans l'inventaire de la Raffinerie ; plus de livraison depuis la page d'un bastion** — Jonathan (10/12) : « la raffinerie a un probleme, l'inventaire devrai me proposer toute les roches a charger dedans. une fois qu'elle seront traiter sa deviendra des minerai qui iront dans son stockage et qu'il faudra vider vers l'entrepot » ; « je ne doit pas avoir d'option "livrer ou deposer au superviseur" dans la vue composant des bastion ».
+**D889 · 10/12/2026 · Roches dans l'inventaire de la Raffinerie ; plus de livraison depuis la page d'un bastion** — Preda (10/12) : « la raffinerie a un probleme, l'inventaire devrai me proposer toute les roches a charger dedans. une fois qu'elle seront traiter sa deviendra des minerai qui iront dans son stockage et qu'il faudra vider vers l'entrepot » ; « je ne doit pas avoir d'option "livrer ou deposer au superviseur" dans la vue composant des bastion ».
 - **Cause** : l'inventaire (barre du bas) ne listait pas la catégorie « roche » : les roches brutes vidées de l'Excavation (D887) ne s'y voyaient nulle part, pas même dans l'Entrepôt. Elles sont maintenant rangées juste après les ressources. Dans la Raffinerie, la barre propose donc toutes les roches de l'Entrepôt ; un clic ouvre leur fiche (« Charger dans Raffinerie », déjà en place depuis D572).
 - Le moteur ne change pas : chaque ligne traite une roche chargée ; minerais et déchets restent dans le stockage de la Raffinerie, qu'on vide vers l'Entrepôt (D572). Le traitement n'alourdit pas le stockage (le reste se perd) : c'est au chargement que la place compte.
 - **Page d'un bastion** : les boutons « Livrer » et « Déposer au Superviseur n » sont retirés ; seul « Nettoyer » reste pour un bastion infecté. La livraison part toujours de la vue Planète et des missions de la Capitale.
 - Wiki (Raffinerie, Front) mis à jour.
 - Vérifié : `npm run verifier`, `npm run build`, essai local à 1366 (14 roches dans la barre de la Raffinerie, 7 kg d'hématite chargés : la ligne tourne, Téidite et déchets dans son stockage ; page du Bastion Écueil sans bouton de livraison).
 
-**D890 · 10/12/2026 · Les composants d'un bastion : Dépôt, Enceinte, Caserne ; plus de Murs** (demande de Jonathan).
+**D890 · 10/12/2026 · Les composants d'un bastion : Dépôt, Enceinte, Caserne ; plus de Murs** (demande de Preda).
 - « Appelle le stockage du bastion : le Dépôt. » Il garde le carburant et les plaques (les plaques continuent de réparer le bastion, jusqu'à `plaques_h` par heure).
 - « La batterie de tourelles sera l'Enceinte (même fonctionnement que Périmètre, des emplacements pour tourelles et un stockage pour munitions). » Sur la page, l'Enceinte montre ses emplacements (cases de tourelles avec leur génération) puis le stockage des munitions (`munitions_kg` du front). Les chiffres du moteur ne changent pas : les munitions restent dans l'état du bastion, elles sont seulement montrées dans l'Enceinte plutôt que dans le Dépôt.
 - « Le Commandement : 50 opérateurs. » « Un bâtiment Caserne et à l'intérieur 100 Prédaciens (space marine). »
@@ -1207,7 +1207,7 @@ Rien n'est changé dans le jeu ; questions ouvertes Q-LANG1 à Q-LANG8 (`docs/QU
 - **Choix provisoires de Claude** : 12 emplacements, dont 10 posés (4 mitrailleuses Sol, 2 obus Sol, 2 lasers Sol, 2 mitrailleuses Air, toutes Gen II) ; la garnison ne joue pas encore dans le combat (la force d'un bastion reste celle de D862). Illustration de la Caserne : Pixabay 8655554 (docs/IMAGES.md) ; les opérateurs reprennent l'image du Commandement.
 - Wiki (section Front) mis à jour.
 
-**D891 · 10/12/2026 · Bâtiments d'État à niveau ; page d'un Superviseur** (demande de Jonathan).
+**D891 · 10/12/2026 · Bâtiments d'État à niveau ; page d'un Superviseur** (demande de Preda).
 - « Les Superviseurs doivent tous avoir une vue composant : on y voit les marchandises en transit, les taxes prélevées… tout cela via un bâtiment dédié à chaque fois, que la Capitale upgradera via ses projets planétaires. » « Les bâtiments des Superviseurs, de la Capitale, de la Métropole, des bastions, des zergs sont comme ceux du joueur : ils ont un niveau qui détermine combien on peut charger d'items, leurs pouvoirs. » « Caserne, Générateur, Commandement fonctionnent sur le même principe que des bâtiments classiques, comme l'Enceinte. »
 - **Modèle** : chaque bâtiment d'État a un chantier de la Capitale (`chantiers.toml`) ; le niveau du chantier est celui du bâtiment, le même pour toute la planète, et son effet (`effet_base + effet_par_niveau × niveau`) est ce qu'il gagne. Moteur : `batiments_etat.rs` (`regles_front`, `regles_superviseurs`, `emplacements`), miroir client `lib/batimentsEtat.ts`.
 - **Bastions** : Dépôt (capacité carburant et plaques, % ), Enceinte (capacité munitions % ; `emplacements_par_niveau` = 2 de plus par niveau), Générateur (`tenue_pct_h` en %), Commandement (opérateurs, 50 au niveau 0 ; `renfort_pct_h` suit leur nombre), Caserne (Prédaciens, 100 au niveau 0 ; chaque quart de garnison en plus retient 5 % de `pression_pct_h`, au plus 75 %). Les opérateurs et Prédaciens ne sont plus dans `[garnison]` : c'est l'effet de leurs chantiers. Chaque composant de la page montre « NIV n » et son pouvoir.
@@ -1235,7 +1235,7 @@ Rien n'est changé dans le jeu ; questions ouvertes Q-LANG1 à Q-LANG8 (`docs/QU
 - Choix provisoires (Q-K127, Q-K128). Wiki : « Carte au sol : saisons, marées, barrages, forêt dense ».
 - **Pas encore fait** : l'attaque d'un barrage par les colons d'une autre planète (objet du marché noir, D1000) ; l'ouverture des 9 autres planètes ; une image de fond par temps de marée (A et B prennent l'image « marée », la mi-marée l'image sans marée).
 
-**D894 · 10/12/2026 · Réponses de Jonathan sur les cartes à 12 états (Q-K127, Q-K128)** — Jonathan (10/12) : « oui pourquoi pas vitesse x0.8 pour commencer, on reglera apres. les vagues de l'essaim n'attendent pas la mi marée, au contraitre, les marai peuvent leur donnée de nouvelle cible. oui les barrages reste endommager jusqu'a la fin de la saison. ok pr la denomination. »
+**D894 · 10/12/2026 · Réponses de Preda sur les cartes à 12 états (Q-K127, Q-K128)** — Preda (10/12) : « oui pourquoi pas vitesse x0.8 pour commencer, on reglera apres. les vagues de l'essaim n'attendent pas la mi marée, au contraitre, les marai peuvent leur donnée de nouvelle cible. oui les barrages reste endommager jusqu'a la fin de la saison. ok pr la denomination. »
 - **Forêt dense** : vitesse ×0,8 gardée pour commencer, à régler plus tard.
 - **Vagues de l'Essaim** : elles **n'attendent plus la marée** (fin de D633 et du choix provisoire de D893). Au contraire, la marée peut leur **ouvrir de nouvelles cibles** : à chaque changement de marée, les bases qu'une couvée peut atteindre au sol changent. **À coder** (prochaine session) : retirer `combat::apres_maree`, faire partir la vague à l'heure, et revoir ses cibles possibles à chaque changement de marée.
 - **Barrages** : endommagés jusqu'à la fin de la saison (comme codé en D893).
@@ -1251,7 +1251,7 @@ Rien n'est changé dans le jeu ; questions ouvertes Q-LANG1 à Q-LANG8 (`docs/QU
 - Choix provisoire (Q-K129) : sans ruche reliée à la base, la vague vient de la plus proche à vol d'oiseau.
 - Vérifié : fmt, clippy et tests du workspace (476 tests du moteur), WASM, `npm run verifier` (0/0), `npm run build`, essai local à 1366 (nouveau texte de la marée, prochaine vague prévue par le serveur, aucune erreur).
 
-**D896 · 11/12/2026 · Hordes de l'Essaim : produites par les couvées, visibles en marche, bastions actifs près du grand nid** (demande de Jonathan : « il faudrait que les unités soient produites par les bâtiments zerg, puis à partir d'un certain seuil que celles-ci attaquent, on les verrait sur la carte se déplacer vers leur cible, les attaques peuvent être aériennes avec que de la flotte aérienne ou des flottes terrestres. Les bastions actifs ne doivent être que ceux à proximité du nid principal, ils captent/attirent les attaques dans leur rayon. Les couvées isolées attaquent les joueurs dans leurs environs, mais en veillant à ce que leur vague soit à puissance plus ou moins gérable par le joueur »).
+**D896 · 11/12/2026 · Hordes de l'Essaim : produites par les couvées, visibles en marche, bastions actifs près du grand nid** (demande de Preda : « il faudrait que les unités soient produites par les bâtiments zerg, puis à partir d'un certain seuil que celles-ci attaquent, on les verrait sur la carte se déplacer vers leur cible, les attaques peuvent être aériennes avec que de la flotte aérienne ou des flottes terrestres. Les bastions actifs ne doivent être que ceux à proximité du nid principal, ils captent/attirent les attaques dans leur rayon. Les couvées isolées attaquent les joueurs dans leurs environs, mais en veillant à ce que leur vague soit à puissance plus ou moins gérable par le joueur »).
 - **Production** (`moteur::hordes`, `[hordes]` de `front.toml`) : chaque couvée remplit sa Couveuse (D892) ; une horde est prête en `remplissage_s` (3 jours réels au niveau 1, 10 % plus vite par niveau). Le serveur (`serveur::hordes::avancer`, appelé à chaque lecture d'une base) lance la horde quand la couvée est pleine et qu'elle n'a pas déjà une horde en route ; les premières sorties sont étalées.
 - **Aérienne ou terrestre** : une horde sur trois environ (tirage par ruche et par heure) est aérienne : seulement les unités volantes de la couvée, tout droit (`trajets::voler`), 250 u/h. Les autres sont terrestres : les unités au sol, sur le chemin de la carte du moment (saison, marée, barrages, D893), 150 u/h. Sans chemin au sol vers la cible, la horde part par les airs.
 - **Bastions actifs** : un bastion `actif` ou `nid` n'est en service que s'il est à moins de `rayon_nid_u` (1300 u, 130 km) du grand nid (`hordes::proche_du_nid`, dans `front::en_service` et son miroir `front.ts`) ; les autres sont « en réserve ». Les replis gardent leur règle (D862).
@@ -1263,11 +1263,11 @@ Rien n'est changé dans le jeu ; questions ouvertes Q-LANG1 à Q-LANG8 (`docs/QU
 - Chiffres PROVISOIRES (Q-K130).
 - Vérifié : fmt, clippy et tests du workspace (482 tests du moteur, 8 des hordes), WASM, `npm run verifier` (0/0), `npm run build`, essai local à 1366 (6 hordes en marche sur la carte avec leur chemin, fiche d'une horde aérienne de 10 unités vers une base, bastions loin du grand nid en réserve, aucune erreur).
 
-**D897 · 11/12/2026 · Essai : vignettes « Marché noir » et « Couvée » pour suivre leur production** (demande de Jonathan : « ajoute pour les besoins du développement un bâtiment marché noir et couvée au-dessus de Superviseur, pour que je voie la production se faire dans les couvées et que je te dise la liste des bâtiments qui la constituent »).
+**D897 · 11/12/2026 · Essai : vignettes « Marché noir » et « Couvée » pour suivre leur production** (demande de Preda : « ajoute pour les besoins du développement un bâtiment marché noir et couvée au-dessus de Superviseur, pour que je voie la production se faire dans les couvées et que je te dise la liste des bâtiments qui la constituent »).
 - **Serveur d'essai seulement** (comptes qui règlent le temps, D556) : deux vignettes au bord en pointillé orange, au-dessus de « Superv. » dans la colonne des lieux.
 - **Couvée** : ouvre la page (D892) de la couvée de la carte, debout, la plus proche de la base. Un bloc « Production » y montre la Couveuse qui se remplit (jauge, temps restant, unités produites genre par genre « 3/8 »), la horde en marche (aérienne ou terrestre, cible, arrivée, unités) et toutes les couvées de la planète avec leur remplissage (lien vers chacune). Les données viennent du panneau d'essai (`/api/admin` : `couveuses`, lu toutes les 10 s).
-- **Marché noir** : nouvelle page `/marche-noir` : le camp (photo, rôle), une place « Bâtiments du camp » en attente de la liste de Jonathan, les camps installés et à venir sur 30 jours (position, distance de la base, durée, découvert ou non, dénoncé), ce qu'il vend (prix, prohibé). `/api/admin` donne aussi `camps`.
-- Attente : la liste des bâtiments de la couvée et du camp de marché noir (Jonathan).
+- **Marché noir** : nouvelle page `/marche-noir` : le camp (photo, rôle), une place « Bâtiments du camp » en attente de la liste de Preda, les camps installés et à venir sur 30 jours (position, distance de la base, durée, découvert ou non, dénoncé), ce qu'il vend (prix, prohibé). `/api/admin` donne aussi `camps`.
+- Attente : la liste des bâtiments de la couvée et du camp de marché noir (Preda).
 - Vérifié : fmt, clippy, tests du serveur, `npm run verifier` (0/0), `npm run build`, essai local à 1366 (couvée 20 : Couveuse à 0 % après le départ de sa horde aérienne de 10 unités, liste des couvées ; 11 camps prévus, aucune erreur).
 
 **D898 · 11/12/2026 · La page du bastion montre les hordes de l'Essaim qui marchent sur lui et les coups reçus** (suite de D896, « poursuis »).
@@ -1283,4 +1283,4 @@ Rien n'est changé dans le jeu ; questions ouvertes Q-LANG1 à Q-LANG8 (`docs/QU
 - Liste des Bastions : « n hordes de l'Essaim en approche » sur la carte de chaque bastion visé.
 - Durées des hordes en temps du jeu et temps réel, comme le reste de la vue Planète. L'adresse d'une couvée accepte les numéros des couvées nées d'un nid (jusqu'à 7 chiffres).
 - Vérifié : `npm run verifier` (0/0), `npm run build`, essai local à 1366 (fiche d'une horde terrestre vers le Bastion Contrefort avec ses deux liens, « 5 hordes de l'Essaim en approche », aucune erreur).
-- Site de test en ligne : la variable `COMPTES_TEMPS` n'y est pas posée, donc ni le panneau d'essai ni les vignettes de D897 n'y apparaissent ; à poser dans Coolify avec l'adresse du compte de Jonathan, sur son accord.
+- Site de test en ligne : la variable `COMPTES_TEMPS` n'y est pas posée, donc ni le panneau d'essai ni les vignettes de D897 n'y apparaissent ; à poser dans Coolify avec l'adresse du compte de Preda, sur son accord.

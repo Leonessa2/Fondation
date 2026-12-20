@@ -309,7 +309,7 @@ pub fn jouer(
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
     }
     let mut stock = cible.entrepot.clone();
-    // D980 (Jonathan, R11 : « vu que le % de la base est descendu, sa puissance défensive n'est plus la même ») : les
+    // D980 (Preda, R11 : « vu que le % de la base est descendu, sa puissance défensive n'est plus la même ») : les
     // tourelles et les gardes entrent dans le combat à l'état de la base ; le passage suivant d'un train les trouve
     // affaiblies.
     let defense = (etat_base_pct(cible) / 100.0).clamp(0.0, 1.0);
@@ -540,7 +540,7 @@ pub fn subir(d: &Donnees, etat: &mut EtatBase, combat: &Combat) {
 }
 
 /// La flotte de l'assaillant revient de son raid : blessée, chargée de son pillage ; à 0 %, sa soute perdue, elle est
-/// rapatriée à la base (D40). D1135 (Jonathan, 16/12, Q-K74 : « quand il rentre chez lui son vaisseau est plus lourd,
+/// rapatriée à la base (D40). D1135 (Preda, 16/12, Q-K74 : « quand il rentre chez lui son vaisseau est plus lourd,
 /// chargé de minerai volé, donc il vole un peu moins vite ; s'il ne se fait pas intercepter il rentre ») : avec un
 /// pillage et son escale `escale`, elle y rentre au pas de la flotte chargée (la charge la ralentit, D671), et peut être
 /// interceptée en route ; sinon elle est tout de suite en escale.
@@ -614,7 +614,7 @@ pub fn mener(
 
 /// Arrivée, la flotte trouve la base hors d'atteinte (sécurisée, protégée, partie) : elle revient
 /// en escale sans combattre.
-/// D980 (Jonathan, R11 : « une minute après, la planète déploie les forces de sécurité, une flotte hyper costaude qui
+/// D980 (Preda, R11 : « une minute après, la planète déploie les forces de sécurité, une flotte hyper costaude qui
 /// fait tomber n'importe quel attaquant à 0 % ») : la flotte arrivée sur une base sécurisée tombe à 0 % et rentre.
 pub fn repousser(etat: &mut EtatBase, numero: usize, instant: i64) {
     let Some(flotte) = etat.flottes.get_mut(numero) else {

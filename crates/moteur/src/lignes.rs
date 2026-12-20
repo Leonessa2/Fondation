@@ -1,4 +1,4 @@
-//! D953 : les lignes des Superviseurs (cadre D948, Jonathan, 12/12) : « le bon fonctionnement des lignes dépend de
+//! D953 : les lignes des Superviseurs (cadre D948, Preda, 12/12) : « le bon fonctionnement des lignes dépend de
 //! l'état du Superviseur : à 75 % de dégâts, aucune ligne de ce Superviseur ne peut être utilisée ; à 0 % de dégâts,
 //! fonctionnement normal, donc 10 lignes pour un niveau 10. Les autres planètes peuvent saboter la logistique en
 //! s'en prenant aux Superviseurs. Un Superviseur ne peut pas être détruit. » Et (D948) : « un Superviseur de niveau N

@@ -1,4 +1,4 @@
-# Le camp de marché noir (D638, concept de Jonathan) : un camp temporaire s'installe quelque part sur la
+# Le camp de marché noir (D638, concept de Preda) : un camp temporaire s'installe quelque part sur la
 # carte, le même pour tous les colons de la planète. On ne le voit qu'en passant à moins de rayon_u avec une
 # flotte (10 unités = 1 km, D831) ; on n'y commerce qu'avec une flotte arrêtée dessus, sans taxe. Le dénoncer à la
 # Capitale rapporte prime_tx ; la Capitale envoie alors une flotte, qui arrive en raid_s (10 min, D656) :
@@ -6,10 +6,10 @@
 # et le camp ferme. Le camp ne s'installe jamais à moins de loin_villes_u d'une Métropole ou de la Capitale,
 # et si possible pas à moins de loin_superviseurs_u d'un Superviseur (D656).
 # PROVISOIRE (Q-K52) : tous ces chiffres, et ce que vend le camp.
-# D918 (Jonathan : « le marché noir n'est présent qu'à chaque marée, à un emplacement différent de la carte ») : un camp
+# D918 (Preda : « le marché noir n'est présent qu'à chaque marée, à un emplacement différent de la carte ») : un camp
 # s'installe à chaque temps de marée (haute A, équilibre, haute B, équilibre), ailleurs à chaque fois, et part au
 # changement suivant ; chance_pct : la chance qu'il y en ait un pendant ce temps (PROVISOIRE, Q-K143).
-# D933 (Jonathan, 11/12, Q-K143 : « non, seulement à marée équilibrée ») : seulement pendant les deux temps d'équilibre
+# D933 (Preda, 11/12, Q-K143 : « non, seulement à marée équilibrée ») : seulement pendant les deux temps d'équilibre
 # du cycle (3 h chacun), plus pendant les marées hautes.
 
 [regles]
@@ -45,7 +45,7 @@ prohibe = true
 objet = "carburant"
 prix_tx = 0.2
 
-# D1311 (Jonathan, 19/12) : le module de ravitaillement de la Centrale s'achète aussi au marché noir. PROVISOIRE (prix).
+# D1311 (Preda, 19/12) : le module de ravitaillement de la Centrale s'achète aussi au marché noir. PROVISOIRE (prix).
 [[article]]
 objet = "module_ravitaillement"
 prix_tx = 400.0
@@ -58,7 +58,7 @@ prix_tx = 350.0
 objet = "robx_2"
 prix_tx = 850.0
 
-# D1176 (Jonathan, 17/12, Q-K226 : les moules « se trouvent … dans les camps de pillards ») : le camp de marché noir revend
+# D1176 (Preda, 17/12, Q-K226 : les moules « se trouvent … dans les camps de pillards ») : le camp de marché noir revend
 # des moules de la Fonderie. PROVISOIRE (Q-K271) : il n'y a pas de camp de pillards dans le jeu ; les prix.
 [[article]]
 objet = "moule_etoile"

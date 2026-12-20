@@ -1,4 +1,4 @@
-//! D952 : le pillage d'un train par une autre planète (D948, Jonathan, 12/12 : « le train est visible et attaquable
+//! D952 : le pillage d'un train par une autre planète (D948, Preda, 12/12 : « le train est visible et attaquable
 //! par les autres planètes, mais rapide » ; « pillé : l'expéditeur perd son colis sans remboursement, le Logistic
 //! n'est pas payé, le voleur gagne »).
 //!

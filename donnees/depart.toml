@@ -26,7 +26,7 @@ turbine_1 = 1.0
 # --- L'arrivée scénarisée (D524 à D529) ---
 # Ce que reçoit un NOUVEAU joueur : son Hexatag (la clé où dort son IA personnelle) et une base
 # en ruine. Rien ne tourne. La Centrale garde un fond de charbon ; l'Entrepôt, pas encore
-# répertorié, cache un reste de minerai brut et trois robots d'entretien.
+# répertorié, cache un reste de minerai brut et trois ROBX Gen I (D1323 : plus de robot d'entretien).
 # PROVISOIRE : quantités à régler par le Gameplay.
 [arrivee]
 tx = 0
@@ -56,4 +56,4 @@ charbon = 1000.0
 [arrivee.entrepot]
 hexatag = 1.0
 minerai_brut = 300.0
-robx_0 = 3.0
+robx_1 = 3.0

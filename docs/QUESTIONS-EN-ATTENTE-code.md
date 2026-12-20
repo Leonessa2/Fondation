@@ -1,4 +1,4 @@
-# Questions de Code en attente de Jonathan (relevé du 16/12/2026, mis à jour après les réponses du 16/12 : D1119, D1122, D1126, et du 17/12 : D1152 ; deuxième série du 17/12 : réponses à coder, lot R de REPRISE-CODE.md)
+# Questions de Code en attente de Preda (relevé du 16/12/2026, mis à jour après les réponses du 16/12 : D1119, D1122, D1126, et du 17/12 : D1152 ; deuxième série du 17/12 : réponses à coder, lot R de REPRISE-CODE.md)
 
 Tirées de `QUESTIONS-code.md`. Les questions déjà répondues ou réglées n'y sont plus. Tout ce qui suit est codé en provisoire et rien ne bloque : une réponse sert à corriger un choix. Le détail de chaque question est dans `QUESTIONS-code.md`, sous son numéro.
 
@@ -10,6 +10,7 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 - **Q-K309 · Les premiers niveaux (D1313).** 20 % puis 50 % du prix, lingot au niveau 3 ; joueur du soir encore lent ; plus de TX à la sortie de la prise en main ?
 - **Q-K310 · Butin des camps de bandits (D1318).** ~900 kg au niveau du joueur, un Buggy n'en porte pas la moitié : plus petit, ramasser ce qui tient, ou un cargo obligatoire ?
 - **Q-K311 · Poste de combat (D1318).** Vendu par AstroCasse mais prohibé et saisi à l'inspection : le retirer de la vente, ou ne plus le saisir ?
+- **Q-K317 à Q-K321 · Structure des bâtiments (D1324, PLAN-STRUCTURE-BATIMENTS.md).** Noms Item-Terran des catégories partagées ; Douane, Eaux, Usine à gaz, Arsenal, Résidence ; strates et Labo ; Réservoir des véhicules ; drones.
 - **Q-K316 · Reines, essaimages, invasion (D1322).** Une reine par jour au grand nid, essaimage pour refonder, moitié des unités pour l'invasion : garder ? Intercepter la horde d'essaimage ?
 - **Q-K315 · Croissance, soins et tourelles payés (D1321).** Une couvée endormie grandit deux fois moins vite, une couvée blessée se soigne (0,5 point/h) : garder ?
 - **Q-K313 · Production d'une couvée attirée (D1320).** Stock et survivantes : ×7 (et non ×38) garde le déclin ; bastion tombé au 59e jour sans colon, 23–44 % avec : plus lent, plus rapide ?
@@ -58,7 +59,7 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 ## 2. Essaim
 
 
-## 3. À reposer plus tard (Jonathan, 17/12)
+## 3. À reposer plus tard (Preda, 17/12)
 
 - **Q-K220 · Grades et chapitres (D1139).** La liste des grades et des chapitres de l’histoire, et ce que chacun demande.
 - **Q-K217 · Les premières de Prem’s (D1136).** Aujourd’hui : premier à mettre en service un type de véhicule. Quelles autres ?

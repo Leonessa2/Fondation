@@ -2,7 +2,7 @@
 import type { GenreGeste } from "./GenreGeste";
 
 /**
- * D996 (Jonathan : « un historique des actions entreprises » ; réponse : ses ordres et ses autres gestes de Trader) :
+ * D996 (Preda : « un historique des actions entreprises » ; réponse : ses ordres et ses autres gestes de Trader) :
  * un geste à la Bourse.
  */
 export type GesteBourse = { le: number, genre: GenreGeste, 

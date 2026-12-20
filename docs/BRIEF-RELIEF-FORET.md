@@ -96,7 +96,7 @@ Mucus : les Superviseurs ne couvrent pas les zones de mucus (D328) ; ces zones n
 - En **couloirs** qui relient des zones d'angle mort entre bases, plutôt qu'en taches isolées ; les chiffres du tableau ont été mesurés avec
   la forêt du générateur posée « au hasard » : une forêt placée ainsi en demandera **moins**.
 - Pas collée aux Superviseurs (sinon ils deviennent aveugles près d'eux) ni sur les emplacements de base.
-- Les forêts suivent les saisons (Q-RAD8, à trancher par Jonathan : camoufle-t-elle en hiver ?).
+- Les forêts suivent les saisons (Q-RAD8, à trancher par Preda : camoufle-t-elle en hiver ?).
 
 ## 5. Cibles à vérifier après retouche (au sol sauf mention)
 | Mesure | Cible |

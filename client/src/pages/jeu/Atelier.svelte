@@ -56,7 +56,7 @@
     return liste.map((r) => ({ id: r.id, sortie: r.sortie, parUnite: r.quantite, entrees: r.entrees, module: r.module, ligue: r.ligue }));
   });
   const machine = $derived(vue.etat[batiment] ?? { recette: null });
-  /** D1144 (Jonathan : « la Fonderie doit me donner un moyen de sélectionner le type de forme qu'elle doit produire en
+  /** D1144 (Preda : « la Fonderie doit me donner un moyen de sélectionner le type de forme qu'elle doit produire en
    *  sortie ») : les moules de la Façonneuse à lignes ; le lingot toujours, les autres s'il y a le moule à l'Entrepôt. */
   const MOULES = catalogue.faconneuse_lignes.moule;
   const moulePossede = (m: string) => m === 'lingot' || (vue.etat.entrepot[`moule_${m}`] ?? 0) >= 1;

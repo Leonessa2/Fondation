@@ -1,4 +1,4 @@
-//! Les missiles des Raiders (D982 ; Jonathan, 14/12, N6 : « un bâtiment lance-missile qui leur permet de lancer deux
+//! Les missiles des Raiders (D982 ; Preda, 14/12, N6 : « un bâtiment lance-missile qui leur permet de lancer deux
 //! types de missiles, assaut ou contre-mesure ; ils sont craftés par les Workers. Les assauts permettent de cibler un
 //! ennemi, les contre-mesures peuvent intercepter un missile d'assaut. Différentes générations existent. »).
 //!

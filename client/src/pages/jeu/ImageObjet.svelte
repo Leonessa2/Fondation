@@ -1,6 +1,6 @@
 <script lang="ts">
   // L'image d'un objet pour les listes des compagnies (Comptoir, Centre de recyclage) : sa photo
-  // provisoire, sinon son dessin au trait, jamais une case vide (Jonathan, 07/12 : « toujours très
+  // provisoire, sinon son dessin au trait, jamais une case vide (Preda, 07/12 : « toujours très
   // visuel »).
   import { fiche } from '../../lib/base.svelte';
   import Icone from '../../lib/Icone.svelte';

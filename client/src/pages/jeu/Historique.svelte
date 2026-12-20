@@ -1,5 +1,5 @@
 <script lang="ts">
-  // D967 (Jonathan, 14/12) : l'historique des actions de la base, sous-page du Dossier militaire. Le Canal Radio garde
+  // D967 (Preda, 14/12) : l'historique des actions de la base, sous-page du Dossier militaire. Le Canal Radio garde
   // les tchats et les infos de la planète ; ici, le journal de bord : cargos, flottes, combats, chantiers, et ce que la
   // session a fait. Les positions citées mènent à la carte (D966).
   import { jeu } from '../../lib/base.svelte';

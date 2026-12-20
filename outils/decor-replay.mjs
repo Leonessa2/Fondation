@@ -1,4 +1,4 @@
-// Fabrique le décor du replay de combat pour Aliare et Celean (Jonathan, 07/12 : « décor de la planète »).
+// Fabrique le décor du replay de combat pour Aliare et Celean (Preda, 07/12 : « décor de la planète »).
 // La maquette du replay n'a de terrains que pour Teide et les six autres planètes, tirés de leur relief
 // (maquettes/combat/outils/decoupe_lieux.py). Le relief d'Aliare et de Celean n'est pas sur le PC : on le
 // reconstitue à partir de ce qui y est, la grille de passage (cartes-jeu/<planète>/grille_ete_0.png) et le

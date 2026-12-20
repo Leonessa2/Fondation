@@ -1,6 +1,6 @@
 <script lang="ts">
   // Le Tiki Bar (BIBLE §9.2, D642) : un cadeau pour un autre colon de la planète. On choisit le
-  // colon, puis le cadeau ; il le reçoit dans son dossier. Les images des cadeaux viendront de Jonathan.
+  // colon, puis le cadeau ; il le reçoit dans son dossier. Les images des cadeaux viendront de Preda.
   import { onMount } from 'svelte';
   import PredaMillion from './PredaMillion.svelte';
   import { api } from '../../lib/api';

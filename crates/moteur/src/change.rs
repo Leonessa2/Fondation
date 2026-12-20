@@ -1,4 +1,4 @@
-//! Les monnaies et le bureau de change (D987 ; Jonathan, 14/12, R10 : « la monnaie fixe de référence est le Px, les
+//! Les monnaies et le bureau de change (D987 ; Preda, 14/12, R10 : « la monnaie fixe de référence est le Px, les
 //! monnaies de chaque planète fluctuent » ; réponse : un bureau de change dans chaque Capitale, avec des frais ; les
 //! Traders changent moins cher dans leur Bourse).
 //!

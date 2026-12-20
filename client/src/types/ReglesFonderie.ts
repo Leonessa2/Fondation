@@ -3,7 +3,7 @@ import type { RecetteFonderie } from "./RecetteFonderie";
 
 export type ReglesFonderie = { base_kg_h: number, par_niveau: number, minerai_par_lingot: number, dechets_par_lingot: number, dechets: string, 
 /**
- * D1153 (Jonathan : « la Fonderie peut disposer de plusieurs lignes, une tous les 10 niveaux ») : une ligne de plus
+ * D1153 (Preda : « la Fonderie peut disposer de plusieurs lignes, une tous les 10 niveaux ») : une ligne de plus
  * tous les `lignes_tous_les` niveaux ; chacune fond `base_kg_h` au niveau du bâtiment.
  */
 lignes_tous_les: number, recette: Array<RecetteFonderie>, };

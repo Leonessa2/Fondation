@@ -1,6 +1,6 @@
 // Les vibrations d'un ver des sables sous terre (D820, D823) : dessinées comme les zones de danger de la maquette v4
 // (case de 262 × 150 px, le ver au point (131, 75), 2 px par unité), avec leurs animations (dangers-dessins.css).
-// Seulement des ondes dans le sable : ni le ver, ni son sillon, ni fissure, ni point lumineux (Jonathan, 07/12).
+// Seulement des ondes dans le sable : ni le ver, ni son sillon, ni fissure, ni point lumineux (Preda, 07/12).
 
 /** Le dessin, avec des noms de filtres propres à ce ver (`p`). */
 export function dessinVibration(p: string): string {

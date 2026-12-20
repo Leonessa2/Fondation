@@ -1,4 +1,4 @@
-//! Le registre de l'économie de l'État (D1154, PLAN-ECONOMIE-TERRAN § 3.1 ; Jonathan, 17/12 : « qu'il y ait une
+//! Le registre de l'économie de l'État (D1154, PLAN-ECONOMIE-TERRAN § 3.1 ; Preda, 17/12 : « qu'il y ait une
 //! traçabilité de A à Z sans possibilité de faire spawn illimité »).
 //!
 //! Chaque mouvement d'une matière de l'État (extraite par une mine, achetée par un colon, chargée dans un train,

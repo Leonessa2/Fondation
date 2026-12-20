@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Les usines de la Capitale (D864, Jonathan, 09/12) : les bâtiments qui produisent l'électricité, l'eau et le gaz
+  // Les usines de la Capitale (D864, Preda, 09/12) : les bâtiments qui produisent l'électricité, l'eau et le gaz
   // de ville. La Capitale sert d'abord ses bastions en service, puis les abonnés de la Régie ; quand il n'en reste pas
   // assez, elle déleste. Une carte par bâtiment : ce qu'il peut produire, ce qui part au front, ce qui part aux abonnés.
   // D1156 (lot T3) : ses ateliers (les bâtiments d'une colonie, à très haut niveau) font munitions, carburant et

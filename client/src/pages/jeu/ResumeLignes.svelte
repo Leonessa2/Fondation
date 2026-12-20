@@ -1,5 +1,5 @@
 <script lang="ts">
-  // D917 (Jonathan : « l'Excavation et les autres bâtiments doivent s'organiser comme la Centrale : une sous-page
+  // D917 (Preda : « l'Excavation et les autres bâtiments doivent s'organiser comme la Centrale : une sous-page
   // Fonctionnement qui résume tout et des sous-pages pour leurs lignes ; le niveau de stockage sur la page de
   // fonctionnement de l'Excavation ») : une rangée par ligne (ce qu'elle traite, son débit, son état), un clic ouvre
   // sa sous-page ; dessous, le stockage du bâtiment et « Vider vers l'Entrepôt ».

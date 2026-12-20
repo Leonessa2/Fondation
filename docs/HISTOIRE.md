@@ -1,8 +1,8 @@
 # L'histoire du début de partie (D543) — ABANDONNÉE
 
-**Retirée du jeu le 04/12/2026 (D545) : ce n'est pas la direction de Jonathan. Ne pas s'en servir.**
+**Retirée du jeu le 04/12/2026 (D545) : ce n'est pas la direction de Preda. Ne pas s'en servir.**
 
-Version du 04/12/2026, écrite à partir de l'ancien scénario de Jonathan (prison, IA voyou, titre de séjour, barman, buggy) et des règles
+Version du 04/12/2026, écrite à partir de l'ancien scénario de Preda (prison, IA voyou, titre de séjour, barman, buggy) et des règles
 du jeu actuel. **Les noms et les chiffres de l'histoire sont provisoires.** Les répliques sont dans `client/src/textes/fr.json`.
 ⚠ Ce document dévoile la suite de l'histoire.
 

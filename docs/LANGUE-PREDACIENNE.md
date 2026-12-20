@@ -1,6 +1,6 @@
 # La langue prédacienne — charte d'écriture de Fondation
 
-> **Statut : v3 du 10/12/2026, validée par Jonathan** (§0 : ses choix ; D872, D873, D874). Dans le jeu : voix de l'Ordre (D873),
+> **Statut : v3 du 10/12/2026, validée par Preda** (§0 : ses choix ; D872, D873, D874). Dans le jeu : voix de l'Ordre (D873),
 > Fort-Couronne et réplique des Purificateurs (D874).
 > Sert à **toutes les conversations** qui écrivent un texte : dialogue, description, nom de bâtiment, de planète, d'objet, pub, radio,
 > wiki. Plus aucune question ouverte (réponses au §10).
@@ -9,7 +9,7 @@
 
 ---
 
-## 0. Ce que Jonathan a tranché (10/12/2026)
+## 0. Ce que Preda a tranché (10/12/2026)
 
 1. **Le « -trice » sert à faire parler l'Ordre des machines**, comme parlent les prêtres-techniciens du Mechanicus dans Warhammer : des
    machines qu'on prie, des réglages qui sont des rites, des chiffres récités comme des psaumes. On reprend **cette manière de parler**,
@@ -59,7 +59,7 @@ Trois sources françaises, presque jamais utilisées dans les jeux, chacune donn
 ### 2.2 Les six tics de langage de l'Ordre
 C'est la **manière de parler** qui fait l'Ordre, pas une liste de mots savants. Un joueur la reconnaît en une phrase.
 
-*Écarté par Jonathan (10/12) : mettre au féminin une machine que le français dit au masculin (« la Buggy »). Elles disent
+*Écarté par Preda (10/12) : mettre au féminin une machine que le français dit au masculin (« la Buggy »). Elles disent
 « le Buggy », comme tout le monde ; c'est le vrai nom en -trice qui les distingue.*
 
 **1. Elles donnent aux machines leur « vrai nom », en -trice.** Le joueur voit « Foreuse » dans l'interface ; la Bénédictrice dit
@@ -140,7 +140,7 @@ sont marqués ✦ ; les autres existent dans le dictionnaire.
 ## 3. L'Impératrice
 
 ### 3.1 Son nom
-- **Preda**, sans accent (choix de Jonathan) ; le peuple, lui, s'écrit **Prédacien**, avec l'accent.
+- **Preda**, sans accent (choix de Preda) ; le peuple, lui, s'écrit **Prédacien**, avec l'accent.
 - **Le Nom est sacré** : seuls les prêtres le prononcent pendant la liturgie. Partout ailleurs : **« l'Impératrice »**, **« Sa Majesté »**,
   **« la Couronne »**. C'est la raison, dans l'histoire, de la règle D414.
 - **Prédacien, Prédacienne** (le peuple, l'adjectif) est libre d'usage.
@@ -157,11 +157,11 @@ reprise) · **la Bienfaitrice** (chantiers, aides) · **l'Ordonnatrice** (lois, 
 L'Ordre l'appelle surtout **la Fondatrice** : c'est elle qui a mis l'Étincelle dans les machines.
 
 ### 3.4 Le salut et les formules (sans latin)
-- **Le salut prédacien** : **« Gloire à l'Impératrice »** (choix de Jonathan). Il **remplace « Ave Imperatrix »** partout (en-têtes,
+- **Le salut prédacien** : **« Gloire à l'Impératrice »** (choix de Preda). Il **remplace « Ave Imperatrix »** partout (en-têtes,
   sceaux, transitions des pubs : fait en D874).
 - **« Nous tenons, pour toi »** — la réponse de la prière de 18 h (D415), inchangée.
 - **Foi · Fer · Feu** — la devise (D408), gravée sur les sceaux à la place du latin.
-- **« Pour l'Impératrice ! »** — le cri de guerre (choix de Jonathan), sans le Nom.
+- **« Pour l'Impératrice ! »** — le cri de guerre (choix de Preda), sans le Nom.
 - **Pour la Couronne et par la Couronne** — fin d'un édit.
 - **Elle ne parle jamais en direct** (D414) : sa parole est portée par **la Voix de la Couronne** (le héraut), un Ministère ou Angie. Cité,
   elle dit **« Nous »**.
@@ -173,7 +173,7 @@ L'Ordre l'appelle surtout **la Fondatrice** : c'est elle qui a mis l'Étincelle 
 1. **Ce que le joueur manipule garde son nom clair** (décision n° 3). Bâtiments, ligues (Raider, Trader, Worker, Support), classes de
    vaisseaux, drapeaux, TX, grades : on ne touche pas. L'univers se met **autour** : descriptions, dialogues, pubs, radio.
 2. **Le -trice appartient à l'Ordre** (§2). Les autres voix l'emploient peu : les vrais noms restent leur langage à elles.
-3. **Aucune formule latine.** Ni « Ave », ni devise latine (seul le nom **Imperium** reste, voulu par Jonathan). C'est ce qui nous sépare le plus vite de Warhammer.
+3. **Aucune formule latine.** Ni « Ave », ni devise latine (seul le nom **Imperium** reste, voulu par Preda). C'est ce qui nous sépare le plus vite de Warhammer.
 4. **Un mot rare doit se comprendre par le contexte.** Si un joueur a besoin d'un dictionnaire, la phrase est ratée.
 5. **L'anglais est la langue des marchands et des bas-fonds** : les compagnies (Sellr, OreBay, Linoi Repair…) et les pirates (Ghost·Net)
    le gardent exprès. Les noms des ligues restent en anglais aussi : ce sont des noms de jeu, connus des joueurs.
@@ -216,7 +216,7 @@ code d'un inventeur français, au lieu du binaire ; un ton **doux et maternel** 
 machine, technoprêtre, magos, servitor, cogitateur, noosphère, binharique, skitarii, monde-forge, « la chair est faible », Astartes,
 Administratum, Trône d'Or, Empereur-Dieu, Space Marine, Exterminatus, Primarque.
 **Propres à StarCraft** : Nydus, Zerg, Terran, Overlord, Hydralisk.
-**Exception voulue** : **Imperium** reste (choix de Jonathan, 10/12) ; c'est un mot latin courant, employé dans les textes officiels à
+**Exception voulue** : **Imperium** reste (choix de Preda, 10/12) ; c'est un mot latin courant, employé dans les textes officiels à
 côté de « l'Empire » et de « la Couronne ».
 
 **Corrigé dans l'existant (D874)** :
@@ -244,9 +244,9 @@ Nouvelle planète : 2 ou 3 syllabes, sonorité latine douce, finale en *-e*, *-a
 
 ### 7.2 Villes, régions, personnages
 - **Lieux** : moule des Métropoles existantes (Port-Sélène, Hautbourg, Val-Nadir) — *Port-, Val-, Haut-, Mont-, Fort-, Bourg-,
-  Saint(e)-, -sur-, -lès-*. La Capitale de Teide s'appelle **Fort-Couronne** (choix de Jonathan, D874) ; celles des autres planètes
+  Saint(e)-, -sur-, -lès-*. La Capitale de Teide s'appelle **Fort-Couronne** (choix de Preda, D874) ; celles des autres planètes
   suivront le même moule quand elles serviront.
-- **Régions des Superviseurs** : **pas de nom de sainte pour l'instant** (choix de Jonathan, 10/12). Les saintes peuvent servir aux
+- **Régions des Superviseurs** : **pas de nom de sainte pour l'instant** (choix de Preda, 10/12). Les saintes peuvent servir aux
   noms de vaisseaux et aux prières.
 - **Personnages** : titre + prénom (+ nom). Officiers de la Couronne et Bénédictrices : prénoms français anciens ou régionaux (Aliénor,
   Bertille, Clotilde, Isaure, Ombeline, Yseult, Aymeric, Enguerrand, Gaspard, Thibaud, Anselme, Perrine). Colons : noms variés (Varek,
@@ -311,7 +311,7 @@ Avant d'écrire un texte, cinq questions :
 
 ---
 
-## 10. Réponses de Jonathan (10/12/2026)
+## 10. Réponses de Preda (10/12/2026)
 
 | Question | Réponse |
 |---|---|

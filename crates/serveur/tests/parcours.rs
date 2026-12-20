@@ -6839,7 +6839,7 @@ async fn predamillion_se_joue_se_tire_et_paie(base: PgPool) {
         .any(|n| n["genre"] == "predamillion"));
 }
 
-/// D1136 (Jonathan, Q-K188) : le premier colon de la planète qui met en service un type de véhicule gagne Prem's ; le
+/// D1136 (Preda, Q-K188) : le premier colon de la planète qui met en service un type de véhicule gagne Prem's ; le
 /// second, non.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
 async fn prems_au_premier_qui_met_un_vehicule_en_service(base: PgPool) {
@@ -6900,7 +6900,7 @@ async fn prems_au_premier_qui_met_un_vehicule_en_service(base: PgPool) {
     assert!(!prems(&second.corps));
 }
 
-/// D1141 (Jonathan, Q-K128) : une planète pleine n'accueille plus ; les trois pleines, le système suivant n'étant pas
+/// D1141 (Preda, Q-K128) : une planète pleine n'accueille plus ; les trois pleines, le système suivant n'étant pas
 /// encore dans le jeu, l'inscription est fermée. La page d'inscription voit quelles planètes accueillent.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
 async fn une_planete_pleine_n_accueille_plus(base: PgPool) {

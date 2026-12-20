@@ -4,7 +4,7 @@
 #   2. « image » : seulement si tout passe, l'image Docker est publiée sur ghcr.io
 #        - branche main  → ghcr.io/leonessa2/fondation:test  (puis l'adresse de test se met à jour)
 #        - étiquette v*  → ghcr.io/leonessa2/fondation:prod et :vX.Y.Z (la prod ne se déploie
-#                          jamais toute seule : il faut le go de Jonathan)
+#                          jamais toute seule : il faut le go de Preda)
 #
 # Un seul fichier au lieu de ci.yml + image.yml : « l'image seulement si les tests passent »
 # s'écrit d'une ligne (needs), sans enchaîner deux workflows.
@@ -159,8 +159,8 @@ jobs:
           cache-to: type=gha,mode=max
           provenance: false
 
-      # L'adresse de TEST se met à jour toute seule. La PROD jamais : elle attend le go de Jonathan.
-      # Les deux secrets sont posés par Jonathan dans GitHub (Settings → Secrets → Actions).
+      # L'adresse de TEST se met à jour toute seule. La PROD jamais : elle attend le go de Preda.
+      # Les deux secrets sont posés par Preda dans GitHub (Settings → Secrets → Actions).
       # Tant qu'ils n'existent pas, cette étape ne fait rien.
       - name: Mettre à jour l'adresse de test (Coolify)
         if: github.ref == 'refs/heads/main'

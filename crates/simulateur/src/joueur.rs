@@ -163,7 +163,7 @@ impl Joueur {
         }
         if self.profil.explore {
             t = self.explorer(&mut j, etat, t);
-            // D1316 (Jonathan, 19/12 : le joueur trouve du loot, nettoie les camps de pillards) : les événements de la
+            // D1316 (Preda, 19/12 : le joueur trouve du loot, nettoie les camps de pillards) : les événements de la
             // carte.
             t = self.ramasser_evenements(&mut j, etat, t);
         }
@@ -668,7 +668,7 @@ fn faire_le_plein(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
 }
 
 /// La première connexion : Métropole la plus proche en favorite, Centrale à fond (la ligne d'origine ne brûle
-/// rien d'utile), robots d'entretien à la Foreuse.
+/// rien d'utile), ses ROBX Gen I à la Foreuse (D1323 : plus de robot d'entretien).
 fn installer(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
     let proche = j.d.ville_proche().id.clone();
     j.essai(etat, &Action::ChoisirMetropole { ville: proche }, t, false);
@@ -681,8 +681,8 @@ fn installer(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
         t,
         false,
     );
-    while etat.stock("robx_0") >= 1.0
-        && j.essai(etat, &Action::PoserRobot { generation: 0 }, t, false)
+    while etat.stock("robx_1") >= 1.0
+        && j.essai(etat, &Action::PoserRobot { generation: 1 }, t, false)
     {}
 }
 
@@ -957,21 +957,20 @@ fn investir(
         .places_robots(etat.niveau(IdBatiment::Foreuse));
     while etat.stock("robx_1") >= 1.0 {
         if etat.foreuse.robots.len() >= places {
-            // Plus de place : un robot d'entretien part à l'équipe de maintenance.
-            let Some(position) = etat.foreuse.robots.iter().position(|g| *g == 0) else {
-                break;
-            };
-            if !j.essai(etat, &Action::RetirerRobot { position }, t, false) {
+            // Plus de place : D1323, le ROBX acheté va à l'équipe de maintenance si elle n'en a pas.
+            if !etat.commandement.maintenance.is_empty()
+                || !j.essai(
+                    etat,
+                    &Action::AffecterMaintenance {
+                        generation: Some(1),
+                    },
+                    t,
+                    false,
+                )
+            {
                 break;
             }
-            j.essai(
-                etat,
-                &Action::AffecterMaintenance {
-                    generation: Some(0),
-                },
-                t,
-                false,
-            );
+            continue;
         }
         if !j.essai(etat, &Action::PoserRobot { generation: 1 }, t, true) {
             break;
@@ -1147,9 +1146,9 @@ fn investir(
     let marge_mw = b.centrale.net_mw - b.demande_mw;
     let en_route = |etat: &EtatBase, objet: &str| etat.commandes.iter().any(|c| c.objet == objet);
     let robots_gen1 = etat.foreuse.robots.iter().filter(|g| **g >= 1).count();
-    // 1. Un robot minier (400 TX, 25 kg/h) : tant qu'il y a une place (ou un robot d'entretien à remplacer),
-    //    du CPU et de l'énergie.
-    if robots_gen1 < places
+    // 1. Un robot minier (400 TX, 25 kg/h) : tant qu'il y a une place (ou une équipe de maintenance vide, D1323), du
+    //    CPU et de l'énergie.
+    if (robots_gen1 < places || etat.commandement.maintenance.is_empty())
         && cpu_libre >= 1
         && marge_mw >= 3.0
         && !en_route(etat, "robx_1")
@@ -1230,7 +1229,7 @@ fn investir(
             moteur::actions::cout_amelioration(d, *id, etat.niveau(*id) + 1)
                 .is_some_and(|c| c.materiaux.iter().any(|m| m.objet == "lingot_fer"))
         });
-    // D1318 (Jonathan, 19/12 : « arme-le ») : un Poste de combat pour le Buggy (AstroCasse, 800 TX) et une Cellule d'énergie (150 TX) pour le faire marcher, pour prendre les camps
+    // D1318 (Preda, 19/12 : « arme-le ») : un Poste de combat pour le Buggy (AstroCasse, 800 TX) et une Cellule d'énergie (150 TX) pour le faire marcher, pour prendre les camps
     // de bandits ; quand il ne met pas de côté pour la Fonderie et qu'il lui reste de quoi améliorer.
     let poste = etat.flottes.first().is_some_and(|f| {
         f.vaisseaux

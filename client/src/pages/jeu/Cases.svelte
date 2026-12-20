@@ -70,7 +70,7 @@
         </button>
       {/each}
       {#if libres > 0 && cartes}
-        <!-- D1151 (Jonathan : « on ne doit jamais pouvoir cliquer sur un emplacement libre ») : une place libre ne se clique
+        <!-- D1151 (Preda : « on ne doit jamais pouvoir cliquer sur un emplacement libre ») : une place libre ne se clique
              pas ; on y pose en cliquant l'objet dans l'inventaire, dont la fiche du visiophone dit « Mettre dans… ». -->
         {#each { length: libres }, n (n)}
           <span class="case libre" title={t.libre_par_inventaire}>

@@ -46,7 +46,7 @@ impl Prochain {
     }
 }
 
-/// D1117 (Jonathan, 16/12 : « ajoute une option dans le panneau admin pour changer de ligue ») : pour les essais, la base
+/// D1117 (Preda, 16/12 : « ajoute une option dans le panneau admin pour changer de ligue ») : pour les essais, la base
 /// change de ligue (ou n'en a plus) tout de suite : ni délai de changement, ni niveau de Commandement. Les cadeaux
 /// d'adhésion restent une fois par compte et par ligue, comme en jeu.
 pub fn changer_ligue(

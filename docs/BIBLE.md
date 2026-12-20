@@ -113,7 +113,7 @@ les autres joueurs peuvent t'aider (commerce, couverture, ligues) ou t'embêter 
 - Grades : **Recrue** → … → **Major** (peut attaquer une colonie d'une autre planète)
   → **Capitaine** (entre dans la course aux drapeaux). Grades intermédiaires à définir.
 - **Protection débutant** : à l'abri des raids pendant l'installation.
-  Jonathan (D686, D687) : protégé **jusqu'au grade Major** ; les grades viennent avec le développement de la colonie et l'histoire.
+  Preda (D686, D687) : protégé **jusqu'au grade Major** ; les grades viennent avec le développement de la colonie et l'histoire.
   Provisoire : Major = prise en main finie + 1 500 points de classement (comment on gagne les grades : Q-K71).
 
 ### 4.3 Badges ✅
@@ -349,7 +349,7 @@ Stockeur (ex. Cargo) · Ravitailleur · Logistique. Chaque classe a ses caracté
    d’une session à l’autre (D579).
 
 ### 8.3 Industrie (Workers surtout) ✅
-Chaîne inspirée de Satisfactory (corrigée le 28/11 par Jonathan) :
+Chaîne inspirée de Satisfactory (corrigée le 28/11 par Preda) :
 **Exploitation** (minerai brut) → **Raffinerie** (2 minerais + déchets) → **Fonderie** (lingots)
 → **Façonneuse** (pièces mécaniques, puis pièces complexes : elle absorbe l'Assembleur, D308). Débits **par heure** (D300), chiffres en §5.4.
 **Pas de tapis (D63)** : chaque machine puise ses entrées dans l'**Entrepôt** et y dépose sa production. Chacune a une **recette**
@@ -410,7 +410,7 @@ leurs débits. Chaque équipement a une génération. La ligne produit au rythme
   Chaque chaudière brûle le premier combustible de l'ordre qu'elle accepte ; sans lui, une chaudière Gen I ou plus s'arrête seule,
   celle d'origine tourne toujours (D587). Les turbines se partagent la vapeur selon leur capacité, chacune à son rendement ; chaque
   pompe consomme ses MW au prorata de l'eau.
-- **Combustible par heure** d'une chaudière = sa capacité × combustible par tonne × charge effective^1,3 (formule de Jonathan) : le combustible
+- **Combustible par heure** d'une chaudière = sa capacité × combustible par tonne × charge effective^1,3 (formule de Preda) : le combustible
   par MW vaut charge^0,3 (−10 % à 70 %, −14 % à 60 %).
 - **Lignes (D537, D578)** : performance = capacité de l'étage le plus faible ÷ celle du plus fort ; délai d'installation de 60 s (PROVISOIRE)
   entre deux changements sur une même ligne ; ordre des combustibles par ligne, ou réglages généraux.
@@ -499,7 +499,7 @@ Valeurs de x et seuils à définir ; limites de variation quotidienne à prévoi
 | Support | Vert | « chef d'orchestre » : radar, couverture, réparation, ravitaillement | un pilote + un vaisseau, radar |
 | Logistic | Violet (D948) | « Logistique amène » : relie les ligues, ravitaille (D944) | à définir ; locomotive et wagons fabriqués par les Workers |
 
-Chaque ligue a des objets **offerts** et des objets **utilisables uniquement par elle**. « Trader finance, Worker crée, Logistique amène, Support protège, Raider attaque » (Jonathan, 11/12). **Logistic (D944, D945)** : seule à voir la page des Superviseurs ; son **train** file de gare en gare (les Superviseurs) plus vite que tout véhicule et porte les envois de la **bourse de fret** (au Quai) ; un envoi que personne ne prend dans le délai est fini par les Superviseurs ; jamais jusqu'à la base : le destinataire le fait chercher à sa gare.
+Chaque ligue a des objets **offerts** et des objets **utilisables uniquement par elle**. « Trader finance, Worker crée, Logistique amène, Support protège, Raider attaque » (Preda, 11/12). **Logistic (D944, D945)** : seule à voir la page des Superviseurs ; son **train** file de gare en gare (les Superviseurs) plus vite que tout véhicule et porte les envois de la **bourse de fret** (au Quai) ; un envoi que personne ne prend dans le délai est fini par les Superviseurs ; jamais jusqu'à la base : le destinataire le fait chercher à sa gare.
 
 ---
 
@@ -610,20 +610,20 @@ vigueur, et registre de toutes les lois mises aux voix (En vigueur, Remplacée, 
 Workers = pièces et équipements fabriqués, Supports = heures de couverture chez un voisin (D802), comptés depuis le 07/12/2026 ; la colonne « 7 J » donne les places gagnées ou perdues en sept jours (D803).
 
 ### 12.2 Superviseurs ✅
-**De grandes tours** surmontées d'un **globe** (Jonathan, 07/12, D822) : il tire des **rayons** pour se défendre, ou projette un **tunnel
+**De grandes tours** surmontées d'un **globe** (Preda, 07/12, D822) : il tire des **rayons** pour se défendre, ou projette un **tunnel
 hologramme** qui fait transiter les ressources d'une Métropole ou de la Capitale vers les bases, le front ou les joueurs : c'est le
-« train » des lignes planétaires (§12.2 bis, D824). Le dessin de la tour et du fort est en création par Jonathan (pas encore validé).
+« train » des lignes planétaires (§12.2 bis, D824). Le dessin de la tour et du fort est en création par Preda (pas encore validé).
 Comme les **forts**, les **Métropoles** et la **Capitale**, ce sont des **structures d'État** très solides : on n'en vient à bout qu'en
 enchaînant **plusieurs flottes de joueurs bien développées** ; on les met hors service, on les **sabote** en les attaquant (D817, D822). **Dans le jeu (D829)** : Superviseurs, Métropoles et Capitale se sabotent (les forts ne sont pas encore sur la carte) ; à 0 %, une Métropole ne rachète plus en escale ni ne donne d'eau, la Capitale ferme ses chantiers.
 Collectent automatiquement une petite part des **taxes** sur les transactions. Appartiennent au
 gouvernement de la planète ; ne peuvent être contrôlés/conquis que par une **Alliance** ou un **Gouvernement**.
 **Carte politique** (D226) : chaque région prend la couleur de l'Alliance qui contrôle son Superviseur ; filtre « Influence » dans la Vue Planète.
 
-### 12.2 bis Lignes planétaires (train / ravitaillement) 🟡 — idée de Jonathan du 04/12/2026 (D222)
+### 12.2 bis Lignes planétaires (train / ravitaillement) 🟡 — idée de Preda du 04/12/2026 (D222)
 Un **chantier planétaire** de la Capitale (D23) : bâtir des **lignes de ravitaillement** (train) qui relient une **Métropole** aux
 **Superviseurs**, puis les Superviseurs entre eux. Un joueur dépose sa marchandise à un Superviseur relié : elle est **convoyée jusqu'à la
 Métropole** contre une **taxe**, au lieu d'y aller lui-même avec ses véhicules.
-Règles voulues par Jonathan :
+Règles voulues par Preda :
 - La **première ligne part toujours d'une Métropole** vers un Superviseur.
 - Une ligne qui relie un Superviseur (à une Métropole ou à un autre Superviseur) doit toujours aller **au plus proche possible** : pas de
   longue ligne qui saute des Superviseurs.

@@ -15,7 +15,7 @@ use crate::flottes::{Flotte, Vaisseau};
 use crate::types::{Combustible, IdBatiment, Ligue, Mode, Outil, Piece};
 
 /// Version du format de l'état (pour le faire évoluer sans casser les bases existantes).
-pub const VERSION_ETAT: u32 = 15;
+pub const VERSION_ETAT: u32 = 16;
 
 /// D1107 : les roches brutes retirées du jeu (il ne reste que la roche brute du sous-sol).
 pub const ROCHES_RETIREES: [&str; 21] = [
@@ -146,7 +146,7 @@ pub struct EtatBase {
     /// D1124 : les lignes de la Façonneuse, sauvegardées (une tous les 10 niveaux) ; vide : aucune.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub lignes_faconneuse: Vec<Option<crate::faconneuse::LigneSauvee>>,
-    /// D1183 (Jonathan, 18/12, Q-K211, Q-K276) : les lignes sauvegardées qui tournent en même temps que la principale
+    /// D1183 (Preda, 18/12, Q-K211, Q-K276) : les lignes sauvegardées qui tournent en même temps que la principale
     /// (`faconneuse`), chacune avec sa commande (`faconneuse::cle_commande_ligne`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub faconneuse_paralleles: Vec<EtatRecette>,
@@ -601,7 +601,7 @@ pub struct Ligne {
     #[serde(default)]
     #[ts(type = "number")]
     pub fin_installation: i64,
-    /// D906 (Jonathan : « le réglage de combien je veux allouer par rapport à la capacité que me permet mon
+    /// D906 (Preda : « le réglage de combien je veux allouer par rapport à la capacité que me permet mon
     /// abonnement ») : l'eau de l'abonnement réservée à la ligne, en m³/h ; elle complète celle de ses pompes.
     #[serde(default)]
     pub abo_eau_m3h: f64,
@@ -611,7 +611,7 @@ pub struct Ligne {
     /// D905 : les pompes de la ligne sont arrêtées (elle ne prend que l'eau de l'abonnement).
     #[serde(default)]
     pub pompes_arretees: bool,
-    /// D907 (Jonathan : « pour la chaudière je dois pouvoir couper l'alimentation en carburant ») : les chaudières
+    /// D907 (Preda : « pour la chaudière je dois pouvoir couper l'alimentation en carburant ») : les chaudières
     /// de la ligne ne prennent plus le combustible chargé dans la Centrale, seulement le gaz de l'abonnement, au plus
     /// la part de la ligne.
     #[serde(default)]
@@ -842,7 +842,7 @@ impl EtatBase {
     }
 
     /// Où est la base sur la carte (D292) : son emplacement, sinon l'emplacement d'essai commun.
-    /// D1115 (Jonathan, 16/12 : « les Châssis-Units meurent lorsque leur état tombe à 0 % ») : les unités à 0 % de
+    /// D1115 (Preda, 16/12 : « les Châssis-Units meurent lorsque leur état tombe à 0 % ») : les unités à 0 % de
     /// chaque flotte meurent et la quittent ; une flotte qui n'a plus rien redevient un emplacement vide à la base. Le
     /// journal le dit.
     pub fn enterrer(&mut self, d: &Donnees, instant: i64) {
@@ -894,7 +894,7 @@ impl EtatBase {
             })
             .collect();
         let mut lignes = vec![Ligne::default(); d.centrale.lignes(0)];
-        // D911 (Jonathan : « départ en Gen I, supprime d'origine »).
+        // D911 (Preda : « départ en Gen I, supprime d'origine »).
         lignes[0] = Ligne::simple(1, 1, 1);
         let mut base = EtatBase {
             planete: d.planete.clone(),
@@ -1136,7 +1136,31 @@ impl EtatBase {
         if self.version < 15 {
             self.lingots_de_16_kg();
         }
+        if self.version < 16 {
+            self.robots_en_gen_1();
+        }
         self.version = VERSION_ETAT;
+    }
+
+    /// D1323 (Preda, 20/12 : « supprime le Robot d'entretien par ROBX Gen I ») : les robots d'entretien deviennent des
+    /// ROBX Gen I, rangés (Entrepôt, bâtiments, flottes, véhicules) ou posés (Foreuse, équipe de maintenance).
+    pub fn robots_en_gen_1(&mut self) {
+        let objet = |nom: &str| -> Option<String> {
+            let (avant, seul) = match nom.rsplit_once(':') {
+                Some((b, o)) => (format!("{b}:"), o),
+                None => (String::new(), nom),
+            };
+            (seul == "robx_0").then(|| format!("{avant}robx_1"))
+        };
+        self.changer_objets(&objet, &|g| g, false);
+        for g in self
+            .foreuse
+            .robots
+            .iter_mut()
+            .chain(self.commandement.maintenance.iter_mut())
+        {
+            *g = (*g).max(1);
+        }
     }
 
     /// D1148 : un lingot pesait 1 kg, il en pèse 16 (une coulée) : les lingots rangés (Entrepôt et bâtiments) sont comptés
@@ -1150,7 +1174,7 @@ impl EtatBase {
         }
     }
 
-    /// D1107 (Jonathan, 15/12 : « supprime tout et garde seulement la liste que je t'avais donnée ») : les 21 roches brutes
+    /// D1107 (Preda, 15/12 : « supprime tout et garde seulement la liste que je t'avais donnée ») : les 21 roches brutes
     /// retirées du jeu deviennent de la roche brute, au même poids, partout où une base les range ; la file de la Raffinerie
     /// et les manques des mines les oublient.
     pub fn retirer_les_roches(&mut self) {
@@ -1174,7 +1198,7 @@ impl EtatBase {
         });
     }
 
-    /// D904 (Jonathan, 11/12 : « Gen. 2 partout ») : les générations III à V quittent le jeu. Ce qu'une base en
+    /// D904 (Preda, 11/12 : « Gen. 2 partout ») : les générations III à V quittent le jeu. Ce qu'une base en
     /// avait devient sa version Gen II : objets rangés (Entrepôt, bâtiments, flottes, véhicules), équipements de la
     /// Centrale, robots de la Foreuse, baies, androïdes et équipe de maintenance.
     pub fn ramener_a_la_gen_2(&mut self) {
@@ -1195,7 +1219,7 @@ impl EtatBase {
         self.changer_objets(&objet, &|g| g.min(2), true);
     }
 
-    /// D911 (Jonathan, 11/12 : « départ en Gen I, supprime d'origine ») : les pièces de Centrale d'origine
+    /// D911 (Preda, 11/12 : « départ en Gen I, supprime d'origine ») : les pièces de Centrale d'origine
     /// (pompe, chaudière, turbine) deviennent des Gen I, posées ou rangées.
     pub fn relever_l_origine(&mut self) {
         let objet = |nom: &str| -> Option<String> {
@@ -1356,7 +1380,7 @@ impl EtatBase {
 
     /// Les étapes qui se valident toutes seules, d'après ce que le joueur a posé ou retiré.
     pub fn avancer_tutoriel(&mut self, d: &Donnees) {
-        let robots_en_stock = self.stock("robx_0") >= 1.0 - EPSILON;
+        let robots_en_stock = self.stock("robx_1") >= 1.0 - EPSILON;
         if self.tutoriel == TUTO_POSER_ROBOTS && !robots_en_stock && !self.foreuse.robots.is_empty()
         {
             // Tous les robots sont à la Foreuse : c'est le moment où Repair arrive. Pendant ce
@@ -1428,7 +1452,7 @@ impl EtatBase {
             .map(|(id, _)| *id)
     }
 
-    /// L'équipe de maintenance travaille (D696) : D1127 (Jonathan, Q-K75 : « remise en état, puis désinfection ») : elle
+    /// L'équipe de maintenance travaille (D696) : D1127 (Preda, Q-K75 : « remise en état, puis désinfection ») : elle
     /// répare d'abord les dégâts de la base, puis désinfecte les bâtiments pris par l'Essaim, un à un (leur état remonte
     /// de 0 à 100 %, et ils repartent).
     pub fn entretenir(&mut self, points: f64) {
@@ -1914,8 +1938,9 @@ mod tests {
         );
         assert_eq!(base.stock("pompe_0"), 0.0);
         assert_eq!(base.stock("pompe_1"), 3.0);
-        // Le robot d'entretien n'est pas une pièce de Centrale.
-        assert_eq!(base.stock("robx_0"), 3.0);
+        // Le robot d'entretien n'est pas une pièce de Centrale ; D1323 : il devient un ROBX Gen I.
+        assert_eq!(base.stock("robx_0"), 0.0);
+        assert_eq!(base.stock("robx_1"), 3.0);
     }
 
     /// D904 : une base d'avant garde ses objets, ramenés à la Gen II.

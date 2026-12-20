@@ -32,7 +32,7 @@
     if (!pret() || estSelection({ genre: 'objet', objet })) return false;
     if (objet === VIEUX_STOCK) return etape === TUTO.POSER_TOURELLES && batiment === 'perimetre';
     if (objet === 'minerai_brut') return etape === TUTO.RAFFINER && batiment === 'raffinerie';
-    if (objet !== 'robx_0') return false;
+    if (objet !== 'robx_1') return false;
     return (
       ((etape === TUTO.POSER_ROBOTS || etape === TUTO.REMETTRE_FOREUSE) && batiment === 'foreuse') ||
       (etape === TUTO.AFFECTER_MAINTENANCE && batiment === 'chantier')
@@ -51,7 +51,7 @@
   );
   /** Vrai si l'objet se pose dans le bâtiment ouvert. */
   function compatible(categorie: string, objet?: string): boolean {
-    // Les robots (d'entretien et ROBX) servent aussi au Chantier : équipe de maintenance (D533, D572).
+    // Les robots (ROBX) servent aussi au Chantier : équipe de maintenance (D533, D572).
     if (objet !== undefined && /^robx_\d$/.test(objet) && batiment === 'chantier') return true;
     // D572 : chaque bâtiment de production prend ce que ses lignes traitent, et ses modules.
     if (objet !== undefined && batiment !== null && PRODUCTION.includes(batiment)) {
@@ -64,7 +64,7 @@
   // La barre du bas ne propose que ce qui sert dans le bâtiment ouvert (D524) ; sur le résumé de
   // la base et dans l'Entrepôt lui-même, on voit tout.
   const limiter = $derived(batiment !== null && batiment !== 'entrepot');
-  /** D913 (Jonathan : « l'inventaire doit me proposer la chaudière Gen I quand je suis sur la page Chaudières, car
+  /** D913 (Preda : « l'inventaire doit me proposer la chaudière Gen I quand je suis sur la page Chaudières, car
    *  c'est là qu'elle va ») : dans la Centrale, chaque sous-page ne propose que ce qui s'y pose. */
   function dansLOnglet(categorie: string, objet: string): boolean {
     if (batiment !== 'centrale' || debut || ui.onglet === null) return true;
@@ -93,7 +93,7 @@
 
   const trier = $derived(batiment !== null && batiment !== 'entrepot');
 
-  // D1105 (Jonathan : « une option pour charger tout le minerai dans la Raffinerie dans la barre rapide ») : sur la page de
+  // D1105 (Preda : « une option pour charger tout le minerai dans la Raffinerie dans la barre rapide ») : sur la page de
   // la Raffinerie, un bouton charge toutes les roches de l'Entrepôt d'un coup.
   const roches = $derived(batiment === 'raffinerie' && !debut ? visibles.filter((o) => o.fiche.categorie === 'roche') : []);
   const kgRoches = $derived(roches.reduce((n, o) => n + o.quantite * o.fiche.poids_kg, 0));
@@ -113,14 +113,14 @@
   {#if visibles.length === 0}
     <p class="note vide">
       {#if batiment === 'centrale' && !debut && ui.onglet === 'chaudiere'}
-        <!-- La Centrale se recharge depuis cette barre (D572). D908 : sans lien d'achat (Jonathan). -->
+        <!-- La Centrale se recharge depuis cette barre (D572). D908 : sans lien d'achat (Preda). -->
         {t.sans_combustible}
       {:else}
         {limiter && objets.length > 0 ? (batiment === 'centrale' && ui.onglet !== null ? t.rien_ici_onglet : t.rien_ici) : t.vide}
       {/if}
     </p>
   {:else}
-    <!-- D998 (Jonathan : « les items de la barre rapide prennent trop de hauteur, on ne voit presque plus l'interface ») :
+    <!-- D998 (Preda : « les items de la barre rapide prennent trop de hauteur, on ne voit presque plus l'interface ») :
          une seule rangée de petites tuiles, qui défile de côté. -->
     <div class="grille">
       {#each visibles as { fiche, quantite } (fiche.id)}
@@ -132,7 +132,7 @@
           class:ailleurs={trier && !compatible(fiche.categorie, fiche.id)}
           class:choisie={estSelection({ genre: 'objet', objet: fiche.id })}
           class:clignote={designe(fiche.id)}
-          class:encadre={fiche.id === 'robx_0' && montre('robots')}
+          class:encadre={fiche.id === 'robx_1' && montre('robots')}
           title={nomObjet(fiche.id)}
           onclick={() => choisir(fiche.id)}
         >

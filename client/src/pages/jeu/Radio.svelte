@@ -90,7 +90,7 @@
     }
   }
 
-  // D967 (Jonathan, 14/12) : en jeu libre, trois fréquences : la planète (son tchat), la ligue (son tchat, toutes
+  // D967 (Preda, 14/12) : en jeu libre, trois fréquences : la planète (son tchat), la ligue (son tchat, toutes
   // planètes), les infos (NNN, PNN, l'Effort, le Trésor, les vibrations). Les actions de la base passent dans le
   // Dossier militaire (Historique). Pendant la prise en main, le canal reste le journal de bord (l'IA s'en sert).
   type Groupe = 'tchat' | 'ligue' | 'base' | 'planete';
@@ -199,7 +199,7 @@
         <Icone trace={ui.etroit ? SIGNES.croix : SIGNES.gauche} taille={18} />
       </button>
     </header>
-    <!-- D1191 (Jonathan, 18/12) : plus de ligne « Fréquence de … · tchats et infos » ni de lien vers l'historique en jeu libre :
+    <!-- D1191 (Preda, 18/12) : plus de ligne « Fréquence de … · tchats et infos » ni de lien vers l'historique en jeu libre :
          de la place gagnée (l'historique reste dans le Dossier). -->
     {#if !citoyen}<p class="frequence">{t.frequence}</p>{/if}
     {#if citoyen}

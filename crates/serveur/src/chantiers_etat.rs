@@ -1,4 +1,4 @@
-//! D1167 (Jonathan, 17/12 : « les infrastructures, Superviseurs, bastions, Métropoles, Capitale ont un bâtiment Chantier
+//! D1167 (Preda, 17/12 : « les infrastructures, Superviseurs, bastions, Métropoles, Capitale ont un bâtiment Chantier
 //! qui leur permet de mettre des robots ouvriers dans une ligne pour s'occuper des réparations ») : le Chantier de chaque
 //! structure d'État d'une planète, pour leurs pages (D1169 : bastions compris, et les flottes de Réparateurs de chacune).
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Le bureau de change (D987 ; Jonathan, R10 : « la monnaie fixe de référence est le Px, les monnaies de chaque
+  // Le bureau de change (D987 ; Preda, R10 : « la monnaie fixe de référence est le Px, les monnaies de chaque
   // planète fluctuent ») : à la Capitale, ou dans la Bourse d'un Trader, moins cher. Les TX du colon sont ceux de sa
   // planète ; il peut tenir à part des TX d'autres planètes et des Px.
   import { untrack } from 'svelte';

@@ -702,7 +702,7 @@
         camp: c,
         photo: IMAGES.campNoir,
       })),
-      // Sur la carte, ta base s'appelle simplement « Base » (Jonathan, D618).
+      // Sur la carte, ta base s'appelle simplement « Base » (Preda, D618).
       { id: 'base', couche: 'base', nom: t.base_nom, point: vue.base, texte: details.base },
     ];
     if (vue.etat.horde !== null) {
@@ -757,7 +757,7 @@
     ui.zoom = niveau;
   });
 
-  /** L'IA n'a pas encore parlé du zoom : la carte reste en K (demande de Jonathan). */
+  /** L'IA n'a pas encore parlé du zoom : la carte reste en K (demande de Preda). */
   const bloque = $derived(
     guide &&
       (etape < TUTO.DECOUVRIR_CARTE || visio.etape !== etape || visio.file.slice(1).some((r) => r.attend === 'zoom:1')),
@@ -1209,7 +1209,7 @@
     return Math.round((Math.atan2(dx, -dy) * 180) / Math.PI);
   });
 
-  // D966 (Jonathan, 14/12) : pendant « Se déplacer » d'une flotte au sol, ce qu'elle ne peut pas atteindre par la terre
+  // D966 (Preda, 14/12) : pendant « Se déplacer » d'une flotte au sol, ce qu'elle ne peut pas atteindre par la terre
   // (l'eau, les autres terres) est grisé. Le masque se refait quand la flotte bouge, à la saison et à la marée.
   const masqueTerre = $derived.by((): HTMLCanvasElement | null => {
     if (!deplacement || menee === null || vole(menee.flotte)) return null;
@@ -1244,7 +1244,7 @@
     return [largeur / 2 + dx * echelle, hauteur / 2 + dy * echelle];
   }
 
-  // D1191 (Jonathan, 18/12 : « de gros ralentissements quand je me déplace sur la carte ») : pendant qu'on fait glisser
+  // D1191 (Preda, 18/12 : « de gros ralentissements quand je me déplace sur la carte ») : pendant qu'on fait glisser
   // la carte, les repères ne sont plus recalculés un à un à chaque image (9 ms en K pour 65 repères) : ils sont posés pour
   // un centre fixe (`pose`), et leur calque entier glisse d'un seul déplacement (`decalage`). Ils se reposent au lâcher,
   // au zoom, ou quand le calque a glissé d'un quart d'écran ; ceux d'un quart d'écran autour sont posés d'avance.
@@ -1271,7 +1271,7 @@
     return [largeur / 2 + dx * pose.echelle, hauteur / 2 + dy * pose.echelle];
   }
 
-  // D1137 (Jonathan, 16/12 : « ajouter à la carte le système de coordonnées de la maquette, je ne peux pas me repérer ») :
+  // D1137 (Preda, 16/12 : « ajouter à la carte le système de coordonnées de la maquette, je ne peux pas me repérer ») :
   // la grille des planches K et K42 de la maquette v4. Une case K fait 300 u : une lettre de colonne (en bas), une lettre
   // de ligne (à gauche), comme « K / C ». De plus près, les cases K4 de 30 u (« G6 »), les traits des cases K plus marqués.
   const CASE_K = 300;
@@ -1279,7 +1279,7 @@
   // D1191 : chaque trait garde sa clé (sa position en u), pour que glisser la carte déplace les traits au lieu de les
   // détruire et de les refaire à chaque image.
   type Trait = { u: number; ecran: number; nom: string; fort: boolean };
-  // D1199 (Jonathan, 18/12, image de la maquette Planète : « les coordonnées devraient être comme ça ») : les noms dans
+  // D1199 (Preda, 18/12, image de la maquette Planète : « les coordonnées devraient être comme ça ») : les noms dans
   // deux règles sombres, en haut (colonnes) et à gauche (lignes), au milieu de leur case ; de près, les dixièmes
   // (« K0 » à « K9 »), le premier plus clair.
   const nomsGrille = $derived.by(() => {
@@ -1759,7 +1759,7 @@
   /** D1199 : l'état écrit sous la flèche : le temps qui lui reste, sinon « immobile » (maquette Planète). */
   function etatFlotte(flotte: Flotte): string {
     const trajet = flotte.trajet;
-    // D1315 (Jonathan, 19/12 : « pas besoin de préciser immobile ») : rien pour une flotte arrêtée.
+    // D1315 (Preda, 19/12 : « pas besoin de préciser immobile ») : rien pour une flotte arrêtée.
     return trajet === null ? '' : rebours(Math.max(0, trajet.arrivee - instant));
   }
   /** D1199 : la couleur de la flèche (maquette Planète) : rouge à l'attaque, verte qui rentre, cyan sinon. */
@@ -1909,7 +1909,7 @@
   }
   function choisir(lieu: Lieu) {
     deplacement = false;
-    // D966 (Jonathan, 14/12) : un clic sur un Superviseur ouvre sa fiche sur la carte, qui propose « Voir l'intérieur »
+    // D966 (Preda, 14/12) : un clic sur un Superviseur ouvre sa fiche sur la carte, qui propose « Voir l'intérieur »
     // (remplace D918, qui ouvrait sa page directement).
     ui.lieuCarte = lieu.id;
     if (lieu.couche === 'mission') ui.repereMission = true;
@@ -2114,8 +2114,8 @@
     onpointerleave={() => (curseur = null)}
   ></canvas>
 
-  <!-- D1137 : la grille des coordonnées (maquette v4), sous les repères. D1199 (Jonathan, 18/12) : les noms des cases
-       dans deux règles sombres, comme la maquette Planète. D1300 (Jonathan : « plutôt en haut et à droite ») : les
+  <!-- D1137 : la grille des coordonnées (maquette v4), sous les repères. D1199 (Preda, 18/12) : les noms des cases
+       dans deux règles sombres, comme la maquette Planète. D1300 (Preda : « plutôt en haut et à droite ») : les
        colonnes en haut, les lignes à droite. -->
   <svg class="grille" aria-hidden="true">
     {#each grille.x as g (g.u)}
@@ -2170,7 +2170,7 @@
     </div>
   {/if}
 
-  <!-- D1199 (Jonathan, 18/12 : « représente ma base par le même symbole que sur l'image, en incluant la portée du radar
+  <!-- D1199 (Preda, 18/12 : « représente ma base par le même symbole que sur l'image, en incluant la portée du radar
        et l'animation ») : sa portée de vue (D1300 : sa vue, ou le radar du Périmètre s'il porte plus loin, D1189) et le
        balayage qui tourne (maquette Planète), sous les repères. D1315 : plus de signal qui s'élargit autour de la base. -->
   {#each reperes.filter((l) => l.couche === 'base') as l (l.id)}
@@ -2232,7 +2232,7 @@
       onclick={() => choisir(l)}
     >
       <Repere couche={l.couche} {niveau} horde={l.id === 'horde'} cap={l.id === 'horde' ? capHorde : null} livraison={l.livraison} ligue={vue.etat.ligue ?? null} planete={l.essaim ?? planete} picto={pictoDe(l)} roche={rocheDe(l)} photo={l.photo ?? ''} couvee={l.couvee ?? 0} front={l.front} prise={l.prise ?? null} infra={l.infra ?? ''} abimee={l.abimee ?? false} />
-      <!-- D1191 (Jonathan, 18/12) : le nom des infrastructures de l'État (mines, usines…), de tout près seulement (K42). -->
+      <!-- D1191 (Preda, 18/12) : le nom des infrastructures de l'État (mines, usines…), de tout près seulement (K42). -->
       {#if (l.id === 'horde' || ['base', 'metropole', 'capitale', 'mission', 'interet'].includes(l.couche)) && !(l.infra && niveau < 2)}<span class="nom" class:base={l.couche === 'base'}>{l.nom}</span>{/if}
     </button>
     {/if}
@@ -2279,7 +2279,7 @@
       {/each}
     </svg>
   {/if}
-  <!-- D1300 (Jonathan, 18/12 : « c'était une image que j'avais créée pour les hordes ») : la tête de bête de profil dans
+  <!-- D1300 (Preda, 18/12 : « c'était une image que j'avais créée pour les hordes ») : la tête de bête de profil dans
        son disque à pointes (D720), la pointe vers où elle marche ; autour, la zone qu'elle couvre, selon ses unités
        (`rayonHorde`) ; son nom dessous. -->
   {#each hordesCarte as l (l.id)}
@@ -2306,7 +2306,7 @@
       onclick={() => choisir(l)}
     >
       <Repere couche="essaim" {niveau} horde cap={capDeHorde(l.horde!)} {planete} />
-      <!-- D1315 (Jonathan, 19/12) : le nom de la horde seulement en K42 ; de plus loin, le repère seul. -->
+      <!-- D1315 (Preda, 19/12) : le nom de la horde seulement en K42 ; de plus loin, le repère seul. -->
       {#if niveau === 2}<span class="nom-horde">{l.nom} · {nombre(nombreUnites(l.horde!))}</span>{/if}
     </button>
   {/each}
@@ -2349,7 +2349,7 @@
       ></span>
     {/if}
   {/each}
-  <!-- D1199 (Jonathan, 18/12 : « représente-les avec une flèche et leur zone radar comme sur l'image ») : le rayon où
+  <!-- D1199 (Preda, 18/12 : « représente-les avec une flèche et leur zone radar comme sur l'image ») : le rayon où
        chaque flotte voit passer une flotte ennemie (D851, doublé par un radar de bord). -->
   {#each flottes as f (f.numero)}
     {@const r = detectionDe(f.flotte) * pose.echelle}
@@ -2823,7 +2823,7 @@
         {/if}
       {:else if menee && demande}
         {@const refus = refusDepart(menee.flotte)}
-        <!-- D965 : le départ impossible se voit : fond rouge (demande de Jonathan). -->
+        <!-- D965 : le départ impossible se voit : fond rouge (demande de Preda). -->
         <span class="flotte impossible" role="alert">{refus ? refusTextes[refus] : tf.inaccessible}</span>
       {/if}
       {#if visite}
@@ -3430,7 +3430,7 @@
     color: #43d1ff;
     text-transform: uppercase;
   }
-  /* D896, D1300 : une horde de l'Essaim en marche : la tête de bête de Jonathan dans son disque (D720), son nom dessous,
+  /* D896, D1300 : une horde de l'Essaim en marche : la tête de bête de Preda dans son disque (D720), son nom dessous,
      et la zone qu'elle couvre (selon ses unités), un cercle rouge en pointillé qui tourne ; plus pâle dans les airs, plus
      vive quand elle vient sur ta base. Son chemin restant en pointillé. */
   .horde-marche {
@@ -3521,7 +3521,7 @@
       transform: rotate(360deg);
     }
   }
-  /* D1315 (Jonathan, 19/12 : « l'effet de pulsation sur la base et les flottes peut être supprimé ») : plus d'anneau qui
+  /* D1315 (Preda, 19/12 : « l'effet de pulsation sur la base et les flottes peut être supprimé ») : plus d'anneau qui
      s'élargit autour de la base ni de la flotte choisie. */
   /* D1199 : une flotte, une flèche (maquette Planète) avec son halo, son nom et son état à côté ; sa zone radar. */
   .zone-radar {

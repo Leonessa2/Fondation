@@ -1,10 +1,10 @@
 # Proposition : des échelles réalistes en mètres, kilomètres et heures de jeu (08/12/2026, Q-K97)
 
-Demande de Jonathan (08/12) : « que veut dire 900 u ? Il faut qu'on parle en mètres et km, pareil pour la vitesse, des
+Demande de Preda (08/12) : « que veut dire 900 u ? Il faut qu'on parle en mètres et km, pareil pour la vitesse, des
 échelles réalistes. Chaque semaine on change de saison, donc 7 jours réels = 90 jours de jeu. Rends tout cohérent et fais
 une proposition. »
 
-**Validée par Jonathan le 08/12 (« oui ») et codée : D831.** Marées : voie A. Restent à trancher : « sur place », portée de l’eau, police (§3).
+**Validée par Preda le 08/12 (« oui ») et codée : D831.** Marées : voie A. Restent à trancher : « sur place », portée de l’eau, police (§3).
 
 ## 1. Ce qu'est un « u » aujourd'hui
 
@@ -102,8 +102,8 @@ données (rien ne change dans l'équilibre), et l'écran les montre **en temps d
 2. Un module `calendrier` dans le moteur : date du jeu (saison, jour, heure) à partir de l'heure réelle, et la conversion des
    durées ; l'interface l'utilise partout où elle affiche une heure ou une durée.
 3. Remplacer tous les « u » restants des textes par m / km (la plupart des textes passent déjà par `km_par_u`).
-4. Les quelques chiffres signalés « à ramener » plus haut, si Jonathan le veut.
+4. Les quelques chiffres signalés « à ramener » plus haut, si Preda le veut.
 5. Bible §11 (cartes et flottes) et §14 (dangers) : les chiffres en km et en jours de jeu.
 
-**À valider par Jonathan** : 1 u = 100 m ; l'horloge en date de jeu ; les durées affichées en temps de jeu avec le temps réel en
+**À valider par Preda** : 1 u = 100 m ; l'horloge en date de jeu ; les durées affichées en temps de jeu avec le temps réel en
 plus pour les attentes ; les marées (A ou B) ; les chiffres « à ramener ».

@@ -2,7 +2,7 @@
 
 17/12/2026. C'est une étude : rien n'est codé, aucune décision n'est prise. Elle suit [ETUDE-SDK-RUST-ESSAIM.md](ETUDE-SDK-RUST-ESSAIM.md).
 
-## 0. La demande de Jonathan (17/12)
+## 0. La demande de Preda (17/12)
 
 > « Il faudrait créer pour le zerg et le terran des infrastructures de production pour qu'il produise une ressource, qu'il l'utilise pour créer leurs unités, et qu'il gère ces unités pour qu'il y ait une traçabilité de A à Z sans possibilité de faire spawn illimité. […] La Capitale peut émettre des besoins qui seront remplis par les joueurs, mais peut-être pas. […] Il faut que le jeu puisse fonctionner automatiquement sans abonnement de Claude. […] Les votes au Parlement pourraient être l'expression des joueurs à Claude sur ce qu'ils pensent avoir besoin. »
 
@@ -195,7 +195,7 @@ On ajoute des lois **à choix fixes** : pas de texte libre, donc pas de prompt i
 
 Les lots L1 à L3 (Essaim) et L4 à L7 (État) touchent des fichiers différents : ils peuvent avancer en parallèle.
 
-## 10. Questions pour Jonathan
+## 10. Questions pour Preda
 
 Pour chaque question, je donne **ma proposition**. Il suffit de répondre « oui » ou de corriger.
 

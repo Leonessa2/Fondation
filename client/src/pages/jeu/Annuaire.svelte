@@ -74,7 +74,7 @@
       }),
   );
 
-  // D1191 (Jonathan, 18/12 : « on ajoutera plutôt un bouton favori dans chaque Métropole, et celui qu'enclenchera le
+  // D1191 (Preda, 18/12 : « on ajoutera plutôt un bouton favori dans chaque Métropole, et celui qu'enclenchera le
   // joueur définira le raccourci ») : la Métropole qui s'ouvre d'un clic sur MÉTRO se choisit ici (plus au survol).
   const favorite = $derived(vue.etat.metropole === ville.id);
   const debutTuto = $derived(vue.etat.tutoriel < TUTO.LIBRE);

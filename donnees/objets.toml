@@ -52,7 +52,7 @@ vrac = true
 poids_kg = 1.0
 
 [[objet]]
-# D1148 (Jonathan, 17/12 : « ok pour 16 kg ») : un lingot est une coulée de la Fonderie, 16 cubes de 1 kg (Q-ING68) ; il se
+# D1148 (Preda, 17/12 : « ok pour 16 kg ») : un lingot est une coulée de la Fonderie, 16 cubes de 1 kg (Q-ING68) ; il se
 # compte à l'unité. Les coulées des autres moules (`coulee_disque_fer`…) reprennent cette fiche (D1144).
 id = "lingot_fer"
 categorie = "ressource"
@@ -69,7 +69,7 @@ poids_kg = 16.0
 id = "plaque"
 categorie = "piece"
 vrac = false
-# D1156 (Jonathan, 17/12, Q-K244 : « je choisis B ») : une plaque, ce sont 2 lingots de 16 kg (D1148) : 32 kg.
+# D1156 (Preda, 17/12, Q-K244 : « je choisis B ») : une plaque, ce sont 2 lingots de 16 kg (D1148) : 32 kg.
 poids_kg = 32.0
 
 [[objet]]
@@ -90,7 +90,7 @@ categorie = "combustible"
 vrac = true
 poids_kg = 1.0
 
-# D1157 (Jonathan, 17/12 : la Foreuse de la Capitale « extrait des roches qui contiennent du charbon, du pétrole, etc., qu'elle
+# D1157 (Preda, 17/12 : la Foreuse de la Capitale « extrait des roches qui contiennent du charbon, du pétrole, etc., qu'elle
 # peut raffiner pour ses besoins ») : le pétrole brut, que la Raffinerie change en carburant.
 # D1158 (lot T4) : une tourelle de garnison d'un bastion, assemblée à la Capitale et livrée par ses trains ; elle prend
 # un emplacement de l'Enceinte (le type posé suit la liste de front.toml [garnison]). PROVISOIRE (Q-K254).
@@ -109,8 +109,9 @@ vrac = false
 poids_kg = 1000.0
 
 [[objet]]
+# D1324 (Preda, 20/12) : une tourelle, pas un équipement de Centrale.
 id = "tourelle_garnison"
-categorie = "equipement"
+categorie = "defense"
 vrac = false
 poids_kg = 400.0
 
@@ -198,20 +199,13 @@ categorie = "ia"
 vrac = false
 poids_kg = 0.1
 
-# D1168 (Jonathan, 17/12 : « l'État les produit grâce au Constructeur et les donne au bastion et autres infrastructures ») :
+# D1168 (Preda, 17/12 : « l'État les produit grâce au Constructeur et les donne au bastion et autres infrastructures ») :
 # le robot ouvrier des Chantiers de l'État, fabriqué par le Constructeur de la Capitale. Il ne se vend pas aux colons.
 [[objet]]
 id = "robot_ouvrier"
 categorie = "robot"
 vrac = false
 poids_kg = 50.0
-
-# Robot d'entretien retrouvé à l'arrivée : reprogrammé pour la Foreuse, très faible (D525).
-[[objet]]
-id = "robx_0"
-categorie = "robot"
-vrac = false
-poids_kg = 20.0
 
 [[objet]]
 id = "robx_1"
@@ -479,7 +473,7 @@ categorie = "vaisseau"
 vrac = false
 poids_kg = 1800.0
 
-# D975 : les classes de la nomenclature militaire de Jonathan. PROVISOIRE (Q-K175) : poids.
+# D975 : les classes de la nomenclature militaire de Preda. PROVISOIRE (Q-K175) : poids.
 [[objet]]
 id = "destroyer"
 categorie = "vaisseau"

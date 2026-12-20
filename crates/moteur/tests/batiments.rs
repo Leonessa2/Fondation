@@ -9,9 +9,9 @@ fn recharge_min(n: u32) -> u64 {
     (recharge_secondes(n, 1.0).unwrap() as f64 / 60.0).round() as u64
 }
 
-/// D854 : la table de Jonathan (08/12), puis 3 h 09 de plus par niveau après le 31.
+/// D854 : la table de Preda (08/12), puis 3 h 09 de plus par niveau après le 31.
 #[test]
-fn reperes_de_recharge_de_jonathan() {
+fn reperes_de_recharge_de_preda() {
     let s = |h: u64, m: u64, sec: u64| Some(h * 3600 + m * 60 + sec);
     assert_eq!(recharge_secondes(1, 1.0), s(0, 1, 30));
     assert_eq!(recharge_secondes(2, 1.0), s(0, 13, 36));

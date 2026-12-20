@@ -1,5 +1,5 @@
 <script lang="ts">
-  // D1188 (Jonathan, 18/12, Q-K280 : « à l'emplacement que le colon choisit ») : la colonie détruite pendant l'absence de
+  // D1188 (Preda, 18/12, Q-K280 : « à l'emplacement que le colon choisit ») : la colonie détruite pendant l'absence de
   // son colon attend qu'il choisisse un emplacement libre de la planète, où elle repart réparée.
   import { onMount } from 'svelte';
   import { api, texteErreur } from '../../lib/api';

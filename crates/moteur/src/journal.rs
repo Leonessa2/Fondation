@@ -77,7 +77,7 @@ pub enum Evenement {
         fin: i64,
         abonne: bool,
     },
-    /// D1130 (Jonathan, 16/12, Q-K86 : « si cause météo, Blackout annoncé la veille ») : l'orage de demain fera tomber
+    /// D1130 (Preda, 16/12, Q-K86 : « si cause météo, Blackout annoncé la veille ») : l'orage de demain fera tomber
     /// les réseaux de la Capitale de `debut` à `fin`.
     BlackoutAnnonce {
         #[ts(type = "number")]
@@ -335,7 +335,7 @@ pub enum Evenement {
     DrapeauxPerdus { flotte: usize, n: u32 },
     /// Arrivée, la flotte a trouvé la base hors d'atteinte (sécurisée, protégée) : pas de combat.
     RaidAnnule { flotte: usize, cible: String },
-    /// D980 (Jonathan, R11) : arrivée après la minute du train sur une base tombée, la flotte trouve les forces de
+    /// D980 (Preda, R11) : arrivée après la minute du train sur une base tombée, la flotte trouve les forces de
     /// sécurité de la planète : elles la mettent à 0 %.
     RaidRepousse { flotte: usize, cible: String },
     /// D988 : une recherche est finie.

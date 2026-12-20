@@ -1,7 +1,7 @@
 # Cartes sur Cloudflare R2 (D1152)
 
-Le 17/12, Jonathan a choisi Cloudflare R2 pour les tuiles des cartes. Les dossiers sont versionnés.
-Le code est prêt. **Rien n'est créé ni envoyé tant que Jonathan n'a pas donné son accord** (seau, sous-domaine, envoi des 5,5 Go).
+Le 17/12, Preda a choisi Cloudflare R2 pour les tuiles des cartes. Les dossiers sont versionnés.
+Le code est prêt. **Rien n'est créé ni envoyé tant que Preda n'a pas donné son accord** (seau, sous-domaine, envoi des 5,5 Go).
 
 ## Rangement dans le seau
 
@@ -30,7 +30,7 @@ C'est le binaire du serveur, lancé dans le conteneur de développement. On pose
 
 Seules les planètes dont le rendu est fini y figurent : celles qui ont un fichier `FINI`.
 
-## Réglages côté Cloudflare (à faire par Jonathan)
+## Réglages côté Cloudflare (à faire par Preda)
 
 - **Sous-domaine** relié au seau, par exemple `cartes.<domaine>`, plutôt que l'adresse `r2.dev`, qui est limitée.
 - **Cache** : `Cache-Control: public, max-age=31536000, immutable` sur toutes les tuiles. Elles ne changent jamais dans une même version.

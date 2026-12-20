@@ -1081,7 +1081,7 @@ class Component extends DCLogic {
     lost((s) => Math.abs(s.ph) > 150, 'omni', 'SECTEUR CALOS-92');
     S.forEach((s) => { if (s.f === 'inconnu' && s.under === 'essaim') s.f = 'essaimP'; });
     this.labels = ['empire', 'essaim', 'purif'].filter((f) => S.some((s) => s.f === f)).map((f) => { const mine = S.filter((s) => s.f === f); const top = Math.max.apply(null, mine.map((s) => s.ri)); let x = 0, y = 0; mine.forEach((s) => { if (s.ri === top) { x += Math.cos(s.am); y += Math.sin(s.am); } }); return { f, a: Math.atan2(y, x), r: (this.RB[top] + this.RB[top + 1]) / 2 }; });
-    // D719 : l'Empire prédacien gagne quatre secteurs côté Purificateurs, sous son nom (demande de Jonathan) ; le nom garde sa place
+    // D719 : l'Empire prédacien gagne quatre secteurs côté Purificateurs, sous son nom (demande de Preda) ; le nom garde sa place
     ['7-3', '7-4', '6-3', '5-2'].forEach((id) => { const s = S.find((x) => x.id === id); if (s && s.f === 'inconnu') { s.f = 'empire'; s.name = s.orig; delete s.under; } });
   }
   hit(x, y) {

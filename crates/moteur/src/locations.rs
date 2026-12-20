@@ -1,4 +1,4 @@
-//! Les locations des enseignes de la Métropole (D986 ; Jonathan, 14/12, N8 : « SellR : loue robot minier » ; « Open
+//! Les locations des enseignes de la Métropole (D986 ; Preda, 14/12, N8 : « SellR : loue robot minier » ; « Open
 //! Security : loue des tourelles » ; « Agency : loue des robots ouvriers à la mission pour tâche chantier ou up
 //! bâtiment » ; « la location fait expirer le robot minier en cessant tout travail en cours » ; D963 : une **durée**,
 //! pas une fin au changement de saison).

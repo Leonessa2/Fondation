@@ -15,7 +15,7 @@ export type Couche = (typeof COUCHES)[number];
 /**
  * La taille d'un repère à l'écran, en px, en K, K4 et K42 (maquette v4, planche « Couleurs et tailles des repères », D702) ;
  * 0 : caché à ce zoom. Les caisses et les points d'intérêt n'apparaissent qu'à partir de K4, les ruches qu'en K42 (D569).
- * Les tailles « logiques » essayées en D614 sont abandonnées (Jonathan : retour aux tailles d'avant, D616).
+ * Les tailles « logiques » essayées en D614 sont abandonnées (Preda : retour aux tailles d'avant, D616).
  */
 export const TAILLES: Record<Couche, [number, number, number]> = {
   base: [30, 40, 48],
@@ -31,10 +31,10 @@ export const TAILLES: Record<Couche, [number, number, number]> = {
   mission: [0, 24, 30],
   danger: [22, 34, 40],
 };
-/** D993 (Jonathan) : l'Iris et les mines industrielles seulement de tout près (K42) ; une mine, moins importante,
+/** D993 (Preda) : l'Iris et les mines industrielles seulement de tout près (K42) ; une mine, moins importante,
  *  reste plus petite qu'un Superviseur. */
 export const TAILLES_INFRA: Record<'iris' | 'mine' | 'ferme', [number, number, number]> = { iris: [0, 0, 30], mine: [16, 19, 22], ferme: [16, 19, 22] };
-/** La horde (D702) ; une flotte n'est jamais plus grosse que ta base (Jonathan, D617). */
+/** La horde (D702) ; une flotte n'est jamais plus grosse que ta base (Preda, D617). */
 export const TAILLE_HORDE: [number, number, number] = [30, 40, 48];
 export const TAILLE_FLOTTE: [number, number, number] = [26, 34, 40];
 

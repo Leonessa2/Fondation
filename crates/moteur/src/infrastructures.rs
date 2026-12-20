@@ -1,4 +1,4 @@
-//! Les infrastructures de la Capitale sur la carte (D989 ; Jonathan, 14/12, N9 : « Iris (une stargate verrouillée par
+//! Les infrastructures de la Capitale sur la carte (D989 ; Preda, 14/12, N9 : « Iris (une stargate verrouillée par
 //! un iris) sur la map surface ; des mines industrielles qui vendent des roches brutes (chaque mine a deux ou trois
 //! gisements différents et vend très cher) » ; et pour le véhicule Logistique : « pas d'hyperespace, peut utiliser
 //! l'Iris »).
@@ -87,7 +87,7 @@ pub struct ReglesStockMine {
     pub robots: Option<RobotsMine>,
 }
 
-/// D1154 (Jonathan, 17/12 : « l'État a des infrastructures minières sur la carte, qui extraient et ravitaillent la
+/// D1154 (Preda, 17/12 : « l'État a des infrastructures minières sur la carte, qui extraient et ravitaillent la
 /// Capitale, les joueurs peuvent s'y rendre et acheter de la roche brute » ; « inspire-toi de StarCraft 2 ») : les robots
 /// d'État d'une mine travaillent à ses postes. Jusqu'à `optimal_par_poste` robots par poste, chacun extrait
 /// `robot_kg_h` ; au-delà (jusqu'à `max_par_poste`), chaque robot de plus n'en extrait que `rendement_surplus` (la
@@ -174,7 +174,7 @@ pub fn regles_stock_cle<'a>(d: &'a Donnees, cle: &str) -> &'a ReglesStockMine {
     regles_stock(d, cle.split('/').next().unwrap_or(""))
 }
 
-/// Une mine industrielle. Le code la place (Jonathan, 14/12 : « si ce n'est pas bon je retoucherai »).
+/// Une mine industrielle. Le code la place (Preda, 14/12 : « si ce n'est pas bon je retoucherai »).
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(deny_unknown_fields)]
@@ -262,7 +262,7 @@ pub fn attaquer(
     Ok((arrivee, degats))
 }
 
-/// D1157 (Jonathan : « le temps que la mine se fasse réparer ») : l'état d'une infrastructure à l'instant `t`, d'après
+/// D1157 (Preda : « le temps que la mine se fasse réparer ») : l'état d'une infrastructure à l'instant `t`, d'après
 /// les coups reçus ; même tombée à 0 %, elle n'est pas infestée. D1166, D1167 : elle se répare seule (`seule_h` du
 /// Chantier, 100 % en 24 h), et ses soins (les plaques posées par ses robots ou données par un colon, `Coup::soin`) lui
 /// rendent leurs points.
@@ -475,7 +475,7 @@ pub fn point_mine(d: &Donnees, mine: &FicheMine) -> Option<Point> {
     Some(place(d, s[sup], decalage))
 }
 
-/// D1182 (Jonathan, 18/12, Q-K277 : « équilibrage à la charge de Code ») : la règle de D1163 appliquée à chaque planète
+/// D1182 (Preda, 18/12, Q-K277 : « équilibrage à la charge de Code ») : la règle de D1163 appliquée à chaque planète
 /// (« répartis équitablement sur toute la planète et logiquement, pas à côté des zergs »). Pour chaque fiche des
 /// infrastructures, dans l'ordre : son Superviseur et son décalage.
 /// - Les habitations d'abord, aux Superviseurs les plus près de la Capitale à plus de `LOIN_DES_RUCHES` d'une ruche.
@@ -959,7 +959,7 @@ mod tests {
         );
     }
 
-    /// D1163 (Jonathan, 17/12 : « répartis-les équitablement sur toute la planète, logiquement, pas à côté des zergs ») :
+    /// D1163 (Preda, 17/12 : « répartis-les équitablement sur toute la planète, logiquement, pas à côté des zergs ») :
     /// sur Teide, chaque mine, ferme et infrastructure d'État est loin des ruches et des autres.
     #[test]
     fn une_infrastructure_se_repare_seule_en_24_h_ou_avec_ses_robots() {

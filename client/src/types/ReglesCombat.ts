@@ -47,7 +47,7 @@ blindage_moitie: number, blindage_max: number,
  */
 niveaux: number, 
 /**
- * D1193 (Jonathan, 18/12 : « les bâtiments zerg sont sur le même modèle que ceux des Terrans, ils peuvent être montés
+ * D1193 (Preda, 18/12 : « les bâtiments zerg sont sur le même modèle que ceux des Terrans, ils peuvent être montés
  * en continu, il n'y a pas de niveau 5/5 ») : le plus haut niveau d'un bâtiment de couvée (comme un bâtiment d'État).
  */
 niveau_batiment_max: number, palier_s: number, 

@@ -47,7 +47,7 @@
       aria-pressed={choisie}
       onclick={() => basculer({ genre: 'maintenance' })}
     >
-      <img src={photoObjet('robx_0')} alt="" />
+      <img src={photoObjet('robx_1')} alt="" />
       <span>{remplir(equipe === 1 ? t.robots_un : t.robots, { n: equipe })}</span>
     </button>
   {/if}

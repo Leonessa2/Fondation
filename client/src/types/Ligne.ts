@@ -17,7 +17,7 @@ priorites: Array<Combustible> | null,
  */
 fin_installation: number, 
 /**
- * D906 (Jonathan : « le réglage de combien je veux allouer par rapport à la capacité que me permet mon
+ * D906 (Preda : « le réglage de combien je veux allouer par rapport à la capacité que me permet mon
  * abonnement ») : l'eau de l'abonnement réservée à la ligne, en m³/h ; elle complète celle de ses pompes.
  */
 abo_eau_m3h: number, 
@@ -30,7 +30,7 @@ abo_gaz_kg_h: number,
  */
 pompes_arretees: boolean, 
 /**
- * D907 (Jonathan : « pour la chaudière je dois pouvoir couper l'alimentation en carburant ») : les chaudières
+ * D907 (Preda : « pour la chaudière je dois pouvoir couper l'alimentation en carburant ») : les chaudières
  * de la ligne ne prennent plus le combustible chargé dans la Centrale, seulement le gaz de l'abonnement, au plus
  * la part de la ligne.
  */

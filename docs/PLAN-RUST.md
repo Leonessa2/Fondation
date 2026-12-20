@@ -14,7 +14,7 @@ _Écrit par la conversation Gameplay le 03/12/2026 (D324). C'est le plan que sui
 5. **Le VPS ne compile jamais** : GitHub Actions construit, teste et publie l'image Docker ; Coolify télécharge et lance.
 6. **Budget sur le VPS** (2 vCPU, 8 Go, déjà ≈ 2,7 Go et 18 % pris) : serveur du jeu < 100 Mo de mémoire au repos, PostgreSQL limité à
    512 Mo, image Docker < 60 Mo, réponse d'une action < 50 ms.
-7. **Aucun secret dans le dépôt ni dans le chat** : Jonathan pose lui-même les clés dans Coolify et dans les secrets GitHub.
+7. **Aucun secret dans le dépôt ni dans le chat** : Preda pose lui-même les clés dans Coolify et dans les secrets GitHub.
 
 ## 1. Le dépôt `Leonessa2/Fondation` (public — D515)
 ```
@@ -43,7 +43,7 @@ français**. Le texte affiché au joueur vit dans `client/src/textes/fr.json` (u
 | Base de données | **PostgreSQL 16** + **sqlx** (requêtes vérifiées à la compilation) | « tout ou rien » pour chaque achat ; une seule base |
 | Mots de passe | **argon2** | chiffrement de référence |
 | Session | cookie `HttpOnly`, `Secure`, `SameSite=Lax` + jeton de session en base | pas de jeton dans le navigateur lisible par un script |
-| Mails | API **Brevo** (reqwest) | Jonathan l'a déjà ; clé posée par lui dans Coolify |
+| Mails | API **Brevo** (reqwest) | Preda l'a déjà ; clé posée par lui dans Coolify |
 | Temps réel | **WebSocket** (axum) | Canal Radio, fin de recharge, arrivée de flotte, sans recharger la page |
 | Types partagés | **ts-rs** (types TypeScript générés depuis Rust) | l'interface et le serveur parlent exactement la même langue |
 | Règles dans le navigateur | **wasm-bindgen** + **wasm-pack** | aperçus calculés par le vrai moteur |
@@ -128,8 +128,8 @@ vérifier, appliquer, enregistrer.
   deux applications « image Docker » (`fondation-test` sur une adresse de test, `fondation` sur fondation.digitalcollectible.net),
   une base PostgreSQL par application, **sauvegarde quotidienne** de la base de production.
 - Redéploiement : GitHub Actions appelle le webhook de Coolify à la fin de `image.yml`. Le jeton du webhook et l'accès en lecture à
-  ghcr.io sont posés **par Jonathan** (secrets GitHub / identifiants du registre dans Coolify).
-- Variables d'environnement (posées par Jonathan dans Coolify) : `DATABASE_URL`, `BREVO_API_KEY`, `SESSION_SECRET`, `PUBLIC_URL`.
+  ghcr.io sont posés **par Preda** (secrets GitHub / identifiants du registre dans Coolify).
+- Variables d'environnement (posées par Preda dans Coolify) : `DATABASE_URL`, `BREVO_API_KEY`, `SESSION_SECRET`, `PUBLIC_URL`.
 
 ## 10. Sécurité minimale dès J1
 Mots de passe argon2 ; email confirmé avant de jouer ; limite de requêtes par adresse (inscription, connexion, actions) ; toutes les
@@ -141,13 +141,13 @@ actions vérifiées côté serveur ; cookies sécurisés ; en-têtes de sécurit
 | **J1 — Socle** | le dépôt a la structure ci-dessus ; les tests passent sur GitHub ; l'image est publiée ; l'adresse de test affiche l'accueil ; on peut s'inscrire, recevoir le mail, confirmer, se connecter, se déconnecter |
 | **J2 — La base** | à l'inscription, une base sur Teide avec tous les bâtiments au niv 0 et 1 t de charbon ; page Centrale identique au banc publié et branchée au serveur ; améliorations + recharges ; chaîne de production et Entrepôt ; Métropole (achat/vente) ; tout continue de tourner joueur déconnecté |
 | **J3 — Carte et flottes** | carte de Teide v3 (images de l'atelier des Cartes) ; Buggy ; ordre « aller ici » avec chemin et temps ; marées et saisons respectées ; hordes de l'Essaim visibles et rencontres |
-| **J4 — Amis** | adresse définitive ; sauvegardes quotidiennes vérifiées ; classement ; page « état du serveur » ; Jonathan donne le go d'ouverture |
+| **J4 — Amis** | adresse définitive ; sauvegardes quotidiennes vérifiées ; classement ; page « état du serveur » ; Preda donne le go d'ouverture |
 
 ## 12. Façon de travailler
 - Chaque jalon se termine par quelque chose qu'on peut ouvrir ; Claude Code explique en français simple ce qui marche et comment l'essayer.
 - Toute décision technique nouvelle est notée à la fin de son fichier de plage (docs/DECISIONS-D800-D899_code.md en ce moment ; index : docs/DECISIONS.md).
-- Une question à Jonathan seulement si elle bloque ou évite une casse ; sinon choix provisoire noté dans docs/QUESTIONS.md.
-- Rien ne part en production ni ne redémarre sans le go de Jonathan ; l'adresse de test peut se mettre à jour toute seule.
+- Une question à Preda seulement si elle bloque ou évite une casse ; sinon choix provisoire noté dans docs/QUESTIONS.md.
+- Rien ne part en production ni ne redémarre sans le go de Preda ; l'adresse de test peut se mettre à jour toute seule.
 - Fin de session : docs/REPRISE-CODE.md et la section Code de REPRISE.md réécrites (pas d'ajout), FEUILLE-DE-ROUTE.md cochée.
 
 ## 13. Ajustements après vérification du plan (conversation Code, 03/12/2026)

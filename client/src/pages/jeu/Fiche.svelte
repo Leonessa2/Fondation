@@ -92,7 +92,7 @@
   const categories: Record<string, string> = textes.jeu.categories;
   const usages: Record<string, string> = t.usages;
   const usagesObjet: Record<string, string> = t.usages_objet;
-  /** D970 : la description d'un objet, dans le ton de la liste de Jonathan (14/12). */
+  /** D970 : la description d'un objet, dans le ton de la liste de Preda (14/12). */
   const descriptions: Record<string, string> = textes.jeu.descriptions_objets;
   const blocages: Record<string, string> = textes.jeu.blocages;
   const generations = textes.jeu.generations;
@@ -135,7 +135,11 @@
   function posables(sorte: Sorte, generation: number): number {
     return Math.min(placesLibres(sorte), Math.floor(enStock(`${RACINE[sorte]}_${generation}`)));
   }
-  /** « 3 × Robot d'entretien », ou le nom seul. */
+  /** D1323 : la fiche d'un ROBX (robx_1, robx_2), ou rien. */
+  function ficheRobx(objet: string) {
+    return /^robx_\d+$/.test(objet) ? catalogue.production.foreuse.robx[Number(objet.slice(5)) - 1] : undefined;
+  }
+  /** « 3 × ROBX Gen I », ou le nom seul. */
   function fois(nom: string, combien: number): string {
     return combien > 1 ? `${combien} × ${nom}` : nom;
   }
@@ -216,7 +220,7 @@
   async function retirerMaintenance(combien: number) {
     const fait = await agir(
       lot(Array(combien).fill({ type: 'retirer_maintenance' })),
-      remplir(t.range, { nom: fois(nomObjet('robx_0'), combien) }),
+      remplir(t.range, { nom: fois(nomObjet(`robx_${vue.etat.commandement.maintenance.at(-1) ?? 1}`), combien) }),
     );
     if (fait && vue.etat.commandement.maintenance.length === 0) fermer();
   }
@@ -591,7 +595,7 @@
         return a(dessinObjet(s.objet, 'module'), nomObjet(s.objet), noms[s.batiment].nom, undefined, photoObjet(s.objet));
       case 'maintenance': {
         const n = vue.etat.commandement.maintenance.length;
-        return a(CATEGORIES.robot, tm.titre, remplir(n === 1 ? tm.robots_un : tm.robots, { n }), undefined, photoObjet('robx_0'));
+        return a(CATEGORIES.robot, tm.titre, remplir(n === 1 ? tm.robots_un : tm.robots, { n }), undefined, photoObjet('robx_1'));
       }
       case 'contenu': {
         const v = vue.etat.flottes[s.flotte]?.vaisseaux[s.position];
@@ -637,7 +641,7 @@
   const titreVu = $derived(visio.file.length > 0 && entete !== null ? entete.nom : titre);
 </script>
 
-<!-- D914 (Jonathan : « je ne dois jamais avoir de bouton, quel qu'il soit, qui m'oriente vers les infrastructures de la
+<!-- D914 (Preda : « je ne dois jamais avoir de bouton, quel qu'il soit, qui m'oriente vers les infrastructures de la
      Métropole dans le panneau ») : ni « En acheter chez… », ni « Vendre à… », ni « Aller à la Métropole ». -->
 
 {#if s}
@@ -674,13 +678,13 @@
             <dt>{t.poids}</dt>
             <dd>{poids(stock * f.poids_kg)}</dd>
           {/if}
-          {#if s.objet === 'robx_0'}
-            <!-- Le robot d'entretien : ce qu'il vaut à la Foreuse, et à l'équipe de maintenance. -->
+          {#if ficheRobx(s.objet)}
+            <!-- D1323 : un ROBX : ce qu'il vaut à la Foreuse, et à l'équipe de maintenance. -->
             <dt class="long">{t.robot_foreuse}</dt>
             <dd class="long">
               {remplir(t.robot_foreuse_valeur, {
-                kg: nombre(catalogue.production.foreuse.entretien.kg_h),
-                mw: mw(catalogue.production.foreuse.entretien.mw),
+                kg: nombre(ficheRobx(s.objet)!.kg_h),
+                mw: mw(ficheRobx(s.objet)!.mw),
               })}
             </dd>
             <dt class="long">{t.robot_maintenance}</dt>
@@ -915,7 +919,7 @@
             {t.ranger}
           </button>
         {/if}
-        <!-- D910 (Jonathan) : une pièce posée ne propose que « Retirer » : ni remplacement, ni achat. D913 : une case
+        <!-- D910 (Preda) : une pièce posée ne propose que « Retirer » : ni remplacement, ni achat. D913 : une case
              vide ne propose rien non plus ; on pose une pièce depuis sa fiche, dans l'inventaire de la bonne sous-page. -->
         {#if attente > 0}<p class="note wa">{remplir(t.installation, { rebours: rebours(attente) })}</p>{/if}
       {:else if s.genre === 'outil'}
@@ -1355,7 +1359,7 @@
             >
               {textes.jeu.stockage.sortir}
             </button>
-            <!-- D968 (Jonathan, 14/12) : au quai, les véhicules d'une même flotte s'échangent ce qu'ils portent. -->
+            <!-- D968 (Preda, 14/12) : au quai, les véhicules d'une même flotte s'échangent ce qu'ils portent. -->
             {#each vue.etat.flottes[s.flotte]?.vaisseaux ?? [] as autre, k (k)}
               {#if k !== s.position && rangementDe(autre, s.objet) !== null}
                 <button

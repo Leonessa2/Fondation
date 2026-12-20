@@ -20,7 +20,7 @@
 </script>
 
 <script lang="ts">
-  // D1193 (Jonathan, 18/12 : « les composants de la Capitale doivent être présentés comme ceux des Superviseurs ») : les
+  // D1193 (Preda, 18/12 : « les composants de la Capitale doivent être présentés comme ceux des Superviseurs ») : les
   // bâtiments d'une structure d'État en lignes, comme les équipements d'un véhicule : image, nom et niveau, état, rôle et
   // pouvoir, puis une mesure. Le Superviseur, la Capitale, les Métropoles et les infrastructures.
   import type { Snippet } from 'svelte';

@@ -1,4 +1,4 @@
-//! La Bourse des Traders (D983 ; Jonathan, 14/12, N4 : « un bâtiment Bourse qui permet de suivre le cours de chaque
+//! La Bourse des Traders (D983 ; Preda, 14/12, N4 : « un bâtiment Bourse qui permet de suivre le cours de chaque
 //! action d'entreprise de la Métropole, d'acheter et vendre ; il y a un genre de S&NP 500 des entreprises de Teide,
 //! pareil pour les autres planètes »).
 //!
@@ -78,7 +78,7 @@ pub enum GenreGeste {
     Change,
 }
 
-/// D996 (Jonathan : « un historique des actions entreprises » ; réponse : ses ordres et ses autres gestes de Trader) :
+/// D996 (Preda : « un historique des actions entreprises » ; réponse : ses ordres et ses autres gestes de Trader) :
 /// un geste à la Bourse.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]

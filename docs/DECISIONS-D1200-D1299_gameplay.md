@@ -1,8 +1,8 @@
 # Décisions D1200 à D1299 — Gameplay
 
-Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage donnée par Jonathan le 16/12/2026, après D300–D399 (pleine à D399).
+Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage donnée par Preda le 16/12/2026, après D300–D399 (pleine à D399).
 
-**D1200 · 16/12/2026 · La Fonderie dans la maquette ; l'Assembleuse en vue à 35°** (Jonathan : « travaille sur la fonderie et
+**D1200 · 16/12/2026 · La Fonderie dans la maquette ; l'Assembleuse en vue à 35°** (Preda : « travaille sur la fonderie et
 améliore l'assembleuse graphiquement ») — maquette v29 (version 1797425167-6428), choix provisoires :
 - **La Fonderie est une page de bâtiment** et le premier maillon de la chaîne (Fonderie › Façonneuse › Assembleuse ›
   Constructeur).
@@ -37,7 +37,7 @@ améliore l'assembleuse graphiquement ») — maquette v29 (version 1797425167-6
   - la Fonderie demande-t-elle son propre mini-jeu (Q-ING71) ?
   - bannière de la Fonderie : image libre à trouver en ligne (Q-ING72).
 
-**D1201 · 16/12/2026 · La Fonderie reste une page de réglage ; sa scène est refaite** (Jonathan : « la page réglage suffit pour
+**D1201 · 16/12/2026 · La Fonderie reste une page de réglage ; sa scène est refaite** (Preda : « la page réglage suffit pour
 l'instant », réponse à Q-ING71 ; « améliorer la qualité graphique, rendre ça plus immersif et cohérent ») :
 - **Pas de mini-jeu propre à la Fonderie pour l'instant.**
 - **La scène du poste de coulée** (maquette v30, version 1797426344-ab43 ; refaite en 3D en v31, D1202) passe en pleine largeur, dans le langage des plateaux.
@@ -50,7 +50,7 @@ l'instant », réponse à Q-ING71 ; « améliorer la qualité graphique, rendre 
   - **Sortie** : la coulée est démoulée sur le tapis qui mène à la ligne de la Façonneuse.
   - **Étiquette d'étape** : elle suit le cycle et dit « aperçu » quand la Fonderie est à l'arrêt.
 
-**D1202 · 16/12/2026 · « Déchets miniers », jamais « scories » ; le poste de coulée passe en vrai 3D** (Jonathan : « on a dit
+**D1202 · 16/12/2026 · « Déchets miniers », jamais « scories » ; le poste de coulée passe en vrai 3D** (Preda : « on a dit
 qu'on utilise le mot déchets miniers plutôt que scories » ; « la représentation est encore très grossière et ne fait pas très
 futuriste / usine ») :
 - **Le mot** : ce qui reste de la fonte s'appelle **déchets miniers** partout dans la maquette (stock de l'Entrepôt, résultat
@@ -75,7 +75,7 @@ futuriste / usine ») :
   - **Étiquettes** reliées à leur machine ; l'étape du cycle en haut à droite.
   - Sans WebGL2 (ou pendant la préparation), l'ancienne scène 2D s'affiche.
 
-**D1203 · 16/12/2026 · Le poste de coulée ne montre que des tapis qui entrent et qui sortent** (Jonathan : « il ne faut pas
+**D1203 · 16/12/2026 · Le poste de coulée ne montre que des tapis qui entrent et qui sortent** (Preda : « il ne faut pas
 montrer l'entrée depuis l'Entrepôt ni la sortie vers l'Entrepôt, juste des tapis qui rentrent et qui sortent ») :
 - **Plus de silo de minerai, de bac à déchets ni de portique « vers la ligne »** dans la scène.
 - **Trois tapis traversent le bord du cadre** :
@@ -90,7 +90,7 @@ montrer l'entrée depuis l'Entrepôt ni la sortie vers l'Entrepôt, juste des ta
   - deux conduites descendent du plafond sur la cage du four ;
   - pendant que le rendu se prépare, un écran sombre « Préparation du rendu… » remplace l'ancienne scène 2D.
 
-**D1204 · 16/12/2026 · Autocritique du poste de coulée et corrections** (Jonathan : « fais une autocritique de tes graphismes et
+**D1204 · 16/12/2026 · Autocritique du poste de coulée et corrections** (Preda : « fais une autocritique de tes graphismes et
 améliore ») — maquette v33, version 1797429392-defd :
 - **Matières** : tout avait le même aspect « plastique bleu ». Les métaux reflètent maintenant la halle selon l'angle :
   - cuivre des bobines ;
@@ -117,7 +117,7 @@ améliore ») — maquette v33, version 1797429392-defd :
 - **Calcul** : rendu à 1,3 fois puis réduit, scène à 30 images par seconde.
 
 **D1205 · 16/12/2026 · Une scène animée qui explique la machine, en tête de l'onglet Fonctionnement des trois bâtiments**
-(Jonathan : « cette animation plutôt sur la page Fonctionnement que dans Poste 1 ; pas besoin d'indiquer le minerai, les
+(Preda : « cette animation plutôt sur la page Fonctionnement que dans Poste 1 ; pas besoin d'indiquer le minerai, les
 déchets, le four, le bras… l'illustration doit le faire comprendre seule. Fais la même chose pour la Façonneuse et
 l'Assembleuse, très cinématographique, jeu triple A ») — maquette v34, version 1797431024-ecd5 :
 - **Fonderie** : la scène du poste de coulée passe dans Fonctionnement. Elle n'a plus aucune étiquette ni bandeau d'étape.
@@ -143,7 +143,7 @@ l'Assembleuse, très cinématographique, jeu triple A ») — maquette v34, vers
   - halo, légère aberration sur les bords, grain de film ;
   - rendu à 30 images par seconde.
 
-**D1206 · 16/12/2026 · Les trois scènes de Fonctionnement partagent l'angle et le décor de la Fonderie** (Jonathan : « fais une
+**D1206 · 16/12/2026 · Les trois scènes de Fonctionnement partagent l'angle et le décor de la Fonderie** (Preda : « fais une
 autocritique des scènes Façonneuse et Assembleuse et améliore ; je voudrais le même angle de caméra que la Fonderie ») —
 maquette v35, version 1797431985-601c :
 - **Caméra** : vue fixe à 35°, sans perspective, comme au poste de coulée. La caméra glissante en perspective est abandonnée.
@@ -163,7 +163,7 @@ maquette v35, version 1797431985-601c :
   - mors de pince visibles, torche avec son tuyau, visseuse avec un anneau cyan, vis chromées.
 
 **D1207 · 16/12/2026 · Scènes de Fonctionnement : bras hors du tapis, pièces tenues toujours visibles, chargement rapide**
-(Jonathan : « les bras sont sur le tapis, des éléments pris par les bras disparaissent, optimise le chargement aussi ») —
+(Preda : « les bras sont sur le tapis, des éléments pris par les bras disparaissent, optimise le chargement aussi ») —
 maquette v36, version 1797433394-f729 :
 - **Assembleuse**
   - Les deux bras sont posés derrière le tapis, sur leur caillebotis. Ils n'étaient plus sur le tapis lui-même.
@@ -176,7 +176,7 @@ maquette v36, version 1797433394-f729 :
   - Le compilateur recopiait cinq fois la description de la scène. Une seule boucle enchaîne maintenant ces étapes.
   - Les trois rendus se préparent en avance, l'un après l'autre, dès l'ouverture de la maquette.
 
-**D1208 · 16/12/2026 · L'Assembleuse est réapprovisionnée en continu** (Jonathan : « il faudrait que quelque chose recharge
+**D1208 · 16/12/2026 · L'Assembleuse est réapprovisionnée en continu** (Preda : « il faudrait que quelque chose recharge
 la table de l'Assembleuse pour qu'on ne se rende pas compte que c'est une boucle ») — maquette v37, version 1797433908-37ad :
 - Deux convoyeurs à rouleaux arrivent de la gauche du cadre jusqu'aux postes d'alimentation : une file de corps et une file
   de couvercles.
@@ -184,7 +184,7 @@ la table de l'Assembleuse pour qu'on ne se rende pas compte que c'est une boucle
 - La fin du cycle est identique à son début : l'animation se raccorde sans saut.
 - Les deux pièces fixes, qui ne bougeaient jamais, sont retirées.
 
-**D1209 · 16/12/2026 · Mécanique crédible dans les scènes de Fonctionnement** (Jonathan : « la bascule du seau n'est pas
+**D1209 · 16/12/2026 · Mécanique crédible dans les scènes de Fonctionnement** (Preda : « la bascule du seau n'est pas
 réaliste, il n'a pas d'anse qui le tienne sur le côté ; le lingot saute sur le tapis ; les pinces passent au travers de
 l'objet ») — maquette v38, version 1797434418-12f7 :
 - **Fonderie, poche de coulée** :
@@ -199,7 +199,7 @@ l'objet ») — maquette v38, version 1797434418-12f7 :
   - les doigts se ferment sur le bord de la pièce (rayon de la pièce plus épaisseur du doigt) et ne la traversent plus ;
   - ils descendent juste ce qu'il faut : le haut du corps, la tranche du couvercle.
 
-**D1210 · 16/12/2026 · Finitions des scènes de Fonctionnement et boucle sans raccord** (Jonathan : « fais les améliorations
+**D1210 · 16/12/2026 · Finitions des scènes de Fonctionnement et boucle sans raccord** (Preda : « fais les améliorations
 de qualité que tu proposes ; les pinces sont différentes entre la fin et le début ») — maquette v39, version 1797434944-ac70 :
 - **Raccord de boucle** : la pince passe du réglage du corps à celui du couvercle, puis revient, en douceur et pendant que le
   bras est au repos. La fin du cycle est identique à son début.
@@ -216,7 +216,7 @@ de qualité que tu proposes ; les pinces sont différentes entre la fin et le d�
     le tour de la pièce ;
   - la visseuse se range plus haut pour lui laisser la place.
 
-**D1211 · 16/12/2026 · Page du Constructeur et sa scène ; tapis de la Fonderie plus rapides** (Jonathan : « les déchets
+**D1211 · 16/12/2026 · Page du Constructeur et sa scène ; tapis de la Fonderie plus rapides** (Preda : « les déchets
 n'avancent pas assez vite en dehors de la Fonderie et les minerais devraient rentrer un peu plus vite ; fais le Constructeur
 aussi ») — maquette v40, version 1797436023-9d0f :
 - **Fonderie** : le minerai et les déchets miniers avancent à la vitesse des chevrons de leur tapis, que le poste coule ou
@@ -230,7 +230,7 @@ aussi ») — maquette v40, version 1797436023-9d0f :
   - Le chariot repart. La fin du cycle est identique à son début.
 - **Q-ING73** (ouverte) : le mini-jeu du Constructeur, ses lignes et ses réglages restent à définir.
 
-**D1212 · 16/12/2026 · Le Constructeur monte une tourelle de combat** (Jonathan : « fais une autocritique de la scène du
+**D1212 · 16/12/2026 · Le Constructeur monte une tourelle de combat** (Preda : « fais une autocritique de la scène du
 Constructeur et améliore ; on fabrique des tourelles de combat ou des missiles, des choses très complexes ») — maquette v41,
 version 1797436629-8c2c :
 - **Rôle** : le Constructeur fait les objets les plus complexes, comme les tourelles de combat, les missiles et les châssis,
@@ -251,7 +251,7 @@ version 1797436629-8c2c :
   missiles d'assaut I et II et les contre-mesures I et II.
 
 **D1213 · 16/12/2026 · Constructeur spectaculaire sous l'emblème de Preda ; fente des déchets ; plus de trait bleu au sol ;
-brief des animations des bâtiments** (Jonathan : « les déchets sortent magiquement d'un mur, il faut une fente, réaliste,
+brief des animations des bâtiments** (Preda : « les déchets sortent magiquement d'un mur, il faut une fente, réaliste,
 physique réelle ; supprime le trait bleu au sol ; du spectaculaire pour le Constructeur ; l'emblème de Preda sur les tourelles ;
 un univers futuriste qui voue un culte fanatique à l'Impératrice ») — maquette v42, version 1797437776-3072 :
 - **Règle générale** : aucun objet n'apparaît ni ne sort d'un mur plein ; il passe par une ouverture réelle, au cadre visible.
@@ -279,9 +279,9 @@ un univers futuriste qui voue un culte fanatique à l'Impératrice ») — maque
 - **Culte** : un sceau de cire et des rubans de prière sont noués à la tourelle et au coude des bras (signes de l'Ordre des
   Bénédictrices). Il n'y a ni crâne, ni texte, ni Impératrice montrée (D414).
 - **Brief** : `docs/BRIEF-ANIMATIONS-BATIMENTS.md` prépare une conversation dédiée aux scènes animées des 16 bâtiments de la
-  colonie (règles de Jonathan, moteur à réutiliser, méthode, texte d'ouverture).
+  colonie (règles de Preda, moteur à réutiliser, méthode, texte d'ouverture).
 
-**D1214 · 16/12/2026 · Constructeur robotisé, gothique et néons, sans emblèmes** (Jonathan : « je n'aime pas trop les emblèmes
+**D1214 · 16/12/2026 · Constructeur robotisé, gothique et néons, sans emblèmes** (Preda : « je n'aime pas trop les emblèmes
 et la déco, enlève ; les câbles rendent mal ; davantage de robotique, on ne voit pas la différence de niveau entre Assembleuse et
 Constructeur ; plus de bras, de détails ; tu peux laisser le sceau de cire ; un peu plus de gothique et de néon sur la machine »)
 — maquette v43, version 1797439439-c29c. Remplace la partie « emblème » de D1213.
@@ -307,7 +307,7 @@ Constructeur ; plus de bras, de détails ; tu peux laisser le sceau de cire ; un
 - Compilation du shader : la géométrie des bras est regroupée par matériau, sans `continue` dans la boucle, pour rester au
   niveau de la v42 malgré deux bras de plus.
 
-**D1215 · 16/12/2026 · Constructeur : autocritique** (Jonathan : « fais une autocritique du Constructeur et améliore ») —
+**D1215 · 16/12/2026 · Constructeur : autocritique** (Preda : « fais une autocritique du Constructeur et améliore ») —
 maquette v44, version 1797439813-0493.
 - **Défaut de crédibilité corrigé** : les piliers du portique gothique étaient plantés dans le couloir du chariot, qui les
   traversait en arrivant et en repartant. Le portique recule (z −1,4) et s'élargit (piliers à x ±3,9, au-delà des files
@@ -319,7 +319,7 @@ maquette v44, version 1797439813-0493.
   boulons en laiton. Une lampe de travail froide éclaire la cellule.
 - **Reste à surveiller** : pendant le transfert de la tête (5–9 s), le mât du portique passe devant la tourelle.
 
-**D1216 · 16/12/2026 · Constructeur à cadence infernale, textures attachées aux objets** (Jonathan : « corrige, cherche à
+**D1216 · 16/12/2026 · Constructeur à cadence infernale, textures attachées aux objets** (Preda : « corrige, cherche à
 améliorer, et rends-le sur une cadence infernale ; il y a un problème de texture, quand les objets se déplacent la texture
 reste fixe ») — maquette v45, version 1797441489-e9cd.
 - **Textures** : le grain, les joints et les bandes des objets mobiles étaient calculés dans le repère de la halle, si bien que
@@ -341,7 +341,7 @@ reste fixe ») — maquette v45, version 1797441489-e9cd.
   coups en 0,6 s. Pendant les essais, chaque bras retourne chercher sa pièce suivante, si bien que la cellule n'est jamais
   immobile.
 
-**D1217 · 16/12/2026 · Constructeur : autocritique de la v45** (Jonathan : « fais une autocritique du Constructeur et
+**D1217 · 16/12/2026 · Constructeur : autocritique de la v45** (Preda : « fais une autocritique du Constructeur et
 améliore ») — maquette v46, version 1797441717-d683.
 - **Berceau** : une fois la tête enlevée, il restait une grande dalle ambre vide qui ressemblait à un bloc provisoire. Il devient
   un socle sombre à quatre patins de centrage ambre, avec ses deux rails latéraux.
@@ -353,7 +353,7 @@ améliore ») — maquette v46, version 1797441717-d683.
   passe dessous). Un faisceau en éventail relie le scanner à la tourelle.
 - **Reste à surveiller** : le bras avant droit traverse encore l'avant de la tourelle pendant la pose du module (≈ 0,8 s).
 
-**D1218 · 16/12/2026 · Scènes animées de l'Excavation, de la Raffinerie et du Recycleur** (Jonathan : « propose-moi ce que
+**D1218 · 16/12/2026 · Scènes animées de l'Excavation, de la Raffinerie et du Recycleur** (Preda : « propose-moi ce que
 montrerait la scène de l'Excavation, de la Raffinerie et du Recycleur, avant de coder », puis « Je valide ») — nouvelle maquette
 `maquettes/atelier-idees/animations-batiments/` (BRIEF-ANIMATIONS-BATIMENTS.md), v3, artefact
 https://claude.ai/artifact/MCshKgJUmtCEofzvzh38e3 (version 1797442572-3e34). À valider ; rien dans le jeu.
@@ -377,13 +377,13 @@ https://claude.ai/artifact/MCshKgJUmtCEofzvzh38e3 (version 1797442572-3e34). À 
   - sceaux de cire et rubans de prière ;
   - tout ce qui bouge porte sa texture (D1216), grâce à des matériaux sans motif pris dans la pièce, et à des roches texturées
     par leur normale.
-- **Emblème de Preda** : un seul par scène, à l'étançon, à la Séparatrice et au broyeur, parce que Jonathan l'a demandé
+- **Emblème de Preda** : un seul par scène, à l'étançon, à la Séparatrice et au broyeur, parce que Preda l'a demandé
   « là où il a sa place ». Cela va contre D1214 et reste à trancher (Q-ANI7).
 - **Compilation** (Edge, à froid) : Excavation 4,6 s, Raffinerie 2,8 s, Recycleur 2,9 s, contre 4,5 à 4,8 s pour le
   Constructeur. L'Excavation dépasse encore l'objectif de 3 s.
 - **Questions** : Q-ANI1 à Q-ANI7, dans les notes « À valider » de chaque scène.
 
-**D1219 · 16/12/2026 · Constructeur : néon froid, sans moulures, ombres nettes, bras avant articulé** (Jonathan : « néon rose
+**D1219 · 16/12/2026 · Constructeur : néon froid, sans moulures, ombres nettes, bras avant articulé** (Preda : « néon rose
 c'est pas très beau, les moulures aussi c'est laid ; il y a un problème avec les ombres, je vois des auréoles partout ; les
 poteaux sont inutiles ; le bras le plus près de l'écran ne se comporte pas de façon crédible ») — maquette v47, version
 1797442881-cd4f. Remplace en partie D1213, D1214 et D1217.
@@ -401,7 +401,7 @@ poteaux sont inutiles ; le bras le plus près de l'écran ne se comporte pas de 
   repliées et penchées en arrière. Il se déplace maintenant comme un vrai robot : sa base tourne et le bras s'allonge ou se replie
   en arc autour du socle. Sa pose d'attente est confortable : bras ouvert vers la droite, sans masquer la bouche des canons.
 
-**D1220 · 16/12/2026 · Scènes de Fonctionnement légères, image fixe, et Constructeur à créer dans le jeu** (Jonathan, à propos
+**D1220 · 16/12/2026 · Scènes de Fonctionnement légères, image fixe, et Constructeur à créer dans le jeu** (Preda, à propos
 de la scène du Constructeur : « c'est parfait tu peux le faire intégrer à la conversation Code », puis « avant, optimise au
 maximum les performances pour que ce soit très léger à charger et à traiter, et trouve une alternative comme une image fixe pour
 très petite config. Il faut créer le Constructeur et coder ce qui est nécessaire ») — maquette v48, version 1797443825-94fa.
@@ -423,7 +423,7 @@ Note : la décision de la v47 portait le numéro D1218, déjà pris par les scè
     Q-ING73.
   - Choix provisoire de l'Atelier : la scène de l'Assembleuse est portée mais pas branchée, le bâtiment n'existant pas encore.
 
-**D1221 · 16/12/2026 · Excavation, Raffinerie, Recycleur : sans culte, vues resserrées, Recycleur à balles** (Jonathan : « j'aime
+**D1221 · 16/12/2026 · Excavation, Raffinerie, Recycleur : sans culte, vues resserrées, Recycleur à balles** (Preda : « j'aime
 pas du tout les arch et symbole que ta fait pour le coté imperatrice, ne t'en occupe plus » ; la Raffinerie : « il suffit de
 zoomer sur les 3 bâtiments broyeuse et trieuse » ; le Recycleur « doit broyer et compacter pour envoyer à la fonderie, pas besoin
 d'une grande ligne, focus toi sur le bras » ; l'Excavation « plutôt un forage qui va descendre de plus en plus profond, dans
@@ -442,11 +442,11 @@ lequel des VCS décrochent des blocs veinés pour l'Entrepôt ou la Raffinerie �
   - La porte se lève, l'éjecteur pousse la balle sur le tapis, et le tapis l'emmène **vers la Fonderie** par un tunnel.
   - L'aimant, la ferraille et le cyclone sont supprimés.
   - Le rôle affiché dans le jeu (« un peu de ferraille, le reste en poussière ») ne correspond plus à la scène : Q-ANI8.
-- **Excavation** : à refaire en forage. La proposition est soumise à Jonathan avant d'être codée. En attendant, l'ancienne scène
+- **Excavation** : à refaire en forage. La proposition est soumise à Preda avant d'être codée. En attendant, l'ancienne scène
   reste, sans décor.
 - **Compilation** (à froid) : Raffinerie 2,5 s, Recycleur 2,2 s.
 
-**D1222 · 16/12/2026 · Excavation en forage, Recycleur repris** (Jonathan : « le recycleur a des gros problèmes de réalisme, et ne
+**D1222 · 16/12/2026 · Excavation en forage, Recycleur repris** (Preda : « le recycleur a des gros problèmes de réalisme, et ne
 fait pas très futuriste, les pinces du bras passent au travers et les effets sont moches » ; pour l'Excavation : « oui essaye ») —
 maquette animations-batiments v5, version 1797444939-96d9.
 - **Excavation = forage** :
@@ -468,7 +468,7 @@ maquette animations-batiments v5, version 1797444939-96d9.
     écran de contrôle sur la presse, bandes néon le long du bras et anneau néon au pied.
 - **Compilation** (à froid) : Excavation 1,6 s, Recycleur 3,0 s, Raffinerie 2,5 s.
 
-**D1223 · 16/12/2026 · Excavation : le monte-charge** (Jonathan, sur le forage de D1222 : « j'imagine ça plutôt avec un
+**D1223 · 16/12/2026 · Excavation : le monte-charge** (Preda, sur le forage de D1222 : « j'imagine ça plutôt avec un
 monte-charge rond géant dont on ne voit pas les extrémités, qui descend le long des parois, où des SCV détachent des parois et
 chargent dans un conteneur déjà bien plein qui se trouve au premier plan au milieu du monte-charge et dont on ne voit que la
 moitié. Conditions éreintantes et dangereuses, lumière qui vient du haut, plateforme peu éclairée, vieille, rouillée ») —
@@ -490,7 +490,7 @@ maquette animations-batiments v6, version 1797446904-60a0. Remplace la scène de
 - **Préparation du rendu** : environ 2,8 s, au niveau des autres scènes.
 - **Question ouverte** : Q-ANI9 (comment le conteneur plein est évacué).
 
-**D1224 · 16/12/2026 · Excavation : plus sombre, plus futuriste** (Jonathan, sur D1223 : « va falloir augmenter la qualité et
+**D1224 · 16/12/2026 · Excavation : plus sombre, plus futuriste** (Preda, sur D1223 : « va falloir augmenter la qualité et
 les rendre plus futuristes, et l'ambiance doit être sombre et angoissante ») — maquette animations-batiments v7, version
 1797447311-6e6c. Le déroulé de D1223 ne change pas.
 - **Robots** :
@@ -507,7 +507,7 @@ les rendre plus futuristes, et l'ambiance doit être sombre et angoissante ») �
   - conteneur blindé graphite avec un liseré de néon dont un segment est mort.
 - **Préparation du rendu** : environ 2,9 s, au niveau du Recycleur. La boucle reste invisible (vérifié en pixels).
 
-**D1225 · 16/12/2026 · Raffinerie et Recycleur dans la même ambiance que l'Excavation** (Jonathan : « fais les autres
+**D1225 · 16/12/2026 · Raffinerie et Recycleur dans la même ambiance que l'Excavation** (Preda : « fais les autres
 pages », après D1224) — maquette animations-batiments v8, version 1797447752-5534. Le déroulé des deux scènes ne change pas.
 - **Décor commun** : sol et murs de la halle deux fois plus sombres, bandes de danger usées et écaillées.
 - **Machines** :
@@ -521,7 +521,7 @@ pages », après D1224) — maquette animations-batiments v8, version 1797447752
 - **Préparation du rendu** : mesurée à environ 3 à 3,4 s sur ce PC, chargé ; à la même heure, l'Excavation, que ce lot
   ne touche pas, passait elle aussi de 2,9 à 3,3 s. Les boucles restent invisibles (vérifié en pixels).
 
-**D1226 · 16/12/2026 · Scène animée de la Centrale, au charbon** (Jonathan : « Oui, la Centrale », puis « Le charbon ») —
+**D1226 · 16/12/2026 · Scène animée de la Centrale, au charbon** (Preda : « Oui, la Centrale », puis « Le charbon ») —
 maquette animations-batiments v9, version 1797448157-ddc2. Une ligne de la salle des machines, d'après GAMEPLAY-BATIMENTS.md,
 dans la même ambiance sombre que l'Excavation.
 - **Pompes** : deux pompes à pistons (bielle, manivelle, volant) au-dessus du puits de la nappe, sous une grille ; l'eau file
@@ -534,7 +534,7 @@ dans la même ambiance sombre que l'Excavation.
   préparation du rendu 1,9 s.
 - À valider : Q-ANI10 (une scène par combustible ?), Q-ANI11 (montrer autant de lignes que le joueur en a posé ?).
 
-**D1227 · 16/12/2026 · Centrale en trois plans qui tournent, dystopiques et monumentaux** (Jonathan : « non ça va pas pour
+**D1227 · 16/12/2026 · Centrale en trois plans qui tournent, dystopiques et monumentaux** (Preda : « non ça va pas pour
 la centrale, on va faire une rotation entre 3 petites scènes […] dystopique, épique, futuriste, usée et vieillie par des
 années d'utilisation, qu'on ressente de la puissance et qu'on soit impressionné ») — maquette animations-batiments v10,
 version 1797450694-ccf0. Remplace la ligne unique de D1226.
@@ -551,10 +551,10 @@ version 1797450694-ccf0. Remplace la ligne unique de D1226.
 - Échelle : 1 u ≈ 3 m. Les garde-corps, les échelles et les portes donnent la taille humaine.
 - Chaque plan a son propre rendu, préparé après le précédent. Le premier s'affiche en 2,8 s ; les trois sont prêts en
   13 s environ, avant d'être nécessaires. Les raccords passent par le noir (vérifié en pixels).
-- À valider : Q-ANI10 (une scène par combustible ?). Q-ANI12 : Jonathan parle de GW, alors que les règles comptent la
+- À valider : Q-ANI10 (une scène par combustible ?). Q-ANI12 : Preda parle de GW, alors que les règles comptent la
   puissance en MW ; l'image n'affiche aucun chiffre.
 
-**D1228 · 17/12/2026 · Fonderie : toutes les formes de shapez2 en moules** (Jonathan : « il manque des moules à la fonderie,
+**D1228 · 17/12/2026 · Fonderie : toutes les formes de shapez2 en moules** (Preda : « il manque des moules à la fonderie,
 j'avais dit toutes les shapes de shapez2 ») — maquette v49 :
 - Trois moules de plus, les formes du mode hexagonal de shapez2 : **Hexagone**, **Fleur** (8 pétales) et **Pignon** (8 dents ;
   nommé ainsi pour ne pas se confondre avec le produit « engrenages », qui sort de l'étoile). Lettres H, F, G dans les codes.
@@ -565,7 +565,7 @@ j'avais dit toutes les shapes de shapez2 ») — maquette v49 :
   aujourd'hui « losange » (même lettre W) : voir D1229.
 - Vignettes, scène 3D du poste de coulée et hologramme du moule à jour. Le jeu (D1144) n'a encore que les cinq premiers.
 
-**D1229 · 17/12/2026 · Le moule Moulin devient Losange** (Jonathan, réponse à Q-ING76 : « Passer à Losange ») — maquette v49.1 :
+**D1229 · 17/12/2026 · Le moule Moulin devient Losange** (Preda, réponse à Q-ING76 : « Passer à Losange ») — maquette v49.1 :
 le moule s'appelle **Losange** (8 pointes × 2), comme la forme W de shapez2 aujourd'hui ; l'objet « Moule losange », les textes
 d'origine et le produit hélices suivent. La forme dessinée ne change pas. L'identifiant interne reste `moulin` (sauvegardes,
 jeu D1144) ; le Code pourra renommer l'affichage de la même façon.

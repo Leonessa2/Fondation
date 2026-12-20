@@ -200,7 +200,7 @@
             </dd>
           </div>
         </dl>
-        <!-- D1112 (Jonathan : la couvée « fonctionne comme un bastion », Fortifiée, sa puissance vient de ses tourelles) :
+        <!-- D1112 (Preda : la couvée « fonctionne comme un bastion », Fortifiée, sa puissance vient de ses tourelles) :
              son résumé de combat, comme un véhicule. Ses hordes restées chez elle la défendent en plus. -->
         <ResumeCombat
           resume={resumeStructure(
@@ -278,7 +278,7 @@
         {:else}
           <p class="note">{te.aucune_horde}</p>
         {/each}
-        <!-- D918 (Jonathan : « pas besoin, dans chaque couvée, de Toutes les couvées de la planète : je passe d'une à l'autre »). -->
+        <!-- D918 (Preda : « pas besoin, dans chaque couvée, de Toutes les couvées de la planète : je passe d'une à l'autre »). -->
       </section>
     {/if}
 

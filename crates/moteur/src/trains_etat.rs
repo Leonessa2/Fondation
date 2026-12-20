@@ -1,4 +1,4 @@
-//! D1155 (lot T2, PLAN-ECONOMIE-TERRAN § 3.3 ; Jonathan, 17/12 : « les produits vont aux bastions par trains, qui
+//! D1155 (lot T2, PLAN-ECONOMIE-TERRAN § 3.3 ; Preda, 17/12 : « les produits vont aux bastions par trains, qui
 //! passent par les gares des Superviseurs » ; « trains d'État ok » ; une traçabilité « de A à Z, sans spawn ») : les
 //! trains d'État remplacent les lots virtuels de D864.
 //!
@@ -44,7 +44,7 @@ pub struct ReglesTrainsEtat {
     pub detection_base_u: f64,
 }
 
-/// D1165 (D1164, Jonathan : « ils sont visibles par tout véhicule ou base dans son champ de détection ») : un colon voit
+/// D1165 (D1164, Preda : « ils sont visibles par tout véhicule ou base dans son champ de détection ») : un colon voit
 /// un train d'État de sa planète, au point `train`, quand il passe à `detection_base_u` de sa base, ou dans le rayon de
 /// détection d'une de ses flottes restée sur la planète (pas en saut).
 pub fn en_vue(d: &Donnees, etat: &crate::etat::EtatBase, train: Point, instant: i64) -> bool {
@@ -1177,7 +1177,7 @@ pub fn reparer_infrastructures(
     (soins, bilan.registre)
 }
 
-/// D1168 (Jonathan, 17/12 : « l'État les donne au bastion et autres infrastructures ») : la Capitale installe les robots
+/// D1168 (Preda, 17/12 : « l'État les donne au bastion et autres infrastructures ») : la Capitale installe les robots
 /// ouvriers de sa réserve dans les Chantiers des structures qui en ont moins de `robots_max` (Superviseurs, Métropoles,
 /// elle-même, infrastructures ; les bastions reçoivent les leurs par leurs lots), les moins pourvues d'abord.
 pub fn installer_robots(d: &Donnees, res: &mut ReseauEtat, instant: i64) -> Vec<Inscription> {

@@ -56,7 +56,7 @@ poids = 20.0
 duree_s = 14400
 contenu = { survivant = 4.0 }
 
-# D1178 (Jonathan, 18/12 : « des camps de bandits à nettoyer avec une flotte de combat ») : un camp de pillards installé
+# D1178 (Preda, 18/12 : « des camps de bandits à nettoyer avec une flotte de combat ») : un camp de pillards installé
 # là. Seule une flotte armée (des tourelles ou des vaisseaux de combat) le nettoie ; la Métropole paie prime_tx et ce
 # qu'ils ont volé se ramasse. D1186 : un vrai combat contre ses pillards ; perdu, la flotte garde ses dégâts et le camp
 # reste. PROVISOIRE : poids, durée, prime et butin.

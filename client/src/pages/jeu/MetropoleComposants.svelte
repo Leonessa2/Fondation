@@ -1,5 +1,5 @@
 <script lang="ts">
-  // D1193 (Jonathan, 18/12 : « les Métropoles doivent avoir, comme la Capitale, une sous-page Composants où l'on voit les
+  // D1193 (Preda, 18/12 : « les Métropoles doivent avoir, comme la Capitale, une sous-page Composants où l'on voit les
   // bâtiments qui la composent ; ce sont les mêmes que ceux de l'infrastructure de la Capitale ») : Chantier, Enceinte,
   // Caserne, Dépôt, Commandement, et son Port des cargos, présentés comme ceux d'un Superviseur.
   import { api } from '../../lib/api';

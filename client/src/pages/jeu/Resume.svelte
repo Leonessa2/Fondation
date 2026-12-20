@@ -79,7 +79,7 @@
   });
 </script>
 
-<!-- D625 : au dessin de la maquette v4 : l'état | les chiffres clés, puis « À faire » | le combat. D1152 (Jonathan : « chasse
+<!-- D625 : au dessin de la maquette v4 : l'état | les chiffres clés, puis « À faire » | le combat. D1152 (Preda : « chasse
      aux informations inutiles, n'afficher que le strict minimum ») : quatre chiffres clés sans sous-ligne (le détail est
      sur la page de chaque bâtiment, en bulle ici) ; les recharges seulement s'il y en a ; les cadres passent à la ligne
      plutôt que de se serrer (plus de chiffres qui se chevauchent en 1024 × 768). -->

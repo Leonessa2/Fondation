@@ -1,4 +1,4 @@
-//! Les Essaims d'une planète et la seule mauvaise fin (D847, Jonathan, 08/12 : « je valide pour plusieurs essaims par
+//! Les Essaims d'une planète et la seule mauvaise fin (D847, Preda, 08/12 : « je valide pour plusieurs essaims par
 //! planète, et colonisation seule bad end dans laquelle le joueur ne peut plus jouer et a perdu »).
 //!
 //! - Chaque planète a son Essaim. Une couvée appartient à un Essaim : celles de la carte et des nids à l'Essaim de la

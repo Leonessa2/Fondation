@@ -1,4 +1,4 @@
-//! D1169 (Jonathan, 17/12 : « l'État peut composer une flotte de vaisseaux réparateurs et l'envoyer sur place pour aider
+//! D1169 (Preda, 17/12 : « l'État peut composer une flotte de vaisseaux réparateurs et l'envoyer sur place pour aider
 //! aux réparations ») : les flottes de Réparateurs de l'État.
 //!
 //! Le Constructeur de la Capitale fabrique des Réparateurs (`capitale_production`). Quand une structure d'État (bastion,
@@ -427,7 +427,7 @@ pub fn rentrer(d: &Donnees, res: &mut ReseauEtat, instant: i64) -> Vec<Inscripti
     bilan.registre
 }
 
-/// D1170 (Jonathan, 17/12 : « les joueurs peuvent aider à réparer en envoyant une flotte de vaisseaux réparateurs pour
+/// D1170 (Preda, 17/12 : « les joueurs peuvent aider à réparer en envoyant une flotte de vaisseaux réparateurs pour
 /// agir comme des robots ouvriers, mais il faut aussi avoir des plaques en soute pour réparer (elles se consomment, et le
 /// carburant aussi) ») : un colon met au Chantier d'une structure d'État abîmée une flotte arrêtée sur place, qui a des
 /// Réparateurs, des plaques et du carburant. Les plaques de sa soute et son carburant, moins celui qu'il lui faut pour

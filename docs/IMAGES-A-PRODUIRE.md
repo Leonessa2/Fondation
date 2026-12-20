@@ -261,8 +261,8 @@ image par génération pour commencer.
 2. `cen_chaudiere` : « industrial sci-fi steam boiler, riveted rounded tank with pressure gauge, firebox with glowing fire underneath, short chimney with steam, transparent background »
 3. `cen_turbine` : « industrial sci-fi steam turbine coupled to an electric generator, circular turbine housing with visible blades, orange glow, power cables, transparent background »
 
-## Icônes du jeu en vraies images (demande de Jonathan, 04/12/2026 — D526 point 4)
-Jonathan veut des **images d'illustration provisoires** à la place des dessins au trait ; il les remplacera par les siennes à la toute
+## Icônes du jeu en vraies images (demande de Preda, 04/12/2026 — D526 point 4)
+Preda veut des **images d'illustration provisoires** à la place des dessins au trait ; il les remplacera par les siennes à la toute
 fin du développement. Déjà branché le 04/12 avec les images du projet : 12 bâtiments (bannières), pompe, chaudière, turbine, ROBX.
 Il manque : Fusionneur, Recycleur, et tous les autres objets de la liste. Format attendu : carré, fond transparent, `.webp`, 256 × 256 px
 (affichées de 30 à 60 px), même style que les machines de la Centrale. Une image par type ; la couleur de génération est ajoutée par
@@ -399,7 +399,7 @@ Bloc à coller avant chaque description (remplace le style commun pour cette sec
 - `pub_autora.webp` : « station abandonnée dans un champ d'astéroïdes, une antenne réparée à la main, lumière rouge de secours »
 - `pub_thalia.webp` : « vaisseau de contrebandiers rapiécé franchissant un nuage de gaz entre deux frontières, balises impériales au loin »
 
-## 14. Pubs : nouvelles pistes et réclames rétro (06/12/2026, D424, D425) — à produire par Jonathan quand tu veux
+## 14. Pubs : nouvelles pistes et réclames rétro (06/12/2026, D424, D425) — à produire par Preda quand tu veux
 Format : 1600 × 1000 px (16:9 un peu haut), JPG ou WebP. Les spots marchent déjà sans ces images.
 - **pub_medailles_hauts_faits** (×12, carré 512 px, fond transparent) : une médaille illustrée par haut fait (D641), drôle ou troll :
   Pollueur (un colon qui jette un sac de scories derrière un rocher, l'air innocent), La Balance (balance dorée avec une prime qui

@@ -26,7 +26,7 @@
 
   const t = textes.jeu.chantiers_planetaires;
   const categories: Record<string, string> = t.categories;
-  /** D984 (Jonathan : « à trier par catégorie superviseur/bastion/etc., puis par région ») : la famille d'un chantier. */
+  /** D984 (Preda : « à trier par catégorie superviseur/bastion/etc., puis par région ») : la famille d'un chantier. */
   const ORDRE = ['superviseur', 'bastion', 'capitale', 'metropole', 'planete'];
   function categorie(c: ChantierVue): string {
     const famille = chantierDe(c.id).split('_')[0];

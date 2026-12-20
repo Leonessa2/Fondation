@@ -182,7 +182,7 @@ pub async fn abonner(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
     Ok(moi.reponse(&etat, &connecte))
 }
 
-/// D955 (Jonathan, 14/12 : le péage va « à la région ») : le péage d'une course va, Superviseur par Superviseur, au
+/// D955 (Preda, 14/12 : le péage va « à la région ») : le péage d'une course va, Superviseur par Superviseur, au
 /// chantier de la Gare de sa région (D937) : les péages font monter ses lignes. Chaque part entre comme TX dans ce qu'il
 /// manque au chantier pour son prochain niveau ; il passe le niveau si ses plaques sont déjà réunies. Ce qui dépasse
 /// (chantier au maximum, ou TX déjà réunis) va au Trésor de la planète.

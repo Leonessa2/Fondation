@@ -13,7 +13,7 @@
 //!   est parfois prise en chasse. Rentrée à la base avant d'être rattrapée, elle la sème ; sinon la
 //!   contrebande est saisie, avec une amende.
 //! - **Déchets** : une flotte arrêtée en pleine nature peut y vider ses déchets (scories, ferraille).
-//! - **Hauts faits** : des badges, une fois chacun ; l'image de chacun viendra de Jonathan.
+//! - **Hauts faits** : des badges, une fois chacun ; l'image de chacun viendra de Preda.
 
 use std::collections::BTreeMap;
 
@@ -66,7 +66,7 @@ pub struct FichierCapitale {
     pub ateliers_capitale: crate::capitale_production::ReglesAteliersCapitale,
 }
 
-/// D1181 (Jonathan, 18/12, Q-K275) : la prime du Trésor quand une structure d'État infestée est désinfectée, partagée
+/// D1181 (Preda, 18/12, Q-K275) : la prime du Trésor quand une structure d'État infestée est désinfectée, partagée
 /// entre les colons selon la part d'infection que chacun a enlevée.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -115,7 +115,7 @@ pub fn partager<K: Clone>(prime_tx: i64, parts: &[(K, f64)]) -> Vec<(K, f64, i64
         .collect()
 }
 
-/// D1139 (Jonathan, Q-K71) : ce que rapportent les tâches en réputation, et ce que coûte chaque inscription au casier.
+/// D1139 (Preda, Q-K71) : ce que rapportent les tâches en réputation, et ce que coûte chaque inscription au casier.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(deny_unknown_fields)]
@@ -231,7 +231,7 @@ pub struct FicheHautFait {
     pub retire: bool,
 }
 
-/// D990 (Jonathan, N10) : les seuils des hauts faits automatiques. PROVISOIRE (Q-K188).
+/// D990 (Preda, N10) : les seuils des hauts faits automatiques. PROVISOIRE (Q-K188).
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(deny_unknown_fields)]

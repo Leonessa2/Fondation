@@ -1,6 +1,6 @@
 //! Les réseaux de la Capitale (D697, D860) : électricité, eau et gaz de ville.
 //! Le confort contre la marge (idée principale du jeu) : brancher sa Centrale au réseau évite de la régler et de
-//! la ravitailler, mais revient bien plus cher que de produire soi-même. D860 (idée de Jonathan) : le colon paie
+//! la ravitailler, mais revient bien plus cher que de produire soi-même. D860 (idée de Preda) : le colon paie
 //! la **création** de l'abonnement, son **renouvellement** chaque semaine, et sa **consommation** chaque jour.
 //! Pour ne pas flouer la Capitale, il paie d'avance le maximum qu'il peut tirer en un jour ; le lendemain, le
 //! **trop-perçu** est déduit de la nouvelle avance. Une taxe s'ajoute à la consommation. L'abonnement se range
@@ -66,7 +66,7 @@ pub struct ReglesReseaux {
     pub renouveler_avant_s: i64,
 }
 
-/// D1191 (Jonathan, 18/12) : ce qui court jusqu'à `fin` peut-il être renouvelé à `maintenant` ? Seulement dans ses
+/// D1191 (Preda, 18/12) : ce qui court jusqu'à `fin` peut-il être renouvelé à `maintenant` ? Seulement dans ses
 /// dernières secondes (`renouveler_avant_s`), et jamais pendant la prise en main. Ce qui ne court plus se reprend.
 pub fn renouvelable(d: &Donnees, etat: &EtatBase, fin: i64, maintenant: i64) -> Result<(), Refus> {
     if fin <= maintenant {
@@ -333,7 +333,7 @@ pub fn abonner(d: &Donnees, etat: &mut EtatBase, id: &str, maintenant: i64) -> R
         return Err(Refus::TxInsuffisants);
     }
     etat.tx -= prix;
-    // D1191 (Jonathan, 18/12 : la prise en main fait prendre les abonnements avec le prêt de départ) : s'abonner, c'est
+    // D1191 (Preda, 18/12 : la prise en main fait prendre les abonnements avec le prêt de départ) : s'abonner, c'est
     // quitter le programme d'aide aux nouveaux colons, tout de suite et pour toujours ; ce qu'on consomme se paie.
     if etat.sortie_aide.is_none_or(|fin| fin > maintenant) {
         etat.sortie_aide = Some(maintenant);
@@ -446,7 +446,7 @@ pub fn part(etat: &EtatBase, id: &str) -> f64 {
 }
 
 /// Ce que les réseaux apportent à la Centrale à cet instant. Le Blackout (D811) ne coupe pas les abonnés :
-/// l'abonnement garantit une production stable pour sa période (Jonathan, Q-K86). Mais la Capitale sert d'abord ses
+/// l'abonnement garantit une production stable pour sa période (Preda, Q-K86). Mais la Capitale sert d'abord ses
 /// bastions : si sa production ne suffit pas, chaque abonné n'en reçoit qu'une part (D864).
 pub fn branches(d: &Donnees, etat: &EtatBase, instant: i64) -> Reseaux {
     let mut r = Reseaux::default();
@@ -820,7 +820,7 @@ mod tests {
         assert!((stock - avec.gaz_reseau_kg_h / 2.0).abs() < 1e-9, "{stock}");
     }
 
-    /// D905, D906 (Jonathan, 11/12) : l'eau de l'abonnement complète les pompes des lignes, selon la part réservée à
+    /// D905, D906 (Preda, 11/12) : l'eau de l'abonnement complète les pompes des lignes, selon la part réservée à
     /// chacune. Son exemple : une pompe Gen I par ligne, quatre chaudières qui en manquent ; l'abonnement les complète.
     #[test]
     fn l_eau_de_l_abonnement_complete_les_lignes() {

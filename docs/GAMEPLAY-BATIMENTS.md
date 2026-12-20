@@ -1,7 +1,7 @@
-# GAMEPLAY — Bâtiments de la base (cahier des charges de Jonathan)
+# GAMEPLAY — Bâtiments de la base (cahier des charges de Preda)
 
-_Écrit le 02/12/2026 à partir des explications de Jonathan (20 h 30). Ce fichier est le point de départ de la conversation « Gameplay »._
-_Ce qui est ici est la volonté de Jonathan : à transformer en règles chiffrées (BIBLE.md §5) et en décisions numérotées (DECISIONS.md)._
+_Écrit le 02/12/2026 à partir des explications de Preda (20 h 30). Ce fichier est le point de départ de la conversation « Gameplay »._
+_Ce qui est ici est la volonté de Preda : à transformer en règles chiffrées (BIBLE.md §5) et en décisions numérotées (DECISIONS.md)._
 
 ## Règles communes à tous les bâtiments
 - **Amélioration (up) immédiate** : on profite tout de suite du niveau gagné ; un **temps de recharge (cooldown)** empêche d'enchaîner

@@ -1,4 +1,4 @@
-//! Les commandes du lundi (D289, GISEMENTS §11), passées par la Capitale de chaque planète (D839, Jonathan :
+//! Les commandes du lundi (D289, GISEMENTS §11), passées par la Capitale de chaque planète (D839, Preda :
 //! « les commandes du lundi seront plutôt dans la Capitale »). Chaque lundi, la Capitale publie 3 commandes de
 //! minerais habituels (pas le charbon), valables 7 jours : au moins un minerai rare, jamais le même minerai
 //! deux semaines de suite. Quantité : ce que 12 bases ayant le gisement produisent en 3 jours avec une ligne

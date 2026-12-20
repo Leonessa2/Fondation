@@ -1,5 +1,5 @@
 <script lang="ts">
-  // D1124 : le montage d'une ligne de la Façonneuse ; D1147 (Jonathan, 17/12 : « quand je configure la ligne, je dois voir ça
+  // D1124 : le montage d'une ligne de la Façonneuse ; D1147 (Preda, 17/12 : « quand je configure la ligne, je dois voir ça
   // dans l'interface du jeu, pas une nouvelle page qui n'a rien à voir avec le jeu ») : dans la zone de contenu du jeu,
   // sous la barre des bâtiments et au-dessus de l'inventaire ; la barre du haut et les colonnes restent. C'est la page de la maquette de l'atelier (v27, la
   // maquette fait foi), servie par `client/public/faconneuse/` et ouverte dans un cadre ; elle lit ici la ligne, le niveau,

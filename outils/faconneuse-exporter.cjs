@@ -18,7 +18,7 @@ const STOCK_F = eval('(' + html.match(/const STOCK_F = (\{[^;]*\});/)[1] + ')');
 const q = (v) => JSON.stringify(v);
 const lignes = [];
 const ecr = (s) => lignes.push(s);
-ecr('# D1124 (lot 20, Jonathan 16/12) : les lignes programmables de la Façonneuse, d’après la maquette v27 de l’Atelier');
+ecr('# D1124 (lot 20, Preda 16/12) : les lignes programmables de la Façonneuse, d’après la maquette v27 de l’Atelier');
 ecr('# d’idées (D398). Fichier produit par outils/faconneuse-exporter.cjs : corriger la maquette, puis le relancer.');
 ecr('# Chiffres PROVISOIRES (Q-ING) : temps en cycles, puissance en MW, coût de montage.');
 ecr('');

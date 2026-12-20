@@ -1,11 +1,11 @@
 //! D943 : les modules de ligne et les plans de Gen II des Workers.
 //!
-//! - Jonathan (Q-K145) : « il doit être posé dans une ligne de l'Excavation, il utilise des CPU, genre 2, il vide quand
+//! - Preda (Q-K145) : « il doit être posé dans une ligne de l'Excavation, il utilise des CPU, genre 2, il vide quand
 //!   le stockage de l'Excavation atteint 85 % » : le module de vidage.
-//! - Jonathan (Q-K139) : « le module de ravitaillement est par ligne, on peut lui donner un seuil ou une quantité
+//! - Preda (Q-K139) : « le module de ravitaillement est par ligne, on peut lui donner un seuil ou une quantité
 //!   définie, il utilise 2 CPU » : sous son seuil (en % de la capacité de la Centrale), il remplit le stock de combustible
 //!   de la Centrale depuis l'Entrepôt, jusqu'à pleine capacité, ou d'une quantité fixe si le colon l'a réglée.
-//! - Jonathan (Q-K135) : « le plan est un consommable, on ne peut en produire qu'un par plan ; plaques + fil + 3 Gen I » :
+//! - Preda (Q-K135) : « le plan est un consommable, on ne peut en produire qu'un par plan ; plaques + fil + 3 Gen I » :
 //!   chaque équipement à Gen I et Gen II a son plan, vendu en Métropole aux Workers ; la Façonneuse en fait une Gen II.
 //!
 //! Les modules se fabriquent à la Façonneuse (ligue Worker) et se revendent au Comptoir (D645).

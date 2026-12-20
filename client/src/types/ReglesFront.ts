@@ -27,7 +27,7 @@ depart_pct: number,
  */
 tourelles_par_lot: number, seuil_pct: number, 
 /**
- * D1121 (Jonathan, 16/12 : « 6 h à 9 h sans aucune attaque pour retrouver 100 % ») : la réparation la plus rapide,
+ * D1121 (Preda, 16/12 : « 6 h à 9 h sans aucune attaque pour retrouver 100 % ») : la réparation la plus rapide,
  * en points d'état par heure, tant qu'il a des plaques à poser.
  */
 tenue_pct_h: number, 
@@ -37,7 +37,7 @@ tenue_pct_h: number,
  */
 escouades: number, 
 /**
- * D1114 (Jonathan, 15/12 : « les munitions sont consommées à chaque combat ») : ce que tire chaque tourelle de sa
+ * D1114 (Preda, 15/12 : « les munitions sont consommées à chaque combat ») : ce que tire chaque tourelle de sa
  * garnison à chaque combat (kg). Il n'en consomme plus à l'heure.
  */
 munitions_tourelle_kg: number, chute_pct: number, nettoyage_civisme: number, reconstruction_plaques: number, etat_releve_pct: number, prime_valeur_pct: number, civisme_par_t: number, civisme_par_100_plaques: number, mission_pct: number, acheminement_tx_par_t_ku: number, 

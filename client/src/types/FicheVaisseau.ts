@@ -41,7 +41,7 @@ trouve_avec: Array<string>,
  */
 trouve_contenu: { [key in string]: { [key in string]: number } }, pieces: Array<string>, 
 /**
- * D973 (Jonathan, 14/12 : « le châssis définit quel type de tourelle peut être installé ») : les familles de
+ * D973 (Preda, 14/12 : « le châssis définit quel type de tourelle peut être installé ») : les familles de
  * tourelles qu'il porte ; vide : toutes.
  */
 tourelles: Array<string>, 
@@ -60,7 +60,7 @@ pv: number,
  */
 cadence: number, 
 /**
- * D975 (nomenclature militaire de Jonathan, 14/12) : le code de sa classe (IN, CH, MA…), son type d'attaque et ses
+ * D975 (nomenclature militaire de Preda, 14/12) : le code de sa classe (IN, CH, MA…), son type d'attaque et ses
  * points d'attaque et de défense par défaut.
  */
 code: string, attaque: Attaque, attaque_points: number, defense_points: number, 
@@ -77,7 +77,7 @@ station: GenreStation | null,
  */
 ligue: Ligue | null, 
 /**
- * D1114 (Jonathan, 15/12 : « les Prédaciens sont des unités terranes qui fonctionnent sur le même principe qu'un
+ * D1114 (Preda, 15/12 : « les Prédaciens sont des unités terranes qui fonctionnent sur le même principe qu'un
  * châssis de véhicule ; un Prédacien sera une unité terrestre de classe marine ») : un Châssis-Unit (une escouade à
  * pied) : toujours au sol, sans propulsion à monter (on ne peut pas lui en monter), à la vitesse de son châssis.
  * D1115 (« les Châssis-Units meurent lorsque leur état tombe à 0 % ») : à 0 %, elle meurt et quitte sa flotte.

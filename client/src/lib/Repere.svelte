@@ -99,7 +99,7 @@
       {/each}
     </svg>
   {:else if infra === 'mine'}
-    <!-- D993 (Jonathan : « comme celle des Superviseurs : une forme, un fond noir et un symbole ») : octogone noir, liseré
+    <!-- D993 (Preda : « comme celle des Superviseurs : une forme, un fond noir et un symbole ») : octogone noir, liseré
          blanc, un bloc de minerai blanc ; plus petit qu'un Superviseur. -->
     <svg width={taille} height={taille} viewBox="0 0 24 24" class="ombre fond">
       <polygon points="7.6,1.4 16.4,1.4 22.6,7.6 22.6,16.4 16.4,22.6 7.6,22.6 1.4,16.4 1.4,7.6" fill="#0b0f16" stroke={abimee ? '#ff5f5f' : '#f4f8fc'} stroke-width={abimee ? 2.2 : 1.5} />
@@ -156,7 +156,7 @@
       </svg>
     {/if}
   {:else if couche === 'base'}
-    <!-- D1199 (Jonathan, 18/12 : « représente ma base par le même symbole que sur l'image ») : le rond cyan à étoile,
+    <!-- D1199 (Preda, 18/12 : « représente ma base par le même symbole que sur l'image ») : le rond cyan à étoile,
          liseré blanc, de la maquette Planète (avant : la station, D635). -->
     <span class="ma-base" style:width="{Math.round(taille * (petit ? 0.8 : 0.75))}px" style:height="{Math.round(taille * (petit ? 0.8 : 0.75))}px" style:font-size="{Math.round(taille * (petit ? 0.8 : 0.75) * 0.6)}px">★</span>
   {:else if couche === 'colon' || couche === 'ligue'}
@@ -176,7 +176,7 @@
     </svg>
   {:else if couche === 'front'}
     <!-- Un bastion du front (D861, maquette « Front de l'Essaim ») : contour de la couleur de son état, petite tour.
-         D1315 (Jonathan, 19/12 : « les icônes de bastion doivent plutôt être hexagonales ») : un hexagone à plat (celui des
+         D1315 (Preda, 19/12 : « les icônes de bastion doivent plutôt être hexagonales ») : un hexagone à plat (celui des
          Superviseurs est pointu en haut). -->
     <svg width={taille} height={taille} viewBox="-12 -12 24 24" class="ombre">
       <polygon points="-10.8,0 -5.4,-9.35 5.4,-9.35 10.8,0 5.4,9.35 -5.4,9.35" fill="#0b0f16" stroke={front} stroke-width="2.4" stroke-linejoin="round" />
@@ -191,7 +191,7 @@
       <path d="M12 4.2l1.7 2.3h-3.4z M10.8 7.4h2.4l1.3 9.4h-5z M8.4 19h7.2 M9.3 12.2h5.4" />
     </svg>
   {:else if photo}
-    <!-- Une illustration en médaillon (camp de marché noir, D656), en attendant le modèle de Jonathan. -->
+    <!-- Une illustration en médaillon (camp de marché noir, D656), en attendant le modèle de Preda. -->
     <span class="medaillon" style:width="{Math.round(taille * 1.3)}px" style:height="{Math.round(taille * 1.3)}px">
       <img src={photo} alt="" />
     </span>

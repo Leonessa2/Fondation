@@ -1,5 +1,5 @@
 <script lang="ts">
-  // D1112 (Jonathan, 15/12 : « comme pour les véhicules, je dois voir sur les fiches […] le niveau, la puissance, le
+  // D1112 (Preda, 15/12 : « comme pour les véhicules, je dois voir sur les fiches […] le niveau, la puissance, le
   // blindage, le type de défense, le type d'attaque, l'état ») : le résumé de combat, le même sur toutes les fiches
   // (véhicule, colonie, couvée, bastion, Superviseur, Métropole, Capitale, camp du marché noir). Les chiffres viennent du
   // moteur (structures.rs) : ceux qui servent au combat.
@@ -8,7 +8,7 @@
   import type { ResumeCombat } from '../../types/ResumeCombat';
 
   // forme : en liste (les fiches en colonne, comme celle d'un véhicule) ou en bandeau (l'en-tête de la Capitale, d'une Métropole).
-  // D1152 (Jonathan, 17/12 : « pas besoin de spécifier les tourelles ; si plusieurs types d'attaque, mettre juste Mixte »,
+  // D1152 (Preda, 17/12 : « pas besoin de spécifier les tourelles ; si plusieurs types d'attaque, mettre juste Mixte »,
   // « n'afficher que le strict minimum ») : niveau, puissance, défense (son blindage en bulle), attaque, PV, état.
   let { resume, forme = 'liste' }: { resume: ResumeCombat | null; forme?: 'liste' | 'bandeau' } = $props();
 

@@ -85,7 +85,7 @@
 
   <div class="circuit">
     <ColonneTete titre={t.entree} col={1} />
-    <!-- D1100 (Jonathan : « quand je charge plusieurs roches je ne vois pas où elles atterrissent, l'entrée ne m'en
+    <!-- D1100 (Preda : « quand je charge plusieurs roches je ne vois pas où elles atterrissent, l'entrée ne m'en
          montre qu'une alors que la liste devrait apparaître ; je devrais pouvoir changer l'ordre ») : toute la file,
          la ligne qui traite chaque matière, et des flèches pour la réordonner. -->
     <div class="cellule" style:--col={1}>

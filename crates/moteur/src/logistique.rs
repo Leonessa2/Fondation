@@ -1,4 +1,4 @@
-//! L'approvisionnement de la Capitale (D864, Jonathan, 09/12).
+//! L'approvisionnement de la Capitale (D864, Preda, 09/12).
 //!
 //! « Il faut que l'électricité, l'eau, le gaz soient produits par un bâtiment de la Capitale. La Capitale produit
 //! énormément et alloue en priorité sa production aux bastions en service, puis à son réseau d'abonnés, ce qui peut
@@ -243,7 +243,7 @@ pub fn point(d: &Donnees, noeud: &str) -> Option<Point> {
         .map(|(_, p)| p)
 }
 
-/// D961 (Jonathan, 14/12 : les trains de la Capitale « à la vitesse d'un train ») : la durée d'une étape d'un train, de
+/// D961 (Preda, 14/12 : les trains de la Capitale « à la vitesse d'un train ») : la durée d'une étape d'un train, de
 /// `noeud` à `vers` (un autre nœud, ou `LIVRER` au bastion en `bastion`) : le temps du train à vide entre les deux,
 /// au moins `relais_s` (ou `livraison_s` pour livrer).
 pub fn duree_etape(

@@ -1,6 +1,6 @@
 <script lang="ts">
   // D897 (essai seulement) : le camp de marché noir de la planète (D638), découvert ou non, ce qu'il vend, et la place
-  // de ses bâtiments, que Jonathan donnera. Les camps viennent du panneau d'essai.
+  // de ses bâtiments, que Preda donnera. Les camps viennent du panneau d'essai.
   import { api } from '../../lib/api';
   import { heure, jeu, nomObjet, resumeStructure } from '../../lib/base.svelte';
   import ResumeCombat from './ResumeCombat.svelte';
@@ -51,7 +51,7 @@
       <h1>{t.titre}</h1>
       <p class="essai">{t.essai}</p>
       <p class="texte">{t.role}</p>
-      <!-- D1112 (Jonathan : « juste une fiche ») : son résumé de combat, comme un véhicule ; un camp ne se combat pas encore. -->
+      <!-- D1112 (Preda : « juste une fiche ») : son résumé de combat, comme un véhicule ; un camp ne se combat pas encore. -->
       <ResumeCombat resume={resumeStructure('marche_noir', 1)} />
     </div>
   </section>

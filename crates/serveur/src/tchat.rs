@@ -1,6 +1,6 @@
 //! Le tchat planétaire du Canal Radio (BIBLE §15, D17, D806 ; maquette « CanalRadio ») : les colons d'une
 //! planète se parlent sur sa fréquence. Les 50 derniers messages, gardés 7 jours. Pas de
-//! sourdine de l'Ambassade : la politique passe par les votes (Jonathan, D806) ; les bannissements restent à
+//! sourdine de l'Ambassade : la politique passe par les votes (Preda, D806) ; les bannissements restent à
 //! l'admin. Réservé aux citoyens (prise en main
 //! finie), comme le Parlement. PNN y annonce les raids une fois qu'ils ont eu lieu (D826 : plus d'alerte
 //! donnée à l'avance).

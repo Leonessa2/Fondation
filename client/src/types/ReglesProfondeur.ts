@@ -6,6 +6,6 @@ import type { Profondeur } from "./Profondeur";
  */
 export type ReglesProfondeur = { 
 /**
- * Un ROBX Gen I tire 10 m³/h (Jonathan) pour ses 25 kg/h : tant de kg de roche par m³.
+ * Un ROBX Gen I tire 10 m³/h (Preda) pour ses 25 kg/h : tant de kg de roche par m³.
  */
 kg_par_m3: number, sous_sol: Array<Profondeur>, gisement: Array<Profondeur>, };

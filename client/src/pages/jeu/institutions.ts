@@ -1,4 +1,4 @@
-// Les bâtiments de la Capitale (D77, D628, D697, D698, D699, D801, D855), rangés en menus (D984, I20 de Jonathan) :
+// Les bâtiments de la Capitale (D77, D628, D697, D698, D699, D801, D855), rangés en menus (D984, I20 de Preda) :
 // Services, Service consultatif, Politique, puis les bâtiments qui la composent (ses usines). `vers` : ceux qui
 // s'ouvrent. Images : celles déjà dans le jeu, et les illustrations sci-fi libres de D746 (s_*, docs/IMAGES.md).
 import { BANNIERES, IMAGES } from '../../lib/images';

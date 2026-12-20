@@ -1432,7 +1432,7 @@ pub(crate) async fn garder_tourelles_posees(
     Ok(())
 }
 
-/// D1305 (Jonathan, 19/12 : « tout ce qui est units doit pouvoir mourir au combat ») : des escouades d'un bastion mortes
+/// D1305 (Preda, 19/12 : « tout ce qui est units doit pouvoir mourir au combat ») : des escouades d'un bastion mortes
 /// quand une flotte l'a saboté manquent à sa Caserne, comme celles que tuent les hordes (la Capitale en renvoie).
 pub(crate) async fn perdre_escouades_bastion(
     connexion: &mut sqlx::PgConnection,

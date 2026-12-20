@@ -1,4 +1,4 @@
-//! D1187 (Jonathan, 18/12, Q-K279 : « une table des loots pour la cartographie, les camps, épaves etc. doit exister et
+//! D1187 (Preda, 18/12, Q-K279 : « une table des loots pour la cartographie, les camps, épaves etc. doit exister et
 //! être en lien avec le niveau du joueur pour ne pas l'arrêter dans son développement ») : ce que chaque source de butin
 //! donne en plus de son contenu de base, selon le niveau du Commandement du colon (`donnees/butins.toml`).
 

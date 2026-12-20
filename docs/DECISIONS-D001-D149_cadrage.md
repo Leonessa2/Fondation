@@ -74,7 +74,7 @@ tapis entre machines, goulots d'étranglement. Noms des minerais et pièces prov
 **D22 · 28/11/2026 · Piste « base vivante » à l'essai** : crainte qu'un jeu tout en fenêtres rebute une partie du public.
 Maquette indépendante à la Space Origin : vue isométrique de l'intérieur de la base, on clique un bâtiment pour ouvrir
 sa fenêtre ; tapis animés, robots, cargos, cycle jour/nuit, bulles à collecter, liste « À faire » pour toujours avoir
-une action à mener. À trancher par Jonathan après essai : https://claude.ai/artifact/Xr16rJm99DNsdA7hG7AN5i
+une action à mener. À trancher par Preda après essai : https://claude.ai/artifact/Xr16rJm99DNsdA7hG7AN5i
 
 **D23 · 29/11/2026 · Capitale (pistes provisoires pour Q7)** : 5 onglets — **Parlement** (cycle de 7 jours : J1–J3 propositions
 et débat sur la fréquence de la Capitale, J4–J6 vote modifiable, J7 promulgation ; quorum 30 % des citoyens actifs, sinon
@@ -93,15 +93,15 @@ Worker reçoit à l'adhésion 2 ROBX v2 + un plan (les notes disaient « à déf
 d'appareils **neutralisés** (0 %) et de **réparations**, plus de « pertes » ni de « détruit ».
 
 **D26 · 29/11/2026 · Base vivante = 4e vue « Base » en vraie 3D** (Three.js, modèles faits par le code en attendant de vrais modèles),
-à côté d'Espace, Planète et Composant ; toutes les fenêtres restent réunies dans la vue Composant. Pourquoi : immersion demandée par Jonathan,
+à côté d'Espace, Planète et Composant ; toutes les fenêtres restent réunies dans la vue Composant. Pourquoi : immersion demandée par Preda,
 sans perdre l'ergonomie des fenêtres. Une qualité graphique « jeu du commerce » demandera plus tard des modèles 3D faits par un artiste.
 À suivre : même logique pour la Métropole, la Capitale et les cases de la carte.
 
-**D27 · 29/11/2026 · Modèles 3D = packs fournis par Jonathan** (`Assets 3D/`, SciFiWorlds en priorité, SciFiSpace pour l'espace)
+**D27 · 29/11/2026 · Modèles 3D = packs fournis par Preda** (`Assets 3D/`, SciFiWorlds en priorité, SciFiSpace pour l'espace)
 pour la base vivante, la carte Planète et la vue Espace, afin que tout ait le même style. Remplace les modèles faits par le code (D26),
 jugés trop laids. Seules les créatures de l'Essaim restent faites par le code faute de modèles. Les packs restent à usage interne (maquette privée).
 
-**D28 · 29/11/2026 · Le Quai devient un bâtiment à part** (demande de Jonathan, découpage tranché par Claude) : le **Spatioport** gère
+**D28 · 29/11/2026 · Le Quai devient un bâtiment à part** (demande de Preda, découpage tranché par Claude) : le **Spatioport** gère
 l'atterrissage et les emplacements de flotte ; le **Quai** charge et décharge entre l'Entrepôt / le Hangar de la base et la soute
 d'un vaisseau ou d'une flotte. Niveau du Quai = débit (ex. 120 unités de volume / min) et nombre de postes (2, puis 3 au niveau 10).
 Pour une flotte : **répartition automatique** (selon la place libre de chaque vaisseau) ou **au détail** (vaisseau par vaisseau).
@@ -115,7 +115,7 @@ Noms provisoires des Métropoles d'Aliare : Cendrelune, Ferrocq, Haute-Rouille ;
 **D30 · 29/11/2026 · Vues immersives en isométrique « fausse 2.5D » partout** (Base, Métropole, Capitale, Superviseur ; réponse à Q14).
 Grille carrée vue en biais (style Clash of Clans), couches de parallaxe seulement pour le ciel et le décor lointain.
 La 3D temps réel (Three.js) n'est **pas** retenue pour le jeu final : plus lourde et plus risquée sur mobile.
-Images des bâtiments : on **photographie les modèles 3D de Jonathan** sous un angle et une lumière fixes, puis il les **personnalise avec
+Images des bâtiments : on **photographie les modèles 3D de Preda** sous un angle et une lumière fixes, puis il les **personnalise avec
 une IA** ; chaque niveau de bâtiment = une image, regroupées en planches (sprites). Licence des packs à vérifier avant la sortie.
 Conséquence : la maquette « base vivante » (3D, autre conversation) reste un banc d'essai du gameplay (placement, tower defense, vie de la base),
 pas la technologie finale.
@@ -134,7 +134,7 @@ de la base, elles avancent seules ; le serveur calcule tout (D8) et le défenseu
 **D34 · 29/11/2026 · Rythme « rapide puis plus long »** : constructions en minutes au début, puis en heures ; il reste toujours une
 petite action à faire (récolter, vendre, réparer, charger au Quai).
 
-**D35 · 29/11/2026 · Raids coordonnés (« trains ») et sécurisation par la planète** (règle de Jonathan, mise en forme par Claude ;
+**D35 · 29/11/2026 · Raids coordonnés (« trains ») et sécurisation par la planète** (règle de Preda, mise en forme par Claude ;
 chiffres provisoires) :
 1. La base a un **état en %** ; sa puissance défensive suit cet état (base à 50 % = défenses à 50 %).
 2. Dès la **première salve** d'une attaque (aérienne ou au sol), la planète dépêche ses **forces de sécurité** (message RP d'Angie) :
@@ -142,7 +142,7 @@ chiffres provisoires) :
 3. Chaque salve : l'attaquant inflige des dégâts à la base et subit la riposte des défenses, calculée sur l'état **actuel** de la base.
    Le 2ᵉ assaillant prend donc moins de coups que le 1er.
 4. Un assaillant peut repasser dans la fenêtre tant que sa flotte n'est pas à 0 %.
-5. **Pillage** : possible quand la base est très basse ; on vole du **minerai brut ou raffiné, jamais de TX** (précisé par Jonathan le 29/11) ;
+5. **Pillage** : possible quand la base est très basse ; on vole du **minerai brut ou raffiné, jamais de TX** (précisé par Preda le 29/11) ;
    la quantité dépend de l'état de la flotte qui pille et de sa place en soute ; le total d'un raid reste plafonné par le décret impérial
    (**25 % du minerai stocké** par la base), partagé dans l'ordre des salves.
 6. À l'arrivée des forces (fin de la minute) : si la base est tombée à **0 %**, elle est **sécurisée** et n'est **plus attaquable par les joueurs**
@@ -151,7 +151,7 @@ chiffres provisoires) :
 7. Rapport de combat commun à toute l'attaque (toutes les salves, dans l'ordre), visible par tous les participants.
 L'Essaim n'est pas concerné par la sécurisation (il suit ses propres vagues), mais une base à 0 % ne peut pas descendre plus bas.
 
-**D36 · 29/11/2026 · L'état de la base = moyenne des états de ses bâtiments** _(précisé par D130 : × structure, rendement au carré)_ (règle de Jonathan) : chaque bâtiment a son propre état en %.
+**D36 · 29/11/2026 · L'état de la base = moyenne des états de ses bâtiments** _(précisé par D130 : × structure, rendement au carré)_ (règle de Preda) : chaque bâtiment a son propre état en %.
 Faire tourner un bâtiment **en surcadence ou en surcharge** l'use : son état descend (cadence 150 % → bâtiment à **90 %**), ce qui baisse
 aussi un peu l'état de la base. Moyenne **pondérée** (choix de Claude) : Poste de Commandement ×3, défenses ×2, autres ×1.
 Un bâtiment touché par une attaque perd de l'état ; on le répare (jamais détruit, D25).
@@ -175,20 +175,20 @@ pour s'organiser (raids coordonnés), les joueurs se donnent une **fréquence** 
 son état et faire échouer son attaque. Un vaisseau mis à **0 % par une interception perd le contenu de sa soute**
 (le reste de la règle « jamais détruit » s'applique : rapatriement, réparation).
 
-**D41 · 29/11/2026 · Bots indiscernables** des joueurs (choix de Jonathan). Note de Claude : prévoir une phrase générale dans les CGU
+**D41 · 29/11/2026 · Bots indiscernables** des joueurs (choix de Preda). Note de Claude : prévoir une phrase générale dans les CGU
 (« le monde comprend des colons simulés ») pour rester honnête sans casser l'immersion.
 
 **D42 · 29/11/2026 · Écoute des fréquences** : n'importe qui peut se caler sur une fréquence s'il la trouve. Le **Centre d'espionnage**
 brouille ou protège la sienne et permet d'en scanner d'autres.
 
-**D43 · 29/11/2026 · Alerte d'interception** (règle de Jonathan, complétée logiquement par Claude) :
+**D43 · 29/11/2026 · Alerte d'interception** (règle de Preda, complétée logiquement par Claude) :
 - Le joueur pris en chasse **voit l'intercepteur et reçoit l'alerte** seulement s'il a un **composant de détection** dans son vaisseau
   (radar, module dédié), ou si un **Superviseur de sa planète** repère l'ennemi (cas d'un ennemi venu d'une autre planète).
 - Il **ne peut pas échapper** à un poursuivant **plus rapide**, sauf s'il **rentre à sa base avant le point d'interception**
   (le serveur compare les deux temps d'arrivée). Changer de cap ne sert à rien face à plus rapide.
 - Sans détection, il découvre l'interception au rapport de combat.
 
-**D44 · 29/11/2026 · Visa d'une semaine et inactifs** (règle de Jonathan) :
+**D44 · 29/11/2026 · Visa d'une semaine et inactifs** (règle de Preda) :
 - Chaque joueur a un **visa de 7 jours**, renouvelé à chaque connexion.
 - Visa expiré : la base **tombe à 0 %** et la **réparation automatique ne se lance plus** ; elle ne bénéficie plus de la sécurisation (D35).
 - Quand les inactifs sont nombreux, un **événement planétaire** se déclenche : les colons **larguent des bombes** sur ces bases pour
@@ -204,11 +204,11 @@ Proposition de Claude : badges et hauts faits conservés d'un serveur à l'autre
 Ordre de zoom : **Espace → Planète → Lieu → Composant**. La vue Lieu montre la base, et plus tard la Métropole, la Capitale, un Superviseur.
 La possession « Base » ouvre la vue Lieu. Gris les plus pâles remplacés pour la lisibilité (contraste ≥ 4,5:1). Détail : `docs/AUDIT-MAQUETTE.md`.
 
-**D47 · 29/11/2026 · Progression libre, technologies débloquées par l'histoire** (règle de Jonathan) : le joueur développe sa base
+**D47 · 29/11/2026 · Progression libre, technologies débloquées par l'histoire** (règle de Preda) : le joueur développe sa base
 et avance dans l'histoire **quand il veut**. Il est seulement **bridé par les technologies** : c'est l'histoire (les chapitres) qui
 débloque l'accès à **de nouveaux magasins, des plans, et l'autorisation de construire un nouveau bâtiment**.
 
-**D48 · 29/11/2026 · Fenêtre de transmission** (demande de Jonathan, style « communication entrante ») : petite fenêtre **en haut à droite**
+**D48 · 29/11/2026 · Fenêtre de transmission** (demande de Preda, style « communication entrante ») : petite fenêtre **en haut à droite**
 de chaque vue, qui apparaît quand une télécommunication arrive : portrait animé (Angie, Cmdt Varek, NNN, décret de l'Impératrice),
 texte qui s'écrit, boutons Suivant / action, et **reportage vidéo NNN** (ex. invasion de l'Essaim). Sert surtout au tutoriel et aux événements.
 Une fois fermée, un petit bouton « Transmissions » permet de la revoir. Brique commune `Transmission` (PC et mobile).
@@ -219,7 +219,7 @@ Une fois fermée, un petit bouton « Transmissions » permet de la revoir. Briqu
 **D50 · 29/11/2026 · Coque mobile commune** (choix de Claude, issu de l'audit) : en-tête avec **bouton Canal Radio** (compteur de non-lus)
 et visa ; barre du bas à **5 onglets** (Espace · Planète · Lieu · Composant · Téléphone). Briques `MobileHaut` et `MobileBas`.
 
-**D51 · 29/11/2026 · Barre d'ordres de flotte dans la vue Planète** (demande de Jonathan) : en bas au centre de la carte sur PC,
+**D51 · 29/11/2026 · Barre d'ordres de flotte dans la vue Planète** (demande de Preda) : en bas au centre de la carte sur PC,
 bouton **ORDRES** au centre en bas sur mobile (feuille qui monte). On y choisit la flotte présente sur cette planète, puis une **cible** :
 clic sur la carte (toucher après « Viser » sur mobile), **coordonnées tapées** (K421 / C222) ou le repère sélectionné.
 Ordres : **Déplacer · Attaquer · Immobiliser · Rentrer · Récupérer en soute · Hyperespace**, plus les **compétences de l'équipage**.
@@ -252,7 +252,7 @@ son **point de sortie prévu**.
 fait **320 × 200 km** (1 unité de coordonnée = 200 m). Le Buggy à 145 km/h traverse la carte en ~2 h ; un raid à 180 km/h
 parcourt 20 km en ~7 min. Toutes les durées de la maquette sont calculées ainsi (la démo est accélérée).
 
-**D57 · 29/11/2026 · Réflexes de jeu de stratégie sur PC** (réponse de Jonathan) : en plus du clic gauche qui place la cible,
+**D57 · 29/11/2026 · Réflexes de jeu de stratégie sur PC** (réponse de Preda) : en plus du clic gauche qui place la cible,
 **clic droit sur la carte = y aller tout de suite**, et touches **D** (déplacer), **A** (attaquer), **R** (rentrer), **I** (immobiliser),
 **Échap** (fermer le résumé ou le panneau de saut). Le saut part **de n'importe où** sur la carte (Q16 confirmée, D55).
 
@@ -276,12 +276,12 @@ nids de l'Essaim, ombres des bâtiments, câbles d'énergie) et une couche anim�
 bâtiments abîmés, lampadaires, balises, impulsions dans les câbles, cendres). Les bâtiments restent des images (à remplacer par les
 rendus de tes modèles, D30). Règle technique : pas d'animation d'entrée sur un bloc d'une page qui se met à jour en continu.
 
-**D63 · 29/11/2026 · Pas de ligne de production** (règle de Jonathan, corrige D21) : il n'y a **pas de tapis** entre les machines.
+**D63 · 29/11/2026 · Pas de ligne de production** (règle de Preda, corrige D21) : il n'y a **pas de tapis** entre les machines.
 Chaque machine **puise ses entrées dans l'Entrepôt** et **y dépose sa production**. Le goulot d'étranglement vient du stock disponible
 et de ce que la base produit par minute : si une entrée manque, la machine ralentit puis s'arrête. La page « Ligne de production »
 de la maquette est périmée (gardée, marquée PÉRIMÉ).
 
-**D64 · 29/11/2026 · Fenêtre de réglage d'un bâtiment, façon Satisfactory** (demande de Jonathan) : un clic sur un bâtiment de la vue
+**D64 · 29/11/2026 · Fenêtre de réglage d'un bâtiment, façon Satisfactory** (demande de Preda) : un clic sur un bâtiment de la vue
 Lieu ouvre sa fenêtre. Pour une machine (Raffinerie, Fonderie, Façonneuse, Assembleur, Atelier) : état de marche et productivité,
 **recette** au choix (liste ; les recettes verrouillées indiquent le chapitre qui les débloque, D47), **entrées et sorties avec débit par
 minute** et stock de l'Entrepôt (avec l'autonomie), cycle animé, **cadence de 10 à 250 %** avec **modules de cadence** (3 emplacements,
@@ -290,19 +290,19 @@ chaque module +50 % au-delà de 100 %), énergie consommée, **veille**, amélio
 propres réglages (production d'énergie et autonomie, robots, capacités, cible prioritaire, brouillage…). Une seule brique `Reglage`
 sert partout. Façonneuse et Assembleur ajoutés à la base de démo.
 
-**D65 · 29/11/2026 · La vue Composant regroupe tous les réglages** (règle de Jonathan) : PC = liste des bâtiments par famille à gauche,
+**D65 · 29/11/2026 · La vue Composant regroupe tous les réglages** (règle de Preda) : PC = liste des bâtiments par famille à gauche,
 fenêtre de réglage à droite ; mobile = liste, on touche un bâtiment pour déplier ses réglages. Inventaire Entrepôt / Hangar en bas.
 
-**D66 · 29/11/2026 · Vue Planète plus légère** (demande de Jonathan) : le panneau d'information n'apparaît **qu'au clic** sur un repère
+**D66 · 29/11/2026 · Vue Planète plus légère** (demande de Preda) : le panneau d'information n'apparaît **qu'au clic** sur un repère
 (fermeture par ✕ ou clic dans le vide) ; la **carte globale se replie** ; sur une base, bouton **« Vue Lieu »** : la sienne ouvre la vue Lieu,
 celle d'un autre colon ouvre une **visite en lecture seule** (plan d'après le dernier rapport d'espionnage, pas de réglages).
 
-**D67 · 29/11/2026 · Barre d'ordres allégée, une flotte par onglet** (choix de Claude après la remarque de Jonathan) : onglets
+**D67 · 29/11/2026 · Barre d'ordres allégée, une flotte par onglet** (choix de Claude après la remarque de Preda) : onglets
 Flotte 1 / Flotte 2 (vignette, état, point de couleur) ; une ligne « cible » compacte (saisie de coordonnées à la demande) ; 7 ordres en
 icônes ; équipage et « enchaîner » en petits boutons ; messages masquables. Une flotte absente de la carte (saut, autre planète) affiche
 seulement où elle est et le lien vers la vue Espace.
 
-**D68 · 29/11/2026 · Barre du haut et raccourcis** (règles de Jonathan) : le **visa n'est plus dans la barre du haut**, seulement dans le
+**D68 · 29/11/2026 · Barre du haut et raccourcis** (règles de Preda) : le **visa n'est plus dans la barre du haut**, seulement dans le
 Résumé. Bouton **Métropole : clic = la plus proche** de la base (Port-Sélène), **survol = liste complète** (sur mobile : petit bouton ▾).
 Sur la carte, Port-Sélène et Hautbourg échangent leur place pour que la plus proche soit bien Port-Sélène. **Transmissions retirées des
 pages pour l'instant** (D48 en pause, la brique reste prête).
@@ -329,7 +329,7 @@ Raison : l'ancienne page alignait 12 cartes identiques et transparentes (texte p
 et rien ne disait au joueur ce qu'il avait en cours dans la ville. Catalogue aligné sur le mobile : Latter Electronics s'ouvre au chapitre 3, CoyoTech
 réservée Support, Defense Steel = « votre ligue » (Vasco est Raider).
 
-**D73 · 30/11/2026 · La Métropole est une vitrine ; chaque compagnie a sa page** (demande de Jonathan, remplace en partie D72).
+**D73 · 30/11/2026 · La Métropole est une vitrine ; chaque compagnie a sa page** (demande de Preda, remplace en partie D72).
 La page Métropole ne vend rien : c'est un catalogue d'enseignes rangées par **quartiers** (Quartier marchand, Zone industrielle, Arsenal,
 Promenade), une enseigne phare plus grande par quartier. Cliquer une enseigne ouvre **sa page dédiée** (brique « Compagnie ») : bandeau,
 slogan, chiffres, puis ses **services** (quantité, prix, bouton d'action, confirmation). Comptoir et Chambre de Commerce gardent leurs pages
@@ -337,7 +337,7 @@ existantes. Une enseigne verrouillée (ligue, chapitre) se visite mais n'achète
 **Le cours des compagnies n'est visible que par la ligue Trader** (sur les enseignes et dans la page de la compagnie) ; Vasco est Raider,
 il ne le voit pas (réglage « ligue » de la maquette pour montrer la vue Trader). « Vos affaires ici » et « Pas ici » sont retirés.
 
-**D74 · 30/11/2026 · Vue Lieu sans « État de la base » ni « À faire »** (PC et mobile, demande de Jonathan ; remplace D69 et l'affichage de D36).
+**D74 · 30/11/2026 · Vue Lieu sans « État de la base » ni « À faire »** (PC et mobile, demande de Preda ; remplace D69 et l'affichage de D36).
 La vue Lieu montre la base, la construction et le replay ; le compte à rebours de l'Essaim reste sur PC. Les signaux passent par la vue
 Composant (pastilles de couleur) et le Canal Radio. Raison : la vue Lieu doit rester une scène, pas un tableau de bord.
 
@@ -367,7 +367,7 @@ Seul un **danger réel en cours** (raid qui arrive sur la carte) peut attirer l'
 Les animations utiles restent (panneau qui s'ouvre, trajet d'une flotte, chargement, défilement des nouvelles NNN).
 Raison : ne pas noyer le joueur sous les fenêtres, menus et signaux.
 
-**D80 · 30/11/2026 · Le style allégé de la vue Planète s'applique à toutes les pages** (demande de Jonathan) : coins décoratifs retirés,
+**D80 · 30/11/2026 · Le style allégé de la vue Planète s'applique à toutes les pages** (demande de Preda) : coins décoratifs retirés,
 bordures fines et pâles, fonds de panneaux plus transparents, ombres lourdes retirées, lignes de balayage retirées ; pas de sous-titre qui répète
 la vue (« vue territoriale », « vue composant ») ni de raccourci vers une autre planète dans les vues (on passe par l'Espace).
 Vue Espace : une seule barre fine en haut à gauche (système, heure, lecture, recadrer), colonne de droite plus étroite, panneau « Préparer
@@ -386,7 +386,7 @@ puis la vue Planète **centre la carte sur cette flotte** ; si elle est en hyper
 robots de la Foreuse, armes du Périmètre…). Ordre des groupes : **Essentiel** (Commandement, Centrale), **Logistique** (Quai, Entrepôt),
 Production, Base et flottes, Défense. Les 15 bannières définitives sont à produire (IMAGES-A-PRODUIRE §11).
 
-**D83 · 30/11/2026 · Vue Planète : on choisit d'abord qui agit, puis on agit sur la carte** (logique de Jonathan).
+**D83 · 30/11/2026 · Vue Planète : on choisit d'abord qui agit, puis on agit sur la carte** (logique de Preda).
 La barre du bas ne sert **qu'à choisir sa flotte** (icônes ; un second clic la désélectionne) : plus de cible, plus de boutons d'ordres.
 - **Aucune flotte choisie** (on arrive de la vue Base) : la fiche d'une ville, d'un superviseur, d'un trésor… n'offre que l'information et
   les liens (catalogue, vue lieu) ; un bouton grisé **« NÉCESSITE UNE FLOTTE »** explique que la base ne se déplace pas.
@@ -396,7 +396,7 @@ La barre du bas ne sert **qu'à choisir sa flotte** (icônes ; un second clic la
 - **Choisir la flotte elle-même** centre la carte sur elle et ouvre sa fiche (rentrer, immobiliser, hyperespace, ouvrir la flotte).
   Flotte en hyperespace : sa fiche s'affiche au-dessus de la barre, et les cibles indiquent qu'elle n'est pas sur Teide.
 
-**D84 · 30/11/2026 · Le Résumé devient le « dossier militaire » du colon** (demande de Jonathan).
+**D84 · 30/11/2026 · Le Résumé devient le « dossier militaire » du colon** (demande de Preda).
 En-tête de fiche : portrait, nom, matricule, ligue, grade, ancienneté, base, planète, fréquence, visa, XP vers le grade suivant, tampon « ACTIF ».
 Sections numérotées : **01 Parcours** (frise datée J1, J2…), **02 Faits d'armes** (compteurs + combats marquants avec leur issue),
 **03 Badges**, **04 Capacités** (combat, commerce, industrie, exploration, logistique + spécialités), puis pour soi seulement
@@ -426,7 +426,7 @@ Vue surface) et le **trafic hyperspatial** replié par défaut ; l'encadré Effo
 En bas, la **barre de toutes les flottes** (même format que sur la Planète, touches 1 à 9) ; en choisir une centre la caméra sur sa planète
 et ouvre une petite fiche : où elle est, progression du saut et heure de sortie, bouton Vue Planète ou Ouvrir la flotte.
 
-**D90 · 01/12/2026 · Planète mobile : même logique que le PC (D83, D88)** (demande de Jonathan).
+**D90 · 01/12/2026 · Planète mobile : même logique que le PC (D83, D88)** (demande de Preda).
 En bas de la carte, une **barre de flottes** : seulement les flottes présentes sur la planète, icône + nom (« BUGGY »), **sans touche
 entre crochets** (pas de clavier sur téléphone). Toucher une flotte la choisit, centre la carte sur elle et ouvre sa fiche (Rentrer,
 Immobiliser, Hyperespace, Ouvrir la flotte, équipage repliable) ; la toucher à nouveau la désélectionne. Plus de bouton « ORDRES »,
@@ -441,7 +441,7 @@ Aucune flotte sur la planète : « AUCUNE FLOTTE SUR TEIDE · VOIR L’ESPACE »
 On y entre **par l'avatar** en haut à droite de chaque écran mobile ; la case « RÉSUMÉ » quitte les possessions de l'accueil mobile.
 Le bouton DOSSIER d'un colon ouvre la **version publique** (tampon « CONSULTÉ », ordres et affectations cachés, bouton retour à la carte).
 
-**D92 · 01/12/2026 · Plus de barre noire en bas de l'écran (PC)** (demande de Jonathan). Le bandeau « NNN en direct », les infos qui
+**D92 · 01/12/2026 · Plus de barre noire en bas de l'écran (PC)** (demande de Preda). Le bandeau « NNN en direct », les infos qui
 défilent et la météo quittent le bas de l'écran pour la **minimap** (D93). Les boutons **Discord, smartphone et plein écran** restent en bas
 à droite, posés seuls sur la vue (fond transparent flouté), sans barre. Toutes les pages gagnent 56 px de hauteur. Raison : vues plus dégagées.
 
@@ -454,7 +454,7 @@ le visage (ou le reportage vidéo de NNN) et le texte s'écrit dessous, avec Sui
 Remplace la fenêtre de transmission D48 (la brique Transmission est périmée ; ses personnages et scénarios sont repris : Angie, Kara Voss,
 Cmdt Varek, décrets de l'Impératrice). Maquette : Lieu = Angie (mission), Planète = flash NNN, Espace = Varek, Composant = Angie (tutoriel).
 
-**D94 · 01/12/2026 · Notifications de suivi sur le bord droit** (essai demandé par Jonathan) : sous la minimap, des cartes **transparentes**
+**D94 · 01/12/2026 · Notifications de suivi sur le bord droit** (essai demandé par Preda) : sous la minimap, des cartes **transparentes**
 alignées à droite affichent les **comptes à rebours** : livraisons (Sellr, Agency…), déplacements et sauts de mes flottes, raid entrant ;
 dans la vue Espace aussi le trafic hyperspatial. Chaque carte : type, trajet, temps restant, fine barre de progression ; un clic ouvre la vue
 concernée ; on peut masquer une carte ou replier tout le suivi. Les comptes à rebours continuent d'une page à l'autre. À juger à l'usage.
@@ -464,7 +464,7 @@ lune autour de Teide, anneaux de Celean, réticule animé sur la planète choisi
 assombrissement des bords. La **fiche de planète suit la planète choisie** (reliée par un trait) au lieu d'être collée à droite ;
 le bloc « Trafic hyperspatial » passe dans le suivi (D94).
 
-**D96 · 01/12/2026 · Vue Espace, retours de Jonathan** : aucune fiche ouverte au départ, les informations d'une planète n'apparaissent
+**D96 · 01/12/2026 · Vue Espace, retours de Preda** : aucune fiche ouverte au départ, les informations d'une planète n'apparaissent
 **qu'au clic** (clic dans le vide ou Échap = fermer) ; plus de rayons autour du soleil (halo doux à la place), plus de lune autour de Teide ;
 **anneaux de Celean refaits** (vrais anneaux autour de la planète, qui passent devant et derrière elle) ; la minimap n'affiche plus les trajets.
 **Porte de saut** ajoutée au bout de l'axe Hélia-Nord, loin du système (~470 unités, Celean est à 345) : décor pour l'instant, inactive.
@@ -478,7 +478,7 @@ au survol de la souris ; plus de barre colorée sous les messages ; une notifica
 secondes (6 s) puis disparaît.
 
 **D99 · 01/12/2026 · Pages des compagnies = vraies landing pages d'entreprise**, identité forte et esthétique cyberpunk futuriste
-(références de Jonathan : affiches jaune/noir, police mono futuriste vert acide, rose/noir techno, poster « hazard », rouge cyberpunk —
+(références de Preda : affiches jaune/noir, police mono futuriste vert acide, rose/noir techno, poster « hazard », rouge cyberpunk —
 références seulement, rien n'est repris). Chaque marque a sa palette, sa police, son logo, ses motifs, son slogan, une barre défilante,
 des chiffres clés, un avertissement « à la Hazard », puis le catalogue habillé à ses couleurs et le pied de page avec ses petites lignes.
 Sellr jaune/noir, Coop Minière vert acide sur noir, Agency rose/anthracite, Total rouge/noir, Defense Steel orange militaire,
@@ -489,7 +489,7 @@ Avis de Recherche affiche papier rouge tamponnée.
 vers une page BlackMarket (même style landing page, noir et magenta, « glitch »). Marchandise de démonstration : minerai d'Aliare
 « blanchi », brouilleur de Superviseur, faux visa, pièces « tombées du cargo ». Règles provisoires dans QUESTIONS (Q-BM).
 
-**D101 · 01/12/2026 · L'en-tête prend l'identité d'un navigateur web** (idée de Jonathan, à tester). Logo et titre inchangés.
+**D101 · 01/12/2026 · L'en-tête prend l'identité d'un navigateur web** (idée de Preda, à tester). Logo et titre inchangés.
 Au centre, une **barre d'adresse fictive** avec ‹ › ⟳ et l'adresse du « site » visité : `fondation://teide.k42/riverdale/lieu` pour le jeu,
 `https://sellr.port-selene.tei/` pour une entreprise, `https://capitale.teide.gov/`, `blk://██.marche.noir/` (en rouge) pour le BlackMarket.
 On peut cliquer et taper une adresse ou un mot (« sellr », « capitale », « journal »…) pour s'y rendre. À droite : bouton **PLAYLIST**
@@ -551,7 +551,7 @@ Aliare 2 → 1 → 3, Celean 3 → 2 → 1 ; plus le cercle est proche du soleil
 **03 h Teide–Aliare, 11 h Celean–Teide, 19 h Aliare–Celean** ; le chassé-croisé en ajoute une seconde par paire (≈ 05 h 36 Teide–Celean,
 ≈ 09 h 06 Aliare–Celean, ≈ 09 h 40 Teide–Aliare). Chaque planète passe aussi une fois par jour dans l'axe de la porte. Pendant une rencontre,
 le trajet entre les deux planètes est le plus court de la journée. Vue Espace : trait doré entre deux planètes qui se rencontrent, bleu vers la
-porte ; la fiche indique « Rencontre Aliare : dans X h ». Raison : demande de Jonathan (planètes à allures différentes qui se croisent et changent d'axe).
+porte ; la fiche indique « Rencontre Aliare : dans X h ». Raison : demande de Preda (planètes à allures différentes qui se croisent et changent d'axe).
 
 **D111 · 01/12/2026 · Communications rapides des équipiers dans la minimap** : quand Charly (cartographie) repère un gisement, une épave
 ou un conteneur, ou qu'un équipier est épuisé, le message n'apparaît plus dans la barre de la flotte : c'est une **com rapide** dans la minimap
@@ -577,13 +577,13 @@ les trois territoires — **l'Essaim** (violet hachuré, un coin qui passe par l
 entièrement noyé dans une brume animée** (« LIMITES INCONNUES ») : on ne sait pas jusqu'où s'étend la galaxie.
 La carte **n'évolue jamais** (carte d'archive) : survol = nom du secteur + une ligne d'humour administratif ; clic sur Hélia
 ou molette vers l'avant = retour au système. Brique `Galaxie.dc.html`.
-Raison : demande de Jonathan — montrer l'étendue de l'univers et justifier l'implantation (frontière à tenir, carrefour à exploiter).
+Raison : demande de Preda — montrer l'étendue de l'univers et justifier l'implantation (frontière à tenir, carrefour à exploiter).
 
 **D115 · 01/12/2026 · Galaxie : connaissance inégale, sans textes d'explication** (complète D114) : 7 anneaux de secteurs au lieu de 5.
 Les secteurs connus vont **loin côté Empire** et restent **près du centre côté Essaim et Purificateurs** ; la limite varie d'un secteur à l'autre.
 Tout secteur non cartographié est sous la **brume**, dont le bord suit exactement cette limite ; on devine ses rayons à travers.
 Retirés pour l'instant : « carte d'archive, elle ne change pas », le panneau « Pourquoi Hélia ? », la légende, la phrase d'aide et les phrases
-d'humour des infobulles (restent : nom du secteur + territoire). Raison : demande de Jonathan.
+d'humour des infobulles (restent : nom du secteur + territoire). Raison : demande de Preda.
 
 **D116 · 01/12/2026 · Brouillard de guerre au-delà de la porte de saut** : dans la vue Espace, un anneau de nuages entoure le système à partir de
 la porte de saut (≈ 500 à 840 UA), plus dense en arrière-plan, plus léger devant. Raison : on ne voit pas ce qu'il y a hors du système.
@@ -595,7 +595,7 @@ et les hauts-fonds (un peu plus lent dans l'eau) : son trajet contourne les mers
 mer profonde est ramenée sur la côte la plus proche ; une cible sur un autre continent est refusée (« aucun trajet terrestre »). Les appareils
 aériens (raid de Tarik) passent tout droit. Pour la maquette : carte de Teide et d'Aliare décalée (même relief, glissé) pour que la base, les
 Métropoles et la Capitale soient sur le même continent ; quelques colons, superviseurs, l'épave et le point d'interception (K40 → **J9**) déplacés
-sur la terre ferme. Mobile : même image de terrain et mêmes trajets. Raison : demande de Jonathan.
+sur la terre ferme. Mobile : même image de terrain et mêmes trajets. Raison : demande de Preda.
 
 **D118 · 01/12/2026 · Une forme par catégorie sur la carte Planète** (PC et mobile) : **rond** = base de colon (anneau à la couleur de sa ligue,
 cœur sombre ; pointillé gris = base abandonnée ; rond bleu plein avec ★ = ma base) · **carré blanc « M »** = Métropole · **losange doré ✦** = Capitale ·
@@ -605,28 +605,28 @@ violette = sortie d'hyperespace). Légende mise à jour (formes + terrains). Rai
 **D119 · 01/12/2026 · Carte Planète en haute définition** : la carte de base (960 × 600) reste pour la vue d'ensemble ; dès le premier zoom,
 la zone affichée est recalculée finement (relief + 2 niveaux de détail en plus, côtes nettes, courbes de niveau) quand la carte s'arrête,
 puis apparaît en fondu (≈ 1,5 s, plafonné à ~1,1 million de points pour les écrans haute densité). Mobile : image de terrain en 1920 × 1200.
-Raison : demande de Jonathan (carte floue et côtes en escalier au zoom).
+Raison : demande de Preda (carte floue et côtes en escalier au zoom).
 
 **D120 · 01/12/2026 · Cartes de surface pré-calculées en 3200 × 2000** (remplace le calcul en direct de D119) : chaque planète a une image
 produite une fois pour toutes (outil maquettes/outils/carte/) avec un vrai éclairage du relief (soleil au nord-ouest, crêtes, vallées ombrées),
 une eau dont la couleur suit la profondeur et l'écume sur les côtes, de la végétation, des coulées de lave, et une biomasse de l'Essaim
 charnue parcourue de veines lumineuses ; Aliare : roches, sable ferme et mers de sable ridées. La carte s'affiche dès son téléchargement
 (~0,5 Mo), sans calcul. Même image sur PC et mobile. Les côtes sont celles de la grille de déplacement (D117).
-Raison : chargement trop lent et qualité insuffisante (retour de Jonathan).
+Raison : chargement trop lent et qualité insuffisante (retour de Preda).
 
 **D121 · 01/12/2026 · Cartes de surface 4800 × 3000, ombres portées, lumière teintée** (complète D120) : PC en 4800 × 3000 (~1 Mo),
 mobile en 3200 × 2000 ; le relief projette ses ombres (soleil bas au nord-ouest), lumière chaude sur les versants éclairés et ombres
-bleutées, couleurs un peu plus vives. Essai de rivières abandonné (tracés peu crédibles). Raison : « c'est de mieux en mieux, encore » (Jonathan).
+bleutées, couleurs un peu plus vives. Essai de rivières abandonné (tracés peu crédibles). Raison : « c'est de mieux en mieux, encore » (Preda).
 
 **D122 · 01/12/2026 · Cartes : détails de surface et micro-relief au zoom** (complète D120–D121) : forêts visibles arbre par arbre (avec leur ombre),
 vagues le long des côtes de Teide, Essaim à lisière irrégulière couvert de pustules rondes en grappes, vraies dunes sur les mers de sable d'Aliare
 (face au vent claire, face abrupte sombre) et strates sur ses pentes. Aux zooms K4 à K421, une texture de micro-relief (1024 px, éclairée comme
-la carte, accrochée au terrain) se superpose de plus en plus nettement : la carte reste détaillée au zoom maximal. Raison : « continue à l'améliorer » (Jonathan).
+la carte, accrochée au terrain) se superpose de plus en plus nettement : la carte reste détaillée au zoom maximal. Raison : « continue à l'améliorer » (Preda).
 
 **D123 · 01/12/2026 · Une flotte est soit terrestre, soit aérienne** : on ne mélange pas véhicules terrestres et appareils aériens dans une
 même flotte. Seule exception : des véhicules terrestres **embarqués dans la soute d'un vaisseau de transport** (porte-vaisseaux, §6.3) ;
 ils voyagent alors avec la flotte aérienne (en ligne droite, sans la ralentir), ne combattent pas pendant le trajet et redeviennent une flotte
-terrestre une fois débarqués (sur la terre ferme). Raison : demande de Jonathan ; garde tout leur sens aux trajets terrestres (D117).
+terrestre une fois débarqués (sur la terre ferme). Raison : demande de Preda ; garde tout leur sens aux trajets terrestres (D117).
 
 **D124 · 01/12/2026 · Des vers sur chaque planète** (remplace la partie « où » de Q-VERS) : chaque planète a son espèce de vers, liée à son
 terrain meuble — **Aliare** : bords des mers de sable mouvant (3 cases autour) ; **Teide** : une plaine de cendres (« vers des cendres »,
@@ -656,7 +656,7 @@ Réglage `pub` (oui/non) sur la brique pour couper les pubs sur un écran. Sur l
 
 ---
 
-**D128 · 02/12/2026 · Vue Composant en cartes visuelles** (sur le modèle envoyé par Jonathan) : chaque bâtiment devient une **carte**
+**D128 · 02/12/2026 · Vue Composant en cartes visuelles** (sur le modèle envoyé par Preda) : chaque bâtiment devient une **carte**
 dans une grille, au lieu d'une ligne de liste. Chaque carte a sa **couleur propre** (Commandement bleu, Centrale ambre, Entrepôt rose,
 Foreuse orange, Fonderie rouge-orangé, Spatioport vert, Périmètre rouge…), son **pictogramme**, son nom en grand avec le niveau,
 son **chiffre clé** en couleur (310 W, 60 /min, 92 %, 14/16 CPU…), une **jauge colorée** (charge, remplissage, extraction…),
@@ -664,7 +664,7 @@ une **grande image** avec l'état du bâtiment, ses **emplacements** en cases (i
 compte à rebours, alerte). Clic : la carte s'élargit sur toute la ligne et affiche ses réglages. Raison : reconnaître un bâtiment
 d'un coup d'œil (couleur + image + icône) plutôt qu'en lisant son nom. Chiffres de démo.
 
-**D129 · 02/12/2026 · Emplacements dans presque tous les bâtiments, inventaire dans l'Entrepôt** (demande de Jonathan ; complète D128) :
+**D129 · 02/12/2026 · Emplacements dans presque tous les bâtiments, inventaire dans l'Entrepôt** (demande de Preda ; complète D128) :
 chaque bâtiment a des **emplacements d'objets** selon son rôle — Commandement : équipage (androïdes) ; Centrale : modules ; Maintenance : outils ;
 Quai, Raffinerie, Fonderie, Façonneuse, Assembleur : outils ou androïdes ; Foreuse : robots (6 par case) ; Atelier : plans ; Spatioport : modules ;
 Espionnage : drones ; **Périmètre : tourelles** ; Caserne : armes. **Il n'y a plus de bâtiment « Tourelles »** : les tourelles sont des objets
@@ -676,7 +676,7 @@ bâtiment visé (même tout en bas) ; un clic pose l'objet (empile, ou échange 
 Nouveau bâtiment **Maintenance** (réparation de la structure). Une **bannière** illustre la base en haut de la vue ; les chantiers en cours
 n'y sont plus affichés (ils restent sur la carte de chaque bâtiment et dans le Suivi).
 
-**D130 · 02/12/2026 · État de la base = bâtiments × structure ; rendement = état²** (règle de Jonathan, chiffres de Claude ; précise D36) :
+**D130 · 02/12/2026 · État de la base = bâtiments × structure ; rendement = état²** (règle de Preda, chiffres de Claude ; précise D36) :
 - **État d'un bâtiment** : baisse avec l'usure (surcadence : 150 % → 90 %) et la **surcharge** : chaque case en trop dans l'Entrepôt
   = **−10 %** d'état ; un bâtiment en surcharge **compte 6 fois** dans la moyenne, et l'Entrepôt plein **bloque les dépôts** des machines
   (la Foreuse s'arrête).
@@ -688,7 +688,7 @@ n'y sont plus affichés (ils restent sur la carte de chaque bâtiment et dans le
 - Réparer la structure : bâtiment **Maintenance** (+1 %/h par niveau, +1 %/h par Boîte à outils posée) ou service **Linoi Repair** à la
   Métropole (immédiat, **100 cr par %** en démo). Raison : rendre la surcharge et les dégâts coûteux pour pousser à ranger, vendre et réparer.
 
-**D131 · 02/12/2026 · Vue Composant de la base sur le modèle de la vue Composant d'une flotte** (demande de Jonathan ; remplace la grille de D128) :
+**D131 · 02/12/2026 · Vue Composant de la base sur le modèle de la vue Composant d'une flotte** (demande de Preda ; remplace la grille de D128) :
 en haut, comme pour la Flotte 1 : l'image de la base à gauche, à droite RIVERDALE NIV 19 et des barres à segments (Bâtiments, Structure,
 Base, Rendement) puis trois cases (État de la base, Entrepôt, Énergie) ; dessous, une barre d'alertes avec Linoi Repair et Maintenance.
 Puis **un bâtiment par ligne** : image 150 × 84 (ou pictogramme dans sa couleur), nom, état du moment, NIVEAU, ses emplacements en
@@ -698,7 +698,7 @@ du bâtiment reste en liseré à gauche. Plus de bouton « Vendre au Comptoir »
 **Fusionneur** (3 objets identiques → 1 objet de niveau supérieur), **Recycleur** (scories → ferrite). 18 bâtiments au total.
 
 **D132 · 02/12/2026 · Vue Composant en « tableau de bord » : liste de tuiles + fiche du bâtiment + inventaire en bas** (audit demandé par
-Jonathan, « ça fait vieux jeu » ; remplace la présentation de D131). Problèmes relevés : 18 lignes de même poids à faire défiler (rien ne ressort),
+Preda, « ça fait vieux jeu » ; remplace la présentation de D131). Problèmes relevés : 18 lignes de même poids à faire défiler (rien ne ressort),
 chiffres répétés trois fois en haut, chaque ligne coupée en 7 zones de petit texte, réglages en accordéon qui allongent encore la page,
 inventaire au milieu de la liste, déplacements d'objets qui obligent à faire défiler. Nouvelle structure, tout tient sur un écran :
 1. **Bandeau** : image de la base, RIVERDALE, anneau d'état de la base (avec Bâtiments, Structure, Rendement) et alertes **avec leur bouton
@@ -710,20 +710,20 @@ inventaire au milieu de la liste, déplacements d'objets qui obligent à faire d
 Déplacer un objet : clic sur l'objet → DÉPLACER → les tuiles des bâtiments qui l'acceptent brillent avec un « + » → clic sur la tuile → clic sur
 la case. Plus aucun défilement nécessaire.
 
-**D133 · 02/12/2026 · Vue Composant utilisable en résolution moyenne** (retour de Jonathan : « inutilisable sur résolution moyenne ») :
+**D133 · 02/12/2026 · Vue Composant utilisable en résolution moyenne** (retour de Preda : « inutilisable sur résolution moyenne ») :
 sous 1560 px de large, les tuiles des bâtiments passent **en bandeau horizontal** au-dessus de la fiche (au lieu d'une colonne de 330 px),
 le bandeau du haut tient sur **une ligne** (anneau plus petit, alertes sur une ligne, résumé et note masqués), et sous 1300 px les petites
 barres d'état sont masquées. Sous 860 px de haut, l'image de la fiche passe de 190 à 120 px. L'inventaire du bas peut être **masqué**
 (il réapparaît pendant un déplacement d'objet). Raison : la fiche du bâtiment doit garder l'essentiel de la place.
 
-**D134 · 02/12/2026 · Vue Composant : palette réduite à trois rôles** (retour de Jonathan : « trop de couleurs, ça se mélange » ; remplace
+**D134 · 02/12/2026 · Vue Composant : palette réduite à trois rôles** (retour de Preda : « trop de couleurs, ça se mélange » ; remplace
 les couleurs propres par bâtiment de D128) : **neutre** (gris-bleu et blanc) pour tout ce qui va bien — pictogrammes, objets, cadres ;
 **cyan** pour la sélection et les actions (tuile choisie, objet en main, bouton principal) ; **ambre / rouge** seulement pour ce qui demande
 d'agir (alerte, état bas, surcharge). L'anneau d'état suit la même règle (cyan ≥ 90 %, ambre ≥ 60 %, rouge en dessous). Les bâtiments se
 reconnaissent par leur pictogramme, leur image et leur famille : en mode « Tout », les tuiles sont rangées sous les titres Essentiel,
 Logistique, Production, Flottes, Défense.
 
-**D135 · 02/12/2026 · Page « Résumé de l'avant-poste » ; la vue Composant devient la page des bâtiments** (demande de Jonathan) :
+**D135 · 02/12/2026 · Page « Résumé de l'avant-poste » ; la vue Composant devient la page des bâtiments** (demande de Preda) :
 l'état de la base, les alertes et les chiffres clés quittent la vue Composant pour une **page à part** (AvantPoste.dc.html) : grand titre
 RIVERDALE, anneau d'état (bâtiments × structure, rendement), liste « À faire » avec boutons (Linoi Repair, Maintenance, Ranger, Régler…),
 chiffres clés (énergie, CPU, Entrepôt, minerai, flottes), état des bâtiments par famille et chantiers en cours ; chaque ligne ouvre le
@@ -732,7 +732,7 @@ bâtiment dans la vue Composant. Dans la vue Composant : **plus de bandeau ni de
 pastille d'alerte, « + » quand un objet en main y va). L'inventaire n'a plus de contour rouge (seules les cases en trop restent marquées) ; il est collé tout en bas de l'écran, sur toute la largeur, sans bordure ni bouton masquer/ouvrir.
 
 **D136 · 02/12/2026 · Le résumé de l'avant-poste devient la première « page » de la vue Composant ; fiche des objets dans l'écran de bord**
-(demande de Jonathan ; précise D135) :
+(demande de Preda ; précise D135) :
 - Le **résumé** se présente comme la page d'un bâtiment : même bannière (image de la base, RIVERDALE NIV 19, rendement en chiffre clé),
   puis l'anneau d'état, « À faire » avec boutons, chiffres clés et chantiers. C'est la page d'arrivée de la vue Composant.
   AvantPoste.dc.html ouvre simplement la vue Composant sur le résumé.
@@ -743,7 +743,7 @@ pastille d'alerte, « + » quand un objet en main y va). L'inventaire n'a plus d
   prioritaire ; pendant qu'un objet est affiché, pas de publicité.
 - **Inventaire** : collé en bas, il s'arrête avant les boutons Discord / smartphone / plein écran.
 
-**D137 · 02/12/2026 · Pas de surcadence pour l'instant ; poser un objet depuis sa fiche** (demande de Jonathan) :
+**D137 · 02/12/2026 · Pas de surcadence pour l'instant ; poser un objet depuis sa fiche** (demande de Preda) :
 - La **surcadence** (cadence au-delà de 100 %, modules de cadence, usure qui en découle) est **retirée pour l'instant** : les bâtiments tournent
   à 100 %, la Centrale n'est plus en alerte, la fenêtre de réglage n'affiche plus la cadence. La surcharge de l'Entrepôt (D130) reste.
   (Met en pause la partie cadence de D64 et l'usure par surcadence de D36/D130.)
@@ -752,7 +752,7 @@ pastille d'alerte, « + » quand un objet en main y va). L'inventaire n'a plus d
 - On pose un objet **par sa fiche** (dans l'écran de bord) : le premier bouton propose « METTRE DANS <bâtiment affiché> » quand l'objet y va
   (il remplit la première case libre ou complète une pile) ; s'il n'y a plus de place, la fiche le dit. DÉPLACER reste pour l'envoyer ailleurs.
 
-**D138 · 02/12/2026 · Bâtiments de la base réorganisés ; Tour de drones ; plus de Caserne ; plus de cadence nulle part** (demande de Jonathan) :
+**D138 · 02/12/2026 · Bâtiments de la base réorganisés ; Tour de drones ; plus de Caserne ; plus de cadence nulle part** (demande de Preda) :
 - Familles : **Essentiel** (Commandement, Centrale, Tour de drones) · **Logistique** (Entrepôt, Quai) · **Production** (Foreuse, Raffinerie) ·
   **Ligue Worker** (Fonderie, Façonneuse, Assembleur — bâtiments de la ligue Worker) · **Craft** (Atelier, Fusionneur, Recycleur) ·
   **Flottes** (Spatioport) · **Défense** (Périmètre, Lance-missiles).
@@ -766,7 +766,7 @@ pastille d'alerte, « + » quand un objet en main y va). L'inventaire n'a plus d
   Composant s'ouvre directement sur le résumé.
 - **Case libre** : un clic sur un emplacement vide ouvre dans l'écran de bord la liste des objets compatibles de l'inventaire, à poser en un clic.
 
-**D139 · 02/12/2026 · Améliorer / rétrograder dans l'écran de bord ; réglages épurés ; en-tête fixe des compagnies** (demande de Jonathan) :
+**D139 · 02/12/2026 · Améliorer / rétrograder dans l'écran de bord ; réglages épurés ; en-tête fixe des compagnies** (demande de Preda) :
 - Les boutons **AMÉLIORER · NIV. x** et **RÉTROGRADER · NIV. y** de la fenêtre de réglage ouvrent leur fiche **dans l'écran de bord**
   (minimap / visiophone) : nouveau niveau, durée, gain ou ressources rendues (80 %), coût, puis **LANCER L'AMÉLIORATION** ou **RÉTROGRADER**.
 - Plus de boutons secondaires dans les réglages : ni « Mettre en veille », ni liens « Acheter des ROBX », « Vendre à Sellr », « Quai »,
@@ -801,7 +801,7 @@ pastille d'alerte, « + » quand un objet en main y va). L'inventaire n'a plus d
   214 MW consommés ; Foreuse niveau 5 = 2 cases, 12 ROBX Gen I, 300 kg/h (BIBLE §5.4). Avec l'ancienne Centrale niveau 6, la base aurait été
   en déficit permanent.
 
-**D141 · 03/12/2026 · Centrale : aperçu avant de valider, réglage par ligne, illustrations des machines** (demande de Jonathan) :
+**D141 · 03/12/2026 · Centrale : aperçu avant de valider, réglage par ligne, illustrations des machines** (demande de Preda) :
 - Tant qu'un nouveau réglage n'est pas validé, un encadré **« SI VOUS VALIDEZ »** compare maintenant / après / écart : production, part de la
   base alimentée, combustible brûlé (par heure et par jour), coût du combustible par jour, autonomie du stock, usure ; puis une phrase
   (« vous économisez 227 kg par heure, soit 28 % (5,5 t par jour), mais la base tournera à 80 % »).
@@ -809,9 +809,9 @@ pastille d'alerte, « + » quand un objet en main y va). L'inventaire n'a plus d
   Ce choix fait partie du réglage : il passe par VALIDER et le verrou de 5 min (D323), et l'aperçu en tient compte.
 - **Illustrations** dessinées (provisoires) de la pompe, de la chaudière et de la turbine dans chaque emplacement : la couleur suit la
   génération, la flamme prend la couleur du combustible brûlé, les pièces tournent plus ou moins vite selon le débit, tout s'éteint quand la
-  ligne est arrêtée. Images définitives à produire par Jonathan (IMAGES-A-PRODUIRE.md).
+  ligne est arrêtée. Images définitives à produire par Preda (IMAGES-A-PRODUIRE.md).
 
-**D142 · 03/12/2026 · Centrale : réglages dépliables par ligne, combustible et quantité allouée par ligne, outils à part, blocs repliables, photos** (demande de Jonathan ; remplace le menu déroulant et les dessins animés de D141) :
+**D142 · 03/12/2026 · Centrale : réglages dépliables par ligne, combustible et quantité allouée par ligne, outils à part, blocs repliables, photos** (demande de Preda ; remplace le menu déroulant et les dessins animés de D141) :
 - Chaque ligne a un bouton **RÉGLAGES ▾** qui déplie un panneau **sous la ligne** : **Réglage général** (suit la charge de la Centrale et l'ordre
   des combustibles) ou **Réglage propre à la ligne** : charge de la ligne (0 = arrêtée, jusqu'à 150 %), **combustible de la ligne** (ou l'ordre
   général) et **quantité allouée** (sans limite, ou une quantité réservée avec l'estimation des heures de marche). Quand la quantité allouée est
@@ -823,7 +823,7 @@ pastille d'alerte, « + » quand un objet en main y va). L'inventaire n'a plus d
 - **Plus d'animation** : chaque équipement montre une **photo** (provisoire, Unsplash), bordée de la couleur de sa génération, grisée quand la
   ligne ne tourne pas.
 
-**D143 · 03/12/2026 · Lignes de la Centrale simplifiées ; objet prioritaire dans l'écran de bord ; pas de pub pendant une sélection ; Tour de drones dans Flottes** (demande de Jonathan) :
+**D143 · 03/12/2026 · Lignes de la Centrale simplifiées ; objet prioritaire dans l'écran de bord ; pas de pub pendant une sélection ; Tour de drones dans Flottes** (demande de Preda) :
 - Une ligne fermée tient sur une rangée : LIGNE n · trois pastilles (POMPE II · CHAUD. II · TURB. II, en orange celle qui freine) · MW · RÉGLAGES ;
   dessous, l'état et le réglage. Ouverte : trois cartes d'équipement côte à côte (photo en haut, génération, capacité, ce qu'il fait), plus de
   flèches eau/vapeur. La page s'adapte à la largeur réelle de sa colonne (écrans moyens : pastilles sous le titre ; colonne étroite : cartes
@@ -833,7 +833,7 @@ pastille d'alerte, « + » quand un objet en main y va). L'inventaire n'a plus d
 - Les publicités piratées ne passent **que si rien n'est sélectionné** (ni objet, ni appel, ni com rapide).
 - La **Tour de drones** passe dans la famille **FLOTTES** (avec le Spatioport), PC et mobile.
 
-**D144 · 03/12/2026 · Vue Lieu (IsoBase) alignée sur la vue Composant** (demande de Jonathan ; suit D138, D140 à D143) :
+**D144 · 03/12/2026 · Vue Lieu (IsoBase) alignée sur la vue Composant** (demande de Preda ; suit D138, D140 à D143) :
 - Base de Vasco : **plus de Caserne, plus de tourelles posées à part, plus d'Assembleur ni d'Espionnage**. La **Tour de drones** prend la place de
   l'Espionnage ; le **Lance-missiles** (ligue Raider) prend celle de la Caserne ; **Fusionneur** et **Recycleur** apparaissent. Mêmes 15 bâtiments et
   mêmes niveaux que la vue Composant (Commandement 9, Centrale 10, Tour de drones 2, Entrepôt 7, Quai 4, Foreuse 5, Raffinerie 3, Fonderie 2,
@@ -843,7 +843,7 @@ pastille d'alerte, « + » quand un objet en main y va). L'inventaire n'a plus d
 - Base visitée (Korvin) : même règle (Tour de drones à la place de la Caserne, Périmètre à 4 tourelles, plus de tourelles isolées).
 - Palette « CONSTRUIRE » : Caserne et Tourelle retirées ; restent le Piège à mines et un 2ᵉ Entrepôt (choix provisoire Q-I6).
 
-**D145 · 03/12/2026 · Secteur Hélia : trois systèmes solaires** (demande de Jonathan ; corrige D114 « un système = un secteur ») :
+**D145 · 03/12/2026 · Secteur Hélia : trois systèmes solaires** (demande de Preda ; corrige D114 « un système = un secteur ») :
 - Le **secteur Hélia** contient désormais **trois systèmes**, chacun avec 3 planètes et sa **porte de saut** impériale (inactive), tous différents :
   - **Hélia** (le nôtre) : étoile jaune, ceinture d'astéroïdes, brume au-delà de la porte — Teide, Aliare, Celean.
   - **Orvande** : **naine rouge**, orbites serrées, disque de poussière rouge — **Jademe** (jungle et marais), **Veyra** (verrouillée face à
@@ -865,7 +865,7 @@ minimap** (la vue elle-même est déjà la carte). Lieu et Planète : petit cadr
 pleine largeur en tête de page. Un appel ouvre l'écran **vers le bas, dans le cadre** (nouveau réglage « ecran = dedans » de la brique
 MiniCarte ; sur PC rien ne change). Réductible comme sur PC. Choix provisoire Q-I7.
 
-**D148 · 03/12/2026 · Vue Espace : astres refaits, brume et nuages d'astéroïdes autour de chaque système** (demande de Jonathan) :
+**D148 · 03/12/2026 · Vue Espace : astres refaits, brume et nuages d'astéroïdes autour de chaque système** (demande de Preda) :
 - **Planètes** : textures fines (512 × 256, calculées en arrière-plan après une première version rapide), rendu à la résolution réelle de l'écran,
   transition jour / nuit douce avec lueur du crépuscule, lumière d'appoint côté caméra (la face de nuit reste lisible), atmosphère en croissant
   tournée vers l'étoile, reflets du soleil sur l'eau, l'acide et les cristaux, ombre des nuages ; planètes un peu plus grandes (+18 %).
@@ -873,7 +873,7 @@ MiniCarte ; sur PC rien ne change). Réductible comme sur PC. Choix provisoire Q
 - **Autour de chaque système** : un nuage d'astéroïdes (poussière + gros rochers éclairés par l'étoile) juste avant la porte de saut, puis le
   **brouillard de guerre** (D116) étendu à Orvande (teinte rouille) et Kessir (teinte bleutée).
 
-**D149 · 03/12/2026 · Soleils refaits ; vue Espace plus légère** (demande de Jonathan) :
+**D149 · 03/12/2026 · Soleils refaits ; vue Espace plus légère** (demande de Preda) :
 - **Chaque étoile est dessinée pour de vrai** : surface en plasma qui bouillonne (granulation, rotation plus rapide à l'équateur), taches solaires,
   bord assombri et liseré de chromosphère, couronne en jets qui tournent lentement, protubérances en filaments qui montent et retombent, léger
   trait d'objectif. **Hélia** : jaune orangé, taches et protubérances. **Orvande** (naine rouge) : grosses cellules, taches nombreuses,

@@ -87,7 +87,7 @@ pub async fn trains(
             .fetch_optional(&mut *connexion)
             .await?
             .ok_or(ErreurApi::Introuvable)?;
-    // D1311 (Jonathan, 19/12 : « tout vaisseau, de Métropole, du Gouvernement, des joueurs, doit être visible dans le rayon
+    // D1311 (Preda, 19/12 : « tout vaisseau, de Métropole, du Gouvernement, des joueurs, doit être visible dans le rayon
     // de détection d'une colonie ou d'une flotte du joueur ») : sur sa planète, tout ce qui roule ou vole, s'il est en vue.
     let chez_moi = ma_planete == planete;
     let base = lire_etat(&texte_base)?;
@@ -967,7 +967,7 @@ pub async fn pilleurs(State(etat): State<Etat>, connecte: Connecte) -> Resultat<
         let Some(&depuis) = ici.carte.villes.get(&saut.ville) else {
             continue;
         };
-        // D961 (Jonathan, 14/12 : « au sonar seulement », comme les raids, D826) : vu d'un Superviseur en service qui
+        // D961 (Preda, 14/12 : « au sonar seulement », comme les raids, D826) : vu d'un Superviseur en service qui
         // le repère, ou d'une de mes flottes.
         let vole = base
             .flottes

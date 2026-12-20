@@ -1,7 +1,7 @@
 // La couverture radar des Superviseurs (D326, D844) : le relief de montagne masque leurs ondes.
 // Pour chaque case de 1 km de la grille du jeu (480 × 300), écrit quels Superviseurs y voient une flotte au sol et
 // une flotte aérienne, dans donnees/radar_<planète>.bin. Le calcul de ligne de vue est celui du banc validé par
-// Jonathan (maquettes/atelier-idees/relief-radar/radar.js, fonction champ), repris tel quel.
+// Preda (maquettes/atelier-idees/relief-radar/radar.js, fonction champ), repris tel quel.
 //
 //   node outils/couverture-radar.mjs <planète>
 //

@@ -1,11 +1,11 @@
 # Gisements et minerai exotique — ressources des planètes (05/12/2026)
 
-Conversation « Cartes des six autres planètes ». Décisions **D276 à D288**. Version du 05/12, 10 h 29 (choix de Jonathan :
+Conversation « Cartes des six autres planètes ». Décisions **D276 à D288**. Version du 05/12, 10 h 29 (choix de Preda :
 **même production sur toutes les planètes + un minerai exotique par planète**). Les spécialités par planète (D279) sont abandonnées.
 **Carte interactive des 9 planètes : `maquettes/cartes_concepts/v3/gisements/carte_gisements.html`** (s'ouvre dans le navigateur, PC et téléphone). Planches : `maquettes/cartes_concepts/v3/gisements/gisements_<planète>.jpg` · tableau : `equilibrage_gisements.png` · données :
 `cartes-jeu/<planète>/gisements.json`. Outils : `maquettes/outils/carte/v3/gisements/` (gisements.py, exotique.py, carte_gis.py, planche_eq.py).
 
-## 1. Règles validées par Jonathan
+## 1. Règles validées par Preda
 - Chaque base reçoit **2 gisements : un de volume, un rare**, liés à l'emplacement (on ne choisit pas), **inépuisables**.
 - **Toutes les planètes produisent les mêmes quantités** de chaque minerai.
 - **Chaque planète a son minerai exotique**, produit en grande quantité, présent dans toutes ses roches, **fait pour être vendu**.
@@ -146,7 +146,7 @@ Ce qui reste fragile (à surveiller) :
 8. **Tout le monde a le même exotique sur une planète** : pas de commerce d'exotique entre voisins ; leur intérêt commun est d'exporter
    ensemble (escortes, convois), ce qui est plutôt bon pour la coopération.
 
-## 10. Idées : choix de Jonathan (05/12, 10 h 52)
+## 10. Idées : choix de Preda (05/12, 10 h 52)
 - **Commandes des Métropoles : OUI** (D289, §11).
 - **Taxe sur l'exotique étranger : OUI** (D290, §12). Le « port franc » avec escorte payante n'est pas retenu.
 - Filon riche : **NON**. Droit d'extraction (louer son gisement) : **NON**.
@@ -208,7 +208,7 @@ Avant correction : 2 à 14 exemplaires selon la roche rare, ruche à 197 u sur N
 territoires (Aliare 704 / 921 u), une dizaine de voisins au même gisement rare par planète.
 
 ## 14. Ordre d'installation des premiers colons (D292)
-Question de Jonathan : placer les 27 premiers joueurs du même côté, ou les répartir sur les 80 emplacements ? **Du même côté.**
+Question de Preda : placer les 27 premiers joueurs du même côté, ou les répartir sur les 80 emplacements ? **Du même côté.**
 Comparaison sur les 9 planètes (moyenne) :
 
 | | 27 joueurs dans un même territoire | 9 dans chacun des 3 territoires |

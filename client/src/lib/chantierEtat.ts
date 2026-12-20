@@ -1,4 +1,4 @@
-// D1167 (Jonathan, 17/12) : le Chantier des structures d'État (bastions, Superviseurs, Métropoles, Capitale,
+// D1167 (Preda, 17/12) : le Chantier des structures d'État (bastions, Superviseurs, Métropoles, Capitale,
 // infrastructures) : seules, elles reviennent à 100 % en 24 h ; leurs robots ouvriers y ajoutent leur travail en posant
 // les plaques de la structure. Le même texte sur chaque page.
 import { dureeJeuReel, nombre, remplir } from './format';

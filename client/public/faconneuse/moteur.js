@@ -11,7 +11,7 @@
   // ───────────────────────── FAÇONNEUSE ─────────────────────────
   // v16 (D382) : les règles de shapez2 (gravité, émail, tenons, coupe, empilage, peinture et mélange des bains), avec les noms
   // et le dessin de Fondation. v17 (D384–D385) : plateau rectangulaire, lingot à deux étages, pièces de l'Assembleuse.
-  // v18 (14/12, D386–D388, Jonathan) :
+  // v18 (14/12, D386–D388, Preda) :
   // - les formes de shapez2 (rond, carré, étoile, moulin) sont des MOULES de la Fonderie, à côté du lingot ;
   // - chaque moule donne 16 cubes de métal (8 cases par étage, 2 étages) : la perte se compte toujours sur 16 ;
   // - le plateau suit la forme de départ : rectangle pour le lingot (4 colonnes × 2 rangées), sinon rond, carré, étoile ou

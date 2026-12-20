@@ -24,4 +24,4 @@ l'interface (maquette principale : canevas « Fondation — Maquette interface �
    Sources réutilisables : maquettes/centrale-en-jeu/source/ (centrale.css, body.html, logic.js).
 
 ## Règles de travail (rappel)
-Lire REPRISE.md puis docs/ORGANISATION.md. Rien n'est publié sans le go de Jonathan. Questions seulement si ça bloque.
+Lire REPRISE.md puis docs/ORGANISATION.md. Rien n'est publié sans le go de Preda. Questions seulement si ça bloque.

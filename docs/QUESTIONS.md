@@ -2,10 +2,10 @@
 
 Les questions de la conversation Code sont dans `QUESTIONS-code.md` ; les questions réglées dans `QUESTIONS-reglees.md`.
 
-## Attendent un choix de Jonathan (relevé automatique des « à trancher »)
-- Q-C9 · « Même temps de trajet vers les trois Métropoles » (question de Jonathan, 02/12/2026, 11 h 31) — À TRANCHER
-- Q-GIS1 · RM06 « Minerai polymétallique argentifère » sans argent dans le jeu | **à trancher par Jonathan** ; provisoire : cuivre + platine, sans or, nom affiché « Minerai cupro-platinifère » (ou ajouter l'argent comme 12e minerai) |
-- Q-K97 · Échelles réalistes : mètres, km, km/h, temps de jeu | **VALIDÉE par Jonathan le 08/12 et CODÉE (D831)** : 1 u = 100 m, 7 jours réels = 90 jours de jeu, marées au rythme actuel (voie A). **Reste à trancher** : ramener « sur place » à 300 m et la portée de l’eau à 500 m ; police à 90 km/h. Tex
+## Attendent un choix de Preda (relevé automatique des « à trancher »)
+- Q-C9 · « Même temps de trajet vers les trois Métropoles » (question de Preda, 02/12/2026, 11 h 31) — À TRANCHER
+- Q-GIS1 · RM06 « Minerai polymétallique argentifère » sans argent dans le jeu | **à trancher par Preda** ; provisoire : cuivre + platine, sans or, nom affiché « Minerai cupro-platinifère » (ou ajouter l'argent comme 12e minerai) |
+- Q-K97 · Échelles réalistes : mètres, km, km/h, temps de jeu | **VALIDÉE par Preda le 08/12 et CODÉE (D831)** : 1 u = 100 m, 7 jours réels = 90 jours de jeu, marées au rythme actuel (voie A). **Reste à trancher** : ramener « sur place » à 300 m et la portée de l’eau à 500 m ; police à 90 km/h. Tex
 - Q-K69 · Équipes : chiffres, et lien avec les Alliances ? | **à trancher** (D667) : une équipe est-elle l'**Alliance** de la BIBLE §12.2 (contrôle des Superviseurs, part des taxes) ? prix de l'emplacement, nombre de membres, rôles, ce qui donne des points de réputation, depuis quand le casier doit êt
 
 
@@ -13,7 +13,7 @@ Les questions de la conversation Code sont dans `QUESTIONS-code.md` ; les questi
 | # | Question | Choix provisoire |
 |---|---|---|
 | Q13 | Nom des vers géants (ex-«Ver de Nydus») | « Ver-gouffre » |
-| Q17 | Piraterie (Okoro) : quelle action ? | **à décider plus tard** (Jonathan, 29/11) — pistes : pirater une fréquence protégée, voler une part de soute en interception |
+| Q17 | Piraterie (Okoro) : quelle action ? | **à décider plus tard** (Preda, 29/11) — pistes : pirater une fréquence protégée, voler une part de soute en interception |
 | Q19 | Voir la vue Lieu d'un autre colon : faut-il un rapport d'espionnage ? | **oui** : plan d'après le dernier rapport, lecture seule (D66) |
 | Q7 | Capitale : bâtiments et fonctions | **pistes provisoires D23** (Parlement, Décrets, Chantiers planétaires, Effort de Guerre, Classements), visibles dans la maquette v3.6 — à valider |
 
@@ -33,7 +33,7 @@ Choix provisoire : simple décor inactif, qui pourra plus tard mener vers d'autr
 Le modèle 3D proposé (« Scifi Jumpgate Type II », MSGDI, Sketchfab) semble vendu : vérifier sa licence avant de s'en servir
 pour une image du jeu commercial.
 
-## Q-VERS · Vers des sables (idée de Jonathan, 01/12/2026, non bloquant) — EN PARTIE RÉGLÉE : vers sur chaque planète (D124)
+## Q-VERS · Vers des sables (idée de Preda, 01/12/2026, non bloquant) — EN PARTIE RÉGLÉE : vers sur chaque planète (D124)
 Idée : des vers géants (inspirés de Dune, mais avec notre propre nom et notre propre dessin) vivent sous les **mers de sable mouvant**
 d'Aliare (et peut-être d'autres planètes) et peuvent être **très dommageables pour les flottes terrestres**.
 Choix provisoires, à valider :
@@ -58,7 +58,7 @@ Ce sont des **propositions** : rien n'est en maquette. Chacun oblige à contourn
 
 ## Q-C1 · « Tripler la taille des cartes » (02/12/2026) — choix provisoire
 ×3 en largeur et en hauteur (surface ×9) : grille de passage 480 × 300 cases ; l'image ne tient plus en un seul fichier, elle sera découpée
-en tuiles chargées selon le zoom. Si Jonathan voulait ×3 en surface seulement (×1,7 par côté), c'est plus léger : à confirmer.
+en tuiles chargées selon le zoom. Si Preda voulait ×3 en surface seulement (×1,7 par côté), c'est plus léger : à confirmer.
 
 ## Q-C2 · Nombre d'emplacements par planète (02/12/2026) — choix provisoire
 Écart minimum ≈ 6 km entre deux emplacements (comme aujourd'hui) sur la carte agrandie, soit environ 1 200 à 1 400 emplacements par planète,
@@ -72,7 +72,7 @@ Les deux se cumulent (4 saisons × 2 états de marée = 8 états de carte pré-c
 
 ## Q-C5 · Ruches « en bordure » (02/12/2026) — choix provisoire
 Comme la carte se referme sur elle-même, « en bordure » a été compris comme « en bordure des périmètres des Superviseurs, loin de la Capitale et des
-Métropoles », réparties pour que chaque base exposée ait une ruche à une distance voisine (médiane 250 u). Si Jonathan voulait dire « le long des
+Métropoles », réparties pour que chaque base exposée ait une ruche à une distance voisine (médiane 250 u). Si Preda voulait dire « le long des
 bords de l'image », les bases du centre seraient beaucoup plus loin des ruches que celles des bords : à confirmer.
 
 ## Q-C6 · Détours extrêmes pendant la grande marée (02/12/2026) — choix provisoire
@@ -87,7 +87,7 @@ fermés le reste de l'année. À voir.
 Qui peut détruire un pont, avec quoi, pour combien de temps, qui le répare (la Capitale ? un chantier planétaire ?), et que devient une flotte
 engagée dessus. Choix provisoire : rien dans la maquette pour l'instant, les ponts sont permanents.
 
-## Q-C9 · « Même temps de trajet vers les trois Métropoles » (question de Jonathan, 02/12/2026, 11 h 31) — À TRANCHER
+## Q-C9 · « Même temps de trajet vers les trois Métropoles » (question de Preda, 02/12/2026, 11 h 31) — À TRANCHER
 Réponse honnête : non. Seule la Capitale est à égale distance des trois (1 025 u). Pour une base, c'est impossible avec trois points : elle est
 toujours plus près de l'une. Chiffres actuels (route, moyenne des saisons) : Métropole la plus proche à 1 370 u en médiane, mais 460 u pour les
 10 % les mieux placées et plus de 3 000 u pour les 10 % les plus loin ; la plus lointaine est en médiane 2 fois plus loin que la plus proche.
@@ -103,7 +103,7 @@ Avec des emplacements sur toute la carte, la Métropole la plus proche est à 0,
 emplacements les plus éloignés de toute Métropole (environ un sur quatre) ou n'y installer personne au départ. Choix provisoire : on garde tous
 les emplacements. Autre point : en disposition C, la Capitale ne peut pas être à égale distance des trois Métropoles.
 
-## Q-C11 · Améliorer le placement Capitale / Métropoles (02/12/2026, question de Jonathan) — rien de changé en attendant son choix
+## Q-C11 · Améliorer le placement Capitale / Métropoles (02/12/2026, question de Preda) — rien de changé en attendant son choix
 Trois pistes, qui peuvent se cumuler :
 1. **Zones de départ** : un nouveau joueur n'est installé que sur un emplacement qui a le bon profil (une Métropole proche, une moyenne, une
    lointaine) : environ 300 des 894, une centaine par Métropole. Les autres emplacements servent à l'expansion. Aucune retouche de la carte.
@@ -117,7 +117,7 @@ d'après la distance à vol d'oiseau.
 ## Q-C12 · Départs inégaux selon la Métropole (02/12/2026) — choix provisoire
 Avec le profil exact « 1 à 3 / 5 à 7 / 6 à 9 », Teide offre 68, 88 et 159 emplacements de départ autour des Métropoles 1, 2 et 3. Choix provisoire :
 le serveur installe chaque nouveau joueur autour de la Métropole la moins peuplée ; quand une Métropole est pleine, sa fourchette « proche » passe
-de « 1 à 3 » à « 0 à 3 » (une trentaine d'emplacements en plus). À revoir si Jonathan veut le même nombre partout.
+de « 1 à 3 » à « 0 à 3 » (une trentaine d'emplacements en plus). À revoir si Preda veut le même nombre partout.
 
 ## Q-C13 · Que deviennent les emplacements endormis du coin infesté ? (02/12/2026) — choix provisoire
 71 emplacements sont sous le mucus du coin infesté ou trop près : ils ne sont ni affichés ni attribués. Choix provisoire : ils restent dans les
@@ -126,7 +126,7 @@ données et pourront se rouvrir si les joueurs font reculer l'Essaim (règle à 
 ## Q-SOL · 02/12/2026 · Unités au sol sans Caserne (D138)
 La Caserne est retirée de la base. Les unités au sol (D30–D37 : fantassins, grenadiers, blindés, drones sapeurs, infirmerie) n'ont plus de
 bâtiment. Choix provisoire : **en pause** comme la surcadence ; la vue Lieu (IsoBase) n'a plus ni Caserne ni Tourelle depuis D144 (03/12) ;
-les vagues de l'Essaim (Rampants) restent l'attaque au sol de démonstration. À trancher par Jonathan : supprimer les attaques au sol, ou les rattacher à un autre bâtiment.
+les vagues de l'Essaim (Rampants) restent l'attaque au sol de démonstration. À trancher par Preda : supprimer les attaques au sol, ou les rattacher à un autre bâtiment.
 
 ## Q-C14 · Graine d'Aliare (02/12/2026) — choix provisoire
 La première planète tirée pour Aliare (graine 4107) est écartée : trajets au sol trop longs, pas de Capitale équitable. Choix provisoire :
@@ -134,7 +134,7 @@ Claude crible d'autres graines et retient la première qui donne 68 départs par
 
 ## Q-C15 · Sens des saisons sur Aliare et Celean (02/12/2026) — choix provisoire
 Mêmes règles que Teide, seuls le décor et les mots changent (D214, D215) : sur Aliare l'« eau » est du sable mouvant et la « banquise »
-une croûte de sable figé ; sur Celean, glaces dérivantes au printemps (décor), banquise praticable l'hiver. À corriger si Jonathan voit autrement.
+une croûte de sable figé ; sur Celean, glaces dérivantes au printemps (décor), banquise praticable l'hiver. À corriger si Preda voit autrement.
 
 ## Conversation Gameplay — choix provisoires du 03/12/2026 (D300 à D314, non bloquants)
 | # | Question | Choix provisoire |
@@ -167,12 +167,12 @@ une croûte de sable figé ; sur Celean, glaces dérivantes au printemps (décor
 
 ## Q-C16 · Couleur des mers de sable et du mucus d'Aliare (03/12/2026) — choix provisoire
 Mers de sable mouvant en mauve (pour qu'on voie d'un coup d'œil où l'on ne passe pas) ; mucus ambre, peu contrasté sur le sol orange autour des
-ruches isolées. À changer si Jonathan préfère une autre teinte (une demi-heure de calcul pour refaire les aperçus).
+ruches isolées. À changer si Preda préfère une autre teinte (une demi-heure de calcul pour refaire les aperçus).
 
 ## Q-OSS · Ossane est une géante gazeuse : où se pose-t-on ? (03/12/2026) — choix provisoire
 **Choix provisoire (D267)** : la carte d'Ossane est celle de sa **grande lune** (cendre mauve, champignons pâles, mers d'hydrocarbures ambrées),
 mêmes règles que partout. Autre piste possible : des « continents » flottants dans les nuages (mais mers, marées et banquise n'y auraient plus
-de sens). Le nom affiché reste « Ossane » ; on peut nommer la lune si Jonathan le souhaite.
+de sens). Le nom affiché reste « Ossane » ; on peut nommer la lune si Preda le souhaite.
 
 ## Q-C17 · Naesepe et Veyra : choix de décor (03/12/2026) — choix provisoires
 Naesepe : archipel par le décor (platiers de corail praticables), sans changer la part de terre (D263). Veyra : dégradé sel / crépuscule /
@@ -180,7 +180,7 @@ nuit purement visuel, la marche est la même partout (D266).
 
 ## Q-C18 · Naesepe : 65 départs par Métropole au lieu de 68 (03/12/2026) — choix provisoire
 Avec sa nouvelle structure (petits lacs, D268), la graine 5201 donne 65 départs par Métropole (195 en tout, toujours le même nombre pour les
-trois) ; la graine 5205 n'en donnait que 57. **Choix provisoire** : garder 5201 (195 départs). À refaire avec une autre graine si Jonathan
+trois) ; la graine 5205 n'en donnait que 57. **Choix provisoire** : garder 5201 (195 départs). À refaire avec une autre graine si Preda
 tient aux 204 partout.
 
 ## Q-LIG · Lignes planétaires de ravitaillement (D222, 04/12/2026) — choix provisoires
@@ -189,7 +189,7 @@ tient aux 204 partout.
   Pas de ligne directe Métropole–Métropole. *Provisoire.*
 - **Q-LIG2 · Qui décide, qui paie** : la Capitale propose le chantier (Parlement ou décret), le Trésor et les dons des colons le financent
   (comme les autres chantiers, D23) ; une ligne se construit en quelques jours réels. *Provisoire.*
-- **Q-LIG3 · Le service** : on dépose au Superviseur relié ; la marchandise arrive à **la Métropole choisie par le joueur** (réseau d'un seul tenant, demande de Jonathan 04/12 15 h 20 : profiter des cours de chaque Sellr) (vente ou stockage) après un délai
+- **Q-LIG3 · Le service** : on dépose au Superviseur relié ; la marchandise arrive à **la Métropole choisie par le joueur** (réseau d'un seul tenant, demande de Preda 04/12 15 h 20 : profiter des cours de chaque Sellr) (vente ou stockage) après un délai
   qui dépend de la longueur de ligne et de l'état des Superviseurs traversés ; la taxe est un pourcentage de la valeur. *Provisoire.*
 - **Q-LIG4 · Partage de la taxe** : Trésor de la planète par défaut ; si une Alliance tient un Superviseur traversé, elle reçoit une part
   (par exemple un tiers de la taxe de ce tronçon). *Provisoire, à chiffrer par le Gameplay.*
@@ -205,7 +205,7 @@ tient aux 204 partout.
   construire plus tard comme chantier à part. *Provisoire.*
 - **Q-LIG10 · Taxe sur un long trajet** : la taxe se paie par tronçon traversé (chaque Superviseur prélève sa part, l'Alliance qui le tient en
   touche une partie) ; un envoi vers une Métropole lointaine coûte donc plus cher, ce qui limite l'arbitrage entre les cours des Sellr. *Provisoire.*
-- **Q-LIG11 · Vitesse du train** — **réglée le 04/12 (16 h 17) : ×2, choix de Jonathan** (environ 6 bases sur 10 gagnent du temps). Ancien choix provisoire : ×3 la vitesse d'un véhicule terrestre de base (sur Teide, variante A : le convoyage est alors plus rapide que
+- **Q-LIG11 · Vitesse du train** — **réglée le 04/12 (16 h 17) : ×2, choix de Preda** (environ 6 bases sur 10 gagnent du temps). Ancien choix provisoire : ×3 la vitesse d'un véhicule terrestre de base (sur Teide, variante A : le convoyage est alors plus rapide que
   d'y aller soi-même pour environ 3 bases sur 4 ; les bases tout près d'une Métropole gardent intérêt à y aller elles-mêmes). Un Superviseur
   endommagé ralentit les envois qui le traversent (Q-LIG5). Le convoyage est aussi **sûr** (pas d'interception possible, lignes indestructibles) :
   c'est sa seconde raison d'être. *Provisoire, à chiffrer par le Gameplay.*
@@ -213,13 +213,13 @@ tient aux 204 partout.
 - **Q-LIG12 (choix provisoire, 04/12)** — Seuils communs des lignes planétaires : ligne ≤ 2 000 u, Métropole–Métropole ≤ 1,20 ×, détour Superviseur ≤ 1,6 ×. Réglables dans lignes_equil.py (LMAX, MMX, DET).
 - **Q-LIG13 (choix provisoire, 04/12)** — Un lieu coupé par l'eau certaines saisons : la longueur d'une ligne est la moyenne des saisons où la route existe (le train a ses ponts). Cas : un Superviseur de Naesepe et un de Veyra.
 - **Q-LIG14 (choix provisoire, 04/12)** — Un Superviseur au fond d'un cul-de-sac (une seule sortie : toute seconde ligne passerait sur la même voie) peut être un terminus, seule exception à « pas de branche morte ». Cas : Naesepe 28.
-- **Q-LIG15 — réglée le 04/12 (19 h 21) : voie ferrée à 60 %, filtre « Lignes » pour afficher / cacher (choix de Jonathan).** Proposition d'origine — Dessin des lignes à l'écran (essai : maquettes/cartes_concepts/v3/lignes_teide_design_essai1.jpg) : tracé **lissé en courbes** (plus d'escaliers) ; **ligne construite = A « voie ferrée »** (de loin un fil clair fin cerné d'ombre, de près ballast + traverses + deux rails) ; **ligne en projet = C pointillé** ; **trajet d'un envoi en cours ou ligne survolée = B fil lumineux**. Les lignes passent sous les lieux et les noms.
+- **Q-LIG15 — réglée le 04/12 (19 h 21) : voie ferrée à 60 %, filtre « Lignes » pour afficher / cacher (choix de Preda).** Proposition d'origine — Dessin des lignes à l'écran (essai : maquettes/cartes_concepts/v3/lignes_teide_design_essai1.jpg) : tracé **lissé en courbes** (plus d'escaliers) ; **ligne construite = A « voie ferrée »** (de loin un fil clair fin cerné d'ombre, de près ballast + traverses + deux rails) ; **ligne en projet = C pointillé** ; **trajet d'un envoi en cours ou ligne survolée = B fil lumineux**. Les lignes passent sous les lieux et les noms.
 - **Q-CAR1 (choix provisoire, 04/12)** — Baptême (D223) : un nom de 3 à 24 caractères, liste de mots interdits, signalement par les joueurs ; un nom signalé 3 fois est masqué jusqu'à décision d'un modérateur.
 - **Q-CAR2 (choix provisoire, 04/12)** — Équipements des Superviseurs (D224) : radar d'abord (portée = sa région), puis relais, défense, entrepôt de gare. Coûts et durées : fiche Gameplay à faire.
 - **Q-CAR3 (choix provisoire, 04/12)** — Mucus vivant (D225), chiffres de la démo : force de départ 1, +0,015 par jour sans attaque (pause de 3 jours après une attaque), maximum 3,2 ; une attaque retire 0,4 (démo) ; ruche morte à 0, repousse 45 jours plus tard à 0,3. Le « jour » de la démo vaudra sans doute quelques heures en jeu : à régler avec le Gameplay.
 
 ## Q-PUB1 · Nom de la compagnie de carburant (05/12/2026) — choix provisoire
-« Total » (BIBLE §9.2) est le nom d'une vraie entreprise. Dans les pubs (D406), elle s'appelle **« Le Plein »**. À trancher par Jonathan :
+« Total » (BIBLE §9.2) est le nom d'une vraie entreprise. Dans les pubs (D406), elle s'appelle **« Le Plein »**. À trancher par Preda :
 garder « Le Plein » partout (BIBLE, Métropole, code) ou choisir un autre nom.
 
 ## Q-PUB2 · Effets des saisons annoncés dans les bulletins (05/12/2026, D408) — choix provisoire
@@ -227,26 +227,26 @@ Les bulletins disent : printemps = gués fermés par les crues, végétation où
 marins découverts (routes sur le sel) empruntés aussi par les hordes, machines à surveiller ; automne = plaines inondées (trajets plus
 longs), brume et embuscades ; hiver = lacs et rivières gelés franchissables, cols enneigés, mucus qui ralentit. Les effets sur les trajets
 existent déjà dans les cartes (D174) ; les autres (hordes cachées, ruches plus actives au printemps, mucus plus lent l'hiver, chaleur
-sur les machines) sont **des propositions** : à valider par Jonathan avant d'être codés, sinon les bulletins seront ajustés.
+sur les machines) sont **des propositions** : à valider par Preda avant d'être codés, sinon les bulletins seront ajustés.
 
 ## Q-PUB3 · Messages cachés des pubs (05/12/2026, D410) — choix provisoire
 Proposition : les indices cachés mènent à de vraies choses : émission des Résistants sur 12.9 FM à 3 h, adresse de La Veuve (accès au
 BlackMarket hors scénario), repère K42 · 17 · 03 (cache ou lieu à baptiser), CALOS-92 qui annonce la fin de serveur. Provisoire : on les
-garde comme ambiance tant que Jonathan n'a pas choisi lesquels deviennent des quêtes. Il faudra un bouton pause sur l'écran de bord.
+garde comme ambiance tant que Preda n'a pas choisi lesquels deviennent des quêtes. Il faudra un bouton pause sur l'écran de bord.
 
 ## Q-PUB4 · Nouveautés proposées par les pubs (05/12/2026, D410) — choix provisoire
 « Jour de la Couronne » (fête annuelle de l'Impératrice), compagnie « Seconde Peau » (prothèses des Augmentés) : inventés pour les pubs,
 à valider. Provisoire : gardés dans le canevas, pas dans la BIBLE.
 
 ## Q-PUB5 · Pub du Club AG (05/12/2026, D410) — choix provisoire
-Le club de soutien réel (BIBLE §9.2) a sa pub dans le ton du jeu, au plus une fois par jour. À décider par Jonathan : la garder ou non.
+Le club de soutien réel (BIBLE §9.2) a sa pub dans le ton du jeu, au plus une fois par jour. À décider par Preda : la garder ou non.
 
 ## Q-PUB6 · L'Impératrice n'est jamais montrée (05/12/2026, D411) — choix provisoire
 Dans les pubs, l'Impératrice Preda n'a ni visage ni portrait : seulement sa parole et son sceau (couronne + fleur de lys). Raison : plus
-mystérieux et plus crédible qu'un personnage dessiné. À valider par Jonathan ; s'il veut un portrait, l'ajouter à IMAGES-A-PRODUIRE.md.
+mystérieux et plus crédible qu'un personnage dessiné. À valider par Preda ; s'il veut un portrait, l'ajouter à IMAGES-A-PRODUIRE.md.
 
 ## Q-PUB7 · Éléments proposés par les nouvelles pubs (05/12/2026, D412) — choix provisoire
-Ces pubs montrent des choses qui ne sont pas encore décidées dans la Bible ; elles restent des propositions tant que Jonathan ne valide pas :
+Ces pubs montrent des choses qui ne sont pas encore décidées dans la Bible ; elles restent des propositions tant que Preda ne valide pas :
 - **Éternité** : compagnie des Synthétiques (consciences dans des corps de synthèse).
 - **Contrebandiers** et la **troisième porte de saut d'Hélia** (vers d'autres secteurs), annoncée par une image cachée.
 - **Bourse de Teide** : compagnies cotées avec des cours en direct.
@@ -257,7 +257,7 @@ Si un élément ne convient pas, la pub correspondante est retirée ou réécrit
 ### Gisements (05/12/2026, D276 à D280)
 | Question | Choix / réponse |
 |---|---|
-| Q-GIS1 · RM06 « Minerai polymétallique argentifère » sans argent dans le jeu | **à trancher par Jonathan** ; provisoire : cuivre + platine, sans or, nom affiché « Minerai cupro-platinifère » (ou ajouter l'argent comme 12e minerai) |
+| Q-GIS1 · RM06 « Minerai polymétallique argentifère » sans argent dans le jeu | **à trancher par Preda** ; provisoire : cuivre + platine, sans or, nom affiché « Minerai cupro-platinifère » (ou ajouter l'argent comme 12e minerai) |
 | Q-GIS2 · Combien de gisements par base ? | **validé** : 2 (un de volume, un rare) |
 | Q-GIS3 · Le charbon ne vaut rien en TX (0,1 TX/kg) | **réglé (D279)** : le charbon brut n'est pas donné en gisement ; la roche carbonée RM08 (charbon + uranium) le remplace ; le prix du charbon ne bouge pas (sinon la Centrale coûterait 8 fois plus) |
 | Q-GIS4 · Un gisement s'épuise-t-il ? | **validé** : non |
@@ -273,7 +273,7 @@ Si un élément ne convient pas, la pub correspondante est retirée ou réécrit
 | Q-EXO4 · Qui reçoit l'alerte d'une cargaison étrangère ? | tous les habitants de la planète d'arrivée (sauf vaisseau Furtif : seulement les radars) |
 | Q-EXO5 · Fenêtre d'interception | 3 zones d'atterrissage pour les étrangers par Métropole, à 30 min de vol au moins, révélées à l'atterrissage (D288) |
 | Q-EXO6 · Que gagne l'intercepteur ? | la soute du vendeur, dans la limite de la place de la sienne ; le reste est perdu |
-| Q-EXO7 · Idées proposées | **tranché par Jonathan** : commandes des Métropoles OUI (D289), taxe sur l'exotique étranger OUI (D290), filon riche NON, droit d'extraction NON |
+| Q-EXO7 · Idées proposées | **tranché par Preda** : commandes des Métropoles OUI (D289), taxe sur l'exotique étranger OUI (D290), filon riche NON, droit d'extraction NON |
 | Q-CMD1 · Chiffres des commandes | provisoire : 3 par Métropole et par semaine (lundi 12 h, 7 jours), quantité = 4 bases × 3 jours, × 2 volume / × 3 rare, ouvertes à tous (D289) |
 | Q-CMD2 · Taxe : qui la paie ? | provisoire : toute vente d'exotique étranger, pillards de la planète compris ; 0–30 % par paliers de 5 % (D290) |
 
@@ -322,7 +322,7 @@ La règle D414 interdit de nommer l'Impératrice. « PrédaCola » vient de « P
 **Choix provisoire** : on garde « PrédaCola ». Si tu préfères éviter toute ressemblance avec son nom : « Colonia Cola » ou « Frontière Cola ».
 
 ## Q-RAD · Le relief masque le radar des Superviseurs (08/12/2026, atelier d'idées) — proposition à juger
-Idée de Jonathan : les montagnes bloquent les ondes des Superviseurs et ouvrent des passages sans détection ; parade : une flotte radar
+Idée de Preda : les montagnes bloquent les ondes des Superviseurs et ouvrent des passages sans détection ; parade : une flotte radar
 de soutien qui surveille ces passages. Banc d'essai sur la vraie carte de Teide : https://claude.ai/artifact/3vRr7ebVuaw795YsmDHMYx
 (sources `maquettes/atelier-idees/relief-radar/`). Rien n'est dans le jeu ni décidé.
 - **Q-RAD1 (choix de l'essai)** — Seules les cases de montagne (relief ≥ 1 300 m) coupent les ondes ; plaines et collines ne cachent rien.
@@ -348,11 +348,11 @@ de soutien qui surveille ces passages. Banc d'essai sur la vraie carte de Teide 
 - **Q-RET2 (dépassée par la retouche n° 2, voir Q-RET5)** — Retouche : 537 emplacements au lieu de 761 (plaines réservées, eau tenue à distance) ;
   format gardé en 4800 × 3000 (passer en 4000 × 4000 oblige à étirer ou refaire la géographie). À valider avant d'étendre aux 11 autres planètes.
 - **Q-RAD7 (choix de l'essai, 08/12)** — Longueur de l'ombre : une montagne ne cache que sur **15 km** derrière elle (au-delà les ondes se
-  rabattent). Jonathan : « des Superviseurs échouent à 90 %, ce n'est pas possible ». Cause : posés au pied des massifs, des crêtes de
+  rabattent). Preda : « des Superviseurs échouent à 90 %, ce n'est pas possible ». Cause : posés au pied des massifs, des crêtes de
   +500 à +700 m à 1–2 km les aveuglaient (Superviseur 13 : 98 %). Mesures (au sol) : ombre sans fin → pire 98 %, passages discrets pour
   16 % des raids ; 10 km → pire 44 %, aucun passage ; **15 km → pire 56 %, passages rares (≈ 4 % des raids)** ; 20 km → pire 66 %.
   Antenne perchée sur le point haut voisin ou mât plus haut : presque sans effet au sol. Réglable dans le banc (10, 15, 20 km, sans limite).
-- **Q-RAD8 (idée de Jonathan, en essai, 08/12)** — Vérifié : au sol, tout est bloqué au-dessus de 2 300 m (1 800 m l'hiver), et entre
+- **Q-RAD8 (idée de Preda, en essai, 08/12)** — Vérifié : au sol, tout est bloqué au-dessus de 2 300 m (1 800 m l'hiver), et entre
   1 300 et 2 300 m un tiers des cases est infranchissable. En échange, **une flotte au sol sous une forêt très dense (densité ≥ 0,8,
   celle des fourrés du printemps) est camouflée** : ni les Superviseurs ni les flottes radar ne la voient. 5,2 % de Teide ; angle mort
   du réseau au sol 19 % → 25 % ; pire Superviseur 58 %. Densité recalculée en Node comme le générateur des Cartes (contrôle : 1 337
@@ -364,7 +364,7 @@ de soutien qui surveille ces passages. Banc d'essai sur la vraie carte de Teide 
   planètes boisées la forêt la plus dense est saturée. Pires Superviseurs > 70 % avec forêt : Celean S12 (71), Lazuria S19 (73), Ossane S27 (74).
   Proposé : **garder l'écart comme caractère des planètes** (Lazuria, Opaline, Jademe = planètes de pillards ; Méride, Naesepe = planètes
   surveillées) ; sinon, plafonner la forêt qui camoufle. Les trois Superviseurs > 70 % : à corriger par la carte (déplacement) plutôt que par la règle ?
-- **Q-RAD10 (à trancher, 08/12)** — Jonathan : on retouche les cartes, avec une nouvelle forêt dense qui sert à équilibrer sol et air.
+- **Q-RAD10 (à trancher, 08/12)** — Preda : on retouche les cartes, avec une nouvelle forêt dense qui sert à équilibrer sol et air.
   **Montagnes : la recette est déjà la même sur 11 planètes** (part des terres) : 13 % à 1 300–2 300 m (lent au sol), 4 % à 2 300–3 000 m
   (bloque le sol), 1,6 % à 3 000–3 500 m, 0,9 % à 3 500–4 000 m, 0,7 % au-dessus (seules ces 3 dernières cachent aussi les aériens). Opaline
   s'en écarte (5,6 % à 2 300–3 000 m, 2,5 % à 3 000–3 500 m) : ses détours au sol sont 1,4 fois plus longs → à ramener à la recette.
@@ -382,7 +382,7 @@ de soutien qui surveille ces passages. Banc d'essai sur la vraie carte de Teide 
   route discrète se rallonge (31 → 44 km, infranchissable) mais la fumée cache ; après, la forêt brûlée ne camoufle plus : 5 → 24 km vus.
   Combien de temps avant qu'elle repousse ? Coupe-feu (Support), feu allumé (pillard) ? — **RÉGLÉE (D329)** : Superviseur sous la tempête
   aveugle ; nuage 10 km ; la forêt repousse au changement de saison ; les pillards peuvent allumer un feu. Coupe-feu : sans réponse.
-- **Q-RAD12 (à trancher, 08/12)** — Jonathan : « à quoi bon, pour un pillard, brûler la forêt qui le cache ? » Usages proposés (il ne brûle pas
+- **Q-RAD12 (à trancher, 08/12)** — Preda : « à quoi bon, pour un pillard, brûler la forêt qui le cache ? » Usages proposés (il ne brûle pas
   sa propre route, il brûle ailleurs, et paie : la forêt est perdue pour tous jusqu'à la saison suivante) : 1. **écran de fumée** — pendant le
   feu, la fumée cache tout, aériens compris : un pillard aérien s'en sert pour approcher une cible ; 2. **barrage** — la forêt en feu est
   infranchissable : couper la route des poursuivants au sol ou d'une flotte d'escorte ; 3. **abîmer un Superviseur** — un feu à moins de
@@ -403,29 +403,29 @@ de soutien qui surveille ces passages. Banc d'essai sur la vraie carte de Teide 
   du feu continue. Pris tôt, un largage suffit ; un grand feu demande plusieurs passages ou plusieurs flottes. Capacité d'une cuve à chiffrer. — **2 km validé (D333)** ; une cuve pleine = un seul largage (D334).
 - **Q-RET3 (à trancher, 08/12, Cartes)** — Retouche n° 2 (Teide, `maquettes/outils/carte/retouche/CRITERES2.md`) : à l'automne la mer est déjà
   haute (+0,036) ; avec une marée pleine, 23 % des plaines sont coupées de la Capitale. Choix provisoire : marée d'automne moitié moins forte.
-- **Q-RET4 (dépassée le 08/12 : Jonathan placera les forts lui-même sur les anneaux nommés, voir Q-RET7)** — Forts en anneaux : seulement 9 sur Teide, car ses couvées sont près de la Capitale et le repli de
+- **Q-RET4 (dépassée le 08/12 : Preda placera les forts lui-même sur les anneaux nommés, voir Q-RET7)** — Forts en anneaux : seulement 9 sur Teide, car ses couvées sont près de la Capitale et le repli de
   beaucoup de forts traverserait le mucus (stade 2). Accepter que le repli traverse le stade 1 seulement donne environ 17 forts.
 - **Q-RET5 (à trancher, 08/12, Cartes)** — Emplacements : 301 (761 dans la v3), car la marée de chaque saison touche toutes les côtes.
 - **Q-RET6 (à trancher, 08/12, Cartes)** — Retouche n° 3 (Teide, `maquettes/outils/carte/retouche/CRITERES3.md`, planche 4) : quelle merveille ?
   la Table (inspirée du mont Roraima), les Lames (Tsingy de Bemaraha) ou la Gorge (Grand Canyon). Noms provisoires.
-- **Q-RET7 (à valider, 08/12, Cartes)** — Retouche n° 3, planche 6 : Jonathan a demandé des forts de part et d'autre du nid principal, un repli
+- **Q-RET7 (à valider, 08/12, Cartes)** — Retouche n° 3, planche 6 : Preda a demandé des forts de part et d'autre du nid principal, un repli
   sur chaque anneau, pas en ligne, sur des emplacements ordinaires. Proposé (`retouche/forts3.py`) : 13 forts, flanc gauche A à I (1–2 h, 49 à 193 km),
   flanc droit B à E (6–7 h, 60 à 115 km ; rien au-delà : la baie et le nid). Pour y arriver, les stades du mucus ne grandissent qu'autour du
   nid principal (ruches liées) ; une ruche isolée garde sa nappe de 70 u (D199). À valider : ce choix de mucus, et le flanc droit qui s'arrête à E.
-  Ajouté à la demande de Jonathan (« forts avancés ») : 2 forts au-dessus du nid (H et I à 3 h), coupés de la Capitale 3 états sur 12.
-  Puis la brèche ouest (question de Jonathan) : 6 forts (I 10 h ×2, H 10 h, G 9 h, B 8 h, E 6 h), 21 en tout, plus aucun chemin du nid à la Capitale
+  Ajouté à la demande de Preda (« forts avancés ») : 2 forts au-dessus du nid (H et I à 3 h), coupés de la Capitale 3 états sur 12.
+  Puis la brèche ouest (question de Preda) : 6 forts (I 10 h ×2, H 10 h, G 9 h, B 8 h, E 6 h), 21 en tout, plus aucun chemin du nid à la Capitale
   hors de leurs abords dans les 12 états. À valider aussi : « un fort tient 25 km autour de lui » (règle provisoire du calcul).
 - **Q-RET8 (à trancher, 08/12, Cartes)** — Retouche n° 3 : à l'automne la mer est déjà haute partout ; la passe ouest y reste un haut-fond lent
   même à mi-marée (trajet × 1,2). Garder, ou rendre la passe sèche à mi-marée d'automne (elle ne serait alors plus coupée à marée haute) ?
 - **Q-RET9 (à trancher, 08/12, Cartes)** — Retouche n° 3 : « départs équilibrés » compris comme « autant par Métropole (25), mêmes conditions »
   (Superviseur à 35 km au plus, Essaim à 20 km au moins) ; la route jusqu'à sa Métropole va encore de 27 à 150 km. Resserrer donnerait moins de départs.
-- **Q-RET10 (à trancher, 08/12, Cartes)** — Teide, retouche n° 3 : S7, S18, S19 et S22 retirés à la demande de Jonathan. S7 et S19 ne manquent à
+- **Q-RET10 (à trancher, 08/12, Cartes)** — Teide, retouche n° 3 : S7, S18, S19 et S22 retirés à la demande de Preda. S7 et S19 ne manquent à
   personne, mais sans S18 ni S22 le coin du nid (sud-est) n'a plus de Superviseur : 18 emplacements à plus de 60 km (98 km au plus).
   Garder S18 ou S22 (l'un des deux) ramène à 1 seul emplacement hors de portée (65 km). Lequel, ou aucun ? Mise à jour : les autres ne bougent
   plus de 30 km au plus ; il reste 20 départs par Métropole au lieu de 25 (moins d'emplacements à 35 km d'un Superviseur).
-- **Q-RET11 (tranchée par Jonathan le 08/12, Cartes)** — Teide : un fort par Superviseur : **abandonné** (« je renonce à mon idée d'un fort par
+- **Q-RET11 (tranchée par Preda le 08/12, Cartes)** — Teide : un fort par Superviseur : **abandonné** (« je renonce à mon idée d'un fort par
   Superviseur ») ; reste 18 forts avec une ligne sur deux. Pour mémoire, avec : 26 forts.
-- **Q-RET12 (tranchée par Jonathan le 08/12, Cartes)** — Teide, estrans (D–C 11 h, C–B 8 h, F–G 5 h, G–H 3 h, planche 7) : **on garde l'été**
+- **Q-RET12 (tranchée par Preda le 08/12, Cartes)** — Teide, estrans (D–C 11 h, C–B 8 h, F–G 5 h, G–H 3 h, planche 7) : **on garde l'été**
   (marée haute d'été ; C–B 8 h, où elle est presque nulle, se ferme en hiver, marée B). Le fort avancé du nid est passé de I à H 3 h.
 - **Q-RET13 (à trancher, 08/12, Cartes)** — Teide, bastions : le chemin au sol de l'Essaim est pris en compte (12 états, marais = l'Essaim s'y enlise et le contourne), mais **aucun marais de Teide n'est sur un chemin d'attaque** (2 000 cases, 1,4 % de la carte, gelées en hiver) : ils ne changent aucun angle. Pour qu'un marais fasse attaquer par l'ouest au lieu du nord, faut-il **en poser** en travers de l'approche directe de quelques fronts (combien, lesquels, quelle taille) ? Aujourd'hui, 6 bastions ont déjà un angle de rechange, dû à la marée ou à la glace (`retouche/CRITERES3.md`, planche 8).
 - **Q-D327-1 (tranchée, 10/12 → D1010 : elle ralentit un peu, × 0,8 provisoire)** — Retouche D327 (`maquettes/outils/carte/d327/LISEZMOI.md`, proposition non validée) : la forêt dense
@@ -445,12 +445,12 @@ de soutien qui surveille ces passages. Banc d'essai sur la vraie carte de Teide 
   rapport sol/air de 0,82 à 1,38 et la durée de 1,26 à 2,50. Proposition : écarter les raids dont le trajet au sol dure plus de 3 fois le vol
   (c'est ce que fait la retouche D327 pour placer et régler la forêt ; les deux mesures sont données dans `d327/LISEZMOI.md`).
 - **Q-D327-6 (tranchée, 08/12 → D295)** — Deux forêts denses : la forêt d'été cache au printemps et en été, celle d'hiver en automne et en
-  hiver (Jonathan). L'atelier d'idées (D328) avait la forêt d'été jusqu'à l'automne : à reprendre de son côté.
+  hiver (Preda). L'atelier d'idées (D328) avait la forêt d'été jusqu'à l'automne : à reprendre de son côté.
 - **Q-D327-7 (dépassée, 10/12 : Opaline tient ses 28 cibles après D1007 et D1009)** — Opaline demande la forêt la plus grande (≈ 6 % l'été, ≈ 12 % l'hiver) et
   son angle mort dépasse alors 28 % l'hiver : ses montagnes sont à la recette, c'est son réseau de Superviseurs qui la rend difficile. Déplacer des Superviseurs
   (comme Veyra), à mesurer par l'atelier avec `outils/deplacer.mjs`.
 
-## Q-D746 · Maquette V5 Métropole et Capitale, revue critique (09/12/2026, D746) — questions pour Jonathan
+## Q-D746 · Maquette V5 Métropole et Capitale, revue critique (09/12/2026, D746) — questions pour Preda
 - **Q-D746-1** — Tiki Bar : les cadeaux (badge rose, chaton, alcool, poupée maudite) n'ont ni prix ni effet affichés. Combien coûtent-ils,
   et que font-ils ?
 - **Q-D746-2** — Repair : un point de réparation vaut-il 1 % de dégâts ? La maquette le suppose (6 % = 6 points × 1,12 TX = 7 TX).
@@ -458,7 +458,7 @@ de soutien qui surveille ces passages. Banc d'essai sur la vraie carte de Teide 
   fois le sens confirmé.
 - **Q-D746-4** — Smartphone : que veut dire « AG » (le club et ses consultations) ? Le nom entier serait plus clair sous l'icône.
 
-## Q-D747 · Maquette V5 Métropole et Capitale, 2e revue critique (09/12/2026, D747) — questions pour Jonathan
+## Q-D747 · Maquette V5 Métropole et Capitale, 2e revue critique (09/12/2026, D747) — questions pour Preda
 - **Q-D747-1** — Une flotte à quai vend-elle au cours du jour de Sellr ou à un autre cours ? (la maquette suppose le même)
 - **Q-D747-2** — Deux heures : la barre du haut donne l'heure du jeu, le Tiki Bar l'heure réelle. Nommer l'heure du jeu ? Le smartphone doit-il afficher l'heure réelle ?
 - **Q-D747-3** — Taxe de l'Imperium : 20 % en tête de la Métropole, 10 % « sur les combustibles » chez LePlein. Sur quoi porte chacune ?
@@ -474,8 +474,8 @@ de soutien qui surveille ces passages. Banc d'essai sur la vraie carte de Teide 
 - **Q-D747-13** — « Major », « Recrue », « capitaine », « mets la flotte à 0 % » : définitions ? « à venir » à la Chambre : pas créé ou pas débloqué ?
 - **Q-D747-14** — Pastille jaune « 1 » sous « Canal radio » : qu'annonce-t-elle ?
 
-## Q-D748 · Maquette V5 Métropole et Capitale, 3e revue critique (09/12/2026, D748) — questions pour Jonathan
-Toutes les questions de la maquette (Q-D746, Q-D747 et celles-ci) sont regroupées dans la note jaune « Questions pour Jonathan », en haut de la maquette.
+## Q-D748 · Maquette V5 Métropole et Capitale, 3e revue critique (09/12/2026, D748) — questions pour Preda
+Toutes les questions de la maquette (Q-D746, Q-D747 et celles-ci) sont regroupées dans la note jaune « Questions pour Preda », en haut de la maquette.
 - **Q-D748-1** — Bureau des commandes : cours du jour de Sellr ou cours figé à l'ouverture de la semaine ? (« 2 à 3 fois » ne tient pas avec le cours du jour)
 - **Q-D748-2** — Parlement, Effort de guerre et Commandes : la même semaine ? Si oui, une seule fin ; sinon, comment nommer chaque cycle ?
 - **Q-D748-3** — Un « article » du panier : une ligne ou une unité ?
@@ -486,7 +486,7 @@ Toutes les questions de la maquette (Q-D746, Q-D747 et celles-ci) sont regroupé
 - **Q-D748-8** — Recyclage : pourquoi payer pour enlever de la ferraille que Sellr rachète ?
 - **Q-D748-9** — Chambre : le niveau de Commandement du joueur est-il connu ? Capitale : quelle action proposer dans chaque état vide ?
 
-## Q-D749 · Guerre des drapeaux (Effort de guerre), 09/12/2026, D749 — questions pour Jonathan
+## Q-D749 · Guerre des drapeaux (Effort de guerre), 09/12/2026, D749 — questions pour Preda
 - **Q-D749-1** — La 1re planète reçoit des crédits d'ordres de manœuvre, la dernière des allocations : la 2e reçoit-elle quelque chose ?
 - **Q-D749-2** — Les crédits d'ordres de manœuvre vont-ils à la planète entière ou à chaque colon (selon ses drapeaux) ? Qui décide de les dépenser ?
 - **Q-D749-3** — Quels services un ordre de manœuvre permet-il de demander (frappe tactique, crédits… : la liste complète), et combien coûte chacun ?
@@ -494,7 +494,7 @@ Toutes les questions de la maquette (Q-D746, Q-D747 et celles-ci) sont regroupé
 - **Q-D749-5** — Les allocations de la dernière planète vont-elles aux Chantiers planétaires, à la Régie des réseaux ou à chaque colon, et de quel montant ?
 - Q-D748-2 reformulée : l'Effort de guerre suit la saison (une semaine réelle) ; le Parlement et le Bureau des commandes la suivent-ils aussi ?
 
-## Q-D750 · Maquette V5, après les réponses du 09/12/2026 (D750) — questions restantes pour Jonathan
+## Q-D750 · Maquette V5, après les réponses du 09/12/2026 (D750) — questions restantes pour Preda
 Réponses du 09/12 : voir D750. Les Q-D746 à Q-D749 non reprises ci-dessous sont réglées.
 - **Q-D750-1** — Taxe de l'Imperium (choix provisoire) : 20 % sur les ventes (Sellr, Comptoir), 10 % sur le combustible acheté. Valides-tu ?
 - **Q-D750-2** — Peut-on retirer une annonce du Comptoir tant qu'aucun colon ne l'a achetée ?
@@ -510,7 +510,7 @@ Réponses du 09/12 : voir D750. Les Q-D746 à Q-D749 non reprises ci-dessous son
 - **Réponses du 09/12 (D751)** : Q-D750-1 oui (taxe validée), 2 oui, 4 oui (« Voir la mission »), 5 et 8 « à toi de voir » (choix provisoires D751), 7 le premier qui livre tout remporte l'offre, 9 oui ce sont des rangs (correspondance à définir), 10 oui (quoi : à définir). Restent ouvertes : Q-D750-3, 6, 7 (jour réel ou jeu), 9 (correspondance), 10 (quoi), 11.
 
 ## Langue prédacienne (10/12/2026) — toutes réglées (D872, D874)
-- Réponses de Jonathan : Preda sans accent · salut « Gloire à l'Impératrice » · cri « Pour l'Impératrice ! » · Capitale de Teide = Fort-Couronne · « Imperium » reste · pas de saintes pour les régions · bestiaire de l'Essaim validé · tics de l'Ordre sauf « la Buggy ». Détail : `docs/LANGUE-PREDACIENNE.md` §10.
+- Réponses de Preda : Preda sans accent · salut « Gloire à l'Impératrice » · cri « Pour l'Impératrice ! » · Capitale de Teide = Fort-Couronne · « Imperium » reste · pas de saintes pour les régions · bestiaire de l'Essaim validé · tics de l'Ordre sauf « la Buggy ». Détail : `docs/LANGUE-PREDACIENNE.md` §10.
 
 ## Défense du Périmètre en vue Lieu (atelier d'idées, 10/12/2026) — à valider
 Maquette : https://claude.ai/artifact/MH4o82U3A6WozYS26Dxpk3 (sources `maquettes/atelier-idees/defense-lieu/`). Suite de D607 (vagues), D841 (armes et armures), D842 (classes de l'Essaim), D730 (vue Lieu).
@@ -536,7 +536,7 @@ Maquette https://claude.ai/artifact/6Vd78ZSHvNFnrtfF5X9r22 (sources `maquettes/a
 
 ### Défense v3 : base en losanges et labyrinthe creusé par le joueur (atelier, 10/12/2026) — à valider
 
-Demandes de Jonathan : tourelles seulement dans la base, une seule enceinte (la muraille) autour de la base, dehors un labyrinthe de tranchées creusées par le joueur, tout autour de la base, avec plusieurs arrivées possibles ; grille en losanges plutôt qu'en hexagones, plus simple à reproduire sur la map Unity. Maquette https://claude.ai/artifact/1HoDewfZkBfQkuS2Qw788N (sources `maquettes/atelier-idees/defense-hex/`, bancs `outils/banc.mjs` et `outils/direct.mjs`). Grille de cases carrées de 6 m alignées sur la map Unity, vues tournées de 45° (des losanges) ; une tranchée passe d'une case à l'une de ses 4 voisines. Dans la base : cœur (anneaux 0–2), 56 cases pour les tourelles (anneaux 3–4), enceinte avec 4 portes aux pointes et 4 tours au milieu des côtés (anneau 5). Dehors : terrain où l'on creuse (anneaux 6–10), 8 approches de la horde tout autour du plan (anneau 11). Tracé de départ : trois anneaux de tranchées complets (6, 8, 10) reliés par des passages décalés (près des pointes, puis au milieu des côtés), qui obligent la horde à tourner autour de la base. Le serveur calcule, avant la vague, le chemin le plus court de chaque approche à une porte dans les tranchées du joueur ; le combat se joue d'avance sur ce tracé, comme pour la place des tourelles.
+Demandes de Preda : tourelles seulement dans la base, une seule enceinte (la muraille) autour de la base, dehors un labyrinthe de tranchées creusées par le joueur, tout autour de la base, avec plusieurs arrivées possibles ; grille en losanges plutôt qu'en hexagones, plus simple à reproduire sur la map Unity. Maquette https://claude.ai/artifact/1HoDewfZkBfQkuS2Qw788N (sources `maquettes/atelier-idees/defense-hex/`, bancs `outils/banc.mjs` et `outils/direct.mjs`). Grille de cases carrées de 6 m alignées sur la map Unity, vues tournées de 45° (des losanges) ; une tranchée passe d'une case à l'une de ses 4 voisines. Dans la base : cœur (anneaux 0–2), 56 cases pour les tourelles (anneaux 3–4), enceinte avec 4 portes aux pointes et 4 tours au milieu des côtés (anneau 5). Dehors : terrain où l'on creuse (anneaux 6–10), 8 approches de la horde tout autour du plan (anneau 11). Tracé de départ : trois anneaux de tranchées complets (6, 8, 10) reliés par des passages décalés (près des pointes, puis au milieu des côtés), qui obligent la horde à tourner autour de la base. Le serveur calcule, avant la vague, le chemin le plus court de chaque approche à une porte dans les tranchées du joueur ; le combat se joue d'avance sur ce tracé, comme pour la place des tourelles.
 
 - **Q-TD14** — Règle anti-blocage : on ne peut pas reboucher au point de fermer une approche (la horde doit toujours avoir un chemin jusqu'à une porte). On garde, ou une approche fermée pousse la horde à couper à travers champs vers l'enceinte ?
 - **Q-TD15** — Capacité de creusement : 230 cases au niveau 6 (200 dans le tracé de départ). Elle dépend du niveau du Périmètre, d'une amélioration, ou d'un chantier (temps et minerai par case) ?
@@ -549,9 +549,9 @@ Demandes de Jonathan : tourelles seulement dans la base, une seule enceinte (la 
 
 ### Défense v4 : l'extérieur aménagé en tuiles par les robots (atelier, 10/12/2026) — à valider
 
-Demande de Jonathan : le joueur aménage l'extérieur en tuiles (croix, courbe, plate, ligne droite, T), en y allouant des robots inactifs ; chaque tuile a toujours une entrée et une sortie pour ne jamais bloquer, et se pose toujours depuis une précédente. Maquette https://claude.ai/artifact/QsWxd2xBSRWoWndYZRkG7c (sources `maquettes/atelier-idees/defense-tuiles/`, banc `outils/banc.mjs`). Tuile = 3 × 3 cases de 6 m (18 m), vue tournée de 45° comme la v3 ; la base est un bloc de 4 × 4 grosses cases de la taille des tuiles (demande de Jonathan, 72 m de côté : cœur, un anneau de plaques pour les tourelles, enceinte avec une entrée sur chaque côté et une tour à chaque coin) ; dehors, toute la carte est en tuiles (demande de Jonathan, « table rase ») : la première rangée fait le tour de la base en couloir qui longe entièrement chaque côté (demande de Jonathan), les entrées donnent dessus ; le reste est rempli en labyrinthe sans aucun cul-de-sac (chaque bout de couloir est relié à un voisin), raccordé au couloir en un point par côté, le plus loin des entrées (84 tuiles sur trois anneaux). Jonathan fera la map Unity sur ce plan ; dans le jeu, les tuiles sont des tranchées que le joueur creuse (la horde marche au fond, le terrain naturel l'arrête). Export de la carte pour Unity : `outils/carte-unity.json` et `.csv` (node outils/export-unity.mjs ; origine au centre de la base, X = u, Z = v, en mètres) ; 8 points d'attaque au bord, deux par côté, jamais dans l'axe d'une entrée. Pour changer un couloir, on démonte une tuile puis on en pose une autre. Le plan se zoome à la molette et se déplace en glissant. Dans une tuile, le centre et les milieux des côtés ouverts sont praticables, les coins et les côtés fermés sont des blocs surélevés ; la tuile plate est praticable partout. Là où une tuile est démontée, le terrain est nu : la horde y coupe tout droit. Le serveur calcule le chemin le plus court sur les tuiles terminées. Banc (vague moyenne Ouest-Nord-Ouest + Est-Sud-Est, note de dégâts, plus bas = mieux) : terrain nu 6,1 ; carte (graine 23) avec tourelles de départ 4,4 ; carte + tourelles bien placées 2,9.
+Demande de Preda : le joueur aménage l'extérieur en tuiles (croix, courbe, plate, ligne droite, T), en y allouant des robots inactifs ; chaque tuile a toujours une entrée et une sortie pour ne jamais bloquer, et se pose toujours depuis une précédente. Maquette https://claude.ai/artifact/QsWxd2xBSRWoWndYZRkG7c (sources `maquettes/atelier-idees/defense-tuiles/`, banc `outils/banc.mjs`). Tuile = 3 × 3 cases de 6 m (18 m), vue tournée de 45° comme la v3 ; la base est un bloc de 4 × 4 grosses cases de la taille des tuiles (demande de Preda, 72 m de côté : cœur, un anneau de plaques pour les tourelles, enceinte avec une entrée sur chaque côté et une tour à chaque coin) ; dehors, toute la carte est en tuiles (demande de Preda, « table rase ») : la première rangée fait le tour de la base en couloir qui longe entièrement chaque côté (demande de Preda), les entrées donnent dessus ; le reste est rempli en labyrinthe sans aucun cul-de-sac (chaque bout de couloir est relié à un voisin), raccordé au couloir en un point par côté, le plus loin des entrées (84 tuiles sur trois anneaux). Preda fera la map Unity sur ce plan ; dans le jeu, les tuiles sont des tranchées que le joueur creuse (la horde marche au fond, le terrain naturel l'arrête). Export de la carte pour Unity : `outils/carte-unity.json` et `.csv` (node outils/export-unity.mjs ; origine au centre de la base, X = u, Z = v, en mètres) ; 8 points d'attaque au bord, deux par côté, jamais dans l'axe d'une entrée. Pour changer un couloir, on démonte une tuile puis on en pose une autre. Le plan se zoome à la molette et se déplace en glissant. Dans une tuile, le centre et les milieux des côtés ouverts sont praticables, les coins et les côtés fermés sont des blocs surélevés ; la tuile plate est praticable partout. Là où une tuile est démontée, le terrain est nu : la horde y coupe tout droit. Le serveur calcule le chemin le plus court sur les tuiles terminées. Banc (vague moyenne Ouest-Nord-Ouest + Est-Sud-Est, note de dégâts, plus bas = mieux) : terrain nu 6,1 ; carte (graine 23) avec tourelles de départ 4,4 ; carte + tourelles bien placées 2,9.
 
-Décision de Jonathan (10/12) : les tourelles ne se posent que dans la base, sur des emplacements prédestinés (fixés d'avance, pas n'importe quelle plaque). La maquette actuelle laisse encore poser sur toutes les plaques : à reprendre.
+Décision de Preda (10/12) : les tourelles ne se posent que dans la base, sur des emplacements prédestinés (fixés d'avance, pas n'importe quelle plaque). La maquette actuelle laisse encore poser sur toutes les plaques : à reprendre.
 
 - **Q-TD21** — Terrain sans tuile : la horde y passe partout (proposition de la maquette). Ou bien le terrain nu est impraticable et seules les tuiles font un chemin ?
 - **Q-TD22** — Coût d'une tuile : travail en robots-heures (plate 4, ligne et courbe 6, T et croix 8, démontage 2), 1 à 4 robots par chantier. Faut-il aussi du minerai ou des matériaux ? Les heures sont-elles des heures de jeu (cf. Q-K97) ?

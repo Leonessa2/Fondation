@@ -1,4 +1,4 @@
-# BRIEF — Cartes des planètes, version 3 (demande de Jonathan du 02/12/2026, 10 h 34)
+# BRIEF — Cartes des planètes, version 3 (demande de Preda du 02/12/2026, 10 h 34)
 
 > **03/12/2026 : pour reprendre le travail, lire d'abord `docs/REPRISE-CARTES-V3.md`** (état des trois planètes et marche à suivre).
 
@@ -8,7 +8,7 @@ de Claude : numpy/scipy absents du PC). Atelier : https://claude.ai/artifact/9WT
 (copie : maquettes/atelier/project/CarteCelean.dc.html, modèle : outils/carte/v2/CartesPlanetes.tpl.html).
 
 ## 0. À régler d'abord
-- Jonathan ne voit pas le miasme dans l'atelier, même en semaine 10 (pourtant visible lors de la vérification de 9 h 45). Chercher pourquoi
+- Preda ne voit pas le miasme dans l'atelier, même en semaine 10 (pourtant visible lors de la vérification de 9 h 45). Chercher pourquoi
   (texture de miasme non chargée ? zoom ? curseur des semaines ?) avant de tout refaire.
 
 ## 1. Taille et emplacements
@@ -49,13 +49,13 @@ de Claude : numpy/scipy absents du PC). Atelier : https://claude.ai/artifact/9WT
 - Questions ouvertes : QUESTIONS.md, Q-C2 et Q-C4 à Q-C7.
 
 ## Point d'étape — 02/12/2026, 13 h 15 (deuxième aperçu)
-- Avis de Jonathan : garder l'esthétique de l'ancienne Teide, un biome très marqué par planète (D181) ; finir Teide avant Aliare et Celean ;
+- Avis de Preda : garder l'esthétique de l'ancienne Teide, un biome très marqué par planète (D181) ; finir Teide avant Aliare et Celean ;
   détail jusqu'à K4210 (D182) ; ponts anti-détour d'accord s'ils sont destructibles plus tard (D183) ; 892 emplacements gardés (D184).
 - Fait : nouveau rendu (outils/carte/v3/render3.py ; l'ancien rendu vert est dans v3/_corbeille), échelle de zoom, ponts (ponts3.py).
 - **À trancher : Q-C9** (disposition des Métropoles). Reste ensuite : tuiles, branchement dans l'atelier, dangers sur la grande carte, D150.
 
 ## Point d'étape — 02/12/2026, après-midi (quatrième aperçu)
-- Avis de Jonathan sur le troisième aperçu : mucus à refaire (plus proche de StarCraft, sur la base de l'ancien, une couleur par planète) ; saisons
+- Avis de Preda sur le troisième aperçu : mucus à refaire (plus proche de StarCraft, sur la base de l'ancien, une couleur par planète) ; saisons
   trop différentes, vouloir un bouton pour en changer ; un symbole pour les Superviseurs, l'ancien symbole pour la Capitale ; mêmes délais vers les
   trois Métropoles pour toutes les bases.
 - Fait : D192 (mucus peint dans le relief, trois palettes), D193 (saisons adoucies, visionneuse teide_v3_saisons.html), D194 (symboles),

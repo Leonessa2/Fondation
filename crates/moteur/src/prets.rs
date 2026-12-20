@@ -1,4 +1,4 @@
-//! Les prêts (D985 ; Jonathan, 14/12, N4 et N7 : « Floresance : prêt de TX à taux d'intérêt variable ; le joueur devra
+//! Les prêts (D985 ; Preda, 14/12, N4 et N7 : « Floresance : prêt de TX à taux d'intérêt variable ; le joueur devra
 //! en contracter un au tuto ; il se rembourse sur la vente de minerai » ; « le Trader peut prêter ses liquidités via des
 //! prêts que le joueur peut contracter, à un taux et un délai variables, pas de 0 % d'intérêt » ; Q12 : deux prêteurs
 //! concurrents, le prêt du tuto chez Floresance).

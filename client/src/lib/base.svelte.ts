@@ -560,7 +560,7 @@ export function fiche(objet: string): FicheObjet | undefined {
   return jeu.catalogue?.objets.objet.find((o) => o.id === objet);
 }
 
-/** D944 (Jonathan : « en temps normal, seule sa ligue verra le lien dans la barre qui mène à toute la page des
+/** D944 (Preda : « en temps normal, seule sa ligue verra le lien dans la barre qui mène à toute la page des
  * Superviseurs » ; « pour le bien du test, mon compte le voit ») : la ligue Logistic, et les comptes d'essai. */
 export function voitSuperviseurs(vue: { etat: { ligue?: string | null } }): boolean {
   return vue.etat.ligue === 'logistic' || jeu.tempsReglable;

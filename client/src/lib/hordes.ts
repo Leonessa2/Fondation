@@ -40,7 +40,7 @@ export function ouEst(h: Horde, instant: number): Point {
 }
 
 /**
- * D1300 (Jonathan, 18/12 : « le rayon de la horde doit dépendre de sa composition ») : le rayon (u) du disque qu'elle
+ * D1300 (Preda, 18/12 : « le rayon de la horde doit dépendre de sa composition ») : le rayon (u) du disque qu'elle
  * couvre : la place au sol de toutes ses unités selon leur classe, jamais moins que le minimum. Miroir de
  * `hordes::rayon_u`.
  */

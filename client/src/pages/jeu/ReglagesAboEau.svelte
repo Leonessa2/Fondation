@@ -1,5 +1,5 @@
 <script lang="ts">
-  // D917 (Jonathan : « un réglage pour choisir la quantité voulue qui simule le résultat, avec, comme pour la nappe, un bouton
+  // D917 (Preda : « un réglage pour choisir la quantité voulue qui simule le résultat, avec, comme pour la nappe, un bouton
   // qui s'ouvre dans le panneau pour confirmer ; un délai de changement sera présent ») : la part de l'abonnement eau réservée
   // à une ligne de la Centrale. Le curseur simule ; « Confirmer » envoie ; ensuite, le réglage attend un moment.
   import { agir, apercu, jeu } from '../../lib/base.svelte';

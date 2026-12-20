@@ -1,6 +1,6 @@
 # BRIEF — Animations illustratives des bâtiments de la colonie
 
-_Écrit le 16/12/2026 pour une conversation dédiée, à la demande de Jonathan. À lire en entier avant de commencer._
+_Écrit le 16/12/2026 pour une conversation dédiée, à la demande de Preda. À lire en entier avant de commencer._
 
 ## 1. Ce qu'on veut
 
@@ -8,7 +8,7 @@ Chaque bâtiment de la colonie a sa **scène animée illustrative**, comme celle
 Constructeur de la maquette « Lignes programmables » (D1205 à D1220). Le joueur voit le bâtiment **travailler** : des machines, des
 bras, des tapis, des chariots, de la lumière, de la vapeur. Il n'y a ni texte, ni étiquette, ni chiffre dans l'image.
 
-Le niveau attendu est celui d'un **jeu triple A, cinématographique** ([[autocritique-visuelle]]). Jonathan juge sur l'image : il faut
+Le niveau attendu est celui d'un **jeu triple A, cinématographique** ([[autocritique-visuelle]]). Preda juge sur l'image : il faut
 qu'elle soit belle, crédible et vivante.
 
 **Référence à ouvrir en premier** : la maquette `maquettes/atelier-idees/ingenierie/index.html`, onglet Fonctionnement de la Fonderie,
@@ -18,7 +18,7 @@ de la Façonneuse, de l'Assembleuse et du Constructeur. Le serveur d'aperçu « 
 ## 2. Les bâtiments concernés
 
 Il y a les 16 bâtiments de la colonie du jeu (`code/client/src/types/IdBatiment.ts`, rôles dans `code/client/src/textes/fr.json`).
-Les rôles ci-dessous sont ceux du jeu. Ce que montre chaque scène est **à proposer à Jonathan et à faire valider avant de coder**.
+Les rôles ci-dessous sont ceux du jeu. Ce que montre chaque scène est **à proposer à Preda et à faire valider avant de coder**.
 
 | Bâtiment | Rôle dans le jeu | Statut |
 |---|---|---|
@@ -42,7 +42,7 @@ Les rôles ci-dessous sont ceux du jeu. Ce que montre chaque scène est **à pro
 
 Ordre conseillé : la chaîne de production d'abord (Excavation, Raffinerie, Recycleur), puis la Centrale, puis le reste.
 
-## 3. Les règles de Jonathan (non négociables)
+## 3. Les règles de Preda (non négociables)
 
 1. **Crédibilité mécanique et physique réelle.** Tout objet porté a un support visible : une pince, une ventouse, un tapis, un
    plateau, un crochet. Rien ne saute, rien ne flotte, rien ne traverse rien. Une pince qui saisit un objet le touche, elle ne passe
@@ -58,9 +58,9 @@ Ordre conseillé : la chaîne de production d'abord (Excavation, Raffinerie, Rec
    - des **néons froids** (blanc bleuté) sur les machines ; le néon rose et les moulures gothiques (ogives, cannelures,
      chapiteaux) ont été essayés puis refusés (D1219) ;
    - des **sceaux de cire** à rubans de prière noués aux machines (signe de l'Ordre des Bénédictrices).
-   **Pas d'emblèmes, de fleurs de lys peintes ni d'oriflammes** : Jonathan les a essayés puis refusés (D1214). Pas de crânes, aucun
+   **Pas d'emblèmes, de fleurs de lys peintes ni d'oriflammes** : Preda les a essayés puis refusés (D1214). Pas de crânes, aucun
    mot de Warhammer.
-   **Scènes des bâtiments de la colonie (D1221)** : plus rien du culte, ni emblème, ni arche, ni rosace, ni sceau, ni ruban (Jonathan :
+   **Scènes des bâtiments de la colonie (D1221)** : plus rien du culte, ni emblème, ni arche, ni rosace, ni sceau, ni ruban (Preda :
    « ne t'en occupe plus »).
 5 bis. **Pas de câbles qui pendent** : des mâts, des bras et des portiques rigides, robotisés. Plus le bâtiment est avancé, plus il
    y a de bras, de gestes et de détails (le Constructeur en a plus que l'Assembleuse, D1214). Rien de garé devant le sujet : la
@@ -79,7 +79,7 @@ maquette, par exemple `maquettes/atelier-idees/animations-batiments/`, sans cass
 ### Plomberie commune
 - `vueGL(cle, SRC, NOMS)` crée le canevas WebGL2 et un canevas HUD dans une boîte `.fo-vue`. La compilation est parallèle
   (KHR_parallel_shader_compile), puis viennent la lueur et le grain (`posteGL`).
-- `VUE3` : SS 1.3, 1396 × 404, élévation .6109, lacet .16. **Même angle de caméra pour toutes les scènes** (demande de Jonathan, D1206).
+- `VUE3` : SS 1.3, 1396 × 404, élévation .6109, lacet .16. **Même angle de caméra pour toutes les scènes** (demande de Preda, D1206).
 - Les rendus sont préparés à l'avance, l'un après l'autre (`setTimeout`).
 - Le rendu tourne à 30 images/s (`pretGL`).
 
@@ -102,11 +102,11 @@ les files d'approvisionnement qui avancent d'un cran, la trappe, le palan et le 
 ### Pièges connus
 - Appeler `map()` **une seule fois** dans le shader (la v35 l'appelait 5 fois : 19 s de compilation ; la v36, 1,8 s).
 - Chaque objet a sa boîte englobante (`bb`) pour sauter le calcul quand le rayon est loin.
-- Mesurer le temps de compilation dans Edge. Objectif : moins de 3 s par scène sur le PC de Jonathan.
+- Mesurer le temps de compilation dans Edge. Objectif : moins de 3 s par scène sur le PC de Preda.
 
 ## 5. Méthode de travail
 
-1. Pour chaque bâtiment, proposer à Jonathan en quelques lignes ce que la scène montre : les étapes du cycle, les machines, les
+1. Pour chaque bâtiment, proposer à Preda en quelques lignes ce que la scène montre : les étapes du cycle, les machines, les
    objets qui entrent et sortent, et par où. Attendre sa validation.
 2. Coder la scène dans `outils/scene-<batiment>.src.js`, puis l'insérer dans la page par un script `outils/retouche-vNN.js`. Garder
    une copie de chaque version (`outils/vNN/index.html`).

@@ -167,7 +167,7 @@
 
   const atelier = $derived(p && ouvert?.atelier ? (p.capitale.batiments.find((b) => b.id === ouvert.id) ?? null) : null);
 
-  // D1193 (Jonathan, 18/12 : « les composants de la Capitale doivent être présentés comme ceux des Superviseurs ») : son
+  // D1193 (Preda, 18/12 : « les composants de la Capitale doivent être présentés comme ceux des Superviseurs ») : son
   // infrastructure (Chantier, Enceinte, Caserne, Dépôt, Commandement), puis sa production, en lignes ; chacun ouvre sa page.
   const tb = textes.jeu.batiments_etat;
   const imageDe = (id: string) => COMPOSANTS.find((c) => c.id === id)?.image;

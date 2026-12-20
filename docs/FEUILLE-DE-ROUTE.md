@@ -63,14 +63,14 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 - [x] Cartes v3 : passe qualité n° 3, mucus organique, 68 départs par Métropole (D203 à D205)
 - [x] Cartes v3 : passe qualité n° 4 et veines du mucus, rendu de Teide figé (D206, D207)
 - [x] Cartes v3 : tuiles de Teide et planche « Carte de Teide v3 » prêtes dans l'atelier (D209)
-- [x] Cartes v3 : planche « Carte de Teide v3 » publiée dans l'atelier (D210) — à vérifier à l'écran par Jonathan
+- [x] Cartes v3 : planche « Carte de Teide v3 » publiée dans l'atelier (D210) — à vérifier à l'écran par Preda
 - [ ] Cartes v3 : passe qualité n° 5 (dunes, basalte) — essai montré, tuiles à recalculer et republier après le go (D211)
 - [ ] Cartes v3 : Vue Planète PC et mobile sur Teide v3 (4 800 × 3 000 u)
 - [~] Cartes v3 : Aliare et Celean (un biome très marqué chacune)
 - [x] Cartes v3 : tuiles K42 avec marée — les trois planètes publiées le 04/12 (D220)
 - [x] Cartes v3 : paquet de données pour le jeu (cartes-jeu/, Teide, Aliare, Celean) remis au Code pour J3 (D221)
 - [x] Lignes planétaires (D222) : réseaux équilibrés sans croisement validés pour Teide, Aliare, Celean (cartes-jeu/<planète>/lignes.json, 04/12)
-- [~] Lignes planétaires des six autres planètes : tracées le 04/12, à valider par Jonathan, puis à mettre dans cartes-jeu ; fiche Gameplay (coûts, taxes, part d'Alliance) à faire
+- [~] Lignes planétaires des six autres planètes : tracées le 04/12, à valider par Preda, puis à mettre dans cartes-jeu ; fiche Gameplay (coûts, taxes, part d'Alliance) à faire
 - [x] Cartes v3 : outil commun à toutes les planètes, Teide figée telle que publiée (D212, D213)
 - [x] Cartes v3, six autres planètes : couleurs comparées, un Essaim par race, une structure par planète (D260 à D271)
 - [x] Cartes v3 : Jademe (planète verte, prairies et oasis) et Naesepe (soufre et acide), aperçus complets
@@ -142,10 +142,10 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 ## Gameplay (conversation « Gameplay », depuis le 03/12/2026)
 - [x] Cahier des charges des bâtiments → fiches chiffrées (BIBLE §5.4, §8.7) et décisions D300 à D314
 - [x] Banc d'essai jouable de la Centrale (maquettes/banc-centrale/BancCentrale.html)
-- [x] Banc publié sur le canevas « Bancs d'essai Gameplay » (03/12, go de Jonathan) — mobile à vérifier par Jonathan
+- [x] Banc publié sur le canevas « Bancs d'essai Gameplay » (03/12, go de Preda) — mobile à vérifier par Preda
 - [x] Centrale v2 tranchée (lignes pompe → chaudière → turbine, niveau 0 offert, priorités, AUTO) — D316 à D320
 - [x] Page « La Centrale en jeu » PC + mobile (maquettes/centrale-en-jeu/)
-- [x] « La Centrale en jeu » publiée sur le canevas des bancs (03/12, 9 h 47, go de Jonathan) — à vérifier à l'écran par Jonathan
+- [x] « La Centrale en jeu » publiée sur le canevas des bancs (03/12, 9 h 47, go de Preda) — à vérifier à l'écran par Preda
 - [x] Centrale v2.1 : charbon au départ, outils (Régulateur = AUTO), réglage à valider + verrou 5 min — publiée le 03/12 à 10 h 15
 - [ ] Bancs d'essai suivants : chaîne Foreuse → Raffinerie → Fonderie → Façonneuse ; Entrepôt au poids ; recharges d'amélioration
 - [ ] Échelle des TX (revenus du minerai vs coûts) pour recaler prix et coûts d'amélioration
@@ -155,15 +155,15 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 - [x] Choix technique confirmé : Rust + Svelte + PostgreSQL, construit sur GitHub Actions (D324, 03/12/2026) ; départ : docs/BRIEF-CODE.md
 - [x] Plan technique vérifié avant de coder (D501, ajustements dans PLAN-RUST §13) — 03/12
 - [x] Dépôt GitHub `Leonessa2/Fondation` (structure du PLAN-RUST §1, premier envoi le 03/12)
-- [x] Dépôt et image : **publics**, choix de Jonathan le 03/12 (D515) — rien de sensible dans le dépôt, jamais
+- [x] Dépôt et image : **publics**, choix de Preda le 03/12 (D515) — rien de sensible dans le dépôt, jamais
 - [x] Serveur (Rust) + base PostgreSQL + interface (Svelte) qui se parlent — vérifié en local dans l'image Docker (03/12)
 - [x] Moteur de règles partagé serveur / navigateur (WebAssembly) : chaîne prouvée de bout en bout (03/12)
 - [~] Comptes joueurs : inscription, mail de confirmation, connexion, mot de passe oublié — codés et testés (31 tests) ; envoi réel des mails à vérifier en ligne
 - [x] Tests et image Docker sur GitHub Actions (`ci.yml`) — construction verte le 03/12 (8 min 18 s), image `ghcr.io/leonessa2/fondation:test` publiée
 - [~] Mise en ligne automatique (GitHub Actions → Coolify) sur un sous-domaine de test — demandée au projet « Serveur & domaines » (MESSAGE LaPoste du 03/12, 16 h 45)
 - [ ] **J1 fini quand** : l'adresse de test affiche l'accueil et on peut s'inscrire, recevoir le mail, confirmer, se connecter, se déconnecter
-- [~] J2 — la base (bâtiments au niv 0, Centrale, production, Entrepôt, Métropole) — **codée et jouée en local le 03/12** (D517 à D521) : 14 bâtiments, Centrale complète (lignes, outils, combustible, réglage, usure, réparation), Foreuse → Raffinerie → Fonderie → Façonneuse, Recycleur, Entrepôt au poids, Métropole (achats et ventes immédiats), classement, « Premiers pas », PC et téléphone. **Écrans refaits sur la maquette le 03/12 au soir (D522, D523)**, à voir par Jonathan. Reste : la voir en ligne (adresse de test) ; chiffres provisoires à régler par le Gameplay (Q-K7)
-- [~] J2 bis — début de partie scénarisé — **04/12 : visiophone, fin du GPU (D527), puis prise en main refaite en 10 étapes — Hexatag, Centrale, Entrepôt, vente à Sellr par cargo (taxe, course, décompte), Canal Radio, Foreuse, robots d'entretien — codée et jouée en local (D529), puis deuxième version en 18 étapes avec Quais, pilote de Sellr, Repair, équipe de maintenance, retaper, charge et Spatioport (D530), puis troisième révision de mise en scène en 21 étapes — répliques qui suivent les gestes, apparitions au bon message, tout dans le visiophone, dégâts généraux de la base (D531), et finitions — textes pour téléphone, chiffres expliqués, deuxième vente accompagnée, confirmation pour passer (D532), puis quatrième série de retouches — cadres, glitch, fiche des robots dans le visiophone, stockage de la Foreuse à vider (D533)** ; reste : suite du scénario après l'étape 47 (déchets faits, D552) ; achats par cargo (D553) et vitesse du temps (D556) faits le 05/12 — (retour de Jonathan du 03/12, D524, docs/SCENARIO-DEBUT.md) : départ à 3 bâtiments, plus de GPU, minimap / visiophone avec l'IA, ventes livrées par cargo et Quais, Repair, « retaper » au lieu d'« améliorer », boutons des vues en haut
+- [~] J2 — la base (bâtiments au niv 0, Centrale, production, Entrepôt, Métropole) — **codée et jouée en local le 03/12** (D517 à D521) : 14 bâtiments, Centrale complète (lignes, outils, combustible, réglage, usure, réparation), Foreuse → Raffinerie → Fonderie → Façonneuse, Recycleur, Entrepôt au poids, Métropole (achats et ventes immédiats), classement, « Premiers pas », PC et téléphone. **Écrans refaits sur la maquette le 03/12 au soir (D522, D523)**, à voir par Preda. Reste : la voir en ligne (adresse de test) ; chiffres provisoires à régler par le Gameplay (Q-K7)
+- [~] J2 bis — début de partie scénarisé — **04/12 : visiophone, fin du GPU (D527), puis prise en main refaite en 10 étapes — Hexatag, Centrale, Entrepôt, vente à Sellr par cargo (taxe, course, décompte), Canal Radio, Foreuse, robots d'entretien — codée et jouée en local (D529), puis deuxième version en 18 étapes avec Quais, pilote de Sellr, Repair, équipe de maintenance, retaper, charge et Spatioport (D530), puis troisième révision de mise en scène en 21 étapes — répliques qui suivent les gestes, apparitions au bon message, tout dans le visiophone, dégâts généraux de la base (D531), et finitions — textes pour téléphone, chiffres expliqués, deuxième vente accompagnée, confirmation pour passer (D532), puis quatrième série de retouches — cadres, glitch, fiche des robots dans le visiophone, stockage de la Foreuse à vider (D533)** ; reste : suite du scénario après l'étape 47 (déchets faits, D552) ; achats par cargo (D553) et vitesse du temps (D556) faits le 05/12 — (retour de Preda du 03/12, D524, docs/SCENARIO-DEBUT.md) : départ à 3 bâtiments, plus de GPU, minimap / visiophone avec l'IA, ventes livrées par cargo et Quais, Repair, « retaper » au lieu d'« améliorer », boutons des vues en haut
 - [~] J3 — carte de Teide v3, Buggy, déplacements, Essaim — **en partie** : carte et missions (D541), flottes, Buggy, trajets et horde (D544 à D547), gisements à prospecter (D555, provisoire) ; reste : combats, marées, autres planètes
 - [ ] J4 — ouverture aux amis (adresse définitive, sauvegardes, classement, page d'état)
 - [ ] Sauvegarde automatique de la base

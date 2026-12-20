@@ -10,7 +10,7 @@ Les camps ne se parlent pas : on lit le rapport de l'un, on décide pour lui, pu
 ## 1. La routine
 
 1. Prendre la clé : la variable d'environnement `RAPPORTS_CLE`, jamais écrite dans un fichier du dépôt. En production, elle est dans Coolify.
-   - Site de test (`https://fondation-test.digitalcollectible.net`) : la clé est dans Coolify (application `fondation-test`, posée le 18/12 avec l'accord de Jonathan) ; sa copie est hors du dépôt, dans `%USERPROFILE%\.fondation\rapports_cle_test.txt`. En PowerShell : `$env:RAPPORTS_CLE = Get-Content "$env:USERPROFILE\.fondation\rapports_cle_test.txt"`, puis `node outils/rapports.mjs https://fondation-test.digitalcollectible.net`.
+   - Site de test (`https://fondation-test.digitalcollectible.net`) : la clé est dans Coolify (application `fondation-test`, posée le 18/12 avec l'accord de Preda) ; sa copie est hors du dépôt, dans `%USERPROFILE%\.fondation\rapports_cle_test.txt`. En PowerShell : `$env:RAPPORTS_CLE = Get-Content "$env:USERPROFILE\.fondation\rapports_cle_test.txt"`, puis `node outils/rapports.mjs https://fondation-test.digitalcollectible.net`.
    - Production : pas encore d'application dans Coolify ; il faudra une autre clé.
 2. **Lire la vue d'ensemble** (une ligne par planète ouverte, pour chaque camp) :
    - `GET /api/rapports?camp=gouvernement&format=texte`
@@ -67,7 +67,7 @@ Le Gouvernement les applique et ne les change jamais : **les colons gardent le d
   - la langue suit la charte prédacienne (« Gloire à l'Impératrice », Preda) ;
   - aucun nom d'interface n'est renommé.
 - **Rien d'hors des bornes, rien d'hors du jeu.** Ni triche, ni information d'un camp donnée à l'autre, ni message à un colon en particulier.
-- **Noter ce qui surprend** : un déséquilibre, une règle qui joue mal. Ce n'est pas aux ordres de corriger les règles. On le dit à Jonathan dans une question `Q-K` du Code.
+- **Noter ce qui surprend** : un déséquilibre, une règle qui joue mal. Ce n'est pas aux ordres de corriger les règles. On le dit à Preda dans une question `Q-K` du Code.
 
 ## 4. Lire une planète en une minute
 

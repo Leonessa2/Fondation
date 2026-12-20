@@ -1,9 +1,9 @@
 # BRIEF — images finales des cartes, tout au K421 (D1026)
 
-> Pour la conversation Code. Proposition de la conversation des cartes (11/12/2026), **à valider avec Jonathan** avant de coder.
+> Pour la conversation Code. Proposition de la conversation des cartes (11/12/2026), **à valider avec Preda** avant de coder.
 > Images produites par `maquettes/outils/carte/d327/rendu/` (`LISEZMOI.md`, `lancer_k421.sh`). Teide d'abord (en cours de rendu le 11/12), les 11 autres planètes après son accord.
 
-## Ce que Jonathan demande
+## Ce que Preda demande
 « Une définition en K421 pour tout, que ce soit la map, le mucus, la forêt, l'eau. » Le jeu doit pouvoir afficher chaque couche à 4 px par unité au zoom le plus proche.
 
 ## Les images (une planète)

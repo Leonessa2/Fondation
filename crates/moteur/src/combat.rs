@@ -694,7 +694,7 @@ pub(crate) fn profil_tourelle(
     if let (Some(t), true) = (crate::armes::lire(&d.flottes.tourelles, objet), part > 0.0) {
         let mut arme = crate::armes::arme(&d.flottes.tourelles, &t);
         arme.puissance *= r.puissance_par_point * part;
-        // D941 (Jonathan, Q-K120 : « la génération doit compter plus au combat ») : un tir tue déjà une unité de
+        // D941 (Preda, Q-K120 : « la génération doit compter plus au combat ») : un tir tue déjà une unité de
         // l'Essaim ; une génération plus haute tire plus souvent.
         for _ in 1..crate::armes::tirs(&d.flottes.tourelles, &t) {
             armes.push(arme.clone());
@@ -744,7 +744,7 @@ pub(crate) fn profil_tourelle_louee(d: &Donnees, objet: &str) -> Profil {
 }
 
 /// Le profil d'un garde d'Open Security (D647, D841).
-/// D1114 (Jonathan, 15/12 : « les Prédaciens sont des unités terranes qui fonctionnent sur le même principe qu'un châssis
+/// D1114 (Preda, 15/12 : « les Prédaciens sont des unités terranes qui fonctionnent sur le même principe qu'un châssis
 /// de véhicule ») : une escouade de Prédaciens d'une garnison (la Caserne d'un bastion) : le châssis à pied et son Poste
 /// de combat, comme une escouade qu'un joueur aurait montée.
 /// D1121 : une escouade de la Caserne d'un bastion qui a survécu à tant de combats (son Expérience).
@@ -779,7 +779,7 @@ pub(crate) fn profil_garde(d: &Donnees) -> Profil {
     }
 }
 
-/// D1112 (Jonathan, 15/12 : « ses hordes, quand elles se constituent et n'attaquent pas, sont automatiquement en
+/// D1112 (Preda, 15/12 : « ses hordes, quand elles se constituent et n'attaquent pas, sont automatiquement en
 /// couverture sur la couvée ») : les hordes de la couvée restées chez elle, son nombre de hordes moins celles en marche.
 pub fn hordes_presentes(
     d: &Donnees,
@@ -1122,7 +1122,7 @@ fn sante_soutiens(aides: &[Vec<(usize, usize)>], fin: &[f64]) -> Vec<Vec<(usize,
 /// la horde encore debout.
 pub(crate) type IssueStructure = (f64, usize, Vec<Vec<(usize, f64)>>, usize);
 
-/// D1113 (Jonathan, 15/12 : « enlève tous les calculs fixes du jeu, les combats doivent se faire avec des flottes ») :
+/// D1113 (Preda, 15/12 : « enlève tous les calculs fixes du jeu, les combats doivent se faire avec des flottes ») :
 /// une horde de l'Essaim (`unites`) attaque une structure (un bastion, un Superviseur) : un vrai combat contre la
 /// structure à son niveau, ses tourelles (si `armee` : un bastion à sec ne tire plus) et ses `gardes` (les Prédaciens
 /// de la Caserne d'un bastion). Renvoie les points d'état qu'elle perd, `plafond` au plus.
@@ -1284,7 +1284,7 @@ pub(crate) fn infection_depuis(
     )
 }
 
-/// D1186 (Jonathan, 18/12, Q-K279 : « oui un vrai combat … juste des camps de bandits à nettoyer proportionnellement au
+/// D1186 (Preda, 18/12, Q-K279 : « oui un vrai combat … juste des camps de bandits à nettoyer proportionnellement au
 /// niveau de capacité que peut remporter une colonie ») : une flotte attaque un camp de bandits de ce niveau : ses
 /// pillards (`[[combat.bandits]]` de `flottes.toml`) et sa palissade. Vrai si elle abat la palissade ; la santé de
 /// chacun de ses véhicules à la fin.
@@ -2222,7 +2222,7 @@ mod tests {
         assert_eq!(tours(&sans), 0);
     }
 
-    /// D975 (Jonathan, Q3 : « le chasseur doit prendre facilement l'ascendant sur cargo, ravitailleur, réparateur…
+    /// D975 (Preda, Q3 : « le chasseur doit prendre facilement l'ascendant sur cargo, ravitailleur, réparateur…
     /// l'intercepteur doit être son contre ») : en duel, châssis nus avec leur Poste de combat (l'arme de bord seule),
     /// sur 20 tirages.
     #[test]
@@ -2503,7 +2503,7 @@ mod tests {
         d
     }
 
-    /// D1108 : le banc d'équilibrage (Jonathan, 15/12 : « les affrontements doivent être équilibrés entre véhicules de même
+    /// D1108 : le banc d'équilibrage (Preda, 15/12 : « les affrontements doivent être équilibrés entre véhicules de même
     /// type, air contre air ou sol contre sol » ; « oui, fais le second banc », contre les bâtiments).
     /// `cargo test -p moteur --lib banc_des_classes -- --ignored --nocapture`, avec CLASSES_ESSAI pour essayer.
     #[test]
@@ -2747,7 +2747,7 @@ mod tests {
         // Des Cuirassés font plus.
         let cuirasses = infrastructure(d, &flotte("cuirasse", 8), &sup, (1, 3)).0;
         assert!(cuirasses > degats);
-        // D1125 (Jonathan, Q-K96 : pas de valeur fixe ; Q-K202 : il faut plusieurs flottes) : pas de plafond, mais même
+        // D1125 (Preda, Q-K96 : pas de valeur fixe ; Q-K202 : il faut plusieurs flottes) : pas de plafond, mais même
         // une flotte forte n'ôte qu'une petite part d'un Superviseur.
         assert!(cuirasses < 20.0, "{cuirasses}");
         assert_eq!(

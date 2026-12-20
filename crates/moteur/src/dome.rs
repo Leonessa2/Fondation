@@ -1,4 +1,4 @@
-//! Le bouclier dôme du Périmètre (D627, D974). Jonathan, 14/12 : « les stats du dôme dépendent des générateurs de
+//! Le bouclier dôme du Périmètre (D627, D974). Preda, 14/12 : « les stats du dôme dépendent des générateurs de
 //! bouclier qu'on met dans sa ligne » : chaque générateur posé donne des PV au bouclier, une vitesse de recharge et une
 //! consommation. Allumé, le bouclier prend les dégâts d'une vague ou d'un raid avant la base, tant qu'il a des PV ; il
 //! se recharge tant qu'il est allumé. Ses PV se comptent en points de dégâts de la base (1 PV = 1 % de dégâts évité).
@@ -83,7 +83,7 @@ pub fn rayon_radar(d: &Donnees, etat: &EtatBase) -> f64 {
     radar(d, etat).map_or(0.0, |r| r.rayon_u)
 }
 
-/// D1300 (Jonathan, 18/12 : « il faut une portée de vue, les vaisseaux ennemis qui traversent le cercle ont une chance
+/// D1300 (Preda, 18/12 : « il faut une portée de vue, les vaisseaux ennemis qui traversent le cercle ont une chance
 /// d'être vus et donc détectés ») : le rayon (u) où la colonie voit passer les pillards, et la chance (%) qu'elle voie
 /// celui qui y passe : un radar du Périmètre qui marche et porte plus loin voit tout, sûrement ; sinon, sa vue.
 pub fn vue(d: &Donnees, etat: &EtatBase) -> (f64, f64) {

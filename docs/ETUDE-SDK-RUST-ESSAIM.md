@@ -1,6 +1,6 @@
 # Étude : le SDK Rust d'Anthropic pour diriger l'Essaim
 
-17/12/2026 — étude seulement : rien n'est codé, aucune décision n'est prise. Les choix sont à valider par Jonathan.
+17/12/2026 — étude seulement : rien n'est codé, aucune décision n'est prise. Les choix sont à valider par Preda.
 
 ## 1. En bref
 
@@ -142,7 +142,7 @@ La sortie coûte le plus cher. Le prix change peu avec le nombre de joueurs : il
 - **Données envoyées** : uniquement l'état du jeu, sans adresse ni compte de joueur.
 - **Panneau /admin (D830)** : un bouton « Tour de l'Esprit maintenant », le dernier ordre et son « intention » affichés, et un interrupteur pour revenir aux règles seules.
 
-## 7. Étapes proposées (si Jonathan valide)
+## 7. Étapes proposées (si Preda valide)
 
 1. **Module de situation dans le moteur** (`moteur::esprit`) : le résumé chiffré, la liste des options légales et la validation des ordres. C'est du code pur et testable, sans réseau.
 2. **Lecture des ordres par `moteur::hordes`**, avec les ordres par défaut identiques aux règles actuelles. Les tests existants doivent passer sans changement.
@@ -151,9 +151,9 @@ La sortie coûte le plus cher. Le prix change peu avec le nombre de joueurs : il
 5. **Essai sur l'adresse d'essai** avec une planète, mesure du coût réel, puis réglage des bornes et des tempéraments.
 6. **Simulateur** : ordres par défaut, ou rejeu d'ordres enregistrés.
 
-## 7 bis. Ajout du 17/12 (Jonathan) : un Esprit zerg et un Gouvernement terran par planète
+## 7 bis. Ajout du 17/12 (Preda) : un Esprit zerg et un Gouvernement terran par planète
 
-Demande de Jonathan : « un Esprit Zerg par planète, et un Gouvernement Terran par planète ».
+Demande de Preda : « un Esprit Zerg par planète, et un Gouvernement Terran par planète ».
 
 Le principe est le même pour les deux camps :
 
@@ -265,7 +265,7 @@ Chacun ne connaît de l'autre que ce que son rapport montre. Les ordres des deux
 
 > **Suite (17/12)** : les économies des deux camps, rendues traçables de A à Z, le jeu sans Claude et le Parlement sont étudiés dans [ETUDE-ECONOMIES-CAMPS.md](ETUDE-ECONOMIES-CAMPS.md).
 
-## 8. Questions pour Jonathan
+## 8. Questions pour Preda
 
 1. Est-ce qu'on veut un Essaim qui a des **intentions** (feintes, concentration, adaptation), ou est-ce que les règles fixes suffisent ?
 2. Quel **modèle** et donc quel budget mensuel (§ 5) ? Et quelle fréquence de tour : 1 h, 3 h ?

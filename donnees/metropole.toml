@@ -93,7 +93,7 @@ achat_chez_soi_tx = 2.5
 # Paris en hiver). PROVISOIRE (Q-K99, Q-K101) : l'heure, le nombre, les quantités.
 [commandes]
 publication_h = 11
-# D750 (Jonathan) : une commande par jour, de plusieurs minerais, livrée en entier. Le jour réel, comme la maquette V5
+# D750 (Preda) : une commande par jour, de plusieurs minerais, livrée en entier. Le jour réel, comme la maquette V5
 # (PROVISOIRE, Q-D750 : jour réel ou jour du jeu). La quantité est celle de 24 h de production.
 periode_s = 86400
 par_capitale = 3
@@ -112,16 +112,16 @@ facteur_rare = 3.0
 # (cartes-jeu/<planète>/lieux.json, numéro 1, 2, 3). Teide en premier, avec ses villes ci-dessus.
 # Noms d'Aliare : D29 ; les autres sont provisoires. Les enseignes sont les mêmes partout ; le Sellr de
 # chaque Métropole rachète le minerai (D283).
-# D1141 (Jonathan, 16/12, Q-K128 : « il faut que les 3 planètes soient pleines (en joueurs) pour qu'on bascule sur un
+# D1141 (Preda, 16/12, Q-K128 : « il faut que les 3 planètes soient pleines (en joueurs) pour qu'on bascule sur un
 # nouveau système ») : une planète accueille au plus colons_max colons ; les systèmes s'ouvrent dans cet ordre, le suivant
 # quand les trois planètes du précédent sont pleines. PROVISOIRE (Q-K222) : 150 colons ; les trois systèmes suivants
 # groupent les neuf planètes dans l'ordre des cartes officielles (D1013).
 [peuplement]
 colons_max = 150
-# D1180 (Jonathan, 18/12, Q-K274) : 7 jours sans rien faire, la colonie est abandonnée : elle ne se répare plus seule et
+# D1180 (Preda, 18/12, Q-K274) : 7 jours sans rien faire, la colonie est abandonnée : elle ne se répare plus seule et
 # les colons de sa planète peuvent l'attaquer ; à 0 %, détruite, pillée et retirée de la planète, jusqu'au retour du colon.
 abandon_s = 604800
-# D1188 (Jonathan, 18/12, Q-K280 : « ceux qui la détruisent peuvent piller des débris de métal, cuivre, etc. ») : en la
+# D1188 (Preda, 18/12, Q-K280 : « ceux qui la détruisent peuvent piller des débris de métal, cuivre, etc. ») : en la
 # détruisant, la flotte pille en plus ces débris (kg), par niveau de la base, dans la place qui reste en soute.
 # PROVISOIRE (Q-K285) : les quantités.
 debris_par_niveau = { debris_fer = 10.0, debris_cuivre = 4.0 }
@@ -189,7 +189,7 @@ seuil_pct = 25
 
 [repair]
 tx_par_point = 1.12
-# D859 (Jonathan, 09/12) : plus la base est grosse, plus la réparation coûte et dure. Le niveau de la base est
+# D859 (Preda, 09/12) : plus la base est grosse, plus la réparation coûte et dure. Le niveau de la base est
 # la somme des niveaux de ses bâtiments ; au-delà de niveaux_offerts, chaque niveau ajoute hausse_pct_par_niveau
 # au prix du point et à la durée des travaux (s_par_point secondes par point, après le trajet du cargo).
 # PROVISOIRE (Q-K111) : 100 points = 1 h pour une petite base, 2 h et 2,24 TX le point au niveau 110.
@@ -201,7 +201,7 @@ degats_passe_pct = 25.0
 
 # Sellr rachète le minerai et les lingots des joueurs.
 
-# D986 (Jonathan, 14/12, N8 ; D963 : une durée, pas une fin au changement de saison) : les locations. Sellr loue des
+# D986 (Preda, 14/12, N8 ; D963 : une durée, pas une fin au changement de saison) : les locations. Sellr loue des
 # ROBX, posés tout de suite sur la Foreuse et rendus à la fin (ils quittent la Foreuse au milieu de leur travail) ;
 # Open Security loue des tourelles armées, qui tiennent le Périmètre avec les siennes sans y prendre de place
 # (tourelles_max à la fois) ; Agency loue une équipe d'ouvriers à la mission : sur un bâtiment qui attend après une
@@ -500,13 +500,13 @@ vente = 200.0
 
 # Agency : équipements de Centrale de première génération, et les trois outils (en attendant l'Atelier).
 # D741 : Gen I seulement en Métropole ; les Workers fabriquent les suivantes. D750 (D857) : Agency ne reprend
-# rien ; l'occasion se cède au Centre de recyclage. D935 (Jonathan, 11/12, Q-K121 : « Agency les reprend ») : sauf les
-# pompes Gen I, que les conteneurs donnent en nombre. D1128 (Jonathan, 16/12, Q-K146 : « Agency ne reprend aucun
+# rien ; l'occasion se cède au Centre de recyclage. D935 (Preda, 11/12, Q-K121 : « Agency les reprend ») : sauf les
+# pompes Gen I, que les conteneurs donnent en nombre. D1128 (Preda, 16/12, Q-K146 : « Agency ne reprend aucun
 # équipement de colonie, c'est une autre entreprise ») : plus de reprise du tout.
-# D1145 (Jonathan, 16/12 : Agency ne fait pas commerce des équipements de colonie, « c'est une autre entreprise » ;
+# D1145 (Preda, 16/12 : Agency ne fait pas commerce des équipements de colonie, « c'est une autre entreprise » ;
 # « mets ça dans une entreprise fourre-tout qu'on réorganisera plus tard ») : les équipements de la Centrale, les outils et
 # les modules passent d'Agency au Bazar. Agency ne garde que les bâtiments en kit et ses ouvriers à la mission.
-# D1176 (Jonathan, 17/12, Q-K225) : le Bazar ne sert qu'au développement (mettre en vente des objets en attendant
+# D1176 (Preda, 17/12, Q-K225) : le Bazar ne sert qu'au développement (mettre en vente des objets en attendant
 # leurs compagnies) ; il ne restera pas dans la version finale.
 [[article]]
 objet = "pompe_1"
@@ -764,7 +764,7 @@ objet = "kit_fonderie"
 compagnie = "agency"
 achat = 4000.0
 
-# D984 (Jonathan : « Agency permet d'installer de nouveaux bâtiments en les achetant ; supprimer l'Office des bâtiments ») :
+# D984 (Preda : « Agency permet d'installer de nouveaux bâtiments en les achetant ; supprimer l'Office des bâtiments ») :
 # tous les kits passent de la Capitale à Agency.
 # D979 : l'Atelier des véhicules, pour tous. PROVISOIRE (Q-K179) : prix.
 [[article]]

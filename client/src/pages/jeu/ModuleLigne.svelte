@@ -1,5 +1,5 @@
 <script lang="ts">
-  // D943 (Jonathan, Q-K145 : « il doit être posé dans une ligne de l'Excavation, il utilise 2 CPU, il vide quand le stockage
+  // D943 (Preda, Q-K145 : « il doit être posé dans une ligne de l'Excavation, il utilise 2 CPU, il vide quand le stockage
   // de l'Excavation atteint 85 % » ; Q-K139 : « le module de ravitaillement est par ligne, on peut lui donner un seuil ou
   // une quantité définie, il utilise 2 CPU ») : la fiche du module d'une ligne, dans le visiophone. Poser depuis l'Entrepôt,
   // régler (ravitaillement), ranger dans l'Entrepôt (D575 : rien ne se retire depuis sa case).

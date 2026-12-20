@@ -298,7 +298,7 @@ pub async fn envoyer(
     if deja >= r.envois_max as i64 {
         return Err(regle(Refus::TropDAnnonces));
     }
-    // D950 : Jonathan revoit D947 (« ce n'est pas le rôle des Traders, de la bourse ») : le front ne passe plus par
+    // D950 : Preda revoit D947 (« ce n'est pas le rôle des Traders, de la bourse ») : le front ne passe plus par
     // la bourse. Seul le Logistic ravitaille encore un bastion avec son propre train (D946).
     if demande.bastion.is_some() && !demande.moi_meme {
         return Err(regle(Refus::DemandeInvalide));

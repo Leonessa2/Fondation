@@ -5,7 +5,7 @@
  */
 export type Moi = { pseudo: string, email: string, 
 /**
- * Le compte de Jonathan (`COMPTES_ADMIN`, hors production) : il voit les outils de suivi réservés (camp de marché
+ * Le compte de Preda (`COMPTES_ADMIN`, hors production) : il voit les outils de suivi réservés (camp de marché
  * noir, couvées).
  */
 admin: boolean, };

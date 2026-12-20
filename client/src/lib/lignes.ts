@@ -23,7 +23,7 @@ export function rangeesLignes(catalogue: Donnees, vue: VueBase, batiment: IdBati
     const r = catalogue.production.foreuse;
     const niveau = vue.etat.batiments.foreuse?.niveau ?? 0;
     const parLigne = niveau === 0 ? r.places_niveau_0 : r.robots_par_case;
-    const kgRobot = (g: number) => (g === 0 ? r.entretien.kg_h : (r.robx[g - 1]?.kg_h ?? 0));
+    const kgRobot = (g: number) => r.robx[g - 1]?.kg_h ?? 0;
     const actifs = vue.bilan.robots_actifs;
     const nominal = vue.etat.foreuse.robots.slice(0, actifs).reduce((s, g) => s + kgRobot(g), 0);
     const libre = vue.etat.tutoriel >= TUTO.LIBRE;

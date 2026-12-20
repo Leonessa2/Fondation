@@ -1,7 +1,7 @@
 <script lang="ts">
   // D1148 : la Fonderie de la maquette de l'atelier (v48, la maquette fait foi). Fonctionnement : les postes de coulée (un
   // par ligne de la Façonneuse), le four et le stockage de l'Entrepôt ; un onglet par poste : la ligne nourrie, le métal, le
-  // moule (Jonathan, 17/12 : « chaque ligne doit pouvoir choisir son moule de sortie ») et « Couler » ; l'onglet Moules :
+  // moule (Preda, 17/12 : « chaque ligne doit pouvoir choisir son moule de sortie ») et « Couler » ; l'onglet Moules :
   // chaque moule, s'il est au colon, les pièces qu'il sert sans perte et d'où il vient. Le minerai est pris à l'Entrepôt,
   // les coulées et les déchets y vont.
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';

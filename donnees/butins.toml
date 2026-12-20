@@ -1,4 +1,4 @@
-# D1187 (Jonathan, 18/12, Q-K279 : « une table des loots pour la cartographie, les camps, épaves etc. doit exister et être
+# D1187 (Preda, 18/12, Q-K279 : « une table des loots pour la cartographie, les camps, épaves etc. doit exister et être
 # en lien avec le niveau du joueur pour ne pas l'arrêter dans son développement ») : ce que chaque source de butin donne
 # EN PLUS de son contenu de base (qui suit déjà le niveau du Commandement : quantité et générations, D631, D977).
 # - sources : les points de Savanah (epave, conteneur, cristaux, tresor) et les événements à ramasser (crash, attaque,
@@ -153,7 +153,7 @@ chance = 10.0
 niveau_min = 30
 
 # --- Les moules dans les camps de pillards (Q-K271), à tous les niveaux ---
-# D1311 (Jonathan, 19/12 : « le module doit être trouvé sur un camp, ou acheté au marché noir, le joueur n'en dispose pas
+# D1311 (Preda, 19/12 : « le module doit être trouvé sur un camp, ou acheté au marché noir, le joueur n'en dispose pas
 # au début de son aventure ») : le module de ravitaillement de la Centrale, dans les camps de bandits, à tous les niveaux.
 # PROVISOIRE (chance).
 [[ligne]]

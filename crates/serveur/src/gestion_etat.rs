@@ -1,4 +1,4 @@
-//! D1198 (Jonathan, 18/12 : « en tant que compte admin je dois pouvoir gérer les items dans les Superviseurs, bastions,
+//! D1198 (Preda, 18/12 : « en tant que compte admin je dois pouvoir gérer les items dans les Superviseurs, bastions,
 //! Métropoles, Capitale, couvées, infrastructures… comme si un joueur était en charge de ces bâtiments, avec un
 //! fonctionnement automatique si personne ne s'en charge ; et l'Esprit terran et zerg se serviront de ce système ») :
 //! les gestes d'un compte admin sur les structures d'État : les bastions (D1198), puis les structures à Chantier

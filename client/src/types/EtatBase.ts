@@ -70,7 +70,7 @@ plan_fusion: string | null, fonderie: EtatRecette, faconneuse: EtatRecette,
  */
 lignes_faconneuse?: Array<LigneSauvee | null>, 
 /**
- * D1183 (Jonathan, 18/12, Q-K211, Q-K276) : les lignes sauvegardées qui tournent en même temps que la principale
+ * D1183 (Preda, 18/12, Q-K211, Q-K276) : les lignes sauvegardées qui tournent en même temps que la principale
  * (`faconneuse`), chacune avec sa commande (`faconneuse::cle_commande_ligne`).
  */
 faconneuse_paralleles?: Array<EtatRecette>, 

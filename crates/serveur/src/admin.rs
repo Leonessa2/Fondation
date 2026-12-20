@@ -1,4 +1,4 @@
-//! Le panneau admin des serveurs d'essai (D830, Jonathan, 08/12 : « un panneau admin pour déclencher les events
+//! Le panneau admin des serveurs d'essai (D830, Preda, 08/12 : « un panneau admin pour déclencher les events
 //! et autres, afin qu'on puisse les tester à notre guise »). Réservé aux comptes qui règlent le temps (D556),
 //! jamais en production : ailleurs, ces adresses répondent « introuvable ».
 //!

@@ -1,4 +1,4 @@
-// D970 (Jonathan, 14/12 : « il faut marquer sur les fiches objet où ils peuvent s'utiliser ») : où un objet sert,
+// D970 (Preda, 14/12 : « il faut marquer sur les fiches objet où ils peuvent s'utiliser ») : où un objet sert,
 // lu dans les données du jeu (recettes, Bâtiments-Véhicule, Centrale…) plutôt qu'écrit à la main, pour rester juste
 // quand les données changent.
 import textes from '../textes/fr.json';

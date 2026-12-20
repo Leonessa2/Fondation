@@ -41,7 +41,7 @@
   const eteint = $derived(debut ? statutDebut(etape, id) : null);
   // Le seul « Retaper » de la prise en main : celui de la mine (TUTO.RETAPER).
   const retaperDebut = $derived(debut && etape === TUTO.RETAPER && id === 'foreuse');
-  // D1191 (Jonathan, 18/12 : « il manque les sous-pages à la Centrale lors du tuto ») : dès que l'IA fait découvrir la
+  // D1191 (Preda, 18/12 : « il manque les sous-pages à la Centrale lors du tuto ») : dès que l'IA fait découvrir la
   // Salle des machines, la Centrale a ses sous-pages du jeu libre (Machines, Pompes, Chaudières, Turbines, Puissance).
   const sousPages = $derived(!debut || (id === 'centrale' && etape >= TUTO.REGLER_CHARGE));
   const machine = $derived(vue.bilan.machines[id]);
@@ -145,7 +145,7 @@
       liste.push({ id: 'contenu', nom: o.contenu, probleme: portrait.statut !== 'ok' });
     } else {
       liste.push({ id: 'fonction', nom: o.fonction, probleme: frein !== null && !discret });
-      // D917 (Jonathan : « l'Excavation et les autres bâtiments s'organisent comme la Centrale : une sous-page
+      // D917 (Preda : « l'Excavation et les autres bâtiments s'organisent comme la Centrale : une sous-page
       // Fonctionnement qui résume tout, et des sous-pages pour leurs lignes »).
       // D1148 : la Fonderie de la maquette : un onglet par poste de coulée, puis les moules ; son minerai et ses coulées
       // sont à l'Entrepôt (Stockage seulement s'il reste quelque chose de chargé d'avant).
@@ -251,7 +251,7 @@
     }
   });
 
-  // D997 (Jonathan : « enlève les "Prochaine action conseillée", ça déconcentre ») : plus de bandeau de conseil ; reste
+  // D997 (Preda : « enlève les "Prochaine action conseillée", ça déconcentre ») : plus de bandeau de conseil ; reste
   // l'alerte d'un bâtiment pris par l'Essaim, seul endroit d'où on le reprend.
   const bandeau = $derived(conseil?.onglet === 'reprendre' ? conseil : null);
 
@@ -279,7 +279,7 @@
         <h2>{portrait.nom}</h2>
       </div>
       {#if roles[id]?.role}<p class="role">{roles[id].role}</p>{/if}
-      <!-- D881 : la citation de l'Ordre des Bénédictrices (D873) n'est plus affichée sous le rôle (Jonathan, 10/12) ;
+      <!-- D881 : la citation de l'Ordre des Bénédictrices (D873) n'est plus affichée sous le rôle (Preda, 10/12) ;
            les textes restent dans fr.json (batiments.*.ordre). -->
       <p class="sous">
         {remplir(t.sous_titre, { n: portrait.niveau, famille: nomFamille(portrait.famille) })}
@@ -349,7 +349,7 @@
 
     <section class="partie">
       <!-- L'état en une ligne (v4) ; la Salle des machines dit déjà tout de ses lignes. -->
-      <!-- D916, D917 (Jonathan : « pas besoin de renseigner combien consomme un bâtiment dans sa page ») : pas de ligne
+      <!-- D916, D917 (Preda : « pas besoin de renseigner combien consomme un bâtiment dans sa page ») : pas de ligne
            « Niveau 0 · consomme … MW » ; seulement s'il y a un souci. -->
       {#if !(id === 'centrale' && ['machines', 'pompe', 'chaudiere', 'turbine'].includes(onglet)) && !(portrait.banal && ton === 'vert' && verdict.titre === portrait.texte)}
         <div class="etat-ligne {ton}" role="status">

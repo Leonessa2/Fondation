@@ -1,4 +1,4 @@
-//! D1112 (Jonathan, 15/12 : « comme pour les véhicules, je dois voir sur les fiches couvée, Superviseur, Métropole,
+//! D1112 (Preda, 15/12 : « comme pour les véhicules, je dois voir sur les fiches couvée, Superviseur, Métropole,
 //! Capitale, mon avant-poste, etc. le niveau, la puissance, le blindage, le type de défense, le type d'attaque, l'état.
 //! Uniformise tout pour qu'on ait un système cohérent » ; « CAPITALE > MÉTROPOLE > BASTION / Couvée > Superviseur >
 //! Colonie > Marché Noir ») : le modèle commun des structures.
@@ -8,7 +8,7 @@
 //! `pv_reference` PV) et des **tourelles** (du système terran), qui font sa puissance. Ses points de défense et sa santé
 //! montent avec son **niveau** : la somme des niveaux de ses bâtiments (la colonie : ceux du colon ; la couvée : ses
 //! cinq bâtiments ; un bastion, un Superviseur, une Métropole, la Capitale : leurs bâtiments d'État). Chaque sorte a
-//! ses chiffres au niveau le plus bas et au plus haut, en ligne droite entre les deux, et la hiérarchie de Jonathan
+//! ses chiffres au niveau le plus bas et au plus haut, en ligne droite entre les deux, et la hiérarchie de Preda
 //! tient aux deux bouts. PROVISOIRE (Q-K202) : tous ces chiffres.
 
 use serde::{Deserialize, Serialize};
@@ -230,7 +230,7 @@ mod tests {
     use super::*;
     use crate::donnees::donnees;
 
-    /// D1112 : la hiérarchie de Jonathan tient au niveau le plus bas et au plus haut de chaque sorte : Capitale >
+    /// D1112 : la hiérarchie de Preda tient au niveau le plus bas et au plus haut de chaque sorte : Capitale >
     /// Métropole > Bastion = Couvée > Superviseur > Colonie > Marché noir, en défense et en santé ; tout est Fortifié.
     #[test]
     fn la_hierarchie_des_structures_tient() {
