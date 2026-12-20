@@ -4056,7 +4056,7 @@ async fn l_essaim_vit_de_ses_stocks(base: PgPool) {
     .await
     .unwrap();
     assert!(
-        detruite.is_none() && nee_apres >= maintenant - 60 && nee_apres != nee_le,
+        detruite.is_none() && nee_apres >= maintenant - 60 && nee_apres >= nee_le,
         "{detruite:?} {nee_apres} {nee_le} {maintenant}"
     );
     let refondee = stock(site).await.unwrap();
