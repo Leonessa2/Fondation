@@ -1191,24 +1191,23 @@ impl EtatBase {
             });
         };
         stocks(&mut self.entrepot, &mut rembourse);
-        let vaisseau =
-            |v: &mut Vaisseau, rembourse: &mut f64, rendus: &mut Vec<(String, f64)>| {
-                v.equipements.retain(|e| match prix(e) {
-                    Some(p) => {
-                        *rembourse += p as f64;
-                        false
-                    }
-                    None => true,
-                });
-                for (id, _) in RETIRES {
-                    if let Some(contenu) = v.contenus.remove(id) {
-                        rendus.extend(contenu);
-                    }
+        let vaisseau = |v: &mut Vaisseau, rembourse: &mut f64, rendus: &mut Vec<(String, f64)>| {
+            v.equipements.retain(|e| match prix(e) {
+                Some(p) => {
+                    *rembourse += p as f64;
+                    false
                 }
-                for contenu in v.contenus.values_mut() {
-                    stocks(contenu, rembourse);
+                None => true,
+            });
+            for (id, _) in RETIRES {
+                if let Some(contenu) = v.contenus.remove(id) {
+                    rendus.extend(contenu);
                 }
-            };
+            }
+            for contenu in v.contenus.values_mut() {
+                stocks(contenu, rembourse);
+            }
+        };
         for v in &mut self.hangar {
             vaisseau(v, &mut rembourse, &mut rendus);
         }
