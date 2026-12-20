@@ -26,6 +26,8 @@ pub fn avancer(etat: &mut EtatBase, maintenant: i64) {
 
 pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     etat.mettre_a_jour();
+    // D1338 : la Caserne a formé ses recrues.
+    crate::caserne::former(d, etat, etat.calcule_le, maintenant);
     // D952 : les flottes parties piller un train ont rencontré le train.
     crate::pillages::rentrer(d, etat, maintenant);
     // D959 : les flottes qui portent un colis l'ont déposé en gare (ou perdu).

@@ -867,6 +867,8 @@ pub enum Refus {
     HorsSaison,
     /// D994 : une recherche se réalise au Chantier : il faut l'avoir construit, et assez de robots ouvriers.
     ChantierRequis,
+    /// D1338 : un Marine demande dix recrues de la Caserne.
+    RecruesManquantes,
     /// D1332 : une recherche se choisit au Labo : il faut l'avoir construit (niveau 1 au moins).
     LaboRequis,
     /// D1101 : déjà tous ses tickets de PredaMillion cette semaine.
@@ -4160,7 +4162,19 @@ fn appliquer(
             if etat.commandes.len() >= etat.quais(d) {
                 return Err(Refus::QuaisOccupes);
             }
+            // D1338 : une unité terrane se forme avec les recrues de la Caserne.
+            let recrues = if crate::caserne::demande_recrues(d, objet) {
+                quantite * crate::caserne::par_unite(d)
+            } else {
+                0.0
+            };
+            if crate::caserne::recrues(etat) < recrues - EPSILON {
+                return Err(Refus::RecruesManquantes);
+            }
             place_commande(d, etat, &[(objet.as_str(), quantite * fiche.poids_kg)])?;
+            if recrues > 0.0 {
+                etat.ajouter(&crate::caserne::cle(), -recrues);
+            }
             etat.tx -= cout;
             let delai = if etat.tutoriel < TUTO_FINI {
                 ville.delai_tutoriel_s

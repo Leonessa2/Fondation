@@ -98,6 +98,17 @@ pub struct ReglesBatiments {
     pub radar_vue_base: f64,
     #[serde(default)]
     pub radar_vue_par_niveau: f64,
+    /// D1338 : la Caserne de la colonie : recrues formées par heure (+ par niveau, en part), plafond, recrues par unité.
+    #[serde(default)]
+    pub caserne_recrues_h: f64,
+    #[serde(default)]
+    pub caserne_recrues_par_niveau: f64,
+    #[serde(default)]
+    pub caserne_recrues_max: f64,
+    #[serde(default)]
+    pub caserne_recrues_max_par_niveau: f64,
+    #[serde(default)]
+    pub caserne_recrues_par_unite: f64,
     /// D979 : la recharge d'une amélioration d'équipement de véhicule est divisée par 1 + niveau de l'Atelier × ceci.
     pub atelier_vitesse_par_niveau: f64,
     /// Remise sur le coût en TX des améliorations, par niveau du Chantier, et son plafond (D572).

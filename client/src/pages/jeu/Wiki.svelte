@@ -262,7 +262,7 @@
     </p>
     <p class="note">
       <b>Caserne, Radar, Gare, Lance-missiles</b> (D1333, liste de Preda du 20/12) : quatre bâtiments de colonie en kit,
-      vendus à la Métropole. La Caserne pour toutes les colonies (elle formera les humains des Marines), le Radar et la Gare
+      vendus à la Métropole. La Caserne pour toutes les colonies : elle forme {nombre(c.batiments.regles.caserne_recrues_h * 24, 1)} recrues par jour (+ {nombre(c.batiments.regles.caserne_recrues_par_niveau * 100)} % par niveau), en garde {nombre(c.batiments.regles.caserne_recrues_max)} (+ {nombre(c.batiments.regles.caserne_recrues_max_par_niveau)} par niveau), et un Marine en prend {nombre(c.batiments.regles.caserne_recrues_par_unite)} (D1338), le Radar et la Gare
       aux seuls Logisticiens, le Lance-missiles aux seuls Raiders. Le Radar élargit le rayon de vue de la base (D1337).
     </p>
     <p class="note">

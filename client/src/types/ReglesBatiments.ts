@@ -25,6 +25,10 @@ chantier_vitesse_par_niveau: number,
  */
 radar_vue_base: number, radar_vue_par_niveau: number, 
 /**
+ * D1338 : la Caserne de la colonie : recrues formées par heure (+ par niveau, en part), plafond, recrues par unité.
+ */
+caserne_recrues_h: number, caserne_recrues_par_niveau: number, caserne_recrues_max: number, caserne_recrues_max_par_niveau: number, caserne_recrues_par_unite: number, 
+/**
  * D979 : la recharge d'une amélioration d'équipement de véhicule est divisée par 1 + niveau de l'Atelier × ceci.
  */
 atelier_vitesse_par_niveau: number, 

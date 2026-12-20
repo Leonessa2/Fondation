@@ -294,3 +294,10 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. PROVISO
 - `EtatBase::rayon_vue_u` : le rayon où la base voit (aujourd'hui : passer les trains d'État, D1165 ; 60 u) est multiplié par 1 + `radar_vue_base` + niveau × `radar_vue_par_niveau` quand son Radar est installé et connecté (× 1,5 au niveau 0, × 3 au niveau 10). Test `le_radar_elargit_la_vue_de_la_base`.
 - Les Radars des structures d'État (Superviseur, Capitale) restent ceux de D891 (ils repèrent l'exotique d'une autre planète).
 - PROVISOIRE (Q-K327) : les multiplicateurs ; ce que la base voit d'autre dans ce rayon (hordes, flottes) viendra avec les écrans de la carte.
+
+**D1338 · 20/12/2026 · La Caserne forme les recrues des Marines** (Preda, 20/12 : « la Caserne génère des humains qui sont indispensables à la création des Châssis-Units-Terran » ; Q-K327 : « à toi de voir pour l'équilibrage »).
+- Module `caserne.rs` : la Caserne installée et connectée forme des **recrues** (objet `recrue`, de la catégorie équipage : ni vendues ni perdues) qui l'attendent dans son stockage (`caserne:recrue`). 0,25 par heure (6 par jour) au niveau 0, + 10 % par niveau ; elle en garde 20, + 5 par niveau (une longue absence s'arrête au plafond). Le temps qui passe d'un coup ou par morceaux donne le même résultat.
+- Recruter un Marine (Preda-Sol ou Preda-Air) chez Defense Steel prend **10 recrues** (une escouade de dix) ; sans elles : refus `RecruesManquantes`. Un Marine tous les deux jours environ au niveau 0, deux fois plus vite au niveau 10 ; les TX (4 500 et 6 000) restent l'autre frein.
+- Carte de la Caserne : ses recrues sur son plafond, celles formées par jour, les recrues d'un Marine. Tests `la_caserne_forme_des_recrues`, `un_marine_demande_des_recrues`.
+- Les Casernes des bastions et des villes (D891, D1159) ne changent pas.
+- PROVISOIRE (Q-K328) : tous ces chiffres. Le simulateur n'achète pas de Marines : il n'est pas touché.

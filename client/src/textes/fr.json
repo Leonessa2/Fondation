@@ -556,7 +556,7 @@
       },
       "caserne": {
         "nom": "Caserne",
-        "role": "La Caserne de la colonie, comme celles des villes et des bastions : elle formera les humains des unités terrannes (Marines). Son rôle attend Preda.",
+        "role": "Elle forme des recrues, les humains sans qui on ne recrute pas de Marines : dix par escouade, Preda-Sol ou Preda-Air. Ses niveaux en forment plus vite et en gardent davantage.",
         "ordre": "Chaque recrue prête serment à l’Impératrice."
       },
       "radar": {
@@ -825,6 +825,7 @@
       "kit_fusionneur": "Fusionneur (kit)",
       "kit_atelier": "Atelier (kit)",
       "kit_bourse": "Bourse (kit)",
+      "recrue": "Recrue",
       "kit_caserne": "Caserne (kit)",
       "kit_radar": "Radar (kit)",
       "kit_gare": "Gare (kit)",
@@ -1547,6 +1548,7 @@
       "iris_logistique": "L’Iris ne laisse passer que les flottes faites de véhicules Logistique.",
       "chantier_requis": "Une recherche se réalise au Chantier : construis-le d’abord.",
       "labo_requis": "Une recherche se choisit au Labo : monte-le au niveau 1 d’abord.",
+      "recrues_manquantes": "Un Marine se forme avec dix recrues de la Caserne : installe-la, et attends qu’elle les ait formées.",
       "ouvriers_manquants": "Pas assez de robots dans l’inventaire pour ce chantier : retire-en d’une ligne, ou loue des ouvriers à Agency.",
       "hors_saison": "Hors saison : la ferme ne vend pas ce produit en ce moment.",
       "mine_vide": "La mine n’a plus assez de cette roche : son stock, partagé par la planète, revient avec le temps.",
@@ -3817,6 +3819,11 @@
         "ameliorations": "Améliorations",
         "plus_rapides": "plus rapides",
         "ameliorations_vehicules": "Améliorations des véhicules",
+        "recrues": "Recrues",
+        "recrues_jour": "{n} formées par jour",
+        "marine": "Un Marine",
+        "recrues_unite": "recrues",
+        "par_marine": "Preda-Sol ou Preda-Air",
         "regle": "Règle",
         "generation_1": "1 génération au-dessus",
         "generations_n": "{n} générations au-dessus",

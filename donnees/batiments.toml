@@ -47,6 +47,15 @@ chantier_vitesse_par_niveau = 0.01
 # (niveau 0 : × 1,5 ; niveau 10 : × 3). PROVISOIRE (Q-K327).
 radar_vue_base = 0.5
 radar_vue_par_niveau = 0.15
+# D1338 (Preda, 20/12 : « la Caserne génère des humains indispensables aux Châssis-Units-Terran » ; « à toi de voir pour
+# l'équilibrage ») : la Caserne installée forme caserne_recrues_h recrues par heure (+ 10 % par niveau), en garde
+# caserne_recrues_max (+ 5 par niveau) ; un Marine en prend caserne_recrues_par_unite (une escouade de dix). Au niveau 0 :
+# 6 recrues par jour, un Marine tous les deux jours environ ; au niveau 10 : deux fois plus. PROVISOIRE (Q-K328).
+caserne_recrues_h = 0.25
+caserne_recrues_par_niveau = 0.1
+caserne_recrues_max = 20.0
+caserne_recrues_max_par_niveau = 5.0
+caserne_recrues_par_unite = 10.0
 # D979 : l'Atelier fait de même pour les améliorations des équipements des véhicules (le Chantier ne s'en occupe plus).
 # PROVISOIRE (Q-K179).
 atelier_vitesse_par_niveau = 0.02

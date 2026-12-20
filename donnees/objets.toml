@@ -1192,3 +1192,11 @@ id = "kit_lance_missiles"
 categorie = "kit"
 vrac = false
 poids_kg = 0.0
+
+# D1338 : les recrues que forme la Caserne de la colonie (des humains) ; elles l'attendent, un Marine en prend dix. Comme
+# l'équipage : on ne les vend pas, une flotte ne les perd pas.
+[[objet]]
+id = "recrue"
+categorie = "equipage"
+vrac = false
+poids_kg = 0.0

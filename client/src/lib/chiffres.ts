@@ -179,6 +179,19 @@ export function chiffresTete(vue: VueBase, catalogue: Donnees, p: Portrait): Chi
       energie,
     ];
   }
+  if (id === 'caserne') {
+    // D1338 : ses recrues (des humains) ; un Marine en prend caserne_recrues_par_unite.
+    const r = catalogue.batiments.regles;
+    const niveau = fiche.niveau;
+    const max = r.caserne_recrues_max + r.caserne_recrues_max_par_niveau * niveau;
+    const parJour = r.caserne_recrues_h * (1 + r.caserne_recrues_par_niveau * niveau) * 24;
+    const n = Math.floor(vue.etat.entrepot['caserne:recrue'] ?? 0);
+    return [
+      { libelle: t.recrues, valeur: `${n} / ${nombre(max)}`, unite: '', sous: remplir(t.recrues_jour, { n: nombre(parJour, 1) }) },
+      { libelle: t.marine, valeur: nombre(r.caserne_recrues_par_unite), unite: t.recrues_unite, sous: t.par_marine },
+      energie,
+    ];
+  }
   if (id === 'perimetre') {
     return [
       { libelle: t.tourelles, valeur: `${vue.etat.tourelles.length} / ${vue.places.tourelles}`, unite: '', sous: t.posees },
