@@ -27,7 +27,8 @@
     RACINE,
     sorteDe,
   } from '../../lib/batiments';
-  import { cheminBatiment } from '../../lib/ecrans';
+  import { cheminBatiment, cheminFlotte } from '../../lib/ecrans';
+  import { aller } from '../../lib/etat.svelte';
   import { debit, duree, mw, nombre, poids, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import {
@@ -367,7 +368,11 @@
   }
   async function mettreEnFlotte(numero: number, position: number, objet: string) {
     const fait = await agir({ type: 'former_flotte', flotte: numero, position }, remplir(textes.jeu.flotte.formee, { nom: nomObjet(objet) }));
-    if (fait) fermer();
+    if (fait) {
+      fermer();
+      // D1353 : la flotte formée s’ouvre tout de suite (son résumé, là où l’IA enchaîne pendant la prise en main).
+      aller(cheminFlotte(numero));
+    }
   }
   async function desactiver(position: number, objet: string) {
     const fait = await agir({ type: 'desactiver_vaisseau', position }, remplir(th.desactive, { nom: nomObjet(objet) }));

@@ -267,3 +267,29 @@ réveil dans la base en ruine ?
 | Q-PEM9 | ~~Effet de l'âge et de la biographie ?~~ **Réponse de Preda : aucun, juste RP.** |
 | Q-PEM10 | ~~Après l'écrasement, garde-t-on la base en ruine ?~~ **Réponse de Preda : oui.** |
 | Q-PEM11 | ~~Passer le prologue d'un clic ?~~ **Réponse de Preda : oui** (fait : « Passer le prologue » sur chaque plan). |
+
+---
+
+## 9. Relecture des chapitres 7 à 9 et du téléphone (D1353, 20/12)
+
+Partie entière jouée par l'interface sur Aliare, du Spatioport à la carte finale ; téléphone vu aux étapes clés
+(Métropole, robots, carte).
+
+### Corrigé (D1353)
+- **Bloquant** : à l'achat de carburant, MÉTRO ouvrait la Métropole favorite de la base, pas celle où le Fox venait de
+  livrer : aucun bouton « Dans la soute ». Selon l’emplacement de la base, la partie pouvait s’arrêter là.
+- « Former Flotte 1 » depuis la fiche du Fox laissait le joueur au Spatioport pendant que l'IA parlait de la flotte.
+- La carte finale « À moi de jouer » surgissait pendant les adieux de l'IA.
+
+### Constaté, pas corrigé (à décider avec Preda)
+| Constat | Mesure | Piste |
+|---|---|---|
+| Remonter le Fox est une corvée | Environ 30 clics, avec un aller-retour Fox → Base → Quai → Fox | Charger et installer depuis la vue du Fox, ou un bouton « Tout charger » |
+| Silence pendant les trajets | 3 trajets de 53 à 86 s sans une réplique | Une ou deux répliques pendant le trajet (la carte, le Front, la suite) |
+| La horde ne vient jamais | « Elle a fait demi-tour » : la défense n'est jamais mise à l'épreuve | Une petite attaque que les tourelles repoussent sous les yeux du joueur |
+| Les robots, encore | Retirer de la maintenance puis remettre à l'Excavation (Q-PEM8) | Selon la réponse à Q-PEM8 |
+| « Décharge-le : il doit être rentré » | Dit pendant que le Fox roule encore, sans bouton | Attendre l'arrivée pour donner la consigne |
+
+### Téléphone
+Les variantes téléphone des consignes fonctionnent (« touche MÉTRO, en haut de l'écran », barre rapide) ; le
+visiophone, « Suite » et les deux liens tiennent en bas de l'écran. Rien de bloquant vu.

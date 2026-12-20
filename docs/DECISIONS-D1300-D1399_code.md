@@ -347,3 +347,8 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. PROVISO
 - **Vidéos de Preda** : déposées dans `client/src/videos/prologue/` sous les noms `porte`, `capsule` et `tir` (.mp4 ou .webm), elles remplacent d’elles-mêmes les images, et le plan suivant vient à la fin de la vidéo.
 - **Inscription** : la planète ne s’y choisit plus (une ligne renvoie au vaisseau) ; le serveur accepte encore le champ.
 - **Réponses de Preda (20/12)** : âge et biographie sans effet en jeu, « juste RP » (Q-PEM9) ; après l’écrasement, on garde la base en ruine et le réveil de l’IA (Q-PEM10) ; le prologue se passe d’un clic (Q-PEM11) : « Passer le prologue », en haut à droite de chaque plan, mène droit au jeu, sans fiche ni arrivée, sur la planète proposée (celle de l’inscription ou la moins peuplée, D1141).
+
+**D1353 · 20/12/2026 · Prise en main : relecture des chapitres 7 à 9 et du téléphone** (demande du 20/12 : « Oui, lance-la »). Partie entière jouée par l’interface sur Aliare (compte d’essai), du Spatioport à la carte finale ; téléphone vu aux étapes clés. Voir `AUDIT-PRISE-EN-MAIN.md`, section 9.
+- **Carburant, bloquant** : pendant l’achat de carburant, MÉTRO ouvrait la Métropole favorite de la base, alors que le Fox est à la première Métropole de la planète (celle de la mission). Quand elles diffèrent (selon l’emplacement de la base), aucun bouton « Dans la soute » : partie bloquée. `villeOuverte` ouvre maintenant celle de la mission à cette étape.
+- **Flotte** : « Former Flotte 1 » depuis la fiche du Fox laissait le joueur au Spatioport pendant que l’IA parlait déjà du résumé de la flotte ; la flotte formée s’ouvre maintenant.
+- **Carte finale** : « À moi de jouer » attend la dernière réplique de l’IA au lieu de surgir pendant ses adieux.

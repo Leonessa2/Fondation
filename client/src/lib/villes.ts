@@ -28,6 +28,9 @@ export function villeOuverte(vue: VueBase, ville: string | null, compagnie: stri
   return (
     connues.find((v) => v.id === ville) ??
     connues.find((v) => v.acheteur === compagnie) ??
+    // D1353 : pendant l’achat de carburant de la prise en main, la Métropole où le Fox vient de livrer (la première de
+    // la planète, comme la mission) et non la favorite : elles diffèrent selon l’emplacement de la base.
+    (vue.etat.tutoriel === TUTO.ACHETER_CARBURANT ? connues.find((v) => v.id === villeProche().id) : undefined) ??
     connues.find((v) => v.id === vue.etat.metropole) ??
     connues[0]
   );

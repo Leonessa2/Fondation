@@ -5,7 +5,7 @@
   import { untrack } from 'svelte';
   import { jeu } from '../../lib/base.svelte';
   import { remplir } from '../../lib/format';
-  import { progression, TUTO } from '../../lib/visio.svelte';
+  import { progression, TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
 
   const t = textes.jeu.fin_chapitre;
@@ -38,7 +38,8 @@
   });
 </script>
 
-{#if fete}
+<!-- D1353 : la carte finale attend la dernière réplique de l’IA (ses adieux d’abord). -->
+{#if fete && (!fete.final || visio.file.length <= 1)}
   {@const f = fete}
   <div class="fete" class:final={f.final} role="status" aria-live="polite">
     <span class="eclat" aria-hidden="true"></span>
