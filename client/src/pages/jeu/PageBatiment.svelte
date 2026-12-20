@@ -28,6 +28,7 @@
   import Fret from './Fret.svelte';
   import Bourse from './Bourse.svelte';
   import Recherches from './Recherches.svelte';
+  import LanceMissiles from './LanceMissiles.svelte';
   import Fusion from './Fusion.svelte';
   import Hangar from './Hangar.svelte';
   import Inventaire from './Inventaire.svelte';
@@ -150,6 +151,7 @@
         {#if id === 'chantier' && vue.etat.recherche}<p class="recherche-chantier">{remplir(textes.jeu.recherches.en_cours_chantier, { nom: (textes.jeu.recherches.liste as Record<string, { nom: string }>)[vue.etat.recherche.id]?.nom ?? vue.etat.recherche.id, temps: echeance(vue.etat.recherche.fin - vue.maintenant) })}</p>{/if}
         {#if id === 'fusionneur'}<Fusion {vue} />{/if}
         {#if id === 'bourse'}<Bourse {vue} />{/if}
+        {#if id === 'lance_missiles'}<LanceMissiles {vue} />{/if}
         <!-- D988 : la profondeur et les recherches (Excavation, nappes de la Centrale), en jeu libre. -->
         {#if (id === 'foreuse' || id === 'centrale' || id === 'labo') && vue.etat.tutoriel >= TUTO.LIBRE}<Recherches {vue} batiment={id} />{/if}
         {#if id === 'spatioport'}<Hangar {vue} />{/if}

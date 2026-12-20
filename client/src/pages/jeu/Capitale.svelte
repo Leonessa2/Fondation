@@ -137,7 +137,10 @@
           </div>
         </dl>
         <!-- D1112 : son résumé de combat, comme un véhicule (son niveau : ses Remparts et ses usines). -->
-        <ResumeStructure sorte="capitale" niveau={niveauStructure('capitale', CAPITALE)} cible="capitale" forme="bandeau" />
+        <!-- D1324 : pas pendant la prise en main. -->
+        {#if libre}
+          <ResumeStructure sorte="capitale" niveau={niveauStructure('capitale', CAPITALE)} cible="capitale" forme="bandeau" />
+        {/if}
       {/if}
     </header>
 

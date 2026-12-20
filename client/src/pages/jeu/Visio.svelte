@@ -26,9 +26,20 @@
   import { dessinObjet } from '../../lib/icones';
   import { oublierTus, selectionner, taireConseil, ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
-  import { aller } from '../../lib/etat.svelte';
+  import { aller, session } from '../../lib/etat.svelte';
   import type { Snippet } from 'svelte';
-  import { aBouton, montre, objectif, pret, progression, repliqueSuivante, TUTO, visio } from '../../lib/visio.svelte';
+  import {
+    aBouton,
+    explicationsAPasser,
+    montre,
+    objectif,
+    passerExplications,
+    pret,
+    progression,
+    repliqueSuivante,
+    TUTO,
+    visio,
+  } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import {
@@ -156,6 +167,8 @@
       (etape >= TUTO.LIBRE || etape === TUTO.VENDRE_MINERAI || etape === TUTO.REVENDRE),
   );
   const compte = $derived(lotOuvert && lot.compagnie !== null ? compteLot(vue, jeu.catalogue!, lot.compagnie, lot.objets) : null);
+  // D1324 : à la première vente, le pilote rabote le prix (D531) : la fiche annonce une estimation, pas une promesse.
+  const estimation = $derived(etape === TUTO.VENDRE_MINERAI);
   async function vendreLot() {
     if (compte === null || lot.compagnie === null || compte.articles.length === 0) return;
     const compagnie = lot.compagnie;
@@ -165,7 +178,7 @@
       etape < TUTO.LIBRE && compte.articles.length === 1
         ? { type: 'vendre', objet: seul.objet, quantite: seul.quantite, compagnie }
         : { type: 'vendre_lot', compagnie, articles: compte.articles },
-      remplir(tv.fait, { compagnie: nomCompagnie(compagnie), tx: nombre(compte.net), temps: trajet(compte.delai) }),
+      remplir(estimation ? tv.fait_estime : tv.fait, { compagnie: nomCompagnie(compagnie), tx: nombre(compte.net), temps: trajet(compte.delai) }),
     );
     if (ok) viderLot();
   }
@@ -489,8 +502,10 @@
 
       {#if replique}
         <div class="parole" aria-live="polite">
-          {#key replique.code}<p class="glitch-texte"><span class="code">{replique.code}</span
-            >{#each morceauxAvecBatiments(replique.texte) as m, i (i)}{#if m.batiment}<span class="nom-bat"
+          {#key replique.code}<p class="glitch-texte"
+            ><!-- D1324 : le numéro de la réplique ne sert qu'aux retouches de Preda (comptes admin). -->{#if session.moi?.admin}<span
+                class="code">{replique.code}</span
+              >{/if}{#each morceauxAvecBatiments(replique.texte) as m, i (i)}{#if m.batiment}<span class="nom-bat"
                   ><Icone trace={BATIMENTS[m.batiment].trace} couleur={BATIMENTS[m.batiment].couleur} taille={13} />{m.texte}</span
                 >{:else}{m.texte}{/if}{/each}</p>{/key}
           <div class="suite">
@@ -506,13 +521,19 @@
                   {reste > 0 ? t.suite : t.compris}
                   {#if reste > 0}<span class="reste">{reste}</span>{/if}
                 </button>
-              {:else if etape === TUTO.TRANSFERER_IA}
-                <!-- Passer n'est proposé qu'avant de commencer : ensuite on va au bout du chapitre (D533). -->
-                <button class="passer" class:sur={passerSur} disabled={jeu.occupe} onclick={passer}>
-                  {passerSur ? t.passer_sur : t.passer}
-                </button>
               {/if}
           </div>
+          {#if recul === 0 && etape < TUTO.LIBRE}
+            <!-- D1324 : on peut toujours sauter les explications, ou toute la prise en main (avec confirmation). -->
+            <div class="liens">
+              {#if explicationsAPasser()}
+                <button class="passer" onclick={passerExplications}>{t.passer_explications}</button>
+              {/if}
+              <button class="passer" class:sur={passerSur} disabled={jeu.occupe} onclick={passer}>
+                {passerSur ? t.passer_sur : t.passer}
+              </button>
+            </div>
+          {/if}
         </div>
       {:else if appelant && compact}
         <!-- Téléphone : l'écran est petit, le nom de ce qui appelle s'écrit à côté (D550). -->
@@ -631,17 +652,17 @@
             <dd>− {nombre(compte.course)} TX</dd>
           </div>
           <div class="total">
-            <dt>{tv.net}</dt>
-            <dd>{nombre(compte.net)} TX</dd>
+            <dt>{estimation ? tv.net_estime : tv.net}</dt>
+            <dd>{estimation ? '≈ ' : ''}{nombre(compte.net)} TX</dd>
           </div>
         </dl>
         <p class="petit">
-          {remplir(tv.delai, { temps: trajet(compte.delai), tx: nombre(vue.etat.tx + compte.net) })}
+          {estimation ? tv.delai_estime : remplir(tv.delai, { temps: trajet(compte.delai), tx: nombre(vue.etat.tx + compte.net) })}
         </p>
         <div class="boutons">
           <button class="btn ghost sm" onclick={viderLot}>{tv.vider_lot}</button>
           <button class="btn plein" disabled={jeu.occupe || compte.articles.length === 0} onclick={vendreLot}>
-            {remplir(tv5.visio.vendre_lot, { tx: nombre(compte.net) })}
+            {estimation ? tv.vendre : remplir(tv5.visio.vendre_lot, { tx: nombre(compte.net) })}
           </button>
         </div>
       </div>
@@ -1231,6 +1252,12 @@
   }
   .suite:empty {
     display: none;
+  }
+  .liens {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 14px;
   }
   .suite .btn {
     margin-left: auto;

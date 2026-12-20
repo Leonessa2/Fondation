@@ -168,6 +168,8 @@
     if ((etape === TUTO.OUVRIR_ENTREPOT || etape === TUTO.VOIR_ROBOTS) && batiment === 'entrepot') visite = 'entrepot';
     if (etape === TUTO.OUVRIR_METROPOLE && lieu.vue === 'metropole') visite = 'metropole';
     if (etape === TUTO.OUVRIR_RADIO && ui.radio) visite = 'radio';
+    // D1324 : l'IA montre le Canal Radio sans le faire ouvrir ; « Compris » vaut le canal refermé.
+    if (etape === TUTO.OUVRIR_RADIO && !ui.radio && visio.file.length === 0) visite = 'radio_fermee';
     if (etape === TUTO.FERMER_RADIO && !ui.radio) visite = 'radio_fermee';
     if (etape === TUTO.OUVRIR_PLANETE && lieu.vue === 'planete') visite = 'planete';
     if (etape === TUTO.DECOUVRIR_CARTE && ui.repereMission) visite = 'repere_mission';

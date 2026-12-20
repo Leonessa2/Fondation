@@ -166,7 +166,10 @@
       </div>
     </dl>
     <!-- D1112 : le résumé de combat de la Métropole, comme un véhicule (son niveau : son Port et ses Remparts). -->
-    <ResumeStructure sorte="metropole" niveau={niveauStructure('metropole', ville.id)} cible={`metropole:${ville.id}`} forme="bandeau" />
+    <!-- D1324 : pas pendant la prise en main, où ces chiffres de combat ne servent à rien (Val-Nadir « à 0 % » paraissait morte). -->
+    {#if !debutTuto}
+      <ResumeStructure sorte="metropole" niveau={niveauStructure('metropole', ville.id)} cible={`metropole:${ville.id}`} forme="bandeau" />
+    {/if}
     <!-- D1193 : son Chantier et ses autres bâtiments sont sur sa sous-page Composants. -->
     {#if restreint}
       <p class="restreint">

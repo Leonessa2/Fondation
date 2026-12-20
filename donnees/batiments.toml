@@ -56,6 +56,11 @@ caserne_recrues_par_niveau = 0.1
 caserne_recrues_max = 20.0
 caserne_recrues_max_par_niveau = 5.0
 caserne_recrues_par_unite = 10.0
+# D1339 (Preda, 20/12 : « le lance-missiles peut frapper une couvée et même une horde ») : il tire sur une couvée à
+# moins de lance_missiles_portee_u (+ par niveau) de la base ; contre une horde qui attaque la colonie, ses missiles
+# chargés partent d'eux-mêmes au début du combat. PROVISOIRE (Q-K327) : 50 km, + 5 km par niveau.
+lance_missiles_portee_u = 500.0
+lance_missiles_portee_par_niveau_u = 50.0
 # D979 : l'Atelier fait de même pour les améliorations des équipements des véhicules (le Chantier ne s'en occupe plus).
 # PROVISOIRE (Q-K179).
 atelier_vitesse_par_niveau = 0.02
@@ -333,5 +338,6 @@ role = "autre"
 c0_mw = 3.0
 base_tx = 300.0
 recharge = 1.0
-stockage_kg = 0.0
+# D1339 : ses missiles et contre-mesures (50 et 30 kg). PROVISOIRE (Q-K327).
+stockage_kg = 500.0
 objet = "kit_lance_missiles"

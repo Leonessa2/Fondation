@@ -255,3 +255,219 @@ mod tests {
         assert!(!b.contenus[&m.lanceur].contains_key(&m.contremesures[0]));
     }
 }
+
+/// D1339 (Preda, 20/12 : « le lance-missiles peut frapper une couvée et même une horde ») : le Lance-missiles de la
+/// colonie (en kit, aux Raiders). Ses missiles d'assaut et ses contre-mesures se chargent dans son stockage
+/// (`lance_missiles:<objet>`) ; installé et connecté, il tire.
+pub mod colonie {
+    use crate::actions::Refus;
+    use crate::combat::{Camp, Combat, Coup, Profil};
+    use crate::donnees::Donnees;
+    use crate::etat::EtatBase;
+    use crate::types::IdBatiment;
+
+    fn cle(objet: &str) -> String {
+        format!("{}:{objet}", IdBatiment::LanceMissiles.cle())
+    }
+
+    /// Les générations de ses missiles d'assaut et de ses contre-mesures chargés, la plus haute d'abord ; rien s'il
+    /// n'est pas installé et connecté.
+    pub fn arsenal(d: &Donnees, etat: &EtatBase) -> (Vec<u8>, Vec<u8>) {
+        if !etat.connecte(IdBatiment::LanceMissiles) {
+            return (Vec::new(), Vec::new());
+        }
+        let m = &d.flottes.combat.missiles;
+        let lire = |objets: &[String]| -> Vec<u8> {
+            let mut gens = Vec::new();
+            for (i, objet) in objets.iter().enumerate().rev() {
+                let n = etat.stock(&cle(objet)).floor().max(0.0) as usize;
+                gens.extend(std::iter::repeat_n(i as u8 + 1, n));
+            }
+            gens
+        };
+        (lire(&m.assaut), lire(&m.contremesures))
+    }
+
+    /// Vrai si le Lance-missiles accepte cet objet (un missile d'assaut ou une contre-mesure).
+    pub fn accepte(d: &Donnees, objet: &str) -> bool {
+        let m = &d.flottes.combat.missiles;
+        m.assaut.iter().chain(&m.contremesures).any(|o| o == objet)
+    }
+
+    /// Retire `n` objets de la liste, la plus haute génération d'abord.
+    fn retirer(etat: &mut EtatBase, objets: &[String], mut n: usize) {
+        for objet in objets.iter().rev() {
+            let k = cle(objet);
+            let la = etat.stock(&k).floor().max(0.0) as usize;
+            let pris = la.min(n);
+            if pris > 0 {
+                etat.ajouter(&k, -(pris as f64));
+                n -= pris;
+            }
+        }
+    }
+
+    /// Après une vague (unité « bat » de la colonie) : les missiles qu'elle a tirés et les contre-mesures dépensées.
+    pub fn depenser(d: &Donnees, etat: &mut EtatBase, combat: &Combat) {
+        let Some(bat) = combat
+            .unites
+            .iter()
+            .position(|u| u.camp == Camp::Defenseur && u.genre == "bat")
+        else {
+            return;
+        };
+        let tirs = combat.salves.iter().flatten();
+        let tires = tirs.clone().filter(|t| t.missile && t.de == bat).count();
+        let parees = tirs.filter(|t| t.contremesure == Some(bat)).count();
+        let m = d.flottes.combat.missiles.clone();
+        retirer(etat, &m.assaut, tires);
+        retirer(etat, &m.contremesures, parees);
+    }
+
+    /// Sa portée (unités), à son niveau.
+    pub fn portee_u(d: &Donnees, etat: &EtatBase) -> f64 {
+        let r = &d.batiments.regles;
+        r.lance_missiles_portee_u
+            + r.lance_missiles_portee_par_niveau_u * etat.niveau(IdBatiment::LanceMissiles) as f64
+    }
+
+    /// Les dégâts (santé, 0 à 1) d'un missile d'assaut de génération `g` sur cette couvée.
+    pub fn degats_couvee(d: &Donnees, etat: &EtatBase, ruche: usize, g: u8, instant: i64) -> f64 {
+        let r = &d.flottes.combat;
+        let m = &r.missiles;
+        let niveau = crate::combat::niveau_ruche(d, etat, ruche, instant);
+        let p = Profil::structure(
+            d,
+            crate::structures::COUVEE,
+            crate::couvees::niveau_structure(d, niveau),
+        );
+        let puissance = m
+            .puissance
+            .get(usize::from(g).saturating_sub(1))
+            .copied()
+            .unwrap_or(0.0);
+        puissance
+            * r.part(m.attaque, p.armure)
+            * (1.0 - p.blindage)
+            * r.facteur_degats
+            * r.puissance_par_point
+            / p.pv.max(1e-9)
+    }
+
+    /// Tire un missile d'assaut (le plus fort chargé) sur une couvée à portée : elle perd de la santé, sans tomber (il
+    /// faut des troupes pour la raser). Le coup est noté pour le serveur, qui l'applique à la couvée de toute la planète.
+    pub fn tirer(
+        d: &Donnees,
+        etat: &mut EtatBase,
+        ruche: usize,
+        instant: i64,
+    ) -> Result<f64, Refus> {
+        if !etat.connecte(IdBatiment::LanceMissiles) {
+            return Err(Refus::LanceMissilesRequis);
+        }
+        let (assaut, _) = arsenal(d, etat);
+        let Some(&g) = assaut.first() else {
+            return Err(Refus::MissileManquant);
+        };
+        let lieu = crate::combat::lieu_ruche(d, etat, ruche).ok_or(Refus::DemandeInvalide)?;
+        let couvee = etat.couvees.get(&ruche).cloned();
+        // Une couvée rasée, qui n'a pas encore repoussé, n'est pas une cible.
+        if couvee.as_ref().is_some_and(|c| c.nee_le > instant) {
+            return Err(Refus::DemandeInvalide);
+        }
+        if crate::trajets::distance(etat.position(d), lieu) > portee_u(d, etat) {
+            return Err(Refus::HorsDePortee);
+        }
+        let sante = couvee.as_ref().map_or(1.0, |c| c.sante);
+        let degats = degats_couvee(d, etat, ruche, g, instant).min((sante - 0.01).max(0.0));
+        let m = d.flottes.combat.missiles.clone();
+        let objet = m.assaut[usize::from(g) - 1].clone();
+        etat.ajouter(&cle(&objet), -1.0);
+        etat.coups_couvees.push(Coup {
+            ruche,
+            instant,
+            degats,
+            detruite: false,
+            garde_mortes: 0.0,
+            tourelles_perdues: 0,
+        });
+        if let Some(c) = etat.couvees.get_mut(&ruche) {
+            c.sante = (c.sante - degats).max(0.01);
+        }
+        Ok(degats)
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        use crate::actions::{jouer_avec, Action};
+        use crate::donnees::donnees;
+        use crate::etat::TUTO_FINI;
+
+        fn base_armee() -> EtatBase {
+            let d = donnees();
+            let mut etat = EtatBase::neuve(0);
+            etat.tutoriel = TUTO_FINI;
+            etat.ajouter(&cle(&d.flottes.combat.missiles.assaut[0]), 3.0);
+            etat
+        }
+
+        /// D1339 : un missile tiré sur une couvée à portée lui ôte de la santé et note un coup ; hors de portée, ou
+        /// sans Lance-missiles, refusé.
+        #[test]
+        fn un_missile_frappe_une_couvee() {
+            let d = donnees();
+            let mut etat = base_armee();
+            let ici = etat.position(d);
+            let proche = (0..d.carte.ruches.len())
+                .min_by(|&a, &b| {
+                    crate::trajets::distance(ici, d.carte.ruches[a])
+                        .total_cmp(&crate::trajets::distance(ici, d.carte.ruches[b]))
+                })
+                .unwrap();
+            let loin = crate::trajets::distance(ici, d.carte.ruches[proche]);
+            // Le Lance-missiles porte jusqu'à elle (son niveau).
+            let par = d
+                .batiments
+                .regles
+                .lance_missiles_portee_par_niveau_u
+                .max(1.0);
+            let niveau = ((loin - d.batiments.regles.lance_missiles_portee_u) / par)
+                .ceil()
+                .max(0.0) as u32;
+            etat.batiments
+                .get_mut(&IdBatiment::LanceMissiles)
+                .unwrap()
+                .niveau = niveau;
+            let tir = Action::TirerMissile { ruche: proche };
+            jouer_avec(d, &mut etat, &tir, 10).unwrap();
+            let coup = etat.coups_couvees.last().expect("un coup noté");
+            assert!(coup.degats > 0.0 && !coup.detruite);
+            assert_eq!(etat.stock(&cle(&d.flottes.combat.missiles.assaut[0])), 2.0);
+            etat.batiments
+                .get_mut(&IdBatiment::LanceMissiles)
+                .unwrap()
+                .niveau = 0;
+            if loin > portee_u(d, &etat) {
+                assert_eq!(jouer_avec(d, &mut etat, &tir, 10), Err(Refus::HorsDePortee));
+            }
+            etat.installes.retain(|b| *b != IdBatiment::LanceMissiles);
+            assert_eq!(
+                jouer_avec(d, &mut etat, &tir, 10),
+                Err(Refus::LanceMissilesRequis)
+            );
+        }
+
+        /// D1339 : contre une horde, les missiles chargés partent au début du combat, et sont dépensés.
+        #[test]
+        fn les_missiles_partent_sur_la_horde() {
+            let d = donnees();
+            let mut etat = base_armee();
+            let combat = crate::combat::jouer_vague(d, &etat, 0, 1_000);
+            let tires = combat.salves.iter().flatten().filter(|t| t.missile).count();
+            assert_eq!(tires, 3);
+            depenser(d, &mut etat, &combat);
+            assert_eq!(arsenal(d, &etat).0.len(), 0);
+        }
+    }
+}

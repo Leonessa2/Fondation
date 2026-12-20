@@ -109,6 +109,11 @@ pub struct ReglesBatiments {
     pub caserne_recrues_max_par_niveau: f64,
     #[serde(default)]
     pub caserne_recrues_par_unite: f64,
+    /// D1339 : la portée du Lance-missiles de la colonie (unités), et ce que chaque niveau y ajoute.
+    #[serde(default)]
+    pub lance_missiles_portee_u: f64,
+    #[serde(default)]
+    pub lance_missiles_portee_par_niveau_u: f64,
     /// D979 : la recharge d'une amélioration d'équipement de véhicule est divisée par 1 + niveau de l'Atelier × ceci.
     pub atelier_vitesse_par_niveau: f64,
     /// Remise sur le coût en TX des améliorations, par niveau du Chantier, et son plafond (D572).

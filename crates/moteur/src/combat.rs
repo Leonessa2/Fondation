@@ -1662,11 +1662,10 @@ pub fn jouer_horde(
         vaisseau: None,
     });
     // D1112 : la colonie, au modèle commun des structures, à son niveau (celui de la base) et dans son état.
-    profils.push(Profil::structure(
-        d,
-        crate::structures::COLONIE,
-        etat.niveau_base(),
-    ));
+    let mut colonie = Profil::structure(d, crate::structures::COLONIE, etat.niveau_base());
+    // D1339 : les missiles et contre-mesures de son Lance-missiles partent au début du combat.
+    (colonie.missiles, colonie.contremesures) = crate::missiles::colonie::arsenal(d, etat);
+    profils.push(colonie);
     let gardes = ["tour".to_string(), "garde".to_string()];
     let regle = Cible {
         genre: "bat",
@@ -1781,6 +1780,8 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
         if !etat.corrompu(crate::types::IdBatiment::Perimetre) {
             consommer_tourelles(d, etat);
         }
+        // D1339 : les missiles tirés par le Lance-missiles de la colonie.
+        crate::missiles::colonie::depenser(d, etat, &combat);
         if let Some(defense) = combat.defense.as_mut() {
             etat.degats_pct = (etat.degats_pct + defense.degats_pct).min(100.0);
             etat.bouclier_pv = (etat.bouclier_pv - defense.bouclier_pct).max(0.0);

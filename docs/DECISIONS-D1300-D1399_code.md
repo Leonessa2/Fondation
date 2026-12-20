@@ -301,3 +301,10 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. PROVISO
 - Carte de la Caserne : ses recrues sur son plafond, celles formées par jour, les recrues d'un Marine. Tests `la_caserne_forme_des_recrues`, `un_marine_demande_des_recrues`.
 - Les Casernes des bastions et des villes (D891, D1159) ne changent pas.
 - PROVISOIRE (Q-K328) : tous ces chiffres. Le simulateur n'achète pas de Marines : il n'est pas touché.
+
+**D1339 · 20/12/2026 · Le Lance-missiles frappe une couvée, et une horde** (Preda, 20/12, réponse à Q-K327 : « lance missiles peut frapper une couvée et même une horde »).
+- On charge dans le Lance-missiles de la colonie (500 kg de stockage) les missiles d'assaut et les contre-mesures de D982 (faits au Chantier par les Workers). Module `missiles::colonie`.
+- **Horde :** contre une vague qui attaque la colonie, la colonie tire tous ses missiles chargés au début du combat (la salve de D982), et ses contre-mesures parent ceux d'en face ; ce qui est tiré est dépensé (`arrivee_vague`). Test `les_missiles_partent_sur_la_horde`.
+- **Couvée :** action `TirerMissile { ruche }` : le plus fort missile chargé part sur une couvée debout à moins de 50 km (+ 5 km par niveau) ; il lui ôte la santé que donne la formule des missiles contre sa structure, sans la raser (il faut des troupes). Le coup est noté (`coups_couvees`) et le serveur l'applique à la couvée de toute la planète, comme un combat. Refus `LanceMissilesRequis`, `MissileManquant`, `HorsDePortee`. Test `un_missile_frappe_une_couvee`.
+- Page du Lance-missiles : les missiles chargés, la portée, les six couvées les plus proches avec leur santé et un bouton pour tirer.
+- PROVISOIRE (Q-K327) : portée, stockage ; un missile ne rase pas une couvée.

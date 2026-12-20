@@ -191,6 +191,16 @@ export function repliqueSuivante(): void {
   noterLecture();
 }
 
+/** D1324 : vrai quand des explications précèdent la prochaine consigne (le joueur peut les sauter). */
+export function explicationsAPasser(): boolean {
+  return visio.file.length > 1 && visio.file[0].attend === undefined;
+}
+
+/** D1324 : « Passer les explications » : va droit à la prochaine consigne, ou à la dernière réplique. */
+export function passerExplications(): void {
+  while (explicationsAPasser()) repliqueSuivante();
+}
+
 /** Le geste que la réplique affichée attend du joueur (null : aucun). */
 export function attente(): string | null {
   return visio.file[0]?.attend ?? null;
@@ -211,7 +221,10 @@ export function montre(cle: string): boolean {
 
 /** Vrai si la réplique affichée se ferme par un bouton (les consignes, elles, attendent le geste). */
 export function aBouton(etape: number): boolean {
-  if (visio.file.length === 0 || visio.file[0].attend !== undefined) return false;
+  if (visio.file.length === 0) return false;
+  // D1324 : « compris » est un geste comme un autre, fait d'un clic sur le bouton.
+  if (visio.file[0].attend === 'compris') return true;
+  if (visio.file[0].attend !== undefined) return false;
   return visio.file.length > 1 || etape >= TUTO.LIBRE;
 }
 
