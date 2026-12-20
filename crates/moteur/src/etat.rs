@@ -1338,7 +1338,7 @@ impl EtatBase {
         self.changer_objets(&objet, &|g| g.max(1), false);
     }
 
-    /// D1336 (Preda, 20/12 : « le réservoir est la cuve ») : le Réservoir monté devient une Cuve ; un véhicule qui avait
+    /// D1340 (Preda, 20/12 : « le réservoir est la cuve ») : le Réservoir monté devient une Cuve ; un véhicule qui avait
     /// déjà sa Cuve rend le Réservoir à l'Entrepôt, en Cuve. Les Réservoirs rangés deviennent des Cuves.
     fn reservoir_en_cuve(&mut self) {
         const VIEUX: &str = "veh_reservoir";
@@ -2195,7 +2195,7 @@ mod tests {
         assert_eq!(base.stock("drone_espion"), 2.0);
     }
 
-    /// D1336 : le Réservoir monté devient une Cuve ; s'il y avait déjà une Cuve, il revient à l'Entrepôt en Cuve.
+    /// D1340 : le Réservoir monté devient une Cuve ; s'il y avait déjà une Cuve, il revient à l'Entrepôt en Cuve.
     #[test]
     fn le_reservoir_devient_la_cuve() {
         let d = crate::donnees::donnees();

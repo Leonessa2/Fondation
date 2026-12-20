@@ -11,11 +11,11 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 - **Q-K310 · Butin des camps de bandits (D1318).** ~900 kg au niveau du joueur, un Buggy n'en porte pas la moitié : plus petit, ramasser ce qui tient, ou un cargo obligatoire ?
 - **Q-K311 · Poste de combat (D1318).** Vendu par AstroCasse mais prohibé et saisi à l'inspection : le retirer de la vente, ou ne plus le saisir ?
 - **Q-K328 · Les Marines (D1334).** Preda-Air provisoire ; Sac et Sol ou Air ; humains de la Caserne.
-- **Q-K327 · Caserne, Radar, Gare, Lance-missiles de la colonie (D1333).** Que fait chacun ?
+- **Q-K327 · Caserne, Radar, Gare, Lance-missiles de la colonie (D1333).** Répondu le 20/12 : Caserne (D1338), Radar (D1337), Lance-missiles (D1339). Reste la Gare : « elle permet au Gouvernement de gérer sa flotte de trains » ; dans la colonie des Logisticiens, que fait-elle ?
 - **Q-K326 · Le Labo (D1332).** Composants des recherches, autres recherches.
-- **Q-K325 · Les Relais énergétiques (D1331).** MW par structure, priorité sur les abonnés ; effet dans les Métropoles et Superviseurs ?
+- **Q-K325 · Les Relais énergétiques (D1331).** Répondu le 20/12 (D1341). Restent les MW de chaque Relais.
 - **Q-K324 · Effets de la Tour de drones et de l'Atelier (D1328).** Périmètre contre les drones espions, Spatioport pour les améliorations des véhicules : garder ?
-- **Q-K323 · Atelier, Sonar et Stockage des véhicules (D1327).** Effet et rayon du Sonar ; le Stockage = la soute du châssis ?
+- **Q-K323 · Atelier, Sonar et Stockage des véhicules (D1327).** Effet et rayon du Sonar ; le Stockage = la soute du châssis ? (Réservoir = Cuve : répondu, D1340.)
 - **Q-K322 · Bastions plus solides (D1326).** Toutes les tourelles visent le sol et l'air : un bastion tient bien mieux ; resserrer ?
 - **Q-K317 à Q-K321 · Structure des bâtiments (D1324, PLAN-STRUCTURE-BATIMENTS.md).** Noms Item-Terran des catégories partagées ; Douane, Eaux, Usine à gaz, Arsenal, Résidence ; strates et Labo ; Réservoir des véhicules ; drones.
 - **Q-K316 · Reines, essaimages, invasion (D1322).** Une reine par jour au grand nid, essaimage pour refonder, moitié des unités pour l'invasion : garder ? Intercepter la horde d'essaimage ?

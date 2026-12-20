@@ -603,6 +603,9 @@ pub(crate) async fn synchroniser(
         &moteur::capitale_production::Allure::default(),
     );
     let infra = crate::infrastructures::etats(&mut *connexion, planete, instant).await?;
+    // D1331 : les Relais énergétiques des structures de la planète.
+    let mw_relais =
+        moteur::logistique::mw_relais(d, en_service.len(), d.carte.superviseurs.len(), infra.len());
     let production = moteur::logistique::repartir(
         d,
         &niveaux,
@@ -611,24 +614,17 @@ pub(crate) async fn synchroniser(
         en_service.len(),
         abonnes,
         &demande,
-        (
-            plan.mw,
-            // D1331 : les Relais énergétiques des structures de la planète.
-            moteur::logistique::mw_relais(
-                d,
-                en_service.len(),
-                d.carte.superviseurs.len(),
-                infra.len(),
-            ),
-        ),
+        (plan.mw, mw_relais),
         lois.mobilisation,
     );
+    // D1341 : le courant de ses ateliers, sans celui des Relais (servis avant eux).
     let courant = production
         .usines
         .iter()
         .filter(|u| u.produit == "electricite")
         .map(|u| u.bastions_h)
-        .sum::<f64>();
+        .sum::<f64>()
+        - mw_relais * production.part_relais;
     let allure = moteur::capitale_production::Allure {
         etat: if plan.mw > 1e-9 {
             (courant / plan.mw).min(capitale_pct / 100.0)
@@ -637,7 +633,12 @@ pub(crate) async fn synchroniser(
         },
         raffinerie: moteur::batiments_etat::production_usine(d, &niveaux, "raffinerie"),
         arsenal: moteur::batiments_etat::production_usine(d, &niveaux, "arsenal"),
-        productivite: moteur::capitale_production::productivite(d, &infra),
+        // D1341 : une infrastructure dont le Relais est sous-alimenté travaille moins.
+        productivite: moteur::capitale_production::productivite_alimentee(
+            d,
+            &infra,
+            production.part_relais,
+        ),
         // D1159 : sa Résidence, au niveau de son chantier.
         residence: moteur::batiments_etat::effet(d, &niveaux, "capitale_residence").unwrap_or(0.0),
         // D1161 : l'atelier que le Parlement a voté.

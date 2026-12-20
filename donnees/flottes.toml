@@ -1346,7 +1346,7 @@ origine = {}
 
 # La Cuve (D332 à D334, D853). Elle se remplit d'eau à une Métropole dès qu'un feu brûle sur la planète ; une cuve
 # pleine = un largage (en vol, au-dessus du feu) ou un arrosage (au sol, depuis le bord), qui éteint 2 km.
-# D1336 (Preda, 20/12 : « le réservoir est la cuve » ; Cuve : Bâtiment-Véhicule non indispensable) : elle reprend le
+# D1340 (Preda, 20/12 : « le réservoir est la cuve » ; Cuve : Bâtiment-Véhicule non indispensable) : elle reprend le
 # rôle de l'ancien Réservoir (D976) : 400 kg de plus au réservoir de bord (carburant) ; elle va sur tous les véhicules
 # et ne consomme plus de MW (le Réservoir n'en prenait pas). PROVISOIRE (Q-K106, Q-K176) : contenance, prix.
 [[equipement]]

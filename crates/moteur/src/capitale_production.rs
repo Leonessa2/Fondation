@@ -513,6 +513,27 @@ pub fn productivite(d: &Donnees, etats: &BTreeMap<String, f64>) -> BTreeMap<Stri
     p
 }
 
+/// D1341 (Preda, 20/12 : « il fournit moins de MW, donc les bâtiments ne fonctionnent pas à 100 % de leur état, ce qui
+/// ralentit leur production ») : la productivité quand les Relais énergétiques ne reçoivent que `part_relais` de leur
+/// courant : chaque infrastructure travaille comme si son état baissait d'autant.
+pub fn productivite_alimentee(
+    d: &Donnees,
+    etats: &BTreeMap<String, f64>,
+    part_relais: f64,
+) -> BTreeMap<String, f64> {
+    let part = part_relais.clamp(0.0, 1.0);
+    let alimentees: BTreeMap<String, f64> = etats
+        .iter()
+        .map(|(id, pct)| (id.clone(), pct * part))
+        .collect();
+    let mut toutes = alimentees.clone();
+    // Une infrastructure absente compte à 100 % : sous-alimentée, elle aussi baisse.
+    for m in crate::infrastructures::attaquables(d) {
+        toutes.entry(m.id.clone()).or_insert(100.0 * part);
+    }
+    productivite(d, &toutes)
+}
+
 /// L'allure de ses ateliers : son état (les sabotages, D822), la productivité que lui laissent les infrastructures de la
 /// carte (D1157), et ses chantiers (D892) : la Raffinerie d'État pour la Raffinerie, l'Arsenal pour la Fonderie, la
 /// Façonneuse et l'Assembleuse.
@@ -1336,5 +1357,17 @@ mod tests {
             "{p:?}"
         );
         assert_eq!(p.habitants_max, pop.habitants_base);
+    }
+
+    /// D1341 : des Relais sous-alimentés ralentissent les ateliers que les infrastructures nourrissent.
+    #[test]
+    fn des_relais_sous_alimentes_ralentissent() {
+        let d = donnees();
+        let etats = BTreeMap::new();
+        let plein = productivite_alimentee(d, &etats, 1.0);
+        let moitie = productivite_alimentee(d, &etats, 0.5);
+        assert_eq!(plein, productivite(d, &etats));
+        assert!(plein.iter().all(|(a, x)| moitie[a] <= *x));
+        assert!(plein.iter().any(|(a, x)| moitie[a] < *x));
     }
 }
