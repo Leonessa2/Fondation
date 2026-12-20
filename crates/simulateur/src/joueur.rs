@@ -62,7 +62,13 @@ impl Joueur {
     pub fn nouveau(profil: Profil, rang: u64) -> Joueur {
         Joueur {
             profil,
-            graine: 0x9E37_79B9_7F4A_7C15 ^ (rang + 1).wrapping_mul(0xBF58_476D_1CE4_E5B9),
+            // D1335 : SIM_GRAINE (un entier) change les heures de connexion, pour mesurer l'écart d'une partie à l'autre.
+            graine: 0x9E37_79B9_7F4A_7C15
+                ^ (rang + 1).wrapping_mul(0xBF58_476D_1CE4_E5B9)
+                ^ std::env::var("SIM_GRAINE")
+                    .ok()
+                    .and_then(|g| g.parse::<u64>().ok())
+                    .map_or(0, |g| g.wrapping_mul(0x94D0_49BB_1331_11EB)),
             quais_pleins: false,
             trouvailles: 0,
             butin: BTreeMap::new(),
@@ -902,6 +908,23 @@ fn utiles(d: &Donnees, etat: &EtatBase, b: &Bilan, quais_pleins: bool) -> Vec<Id
     if etat.installes.contains(&IdBatiment::Fonderie) {
         v.push(IdBatiment::Fonderie);
     }
+    // D1332 : une recherche se choisit au Labo (niveau 1) : il le monte quand l'Excavation bute sur son plafond.
+    let plafond = b
+        .machines
+        .get(&IdBatiment::Foreuse)
+        .is_some_and(|m| m.frein == Some(bilan::Frein::Plafond));
+    // Seulement quand la recherche la moins chère est payable : avant, les TX vont aux robots.
+    let payable = d
+        .production
+        .recherche
+        .iter()
+        .filter(|r| !etat.recherches.contains(&r.id))
+        .map(|r| r.prix_tx)
+        .min()
+        .is_some_and(|prix| etat.tx >= prix + RESERVE_TX);
+    if plafond && payable && etat.niveau(IdBatiment::Labo) == 0 {
+        v.insert(0, IdBatiment::Labo);
+    }
     v.push(IdBatiment::Chantier);
     v
 }
@@ -1007,17 +1030,6 @@ fn investir(
         .get(&IdBatiment::Foreuse)
         .is_some_and(|m| m.frein == Some(bilan::Frein::Plafond));
     if plafond && etat.recherche.is_none() {
-        // D1332 : une recherche se choisit au Labo : il le monte d'abord au niveau 1.
-        if etat.niveau(IdBatiment::Labo) == 0 {
-            j.essai(
-                etat,
-                &Action::Ameliorer {
-                    batiment: IdBatiment::Labo,
-                },
-                t,
-                true,
-            );
-        }
         for id in ["sous_sol_100m", "gisement_50m"] {
             let Some(f) = d.production.recherche.iter().find(|r| r.id == id) else {
                 continue;
@@ -1364,7 +1376,13 @@ fn investir(
         }
         let autres: Vec<IdBatiment> = IdBatiment::TOUS
             .into_iter()
-            .filter(|id| !liste.contains(id) && *id != IdBatiment::TourDrones && etat.connecte(*id))
+            // D1332 : le Labo ne sert qu'au niveau 1 ; ses niveaux suivants ne rapportent rien.
+            .filter(|id| {
+                !liste.contains(id)
+                    && *id != IdBatiment::TourDrones
+                    && *id != IdBatiment::Labo
+                    && etat.connecte(*id)
+            })
             .collect();
         let mut fait = false;
         // D1313 : les autres bâtiments seulement avec une marge d'énergie (10 %) : leurs premiers niveaux coûtent peu, le

@@ -12,7 +12,7 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 - **Q-K311 · Poste de combat (D1318).** Vendu par AstroCasse mais prohibé et saisi à l'inspection : le retirer de la vente, ou ne plus le saisir ?
 - **Q-K328 · Les Marines (D1334).** Preda-Air provisoire ; Sac et Sol ou Air ; humains de la Caserne.
 - **Q-K327 · Caserne, Radar, Gare, Lance-missiles de la colonie (D1333).** Que fait chacun ?
-- **Q-K326 · Le Labo (D1332).** Composants des recherches, autres recherches ; profil « sans Buggy » du simulateur à 62.
+- **Q-K326 · Le Labo (D1332).** Composants des recherches, autres recherches.
 - **Q-K325 · Les Relais énergétiques (D1331).** MW par structure, priorité sur les abonnés ; effet dans les Métropoles et Superviseurs ?
 - **Q-K324 · Effets de la Tour de drones et de l'Atelier (D1328).** Périmètre contre les drones espions, Spatioport pour les améliorations des véhicules : garder ?
 - **Q-K323 · Atelier, Sonar et Stockage des véhicules (D1327).** Effet et rayon du Sonar ; le Stockage = la soute du châssis ?
