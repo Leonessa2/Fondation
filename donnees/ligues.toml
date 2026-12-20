@@ -160,7 +160,7 @@ livraison_h = 3.0
 
 [[ligue]]
 id = "support"
-cadeaux = [{ objet = "ravitailleur", quantite = 1.0 }, { objet = "veh_radar", quantite = 1.0 }, { objet = "radar", quantite = 1.0 }]
+cadeaux = [{ objet = "ravitailleur", quantite = 1.0 }, { objet = "radar", quantite = 1.0 }]
 
 # D983 (Preda, 14/12, N4) : la Bourse des Traders. Chaque compagnie a une action sur chaque planète ; son cours suit
 # une marche au hasard déterministe à partir d'epoque (1er décembre 2026) : chaque jour réel, au plus volatilite_pct %

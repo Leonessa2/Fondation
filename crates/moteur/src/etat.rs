@@ -15,7 +15,7 @@ use crate::flottes::{Flotte, Vaisseau};
 use crate::types::{Combustible, IdBatiment, Ligue, Mode, Outil, Piece};
 
 /// Version du format de l'état (pour le faire évoluer sans casser les bases existantes).
-pub const VERSION_ETAT: u32 = 17;
+pub const VERSION_ETAT: u32 = 18;
 
 /// D1107 : les roches brutes retirées du jeu (il ne reste que la roche brute du sous-sol).
 pub const ROCHES_RETIREES: [&str; 21] = [
@@ -1139,6 +1139,9 @@ impl EtatBase {
         if self.version < 16 {
             self.robots_en_gen_1();
         }
+        if self.version < 18 {
+            self.retirer_radar_et_lance_missiles();
+        }
         if self.version < 17 {
             // D1326 : une seule tourelle par arme, contre le sol et l'air.
             self.changer_objets(&crate::armes::sans_contre, &|g| g, false);
@@ -1165,6 +1168,60 @@ impl EtatBase {
         {
             *g = (*g).max(1);
         }
+    }
+
+    /// D1327 (Preda, 20/12 : « pas de radar de bord, pas de lance-missiles ») : ces deux Bâtiments-Véhicule quittent le
+    /// jeu. Ceux d'une base (montés sur un véhicule ou rangés) lui sont remboursés à leur prix d'achat ; ce qu'ils
+    /// contenaient (radar, missiles) va à l'Entrepôt.
+    pub fn retirer_radar_et_lance_missiles(&mut self) {
+        const RETIRES: [(&str, i64); 2] = [("veh_radar", 700), ("veh_lance_missiles", 3000)];
+        let prix = |nom: &str| {
+            let seul = nom.rsplit_once(':').map_or(nom, |(_, o)| o);
+            RETIRES.iter().find(|(id, _)| *id == seul).map(|(_, p)| *p)
+        };
+        let mut rembourse = 0.0;
+        let mut rendus: Vec<(String, f64)> = Vec::new();
+        let stocks = |m: &mut BTreeMap<String, f64>, rembourse: &mut f64| {
+            m.retain(|k, q| match prix(k) {
+                Some(p) => {
+                    *rembourse += *q * p as f64;
+                    false
+                }
+                None => true,
+            });
+        };
+        stocks(&mut self.entrepot, &mut rembourse);
+        let vaisseau =
+            |v: &mut Vaisseau, rembourse: &mut f64, rendus: &mut Vec<(String, f64)>| {
+                v.equipements.retain(|e| match prix(e) {
+                    Some(p) => {
+                        *rembourse += p as f64;
+                        false
+                    }
+                    None => true,
+                });
+                for (id, _) in RETIRES {
+                    if let Some(contenu) = v.contenus.remove(id) {
+                        rendus.extend(contenu);
+                    }
+                }
+                for contenu in v.contenus.values_mut() {
+                    stocks(contenu, rembourse);
+                }
+            };
+        for v in &mut self.hangar {
+            vaisseau(v, &mut rembourse, &mut rendus);
+        }
+        for f in &mut self.flottes {
+            stocks(&mut f.soute, &mut rembourse);
+            for v in &mut f.vaisseaux {
+                vaisseau(v, &mut rembourse, &mut rendus);
+            }
+        }
+        for (objet, q) in rendus {
+            self.ajouter(&objet, q);
+        }
+        self.tx += rembourse.round() as i64;
     }
 
     /// D1148 : un lingot pesait 1 kg, il en pèse 16 (une coulée) : les lingots rangés (Entrepôt et bâtiments) sont comptés
@@ -1945,6 +2002,33 @@ mod tests {
         // Le robot d'entretien n'est pas une pièce de Centrale ; D1323 : il devient un ROBX Gen I.
         assert_eq!(base.stock("robx_0"), 0.0);
         assert_eq!(base.stock("robx_1"), 3.0);
+    }
+
+    /// D1327 : le radar de bord et le Lance-missiles quittent les véhicules : remboursés, leur contenu à l'Entrepôt.
+    #[test]
+    fn le_radar_de_bord_est_rembourse() {
+        let mut base = EtatBase::neuve(0);
+        base.version = 17;
+        base.tx = 0;
+        base.entrepot.insert("veh_radar".into(), 1.0);
+        let mut v = Vaisseau::carcasse("buggy");
+        v.equipements.push("veh_lance_missiles".into());
+        v.contenus.insert(
+            "veh_lance_missiles".into(),
+            [("missile_assaut_1".to_string(), 2.0)].into(),
+        );
+        base.hangar.push(v);
+        base.mettre_a_jour();
+        assert_eq!(base.tx, 3_700);
+        assert_eq!(base.stock("veh_radar"), 0.0);
+        assert_eq!(base.stock("missile_assaut_1"), 2.0);
+        assert!(base
+            .hangar
+            .last()
+            .unwrap()
+            .equipements
+            .iter()
+            .all(|e| e != "veh_lance_missiles"));
     }
 
     /// D1326 : une base d'avant la version 17 voit ses tourelles contre Sol et contre Air réunies (rangées, posées).

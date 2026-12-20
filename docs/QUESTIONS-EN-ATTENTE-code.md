@@ -10,6 +10,7 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 - **Q-K309 · Les premiers niveaux (D1313).** 20 % puis 50 % du prix, lingot au niveau 3 ; joueur du soir encore lent ; plus de TX à la sortie de la prise en main ?
 - **Q-K310 · Butin des camps de bandits (D1318).** ~900 kg au niveau du joueur, un Buggy n'en porte pas la moitié : plus petit, ramasser ce qui tient, ou un cargo obligatoire ?
 - **Q-K311 · Poste de combat (D1318).** Vendu par AstroCasse mais prohibé et saisi à l'inspection : le retirer de la vente, ou ne plus le saisir ?
+- **Q-K323 · Atelier, Sonar et Stockage des véhicules (D1327).** Effet et rayon du Sonar ; le Stockage = la soute du châssis ?
 - **Q-K322 · Bastions plus solides (D1326).** Toutes les tourelles visent le sol et l'air : un bastion tient bien mieux ; resserrer ?
 - **Q-K317 à Q-K321 · Structure des bâtiments (D1324, PLAN-STRUCTURE-BATIMENTS.md).** Noms Item-Terran des catégories partagées ; Douane, Eaux, Usine à gaz, Arsenal, Résidence ; strates et Labo ; Réservoir des véhicules ; drones.
 - **Q-K316 · Reines, essaimages, invasion (D1322).** Une reine par jour au grand nid, essaimage pour refonder, moitié des unités pour l'invasion : garder ? Intercepter la horde d'essaimage ?

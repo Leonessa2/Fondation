@@ -374,13 +374,8 @@ categorie = "vehicule"
 vrac = false
 poids_kg = 90.0
 
-# D982 : le Lance-missiles et ses missiles. PROVISOIRE (Q-K181) : poids.
-[[objet]]
-id = "veh_lance_missiles"
-categorie = "vehicule"
-vrac = false
-poids_kg = 150.0
-
+# D982 : les missiles (D1327 : le Lance-missiles des véhicules n'est plus ; ils attendent celui de la colonie Raider).
+# PROVISOIRE (Q-K181) : poids.
 [[objet]]
 id = "missile_assaut_1"
 categorie = "munition"
@@ -404,12 +399,6 @@ id = "contremesure_2"
 categorie = "munition"
 vrac = false
 poids_kg = 30.0
-
-[[objet]]
-id = "veh_radar"
-categorie = "vehicule"
-vrac = false
-poids_kg = 60.0
 
 # Ce qui se range dans les équipements d'un véhicule (D546).
 [[objet]]

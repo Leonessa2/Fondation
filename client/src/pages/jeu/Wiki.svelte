@@ -764,7 +764,7 @@
       les tourelles visent les deux (D1326). Une unité choisit d’autant plus une cible que son attaque y fait mal.
     </p>
     <p class="note">
-      <b>Missiles</b> (D982, ligue Raider) : le <b>Lance-missiles</b>, équipement de véhicule vendu aux Raiders par AstroCasse, contient
+      <b>Missiles</b> (D982, ligue Raider ; D1327 : plus de Lance-missiles sur les véhicules, ils attendent le Lance-missile de la colonie Raider) : le Lance-missiles contenait
       des <b>missiles d’assaut</b> et des <b>contre-mesures</b> (Gen I et II), fabriqués au Chantier par les Workers. Au début d’un
       combat, chaque missile d’assaut part sur l’ennemi debout le plus solide ({c.flottes.combat.missiles.puissance.map((p) => nombre(p)).join(' / ')}
       points de dégâts selon la génération, attaque {attaques[c.flottes.combat.missiles.attaque]}) ; il ne rate pas. Une contre-mesure du camp visé
@@ -1073,8 +1073,7 @@
       {c.flottes.combat.sabotage.radar_max} ({pourcent(c.flottes.combat.sabotage.reperage_max_pct)} : il reste toujours une chance d’échapper). Le
       Radar de la région de la base donne aussi la détection de l’exotique au retour des flottes (D601). Repérée, elle est signalée : le sonar la montre et on peut l’intercepter ; un pillard caché ne s’intercepte
       pas. Après un saut, la flotte se pose à un point tiré au hasard sur la planète (D852) : posée, personne ne la voit ; elle n’est
-      repérable qu’en volant jusqu’à la Métropole. <b>Chaque vaisseau</b> voit aussi autour de lui (D851) : de 1,5 à 3,5 km selon le type, deux
-      fois plus avec un radar de bord qui marche ; un pillard qui passe dans ce rayon (arrêt, route, ou trajets qui se croisent, même s’il
+      repérable qu’en volant jusqu’à la Métropole. <b>Chaque vaisseau</b> voit aussi autour de lui (D851) : de 1,5 à 3,5 km selon le type, D1327 : plus de radar de bord pour le doubler ; un pillard qui passe dans ce rayon (arrêt, route, ou trajets qui se croisent, même s’il
       va plus vite) est vu, reste suivi, et s’intercepte. Aucune alerte n’est
       donnée aux habitants ; la prime sur la tête d’un pillard vient d’un délit (raid, sabotage, D673). Une flotte <b>au sol</b> dans la forêt
       dense de la saison est cachée aux radars des Superviseurs (D1010, D893). <i>Pas encore dans le jeu</i> : la flotte radar de la ligue
@@ -1134,7 +1133,7 @@
       {nombre(c.production.perimetre.vue_u / 10)} km, et un pillard qui passe dans ce cercle a {nombre(c.production.perimetre.vue_chance_pct)} % de chance d’être vu (D1300, tiré une
       fois par pillard) ; un radar du Périmètre qui marche (D1189) porte plus loin et voit tout ce qui y passe. Chaque flotte est une flèche tournée vers où elle va (rouge à l’attaque d’une ruche, verte quand elle rentre, cyan sinon),
       avec à côté « F1 · » et le temps qui lui reste, ou « immobile ». Le cercle autour est sa zone radar : là où elle voit passer
-      une flotte ennemie (le rayon de son meilleur véhicule, doublé par un radar de bord chargé, D851).
+      une flotte ennemie (le rayon de son meilleur véhicule, D851).
     </p>
     <p class="note">
       <b>Météo au combat</b> (D810, D1140) : un combat qui se joue dans un danger du ciel perd de la précision, pour les deux camps :

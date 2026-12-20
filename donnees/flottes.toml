@@ -1299,9 +1299,8 @@ stockage_kg = 300.0
 accepte = ["blindage_legere", "blindage_moyenne", "blindage_lourde", "blindage_fortifiee"]
 origine = {}
 
-# Le radar de bord (D692, D43) : une flotte qui en porte un sur l'un de ses véhicules est prévenue quand un colon la
-# prend en chasse (interception, embuscade) : qui, et l'heure de la rencontre. Il ne prend pas de CPU, un peu
-# d'énergie. D840 : il ne marche qu'avec son objet Radar dedans (vendu avec). PROVISOIRE (Q-K73).
+# D1327 (Preda, 20/12 : « pas de radar de bord, pas de lance-missiles ») : le radar de bord (D692) et le Lance-missiles
+# (D982) ne sont plus des Bâtiments-Véhicule.
 # D976 : le Réservoir (eau, carburant) : la place qu'il ajoute au réservoir de bord du véhicule (500 kg par défaut,
 # reservoir_kg du châssis). Toutes les structures. PROVISOIRE (Q-K176).
 [[equipement]]
@@ -1315,29 +1314,6 @@ stockage_kg = 0.0
 accepte = []
 origine = {}
 reservoir_kg = 400.0
-
-# D982 : le Lance-missiles des Raiders : il ne contient que des missiles d'assaut et des contre-mesures. PROVISOIRE (Q-K181).
-[[equipement]]
-id = "veh_lance_missiles"
-requis = false
-niveau = 1
-cpu = 1
-mw = 0.0
-blindage = 2.0
-stockage_kg = 400.0
-accepte = ["missile_assaut_1", "missile_assaut_2", "contremesure_1", "contremesure_2"]
-origine = {}
-
-[[equipement]]
-id = "veh_radar"
-requis = false
-niveau = 1
-cpu = 0
-mw = 1.5
-blindage = 2.0
-stockage_kg = 20.0
-accepte = ["radar"]
-origine = { radar = 1.0 }
 
 # La cuve (D332 à D334, D853) : un module qui ne se pose que sur un Stockeur (cargo), un Ravitailleur ou un Logistique
 # (sur = les structures qui l'acceptent). Elle se remplit d'eau à une Métropole dès qu'un feu brûle sur la planète ;
