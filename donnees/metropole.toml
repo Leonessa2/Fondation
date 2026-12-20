@@ -749,12 +749,7 @@ achat = 4000.0
 
 # D984 (Preda : « Agency permet d'installer de nouveaux bâtiments en les achetant ; supprimer l'Office des bâtiments ») :
 # tous les kits passent de la Capitale à Agency.
-# D979 : l'Atelier des véhicules, pour tous. PROVISOIRE (Q-K179) : prix.
-[[article]]
-objet = "kit_atelier"
-compagnie = "agency"
-achat = 3000.0
-
+# D1328 : l'Atelier des véhicules n'est plus un bâtiment de la colonie (son kit ne se vend plus).
 # D983 : la Bourse, aux seuls Traders. PROVISOIRE (Q-K182) : prix.
 [[article]]
 objet = "kit_bourse"

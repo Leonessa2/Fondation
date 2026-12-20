@@ -2590,9 +2590,10 @@ fn appliquer(
         } => {
             let tx = etat.tx;
             let tutoriel = etat.tutoriel;
-            // D979 : l'Atelier (et non plus le Chantier) accélère les améliorations des véhicules.
-            let atelier = if etat.connecte(IdBatiment::AtelierVehicules) {
-                f64::from(etat.niveau(IdBatiment::AtelierVehicules))
+            // D979 : l'Atelier (et non plus le Chantier) accélère les améliorations des véhicules. D1328 : l'Atelier n'est
+            // plus un bâtiment de la colonie ; c'est le Spatioport qui les accélère. PROVISOIRE (Q-K324).
+            let atelier = if etat.connecte(IdBatiment::Spatioport) {
+                f64::from(etat.niveau(IdBatiment::Spatioport))
             } else {
                 0.0
             };
@@ -8269,12 +8270,14 @@ mod tests {
             .get_mut(&IdBatiment::Chantier)
             .unwrap()
             .niveau = 20;
-        sans.installes
-            .retain(|b| *b != IdBatiment::AtelierVehicules);
+        sans.batiments
+            .get_mut(&IdBatiment::Spatioport)
+            .unwrap()
+            .niveau = 0;
         let lent = recharge(&mut sans, fin);
         let mut avec = etat.clone();
         avec.batiments
-            .get_mut(&IdBatiment::AtelierVehicules)
+            .get_mut(&IdBatiment::Spatioport)
             .unwrap()
             .niveau = 10;
         let rapide = recharge(&mut avec, fin);

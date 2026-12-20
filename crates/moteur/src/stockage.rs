@@ -161,7 +161,6 @@ mod tests {
                 IdBatiment::Quai
                     | IdBatiment::Spatioport
                     | IdBatiment::Commandement
-                    | IdBatiment::AtelierVehicules
                     | IdBatiment::Bourse
             );
             assert_eq!(stockage(d, &etat, id).is_some(), attendu, "{id:?}");

@@ -15,7 +15,7 @@ use crate::flottes::{Flotte, Vaisseau};
 use crate::types::{Combustible, IdBatiment, Ligue, Mode, Outil, Piece};
 
 /// Version du format de l'état (pour le faire évoluer sans casser les bases existantes).
-pub const VERSION_ETAT: u32 = 18;
+pub const VERSION_ETAT: u32 = 19;
 
 /// D1107 : les roches brutes retirées du jeu (il ne reste que la roche brute du sous-sol).
 pub const ROCHES_RETIREES: [&str; 21] = [
@@ -1142,6 +1142,9 @@ impl EtatBase {
         if self.version < 18 {
             self.retirer_radar_et_lance_missiles();
         }
+        if self.version < 19 {
+            self.retirer_tour_et_atelier();
+        }
         if self.version < 17 {
             // D1326 : une seule tourelle par arme, contre le sol et l'air.
             self.changer_objets(&crate::armes::sans_contre, &|g| g, false);
@@ -1168,6 +1171,43 @@ impl EtatBase {
         {
             *g = (*g).max(1);
         }
+    }
+
+    /// D1328 (Preda, 20/12 : la liste des Bâtiments-Terran de la colonie) : la Tour de drones et l'Atelier des véhicules
+    /// quittent la colonie. Leur niveau se perd ; ce qu'ils rangeaient va à l'Entrepôt ; un Atelier installé (et un kit
+    /// rangé) est remboursé au prix du kit (3 000 TX).
+    pub fn retirer_tour_et_atelier(&mut self) {
+        const KIT: f64 = 3000.0;
+        let mut rembourse = 0.0;
+        if self.installes.contains(&IdBatiment::AtelierVehicules)
+            || self.en_sommeil.contains(&IdBatiment::AtelierVehicules)
+        {
+            rembourse += KIT;
+        }
+        for id in IdBatiment::RETIRES {
+            self.batiments.remove(&id);
+            self.installes.retain(|b| *b != id);
+            self.en_sommeil.retain(|b| *b != id);
+        }
+        let prefixes: Vec<String> = IdBatiment::RETIRES
+            .iter()
+            .map(|b| format!("{}:", b.cle()))
+            .collect();
+        let ranges: Vec<String> = self
+            .entrepot
+            .keys()
+            .filter(|k| prefixes.iter().any(|p| k.starts_with(p.as_str())) || *k == "kit_atelier")
+            .cloned()
+            .collect();
+        for cle in ranges {
+            let q = self.entrepot.remove(&cle).unwrap_or(0.0);
+            if cle == "kit_atelier" {
+                rembourse += q * KIT;
+            } else if let Some((_, objet)) = cle.split_once(':') {
+                *self.entrepot.entry(objet.to_string()).or_insert(0.0) += q;
+            }
+        }
+        self.tx += rembourse.round() as i64;
     }
 
     /// D1327 (Preda, 20/12 : « pas de radar de bord, pas de lance-missiles ») : ces deux Bâtiments-Véhicule quittent le
@@ -2080,19 +2120,37 @@ mod tests {
         assert_eq!(base.commandement.personnel, vec![0, 2]);
     }
 
-    /// D979 : une base d'avant l'Atelier le reçoit au niveau 0.
+    /// D1328 : la Tour de drones et l'Atelier quittent les bases d'avant ; l'Atelier installé est remboursé.
     #[test]
-    fn l_atelier_apparait_dans_les_bases_d_avant() {
+    fn la_tour_et_l_atelier_quittent_la_colonie() {
         let mut base = EtatBase::neuve(0);
-        base.batiments.remove(&IdBatiment::AtelierVehicules);
+        base.version = 18;
+        base.tx = 0;
+        for id in IdBatiment::RETIRES {
+            base.batiments.insert(
+                id,
+                EtatBatiment {
+                    niveau: 4,
+                    integrite: 100.0,
+                    fin_recharge: 0,
+                    corrompu: false,
+                },
+            );
+        }
+        base.installes.push(IdBatiment::AtelierVehicules);
+        base.entrepot.insert("tour_drones:drone_espion".into(), 2.0);
         base.mettre_a_jour();
-        assert_eq!(base.batiments[&IdBatiment::AtelierVehicules].niveau, 0);
+        assert_eq!(base.tx, 3_000);
+        assert!(IdBatiment::RETIRES
+            .iter()
+            .all(|b| !base.batiments.contains_key(b) && !base.installes.contains(b)));
+        assert_eq!(base.stock("drone_espion"), 2.0);
     }
 
     #[test]
     fn la_base_neuve_a_tout_au_niveau_0() {
         let base = EtatBase::neuve(1_000);
-        assert_eq!(base.batiments.len(), 18);
+        assert_eq!(base.batiments.len(), 16);
         assert!(base.batiments.values().all(|b| b.niveau == 0));
         assert_eq!(base.centrale.lignes.len(), 1);
         assert_eq!(base.centrale.lignes[0].chaudieres, vec![Some(1)]);

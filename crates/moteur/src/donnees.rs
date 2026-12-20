@@ -2073,6 +2073,10 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         front: toml::from_str(FRONT_TOML)?,
     };
     crate::armes::deployer(&mut d);
+    // D1328 : la Tour de drones et l'Atelier des véhicules ne sont plus des bâtiments de la colonie.
+    d.batiments
+        .batiments
+        .retain(|b| !IdBatiment::RETIRES.contains(&b.id));
     crate::armes::deployer_plaques(&mut d);
     crate::armes::deployer_unites(&mut d);
     deployer_generateurs(&mut d);

@@ -76,10 +76,11 @@ impl IdBatiment {
         }
     }
 
-    pub const TOUS: [IdBatiment; 18] = [
+    /// Les bâtiments de la colonie. D1328 (Preda, 20/12) : la Tour de drones et l'Atelier des véhicules n'en sont plus
+    /// ([`IdBatiment::RETIRES`]).
+    pub const TOUS: [IdBatiment; 16] = [
         IdBatiment::Commandement,
         IdBatiment::Centrale,
-        IdBatiment::TourDrones,
         IdBatiment::Entrepot,
         IdBatiment::Quai,
         IdBatiment::Spatioport,
@@ -90,12 +91,15 @@ impl IdBatiment {
         IdBatiment::Assembleuse,
         IdBatiment::Constructeur,
         IdBatiment::Chantier,
-        IdBatiment::AtelierVehicules,
         IdBatiment::Fusionneur,
         IdBatiment::Recycleur,
         IdBatiment::Bourse,
         IdBatiment::Perimetre,
     ];
+
+    /// D1328 : les bâtiments retirés de la colonie. Leurs noms se lisent encore (bases d'avant), le moteur les en retire
+    /// (`EtatBase::retirer_tour_et_atelier`).
+    pub const RETIRES: [IdBatiment; 2] = [IdBatiment::TourDrones, IdBatiment::AtelierVehicules];
 }
 
 /// Lecture d'un nom de bâtiment : « atelier » est l'ancien nom du Chantier (D546).

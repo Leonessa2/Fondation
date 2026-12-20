@@ -160,3 +160,9 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. PROVISO
 - Bases enregistrées : version d'état 18 (`retirer_radar_et_lance_missiles`) : ceux qu'une base avait (montés, rangés, en soute) lui sont remboursés au prix d'achat (700 et 3 000 TX) ; leur contenu (radar, missiles) va à l'Entrepôt.
 - Ce qui dépendait du radar de bord ne se déclenche plus (détection doublée D851, alerte de poursuite D692, demi-tour averti) : le code reste, sans véhicule pour l'allumer ; à retirer avec le lot S3 suivant. Les missiles attendent le Lance-missile de la colonie Raider (lot S6). Wiki revu.
 - Reste du lot S3 (Atelier et Sonar, Stockage, indispensables) : en attente de Q-K320 et Q-K323.
+
+**D1328 · 20/12/2026 · Lot S4 : la Tour de drones et l'Atelier quittent la colonie** (Preda, 20/12 : la liste des Bâtiments-Terran ; `PLAN-STRUCTURE-BATIMENTS.md` § 1.2).
+- La colonie a 16 bâtiments (`IdBatiment::TOUS`) : la Tour de drones et l'Atelier des véhicules en sortent (`IdBatiment::RETIRES` : leurs noms se lisent encore dans les bases d'avant ; le catalogue les retire au chargement). Le kit de l'Atelier ne se vend plus.
+- Bases enregistrées : version d'état 19 (`retirer_tour_et_atelier`) : leur niveau se perd, ce qu'ils rangeaient va à l'Entrepôt, un Atelier installé (ou un kit rangé) est remboursé 3 000 TX.
+- Leurs effets passent ailleurs, PROVISOIRE (Q-K324) : le **Périmètre** repère les drones d'espionnage (20 % + 10 % par niveau, au plus 90 %, avant : la Tour de drones) ; le **Spatioport** accélère les améliorations des véhicules (avant : l'Atelier). Une base neuve consomme 3 MW de moins (33,5 MW de bâtiments).
+- Les bâtiments réservés aux ligues de la liste de Preda (Façonneuse, Assembleuse, Constructeur, Fusionneur : Worker ; Bourse : Trader) l'étaient déjà (D1146) ; Lance-missile, Radar et Gare viendront avec le lot S6.

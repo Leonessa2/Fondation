@@ -477,7 +477,7 @@
     <p class="note">
       <b>Places de bâtiments</b> (D855) : {c.batiments.regles.places_base} places au départ, une de plus tous les
       {c.batiments.regles.places_niveaux} niveaux du Commandement. Les bâtiments <b>préinstallés</b> y comptent et ne se désinstallent pas.
-      D1197 : un élément de bâtiment à installer (kit, module du Chantier, baie, machine de ligne) <b>ne pèse rien</b>. La Fonderie, le Recycleur, l’Atelier et la Bourse s’achètent <b>en kit</b> chez Agency, à la Métropole (D984 : l’Office des bâtiments de la Capitale n’existe plus) ; la Façonneuse, l’Assembleuse, le Constructeur et le Fusionneur sont des
+      D1197 : un élément de bâtiment à installer (kit, module du Chantier, baie, machine de ligne) <b>ne pèse rien</b>. La Fonderie, le Recycleur et la Bourse s’achètent <b>en kit</b> chez Agency, à la Métropole (D984 : l’Office des bâtiments de la Capitale n’existe plus) ; la Façonneuse, l’Assembleuse, le Constructeur et le Fusionneur sont des
       bâtiments de ligue (kit réservé aux Workers, provisoire). <b>Changer de ligue</b> (D1146) : après un avertissement à accepter, les
       bâtiments de l’ancienne ligue sont désactivés et disparaissent de la colonie ; tout ce qu’ils contiennent va à l’Entrepôt et leurs
       commandes s’arrêtent. Ils gardent leur niveau, rendent leur place et reviennent si le colon retourne dans leur ligue. Le kit arrive par cargo à l’Entrepôt ; un clic dessus l’installe s’il reste une

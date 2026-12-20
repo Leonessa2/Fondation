@@ -344,7 +344,7 @@ degats_max_pct = 15.0
 # infestés : remise en état, puis désinfection par des robots ouvriers dans une partie Désinfecter du Chantier ») :
 # seule une vague qui laisse la colonie à 0 % (100 % de dégâts) infeste ; plus de reprise contre des TX.
 corrompus_par_vague = 1
-corruptibles = ["foreuse", "raffinerie", "fonderie", "faconneuse", "chantier", "fusionneur", "recycleur", "perimetre", "quai", "spatioport", "tour_drones"]
+corruptibles = ["foreuse", "raffinerie", "fonderie", "faconneuse", "chantier", "fusionneur", "recycleur", "perimetre", "quai", "spatioport"]
 
 # Les raids d'un colon d'une autre planète contre une base (BIBLE §11.2 ter, D35, D673, D685). Une flotte
 # terrestre armée, en escale sur la planète, attaque une colonie : tourelles, gardes d'Open Security et

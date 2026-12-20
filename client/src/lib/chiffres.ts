@@ -158,12 +158,6 @@ export function chiffresTete(vue: VueBase, catalogue: Donnees, p: Portrait): Chi
     const n = fiche.niveau * r.chantier_vitesse_par_niveau * 100;
     return [{ libelle: t.ameliorations, valeur: nombre(n), unite: '%', sous: t.plus_rapides }, energie];
   }
-  // D979 : l'Atelier raccourcit les améliorations des équipements des véhicules.
-  if (id === 'atelier_vehicules') {
-    const r = catalogue.batiments.regles;
-    const n = fiche.niveau * r.atelier_vitesse_par_niveau * 100;
-    return [{ libelle: t.ameliorations_vehicules, valeur: nombre(n), unite: '%', sous: t.plus_rapides }, energie];
-  }
   if (id === 'fusionneur') {
     const f = catalogue.production.fusionneur;
     return [
@@ -177,7 +171,13 @@ export function chiffresTete(vue: VueBase, catalogue: Donnees, p: Portrait): Chi
     ];
   }
   if (id === 'spatioport') {
-    return [{ libelle: t.flottes, valeur: String(vue.places.flottes), unite: '', sous: t.possibles }, energie];
+    // D1328 : il raccourcit aussi les améliorations des véhicules (l'Atelier n'est plus un bâtiment de la colonie).
+    const n = fiche.niveau * catalogue.batiments.regles.atelier_vitesse_par_niveau * 100;
+    return [
+      { libelle: t.flottes, valeur: String(vue.places.flottes), unite: '', sous: t.possibles },
+      { libelle: t.ameliorations_vehicules, valeur: nombre(n), unite: '%', sous: t.plus_rapides },
+      energie,
+    ];
   }
   if (id === 'perimetre') {
     return [

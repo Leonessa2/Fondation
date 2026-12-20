@@ -270,3 +270,5 @@ Les bons chiffres ?
 **Q-K322 · 20/12 · Bastions plus solides (D1326).** Toutes les tourelles visant le sol et l'air, un bastion tient bien mieux (1 colon : 63 % au bout de 60 jours au lieu de 28 % ; 10 colons : 100 % au lieu de 44 %). Proposition : retirer la moitié des tourelles de garnison des bastions, ou baisser leur puissance. Garder ainsi ?
 
 **Q-K323 · 20/12 · Atelier, Sonar et Stockage des véhicules (D1327).** (1) Que fait le Sonar dans l'Atelier d'un véhicule : repérer les pillards et les hordes autour de la flotte (comme le sonar des Superviseurs, D826), dans quel rayon ? (2) Le Stockage indispensable : est-ce la soute actuelle du châssis (sa contenance), devenue un bâtiment à installer, ou une soute de plus ? (3) L'Atelier accepte-t-il d'autres modules que le Sonar ?
+
+**Q-K324 · 20/12 · Où vont les effets de la Tour de drones et de l'Atelier (D1328).** Le Périmètre repère maintenant les drones d'espionnage (comme la Tour de drones avant), et le Spatioport accélère les améliorations des véhicules (comme l'Atelier). Garder ? (Q-K321 : les drones eux-mêmes.)

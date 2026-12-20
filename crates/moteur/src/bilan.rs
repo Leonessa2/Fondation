@@ -1113,10 +1113,11 @@ mod tests {
             .into_iter()
             .map(|id| consommation_batiment_mw(d, id, 0))
             .sum();
-        assert!((batiments - 36.5).abs() < 1e-9);
+        // D1328 : sans la Tour de drones ni l'Atelier (1,5 MW chacun).
+        assert!((batiments - 33.5).abs() < 1e-9, "{batiments}");
         let bilan = calculer(&etat);
         assert!(
-            (bilan.demande_mw - 47.5).abs() < 1e-9,
+            (bilan.demande_mw - 44.5).abs() < 1e-9,
             "{}",
             bilan.demande_mw
         );
@@ -1136,7 +1137,6 @@ mod tests {
         let niveaux = [
             (IdBatiment::Commandement, 9),
             (IdBatiment::Centrale, 6),
-            (IdBatiment::TourDrones, 4),
             (IdBatiment::Entrepot, 7),
             (IdBatiment::Quai, 5),
             (IdBatiment::Spatioport, 8),
@@ -1153,7 +1153,8 @@ mod tests {
             .into_iter()
             .map(|(id, n)| consommation_batiment_mw(d, id, n))
             .sum();
-        assert!((batiments - 173.0).abs() < 1.0, "{batiments}");
+        // D1328 : sans la Tour de drones (niveau 4).
+        assert!((batiments - 164.8).abs() < 1.0, "{batiments}");
     }
 
     #[test]
@@ -1263,14 +1264,14 @@ mod tests {
         etat.foreuse.profondeurs = vec![100; 8];
         let bilan = calculer(&etat);
         assert!(
-            (bilan.demande_mw - 64.5).abs() < 1e-9,
+            (bilan.demande_mw - 61.5).abs() < 1e-9,
             "{}",
             bilan.demande_mw
         );
         // Prioritaires : Commandement 2,5 + 2 baies 10 + Périmètre 2 = 14,5 MW.
         assert!((bilan.prioritaire_mw - 14.5).abs() < 1e-9);
         assert_eq!(bilan.alimentation_prioritaire, 1.0);
-        let attendu = (bilan.centrale.net_mw - 14.5) / (64.5 - 14.5);
+        let attendu = (bilan.centrale.net_mw - 14.5) / (61.5 - 14.5);
         assert!((bilan.alimentation - attendu).abs() < 1e-9);
         assert!((bilan.machines[&IdBatiment::Foreuse].debit_h - 150.0 * attendu).abs() < 1e-9);
     }
@@ -1321,7 +1322,8 @@ mod tests {
         // (3 + 2 + 15) × 100 + 6 × 60 = 2360 sur 26 (D979 : l'Atelier ; D983 : la Bourse ; D1142 : le Constructeur ; D1149 :
         // l'Assembleuse).
         assert!(
-            (bilan.etat_base_pct - 2360.0 / 26.0).abs() < 1e-9,
+            // D1328 : sans la Tour de drones ni l'Atelier.
+            (bilan.etat_base_pct - 90.0).abs() < 1e-9,
             "{}",
             bilan.etat_base_pct
         );

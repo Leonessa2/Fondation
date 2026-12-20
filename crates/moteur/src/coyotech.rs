@@ -64,7 +64,8 @@ pub fn espionner(
     actions::prendre(moi, DRONE_ESPION, 1.0)?;
     let ecart = 0.85 + crate::flottes::tirage(instant, nom_cible, 1) / 100.0 * 0.3;
     let puissance = (puissance_defense(d, cible, instant) * ecart / 10.0).round() * 10.0;
-    let chance = (20 + 10 * cible.niveau(IdBatiment::TourDrones)).min(90);
+    // D1328 : la Tour de drones n'est plus ; c'est le Périmètre qui repère le drone. PROVISOIRE (Q-K324).
+    let chance = (20 + 10 * cible.niveau(IdBatiment::Perimetre)).min(90);
     let repere = crate::flottes::tirage(instant, nom_cible, 2) < f64::from(chance);
     let rapport = RapportEspion {
         cible: nom_cible.to_string(),
