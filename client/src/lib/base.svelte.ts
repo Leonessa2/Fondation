@@ -568,6 +568,8 @@ export function voitSuperviseurs(vue: { etat: { ligue?: string | null } }): bool
 
 /** Nom affiché d'un objet : « Pompe Gen II », « Charbon »… */
 export function nomObjet(objet: string): string {
+  // D1326 : une tourelle d'avant (« tourelle_normale_sol_1 ») porte le nom de la tourelle d'aujourd'hui.
+  objet = objet.replace(/^(tourelle_[a-z]+)_(?:sol|air)_(\d+)$/, '$1_$2');
   const noms: Record<string, string> = textes.jeu.objets;
   if (noms[objet]) return noms[objet];
   // D1144 : une coulée de forme de la Fonderie (« coulee_disque_fer » : Coulée disque (fer)).

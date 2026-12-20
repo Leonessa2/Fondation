@@ -115,7 +115,7 @@ mod tests {
         moi.ajouter(DRONE_ESPION, 1.0);
         cible.tourelles = vec![
             crate::armes::VIEUX_STOCK.into(),
-            "tourelle_percante_sol_3".into(),
+            "tourelle_percante_3".into(),
         ];
         let rapport = espionner(d, &mut moi, &cible, "Avant-poste de Varek", 10).unwrap();
         assert_eq!(rapport.tourelles, cible.tourelles);

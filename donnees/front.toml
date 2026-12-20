@@ -140,12 +140,12 @@ robots_depart = 2
 emplacements = 12
 emplacements_par_niveau = 2
 tourelles = [
-  "tourelle_normale_sol_2", "tourelle_normale_sol_2", "tourelle_normale_sol_2", "tourelle_normale_sol_2",
-  "tourelle_siege_sol_2", "tourelle_siege_sol_2", "tourelle_percante_sol_2", "tourelle_percante_sol_2",
-  "tourelle_normale_air_2", "tourelle_normale_air_2",
-  "tourelle_percante_air_2", "tourelle_percante_air_2", "tourelle_siege_sol_2", "tourelle_siege_sol_2",
-  "tourelle_normale_sol_2", "tourelle_normale_sol_2", "tourelle_percante_sol_2", "tourelle_percante_sol_2",
-  "tourelle_normale_air_2", "tourelle_normale_air_2", "tourelle_percante_air_2", "tourelle_percante_air_2",
+  "tourelle_normale_2", "tourelle_normale_2", "tourelle_normale_2", "tourelle_normale_2",
+  "tourelle_siege_2", "tourelle_siege_2", "tourelle_percante_2", "tourelle_percante_2",
+  "tourelle_normale_2", "tourelle_normale_2",
+  "tourelle_percante_2", "tourelle_percante_2", "tourelle_siege_2", "tourelle_siege_2",
+  "tourelle_normale_2", "tourelle_normale_2", "tourelle_percante_2", "tourelle_percante_2",
+  "tourelle_normale_2", "tourelle_normale_2", "tourelle_percante_2", "tourelle_percante_2",
 ]
 
 # D864 (Preda, 09/12) : « elle envoie son stock par l'intermédiaire des Superviseurs, qui véhiculent entre eux la

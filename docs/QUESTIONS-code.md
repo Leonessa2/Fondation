@@ -266,3 +266,5 @@ Les bons chiffres ?
 **Q-K320 · 20/12 · Le Réservoir des véhicules (D1324).** Le Réservoir (eau, carburant, D976) n'est pas dans la liste des Bâtiments-Véhicule : fondu dans le Stockage ?
 
 **Q-K321 · 20/12 · Les drones (D1324).** La Tour de drones n'est plus un bâtiment de la colonie : où vont les drones ?
+
+**Q-K322 · 20/12 · Bastions plus solides (D1326).** Toutes les tourelles visant le sol et l'air, un bastion tient bien mieux (1 colon : 63 % au bout de 60 jours au lieu de 28 % ; 10 colons : 100 % au lieu de 44 %). Proposition : retirer la moitié des tourelles de garnison des bastions, ou baisser leur puissance. Garder ainsi ?

@@ -178,9 +178,8 @@ pub struct ZoneColons {
     pub actives_24h: u32,
     /// Le niveau moyen de leurs bases (D750 : la somme des niveaux des bâtiments).
     pub niveau_moyen: f64,
-    /// La défense de la zone en tranches : la somme des tourelles posées (au sol, contre l'air).
-    pub tourelles_sol: u32,
-    pub tourelles_air: u32,
+    /// La défense de la zone : la somme des tourelles posées (D1326 : toutes visent le sol et l'air).
+    pub tourelles: u32,
     /// Les colons de la zone qui ont livré au front sur 24 h.
     pub livreurs_24h: u32,
 }
@@ -441,15 +440,9 @@ fn lignes_zones(t: &mut String, zones: &[ZoneColons]) {
     for z in zones.iter().filter(|z| z.bases > 0) {
         let _ = writeln!(
             t,
-            "- {} : {} bases ({} actives sur 24 h), niveau de base moyen {:.0}, tourelles {} au sol / {} contre l'air, \
+            "- {} : {} bases ({} actives sur 24 h), niveau de base moyen {:.0}, tourelles {}, \
              {} livrent au front",
-            z.region,
-            z.bases,
-            z.actives_24h,
-            z.niveau_moyen,
-            z.tourelles_sol,
-            z.tourelles_air,
-            z.livreurs_24h
+            z.region, z.bases, z.actives_24h, z.niveau_moyen, z.tourelles, z.livreurs_24h
         );
     }
 }

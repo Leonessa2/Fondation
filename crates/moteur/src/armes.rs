@@ -6,9 +6,10 @@
 //! ensuite les dégâts de 0,06 × a / (1 + 0,06 × a) : c'est notre blindage, b / (b + 100), où 1 point
 //! d'armure vaut 6 de blindage (100 / 6 ≈ 16,7 points pour la moitié).
 //!
-//! Une tourelle (`tourelle_{famille}_{contre}_{génération}`) est d'une famille (son type d'attaque),
-//! d'une catégorie (contre Sol ou contre Air : ce qu'elle peut viser) et d'une génération (I à V ; 0 =
-//! les tourelles UV du vieux stock trouvé à l'arrivée). Les objets, leurs apports et les articles de
+//! Une tourelle (`tourelle_{famille}_{génération}`) est d'une famille (son type d'attaque) et d'une génération
+//! (I et II ; 0 = les tourelles UV du vieux stock trouvé à l'arrivée). D1326 (Preda, 20/12 : « désormais toutes les
+//! tourelles peuvent attaquer sol et air, pas besoin de faire de distinction ») : plus de catégorie contre Sol / contre
+//! Air ; les anciens identifiants (`tourelle_{famille}_{sol|air}_{génération}`) se lisent encore (structures d'État). Les objets, leurs apports et les articles de
 //! Defense Steel sont tirés de `[tourelles]` à la lecture des données ([`deployer`]).
 
 use std::collections::BTreeMap;
@@ -174,15 +175,14 @@ pub struct ReglesTourelles {
     pub familles: Vec<FamilleTourelle>,
 }
 
-/// Une famille de tourelles : un type d'attaque, et les catégories où elle existe.
+/// Une famille de tourelles : un type d'attaque (D1326 : elle vise le sol et l'air).
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct FamilleTourelle {
     pub id: String,
     pub attaque: Attaque,
-    pub contre: Vec<Contre>,
-    /// Elle existe aussi en génération 0, contre Sol : le vieux stock de l'arrivée.
+    /// Elle existe aussi en génération 0 : le vieux stock de l'arrivée.
     #[serde(default)]
     pub vieux_stock: bool,
 }
@@ -191,33 +191,48 @@ pub struct FamilleTourelle {
 #[derive(Debug, Clone, Copy)]
 pub struct Tourelle<'a> {
     pub famille: &'a FamilleTourelle,
-    pub contre: Contre,
     pub generation: u8,
 }
 
-/// L'identifiant d'une tourelle : `tourelle_magique_sol_1`.
-pub fn objet(famille: &str, contre: Contre, generation: u8) -> String {
-    format!("tourelle_{famille}_{}_{generation}", contre.nom())
+/// L'identifiant d'une tourelle : `tourelle_magique_1`.
+pub fn objet(famille: &str, generation: u8) -> String {
+    format!("tourelle_{famille}_{generation}")
+}
+
+/// D1326 : le nouvel identifiant d'une tourelle d'avant (`tourelle_magique_sol_1` → `tourelle_magique_1`), s'il en
+/// est une ; les clés « bâtiment:objet » gardent leur bâtiment.
+pub fn sans_contre(id: &str) -> Option<String> {
+    let (avant, seul) = match id.rsplit_once(':') {
+        Some((b, o)) => (format!("{b}:"), o),
+        None => (String::new(), id),
+    };
+    let (prefixe, reste) = seul.split_once("tourelle_")?;
+    let (corps, generation) = reste.rsplit_once('_')?;
+    generation.parse::<u8>().ok()?;
+    let famille = corps
+        .strip_suffix("_sol")
+        .or_else(|| corps.strip_suffix("_air"))?;
+    Some(format!("{avant}{prefixe}tourelle_{famille}_{generation}"))
 }
 
 /// Les tourelles UV du vieux stock trouvé à l'arrivée (Preda, 08/12 : « des tourelles de type UV
 /// retrouvées dans un vieux stock, afin de faire face à la première attaque de zerg »).
-pub const VIEUX_STOCK: &str = "tourelle_magique_sol_0";
+pub const VIEUX_STOCK: &str = "tourelle_magique_0";
 
-/// La tourelle d'un identifiant, s'il en est une.
+/// La tourelle d'un identifiant, s'il en est une (D1326 : les anciens `…_sol_1`, `…_air_1` aussi).
 pub fn lire<'a>(r: &'a ReglesTourelles, id: &str) -> Option<Tourelle<'a>> {
     let reste = id.strip_prefix("tourelle_")?;
     let (avant, generation) = reste.rsplit_once('_')?;
-    let (famille, contre) = avant.rsplit_once('_')?;
+    let famille = avant
+        .strip_suffix("_sol")
+        .or_else(|| avant.strip_suffix("_air"))
+        .unwrap_or(avant);
     let generation: u8 = generation.parse().ok()?;
-    let contre = Contre::TOUS.into_iter().find(|c| c.nom() == contre)?;
     let famille = r.familles.iter().find(|f| f.id == famille)?;
-    let existe = famille.contre.contains(&contre)
-        && (1..r.puissance.len() as u8).contains(&generation)
-        || generation == 0 && famille.vieux_stock && contre == Contre::Sol;
+    let existe = (1..r.puissance.len() as u8).contains(&generation)
+        || generation == 0 && famille.vieux_stock;
     existe.then_some(Tourelle {
         famille,
-        contre,
         generation,
     })
 }
@@ -227,17 +242,15 @@ pub fn munition(r: &ReglesTourelles, objet: &str) -> Option<String> {
     lire(r, objet).map(|t| format!("munitions_{}", t.famille.id))
 }
 
-/// Toutes les tourelles, famille par famille : le vieux stock, puis Gen I à V contre Sol, contre Air.
+/// Toutes les tourelles, famille par famille : le vieux stock, puis Gen I et II.
 pub fn toutes(r: &ReglesTourelles) -> Vec<String> {
     let mut ids = Vec::new();
     for f in &r.familles {
         if f.vieux_stock {
-            ids.push(objet(&f.id, Contre::Sol, 0));
+            ids.push(objet(&f.id, 0));
         }
-        for &c in &f.contre {
-            for g in 1..r.puissance.len() as u8 {
-                ids.push(objet(&f.id, c, g));
-            }
+        for g in 1..r.puissance.len() as u8 {
+            ids.push(objet(&f.id, g));
         }
     }
     ids
@@ -252,7 +265,8 @@ pub fn arme(r: &ReglesTourelles, t: &Tourelle) -> Arme {
             .copied()
             .unwrap_or_default(),
         attaque: t.famille.attaque,
-        contre: vec![t.contre],
+        // D1326 : le sol et l'air.
+        contre: Contre::TOUS.to_vec(),
     }
 }
 
@@ -492,17 +506,23 @@ mod tests {
     fn les_tourelles_se_lisent_de_leur_nom() {
         let d = donnees();
         let r = &d.flottes.tourelles;
-        let t = lire(r, "tourelle_magique_sol_0").unwrap();
+        let t = lire(r, "tourelle_magique_0").unwrap();
         assert_eq!(t.famille.attaque, Attaque::Magique);
-        assert_eq!((t.contre, t.generation), (Contre::Sol, 0));
+        assert_eq!(t.generation, 0);
+        // D1326 : elles visent le sol et l'air ; les anciens noms se lisent encore.
+        assert_eq!(arme(r, &t).contre, Contre::TOUS);
         assert_eq!(
-            lire(r, "tourelle_percante_air_2").map(|t| t.contre),
-            Some(Contre::Air)
+            lire(r, "tourelle_percante_air_2").map(|t| (t.famille.id.as_str(), t.generation)),
+            Some(("percante", 2))
         );
-        // Pas d'obus contre Air, pas de Gen III (D904 : Gen. II au plus), pas de vieux stock laser.
-        assert!(lire(r, "tourelle_siege_air_1").is_none());
-        assert!(lire(r, "tourelle_magique_sol_3").is_none());
-        assert!(lire(r, "tourelle_percante_sol_0").is_none());
+        assert_eq!(
+            sans_contre("faconneuse:tourelle_siege_sol_1").as_deref(),
+            Some("faconneuse:tourelle_siege_1")
+        );
+        assert_eq!(sans_contre("tourelle_siege_1"), None);
+        // Pas de Gen III (D904 : Gen. II au plus), pas de vieux stock laser.
+        assert!(lire(r, "tourelle_magique_3").is_none());
+        assert!(lire(r, "tourelle_percante_0").is_none());
         for id in toutes(r) {
             assert!(d.objet(&id).is_some(), "{id}");
             assert!(d.flottes.apport(&id).is_some(), "{id}");
@@ -510,7 +530,7 @@ mod tests {
         }
         // Le Poste de combat les accepte toutes ; Defense Steel les vend toutes, sauf le vieux stock.
         let poste = d.flottes.equipement("veh_combat").unwrap();
-        assert!(poste.accepte.iter().any(|a| a == "tourelle_normale_air_2"));
+        assert!(poste.accepte.iter().any(|a| a == "tourelle_normale_2"));
         assert!(!poste.accepte.iter().any(|a| a == TOUTES));
         let vendue = |id: &str| {
             d.metropole
@@ -518,7 +538,7 @@ mod tests {
                 .iter()
                 .any(|a| a.objet == id && a.achat.is_some())
         };
-        assert!(vendue("tourelle_magique_air_1"));
+        assert!(vendue("tourelle_magique_1"));
         assert!(!vendue(VIEUX_STOCK));
     }
 
@@ -540,8 +560,8 @@ mod tests {
     #[test]
     fn la_gen_ii_est_un_peu_plus_forte() {
         let r = &crate::donnees::donnees().flottes.tourelles;
-        let gen1 = lire(r, &objet("magique", Contre::Sol, 1)).unwrap();
-        let gen2 = lire(r, &objet("magique", Contre::Sol, 2)).unwrap();
+        let gen1 = lire(r, &objet("magique", 1)).unwrap();
+        let gen2 = lire(r, &objet("magique", 2)).unwrap();
         assert_eq!((tirs(r, &gen1), tirs(r, &gen2)), (1, 1));
         let rapport = arme(r, &gen2).puissance / arme(r, &gen1).puissance;
         assert!(rapport > 1.0 && rapport <= 1.5, "{rapport}");

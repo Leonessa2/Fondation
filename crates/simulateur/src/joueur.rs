@@ -27,7 +27,7 @@ use crate::profils::Profil;
 /// Les TX gardés de côté pour les imprévus (Repair, munitions).
 const RESERVE_TX: i64 = 150;
 /// D1318 : l'arme du Buggy pour les camps de bandits (il porte les familles Perçante et Normale), et ses munitions.
-const TOURELLE_BUGGY: &str = "tourelle_percante_sol_1";
+const TOURELLE_BUGGY: &str = "tourelle_percante_1";
 const MUNITIONS_BUGGY: &str = "munitions_percante";
 /// Pas de temps pendant une sortie en Buggy (le joueur regarde l'écran).
 const PAS_S: i64 = 20;
@@ -1526,7 +1526,7 @@ fn besoin_materiau(d: &Donnees, etat: &EtatBase, objet: &str) -> f64 {
 /// Après une vague perdue, une tourelle de génération I (800 TX) à la place d'une vieille tourelle.
 fn defendre(j: &mut Tentatives, etat: &mut EtatBase, t: i64, vague_perdue: bool) {
     let d = j.d;
-    const NEUVE: &str = "tourelle_magique_sol_1";
+    const NEUVE: &str = "tourelle_magique_1";
     if etat.stock(NEUVE) >= 1.0 {
         let places = d
             .production

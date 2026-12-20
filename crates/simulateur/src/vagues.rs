@@ -18,7 +18,7 @@ pub fn tableau(d: &Donnees) {
     // D941 : les générations qui existent (Gen II au plus, D903).
     for generation in 0..d.flottes.tourelles.puissance.len() as u8 {
         for nombre in [3usize, 4, 6] {
-            let objet = format!("tourelle_magique_sol_{generation}");
+            let objet = format!("tourelle_magique_{generation}");
             let mut etat = EtatBase::neuve(0);
             etat.tutoriel = moteur::etat::TUTO_LIBRE;
             etat.tourelles = vec![objet.clone(); nombre];

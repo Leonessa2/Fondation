@@ -130,12 +130,9 @@ import obj_veh_moteur from '../images/obj_veh_moteur.jpg';
 import obj_moteur_m4 from '../images/obj_moteur_m4.jpg';
 import obj_radar from '../images/obj_radar.jpg';
 import tour_mitrailleuse_sol from '../images/obj_tourelle_mitrailleuse_sol.jpg';
-import tour_mitrailleuse_air from '../images/obj_tourelle_mitrailleuse_air.jpg';
 import tour_laser_sol from '../images/obj_tourelle_laser_sol.jpg';
-import tour_laser_air from '../images/obj_tourelle_laser_air.jpg';
 import tour_obus_sol from '../images/obj_tourelle_obus_sol.jpg';
 import tour_uv_sol from '../images/obj_tourelle_uv_sol.jpg';
-import tour_uv_air from '../images/obj_tourelle_uv_air.jpg';
 import tour_uv_sol_0 from '../images/obj_tourelle_uv_sol_0.jpg';
 import essaim_chancre from '../images/essaim_chancre.jpg';
 import essaim_vermine from '../images/essaim_vermine.jpg';
@@ -299,17 +296,15 @@ const PHOTOS_OBJETS: Record<string, string> = {
   drone_explo: obj_drone_explo,
   survivant: obj_survivant,
 };
-/** Les tourelles (D841, D972) : une photo par famille et par catégorie, et une pour le vieux stock (Magique, ex-UV).
- *  Les fichiers gardent les noms des anciennes familles ; Chaos et Héros attendent leurs photos (dessin générique). */
+/** Les tourelles (D841, D972) : une photo par famille, et une pour le vieux stock (Magique, ex-UV). D1326 : plus de
+ *  catégorie contre Sol / contre Air ; les photos « contre l'air » restent pour une autre fois. Les fichiers gardent les
+ *  noms des anciennes familles ; Chaos et Héros attendent leurs photos (dessin générique). */
 const PHOTOS_TOURELLES: Record<string, string> = {
-  normale_sol: tour_mitrailleuse_sol,
-  normale_air: tour_mitrailleuse_air,
-  percante_sol: tour_laser_sol,
-  percante_air: tour_laser_air,
-  siege_sol: tour_obus_sol,
-  magique_sol: tour_uv_sol,
-  magique_air: tour_uv_air,
-  magique_sol_0: tour_uv_sol_0,
+  normale: tour_mitrailleuse_sol,
+  percante: tour_laser_sol,
+  siege: tour_obus_sol,
+  magique: tour_uv_sol,
+  magique_0: tour_uv_sol_0,
 };
 /** Photo d'une unité de l'Essaim (D842), d'après son genre. */
 export const PHOTOS_ESSAIM: Record<string, string> = {
@@ -328,11 +323,10 @@ export const PHOTOS_ESSAIM: Record<string, string> = {
 export function photoObjet(objet: string): string | undefined {
   // D855 : un bâtiment en kit a l'image du bâtiment.
   if (objet.startsWith('kit_')) return BANNIERES[objet.slice(4) as IdBatiment];
-  const tourelle = /^tourelle_([a-z]+)(?:_(sol|air))?(?:_(\d+))?$/.exec(objet);
+  const tourelle = /^tourelle_([a-z]+?)(?:_(?:sol|air))?(?:_(\d+))?$/.exec(objet);
   if (tourelle) {
-    const [, famille, contre = 'sol', generation] = tourelle;
-    const cle = `${famille}_${contre}`;
-    return PHOTOS_TOURELLES[generation === '0' ? `${cle}_0` : cle] ?? PHOTOS_TOURELLES[cle] ?? PHOTOS_OBJETS.tourelle;
+    const [, famille, generation] = tourelle;
+    return PHOTOS_TOURELLES[generation === '0' ? `${famille}_0` : famille] ?? PHOTOS_TOURELLES[famille] ?? PHOTOS_OBJETS.tourelle;
   }
   return PHOTOS_OBJETS[objet.replace(/_\d$/, '')];
 }

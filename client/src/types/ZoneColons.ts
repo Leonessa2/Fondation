@@ -13,9 +13,9 @@ actives_24h: number,
  */
 niveau_moyen: number, 
 /**
- * La défense de la zone en tranches : la somme des tourelles posées (au sol, contre l'air).
+ * La défense de la zone : la somme des tourelles posées (D1326 : toutes visent le sol et l'air).
  */
-tourelles_sol: number, tourelles_air: number, 
+tourelles: number, 
 /**
  * Les colons de la zone qui ont livré au front sur 24 h.
  */

@@ -760,8 +760,8 @@
       Le système de Warcraft 3 The Frozen Throne, tel quel (D841). Chaque arme a un <b>type d’attaque</b>, chaque unité un <b>type
       d’armure</b> : le tableau dit quelle part des dégâts passe. Ensuite le blindage (les points d’armure) arrête b / (b +
       {nombre(c.flottes.combat.blindage_moitie)}) des dégâts, au plus {pourcent(c.flottes.combat.blindage_max * 100)} : la formule de la page,
-      0,06 × a / (1 + 0,06 × a), avec 1 point d’armure = 6 de blindage. Une arme vise <b>le sol</b> ou <b>les airs</b> : un véhicule aérien
-      ne tire sur ce qui est au sol qu’avec des tourelles contre Sol. Une unité choisit d’autant plus une cible que son attaque y fait mal.
+      0,06 × a / (1 + 0,06 × a), avec 1 point d’armure = 6 de blindage. Une arme d’unité vise <b>le sol</b> ou <b>les airs</b> selon sa classe ;
+      les tourelles visent les deux (D1326). Une unité choisit d’autant plus une cible que son attaque y fait mal.
     </p>
     <p class="note">
       <b>Missiles</b> (D982, ligue Raider) : le <b>Lance-missiles</b>, équipement de véhicule vendu aux Raiders par AstroCasse, contient
@@ -784,20 +784,20 @@
       </tbody>
     </table>
     <p class="note">
-      <b>Tourelles</b> : deux catégories, <b>contre Sol</b> et <b>contre Air</b>, et six familles, une par type d’attaque (D972) : T-Normal, T-Perçante, T-Siège (contre Sol seulement), T-Magique (ex-UV), T-Chaos, T-Héros, chacune avec ses munitions (M-Normal…). Chaque famille
-      existe en Gen I et Gen II (D904), vendue par Defense Steel ; la <b>T-Magique contre sol Gen 0</b> est celle trouvée à l’arrivée (D1197 : plus d’appellation « vieux stock »). Elles se montent
+      <b>Tourelles</b> : une seule catégorie, contre le sol et l’air (D1326, Preda : « pas besoin de faire de distinction »), et six familles, une par type d’attaque (D972) : T-Normal, T-Perçante, T-Siège, T-Magique (ex-UV), T-Chaos, T-Héros, chacune avec ses munitions (M-Normal…). Chaque famille
+      existe en Gen I et Gen II (D904), vendue par Defense Steel ; la <b>T-Magique Gen 0</b> est celle trouvée à l’arrivée (D1197 : plus d’appellation « vieux stock »). Elles se montent
       dans le Poste de combat d’un véhicule (plusieurs familles à la fois) ou se posent au Périmètre. Puissance et prix par génération :
       les mêmes pour toutes les familles. Au Périmètre, un tir tue déjà une unité de l’Essaim : la génération compte par la cadence (D941),
       {tr.tirs.map((n) => n).join(' · ')} tirs par salve de la Gen 0 à la Gen II.
     </p>
     <table>
-      <thead><tr><th></th><th>Famille</th><th>Attaque</th><th>Catégories</th><th>Puissance (Gen 0 à II)</th><th>Prix (Gen I et II)</th></tr></thead>
+      <thead><tr><th></th><th>Famille</th><th>Attaque</th><th>Vise</th><th>Puissance (Gen 0 à II)</th><th>Prix (Gen I et II)</th></tr></thead>
       <tbody>
         {#each tr.famille.filter((f) => garde(f.id, familles[f.id], attaques[f.attaque])) as f (f.id)}
           <tr>
             {@render vignette(photoObjet(`tourelle_${f.id}`))}
             <td>{familles[f.id] ?? f.id}<br /><span class="id">tourelle_{f.id}_…</span></td><td>{attaques[f.attaque]}</td>
-            <td>{f.contre.map((x) => contre[x]).join(', ')}</td>
+            <td>{armes.contre_tous}</td>
             <td>{tr.puissance.map((p, g) => (g === 0 && !f.vieux_stock ? '—' : nombre(p))).join(' / ')}</td>
             <td class="petit">{tr.achat.map((p) => nombre(p)).join(' / ')} TX (rachat {pourcent(tr.rachat_pct)})</td>
           </tr>

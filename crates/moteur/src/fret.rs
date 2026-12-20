@@ -1421,7 +1421,7 @@ mod tests {
                 < 1e-9
         );
 
-        let tourelle = "tourelle_percante_sol_1";
+        let tourelle = "tourelle_percante_1";
         assert_eq!(
             monter_tourelle(d, &mut etat, tourelle, T0),
             Err(Refus::ObjetAbsent)

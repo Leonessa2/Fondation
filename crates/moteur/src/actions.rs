@@ -5060,10 +5060,10 @@ mod tests {
             Err(Refus::ChassisIncompatible)
         );
         assert_eq!(
-            monter(&mut etat, "tourelle_siege_sol_1"),
+            monter(&mut etat, "tourelle_siege_1"),
             Err(Refus::ChassisIncompatible)
         );
-        monter(&mut etat, "tourelle_percante_sol_1").unwrap();
+        monter(&mut etat, "tourelle_percante_1").unwrap();
         let buggy = &etat.flottes[n].vaisseaux[0];
         assert_eq!(
             buggy.armure_et_plaques(d),
@@ -6413,11 +6413,7 @@ mod tests {
             v.equipements.push("veh_combat".into());
             v.contenus.insert(
                 "veh_combat".into(),
-                [(
-                    crate::armes::objet("percante", crate::armes::Contre::Sol, 2),
-                    2.0,
-                )]
-                .into(),
+                [(crate::armes::objet("percante", 2), 2.0)].into(),
             );
             flotte.vaisseaux.push(v);
         }
@@ -6467,11 +6463,7 @@ mod tests {
             v.equipements.push("veh_combat".into());
             v.contenus.insert(
                 "veh_combat".into(),
-                [(
-                    crate::armes::objet("percante", crate::armes::Contre::Sol, 2),
-                    2.0,
-                )]
-                .into(),
+                [(crate::armes::objet("percante", 2), 2.0)].into(),
             );
             flotte.vaisseaux.push(v);
         }

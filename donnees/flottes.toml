@@ -232,17 +232,17 @@ niveaux = [50, 530]
 defense = [46.0, 50.0]
 pv = [8000.0, 16000.0]
 tourelles = [
-  "tourelle_normale_sol_2", "tourelle_normale_sol_2", "tourelle_normale_sol_2",
-  "tourelle_normale_sol_2", "tourelle_normale_sol_2", "tourelle_normale_sol_2",
-  "tourelle_normale_sol_2", "tourelle_normale_sol_2", "tourelle_normale_air_2",
-  "tourelle_normale_air_2", "tourelle_normale_air_2", "tourelle_normale_air_2",
-  "tourelle_normale_air_2", "tourelle_normale_air_2", "tourelle_normale_air_2",
-  "tourelle_normale_air_2", "tourelle_percante_sol_2", "tourelle_percante_sol_2",
-  "tourelle_percante_sol_2", "tourelle_percante_sol_2", "tourelle_percante_sol_2",
-  "tourelle_percante_sol_2", "tourelle_percante_air_2", "tourelle_percante_air_2",
-  "tourelle_percante_air_2", "tourelle_percante_air_2", "tourelle_percante_air_2",
-  "tourelle_percante_air_2", "tourelle_siege_sol_2", "tourelle_siege_sol_2", "tourelle_siege_sol_2",
-  "tourelle_siege_sol_2", "tourelle_magique_sol_2", "tourelle_magique_sol_2"
+  "tourelle_normale_2", "tourelle_normale_2", "tourelle_normale_2",
+  "tourelle_normale_2", "tourelle_normale_2", "tourelle_normale_2",
+  "tourelle_normale_2", "tourelle_normale_2", "tourelle_normale_2",
+  "tourelle_normale_2", "tourelle_normale_2", "tourelle_normale_2",
+  "tourelle_normale_2", "tourelle_normale_2", "tourelle_normale_2",
+  "tourelle_normale_2", "tourelle_percante_2", "tourelle_percante_2",
+  "tourelle_percante_2", "tourelle_percante_2", "tourelle_percante_2",
+  "tourelle_percante_2", "tourelle_percante_2", "tourelle_percante_2",
+  "tourelle_percante_2", "tourelle_percante_2", "tourelle_percante_2",
+  "tourelle_percante_2", "tourelle_siege_2", "tourelle_siege_2", "tourelle_siege_2",
+  "tourelle_siege_2", "tourelle_magique_2", "tourelle_magique_2"
 ]
 
 [[combat.structures]]
@@ -251,14 +251,14 @@ niveaux = [60, 600]
 defense = [40.0, 46.0]
 pv = [6000.0, 12000.0]
 tourelles = [
-  "tourelle_normale_sol_2", "tourelle_normale_sol_2", "tourelle_normale_sol_2",
-  "tourelle_normale_sol_2", "tourelle_normale_sol_2", "tourelle_normale_sol_2",
-  "tourelle_normale_sol_2", "tourelle_normale_air_2", "tourelle_normale_air_2",
-  "tourelle_normale_air_2", "tourelle_normale_air_2", "tourelle_normale_air_2",
-  "tourelle_normale_air_2", "tourelle_normale_air_2", "tourelle_percante_sol_2",
-  "tourelle_percante_sol_2", "tourelle_percante_sol_2", "tourelle_percante_sol_2",
-  "tourelle_percante_air_2", "tourelle_percante_air_2", "tourelle_percante_air_2",
-  "tourelle_percante_air_2", "tourelle_siege_sol_2", "tourelle_siege_sol_2"
+  "tourelle_normale_2", "tourelle_normale_2", "tourelle_normale_2",
+  "tourelle_normale_2", "tourelle_normale_2", "tourelle_normale_2",
+  "tourelle_normale_2", "tourelle_normale_2", "tourelle_normale_2",
+  "tourelle_normale_2", "tourelle_normale_2", "tourelle_normale_2",
+  "tourelle_normale_2", "tourelle_normale_2", "tourelle_percante_2",
+  "tourelle_percante_2", "tourelle_percante_2", "tourelle_percante_2",
+  "tourelle_percante_2", "tourelle_percante_2", "tourelle_percante_2",
+  "tourelle_percante_2", "tourelle_siege_2", "tourelle_siege_2"
 ]
 
 [[combat.structures]]
@@ -285,7 +285,7 @@ id = "superviseur"
 niveaux = [40, 400]
 defense = [25.0, 32.0]
 pv = [4000.0, 8000.0]
-tourelles = ["tourelle_normale_sol_1", "tourelle_normale_air_1"]
+tourelles = ["tourelle_normale_1", "tourelle_normale_1"]
 
 # D1157 (Preda, 17/12 : les infrastructures de la carte « ont toutes une armure, sont fortifiées ; même système que les
 # Superviseurs ») : mines, raffineries pétrolières, usines de munitions, habitations. PROVISOIRE (Q-K250).
@@ -294,7 +294,7 @@ id = "infrastructure"
 niveaux = [10, 100]
 defense = [22.0, 28.0]
 pv = [3000.0, 6000.0]
-tourelles = ["tourelle_normale_sol_1", "tourelle_normale_air_1"]
+tourelles = ["tourelle_normale_1", "tourelle_normale_1"]
 
 [[combat.structures]]
 id = "colonie"
@@ -307,7 +307,7 @@ id = "marche_noir"
 niveaux = [1, 1]
 defense = [5.0, 5.0]
 pv = [5.0, 5.0]
-tourelles = ["tourelle_normale_sol_1"]
+tourelles = ["tourelle_normale_1"]
 
 # Les vagues de l'Essaim contre la base (D607). PROVISOIRE (Q-K44) : une vague tous les 3 jours, partie
 # de la ruche debout la plus proche ; le Superviseur la repère 6 h avant. Les tourelles du Périmètre se
@@ -655,37 +655,31 @@ munitions_achat = 1.5
 # D972 (Preda, 14/12 : « les tourelles sont désormais de type Normal / Perçante / Siège / UV / Chaos / Héros », UV
 # renommé Magique le temps du développement) : une famille par type d'attaque, du même nom (T-Normal… ; ses munitions
 # M-Normal…). Les familles Mitrailleuse, Laser, Obus et UV de D841 deviennent Normale, Perçante, Siège et Magique ;
-# Chaos et Héros s'ajoutent. Le Siège ne vise que le sol (ce qu'il faut contre les bâtiments).
+# Chaos et Héros s'ajoutent. D1326 (Preda, 20/12) : toutes, le Siège compris, visent le sol et l'air.
 [[tourelles.famille]]
 id = "normale"
 attaque = "normale"
-contre = ["sol", "air"]
 
 [[tourelles.famille]]
 id = "percante"
 attaque = "percante"
-contre = ["sol", "air"]
 
 [[tourelles.famille]]
 id = "siege"
 attaque = "siege"
-contre = ["sol"]
 
 [[tourelles.famille]]
 id = "magique"
 attaque = "magique"
-contre = ["sol", "air"]
 vieux_stock = true
 
 [[tourelles.famille]]
 id = "chaos"
 attaque = "chaos"
-contre = ["sol", "air"]
 
 [[tourelles.famille]]
 id = "heros"
 attaque = "heros"
-contre = ["sol", "air"]
 
 # D973 : les plaques de blindage, vendues par Defense Steel. PROVISOIRE (Q-K173) : points, poids, prix.
 [[plaque]]

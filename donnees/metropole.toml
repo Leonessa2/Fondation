@@ -224,12 +224,9 @@ ouvrier_recherche_tx = 400
 generation = 1
 prix_jour_tx = 35
 
+# D1326 : une seule tourelle, contre le sol et l'air.
 [[locations.tourelle]]
-objet = "tourelle_normale_sol_1"
-prix_jour_tx = 60
-
-[[locations.tourelle]]
-objet = "tourelle_normale_air_1"
+objet = "tourelle_normale_1"
 prix_jour_tx = 60
 
 [[article]]

@@ -694,11 +694,7 @@ mod tests {
                 v.equipements.push("veh_combat".into());
                 v.contenus.insert(
                     "veh_combat".into(),
-                    [(
-                        crate::armes::objet("percante", crate::armes::Contre::Sol, 1),
-                        2.0,
-                    )]
-                    .into(),
+                    [(crate::armes::objet("percante", 1), 2.0)].into(),
                 );
                 flotte.vaisseaux.push(v);
             }

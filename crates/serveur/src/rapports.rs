@@ -463,8 +463,7 @@ impl Faits {
                             bases: 0,
                             actives_24h: 0,
                             niveau_moyen: 0.0,
-                            tourelles_sol: 0,
-                            tourelles_air: 0,
+                            tourelles: 0,
                             livreurs_24h: 0,
                         },
                         0.0,
@@ -492,10 +491,8 @@ impl Faits {
             // Le niveau de la base (D750) : la somme des niveaux de ses bâtiments.
             *somme += f64::from(base.niveau_base());
             for t in &base.tourelles {
-                match moteur::armes::lire(&d.flottes.tourelles, t).map(|t| t.contre) {
-                    Some(moteur::armes::Contre::Air) => z.tourelles_air += 1,
-                    Some(moteur::armes::Contre::Sol) => z.tourelles_sol += 1,
-                    None => {}
+                if moteur::armes::lire(&d.flottes.tourelles, t).is_some() {
+                    z.tourelles += 1;
                 }
             }
         }

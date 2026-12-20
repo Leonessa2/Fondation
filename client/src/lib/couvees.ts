@@ -87,10 +87,11 @@ export function tourellesCouvee(ruche: number, niveau: number): { genre: 'aiguil
   const r = regles().tourelles;
   const generation = niveauDe(niveau, 'frontiere') >= r.generation_ii_niveau ? 2 : 1;
   const liste: { genre: 'aiguillon' | 'sporuleur'; objet: string }[] = [];
-  for (const [genre, contre, n] of [['aiguillon', 'sol', aiguillons(niveau)], ['sporuleur', 'air', sporuleurs(niveau)]] as const) {
-    const familles = r.familles.filter((f) => jeu.catalogue!.flottes.tourelles.famille.some((t) => t.id === f && t.contre.includes(contre)));
+  // D1326 : toutes visent le sol et l'air.
+  for (const [genre, n] of [['aiguillon', aiguillons(niveau)], ['sporuleur', sporuleurs(niveau)]] as const) {
+    const familles = r.familles.filter((f) => jeu.catalogue!.flottes.tourelles.famille.some((t) => t.id === f));
     if (!familles.length) continue;
-    for (let k = 0; k < n; k++) liste.push({ genre, objet: `tourelle_${familles[(ruche + k) % familles.length]}_${contre}_${generation}` });
+    for (let k = 0; k < n; k++) liste.push({ genre, objet: `tourelle_${familles[(ruche + k) % familles.length]}_${generation}` });
   }
   return liste;
 }

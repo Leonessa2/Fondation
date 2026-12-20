@@ -860,7 +860,7 @@ mod tests {
         let nue = jouer(ici, &raiders(2, 1), 0, &base, 0.0, 7_000, &[], 0.0)
             .raid
             .unwrap();
-        base.tourelles = vec!["tourelle_percante_sol_2".to_string(); 4];
+        base.tourelles = vec!["tourelle_percante_2".to_string(); 4];
         let point = base.position(ici);
         let mut garde = raiders(2, 2);
         garde.saut = None;
@@ -880,7 +880,7 @@ mod tests {
     fn le_train_affaiblit_la_defense() {
         let ici = donnees_de("aliare");
         let mut base = cible();
-        base.tourelles = vec!["tourelle_percante_sol_2".to_string(); 4];
+        base.tourelles = vec!["tourelle_percante_2".to_string(); 4];
         let tours = |c: &Combat| -> f64 {
             c.unites
                 .iter()
@@ -960,7 +960,7 @@ mod tests {
     fn equilibre_des_raids() {
         let ici = donnees_de("aliare");
         // D841 : avec le vieux stock UV (magique : la base fortifiée n'en prend que 35 %), puis des obus.
-        for arme in [crate::armes::VIEUX_STOCK, "tourelle_siege_sol_1"] {
+        for arme in [crate::armes::VIEUX_STOCK, "tourelle_siege_1"] {
             println!("{arme} :");
             for (n, t, tours) in [
                 (1, 1, 0),
@@ -971,7 +971,7 @@ mod tests {
                 (5, 2, 4),
             ] {
                 let mut base = cible();
-                base.tourelles = vec!["tourelle_percante_sol_1".to_string(); tours];
+                base.tourelles = vec!["tourelle_percante_1".to_string(); tours];
                 let mut moy = 0.0;
                 let mut detruites = 0;
                 for k in 0..20 {

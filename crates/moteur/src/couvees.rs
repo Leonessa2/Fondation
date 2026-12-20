@@ -18,7 +18,6 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::armes::Contre;
 use crate::donnees::Donnees;
 
 /// D1109 (Preda, 15/12 : « passe toutes les tourelles en Fortifiée, il faudra rework les tourelles des zergs pour
@@ -798,7 +797,7 @@ pub fn niveau_structure(_d: &Donnees, niveau: usize) -> u32 {
 }
 
 /// D1109 : les tourelles de la Frontière de la couvée n° `ruche` à ce niveau, Aiguillons puis Sporuleurs : leur genre
-/// (« aiguillon », « sporuleur ») et leur objet de tourelle (`tourelle_percante_sol_1`…).
+/// (« aiguillon », « sporuleur ») et leur objet de tourelle (`tourelle_percante_1`… ; D1326 : toutes visent le sol et l'air).
 pub fn tourelles(d: &Donnees, ruche: usize, niveau: usize) -> Vec<(&'static str, String)> {
     let r = &regles(d).tourelles;
     let generation = if niveau_de(niveau, FRONTIERE) >= r.generation_ii_niveau {
@@ -807,27 +806,21 @@ pub fn tourelles(d: &Donnees, ruche: usize, niveau: usize) -> Vec<(&'static str,
         1
     };
     let mut liste = Vec::new();
-    for (genre, contre, n) in [
-        ("aiguillon", Contre::Sol, aiguillons(d, niveau)),
-        ("sporuleur", Contre::Air, sporuleurs(d, niveau)),
+    for (genre, n) in [
+        ("aiguillon", aiguillons(d, niveau)),
+        ("sporuleur", sporuleurs(d, niveau)),
     ] {
         let familles: Vec<&String> = r
             .familles
             .iter()
-            .filter(|f| {
-                d.flottes
-                    .tourelles
-                    .familles
-                    .iter()
-                    .any(|t| &t.id == *f && t.contre.contains(&contre))
-            })
+            .filter(|f| d.flottes.tourelles.familles.iter().any(|t| &t.id == *f))
             .collect();
         if familles.is_empty() {
             continue;
         }
         for k in 0..n {
             let famille = familles[(ruche + k) % familles.len()];
-            liste.push((genre, crate::armes::objet(famille, contre, generation)));
+            liste.push((genre, crate::armes::objet(famille, generation)));
         }
     }
     liste
@@ -932,7 +925,8 @@ mod tests {
     }
 
     /// D1109 : les tourelles de la Frontière sont des tourelles terranes ; chaque couvée a son mélange de familles, le
-    /// Sporuleur n'est jamais de Siège, la génération II vient au niveau dit ; au combat, elles sont Fortifiées.
+    /// génération II vient au niveau dit ; au combat, elles sont Fortifiées. D1326 : le Sporuleur peut être de Siège,
+    /// toutes visent le sol et l'air.
     #[test]
     fn les_tourelles_de_la_couvee_sont_terranes() {
         let d = donnees();
@@ -951,8 +945,7 @@ mod tests {
             .all(|(_, o)| o.ends_with("_2")));
         assert!(tourelles(d, 3, niveau_max(d))
             .iter()
-            .filter(|(g, _)| *g == "sporuleur")
-            .all(|(_, o)| !o.contains("siege") && o.contains("_air_")));
+            .all(|(_, o)| !o.contains("_air_") && !o.contains("_sol_")));
         assert_ne!(tourelles(d, 0, 1), tourelles(d, 1, 1));
         let profil = crate::combat::profil_tourelle_couvee(d, &une[0].1);
         assert_eq!(profil.armure, crate::armes::Armure::Fortifiee);

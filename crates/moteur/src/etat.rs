@@ -15,7 +15,7 @@ use crate::flottes::{Flotte, Vaisseau};
 use crate::types::{Combustible, IdBatiment, Ligue, Mode, Outil, Piece};
 
 /// Version du format de l'état (pour le faire évoluer sans casser les bases existantes).
-pub const VERSION_ETAT: u32 = 16;
+pub const VERSION_ETAT: u32 = 17;
 
 /// D1107 : les roches brutes retirées du jeu (il ne reste que la roche brute du sous-sol).
 pub const ROCHES_RETIREES: [&str; 21] = [
@@ -1139,6 +1139,10 @@ impl EtatBase {
         if self.version < 16 {
             self.robots_en_gen_1();
         }
+        if self.version < 17 {
+            // D1326 : une seule tourelle par arme, contre le sol et l'air.
+            self.changer_objets(&crate::armes::sans_contre, &|g| g, false);
+        }
         self.version = VERSION_ETAT;
     }
 
@@ -1943,6 +1947,28 @@ mod tests {
         assert_eq!(base.stock("robx_1"), 3.0);
     }
 
+    /// D1326 : une base d'avant la version 17 voit ses tourelles contre Sol et contre Air réunies (rangées, posées).
+    #[test]
+    fn les_tourelles_n_ont_plus_de_cible() {
+        let mut base = EtatBase::neuve(0);
+        base.version = 16;
+        base.entrepot.insert("tourelle_normale_sol_1".into(), 2.0);
+        base.entrepot.insert("tourelle_normale_air_1".into(), 3.0);
+        base.entrepot
+            .insert("faconneuse:tourelle_siege_sol_2".into(), 1.0);
+        base.tourelles = vec![
+            "tourelle_magique_sol_0".into(),
+            "tourelle_percante_air_2".into(),
+        ];
+        base.mettre_a_jour();
+        assert_eq!(base.stock("tourelle_normale_1"), 5.0);
+        assert_eq!(base.stock("faconneuse:tourelle_siege_2"), 1.0);
+        assert_eq!(
+            base.tourelles,
+            ["tourelle_magique_0", "tourelle_percante_2"]
+        );
+    }
+
     /// D904 : une base d'avant garde ses objets, ramenés à la Gen II.
     #[test]
     fn les_gen_3_a_5_deviennent_des_gen_2() {
@@ -1952,10 +1978,7 @@ mod tests {
         base.entrepot.insert("pompe_5".into(), 2.0);
         base.entrepot.insert("robx_4".into(), 1.0);
         base.entrepot.insert("fusionneur:turbine_3".into(), 3.0);
-        base.tourelles = vec![
-            "tourelle_percante_sol_4".into(),
-            "tourelle_magique_sol_0".into(),
-        ];
+        base.tourelles = vec!["tourelle_percante_4".into(), "tourelle_magique_0".into()];
         base.centrale.lignes[0].chaudieres = vec![Some(5), Some(1)];
         base.foreuse.robots = vec![3, 1];
         base.commandement.personnel = vec![0, 5];
@@ -1967,7 +1990,7 @@ mod tests {
         assert_eq!(base.stock("fusionneur:turbine_2"), 3.0);
         assert_eq!(
             base.tourelles,
-            ["tourelle_percante_sol_2", "tourelle_magique_sol_0"]
+            ["tourelle_percante_2", "tourelle_magique_0"]
         );
         assert_eq!(base.centrale.lignes[0].chaudieres, vec![Some(2), Some(1)]);
         assert_eq!(base.foreuse.robots, vec![2, 1]);

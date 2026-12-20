@@ -613,10 +613,10 @@ pub(crate) fn profil_vehicule(
             continue;
         };
         let (attaque, contre) = match crate::armes::lire(&d.flottes.tourelles, objet) {
-            Some(t) => (t.famille.attaque, vec![t.contre]),
+            Some(t) => (t.famille.attaque, Contre::TOUS.to_vec()),
             // D1116 : une arme d'infanterie vise ce que vise sa famille.
             None => match crate::armes::lire_arme(d, objet) {
-                Some(a) => (a.famille.attaque, a.famille.contre.clone()),
+                Some(a) => (a.famille.attaque, Contre::TOUS.to_vec()),
                 None => (Attaque::Normale, vec![Contre::Sol]),
             },
         };
@@ -2209,7 +2209,7 @@ mod tests {
         let apres = crate::bilan::calculer_avec(d, &etat).machines[&IdBatiment::Foreuse].debit_h;
         assert_eq!(apres, 0.0);
         // Le Périmètre corrompu : ses tourelles restent muettes.
-        etat.tourelles = vec!["tourelle_percante_sol_3".to_string(); 4];
+        etat.tourelles = vec!["tourelle_percante_3".to_string(); 4];
         let ruche = ruche_proche(d, &etat, 0).unwrap();
         let avec = jouer_vague(d, &etat, ruche, 5_000);
         etat.batiments
@@ -2809,10 +2809,10 @@ mod tests {
         let d = donnees();
         let n = crate::types::IdBatiment::TOUS.len() as u32;
         let colonies: [(u32, &str, usize); 4] = [
-            (1, "tourelle_magique_sol_0", 2),
-            (2, "tourelle_normale_sol_1", 3),
-            (4, "tourelle_normale_sol_1", 6),
-            (7, "tourelle_normale_sol_2", 8),
+            (1, "tourelle_magique_0", 2),
+            (2, "tourelle_normale_1", 3),
+            (4, "tourelle_normale_1", 6),
+            (7, "tourelle_normale_2", 8),
         ];
         for (par_batiment, tourelle, nombre) in colonies {
             let mut etat = EtatBase::neuve(1_797_206_400);
@@ -2995,7 +2995,7 @@ mod tests {
     #[test]
     fn une_tourelle_sans_munitions_ne_tire_pas() {
         let d = donnees();
-        let laser = crate::armes::objet("percante", Contre::Sol, 1);
+        let laser = crate::armes::objet("percante", 1);
         let mut stock = BTreeMap::new();
         assert!(profil_tourelle(d, &laser, &mut stock).armes.is_empty());
         stock.insert("munitions_magique".to_string(), 100.0);

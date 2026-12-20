@@ -115,8 +115,8 @@ Armement · Structure · Sac · Sol ou Air · Expérience.
 
 | Lot | Contenu | Dépend de |
 |---|---|---|
-| S1 | Noms des catégories d'objets « Item-Terran-… » ; la tourelle de garnison hors des équipements de Centrale | — |
-| S2 | Tourelles : une seule par arme, contre le sol et l'air (objets, combat, bases migrées, client, Wiki) | — |
+| S1 | Noms des catégories d'objets « Item-Terran-… » ; la tourelle de garnison hors des équipements de Centrale — **codé (D1324)** | — |
+| S2 | Tourelles : une seule par arme, contre le sol et l'air (objets, combat, bases migrées, client, Wiki) — **codé (D1326)** | — |
 | S3 | Véhicules : retirer radar de bord et lance-missiles, Atelier (modules, Sonar), Stockage, indispensables | — |
 | S4 | Colonie : retirer Tour de drones et Atelier ; bâtiments réservés aux ligues | — |
 | S5 | Colonie : Labo (recherches lancées au Chantier, ROBX alloués) | S4 |
