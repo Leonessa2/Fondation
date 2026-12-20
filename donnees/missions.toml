@@ -8,6 +8,9 @@
 villes = ["port_selene", "hautbourg"]
 # La mission que l'IA choisit pendant la prise en main.
 tutoriel = "caisses_perdues"
+# D1347 : les missions jouables, jusqu'à ce niveau de difficulté. Au-delà, elles demandent des combats pas encore écrits :
+# elles restent affichées, marquées « bientôt », et ne se marquent pas sur la carte. PROVISOIRE.
+niveau_jouable = 1
 
 [[mission]]
 id = "caisses_perdues"

@@ -12,4 +12,8 @@ villes: Array<string>,
 /**
  * La mission que l'IA choisit pendant la prise en main.
  */
-tutoriel: string, mission: Array<Mission>, };
+tutoriel: string, 
+/**
+ * D1347 : jusqu'à ce niveau de difficulté, les missions sont jouables ; les autres attendent leurs combats.
+ */
+niveau_jouable: number, mission: Array<Mission>, };

@@ -681,6 +681,8 @@
             <button class="btn ghost sm" onclick={() => (ui.mission = null)}>{a.fermer}</button>
             {#if vue.etat.missions_faites.includes(mission.id)}
               <span class="petit">{a.faite}</span>
+            {:else if mission.niveau > jeu.catalogue!.missions.niveau_jouable}
+              <span class="petit">{a.bientot_aide}</span>
             {:else if vue.etat.mission === mission.id}
               <button class="btn plein" onclick={voirMission}>{a.carte}</button>
             {:else}

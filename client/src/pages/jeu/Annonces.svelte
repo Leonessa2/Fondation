@@ -24,7 +24,7 @@
     <li class:faite>
       <p class="difficulte">
         <span>{remplir(a.niveau, { n: m.niveau })}</span>
-        {#if faite}<span class="accomplie">{a.faite}</span>{/if}
+        {#if faite}<span class="accomplie">{a.faite}</span>{:else if m.niveau > catalogue.missions.niveau_jouable}<span class="bientot" title={a.bientot_aide}>{a.bientot}</span>{/if}
       </p>
       <div class="produit">
         <span class="picto"><Repere couche="mission" /></span>
@@ -82,6 +82,12 @@
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: #a9bfdc;
+  }
+  /* D1347 : une mission pas encore jouable. */
+  .bientot {
+    padding: 3px 7px;
+    border: 1px solid rgba(255, 181, 71, 0.6);
+    color: #ffc46b;
   }
   .accomplie {
     padding: 3px 7px;

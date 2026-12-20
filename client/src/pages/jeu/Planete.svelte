@@ -2662,6 +2662,10 @@
           {/each}
         {/if}
       </dl>
+      {#if fiche.couche === 'mission' && mission && !fiche.libre && mission.niveau > jeu.catalogue!.missions.niveau_jouable}
+        <!-- D1347 : une mission marquée avant qu'elles ne soient fermées : on prévient avant le voyage. -->
+        <span class="flotte impossible" role="alert">{textes.jeu.annonces.bientot_aide}</span>
+      {/if}
       {#if fiche.camp}<img class="illustration" src={IMAGES.campNoir} alt="" />{/if}
       {#if !ui.etroit || apercu === null}<p>{fiche.texte}</p>{/if}
       {#if fiche.camp}

@@ -1559,7 +1559,7 @@
       "prise_par_la_maree": "La marée a pris la flotte : elle attend que la mer change, ou le remorquage.",
       "pas_prise": "La flotte n’est ni prise par la marée ni à sec loin de la base.",
       "a_sec": "Pas assez de carburant pour tout le trajet : la flotte ne part pas. Fais-lui le plein, ou fais-la remorquer.",
-      "mission_trop_dure": "Cette mission demande une flotte armée : bientôt.",
+      "mission_trop_dure": "Pas encore jouable : cette mission demandera une flotte armée, et ses combats arrivent bientôt.",
       "mission_deja_faite": "Mission déjà accomplie.",
       "flotte_mixte": "Une flotte roule ou vole, pas les deux. Un véhicule terrestre ne suit des appareils aériens que dans la soute d’un transporteur.",
       "vehicule_incomplet": "Il manque un équipement à un véhicule : il ne peut pas partir.",
@@ -4606,7 +4606,9 @@
       "marquer": "Marquer sur la carte",
       "carte": "Voir la carte",
       "fermer": "Fermer",
-      "faite": "Accomplie"
+      "faite": "Accomplie",
+      "bientot": "Bientôt",
+      "bientot_aide": "Pas encore jouable : cette mission demandera une flotte armée, et ses combats arrivent bientôt. N’y envoie pas ta flotte pour l’instant."
     },
     "planete": {
       "carte": "Carte de la planète : glisser pour se déplacer, molette ou deux doigts pour zoomer",

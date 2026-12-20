@@ -1210,6 +1210,8 @@ pub struct FichierMissions {
     pub villes: Vec<String>,
     /// La mission que l'IA choisit pendant la prise en main.
     pub tutoriel: String,
+    /// D1347 : jusqu'à ce niveau de difficulté, les missions sont jouables ; les autres attendent leurs combats.
+    pub niveau_jouable: u32,
     #[serde(rename = "mission")]
     pub missions: Vec<Mission>,
 }

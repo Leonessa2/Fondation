@@ -3279,8 +3279,8 @@ fn appliquer(
         Action::Recuperer { flotte } => {
             let mission = etat.mission.as_ref().and_then(|id| d.mission(id));
             let mission = mission.ok_or(Refus::DemandeInvalide)?;
-            // PROVISOIRE : les missions plus dures demandent des combats, pas encore écrits.
-            if mission.niveau > 1 {
+            // PROVISOIRE : les missions plus dures demandent des combats, pas encore écrits (D1347 : marquées avant).
+            if mission.niveau > d.missions.niveau_jouable {
                 return Err(Refus::MissionTropDure);
             }
             let flotte = flotte_sur_place(d, etat, *flotte, mission.retrait)?;
@@ -4290,6 +4290,11 @@ fn appliquer(
             let mission = d.mission(mission).ok_or(Refus::DemandeInvalide)?;
             if etat.missions_faites.contains(&mission.id) {
                 return Err(Refus::MissionDejaFaite);
+            }
+            // D1347 (Kewop, 20/12 : « j'aurais aimé être prévenu avant d'envoyer mon Fox ») : une mission pas encore
+            // jouable ne se marque pas ; on l'apprenait au chargement, sur place.
+            if mission.niveau > d.missions.niveau_jouable {
+                return Err(Refus::MissionTropDure);
             }
             etat.mission = Some(mission.id.clone());
             if etat.tutoriel == TUTO_OUVRIR_ANNONCES {
@@ -7773,6 +7778,11 @@ mod tests {
         assert_eq!(
             jouer(&mut etat, &suivre("caisses_perdues"), t),
             Err(Refus::MissionDejaFaite)
+        );
+        // D1347 : une mission pas encore jouable (niveau 2 et plus) ne se marque pas.
+        assert_eq!(
+            jouer(&mut etat, &suivre("pieces_superviseur"), t),
+            Err(Refus::MissionTropDure)
         );
         jouer(&mut etat, &suivre("courrier_urgent"), t).unwrap();
         // D545 : un véhicule désossé ne part plus ; ses pièces sont dans la soute, puis à l'Entrepôt.
