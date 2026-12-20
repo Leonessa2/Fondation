@@ -21,6 +21,10 @@ recharge_au_dela_s: number, part_retrogradation: number, part_recharge_retrograd
  */
 chantier_vitesse_par_niveau: number, 
 /**
+ * D1337 : le Radar de la colonie multiplie le rayon de vue de la base par 1 + base + niveau × par niveau.
+ */
+radar_vue_base: number, radar_vue_par_niveau: number, 
+/**
  * D979 : la recharge d'une amélioration d'équipement de véhicule est divisée par 1 + niveau de l'Atelier × ceci.
  */
 atelier_vitesse_par_niveau: number, 

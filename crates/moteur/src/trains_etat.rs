@@ -48,7 +48,8 @@ pub struct ReglesTrainsEtat {
 /// un train d'État de sa planète, au point `train`, quand il passe à `detection_base_u` de sa base, ou dans le rayon de
 /// détection d'une de ses flottes restée sur la planète (pas en saut).
 pub fn en_vue(d: &Donnees, etat: &crate::etat::EtatBase, train: Point, instant: i64) -> bool {
-    if distance(etat.position(d), train) <= d.front.logistique.trains.detection_base_u {
+    // D1337 : le Radar de la colonie élargit ce rayon.
+    if distance(etat.position(d), train) <= etat.rayon_vue_u(d) {
         return true;
     }
     etat.flottes.iter().any(|f| {
@@ -1692,6 +1693,30 @@ mod tests {
         // Une flotte vide ne voit rien.
         etat.flottes[0].vaisseaux.clear();
         assert!(!en_vue(d, &etat, loin, 0));
+    }
+
+    /// D1337 : le Radar installé élargit le rayon de vue de la base, et plus encore avec ses niveaux.
+    #[test]
+    fn le_radar_elargit_la_vue_de_la_base() {
+        let d = donnees();
+        let mut etat = crate::etat::EtatBase::neuve(0);
+        let base = etat.position(d);
+        let r = d.front.logistique.trains.detection_base_u;
+        let train = [base[0] + r * 1.4, base[1]];
+        // La base seule, sans Radar (la base d'essai a tous les kits).
+        etat.flottes.clear();
+        etat.installes
+            .retain(|b| *b != crate::types::IdBatiment::Radar);
+        assert!(!en_vue(d, &etat, train, 0));
+        etat.installes.push(crate::types::IdBatiment::Radar);
+        assert!(etat.rayon_vue_u(d) > r);
+        assert!(en_vue(d, &etat, train, 0));
+        let niveau_0 = etat.rayon_vue_u(d);
+        etat.batiments
+            .get_mut(&crate::types::IdBatiment::Radar)
+            .unwrap()
+            .niveau = 10;
+        assert!(etat.rayon_vue_u(d) > niveau_0);
     }
 
     fn sans_panne() -> (impl Fn(&str, i64) -> bool, impl Fn(usize, i64) -> u32) {

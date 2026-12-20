@@ -42,6 +42,11 @@ croissance_stockage = 1.12
 # Le Chantier accélère les améliorations (D854, Preda) : recharge / (1 + niveau × chantier_vitesse_par_niveau) ;
 # niveau 10 = 10 % de vitesse en plus.
 chantier_vitesse_par_niveau = 0.01
+# D1337 (Preda, 20/12 : « le radar permet d'augmenter le rayon de vue de ce qui le possède ») : installé et connecté,
+# le Radar de la colonie multiplie le rayon de vue de la base par 1 + radar_vue_base + niveau × radar_vue_par_niveau
+# (niveau 0 : × 1,5 ; niveau 10 : × 3). PROVISOIRE (Q-K327).
+radar_vue_base = 0.5
+radar_vue_par_niveau = 0.15
 # D979 : l'Atelier fait de même pour les améliorations des équipements des véhicules (le Chantier ne s'en occupe plus).
 # PROVISOIRE (Q-K179).
 atelier_vitesse_par_niveau = 0.02

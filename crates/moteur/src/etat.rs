@@ -1461,6 +1461,19 @@ impl EtatBase {
         self.relie(id) && !self.corrompu(id)
     }
 
+    /// D1337 : le rayon de vue de la base (unités) : celui où elle voit passer les trains d'État (D1165), élargi par son
+    /// Radar installé et connecté (Preda, 20/12 : « le radar permet d'augmenter le rayon de vue de ce qui le possède »).
+    pub fn rayon_vue_u(&self, d: &Donnees) -> f64 {
+        let base = d.front.logistique.trains.detection_base_u;
+        if !self.connecte(IdBatiment::Radar) {
+            return base;
+        }
+        let r = &d.batiments.regles;
+        base * (1.0
+            + r.radar_vue_base
+            + r.radar_vue_par_niveau * self.niveau(IdBatiment::Radar) as f64)
+    }
+
     /// Le bâtiment a été pris par l'Essaim (D694).
     pub fn corrompu(&self, id: IdBatiment) -> bool {
         self.batiments.get(&id).is_some_and(|b| b.corrompu)

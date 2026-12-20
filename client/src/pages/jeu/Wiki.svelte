@@ -263,7 +263,7 @@
     <p class="note">
       <b>Caserne, Radar, Gare, Lance-missiles</b> (D1333, liste de Preda du 20/12) : quatre bâtiments de colonie en kit,
       vendus à la Métropole. La Caserne pour toutes les colonies (elle formera les humains des Marines), le Radar et la Gare
-      aux seuls Logisticiens, le Lance-missiles aux seuls Raiders. Leurs effets attendent Preda.
+      aux seuls Logisticiens, le Lance-missiles aux seuls Raiders. Le Radar élargit le rayon de vue de la base (D1337).
     </p>
     <p class="note">
       <b>Bourse</b> (D983, ligue Trader) : un bâtiment en kit, vendu chez Agency aux seuls Traders. Chaque compagnie des
@@ -1486,7 +1486,7 @@
     </p>
     <p class="note">
       <b>Trains d’État sur la carte</b> (D1164, D1165) : sur ta planète, tu vois les trains d’État qui passent dans le champ de détection
-      de ta base ({nombre(c.front.logistique.trains.detection_base_u)} u autour d’elle) ou de tes véhicules, avec ce qu’ils portent.
+      de ta base ({nombre(c.front.logistique.trains.detection_base_u)} u autour d’elle, × {nombre(1 + c.batiments.regles.radar_vue_base, 2)} avec un Radar installé, + {nombre(c.batiments.regles.radar_vue_par_niveau, 2)} par niveau, D1337) ou de tes véhicules, avec ce qu’ils portent.
       D1311 : tout ce qui roule ou vole sur ta planète se voit de même dans ce champ : les convois
       routiers des Métropoles, les Réparateurs de l’État, les trains, convois, flottes et cargos des autres colons. Les infrastructures se voient à tous les zooms ; une infrastructure abîmée a son liseré rouge.
     </p>

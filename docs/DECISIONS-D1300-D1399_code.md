@@ -289,3 +289,8 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. PROVISO
 - Le Bâtiment-Véhicule Réservoir (`veh_reservoir`, D976) disparaît : la **Cuve** (`veh_cuve`) en reprend le rôle (400 kg de plus au réservoir de bord) en plus de l'eau des incendies. Elle va désormais sur tous les véhicules et ne consomme plus de MW (le Réservoir n'en prenait pas). Article et objet du Réservoir retirés.
 - Bases : version d'état 20 (`EtatBase::reservoir_en_cuve`) : le Réservoir monté devient une Cuve ; un véhicule qui avait déjà sa Cuve rend le Réservoir à l'Entrepôt, en Cuve ; les Réservoirs rangés deviennent des Cuves. Migration `0077_reservoir_en_cuve_d1336.sql` pour le recyclage, le Comptoir, le fret et la logistique. Tests `le_reservoir_devient_la_cuve`, `la_cuve_se_pose_sur_tous_les_vehicules`.
 - Le « réservoir » de la flotte (son carburant de bord, D976) garde son nom à l'écran : c'est la contenance, pas un bâtiment.
+
+**D1337 · 20/12/2026 · Le Radar élargit le rayon de vue de la colonie** (Preda, 20/12, réponse à Q-K327 : « le radar permet d'augmenter le rayon de vue de ce qui le possède »).
+- `EtatBase::rayon_vue_u` : le rayon où la base voit (aujourd'hui : passer les trains d'État, D1165 ; 60 u) est multiplié par 1 + `radar_vue_base` + niveau × `radar_vue_par_niveau` quand son Radar est installé et connecté (× 1,5 au niveau 0, × 3 au niveau 10). Test `le_radar_elargit_la_vue_de_la_base`.
+- Les Radars des structures d'État (Superviseur, Capitale) restent ceux de D891 (ils repèrent l'exotique d'une autre planète).
+- PROVISOIRE (Q-K327) : les multiplicateurs ; ce que la base voit d'autre dans ce rayon (hordes, flottes) viendra avec les écrans de la carte.

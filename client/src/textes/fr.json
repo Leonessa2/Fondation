@@ -561,7 +561,7 @@
       },
       "radar": {
         "nom": "Radar",
-        "role": "Le Radar de la colonie, réservé aux Logisticiens. Son rôle attend Preda.",
+        "role": "Le Radar de la colonie, réservé aux Logisticiens : il élargit le rayon de vue de la base (× 1,5 installé, plus avec ses niveaux) ; elle voit de plus loin passer les trains d’État.",
         "ordre": "Ce qui approche est déjà connu."
       },
       "gare": {
