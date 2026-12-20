@@ -625,6 +625,7 @@ mod tests {
             arrivee: i64::MAX,
             unites: Vec::new(),
             aerienne: false,
+            tutoriel: false,
         });
         let depart = &depart;
         let mut d_un_coup = depart.clone();

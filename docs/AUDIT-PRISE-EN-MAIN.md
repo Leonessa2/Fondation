@@ -286,7 +286,7 @@ Partie entière jouée par l'interface sur Aliare, du Spatioport à la carte fin
 |---|---|---|
 | Remonter le Fox est une corvée | Environ 30 clics, avec un aller-retour Fox → Base → Quai → Fox | Charger et installer depuis la vue du Fox, ou un bouton « Tout charger » |
 | Silence pendant les trajets | 3 trajets de 53 à 86 s sans une réplique | Une ou deux répliques pendant le trajet (la carte, le Front, la suite) |
-| La horde ne vient jamais | « Elle a fait demi-tour » : la défense n'est jamais mise à l'épreuve | Une petite attaque que les tourelles repoussent sous les yeux du joueur |
+| ~~La horde ne vient jamais~~ | **Fait en D1354** : une petite vague attaque 12 s après la pose des tourelles, repoussée, avec son ralenti | — |
 | Les robots, encore | Retirer de la maintenance puis remettre à l'Excavation (Q-PEM8) | Selon la réponse à Q-PEM8 |
 | « Décharge-le : il doit être rentré » | Dit pendant que le Fox roule encore, sans bouton | Attendre l'arrivée pour donner la consigne |
 

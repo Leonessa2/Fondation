@@ -2589,7 +2589,7 @@
         },
         "perimetre": {
           "titre": "Périmètre rallumé",
-          "texte": "Les tourelles en place, la horde a fait demi-tour."
+          "texte": "La horde a attaqué : les tourelles l’ont repoussée."
         },
         "autonome": {
           "titre": "Une base qui tourne seule",
@@ -3547,9 +3547,15 @@
         ],
         "43": [
           {
+            "code": "E38M1",
+            "voix": "ia",
+            "texte": "La voilà ! La horde fonce sur la base. Les tourelles sont en place : laissons-la venir.",
+            "attend": "combat"
+          },
+          {
             "code": "E38M2",
             "voix": "ia",
-            "texte": "Parfait, la horde a fait demi-tour : nous sommes à l’abri. Parlons argent : le minerai brut rapporte peu, il faut le raffiner. J’ai reconnecté la Raffinerie."
+            "texte": "Repoussée ! Les tourelles ont tenu : nous sommes à l’abri. Parlons argent : le minerai brut rapporte peu, il faut le raffiner. J’ai reconnecté la Raffinerie."
           },
           {
             "code": "E38M3",

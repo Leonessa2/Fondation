@@ -4,4 +4,9 @@
  * Une vague de l'Essaim en route vers la base (D607). D896 : c'est une horde lancée par le serveur, à la mesure de la
  * base ; ses unités viennent avec elle (vide : celles de la vague de sa couvée, comme avant).
  */
-export type Vague = { ruche: number, arrivee: number, unites?: Array<[string, number]>, aerienne: boolean, };
+export type Vague = { ruche: number, arrivee: number, unites?: Array<[string, number]>, aerienne: boolean, 
+/**
+ * D1354 : la horde de démonstration de la prise en main, lancée par le moteur et non par le serveur (il la laisse
+ * arriver, et ne rend pas ses survivantes à une couvée).
+ */
+tutoriel?: boolean, };

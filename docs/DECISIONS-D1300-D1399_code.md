@@ -352,3 +352,9 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. PROVISO
 - **Carburant, bloquant** : pendant l’achat de carburant, MÉTRO ouvrait la Métropole favorite de la base, alors que le Fox est à la première Métropole de la planète (celle de la mission). Quand elles diffèrent (selon l’emplacement de la base), aucun bouton « Dans la soute » : partie bloquée. `villeOuverte` ouvre maintenant celle de la mission à cette étape.
 - **Flotte** : « Former Flotte 1 » depuis la fiche du Fox laissait le joueur au Spatioport pendant que l’IA parlait déjà du résumé de la flotte ; la flotte formée s’ouvre maintenant.
 - **Carte finale** : « À moi de jouer » attend la dernière réplique de l’IA au lieu de surgir pendant ses adieux.
+
+**D1354 · 20/12/2026 · Mobile sans onglet Téléphone ; la horde attaque au chapitre 9** (Preda, 20/12 : « tu peux retirer le téléphone du menu sur la vue mobile », « oui, poursuis l’amélioration »).
+- **Mobile** : l’onglet Téléphone de la barre du bas, qui ne menait nulle part, est retiré (`BarreBas.svelte`).
+- **La horde attaque** (réponse au constat « la horde ne vient jamais », audit section 9) : les tourelles posées, une petite vague (au sol, au plus 3 unités par sorte, niveau 1, de la ruche la plus proche) arrive 12 s plus tard (`lancer_horde_du_tutoriel`, `HORDE_TUTO_DELAI_S`). C’est une vague ordinaire (D607) : le moteur la joue, les tourelles la repoussent (testé : repoussée, moins de 5 % de dégâts), le ralenti du combat s’ouvre de lui-même (D603).
+- **Vague du tutoriel** : champ `tutoriel` de `Vague`. Le serveur la laisse arriver (elle n’est pas dans sa table des hordes, D940 l’effaçait) et ne rend pas ses survivantes à une couvée.
+- **IA** : « La voilà ! La horde fonce sur la base. Les tourelles sont en place : laissons-la venir. » attend le combat (geste `combat`, rien ne clignote), puis « Repoussée ! Les tourelles ont tenu… ». Si la vague n’a pas pu partir, l’IA reprend aussitôt.

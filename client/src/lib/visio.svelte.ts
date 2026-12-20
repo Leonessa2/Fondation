@@ -211,6 +211,8 @@ export function attente(): string | null {
  * qu'il doit cliquer apparaît et clignote.
  */
 export function pret(): boolean {
+  // D1354 : pendant que la horde arrive (« combat »), l’IA ne demande rien : rien ne clignote.
+  if (visio.file[0]?.attend === 'combat') return false;
   return visio.file.length <= 1 || visio.file[0].attend !== undefined;
 }
 

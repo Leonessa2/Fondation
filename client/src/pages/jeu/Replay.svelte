@@ -5,6 +5,7 @@
   import { ouvrirReplay, replay } from '../../lib/combat.svelte';
   import { cheminRapport } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
+  import { attente, repliqueSuivante } from '../../lib/visio.svelte';
 
   // Un combat qui vient d'avoir lieu sous les yeux du joueur (une flotte envoyée attaquer arrive,
   // D606) s'ouvre tout seul. Ceux d'avant l'ouverture du jeu se revoient depuis la flotte.
@@ -19,6 +20,12 @@
     const recent = c !== undefined && jeu.vue !== null && jeu.vue !== undefined && jeu.vue.maintenant - c.instant <= RECENT_S;
     if (vu !== undefined && cle !== null && cle !== vu && recent) untrack(() => ouvrirReplay(jeu.vue!, c!));
     vu = cle;
+  });
+
+  // D1354 : l’IA annonce la horde du chapitre 9 et attend : la vague passée (repoussée, ou jamais lancée), elle reprend.
+  $effect(() => {
+    const enRoute = jeu.vue?.etat.vague != null;
+    if (jeu.vue && !enRoute && attente() === 'combat') untrack(() => repliqueSuivante());
   });
 
   function message(e: MessageEvent): void {

@@ -1162,12 +1162,49 @@ pub fn jouer_avec(
     let avant = essai.tutoriel;
     appliquer(d, &mut essai, action, maintenant)?;
     essai.avancer_tutoriel(d);
+    // D1354 : les tourelles posées, la horde du chapitre 8 attaque vraiment, et les défenses la repoussent.
+    if avant == TUTO_POSER_TOURELLES && essai.tutoriel == TUTO_RAFFINER {
+        lancer_horde_du_tutoriel(d, &mut essai, maintenant);
+    }
     // D1195 : à la sortie de la prise en main, ses flottes repartent le réservoir plein.
     if avant < TUTO_LIBRE && essai.tutoriel >= TUTO_LIBRE {
         plein_de_sortie(d, &mut essai);
     }
     *etat = essai;
     Ok(())
+}
+
+/// D1354 : secondes entre les tourelles posées et l'arrivée de la horde (le temps que l'IA l'annonce).
+pub const HORDE_TUTO_DELAI_S: i64 = 12;
+/// D1354 : au plus tant d'unités par sorte dans la horde du tutoriel (une démonstration que les tourelles gagnent).
+pub const HORDE_TUTO_PAR_SORTE: usize = 3;
+
+/// D1354 (Preda, 20/12 : « oui, poursuis l'amélioration », après l'audit : « la horde ne vient jamais ») : la horde
+/// repérée au chapitre 8 attaque la base peu après la pose des tourelles. C'est une vague ordinaire (D607), jouée par
+/// le moteur à son arrivée : le ralenti du combat s'ouvre de lui-même chez le joueur (D603). Petite, au sol, de la
+/// ruche la plus proche : les tourelles du Périmètre la repoussent.
+pub fn lancer_horde_du_tutoriel(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
+    if etat.vague.is_some() {
+        return;
+    }
+    let Some(ruche) = crate::combat::ruche_proche(d, etat, maintenant) else {
+        return;
+    };
+    let unites: Vec<(String, usize)> = crate::hordes::unites(d, 1, false)
+        .into_iter()
+        .map(|(g, n)| (g, n.min(HORDE_TUTO_PAR_SORTE)))
+        .filter(|(_, n)| *n > 0)
+        .collect();
+    if unites.is_empty() {
+        return;
+    }
+    etat.vague = Some(crate::combat::Vague {
+        ruche,
+        arrivee: maintenant + HORDE_TUTO_DELAI_S,
+        unites,
+        aerienne: false,
+        tutoriel: true,
+    });
 }
 
 /// D1195 (Preda, 18/12 : « à la sortie du tuto tu dois avoir un Fox fonctionnel, or ce n'est pas le cas ») : pendant
@@ -7779,6 +7816,22 @@ mod tests {
         // D855 : le Recycleur n'est plus dans la prise en main ; il s'achète en kit à la Capitale.
         assert_eq!(etat.tutoriel, TUTO_LIBRE);
         assert!(!etat.relie(IdBatiment::Recycleur));
+        // D1354 : la horde attaque peu après la pose des tourelles, et les tourelles la repoussent.
+        let vague = etat.vague.clone().expect("la horde du tutoriel arrive");
+        assert!(
+            !vague.unites.is_empty()
+                && vague.unites.iter().all(|(_, n)| *n <= HORDE_TUTO_PAR_SORTE)
+        );
+        let mut apres = etat.clone();
+        temps::avancer(&mut apres, vague.arrivee + 5);
+        assert!(apres.vague.is_none());
+        let combat = apres.combats.last().expect("la horde a frappé");
+        let defense = combat.defense.as_ref().expect("une défense de la base");
+        assert!(
+            defense.repoussee,
+            "les tourelles repoussent la horde du tutoriel"
+        );
+        assert!(apres.degats_pct < 5.0, "{}", apres.degats_pct);
 
         // Ensuite on marque la mission qu'on veut, sauf celle déjà faite.
         assert_eq!(

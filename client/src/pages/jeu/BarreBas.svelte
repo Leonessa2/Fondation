@@ -1,6 +1,6 @@
 <script lang="ts">
-  // La barre du bas sur téléphone (maquette MobileBas) : les cinq vues. Les vues Composant et
-  // Planète existent ; les autres viendront.
+  // La barre du bas sur téléphone (maquette MobileBas) : les vues Espace, Planète, Lieu et Composant. D1354 (Preda,
+  // 20/12) : l’onglet Téléphone, qui ne menait nulle part, est retiré.
   import { cheminVue, type Lieu } from '../../lib/ecrans';
   import { ui } from '../../lib/interface.svelte';
   import Icone from '../../lib/Icone.svelte';
@@ -49,10 +49,6 @@
     <Icone trace={VUES.composant} taille={22} />
     {t.vues.composant}
   </Lien>
-  <span class="onglet ferme" title={t.bientot}>
-    <Icone trace={VUES.telephone} taille={22} />
-    {t.vues.telephone}
-  </span>
 </nav>
 
 <style>

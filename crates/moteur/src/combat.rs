@@ -86,6 +86,11 @@ pub struct Vague {
     pub unites: Vec<(String, usize)>,
     #[serde(default)]
     pub aerienne: bool,
+    /// D1354 : la horde de démonstration de la prise en main, lancée par le moteur et non par le serveur (il la laisse
+    /// arriver, et ne rend pas ses survivantes à une couvée).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub tutoriel: bool,
 }
 
 /// Une couvée de l'Essaim telle que toute la planète la voit (D654, D682), tenue par le serveur :
@@ -1765,7 +1770,7 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
             jouer_horde(d, etat, vague.ruche, &vague.unites, vague.arrivee)
         };
         // D1320 : les unités de la horde encore debout rentreront à leur couvée (le serveur les lui rend).
-        if !vague.unites.is_empty() {
+        if !vague.unites.is_empty() && !vague.tutoriel {
             let fin = combat.sante.last().cloned().unwrap_or_default();
             let debout = combat
                 .unites
@@ -1978,6 +1983,7 @@ mod tests {
             arrivee: 5_000,
             unites: horde.clone(),
             aerienne: false,
+            tutoriel: false,
         });
         // D1127 : la colonie est déjà presque à 0 %, la vague l'y fait tomber.
         crate::temps::avancer_avec(d, &mut etat, 4_990);
@@ -2020,6 +2026,7 @@ mod tests {
             arrivee: 9_000,
             unites: horde,
             aerienne: false,
+            tutoriel: false,
         });
         etat.ruches_detruites.insert(0, 8_990);
         let avant = etat.combats.len();
@@ -2184,6 +2191,7 @@ mod tests {
             arrivee: 5_000,
             unites: crate::hordes::unites(d, 2, false),
             aerienne: false,
+            tutoriel: false,
         });
         crate::temps::avancer_avec(d, &mut etat, 5_060);
         let c = etat.combats.last().expect("la vague a frappé");

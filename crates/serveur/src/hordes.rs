@@ -1258,7 +1258,12 @@ pub(crate) async fn avancer(
         }
     }
     // Une horde déjà remise au colon, retracée depuis : sa vague arrive à la nouvelle heure.
-    if let Some(v) = base.vague.as_mut().filter(|v| !v.unites.is_empty()) {
+    // D1354 : la horde de démonstration de la prise en main n’est pas dans la table : elle arrive telle quelle.
+    if let Some(v) = base
+        .vague
+        .as_mut()
+        .filter(|v| !v.unites.is_empty() && !v.tutoriel)
+    {
         let arrivee: Option<i64> = sqlx::query_scalar(
             "select arrivee from hordes where planete = $1 and cible = $2 and remise and ruche = $3 \
              and arrivee > $4 order by arrivee limit 1",
@@ -1301,6 +1306,7 @@ pub(crate) async fn avancer(
                 arrivee,
                 unites: lire_unites(&unites),
                 aerienne,
+                tutoriel: false,
             });
         }
         sqlx::query("update hordes set remise = true where id = $1")
