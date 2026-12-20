@@ -921,18 +921,16 @@ pub fn escouades_manquantes_villes(d: &Donnees, res: &ReseauEtat) -> f64 {
 }
 
 /// D1305 : en automatique, la Capitale remplace les escouades mortes de ses villes par de nouvelles, prises sur son
-/// stock : les siennes rejoignent aussitôt sa Caserne, celles d'une Métropole partent par train et convoi. Une ville
-/// gérée attend que son gérant les fasse venir.
+/// stock : les siennes rejoignent aussitôt sa Caserne, celles d'une Métropole partent par train et convoi. D1406 :
+/// une ville gérée aussi.
 fn remplacer_escouades_villes(d: &Donnees, res: &mut ReseauEtat, t: i64) {
     let escouade = d.capitale.ateliers_capitale.population.escouade.clone();
     let villes: Vec<String> = crate::gestion_structures::structures(d)
         .into_iter()
         .filter(|id| crate::gestion_structures::est_ville(id))
         .collect();
+    // D1406 : même une ville gérée à la main reçoit ses nouvelles escouades (elles s'installent).
     for ville in villes {
-        if res.geree(d, &ville, t) {
-            continue;
-        }
         let mortes = res.gestion(&ville).escouades_perdues.ceil();
         let en_route = res
             .en_route_vers(&ville)
@@ -1201,11 +1199,8 @@ pub fn installer_robots(d: &Donnees, res: &mut ReseauEtat, instant: i64) -> Vec<
             break;
         }
         res.ajouter(registre::CAPITALE, &rc.robot, -1.0);
-        // D1301 : une structure gérée à la main garde le robot à son Dépôt.
-        let vers = if res.geree(d, &id, instant) {
-            res.gestions.entry(id.clone()).or_default().reserve_robots += 1;
-            format!("reserve:{id}")
-        } else {
+        // D1406 : le robot s'installe au Chantier, même si un gérant tient la structure.
+        let vers = {
             let n = res.robots_de(d, &id);
             res.robots.insert(id.clone(), n + 1);
             format!("chantier:{id}")

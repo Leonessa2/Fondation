@@ -24,6 +24,10 @@ pub const GESTES_MAX: usize = 20;
 pub const BULLETIN_MAX: usize = 400;
 /// Le motif d'un ordre (gardé pour le relire, jamais montré aux colons).
 pub const MOTIF_MAX: usize = 600;
+/// D1406 : les bornes des réglages du Gouvernement : le seuil (%) sous lequel la Capitale envoie ses Réparateurs, et la
+/// réserve (heures de flux) que vise sa chaîne.
+pub const SEUIL_REPARATEURS_PCT: [f64; 2] = [50.0, 95.0];
+pub const RESERVE_CAPITALE_H: [f64; 2] = [12.0, 96.0];
 
 fn un() -> f64 {
     1.0
@@ -88,6 +92,15 @@ pub struct OrdresGouvernement {
     pub structures: Vec<GesteStructureOrdre>,
     #[serde(default)]
     pub motif: String,
+    /// D1406 (audit du Gouvernement, recommandation 5) : le seuil (%) sous lequel la Capitale envoie ses Réparateurs à
+    /// une structure (sans réglage : `reparateurs.seuil_pct`, 80 %).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub seuil_reparateurs_pct: Option<f64>,
+    /// D1406 : la réserve que vise la chaîne de la Capitale, en heures de flux (sans réglage : `reserve_h`, 48 h).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub reserve_capitale_h: Option<f64>,
 }
 
 /// G8 (D1198) : un geste du Gouvernement sur un bastion.
@@ -234,12 +247,34 @@ pub fn borner_gouvernement(
             structures.push(g.clone());
         }
     }
+    // D1406 : ses réglages, ramenés dans leurs bornes.
+    let mut borner = |nom: &str, v: Option<f64>, [min, max]: [f64; 2]| {
+        v.filter(|x| x.is_finite()).map(|x| {
+            let b = x.clamp(min, max);
+            if (b - x).abs() > 1e-9 {
+                corrections.push(format!("{nom} : ramené entre {min} et {max}"));
+            }
+            b
+        })
+    };
+    let seuil_reparateurs_pct = borner(
+        "seuil_reparateurs_pct",
+        o.seuil_reparateurs_pct,
+        SEUIL_REPARATEURS_PCT,
+    );
+    let reserve_capitale_h = borner(
+        "reserve_capitale_h",
+        o.reserve_capitale_h,
+        RESERVE_CAPITALE_H,
+    );
     let r = OrdresGouvernement {
         priorites,
         bulletin,
         bastions,
         structures,
         motif: texte_borne(&o.motif, MOTIF_MAX),
+        seuil_reparateurs_pct,
+        reserve_capitale_h,
     };
     (r, corrections)
 }
@@ -343,9 +378,14 @@ mod tests {
                     },
                 ],
                 motif: String::new(),
+                seuil_reparateurs_pct: Some(10.0),
+                reserve_capitale_h: Some(24.0),
             },
         );
         assert_eq!(o.priorites, vec![3, 1, 2, 4, 5]);
+        // D1406 : le seuil ramené dans ses bornes, la réserve gardée.
+        assert_eq!(o.seuil_reparateurs_pct, Some(SEUIL_REPARATEURS_PCT[0]));
+        assert_eq!(o.reserve_capitale_h, Some(24.0));
         // G8 : le bastion qui n'existe pas est écarté.
         assert_eq!(o.bastions.len(), 1);
         // G9 : la structure qui n'existe pas est écartée.
@@ -354,7 +394,7 @@ mod tests {
             o.bulletin.as_ref().map(|b| b.chars().count()),
             Some(BULLETIN_MAX)
         );
-        assert_eq!(c.len(), 6, "{c:?}");
+        assert_eq!(c.len(), 7, "{c:?}");
         assert_eq!(duree(None), DUREE_DEFAUT_S);
         assert_eq!(duree(Some(10 * 86_400)), DUREE_MAX_S);
     }

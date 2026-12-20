@@ -8943,4 +8943,25 @@ async fn un_compte_mene_le_gouvernement_de_sa_planete(base: PgPool) {
     assert_eq!(lus.statut, StatusCode::OK);
     assert_eq!(lus.corps["gouvernement"]["ordres"]["priorites"], json!([3]));
     assert!(lus.corps["esprit"].is_null());
+    // D1406 : ses réglages, bornés ; le rapport donne la flotte des trains d'État et ce qui est tenu à la main.
+    let regle = json!({
+        "camp": "gouvernement",
+        "ordres": { "priorites": [], "seuil_reparateurs_pct": 10.0, "reserve_capitale_h": 24.0 }
+    });
+    let pose = banc
+        .appel(Method::POST, "/api/ordres/teide", Some(regle), Some(&helia))
+        .await;
+    assert_eq!(pose.statut, StatusCode::OK, "{:?}", pose.corps);
+    assert_eq!(pose.corps["ordres"]["seuil_reparateurs_pct"], json!(50.0));
+    assert_eq!(pose.corps["ordres"]["reserve_capitale_h"], json!(24.0));
+    let rapport = banc
+        .appel(
+            Method::GET,
+            "/api/rapports/teide?camp=gouvernement",
+            None,
+            Some(&helia),
+        )
+        .await;
+    assert!(rapport.corps["flotte"].is_array() && rapport.corps["gerees"].is_array());
+    assert_eq!(rapport.corps["ordres"]["reserve_capitale_h"], json!(24.0));
 }

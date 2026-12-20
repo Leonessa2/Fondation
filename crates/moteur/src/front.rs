@@ -346,35 +346,19 @@ impl EtatBastion {
         (self.place_tourelles(r) - self.gestion.reserve_tourelles).max(0.0)
     }
 
-    /// D1198 : des tourelles, escouades et robots arrivés par un lot de la Capitale. En automatique, ils s'installent
-    /// (Enceinte, Caserne, Chantier) ; géré à la main, ils restent au Dépôt.
+    /// D1198 : des tourelles, escouades et robots arrivés par un lot de la Capitale : ils s'installent (Enceinte,
+    /// Caserne, Chantier). D1406 : même quand un gérant le tient ; son Dépôt ne garde que ce qu'il y range lui-même.
     pub fn recevoir_unites(
         &mut self,
         r: &ReglesFront,
         unites: (f64, f64, f64),
         robots_max: u32,
-        instant: i64,
+        _instant: i64,
     ) {
         let (tourelles, escouades, robots) = unites;
-        if !self.manuel(r, instant) {
-            self.poser_tourelles(r, tourelles);
-            self.recevoir_escouades(r, escouades);
-            self.ajouter_robots(r, robots, robots_max);
-            return;
-        }
-        if self.tombe_le.is_some() {
-            return;
-        }
-        let g = &mut self.gestion;
-        let place =
-            (f64::from(r.garnison.emplacements) - self.tourelles - g.reserve_tourelles).max(0.0);
-        g.reserve_tourelles += tourelles.min(place).max(0.0);
-        g.reserve_escouades += escouades
-            .min(self.escouades_perdues - g.reserve_escouades)
-            .max(0.0);
-        let n = robots.floor().max(0.0) as u32;
-        let deja = self.robots.unwrap_or(r.chantier.robots_depart) + g.reserve_robots;
-        g.reserve_robots += n.min(robots_max.saturating_sub(deja));
+        self.poser_tourelles(r, tourelles);
+        self.recevoir_escouades(r, escouades);
+        self.ajouter_robots(r, robots, robots_max);
     }
 
     /// D1198 : en automatique, ce que garde le Dépôt s'installe.
@@ -1791,11 +1775,12 @@ mod gestion_des_bastions {
         )
         .unwrap();
         assert_eq!(b.gestion.reserve_tourelles, 1.0);
-        // Une tourelle perdue au combat ; géré, le lot de la Capitale qui la remplace reste au Dépôt.
+        // Une tourelle perdue au combat ; D1406 : même géré, le lot de la Capitale qui la remplace s'installe, et le
+        // Dépôt garde ce que le gérant y a rangé.
         b.tourelles -= 1.0;
         b.recevoir_unites(r, (1.0, 0.0, 0.0), 6, T + 60);
-        assert_eq!(b.gestion.reserve_tourelles, 2.0);
-        assert_eq!(b.tourelles, tourelles - 2.0);
+        assert_eq!(b.gestion.reserve_tourelles, 1.0);
+        assert_eq!(b.tourelles, tourelles - 1.0);
         // Rendu à l'automatique : tout s'installe.
         b.gerer(r, &GesteBastion::RendreAutomatique, "Preda", 6, T + 120)
             .unwrap();

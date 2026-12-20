@@ -2,7 +2,9 @@
   // D1405 (Preda, 20/12, après l'audit du Gouvernement : « oui, commence ») : la page de qui mène le Gouvernement d'une
   // planète (COMPTES_GOUVERNEMENT). Le rapport du Gouvernement (D1177) à l'écran : les alertes d'abord (bastions à sec
   // sous 12 h, tombés, structures prises ou menacées), puis ses ordres (priorités, bulletin, durée : les mêmes bornes
-  // que le SDK, D1179), les bastions, les hordes vues, la Capitale et les lois. Les règles jouent sans lui.
+  // que le SDK, D1179), les bastions, les hordes vues, la Capitale et les lois. Les règles jouent sans lui. D1406 : ses
+  // réglages (seuil des Réparateurs, réserve de la Capitale), toute la flotte des trains d'État, et l'alerte quand une
+  // structure tenue à la main reste sans geste.
   import { api } from '../../lib/api';
   import { jeu, nomObjet } from '../../lib/base.svelte';
   import { cheminBastion } from '../../lib/ecrans';
@@ -18,6 +20,15 @@
   const PRIORITES_MAX = 5;
   const DUREES_H = [6, 12, 24, 48, 72];
   const A_SEC_ALERTE_H = 12;
+  /** D1406 : au-delà, une structure tenue à la main sans geste est signalée. */
+  const SANS_GESTE_ALERTE_H = 8;
+  // D1406 : les bornes des réglages (`ordres::SEUIL_REPARATEURS_PCT`, `RESERVE_CAPITALE_H`) et leurs valeurs des données.
+  const SEUIL_MIN = 50;
+  const SEUIL_MAX = 95;
+  const RESERVE_MIN = 12;
+  const RESERVE_MAX = 96;
+  const seuilDonnees = jeu.catalogue?.capitale.ateliers_capitale.reparateurs.seuil_pct ?? 80;
+  const reserveDonnees = jeu.catalogue?.capitale.ateliers_capitale.reserve_h ?? 48;
 
   let rapport = $state<RapportGouvernement | null>(null);
   let erreur = $state(false);
@@ -43,6 +54,8 @@
   let bulletin = $state('');
   let motif = $state('');
   let dureeH = $state(24);
+  let seuil = $state(seuilDonnees);
+  let reserve = $state(reserveDonnees);
   let envoi = $state(false);
   let pose = $state<OrdresPoses | null>(null);
   let refus = $state('');
@@ -51,6 +64,8 @@
     if (rapport && !reprise) {
       choisis = [...(rapport.ordres?.priorites ?? [])];
       motif = rapport.ordres?.motif ?? '';
+      seuil = rapport.ordres?.seuil_reparateurs_pct ?? seuilDonnees;
+      reserve = rapport.ordres?.reserve_capitale_h ?? reserveDonnees;
       reprise = true;
     }
   });
@@ -62,6 +77,10 @@
   const aSec = $derived(actifs.filter((b) => b.a_sec_h !== null && b.a_sec_h < A_SEC_ALERTE_H));
   const tombes = $derived((rapport?.bastions ?? []).filter((b) => b.tombe));
   const enDanger = $derived((rapport?.structures ?? []).filter((s) => s.prise || s.menacee || s.hors_service));
+  const oubliees = $derived((rapport?.gerees ?? []).filter((g) => g.sans_geste_h >= SANS_GESTE_ALERTE_H));
+  const nomLieu = (id: string) =>
+    id.startsWith('bastion:') ? nomBastion(Number(id.slice(8))) : id.startsWith('gare:') ? nomStructure(`superviseur:${id.slice(5)}`) : nomStructure(id);
+  const flotte = $derived((rapport?.flotte ?? []).slice().sort((a, b) => (a.arrivee_min ?? 1e9) - (b.arrivee_min ?? 1e9)));
   const nomBastion = (rang: number) => rapport?.bastions.find((b) => b.rang === rang)?.nom ?? `${rang + 1}`;
   const stockCapitale = $derived(
     Object.entries(rapport?.capitale ?? {})
@@ -87,6 +106,8 @@
         bulletin: bulletin.trim() ? bulletin.trim() : null,
         motif: motif.trim(),
         duree_s: dureeH * 3600,
+        seuil_reparateurs_pct: seuil === seuilDonnees ? null : seuil,
+        reserve_capitale_h: reserve === reserveDonnees ? null : reserve,
       });
       if (pose.bulletin_publie) bulletin = '';
       reprise = false;
@@ -117,9 +138,9 @@
     </div>
 
     <!-- Les alertes d'abord : ce qui demande une décision. -->
-    <article class="cadre alertes" class:calme={aSec.length + tombes.length + enDanger.length === 0}>
+    <article class="cadre alertes" class:calme={aSec.length + tombes.length + enDanger.length + oubliees.length === 0}>
       <h3>{t.alertes}</h3>
-      {#if aSec.length + tombes.length + enDanger.length === 0}
+      {#if aSec.length + tombes.length + enDanger.length + oubliees.length === 0}
         <p class="ok">{t.rien}</p>
       {:else}
         <ul>
@@ -131,6 +152,12 @@
           {/each}
           {#each tombes as b (b.rang)}
             <li class="grave"><Lien vers={cheminBastion(b.rang)}>{b.nom}</Lien><span>{b.infecte ? t.infecte : t.tombe}</span></li>
+          {/each}
+          {#each oubliees as g (g.id)}
+            <li>
+              <span>{nomLieu(g.id)}</span>
+              <span>{remplir(t.oubliee, { gerant: g.gerant, h: nombre(g.sans_geste_h), reprise: nombre(g.reprise_h) })}</span>
+            </li>
           {/each}
           {#each enDanger as s (s.id)}
             <li>
@@ -172,6 +199,19 @@
         <span>{t.ordres.bulletin}</span>
         <textarea rows="2" maxlength="400" bind:value={bulletin} placeholder={t.ordres.bulletin_aide}></textarea>
       </label>
+      <!-- D1406 : ses réglages de haut niveau, plutôt que des gestes un par un. -->
+      <div class="reglages">
+        <label class="champ">
+          <span>{remplir(t.ordres.seuil, { pct: seuil })}</span>
+          <input type="range" min={SEUIL_MIN} max={SEUIL_MAX} step="5" bind:value={seuil} />
+          <small>{remplir(t.ordres.seuil_aide, { defaut: seuilDonnees })}</small>
+        </label>
+        <label class="champ">
+          <span>{remplir(t.ordres.reserve, { h: reserve })}</span>
+          <input type="range" min={RESERVE_MIN} max={RESERVE_MAX} step="6" bind:value={reserve} />
+          <small>{remplir(t.ordres.reserve_aide, { defaut: reserveDonnees })}</small>
+        </label>
+      </div>
       <div class="ligne-form">
         <label class="champ motif">
           <span>{t.ordres.motif}</span>
@@ -252,6 +292,23 @@
             sabotages: r.bilan.sabotages,
           })}
         </p>
+      </article>
+      <article class="cadre">
+        <h3>{remplir(t.flotte, { n: flotte.length })}</h3>
+        {#if flotte.length === 0}
+          <p class="note">{t.flotte_vide}</p>
+        {:else}
+          <ul class="rangs">
+            {#each flotte as tr (tr.id)}
+              <li>
+                <span>{remplir(t.train, { n: tr.id })}</span>
+                <span class="n">
+                  {#if tr.vers && tr.arrivee_min !== null}{remplir(tr.vide ? t.train_vide : t.train_roule, { vers: nomLieu(tr.vers), temps: duree(tr.arrivee_min * 60) })}{:else}{remplir(t.train_gare, { lieu: nomLieu(tr.lieu) })}{/if}
+                </span>
+              </li>
+            {/each}
+          </ul>
+        {/if}
       </article>
       <article class="cadre">
         <h3>{t.capitale}</h3>
@@ -489,8 +546,23 @@
   }
   .grille {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
+  }
+  .reglages {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .reglages small {
+    font-size: 12px;
+    letter-spacing: 0;
+    text-transform: none;
+    color: #6f8aa8;
+  }
+  input[type='range'] {
+    padding: 0;
+    accent-color: #43d1ff;
   }
   .bilan {
     margin: 0;

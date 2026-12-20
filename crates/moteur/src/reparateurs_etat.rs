@@ -211,12 +211,25 @@ pub fn composer(
     garde: f64,
     instant: i64,
 ) -> Vec<Inscription> {
+    let seuil = d.capitale.ateliers_capitale.reparateurs.seuil_pct;
+    composer_au_seuil(d, res, abimees, garde, seuil, instant)
+}
+
+/// D1406 : `composer`, au seuil réglé par le Gouvernement (`OrdresGouvernement::seuil_reparateurs_pct`).
+pub fn composer_au_seuil(
+    d: &Donnees,
+    res: &mut ReseauEtat,
+    abimees: &[Abimee],
+    garde: f64,
+    seuil_pct: f64,
+    instant: i64,
+) -> Vec<Inscription> {
     let r = &d.capitale.ateliers_capitale.reparateurs;
     let mut bilan = Bilan::default();
     let mut liste: Vec<&Abimee> = abimees
         .iter()
         .filter(|(id, pct, _)| {
-            *pct < r.seuil_pct
+            *pct < seuil_pct
                 && !res
                     .reparateurs
                     .iter()
@@ -607,6 +620,18 @@ mod tests {
         let mut sobre = reseau(d);
         composer(d, &mut sobre, &abimees, 1000.0, 100);
         assert!(sobre.reparateurs.is_empty());
+    }
+
+    /// D1406 : au seuil réglé par le Gouvernement (95 %), la structure à 90 % reçoit aussi ses Réparateurs.
+    #[test]
+    fn le_gouvernement_regle_le_seuil_des_reparateurs() {
+        let d = donnees();
+        let abimees: Vec<Abimee> = vec![("superviseur:1".into(), 90.0, 2.0)];
+        let mut res = reseau(d);
+        composer(d, &mut res, &abimees, 0.0, 100);
+        assert!(res.reparateurs.is_empty());
+        composer_au_seuil(d, &mut res, &abimees, 0.0, 95.0, 100);
+        assert_eq!(res.reparateurs.len(), 1);
     }
 
     /// D1169 : sur place, la flotte répare le Superviseur avec les plaques de sa soute (plus vite que ses robots seuls),

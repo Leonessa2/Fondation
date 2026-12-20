@@ -188,6 +188,8 @@ struct Faits {
     ordres_esprit: Option<moteur::ordres::OrdresEsprit>,
     ordres_gouvernement: Option<moteur::ordres::OrdresGouvernement>,
     lois: moteur::parlement::Lois,
+    flotte: Vec<moteur::rapports::TrainEtatVu>,
+    gerees: Vec<moteur::rapports::GestionVue>,
 }
 
 fn nom_serde<T: serde::Serialize>(v: &T) -> String {
@@ -230,19 +232,39 @@ impl Faits {
             Option<i64>,
             Option<i64>,
             Option<f64>,
+            String,
         );
         let lignes: Vec<LigneBastion> = sqlx::query_as(
-            "select bastion, munitions_kg, carburant_kg, plaques, etat_pct, maj_le, tombe_le, nettoye_le, tourelles \
-             from bastions where planete = $1 order by bastion",
+            "select bastion, munitions_kg, carburant_kg, plaques, etat_pct, maj_le, tombe_le, nettoye_le, tourelles, \
+             gestion::text from bastions where planete = $1 order by bastion",
         )
         .bind(planete)
         .fetch_all(&mut *c)
         .await?;
         let mut etats: BTreeMap<usize, EtatBastion> = BTreeMap::new();
-        for (rang, m, carb, p, pct, maj, tombe, nettoye, tourelles) in lignes {
+        // D1406 : qui tient quoi à la main, et depuis quand il n'a rien fait.
+        let abandon_h = d.front.gestion_abandon_h;
+        let mut gerees: Vec<moteur::rapports::GestionVue> = Vec::new();
+        let mut tenue = |id: String, gerant: &Option<String>, gere_le: Option<i64>| {
+            if let (Some(g), Some(t)) = (gerant, gere_le) {
+                let sans = (instant - t).max(0) as f64 / 3600.0;
+                if sans < abandon_h {
+                    gerees.push(moteur::rapports::GestionVue {
+                        id,
+                        gerant: g.clone(),
+                        sans_geste_h: sans,
+                        reprise_h: abandon_h - sans,
+                    });
+                }
+            }
+        };
+        for (rang, m, carb, p, pct, maj, tombe, nettoye, tourelles, gestion) in lignes {
             let Ok(rang) = usize::try_from(rang) else {
                 continue;
             };
+            if let Ok(g) = serde_json::from_str::<moteur::front::GestionBastion>(&gestion) {
+                tenue(format!("bastion:{rang}"), &g.gerant, g.gere_le);
+            }
             let mut b = EtatBastion::neuf(regles.bastion(rang), maj);
             b.munitions_kg = m;
             b.carburant_kg = carb;
@@ -466,6 +488,24 @@ impl Faits {
         .collect();
         let reseau = crate::trains_etat::lire(&mut *c, planete, instant, false).await?;
         let trains = reseau.trains.len() as u32;
+        for (id, g) in &reseau.gestions {
+            tenue(id.clone(), &g.gerant, g.gere_le);
+        }
+        // D1406 : toute la flotte des trains d'État.
+        let flotte = reseau
+            .trains
+            .iter()
+            .map(|t| {
+                let roule = t.trajet.as_ref().filter(|tr| tr.fin() > instant);
+                moteur::rapports::TrainEtatVu {
+                    id: t.id,
+                    lieu: t.gare.clone(),
+                    vers: roule.and_then(|tr| tr.etapes.last().cloned()),
+                    arrivee_min: roule.map(|tr| (tr.fin() - instant) as f64 / 60.0),
+                    vide: roule.is_some_and(|tr| tr.vide),
+                }
+            })
+            .collect();
         let envois_en_route = reseau
             .envois
             .iter()
@@ -602,6 +642,8 @@ impl Faits {
             tresor_tx,
             capitale,
             trains,
+            flotte,
+            gerees,
             envois_en_route,
             zones,
             bilan,
@@ -666,6 +708,8 @@ impl Faits {
             bilan: self.bilan.clone(),
             ordres: self.ordres_gouvernement.clone(),
             lois: self.lois,
+            flotte: self.flotte.clone(),
+            gerees: self.gerees.clone(),
         }
     }
 }

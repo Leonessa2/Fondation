@@ -534,8 +534,13 @@ pub(crate) async fn synchroniser(
         .unwrap_or(0.0)
             * d.capitale.ateliers_capitale.reparation.garde_pct
             / 100.0;
-        lignes.extend(moteur::reparateurs_etat::composer(
-            d, &mut res, &abimees, garde, instant,
+        // D1406 : au seuil que règle le Gouvernement, s'il en a donné un.
+        let seuil = crate::ordres::gouvernement(&mut *connexion, planete, instant)
+            .await?
+            .seuil_reparateurs_pct
+            .unwrap_or(d.capitale.ateliers_capitale.reparateurs.seuil_pct);
+        lignes.extend(moteur::reparateurs_etat::composer_au_seuil(
+            d, &mut res, &abimees, garde, seuil, instant,
         ));
         crate::trains_etat::inscrire(&mut *connexion, planete, &lignes).await?;
     }
@@ -596,12 +601,16 @@ pub(crate) async fn synchroniser(
     } else {
         res.niveaux.clone()
     };
-    let plan = moteur::capitale_production::planifier(
+    let mut plan = moteur::capitale_production::planifier(
         d,
         &besoins,
         &niveaux_capitale,
         &moteur::capitale_production::Allure::default(),
     );
+    // D1406 : la réserve que vise la Capitale, si le Gouvernement l'a réglée.
+    if let Some(h) = ordres.reserve_capitale_h {
+        plan.reserve_h = h;
+    }
     let infra = crate::infrastructures::etats(&mut *connexion, planete, instant).await?;
     // D1331 : les Relais énergétiques des structures de la planète.
     let mw_relais =

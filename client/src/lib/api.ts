@@ -223,10 +223,20 @@ export const api = {
   /** D1405 : le rapport du Gouvernement d'une planète, pour qui le mène (COMPTES_GOUVERNEMENT). */
   rapportGouvernement: (planete: string) => appel<RapportGouvernement>('GET', `/rapports/${planete}?camp=gouvernement`),
   /** D1405 : poser les ordres du Gouvernement (bornés par le serveur, comme ceux du SDK). */
-  poserOrdresGouvernement: (planete: string, o: { priorites: number[]; bulletin: string | null; motif: string; duree_s: number }) =>
+  poserOrdresGouvernement: (
+    planete: string,
+    o: { priorites: number[]; bulletin: string | null; motif: string; duree_s: number; seuil_reparateurs_pct: number | null; reserve_capitale_h: number | null },
+  ) =>
     appel<OrdresPoses>('POST', `/ordres/${planete}`, {
       camp: 'gouvernement',
-      ordres: { priorites: o.priorites, bulletin: o.bulletin, motif: o.motif },
+      // D1406 : ses réglages (absents : ceux des données).
+      ordres: {
+        priorites: o.priorites,
+        bulletin: o.bulletin,
+        motif: o.motif,
+        seuil_reparateurs_pct: o.seuil_reparateurs_pct ?? undefined,
+        reserve_capitale_h: o.reserve_capitale_h ?? undefined,
+      },
       duree_s: o.duree_s,
     }),
   /** Le panneau admin des serveurs d'essai (D830). */

@@ -238,6 +238,42 @@ pub struct RapportGouvernement {
     /// D1184 : les lois que le Parlement a votées : le Gouvernement les applique, il ne les change pas.
     #[serde(default)]
     pub lois: crate::parlement::Lois,
+    /// D1406 : toute la flotte des trains d'État (audit du Gouvernement, recommandation 6).
+    #[serde(default)]
+    pub flotte: Vec<TrainEtatVu>,
+    /// D1406 : les bastions et les structures qu'un gérant tient à la main, et depuis quand il n'a rien fait
+    /// (recommandation 7 : l'alerte d'abandon).
+    #[serde(default)]
+    pub gerees: Vec<GestionVue>,
+}
+
+/// D1406 : un train d'État, vu par le Gouvernement.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct TrainEtatVu {
+    pub id: u32,
+    /// Où il est, ou d'où il est parti : `capitale` ou `gare:N` (la gare du Superviseur N).
+    pub lieu: String,
+    /// Sa destination, s'il roule.
+    pub vers: Option<String>,
+    /// Il y arrive dans tant de minutes.
+    pub arrivee_min: Option<f64>,
+    /// Il roule à vide chercher un chargement.
+    pub vide: bool,
+}
+
+/// D1406 : une structure ou un bastion tenu à la main.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct GestionVue {
+    /// `bastion:N`, `superviseur:N`, `metropole:x`, `capitale`, `infra:<id>`.
+    pub id: String,
+    /// Le pseudo du compte, ou « gouvernement ».
+    pub gerant: String,
+    /// Heures depuis son dernier geste.
+    pub sans_geste_h: f64,
+    /// Heures avant que l'automatique reprenne (`gestion_abandon_h`).
+    pub reprise_h: f64,
 }
 
 /// D1184 : les secteurs d'une loi `front_prioritaire` (0 : le bastion le plus entamé d'abord).

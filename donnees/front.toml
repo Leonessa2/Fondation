@@ -101,8 +101,8 @@ acheminement_tx_par_t_ku = 30.0
 # la prime, dans la limite de sa caisse).
 subvention_pct = 100.0
 # D1198 (Preda, 18/12 : « comme si un joueur était en charge de ces bâtiments… avec un fonctionnement automatique si
-# personne ne s'en charge ») : un compte admin (ou un ordre du Gouvernement) prend un bastion en charge ; ce qui arrive
-# de la Capitale reste alors dans son Dépôt et il l'installe lui-même. Sans geste depuis gestion_abandon_h, le bastion
+# personne ne s'en charge ») : un compte admin (ou un ordre du Gouvernement) prend un bastion en charge ; D1406 : ce qui
+# arrive de la Capitale s'installe quand même, son Dépôt ne garde que ce qu'il y range lui-même. Sans geste depuis gestion_abandon_h, le bastion
 # repasse en automatique (tout s'installe à l'arrivée). PROVISOIRE (Q-K299).
 gestion_abandon_h = 48.0
 # D1303 (Preda, 19/12, Q-K302 : « Contenus des villes ») : les escouades de Prédaciens de la Caserne d'une Métropole et

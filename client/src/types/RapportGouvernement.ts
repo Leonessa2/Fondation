@@ -3,10 +3,12 @@ import type { BastionGouvernement } from "./BastionGouvernement";
 import type { Bilan24h } from "./Bilan24h";
 import type { Contexte } from "./Contexte";
 import type { CouveeVue } from "./CouveeVue";
+import type { GestionVue } from "./GestionVue";
 import type { HordeVue } from "./HordeVue";
 import type { Lois } from "./Lois";
 import type { OrdresGouvernement } from "./OrdresGouvernement";
 import type { StructureVue } from "./StructureVue";
+import type { TrainEtatVu } from "./TrainEtatVu";
 import type { ZoneColons } from "./ZoneColons";
 
 /**
@@ -32,4 +34,13 @@ ordres: OrdresGouvernement | null,
 /**
  * D1184 : les lois que le Parlement a votées : le Gouvernement les applique, il ne les change pas.
  */
-lois: Lois, };
+lois: Lois, 
+/**
+ * D1406 : toute la flotte des trains d'État (audit du Gouvernement, recommandation 6).
+ */
+flotte: Array<TrainEtatVu>, 
+/**
+ * D1406 : les bastions et les structures qu'un gérant tient à la main, et depuis quand il n'a rien fait
+ * (recommandation 7 : l'alerte d'abandon).
+ */
+gerees: Array<GestionVue>, };

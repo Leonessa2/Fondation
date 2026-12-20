@@ -24,4 +24,13 @@ bastions?: Array<GesteOrdre>,
  * G9 (D1301) : des gestes sur les structures à Chantier (Superviseurs, Métropoles, Capitale, infrastructures), les
  * mêmes qu'un compte admin (au plus 20), faits une fois quand l'ordre est posé, sous le nom « gouvernement ».
  */
-structures?: Array<GesteStructureOrdre>, motif: string, };
+structures?: Array<GesteStructureOrdre>, motif: string, 
+/**
+ * D1406 (audit du Gouvernement, recommandation 5) : le seuil (%) sous lequel la Capitale envoie ses Réparateurs à
+ * une structure (sans réglage : `reparateurs.seuil_pct`, 80 %).
+ */
+seuil_reparateurs_pct?: number, 
+/**
+ * D1406 : la réserve que vise la chaîne de la Capitale, en heures de flux (sans réglage : `reserve_h`, 48 h).
+ */
+reserve_capitale_h?: number, };

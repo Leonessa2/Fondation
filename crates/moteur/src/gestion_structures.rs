@@ -3,7 +3,7 @@
 //! avec un fonctionnement automatique si personne ne s'en charge » ; la suite de D1198, les bastions) : les structures
 //! d'État à Chantier (Superviseurs, Métropoles, Capitale, infrastructures) gérées comme par un joueur. Leur gérant (un
 //! compte admin, ou le Gouvernement par ses ordres) range au Dépôt les robots ouvriers de leur Chantier ou les y
-//! installe ; tant qu'il gère, ceux que la Capitale envoie restent au Dépôt. Sans geste pendant `gestion_abandon_h`
+//! installe ; D1406 : ceux que la Capitale envoie s'installent quand même (son Dépôt ne garde que ce qu'il y range). Sans geste pendant `gestion_abandon_h`
 //! (`front.toml`), l'automatique reprend et installe ce que garde le Dépôt.
 //!
 //! D1303 (Preda, 19/12, Q-K302 : « Contenus des villes ») : une Métropole et la Capitale ont aussi le contenu de leur
@@ -224,20 +224,22 @@ impl ReseauEtat {
         g.escouades_perdues = g.perdues() + mortes as f64;
     }
 
-    /// D1305 : de nouvelles escouades arrivent à la ville `id` : chacune prend la place d'une morte (au Dépôt si un
-    /// gérant s'en occupe, sinon à la Caserne). Rend celles qui n'ont pas de place (elles restent au stock).
-    pub fn recevoir_escouades_ville(&mut self, d: &Donnees, id: &str, n: f64, instant: i64) -> f64 {
-        let gere = self.geree(d, id, instant);
+    /// D1305 : de nouvelles escouades arrivent à la ville `id` : chacune prend la place d'une morte, à la Caserne
+    /// (D1406 : même si un gérant s'en occupe). Rend celles qui n'ont pas de place (elles restent au stock).
+    pub fn recevoir_escouades_ville(
+        &mut self,
+        _d: &Donnees,
+        id: &str,
+        n: f64,
+        _instant: i64,
+    ) -> f64 {
         let g = self.gestions.entry(id.to_string()).or_default();
         let entrent = n.min(g.escouades_perdues.floor()).max(0.0).floor();
         g.escouades_perdues -= entrent;
-        if gere {
-            g.reserve_escouades += entrent as u32;
-        }
         n - entrent
     }
 
-    /// D1301 : vrai si un gérant s'occupe de cette structure : ce que la Capitale lui envoie reste au Dépôt.
+    /// D1301 : vrai si un gérant s'occupe de cette structure (D1406 : ce que la Capitale envoie s'installe quand même).
     pub fn geree(&self, d: &Donnees, id: &str, instant: i64) -> bool {
         self.gestions.get(id).is_some_and(|g| g.manuel(d, instant))
     }
@@ -861,7 +863,7 @@ mod tests {
         assert_eq!(res.robots_de(d, &id), depart - 1);
         assert_eq!(res.gestion(&id).reserve_robots, 1);
         assert!(res.geree(d, &id, 20));
-        // Géré : un robot de la Capitale reste au Dépôt (les autres structures sont pleines).
+        // D1406 : même géré, un robot de la Capitale s'installe au Chantier (les autres structures sont pleines).
         let max = d.capitale.ateliers_capitale.constructeur.robots_max;
         for autre in structures(d).into_iter().filter(|s| *s != id) {
             res.robots.insert(autre, max);
@@ -870,12 +872,8 @@ mod tests {
         res.ajouter(crate::registre::CAPITALE, &robot, 1.0);
         crate::trains_etat::installer_robots(d, &mut res, 20);
         let total = |res: &ReseauEtat| res.robots_de(d, &id) + res.gestion(&id).reserve_robots;
-        assert_eq!(
-            res.robots_de(d, &id),
-            depart - 1,
-            "rien d'installé à la main"
-        );
-        assert_eq!(res.gestion(&id).reserve_robots, 2);
+        assert_eq!(res.robots_de(d, &id), depart, "installé quand même");
+        assert_eq!(res.gestion(&id).reserve_robots, 1);
         // Remis au Chantier à la main.
         res.gerer(
             d,
@@ -886,7 +884,7 @@ mod tests {
             30,
         )
         .unwrap();
-        assert_eq!(res.robots_de(d, &id), depart);
+        assert_eq!(res.robots_de(d, &id), depart + 1);
         assert_eq!(
             res.gerer(
                 d,
