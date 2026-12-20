@@ -47,3 +47,8 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - Client : `gereEtat(planete)` (compte admin ou Gouvernement de la planète) ouvre les panneaux de gestion du Bastion, de `GestionChantier` et de `GererVille` ; les vignettes Superviseurs, Bastions et Infrastructures de la colonne aussi.
 - Limite connue : les gestes visent la planète de la base du compte ; mener trois planètes à la main demande trois comptes (ses ordres, eux, visent chaque planète depuis sa page).
 - Test `le_gouvernement_gere_les_structures_de_sa_planete` ; Wiki.
+
+**D1408 · 20/12/2026 · Raffinerie : plus de « Attend sa matière première » sur une roche chargée** (retour du joueur Kewop, site de test, 20/12 : « y'a pas un souci avec le message en jaune ? Je comprends qu'il faut que je fournisse de la matière première, alors qu'en dessous, il fonctionne »).
+- Depuis D1197, une roche brute se raffine à `part_roches` (0,5) du débit du minerai brut : une ligne chargée de roche tourne à 66 kg/h sur 132. Le frein comparait ce débit aux 132 kg/h et concluait « Attend sa matière première », avec le bandeau jaune de la page.
+- Le frein compare maintenant le débit à ce que les lignes traiteraient avec toute leur matière (chaque roche à `part_roches`) ; il ne se montre plus que si la charge manque vraiment. L'affichage « 66 / 132 kg/h » ne change pas (132 = le débit sur du minerai brut).
+- Test `une_roche_chargee_ne_freine_pas_la_raffinerie`.

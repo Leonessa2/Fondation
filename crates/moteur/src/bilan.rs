@@ -414,6 +414,9 @@ fn flux(
     chargees[devant..].sort_by_key(|(cle, _)| rang(cle));
     let lignes = p.raffinerie.lignes(niveau);
     let mut traite = 0.0;
+    // D1408 : ce que les lignes traiteraient avec toute leur matière (une roche à `part_roches`), pour le frein.
+    let mut attendu = 0.0;
+    let mut attendu_nominal = 0.0;
     let actives = if chargees.is_empty() {
         0.0
     } else {
@@ -426,6 +429,8 @@ fn flux(
             let roche = objet_dans(rb, source).is_some_and(|o| d.roches.roche(o).is_some());
             let part = if roche { p.raffinerie.part_roches } else { 1.0 };
             let entree = limiter(capacite * part, disponible(etat, &debits, source));
+            attendu += capacite * part;
+            attendu_nominal += nominal * part;
             ajouter(&mut debits, source, -entree);
             for sortie in *sorties {
                 ajouter(
@@ -445,7 +450,8 @@ fn flux(
             frein: if chargees.is_empty() {
                 Some(Frein::RienACharger)
             } else {
-                frein_machine(capacite * actives, nominal * actives, traite, alimentation)
+                // D1408 (Kewop, 20/12) : une ligne de roche à mi-débit (D1197) n'« attend » pas sa matière première.
+                frein_machine(attendu, attendu_nominal, traite, alimentation)
             },
         },
     );
@@ -1212,6 +1218,17 @@ mod tests {
             bilan.machines[&IdBatiment::Faconneuse].frein,
             Some(Frein::SansRecette)
         );
+    }
+
+    /// D1408 : une roche se raffine à `part_roches` du débit (D1197) : la ligne n'attend pas sa matière première.
+    #[test]
+    fn une_roche_chargee_ne_freine_pas_la_raffinerie() {
+        let mut etat = EtatBase::neuve(0);
+        etat.ajouter(&cle_dans(IdBatiment::Raffinerie, "roche_brute"), 500.0);
+        let m = &calculer(&etat).machines[&IdBatiment::Raffinerie];
+        assert!(m.debit_h > 0.0);
+        assert!(m.debit_h < m.capacite_h);
+        assert_ne!(m.frein, Some(Frein::EntreeManquante));
     }
 
     /// D1153 : la Raffinerie liquéfie le charbon (2 kg → 1 kg de carburant) ; la Fonderie a une ligne de plus tous les
