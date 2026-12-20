@@ -123,7 +123,7 @@ Armement · Structure · Sac · Sol ou Air · Expérience.
 | S6 | Colonie : Caserne, Radar, Gare, Lance-missile — **codé (D1333)**, effets en attente (Q-K327) | S4 |
 | S7 | Structures d'État : mêmes noms que la colonie — **codé (D1330)** ; liste de Preda par structure — en attente de Q-K318 | — |
 | S8 | Relais énergétique : la Capitale envoie ses MW aux relais — **codé (D1331)** | S7 |
-| S9 | Unités Terran : Caserne (humains), Marines Preda-Sol / Preda-Air, Bâtiments-Units | S6 |
+| S9 | Unités Terran : Marines Preda-Sol / Preda-Air, Bâtiments-Units — **codé (D1334)** ; Caserne (humains) — maquette d'abord | S6 |
 
 Chaque lot : une décision, tests, client, Wiki, simulateur, docs. Une maquette d'abord pour les écrans nouveaux
 (Labo, Caserne, Relais, Unités), comme le veut la règle « la maquette fait foi ».

@@ -226,6 +226,8 @@ const PHOTOS_OBJETS: Record<string, string> = {
   tourelle: dessinTourelle,
   maraudeur: dessinMaraudeur,
   predaciens: dessinPredaciens,
+  // D1334 : le Marine Preda-Air reprend le dessin des Prédaciens en attendant le sien.
+  preda_air: dessinPredaciens,
   chasseur: dessinChasseur,
   bombardier: dessinBombardier,
   furtif: dessinFurtif,

@@ -2597,6 +2597,19 @@ mod tests {
         assert!(degats("bombardier") > degats("cuirasse"));
     }
 
+    /// D1334 : le Marine Preda-Air vole, sans propulsion ni véhicule, avec les mêmes Bâtiments-Unités que le Preda-Sol.
+    #[test]
+    fn le_marine_preda_air_vole() {
+        let d = donnees();
+        let v = Vaisseau::d_usine(d, "preda_air");
+        assert_eq!(v.domaine(d), Some(crate::donnees::Domaine::Air));
+        assert!(v.est_unite(d) && v.complet(d));
+        assert_eq!(v.equipements, Vaisseau::d_usine(d, ESCOUADE).equipements);
+        let mut f = Flotte::vide([0.0, 0.0]);
+        f.vaisseaux.push(v);
+        assert_eq!(f.depart_possible(d), Ok(()));
+    }
+
     /// D1114 : une escouade de Prédaciens marche : au sol sans propulsion, complète avec ses équipements requis ; elle porte
     /// son équipement, et une flotte d'escouades part. Au combat, elle tire au sol.
     #[test]

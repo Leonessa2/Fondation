@@ -193,3 +193,10 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. PROVISO
 - Ils prennent une place parmi les 12 une fois installés ; pas encore de stockage. Le client les liste (pages, recherche de la barre du haut) et ne liste plus l'Atelier des véhicules (D1328).
 - Leurs effets ne sont pas inventés : ils attendent Preda (Q-K327). La Caserne formera les humains des Marines (lot S9).
 - Simulateur inchangé (il n'achète pas ces kits).
+
+**D1334 · 20/12/2026 · Lot S9, première partie : les Marines Preda-Sol et Preda-Air** (Preda, 20/12 : « Châssis-Units-Terran : Marine Preda-Sol / Preda-Air » ; « Bâtiments-Units : Armement, Structure, Sac, Sol ou Air, Expérience »).
+- L'escouade de Prédaciens (D1114, `predaciens`) s'appelle **Marine Preda-Sol** (identifiant gardé : rien à migrer).
+- Nouveau châssis **Marine Preda-Air** (`preda_air`) : la même escouade en armure de vol, toujours en l'air (`Vaisseau::domaine` d'une unité = son `usine`), 40 km/h, mêmes armes, armures et Bâtiments-Units ; Defense Steel la recrute (6 000 TX). Test `le_marine_preda_air_vole`.
+- Bâtiments-Units : Armement, Structure et Expérience existaient (D1116) ; le **Sac** est le stockage de l'unité (la soute de son châssis, D1116) ; **Sol ou Air** est le choix du châssis (Preda-Sol ou Preda-Air). Pas de nouvel équipement.
+- Reste du lot S9 : la Caserne de la colonie qui forme les humains indispensables aux Marines (D1333 l'a posée sans effet) : un nouvel écran, à maquetter d'abord (PLAN-STRUCTURE-BATIMENTS § 4) ; d'ici là les Marines se recrutent chez Defense Steel.
+- PROVISOIRE (Q-K328) : vitesse, prix, poids du Preda-Air ; Sac et Sol ou Air sans équipement à eux.

@@ -611,6 +611,9 @@
 
     <h3 id="wiki-units-terran">Châssis-Units-Terran</h3>
     <p class="note">
+      <b>Marines Preda-Sol et Preda-Air</b> (D1334, Preda 20/12) : les deux Châssis-Units-Terran. Le Preda-Sol est l’escouade de
+      Prédaciens ci-dessous ; le Preda-Air, la même en armure de vol, toujours en l’air, recrutée aussi chez Defense Steel.
+      Leurs Bâtiments-Units : Armement, Structure, Sac (leur stockage), Sol ou Air (leur châssis), Expérience.
       <b>Prédaciens</b> (D1114) : l’infanterie terrane, de classe <b>marine</b>, fonctionne comme un châssis : un <b>Châssis-Unit</b>, pas un véhicule. Une unité au combat est une
       <b>escouade de dix Prédaciens</b> (Attaque Normale, armure Moyenne), que Defense Steel recrute à la Métropole. Elle a ses Bâtiments-Unités (Armement, Structure, Expérience ; voir plus bas), mais elle <b>marche</b> : toujours au sol, sans Moteur ni Propulseur,
       et elle porte elle-même son équipement ({nombre(c.flottes.vaisseau.find((v) => v.unite)?.porte_kg ?? 0)} kg). On compose une flotte avec

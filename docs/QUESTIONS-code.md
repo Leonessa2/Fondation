@@ -278,3 +278,5 @@ Les bons chiffres ?
 **Q-K326 · 20/12 · Le Labo (D1332).** 4 MW, préinstallé, hors des 12 places, niveau 1 exigé pour choisir une recherche. Quels composants chaque recherche demande-t-elle ? D'autres recherches que les profondeurs ? Le profil « sans Buggy » du simulateur tombe de 82 à 62 après les lots S2–S5 : à regarder.
 
 **Q-K327 · 20/12 · Caserne, Radar, Gare, Lance-missiles de la colonie (D1333).** En kit, réservés comme dit (Caserne pour tous, Radar et Gare aux Logisticiens, Lance-missiles aux Raiders), vendeurs et prix provisoires. Que fait chacun dans la colonie ? (Radar : voir les hordes ou les espions plus tôt ? Gare : recevoir les trains d'État ? Lance-missiles : frapper une couvée à distance ?)
+
+**Q-K328 · 20/12 · Les Marines (D1334).** Preda-Sol = l'escouade de Prédaciens ; Preda-Air = la même en armure de vol (40 km/h, 6 000 TX, Defense Steel). Le Sac et le « Sol ou Air » doivent-ils être des équipements à part ? Combien d'humains la Caserne forme-t-elle, et combien en faut-il par Marine ?

@@ -469,6 +469,12 @@ objet = "predaciens"
 compagnie = "defense_steel"
 achat = 4500.0
 
+# D1334 : le Marine Preda-Air. PROVISOIRE (Q-K328) : prix.
+[[article]]
+objet = "preda_air"
+compagnie = "defense_steel"
+achat = 6000.0
+
 # Coop Minière : robots miniers.
 [[article]]
 objet = "robx_1"

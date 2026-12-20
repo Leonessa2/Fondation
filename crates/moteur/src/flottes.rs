@@ -322,9 +322,9 @@ impl Vaisseau {
     /// D840 : il roule ou il vole selon sa propulsion montée (Moteur : terre, Propulseur : air) ; aucune
     /// tant qu'il n'en a pas.
     pub fn domaine(&self, d: &Donnees) -> Option<Domaine> {
-        // D1114 : une escouade à pied est toujours au sol.
-        if d.flottes.vaisseau(&self.modele).is_some_and(|f| f.unite) {
-            return Some(Domaine::Terre);
+        // D1114 : une escouade à pied est toujours au sol ; D1334 : le Marine Preda-Air toujours en l'air.
+        if let Some(f) = d.flottes.vaisseau(&self.modele).filter(|f| f.unite) {
+            return Some(f.usine);
         }
         self.equipements
             .iter()

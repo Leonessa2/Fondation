@@ -878,6 +878,35 @@ pieces = []
 unite = true
 porte_kg = 800.0
 
+# D1334 (Preda, 20/12 : « Châssis-Units-Terran : Marine Preda-Sol / Preda-Air ») : l'escouade de Prédaciens ci-dessus est
+# le Marine Preda-Sol ; le Marine Preda-Air est la même escouade en armure de vol : toujours en l'air, sans véhicule.
+# PROVISOIRE (Q-K328) : vitesse, prix ; les mêmes armes, armures et Bâtiments-Unités que le Preda-Sol.
+[[vaisseau]]
+id = "preda_air"
+detection_u = 25.0
+usine = "air"
+code = "MA"
+attaque = "normale"
+armure = "moyenne"
+attaque_points = 3.0
+defense_points = 6.0
+tourelles = ["normale", "percante", "siege", "magique"]
+protections = ["legere", "moyenne", "lourde"]
+pv = 110.0
+cadence = 1.0
+vitesse_terre_kmh = 0.0
+vitesse_air_kmh = 40.0
+survol = true
+soute_kg = 150.0
+blindage = 0.0
+transporte = 0
+reservoir_kg = 0.0
+trouve_avec = []
+trouve_contenu = {}
+pieces = []
+unite = true
+porte_kg = 600.0
+
 # Les autres classes (BIBLE §6.2), vendues en coque nue par AstroCasse dans chaque Métropole (D573).
 # PROVISOIRE (Q-NEF1) : domaine, soute, blindage, places embarquées.
 [[vaisseau]]
