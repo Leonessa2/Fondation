@@ -64,6 +64,33 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. PROVISO
 - Mesures (client de développement, 1 600 × 900, Teide en calques K421 ; volet du navigateur caché, donc temps de calcul et nombre de dessins, pas d'images par seconde) : en K42, 57 → 10 à 12 images dessinées par déplacement ; 63 → 10 ms par déplacement (même méthode avant et après). Après : 2 à 8 ms en médiane à tous les zooms, pointes à l'arrivée de tuiles nouvelles.
 - Pas de règle du jeu changée : ni Wiki ni simulateur. Pistes suivantes si ce n'est pas assez : ne pas redessiner le terrain pendant un glissement (le calque glisse, comme les repères en D1191), puis le terrain en WebGL (rendu sur la carte graphique, 11/12).
 
+**D1309 · 19/12/2026 · Fluidité de la carte Planète, suite** (Preda, 19/12 : « la qualité graphique est une priorité, il faut prendre des mesures qui ne détériorent pas cela », accord pour les pistes 1, 2, 4 et 5). Client seul ; rien ne change à l'arrêt.
+- **La carte bouge** (glissée de plus de 6 px, pincée, zoomée à la molette dans le quart de seconde, ou en voyage) : classe `carte-bouge` sur la page. Un simple clic ne la met pas.
+- **Flous (piste 1)** : ceux de D1308 (légende, fiche, bandeau de visite) sont rétablis à l'identique. Pendant que la carte bouge seulement, tous les flous d'arrière-plan de la page sont coupés (`styles.css`) ; ils reviennent au lâcher.
+- **Finesse (piste 2)** : pendant que la carte bouge, le terrain se dessine à la finesse de l'écran sans le zoom de Windows (au plus 1 pixel par pixel CSS), puis repasse à la pleine finesse au lâcher. Les tuiles se choisissent toujours sur la pleine finesse (pas de changement de tuiles en cours de geste).
+- **Tuiles (piste 4)** : téléchargement, décodage et fusion des quatre calques dans un worker (`lib/fusion.worker.ts`), rendus en ImageBitmap ; le fil du jeu ne fait plus que dessiner. Au plus 6 morceaux en route pour l'écran, 2 pour ceux chargés d'avance : l'anneau d'une tuile autour de l'écran est demandé d'avance. Réserve : 56 tuiles et 4 fonds fusionnés. Sans worker (ou s'il échoue pour un morceau), la fusion se fait au fil du jeu comme en D1308.
+- **Animations (piste 5)** : une zone de danger posée dans la marge du glissement (D1191) mais hors de l'écran met ses animations en pause et reprend en revenant. Sur la page Planète, la lente dérive de l'image de fond du jeu (vue seulement à travers le flou des colonnes) est arrêtée : elle obligeait ce flou à se recalculer à chaque image, carte immobile comprise.
+- Mesures (même méthode que D1308, client de développement, 1 600 × 900, Teide en K421, volet caché : temps de calcul par déplacement) : médiane 2 à 3 ms à tous les zooms ; 95e centile 10 à 22 ms (D1308 : 50 à 160 ms à l'arrivée de tuiles nouvelles). Images par seconde réelles non mesurées (volet caché).
+- Ni règle ni Wiki ni simulateur.
+
+**D1310 · 19/12/2026 · Le terrain de la carte Planète en WebGL : le cœur du plan** (Preda, 19/12 : « oui, le cœur » ; lots W0, W1 et W5 de `PLAN-CARTE-WEBGL.md`). Client seul. **Même image qu'avant à l'arrêt** ; aucun effet nouveau (eau, mucus, lumière : lots W2 à W4, à décider sur images).
+- **W1, moteur** (`lib/terrain-gl.ts`) : le terrain se pose dans une toile WebGL2 sous celle des gestes. La carte choisit toujours les morceaux à poser (même code qu'en D1308 : fond, K42, K421, fondu de marée, images embarquées) ; ce choix est maintenant une liste, posée soit par la carte graphique, soit par le canevas 2D d'avant. En WebGL, chaque morceau devient une texture avec ses versions réduites (mipmaps) et un filtrage en biais. Au plus 12 Mo envoyés à la carte graphique par image (au moins un morceau) : un morceau pas encore envoyé est remplacé par la résolution d'en dessous, comme une tuile pas encore chargée. Réserve de mémoire vidéo selon la qualité, les plus anciennes textures partant d'abord. La toile du dessus ne garde que le masque « Se déplacer » (D966), le trajet de la mission et ceux des flottes ; elle n'est pas retouchée tant qu'elle n'a rien à porter.
+- **Perte du contexte WebGL** (veille, pilote) : le canevas 2D dessine aussitôt tout le terrain, puis le WebGL reprend à son retour (textures rechargées) et la toile du dessus est effacée.
+- **W5, qualité** (`lib/qualite-carte.ts`) :
+  - Niveaux Haute, Moyenne, Basse et 2D (le dessin d'avant). Choix enregistré dans le navigateur.
+  - Estimation à la première ouverture : sans WebGL2 ou en rendu logiciel, 2D ; 2 Go de mémoire ou 2 cœurs, Basse ; 4 Go ou 4 cœurs, Moyenne ; sinon Haute.
+  - Les trois niveaux WebGL donnent la même image à l'arrêt. Ils ne diffèrent que par le filtrage en biais (8, 4, aucun), la réserve de mémoire vidéo (512, 256, 160 Mo) et la finesse pendant le mouvement (pleine en Haute, 1 sinon).
+  - En « auto », si les images dépassent 34 ms en médiane sur 90 images de mouvement, la qualité descend d'un cran, retenu pour la suite. Rien n'est compté sans le focus ou fenêtre cachée.
+- **W0, compteur** : [F3] ouvre sur la carte un compteur (images par seconde, pire image des 5 dernières secondes, moteur et qualité, mémoire des textures) avec un choix de qualité (Auto, Haute, Moyenne, Basse, 2D). Réservé au développement et au compte admin (`COMPTES_ADMIN`, ignoré en production). Textes dans `fr.json` (`jeu.planete.compteur_*`, `qualites`).
+- Vérifié (client de développement, 1 600 × 900, Teide en calques K421) :
+  - L'image WebGL et l'image 2D, comparées au pixel près en K, K4 et K42, sont identiques à l'œil : écart moyen de 2 à 3 sur 255, moins de 0,04 % des pixels avec un écart de plus de 40.
+  - Les deux tiennent 60 images par seconde (le plafond du volet de Claude) pendant un glissement. En WebGL K42, la pire image est de 16,9 ms.
+  - Perte et retour du contexte essayés.
+  - Masque « Se déplacer » par-dessus le WebGL.
+  - Qualité auto estimée : Haute.
+- À mesurer par Preda avec [F3] sur son écran 144 Hz (site de test, compte admin) et sur une petite machine.
+- Ni règle ni Wiki ni simulateur.
+
 **D1311 · 19/12/2026 · Réponses à Q-K306 et Q-K307 : vaisseaux en vue, module des camps, Centrale d'un jour, radio fermée** (Preda, 19/12 : « les capacités c'est de l'équilibrage qui te revient. Oui tout vaisseau qui soit de Métropole, gouv, joueurs etc. doit être visible dans le rayon détection d'une colonie ou d'une flotte du joueur » ; « les premiers niveaux sont très rapides et très facilement accessibles donc le joueur devrait arriver à être aux alentours du niveau 3 à 5 avant qu'il déco. Le module doit être trouvé sur un camp, ou acheté au marché noir, le joueur n'en dispose pas au début de son aventure » ; « le canal radio doit être de base fermé, à chaque fois que j'ouvre le jeu sur la version en ligne, la radio est ouverte »).
 - **Capacités des villes** (D1305) : gardées (200 000 kg de Dépôt, 100 000 kg de Cuve, plus avec le Dépôt d'État) ; c'est de l'équilibrage, à revoir au besoin.
 - **Vaisseaux en vue** : sur sa planète, `GET /api/trains/{planete}` rend aussi les convois routiers des Métropoles (`ville:`), les flottes de Réparateurs de l'État (`reparateurs:`), les trains Logistic et les convois des autres colons, leurs flottes en route hors saut (`flotte:`) et les cargos de leurs achats et ventes (`cargo:`, entre leur Métropole et leur base) ; chacun seulement s'il est dans le champ de détection de la base ou d'une flotte du colon (`trains_etat::en_vue`, D1165). Sur une autre planète, rien ne change (les trains chargés et les convois, pour les pillages).
@@ -73,6 +100,16 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. PROVISO
 - Constat du simulateur, en question (Q-K308) : tous les profils finissent leur première session au niveau 1 ; ils mettent 2 à 6 jours pour atteindre le niveau 3.
 - Tests : serveur `les_cargos_et_flottes_d_un_colon_en_route` ; moteur (tests de la Centrale rendus indépendants de sa capacité) ; Wiki.
 
+**D1312 · 19/12/2026 · Carte WebGL : textures envoyées d'avance, cause de la pire image dans [F3]** (Preda, 19/12, mesures avec [F3] sur son écran 144 Hz : pire image des 5 s en Haute 17 ms immobile, 60 ms en mouvement ; en 2D 34 ms et 167 ms). Client seul, aucun changement d'image.
+- Recherche sur sa machine (RTX 2080 SUPER, client de développement) :
+  - envoyer une tuile K421 à la carte graphique avec ses versions réduites coûte 1 à 10 ms ; l'envoyer par bandes, 80 à 110 ms (écarté) ;
+  - poser ou retirer la classe `carte-bouge` recalcule le style de la page en 3,5 à 4,7 ms ;
+  - pendant un glissement, le fil du jeu ne dépasse pas 10 ms.
+  - La cause exacte des 60 ms n'a pas pu être vue ici : le volet du navigateur de Claude, caché, n'affiche pas la page.
+- **Envois d'avance** (`terrain-gl.ts`, `tuiles.ts`) : chaque image fusionnée qui arrive du worker (tuiles de l'écran et de l'anneau chargé d'avance, D1309) est envoyée à la carte graphique pendant les temps morts, quand la carte est immobile depuis 200 ms, une à la fois. Avant, une tuile chargée d'avance n'était envoyée qu'en entrant à l'écran, donc en plein mouvement. Les envois au moment du dessin restent possibles (12 Mo par image), pour une tuile qui n'est pas encore là.
+- **[F3]** (`lib/diagnostic-carte.ts`) : sous la pire image, sa cause. Le texte donne le temps de script et de style et mise en page du fil du jeu, avec le script le plus long. Si le fil du jeu n'y est pour rien, il affiche « hors du fil du jeu (carte graphique ou affichage de la page) ». S'y ajoute le nombre de textures envoyées en mouvement et d'avance. La cause s'appuie sur l'API « long animation frame » de Chrome et Edge : seules les images de plus de 50 ms sont décrites ; ailleurs, le compteur affiche « non mesurable ».
+- À refaire par Preda : la même mesure avec [F3]. La cause affichée dira s'il reste à traiter le fil du jeu (repères, Svelte) ou l'affichage (carte graphique, page).
+
 **D1313 · 19/12/2026 · Monter facilement après la prise en main** (Preda, 19/12, réponse à Q-K308 : « non, le joueur devrait, une fois sorti du tuto, arriver à up facilement »).
 - Les premiers niveaux d'un bâtiment coûtent une part de leur prix : 20 % pour le niveau 1, 50 % pour le niveau 2 (`remise_premiers_niveaux`, `batiments.toml`). Les points de classement (et le grade Major, D687) se comptent toujours au prix plein (`batiments::cout_plein`).
 - Le lingot de fer est demandé dès le niveau 3 (il l'était dès le niveau 2, D1148) : les deux premiers niveaux ne demandent que des TX, sans la Fonderie (4 000 TX).
@@ -80,11 +117,40 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. PROVISO
 - Simulateur, niveau de base aux jours 1 à 3 → fin : Acharné 2-3 → 4-5 (fin 86 → 91), Régulier 1-3 → 1-5 (84 → 88), Régulier confort 1-2 → 1-6 (81 → 60), Du soir 1 → 1 (41 → 47), Week-end 1 → 1 (67 → 50), Occasionnel 3 → 4, Régulier sans Buggy 1 → 3 (79 → 89). Le début va plus vite ; « Du soir » reste au niveau 1 sa première semaine (ses TX vont au charbon) et deux profils finissent plus bas : à suivre. PROVISOIRE (Q-K309).
 - Tests moteur mis à jour (prix des niveaux 1 et 2, lingot au niveau 3) ; Wiki.
 
+**D1314 · 19/12/2026 · Compteur [F3] : le détail de la pire image** (mesure de Preda avec D1312 : pire image 150 ms, « cause : script 99 ms, style et mise en page 3 ms (Planete.svelte · pas) »). Client seul, aucun changement d'image.
+- Recherche, sur le même poste mais volet caché, avec les boucles d'animation forcées par un minuteur. Au pire :
+  - horloge des flottes (forcée) : 7 ms ;
+  - voyage de la caméra vers la base : 11 ms ;
+  - pas de zoom à la molette : 14 ms.
+
+  Les 99 ms ne se reproduisent pas ici. Hypothèse principale : la page étant vraiment affichée chez Preda, l'envoi d'une texture fait attendre la carte graphique. Le dessin du terrain se fait dans la boucle, donc cette attente compte comme du script.
+- **Chronomètres** (`diagnostic-carte.ts`, actifs seulement quand [F3] est ouvert). Ils mesurent :
+  - l'envoi de texture et le dessin WebGL (`terrain-gl.ts`) ;
+  - le choix des tuiles et la toile 2D, la liste des lieux et le placement des repères (`Planete.svelte`).
+
+  Sous la cause, une ligne « dont : … » donne les quatre plus longs dans la pire image, avec le nombre de fois. Le reste du script est surtout la mise à jour de la page (repères, fiches, textes).
+- À refaire par Preda : la même mesure avec [F3], en recopiant les lignes « cause », « dont » et « textures envoyées ».
+
+**D1315 · 19/12/2026 · Carte Planète : quatre retouches des repères** (Preda, 19/12 : « l'effet de pulsation sur la base et les flottes peut être supprimé, le nom "horde terrestre etc." doit être visible qu'en K42, les icônes de bastion doivent plutôt être hexagonales, pas besoin de préciser "immobile" pour les flottes »). Client seul.
+- Plus d'anneau qui s'élargit autour de la base (`signal-base`) ni de la flotte choisie (`.fleche.menee::after`). Le balayage du radar autour de la base reste.
+- Le nom d'une horde en marche (« Horde terrestre de l'Essaim · 1905 ») ne s'affiche qu'en K42 ; en K et K4, le repère seul (nom au survol et dans la fiche).
+- Le bastion du front (`Repere.svelte`, couche `front`) devient un hexagone à plat, contour de la couleur de son état, même petite tour ; l'hexagone des Superviseurs reste pointu en haut, pour ne pas les confondre.
+- Sous une flotte arrêtée, l'étiquette ne montre plus que « F1 » ; en route, « F1 · temps restant ».
+- Vérifié à l'écran en K4 et K42. Ni règle ni Wiki ni simulateur.
+
 **D1316 · 19/12/2026 · Le simulateur ramasse les événements de la carte** (Preda, 19/12 : « il faut prendre en compte que le joueur va avec sa cartographe trouver du loot pour se développer et vendre, et il va vendre son minerai régulièrement, puis il peut essayer de piller des joueurs ou nettoyer des camps de pillards, le prends-tu en compte dans ta simulation ? » ; « oui, ajoute-les »).
 - Déjà simulés : les sorties en Buggy avec Charly (épaves, conteneurs, cristaux, trésors, D631) et la vente du minerai à Sellr à chaque connexion.
 - Ajouté : les événements de la carte (D636, D652). Pour un colon seul, comme le serveur : à chaque période où il joue, `par_colon` événements, d'abord dans le secteur de sa base (D1178). Après sa sortie, il va ramasser ceux qui finissent assez tard, à 4 000 u au plus de sa base, le plus proche d'abord (quatre au plus), puis rentre décharger. Les camps de bandits et les nids seulement avec une flotte armée (le combat du moteur, D1186) ; pas les appels de détresse. Le rapport compte les événements et les camps pris.
 - Pas simulés : le pillage des autres joueurs (il faudrait plusieurs colons) ; les camps de bandits, faute de flotte armée chez le joueur automatique (il n'achète pas d'armes).
 - Résultats : 3 à 40 événements ramassés selon le profil, aucun camp. Le cap des plaques (un bâtiment au niveau 5) vient plus tôt : Acharné j16,8 → j10,8, Régulier j14,3 → j12,8, Du soir j25,9 → j22,8 ; au jour 20, Acharné 26 → 36, Du soir 5 → 10. Les niveaux de fin bougent : Acharné 91 → 86, Régulier 88 → 79, Régulier confort 60 → 72, Du soir 47 → 43, Week-end 50 → 43, Occasionnel 4 → 5 (le temps passé sur la carte n'est plus à la base : l'Excavation est trouvée pleine un peu plus souvent).
+
+**D1317 · 19/12/2026 · Carte WebGL : plus d'envois de textures en plein mouvement** (mesures de Preda avec [F3] : pire image 50 ms, puis 149 ms à 40 images par seconde ; « script 0 ms, style et mise en page 3 à 5 ms » ; 72 textures envoyées en mouvement, 86 d'avance ; 511 Mo de textures pour une réserve de 512). Client seul ; image identique à l'arrêt.
+- Lecture : le fil du jeu n'y est pour rien (script 0 ms). La réserve étant pleine, les envois d'avance chassaient des textures utiles, renvoyées ensuite en plein mouvement. La carte graphique traite un envoi après coup, ce qui retarde l'image suivante.
+- **Réserves** (`qualite-carte.ts`) : Haute 1 024 Mo (au lieu de 512), Moyenne 384 (256), Basse 192 (160).
+- **Envois d'avance** (`terrain-gl.ts`) : ils ne chassent jamais une texture. Ils gardent un dixième de la réserve libre, sinon ils attendent. Après chacun, la carte se redessine, au cas où la tuile attendait à l'écran.
+- **En mouvement** : au plus un envoi par demi-seconde, en secours. La tuile manquante est remplacée un instant par sa version moins fine. Elle est envoyée dès que la carte s'arrête, et la carte se redessine 300 ms plus tard. À l'ouverture (rien encore sur la carte graphique), les envois restent libres.
+- **[F3]** : la ligne « dont » ajoute les textures envoyées juste avant la pire image (« envoi de texture juste avant »), puisque leur coût tombe sur l'image suivante.
+- Vérifié (client de développement, K42, glissement de 160 pas) : 1 envoi pendant le mouvement, 5 d'avance après l'arrêt. L'image finale, comparée au dessin 2D, est identique : écart moyen 0,5 sur 255, aucun pixel au-delà de 40.
 
 **D1318 · 19/12/2026 · Le joueur automatique s'arme pour les camps de bandits ; trois corrections du moteur** (Preda, 19/12 : « oui, arme-le »).
 - Simulateur : quand il ne met pas de côté pour la Fonderie, le joueur achète un Poste de combat (AstroCasse, 800 TX) et une troisième Cellule d'énergie (150 TX ; sans elle le Buggy demande 12,2 MW pour 12 et ne roule plus), puis une tourelle Perçante Gen I (Defense Steel, 800 TX) et ses munitions. Il monte tout dès l'arrivée (laissé à l'Entrepôt, le Poste, article prohibé, est saisi à l'inspection), fait réparer le Buggy après un combat, et, armé, va aux camps avant les autres événements. Une flotte arrêtée loin de la base y rentre (remorquée si la marée l'a prise). Le rapport compte les camps pris.
@@ -206,3 +272,9 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. PROVISO
 - Corrigé : le Labo est un bâtiment utile seulement quand l'Excavation bute sur son plafond **et** que la recherche la moins chère est payable ; jamais au-delà du niveau 1.
 - `SIM_GRAINE` (variable d'environnement, entier ; absente : rien ne change) déplace les heures de connexion. Sur cinq graines, la fin de partie varie de ±15 niveaux pour un même profil. Moyennes avant S5 → maintenant : Acharné 80,8 → 83,4 ; Régulier 80,0 → 74,4 ; confort 68,2 → 68,6 ; soir 47,8 → 46,8 ; week-end 52,2 → 50,6 ; sans Buggy 70,0 → 66,0 ; Pillard 74,6 → 74,6. Le « 82 → 62 » était surtout du hasard ; le Labo coûte quelques niveaux (son amélioration et la recherche qui attend son niveau 1).
 - Partie habituelle (sans graine) : Acharné 91, Régulier 86, confort 62, soir 50, week-end 53, Occasionnel 4, sans Buggy 62, Pillard 71.
+
+**D1336 · 20/12/2026 · Carte Planète : tuiles noires, mission invisible, envoi caché** (retour du joueur Kewop, site de test, 20/12 : « je reste souvent avec des images manquantes sur la carte » ; « je clique sur Marquer sur la carte mais je ne vois rien » ; « le curseur sur Port-Sélène m'ouvre la ville, et ne déplace pas le Fox »).
+- **Tuiles noires** : en WebGL, une tuile refusée parce que l'image avait déjà envoyé trop de textures (12 Mo par image) n'était jamais redemandée : carte immobile, sa place restait noire jusqu'au geste suivant. Elle redemande maintenant l'image suivante (`terrain-gl.ts`, `pret`).
+- **Mission** : « Marquer sur la carte » ouvre aussitôt la carte, cadrée sur la base, le retrait et la livraison, la fiche de la mission ouverte (d'où partir avec « Envoyer ») ; « Voir la carte » fait de même. Une couche Mission masquée par les filtres se remontre. Pour Courrier urgent, le repère est collé à Port-Sélène, souvent sous la barre des flottes : on ne le trouvait pas.
+- **Envoi caché** : la fiche d'un lieu sortait de l'écran par le bas ; sur une Métropole, « Envoyer » était sous les cours du marché, invisible. La fiche ne dépasse plus la carte et défile ; un lieu cliqué pendant « Se déplacer » est une destination : sa fiche ne montre pas les cours du marché, l'envoi vient tout de suite.
+- État du compte vérifié (lecture seule) : prise en main finie, Courrier urgent marquée, Fox à la base avec 500 de carburant ; le moteur trouve bien le trajet vers Port-Sélène (5 min).

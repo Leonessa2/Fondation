@@ -1845,11 +1845,16 @@
   // Un lieu ouvert depuis une autre page (la ruche d'une vague, D607) : la carte le montre avec la base.
   $effect(() => {
     if (ui.ouvrirLieu === null || largeur === 0) return;
-    const lieu = lieux.find((l) => l.id === ui.ouvrirLieu);
+    // D1336 : « la mission » ouvre son repère du moment (le retrait, ou la livraison une fois la marchandise en soute).
+    const cible = ui.ouvrirLieu === 'mission' && chargee ? 'livraison' : ui.ouvrirLieu;
+    const lieu = lieux.find((l) => l.id === cible);
     untrack(() => {
       ui.ouvrirLieu = null;
+      // Une couche masquée par les filtres se remontre : on est venu la voir.
+      if (lieu && !coucheVisible(lieu.couche)) ui.couchesCachees = ui.couchesCachees.filter((c) => c !== lieu.couche);
       if (lieu) {
-        cadrer([vue.base, lieu.point]);
+        // Une mission se montre en entier : la base, le retrait et la livraison (Kewop, 20/12 : « je ne vois rien »).
+        cadrer(lieu.couche === 'mission' && mission ? [vue.base, mission.retrait, mission.livraison] : [vue.base, lieu.point]);
         // Après la remise à zéro du changement de page (Jeu.svelte), qui passe dans le même tour.
         setTimeout(() => (ui.lieuCarte = lieu.id), 0);
       }
@@ -1908,6 +1913,8 @@
     } else voyager(vue.base, bloque ? z : Math.max(z, NIVEAUX[1].z));
   }
   function choisir(lieu: Lieu) {
+    // D1336 : un lieu cliqué pendant « Se déplacer » est une destination : sa fiche va droit à l'envoi.
+    versIci = deplacement ? lieu.id : null;
     deplacement = false;
     // D966 (Preda, 14/12) : un clic sur un Superviseur ouvre sa fiche sur la carte, qui propose « Voir l'intérieur »
     // (remplace D918, qui ouvrait sa page directement).
@@ -1916,6 +1923,8 @@
   }
   /** « Se déplacer » (D633) : le prochain clic sur la carte choisit où envoyer la flotte menée. */
   let deplacement = $state(false);
+  /** D1336 : le lieu choisi comme destination de « Se déplacer » (sa fiche montre l'envoi sans les cours du marché). */
+  let versIci = $state<string | null>(null);
   let pointLibre = $state<Point | null>(null);
   const lieuLibre = $derived<Lieu | null>(
     pointLibre === null ? null : { id: 'libre', couche: 'mission', nom: t.point_libre, point: pointLibre, texte: t.point_libre_texte, libre: true },
@@ -2065,7 +2074,10 @@
     const flotteADroite = apercu !== null && menee !== null && ecart(fiche.point, placeDe(menee.flotte, instant))[0] > 0;
     const droite = flotteADroite ? x - 304 < 110 : x + 24 + 280 < libre;
     const gauche = droite ? x + 24 : x - 304;
-    return `left:${Math.max(8, gauche)}px;top:${Math.max(60, Math.min(hauteur - 360, y - 40))}px`;
+    const haut = Math.max(60, Math.min(hauteur - 360, y - 40));
+    // D1336 (Kewop, 20/12) : la fiche ne sort jamais par le bas ; plus longue que la place, elle défile. Sinon le bouton
+    // « Envoyer », sous les cours d'une Métropole, restait hors de l'écran.
+    return `left:${Math.max(8, gauche)}px;top:${haut}px;max-height:${Math.max(200, hauteur - haut - 12)}px`;
   });
 
   let filtres = $state(false);
@@ -2669,7 +2681,7 @@
           </button>
         {/if}
       {/if}
-      {#if fiche.couche === 'metropole' && libreCarte && (!ui.etroit || apercu === null)}
+      {#if fiche.couche === 'metropole' && libreCarte && (!ui.etroit || apercu === null) && versIci !== fiche.id}
         <MarcheVille {vue} ville={fiche.id} />
       {/if}
       {#if fiche.bastion !== undefined && !visite}
@@ -3752,6 +3764,8 @@
     position: absolute;
     z-index: 4;
     width: 280px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 10px 12px 12px;
     display: flex;
     flex-direction: column;
@@ -3760,6 +3774,10 @@
     backdrop-filter: blur(14px);
     border: 1px solid rgba(120, 190, 255, 0.2);
     font-size: 13px;
+  }
+  /* Bornée en hauteur, la fiche défile au lieu d'écraser ses lignes. */
+  .fiche > :global(*) {
+    flex-shrink: 0;
   }
   .fiche header {
     display: flex;
@@ -4051,6 +4069,7 @@
     right: 8px;
     bottom: 8px;
     width: auto;
+    max-height: calc(100% - 70px);
   }
   /* La barre des flottes reste visible sous la fiche. */
   .etroit .fiche.haute {

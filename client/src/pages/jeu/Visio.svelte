@@ -26,6 +26,7 @@
   import { dessinObjet } from '../../lib/icones';
   import { oublierTus, selectionner, taireConseil, ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
+  import { aller } from '../../lib/etat.svelte';
   import type { Snippet } from 'svelte';
   import { aBouton, montre, objectif, pret, progression, repliqueSuivante, TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
@@ -109,6 +110,16 @@
   const pas = $derived(vrac ? 100 : 1);
   /** Pendant la prise en main, la quantité est fixée : tout le stock. */
   const verrou = $derived(etape < TUTO.LIBRE);
+  // D1336 (Kewop, 20/12 : « je clique sur Marquer sur la carte mais je ne vois rien ») : la mission marquée s'ouvre
+  // sur la carte, cadrée de la base au retrait et à la livraison, sa fiche ouverte (D568 : pas de clic de plus).
+  function voirMission(): void {
+    ui.mission = null;
+    ui.ouvrirLieu = 'mission';
+    aller(CHEMIN_PLANETE);
+  }
+  async function marquerMission(id: string): Promise<void> {
+    if (await agir({ type: 'suivre_mission', mission: id })) voirMission();
+  }
   let saisie = $state<number | null>(null);
   $effect(() => {
     void ui.offre;
@@ -671,9 +682,9 @@
             {#if vue.etat.missions_faites.includes(mission.id)}
               <span class="petit">{a.faite}</span>
             {:else if vue.etat.mission === mission.id}
-              <Lien vers={CHEMIN_PLANETE} classe="btn plein">{a.carte}</Lien>
+              <button class="btn plein" onclick={voirMission}>{a.carte}</button>
             {:else}
-              <button class="btn plein" disabled={jeu.occupe} onclick={() => void agir({ type: 'suivre_mission', mission: mission.id })}>
+              <button class="btn plein" disabled={jeu.occupe} onclick={() => void marquerMission(mission.id)}>
                 {a.marquer}
               </button>
             {/if}

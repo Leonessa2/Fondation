@@ -182,7 +182,12 @@ export class TerrainGL {
     const [w, h] = taille(source);
     if (w === 0 || h === 0) return false;
     const octets = Math.round(w * h * 4 * 1.34);
-    if (this.envoisCetteImage > 0 && octets > this.envoiRestant) return false;
+    // D1336 : trop d'envois pour cette image : la tuile attend la suivante, qu'on demande (sinon, carte immobile, rien ne
+    // la redemandait et sa place restait noire).
+    if (this.envoisCetteImage > 0 && octets > this.envoiRestant) {
+      this.relancerApres(16);
+      return false;
+    }
     // D1317 : pendant un mouvement, la carte graphique ne reçoit presque rien (un envoi la retardait de 50 à 150 ms) : au
     // plus un envoi par demi-seconde, en secours ; la tuile manquante est remplacée par sa version moins fine, et arrive
     // dès que la carte s'arrête. Rien sur la carte graphique encore (ouverture) : on envoie.
