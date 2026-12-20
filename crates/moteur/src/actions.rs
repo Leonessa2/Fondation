@@ -867,6 +867,8 @@ pub enum Refus {
     HorsSaison,
     /// D994 : une recherche se réalise au Chantier : il faut l'avoir construit, et assez de robots ouvriers.
     ChantierRequis,
+    /// D1332 : une recherche se choisit au Labo : il faut l'avoir construit (niveau 1 au moins).
+    LaboRequis,
     /// D1101 : déjà tous ses tickets de PredaMillion cette semaine.
     TicketsEpuises,
     OuvriersManquants,
@@ -1280,6 +1282,11 @@ pub fn accepte(d: &Donnees, batiment: IdBatiment, objet: &str) -> bool {
             .iter()
             .any(|r| r.entrees.iter().any(|i| i.objet == objet)),
         IdBatiment::Recycleur => p.recycleur.broyables.iter().any(|b| b == objet),
+        // D1332 : le Labo réunit les composants des recherches.
+        IdBatiment::Labo => p
+            .recherche
+            .iter()
+            .any(|r| r.materiaux.iter().any(|m| m.objet == objet)),
         IdBatiment::Fusionneur => {
             generation_de(objet).is_some() && d.objet(objet).is_some_and(|o| !o.vrac)
         }

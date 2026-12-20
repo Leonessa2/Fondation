@@ -27,6 +27,8 @@ export const BATIMENTS: Record<IdBatiment, Dessin> = {
   },
   faconneuse: { trace: 'M4 3h16v4H4z M10 7v6 M14 7v6 M6 13h12v3H6z M3 21h18', couleur: '#b6c3d2' },
   chantier: { trace: 'M6 3h9l3 3v15H6z M9 10h6 M9 14h4', couleur: '#ff8fc8' },
+  // D1332 : le Labo, une fiole.
+  labo: { trace: 'M9 3h6 M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3 M7.5 15h9', couleur: '#8fd3ff' },
   // D979 : l'Atelier des véhicules (une clé plate).
   // D983 : la Bourse des Traders (une courbe qui monte).
   // D1149 : l'icône de l'Assembleuse de la maquette d'ingénierie (ICONES_B.a).

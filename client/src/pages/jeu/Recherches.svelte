@@ -9,13 +9,16 @@
   import { echeance } from './institutions';
   import { nombreLignes } from '../../lib/batiments';
 
-  let { vue, batiment }: { vue: VueBase; batiment: 'foreuse' | 'centrale' } = $props();
+  // D1332 : au Labo, toutes les recherches ; elles s'y choisissent (Labo au niveau 1 au moins).
+  let { vue, batiment }: { vue: VueBase; batiment: 'foreuse' | 'centrale' | 'labo' } = $props();
 
   const t = textes.jeu.recherches;
   const noms: Record<string, { nom: string; effet: string }> = t.liste;
   const c = jeu.catalogue!;
   const p = c.production.foreuse.profondeur;
-  const ids = $derived(batiment === 'foreuse' ? ['sous_sol_100m', 'gisement_50m'] : ['nappe_a_50m', 'nappe_a_500m']);
+  const ids = $derived(
+    batiment === 'labo' ? c.production.recherche.map((r) => r.id) : batiment === 'foreuse' ? ['sous_sol_100m', 'gisement_50m'] : ['nappe_a_50m', 'nappe_a_500m'],
+  );
   const recherches = $derived(c.production.recherche.filter((r) => ids.includes(r.id)));
   const faite = (id: string | null | undefined) => !id || vue.etat.recherches.includes(id);
 
@@ -39,6 +42,7 @@
   const enCours = $derived(vue.etat.recherche ?? null);
   /** D994 : une recherche se réalise au Chantier, avec des robots ouvriers (ceux de l'inventaire, ou loués à Agency). */
   const niveauChantier = $derived(vue.etat.batiments.chantier?.niveau ?? 0);
+  const niveauLabo = $derived(vue.etat.batiments.labo?.niveau ?? 0);
   const robotsLibres = $derived(
     Object.entries(vue.etat.entrepot).reduce((n, [k, q]) => (/^robx_\d+$/.test(k) ? n + Math.floor(Number(q ?? 0)) : n), 0),
   );
@@ -47,7 +51,7 @@
 </script>
 
 <section class="recherches">
-  <h3>{batiment === 'foreuse' ? t.titre_foreuse : t.titre_centrale}</h3>
+  <h3>{batiment === 'labo' ? t.titre_labo : batiment === 'foreuse' ? t.titre_foreuse : t.titre_centrale}</h3>
   {#if batiment === 'foreuse'}
     <!-- D993 : chaque ligne choisit sa profondeur dans ses Réglages ; le plafond est partagé par les lignes qui y
          creusent la même source. -->
@@ -79,6 +83,8 @@
           <em>{remplir(t.en_cours, { temps: echeance(enCours.fin - vue.maintenant) })}</em>
         {:else if !faite(r.avant)}
           <em class="wa">{remplir(t.apres, { nom: noms[r.avant ?? '']?.nom ?? '' })}</em>
+        {:else if niveauLabo === 0}
+          <em class="wa">{t.labo_requis}</em>
         {:else if niveauChantier === 0}
           <em class="wa">{t.chantier_requis}</em>
         {:else}

@@ -1007,6 +1007,17 @@ fn investir(
         .get(&IdBatiment::Foreuse)
         .is_some_and(|m| m.frein == Some(bilan::Frein::Plafond));
     if plafond && etat.recherche.is_none() {
+        // D1332 : une recherche se choisit au Labo : il le monte d'abord au niveau 1.
+        if etat.niveau(IdBatiment::Labo) == 0 {
+            j.essai(
+                etat,
+                &Action::Ameliorer {
+                    batiment: IdBatiment::Labo,
+                },
+                t,
+                true,
+            );
+        }
         for id in ["sous_sol_100m", "gisement_50m"] {
             let Some(f) = d.production.recherche.iter().find(|r| r.id == id) else {
                 continue;

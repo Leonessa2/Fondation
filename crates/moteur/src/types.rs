@@ -41,6 +41,9 @@ pub enum IdBatiment {
     Constructeur,
     /// L'ancien Atelier (D546).
     Chantier,
+    /// D1332 (Preda, 20/12 : « le Labo permet de choisir la recherche qu'on veut faire, et d'y réunir les composants
+    /// nécessaires pour lancer le projet dans le Chantier ») : les recherches se choisissent au Labo.
+    Labo,
     /// D979 (Preda, N1 : « Atelier, comme le Chantier mais pour les véhicules ») : il accélère les améliorations des
     /// équipements des véhicules. Sa clé n'est pas « atelier », l'ancien nom du Chantier.
     AtelierVehicules,
@@ -68,6 +71,7 @@ impl IdBatiment {
             IdBatiment::Assembleuse => "assembleuse",
             IdBatiment::Constructeur => "constructeur",
             IdBatiment::Chantier => "chantier",
+            IdBatiment::Labo => "labo",
             IdBatiment::AtelierVehicules => "atelier_vehicules",
             IdBatiment::Fusionneur => "fusionneur",
             IdBatiment::Recycleur => "recycleur",
@@ -78,7 +82,7 @@ impl IdBatiment {
 
     /// Les bâtiments de la colonie. D1328 (Preda, 20/12) : la Tour de drones et l'Atelier des véhicules n'en sont plus
     /// ([`IdBatiment::RETIRES`]).
-    pub const TOUS: [IdBatiment; 16] = [
+    pub const TOUS: [IdBatiment; 17] = [
         IdBatiment::Commandement,
         IdBatiment::Centrale,
         IdBatiment::Entrepot,
@@ -91,6 +95,7 @@ impl IdBatiment {
         IdBatiment::Assembleuse,
         IdBatiment::Constructeur,
         IdBatiment::Chantier,
+        IdBatiment::Labo,
         IdBatiment::Fusionneur,
         IdBatiment::Recycleur,
         IdBatiment::Bourse,
@@ -122,6 +127,7 @@ impl<'de> Deserialize<'de> for IdBatiment {
             Constructeur,
             #[serde(alias = "atelier")]
             Chantier,
+            Labo,
             AtelierVehicules,
             Fusionneur,
             Recycleur,
@@ -142,6 +148,7 @@ impl<'de> Deserialize<'de> for IdBatiment {
             Lu::Assembleuse => IdBatiment::Assembleuse,
             Lu::Constructeur => IdBatiment::Constructeur,
             Lu::Chantier => IdBatiment::Chantier,
+            Lu::Labo => IdBatiment::Labo,
             Lu::AtelierVehicules => IdBatiment::AtelierVehicules,
             Lu::Fusionneur => IdBatiment::Fusionneur,
             Lu::Recycleur => IdBatiment::Recycleur,

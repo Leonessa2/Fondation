@@ -2150,7 +2150,7 @@ mod tests {
     #[test]
     fn la_base_neuve_a_tout_au_niveau_0() {
         let base = EtatBase::neuve(1_000);
-        assert_eq!(base.batiments.len(), 16);
+        assert_eq!(base.batiments.len(), 17);
         assert!(base.batiments.values().all(|b| b.niveau == 0));
         assert_eq!(base.centrale.lignes.len(), 1);
         assert_eq!(base.centrale.lignes[0].chaudieres, vec![Some(1)]);

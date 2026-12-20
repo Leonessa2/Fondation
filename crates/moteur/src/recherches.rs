@@ -139,6 +139,9 @@ pub fn lancer(
     if !faite(etat, f.avant.as_deref()) {
         return Err(Refus::RechercheRequise);
     }
+    if etat.niveau(crate::types::IdBatiment::Labo) == 0 {
+        return Err(Refus::LaboRequis);
+    }
     if etat.niveau(crate::types::IdBatiment::Chantier) == 0 {
         return Err(Refus::ChantierRequis);
     }
@@ -157,13 +160,15 @@ pub fn lancer(
     if robots.len() < f.robots as usize && !louer {
         return Err(Refus::OuvriersManquants);
     }
+    // D1332 : ses composants sont ceux réunis au Labo.
+    let au_labo = |objet: &str| format!("{}:{objet}", crate::types::IdBatiment::Labo.cle());
     for m in &f.materiaux {
-        if etat.stock(&m.objet) < m.quantite - 1e-9 {
+        if etat.stock(&au_labo(&m.objet)) < m.quantite - 1e-9 {
             return Err(Refus::MateriauxInsuffisants);
         }
     }
     for m in &f.materiaux {
-        etat.ajouter(&m.objet, -m.quantite);
+        etat.ajouter(&au_labo(&m.objet), -m.quantite);
     }
     for g in &robots {
         etat.ajouter(&format!("robx_{g}"), -1.0);
@@ -350,6 +355,15 @@ mod tests {
             let n = etat.stock(&cle);
             etat.ajouter(&cle, -n);
         }
+        // D1332 : elle se choisit d'abord au Labo.
+        assert_eq!(
+            jouer_avec(d, &mut etat, &recherche, T),
+            Err(Refus::LaboRequis)
+        );
+        etat.batiments
+            .get_mut(&crate::types::IdBatiment::Labo)
+            .unwrap()
+            .niveau = 1;
         assert_eq!(
             jouer_avec(d, &mut etat, &recherche, T),
             Err(Refus::ChantierRequis)

@@ -554,6 +554,11 @@
         "nom": "Constructeur",
         "role": "Construit les objets les plus complexes (tourelles de combat, missiles, châssis), avec de nombreuses pièces électroniques."
       },
+      "labo": {
+        "nom": "Labo",
+        "role": "On y choisit la recherche à faire (une profondeur de plus pour la mine ou la pompe…) et on y réunit ses composants ; le projet se réalise ensuite au Chantier, avec des ROBX.",
+        "ordre": "La Chercheuse ouvre le chemin ; la Bâtisseuse le creuse."
+      },
       "chantier": {
         "nom": "Chantier",
         "role": "Fait baisser le temps et le coût des améliorations de la base ; son équipe de maintenance la répare ; ses modules lui ouvrent des fonctions (la presse fabrique des pièces).",
@@ -1517,6 +1522,7 @@
       "station_sans_saut": "Une station ne quitte pas sa planète.",
       "iris_logistique": "L’Iris ne laisse passer que les flottes faites de véhicules Logistique.",
       "chantier_requis": "Une recherche se réalise au Chantier : construis-le d’abord.",
+      "labo_requis": "Une recherche se choisit au Labo : monte-le au niveau 1 d’abord.",
       "ouvriers_manquants": "Pas assez de robots dans l’inventaire pour ce chantier : retire-en d’une ligne, ou loue des ouvriers à Agency.",
       "hors_saison": "Hors saison : la ferme ne vend pas ce produit en ce moment.",
       "mine_vide": "La mine n’a plus assez de cette roche : son stock, partagé par la planète, revient avec le temps.",
@@ -1977,6 +1983,8 @@
     "recherches": {
       "titre_foreuse": "Profondeur et recherches",
       "titre_centrale": "Nappes profondes",
+      "titre_labo": "Recherches",
+      "labo_requis": "Se choisit au Labo : monte-le au niveau 1 d’abord.",
       "sous_sol": "Sous-sol",
       "gisements": "Gisements",
       "a_m": "à −{m} m",

@@ -119,7 +119,7 @@ Armement · Structure · Sac · Sol ou Air · Expérience.
 | S2 | Tourelles : une seule par arme, contre le sol et l'air (objets, combat, bases migrées, client, Wiki) — **codé (D1326)** | — |
 | S3 | Véhicules : retirer radar de bord et lance-missiles — **codé (D1327)**  ; Atelier (Sonar), Stockage — **codé (D1329)**, PROVISOIRE (Q-K320, Q-K323) | — |
 | S4 | Colonie : retirer Tour de drones et Atelier — **codé (D1328)** ; bâtiments réservés aux ligues — **déjà en place** (D1146 : kits Worker et Trader) | — |
-| S5 | Colonie : Labo (recherches lancées au Chantier, ROBX alloués) | S4 |
+| S5 | Colonie : Labo (recherches lancées au Chantier, ROBX alloués) — **codé (D1332)** | S4 |
 | S6 | Colonie : Caserne, Radar, Gare, Lance-missile | S4 |
 | S7 | Structures d'État : mêmes noms que la colonie — **codé (D1330)** ; liste de Preda par structure — en attente de Q-K318 | — |
 | S8 | Relais énergétique : la Capitale envoie ses MW aux relais — **codé (D1331)** | S7 |

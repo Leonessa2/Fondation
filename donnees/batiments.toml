@@ -210,6 +210,20 @@ recharge = 1.0
 # D572 : la presse y range ses pièces. PROVISOIRE.
 stockage_kg = 1000.0
 
+# D1332 (Preda, 20/12) : le Labo : on y choisit la recherche et on y réunit ses composants ; le projet se réalise
+# ensuite au Chantier avec des ROBX. Une recherche demande un Labo au niveau 1 au moins. PROVISOIRE (Q-K326) : énergie,
+# prix, stockage.
+[[batiment]]
+id = "labo"
+famille = "craft"
+role = "autre"
+c0_mw = 4.0
+base_tx = 300.0
+recharge = 1.0
+stockage_kg = 500.0
+# Il ne prend pas de place parmi les 12 (D855). PROVISOIRE (Q-K326).
+hors_places = true
+
 # D979 (Preda, N1 : « Atelier, comme le Chantier mais pour les véhicules ») : en kit, vendu par la Capitale ; son
 # niveau accélère les améliorations des équipements des véhicules. PROVISOIRE (Q-K179) : énergie, prix.
 [[batiment]]

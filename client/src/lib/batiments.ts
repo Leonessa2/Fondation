@@ -648,6 +648,9 @@ export function accepte(catalogue: Donnees, batiment: IdBatiment, objet: string)
       return p.faconneuse.recette.some((r) => r.entrees.some((i) => i.objet === objet)) || lingotDesLignes(catalogue, objet);
     case 'chantier':
       return p.chantier.recette.some((r) => r.entrees.some((i) => i.objet === objet));
+    // D1332 : le Labo réunit les composants des recherches.
+    case 'labo':
+      return p.recherche.some((r) => (r.materiaux ?? []).some((m) => m.objet === objet));
     // D1149 : l'Assembleuse, ses recettes de la maquette.
     case 'assembleuse':
       return p.assembleuse.recette.some((r) => r.entrees.some((i) => i.objet === objet));

@@ -942,7 +942,7 @@
       {dureeJeuReel(c.production.foreuse.delai_source_s)} pour les deux). Chaque profondeur a un plafond, partagé par les lignes qui y creusent la même source (un ROBX Gen I tire 10 m³/h, soit
       {nombre(c.production.foreuse.profondeur.kg_par_m3, 1)} kg par m³) : sous-sol {c.production.foreuse.profondeur.sous_sol.map((n) => `à −${n.m} m ${nombre(n.plafond_m3h)} m³/h`).join(', ')} (sa roche brute à −50 m, d’autres roches plus bas) ;
       chaque gisement {c.production.foreuse.profondeur.gisement.map((n) => `${n.m === 0 ? 'en surface' : `à −${n.m} m`} ${nombre(n.plafond_m3h)} m³/h`).join(', ')}. Une <b>recherche</b>
-      (lancée depuis l’encadré de l’Excavation ou de la Centrale : {c.production.recherche.map((r) => `${nombre(r.prix_tx)} TX et ${r.robots} robots`).join(', ')}, une à la fois)
+      (choisie au <b>Labo</b>, qu’il faut monter au niveau 1, D1332 ; ses composants s’y réunissent ; aussi depuis l’encadré de l’Excavation ou de la Centrale : {c.production.recherche.map((r) => `${nombre(r.prix_tx)} TX et ${r.robots} robots`).join(', ')}, une à la fois)
       se réalise au <b>Chantier</b> (D994) : il y faut des robots ouvriers, ceux de l’inventaire (rendus à la fin) ou loués à Agency
       ({nombre(c.metropole.locations.ouvrier_recherche_tx)} TX le robot) ; elle dure moins quand le Chantier monte de niveau. Elle
       ouvre une profondeur de plus aux Réglages des lignes, et les nappes profondes des pompes. Pendant la prise en main, pas de plafond, et le sous-sol donne du

@@ -151,7 +151,7 @@
         {#if id === 'fusionneur'}<Fusion {vue} />{/if}
         {#if id === 'bourse'}<Bourse {vue} />{/if}
         <!-- D988 : la profondeur et les recherches (Excavation, nappes de la Centrale), en jeu libre. -->
-        {#if (id === 'foreuse' || id === 'centrale') && vue.etat.tutoriel >= TUTO.LIBRE}<Recherches {vue} batiment={id} />{/if}
+        {#if (id === 'foreuse' || id === 'centrale' || id === 'labo') && vue.etat.tutoriel >= TUTO.LIBRE}<Recherches {vue} batiment={id} />{/if}
         {#if id === 'spatioport'}<Hangar {vue} />{/if}
         {#if id === 'quai'}<Chargement {vue} />{#if vue.etat.tutoriel >= TUTO.LIBRE}<Fret {vue} />{/if}{/if}
         {#if id === 'perimetre'}<Defense {vue} /><Vague {vue} />{/if}

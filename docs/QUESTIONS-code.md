@@ -274,3 +274,5 @@ Les bons chiffres ?
 **Q-K324 · 20/12 · Où vont les effets de la Tour de drones et de l'Atelier (D1328).** Le Périmètre repère maintenant les drones d'espionnage (comme la Tour de drones avant), et le Spatioport accélère les améliorations des véhicules (comme l'Atelier). Garder ? (Q-K321 : les drones eux-mêmes.)
 
 **Q-K325 · 20/12 · Les Relais énergétiques (D1331).** 60 MW par Métropole, 20 par bastion en service, 10 par Superviseur et par infrastructure, servis avant les abonnés de la Capitale ; sous-alimenté, un bastion se répare moins vite. Que doit faire un Relais sous-alimenté dans une Métropole ou un Superviseur (ventes, trains, radar plus lents ?) ?
+
+**Q-K326 · 20/12 · Le Labo (D1332).** 4 MW, préinstallé, hors des 12 places, niveau 1 exigé pour choisir une recherche. Quels composants chaque recherche demande-t-elle ? D'autres recherches que les profondeurs ? Le profil « sans Buggy » du simulateur tombe de 82 à 62 après les lots S2–S5 : à regarder.
