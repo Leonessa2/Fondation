@@ -1153,3 +1153,16 @@ id = "moule_moulin"
 categorie = "ligne"
 vrac = false
 poids_kg = 40.0
+
+# D1329 : l'Atelier des véhicules (Bâtiment-Véhicule des modules) et le Sonar, son module. PROVISOIRE (Q-K323) : poids.
+[[objet]]
+id = "veh_atelier"
+categorie = "vehicule"
+vrac = false
+poids_kg = 60.0
+
+[[objet]]
+id = "sonar"
+categorie = "vehicule"
+vrac = false
+poids_kg = 10.0

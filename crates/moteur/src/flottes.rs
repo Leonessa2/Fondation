@@ -181,10 +181,12 @@ pub const ARMEMENT: &str = "uni_armement";
 pub const EXPERIENCE: &str = "uni_experience";
 /// L'emplacement de la soute, pour les niveaux.
 pub const SOUTE: &str = "soute";
-/// Le radar de bord (D692, D43) : la flotte qui le porte se sait prise en chasse.
-pub const RADAR: &str = "veh_radar";
-/// Ce qu'il contient pour marcher (D840).
-pub const OBJET_RADAR: &str = "radar";
+/// D1329 (Preda, 20/12 : « le Sonar est un module qui se place dans l'Atelier ») : l'Atelier, Bâtiment-Véhicule des
+/// modules. Avec un Sonar dedans, la flotte se sait prise en chasse (D692) et voit deux fois plus loin (D851) : le rôle
+/// de l'ancien radar de bord. PROVISOIRE (Q-K323).
+pub const RADAR: &str = "veh_atelier";
+/// Le module qui le fait marcher : le Sonar.
+pub const OBJET_RADAR: &str = "sonar";
 
 /// Ce que fournit le contenu des équipements d'un véhicule.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -335,7 +337,7 @@ impl Vaisseau {
         self.domaine(d) == Some(Domaine::Air)
     }
 
-    /// D692, D840 : le radar de bord ne sert que s'il contient son radar.
+    /// D692, D840, D1329 : l'Atelier ne sert que s'il contient son Sonar.
     pub fn radar(&self) -> bool {
         self.equipements.iter().any(|e| e == RADAR)
             && self
@@ -743,7 +745,7 @@ pub fn imperdable(d: &Donnees, objet: &str) -> bool {
 }
 
 impl Flotte {
-    /// Vrai si l'un de ses véhicules porte un radar de bord (D692) : elle se sait prise en chasse.
+    /// Vrai si l'un de ses véhicules porte un Sonar dans son Atelier (D692, D1329) : elle se sait prise en chasse.
     pub fn detecte(&self) -> bool {
         self.vaisseaux.iter().any(|v| v.radar())
     }

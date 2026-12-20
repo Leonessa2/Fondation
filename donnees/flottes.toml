@@ -1301,6 +1301,20 @@ origine = {}
 
 # D1327 (Preda, 20/12 : « pas de radar de bord, pas de lance-missiles ») : le radar de bord (D692) et le Lance-missiles
 # (D982) ne sont plus des Bâtiments-Véhicule.
+# D1329 (Preda, 20/12 : « le Sonar est un module qui se place dans l'Atelier ») : l'Atelier reçoit les modules du véhicule ;
+# avec un Sonar, la flotte se sait prise en chasse et voit deux fois plus loin (le rôle de l'ancien radar de bord).
+# PROVISOIRE (Q-K323) : l'effet du Sonar, l'énergie, les prix.
+[[equipement]]
+id = "veh_atelier"
+requis = false
+niveau = 1
+cpu = 0
+mw = 1.5
+blindage = 2.0
+stockage_kg = 20.0
+accepte = ["sonar"]
+origine = {}
+
 # D976 : le Réservoir (eau, carburant) : la place qu'il ajoute au réservoir de bord du véhicule (500 kg par défaut,
 # reservoir_kg du châssis). Toutes les structures. PROVISOIRE (Q-K176).
 [[equipement]]

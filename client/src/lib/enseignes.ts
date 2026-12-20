@@ -252,8 +252,6 @@ export function compteARebours(secondes: number): string {
  * Preda). Filtre PROVISOIRE côté client tant que les données du serveur les gardent. */
 export function venduEnMetropole(objet: string, compagnie: string): boolean {
   if (/\bGen\s(II|III|IV|V|VI)\b/.test(nomObjet(objet))) return false;
-  // D750 : CoyoTech n'a qu'un radar (« Radar de bord » retiré).
-  if (compagnie === 'coyotech' && objet === 'veh_radar') return false;
   return true;
 }
 
@@ -262,7 +260,7 @@ export function illustrationVitrine(objet: string): string | undefined {
   if (objet === 'charbon') return sCharbon;
   if (objet === 'drone_espion') return sDroneEspion;
   if (objet === 'radar') return sRadar;
-  if (objet === 'veh_radar') return sRadarBord;
+  if (objet === 'sonar') return sRadarBord;
   const tourelle = /^tourelle_([a-z]+)_/.exec(objet);
   if (tourelle) {
     const famille: Record<string, string> = { normale: sMitrailleuse, percante: sLaser, siege: sObus, magique: sUv };

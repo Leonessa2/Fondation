@@ -729,6 +729,19 @@ achat = 250.0
 vente = 100.0
 
 # D1327 : plus de radar de bord ; le Radar (D840) reste, pour les stations radar des Logisticiens.
+# D1329 : l'Atelier des véhicules et son Sonar, chez CoyoTech (le prix de l'ancien radar de bord). PROVISOIRE (Q-K323).
+[[article]]
+objet = "veh_atelier"
+compagnie = "coyotech"
+achat = 500.0
+vente = 200.0
+
+[[article]]
+objet = "sonar"
+compagnie = "coyotech"
+achat = 200.0
+vente = 80.0
+
 [[article]]
 objet = "radar"
 compagnie = "coyotech"

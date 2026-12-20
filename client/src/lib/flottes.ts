@@ -232,7 +232,7 @@ export function detectionDe(flotte: Flotte): number {
     const fiche = ficheVaisseau(v.modele);
     if (fiche && (fiche.station === null || flotte.deployee)) rayon = Math.max(rayon, fiche.detection_u);
   }
-  const radar = flotte.vaisseaux.some((v) => v.equipements.includes('veh_radar') && (v.contenus['veh_radar']?.['radar'] ?? 0) >= 1 - 1e-9);
+  const radar = flotte.vaisseaux.some((v) => v.equipements.includes('veh_atelier') && (v.contenus['veh_atelier']?.['sonar'] ?? 0) >= 1 - 1e-9);
   return radar ? rayon * jeu.catalogue!.flottes.combat.sabotage.detection_radar_x : rayon;
 }
 
