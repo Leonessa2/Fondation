@@ -118,7 +118,7 @@ Armement · Structure · Sac · Sol ou Air · Expérience.
 | S1 | Noms des catégories d'objets « Item-Terran-… » ; la tourelle de garnison hors des équipements de Centrale — **codé (D1324)** | — |
 | S2 | Tourelles : une seule par arme, contre le sol et l'air (objets, combat, bases migrées, client, Wiki) — **codé (D1326)** | — |
 | S3 | Véhicules : retirer radar de bord et lance-missiles — **codé (D1327)** ; Atelier (modules, Sonar), Stockage, indispensables — en attente de Q-K320, Q-K323 | — |
-| S4 | Colonie : retirer Tour de drones et Atelier ; bâtiments réservés aux ligues | — |
+| S4 | Colonie : retirer Tour de drones et Atelier (en attente de Q-K321 : où vont les drones) ; bâtiments réservés aux ligues — **déjà en place** (D1146 : kits Worker et Trader) | — |
 | S5 | Colonie : Labo (recherches lancées au Chantier, ROBX alloués) | S4 |
 | S6 | Colonie : Caserne, Radar, Gare, Lance-missile | S4 |
 | S7 | Structures d'État : mêmes noms que la colonie, liste de Preda par structure | — |
@@ -128,7 +128,13 @@ Armement · Structure · Sac · Sol ou Air · Expérience.
 Chaque lot : une décision, tests, client, Wiki, simulateur, docs. Une maquette d'abord pour les écrans nouveaux
 (Labo, Caserne, Relais, Unités), comme le veut la règle « la maquette fait foi ».
 
-## 4. Questions
+## 4. Ce qui attend Preda
+
+- S3 (suite), S4 : les réponses à Q-K320, Q-K321, Q-K323.
+- S5, S6, S8, S9 : écrans nouveaux (Labo, Caserne, Radar, Gare, Lance-missile, Relais, unités) : une maquette à valider d'abord.
+- S7 : les structures d'État ne changent pas sans validation (D822, D829) ; Q-K318.
+
+## 5. Questions
 
 - **Q-K317** : les catégories hors d'un seul bâtiment (robots, outils, modules, documents…) : quel bâtiment donne leur
   nom ? Proposition PROVISOIRE : celui qui les reçoit (robots → Item-Terran-Excavation, outils → Item-Terran-Chantier,
