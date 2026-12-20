@@ -22,6 +22,17 @@ pub(crate) fn gestionnaire(etat: &Etat, connecte: &Connecte) -> bool {
         .contains(&connecte.email.to_lowercase())
 }
 
+/// D1407 : vrai si ce compte gère les bastions et les structures de cette planète : un compte admin, ou un compte qui
+/// en mène le Gouvernement (`COMPTES_GOUVERNEMENT`, valable en production). Les couvées restent aux comptes admin.
+pub(crate) fn gouverne(etat: &Etat, connecte: &Connecte, planete: &str) -> bool {
+    gestionnaire(etat, connecte)
+        || etat
+            .config
+            .planetes_gouvernees(&connecte.email)
+            .iter()
+            .any(|p| p == planete)
+}
+
 /// Applique un geste à un bastion de la planète, sous le nom `gerant`, et l'enregistre. Rend son nouvel état (les
 /// champs de sa garnison et de son Dépôt ; le reste tel qu'enregistré).
 pub(crate) async fn appliquer_geste(
@@ -121,7 +132,10 @@ pub async fn gerer_bastion(
     Path(rang): Path<usize>,
     Json(geste): Json<GesteBastion>,
 ) -> Resultat<Json<EtatBastion>> {
-    if !gestionnaire(&etat, &connecte) {
+    // D1407 : un compte admin, ou qui mène le Gouvernement de la planète de sa base.
+    if !gestionnaire(&etat, &connecte)
+        && etat.config.planetes_gouvernees(&connecte.email).is_empty()
+    {
         return Err(ErreurApi::Introuvable);
     }
     let mut transaction = etat.base.begin().await?;
@@ -134,6 +148,9 @@ pub async fn gerer_bastion(
     .fetch_optional(&mut *transaction)
     .await?
     .ok_or(ErreurApi::Introuvable)?;
+    if !gouverne(&etat, &connecte, &planete) {
+        return Err(ErreurApi::Introuvable);
+    }
     let instant = Horloge {
         decalage_s,
         vitesse,
@@ -186,7 +203,10 @@ pub async fn gerer_structure(
     Path(id): Path<String>,
     Json(geste): Json<GesteStructure>,
 ) -> Resultat<Json<GestionRendue>> {
-    if !gestionnaire(&etat, &connecte) {
+    // D1407 : un compte admin, ou qui mène le Gouvernement de la planète de sa base.
+    if !gestionnaire(&etat, &connecte)
+        && etat.config.planetes_gouvernees(&connecte.email).is_empty()
+    {
         return Err(ErreurApi::Introuvable);
     }
     let mut transaction = etat.base.begin().await?;
@@ -199,6 +219,9 @@ pub async fn gerer_structure(
     .fetch_optional(&mut *transaction)
     .await?
     .ok_or(ErreurApi::Introuvable)?;
+    if !gouverne(&etat, &connecte, &planete) {
+        return Err(ErreurApi::Introuvable);
+    }
     let instant = Horloge {
         decalage_s,
         vitesse,

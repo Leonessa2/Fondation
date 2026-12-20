@@ -435,7 +435,8 @@
         {:else if lieu.vue === 'rapport'}
           <Rapport {vue} instant={lieu.instant} />
         {:else if lieu.vue === 'bastion'}
-          <Bastion {vue} numero={lieu.numero} admin={moi.admin} />
+          <!-- D1407 : ses gestes, aussi pour qui mène le Gouvernement de la planète. -->
+          <Bastion {vue} numero={lieu.numero} admin={moi.admin || moi.gouvernement.includes(jeu.planete)} />
         {:else if lieu.vue === 'superviseur'}
           <Superviseur {vue} numero={lieu.numero} />
         {:else if (lieu.vue === 'couvee' || lieu.vue === 'marchenoir' || (lieu.vue === 'reseau' && lieu.sorte === 'couvees')) && !moi.admin}

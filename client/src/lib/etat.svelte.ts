@@ -40,6 +40,13 @@ export const session = $state<{ prete: boolean; moi: Moi | null; infos: Infos | 
   infos: null,
 });
 
+/** D1407 : vrai si le compte connecté gère les bastions et les structures de cette planète (un compte admin, ou qui en
+ *  mène le Gouvernement). Les couvées restent aux comptes admin. */
+export function gereEtat(planete: string): boolean {
+  const moi = session.moi;
+  return !!moi && (moi.admin || (moi.gouvernement ?? []).includes(planete));
+}
+
 /** Au démarrage : qui est connecté, et sur quel serveur est-on ? */
 export async function ouvrirSession(): Promise<void> {
   try {

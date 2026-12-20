@@ -6,7 +6,7 @@
   import { nombre } from '../../lib/format';
   import ZoneStockage from './ZoneStockage.svelte';
   import { tourellesStructure } from '../../lib/batimentsEtat';
-  import { session } from '../../lib/etat.svelte';
+  import { gereEtat } from '../../lib/etat.svelte';
   import { remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
   import type { ChantierEtat } from '../../types/ChantierEtat';
@@ -34,7 +34,8 @@
   const tg = textes.jeu.gestion_etat;
   const sorte = $derived(id === 'capitale' ? 'capitale' : 'metropole');
   const gestion = $derived<GestionStructure>(chantier?.gestion ?? { reserve_robots: 0 });
-  const admin = $derived(session.moi?.admin ?? false);
+  // D1407 : un compte admin, ou qui mène le Gouvernement de la planète.
+  const admin = $derived(gereEtat(jeu.planete));
   const total = $derived(partie === 'enceinte' ? tourellesStructure(sorte).length : (jeu.catalogue!.front.escouades_villes[sorte] ?? 0));
   const auDepot = $derived(partie === 'enceinte' ? (gestion.reserve_tourelles ?? 0) : (gestion.reserve_escouades ?? 0));
   // D1304 : les escouades mortes au combat manquent jusqu'à ce que la Caserne les reforme.

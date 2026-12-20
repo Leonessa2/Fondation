@@ -8965,3 +8965,65 @@ async fn un_compte_mene_le_gouvernement_de_sa_planete(base: PgPool) {
     assert!(rapport.corps["flotte"].is_array() && rapport.corps["gerees"].is_array());
     assert_eq!(rapport.corps["ordres"]["reserve_capitale_h"], json!(24.0));
 }
+
+/// D1407 : un compte qui mène le Gouvernement de Teide (valable en production) fait les gestes d'un compte admin sur les
+/// structures de sa planète ; un compte qui mène celui d'une autre planète, non ; les couvées restent aux comptes admin.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn le_gouvernement_gere_les_structures_de_sa_planete(base: PgPool) {
+    let mut config = Config::pour_tests();
+    config.comptes_gouvernement = vec![
+        ("helia@exemple.fr".into(), Some("teide".into())),
+        ("varek@exemple.fr".into(), Some("aliare".into())),
+    ];
+    let banc = banc_avec(base.clone(), config);
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let varek = banc.joueur_confirme("varek@exemple.fr", "Varek", MDP).await;
+    for cookie in [&helia, &varek] {
+        let lue = banc
+            .appel(Method::GET, "/api/base", None, Some(cookie))
+            .await;
+        assert_eq!(lue.statut, StatusCode::OK);
+    }
+    let planete: String = sqlx::query_scalar(
+        "select b.planete from bases b join comptes c on c.id = b.compte_id where c.pseudo = 'Varek'",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert_eq!(planete, "teide");
+    let geste = json!({ "geste": "prendre_en_charge" });
+    let pris = banc
+        .appel(
+            Method::POST,
+            "/api/etat/structures/superviseur:0",
+            Some(geste.clone()),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(pris.statut, StatusCode::OK, "{:?}", pris.corps);
+    assert_eq!(pris.corps["gestion"]["gerant"], json!("Helia"));
+    let refuse = banc
+        .appel(
+            Method::POST,
+            "/api/etat/structures/superviseur:0",
+            Some(geste),
+            Some(&varek),
+        )
+        .await;
+    assert_eq!(refuse.statut, StatusCode::NOT_FOUND);
+    let ruche: i32 = sqlx::query_scalar(
+        "select ruche from couvees where planete = 'teide' and detruite_le is null order by ruche limit 1",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    let couvee = banc
+        .appel(
+            Method::POST,
+            &format!("/api/etat/couvees/{ruche}"),
+            Some(json!({ "geste": "retenir" })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(couvee.statut, StatusCode::NOT_FOUND);
+}

@@ -5,7 +5,7 @@
   // son Dépôt ; un compte admin y range des robots ouvriers ou les installe, la prend en charge ou la rend à
   // l'automatique. Comme les bastions (D1198).
   import { gererStructure, jeu } from '../../lib/base.svelte';
-  import { session } from '../../lib/etat.svelte';
+  import { gereEtat } from '../../lib/etat.svelte';
   import { remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
   import type { ChantierEtat } from '../../types/ChantierEtat';
@@ -38,7 +38,8 @@
   const gere = $derived(
     gestion.gerant != null && gestion.gere_le != null && vue.maintenant - gestion.gere_le < jeu.catalogue!.front.gestion_abandon_h * 3600,
   );
-  const admin = $derived(session.moi?.admin ?? false);
+  // D1407 : un compte admin, ou qui mène le Gouvernement de la planète.
+  const admin = $derived(gereEtat(jeu.planete));
 
   async function geste(g: GesteStructure, message: string) {
     const r = await gererStructure(id, g, message);

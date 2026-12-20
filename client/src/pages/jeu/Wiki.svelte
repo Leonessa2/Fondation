@@ -1668,7 +1668,9 @@
       ni les ordres de l’Esprit. D1406 : il règle aussi le <b>seuil</b> sous lequel la Capitale envoie ses Réparateurs (de 50 à 95 %, 80 % sans
       réglage) et la <b>réserve</b> que vise sa chaîne (de 12 à 96 h, 48 h sans réglage) ; la page montre toute la flotte des trains d’État et
       signale une structure tenue à la main sans geste depuis 8 h. Ce que la Capitale envoie à une structure tenue à la main s’installe
-      désormais quand même : son Dépôt ne garde que ce que le gérant y range.
+      désormais quand même : son Dépôt ne garde que ce que le gérant y range. D1407 : il fait aussi, sur la planète de sa base, les gestes
+      d’un compte admin sur les bastions et les structures (Périmètre, Chantier, Caserne, transferts vers une Métropole), et voit leurs
+      vignettes dans sa colonne ; les couvées restent aux comptes admin.
     </p>
     <p class="note">
       <b>Numéros</b> (D934) : les couvées de la carte gardent leur numéro ; celles nées d’un nid ou d’une invasion prennent les numéros

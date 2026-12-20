@@ -108,8 +108,9 @@
         <span class="hors-ecran">{textes.jeu.reseau.couvees}</span>
       </Lien>
     {/if}
-    <!-- D1197 (Preda, 18/12) : Superviseurs, Bastions et Infrastructures dans la colonne : comptes admin seulement. -->
-    {#if admin && etape >= TUTO.LIBRE}
+    <!-- D1197 (Preda, 18/12) : Superviseurs, Bastions et Infrastructures dans la colonne : comptes admin seulement.
+         D1407 : et qui mène le Gouvernement de la planète. -->
+    {#if (admin || gouvernement) && etape >= TUTO.LIBRE}
       {#if voitSuperviseurs(vue)}
       <Lien vers={CHEMIN_SUPERVISEURS} classe={`vignette${(lieu.vue === 'reseau' && lieu.sorte === 'superviseurs') || lieu.vue === 'superviseur' ? ' actif' : ''}`}>
         <img src={IMAGES.superviseur} alt="" />
