@@ -375,8 +375,11 @@
           <Capitale {vue} service={lieu.service} composant={lieu.composant ?? null} />
         {:else if lieu.vue === 'admin'}
           <Admin />
-        {:else if lieu.vue === 'wiki'}
+        {:else if lieu.vue === 'wiki' && moi.admin}
+          <!-- Le wiki technique (D549) : D1325, réservé au compte de Preda. -->
           <Wiki />
+        {:else if lieu.vue === 'wiki'}
+          <p class="note">{t.reserve_admin}</p>
         {:else if lieu.vue === 'rapport'}
           <Rapport {vue} instant={lieu.instant} />
         {:else if lieu.vue === 'bastion'}

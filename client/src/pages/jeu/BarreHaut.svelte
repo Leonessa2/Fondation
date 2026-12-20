@@ -313,7 +313,7 @@
     if (/(carte|planete)/.test(q)) return CHEMIN_PLANETE;
     if (/(metropole|\.tei)/.test(q)) return CHEMIN_METROPOLE;
     if (/dossier/.test(q)) return CHEMIN_DOSSIER;
-    if (/wiki/.test(q)) return CHEMIN_WIKI;
+    if (/wiki/.test(q) && session.moi?.admin) return CHEMIN_WIKI;
     if (/(avant-poste|base|composant|teide)/.test(q)) return CHEMIN_RESUME;
     return null;
   }
@@ -373,8 +373,8 @@
           {textes.jeu.conseils.reglage}
         </label>
       {/if}
-      {#if session.infos && session.infos.environnement !== 'prod'}
-        <!-- Le wiki technique de l'administration (D549), hors production. -->
+      {#if session.moi?.admin}
+        <!-- Le wiki technique de l'administration (D549) : D1325, le compte de Preda seulement. -->
         <Lien vers={CHEMIN_WIKI} classe="btn bloc">{textes.jeu.wiki.ouvrir}</Lien>
       {/if}
       {#if session.infos && session.infos.environnement !== 'prod'}

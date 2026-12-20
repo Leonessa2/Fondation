@@ -32,7 +32,7 @@ export function ouSUtilise(c: Donnees, objet: string): string[] {
   if (categorie === 'equipement') lieux.add(t.lignes_centrale);
   if (categorie === 'outil') lieux.add(t.outils_centrale);
   if (categorie === 'robot') lieux.add(nomBatiment('foreuse'));
-  if (objet === 'robx_0') lieux.add(t.maintenance);
+  if (objet.startsWith('robx_')) lieux.add(t.maintenance);
   if (categorie === 'baie' || categorie === 'personnel') lieux.add(nomBatiment('commandement'));
 
   // Les véhicules : un Bâtiment-Véhicule, ou ce qui se range dans l'un d'eux.

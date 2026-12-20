@@ -397,11 +397,11 @@ export function oublierVisio(): void {
 }
 
 /** Prise en main (D529) : l'Entrepôt n'est pas répertorié. On n'y voit que le minerai brut et les véhicules,
- * puis les robots d'entretien quand l'IA les a retrouvés ; l'Hexatag, lui, reste dans la main du joueur. */
+ * puis les ROBX Gen I quand l'IA les a retrouvés (D1323) ; l'Hexatag, lui, reste dans la main du joueur. */
 export function repertorie(etape: number, objet: string): boolean {
   if (objet === 'hexatag') return false;
   if (etape >= TUTO.LIBRE) return true;
-  if (objet === 'robx_0') return etape >= TUTO.VOIR_ROBOTS;
+  if (objet === 'robx_1') return etape >= TUTO.VOIR_ROBOTS;
   if (objet === VIEUX_STOCK) return etape >= TUTO.POSER_TOURELLES;
   return objet === 'minerai_brut' || jeu.catalogue!.objets.objet.find((o) => o.id === objet)?.categorie === 'vehicule';
 }
@@ -411,7 +411,7 @@ export function examinable(etape: number, objet: string): boolean {
   return (
     etape >= TUTO.LIBRE ||
     // D876 : pendant les explications (E11M1, E11M2), le robot se montre sans s'ouvrir ; seulement à la consigne E11M3.
-    (objet === 'robx_0' && (etape > TUTO.POSER_ROBOTS || (etape === TUTO.POSER_ROBOTS && visio.file.length <= 1))) ||
+    (objet === 'robx_1' && (etape > TUTO.POSER_ROBOTS || (etape === TUTO.POSER_ROBOTS && visio.file.length <= 1))) ||
     objet === VIEUX_STOCK ||
     (objet === 'minerai_brut' && etape === TUTO.RAFFINER)
   );
