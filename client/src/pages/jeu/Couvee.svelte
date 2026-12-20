@@ -14,6 +14,7 @@
     niveauRuche,
     nomGenre,
     prochainNiveauRuche,
+    quandRepousse,
     repousse,
     santeRuche,
     superviseurDe,
@@ -179,7 +180,7 @@
     <nav class="retour">
       <button class="jeton" onclick={voirCarte}><Icone trace={SIGNES.gauche} taille={14} />{tf.retour}</button>
       <span class="jeton mono">{titre}</span>
-      <span class="jeton mono" style:color={couleur}>{morte !== null ? remplir(t.detruite, { temps: dureeJeuReel(morte) }) : `${tf.niv.replace('{n}', String(total))} / ${totalMax}`}</span>
+      <span class="jeton mono" style:color={couleur}>{morte !== null ? remplir(t.detruite, { temps: quandRepousse(morte) }) : `${tf.niv.replace('{n}', String(total))} / ${totalMax}`}</span>
     </nav>
 
     <section class="hero">
@@ -217,7 +218,7 @@
         <p class="note">{t.prochain} : {prochain === null ? t.max : dureeJeuReel(prochain)}</p>
         <h3>{t.etat_couvee}</h3>
         {#if morte !== null}
-          <p class="note rouge">{remplir(t.detruite, { temps: dureeJeuReel(morte) })}</p>
+          <p class="note rouge">{remplir(t.detruite, { temps: quandRepousse(morte) })}</p>
         {:else}
           {@render jauge(t.fonctionnement, `${Math.round(barres.fonctionnement)} %`, barres.fonctionnement, couleurPct(barres.fonctionnement))}
           {@render jauge(t.degats, `${Math.round(barres.degats)} %`, barres.degats, '#ff6b6b')}
@@ -248,6 +249,11 @@
           <p class="note">{remplir(te.pertes, { parties: nombre(Math.floor(s.parties)), mortes: nombre(Math.floor(s.mortes)), retour: nombre(Math.floor(s.retours.reduce((a: number, [, n]: [number, number]) => a + n, 0))) })}</p>
           <!-- D1321 (lot L2) : sa garde, ses tourelles et ce que lui coûtent sa croissance et ses soins. -->
           <p class="note">{remplir(te.garde, { garde: nombre(Math.floor(s.garde_mortes)), tourelles: nombre(s.tourelles ?? 0), perdues: nombre(s.tourelles_perdues), faites: nombre(s.tourelles_faites) })}</p>
+          <!-- D1322 (lot L3) : ses reines, et la réserve du grand nid. -->
+          <p class="note">{remplir(te.reines, { n: nombre(s.reines ?? placesReines(niveauRuche(ruche, vue, instant))), places: nombre(placesReines(niveauRuche(ruche, vue, instant))), recues: nombre(s.reines_recues) })}</p>
+          {#if s.reines_le > 0}
+            <p class="note">{remplir(te.grand_nid, { pretes: nombre(Math.floor(s.reserve_reines)), max: nombre(jeu.catalogue!.front.couvee.reserve_reines), faites: nombre(s.reines_faites) })}</p>
+          {/if}
           <p class="note">{remplir(te.depense, { croissance: nombre(Math.floor(s.biomasse_croissance)), soins: nombre(Math.floor(s.biomasse_soins)), retard: dureeJeuReel(s.retard_s) })}</p>
         {/if}
         <div class="cases">

@@ -184,7 +184,7 @@ On ajoute des lois **à choix fixes** : pas de texte libre, donc pas de prompt i
 | L0 | Registre et test de contrôle ; correction de l'incohérence ×38 / « 7 fois » | — |
 | L1 | Essaim : stocks par couvée, hordes prises sur le stock, pertes comptées, retour des survivants — **codé (D1320, 20/12)** : ×38 payé par une production ×7, banc du déclin refait | L0 |
 | L2 | Essaim : croissance payée, garde et tourelles prises sur le stock, santé payée — **codé (D1321, 20/12)** | L1 |
-| L3 | Essaim : reines du grand nid, essaimage au lieu de repousse, invasion transportée, garnison des bastions infectés | L2 |
+| L3 | Essaim : reines du grand nid, essaimage au lieu de repousse, invasion transportée, garnison des bastions infectés — **codé (D1322, 20/12)** | L2 |
 | L4 | État : stock de la Capitale, usines qui consomment, Laminoir, commande du jour qui remplit le stock | L0 |
 | L5 | État : bastions remplis par lots, dotation initiale, Caserne qui recrute, tourelles fabriquées, réparations payées | L4 |
 | L6 | Besoins de la Capitale (et commande du jour fondue dedans) | L4 |

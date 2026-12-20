@@ -110,12 +110,20 @@ export function horde(ruche: number): [string, number][] {
     .filter(([, q]) => q > 0);
 }
 
-/** Vrai si la ruche est détruite et pas encore repoussée ; sinon null. Le temps qui reste avant qu'elle repousse. */
+/** Vrai si la ruche est détruite et pas encore repoussée ; sinon null. Le temps qui reste avant qu'elle repousse ;
+ *  D1322 : 0 quand elle attend un essaimage (elle ne repousse plus d'elle-même). */
 export function repousse(vue: VueBase, ruche: number): number | null {
   const t = vue.etat.ruches_detruites?.[ruche];
   if (t === undefined) return null;
   const fin = t + jeu.catalogue!.flottes.combat.repousse_s;
-  return fin > vue.maintenant ? fin - vue.maintenant : null;
+  if (fin > vue.maintenant) return fin - vue.maintenant;
+  return vue.etat.couvees?.[ruche]?.detruite ? 0 : null;
+}
+
+/** D1322 : quand une ruche détruite repoussera : « dans … », ou quand un essaimage l'aura refondée. */
+export function quandRepousse(reste: number): string {
+  const t = textes.jeu.combat;
+  return reste > 0 ? remplir(t.repousse_dans, { duree: dureeJeuReel(reste) }) : t.repousse_essaimage;
 }
 
 /** La vague de l'Essaim que le Superviseur a repérée (D607) : seulement dans les dernières heures. */

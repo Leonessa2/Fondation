@@ -118,6 +118,10 @@ pub struct Couvee {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub tourelles: Option<usize>,
+    /// D1322 (lot L3) : détruite et pas encore refondée par un essaimage (elle ne repousse plus d'elle-même).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub detruite: bool,
 }
 
 /// Le rang de la couvée née d'un nid (D683), le même pour tous les colons : après les ruches de la
@@ -306,11 +310,13 @@ pub fn combattants(d: &Donnees, flotte: &Flotte) -> Vec<usize> {
         .collect()
 }
 
-/// Vrai si la ruche a été détruite et n'a pas encore repoussé à cet instant.
+/// Vrai si la ruche a été détruite et n'a pas encore repoussé à cet instant ; D1322 : détruite pour le serveur, elle
+/// attend un essaimage (elle ne repousse plus d'elle-même).
 pub fn repousse(d: &Donnees, etat: &EtatBase, ruche: usize, instant: i64) -> bool {
-    etat.ruches_detruites
-        .get(&ruche)
-        .is_some_and(|&t| instant < t + d.flottes.combat.repousse_s)
+    etat.ruches_detruites.get(&ruche).is_some_and(|&t| {
+        instant < t + d.flottes.combat.repousse_s
+            || etat.couvees.get(&ruche).is_some_and(|c| c.detruite)
+    })
 }
 
 /// Joue le combat de la flotte `numero` contre la ruche et en applique l'issue (D603) : les dégâts
@@ -422,6 +428,7 @@ pub fn livrer(d: &Donnees, etat: &mut EtatBase, numero: usize, ruche: usize, ins
                     .as_ref()
                     .and_then(|c| c.tourelles)
                     .map(|n| n.saturating_sub(tourelles_perdues)),
+                detruite: combat.ruche_detruite,
             },
         );
     }
@@ -1240,6 +1247,25 @@ pub(crate) fn infection(
 /// déjà entamée : la horde et le nid entrent à `depart` (de 0 à 1, ce qu'il reste de l'infection). Rend : le nid abattu,
 /// ce qu'il reste de l'infection à la fin (la santé moyenne de la horde et du nid ; 0 si le nid est abattu), et la santé
 /// de chaque véhicule de la flotte.
+/// D1322 (lot L3) : une flotte attaque la garnison d'un bastion infecté (`garnison` : la horde qui l'a pris, restée là) et
+/// son nid naissant. Vrai si elle abat le nid ; la santé de chacun de ses véhicules à la fin.
+pub(crate) fn infection_garnison(
+    d: &Donnees,
+    flotte: &Flotte,
+    garnison: &[(String, usize)],
+    graine: (i64, usize, usize),
+) -> (bool, Vec<(usize, f64)>) {
+    let (abattu, _, vehicules) = assaut_camp(
+        d,
+        flotte,
+        garnison,
+        |g| profil_essaim(d, g),
+        graine,
+        (1.0, 1.0),
+    );
+    (abattu, vehicules)
+}
+
 pub(crate) fn infection_depuis(
     d: &Donnees,
     flotte: &Flotte,
@@ -1998,6 +2024,42 @@ mod tests {
         let avant = etat.combats.len();
         crate::temps::avancer_avec(d, &mut etat, 9_060);
         assert_eq!(etat.combats.len(), avant);
+    }
+
+    /// D1322 (lot L3) : détruite pour le serveur, une couvée ne repousse plus d'elle-même : elle attend un essaimage.
+    #[test]
+    fn une_couvee_detruite_attend_un_essaimage() {
+        let d = donnees();
+        let mut etat = EtatBase::neuve(0);
+        etat.ruches_detruites.insert(2, 1_000);
+        let apres = 1_000 + d.flottes.combat.repousse_s + 10;
+        assert!(!repousse(d, &etat, 2, apres), "sans le serveur : repoussée");
+        etat.couvees.insert(
+            2,
+            Couvee {
+                nee_le: 0,
+                sante: 1.0,
+                point: None,
+                essaim: None,
+                gestion: None,
+                garde: None,
+                tourelles: None,
+                detruite: true,
+            },
+        );
+        assert!(repousse(d, &etat, 2, apres));
+        assert!(repousse(d, &etat, 2, apres + 365 * 86_400));
+    }
+
+    /// D1322 : la garnison d'un bastion infecté : une poignée se nettoie, une masse non.
+    #[test]
+    fn la_garnison_d_un_bastion_se_nettoie() {
+        let d = donnees();
+        let f = flotte(2, 2);
+        let petite = vec![("gru".to_string(), 1)];
+        let masse = vec![("gru".to_string(), 2_000)];
+        assert!(infection_garnison(d, &f, &petite, (1, 0, 0)).0);
+        assert!(!infection_garnison(d, &f, &masse, (1, 0, 0)).0);
     }
 
     /// D1321 (lot L2) : la garde d'une couvée est prise sur son stock, ses tourelles sont celles qu'elle a debout.
@@ -2857,6 +2919,7 @@ mod tests {
                 gestion: None,
                 garde: None,
                 tourelles: None,
+                detruite: false,
             },
         );
         let mut coups = 0;
@@ -2912,6 +2975,7 @@ mod tests {
                 gestion: None,
                 garde: None,
                 tourelles: None,
+                detruite: false,
             },
         );
         assert_eq!(lieu_ruche(d, &a, ruche), Some(point));

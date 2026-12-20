@@ -28,4 +28,9 @@ invasion_couvees: number,
 /**
  * … chacune à cette distance d'une couvée de l'Essaim local (elles se combattent d'emblée).
  */
-invasion_ecart_u: number, liste: Array<FicheEssaim>, };
+invasion_ecart_u: number, liste: Array<FicheEssaim>, 
+/**
+ * D1322 (lot L3) : une planète perdue, son Essaim emporte cette part de ses unités vers les autres planètes, et une
+ * reine par couvée d'invasion (au plus celles qu'il a) ; sans reine ni unité, pas d'invasion.
+ */
+invasion_part: number, };

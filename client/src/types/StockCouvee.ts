@@ -35,4 +35,12 @@ tourelle_avance: number, tourelles_perdues: number,
 /**
  * D1321 : la biomasse qu'elle a mise à grandir, à se soigner, et le temps de croissance qu'elle n'a pas pu payer.
  */
-biomasse_croissance: number, biomasse_soins: number, retard_s: number, };
+biomasse_croissance: number, biomasse_soins: number, retard_s: number, 
+/**
+ * D1322 (lot L3) : ses reines (aucune : pas encore comptées, une par place ouverte).
+ */
+reines: number | null, reines_recues: number, 
+/**
+ * D1322 : le grand nid : les reines prêtes à partir, celles qu'il a faites, et jusqu'où il les a comptées.
+ */
+reserve_reines: number, reines_faites: number, reines_le: number, };

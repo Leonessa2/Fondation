@@ -61,6 +61,7 @@ type LigneBastion = (
     Option<f64>,
     Option<i32>,
     String,
+    Option<String>,
 );
 
 /// Les livraisons de la base (D861) : comptées une fois, avec leur prime (dans la limite du Trésor) et leur civisme.
@@ -359,7 +360,7 @@ pub(crate) async fn synchroniser(
     let depots = compter_livraisons(&mut *connexion, planete, compte_id, base).await?;
 
     let lignes: Vec<LigneBastion> = sqlx::query_as(
-        "select bastion, munitions_kg, carburant_kg, plaques, etat_pct, maj_le, tombe_le, nettoye_le, escouades_perdues, combats_escouades, tourelles, robots, gestion::text from bastions \
+        "select bastion, munitions_kg, carburant_kg, plaques, etat_pct, maj_le, tombe_le, nettoye_le, escouades_perdues, combats_escouades, tourelles, robots, gestion::text, garnison::text from bastions \
          where planete = $1 order by bastion for update",
     )
     .bind(planete)
@@ -381,6 +382,7 @@ pub(crate) async fn synchroniser(
         tourelles,
         robots,
         gestion,
+        garnison,
     ) in lignes
     {
         if let Ok(rang) = usize::try_from(rang) {
@@ -409,6 +411,10 @@ pub(crate) async fn synchroniser(
                     renfort: None,
                     // D1198 : son Dépôt et son gérant.
                     gestion: serde_json::from_str(&gestion).unwrap_or_default(),
+                    // D1322 : la horde restée en garnison.
+                    garnison: garnison
+                        .and_then(|g| serde_json::from_str(&g).ok())
+                        .unwrap_or_default(),
                 },
             );
         }
@@ -862,7 +868,19 @@ pub(crate) async fn synchroniser(
                 nettoyage,
                 superviseur: None,
             };
+            // D1322 : nettoyé, sa garnison est morte.
+            let garnison = moteur::hordes::total(&b.garnison) as f64;
             front::recevoir(r.bastion(rang), b, &l);
+            if garnison > 0.0 && b.garnison.is_empty() {
+                let ligne = [moteur::registre::Mouvement::new(
+                    moteur::registre::UNITES_ESSAIM,
+                    garnison,
+                    moteur::registre::garnison(rang),
+                    moteur::registre::MORTS_ESSAIM.to_string(),
+                    moteur::registre::Cause::MortHorde,
+                )];
+                crate::bases::inscrire_registre(&mut *connexion, planete, arrivee, &ligne).await?;
+            }
             if id < 0 {
                 if let Some((t, e, robots)) = unites_arrivees.remove(&(l.bastion as i32, arrivee)) {
                     // D1168 : ses robots ouvriers, dans son Chantier. D1198 : géré à la main, tout reste au Dépôt.
@@ -909,7 +927,7 @@ pub(crate) async fn synchroniser(
         crate::hordes::arrivees_bastions(&mut *connexion, planete, instant).await?
     {
         // D1320 : ce qui reste debout de la horde rentre à sa couvée (un bastion tombé ne lui ôte personne).
-        let parties = moteur::hordes::total(&unites) as f64;
+        let mut parties = moteur::hordes::total(&unites) as f64;
         let mut debout = parties;
         avancer(&mut bastions, rang, arrivee.min(instant));
         if let Some(b) = bastions.get_mut(&rang) {
@@ -955,7 +973,24 @@ pub(crate) async fn synchroniser(
                 }
                 _ => 0.0,
             };
+            let debout_avant = b.tombe_le.is_none();
             front::subir(b, degats, arrivee.min(instant).max(b.maj_le));
+            // D1322 (lot L3) : la horde qui le fait tomber y reste en garnison (ses unités encore debout).
+            if debout_avant && b.tombe_le.is_some() && debout > 0.0 {
+                b.garnison = moteur::hordes::ramener(&unites, debout.floor() as usize);
+                let restees = moteur::hordes::total(&b.garnison) as f64;
+                let ligne = [moteur::registre::Mouvement::new(
+                    moteur::registre::UNITES_ESSAIM,
+                    restees,
+                    moteur::registre::horde(id),
+                    moteur::registre::garnison(rang),
+                    moteur::registre::Cause::Garnison,
+                )];
+                crate::bases::inscrire_registre(&mut *connexion, planete, arrivee, &ligne).await?;
+                // Ce qu'elle a laissé en garnison ne rentre pas (le reste de ses survivantes, s'il y en a, rentre).
+                debout = (debout - restees).max(0.0);
+                parties -= restees;
+            }
             // D898 : la page du bastion montre les coups reçus.
             sqlx::query("update hordes set degats = $2 where id = $1")
                 .bind(id)
@@ -1035,7 +1070,7 @@ pub(crate) async fn synchroniser(
         sqlx::query(
             "update bastions set munitions_kg = $3, carburant_kg = $4, plaques = $5, etat_pct = $6, maj_le = $7, \
              tombe_le = $8, nettoye_le = $9, escouades_perdues = $10, combats_escouades = $11, tourelles = $12, \
-             robots = $13, gestion = $14::jsonb where planete = $1 and bastion = $2",
+             robots = $13, gestion = $14::jsonb, garnison = $15::jsonb where planete = $1 and bastion = $2",
         )
         .bind(planete)
         .bind(i32::try_from(rang).unwrap_or(i32::MAX))
@@ -1051,6 +1086,10 @@ pub(crate) async fn synchroniser(
         .bind(b.tourelles)
         .bind(b.robots.and_then(|n| i32::try_from(n).ok()))
         .bind(serde_json::to_string(&b.gestion).unwrap_or_else(|_| "{}".into()))
+        .bind(
+            (!b.garnison.is_empty())
+                .then(|| serde_json::to_string(&b.garnison).unwrap_or_default()),
+        )
         .execute(&mut *connexion)
         .await?;
         // Un bastion qui vient de tomber : le Canal Radio de la planète l'annonce (PNN).

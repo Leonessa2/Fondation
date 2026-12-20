@@ -276,6 +276,10 @@ pub struct EtatBastion {
     #[serde(default, skip_serializing_if = "GestionBastion::vide")]
     #[ts(as = "Option<GestionBastion>", optional)]
     pub gestion: GestionBastion,
+    /// D1322 (lot L3) : infecté, la horde qui l'a pris y reste en garnison (genre, nombre) ; c'est elle que les colons
+    /// nettoient. Vide : une horde de la couvée la plus forte qu'il tenait (comme avant).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub garnison: Vec<(String, usize)>,
 }
 
 /// D1169 : une flotte de Réparateurs de l'État au travail sur un bastion : ses robots, les plaques de sa soute.
@@ -328,6 +332,7 @@ impl EtatBastion {
             robots: None,
             renfort: None,
             gestion: GestionBastion::default(),
+            garnison: Vec::new(),
         }
     }
 
@@ -728,6 +733,8 @@ pub fn subir(b: &mut EtatBastion, degats_pct: f64, instant: i64) {
 pub fn recevoir(r: &ReglesFront, b: &mut EtatBastion, l: &LivraisonBastion) -> (f64, f64, f64) {
     if l.nettoyage && b.infecte() {
         b.nettoye_le = Some(l.arrivee);
+        // D1322 : sa garnison est morte.
+        b.garnison.clear();
     }
     let (pm, pc, pp) = b.place(r);
     let entre = (
@@ -1011,7 +1018,13 @@ pub fn nettoyer(
         .map(|&ruche| crate::combat::niveau_ruche(d, etat, ruche, instant))
         .max()
         .unwrap_or(1);
-    let (nettoye, santes) = crate::combat::infection(d, f, niveau, (instant, bastion, flotte));
+    // D1322 (lot L3) : la garnison qui l'a pris, si le serveur la connaît.
+    let garnison = connu(d, etat, bastion, instant).garnison;
+    let (nettoye, santes) = if garnison.is_empty() {
+        crate::combat::infection(d, f, niveau, (instant, bastion, flotte))
+    } else {
+        crate::combat::infection_garnison(d, f, &garnison, (instant, bastion, flotte))
+    };
     for (i, sante) in santes {
         if let Some(v) = etat.flottes[flotte].vaisseaux.get_mut(i) {
             // Un véhicule n'en sort jamais détruit ; D1115 : une unité (escouade) à 0 % y meurt.

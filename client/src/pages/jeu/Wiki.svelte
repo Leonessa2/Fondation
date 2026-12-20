@@ -1586,7 +1586,8 @@
       <b>Chute</b> : un sabotage des Superviseurs par les colons d’une autre planète coupe la chaîne (le bastion puise alors tout dans son dépôt,
       qui se vide en quelques heures) ; ils peuvent aussi attaquer le bastion lui-même (un vrai combat, D1110 et D1112 : contre le bastion à son niveau et
       sa garnison). À 0 %, il n’est pas retiré de la carte : il est <b>infecté</b>. Une flotte armée le <b>nettoie</b> en gagnant un vrai combat
-      contre l'infection (une horde de la couvée qu'il tenait et son nid naissant ; ses véhicules gardent les dégâts, gagné ou
+      contre l'infection (la horde qui l'a pris, restée en <b>garnison</b> (D1322), et son nid naissant ; s'il est tombé autrement, une horde
+      de la couvée qu'il tenait ; ses véhicules gardent les dégâts, gagné ou
       perdu ; +{nombre(c.front.nettoyage_civisme)} de civisme) ; ensuite {nombre(c.front.reconstruction_plaques)} plaques le rebâtissent, et il repart à {nombre(c.front.etat_releve_pct)} % dès
       que la chaîne est remise, <b>vide</b> (D1158) : dépôt, munitions et tourelles, c'est aux trains de la Capitale de le remplir.
     </p>
@@ -1707,6 +1708,17 @@
       prêtes : ce que ta flotte tue chez elle est perdu pour elle, comme ses tourelles abattues. Rasée, elle perd tout son stock.
     </p>
     <p class="note">
+      <b>Reines et essaimages</b> (D1322) : une couvée ne pond qu’avec ses reines, une par place de sa Couveuse. Seul le
+      <b>grand nid</b> (la couvée de l’Essaim la plus proche du centre du nid) en fait : {nombre(c.front.couvee.reines_jour, 1)} par
+      jour, {nombre(c.front.couvee.reserve_reines)} prêtes au plus, qu’il donne aux couvées de son Essaim (les plus proches d’abord).
+      Sans grand nid, plus de nouvelles reines : l’Essaim s’éteint lentement. Une couvée détruite <b>ne repousse plus d’elle-même</b> :
+      au plus tôt {nombre(c.flottes.combat.repousse_s / 86400)} jours après, la couvée de son Essaim la plus proche qui en a les moyens
+      (au moins {nombre(c.front.couvee.essaimage_seuil_hordes + c.front.couvee.essaimage_hordes)} hordes de son Essaimoir en stock) y
+      envoie un <b>essaimage</b> : une horde de {nombre(c.front.couvee.essaimage_hordes)} horde(s) d’unités, {nombre(c.front.couvee.essaimage_biomasse)}
+      de biomasse et une reine du grand nid, que tu vois marcher sur la carte. Détruire la couvée qui l’envoie avant qu’il arrive
+      l’arrête. Les nids des événements éclosent de la même façon : sans couvée pour les payer, ils n’éclosent pas.
+    </p>
+    <p class="note">
       <b>Cibles</b> : seuls les bastions à moins de {nombre(c.front.hordes.rayon_nid_u / 10)} km du grand nid sont <b>actifs</b> ; les autres
       attendent en réserve. Un bastion actif en service <b>attire</b> les attaques des couvées à moins de
       {nombre(c.front.hordes.rayon_attraction_u / 10)} km : leurs hordes marchent sur lui et lui ôtent jusqu’à
@@ -1745,7 +1757,8 @@
       <b>Colonisation totale, la seule mauvaise fin</b> : tous les bastions infectés et toutes les structures prises, la planète est
       <b>perdue</b>. Ses colons ne peuvent plus jouer : la partie est perdue pour eux, les purificateurs de l’Impératrice viennent la détruire.
       Son Essaim débarque alors sur chacune des autres planètes ({c.front.essaims.invasion_couvees} couvées, à
-      {nombre(c.front.essaims.invasion_ecart_u)} u d’une couvée locale).
+      {nombre(c.front.essaims.invasion_ecart_u)} u d’une couvée locale) : elles sont prises sur ses stocks (D1322 :
+      {pourcent(c.front.essaims.invasion_part * 100)} de ses unités, partagées entre elles, et une reine chacune) ; sans reine, pas d’invasion.
     </p>
     <p class="note">
       <b>Plusieurs Essaims sur une planète</b> : deux couvées d’Essaims différents à moins de {nombre(c.front.essaims.rivalite_u)} u se combattent ;

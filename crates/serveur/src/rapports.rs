@@ -329,6 +329,25 @@ impl Faits {
         .bind(planete)
         .fetch_all(&mut *c)
         .await?;
+        // D1322 : le grand nid, la couvée de l'Essaim de la planète la plus proche du centre du nid.
+        let grand_nid = couveuses
+            .iter()
+            .filter(|cv| !cv.detruite)
+            .filter_map(|cv| {
+                let lieu = lieux
+                    .iter()
+                    .find(|l| usize::try_from(l.0).ok() == Some(cv.ruche))?;
+                let point = lieu
+                    .2
+                    .zip(lieu.3)
+                    .map(|(x, y)| [x, y])
+                    .or_else(|| d.carte.ruches.get(cv.ruche).copied())?;
+                lieu.1
+                    .is_empty()
+                    .then(|| (cv.ruche, moteur::trajets::distance(point, d.carte.nid)))
+            })
+            .min_by(|a, b| a.1.total_cmp(&b.1))
+            .map(|(r, _)| r);
         let couvees: Vec<CouveeVue> = couveuses
             .iter()
             .filter(|cv| !cv.detruite)
@@ -358,6 +377,15 @@ impl Faits {
                     taille_horde: cv.taille,
                     biomasse: cv.stock.as_ref().map_or(0.0, |s| s.biomasse.floor()),
                     larves: cv.stock.as_ref().map_or(0.0, |s| s.larves.floor()),
+                    reines: cv.stock.as_ref().map_or(0, |s| {
+                        s.reines
+                            .unwrap_or_else(|| moteur::couvees::places_reines(d, cv.niveau))
+                    }),
+                    grand_nid: grand_nid == Some(cv.ruche),
+                    reines_pretes: cv
+                        .stock
+                        .as_ref()
+                        .map_or(0, |s| s.reserve_reines.floor().max(0.0) as usize),
                     // D1321 : sa garde tuée chez elle compte aussi.
                     pertes: cv
                         .stock

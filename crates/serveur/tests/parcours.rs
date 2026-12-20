@@ -3949,6 +3949,162 @@ async fn le_panneau_remet_tout_a_zero(base: PgPool) {
     assert_eq!(apres.statut, StatusCode::UNAUTHORIZED);
 }
 
+/// D1322 (lot L3 de l'économie de l'Essaim) : le grand nid fait ses reines ; une couvée détruite est refondée par un
+/// essaimage parti d'une couvée voisine (unités, biomasse, une reine) ; une planète perdue envoie ses couvées d'invasion,
+/// prises sur ses stocks.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn l_essaim_vit_de_ses_stocks(base: PgPool) {
+    use moteur::couvees::StockCouvee;
+
+    let mut config = Config::pour_tests();
+    config.comptes_temps = vec!["helia@exemple.fr".into()];
+    let banc = banc_avec(base.clone(), config);
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let lu = banc
+        .appel(Method::GET, "/api/base", None, Some(&helia))
+        .await;
+    assert_eq!(lu.statut, StatusCode::OK, "{:?}", lu.corps);
+    let d = moteur::donnees::donnees();
+    let stock = |ruche: i32| {
+        let base = base.clone();
+        async move {
+            let texte: Option<String> = sqlx::query_scalar(
+                "select stock::text from couvees where planete = 'teide' and ruche = $1",
+            )
+            .bind(ruche)
+            .fetch_one(&base)
+            .await
+            .unwrap();
+            texte.map(|s| serde_json::from_str::<StockCouvee>(&s).unwrap())
+        }
+    };
+    // Des couvées riches, et un grand nid qui a trois reines prêtes.
+    sqlx::query(
+        "update couvees set stock = jsonb_build_object('unites', 1000, 'dotation', 1000, 'biomasse', 500, \
+         'calcule_le', nee_le, 'reines', 1, 'reserve_reines', 3, 'reines_le', nee_le) where planete = 'teide'",
+    )
+    .execute(&base)
+    .await
+    .unwrap();
+    let grand = (0..d.carte.ruches.len())
+        .min_by(|&a, &b| {
+            moteur::trajets::distance(d.carte.ruches[a], d.carte.nid)
+                .total_cmp(&moteur::trajets::distance(d.carte.ruches[b], d.carte.nid))
+        })
+        .unwrap() as i32;
+    // Une couvée de la carte détruite depuis plus que repousse_s : elle attend un essaimage.
+    let site = if grand == 0 { 1 } else { 0 };
+    let maintenant = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    sqlx::query("update couvees set detruite_le = $2 where planete = 'teide' and ruche = $1")
+        .bind(site)
+        .bind(maintenant - d.flottes.combat.repousse_s - 600)
+        .execute(&base)
+        .await
+        .unwrap();
+    let lu = banc
+        .appel(Method::GET, "/api/base", None, Some(&helia))
+        .await;
+    assert_eq!(lu.statut, StatusCode::OK, "{:?}", lu.corps);
+    // Elle ne repousse pas d'elle-même ; son stock est perdu ; un essaimage part vers elle.
+    let (detruite, nee_le): (Option<i64>, i64) = sqlx::query_as(
+        "select detruite_le, nee_le from couvees where planete = 'teide' and ruche = $1",
+    )
+    .bind(site)
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert!(detruite.is_some());
+    assert!(stock(site).await.is_none());
+    assert_eq!(
+        lu.corps["etat"]["couvees"][site.to_string()]["detruite"],
+        true
+    );
+    let (par, unites): (i32, String) = sqlx::query_as(
+        "select ruche, unites::text from hordes where planete = 'teide' and cible = $1",
+    )
+    .bind(format!("essaimage:{site}"))
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    let portees: Vec<(String, usize)> = serde_json::from_str(&unites).unwrap();
+    let portees = portees.iter().map(|(_, n)| n).sum::<usize>() as f64;
+    assert!(portees > 0.0);
+    let envoyeur = stock(par).await.unwrap();
+    assert!(envoyeur.parties >= portees && envoyeur.trace_tient());
+    // Le grand nid a donné une reine (et rempli les places vides de son Essaim).
+    let nid = stock(grand).await.unwrap();
+    assert!(nid.reserve_reines < 3.0, "{}", nid.reserve_reines);
+    // L'essaimage arrive : la couvée est refondée, jeune, avec ce qu'il portait et sa reine.
+    sqlx::query(
+        "update hordes set arrivee = depart where planete = 'teide' and cible like 'essaimage:%'",
+    )
+    .execute(&base)
+    .await
+    .unwrap();
+    let lu = banc
+        .appel(Method::GET, "/api/base", None, Some(&helia))
+        .await;
+    assert_eq!(lu.statut, StatusCode::OK, "{:?}", lu.corps);
+    let (detruite, nee_apres): (Option<i64>, i64) = sqlx::query_as(
+        "select detruite_le, nee_le from couvees where planete = 'teide' and ruche = $1",
+    )
+    .bind(site)
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert!(
+        detruite.is_none() && nee_apres >= maintenant - 60 && nee_apres != nee_le,
+        "{detruite:?} {nee_apres} {nee_le} {maintenant}"
+    );
+    let refondee = stock(site).await.unwrap();
+    assert_eq!(refondee.reines, Some(1));
+    assert!(refondee.dotation >= portees - 1e-6 && refondee.trace_tient());
+
+    // La planète perdue : ses couvées d'invasion débarquent ailleurs, prises sur ses stocks (unités et reines).
+    let avant: f64 = sqlx::query_scalar(
+        "select sum((stock->>'unites')::float8) from couvees where planete = 'teide' and stock is not null",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    let perdue = banc
+        .appel(
+            Method::POST,
+            "/api/admin",
+            Some(json!({ "type": "perdre_planete" })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(perdue.statut, StatusCode::OK, "{:?}", perdue.corps);
+    let envahisseurs: Vec<String> = sqlx::query_scalar(
+        "select stock::text from couvees where planete <> 'teide' and essaim = 'teide'",
+    )
+    .fetch_all(&base)
+    .await
+    .unwrap();
+    assert!(!envahisseurs.is_empty());
+    let mut debarquees = 0.0;
+    for s in &envahisseurs {
+        let s: StockCouvee = serde_json::from_str(s).unwrap();
+        assert_eq!(s.reines, Some(1));
+        assert!(s.unites > 0.0);
+        debarquees += s.unites;
+    }
+    let apres: f64 = sqlx::query_scalar(
+        "select sum((stock->>'unites')::float8) from couvees where planete = 'teide' and stock is not null",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert!(
+        (avant - apres - debarquees).abs() < 1e-3,
+        "{avant} {apres} {debarquees}"
+    );
+}
+
 /// D896, D898, D900 : les couvées pleines lancent leurs hordes (vers un bastion en service ou une base), les hordes
 /// arrivées sur un bastion sont comptées une fois avec leurs dégâts, et une horde vers la base devient sa vague.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
@@ -7040,6 +7196,12 @@ async fn les_trains_d_etat_tiennent_le_registre(base: PgPool) {
                 "depart_horde" => moteur::registre::Cause::DepartHorde,
                 "retour_horde" => moteur::registre::Cause::RetourHorde,
                 "mort_horde" => moteur::registre::Cause::MortHorde,
+                // D1322 : reines, essaimages, garnisons, invasions.
+                "ponte_reine" => moteur::registre::Cause::PonteReine,
+                "envoi_reine" => moteur::registre::Cause::EnvoiReine,
+                "essaimage" => moteur::registre::Cause::Essaimage,
+                "garnison" => moteur::registre::Cause::Garnison,
+                "invasion" => moteur::registre::Cause::Invasion,
                 autre => panic!("cause inattendue : {autre}"),
             };
             moteur::registre::Mouvement::new(objet, *q, de.clone(), vers.clone(), cause)
@@ -7071,14 +7233,18 @@ async fn les_trains_d_etat_tiennent_le_registre(base: PgPool) {
     for (ruche, texte) in couvees {
         let s: moteur::couvees::StockCouvee = serde_json::from_str(&texte).unwrap();
         let q = s.unites + s.retours.iter().map(|r| r.1).sum::<f64>();
-        if q.abs() > 1e-9 {
-            tenus.insert(
-                (
-                    moteur::registre::couvee(ruche as usize),
-                    moteur::registre::UNITES_ESSAIM.to_string(),
-                ),
-                q,
-            );
+        // D1322 : et ses reines (celles qu'elle a, et la réserve du grand nid).
+        let reines = s.reines.unwrap_or(0) as f64 + s.reserve_reines.floor();
+        for (objet, q) in [
+            (moteur::registre::UNITES_ESSAIM, q),
+            (moteur::registre::REINES_ESSAIM, reines),
+        ] {
+            if q.abs() > 1e-9 {
+                tenus.insert(
+                    (moteur::registre::couvee(ruche as usize), objet.to_string()),
+                    q,
+                );
+            }
         }
     }
     for (cle, c) in &compte {

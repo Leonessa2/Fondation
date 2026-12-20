@@ -81,3 +81,4 @@ Le Gouvernement les applique et ne les change jamais : **les colons gardent le d
   - « bastions tombés, au bord » : ses gains ;
   - « couvées détruites » : ses pertes.
   - Une planète où l'Esprit perd plus de couvées qu'il n'en garde demande de la patience, pas une ruée.
+  - Depuis D1320–D1322, chaque couvée du rapport a une ligne « stock » : unités prêtes sur la taille de sa prochaine horde, larves, biomasse, pertes, reines (et, pour le grand nid, ses reines prêtes). Une couvée qui perd ses hordes se vide : la relancer coûte du temps ; le grand nid est le seul à faire des reines, le perdre éteint l'Essaim.

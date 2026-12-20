@@ -355,14 +355,38 @@ async fn couvees(
             continue;
         }
         let ruche = moteur::combat::ruche_du_nid(d, &nid.id);
+        let rang = i32::try_from(ruche).unwrap_or(i32::MAX);
+        let connue: Option<i32> =
+            sqlx::query_scalar("select ruche from couvees where planete = $1 and ruche = $2")
+                .bind(planete)
+                .bind(rang)
+                .fetch_optional(&mut *connexion)
+                .await?;
+        if connue.is_some() {
+            continue;
+        }
+        // D1322 (lot L3, Q-ECO3) : le nid est un essaimage : la couvée de l'Essaim la plus proche le paie (unités,
+        // biomasse, une reine du grand nid) ; sans elle, il n'éclôt pas.
+        let Some(stock) = crate::hordes::payer_essaimage(
+            &mut *connexion,
+            planete,
+            (nid.point, None, ruche),
+            nid.fin,
+        )
+        .await?
+        else {
+            continue;
+        };
         sqlx::query(
-            "insert into couvees (planete, ruche, nee_le, sante, x, y)              values ($1, $2, $3, 1, $4, $5) on conflict do nothing",
+            "insert into couvees (planete, ruche, nee_le, sante, x, y, stock) \
+             values ($1, $2, $3, 1, $4, $5, $6::jsonb) on conflict do nothing",
         )
         .bind(planete)
-        .bind(i32::try_from(ruche).unwrap_or(i32::MAX))
+        .bind(rang)
         .bind(nid.fin)
         .bind(nid.point[0])
         .bind(nid.point[1])
+        .bind(serde_json::to_string(&stock).unwrap_or_default())
         .execute(&mut *connexion)
         .await?;
     }
@@ -375,15 +399,8 @@ async fn couvees(
     .bind(instant)
     .execute(&mut *connexion)
     .await?;
-    // Repoussées : debout, jeunes, pleine santé.
-    sqlx::query(
-        "update couvees set detruite_le = null, sante = 1          where planete = $1 and detruite_le is not null and detruite_le + $2 <= $3",
-    )
-    .bind(planete)
-    .bind(r.repousse_s)
-    .bind(instant)
-    .execute(&mut *connexion)
-    .await?;
+    // D1322 (lot L3) : une couvée de la carte détruite ne repousse plus d'elle-même : un essaimage la refonde
+    // (`hordes::essaimer`).
     for coup in std::mem::take(&mut base.coups_couvees) {
         let ruche = i32::try_from(coup.ruche).unwrap_or(i32::MAX);
         let nouveau = sqlx::query(
@@ -473,6 +490,8 @@ async fn couvees(
                 .filter(|g| !g.vide()),
                 garde: stock.as_ref().map(|s| s.unites),
                 tourelles: stock.as_ref().and_then(|s| s.tourelles),
+                // D1322 : détruite, elle attend un essaimage.
+                detruite: detruite_le.is_some(),
             },
         );
         if let Some(t) = detruite_le {
@@ -484,6 +503,13 @@ async fn couvees(
             if t > avant {
                 base.ruches_detruites.insert(ruche, t);
             }
+        } else if base
+            .ruches_detruites
+            .get(&ruche)
+            .is_some_and(|&t| nee_le >= t)
+        {
+            // D1322 : refondée par un essaimage depuis sa destruction.
+            base.ruches_detruites.remove(&ruche);
         }
     }
     // D847 : les structures d'État prises par l'Essaim, et la planète perdue.

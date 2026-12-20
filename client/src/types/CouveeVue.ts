@@ -29,6 +29,10 @@ biomasse: number, larves: number,
  */
 pertes: number, 
 /**
+ * D1322 (lot L3) : ses reines, et si elle est le grand nid (le seul qui en fait) avec ses reines prêtes.
+ */
+reines: number, grand_nid: boolean, reines_pretes: number, 
+/**
  * D1302 : gérée (par un compte admin ou l'Esprit) : qui, et ses choix ; aucun : l'automatique.
  */
 gestion?: string, };

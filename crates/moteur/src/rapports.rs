@@ -92,6 +92,13 @@ pub struct CouveeVue {
     /// D1320 : les unités qu'elle a perdues au combat depuis qu'elle tient un stock (D1321 : sa garde comprise).
     #[serde(default)]
     pub pertes: f64,
+    /// D1322 (lot L3) : ses reines, et si elle est le grand nid (le seul qui en fait) avec ses reines prêtes.
+    #[serde(default)]
+    pub reines: usize,
+    #[serde(default)]
+    pub grand_nid: bool,
+    #[serde(default)]
+    pub reines_pretes: usize,
     /// D1302 : gérée (par un compte admin ou l'Esprit) : qui, et ses choix ; aucun : l'automatique.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -407,6 +414,22 @@ fn lignes_couvees(t: &mut String, couvees: &[CouveeVue]) {
             c.prochaine_horde_h
                 .map(|h| format!(", prochaine horde dans {h:.1} h"))
                 .unwrap_or_default()
+        );
+        // D1320 à D1322 : son stock, ses pertes, ses reines.
+        let _ = writeln!(
+            t,
+            "  stock : {:.0} unités prêtes sur {:.0} pour sa prochaine horde, {:.0} larves, {:.0} biomasse ; {:.0} perdues ; {} reines{}",
+            c.unites_pretes,
+            c.taille_horde,
+            c.larves,
+            c.biomasse,
+            c.pertes,
+            c.reines,
+            if c.grand_nid {
+                format!(" ; grand nid, {} reines prêtes", c.reines_pretes)
+            } else {
+                String::new()
+            }
         );
         if let Some(g) = &c.gestion {
             let _ = writeln!(t, "  {g}");

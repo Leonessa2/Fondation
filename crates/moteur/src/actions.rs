@@ -6241,6 +6241,7 @@ mod tests {
                 gestion: None,
                 garde: None,
                 tourelles: None,
+                detruite: false,
             },
         );
         jouer(&mut etat, &attaquer(0), T0).unwrap();

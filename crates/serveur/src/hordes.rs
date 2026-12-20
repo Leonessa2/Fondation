@@ -21,6 +21,503 @@ fn lire_unites(texte: &str) -> Vec<(String, usize)> {
     serde_json::from_str(texte).unwrap_or_default()
 }
 
+/// D1322 (lot L3) : une couvée debout de la planète, avec son stock.
+pub(crate) struct Vivante {
+    pub(crate) ruche: i32,
+    nee_le: i64,
+    point: Point,
+    /// Son Essaim (vide : celui de la planète).
+    pub(crate) essaim: String,
+    pub(crate) stock: Option<StockCouvee>,
+}
+
+/// D1322 : les couvées debout de la planète (verrouillées).
+pub(crate) async fn vivantes(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+) -> Resultat<Vec<Vivante>> {
+    let d = donnees_de(planete);
+    type Ligne = (
+        i32,
+        i64,
+        Option<f64>,
+        Option<f64>,
+        Option<String>,
+        Option<String>,
+    );
+    let lignes: Vec<Ligne> = sqlx::query_as(
+        "select ruche, nee_le, x, y, essaim, stock::text from couvees \
+         where planete = $1 and detruite_le is null order by ruche for update",
+    )
+    .bind(planete)
+    .fetch_all(&mut *connexion)
+    .await?;
+    Ok(lignes
+        .into_iter()
+        .filter_map(|(ruche, nee_le, x, y, essaim, stock)| {
+            let point = x.zip(y).map(|(x, y)| [x, y]).or_else(|| {
+                usize::try_from(ruche)
+                    .ok()
+                    .and_then(|r| d.carte.ruches.get(r).copied())
+            })?;
+            Some(Vivante {
+                ruche,
+                nee_le,
+                point,
+                essaim: essaim.unwrap_or_default(),
+                stock: stock.and_then(|s| serde_json::from_str(&s).ok()),
+            })
+        })
+        .collect())
+}
+
+pub(crate) async fn ecrire_stock(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    ruche: i32,
+    stock: &StockCouvee,
+) -> Resultat<()> {
+    sqlx::query("update couvees set stock = $3::jsonb where planete = $1 and ruche = $2")
+        .bind(planete)
+        .bind(ruche)
+        .bind(serde_json::to_string(stock).unwrap_or_default())
+        .execute(&mut *connexion)
+        .await?;
+    Ok(())
+}
+
+/// D1322 : le grand nid : la couvée de l'Essaim de la planète (sans autre Essaim) la plus proche du centre du nid.
+pub(crate) fn grand_nid(d: &Donnees, vivantes: &[Vivante]) -> Option<usize> {
+    vivantes
+        .iter()
+        .enumerate()
+        .filter(|(_, v)| v.essaim.is_empty())
+        .min_by(|a, b| {
+            moteur::trajets::distance(a.1.point, d.carte.nid)
+                .total_cmp(&moteur::trajets::distance(b.1.point, d.carte.nid))
+        })
+        .map(|(i, _)| i)
+}
+
+/// D1322 (lot L3, Q-ECO2) : le grand nid fait ses reines ; il remplit ses places vides, puis celles des couvées de son
+/// Essaim, les plus proches d'abord (une reine arrive tout de suite : PROVISOIRE). Sans grand nid, plus de reines.
+async fn distribuer_reines(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    instant: i64,
+) -> Resultat<()> {
+    let d = donnees_de(planete);
+    let mut vivantes = vivantes(&mut *connexion, planete).await?;
+    let mut lignes = Vec::new();
+    // Les couvées d'avant L3 : une reine par place ouverte, comptée une fois.
+    for v in vivantes.iter_mut() {
+        let (Some(s), Ok(rang)) = (v.stock.as_mut(), usize::try_from(v.ruche)) else {
+            continue;
+        };
+        if s.reines.is_none() {
+            let n = moteur::couvees::places_reines(d, hordes::niveau(d, v.nee_le, instant));
+            s.reines = Some(n);
+            lignes.push(Mouvement::new(
+                reg::REINES_ESSAIM,
+                n as f64,
+                reg::CREATION.to_string(),
+                reg::couvee(rang),
+                Cause::DotationInitiale,
+            ));
+        }
+    }
+    let Some(g) = grand_nid(d, &vivantes) else {
+        crate::bases::inscrire_registre(&mut *connexion, planete, instant, &lignes).await?;
+        return Ok(());
+    };
+    let grand_rang = usize::try_from(vivantes[g].ruche).unwrap_or(0);
+    let grand_point = vivantes[g].point;
+    let Some(mut reserve) = vivantes[g].stock.clone() else {
+        crate::bases::inscrire_registre(&mut *connexion, planete, instant, &lignes).await?;
+        return Ok(());
+    };
+    let faites = reserve.pondre_reines(d, instant);
+    if faites > 0 {
+        lignes.push(Mouvement::new(
+            reg::REINES_ESSAIM,
+            faites as f64,
+            reg::ponte(grand_rang),
+            reg::couvee(grand_rang),
+            Cause::PonteReine,
+        ));
+    }
+    // Ses propres places d'abord (la reine reste chez lui).
+    let niveau = hordes::niveau(d, vivantes[g].nee_le, instant);
+    while reserve.places_vides(d, niveau) > 0 && reserve.donner_reine() {
+        reserve.reines = Some(reserve.reines.unwrap_or(0) + 1);
+    }
+    // Puis les couvées de son Essaim, les plus proches d'abord.
+    let mut ordre: Vec<usize> = (0..vivantes.len())
+        .filter(|&i| i != g && vivantes[i].essaim.is_empty() && vivantes[i].stock.is_some())
+        .collect();
+    ordre.sort_by(|&a, &b| {
+        moteur::trajets::distance(vivantes[a].point, grand_point)
+            .total_cmp(&moteur::trajets::distance(vivantes[b].point, grand_point))
+    });
+    for i in ordre {
+        let niveau = hordes::niveau(d, vivantes[i].nee_le, instant);
+        let rang = usize::try_from(vivantes[i].ruche).unwrap_or(0);
+        let Some(s) = vivantes[i].stock.as_mut() else {
+            continue;
+        };
+        let mut recues = 0;
+        while s.places_vides(d, niveau) > 0 && reserve.donner_reine() {
+            s.reines = Some(s.reines.unwrap_or(0) + 1);
+            s.reines_recues += 1;
+            recues += 1;
+        }
+        if recues > 0 {
+            lignes.push(Mouvement::new(
+                reg::REINES_ESSAIM,
+                recues as f64,
+                reg::couvee(grand_rang),
+                reg::couvee(rang),
+                Cause::EnvoiReine,
+            ));
+        }
+    }
+    vivantes[g].stock = Some(reserve);
+    for v in &vivantes {
+        if let Some(s) = &v.stock {
+            ecrire_stock(&mut *connexion, planete, v.ruche, s).await?;
+        }
+    }
+    crate::bases::inscrire_registre(&mut *connexion, planete, instant, &lignes).await
+}
+
+/// D1322 : le lieu de passage d'un essaimage vers le site de la couvée \`ruche\` (au registre).
+fn lieu_essaimage(ruche: usize) -> String {
+    format!("essaimage:{ruche}")
+}
+
+/// D1322 (lot L3, Q-ECO3) : paie un essaimage vers \`point\` (le site de la couvée \`site\`, de l'Essaim \`essaim\`, vide : celui
+/// de la planète) : la couvée de cet Essaim la plus proche (ou \`par\`) qui a assez d'unités et de biomasse donne
+/// \`essaimage_hordes\` hordes de son Essaimoir et \`essaimage_biomasse\`, le grand nid une reine. Rend le stock de la
+/// couvée à refonder, la couvée qui paie et son niveau ; rien si personne ne peut payer.
+pub(crate) async fn payer_essaimage(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    (point, essaim, site): (Point, Option<&str>, usize),
+    instant: i64,
+) -> Resultat<Option<StockCouvee>> {
+    Ok(payer(
+        &mut *connexion,
+        planete,
+        (point, essaim, site),
+        None,
+        instant,
+    )
+    .await?
+    .map(|(s, _)| s))
+}
+
+async fn payer(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    (point, essaim, site): (Point, Option<&str>, usize),
+    par: Option<i32>,
+    instant: i64,
+) -> Resultat<Option<(StockCouvee, (i32, Point, usize))>> {
+    let d = donnees_de(planete);
+    let r = &d.front.couvee;
+    let mut vivantes = vivantes(&mut *connexion, planete).await?;
+    let Some(g) = grand_nid(d, &vivantes) else {
+        return Ok(None);
+    };
+    if vivantes[g]
+        .stock
+        .as_ref()
+        .is_none_or(|s| s.reserve_reines + 1e-9 < 1.0)
+    {
+        return Ok(None);
+    }
+    let essaim = essaim.unwrap_or("");
+    let peut = |v: &Vivante| {
+        let niveau = hordes::niveau(d, v.nee_le, instant);
+        let capacite = moteur::couvees::capacite(d, niveau) as f64;
+        v.essaim == essaim
+            && v.stock.as_ref().is_some_and(|s| {
+                s.unites + 1e-9 >= capacite * (r.essaimage_seuil_hordes + r.essaimage_hordes)
+                    && s.biomasse + 1e-9 >= r.essaimage_biomasse
+            })
+    };
+    let choisie = vivantes
+        .iter()
+        .enumerate()
+        .filter(|(_, v)| par.is_none_or(|p| p == v.ruche) && peut(v))
+        .min_by(|a, b| {
+            moteur::trajets::distance(a.1.point, point)
+                .total_cmp(&moteur::trajets::distance(b.1.point, point))
+        })
+        .map(|(i, _)| i);
+    let Some(i) = choisie else {
+        return Ok(None);
+    };
+    let niveau = hordes::niveau(d, vivantes[i].nee_le, instant);
+    let n = (moteur::couvees::capacite(d, niveau) as f64 * r.essaimage_hordes.max(0.0)).floor();
+    let rang = usize::try_from(vivantes[i].ruche).unwrap_or(0);
+    let grand_rang = usize::try_from(vivantes[g].ruche).unwrap_or(0);
+    if let Some(s) = vivantes[i].stock.as_mut() {
+        s.prendre(n);
+        s.biomasse = (s.biomasse - r.essaimage_biomasse).max(0.0);
+    }
+    if let Some(s) = vivantes[g].stock.as_mut() {
+        s.donner_reine();
+    }
+    for k in [i, g] {
+        if let Some(s) = &vivantes[k].stock {
+            ecrire_stock(&mut *connexion, planete, vivantes[k].ruche, s).await?;
+        }
+    }
+    let lignes = [
+        Mouvement::new(
+            reg::UNITES_ESSAIM,
+            n,
+            reg::couvee(rang),
+            lieu_essaimage(site),
+            Cause::Essaimage,
+        ),
+        Mouvement::new(
+            reg::REINES_ESSAIM,
+            1.0,
+            reg::couvee(grand_rang),
+            lieu_essaimage(site),
+            Cause::EnvoiReine,
+        ),
+    ];
+    crate::bases::inscrire_registre(&mut *connexion, planete, instant, &lignes).await?;
+    Ok(Some((
+        StockCouvee::essaimee(n, r.essaimage_biomasse, instant),
+        (vivantes[i].ruche, vivantes[i].point, niveau),
+    )))
+}
+
+/// D1322 : une couvée refondée reçoit ce que l'essaimage lui porte (au registre).
+async fn refonder(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    site: usize,
+    stock: &StockCouvee,
+    instant: i64,
+) -> Resultat<()> {
+    let lignes = [
+        Mouvement::new(
+            reg::UNITES_ESSAIM,
+            stock.unites,
+            lieu_essaimage(site),
+            reg::couvee(site),
+            Cause::Essaimage,
+        ),
+        Mouvement::new(
+            reg::REINES_ESSAIM,
+            1.0,
+            lieu_essaimage(site),
+            reg::couvee(site),
+            Cause::Essaimage,
+        ),
+    ];
+    crate::bases::inscrire_registre(&mut *connexion, planete, instant, &lignes).await
+}
+
+/// D1322 : un essaimage qui n'arrive pas (sa couvée détruite en route, ou le site déjà repris) : ses unités et sa reine
+/// sont perdues (au registre).
+async fn perdre_essaimage(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    site: usize,
+    unites: f64,
+    instant: i64,
+) -> Resultat<()> {
+    let lignes = [
+        Mouvement::new(
+            reg::UNITES_ESSAIM,
+            unites,
+            lieu_essaimage(site),
+            reg::MORTS_ESSAIM.to_string(),
+            Cause::MortHorde,
+        ),
+        Mouvement::new(
+            reg::REINES_ESSAIM,
+            1.0,
+            lieu_essaimage(site),
+            reg::MORTS_ESSAIM.to_string(),
+            Cause::MortHorde,
+        ),
+    ];
+    crate::bases::inscrire_registre(&mut *connexion, planete, instant, &lignes).await
+}
+
+/// D1322 (lot L3) : les couvées détruites perdent leur stock (unités et reines, au registre) ; une couvée de la carte
+/// détruite depuis au moins \`repousse_s\` est refondée par un essaimage (une horde qui part de la couvée qui paie, que les
+/// colons voient venir et arrêtent en détruisant sa couvée avant qu'il arrive) ; les essaimages arrivés la refondent.
+async fn essaimer(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    ruptures: &[moteur::marees::Rupture],
+    instant: i64,
+) -> Resultat<()> {
+    let d = donnees_de(planete);
+    // Les stocks des couvées détruites (par un colon, une rivale, un nettoyage) sont perdus.
+    let detruites: Vec<(i32, String)> = sqlx::query_as(
+        "select ruche, stock::text from couvees where planete = $1 and detruite_le is not null \
+         and stock is not null for update",
+    )
+    .bind(planete)
+    .fetch_all(&mut *connexion)
+    .await?;
+    for (ruche, texte) in detruites {
+        let rang = usize::try_from(ruche).unwrap_or(0);
+        if let Ok(s) = serde_json::from_str::<StockCouvee>(&texte) {
+            let unites = s.unites + s.retours.iter().map(|r| r.1).sum::<f64>();
+            let reines = s.reines.unwrap_or(0) as f64 + s.reserve_reines.floor();
+            let mut lignes = Vec::new();
+            for (objet, q) in [(reg::UNITES_ESSAIM, unites), (reg::REINES_ESSAIM, reines)] {
+                if q > 0.0 {
+                    lignes.push(Mouvement::new(
+                        objet,
+                        q,
+                        reg::couvee(rang),
+                        reg::MORTS_ESSAIM.to_string(),
+                        Cause::MortHorde,
+                    ));
+                }
+            }
+            crate::bases::inscrire_registre(&mut *connexion, planete, instant, &lignes).await?;
+        }
+        sqlx::query("update couvees set stock = null where planete = $1 and ruche = $2")
+            .bind(planete)
+            .bind(ruche)
+            .execute(&mut *connexion)
+            .await?;
+    }
+    // Les essaimages arrivés.
+    let arrives: Vec<(i64, String, String, i64, bool)> = sqlx::query_as(
+        "select h.id, h.cible, h.unites::text, h.arrivee, \
+         coalesce(c.detruite_le > h.depart, false) or c.ruche is null \
+         from hordes h left join couvees c on c.planete = h.planete and c.ruche = h.ruche \
+         where h.planete = $1 and h.cible like 'essaimage:%' and not h.appliquee and h.arrivee <= $2 \
+         for update of h",
+    )
+    .bind(planete)
+    .bind(instant)
+    .fetch_all(&mut *connexion)
+    .await?;
+    for (id, cible, unites, arrivee, arretee) in arrives {
+        sqlx::query("update hordes set appliquee = true where id = $1")
+            .bind(id)
+            .execute(&mut *connexion)
+            .await?;
+        let Some(site) = cible
+            .strip_prefix("essaimage:")
+            .and_then(|n| n.parse::<usize>().ok())
+        else {
+            continue;
+        };
+        let n = hordes::total(&lire_unites(&unites)) as f64;
+        let attend: Option<i32> = sqlx::query_scalar(
+            "select ruche from couvees where planete = $1 and ruche = $2 and detruite_le is not null",
+        )
+        .bind(planete)
+        .bind(i32::try_from(site).unwrap_or(i32::MAX))
+        .fetch_optional(&mut *connexion)
+        .await?;
+        if arretee || attend.is_none() {
+            perdre_essaimage(&mut *connexion, planete, site, n, arrivee).await?;
+            continue;
+        }
+        let stock = StockCouvee::essaimee(n, d.front.couvee.essaimage_biomasse, arrivee);
+        sqlx::query(
+            "update couvees set detruite_le = null, nee_le = $3, sante = 1, stock = $4::jsonb, \
+             sortie_le = null, pause_le = null where planete = $1 and ruche = $2",
+        )
+        .bind(planete)
+        .bind(i32::try_from(site).unwrap_or(i32::MAX))
+        .bind(arrivee)
+        .bind(serde_json::to_string(&stock).unwrap_or_default())
+        .execute(&mut *connexion)
+        .await?;
+        refonder(&mut *connexion, planete, site, &stock, arrivee).await?;
+    }
+    // Les sites qui attendent un essaimage : les couvées de la carte détruites depuis au moins \`repousse_s\`, sans
+    // essaimage en route.
+    let sites: Vec<(i32, Option<String>)> = sqlx::query_as(
+        "select c.ruche, c.essaim from couvees c where c.planete = $1 and c.x is null \
+         and c.detruite_le is not null and c.detruite_le + $2 <= $3 and not exists \
+         (select 1 from hordes h where h.planete = c.planete and not h.appliquee \
+          and h.cible = 'essaimage:' || c.ruche::text) order by c.ruche",
+    )
+    .bind(planete)
+    .bind(d.flottes.combat.repousse_s)
+    .bind(instant)
+    .fetch_all(&mut *connexion)
+    .await?;
+    for (ruche, essaim) in sites {
+        let Some(site) = usize::try_from(ruche).ok() else {
+            continue;
+        };
+        let Some(point) = d.carte.ruches.get(site).copied() else {
+            continue;
+        };
+        let Some((stock, (par, depuis, niveau))) = payer(
+            &mut *connexion,
+            planete,
+            (point, essaim.as_deref(), site),
+            None,
+            instant,
+        )
+        .await?
+        else {
+            continue;
+        };
+        // Sa horde : au sol si un chemin existe, sinon par les airs (tout droit).
+        let trace = hordes::tracer(d, ruptures, depuis, point, false, instant)
+            .map(|t| (t, false))
+            .or_else(|| {
+                hordes::tracer(d, ruptures, depuis, point, true, instant).map(|t| (t, true))
+            });
+        let Some(((chemin, arrivee), aerienne)) = trace else {
+            perdre_essaimage(&mut *connexion, planete, site, stock.unites, instant).await?;
+            continue;
+        };
+        let unites = hordes::ramener(
+            &hordes::unites(d, niveau, aerienne),
+            stock.unites.floor() as usize,
+        );
+        sqlx::query(
+            "insert into hordes (planete, ruche, cible, aerienne, unites, chemin, depart, arrivee) \
+             values ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7, $8)",
+        )
+        .bind(planete)
+        .bind(par)
+        .bind(format!("essaimage:{site}"))
+        .bind(aerienne)
+        .bind(serde_json::to_string(&unites).unwrap_or_default())
+        .bind(serde_json::to_string(&chemin).unwrap_or_default())
+        .bind(instant)
+        .bind(arrivee)
+        .execute(&mut *connexion)
+        .await?;
+        // Ce que la horde ne porte pas (arrondi de sa composition) est perdu en route.
+        let porte = hordes::total(&unites) as f64;
+        if stock.unites - porte > 0.0 {
+            let ligne = [Mouvement::new(
+                reg::UNITES_ESSAIM,
+                stock.unites - porte,
+                lieu_essaimage(site),
+                reg::MORTS_ESSAIM.to_string(),
+                Cause::MortHorde,
+            )];
+            crate::bases::inscrire_registre(&mut *connexion, planete, instant, &ligne).await?;
+        }
+    }
+    Ok(())
+}
+
 /// D1321 (lot L2) : un colon a frappé la couvée `ruche` : sa garde tuée (`garde_mortes`) et ses tourelles tombées sortent
 /// de son stock ; rasée (`detruite`), elle perd tout son stock, survivantes en route comprises (registre de l'État).
 pub(crate) async fn pertes_couvee(
@@ -256,6 +753,10 @@ pub(crate) async fn avancer(
         )
         .await?;
     }
+    // D1322 (lot L3) : les essaimages d'abord (départs et arrivées : refonder une couvée passe avant), puis les reines
+    // du grand nid.
+    essaimer(&mut *connexion, planete, &ruptures, instant).await?;
+    distribuer_reines(&mut *connexion, planete, instant).await?;
     type Couvee = (
         i32,
         i64,
@@ -577,7 +1078,7 @@ pub(crate) async fn avancer(
         type Marche = (i64, String, String, i64, i64, i32, String);
         let marches: Vec<Marche> = sqlx::query_as(
             "select id, cible, chemin::text, depart, coalesce(trace_le, depart), ruche, unites::text from hordes \
-             where planete = $1 and not aerienne and depart < $2 and arrivee > $2 \
+             where planete = $1 and not aerienne and depart < $2 and arrivee > $2 and cible not like 'essaimage:%' \
              and coalesce(trace_le, depart) < $3 for update",
         )
         .bind(planete)

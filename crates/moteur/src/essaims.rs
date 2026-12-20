@@ -58,6 +58,14 @@ pub struct ReglesEssaims {
     /// … chacune à cette distance d'une couvée de l'Essaim local (elles se combattent d'emblée).
     pub invasion_ecart_u: f64,
     pub liste: Vec<FicheEssaim>,
+    /// D1322 (lot L3) : une planète perdue, son Essaim emporte cette part de ses unités vers les autres planètes, et une
+    /// reine par couvée d'invasion (au plus celles qu'il a) ; sans reine ni unité, pas d'invasion.
+    #[serde(default = "moitie")]
+    pub invasion_part: f64,
+}
+
+fn moitie() -> f64 {
+    0.5
 }
 
 /// Le suivi d'une structure d'État par le serveur : menacée depuis, prise depuis.

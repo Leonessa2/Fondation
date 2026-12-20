@@ -30,4 +30,8 @@ garde?: number,
 /**
  * D1321 : ses tourelles vivantes debout (aucune : toutes celles de son niveau).
  */
-tourelles?: number, };
+tourelles?: number, 
+/**
+ * D1322 (lot L3) : détruite et pas encore refondée par un essaimage (elle ne repousse plus d'elle-même).
+ */
+detruite?: boolean, };

@@ -47,4 +47,9 @@ robots?: number | null,
 /**
  * D1198 : son Dépôt (ce qui n'est pas installé) et son gérant.
  */
-gestion?: GestionBastion, };
+gestion?: GestionBastion, 
+/**
+ * D1322 (lot L3) : infecté, la horde qui l'a pris y reste en garnison (genre, nombre) ; c'est elle que les colons
+ * nettoient. Vide : une horde de la couvée la plus forte qu'il tenait (comme avant).
+ */
+garnison?: Array<[string, number]>, };

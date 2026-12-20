@@ -99,7 +99,7 @@
   import DemiTour from './DemiTour.svelte';
   import LivrerBastion from './LivrerBastion.svelte';
   import NettoyerBastion from './NettoyerBastion.svelte';
-  import { combattants, niveauCouvee, niveauRuche, repousse, santeRuche, toutesRuches } from '../../lib/combat.svelte';
+  import { combattants, niveauCouvee, niveauRuche, quandRepousse, repousse, santeRuche, toutesRuches } from '../../lib/combat.svelte';
 
   // `sujet` : la possession choisie dans la colonne ; la carte se centre sur elle (D569).
   // `planete` : une autre planète que celle du colon se visite depuis la vue Espace (D570, D684) : on la
@@ -2812,7 +2812,7 @@
         {#if ruche !== null && !guide}
           {@const reste = repousse(vue, ruche)}
           {#if reste !== null}
-            <span class="flotte">{remplir(textes.jeu.combat.detruite_ici, { duree: dureeJeuReel(reste) })}</span>
+            <span class="flotte">{remplir(textes.jeu.combat.detruite_ici, { duree: quandRepousse(reste) })}</span>
           {:else if combattants(menee.flotte) === 0}
             <span class="flotte">{textes.jeu.combat.sans_arme}</span>
           {:else}

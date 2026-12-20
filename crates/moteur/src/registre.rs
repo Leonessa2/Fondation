@@ -56,6 +56,16 @@ pub enum Cause {
     RetourHorde,
     /// D1320 : les unités d'une horde mortes au combat.
     MortHorde,
+    /// D1322 : une reine faite par le grand nid.
+    PonteReine,
+    /// D1322 : une reine envoyée par le grand nid à une couvée de son Essaim.
+    EnvoiReine,
+    /// D1322 : un essaimage arrivé refonde une couvée (unités, biomasse, reine).
+    Essaimage,
+    /// D1322 : la horde qui a pris un bastion y reste en garnison.
+    Garnison,
+    /// D1322 : des unités et des reines emportées vers une autre planète (invasion).
+    Invasion,
 }
 
 impl Cause {
@@ -82,6 +92,11 @@ impl Cause {
             Cause::DepartHorde => "depart_horde",
             Cause::RetourHorde => "retour_horde",
             Cause::MortHorde => "mort_horde",
+            Cause::PonteReine => "ponte_reine",
+            Cause::EnvoiReine => "envoi_reine",
+            Cause::Essaimage => "essaimage",
+            Cause::Garnison => "garnison",
+            Cause::Invasion => "invasion",
         }
     }
 }
@@ -158,6 +173,19 @@ pub fn ponte(ruche: usize) -> String {
 /// D1320 : une horde en marche (ni source ni stock : ce qui y entre en ressort, rentré ou mort).
 pub fn horde(id: i64) -> String {
     format!("horde:{id}")
+}
+
+/// D1322 : les reines de l'Essaim (l'objet de leurs lignes).
+pub const REINES_ESSAIM: &str = "reines_essaim";
+
+/// D1322 : la garnison d'un bastion infecté (la horde restée là ; ni source ni stock tenu).
+pub fn garnison(bastion: usize) -> String {
+    format!("garnison:{bastion}")
+}
+
+/// D1322 : une invasion entre deux planètes (de la planète perdue vers `planete`, ou depuis elle).
+pub fn invasion(planete: &str) -> String {
+    format!("invasion:{planete}")
 }
 
 /// D1320 : les unités de l'Essaim mortes (un puits).

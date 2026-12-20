@@ -74,6 +74,19 @@ soin_pct_h: number, biomasse_par_pct: number,
  */
 biomasse_par_tourelle: number, 
 /**
+ * D1322 (lot L3) : le grand nid (la couvée de l'Essaim de la planète la plus proche du centre du nid, `carte.nid`)
+ * fait `reines_jour` reines par jour ; il en garde `reserve_reines` au plus, et les envoie aux couvées de son Essaim
+ * qui ont une place de reine vide. Sans grand nid, plus de nouvelles reines.
+ */
+reines_jour: number, reserve_reines: number, 
+/**
+ * D1322 : un essaimage refonde une couvée détruite (au plus tôt `repousse_s` après) : la couvée de son Essaim la plus
+ * proche, qui a au moins `essaimage_seuil_hordes` hordes de son Essaimoir en stock, y envoie
+ * `essaimage_hordes` hordes d'unités, `essaimage_biomasse` de biomasse et une reine du grand nid. Les nids des
+ * événements (D639) éclosent de la même façon : sans couvée pour payer, ils n'éclosent pas.
+ */
+essaimage_hordes: number, essaimage_seuil_hordes: number, essaimage_biomasse: number, 
+/**
  * D1320 : le stock de départ d'une couvée qui n'en avait pas (une couvée d'avant L1, ou une nouvelle) : ce nombre de
  * hordes de son Essaimoir.
  */

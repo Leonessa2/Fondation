@@ -103,6 +103,23 @@ pub struct ReglesCouvee {
     /// est refaite.
     #[serde(default)]
     pub biomasse_par_tourelle: f64,
+    /// D1322 (lot L3) : le grand nid (la couvée de l'Essaim de la planète la plus proche du centre du nid, `carte.nid`)
+    /// fait `reines_jour` reines par jour ; il en garde `reserve_reines` au plus, et les envoie aux couvées de son Essaim
+    /// qui ont une place de reine vide. Sans grand nid, plus de nouvelles reines.
+    #[serde(default)]
+    pub reines_jour: f64,
+    #[serde(default)]
+    pub reserve_reines: f64,
+    /// D1322 : un essaimage refonde une couvée détruite (au plus tôt `repousse_s` après) : la couvée de son Essaim la plus
+    /// proche, qui a au moins `essaimage_seuil_hordes` hordes de son Essaimoir en stock, y envoie
+    /// `essaimage_hordes` hordes d'unités, `essaimage_biomasse` de biomasse et une reine du grand nid. Les nids des
+    /// événements (D639) éclosent de la même façon : sans couvée pour payer, ils n'éclosent pas.
+    #[serde(default)]
+    pub essaimage_hordes: f64,
+    #[serde(default)]
+    pub essaimage_seuil_hordes: f64,
+    #[serde(default)]
+    pub essaimage_biomasse: f64,
     /// D1320 : le stock de départ d'une couvée qui n'en avait pas (une couvée d'avant L1, ou une nouvelle) : ce nombre de
     /// hordes de son Essaimoir.
     #[serde(default = "un")]
@@ -236,6 +253,19 @@ pub struct StockCouvee {
     #[serde(default)]
     #[ts(type = "number")]
     pub retard_s: i64,
+    /// D1322 (lot L3) : ses reines (aucune : pas encore comptées, une par place ouverte).
+    #[serde(default)]
+    pub reines: Option<usize>,
+    #[serde(default)]
+    pub reines_recues: usize,
+    /// D1322 : le grand nid : les reines prêtes à partir, celles qu'il a faites, et jusqu'où il les a comptées.
+    #[serde(default)]
+    pub reserve_reines: f64,
+    #[serde(default)]
+    pub reines_faites: usize,
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub reines_le: i64,
 }
 
 impl StockCouvee {
@@ -255,6 +285,53 @@ impl StockCouvee {
         let attendu =
             self.dotation + self.produites - self.parties + self.rentrees - self.garde_mortes;
         (self.unites - attendu).abs() < 1e-6
+    }
+
+    /// D1322 : une couvée refondée par un essaimage : les unités, la biomasse et la reine qu'il lui a portées.
+    pub fn essaimee(unites: f64, biomasse: f64, instant: i64) -> StockCouvee {
+        StockCouvee {
+            unites,
+            dotation: unites,
+            biomasse,
+            calcule_le: instant,
+            reines: Some(1),
+            reines_recues: 1,
+            ..StockCouvee::default()
+        }
+    }
+
+    /// D1322 : ses places de reine vides à ce niveau.
+    pub fn places_vides(&self, d: &Donnees, niveau: usize) -> usize {
+        let places = places_reines(d, niveau);
+        places.saturating_sub(self.reines.unwrap_or(places))
+    }
+
+    /// D1322 : le grand nid fait ses reines jusqu'à `instant` (au plus `reserve_reines` prêtes).
+    pub fn pondre_reines(&mut self, d: &Donnees, instant: i64) -> usize {
+        let r = regles(d);
+        let depuis = if self.reines_le > 0 {
+            self.reines_le
+        } else {
+            instant
+        };
+        let avant = self.reserve_reines.floor();
+        let plafond = r.reserve_reines.max(0.0);
+        self.reserve_reines = (self.reserve_reines
+            + r.reines_jour.max(0.0) * (instant - depuis).max(0) as f64 / 86_400.0)
+            .min(plafond.max(self.reserve_reines));
+        self.reines_le = instant.max(self.reines_le);
+        let faites = (self.reserve_reines.floor() - avant).max(0.0) as usize;
+        self.reines_faites += faites;
+        faites
+    }
+
+    /// D1322 : prend une reine prête du grand nid (faux s'il n'en a pas).
+    pub fn donner_reine(&mut self) -> bool {
+        if self.reserve_reines + 1e-9 < 1.0 {
+            return false;
+        }
+        self.reserve_reines -= 1.0;
+        true
     }
 
     /// D1321 : sa garde a perdu `n` unités chez elle.
@@ -366,7 +443,8 @@ pub fn avancer_stock(
         let h = dt as f64 / 3600.0;
         let niveau = crate::hordes::niveau(d, *nee_le, t);
         let max = stock_max(d, niveau);
-        let p = production(d, *nee_le, *sante, t);
+        // D1322 : sa Couveuse ne pond qu'avec ses reines.
+        let p = production_reines(d, *nee_le, *sante, t, stock.reines);
         let k = rythme.max(0.0) * r.production_x.max(0.0) * h;
         stock.larves = (stock.larves + p.larves_h * k).min(max);
         stock.biomasse = (stock.biomasse + p.biomasse_h * k).min(max * par_unite.max(1.0));
@@ -601,11 +679,28 @@ fn degats_de(d: &Donnees, sante: f64, id: &str) -> f64 {
 /// Bassin génétique en fait (le moins des trois : larves, biomasse, sa capacité), chaque bâtiment au prorata de ses
 /// dégâts.
 pub fn production(d: &Donnees, nee_le: i64, sante: f64, instant: i64) -> ProductionCouvee {
+    production_reines(d, nee_le, sante, instant, None)
+}
+
+/// D1322 (lot L3) : comme `production`, avec seulement ses `reines` premières reines (les plus anciennes) ; aucune
+/// borne : une par place ouverte.
+pub fn production_reines(
+    d: &Donnees,
+    nee_le: i64,
+    sante: f64,
+    instant: i64,
+    reines_presentes: Option<usize>,
+) -> ProductionCouvee {
     let r = regles(d);
     let niveau = crate::hordes::niveau(d, nee_le, instant);
     let marche = |id: &str| 1.0 - degats_de(d, sante, id) / 100.0;
     let plus = |id: &str| (niveau_de(niveau, id) - 1) as f64;
-    let larves = larves_h(d, nee_le, instant) * marche(COUVEUSE);
+    let pondent: f64 = reines(d, nee_le, instant)
+        .iter()
+        .take(reines_presentes.unwrap_or(usize::MAX))
+        .map(|q| q.larves_h)
+        .sum();
+    let larves = pondent * marche(COUVEUSE);
     let biomasse =
         (r.biomasse_base_h + r.biomasse_par_niveau_h * plus(EXTRACTEUR)) * marche(EXTRACTEUR);
     let bassin = (r.bassin_base_h + r.bassin_par_niveau_h * plus(BASSIN)) * marche(BASSIN);
@@ -979,5 +1074,45 @@ mod tests {
         s.perdre_garde(2.0);
         assert_eq!(s.unites, avant - 2.0);
         assert!(s.trace_tient());
+    }
+
+    /// D1322 (lot L3) : une couvée ne pond qu'avec ses reines ; le grand nid en fait, en garde une réserve bornée et
+    /// les donne une à une.
+    #[test]
+    fn les_reines_viennent_du_grand_nid() {
+        let d = donnees();
+        let r = regles(d);
+        let jour = 86_400;
+        // Une couvée de niveau élevé : plusieurs places de reine.
+        let t = 30 * jour;
+        let niveau = crate::hordes::niveau(d, 0, t);
+        let places = places_reines(d, niveau);
+        assert!(places > 1);
+        let toutes = production_reines(d, 0, 1.0, t, None).larves_h;
+        let une = production_reines(d, 0, 1.0, t, Some(1)).larves_h;
+        let aucune = production_reines(d, 0, 1.0, t, Some(0)).larves_h;
+        assert!(toutes > une && une > 0.0 && aucune == 0.0);
+        let mut s = StockCouvee::dote(d, niveau, t);
+        s.reines = Some(1);
+        assert_eq!(s.places_vides(d, niveau), places - 1);
+        // Le grand nid : reines_jour par jour, jamais plus que sa réserve.
+        let mut nid = StockCouvee::dote(d, niveau, 0);
+        nid.reines_le = 1;
+        let faites = nid.pondre_reines(d, 1 + 3 * jour);
+        assert_eq!(
+            faites,
+            (3.0 * r.reines_jour).min(r.reserve_reines).floor() as usize
+        );
+        nid.pondre_reines(d, 1 + 365 * jour);
+        assert!(nid.reserve_reines <= r.reserve_reines + 1e-9);
+        let mut donnees_reines = 0;
+        while nid.donner_reine() {
+            donnees_reines += 1;
+        }
+        assert_eq!(donnees_reines, r.reserve_reines.floor() as usize);
+        // Refondée par un essaimage : ce qu'il porte, et une reine.
+        let e = StockCouvee::essaimee(12.0, 10.0, t);
+        assert_eq!((e.unites, e.dotation, e.reines), (12.0, 12.0, Some(1)));
+        assert!(e.trace_tient());
     }
 }

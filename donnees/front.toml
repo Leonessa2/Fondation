@@ -198,6 +198,10 @@ contagion_u = 400.0
 # Une planète perdue : 3 couvées de son Essaim sur chaque autre planète, à 6 km d'une couvée locale.
 invasion_couvees = 3
 invasion_ecart_u = 60.0
+# D1322 (lot L3, ETUDE-ECONOMIES-CAMPS § 4.2 : « invasion transportée ») : les couvées d'invasion sont prises sur le stock
+# de l'Essaim vainqueur : la moitié de ses unités, partagée entre elles, et une reine chacune (au plus celles qu'il a :
+# la réserve du grand nid, puis celles de ses couvées). PROVISOIRE (Q-K316).
+invasion_part = 0.5
 
 [[essaims.liste]]
 id = "teide"
@@ -344,6 +348,18 @@ croissance_part = 0.1
 soin_pct_h = 0.5
 biomasse_par_pct = 0.2
 biomasse_par_tourelle = 4.0
+# D1322 (lot L3, ETUDE-ECONOMIES-CAMPS § 4.2 ; Q-ECO2, Q-ECO3) : le grand nid (la couvée de l'Essaim de la planète la plus
+# proche du centre du nid) fait reines_jour reines par jour, en garde reserve_reines prêtes, et les donne aux couvées de
+# son Essaim qui ont une place vide (ses places d'abord) ; une couvée ne pond qu'avec ses reines ; sans grand nid, plus
+# de reines. Une couvée détruite ne repousse plus d'elle-même : au plus tôt repousse_s après, la couvée de son Essaim la
+# plus proche qui a essaimage_seuil_hordes hordes de son Essaimoir en plus de ce qu'elle envoie y lance un essaimage
+# (essaimage_hordes hordes d'unités, essaimage_biomasse de biomasse, une reine du grand nid), visible sur la carte ;
+# détruire la couvée qui l'envoie l'arrête. Les nids des événements éclosent de la même façon. PROVISOIRE (Q-K316).
+reines_jour = 1.0
+reserve_reines = 6.0
+essaimage_hordes = 1.0
+essaimage_seuil_hordes = 2.0
+essaimage_biomasse = 10.0
 
 # D1109 (Jonathan, 15/12) : les tourelles vivantes sont sur le système des tourelles terranes : Aiguillon (contre le
 # sol) et Sporuleur (contre l'air) d'une famille (son type d'attaque) et d'une génération ; tirs de [tourelles]

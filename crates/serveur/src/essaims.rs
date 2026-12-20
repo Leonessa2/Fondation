@@ -249,20 +249,86 @@ pub async fn perdre(
         .iter()
         .position(|e| e.id == essaim)
         .unwrap_or(0);
+    // D1322 (lot L3) : où il débarque (les autres planètes encore debout), et ce qu'il emporte de ses couvées.
+    let mut debarquements: Vec<(&str, Vec<moteur::donnees::Point>)> = Vec::new();
     for autre in PLANETES_OUVERTES {
         annoncer(&mut *connexion, autre, "planete_perdue", &essaim, planete).await?;
         if autre == planete || perdue(&mut *connexion, autre).await?.is_some() {
             continue;
         }
         let cible = donnees_de(autre);
-        for (k, point) in essaims::invasion(cible, &cible.front.essaims)
+        debarquements.push((autre, essaims::invasion(cible, &cible.front.essaims)));
+    }
+    let mut sources: Vec<crate::hordes::Vivante> =
+        crate::hordes::vivantes(&mut *connexion, planete)
+            .await?
             .into_iter()
-            .enumerate()
-        {
+            .filter(|v| v.essaim.is_empty() && v.stock.is_some())
+            .collect();
+    let grand = crate::hordes::grand_nid(d, &sources);
+    let reines: usize = sources
+        .iter()
+        .filter_map(|v| v.stock.as_ref())
+        .map(|s| s.reines.unwrap_or(0) + s.reserve_reines.floor().max(0.0) as usize)
+        .sum();
+    let total: f64 = sources
+        .iter()
+        .filter_map(|v| v.stock.as_ref())
+        .map(|s| s.unites)
+        .sum();
+    // La part de chaque couvée, une fois pour toutes.
+    let parts: Vec<f64> = sources
+        .iter()
+        .map(|v| v.stock.as_ref().map_or(0.0, |s| s.unites))
+        .collect();
+    let places: usize = debarquements.iter().map(|(_, p)| p.len()).sum();
+    let couvees_invasion = places.min(reines);
+    let par_couvee = if couvees_invasion > 0 {
+        (total * d.front.essaims.invasion_part.clamp(0.0, 1.0) / couvees_invasion as f64).floor()
+    } else {
+        0.0
+    };
+    let mut restantes = couvees_invasion;
+    // Les reines partent de la réserve du grand nid d'abord, puis des couvées, une à une.
+    let prendre_reine = |sources: &mut Vec<crate::hordes::Vivante>| -> Option<usize> {
+        let ordre: Vec<usize> = grand.into_iter().chain(0..sources.len()).collect();
+        for i in ordre {
+            let s = sources[i].stock.as_mut()?;
+            if s.donner_reine() {
+                return Some(i);
+            }
+            if let Some(n) = s.reines.filter(|&n| n > 0) {
+                s.reines = Some(n - 1);
+                return Some(i);
+            }
+        }
+        None
+    };
+    for (autre, points) in debarquements {
+        let cible = donnees_de(autre);
+        let mut posees = 0usize;
+        let mut lignes_source = Vec::new();
+        for (k, point) in points.into_iter().enumerate() {
+            if restantes == 0 || par_couvee <= 0.0 {
+                break;
+            }
+            let Some(qui) = prendre_reine(&mut sources) else {
+                break;
+            };
+            restantes -= 1;
+            posees += 1;
+            lignes_source.push(moteur::registre::Mouvement::new(
+                moteur::registre::REINES_ESSAIM,
+                1.0,
+                moteur::registre::couvee(usize::try_from(sources[qui].ruche).unwrap_or(0)),
+                moteur::registre::invasion(autre),
+                moteur::registre::Cause::Invasion,
+            ));
             let ruche = essaims::rang_invasion(cible, rang_essaim, k);
+            let stock = moteur::couvees::StockCouvee::essaimee(par_couvee, 0.0, instant);
             sqlx::query(
-                "insert into couvees (planete, ruche, nee_le, sante, x, y, essaim) \
-                 values ($1, $2, $3, 1, $4, $5, $6) on conflict do nothing",
+                "insert into couvees (planete, ruche, nee_le, sante, x, y, essaim, stock) \
+                 values ($1, $2, $3, 1, $4, $5, $6, $7::jsonb) on conflict do nothing",
             )
             .bind(autre)
             .bind(i32::try_from(ruche).unwrap_or(i32::MAX))
@@ -270,10 +336,55 @@ pub async fn perdre(
             .bind(point[0])
             .bind(point[1])
             .bind(&essaim)
+            .bind(serde_json::to_string(&stock).unwrap_or_default())
             .execute(&mut *connexion)
             .await?;
+            let arrivee = [
+                moteur::registre::Mouvement::new(
+                    moteur::registre::UNITES_ESSAIM,
+                    par_couvee,
+                    moteur::registre::invasion(planete),
+                    moteur::registre::couvee(ruche),
+                    moteur::registre::Cause::Invasion,
+                ),
+                moteur::registre::Mouvement::new(
+                    moteur::registre::REINES_ESSAIM,
+                    1.0,
+                    moteur::registre::invasion(planete),
+                    moteur::registre::couvee(ruche),
+                    moteur::registre::Cause::Invasion,
+                ),
+            ];
+            crate::bases::inscrire_registre(&mut *connexion, autre, instant, &arrivee).await?;
         }
-        annoncer(&mut *connexion, autre, "invasion", &essaim, planete).await?;
+        // Ses unités partent de chaque couvée à proportion de ce qu'elle avait.
+        let emportees = par_couvee * posees as f64;
+        if emportees > 0.0 && total > 0.0 {
+            for (v, avait) in sources.iter_mut().zip(&parts) {
+                let rang = usize::try_from(v.ruche).unwrap_or(0);
+                if let Some(s) = v.stock.as_mut() {
+                    let part = (emportees * avait / total).min(s.unites);
+                    if part > 0.0 && s.prendre(part) {
+                        lignes_source.push(moteur::registre::Mouvement::new(
+                            moteur::registre::UNITES_ESSAIM,
+                            part,
+                            moteur::registre::couvee(rang),
+                            moteur::registre::invasion(autre),
+                            moteur::registre::Cause::Invasion,
+                        ));
+                    }
+                }
+            }
+        }
+        crate::bases::inscrire_registre(&mut *connexion, planete, instant, &lignes_source).await?;
+        if posees > 0 {
+            annoncer(&mut *connexion, autre, "invasion", &essaim, planete).await?;
+        }
+    }
+    for v in &sources {
+        if let Some(s) = &v.stock {
+            crate::hordes::ecrire_stock(&mut *connexion, planete, v.ruche, s).await?;
+        }
     }
     Ok(())
 }
