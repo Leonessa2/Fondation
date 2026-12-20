@@ -11,7 +11,7 @@
   import Lien from '../../lib/Lien.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
-  import { TUTO } from '../../lib/visio.svelte';
+  import { attente, TUTO } from '../../lib/visio.svelte';
   import { INSTITUTIONS, ouverteAuTuto } from './institutions';
 
   let { vue, id, children }: { vue: VueBase; id: string; children: Snippet } = $props();
@@ -35,7 +35,8 @@
       <span>{t.retour}</span>
     </Lien>
     {#each ouvertes as i (i.id)}
-      <Lien vers={i.vers!} classe={i.id === id ? 'onglet choisi' : 'onglet'}>
+      <!-- D1350 : l’onglet où l'IA envoie le joueur clignote (la Régie, depuis Floresance, ne se trouvait pas). -->
+      <Lien vers={i.vers!} classe={i.id === id ? 'onglet choisi' : attente() === `service:${i.id}` ? 'onglet clignote' : 'onglet'}>
         <span title={s[i.id].nom}>{s[i.id].onglet}</span>
       </Lien>
     {/each}

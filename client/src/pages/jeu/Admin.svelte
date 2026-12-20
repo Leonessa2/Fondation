@@ -6,9 +6,10 @@
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
   import { commanderAdmin, jeu, nomObjet } from '../../lib/base.svelte';
-  import { dureeJeuReel, nombre, remplir } from '../../lib/format';
+  import { duree, dureeJeuReel, nombre, remplir } from '../../lib/format';
   import { bastions } from '../../lib/front';
   import { nomStructure } from '../../lib/villes';
+  import { progression, TUTO } from '../../lib/visio.svelte';
   import RegistreEtat from './RegistreEtat.svelte';
   import textes from '../../textes/fr.json';
   import type { DemandeAdmin } from '../../types/DemandeAdmin';
@@ -62,6 +63,10 @@
   const date = (s: number) => heure.format(new Date(s * 1000));
   const objets = $derived((jeu.catalogue?.objets.objet ?? []).map((o) => o.id).sort((a, b) => nomObjet(a).localeCompare(nomObjet(b))));
   const pct = (i: number) => Math.round(panneau?.etats[i]?.pct ?? 100);
+  /** D1346 : le nom d'une étape de la prise en main (son chapitre). */
+  const nomEtape = (etape: number) =>
+    etape === 0 ? t.tuto_arrivee : etape >= TUTO.FINI ? t.tuto_fini : etape >= TUTO.LIBRE ? t.tuto_libre : (progression(etape)?.titre ?? '');
+  const departs = $derived(panneau?.tuto.find((e) => e.etape === 0)?.comptes ?? 0);
 </script>
 
 <section class="admin">
@@ -79,6 +84,36 @@
       <span><span class="lab">{t.heure_jeu}</span> <b class="mono">{date(p.maintenant)}</b></span>
       <span><span class="lab">{t.heure_reelle}</span> <b class="mono">{date(p.reel)}</b></span>
     </div>
+
+    <!-- D1346 : la mesure de la prise en main, sur tous les comptes du serveur. -->
+    <h3>{t.tuto}</h3>
+    <p class="note">{t.tuto_aide}</p>
+    {#if p.tuto.length === 0}
+      <p class="note">{t.tuto_vide}</p>
+    {:else}
+      <table class="tuto">
+        <thead>
+          <tr>
+            <th>{t.tuto_etape}</th>
+            <th>{t.tuto_comptes}</th>
+            <th>{t.tuto_arretes}</th>
+            <th>{t.tuto_sautes}</th>
+            <th>{t.tuto_mediane}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each p.tuto as e (e.etape)}
+            <tr>
+              <td class="nom"><b class="mono">{e.etape}</b> {nomEtape(e.etape)}</td>
+              <td class="mono">{nombre(e.comptes)}{#if departs > 0}<small> · {Math.round((e.comptes / departs) * 100)} %</small>{/if}</td>
+              <td class="mono" class:rouge={e.arretes > 0 && e.etape < TUTO.LIBRE}>{e.arretes || ''}</td>
+              <td class="mono">{e.sautes || ''}</td>
+              <td class="mono">{e.mediane_s !== undefined ? duree(e.mediane_s) : ''}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    {/if}
 
     <h3>{t.evenements}</h3>
     <div class="ligne">
@@ -286,6 +321,17 @@
   }
   td.nom {
     color: #e6f1ff;
+  }
+  th {
+    padding: 5px 10px 5px 0;
+    text-align: left;
+    font: 700 10px var(--titre);
+    letter-spacing: 2px;
+    color: #8fa6bf;
+    text-transform: uppercase;
+  }
+  .tuto small {
+    color: #8fa6bf;
   }
   td button + button {
     margin-left: 6px;

@@ -4,6 +4,8 @@
 Preda (D533), codées et jouées en entier en local, sur PC et sur téléphone ; complétées par D538 et D539 (trois Métropoles).** Là où les règles plus bas disent « Sellr » pour la première vente, lire **CashCaillou**, à Val-Nadir. Les répliques sont provisoires : chacune porte un **numéro affiché dans le visiophone** (« E8M3 » = étape 8, message 3) ;
 pour en retoucher une, donner son numéro. Elles sont dans `client/src/textes/fr.json`, section `jeu.tutoriel.scenes`.
 
+**Depuis D1345 (20/12)**, les répliques sont resserrées (157 → 117), le Canal Radio se montre sans aller-retour et « Passer » reste toujours accessible : voir DECISIONS-D1300-D1399_code.md. Les numéros de répliques du tableau ci-dessous peuvent ne plus exister.
+
 **Depuis D543, l'histoire est dans docs/HISTOIRE.md** : l'arrivée du joueur (E0M1 à E0M5) et les raisons de chaque geste. Le déroulé
 ci-dessous reste juste pour les étapes et les gestes ; l'IA s'appelle désormais Rixe.
 

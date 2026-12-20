@@ -61,12 +61,33 @@
   import Wiki from './jeu/Wiki.svelte';
   import Livraisons from './jeu/Livraisons.svelte';
   import Admin from './jeu/Admin.svelte';
+  import Arrivee from './jeu/Arrivee.svelte';
+  import FinChapitre from './jeu/FinChapitre.svelte';
 
   let { moi, lieu: demande }: { moi: Moi; lieu: Lieu } = $props();
 
   const t = textes.jeu;
 
   let sortie = $state(false);
+
+  // D1351 : l’arrivée cinématique, une seule fois par compte, avant le premier geste de la prise en main.
+  let arriveeVue = $state(lireArrivee());
+  function lireArrivee(): boolean {
+    try {
+      return localStorage.getItem(`fondation.arrivee.${moi.pseudo}`) !== null;
+    } catch {
+      return true;
+    }
+  }
+  const arrivee = $derived(!arriveeVue && jeu.vue?.etat.tutoriel === TUTO.TRANSFERER_IA);
+  function finirArrivee() {
+    arriveeVue = true;
+    try {
+      localStorage.setItem(`fondation.arrivee.${moi.pseudo}`, '1');
+    } catch {
+      // Navigateur sans stockage : elle ne reviendra pas pendant cette visite.
+    }
+  }
 
   onMount(() => {
     lirePaniers(moi.pseudo);
@@ -168,6 +189,8 @@
     if ((etape === TUTO.OUVRIR_ENTREPOT || etape === TUTO.VOIR_ROBOTS) && batiment === 'entrepot') visite = 'entrepot';
     if (etape === TUTO.OUVRIR_METROPOLE && lieu.vue === 'metropole') visite = 'metropole';
     if (etape === TUTO.OUVRIR_RADIO && ui.radio) visite = 'radio';
+    // D1345 : l'IA montre le Canal Radio sans le faire ouvrir ; « Compris » vaut le canal refermé.
+    if (etape === TUTO.OUVRIR_RADIO && !ui.radio && visio.file.length === 0) visite = 'radio_fermee';
     if (etape === TUTO.FERMER_RADIO && !ui.radio) visite = 'radio_fermee';
     if (etape === TUTO.OUVRIR_PLANETE && lieu.vue === 'planete') visite = 'planete';
     if (etape === TUTO.DECOUVRIR_CARTE && ui.repereMission) visite = 'repere_mission';
@@ -451,6 +474,8 @@
     {/if}
 
     <Replay />
+    {#if arrivee}<Arrivee planete={jeu.planete} fin={finirArrivee} />{/if}
+    <FinChapitre />
 
     <!-- D966 : les livraisons en cours, discrètement, en bas à droite (sur téléphone : dans le visiophone). -->
     {#if !ui.etroit}<Livraisons vue={jeu.vue} />{/if}
@@ -484,6 +509,10 @@
   }
   .cadre.eteint > :global(*) {
     filter: grayscale(1) brightness(0.8);
+  }
+  /* D1351 : l’arrivée cinématique garde ses couleurs. */
+  .cadre.eteint > :global(.arrivee) {
+    filter: none;
   }
   .fond {
     position: absolute;

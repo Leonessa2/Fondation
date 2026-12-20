@@ -78,6 +78,8 @@
     </div>
   {/if}
 
+  <!-- D1350 : pendant la prise en main, ni les offres des autres colons ni le remboursement à la main : le prêt de départ seul. -->
+  {#if !debutTuto}
   <h3>{t.traders}</h3>
   {#if prets === null || prets.offres.filter((o) => !o.mienne).length === 0}
     <p class="note">{t.aucune_offre}</p>
@@ -99,6 +101,9 @@
     </table>
   {/if}
 
+  {/if}
+
+  {#if !debutTuto}
   <h3>{t.en_cours}</h3>
   {#if vue.etat.prets.length === 0}
     <p class="note">{t.aucun_pret}</p>
@@ -135,6 +140,7 @@
         {/each}
       </tbody>
     </table>
+  {/if}
   {/if}
   <p class="note">{remplir(t.note, { part: nombre(r.part_ventes_pct), penalite: nombre(r.penalite_pct) })}</p>
 </Panneau>

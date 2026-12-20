@@ -1,0 +1,247 @@
+# Audit de la prise en main (tutoriel) — 20/12/2026
+
+Demandé le 20/12 : « une prise en main plus digeste et libre, sans temps mort, comme un vrai jeu triple A ; il faut convaincre
+et accrocher le joueur, or là ce n'est pas le cas ».
+
+**Méthode** : un compte neuf créé sur le jeu d'essai local (AuditTuto, Teide), joué de l'accueil jusqu'à l'arrivée du pilote
+de CashCaillou (chapitres 1 à 3) ; le reste est lu dans le scénario en vigueur (`client/src/textes/fr.json`,
+`jeu.tutoriel.scenes`, étapes `TUTO_*` de `moteur/src/etat.rs`, `docs/SCENARIO-DEBUT.md`).
+Rien n'a été changé dans le jeu.
+
+---
+
+## 1. Le verdict en une phrase
+
+Aujourd'hui la prise en main est **une visite guidée de l'interface**, pas un début de partie : le joueur suit 84 consignes
+« clique ici, ouvre ça » et 73 répliques d'explication, sans jamais rien décider, et la première vraie aventure (sortir avec
+un véhicule, croiser l'Essaim) n'arrive qu'au **chapitre 6 sur 9**. Le fond est bon (l'IA, le visiophone, la mission des
+caisses, la carte vivante) ; c'est l'ordre et la dose qui font décrocher.
+
+## 2. Ce que le joueur traverse, en chiffres
+
+| Mesure | Valeur |
+|---|---|
+| Étapes validées par un geste | 47 (`TUTO_TRANSFERER_IA` à `TUTO_LIBRE`) |
+| Chapitres | 9 (« Le réveil » … « À l'abri ») |
+| Répliques | 157, environ 3 200 mots (une nouvelle courte) |
+| Consignes « clique / ouvre / va / entre » | 84 |
+| Répliques à faire défiler avec « Suite » | 73 environ (déjà 8 clics de « Suite » dans le seul chapitre 1) |
+| Notions et noms propres introduits | plus de 35 (TX, MW, CPU, Dégâts, État, Quai, Régie, Floresance, Preum's, K/K4/K42, Superviseurs, forts, Navigation, soute, masse, marée…) |
+| Premier choix laissé au joueur | aucun : un seul chemin, tout le reste est grisé |
+| Première image du monde (hors photos de bâtiments) | la carte Planète, chapitre 6 |
+| Première menace concrète | la horde, chapitre 8 |
+| Durée estimée | 30 à 45 minutes pour un lecteur rapide (157 répliques à lire + 84 gestes + trajets du Fox) |
+
+Les jeux qui accrochent visent plutôt : **un premier geste satisfaisant en moins de 30 secondes, un premier choix en moins de
+2 minutes, la boucle principale jouée une fois en moins de 10 minutes, puis la main au joueur.**
+
+## 3. Les problèmes, du plus grave au plus léger
+
+### P1 — Aucune promesse dans les cinq premières minutes
+- L'accueil n'a que du texte (« Bâtis ta base, exploite la planète, tiens la frontière ») : aucune image du jeu, aucune vidéo.
+- Le jeu s'ouvre sur un **écran gris** et une page de menu (Commandement) avec une console en photo. On ne voit ni la base,
+  ni la planète, ni l'Essaim. Le passage du gris à la couleur est une bonne idée, mais c'est une teinte, pas un spectacle.
+- Le joueur ne sait pas **ce qu'il va devenir** : il n'y a ni but affiché (« fais de cette ruine un avant-poste qui tient la
+  frontière »), ni aperçu de ce qui l'attend.
+- Pourtant le projet a déjà de quoi faire une entrée de grand jeu : la vue Galaxie et la vue Espace cinématiques (WebGL2),
+  la carte Planète avec ses ruches et ses forts, les scènes animées des bâtiments. Rien de tout ça n'est montré au début.
+
+### P2 — On apprend l'interface, pas le jeu
+- Les gestes demandés sont des gestes d'interface : ouvrir puis **refermer** le Canal Radio (étapes 8 et 9), mettre une
+  Métropole en favorite (E14M3), cocher une ligne, cliquer sur « Suite ».
+- Le joueur exécute ; il ne comprend pas **pourquoi** il fait les choses ni ce qui se passerait s'il faisait autrement.
+- Tout ce qui n'est pas sur le chemin est grisé (D1189) : la curiosité est punie au lieu d'être récompensée.
+
+### P3 — Trop de notions, trop tôt, d'un seul coup
+- Dès la Centrale : « Programme d'aide aux nouveaux colons… Au palier de points voté par le Parlement… s'abonner à la Régie…
+  0 / 1 500 points ». Le joueur n'a encore rien fait.
+- Chapitre 5 : prêt (taux, 25 % de chaque vente, intérêts), puis trois abonnements de la Régie à renouveler chaque semaine,
+  avant même la première mission.
+- Chapitre 6 : **17 répliques d'affilée** sur la carte (bord qui boucle, trois zooms, coordonnées, légende, trois
+  Métropoles, Capitale, Superviseurs, ruches, forts et leurs couleurs, anneaux, chute d'un fort…).
+- Chapitre 7 : cinq répliques sur les chiffres du Fox (niveau, puissance, blindage, usage, masse, état).
+- Chaque notion est expliquée **avant** d'être utile, donc oubliée quand elle le devient.
+
+### P4 — Des allers-retours qui ressemblent à des corvées
+- Les trois robots sont posés à l'Excavation, retirés vers l'Entrepôt, affectés à la maintenance, puis **retirés encore et
+  remis** à l'Excavation (étapes 13, 15, 16, 38, 39) : cinq manipulations pour les mêmes trois objets.
+- Navette BASE ↔ MÉTRO à chaque étape ; deux ventes de minerai presque identiques (CashCaillou puis Sellr).
+- Vider le stockage de l'Excavation existe **seulement** dans la prise en main (SCENARIO-DEBUT le dit) : on apprend un geste
+  qui ne sert plus ensuite.
+
+### P5 — Des récompenses qui découragent
+- La première vente annonce **102 TX** (fiche de vente et message « Lot vendu… 102 TX ») puis le pilote n'en verse que
+  **83** : c'est voulu pour l'histoire, mais le joueur apprend surtout que les chiffres de l'interface mentent.
+- Tout l'argent part aussitôt chez Repair ; la base reste en ruine (25 % de dégâts). Le sentiment dominant des
+  20 premières minutes est la pauvreté, sans le plaisir de voir quelque chose grandir.
+- La seule grosse récompense (prime de la mission, charbon) arrive au chapitre 8.
+
+### P6 — Pas d'enjeu avant la fin
+- L'Essaim est cité dès E1M3, mais ne fait rien avant la horde du chapitre 8. Aucune urgence, aucun compte à rebours, aucune
+  raison de jouer **maintenant** plutôt que demain.
+- L'histoire qui donnait des raisons (prison, ronde du commandant, secret des caisses) a été retirée (D545) ; il ne reste que
+  « il faut tout retaper ».
+
+### P7 — Aucune liberté, même pour ceux qui savent
+- « Passer la prise en main » n'est proposé qu'à la toute première réplique, puis disparaît (D533) : on ne peut ni sauter un
+  chapitre déjà compris, ni revenir à un chapitre plus tard.
+- Pas d'objectifs ouverts : jusqu'à la fin, une seule chose est possible à la fois.
+- À la sortie, l'IA dit « raffine, vends, accepte des missions » : aucun objectif suivant visible, aucune piste de progression.
+
+### P8 — Détails qui cassent l'immersion (vus à l'écran)
+- Les codes de réplique (**E1M1**, E5M2…) sont affichés au joueur : utiles à Preda pour les retouches, à cacher hors
+  comptes d'administration.
+- **État 1 %** et **Dégâts 99 %** côte à côte dans la barre du haut : le même chiffre deux fois, à l'envers.
+- Le calendrier affiche « Hiver, J85 » pour un joueur qui arrive : on dirait qu'on prend une partie en cours.
+- Page de Val-Nadir : Niveau 60, Puissance 1 000, PV 600 000, **État 0 %** en rouge (la ville paraît morte), Défense, Attaque :
+  du bruit pour un débutant.
+- Logo **CashCaillou coupé** (« CASHCAILL ») par l'encart « À vendre ».
+- Canal Radio ouvert : la page de l'enseigne est écrasée, le texte passe à un mot par ligne.
+- Le bouton de la Centrale apparaît en petite icône dans la barre d'onglets ; rien n'attire l'œil vers lui, hors la consigne.
+
+### Ce qui marche et qu'il faut garder
+- **L'IA compagnon** dans le visiophone : un ton, de l'humour (« Et après, c'est nous les voyous… »), une présence continue.
+- **Les bâtiments qui apparaissent un à un** au moment où l'IA les annonce : la base se dévoile, c'est très bon.
+- **Le gris qui devient couleur** à l'allumage.
+- **La mission « Caisses perdues »** avec la horde à contourner : c'est le meilleur moment de la prise en main.
+- **La carte vivante** (marées, ruches, forts colorés) : un vrai décor.
+- **Les chapitres titrés avec une barre de progression** : on sait où on en est.
+
+---
+
+## 4. Ce que je propose
+
+### Les règles d'une bonne prise en main (à appliquer partout)
+1. **Montrer avant d'expliquer** : une image, une animation, un son d'abord ; le texte seulement s'il manque quelque chose.
+2. **Deux répliques au plus avant un geste.** Plus de série de « Suite » : ce qui reste à dire passe dans une info-bulle
+   (survol ou [?]) que le joueur ouvre s'il veut.
+3. **Une notion au moment où elle sert**, jamais avant (la Régie quand la première facture arrive, la marée quand une
+   route est coupée, le blindage au premier combat).
+4. **Un objectif, pas un bouton** : « Rallume la base » plutôt que « clique sur Brancher ». La consigne précise ne s'affiche
+   que si le joueur hésite (au bout de 10 à 15 secondes sans geste).
+5. **Une victoire par chapitre** : un chiffre qui monte, un bâtiment qui s'anime, une récompense, un son.
+6. **Rien de grisé hors du chemin** : le joueur peut regarder ailleurs ; l'IA réagit (« Curieux ? On verra ça plus tard,
+   la Centrale d'abord ») au lieu de bloquer.
+7. **Toujours une sortie** : « Je connais déjà » à chaque chapitre, et un chapitre déjà vu se rejoue depuis le Wiki.
+
+### Une nouvelle trame en trois actes, 15 minutes au lieu de 30 à 45
+
+| Acte | Durée | Ce qui se passe | Ce qu'on retire ou déplace |
+|---|---|---|---|
+| **0 · L'arrivée** | 30 s | Plan cinématique : la vue Espace descend sur Teide, la carte montre une ruche et un fort qui clignote orange, puis la base en ruine. Une phrase : « Cette base tenait la frontière. Rallume-la. » | — (réutilise la vue Espace et la carte existantes) |
+| **1 · Rallumer** | 3 min | Un seul geste (Hexatag) déclenche la cascade : Centrale, Commandement, Quai, Entrepôt s'allument l'un après l'autre sous les yeux du joueur, l'IA commente en une phrase chacun. | Brancher, Rebrancher, Réactiver, ouvrir l'Entrepôt : 4 étapes deviennent 1. |
+| **2 · Premier argent** | 4 min | Une vente (CashCaillou, avec l'arnaque du pilote mais **un prix annoncé honnête** : « environ 80 TX, ils négocient toujours »), les robots posés **une seule fois** à l'Excavation, Repair commandé. La base reprend des couleurs : premier bâtiment retapé, avec animation. | Canal Radio ouvrir/fermer, vider le stockage, retirer puis remettre les robots, deuxième vente, favori de Port-Sélène : en astuces au premier usage. |
+| **3 · Première sortie** | 7 min | Annonce « Caisses perdues » → le Fox au Spatioport (déjà monté ou montage en deux gestes) → carte avec **trois repères seulement** (base, mission, Port-Sélène) → horde à contourner → prime et charbon → la horde rôde près de la base → tourelles au Périmètre. Fin sur une victoire. | Légende complète de la carte, chiffres du Fox, prêt et Régie : plus tard, au moment où ils servent. |
+| **Puis · Objectifs ouverts** | libre | Un carnet de 4 ou 5 objectifs **dans l'ordre que le joueur veut**, chacun récompensé : raffiner (Téidite), retaper un bâtiment, s'abonner à la Régie avant la fin de l'aide, prendre le prêt de Floresance, signer un contrat chez Sellr. L'IA donne un conseil au premier passage dans chaque lieu. | — |
+
+### Ce qui peut se faire tout de suite, sans changer la trame (lot rapide) — fait en D1345, sauf « Passer ce chapitre »
+1. Cacher les codes E…M… sauf pour les comptes de `COMPTES_ADMIN` / `COMPTES_TEMPS`.
+2. Garder « Passer la prise en main » accessible (menu du compte ou visiophone), et ajouter « Passer ce chapitre ».
+3. N'afficher qu'**un** chiffre d'état de la base (Dégâts **ou** État).
+4. Pendant la prise en main, cacher sur la page d'une Métropole les chiffres de combat (Niveau, Puissance, PV, Défense,
+   Attaque, État).
+5. Prix de la première vente : la fiche annonce déjà ce que le pilote retiendra (« estimation, le pilote peut renégocier »).
+6. Fusionner les répliques qui ne demandent rien : viser deux au plus entre deux gestes (environ 40 répliques en moins).
+7. Retirer l'aller-retour du Canal Radio (étapes 8 et 9) : l'IA le montre d'un cadre jaune, sans l'ouvrir.
+8. Couper la légende de la carte à trois repères ; le reste s'allume quand le joueur survole un repère pour la première fois.
+9. Corriger le logo coupé de CashCaillou et la page écrasée quand le Canal Radio est ouvert.
+10. Calendrier : afficher « Jour 1 de ta colonie » à côté de la saison pour un nouveau joueur.
+
+### Mesurer au lieu de deviner
+Chaque étape se valide déjà par une action côté serveur : il suffit d'en noter l'heure (une table `tuto_etapes` :
+joueur, étape, instant). On saura alors **où les joueurs abandonnent** et **combien de temps prend chaque chapitre**.
+Objectifs proposés : 80 % des comptes vont au bout, prise en main finie en moins de 15 minutes, premier choix avant 2 minutes.
+Le simulateur suit déjà la prise en main (règle D921) : il faudra le mettre à jour avec la nouvelle trame.
+
+---
+
+## 5. Ce qui touche des décisions de Preda (à trancher avant de recoder)
+
+| N° | Question | Décision concernée |
+|---|---|---|
+| Q-PEM1 | Le prêt de Floresance doit-il rester **obligatoire** dans la prise en main, ou devenir un objectif ouvert juste après ? | D985 (« le joueur devra en contracter un au tuto ») |
+| Q-PEM2 | Les abonnements de la Régie : les apprendre dans la prise en main, ou quand l'aide de la Capitale approche de sa fin (l'IA prévient) ? | D877, D1189, D1192 |
+| Q-PEM3 | Accepte-t-on une cinématique d'arrivée (vue Espace → Teide → base) de 30 secondes, passable ? | D726–D729, D816 (vues cinématiques) |
+| Q-PEM4 | Peut-on fusionner les remises en route (Centrale, Commandement, Quai, Entrepôt) en une cascade d'un seul geste ? | D529–D531, D533 |
+| Q-PEM5 | Le Fox doit-il être **déjà monté** au Spatioport (une étape au lieu de cinq), ou garde-t-on le montage comme leçon des véhicules ? | D544, D545, D1195 |
+| Q-PEM6 | Ne plus griser le reste de l'interface pendant la prise en main (l'IA réagit au lieu de bloquer) ? | D538, D1189 |
+| Q-PEM7 | Faut-il une histoire qui donne un enjeu au début (comme l'ancienne ronde du commandant), même courte ? | D543 abandonnée en D545 |
+
+## 6. Ordre de travail proposé
+1. **Lot rapide** (section 4, points 1 à 10) : une à deux journées, sans toucher à la trame. **Fait (D1345).**
+2. **Mesure** : la table des étapes et un petit tableau dans le panneau `/admin`. **Fait (D1346).**
+3. **Maquette jouable de la nouvelle trame** (atelier d'idées), à valider par Preda avant tout code.
+4. **Nouvelle trame** dans le jeu, simulateur et Wiki à jour, puis comparaison des mesures avant / après.
+
+---
+
+## 7. Second audit, après D1345 et D1346 (20/12, l'après-midi) — autocritique
+
+**Méthode** : serveur d'essai reconstruit avec les corrections, compte neuf (AuditTuto2), partie jouée par l'interface
+de l'inscription jusqu'à la carte (chapitre 6 sur 9, étape 23). Les chapitres 7 à 9 (Fox, horde, défense) et le
+téléphone n'ont **pas** été rejoués.
+
+### Ce que le lot rapide a vraiment changé
+| Mesure | Avant | Après D1345 | Après D1350 |
+|---|---|---|---|
+| Répliques jouées | 157 | 117 | 115 |
+| Mots | 3 183 | 2 385 (−25 %) | 2 310 (−27 %) |
+| Clics « Suite » | environ 73 | environ 37 | environ 37 |
+| Mots par bulle (moyenne) | 20 | 20 | 20 |
+| Bulles de plus de 38 mots | 7 | 4 | 0 |
+| Étapes à franchir | 47 | 46 (le Canal Radio n'en fait plus qu'une) | 45 (l'Entrepôt aussi) |
+
+La mesure (D1346) fonctionne : chaque étape est notée à la seconde, et l'étape 9 (refermer le Canal Radio) est bien
+sautée par le « Compris ».
+
+### Autocritique : ce que mon travail n'a pas réglé
+1. **La trame n'a pas bougé.** C'est toujours la même visite guidée de 45 étapes : premier véhicule au chapitre 6,
+   première menace au chapitre 8, aucun choix. Le lot rapide a retiré du texte, pas l'ennui. Les problèmes P1
+   (aucune promesse au départ), P5 (récompenses) et P6 (enjeu) sont **intacts**.
+2. **Les bulles ne sont pas plus courtes** (20 mots en moyenne, avant comme après) : j'en ai fusionné, pas allégé.
+   Restent des micro-consignes à la file (« Clique sur BASE » → « Ouvre l'Excavation » → « Clique sur Relancer »).
+3. **J'ai abîmé la carte** en retirant la légende : tout s'affichait d'un coup sans explication (corrigé en D1350).
+4. **« Passer les explications » est un pansement** : il aide ceux qui s'ennuient au lieu de supprimer l'ennui.
+5. **La mesure n'existe qu'en essai** : en production, le panneau n'existe pas (lecture par `psql`), et une étape
+   validée par le temps (arrivée d'une flotte) n'est notée qu'à l'action suivante.
+6. **Vérification incomplète** : la première fois, je n'avais rejoué que jusqu'à la scène du pilote ; le second audit
+   s'arrête à la carte. Rien n'a été vu sur téléphone.
+
+### Défauts trouvés en rejouant (corrigés en D1350, revérifiés en jeu après reconstruction : robots, onglets de la Capitale, Floresance, carte)
+- Depuis Floresance, « Entre à la Régie » : rien ne clignotait, et la Régie s'appelle « Réseaux » dans les onglets.
+  Même chose pour Preum's.
+- Floresance montrait les offres de prêt des autres colons et le remboursement à la main, en pleine prise en main.
+- « Va voir dans l'Entrepôt » puis « Retourne à l'Excavation » : un aller-retour pour rien.
+- Le bouton « Vendre le lot » ne clignotait pas quand l'IA demandait de le cliquer.
+- Consignes qui envoyaient là où le joueur était déjà (« va à la Métropole », « ouvre l'Excavation », « clique sur MÉTRO »).
+
+### Défauts trouvés, pas corrigés (décision de Preda ou chantier plus gros)
+- **Les robots manipulés cinq fois** (poser, retirer, affecter, retirer, reposer) : c'est le cœur de D533 ; il faut l'accord
+  de Preda pour simplifier (Q-PEM8 ci-dessous).
+- **Le prêt est dépensé aussitôt** : 1 500 TX empruntés, 1 480 TX partent dans les trois abonnements de la Régie l'instant
+  d'après ; il reste 101 TX. Le joueur emprunte pour rien de visible (Q-PEM1 et Q-PEM2).
+- **Aucune célébration** quand le premier bâtiment est retapé : l'IA enchaîne aussitôt sur la Centrale.
+- **Repair** : la seule cible qui clignote est une icône de 16 px à côté de « Val-Nadir » (D1350 l'annonce dans la
+  réplique, mais l'icône reste petite).
+- **Les chapitres 7 à 9 et le téléphone** restent à rejouer.
+
+### Ce qu'il faudrait maintenant (par ordre d'effet)
+1. **Les réponses de Preda à Q-PEM1 à Q-PEM8** : sans elles, on ne peut que polir la visite guidée.
+2. **Une maquette jouable de la trame en trois actes** (section 4), avec la cinématique d'arrivée : c'est le seul
+   chantier qui touche P1, P5 et P6.
+3. **Rejouer les chapitres 7 à 9 et le téléphone**, en lisant la mesure de D1346.
+
+| N° | Question ajoutée |
+|---|---|
+| Q-PEM8 | Peut-on ne poser les robots qu'une fois (à la maintenance directement, ou à l'Excavation seulement), au lieu de les poser, retirer, affecter, retirer et reposer ? |
+
+---
+
+## 8. Donner envie (D1351, 20/12, le soir)
+
+Premier pas sur les trois problèmes que la section 7 donnait pour intacts.
+| Problème | Ce qui a été fait | Ce qui reste |
+|---|---|---|
+| P1, aucune promesse au départ | Arrivée cinématique de 27 s (planète, Essaim, base en ruine, « Rallume-la. »), passable ; l'accueil montre le jeu en images | Faite des images existantes (pas de vidéo ni de musique) ; Q-PEM3 reste à trancher |
+| P5, aucune récompense | Bandeau de fin de chapitre (ce qui est accompli, ce qui vient) ; carte finale « À moi de jouer » | Pas encore de récompense en jeu (TX, objet) : il faut l'accord de Preda sur l'économie |
+| P6, aucun enjeu | Le plan « Essaim » de l'arrivée pose la menace dès la première minute | La menace reste lointaine jusqu'au chapitre 8 |

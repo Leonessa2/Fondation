@@ -161,5 +161,10 @@ export function coucheVisible(couche: Couche): boolean {
   if (couche === 'colon' || couche === 'ligue' || couche === 'interet') return false;
   if (etape > TUTO.DECOUVRIR_CARTE) return true;
   if (etape < TUTO.DECOUVRIR_CARTE || visio.etape !== etape) return false;
-  return !visio.file.slice(1).some((r) => r.montre === `carte:${couche}`);
+  // D1350 : les couches que l'IA ne présente plus une à une (D1345) ne sont plus là d'emblée : les forts apparaissent
+  // avec l'Essaim ; la Capitale et les Superviseurs attendent la fin de la présentation (la mission reste lisible).
+  if (couche === 'capitale' || couche === 'superviseur') return false;
+  const liee: Partial<Record<Couche, Couche>> = { front: 'essaim' };
+  const cle = liee[couche] ?? couche;
+  return !visio.file.slice(1).some((r) => r.montre === `carte:${cle}`);
 }

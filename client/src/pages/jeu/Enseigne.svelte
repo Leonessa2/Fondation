@@ -298,7 +298,8 @@
     <div class="gauche">
       <div class="plaque" class:rond={signeRond(id)}>
         <span class="signe"><Icone trace={SIGNES_ENSEIGNES[id] ?? ''} taille={32} /></span>
-        <h1 class="mot">
+        <!-- D1345 : --lettres (la plus longue ligne) règle la taille pour que le mot tienne dans la plaque. -->
+        <h1 class="mot" style:--lettres={Math.max(...marque.mot.split('\n').map((l) => l.length))}>
           {#each marque.mot.split('\n') as ligne, i (i)}{#if i > 0}<br />{/if}{ligne}{/each}
         </h1>
       </div>
@@ -621,6 +622,10 @@
   }
 
   /* --- 21 · L'affiche ------------------------------------------------------------------------- */
+  /* D1345 : page étroite (Canal Radio ouvert, petit écran) : l'encadré passe sous la plaque au lieu de l'écraser. */
+  .enseigne {
+    container: enseigne / inline-size;
+  }
   .affiche {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -630,12 +635,20 @@
     padding: 22px 18px 22px;
     box-sizing: border-box;
   }
+  @container enseigne (max-width: 640px) {
+    .affiche {
+      grid-template-columns: minmax(0, 1fr);
+      min-height: 0;
+    }
+  }
   .gauche {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: 14px;
     min-width: 0;
+    /* D1345 : le mot de la marque se mesure à la place qu'il a (il débordait de sa plaque : « CASHCAILL »). */
+    container-type: inline-size;
   }
   .plaque {
     display: inline-flex;
@@ -697,6 +710,8 @@
     line-height: 0.92;
     white-space: nowrap;
     color: inherit;
+    /* Signe (52 px), écart et marges de la plaque retirés ; environ 0,6 em par lettre. */
+    font-size: min(var(--b-h), calc((100cqi - 110px) / var(--lettres, 8) * 1.6));
   }
   [data-ens='coyotech'] .mot {
     background: #c9a6ff;
@@ -1041,7 +1056,7 @@
       min-height: 0;
     }
     .mot {
-      font-size: calc(var(--b-h) * 0.5);
+      font-size: min(calc(var(--b-h) * 0.5), calc((100cqi - 110px) / var(--lettres, 8) * 1.6));
     }
     .place-visio {
       display: none;

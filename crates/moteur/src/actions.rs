@@ -1738,7 +1738,8 @@ fn appliquer(
                 (TUTO_OUVRIR_ENTREPOT, LieuVisite::Entrepot) => Some(TUTO_OUVRIR_METROPOLE),
                 (TUTO_OUVRIR_METROPOLE, LieuVisite::Metropole) => Some(TUTO_VENDRE_MINERAI),
                 (TUTO_OUVRIR_RADIO, LieuVisite::Radio) => Some(TUTO_FERMER_RADIO),
-                (TUTO_FERMER_RADIO, LieuVisite::RadioFermee) => {
+                // D1345 : l’IA montre le Canal Radio sans le faire ouvrir ; « Compris » vaut le canal refermé.
+                (TUTO_OUVRIR_RADIO | TUTO_FERMER_RADIO, LieuVisite::RadioFermee) => {
                     // Le cargo de l'acheteur se pose à ce moment-là.
                     etat.livrer_scriptes(d);
                     Some(TUTO_COMMANDER_REPAIR)
@@ -1764,7 +1765,9 @@ fn appliquer(
             let suite = match (etat.tutoriel, batiment) {
                 (TUTO_REBRANCHER_COMMANDEMENT, IdBatiment::Commandement) => TUTO_ACTIVER_QUAI,
                 (TUTO_ACTIVER_QUAI, IdBatiment::Quai) => TUTO_OUVRIR_ENTREPOT,
-                (TUTO_RELANCER_FOREUSE, IdBatiment::Foreuse) => TUTO_VOIR_ROBOTS,
+                // D1350 : plus d'aller-retour par l'Entrepôt pour « voir » les robots : ils sont dans la barre rapide de
+                // l'Excavation. `TUTO_VOIR_ROBOTS` ne sert plus qu'aux bases déjà arrêtées à cette étape.
+                (TUTO_RELANCER_FOREUSE, IdBatiment::Foreuse) => TUTO_POSER_ROBOTS,
                 (TUTO_ACTIVER_SPATIOPORT, IdBatiment::Spatioport) => {
                     donner_buggy(d, etat);
                     TUTO_FORMER_FLOTTE
@@ -7560,7 +7563,8 @@ mod tests {
         let poser = Action::PoserRobot { generation: 1 };
         assert_eq!(jouer(&mut etat, &poser, 5003), Err(Refus::DemandeInvalide));
         jouer(&mut etat, &relancer(IdBatiment::Foreuse), 5003).unwrap();
-        jouer(&mut etat, &visiter(LieuVisite::Entrepot), 5004).unwrap();
+        // D1350 : les robots se posent tout de suite, sans passer par l'Entrepôt.
+        assert_eq!(etat.tutoriel, TUTO_POSER_ROBOTS);
         jouer(&mut etat, &poser, 5005).unwrap();
         jouer(&mut etat, &poser, 5006).unwrap();
         assert_eq!(etat.tutoriel, TUTO_POSER_ROBOTS);
@@ -7815,6 +7819,30 @@ mod tests {
             bilan::calculer(&etat).machines[&IdBatiment::Raffinerie].debit_h,
             0.0
         );
+    }
+
+    /// D1345 : le Canal Radio se montre sans s’ouvrir ; « Compris » fait poser le cargo comme le canal refermé.
+    #[test]
+    fn le_canal_radio_se_montre_sans_aller_retour() {
+        let mut etat = EtatBase::arrivee(0);
+        etat.tutoriel = TUTO_TRANSFERER_IA;
+        let mut t = 1;
+        while etat.tutoriel < TUTO_OUVRIR_RADIO {
+            let action = geste_attendu(donnees(), &etat);
+            jouer(&mut etat, &action, t).unwrap();
+            t += 1;
+        }
+        assert_eq!(etat.tutoriel, TUTO_OUVRIR_RADIO);
+        jouer(
+            &mut etat,
+            &Action::Visiter {
+                lieu: LieuVisite::RadioFermee,
+            },
+            t,
+        )
+        .unwrap();
+        assert_eq!(etat.tutoriel, TUTO_COMMANDER_REPAIR);
+        assert_eq!(etat.tx, 83);
     }
 
     /// D859 : plus la base est grosse, plus Repair coûte et dure.

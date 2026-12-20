@@ -44,6 +44,55 @@ pub struct PanneauAdmin {
     pub couveuses: Vec<crate::hordes::Couveuse>,
     /// D897 : les camps de marché noir installés ou à venir (30 jours), découverts ou non, pour leur page.
     pub camps: Vec<moteur::marche_noir::CampNoir>,
+    /// D1346 : la prise en main de tous les comptes du serveur, étape par étape.
+    pub tuto: Vec<EtapeTuto>,
+}
+
+/// D1346 : une étape de la prise en main, mesurée sur tous les comptes du serveur.
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct EtapeTuto {
+    pub etape: i16,
+    /// Les comptes qui l'ont atteinte.
+    #[ts(type = "number")]
+    pub comptes: i64,
+    /// Dont ceux qui l'ont atteinte par « Passer la prise en main ».
+    #[ts(type = "number")]
+    pub sautes: i64,
+    /// Les comptes dont c'est la dernière étape atteinte (ceux qui sont arrêtés là, ou y sont encore).
+    #[ts(type = "number")]
+    pub arretes: i64,
+    /// Le temps réel médian depuis l'étape précédente du même compte, en secondes.
+    #[ts(optional)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mediane_s: Option<f64>,
+}
+
+/// D1346 : l'entonnoir de la prise en main (voir la table `etapes_tuto`).
+async fn entonnoir(connexion: &mut sqlx::PgConnection) -> Resultat<Vec<EtapeTuto>> {
+    let lignes: Vec<(i16, i64, i64, i64, Option<f64>)> = sqlx::query_as(
+        "with t as ( \
+             select etape, saute, \
+                    extract(epoch from atteinte_le - lag(atteinte_le) \
+                        over (partition by compte_id order by atteinte_le, etape))::float8 as duree, \
+                    etape = max(etape) over (partition by compte_id) as derniere \
+             from etapes_tuto) \
+         select etape, count(*), count(*) filter (where saute), count(*) filter (where derniere), \
+                percentile_cont(0.5) within group (order by duree) \
+         from t group by etape order by etape",
+    )
+    .fetch_all(&mut *connexion)
+    .await?;
+    Ok(lignes
+        .into_iter()
+        .map(|(etape, comptes, sautes, arretes, mediane_s)| EtapeTuto {
+            etape,
+            comptes,
+            sautes,
+            arretes,
+            mediane_s,
+        })
+        .collect())
 }
 
 /// Une commande du panneau.
@@ -161,6 +210,7 @@ pub async fn panneau(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
         couveuses: crate::hordes::couveuses(&mut transaction, &planete, &base.bastions, maintenant)
             .await?,
         camps: moteur::marche_noir::entre(ici, maintenant, maintenant + 30 * 86_400),
+        tuto: entonnoir(&mut transaction).await?,
         planete,
         maintenant,
         reel: reel_ms.div_euclid(1000),

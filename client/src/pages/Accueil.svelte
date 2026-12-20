@@ -1,8 +1,14 @@
 <script lang="ts">
   import Lien from '../lib/Lien.svelte';
   import textes from '../textes/fr.json';
+  // D1351 : l’accueil montre le jeu (audit de la prise en main : rien ne donnait envie avant l’inscription).
+  // Trois images déjà dans le jeu, chargées sans retarder la page (loading=lazy, D573).
+  import base from '../images/base.webp';
+  import teide from '../images/planetes/teide.webp';
+  import cargo from '../images/nef_cargo.webp';
 
   const t = textes.accueil;
+  const images = [base, teide, cargo];
 </script>
 
 <div class="accueil">
@@ -14,7 +20,23 @@
       <Lien vers="/inscription" classe="bouton">{t.inscription}</Lien>
       <Lien vers="/connexion" classe="bouton fantome">{t.connexion}</Lien>
     </div>
+    <p class="guide secondaire">{t.guide}</p>
   </div>
+
+  <section class="vitrine" aria-labelledby="vitrine-titre">
+    <h2 id="vitrine-titre" class="etiquette">{t.vitrine_titre}</h2>
+    <ul>
+      {#each t.vitrine as v, i (v.titre)}
+        <li style:--retard={`${0.15 + i * 0.12}s`}>
+          <img src={images[i]} alt="" loading="lazy" decoding="async" />
+          <div class="carton">
+            <h3>{v.titre}</h3>
+            <p>{v.texte}</p>
+          </div>
+        </li>
+      {/each}
+    </ul>
+  </section>
 
   <ul class="points">
     {#each t.points as point (point.titre)}
@@ -91,6 +113,69 @@
   }
   .points p {
     font-size: 0.95rem;
+  }
+  .guide {
+    max-width: 34rem;
+    font-size: 0.95rem;
+  }
+  .vitrine {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+  .vitrine ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 0.8rem;
+  }
+  .vitrine li {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border: 1px solid var(--lisere);
+    background: #02060e;
+    animation: apparition 0.6s ease-out var(--retard) both;
+  }
+  .vitrine img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.8s ease;
+  }
+  .vitrine li:hover img {
+    transform: scale(1.06);
+  }
+  .carton {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: 2.4rem 1rem 0.9rem;
+    background: linear-gradient(to top, rgba(2, 6, 14, 0.95) 20%, transparent);
+  }
+  .carton h3 {
+    margin: 0 0 0.25rem;
+    font-size: 1rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--texte);
+  }
+  .carton p {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.4;
+    color: var(--secondaire, #b5c6d8);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .vitrine li {
+      animation: none;
+    }
+    .vitrine img {
+      transition: none;
+    }
   }
   .etat {
     border-left: 2px solid var(--planete);

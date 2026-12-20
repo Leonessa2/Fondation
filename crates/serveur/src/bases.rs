@@ -606,6 +606,26 @@ async fn creer_si_absente(etat: &Etat, connecte: &Connecte, instant: i64) -> Res
     .bind(moteur::vue::points(&neuve))
     .execute(&etat.base)
     .await?;
+    // D1346 : l'arrivée compte comme l'étape 0 de la prise en main (sans effet si elle est déjà notée).
+    noter_etape_tuto(&etat.base, connecte.compte_id, neuve.tutoriel, false).await?;
+    Ok(())
+}
+
+/// D1346 : note l'heure réelle à laquelle le compte atteint cette étape de la prise en main (la première fois).
+pub(crate) async fn noter_etape_tuto<'e, E: sqlx::PgExecutor<'e>>(
+    executeur: E,
+    compte_id: Uuid,
+    etape: u8,
+    saute: bool,
+) -> Resultat<()> {
+    sqlx::query(
+        "insert into etapes_tuto (compte_id, etape, saute) values ($1, $2, $3) on conflict do nothing",
+    )
+    .bind(compte_id)
+    .bind(i16::from(etape))
+    .bind(saute)
+    .execute(executeur)
+    .await?;
     Ok(())
 }
 
@@ -803,8 +823,14 @@ pub async fn agir(
         base.chantiers_pct =
             crate::chantiers_etat::etats(&mut transaction, &planete, instant).await?;
     }
+    let etape_avant = base.tutoriel;
     actions::jouer(&mut base, &action, instant).map_err(|refus| ErreurApi::Regle(refus.code()))?;
     base.chantiers_pct.clear();
+    // D1346 : la mesure de la prise en main (l'heure réelle de chaque étape atteinte).
+    if base.tutoriel != etape_avant {
+        let saute = matches!(action, Action::PasserTutoriel);
+        noter_etape_tuto(&mut *transaction, connecte.compte_id, base.tutoriel, saute).await?;
+    }
     // D1170 : ses flottes mises au Chantier ou rappelées.
     crate::chantiers_etat::engager(
         &mut transaction,
@@ -1050,6 +1076,12 @@ pub async fn recommencer(
     .bind(connecte.compte_id)
     .execute(&etat.base)
     .await?;
+    // D1346 : sa mesure de la prise en main repart avec la nouvelle base.
+    sqlx::query("delete from etapes_tuto where compte_id = $1")
+        .bind(connecte.compte_id)
+        .execute(&etat.base)
+        .await?;
+    noter_etape_tuto(&etat.base, connecte.compte_id, neuve.tutoriel, false).await?;
     Ok(Json(ReponseBase {
         nom,
         planete,

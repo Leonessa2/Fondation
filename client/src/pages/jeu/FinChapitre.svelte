@@ -1,0 +1,170 @@
+<script lang="ts">
+  // D1351 : chaque chapitre de la prise en main se termine sur une victoire (audit : « une victoire par chapitre »).
+  // Un bandeau dit ce que le joueur vient d'accomplir et ce qui vient ensuite ; il s'efface seul. À la sortie de la
+  // prise en main, une carte reste à l'écran jusqu'au clic. Rien quand on passe la prise en main, ni au chargement.
+  import { untrack } from 'svelte';
+  import { jeu } from '../../lib/base.svelte';
+  import { remplir } from '../../lib/format';
+  import { progression, TUTO } from '../../lib/visio.svelte';
+  import textes from '../../textes/fr.json';
+
+  const t = textes.jeu.fin_chapitre;
+  const titres: string[] = textes.jeu.tutoriel.chapitres;
+
+  /** Le chapitre en cours (1 à 9), 10 une fois en jeu libre, 0 si la prise en main a été passée. */
+  function chapitre(etape: number): number {
+    if (etape >= TUTO.FINI) return 0;
+    if (etape >= TUTO.LIBRE) return titres.length + 1;
+    return progression(etape)?.numero ?? 1;
+  }
+
+  let vu: number | null = null;
+  let fete = $state<{ numero: number; final: boolean } | null>(null);
+  let minuterie: ReturnType<typeof setTimeout> | undefined;
+
+  $effect(() => {
+    const etape = jeu.vue?.etat.tutoriel;
+    if (etape === undefined) return;
+    untrack(() => {
+      const n = chapitre(etape);
+      if (vu !== null && vu > 0 && n > vu) {
+        const final = n > titres.length;
+        fete = { numero: n - 1, final };
+        clearTimeout(minuterie);
+        if (!final) minuterie = setTimeout(() => (fete = null), 6000);
+      }
+      vu = n;
+    });
+  });
+</script>
+
+{#if fete}
+  {@const f = fete}
+  <div class="fete" class:final={f.final} role="status" aria-live="polite">
+    <span class="eclat" aria-hidden="true"></span>
+    <p class="numero">{remplir(t.termine, { n: f.numero, total: titres.length })}</p>
+    <h2>{titres[f.numero - 1]}</h2>
+    <p class="acquis">{t.acquis[f.numero - 1]}</p>
+    {#if f.final}
+      <p class="texte">{t.final_texte}</p>
+      <button class="btn plein" onclick={() => (fete = null)}>{t.final_bouton}</button>
+    {:else}
+      <p class="suite">{remplir(t.suite, { titre: titres[f.numero] })}</p>
+    {/if}
+  </div>
+{/if}
+
+<style>
+  .fete {
+    position: fixed;
+    z-index: 120;
+    top: 92px;
+    left: 50%;
+    width: min(520px, calc(100vw - 32px));
+    transform: translateX(-50%);
+    padding: 16px 22px 16px;
+    box-sizing: border-box;
+    text-align: center;
+    background: linear-gradient(180deg, rgba(8, 30, 52, 0.96), rgba(4, 12, 24, 0.96));
+    border: 1px solid rgba(67, 209, 255, 0.55);
+    box-shadow:
+      0 0 0 1px rgba(67, 209, 255, 0.12),
+      0 18px 60px rgba(0, 0, 0, 0.6),
+      0 0 46px rgba(67, 209, 255, 0.25);
+    color: #e6f1ff;
+    overflow: hidden;
+    pointer-events: none;
+    animation: entree 0.55s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+  }
+  .fete.final {
+    top: 50%;
+    transform: translate(-50%, -50%);
+    padding: 26px 28px 24px;
+    pointer-events: auto;
+    animation-name: entree-final;
+  }
+  /* Un trait de lumière qui traverse le bandeau à son arrivée. */
+  .eclat {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 35%, rgba(120, 220, 255, 0.35) 50%, transparent 65%);
+    transform: translateX(-100%);
+    animation: balayage 1.2s ease-out 0.35s both;
+  }
+  .numero {
+    margin: 0 0 4px;
+    font: 700 11px var(--titre);
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: #5fe0a0;
+  }
+  h2 {
+    margin: 0 0 6px;
+    font: 700 26px var(--titre);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-shadow: 0 0 24px rgba(67, 209, 255, 0.35);
+  }
+  .final h2 {
+    font-size: 34px;
+  }
+  .acquis {
+    margin: 0 0 8px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #c9dbef;
+  }
+  .texte {
+    margin: 4px 0 16px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #c9dbef;
+  }
+  .suite {
+    margin: 0;
+    font: 700 11px var(--titre);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #8fb0d3;
+  }
+  @keyframes entree {
+    from {
+      opacity: 0;
+      transform: translate(-50%, -16px) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+  }
+  @keyframes entree-final {
+    from {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.92);
+    }
+    to {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+  }
+  @keyframes balayage {
+    to {
+      transform: translateX(100%);
+    }
+  }
+  /* Sur grand écran, centré sur la zone de jeu, pas sur le visiophone (colonne de droite). */
+  @media (min-width: 900px) {
+    .fete:not(.final) {
+      left: calc(50% - 180px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fete,
+    .eclat {
+      animation: none;
+    }
+    .eclat {
+      display: none;
+    }
+  }
+</style>
