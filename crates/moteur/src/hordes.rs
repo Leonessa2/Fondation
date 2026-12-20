@@ -537,8 +537,27 @@ pub fn degats_bastion(
     combat_bastion(d, r, b, unites, cible, instant).0
 }
 
+/// D1320 : le nombre d'unités d'une horde.
+pub fn total(unites: &[(String, usize)]) -> usize {
+    unites.iter().map(|(_, n)| n).sum()
+}
+
+/// D1320 : la horde ramenée à `max` unités au plus (ce que le stock de sa couvée a), dans ses proportions.
+pub fn ramener(unites: &[(String, usize)], max: usize) -> Vec<(String, usize)> {
+    let n = total(unites);
+    if n <= max {
+        return unites.to_vec();
+    }
+    let k = max as f64 / n as f64;
+    unites
+        .iter()
+        .map(|(g, n)| (g.clone(), (*n as f64 * k).floor() as usize))
+        .filter(|(_, n)| *n > 0)
+        .collect()
+}
+
 /// D1122 : comme `degats_bastion`, avec la santé finale des véhicules des flottes en soutien (`cible.soutiens`), par
-/// flotte et par numéro de véhicule.
+/// flotte et par numéro de véhicule ; D1320 : et les unités de la horde encore debout.
 pub fn combat_bastion(
     d: &Donnees,
     r: &crate::front::ReglesFront,
@@ -546,7 +565,7 @@ pub fn combat_bastion(
     unites: &[(String, usize)],
     cible: &crate::superviseurs::CibleInfra,
     instant: i64,
-) -> (f64, Vec<Vec<(usize, f64)>>) {
+) -> (f64, Vec<Vec<(usize, f64)>>, usize) {
     let mut cible = cible.clone();
     let garnison = cible.escouades;
     cible.tourelles = crate::front::tirer(r, b, &cible.tourelles);
@@ -557,7 +576,7 @@ pub fn combat_bastion(
     cible.combats_escouades = b.combats_escouades.round().max(0.0) as u32;
     let presentes = cible.escouades;
     let armee = !cible.tourelles.is_empty();
-    let (degats, mortes, soutiens) = crate::combat::horde_contre_structure(
+    let (degats, mortes, soutiens, survivantes) = crate::combat::horde_contre_structure(
         d,
         unites,
         &cible,
@@ -571,7 +590,7 @@ pub fn combat_bastion(
         let survivantes = presentes.saturating_sub(mortes) as f64;
         b.combats_escouades = (b.combats_escouades + 1.0) * survivantes / garnison as f64;
     }
-    (degats, soutiens)
+    (degats, soutiens, survivantes)
 }
 
 #[cfg(test)]
@@ -850,7 +869,7 @@ mod tests {
             crate::front::cible_infra(d, &crate::batiments_etat::Niveaux::new(), 0).unwrap();
         let mut sec = EtatBastion::neuf(r, 0);
         sec.munitions_kg = 0.0;
-        let (seul, _) = combat_bastion(d, r, &mut sec.clone(), &sol, &cible, 1_000);
+        let (seul, _, _) = combat_bastion(d, r, &mut sec.clone(), &sol, &cible, 1_000);
         let mut aidee = cible.clone();
         let mut f = crate::flottes::Flotte::vide([0.0, 0.0]);
         for _ in 0..6 {
@@ -859,7 +878,7 @@ mod tests {
             f.vaisseaux.push(v);
         }
         aidee.soutiens = vec![f.clone(), f];
-        let (aide, blessures) = combat_bastion(d, r, &mut sec.clone(), &sol, &aidee, 1_000);
+        let (aide, blessures, _) = combat_bastion(d, r, &mut sec.clone(), &sol, &aidee, 1_000);
         assert!(aide < seul, "{aide} contre {seul}");
         assert_eq!(blessures.len(), 2);
         assert!(blessures.iter().flatten().any(|&(_, h)| h < 1.0));

@@ -134,6 +134,11 @@ combats: Array<Combat>,
  */
 vague: Vague | null, 
 /**
+ * D1320 (lot L1) : les hordes jouées contre la base, pas encore rendues à leur couvée par le serveur : (couvée, heure
+ * du combat, unités parties, unités encore debout).
+ */
+survivantes_hordes?: Array<[number, number, number, number]>, 
+/**
  * Les gardes d'Open Security en poste (D647), jusqu'à la fin de leur contrat.
  */
 securite: Gardes | null, 

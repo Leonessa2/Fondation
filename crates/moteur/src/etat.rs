@@ -195,6 +195,11 @@ pub struct EtatBase {
     /// La prochaine vague de l'Essaim contre la base (D607).
     #[serde(default)]
     pub vague: Option<crate::combat::Vague>,
+    /// D1320 (lot L1) : les hordes jouées contre la base, pas encore rendues à leur couvée par le serveur : (couvée, heure
+    /// du combat, unités parties, unités encore debout).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(type = "Array<[number, number, number, number]>", optional)]
+    pub survivantes_hordes: Vec<(usize, i64, f64, f64)>,
     /// Les gardes d'Open Security en poste (D647), jusqu'à la fin de leur contrat.
     #[serde(default)]
     pub securite: Option<crate::securite::Gardes>,
@@ -950,6 +955,7 @@ impl EtatBase {
             ruches_detruites: BTreeMap::new(),
             combats: Vec::new(),
             vague: None,
+            survivantes_hordes: Vec::new(),
             securite: None,
             espionnages: Vec::new(),
             lois: BTreeMap::new(),

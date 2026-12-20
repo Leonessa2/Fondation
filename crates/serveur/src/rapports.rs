@@ -354,6 +354,11 @@ impl Faits {
                         }
                         _ => None,
                     },
+                    unites_pretes: cv.stock.as_ref().map_or(0.0, |s| s.unites.floor()),
+                    taille_horde: cv.taille,
+                    biomasse: cv.stock.as_ref().map_or(0.0, |s| s.biomasse.floor()),
+                    larves: cv.stock.as_ref().map_or(0.0, |s| s.larves.floor()),
+                    pertes: cv.stock.as_ref().map_or(0.0, |s| s.mortes.floor()),
                     // D1302 : gérée, qui et ses choix.
                     gestion: lieu
                         .and_then(|l| {

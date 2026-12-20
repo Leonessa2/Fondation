@@ -905,9 +905,12 @@ pub(crate) async fn synchroniser(
     }
     // D896 : les hordes de l'Essaim arrivées sur les bastions.
     let mut autres = crate::soutiens::Autres::new();
-    for (id, rang, arrivee, unites) in
+    for (id, rang, arrivee, unites, ruche, depart) in
         crate::hordes::arrivees_bastions(&mut *connexion, planete, instant).await?
     {
+        // D1320 : ce qui reste debout de la horde rentre à sa couvée (un bastion tombé ne lui ôte personne).
+        let parties = moteur::hordes::total(&unites) as f64;
+        let mut debout = parties;
         avancer(&mut bastions, rang, arrivee.min(instant));
         if let Some(b) = bastions.get_mut(&rang) {
             // D1113 : un vrai combat contre le bastion à son niveau, sa garnison et ses escouades ; D1114 : ses
@@ -924,7 +927,7 @@ pub(crate) async fn synchroniser(
                     )
                     .await?;
                     cible.soutiens = postes.iter().map(|p| p.copie.clone()).collect();
-                    let (degats, blessures) = moteur::hordes::combat_bastion(
+                    let (degats, blessures, survivantes) = moteur::hordes::combat_bastion(
                         d,
                         r.bastion(rang),
                         b,
@@ -947,6 +950,7 @@ pub(crate) async fn synchroniser(
                     );
                     // D1174 (Q-K209) : chaque flotte en soutien du bastion attaqué gagne de la réputation.
                     crate::soutiens::recompenser(base, &mut autres, &postes, arrivee);
+                    debout = survivantes as f64;
                     degats
                 }
                 _ => 0.0,
@@ -959,6 +963,17 @@ pub(crate) async fn synchroniser(
                 .execute(&mut *connexion)
                 .await?;
         }
+        let retour = arrivee + (arrivee - depart).max(0);
+        crate::hordes::rendre(
+            &mut *connexion,
+            planete,
+            ruche,
+            id,
+            (parties, debout),
+            retour,
+            instant,
+        )
+        .await?;
     }
     let rangs: Vec<usize> = bastions.keys().copied().collect();
     for rang in rangs {

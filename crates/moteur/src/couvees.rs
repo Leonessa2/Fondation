@@ -79,6 +79,21 @@ pub struct ReglesCouvee {
     pub sporuleurs_base: usize,
     pub sporuleurs_par_niveau: usize,
     pub tourelles: TourellesCouvee,
+    /// D1320 (lot L1) : la production de la couvée (larves, biomasse, Bassin) multipliée par ce facteur.
+    #[serde(default = "un")]
+    pub production_x: f64,
+    /// D1320 : attirée par un bastion, elle y jette ses masses (D1113) : sa production est multipliée par ce facteur (à la
+    /// place de l'ancien `echelle_bastion`, qui multipliait les unités sans les produire).
+    #[serde(default = "un")]
+    pub production_bastion_x: f64,
+    /// D1320 : le stock d'unités prêtes tient au plus ce nombre de fois les unités d'une horde de son Essaimoir ; les
+    /// larves et la biomasse, autant d'unités à faire.
+    #[serde(default = "soixante_quatre")]
+    pub stock_max_x: f64,
+    /// D1320 : le stock de départ d'une couvée qui n'en avait pas (une couvée d'avant L1, ou une nouvelle) : ce nombre de
+    /// hordes de son Essaimoir.
+    #[serde(default = "un")]
+    pub dotation_hordes: f64,
     /// D939 : inactive (rien à attaquer), sa Couveuse pond à cette part de son rythme (« elle se développe très
     /// lentement, pour être prête si une de ses sœurs tombe »).
     pub rythme_inactive: f64,
@@ -143,6 +158,180 @@ pub struct ProductionCouvee {
 
 fn regles(d: &Donnees) -> &ReglesCouvee {
     &d.front.couvee
+}
+
+fn un() -> f64 {
+    1.0
+}
+
+fn soixante_quatre() -> f64 {
+    64.0
+}
+
+/// D1320 (lot L1, ETUDE-ECONOMIES-CAMPS § 4.2 ; Jonathan, 17/12 : « une traçabilité de A à Z sans possibilité de faire
+/// spawn illimité ») : le stock d'une couvée, tenu par le serveur (colonne `couvees.stock`). La Couveuse pond les larves,
+/// l'Extracteur tire la biomasse, le Bassin génétique en fait des unités prêtes (une larve et `biomasse_par_unite` de
+/// biomasse chacune) ; une horde part avec des unités prises sur ce stock, ses survivantes y reviennent. Les compteurs
+/// tiennent la trace : unités = dotation + produites − parties + rentrées.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
+#[serde(default)]
+#[ts(export)]
+pub struct StockCouvee {
+    pub biomasse: f64,
+    pub larves: f64,
+    /// Les unités prêtes, toutes classes confondues (une horde les prend selon sa composition).
+    pub unites: f64,
+    /// Jusqu'où le stock est calculé (heure du jeu).
+    #[ts(type = "number")]
+    pub calcule_le: i64,
+    /// Les survivantes d'une horde, en route vers la couvée : (arrivée, unités).
+    #[serde(default)]
+    #[ts(type = "Array<[number, number]>")]
+    pub retours: Vec<(i64, f64)>,
+    #[serde(default)]
+    pub dotation: f64,
+    #[serde(default)]
+    pub produites: f64,
+    #[serde(default)]
+    pub parties: f64,
+    #[serde(default)]
+    pub mortes: f64,
+    #[serde(default)]
+    pub rentrees: f64,
+}
+
+impl StockCouvee {
+    /// Le stock de départ d'une couvée de ce niveau, à cet instant : `dotation_hordes` hordes de son Essaimoir.
+    pub fn dote(d: &Donnees, niveau: usize, instant: i64) -> StockCouvee {
+        let n = capacite(d, niveau) as f64 * regles(d).dotation_hordes.max(0.0);
+        StockCouvee {
+            unites: n,
+            dotation: n,
+            calcule_le: instant,
+            ..StockCouvee::default()
+        }
+    }
+
+    /// La trace tient : unités prêtes = dotation + produites − parties + rentrées.
+    pub fn trace_tient(&self) -> bool {
+        (self.unites - (self.dotation + self.produites - self.parties + self.rentrees)).abs() < 1e-6
+    }
+
+    /// Une horde part avec `n` unités : faux (rien ne change) si le stock n'en a pas assez.
+    pub fn prendre(&mut self, n: f64) -> bool {
+        if n <= 0.0 || self.unites + 1e-9 < n {
+            return false;
+        }
+        self.unites = (self.unites - n).max(0.0);
+        self.parties += n;
+        true
+    }
+
+    /// Les `survivantes` d'une horde de `parties` unités rentrent à `arrivee` ; les autres sont mortes.
+    pub fn rentrer(&mut self, parties: f64, survivantes: f64, arrivee: i64) {
+        let s = survivantes.clamp(0.0, parties.max(0.0));
+        self.mortes += parties.max(0.0) - s;
+        if s > 0.0 {
+            self.retours.push((arrivee, s));
+        }
+    }
+}
+
+/// D1320 : le rythme de production d'une couvée : 1 active ; endormie (rien à sa portée, D901), `rythme_inactive` ;
+/// attirée par un bastion (D938), `cadence_bastion × production_bastion_x`, et `cadence_front` de plus sur le front
+/// principal de l'Esprit (D1179).
+pub fn rythme(d: &Donnees, active: bool, attiree: bool, front: bool) -> f64 {
+    let h = &d.front.hordes;
+    if !active {
+        return regles(d).rythme_inactive.clamp(0.0, 1.0);
+    }
+    if !attiree {
+        return 1.0;
+    }
+    let front = if front { h.cadence_front.max(1.0) } else { 1.0 };
+    h.cadence_bastion.max(1.0) * regles(d).production_bastion_x.max(0.0) * front
+}
+
+/// D1320 : les unités qu'une couvée de ce niveau met dans une horde : contre un bastion, `echelle_bastion` hordes de son
+/// Essaimoir (D1113, elle y jette ses masses) ; sinon, une.
+pub fn taille_horde(d: &Donnees, niveau: usize, bastion: bool) -> f64 {
+    let k = if bastion {
+        d.front.hordes.echelle_bastion.max(1.0)
+    } else {
+        1.0
+    };
+    capacite(d, niveau) as f64 * k
+}
+
+/// D1320 : le temps (s) qu'il faut à une couvée pour produire `n` unités à ce rythme, à cet instant.
+pub fn temps_pour(d: &Donnees, nee_le: i64, sante: f64, rythme: f64, n: f64, instant: i64) -> i64 {
+    let par_h = production(d, nee_le, sante, instant).unites_h
+        * rythme.max(0.0)
+        * regles(d).production_x.max(0.0);
+    if n <= 0.0 {
+        return 0;
+    }
+    if par_h <= 0.0 {
+        return i64::MAX / 4;
+    }
+    (n / par_h * 3600.0).ceil() as i64
+}
+
+/// D1320 : le plus d'unités prêtes que garde une couvée de ce niveau.
+pub fn stock_max(d: &Donnees, niveau: usize) -> f64 {
+    capacite(d, niveau) as f64 * regles(d).stock_max_x.max(1.0)
+}
+
+/// D1320 : fait avancer le stock jusqu'à `a`, au `rythme` donné (1 : active ; `rythme_inactive` ; attirée par un bastion :
+/// `cadence_bastion × production_bastion_x`), heure par heure ; les survivantes arrivées rentrent. Rend les unités
+/// produites.
+pub fn avancer_stock(
+    d: &Donnees,
+    stock: &mut StockCouvee,
+    nee_le: i64,
+    sante: f64,
+    rythme: f64,
+    a: i64,
+) -> f64 {
+    let r = regles(d);
+    let par_unite = r.biomasse_par_unite.max(0.0);
+    let mut t = stock.calcule_le.max(nee_le);
+    let mut faites = 0.0;
+    while t < a {
+        let dt = (a - t).min(3600);
+        let niveau = crate::hordes::niveau(d, nee_le, t);
+        let max = stock_max(d, niveau);
+        let p = production(d, nee_le, sante, t);
+        let k = rythme.max(0.0) * r.production_x.max(0.0) * dt as f64 / 3600.0;
+        stock.larves = (stock.larves + p.larves_h * k).min(max);
+        stock.biomasse = (stock.biomasse + p.biomasse_h * k).min(max * par_unite.max(1.0));
+        let possible = if par_unite > 0.0 {
+            stock.biomasse / par_unite
+        } else {
+            f64::INFINITY
+        };
+        let n = (p.bassin_h * k)
+            .min(stock.larves)
+            .min(possible)
+            .min((max - stock.unites).max(0.0))
+            .max(0.0);
+        stock.unites += n;
+        stock.larves -= n;
+        stock.biomasse = (stock.biomasse - n * par_unite).max(0.0);
+        stock.produites += n;
+        faites += n;
+        t += dt;
+    }
+    let (arrivees, encore): (Vec<_>, Vec<_>) = std::mem::take(&mut stock.retours)
+        .into_iter()
+        .partition(|(q, _)| *q <= a);
+    for (_, n) in arrivees {
+        stock.unites += n;
+        stock.rentrees += n;
+    }
+    stock.retours = encore;
+    stock.calcule_le = stock.calcule_le.max(a);
+    faites
 }
 
 fn au_niveau(base: usize, par_niveau: usize, niveau: usize) -> usize {
@@ -567,5 +756,63 @@ mod tests {
         let profil = crate::combat::profil_tourelle_couvee(d, &une[0].1);
         assert_eq!(profil.armure, crate::armes::Armure::Fortifiee);
         assert!(!profil.armes.is_empty());
+    }
+
+    /// D1320 (lot L1) : le stock se remplit au rythme de la couvée (jamais au-delà de son plafond), une horde y prend
+    /// ses unités, ses survivantes y rentrent à leur arrivée, et la trace tient toujours.
+    #[test]
+    fn le_stock_de_la_couvee_se_remplit_et_se_vide() {
+        let d = donnees();
+        let jour = 86_400;
+        let mut s = StockCouvee::dote(d, 1, 0);
+        assert_eq!(s.unites, capacite(d, 1) as f64);
+        let faites = avancer_stock(d, &mut s, 0, 1.0, 1.0, 3 * jour);
+        let attendu = production(d, 0, 1.0, 0).unites_h * 72.0;
+        assert!(
+            faites > 0.5 * attendu && faites < 2.0 * attendu,
+            "{faites} {attendu}"
+        );
+        assert!(s.trace_tient());
+        // Endormie, elle pond au ralenti ; attirée par un bastion, bien plus vite.
+        let mut lent = StockCouvee::dote(d, 1, 0);
+        let mut vite = lent.clone();
+        avancer_stock(
+            d,
+            &mut lent,
+            0,
+            1.0,
+            rythme(d, false, false, false),
+            3 * jour,
+        );
+        avancer_stock(d, &mut vite, 0, 1.0, rythme(d, true, true, false), 3 * jour);
+        assert!(lent.produites < faites && vite.produites > faites);
+        // Une horde prend ce que le stock a, pas plus.
+        let avant = s.unites;
+        assert!(!s.prendre(avant + 1.0));
+        assert!(s.prendre(avant));
+        assert_eq!(s.unites, 0.0);
+        // Ses survivantes rentrent à leur arrivée ; les autres sont mortes.
+        s.rentrer(avant, avant - 3.0, 3 * jour + 600);
+        assert_eq!(s.mortes, 3.0);
+        avancer_stock(d, &mut s, 0, 1.0, 0.0, 3 * jour + 300);
+        assert_eq!(s.rentrees, 0.0);
+        avancer_stock(d, &mut s, 0, 1.0, 0.0, 3 * jour + 600);
+        assert_eq!(s.rentrees, avant - 3.0);
+        assert!(s.trace_tient());
+        // Le plafond : jamais plus de stock_max unités faites, même en un an.
+        let mut plein = StockCouvee::dote(d, 1, 0);
+        avancer_stock(d, &mut plein, 0, 1.0, 1.0, 365 * jour);
+        let niveau = crate::hordes::niveau(d, 0, 365 * jour);
+        assert!(plein.unites <= stock_max(d, niveau) + 1e-6);
+    }
+
+    /// D1320 : sans larves ou sans biomasse, rien ne se fait ; une couvée détruite (santé nulle) ne produit plus.
+    #[test]
+    fn sans_sante_rien_ne_se_fait() {
+        let d = donnees();
+        let mut s = StockCouvee::dote(d, 1, 0);
+        assert_eq!(avancer_stock(d, &mut s, 0, 0.0, 1.0, 86_400), 0.0);
+        assert_eq!(temps_pour(d, 0, 1.0, 1.0, 0.0, 0), 0);
+        assert!(temps_pour(d, 0, 1.0, 1.0, 10.0, 0) > 0);
     }
 }

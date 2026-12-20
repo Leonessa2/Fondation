@@ -48,6 +48,14 @@ pub enum Cause {
     Trajet,
     /// D1305 : un convoi routier entre une gare et une Métropole (à l'aller comme au retour).
     Convoi,
+    /// D1320 : des unités de l'Essaim faites par le Bassin génétique d'une couvée (larves et biomasse).
+    Ponte,
+    /// D1320 : une horde part de sa couvée avec ses unités.
+    DepartHorde,
+    /// D1320 : les survivantes d'une horde rentrent à leur couvée.
+    RetourHorde,
+    /// D1320 : les unités d'une horde mortes au combat.
+    MortHorde,
 }
 
 impl Cause {
@@ -70,6 +78,10 @@ impl Cause {
             Cause::Chantier => "chantier",
             Cause::Trajet => "trajet",
             Cause::Convoi => "convoi",
+            Cause::Ponte => "ponte",
+            Cause::DepartHorde => "depart_horde",
+            Cause::RetourHorde => "retour_horde",
+            Cause::MortHorde => "mort_horde",
         }
     }
 }
@@ -130,10 +142,32 @@ pub fn bastion(rang: usize) -> String {
     format!("bastion:{rang}")
 }
 
+/// D1320 : les unités de l'Essaim, toutes classes confondues (l'objet de leurs lignes).
+pub const UNITES_ESSAIM: &str = "unites_essaim";
+
+/// D1320 : le stock d'une couvée de l'Essaim (ses unités prêtes ; ses survivantes comptent dès le combat).
+pub fn couvee(ruche: usize) -> String {
+    format!("couvee:{ruche}")
+}
+
+/// D1320 : le Bassin génétique d'une couvée (une source : ce qu'il fait vient de ses larves et de sa biomasse).
+pub fn ponte(ruche: usize) -> String {
+    format!("ponte:{ruche}")
+}
+
+/// D1320 : une horde en marche (ni source ni stock : ce qui y entre en ressort, rentré ou mort).
+pub fn horde(id: i64) -> String {
+    format!("horde:{id}")
+}
+
+/// D1320 : les unités de l'Essaim mortes (un puits).
+pub const MORTS_ESSAIM: &str = "morts:essaim";
+
 /// Un lieu qui tient un stock de l'État (les autres sont des sources ou des puits) : une mine, la Capitale, la gare d'un
 /// Superviseur, un train d'État (D1155).
 pub fn est_un_stock(lieu: &str) -> bool {
     lieu == CAPITALE
+        || lieu.starts_with("couvee:")
         || lieu.starts_with("mine:")
         || lieu.starts_with("gare:")
         || lieu.starts_with("train:")

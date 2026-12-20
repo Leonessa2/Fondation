@@ -4,19 +4,89 @@
 //! l'arrivée) ; puis la base reçoit les hordes en marche sur la planète, pour la carte. Les hordes arrivées sur un
 //! bastion l'abîment dans `front::synchroniser`. Le calcul est dans `moteur::hordes`.
 
+use moteur::couvees::StockCouvee;
 use moteur::donnees::{donnees_de, Donnees, Point};
 use moteur::etat::{EtatBase, TUTO_LIBRE};
 use moteur::gestion_structures::GestionCouvee;
 use moteur::hordes::{self, Horde};
+use moteur::registre::{self as reg, Cause, Mouvement};
 use uuid::Uuid;
 
 use crate::erreurs::Resultat;
 
-/// Une horde arrivée sur un bastion, pas encore comptée : id, bastion, arrivée, unités.
-pub(crate) type FrappeBastion = (i64, usize, i64, Vec<(String, usize)>);
+/// Une horde arrivée sur un bastion, pas encore comptée : id, bastion, arrivée, unités ; D1320 : sa couvée et son départ.
+pub(crate) type FrappeBastion = (i64, usize, i64, Vec<(String, usize)>, i32, i64);
 
 fn lire_unites(texte: &str) -> Vec<(String, usize)> {
     serde_json::from_str(texte).unwrap_or_default()
+}
+
+/// D1320 (lot L1) : une horde (`id`) de la couvée `ruche` a fini son combat : de ses `(parties, survivantes)`, les
+/// survivantes rentrent au stock de leur couvée à `retour_le`, les autres sont mortes (registre de l'État). Une couvée
+/// détruite (ou sans stock) ne les reprend pas : elles se perdent.
+pub(crate) async fn rendre(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    ruche: i32,
+    id: i64,
+    (parties, survivantes): (f64, f64),
+    retour_le: i64,
+    instant: i64,
+) -> Resultat<()> {
+    let Ok(rang) = usize::try_from(ruche) else {
+        return Ok(());
+    };
+    let ligne: Option<(Option<String>, Option<i64>)> = sqlx::query_as(
+        "select stock::text, detruite_le from couvees where planete = $1 and ruche = $2 for update",
+    )
+    .bind(planete)
+    .bind(ruche)
+    .fetch_optional(&mut *connexion)
+    .await?;
+    let survivantes = survivantes.clamp(0.0, parties.max(0.0));
+    let mut lignes = Vec::new();
+    if parties - survivantes > 0.0 {
+        lignes.push(Mouvement::new(
+            reg::UNITES_ESSAIM,
+            parties - survivantes,
+            reg::horde(id),
+            reg::MORTS_ESSAIM.to_string(),
+            Cause::MortHorde,
+        ));
+    }
+    let stock = match ligne {
+        Some((Some(texte), None)) => serde_json::from_str::<StockCouvee>(&texte).ok(),
+        _ => None,
+    };
+    match stock {
+        Some(mut s) => {
+            s.rentrer(parties, survivantes, retour_le);
+            sqlx::query("update couvees set stock = $3::jsonb where planete = $1 and ruche = $2")
+                .bind(planete)
+                .bind(ruche)
+                .bind(serde_json::to_string(&s).unwrap_or_default())
+                .execute(&mut *connexion)
+                .await?;
+            if survivantes > 0.0 {
+                lignes.push(Mouvement::new(
+                    reg::UNITES_ESSAIM,
+                    survivantes,
+                    reg::horde(id),
+                    reg::couvee(rang),
+                    Cause::RetourHorde,
+                ));
+            }
+        }
+        None if survivantes > 0.0 => lignes.push(Mouvement::new(
+            reg::UNITES_ESSAIM,
+            survivantes,
+            reg::horde(id),
+            reg::MORTS_ESSAIM.to_string(),
+            Cause::MortHorde,
+        )),
+        None => {}
+    }
+    crate::bases::inscrire_registre(&mut *connexion, planete, instant, &lignes).await
 }
 
 /// Les hordes arrivées sur les bastions de la planète jusqu'à `instant`, pas encore comptées, dans l'ordre. Celles dont
@@ -26,10 +96,10 @@ pub(crate) async fn arrivees_bastions(
     planete: &str,
     instant: i64,
 ) -> Resultat<Vec<FrappeBastion>> {
-    type Ligne = (i64, String, i64, String, bool);
+    type Ligne = (i64, String, i64, String, bool, i32, i64);
     let lignes: Vec<Ligne> = sqlx::query_as(
         "select h.id, h.cible, h.arrivee, h.unites::text, \
-         coalesce(c.detruite_le > h.depart, false) or c.ruche is null \
+         coalesce(c.detruite_le > h.depart, false) or c.ruche is null, h.ruche, h.depart \
          from hordes h left join couvees c on c.planete = h.planete and c.ruche = h.ruche \
          where h.planete = $1 and h.cible like 'bastion:%' and not h.appliquee and h.arrivee <= $2 \
          order by h.arrivee, h.id for update of h",
@@ -39,7 +109,7 @@ pub(crate) async fn arrivees_bastions(
     .fetch_all(&mut *connexion)
     .await?;
     let mut frappes = Vec::new();
-    for (id, cible, arrivee, unites, arretee) in lignes {
+    for (id, cible, arrivee, unites, arretee, ruche, depart) in lignes {
         sqlx::query("update hordes set appliquee = true where id = $1")
             .bind(id)
             .execute(&mut *connexion)
@@ -48,7 +118,7 @@ pub(crate) async fn arrivees_bastions(
             .strip_prefix("bastion:")
             .and_then(|n| n.parse::<usize>().ok());
         if let (Some(rang), false) = (rang, arretee) {
-            frappes.push((id, rang, arrivee, lire_unites(&unites)));
+            frappes.push((id, rang, arrivee, lire_unites(&unites), ruche, depart));
         }
     }
     Ok(frappes)
@@ -78,6 +148,58 @@ pub(crate) async fn avancer(
     if base.vague.as_ref().is_some_and(|v| v.unites.is_empty()) {
         base.vague = None;
     }
+    // D1320 : les survivantes des hordes jouées contre la base rentrent à leur couvée.
+    for (rang, arrivee, parties, debout) in std::mem::take(&mut base.survivantes_hordes) {
+        let ruche = i32::try_from(rang).unwrap_or(i32::MAX);
+        let trouvee: Option<(i64, i64)> = sqlx::query_as(
+            "select id, depart from hordes where planete = $1 and ruche = $2 and cible = $3 and arrivee = $4 \
+             order by id limit 1",
+        )
+        .bind(planete)
+        .bind(ruche)
+        .bind(format!("base:{compte_id}"))
+        .bind(arrivee)
+        .fetch_optional(&mut *connexion)
+        .await?;
+        let (id, depart) = trouvee.unwrap_or((0, arrivee));
+        let retour = arrivee + (arrivee - depart).max(0);
+        rendre(
+            &mut *connexion,
+            planete,
+            ruche,
+            id,
+            (parties, debout),
+            retour,
+            instant,
+        )
+        .await?;
+    }
+    // D1320 : les hordes qui rentrent chez elles (D1120) arrivées : toutes leurs unités retournent au stock.
+    let rentrees: Vec<(i64, i32, String, i64)> = sqlx::query_as(
+        "select id, ruche, unites::text, arrivee from hordes where planete = $1 and cible like 'retour:%' \
+         and not appliquee and arrivee <= $2 for update",
+    )
+    .bind(planete)
+    .bind(instant)
+    .fetch_all(&mut *connexion)
+    .await?;
+    for (id, ruche, unites, arrivee) in rentrees {
+        sqlx::query("update hordes set appliquee = true where id = $1")
+            .bind(id)
+            .execute(&mut *connexion)
+            .await?;
+        let n = hordes::total(&lire_unites(&unites)) as f64;
+        rendre(
+            &mut *connexion,
+            planete,
+            ruche,
+            id,
+            (n, n),
+            arrivee,
+            instant,
+        )
+        .await?;
+    }
     type Couvee = (
         i32,
         i64,
@@ -88,9 +210,10 @@ pub(crate) async fn avancer(
         Option<i64>,
         Option<i64>,
         String,
+        Option<String>,
     );
     let couvees: Vec<Couvee> = sqlx::query_as(
-        "select ruche, nee_le, sante, detruite_le, x, y, sortie_le, pause_le, gestion::text from couvees \
+        "select ruche, nee_le, sante, detruite_le, x, y, sortie_le, pause_le, gestion::text, stock::text from couvees \
          where planete = $1 \
          order by ruche for update",
     )
@@ -122,7 +245,7 @@ pub(crate) async fn avancer(
         .filter(|c| c.3.unwrap_or(0) >= i64::from(TUTO_LIBRE))
         .map(|c| position(d, c.2))
         .collect();
-    for (ruche, nee_le, sante, detruite_le, x, y, sortie_le, pause_le, gestion) in couvees {
+    for (ruche, nee_le, sante, detruite_le, x, y, sortie_le, _pause_le, gestion, stock) in couvees {
         let Ok(rang) = usize::try_from(ruche) else {
             continue;
         };
@@ -140,63 +263,68 @@ pub(crate) async fn avancer(
         // D1302 : son gérant (un compte admin, ou l'Esprit) : ses choix comptent tant qu'il ne l'a pas laissée 48 h.
         let gestion: GestionCouvee = serde_json::from_str(&gestion).unwrap_or_default();
         let gere = gestion.manuel(d, instant);
-        // D902 : le temps de pondre une horde de l'Essaimoir, au rythme de ses reines.
-        let plein = moteur::couvees::remplissage_s(d, nee_le, sante, instant).max(1);
-        let Some(sortie_le) = sortie_le else {
-            // La première fois : les couvées sont décalées, pour ne pas toutes sortir ensemble.
-            let decale = instant - (i64::from(ruche).wrapping_mul(7919)).rem_euclid(plein);
-            sqlx::query("update couvees set sortie_le = $3 where planete = $1 and ruche = $2")
-                .bind(planete)
-                .bind(ruche)
-                .bind(decale)
-                .execute(&mut *connexion)
-                .await?;
-            continue;
-        };
-        // D901 : inactive, sa Couveuse se met en pause ; réveillée, elle reprend où elle en était. D939 : pendant la
-        // pause, elle a pondu au ralenti (`rythme_inactive`) : sa prochaine sortie avance d'autant.
+        // D901 : inactive (rien à sa portée), elle dort ; D939 : elle pond alors au ralenti. D938 : attirée par un
+        // bastion, elle y jette ses masses ; D1179 (E1) : le front principal de l'Esprit presse plus encore.
         let active = hordes::active(d, &base.bastions, lieu, &bases_libres);
-        let sortie_le = match (active, pause_le) {
-            (false, None) => {
-                sqlx::query("update couvees set pause_le = $3 where planete = $1 and ruche = $2")
-                    .bind(planete)
-                    .bind(ruche)
-                    .bind(instant)
-                    .execute(&mut *connexion)
-                    .await?;
-                continue;
-            }
-            (false, Some(_)) => continue,
-            (true, Some(pause)) => {
-                let lent = d.front.couvee.rythme_inactive.clamp(0.0, 1.0);
-                let reprise =
-                    sortie_le + ((instant - pause).max(0) as f64 * (1.0 - lent)).round() as i64;
-                sqlx::query(
-                    "update couvees set sortie_le = $3, pause_le = null where planete = $1 and ruche = $2",
-                )
-                .bind(planete)
-                .bind(ruche)
-                .bind(reprise)
-                .execute(&mut *connexion)
-                .await?;
-                reprise
-            }
-            (true, None) => sortie_le,
-        };
-        // D938 : attirée par un bastion, elle pond ses hordes plus vite (une pression forte sur le front).
         let attire = hordes::bastion_attire(d, &base.bastions, lieu);
-        // D1179 (E1) : le front principal de l'Esprit presse plus encore.
-        let plein = match attire {
-            Some(b) if ordres.front_principal == Some(b) => ((plein as f64)
-                / (regles.cadence_bastion.max(1.0) * regles.cadence_front.max(1.0)))
-            .round() as i64,
-            Some(_) => ((plein as f64) / regles.cadence_bastion.max(1.0)).round() as i64,
-            None => plein,
+        let front = attire.is_some() && ordres.front_principal == attire;
+        let rythme = moteur::couvees::rythme(d, active, attire.is_some(), front);
+        // D1320 (lot L1) : son stock avance depuis le dernier passage (larves, biomasse, unités prêtes, retours).
+        let mut lignes = Vec::new();
+        let mut stock: StockCouvee = match stock.and_then(|s| serde_json::from_str(&s).ok()) {
+            Some(s) => s,
+            None => {
+                // Une couvée sans stock (d'avant L1, ou nouvelle) : sa dotation, plus ou moins entamée d'une couvée à
+                // l'autre pour qu'elles ne sortent pas toutes ensemble.
+                let mut s = StockCouvee::dote(d, niveau, instant);
+                let part = (i64::from(ruche).wrapping_mul(7919)).rem_euclid(1000) as f64 / 1000.0;
+                s.unites *= part;
+                s.dotation = s.unites;
+                if s.dotation > 0.0 {
+                    lignes.push(Mouvement::new(
+                        reg::UNITES_ESSAIM,
+                        s.dotation,
+                        reg::CREATION.to_string(),
+                        reg::couvee(rang),
+                        Cause::DotationInitiale,
+                    ));
+                }
+                s
+            }
+        };
+        let faites = moteur::couvees::avancer_stock(d, &mut stock, nee_le, sante, rythme, instant);
+        if faites > 0.0 {
+            lignes.push(Mouvement::new(
+                reg::UNITES_ESSAIM,
+                faites,
+                reg::ponte(rang),
+                reg::couvee(rang),
+                Cause::Ponte,
+            ));
         }
-        .max(1);
+        sqlx::query(
+            "update couvees set stock = $3::jsonb, \
+             pause_le = case when $4 then null else coalesce(pause_le, $5) end \
+             where planete = $1 and ruche = $2",
+        )
+        .bind(planete)
+        .bind(ruche)
+        .bind(serde_json::to_string(&stock).unwrap_or_default())
+        .bind(active)
+        .bind(instant)
+        .execute(&mut *connexion)
+        .await?;
+        crate::bases::inscrire_registre(&mut *connexion, planete, instant, &lignes).await?;
+        if !active {
+            continue;
+        }
+        // D1120 : une horde rentrée chez elle ne ressort qu'au changement de marée qui suit (`sortie_le` dans le futur).
+        if sortie_le.is_some_and(|s| s > instant) {
+            continue;
+        }
         // D902 : l'Essaimoir tient un nombre de hordes en marche en même temps.
         let en_marche = en_route.iter().filter(|(r, _)| *r == ruche).count();
-        if instant < sortie_le + plein || en_marche >= moteur::couvees::hordes_max(d, niveau) {
+        if en_marche >= moteur::couvees::hordes_max(d, niveau) {
             continue;
         }
         // D1302 : retenue par son gérant, la horde prête attend.
@@ -285,23 +413,26 @@ pub(crate) async fn avancer(
             gestion.aerienne.filter(|_| gere),
         );
         let mut unites = hordes::unites(d, niveau, aerienne);
-        // D940 (Q-K129) : sans chemin au sol, seules ses unités volantes partent ; les autres restent en stock
-        // jusqu'à ce qu'un chemin existe (sa Couveuse garde cette part de sa horde).
-        let mut garde = 0.0;
+        // D940 (Q-K129) : sans chemin au sol, seules ses unités volantes partent ; les autres restent au stock (D1320)
+        // jusqu'à ce qu'un chemin existe.
         if !aerienne
             && !moteur::trajets::atteignable(lieu, point, d.terrain_rompu(instant, &ruptures))
         {
-            let (air, reste) = hordes::sans_chemin(d, niveau);
+            let (air, _) = hordes::sans_chemin(d, niveau);
             if air.is_empty() {
                 continue;
             }
             aerienne = true;
             unites = air;
-            garde = reste;
         }
         // D1113 : contre un bastion, la couvée y jette ses masses.
         if cible.starts_with("bastion:") {
             unites = hordes::contre_bastion(d, &unites);
+        }
+        // D1320 : elle ne part qu'avec une horde pleine en stock (contre un bastion : toutes ses masses).
+        let pleine = hordes::total(&unites) as f64;
+        if pleine <= 0.0 || stock.unites + 1e-9 < pleine {
+            continue;
         }
         if let Some(colon) = colon {
             // À la mesure de la base visée, telle qu'elle est maintenant.
@@ -319,6 +450,12 @@ pub(crate) async fn avancer(
                 unites = hordes::a_sa_mesure(d, &e, rang, &unites, instant);
             }
         }
+        // D1320 : à sa mesure, jamais plus que ce que son stock a.
+        unites = hordes::ramener(&unites, stock.unites.floor().max(0.0) as usize);
+        let parties = hordes::total(&unites) as f64;
+        if parties <= 0.0 {
+            continue;
+        }
         // D991 : une horde au sol sort par le Ver de sa couvée, s'il en a un près de sa cible ; D994 : jamais d'elle-même.
         let depart = if aerienne || !d.front.hordes.ver_auto {
             lieu
@@ -331,9 +468,9 @@ pub(crate) async fn avancer(
         else {
             continue;
         };
-        sqlx::query(
+        let id: i64 = sqlx::query_scalar(
             "insert into hordes (planete, ruche, cible, aerienne, unites, chemin, depart, arrivee) \
-             values ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7, $8)",
+             values ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7, $8) returning id",
         )
         .bind(planete)
         .bind(ruche)
@@ -343,22 +480,27 @@ pub(crate) async fn avancer(
         .bind(serde_json::to_string(&chemin).unwrap_or_default())
         .bind(instant)
         .bind(arrivee)
+        .fetch_one(&mut *connexion)
+        .await?;
+        // D1320 : elle part avec des unités prises au stock.
+        stock.prendre(parties);
+        sqlx::query(
+            "update couvees set sortie_le = $3, stock = $4::jsonb where planete = $1 and ruche = $2",
+        )
+        .bind(planete)
+        .bind(ruche)
+        .bind(instant)
+        .bind(serde_json::to_string(&stock).unwrap_or_default())
         .execute(&mut *connexion)
         .await?;
-        sqlx::query("update couvees set sortie_le = $3 where planete = $1 and ruche = $2")
-            .bind(planete)
-            .bind(ruche)
-            .bind(instant)
-            .execute(&mut *connexion)
-            .await?;
-        if garde > 0.0 {
-            sqlx::query("update couvees set sortie_le = $3 where planete = $1 and ruche = $2")
-                .bind(planete)
-                .bind(ruche)
-                .bind(instant - (plein as f64 * garde).round() as i64)
-                .execute(&mut *connexion)
-                .await?;
-        }
+        let depart = [Mouvement::new(
+            reg::UNITES_ESSAIM,
+            parties,
+            reg::couvee(rang),
+            reg::horde(id),
+            Cause::DepartHorde,
+        )];
+        crate::bases::inscrire_registre(&mut *connexion, planete, instant, &depart).await?;
         en_route.push((ruche, cible));
     }
 
@@ -469,7 +611,7 @@ pub(crate) async fn avancer(
                     Some((nee_le, sante, trace))
                 });
                 match chez_elle {
-                    Some((nee_le, sante, (chemin, arrivee))) => {
+                    Some((_, _, (chemin, arrivee))) => {
                         sqlx::query(
                             "update hordes set cible = $2, chemin = $3::jsonb, arrivee = $4, trace_le = $5, remise = false                              where id = $1",
                         )
@@ -480,15 +622,14 @@ pub(crate) async fn avancer(
                         .bind(instant)
                         .execute(&mut *connexion)
                         .await?;
-                        // La sortie suivante : au changement de marée qui suit son retour.
-                        let plein =
-                            moteur::couvees::remplissage_s(d, nee_le, sante, instant).max(1);
+                        // La sortie suivante : au changement de marée qui suit son retour (D1320 : `sortie_le` est
+                        // alors dans le futur, et la couvée attend jusque-là).
                         sqlx::query(
                             "update couvees set sortie_le = greatest(sortie_le, $3) where planete = $1 and ruche = $2",
                         )
                         .bind(planete)
                         .bind(ruche)
-                        .bind(moteur::marees::fin_maree(arrivee) - plein)
+                        .bind(moteur::marees::fin_maree(arrivee))
                         .execute(&mut *connexion)
                         .await?;
                         en_route.retain(|(r, x)| !(*r == ruche && *x == cible));
@@ -516,7 +657,24 @@ pub(crate) async fn avancer(
                     texte.and_then(|t| crate::bases::lire_etat(&t).ok())
                 };
                 if let (Some(e), Ok(rang)) = (etat, usize::try_from(ruche)) {
-                    unites = hordes::a_sa_mesure(d, &e, rang, &unites, instant);
+                    // D1320 : à la mesure de la nouvelle base, jamais plus que ce qu'elle avait ; le reste rentre.
+                    let avant = hordes::total(&unites);
+                    unites =
+                        hordes::ramener(&hordes::a_sa_mesure(d, &e, rang, &unites, instant), avant);
+                    let reste = avant.saturating_sub(hordes::total(&unites)) as f64;
+                    if reste > 0.0 {
+                        let retour = instant + (instant - depart).max(0);
+                        rendre(
+                            &mut *connexion,
+                            planete,
+                            ruche,
+                            id,
+                            (reste, reste),
+                            retour,
+                            instant,
+                        )
+                        .await?;
+                    }
                 }
             }
             sqlx::query(
@@ -661,6 +819,12 @@ pub struct Couveuse {
     pub plein_s: i64,
     /// Ce qu'elle produit : une horde complète de son Essaimoir (au sol, ou volante si elle n'a rien au sol).
     pub production: Vec<(String, usize)>,
+    /// D1320 (lot L1) : son stock (biomasse, larves, unités prêtes, pertes) ; absent tant qu'aucun colon n'est passé.
+    #[ts(optional)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stock: Option<StockCouvee>,
+    /// D1320 : les unités qu'il lui faut pour sa prochaine horde (contre un bastion : toutes ses masses).
+    pub taille: f64,
     /// D902 : ses hordes en marche (son Essaimoir en tient plusieurs en même temps).
     pub hordes: Vec<HordeEnRoute>,
 }
@@ -705,10 +869,11 @@ pub(crate) async fn couveuses(
         Option<i64>,
         Option<f64>,
         Option<f64>,
+        Option<String>,
     );
     let couvees: Vec<Ligne> = sqlx::query_as(
-        "select ruche, nee_le, sante, detruite_le, sortie_le, pause_le, x, y from couvees where planete = $1 \
-         order by ruche",
+        "select ruche, nee_le, sante, detruite_le, sortie_le, pause_le, x, y, stock::text from couvees \
+         where planete = $1 order by ruche",
     )
     .bind(planete)
     .fetch_all(&mut *connexion)
@@ -724,7 +889,7 @@ pub(crate) async fn couveuses(
     .fetch_all(&mut *connexion)
     .await?;
     let mut liste = Vec::new();
-    for (ruche, nee_le, sante, detruite_le, sortie_le, pause, x, y) in couvees {
+    for (ruche, nee_le, sante, detruite_le, sortie_le, pause, x, y, stock) in couvees {
         let Ok(rang) = usize::try_from(ruche) else {
             continue;
         };
@@ -746,27 +911,35 @@ pub(crate) async fn couveuses(
             },
         );
         let sol = hordes::unites(d, niveau, false);
+        // D1320 : où en est sa prochaine horde, d'après son stock : `depuis` et `plein_s` disent la part faite (le stock
+        // sur la taille de la horde) et le temps d'en faire une au rythme d'une couvée réveillée (attirée par un
+        // bastion : le sien) ; endormie, `pause` vaut maintenant et le client la fait avancer au ralenti.
+        let lieu = x
+            .zip(y)
+            .map(|(x, y)| [x, y])
+            .or_else(|| d.carte.ruches.get(rang).copied());
+        let attiree = lieu
+            .and_then(|l| hordes::bastion_attire(d, bastions, l))
+            .is_some();
+        let taille = moteur::couvees::taille_horde(d, niveau, attiree);
+        let rythme = moteur::couvees::rythme(d, true, attiree, false);
+        let plein_s = moteur::couvees::temps_pour(d, nee_le, sante, rythme, taille, instant).max(1);
+        let stock: Option<StockCouvee> = stock.and_then(|s| serde_json::from_str(&s).ok());
+        let part = stock
+            .as_ref()
+            .map_or(0.0, |s| (s.unites / taille.max(1.0)).clamp(0.0, 1.0));
         liste.push(Couveuse {
             ruche: rang,
             niveau,
             detruite: detruite_le.is_some_and(|t| t <= instant),
-            depuis: sortie_le,
-            pause,
-            plein_s: {
-                // D938 : attirée par un bastion, elle pond plus vite (comme dans `avancer`).
-                let plein = moteur::couvees::remplissage_s(d, nee_le, sante, instant).max(1);
-                let lieu = x
-                    .zip(y)
-                    .map(|(x, y)| [x, y])
-                    .or_else(|| d.carte.ruches.get(rang).copied());
-                match lieu.and_then(|l| hordes::bastion_attire(d, bastions, l)) {
-                    Some(_) => {
-                        ((plein as f64) / d.front.hordes.cadence_bastion.max(1.0)).round() as i64
-                    }
-                    None => plein,
-                }
-                .max(1)
+            depuis: match (&stock, sortie_le) {
+                (Some(_), _) => Some(instant - (part * plein_s as f64).round() as i64),
+                (None, s) => s,
             },
+            pause: pause.map(|_| instant),
+            plein_s,
+            stock,
+            taille,
             production: if sol.is_empty() {
                 hordes::unites(d, niveau, true)
             } else {

@@ -17,6 +17,18 @@ en_pause: boolean,
  */
 prochaine_horde_h: number | null, 
 /**
+ * D1320 (lot L1) : ses unités prêtes, et ce qu'il lui en faut pour sa prochaine horde.
+ */
+unites_pretes: number, taille_horde: number, 
+/**
+ * D1320 : sa biomasse et ses larves en réserve.
+ */
+biomasse: number, larves: number, 
+/**
+ * D1320 : les unités qu'elle a perdues au combat depuis qu'elle tient un stock.
+ */
+pertes: number, 
+/**
  * D1302 : gérée (par un compte admin ou l'Esprit) : qui, et ses choix ; aucun : l'automatique.
  */
 gestion?: string, };

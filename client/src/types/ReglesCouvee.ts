@@ -46,6 +46,25 @@ unites_base: number, unites_par_niveau: number,
  */
 aiguillons_base: number, aiguillons_par_niveau: number, sporuleurs_base: number, sporuleurs_par_niveau: number, tourelles: TourellesCouvee, 
 /**
+ * D1320 (lot L1) : la production de la couvée (larves, biomasse, Bassin) multipliée par ce facteur.
+ */
+production_x: number, 
+/**
+ * D1320 : attirée par un bastion, elle y jette ses masses (D1113) : sa production est multipliée par ce facteur (à la
+ * place de l'ancien `echelle_bastion`, qui multipliait les unités sans les produire).
+ */
+production_bastion_x: number, 
+/**
+ * D1320 : le stock d'unités prêtes tient au plus ce nombre de fois les unités d'une horde de son Essaimoir ; les
+ * larves et la biomasse, autant d'unités à faire.
+ */
+stock_max_x: number, 
+/**
+ * D1320 : le stock de départ d'une couvée qui n'en avait pas (une couvée d'avant L1, ou une nouvelle) : ce nombre de
+ * hordes de son Essaimoir.
+ */
+dotation_hordes: number, 
+/**
  * D939 : inactive (rien à attaquer), sa Couveuse pond à cette part de son rythme (« elle se développe très
  * lentement, pour être prête si une de ses sœurs tombe »).
  */

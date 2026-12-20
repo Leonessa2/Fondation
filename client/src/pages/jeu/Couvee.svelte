@@ -241,6 +241,12 @@
                   ? remplir(te.prete_lent, { temps: dureeJeuReel((couveuse.plein_s * (1 - remplie)) / jeu.catalogue!.front.couvee.rythme_inactive), pct: Math.round(jeu.catalogue!.front.couvee.rythme_inactive * 100) })
                   : remplir(te.prete_dans, { temps: dureeJeuReel(couveuse.plein_s * (1 - remplie)), total: dureeJeuReel(couveuse.plein_s) })}
         </p>
+        {#if couveuse.stock}
+          <!-- D1320 (lot L1) : son stock, et ce que ses hordes ont perdu. -->
+          {@const s = couveuse.stock}
+          <p class="note">{remplir(te.stock, { unites: nombre(Math.floor(s.unites)), taille: nombre(Math.ceil(couveuse.taille)), larves: nombre(Math.floor(s.larves)), biomasse: nombre(Math.floor(s.biomasse)) })}</p>
+          <p class="note">{remplir(te.pertes, { parties: nombre(Math.floor(s.parties)), mortes: nombre(Math.floor(s.mortes)), retour: nombre(Math.floor(s.retours.reduce((a: number, [, n]: [number, number]) => a + n, 0))) })}</p>
+        {/if}
         <div class="cases">
           {#each couveuse.production as [g, n] (g)}
             <span class="case" title={nomGenre(g, n)}><img src={photo(g)} alt="" /><small>{Math.floor(n * remplie)}/{n}</small></span>

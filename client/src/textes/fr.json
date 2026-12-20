@@ -6571,6 +6571,8 @@
         "pleine": "Couveuse pleine : la horde part dès qu’elle a une cible (un bastion actif qui l’attire, ou une base à portée) et que la précédente est arrivée.",
         "pas_commence": "Pas encore commencée : elle démarre au prochain passage d’un colon.",
         "detruite": "Couvée détruite : plus de production.",
+        "stock": "Stock : {unites} sur les {taille} unités de sa prochaine horde ; {larves} larves et {biomasse} de biomasse en réserve.",
+        "pertes": "Depuis qu’elle tient un stock : {parties} unités parties, {mortes} mortes au combat, {retour} en route vers la couvée.",
         "en_marche": "Horde {voie} de {n} unités en marche vers {cible} : arrivée dans {temps}.",
         "aerienne": "aérienne",
         "terrestre": "terrestre",

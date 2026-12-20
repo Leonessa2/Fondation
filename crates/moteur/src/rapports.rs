@@ -79,6 +79,19 @@ pub struct CouveeVue {
     pub en_pause: bool,
     /// Sa prochaine horde, dans tant d'heures (si on le sait).
     pub prochaine_horde_h: Option<f64>,
+    /// D1320 (lot L1) : ses unités prêtes, et ce qu'il lui en faut pour sa prochaine horde.
+    #[serde(default)]
+    pub unites_pretes: f64,
+    #[serde(default)]
+    pub taille_horde: f64,
+    /// D1320 : sa biomasse et ses larves en réserve.
+    #[serde(default)]
+    pub biomasse: f64,
+    #[serde(default)]
+    pub larves: f64,
+    /// D1320 : les unités qu'elle a perdues au combat depuis qu'elle tient un stock.
+    #[serde(default)]
+    pub pertes: f64,
     /// D1302 : gérée (par un compte admin ou l'Esprit) : qui, et ses choix ; aucun : l'automatique.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]

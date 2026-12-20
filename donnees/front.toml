@@ -252,6 +252,8 @@ force_min = 1.5
 # Q-K204, Q-K205).
 # D1121 (Jonathan, 16/12, Q-K96 : pas de valeur fixe) : plus de plafond par combat ; une horde contre un bastion a
 # 7 fois les unités de l'Essaimoir : sans aide, le premier bastion tombe vers le 14e jour (banc_du_declin).
+# D1320 : echelle_bastion fois (38 depuis), et ces unités sont produites par la couvée (production_bastion_x, [couvee])
+# et prises sur son stock.
 degats_bastion_pct = 100.0
 echelle_bastion = 38.0
 # D938 (Q-K130 : « priorité aux bastions, puis aux joueurs, et très rarement aux Superviseurs ») : une couvée attirée
@@ -318,6 +320,19 @@ sporuleurs_par_niveau = 1
 # tombe ») : inactive, sa Couveuse pond au dixième de son rythme (avant : en pause). D1120 (Jonathan, 16/12, Q-K150 :
 # « plus lent ») : au vingtième.
 rythme_inactive = 0.05
+# D1320 (lot L1, ETUDE-ECONOMIES-CAMPS § 4.2 ; Jonathan, 17/12 : « sans possibilité de faire spawn illimité ») : la
+# couvée tient un stock (larves de la Couveuse, biomasse de l'Extracteur, unités prêtes du Bassin génétique) ; une
+# horde part avec des unités prises sur ce stock, ses survivantes y rentrent. production_x multiplie toute sa
+# production ; attirée par un bastion, elle produit production_bastion_x fois plus (à la place de l'ancien ×38 qui
+# multipliait les unités sans les produire : une horde contre un bastion a toujours echelle_bastion hordes de son
+# Essaimoir, mais elles sont faites). Le stock tient au plus stock_max_x hordes ; une couvée sans stock en reçoit
+# dotation_hordes. Les survivantes rentrant, 7 (et non 38) garde le déclin d'avant (banc_du_declin, sans aide : avant,
+# le premier bastion tenait 60 jours à 32 % ; à 7, il tombe au 59e jour sans colon, tient à 23 % avec un, à 44 % avec
+# dix). PROVISOIRE (Q-K313).
+production_x = 1.0
+production_bastion_x = 7.0
+stock_max_x = 64.0
+dotation_hordes = 1.0
 
 # D1109 (Jonathan, 15/12) : les tourelles vivantes sont sur le système des tourelles terranes : Aiguillon (contre le
 # sol) et Sporuleur (contre l'air) d'une famille (son type d'attaque) et d'une génération ; tirs de [tourelles]

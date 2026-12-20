@@ -1544,45 +1544,72 @@ mod tests {
             copie.front.hordes.echelle_bastion = e[0];
             copie.front.plaques_capitale_h = e[2];
             copie.front.plaques_par_pct = e[3];
+            // D1320 : PRODUCTION_BASTION=x pour essayer une autre production d'une couvée attirée.
+            if let Some(x) = std::env::var("PRODUCTION_BASTION")
+                .ok()
+                .and_then(|v| v.parse().ok())
+            {
+                copie.front.couvee.production_bastion_x = x;
+            }
             println!(
                 "échelle {}, {} escouades livrées par jour, Capitale {} plaques/h, {} plaques par point",
                 e[0], e[1], e[2], e[3]
             );
             let d = &copie;
-            let h = crate::hordes::regles(d);
             let t0 = 1_797_206_400;
             let rien = crate::batiments_etat::Niveaux::new();
             let bastion = cible_infra(d, &rien, actif(d)).unwrap();
+            // D1320 (lot L1) : la couvée produit son stock heure par heure (attirée par le bastion) ; une horde part
+            // quand le stock a toutes ses masses, ses survivantes rentrent TRAJET_S plus tard.
+            const PAS_S: i64 = 3600;
+            const TRAJET_S: i64 = 6 * 3600;
+            let rythme = crate::couvees::rythme(d, true, true, false);
             for joueurs in [0usize, 1, 3, 10] {
                 let mut b = EtatBastion::neuf(&d.front, 0);
+                let nee = t0;
+                let mut stock = crate::couvees::StockCouvee::dote(d, 1, t0);
                 let mut t = 0i64;
                 let mut jours = Vec::new();
+                let mut lancees = 0usize;
                 while t < 60 * 86_400 && b.tombe_le.is_none() {
-                    let nee = t0;
-                    let par_jour = 86_400.0 * h.cadence_bastion
-                        / crate::couvees::remplissage_s(d, nee, 1.0, t0 + t).max(1) as f64;
-                    let ecart = (86_400.0 / par_jour.max(0.01)) as i64;
-                    avancer(&d.front, &mut b, t + ecart, true);
+                    t += PAS_S;
+                    avancer(&d.front, &mut b, t, true);
                     // D1158 : les plaques de la Capitale arrivent par ses trains (plaques_capitale_h par heure).
-                    let livre = joueurs as f64 * PLAQUES_JOUEUR * ecart as f64 / 86_400.0
-                        + d.front.plaques_capitale_h * ecart as f64 / 3600.0;
+                    let livre = joueurs as f64 * PLAQUES_JOUEUR * PAS_S as f64 / 86_400.0
+                        + d.front.plaques_capitale_h * PAS_S as f64 / 3600.0;
                     b.plaques = (b.plaques + livre).min(d.front.plaques);
-                    b.recevoir_escouades(&d.front, e[1] * ecart as f64 / 86_400.0);
-                    t += ecart;
-                    b.munitions_kg = d.front.munitions_kg;
-                    b.carburant_kg = d.front.carburant_kg;
+                    b.recevoir_escouades(&d.front, e[1] * PAS_S as f64 / 86_400.0);
+                    crate::couvees::avancer_stock(d, &mut stock, nee, 1.0, rythme, t0 + t);
                     let n = crate::hordes::niveau(d, nee, t0 + t);
                     let gros =
                         crate::hordes::contre_bastion(d, &crate::hordes::unites(d, n, false));
-                    let coup =
-                        crate::hordes::degats_bastion(d, &d.front, &mut b, &gros, &bastion, t0 + t);
-                    subir(&mut b, coup, t);
+                    let taille = crate::hordes::total(&gros) as f64;
+                    if stock.prendre(taille) {
+                        b.munitions_kg = d.front.munitions_kg;
+                        b.carburant_kg = d.front.carburant_kg;
+                        let (coup, _, debout) = crate::hordes::combat_bastion(
+                            d,
+                            &d.front,
+                            &mut b,
+                            &gros,
+                            &bastion,
+                            t0 + t,
+                        );
+                        subir(&mut b, coup, t);
+                        stock.rentrer(taille, debout as f64, t0 + t + TRAJET_S);
+                        lancees += 1;
+                    }
                     let jour = (t / 86_400) as usize;
                     if jours.len() <= jour {
                         jours.resize(jour + 1, 0.0);
                     }
                     jours[jour] = b.etat_pct;
                 }
+                assert!(stock.trace_tient());
+                println!(
+                    "{joueurs:>2} joueurs : {lancees} hordes, {:.0} unités produites, {:.0} mortes, {:.0} rentrées",
+                    stock.produites, stock.mortes, stock.rentrees
+                );
                 let releves: Vec<String> =
                     jours.iter().step_by(2).map(|e| format!("{e:.0}")).collect();
                 println!(

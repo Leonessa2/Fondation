@@ -1017,6 +1017,10 @@ fn sante_soutiens(aides: &[Vec<(usize, usize)>], fin: &[f64]) -> Vec<Vec<(usize,
         .collect()
 }
 
+/// D1320 : l'issue d'une horde contre une structure : points ôtés, escouades mortes, santé des soutiens, unités de
+/// la horde encore debout.
+pub(crate) type IssueStructure = (f64, usize, Vec<Vec<(usize, f64)>>, usize);
+
 /// D1113 (Jonathan, 15/12 : « enlève tous les calculs fixes du jeu, les combats doivent se faire avec des flottes ») :
 /// une horde de l'Essaim (`unites`) attaque une structure (un bastion, un Superviseur) : un vrai combat contre la
 /// structure à son niveau, ses tourelles (si `armee` : un bastion à sec ne tire plus) et ses `gardes` (les Prédaciens
@@ -1028,7 +1032,7 @@ pub(crate) fn horde_contre_structure(
     armee: bool,
     instant: i64,
     plafond: f64,
-) -> (f64, usize, Vec<Vec<(usize, f64)>>) {
+) -> IssueStructure {
     let escouades = cible.escouades;
     let mut unites = Vec::new();
     let mut profils = Vec::new();
@@ -1043,7 +1047,7 @@ pub(crate) fn horde_contre_structure(
         }
     }
     if unites.is_empty() {
-        return (0.0, 0, Vec::new());
+        return (0.0, 0, Vec::new(), 0);
     }
     let tourelles = if !armee {
         Vec::new()
@@ -1111,10 +1115,17 @@ pub(crate) fn horde_contre_structure(
         .zip(&fin)
         .filter(|(u, &h)| u.genre == ESCOUADE && h <= 1e-9)
         .count();
+    // D1320 : les unités de la horde encore debout, qui rentrent à leur couvée.
+    let survivantes = unites
+        .iter()
+        .zip(&fin)
+        .filter(|(u, &h)| u.camp == Camp::Assaillant && h > 1e-9)
+        .count();
     (
         ((1.0 - fin.get(structure).copied().unwrap_or(1.0)) * 100.0).clamp(0.0, plafond),
         mortes,
         sante_soutiens(&aides, &fin),
+        survivantes,
     )
 }
 
@@ -1634,6 +1645,19 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
         } else {
             jouer_horde(d, etat, vague.ruche, &vague.unites, vague.arrivee)
         };
+        // D1320 : les unités de la horde encore debout rentreront à leur couvée (le serveur les lui rend).
+        if !vague.unites.is_empty() {
+            let fin = combat.sante.last().cloned().unwrap_or_default();
+            let debout = combat
+                .unites
+                .iter()
+                .zip(&fin)
+                .filter(|(u, &h)| u.camp == Camp::Assaillant && h > 1e-9)
+                .count();
+            let parties = crate::hordes::total(&vague.unites) as f64;
+            etat.survivantes_hordes
+                .push((vague.ruche, vague.arrivee, parties, debout as f64));
+        }
         if !etat.corrompu(crate::types::IdBatiment::Perimetre) {
             consommer_tourelles(d, etat);
         }
@@ -1851,6 +1875,18 @@ mod tests {
             .as_ref()
             .is_some_and(|x| !x.repoussee && x.degats_pct > 0.0));
         assert!(etat.degats_pct > 0.0);
+        // D1320 : les unités de la horde encore debout sont notées pour rentrer à leur couvée.
+        let debout = c
+            .unites
+            .iter()
+            .zip(c.sante.last().unwrap())
+            .filter(|(u, &h)| u.camp == Camp::Assaillant && h > 1e-9)
+            .count() as f64;
+        assert_eq!(
+            etat.survivantes_hordes,
+            vec![(0, 5_000, assaillants as f64, debout)]
+        );
+        assert!(debout > 0.0);
         // D694, D1127 : la colonie à 0 %, elle infeste un bâtiment, qui reste à 0 % et ne tourne plus.
         let pris = c.defense.as_ref().unwrap().corrompus.clone();
         assert_eq!(pris.len(), 1);

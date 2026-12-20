@@ -1568,7 +1568,7 @@
       <b>Équilibre</b> (D938, D1113 : « les combats doivent se faire avec des flottes ») : un bastion ne perd rien à l'heure ;
       ce sont les <b>hordes</b> des couvées qui l'abîment, par de vrais combats. Une couvée attirée par un bastion pond ses
       hordes {nombre(c.front.hordes.cadence_bastion)} fois plus vite et y jette ses masses ({nombre(c.front.hordes.echelle_bastion, 1)} fois les unités
-      de son Essaimoir) ; chaque horde se bat contre le bastion (le modèle commun des structures, à son niveau), les tourelles de sa
+      de son Essaimoir, qu’elle produit {nombre(c.front.couvee.production_bastion_x, 1)} fois plus vite et prend sur son stock, D1320) ; chaque horde se bat contre le bastion (le modèle commun des structures, à son niveau), les tourelles de sa
       garnison qui ont leurs munitions et les <b>escouades de Prédaciens</b> de sa Caserne ({nombre(c.front.escouades)} sans Caserne connue,
       une par dizaine de ses Prédaciens, qui s'aguerrissent au fil des combats survécus), sans plafond : un vrai combat. À sec, sa garnison
       ne tire plus. <b>Le front décline lentement</b> (D1121, D1167) : il se répare seul de {nombre(c.front.tenue_pct_h, 2)} % / h (100 % en
@@ -1683,14 +1683,22 @@
       tout droit, {nombre(c.front.hordes.vitesse_air_u_h / 10)} km/h réels) ; les autres sont <b>terrestres</b> (les unités au sol,
       {nombre(c.front.hordes.vitesse_sol_u_h / 10)} km/h réels sur le coût des cases) et suivent les chemins de la saison, de la marée et des
       barrages, recalculés à chaque changement en route. Sans chemin au sol vers sa cible, seules les unités volantes de
-      sa horde partent (D940) ; ses unités au sol restent dans sa Couveuse jusqu’à ce qu’un chemin existe (sa horde suivante est
-      prête d’autant plus tôt). Une horde au sol qu’un barrage rompu coupe de sa cible <b>change de cible</b> : la plus proche qu’elle
+      sa horde partent (D940) ; ses unités au sol restent dans son stock jusqu’à ce qu’un chemin existe (D1320). Une horde au sol qu’un barrage rompu coupe de sa cible <b>change de cible</b> : la plus proche qu’elle
       peut atteindre d’où elle est (un autre bastion en service si elle allait sur un bastion, sinon une autre base à sa portée, à sa
       mesure) ; s’il n’y en a aucune, elle passe quand même par son ancien chemin.
       Une couvée n’est <b>active</b> que si elle a de quoi attaquer : un bastion en service qui l’attire, ou une base à sa portée
       ({nombre(c.front.hordes.portee_u / 10)} km). Sinon elle est <b>inactive</b> : elle se développe très lentement, sa Couveuse pond à
       {pourcent(c.front.couvee.rythme_inactive * 100)} de son rythme (D939), pour avoir une horde prête si une de ses sœurs tombe ; elle reprend son
       plein rythme dès qu’un colon s’installe près d’elle ou qu’un bastion entre en service (D901).
+    </p>
+    <p class="note">
+      <b>Le stock d’une couvée</b> (D1320) : rien n’apparaît de nulle part. Sa Couveuse pond les larves, son Extracteur tire la biomasse,
+      son Bassin génétique en fait des unités ({nombre(c.front.couvee.biomasse_par_unite)} de biomasse et une larve chacune) qui
+      attendent dans son stock (au plus {nombre(c.front.couvee.stock_max_x)} hordes de son Essaimoir). Une horde ne part qu’avec des
+      unités prises sur ce stock ; celles qui meurent au combat sont perdues, celles qui restent debout rentrent à la couvée (le temps
+      du chemin du retour) et repartiront avec la horde suivante. Tuer les unités d’une horde, c’est donc vider la couvée : une couvée
+      qui perd ses hordes met longtemps à en refaire une. Une couvée détruite ne reprend pas ses survivantes. La page d’une couvée
+      (panneau d’essai) montre son stock, ses larves, sa biomasse et ses pertes.
     </p>
     <p class="note">
       <b>Cibles</b> : seuls les bastions à moins de {nombre(c.front.hordes.rayon_nid_u / 10)} km du grand nid sont <b>actifs</b> ; les autres

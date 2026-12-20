@@ -3973,8 +3973,11 @@ async fn les_hordes_de_l_essaim(base: PgPool) {
         .execute(&base)
         .await
         .unwrap();
-    // Toutes les Couveuses sont pleines.
-    sqlx::query("update couvees set sortie_le = sortie_le - 864000 where planete = 'teide'")
+    // Toutes les Couveuses sont pleines (D1320 : un stock qui suffit à toutes leurs hordes).
+    sqlx::query(
+        "update couvees set stock = jsonb_build_object('unites', 1000000, 'dotation', 1000000, 'calcule_le', nee_le) \
+         where planete = 'teide'",
+    )
         .execute(&base)
         .await
         .unwrap();
@@ -4026,6 +4029,10 @@ async fn les_hordes_de_l_essaim(base: PgPool) {
         .filter(|h| h.0.starts_with("bastion:"))
         .count();
     assert!(vers_bastions > 0);
+    let derniere: i64 = sqlx::query_scalar("select max(id) from hordes")
+        .fetch_one(&base)
+        .await
+        .unwrap();
     sqlx::query("update hordes set depart = depart - 100, arrivee = depart - 99 where cible like 'bastion:%'")
         .execute(&base)
         .await
@@ -4034,12 +4041,43 @@ async fn les_hordes_de_l_essaim(base: PgPool) {
     assert_eq!(lu.statut, StatusCode::OK, "{:?}", lu.corps);
     let (restent, comptees): (i64, i64) = sqlx::query_as(
         "select count(*) filter (where not appliquee), count(degats) from hordes \
-         where planete = 'teide' and cible like 'bastion:%'",
+         where planete = 'teide' and cible like 'bastion:%' and id <= $1",
     )
+    .bind(derniere)
     .fetch_one(&base)
     .await
     .unwrap();
     assert_eq!((restent, comptees as usize), (0, vers_bastions));
+    // D1320 (lot L1) : les hordes sont parties avec des unités du stock, et chaque combat est au registre : ce qui est
+    // parti est mort ou rentre, rien n'apparaît ni ne disparaît.
+    let (parties, mortes, rentrees): (f64, f64, f64) = sqlx::query_as(
+        "select coalesce(sum(quantite) filter (where cause = 'depart_horde'), 0), \
+         coalesce(sum(quantite) filter (where cause = 'mort_horde'), 0), \
+         coalesce(sum(quantite) filter (where cause = 'retour_horde'), 0) \
+         from etat_registre where planete = 'teide' and objet = 'unites_essaim'",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert!(
+        parties > 0.0 && mortes + rentrees > 0.0,
+        "{parties} {mortes} {rentrees}"
+    );
+    let stocks: Vec<String> = sqlx::query_scalar(
+        "select stock::text from couvees where planete = 'teide' and stock is not null",
+    )
+    .fetch_all(&base)
+    .await
+    .unwrap();
+    let stocks: Vec<moteur::couvees::StockCouvee> = stocks
+        .iter()
+        .map(|s| serde_json::from_str(s).unwrap())
+        .collect();
+    assert!(stocks.iter().all(|s| s.trace_tient()));
+    assert!(stocks.iter().any(|s| s.parties > 0.0));
+    assert!(stocks
+        .iter()
+        .any(|s| s.mortes > 0.0 || !s.retours.is_empty()));
     let front = banc
         .appel(Method::GET, "/api/front", None, Some(&tom))
         .await;
@@ -6883,7 +6921,12 @@ async fn les_trains_d_etat_tiennent_le_registre(base: PgPool) {
     .await
     .unwrap();
     // Le registre et les stocks repartent de zéro avec le réseau.
-    for requete in ["delete from etat_registre", "delete from etat_stocks"] {
+    // D1320 : et les stocks des couvées (elles reçoivent leur dotation au prochain passage).
+    for requete in [
+        "delete from etat_registre",
+        "delete from etat_stocks",
+        "update couvees set stock = null",
+    ] {
         sqlx::query(requete).execute(&base).await.unwrap();
     }
     let encore = banc
@@ -6948,6 +6991,11 @@ async fn les_trains_d_etat_tiennent_le_registre(base: PgPool) {
                 "passage" => moteur::registre::Cause::Passage,
                 "livraison_bastion" => moteur::registre::Cause::LivraisonBastion,
                 "export" => moteur::registre::Cause::Export,
+                // D1320 : les unités de l'Essaim, de couvée en horde.
+                "ponte" => moteur::registre::Cause::Ponte,
+                "depart_horde" => moteur::registre::Cause::DepartHorde,
+                "retour_horde" => moteur::registre::Cause::RetourHorde,
+                "mort_horde" => moteur::registre::Cause::MortHorde,
                 autre => panic!("cause inattendue : {autre}"),
             };
             moteur::registre::Mouvement::new(objet, *q, de.clone(), vers.clone(), cause)
@@ -6968,7 +7016,27 @@ async fn les_trains_d_etat_tiennent_le_registre(base: PgPool) {
     for (lieu, objet, q) in stocks {
         apres.stocks.entry(lieu).or_default().insert(objet, q);
     }
-    let tenus = apres.stocks_tenus();
+    let mut tenus = apres.stocks_tenus();
+    // D1320 : le stock de chaque couvée (au registre, ses survivantes comptent dès le combat).
+    let couvees: Vec<(i32, String)> = sqlx::query_as(
+        "select ruche, stock::text from couvees where planete = 'teide' and stock is not null",
+    )
+    .fetch_all(&base)
+    .await
+    .unwrap();
+    for (ruche, texte) in couvees {
+        let s: moteur::couvees::StockCouvee = serde_json::from_str(&texte).unwrap();
+        let q = s.unites + s.retours.iter().map(|r| r.1).sum::<f64>();
+        if q.abs() > 1e-9 {
+            tenus.insert(
+                (
+                    moteur::registre::couvee(ruche as usize),
+                    moteur::registre::UNITES_ESSAIM.to_string(),
+                ),
+                q,
+            );
+        }
+    }
     for (cle, c) in &compte {
         let q = tenus.get(cle).copied().unwrap_or(0.0);
         assert!((q - c).abs() < 1e-6, "{cle:?} : tenu {q}, registre {c}");
@@ -8162,9 +8230,9 @@ async fn l_horloge_fait_avancer_les_planetes_sans_colon(base: PgPool) {
         plus_ancien >= maintenant - 60,
         "{plus_ancien} / {maintenant}"
     );
-    // Les couvées de la planète ont leur première sortie fixée (les hordes partent à leur heure).
+    // D1320 : les couvées de la planète ont leur stock (leur dotation, puis ce qu'elles produisent).
     let sorties: i64 = sqlx::query_scalar(
-        "select count(*) from couvees where planete = 'teide' and sortie_le is not null",
+        "select count(*) from couvees where planete = 'teide' and stock is not null",
     )
     .fetch_one(&base)
     .await
