@@ -89,7 +89,8 @@
       { cle: 'etat', valeur: `${nombre(b.etat_base_pct)}\u00a0%`, alerte: b.etat_base_pct < 50, vers: cheminBatiment('commandement') },
       {
         cle: 'watt',
-        valeur: `${nombre(b.demande_mw)} / ${nombre(b.centrale.net_mw + b.reseau_mw)}`,
+        // Preda, 20/12 : l’énergie se lit en MW, pas en watts.
+        valeur: `${nombre(b.demande_mw)} / ${nombre(b.centrale.net_mw + b.reseau_mw)} MW`,
         alerte: b.alimentation < 0.999,
         vers: cheminBatiment('centrale'),
       },

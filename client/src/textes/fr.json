@@ -359,7 +359,7 @@
       "ressources": {
         "tx": "TX",
         "etat": "État",
-        "watt": "Watt",
+        "watt": "Énergie",
         "cpu": "CPU"
       },
       "lieux": "Lieux",
@@ -2862,7 +2862,7 @@
           {
             "code": "E2M3",
             "voix": "ia",
-            "texte": "Le courant de la Capitale arrive : nos premiers MW ! Tu les vois en haut de l’écran : Watt, ce que la base consomme sur ce dont elle dispose.",
+            "texte": "Le courant de la Capitale arrive : nos premiers MW ! Tu les vois en haut de l’écran, à Énergie : ce que la base consomme, en MW, sur ce dont elle dispose.",
             "montre": "watt"
           },
           {
@@ -3171,7 +3171,7 @@
           {
             "code": "E17M1",
             "voix": "ia",
-            "texte": "Regarde le Watt, en haut de l’écran : la Centrale produit davantage… et consomme davantage. Notre combustible ne tiendra que quelques jours.",
+            "texte": "Regarde l’Énergie, en haut de l’écran : la Centrale produit davantage… et consomme davantage. Notre combustible ne tiendra que quelques jours.",
             "montre": "watt"
           },
           {
@@ -3549,12 +3549,17 @@
           {
             "code": "E35M0",
             "voix": "ia",
-            "texte": "Bien joué. Pendant que le Fox finit sa route : le Périmètre est éteint faute de courant, et ses tourelles avec. Le carburant rapporté va remettre la Centrale à flot."
+            "texte": "Bonne nouvelle : les robots ont fini de réparer la base, 0 % de dégâts ! Je les ai renvoyés à l’Excavation, où ils sont plus utiles."
+          },
+          {
+            "code": "E35M2",
+            "voix": "ia",
+            "texte": "Mais cette horde traîne vers chez nous, et le Périmètre est éteint faute de courant : ses tourelles avec. Le carburant du Fox va remettre la Centrale à flot."
           },
           {
             "code": "E35M1",
             "voix": "ia",
-            "texte": "Au tour du carburant. Ouvre la page du Fox et décharge-le : il doit être rentré."
+            "texte": "Dès que le Fox est rentré, ouvre sa page et décharge-le."
           }
         ],
         "41": [

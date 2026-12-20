@@ -98,7 +98,8 @@ const CHAPITRES = [
   TUTO.OUVRIR_ANNONCES,
   TUTO.ACTIVER_SPATIOPORT,
   TUTO.PARTIR_LIVRER,
-  TUTO.REPRENDRE_ROBOTS,
+  // D1357 : les robots rentrent seuls à l’Excavation : le chapitre 9 commence au déchargement du Fox.
+  TUTO.DECHARGER,
   // D855 : le chapitre des déchets (Recycleur) a quitté la prise en main.
 ];
 

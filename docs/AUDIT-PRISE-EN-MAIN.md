@@ -233,7 +233,7 @@ sautée par le « Compris ».
 
 | N° | Question ajoutée |
 |---|---|
-| Q-PEM8 | Peut-on ne poser les robots qu'une fois (à la maintenance directement, ou à l'Excavation seulement), au lieu de les poser, retirer, affecter, retirer et reposer ? |
+| Q-PEM8 | Peut-on ne poser les robots qu'une fois (à la maintenance directement, ou à l'Excavation seulement), au lieu de les poser, retirer, affecter, retirer et reposer ? **Répondu (Preda, 20/12)** : la réparation sert à l'apprendre ; on peut éviter de les remettre → D1357. |
 
 ---
 
@@ -287,7 +287,7 @@ Partie entière jouée par l'interface sur Aliare, du Spatioport à la carte fin
 | ~~Remonter le Fox est une corvée~~ | **Fait en D1356** : pièces cochées d’avance au Quai, « Tout installer », sans détour : 10 clics au lieu de 29 | — |
 | ~~Silence pendant les trajets~~ | **Fait en D1355** : 3 répliques vers les caisses, 2 au détour de la horde, 1 en attendant le Fox à la base | — |
 | ~~La horde ne vient jamais~~ | **Fait en D1354** : une petite vague attaque 12 s après la pose des tourelles, repoussée, avec son ralenti | — |
-| Les robots, encore | Retirer de la maintenance puis remettre à l'Excavation (Q-PEM8) | Selon la réponse à Q-PEM8 |
+| ~~Les robots, encore~~ | **Fait en D1357** : la réparation reste à faire, puis l'IA renvoie les robots à l'Excavation | — |
 | « Décharge-le : il doit être rentré » | Dit pendant que le Fox roule encore, sans bouton | Attendre l'arrivée pour donner la consigne |
 
 ### Téléphone

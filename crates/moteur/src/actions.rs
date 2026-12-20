@@ -1174,6 +1174,21 @@ pub fn jouer_avec(
     Ok(())
 }
 
+/// D1357 : l'équipe de maintenance retourne à l'Excavation ; ce qui n'y tient pas va à l'Entrepôt.
+pub fn rendre_robots_a_la_foreuse(d: &Donnees, etat: &mut EtatBase) {
+    let places = d
+        .production
+        .foreuse
+        .places_robots(etat.niveau(IdBatiment::Foreuse));
+    for generation in std::mem::take(&mut etat.commandement.maintenance) {
+        if etat.foreuse.robots.len() < places {
+            etat.foreuse.robots.push(generation);
+        } else {
+            etat.ajouter(&format!("robx_{generation}"), 1.0);
+        }
+    }
+}
+
 /// D1354 : secondes entre les tourelles posées et l'arrivée de la horde (le temps que l'IA l'annonce).
 pub const HORDE_TUTO_DELAI_S: i64 = 12;
 /// D1354 : au plus tant d'unités par sorte dans la horde du tutoriel (une démonstration que les tourelles gagnent).
@@ -2772,7 +2787,12 @@ fn appliquer(
                     // L'équipe de maintenance a fini de réparer la base pendant le voyage.
                     etat.degats_pct = 0.0;
                     etat.commandement.reparation = false;
-                    etat.tutoriel = TUTO_REPRENDRE_ROBOTS;
+                    // D1357 (Preda, 20/12 : « si tu penses que c'est un point noir de les enlever puis les remettre, on peut
+                    // éviter ; c'était pour apprendre au joueur à réparer sa base ») : la réparation reste à faire par le
+                    // joueur (étapes 15 à 17) ; finie, l'IA renvoie l'équipe à l'Excavation, au plus ce qu'elle tient. Les
+                    // étapes 38 et 39 ne se jouent plus (gardées pour les parties qui s'y trouvent déjà).
+                    rendre_robots_a_la_foreuse(d, etat);
+                    etat.tutoriel = TUTO_DECHARGER;
                 }
                 _ => {}
             }
@@ -7787,10 +7807,9 @@ mod tests {
         assert_eq!(etat.tx, 141 - 90);
         jouer(&mut etat, &aller(d.carte.base), t).unwrap();
 
-        // Pendant le retour : la base est réparée, les robots reprennent la Foreuse.
+        // Pendant le retour : la base est réparée, et l'IA renvoie les robots à la Foreuse (D1357).
         assert_eq!(etat.degats_pct, 0.0);
-        jouer(&mut etat, &trois(Action::RetirerMaintenance), t).unwrap();
-        jouer(&mut etat, &trois(poser.clone()), t).unwrap();
+        assert!(etat.commandement.maintenance.is_empty());
         assert_eq!(etat.foreuse.robots.len(), 3);
         assert_eq!(etat.tutoriel, TUTO_DECHARGER);
         let decharger = Action::Decharger { flotte: 0 };
