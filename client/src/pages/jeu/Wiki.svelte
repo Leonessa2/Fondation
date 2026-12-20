@@ -199,9 +199,9 @@
       Il y a huit familles de bâtiments : <b>Bâtiments-Colonie</b> (la base d’un colon), <b>Bâtiments-Véhicule</b> (ce qui compose un véhicule
       posé sur son châssis : Navigation, Générateur, Propulseur…), <b>Bâtiments-Bastion</b>, <b>Bâtiments-Superviseur</b>,
       <b>Bâtiments-Métropole</b>, <b>Bâtiments-Capitale</b>, <b>Bâtiments-Couvée</b> et <b>Bâtiments-Marché noir</b>. Tous les bâtiments
-      d’une même race suivent <b>le même schéma</b> : seul le nom change d’une famille à l’autre. L’Entrepôt d’une colonie, le Dépôt d’un
+      d’une même race suivent <b>le même schéma</b> : seul le nom change d’une famille à l’autre. L’Entrepôt d’une colonie, l’Entrepôt d’un
       bastion, la Soute d’un véhicule, la Réserve d’une Métropole et le Stockage de la Capitale sont le même bâtiment ; une tourelle va
-      aussi bien dans le Périmètre d’une colonie, l’Enceinte d’un bastion ou le Poste de combat d’un véhicule.
+      aussi bien dans le Périmètre d’une colonie, le Périmètre d’un bastion ou le Poste de combat d’un véhicule.
     </p>
     <p class="note">
       Les <b>objets</b> s’utilisent dans le bâtiment qui les accepte : sauf rare exception, un androïde ne s’active que dans un poste de
@@ -222,20 +222,20 @@
       <tbody>
         <tr><td>Commandement (CPU, opérateurs, androïdes)</td><td>Commandement</td><td>Navigation</td><td>Commandement</td><td>—</td><td>Commandement</td><td>Commandement</td><td>—</td></tr>
         <tr><td>Énergie</td><td>Centrale</td><td>Générateur</td><td>Générateur</td><td>—</td><td>—</td><td>Centrale (usine)</td><td>Extracteur (biomasse)</td></tr>
-        <tr><td>Stockage</td><td>Entrepôt</td><td>Soute</td><td>Dépôt</td><td>Dépôt (lots)</td><td>Dépôt</td><td>Dépôt</td><td>—</td></tr>
-        <tr><td>Défense (tourelles)</td><td>Périmètre</td><td>Poste de combat</td><td>Enceinte</td><td>Enceinte (Radar)</td><td>Enceinte</td><td>Enceinte</td><td>Frontière (Aiguillons, Sporuleurs)</td></tr>
+        <tr><td>Stockage</td><td>Entrepôt</td><td>Stockage</td><td>Entrepôt</td><td>Entrepôt (lots)</td><td>Entrepôt</td><td>Entrepôt</td><td>—</td></tr>
+        <tr><td>Défense (tourelles)</td><td>Périmètre</td><td>Poste de combat</td><td>Périmètre</td><td>Périmètre (Radar)</td><td>Périmètre</td><td>Périmètre</td><td>Frontière (Aiguillons, Sporuleurs)</td></tr>
         <tr><td>Extraction (robots)</td><td>Excavation</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>Couveuse (reines)</td></tr>
         <tr><td>Fabrication</td><td>Raffinerie, Fonderie, Façonneuse, Fusionneur</td><td>—</td><td>—</td><td>—</td><td>—</td><td>Usines</td><td>Bassin génétique</td></tr>
-        <tr><td>Véhicules, départ</td><td>Spatioport</td><td>Moteur ou Propulseur</td><td>—</td><td>Gare de transit (trains)</td><td>Port des cargos</td><td>—</td><td>Essaimoir (hordes)</td></tr>
+        <tr><td>Véhicules, départ</td><td>Spatioport</td><td>Moteur ou Propulseur</td><td>—</td><td>Gare de transit (trains)</td><td>Quai des cargos</td><td>—</td><td>Essaimoir (hordes)</td></tr>
         <tr><td>Personnel</td><td>—</td><td>—</td><td>Caserne</td><td>—</td><td>Caserne</td><td>Caserne</td><td>—</td></tr>
-        <tr><td>Détection</td><td>—</td><td>Radar</td><td>—</td><td>Enceinte (Radar)</td><td>Enceinte</td><td>Enceinte</td><td>—</td></tr>
-        <tr><td>Réparation</td><td>—</td><td>—</td><td>Générateur</td><td>Chantier</td><td>Chantier (Remparts)</td><td>Chantier (Remparts)</td><td>—</td></tr>
-        <tr><td>Commerce</td><td>Quai</td><td>—</td><td>—</td><td>Douane (module du Chantier)</td><td>Port des cargos</td><td>Chambre de Commerce</td><td>—</td></tr>
+        <tr><td>Détection</td><td>—</td><td>Radar</td><td>—</td><td>Périmètre (Radar)</td><td>Périmètre</td><td>Périmètre</td><td>—</td></tr>
+        <tr><td>Réparation</td><td>—</td><td>—</td><td>Générateur</td><td>Chantier</td><td>Chantier</td><td>Chantier</td><td>—</td></tr>
+        <tr><td>Commerce</td><td>Quai</td><td>—</td><td>—</td><td>Douane (module du Chantier)</td><td>Quai des cargos</td><td>Chambre de Commerce</td><td>—</td></tr>
       </tbody>
     </table>
     <p class="note">
       « — » : la famille n’a pas encore ce bâtiment dans le jeu. Les Bâtiments-Marché noir viendront avec le camp. Aujourd’hui, les
-      Remparts ne font que réparer (pas encore de tourelles), et la Réserve et le Stockage n’existent pas encore.
+      Chantier ne font que réparer (pas encore de tourelles), et la Réserve et le Stockage n’existent pas encore.
     </p>
     <p class="note">
       <b>Génération II au plus</b> (D904) : pendant le développement, tout ce qui a des générations s’arrête à la Gen II (équipements de
@@ -1436,7 +1436,7 @@
     </p>
     <p class="note">
       <b>Le Chantier des structures d'État</b> (D1167) : un bastion, un Superviseur, une Métropole, la Capitale et chaque infrastructure ont un
-      Chantier. <b>Seule</b>, sans robot ni plaque, une structure revient à 100 % en {nombre(c.front.chantier.seule_h)} heures (le Générateur d'un bastion ou les Remparts d'une ville l'accélèrent). Les <b>robots ouvriers</b> de son Chantier y ajoutent chacun {nombre(c.front.chantier.robot_pct_h, 2)} points
+      Chantier. <b>Seule</b>, sans robot ni plaque, une structure revient à 100 % en {nombre(c.front.chantier.seule_h)} heures (le Générateur d'un bastion ou le Chantier d'une ville l'accélèrent). Les <b>robots ouvriers</b> de son Chantier y ajoutent chacun {nombre(c.front.chantier.robot_pct_h, 2)} points
       par heure, en posant ses plaques : son dépôt pour un bastion, sa gare pour un Superviseur, le stock de la Capitale pour les autres.
       Chacune part avec {c.front.chantier.robots_depart} robots ; le <b>Constructeur</b> de la Capitale (D1168) en fabrique
       {nombre(c.capitale.ateliers_capitale.constructeur.robots_h, 2)} par heure au plus ({nombre(c.capitale.ateliers_capitale.constructeur.robot_plaques)} plaques et
@@ -1494,43 +1494,43 @@
     <p class="note" id="wiki-batiments-etat">
       <b>Bâtiments d’État</b> (D891) : les Superviseurs et les bastions sont faits de bâtiments, comme une base. Chacun a un
       <b>niveau</b>, celui de sa <b>région</b> (D1138 : une région par Superviseur ; un bastion est de la région du Superviseur le plus proche ; le Port
-      et les Remparts se montent ville par ville). Il part du niveau {c.flottes.combat.sabotage.radar_depart} et
+      et les Chantier se montent ville par ville). Il part du niveau {c.flottes.combat.sabotage.radar_depart} et
       gagne {c.flottes.combat.sabotage.radar_par_projet} niveaux à chaque <b>projet</b> de la Capitale (Chantiers) dans cette
       région, que les colons financent ensemble, jusqu’au niveau {c.flottes.combat.sabotage.radar_max} : un projet améliore le
       même bâtiment de tous les bastions ou de tous les Superviseurs de la région. Le niveau donne la place (ce qu’on peut y
       charger), les effectifs et le pouvoir du bâtiment. Bastion :
-      <b>Dépôt</b> (capacité en carburant et plaques), <b>Enceinte</b> (stockage des munitions, {c.front.garnison.emplacements_par_niveau}
+      <b>Entrepôt</b> (capacité en carburant et plaques), <b>Périmètre</b> (stockage des munitions, {c.front.garnison.emplacements_par_niveau}
       emplacements de tourelles de plus par projet), <b>Générateur</b> (remise en état du bastion ravitaillé), <b>Commandement</b>
-      (opérateurs ; le renfort des colons suit leur nombre), <b>Caserne</b> (Prédaciens ; ils retiennent la pression de la couvée). <b>Gestion</b> (D1198) : un bastion est en <b>automatique</b> tant que personne ne s’en charge (ce que la Capitale envoie, tourelles, robots ouvriers, escouades, s’installe à l’arrivée). Un compte admin (ou le Gouvernement, par ses ordres) peut le <b>prendre en charge</b> comme un joueur : ce qui arrive reste alors au Dépôt, et il installe ou retire lui-même les tourelles (Enceinte), les robots ouvriers (Chantier) et les escouades (Caserne). Sans geste pendant {nombre(c.front.gestion_abandon_h)} h, le bastion repasse en automatique et ce que garde son Dépôt s’installe.
+      (opérateurs ; le renfort des colons suit leur nombre), <b>Caserne</b> (Prédaciens ; ils retiennent la pression de la couvée). <b>Gestion</b> (D1198) : un bastion est en <b>automatique</b> tant que personne ne s’en charge (ce que la Capitale envoie, tourelles, robots ouvriers, escouades, s’installe à l’arrivée). Un compte admin (ou le Gouvernement, par ses ordres) peut le <b>prendre en charge</b> comme un joueur : ce qui arrive reste alors à l’Entrepôt, et il installe ou retire lui-même les tourelles (Périmètre), les robots ouvriers (Chantier) et les escouades (Caserne). Sans geste pendant {nombre(c.front.gestion_abandon_h)} h, le bastion repasse en automatique et ce que garde son Entrepôt s’installe.
       D1301 : de même pour le Chantier des Superviseurs, des Métropoles, de la Capitale et des infrastructures : pris en charge, les
-      robots ouvriers que la Capitale envoie restent à leur Dépôt, et le gérant les installe au Chantier ou les y range ; sans geste
-      pendant {nombre(c.front.gestion_abandon_h)} h, l’automatique installe le Dépôt.
-      D1303 : une Métropole et la Capitale ont aussi leur <b>Enceinte</b> (les tourelles de leur fiche de combat) et leur <b>Caserne</b>
+      robots ouvriers que la Capitale envoie restent à leur Entrepôt, et le gérant les installe au Chantier ou les y range ; sans geste
+      pendant {nombre(c.front.gestion_abandon_h)} h, l’automatique installe l’Entrepôt.
+      D1303 : une Métropole et la Capitale ont aussi leur <b>Périmètre</b> (les tourelles de leur fiche de combat) et leur <b>Caserne</b>
       ({nombre(c.front.escouades_villes.metropole ?? 0)} escouades de Prédaciens par Métropole, {nombre(c.front.escouades_villes.capitale ?? 0)} à la Capitale) ;
-      leur gérant en range au Dépôt ou les réinstalle, et une flotte qui sabote la ville ne trouve que ce qui est en place.
+      leur gérant en range à l’Entrepôt ou les réinstalle, et une flotte qui sabote la ville ne trouve que ce qui est en place.
       D1304, D1305 : les escouades (d’une ville comme d’un bastion) meurent au combat, face aux hordes comme aux flottes ; une morte
       est morte : la Caserne de la Capitale en forme de nouvelles (D1306 : aussi pour remplacer les mortes des villes), qu’on envoie là où on veut (sans gérant, l’automatique remplace
-      les mortes). Le Dépôt d’une Métropole a un stock d’objets et une <b>Cuve</b> pour les liquides, chacun avec sa capacité
-      ({nombre(c.front.depot_ville_kg)} et {nombre(c.front.cuve_ville_kg)} kg, plus avec le niveau de son Dépôt) ; son gérant y fait venir un objet
+      les mortes). L’Entrepôt d’une Métropole a un stock d’objets et une <b>Cuve</b> pour les liquides, chacun avec sa capacité
+      ({nombre(c.front.depot_ville_kg)} et {nombre(c.front.cuve_ville_kg)} kg, plus avec le niveau de son Entrepôt) ; son gérant y fait venir un objet
       du stock de la Capitale, ou l’y renvoie. Rien n’arrive aussitôt : un train jusqu’à la gare la plus proche, puis un convoi
       routier (et l’inverse au retour).
       Superviseur (D1193) : <b>Gare de transit</b> (ses lignes : autant de trains qui roulent en même temps vers les autres
-      Superviseurs), <b>Dépôt</b> (les lots en attente d’être livrés qu’il peut garder, et ses réserves), <b>Enceinte</b> (ses
+      Superviseurs), <b>Entrepôt</b> (les lots en attente d’être livrés qu’il peut garder, et ses réserves), <b>Périmètre</b> (ses
       tourelles et son radar, qui repère l’exotique d’ailleurs, D601), son <b>Chantier</b> et ses trois modules : la <b>Douane</b> (elle prélève les frais
       d’acheminement des dépôts des colons ; chaque niveau les baisse), l’<b>Émetteur</b> (le projet contre les vers, D828) et
       <b>{(textes.jeu.planetes as Record<string, string>)[c.planete] ?? c.planete} Network News</b> (D1175, sans niveau : le relais du Canal Radio et du tchat des bases
       à moins de {nombre(c.flottes.combat.sabotage.rayon_u)} u, coupé quand la tour est hors service, D817). Un clic
       sur un Superviseur ouvre sa page : ses bâtiments, les marchandises en transit chez lui, les taxes prélevées sur 24 h.
       La Capitale, chaque Métropole et chaque infrastructure ont la même <b>infrastructure</b> (D1193) : un <b>Chantier</b> (les
-      réparations ; les Remparts d’une ville), une <b>Enceinte</b> (tourelles, bouclier, radar, munitions), une <b>Caserne</b> (les
-      unités), un <b>Dépôt</b> (objets et liquides) et un <b>Commandement</b> (des androïdes, pour le CPU). Ceux de la Capitale et des
+      réparations ; le Chantier d’une ville), un <b>Périmètre</b> (tourelles, bouclier, radar, munitions), une <b>Caserne</b> (les
+      unités), un <b>Entrepôt</b> (objets et liquides) et un <b>Commandement</b> (des androïdes, pour le CPU). Ceux de la Capitale et des
       Métropoles se montent ville par ville par les chantiers de la Capitale (10 à 100) ; ceux d’une infrastructure ont un niveau fixe
       pour l’instant. Leur sous-page <b>Composants</b> les montre en lignes, comme les bâtiments d’un Superviseur (la Métropole : onglet
-      à côté de ses enseignes) ; le Port des cargos s’y ajoute pour une Métropole, les ateliers pour la Capitale.
+      à côté de ses enseignes) ; le Quai des cargos s’y ajoute pour une Métropole, les ateliers pour la Capitale.
       Capitale (D892) : chaque <b>usine</b> (Centrale, Station des eaux, Usine à gaz, Arsenal, Raffinerie) a son niveau, le même
       pour toute la planète (un projet par niveau), qui augmente sa production (moins de délestage, plus de lots pour les
-      bastions) ; ses <b>Remparts</b>, comme ceux des Métropoles, accélèrent la réparation après un sabotage (ville par ville).
-      Métropoles : le <b>Port des cargos</b> (un par Métropole) baisse les frais de port des cargos (ventes, achats,
+      bastions) ; ses <b>Chantier</b>, comme ceux des Métropoles, accélèrent la réparation après un sabotage (ville par ville).
+      Métropoles : le <b>Quai des cargos</b> (un par Métropole) baisse les frais de port des cargos (ventes, achats,
       livraisons), en plus de ta ligue ; c’est celui de la Métropole la plus proche de ta base qui compte. <b>Essaim</b> : une couvée a ses Bâtiments-Couvée (Extracteur, Couveuse, Bassin
       génétique, Essaimoir, Frontière, D903) ; le niveau de la couvée est la somme des leurs (D1151) ; eux grandissent tout seuls, chacun à son
       tour (D1152), un niveau tous les {nombre(c.flottes.combat.palier_s / 86400)} jours chacun, sans projet de personne. Un clic sur une couvée (carte, page d’un bastion)
@@ -1551,9 +1551,9 @@
       <b>Bastions</b> : {c.carte.bastion.length} sur cette planète, posés par l’outil de cartes devant les couvées
       ({c.carte.bastion.filter((b) => b.genre === 'actif').length} tiennent une couvée, {c.carte.bastion.filter((b) => b.genre === 'nid').length}
       font face au grand nid, {c.carte.bastion.filter((b) => b.genre === 'repli').length} de repli). Le serveur tient leur état pour tous les
-      colons. <b>Dépôt</b> : {nombre(c.front.carburant_kg)} kg de carburant, {nombre(c.front.plaques)} plaques ; les
-      {nombre(c.front.munitions_kg)} kg de munitions sont dans le stockage de l’<b>Enceinte</b> (D890). Sa page montre ses composants :
-      le Dépôt, le Commandement (des opérateurs), le Générateur, l’Enceinte (comme le Périmètre d’une base : des emplacements de
+      colons. <b>Entrepôt</b> : {nombre(c.front.carburant_kg)} kg de carburant, {nombre(c.front.plaques)} plaques ; les
+      {nombre(c.front.munitions_kg)} kg de munitions sont dans le stockage de le <b>Périmètre</b> (D890). Sa page montre ses composants :
+      l’Entrepôt, le Commandement (des opérateurs), le Générateur, le Périmètre (comme le Périmètre d’une base : des emplacements de
       tourelles, {c.front.garnison.emplacements} au niveau 0, et les munitions) et la Caserne (des Prédaciens en armure de combat,
       une escouade de dix au combat par dizaine). Chacun a un niveau, comme les bâtiments du joueur (voir « Bâtiments d’État »). Un bastion
       brûle {nombre(c.front.carburant_kg_h)} kg / h de carburant ; ses <b>munitions</b> partent à chaque combat (D1114 : chaque tourelle qui tire en
