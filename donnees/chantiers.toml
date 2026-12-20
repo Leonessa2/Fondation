@@ -53,7 +53,6 @@ quantite = 650.0
 tx = 260000
 quantite = 800.0
 
-
 # D828 (Preda, 07/12) : « projet de Capitale qui actionne les Superviseurs pour repousser les vers un temps ».
 # Un projet : chaque fois qu'il est financé, les Superviseurs gardent les vers sous terre dans leur rayon pendant
 # projet_s secondes ; il se finance ensuite à nouveau. Chiffres PROVISOIRES (Q-K95).
@@ -90,7 +89,6 @@ objet = "plaque"
 effet_base = 100.0
 effet_par_niveau = 25.0
 par_region = true
-
 
 [[chantier.niveau]]
 tx = 10000
@@ -136,7 +134,6 @@ effet_base = 100.0
 effet_par_niveau = 25.0
 par_region = true
 
-
 [[chantier.niveau]]
 tx = 10000
 quantite = 500.0
@@ -180,7 +177,6 @@ objet = "carburant"
 effet_base = 100.0
 effet_par_niveau = 10.0
 par_region = true
-
 
 [[chantier.niveau]]
 tx = 10000
@@ -226,7 +222,6 @@ effet_base = 50.0
 effet_par_niveau = 10.0
 par_region = true
 
-
 [[chantier.niveau]]
 tx = 10000
 quantite = 50.0
@@ -270,7 +265,6 @@ objet = "plaque"
 effet_base = 100.0
 effet_par_niveau = 25.0
 par_region = true
-
 
 [[chantier.niveau]]
 tx = 10000
@@ -318,7 +312,6 @@ effet_base = 4.0
 effet_par_niveau = 2.0
 par_region = true
 
-
 [[chantier.niveau]]
 tx = 10000
 quantite = 4.0
@@ -355,50 +348,8 @@ quantite = 41.0
 tx = 260000
 quantite = 50.0
 
-# Superviseurs · Douane : les frais d'acheminement des dépôts des colons (acheminement_tx_par_t_ku), en %.
-[[chantier]]
-id = "superviseur_douane"
-objet = "fil"
-effet_base = 100.0
-effet_par_niveau = -5.0
-par_region = true
-
-
-[[chantier.niveau]]
-tx = 10000
-quantite = 50.0
-
-[[chantier.niveau]]
-tx = 20000
-quantite = 100.0
-
-[[chantier.niveau]]
-tx = 35000
-quantite = 150.0
-
-[[chantier.niveau]]
-tx = 55000
-quantite = 200.0
-
-[[chantier.niveau]]
-tx = 80000
-quantite = 300.0
-
-[[chantier.niveau]]
-tx = 110000
-quantite = 400.0
-
-[[chantier.niveau]]
-tx = 150000
-quantite = 500.0
-
-[[chantier.niveau]]
-tx = 200000
-quantite = 650.0
-
-[[chantier.niveau]]
-tx = 260000
-quantite = 800.0
+# D1401 (Preda, 20/12 : « tu peux supprimer Douane ») : plus de Douane aux Superviseurs ; l'acheminement des dépôts est au
+# tarif de base (acheminement_tx_par_t_ku) partout.
 
 # Superviseurs · Dépôt. D1193 (Preda, 18/12 : « les Superviseurs doivent avoir un bâtiment Dépôt pour stocker items et
 # liquides en attente d'être livrés, ainsi que ses propres items ») : les lots qu'il garde en attente (capacite_lots,
@@ -410,7 +361,6 @@ objet = "plaque"
 effet_base = 6.0
 effet_par_niveau = 2.0
 par_region = true
-
 
 [[chantier.niveau]]
 tx = 10000
@@ -623,7 +573,6 @@ par_region = true
 par_ville = true
 sans_capitale = true
 
-
 [[chantier.niveau]]
 tx = 10000
 quantite = 50.0
@@ -668,7 +617,6 @@ effet_base = 100.0
 effet_par_niveau = 20.0
 par_region = true
 par_ville = true
-
 
 [[chantier.niveau]]
 tx = 10000
@@ -721,7 +669,6 @@ effet_par_niveau = 25.0
 par_region = true
 par_ville = true
 
-
 [[chantier.niveau]]
 tx = 10000
 quantite = 4.0
@@ -766,7 +713,6 @@ effet_base = 100.0
 effet_par_niveau = 25.0
 par_region = true
 par_ville = true
-
 
 [[chantier.niveau]]
 tx = 10000
@@ -813,7 +759,6 @@ effet_par_niveau = 25.0
 par_region = true
 par_ville = true
 
-
 [[chantier.niveau]]
 tx = 10000
 quantite = 4.0
@@ -858,7 +803,6 @@ effet_base = 100.0
 effet_par_niveau = 10.0
 par_region = true
 par_ville = true
-
 
 [[chantier.niveau]]
 tx = 10000

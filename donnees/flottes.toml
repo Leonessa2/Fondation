@@ -282,7 +282,7 @@ pv = [4.0, 100.0]
 
 [[combat.structures]]
 id = "superviseur"
-niveaux = [40, 400]
+niveaux = [30, 300] # D1401 : sans la Douane, trois bâtiments (Gare, Dépôt, Radar) ; défense et PV inchangés aux extrêmes.
 defense = [25.0, 32.0]
 pv = [4000.0, 8000.0]
 tourelles = ["tourelle_normale_1", "tourelle_normale_1"]

@@ -230,7 +230,7 @@
         <tr><td>Personnel</td><td>—</td><td>—</td><td>Caserne</td><td>—</td><td>Caserne</td><td>Caserne</td><td>—</td></tr>
         <tr><td>Détection</td><td>—</td><td>Radar</td><td>—</td><td>Périmètre (Radar)</td><td>Périmètre</td><td>Périmètre</td><td>—</td></tr>
         <tr><td>Réparation</td><td>—</td><td>—</td><td>Générateur</td><td>Chantier</td><td>Chantier</td><td>Chantier</td><td>—</td></tr>
-        <tr><td>Commerce</td><td>Quai</td><td>—</td><td>—</td><td>Douane (module du Chantier)</td><td>Quai des cargos</td><td>Chambre de Commerce</td><td>—</td></tr>
+        <tr><td>Commerce</td><td>Quai</td><td>—</td><td>—</td><td>—</td><td>Quai des cargos</td><td>Chambre de Commerce</td><td>—</td></tr>
       </tbody>
     </table>
     <p class="note">
@@ -263,7 +263,7 @@
     <p class="note">
       <b>Caserne, Radar, Gare, Lance-missiles</b> (D1333, liste de Preda du 20/12) : quatre bâtiments de colonie en kit,
       vendus à la Métropole. La Caserne pour toutes les colonies : elle forme {nombre(c.batiments.regles.caserne_recrues_h * 24, 1)} recrues par jour (+ {nombre(c.batiments.regles.caserne_recrues_par_niveau * 100)} % par niveau), en garde {nombre(c.batiments.regles.caserne_recrues_max)} (+ {nombre(c.batiments.regles.caserne_recrues_max_par_niveau)} par niveau), et un Marine en prend {nombre(c.batiments.regles.caserne_recrues_par_unite)} (D1338), le Radar et la Gare
-      aux seuls Logisticiens, le Lance-missiles aux seuls Raiders. Le Radar élargit le rayon de vue de la base (D1337). Le Lance-missiles (D1339) se charge de missiles d’assaut et de contre-mesures : il frappe une couvée à moins de {nombre(c.batiments.regles.lance_missiles_portee_u * c.flottes.regles.km_par_u)} km (+ {nombre(c.batiments.regles.lance_missiles_portee_par_niveau_u * c.flottes.regles.km_par_u)} km par niveau), sans pouvoir la raser seul ; contre une horde qui attaque la colonie, ses missiles partent d’eux-mêmes au début du combat.
+      aux seuls Logisticiens (la Gare : leur train et leurs commandes de fret, en cours ou à prendre, se gèrent depuis elle et seulement elle, D1403 ; le Quai garde les envois de chacun), le Lance-missiles aux seuls Raiders. Le Radar élargit le rayon de vue de la base (D1337). Le Lance-missiles (D1339) se charge de missiles d’assaut et de contre-mesures : il frappe une couvée à moins de {nombre(c.batiments.regles.lance_missiles_portee_u * c.flottes.regles.km_par_u)} km (+ {nombre(c.batiments.regles.lance_missiles_portee_par_niveau_u * c.flottes.regles.km_par_u)} km par niveau), sans pouvoir la raser seul ; contre une horde qui attaque la colonie, ses missiles partent d’eux-mêmes au début du combat.
     </p>
     <p class="note">
       <b>Bourse</b> (D983, ligue Trader) : un bâtiment en kit, vendu chez Agency aux seuls Traders. Chaque compagnie des
@@ -1426,7 +1426,7 @@
       lignes, débit, besoin, niveau qu’il faudrait, productivité, courant), le prochain niveau et son stock.
     </p>
     <p class="note">
-      <b>Les infrastructures</b> (D1157) : sur la carte, des mines, une raffinerie pétrolière, une usine de munitions et des habitations
+      <b>Les infrastructures</b> (D1157) : sur la carte, des mines, une raffinerie pétrolière, une usine de munitions, des <b>Résidences</b> et l’<b>Arsenal</b> (D1402)
       ne livrent pas la Capitale : leur <b>état</b> règle la productivité de ses ateliers. Chacune ôte
       {c.capitale.ateliers_capitale.infrastructure.map((r) => `${nomSorteInfra(r.sorte).toLowerCase()} : ${nombre(r.part_pct)} % ${r.ateliers.length ? `à ${r.ateliers.map(nomAtelier).join(', ')}` : 'à la population (à venir)'}`).join(' ; ')} (pour une infrastructure tombée),
       en proportion de ses dégâts (deux du même genre se cumulent). Toutes sont <b>fortifiées</b> (niveau {nombre(40)}, même système que les
@@ -1524,8 +1524,8 @@
       routier (et l’inverse au retour).
       Superviseur (D1193) : <b>Gare de transit</b> (ses lignes : autant de trains qui roulent en même temps vers les autres
       Superviseurs), <b>Entrepôt</b> (les lots en attente d’être livrés qu’il peut garder, et ses réserves), <b>Périmètre</b> (ses
-      tourelles et son radar, qui repère l’exotique d’ailleurs, D601), son <b>Chantier</b> et ses trois modules : la <b>Douane</b> (elle prélève les frais
-      d’acheminement des dépôts des colons ; chaque niveau les baisse), l’<b>Émetteur</b> (le projet contre les vers, D828) et
+      tourelles et son radar, qui repère l’exotique d’ailleurs, D601), son <b>Chantier</b> et ses deux modules (plus de Douane, D1401 : les frais d’acheminement des dépôts
+      sont au tarif de base partout) : l’<b>Émetteur</b> (le projet contre les vers, D828) et
       <b>{(textes.jeu.planetes as Record<string, string>)[c.planete] ?? c.planete} Network News</b> (D1175, sans niveau : le relais du Canal Radio et du tchat des bases
       à moins de {nombre(c.flottes.combat.sabotage.rayon_u)} u, coupé quand la tour est hors service, D817). Un clic
       sur un Superviseur ouvre sa page : ses bâtiments, les marchandises en transit chez lui, les taxes prélevées sur 24 h.
@@ -1535,7 +1535,7 @@
       Métropoles se montent ville par ville par les chantiers de la Capitale (10 à 100) ; ceux d’une infrastructure ont un niveau fixe
       pour l’instant. Leur sous-page <b>Composants</b> les montre en lignes, comme les bâtiments d’un Superviseur (la Métropole : onglet
       à côté de ses enseignes) ; le Quai des cargos s’y ajoute pour une Métropole, les ateliers pour la Capitale.
-      Capitale (D892) : chaque <b>usine</b> (Centrale, Station des eaux, Usine à gaz, Arsenal, Raffinerie) a son niveau, le même
+      Capitale (D892) : chaque <b>usine</b> (le Réacteur Elec, la Station des eaux et l’Usine à gaz, ses <b>Bâtiments-Capital</b> depuis D1400, chacun avec sa page parmi ses composants ; l’Arsenal, la Raffinerie) a son niveau, le même
       pour toute la planète (un projet par niveau), qui augmente sa production (moins de délestage, plus de lots pour les
       bastions) ; ses <b>Chantier</b>, comme ceux des Métropoles, accélèrent la réparation après un sabotage (ville par ville).
       Métropoles : le <b>Quai des cargos</b> (un par Métropole) baisse les frais de port des cargos (ventes, achats,
@@ -1601,7 +1601,7 @@
       <b>Population et Caserne</b> (D1159, lot T5) : la <b>Résidence</b> de la Capitale loge
       {nombre(c.capitale.ateliers_capitale.population.habitants_base)} habitants (plus {nombre(c.capitale.ateliers_capitale.population.habitants_par_niveau)}
       par projet de son chantier) et en fait naître {nombre(c.capitale.ateliers_capitale.population.naissances_h)} par heure (plus
-      {nombre(c.capitale.ateliers_capitale.population.naissances_par_niveau, 1)} par projet), moins quand ses <b>habitations</b> de la carte sont abîmées.
+      {nombre(c.capitale.ateliers_capitale.population.naissances_par_niveau, 1)} par projet), moins quand ses <b>Résidences</b> de la carte sont abîmées (D1402 : la Résidence n’est plus un bâtiment de la Capitale).
       Elle part avec {nombre(c.capitale.ateliers_capitale.population.habitants_depart)} habitants. Sa <b>Caserne</b> forme une escouade de dix Prédaciens avec
       {nombre(c.capitale.ateliers_capitale.population.escouade_habitants)} habitants, {nombre(c.capitale.ateliers_capitale.population.escouade_munitions_kg)} kg de munitions et
       {nombre(c.capitale.ateliers_capitale.population.escouade_plaques, 2)} plaque, en {duree(c.capitale.ateliers_capitale.population.escouade_s)} sur chacune de ses

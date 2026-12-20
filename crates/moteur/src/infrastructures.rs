@@ -189,7 +189,7 @@ pub struct FicheMine {
     #[serde(default)]
     pub ferme: bool,
     /// D1157 : sa sorte, si ce n'est ni une mine ni une ferme : `raffinerie` (pétrolière), `usine_munitions`,
-    /// `habitation`.
+    /// `habitation` (D1402 : une Résidence), `arsenal` (D1402).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub sorte: Option<String>,
@@ -481,6 +481,7 @@ pub fn point_mine(d: &Donnees, mine: &FicheMine) -> Option<Point> {
 /// - Les habitations d'abord, aux Superviseurs les plus près de la Capitale à plus de `LOIN_DES_RUCHES` d'une ruche.
 /// - Les autres (mines, fermes, raffinerie, usine), aux Superviseurs les plus loin des ruches, à plus de `ECART` l'une
 ///   de l'autre et de la Capitale (puis de la moitié, puis sans écart s'il le faut).
+/// - D1402 : l'Arsenal en dernier, comme les habitations (près de la Capitale, loin des ruches).
 /// - Chacune décalée à l'opposé de sa ruche la plus proche, de la longueur du décalage de sa fiche.
 pub fn placement(d: &Donnees) -> Vec<(usize, [f64; 2])> {
     let sups = &d.carte.superviseurs;
@@ -523,7 +524,7 @@ pub fn placement(d: &Donnees) -> Vec<(usize, [f64; 2])> {
     eloignes.sort_by(|&a, &b| loin(b).total_cmp(&loin(a)).then(a.cmp(&b)));
     let mut points: Vec<Point> = vec![d.carte.capitale];
     for (k, f) in fiches.iter().enumerate() {
-        if f.sorte() == "habitation" {
+        if f.sorte() == "habitation" || f.sorte() == ARSENAL {
             continue;
         }
         let libre = |i: &usize, ecart: f64| {
@@ -538,6 +539,21 @@ pub fn placement(d: &Donnees) -> Vec<(usize, [f64; 2])> {
         if let Some(i) = i {
             pris.push(i);
             points.push(sups[i]);
+            choix[k] = Some(i);
+        }
+    }
+    // D1402 : l'Arsenal en dernier (les autres ne bougent pas), près de la Capitale et loin des ruches.
+    for (k, f) in fiches.iter().enumerate() {
+        if f.sorte() != ARSENAL {
+            continue;
+        }
+        let i = pres
+            .iter()
+            .copied()
+            .find(|i| !pris.contains(i) && loin(*i) >= LOIN_DES_RUCHES)
+            .or_else(|| pres.iter().copied().find(|i| !pris.contains(i)));
+        if let Some(i) = i {
+            pris.push(i);
             choix[k] = Some(i);
         }
     }
@@ -571,6 +587,9 @@ pub fn placement(d: &Donnees) -> Vec<(usize, [f64; 2])> {
 
 /// D1182 : une infrastructure à moins de cette distance d'une ruche est « à côté des zergs » (u ; D1163).
 pub const LOIN_DES_RUCHES: f64 = 350.0;
+
+/// D1402 : la sorte de l'Arsenal de la carte.
+pub const ARSENAL: &str = "arsenal";
 /// D1182 : l'écart voulu entre deux infrastructures de la périphérie, et avec la Capitale (u ; D1163).
 pub const ECART: f64 = 440.0;
 

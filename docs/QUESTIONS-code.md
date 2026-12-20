@@ -280,3 +280,5 @@ Les bons chiffres ?
 **Q-K327 · 20/12 · Caserne, Radar, Gare, Lance-missiles de la colonie (D1333).** En kit, réservés comme dit (Caserne pour tous, Radar et Gare aux Logisticiens, Lance-missiles aux Raiders), vendeurs et prix provisoires. Que fait chacun dans la colonie ? (Radar : voir les hordes ou les espions plus tôt ? Gare : recevoir les trains d'État ? Lance-missiles : frapper une couvée à distance ?)
 
 **Q-K328 · 20/12 · Les Marines (D1334).** Preda-Sol = l'escouade de Prédaciens ; Preda-Air = la même en armure de vol (40 km/h, 6 000 TX, Defense Steel). Le Sac et le « Sol ou Air » doivent-ils être des équipements à part ? Combien d'humains la Caserne forme-t-elle, et combien en faut-il par Marine ?
+
+**Q-K329 · 20/12 · L'Arsenal et les Résidences de la carte (D1402).** L'Arsenal est posé près de la Capitale, loin des ruches, à 0 % il ôte 20 % à la Fonderie, la Façonneuse et l'Assembleuse, et ne vend rien. Doit-il vendre quelque chose (munitions, plaques) ? Combien de Résidences sur la carte (deux aujourd'hui) ?

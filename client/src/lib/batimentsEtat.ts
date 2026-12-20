@@ -20,8 +20,6 @@ export const COMMANDEMENT = 'bastion_commandement';
 export const CASERNE = 'bastion_caserne';
 /** D1193 : la Gare de transit : ses lignes, autant de trains à la fois vers les autres Superviseurs. */
 export const GARE = 'superviseur_gare';
-/** D1193 : un module du Chantier du Superviseur. */
-export const DOUANE = 'superviseur_douane';
 /** D1193 : le Dépôt du Superviseur : les lots en attente d'être livrés (avant, l'effet de la Gare). Plus de Globe. */
 export const DEPOT_SUPERVISEUR = 'superviseur_depot';
 /** Les Radars des Superviseurs (D224) et le projet contre les vers (D828) sont aussi des bâtiments du Superviseur. */
@@ -111,11 +109,9 @@ export function reglesFront(region = CAPITALE): ReglesFront {
   // D1114 : la Caserne, ses Prédaciens : une escouade de dix au combat par dizaine. D1159 : c'est son casernement ; ses
   // escouades viennent de la Caserne de la Capitale.
   if (cas != null) r.escouades = Math.floor(cas / PREDACIENS_PAR_ESCOUADE);
-  // Les Superviseurs de cette région : leur Dépôt (D1193), leur Douane.
+  // Les Superviseurs de cette région : leur Dépôt (D1193). D1401 : plus de Douane.
   const depot = effet(DEPOT_SUPERVISEUR);
   if (depot != null) r.logistique.capacite_lots = Math.max(1, Math.round(depot));
-  const douane = effet(DOUANE);
-  if (douane != null) r.acheminement_tx_par_t_ku *= Math.max(0, douane / 100);
   memo.set(region, { de, r });
   return r;
 }

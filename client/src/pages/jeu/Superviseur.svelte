@@ -8,8 +8,6 @@
   import ReparerAvecFlotte from './ReparerAvecFlotte.svelte';
   import {
     DEPOT_SUPERVISEUR,
-    DOUANE,
-    effetEtat,
     EMETTEUR,
     GARE,
     chanceReperage,
@@ -68,7 +66,6 @@
   let infeste = $state(false);
   let prise = $state(false);
   let rayon = $state(0);
-  let taxes = $state(0);
   // D1160, D1193 : ses propres réserves, les plaques de sa gare (son Chantier les pose).
   let plaques = $state(0);
   // D1167 : son Chantier (ses robots ouvriers).
@@ -104,7 +101,6 @@
           infeste = r.etats[rang]?.infeste ?? false;
           prise = r.prises.includes(`superviseur:${rang}`);
           rayon = r.rayon_u;
-          taxes = r.taxes_24h[rang] ?? 0;
           plaques = r.plaques_gares[rang] ?? 0;
         })
         .catch(() => {});
@@ -164,8 +160,7 @@
       { id: DEPOT_SUPERVISEUR, image: BANNIERES.entrepot, nom: b.depot.nom, role: b.depot.role, etat: remplir(t.lots_n, { n: lots.length, cap: capacite }), pouvoir: remplir(p.depot, { n: capacite, kg: poids(kgTransit), plaques: nombre(plaques) }), ok: !hs && lots.length < capacite },
       { id: RADAR, image: IMAGES.supRadars, nom: b.radar.nom, role: b.radar.role, etat: hs ? t.eteint : t.en_veille, pouvoir: remplir(p.radar, { region: nomRegion(regionRadar), niveau: niveauRadar(regionRadar), max: rs.radar_max, reperage: nombre(chanceReperage(niveauRadar(regionRadar)), 1), pct: nombre(detectionRegion(regionRadar)), tourelles: tourellesStructure('superviseur').length }), ok: !hs },
       ...(chantier ? [{ id: 'chantier', image: BANNIERES.chantier, nom: textes.jeu.chantier_etat.nom, role: textes.jeu.chantier_etat.role, etat: remplir(textes.jeu.chantier_etat.robots, { n: chantier.robots }), pouvoir: texteChantier(chantier, pct, 'gare', vue.maintenant), ok: !hs && chantier.robots > 0 && chantier.plaques > 0, sansNiveau: true }] : []),
-      // D1193 (Preda, 18/12) : la Douane, Teide Network News et l'Émetteur sont des modules de son Chantier.
-      { id: DOUANE, image: BANNIERES.quai, nom: b.douane.nom, role: b.douane.role, etat: remplir(t.taxes, { tx: nombre(taxes) }), pouvoir: remplir(p.douane, { pct: nombre(effetEtat(DOUANE, regionRadar) ?? 100), tx: nombre(rf.acheminement_tx_par_t_ku) }), ok: !hs, module: true },
+      // D1193 (Preda, 18/12) : Teide Network News et l'Émetteur sont des modules de son Chantier (D1401 : plus de Douane).
       // D1175 (Preda, 17/12, Q-K87 : « le relais devient un bâtiment du Superviseur, Teide Network News, adapté à chaque
       // planète ») : il porte les alertes, les nouvelles de la planète et le tchat dans son rayon ; hors service, plus rien (D817).
       {
@@ -286,8 +281,6 @@
                   {/each}
                 </ul>
               {/if}
-            {:else if c.id === DOUANE}
-              <div class="gros"><b>{nombre(taxes)}</b> <span>{t.tx_24h}</span></div>
             {:else if c.id === 'chantier'}
               <!-- D1167 : les plaques que ses robots ont à poser (celles de sa gare). -->
               <div class="gros"><b>{nombre(chantier?.plaques ?? 0)}</b> <span>{textes.jeu.chantier_etat.plaques_court}</span></div>

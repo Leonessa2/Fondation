@@ -16,7 +16,9 @@
   import type { VueBase } from '../../types/VueBase';
   import ImageObjet from './ImageObjet.svelte';
 
-  let { vue }: { vue: VueBase } = $props();
+  // D1403 (Preda, 20/12 : la Gare « permet de gérer ses propres trains et les commandes en cours ou à prendre ») : le
+  // train et la bourse du Logisticien sont à la Gare ; les envois de chacun (les siens, ceux à retirer) restent au Quai.
+  let { vue, lieu = 'quai' }: { vue: VueBase; lieu?: 'quai' | 'gare' } = $props();
   const t = textes.jeu.fret;
   const catalogue = jeu.catalogue!;
   const regles = catalogue.ligues.train;
@@ -203,7 +205,7 @@
 <section class="fret" aria-label={t.titre}>
   <!-- D965 : plus de titre « Fret · gares des Superviseurs » au Quai (demande de Preda) ; les blocs restent. -->
 
-  {#if logistic}
+  {#if logistic && lieu === 'gare'}
     <div class="bloc train">
       <h4>{t.train}</h4>
       {#if train === null}
@@ -388,7 +390,7 @@
     </div>
   {/if}
 
-  {#if pourMoi.length > 0}
+  {#if lieu === 'quai' && pourMoi.length > 0}
     <div class="bloc">
       <h4>{t.pour_toi} · {pourMoi.length}</h4>
       <ul>
@@ -404,7 +406,7 @@
     </div>
   {/if}
 
-  {#if miens.length > 0}
+  {#if lieu === 'quai' && miens.length > 0}
     <div class="bloc">
       <h4>{t.tes_envois} · {miens.length}</h4>
       <ul>

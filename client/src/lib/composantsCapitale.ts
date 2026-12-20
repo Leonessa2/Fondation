@@ -7,13 +7,14 @@ import munitions from '../images/obj_munitions.jpg';
 
 export type IdComposant =
   | 'centrale'
+  | 'eaux'
+  | 'usine_gaz'
   | 'entrepot'
   | 'foreuse'
   | 'raffinerie'
   | 'fonderie'
   | 'faconneuse'
   | 'assembleuse'
-  | 'residence'
   | 'caserne'
   | 'perimetre'
   | 'chantier';
@@ -30,14 +31,17 @@ export type Composant = {
 
 // PROVISOIRE (D1165) : la Résidence et la Caserne prennent le symbole du Commandement, en attendant les leurs.
 export const COMPOSANTS: Composant[] = [
+  // D1400 (Preda, 20/12) : les Bâtiments-Capital : le Réacteur Elec (ex-Centrale), la Station des eaux, l'Usine à gaz.
   { id: 'centrale', famille: 0, icone: BATIMENTS.centrale, image: BANNIERES.centrale, atelier: false },
+  { id: 'eaux', famille: 0, icone: BATIMENTS.centrale, image: BANNIERES.centrale, atelier: false },
+  { id: 'usine_gaz', famille: 0, icone: BATIMENTS.centrale, image: BANNIERES.centrale, atelier: false },
   { id: 'entrepot', famille: 1, icone: BATIMENTS.entrepot, image: BANNIERES.entrepot, atelier: false },
   { id: 'foreuse', famille: 2, icone: BATIMENTS.foreuse, image: BANNIERES.foreuse, atelier: true },
   { id: 'raffinerie', famille: 2, icone: BATIMENTS.raffinerie, image: BANNIERES.raffinerie, atelier: true },
   { id: 'fonderie', famille: 2, icone: BATIMENTS.fonderie, image: BANNIERES.fonderie, atelier: true },
   { id: 'faconneuse', famille: 3, icone: BATIMENTS.faconneuse, image: BANNIERES.faconneuse, atelier: true },
   { id: 'assembleuse', famille: 3, icone: BATIMENTS.assembleuse, image: munitions, atelier: true },
-  { id: 'residence', famille: 4, icone: BATIMENTS.commandement, image: IMAGES.capitale, atelier: false },
+  // D1402 : la Résidence n'est plus un bâtiment de la Capitale : ce sont les Résidences de la carte (infrastructures).
   { id: 'caserne', famille: 4, icone: BATIMENTS.commandement, image: IMAGES.predaciens, atelier: false },
   { id: 'perimetre', famille: 5, icone: BATIMENTS.perimetre, image: BANNIERES.perimetre, atelier: false },
   // D1167 : son Chantier, ses robots ouvriers qui la réparent.

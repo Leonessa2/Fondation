@@ -92,10 +92,6 @@ pub struct ReglesFront {
     #[serde(skip)]
     #[ts(skip)]
     pub par_bastion: Vec<ReglesFront>,
-    /// D937 : la Douane de chaque Superviseur, par rang : le facteur de l'acheminement de ses dépôts (vide : 1).
-    #[serde(skip)]
-    #[ts(skip)]
-    pub douane_par_superviseur: Vec<f64>,
 }
 
 impl ReglesFront {
@@ -106,11 +102,9 @@ impl ReglesFront {
 
     /// D937 : le prix de l'acheminement (TX par tonne et par millier d'unités) d'un dépôt fait à ce Superviseur.
     pub fn acheminement_au(&self, superviseur: Option<usize>) -> f64 {
-        let douane = superviseur
-            .and_then(|s| self.douane_par_superviseur.get(s))
-            .copied()
-            .unwrap_or(1.0);
-        self.acheminement_tx_par_t_ku * douane
+        // D1401 : plus de Douane : le même tarif à tous les Superviseurs.
+        let _ = superviseur;
+        self.acheminement_tx_par_t_ku
     }
 }
 
@@ -847,7 +841,7 @@ pub fn acheminement(
     let plaque_kg = d.objet("plaque").map_or(1.0, |o| o.poids_kg);
     let tonnes = (munitions_kg + carburant_kg + plaques * plaque_kg) / 1000.0;
     let ku = crate::trajets::distance(depuis, bastion) / 1000.0;
-    // D937 : la Douane du Superviseur où se fait le dépôt, au niveau de sa région.
+    // D1401 : le tarif de base, à tous les Superviseurs (plus de Douane).
     let tarif = r.acheminement_au(superviseur_de(d, depuis));
     (tonnes * ku * tarif - 1e-9).ceil().max(0.0) as i64
 }

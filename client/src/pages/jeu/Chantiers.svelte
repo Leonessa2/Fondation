@@ -44,7 +44,6 @@
     bastion_commandement: BANNIERES.commandement,
     bastion_caserne: IMG.predaciens,
     superviseur_gare: IMG.supGare,
-    superviseur_douane: BANNIERES.quai,
     superviseur_depot: BANNIERES.entrepot,
     capitale_centrale: BANNIERES.centrale,
     capitale_eaux: imagePompe,

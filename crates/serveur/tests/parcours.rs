@@ -1228,6 +1228,10 @@ async fn la_bourse_de_fret_et_le_train_logistic(base: PgPool) {
         etat.ajouter("plaque", 80.0);
         if logistic {
             etat.ligue = Some(Ligue::Logistic);
+            // D1403 : sa Gare, d'où il gère son train.
+            if !etat.installes.contains(&moteur::types::IdBatiment::Gare) {
+                etat.installes.push(moteur::types::IdBatiment::Gare);
+            }
             etat.ajouter("locomotive", 1.0);
             etat.ajouter("wagon", 2.0);
             // D1152 : le train d'un Logistic brûle son carburant, pris à l'Entrepôt.
@@ -1724,9 +1728,10 @@ async fn le_parlement_montre_les_lois_de_la_session(base: PgPool) {
     // D937 : les bâtiments des bastions et des Superviseurs, une carte par région ; D1138 : les Remparts une par ville
     // (4), le Port dans les trois Métropoles ; les usines une fois. D1159 : la Résidence de la Capitale. D1193 : le Dépôt
     // remplace le Globe ; l'Enceinte, la Caserne, le Dépôt et le Commandement des quatre villes.
+    // D1401 : plus de Douane : huit chantiers par région.
     assert_eq!(
         chantiers.corps["chantiers"].as_array().unwrap().len(),
-        sups * 9 + 1 + 6 + 3 + 4 + 4 * 4
+        sups * 8 + 1 + 6 + 3 + 4 + 4 * 4
     );
     assert_eq!(
         chantiers.corps["chantiers"][sups + 1]["id"],
@@ -4561,6 +4566,10 @@ async fn les_courses_de_gare_en_gare(base: PgPool) {
         etat.ajouter("plaque", 10.0);
         if logistic {
             etat.ligue = Some(Ligue::Logistic);
+            // D1403 : sa Gare, d'où il gère son train.
+            if !etat.installes.contains(&moteur::types::IdBatiment::Gare) {
+                etat.installes.push(moteur::types::IdBatiment::Gare);
+            }
             etat.ajouter("locomotive", 1.0);
             etat.ajouter("wagon", 2.0);
             // D1152 : le train d'un Logistic brûle son carburant, pris à l'Entrepôt.
@@ -4984,6 +4993,10 @@ async fn un_train_pille_par_une_autre_planete(base: PgPool) {
         Box::new(|e: &mut EtatBase| {
             e.tutoriel = TUTO_LIBRE;
             e.ligue = Some(Ligue::Logistic);
+            // D1403 : sa Gare, d'où il gère son train.
+            if !e.installes.contains(&moteur::types::IdBatiment::Gare) {
+                e.installes.push(moteur::types::IdBatiment::Gare);
+            }
             e.tx = 1_000;
             e.commandes.clear();
             e.ajouter("chassis_train", 1.0);
@@ -5280,6 +5293,10 @@ async fn les_lignes_des_superviseurs(base: PgPool) {
         etat.ajouter("munitions", 300.0);
         if logistic {
             etat.ligue = Some(Ligue::Logistic);
+            // D1403 : sa Gare, d'où il gère son train.
+            if !etat.installes.contains(&moteur::types::IdBatiment::Gare) {
+                etat.installes.push(moteur::types::IdBatiment::Gare);
+            }
             etat.ajouter("chassis_train", 1.0);
             etat.ajouter("moteur_rail", 1.0);
             etat.ajouter("wagon", 1.0);
@@ -5635,6 +5652,10 @@ async fn la_planete_du_train_intercepte_le_pilleur(base: PgPool) {
         Box::new(|e: &mut EtatBase| {
             e.tutoriel = TUTO_LIBRE;
             e.ligue = Some(Ligue::Logistic);
+            // D1403 : sa Gare, d'où il gère son train.
+            if !e.installes.contains(&moteur::types::IdBatiment::Gare) {
+                e.installes.push(moteur::types::IdBatiment::Gare);
+            }
             e.tx = 1_000;
             e.commandes.clear();
             e.ajouter("chassis_train", 1.0);
@@ -7285,7 +7306,13 @@ async fn une_mine_tombee_ralentit_la_capitale(base: PgPool) {
     assert_eq!(liste.statut, StatusCode::OK, "{:?}", liste.corps);
     let fiches = liste.corps.as_array().unwrap();
     assert!(fiches.iter().all(|f| f["etat_pct"].as_f64() == Some(100.0)));
-    for sorte in ["mine", "raffinerie", "usine_munitions", "habitation"] {
+    for sorte in [
+        "mine",
+        "raffinerie",
+        "usine_munitions",
+        "habitation",
+        "arsenal",
+    ] {
         assert!(fiches.iter().any(|f| f["sorte"] == sorte), "{sorte}");
     }
     let mine = fiches.iter().find(|f| f["sorte"] == "mine").unwrap()["id"]

@@ -17,7 +17,7 @@ superviseur: number, decalage_u: [number, number], article: Array<ArticleMine>,
 ferme: boolean, 
 /**
  * D1157 : sa sorte, si ce n'est ni une mine ni une ferme : `raffinerie` (pétrolière), `usine_munitions`,
- * `habitation`.
+ * `habitation` (D1402 : une Résidence), `arsenal` (D1402).
  */
 sorte?: string, 
 /**

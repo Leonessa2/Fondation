@@ -1222,6 +1222,13 @@ mod tests {
         assert!((p["foreuse"] - 0.8).abs() < 1e-9, "{p:?}");
         assert!((p["assembleuse"] - 0.9).abs() < 1e-9, "{p:?}");
         assert_eq!(p["raffinerie"], 1.0);
+        // D1402 : l'Arsenal de la carte à 0 % ôte 20 % à la Fonderie, la Façonneuse et l'Assembleuse.
+        let arsenal = crate::infrastructures::attaquables(d)
+            .find(|m| m.sorte() == "arsenal")
+            .expect("un Arsenal sur la carte");
+        let p = productivite(d, &BTreeMap::from([(arsenal.id.clone(), 0.0)]));
+        assert!((p["fonderie"] - 0.8).abs() < 1e-9, "{p:?}");
+        assert_eq!(p["foreuse"], 1.0);
     }
 
     /// Du sol aux munitions et au carburant, à des niveaux qui couvrent le besoin ; hors service, rien.

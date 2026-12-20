@@ -10,8 +10,9 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 - **Q-K309 · Les premiers niveaux (D1313).** 20 % puis 50 % du prix, lingot au niveau 3 ; joueur du soir encore lent ; plus de TX à la sortie de la prise en main ?
 - **Q-K310 · Butin des camps de bandits (D1318).** ~900 kg au niveau du joueur, un Buggy n'en porte pas la moitié : plus petit, ramasser ce qui tient, ou un cargo obligatoire ?
 - **Q-K311 · Poste de combat (D1318).** Vendu par AstroCasse mais prohibé et saisi à l'inspection : le retirer de la vente, ou ne plus le saisir ?
+- **Q-K329 · Arsenal et Résidences de la carte (D1402).** Place de l'Arsenal, ce qu'il vend, nombre de Résidences.
 - **Q-K328 · Les Marines (D1334).** Preda-Air provisoire ; Sac et Sol ou Air ; humains de la Caserne.
-- **Q-K327 · Caserne, Radar, Gare, Lance-missiles de la colonie (D1333).** Répondu le 20/12 : Caserne (D1338), Radar (D1337), Lance-missiles (D1339). Reste la Gare : « elle permet au Gouvernement de gérer sa flotte de trains » ; dans la colonie des Logisticiens, que fait-elle ?
+- **Q-K327 · Caserne, Radar, Gare, Lance-missiles de la colonie (D1333).** Répondu le 20/12 : Caserne (D1338), Radar (D1337), Lance-missiles (D1339), Gare (D1403).
 - **Q-K326 · Le Labo (D1332).** Composants des recherches, autres recherches.
 - **Q-K325 · Les Relais énergétiques (D1331).** Répondu le 20/12 (D1341). Restent les MW de chaque Relais.
 - **Q-K324 · Effets de la Tour de drones et de l'Atelier (D1328).** Périmètre contre les drones espions, Spatioport pour les améliorations des véhicules : garder ?

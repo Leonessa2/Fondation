@@ -13,6 +13,8 @@ export const IMAGES_INFRA: Record<string, string> = {
   raffinerie: BANNIERES.raffinerie ?? imageMine,
   usine_munitions: imageMunitions,
   habitation: IMAGES.metropole,
+  // D1402 : l'Arsenal (l'image des munitions en attendant la sienne).
+  arsenal: imageMunitions,
 };
 
 /** Le nom d'une infrastructure (son identifiant, à défaut). */

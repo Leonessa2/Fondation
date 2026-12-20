@@ -156,6 +156,8 @@
         {#if (id === 'foreuse' || id === 'centrale' || id === 'labo') && vue.etat.tutoriel >= TUTO.LIBRE}<Recherches {vue} batiment={id} />{/if}
         {#if id === 'spatioport'}<Hangar {vue} />{/if}
         {#if id === 'quai'}<Chargement {vue} />{#if vue.etat.tutoriel >= TUTO.LIBRE}<Fret {vue} />{/if}{/if}
+        <!-- D1403 : le train du Logisticien et ses commandes, à sa Gare. -->
+        {#if id === 'gare' && vue.etat.tutoriel >= TUTO.LIBRE}<Fret {vue} lieu="gare" />{/if}
         {#if id === 'perimetre'}<Defense {vue} /><Vague {vue} />{/if}
         {#if id === 'tour_drones'}<Drones />{/if}
         {#if id === 'raffinerie' && !resume}<Raffinage {vue} />{/if}

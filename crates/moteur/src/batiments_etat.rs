@@ -24,8 +24,6 @@ pub const COMMANDEMENT: &str = "bastion_commandement";
 pub const CASERNE: &str = "bastion_caserne";
 /// Superviseurs : la Gare de transit ; D1193 : ses lignes, autant de trains à la fois (`lignes.rs`).
 pub const GARE: &str = "superviseur_gare";
-/// Superviseurs : la Douane (les frais d'acheminement des dépôts des colons, en %) ; D1193 : un module de son Chantier.
-pub const DOUANE: &str = "superviseur_douane";
 /// D1193 : Superviseurs : le Dépôt (les lots qu'il garde en attente ; avant, l'effet de la Gare). Le Globe est retiré.
 pub const DEPOT_SUPERVISEUR: &str = "superviseur_depot";
 
@@ -128,7 +126,7 @@ fn appliquer_bastion(d: &Donnees, niveaux: &Niveaux, region: &str, r: &mut Regle
 
 /// Les règles du front de la planète (`d` : ses données), ses bâtiments d'État à leur niveau. D937 : chaque bastion a
 /// ses règles, ses bâtiments au niveau de sa région (`ReglesFront::bastion`) ; chaque Superviseur sa Gare et sa
-/// Douane au niveau de la sienne. Les règles de tête sont celles d'un bastion sans projet.
+/// Dépôt au niveau de la sienne (D1401 : plus de Douane). Les règles de tête sont celles d'un bastion sans projet.
 pub fn regles_front(d: &Donnees, niveaux: &Niveaux) -> ReglesFront {
     let mut r = d.front.clone();
     if let Some(n) = effet_base(d, DEPOT_SUPERVISEUR) {
@@ -139,11 +137,6 @@ pub fn regles_front(d: &Donnees, niveaux: &Niveaux) -> ReglesFront {
         .map(|k| {
             effet_dans(d, niveaux, DEPOT_SUPERVISEUR, &region_sup(k))
                 .map_or(r.logistique.capacite_lots, |n| n.round().max(1.0) as usize)
-        })
-        .collect();
-    r.douane_par_superviseur = (0..d.carte.superviseurs.len())
-        .map(|k| {
-            effet_dans(d, niveaux, DOUANE, &region_sup(k)).map_or(1.0, |n| (n / 100.0).max(0.0))
         })
         .collect();
     r.par_bastion = d
@@ -188,8 +181,8 @@ pub fn batiments_de(d: &Donnees, sorte: &str) -> Vec<String> {
     let liste: &[&str] = match sorte {
         s::BASTION => &[DEPOT, ENCEINTE, GENERATEUR, COMMANDEMENT, CASERNE],
         // D1151 : le Radar (niveau 10 à 100 dans sa région, affiché sur la page) compte aussi.
-        // D1193 : Gare, Dépôt, Enceinte (le Radar) ; la Douane, module du Chantier, garde ses niveaux.
-        s::SUPERVISEUR => &[GARE, DEPOT_SUPERVISEUR, crate::chantiers::RADAR, DOUANE],
+        // D1193 : Gare, Dépôt, Enceinte (le Radar). D1401 : plus de Douane.
+        s::SUPERVISEUR => &[GARE, DEPOT_SUPERVISEUR, crate::chantiers::RADAR],
         // D1193 : leur infrastructure (Chantier = Remparts, Enceinte, Caserne, Dépôt, Commandement) ; le Port en plus.
         s::METROPOLE => &[
             PORT,
@@ -359,7 +352,6 @@ mod tests {
             COMMANDEMENT,
             CASERNE,
             GARE,
-            DOUANE,
             DEPOT_SUPERVISEUR,
             REMPART,
         ];
@@ -380,7 +372,7 @@ mod tests {
             emplacements(d, &tout, "nulle_part"),
             d.front.garnison.emplacements
         );
-        // Les Superviseurs de cette région : plus de lots (leur Dépôt), moins de frais.
+        // Les Superviseurs de cette région : plus de lots (leur Dépôt).
         let sup = (0..d.carte.superviseurs.len())
             .find(|&k| crate::regions::du_superviseur(d, k).as_deref() == Some(b0.as_str()))
             .unwrap();
@@ -394,11 +386,8 @@ mod tests {
             r2.logistique.capacite_de(&format!("superviseur:{autre}")),
             r0.logistique.capacite_lots
         );
-        assert!(r2.acheminement_au(Some(sup)) < r0.acheminement_au(Some(sup)));
-        assert_eq!(
-            r2.acheminement_au(Some(autre)),
-            r0.acheminement_au(Some(autre))
-        );
+        // D1401 : plus de Douane : les frais restent ceux de base.
+        assert_eq!(r2.acheminement_au(Some(sup)), r0.acheminement_au(Some(sup)));
         // D1193 : plus de Globe, la réparation reste celle de base.
         assert_eq!(
             regles_structure(d, &tout, sup).reparation_pct_h,

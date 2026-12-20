@@ -789,7 +789,7 @@ mod tests {
         assert_eq!(sorte(0), crate::structures::SUPERVISEUR);
         assert_eq!(sorte(n), crate::structures::METROPOLE);
         assert_eq!(sorte(liste.len() - 1), crate::structures::CAPITALE);
-        assert_eq!(cible_infra(ici, &niveaux, 0).unwrap().niveau, 40);
+        assert_eq!(cible_infra(ici, &niveaux, 0).unwrap().niveau, 30); // D1401 : trois bâtiments sans la Douane.
     }
 }
 

@@ -15,7 +15,7 @@ use crate::flottes::{Flotte, Vaisseau};
 use crate::types::{Combustible, IdBatiment, Ligue, Mode, Outil, Piece};
 
 /// Version du format de l'état (pour le faire évoluer sans casser les bases existantes).
-pub const VERSION_ETAT: u32 = 20;
+pub const VERSION_ETAT: u32 = 21;
 
 /// D1107 : les roches brutes retirées du jeu (il ne reste que la roche brute du sous-sol).
 pub const ROCHES_RETIREES: [&str; 21] = [
@@ -1152,6 +1152,9 @@ impl EtatBase {
         if self.version < 20 {
             self.reservoir_en_cuve();
         }
+        if self.version < 21 {
+            self.kit_gare_aux_logisticiens();
+        }
         self.version = VERSION_ETAT;
     }
 
@@ -1336,6 +1339,17 @@ impl EtatBase {
                 .map(|p| format!("{avant}{p}_1"))
         };
         self.changer_objets(&objet, &|g| g.max(1), false);
+    }
+
+    /// D1403 : le train et la bourse de fret se gèrent depuis la Gare ; un Logisticien qui ne l'a pas encore reçoit son
+    /// kit dans l'Entrepôt, pour l'installer (son train en service continue de rouler en attendant).
+    fn kit_gare_aux_logisticiens(&mut self) {
+        if self.ligue == Some(crate::types::Ligue::Logistic)
+            && !self.installes.contains(&IdBatiment::Gare)
+            && self.stock("kit_gare") < 1.0
+        {
+            self.ajouter("kit_gare", 1.0);
+        }
     }
 
     /// D1340 (Preda, 20/12 : « le réservoir est la cuve ») : le Réservoir monté devient une Cuve ; un véhicule qui avait
@@ -2215,6 +2229,21 @@ mod tests {
                 && v.equipements.iter().filter(|e| *e == "veh_cuve").count() == 1));
         assert_eq!(base.stock("veh_cuve"), 3.0);
         assert_eq!(base.stock("veh_reservoir"), 0.0);
+    }
+
+    /// D1403 : un Logisticien sans Gare reçoit son kit ; les autres, rien.
+    #[test]
+    fn le_logisticien_recoit_le_kit_de_la_gare() {
+        let mut base = EtatBase::arrivee(0);
+        base.ligue = Some(crate::types::Ligue::Logistic);
+        let mut autre = base.clone();
+        autre.ligue = None;
+        for b in [&mut base, &mut autre] {
+            b.version = 20;
+            b.mettre_a_jour();
+        }
+        assert_eq!(base.stock("kit_gare"), 1.0);
+        assert_eq!(autre.stock("kit_gare"), 0.0);
     }
 
     #[test]

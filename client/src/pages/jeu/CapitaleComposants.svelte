@@ -93,6 +93,12 @@
   const reserve = $derived(visees.length ? visees.reduce((s, l) => s + l.part, 0) / visees.length : 1);
   const plusBas = $derived(visees.length ? visees.reduce((a, b) => (b.part < a.part ? b : a)) : null);
   const centrale = $derived(p?.usines.find((u) => u.id === 'centrale') ?? null);
+  // D1400 : la Station des eaux et l'Usine à gaz, Bâtiments-Capital à part entière.
+  const usine = (id: string) => p?.usines.find((u) => u.id === id) ?? null;
+  const servis = (id: string) => {
+    const u = usine(id);
+    return u && p ? (p.parts[u.produit] ?? 1) : 1;
+  };
   const courant = $derived(p && centrale && p.capitale.mw > 0 ? Math.min(1, centrale.capacite_h / p.capitale.mw) : 1);
   const productivite = $derived(p && p.capitale.batiments.length ? Math.min(...p.capitale.batiments.map((b) => b.productivite)) : 1);
   const abimees = $derived(infras.filter((f) => f.perte_pct > 0.05));
@@ -212,6 +218,24 @@
         jauge: { lib: t.mesures.centrale, val: `${pct(courant)} %`, pct: courant * 100, couleur: couleurEtat(courant * 100) },
       },
     ];
+    for (const id of ['eaux', 'usine_gaz']) {
+      const u = usine(id);
+      if (!u) continue;
+      const s = servis(id);
+      const unite = (tu.unites as Record<string, string>)[u.produit] ?? '';
+      liste.push({
+        id,
+        image: imageDe(id),
+        nom: noms[id] ?? id,
+        niveau: niveauUsine(id),
+        role: roles[id] ?? '',
+        etat: s < 0.999 ? remplir(tu.delestage, { pct: pct(s) }) : tu.servis,
+        pouvoir: remplir(t.pouvoir_reseau, { cap: nombre(u.capacite_h), d: nombre(u.demande_h), u: unite }),
+        ok: s >= 0.999,
+        vers: cheminComposantCapitale(id),
+        jauge: { lib: t.mesures.servis, val: `${pct(s)} %`, pct: s * 100, couleur: couleurEtat(s * 100) },
+      });
+    }
     for (const b of prod.capitale.batiments) {
       const couvre = b.besoin_h > 0 ? b.capacite_h / b.besoin_h : 1;
       const ton = b.productivite < 0.999 ? 'rouge' : couvre < 0.999 ? 'orange' : 'vert';
@@ -228,18 +252,6 @@
         jauge: { lib: t.mesures.productivite, val: `${pct(b.productivite)} %`, pct: b.productivite * 100, couleur: couleurEtat(b.productivite * 100) },
       });
     }
-    const pop = prod.capitale.population;
-    liste.push({
-      id: 'residence',
-      image: imageDe('residence'),
-      nom: noms.residence,
-      niveau: remplir(tb.niv, { n: pop.residence, max: pop.residence }).split(' / ')[0],
-      role: roles.residence ?? '',
-      etat: pop.productivite < 0.999 ? remplir(t.residence_gene, { p: pct(pop.productivite) }) : t.residence_ok,
-      pouvoir: remplir(t.pouvoir_residence, { n: nombre(prod.stock.habitant ?? 0), max: nombre(pop.habitants_max), b: nombre(pop.naissances_h, 1) }),
-      ok: pop.productivite >= 0.999,
-      vers: cheminComposantCapitale('residence'),
-    });
     return liste;
   });
   const infrasAtelier = $derived(ouvert ? infras.filter((f) => f.ateliers.includes(ouvert.id)) : []);
@@ -295,15 +307,18 @@
         etat: courant < 0.999 ? remplir(tu.delestage, { pct: pct(courant) }) : tu.servis,
       };
     }
-    if (ouvert.id === 'residence') {
+    if (ouvert.id === 'eaux' || ouvert.id === 'usine_gaz') {
+      const u = usine(ouvert.id);
+      const s = servis(ouvert.id);
+      const unite = u ? ((tu.unites as Record<string, string>)[u.produit] ?? '') : '';
       return {
-        sous: remplir(t.residence_niveau_val, { n: pop.residence, max: nombre(pop.habitants_max) }),
+        sous: roles[ouvert.id] ?? '',
         chiffres: [
-          { lib: t.residence_habitants, val: nombre(p.stock.habitant ?? 0), pied: `/ ${nombre(pop.habitants_max)}` },
-          { lib: t.residence_naissances, val: nombre(pop.naissances_h, 1), unite: '/ h' },
+          { lib: tu.capacite, val: nombre(u?.capacite_h ?? 0), unite },
+          { lib: t.demande, val: nombre(u?.demande_h ?? 0), unite },
         ],
-        ton: pop.productivite < 0.999 ? 'orange' : 'vert',
-        etat: pop.productivite < 0.999 ? remplir(t.residence_gene, { p: pct(pop.productivite) }) : t.residence_ok,
+        ton: s < 0.999 ? 'orange' : 'vert',
+        etat: s < 0.999 ? remplir(tu.delestage, { pct: pct(s) }) : tu.servis,
       };
     }
     if (ouvert.id === 'caserne') {
@@ -569,20 +584,22 @@
                 <section class="cadre">
                   <h3 class="lab">{t.centrale_titre}</h3>
                   <ul class="rangs">
-                    {#each prod.usines as u (u.id)}
+                    {#each prod.usines.filter((u) => u.produit === 'electricite') as u (u.id)}
                       <li><span>{(tu.fiches as Record<string, { nom: string }>)[u.id]?.nom ?? u.id}</span><span class="mono">{tu.capacite} {nombre(u.capacite_h)} {(tu.unites as Record<string, string>)[u.produit] ?? ''}</span></li>
                     {/each}
                   </ul>
                   <p class="discret"><Lien vers="/capitale/usines">{textes.jeu.capitale.services.usines.nom}</Lien></p>
                 </section>
-              {:else if ouvert.id === 'residence'}
+              {:else if (ouvert.id === 'eaux' || ouvert.id === 'usine_gaz') && usine(ouvert.id)}
+                {@const u = usine(ouvert.id)!}
+                {@const unite = (tu.unites as Record<string, string>)[u.produit] ?? ''}
                 <section class="cadre">
                   <dl class="liste">
-                    <div><dt>{t.residence_niveau}</dt><dd>{remplir(t.residence_niveau_val, { n: prod.capitale.population.residence, max: nombre(prod.capitale.population.habitants_max) })}</dd></div>
-                    <div><dt>{t.residence_habitants}</dt><dd>{nombre(prod.stock.habitant ?? 0)}</dd></div>
-                    <div><dt>{t.residence_naissances}</dt><dd>{remplir(t.residence_naissances_val, { q: nombre(prod.capitale.population.naissances_h, 1) })}</dd></div>
-                    <div><dt>{t.residence_productivite}</dt><dd>{remplir(t.residence_productivite_val, { p: pct(prod.capitale.population.productivite) })}</dd></div>
+                    <div><dt>{tu.capacite}</dt><dd>{nombre(u.capacite_h)} {unite}</dd></div>
+                    <div><dt>{t.demande}</dt><dd>{nombre(u.demande_h)} {unite}</dd></div>
+                    <div><dt>{t.mesures.servis}</dt><dd>{pct(servis(ouvert.id))} %</dd></div>
                   </dl>
+                  <p class="discret"><Lien vers="/capitale/usines">{textes.jeu.capitale.services.usines.nom}</Lien></p>
                 </section>
               {:else if ouvert.id === 'caserne'}
                 <div class="grille">

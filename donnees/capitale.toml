@@ -567,6 +567,17 @@ superviseur = 0
 decalage_u = [23.0, -55.0]
 article = []
 
+# D1402 (Preda, 20/12 : « tu peux ajouter sur la carte comme infrastructure gouv : Arsenal et Résidence ») : les habitations
+# s'appellent les Résidences (même sorte, même effet sur les naissances) ; l'Arsenal est une infrastructure de plus : son état
+# règle la Fonderie, la Façonneuse et l'Assembleuse de la Capitale (comme l'usine de munitions), il ne vend rien. Il est posé
+# en dernier, près de la Capitale et loin des ruches (les autres ne bougent pas). PROVISOIRE (Q-K329) : sa place, sa part.
+[[mine]]
+id = "arsenal_capitale"
+sorte = "arsenal"
+superviseur = 3
+decalage_u = [42.0, 42.0]
+article = []
+
 # D1157 (Preda, 17/12, après le lot T3 ; PLAN-ECONOMIE-TERRAN § 3.4 ter) : les ateliers de la Capitale (moteur :
 # capitale_production.rs). Sa Foreuse tire la roche profonde (toutes les recherches : plusieurs km sous la surface), à
 # base_kg_h par ligne au niveau 1 (+par_niveau par niveau), une ligne de plus tous les lignes_tous_les niveaux, comme la
@@ -655,6 +666,12 @@ part_pct = 20.0
 [[ateliers_capitale.infrastructure]]
 sorte = "habitation"
 ateliers = ["residence"]
+part_pct = 20.0
+
+# D1402 : l'Arsenal de la carte.
+[[ateliers_capitale.infrastructure]]
+sorte = "arsenal"
+ateliers = ["fonderie", "faconneuse", "assembleuse"]
 part_pct = 20.0
 
 # D1168 (Preda, 17/12 : « l'État les produit grâce au Constructeur et les donne au bastion et autres infrastructures ») :

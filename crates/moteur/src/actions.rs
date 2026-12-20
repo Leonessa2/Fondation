@@ -876,6 +876,8 @@ pub enum Refus {
     /// D1339 : il faut le Lance-missiles installé, un missile d'assaut chargé, une couvée à portée.
     LanceMissilesRequis,
     MissileManquant,
+    /// D1403 : le train d'un Logisticien et ses commandes se gèrent depuis sa Gare : il faut l'avoir installée.
+    GareRequise,
     /// D1332 : une recherche se choisit au Labo : il faut l'avoir construit (niveau 1 au moins).
     LaboRequis,
     /// D1101 : déjà tous ses tickets de PredaMillion cette semaine.

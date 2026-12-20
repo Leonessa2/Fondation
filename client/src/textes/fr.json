@@ -583,7 +583,7 @@
       },
       "gare": {
         "nom": "Gare",
-        "role": "La Gare de la colonie, réservée aux Logisticiens. Son rôle attend Preda.",
+        "role": "La Gare de la colonie, réservée aux Logisticiens : tu y gères ton train et les commandes de fret, en cours ou à prendre.",
         "ordre": "Les rails relient la colonie à l’Imperium."
       },
       "lance_missiles": {
@@ -941,7 +941,7 @@
         "superviseur_gare": { "nom": "Gares de transit", "tag": "Superviseurs", "texte": "Chaque Superviseur de la région a plus de lignes : plus de trains roulent en même temps vers les autres Superviseurs.", "effet": "{n} lignes" },
         "superviseur_depot": { "nom": "Entrepôts des Superviseurs", "tag": "Superviseurs", "texte": "Chaque Superviseur de la région garde plus de lots en attente d’être livrés : moins de bouchons sur la route des bastions.", "effet": "{n} lots" },
         "superviseur_douane": { "nom": "Douanes", "tag": "Superviseurs", "texte": "Baisse les frais d’acheminement que les Superviseurs de la région prélèvent sur les dépôts des colons.", "effet": "frais {n} %" },
-        "capitale_centrale": { "nom": "Centrale de la Capitale", "tag": "Capitale", "texte": "Plus d’électricité pour les ateliers de la Capitale et les abonnés : moins de délestage.", "effet": "production {n} %" },
+        "capitale_centrale": { "nom": "Réacteur Elec de la Capitale", "tag": "Capitale", "texte": "Plus d’électricité pour les ateliers de la Capitale et les abonnés : moins de délestage.", "effet": "production {n} %" },
         "capitale_eaux": { "nom": "Station des eaux", "tag": "Capitale", "texte": "Plus d’eau pour les abonnés de la Régie.", "effet": "production {n} %" },
         "capitale_usine_gaz": { "nom": "Usine à gaz", "tag": "Capitale", "texte": "Plus de gaz pour les abonnés.", "effet": "production {n} %" },
         "capitale_arsenal": { "nom": "Arsenal", "tag": "Capitale", "texte": "La Fonderie, la Façonneuse et l’Assembleuse de la Capitale vont plus vite : plus de munitions et de plaques pour les bastions.", "effet": "allure {n} %" },
@@ -1567,6 +1567,7 @@
       "labo_requis": "Une recherche se choisit au Labo : monte-le au niveau 1 d’abord.",
       "recrues_manquantes": "Un Marine se forme avec dix recrues de la Caserne : installe-la, et attends qu’elle les ait formées.",
       "lance_missiles_requis": "Il faut le Lance-missiles installé et en état.",
+      "gare_requise": "Ton train et la bourse de fret se gèrent depuis ta Gare : installe-la d’abord.",
       "missile_manquant": "Charge d’abord un missile d’assaut dans le Lance-missiles.",
       "ouvriers_manquants": "Pas assez de robots dans l’inventaire pour ce chantier : retire-en d’une ligne, ou loue des ouvriers à Agency.",
       "hors_saison": "Hors saison : la ferme ne vend pas ce produit en ce moment.",
@@ -4545,7 +4546,7 @@
       "aller_feu": "Aller au bord · {nom}",
       "survoler_feu": "Survoler le feu · {nom}",
       "sans_eau": "Les cuves de {nom} sont vides : remplis-les d’abord dans une Métropole.",
-      "sans_cuve": "{nom} n’a pas de cuve : pose-en une (AstroCasse) sur un Stockeur, un Ravitailleur ou un Logistique.",
+      "sans_cuve": "{nom} n’a pas de cuve : pose-en une (AstroCasse).",
       "feu_eteint": "Flammes éteintes sur 2 km, pour toute la planète.",
       "radio_eclosion": "NNN : le nid de l’Essaim en {position} a éclos. La nuée a rejoint sa ruche.",
       "radio_eclosion_proche": "NNN : le nid de l’Essaim en {position} a éclos, tout près de ta base. La nuée renforce la ruche voisine : vague imminente, prépare tes défenses.",
@@ -5751,7 +5752,8 @@
         "mine": "Mine",
         "raffinerie": "Raffinerie pétrolière",
         "usine_munitions": "Usine de munitions",
-        "habitation": "Habitations"
+        "habitation": "Résidence",
+        "arsenal": "Arsenal"
       },
       "noms": {
         "mine_ferrifere": "Mine ferrifère",
@@ -5759,8 +5761,9 @@
         "mine_precieuse": "Mine précieuse",
         "raffinerie_petroliere": "Raffinerie pétrolière",
         "usine_munitions": "Usine de munitions",
-        "habitations_nord": "Habitations de la Capitale",
-        "habitations_sud": "Habitations de Port-Sélène"
+        "habitations_nord": "Résidence de la Capitale",
+        "habitations_sud": "Résidence de Port-Sélène",
+        "arsenal_capitale": "Arsenal de l’État"
       },
       "ateliers": {
         "foreuse": "Foreuse",
@@ -5847,6 +5850,8 @@
       "etat_caserne": "{n} escouades prêtes",
       "etat_depot": "réserve {pct} % · {n} envois en route",
       "pouvoir_centrale": "{mw} MW demandés pour {cap} MW",
+      "pouvoir_reseau": "{d} {u} demandés pour {cap} {u}",
+      "demande": "Demande",
       "pouvoir_atelier": "{q} {unite} / h · {mw} MW",
       "pouvoir_residence": "{n} habitants sur {max} · {b} naissances / h",
       "chantiers_titre": "Les Chantiers de l’État",
@@ -5871,7 +5876,9 @@
         "Défense"
       ],
       "noms": {
-        "centrale": "Centrale",
+        "centrale": "Réacteur Elec",
+        "eaux": "Station des eaux",
+        "usine_gaz": "Usine à gaz",
         "entrepot": "Entrepôt",
         "foreuse": "Foreuse",
         "raffinerie": "Raffinerie",
@@ -5885,6 +5892,8 @@
       },
       "roles": {
         "centrale": "Le courant de la Capitale : ses ateliers d’abord, puis les abonnés de la Régie.",
+        "eaux": "Pompe et traite l’eau du réseau : les abonnés de la Régie d’abord servis à sa mesure.",
+        "usine_gaz": "Le gaz de ville, pour les chaudières des abonnés de la Régie.",
         "entrepot": "Le stock de l’État : ce que ses ateliers fabriquent, ce qu’elle garde, ce qu’elle envoie par ses trains.",
         "residence": "Loge les habitants de la Capitale et en fait naître, à la mesure de ses habitations.",
         "caserne": "Forme les escouades de Prédaciens des bastions : {h} habitants, {m} de munitions et {p} plaque(s) chacune.",
@@ -5896,7 +5905,8 @@
       "erreur": "La Capitale ne répond pas. Réessaie dans un moment.",
       "etat": "État",
       "mesures": {
-        "centrale": "Centrale",
+        "centrale": "Réacteur",
+        "servis": "Servis",
         "reserve": "Réserve",
         "productivite": "Productivité"
       },
@@ -6106,7 +6116,7 @@
       "servis": "Tous les abonnés sont servis.",
       "unites": { "electricite": "MW", "eau": "m³ / h", "gaz": "kg / h", "munitions": "kg / h", "carburant": "kg / h" },
       "fiches": {
-        "centrale": { "nom": "Centrale impériale", "texte": "L’électricité de la Capitale : ses ateliers d’abord, puis le réseau des abonnés." },
+        "centrale": { "nom": "Réacteur Elec", "texte": "L’électricité de la Capitale : ses ateliers d’abord, puis le réseau des abonnés." },
         "eaux": { "nom": "Station des eaux", "texte": "Pompe et traite l’eau du réseau des abonnés." },
         "usine_gaz": { "nom": "Usine à gaz", "texte": "Le gaz de ville, pour les chaudières des abonnés." }
       }

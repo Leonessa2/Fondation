@@ -722,6 +722,11 @@ fn logistic(etat: &EtatBase) -> Result<(), Refus> {
     if etat.ligue != Some(Ligue::Logistic) {
         return Err(Refus::LigueRequise);
     }
+    // D1403 (Preda, 20/12 : « elle permet de gérer ses propres trains et les commandes en cours ou à prendre ») : le
+    // train et la bourse de fret se gèrent depuis la Gare de la colonie.
+    if !etat.installes.contains(&crate::types::IdBatiment::Gare) {
+        return Err(Refus::GareRequise);
+    }
     Ok(())
 }
 
@@ -1258,6 +1263,19 @@ mod tests {
         // D1152 : le train brûle le carburant de l'Entrepôt.
         etat.ajouter("carburant", 10_000.0);
         etat
+    }
+
+    /// D1403 : sans Gare installée, ni train ni bourse de fret.
+    #[test]
+    fn sans_gare_pas_de_train() {
+        let d = donnees();
+        let mut etat = logisticien();
+        etat.installes
+            .retain(|b| *b != crate::types::IdBatiment::Gare);
+        assert_eq!(
+            mettre_en_service(d, &mut etat, 1, T0),
+            Err(Refus::GareRequise)
+        );
     }
 
     #[test]
