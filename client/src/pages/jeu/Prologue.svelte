@@ -26,7 +26,8 @@
     pseudo,
     planeteProposee,
     fin,
-  }: { pseudo: string; planeteProposee?: string; fin: (nom: string) => void } = $props();
+    passer,
+  }: { pseudo: string; planeteProposee?: string; fin: (nom: string) => void; passer: () => void } = $props();
 
   const t = textes.jeu.prologue;
   const noms = textes.jeu.planetes as Record<string, string>;
@@ -223,6 +224,8 @@
     </div>
   {/key}
   <span class="bandes" aria-hidden="true"></span>
+  <!-- Preda, 20/12 : le prologue se passe d’un clic. Sans fiche, la base va sur la planète proposée (D1141). -->
+  {#if plan !== 'tir'}<button class="passer-tout" onclick={passer}>{t.passer_tout}</button>{/if}
 </div>
 
 <style>
@@ -330,6 +333,25 @@
     margin-left: 6px;
     font: inherit;
     color: #8fa6bf;
+  }
+
+  .passer-tout {
+    position: absolute;
+    top: calc(6vh + 14px);
+    right: 4vw;
+    z-index: 5;
+    padding: 6px 12px;
+    border: 1px solid rgba(120, 190, 255, 0.25);
+    background: rgba(2, 6, 14, 0.5);
+    color: #8fa6bf;
+    font: 700 10px var(--titre);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .passer-tout:hover {
+    color: #fff;
+    border-color: #43d1ff;
   }
 
   /* 1. La porte de saut : un anneau de lumière qui s'ouvre avant que le vaisseau n'apparaisse. */

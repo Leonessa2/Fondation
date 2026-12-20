@@ -118,6 +118,7 @@
     "prologue": {
       "titre": "Prologue",
       "passer": "Passer",
+      "passer_tout": "Passer le prologue",
       "porte": "Une porte de saut s’active. Le vaisseau prison en sort.",
       "fiche_legende": "Vaisseau prison · Sortie",
       "fiche_cachet": "Dossier militaire",

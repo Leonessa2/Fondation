@@ -94,6 +94,12 @@
     lireVisio(nom);
     void ouvrirBase();
   }
+  function passerPrologue() {
+    // Ni fiche ni arrivée : droit au jeu, sur la planète proposée.
+    prologue = null;
+    finirArrivee();
+    void ouvrirBase();
+  }
   function finirArrivee() {
     arriveeVue = true;
     try {
@@ -357,7 +363,7 @@
 >
   <img class="fond" src={IMAGES.fond} alt="" />
   <div class="voile"></div>
-  {#if prologue}<Prologue pseudo={moi.pseudo} planeteProposee={prologue.planete} fin={finirPrologue} />{/if}
+  {#if prologue}<Prologue pseudo={moi.pseudo} planeteProposee={prologue.planete} fin={finirPrologue} passer={passerPrologue} />{/if}
 
   {#if jeu.phase === 'charge'}
     <p class="lab attente" role="status">{t.ouverture}</p>

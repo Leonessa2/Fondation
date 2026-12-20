@@ -264,6 +264,6 @@ réveil dans la base en ruine ?
 **Codé en D1352 (20/12)**, avec des images provisoires à la place des vidéos. Questions qui restent :
 | N° | Question |
 |---|---|
-| Q-PEM9 | L'âge et la biographie ont-ils un effet en jeu, ou seulement du sens pour l'histoire ? Les autres colons les voient-ils ? |
-| Q-PEM10 | Après l'écrasement au pied du Superviseur, garde-t-on la base en ruine et le réveil de l'IA (choix provisoire), ou le début change-t-il ? |
-| Q-PEM11 | Le prologue doit-il pouvoir se passer d'un clic, comme l'arrivée ? (Aujourd'hui : les plans filmés se passent, la fiche et la planète non.) |
+| Q-PEM9 | ~~Effet de l'âge et de la biographie ?~~ **Réponse de Preda : aucun, juste RP.** |
+| Q-PEM10 | ~~Après l'écrasement, garde-t-on la base en ruine ?~~ **Réponse de Preda : oui.** |
+| Q-PEM11 | ~~Passer le prologue d'un clic ?~~ **Réponse de Preda : oui** (fait : « Passer le prologue » sur chaque plan). |
