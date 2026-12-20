@@ -672,19 +672,12 @@ compagnie = "astrocasse"
 achat = 900.0
 vente = 360.0
 
-# La cuve (D332, D853), pour un Stockeur, un Ravitailleur ou un Logistique. PROVISOIRE (Q-K106).
+# La Cuve (D332, D853 ; D1336 : elle est aussi le Réservoir, sur tous les véhicules). PROVISOIRE (Q-K106).
 [[article]]
 objet = "veh_cuve"
 compagnie = "astrocasse"
 achat = 800.0
 vente = 320.0
-
-# D976 : le Réservoir des véhicules. PROVISOIRE (Q-K176).
-[[article]]
-objet = "veh_reservoir"
-compagnie = "astrocasse"
-achat = 500.0
-vente = 200.0
 
 [[article]]
 objet = "veh_combat"

@@ -368,12 +368,6 @@ categorie = "vehicule"
 vrac = false
 poids_kg = 150.0
 
-[[objet]]
-id = "veh_reservoir"
-categorie = "vehicule"
-vrac = false
-poids_kg = 90.0
-
 # D982 : les missiles (D1327 : le Lance-missiles des véhicules n'est plus ; ils attendent celui de la colonie Raider).
 # PROVISOIRE (Q-K181) : poids.
 [[objet]]

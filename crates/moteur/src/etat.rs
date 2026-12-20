@@ -15,7 +15,7 @@ use crate::flottes::{Flotte, Vaisseau};
 use crate::types::{Combustible, IdBatiment, Ligue, Mode, Outil, Piece};
 
 /// Version du format de l'état (pour le faire évoluer sans casser les bases existantes).
-pub const VERSION_ETAT: u32 = 19;
+pub const VERSION_ETAT: u32 = 20;
 
 /// D1107 : les roches brutes retirées du jeu (il ne reste que la roche brute du sous-sol).
 pub const ROCHES_RETIREES: [&str; 21] = [
@@ -1149,6 +1149,9 @@ impl EtatBase {
             // D1326 : une seule tourelle par arme, contre le sol et l'air.
             self.changer_objets(&crate::armes::sans_contre, &|g| g, false);
         }
+        if self.version < 20 {
+            self.reservoir_en_cuve();
+        }
         self.version = VERSION_ETAT;
     }
 
@@ -1333,6 +1336,38 @@ impl EtatBase {
                 .map(|p| format!("{avant}{p}_1"))
         };
         self.changer_objets(&objet, &|g| g.max(1), false);
+    }
+
+    /// D1336 (Preda, 20/12 : « le réservoir est la cuve ») : le Réservoir monté devient une Cuve ; un véhicule qui avait
+    /// déjà sa Cuve rend le Réservoir à l'Entrepôt, en Cuve. Les Réservoirs rangés deviennent des Cuves.
+    fn reservoir_en_cuve(&mut self) {
+        const VIEUX: &str = "veh_reservoir";
+        const CUVE: &str = "veh_cuve";
+        let mut rendues = 0.0;
+        let mut monter = |v: &mut Vaisseau| {
+            let Some(i) = v.equipements.iter().position(|e| e == VIEUX) else {
+                return;
+            };
+            let contenu = v.contenus.remove(VIEUX).unwrap_or_default();
+            if v.equipements.iter().any(|e| e == CUVE) {
+                v.equipements.remove(i);
+                rendues += 1.0;
+            } else {
+                v.equipements[i] = CUVE.to_string();
+            }
+            let cuve = v.contenus.entry(CUVE.to_string()).or_default();
+            for (objet, q) in contenu {
+                *cuve.entry(objet).or_insert(0.0) += q;
+            }
+        };
+        self.hangar.iter_mut().for_each(&mut monter);
+        for f in &mut self.flottes {
+            f.vaisseaux.iter_mut().for_each(&mut monter);
+        }
+        if rendues > 0.0 {
+            self.ajouter(CUVE, rendues);
+        }
+        self.changer_objets(&|o| (o == VIEUX).then(|| CUVE.to_string()), &|g| g, false);
     }
 
     /// Remplace des objets partout où une base les range (`objet` donne le nouveau nom, ou rien), et la génération
@@ -2145,6 +2180,28 @@ mod tests {
             .iter()
             .all(|b| !base.batiments.contains_key(b) && !base.installes.contains(b)));
         assert_eq!(base.stock("drone_espion"), 2.0);
+    }
+
+    /// D1336 : le Réservoir monté devient une Cuve ; s'il y avait déjà une Cuve, il revient à l'Entrepôt en Cuve.
+    #[test]
+    fn le_reservoir_devient_la_cuve() {
+        let d = crate::donnees::donnees();
+        let mut base = EtatBase::neuve(0);
+        let mut seul = Vaisseau::d_usine(d, "buggy");
+        seul.equipements.push("veh_reservoir".into());
+        let mut double = seul.clone();
+        double.equipements.push("veh_cuve".into());
+        base.hangar = vec![seul, double];
+        base.entrepot.insert("veh_reservoir".into(), 2.0);
+        base.version = 19;
+        base.mettre_a_jour();
+        assert!(base
+            .hangar
+            .iter()
+            .all(|v| !v.equipements.iter().any(|e| e == "veh_reservoir")
+                && v.equipements.iter().filter(|e| *e == "veh_cuve").count() == 1));
+        assert_eq!(base.stock("veh_cuve"), 3.0);
+        assert_eq!(base.stock("veh_reservoir"), 0.0);
     }
 
     #[test]

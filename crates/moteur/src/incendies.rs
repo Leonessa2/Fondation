@@ -187,12 +187,13 @@ mod tests {
     /// D332 : la cuve ne se pose que sur un Stockeur, un Ravitailleur ou un Logistique ; pleine d'eau, le
     /// véhicule part encore.
     #[test]
-    fn la_cuve_se_pose_sur_trois_structures() {
+    /// D1336 : la Cuve est aussi le Réservoir : elle se pose sur tous les véhicules.
+    fn la_cuve_se_pose_sur_tous_les_vehicules() {
         let d = donnees();
         let ville = *d.carte.villes.values().next().unwrap();
         for (modele, pose) in [
-            ("buggy", false),
-            ("chasseur", false),
+            ("buggy", true),
+            ("chasseur", true),
             ("cargo", true),
             ("ravitailleur", true),
             ("logistique", true),
