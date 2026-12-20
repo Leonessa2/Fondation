@@ -4,6 +4,8 @@
 import textes from '../textes/fr.json';
 import type { Action } from '../types/Action';
 import type { Peuplement } from '../types/Peuplement';
+import type { EtatPrologue } from '../types/EtatPrologue';
+import type { FicheSortie } from '../types/FicheSortie';
 import type { DemandeAdmin } from '../types/DemandeAdmin';
 import type { PanneauAdmin } from '../types/PanneauAdmin';
 import type { Classement } from '../types/Classement';
@@ -129,6 +131,9 @@ export const api = {
   inscription: (demande: DemandeInscription) => appel<Fait>('POST', '/inscription', demande),
   /** D1141 : les planètes du système ouvert et celles qui accueillent encore. */
   peuplement: () => appel<Peuplement>('GET', '/peuplement'),
+  /** D1352 : le prologue (fiche de sortie, planète), avant la création de la base. */
+  prologue: () => appel<EtatPrologue>('GET', '/prologue'),
+  signerFiche: (fiche: FicheSortie) => appel<Fait>('POST', '/prologue', fiche),
   confirmation: (demande: DemandeJeton) => appel<Moi>('POST', '/confirmation', demande),
   renvoiConfirmation: (demande: DemandeEmail) => appel<Fait>('POST', '/confirmation/renvoi', demande),
   connexion: (demande: DemandeConnexion) => appel<Moi>('POST', '/connexion', demande),

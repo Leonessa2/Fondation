@@ -11,7 +11,8 @@
   import { remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
 
-  let { planete, fin }: { planete: string; fin: () => void } = $props();
+  // D1352 : après le prologue (capsule écrasée), l’arrivée reprend à la base en ruine (depuis = 2).
+  let { planete, fin, depuis = 0 }: { planete: string; fin: () => void; depuis?: number } = $props();
 
   const t = textes.jeu.arrivee;
   const nomPlanete = $derived((textes.jeu.planetes as Record<string, string>)[planete] ?? planete);
@@ -21,9 +22,9 @@
   const plans: Plan[] = $derived([
     { image: fondDe(planete) ?? IMAGES.fond, classe: 'planete', surtitre: t.systeme, titre: nomPlanete, texte: description },
     { image: IMAGES.fond, classe: 'paysage', texte: t.essaim },
-    { image: IMAGES.base, classe: 'base', texte: remplir(t.base, { planete: nomPlanete }) },
+    { image: IMAGES.base, classe: 'base', texte: remplir(t.base, { de_planete: /^[aeiouyéèêâîôû]/i.test(nomPlanete) ? `d’${nomPlanete}` : `de ${nomPlanete}` }) },
     { image: '', classe: 'noir', texte: t.appel },
-  ]);
+  ].slice(depuis));
   /** Durée d'un plan (ms) ; le dernier s'efface plus vite. */
   const DUREE = 6200;
 

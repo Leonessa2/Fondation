@@ -1,0 +1,2 @@
+Vidéos du prologue (D1352), déposées par Preda : porte, capsule et tir (.mp4 ou .webm).
+Une vidéo présente remplace l’image provisoire de son plan dans `pages/jeu/Prologue.svelte`.

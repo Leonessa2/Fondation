@@ -30,6 +30,7 @@ pub mod ordres;
 pub mod peuplement;
 pub mod pillages;
 pub mod prets;
+pub mod prologue;
 pub mod raids;
 pub mod rapports;
 pub mod registre_etat;
@@ -186,6 +187,8 @@ pub fn application(etat: Etat) -> Router {
         .route("/connexion", post(comptes::connexion))
         .route("/deconnexion", post(comptes::deconnexion))
         .route("/moi", get(comptes::moi))
+        // D1352 : le prologue (fiche de sortie, planète) avant la création de la base.
+        .route("/prologue", get(prologue::lire).post(prologue::signer))
         .route("/mot-de-passe/oubli", post(comptes::mot_de_passe_oublie))
         .route("/mot-de-passe/nouveau", post(comptes::nouveau_mot_de_passe))
         .route("/base", get(bases::lire))

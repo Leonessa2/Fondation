@@ -62,6 +62,10 @@
   import Livraisons from './jeu/Livraisons.svelte';
   import Admin from './jeu/Admin.svelte';
   import Arrivee from './jeu/Arrivee.svelte';
+  import Prologue from './jeu/Prologue.svelte';
+  import { api } from '../lib/api';
+  import { session } from '../lib/etat.svelte';
+  import type { EtatPrologue } from '../types/EtatPrologue';
   import FinChapitre from './jeu/FinChapitre.svelte';
 
   let { moi, lieu: demande }: { moi: Moi; lieu: Lieu } = $props();
@@ -80,6 +84,16 @@
     }
   }
   const arrivee = $derived(!arriveeVue && jeu.vue?.etat.tutoriel === TUTO.TRANSFERER_IA);
+  let prologue = $state<EtatPrologue | null>(null);
+  let apresPrologue = $state(false);
+  function finirPrologue(nom: string) {
+    if (session.moi) session.moi.pseudo = nom;
+    prologue = null;
+    apresPrologue = true;
+    lirePaniers(nom);
+    lireVisio(nom);
+    void ouvrirBase();
+  }
   function finirArrivee() {
     arriveeVue = true;
     try {
@@ -92,7 +106,14 @@
   onMount(() => {
     lirePaniers(moi.pseudo);
     lireVisio(moi.pseudo);
-    void ouvrirBase();
+    // D1352 : un compte sans base ni fiche signée joue d’abord le prologue ; la base est créée après.
+    api.prologue().then(
+      (p) => {
+        if (p.a_faire) prologue = p;
+        else void ouvrirBase();
+      },
+      () => void ouvrirBase(),
+    );
     return () => {
       fermerBase();
       oublierVisio();
@@ -336,6 +357,7 @@
 >
   <img class="fond" src={IMAGES.fond} alt="" />
   <div class="voile"></div>
+  {#if prologue}<Prologue pseudo={moi.pseudo} planeteProposee={prologue.planete} fin={finirPrologue} />{/if}
 
   {#if jeu.phase === 'charge'}
     <p class="lab attente" role="status">{t.ouverture}</p>
@@ -474,7 +496,7 @@
     {/if}
 
     <Replay />
-    {#if arrivee}<Arrivee planete={jeu.planete} fin={finirArrivee} />{/if}
+    {#if arrivee}<Arrivee planete={jeu.planete} depuis={apresPrologue ? 2 : 0} fin={finirArrivee} />{/if}
     <FinChapitre />
 
     <!-- D966 : les livraisons en cours, discrètement, en bas à droite (sur téléphone : dans le visiophone). -->

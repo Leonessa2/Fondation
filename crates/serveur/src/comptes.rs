@@ -112,7 +112,7 @@ pub struct Fait {
     pub ok: bool,
 }
 
-const FAIT: Fait = Fait { ok: true };
+pub(crate) const FAIT: Fait = Fait { ok: true };
 
 // ---------------------------------------------------------------------------------------
 // Vérifications de forme.
@@ -132,7 +132,7 @@ fn normaliser_email(brut: &str) -> Resultat<String> {
     }
 }
 
-fn verifier_pseudo(brut: &str) -> Resultat<String> {
+pub(crate) fn verifier_pseudo(brut: &str) -> Resultat<String> {
     let pseudo = brut.trim().to_string();
     let longueur = pseudo.chars().count();
     let valide = (3..=20).contains(&longueur)

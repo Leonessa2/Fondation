@@ -50,6 +50,7 @@
     "etat": "Version en construction : crée ton compte, ta base sur Teide t’attend."
   },
   "inscription": {
+    "planete_prologue": "Ta planète, tu la choisiras depuis le vaisseau, juste avant d’être largué.",
     "titre": "Créer un compte",
     "intro": "Un mail de confirmation te sera envoyé.",
     "pseudo": "Pseudo",
@@ -114,6 +115,32 @@
     "sans_jeton": "Cette page s’ouvre depuis le lien reçu par mail."
   },
   "jeu": {
+    "prologue": {
+      "titre": "Prologue",
+      "passer": "Passer",
+      "porte": "Une porte de saut s’active. Le vaisseau prison en sort.",
+      "fiche_legende": "Vaisseau prison · Sortie",
+      "fiche_cachet": "Dossier militaire",
+      "fiche_titre": "Fiche de sortie",
+      "fiche_sous": "Complète ta fiche avant de rejoindre la capsule.",
+      "nom": "Nom",
+      "nom_aide": "Ton nom de colon : 3 à 20 caractères, lettres, chiffres, tiret, tiret bas.",
+      "age": "Âge",
+      "age_valeur": "{age} ans",
+      "biographie": "Biographie",
+      "facultatif": "facultatif",
+      "biographie_aide": "D’où viens-tu ? Qu’as-tu fait avant ?",
+      "signer": "Signer et sortir",
+      "capsule": "Il récupère ses affaires et entre dans la capsule. Elle se referme.",
+      "planete_legende": "Choisis ta planète de largage",
+      "precedente": "Planète précédente",
+      "suivante": "Planète suivante",
+      "pleine": "Pleine : elle n’accueille plus",
+      "colon": "{n} colon",
+      "colons": "{n} colons",
+      "larguer": "Larguer la capsule",
+      "tir": "La capsule traverse l’atmosphère et s’écrase au pied d’un Superviseur."
+    },
     "renouvellement": {
       "dans": "Renouvelable dans {temps}",
       "tuto": "Renouvelable après la prise en main"
@@ -2695,7 +2722,7 @@
       "titre": "Arrivée sur la planète",
       "systeme": "Système Hélia",
       "essaim": "L’Essaim a recouvert des régions entières. Face à ses ruches, les forts du Front tiennent encore.",
-      "base": "Cette base était l’une des plus développées de {planete}. L’Essaim est passé par là, la végétation et la corrosion ont fait le reste.",
+      "base": "Cette base était l’une des plus développées {de_planete}. L’Essaim est passé par là, la végétation et la corrosion ont fait le reste.",
       "appel": "Rallume-la.",
       "passer": "Passer"
     },
@@ -7046,6 +7073,9 @@
   },
   "erreurs": {
     "email_invalide": "Cette adresse email n’a pas l’air valide.",
+    "age_invalide": "L’âge doit aller de 18 à 60 ans.",
+    "biographie_trop_longue": "La biographie fait 500 caractères au plus.",
+    "prologue_deja_fait": "Ta fiche est déjà signée : ta base t’attend.",
     "pseudo_invalide": "Le pseudo doit faire 3 à 20 caractères : lettres, chiffres, tiret, tiret bas.",
     "pseudo_pris": "Ce pseudo est déjà pris.",
     "mot_de_passe_trop_court": "Le mot de passe doit faire au moins 10 caractères.",
