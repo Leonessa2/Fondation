@@ -3404,6 +3404,24 @@
             "code": "E24M1",
             "voix": "ia",
             "texte": "C’est parti ! Suis le Fox sur la carte : son temps d’arrivée s’affiche en bas."
+          },
+          {
+            "code": "E24M2",
+            "voix": "ia",
+            "texte": "Pendant qu’il roule, regarde : ça, c’est un Superviseur de l’Imperium. Chacun surveille sa région et repère les vaisseaux qui passent.",
+            "montre": "carte:superviseur"
+          },
+          {
+            "code": "E24M3",
+            "voix": "ia",
+            "texte": "Et voici la Capitale, le cœur de l’Imperium sur la planète. Il n’y en a qu’une : c’est elle qui ravitaille les forts du Front.",
+            "montre": "carte:capitale"
+          },
+          {
+            "code": "E24M4",
+            "voix": "ia",
+            "texte": "Les forts ont toujours faim. Leur porter du fret rapporte une prime, et du civisme. On y viendra : d’abord, ces caisses.",
+            "montre": "carte:mission"
           }
         ],
         "30": [
@@ -3450,6 +3468,16 @@
             "code": "E29M1",
             "voix": "ia",
             "texte": "On fait le tour, tout doucement… Elle ne nous a pas vus."
+          },
+          {
+            "code": "E29M2",
+            "voix": "ia",
+            "texte": "Les hordes sortent des ruches et finissent souvent par viser une base. Tant que le Fox n’a pas d’armes, on les évite."
+          },
+          {
+            "code": "E29M3",
+            "voix": "ia",
+            "texte": "Celle-ci traîne trop près de chez nous. Je garde un œil dessus : il nous faudra des défenses."
           }
         ],
         "35": [
@@ -3524,6 +3552,11 @@
           }
         ],
         "40": [
+          {
+            "code": "E35M0",
+            "voix": "ia",
+            "texte": "Bien joué. Pendant que le Fox finit sa route : le Périmètre est éteint faute de courant, et ses tourelles avec. Le carburant rapporté va remettre la Centrale à flot."
+          },
           {
             "code": "E35M1",
             "voix": "ia",

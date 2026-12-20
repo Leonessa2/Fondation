@@ -358,3 +358,9 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. PROVISO
 - **La horde attaque** (réponse au constat « la horde ne vient jamais », audit section 9) : les tourelles posées, une petite vague (au sol, au plus 3 unités par sorte, niveau 1, de la ruche la plus proche) arrive 12 s plus tard (`lancer_horde_du_tutoriel`, `HORDE_TUTO_DELAI_S`). C’est une vague ordinaire (D607) : le moteur la joue, les tourelles la repoussent (testé : repoussée, moins de 5 % de dégâts), le ralenti du combat s’ouvre de lui-même (D603).
 - **Vague du tutoriel** : champ `tutoriel` de `Vague`. Le serveur la laisse arriver (elle n’est pas dans sa table des hordes, D940 l’effaçait) et ne rend pas ses survivantes à une couvée.
 - **IA** : « La voilà ! La horde fonce sur la base. Les tourelles sont en place : laissons-la venir. » attend le combat (geste `combat`, rien ne clignote), puis « Repoussée ! Les tourelles ont tenu… ». Si la vague n’a pas pu partir, l’IA reprend aussitôt.
+
+**D1355 · 20/12/2026 · L’IA parle pendant les trajets du Fox** (Preda, 20/12 : « oui, vas-y », à la proposition de faire parler l’IA pendant les trajets).
+- **Trajet vers les caisses** (scène 29) : trois répliques que le joueur lit à son rythme (« Suite »), la carte cadrant chaque sujet. Les Superviseurs (jamais présentés depuis D1345), la Capitale qui ravitaille les forts, puis le fret vers le Front (prime et civisme), avant de revenir sur la route du Fox.
+- **Détour de la horde** (scène 34) : les hordes visent souvent une base, on les évite tant que le Fox n’a pas d’armes ; « il nous faudra des défenses » annonce le chapitre 9 (D1354).
+- **Attente du Fox à la base** (scène 40) : avant la consigne, pourquoi décharger le carburant (le Périmètre est éteint faute de courant).
+- Faits tirés des fiches de la carte et du fret, rien d’inventé. Le retour vers la base n’est pas muet : le joueur y réaffecte ses robots.
