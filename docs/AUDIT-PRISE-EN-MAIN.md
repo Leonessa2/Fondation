@@ -245,3 +245,18 @@ Premier pas sur les trois problèmes que la section 7 donnait pour intacts.
 | P1, aucune promesse au départ | Arrivée cinématique de 27 s (planète, Essaim, base en ruine, « Rallume-la. »), passable ; l'accueil montre le jeu en images | Faite des images existantes (pas de vidéo ni de musique) ; Q-PEM3 reste à trancher |
 | P5, aucune récompense | Bandeau de fin de chapitre (ce qui est accompli, ce qui vient) ; carte finale « À moi de jouer » | Pas encore de récompense en jeu (TX, objet) : il faut l'accord de Preda sur l'économie |
 | P6, aucun enjeu | Le plan « Essaim » de l'arrivée pose la menace dès la première minute | La menace reste lointaine jusqu'au chapitre 8 |
+
+### L'arrivée imaginée par Preda (20/12) — réponse à Q-PEM3
+Idée ancienne de Preda, notée telle quelle :
+1. Une porte de saut s'active, un vaisseau prison en sort.
+2. De dos, un personnage récupère ses affaires et signe sa fiche de sortie (dossier militaire) : le joueur y écrit son
+   nom, choisit un âge (18 à 60 ans) et une zone biographique, puis valide.
+3. Le personnage entre dans une capsule qui se referme ; on ne voit jamais son visage, seulement sa carrure.
+4. Vue du vaisseau prison : en arrière-plan, on change la planète où l'on sera largué.
+5. Tir de la capsule vers la surface ; elle s'écrase, ouverte, au pied d'un Superviseur.
+
+Partage proposé : les plans 1, 3 et 5 (et le décor du 4) en **vidéo par Preda** ; la fiche (2) et le choix de la
+planète (4) **interactifs, en code**, par-dessus la vidéo. L'arrivée de D1351 sert de lecteur provisoire : chaque plan
+pourra recevoir une vidéo à la place de son image, sans toucher au reste. Questions ouvertes : où vivent l'âge et la
+zone biographique (le compte ? ont-ils un effet en jeu ?), et le passé de prisonnier remplace-t-il ou précède-t-il le
+réveil dans la base en ruine ?
