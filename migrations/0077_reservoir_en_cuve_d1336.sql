@@ -1,4 +1,4 @@
--- D1340 (Preda, 20/12 : « le réservoir est la cuve ») : le Réservoir des véhicules (`veh_reservoir`) devient la Cuve
+-- D1336 (Preda, 20/12 : « le réservoir est la cuve ») : le Réservoir des véhicules (`veh_reservoir`) devient la Cuve
 -- (`veh_cuve`). Le moteur relève les bases (`EtatBase::reservoir_en_cuve`) ; ici, ce qui vit hors des bases : stock
 -- d'occasion du Centre de recyclage, annonces du Comptoir, envois de fret, lots en route.
 with vieux as (
