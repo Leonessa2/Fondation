@@ -187,3 +187,9 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. PROVISO
 - Une recherche se choisit au Labo : il faut qu'il soit au niveau 1 au moins (refus `LaboRequis`), puis le Chantier et ses ROBX la réalisent (D994, inchangé). Ses composants (`materiaux`) se prennent dans le stockage du Labo, où on les charge (`accepte`). La page du Labo montre toutes les recherches ; les encadrés de l'Excavation et de la Centrale restent.
 - Simulateur : le joueur monte le Labo au niveau 1 avant sa première recherche. Niveaux finaux : Acharné 97, Régulier 87, confort 85, soir 54, week-end 53, Occasionnel 4, sans Buggy 62 (82 avant les lots S2–S5), Pillard 83.
 - PROVISOIRE (Q-K326) : énergie, prix, place, et ce que les composants seront (aucune recherche n'en demande encore).
+
+**D1333 · 20/12/2026 · Lot S6 : Caserne, Radar, Gare et Lance-missiles dans la colonie** (Preda, 20/12, liste des Bâtiments-Terran : « Caserne : Capital, Metropole, Bastion, Superviseur, Colonie ; Lance Missile : Colonie-Raider, Capital ; Radar et Gare : Colonie-Logistique, Superviseur, Capital »).
+- Quatre nouveaux bâtiments de colonie (`IdBatiment::Caserne`, `Radar`, `Gare`, `LanceMissiles` ; 21 en tout), en kit comme la Bourse : `kit_caserne` chez Agency (toutes les colonies, 3 000 TX), `kit_radar` chez CoyoTech (Logisticiens, 3 000 TX), `kit_gare` chez Agency (Logisticiens, 4 000 TX), `kit_lance_missiles` chez Defense Steel (Raiders, 5 000 TX). La réservation à la ligue et la mise en sommeil (D1146) viennent de l'article.
+- Ils prennent une place parmi les 12 une fois installés ; pas encore de stockage. Le client les liste (pages, recherche de la barre du haut) et ne liste plus l'Atelier des véhicules (D1328).
+- Leurs effets ne sont pas inventés : ils attendent Preda (Q-K327). La Caserne formera les humains des Marines (lot S9).
+- Simulateur inchangé (il n'achète pas ces kits).

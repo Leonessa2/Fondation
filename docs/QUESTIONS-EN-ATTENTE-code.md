@@ -10,6 +10,7 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 - **Q-K309 · Les premiers niveaux (D1313).** 20 % puis 50 % du prix, lingot au niveau 3 ; joueur du soir encore lent ; plus de TX à la sortie de la prise en main ?
 - **Q-K310 · Butin des camps de bandits (D1318).** ~900 kg au niveau du joueur, un Buggy n'en porte pas la moitié : plus petit, ramasser ce qui tient, ou un cargo obligatoire ?
 - **Q-K311 · Poste de combat (D1318).** Vendu par AstroCasse mais prohibé et saisi à l'inspection : le retirer de la vente, ou ne plus le saisir ?
+- **Q-K327 · Caserne, Radar, Gare, Lance-missiles de la colonie (D1333).** Que fait chacun ?
 - **Q-K326 · Le Labo (D1332).** Composants des recherches, autres recherches ; profil « sans Buggy » du simulateur à 62.
 - **Q-K325 · Les Relais énergétiques (D1331).** MW par structure, priorité sur les abonnés ; effet dans les Métropoles et Superviseurs ?
 - **Q-K324 · Effets de la Tour de drones et de l'Atelier (D1328).** Périmètre contre les drones espions, Spatioport pour les améliorations des véhicules : garder ?

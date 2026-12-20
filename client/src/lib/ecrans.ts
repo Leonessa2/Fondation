@@ -18,11 +18,17 @@ export const TOUS_BATIMENTS: IdBatiment[] = [
   // D1142 : le Constructeur, dernier maillon de la chaîne (mini-jeu à venir).
   'constructeur',
   'chantier',
-  'atelier_vehicules',
+  // D1332 : le Labo (les recherches). D1328 : plus d'Atelier des véhicules.
+  'labo',
   'fusionneur',
   'recycleur',
   'bourse',
   'perimetre',
+  // D1333 : la Caserne, le Radar, la Gare et le Lance-missiles de la colonie (en kit).
+  'caserne',
+  'radar',
+  'gare',
+  'lance_missiles',
 ];
 
 /** Ce que le joueur possède dans la colonne de gauche (D569) : la base (bâtiment fixe), une flotte

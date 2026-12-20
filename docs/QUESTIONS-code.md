@@ -276,3 +276,5 @@ Les bons chiffres ?
 **Q-K325 · 20/12 · Les Relais énergétiques (D1331).** 60 MW par Métropole, 20 par bastion en service, 10 par Superviseur et par infrastructure, servis avant les abonnés de la Capitale ; sous-alimenté, un bastion se répare moins vite. Que doit faire un Relais sous-alimenté dans une Métropole ou un Superviseur (ventes, trains, radar plus lents ?) ?
 
 **Q-K326 · 20/12 · Le Labo (D1332).** 4 MW, préinstallé, hors des 12 places, niveau 1 exigé pour choisir une recherche. Quels composants chaque recherche demande-t-elle ? D'autres recherches que les profondeurs ? Le profil « sans Buggy » du simulateur tombe de 82 à 62 après les lots S2–S5 : à regarder.
+
+**Q-K327 · 20/12 · Caserne, Radar, Gare, Lance-missiles de la colonie (D1333).** En kit, réservés comme dit (Caserne pour tous, Radar et Gare aux Logisticiens, Lance-missiles aux Raiders), vendeurs et prix provisoires. Que fait chacun dans la colonie ? (Radar : voir les hordes ou les espions plus tôt ? Gare : recevoir les trains d'État ? Lance-missiles : frapper une couvée à distance ?)

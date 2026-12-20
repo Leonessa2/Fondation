@@ -162,6 +162,11 @@ mod tests {
                     | IdBatiment::Spatioport
                     | IdBatiment::Commandement
                     | IdBatiment::Bourse
+                    // D1333 : les nouveaux bâtiments de la colonie n'ont pas encore de stockage.
+                    | IdBatiment::Caserne
+                    | IdBatiment::Radar
+                    | IdBatiment::Gare
+                    | IdBatiment::LanceMissiles
             );
             assert_eq!(stockage(d, &etat, id).is_some(), attendu, "{id:?}");
         }

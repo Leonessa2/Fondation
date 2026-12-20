@@ -1113,11 +1113,11 @@ mod tests {
             .into_iter()
             .map(|id| consommation_batiment_mw(d, id, 0))
             .sum();
-        // D1328 : sans la Tour de drones ni l'Atelier (1,5 MW chacun) ; D1332 : + 1 MW pour le Labo.
-        assert!((batiments - 34.5).abs() < 1e-9, "{batiments}");
+        // D1328 : sans la Tour de drones ni l'Atelier (1,5 MW chacun) ; D1332 : + 1 MW pour le Labo ; D1333 : + 2,5 MW pour la Caserne, le Radar, la Gare et le Lance-missiles.
+        assert!((batiments - 37.0).abs() < 1e-9, "{batiments}");
         let bilan = calculer(&etat);
         assert!(
-            (bilan.demande_mw - 45.5).abs() < 1e-9,
+            (bilan.demande_mw - 48.0).abs() < 1e-9,
             "{}",
             bilan.demande_mw
         );
@@ -1264,14 +1264,14 @@ mod tests {
         etat.foreuse.profondeurs = vec![100; 8];
         let bilan = calculer(&etat);
         assert!(
-            (bilan.demande_mw - 62.5).abs() < 1e-9,
+            (bilan.demande_mw - 65.0).abs() < 1e-9,
             "{}",
             bilan.demande_mw
         );
         // Prioritaires : Commandement 2,5 + 2 baies 10 + Périmètre 2 = 14,5 MW.
         assert!((bilan.prioritaire_mw - 14.5).abs() < 1e-9);
         assert_eq!(bilan.alimentation_prioritaire, 1.0);
-        let attendu = (bilan.centrale.net_mw - 14.5) / (62.5 - 14.5);
+        let attendu = (bilan.centrale.net_mw - 14.5) / (65.0 - 14.5);
         assert!((bilan.alimentation - attendu).abs() < 1e-9);
         assert!((bilan.machines[&IdBatiment::Foreuse].debit_h - 150.0 * attendu).abs() < 1e-9);
     }
@@ -1322,8 +1322,8 @@ mod tests {
         // (3 + 2 + 15) × 100 + 6 × 60 = 2360 sur 26 (D979 : l'Atelier ; D983 : la Bourse ; D1142 : le Constructeur ; D1149 :
         // l'Assembleuse).
         assert!(
-            // D1328 : sans la Tour de drones ni l'Atelier ; D1332 : avec le Labo.
-            (bilan.etat_base_pct - 90.4).abs() < 1e-9,
+            // D1328 : sans la Tour de drones ni l'Atelier ; D1332, D1333 : avec le Labo et les quatre nouveaux.
+            (bilan.etat_base_pct - 2660.0 / 29.0).abs() < 1e-9,
             "{}",
             bilan.etat_base_pct
         );

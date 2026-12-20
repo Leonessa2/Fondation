@@ -554,6 +554,26 @@
         "nom": "Constructeur",
         "role": "Construit les objets les plus complexes (tourelles de combat, missiles, châssis), avec de nombreuses pièces électroniques."
       },
+      "caserne": {
+        "nom": "Caserne",
+        "role": "La Caserne de la colonie, comme celles des villes et des bastions : elle formera les humains des unités terrannes (Marines). Son rôle attend Preda.",
+        "ordre": "Chaque recrue prête serment à l’Impératrice."
+      },
+      "radar": {
+        "nom": "Radar",
+        "role": "Le Radar de la colonie, réservé aux Logisticiens. Son rôle attend Preda.",
+        "ordre": "Ce qui approche est déjà connu."
+      },
+      "gare": {
+        "nom": "Gare",
+        "role": "La Gare de la colonie, réservée aux Logisticiens. Son rôle attend Preda.",
+        "ordre": "Les rails relient la colonie à l’Imperium."
+      },
+      "lance_missiles": {
+        "nom": "Lance-missiles",
+        "role": "Le Lance-missiles de la colonie, réservé aux Raiders. Son rôle attend Preda.",
+        "ordre": "La riposte part avant la question."
+      },
       "labo": {
         "nom": "Labo",
         "role": "On y choisit la recherche à faire (une profondeur de plus pour la mine ou la pompe…) et on y réunit ses composants ; le projet se réalise ensuite au Chantier, avec des ROBX.",
@@ -806,6 +826,10 @@
       "kit_fusionneur": "Fusionneur (kit)",
       "kit_atelier": "Atelier (kit)",
       "kit_bourse": "Bourse (kit)",
+      "kit_caserne": "Caserne (kit)",
+      "kit_radar": "Radar (kit)",
+      "kit_gare": "Gare (kit)",
+      "kit_lance_missiles": "Lance-missiles (kit)",
       "maraudeur": "Maraudeur",
       "chasseur": "Chasseur",
       "bombardier": "Bombardier",

@@ -261,6 +261,11 @@
       de la Centrale tient {nombre(c.centrale.stock_kg_par_niveau)} kg par niveau (une journée d’une ligne Gen. I à pleine charge).
     </p>
     <p class="note">
+      <b>Caserne, Radar, Gare, Lance-missiles</b> (D1333, liste de Preda du 20/12) : quatre bâtiments de colonie en kit,
+      vendus à la Métropole. La Caserne pour toutes les colonies (elle formera les humains des Marines), le Radar et la Gare
+      aux seuls Logisticiens, le Lance-missiles aux seuls Raiders. Leurs effets attendent Preda.
+    </p>
+    <p class="note">
       <b>Bourse</b> (D983, ligue Trader) : un bâtiment en kit, vendu chez Agency aux seuls Traders. Chaque compagnie des
       Métropoles ({c.ligues.bourse.compagnie.length} cotées) a une action sur chaque planète. Son cours bouge chaque jour d’au plus
       {nombre(c.ligues.bourse.volatilite_pct)} % autour de sa tendance, et revient peu à peu vers son prix de référence ; d’heure en heure, il frémit d’au plus

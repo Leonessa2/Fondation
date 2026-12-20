@@ -1166,3 +1166,28 @@ id = "sonar"
 categorie = "vehicule"
 vrac = false
 poids_kg = 10.0
+
+# D1333 : les kits de la Caserne, du Radar, de la Gare et du Lance-missiles de la colonie.
+[[objet]]
+id = "kit_caserne"
+categorie = "kit"
+vrac = false
+poids_kg = 0.0
+
+[[objet]]
+id = "kit_radar"
+categorie = "kit"
+vrac = false
+poids_kg = 0.0
+
+[[objet]]
+id = "kit_gare"
+categorie = "kit"
+vrac = false
+poids_kg = 0.0
+
+[[objet]]
+id = "kit_lance_missiles"
+categorie = "kit"
+vrac = false
+poids_kg = 0.0

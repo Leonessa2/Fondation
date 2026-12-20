@@ -52,6 +52,15 @@ pub enum IdBatiment {
     /// D983 (Preda, N4) : la Bourse des Traders (actions des compagnies, indices des planètes).
     Bourse,
     Perimetre,
+    /// D1333 (Preda, 20/12, liste des Bâtiments-Terran) : la Caserne de la colonie (en kit) ; elle formera les humains
+    /// des Châssis-Units-Terran (lot S9).
+    Caserne,
+    /// D1333 : le Radar de la colonie, réservé aux Logisticiens (en kit).
+    Radar,
+    /// D1333 : la Gare de la colonie, réservée aux Logisticiens (en kit).
+    Gare,
+    /// D1333 : le Lance-missiles de la colonie, réservé aux Raiders (en kit).
+    LanceMissiles,
 }
 
 impl IdBatiment {
@@ -77,12 +86,16 @@ impl IdBatiment {
             IdBatiment::Recycleur => "recycleur",
             IdBatiment::Bourse => "bourse",
             IdBatiment::Perimetre => "perimetre",
+            IdBatiment::Caserne => "caserne",
+            IdBatiment::Radar => "radar",
+            IdBatiment::Gare => "gare",
+            IdBatiment::LanceMissiles => "lance_missiles",
         }
     }
 
     /// Les bâtiments de la colonie. D1328 (Preda, 20/12) : la Tour de drones et l'Atelier des véhicules n'en sont plus
     /// ([`IdBatiment::RETIRES`]).
-    pub const TOUS: [IdBatiment; 17] = [
+    pub const TOUS: [IdBatiment; 21] = [
         IdBatiment::Commandement,
         IdBatiment::Centrale,
         IdBatiment::Entrepot,
@@ -100,6 +113,10 @@ impl IdBatiment {
         IdBatiment::Recycleur,
         IdBatiment::Bourse,
         IdBatiment::Perimetre,
+        IdBatiment::Caserne,
+        IdBatiment::Radar,
+        IdBatiment::Gare,
+        IdBatiment::LanceMissiles,
     ];
 
     /// D1328 : les bâtiments retirés de la colonie. Leurs noms se lisent encore (bases d'avant), le moteur les en retire
@@ -133,6 +150,10 @@ impl<'de> Deserialize<'de> for IdBatiment {
             Recycleur,
             Bourse,
             Perimetre,
+            Caserne,
+            Radar,
+            Gare,
+            LanceMissiles,
         }
         Ok(match Lu::deserialize(lecteur)? {
             Lu::Commandement => IdBatiment::Commandement,
@@ -154,6 +175,10 @@ impl<'de> Deserialize<'de> for IdBatiment {
             Lu::Recycleur => IdBatiment::Recycleur,
             Lu::Bourse => IdBatiment::Bourse,
             Lu::Perimetre => IdBatiment::Perimetre,
+            Lu::Caserne => IdBatiment::Caserne,
+            Lu::Radar => IdBatiment::Radar,
+            Lu::Gare => IdBatiment::Gare,
+            Lu::LanceMissiles => IdBatiment::LanceMissiles,
         })
     }
 }

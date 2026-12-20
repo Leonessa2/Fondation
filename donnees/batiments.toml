@@ -277,3 +277,47 @@ c0_mw = 8.0
 base_tx = 350.0
 recharge = 1.2
 stockage_kg = 600.0
+
+# D1333 (Preda, 20/12, liste des Bâtiments-Terran par structure) : la colonie reçoit la Caserne (toutes les colonies),
+# le Radar et la Gare (Logisticiens), le Lance-missiles (Raiders). En kit, comme la Bourse ; la ligue se lit sur
+# l'article de la Métropole. PROVISOIRE (Q-K327) : énergie, prix ; leurs effets attendent Preda (la Caserne formera
+# les humains des unités, lot S9).
+[[batiment]]
+id = "caserne"
+famille = "defense"
+role = "autre"
+c0_mw = 3.0
+base_tx = 300.0
+recharge = 1.0
+stockage_kg = 0.0
+objet = "kit_caserne"
+
+[[batiment]]
+id = "radar"
+famille = "logistique"
+role = "autre"
+c0_mw = 2.0
+base_tx = 300.0
+recharge = 1.0
+stockage_kg = 0.0
+objet = "kit_radar"
+
+[[batiment]]
+id = "gare"
+famille = "logistique"
+role = "autre"
+c0_mw = 2.0
+base_tx = 300.0
+recharge = 1.0
+stockage_kg = 0.0
+objet = "kit_gare"
+
+[[batiment]]
+id = "lance_missiles"
+famille = "defense"
+role = "autre"
+c0_mw = 3.0
+base_tx = 300.0
+recharge = 1.0
+stockage_kg = 0.0
+objet = "kit_lance_missiles"

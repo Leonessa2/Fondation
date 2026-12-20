@@ -763,6 +763,31 @@ achat = 4000.0
 # D984 (Preda : « Agency permet d'installer de nouveaux bâtiments en les achetant ; supprimer l'Office des bâtiments ») :
 # tous les kits passent de la Capitale à Agency.
 # D1328 : l'Atelier des véhicules n'est plus un bâtiment de la colonie (son kit ne se vend plus).
+# D1333 (Preda, 20/12) : la Caserne pour toutes les colonies ; le Radar et la Gare aux Logisticiens ; le Lance-missiles
+# aux Raiders. PROVISOIRE (Q-K327) : vendeur, prix.
+[[article]]
+objet = "kit_caserne"
+compagnie = "agency"
+achat = 3000.0
+
+[[article]]
+objet = "kit_radar"
+compagnie = "coyotech"
+ligue = "logistic"
+achat = 3000.0
+
+[[article]]
+objet = "kit_gare"
+compagnie = "agency"
+ligue = "logistic"
+achat = 4000.0
+
+[[article]]
+objet = "kit_lance_missiles"
+compagnie = "defense_steel"
+ligue = "raider"
+achat = 5000.0
+
 # D983 : la Bourse, aux seuls Traders. PROVISOIRE (Q-K182) : prix.
 [[article]]
 objet = "kit_bourse"
