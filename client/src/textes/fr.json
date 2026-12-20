@@ -3322,19 +3322,7 @@
           {
             "code": "E22M4B",
             "voix": "ia",
-            "texte": "Voici le résumé de la flotte : il réunit tous ses véhicules. C’est la flotte qui voyage. Clique sur le Fox pour ouvrir sa vue Composant.",
-            "attend": "vehicule"
-          },
-          {
-            "code": "E22M6",
-            "voix": "ia",
-            "texte": "Voici la vue Composant du Fox. Un véhicule est fait d’équipements, comme une base est faite de bâtiments : il ne lui reste que sa Navigation et sa soute.",
-            "montre": "vehicule:equipements"
-          },
-          {
-            "code": "E22M7",
-            "voix": "ia",
-            "texte": "Il lui manque des pièces, et elles arrivent par le Quai. Reviens à la base.",
+            "texte": "Voici le résumé de la flotte : il réunit tous ses véhicules. C’est la flotte qui voyage. Il manque des pièces au Fox, et elles arrivent par le Quai. Reviens à la base.",
             "attend": "base"
           },
           {
@@ -3346,7 +3334,7 @@
           {
             "code": "E22M9",
             "voix": "ia",
-            "texte": "Le Fox est à quai. Charge tout ce qui lui manque : le générateur, le moteur, deux cellules d’énergie et un Moteur M4."
+            "texte": "Le Fox est à quai, et j’ai coché tout ce qui lui manque : le générateur, le moteur, deux cellules d’énergie et un Moteur M4. Charge-les à bord."
           }
         ],
         "27": [
@@ -3357,9 +3345,15 @@
             "attend": "vehicule"
           },
           {
+            "code": "E22M6",
+            "voix": "ia",
+            "texte": "Voici la vue Composant du Fox. Un véhicule est fait d’équipements, comme une base est faite de bâtiments : il ne lui reste que sa Navigation et sa soute, où attendent les pièces.",
+            "montre": "vehicule:equipements"
+          },
+          {
             "code": "E22M11",
             "voix": "ia",
-            "texte": "Clique sur chaque pièce de la soute, puis valide dans le panneau : « Installer » pour les équipements, « Activer » pour les cellules d’énergie (dans le générateur) et le Moteur M4 (dans le moteur)."
+            "texte": "Clique sur « Tout installer », sous la soute : le générateur et le moteur se montent, puis les cellules d’énergie et le Moteur M4 se rangent dedans."
           }
         ],
         "28": [
@@ -4933,6 +4927,7 @@
       "manque_quai": "À charger au Quai, depuis l’Entrepôt.",
       "installer": "Installer : {nom}",
       "monte": "{nom} : installé.",
+      "tout_installer": "Tout installer",
       "demonter": "Démonter",
       "demonte": "{nom} : dans la soute.",
       "fournit": "fournit {v}",

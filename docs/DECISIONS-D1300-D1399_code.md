@@ -364,3 +364,9 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. PROVISO
 - **Détour de la horde** (scène 34) : les hordes visent souvent une base, on les évite tant que le Fox n’a pas d’armes ; « il nous faudra des défenses » annonce le chapitre 9 (D1354).
 - **Attente du Fox à la base** (scène 40) : avant la consigne, pourquoi décharger le carburant (le Périmètre est éteint faute de courant).
 - Faits tirés des fiches de la carte et du fret, rien d’inventé. Le retour vers la base n’est pas muet : le joueur y réaffecte ses robots.
+
+**D1356 · 20/12/2026 · Remonter le Fox en 10 clics** (Preda, 20/12 : « parfait, continue », après l’audit : « environ 30 clics, avec un aller-retour Fox → Base → Quai → Fox »).
+- **Quai** : pendant la prise en main, le Fox est déjà choisi et toutes ses pièces cochées. Un seul « Charger à bord » (\`Chargement.svelte\`).
+- **Tout installer** : nouveau bouton sous la soute d’un véhicule, dès que plusieurs pièces peuvent y aller. Il pose les équipements d’abord, puis range les cellules et les moteurs dedans ; ce sont les mêmes gestes \`monter_equipement\`, enchaînés. Il reste après la prise en main (\`Flotte.svelte\`).
+- **Ordre des répliques** : la flotte formée, l’IA envoie droit au Quai. La présentation des équipements du Fox (E22M6) vient quand on revient l’équiper, ce qui supprime le détour par sa vue avant le Quai.
+- Mesuré sur le serveur d’essai : de l’activation du Spatioport au Fox prêt, 10 clics et 3 « Suite », contre 29 clics avant.

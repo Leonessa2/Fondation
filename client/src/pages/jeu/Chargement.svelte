@@ -98,6 +98,17 @@
     const n = (selection[id] ?? 0) + delta;
     selection[id] = Math.max(1, Math.min(Math.floor(enStock(id)), n));
   }
+  // D1356 : pendant la prise en main, le Fox est déjà choisi et ses pièces cochées : un clic les charge toutes.
+  let precoche = false;
+  $effect(() => {
+    if (etape !== TUTO.CHARGER_PIECES) return;
+    if (dossier === null && flottes.length === 1) ouvrir(flottes[0].numero);
+    if (choix === null && vehicules.length === 1) choisir(vehicules[0].cle);
+    if (choisi && !precoche && solides.length > 0) {
+      precoche = true;
+      for (const o of solides) if (selection[o.id] === undefined) cocher(o.id);
+    }
+  });
   async function charger() {
     if (choisi === null) return;
     for (const [objet, quantite] of choisis) {

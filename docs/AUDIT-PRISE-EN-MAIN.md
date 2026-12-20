@@ -284,7 +284,7 @@ Partie entière jouée par l'interface sur Aliare, du Spatioport à la carte fin
 ### Constaté, pas corrigé (à décider avec Preda)
 | Constat | Mesure | Piste |
 |---|---|---|
-| Remonter le Fox est une corvée | Environ 30 clics, avec un aller-retour Fox → Base → Quai → Fox | Charger et installer depuis la vue du Fox, ou un bouton « Tout charger » |
+| ~~Remonter le Fox est une corvée~~ | **Fait en D1356** : pièces cochées d’avance au Quai, « Tout installer », sans détour : 10 clics au lieu de 29 | — |
 | ~~Silence pendant les trajets~~ | **Fait en D1355** : 3 répliques vers les caisses, 2 au détour de la horde, 1 en attendant le Fox à la base | — |
 | ~~La horde ne vient jamais~~ | **Fait en D1354** : une petite vague attaque 12 s après la pose des tourelles, repoussée, avec son ralenti | — |
 | Les robots, encore | Retirer de la maintenance puis remettre à l'Excavation (Q-PEM8) | Selon la réponse à Q-PEM8 |

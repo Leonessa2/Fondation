@@ -151,6 +151,23 @@
     if (!vehicule) return;
     ouvrirFiche({ genre: 'installer', flotte: numero, position: rang, objet });
   }
+  /** D1356 (audit de la prise en main : « environ 30 clics pour monter le Fox ») : les pièces de la soute qui vont dans ce
+   *  véhicule. « Tout installer » les pose toutes, les équipements d'abord (les cellules et les moteurs se rangent dedans) :
+   *  les mêmes gestes que pièce par pièce, enchaînés. */
+  const aInstallerTout = $derived(vehicule && flotte ? Object.entries(flotte.soute).filter(([o, q]) => (q ?? 0) > 0 && installable(vehicule, o)) : []);
+  async function toutInstaller() {
+    for (let n = 0; n < 40; n++) {
+      const v = vehicule;
+      const f = flotte;
+      if (!v || !f) return;
+      const libres = Object.entries(f.soute).filter(([o, q]) => (q ?? 0) > 0 && installable(v, o)).map(([o]) => o);
+      const objet = libres.find((o) => ficheEquipement(o)) ?? libres[0];
+      if (objet === undefined) return;
+      const dans = ficheEquipement(objet) ? null : rangementDe(v, objet);
+      const message = dans ? remplir(tv.range, { nom: nomObjet(objet), dans: nomObjet(dans) }) : remplir(tv.monte, { nom: nomObjet(objet) });
+      if (!(await agir({ type: 'monter_equipement', flotte: numero, position: rang, objet }, message))) return;
+    }
+  }
   /** D969 : les types d'attaque du véhicule (ce que portent ses équipements : tourelles, armes de bord) et son
    *  armure (celle de son type, D841). */
   const typesAttaque = $derived.by((): string[] => {
@@ -674,7 +691,7 @@
           {#each Object.entries(flotte.soute) as [objet, quantite] (objet)}
             <button
               class="tuile"
-              class:clignote={etape === TUTO.MONTER && pret() && installable(vehicule, objet)}
+              class:clignote={etape === TUTO.MONTER && pret() && aInstallerTout.length <= 1 && installable(vehicule, objet)}
               disabled={!installable(vehicule, objet) || jeu.occupe}
               title={installable(vehicule, objet) ? remplir(tv.installer, { nom: nomObjet(objet) }) : nomObjet(objet)}
               onclick={() => monter(objet)}
@@ -686,6 +703,11 @@
           {#if !flotte.mission && Object.keys(flotte.soute).length === 0}<span class="note">{tv.vide}</span>{/if}
           {#if flotte.vaisseaux.length > 1}<span class="note">{tv.soute_flotte}</span>{/if}
         </div>
+        {#if aInstallerTout.length > 1}
+          <button class="btn sm plein tout-installer" class:clignote={etape === TUTO.MONTER && pret()} disabled={jeu.occupe} onclick={() => void toutInstaller()}>
+            {tv.tout_installer}
+          </button>
+        {/if}
         {@render actionsEquipement('soute')}
       </article>
 
