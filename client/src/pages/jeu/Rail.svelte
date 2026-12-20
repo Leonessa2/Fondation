@@ -1,7 +1,7 @@
 <script lang="ts">
   // Le rail de gauche (maquette NavRail) : les lieux du joueur, puis les quatre vues.
   import { jeu, voitSuperviseurs } from '../../lib/base.svelte';
-  import { CHEMIN_BASTIONS, CHEMIN_COUVEES, CHEMIN_INFRASTRUCTURES, CHEMIN_MARCHE_NOIR, CHEMIN_SUPERVISEURS, cheminVue, memeSujet, SUJET_BASE, type Lieu, type Sujet } from '../../lib/ecrans';
+  import { CHEMIN_BASTIONS, CHEMIN_COUVEES, CHEMIN_GOUVERNEMENT, CHEMIN_INFRASTRUCTURES, CHEMIN_MARCHE_NOIR, CHEMIN_SUPERVISEURS, cheminVue, memeSujet, SUJET_BASE, type Lieu, type Sujet } from '../../lib/ecrans';
   import { nomFlotte } from '../../lib/flottes';
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet, VUES } from '../../lib/icones';
@@ -14,7 +14,7 @@
   import { IMAGES_INFRA } from '../../lib/infrastructures';
   import type { VueBase } from '../../types/VueBase';
 
-  let { lieu, vue, admin = false }: { lieu: Lieu; vue: VueBase; admin?: boolean } = $props();
+  let { lieu, vue, admin = false, gouvernement = false }: { lieu: Lieu; vue: VueBase; admin?: boolean; gouvernement?: boolean } = $props();
 
   // Les lieux s'ouvrent un à un pendant la prise en main (D529).
   const etape = $derived(vue.etat.tutoriel);
@@ -29,7 +29,7 @@
   // La Capitale a son propre bouton : le sujet d'avant (la Base, D745, ou la Métropole) ne reste pas allumé ;
   // seule la vignette du lieu où l'on est s'allume (bug du 08/12).
   const choisi = (s: Sujet) =>
-    memeSujet(sujet, s) && !['dossier', 'wiki', 'admin', 'rapport', 'capitale', 'reseau', 'bastion', 'superviseur', 'couvee', 'marchenoir'].includes(lieu.vue);
+    memeSujet(sujet, s) && !['dossier', 'wiki', 'admin', 'rapport', 'capitale', 'reseau', 'bastion', 'superviseur', 'couvee', 'marchenoir', 'gouvernement'].includes(lieu.vue);
   const surCarte = $derived(lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface');
   const flottes = $derived(flottesOuvertes(etape) ? Math.max(1, vue.places.flottes) : 0);
   const ailleurs = $derived(
@@ -84,6 +84,14 @@
          sa page de distribution, les plus proches de la base en tête. Après la prise en main. -->
     <!-- D897 (essai seulement) : le camp de marché noir et la couvée la plus proche, au-dessus des Superviseurs, pour
          suivre leur production pendant le développement. D1191 : réservés au compte de Preda (COMPTES_ADMIN). -->
+    <!-- D1405 : la page du Gouvernement, pour qui le mène sur cette planète. -->
+    {#if gouvernement}
+      <Lien vers={CHEMIN_GOUVERNEMENT} classe={`vignette${lieu.vue === 'gouvernement' ? ' actif' : ''}`}>
+        <img src={IMAGES.capitale} alt="" />
+        <span class="bandeau">{textes.jeu.gouvernement.court}</span>
+        <span class="hors-ecran">{textes.jeu.gouvernement.titre}</span>
+      </Lien>
+    {/if}
     {#if admin}
       <Lien vers={CHEMIN_MARCHE_NOIR} classe={`vignette essai${lieu.vue === 'marchenoir' ? ' actif' : ''}`}>
         <img src={IMAGES.campNoir} alt="" />

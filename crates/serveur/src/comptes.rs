@@ -92,15 +92,19 @@ pub struct Moi {
     /// Le compte de Preda (`COMPTES_ADMIN`, hors production) : il voit les outils de suivi réservés (camp de marché
     /// noir, couvées).
     pub admin: bool,
+    /// D1405 : les planètes dont il mène le Gouvernement (`COMPTES_GOUVERNEMENT`) : il en voit la page.
+    pub gouvernement: Vec<String>,
 }
 
 impl Moi {
     pub(crate) fn de(etat: &Etat, pseudo: String, email: String) -> Self {
         let admin = etat.config.comptes_admin.contains(&email.to_lowercase());
+        let gouvernement = etat.config.planetes_gouvernees(&email);
         Self {
             pseudo,
             email,
             admin,
+            gouvernement,
         }
     }
 }

@@ -8,4 +8,8 @@ export type Moi = { pseudo: string, email: string,
  * Le compte de Preda (`COMPTES_ADMIN`, hors production) : il voit les outils de suivi réservés (camp de marché
  * noir, couvées).
  */
-admin: boolean, };
+admin: boolean, 
+/**
+ * D1405 : les planètes dont il mène le Gouvernement (`COMPTES_GOUVERNEMENT`) : il en voit la page.
+ */
+gouvernement: Array<string>, };

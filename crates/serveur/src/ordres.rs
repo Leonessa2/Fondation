@@ -123,7 +123,11 @@ pub async fn lire(
     en_tetes: HeaderMap,
     Path(planete): Path<String>,
 ) -> Resultat<Json<OrdresPlanete>> {
-    crate::rapports::autorise(&etat, &en_tetes).await?;
+    // D1405 : un compte qui mène le Gouvernement lit ses ordres, pas ceux de l'Esprit.
+    let tout = crate::rapports::autorise(&etat, &en_tetes).await.is_ok();
+    if !tout {
+        crate::rapports::autorise_gouvernement(&etat, &en_tetes, &planete).await?;
+    }
     if !moteur::donnees::PLANETES_OUVERTES.contains(&planete.as_str()) {
         return Err(ErreurApi::Introuvable);
     }
@@ -135,9 +139,13 @@ pub async fn lire(
         expire_le,
     };
     Ok(Json(OrdresPlanete {
-        esprit: en_vigueur(&mut c, &planete, CampOrdres::Esprit, instant)
-            .await?
-            .map(vigueur),
+        esprit: if tout {
+            en_vigueur(&mut c, &planete, CampOrdres::Esprit, instant)
+                .await?
+                .map(vigueur)
+        } else {
+            None
+        },
         gouvernement: en_vigueur(&mut c, &planete, CampOrdres::Gouvernement, instant)
             .await?
             .map(|(ordres, donne_le, expire_le)| OrdresEnVigueur {
@@ -156,7 +164,13 @@ pub async fn poser(
     Path(planete): Path<String>,
     Json(demande): Json<DemandeOrdres>,
 ) -> Resultat<Json<OrdresPoses>> {
-    crate::rapports::autorise(&etat, &en_tetes).await?;
+    // D1405 : les ordres du Gouvernement, aussi par un compte qui le mène ; ceux de l'Esprit, par la clé seulement.
+    match demande.camp {
+        CampOrdres::Esprit => crate::rapports::autorise(&etat, &en_tetes).await?,
+        CampOrdres::Gouvernement => {
+            crate::rapports::autorise_gouvernement(&etat, &en_tetes, &planete).await?
+        }
+    }
     if !etat
         .limites
         .autoriser("ordres", 60, std::time::Duration::from_secs(60))

@@ -55,6 +55,7 @@
   import Reinstaller from './jeu/Reinstaller.svelte';
   import Radio from './jeu/Radio.svelte';
   import Rail from './jeu/Rail.svelte';
+  import Gouvernement from './jeu/Gouvernement.svelte';
   import Replay from './jeu/Replay.svelte';
   import Visio from './jeu/Visio.svelte';
   import Capitale from './jeu/Capitale.svelte';
@@ -397,7 +398,7 @@
     <div class="corps" style:--haut-visio={repliable ? '0px' : `${hautVisio}px`} style:--place-visio={repliable ? '66px' : null}>
       {#if !ui.etroit}
         {#if radioOuverte}<Radio {vue} />{/if}
-        <Rail {lieu} {vue} admin={moi.admin} />
+        <Rail {lieu} {vue} admin={moi.admin} gouvernement={moi.gouvernement.includes(jeu.planete)} />
       {/if}
 
       <main class:page={lieu.vue !== 'planete' && lieu.vue !== 'espace' && lieu.vue !== 'galaxie' && lieu.vue !== 'surface' && ((lieu.vue !== 'composant' && !pageBatiment) || ui.etroit)} class:carte={lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface'}
@@ -448,6 +449,11 @@
           <Distribution {vue} sorte={lieu.sorte} />
         {:else if lieu.vue === 'infrastructures'}
           <Infrastructures {vue} />
+        {:else if lieu.vue === 'gouvernement' && moi.gouvernement.includes(jeu.planete)}
+          <!-- D1405 : la page de qui mène le Gouvernement de la planète. -->
+          <Gouvernement />
+        {:else if lieu.vue === 'gouvernement'}
+          <p class="note">{textes.jeu.gouvernement.reserve}</p>
         {:else if lieu.vue === 'infrastructure'}
           <Infrastructure {vue} id={lieu.id} />
         {:else}

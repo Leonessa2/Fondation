@@ -58,6 +58,30 @@ pub(crate) async fn autorise(etat: &Etat, en_tetes: &HeaderMap) -> Resultat<()> 
     }
 }
 
+/// D1405 : l'accès au camp du Gouvernement d'une planète : celui des rapports, ou un compte qui mène ce Gouvernement
+/// (`COMPTES_GOUVERNEMENT`, valable en production). Jamais le camp de l'Esprit.
+pub(crate) async fn autorise_gouvernement(
+    etat: &Etat,
+    en_tetes: &HeaderMap,
+    planete: &str,
+) -> Resultat<()> {
+    if autorise(etat, en_tetes).await.is_ok() {
+        return Ok(());
+    }
+    match crate::comptes::chercher_connecte(etat, en_tetes).await? {
+        Some(c)
+            if etat
+                .config
+                .planetes_gouvernees(&c.email)
+                .iter()
+                .any(|p| p == planete) =>
+        {
+            Ok(())
+        }
+        _ => Err(ErreurApi::Introuvable),
+    }
+}
+
 /// `GET /api/rapports/{planete}` — le rapport d'un camp.
 pub async fn rapport(
     State(etat): State<Etat>,
@@ -65,7 +89,12 @@ pub async fn rapport(
     Path(planete): Path<String>,
     Query(demande): Query<Demande>,
 ) -> Resultat<Response> {
-    autorise(&etat, &en_tetes).await?;
+    // D1405 : le rapport du Gouvernement s'ouvre aussi aux comptes qui le mènent ; celui de l'Esprit, non.
+    if demande.camp.as_deref() == Some("esprit") {
+        autorise(&etat, &en_tetes).await?;
+    } else {
+        autorise_gouvernement(&etat, &en_tetes, &planete).await?;
+    }
     if !etat
         .limites
         .autoriser("rapports", 120, std::time::Duration::from_secs(60))

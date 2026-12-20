@@ -1660,6 +1660,14 @@
       Ni l’un ni l’autre ne touche aux combats, à la taille des hordes, ni à l’argent des colons.
     </p>
     <p class="note">
+      <b>Mener le Gouvernement</b> (D1405) : un compte peut mener le Gouvernement d’une planète (variable <code>COMPTES_GOUVERNEMENT</code> du
+      serveur, valable en production ; hors production, les comptes d’administration aussi). Une vignette « Gouvernement » s’ajoute alors
+      dans sa colonne : la page montre tout le rapport (les alertes d’abord : bastions à sec sous 12 h, tombés, structures prises ou
+      menacées ; le Trésor, les trains, les hordes vues, le bilan de 24 h, le stock de la Capitale, les lois) et pose les ordres : jusqu’à
+      5 bastions servis d’abord, un bulletin, de 6 h à 3 jours, avec les mêmes bornes que les ordres de Claude. Il ne voit ni le rapport
+      ni les ordres de l’Esprit.
+    </p>
+    <p class="note">
       <b>Numéros</b> (D934) : les couvées de la carte gardent leur numéro ; celles nées d’un nid ou d’une invasion prennent les numéros
       suivants, dans l’ordre de leur naissance (« Couvée 12 »).
       <b>Production</b> (D902, D903) : une couvée a ses Bâtiments-Couvée, comme une base. Pas de Cœur : chaque bâtiment a sa barre de

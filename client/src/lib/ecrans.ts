@@ -75,6 +75,8 @@ export type Lieu =
   /** D1157 : les infrastructures de la carte (mines, raffineries pétrolières, usines de munitions, habitations) ; une
    *  seule, sa fiche. */
   | { vue: 'infrastructures' }
+  /** D1405 : la page de qui mène le Gouvernement de la planète. */
+  | { vue: 'gouvernement' }
   | { vue: 'infrastructure'; id: string }
   /** D888 : la distribution des Superviseurs ou des Bastions de la planète, les plus proches de la base en tête. */
   | { vue: 'reseau'; sorte: 'superviseurs' | 'bastions' | 'couvees' };
@@ -165,6 +167,8 @@ export function cheminInfrastructure(id: string): string {
 export const CHEMIN_COUVEES = '/couvees';
 export const CHEMIN_WIKI = '/wiki';
 export const CHEMIN_ADMIN = '/admin';
+/** D1405 : la page du Gouvernement de la planète. */
+export const CHEMIN_GOUVERNEMENT = '/gouvernement';
 /** D897 (essai) : la page du camp de marché noir. */
 export const CHEMIN_MARCHE_NOIR = '/marche-noir';
 
@@ -228,6 +232,7 @@ export function lieuDe(chemin: string): Lieu | null {
   if (chemin === CHEMIN_HISTORIQUE) return { vue: 'dossier', page: 'historique' };
   if (chemin === CHEMIN_WIKI) return { vue: 'wiki' };
   if (chemin === CHEMIN_ADMIN) return { vue: 'admin' };
+  if (chemin === CHEMIN_GOUVERNEMENT) return { vue: 'gouvernement' };
   if (chemin === CHEMIN_MARCHE_NOIR) return { vue: 'marchenoir' };
   if (chemin === CHEMIN_SUPERVISEURS) return { vue: 'reseau', sorte: 'superviseurs' };
   if (chemin === CHEMIN_BASTIONS) return { vue: 'reseau', sorte: 'bastions' };

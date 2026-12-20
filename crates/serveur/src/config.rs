@@ -54,6 +54,10 @@ pub struct Config {
     /// Les comptes d'administration (`COMPTES_ADMIN`, adresses séparées par des virgules) : ceux de Preda. Eux seuls
     /// voient le camp de marché noir et les couvées dans la colonne. Ignorée en prod.
     pub comptes_admin: Vec<String>,
+    /// D1405 : les comptes qui mènent le Gouvernement (`COMPTES_GOUVERNEMENT`, adresses séparées par des virgules ;
+    /// `adresse:planete` pour une seule planète, sinon toutes). Valable aussi en production : ils lisent le rapport du
+    /// Gouvernement et posent ses ordres depuis sa page. Hors production, les comptes d'administration en sont aussi.
+    pub comptes_gouvernement: Vec<(String, Option<String>)>,
     /// La clé de l'équipe d'animation (`ANIMATION_CLE`, D641) : elle décerne des hauts faits.
     /// Absente : personne ne le peut.
     pub animation_cle: Option<String>,
@@ -112,7 +116,53 @@ fn variable(nom: &str) -> Option<String> {
         .filter(|v| !v.is_empty())
 }
 
+/// D1405 : `a@b.fr, c@d.fr:teide` → [(a@b.fr, toutes), (c@d.fr, teide)].
+pub(crate) fn lire_comptes_gouvernement(liste: &str) -> Vec<(String, Option<String>)> {
+    liste
+        .split(',')
+        .filter_map(|entree| {
+            let (adresse, planete) = match entree.trim().split_once(':') {
+                Some((a, p)) => (a, Some(p.trim().to_lowercase()).filter(|p| !p.is_empty())),
+                None => (entree, None),
+            };
+            let adresse = adresse.trim().to_lowercase();
+            (!adresse.is_empty()).then_some((adresse, planete))
+        })
+        .collect()
+}
+
 impl Config {
+    /// D1405 : les planètes dont ce compte mène le Gouvernement (les comptes d'administration : toutes).
+    pub fn planetes_gouvernees(&self, email: &str) -> Vec<String> {
+        let email = email.to_lowercase();
+        let toutes = || {
+            moteur::donnees::PLANETES_OUVERTES
+                .iter()
+                .map(|p| p.to_string())
+                .collect()
+        };
+        if self.comptes_admin.contains(&email) {
+            return toutes();
+        }
+        let mut planetes: Vec<String> = Vec::new();
+        for (adresse, planete) in &self.comptes_gouvernement {
+            if *adresse != email {
+                continue;
+            }
+            match planete {
+                None => return toutes(),
+                Some(p)
+                    if moteur::donnees::PLANETES_OUVERTES.contains(&p.as_str())
+                        && !planetes.contains(p) =>
+                {
+                    planetes.push(p.clone())
+                }
+                Some(_) => {}
+            }
+        }
+        planetes
+    }
+
     /// Lit les réglages ; renvoie un message clair si l'un d'eux manque ou est faux.
     pub fn depuis_env() -> Result<Config, String> {
         let database_url =
@@ -166,6 +216,9 @@ impl Config {
                 .collect(),
             _ => Vec::new(),
         };
+        let comptes_gouvernement = variable("COMPTES_GOUVERNEMENT")
+            .map(|liste| lire_comptes_gouvernement(&liste))
+            .unwrap_or_default();
         let mail_expediteur = variable("MAIL_EXPEDITEUR");
         if brevo_cle.is_some() && mail_expediteur.is_none() {
             return Err("MAIL_EXPEDITEUR est obligatoire quand BREVO_API_KEY est posée".into());
@@ -183,6 +236,7 @@ impl Config {
             code_invitation: variable("CODE_INVITATION"),
             comptes_temps,
             comptes_admin,
+            comptes_gouvernement,
             animation_cle: variable("ANIMATION_CLE").filter(|cle| cle.len() >= 16),
             rapports_cle: variable("RAPPORTS_CLE").filter(|cle| cle.len() >= 16),
             horloge_planetes_s: variable("HORLOGE_PLANETES_S")
@@ -218,6 +272,7 @@ impl Config {
             code_invitation: None,
             comptes_temps: Vec::new(),
             comptes_admin: Vec::new(),
+            comptes_gouvernement: Vec::new(),
             animation_cle: None,
             rapports_cle: None,
             // Les parcours font avancer les planètes eux-mêmes (`bases::avancer_planetes`).

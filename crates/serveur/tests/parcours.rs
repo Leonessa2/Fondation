@@ -8868,3 +8868,79 @@ async fn le_gouvernement_gere_les_bastions_par_ses_ordres(base: PgPool) {
     assert_eq!(tourelles, avant - 3.0);
     assert!(gestion.contains("gouvernement"), "{gestion}");
 }
+
+/// D1405 : un compte qui mène le Gouvernement de Teide (`COMPTES_GOUVERNEMENT`, valable en production) lit son rapport
+/// et pose ses ordres depuis le jeu ; il ne voit ni le rapport de l'Esprit, ni ses ordres, ni une autre planète ; un
+/// autre colon, rien.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_compte_mene_le_gouvernement_de_sa_planete(base: PgPool) {
+    let mut config = Config::pour_tests();
+    config.comptes_gouvernement = vec![("helia@exemple.fr".into(), Some("teide".into()))];
+    let banc = banc_avec(base.clone(), config);
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let varek = banc.joueur_confirme("varek@exemple.fr", "Varek", MDP).await;
+    let moi = banc
+        .appel(Method::GET, "/api/moi", None, Some(&helia))
+        .await;
+    assert_eq!(moi.corps["gouvernement"], json!(["teide"]));
+    let moi = banc
+        .appel(Method::GET, "/api/moi", None, Some(&varek))
+        .await;
+    assert_eq!(moi.corps["gouvernement"], json!([]));
+    let rapport = banc
+        .appel(
+            Method::GET,
+            "/api/rapports/teide?camp=gouvernement",
+            None,
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(rapport.statut, StatusCode::OK, "{:?}", rapport.corps);
+    assert!(
+        rapport.corps["tresor_tx"].is_number(),
+        "{:?}",
+        rapport.corps
+    );
+    for (chemin, cookie) in [
+        ("/api/rapports/teide?camp=esprit", &helia),
+        ("/api/rapports/teide?camp=gouvernement", &varek),
+    ] {
+        let refuse = banc.appel(Method::GET, chemin, None, Some(cookie)).await;
+        assert_eq!(refuse.statut, StatusCode::NOT_FOUND, "{chemin}");
+    }
+    let gouv = json!({
+        "camp": "gouvernement",
+        "ordres": { "priorites": [3], "motif": "tenir le nord" },
+        "duree_s": 3600
+    });
+    let pose = banc
+        .appel(
+            Method::POST,
+            "/api/ordres/teide",
+            Some(gouv.clone()),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(pose.statut, StatusCode::OK, "{:?}", pose.corps);
+    assert_eq!(pose.corps["ordres"]["priorites"], json!([3]));
+    let refuse = banc
+        .appel(Method::POST, "/api/ordres/teide", Some(gouv), Some(&varek))
+        .await;
+    assert_eq!(refuse.statut, StatusCode::NOT_FOUND);
+    let esprit = json!({ "camp": "esprit", "ordres": { "front_principal": 3 } });
+    let refuse = banc
+        .appel(
+            Method::POST,
+            "/api/ordres/teide",
+            Some(esprit),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(refuse.statut, StatusCode::NOT_FOUND);
+    let lus = banc
+        .appel(Method::GET, "/api/ordres/teide", None, Some(&helia))
+        .await;
+    assert_eq!(lus.statut, StatusCode::OK);
+    assert_eq!(lus.corps["gouvernement"]["ordres"]["priorites"], json!([3]));
+    assert!(lus.corps["esprit"].is_null());
+}

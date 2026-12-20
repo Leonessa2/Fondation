@@ -3,6 +3,8 @@
 
 import textes from '../textes/fr.json';
 import type { Action } from '../types/Action';
+import type { OrdresPoses } from '../types/OrdresPoses';
+import type { RapportGouvernement } from '../types/RapportGouvernement';
 import type { Peuplement } from '../types/Peuplement';
 import type { EtatPrologue } from '../types/EtatPrologue';
 import type { FicheSortie } from '../types/FicheSortie';
@@ -218,6 +220,15 @@ export const api = {
       'GET',
       `/capitale/registre?${new URLSearchParams(Object.entries(filtre).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)])).toString()}`,
     ),
+  /** D1405 : le rapport du Gouvernement d'une planète, pour qui le mène (COMPTES_GOUVERNEMENT). */
+  rapportGouvernement: (planete: string) => appel<RapportGouvernement>('GET', `/rapports/${planete}?camp=gouvernement`),
+  /** D1405 : poser les ordres du Gouvernement (bornés par le serveur, comme ceux du SDK). */
+  poserOrdresGouvernement: (planete: string, o: { priorites: number[]; bulletin: string | null; motif: string; duree_s: number }) =>
+    appel<OrdresPoses>('POST', `/ordres/${planete}`, {
+      camp: 'gouvernement',
+      ordres: { priorites: o.priorites, bulletin: o.bulletin, motif: o.motif },
+      duree_s: o.duree_s,
+    }),
   /** Le panneau admin des serveurs d'essai (D830). */
   admin: () => appel<PanneauAdmin>('GET', '/admin'),
   commanderAdmin: (demande: DemandeAdmin) => appel<ReponseBase>('POST', '/admin', demande),
