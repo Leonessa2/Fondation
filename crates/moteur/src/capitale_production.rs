@@ -1229,6 +1229,13 @@ mod tests {
         let p = productivite(d, &BTreeMap::from([(arsenal.id.clone(), 0.0)]));
         assert!((p["fonderie"] - 0.8).abs() < 1e-9, "{p:?}");
         assert_eq!(p["foreuse"], 1.0);
+        // D1404 : trois Résidences ; l'Arsenal vend des munitions.
+        let mines = &d.capitale.mines;
+        assert_eq!(
+            mines.iter().filter(|m| m.sorte() == "habitation").count(),
+            3
+        );
+        assert!(arsenal.article.iter().any(|a| a.objet == "munitions"));
     }
 
     /// Du sol aux munitions et au carburant, à des niveaux qui couvrent le besoin ; hors service, rien.

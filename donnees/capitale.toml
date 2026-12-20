@@ -569,13 +569,26 @@ article = []
 
 # D1402 (Preda, 20/12 : « tu peux ajouter sur la carte comme infrastructure gouv : Arsenal et Résidence ») : les habitations
 # s'appellent les Résidences (même sorte, même effet sur les naissances) ; l'Arsenal est une infrastructure de plus : son état
-# règle la Fonderie, la Façonneuse et l'Assembleuse de la Capitale (comme l'usine de munitions), il ne vend rien. Il est posé
+# règle la Fonderie, la Façonneuse et l'Assembleuse de la Capitale (comme l'usine de munitions) ; il vend des munitions (D1404). Il est posé
 # en dernier, près de la Capitale et loin des ruches (les autres ne bougent pas). PROVISOIRE (Q-K329) : sa place, sa part.
 [[mine]]
 id = "arsenal_capitale"
 sorte = "arsenal"
+en_dernier = true
 superviseur = 3
 decalage_u = [42.0, 42.0]
+# D1404 (Preda, 20/12 : « l'Arsenal doit vendre des munitions ») : comme l'usine de munitions, son propre stock. PROVISOIRE
+# (Q-K330) : prix et stock.
+article = [{ objet = "munitions", prix_tx = 1.0 }]
+stock = { max_kg = 10000.0, refait_kg_h = 400.0 }
+
+# D1404 (Preda, 20/12 : « mets 3 Résidences ») : la troisième, posée en dernier près de la Capitale.
+[[mine]]
+id = "habitations_faubourgs"
+sorte = "habitation"
+en_dernier = true
+superviseur = 12
+decalage_u = [-23.0, 55.0]
 article = []
 
 # D1157 (Preda, 17/12, après le lot T3 ; PLAN-ECONOMIE-TERRAN § 3.4 ter) : les ateliers de la Capitale (moteur :

@@ -23,4 +23,8 @@ sorte?: string,
 /**
  * D1157 : son propre stock (sinon celui des mines ou des fermes).
  */
-stock?: ReglesStockMine, };
+stock?: ReglesStockMine, 
+/**
+ * D1402, D1404 : posée après toutes les autres (elles ne bougent pas), près de la Capitale et loin des ruches.
+ */
+en_dernier: boolean, };

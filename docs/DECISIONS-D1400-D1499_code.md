@@ -23,3 +23,8 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - Client : le train et la bourse à prendre passent du Quai à la page de la Gare ; le Quai garde les envois de chacun (les siens, ceux à retirer).
 - Reprise des sauvegardes (`VERSION_ETAT` 21) : un Logisticien sans Gare reçoit son kit dans l'Entrepôt, pour l'installer.
 - Tests : `sans_gare_pas_de_train`, `le_logisticien_recoit_le_kit_de_la_gare` ; les parcours du train installent la Gare.
+
+**D1404 · 20/12/2026 · Trois Résidences, et l'Arsenal vend des munitions** (Preda, 20/12, réponse à Q-K329 : « mets 3 Résidences, l'Arsenal doit vendre des munitions »).
+- Une troisième Résidence, `habitations_faubourgs` (« Résidence des Faubourgs », nom PROVISOIRE) ; avec l'Arsenal, elle est marquée `en_dernier` (nouveau champ des fiches) : posée après toutes les autres infrastructures, au Superviseur libre le plus près de la Capitale et loin des ruches, pour que les infrastructures déjà sur la carte ne bougent pas.
+- L'Arsenal vend des munitions aux flottes arrêtées devant, sur son propre stock, comme l'usine de munitions (1 TX le kg, 10 t, 400 kg/h). PROVISOIRE (Q-K330).
+- Test `les_infrastructures_reglent_la_productivite` (trois Résidences, munitions de l'Arsenal) ; Wiki.

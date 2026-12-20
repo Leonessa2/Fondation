@@ -282,3 +282,5 @@ Les bons chiffres ?
 **Q-K328 · 20/12 · Les Marines (D1334).** Preda-Sol = l'escouade de Prédaciens ; Preda-Air = la même en armure de vol (40 km/h, 6 000 TX, Defense Steel). Le Sac et le « Sol ou Air » doivent-ils être des équipements à part ? Combien d'humains la Caserne forme-t-elle, et combien en faut-il par Marine ?
 
 **Q-K329 · 20/12 · L'Arsenal et les Résidences de la carte (D1402).** L'Arsenal est posé près de la Capitale, loin des ruches, à 0 % il ôte 20 % à la Fonderie, la Façonneuse et l'Assembleuse, et ne vend rien. Doit-il vendre quelque chose (munitions, plaques) ? Combien de Résidences sur la carte (deux aujourd'hui) ?
+
+**Q-K330 · 20/12 · Les munitions de l'Arsenal (D1404).** Même prix et même stock que l'usine de munitions (1 TX le kg, 10 t, 400 kg/h) : faut-il les distinguer (moins cher, plus de stock, réservé à certaines ligues) ? Le nom « Résidence des Faubourgs » convient-il ?

@@ -1426,7 +1426,7 @@
       lignes, débit, besoin, niveau qu’il faudrait, productivité, courant), le prochain niveau et son stock.
     </p>
     <p class="note">
-      <b>Les infrastructures</b> (D1157) : sur la carte, des mines, une raffinerie pétrolière, une usine de munitions, des <b>Résidences</b> et l’<b>Arsenal</b> (D1402)
+      <b>Les infrastructures</b> (D1157) : sur la carte, des mines, une raffinerie pétrolière, une usine de munitions, trois <b>Résidences</b> et l’<b>Arsenal</b>, qui vend des munitions (D1402, D1404)
       ne livrent pas la Capitale : leur <b>état</b> règle la productivité de ses ateliers. Chacune ôte
       {c.capitale.ateliers_capitale.infrastructure.map((r) => `${nomSorteInfra(r.sorte).toLowerCase()} : ${nombre(r.part_pct)} % ${r.ateliers.length ? `à ${r.ateliers.map(nomAtelier).join(', ')}` : 'à la population (à venir)'}`).join(' ; ')} (pour une infrastructure tombée),
       en proportion de ses dégâts (deux du même genre se cumulent). Toutes sont <b>fortifiées</b> (niveau {nombre(40)}, même système que les

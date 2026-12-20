@@ -197,6 +197,9 @@ pub struct FicheMine {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub stock: Option<ReglesStockMine>,
+    /// D1402, D1404 : posée après toutes les autres (elles ne bougent pas), près de la Capitale et loin des ruches.
+    #[serde(default)]
+    pub en_dernier: bool,
 }
 
 impl FicheMine {
@@ -481,7 +484,8 @@ pub fn point_mine(d: &Donnees, mine: &FicheMine) -> Option<Point> {
 /// - Les habitations d'abord, aux Superviseurs les plus près de la Capitale à plus de `LOIN_DES_RUCHES` d'une ruche.
 /// - Les autres (mines, fermes, raffinerie, usine), aux Superviseurs les plus loin des ruches, à plus de `ECART` l'une
 ///   de l'autre et de la Capitale (puis de la moitié, puis sans écart s'il le faut).
-/// - D1402 : l'Arsenal en dernier, comme les habitations (près de la Capitale, loin des ruches).
+/// - D1402, D1404 : celles marquées `en_dernier` (l'Arsenal, la troisième Résidence) après toutes les autres, comme les
+///   habitations (près de la Capitale, loin des ruches).
 /// - Chacune décalée à l'opposé de sa ruche la plus proche, de la longueur du décalage de sa fiche.
 pub fn placement(d: &Donnees) -> Vec<(usize, [f64; 2])> {
     let sups = &d.carte.superviseurs;
@@ -506,7 +510,7 @@ pub fn placement(d: &Donnees) -> Vec<(usize, [f64; 2])> {
             .total_cmp(&crate::trajets::distance(sups[b], d.carte.capitale))
     });
     for (k, f) in fiches.iter().enumerate() {
-        if f.sorte() != "habitation" {
+        if f.sorte() != "habitation" || f.en_dernier {
             continue;
         }
         let i = pres
@@ -524,7 +528,7 @@ pub fn placement(d: &Donnees) -> Vec<(usize, [f64; 2])> {
     eloignes.sort_by(|&a, &b| loin(b).total_cmp(&loin(a)).then(a.cmp(&b)));
     let mut points: Vec<Point> = vec![d.carte.capitale];
     for (k, f) in fiches.iter().enumerate() {
-        if f.sorte() == "habitation" || f.sorte() == ARSENAL {
+        if f.sorte() == "habitation" || f.en_dernier {
             continue;
         }
         let libre = |i: &usize, ecart: f64| {
@@ -542,9 +546,10 @@ pub fn placement(d: &Donnees) -> Vec<(usize, [f64; 2])> {
             choix[k] = Some(i);
         }
     }
-    // D1402 : l'Arsenal en dernier (les autres ne bougent pas), près de la Capitale et loin des ruches.
+    // D1402, D1404 : l'Arsenal et la troisième Résidence en dernier (les autres ne bougent pas), près de la Capitale et
+    // loin des ruches.
     for (k, f) in fiches.iter().enumerate() {
-        if f.sorte() != ARSENAL {
+        if !f.en_dernier {
             continue;
         }
         let i = pres
