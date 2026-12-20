@@ -348,8 +348,7 @@
       "vitesse_note": "Outil d’essai : tout va plus vite pour ta base seulement (production, trajets, cargos). L’avance prise reste.",
       "vitesse_faite": "Le temps de ta base va à ×{n}.",
       "vitesse_courte": "×{n}",
-      "date_jeu": "{saison}, J{jour} · {heure}",
-      "date_arrivee": "{saison} · {heure}"
+      "date_jeu": "{saison}, J{jour} · {heure}"
     },
     "radio": {
       "titre": "Canal radio",
@@ -2773,7 +2772,17 @@
           {
             "code": "E1M2",
             "voix": "ia",
-            "texte": "Transfert terminé. Me voilà dans le Commandement… enfin, dans ce qu’il en reste. La végétation, l’Essaim et la corrosion sont passés par là : on va devoir tout retaper, morceau par morceau."
+            "texte": "Transfert terminé. Me voilà dans le Commandement… enfin, dans ce qu’il en reste."
+          },
+          {
+            "code": "E1M3",
+            "voix": "ia",
+            "texte": "J’ai parcouru les plans : cette base était très développée… mais plus rien n’est utilisable. La végétation a tout envahi, l’Essaim est passé par là, et la corrosion a fait le reste."
+          },
+          {
+            "code": "E1M4",
+            "voix": "ia",
+            "texte": "On va devoir tout retaper, morceau par morceau."
           },
           {
             "code": "E2M1",
@@ -2785,7 +2794,7 @@
           {
             "code": "E2M2",
             "voix": "ia",
-            "texte": "Elle est bien trop abîmée pour tenir seule. Bonne nouvelle : la Capitale nous prête son électricité et son eau, le temps qu’on se relève. Clique sur Brancher."
+            "texte": "Elle est bien trop abîmée pour tenir seule. Bonne nouvelle : la Capitale nous offre son électricité et son eau, le temps qu’on se remette sur pied. Branche la Centrale sur son réseau : clique sur Brancher."
           }
         ],
         "3": [
@@ -2805,26 +2814,31 @@
           {
             "code": "E3M1",
             "voix": "ia",
-            "texte": "Le Commandement repart, et moi avec : son module Aide de camp, c’est moi. J’ai 9 CPU pour faire tourner la base.",
+            "texte": "Le Commandement est de nouveau opérationnel, et me voilà branchée dessus : son module Aide de camp, c’est moi. J’ai 9 CPU à gérer pour faire tourner la base. Je vais pouvoir investiguer.",
             "montre": "operateur"
           },
           {
             "code": "E3M2",
             "voix": "ia",
-            "texte": "Premier constat : la base est à 99 % de dégâts. Le chiffre vient de s’afficher en haut de l’écran.",
+            "texte": "Premier constat : la base entière est à 99 % de dommages. Le chiffre vient de s’afficher en haut de l’écran : Dégâts.",
             "montre": "degats"
+          },
+          {
+            "code": "E3M3",
+            "voix": "ia",
+            "texte": "Pour la retaper, il nous faudra l’aide de sociétés. Et pour qu’elles puissent intervenir, il faut que le Quai soit opérationnel."
           },
           {
             "code": "E3M4",
             "voix": "ia",
-            "texte": "Pour la retaper, il nous faudra des sociétés, donc un Quai qui marche. Je viens de le rebrancher : rends-toi au Quai et réactive-le."
+            "texte": "Je viens de le rebrancher : rends-toi au Quai et réactive-le."
           }
         ],
         "5": [
           {
             "code": "E3M5",
             "voix": "ia",
-            "texte": "Un Quai = une commande à la fois, livraison ou vente. Un seul fonctionne, le plus petit : ça suffira pour commencer."
+            "texte": "Chaque Quai permet une commande à la fois, livraison ou vente. Pour l’instant un seul fonctionne, le plus petit : ça suffira pour les vaisseaux des sociétés. On retapera les autres plus tard."
           },
           {
             "code": "E3M7",
@@ -2836,7 +2850,12 @@
           {
             "code": "E4M1",
             "voix": "ia",
-            "texte": "Ce minerai brut, on peut le vendre pour gagner quelques TX. Mes données datent un peu : la seule Métropole que je connaisse est Val-Nadir, loin d’ici, où CashCaillou rachète le minerai. Des voleurs, paraît-il."
+            "texte": "Je commence à répertorier l’inventaire de l’Entrepôt. Ce minerai brut, on peut certainement le vendre pour gagner quelques TX."
+          },
+          {
+            "code": "E4M2",
+            "voix": "ia",
+            "texte": "Mes données datent un peu… La seule Métropole que je connaisse est Val-Nadir, et elle est loin. CashCaillou y rachète du minerai. On les décrit souvent comme des voleurs : ils paient à l’enlèvement de la marchandise, et au cours du marché."
           },
           {
             "code": "E4M3",
@@ -2846,6 +2865,11 @@
           }
         ],
         "7": [
+          {
+            "code": "E5M0",
+            "voix": "ia",
+            "texte": "Que d’enseignes… mais presque toutes sont en accès restreint : elles ne traitent pas avec une base en ruine. Une fois la base remise sur pied, tu pourras toutes les découvrir."
+          },
           {
             "code": "E5M1",
             "voix": "ia",
@@ -2861,7 +2885,7 @@
           {
             "code": "E5M3",
             "voix": "ia",
-            "texte": "Voici le détail : le cours du minerai, la taxe et le coût du trajet. C’est une estimation : à l’arrivée, leur pilote négocie toujours. Clique sur Vendre le lot."
+            "texte": "Voici le détail : le cours du minerai, la taxe et le coût du trajet. Clique sur Vendre le lot."
           }
         ],
         "8": [
@@ -2880,9 +2904,8 @@
           {
             "code": "E7M1",
             "voix": "ia",
-            "texte": "Chaque communication est notée dans ton Canal Radio : la barre qui s’allume en jaune, tout à gauche. Tu y retrouveras cette commande quand tu voudras.",
-            "attend": "compris",
-            "tel": "Chaque communication est notée dans ton Canal Radio : le bouton qui clignote, en haut à gauche. Tu y retrouveras cette commande quand tu voudras."
+            "texte": "Chaque communication est répertoriée dans ton Canal Radio : la barre qui s’allume en jaune, tout à gauche. Ouvre-le.",
+            "tel": "Chaque communication est répertoriée dans ton Canal Radio : le bouton qui clignote, en haut à gauche. Ouvre-le."
           }
         ],
         "9": [
@@ -2902,24 +2925,39 @@
           {
             "code": "E8M1",
             "voix": "pilote",
-            "texte": "Woaw, sacré bousier… Un miracle qu’on ait réussi à se poser. Allez, chargez la commande, les mecs !"
+            "texte": "Woaw, sacré bousier… C’est un miracle qu’on soit arrivés à se poser sur ce tas de merde. Allez, chargez la commande, les mecs !"
+          },
+          {
+            "code": "E8M2",
+            "voix": "pilote",
+            "texte": "Bon, parlons des choses qui fâchent. Suis navré, mais c’est pas de la super qualité, ce que vous nous donnez là : j’vais pas pouvoir vous le prendre au bon prix. Et le cours du minerai a diminué de {cours} % entre-temps, ce qui n’arrange pas vos affaires."
           },
           {
             "code": "E8M3",
             "voix": "pilote",
-            "texte": "Bon, c’est pas de la super qualité et le cours a baissé de {cours} % entre-temps : je rabote. Sans contrat, la course est pour vous, moins {course} TX, et les {pct} % de taxes de l’Imperium. Voilà vos {net} TX ! En vous remerciant.",
+            "texte": "Vous n’avez pas souscrit de contrat avec nous, donc il faudra payer la course : moins {course} TX. Et évidemment les {pct} % de taxes de l’Imperium. Voilà vos {net} TX crédités ! En vous remerciant.",
             "montre": "tx"
+          },
+          {
+            "code": "E8M4",
+            "voix": "ia",
+            "texte": "Et après, c’est nous les voyous…"
           },
           {
             "code": "E8M5",
             "voix": "ia",
-            "texte": "Et après, c’est nous les voyous… Tout juste de quoi payer Repair. Va à la Métropole et entre chez Repair.",
+            "texte": "Tout juste de quoi payer les services de Repair. On ne peut pas faire autrement : va à la Métropole et entre chez Repair.",
             "attend": "compagnie:repair"
+          },
+          {
+            "code": "E8M6",
+            "voix": "ia",
+            "texte": "Le curseur règle les points de dégâts à réparer : je l’ai mis sur tout ce qu’on peut payer."
           },
           {
             "code": "E8M7",
             "voix": "ia",
-            "texte": "Le curseur règle les points de dégâts à réparer : je l’ai mis sur tout ce qu’on peut payer. Clique sur Réparer."
+            "texte": "Tout ce qu’on a va y passer. Clique sur Réparer."
           }
         ],
         "11": [
@@ -2929,11 +2967,16 @@
             "texte": "Commande enregistrée. Une équipe part pour votre base."
           },
           {
+            "code": "E9M2",
+            "voix": "ia",
+            "texte": "Le temps que Repair arrive, profitons-en : mes instruments ont retrouvé d’autres bâtiments à reconnecter. Dont l’Excavation."
+          },
+          {
             "code": "E9M3",
             "voix": "ia",
-            "texte": "Le temps que Repair arrive, j’ai retrouvé d’autres bâtiments, dont l’Excavation. Clique sur BASE, tout à gauche, pour revenir à l’avant-poste.",
+            "texte": "Clique sur BASE, tout à gauche, pour revenir à l’avant-poste.",
             "attend": "base",
-            "tel": "Le temps que Repair arrive, j’ai retrouvé d’autres bâtiments, dont l’Excavation. Reviens à l’avant-poste : touche Val-Nadir, puis Base, en haut de l’écran."
+            "tel": "Reviens à l’avant-poste : touche Val-Nadir, puis Base, en haut de l’écran."
           },
           {
             "code": "E9M4",
@@ -3056,14 +3099,24 @@
           {
             "code": "E15M1",
             "voix": "sellr",
-            "texte": "Sellr Port-Sélène, bonjour {pseudo} ! On est presque voisins : pour notre première affaire, la course est pour nous, {course2} TX qui restent dans votre poche. Passez signer un contrat quand vous voulez !"
+            "texte": "Sellr Port-Sélène, bonjour {pseudo} ! Quel plaisir de voir cet avant-poste revivre : on est presque voisins. Notre cargo décolle à l’instant."
+          },
+          {
+            "code": "E15M2",
+            "voix": "sellr",
+            "texte": "Et pour fêter notre première affaire, la course est pour nous : {course2} TX qui restent dans votre poche. Si le cœur vous en dit, passez signer un contrat chez nous : vous serez toujours bien reçus."
+          },
+          {
+            "code": "E15M3",
+            "voix": "ia",
+            "texte": "Voilà des gens bien élevés ! Leur contrat, on l’étudiera quand la base tiendra debout. En attendant leur cargo, il faut réhabiliter petit à petit chaque partie des bâtiments. Commençons par l’Excavation."
           },
           {
             "code": "E15M4",
             "voix": "ia",
-            "texte": "Des gens bien élevés ! En attendant leur cargo, retapons un bâtiment, l’Excavation d’abord. Clique sur BASE, tout à gauche.",
+            "texte": "Reviens à l’avant-poste : clique sur BASE, tout à gauche.",
             "attend": "base",
-            "tel": "Des gens bien élevés ! En attendant leur cargo, retapons un bâtiment, l’Excavation d’abord. Touche Port-Sélène, puis Base, en haut de l’écran."
+            "tel": "Reviens à l’avant-poste : touche Port-Sélène, puis Base, en haut de l’écran."
           },
           {
             "code": "E15M5",
@@ -3107,13 +3160,23 @@
           {
             "code": "E17M1",
             "voix": "ia",
-            "texte": "Regarde le Watt, en haut de l’écran : la Centrale produit davantage… et consomme davantage. Notre combustible ne tiendra que quelques jours.",
+            "texte": "Regarde le Watt, en haut de l’écran : la Centrale produit davantage.",
             "montre": "watt"
+          },
+          {
+            "code": "E17M1B",
+            "voix": "ia",
+            "texte": "Mais qui dit plus de puissance dit plus grosse consommation. Notre stock de combustible ne devrait nous faire tenir que quelques jours : on va devoir trouver de quoi s’alimenter, rapidement."
+          },
+          {
+            "code": "E18M2",
+            "voix": "ia",
+            "texte": "Pourquoi ne pas réaliser des contrats ? La Capitale publie des annonces de missions : c’est au premier qui l’accomplit. Il y en a de tout niveau."
           },
           {
             "code": "E18M3",
             "voix": "ia",
-            "texte": "Il nous faut des contrats. La Capitale publie des missions chez Preum’s, payées au premier qui les accomplit. Va à la Capitale.",
+            "texte": "Les offres sont affichées chez Preum’s, à la Capitale. Va à la Capitale.",
             "attend": "capitale"
           },
           {
@@ -3129,9 +3192,14 @@
             "attend": "pret_depart"
           },
           {
+            "code": "E18M3D",
+            "voix": "ia",
+            "texte": "Il se rembourse tout seul : {part} % de chaque vente de minerai part chez Floresance, jusqu’à ce que le prêt et ses intérêts ({taux} %) soient payés. Pas d’échéance : plus tu vends, plus vite il est soldé."
+          },
+          {
             "code": "E18M3E",
             "voix": "ia",
-            "texte": "Il se rembourse tout seul : {part} % de chaque vente de minerai, jusqu’à ce que le prêt et ses intérêts ({taux} %) soient payés. Maintenant, la Régie des réseaux : la Capitale ne nous offrira pas son courant éternellement. Entre à la Régie.",
+            "texte": "Utilisons cet argent : la Capitale ne va pas nous offrir son courant éternellement. Entre à la Régie des réseaux.",
             "attend": "service:reseaux"
           },
           {
@@ -3141,9 +3209,14 @@
             "attend": "abonnements"
           },
           {
+            "code": "E18M3G",
+            "voix": "ia",
+            "texte": "Voilà : la base a ses réseaux. Une facture par jour, prise sur l’avance ; ce qu’on n’a pas consommé revient. Pense à renouveler chaque semaine, ici même."
+          },
+          {
             "code": "E18M4",
             "voix": "ia",
-            "texte": "Voilà nos réseaux : une facture par jour, et un renouvellement chaque semaine, ici même. Maintenant, entre chez Preum’s : c’est là qu’on trouve les missions.",
+            "texte": "Maintenant, entre chez Preum’s, c’est là qu’on trouve les missions.",
             "attend": "service:preums"
           },
           {
@@ -3175,33 +3248,92 @@
           {
             "code": "E20M2",
             "voix": "ia",
-            "texte": "On zoome sur trois niveaux. Tu es en K, la vue d’ensemble : passe en K4.",
+            "texte": "On peut aussi zoomer, sur trois niveaux. Tu es en K, la vue d’ensemble. Passe en K4.",
             "attend": "zoom:1"
           },
           {
             "code": "E20M3",
             "voix": "ia",
-            "texte": "K4 montre une région. Continue : passe en K42. La molette marche aussi.",
-            "attend": "zoom:2",
-            "tel": "K4 montre une région. Continue : passe en K42. Tu peux aussi pincer la carte à deux doigts."
+            "texte": "K4 montre une région. Continue : passe en K42.",
+            "attend": "zoom:2"
+          },
+          {
+            "code": "E20M4",
+            "voix": "ia",
+            "texte": "K42, au plus près du terrain. Pour passer d’un niveau à l’autre, la molette marche aussi.",
+            "tel": "K42, au plus près du terrain. Pour passer d’un niveau à l’autre, tu peux aussi pincer la carte à deux doigts."
+          },
+          {
+            "code": "E20M5",
+            "voix": "ia",
+            "texte": "Ici, les coordonnées : la colonne, puis la ligne. Plus tu zoomes, plus elles sont précises.",
+            "montre": "carte:coordonnees"
           },
           {
             "code": "E20M6",
             "voix": "ia",
-            "texte": "K42, au plus près du terrain. La station, c’est nous : notre base.",
+            "texte": "Passons à la légende : je l’allume au fur et à mesure. La station, c’est nous : notre base. Tout ce qu’on produit part d’ici.",
             "montre": "carte:base"
           },
           {
             "code": "E20M7",
             "voix": "ia",
-            "texte": "Les carrés blancs sont les Métropoles, où l’on vend et achète. Voici Port-Sélène, notre voisine.",
+            "texte": "Les carrés blancs sont les Métropoles, les villes marchandes : leurs compagnies rachètent ce qu’on produit et vendent ce qui nous manque. Il y en a trois. Suis-moi : voici Port-Sélène, notre voisine.",
             "montre": "carte:port_selene"
+          },
+          {
+            "code": "E20M7B",
+            "voix": "ia",
+            "texte": "Hautbourg, de l’autre côté des terres.",
+            "montre": "carte:hautbourg"
+          },
+          {
+            "code": "E20M7C",
+            "voix": "ia",
+            "texte": "Et tout là-bas, Val-Nadir, où CashCaillou nous a acheté notre premier minerai. Tu comprends pourquoi la course coûtait si cher.",
+            "montre": "carte:val_nadir"
+          },
+          {
+            "code": "E20M8",
+            "voix": "ia",
+            "texte": "Le losange doré, c’est la Capitale, la base de l’Impératrice : il n’y en a qu’une par planète. Ses usines fournissent l’électricité, l’eau et le gaz à toute la planète, et c’est elle qui ravitaille les forts du Front.",
+            "montre": "carte:capitale"
+          },
+          {
+            "code": "E20M9",
+            "voix": "ia",
+            "texte": "Les hexagones noirs sont les Superviseurs. Chacun surveille sa région : il repère les vaisseaux qui passent, porte le tchat et les nouvelles de la région, et relaie les convois de la Capitale. S’il tombe en panne, toute sa région est dans le noir.",
+            "montre": "carte:superviseur"
           },
           {
             "code": "E20M10",
             "voix": "ia",
-            "texte": "Et les losanges violets… l’Essaim. Face à lui, les forts du Front tiennent les ruches en respect : vert, le fort tient ; rouge, il est à sec. S’ils tombent tous, la planète est perdue.",
+            "texte": "Et les losanges violets… l’Essaim. Chacun est une ruche, et voilà leur plus grand nid.",
             "montre": "carte:essaim"
+          },
+          {
+            "code": "E20M10B",
+            "voix": "ia",
+            "texte": "Regarde de plus près. La biomasse a tout recouvert : plus un arbre, plus une pierre. On garde nos distances, {pseudo}.",
+            "montre": "carte:nid"
+          },
+          {
+            "code": "E20M10C",
+            "voix": "ia",
+            "texte": "Face à l’Essaim, les forts du Front : nos bastions. Chacun tient une ruche en respect. Leur couleur dit comment ils vont : vert, le fort tient ; orange, il faiblit ; rouge, il est à sec.",
+            "montre": "carte:front"
+          },
+          {
+            "code": "E20M10D",
+            "voix": "ia",
+            "texte": "De près, l’anneau en pointillés autour de la ruche prend la couleur de son fort. Un fort dévore munitions et carburant : la Capitale l’en ravitaille, de Superviseur en Superviseur, et nous pourrons lui en livrer nous-mêmes.",
+            "montre": "carte:front_anneau"
+          },
+          {
+            "code": "E20M10E",
+            "voix": "ia",
+            "texte": "Si un fort tombe, l’Essaim l’infecte, puis prend les Superviseurs et les villes qu’il gardait. S’il prend tout, la planète est perdue. Garde un œil sur leurs couleurs.",
+            "montre": "carte:front_anneau"
           },
           {
             "code": "E20M11",
@@ -3212,9 +3344,14 @@
         ],
         "24": [
           {
+            "code": "E21M1",
+            "voix": "ia",
+            "texte": "Voilà où attendent les caisses ; la ligne en pointillés mène à Port-Sélène, où les livrer. Pour y aller, il nous faut un véhicule."
+          },
+          {
             "code": "E21M2",
             "voix": "ia",
-            "texte": "Voilà où attendent les caisses ; la ligne en pointillés mène à Port-Sélène, où les livrer. Il nous faut un véhicule : rallumons le Spatioport."
+            "texte": "Rallumons le Spatioport : on devrait bien y trouver quelque chose."
           },
           {
             "code": "E21M3",
@@ -3258,19 +3395,31 @@
           {
             "code": "E22M4B",
             "voix": "ia",
-            "texte": "Voici le résumé de la flotte : il réunit tous ses véhicules. C’est la flotte qui voyage. Clique sur le Fox pour ouvrir sa vue Composant.",
-            "attend": "vehicule"
+            "attend": "vehicule",
+            "texte": "Voici le résumé de la flotte : il réunit tous ses véhicules. C’est la flotte qui voyage. Clique sur le Fox pour ouvrir sa vue Composant."
+          },
+          {
+            "code": "E22M5",
+            "voix": "ia",
+            "texte": "La flotte prend le nom de son véhicule : Fox. Voici sa vue Composant : ses équipements, ce qu’ils consomment, ce qu’ils donnent.",
+            "montre": "vehicule:nom"
           },
           {
             "code": "E22M6",
             "voix": "ia",
-            "texte": "Voici la vue Composant du Fox. Un véhicule est fait d’équipements, comme une base est faite de bâtiments : il ne lui reste que sa Navigation et sa soute.",
+            "texte": "Un véhicule est fait d’équipements, comme une base est faite de bâtiments. Il ne lui reste que sa Navigation et sa soute.",
             "montre": "vehicule:equipements"
+          },
+          {
+            "code": "E22M6B",
+            "voix": "ia",
+            "montre": "vehicule:stockage",
+            "texte": "Chaque équipement a sa zone de stockage, comme nos bâtiments, et n’y prend que ce qui lui sert. Dans la Navigation, l’IA de bord fournit les CPU ; vide, une Navigation ne fournit rien."
           },
           {
             "code": "E22M7",
             "voix": "ia",
-            "texte": "Il lui manque des pièces, et elles arrivent par le Quai. Reviens à la base.",
+            "texte": "Pour lui apporter des pièces, on passe par le Quai. Reviens à la base.",
             "attend": "base"
           },
           {
@@ -3300,10 +3449,34 @@
         ],
         "28": [
           {
+            "code": "E23M1",
+            "voix": "ia",
+            "texte": "Il démarre ! Son niveau, c’est la somme de ses équipements.",
+            "montre": "vehicule:niveau"
+          },
+          {
+            "code": "E23M1B",
+            "voix": "ia",
+            "texte": "La puissance, c’est ce qu’il inflige au combat : elle vient des tourelles d’un poste de combat. Il n’en a pas, donc zéro. Le blindage, c’est ce qu’il encaisse.",
+            "montre": "vehicule:combat"
+          },
+          {
+            "code": "E23M1C",
+            "voix": "ia",
+            "texte": "Usage : ses équipements consomment des MW et du CPU, comme nos bâtiments. Les cellules d’énergie du générateur fournissent les MW ; l’IA de bord, dans la Navigation, les CPU.",
+            "montre": "vehicule:usage"
+          },
+          {
             "code": "E23M1D",
             "voix": "ia",
-            "texte": "Il démarre ! Retiens surtout sa masse : le Moteur M4 tire 3 t, au-delà le Fox ne bouge plus. Ses autres chiffres, on les verra en route.",
-            "montre": "vehicule:masse"
+            "montre": "vehicule:masse",
+            "texte": "Et la masse : la carcasse, ses équipements, ce qu’ils contiennent et la soute. Le Moteur M4 tire 3 t ; au-delà, le Fox ne bouge plus."
+          },
+          {
+            "code": "E23M1E",
+            "voix": "ia",
+            "texte": "État : à 100 %, rien ne manque. Les dégâts le font baisser. À 0 %, il est immobilisé.",
+            "montre": "vehicule:etat"
           },
           {
             "code": "E23M2",
@@ -3315,7 +3488,12 @@
           {
             "code": "E23M3",
             "voix": "ia",
-            "texte": "La ligne droite n’est pas toujours la meilleure : la montagne ralentit le Fox, et l’eau profonde lui est interdite. Je calcule le meilleur trajet."
+            "texte": "La ligne droite n’est pas toujours la meilleure route : en montagne, le Fox va deux fois et demie moins vite. Montre-moi la destination, je calcule le meilleur trajet."
+          },
+          {
+            "code": "E23M4",
+            "voix": "ia",
+            "texte": "Le Fox roule, il ne nage pas. L’eau profonde est interdite à tous les véhicules terrestres."
           },
           {
             "code": "E23M5",
@@ -3399,15 +3577,25 @@
           {
             "code": "E31M1",
             "voix": "fixer",
-            "texte": "Les caisses sont là, fermées. C’est tout ce que je demandais : {prime} TX transférés, et le charbon promis est déjà dans ta Centrale. J’aurai d’autres courses.",
+            "texte": "Les caisses sont là, fermées. C’est tout ce que je demandais. Mission accomplie, {prime} TX transférés.",
             "montre": "tx"
+          },
+          {
+            "code": "E31M2",
+            "voix": "fixer",
+            "texte": "Le charbon promis est déjà dans ta Centrale. J’aurai d’autres courses."
+          },
+          {
+            "code": "E31M3",
+            "voix": "ia",
+            "texte": "Voilà une affaire bien menée. On est en ville, et on a de l’argent."
           },
           {
             "code": "E31M4",
             "voix": "ia",
-            "texte": "Affaire bien menée ! On est en ville avec de l’argent : achetons du carburant chez LePlein. En le transportant nous-mêmes, on économise {livraison} TX de livraison. Clique sur MÉTRO.",
+            "texte": "Profitons-en pour acheter du carburant chez LePlein. La livraison coûte {livraison} TX ; nous, on le transporte nous-mêmes. Ce sera toujours ça d’économisé ! Clique sur MÉTRO.",
             "attend": "metropole",
-            "tel": "Affaire bien menée ! On est en ville avec de l’argent : achetons du carburant chez LePlein. En le transportant nous-mêmes, on économise {livraison} TX de livraison. Touche Entrer dans la fiche de Port-Sélène."
+            "tel": "Profitons-en pour acheter du carburant chez LePlein. La livraison coûte {livraison} TX ; nous, on le transporte nous-mêmes. Ce sera toujours ça d’économisé ! Touche Entrer dans la fiche de Port-Sélène."
           },
           {
             "code": "E31M5",
@@ -3436,9 +3624,14 @@
         ],
         "38": [
           {
+            "code": "E33M1",
+            "voix": "ia",
+            "texte": "Cette rencontre m’inquiète : la horde traîne vers chez nous. Je vais voir si je peux réamorcer les défenses."
+          },
+          {
             "code": "E33M2",
             "voix": "ia",
-            "texte": "Cette horde traîne vers chez nous : je vais réamorcer les défenses. Bonne nouvelle, les robots ont fini de réparer la base : 0 % de dégâts ! Ils seront plus utiles à l’Excavation."
+            "texte": "Pendant ce temps, bonne nouvelle : les robots ont fini de réparer la base. 0 % de dégâts ! Ils seront plus utiles à l’Excavation."
           },
           {
             "code": "E33M3",
@@ -3483,9 +3676,14 @@
         ],
         "43": [
           {
+            "code": "E38M1",
+            "voix": "ia",
+            "texte": "Parfait ! Nous sommes à l’abri de l’Essaim et des pilleurs. La horde a fait demi-tour."
+          },
+          {
             "code": "E38M2",
             "voix": "ia",
-            "texte": "Parfait, la horde a fait demi-tour : nous sommes à l’abri. Parlons argent : le minerai brut rapporte peu, il faut le raffiner. J’ai reconnecté la Raffinerie."
+            "texte": "Parlons argent. Vendre du minerai brut n’est pas rentable : il faut le raffiner. J’ai reconnecté la Raffinerie à ton terminal."
           },
           {
             "code": "E38M3",
@@ -3496,19 +3694,34 @@
         ],
         "47": [
           {
+            "code": "E39M1",
+            "voix": "ia",
+            "texte": "Téidite, que les autres planètes s’arrachent, et un peu de ferrite, de cuprite, d’aluminium… Avec ça, on devrait se faire un peu de marge : tout est dans l’Entrepôt, prêt à vendre."
+          },
+          {
             "code": "E39M2",
             "voix": "ia",
-            "texte": "Téidite, que les autres planètes s’arrachent, et un peu de ferrite, de cuprite, d’aluminium : tout est dans l’Entrepôt, prêt à vendre. Petit problème : près de la moitié ressort en déchets, et personne ne les rachète."
+            "texte": "Petit problème : près de la moitié ressort en déchets. Personne ne les rachète, et à la longue ils rempliront l’Entrepôt."
           },
           {
             "code": "E39M3",
             "voix": "ia",
-            "texte": "Agency, à la Métropole, vend des Recycleurs en kit : une fois livré, clique dessus dans l’Entrepôt pour l’installer. Et j’ai refait le plein du Fox : il est prêt à repartir."
+            "texte": "Le dernier occupant avait un Recycleur, mais il est parti avec. Agency, à la Métropole, en vend en kit : une fois livré à l’Entrepôt, clique dessus pour l’installer."
+          },
+          {
+            "code": "E39M4",
+            "voix": "ia",
+            "texte": "Et j’ai refait le plein du Fox : son réservoir est plein, il est prêt à repartir."
+          },
+          {
+            "code": "E42M0",
+            "voix": "ia",
+            "texte": "N’oublie pas les abonnements de la Régie : chaque semaine, renouvelle l’électricité, l’eau et le gaz. Sans eux, la Centrale devra tenir seule."
           },
           {
             "code": "E42M1",
             "voix": "ia",
-            "texte": "Pense à renouveler les abonnements de la Régie chaque semaine. Et voilà une base qui tourne ! Je te laisse la main : raffine, vends, accepte des missions… Je te préviens dès que j’ai du nouveau."
+            "texte": "Et voilà une base qui tourne toute seule ! Je te laisse la main : raffine, vends, accepte des missions… Je te préviens dès que j’ai du nouveau."
           }
         ]
       },
@@ -3544,7 +3757,6 @@
         "activer": "Activer"
       },
       "passer_sur": "Confirmer : sauter toute la prise en main",
-      "passer_explications": "Passer les explications",
       "lire_avant": "Lis d’abord le message du visiophone, puis clique sur Suite.",
       "chapitres": [
         "Le réveil",
@@ -4165,13 +4377,10 @@
       "frais_combustible": "+ taxe {pct} % et livraison {tx} TX · sans livraison si ta flotte vient le chercher",
       "course_contrat": "Course · offerte (contrat)",
       "net": "Tu recevras",
-      "net_estime": "Estimation",
       "delai": "Paiement à l’arrivée du cargo ({temps}). Ton solde passera à {tx} TX.",
-      "delai_estime": "Paiement à l’arrivée du cargo. Sans contrat, le pilote peut encore renégocier le prix.",
       "vendre": "Vendre le lot",
       "vider_lot": "Vider le lot",
       "fait": "Lot vendu à {compagnie} : {tx} TX à l’arrivée du cargo ({temps}).",
-      "fait_estime": "Lot vendu à {compagnie} : environ {tx} TX à l’arrivée du cargo, selon le pilote.",
       "cargo_lot": "lot de {n} objets",
       "cargo_panier": "panier de {n} articles",
       "panier_un": "1 article",

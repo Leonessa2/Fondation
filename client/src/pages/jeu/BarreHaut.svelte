@@ -53,12 +53,7 @@
    *  accéléré (D556). */
   const heureJeu = $derived(`${deux(vue.date.heure)}:${deux(vue.date.minute)}`);
   const horloge = $derived(
-    // D1324 : pendant la prise en main, sans le jour de la saison (« J85 » faisait croire à une partie déjà commencée).
-    remplir(vue.etat.tutoriel < TUTO.LIBRE ? t.date_arrivee : t.date_jeu, {
-      saison: saisons[vue.date.saison] ?? vue.date.saison,
-      jour: vue.date.jour,
-      heure: heureJeu,
-    }) +
+    remplir(t.date_jeu, { saison: saisons[vue.date.saison] ?? vue.date.saison, jour: vue.date.jour, heure: heureJeu }) +
       (jeu.vitesse > 1 ? ` · ${remplir(t.vitesse_courte, { n: jeu.vitesse })}` : ''),
   );
   const planete = $derived(planetes[jeu.planete] ?? jeu.planete);
@@ -81,8 +76,7 @@
     const b = vue.bilan;
     // Pendant la prise en main, une ressource ne s'affiche qu'une fois utile (D529).
     const etape = vue.etat.tutoriel;
-    // D1324 : l'État de la colonie attend la fin de la prise en main : les Dégâts, que l'IA explique, disent la même chose à l'envers.
-    const depuis = { tx: TUTO.OUVRIR_METROPOLE, etat: TUTO.LIBRE, watt: TUTO.REBRANCHER_COMMANDEMENT, cpu: TUTO.RETAPER };
+    const depuis = { tx: TUTO.OUVRIR_METROPOLE, etat: TUTO.OUVRIR_METROPOLE, watt: TUTO.REBRANCHER_COMMANDEMENT, cpu: TUTO.RETAPER };
     const toutes: Ressource[] = [
       { cle: 'tx', valeur: nombre(vue.etat.tx), alerte: false, vers: CHEMIN_METROPOLE },
       // D1197 (Preda, 18/12) : l'état de la colonie à la place de l'Entrepôt (D750, D934).
