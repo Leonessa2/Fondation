@@ -7641,23 +7641,23 @@ mod tests {
             articles: articles(liste),
             ville: None,
         };
-        // Le charbon ne se vend pas au Bazar (D1145 : les équipements de la Centrale ont quitté Agency).
+        // Le charbon ne se vend pas chez Agency.
         assert_eq!(
             jouer(
                 &mut etat,
-                &panier("bazar", &[("pompe_1", 1.0), ("charbon", 100.0)]),
+                &panier("agency", &[("pompe_1", 1.0), ("charbon", 100.0)]),
                 T0
             ),
             Err(Refus::PasEnVente)
         );
         let ligne = [("pompe_1", 1.0), ("chaudiere_1", 1.0), ("turbine_1", 1.0)];
         let avant: Vec<f64> = ligne.iter().map(|(objet, _)| etat.stock(objet)).collect();
-        // Agency ne vend plus d'équipement (D1145).
+        // D1444 : les équipements de la Centrale sont chez Agency, plus au Bazar.
         assert_eq!(
-            jouer(&mut etat, &panier("agency", &ligne), T0),
+            jouer(&mut etat, &panier("bazar", &ligne), T0),
             Err(Refus::PasEnVente)
         );
-        jouer(&mut etat, &panier("bazar", &ligne), T0).unwrap();
+        jouer(&mut etat, &panier("agency", &ligne), T0).unwrap();
         assert_eq!(etat.tx, 5000 - 1100);
         assert_eq!(etat.commandes.len(), 1);
         let arrivee = etat.commandes[0].arrivee;
@@ -7679,7 +7679,7 @@ mod tests {
         // Plus de Quai libre : refusé, et rien n'est payé.
         let avant = etat.tx;
         assert_eq!(
-            jouer(&mut etat, &panier("bazar", &[("pompe_1", 1.0)]), T0 + 1000),
+            jouer(&mut etat, &panier("agency", &[("pompe_1", 1.0)]), T0 + 1000),
             Err(Refus::QuaisOccupes)
         );
         assert_eq!(etat.tx, avant);

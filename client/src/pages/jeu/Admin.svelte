@@ -24,7 +24,7 @@
 
   let panneau = $state<PanneauAdmin | null>(null);
   let ferme = $state(false);
-  const ONGLETS = ['evenements', 'structures', 'donner', 'mesures'] as const;
+  const ONGLETS = ['evenements', 'structures', 'donner', 'signalements', 'mesures'] as const;
   let onglet = $state<(typeof ONGLETS)[number]>('evenements');
   /** La structure d'État choisie, par son rang dans le panneau. */
   let lieu = $state(0);
@@ -92,7 +92,7 @@
     <!-- D1432 (audit, O18) : les gestes d'abord, par onglets ; les mesures et le registre à part. -->
     <div class="onglets" role="group" aria-label={t.titre}>
       {#each ONGLETS as o (o)}
-        <button class="btn" class:plein={onglet === o} aria-pressed={onglet === o} onclick={() => (onglet = o)}>{t.onglets[o]}</button>
+        <button class="btn" class:plein={onglet === o} aria-pressed={onglet === o} onclick={() => (onglet = o)}>{t.onglets[o]}{#if o === 'signalements' && p.signalements.length > 0}{' '}({p.signalements.length}){/if}</button>
       {/each}
     </div>
 
@@ -242,6 +242,22 @@
       <button class="btn" disabled={jeu.occupe} onclick={() => void remettre(false)}>{t.remettre_monde}</button>
       <button class="btn warn" disabled={jeu.occupe} onclick={() => void remettre(true)}>{t.remettre_tout}</button>
     </div>
+    {:else if onglet === 'signalements'}
+    <!-- D1444 : les messages signalés, de toutes les planètes. -->
+    <h3>{t.onglets.signalements}</h3>
+    <p class="note">{t.signalements_aide}</p>
+    <ul class="signalements">
+      {#each p.signalements as s (s.message)}
+        <li>
+          <p><b>{s.vise}</b> <small>{textes.jeu.planetes[s.planete as keyof typeof textes.jeu.planetes] ?? s.planete} · {date(s.envoye_le)}</small></p>
+          <q>{s.texte}</q>
+          <p class="note">{remplir(t.signale_par, { noms: s.auteurs.join(', ') })}</p>
+          <button class="btn sm" disabled={jeu.occupe} onclick={() => void commander({ type: 'classer_signalement', message: s.message }, t.signalement_classe)}>{t.classer}</button>
+        </li>
+      {:else}
+        <li class="note">{t.signalements_vide}</li>
+      {/each}
+    </ul>
     {:else}
     <!-- D1346 : la mesure de la prise en main, sur tous les comptes du serveur. -->
     <h3>{t.tuto}</h3>
@@ -280,6 +296,29 @@
 </section>
 
 <style>
+  .signalements {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .signalements li {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 12px;
+    border: 1px solid rgba(120, 190, 255, 0.18);
+  }
+  .signalements p {
+    margin: 0;
+  }
+  .signalements q {
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
   .registre {
     margin: 18px 0 14px;
   }

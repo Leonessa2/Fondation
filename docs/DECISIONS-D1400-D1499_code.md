@@ -257,3 +257,15 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Chaudières au téléphone** : un combustible par ligne ; ceux qu'on n'a nulle part tiennent en une phrase. 2,8 écrans au lieu de 3,4.
 - **Façonneuse** : les légendes dessinées dans les croquis grandissent aussi sur une planche réduite.
 - **Envoyer ses Réparateurs** (O3) : dans « À décider » du Gouvernement et au Chantier d'une structure d'État abîmée, un bouton ouvre la carte sur ce lieu, avec sa flotte de Réparateurs déjà choisie. Absent si elle est en route, ou si l'Essaim tient la structure. Aucune règle ne change.
+
+**D1444 · 21/12/2026 · Sept points de l'audit d'ergonomie, et les favoris comme avant** (Preda, 21/12 : « Code les sept points » ; « le système de favoris dans le header je préférerais l'ancien »). Codé.
+- **Favoris** : la barre d'adresse reprend la place des ressources quand on touche le globe, l'étoile est de nouveau dedans (défait ce point de D1432). Ils suivent toujours le compte (D1436).
+- **Garnison d'un bastion tombé** (D4) : elle meurt avec lui, la page dit 0 escouade ; rebâti, il en attend de nouvelles de la Capitale. La règle existait à la reprise (D1159), elle vaut maintenant dès la chute.
+- **Agency vend les pompes, chaudières et turbines Gen I** (Z19), aux mêmes prix ; leurs plans de Gen II suivent. Revient sur D1128 et D1145 pour ces trois objets seulement ; elle ne reprend toujours rien. Le Bazar garde les outils et les modules.
+- **Dossier public d'un colon** : nom, grade, ligue, faits d'armes, rien d'autre ne sort du serveur. Depuis la radio (toucher un nom) et les Classements.
+- **Signaler un message** (R5) : à la radio, deux touchers. Le serveur recopie lui-même le texte ; on ne signale que ce qu'on a pu lire. La liste est dans `/admin`, onglet Signalements ; « Classer » la vide, sans sanction. Gardé 90 jours.
+- **Alertes jeu fermé** (Q-MOB3) : une attaque annoncée (horde, ou pillard repéré), une flotte arrivée ; coupées au départ, réglées appareil par appareil dans les Réglages, coupées à la déconnexion et pendant la prise en main. L'envoi passe par le service du navigateur (Google, Apple, Mozilla, Microsoft) et ne porte aucun texte : l'appareil demande ensuite au serveur quoi dire. Sur iPhone, le jeu doit être ajouté à l'écran d'accueil.
+- **Bâtiments du camp de marché noir** (O17) : la ligne vide avait déjà disparu avec D1432 ; rien à faire de plus.
+- **Images manquantes** (Z11) : 29 propositions libres dans `docs/IMAGES-PROPOSEES.md` ; rien de téléchargé, en attente de l'accord de Preda.
+- **À savoir** : `/admin` n'existe pas en production ; avant l'ouverture, il faudra un accès de modération.
+- Tests `dossier_public_et_signalement`, `alertes_sur_l_appareil`, `seulement_les_services_des_navigateurs`, `la_signature_se_verifie`, `un_panier_en_un_cargo` ; Wiki.

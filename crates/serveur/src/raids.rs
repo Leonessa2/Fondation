@@ -1263,6 +1263,13 @@ pub(crate) fn sur_le_sonar(
 
 /// `GET /api/menaces` — les pillards en route vers une base de la planète du joueur (D688).
 pub async fn menaces(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json<Menaces>> {
+    Ok(Json(Menaces {
+        menaces: menaces_de(&etat, connecte.compte_id).await?,
+    }))
+}
+
+/// Les pillards en route que ce compte voit (D1444 : aussi pour ses alertes).
+pub(crate) async fn menaces_de(etat: &Etat, compte_id: Uuid) -> Resultat<Vec<Menace>> {
     let r = regles();
     let instant = maintenant_ms().div_euclid(1000);
     type Ligne = (
@@ -1286,7 +1293,7 @@ pub async fn menaces(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
            and c.planete = (select planete from bases where compte_id = $1) \
          order by r.arrivee",
     )
-    .bind(connecte.compte_id)
+    .bind(compte_id)
     .bind(instant)
     .fetch_all(&etat.base)
     .await?;
@@ -1294,7 +1301,7 @@ pub async fn menaces(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
     // D851 : mes flottes voient aussi les pillards qui passent près d'elles.
     let mienne: Option<String> =
         sqlx::query_scalar("select etat::text from bases where compte_id = $1")
-            .bind(connecte.compte_id)
+            .bind(compte_id)
             .fetch_optional(&mut *connexion)
             .await?;
     let moi = mienne.and_then(|texte| lire_etat(&texte).ok());
@@ -1332,7 +1339,7 @@ pub async fn menaces(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
              where i.raid = $1 and not i.resolu and b.compte_id = $2 order by i.flotte",
         )
         .bind(id)
-        .bind(connecte.compte_id)
+        .bind(compte_id)
         .fetch_all(&mut *connexion)
         .await?;
         // D826, D326, D844 : le sonar ne montre le pillard que repéré, et en vue d'un Superviseur en service ;
@@ -1388,7 +1395,7 @@ pub async fn menaces(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
             vu_radar,
         });
     }
-    Ok(Json(Menaces { menaces }))
+    Ok(menaces)
 }
 
 /// Un raid en route, vu d'une embuscade (D691).

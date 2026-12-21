@@ -4,6 +4,8 @@
   import { musique, reglerVolume } from '../../lib/musique.svelte';
   import { choisir, choix, type Choix } from '../../lib/qualite-carte';
   import { choisirTaille, reglages, TAILLES } from '../../lib/reglages.svelte';
+  import { alertes, IPHONE, reglerAlertes } from '../../lib/alertes.svelte';
+  import { session } from '../../lib/etat.svelte';
   import { DES_EFFETS, effets, reglerEffets, sonner } from '../../lib/son.svelte';
   import textes from '../../textes/fr.json';
 
@@ -43,6 +45,23 @@
     <span>{textes.jeu.conseils.reglage}</span>
     <input type="checkbox" checked={ui.conseils} onchange={(e) => activerConseils(e.currentTarget.checked)} />
   </label>
+  <!-- D1444 : coupées au départ ; un choix par appareil. -->
+  <label class="ligne">
+    <span>{t.alertes}</span>
+    <input
+      type="checkbox"
+      checked={alertes.etat === 'actives'}
+      disabled={alertes.occupe}
+      onchange={async (e) => {
+        const c = e.currentTarget;
+        await reglerAlertes(c.checked, session.moi?.pseudo ?? '');
+        c.checked = alertes.etat === 'actives';
+      }}
+    />
+  </label>
+  <p class="note" role="status" class:rouge={alertes.etat !== 'coupees' && alertes.etat !== 'actives'}>
+    {alertes.etat === 'impossibles' && IPHONE ? t.alertes_iphone : t.alertes_etats[alertes.etat]}
+  </p>
   {#if !ui.etroit}
     <dl>
       {#each t.touches as touche (touche.quoi)}<div><dt>{touche.touche}</dt><dd>{touche.quoi}</dd></div>{/each}
@@ -90,6 +109,9 @@
     margin-top: -8px;
     font-size: 12px;
     color: #8fb0d3;
+  }
+  .note.rouge {
+    color: #ffb3b3;
   }
   dl {
     display: flex;

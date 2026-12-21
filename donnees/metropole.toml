@@ -506,9 +506,11 @@ vente = 200.0
 # les modules passent d'Agency au Bazar. Agency ne garde que les bâtiments en kit et ses ouvriers à la mission.
 # D1176 (Preda, 17/12, Q-K225) : le Bazar ne sert qu'au développement (mettre en vente des objets en attendant
 # leurs compagnies) ; il ne restera pas dans la version finale.
+# D1444 (Preda, 21/12 : « code les sept points ») : les pompes, chaudières et turbines ont leur compagnie : Agency les
+# vend (revient sur D1128 et D1145 pour elles seules) ; elle ne les reprend toujours pas.
 [[article]]
 objet = "pompe_1"
-compagnie = "bazar"
+compagnie = "agency"
 achat = 300.0
 
 # D1176 (Q-K226 : « certains s'achètent ») : le moule disque (D1200 le proposait en Métropole). PROVISOIRE (Q-K271).
@@ -519,12 +521,12 @@ achat = 900.0
 
 [[article]]
 objet = "chaudiere_1"
-compagnie = "bazar"
+compagnie = "agency"
 achat = 400.0
 
 [[article]]
 objet = "turbine_1"
-compagnie = "bazar"
+compagnie = "agency"
 achat = 400.0
 
 [[article]]

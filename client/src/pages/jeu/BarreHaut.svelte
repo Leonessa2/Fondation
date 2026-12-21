@@ -480,7 +480,7 @@
     {#if vague}{@render attaque()}{/if}
 
     <div class="centre">
-    <ul class="ressources" aria-label={t.ressources_titre}>
+    <ul class="ressources" class:cache={navigateur && adresse} aria-hidden={navigateur && adresse} aria-label={t.ressources_titre}>
       {#each ressources as r (r.cle)}
         <!-- Le cadre est sur la case : le bouton biseauté le couperait. -->
         <li class:encadre={montre(r.cle)} title={r.bulle}>
@@ -491,10 +491,9 @@
         </li>
       {/each}
     </ul>
-    </div>
+    <!-- D1444 (Preda, 21/12 : « le système de favoris dans le header, je préférerais l'ancien ») : la barre d'adresse prend la
+         place des ressources, l'étoile est dedans (défait ce point de D1432). -->
     {#if navigateur && adresse}
-      <!-- D1432 : la barre d'adresse se pose sous l'en-tête : les ressources restent en vue. -->
-      <div class="sous-tete">
       <!-- La barre d'adresse : on y tape une adresse ou un mot (« sellr », « carte »…). -->
       <label class="url" class:web={sombre}>
         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
@@ -521,15 +520,22 @@
             <span class="schema">{ici[0]}</span><span class="hote">{ici[1]}</span><span class="chemin">{ici[2]}</span>
           </button>
         {/if}
+        <button
+          class="etoile"
+          class:pleine={etoile}
+          aria-pressed={etoile}
+          aria-label={etoile ? tn.retirer : tn.ajouter}
+          title={etoile ? tn.retirer : tn.ajouter}
+          onclick={basculerEtoile}
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill={etoile ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />
+          </svg>
+        </button>
       </label>
-      </div>
     {/if}
+    </div>
     {#if navigateur}
-      <button class="bascule" class:pleine={etoile} aria-pressed={etoile} aria-label={etoile ? tn.retirer : tn.ajouter} title={etoile ? tn.retirer : tn.ajouter} onclick={basculerEtoile}>
-        <svg width="15" height="15" viewBox="0 0 24 24" fill={etoile ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />
-        </svg>
-      </button>
       <button
         class="bascule"
         aria-label={adresse ? tn.voir_ressources : tn.voir_adresse}
@@ -539,7 +545,7 @@
           saisie = null;
         }}
       >
-        <Icone trace={adresse ? SIGNES.haut : WEB} taille={15} />
+        <Icone trace={adresse ? RESSOURCES.etat.trace : WEB} taille={15} />
       </button>
     {/if}
 
@@ -753,6 +759,9 @@
   .centre > * {
     grid-area: 1 / 1;
   }
+  .ressources.cache {
+    visibility: hidden;
+  }
   .url {
     align-self: center;
     display: flex;
@@ -799,19 +808,19 @@
   .chemin {
     color: #6f88ad;
   }
-  .sous-tete {
-    position: absolute;
-    left: 50%;
-    top: 100%;
-    z-index: 3;
-    width: min(560px, 60vw);
-    transform: translateX(-50%);
+  .etoile {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #6f88ad;
+    cursor: pointer;
   }
-  .sous-tete .url {
-    height: 36px;
-    background: rgba(2, 6, 14, 0.96);
-    border-color: rgba(120, 190, 255, 0.3);
-    border-radius: 0 0 15px 15px;
+  .etoile.pleine {
+    color: #f0b429;
   }
   .haut :global(.attaque) {
     flex: none;
@@ -843,9 +852,6 @@
     clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
     color: #8fb0d3;
     cursor: pointer;
-  }
-  .bascule.pleine {
-    color: #f0b429;
   }
   .bascule:hover,
   .icone-tel:hover {

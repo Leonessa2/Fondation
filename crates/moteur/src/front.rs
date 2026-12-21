@@ -343,8 +343,12 @@ impl EtatBastion {
         self.gestion.gerant.is_some() && self.gestion.gere_le.is_some_and(|t| instant - t < abandon)
     }
 
-    /// D1198 : ses escouades à la Caserne.
+    /// D1198 : ses escouades à la Caserne. D1444 : tombé, aucune : elles sont mortes avec lui ; la Capitale en renvoie une
+    /// fois rebâti (D1159).
     pub fn escouades_presentes(&self, r: &ReglesFront) -> f64 {
+        if self.tombe_le.is_some() {
+            return 0.0;
+        }
         (r.escouades - self.escouades_perdues).max(0.0)
     }
 
@@ -1338,11 +1342,15 @@ mod tests {
         // Les tourelles : tombé, il les perd ; nettoyé et rebâti avec ses plaques, il repart vide.
         subir(&mut b, 100.0, 3 * 3600);
         assert_eq!(b.tourelles, 0.0);
+        // D1444 : sa garnison tombe avec lui ; aucune escouade ne l'attend quand il est rebâti.
+        assert_eq!(b.escouades_presentes(r), 0.0);
         assert_eq!(b.place_tourelles(r), 0.0);
         b.nettoye_le = Some(3 * 3600);
         b.plaques = r.reconstruction_plaques + 10.0;
         avancer(r, &mut b, 4 * 3600, true);
         assert!(b.tombe_le.is_none());
+        assert_eq!(b.escouades_presentes(r), 0.0);
+        assert_eq!(b.escouades_manquantes(), r.escouades);
         assert_eq!(
             (b.munitions_kg, b.carburant_kg, b.tourelles),
             (0.0, 0.0, 0.0)

@@ -109,6 +109,20 @@ async fn servir() -> Result<(), String> {
         });
     }
 
+    // D1444 : les alertes sur les appareils, chaque minute, pour les seuls comptes qui les ont demandées.
+    let pour_alertes = etat.clone();
+    tokio::spawn(async move {
+        let client = serveur::alertes::client();
+        let mut horloge = tokio::time::interval(Duration::from_secs(60));
+        horloge.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+        loop {
+            horloge.tick().await;
+            if let Err(erreur) = serveur::alertes::tournee(&pour_alertes, &client).await {
+                tracing::error!("alertes : {erreur:?}");
+            }
+        }
+    });
+
     // Ménage toutes les heures (sessions et liens expirés, comptes jamais confirmés), et la photo du
     // jour des classements.
     tokio::spawn(async move {
@@ -121,6 +135,13 @@ async fn servir() -> Result<(), String> {
             // Le ménage du tchat planétaire (D806).
             if let Err(erreur) = serveur::tchat::menage(&base).await {
                 tracing::error!("ménage du tchat : {erreur}");
+            }
+            // Les signalements de plus de 90 jours, les alertes de plus de deux jours (D1444).
+            if let Err(erreur) = serveur::colons::menage(&base).await {
+                tracing::error!("ménage des signalements : {erreur}");
+            }
+            if let Err(erreur) = serveur::alertes::menage(&base).await {
+                tracing::error!("ménage des alertes : {erreur}");
             }
             // Les vers surgis il y a plus de deux jours (D828).
             if let Err(erreur) = serveur::vers::menage(&base).await {

@@ -9290,3 +9290,208 @@ async fn un_compte_mene_plusieurs_planetes(base: PgPool) {
     // Rien n'a bougé sur Teide.
     assert_eq!(rapport("teide").await["gerees"], json!([]));
 }
+
+/// D1444 : un colon ne lit d'un autre que son dossier public ; il signale un message qu'il a pu lire, une seule fois,
+/// et le panneau d'essai le montre jusqu'à ce qu'il soit classé.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn dossier_public_et_signalement(base: PgPool) {
+    let mut config = Config::pour_tests();
+    config.comptes_temps = vec!["preda@exemple.fr".into()];
+    let banc = banc_avec(base.clone(), config);
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let vera = banc.joueur_confirme("vera@exemple.fr", "Vera", MDP).await;
+    let ailleurs = banc.joueur_confirme("loin@exemple.fr", "Loin", MDP).await;
+    let preda = banc.joueur_confirme("preda@exemple.fr", "Preda", MDP).await;
+    for joueur in [&helia, &vera, &ailleurs, &preda] {
+        banc.appel(Method::GET, "/api/base", None, Some(joueur))
+            .await;
+    }
+    sqlx::query("update bases set etat = jsonb_set(etat, '{tutoriel}', '100')")
+        .execute(&base)
+        .await
+        .unwrap();
+    sqlx::query(
+        "update bases set planete = 'aliare', etat = jsonb_set(etat, '{planete}', '\"aliare\"') \
+         where compte_id = (select id from comptes where pseudo = 'Loin')",
+    )
+    .execute(&base)
+    .await
+    .unwrap();
+
+    let vu = banc
+        .appel(Method::GET, "/api/colons/VERA", None, Some(&helia))
+        .await;
+    assert_eq!(vu.statut, StatusCode::OK, "{:?}", vu.corps);
+    let mut champs: Vec<&str> = vu
+        .corps
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(String::as_str)
+        .collect();
+    champs.sort_unstable();
+    assert_eq!(champs, ["faits", "grade", "ligue", "pseudo"]);
+    assert_eq!(vu.corps["pseudo"], "Vera");
+    let inconnu = banc
+        .appel(Method::GET, "/api/colons/Personne", None, Some(&helia))
+        .await;
+    assert_eq!(inconnu.statut, StatusCode::NOT_FOUND);
+    let anonyme = banc
+        .appel(Method::GET, "/api/colons/Vera", None, None)
+        .await;
+    assert_eq!(anonyme.statut, StatusCode::UNAUTHORIZED);
+
+    let dit = banc
+        .appel(
+            Method::POST,
+            "/api/tchat",
+            Some(json!({ "texte": "un message désagréable" })),
+            Some(&vera),
+        )
+        .await;
+    let id = dit.corps["messages"][0]["id"].as_i64().unwrap();
+    let signaler = |cookie: String| {
+        let banc = &banc;
+        async move {
+            banc.appel(
+                Method::POST,
+                "/api/signaler",
+                Some(json!({ "message": id })),
+                Some(&cookie),
+            )
+            .await
+            .statut
+        }
+    };
+    assert_eq!(signaler(helia.clone()).await, StatusCode::OK);
+    assert_eq!(signaler(helia.clone()).await, StatusCode::OK);
+    assert_eq!(signaler(vera.clone()).await, StatusCode::NOT_FOUND, "soi");
+    assert_eq!(
+        signaler(ailleurs).await,
+        StatusCode::NOT_FOUND,
+        "une autre planète"
+    );
+
+    let refus = banc
+        .appel(Method::GET, "/api/admin", None, Some(&helia))
+        .await;
+    assert_eq!(refus.statut, StatusCode::NOT_FOUND);
+    // Le tchat s'efface ; le signalement garde son texte.
+    sqlx::query("delete from tchat")
+        .execute(&base)
+        .await
+        .unwrap();
+    let panneau = banc
+        .appel(Method::GET, "/api/admin", None, Some(&preda))
+        .await;
+    let liste = panneau.corps["signalements"].as_array().unwrap().clone();
+    assert_eq!(liste.len(), 1);
+    assert_eq!(liste[0]["texte"], "un message désagréable");
+    assert_eq!(liste[0]["vise"], "Vera");
+    assert_eq!(liste[0]["auteurs"], json!(["Helia"]));
+    let classe = banc
+        .appel(
+            Method::POST,
+            "/api/admin",
+            Some(json!({ "type": "classer_signalement", "message": id })),
+            Some(&preda),
+        )
+        .await;
+    assert_eq!(classe.statut, StatusCode::OK, "{:?}", classe.corps);
+    let panneau = banc
+        .appel(Method::GET, "/api/admin", None, Some(&preda))
+        .await;
+    assert_eq!(panneau.corps["signalements"], json!([]));
+}
+
+/// D1444 : les alertes d'un appareil : seulement vers un service de navigateur, une fois par événement, jamais pendant la
+/// prise en main, et plus rien une fois déconnecté.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn alertes_sur_l_appareil(base: PgPool) {
+    let etat = Etat::new(base.clone(), Config::pour_tests(), Courrier::memoire());
+    let banc = Banc {
+        courrier: etat.courrier.clone(),
+        app: serveur::application(etat.clone()),
+    };
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    banc.appel(Method::GET, "/api/base", None, Some(&helia))
+        .await;
+    let cle = |corps: Value| corps["cle"].as_str().unwrap().to_string();
+    let une = banc
+        .appel(Method::GET, "/api/alertes/cle", None, Some(&helia))
+        .await;
+    let deux = banc
+        .appel(Method::GET, "/api/alertes/cle", None, Some(&helia))
+        .await;
+    assert_eq!(cle(une.corps), cle(deux.corps), "une seule clé");
+    let regler = |adresse: &'static str, actif: bool| {
+        let (banc, helia) = (&banc, helia.clone());
+        async move {
+            banc.appel(
+                Method::POST,
+                "/api/alertes",
+                Some(json!({ "adresse": adresse, "actif": actif })),
+                Some(&helia),
+            )
+            .await
+            .statut
+        }
+    };
+    assert_eq!(
+        regler("https://exemple.fr/piege", true).await,
+        StatusCode::BAD_REQUEST
+    );
+    const ADRESSE: &str = "https://fcm.googleapis.com/fcm/send/essai";
+    assert_eq!(regler(ADRESSE, true).await, StatusCode::OK);
+
+    // Aucun envoi réel : le client passe par un mandataire qui n'existe pas.
+    let muet = reqwest::Client::builder()
+        .proxy(reqwest::Proxy::all("http://127.0.0.1:9").unwrap())
+        .build()
+        .unwrap();
+    let vague = |tutoriel: i32| {
+        let base = base.clone();
+        async move {
+            sqlx::query(
+                "update bases set etat = jsonb_set(jsonb_set(etat, '{tutoriel}', to_jsonb($1::int)), '{vague}', \
+                 jsonb_build_object('ruche', 0, 'arrivee', extract(epoch from now())::bigint + 3600))",
+            )
+            .bind(tutoriel)
+            .execute(&base)
+            .await
+            .unwrap();
+        }
+    };
+    let lire = || async {
+        banc.appel(Method::GET, "/api/alertes", None, Some(&helia))
+            .await
+            .corps
+            .as_array()
+            .unwrap()
+            .clone()
+    };
+    vague(10).await;
+    serveur::alertes::tournee(&etat, &muet).await.unwrap();
+    assert!(lire().await.is_empty(), "pas pendant la prise en main");
+    vague(100).await;
+    serveur::alertes::tournee(&etat, &muet).await.unwrap();
+    serveur::alertes::tournee(&etat, &muet).await.unwrap();
+    let lues = lire().await;
+    assert_eq!(lues.len(), 1, "{lues:?}");
+    assert_eq!(lues[0]["titre"], "Attaque annoncée");
+
+    // Déconnecté, l'appareil ne reçoit plus rien.
+    let appareils = || async {
+        sqlx::query_scalar::<_, i64>("select count(*) from alertes_appareils")
+            .fetch_one(&base)
+            .await
+            .unwrap()
+    };
+    assert_eq!(appareils().await, 1);
+    assert_eq!(regler(ADRESSE, false).await, StatusCode::OK);
+    assert_eq!(appareils().await, 0);
+    assert_eq!(regler(ADRESSE, true).await, StatusCode::OK);
+    banc.appel(Method::POST, "/api/deconnexion", None, Some(&helia))
+        .await;
+    assert_eq!(appareils().await, 0);
+}

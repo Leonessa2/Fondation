@@ -1307,7 +1307,7 @@
     <p class="note">
       <b>Barre du haut</b> : ce que le joueur possède. « Entrepôt » = tout ce que contient l’Entrepôt, en kg (lien vers l’Entrepôt ; « Minerai » avant D934) ; la date
       s’écrit « Automne, J32 · 08:04 ». Le <b>smartphone</b> remplace les Extensions : Playlist, Journal (le Canal radio), Tiki Bar ; Bloc-note,
-      Messages, Calculs et AG sont « à venir ». Ses <b>Réglages</b> (texte, sons, conseils), les favoris et les colons tus suivent le compte sur tous les appareils. <b>Métropole</b> : les enseignes en cartes par quartier (pendant la prise en main,
+      Messages, Calculs et AG sont « à venir ». Ses <b>Réglages</b> (texte, sons, conseils), les favoris et les colons tus suivent le compte sur tous les appareils. Les <b>alertes jeu fermé</b> (D1444) se demandent appareil par appareil, coupées au départ : une attaque annoncée, une flotte arrivée, rien d’autre ; sur iPhone, il faut d’abord ajouter le jeu à l’écran d’accueil. À la radio, toucher un nom permet de citer, de lire son <b>dossier public</b> (nom, grade, ligue, faits d’armes ; aussi depuis les Classements), de le faire taire ou de <b>signaler</b> son message (il arrive dans le panneau d’essai). <b>Métropole</b> : les enseignes en cartes par quartier (pendant la prise en main,
       seules celles où l’IA envoie le joueur sont montrées, D1191 ; de même pour les institutions de la Capitale). Sous le nom
       de la ville, le bouton <b>« En faire ta favorite »</b> choisit la Métropole qui s’ouvre d’un clic sur MÉTRO (D1191 ; plus de
       liste au survol) ; les autres Métropoles connues sont listées dessous. Puis le visiophone et les paniers
@@ -1318,7 +1318,7 @@
       À l’inspection de la base, le contrôleur suppose {nombre(c.capitale.inspection.taux_roche, 1)} kg de déchets par kg de roche brute
       vendue et {nombre(c.capitale.inspection.taux_raffine, 2)} kg par kg de minerai raffiné ; il en tolère {nombre(c.capitale.inspection.tolerance_pct)} %
       de moins (D658, D934).
-      <b>Agency</b> ne fait pas commerce des équipements de colonie (D1128, D1145 : c’est une autre entreprise) : elle vend les bâtiments en kit et loue ses ouvriers ; les équipements de la Centrale, les outils et les modules sont au <b>Bazar</b> (D1176 : un outil de développement, qui met en vente des objets en attendant leurs compagnies et disparaîtra de la version finale), et l’occasion se cède au Centre de Recyclage. <b>Repair</b> facture {nombre(c.metropole.repair.tx_par_point, 2)} TX
+      <b>Agency</b> ne reprend rien, mais elle vend les bâtiments en kit et, depuis D1444, les pompes, chaudières et turbines Gen I, et loue ses ouvriers ; les outils et les modules sont au <b>Bazar</b> (D1176 : un outil de développement, qui met en vente des objets en attendant leurs compagnies et disparaîtra de la version finale), et l’occasion se cède au Centre de Recyclage. <b>Repair</b> facture {nombre(c.metropole.repair.tx_par_point, 2)} TX
       le point, arrondi au TX inférieur (le tutoriel laisse donc 1 TX après la réparation). Plus la base est grosse (la
       somme des niveaux de ses bâtiments), plus le point coûte et plus les travaux durent : au-delà du niveau
       {c.metropole.repair.niveaux_offerts}, +{nombre(c.metropole.repair.hausse_pct_par_niveau)} % par niveau sur le prix et sur la
@@ -1682,7 +1682,7 @@
       contre l'infection (la horde qui l'a pris, restée en <b>garnison</b> (D1322), et son nid naissant ; s'il est tombé autrement, une horde
       de la couvée qu'il tenait ; ses véhicules gardent les dégâts, gagné ou
       perdu ; +{nombre(c.front.nettoyage_civisme)} de civisme) ; ensuite {nombre(c.front.reconstruction_plaques)} plaques le rebâtissent, et il repart à {nombre(c.front.etat_releve_pct)} % dès
-      que la chaîne est remise, <b>vide</b> (D1158) : dépôt, munitions et tourelles, c'est aux trains de la Capitale de le remplir.
+      que la chaîne est remise, <b>vide</b> (D1158) : dépôt, munitions, tourelles et escouades (D1444 : sa garnison meurt avec lui), c'est aux trains de la Capitale de le remplir.
     </p>
     <p class="note">
       <b>Population et Caserne</b> (D1159, lot T5) : la <b>Résidence</b> de la Capitale loge

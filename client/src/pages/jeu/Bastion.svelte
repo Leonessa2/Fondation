@@ -237,9 +237,9 @@
           {#if b.tombe_le == null && service && b.etat_pct < 99.95}
             <div><dt>{t.bilan}</dt><dd class:vert={bilan > 0} class:orange={bilan <= 0}>{signe(bilan)} % / h</dd></div>
           {/if}
-          <!-- D1114 : les escouades de Prédaciens de sa Caserne se battent avec lui contre les hordes. D1432 : tombé, sa
-               Caserne est détruite (ses composants le disent) : sa garnison ne s'écrit plus au complet. -->
-          {#if b.tombe_le == null}<div><dt>{t.escouades}</dt><dd>{remplir(t.escouades_val, { n: nombre(Math.max(0, r.escouades - Math.ceil(b.escouades_perdues ?? 0))), total: nombre(r.escouades), p: nombre(r.escouades * PREDACIENS_PAR_ESCOUADE) })}{#if etatTroupes < 99.5}{remplir(t.escouades_etat, { n: nombre(etatTroupes) })}{/if}</dd></div>{/if}
+          <!-- D1114 : les escouades de Prédaciens de sa Caserne se battent avec lui contre les hordes. D1444 : tombé, sa
+               garnison est morte avec lui : 0, et la Capitale en renvoie une fois le bastion rebâti. -->
+          <div><dt>{t.escouades}</dt><dd>{#if b.tombe_le != null}{remplir(t.escouades_tombe, { total: nombre(r.escouades) })}{:else}{remplir(t.escouades_val, { n: nombre(Math.max(0, r.escouades - Math.ceil(b.escouades_perdues ?? 0))), total: nombre(r.escouades), p: nombre(r.escouades * PREDACIENS_PAR_ESCOUADE) })}{#if etatTroupes < 99.5}{remplir(t.escouades_etat, { n: nombre(etatTroupes) })}{/if}{/if}</dd></div>
           {#if fiche.genre === 'repli'}
             <div>
               <dt>{t.couvre}</dt>
@@ -300,7 +300,7 @@
             {#if admin && b.tombe_le == null && (c.id === 'enceinte' || c.id === 'chantier' || c.id === 'caserne')}
               {@const g = c.id === 'enceinte' ? (['poser_tourelles', 'retirer_tourelles'] as const) : c.id === 'chantier' ? (['affecter_robots', 'retirer_robots'] as const) : (['affecter_escouades', 'retirer_escouades'] as const)}
               {@const auDepot = c.id === 'enceinte' ? (gestion.reserve_tourelles ?? 0) : c.id === 'chantier' ? (gestion.reserve_robots ?? 0) : (gestion.reserve_escouades ?? 0)}
-              {@const enPlace = c.id === 'enceinte' ? posees : c.id === 'chantier' ? robotsBastion(b) : Math.max(0, r.escouades - (b.escouades_perdues ?? 0))}
+              {@const enPlace = c.id === 'enceinte' ? posees : c.id === 'chantier' ? robotsBastion(b) : b.tombe_le != null ? 0 : Math.max(0, r.escouades - (b.escouades_perdues ?? 0))}
               <GestesEntrepot
                 sorte={c.id === 'enceinte' ? 'tourelles' : c.id === 'chantier' ? 'robots' : 'escouades'}
                 {enPlace}

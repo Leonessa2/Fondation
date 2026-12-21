@@ -321,6 +321,11 @@ impl FromRequestParts<Etat> for Connecte {
     }
 }
 
+/// L'empreinte de la session de la demande (D1444 : un appareil abonné aux alertes suit sa session).
+pub(crate) fn empreinte_session(etat: &Etat, en_tetes: &HeaderMap) -> Option<Vec<u8>> {
+    lire_cookie(en_tetes, nom_cookie(etat)).map(|jeton| empreinte_jeton(&jeton))
+}
+
 /// Le joueur connecté d'après le cookie de la demande, ou `None` si personne n'est connecté.
 pub async fn chercher_connecte(etat: &Etat, en_tetes: &HeaderMap) -> Resultat<Option<Connecte>> {
     let Some(jeton) = lire_cookie(en_tetes, nom_cookie(etat)) else {

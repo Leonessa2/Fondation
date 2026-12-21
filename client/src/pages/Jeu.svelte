@@ -10,6 +10,8 @@
   import { IMAGES } from '../lib/images';
   import { replierColonne, selectionner, suivreLien, ui } from '../lib/interface.svelte';
   import { reglages } from '../lib/reglages.svelte';
+  import { suivreAlertes } from '../lib/alertes.svelte';
+  import DossierColon from './jeu/DossierColon.svelte';
   import { suivreReglages } from '../lib/reglages-compte.svelte';
   import { ecouter, messagesNonLus } from '../lib/radio.svelte';
   import { nombre, remplir } from '../lib/format';
@@ -115,6 +117,8 @@
 
   // D1436 : ses réglages le suivent d'un appareil à l'autre.
   onMount(() => suivreReglages(moi.email));
+  // D1444 : les alertes demandées sur cet appareil.
+  onMount(() => suivreAlertes(moi.pseudo));
   onMount(() => {
     lirePaniers(moi.pseudo);
     lireVisio(moi.pseudo);
@@ -602,6 +606,7 @@
     {#if arrivee}<Arrivee planete={jeu.planete} depuis={apresPrologue ? 2 : 0} fin={finirArrivee} />{/if}
     <FinChapitre />
     <Alerte />
+    {#if ui.colon !== null}{#key ui.colon}<DossierColon pseudo={ui.colon} />{/key}{/if}
 
     <!-- D966 : les livraisons en cours, discrètement, en bas à droite (sur téléphone : dans le visiophone). -->
     <!-- D1359 : pas pendant la prise en main, où le visiophone les montre déjà (elle recouvrait ses boutons). -->

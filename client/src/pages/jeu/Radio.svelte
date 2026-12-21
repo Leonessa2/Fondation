@@ -4,7 +4,7 @@
   // connexion (D610), ce que le joueur a fait pendant la session, et le tchat des colons de la planète
   // (D806), relu toutes les 10 s tant que le canal est ouvert. Filtres Tous / Tchat / Base / Planète de
   // la maquette. Pas de sourdine de l'Ambassade : la politique passe par les votes (D806).
-  import { contenuCargo, fiche, jeu, marquerLu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
+  import { annoncer, contenuCargo, fiche, jeu, marquerLu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { lire, type Ligne } from '../../lib/journal';
   import { api, ErreurApi, texteErreur } from '../../lib/api';
   import type { MessageTchat } from '../../types/MessageTchat';
@@ -111,6 +111,25 @@
   /** Le colon touché : le citer ou le faire taire. */
   let vise = $state<number | null>(null);
   let champ = $state<HTMLInputElement | null>(null);
+  /** Le message qu'on s'apprête à signaler. */
+  let aSignaler = $state<number | null>(null);
+  let envoiSignal = $state(false);
+  $effect(() => {
+    if (vise === null || vise !== aSignaler) aSignaler = null;
+  });
+  async function signaler(message: number) {
+    envoiSignal = true;
+    refus = '';
+    try {
+      await api.signaler({ message });
+      vise = null;
+      annoncer({ genre: 'succes', texte: t.signale });
+    } catch (e) {
+      refus = erreurTchat(e);
+    } finally {
+      envoiSignal = false;
+    }
+  }
   function citer(pseudo: string) {
     vise = null;
     saisie = `@${pseudo} ${saisie}`;
@@ -304,7 +323,10 @@
             {#if vise === m.id}
               <span class="gestes">
                 <button onclick={() => citer(m.pseudo)}>{t.citer}</button>
+                <button onclick={() => { vise = null; ui.colon = m.pseudo; }}>{t.dossier}</button>
                 <button onclick={() => { vise = null; faireTaire(m.pseudo, true); }}>{t.taire}</button>
+                <!-- D1444 : le message part aux responsables du jeu ; un second toucher confirme. -->
+                <button class="signaler" disabled={envoiSignal} onclick={() => (aSignaler === m.id ? void signaler(m.id) : (aSignaler = m.id))}>{aSignaler === m.id ? t.signaler_sur : t.signaler}</button>
               </span>
             {/if}
           {:else if message.source}<b class="source" class:moi={message.message?.moi}>{message.source}</b>{/if}
@@ -643,8 +665,12 @@
   }
   .gestes {
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
     margin: 4px 0;
+  }
+  .gestes button {
+    white-space: nowrap;
   }
   .gestes button,
   .tus button {

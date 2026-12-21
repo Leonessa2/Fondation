@@ -84,7 +84,7 @@
                 <b>{l.moi ? `${l.pseudo} ${t.vous}` : l.pseudo}</b>
               </button>
             {:else}
-              <b>{l.moi ? `${l.pseudo} ${t.vous}` : l.pseudo}</b>
+              {#if l.moi}<b>{l.pseudo} {t.vous}</b>{:else}<button class="nom" title={t.dossier} onclick={() => (ui.colon = l.pseudo)}><b>{l.pseudo}</b></button>{/if}
             {/if}
           </span>
           <span class="ligue" style:color={l.ligue ? COULEURS_LIGUE[l.ligue] : undefined}>{l.ligue ? (ligues[l.ligue]?.nom ?? l.ligue) : t.sans_ligue}</span>
@@ -94,6 +94,7 @@
             <span class="barre"><span style:width="{(l.valeur / max) * 100}%"></span></span>
           </span>
           <span class="mono evolution {e.ton}" title={l.evolution === undefined ? t.sans_photo : undefined}>{e.texte}</span>
+          {#if ui.etroit && ouverte === i && !l.moi}<button class="btn voir" onclick={() => (ui.colon = l.pseudo)}>{t.dossier}</button>{/if}
         </div>
       {:else}
         <p class="vide">{t.personne}</p>
@@ -262,6 +263,29 @@
     font-size: 12px;
     color: #6f88ad;
   }
+  .nom {
+    min-width: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .nom b {
+    display: block;
+  }
+  .nom:hover b,
+  .nom:focus-visible b {
+    color: #9fdcff;
+    text-decoration: underline;
+  }
+  .voir {
+    position: relative;
+    z-index: 1;
+    grid-column: 1 / -1;
+    min-height: 44px;
+  }
   .deplier {
     min-width: 0;
     padding: 0;
@@ -278,6 +302,13 @@
     content: '';
     position: absolute;
     inset: 0;
+  }
+  /* Petit écran d'ordinateur, radio ouverte : le nom du colon garde sa place. */
+  @media (min-width: 901px) and (max-width: 1200px) {
+    .ligne {
+      grid-template-columns: 38px minmax(150px, 2fr) 84px 60px minmax(44px, 1.4fr) 34px;
+      gap: 8px;
+    }
   }
   /* Téléphone : trois colonnes, le reste sous la ligne touchée (D1432, A10). */
   @media (max-width: 900px) {

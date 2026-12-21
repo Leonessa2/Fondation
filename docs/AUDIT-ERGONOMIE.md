@@ -424,7 +424,7 @@ S'y ajoutent Q-MOB1 à Q-MOB3 (`AUDIT-MOBILE.md` § 8).
 
 # Partie 9. Ce qui est fait, et ce qui reste (21/12, D1432)
 
-Branche `ergonomie` (copie de travail `code-ergonomie`), pas en ligne.
+Sur `main` depuis le 21/12/2026.
 
 ## 9.1 Les pages jamais vues, auditées depuis
 
@@ -448,7 +448,8 @@ Branche `ergonomie` (copie de travail `code-ergonomie`), pas en ligne.
 
 ## 9.2 Ce qui reste
 
-- **Pas fait** : signaler un joueur (R5 ; il faut une modération) ; le dossier d'un autre joueur ; les notifications (Q-MOB3) ; les images manquantes (Z11, une trentaine) ; la vraie enseigne des pompes, chaudières et turbines (Z19) ; la règle de la garnison d'un bastion tombé (D4) ; les bâtiments du camp (O17).
+- **Pas fait** : les images manquantes (Z11) : 29 propositions dans `IMAGES-PROPOSEES.md`, à valider par Preda.
+- **Fait depuis (D1444)** : garnison d'un bastion tombé (D4), enseigne des pompes, chaudières et turbines (Z19), dossier public d'un colon, signalement (R5), alertes jeu fermé (Q-MOB3), camp de marché noir (O17). La barre d'adresse et l'étoile des favoris (E6, C4) sont revenues comme avant, à la demande de Preda.
 - **Fait depuis (D1437)** : Façonneuse à 1366 et 1024 px (B-FAC2) ; Chantiers, 4 écrans au téléphone ; force de la prochaine vague (Z17) ; besoin d'eau des abonnements (A11).
 - **Fait depuis (D1441)** : Entrepôt et Chaudières sous 3 écrans au téléphone ; légendes des croquis de la Façonneuse ; « Envoyer mes Réparateurs » (O3).
 - **M25** : déjà réglé avant cet audit, une seule image de marée se charge.

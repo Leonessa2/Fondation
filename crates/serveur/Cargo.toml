@@ -24,6 +24,9 @@ getrandom = "0.3"
 sha2 = "0.11"
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "json"] }
 uuid = "1"
+# D1444 : la signature des alertes envoyées aux navigateurs ; les mêmes versions que `reqwest`, déjà compilées avec lui.
+aws-lc-rs = { version = "1", default-features = false, features = ["aws-lc-sys"] }
+base64 = "0.23"
 thiserror = "2"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }

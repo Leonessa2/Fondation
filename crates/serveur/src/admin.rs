@@ -46,6 +46,8 @@ pub struct PanneauAdmin {
     pub camps: Vec<moteur::marche_noir::CampNoir>,
     /// D1346 : la prise en main de tous les comptes du serveur, étape par étape.
     pub tuto: Vec<EtapeTuto>,
+    /// D1444 : les messages du tchat signalés par des joueurs, pas encore classés.
+    pub signalements: Vec<crate::colons::Signalement>,
 }
 
 /// D1346 : une étape de la prise en main, mesurée sur tous les comptes du serveur.
@@ -146,6 +148,11 @@ pub enum DemandeAdmin {
     /// D867 : la base de données à neuf : tout l'état du monde et toutes les bases ; avec `comptes`, les comptes
     /// aussi (il faut se réinscrire). Chaque base renaît à la connexion de son colon.
     RemettreAZero { comptes: bool },
+    /// D1444 : un message signalé est lu : il quitte la liste.
+    ClasserSignalement {
+        #[ts(type = "number")]
+        message: i64,
+    },
 }
 
 /// La base du compte, si le panneau lui est ouvert.
@@ -211,6 +218,7 @@ pub async fn panneau(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
             .await?,
         camps: moteur::marche_noir::entre(ici, maintenant, maintenant + 30 * 86_400),
         tuto: entonnoir(&mut transaction).await?,
+        signalements: crate::colons::ouverts(&mut transaction).await?,
         planete,
         maintenant,
         reel: reel_ms.div_euclid(1000),
@@ -413,6 +421,9 @@ pub async fn commander(
             let mut base = lire_etat(&texte)?;
             moteur::essai::changer_ligue(ici, &mut base, ligue, maintenant);
             enregistrer(&mut transaction, id, &base).await?;
+        }
+        DemandeAdmin::ClasserSignalement { message } => {
+            crate::colons::classer(&mut transaction, message).await?;
         }
         DemandeAdmin::RemettreAZero { comptes } => {
             let n = crate::remise::remettre(&mut transaction, comptes).await?;

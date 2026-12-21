@@ -24,6 +24,10 @@ import type { DemandeJeton } from '../types/DemandeJeton';
 import type { DemandeNouveauMotDePasse } from '../types/DemandeNouveauMotDePasse';
 import type { DemandeVitesse } from '../types/DemandeVitesse';
 import type { Fait } from '../types/Fait';
+import type { CleAlertes } from '../types/CleAlertes';
+import type { DemandeAlertes } from '../types/DemandeAlertes';
+import type { DemandeSignalement } from '../types/DemandeSignalement';
+import type { DossierPublic } from '../types/DossierPublic';
 import type { ReglagesCompte } from '../types/ReglagesCompte';
 import type { Moi } from '../types/Moi';
 import type { ReponseBase } from '../types/ReponseBase';
@@ -151,6 +155,11 @@ export const api = {
   /** D1436 : les réglages de confort du compte (aucun : pas encore enregistrés). */
   reglages: () => appel<ReglagesCompte | null>('GET', '/reglages'),
   garderReglages: (r: ReglagesCompte) => appel<Fait>('POST', '/reglages', r),
+  /** D1444 : les alertes sur l'appareil ; le dossier public d'un colon ; signaler un message du tchat. */
+  cleAlertes: () => appel<CleAlertes>('GET', '/alertes/cle'),
+  reglerAlertes: (demande: DemandeAlertes) => appel<Fait>('POST', '/alertes', demande),
+  colon: (pseudo: string) => appel<DossierPublic>('GET', `/colons/${encodeURIComponent(pseudo)}`),
+  signaler: (demande: DemandeSignalement) => appel<Fait>('POST', '/signaler', demande),
   /** La base du joueur (créée à la première visite). */
   base: () => appel<ReponseBase>('GET', '/base'),
   /** Une action sur la base : le serveur décide, puis renvoie le nouvel état. */

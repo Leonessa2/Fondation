@@ -382,6 +382,15 @@
       "carte_note": "Prise en compte à la prochaine ouverture de la carte.",
       "qualites": { "auto": "Automatique", "haute": "Haute", "moyenne": "Moyenne", "basse": "Basse", "2d": "Simple" },
       "texte": "Taille des textes",
+      "alertes": "Alertes jeu fermé",
+      "alertes_etats": {
+        "coupees": "Sur cet appareil : une attaque annoncée ou une flotte arrivée. Rien d’autre.",
+        "actives": "Actives sur cet appareil : attaque annoncée, flotte arrivée. Se déconnecter les coupe.",
+        "refusees": "Le navigateur les bloque : autorise les notifications de ce site dans ses réglages.",
+        "impossibles": "Ce navigateur ne sait pas les afficher.",
+        "panne": "Impossible de les régler pour l’instant. Réessaie dans un moment."
+      },
+      "alertes_iphone": "Sur iPhone et iPad : ajoute d’abord le jeu à l’écran d’accueil, puis ouvre-le depuis là.",
       "touches": [
         { "touche": "[ [ ] [ ] ]", "quoi": "Bâtiment précédent, suivant" },
         { "touche": "[Échap]", "quoi": "Fermer ce qui est ouvert" }
@@ -472,6 +481,10 @@
       "pres": "Près de ma base",
       "citer": "Citer",
       "taire": "Faire taire",
+      "dossier": "Dossier",
+      "signaler": "Signaler",
+      "signaler_sur": "Confirmer le signalement",
+      "signale": "Message signalé : un responsable du jeu le lira.",
       "muets": "Tu n’entends plus :",
       "entendre": "L’entendre de nouveau",
       "sans_ligue": "Pas de ligue, pas de fréquence de ligue : adhère à une ligue à la Capitale (Chambre de Commerce).",
@@ -1560,12 +1573,12 @@
       },
       "agency": {
         "nom": "Agency",
-        "metier": "Bâtiments en kit et ouvriers à la mission.",
+        "metier": "Bâtiments en kit, pompes, chaudières et turbines ; ouvriers à la mission.",
         "slogan": "Des bâtiments clés en main. Clés en option."
       },
       "bazar": {
         "nom": "Le Bazar",
-        "metier": "Item-Terran-Central, outils et modules (en attendant mieux).",
+        "metier": "Outils et modules (en attendant mieux).",
         "slogan": "Un peu de tout, en attendant de mettre de l’ordre."
       },
       "repair": {
@@ -2760,6 +2773,8 @@
       "matricule": "Matricule {n}",
       "actif": "Actif",
       "sans_ligue": "Sans ligue",
+      "colon_absent": "Aucun colon de ce nom.",
+      "colon_panne": "Son dossier ne répond pas. Réessaie dans un moment.",
       "ligue": "Ligue {nom}",
       "faits": {
         "grade": "Grade",
@@ -5669,7 +5684,12 @@
     },
     "admin": {
       "titre": "Panneau d’essai",
-      "onglets": { "evenements": "Événements", "structures": "Structures", "donner": "Donner", "mesures": "Mesures" },
+      "onglets": { "evenements": "Événements", "structures": "Structures", "donner": "Donner", "signalements": "Signalements", "mesures": "Mesures" },
+      "signalements_aide": "Les messages de la radio signalés par des joueurs, toutes planètes. Classer retire le message de cette liste ; l’auteur n’est pas sanctionné.",
+      "signalements_vide": "Aucun message à lire.",
+      "signale_par": "Signalé par {noms}",
+      "classer": "Classer",
+      "signalement_classe": "Signalement classé.",
       "lieu": "Lieu",
       "ouvrir": "Panneau d’essai",
       "intro": "Serveur d’essai seulement. Les événements du jeu sont tirés au sort d’après l’heure : pour en voir un, on avance l’horloge de ta base jusqu’à lui (on ne revient pas en arrière). Ce qui touche toute la planète s’écrit directement.",
@@ -6175,6 +6195,7 @@
       }
     },
     "classements": {
+      "dossier": "Voir son dossier",
       "charge": "On compte…",
       "erreur": "Le classement ne répond pas. Réessaie dans un moment.",
       "sortes": {
@@ -7725,6 +7746,7 @@
       "escouades": "Garnison (Caserne)",
       "escouades_val": "{n} / {total} escouades ({p} Prédaciens ; les mortes sont reformées)",
       "escouades_etat": " · état {n} %",
+      "escouades_tombe": "0 / {total} escouades, mortes avec lui. La Capitale en renvoie après la reprise.",
       "sortie": "Sortie · effet sur le front",
       "couvee": "Couvée {n}",
       "force": "force {n} / 100",

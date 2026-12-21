@@ -5,11 +5,13 @@
 
 pub mod abandon;
 pub mod admin;
+pub mod alertes;
 pub mod bases;
 pub mod cartes;
 pub mod chantiers_etat;
 pub mod classements;
 pub mod colis;
+pub mod colons;
 pub mod comptes;
 pub mod config;
 pub mod courrier;
@@ -189,6 +191,11 @@ pub fn application(etat: Etat) -> Router {
         .route("/moi", get(comptes::moi))
         // D1436 : les réglages de confort suivent le compte.
         .route("/reglages", get(reglages::lire).post(reglages::garder))
+        // D1444 : les alertes sur l'appareil, le dossier public d'un colon, signaler un message.
+        .route("/alertes", get(alertes::lire).post(alertes::regler))
+        .route("/alertes/cle", get(alertes::cle_publique))
+        .route("/colons/{pseudo}", get(colons::dossier))
+        .route("/signaler", post(colons::signaler))
         // D1352 : le prologue (fiche de sortie, planète) avant la création de la base.
         .route("/prologue", get(prologue::lire).post(prologue::signer))
         .route("/mot-de-passe/oubli", post(comptes::mot_de_passe_oublie))

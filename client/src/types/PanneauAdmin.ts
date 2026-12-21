@@ -5,6 +5,7 @@ import type { EtapeTuto } from "./EtapeTuto";
 import type { EtatSuperviseur } from "./EtatSuperviseur";
 import type { Prochain } from "./Prochain";
 import type { Rupture } from "./Rupture";
+import type { Signalement } from "./Signalement";
 
 /**
  * Ce que montre le panneau.
@@ -37,4 +38,8 @@ camps: Array<CampNoir>,
 /**
  * D1346 : la prise en main de tous les comptes du serveur, étape par étape.
  */
-tuto: Array<EtapeTuto>, };
+tuto: Array<EtapeTuto>, 
+/**
+ * D1444 : les messages du tchat signalés par des joueurs, pas encore classés.
+ */
+signalements: Array<Signalement>, };

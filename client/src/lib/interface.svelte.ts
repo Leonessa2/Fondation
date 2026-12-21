@@ -93,6 +93,8 @@ export const ui = $state<{
   offre: string | null;
   /** La compagnie qui fait cette offre. */
   acheteur: string | null;
+  /** D1444 : le colon dont on lit le dossier public. */
+  colon: string | null;
   /** L'annonce de mission ouverte dans le visiophone (D541). */
   mission: string | null;
   /** L'enseigne dont le panier s'affiche dans le visiophone, et la Métropole d'où part le cargo (D574). */
@@ -136,6 +138,7 @@ export const ui = $state<{
   radio: false,
   offre: null,
   acheteur: null,
+  colon: null,
   mission: null,
   panier: null,
   paniersVille: null,
