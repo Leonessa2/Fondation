@@ -8,16 +8,72 @@ import { api } from './api';
 
 export const route = $state({ chemin: window.location.pathname });
 
-export function aller(chemin: string): void {
-  if (chemin !== window.location.pathname) {
-    window.history.pushState(null, '', chemin);
-  }
-  route.chemin = chemin;
-  window.scrollTo(0, 0);
+/** D1432 : ce qui défile dans une page du jeu (la fenêtre, elle, ne bouge pas). */
+const DEFILENT = 'main, main .defile';
+const positions = new Map<number, number>();
+/** Vrai quand la page vient du bouton Retour : elle reprend sa place, rien d'autre ne doit la faire défiler. */
+export const arrivee = { parRetour: false };
+let page = Number((window.history.state as { page?: number } | null)?.page ?? 0);
+let derniere = page;
+
+function hauteur(): number {
+  return Math.max(0, ...[...document.querySelectorAll(DEFILENT)].map((e) => e.scrollTop));
+}
+function defiler(y: number): void {
+  for (const e of document.querySelectorAll(DEFILENT)) e.scrollTop = y;
 }
 
-window.addEventListener('popstate', () => {
+/** Une page s'ouvre toujours en haut ; le retour rend la place quittée (D1432). */
+export function aller(chemin: string): void {
+  if (chemin !== window.location.pathname) {
+    positions.set(page, hauteur());
+    derniere += 1;
+    page = derniere;
+    // Partir d'un panneau ouvert : la nouvelle page prend son étape.
+    if (surPanneau) window.history.replaceState({ page }, '', chemin);
+    else window.history.pushState({ page }, '', chemin);
+    surPanneau = false;
+  }
+  arrivee.parRetour = false;
+  route.chemin = chemin;
+  window.scrollTo(0, 0);
+  defiler(0);
+}
+
+/** D1432 : au téléphone, le bouton Retour ferme d'abord ce qui est ouvert. Rend vrai s'il a fermé quelque chose. */
+export const retour: { fermer: () => boolean } = { fermer: () => false };
+/** Le panneau ouvert a son étape dans l'historique, pour que Retour le ferme même sur la première page du jeu. */
+let surPanneau = false;
+let ignorer = false;
+export function panneau(ouvert: boolean): void {
+  if (ouvert && !surPanneau) {
+    surPanneau = true;
+    window.history.pushState({ page, panneau: true }, '');
+  } else if (!ouvert && surPanneau) {
+    // Fermé par son bouton : son étape s'en va avec lui.
+    surPanneau = false;
+    ignorer = true;
+    window.history.back();
+  }
+}
+
+window.addEventListener('popstate', (evenement) => {
+  if (ignorer) {
+    ignorer = false;
+    return;
+  }
+  if (surPanneau) {
+    surPanneau = false;
+    if (retour.fermer()) return;
+  }
+  positions.set(page, hauteur());
+  page = Number((evenement.state as { page?: number } | null)?.page ?? 0);
+  const y = positions.get(page) ?? 0;
+  arrivee.parRetour = true;
   route.chemin = window.location.pathname;
+  // Le temps que la page revienne à l'écran (deux fois : ses images et ses cadres peuvent arriver après).
+  requestAnimationFrame(() => requestAnimationFrame(() => defiler(y)));
+  setTimeout(() => arrivee.parRetour && defiler(y), 250);
 });
 
 /**

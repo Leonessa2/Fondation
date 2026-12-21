@@ -9,12 +9,14 @@
   // et si ses pompes tournent ; l'eau des pompes et de l'abonnement, la vapeur des chaudières, la part de chaque turbine.
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
   import { etageDe, forceEtage, forcePiece, performance, PIECES_LIGNE } from '../../lib/batiments';
-  import { dureeJeuReel, mw, nombre, poids, rebours, remplir } from '../../lib/format';
+  import { duree, dureeJeuReel, mw, nombre, poids, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { COULEURS_GENERATION, SIGNES } from '../../lib/icones';
   import { PHOTOS_PIECES } from '../../lib/images';
   import { basculer, estSelection, ui } from '../../lib/interface.svelte';
   import { pret, TUTO } from '../../lib/visio.svelte';
+  import Curseur from './Curseur.svelte';
+  import Marche from './Marche.svelte';
   import textes from '../../textes/fr.json';
   import type { Action } from '../../types/Action';
   import type { CalculLigne } from '../../types/CalculLigne';
@@ -81,6 +83,8 @@
     void agir({ type: 'allouer_abonnement', ligne: i, reseau: id, quantite });
   }
   const pompes = (i: number, arretees: boolean): Action => ({ type: 'arreter_pompes', ligne: i, arretees });
+  const combustibleCoupe = (i: number, coupe: boolean): Action => ({ type: 'couper_combustible', ligne: i, coupe });
+  const aboCoupe = (i: number, coupe: boolean): Action => ({ type: 'couper_abonnement_eau', ligne: i, coupe });
 
   /** D906 : la ligne qui résume les abonnements, colonne par colonne : ce qu'on reçoit et ce qu'on consomme. */
   const nomsNappes: Record<string, string> = ta.nappes;
@@ -333,7 +337,7 @@
                     <p class="en-t">
                       {te.combustible}
                       <button class="en-regl" aria-pressed={ordre} title={te.ordre_aide} disabled={debut} onclick={() => basculer({ genre: 'combustibles', ligne: i })}>
-                        {t.reglages_etage}
+                        {t.regler_quoi.ordre}
                       </button>
                     </p>
                     {#if calcul?.combustible && kg > 0}
@@ -352,14 +356,7 @@
                     <!-- D914 (Preda : « dans la partie Combustible de la ligne, je dois avoir le bouton activer ou désactiver ») :
                          la coupure de D907 quitte la carte des chaudières pour cette boîte. Désactivé, la ligne ne brûle que le gaz
                          de son abonnement. -->
-                    <div class="marche" role="group" aria-label={t.sources.alimentation}>
-                      {#each [false, true] as coupe (coupe)}
-                        {@const pris = ligne.combustible_coupe === coupe}
-                        <button class:pris class:coupe aria-pressed={pris} disabled={jeu.occupe || debut || pris} onclick={() => void agir({ type: 'couper_combustible', ligne: i, coupe })}>
-                          {coupe ? te.desactive : te.active}
-                        </button>
-                      {/each}
-                    </div>
+                    <Marche {vue} ligne={i} nom={t.sources.alimentation} marche={te.active} arret={te.desactive} champ="combustible_coupe" action={combustibleCoupe} disabled={debut} />
                   </section>
                 {:else}
                   {@const n = ligne.turbines.filter((g) => g !== null).length}
@@ -402,7 +399,7 @@
                 >
                   <span class="photo">
                     <img src={PHOTOS_PIECES[piece]} alt="" />
-                    {#if piece !== 'chaudiere'}<span class="regl">{t.reglages_etage}</span>{/if}
+                    {#if piece !== 'chaudiere'}<span class="regl">{piece === 'pompe' ? t.regler_quoi.pompes : t.regler_quoi.turbines}</span>{/if}
                   </span>
                   <!-- D886 : d'abord ce que l'étage donne (le chiffre en grand, à la couleur de l'eau, de la vapeur ou
                        du courant), puis sa charge sur sa capacité, puis ce qu'il reçoit. -->
@@ -487,25 +484,11 @@
                 </div>
                 {#if piece === 'pompe'}
                   <!-- D906 : la marche des pompes, dans leur carte. -->
-                  <div class="marche" role="group" aria-label={t.sources.marche}>
-                    {#each [false, true] as arretees (arretees)}
-                      {@const pris = ligne.pompes_arretees === arretees}
-                      <button class:pris aria-pressed={pris} disabled={jeu.occupe || debut || pris} onclick={() => void agir(pompes(i, arretees))}>
-                        {arretees ? t.sources.arretees : t.sources.en_marche}
-                      </button>
-                    {/each}
-                  </div>
+                  <div class="marche-carte"><Marche {vue} ligne={i} nom={t.sources.marche} marche={t.sources.en_marche} arret={t.sources.arretees} champ="pompes_arretees" action={pompes} disabled={debut} /></div>
                 {:else if piece === 'chaudiere' && mode !== 'chaudiere'}
                   <!-- D907 (Preda : « pour la chaudière je dois pouvoir couper l'alimentation en carburant ») : coupé,
                        les chaudières ne brûlent que le gaz de l'abonnement réservé à la ligne. -->
-                  <div class="marche" role="group" aria-label={t.sources.alimentation}>
-                    {#each [false, true] as coupe (coupe)}
-                      {@const pris = ligne.combustible_coupe === coupe}
-                      <button class:pris class:coupe aria-pressed={pris} disabled={jeu.occupe || debut || pris} onclick={() => void agir({ type: 'couper_combustible', ligne: i, coupe })}>
-                        {coupe ? t.sources.combustible_coupe : t.sources.combustible_ouvert}
-                      </button>
-                    {/each}
-                  </div>
+                  <div class="marche-carte"><Marche {vue} ligne={i} nom={t.sources.alimentation} marche={t.sources.combustible_ouvert} arret={t.sources.combustible_coupe} champ="combustible_coupe" action={combustibleCoupe} disabled={debut} /></div>
                 {/if}
                 </div>
                 {#if piece !== 'turbine' && abonne(piece === 'pompe' ? 'eau' : 'gaz')}
@@ -526,7 +509,7 @@
                           disabled={debut}
                           onclick={() => basculer({ genre: 'abo_eau', ligne: i })}
                         >
-                          {t.reglages_etage}
+                          {t.regler_quoi.part}
                         </button>
                       {/if}
                     </p>
@@ -542,33 +525,35 @@
                       </p>
                       {#if ligne.abo_eau_fin > vue.maintenant}
                         <p class="enote wa">{remplir(ta.attente, { temps: dureeJeuReel(ligne.abo_eau_fin - vue.maintenant) })}</p>
-                      {:else if !debut}
-                        <!-- D932 (Preda : « 5 min pour tout le reste y compris activé/désactivé, avec une alerte pour prévenir ») -->
-                        <p class="enote wa">{remplir(ta.prevenir, { temps: dureeJeuReel(jeu.catalogue!.centrale.delai_abonnement_s) })}</p>
                       {/if}
-                      <div class="marche" role="group" aria-label={ta.eau}>
-                        {#each [false, true] as coupe (coupe)}
-                          {@const pris = ligne.abo_eau_coupe === coupe}
-                          <button class:pris class:coupe aria-pressed={pris} disabled={jeu.occupe || debut || pris || ligne.abo_eau_fin > vue.maintenant} onclick={() => void agir({ type: 'couper_abonnement_eau', ligne: i, coupe })}>
-                            {coupe ? t.entree.desactive : t.entree.active}
-                          </button>
-                        {/each}
-                      </div>
+                      <!-- D932 (Preda : « 5 min pour tout le reste y compris activé/désactivé, avec une alerte pour prévenir ») ;
+                           D1432 (K1, K2) : l'alerte est dans le bouton, au moment de confirmer. -->
+                      <Marche
+                        {vue}
+                        ligne={i}
+                        nom={ta.eau}
+                        marche={t.entree.active}
+                        arret={t.entree.desactive}
+                        champ="abo_eau_coupe"
+                        action={aboCoupe}
+                        toutes={false}
+                        disabled={debut || ligne.abo_eau_fin > vue.maintenant}
+                        confirme={remplir(t.verrou_bouton, { temps: duree(catalogue.centrale.delai_abonnement_s) })}
+                      />
                     {:else}
-                      <label class="curseur">
+                      <div class="curseur">
                         <span class="enote">{remplir(ta.part, { unite: UNITE_ABO[id] })}</span>
-                        <input
-                          type="range"
-                          min="0"
+                        <Curseur
+                          nom={remplir(ta.part, { unite: UNITE_ABO[id] })}
+                          {valeur}
                           max={Math.max(max, valeur)}
-                          step={PAS_ABO[id]}
-                          value={valeur}
+                          pas={PAS_ABO[id]}
                           disabled={jeu.occupe || debut || !libre}
-                          oninput={(ev) => (brouillon[cle] = Number(ev.currentTarget.value))}
-                          onchange={(ev) => allouer(i, id, Number(ev.currentTarget.value))}
+                          onglisse={(n) => (brouillon[cle] = n)}
+                          onpose={(n) => allouer(i, id, n)}
                         />
                         <span class="valeur"><b>{nombre(valeur)}</b> / {nombre(max)} {UNITE_ABO[id]}</span>
-                      </label>
+                      </div>
                       <p class="enote">
                         {remplir(ta.recu_ligne, { n: nombre(recuPar(calcul, id), 1), unite: UNITE_ABO[id] })} ·
                         {remplir(ta.sur_abonnement, { n: nombre(capaciteAbo(id)), unite: UNITE_ABO[id] })}
@@ -588,7 +573,7 @@
                         aria-pressed={estSelection({ genre: 'module_ligne', batiment: 'centrale', ligne: i })}
                         onclick={() => basculer({ genre: 'module_ligne', batiment: 'centrale', ligne: i })}
                       >
-                        {t.reglages_etage}
+                        {t.regler_quoi.module}
                       </button>
                     </p>
                     <p class="enote">
@@ -614,7 +599,7 @@
                         disabled={debut}
                         onclick={() => basculer({ genre: 'nappe', ligne: i })}
                       >
-                        {t.reglages_etage}
+                        {t.regler_quoi.nappe}
                       </button>
                     </p>
                     {#if n}
@@ -1120,36 +1105,8 @@
   }
 
   /* D906 : la marche des pompes, dans leur carte. */
-  .marche {
-    display: flex;
+  .marche-carte {
     margin: 0 12px 12px;
-    border: 1px solid rgba(120, 190, 255, 0.25);
-  }
-  .marche button {
-    flex: 1;
-    padding: 6px 10px;
-    border: 0;
-    background: rgba(4, 10, 22, 0.6);
-    color: #c9dbef;
-    font: 600 11px var(--titre);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    cursor: pointer;
-  }
-  .marche button + button {
-    border-left: 1px solid rgba(120, 190, 255, 0.25);
-  }
-  .marche button.pris {
-    color: #04101c;
-    background: #5fe0a0;
-    cursor: default;
-  }
-  .marche button.pris.coupe {
-    background: #ffb547;
-  }
-  .marche button:disabled:not(.pris) {
-    color: #5d7590;
-    cursor: not-allowed;
   }
 
   /* D906 : l'encart de l'abonnement d'une colonne, et la ligne qui les résume. */
@@ -1192,14 +1149,17 @@
     font-weight: 600;
     color: #e8f3ff;
   }
+  .et {
+    flex-wrap: wrap;
+  }
+  .en-regl {
+    white-space: nowrap;
+  }
   .et .en-regl {
     margin-left: auto;
   }
   .enote.wa {
     color: #ffb547;
-  }
-  .encart .marche {
-    margin: 2px 0 0;
   }
   .nappe.actif .voyant {
     background: #3fd6c6;
@@ -1254,13 +1214,6 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-  }
-  .curseur input {
-    width: 100%;
-    accent-color: #43d1ff;
-  }
-  .encart.gaz .curseur input {
-    accent-color: #ffb547;
   }
   .valeur {
     font: 12px var(--mono);
@@ -1337,7 +1290,7 @@
     grid-column: 2;
     padding: 12px 12px 10px;
   }
-  .etages.un .piece .marche {
+  .etages.un .piece .marche-carte {
     grid-column: 2;
   }
   /* D909 : la colonne d'entrée à gauche de la carte de l'étage. */
@@ -1383,9 +1336,6 @@
   .en-regl[aria-pressed='true'] {
     border-color: #43d1ff;
     color: #43d1ff;
-  }
-  .en-boite .marche {
-    margin: 6px 0 0;
   }
   .en-v {
     font-size: 12px;
@@ -1659,6 +1609,48 @@
         letter-spacing: 0.08em;
       }
     }
+  }
+  /* D1432 : au téléphone, les réglages se touchent au doigt et se lisent. */
+  :global(.fd.etroit) .en-regl {
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+  :global(.fd.etroit) .regl {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  :global(.fd.etroit) .resume.trois {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  /* Sur une sous-page d'étage, tout l'un sous l'autre : ce qu'il reçoit, sa carte, ses emplacements, ses réglages. */
+  :global(.fd.etroit) .etages.un {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  :global(.fd.etroit) .etages.un .piece {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  :global(.fd.etroit) .etages.un .ouvrir {
+    border-right: 0;
+  }
+  :global(.fd.etroit) .etages.un .photo {
+    width: 104px;
+    min-height: 120px;
+  }
+  :global(.fd.etroit) .etages.un .texte {
+    min-width: 0;
+  }
+  :global(.fd.etroit) :is(.cv small, .case .cl, .case .cg, .case .num, .rl-etage .k) {
+    font-size: 12px;
+  }
+  :global(.fd.etroit) .rabat {
+    min-height: 44px;
   }
   /* D1360 : en 1024 de large, « Chaudières » tient dans sa case. */
   @container (max-width: 599.98px) {

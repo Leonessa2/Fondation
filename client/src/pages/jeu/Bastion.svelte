@@ -49,6 +49,7 @@
   import { nomStructure } from '../../lib/villes';
   import imageBastion from '../../images/front_bastion.jpg';
   import NettoyerBastion from './NettoyerBastion.svelte';
+  import GestesEntrepot from './GestesEntrepot.svelte';
   import ZoneStockage from './ZoneStockage.svelte';
   import { numeroCouvee } from '../../lib/couvees';
 
@@ -171,7 +172,7 @@
       { id: 'generateur', chantier: GENERATEUR, image: BANNIERES.centrale, nom: tc.generateur.nom, role: tc.generateur.role, jauge: t.carburant, pct: tombe ? 0 : (b.carburant_kg / r.carburant_kg) * 100, etat: tombe ? t.detruit : b.carburant_kg > 1e-6 ? t.en_marche : t.a_l_arret, ok: !tombe && b.carburant_kg > 1e-6, apports: tombe ? [] : [{ texte: remplir(t.brule, { q: poids(puise[1]) }) }] },
       { id: 'enceinte', chantier: ENCEINTE, image: BANNIERES.perimetre, nom: tc.enceinte.nom, role: remplir(tc.enceinte.role, { n: posees, total: nEmplacements }), jauge: t.munitions, pct: tombe ? 0 : (b.munitions_kg / r.munitions_kg) * 100, etat: tombe ? t.detruit : b.munitions_kg > 1e-6 ? t.a_feu : t.sans_munitions, ok: !tombe && b.munitions_kg > 1e-6, apports: tombe ? [] : [{ texte: remplir(t.tire, { q: poids(r.munitions_tourelle_kg), n: posees }) }] },
       // D1167 : son Chantier, ses robots ouvriers qui posent les plaques de son dépôt.
-      { id: 'chantier', chantier: '', image: BANNIERES.chantier, nom: textes.jeu.chantier_etat.nom, role: textes.jeu.chantier_etat.role, jauge: '', pct: 0, etat: tombe ? t.detruit : remplir(textes.jeu.chantier_etat.robots, { n: robotsBastion(b) }), ok: !tombe && robotsBastion(b) > 0 && b.plaques > 1e-6, apports: tombe ? [] : texteChantier({ robots: robotsBastion(b), plaques: b.plaques, plaques_par_pct: r.plaques_par_pct, seule_pct_h: r.tenue_pct_h, robot_pct_h: r.chantier.robot_pct_h, reparateurs }, b.etat_pct, 'depot', vue.maintenant).split(' · ').map((texte) => ({ texte })) },
+      { id: 'chantier', chantier: '', image: BANNIERES.chantier, nom: textes.jeu.chantier_etat.nom, role: textes.jeu.chantier_etat.role, jauge: '', pct: 0, etat: tombe ? t.detruit : remplir(textes.jeu.chantier_etat.robots, { n: robotsBastion(b) }), ok: !tombe && robotsBastion(b) > 0 && b.plaques > 1e-6, apports: tombe ? [] : texteChantier({ robots: robotsBastion(b), plaques: b.plaques, plaques_par_pct: r.plaques_par_pct, seule_pct_h: r.tenue_pct_h, robot_pct_h: r.chantier.robot_pct_h, reparateurs }, b.etat_pct, vue.maintenant).split(' · ').map((texte) => ({ texte })) },
       { id: 'caserne', chantier: CASERNE, image: IMAGES.predaciens, nom: tc.caserne.nom, role: tc.caserne.role, jauge: '', pct: 0, etat: tombe ? t.detruit : remplir(t.predaciens_n, { n: nombre(predaciens) }), ok: !tombe, apports: [] },
     ];
   });
@@ -200,38 +201,47 @@
       <button class="jeton" onclick={voirCarte}><Icone trace={SIGNES.gauche} taille={14} />{t.retour}</button>
       <span class="jeton mono">{remplir(t.bastion_n, { n: numero + 1 })}</span>
       <span class="jeton mono" style:color={couleur}>
-        {#if b.tombe_le != null}{sale ? t.tombe : t.nettoye}{:else if !service}{t.en_reserve}{:else}{t.statuts[statut]}{/if}
+        <!-- D1432 (audit, O9) : le même mot que dans la liste des bastions. -->
+        {t.statuts[statut]}
       </span>
     </nav>
 
     <section class="hero">
       <div class="photo" class:carcasse={b.tombe_le != null}>
         <img src={imageBastion} alt="" />
-        {#if b.tombe_le != null}<span class="etiquette" class:violet={sale}>{sale ? t.tombe : t.nettoye}</span>{/if}
+        {#if b.tombe_le != null}<span class="etiquette" class:violet={sale}>{t.statuts[statut]}</span>{/if}
       </div>
       <div class="identite">
         <h1>{remplir(t.titre, { nom })}</h1>
+        {#if b.tombe_le == null}
+          <!-- D1432 (audit, O10) : son ravitaillement d'abord, en jauge. En réserve, il ne puise rien : pas d'heure. -->
+          <div class="ravit">
+            {@render jauge(
+              t.ravitaillement_lib,
+              !service
+                ? remplir(t.ravit_pct, { pct: Math.round(ravit) })
+                : sec !== null
+                  ? remplir(t.ravit_sec, { pct: Math.round(ravit), temps: duree(sec) })
+                  : remplir(t.ravit_a_sec, { pct: Math.round(ravit) }),
+              ravit,
+              couleur,
+            )}
+          </div>
+        {/if}
         <p class="texte">{role}</p>
         <dl>
           <div><dt>{t.role}</dt><dd>{t.genres[fiche.genre]}</dd></div>
-          {#if b.tombe_le == null}
-            <div><dt>{t.ravitaillement_lib}</dt><dd style:color={couleur}>{Math.round(ravit)} %</dd></div>
-            <div>
-              <dt>{t.sec_lib}</dt>
-              <dd style:color={couleur}>{!service ? t.en_reserve : sec !== null ? duree(sec) : t.a_sec}</dd>
-            </div>
-            {#if service}
-              <div><dt>{t.bilan}</dt><dd class:vert={bilan > 0} class:orange={bilan <= 0}>{signe(bilan)} % / h</dd></div>
-            {/if}
+          {#if b.tombe_le == null && service && b.etat_pct < 99.95}
+            <div><dt>{t.bilan}</dt><dd class:vert={bilan > 0} class:orange={bilan <= 0}>{signe(bilan)} % / h</dd></div>
           {/if}
-          <!-- D1114 : les escouades de Prédaciens de sa Caserne se battent avec lui contre les hordes. -->
-          <div><dt>{t.escouades}</dt><dd>{remplir(t.escouades_val, { n: nombre(Math.max(0, r.escouades - Math.ceil(b.escouades_perdues ?? 0))), total: nombre(r.escouades), p: nombre(r.escouades * PREDACIENS_PAR_ESCOUADE) })}</dd></div>
+          <!-- D1114 : les escouades de Prédaciens de sa Caserne se battent avec lui contre les hordes. D1432 : tombé, sa
+               Caserne est détruite (ses composants le disent) : sa garnison ne s'écrit plus au complet. -->
+          {#if b.tombe_le == null}<div><dt>{t.escouades}</dt><dd>{remplir(t.escouades_val, { n: nombre(Math.max(0, r.escouades - Math.ceil(b.escouades_perdues ?? 0))), total: nombre(r.escouades), p: nombre(r.escouades * PREDACIENS_PAR_ESCOUADE) })}</dd></div>{/if}
           {#if fiche.genre === 'repli'}
             <div>
               <dt>{t.couvre}</dt>
               <dd>{#each fiche.couvre as n, i (n)}{i > 0 ? ' · ' : ''}<Lien vers={cheminBastion(n - 1)}>{nomBastion(n - 1)}</Lien>{/each}</dd>
             </div>
-            <div><dt>{t.service}</dt><dd>{service ? t.oui : t.non}</dd></div>
           {/if}
           <div><dt>{tv.position}</dt><dd>{coordonnees(fiche.point as [number, number], 1)}</dd></div>
         </dl>
@@ -248,9 +258,8 @@
           {@render jauge(t.plaques, `${nombre(b.plaques)} / ${nombre(maxP)}`, (b.plaques / maxP) * 100, couleurStock(b.plaques / maxP))}
         </div>
         <div>
-          <h3>{tv.etat} <b class="global" class:bas={b.etat_pct < 100}>{Math.round(b.etat_pct)} %</b></h3>
+          <!-- D1432 (audit, D4) : une seule jauge d'état, plus « Dégâts » qui disait la même chose à l'envers. -->
           {@render jauge(t.etat_bastion, `${Math.round(b.etat_pct)} %`, b.etat_pct, b.etat_pct < r.chute_pct ? '#ff6b78' : b.etat_pct < 100 ? '#ffb547' : '#5fe0a0')}
-          {@render jauge(tv.degats, `${Math.round(100 - b.etat_pct)} %`, 100 - b.etat_pct, '#ff6b6b')}
         </div>
       </div>
     </section>
@@ -264,6 +273,7 @@
         <span>
           <b>{gere ? remplir(tg.gere_par, { nom: gestion.gerant ?? '' }) : tg.automatique}</b>
           <small>{gere ? tg.gere_texte : tg.automatique_texte}</small>
+          {#if admin && !gere && b.tombe_le == null}<small>{tg.prendre_effet}</small>{/if}
         </span>
         {#if admin && b.tombe_le == null}
           {#if gere}
@@ -281,17 +291,20 @@
           </div>
           <div class="apports">
             <span>{c.role}</span>
-            {#if c.chantier}<span class="pouvoir">{pouvoir(c.chantier)}</span>{/if}
+            {#if c.chantier && b.tombe_le == null}<span class="pouvoir">{pouvoir(c.chantier)}</span>{/if}
             {#each c.apports as a (a.texte)}<span class:ok={a.ok === true} class:wa={a.ok === false}>{a.texte}</span>{/each}
             {#if c.id === 'chantier' && b.tombe_le == null}<ReparerAvecFlotte {vue} cible={`bastion:${numero}`} point={fiche?.point ?? null} abimee={b.etat_pct < 99.95} />{/if}
             {#if admin && b.tombe_le == null && (c.id === 'enceinte' || c.id === 'chantier' || c.id === 'caserne')}
               {@const g = c.id === 'enceinte' ? (['poser_tourelles', 'retirer_tourelles'] as const) : c.id === 'chantier' ? (['affecter_robots', 'retirer_robots'] as const) : (['affecter_escouades', 'retirer_escouades'] as const)}
               {@const auDepot = c.id === 'enceinte' ? (gestion.reserve_tourelles ?? 0) : c.id === 'chantier' ? (gestion.reserve_robots ?? 0) : (gestion.reserve_escouades ?? 0)}
               {@const enPlace = c.id === 'enceinte' ? posees : c.id === 'chantier' ? robotsBastion(b) : Math.max(0, r.escouades - (b.escouades_perdues ?? 0))}
-              <span class="gerer">
-                <button class="btn sm ghost" disabled={jeu.occupe || enPlace < 1} onclick={() => geste({ geste: g[1], nombre: 1 }, tg.au_depot)}>{tg.vers_depot}</button>
-                <button class="btn sm" disabled={jeu.occupe || auDepot < 1} onclick={() => geste({ geste: g[0], nombre: 1 }, tg.installe)}>{tg.depuis_depot}</button>
-              </span>
+              <GestesEntrepot
+                sorte={c.id === 'enceinte' ? 'tourelles' : c.id === 'chantier' ? 'robots' : 'escouades'}
+                {enPlace}
+                {auDepot}
+                onrenvoyer={() => geste({ geste: g[1], nombre: 1 }, tg.au_depot)}
+                oninstaller={() => geste({ geste: g[0], nombre: 1 }, tg.installe)}
+              />
             {/if}
           </div>
           <div class="stock">
@@ -321,14 +334,16 @@
                 {/each}
               </div>
               <ZoneStockage contenu={contenuMunitions} charge={b.munitions_kg} capacite={r.munitions_kg} aide={t.munitions} />
+            {:else if b.tombe_le != null && (c.id === 'commandement' || c.id === 'caserne')}
+              <!-- D1432 (audit, D4) : tombé, il n'a plus ni opérateurs ni garnison à montrer. -->
             {:else if c.id === 'commandement' || c.id === 'caserne'}
               {@const n = c.id === 'commandement' ? operateurs : predaciens}
-              <div class="troupe" class:tombe={b.tombe_le != null}>
+              <div class="troupe">
                 <span class="case grande"><img src={c.id === 'commandement' ? IMAGES.operateurs : IMAGES.predaciens} alt="" /></span>
                 <span><b>×{nombre(n)}</b> {c.id === 'commandement' ? t.operateurs : t.predaciens}</span>
               </div>
               {#if c.id === 'commandement'}{@render jauge(c.jauge, `${Math.round(c.pct)} %`, c.pct, c.ok ? '#5fe0a0' : '#ff6b78')}{/if}
-            {:else}
+            {:else if c.jauge}
               {@render jauge(c.jauge, `${Math.round(c.pct)} %`, c.pct, c.ok ? '#5fe0a0' : '#ff6b78')}
             {/if}
           </div>
@@ -508,6 +523,20 @@
   .retour button.jeton {
     cursor: pointer;
   }
+  .etroit .retour button.jeton,
+  .etroit dd :global(a),
+  .etroit .carte :global(.lien-couvee) {
+    min-height: 44px;
+  }
+  .etroit dd :global(a),
+  .etroit .carte :global(.lien-couvee) {
+    display: inline-flex;
+    align-items: center;
+  }
+  .etroit .niv,
+  .etroit .case small {
+    font-size: 12px;
+  }
   .retour .mono {
     font: 12px var(--mono);
     letter-spacing: 0;
@@ -530,6 +559,11 @@
     }
     .bas {
       grid-template-columns: minmax(0, 1fr) !important;
+    }
+  }
+  @container (max-width: 480px) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
   .photo {
@@ -603,14 +637,11 @@
     flex-direction: column;
     gap: 7px;
   }
-  .global {
-    margin-left: 8px;
-    font-size: 18px;
-    letter-spacing: 0;
-    color: #5fe0a0;
+  .ravit :global(.jauge p) {
+    font-size: 14px;
   }
-  .global.bas {
-    color: #ffb547;
+  .ravit :global(.fil) {
+    height: 9px;
   }
   .jauge p {
     display: flex;
@@ -871,12 +902,6 @@
     font-size: 12px;
     color: #8fb0d3;
   }
-  .gerer {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-    margin-top: 4px;
-  }
   .reserve {
     display: flex;
     flex-wrap: wrap;
@@ -884,5 +909,12 @@
     margin-top: 6px;
     font-size: 12px;
     color: #ffb347;
+  }
+  @media (max-width: 900px) {
+    .note :global(a) {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+    }
   }
 </style>

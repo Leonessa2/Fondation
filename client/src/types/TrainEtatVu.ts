@@ -19,4 +19,8 @@ arrivee_min: number | null,
 /**
  * Il roule à vide chercher un chargement.
  */
-vide: boolean, };
+vide: boolean, 
+/**
+ * D1432 : ce qu'il porte, objet → quantité (vide : rien à bord).
+ */
+contenu: { [key in string]: number }, };

@@ -679,7 +679,7 @@ void main(){vec2 uv=vN*.5+.5;vec3 c;
     let cardKey = '', cardH = 170;
     const fillCard = () => {
       const id = view.sel; if (!id) { card.style.display = 'none'; cardKey = ''; return; }
-      const F = self.FI[id], p = self.PM[id]; const rows = (F.rows || []).concat((EVR[id] || []).map(([k, e]) => [k, when(e), '#ffd696']));
+      const F = self.FI[id], p = self.PM[id]; const rows = (F.rows || []).concat(self.face ? self.face(id) : (EVR[id] || []).map(([k, e]) => [k, when(e), '#ffd696'])); // D1432 : dans le jeu, le vrai saut le plus court
       const key = id + '|' + rows.map((r) => r[1]).join('|'); if (key === cardKey) return; cardKey = key;
       card.style.display = 'flex'; card.style.borderLeftColor = p ? p.color : F.color;
       cName.textContent = p ? p.name : F.name; cTag.textContent = F.tag; cTag.style.color = p ? p.color : F.color;
@@ -738,7 +738,7 @@ void main(){vec2 uv=vN*.5+.5;vec3 c;
     let mouse = null, down = null, moved = false, screen = [], lastClick = 0;
     const loc = (e) => { const rc = root.getBoundingClientRect(); return [(e.clientX - rc.left) * W / rc.width, (e.clientY - rc.top) * HH / rc.height]; };
     const free = (e) => !(e.target.closest && e.target.closest('header,nav,a,button,aside,#es-bar,#es-tabs,.es-sl'));
-    const pickAt = (x, y) => { let best = null, bd = 1e9; screen.forEach((s) => { const d = Math.hypot(x - s.x, y - s.y); if (d < s.r + 14 && d < bd && s.z <= bd + 1e9) { bd = d; best = s; } }); return best; };
+    const pickAt = (x, y) => { let best = null, bd = 1e9; screen.forEach((s) => { const d = Math.hypot(x - s.x, y - s.y); if (d < (MOB ? Math.max(s.r + 14, 30) : s.r + 14) && d < bd && s.z <= bd + 1e9) { bd = d; best = s; } }); return best; };
     const onDown = (e) => { if (!free(e)) return; down = loc(e); moved = false; if (root.setPointerCapture) root.setPointerCapture(e.pointerId); };
     const onMove = (e) => { const p = loc(e); mouse = p; if (down) { const dx = p[0] - down[0], dy = p[1] - down[1]; if (Math.hypot(dx, dy) > 4) moved = true;
       if (moved && phase === 'rest') { ct.az -= dx * 0.005; ct.el = Math.max(0.08, Math.min(1.35, ct.el + dy * 0.004)); down = p; } } touch(); };
@@ -1460,7 +1460,7 @@ precision mediump float;uniform vec3 uCo;out vec4 o;void main(){o=vec4(uCo,0.);}
     // l'image se centre sur la zone libre (hors colonne de gauche et hors en-tête)
     const SHX = MOB ? 0 : (1034 - 960) / 960, SHY = MOB ? 0.2 : -(568 - 540) / 540;
     const H3 = [Hs.cx, 0, Hs.cy]; const azH = Math.atan2(Hs.cx, Hs.cy);
-    const REST = MOB ? { tx: Hs.cx * 0.5, tz: Hs.cy * 0.5, dist: 1250, el: 0.8, az: azH - 0.4 } : { tx: Hs.cx * 0.42, tz: Hs.cy * 0.42, dist: 1090, el: 0.52, az: azH - 0.5 };
+    const REST = MOB ? { tx: Hs.cx * 0.5 + Math.cos(azH - 0.4) * 70, tz: Hs.cy * 0.5 - Math.sin(azH - 0.4) * 70, dist: 980 / ASP, el: 0.8, az: azH - 0.4 } /* D1432 : recadré sur la largeur */ : { tx: Hs.cx * 0.42, tz: Hs.cy * 0.42, dist: 1090, el: 0.52, az: azH - 0.5 };
     // trois systèmes en triangle (D145, D401) ; étoiles : Hélia jaune, Orvande naine rouge, Kessir géante bleue (D145, D400)
     const PLAN = root.dataset.planetes === '1';
     const INTRO = { tx: Hs.cx, tz: Hs.cy, dist: PLAN ? (MOB ? 56 : 31) : 44, el: 0.92, az: azH - 1.5 };

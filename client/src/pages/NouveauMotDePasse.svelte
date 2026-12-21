@@ -1,7 +1,7 @@
 <script lang="ts">
   // Page ouverte par le lien du mail « mot de passe oublié ».
   import { onMount } from 'svelte';
-  import { api, texteErreur } from '../lib/api';
+  import { api, ErreurApi, texteErreur } from '../lib/api';
   import Champ from '../lib/Champ.svelte';
   import { prendreJeton } from '../lib/etat.svelte';
   import Lien from '../lib/Lien.svelte';
@@ -16,6 +16,8 @@
   let envoi = $state(false);
   let erreur = $state('');
   let fait = $state(false);
+  /** D1432 : un lien périmé ne se répare pas ici : on en demande un autre. */
+  let perime = $state(false);
 
   onMount(() => {
     jeton = prendreJeton();
@@ -33,6 +35,7 @@
       fait = true;
     } catch (e) {
       erreur = texteErreur(e);
+      perime = e instanceof ErreurApi && e.code === 'lien_invalide';
     } finally {
       envoi = false;
     }
@@ -54,7 +57,11 @@
     <form class="pile" onsubmit={valider}>
       <Champ libelle={t.champ} type="password" bind:valeur={motDePasse} aide={t.aide} autocomplete="new-password" minlength={10} maxlength={200} />
       {#if erreur}<p class="message erreur" role="alert">{erreur}</p>{/if}
-      <button class="bouton large" type="submit" disabled={envoi}>{t.valider}</button>
+      {#if perime}
+        <Lien vers="/mot-de-passe-oublie" classe="bouton large">{t.nouveau_lien}</Lien>
+      {:else}
+        <button class="bouton large" type="submit" disabled={envoi}>{t.valider}</button>
+      {/if}
     </form>
   </Panneau>
 {/if}

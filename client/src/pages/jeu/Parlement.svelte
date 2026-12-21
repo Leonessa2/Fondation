@@ -3,9 +3,11 @@
   // « Capitale · Parlement » : à gauche la session (cycle de 7 jours) et les lois avec leurs options,
   // les voix et le quorum ; à droite le Trésor public et les citoyens actifs. Pas d'Ambassade (D824) :
   // toute la politique passe par les votes. Pas encore : propositions libres.
+  import Panne from './Panne.svelte';
   import { onMount } from 'svelte';
   import { api, ErreurApi } from '../../lib/api';
   import { annoncer, jeu } from '../../lib/base.svelte';
+  import { session as compte } from '../../lib/etat.svelte';
   import { nombre, pourMille, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
   import type { Parlement } from '../../types/Parlement';
@@ -21,12 +23,15 @@
   let session = $state<Parlement | null>(null);
   let erreur = $state(false);
   let envoi = $state(false);
-  onMount(() => {
+  const lire = () =>
     api
       .parlement()
-      .then(recevoir)
+      .then((s) => {
+        recevoir(s);
+        erreur = false;
+      })
       .catch(() => (erreur = true));
-  });
+  onMount(() => void lire());
 
   const PHASES = [0, 0, 0, 1, 1, 1, 2];
   const phase = $derived(session ? PHASES[session.jour] : 0);
@@ -50,17 +55,63 @@
 
   function recevoir(p: Parlement) {
     session = p;
+    lirePrepares(p);
   }
 
-  async function voter(loi: LoiSession, choix: number) {
-    if (!session?.vote_ouvert || envoi) return;
+  // D1432 (A17) : pendant le débat, le joueur prépare ses votes. Ils restent sur cet appareil, pour cette session, et ne
+  // partent que quand il les envoie, le vote ouvert.
+  let prepares = $state<Record<string, number>>({});
+  const cle = (p: Parlement) => `fondation.votes.${compte.moi?.pseudo ?? ''}.${p.planete}.${p.session}`;
+  function lirePrepares(p: Parlement) {
+    try {
+      prepares = JSON.parse(localStorage.getItem(cle(p)) ?? '{}') as Record<string, number>;
+    } catch {
+      prepares = {};
+    }
+  }
+  function garderPrepares() {
+    if (session === null) return;
+    try {
+      localStorage.setItem(cle(session), JSON.stringify(prepares));
+    } catch {
+      // Stockage refusé : ils valent tant que la page est ouverte.
+    }
+  }
+  function preparer(loi: LoiSession, choix: number) {
+    if (prepares[loi.id] === choix) delete prepares[loi.id];
+    else prepares[loi.id] = choix;
+    garderPrepares();
+  }
+  const aEnvoyer = $derived(
+    (session?.lois ?? []).filter((l) => l.mon_vote == null && prepares[l.id] !== undefined && prepares[l.id] < l.options.length),
+  );
+  async function envoyer() {
+    for (const loi of [...aEnvoyer]) {
+      if (!(await voter(loi, prepares[loi.id]))) return;
+      delete prepares[loi.id];
+      garderPrepares();
+    }
+  }
+
+  // D1432 (A8) : les lois déjà votées, en une ligne chacune, en tête ; « Changer » rouvre la loi.
+  const votees = $derived((session?.lois ?? []).filter((l) => l.mon_vote != null));
+  let rouverte = $state<string | null>(null);
+  const affichees = $derived(
+    session?.vote_ouvert ? session.lois.filter((l) => l.mon_vote == null || l.id === rouverte) : (session?.lois ?? []),
+  );
+
+  async function voter(loi: LoiSession, choix: number): Promise<boolean> {
+    if (!session?.vote_ouvert || envoi) return false;
     envoi = true;
     try {
       recevoir(await api.voter({ loi: loi.id, choix }));
       annoncer({ genre: 'succes', texte: remplir(t.vote_fait, { option: libelle(loi, choix) }) });
+      rouverte = null;
+      return true;
     } catch (e) {
       const refus: Record<string, string> = textes.jeu.refus;
       annoncer({ genre: 'erreur', texte: (e instanceof ErreurApi && refus[e.code]) || t.vote_rate });
+      return false;
     } finally {
       envoi = false;
     }
@@ -68,7 +119,7 @@
 </script>
 
 {#if erreur}
-  <p class="charge">{t.erreur}</p>
+  <Panne texte={t.erreur} relire={lire} />
 {:else if session === null}
   <p class="charge" role="status">{t.charge}</p>
 {:else}
@@ -103,9 +154,35 @@
           <span><b>J4–J6</b> {t.legende[1]}</span>
           <span><b>J7</b> {t.legende[2]}</span>
         </div>
+        <!-- D1432 (A17) : ce qui vaut pour toutes les lois se dit une fois, ici. -->
+        <p class="commun">
+          {remplir(t.quorum, { n: s.quorum })} · {phase === 0 ? t.statut_preparer : phase === 1 ? t.statut_regles : t.statut_clos}
+        </p>
+        {#if s.vote_ouvert && aEnvoyer.length > 0}
+          <button class="btn plein" disabled={envoi || jeu.occupe} onclick={() => void envoyer()}>
+            {aEnvoyer.length === 1 ? t.envoyer_un : remplir(t.envoyer, { n: aEnvoyer.length })}
+          </button>
+        {/if}
       </section>
 
-      {#each s.lois as loi (loi.id)}
+      {#if votees.length > 0}
+        <section class="glass">
+          <span class="lbl">{remplir(t.deja_vote, { n: votees.length, total: s.lois.length })}</span>
+          <ul class="votees">
+            {#each votees as loi (loi.id)}
+              <li>
+                <span>{remplir(noms[loi.id]?.titre ?? loi.id, { planete: planetes[s.planete] ?? s.planete })}</span>
+                <b>{libelle(loi, loi.mon_vote!)}</b>
+                {#if s.vote_ouvert}
+                  <button aria-expanded={rouverte === loi.id} onclick={() => (rouverte = rouverte === loi.id ? null : loi.id)}>{t.changer}</button>
+                {/if}
+              </li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
+
+      {#each affichees as loi (loi.id)}
         {@const atteint = total(loi) >= s.quorum}
         <article class="glass loi">
           <div class="entete">
@@ -115,48 +192,36 @@
               <span class="vigueur">{remplir(t.en_vigueur, { option: libelle(loi, loi.en_vigueur) })}</span>
             </div>
             <span class="quorum">
-              <span class="lbl">{remplir(t.quorum, { n: s.quorum })}</span>
-              <!-- D746 : avant le vote, le quorum se dit sans alarme. -->
-              <b class="mono" class:ok={atteint} class:neutre={!atteint && !s.vote_ouvert}>
-                {remplir(atteint ? t.quorum_atteint : t.quorum_non, { n: total(loi) })}
+              <b class="mono" class:ok={atteint} class:neutre={!atteint}>
+                {atteint ? remplir(t.quorum_atteint, { n: total(loi) }) : remplir(t.voix, { n: `${total(loi)} / ${s.quorum}` })}
               </b>
             </span>
           </div>
-          <!-- D746 : vote fermé, un cadenas sur chaque choix et ses voix (plus de double pourcentage). -->
-          <div class="options" class:verrou={!s.vote_ouvert}>
+          <!-- D746 : vote clos, un cadenas sur chaque choix. D1432 (A8) : les choix d'une loi sur une seule rangée. -->
+          <div class="options" class:verrou={phase === 2}>
             {#each loi.options as _, i (i)}
-              {@const mien = loi.mon_vote === i}
+              {@const pret = loi.mon_vote == null && prepares[loi.id] === i}
+              {@const mien = loi.mon_vote === i || pret}
               <button
                 class="option"
                 class:mien
                 aria-pressed={mien}
-                disabled={!s.vote_ouvert || envoi || jeu.occupe}
-                onclick={() => void voter(loi, i)}
+                disabled={phase === 2 || envoi || jeu.occupe}
+                onclick={() => (s.vote_ouvert ? void voter(loi, i) : preparer(loi, i))}
               >
                 <span class="anneau" aria-hidden="true">
-                  {#if s.vote_ouvert}
+                  {#if phase !== 2}
                     <span></span>
                   {:else}
                     <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
                   {/if}
                 </span>
                 <span class="jauge"><span style:width="{pct(loi, i)}%"></span></span>
-                <span class="nom">{libelle(loi, i)}{mien ? t.mon_vote : ''}</span>
+                <span class="nom">{libelle(loi, i)}{pret ? t.prepare : mien ? t.mon_vote : ''}</span>
                 <span class="mono">{remplir(t.voix, { n: loi.voix[i] ?? 0 })}</span>
               </button>
             {/each}
           </div>
-          <span class="statut" class:ok={atteint && loi.mon_vote != null}>
-            {#if !s.vote_ouvert}
-              {phase === 0 ? remplir(t.statut_debat, { temps: ouvre }) : t.statut_clos}
-            {:else if !atteint}
-              {t.statut_quorum}
-            {:else if loi.mon_vote == null}
-              {t.statut_pas_vote}
-            {:else}
-              {t.statut_vote}
-            {/if}
-          </span>
         </article>
       {/each}
     </div>
@@ -334,15 +399,48 @@
   }
   .options {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 8px;
+    grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+    gap: 6px;
+  }
+  .commun {
+    margin: 0;
+    font-size: 13px;
+    color: #c9d8ea;
+  }
+  .votees {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .votees li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 34px;
+    border-top: 1px solid rgba(120, 190, 255, 0.1);
+    font-size: 14px;
+  }
+  .votees li span {
+    flex: 1;
+    min-width: 0;
+  }
+  .votees b {
+    color: #ffe2a0;
+  }
+  .votees button {
+    padding: 6px 10px;
+    background: none;
+    border: 1px solid rgba(120, 190, 255, 0.3);
+    color: #43d1ff;
+    font: 600 13px/1 var(--corps);
+    cursor: pointer;
   }
   .option {
     position: relative;
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    gap: 8px;
+    gap: 2px 8px;
     padding: 8px 10px;
     overflow: hidden;
     background: rgba(120, 190, 255, 0.04);
@@ -351,6 +449,9 @@
     font: 600 13px var(--titre);
     text-align: left;
     cursor: pointer;
+  }
+  .option .mono {
+    grid-column: 2;
   }
   .option:disabled {
     cursor: not-allowed;
@@ -391,13 +492,6 @@
   }
   .option {
     isolation: isolate;
-  }
-  .statut {
-    font-size: 12px;
-    color: #ffb547;
-  }
-  .statut.ok {
-    color: #5fe0a0;
   }
   .totaux b {
     color: #e8f3ff;
@@ -445,5 +539,40 @@
     margin-left: auto;
     font: 700 18px var(--mono);
     color: #ffe2a0;
+  }
+  @media (max-width: 900px) {
+    .cols {
+      padding: 0 12px 18px;
+    }
+    .gauche,
+    .droite {
+      flex-basis: 100%;
+    }
+    .options {
+      grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+    }
+    .option {
+      min-height: 48px;
+      padding: 6px 8px;
+    }
+    .legende {
+      display: none;
+    }
+    .jour .mono {
+      font-size: 12px;
+    }
+    .jour:not(.aujourdhui) .mono {
+      display: none;
+    }
+    .jour.aujourdhui .mono {
+      white-space: nowrap;
+    }
+    .votees button {
+      min-height: 44px;
+    }
+    .lbl,
+    .totaux {
+      font-size: 12px;
+    }
   }
 </style>

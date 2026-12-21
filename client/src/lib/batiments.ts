@@ -279,7 +279,15 @@ export function couleurEtat(pct: number): string {
 // --- À faire ---------------------------------------------------------------------------------
 
 /** `cle` : la situation (D1171), quand le texte change avec ses chiffres ; sinon le texte lui-même. */
-export type Alerte = { texte: string; grave: boolean; vers: string; action: string; cle?: string };
+export type Alerte = {
+  texte: string;
+  grave: boolean;
+  vers: string;
+  action: string;
+  cle?: string;
+  /** D1432 : ce que cette cause entraîne, écrit dessous plutôt que compté à part. */
+  suite?: string;
+};
 
 export function alertes(vue: VueBase): Alerte[] {
   const b = vue.bilan;
@@ -287,8 +295,17 @@ export function alertes(vue: VueBase): Alerte[] {
   const liste: Alerte[] = [];
   const centrale = cheminBatiment('centrale');
   const aSec = b.centrale.lignes.some((ligne) => ligne.chaudieres_a_sec > 0);
+  const manque =
+    b.alimentation < 0.999
+      ? remplir(a.energie, {
+          net: nombre(b.centrale.net_mw + b.reseau_mw),
+          demande: nombre(b.demande_mw),
+          part: nombre(b.alimentation * 100),
+        })
+      : undefined;
   if (aSec) {
-    liste.push({ texte: a.combustible_vide, grave: true, vers: centrale, action: t.batiments.centrale.nom });
+    // D1432 : une seule cause, une seule ligne : le courant manque parce que la Centrale est à sec.
+    liste.push({ texte: a.combustible_vide, grave: true, vers: centrale, action: t.batiments.centrale.nom, suite: manque });
   } else if (b.autonomie_h !== undefined && b.autonomie_h < 2) {
     liste.push({
       cle: 'combustible_bas',
@@ -298,14 +315,10 @@ export function alertes(vue: VueBase): Alerte[] {
       action: t.batiments.centrale.nom,
     });
   }
-  if (b.alimentation < 0.999) {
+  if (manque && !aSec) {
     liste.push({
       cle: 'energie',
-      texte: remplir(a.energie, {
-        net: nombre(b.centrale.net_mw + b.reseau_mw),
-        demande: nombre(b.demande_mw),
-        part: nombre(b.alimentation * 100),
-      }),
+      texte: manque,
       grave: true,
       vers: centrale,
       action: t.batiments.centrale.nom,
@@ -367,7 +380,9 @@ export function alertes(vue: VueBase): Alerte[] {
       action: t.batiments[ou].nom,
     });
   }
-  return liste;
+  // D1432 : l'attaque d'abord, puis ce qui est grave.
+  const rang = (x: Alerte) => (x.cle === 'vague' ? 0 : x.grave ? 1 : 2);
+  return liste.sort((x, y) => rang(x) - rang(y));
 }
 
 // --- Premiers pas ----------------------------------------------------------------------------

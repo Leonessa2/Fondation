@@ -99,6 +99,9 @@ export function texteErreur(erreur: unknown): string {
   return phrases[code] ?? phrases.inconnue;
 }
 
+/** Le signal qu'une demande a été refusée faute de session (écouté par App.svelte). */
+export const SESSION_EXPIREE = 'fondation:session-expiree';
+
 async function appel<T>(methode: 'GET' | 'POST', chemin: string, corps?: unknown): Promise<T> {
   let reponse: Response;
   try {
@@ -122,6 +125,8 @@ async function appel<T>(methode: 'GET' | 'POST', chemin: string, corps?: unknown
       contenu !== null && typeof contenu === 'object' && 'erreur' in contenu && typeof contenu.erreur === 'string'
         ? contenu.erreur
         : 'inconnue';
+    // D1432 : la session a expiré en cours de jeu : l'application montre la connexion, puis revient à la page.
+    if (code === 'non_connecte') window.dispatchEvent(new Event(SESSION_EXPIREE));
     throw new ErreurApi(code, reponse.status);
   }
   return contenu as T;

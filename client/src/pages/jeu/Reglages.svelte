@@ -1,0 +1,107 @@
+<script lang="ts">
+  // D1432 : les réglages du joueur, les mêmes au téléphone (menu du compte) et sur PC (smartphone du colon).
+  import { activerConseils, ui } from '../../lib/interface.svelte';
+  import { musique } from '../../lib/musique.svelte';
+  import { choisir, choix, type Choix } from '../../lib/qualite-carte';
+  import { choisirTaille, reglages, TAILLES } from '../../lib/reglages.svelte';
+  import textes from '../../textes/fr.json';
+
+  const t = textes.jeu.reglages;
+  let qualite = $state<Choix>(choix());
+  function changerQualite(q: Choix) {
+    qualite = q;
+    choisir(q);
+  }
+</script>
+
+<div class="reglages">
+  <label class="ligne">
+    <span>{t.musique}</span>
+    <input type="range" min="0" max="1" step="0.05" bind:value={musique.volume} />
+  </label>
+  <label class="ligne">
+    <span>{t.carte}</span>
+    <select value={qualite} onchange={(e) => changerQualite(e.currentTarget.value as Choix)}>
+      {#each Object.entries(t.qualites) as [id, nom] (id)}<option value={id}>{nom}</option>{/each}
+    </select>
+  </label>
+  <p class="note">{t.carte_note}</p>
+  <label class="ligne">
+    <span>{t.texte}</span>
+    <select value={reglages.texte} onchange={(e) => choisirTaille(Number(e.currentTarget.value))}>
+      {#each TAILLES as n (n)}<option value={n}>{n} %</option>{/each}
+    </select>
+  </label>
+  <label class="ligne" title={textes.jeu.conseils.reglage_aide}>
+    <span>{textes.jeu.conseils.reglage}</span>
+    <input type="checkbox" checked={ui.conseils} onchange={(e) => activerConseils(e.currentTarget.checked)} />
+  </label>
+  {#if !ui.etroit}
+    <dl>
+      {#each t.touches as touche (touche.quoi)}<div><dt>{touche.touche}</dt><dd>{touche.quoi}</dd></div>{/each}
+    </dl>
+  {/if}
+</div>
+
+<style>
+  .reglages {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    color: #c9dbef;
+  }
+  .ligne {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 44px;
+  }
+  .ligne > span {
+    flex: 1;
+  }
+  input[type='range'] {
+    width: 110px;
+    accent-color: #43d1ff;
+  }
+  input[type='checkbox'] {
+    width: 22px;
+    height: 22px;
+    accent-color: #43d1ff;
+  }
+  select {
+    height: 36px;
+    max-width: 130px;
+    padding: 0 8px;
+    border: 1px solid rgba(120, 190, 255, 0.3);
+    background: #07111f;
+    color: #e8f3ff;
+    font: 14px var(--corps, inherit);
+  }
+  .note {
+    margin-top: -8px;
+    font-size: 12px;
+    color: #8fb0d3;
+  }
+  dl {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(120, 190, 255, 0.12);
+  }
+  dl div {
+    display: flex;
+    gap: 10px;
+  }
+  dt {
+    flex: 0 0 74px;
+    font: 12px var(--mono);
+    color: #9fdcff;
+  }
+  dd {
+    margin: 0;
+    font-size: 12px;
+  }
+</style>

@@ -53,6 +53,16 @@
     vue.etat.fonderie?.recette && !(vue.etat.fonderie.quantite && reste <= 1e-9) ? vue.etat.fonderie.recette : null,
   );
 
+  /** B-FON (D1432) : ce qu'il reste à faire à ce poste, dit sur sa rangée. */
+  function prochaine(i: number): { badge: string; ton: 'vert' | 'orange' | ''; bouton: string } {
+    const c = coulee(moulePoste(i), metalPoste(i));
+    if (enCours === c) return { badge: t.coule, ton: 'vert', bouton: t.ouvrir };
+    if (!possede(moulePoste(i))) return { badge: t.moule_manquant, ton: 'orange', bouton: t.choisir_moule };
+    if (stock(minerai(metalPoste(i))) < f.minerai_par_lingot)
+      return { badge: remplir(t.sans_minerai, { minerai: nomObjet(minerai(metalPoste(i))).toLowerCase() }), ton: 'orange', bouton: t.ouvrir };
+    return { badge: enCours === null ? t.pret_couler : t.pret, ton: '', bouton: enCours === null ? t.couler : t.ouvrir };
+  }
+
   // L'onglet d'un poste.
   let voulu = $state(12);
   const poste = $derived(typeof partie === 'number' ? partie : null);
@@ -85,6 +95,7 @@
         {@const l = ligneSauvee(vue, i)}
         {@const m = moulePoste(i)}
         {@const c = coulee(m, metalPoste(i))}
+        {@const suite = prochaine(i)}
         <button class="rangee" onclick={() => ouvrir(`poste_${i}`)}>
           <span class="num">{remplir(t.poste, { n: i + 1 })}</span>
           <span class="quoi">
@@ -92,10 +103,8 @@
             <small>{l ? remplir(t.pour_ligne, { n: i + 1, pieces: nomPieces(catalogue, l.montage.piece).toLowerCase() }) : t.sans_ligne}</small>
           </span>
           <span class="stock"><b>{nombre(Math.floor(stock(c) + 1e-9))}</b> {t.en_stock}</span>
-          <span class="badge" class:vert={enCours === c} class:orange={!possede(m)}>
-            {enCours === c ? t.coule : possede(m) ? t.pret : t.moule_manquant}
-          </span>
-          <span class="ouvrir">{t.ouvrir}</span>
+          <span class="badge {suite.ton}">{suite.badge}</span>
+          <span class="ouvrir">{suite.bouton}</span>
         </button>
       {/each}
     </div>
@@ -296,9 +305,19 @@
     color: #ffb547;
     border-color: rgba(255, 181, 71, 0.5);
   }
+  /* P1e : la forme d'un bouton ; toute la rangée se clique. */
   .ouvrir {
+    min-width: 84px;
+    padding: 5px 10px;
+    border: 1px solid rgba(67, 209, 255, 0.45);
+    font: 600 12px var(--titre);
+    letter-spacing: 1px;
+    text-transform: uppercase;
     color: #43d1ff;
-    font-size: 12px;
+    text-align: center;
+  }
+  .rangee:hover .ouvrir {
+    background: rgba(67, 209, 255, 0.14);
   }
   .deux {
     display: grid;
@@ -452,5 +471,52 @@
   .en-cours {
     margin: 0;
     color: #5fe0a0;
+  }
+  /* Au téléphone (D1432) : tout s'empile, les boutons se touchent au doigt. */
+  :global(.fd.etroit) .rangee {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+  }
+  :global(.fd.etroit) .rangee .quoi {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  :global(.fd.etroit) .rangee .badge {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  :global(.fd.etroit) .rangee .stock {
+    align-self: center;
+  }
+  :global(.fd.etroit) .rangee .ouvrir {
+    padding: 12px 16px;
+  }
+  :global(.fd.etroit) .deux,
+  :global(.fd.etroit) .poste,
+  :global(.fd.etroit) .res {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :global(.fd.etroit) .moules {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+  :global(.fd.etroit) .qte {
+    flex-wrap: wrap;
+  }
+  :global(.fd.etroit) .qte .k {
+    flex: 1 1 100%;
+  }
+  :global(.fd.etroit) .pas {
+    min-width: 44px;
+    height: 44px;
+  }
+  :global(.fd.etroit) .opt {
+    justify-content: center;
+    min-height: 44px;
+  }
+  :global(.fd.etroit) .prod .btn {
+    min-height: 44px;
+  }
+  :global(.fd.etroit) :is(.badge, .opt small, .num, .k, dt) {
+    font-size: 12px;
   }
 </style>

@@ -36,6 +36,9 @@
   });
   const planetes: Record<string, string> = textes.jeu.planetes;
 
+  /** D1432 (audit, D3) : la liste des colons est à la Capitale (elle ouvre en jeu libre) ; ici, son rang. Pendant la prise
+   *  en main, la Capitale ne la montre pas encore : la liste reste ici. */
+  const libre = $derived(vue.etat.tutoriel >= TUTO.LIBRE);
   let classement = $state<Classement | null>(null);
   let panne = $state(false);
   let lecture = $state(false);
@@ -255,9 +258,15 @@
         <div class="boite">
           <p class="note">{t.intro}</p>
           {#if panne}
-            <p class="note ba">{t.panne}</p>
+            <p class="note ba" role="alert">{t.panne}</p>
           {:else if classement === null}
             <p class="lab" role="status">{t.charge}</p>
+          {:else if libre}
+            <p class="mon-rang">
+              <b>{ligne ? remplir(t.rang_valeur, { rang: ligne.rang, total: classement.total }) : '—'}</b>
+              <span>{ligne ? nombre(ligne.points) : '—'} {t.points.toLowerCase()}</span>
+            </p>
+            <Lien vers="/capitale/classements" classe="btn sm bloc">{t.classement_capitale}</Lien>
           {:else}
             <div class="defile">
               <table>
@@ -283,7 +292,7 @@
               </table>
             </div>
           {/if}
-          <button class="btn sm ghost bloc" disabled={lecture} onclick={() => void lire()}>{t.actualiser}</button>
+          <button class="btn sm ghost bloc" disabled={lecture} onclick={() => void lire()}>{panne ? textes.jeu.reessayer : t.actualiser}</button>
         </div>
       </section>
     </div>
@@ -641,6 +650,18 @@
     background: rgba(6, 13, 26, 0.6);
     border: 1px solid rgba(120, 190, 255, 0.12);
   }
+  .mon-rang {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0;
+    color: #8fb0d3;
+  }
+  .mon-rang b {
+    font: 34px var(--mono);
+    color: #43d1ff;
+  }
   .defile {
     max-height: 420px;
     overflow-y: auto;
@@ -704,6 +725,14 @@
     .dossier > :global(.retour) {
       height: 44px;
     }
+    .boite :global(.btn) {
+      height: 44px;
+    }
+    dt,
+    .bandeau,
+    .hauts-faits small {
+      font-size: 12px;
+    }
     .identite {
       grid-template: 'portrait nom' auto 'portrait tampon' 1fr 'faits faits' auto 'suivant suivant' auto / 86px minmax(0, 1fr);
       gap: 8px 12px;
@@ -711,8 +740,7 @@
     }
     .bandeau {
       padding: 4px 12px;
-      font-size: 10px;
-      letter-spacing: 1px;
+      letter-spacing: 0;
     }
     .bandeau i {
       display: none;
@@ -748,8 +776,8 @@
     }
     .compteurs li {
       padding: 8px;
-      font-size: 10px;
-      letter-spacing: 0.5px;
+      font-size: 12px;
+      letter-spacing: 0;
     }
     h2 {
       font-size: 16px;

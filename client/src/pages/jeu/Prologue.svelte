@@ -66,7 +66,12 @@
   const infos = $derived(peuplement?.planetes.find((p) => p.id === choisie));
   const pleine = $derived(infos !== undefined && !infos.accueille);
 
-  onMount(() => {
+  /** D1432 : le peuplement n'a pas pu être lu ; le joueur le sait et peut le redemander. */
+  let sansPeuplement = $state(false);
+  /** D1432 : le largage est définitif (on ne change plus de planète) : il se confirme. */
+  let sur = $state(false);
+  function lirePeuplement() {
+    sansPeuplement = false;
     api.peuplement().then(
       (p) => {
         peuplement = p;
@@ -76,9 +81,10 @@
           if (libre >= 0) rang = libre;
         }
       },
-      () => {},
+      () => (sansPeuplement = true),
     );
-  });
+  }
+  onMount(lirePeuplement);
 
   // Les plans sans geste avancent seuls (ou à la fin de leur vidéo).
   const DUREES: Partial<Record<Plan, number>> = { porte: 7000, capsule: 5200, tir: 5600 };
@@ -112,10 +118,16 @@
   function changer(pas: number) {
     rang = (rang + pas + PLANETES.length) % PLANETES.length;
     erreurPlanete = '';
+    sur = false;
   }
 
   async function larguer() {
     if (envoi || pleine) return;
+    if (!sur) {
+      sur = true;
+      return;
+    }
+    sur = false;
     envoi = true;
     erreurPlanete = '';
     try {
@@ -143,6 +155,8 @@
     if (plan === 'planete') {
       if (e.key === 'ArrowLeft') changer(-1);
       else if (e.key === 'ArrowRight') changer(1);
+      else if (e.key === 'Escape' && sur) sur = false;
+      else if (e.key === 'Escape' && !envoi) plan = 'fiche';
     } else if ((plan === 'porte' || plan === 'capsule') && (e.key === 'Escape' || e.key === 'Enter')) {
       e.preventDefault();
       avancer(plan);
@@ -214,12 +228,16 @@
               <p class="colons" class:pleine>
                 {pleine ? t.pleine : remplir(infos.colons === 1 ? t.colon : t.colons, { n: infos.colons })}
               </p>
+            {:else if sansPeuplement}
+              <button class="relire" onclick={lirePeuplement}>{t.sans_peuplement} · {textes.jeu.reessayer}</button>
             {/if}
           </div>
           <button class="fleche" onclick={() => changer(1)} aria-label={t.suivante}>›</button>
         </div>
         {#if erreurPlanete}<p class="erreur centre" role="alert">{erreurPlanete}</p>{/if}
-        <button class="btn plein larguer" onclick={larguer} disabled={envoi || pleine}>{t.larguer}</button>
+        <button class="btn plein larguer" onclick={larguer} disabled={envoi || pleine}>{sur ? t.larguer_sur : t.larguer}</button>
+        <!-- D1432 : corriger sa fiche avant le largage, sans attendre un refus. -->
+        <button class="passer-tout retour" onclick={() => (plan = 'fiche')} disabled={envoi}>{t.retour_fiche} <kbd>[Échap]</kbd></button>
       {/if}
     </div>
   {/key}
@@ -329,7 +347,8 @@
     text-transform: uppercase;
     cursor: pointer;
   }
-  .passer kbd {
+  .passer kbd,
+  .retour kbd {
     margin-left: 6px;
     font: inherit;
     color: #8fa6bf;
@@ -347,6 +366,19 @@
     font: 700 10px var(--titre);
     letter-spacing: 0.2em;
     text-transform: uppercase;
+    cursor: pointer;
+  }
+  .passer-tout.retour {
+    right: auto;
+    left: 4vw;
+  }
+  .relire {
+    min-height: 44px;
+    border: 0;
+    background: none;
+    color: #ffb547;
+    font: 400 14px var(--corps);
+    text-decoration: underline;
     cursor: pointer;
   }
   .passer-tout:hover {
@@ -435,7 +467,7 @@
     top: 50%;
     transform: translate(-50%, -50%);
     width: min(480px, calc(100vw - 32px));
-    max-height: calc(100vh - 12vh - 80px);
+    max-height: calc(100dvh - 12vh - 80px);
     overflow-y: auto;
     box-sizing: border-box;
     padding: 22px 26px 24px;
@@ -714,8 +746,41 @@
       display: none;
     }
   }
+  /* D1432 : au téléphone, des boutons au doigt, des textes lisibles, et la légende du haut sous « Passer le prologue ». */
+  @media (max-width: 900px) {
+    .passer,
+    .passer-tout {
+      min-height: 44px;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+    }
+    .legende.haut {
+      top: calc(6vh + 66px);
+      padding: 0 16px;
+      letter-spacing: 0.2em;
+    }
+    .cachet,
+    .champ > span,
+    .colons {
+      font-size: 12px !important;
+    }
+    .fiche {
+      top: calc(6vh + 96px);
+      transform: translateX(-50%);
+      max-height: calc(100dvh - 12vh - 104px);
+      padding: 16px 18px 18px;
+      animation-name: fondu;
+    }
+    .champ input[type='range'] {
+      height: 44px;
+    }
+    .btn {
+      min-height: 44px;
+    }
+  }
   @media (max-width: 700px) {
-    .passer kbd {
+    .passer kbd,
+    .retour kbd {
       display: none;
     }
     .choix {

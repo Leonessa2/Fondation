@@ -1,8 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { SESSION_EXPIREE } from './lib/api';
   import { lieuDe } from './lib/ecrans';
-  import { ouvrirSession, route, session } from './lib/etat.svelte';
+  import { aller, ouvrirSession, route, session } from './lib/etat.svelte';
   import Lien from './lib/Lien.svelte';
+  import Panneau from './lib/Panneau.svelte';
   import Accueil from './pages/Accueil.svelte';
   import Confirmer from './pages/Confirmer.svelte';
   import Connexion from './pages/Connexion.svelte';
@@ -17,14 +19,39 @@
   function chargerJeu() {
     return (moduleJeu ??= import('./pages/Jeu.svelte'));
   }
+  /** D1432 : le jeu n'a pas pu se télécharger (coupure, ou nouvelle version en ligne) : tout se relit. */
+  const recharger = () => window.location.reload();
 
+  // D1432 (M21) : session expirée en cours de jeu, ou page du jeu ouverte sans être connecté : la connexion, à la même
+  // adresse, puis la page demandée.
+  let expiree = $state(false);
   onMount(() => {
     void ouvrirSession();
+    const fin = () => {
+      if (session.moi === null) return;
+      session.moi = null;
+      expiree = true;
+    };
+    window.addEventListener(SESSION_EXPIREE, fin);
+    return () => window.removeEventListener(SESSION_EXPIREE, fin);
   });
+  $effect(() => {
+    if (session.moi) expiree = false;
+  });
+  let relecture = $state(false);
+  async function relire() {
+    relecture = true;
+    await ouvrirSession();
+    relecture = false;
+  }
 
   const chemin = $derived(route.chemin.replace(/\/+$/, '') || '/');
   /** Le lieu du jeu demandé, si le joueur est connecté et que l’adresse en est un. */
   const lieu = $derived(session.moi ? lieuDe(chemin) : null);
+  // D1432 : déjà connecté, les pages de connexion et d'inscription n'ont plus d'objet : le jeu s'ouvre.
+  $effect(() => {
+    if (session.prete && session.moi && (chemin === '/connexion' || chemin === '/inscription')) aller('/');
+  });
   const pastille = $derived(
     session.infos?.environnement === 'test'
       ? textes.commun.serveur_test
@@ -35,8 +62,17 @@
 </script>
 
 {#if session.prete && session.moi && lieu !== null}
-  {#await chargerJeu() then module}
+  {#await chargerJeu()}
+    <p class="etiquette attente ouverture" role="status">{textes.commun.chargement}</p>
+  {:then module}
     <module.default moi={session.moi} {lieu} />
+  {:catch}
+    <div class="ouverture">
+      <Panneau titre={textes.commun.panne_titre}>
+        <p class="message erreur" role="alert">{textes.erreurs.reseau}</p>
+        <button class="bouton large" onclick={recharger}>{textes.commun.reessayer}</button>
+      </Panneau>
+    </div>
   {/await}
 {:else}
   <div class="ciel" aria-hidden="true">
@@ -59,6 +95,14 @@
     <main>
       {#if !session.prete}
         <p class="etiquette attente" role="status">{textes.commun.chargement}</p>
+      {:else if session.infos === null && session.moi === null}
+        <!-- D1432 : le serveur n'a pas répondu : ce n'est pas « déconnecté ». -->
+        <Panneau titre={textes.commun.panne_titre}>
+          <p class="message erreur" role="alert">{textes.erreurs.reseau}</p>
+          <button class="bouton large" onclick={() => void relire()} disabled={relecture}>{textes.commun.reessayer}</button>
+        </Panneau>
+      {:else if expiree && session.moi === null && lieuDe(chemin) !== null}
+        <Connexion reprise={textes.connexion.expiree} />
       {:else if chemin === '/'}
         <Accueil />
       {:else if chemin === '/inscription'}
@@ -71,6 +115,8 @@
         <MotDePasseOublie />
       {:else if chemin === '/nouveau-mot-de-passe'}
         <NouveauMotDePasse />
+      {:else if session.moi === null && lieuDe(chemin) !== null}
+        <Connexion reprise={textes.connexion.reprise} />
       {:else}
         <Introuvable />
       {/if}
@@ -168,6 +214,32 @@
     align-items: center;
     justify-content: center;
     padding: clamp(1.25rem, 5vw, 3rem) clamp(0.9rem, 4vw, 2.5rem);
+  }
+  .ouverture {
+    min-height: 100dvh;
+    margin: 0;
+    padding: 0 16px;
+    display: grid;
+    place-items: center;
+  }
+  /* D1432 : au téléphone, les liens de ces pages se touchent au doigt et rien n'est sous 12 px. */
+  @media (max-width: 900px) {
+    header :global(.marque) {
+      min-height: 44px;
+    }
+    main :global(.panneau a:not(.bouton)),
+    main :global(.lien-bouton) {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+    }
+    main :global(.panneau .bouton) {
+      min-height: 44px;
+    }
+    header .pastille,
+    .coque footer {
+      font-size: 12px;
+    }
   }
   .attente {
     animation: pouls 1.4s ease-in-out infinite;

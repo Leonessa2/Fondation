@@ -123,6 +123,28 @@ export function bilan(vue: VueBase, combat: Combat): LigneBilan[] {
   });
 }
 
+/** Les défenses fixes d'un camp : les tourelles et les gardes d'une base, les tourelles vivantes d'une couvée. */
+const DEFENSES = ['tour', 'garde', 'aiguillon', 'sporuleur'];
+
+/** D1432 : pourquoi le combat est perdu (ou pas gagné), en une phrase : ce qui a fait le plus de dégâts au camp du joueur.
+ *  Aucune s'il a gagné, ou si rien ne l'a touché. */
+export function raison(vue: VueBase, combat: Combat): string | null {
+  if (issue(combat).ton === 'victoire') return null;
+  const moi = campDuJoueur(combat);
+  const adverses = modeles(vue, combat)
+    .filter((m) => m.camp !== moi)
+    .map((m) => ({ nom: m.nom, defense: DEFENSES.includes(combat.unites[m.unites[0]].genre), degats: infliges(combat, m) }))
+    .filter((m) => m.degats > 0)
+    .sort((a, b) => b.degats - a.degats);
+  const total = adverses.reduce((s, m) => s + m.degats, 0);
+  if (total <= 0) return null;
+  const part = (d: number) => Math.round((d / total) * 100);
+  const defenses = adverses.filter((m) => m.defense);
+  const faits = defenses.reduce((s, m) => s + m.degats, 0);
+  if (faits >= total / 2) return remplir(t.raison_defenses, { noms: defenses.map((m) => m.nom.toLowerCase()).join(', '), pct: part(faits) });
+  return remplir(t.raison_modele, { nom: adverses[0].nom, pct: part(adverses[0].degats) });
+}
+
 /** L'issue, pour le bandeau : victoire, défaite, ou repli (contre une ruche encore debout). */
 export function issue(combat: Combat): { texte: string; ton: 'victoire' | 'defaite' | 'repli' } {
   if (combat.raid) {

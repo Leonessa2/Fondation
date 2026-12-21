@@ -159,7 +159,7 @@
       },
       { id: DEPOT_SUPERVISEUR, image: BANNIERES.entrepot, nom: b.depot.nom, role: b.depot.role, etat: remplir(t.lots_n, { n: lots.length, cap: capacite }), pouvoir: remplir(p.depot, { n: capacite, kg: poids(kgTransit), plaques: nombre(plaques) }), ok: !hs && lots.length < capacite },
       { id: RADAR, image: IMAGES.supRadars, nom: b.radar.nom, role: b.radar.role, etat: hs ? t.eteint : t.en_veille, pouvoir: remplir(p.radar, { region: nomRegion(regionRadar), niveau: niveauRadar(regionRadar), max: rs.radar_max, reperage: nombre(chanceReperage(niveauRadar(regionRadar)), 1), pct: nombre(detectionRegion(regionRadar)), tourelles: tourellesStructure('superviseur').length }), ok: !hs },
-      ...(chantier ? [{ id: 'chantier', image: BANNIERES.chantier, nom: textes.jeu.chantier_etat.nom, role: textes.jeu.chantier_etat.role, etat: remplir(textes.jeu.chantier_etat.robots, { n: chantier.robots }), pouvoir: texteChantier(chantier, pct, 'gare', vue.maintenant), ok: !hs && chantier.robots > 0 && chantier.plaques > 0, sansNiveau: true }] : []),
+      ...(chantier ? [{ id: 'chantier', image: BANNIERES.chantier, nom: textes.jeu.chantier_etat.nom, role: textes.jeu.chantier_etat.role, etat: remplir(textes.jeu.chantier_etat.robots, { n: chantier.robots }), pouvoir: texteChantier(chantier, pct, vue.maintenant), ok: !hs && chantier.robots > 0 && chantier.plaques > 0, sansNiveau: true }] : []),
       // D1193 (Preda, 18/12) : Teide Network News et l'Émetteur sont des modules de son Chantier (D1401 : plus de Douane).
       // D1175 (Preda, 17/12, Q-K87 : « le relais devient un bâtiment du Superviseur, Teide Network News, adapté à chaque
       // planète ») : il porte les alertes, les nouvelles de la planète et le tchat dans son rayon ; hors service, plus rien (D817).
@@ -228,7 +228,7 @@
         />
       </div>
       <div class="mesures">
-        <h3>{tv.etat} <b class="global" style:color={couleurEtat}>{Math.round(pct)} %</b></h3>
+        <!-- D1432 : une seule fois son état, en jauge. -->
         {@render jauge(t.etat, `${Math.round(pct)} %`, pct, couleurEtat)}
         {#if prise}
           <p class="note rouge">{t.pris_texte}</p>
@@ -330,6 +330,11 @@
       max-height: 210px;
     }
   }
+  @container (max-width: 480px) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
   h1 {
     margin: 0;
     font-size: clamp(22px, 3vw, 30px);
@@ -367,6 +372,18 @@
   }
   .retour button.jeton {
     cursor: pointer;
+  }
+  .etroit .retour button.jeton,
+  .etroit dd :global(a) {
+    min-height: 44px;
+  }
+  .etroit dd :global(a) {
+    display: inline-flex;
+    align-items: center;
+  }
+  .etroit .niv,
+  .etroit .lots .de {
+    font-size: 12px;
   }
   .retour .mono {
     font: 12px var(--mono);
@@ -437,11 +454,6 @@
   }
   .vert {
     color: #5fe0a0;
-  }
-  .global {
-    margin-left: 8px;
-    font-size: 18px;
-    letter-spacing: 0;
   }
   .jauge p {
     display: flex;
@@ -587,5 +599,12 @@
   .gros b {
     font: 700 22px var(--mono);
     color: #e8f3ff;
+  }
+  @media (max-width: 900px) {
+    .note :global(a) {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+    }
   }
 </style>

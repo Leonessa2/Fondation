@@ -9,6 +9,34 @@ export type Route = { de: string; vers: string; depart: number; arrivee: number;
 
 const COULEUR = '67,209,255';
 
+/** D1432 : pendant l'arrivée, les étiquettes des planches ne sont pas encore là : le nom des planètes du système, et celle
+ *  du joueur marquée, sur la même toile (après `dessinerRoutes`, qui l'efface). */
+export function dessinerNoms(toile: HTMLCanvasElement, noms: { id: string; nom: string; sous?: string }[], image: Image): void {
+  const ctx = toile.getContext('2d');
+  const opacite = 1 - image.ui;
+  if (!ctx || opacite <= 0.02) return;
+  ctx.save();
+  ctx.globalAlpha = opacite;
+  ctx.textAlign = 'left';
+  ctx.shadowColor = '#000';
+  ctx.shadowBlur = 6;
+  // De loin, les planètes se touchent : le premier nom (celui du joueur) garde la place, les autres attendent.
+  const places: { x: number; y: number }[] = [];
+  for (const n of noms) {
+    const q = image.proj(image.pos(n.id));
+    if (!q.ok || places.some((p) => Math.abs(p.x - q.x) < 90 && Math.abs(p.y - q.y) < 32)) continue;
+    places.push(q);
+    ctx.fillStyle = n.sous ? `rgb(${COULEUR})` : '#e8f3ff';
+    ctx.font = '700 14px Rajdhani, sans-serif';
+    ctx.fillText(n.nom.toUpperCase(), q.x + 12, q.y - 6);
+    if (n.sous) {
+      ctx.font = '600 12px Rajdhani, sans-serif';
+      ctx.fillText(n.sous, q.x + 12, q.y + 8);
+    }
+  }
+  ctx.restore();
+}
+
 /** Dessine les routes sur la toile (taille en pixels CSS : w × h). */
 export function dessinerRoutes(toile: HTMLCanvasElement, w: number, h: number, routes: Route[], image: Image): void {
   const ctx = toile.getContext('2d');

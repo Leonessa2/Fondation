@@ -1,3 +1,9 @@
+<script lang="ts" module>
+  // D1432 : l'arrivée (la plongée sur la planète) se joue une fois par visite du jeu ; ensuite la vue s'ouvre posée sur la
+  // planète du joueur, noms affichés.
+  let jouee = false;
+</script>
+
 <script lang="ts">
   // La vue Espace (D569, D816) : le plan cinématique de la maquette v4 (D726–D729), le secteur Hélia en relief, ses trois
   // systèmes, leurs planètes et portes de saut. Le moteur et le DOM viennent tels quels des planches (lib/espace/cinematique.js,
@@ -7,9 +13,9 @@
   import { cheminSurface, cheminVue, PLANETES, type Sujet } from '../../lib/ecrans';
   import { DOM_ESPACE, MoteurEspace } from '../../lib/espace/cinematique';
   import { domA, lancer, suivreLien, suivreTaille, type Taille } from '../../lib/espace/cinema';
-  import { dessinerRoutes, type Route } from '../../lib/espace/routes';
-  import { escale, flottesFormees, nomFlotte } from '../../lib/flottes';
-  import { remplir } from '../../lib/format';
+  import { dessinerNoms, dessinerRoutes, type Route } from '../../lib/espace/routes';
+  import { escale, flottesFormees, nomFlotte, sautPlusCourtDans } from '../../lib/flottes';
+  import { duree, remplir } from '../../lib/format';
   import { nomVille } from '../../lib/villes';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
@@ -62,8 +68,8 @@
     if (el) el.textContent = ici;
   });
 
-  /** L'arrivée (la plongée sur la planète) ne se joue qu'à l'ouverture, pas quand la fenêtre change de taille. */
-  let jouee = false;
+  /** En revenant de la Galaxie, le moteur enchaîne son propre mouvement : on le laisse le jouer. */
+  const depuisGalaxie = () => (window as unknown as { __fondationVue?: string | null }).__fondationVue?.includes('"versEspace"') ?? false;
 
   /** Une nouvelle vue à chaque taille d'écran (le moteur la fixe au départ), et pour un autre sujet. */
   const cle = $derived(taille ? `${taille.w}×${taille.h}·${taille.mob}·${jeu.planete}·${JSON.stringify(sujet)}` : '');
@@ -87,9 +93,25 @@
     racine.querySelector('#es-c-ici')!.textContent = enCours.ici;
     racine.querySelector('#es-gal')?.setAttribute('href', cheminVue('galaxie', sujet));
     racine.querySelector('#es-c-go')?.setAttribute('href', '#');
-    racine.dataset.fin = jouee ? '1' : '0';
+    racine.dataset.fin = jouee && !depuisGalaxie() ? '1' : '0';
     const toile = racine.querySelector<HTMLCanvasElement>('canvas.routes')!;
-    m.parImage = (image) => dessinerRoutes(toile, w, h, enCours.routes, image);
+    // D1432 : les noms dès l'arrivée, et quand le saut est le plus court (la règle du jeu, pas l'horloge des planches).
+    const nomsPlanetes = textes.jeu.planetes as Record<string, string>;
+    const voisines = jeu.catalogue!.flottes.saut.destination.map((d) => d.planete).filter((p) => p !== chez);
+    const noms = [chez, ...voisines].map((id) => ({ id, nom: nomsPlanetes[id] ?? id, sous: id === chez ? t.ma_planete : undefined }));
+    const decalageJeu = vue.maintenant - Date.now() / 1000;
+    m.face = (id) =>
+      (id === chez ? voisines : voisines.filter((p) => p === id)).map((p) => [
+        id === chez ? remplir(t.plus_court_vers, { planete: nomsPlanetes[p] ?? p }) : t.plus_court,
+        remplir(t.plus_court_dans, { temps: duree(Math.ceil((sautPlusCourtDans(p, Date.now() / 1000 + decalageJeu) ?? 0) / 60) * 60) }),
+        '#ffd696',
+      ]);
+    let arrivee = racine.dataset.fin === '0';
+    m.parImage = (image) => {
+      dessinerRoutes(toile, w, h, enCours.routes, image);
+      if (arrivee) dessinerNoms(toile, noms, image);
+      if (image.ui >= 1) arrivee = false;
+    };
     racine.addEventListener('click', suivreLien);
     const arreter = lancer(m, racine);
     jouee = true;
@@ -145,6 +167,12 @@
   }
   /* Le décor passe sous la colonne des vues (Rail) et l'en-tête : les outils commencent après elle, comme sur la planche
      (164 px = la colonne de la maquette ; 72 px = sous l'en-tête). */
+  /* D1432 (M10) : au doigt, des boutons de 40 px ; les styles de la planche sont écrits dans ses balises. */
+  .espace.mob :global(button),
+  .espace.mob :global(#es-bar a) {
+    min-height: 40px;
+    font-size: 12px !important;
+  }
   .espace:not(.mob) :global(#es-bar),
   .espace:not(.mob) :global(#es-tabs) {
     left: 74px !important;

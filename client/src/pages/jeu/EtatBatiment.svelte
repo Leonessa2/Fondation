@@ -6,30 +6,25 @@
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { jeu } from '../../lib/base.svelte';
+  import { texteSurcharge } from '../../lib/remedes';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
   // `avertissements` : sans les jauges (l'Aperçu des pages à onglets les montre autrement, D558).
-  let { vue, portrait, avertissements = false }: { vue: VueBase; portrait: Portrait; avertissements?: boolean } = $props();
+  // `bandeau` (D1432, P1c) : le bandeau de la page dit déjà le frein et la surcharge.
+  let {
+    vue,
+    portrait,
+    avertissements = false,
+    bandeau = false,
+  }: { vue: VueBase; portrait: Portrait; avertissements?: boolean; bandeau?: boolean } = $props();
 
   const t = textes.jeu.reglage;
   const seuil = jeu.catalogue!.batiments.regles.etat_min_ameliorations_pct;
 
   const machine = $derived(vue.bilan.machines[portrait.id]);
   const frein = $derived(machine?.frein ?? null);
-  // D1414 : ce bâtiment est poussé au-delà de ses capacités : pourquoi, et ce que ça coûte.
-  const perte = $derived(vue.bilan.surcharges[portrait.id] ?? 0);
-  const causes = $derived.by(() => {
-    const b = vue.bilan;
-    const liste: string[] = [];
-    if (portrait.id === 'centrale' && b.demande_mw > b.centrale.net_mw + b.reseau_mw + 1e-9)
-      liste.push(remplir(t.trop_courant, { demande: mw(b.demande_mw), net: mw(b.centrale.net_mw + b.reseau_mw) }));
-    if (portrait.id === 'commandement' && b.cpu_utilise > b.cpu_total) liste.push(remplir(t.trop_cpu, { n: b.cpu_utilise, max: b.cpu_total }));
-    const s = portrait.fiche.stockage;
-    if (s && s.poids_kg > s.capacite_kg)
-      liste.push(remplir(t.trop_stock, { n: nombre(s.poids_kg / 1000, 1), max: nombre(s.capacite_kg / 1000, 1) }));
-    return liste;
-  });
+  const surcharge = $derived(texteSurcharge(vue, portrait));
   const activite = $derived(portrait.usage !== null && portrait.id !== 'entrepot' ? portrait.usage : null);
 </script>
 
@@ -59,16 +54,16 @@
 </div>
 {/if}
 
-{#if frein !== null && frein !== 'sans_recette' && !portrait.texte.includes(texteFrein(vue, jeu.catalogue!, portrait.id, frein))}
+{#if !bandeau && frein !== null && frein !== 'sans_recette' && !portrait.texte.includes(texteFrein(vue, jeu.catalogue!, portrait.id, frein))}
   <p class="avertissement">
     <Icone trace={SIGNES.alerte} taille={16} couleur="#ffb547" />
     {texteFrein(vue, jeu.catalogue!, portrait.id, frein)}
   </p>
 {/if}
-{#if perte > 0 && causes.length > 0}
+{#if surcharge && !bandeau}
   <p class="avertissement">
     <Icone trace={SIGNES.alerte} taille={16} couleur="#ffb547" />
-    {remplir(t.trop_effet, { causes: causes.join(' '), n: nombre(perte) })}
+    {surcharge}
   </p>
 {/if}
 {#if vue.bilan.etat_base_pct < seuil}

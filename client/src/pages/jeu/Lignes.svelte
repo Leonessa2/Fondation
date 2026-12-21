@@ -97,7 +97,7 @@
   {@const libres = parLigne - ligne.robots.length}
   <Panneau
     titre={remplir(t.ligne, { n: ligne.i + 1 })}
-    badge={ligne.kg > 1e-6 ? t.en_production : ligne.robots.length > 0 ? t.a_l_arret : t.en_attente}
+    badge={ligne.kg > 1e-6 ? t.en_production : ligne.robots.length === 0 ? t.en_attente : ligne.arretes === ligne.robots.length ? textes.jeu.resume_lignes.arret_cpu : t.a_l_arret}
     ton={ligne.kg > 1e-6 ? 'vert' : 'orange'}
     droite={remplir(t.resume, { n: ligne.robots.length, total: parLigne, kg: court(ligne.kg), quoi: produit })}
     aide={ligne.i === lignes.length - 1 ? (!libre ? t.aide_minerai : ligne.source === SOUS_SOL ? t.aide_roches : t.aide_gisement) : ''}
@@ -132,7 +132,7 @@
           disabled={!libre}
           onclick={() => basculer({ genre: 'source', ligne: ligne.i })}
         >
-          {t.reglages}
+          {t.regler_source}
         </button>
         <!-- D943 : le module de vidage de la ligne (fabriqué par les Workers) ; sa fiche s'ouvre dans le visiophone. -->
         <button
@@ -216,7 +216,7 @@
             {tp.vider}
           </button>
         {/if}
-        <button class="lien" onclick={() => aller(cheminBatiment('entrepot'))}>{t.voir_entrepot} ›</button>
+        <button class="btn sm ghost vers" onclick={() => aller(cheminBatiment('entrepot'))}>{t.voir_entrepot}</button>
       </div>
     </Circuit>
   </Panneau>
@@ -292,7 +292,7 @@
     padding: 0 6px;
     border: 1px solid rgba(120, 190, 255, 0.3);
     background: rgba(2, 6, 14, 0.85);
-    font: 700 11px var(--titre);
+    font: 700 max(11px, var(--texte-min, 0px)) var(--titre);
     letter-spacing: 0.12em;
     color: #c9dbef;
     text-transform: uppercase;
@@ -405,14 +405,10 @@
     font-family: var(--mono);
     white-space: nowrap;
   }
-  .lien {
-    align-self: flex-start;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: #43d1ff;
-    font-size: 13px;
-    cursor: pointer;
+  :global(.fd.etroit) .regl,
+  :global(.fd.etroit) .vider,
+  :global(.fd.etroit) .vers {
+    min-height: 44px;
   }
   .verrou {
     display: flex;

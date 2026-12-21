@@ -82,14 +82,19 @@
 {#if modeVoulu === 'auto'}
   <p class="note">{t.auto_aide}</p>
 {:else}
-  <label class="charge">
+  <div class="charge">
     <span class="ligne-charge">
       <span class="lab">{t.charge}</span>
-      <span class="valeur" class:wa={chargeVoulue > 100}>{chargeVoulue} %</span>
+      <!-- D1432 (K3) : − et + de part et d'autre du chiffre. -->
+      <span class="crans">
+        <button aria-label={textes.jeu.lot.moins} disabled={verrou > 0 || chargeVoulue <= 0} onclick={() => (chargeVoulue = Math.max(0, chargeVoulue - 5))}>−</button>
+        <span class="valeur" class:wa={chargeVoulue > 100}>{chargeVoulue} %</span>
+        <button aria-label={textes.jeu.lot.plus} disabled={verrou > 0 || chargeVoulue >= chargeMax} onclick={() => (chargeVoulue = Math.min(chargeMax, chargeVoulue + 5))}>+</button>
+      </span>
     </span>
     <span class="piste" class:clignote={debut && pret() && hors}>
       <span class="zones">{#if chargeMax > 100}<i style:left="{surcadence}%"></i>{/if}</span>
-      <input type="range" min="0" max={chargeMax} step="5" disabled={verrou > 0} bind:value={chargeVoulue} />
+      <input type="range" min="0" max={chargeMax} step="5" aria-label={t.charge} disabled={verrou > 0} bind:value={chargeVoulue} />
     </span>
     <span class="graduations" aria-hidden="true">
       <span>0</span>
@@ -97,7 +102,7 @@
       {#if chargeMax > 100}<span style:left="{surcadence}%">100</span>{/if}
       <span class="fin">{chargeMax} %</span>
     </span>
-  </label>
+  </div>
   {#if debut && hors}
     <p class="note">{t.debut_monter}</p>
   {:else if chargeVoulue > 100}
@@ -146,7 +151,8 @@
     disabled={jeu.occupe || verrou > 0 || hors}
     onclick={valider}
   >
-    {t.valider}
+    <!-- D1432 (K2) : ce que valider verrouille, dit dans le bouton. -->
+    {debut ? t.valider : remplir(t.verrou_bouton, { temps: duree(regles.verrou_s) })}
   </button>
   <button class="btn sm ghost bloc" onclick={annuler}>{t.annuler}</button>
 {/if}
@@ -156,8 +162,6 @@
     <Icone trace={SIGNES.cadenas} taille={14} />
     {remplir(t.verrouille, { rebours: rebours(verrou) })}
   </p>
-{:else if !debut}
-  <p class="note">{remplir(t.verrou_aide, { duree: duree(regles.verrou_s) })}</p>
 {/if}
 
 <style>
@@ -200,6 +204,29 @@
   .valeur {
     font: 20px/1 var(--mono);
     color: #e8f3ff;
+  }
+  .crans {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .crans .valeur {
+    min-width: 62px;
+    text-align: center;
+  }
+  .crans button {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid rgba(120, 190, 255, 0.3);
+    background: rgba(8, 18, 34, 0.8);
+    color: #e8f3ff;
+    font: 700 16px/1 var(--corps);
+    cursor: pointer;
+  }
+  .crans button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
   }
   .piste {
     position: relative;
@@ -324,6 +351,21 @@
     color: #ffcf7a;
   }
   :global(.fd.etroit) .seg button {
-    height: 40px;
+    height: 44px;
+  }
+  :global(.fd.etroit) .crans button {
+    width: 44px;
+    height: 44px;
+  }
+  :global(.fd.etroit) .piste,
+  :global(.fd.etroit) input[type='range'] {
+    height: 44px;
+  }
+  :global(.fd.etroit) .zones {
+    top: 19px;
+  }
+  :global(.fd.etroit) .graduations,
+  :global(.fd.etroit) .prev {
+    font-size: 12px;
   }
 </style>

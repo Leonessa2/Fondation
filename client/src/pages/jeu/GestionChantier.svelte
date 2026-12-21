@@ -8,6 +8,7 @@
   import { gereEtat } from '../../lib/etat.svelte';
   import { remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
+  import GestesEntrepot from './GestesEntrepot.svelte';
   import type { ChantierEtat } from '../../types/ChantierEtat';
   import type { GesteStructure } from '../../types/GesteStructure';
   import type { GestionStructure } from '../../types/GestionStructure';
@@ -58,14 +59,20 @@
     <span class="qui">
       <b>{gere ? remplir(tg.gere_par, { nom: gestion.gerant ?? '' }) : tg.automatique}</b>
       <small>{gere ? tg.gere_texte : tg.chantier_auto}</small>
+      {#if admin && !gere}<small>{tg.prendre_effet}</small>{/if}
     </span>
     {#if gestion.reserve_robots > 0}
       <span class="reserve">{tg.reserve} {remplir(tg.r_robots, { n: gestion.reserve_robots })}</span>
     {/if}
     {#if admin}
       <span class="gerer">
-        <button class="btn sm ghost" disabled={jeu.occupe || robots < 1} onclick={() => geste({ geste: 'retirer_robots', nombre: 1 }, tg.au_depot)}>{tg.vers_depot}</button>
-        <button class="btn sm" disabled={jeu.occupe || gestion.reserve_robots < 1} onclick={() => geste({ geste: 'affecter_robots', nombre: 1 }, tg.installe)}>{tg.depuis_depot}</button>
+        <GestesEntrepot
+          sorte="robots"
+          enPlace={robots}
+          auDepot={gestion.reserve_robots}
+          onrenvoyer={() => geste({ geste: 'retirer_robots', nombre: 1 }, tg.au_depot)}
+          oninstaller={() => geste({ geste: 'affecter_robots', nombre: 1 }, tg.installe)}
+        />
         {#if gere}
           <button class="btn sm ghost" disabled={jeu.occupe} onclick={() => geste({ geste: 'rendre_automatique' }, tg.rendu_structure)}>{tg.rendre}</button>
         {:else}
@@ -112,5 +119,11 @@
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
+  }
+  @media (max-width: 900px) {
+    .gerer > .btn {
+      flex: 1 1 100%;
+      height: 44px;
+    }
   }
 </style>

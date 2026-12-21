@@ -12,11 +12,18 @@
   import ResumeCombat from './ResumeCombat.svelte';
   import { alertes, couleurEtat } from '../../lib/batiments';
   import { debit, duree, nombre, rebours, remplir } from '../../lib/format';
+  import { absence, absenceLue, pendantLAbsence } from '../../lib/absence.svelte';
+  import { CHEMIN_HISTORIQUE } from '../../lib/ecrans';
+  import { suivreLien } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
+  import type { Snippet } from 'svelte';
+  import type { Ligne } from '../../lib/journal';
+  import ReglerIci from './ReglerIci.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
-  let { vue }: { vue: VueBase } = $props();
+  // `children` : le carnet du téléphone, posé après « À faire » (D1432).
+  let { vue, children }: { vue: VueBase; children?: Snippet } = $props();
 
   const t = textes.jeu.resume;
   const noms = textes.jeu.batiments;
@@ -24,6 +31,11 @@
   const b = $derived(vue.bilan);
   const etat = $derived(b.etat_base_pct);
   const aFaire = $derived(alertes(vue));
+  // D1429 : « Pendant ton absence », en tête de l'avant-poste ; six lignes, le reste dans l'Historique.
+  const manques = $derived(pendantLAbsence(vue));
+  /** « NNN : … », la source une seule fois. */
+  const avecSource = (l: Ligne) => (!l.source || l.texte.toUpperCase().startsWith(l.source.toUpperCase()) ? l.texte : `${l.source} : ${l.texte}`);
+  const vagueEnRoute = $derived(aFaire.some((a) => a.cle === 'vague'));
 
   const PERIMETRE = 2 * Math.PI * 50;
 
@@ -36,17 +48,21 @@
   // D1416 : d'abord ce qui fait l'état : ses bâtiments, et les dégâts reçus.
   const degats = $derived(Math.min(100, Math.max(0, vue.etat.degats_pct)));
   const batiments = $derived(degats < 100 ? Math.min(100, etat / (1 - degats / 100)) : 0);
-  const mesures = $derived([
-    { nom: t.centrale, pct: b.etat_centrale_pct },
-    { nom: t.entrepot, pct: vue.batiments.find((x) => x.id === 'entrepot')?.etat_pct ?? 100 },
-    ...abimes.map((x) => ({ nom: noms[x.id].nom, pct: x.etat_pct })),
-    { nom: t.rendement, pct: b.rendement * 100 },
-  ]);
+  // D1432 : seulement ce qui fait baisser le grand chiffre.
+  const mesures = $derived(
+    [
+      { nom: t.centrale, pct: b.etat_centrale_pct },
+      { nom: t.entrepot, pct: vue.batiments.find((x) => x.id === 'entrepot')?.etat_pct ?? 100 },
+      ...abimes.map((x) => ({ nom: noms[x.id].nom, pct: x.etat_pct })),
+      { nom: t.rendement, pct: b.rendement * 100 },
+    ].filter((m) => m.pct < 99.95),
+  );
 
   const cles = $derived([
     {
       nom: t.energie,
-      valeur: `${nombre(b.centrale.net_mw + b.reseau_mw)} / ${nombre(b.demande_mw)}`,
+      // D1432 : le même ordre que l'en-tête : demandé / produit.
+      valeur: `${nombre(b.demande_mw)} / ${nombre(b.centrale.net_mw + b.reseau_mw)}`,
       unite: 'MW',
       sous: b.autonomie_h === undefined ? t.sans_combustible : remplir(t.autonomie, { duree: duree(b.autonomie_h * 3600) }),
       alerte: b.alimentation < 0.999,
@@ -94,6 +110,41 @@
      sur la page de chaque bâtiment, en bulle ici) ; les recharges seulement s'il y en a ; les cadres passent à la ligne
      plutôt que de se serrer (plus de chiffres qui se chevauchent en 1024 × 768). -->
 <div class="resume">
+  {#if absence.depuis !== null && manques.length > 0}
+    <section class="cadre absence">
+      <h3 class="lab">{remplir(t.absence, { duree: duree(vue.maintenant - absence.depuis) })}</h3>
+      <ul class="taches">
+        {#each manques.slice(0, 6) as l, i (i)}
+          <li class:grave={l.ton === 'alerte'} class:bien={l.ton === 'ok'}>
+            {#if l.lien}
+              <button class="evenement" title={l.lien.libelle} onclick={() => suivreLien(l.lien!)}><span class="mot">{avecSource(l)}</span><i aria-hidden="true">›</i></button>
+            {:else}<span>{avecSource(l)}</span>{/if}
+          </li>
+        {/each}
+      </ul>
+      <p class="bas">
+        <Lien vers={CHEMIN_HISTORIQUE} classe="btn sm ghost">{manques.length > 6 ? remplir(t.absence_reste, { n: manques.length - 6 }) : t.historique}</Lien>
+        <button class="btn sm" onclick={absenceLue}>{t.absence_vu}</button>
+      </p>
+    </section>
+  {/if}
+  <section class="cadre a-faire">
+    <h3 class="lab">{t.a_faire}</h3>
+    <ul class="taches">
+      {#each aFaire as alerte (alerte.texte)}
+        <li class:grave={alerte.grave}>
+          <span>{alerte.texte}{#if alerte.suite}<small>{alerte.suite}</small>{/if}</span>
+          <div class="gestes">
+            <ReglerIci {vue} {alerte} />
+            <Lien vers={alerte.vers} classe="btn sm">{alerte.action}</Lien>
+          </div>
+        </li>
+      {:else}
+        <li class="calme"><span>{t.rien}</span></li>
+      {/each}
+    </ul>
+  </section>
+  {@render children?.()}
   <div class="rangee">
   <div class="etat cadre">
     <div class="anneau">
@@ -116,6 +167,7 @@
       </p>
     </div>
     <div class="mesures" title={t.etat_note}>
+      {#if degats > 0}
       <p class="mesure tete">
         <span class="lab">{t.batiments}</span>
         <span class="fil"><span style:width="{batiments}%" style:background={couleurEtat(batiments)}></span></span>
@@ -127,6 +179,7 @@
         <span class="mono">{nombre(degats)} %</span>
       </p>
       <span class="trait" aria-hidden="true"></span>
+      {/if}
       {#each mesures as mesure (mesure.nom)}
         <p class="mesure">
           <span class="lab">{mesure.nom}</span>
@@ -147,20 +200,6 @@
   </div>
 
   <div class="rangee">
-
-  <section class="cadre">
-    <h3 class="lab">{t.a_faire}</h3>
-    <ul class="taches">
-      {#each aFaire as alerte (alerte.texte)}
-        <li class:grave={alerte.grave}>
-          <span>{alerte.texte}</span>
-          <Lien vers={alerte.vers} classe="btn sm">{alerte.action}</Lien>
-        </li>
-      {:else}
-        <li class="calme"><span>{t.rien}</span></li>
-      {/each}
-    </ul>
-  </section>
 
 
   {#if recharges.length > 0}
@@ -183,13 +222,74 @@
 
   <!-- D1112 : l'avant-poste au combat, résumé comme un véhicule (niveau, puissance, blindage, défense, attaque, état). -->
   <section class="cadre">
-    <h3 class="lab">{t.combat}</h3>
-    <ResumeCombat resume={resumeStructure('colonie', niveauBase(vue), vue.etat.tourelles, 100 - vue.etat.degats_pct)} />
+    <!-- D1432 : replié en temps de paix. -->
+    <details open={vagueEnRoute}>
+      <summary class="lab">{t.combat}</summary>
+      <ResumeCombat resume={resumeStructure('colonie', niveauBase(vue), vue.etat.tourelles, 100 - vue.etat.degats_pct)} />
+    </details>
   </section>
   </div>
 </div>
 
 <style>
+  .taches small {
+    display: block;
+    font-size: 12px;
+    color: #9fb6d1;
+  }
+  .taches li.bien {
+    border-left-color: #5fe0a0;
+  }
+  /* Une ligne chacun : toute la ligne mène à ce dont elle parle. */
+  .evenement {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 30px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .evenement:hover {
+    color: #43d1ff;
+  }
+  .taches li .evenement .mot {
+    flex: 1;
+    max-width: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .evenement i {
+    flex: none;
+    color: #43d1ff;
+    font-style: normal;
+  }
+  .gestes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .absence {
+    border-color: rgba(67, 209, 255, 0.4);
+  }
+  .bas {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  summary {
+    cursor: pointer;
+  }
+  details[open] summary {
+    margin-bottom: 8px;
+  }
   .trait {
     display: block;
     height: 1px;
@@ -296,9 +396,26 @@
     font-size: 13px;
     color: #e8f3ff;
   }
+  /* D1432 : les boutons suivent le texte : au bord droit, le visiophone ouvert les couvrait. */
+  .taches li {
+    flex-wrap: wrap;
+  }
   .taches li span {
-    flex: 1;
+    flex: 0 1 auto;
     min-width: 0;
+    max-width: 62ch;
+  }
+  .valeur small {
+    margin-left: 4px;
+  }
+  @media (max-width: 900px) {
+    .taches li span {
+      flex-basis: 100%;
+    }
+    .taches li :global(.btn),
+    .bas :global(.btn) {
+      min-height: 44px;
+    }
   }
   .taches li.grave {
     border-left-color: #ff6b6b;

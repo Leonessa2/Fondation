@@ -8,6 +8,7 @@
   import { TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
+  import Curseur from './Curseur.svelte';
 
   let { vue, batiment, ligne }: { vue: VueBase; batiment: 'foreuse' | 'centrale'; ligne: number } = $props();
 
@@ -81,10 +82,10 @@
   {#if batiment === 'centrale' && reglage}
     <div class="zone">
       <p class="note">{combustible ? remplir(t.combustible, { nom: nomObjet(combustible) }) : t.aucun_combustible}</p>
-      <label class="curseur">
+      <div class="curseur">
         <span class="lab">{remplir(t.seuil, { pct: nombre(vSeuil) })}</span>
-        <input type="range" min="0" max="95" step="5" value={vSeuil} disabled={jeu.occupe} oninput={(ev) => (seuil = Number(ev.currentTarget.value))} />
-      </label>
+        <Curseur nom={remplir(t.seuil, { pct: nombre(vSeuil) })} valeur={vSeuil} max={95} pas={5} disabled={jeu.occupe} onglisse={(n) => (seuil = n)} />
+      </div>
       <p class="lab">{t.quantite}</p>
       <div class="choix" role="group" aria-label={t.quantite}>
         <button class:pris={!vFixe} aria-pressed={!vFixe} disabled={jeu.occupe} onclick={() => (fixe = false)}>{t.plein}</button>
@@ -129,10 +130,6 @@
     flex-direction: column;
     gap: 6px;
   }
-  .curseur input {
-    width: 100%;
-    accent-color: #4fb8ff;
-  }
   .choix {
     display: flex;
     gap: 6px;
@@ -157,5 +154,12 @@
     background: rgba(4, 10, 22, 0.75);
     color: #e8f3ff;
     font: 13px var(--mono);
+  }
+  :global(.fd.etroit) .choix button {
+    min-height: 44px;
+  }
+  :global(.fd.etroit) .kg {
+    min-height: 44px;
+    font-size: 16px;
   }
 </style>

@@ -4,7 +4,7 @@
   // prime vaut la moitié de la valeur des ressources (D862). La marge : la flotte va elle-même au bastion. Le
   // confort : elle dépose au Superviseur le plus proche, un convoi l'emporte à heure fixe, et le colon paie
   // l'acheminement.
-  import { agir, apercuTrajet, enStock, fiche as ficheObjet, heure, lot } from '../../lib/base.svelte';
+  import { agir, apercuTrajet, jeu, enStock, fiche as ficheObjet, heure, lot } from '../../lib/base.svelte';
   import type { Point } from '../../lib/carte';
   import { estA, flottesFormees, nomFlotte, placeDe, soute, souteMax } from '../../lib/flottes';
   import { duree, nombre, poids, remplir } from '../../lib/format';
@@ -116,8 +116,17 @@
     }
     if (await agir(lot(actions), remplir(t.dirige, { nom }))) fermer();
   }
+  /** D1432 : les distances en km, comme partout ailleurs. */
+  const km = (u: number) => nombre(u * (jeu.catalogue?.flottes.regles.km_par_u ?? 1));
+  /** D1432 : un départ éteint dit pourquoi, sous le bouton (« rien à livrer » est déjà dit en bas). */
+  const refusMoi = $derived(total > 0 && versBastion === null ? t.sans_route : '');
+  const refusSup = $derived(
+    total <= 0 ? '' : versSup === null ? t.sans_route : !assezTx ? remplir(t.manque_tx, { tx: nombre(Math.ceil(aPayer - vue.etat.tx)) }) : '',
+  );
   const photoFlotte = $derived(choisie ? photoObjet(choisie.flotte.vaisseaux[0]?.modele ?? '') : undefined);
 </script>
+
+<svelte:window onkeydown={(e) => e.key === 'Escape' && fermer()} />
 
 <div class="voile" role="presentation" onclick={fermer}></div>
 <div class="fenetre" role="dialog" aria-label={`${t.livrer_titre} · ${nom}`}>
@@ -183,7 +192,7 @@
             <h2>{t.moi_titre}</h2>
           </div>
           <div class="lignes">
-            <div><span>{t.trajet}</span><span class="m">{distanceU} u · {versBastion === null ? '—' : duree(versBastion)}</span></div>
+            <div><span>{t.trajet}</span><span class="m">{km(distanceU)} km · {versBastion === null ? '—' : duree(versBastion)}</span></div>
             <div><span>{t.prime}</span><span class="m">{nombre(primeMoi.tx)} TX</span></div>
             <div><span>{t.civisme}</span><span class="m vert">+{primeMoi.civisme}</span></div>
             <div><span>{t.risque}</span><span class="m orange">{t.risque_val}</span></div>
@@ -191,6 +200,7 @@
             <button class="btn" disabled={total <= 0 || versBastion === null} onclick={() => partir('moi')}>
               {remplir(t.partir, { flotte: nomFlotte(vue, choisie.numero) })}
             </button>
+            {#if refusMoi}<p class="refus">{refusMoi}</p>{/if}
           </div>
         </section>
         <section class="voie">
@@ -200,7 +210,7 @@
             <h2>{remplir(t.sup_titre, { n: (sup?.numero ?? 0) + 1 })}</h2>
           </div>
           <div class="lignes">
-            <div><span>{t.jusqu_sup}</span><span class="m">{distanceSupU} u · {versSup === null ? '—' : duree(versSup)}</span></div>
+            <div><span>{t.jusqu_sup}</span><span class="m">{km(distanceSupU)} km · {versSup === null ? '—' : duree(versSup)}</span></div>
             <div>
               <span>{t.convoi_lib}</span>
               <span class="m">{versSup === null ? '—' : remplir(routeSup.length > 1 ? t.convoi_val : t.convoi_val_direct, { arrivee: duree(dureeSup), relais: routeSup.length - 1 })}</span>
@@ -210,6 +220,7 @@
             <div><span>{t.civisme}</span><span class="m vert">+{primeMoi.civisme}</span></div>
             <p>{remplir(t.sup_texte, { chargement: duree(r.logistique.trains.chargement_s), livraison: duree(r.logistique.livraison_s) })}</p>
             <button class="btn2" disabled={total <= 0 || versSup === null || !assezTx} onclick={() => partir('superviseur')}>{t.deposer_btn}</button>
+            {#if refusSup}<p class="refus">{refusSup}</p>{/if}
           </div>
         </section>
       </div>
@@ -502,9 +513,49 @@
     margin: 0;
     color: #ffb547;
   }
+  .lignes .refus {
+    margin: 8px 0 0;
+    color: #ffb547;
+  }
   @media (max-width: 900px) {
     .fenetre {
-      padding: 16px;
+      width: calc(100vw - 16px);
+      max-height: calc(100dvh - 16px);
+      padding: 16px 14px;
+    }
+    h1 {
+      font-size: 26px;
+    }
+    .fermer {
+      width: 44px;
+      height: 44px;
+      flex: none;
+    }
+    .flottes button,
+    .btn,
+    .btn2 {
+      height: auto;
+      min-height: 44px;
+      white-space: normal;
+    }
+    .reglage .btn2 {
+      width: 44px;
+      min-width: 44px;
+    }
+    .objet {
+      flex-direction: row;
+    }
+    .objet img {
+      width: 84px;
+      height: auto;
+      flex: none;
+    }
+    .corps {
+      flex: 1;
+      min-width: 0;
+    }
+    .ligne {
+      flex-wrap: wrap;
     }
     .etape,
     .voies,

@@ -285,4 +285,35 @@
     margin: 0;
     color: #5fe0a0;
   }
+  /* M2 (D1432) : au téléphone, le plan au-dessus, les réglages dessous, des boutons au doigt. */
+  :global(.fd.etroit) .avec-plan {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  :global(.fd.etroit) .mini {
+    width: 100%;
+  }
+  :global(.fd.etroit) .ligne {
+    min-width: 0;
+  }
+  :global(.fd.etroit) .chiffres,
+  :global(.fd.etroit) .res {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  :global(.fd.etroit) .qte {
+    flex-wrap: wrap;
+  }
+  :global(.fd.etroit) .qte .k {
+    flex: 1 1 100%;
+  }
+  :global(.fd.etroit) .pas {
+    min-width: 44px;
+    height: 44px;
+  }
+  :global(.fd.etroit) .ligne .btn {
+    min-height: 44px;
+  }
+  :global(.fd.etroit) .k {
+    font-size: 12px;
+  }
 </style>

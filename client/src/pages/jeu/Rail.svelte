@@ -1,17 +1,18 @@
 <script lang="ts">
   // Le rail de gauche (maquette NavRail) : les lieux du joueur, puis les quatre vues.
-  import { jeu, voitSuperviseurs } from '../../lib/base.svelte';
-  import { CHEMIN_BASTIONS, CHEMIN_COUVEES, CHEMIN_GOUVERNEMENT, CHEMIN_INFRASTRUCTURES, CHEMIN_MARCHE_NOIR, CHEMIN_SUPERVISEURS, cheminVue, memeSujet, SUJET_BASE, type Lieu, type Sujet } from '../../lib/ecrans';
+  import { jeu } from '../../lib/base.svelte';
+  import { pointBase, pointFlotte } from '../../lib/etat-sujets';
+  import { cheminVue, memeSujet, SUJET_BASE, type Lieu, type Sujet } from '../../lib/ecrans';
   import { nomFlotte } from '../../lib/flottes';
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet, VUES } from '../../lib/icones';
-  import { IMAGES, PHOTOS_ESSAIM, photoObjet } from '../../lib/images';
+  import { IMAGES, photoObjet } from '../../lib/images';
+  import PagesEtat from './PagesEtat.svelte';
   import Lien from '../../lib/Lien.svelte';
   import { ui } from '../../lib/interface.svelte';
   import { nomVille } from '../../lib/villes';
   import { attente, baseVisee, capitaleVisee, choixVille, flottesOuvertes, flotteVisee, metropoleVisee, montre, planeteOuverte, planeteVisee, pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
-  import { IMAGES_INFRA } from '../../lib/infrastructures';
   import type { VueBase } from '../../types/VueBase';
 
   let { lieu, vue, admin = false, gouvernement = false, mene = false }: { lieu: Lieu; vue: VueBase; admin?: boolean; gouvernement?: boolean; mene?: boolean } = $props();
@@ -29,7 +30,7 @@
   // La Capitale a son propre bouton : le sujet d'avant (la Base, D745, ou la Métropole) ne reste pas allumé ;
   // seule la vignette du lieu où l'on est s'allume (bug du 08/12).
   const choisi = (s: Sujet) =>
-    memeSujet(sujet, s) && !['dossier', 'wiki', 'admin', 'rapport', 'capitale', 'reseau', 'bastion', 'superviseur', 'couvee', 'marchenoir', 'gouvernement'].includes(lieu.vue);
+    memeSujet(sujet, s) && !['dossier', 'wiki', 'admin', 'rapport', 'capitale', 'reseau', 'bastion', 'superviseur', 'couvee', 'marchenoir', 'gouvernement', 'infrastructures', 'infrastructure'].includes(lieu.vue);
   const surCarte = $derived(lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface');
   const flottes = $derived(flottesOuvertes(etape) ? Math.max(1, vue.places.flottes) : 0);
   const ailleurs = $derived(
@@ -45,7 +46,8 @@
 
 
   const t = textes.jeu.cadre;
-  const VUES_AVANT = ['espace', 'planete', 'lieu'] as const;
+  // D1432 : « Lieu » reviendra ici quand la vue existera.
+  const VUES_AVANT = ['espace', 'planete'] as const;
 </script>
 
 <!-- Sur la carte, dans la rue d'une Métropole (D557), le décor passe sous la colonne des vues. -->
@@ -56,6 +58,7 @@
       classe={`vignette${choisi(SUJET_BASE) ? ' actif' : ''}${viseBase && !surCarte ? ' clignote' : ''}`}
     >
       <img src={IMAGES.base} alt="" />
+      {#if pointBase(vue)}<span class="point" style:background={pointBase(vue)}></span>{/if}
       <span class="bandeau">{t.base}</span>
       <span class="hors-ecran">{jeu.nom}</span>
     </Lien>
@@ -73,69 +76,15 @@
           {@const dessin = dessinObjet(vehicule, 'vaisseau')}
           <Icone trace={dessin.trace} couleur={dessin.couleur} taille={30} />
         {/if}
-        <span class="bandeau">{nomFlotte(vue, numero)}</span>
+        {#if pointFlotte(vue, numero)}<span class="point" style:background={pointFlotte(vue, numero)}></span>{/if}
+        <span class="bandeau" class:serre={nomFlotte(vue, numero).length > 8}>{nomFlotte(vue, numero)}</span>
       </Lien>
     {/each}
 
-    <span class="vide"></span>
     <span class="trait"></span>
 
-    <!-- D888 : les Superviseurs et les Bastions de la planète, au-dessus de la Métropole et de la Capitale ; chacun ouvre
-         sa page de distribution, les plus proches de la base en tête. Après la prise en main. -->
-    <!-- D897 (essai seulement) : le camp de marché noir et la couvée la plus proche, au-dessus des Superviseurs, pour
-         suivre leur production pendant le développement. D1191 : réservés au compte de Preda (COMPTES_ADMIN). -->
-    <!-- D1405 : la page du Gouvernement, pour qui le mène sur cette planète (D1412 : ou sur une autre). -->
-    {#if mene}
-      <Lien vers={CHEMIN_GOUVERNEMENT} classe={`vignette${lieu.vue === 'gouvernement' ? ' actif' : ''}`}>
-        <img src={IMAGES.capitale} alt="" />
-        <span class="bandeau">{textes.jeu.gouvernement.court}</span>
-        <span class="hors-ecran">{textes.jeu.gouvernement.titre}</span>
-      </Lien>
-    {/if}
-    {#if admin}
-      <Lien vers={CHEMIN_MARCHE_NOIR} classe={`vignette essai${lieu.vue === 'marchenoir' ? ' actif' : ''}`}>
-        <img src={IMAGES.campNoir} alt="" />
-        <span class="bandeau">{t.marche_noir}</span>
-        <span class="hors-ecran">{textes.jeu.marche_noir_essai.titre}</span>
-      </Lien>
-      <!-- D901 : toutes les couvées, comme la page des Bastions. -->
-      <Lien
-        vers={CHEMIN_COUVEES}
-        classe={`vignette essai${lieu.vue === 'couvee' || (lieu.vue === 'reseau' && lieu.sorte === 'couvees') ? ' actif' : ''}`}
-      >
-        <img src={PHOTOS_ESSAIM.ruche ?? IMAGES.hordeTete} alt="" />
-        <span class="bandeau">{t.couvee}</span>
-        <span class="hors-ecran">{textes.jeu.reseau.couvees}</span>
-      </Lien>
-    {/if}
-    <!-- D1197 (Preda, 18/12) : Superviseurs, Bastions et Infrastructures dans la colonne : comptes admin seulement.
-         D1407 : et qui mène le Gouvernement de la planète. -->
-    {#if (admin || gouvernement) && etape >= TUTO.LIBRE}
-      {#if voitSuperviseurs(vue)}
-      <Lien vers={CHEMIN_SUPERVISEURS} classe={`vignette${(lieu.vue === 'reseau' && lieu.sorte === 'superviseurs') || lieu.vue === 'superviseur' ? ' actif' : ''}`}>
-        <img src={IMAGES.superviseur} alt="" />
-        <span class="bandeau">{t.superviseurs}</span>
-        <span class="hors-ecran">{textes.jeu.reseau.superviseurs}</span>
-      </Lien>
-      {/if}
-      <Lien
-        vers={CHEMIN_BASTIONS}
-        classe={`vignette${(lieu.vue === 'reseau' && lieu.sorte === 'bastions') || lieu.vue === 'bastion' ? ' actif' : ''}`}
-      >
-        <img src={IMAGES.bastion} alt="" />
-        <span class="bandeau">{t.bastions}</span>
-        <span class="hors-ecran">{textes.jeu.reseau.bastions}</span>
-      </Lien>
-      <!-- D1157 : les infrastructures de la carte, leurs fiches. -->
-      <Lien
-        vers={CHEMIN_INFRASTRUCTURES}
-        classe={`vignette${lieu.vue === 'infrastructures' || lieu.vue === 'infrastructure' ? ' actif' : ''}`}
-      >
-        <img src={IMAGES_INFRA.mine} alt="" />
-        <span class="bandeau">{t.infra}</span>
-        <span class="hors-ecran">{textes.jeu.infra.titre}</span>
-      </Lien>
-    {/if}
+    <!-- D888, D897, D1405, D1432 : les pages de l'État et de l'Essaim, sous une seule vignette. -->
+    <PagesEtat {lieu} {vue} {admin} {gouvernement} {mene} />
     <!-- La Métropole n'apparaît qu'au message où l'IA y envoie le joueur (D531). -->
     {#if etape > TUTO.OUVRIR_METROPOLE || (etape === TUTO.OUVRIR_METROPOLE && pret())}
       <div class="metro">
@@ -168,18 +117,18 @@
           classe={`vue${lieu.vue === 'planete' || lieu.vue === 'surface' ? ' active' : planeteVisee(etape) ? ' clignote' : ''}`}
         >
           <Icone trace={VUES.planete} taille={20} />
-          <span class="hors-ecran">{t.vues.planete}</span>
+          <span class="nom-vue">{t.vues.planete}</span>
           {#if lieu.vue !== 'planete' && planeteVisee(etape)}{@render etiquette(t.vues.planete)}{/if}
         </Lien>
       {:else if vue === 'espace' && etape >= TUTO.LIBRE}
         <Lien vers={cheminVue('espace', sujet)} classe={`vue${lieu.vue === 'espace' || lieu.vue === 'galaxie' ? ' active' : ''}`}>
           <Icone trace={VUES.espace} taille={20} />
-          <span class="hors-ecran">{t.vues.espace}</span>
+          <span class="nom-vue">{t.vues.espace}</span>
         </Lien>
       {:else}
         <span class="vue fermee" title="{t.vues[vue]} · {t.bientot}">
           <Icone trace={VUES[vue]} taille={20} />
-          <span class="hors-ecran">{t.vues[vue]} ({t.bientot})</span>
+          <span class="nom-vue">{t.vues[vue]}</span>
         </span>
       {/if}
     {/each}
@@ -191,7 +140,7 @@
       classe={!surCarte ? 'vue active' : viseBase ? 'vue clignote' : 'vue'}
     >
       <Icone trace={VUES.composant} taille={20} />
-      <span class="hors-ecran">{t.vues.composant}</span>
+      <span class="nom-vue">{t.vues.composant}</span>
       {#if surCarte && viseBase}{@render etiquette(t.vues.composant)}{/if}
     </Lien>
   </div>
@@ -249,11 +198,6 @@
     object-fit: cover;
     filter: saturate(0.85) brightness(0.85);
   }
-  /* D897 : les vignettes d'essai (marché noir, couvée) : bord en pointillé, pour ne pas les confondre avec le jeu. */
-  .lieux :global(.vignette.essai) {
-    border-style: dashed;
-    border-color: rgba(255, 181, 71, 0.6);
-  }
   .lieux :global(.vignette:hover),
   .lieux :global(.vignette.actif) {
     border-color: #43d1ff;
@@ -283,6 +227,11 @@
     text-align: center;
     text-transform: uppercase;
   }
+  /* D1432 : « 2 Chasseurs » tient en entier dans sa vignette de 48 px. */
+  .bandeau.serre {
+    font-size: 10px;
+    letter-spacing: -0.4px;
+  }
   .lieux :global(.emplacement) {
     display: grid;
     place-items: start center;
@@ -297,8 +246,25 @@
   .metro {
     position: relative;
   }
-  .vide {
-    flex: 1;
+  .point {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    z-index: 1;
+    width: 9px;
+    height: 9px;
+    border: 1px solid #02060e;
+    border-radius: 50%;
+  }
+  .nom-vue {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    font: 600 11px/14px var(--titre);
+    color: #c9dbef;
+    text-shadow: 0 0 4px #02060e, 0 0 4px #02060e;
+    white-space: nowrap;
   }
   .trait {
     width: 36px;
@@ -315,9 +281,10 @@
     /* En haut du rail (retour de Preda, D524), pas au milieu. */
     justify-content: flex-start;
     padding-top: 12px;
-    gap: 10px;
+    gap: 24px;
   }
   .vues :global(.vue) {
+    position: relative;
     display: grid;
     place-items: center;
     width: 38px;

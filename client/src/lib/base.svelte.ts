@@ -33,12 +33,20 @@ import type { VueBase } from '../types/VueBase';
 import { api, ErreurApi, texteErreur } from './api';
 import { hordeEnMots, superviseurDe, vagueReperee } from './combat.svelte';
 import { duree, nombre, poids, remplir } from './format';
+import { suivrePresence } from './absence.svelte';
+import { cheminBatiment } from './ecrans';
 import { lire, type Ligne } from './journal';
 import { chargerMoteur, type Moteur } from './moteur';
 import { attente, TUTO, visio } from './visio.svelte';
 
 /** D966 : un avis venu du journal garde son lien (un clic y mène, une position comprise). */
-export type Avis = { genre: 'erreur' | 'succes'; texte: string; lien?: Ligne['lien'] };
+export type Avis = {
+  genre: 'erreur' | 'succes';
+  texte: string;
+  lien?: Ligne['lien'];
+  /** D1432 : un danger pour la base ou une flotte : il reste jusqu'à ce que le joueur le touche. */
+  danger?: boolean;
+};
 /** Une ligne du journal de la session (Canal Radio, filtre Base). */
 export type Message = { instant: number; genre: Avis['genre']; texte: string };
 
@@ -108,6 +116,7 @@ function battre(force = false): void {
   const vue = moteur.vue(etatJson, maintenant());
   if (vue === null) return;
   jeu.vue = vue;
+  if (!document.hidden) suivrePresence(jeu.nom, vue.maintenant);
   suivreJournal(vue);
   annoncerEssaim(vue);
   suivreRaids(vue);
@@ -145,7 +154,7 @@ function suivreJournal(vue: VueBase): void {
     for (const m of messages.filter((m) => m.instant > journalVu!)) {
       const l = lire(vue, m);
       jeu.non_lus += 1;
-      afficher({ genre: l.ton === 'alerte' ? 'erreur' : 'succes', texte: l.texte, lien: l.lien });
+      afficher({ genre: l.ton === 'alerte' ? 'erreur' : 'succes', texte: l.texte, lien: l.lien, danger: l.ton === 'alerte' });
     }
   }
   journalVu = Math.max(journalVu ?? 0, messages.at(-1)?.instant ?? 0);
@@ -172,6 +181,8 @@ function annoncerEssaim(vue: VueBase): void {
         horde: hordeEnMots(v.ruche, v.unites),
         temps: duree(v.arrivee - vue.maintenant),
       }),
+      danger: true,
+      lien: { chemin: cheminBatiment('perimetre'), libelle: textes.jeu.batiments.perimetre.nom },
     });
   }
 }
@@ -202,17 +213,38 @@ export function fermerBase(): void {
 }
 
 export function annoncer(avis: Avis): void {
-  jeu.journal = [{ instant: maintenant(), ...avis }, ...jeu.journal].slice(0, 60);
-  jeu.non_lus += 1;
+  // D1432 : une action du joueur n'est pas une nouvelle : elle ne compte pas parmi les non lus en jeu libre.
+  jeu.journal = [{ instant: maintenant(), genre: avis.genre, texte: avis.texte }, ...jeu.journal].slice(0, 60);
+  if ((jeu.vue?.etat.tutoriel ?? TUTO.LIBRE) < TUTO.LIBRE) jeu.non_lus += 1;
   afficher(avis);
 }
 
 /** Montre un avis quelques secondes, sans le garder au journal. */
 function afficher(avis: Avis): void {
+  // D1432 : une réussite n'efface pas un danger que le joueur n'a pas encore vu.
+  if (jeu.avis?.danger && avis.genre === 'succes') return;
   jeu.avis = avis;
   clearTimeout(avisMinuteur);
-  avisMinuteur = setTimeout(() => (jeu.avis = null), 6000);
+  if (!avis.danger) avisMinuteur = setTimeout(() => (jeu.avis = null), avis.genre === 'succes' ? 3000 : 6000);
 }
+
+// D1432 : la base est relue au retour sur le jeu (un autre appareil, un raid, une longue absence).
+const RELIRE_APRES_S = 30;
+let demandes = 0;
+function relireAuRetour(): void {
+  if (document.hidden || jeu.phase !== 'pret' || jeu.occupe || Date.now() / 1000 - repereAppareil < RELIRE_APRES_S) return;
+  const numero = ++demandes;
+  void api
+    .base()
+    .then((r) => {
+      // Une action partie entre-temps a une réponse plus fraîche.
+      if (numero === demandes && !jeu.occupe && r.maintenant >= repereJeu) recevoir(r);
+    })
+    .catch(() => {});
+}
+document.addEventListener('visibilitychange', relireAuRetour);
+window.addEventListener('focus', relireAuRetour);
+window.addEventListener('pageshow', relireAuRetour);
 
 /** La même action répétée : un seul envoi, tout passe ou rien (D538). */
 export function lot(actions: Action[]): Action {
@@ -221,7 +253,11 @@ export function lot(actions: Action[]): Action {
 
 /** Demande une action au serveur. Renvoie vrai si elle a été acceptée. */
 export async function agir(action: Action, succes?: string): Promise<boolean> {
-  if (jeu.occupe) return false;
+  if (jeu.occupe) {
+    // D1432 : un geste ignoré le dit (sauf les visites de la prise en main, qui se rejouent seules).
+    if (action.type !== 'visiter') afficher({ genre: 'erreur', texte: textes.jeu.cadre.occupe });
+    return false;
+  }
   // Pendant la prise en main, on n'agit pas en avance : l'IA doit d'abord avoir fini de parler (D538).
   const debut = (jeu.vue?.etat.tutoriel ?? TUTO.LIBRE) < TUTO.LIBRE;
   // D1191 : quand l'IA attend un geste (prêt de départ, favori, abonnements…), elle a fini de parler : le geste passe,
@@ -235,7 +271,7 @@ export async function agir(action: Action, succes?: string): Promise<boolean> {
   try {
     recevoir(await api.action(action));
     if (succes) annoncer({ genre: 'succes', texte: succes });
-    else jeu.avis = null;
+    else if (!jeu.avis?.danger) jeu.avis = null;
     return true;
   } catch (erreur) {
     const refus: Record<string, string> = textes.jeu.refus;

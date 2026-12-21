@@ -90,36 +90,31 @@
     {:else}
       <label class="pour">
         <span>{t.pour}</span>
-        <select bind:value={choisi} disabled={ferme !== null} class:off={ferme !== null}>
+        <select bind:value={choisi}>
           {#each colons as nom (nom)}<option value={nom}>{nom}</option>{/each}
         </select>
       </label>
     {/if}
-    <!-- Maquette V5 : la liste des cadeaux reste affichée ; sans colon à qui offrir, les boutons le disent. -->
+    <!-- D1432 (Z20) : fermé, le bar le dit une fois ; la liste des cadeaux reste affichée, sans bouton. -->
+    {#if ferme !== null}<p class="ferme" role="status">{remplir(tv.ouvre, { temps: ferme })}</p>{/if}
     <ul class="cadeaux">
       {#each cadeaux as c (c.id)}
-        {@const personne = colons.length === 0}
         <li>
           <h3>{noms[c.id]?.nom ?? c.id}</h3>
           <p>{noms[c.id]?.texte ?? ''}</p>
           <!-- D750 (Q20) : les cadeaux sont des badges décoratifs, payés en TX. -->
           <span class="deco">{remplir(tv.badge, { tx: nombre(c.prix_tx) })}</span>
-          <button
+          {#if ferme === null && colons.length > 0}<button
             class="cta"
-            class:off={ferme !== null || personne}
-            class:manque={ferme === null && !personne && vue.etat.tx < c.prix_tx}
-            disabled={jeu.occupe || ferme !== null || personne || choisi === '' || vue.etat.tx < c.prix_tx}
+            class:manque={vue.etat.tx < c.prix_tx}
+            disabled={jeu.occupe || choisi === '' || vue.etat.tx < c.prix_tx}
             onclick={() =>
               void offrirCadeau({ base: choisi, cadeau: c.id }, remplir(t.offert, { nom: noms[c.id]?.nom ?? c.id, colon: choisi }))}
           >
-            {ferme !== null
-              ? remplir(tv.ouvre, { temps: ferme })
-              : personne
-                ? tv.personne
-                : vue.etat.tx < c.prix_tx
-                  ? remplir(textes.jeu.ville_v5.manque, { tx: nombre(c.prix_tx - vue.etat.tx) })
-                  : remplir(t.offrir, { tx: nombre(c.prix_tx) })}
-          </button>
+            {vue.etat.tx < c.prix_tx
+              ? remplir(textes.jeu.ville_v5.manque, { tx: nombre(c.prix_tx - vue.etat.tx) })
+              : remplir(t.offrir, { tx: nombre(c.prix_tx) })}
+          </button>{/if}
         </li>
       {/each}
     </ul>
@@ -276,18 +271,51 @@
   .cta:disabled {
     cursor: not-allowed;
   }
-  .cta.off {
-    background: transparent;
-    color: #ffb547;
+  .ferme {
+    margin: 0;
+    padding: 12px 14px;
+    background: rgba(6, 13, 26, 0.85);
     border: 1px dashed rgba(255, 181, 71, 0.6);
-  }
-  select.off {
-    opacity: 0.5;
-    cursor: not-allowed;
-    border-style: dashed;
+    color: #ffb547;
+    font: 600 15px/1.2 var(--corps);
   }
   .deco {
     font: 600 12px/1.3 var(--corps);
     color: #f2b27a;
+  }
+  @media (max-width: 900px) {
+    .accueil,
+    .tiki {
+      padding: 14px 12px;
+    }
+    .cartes {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .cadeaux {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .cadeaux li {
+      padding: 10px;
+    }
+    .onglets {
+      padding: 10px 12px 0;
+      overflow-x: auto;
+    }
+    .onglets button {
+      min-height: 44px;
+      padding: 8px 10px;
+      white-space: nowrap;
+    }
+    .cta {
+      justify-self: stretch;
+      min-height: 44px;
+    }
+    select {
+      flex: 1;
+      min-width: 0;
+      min-height: 44px;
+      font-size: 16px;
+    }
   }
 </style>

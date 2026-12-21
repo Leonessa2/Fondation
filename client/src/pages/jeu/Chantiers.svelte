@@ -4,6 +4,8 @@
   // chantier (niveau, effet actuel → suivant, jauges des TX et des pièces réunies, contributeurs, don).
   // Les radars des Superviseurs (D651). Le projet qui repousse les vers (D828) revient à chaque
   // financement : sa carte dit s'il agit encore.
+  import Panne from './Panne.svelte';
+  import { ui } from '../../lib/interface.svelte';
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
@@ -76,12 +78,15 @@
   });
   let erreur = $state(false);
   // Le don en cours de saisie, par chantier.
+  // D1432 (A9) : au téléphone, une carte montre ses jauges ; « Contribuer » ouvre ses champs, une à la fois.
+  let ouvert = $state<string | null>(null);
   let dons = $state<Record<string, { tx: number; quantite: number }>>({});
 
   async function charger() {
     try {
       donnees = await api.chantiers();
       for (const c of donnees.chantiers) dons[c.id] ??= { tx: 0, quantite: 0 };
+      erreur = false;
     } catch {
       erreur = true;
     }
@@ -114,6 +119,9 @@
   }
   const titre = (c: ChantierVue) => (c.region ? `${fiche(c)?.nom ?? c.id} · ${nomRegion(c.region)}` : (fiche(c)?.nom ?? c.id));
 
+  const maxTx = (c: ChantierVue) => Math.max(0, Math.floor(Math.min(vue.etat.tx, c.besoin_tx - c.tx)));
+  const maxObjet = (c: ChantierVue) => Math.max(0, Math.floor(Math.min(vue.etat.entrepot[c.objet] ?? 0, c.besoin_quantite - c.quantite)));
+
   // « Contribuer · 500 TX », « Contribuer · 20 Plaque », « Contribuer · 500 TX + 20 Plaque ».
   function libelleDon(c: ChantierVue, don: { tx: number; quantite: number }): string {
     const tx = Math.max(0, Math.floor(don.tx || 0));
@@ -139,7 +147,7 @@
 </script>
 
 {#if erreur}
-  <p class="charge">{t.erreur}</p>
+  <Panne texte={t.erreur} relire={charger} />
 {:else if donnees === null}
   <p class="charge" role="status">{t.charge}</p>
 {:else}
@@ -167,7 +175,8 @@
       {#each g.liste as c (c.id)}
         {@const don = dons[c.id]}
         {@const stock = vue.etat.entrepot[c.objet] ?? 0}
-        <article class="glass carte">
+        {@const deplie = !ui.etroit || ouvert === c.id}
+        <article class="glass carte" class:deplie>
           <div class="visuel">
             {#if IMAGES[chantierDe(c.id)]}<img src={IMAGES[chantierDe(c.id)]} alt="" />{/if}
             <span class="voile" aria-hidden="true"></span>
@@ -182,7 +191,7 @@
             <h3>{titre(c)}</h3>
           </div>
           <div class="corps">
-            <span class="texte">{fiche(c)?.texte ?? ''}</span>
+            {#if deplie}<span class="texte">{fiche(c)?.texte ?? ''}</span>{/if}
             {#if !c.projet}
               <div class="mono effets">
                 <span>{effet(c, c.effet)}</span>
@@ -196,7 +205,7 @@
                   <div class="jauge"><span class:or={j.or} style:width="{pct(j.a, j.b)}%"></span></div>
                 </div>
               {/each}
-              {#if don}
+              {#if don && deplie}
                 <form
                   class="don"
                   onsubmit={(e) => {
@@ -208,16 +217,30 @@
                     <span class="mono">{remplir(t.donner_tx, { n: nombre(vue.etat.tx) })}</span>
                     <input type="number" min="0" max={Math.min(vue.etat.tx, c.besoin_tx - c.tx)} step="100" bind:value={don.tx} />
                   </label>
+                  <!-- D1432 (A9) : le don rapide remplit le champ ; « Contribuer » le verse. -->
+                  <div class="rapide">
+                    {#each [100, 1000].filter((n) => n < maxTx(c)) as n (n)}
+                      <button type="button" aria-pressed={don.tx === n} onclick={() => (don.tx = n)}>{nombre(n)}</button>
+                    {/each}
+                    {#if maxTx(c) > 0}<button type="button" aria-pressed={don.tx === maxTx(c)} onclick={() => (don.tx = maxTx(c))}>{t.maximum}</button>{/if}
+                  </div>
                   <label>
                     <span class="mono">{remplir(t.donner_objet, { objet: nomObjet(c.objet), n: nombre(stock) })}</span>
                     <input type="number" min="0" max={Math.min(stock, c.besoin_quantite - c.quantite)} step="1" disabled={stock < 1} bind:value={don.quantite} />
                   </label>
+                  <div class="rapide">
+                    {#if maxObjet(c) > 0}
+                      <button type="button" aria-pressed={don.quantite === maxObjet(c)} onclick={() => (don.quantite = maxObjet(c))}>{t.maximum}</button>
+                    {/if}
+                  </div>
                 </form>
               {/if}
             {/if}
             <div class="pied">
               <span class="note">{remplir(t.contributeurs, { n: c.contributeurs })}</span>
-              {#if !fini(c)}
+              {#if !fini(c) && !deplie}
+                <button class="donner" aria-expanded="false" onclick={() => (ouvert = c.id)}>{t.contribuer_ouvrir}</button>
+              {:else if !fini(c)}
                 {@const vide = !don || (!(don.tx > 0) && !(don.quantite > 0))}
                 <!-- D746, D747 : « verbe · montant » ; sans montant, la raison est écrite dans le bouton. -->
                 <button class="donner" class:desactive={vide} disabled={jeu.occupe || vide} onclick={() => void contribuer(c)}>
@@ -397,8 +420,34 @@
   }
   .don {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
     gap: 8px;
+  }
+  .rapide {
+    display: flex;
+  }
+  .rapide button {
+    height: 32px;
+    padding: 0 9px;
+    background: rgba(240, 180, 41, 0.08);
+    border: 1px solid rgba(240, 180, 41, 0.45);
+    color: #ffe2a0;
+    font: 600 12px/1 var(--corps);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .rapide button + button {
+    border-left: 0;
+  }
+  .rapide button:hover,
+  .rapide button[aria-pressed='true'] {
+    background: rgba(240, 180, 41, 0.24);
+  }
+  .don input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
   }
   label {
     display: flex;
@@ -445,5 +494,41 @@
     opacity: 0.45;
     border-style: dashed;
     cursor: not-allowed;
+  }
+  @media (max-width: 900px) {
+    .chantiers {
+      padding: 0 12px 18px;
+    }
+    .grille,
+    .don {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .carte:not(.deplie) .visuel {
+      height: 84px;
+    }
+    .rapide button {
+      flex: 1;
+      height: 44px;
+      font-size: 14px;
+    }
+    .choix-region {
+      width: 100%;
+    }
+    .don input,
+    .choix-region select {
+      height: 44px;
+      font-size: 16px;
+    }
+    .ligne,
+    label .mono,
+    .tag,
+    .lbl {
+      font-size: 12px;
+    }
+    .donner {
+      height: auto;
+      min-height: 44px;
+      letter-spacing: 0.06em;
+    }
   }
 </style>

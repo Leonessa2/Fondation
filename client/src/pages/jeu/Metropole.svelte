@@ -4,9 +4,11 @@
   // flotte en ville emporte ses achats tout de suite (D544). D870 : la même présentation pendant la prise
   // en main, où l'enseigne visée par l'IA clignote. D875 : toutes les enseignes y sont, celles que la prise en
   // main n'utilise pas en « Accès restreint ». D1191 : plus maintenant, elles sont cachées pendant la prise en main.
+  import { untrack } from 'svelte';
   import { jeu } from '../../lib/base.svelte';
   import { ENSEIGNES } from '../../lib/enseignes';
   import { ui } from '../../lib/interface.svelte';
+  import { noterAchats } from '../../lib/ventes.svelte';
   import { villeProche } from '../../lib/villes';
   import { attente, batimentVise, choixVille, pret, TUTO, TUTO_FINI } from '../../lib/visio.svelte';
   import Annuaire from './Annuaire.svelte';
@@ -75,10 +77,17 @@
       articles.some((a) => a.compagnie === enseigne.id && a.achat != null),
   );
   $effect(() => {
-    ui.panier = vend && enseigne !== null ? { enseigne: enseigne.id, ville: ville.id } : null;
+    // D1432 : au téléphone, le panier est au bas de la page (PanierTelephone), pas dans le visiophone.
+    ui.panier = !ui.etroit && vend && enseigne !== null ? { enseigne: enseigne.id, ville: ville.id } : null;
     return () => {
       ui.panier = null;
     };
+  });
+
+  // D1432 : « le même panier que la dernière fois » lit les cargos d'achat, d'où que la commande soit partie.
+  $effect(() => {
+    const commandes = vue.etat.commandes;
+    untrack(() => noterAchats(catalogue, commandes));
   });
 
   // --- Où l'IA envoie le joueur (D529) ---------------------------------------------------------

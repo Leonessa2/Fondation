@@ -22,6 +22,7 @@
   const n = $derived(nombreLignes(catalogue, vue, batiment));
   const rangees = $derived(rangeesLignes(catalogue, vue, batiment));
   const total = $derived(rangees.reduce((s, r) => s + r.kg, 0));
+  const poidsStocke = $derived(vue.batiments.find((b) => b.id === batiment)?.stockage?.poids_kg ?? 0);
   const aStockage = $derived(vue.batiments.some((b) => b.id === batiment && b.stockage));
   // D1148 (maquette de l'atelier) : à la Façonneuse, la ligne suivante, verrouillée, et les machines possédées (posées / stock).
   const suivante = $derived(batiment === 'faconneuse' && n < 11 ? n * 10 : null);
@@ -44,7 +45,7 @@
         <span class="quoi"><b>{r.quoi}</b><small>{r.detail}</small></span>
         <span class="kg"><b>{nombre(r.kg, r.kg < 10 && r.kg % 1 >= 0.05 ? 1 : 0)}</b> {r.unite ?? 'kg/h'}</span>
         <span class="badge {r.ton}">{r.etat}</span>
-        <span class="ouvrir">{t.ouvrir} ›</span>
+        <span class="ouvrir">{t.ouvrir}</span>
       </button>
     {/each}
     {#if suivante !== null}
@@ -74,7 +75,8 @@
   <Panneau titre={t.stockage}>
     <div class="stock">
       <BoiteStockage {vue} {batiment} col={1} />
-      <button class="lien" onclick={() => ouvrir('stockage')}>{t.voir_stockage} ›</button>
+      <!-- P1e, B-EXC3 (D1432) : un vrai bouton, et seulement quand le stockage a quelque chose. -->
+      {#if poidsStocke >= 1}<button class="btn sm ghost" onclick={() => ouvrir('stockage')}>{t.voir_stockage}</button>{/if}
     </div>
   </Panneau>
 {/if}
@@ -121,7 +123,7 @@
   }
   .rangee {
     display: grid;
-    grid-template-columns: 80px minmax(0, 1fr) 110px 120px 70px;
+    grid-template-columns: 80px minmax(0, 1fr) 100px 130px 80px;
     align-items: center;
     gap: 12px;
     padding: 10px 14px;
@@ -167,7 +169,7 @@
     justify-self: start;
     padding: 3px 8px;
     border: 1px solid rgba(120, 190, 255, 0.25);
-    font: 600 10px var(--titre);
+    font: 600 max(11px, var(--texte-min, 0px)) var(--titre);
     letter-spacing: 1.2px;
     text-transform: uppercase;
     color: #8fb0d3;
@@ -180,10 +182,18 @@
     border-color: rgba(255, 181, 71, 0.5);
     color: #ffb547;
   }
+  /* P1e : « Ouvrir » a la forme d'un bouton ; toute la rangée se clique. */
   .ouvrir {
-    font-size: 12px;
+    padding: 5px 0;
+    border: 1px solid rgba(67, 209, 255, 0.45);
+    font: 600 12px var(--titre);
+    letter-spacing: 1px;
+    text-transform: uppercase;
     color: #43d1ff;
-    text-align: right;
+    text-align: center;
+  }
+  .rangee:hover .ouvrir {
+    background: rgba(67, 209, 255, 0.14);
   }
   .stock {
     display: grid;
@@ -192,14 +202,36 @@
     overflow: auto;
     gap: 8px;
   }
-  .lien {
-    justify-self: start;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: #43d1ff;
-    font: inherit;
-    font-size: 12.5px;
-    cursor: pointer;
+  /* Au téléphone, la rangée s'empile : le nom et l'état, ce qu'elle traite, puis le débit et « Ouvrir ». */
+  :global(.fd.etroit) .rangee.verrou {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 12px;
+  }
+  :global(.fd.etroit) .rangee:not(.verrou) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+  }
+  :global(.fd.etroit) .rangee:not(.verrou) .quoi {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  :global(.fd.etroit) .rangee .badge {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+  }
+  :global(.fd.etroit) .rangee .kg {
+    align-self: center;
+    text-align: left;
+  }
+  :global(.fd.etroit) .ouvrir {
+    padding: 12px 16px;
+  }
+  :global(.fd.etroit) .stock {
+    grid-template-columns: minmax(0, 1fr);
+    max-height: none;
+  }
+  :global(.fd.etroit) .stock :global(.btn) {
+    min-height: 44px;
   }
 </style>

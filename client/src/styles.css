@@ -461,3 +461,14 @@ a:hover {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
+
+/* D1432 (M13) : au téléphone, aucun texte sous 12 px (vite.config.ts : chaque petite taille y est bornée). Les textes
+   dessinés dans un schéma gardent leur taille : ils suivent l'échelle du dessin. */
+@media (max-width: 900px), (max-height: 480px) and (pointer: coarse) {
+  :root {
+    --texte-min: 12px;
+  }
+  svg {
+    --texte-min: 0px;
+  }
+}

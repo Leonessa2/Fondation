@@ -845,6 +845,63 @@ pub fn jouer_defendue(
     instant: i64,
 ) -> Combat {
     let r = &d.flottes.combat;
+    let (unites, profils, sante) = camps_ruche(
+        d,
+        flotte,
+        (ruche, niveau),
+        entamee,
+        (presentes, garde, tourelles),
+    );
+    let regle = Cible {
+        genre: "ruche",
+        gardes: &r.gardes,
+        gardes_max: r.gardes_max,
+    };
+    let meteo = crate::dangers::meteo(d, flotte.position_a(instant), instant);
+    let (sante, salves) = echanger(
+        d,
+        &unites,
+        &profils,
+        sante,
+        &regle,
+        Hasard::nouveau(instant, ruche, numero),
+        meteo.as_ref(),
+    );
+    let fin = sante.last().cloned().unwrap_or_default();
+    let ruche_detruite = unites
+        .iter()
+        .zip(&fin)
+        .any(|(u, &h)| u.genre == "ruche" && h <= 0.0);
+    let flotte_detruite = !debout(&unites, &fin, Camp::Assaillant);
+    Combat {
+        instant,
+        ruche,
+        niveau,
+        flotte: numero,
+        unites,
+        sante,
+        salves,
+        ruche_detruite,
+        lieu: None,
+        flotte_detruite,
+        defense: None,
+        raid: None,
+        interception: None,
+        horde: None,
+        meteo,
+        modeles: Vec::new(),
+    }
+}
+
+/// Les deux camps d'un combat contre une ruche, avant la première salve : la flotte, la couvée, sa garde et ses
+/// tourelles debout. Le combat (`jouer_defendue`) et son estimation (`estimer`, D1432) partent des mêmes.
+fn camps_ruche(
+    d: &Donnees,
+    flotte: &Flotte,
+    (ruche, niveau): (usize, usize),
+    entamee: f64,
+    (presentes, garde, tourelles): (usize, Option<f64>, Option<usize>),
+) -> (Vec<UniteCombat>, Vec<Profil>, Vec<f64>) {
     let mut unites = Vec::new();
     let mut profils = Vec::new();
     let mut sante = Vec::new();
@@ -918,45 +975,155 @@ pub fn jouer_defendue(
             sante.push(1.0);
         }
     }
+    (unites, profils, sante)
+}
+
+/// D1432 : ce qu'une attaque de ruche a de chances de donner, lu avant de la lancer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "snake_case")]
+pub enum AvisAttaque {
+    Perdu,
+    Serre,
+    Favorable,
+}
+
+/// D1432 : l'estimation d'une attaque : les deux camps tels qu'ils se battraient, et l'issue moyenne de `TIRAGES` combats
+/// joués à blanc par les règles du combat.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Estimation {
+    /// Les véhicules qui se battraient.
+    pub vehicules: usize,
+    /// Les défenseurs, par genre (la ruche, sa garde, ses Aiguillons et Sporuleurs debout).
+    pub ennemis: Vec<(String, usize)>,
+    /// Les points de puissance tirés à chaque salve par chaque camp, munitions comptées.
+    pub puissance: f64,
+    pub puissance_ennemie: f64,
+    /// Les PV de chaque camp au départ (dégâts et blessures déduits, sans le blindage).
+    pub pv: f64,
+    pub pv_ennemis: f64,
+    /// La part des tirages où la ruche tombe, et celle où toute la flotte tombe.
+    pub victoires_pct: f64,
+    pub defaites_pct: f64,
+    /// Les véhicules mis à 0 % et ce qui reste de santé à la ruche, en moyenne.
+    pub perdus: f64,
+    pub reste_ruche_pct: f64,
+    pub avis: AvisAttaque,
+}
+
+/// D1432 : le nombre de combats joués à blanc : la part de victoires est connue à une dizaine de points près, ce qui
+/// suffit à trois avis, sans attente dans le navigateur.
+const TIRAGES: usize = 40;
+/// D1432 : à partir de cette part de victoires, l'attaque est « favorable ».
+const FAVORABLE_PCT: f64 = 70.0;
+/// D1432 : sous cette part de victoires, si la flotte tombe au moins une fois sur deux, c'est « perdu d'avance ».
+const PERDU_PCT: f64 = 10.0;
+
+/// D1432 : l'estimation de l'attaque de la ruche par la flotte `numero`, comme si elle y était à cet instant. Ne change
+/// rien. Ses tirages ne sont pas ceux du vrai combat (tiré de son heure) : elle dit les chances, jamais l'issue.
+pub fn estimer(
+    d: &Donnees,
+    etat: &EtatBase,
+    numero: usize,
+    ruche: usize,
+    instant: i64,
+) -> Option<Estimation> {
+    let lieu = lieu_ruche(d, etat, ruche)?;
+    let flotte = etat.flottes.get(numero)?;
+    if repousse(d, etat, ruche, instant) {
+        return None;
+    }
+    let r = &d.flottes.combat;
+    let niveau = niveau_ruche(d, etat, ruche, instant);
+    let couvee = etat.couvees.get(&ruche);
+    let entamee = couvee.map_or(1.0, |c| c.sante.clamp(0.0, 1.0));
+    let stock = (
+        hordes_presentes(d, etat, ruche, niveau, instant),
+        couvee.and_then(|c| c.garde),
+        couvee.and_then(|c| c.tourelles),
+    );
+    let (unites, profils, sante) = camps_ruche(d, flotte, (ruche, niveau), entamee, stock);
     let regle = Cible {
         genre: "ruche",
         gardes: &r.gardes,
         gardes_max: r.gardes_max,
     };
-    let meteo = crate::dangers::meteo(d, flotte.position_a(instant), instant);
-    let (sante, salves) = echanger(
-        d,
-        &unites,
-        &profils,
-        sante,
-        &regle,
-        Hasard::nouveau(instant, ruche, numero),
-        meteo.as_ref(),
-    );
-    let fin = sante.last().cloned().unwrap_or_default();
-    let ruche_detruite = unites
-        .iter()
-        .zip(&fin)
-        .any(|(u, &h)| u.genre == "ruche" && h <= 0.0);
-    let flotte_detruite = !debout(&unites, &fin, Camp::Assaillant);
-    Combat {
-        instant,
-        ruche,
-        niveau,
-        flotte: numero,
-        unites,
-        sante,
-        salves,
-        ruche_detruite,
-        lieu: None,
-        flotte_detruite,
-        defense: None,
-        raid: None,
-        interception: None,
-        horde: None,
-        meteo,
-        modeles: Vec::new(),
+    let meteo = crate::dangers::meteo(d, lieu, instant);
+    let (mut victoires, mut defaites, mut perdus, mut reste) = (0, 0, 0, 0.0);
+    for tirage in 0..TIRAGES {
+        let (santes, _) = echanger(
+            d,
+            &unites,
+            &profils,
+            sante.clone(),
+            &regle,
+            Hasard::nouveau(tirage as i64, ruche, numero),
+            meteo.as_ref(),
+        );
+        let fin = santes.last().cloned().unwrap_or_default();
+        let ruche_a = unites
+            .iter()
+            .zip(&fin)
+            .find(|(u, _)| u.genre == "ruche")
+            .map_or(0.0, |(_, &h)| h);
+        victoires += usize::from(ruche_a <= 0.0);
+        defaites += usize::from(!debout(&unites, &fin, Camp::Assaillant));
+        perdus += unites
+            .iter()
+            .zip(&fin)
+            .filter(|(u, &h)| u.camp == Camp::Assaillant && h <= 0.0)
+            .count();
+        reste += ruche_a;
     }
+    let part = |n: usize| n as f64 / TIRAGES as f64;
+    let (victoires_pct, defaites_pct) = (part(victoires) * 100.0, part(defaites) * 100.0);
+    let puissance = |camp: Camp| {
+        let points: f64 = unites
+            .iter()
+            .zip(&profils)
+            .filter(|(u, _)| u.camp == camp)
+            .flat_map(|(_, p)| &p.armes)
+            .map(|a| a.puissance)
+            .sum();
+        points / r.puissance_par_point.max(1e-9)
+    };
+    let pv = |camp: Camp| {
+        let sante: f64 = unites
+            .iter()
+            .zip(&profils)
+            .zip(&sante)
+            .filter(|((u, _), _)| u.camp == camp)
+            .map(|((_, p), h)| p.pv * h)
+            .sum();
+        sante * r.pv_reference
+    };
+    let mut ennemis: Vec<(String, usize)> = Vec::new();
+    for u in unites.iter().filter(|u| u.camp == Camp::Defenseur) {
+        match ennemis.iter_mut().find(|(g, _)| *g == u.genre) {
+            Some((_, n)) => *n += 1,
+            None => ennemis.push((u.genre.clone(), 1)),
+        }
+    }
+    Some(Estimation {
+        vehicules: unites.iter().filter(|u| u.camp == Camp::Assaillant).count(),
+        ennemis,
+        puissance: puissance(Camp::Assaillant),
+        puissance_ennemie: puissance(Camp::Defenseur),
+        pv: pv(Camp::Assaillant),
+        pv_ennemis: pv(Camp::Defenseur),
+        victoires_pct,
+        defaites_pct,
+        perdus: part(perdus),
+        reste_ruche_pct: reste / TIRAGES as f64 * 100.0,
+        avis: if victoires_pct >= FAVORABLE_PCT {
+            AvisAttaque::Favorable
+        } else if victoires_pct < PERDU_PCT && defaites_pct >= 50.0 {
+            AvisAttaque::Perdu
+        } else {
+            AvisAttaque::Serre
+        },
+    })
 }
 
 /// D1110 : le combat d'une flotte contre une infrastructure de ravitaillement (un Superviseur, un fort, une Métropole,
@@ -1877,6 +2044,68 @@ mod tests {
             }
         }
         assert!(explosions > 0);
+    }
+
+    /// D1432 : l'estimation compte les défenseurs que le combat emploie, et son avis suit la force de la flotte.
+    #[test]
+    fn l_estimation_d_une_attaque_vient_du_combat() {
+        let d = donnees();
+        let mut etat = EtatBase::neuve(1_000);
+        let ruche = 0;
+        let lieu = lieu_ruche(d, &etat, ruche).unwrap();
+        let poser = |etat: &mut EtatBase, n: usize, sante: f64, tourelles: usize| {
+            let mut f = flotte(n, 2);
+            f.position = lieu;
+            etat.flottes = vec![f];
+            etat.couvees.insert(
+                ruche,
+                Couvee {
+                    nee_le: 1_000,
+                    sante,
+                    point: None,
+                    essaim: None,
+                    gestion: None,
+                    garde: None,
+                    tourelles: Some(tourelles),
+                    detruite: false,
+                },
+            );
+        };
+        // Un seul véhicule contre une couvée entière et ses tourelles : perdu d'avance, et l'état ne change pas.
+        poser(&mut etat, 1, 1.0, 99);
+        let avant = etat.clone();
+        let faible = estimer(d, &etat, 0, ruche, 1_000).unwrap();
+        assert_eq!(etat, avant);
+        assert_eq!(faible.avis, AvisAttaque::Perdu, "{faible:?}");
+        assert_eq!(faible.vehicules, 1);
+        assert!(
+            faible.perdus > 0.5 && faible.pv < faible.pv_ennemis,
+            "{faible:?}"
+        );
+        // Les mêmes défenseurs que le vrai combat, tourelles vivantes comprises.
+        livrer(d, &mut etat, 0, ruche, 1_000);
+        let combat = etat.combats.last().unwrap();
+        let compte = |genre: &str| combat.unites.iter().filter(|u| u.genre == genre).count();
+        assert!(compte("aiguillon") + compte("sporuleur") > 0);
+        for (genre, n) in &faible.ennemis {
+            assert_eq!(*n, compte(genre), "{genre}");
+        }
+        assert_eq!(
+            faible.ennemis.iter().map(|(_, n)| n).sum::<usize>() + 1,
+            combat.unites.len()
+        );
+        // Une grosse flotte contre une couvée presque morte : favorable.
+        poser(&mut etat, 8, 0.01, 0);
+        let forte = estimer(d, &etat, 0, ruche, 1_000).unwrap();
+        assert_eq!(forte.avis, AvisAttaque::Favorable, "{forte:?}");
+        assert!(forte.victoires_pct > faible.victoires_pct);
+        // Sans personne pour se battre, on voit quand même qui est en face ; ruche détruite, plus rien à estimer.
+        etat.flottes[0].vaisseaux.clear();
+        let vide = estimer(d, &etat, 0, ruche, 1_000).unwrap();
+        assert_eq!((vide.vehicules, vide.avis), (0, AvisAttaque::Perdu));
+        assert!(!vide.ennemis.is_empty());
+        etat.ruches_detruites.insert(ruche, 1_000);
+        assert_eq!(estimer(d, &etat, 0, ruche, 1_000), None);
     }
 
     #[test]

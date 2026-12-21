@@ -10,8 +10,10 @@
   import { cheminBatiment, cheminFlotte } from '../../lib/ecrans';
   import { nomFlotte } from '../../lib/flottes';
   import { dureeJeuReel, nombre, poids, remplir } from '../../lib/format';
+  import { IMAGES } from '../../lib/images';
+  import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
-  import { bilan, campDuJoueur, issue, nomAdverse, pointsPerdus, prixReparation } from '../../lib/rapport';
+  import { bilan, campDuJoueur, issue, nomAdverse, pointsPerdus, prixReparation, raison } from '../../lib/rapport';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
@@ -23,6 +25,14 @@
   const lignes = $derived(combat ? bilan(vue, combat) : []);
   const plusFort = $derived(Math.max(1, ...lignes.map((l) => l.degats)));
   const fin = $derived(combat ? issue(combat) : null);
+
+  const pourquoi = $derived(combat ? raison(vue, combat) : null);
+  // D1432 : le rapport s'ouvre toujours en haut, même venu du bas d'une autre page.
+  let haut = $state<HTMLElement | null>(null);
+  $effect(() => {
+    void instant;
+    haut?.scrollIntoView({ block: 'start' });
+  });
 
   /** Le replay du combat, dans la page (D608, demandé par Preda le 07/12). */
   const adresse = $derived(combat ? adresseReplay(vue, combat, true) : '');
@@ -191,7 +201,7 @@
 {#if !combat}
   <section class="pnl vide"><p>{t.introuvable}</p></section>
 {:else}
-  <div class="rapport">
+  <div class="rapport" class:etroit={ui.etroit} bind:this={haut}>
     <section class="pnl tete {fin?.ton}">
       <div class="titres">
         <Lien vers={retour} classe="retour">{t.retour}</Lien>
@@ -211,32 +221,43 @@
               : remplir(t.titre_ruche, { n: niveauCombat(combat) })}
         </h1>
         <span class="ligne">{ligne}</span>
+        {#if pourquoi}<span class="pourquoi">{pourquoi}</span>{/if}
       </div>
       <span class="issue">{fin?.texte}</span>
     </section>
 
-    <h2 class="ttl">{remplir(t.detail, { n })}</h2>
-    <section class="pnl scene">
-      {#key combat.instant}<iframe src={adresse} title={t.titre}></iframe>{/key}
-    </section>
+    <h2 class="ttl">{remplir(n > 1 ? t.detail_n : t.detail_1, { n })}</h2>
+    {#if ui.etroit}
+      <!-- D1432 : au téléphone, le ralenti ne tient pas dans la page : une image, et le ralenti en plein écran. -->
+      <section class="pnl scene fixe">
+        <img src={IMAGES.fond} alt="" />
+        <button class="btn plein" onclick={() => ouvrirReplay(vue, combat)}>{t.plein_ecran}</button>
+      </section>
+    {:else}
+      <section class="pnl scene">
+        {#key combat.instant}<iframe src={adresse} title={t.titre}></iframe>{/key}
+      </section>
+    {/if}
 
     <div class="bas">
       <section class="pnl bilan">
         <h2 class="ttl">{t.bilan}</h2>
         <div class="lbl rangee entete">
-          <span>{t.modele}</span><span>{t.camp}</span><span>{t.engages}</span><span>{t.neutralises}</span><span>{t.restants}</span><span>{t.infliges}</span>
+          <span>{t.modele}</span>{#if !ui.etroit}<span>{t.camp}</span>{/if}<span>{t.engages}</span><span>{ui.etroit ? t.perdus : t.neutralises}</span>{#if !ui.etroit}<span>{t.restants}</span><span>{t.infliges}</span>{/if}
         </div>
         {#each lignes as l (l.modele.cle)}
           <div class="rangee" class:joueur={l.modele.joueur}>
             <b>{l.modele.nom}</b>
-            <span class="camp">{l.modele.renfort ?? (l.modele.joueur ? t.camp_vous : combat.raid || combat.interception ? nomAdverse(combat) : t.camp_essaim)}</span>
+            {#if !ui.etroit}<span class="camp">{l.modele.renfort ?? (l.modele.joueur ? t.camp_vous : combat.raid || combat.interception ? nomAdverse(combat) : t.camp_essaim)}</span>{/if}
             <span class="mono">{l.engages}</span>
             <span class="mono" class:perte={l.neutralises > 0}>{l.neutralises || '—'}</span>
+            {#if !ui.etroit}
             <span class="mono">{l.restants}</span>
             <span class="degats">
               <span class="jauge"><span style:width="{(l.degats / plusFort) * 100}%"></span></span>
               <span class="mono">{nombre(l.degats)}</span>
             </span>
+            {/if}
           </div>
         {/each}
       </section>
@@ -249,7 +270,7 @@
             {#if a.valeur}<span class="mono valeur" style:color={a.ton}>{a.valeur}</span>{/if}
           </div>
         {/each}
-        <button class="btn plein" onclick={() => ouvrirReplay(vue, combat)}>{t.plein_ecran}</button>
+        {#if !ui.etroit}<button class="btn plein" onclick={() => ouvrirReplay(vue, combat)}>{t.plein_ecran}</button>{/if}
       </section>
     </div>
   </div>
@@ -330,6 +351,10 @@
   .ligne {
     font-size: 13px;
     color: #c9dbef;
+  }
+  .pourquoi {
+    font-size: 14px;
+    color: var(--ton);
   }
   .issue {
     margin-left: auto;
@@ -449,6 +474,52 @@
   .valeur {
     font-size: 13px;
     white-space: nowrap;
+  }
+  .scene.fixe {
+    position: relative;
+    display: grid;
+    place-items: center;
+  }
+  .scene.fixe img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.7;
+  }
+  .scene.fixe .btn {
+    position: relative;
+    min-height: 44px;
+  }
+  .etroit.rapport {
+    padding: 14px 10px 20px;
+  }
+  .etroit .tete {
+    padding: 14px;
+    gap: 14px;
+  }
+  .etroit .issue {
+    margin-left: 0;
+  }
+  .etroit .rangee {
+    grid-template-columns: minmax(0, 1fr) 70px 70px;
+  }
+  .etroit .lbl {
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+  .etroit .rangee b {
+    color: var(--c);
+  }
+  .etroit .rangee b {
+    overflow-wrap: anywhere;
+  }
+  .etroit .titres :global(.retour) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    letter-spacing: 2px;
   }
   @media (max-width: 900px) {
     .bas {

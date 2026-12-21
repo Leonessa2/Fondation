@@ -24,6 +24,10 @@
 
   let panneau = $state<PanneauAdmin | null>(null);
   let ferme = $state(false);
+  const ONGLETS = ['evenements', 'structures', 'donner', 'mesures'] as const;
+  let onglet = $state<(typeof ONGLETS)[number]>('evenements');
+  /** La structure d'État choisie, par son rang dans le panneau. */
+  let lieu = $state(0);
   let don = $state({ tx: 0, objet: '', quantite: 0 });
   // D1117 : la ligue choisie dans le panneau (vide : sans ligue).
   const nomsLigues = textes.jeu.ligues.liste as Record<Ligue, { nom: string }>;
@@ -63,6 +67,8 @@
   const date = (s: number) => heure.format(new Date(s * 1000));
   const objets = $derived((jeu.catalogue?.objets.objet ?? []).map((o) => o.id).sort((a, b) => nomObjet(a).localeCompare(nomObjet(b))));
   const pct = (i: number) => Math.round(panneau?.etats[i]?.pct ?? 100);
+  const etatLieu = (rang: number) => (prises.has(panneau?.structures[rang] ?? '') ? -1 : pct(rang));
+  const rangs = $derived((panneau?.structures ?? []).map((_, rang) => rang).sort((a, b) => etatLieu(a) - etatLieu(b) || a - b));
   /** D1346 : le nom d'une étape de la prise en main (son chapitre). */
   const nomEtape = (etape: number) =>
     etape === 0 ? t.tuto_arrivee : etape >= TUTO.FINI ? t.tuto_fini : etape >= TUTO.LIBRE ? t.tuto_libre : (progression(etape)?.titre ?? '');
@@ -78,43 +84,19 @@
   {:else}
     {@const p = panneau}
     <p class="note">{t.intro}</p>
-    <!-- D1165 (lot T8) : le registre de l'État de la planète. -->
-    <div class="registre"><RegistreEtat planete={jeu.planete} /></div>
     <div class="heures">
       <span><span class="lab">{t.heure_jeu}</span> <b class="mono">{date(p.maintenant)}</b></span>
       <span><span class="lab">{t.heure_reelle}</span> <b class="mono">{date(p.reel)}</b></span>
     </div>
 
-    <!-- D1346 : la mesure de la prise en main, sur tous les comptes du serveur. -->
-    <h3>{t.tuto}</h3>
-    <p class="note">{t.tuto_aide}</p>
-    {#if p.tuto.length === 0}
-      <p class="note">{t.tuto_vide}</p>
-    {:else}
-      <table class="tuto">
-        <thead>
-          <tr>
-            <th>{t.tuto_etape}</th>
-            <th>{t.tuto_comptes}</th>
-            <th>{t.tuto_arretes}</th>
-            <th>{t.tuto_sautes}</th>
-            <th>{t.tuto_mediane}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {#each p.tuto as e (e.etape)}
-            <tr>
-              <td class="nom"><b class="mono">{e.etape}</b> {nomEtape(e.etape)}</td>
-              <td class="mono">{nombre(e.comptes)}{#if departs > 0}<small> · {Math.round((e.comptes / departs) * 100)} %</small>{/if}</td>
-              <td class="mono" class:rouge={e.arretes > 0 && e.etape < TUTO.LIBRE}>{e.arretes || ''}</td>
-              <td class="mono">{e.sautes || ''}</td>
-              <td class="mono">{e.mediane_s !== undefined ? duree(e.mediane_s) : ''}</td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
-    {/if}
+    <!-- D1432 (audit, O18) : les gestes d'abord, par onglets ; les mesures et le registre à part. -->
+    <div class="onglets" role="group" aria-label={t.titre}>
+      {#each ONGLETS as o (o)}
+        <button class="btn" class:plein={onglet === o} aria-pressed={onglet === o} onclick={() => (onglet = o)}>{t.onglets[o]}</button>
+      {/each}
+    </div>
 
+    {#if onglet === 'evenements'}
     <h3>{t.evenements}</h3>
     <div class="ligne">
       <span class="lab">{t.avancer}</span>
@@ -143,22 +125,33 @@
       </tbody>
     </table>
 
-    <h3>{t.structures}</h3>
-    <table>
-      <tbody>
-        {#each p.structures as id, rang (id)}
-          <tr>
-            <td class="nom">{nomStructure(id)}</td>
-            <td class="mono" class:rouge={pct(rang) <= 0}>{prises.has(id) ? t.prise : `${pct(rang)} %`}</td>
-            <td>
-              <button class="btn sm" disabled={jeu.occupe} onclick={() => void commander({ type: 'saboter', rang, degats: 12 }, t.sabotee)}>{t.abimer}</button>
-              <button class="btn sm" disabled={jeu.occupe} onclick={() => void commander({ type: 'saboter', rang, degats: 100 }, t.sabotee)}>{t.hors_service}</button>
-            </td>
-          </tr>
-        {/each}
-      </tbody>
-    </table>
+    <h3>{t.vers}</h3>
     <div class="ligne">
+      <button class="btn" disabled={jeu.occupe} onclick={() => void commander({ type: 'ver' }, t.ver_fait)}>{t.ver}</button>
+      <span class="note">{p.projet_vers ? remplir(t.projet_actif, { temps: dureeJeuReel(Math.max(0, p.projet_vers - p.maintenant)) }) : t.projet_repos}</span>
+      <button class="btn" disabled={jeu.occupe} onclick={() => void commander({ type: 'projet_vers', actif: !p.projet_vers }, t.projet_fait)}>
+        {p.projet_vers ? t.projet_arreter : t.projet_lancer}
+      </button>
+    </div>
+
+    <h3>{t.pnn}</h3>
+    <div class="ligne">
+      <button class="btn" disabled={jeu.occupe} onclick={() => void commander({ type: 'pnn', genre: 'raid' }, t.pnn_fait)}>{t.pnn_raid}</button>
+      <button class="btn" disabled={jeu.occupe} onclick={() => void commander({ type: 'pnn', genre: 'sabotage' }, t.pnn_fait)}>{t.pnn_sabotage}</button>
+    </div>
+    {:else if onglet === 'structures'}
+    <!-- D1432 (audit, O19) : le lieu se choisit, un seul jeu de boutons ; les abîmés en tête. -->
+    <h3>{t.structures}</h3>
+    <div class="ligne">
+      <label>
+        <span class="lab">{t.lieu}</span>
+        <select class="large" bind:value={lieu}>
+          {#each rangs as rang (rang)}<option value={rang}>{nomStructure(p.structures[rang])} · {prises.has(p.structures[rang]) ? t.prise : `${pct(rang)} %`}</option>{/each}
+        </select>
+      </label>
+      <b class="mono" class:rouge={pct(lieu) <= 0}>{prises.has(p.structures[lieu]) ? t.prise : `${pct(lieu)} %`}</b>
+      <button class="btn" disabled={jeu.occupe} onclick={() => void commander({ type: 'saboter', rang: lieu, degats: 12 }, t.sabotee)}>{t.abimer}</button>
+      <button class="btn" disabled={jeu.occupe} onclick={() => void commander({ type: 'saboter', rang: lieu, degats: 100 }, t.sabotee)}>{t.hors_service}</button>
       <button class="btn" disabled={jeu.occupe} onclick={() => void commander({ type: 'reparer' }, t.repare)}>{t.reparer}</button>
     </div>
 
@@ -195,22 +188,7 @@
       <button class="btn" disabled={jeu.occupe || !!jeu.vue?.etat.perdue} onclick={() => void commander({ type: 'perdre_planete' }, t.perdue_faite)}>{t.perdre}</button>
       <button class="btn" disabled={jeu.occupe} onclick={() => void commander({ type: 'rendre_planete' }, t.rendue)}>{t.rendre}</button>
     </div>
-
-    <h3>{t.vers}</h3>
-    <div class="ligne">
-      <button class="btn" disabled={jeu.occupe} onclick={() => void commander({ type: 'ver' }, t.ver_fait)}>{t.ver}</button>
-      <span class="note">{p.projet_vers ? remplir(t.projet_actif, { temps: dureeJeuReel(Math.max(0, p.projet_vers - p.maintenant)) }) : t.projet_repos}</span>
-      <button class="btn" disabled={jeu.occupe} onclick={() => void commander({ type: 'projet_vers', actif: !p.projet_vers }, t.projet_fait)}>
-        {p.projet_vers ? t.projet_arreter : t.projet_lancer}
-      </button>
-    </div>
-
-    <h3>{t.pnn}</h3>
-    <div class="ligne">
-      <button class="btn" disabled={jeu.occupe} onclick={() => void commander({ type: 'pnn', genre: 'raid' }, t.pnn_fait)}>{t.pnn_raid}</button>
-      <button class="btn" disabled={jeu.occupe} onclick={() => void commander({ type: 'pnn', genre: 'sabotage' }, t.pnn_fait)}>{t.pnn_sabotage}</button>
-    </div>
-
+    {:else if onglet === 'donner'}
     <h3>{t.donner}</h3>
     <form
       class="ligne"
@@ -264,12 +242,54 @@
       <button class="btn" disabled={jeu.occupe} onclick={() => void remettre(false)}>{t.remettre_monde}</button>
       <button class="btn warn" disabled={jeu.occupe} onclick={() => void remettre(true)}>{t.remettre_tout}</button>
     </div>
+    {:else}
+    <!-- D1346 : la mesure de la prise en main, sur tous les comptes du serveur. -->
+    <h3>{t.tuto}</h3>
+    <p class="note">{t.tuto_aide}</p>
+    {#if p.tuto.length === 0}
+      <p class="note">{t.tuto_vide}</p>
+    {:else}
+      <table class="tuto">
+        <thead>
+          <tr>
+            <th>{t.tuto_etape}</th>
+            <th>{t.tuto_comptes}</th>
+            <th>{t.tuto_arretes}</th>
+            <th>{t.tuto_sautes}</th>
+            <th>{t.tuto_mediane}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each p.tuto as e (e.etape)}
+            <tr>
+              <td class="nom"><b class="mono">{e.etape}</b> {nomEtape(e.etape)}</td>
+              <td class="mono">{nombre(e.comptes)}{#if departs > 0}<small> · {Math.round((e.comptes / departs) * 100)} %</small>{/if}</td>
+              <td class="mono" class:rouge={e.arretes > 0 && e.etape < TUTO.LIBRE}>{e.arretes || ''}</td>
+              <td class="mono">{e.sautes || ''}</td>
+              <td class="mono">{e.mediane_s !== undefined ? duree(e.mediane_s) : ''}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    {/if}
+
+    <!-- D1165 (lot T8) : le registre de l'État de la planète. -->
+    <div class="registre"><RegistreEtat planete={jeu.planete} /></div>
+    {/if}
   {/if}
 </section>
 
 <style>
   .registre {
-    margin: 6px 0 14px;
+    margin: 18px 0 14px;
+  }
+  .onglets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .large {
+    width: 260px;
   }
   .admin {
     display: flex;
@@ -333,9 +353,6 @@
   .tuto small {
     color: #8fa6bf;
   }
-  td button + button {
-    margin-left: 6px;
-  }
   .rouge {
     color: #ff6b5b;
   }
@@ -349,5 +366,40 @@
   }
   select {
     width: 180px;
+  }
+  @media (max-width: 900px) {
+    .admin {
+      padding: 12px 12px 28px;
+    }
+    .onglets .btn {
+      flex: 1 1 40%;
+    }
+    .admin .btn {
+      height: auto;
+      min-height: 44px;
+      white-space: normal;
+    }
+    label,
+    .ligne > select {
+      flex: 1 1 100%;
+    }
+    label .lab {
+      display: block;
+      font-size: 12px;
+    }
+    input,
+    select {
+      width: 100%;
+      min-height: 44px;
+      font-size: 16px;
+    }
+    .tuto {
+      display: block;
+      overflow-x: auto;
+    }
+    th {
+      font-size: 12px;
+      letter-spacing: 0.5px;
+    }
   }
 </style>

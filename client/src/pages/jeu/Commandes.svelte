@@ -6,8 +6,10 @@
   // D857 : le serveur publie une commande par jour (ses minerais) ; « livrer_commande_du_jour » l'envoie en
   // entier, dans un seul cargo. Dès qu'un minerai est livré, la commande est remportée (par toi ou un autre).
   import { agir, commandesVille, fiche, jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
+  import { cheminBatiment, cheminCompagnie, cheminSurface } from '../../lib/ecrans';
   import { nombre, poids, remplir, taux } from '../../lib/format';
   import { photoObjet } from '../../lib/images';
+  import Lien from '../../lib/Lien.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import { echeance } from './institutions';
@@ -21,18 +23,39 @@
     commandes.map((c) => {
       const fait = Math.min(c.quantite_kg, vue.etat.commandes_livrees?.[c.id] ?? 0);
       const reste = Math.max(0, c.quantite_kg - fait);
-      return { c, fait, reste, manque: reste > 1e-6 && (vue.etat.entrepot[c.objet] ?? 0) + 1e-6 < reste };
+      return { c, fait, reste, manque: Math.max(0, reste - (vue.etat.entrepot[c.objet] ?? 0) - 1e-6) };
     }),
   );
   const remportee = $derived(lignes.some((l) => l.fait > 1e-6));
   const aLivrer = $derived(remportee ? [] : lignes);
   // Ce que vaut ce qui reste de la commande, au prix de la Capitale (avant la taxe de la vente).
   const valeur = $derived(Math.floor(aLivrer.reduce((s, l) => s + l.reste * l.c.prix_tx_kg, 0) + 1e-9));
-  const manquent = $derived(lignes.filter((l) => l.manque).length);
+  // D1432 (A16) : combien il en manque, objet par objet, et où en trouver.
+  const manquent = $derived(aLivrer.filter((l) => l.manque > 0));
 
   function texteManque(): string {
-    if (manquent === aLivrer.length && manquent > 1) return remplir(tc.manque_tous, { n: manquent });
-    return manquent === 1 ? tc.manque_un : remplir(tc.manque_n, { n: manquent });
+    if (manquent.length > 1) return remplir(manquent.length === aLivrer.length ? tc.manque_tous : tc.manque_n, { n: manquent.length });
+    return texteReste(manquent[0].c.objet, manquent[0].manque);
+  }
+  function texteReste(objet: string, q: number): string {
+    const nom = nomObjet(objet);
+    const phrase = /^[aeiouyâéèêîôû]/i.test(nom) ? tc.manque_d : tc.manque_de;
+    return remplir(phrase, { q: quantiteCourte(objet, fiche(objet)?.vrac ? q : Math.ceil(q)), nom });
+  }
+  /** Où l'objet se trouve : dans un gisement de la base, chez une enseigne, sinon sur la carte de la planète. */
+  function source(objet: string): { vers: string; nom: string } {
+    const cat = jeu.catalogue!;
+    const donne = (roche: string) =>
+      roche === objet || (cat.roches.roche.find((r) => r.id === roche)?.sortie.some((s) => s.objet === objet) ?? false);
+    // Le minerai brut du sous-sol en donne aussi, une fois raffiné.
+    const duSousSol = cat.production.raffinerie.sortie.some((s) => s.objet === objet);
+    if (duSousSol || vue.etat.foreuse.gisements.some(donne)) return { vers: cheminBatiment('foreuse'), nom: textes.jeu.batiments.foreuse.nom };
+    const article = cat.metropole.article.find((a) => a.objet === objet && a.achat != null);
+    if (article) {
+      const noms: Record<string, { nom: string }> = textes.jeu.compagnies;
+      return { vers: cheminCompagnie(article.compagnie), nom: noms[article.compagnie]?.nom ?? article.compagnie };
+    }
+    return { vers: cheminSurface(jeu.planete), nom: textes.jeu.annonces.carte };
   }
   function livrer() {
     void agir({ type: 'livrer_commande_du_jour' }, tc.livree);
@@ -44,7 +67,7 @@
       .map((b) => ({
         b,
         remporte: (vue.etat.commandes_livrees?.[b.id] ?? 0) > 1e-6,
-        manque: (vue.etat.entrepot[b.objet] ?? 0) + 1e-6 < b.quantite,
+        manque: Math.max(0, b.quantite - (vue.etat.entrepot[b.objet] ?? 0) - 1e-6),
         tx: Math.floor(b.quantite * (b.prix_tx + b.prime_tx) + 1e-9),
       })),
   );
@@ -52,6 +75,11 @@
     void agir({ type: 'livrer_besoin', objet }, tc.besoin_livre);
   }
 </script>
+
+{#snippet trouver(objet: string, q: number)}
+  {@const s = source(objet)}
+  <span class="reste">{texteReste(objet, q)} <Lien vers={s.vers} classe="ou">{s.nom} →</Lien></span>
+{/snippet}
 
 <section class="commandes" aria-label={tc.titre}>
   <h2>
@@ -62,7 +90,7 @@
     <p class="note">{tc.aucune}</p>
   {:else}
     <ul>
-      {#each lignes as { c, fait } (c.id)}
+      {#each lignes as { c, fait, manque } (c.id)}
         {@const photo = photoObjet(c.objet)}
         <li>
           <span class="photo">{#if photo}<img src={photo} alt="" />{/if}</span>
@@ -74,6 +102,7 @@
           <span class="mono doux">
             {#if fait >= c.quantite_kg - 1e-6}<b class="remplie">{tc.remplie}</b>{:else}{remplir(t.commande_prix, { prix: taux(c.prix_tx_kg) })}{/if}
           </span>
+          {#if manque > 0 && !remportee}{@render trouver(c.objet, manque)}{/if}
         </li>
       {/each}
     </ul>
@@ -86,7 +115,7 @@
           <b>{nombre(valeur)} TX</b>
           <small>{tc.premier}</small>
         </div>
-        {#if manquent > 0}
+        {#if manquent.length > 0}
           <button class="btn desactive" disabled>{texteManque()}</button>
         {:else}
           <button class="btn plein" disabled={jeu.occupe} onclick={livrer}>{remplir(tc.livrer, { tx: nombre(valeur) })}</button>
@@ -107,8 +136,8 @@
           <span class="mono doux">{remplir(fiche(b.objet)?.vrac ? tc.besoin_prix_kg : tc.besoin_prix, { prix: taux(b.prix_tx), prime: taux(b.prime_tx) })}</span>
           {#if remporte}
             <b class="remplie">{tc.besoin_remporte}</b>
-          {:else if manque}
-            <button class="btn desactive" disabled>{tc.besoin_manque}</button>
+          {:else if manque > 0}
+            {@render trouver(b.objet, manque)}
           {:else}
             <button class="btn plein" disabled={jeu.occupe} onclick={() => livrerBesoin(b.objet)}>{remplir(tc.besoin_livrer, { tx: nombre(tx) })}</button>
           {/if}
@@ -148,6 +177,24 @@
     padding: 6px 0;
     border-top: 1px solid rgba(120, 190, 255, 0.08);
     color: #e8f3ff;
+  }
+  .reste {
+    grid-column: 2 / -1;
+    font-size: 13px;
+    color: #ffb27a;
+  }
+  .besoin .reste {
+    grid-column: auto;
+    text-align: right;
+  }
+  .commandes :global(.ou) {
+    display: inline-block;
+    margin-left: 8px;
+    color: #43d1ff;
+    text-decoration: none;
+  }
+  .commandes :global(.ou:hover) {
+    text-decoration: underline;
   }
   li.besoin {
     grid-template-columns: 44px minmax(120px, 1fr) auto auto auto;
@@ -251,6 +298,43 @@
     }
     li > .mono.doux {
       grid-area: prix;
+    }
+  }
+  @media (max-width: 900px) {
+    .commandes {
+      margin: 0 12px;
+    }
+    .total {
+      flex-wrap: wrap;
+    }
+    .total .btn {
+      flex: 1 1 100%;
+    }
+    li.besoin {
+      grid-template-columns: 44px minmax(0, 1fr) auto;
+      grid-template-areas:
+        'photo objet avance'
+        'photo prix prix';
+    }
+    li .reste,
+    li.besoin .reste,
+    li.besoin .btn,
+    li.besoin .remplie {
+      grid-column: 1 / -1;
+      text-align: left;
+    }
+    li.besoin .btn {
+      text-align: center;
+    }
+    li.besoin .mono {
+      white-space: normal;
+    }
+    .commandes :global(.ou) {
+      padding: 13px 0;
+    }
+    em,
+    .lib {
+      font-size: 12px;
     }
   }
 </style>

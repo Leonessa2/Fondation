@@ -5,6 +5,7 @@
   import { agir, apercuTrajet, casesAtteignables, demander, heure, jeu, nomObjet, publics, quantiteCourte } from '../../lib/base.svelte';
   import {
     coordonnees,
+    lireCoordonnees,
     COUCHES,
     coucheVisible,
     ecart,
@@ -27,6 +28,7 @@
   import { rayonCartographe } from '../../lib/equipage';
   import {
     aPorteeDuFeu,
+    aSec,
     cuves,
     destination,
     detectionDe,
@@ -35,6 +37,7 @@
     finRaid,
     flottesFormees,
     kilometres,
+    liquides,
     nomFlotte,
     refusDepart,
     nomLieu,
@@ -96,6 +99,7 @@
   import MarcheVille from './MarcheVille.svelte';
   import Ordres from './Ordres.svelte';
   import Attaque from './Attaque.svelte';
+  import AttaquerRuche from './AttaquerRuche.svelte';
   import DemiTour from './DemiTour.svelte';
   import LivrerBastion from './LivrerBastion.svelte';
   import NettoyerBastion from './NettoyerBastion.svelte';
@@ -1521,7 +1525,7 @@
     if (gl) gl.dessiner(poses, largeur, hauteur, finesse);
     // Ce qui se dessine par-dessus le terrain.
     const missionVue = mission !== null && !chargee && coucheVisible('mission');
-    const trajets = flottes.some(({ flotte }) => flotte.trajet !== null) || apercu !== null;
+    const trajets = flottes.some(({ flotte }) => flotte.trajet !== null) || apercu !== null || survol !== null;
     const dessus = masqueTerre !== null || missionVue || trajets;
     // En WebGL, la toile du dessus reste vide (et n'est pas retouchée) tant qu'il n'y a rien à y mettre.
     if (gl && !dessus && !dessusAvant) return;
@@ -1572,6 +1576,7 @@
     // Les trajets des flottes, et celui que l'IA propose.
     for (const { flotte } of flottes) if (flotte.trajet) tracer(ctx, flotte.trajet, false);
     if (apercu) tracer(ctx, apercu, true);
+    if (survol) tracer(ctx, survol, true);
   }));
   function tracer(ctx: CanvasRenderingContext2D, trajet: Trajet, propose: boolean) {
     const [premier] = trajet.points;
@@ -1633,7 +1638,11 @@
       centre[1] + (ici[1] - hauteur / 2) / echelle,
     ]);
     const avant = doigts[e.pointerId];
-    if (avant === undefined) return;
+    if (avant === undefined) {
+      if (deplacement && e.pointerType === 'mouse') survoler();
+      return;
+    }
+    oublierSurvol();
     doigts[e.pointerId] = ici;
     const [a, b] = Object.values(doigts);
     if (b !== undefined) {
@@ -1648,6 +1657,25 @@
     if (parcouru >= 6) enMouvement = true;
     centre = boucler([centre[0] - (ici[0] - avant[0]) / echelle, centre[1] - (ici[1] - avant[1]) / echelle]);
   }
+  // D1432 : pendant « Se déplacer », la souris arrêtée montre le trajet, sa durée et son carburant. Un seul calcul, quand
+  // elle s'arrête ; au doigt, la fiche du point touché dit la même chose.
+  const SURVOL_MS = 160;
+  let survol = $state.raw<Trajet | null>(null);
+  let survolMinuteur: ReturnType<typeof setTimeout> | undefined;
+  function oublierSurvol() {
+    clearTimeout(survolMinuteur);
+    if (survol !== null) survol = null;
+  }
+  function survoler() {
+    oublierSurvol();
+    survolMinuteur = setTimeout(() => {
+      if (deplacement && curseur !== null && menee !== null) survol = apercuTrajet(menee.numero, curseur);
+    }, SURVOL_MS);
+  }
+  $effect(() => {
+    if (!deplacement) untrack(oublierSurvol);
+  });
+  $effect(() => () => clearTimeout(survolMinuteur));
   function lacher(e: PointerEvent) {
     // Un clic dans le vide ferme la fiche ; en mode « Se déplacer » (D633), il choisit la destination.
     if (e.type === 'pointerup' && parcouru < 6) {
@@ -2089,6 +2117,63 @@
 
   let filtres = $state(false);
   let legende = $state(false);
+  // D1432 : au téléphone, une fiche ouverte ferme les filtres et « Aller à… » (et l'inverse, sur leurs boutons).
+  $effect(() => {
+    if (!ui.etroit || fiche === null) return;
+    untrack(() => {
+      filtres = false;
+      allerOuvert = false;
+    });
+  });
+  // D1432 : « Aller à… », ouvert en touchant les coordonnées : des coordonnées, ou le nom d'un lieu déjà sur la carte
+  // (jamais les couvées, les dangers ni les points d'intérêt : ceux-là se trouvent).
+  let allerOuvert = $state(false);
+  let allerTexte = $state('');
+  let champAller = $state<HTMLInputElement | null>(null);
+  $effect(() => {
+    if (allerOuvert) champAller?.focus();
+  });
+  const NOMMES: Couche[] = ['base', 'metropole', 'capitale', 'superviseur', 'front', 'colon', 'ligue'];
+  const plat = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const allerPoint = $derived(allerOuvert ? lireCoordonnees(allerTexte) : null);
+  const allerLieux = $derived.by((): { id: string; nom: string; point: Point; lieu: Lieu | null }[] => {
+    const cherche = plat(allerTexte);
+    if (!allerOuvert || cherche === '') return [];
+    const flottesIci = flottes.map((f) => ({ id: `flotte${f.numero}`, nom: nomFlotte(vue, f.numero), point: placeDe(f.flotte, lent), lieu: null }));
+    const connus = lieux.filter((l) => NOMMES.includes(l.couche)).map((l) => ({ id: l.id, nom: l.nom, point: l.point, lieu: l }));
+    return [...flottesIci, ...connus]
+      .filter((l) => plat(l.nom).includes(cherche))
+      .sort((a, b) => Number(plat(b.nom).startsWith(cherche)) - Number(plat(a.nom).startsWith(cherche)))
+      .slice(0, 6);
+  });
+  function ouvrirAller() {
+    allerOuvert = !allerOuvert;
+    allerTexte = '';
+    if (ui.etroit) {
+      filtres = false;
+      ui.lieuCarte = null;
+    }
+  }
+  function allerA(point: Point, lieu: Lieu | null) {
+    allerOuvert = false;
+    if (lieu !== null) {
+      if (!coucheVisible(lieu.couche)) ui.couchesCachees = ui.couchesCachees.filter((c) => c !== lieu.couche);
+      ui.lieuCarte = lieu.id;
+    }
+    voyager(point, Math.max(z, NIVEAUX[1].z));
+  }
+  function validerAller() {
+    const premier = allerLieux[0];
+    if (allerPoint !== null) allerA(allerPoint, null);
+    else if (premier) allerA(premier.point, premier.lieu);
+  }
+  // D1432 : une flotte qui ne peut pas partir le dit avant le clic ; à sec loin de la base, le remorquage est à côté.
+  const refusMenee = $derived(menee === null || guide ? null : refusDepart(menee.flotte));
+  const remorquable = $derived(menee !== null && !guide && !visite && aSec(menee.flotte) && !menee.flotte.trajet && !estA(menee.flotte, vue.base));
+  const prixRemorquage = jeu.catalogue!.flottes.regles.remorquage_tx;
+  const refusCourts: Record<string, string> = t.refus_courts;
+  /** Au téléphone, le nom d'une infrastructure s'écrit dès K4 à moins d'une case K (300 u) de la base (D1432). */
+  const nomInfra = (l: Lieu) => niveau === 2 || (ui.etroit && niveau === 1 && Math.hypot(...ecart(vue.base, l.point)) < CASE_K);
   function basculerCouche(couche: Couche) {
     ui.couchesCachees = ui.couchesCachees.includes(couche)
       ? ui.couchesCachees.filter((c) => c !== couche)
@@ -2130,7 +2215,10 @@
     onpointermove={bouger}
     onpointerup={lacher}
     onpointercancel={lacher}
-    onpointerleave={() => (curseur = null)}
+    onpointerleave={() => {
+      curseur = null;
+      oublierSurvol();
+    }}
   ></canvas>
 
   <!-- D1137 : la grille des coordonnées (maquette v4), sous les repères. D1199 (Preda, 18/12) : les noms des cases
@@ -2252,7 +2340,7 @@
     >
       <Repere couche={l.couche} {niveau} horde={l.id === 'horde'} cap={l.id === 'horde' ? capHorde : null} livraison={l.livraison} ligue={vue.etat.ligue ?? null} planete={l.essaim ?? planete} picto={pictoDe(l)} roche={rocheDe(l)} photo={l.photo ?? ''} couvee={l.couvee ?? 0} front={l.front} prise={l.prise ?? null} infra={l.infra ?? ''} abimee={l.abimee ?? false} />
       <!-- D1191 (Preda, 18/12) : le nom des infrastructures de l'État (mines, usines…), de tout près seulement (K42). -->
-      {#if (l.id === 'horde' || ['base', 'metropole', 'capitale', 'mission', 'interet'].includes(l.couche)) && !(l.infra && niveau < 2)}<span class="nom" class:base={l.couche === 'base'}>{l.nom}</span>{/if}
+      {#if (l.id === 'horde' || ['base', 'metropole', 'capitale', 'mission', 'interet'].includes(l.couche)) && (!l.infra || nomInfra(l))}<span class="nom" class:base={l.couche === 'base'}>{l.nom}</span>{/if}
     </button>
     {/if}
   {/each}
@@ -2401,10 +2489,18 @@
       <svg viewBox="-12 -12 24 24" aria-hidden="true">
         <path d="M0 -10L6 7L0 3.4L-6 7Z" transform="rotate({capDe(f.numero, f.flotte)})" />
       </svg>
-      <span class="etiquette">F{f.numero + 1}{f.flotte.trajet !== null ? ` · ${etatFlotte(f.flotte)}` : ''}</span>
+      <span class="etiquette">{nomFlotte(vue, f.numero)}{f.flotte.trajet !== null ? ` · ${etatFlotte(f.flotte)}` : ''}</span>
     </button>
   {/each}
 
+  {#if survol}
+    {@const [bx, by] = survol.points[survol.points.length - 1]}
+    {@const place = ecranPose([bx, by])}
+    <span class="survol" style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, 16px)">
+      <b>{remplir(t.deplacement_survol, { temps: dureeJeu(survol.arrivee - survol.depart), reel: temps(Math.round(survol.arrivee - survol.depart)) })}</b>
+      {#if survol.carburant}<span>{remplir(t.deplacement_carburant, { kg: nombre(survol.carburant.kg) })}</span>{/if}
+    </span>
+  {/if}
   {#if fiche?.libre}
     {@const place = ecranPose(fiche.point)}
     <span class="cible" aria-hidden="true" style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, -50%)"></span>
@@ -2420,10 +2516,17 @@
 
   <div class="outils">
     <div class="barre">
-      <span class="ici" class:encadre={montre('carte:coordonnees')} title={t.curseur}>
-        {coordonnees(curseur ?? centre, niveau)}
-      </span>
-      <button aria-label={t.dezoomer} disabled={bloque} onclick={() => zoomer(z / 1.6)}><Icone trace={SIGNES.moins} taille={14} /></button>
+      {#if guide}
+        <span class="ici" class:encadre={montre('carte:coordonnees')} title={t.curseur}>
+          {coordonnees(curseur ?? centre, niveau)}
+        </span>
+      {:else}
+        <button class="ici" class:actif={allerOuvert} aria-expanded={allerOuvert} aria-label={t.aller_a} title={t.aller_a} onclick={ouvrirAller}>
+          {coordonnees(curseur ?? centre, niveau)}
+        </button>
+      {/if}
+      <!-- D1432 : au doigt, on pince : − et + ne restent que sur PC. -->
+      {#if !ui.etroit}<button aria-label={t.dezoomer} disabled={bloque} onclick={() => zoomer(z / 1.6)}><Icone trace={SIGNES.moins} taille={14} /></button>{/if}
       {#each NIVEAUX as n, i (n.nom)}
         <button
           class="niveau"
@@ -2436,14 +2539,22 @@
           {n.nom}
         </button>
       {/each}
-      <button aria-label={t.zoomer} disabled={bloque} onclick={() => zoomer(z * 1.6)}><Icone trace={SIGNES.plus} taille={14} /></button>
+      {#if !ui.etroit}<button aria-label={t.zoomer} disabled={bloque} onclick={() => zoomer(z * 1.6)}><Icone trace={SIGNES.plus} taille={14} /></button>{/if}
       <button class="chezmoi" class:clignote={perdu} aria-label={t.ma_base} title={t.ma_base} onclick={recentrer}>
         <Icone trace="M12 3v4 M12 17v4 M3 12h4 M17 12h4 M12 9a3 3 0 100 6 3 3 0 000-6z" taille={16} />
       </button>
-      <button class="filtres" class:actif={filtres} aria-pressed={filtres} aria-label={t.filtres} onclick={() => (filtres = !filtres)}>
+      <button class="filtres" class:actif={filtres} aria-pressed={filtres} aria-label={t.filtres} onclick={() => {
+        filtres = !filtres;
+        allerOuvert = false;
+        if (filtres && ui.etroit) ui.lieuCarte = null;
+      }}>
         <Icone trace="M4 5h16l-6 7v6l-4 2v-8z" taille={14} />
         {#if !ui.etroit}{t.filtres}{/if}
       </button>
+      {#if !ui.etroit}{@render temps_mer()}{/if}
+    </div>
+    {#if ui.etroit && !visite && !guide}<div class="barre mer">{@render temps_mer()}</div>{/if}
+    {#snippet temps_mer()}
       {#if !visite && !guide}
         <!-- La saison (D632) et la marée en 3 temps (D299), sans compte à rebours (D821) ; les barrages endommagés (D893). -->
         <span class="saison" class:haute={vue.maree} title={marees[vue.temps_maree].aide}>{marees[vue.temps_maree].nom}</span>
@@ -2451,7 +2562,26 @@
           <span class="saison haute" title={t.barrage_rompu_aide}>{remplir(t.barrage_rompu, { n: r.barrage })}</span>
         {/each}
       {/if}
-    </div>
+    {/snippet}
+
+    {#if allerOuvert}
+      <form
+        class="aller"
+        onsubmit={(e) => {
+          e.preventDefault();
+          validerAller();
+        }}
+      >
+        <div class="saisie">
+          <input bind:this={champAller} bind:value={allerTexte} type="search" autocomplete="off" aria-label={t.aller_champ} placeholder={t.aller_champ} onkeydown={(e) => e.key === 'Escape' && (allerOuvert = false)} />
+          <button class="btn sm plein" disabled={allerPoint === null && allerLieux.length === 0}>{t.aller_a}</button>
+        </div>
+        {#each allerLieux as l (l.id)}
+          <button type="button" class="resultat" onclick={() => allerA(l.point, l.lieu)}>{l.nom}<span>{coordonnees(l.point, 2)}</span></button>
+        {/each}
+        {#if allerTexte.trim().length > 1 && allerPoint === null && allerLieux.length === 0}<p>{t.aller_rien}</p>{/if}
+      </form>
+    {/if}
 
     {#if filtres}
       {#if !guide}
@@ -2661,6 +2791,12 @@
             <dt>{tf.trajet}</dt>
             <dd>{remplir(tf.trajet_valeur, { km: nombre(kilometres(apercu)), temps: dureeJeu(apercu.arrivee - apercu.depart), reel: temps(apercu.arrivee - apercu.depart) })}</dd>
           </div>
+          {#if apercu.carburant && menee}
+            <div class="trajet">
+              <dt>{tf.carburant_trajet}</dt>
+              <dd>{remplir(tf.carburant_valeur, { kg: nombre(apercu.carburant.kg), bord: nombre(liquides(menee.flotte)) })}</dd>
+            </div>
+          {/if}
           {#each apercu.dangers ?? [] as g (g.sorte)}
             <div class="trajet">
               <dt>{t.traverse}</dt>
@@ -2717,7 +2853,8 @@
         {#if f.flotte.embuscade && estA(f.flotte, fiche.point) && !f.flotte.trajet}
           <span class="flotte alerte">{te.en_poste}</span>
         {:else}
-          <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => void embusquer(f.numero, fiche!.point)}>
+          <!-- D1432 : éteinte si la flotte ne peut pas y aller ; la raison est dessous. -->
+          <button class="btn plein rouge" disabled={jeu.occupe || (!ici && apercu === null)} onclick={() => void embusquer(f.numero, fiche!.point)}>
             {remplir(te.embusquer, { nom: nomFlotte(vue, f.numero) })}
           </button>
         {/if}
@@ -2848,18 +2985,15 @@
           {@const reste = repousse(vue, ruche)}
           {#if reste !== null}
             <span class="flotte">{remplir(textes.jeu.combat.detruite_ici, { duree: quandRepousse(reste) })}</span>
-          {:else if combattants(menee.flotte) === 0}
-            <span class="flotte">{textes.jeu.combat.sans_arme}</span>
           {:else}
-            <button class="btn plein rouge" disabled={jeu.occupe} onclick={allerAttaquer}>
-              {remplir(textes.jeu.combat.aller_attaquer, { nom: nomFlotte(vue, menee.numero) })}
-            </button>
+            <AttaquerRuche {vue} numero={menee.numero} {ruche} libelle={remplir(textes.jeu.combat.aller_attaquer, { nom: nomFlotte(vue, menee.numero) })} attaquer={() => void allerAttaquer()} />
           {/if}
         {/if}
       {:else if menee && demande}
         {@const refus = refusDepart(menee.flotte)}
         <!-- D965 : le départ impossible se voit : fond rouge (demande de Preda). -->
         <span class="flotte impossible" role="alert">{refus ? refusTextes[refus] : tf.inaccessible}</span>
+        {#if remorquable}{@render remorquer()}{/if}
       {/if}
       {#if visite}
         <!-- Visite (D570) : on regarde ; une colonie se raide depuis une escale (D685). -->
@@ -3019,10 +3153,23 @@
     </div>
   {/if}
 
+  {#snippet remorquer()}
+    <button
+      class="btn sm"
+      disabled={jeu.occupe || vue.etat.tx < prixRemorquage}
+      title={vue.etat.tx < prixRemorquage ? refusTextes.tx_insuffisants : undefined}
+      onclick={() => void agir({ type: 'remorquer', flotte: menee!.numero }, tf.remorquee)}
+    >
+      {remplir(textes.jeu.conseils.remorquer, { tx: nombre(prixRemorquage) })}
+    </button>
+  {/snippet}
+
   <!-- La barre rapide des flottes (D633) : on choisit une flotte, puis ce qu'elle fait. -->
   <div class="flottes" aria-label={tf.mes_flottes} hidden={visite}>
     {#if menee !== null}
       {@const but = destination(menee.flotte)}
+      <!-- D1432 : au téléphone, la consigne sur une ligne au-dessus de la barre. -->
+      {#if ui.etroit && deplacement}<p class="consigne">{t.deplacement_aide_tel}</p>{/if}
       <div class="choix">
         {#each flottes as f (f.numero)}
           <button
@@ -3033,15 +3180,15 @@
             title={nomFlotte(vue, f.numero)}
             onclick={() => choisirFlotte(f.numero)}
           >
-            <span class="num">F{f.numero + 1}</span>
-            {#if !ui.etroit || flottes.length === 1}<span class="intitule">{nomFlotte(vue, f.numero)}</span>{/if}
+            <!-- D1432 : le même nom que dans la colonne et sur la carte. -->
+            <span class="num">{nomFlotte(vue, f.numero)}</span>
             {#if f.flotte.trajet && f.flotte.trajet.barrage === null}<b>{rebours(f.flotte.trajet.arrivee - instant)}</b>{/if}
           </button>
         {/each}
       </div>
       <div class="ordre">
         <span class="quoi">
-          {#if deplacement}{masqueTerre !== null ? t.deplacement_aide_terre : t.deplacement_aide}
+          {#if deplacement && !ui.etroit}{masqueTerre !== null ? t.deplacement_aide_terre : t.deplacement_aide}
           {:else if menee.flotte.poursuite && menee.flotte.poursuite.rencontre > instant}
             {remplir(menee.flotte.poursuite.embuscade ? te.proie_court : textes.jeu.interception.statut_court, {
               temps: rebours(menee.flotte.poursuite.rencontre - instant),
@@ -3054,14 +3201,20 @@
             {remplir(menee.flotte.trajet ? ts.en_route : ts.en_poste, { nom: nomCouvert(menee.flotte.couverture) })}
           {:else if menee.flotte.couverture}
             {remplir(menee.flotte.trajet ? tc.en_route : tc.en_poste, { base: menee.flotte.couverture.nom })}
-          {:else}{but ? remplir(tf.en_route, { lieu: nomLieu(vue, but) }) : remplir(tf.a_larret, { lieu: nomLieu(vue, menee.flotte.position) })}{/if}
+          {:else}{but ? remplir(tf.en_route, { lieu: nomLieu(vue, but) }) : remplir(tf.a_larret, { lieu: nomLieu(vue, menee.flotte.position) })}{/if}{#if refusMenee}<b class="refus">{' · '}{refusCourts[refusMenee] ?? refusTextes[refusMenee]}</b>{/if}
         </span>
         {#if !guide}
-          <button class="btn sm" class:plein={deplacement} aria-pressed={deplacement} disabled={jeu.occupe} onclick={() => (deplacement = !deplacement)}>
+          <button class="btn sm" class:plein={deplacement} aria-pressed={deplacement} disabled={jeu.occupe || (refusMenee !== null && !deplacement)} title={refusMenee ? refusTextes[refusMenee] : undefined} onclick={() => {
+            deplacement = !deplacement;
+            if (deplacement && ui.etroit) {
+              ui.lieuCarte = null;
+              filtres = allerOuvert = false;
+            }
+          }}>
             {deplacement ? t.annuler : t.se_deplacer}
           </button>
           {#if !estA(menee.flotte, vue.base) && (but === null || !surPlace(but, vue.base))}
-            <button class="btn sm" disabled={jeu.occupe} onclick={rentrer}>{tf.rentrer}</button>
+            {#if remorquable}{@render remorquer()}{:else}<button class="btn sm" disabled={jeu.occupe || refusMenee !== null} onclick={rentrer}>{tf.rentrer}</button>{/if}
           {/if}
         {/if}
         {#if menee.flotte.trajet && (!guide || etape === TUTO.ARRETER)}
@@ -3735,6 +3888,84 @@
   .saison.haute {
     color: #6fd0ff;
   }
+  /* D1432 : « Aller à… ». */
+  .aller {
+    display: grid;
+    gap: 4px;
+    width: 300px;
+    max-width: 100%;
+    padding: 8px;
+    background: rgba(4, 10, 22, 0.9);
+    border: 1px solid rgba(120, 190, 255, 0.2);
+    font-size: 13px;
+  }
+  .saisie {
+    display: flex;
+    gap: 6px;
+  }
+  .saisie input {
+    flex: 1;
+    min-width: 0;
+    height: 34px;
+    padding: 0 8px;
+    background: rgba(2, 8, 18, 0.7);
+    border: 1px solid rgba(120, 190, 255, 0.3);
+    color: #e8f3ff;
+    font: 14px var(--corps);
+  }
+  .aller p {
+    margin: 0;
+    color: #8fb0d3;
+  }
+  .resultat {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    min-height: 32px;
+    padding: 0 8px;
+    background: none;
+    border: 0;
+    border-top: 1px solid rgba(120, 190, 255, 0.12);
+    color: #c9dbef;
+    font: 13px var(--corps);
+    text-align: left;
+    cursor: pointer;
+  }
+  .resultat:hover {
+    background: rgba(67, 209, 255, 0.14);
+    color: #fff;
+  }
+  .resultat span {
+    color: #8fb0d3;
+    font: 12px var(--mono);
+    white-space: nowrap;
+  }
+  /* D1432 : la durée et le carburant sous la souris, pendant « Se déplacer ». */
+  .survol {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 3;
+    display: grid;
+    padding: 5px 10px;
+    background: rgba(4, 10, 22, 0.88);
+    border: 1px solid rgba(67, 209, 255, 0.5);
+    color: #c9dbef;
+    font: 13px var(--corps);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .survol b {
+    color: #e8f3ff;
+  }
+  .refus {
+    color: #ffb547;
+  }
+  .barre button.ici {
+    color: #9fdcff;
+    font-size: 13px;
+  }
   .ici {
     min-width: 96px;
     padding: 4px 8px;
@@ -3910,6 +4141,7 @@
     display: flex;
     align-items: stretch;
     gap: 4px;
+    width: max-content;
     max-width: calc(100% - 16px);
   }
   .choix {
@@ -4098,6 +4330,42 @@
     }
   }
 
+  /* D1432 : la barre du téléphone tient dans l'écran, chaque bouton fait 44 px ; la marée passe dessous. */
+  .etroit .barre {
+    height: 46px;
+    gap: 0;
+    padding: 0;
+  }
+  .etroit .barre button {
+    min-width: 44px;
+    height: 44px;
+  }
+  .etroit .barre.mer {
+    height: 28px;
+    flex-wrap: wrap;
+  }
+  .etroit .barre.mer .saison:first-child {
+    border-left: 0;
+  }
+  .etroit .saison,
+  .etroit .couches button {
+    font-size: 12px;
+  }
+  .etroit .couches button,
+  .etroit .resultat {
+    min-height: 44px;
+  }
+  .etroit .saisie input {
+    height: 44px;
+    font-size: 16px;
+  }
+  .etroit .saisie .btn {
+    min-height: 44px;
+  }
+  .etroit .fiche header button {
+    width: 44px;
+    height: 44px;
+  }
   .etroit .outils {
     left: 8px;
     top: 8px;
@@ -4121,13 +4389,46 @@
     max-height: calc(100% - 70px);
   }
   /* La barre des flottes reste visible sous la fiche. */
-  .etroit .fiche :global(.btn) {
-    min-height: 40px;
+  .etroit .fiche :global(.btn),
+  .etroit .flottes .btn {
+    min-height: 44px;
   }
   .etroit .fiche.haute {
-    bottom: 58px;
+    bottom: 120px;
+    max-height: calc(100% - 128px);
+  }
+  .etroit .ordre .btn {
+    padding: 0 9px;
+    letter-spacing: 0.5px;
+  }
+  .consigne {
+    flex: 0 0 100%;
+    margin: 0;
+    padding: 6px 10px;
+    background: rgba(4, 10, 22, 0.88);
+    border: 1px solid rgba(67, 209, 255, 0.4);
+    color: #e8f3ff;
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* Les flottes sur leur rangée, qui défile ; l'ordre et ses boutons sur la suivante. */
+  .etroit .choix {
+    flex: 0 1 auto;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .etroit .puce {
+    flex: none;
+    min-width: 44px;
+    height: 44px;
+    letter-spacing: 0.5px;
   }
   .etroit .flottes {
+    flex-wrap: wrap;
     left: 8px;
     right: 8px;
     bottom: 8px;
@@ -4140,11 +4441,17 @@
     letter-spacing: 0;
   }
   .etroit .ordre {
-    flex: 1;
+    flex: 1 0 100%;
+    box-sizing: border-box;
     min-width: 0;
   }
   .etroit .ordre .quoi {
     flex: 1;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    line-height: 1.25;
   }
   .planete.vise canvas {
     cursor: crosshair;

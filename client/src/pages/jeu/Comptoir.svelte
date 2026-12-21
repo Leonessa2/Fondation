@@ -6,6 +6,8 @@
   import { api } from '../../lib/api';
   import { demander, fiche, jeu, libelleQuantite, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { nombre, pourMille, remplir } from '../../lib/format';
+  import { ui } from '../../lib/interface.svelte';
+  import FormulaireAnnonce from './AnnonceComptoir.svelte';
   import ImageObjet from './ImageObjet.svelte';
   import { trajet } from '../../lib/villes';
   import { annonce, fraisPort } from '../../lib/ventes.svelte';
@@ -142,6 +144,8 @@
             <span class="combien">{quantiteCourte(o, (vue.etat.entrepot as Record<string, number>)[o] ?? 0)}</span>
           </button>
         </li>
+        <!-- D1432 (M1, Z1) : au téléphone, pas de colonne de droite : l'annonce se prépare sous l'objet choisi. -->
+        {#if ui.etroit && o === choisi}<li class="formulaire"><FormulaireAnnonce {vue} /></li>{/if}
       {/each}
     </ul>
   {/if}
@@ -248,5 +252,34 @@
   .cta:disabled {
     opacity: 0.45;
     cursor: not-allowed;
+  }
+  @media (max-width: 900px) {
+    .comptoir {
+      padding: 14px 12px;
+    }
+    .annonces {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .annonces li {
+      grid-template-columns: 56px minmax(0, 1fr);
+    }
+    .annonces .cta {
+      grid-column: 1 / -1;
+    }
+    .cta {
+      min-height: 44px;
+    }
+    .choix {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-auto-flow: dense;
+    }
+    .carte .nom {
+      overflow-wrap: anywhere;
+    }
+    .formulaire {
+      grid-column: 1 / -1;
+      background: rgba(4, 10, 22, 0.94);
+      border: 1px solid var(--vif);
+    }
   }
 </style>

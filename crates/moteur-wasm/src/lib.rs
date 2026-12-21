@@ -56,6 +56,19 @@ pub fn cases_atteignables(etat_json: &str, flotte: u32, maintenant: f64) -> Vec<
         .unwrap_or_default()
 }
 
+/// D1432 : l'estimation de l'attaque d'une ruche par cette flotte (`Estimation`), jouée à blanc par les règles du combat.
+/// Chaîne vide si la ruche est déjà détruite.
+#[wasm_bindgen]
+pub fn estimer_attaque(etat_json: &str, flotte: u32, ruche: u32, maintenant: f64) -> String {
+    let Ok(etat) = serde_json::from_str::<EtatBase>(etat_json) else {
+        return String::new();
+    };
+    let d = etat.donnees();
+    moteur::combat::estimer(d, &etat, flotte as usize, ruche as usize, maintenant as i64)
+        .and_then(|e| serde_json::to_string(&e).ok())
+        .unwrap_or_default()
+}
+
 /// Le bilan d'une base telle quelle (sans avancer le temps) : sert aux aperçus
 /// « si je règle la charge à 70 %… » — l'interface modifie une copie de l'état et demande le bilan.
 #[wasm_bindgen]

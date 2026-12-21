@@ -4,6 +4,7 @@
   // ou réinstalle ; sans gérant, tout est en place. Un sabotage ne trouve que ce qui est en place.
   import { fiche, gererStructure, jeu, nomObjet } from '../../lib/base.svelte';
   import { nombre } from '../../lib/format';
+  import GestesEntrepot from './GestesEntrepot.svelte';
   import ZoneStockage from './ZoneStockage.svelte';
   import { tourellesStructure } from '../../lib/batimentsEtat';
   import { gereEtat } from '../../lib/etat.svelte';
@@ -127,8 +128,13 @@
       </span>
       {#if admin && total > 0}
         <span class="gerer">
-          <button class="btn sm ghost" disabled={jeu.occupe || enPlace < 1} onclick={() => geste({ geste: gestes[1], nombre: 1 }, tg.au_depot)}>{tg.vers_depot}</button>
-          <button class="btn sm" disabled={jeu.occupe || auDepot < 1} onclick={() => geste({ geste: gestes[0], nombre: 1 }, tg.installe)}>{tg.depuis_depot}</button>
+          <GestesEntrepot
+            sorte={partie === 'enceinte' ? 'tourelles' : 'escouades'}
+            {enPlace}
+            {auDepot}
+            onrenvoyer={() => geste({ geste: gestes[1], nombre: 1 }, tg.au_depot)}
+            oninstaller={() => geste({ geste: gestes[0], nombre: 1 }, tg.installe)}
+          />
         </span>
       {/if}
     {/if}
@@ -187,6 +193,23 @@
   }
   input {
     width: 70px;
+  }
+  @media (max-width: 900px) {
+    label {
+      flex: 1 1 100%;
+      font-size: 12px;
+    }
+    select,
+    input {
+      width: 100%;
+      max-width: none;
+      min-height: 44px;
+      font-size: 16px;
+    }
+    .gerer > .btn {
+      flex: 1 1 100%;
+      height: 44px;
+    }
   }
   .gerer {
     display: flex;

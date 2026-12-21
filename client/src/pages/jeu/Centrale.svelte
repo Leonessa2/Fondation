@@ -104,10 +104,11 @@
         <div class="graduation" aria-hidden="true">
           <span style:left="0%">0</span>
           <span style:left="{(demande / echelle) * 100}%">{nombre(demande)}</span>
-          {#if Math.abs(bilan.capacite_mw - demande) / echelle > 0.06 && 1 - bilan.capacite_mw / echelle > 0.12}
+          <!-- B-CEN4 (D1432) : au téléphone, un seul repère écrit, la demande ; les autres chiffres sont dessous. -->
+          {#if !compact && Math.abs(bilan.capacite_mw - demande) / echelle > 0.06 && 1 - bilan.capacite_mw / echelle > 0.12}
             <span style:left="{(bilan.capacite_mw / echelle) * 100}%">{nombre(bilan.capacite_mw)}</span>
           {/if}
-          <span class="fin">{mw(echelle)}</span>
+          {#if !compact}<span class="fin">{mw(echelle)}</span>{/if}
         </div>
         <p class="legende">
           <span><i class="l-plein"></i>{t.legende_produit}</span>
@@ -333,6 +334,9 @@
   }
   .reseau .quoi {
     flex: 1;
+  }
+  :global(.fd.etroit) .reseau :global(.vers-regie) {
+    min-height: 44px;
   }
   .reseau :global(.vers-regie) {
     display: inline-flex;

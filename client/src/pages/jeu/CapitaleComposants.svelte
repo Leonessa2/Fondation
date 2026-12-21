@@ -4,7 +4,7 @@
   // manque, combat) ou la page d'un bâtiment (bannière, rôle, deux chiffres, onglets, état en une ligne). Le joueur
   // regarde seulement (D1164) : l'État décide, le joueur agit par les lois et les besoins du jour.
   import { api } from '../../lib/api';
-  import { jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
+  import { agir, fiche as ficheObjet, jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { couleurEtat } from '../../lib/batiments';
   import { niveauEtat, niveauMaxEtat, niveauStructure, PREFIXE_USINE, REMPART, reparationVilles, tourellesStructure } from '../../lib/batimentsEtat';
   import { lignesInfrastructure } from '../../lib/infraEtat';
@@ -163,6 +163,13 @@
       .then((r) => (chantiers = r))
       .catch(() => (chantiers = []));
   });
+  // D1432 (A19) : les structures abîmées d'abord, les autres repliées.
+  const abimes = $derived(chantiers.filter((c) => c.etat_pct < 99.5).sort((a, b) => a.etat_pct - b.etat_pct));
+  const intacts = $derived(chantiers.filter((c) => c.etat_pct >= 99.5));
+  let intactsVus = $state(false);
+  // D1432 (A18) : un besoin du jour se livre d'ici, comme au bureau des commandes.
+  const tco = textes.jeu.capitale.commande;
+  const besoinsJour = $derived((vue.etat.besoins_capitale ?? []).filter((b) => b.debut <= vue.maintenant && vue.maintenant < b.fin));
   const rrep = jeu.catalogue!.capitale.ateliers_capitale.reparateurs;
   const sonChantier = $derived(chantiers.find((c) => c.id === 'capitale') ?? null);
   // D1303 : après un geste, la gestion rendue (les Chantiers relus ensuite à l'heure suivante).
@@ -340,7 +347,7 @@
         sous: c ? remplir(textes.jeu.chantier_etat.robots, { n: c.robots }) : '',
         chiffres: c ? [{ lib: t.etat, val: nombre(c.etat_pct), unite: '%' }] : [],
         ton: c && c.etat_pct < 99.5 ? 'orange' : 'vert',
-        etat: c ? texteChantier(c, c.etat_pct, 'capitale', vue.maintenant) : '',
+        etat: c ? texteChantier(c, c.etat_pct, vue.maintenant) : '',
       };
     }
     return {
@@ -567,16 +574,27 @@
                 </section>
               {:else if ouvert.id === 'entrepot' && onglet === 'besoins'}
                 <section class="cadre">
-                  {#if (vue.etat.besoins_capitale ?? []).length === 0}
+                  {#if besoinsJour.length === 0}
                     <p class="discret">{t.besoins_vide}</p>
                   {:else}
                     <ul class="rangs">
-                      {#each vue.etat.besoins_capitale as b (b.id)}
-                        <li><span>{nomObjet(b.objet)}</span><span class="mono">{remplir(t.besoin_ligne, { q: quantiteCourte(b.objet, b.quantite), prix: nombre(b.prix_tx), prime: nombre(b.prime_tx) })}</span></li>
+                      {#each besoinsJour as b (b.id)}
+                        {@const manque = b.quantite - (vue.etat.entrepot[b.objet] ?? 0)}
+                        <li class="besoin"><span>{nomObjet(b.objet)}</span><span class="mono">{remplir(t.besoin_ligne, { q: quantiteCourte(b.objet, b.quantite), prix: nombre(b.prix_tx), prime: nombre(b.prime_tx) })}</span>
+                          {#if (vue.etat.commandes_livrees?.[b.id] ?? 0) > 1e-6}
+                            <b class="fait">{tco.besoin_remporte}</b>
+                          {:else if manque > 1e-6}
+                            <span class="manque">{remplir(tco.manque_q, { q: quantiteCourte(b.objet, ficheObjet(b.objet)?.vrac ? manque : Math.ceil(manque)) })}</span>
+                          {:else}
+                            <button class="btn sm" disabled={jeu.occupe} onclick={() => void agir({ type: 'livrer_besoin', objet: b.objet }, tco.besoin_livre)}>
+                              {remplir(tco.besoin_livrer, { tx: nombre(Math.floor(b.quantite * (b.prix_tx + b.prime_tx) + 1e-9)) })}
+                            </button>
+                          {/if}
+                        </li>
                       {/each}
                     </ul>
                   {/if}
-                  <p class="discret">{t.besoins_aide} <Lien vers="/capitale/commandes">{t.commandes_lien}</Lien></p>
+                  {#if besoinsJour.length > 0}<p class="discret">{t.besoins_aide} <Lien vers="/capitale/commandes">{textes.jeu.capitale.preums.commande}</Lien></p>{/if}
                 </section>
               {:else if ouvert.id === 'entrepot' && onglet === 'registre'}
                 <section class="cadre"><RegistreEtat planete={jeu.planete} lieu="capitale" /></section>
@@ -628,11 +646,21 @@
               {:else if ouvert.id === 'chantier'}
                 <section class="cadre">
                   <h3 class="lab">{t.chantiers_titre}</h3>
-                  <ul class="rangs">
-                    {#each chantiers as c (c.id)}
-                      <li class:rouge={c.etat_pct < 99.5}><span>{nomChantier(c.id)}</span><span class="mono">{remplir(t.chantier_ligne, { robots: c.robots, etat: nombre(c.etat_pct) })}</span></li>
-                    {/each}
-                  </ul>
+                  {#snippet structures(liste: ChantierEtat[])}
+                    <ul class="rangs">
+                      {#each liste as c (c.id)}
+                        <li class:rouge={c.etat_pct < 99.5}><span>{nomChantier(c.id)}</span><span class="mono">{remplir(t.chantier_ligne, { robots: c.robots, etat: nombre(c.etat_pct) })}</span></li>
+                      {/each}
+                    </ul>
+                  {/snippet}
+                  {#if abimes.length > 0}{@render structures(abimes)}{:else if chantiers.length > 0}<p class="discret">{t.aucun_abime}</p>{/if}
+                  {#if intacts.length > 0}
+                    <button class="plier" aria-expanded={intactsVus} onclick={() => (intactsVus = !intactsVus)}>
+                      {remplir(t.intactes, { n: intacts.length })}
+                      <Icone trace={intactsVus ? SIGNES.haut : SIGNES.bas} taille={14} />
+                    </button>
+                    {#if intactsVus}{@render structures(intacts)}{/if}
+                  {/if}
                   <p class="discret">{textes.jeu.chantier_etat.aide}</p>
                   <!-- D1170 : les Réparateurs du colon, au Chantier de la Capitale. -->
                   <ReparerAvecFlotte {vue} cible="capitale" point={jeu.catalogue!.carte.capitale as [number, number]} abimee={(sonChantier?.etat_pct ?? 100) < 99.95} />
@@ -1201,10 +1229,107 @@
   .lecture {
     margin-top: 2px;
   }
+  .rangs li.besoin {
+    flex-wrap: wrap;
+  }
+  .manque {
+    color: #ffb27a;
+    font-size: 13px;
+  }
+  .fait {
+    color: #7be08a;
+    font-weight: 400;
+  }
+  .plier {
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 14px;
+    background: none;
+    border: 1px solid rgba(120, 190, 255, 0.3);
+    color: #c9dbef;
+    font: 600 13px/1.2 var(--corps);
+    cursor: pointer;
+  }
+  .plier:hover {
+    border-color: #43d1ff;
+  }
   .lignes-bat {
     display: flex;
     flex-direction: column;
     gap: 18px;
     margin-top: 18px;
+  }
+  @media (max-width: 900px) {
+    /* D1432 (M12, M14) : des noms lisibles dans une barre qui défile, et des marges égales. */
+    .place-visio {
+      display: none;
+    }
+    .contenu {
+      padding: 14px 12px 24px;
+    }
+    .barre-noms {
+      padding: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .fam-noms {
+      flex: none;
+      max-width: none;
+    }
+    .fam-noms :global(.nom) {
+      flex: none;
+      min-width: 64px;
+      min-height: 44px;
+      padding: 0 6px 3px;
+    }
+    .nom-texte,
+    .lab,
+    .chiffre .lib {
+      font-size: 12px;
+    }
+    .identite :global(.retour) {
+      min-height: 44px;
+    }
+    .titre h2 {
+      font-size: 32px;
+    }
+    .chiffres {
+      width: 100%;
+      padding: 10px 0;
+      box-sizing: border-box;
+    }
+    .chiffre {
+      flex: 1;
+      padding: 0 12px;
+    }
+    .onglets {
+      overflow-x: auto;
+    }
+    .onglets button {
+      padding: 0 12px;
+      white-space: nowrap;
+    }
+    .contenu :global(.btn.sm),
+    .tete-base .sur {
+      font-size: 12px;
+    }
+    .plier {
+      min-height: 44px;
+      align-self: stretch;
+      justify-content: space-between;
+    }
+    .rangee,
+    .grille {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .onglets-cap :global(.onglet),
+    .onglets-cap .onglet {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      box-sizing: border-box;
+    }
   }
 </style>

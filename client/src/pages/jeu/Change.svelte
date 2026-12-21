@@ -40,7 +40,10 @@
   const recu = $derived(Math.floor(((somme * (c.taux[source] ?? 1)) / (c.taux[cible] ?? 1)) * (1 - frais / 100) + 1e-9));
 </script>
 
-<Panneau titre={bourse ? t.titre_bourse : t.titre} badge={remplir(t.frais, { pct: nombre(frais, 1) })} droite={t.aide}>
+<!-- D1432 (A15) : à la Capitale, un fond plein sous le tableau ; dans la Bourse, celui de la page suffit. -->
+<div class:cadre={!bourse}>
+<Panneau titre={bourse ? t.titre_bourse : t.titre} badge={remplir(t.frais, { pct: nombre(frais, 1) })}>
+  <p class="intro">{t.aide}</p>
   <table>
     <thead><tr><th>{t.monnaie}</th><th>{t.vaut}</th><th>{t.jour}</th><th>{t.tu_as}</th></tr></thead>
     <tbody>
@@ -80,8 +83,23 @@
   </div>
   <p class="note">{t.note}</p>
 </Panneau>
+</div>
 
 <style>
+  .cadre {
+    display: flow-root;
+    margin: 0 14px 0 18px;
+    padding: 16px 18px 18px;
+    background: rgba(4, 10, 22, 0.9);
+    border: 1px solid rgba(120, 190, 255, 0.16);
+  }
+  .intro {
+    max-width: 90ch;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #c9dbef;
+  }
   table {
     width: 100%;
     border-collapse: collapse;
@@ -143,5 +161,44 @@
     margin-top: 10px;
     font-size: 12px;
     opacity: 0.75;
+  }
+  @media (max-width: 900px) {
+    .cadre {
+      margin: 0 12px;
+      padding: 14px 12px;
+    }
+    th,
+    td {
+      padding: 8px 4px;
+    }
+    .nb {
+      font-size: 12px;
+    }
+    .ordre label {
+      width: 100%;
+    }
+    .ordre input,
+    .ordre select {
+      flex: 1;
+      width: auto;
+      min-width: 0;
+      height: 44px;
+      font-size: 16px;
+    }
+    .ordre label b {
+      flex: 1;
+      font-size: 16px;
+    }
+    th,
+    .cadre :global(.badge) {
+      font-size: 12px;
+    }
+    .fleche {
+      display: none;
+    }
+    .ordre .btn {
+      width: 100%;
+      min-height: 44px;
+    }
   }
 </style>

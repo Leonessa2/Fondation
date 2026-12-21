@@ -29,6 +29,8 @@
   }
 </script>
 
+<!-- D1432 (audit, O8) : rien quand la structure est intacte et qu'aucune flotte n'y travaille. -->
+{#if abimee || auChantier.length > 0}
 <div class="colon">
   <b>{t.colon_titre}</b>
   {#each auChantier as x (x.n)}
@@ -39,14 +41,15 @@
   {/each}
   {#each surPlace as x (x.n)}
     <p>
-      <span>{remplir(t.colon_sur_place, { flotte: nomFlotte(vue, x.n), n: x.reparateurs, q: nombre(Math.floor(x.f.soute.plaque ?? 0)) })}</span>
+      <span>{remplir(t.colon_sur_place, { flotte: nomFlotte(vue, x.n), n: x.reparateurs, q: nombre(Math.floor(x.f.soute.plaque ?? 0)), c: nombre(r.carburant_kg_h * x.reparateurs) })}</span>
       <button class="btn plein" disabled={jeu.occupe || !abimee || (x.f.soute.plaque ?? 0) < 1} onclick={() => void reparer(x.n)}>{t.colon_reparer}</button>
     </p>
   {/each}
   {#if auChantier.length === 0 && surPlace.length === 0}
-    <p class="discret">{remplir(t.colon_aide, { c: nombre(r.carburant_kg_h), r: r.robots_par_vaisseau })}</p>
+    <p class="discret">{t.colon_aide}</p>
   {/if}
 </div>
+{/if}
 
 <style>
   .colon {

@@ -72,8 +72,15 @@
   const ouvert = (x: Plan) =>
     (!x.module || modules.includes(x.module)) && (!x.ligue || vue.etat.ligue === x.ligue) && (!x.moule || moulePossede(x.moule));
 
-  /** Ce qu’on peut charger ici : les matières de ses plans, chacune une fois. */
-  const matieres = $derived([...new Set(plans.flatMap((x) => x.entrees.map((e) => e.objet)))]);
+  /** B-ASS (D1432) : beaucoup de recettes : leurs noms en liste, et une seule recette ouverte à côté. */
+  const enListe = $derived(plans.length > 8);
+  const montres = $derived(enListe ? (plan ? [plan] : []) : plans);
+  /** Ce qu’on peut charger ici : les matières de ses plans, chacune une fois ; en liste, celles de la recette ouverte et
+   *  celles déjà chargées. */
+  const matieres = $derived.by(() => {
+    const toutes = [...new Set(plans.flatMap((x) => x.entrees.map((e) => e.objet)))];
+    return enListe ? toutes.filter((o) => plan?.entrees.some((e) => e.objet === o) || dansBatiment(vue, batiment, o) > 1e-6) : toutes;
+  });
 
   /** Combien on peut en faire avec ce qui est chargé. */
   function possible(x: Plan): number {
@@ -167,12 +174,20 @@
             {/each}
           </div>
         {/if}
-        <div class="plans" role="radiogroup" aria-label={t.plans}>
-          {#each plans as x (x.id)}
+        {#if enListe}
+          <div class="noms" role="radiogroup" aria-label={t.plans}>
+            {#each plans as x (x.id)}
+              <button role="radio" aria-checked={plan?.id === x.id} class:en-marche={choisi?.id === x.id && enCours} class:ferme={!ouvert(x)} onclick={() => (vise = x.id)}>
+                {nomObjet(x.sortie)}{#if possible(x) > 0}<small>{nombre(possible(x))}</small>{/if}
+              </button>
+            {/each}
+          </div>
+        {/if}
+        <div class="plans" role="group" aria-label={t.plan}>
+          {#each montres as x (x.id)}
             <button
               class="plan"
-              role="radio"
-              aria-checked={plan?.id === x.id}
+              aria-pressed={plan?.id === x.id}
               class:en-marche={choisi?.id === x.id && enCours}
               disabled={!ouvert(x)}
               onclick={() => (vise = x.id)}
@@ -397,6 +412,64 @@
     font-size: 10px;
     color: #ffb547;
   }
+  .noms {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 4px;
+    max-height: 236px;
+    overflow-y: auto;
+    padding: 6px;
+    border: 1px solid rgba(120, 190, 255, 0.16);
+    background: rgba(4, 10, 22, 0.6);
+  }
+  .noms button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 32px;
+    padding: 4px 9px;
+    border: 1px solid transparent;
+    background: none;
+    color: #c9dbef;
+    font: 13px var(--corps);
+    text-align: left;
+    cursor: pointer;
+  }
+  .noms button:hover {
+    border-color: rgba(67, 209, 255, 0.4);
+  }
+  .noms button[aria-checked='true'] {
+    border-color: #43d1ff;
+    background: rgba(67, 209, 255, 0.12);
+    color: #e8f3ff;
+  }
+  .noms button.en-marche {
+    box-shadow: inset 2px 0 0 #5fe0a0;
+  }
+  .noms button.ferme {
+    color: #6f88ad;
+  }
+  .noms small {
+    font: 12px var(--mono);
+    color: #5fe0a0;
+  }
+  :global(.fd.etroit) :is(.noms button, .forme) {
+    min-height: 44px;
+  }
+  :global(.fd.etroit) .pas button {
+    min-width: 44px;
+    height: 44px;
+  }
+  :global(.fd.etroit) .pas input {
+    height: 44px;
+  }
+  :global(.fd.etroit) :is(.commande, .en-cours) .btn {
+    min-height: 44px;
+  }
+  :global(.fd.etroit) :is(.ligue, .formes .lab, .forme small) {
+    font-size: 12px;
+  }
   .plans {
     display: flex;
     flex-direction: column;
@@ -414,7 +487,7 @@
     cursor: pointer;
     text-align: left;
   }
-  .plan[aria-checked='true'] {
+  .plan[aria-pressed='true'] {
     border-color: #43d1ff;
     background: rgba(67, 209, 255, 0.08);
   }

@@ -18,7 +18,9 @@
 
   let liste = $state<FicheInfrastructure[] | null>(null);
   let erreur = $state(false);
+  let essai = $state(0);
   $effect(() => {
+    void essai;
     const planete = jeu.planete;
     const lire = () =>
       void api
@@ -43,8 +45,9 @@
 
 <section class="infras">
   <p class="aide">{t.aide}</p>
-  {#if erreur}
-    <p class="note">{t.erreur}</p>
+  {#if erreur && liste === null}
+    <p class="note" role="alert">{t.erreur}</p>
+    <button class="btn relire" onclick={() => (essai += 1)}>{textes.jeu.reessayer}</button>
   {:else if liste === null}
     <p class="note">{t.charge}</p>
   {:else}
@@ -88,6 +91,9 @@
   }
   .note {
     color: #8fb0d3;
+  }
+  .relire {
+    align-self: flex-start;
   }
   .cartes {
     display: grid;

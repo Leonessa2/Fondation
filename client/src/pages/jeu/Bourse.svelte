@@ -23,8 +23,10 @@
   const nomPlanete = (id: string) => planetes[id] ?? id;
 
   type Onglet = 'marche' | 'compagnie' | 'portefeuille' | 'historique' | 'prets' | 'change';
-  const ONGLETS: Onglet[] = ['marche', 'compagnie', 'portefeuille', 'historique', 'prets', 'change'];
-  let onglet = $state<Onglet>('marche');
+  const ONGLETS: Onglet[] = ['portefeuille', 'marche', 'compagnie', 'historique', 'prets', 'change'];
+  // B-BOU (D1432) : un colon qui a des actions arrive sur les siennes.
+  // svelte-ignore state_referenced_locally
+  let onglet = $state<Onglet>(Object.keys(vue.etat.portefeuille).length > 0 ? 'portefeuille' : 'marche');
 
   const PERIODES = [
     { id: 'j1', s: 86_400 },
@@ -177,11 +179,6 @@
 
     {#if onglet === 'marche'}
       {@render indices()}
-      <div class="tete">
-        <h4>{remplir(t.courbe_indice, { planete: nomPlanete(planete), periode: nomPeriode })}</h4>
-        {@render periodes()}
-      </div>
-      <Courbe points={courbeIndice} />
       <table>
         <thead>
           <tr><th>{t.compagnie}</th><th>{t.cours}</th><th>{t.jour}</th><th>{t.detenues}</th><th></th></tr>
@@ -199,6 +196,11 @@
           {/each}
         </tbody>
       </table>
+      <div class="tete">
+        <h4>{remplir(t.courbe_indice, { planete: nomPlanete(planete), periode: nomPeriode })}</h4>
+        {@render periodes()}
+      </div>
+      <Courbe points={courbeIndice} />
       <p class="note">{t.note_marche}</p>
     {:else if onglet === 'compagnie'}
       {@render indices()}
@@ -216,8 +218,6 @@
           <h4>{remplir(t.courbe_compagnie, { nom: nomCompagnie(compagnie), planete: nomPlanete(planete), periode: nomPeriode })}</h4>
           <span><b>{nombre(coursChoisi.prix, 2)}</b> {unite} <em class:hausse={coursChoisi.variation_pct >= 0} class:baisse={coursChoisi.variation_pct < 0}>{signe(coursChoisi.variation_pct)} · {t.jour}</em></span>
         </div>
-        {@render periodes()}
-        <Courbe points={courbeCompagnie} {unite} />
         <div class="chiffres">
           <span><small>{t.detenues}</small><b>{p ? nombre(p.nombre) : '—'}</b></span>
           <span><small>{t.paye}</small><b>{p ? `${nombre(p.cout_tx)} ${unite}` : '—'}</b></span>
@@ -241,6 +241,8 @@
           </button>
         </div>
         {#if etrangere}<p class="note">{remplir(t.caisse_etrangere, { tx: nombre(caisse), unite })}</p>{/if}
+        {@render periodes()}
+        <Courbe points={courbeCompagnie} {unite} />
         <p class="note">{t.note}</p>
       {/if}
     {:else if onglet === 'portefeuille'}
@@ -549,5 +551,19 @@
   }
   .chiffres b {
     font: 15px var(--mono);
+  }
+  :global(.fd.etroit) table {
+    display: block;
+    overflow-x: auto;
+  }
+  :global(.fd.etroit) :is(.onglets button, .btn) {
+    min-height: 44px;
+  }
+  :global(.fd.etroit) :is(.ordre, .offre) input {
+    height: 44px;
+    font-size: 16px;
+  }
+  :global(.fd.etroit) :is(th, h4, .indice span, .nb small, .chiffres small) {
+    font-size: 12px;
   }
 </style>

@@ -20,6 +20,7 @@
     vole,
   } from '../../lib/flottes';
   import { de, duree, nombre, rebours, remplir, tauxFixe } from '../../lib/format';
+  import { api } from '../../lib/api';
   import { coutAchat } from '../../lib/ventes.svelte';
   import { nomVille } from '../../lib/villes';
   import { cheminSurface } from '../../lib/ecrans';
@@ -108,6 +109,37 @@
   // D1174 (Q-K84) : tout en Furtif aussi, mais les Superviseurs la repèrent bien moins souvent.
   const contrebande = $derived(flotte && ici && exotiqueEtrangerKg(flotte, chezSoi.id) > 1e-6);
   const moinsVueFurtif = $derived(Math.round(100 / Math.max(0.01, catalogue.flottes.saut.furtif_reperage_pct)));
+  // D1432 : le nom d'une ville la choisit ; le saut part de son propre bouton, sous sa durée, son carburant et son risque.
+  let choix = $state<string | null>(null);
+  $effect(() => {
+    void numero;
+    choix = null;
+  });
+  const { charge_s, approche_s } = catalogue.flottes.saut;
+  /** L'absence la plus courte : l'aller, l'approche, et le retour s'il repartait dès l'arrivée. */
+  function absence(planete: string, aller: number): number {
+    const la = charge_s + aller + approche_s;
+    return la + charge_s + (dureeSaut(planete, maintenant + la) ?? 0);
+  }
+
+  // D1432 : en escale, les colonies qu'on peut raider ici, comptées avant d'ouvrir la carte (null : pas encore lues).
+  const planeteIci = $derived(ici ? (planeteDe(ici)?.id ?? null) : null);
+  let cibles = $state<number | null>(null);
+  $effect(() => {
+    const planete = planeteIci;
+    cibles = null;
+    if (planete === null || planete === chezSoi.id) return;
+    let abandon = false;
+    void api
+      .colonies(planete)
+      .then((r) => {
+        if (!abandon) cibles = r.colonies.filter((c) => !c.abri).length;
+      })
+      .catch(() => {});
+    return () => (abandon = true);
+  });
+  const vendable = $derived(Object.keys(flotte?.soute ?? {}).some((o) => o !== 'carburant'));
+
   /** La dernière interception, tant que la flotte n'est pas repartie. */
   const interception = $derived.by(() => {
     const i = flotte?.interception;
@@ -179,9 +211,12 @@
           })}
         </p>
       {/if}
+      <!-- D1432 : trois groupes : ce qu'on vend et charge ici, le raid, le retour. -->
+      {#if vendable || achats.length > 0 || exotiqueIci}
+      <h4>{t.groupe_ravitailler}</h4>
       <div class="boutons">
         <!-- Le carburant reste à bord : rien à vendre s'il n'y a que lui. -->
-        {#if Object.keys(flotte.soute).some((o) => o !== 'carburant')}
+        {#if vendable}
         <button
           class="btn plein"
           disabled={jeu.occupe}
@@ -217,11 +252,22 @@
             {remplir(t.acheter_exotique, { kg: nombre(charge), nom: nomObjet(e.objet).toLowerCase(), tx: nombre(e.tx) })}
           </button>
         {/if}
-        {#if planeteDe(ici) && planeteDe(ici)?.id !== chezSoi.id}
-          <Lien vers={cheminSurface(planeteDe(ici)!.id)} classe="btn ghost rouge">
-            {remplir(t.raider_ici, { de_planete: de(planetes[planeteDe(ici)!.id] ?? '') })}
-          </Lien>
-        {/if}
+      </div>
+      {/if}
+      {#if planeteIci && planeteIci !== chezSoi.id}
+        <h4>{t.groupe_raider}</h4>
+        <div class="boutons">
+          {#if cibles === 0}
+            <p class="note">{remplir(t.raider_aucune, { de_planete: de(planetes[planeteIci] ?? '') })}</p>
+          {:else}
+            <Lien vers={cheminSurface(planeteIci)} classe="btn ghost rouge">
+              {remplir(t.raider_ici, { de_planete: de(planetes[planeteIci] ?? '') })}{cibles ? ` · ${remplir(cibles > 1 ? t.cibles_n : t.cible_1, { n: cibles })}` : ''}
+            </Lien>
+          {/if}
+        </div>
+      {/if}
+      <h4>{t.groupe_rentrer}</h4>
+      <div class="boutons">
         {#if peage !== null}
           <button
             class="btn ghost"
@@ -278,15 +324,35 @@
           </div>
           <div class="boutons">
             {#each d.planete.villes as ville (ville)}
-              <button
-                class="btn sm"
-                disabled={jeu.occupe || !d.assez}
-                onclick={() => void agir({ type: 'sauter', flotte: numero, ville }, remplir(t.parti, { ville: nomVille(ville) }))}
-              >
+              <button class="btn sm" class:choisie={choix === ville} aria-pressed={choix === ville} disabled={jeu.occupe || !d.assez} onclick={() => (choix = choix === ville ? null : ville)}>
                 {nomVille(ville)}
               </button>
             {/each}
           </div>
+          {#if choix !== null && d.assez && d.planete.villes.includes(choix)}
+            {@const ville = choix}
+            <div class="depart">
+              <p>
+                {remplir(t.depart, {
+                  ville: nomVille(ville),
+                  temps: duree(charge_s + d.duree + approche_s),
+                  absence: duree(absence(d.planete.id, d.duree)),
+                  kg: nombre(carburantSaut(flotte, d.duree + approche_s)),
+                  risque: nombre(d.risque),
+                })}
+              </p>
+              <button
+                class="btn plein"
+                disabled={jeu.occupe}
+                onclick={() => {
+                  choix = null;
+                  void agir({ type: 'sauter', flotte: numero, ville }, remplir(t.parti, { ville: nomVille(ville) }));
+                }}
+              >
+                {remplir(t.sauter, { ville: nomVille(ville) })}
+              </button>
+            </div>
+          {/if}
           {#if !d.assez}<p class="note manque">{t.manque}</p>{/if}
         </article>
       {/each}
@@ -313,6 +379,30 @@
     letter-spacing: 3px;
     color: #e8f3ff;
     text-transform: uppercase;
+  }
+  h4 {
+    margin: 4px 0 0;
+    font: 700 12px var(--titre);
+    letter-spacing: 1.5px;
+    color: #8fb0d3;
+    text-transform: uppercase;
+  }
+  .btn.choisie {
+    border-color: #43d1ff;
+    background: rgba(67, 209, 255, 0.18);
+    color: #fff;
+  }
+  .depart {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    padding: 10px 12px;
+    border-left: 2px solid #43d1ff;
+    background: rgba(67, 209, 255, 0.06);
+  }
+  .depart p {
+    flex: 1 1 260px;
   }
   .badge {
     padding: 2px 8px;

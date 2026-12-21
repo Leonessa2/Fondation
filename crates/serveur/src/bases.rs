@@ -278,11 +278,15 @@ pub(crate) fn maintenant_ms() -> i64 {
         .unwrap_or(0)
 }
 
+/// Lit une base, mise à la version du jeu (D1430) : celle d'un colon absent depuis longtemps garde sinon ce que le jeu
+/// n'a plus, et arrêtait la page EDG de toute la planète.
 pub(crate) fn lire_etat(texte: &str) -> Resultat<EtatBase> {
-    serde_json::from_str(texte).map_err(|erreur| {
+    let mut etat: EtatBase = serde_json::from_str(texte).map_err(|erreur| {
         tracing::error!("état de base illisible : {erreur}");
         ErreurApi::Interne
-    })
+    })?;
+    etat.mettre_a_jour();
+    Ok(etat)
 }
 
 pub(crate) fn ecrire_etat(etat: &EtatBase) -> Resultat<String> {

@@ -287,7 +287,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
     }
     case 'camp_decouvert':
       // Un camp de marché noir découvert en passant (D638).
-      return auPoint(ligne(tj.saison, 'info', remplir(textes.jeu.planete.radio_camp, { n: q.flotte + 1, position: coordonnees(q.point, 2) })), q.point);
+      return auPoint(ligne(tj.saison, 'info', remplir(textes.jeu.planete.radio_camp, { nom: nomFlotte(vue, q.flotte), position: coordonnees(q.point, 2) })), q.point);
     case 'camp_denonce':
       return ligne(tj.saison, 'ok', remplir(textes.jeu.planete.radio_camp_denonce, { prime: q.prime_tx }));
     case 'amende':

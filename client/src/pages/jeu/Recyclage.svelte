@@ -11,6 +11,7 @@
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet, SIGNES } from '../../lib/icones';
   import { BANNIERES, photoObjet } from '../../lib/images';
+  import { chargerDechets } from '../../lib/remedes';
   import { TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
@@ -81,6 +82,12 @@
         <small>{t.dedans.toLowerCase()} · {t.entrepot.toLowerCase()} <em>{poids(entrepot)}</em></small>
       </span>
       <span class="q">{poids(dedans)}</span>
+      <!-- B-REC (D1432) : charger d'un geste ; quand rien ne tourne, le même bouton est dans le bandeau de la page. -->
+      {#if debit > 1e-6 && etape >= TUTO.LIBRE && jeu.catalogue}
+        {#each chargerDechets(vue, jeu.catalogue) as r (r.bouton)}
+          <button class="btn sm ghost charger" disabled={jeu.occupe} onclick={r.agir}>{r.bouton}</button>
+        {/each}
+      {/if}
     </div>
     <FlecheFlux col={2} />
 
@@ -106,7 +113,7 @@
     <ColonneTete titre={t.recupere} valeur={stockage ? poids(stockage.poids_kg) : ''} couleur="#b48cff" col={5} />
     <BoiteStockage {vue} batiment="recycleur" col={5} />
   </Circuit>
-  {#if dedans < 1 && !(auto && bras && entrepot >= 1)}
+  {#if dedans < 1 && entrepot < 1}
     <p class="note">{auto && bras ? t.rien_auto : reglable ? t.rien : t.rien_main}</p>
   {/if}
 </Panneau>
@@ -151,6 +158,13 @@
     padding: 6px 12px 6px 6px;
     border: 1px solid rgba(120, 190, 255, 0.22);
     background: rgba(4, 10, 22, 0.9);
+  }
+  .charger {
+    grid-column: 1 / -1;
+  }
+  :global(.fd.etroit) .charger,
+  :global(.fd.etroit) .auto {
+    min-height: 44px;
   }
   .img {
     display: grid;

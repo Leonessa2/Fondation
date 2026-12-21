@@ -3,33 +3,28 @@
   // puis un accordéon par bâtiment — un seul ouvert à la fois, avec son contenu complet.
   import { jeu } from '../../lib/base.svelte';
   import { couleurEtat, nomFamille, ORDRE_FAMILLES, portraits, TEINTES } from '../../lib/batiments';
-  import { CHEMIN_CAPITALE, CHEMIN_METROPOLE, CHEMIN_RESUME, cheminBatiment, cheminFlotte } from '../../lib/ecrans';
-  import { nomFlotte } from '../../lib/flottes';
-  import { aller } from '../../lib/etat.svelte';
+  import { CHEMIN_RESUME, cheminBatiment } from '../../lib/ecrans';
+  import { aller, arrivee } from '../../lib/etat.svelte';
   import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { BATIMENTS, SIGNES } from '../../lib/icones';
-  import { BANNIERES, IMAGES } from '../../lib/images';
+  import { BANNIERES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
-  import { ui } from '../../lib/interface.svelte';
-  import { villesConnues } from '../../lib/villes';
-  import { batimentCache, batimentVise, capitaleVisee, choixVille, flottesOuvertes, flotteVisee, metropoleVisee, pret, statutDebut, TUTO } from '../../lib/visio.svelte';
+  import { batimentCache, batimentVise, pret, statutDebut, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
-  import Centrale from './Centrale.svelte';
-  import PageBatiment from './PageBatiment.svelte';
+  import Batiment from './Batiment.svelte';
+  import BatimentAbsent from './BatimentAbsent.svelte';
   import ActionDebut from './ActionDebut.svelte';
   import Debut from './Debut.svelte';
   import PremiersPas from './PremiersPas.svelte';
   import Resume from './Resume.svelte';
   import Travaux from './Travaux.svelte';
-  import Villes from './Villes.svelte';
 
   let { vue, batiment }: { vue: VueBase; batiment: IdBatiment | null } = $props();
 
   const t = textes.jeu.composant;
-  const cadre = textes.jeu.cadre;
 
   // Prise en main (D529) : lieux et pages s'ouvrent un à un ; ce que l'IA montre clignote.
   const etape = $derived(vue.etat.tutoriel);
@@ -51,12 +46,11 @@
     if (ouvert) choisie = ouvert.famille;
   });
 
-  // L'IA envoie le joueur à la Métropole : on ramène les lieux sous ses yeux s'il a fait défiler la page.
-  let lieux = $state<HTMLElement | null>(null);
-  const viseMetropole = $derived(metropoleVisee(etape) && !parle);
-  const viseCapitale = $derived(capitaleVisee(etape) && !parle);
+  // D1432 : le bâtiment ouvert vient en haut de l'écran, sous les onglets.
+  let cadreListe = $state<HTMLElement | null>(null);
   $effect(() => {
-    if (viseMetropole) lieux?.scrollIntoView({ block: 'center' });
+    if (batiment === null || debut || arrivee.parRetour) return;
+    requestAnimationFrame(() => cadreListe?.querySelector('article.deplie')?.scrollIntoView({ block: 'start' }));
   });
 
   function choisir(nom: string | null) {
@@ -69,38 +63,6 @@
 </script>
 
 <div class="mobile">
-  <nav class="lieux" bind:this={lieux} aria-label={cadre.lieux}>
-    <span class="lieu actif"><img src={IMAGES.base} alt="" />{cadre.base}</span>
-    {#if flottesOuvertes(etape)}
-      <Lien vers={cheminFlotte(0)} classe={flotteVisee(etape) ? 'lieu flotte clignote' : 'lieu flotte'}>
-        {nomFlotte(vue, 0)}
-      </Lien>
-    {/if}
-    {#if etape > TUTO.OUVRIR_METROPOLE || (etape === TUTO.OUVRIR_METROPOLE && !parle)}
-      <Lien vers={CHEMIN_METROPOLE} classe={viseMetropole && !choixVille() ? 'lieu clignote' : 'lieu'}>
-        <img src={IMAGES.metropole} alt="" />{cadre.metro}
-      </Lien>
-      {#if villesConnues(vue).length > 1}
-        <button
-          class="deplier"
-          class:clignote={choixVille() && !ui.villes}
-          aria-label={textes.jeu.villes_liste.ouvrir}
-          aria-expanded={ui.villes}
-          onclick={() => (ui.villes = !ui.villes)}
-        >
-          <Icone trace={ui.villes ? SIGNES.haut : SIGNES.bas} taille={18} />
-        </button>
-      {/if}
-    {/if}
-    <!-- D984 : la Capitale, dès l'étape des annonces (Preum's). -->
-    {#if etape >= TUTO.OUVRIR_ANNONCES}
-      <Lien vers={CHEMIN_CAPITALE} classe={viseCapitale ? 'lieu clignote' : 'lieu'}>
-        <img src={IMAGES.capitale} alt="" />{cadre.capitale}
-      </Lien>
-    {/if}
-  </nav>
-  {#if ui.villes}<div class="villes"><Villes {vue} /></div>{/if}
-
   <nav class="onglets" aria-label={t.batiments}>
     {#if !debut}
       <button class="onglet" class:actif={famille === null} onclick={() => choisir(null)}>{t.resume}</button>
@@ -117,10 +79,11 @@
     {/each}
   </nav>
 
-  <div class="liste">
+  <div class="liste" bind:this={cadreListe}>
+    {#if batiment !== null && ouvert === null && !debut}<BatimentAbsent {batiment} />{/if}
     {#if famille === null}
-      <PremiersPas {vue} />
-      <Resume {vue} />
+      <!-- D1432 : « À faire » d'abord ; le carnet vient après. -->
+      <Resume {vue}><PremiersPas {vue} /></Resume>
     {:else}
       {#each visibles as p (p.id)}
         {@const deplie = p.id === batiment}
@@ -164,12 +127,8 @@
                 {/if}
                 <Debut {vue} batiment={p.id} compact />
               {:else}
-              <Travaux fiche={p.fiche} />
-              {#if p.id === 'centrale'}
-                <Centrale {vue} compact />
-              {:else}
-                <PageBatiment {vue} portrait={p} compact />
-              {/if}
+                <!-- D1429, D1432 : les onglets du PC, dans l'accordéon. -->
+                <Batiment {vue} portrait={p} compact />
               {/if}
             </div>
           {/if}
@@ -187,61 +146,6 @@
     background: rgba(2, 6, 14, 0.55);
   }
 
-  /* Les lieux du joueur (le rail de gauche du PC, couché). */
-  .lieux {
-    display: flex;
-    gap: 6px;
-    padding: 8px 10px;
-  }
-  .lieux :global(.lieu),
-  .lieu {
-    flex: 1 1 0;
-    min-width: 0;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    height: 44px;
-    padding-right: 6px;
-    border: 1px solid rgba(120, 190, 255, 0.2);
-    background: rgba(4, 10, 22, 0.7);
-    color: #c9dbef;
-    font: 700 11px var(--titre);
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
-    overflow: hidden;
-  }
-  .lieux :global(.lieu img),
-  .lieu img {
-    width: 42px;
-    height: 42px;
-    flex: none;
-    object-fit: cover;
-  }
-  .lieux :global(.lieu.flotte) {
-    justify-content: center;
-    padding: 0 6px;
-  }
-  .lieu.actif {
-    border-color: #43d1ff;
-    color: #e8f3ff;
-    box-shadow: inset 3px 0 0 #43d1ff;
-  }
-
-  .deplier {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border: 1px solid rgba(120, 190, 255, 0.2);
-    background: rgba(4, 10, 22, 0.7);
-    color: #e8f3ff;
-    cursor: pointer;
-  }
-  .villes {
-    padding: 0 10px 8px;
-  }
-
   /* Onglets de famille. */
   .onglets {
     position: sticky;
@@ -255,7 +159,7 @@
   }
   .onglet {
     flex: none;
-    height: 40px;
+    height: 44px;
     padding: 0 14px;
     border: 0;
     border-bottom: 2px solid transparent;
@@ -279,6 +183,7 @@
     padding: 10px 10px 24px;
   }
   article {
+    scroll-margin-top: 50px;
     background: rgba(4, 10, 22, 0.82);
     border: 1px solid rgba(120, 190, 255, 0.16);
   }
@@ -324,7 +229,7 @@
     text-transform: none;
   }
   .role {
-    font-size: 11px;
+    font-size: 12px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -339,7 +244,7 @@
     height: 4px;
   }
   .pct {
-    font: 10px var(--mono);
+    font: 12px var(--mono);
     color: #8fb0d3;
   }
   .chiffre {
@@ -352,7 +257,7 @@
     white-space: nowrap;
   }
   .chiffre small {
-    font-size: 10px;
+    font-size: 12px;
     color: #8fb0d3;
   }
   .dedans {

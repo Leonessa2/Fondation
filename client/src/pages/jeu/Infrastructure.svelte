@@ -24,7 +24,9 @@
 
   let liste = $state<FicheInfrastructure[] | null>(null);
   let erreur = $state(false);
+  let essai = $state(0);
   $effect(() => {
+    void essai;
     void vue.maintenant;
     api
       .infrastructures(jeu.planete)
@@ -64,8 +66,9 @@
 
 <section class="infra">
   <p class="retour"><Lien vers={CHEMIN_INFRASTRUCTURES}>← {t.retour}</Lien></p>
-  {#if erreur}
-    <p class="note">{t.erreur}</p>
+  {#if erreur && liste === null}
+    <p class="note" role="alert">{t.erreur}</p>
+    <button class="btn relire" onclick={() => (essai += 1)}>{textes.jeu.reessayer}</button>
   {:else if liste === null}
     <p class="note">{t.charge}</p>
   {:else if fiche === null}
@@ -109,7 +112,7 @@
         <h3>{textes.jeu.chantier_etat.nom}</h3>
         {#if chantier}
           <p class="ligne"><span>{remplir(textes.jeu.chantier_etat.robots, { n: chantier.robots })}</span><b></b></p>
-          {#each texteChantier(chantier, f.etat_pct, 'capitale', vue.maintenant).split(' · ') as ligne (ligne)}<p class="note">{ligne}</p>{/each}
+          {#each texteChantier(chantier, f.etat_pct, vue.maintenant).split(' · ') as ligne (ligne)}<p class="note">{ligne}</p>{/each}
         {/if}
         <ReparerAvecFlotte {vue} cible={`infra:${f.id}`} point={f.point} abimee={f.etat_pct < 99.95} />
         <GestionChantier {vue} id={`infra:${f.id}`} {chantier} />
@@ -119,10 +122,8 @@
             <input type="number" min="1" step="1" max={Math.floor(plaques)} bind:value={don} aria-label={t.don_quantite} />
             <button class="btn plein" disabled={jeu.occupe || don <= 0 || plaques <= 0} onclick={() => void donner()}>{t.donner}</button>
           </div>
-        {:else}
-          <p class="ok">{t.rien_a_reparer}</p>
+          <p class="note">{t.reparer_aide}</p>
         {/if}
-        <p class="note">{t.reparer_aide}</p>
       </article>
       <article>
         <h3>{t.stock}</h3>
@@ -170,6 +171,9 @@
     background: rgba(4, 10, 22, 0.74);
     color: #e8f3ff;
     font: 14px var(--mono);
+  }
+  .relire {
+    align-self: flex-start;
   }
   .infra {
     display: flex;
@@ -274,5 +278,36 @@
   }
   .bat {
     margin-top: 18px;
+  }
+  @media (max-width: 900px) {
+    .infra {
+      padding: 8px 10px 18px;
+    }
+    .retour :global(a) {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+    }
+    .tete {
+      flex-direction: column;
+      gap: 12px;
+    }
+    .tete img {
+      width: 100%;
+    }
+    .tete > div {
+      min-width: 0;
+    }
+    .blocs {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .don input {
+      min-height: 44px;
+      font-size: 16px;
+    }
+    .don .btn {
+      flex: 1;
+      height: 44px;
+    }
   }
 </style>

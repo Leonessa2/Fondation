@@ -5,6 +5,7 @@
   // ce que le joueur possède en jaune et en tête. L'onglet Services : le contrat de transport (D554).
   import { pasEncoreRenouvelable } from '../../lib/renouvellement';
   import { agir, jeu, nomObjet, quantiteCourte, unites } from '../../lib/base.svelte';
+  import { contenuCargo } from '../../lib/base.svelte';
   import { nombre, remplir, taux } from '../../lib/format';
   import { echeance } from './institutions';
   import Icone from '../../lib/Icone.svelte';
@@ -12,7 +13,24 @@
   import { photoObjet } from '../../lib/images';
   import { deMarque, type Enseigne } from '../../lib/enseignes';
   import { basculer } from '../../lib/interface.svelte';
-  import { cocher, cocherTout, coches, lot, rachatDuJour, tendance, valeur } from '../../lib/ventes.svelte';
+  import {
+    cocher,
+    cocherTout,
+    coches,
+    compteLot,
+    derniereVente,
+    lot,
+    noterVente,
+    quantiteDerniere,
+    quantiteLot,
+    rachatDuJour,
+    reglerLot,
+    reprendreVente,
+    tendance,
+    valeur,
+    viderLot,
+  } from '../../lib/ventes.svelte';
+  import { trajet } from '../../lib/villes';
   import { flottesFormees, nomFlotte, villeDe } from '../../lib/flottes';
   import { pret, TUTO } from '../../lib/visio.svelte';
   import Tendance from './Tendance.svelte';
@@ -61,11 +79,36 @@
 
   function basculerObjet(objet: string) {
     cocher(enseigne.id, objet);
-    lot.ouvert = lot.objets.length > 0;
+    // D1432 (Z5) : en jeu libre, quantités et total sont dans la liste ; le visiophone garde le lot de la prise en main.
+    lot.ouvert = !libre && lot.objets.length > 0;
   }
   function basculerTout() {
     cocherTout(enseigne.id, toutCoche ? [] : lignes.map((l) => l.objet));
-    lot.ouvert = lot.objets.length > 0;
+    lot.ouvert = !libre && lot.objets.length > 0;
+  }
+
+  const compte = $derived(libre && choisis.length > 0 ? compteLot(vue, catalogue, enseigne.id, choisis) : null);
+  /** « La même vente » (1.4) : les objets se cochent, le joueur valide. */
+  const derniers = $derived(libre && choisis.length === 0 ? derniereVente(catalogue, enseigne.id) : []);
+  function reprendre() {
+    reprendreVente(catalogue, enseigne.id);
+    tout = true;
+  }
+  function changer(objet: string, champ: HTMLInputElement) {
+    reglerLot(objet, Number(champ.value));
+    champ.value = String(quantiteLot(objet));
+  }
+  async function vendreLot() {
+    if (compte === null) return;
+    const objets = [...choisis];
+    const quantites = { ...lot.quantites };
+    const ok = await agir(
+      { type: 'vendre_lot', compagnie: enseigne.id, articles: compte.articles },
+      remplir(t.fait, { compagnie: nom, tx: nombre(compte.net), temps: trajet(compte.delai) }),
+    );
+    if (!ok) return;
+    noterVente(enseigne.id, objets, quantites);
+    viderLot();
   }
 
   /** Tout ce que l'acheteur rachète, en trois familles ; ce que le joueur possède d'abord (D746, 37). */
@@ -186,6 +229,12 @@
         <p class="vide">{t.rien_a_vendre}</p>
       {:else}
         <p class="sous">{remplir(tv.coche, { de: deMarque(nom) })}</p>
+        {#if derniers.length > 0}
+          <button class="memes" onclick={reprendre}>
+            <b>{t.meme_vente}</b>
+            <span>{contenuCargo(derniers.map((objet) => ({ objet, quantite: quantiteDerniere(enseigne.id, objet) })), true)}</span>
+          </button>
+        {/if}
         <table>
           <thead>
             <tr>
@@ -205,31 +254,54 @@
                 <td class="choix">
                   <input
                     type="checkbox"
+                    id={`lot-${l.objet}`}
                     class:clignote={viser && !coche}
                     checked={coche}
                     aria-label={nomObjet(l.objet)}
                     onchange={() => basculerObjet(l.objet)}
                   />
                 </td>
-                <td>
-                  <button class="nom" onclick={() => basculer({ genre: 'objet', objet: l.objet })}>
-                    <span class="vignette" style:--teinte={dessin.couleur ?? '#e0803a'}>
+                <td class="quoi">
+                  <!-- D1432 (Z4) : toute la ligne coche ; la vignette ouvre la fiche. -->
+                  <button
+                    class="vignette"
+                    style:--teinte={dessin.couleur ?? '#e0803a'}
+                    aria-label={remplir(tv.fiche, { nom: nomObjet(l.objet) })}
+                    title={remplir(tv.fiche, { nom: nomObjet(l.objet) })}
+                    onclick={() => basculer({ genre: 'objet', objet: l.objet })}
+                  >
                       {#if photo}<img src={photo} alt="" loading="lazy" />{:else}<Icone
                           trace={dessin.trace}
                           couleur={dessin.couleur}
                           taille={15}
                         />{/if}
-                    </span>
-                    {nomObjet(l.objet)}
                   </button>
+                  <label class="nom" for={`lot-${l.objet}`}>{nomObjet(l.objet)}</label>
                 </td>
-                <td class="nombre mono doux">
+                <td class="nombre mono doux cours">
                   {taux(l.cours)}
                   {vrac(l.objet) ? 'TX/kg' : 'TX'}
                   <Tendance pct={tendance(vue, ville.id, l.objet)} />
                 </td>
-                <td class="nombre mono">{quantiteCourte(l.objet, l.quantite)}</td>
-                <td class="nombre mono doux">{nombre(l.valeur)} TX</td>
+                <td class="nombre mono possede">
+                  {#if libre && coche}
+                    <span class="part">
+                      <input
+                        type="number"
+                        inputmode="numeric"
+                        min="1"
+                        max={Math.floor(l.quantite)}
+                        value={quantiteLot(l.objet)}
+                        aria-label={`${t.colonnes.quantite} · ${nomObjet(l.objet)}`}
+                        onchange={(e) => changer(l.objet, e.currentTarget)}
+                      />
+                      <span class="doux">/ {quantiteCourte(l.objet, l.quantite)}</span>
+                    </span>
+                  {:else}{quantiteCourte(l.objet, l.quantite)}{/if}
+                </td>
+                <td class="nombre mono doux valeur">
+                  {nombre(libre && coche ? Math.round(quantiteLot(l.objet) * l.cours) : l.valeur)} TX
+                </td>
               </tr>
             {/each}
             {#if reste.length > 0}
@@ -243,6 +315,29 @@
             {/if}
           </tbody>
         </table>
+        {#if compte !== null}
+          <!-- D1432 (Z5) : le total du lot, collé au bas de la liste. -->
+          <div class="total-lot">
+            <dl>
+              <div>
+                <dt>{choisis.length === 1 ? t.lot_un : remplir(t.lot_n, { n: choisis.length })}</dt>
+                <dd>{nombre(compte.brut)} TX</dd>
+              </div>
+              <div><dt>{remplir(tv.taxe, { pct: taxePct })}</dt><dd>− {nombre(compte.taxe)} TX</dd></div>
+              <div>
+                <dt>{compte.contrat ? t.course_contrat : t.course}</dt>
+                <dd>{compte.contrat ? '0 TX' : `− ${nombre(compte.course)} TX`}</dd>
+              </div>
+              <div class="net"><dt>{t.net}</dt><dd>{nombre(compte.net)} TX</dd></div>
+            </dl>
+            <div class="gestes">
+              <button class="lien" onclick={viderLot}>{t.vider_lot}</button>
+              <button class="vendre" disabled={jeu.occupe || compte.articles.length === 0} onclick={() => void vendreLot()}>
+                {remplir(textes.jeu.ville_v5.visio.vendre_lot, { tx: nombre(compte.net) })}
+              </button>
+            </div>
+          </div>
+        {/if}
       {/if}
     </section>
   </div>
@@ -391,27 +486,111 @@
     height: 16px;
     accent-color: var(--b-clair);
   }
+  .entrepot tbody tr {
+    position: relative;
+  }
   .nom {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    padding: 0;
-    border: 0;
-    background: none;
+    margin-left: 10px;
     color: #eef3fb;
     font: 500 14px/1.2 var(--corps);
+    vertical-align: middle;
+    cursor: pointer;
+  }
+  /* Le libellé couvre sa ligne : elle coche où qu'on touche ; la vignette et la quantité restent au-dessus. */
+  .nom::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .entrepot tbody tr:not(.reste):hover td {
+    background: rgba(255, 255, 255, 0.04);
+  }
+  .vignette,
+  .part input {
+    position: relative;
+    z-index: 1;
+  }
+  .part {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .part input {
+    width: 92px;
+    padding: 5px 8px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: #070f1d;
+    color: #f2f6fc;
+    font: 500 13px/1.2 var(--mono);
+    text-align: right;
+  }
+  .memes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    margin: 0 0 12px;
+    padding: 10px 14px;
+    background: none;
+    border: 1px solid var(--b-clair);
+    color: #b4c6dc;
+    font: 500 13px/1.35 var(--corps);
     text-align: left;
     cursor: pointer;
   }
-  .nom:hover {
-    color: #fff;
-    text-decoration: underline;
+  .memes b {
+    color: var(--b-clair);
+  }
+  .memes:hover {
+    background: rgba(255, 255, 255, 0.05);
+  }
+  .total-lot {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 24px;
+    margin: 0 -16px -14px;
+    padding: 12px 16px;
+    background: rgba(4, 10, 22, 0.97);
+    border-top: 2px solid var(--b-clair);
+  }
+  .total-lot dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+    margin: 0;
+    font: 400 13px/1.3 var(--corps);
+  }
+  .total-lot dt {
+    color: #b4c6dc;
+  }
+  .total-lot dd {
+    margin: 2px 0 0;
+    font-family: var(--mono);
+  }
+  .total-lot .net dd {
+    color: #5fe08a;
+    font-weight: 700;
+    font-size: 16px;
+  }
+  .gestes {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-left: auto;
   }
   .vignette {
     width: 30px;
     height: 30px;
-    flex: none;
-    display: grid;
+    padding: 0;
+    border: 0;
+    vertical-align: middle;
+    cursor: pointer;
+    display: inline-grid;
     place-items: center;
     overflow: hidden;
     background: color-mix(in srgb, var(--teinte) 14%, #0a1322);
@@ -467,8 +646,124 @@
   }
   /* Téléphone : un tableau plus large que l'écran défile dans sa fenêtre au lieu d'être coupé. */
   @media (max-width: 900px) {
-    .fenetre {
+    .rachat {
+      padding: 14px 12px 0;
+    }
+    .quai {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
       overflow-x: auto;
+    }
+    .vendre,
+    .memes,
+    .lien {
+      min-height: 44px;
+    }
+    .vendre {
+      white-space: normal;
+    }
+    /* D1432 (Z4, M10) : deux lignes par objet, sans défilement en largeur. */
+    .entrepot {
+      padding: 14px 12px;
+    }
+    .entrepot thead {
+      display: none;
+    }
+    .entrepot table,
+    .entrepot tbody {
+      display: block;
+    }
+    .entrepot tbody tr {
+      display: grid;
+      grid-template-columns: 36px minmax(0, 1fr) auto;
+      grid-template-areas: 'choix quoi valeur' 'choix possede cours';
+      align-items: center;
+      gap: 2px 8px;
+      min-height: 64px;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .entrepot tr.coche {
+      background: rgba(255, 196, 20, 0.06);
+    }
+    /* Cochée, la quantité prend la largeur ; le cours passe dessous. */
+    .entrepot tbody tr.coche {
+      grid-template-areas: 'choix quoi valeur' 'choix possede possede' 'choix cours cours';
+    }
+    .entrepot tr.coche .cours {
+      text-align: left;
+    }
+    .entrepot tbody td {
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+    .entrepot .choix {
+      grid-area: choix;
+      width: auto;
+      text-align: center;
+    }
+    .entrepot .quoi {
+      grid-area: quoi;
+    }
+    .entrepot .valeur {
+      grid-area: valeur;
+      color: #f2f6fc;
+      font-size: 14px;
+    }
+    .entrepot .possede {
+      grid-area: possede;
+      text-align: left;
+    }
+    .entrepot .cours {
+      grid-area: cours;
+      font-size: 12px;
+    }
+    .entrepot tbody tr.reste {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: none;
+    }
+    .entrepot .reste td:first-child {
+      display: none;
+    }
+    input[type='checkbox'] {
+      width: 24px;
+      height: 24px;
+    }
+    .part input {
+      width: 96px;
+      height: 44px;
+      font-size: 16px;
+    }
+    .vignette {
+      width: 44px;
+      height: 44px;
+    }
+    .nom {
+      display: inline-block;
+      max-width: calc(100% - 60px);
+    }
+    .total-lot {
+      margin: 0 -12px -14px;
+      padding: 10px 12px;
+    }
+    .total-lot dl {
+      width: 100%;
+      gap: 2px;
+      flex-direction: column;
+    }
+    .total-lot dl div {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .total-lot dd {
+      margin: 0;
+      white-space: nowrap;
+    }
+    .gestes {
+      width: 100%;
+      justify-content: space-between;
     }
   }
 </style>

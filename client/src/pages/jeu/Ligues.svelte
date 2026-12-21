@@ -47,6 +47,10 @@
     if (rang === 0) return f.frais_port_pct > 0 || f.debit_pct > 0 || f.butin_pct > 0;
     return rang === 1 && f.delai_raid_pct > 0;
   }
+  /** D1432 (A14) : les avantages qui comptent déjà d'abord ; leur rang d'origine dit s'ils sont actifs. */
+  const avantages = $derived(
+    texte.avantages.map((a, rang) => ({ a, on: actif(choisie, rang) })).sort((x, y) => Number(y.on) - Number(x.on)),
+  );
   const recus = $derived(vue.etat.cadeaux_ligue ?? []);
   const attente = $derived(
     mienne === null ? 0 : Math.max(0, vue.etat.ligue_depuis + regles.changement_jours * 86_400 - vue.maintenant),
@@ -99,7 +103,6 @@
         <span class="devise">{liste[id].devise}</span>
       </button>
     {/each}
-    <p class="regle">{t.regle}</p>
   </section>
 
   <section class="detail" style:--c={couleur.c} style:--tc={couleur.tc} aria-label={texte.nom}>
@@ -114,8 +117,7 @@
     <div class="bloc">
       <h3>{t.avantages}</h3>
       <ul class="avantages">
-        {#each texte.avantages as [titre, detail, valeur], rang (titre)}
-          {@const on = actif(choisie, rang)}
+        {#each avantages as { a: [titre, detail, valeur], on } (titre)}
           <li class:on>
             <span class="quoi"><b>{titre}</b><span>{detail}</span></span>
             <span class="valeur">{valeur}</span>
@@ -149,6 +151,8 @@
     </div>
 
     <div class="action">
+      <!-- D1432 (A14) : les conditions du changement, à côté du bouton. -->
+      <p class="regle">{t.regle}</p>
       {#if mienne === choisie}
         <p><b>{t.votre}</b> · {t.votre_texte}</p>
         <button class="btn desactive" disabled>{t.membre}</button>
@@ -236,10 +240,10 @@
     line-height: 1.45;
     color: #8fb0d3;
   }
-  .regle {
-    margin-top: 6px;
-    font-size: 12px;
-    color: #7d95b8;
+  .action .regle {
+    flex: 1 1 100%;
+    font-size: 13px;
+    color: #c9dbef;
   }
   .carte {
     display: grid;
@@ -419,6 +423,11 @@
     }
     .deux {
       grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 900px) {
+    .mienne {
+      font-size: 12px;
     }
   }
 </style>

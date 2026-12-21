@@ -1,11 +1,10 @@
 <script lang="ts">
   // D1412 (Preda, 21/12 : « oui, continue ») : les gestes du Gouvernement depuis sa page, sur la planète choisie : un
   // bastion ou une structure à Chantier, et ce que leurs pages montrent (Enceinte, Chantier, Caserne, Dépôt). Les pages
-  // des bastions et des structures ne montrent que la planète de la base ; ici, chaque planète qu'il mène.
-  import { api } from '../../lib/api';
+  // des bastions et des structures ne montrent que la planète de la base ; ici, chaque planète qu'il mène. D1432 (audit,
+  // O5) : ouvert sur la ligne du lieu, par son bouton « Gérer » ; plus de liste déroulante de tous les lieux.
   import { gererBastion, jeu } from '../../lib/base.svelte';
   import { nombre, remplir } from '../../lib/format';
-  import { nomStructure } from '../../lib/villes';
   import textes from '../../textes/fr.json';
   import type { ChantierEtat } from '../../types/ChantierEtat';
   import type { GesteBastion } from '../../types/GesteBastion';
@@ -13,46 +12,46 @@
   import type { RapportGouvernement } from '../../types/RapportGouvernement';
   import type { VueBase } from '../../types/VueBase';
   import GererVille from './GererVille.svelte';
+  import GestesEntrepot from './GestesEntrepot.svelte';
   import GestionChantier from './GestionChantier.svelte';
 
-  let { vue, planete, rapport, onfait }: { vue: VueBase; planete: string; rapport: RapportGouvernement; onfait: () => void } = $props();
+  let {
+    vue,
+    planete,
+    rapport,
+    choix,
+    chantiers,
+    onrendu,
+    onfait,
+    onstock,
+  }: {
+    vue: VueBase;
+    planete: string;
+    rapport: RapportGouvernement;
+    /** Ce qu'on gère : `bastion:<rang>`, ou l'id d'une structure. */
+    choix: string;
+    chantiers: ChantierEtat[];
+    /** Le Chantier du lieu après un geste. */
+    onrendu: (r: { gestion: GestionStructure; robots: number }) => void;
+    onfait: () => void;
+    /** Après un transfert : les stocks sont à relire. */
+    onstock: () => void;
+  } = $props();
 
   const t = textes.jeu.gouvernement.main;
   const tg = textes.jeu.gestion_etat;
 
-  let chantiers = $state<ChantierEtat[]>([]);
-  let lu = $state(0);
-  $effect(() => {
-    const p = planete;
-    void lu;
-    void api
-      .chantiersEtat(p)
-      .then((l) => {
-        if (p === planete) chantiers = l;
-      })
-      .catch(() => (chantiers = []));
-  });
-
-  const bastions = $derived(rapport.bastions.filter((b) => !b.tombe));
-  const structures = $derived(chantiers.filter((c) => !c.id.startsWith('bastion:')));
   const tenus = $derived(new Set(rapport.gerees.map((g) => g.id)));
-
-  /** Ce qu'on gère : `bastion:<rang>`, ou l'id d'une structure. */
-  let choix = $state('');
-  $effect(() => {
-    void planete;
-    choix = '';
-  });
-  const bastion = $derived(choix.startsWith('bastion:') ? (bastions.find((b) => `bastion:${b.rang}` === choix) ?? null) : null);
-  const structure = $derived(structures.find((c) => c.id === choix) ?? null);
+  const bastion = $derived(choix.startsWith('bastion:') ? (rapport.bastions.find((b) => !b.tombe && `bastion:${b.rang}` === choix) ?? null) : null);
+  const structure = $derived(choix.startsWith('bastion:') ? null : (chantiers.find((c) => c.id === choix) ?? null));
   const ville = $derived(choix === 'capitale' || choix.startsWith('metropole:'));
 
   const lignes = $derived(
     bastion
       ? ([
-          { nom: t.tourelles, n: bastion.tourelles, depot: bastion.gestion.reserve_tourelles ?? 0, poser: 'poser_tourelles', retirer: 'retirer_tourelles' },
-          { nom: t.robots, n: bastion.robots, depot: bastion.gestion.reserve_robots ?? 0, poser: 'affecter_robots', retirer: 'retirer_robots' },
-          { nom: t.escouades, n: bastion.escouades, depot: bastion.gestion.reserve_escouades ?? 0, poser: 'affecter_escouades', retirer: 'retirer_escouades' },
+          { nom: t.tourelles, sorte: 'tourelles', n: bastion.tourelles, depot: bastion.gestion.reserve_tourelles ?? 0, poser: 'poser_tourelles', retirer: 'retirer_tourelles' },
+          { nom: t.robots, sorte: 'robots', n: bastion.robots, depot: bastion.gestion.reserve_robots ?? 0, poser: 'affecter_robots', retirer: 'retirer_robots' },
+          { nom: t.escouades, sorte: 'escouades', n: bastion.escouades, depot: bastion.gestion.reserve_escouades ?? 0, poser: 'affecter_escouades', retirer: 'retirer_escouades' },
         ] as const)
       : [],
   );
@@ -60,32 +59,18 @@
     if (bastion && (await gererBastion(bastion.rang, g, message, planete))) onfait();
   }
   function rendu(r: { gestion: GestionStructure; robots: number }) {
-    chantiers = chantiers.map((c) => (c.id === choix ? { ...c, ...r } : c));
+    onrendu(r);
     onfait();
   }
 </script>
 
-<article class="cadre">
-  <h3>{t.titre}</h3>
-  <p class="note">{t.aide}</p>
-  <label class="champ">
-    <span>{t.choisir}</span>
-    <select bind:value={choix}>
-      <option value="">—</option>
-      <optgroup label={t.bastions}>
-        {#each bastions as b (b.rang)}<option value={`bastion:${b.rang}`}>{b.nom}{tenus.has(`bastion:${b.rang}`) ? ` · ${t.tenu}` : ''}</option>{/each}
-      </optgroup>
-      <optgroup label={t.structures}>
-        {#each structures as c (c.id)}<option value={c.id}>{nomStructure(c.id)}{tenus.has(c.id) ? ` · ${t.tenu}` : ''}</option>{/each}
-      </optgroup>
-    </select>
-  </label>
-
+<div class="gerer-lieu">
   {#if bastion}
     <div class="qui" class:tenu={tenus.has(choix)}>
       <span>
         <b>{tenus.has(choix) ? remplir(tg.gere_par, { nom: bastion.gestion.gerant ?? '' }) : tg.automatique}</b>
         <small>{tenus.has(choix) ? tg.gere_texte : tg.automatique_texte}</small>
+        {#if !tenus.has(choix)}<small>{tg.prendre_effet}</small>{/if}
       </span>
       {#if tenus.has(choix)}
         <button class="btn sm ghost" disabled={jeu.occupe} onclick={() => geste({ geste: 'rendre_automatique' }, tg.rendu)}>{tg.rendre}</button>
@@ -99,8 +84,13 @@
           <span>{l.nom}</span>
           <span class="n">{remplir(t.en_place, { n: nombre(Math.floor(l.n)) })}{#if l.depot > 0}{' · '}<em>{remplir(tg.au_depot_n, { n: nombre(l.depot) })}</em>{/if}</span>
           <span class="gestes">
-            <button class="btn sm ghost" disabled={jeu.occupe || l.n < 1} onclick={() => geste({ geste: l.retirer, nombre: 1 }, tg.au_depot)}>{tg.vers_depot}</button>
-            <button class="btn sm" disabled={jeu.occupe || l.depot < 1} onclick={() => geste({ geste: l.poser, nombre: 1 }, tg.installe)}>{tg.depuis_depot}</button>
+            <GestesEntrepot
+              sorte={l.sorte}
+              enPlace={l.n}
+              auDepot={l.depot}
+              onrenvoyer={() => geste({ geste: l.retirer, nombre: 1 }, tg.au_depot)}
+              oninstaller={() => geste({ geste: l.poser, nombre: 1 }, tg.installe)}
+            />
           </span>
         </li>
       {/each}
@@ -117,51 +107,23 @@
           partie="depot"
           {planete}
           onrendu={rendu}
-          capitale={structures.find((c) => c.id === 'capitale') ?? null}
-          onstock={() => lu++}
+          capitale={chantiers.find((c) => c.id === 'capitale') ?? null}
+          {onstock}
         />
       {/if}
     {/key}
   {/if}
-</article>
+</div>
 
 <style>
-  .cadre {
+  .gerer-lieu {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 12px 16px 14px;
-    border: 1px solid rgba(120, 190, 255, 0.18);
-    background: rgba(8, 18, 32, 0.72);
-  }
-  h3 {
-    margin: 0;
-    font: 600 15px/1.2 var(--corps);
-    color: #fff;
-  }
-  .note {
-    margin: 0;
-    font-size: 14px;
-    color: #8fb0d3;
-  }
-  .champ {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    max-width: 420px;
-  }
-  .champ span {
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #8fb0d3;
-  }
-  select {
-    padding: 8px 10px;
-    border: 1px solid rgba(120, 190, 255, 0.25);
-    background: #050c18;
-    color: #e8f3ff;
-    font: 14px var(--corps);
+    padding: 8px 10px 12px;
+    border: 1px solid rgba(67, 209, 255, 0.35);
+    background: rgba(4, 10, 22, 0.7);
+    text-align: left;
   }
   .qui {
     display: flex;
@@ -223,6 +185,9 @@
     }
     .gestes {
       grid-column: 1 / -1;
+    }
+    .qui .btn {
+      height: 44px;
     }
   }
 </style>

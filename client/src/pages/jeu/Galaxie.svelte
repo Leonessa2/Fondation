@@ -28,6 +28,16 @@
     racine.querySelector('#gx-esp')?.setAttribute('href', cheminVue('espace', sujet));
     racine.dataset.fin = jouee ? '1' : '0';
     racine.addEventListener('click', suivreLien);
+    // D1432 : l'étiquette « HÉLIA · VOUS ÊTES ICI » se touche et ramène au système, comme « ↩ HÉLIA ».
+    const appel = racine.querySelector<HTMLElement>('#gx-call');
+    if (appel) {
+      appel.style.pointerEvents = 'auto';
+      appel.style.cursor = 'pointer';
+      const la = appel.querySelector('span');
+      if (la) la.textContent += ' ›';
+      appel.addEventListener('pointerdown', (e) => e.stopPropagation());
+      appel.addEventListener('click', () => racine.querySelector<HTMLElement>('#gx-back')?.click());
+    }
     const arreter = lancer(new MoteurGalaxie({}), racine);
     jouee = true;
     return {
@@ -70,6 +80,10 @@
   .galaxie :global(.m) {
     font-family: var(--mono);
     font-variant-numeric: tabular-nums;
+  }
+  /* D1432 (M10) : au doigt, un bouton de 40 px. */
+  .galaxie.mob :global(#gx-bar a) {
+    min-height: 40px;
   }
   /* Comme la vue Espace : la barre commence après la colonne des vues (Rail), sous l'en-tête. */
   .galaxie:not(.mob) :global(#gx-bar) {

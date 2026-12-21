@@ -3,9 +3,10 @@
   // décor illustré sur toute la largeur, la plaque de la marque dans sa police et son slogan, l'encadré de ce
   // que l'enseigne fait pour toi (44, D750 : le solde reste dans la barre du haut), puis son catalogue ou ses
   // services. Le visiophone est posé sur la page (38) : la place qu'il occupe est gardée le long du bord droit.
+  import { untrack } from 'svelte';
   import { pasEncoreRenouvelable } from '../../lib/renouvellement';
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
-  import { cheminCompagnie, cheminVille } from '../../lib/ecrans';
+  import { cheminBatiment, cheminCompagnie, cheminFlotte, cheminVille } from '../../lib/ecrans';
   import {
     compteARebours,
     horaires,
@@ -20,6 +21,8 @@
     venduEnMetropole,
     type Enseigne,
   } from '../../lib/enseignes';
+  import { session } from '../../lib/etat.svelte';
+  import { nomFlotte } from '../../lib/flottes';
   import { duree, nombre, remplir } from '../../lib/format';
   import { echeance } from './institutions';
   import Icone from '../../lib/Icone.svelte';
@@ -44,6 +47,7 @@
   import CentreRecyclage from './CentreRecyclage.svelte';
   import ComptoirPage from './Comptoir.svelte';
   import OpenSecurity from './OpenSecurity.svelte';
+  import PanierTelephone from './PanierTelephone.svelte';
   import Rachat from './Rachat.svelte';
   import TikiBar from './TikiBar.svelte';
   import Office from './Office.svelte';
@@ -84,8 +88,9 @@
   const marque = $derived(identite(id));
 
   // Le visiophone sait quelle page d'enseigne est ouverte (D748 : liste des paniers, écran du Comptoir).
+  // D1432 : au téléphone, ses paniers sont au bas de la page (PanierTelephone).
   $effect(() => {
-    ui.enseigne = { id, ville: ville.id };
+    ui.enseigne = ui.etroit ? null : { id, ville: ville.id };
     return () => {
       ui.enseigne = null;
     };
@@ -104,7 +109,8 @@
   /** Les onglets Catalogue / Services (D746, 36) : seulement là où l'enseigne a les deux. */
   // D870 : pendant la prise en main, les services (contrats, abonnements) ne sont pas encore ouverts.
   const libre = $derived(vue.etat.tutoriel >= TUTO.LIBRE);
-  const onglets = $derived(libre && (acheteur || id === 'total' || id === 'recyclage'));
+  // D1432 (Z16) : un seul onglet ne sert à rien : le Centre de Recyclage n'a pas de catalogue tant qu'il est à 0.
+  const onglets = $derived(libre && (acheteur || id === 'total' || (id === 'recyclage' && catalogueN > 0)));
   let onglet = $state<'catalogue' | 'services'>('catalogue');
   const servicesDabord = $derived(libre && (id === 'total' || id === 'recyclage'));
   $effect(() => {
@@ -198,13 +204,29 @@
   // D964 : choisir le combustible ne fait rien tout seul ; il se valide (sinon, abonnement en cours, le plein partait
   // aussitôt). Sans abonnement, « Souscrire » envoie le choix avec l'abonnement.
   let choixPlein = $state<string | null>(null);
-  const pleinVoulu = $derived(choixPlein ?? vue.etat.plein ?? '');
+  /** D1432 (Z15) : avant de souscrire, le combustible que la Centrale brûle le plus est choisi d'office. */
+  const brule = $derived(
+    combustiblesPlein
+      .map((c) => [c, (vue.bilan.centrale.combustibles_kg_h as Record<string, number | undefined>)[c] ?? 0] as const)
+      .filter(([, kg]) => kg > 0)
+      .sort((a, b) => b[1] - a[1])[0]?.[0] ?? '',
+  );
+  const pleinVoulu = $derived(choixPlein ?? vue.etat.plein ?? (pleinActif ? '' : brule));
   function choisirPlein(combustible: string) {
     choixPlein = combustible === (vue.etat.plein ?? '') ? null : combustible;
+    pleinSur = false;
   }
+  /** Payé, l'abonnement ne se résilie pas : il se confirme d'un second clic. */
+  let pleinSur = $state(false);
   async function souscrirePlein() {
     const combustible = pleinVoulu;
     if (combustible === '') return;
+    if (!pleinSur) {
+      pleinSur = true;
+      setTimeout(() => (pleinSur = false), 5000);
+      return;
+    }
+    pleinSur = false;
     const abonner = { type: 'souscrire_contrat' as const, compagnie: 'total' };
     const ok = await agir(
       combustible === (vue.etat.plein ?? '')
@@ -224,6 +246,25 @@
     if (ok) choixPlein = null;
   }
 
+  // D1432 (Z14) : la flotte abîmée ne se répare pas ici ; la page dit où.
+  const flottesAbimees = $derived(
+    vue.etat.flottes.flatMap((f, n) => (f.vaisseaux.some((v) => v.degats_pct > 0.5) ? [n] : [])),
+  );
+  const enFlotte = $derived(vue.etat.flottes.reduce((n, f) => n + f.vaisseaux.filter((v) => v.degats_pct > 0.5).length, 0));
+  const hangarAbime = $derived(vue.etat.hangar.filter((v) => v.degats_pct > 0.5).length > enFlotte);
+
+  // D1432 (Z2) : l'enseigne ouverte vient au milieu de la barre.
+  let barre = $state<HTMLElement | null>(null);
+  $effect(() => {
+    void id;
+    const nav = barre;
+    if (nav === null) return;
+    untrack(() => {
+      const ici = nav.querySelector<HTMLElement>('.racc.actif');
+      if (ici) nav.scrollLeft += ici.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - ici.offsetWidth) / 2;
+    });
+  });
+
   /** La barre des enseignes : les quartiers, dans l'ordre de la Métropole. */
   const groupes = $derived(
     QUARTIERS.map((q) => toutes.filter((e) => e.quartier === q.id)).filter((liste) => liste.length > 0),
@@ -242,7 +283,7 @@
   <div class="place-visio" aria-hidden="true"></div>
 
   <!-- 33 : la barre des enseignes, comme la barre des bâtiments. -->
-  <nav class="barre" aria-label={te.enseignes}>
+  <nav class="barre" aria-label={te.enseignes} bind:this={barre}>
     <Lien vers={cheminVille(ville.id)} classe={retour ? 'retour clignote' : 'retour'}>
       <Icone trace={SIGNES.gauche} taille={14} />
       {nomVille(ville.id)}
@@ -274,6 +315,8 @@
               <span class="signe"><Icone trace={SIGNES_ENSEIGNES[e.id] ?? ''} taille={16} /></span>
               {#if avecPanier.includes(e.id)}<span class="point" aria-hidden="true"></span>{/if}
               {#if fermee}<span class="cadenas"><Icone trace={SIGNES.cadenas} taille={9} couleur="#ffb547" /></span>{/if}
+              <!-- D1432 (Z2, G8) : le nom de l'enseigne ouverte ; au téléphone, celui de chacune. -->
+              {#if ui.etroit || e.id === id}<span class="nom-racc">{nomE}</span>{/if}
             {/snippet}
             {#if ouverte}
               <Lien vers={cheminCompagnie(e.id, ville.id)} classe={cible === e.id && e.id !== id ? 'lien-racc clignote' : 'lien-racc'}>
@@ -299,7 +342,7 @@
         </h1>
       </div>
       <p class="slogan">{compagnies[id]?.slogan}</p>
-      {#if ENSEIGNES_PROVISOIRES.includes(id)}
+      {#if ENSEIGNES_PROVISOIRES.includes(id) && session.moi?.admin}
         <!-- D1176 (Q-K225) : un outil de développement, qui disparaîtra quand chaque objet aura sa compagnie. -->
         <p class="provisoire">{te.provisoire}</p>
       {/if}
@@ -337,13 +380,10 @@
         role="tab"
         aria-selected={onglet === 'catalogue'}
         class:actif={onglet === 'catalogue'}
-        class:vide={!acheteur && catalogueN === 0}
-        disabled={!acheteur && catalogueN === 0}
-        title={id === 'recyclage' && !acheteur && catalogueN === 0 ? te.catalogue_vide_recyclage : undefined}
         onclick={() => (onglet = 'catalogue')}
       >
         {acheteur ? te.rachat : te.catalogue}
-        {#if !acheteur}<span class="compte" class:zero={catalogueN === 0}>{catalogueN}</span>{/if}
+        {#if !acheteur}<span class="compte">{catalogueN}</span>{/if}
       </button>
       <button role="tab" aria-selected={onglet === 'services'} class:actif={onglet === 'services'} onclick={() => (onglet = 'services')}>
         {te.services}
@@ -354,7 +394,7 @@
 
   <div class="contenu">
     <!-- D986 : les locations de Sellr, Open Security et Agency. -->
-    {#if id === 'sellr' || id === 'open_security' || id === 'agency'}<Locations {vue} compagnie={id} />{/if}
+    {#if id === 'open_security' || id === 'agency'}<Locations {vue} compagnie={id} />{/if}
     {#if id === 'tiki_bar'}
       <TikiBar {vue} {ferme} />
     {:else if id === 'comptoir'}
@@ -404,7 +444,8 @@
             >
               {pasEncoreRenouvelable(vue, finPlein) ?? (vue.etat.tx < reglesPlein.contrat_tx
                 ? remplir(tv.manque, { tx: nombre(reglesPlein.contrat_tx - vue.etat.tx) })
-                : remplir(pleinActif ? t.contrat.prolonger : t.contrat.souscrire, {
+                : remplir(pleinSur ? te.plein_confirmer : pleinActif ? t.contrat.prolonger : t.contrat.souscrire, {
+                    nom: nomObjet(pleinVoulu),
                     tx: nombre(reglesPlein.contrat_tx),
                     jours: reglesPlein.contrat_jours,
                   }))}
@@ -419,6 +460,8 @@
       {/if}
     {:else if acheteur}
       <Rachat {vue} {ville} {enseigne} onglet={onglet === 'services' ? 'services' : 'rachat'} />
+      <!-- D1432 (Z7) : on vient chez Sellr pour vendre ; la location passe après. -->
+      {#if id === 'sellr'}<Locations {vue} compagnie="sellr" />{/if}
     {:else if id === 'repair'}
       <!-- Repair : le joueur choisit combien de points réparer (D748, 45). -->
       <section class="panneau reparer">
@@ -426,7 +469,18 @@
         <p>{te.repair_texte}</p>
         <p class="prix"><b>{prixPoint.format(prixPointRepair)}</b> {te.repair_le_point}</p>
         {#if degatsMax === 0}
-          <p class="meta">{t.repair.rien}</p>
+          <p>{t.repair.rien}</p>
+          {#if libre && (flottesAbimees.length > 0 || hangarAbime)}
+            <p>{te.repair_vehicules}</p>
+            <div class="vers-flottes">
+              {#each flottesAbimees as n (n)}
+                <Lien vers={cheminFlotte(n)} classe="vers-flotte">{nomFlotte(vue, n)} <Icone trace={SIGNES.droite} taille={14} /></Lien>
+              {/each}
+              {#if hangarAbime}
+                <Lien vers={cheminBatiment('spatioport')} classe="vers-flotte">{textes.jeu.batiments.spatioport.nom} <Icone trace={SIGNES.droite} taille={14} /></Lien>
+              {/if}
+            </div>
+          {/if}
         {:else}
           <label class="curseur">
             <span>{te.repair_points}</span>
@@ -461,6 +515,7 @@
       <Vitrine {vue} {ville} {enseigne} />
     {/if}
   </div>
+  {#if ui.etroit && libre && vend}<PanierTelephone {vue} {ville} enseigne={id} />{/if}
 </div>
 
 <style>
@@ -601,6 +656,29 @@
     border-radius: 50%;
     background: #43d1ff;
     border: 2px solid #050b17;
+  }
+  .nom-racc {
+    margin-left: 6px;
+    font: 700 13px/1 var(--titre);
+    letter-spacing: 0.04em;
+    color: #eef3fb;
+    white-space: nowrap;
+  }
+  .vers-flottes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .vers-flottes :global(.vers-flotte) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid rgba(67, 209, 255, 0.45);
+    color: #43d1ff;
+    font: 600 13px/1 var(--corps);
+    text-decoration: none;
   }
   .cadenas {
     position: absolute;
@@ -857,17 +935,12 @@
     font: 600 15px/1 var(--corps);
     cursor: pointer;
   }
-  .onglets button:hover:not(:disabled) {
+  .onglets button:hover {
     color: #fff;
   }
   .onglets button.actif {
     color: #fff;
     border-bottom-color: var(--b-clair);
-  }
-  .onglets button.vide {
-    border: 1px dashed rgba(169, 188, 211, 0.55);
-    opacity: 0.6;
-    cursor: not-allowed;
   }
   .compte {
     min-width: 20px;
@@ -878,9 +951,6 @@
     font: 600 12px/1.2 var(--corps);
     color: #dfe8f5;
     text-align: center;
-  }
-  .compte.zero {
-    opacity: 0.5;
   }
   .services {
     padding: 16px 0 0;
@@ -1049,6 +1119,66 @@
     }
     .place-visio {
       display: none;
+    }
+    /* D1432 (G8, M10) : le nom sous chaque icône, et de la place pour le doigt. */
+    .barre {
+      height: 62px;
+      padding: 0 6px;
+    }
+    .racc :global(.lien-racc) {
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+      min-width: 56px;
+    }
+    .nom-racc {
+      margin: 0;
+      font-size: 12px;
+      letter-spacing: 0;
+      color: #a9bfdc;
+    }
+    .racc.actif .nom-racc {
+      color: #fff;
+    }
+    .point {
+      right: 14px;
+    }
+    .cadenas {
+      bottom: 20px;
+    }
+    .affiche {
+      gap: 14px;
+      padding: 16px 12px;
+    }
+    .cadre dt {
+      font-size: 12px;
+    }
+    .panneau {
+      margin-inline: 12px;
+      padding: 14px;
+    }
+    .onglets {
+      margin-inline: 12px;
+    }
+    .onglets button,
+    .cta,
+    .garder,
+    .vers-flottes :global(.vers-flotte) {
+      min-height: 44px;
+    }
+    .requis {
+      align-items: stretch;
+    }
+    .requis select {
+      min-width: 0;
+      min-height: 44px;
+      font-size: 16px;
+    }
+    .curseur {
+      flex-wrap: wrap;
+    }
+    .curseur input {
+      height: 44px;
     }
   }
 </style>

@@ -3,28 +3,31 @@
   // enseignes sur une page, en cartes rangées par quartier ; chacune s'ouvre d'un clic. Le visiophone est posé
   // sur la page et liste les paniers, chacun avec son bouton « Commander » (Visio). Pendant la prise en main,
   // la rue d'avant reste (Metropole.svelte).
-  import { agir, jeu } from '../../lib/base.svelte';
+  import { agir, fiche, jeu, nomObjet } from '../../lib/base.svelte';
   import { attente, TUTO } from '../../lib/visio.svelte';
   import { CHEMIN_RESUME, cheminCompagnie, cheminVille } from '../../lib/ecrans';
   import { ecart } from '../../lib/carte';
   import {
     compteARebours,
+    illustrationVitrine,
     IMAGES_ENSEIGNES,
     ouvreDans,
     PICTOS,
     QUARTIERS,
     SIGNES_ENSEIGNES,
     varsMarque,
+    venduEnMetropole,
     type Enseigne,
   } from '../../lib/enseignes';
   import { niveauStructure } from '../../lib/batimentsEtat';
   import ResumeStructure from './ResumeStructure.svelte';
-  import { nombre, remplir } from '../../lib/format';
+  import { nombre, remplir, taux } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { IMAGES } from '../../lib/images';
+  import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
-  import { comptePanier, enseignesAvecPanier } from '../../lib/ventes.svelte';
+  import { achatDuJour, cherche, comptePanier, enseignesAvecPanier } from '../../lib/ventes.svelte';
   import { nomVille, sousVille, villeProche, villesConnues } from '../../lib/villes';
   import textes from '../../textes/fr.json';
   import type { Ville } from '../../types/Ville';
@@ -88,6 +91,23 @@
   );
   const totalPaniers = $derived(paniersOuverts.reduce((s, p) => s + p.compte.total, 0));
 
+  // --- D1432 (Y2) : « Où trouver… », qui vend quoi dans la rue -----------------------------------
+  const categories: Record<string, string> = textes.jeu.categories;
+  const simple = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  let recherche = $state('');
+  const MONTRES = 12;
+  const trouves = $derived.by(() => {
+    const mots = simple(recherche).split(/\s+/).filter((m) => m.length > 0);
+    if (mots.join('').length < 2) return null;
+    return jeu.catalogue!.metropole.article
+      .filter((a) => a.achat != null && ouvertes.some((e) => e.id === a.compagnie) && venduEnMetropole(a.objet, a.compagnie))
+      .filter((a) => {
+        const texte = simple(`${nomObjet(a.objet)} ${a.objet.replaceAll('_', ' ')} ${categories[fiche(a.objet)?.categorie ?? ''] ?? ''}`);
+        return mots.every((m) => texte.includes(m) || (m.length > 3 && m.endsWith('s') && texte.includes(m.slice(0, -1))));
+      })
+      .slice(0, MONTRES);
+  });
+
   /** Les cargos d'achat en route, par enseigne : la carte dit « En route » (D748, 42). */
   function enRoute(id: string): number | null {
     const c = vue.etat.commandes.filter((x) => x.achat && x.compagnie === id).sort((a, b) => a.arrivee - b.arrivee)[0];
@@ -150,24 +170,24 @@
         {/each}
       </nav>
     {/if}
-    <dl class="chiffres">
-      <div>
-        <dt>{tv.annuaire.tes_paniers}</dt>
-        <dd>
-          {paniersOuverts.length}{#if paniersOuverts.length > 0}&nbsp;· {nombre(totalPaniers)}&nbsp;TX{/if}
-        </dd>
-      </div>
-      <div class="taxe">
-        <dt>{tq.taxe}</dt>
-        <dd>
-          {regles.taxe_pct}<small>{tv.annuaire.pct_ventes}</small>
-          {regles.taxe_combustible_pct}<small>{tv.annuaire.pct_combustible}</small>
-        </dd>
-      </div>
-    </dl>
+    <!-- D1432 (Y3) : les paniers seulement s'il y en a, chacun menant à son enseigne. -->
+    {#if paniersOuverts.length > 0}
+      <nav class="autres paniers" aria-label={tv.annuaire.tes_paniers}>
+        <span class="k">{tv.annuaire.tes_paniers}{#if paniersOuverts.length > 1}&nbsp;· {nombre(totalPaniers)}&nbsp;TX{/if}</span>
+        {#each paniersOuverts as p (p.id)}
+          <Lien vers={cheminCompagnie(p.id, ville.id)} classe="autre">
+            <b>{compagnies[p.id]?.nom ?? p.id}</b>
+            <small>{nombre(p.compte.total)}&nbsp;TX</small>
+            <Icone trace={SIGNES.droite} taille={14} />
+          </Lien>
+        {/each}
+      </nav>
+    {/if}
+    {#if !ui.etroit}{@render taxes()}{/if}
     <!-- D1112 : le résumé de combat de la Métropole, comme un véhicule (son niveau : son Port et ses Remparts). -->
     <!-- D1345 : pas pendant la prise en main, où ces chiffres de combat ne servent à rien (Val-Nadir « à 0 % » paraissait morte). -->
-    {#if !debutTuto}
+    <!-- D1432 (Y1, M16) : au téléphone, les enseignes d'abord ; ces chiffres sont dans « Composants ». -->
+    {#if !debutTuto && !ui.etroit}
       <ResumeStructure sorte="metropole" niveau={niveauStructure('metropole', ville.id)} cible={`metropole:${ville.id}`} forme="bandeau" />
     {/if}
     <!-- D1193 : son Chantier et ses autres bâtiments sont sur sa sous-page Composants. -->
@@ -180,6 +200,35 @@
   </header>
 
   <div class="annuaire">
+    {#if !debutTuto}
+      <div class="ou">
+        <label>
+          <span>{tv.annuaire.trouver}</span>
+          <input type="search" bind:value={recherche} placeholder={tv.annuaire.trouver_aide} autocomplete="off" />
+        </label>
+        {#if trouves !== null}
+          {#if trouves.length === 0}
+            <p>{tv.annuaire.introuvable}</p>
+          {:else}
+            <ul>
+              {#each trouves as a (`${a.compagnie}:${a.objet}`)}
+                {@const photo = illustrationVitrine(a.objet)}
+                <!-- La page de l'enseigne s'ouvre sur l'article (lib/ventes, `cherche`). -->
+                <li onclickcapture={() => (cherche.objet = a.objet)}>
+                  <Lien vers={cheminCompagnie(a.compagnie, ville.id)} classe="trouve">
+                    <span class="photo">{#if photo}<img src={photo} alt="" loading="lazy" />{/if}</span>
+                    <b>{nomObjet(a.objet)}</b>
+                    <span>{remplir(tv.annuaire.chez, { nom: compagnies[a.compagnie]?.nom ?? a.compagnie })}</span>
+                    <span class="cout">{taux(achatDuJour(vue, a, ville.id))}&nbsp;{fiche(a.objet)?.vrac ? 'TX/kg' : 'TX'}</span>
+                    <Icone trace={SIGNES.droite} taille={14} />
+                  </Lien>
+                </li>
+              {/each}
+            </ul>
+          {/if}
+        {/if}
+      </div>
+    {/if}
     {#each QUARTIERS as q (q.id)}
       {@const ici = toutes.filter((e) => e.quartier === q.id)}
       {#if ici.length > 0}
@@ -239,8 +288,21 @@
         </section>
       {/if}
     {/each}
+    {#if ui.etroit && !debutTuto}{@render taxes()}{/if}
   </div>
 </div>
+
+{#snippet taxes()}
+  <dl class="chiffres">
+    <div class="taxe">
+      <dt>{tq.taxe}</dt>
+      <dd>
+        {regles.taxe_pct}<small>{tv.annuaire.pct_ventes}</small>
+        {regles.taxe_combustible_pct}<small>{tv.annuaire.pct_combustible}</small>
+      </dd>
+    </div>
+  </dl>
+{/snippet}
 
 <style>
 
@@ -411,6 +473,93 @@
     font-family: var(--mono, 'Share Tech Mono', monospace);
     font-size: 12px;
     color: #8fb0d3;
+  }
+  .paniers :global(.autre) {
+    border-color: rgba(95, 224, 160, 0.5);
+  }
+  /* D1432 (Y2) : « Où trouver… ». */
+  .ou {
+    display: grid;
+    gap: 8px;
+    max-width: 640px;
+    margin-bottom: 22px;
+  }
+  .ou label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 14px;
+    background: rgba(4, 10, 22, 0.86);
+    border: 1px solid rgba(120, 190, 255, 0.3);
+  }
+  .ou label:focus-within {
+    border-color: #43d1ff;
+  }
+  .ou label span {
+    flex: none;
+    font: 600 14px var(--titre);
+    letter-spacing: 1px;
+    color: #c9dbef;
+  }
+  .ou input {
+    flex: 1;
+    min-width: 0;
+    height: 42px;
+    background: none;
+    border: 0;
+    outline: 0;
+    color: #f4f8ff;
+    font: 400 14px/1 var(--corps);
+  }
+  .ou p {
+    margin: 0;
+    font: 400 14px/1.4 var(--corps);
+    color: #c9dbef;
+  }
+  .ou ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    background: rgba(4, 10, 22, 0.9);
+    border: 1px solid rgba(120, 190, 255, 0.2);
+  }
+  .ou li + li {
+    border-top: 1px solid rgba(120, 190, 255, 0.1);
+  }
+  .ou :global(.trouve) {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto auto auto;
+    align-items: center;
+    gap: 2px 12px;
+    min-height: 48px;
+    padding: 4px 12px 4px 4px;
+    color: #c9dbef;
+    text-decoration: none;
+    font: 400 13px/1.2 var(--corps);
+  }
+  .ou :global(.trouve:hover) {
+    background: rgba(67, 209, 255, 0.1);
+  }
+  .ou :global(.trouve b) {
+    color: #fff;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .photo {
+    width: 40px;
+    height: 40px;
+    background: #0b1220;
+  }
+  .photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .cout {
+    font-family: var(--mono);
+    color: #f4f8ff;
+    white-space: nowrap;
   }
   .chiffres div {
     padding: 0 18px;
@@ -611,6 +760,81 @@
     }
     .place-visio {
       display: none;
+    }
+    /* D1432 (Y1, M16) : un en-tête court, puis deux enseignes par rangée. */
+    .tete {
+      margin-bottom: 14px;
+      padding-top: 4px;
+    }
+    .surtitre,
+    .autres .k,
+    .chiffres dt {
+      font-size: 12px;
+    }
+    .favori,
+    .autres :global(.autre),
+    .onglets-cap :global(.onglet),
+    .onglets-cap .onglet {
+      min-height: 44px;
+      align-items: center;
+      box-sizing: border-box;
+    }
+    .onglets-cap :global(.onglet),
+    .onglets-cap .onglet {
+      display: inline-flex;
+    }
+    /* Les autres Métropoles sur une ligne qui défile. */
+    .autres:not(.paniers) {
+      flex-wrap: nowrap;
+      margin-right: -12px;
+      padding-right: 12px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .autres:not(.paniers) .k,
+    .autres:not(.paniers) :global(.autre) {
+      flex: none;
+    }
+    .ou {
+      margin-bottom: 16px;
+    }
+    .ou input {
+      height: 46px;
+      font-size: 16px;
+    }
+    .ou :global(.trouve) {
+      grid-template-columns: 40px minmax(0, 1fr) auto auto;
+    }
+    .ou :global(.trouve > span:nth-of-type(2)) {
+      grid-row: 2;
+      grid-column: 2;
+      font-size: 12px;
+    }
+    .ou :global(.trouve .photo) {
+      grid-row: 1 / span 2;
+    }
+    .ou :global(.trouve .cout),
+    .ou :global(.trouve svg) {
+      grid-row: 1 / span 2;
+    }
+    .liste {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .image {
+      height: 92px;
+    }
+    .pied {
+      padding: 0 8px;
+    }
+    .marque {
+      font-size: 15px;
+      overflow-wrap: anywhere;
+    }
+    .pastille {
+      left: 6px;
+      top: 6px;
+      padding: 5px 8px;
     }
   }
 </style>

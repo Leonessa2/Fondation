@@ -316,6 +316,10 @@
     font-size: 14px;
     color: #ffcf7a;
   }
+  /* M10 (D1432) : la zone touchée fait 44 px, le dessin ne grossit pas. */
+  .interrupteur-btn {
+    min-height: 44px;
+  }
   @container (max-width: 619.98px) {
     .bouclier {
       grid-template-columns: minmax(0, 1fr);

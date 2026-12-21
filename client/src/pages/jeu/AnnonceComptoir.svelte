@@ -148,4 +148,18 @@
     font: 400 12px/1.4 var(--corps);
     color: #b4cde6;
   }
+  @media (max-width: 900px) {
+    input {
+      height: 44px;
+      font-size: 16px;
+    }
+    .vendre {
+      height: 46px;
+      font-size: 14px;
+    }
+    .lab,
+    label small {
+      font-size: 12px;
+    }
+  }
 </style>

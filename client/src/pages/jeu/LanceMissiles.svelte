@@ -3,7 +3,11 @@
   // portée, et les couvées à portée, à frapper une par une. Contre une horde qui attaque la colonie, ses missiles partent
   // d'eux-mêmes au début du combat.
   import { agir, jeu } from '../../lib/base.svelte';
-  import { santeRuche, toutesRuches } from '../../lib/combat.svelte';
+  import { ecart } from '../../lib/carte';
+  import { niveauCouvee, santeRuche, toutesRuches } from '../../lib/combat.svelte';
+  import { cheminVue, SUJET_BASE } from '../../lib/ecrans';
+  import { aller } from '../../lib/etat.svelte';
+  import { ui } from '../../lib/interface.svelte';
   import { nombre, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
@@ -19,10 +23,19 @@
   const contre = $derived(m.contremesures.reduce((n, o) => n + stock(o), 0));
   const niveau = $derived(vue.etat.batiments.lance_missiles?.niveau ?? 0);
   const portee = $derived(c.batiments.regles.lance_missiles_portee_u + c.batiments.regles.lance_missiles_portee_par_niveau_u * niveau);
+  /** B-MIS (D1432) : vers où, sur la carte (le nord est en haut). */
+  const direction = (dx: number, dy: number) => t.directions[(Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8];
+  function voir(ruche: number) {
+    ui.ouvrirLieu = `essaim${ruche}`;
+    aller(cheminVue('planete', SUJET_BASE));
+  }
   const cibles = $derived(
     toutesRuches(vue)
       .filter((r) => (vue.etat.couvees?.[r.ruche]?.nee_le ?? 0) <= vue.maintenant)
-      .map((r) => ({ ...r, loin: Math.hypot(r.point[0] - vue.base[0], r.point[1] - vue.base[1]) }))
+      .map((r) => {
+        const [dx, dy] = ecart(vue.base as [number, number], r.point);
+        return { ...r, loin: Math.hypot(dx, dy), vers: direction(dx, dy) };
+      })
       .sort((a, b) => a.loin - b.loin)
       .slice(0, 6),
   );
@@ -40,11 +53,14 @@
         {@const aPortee = r.loin <= portee}
         <li>
           <div>
-            <b>{remplir(t.couvee, { n: r.ruche + 1 })}</b>
-            <span>{remplir(t.detail, { km: nombre(r.loin * kmParU, 1), pct: nombre(santeRuche(r.ruche, vue) * 100) })}</span>
+            <b>{remplir(t.ou, { km: nombre(r.loin * kmParU, 1), vers: r.vers })}</b>
+            <span>{remplir(t.detail, { n: niveauCouvee(r.ruche), pct: nombre(santeRuche(r.ruche, vue) * 100) })}</span>
           </div>
-          {#if aPortee}
-            <button class="btn sm" disabled={jeu.occupe || assaut === 0} onclick={() => void agir({ type: 'tirer_missile', ruche: r.ruche }, t.tire)}>
+          <button class="btn sm ghost" onclick={() => voir(r.ruche)}>{t.voir}</button>
+          {#if aPortee && assaut === 0}
+            <em class="wa">{t.sans_missile}</em>
+          {:else if aPortee}
+            <button class="btn sm" disabled={jeu.occupe} onclick={() => void agir({ type: 'tirer_missile', ruche: r.ruche }, t.tire)}>
               {t.tirer}
             </button>
           {:else}
@@ -63,7 +79,6 @@
     margin-top: 14px;
     padding: 12px 14px;
     border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 8px;
     background: rgba(255, 255, 255, 0.03);
   }
   h3 {
@@ -81,16 +96,22 @@
   }
   li {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    gap: 8px 12px;
+  }
+  li > div {
+    margin-right: auto;
+  }
+  :global(.fd.etroit) li .btn {
+    min-height: 44px;
   }
   li div {
     display: grid;
   }
   li span {
     color: #9fb6cf;
-    font-size: 11px;
+    font-size: 12px;
   }
   .note {
     margin: 0;
@@ -99,7 +120,7 @@
   }
   .wa {
     color: #ffc46b;
-    font-size: 11px;
+    font-size: 12px;
     font-style: normal;
   }
 </style>

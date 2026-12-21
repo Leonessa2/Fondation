@@ -91,6 +91,14 @@ export function dureeSaut(planete: string, instant: number): number | null {
   return Math.round((p.min_h + (p.max_h - p.min_h) * ecart) * 3600);
 }
 
+/** D1432 : dans combien de secondes le saut vers cette planète sera le plus court (même règle : un tour entier). */
+export function sautPlusCourtDans(planete: string, instant: number): number | null {
+  const p = jeu.catalogue!.flottes.saut.destination.find((x) => x.planete === planete);
+  if (!p) return null;
+  const tour = instant / 3600 / p.periode_h + p.phase;
+  return (Math.ceil(tour) - tour) * p.periode_h * 3600;
+}
+
 /** Carburant (kg) que la flotte brûle pendant un saut de cette durée. */
 export function carburantSaut(flotte: Flotte, duree: number): number {
   return Math.ceil(moteurs(flotte).length * jeu.catalogue!.flottes.saut.carburant_kg_h * (duree / 3600));
@@ -337,12 +345,30 @@ export function deborde(flotte: Flotte): boolean {
   return fretsVehicules(flotte).some((kg, i) => kg > souteVehicule(flotte.vaisseaux[i]) + 1e-6);
 }
 
-/** Le nom d'une flotte : celui de ses véhicules (D545), ou « Flotte 2 » tant qu'elle est vide. */
-export function nomFlotte(vue: VueBase, numero: number): string {
+/** D1432 : le nom d'un modèle de véhicule, accordé : « 2 Chasseurs », « 8 Fox ». */
+export function nomModele(modele: string, n: number): string {
+  const nom = nomObjet(modele);
+  if (n < 2) return nom;
+  const pluriels: Record<string, string> = textes.jeu.pluriels_vaisseaux;
+  return pluriels[modele] ?? (/[sxz]$/.test(nom) ? nom : `${nom}s`);
+}
+
+/** Ses véhicules, en mots (vide : aucun). */
+function composition(flotte: Flotte | undefined): string {
   const nombres: Record<string, number> = {};
-  for (const v of vue.etat.flottes[numero]?.vaisseaux ?? []) nombres[v.modele] = (nombres[v.modele] ?? 0) + 1;
-  const noms = Object.entries(nombres).map(([modele, n]) => (n > 1 ? `${n} ${nomObjet(modele)}` : nomObjet(modele)));
-  return noms.join(' + ') || remplir(textes.jeu.flotte.titre, { n: numero + 1 });
+  for (const v of flotte?.vaisseaux ?? []) nombres[v.modele] = (nombres[v.modele] ?? 0) + 1;
+  return Object.entries(nombres)
+    .map(([modele, n]) => (n > 1 ? `${n} ${nomModele(modele, n)}` : nomObjet(modele)))
+    .join(' + ');
+}
+
+/** Le nom d'une flotte : celui de ses véhicules (D545), ou « Flotte 2 » tant qu'elle est vide. D1432 : deux flottes
+ *  pareilles gardent chacune leur numéro (« 8 Fox · F2 »), et ce nom est le même partout, carte comprise. */
+export function nomFlotte(vue: VueBase, numero: number): string {
+  const nom = composition(vue.etat.flottes[numero]);
+  if (nom === '') return remplir(textes.jeu.flotte.titre, { n: numero + 1 });
+  const pareille = vue.etat.flottes.some((f, i) => i !== numero && f.vaisseaux.length > 0 && composition(f) === nom);
+  return pareille ? remplir(textes.jeu.flotte.nom_numero, { nom, n: numero + 1 }) : nom;
 }
 
 export function ficheEquipement(id: string) {
@@ -645,6 +671,29 @@ export function vitessesRoute(flotte: Flotte): Map<number, number> {
 export function vitesseRoute(flotte: Flotte): number {
   const v = [...vitessesRoute(flotte).values()];
   return v.length === 0 ? 0 : Math.min(...v);
+}
+
+/** D1432 : le véhicule qui freine la flotte (le plus lent, le plus abîmé d'abord), s'il en retarde d'autres. */
+export function frein(flotte: Flotte): number | null {
+  const vitesses = [...vitessesRoute(flotte)];
+  const lente = Math.min(...vitesses.map(([, v]) => v));
+  if (!vitesses.some(([, v]) => v > lente + 0.5)) return null;
+  const lents = vitesses.filter(([, v]) => v <= lente + 0.05).map(([i]) => i);
+  return lents.sort((a, b) => flotte.vaisseaux[b].degats_pct - flotte.vaisseaux[a].degats_pct)[0] ?? null;
+}
+
+/** D1432 : le prix de la réparation des véhicules à la base (D604), comme le moteur ; 0 : rien à réparer. */
+export function prixReparationFlotte(flotte: Flotte): number {
+  const points = flotte.vaisseaux.reduce((s, v) => s + v.degats_pct, 0);
+  return Math.ceil(points * jeu.catalogue!.flottes.combat.reparation_tx_par_point - 1e-9);
+}
+
+/** D1432 : le carburant (kg) que la Cuve de l'Entrepôt mettrait dans le Réservoir de la flotte (0 : plein, ou Cuve vide). */
+export function pleinPossible(vue: VueBase, flotte: Flotte): number {
+  const objet = jeu.catalogue!.flottes.vitesse.carburant.find((c) => (vue.etat.entrepot[c.objet] ?? 0) > 1e-6)?.objet;
+  if (!objet) return 0;
+  const place = Math.max(0, reservoirMax(flotte) - liquides(flotte)) / (fiche(objet)?.poids_kg || 1);
+  return Math.floor(Math.min(vue.etat.entrepot[objet] ?? 0, place));
 }
 
 /** Ce que la flotte peut parcourir avec son carburant (D671), en km. */

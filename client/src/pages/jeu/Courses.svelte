@@ -389,6 +389,16 @@
     border: 1px solid rgba(120, 190, 255, 0.25);
     font: inherit;
   }
+  @media (max-width: 900px) {
+    select,
+    .boutons .btn,
+    .urgences .btn {
+      min-height: 44px;
+    }
+    select {
+      font-size: 16px;
+    }
+  }
   .urgences {
     display: flex;
     flex-wrap: wrap;

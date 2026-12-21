@@ -4,10 +4,12 @@
   // (rang, colon, ligue, planète, valeur avec sa barre). Seulement ce que le jeu compte ; les pièces
   // fabriquées et les heures de couverture le sont depuis D802. La colonne « 7 J » donne les places
   // gagnées ou perdues depuis la photo quotidienne d'il y a sept jours (D803), « — » sans photo.
+  import Panne from './Panne.svelte';
   import { api } from '../../lib/api';
   import { avatarDe } from '../../lib/avatar';
   import { jeu } from '../../lib/base.svelte';
   import { nombre } from '../../lib/format';
+  import { ui } from '../../lib/interface.svelte';
   import textes from '../../textes/fr.json';
   import type { ClassementsCapitale } from '../../types/ClassementsCapitale';
   const t = textes.jeu.classements;
@@ -23,17 +25,19 @@
   let portee = $state<string>((PORTEES as readonly string[]).includes(jeu.planete) ? jeu.planete : 'systeme');
   let page = $state<ClassementsCapitale | null>(null);
   let erreur = $state(false);
-  $effect(() => {
-    const s = sorte;
-    const p = portee;
+  function lire(s: typeof sorte, p: typeof portee) {
     erreur = false;
-    api
+    return api
       .classements(s, p)
       .then((c) => {
         if (c.sorte === sorte && c.portee === portee) page = c;
       })
       .catch(() => (erreur = true));
-  });
+  }
+  $effect(() => void lire(sorte, portee));
+
+  /** D1432 (A10) : au téléphone, rang, nom et points ; la ligne touchée montre le reste. */
+  let ouverte = $state<number | null>(null);
 
   const max = $derived(page ? Math.max(1e-9, ...page.lignes.map((l) => l.valeur)) : 1);
   const notes: Record<string, string> = { traders: t.note_traders, workers: t.note_workers, supports: t.note_supports };
@@ -65,17 +69,23 @@
       <span>{t.rang}</span><span>{t.colon}</span><span>{t.ligue}</span><span>{t.planete}</span><span>{noms[sorte].unite}</span><span>{t.sept_jours}</span>
     </div>
     {#if erreur}
-      <p class="vide">{t.erreur}</p>
+      <Panne texte={t.erreur} relire={() => lire(sorte, portee)} />
     {:else if !page}
       <p class="vide">{t.charge}</p>
     {:else}
       {#each page.lignes as l, i (i)}
         {@const e = evolution(l.evolution)}
-        <div class="ligne" class:moi={l.moi}>
+        <div class="ligne" class:moi={l.moi} class:ouverte={ouverte === i}>
           <span class="mono rang" class:podium={l.rang <= 3}>{l.rang}</span>
           <span class="colon">
             <span class="portrait"><img src={avatarDe(l.pseudo)} alt="" /></span>
-            <b>{l.moi ? `${l.pseudo} ${t.vous}` : l.pseudo}</b>
+            {#if ui.etroit}
+              <button class="deplier" aria-expanded={ouverte === i} onclick={() => (ouverte = ouverte === i ? null : i)}>
+                <b>{l.moi ? `${l.pseudo} ${t.vous}` : l.pseudo}</b>
+              </button>
+            {:else}
+              <b>{l.moi ? `${l.pseudo} ${t.vous}` : l.pseudo}</b>
+            {/if}
           </span>
           <span class="ligue" style:color={l.ligue ? COULEURS_LIGUE[l.ligue] : undefined}>{l.ligue ? (ligues[l.ligue]?.nom ?? l.ligue) : t.sans_ligue}</span>
           <span class="planete">{planetes[l.planete] ?? l.planete}</span>
@@ -252,13 +262,76 @@
     font-size: 12px;
     color: #6f88ad;
   }
-  /* Téléphone : le classement défile dans son cadre, comme un tableau. */
+  .deplier {
+    min-width: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .deplier b {
+    display: block;
+  }
+  .deplier::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  /* Téléphone : trois colonnes, le reste sous la ligne touchée (D1432, A10). */
   @media (max-width: 900px) {
-    .tableau {
+    .classements {
+      padding: 0 12px 18px;
+    }
+    .choix > div {
+      flex-wrap: nowrap;
+      max-width: 100%;
+      box-sizing: border-box;
       overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .sorte,
+    .portee {
+      flex: none;
+      min-height: 44px;
+      letter-spacing: 0.06em;
     }
     .ligne {
-      min-width: 620px;
+      position: relative;
+      grid-template-columns: 34px minmax(0, 1fr) auto;
+      min-height: 48px;
+      padding: 6px 12px;
+    }
+    .ligne.entete > :nth-child(3),
+    .ligne.entete > :nth-child(4),
+    .ligne.entete > :nth-child(6),
+    .ligne > .ligue,
+    .ligne > .planete,
+    .ligne > .evolution,
+    .valeur .barre {
+      display: none;
+    }
+    .valeur {
+      grid-row: 1;
+      grid-column: 3;
+    }
+    .ligne.ouverte > .ligue,
+    .ligne.ouverte > .planete,
+    .ligne.ouverte > .evolution {
+      display: block;
+      grid-row: 2;
+      padding-bottom: 6px;
+    }
+    .ligne.ouverte > .evolution {
+      grid-column: 1;
+    }
+    .ligne.ouverte > .ligue {
+      grid-column: 2;
+    }
+    .ligne.ouverte > .planete {
+      grid-column: 3;
+      text-align: right;
     }
   }
 </style>

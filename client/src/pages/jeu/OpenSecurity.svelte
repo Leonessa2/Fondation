@@ -2,7 +2,7 @@
   // Open Security (BIBLE §9.2, D647) : des contrats de défense temporaire. Les gardes tiennent le
   // Périmètre avec les tourelles quand une vague de l'Essaim arrive, jusqu'à la fin du contrat.
   import { pasEncoreRenouvelable } from '../../lib/renouvellement';
-  import { agir, jeu } from '../../lib/base.svelte';
+  import { agir, jeu, resumeStructure } from '../../lib/base.svelte';
   import { nombre, remplir } from '../../lib/format';
   import { echeance } from './institutions';
   import textes from '../../textes/fr.json';
@@ -20,6 +20,17 @@
     vue.etat.securite && vue.etat.securite.fin > vue.maintenant ? vue.etat.securite : null,
   );
   const vague = $derived(vue.etat.vague);
+  // D1432 (Z17) : ce qu'un contrat ajoute à la puissance de la défense : les tourelles du Périmètre, celles qu'on loue
+  // et les gardes, en points de puissance du moteur.
+  const parGarde = jeu.catalogue!.securite.garde.puissance;
+  const tourelles = $derived([
+    ...vue.etat.tourelles,
+    ...vue.etat.locations.flatMap((l) =>
+      l.loue.genre === 'tourelle' && l.fin > vue.maintenant ? Array<string>(l.nombre).fill(l.loue.objet) : [],
+    ),
+  ]);
+  const puissance = $derived(tourelles.length === 0 ? 0 : (resumeStructure('colonie', 1, tourelles, 100)?.puissance ?? 0));
+  const avec = (gardes: number) => nombre(Math.round(puissance + Math.max(gardes, enPoste?.gardes ?? 0) * parGarde));
   /** D746 (41) : ce qui manque pour chaque contrat trop cher ; la sortie vers l'acheteur est juste dessous. */
   const manques = $derived(
     contrats
@@ -52,6 +63,8 @@
           <dd>{c.gardes}</dd>
           <dt>{t.duree}</dt>
           <dd>{echeance(c.duree_h * 3600)}</dd>
+          <dt>{t.defense}</dt>
+          <dd>{avec(0)} → <b class="apres">{avec(c.gardes)}</b></dd>
         </dl>
         <!-- D746 : le prix écrit au-dessus du bouton ; « Il te manque » quand le solde ne suffit pas. -->
         <p class="prix"><b>{nombre(c.prix_tx)}</b> TX</p>
@@ -184,5 +197,20 @@
   }
   .sortie {
     max-width: 440px;
+  }
+  .apres {
+    color: #7ce0a8;
+  }
+  @media (max-width: 900px) {
+    .securite {
+      padding: 14px 12px;
+    }
+    .contrats {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .cta {
+      justify-self: stretch;
+      min-height: 44px;
+    }
   }
 </style>

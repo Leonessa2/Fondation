@@ -6,13 +6,17 @@
   // réglages (seuil des Réparateurs, réserve de la Capitale), toute la flotte des trains d'État, et l'alerte quand une
   // structure tenue à la main reste sans geste. D1412 : la planète se choisit parmi celles qu'il mène, gestes compris.
   import { api } from '../../lib/api';
-  import { jeu, nomObjet } from '../../lib/base.svelte';
+  import { jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { session } from '../../lib/etat.svelte';
   import { cheminBastion } from '../../lib/ecrans';
   import { duree, nombre, poids, remplir } from '../../lib/format';
   import Lien from '../../lib/Lien.svelte';
   import { nomStructure } from '../../lib/villes';
   import textes from '../../textes/fr.json';
+  import { ui } from '../../lib/interface.svelte';
+  import type { ChantierEtat } from '../../types/ChantierEtat';
+  import type { GestionStructure } from '../../types/GestionStructure';
+  import type { OrdresGouvernement } from '../../types/OrdresGouvernement';
   import type { OrdresPoses } from '../../types/OrdresPoses';
   import type { RapportGouvernement } from '../../types/RapportGouvernement';
   import type { VueBase } from '../../types/VueBase';
@@ -49,6 +53,9 @@
     refus = '';
     bulletin = '';
     reprise = false;
+    choix = '';
+    chantiers = [];
+    toutes = false;
   }
 
   let rapport = $state<RapportGouvernement | null>(null);
@@ -69,6 +76,36 @@
     const minuteur = setInterval(() => void lire(p), 60_000);
     return () => clearInterval(minuteur);
   });
+
+  // D1432 (audit, O5) : les Chantiers de ses structures ; « Gérer » ouvre le lieu sur sa ligne.
+  let chantiers = $state<ChantierEtat[]>([]);
+  let chantiersEnPanne = $state(false);
+  let lus = $state(0);
+  $effect(() => {
+    const p = planete;
+    void lus;
+    api.chantiersEtat(p).then(
+      (l) => {
+        if (p !== planete) return;
+        chantiers = l;
+        chantiersEnPanne = false;
+      },
+      () => {
+        if (p === planete) chantiersEnPanne = true;
+      },
+    );
+  });
+  /** Le lieu ouvert : `bastion:<rang>` ou l'id d'une structure ; vide, aucun. */
+  let choix = $state('');
+  const gerer = (id: string) => (choix = choix === id ? '' : id);
+  function rendu(r: { gestion: GestionStructure; robots: number }) {
+    chantiers = chantiers.map((c) => (c.id === choix ? { ...c, ...r } : c));
+  }
+  /** Depuis « À décider » : ouvre le lieu et y mène. */
+  function allerGerer(id: string) {
+    choix = id;
+    requestAnimationFrame(() => document.getElementById(`lieu-${id}`)?.scrollIntoView({ block: 'center' }));
+  }
 
   // Les ordres à poser : partis de ceux en vigueur.
   let choisis = $state<number[]>([]);
@@ -92,8 +129,9 @@
   });
 
   const actifs = $derived((rapport?.bastions ?? []).filter((b) => b.en_service && !b.tombe));
+  // D1432 (audit, O4) : ceux qu'on peut encore sauver d'abord ; les tombés à part, repliés.
   const parUrgence = $derived(
-    (rapport?.bastions ?? []).slice().sort((a, b) => Number(b.tombe) - Number(a.tombe) || (a.a_sec_h ?? 1e9) - (b.a_sec_h ?? 1e9) || a.etat_pct - b.etat_pct),
+    (rapport?.bastions ?? []).slice().sort((a, b) => Number(a.tombe) - Number(b.tombe) || Number(b.en_service) - Number(a.en_service) || (a.a_sec_h ?? 1e9) - (b.a_sec_h ?? 1e9) || a.etat_pct - b.etat_pct),
   );
   const aSec = $derived(actifs.filter((b) => b.a_sec_h !== null && b.a_sec_h < A_SEC_ALERTE_H));
   /** D1411 : ce que disent les ordres en vigueur, réglages compris. */
@@ -109,6 +147,74 @@
   const tombes = $derived((rapport?.bastions ?? []).filter((b) => b.tombe));
   const enDanger = $derived((rapport?.structures ?? []).filter((s) => s.prise || s.menacee || s.hors_service));
   const oubliees = $derived((rapport?.gerees ?? []).filter((g) => g.sans_geste_h >= SANS_GESTE_ALERTE_H));
+  const tenus = $derived(new Set((rapport?.gerees ?? []).map((g) => g.id)));
+  let voirTombes = $state(false);
+
+  /** Les structures à Chantier : en danger, puis abîmées, puis les autres (repliées). */
+  const structures = $derived(
+    chantiers
+      .filter((c) => !c.id.startsWith('bastion:'))
+      .map((c) => {
+        const s = rapport?.structures.find((x) => x.id === c.id);
+        return { id: c.id, pct: s?.etat_pct ?? c.etat_pct, danger: s?.prise ? t.prise : s?.hors_service ? t.hors_service : s?.menacee ? t.menacee : '' };
+      })
+      .sort((a, b) => Number(b.danger !== '') - Number(a.danger !== '') || a.pct - b.pct),
+  );
+  let toutes = $state(false);
+  const calmes = $derived(structures.filter((s) => s.danger === '' && s.pct >= 99.95 && !tenus.has(s.id) && s.id !== choix));
+  const structuresVues = $derived(toutes ? structures : structures.filter((s) => !calmes.includes(s)));
+
+  // D1432 (audit, O3) : « À décider », les plus urgents d'abord, chacun avec son geste s'il en a un : d'abord ce qu'on
+  // peut encore sauver, les bastions déjà tombés en dernier.
+  type Decision = { cle: string; id: string; rang: number | null; nom: string; texte: string; grave: boolean; geste: 'servir' | 'gerer' | null };
+  const decisions = $derived.by((): Decision[] => {
+    const servis = rapport?.ordres?.priorites ?? [];
+    const gerable = (id: string) => chantiers.some((c) => c.id === id);
+    return [
+      ...aSec
+        .slice()
+        .sort((a, b) => (a.a_sec_h ?? 0) - (b.a_sec_h ?? 0))
+        .map((b): Decision => ({
+          cle: `sec:${b.rang}`,
+          id: `bastion:${b.rang}`,
+          rang: b.rang,
+          nom: b.nom,
+          texte: remplir(t.a_sec, { quand: aSecTexte(b.a_sec_h) }) + (servis.includes(b.rang) ? ` · ${t.deja_servi}` : ''),
+          grave: true,
+          geste: servis.includes(b.rang) ? 'gerer' : 'servir',
+        })),
+      // Menacée, elle se défend encore ; prise, elle est déjà perdue.
+      ...enDanger.slice().sort((a, b) => Number(a.prise) - Number(b.prise) || Number(b.menacee) - Number(a.menacee)).map((s): Decision => ({
+        cle: `danger:${s.id}`,
+        id: s.id,
+        rang: null,
+        nom: nomStructure(s.id),
+        texte: `${s.prise ? t.prise : s.hors_service ? t.hors_service : t.menacee} · ${nombre(s.etat_pct)} %`,
+        grave: false,
+        geste: gerable(s.id) ? 'gerer' : null,
+      })),
+      ...oubliees.map((g): Decision => ({
+        cle: `oubli:${g.id}`,
+        id: g.id,
+        rang: null,
+        nom: nomLieu(g.id),
+        texte: remplir(t.oubliee, { gerant: g.gerant, h: nombre(g.sans_geste_h), reprise: nombre(g.reprise_h) }),
+        grave: false,
+        geste: 'gerer',
+      })),
+      ...tombes.map((b): Decision => ({ cle: `tombe:${b.rang}`, id: `bastion:${b.rang}`, rang: b.rang, nom: b.nom, texte: b.infecte ? t.infecte : t.tombe, grave: true, geste: null })),
+    ];
+  });
+  /** Combien de décisions se montrent d'abord. */
+  const DECISIONS_VUES = 3;
+  let toutDecider = $state(false);
+
+  /** Ce que porte un train : « Munitions 2 t, Plaque 40 ». */
+  const cargaison = (c: Record<string, number> | undefined) =>
+    Object.entries(c ?? {})
+      .filter(([, q]) => q > 0.5)
+      .map(([o, q]) => `${nomObjet(o)} ${quantiteCourte(o, q)}`)
+      .join(', ');
   const nomLieu = (id: string) =>
     id.startsWith('bastion:') ? nomBastion(Number(id.slice(8))) : id.startsWith('gare:') ? nomStructure(`superviseur:${id.slice(5)}`) : nomStructure(id);
   const flotte = $derived((rapport?.flotte ?? []).slice().sort((a, b) => (a.arrivee_min ?? 1e9) - (b.arrivee_min ?? 1e9)));
@@ -126,21 +232,39 @@
     choisis = choisis.includes(rang) ? choisis.filter((r) => r !== rang) : choisis.length < PRIORITES_MAX ? [...choisis, rang] : choisis;
   }
 
-  async function poser() {
+  function poser() {
+    return envoyer({
+      priorites: choisis,
+      bulletin: bulletin.trim() ? bulletin.trim() : null,
+      motif: motif.trim(),
+      duree_s: dureeH * 3600,
+      seuil_reparateurs_pct: seuil === seuilDonnees ? null : seuil,
+      reserve_capitale_h: reserve === reserveDonnees ? null : reserve,
+    });
+  }
+  /** D1432 (audit, O3) : d'un clic, ce bastion passe en tête de ceux que la Capitale sert ; le reste des ordres en
+   *  vigueur ne change pas, et ils repartent pour la durée choisie. */
+  function servirDabord(rang: number) {
+    const o: Partial<OrdresGouvernement> = rapport?.ordres ?? {};
+    return envoyer({
+      priorites: [rang, ...(o.priorites ?? []).filter((r) => r !== rang)],
+      bulletin: null,
+      motif: o.motif ?? '',
+      duree_s: dureeH * 3600,
+      seuil_reparateurs_pct: o.seuil_reparateurs_pct ?? null,
+      reserve_capitale_h: o.reserve_capitale_h ?? null,
+    });
+  }
+  const plein = $derived((rapport?.ordres?.priorites ?? []).length >= PRIORITES_MAX);
+
+  async function envoyer(ordres: Parameters<typeof api.poserOrdresGouvernement>[1]) {
     if (envoi) return;
     envoi = true;
     refus = '';
     pose = null;
     const p = planete;
     try {
-      const garde = await api.poserOrdresGouvernement(p, {
-        priorites: choisis,
-        bulletin: bulletin.trim() ? bulletin.trim() : null,
-        motif: motif.trim(),
-        duree_s: dureeH * 3600,
-        seuil_reparateurs_pct: seuil === seuilDonnees ? null : seuil,
-        reserve_capitale_h: reserve === reserveDonnees ? null : reserve,
-      });
+      const garde = await api.poserOrdresGouvernement(p, ordres);
       if (p !== planete) return;
       pose = garde;
       if (garde.bulletin_publie) bulletin = '';
@@ -164,7 +288,37 @@
   {#if planete === jeu.planete}<Lien vers={cheminBastion(rang)}>{nom}</Lien>{:else}<span>{nom}</span>{/if}
 {/snippet}
 
-<section class="gouv">
+{#snippet gestion(r: RapportGouvernement)}
+  <GererEtat {vue} {planete} rapport={r} {choix} {chantiers} onrendu={rendu} onfait={() => void lire(planete)} onstock={() => (lus += 1)} />
+{/snippet}
+
+{#snippet boutonGerer(id: string)}
+  <button type="button" class="puce" class:choisi={choix === id} aria-expanded={choix === id} onclick={() => gerer(id)}>{choix === id ? t.main.fermer : t.main.gerer}</button>
+{/snippet}
+
+{#snippet ligneBastion(r: RapportGouvernement, b: RapportGouvernement['bastions'][number])}
+  {@const id = `bastion:${b.rang}`}
+  <tr id="lieu-{id}" class:tombe={b.tombe} class:urgent={!b.tombe && b.a_sec_h !== null && b.a_sec_h < A_SEC_ALERTE_H} class:repos={!b.en_service}>
+    <td class="titre">{@render bastion(b.rang, b.nom)}{#if choisis.includes(b.rang)}<small>{' · '}{t.prioritaire}</small>{/if}{#if tenus.has(id)}<small>{' · '}{t.main.tenu}</small>{/if}</td>
+    <td class="n" data-nom={t.cols.etat}>{b.tombe ? (b.infecte ? t.infecte : t.tombe) : `${nombre(b.etat_pct)} %`}</td>
+    {#if !b.tombe}
+      <td class="n" data-nom={t.cols.a_sec}>{b.en_service ? aSecTexte(b.a_sec_h) : t.hors_front}</td>
+      <td class="n" data-nom={t.cols.munitions}>{poids(b.munitions_kg)}</td>
+      <td class="n" data-nom={t.cols.carburant}>{poids(b.carburant_kg)}</td>
+      <td class="n" data-nom={t.cols.plaques}>{nombre(b.plaques)}</td>
+      <td class="n" data-nom={t.cols.tourelles}>{nombre(b.tourelles)}</td>
+      <td class="n" data-nom={t.cols.livre}>{poids(b.livre_24h_kg)}{#if b.livreurs_24h}<small> · {b.livreurs_24h}</small>{/if}</td>
+      <td class="n geste">{@render boutonGerer(id)}</td>
+    {:else}
+      <td colspan="5"></td>
+      <td class="n" data-nom={t.cols.livre}>{poids(b.livre_24h_kg)}{#if b.livreurs_24h}<small> · {b.livreurs_24h}</small>{/if}</td>
+      <td></td>
+    {/if}
+  </tr>
+  {#if choix === id && !b.tombe}<tr class="ouvert"><td colspan="9">{@render gestion(r)}</td></tr>{/if}
+{/snippet}
+
+<section class="gouv" class:etroit={ui.etroit}>
   {#if planetes.length > 1}
     <div class="planetes" role="group" aria-label={t.planetes}>
       {#each planetes as p (p)}
@@ -174,7 +328,8 @@
   {/if}
   <p class="aide">{t.aide}</p>
   {#if erreur && !rapport}
-    <p class="note">{t.erreur}</p>
+    <p class="note" role="alert">{t.erreur}</p>
+    <button type="button" class="poser seul" onclick={() => void lire(planete)}>{textes.jeu.reessayer}</button>
   {:else if !rapport}
     <p class="note">{t.charge}</p>
   {:else}
@@ -194,28 +349,24 @@
         <p class="ok">{t.rien}</p>
       {:else}
         <ul>
-          {#each aSec as b (b.rang)}
-            <li class="grave">
-              {@render bastion(b.rang, b.nom)}
-              <span>{remplir(t.a_sec, { quand: aSecTexte(b.a_sec_h) })}</span>
-            </li>
-          {/each}
-          {#each tombes as b (b.rang)}
-            <li class="grave">{@render bastion(b.rang, b.nom)}<span>{b.infecte ? t.infecte : t.tombe}</span></li>
-          {/each}
-          {#each oubliees as g (g.id)}
-            <li>
-              <span>{nomLieu(g.id)}</span>
-              <span>{remplir(t.oubliee, { gerant: g.gerant, h: nombre(g.sans_geste_h), reprise: nombre(g.reprise_h) })}</span>
-            </li>
-          {/each}
-          {#each enDanger as s (s.id)}
-            <li>
-              <span>{nomStructure(s.id)}</span>
-              <span>{s.prise ? t.prise : s.hors_service ? t.hors_service : t.menacee} · {nombre(s.etat_pct)} %</span>
+          {#each toutDecider ? decisions : decisions.slice(0, DECISIONS_VUES) as d (d.cle)}
+            <li class:grave={d.grave}>
+              <b>{#if d.rang !== null}{@render bastion(d.rang, d.nom)}{:else}{d.nom}{/if}</b>
+              <span>{d.texte}</span>
+              {#if d.geste === 'servir' && d.rang !== null}
+                {@const rang = d.rang}
+                <button type="button" class="puce" disabled={envoi || plein} onclick={() => servirDabord(rang)}>{plein ? remplir(t.servis_plein, { max: PRIORITES_MAX }) : t.servir}</button>
+              {:else if d.geste === 'gerer'}
+                <button type="button" class="puce" onclick={() => allerGerer(d.id)}>{t.main.gerer}</button>
+              {/if}
             </li>
           {/each}
         </ul>
+        {#if decisions.length > DECISIONS_VUES}
+          <button type="button" class="puce plus" aria-expanded={toutDecider} onclick={() => (toutDecider = !toutDecider)}>
+            {toutDecider ? t.replier : remplir(t.voir_autres, { n: decisions.length - DECISIONS_VUES })}
+          </button>
+        {/if}
       {/if}
     </article>
 
@@ -288,38 +439,58 @@
       {/if}
     </article>
 
-    <GererEtat {vue} {planete} rapport={r} onfait={() => void lire(planete)} />
-
     <article class="cadre large">
       <h3>{t.bastions}</h3>
+      <p class="note">{t.main.aide}</p>
       <table>
         <thead>
           <tr>
             <th>{t.cols.bastion}</th>
             <th>{t.cols.etat}</th>
+            <th>{t.cols.a_sec}</th>
             <th>{t.cols.munitions}</th>
             <th>{t.cols.carburant}</th>
             <th>{t.cols.plaques}</th>
             <th>{t.cols.tourelles}</th>
-            <th>{t.cols.a_sec}</th>
             <th>{t.cols.livre}</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
-          {#each parUrgence as b (b.rang)}
-            <tr class:tombe={b.tombe} class:urgent={!b.tombe && b.a_sec_h !== null && b.a_sec_h < A_SEC_ALERTE_H} class:repos={!b.en_service}>
-              <td>{@render bastion(b.rang, b.nom)}{#if choisis.includes(b.rang)}<small>{' · '}{t.prioritaire}</small>{/if}</td>
-              <td class="n">{b.tombe ? (b.infecte ? t.infecte : t.tombe) : `${nombre(b.etat_pct)} %`}</td>
-              <td class="n">{poids(b.munitions_kg)}</td>
-              <td class="n">{poids(b.carburant_kg)}</td>
-              <td class="n">{nombre(b.plaques)}</td>
-              <td class="n">{nombre(b.tourelles)}</td>
-              <td class="n">{b.en_service ? aSecTexte(b.a_sec_h) : t.hors_front}</td>
-              <td class="n">{poids(b.livre_24h_kg)}{#if b.livreurs_24h}<small> · {b.livreurs_24h}</small>{/if}</td>
-            </tr>
-          {/each}
+          {#each parUrgence.filter((b) => !b.tombe) as b (b.rang)}{@render ligneBastion(r, b)}{/each}
+          {#if voirTombes}{#each tombes as b (b.rang)}{@render ligneBastion(r, b)}{/each}{/if}
         </tbody>
       </table>
+      {#if tombes.length > 0}
+        <button type="button" class="puce plus" aria-expanded={voirTombes} onclick={() => (voirTombes = !voirTombes)}>
+          {voirTombes ? t.replier : remplir(t.voir_tombes, { n: tombes.length })}
+        </button>
+      {/if}
+    </article>
+
+    <article class="cadre">
+      <h3>{t.main.structures}</h3>
+      {#if chantiersEnPanne && structures.length === 0}
+        <p class="note" role="alert">{t.main.structures_erreur}</p>
+        <button type="button" class="puce plus" onclick={() => (lus += 1)}>{textes.jeu.reessayer}</button>
+      {:else}
+        <ul class="structures">
+          {#each structuresVues as s (s.id)}
+            <li id="lieu-{s.id}">
+              <b>{nomStructure(s.id)}{#if tenus.has(s.id)}<small>{' · '}{t.main.tenu}</small>{/if}</b>
+              <span class="danger">{s.danger}</span>
+              <span class="n">{nombre(s.pct)} %</span>
+              {@render boutonGerer(s.id)}
+              {#if choix === s.id}<div class="ouvert">{@render gestion(r)}</div>{/if}
+            </li>
+          {/each}
+        </ul>
+        {#if calmes.length > 0}
+          <button type="button" class="puce plus" aria-expanded={toutes} onclick={() => (toutes = !toutes)}>
+            {toutes ? t.replier : remplir(t.main.structures_calmes, { n: calmes.length })}
+          </button>
+        {/if}
+      {/if}
     </article>
 
     <div class="grille">
@@ -358,7 +529,8 @@
               <li>
                 <span>{remplir(t.train, { n: tr.id })}</span>
                 <span class="n">
-                  {#if tr.vers && tr.arrivee_min !== null}{remplir(tr.vide ? t.train_vide : t.train_roule, { vers: nomLieu(tr.vers), temps: duree(tr.arrivee_min * 60) })}{:else}{remplir(t.train_gare, { lieu: nomLieu(tr.lieu) })}{/if}
+                  {#if tr.vers && tr.arrivee_min !== null}{remplir(tr.vide ? t.train_vide : t.train_roule, { de: nomLieu(tr.lieu), vers: nomLieu(tr.vers), temps: duree(tr.arrivee_min * 60) })}{:else}{remplir(t.train_gare, { lieu: nomLieu(tr.lieu) })}{/if}
+                  {#if cargaison(tr.contenu)}<small>{cargaison(tr.contenu)}</small>{/if}
                 </span>
               </li>
             {/each}
@@ -466,7 +638,57 @@
     padding: 0;
     list-style: none;
   }
-  .alertes li,
+  .alertes li {
+    display: grid;
+    grid-template-columns: minmax(130px, 1fr) minmax(0, 2fr) minmax(150px, auto);
+    align-items: center;
+    gap: 4px 12px;
+    min-height: 34px;
+    font-size: 13px;
+    color: #e8f3ff;
+  }
+  .alertes li b {
+    font-weight: 600;
+  }
+  .plus {
+    align-self: flex-start;
+  }
+  .poser.seul {
+    align-self: flex-start;
+  }
+  .structures {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .structures li {
+    display: grid;
+    grid-template-columns: minmax(150px, 1fr) minmax(0, 2fr) 70px auto;
+    align-items: center;
+    gap: 4px 12px;
+    padding: 4px 0;
+    border-top: 1px solid rgba(120, 190, 255, 0.1);
+    font-size: 13px;
+    color: #e8f3ff;
+  }
+  .structures b {
+    font-weight: 600;
+  }
+  .structures small {
+    color: #8fb0d3;
+  }
+  .structures .danger {
+    color: #ff8b8b;
+  }
+  .structures .ouvert {
+    grid-column: 1 / -1;
+  }
+  .rangs .n small {
+    display: block;
+    color: #8fb0d3;
+  }
   .rangs li {
     display: flex;
     justify-content: space-between;
@@ -593,6 +815,12 @@
   td small {
     color: #8fb0d3;
   }
+  td.n {
+    white-space: nowrap;
+  }
+  .alertes li .puce {
+    justify-content: center;
+  }
   .n {
     text-align: right;
     font-variant-numeric: tabular-nums;
@@ -624,9 +852,119 @@
     padding: 0;
     accent-color: #43d1ff;
   }
+  /* --- Téléphone (audit, O6) : une carte par bastion, ses cases à deux par ligne --- */
+  .etroit.gouv {
+    padding: 8px 10px 18px;
+  }
+  .etroit .chiffres {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .etroit .grille,
+  .etroit .reglages {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .etroit .cadre {
+    padding: 12px;
+  }
+  .etroit .ligne-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .etroit .puce,
+  .etroit .poser {
+    min-height: 44px;
+    justify-content: center;
+  }
+  .etroit input,
+  .etroit select,
+  .etroit textarea {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .etroit .champ,
+  .etroit .lab,
+  .etroit .chiffres span {
+    font-size: 12px;
+  }
+  .etroit .alertes li {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 6px 0;
+    border-top: 1px solid rgba(120, 190, 255, 0.1);
+  }
+  .etroit .alertes li :global(a),
+  .etroit td.titre :global(a) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .etroit .structures li {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .etroit .structures .danger {
+    grid-column: 1 / -1;
+    order: 1;
+  }
+  .etroit .structures .danger:empty {
+    display: none;
+  }
+  .etroit .structures .ouvert {
+    order: 2;
+  }
+  .etroit table,
+  .etroit tbody {
+    display: block;
+  }
+  .etroit thead {
+    display: none;
+  }
+  .etroit tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 14px;
+    padding: 8px 0 12px;
+    border-top: 1px solid rgba(120, 190, 255, 0.22);
+  }
+  .etroit tr.ouvert {
+    display: block;
+    border-top: 0;
+    padding-top: 0;
+  }
+  .etroit td {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 2px 0;
+    border-top: 0;
+  }
+  .etroit tr.ouvert td {
+    display: block;
+  }
+  .etroit td:empty {
+    display: none;
+  }
+  .etroit td[data-nom]::before {
+    content: attr(data-nom);
+    color: #8fb0d3;
+  }
+  .etroit td.titre,
+  .etroit td.geste {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    align-items: center;
+    font-size: 15px;
+  }
+  .etroit td.geste .puce {
+    flex: 1;
+  }
   .bilan {
     margin: 0;
     font-size: 13px;
     color: #c9dbef;
+  }
+  @media (max-width: 900px) {
+    td small,
+    .chiffres b small {
+      font-size: 12px;
+    }
   }
 </style>

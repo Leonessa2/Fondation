@@ -137,6 +137,23 @@
     font-size: 11px;
     color: #8fb0d3;
   }
+  @media (max-width: 900px) {
+    .gerer > .btn,
+    .gerer label {
+      flex: 1 1 100%;
+    }
+    .gerer > .btn {
+      height: 44px;
+    }
+    .gerer label {
+      font-size: 12px;
+    }
+    .gerer select {
+      max-width: none;
+      min-height: 44px;
+      font-size: 16px;
+    }
+  }
   select {
     max-width: 180px;
     padding: 4px 6px;

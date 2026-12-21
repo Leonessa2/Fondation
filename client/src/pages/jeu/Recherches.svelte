@@ -68,43 +68,62 @@
       {/each}
     </dl>
   {/if}
+  <!-- B-LAB, M14 (D1432) : une carte par recherche : son effet, ce qu'elle coûte, ce qui manque. -->
   <ul>
     {#each recherches as r (r.id)}
       {@const finie = faite(r.id)}
       {@const ici = enCours?.id === r.id}
-      <li class:finie>
-        <div>
-          <b>{noms[r.id]?.nom ?? r.id}</b>
-          <span>{noms[r.id]?.effet ?? ''}</span>
-        </div>
+      {@const loue = r.prix_tx + location(r.robots)}
+      {@const ferme = !faite(r.avant)
+        ? remplir(t.apres, { nom: noms[r.avant ?? '']?.nom ?? '' })
+        : niveauLabo === 0
+          ? t.labo_requis
+          : niveauChantier === 0
+            ? t.chantier_requis
+            : enCours !== null
+              ? t.une_a_la_fois
+              : ''}
+      <li class:finie class:ici>
+        <b>{noms[r.id]?.nom ?? r.id}</b>
+        <span class="effet">{noms[r.id]?.effet ?? ''}</span>
         {#if finie}
           <em class="ok">{t.faite}</em>
         {:else if ici && enCours}
           <em>{remplir(t.en_cours, { temps: echeance(enCours.fin - vue.maintenant) })}</em>
-        {:else if !faite(r.avant)}
-          <em class="wa">{remplir(t.apres, { nom: noms[r.avant ?? '']?.nom ?? '' })}</em>
-        {:else if niveauLabo === 0}
-          <em class="wa">{t.labo_requis}</em>
-        {:else if niveauChantier === 0}
-          <em class="wa">{t.chantier_requis}</em>
         {:else}
-          <div class="lancer">
-            <small>{remplir(t.au_chantier, { n: r.robots, libres: robotsLibres, temps: echeance(duree(r.duree_s)) })}</small>
-            <button
-              class="btn sm"
-              disabled={jeu.occupe || enCours !== null || vue.etat.tx < r.prix_tx || robotsLibres < r.robots}
-              onclick={() => void agir({ type: 'rechercher', recherche: r.id, louer: false }, t.lancee)}
-            >
-              {remplir(t.lancer_siens, { tx: nombre(r.prix_tx) })}
-            </button>
-            <button
-              class="btn sm ghost"
-              disabled={jeu.occupe || enCours !== null || vue.etat.tx < r.prix_tx + location(r.robots)}
-              onclick={() => void agir({ type: 'rechercher', recherche: r.id, louer: true }, t.lancee)}
-            >
-              {remplir(t.lancer_loues, { tx: nombre(r.prix_tx + location(r.robots)) })}
-            </button>
-          </div>
+          <dl>
+            <dt>{t.cout}</dt>
+            <dd class:wa={vue.etat.tx < r.prix_tx}>{nombre(r.prix_tx)} TX</dd>
+            <dt>{t.ouvriers}</dt>
+            <dd class:wa={robotsLibres < r.robots}>{remplir(t.sur_libres, { n: r.robots, libres: robotsLibres })}</dd>
+            <dt>{t.duree}</dt>
+            <dd>{echeance(duree(r.duree_s))}</dd>
+          </dl>
+          {#if ferme}
+            <em class="wa">{ferme}</em>
+          {:else}
+            <div class="lancer">
+              <button
+                class="btn sm"
+                disabled={jeu.occupe || vue.etat.tx < r.prix_tx || robotsLibres < r.robots}
+                onclick={() => void agir({ type: 'rechercher', recherche: r.id, louer: false }, t.lancee)}
+              >
+                {remplir(t.lancer_siens, { tx: nombre(r.prix_tx) })}
+              </button>
+              <button
+                class="btn sm ghost"
+                disabled={jeu.occupe || vue.etat.tx < loue}
+                onclick={() => void agir({ type: 'rechercher', recherche: r.id, louer: true }, t.lancee)}
+              >
+                {remplir(t.lancer_loues, { tx: nombre(loue) })}
+              </button>
+              {#if vue.etat.tx < r.prix_tx}
+                <em class="wa">{remplir(t.manque_tx, { tx: nombre(Math.ceil(r.prix_tx - vue.etat.tx)) })}</em>
+              {:else if robotsLibres < r.robots}
+                <em class="wa">{remplir(t.manque_robots, { n: r.robots - robotsLibres })}</em>
+              {/if}
+            </div>
+          {/if}
         {/if}
       </li>
     {/each}
@@ -116,14 +135,11 @@
 
 <style>
   .lancer {
-    display: grid;
-    justify-items: end;
-    gap: 4px;
-  }
-  .lancer small {
-    color: #9fb6cf;
-    font-size: 11px;
-    text-align: right;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: auto;
   }
   .recherches {
     display: grid;
@@ -131,7 +147,6 @@
     margin-top: 14px;
     padding: 12px 14px;
     border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 8px;
     background: rgba(255, 255, 255, 0.03);
   }
   h3 {
@@ -156,32 +171,64 @@
   }
   ul {
     display: grid;
-    gap: 8px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    gap: 10px;
     margin: 0;
     padding: 0;
     list-style: none;
   }
   li {
     display: flex;
-    gap: 12px;
-    align-items: center;
-    justify-content: space-between;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid rgba(120, 190, 255, 0.16);
+    background: rgba(4, 10, 22, 0.6);
     font-size: 13px;
   }
-  li div {
+  li b {
+    font: 600 15px var(--corps);
+    color: #e8f3ff;
+  }
+  li .effet {
+    color: #a9bfd8;
+  }
+  li.ici {
+    border-color: rgba(67, 209, 255, 0.55);
+  }
+  li.finie {
+    border-color: rgba(91, 228, 155, 0.35);
+  }
+  li dl {
     display: grid;
-    gap: 2px;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 3px 12px;
+    margin: 0;
   }
-  li span {
-    font-size: 12px;
-    opacity: 0.75;
+  li dt {
+    color: #8fb0d3;
   }
-  li.finie b {
-    opacity: 0.75;
+  li dd {
+    margin: 0;
+    font-family: var(--mono);
+    text-align: right;
+  }
+  :global(.fd.etroit) .lancer .btn {
+    flex: 1 1 100%;
+    height: auto;
+    min-height: 44px;
+    white-space: normal;
+  }
+  :global(.fd.etroit) .sources {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  :global(.fd.etroit) .sources dd {
+    margin-bottom: 6px;
   }
   em {
     font: normal 12px var(--mono);
-    white-space: nowrap;
   }
   .ok {
     color: #5be49b;

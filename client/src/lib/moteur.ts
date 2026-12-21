@@ -3,6 +3,7 @@
 
 import type { Bilan } from '../types/Bilan';
 import type { Donnees } from '../types/Donnees';
+import type { Estimation } from '../types/Estimation';
 import type { EtatBase } from '../types/EtatBase';
 import type { PrixMarche } from '../types/PrixMarche';
 import type { ResumeCombat } from '../types/ResumeCombat';
@@ -26,6 +27,8 @@ export interface Moteur {
   trajet(etatJson: string, flotte: number, x: number, y: number, maintenant: number): Trajet | null;
   /** D966 : les cases (480 × 300, 1 : atteignable) qu'une flotte au sol peut atteindre ; vide pour une flotte qui vole. */
   atteignables(etatJson: string, flotte: number, maintenant: number): Uint8Array;
+  /** D1432 : l'attaque d'une ruche jouée à blanc : les deux camps et les chances (aucune : la ruche est détruite). */
+  estimerAttaque(etatJson: string, flotte: number, ruche: number, maintenant: number): Estimation | null;
   /** Les prix du jour d'une Métropole, de n'importe quelle planète (D585). */
   marche(ville: string, maintenant: number, stocks: Record<string, StockExotique>): PrixMarche[];
   commandes(ville: string, maintenant: number): CommandeVille[];
@@ -72,6 +75,8 @@ export function chargerMoteur(): Promise<Moteur> {
       trajet: (etatJson, flotte, x, y, maintenant) =>
         lire<Trajet>(module.trajet_flotte(etatJson, flotte, x, y, maintenant)),
       atteignables: (etatJson, flotte, maintenant) => module.cases_atteignables(etatJson, flotte, maintenant),
+      estimerAttaque: (etatJson, flotte, ruche, maintenant) =>
+        lire<Estimation>(module.estimer_attaque(etatJson, flotte, ruche, maintenant)),
       commandes: (ville, maintenant) => lire<CommandeVille[]>(module.commandes_ville(ville, maintenant)) ?? [],
       serieBourse: (planete, compagnie, debut, fin, points) =>
         lire<[number, number][]>(module.serie_bourse(planete, compagnie, debut, fin, points)) ?? [],

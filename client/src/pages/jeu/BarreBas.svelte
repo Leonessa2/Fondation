@@ -15,7 +15,8 @@
   const etape = $derived(base.etat.tutoriel);
 
   const t = textes.jeu.cadre;
-  const AVANT = ['espace', 'planete', 'lieu'] as const;
+  // D1432 : l'onglet « Lieu », fermé depuis le début, laisse sa place ; la base est dans la rangée des lieux, en haut.
+  const AVANT = ['espace', 'planete'] as const;
   // D569 : les vues sont celles de la possession choisie (base, flotte, Métropole).
   const surCarte = $derived(lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface');
 </script>
@@ -72,7 +73,7 @@
     gap: 4px;
     border-top: 2px solid transparent;
     color: #8fb0d3;
-    font: 600 10px var(--titre);
+    font: 600 12px var(--titre);
     letter-spacing: 1px;
     text-transform: uppercase;
   }
@@ -83,6 +84,16 @@
   .bas :global(.onglet.clignote) {
     background: #ffb547;
     color: #1c1002;
+  }
+  /* D1432 (M17) : téléphone couché, l'image et le nom côte à côte. */
+  @media (max-height: 480px) and (min-width: 600px) {
+    .bas {
+      height: calc(44px + env(safe-area-inset-bottom));
+    }
+    .bas :global(.onglet) {
+      flex-direction: row;
+      gap: 8px;
+    }
   }
   .onglet.ferme {
     opacity: 0.38;

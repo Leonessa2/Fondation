@@ -56,6 +56,7 @@
     pasPanier,
     reglerPanier,
     viderLot,
+    noterPanier,
     viderPanier,
   } from '../../lib/ventes.svelte';
   import { nomVille, trajet } from '../../lib/villes';
@@ -158,7 +159,9 @@
   const tc = textes.jeu.conseils;
   // D1171 (Q-K237) : « OK, compris » fait taire un conseil tant que sa situation dure.
   const tousLesConseils = $derived(ui.conseils ? conseilsDe(vue) : []);
-  const lesConseils = $derived(compact ? [] : tousLesConseils.filter((c) => !ui.conseilsTus.includes(c.id)));
+  // D1432 : au téléphone aussi, sur une ligne qu'on déplie.
+  const lesConseils = $derived(tousLesConseils.filter((c) => !ui.conseilsTus.includes(c.id)));
+  let conseilsOuverts = $state(false);
   $effect(() => {
     if (ui.conseils) oublierTus(tousLesConseils.map((c) => c.id));
   });
@@ -304,7 +307,10 @@
       },
       remplir(tv.panier_emporte, { nom: nomFlotte(vue, numero) }),
     );
-    if (ok) viderPanier(enseigne);
+    if (!ok) return;
+    // D1432 : « Le même panier » retient aussi ce qu’une flotte emporte.
+    noterPanier(enseigne, vue.maintenant);
+    viderPanier(enseigne);
   }
   /** Le bandeau de l'enseigne sur l'écran du visiophone : elle « appelle » avec son offre. */
   const bandeau = $derived(
@@ -411,6 +417,8 @@
       </div>
     {/if}
 
+    <!-- D1432 : au téléphone, sans personne à l'écran, il ne prend pas de place. -->
+    {#if !compact || replique || but || hexatag || appelant || bandeau || article || mission}
     <div class="rangee">
       <div class="ecran" class:compacte={bandeau !== null && etape >= TUTO.LIBRE && replique === null && !hexatag}>
         {#if replique}
@@ -567,6 +575,7 @@
         </div>
       {/if}
     </div>
+    {/if}
 
     {#if hexatag}
       <div class="panneau">
@@ -885,7 +894,16 @@
 
     {#if lesConseils.length > 0 && replique === null}
       <div class="conseils" aria-label={tc.titre}>
-        <p class="lab">{tc.titre}</p>
+        {#if compact}
+          <button class="plier" aria-expanded={conseilsOuverts} onclick={() => (conseilsOuverts = !conseilsOuverts)}>
+            <span class="lab">{lesConseils.length === 1 ? textes.jeu.cadre.conseil_un : remplir(textes.jeu.cadre.conseils_n, { n: lesConseils.length })}</span>
+            {#if !conseilsOuverts}<span class="resume">{lesConseils[0].texte}</span>{/if}
+            <span class="chevron" aria-hidden="true">{conseilsOuverts ? '▾' : '▴'}</span>
+          </button>
+        {:else}
+          <p class="lab">{tc.titre}</p>
+        {/if}
+        {#if !compact || conseilsOuverts}
         <ul>
           {#each lesConseils as c (c.id)}
             <li class:grave={c.grave}>
@@ -893,16 +911,20 @@
               <span class="solutions">
                 {#each c.solutions as s (s.libelle)}
                   {#if s.action}
-                    <button class="btn sm" disabled={jeu.occupe} onclick={() => void agir(s.action!, s.reussite)}>{s.libelle}</button>
+                    <button class="btn sm" disabled={jeu.occupe || (s.prix ?? 0) > vue.etat.tx} onclick={() => void agir(s.action!, s.reussite)}>
+                      {s.libelle}
+                    </button>
                   {:else if s.vers}
                     <Lien vers={s.vers} classe="btn sm ghost">{s.libelle}</Lien>
                   {/if}
                 {/each}
                 <button class="btn sm ghost" title={tc.compris_aide} onclick={() => taireConseil(c.id)}>{tc.compris}</button>
               </span>
+              {#each c.solutions.filter((s) => s.prix) as s (s.libelle)}<small class="apres">{remplir(textes.jeu.cadre.solde_apres, { tx: nombre(vue.etat.tx - (s.prix ?? 0)) })}</small>{/each}
             </li>
           {/each}
         </ul>
+        {/if}
       </div>
     {/if}
 
@@ -960,6 +982,27 @@
   .conseils :global(.btn) {
     max-width: 100%;
     white-space: normal;
+  }
+  .conseils .apres {
+    display: block;
+    font: 11px var(--mono);
+    opacity: 0.75;
+  }
+  .compact .conseils {
+    padding: 0;
+    border-top: 0;
+  }
+  .compact .conseils > .plier {
+    min-height: 44px;
+    padding: 0 12px;
+  }
+  .compact .conseils > ul {
+    max-height: 40vh;
+    overflow-y: auto;
+    padding: 0 10px 10px;
+  }
+  .compact .conseils :global(.btn) {
+    min-height: 44px;
   }
   .conseils .solutions {
     display: flex;

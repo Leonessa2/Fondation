@@ -15,7 +15,7 @@ import { nombre, rebours, remplir } from './format';
 import { TUTO } from './visio.svelte';
 
 /** Une solution : une action à jouer, ou une page où aller. */
-export type Solution = { libelle: string; action?: Action; reussite?: string; vers?: string };
+export type Solution = { libelle: string; action?: Action; reussite?: string; vers?: string; /** Ce qu'elle coûte (TX). */ prix?: number };
 export type Conseil = { id: string; texte: string; grave: boolean; solutions: Solution[] };
 
 const t = textes.jeu.conseils;
@@ -24,9 +24,11 @@ const t = textes.jeu.conseils;
 export function conseils(vue: VueBase): Conseil[] {
   if (vue.etat.tutoriel < TUTO.LIBRE) return [];
   const liste: Conseil[] = [];
-  const tx = nombre(jeu.catalogue!.flottes.regles.remorquage_tx);
+  const prix = jeu.catalogue!.flottes.regles.remorquage_tx;
+  const tx = nombre(prix);
   const remorquer = (numero: number): Solution => ({
     libelle: remplir(t.remorquer, { tx }),
+    prix,
     action: { type: 'remorquer', flotte: numero },
     reussite: textes.jeu.flotte.remorquee,
   });
@@ -52,9 +54,8 @@ export function conseils(vue: VueBase): Conseil[] {
       });
     }
   }
-  // Les points à regarder de la base (« À faire ») : la page du bâtiment qui règle le problème.
-  for (const a of alertes(vue)) {
-    // D1171 : son identifiant est sa situation (pas ses chiffres), pour que « OK, compris » la fasse taire.
+  // D1429 (Preda, Q-ERG4) : les points à régler de la base restent dans « À faire » ; ici, seulement l'attaque annoncée.
+  for (const a of alertes(vue).filter((x) => x.cle === 'vague')) {
     liste.push({ id: `base:${a.cle ?? a.texte}`, texte: a.texte, grave: a.grave, solutions: [{ libelle: a.action, vers: a.vers }] });
   }
   return liste;

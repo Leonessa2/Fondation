@@ -3,26 +3,24 @@
   // « Attaquer la ruche » (le replay s'ouvre aussitôt) ; les véhicules abîmés, à réparer à la base ;
   // le dernier combat de la flotte, à revoir.
   import { agir, jeu } from '../../lib/base.svelte';
-  import { combattants as armes, horde, niveauCouvee, nomGenre, ouvrirReplay, quandRepousse, repousse, rucheIci, santeRuche } from '../../lib/combat.svelte';
+  import { niveauCouvee, ouvrirReplay, quandRepousse, repousse, rucheIci, santeRuche } from '../../lib/combat.svelte';
   import { cheminRapport } from '../../lib/ecrans';
   import { estA } from '../../lib/flottes';
   import Lien from '../../lib/Lien.svelte';
   import { dureeJeuReel, nombre, remplir } from '../../lib/format';
+  import AttaquerRuche from './AttaquerRuche.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
   let { vue, numero }: { vue: VueBase; numero: number } = $props();
 
   const t = textes.jeu.combat;
-  const regles = jeu.catalogue!.flottes.combat;
   const flotte = $derived(vue.etat.flottes[numero]);
   const ruche = $derived(flotte && !flotte.trajet && !flotte.saut ? rucheIci(flotte) : null);
   const enRoute = $derived(flotte?.trajet?.attaque !== undefined && flotte?.trajet?.attaque !== null);
   const reste = $derived(ruche === null ? null : repousse(vue, ruche));
-  const combattants = $derived(flotte ? armes(flotte) : 0);
   const degats = $derived(flotte?.vaisseaux.reduce((s, v) => s + v.degats_pct, 0) ?? 0);
   const aLaBase = $derived(flotte ? estA(flotte, vue.base) : false);
-  const cout = $derived(Math.ceil(degats * regles.reparation_tx_par_point - 1e-9));
   const dernier = $derived([...(vue.etat.combats ?? [])].reverse().find((c) => !c.defense && c.flotte === numero) ?? null);
   // D810 : une tempête sur la ruche gêne les tirs des deux camps ; on peut attendre qu'elle passe.
   const nomsDangers: Record<string, { nom: string }> = textes.jeu.planete.dangers;
@@ -47,7 +45,7 @@
   }
 </script>
 
-{#if flotte && (ruche !== null || degats > 0 || dernier || enRoute)}
+{#if flotte && (ruche !== null || (degats > 0 && !aLaBase) || dernier || enRoute)}
   <section class="attaque">
     <h3>{t.titre}</h3>
     {#if enRoute}<p class="note">{t.en_route}</p>{/if}
@@ -56,10 +54,7 @@
         <p class="note">{remplir(t.detruite_ici, { duree: quandRepousse(reste) })}</p>
       {:else}
         <p>
-          <b>{remplir(t.ruche_niveau, { n: niveauCouvee(ruche) })}</b> ·
-          {horde(ruche)
-            .map(([g, n]) => (g === 'ruche' ? nomGenre(g, 1) : `${n} ${nomGenre(g, n)}`))
-            .join(' · ')}
+          <b>{remplir(t.ruche_niveau, { n: niveauCouvee(ruche) })}</b>
         </p>
         {#if santeRuche(ruche) < 1}
           <p class="note">{remplir(t.entamee, { pct: Math.round(santeRuche(ruche) * 100) })}</p>
@@ -69,33 +64,13 @@
             {remplir(t.orage, { danger: orage.nom, pct: nombre(orage.pct), duree: dureeJeuReel(Math.max(0, orage.fin - vue.maintenant)) })}
           </p>
         {/if}
-        {#if combattants === 0}
-          <p class="note manque">{t.sans_arme}</p>
-        {:else}
-          <p class="note">{remplir(t.combattants, { n: combattants })}</p>
-        {/if}
-        <div class="boutons">
-          <button class="btn plein rouge" disabled={jeu.occupe || combattants === 0} onclick={() => void attaquer()}>
-            {t.attaquer}
-          </button>
-        </div>
+        <AttaquerRuche {vue} {numero} {ruche} libelle={t.attaquer} attaquer={() => void attaquer()} />
       {/if}
     {/if}
-    {#if degats > 0}
+    <!-- À la base, « Réparer » est en tête de la page de la flotte (D1432). -->
+    {#if degats > 0 && !aLaBase}
       <p class="note manque">{remplir(t.abimes, { points: nombre(degats) })}</p>
-      {#if aLaBase}
-        <div class="boutons">
-          <button
-            class="btn ghost"
-            disabled={jeu.occupe || vue.etat.tx < cout}
-            onclick={() => void agir({ type: 'reparer_vehicules', flotte: numero }, t.repares)}
-          >
-            {remplir(t.reparer, { tx: nombre(cout) })}
-          </button>
-        </div>
-      {:else}
-        <p class="note">{t.reparer_base}</p>
-      {/if}
+      <p class="note">{t.reparer_base}</p>
     {/if}
     {#if dernier}
       <div class="boutons">
@@ -139,9 +114,5 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-  }
-  .rouge {
-    background: #c42a3a;
-    border-color: #ff5263;
   }
 </style>

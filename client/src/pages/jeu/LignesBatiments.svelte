@@ -92,6 +92,7 @@
     color: #7fe8ff;
   }
   article {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -164,6 +165,19 @@
     text-transform: uppercase;
     color: #43d1ff;
   }
+  /* D1432 (A13) : toute la carte ouvre la page du bâtiment ; ses autres boutons restent au-dessus. */
+  .apports :global(.voir)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .apports :global(button),
+  .apports :global(input),
+  .apports :global(select),
+  .apports :global(a:not(.voir)) {
+    position: relative;
+    z-index: 1;
+  }
   .stock {
     flex: 0 1 220px;
     min-width: 160px;
@@ -195,5 +209,34 @@
   .gros span {
     font: 11px var(--mono);
     color: #8fb3d6;
+  }
+  @media (max-width: 900px) {
+    article {
+      --item: 72px;
+      gap: 8px 12px;
+      padding: 0 10px 0 0;
+    }
+    article.module {
+      margin-left: 12px;
+    }
+    .nom {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+    .apports,
+    .stock {
+      flex: 1 1 100%;
+      min-width: 0;
+      padding-left: 12px;
+    }
+    .apports :global(.voir) {
+      padding: 12px 0;
+      font-size: 14px;
+    }
+    .niv,
+    .jauge p,
+    .gros span {
+      font-size: 12px;
+    }
   }
 </style>

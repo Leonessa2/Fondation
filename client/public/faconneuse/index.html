@@ -541,6 +541,18 @@ kbd::before{content:'['}kbd::after{content:']'}
 </style>
 <style>
 /* D1124 : dans le jeu, seulement le montage de la Façonneuse : ni Assembleuse, ni réglages de la maquette. */
+/* D1432 (Q-MOB1) : la liste des montages, au toucher. */
+.tactile-jeu, .tactile-jeu body { height: auto; overflow: auto; }
+.tactile-jeu #cadre { display: none; }
+.tactile .toast { position: fixed; left: 12px; right: 12px; bottom: 16px; transform: none; font-size: 15px; }
+.tac-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; padding: 14px 14px 80px; }
+.tac { display: flex; flex-direction: column; gap: 6px; min-height: 88px; padding: 12px 14px; text-align: left; color: #c9dbef; background: rgba(4, 10, 22, .8); border: 1px solid rgba(67, 209, 255, .45); font: 14px 'Exo 2', sans-serif; cursor: pointer; }
+.tac b { font-size: 16px; color: #e8f3ff; }
+.tac .tac-etat { margin-top: auto; font-weight: 600; color: #43d1ff; }
+.tac.manque { border-color: rgba(120, 190, 255, .16); opacity: .75; cursor: default; }
+.tac.manque .tac-etat { color: #ffb547; }
+.tac.pris { border-color: rgba(95, 224, 160, .5); }
+.tac.pris .tac-etat { color: #5fe0a0; }
 .jeu .onglets, .jeu #niveau-bloc, .jeu #f-worker, .jeu #f-worker-t { display: none !important; }
 </style>
 </head>

@@ -3,7 +3,7 @@
 
 import type { Point } from './carte';
 import { SUJET_BASE, type Sujet } from './ecrans';
-import { aller } from './etat.svelte';
+import { aller, retour } from './etat.svelte';
 import type { Combustible } from '../types/Combustible';
 import type { IdBatiment } from '../types/IdBatiment';
 import type { Piece } from '../types/Piece';
@@ -71,7 +71,8 @@ export type Appel = {
   sous: string;
 };
 
-const etroit = window.matchMedia('(max-width: 900px)');
+/** D1432 : un téléphone couché a aussi la version téléphone (il est large, mais trop bas pour celle du PC). */
+const etroit = window.matchMedia('(max-width: 900px), (max-height: 480px) and (pointer: coarse)');
 const CLE_COLONNE = 'fondation.colonne.repliee';
 /** D1152 : les conseils de l'Aide de camp, que le joueur peut couper (choix gardé d'une visite à l'autre). */
 const CLE_CONSEILS = 'fondation.conseils';
@@ -206,7 +207,9 @@ export function activerConseils(actifs: boolean): void {
 
 function lireColonne(): boolean {
   try {
-    return localStorage.getItem(CLE_COLONNE) === '1';
+    // D1432 : sous 1 600 px, il couvre la page : replié tant que le joueur n'a rien choisi.
+    const choix = localStorage.getItem(CLE_COLONNE);
+    return choix === null ? window.innerWidth < 1600 : choix === '1';
   } catch {
     return false;
   }
@@ -221,6 +224,17 @@ export function replierColonne(repliee: boolean): void {
     // Stockage refusé : le choix vaut pour la session.
   }
 }
+
+// D1432 : au téléphone, Retour ferme la radio, la fiche ou l'offre avant de changer de page.
+retour.fermer = () => {
+  if (!ui.etroit) return false;
+  if (ui.radio) ui.radio = false;
+  else if (ui.selection !== null) ui.selection = null;
+  else if (ui.offre !== null) ui.offre = null;
+  else if (ui.mission !== null) ui.mission = null;
+  else return false;
+  return true;
+};
 
 etroit.addEventListener('change', (evenement) => {
   ui.etroit = evenement.matches;

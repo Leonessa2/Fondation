@@ -57,6 +57,18 @@
   );
   const equipeAuChantier = $derived(louees.length > 0);
 
+  /** D1432 (Z7) : un bouton éteint dit pourquoi : déjà loué, plus de place, ou pas assez de TX. */
+  function raison(fin: number, reste: number, veut: number, prix: number, plein: string): string | null {
+    const attente = pasEncoreRenouvelable(vue, fin);
+    if (attente !== null) return attente;
+    if (reste < 1) return plein;
+    if (veut > reste) return remplir(reste === 1 ? t.reste_une : t.reste_n, { n: reste });
+    return manque(prix);
+  }
+  function manque(prix: number): string | null {
+    return vue.etat.tx < prix ? remplir(textes.jeu.ville_v5.manque, { tx: nombre(prix - vue.etat.tx) }) : null;
+  }
+
   function libelle(l: (typeof vue.etat.locations)[number]): string {
     if (l.loue.genre === 'robot') return remplir(t.robx, { n: l.nombre, gen: l.loue.generation });
     if (l.loue.genre === 'tourelle') return `${l.nombre} × ${nomObjet(l.loue.objet)}`;
@@ -84,16 +96,17 @@
       {#each r.robot as robot (robot.generation)}
         {@const cle = `robot${robot.generation}`}
         {@const prix = robot.prix_jour_tx * jours * n(cle)}
+        {@const non = raison(finLocation('robot', robot.generation), places, n(cle), prix, t.plus_de_place)}
         <div class="ligne">
           <b>{remplir(t.robx_nom, { gen: robot.generation })}</b>
           <span>{remplir(t.par_jour, { tx: nombre(robot.prix_jour_tx) })}</span>
           <input type="number" min="1" max={Math.max(1, places)} aria-label={t.nombre} value={n(cle)} oninput={(e) => (nombres[cle] = Number((e.currentTarget as HTMLInputElement).value))} />
           <button
             class="btn sm"
-            disabled={jeu.occupe || places < n(cle) || vue.etat.tx < prix || pasEncoreRenouvelable(vue, finLocation('robot', robot.generation)) !== null}
+            disabled={jeu.occupe || non !== null}
             onclick={() => void agir({ type: 'louer_robots', generation: robot.generation, nombre: n(cle), duree }, t.loue)}
           >
-            {pasEncoreRenouvelable(vue, finLocation('robot', robot.generation)) ?? remplir(t.louer, { tx: nombre(prix) })}
+            {non ?? remplir(t.louer, { tx: nombre(prix) })}
           </button>
         </div>
       {/each}
@@ -101,16 +114,17 @@
       <p class="aide">{remplir(t.aide_securite, { n: tourellesLouees, max: r.tourelles_max })}</p>
       {#each r.tourelle as tour (tour.objet)}
         {@const prix = tour.prix_jour_tx * jours * n(tour.objet)}
+        {@const non = raison(finLocation('tourelle', tour.objet), r.tourelles_max - tourellesLouees, n(tour.objet), prix, t.plus_de_tourelle)}
         <div class="ligne">
           <b>{nomObjet(tour.objet)}</b>
           <span>{remplir(t.par_jour, { tx: nombre(tour.prix_jour_tx) })}</span>
           <input type="number" min="1" max={r.tourelles_max} aria-label={t.nombre} value={n(tour.objet)} oninput={(e) => (nombres[tour.objet] = Number((e.currentTarget as HTMLInputElement).value))} />
           <button
             class="btn sm"
-            disabled={jeu.occupe || tourellesLouees + n(tour.objet) > r.tourelles_max || vue.etat.tx < prix || pasEncoreRenouvelable(vue, finLocation('tourelle', tour.objet)) !== null}
+            disabled={jeu.occupe || non !== null}
             onclick={() => void agir({ type: 'louer_tourelles', objet: tour.objet, nombre: n(tour.objet), duree }, t.loue)}
           >
-            {pasEncoreRenouvelable(vue, finLocation('tourelle', tour.objet)) ?? remplir(t.louer, { tx: nombre(prix) })}
+            {non ?? remplir(t.louer, { tx: nombre(prix) })}
           </button>
         </div>
       {/each}
@@ -129,7 +143,7 @@
             disabled={jeu.occupe || vue.etat.tx < prix}
             onclick={() => void agir({ type: 'equipe_batiment', batiment: b.id }, t.equipe_envoyee)}
           >
-            {remplir(t.envoyer, { tx: nombre(prix) })}
+            {manque(prix) ?? remplir(t.envoyer, { tx: nombre(prix) })}
           </button>
         </div>
       {/each}
@@ -141,7 +155,7 @@
           disabled={jeu.occupe || equipeAuChantier || vue.etat.tx < r.equipe_chantier_tx}
           onclick={() => void agir({ type: 'equipe_chantier' }, t.equipe_envoyee)}
         >
-          {remplir(t.envoyer, { tx: nombre(r.equipe_chantier_tx) })}
+          {equipeAuChantier ? t.deja_envoyee : (manque(r.equipe_chantier_tx) ?? remplir(t.envoyer, { tx: nombre(r.equipe_chantier_tx) }))}
         </button>
       </div>
     {/if}
@@ -232,5 +246,45 @@
   .en-cours span {
     font-family: var(--mono);
     color: #5be49b;
+  }
+  /* D1432 (Z18, M14) : au téléphone, chaque location s'empile. */
+  @media (max-width: 900px) {
+    .locations {
+      margin-inline: 12px;
+    }
+    .durees {
+      width: 100%;
+    }
+    .durees button {
+      flex: 1;
+      min-height: 44px;
+      padding: 3px 4px;
+    }
+    .ligne {
+      grid-template-columns: minmax(0, 1fr) 80px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .ligne b {
+      grid-column: 1;
+    }
+    .ligne span {
+      grid-column: 1;
+      grid-row: 2;
+    }
+    .ligne input {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      width: 100%;
+      height: 44px;
+      font-size: 16px;
+    }
+    .ligne .btn {
+      font-size: 13px;
+      grid-column: 1 / -1;
+      height: auto;
+      min-height: 44px;
+      white-space: normal;
+    }
   }
 </style>

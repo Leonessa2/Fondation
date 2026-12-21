@@ -2,13 +2,15 @@
   // Le cadre du jeu (maquette « Base · vue Composant ») : barre du haut, Canal Radio, rail des
   // lieux, puis le lieu ouvert. Sur téléphone : en-tête, contenu, barre du bas.
   import { onMount, untrack } from 'svelte';
-  import { agir, fermerBase, jeu, ouvrirBase } from '../lib/base.svelte';
+  import { agir, fermerBase, jeu, nomObjet, ouvrirBase } from '../lib/base.svelte';
   import { CHEMIN_ADMIN, sujetDe, type Lieu } from '../lib/ecrans';
   import Lien from '../lib/Lien.svelte';
   import { conseils } from '../lib/conseils';
-  import { fermerSession } from '../lib/etat.svelte';
+  import { fermerSession, panneau } from '../lib/etat.svelte';
   import { IMAGES } from '../lib/images';
   import { replierColonne, selectionner, suivreLien, ui } from '../lib/interface.svelte';
+  import { reglages } from '../lib/reglages.svelte';
+  import { ecouter } from '../lib/radio.svelte';
   import { nombre, remplir } from '../lib/format';
   import { lirePaniers, lot, viderLot } from '../lib/ventes.svelte';
   import { villeOuverte, villeProche } from '../lib/villes';
@@ -54,6 +56,7 @@
   import Reinstaller from './jeu/Reinstaller.svelte';
   import Radio from './jeu/Radio.svelte';
   import Rail from './jeu/Rail.svelte';
+  import Lieux from './jeu/Lieux.svelte';
   import Gouvernement from './jeu/Gouvernement.svelte';
   import Replay from './jeu/Replay.svelte';
   import Visio from './jeu/Visio.svelte';
@@ -302,6 +305,11 @@
   // En changeant de lieu, la fiche ouverte se referme — sauf un objet de l'inventaire, que l'on
   // garde « en main » pour aller le poser dans un autre bâtiment.
   const cleLieu = $derived(JSON.stringify(lieu));
+  let enMainPlie = $state(false);
+  $effect(() => {
+    void ui.selection;
+    enMainPlie = false;
+  });
   $effect(() => {
     void cleLieu;
     untrack(() => {
@@ -310,13 +318,18 @@
       ui.mission = null;
       ui.villes = false;
       // Le lot coché ne suit pas le joueur d'une page à l'autre (D571).
-      viderLot();
+      // D1432 : sauf en arrivant chez l’acheteur choisi à l’Entrepôt.
+      if (!(lieu.vue === 'metropole' && lieu.compagnie !== null && lieu.compagnie === lot.compagnie)) viderLot();
       ui.lieuCarte = null;
+      // D1432 : au téléphone, l'objet en main ne tient plus qu'une ligne sur la page suivante.
+      enMainPlie = true;
     });
   });
   // La page d'un bâtiment (D558, D560) : le décor prend toute la largeur, le visiophone est posé dessus (D561).
   // D565 : la hauteur occupée par le visiophone posé sur la page ; la page ne lui réserve que cette hauteur.
   let hautVisio = $state(0);
+  /** D1432 : au téléphone, un avis se pose au-dessus de ce que dit le visiophone, jamais dessus. */
+  let hautBas = $state(0);
   // D869 : pendant la prise en main aussi, la même présentation qu'en jeu libre.
   // D1165 : les Composants de la Capitale ont la mise en page d'une colonie (décor, barre des bâtiments).
   const pageBatiment = $derived(lieu.vue === 'composant' || (lieu.vue === 'capitale' && lieu.service === 'composants'));
@@ -331,22 +344,50 @@
     lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface' || lieu.vue === 'metropole' || lieu.vue === 'capitale' || pageBatiment,
   );
   const repliable = $derived(!guide);
-  const colonneCachee = $derived(repliable && ui.colonneRepliee);
+  // D1432 : replié = replié. Ce que le joueur vient d'ouvrir (une fiche, une offre) s'y montre le temps de le lire, puis
+  // la colonne revient comme il l'avait laissée ; un conseil, lui, ne fait qu'allumer la pastille de l'onglet.
   const demandeVisio = $derived(
-    ui.selection !== null || ui.offre !== null || ui.mission !== null || visio.file.length > 0,
+    ui.selection !== null || ui.offre !== null || ui.mission !== null || visio.file.length > 0
+      ? JSON.stringify([ui.selection, ui.offre, ui.mission, visio.file[0]?.code])
+      : '',
   );
-  const replier = $derived(repliable ? () => replierColonne(true) : undefined);
+  let demandeFermee = $state('');
+  const colonneCachee = $derived(repliable && (demandeVisio !== '' ? demandeFermee === demandeVisio : ui.colonneRepliee));
+  function plierColonne() {
+    if (demandeVisio !== '') demandeFermee = demandeVisio;
+    else replierColonne(true);
+  }
+  function deplierColonne() {
+    demandeFermee = '';
+    if (demandeVisio === '') replierColonne(false);
+    // Sur un petit écran, la radio et le visiophone ne tiennent pas ensemble.
+    if (window.innerWidth < 1280) ui.radio = false;
+  }
+  const replier = $derived(repliable ? plierColonne : undefined);
+  // D1432 : sauf sur les cartes, le visiophone replié est une bande au bord droit, comme la radio à gauche : la page
+  // s'arrête avant elle, et rien n'est plus couvert.
+  const bande = $derived(repliable && !ui.etroit && !['planete', 'espace', 'galaxie', 'surface'].includes(lieu.vue));
   $effect(() => {
-    if (demandeVisio) untrack(() => replierColonne(false));
+    if (ui.radio && !ui.etroit && repliable && window.innerWidth < 1280) untrack(plierColonne);
   });
-  // D1152 : un nouveau conseil de l'Aide de camp (une flotte à sec ou enlisée…) rouvre le visiophone, une fois.
-  const conseilsVus = new Set<string>();
+  // D1432 : au téléphone, Retour ferme d'abord le panneau ouvert.
+  const panneauOuvert = $derived(
+    ui.etroit && !guide && (ui.radio || ui.offre !== null || ui.mission !== null || (ui.selection !== null && !(ui.selection.genre === 'objet' && enMainPlie))),
+  );
+  $effect(() => panneau(panneauOuvert));
+  const nConseils = $derived(ui.conseils && jeu.vue ? conseils(jeu.vue).filter((c) => !ui.conseilsTus.includes(c.id)).length : 0);
+  // D1432 : la radio est écoutée même fermée, pour que sa pastille dise vrai.
+  const citoyen = $derived((jeu.vue?.etat.tutoriel ?? 0) >= TUTO.LIBRE);
   $effect(() => {
-    const vue = jeu.vue;
-    if (!ui.conseils || !vue) return;
-    const nouveaux = conseils(vue).filter((c) => !conseilsVus.has(c.id) && !c.id.startsWith('base:') && !ui.conseilsTus.includes(c.id));
-    for (const c of nouveaux) conseilsVus.add(c.id);
-    if (nouveaux.length > 0) untrack(() => replierColonne(false));
+    if (citoyen) return ecouter(ui.radio);
+  });
+  // D1432 : le bouton touché montre qu'il travaille.
+  let touche: Element | null = null;
+  $effect(() => {
+    if (!jeu.occupe || !touche) return;
+    const bouton = touche;
+    bouton.classList.add('travaille');
+    return () => bouton.classList.remove('travaille');
   });
   // D1191 (Preda, 18/12 : « les boutons qu'on ne peut pas encore cliquer pendant le tuto doivent être grisés, afin de
   // ne pas perdre le joueur ») : tant que l'IA n'a pas fini de parler, le jeu refuse les actions (D538) ; leurs boutons
@@ -365,6 +406,8 @@
   });
   const attendIa = $derived(jeu.vue !== null && jeu.vue.etat.tutoriel < TUTO.LIBRE && visio.file.length > 1 && attente() === null);
 </script>
+
+<svelte:document onclickcapture={(e) => (touche = (e.target as Element | null)?.closest('button') ?? null)} />
 
 <div
   class="fd cadre"
@@ -406,8 +449,11 @@
   {:else}
     {@const vue = jeu.vue}
     <BarreHaut {moi} {vue} {lieu} {quitter} />
+    {#if ui.etroit}
+      <Lieux {lieu} {vue} admin={moi.admin} gouvernement={moi.gouvernement.includes(jeu.planete)} mene={moi.gouvernement.length > 0} />
+    {/if}
 
-    <div class="corps" style:--haut-visio={repliable ? '0px' : `${hautVisio}px`} style:--place-visio={repliable ? '66px' : null}>
+    <div class="corps" class:avec-bande={bande} style:--haut-visio={repliable ? '0px' : `${hautVisio}px`} style:--place-visio={bande ? '14px' : repliable ? '66px' : null}>
       {#if !ui.etroit}
         {#if radioOuverte}<Radio {vue} />{/if}
         <Rail {lieu} {vue} admin={moi.admin} gouvernement={moi.gouvernement.includes(jeu.planete)} mene={moi.gouvernement.length > 0} />
@@ -416,6 +462,7 @@
       <main class:page={lieu.vue !== 'planete' && lieu.vue !== 'espace' && lieu.vue !== 'galaxie' && lieu.vue !== 'surface' && ((lieu.vue !== 'composant' && !pageBatiment) || ui.etroit)} class:carte={lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface'}
         class:rue={!ui.etroit && (lieu.vue === 'metropole' || (lieu.vue === 'capitale' && !lieu.service) || pageBatiment)}
         class:sous-visio={!ui.etroit && !decor}
+        style:zoom={reglages.texte === 100 || lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface' ? null : reglages.texte / 100}
       >
         {#if lieu.vue === 'composant'}
           {#if ui.etroit}
@@ -482,6 +529,7 @@
           class="droite"
           class:dessus
           class:cachee={colonneCachee}
+          class:bande
           class:repliable
           bind:offsetHeight={hautVisio}
         >
@@ -489,9 +537,10 @@
             <!-- Repliée, la bande qui dépasse rouvre la colonne d'un clic. -->
             <!-- D915 (Preda : « quand j'ouvre et je ferme le visiophone, ça me déforme la page ») : repliée, la colonne ne
                  laisse plus dépasser des bouts de texte coupés ; un onglet « Visiophone » sur le bord droit la rouvre. -->
-            <button class="rouvrir" onclick={() => replierColonne(false)} title={t.colonne.deplier} aria-label={t.colonne.deplier}>
+            <button class="rouvrir" onclick={deplierColonne} title={t.colonne.deplier} aria-label={t.colonne.deplier}>
               <span class="fl" aria-hidden="true">‹</span>
               <span class="mot">{t.colonne.onglet}</span>
+              {#if nConseils > 0}<span class="compte-conseils" title={nConseils === 1 ? t.cadre.conseil_un : remplir(t.cadre.conseils_n, { n: nConseils })}>{nConseils}</span>{/if}
             </button>
           {/if}
           <!-- Ce que le joueur examine s'ouvre dans le visiophone, jamais ailleurs (D531). -->
@@ -511,11 +560,18 @@
     </div>
 
     {#if ui.etroit}
-      {#if ui.selection && !(ui.selection.genre === 'objet' && ui.selection.objet === 'hexatag')}
+      <div class="bas-visio" bind:offsetHeight={hautBas}>
+      {#if ui.selection?.genre === 'objet' && ui.selection.objet !== 'hexatag' && enMainPlie && !guide}
+        <div class="en-main">
+          <button class="deplier" onclick={() => (enMainPlie = false)}><span class="lab">{t.cadre.en_main}</span> {nomObjet(ui.selection.objet)} <span aria-hidden="true">▴</span></button>
+          <button class="poser" onclick={() => selectionner(null)}>{t.cadre.reposer}</button>
+        </div>
+      {:else if ui.selection && !(ui.selection.genre === 'objet' && ui.selection.objet === 'hexatag')}
         <Visio {vue} compact><Fiche {vue} batiment={lieu.vue === 'composant' ? lieu.batiment : null} /></Visio>
       {:else}
         <Visio {vue} compact />
       {/if}
+      </div>
       <BarreBas {lieu} {vue} />
       {#if radioOuverte}<Radio {vue} />{/if}
     {/if}
@@ -532,11 +588,14 @@
     {#if jeu.avis?.lien}
       <!-- D966 : un avis du journal mène où il parle (une position NNN : la carte s'y centre). -->
       {@const lien = jeu.avis.lien}
-      <button class="avis lien" class:haut={!ui.etroit && !guide && jeu.vue.etat.commandes.length > 0} class:erreur={jeu.avis.genre === 'erreur'} aria-live="polite" onclick={() => { suivreLien(lien); jeu.avis = null; }}>
-        {jeu.avis.texte} <span class="aller">{lien.libelle} ›</span>
-      </button>
+      <div class="avis lien" style:--haut-bas="{hautBas}px" class:haut={!ui.etroit && !guide && jeu.vue.etat.commandes.length > 0} class:erreur={jeu.avis.genre === 'erreur'} aria-live="polite">
+        <button class="vers" onclick={() => { suivreLien(lien); jeu.avis = null; }}>{jeu.avis.texte} <span class="aller">{lien.libelle} ›</span></button>
+        <button class="fermer" aria-label={t.annonces.fermer} onclick={() => (jeu.avis = null)}>✕</button>
+      </div>
+    {:else if jeu.avis?.danger}
+      <button class="avis lien seul erreur" style:--haut-bas="{hautBas}px" class:haut={!ui.etroit && !guide && jeu.vue.etat.commandes.length > 0} aria-live="polite" onclick={() => (jeu.avis = null)}>{jeu.avis.texte}</button>
     {:else if jeu.avis}
-      <p class="avis" class:haut={!ui.etroit && !guide && jeu.vue.etat.commandes.length > 0} class:erreur={jeu.avis.genre === 'erreur'} role="status">{jeu.avis.texte}</p>
+      <p class="avis" style:--haut-bas="{hautBas}px" class:haut={!ui.etroit && !guide && jeu.vue.etat.commandes.length > 0} class:erreur={jeu.avis.genre === 'erreur'} role="status">{jeu.avis.texte}</p>
     {/if}
   {/if}
 </div>
@@ -553,6 +612,9 @@
     background: #02060e;
   }
   /* Tant que la Centrale est éteinte, la console est grise ; le bleu revient avec le courant. */
+  .bas-visio {
+    flex: none;
+  }
   .cadre > :global(*) {
     transition: filter 1.6s ease;
   }
@@ -744,6 +806,27 @@
     visibility: hidden;
     pointer-events: none;
   }
+  .corps.avec-bande {
+    padding-right: 36px;
+  }
+  .droite.cachee.bande {
+    width: 36px;
+    height: 100%;
+    margin-right: 0;
+    padding: 0;
+    overflow: hidden;
+    transition: none;
+  }
+  .droite.cachee.bande > :global(:not(.rouvrir)) {
+    display: none;
+  }
+  .droite.cachee.bande .rouvrir {
+    top: 0;
+    width: 36px;
+    height: 100%;
+    border-width: 0 0 0 1px;
+    background: rgba(2, 6, 14, 0.72);
+  }
   .rouvrir {
     position: absolute;
     top: 16px;
@@ -800,10 +883,85 @@
   }
   .avis.lien {
     pointer-events: auto;
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    padding-right: 4px;
     text-align: left;
     font: inherit;
     font-size: 13px;
+  }
+  .avis.seul {
     cursor: pointer;
+  }
+  .avis .vers,
+  .avis .fermer {
+    border: 0;
+    padding: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .avis .vers {
+    flex: 1;
+  }
+  .avis .fermer {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    margin: -6px 0;
+    text-align: center;
+  }
+  /* D1432 : le bouton touché, le temps de la réponse. */
+  .cadre :global(button.travaille) {
+    animation: travaille 0.8s ease-in-out infinite;
+  }
+  @keyframes travaille {
+    50% {
+      opacity: 0.45;
+    }
+  }
+  .compte-conseils {
+    min-width: 18px;
+    height: 18px;
+    border-radius: 9px;
+    background: #ffb547;
+    color: #03101c;
+    font: 11px/18px var(--mono);
+    text-align: center;
+  }
+  /* D1432 : l'objet en main, en une ligne au-dessus de la barre du bas (téléphone). */
+  .en-main {
+    position: relative;
+    z-index: 20;
+    flex: none;
+    display: flex;
+    height: 44px;
+    background: rgba(4, 10, 22, 0.97);
+    border-top: 1px solid rgba(67, 209, 255, 0.45);
+  }
+  .en-main button {
+    padding: 0 12px;
+    border: 0;
+    background: none;
+    color: #e8f3ff;
+    font: 600 13px var(--titre);
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+  .en-main .deplier {
+    flex: 1;
+    min-width: 0;
+  }
+  .en-main .poser {
+    flex: none;
+    border-left: 1px solid rgba(120, 190, 255, 0.2);
+    color: #43d1ff;
   }
   .avis .aller {
     color: #43d1ff;
@@ -817,8 +975,9 @@
     color: #ffcf7a;
   }
   .etroit .avis {
-    top: 90px;
-    bottom: auto;
+    /* D1432 : au-dessus de la barre du bas, jamais sur la navigation. */
+    top: auto;
+    bottom: calc(72px + min(var(--haut-bas, 0px), 55dvh) + env(safe-area-inset-bottom));
     right: auto;
     left: 50%;
     transform: translateX(-50%);

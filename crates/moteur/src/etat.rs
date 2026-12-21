@@ -1165,6 +1165,7 @@ impl EtatBase {
             self.marines_en_batiments();
         }
         self.retirer_drones();
+        crate::actions::pieces_chargees(donnees(), self);
         self.version = VERSION_ETAT;
     }
 
@@ -2257,6 +2258,27 @@ mod tests {
         assert_eq!(base.centrale.lignes[0].chaudieres, vec![Some(2), Some(1)]);
         assert_eq!(base.foreuse.robots, vec![2, 1]);
         assert_eq!(base.commandement.personnel, vec![0, 2]);
+    }
+
+    /// D1430 : une base pas encore remise à jour garde une Tour de drones ; elle ne compte pas aux points, et n'arrête rien.
+    #[test]
+    fn un_batiment_retire_ne_compte_pas_aux_points() {
+        let mut base = EtatBase::neuve(0);
+        let avant = crate::vue::points(&base);
+        base.version = 18;
+        for id in IdBatiment::RETIRES {
+            base.batiments.insert(
+                id,
+                EtatBatiment {
+                    niveau: 4,
+                    integrite: 100.0,
+                    fin_recharge: 0,
+                    corrompu: false,
+                },
+            );
+        }
+        assert_eq!(crate::vue::points(&base), avant);
+        let _ = crate::vue::grade(&base);
     }
 
     /// D1328 : la Tour de drones et l'Atelier quittent les bases d'avant ; l'Atelier installé est remboursé.

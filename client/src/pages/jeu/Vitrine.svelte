@@ -3,22 +3,26 @@
   // toute la largeur, rangées par famille. « Au panier » met l'article dans le panier de l'enseigne (D574) ;
   // un article déjà au panier montre « − n + » sur sa carte (23). Les Métropoles ne vendent que la Gen I (35).
   // Une flotte arrêtée en ville peut aussi emporter un article tout de suite (D544).
-  import { agir, enStock, fiche, jeu, libelleQuantite, nomObjet, quantiteCourte } from '../../lib/base.svelte';
-  import { effetObjet } from '../../lib/batiments';
+  import { onMount } from 'svelte';
+  import { agir, contenuCargo, enStock, fiche, jeu, libelleQuantite, nomObjet, quantiteCourte } from '../../lib/base.svelte';
+  import { effetObjet, sorteDe } from '../../lib/batiments';
   import { nombre, remplir, taux } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
-  import { flottesFormees, nomFlotte, soute, souteMax, villeDe } from '../../lib/flottes';
+  import { flottesFormees, manquants, nomFlotte, PROPULSION, soute, souteMax, villeDe } from '../../lib/flottes';
   import { ui } from '../../lib/interface.svelte';
   import {
     achatDuJour,
     ajouterPanier,
+    cherche,
     coutAchat,
     dansPanier,
+    dernierPanier,
     fraisPort,
     pasPanier,
     rachatDuJour,
     reglerPanier,
+    reprendrePanier,
     tendance,
   } from '../../lib/ventes.svelte';
   import Tendance from './Tendance.svelte';
@@ -47,6 +51,8 @@
   const categories: Record<string, string> = textes.jeu.categories;
   const sousTitres: Record<string, string> = t.groupes;
   const titresGroupes: Record<string, string> = t.titres_groupes;
+  /** D1432 (Z13) : le rayon dit où l'objet se pose, pas son nom de famille technique. */
+  const poses: Record<string, string> = t.poses;
   const catalogue = jeu.catalogue!;
   const prixFormat = { format: taux };
   const libre = $derived(vue.etat.tutoriel >= TUTO.LIBRE);
@@ -73,17 +79,21 @@
       const f = fiche(article.objet);
       const categorie = f?.categorie ?? '';
       let cle = categorie;
-      let titre = titresGroupes[categorie] ?? categories[categorie] ?? categorie;
-      let sous = sousTitres[categorie] ?? '';
+      let titre = poses[categorie] ?? titresGroupes[categorie] ?? categories[categorie] ?? categorie;
+      let sous = poses[categorie] ? '' : (sousTitres[categorie] ?? '');
       const nef = catalogue.flottes.vaisseau.find((v) => v.id === article.objet);
       if (/^(?:pompe|chaudiere|turbine)_\d$/.test(article.objet)) {
         cle = 'centrale';
         titre = tv.centrale;
         sous = tv.centrale_sous;
       } else if (enseigne.id === 'defense_steel' && /^tourelle_/.test(article.objet)) {
-        const air = /_air(_|$)/.test(article.objet);
-        cle = air ? 'air' : 'sol';
-        titre = air ? tv.contre_air : tv.contre_sol;
+        // D1326 : une tourelle vise le sol et l'air ; un seul rayon.
+        cle = 'tourelles';
+        titre = tv.tourelles;
+        sous = '';
+      } else if (/^munitions_/.test(article.objet)) {
+        cle = 'munitions';
+        titre = tv.munitions;
         sous = '';
       } else if (nef) {
         // D840 : une structure de véhicule n'est ni terrestre ni aérienne, c'est sa propulsion qui décide.
@@ -96,10 +106,84 @@
     }
     return liste;
   });
+  // --- D1432 (Z6) : trier un long catalogue, par rayon, par usage et par moyens -------------------
+  const LONG = 8;
+  let rayonVu = $state<string | null>(null);
+  let seulUtile = $state(false);
+  let seulPayable = $state(false);
+
+  const vehicules = $derived([...vue.etat.hangar, ...vue.etat.flottes.flatMap((f) => f.vaisseaux)]);
+  /** Les tourelles posées de cette famille : au Périmètre et sur les véhicules. */
+  function tourellesPosees(famille: string): number {
+    const est = (o: string) => o.startsWith(`tourelle_${famille}_`);
+    const surVehicules = vehicules.reduce(
+      (n, v) =>
+        n +
+        Object.values(v.contenus)
+          .flatMap((c) => Object.entries(c ?? {}))
+          .filter(([o]) => est(o))
+          .reduce((s, [, q]) => s + (q ?? 0), 0),
+      0,
+    );
+    return vue.etat.tourelles.filter(est).length + surVehicules;
+  }
+  /** Z12 : « Pour tes 2 T-Magique » sur les munitions que tirent ses tourelles. */
+  function pourTourelles(objet: string): string | null {
+    const famille = /^munitions_([a-z]+)$/.exec(objet)?.[1];
+    const n = famille ? tourellesPosees(famille) : 0;
+    if (n < 1) return null;
+    return remplir(n === 1 ? tv.pour_tourelle : tv.pour_tourelles, { n: nombre(n), nom: nomObjet(`tourelle_${famille}`) });
+  }
+  /** Utile à la colonie, telle qu'elle est : ce qu'elle brûle ou tire, et ce qui a une place libre où se poser. */
+  function utile(objet: string): boolean {
+    if (/^munitions_/.test(objet)) return pourTourelles(objet) !== null;
+    if (/^tourelle_/.test(objet)) return vue.places.tourelles > vue.etat.tourelles.length;
+    if (fiche(objet)?.categorie === 'combustible') {
+      return ((vue.bilan.centrale.combustibles_kg_h as Record<string, number | undefined>)[objet] ?? 0) > 0;
+    }
+    const pose = sorteDe(objet);
+    if (pose?.sorte === 'robots') return vue.places.robots > vue.etat.foreuse.robots.length;
+    if (pose?.sorte === 'baies') return vue.places.baies > vue.etat.commandement.baies.length;
+    if (pose?.sorte === 'personnel') return vue.places.personnel > vue.etat.commandement.personnel.length;
+    if (catalogue.flottes.vaisseau.some((v) => v.id === objet)) return vue.places.vaisseaux > vue.etat.hangar.length;
+    if (catalogue.flottes.equipement.some((e) => e.id === objet)) {
+      const propulsion = objet === 'veh_moteur' || objet === 'veh_turbine';
+      return vehicules.some((v) => manquants(v).some((m) => m === objet || (propulsion && m === PROPULSION)));
+    }
+    return false;
+  }
+  const long = $derived(libre && articles.length > LONG);
+  const utiles = $derived(long ? articles.filter((a) => utile(a.objet)).length : 0);
+  function garde(a: Article): boolean {
+    if (!long) return true;
+    if (seulUtile && !utile(a.objet)) return false;
+    return !seulPayable || coutAchat(vue, catalogue, a, ville.id, pasPanier(a.objet)) <= vue.etat.tx;
+  }
+  const triees = $derived(
+    familles
+      .filter((g) => !long || rayonVu === null || g.cle === rayonVu)
+      .map((g) => ({ ...g, articles: g.articles.filter(garde) }))
+      .filter((g) => g.articles.length > 0),
+  );
+
+  // Venu de « Où trouver… » : l'article cherché vient sous les yeux.
+  let vise = $state<string | null>(null);
+  onMount(() => {
+    const objet = cherche.objet;
+    cherche.objet = null;
+    if (objet === null || !articles.some((a) => a.objet === objet)) return;
+    vise = objet;
+    requestAnimationFrame(() => document.getElementById(`article-${objet}`)?.scrollIntoView({ block: 'center' }));
+  });
+
+  // « Le même panier » (1.4) : il se remplit, le joueur valide.
+  const dernier = $derived(libre ? dernierPanier(catalogue, enseigne.id) : []);
+  const panierVide = $derived(articles.every((a) => dansPanier(enseigne.id, a.objet) === 0));
+
   /** D747 (47) : des rayons d'un ou deux articles se rangent dans une seule grille ; le rayon s'écrit sur l'image. */
   const fusion = $derived(familles.length >= 2 && familles.every((g) => g.articles.length <= 2));
   const groupes = $derived(
-    fusion ? [{ cle: 'tout', titre: tv.catalogue, sous: '', articles: familles.flatMap((g) => g.articles) }] : familles,
+    fusion ? [{ cle: 'tout', titre: tv.catalogue, sous: '', articles: triees.flatMap((g) => g.articles) }] : triees,
   );
   function rayon(objet: string): string | null {
     return fusion ? (familles.find((g) => g.articles.some((a) => a.objet === objet))?.titre ?? null) : null;
@@ -133,6 +217,29 @@
 </script>
 
 <div class="vitrine">
+  {#if dernier.length > 0 && panierVide}
+    <button class="memes" onclick={() => reprendrePanier(catalogue, enseigne.id)}>
+      <b>{t.meme_panier}</b>
+      <span>{contenuCargo(dernier, true)}</span>
+    </button>
+  {/if}
+  {#if long}
+    <div class="filtres" role="group" aria-label={tv.filtres}>
+      <button aria-pressed={rayonVu === null} onclick={() => (rayonVu = null)}>{tv.tout} <small>{articles.length}</small></button>
+      {#if familles.length > 1}
+        {#each familles as g (g.cle)}
+          <button aria-pressed={rayonVu === g.cle} onclick={() => (rayonVu = rayonVu === g.cle ? null : g.cle)}>
+            {g.titre} <small>{g.articles.length}</small>
+          </button>
+        {/each}
+      {/if}
+      {#if utiles > 0}
+        <button class="usage" aria-pressed={seulUtile} onclick={() => (seulUtile = !seulUtile)}>{tv.utile} <small>{utiles}</small></button>
+      {/if}
+      <button class="usage" aria-pressed={seulPayable} onclick={() => (seulPayable = !seulPayable)}>{tv.payable}</button>
+    </div>
+    {#if groupes.length === 0}<p class="rien">{tv.aucun}</p>{/if}
+  {/if}
   {#each groupes as groupe (groupe.cle)}
     <section aria-label={groupe.titre}>
       {#if !(sansTitre && groupes.length === 1)}
@@ -155,7 +262,8 @@
           {@const combustible = fiche(article.objet)?.categorie === 'combustible'}
           <!-- Agency ne reprend que les pompes Gen I (D750, D935) : un prix de revente seulement sur les articles qui en ont un. -->
           {@const revente = article.vente != null}
-          <article class:dedans={dedans > 0}>
+          {@const tours = pourTourelles(article.objet)}
+          <article id={`article-${article.objet}`} class:dedans={dedans > 0} class:vise={vise === article.objet}>
             <span class="image">
               {#if photo}<img src={photo} alt="" loading="lazy" />{/if}
               {#if r}<span class="rayon">{r}</span>{/if}
@@ -163,6 +271,7 @@
             <div class="corps">
               <b class="nom">{nomObjet(article.objet)}</b>
               {#if e}<span class="effet">{e}</span>{/if}
+              {#if tours}<span class="tours">{tours}</span>{/if}
               <span class="possede">
                 {remplir(t.tu_en_as, { n: n >= 1 ? quantiteCourte(article.objet, n) : '0' })}{#if revente}{' · '}{remplir(t.rachat, { tx: prixFormat.format(rachatDuJour(vue, catalogue, article.objet, article.compagnie) ?? 0) })}{/if}
                 {#if revente && enStock(article.objet) >= 1}
@@ -219,6 +328,10 @@
       </div>
     </section>
   {/each}
+  {#if libre && articles.length <= 3 && articles.some((a) => /_1$/.test(a.objet))}
+    <!-- Z20 : une page de deux ou trois articles dit d'où vient la suite (D746, 36). -->
+    <p class="rien">{textes.jeu.ville_v5.annuaire.gen_i}{textes.jeu.ville_v5.annuaire.gen_suite}</p>
+  {/if}
 </div>
 
 <style>
@@ -229,6 +342,71 @@
   section {
     display: flow-root;
     margin-top: 18px;
+  }
+  .memes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    max-width: 100%;
+    margin-top: 14px;
+    padding: 10px 14px;
+    background: rgba(4, 10, 22, 0.82);
+    border: 1px solid var(--b-clair);
+    border-radius: var(--b-rayon);
+    color: #a9bfdc;
+    font: 500 13px/1.35 var(--corps);
+    text-align: left;
+    cursor: pointer;
+  }
+  .memes b {
+    color: var(--b-clair);
+    font-weight: 700;
+  }
+  .memes:hover {
+    background: color-mix(in srgb, var(--b-clair) 14%, rgba(4, 10, 22, 0.82));
+  }
+  .filtres {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 16px;
+  }
+  .filtres button {
+    padding: 8px 12px;
+    background: rgba(4, 10, 22, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #c9d6ea;
+    font: 600 13px/1.1 var(--corps);
+    cursor: pointer;
+  }
+  .filtres small {
+    margin-left: 4px;
+    font-size: 12px;
+    color: #a9bfdc;
+  }
+  .filtres button:hover {
+    border-color: rgba(255, 255, 255, 0.4);
+  }
+  .filtres button[aria-pressed='true'] {
+    border-color: var(--b-clair);
+    color: #fff;
+    background: color-mix(in srgb, var(--b-clair) 16%, rgba(4, 10, 22, 0.82));
+  }
+  .filtres .usage {
+    border-style: dashed;
+  }
+  .filtres .usage[aria-pressed='true'] {
+    border-style: solid;
+  }
+  .rien {
+    margin: 18px 0 0;
+    font: 400 13px/1.4 var(--corps);
+    color: #a9bfdc;
+  }
+  .tours {
+    font: 600 13px/1.3 var(--corps);
+    color: #7ce0a8;
   }
   h2 {
     display: flex;
@@ -288,6 +466,9 @@
     width: 42px;
     height: 2px;
     background: var(--b-clair);
+  }
+  article.vise {
+    border-color: var(--b-clair);
   }
   article.dedans {
     border-color: rgba(95, 224, 160, 0.55);
@@ -439,5 +620,60 @@
     margin-top: 6px;
     font: 400 12px/1.3 var(--corps);
     color: #a9bfdc;
+  }
+  /* Téléphone (M10, M16) : deux colonnes, des gestes au doigt. */
+  @media (max-width: 900px) {
+    .vitrine {
+      padding: 2px 12px 20px;
+    }
+    .cartes {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .image {
+      height: 92px;
+    }
+    .corps {
+      padding: 10px;
+    }
+    .filtres {
+      flex-wrap: nowrap;
+      margin-inline: -12px;
+      padding: 0 12px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .filtres button {
+      flex: none;
+      min-height: 44px;
+    }
+    .ajout {
+      height: 44px;
+    }
+    .ajout,
+    .pas {
+      width: 100%;
+      justify-content: center;
+    }
+    .pas {
+      align-items: stretch;
+    }
+    .lab {
+      font-size: 12px;
+    }
+    .ctl {
+      justify-content: space-between;
+    }
+    .ctl button {
+      width: 44px;
+      height: 44px;
+    }
+    .lien {
+      min-height: 44px;
+    }
+    .soute {
+      min-height: 44px;
+      text-align: left;
+    }
   }
 </style>

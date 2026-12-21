@@ -3,11 +3,18 @@
   // par famille, puis les objets en cartes (D626 : plus visuel qu'un tableau), triés par catégorie (D971 : plus de valeur en TX ; une teinte discrète par catégorie). Un clic
   // sur une carte ouvre sa fiche dans le visiophone. On ne vend rien d'ici (D626) : on passe commande à la
   // Métropole, ou on charge une flotte au Quai pour aller vendre.
-  import { jeu, nomObjet, quantiteCourte, unites } from '../../lib/base.svelte';
+  import { aCharger } from '../../lib/a-charger.svelte';
+  import { agir, jeu, lot, nomObjet, quantiteCourte, unites } from '../../lib/base.svelte';
+  import { accepte } from '../../lib/batiments';
+  import { cheminBatiment, cheminCompagnie } from '../../lib/ecrans';
+  import { aller } from '../../lib/etat.svelte';
+  import { estA, flottesFormees } from '../../lib/flottes';
+  import { cocherTout, rachat } from '../../lib/ventes.svelte';
+  import { villeOuverte, villesConnues } from '../../lib/villes';
   import Icone from '../../lib/Icone.svelte';
-  import { dessinObjet } from '../../lib/icones';
+  import { dessinObjet, SIGNES } from '../../lib/icones';
   import { photoObjet } from '../../lib/images';
-  import { basculer, estSelection } from '../../lib/interface.svelte';
+  import { basculer, estSelection, selectionner } from '../../lib/interface.svelte';
   import { teinteCategorie } from '../../lib/couleurs-categories';
   import { examinable, montre, repertorie, TUTO } from '../../lib/visio.svelte';
   import { poids, remplir } from '../../lib/format';
@@ -34,9 +41,18 @@
   const debut = $derived(etape < TUTO.LIBRE);
   const INCONNUS = Array.from({ length: 11 }, (_, rang) => rang);
   function choisir(objet: string) {
+    if (choix !== null) {
+      choix = choix.includes(objet) ? choix.filter((o) => o !== objet) : [...choix, objet];
+      return;
+    }
     if (examinable(etape, objet)) basculer({ genre: 'objet', objet });
   }
 
+  // D1432 (B-ENT2) : le plus lourd d'abord (la surcharge se règle par là), et une recherche par le nom.
+  let lourd = $state(false);
+  let cherche = $state('');
+  const poidsDe = (o: { fiche: { poids_kg: number }; quantite: number }) => o.quantite * o.fiche.poids_kg;
+  const simple = (mot: string) => mot.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   const objets = $derived(
     catalogue.objets.objet
       .filter((f) => f.id !== 'hexatag' && repertorie(etape, f.id))
@@ -48,6 +64,7 @@
       .filter((o) => o.quantite >= 1 - 1e-9)
       .sort(
         (a, b) =>
+          (lourd ? poidsDe(b) - poidsDe(a) : 0) ||
           rangCategorie(a.fiche.categorie) - rangCategorie(b.fiche.categorie) ||
           nomObjet(a.fiche.id).localeCompare(nomObjet(b.fiche.id), 'fr'),
       ),
@@ -64,7 +81,69 @@
   const cuve = $derived(objets.filter((o) => o.fiche.liquide));
   const cuveKg = $derived(cuve.reduce((s, o) => s + (vue.etat.entrepot[o.fiche.id] ?? 0) * o.fiche.poids_kg, 0));
   let filtre = $state<string | null>(null);
-  const liste = $derived(filtre === null ? objets : objets.filter((o) => o.fiche.categorie === filtre));
+  /** D1432 (B-ENT2) : en jeu libre, les familles présentes, les plus fournies d'abord ; les petites dans « Autres ». */
+  const AUTRES = 'autres';
+  const NB_FILTRES = 5;
+  const presentes = $derived.by(() => {
+    const n: Record<string, number> = {};
+    for (const o of objets) if (!o.fiche.liquide) n[o.fiche.categorie] = (n[o.fiche.categorie] ?? 0) + 1;
+    return Object.entries(n)
+      .sort((a, b) => b[1] - a[1])
+      .map(([famille, nb]) => ({ famille, nb }));
+  });
+  const grandes = $derived(presentes.length > NB_FILTRES + 1 ? presentes.slice(0, NB_FILTRES) : presentes);
+  const petites = $derived(presentes.slice(grandes.length));
+  function dansFiltre(famille: string): boolean {
+    // Les filtres ne sont pas montrés dans la Cuve : ils n'y valent pas.
+    if (filtre === null || filtre === famille || (!debut && onglet === 'cuve')) return true;
+    return filtre === AUTRES && petites.some((p) => p.famille === famille);
+  }
+  const trouve = (o: { fiche: { id: string } }) => simple(cherche) === '' || simple(nomObjet(o.fiche.id)).includes(simple(cherche));
+  const liste = $derived(objets.filter((o) => dansFiltre(o.fiche.categorie) && trouve(o)));
+
+  // --- Plusieurs objets à la fois (D1432, B-ENT3) ------------------------------------------------
+  /** Les objets cochés ; null : on ne choisit pas, un clic ouvre la fiche. */
+  let choix = $state<string[] | null>(null);
+  const pris = $derived(objets.filter((o) => choix?.includes(o.fiche.id)));
+  const prisKg = $derived(pris.reduce((s, o) => s + poidsDe(o), 0));
+  function selection() {
+    choix = choix === null ? [] : null;
+    if (choix !== null) selectionner(null);
+  }
+  /** L'acheteur qui reprend le plus de ces objets, la Métropole favorite à égalité. On ne vend rien d'ici (D626) : le lot
+   *  se prépare, et se valide chez lui. */
+  const acheteur = $derived.by(() => {
+    const favorite = villeOuverte(vue, null, null);
+    const villes = [favorite, ...villesConnues(vue).filter((v) => v.id !== favorite.id)];
+    let mieux: { ville: string; compagnie: string; objets: string[] } | null = null;
+    for (const v of villes) {
+      const repris = pris.map((o) => o.fiche.id).filter((o) => rachat(catalogue, o, v.acheteur) !== undefined);
+      if (repris.length > (mieux?.objets.length ?? 0)) mieux = { ville: v.id, compagnie: v.acheteur, objets: repris };
+    }
+    return mieux;
+  });
+  function vendre() {
+    if (acheteur === null) return;
+    cocherTout(acheteur.compagnie, acheteur.objets);
+    aller(cheminCompagnie(acheteur.compagnie, acheteur.ville));
+  }
+  const flottesIci = $derived(flottesFormees(vue).filter((f) => estA(f.flotte, vue.base)).length);
+  function charger() {
+    aCharger.objets = pris.map((o) => o.fiche.id);
+    aller(cheminBatiment('quai'));
+  }
+  /** Le rebut : ce que le Recycleur broie, tant qu'il a de la place. */
+  const recycleur = $derived(vue.batiments.find((b) => b.id === 'recycleur' && b.connecte)?.stockage ?? null);
+  const placeRecycleur = $derived(recycleur ? Math.max(0, recycleur.capacite_kg - recycleur.poids_kg) : 0);
+  const rebut = $derived(pris.filter((o) => accepte(catalogue, 'recycleur', o.fiche.id)));
+  const refusRebut = $derived(recycleur === null ? t.rebut_sans : rebut.length === 0 ? t.rebut_rien : placeRecycleur < 1 ? t.rebut_plein : '');
+  async function jeter() {
+    const fait = await agir(
+      lot(rebut.map((o) => ({ type: 'charger', batiment: 'recycleur', objet: o.fiche.id, quantite: o.quantite }))),
+      t.rebut_fait,
+    );
+    if (fait) choix = null;
+  }
   // D1196 (Preda, 18/12) : deux catégories, l'Entrepôt (les objets physiques) et la Cuve (les liquides).
   const solides = $derived(liste.filter((o) => !o.fiche.liquide));
   const liquides = $derived(liste.filter((o) => o.fiche.liquide));
@@ -81,7 +160,8 @@
       <button
         class="objet"
         style:--groupe={teinteCategorie(o.fiche.categorie)}
-        class:ouvert={estSelection({ genre: 'objet', objet: o.fiche.id })}
+        class:ouvert={choix === null ? estSelection({ genre: 'objet', objet: o.fiche.id }) : choix.includes(o.fiche.id)}
+        aria-pressed={choix === null ? undefined : choix.includes(o.fiche.id)}
         class:fige={!examinable(etape, o.fiche.id)}
         class:encadre={o.fiche.id === 'robx_1' && montre('robots')}
         title={categories[o.fiche.categorie] ?? o.fiche.categorie}
@@ -91,8 +171,10 @@
           {#if photo}<img src={photo} alt="" loading="lazy" />{:else}<Icone trace={dessin.trace} couleur={dessin.couleur} taille={26} />{/if}
           <!-- D965 : combien, sur l'illustration, comme dans les stockages des véhicules. -->
           <span class="combien mono">{quantiteCourte(o.fiche.id, o.quantite)}</span>
+          {#if choix !== null}<span class="coche" aria-hidden="true">{#if choix.includes(o.fiche.id)}<Icone trace={SIGNES.coche} taille={12} />{/if}</span>{/if}
         </span>
         <span class="nom">{nomObjet(o.fiche.id)}</span>
+        {#if lourd && !o.fiche.vrac}<span class="mono lourd">{poids(poidsDe(o))}</span>{/if}
       </button>
     </li>
   {/each}
@@ -106,7 +188,27 @@
         <button aria-pressed={onglet === 'cuve'} onclick={() => (onglet = 'cuve')}>{tc.cuve} · {liquides.length}</button>
       </div>
     {/if}
-    {#if debut || onglet === 'entrepot'}
+    {#if !debut}
+      <div class="outils">
+        <input type="search" placeholder={t.chercher_objet} aria-label={t.chercher_objet} bind:value={cherche} />
+        <button aria-pressed={lourd} onclick={() => (lourd = !lourd)}>{t.plus_lourd}</button>
+        <button aria-pressed={choix !== null} onclick={selection}>{choix === null ? t.selection : t.selection_fin}</button>
+      </div>
+    {/if}
+    {#if !debut && onglet === 'entrepot'}
+    <div class="filtres" role="group" aria-label={textes.jeu.inventaire.titre}>
+      <button aria-pressed={filtre === null} onclick={() => (filtre = null)}>{t.tout} · {objets.length - cuve.length}</button>
+      {#each grandes as g (g.famille)}
+        <button aria-pressed={filtre === g.famille} onclick={() => (filtre = filtre === g.famille ? null : g.famille)}>
+          <span class="pastille" style:background={teinteCategorie(g.famille)}></span>
+          {categories[g.famille] ?? g.famille} · {g.nb}
+        </button>
+      {/each}
+      {#if petites.length > 0}
+        <button aria-pressed={filtre === AUTRES} onclick={() => (filtre = filtre === AUTRES ? null : AUTRES)}>{t.autres_familles} · {petites.reduce((s, p) => s + p.nb, 0)}</button>
+      {/if}
+    </div>
+    {:else if debut}
     <div class="filtres" role="group" aria-label={textes.jeu.inventaire.titre}>
       <button aria-pressed={filtre === null} onclick={() => (filtre = null)}>{t.tout} · {objets.length}</button>
       {#each familles as famille (famille)}
@@ -118,6 +220,25 @@
     </div>
     {/if}
   </div>
+
+  {#if choix !== null}
+    <div class="lot">
+      <span class="mono">{remplir(pris.length === 1 ? t.pris_un : t.pris, { n: pris.length, kg: poids(prisKg) })}</span>
+      <button class="btn sm" disabled={acheteur === null} onclick={vendre}>
+        {acheteur !== null && acheteur.objets.length < pris.length ? remplir(t.vendre_part, { n: acheteur.objets.length, total: pris.length }) : t.vendre_choix}
+      </button>
+      <button class="btn sm ghost" disabled={pris.length === 0 || flottesIci === 0} onclick={charger}>{t.charger_choix}</button>
+      <button class="btn sm ghost" disabled={jeu.occupe || refusRebut !== ''} onclick={() => void jeter()}>{t.rebut}</button>
+      <!-- Un bouton éteint dit sa raison. -->
+      {#if pris.length > 0}
+        {#if acheteur === null}<small>{t.vendre_personne}</small>{/if}
+        {#if flottesIci === 0}<small>{t.charger_sans_flotte}</small>{/if}
+        {#if refusRebut}<small>{refusRebut}</small>{/if}
+      {:else}
+        <small>{t.pris_aucun}</small>
+      {/if}
+    </div>
+  {/if}
 
   {#if debut}
     <ul class="objets">
@@ -134,7 +255,7 @@
   {:else if onglet === 'entrepot'}
     <ul class="objets">
       {@render cartes(solides)}
-      {#if solides.length === 0}<li class="vide">{textes.jeu.inventaire.vide ?? ''}</li>{/if}
+      {#if solides.length === 0}<li class="vide">{objets.length > 0 ? t.rien_trouve : textes.jeu.inventaire.vide}</li>{/if}
     </ul>
   {:else}
     <div class="cuve" aria-label={tf.cuve}>
@@ -167,6 +288,84 @@
     gap: 8px 12px;
     padding: 10px 12px;
     border-bottom: 1px solid rgba(120, 190, 255, 0.16);
+  }
+  .outils {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .outils input {
+    width: 170px;
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid rgba(120, 190, 255, 0.25);
+    background: rgba(2, 6, 14, 0.6);
+    color: #e8f3ff;
+    font: 13px var(--corps);
+  }
+  .outils button {
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid rgba(120, 190, 255, 0.25);
+    background: transparent;
+    color: #c9dbef;
+    font: 500 13px var(--corps);
+    cursor: pointer;
+  }
+  .outils button[aria-pressed='true'] {
+    border-color: #43d1ff;
+    background: rgba(67, 209, 255, 0.12);
+    color: #e8f3ff;
+  }
+  .lot {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(67, 209, 255, 0.35);
+    background: rgba(6, 18, 34, 0.96);
+  }
+  .lot .mono {
+    margin-right: 6px;
+  }
+  .lot small {
+    font-size: 12px;
+    color: #8fb0d3;
+  }
+  .coche {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border: 1px solid #43d1ff;
+    background: rgba(2, 6, 14, 0.85);
+    color: #43d1ff;
+  }
+  .mono.lourd {
+    color: #8fb0d3;
+  }
+  :global(.fd.etroit) .outils {
+    width: 100%;
+  }
+  :global(.fd.etroit) .outils input {
+    flex: 1 1 100%;
+    height: 44px;
+    font-size: 16px;
+  }
+  :global(.fd.etroit) .outils button,
+  :global(.fd.etroit) .filtres button,
+  :global(.fd.etroit) .onglets button {
+    height: 44px;
+  }
+  :global(.fd.etroit) .lot .btn {
+    min-height: 44px;
   }
   .filtres {
     display: flex;

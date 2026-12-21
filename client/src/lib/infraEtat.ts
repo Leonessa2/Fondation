@@ -50,7 +50,7 @@ export function lignesInfrastructure(region: string, o: OptionsInfra): LigneBati
       niveau: niv(REMPART),
       role: t.chantier.role,
       etat: o.chantier ? remplir(textes.jeu.chantier_etat.robots, { n: o.chantier.robots }) : service,
-      pouvoir: o.chantier ? texteChantier(o.chantier, o.etatPct, 'capitale', o.maintenant) : remplir(t.pouvoirs.chantier, { v: nombre(reparationVilles(region), 1) }),
+      pouvoir: o.chantier ? texteChantier(o.chantier, o.etatPct, o.maintenant) : remplir(t.pouvoirs.chantier, { v: nombre(reparationVilles(region), 1) }),
       ok: !hs && (o.chantier == null || o.chantier.robots > 0),
       vers: o.vers?.chantier,
       gros: o.chantier ? { val: nombre(o.chantier.plaques), lib: textes.jeu.chantier_etat.plaques_court } : undefined,

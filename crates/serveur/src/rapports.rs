@@ -507,12 +507,24 @@ impl Faits {
             .iter()
             .map(|t| {
                 let roule = t.trajet.as_ref().filter(|tr| tr.fin() > instant);
+                // D1432 : tout ce que portent ses envois, additionné par objet.
+                let a_bord = moteur::registre::train(t.id);
+                let mut contenu: BTreeMap<String, f64> = BTreeMap::new();
+                for (objet, q) in reseau
+                    .envois
+                    .iter()
+                    .filter(|e| e.lieu == a_bord)
+                    .flat_map(|e| &e.contenu)
+                {
+                    *contenu.entry(objet.clone()).or_default() += q;
+                }
                 moteur::rapports::TrainEtatVu {
                     id: t.id,
                     lieu: t.gare.clone(),
                     vers: roule.and_then(|tr| tr.etapes.last().cloned()),
                     arrivee_min: roule.map(|tr| (tr.fin() - instant) as f64 / 60.0),
                     vide: roule.is_some_and(|tr| tr.vide),
+                    contenu,
                 }
             })
             .collect();

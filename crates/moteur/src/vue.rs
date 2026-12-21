@@ -205,7 +205,11 @@ pub struct PriseMaree {
 pub fn points(etat: &EtatBase) -> i64 {
     let d = donnees();
     let mut tx = 0_i64;
+    // D1430 : un bâtiment que le jeu n'a plus ne compte pas (base pas encore remise à jour).
     for (id, batiment) in &etat.batiments {
+        if IdBatiment::RETIRES.contains(id) {
+            continue;
+        }
         let base_tx = d.batiments.fiche(*id).base_tx;
         for niveau in 1..=batiment.niveau {
             // D1313 : au prix plein, sans la remise des premiers niveaux.

@@ -133,6 +133,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 }
 /* Replay d'un vrai combat (D603) : pas de tactique ni de choix du lieu (pas encore dans le jeu). */
 body.reel .tac{display:none}
+body.illisible>:not(p){visibility:hidden}
+body.illisible #bX{visibility:visible}
+p.illisible{position:fixed;inset:0;display:grid;place-items:center;margin:0;font-size:20px}
 body.reel .loc{pointer-events:none}
 /* Les boutons (dont Fermer) restent au-dessus du résultat. */
 body.reel .ctl{z-index:9}

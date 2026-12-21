@@ -1,6 +1,7 @@
 <script lang="ts">
   // D1101, D1102 : PredaMillion, la loterie au Tiki Bar, commune à toutes les planètes. On coche 4 numéros sur 20 (D1103 ; ou au hasard), un ticket
   // coûte 50 TX, 5 par semaine au plus ; tirage chaque lundi, annoncé par PNN ; les rangs se partagent la cagnotte.
+  import Panne from './Panne.svelte';
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
   import { jeu, jouerPredaMillion } from '../../lib/base.svelte';
@@ -18,12 +19,15 @@
   let coches = $state<number[]>([]);
 
   function charger() {
-    api
+    return api
       .loterie()
-      .then((l) => (loterie = l))
+      .then((l) => {
+        loterie = l;
+        erreur = false;
+      })
       .catch(() => (erreur = true));
   }
-  onMount(charger);
+  onMount(() => void charger());
 
   const numeros = Array.from({ length: r.numeros_max }, (_, i) => i + 1);
   const semaine = $derived(loterie?.semaine ?? 0);
@@ -71,7 +75,7 @@
   </header>
 
   {#if erreur}
-    <p class="vide">{t.erreur}</p>
+    <Panne texte={t.erreur} relire={charger} />
   {:else if !loterie}
     <p class="vide" role="status">{t.charge}</p>
   {:else}

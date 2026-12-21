@@ -258,4 +258,9 @@
     text-align: center;
     white-space: normal;
   }
+  @media (max-width: 900px) {
+    .geste .btn.bloc {
+      min-height: 44px;
+    }
+  }
 </style>

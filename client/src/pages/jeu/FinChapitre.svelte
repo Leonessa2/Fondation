@@ -43,6 +43,9 @@
   });
 </script>
 
+<!-- D1432 : la carte finale se ferme aussi au clavier. -->
+<svelte:window onkeydown={(e) => e.key === 'Escape' && fete?.final && (fete = null)} />
+
 <!-- D1353 : la carte finale attend la dernière réplique de l’IA (ses adieux d’abord). -->
 {#if fete && (!fete.final || visio.file.length <= 1)}
   {@const f = fete}
@@ -53,7 +56,7 @@
     <p class="acquis">{t.acquis[f.numero - 1]}</p>
     {#if f.final}
       <p class="texte">{t.final_texte}</p>
-      <button class="btn plein" onclick={() => (fete = null)}>{t.final_bouton}</button>
+      <button class="btn plein" onclick={() => (fete = null)}>{t.final_bouton} <kbd>[Échap]</kbd></button>
     {:else}
       <p class="suite">{remplir(t.suite, { titre: titres[f.numero] })}</p>
     {/if}
@@ -133,6 +136,28 @@
     letter-spacing: 0.18em;
     text-transform: uppercase;
     color: #8fb0d3;
+  }
+  kbd {
+    margin-left: 8px;
+    font: inherit;
+    opacity: 0.7;
+  }
+  @media (max-width: 900px) {
+    .numero,
+    .suite {
+      font-size: 12px;
+      letter-spacing: 0.12em;
+    }
+    .fete.final {
+      max-height: calc(100dvh - 24px);
+      overflow-y: auto;
+    }
+    .final .btn {
+      min-height: 44px;
+    }
+    kbd {
+      display: none;
+    }
   }
   @keyframes entree {
     from {

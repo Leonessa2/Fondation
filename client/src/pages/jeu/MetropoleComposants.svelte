@@ -182,4 +182,31 @@
   .corps {
     margin-top: 16px;
   }
+  @media (max-width: 900px) {
+    .ville {
+      padding: 14px 12px 24px;
+    }
+    .place-visio {
+      display: none;
+    }
+    .tete {
+      padding-top: 4px;
+    }
+    .tete :global(.retour) {
+      min-height: 44px;
+    }
+    h1 {
+      font-size: 32px;
+    }
+    .corps :global(.btn.sm) {
+      font-size: 12px;
+    }
+    .onglets-cap :global(.onglet),
+    .onglets-cap .onglet {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      box-sizing: border-box;
+    }
+  }
 </style>

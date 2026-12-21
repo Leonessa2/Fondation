@@ -39,7 +39,8 @@
   }
 </script>
 
-<svelte:window onmessage={message} />
+<!-- D1430 : [Échap] ferme aussi quand le jeu, et non le cadre, a le clavier. -->
+<svelte:window onmessage={message} onkeydown={(e) => e.key === 'Escape' && (replay.adresse = null)} />
 
 {#if replay.adresse}
   <div class="replay">

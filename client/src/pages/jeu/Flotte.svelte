@@ -5,7 +5,7 @@
   // choisit un ou plusieurs véhicules actifs du Spatioport.
   import { agir, fiche as ficheObjet, jeu, nomObjet, quantiteCourte, resumeVehicule } from '../../lib/base.svelte';
   import { coordonnees } from '../../lib/carte';
-  import { CHEMIN_RESUME, cheminFlotte, cheminVue } from '../../lib/ecrans';
+  import { cheminFlotte, cheminVue } from '../../lib/ecrans';
   import {
     apports,
     avancee,
@@ -17,6 +17,9 @@
     destination,
     escale,
     estA,
+    frein,
+    pleinPossible,
+    prixReparationFlotte,
     ficheEquipement,
     ficheVaisseau,
     armureVehicule,
@@ -93,7 +96,6 @@
   const reste = $derived(flotte?.trajet ? Math.max(0, flotte.trajet.arrivee - vue.maintenant) : 0);
   /** À l'étape du déchargement, la flotte n'est peut-être pas encore rentrée. */
   const attendRetour = $derived(etape === TUTO.DECHARGER && flotte?.trajet != null);
-  const emplacements = $derived(Math.max(1, vue.places.flottes));
   $effect(() => {
     ui.flotte = numero;
   });
@@ -135,7 +137,12 @@
     const n = Math.min(vehicule?.soute?.[objetPasse] ?? 0, f.poids_kg > 0 ? Math.max(0, libre) / f.poids_kg : Infinity);
     return f.vrac ? n : Math.floor(n + 1e-6);
   }
+  /** D1432 : un seul choix « à qui » ; d'office, le premier qui a la place. */
+  let passeVers = $state(-1);
+  const autres = $derived((flotte?.vaisseaux ?? []).map((_, i) => i).filter((i) => i !== rang));
+  const versQui = $derived(autres.includes(passeVers) ? passeVers : (autres.find((i) => aPasser(i) > 0) ?? autres[0] ?? -1));
   async function passer(vers: number): Promise<void> {
+    if (vers < 0) return;
     const objet = objetPasse;
     await agir(
       { type: 'passer_stock', flotte: numero, de: rang, vers, objet, quantite: aPasser(vers) },
@@ -151,6 +158,20 @@
   const vitesseNeuve = $derived(flotte ? Math.min(...flotte.vaisseaux.map((v) => caracteristiques(v).vitesse)) : 0);
   const reservoir = $derived(flotte ? carburantUtilisable(flotte) : null);
   const tropFort = $derived(flotte ? carburantTropFort(flotte) : null);
+  // D1432 : l'état de la flotte en une phrase, et ce qui le règle quand elle est à la base. Le seuil n'est qu'un seuil
+  // d'affichage : sous lui, le véhicule tombe à la prochaine salve ou presque.
+  const PRESQUE_DETRUIT_PCT = 10;
+  const enDanger = $derived((flotte?.vaisseaux ?? []).filter((v) => 100 - v.degats_pct < PRESQUE_DETRUIT_PCT).length);
+  const lent = $derived(flotte && libre && !sec ? frein(flotte) : null);
+  const reparation = $derived(flotte && libre && aLaBase ? prixReparationFlotte(flotte) : 0);
+  const plein = $derived(flotte && libre && aLaBase ? pleinPossible(vue, flotte) : 0);
+  /** « Renvoyer au hangar » se confirme dans son bouton. */
+  let rendreSur = $state(false);
+  $effect(() => {
+    void rang;
+    void numero;
+    rendreSur = false;
+  });
   /** Le navigateur au poste (D609) : toute la flotte roule plus vite. */
   const gain = $derived(flotte ? gainNavigation(jeu.catalogue!, vue, numero) : 0);
   // Prise en main : sur le résumé, le véhicule à ouvrir clignote ; dans le véhicule, le retour à la
@@ -281,7 +302,7 @@
     <div class="actions">
       {#if aLaBase || id !== 'soute'}
         <button class="btn sm" class:plein={estSelection(sel)} title={cout === null ? tv.niveau_max : remplir(tv.ameliorer, { n: niveauDe(vehicule, id) + 1 })} onclick={() => ouvrirFiche(sel)}>
-          {tv.bouton_equipement}
+          {id === 'soute' ? tv.bouton_equipement : remplir(tv.regler, { nom: nomObjet(id) })}
         </button>
       {/if}
     </div>
@@ -319,6 +340,36 @@
     </ul>
     <p class="note">{textes.jeu.hangar.cliquer} {t.regle}</p>
   </section>
+{/snippet}
+
+<!-- D1432 : ce qui ne va pas, et de quoi le régler à la base, avant tout le reste. -->
+{#snippet verdict(flotte: Flotte)}
+  {#if enDanger > 0 || reparation > 0 || plein >= 1}
+    <section class="carte verdict" class:danger={enDanger > 0}>
+      {#if enDanger > 0}<p><b>{remplir(enDanger > 1 ? t.presque_detruits_n : t.presque_detruit_1, { n: enDanger })}</b></p>{/if}
+      {#if reparation > 0 || plein >= 1}
+        <div class="boutons">
+          {#if reparation > 0}
+            <button
+              class="btn sm"
+              class:plein={enDanger > 0}
+              disabled={jeu.occupe || vue.etat.tx < reparation}
+              title={vue.etat.tx < reparation ? textes.jeu.refus.tx_insuffisants : undefined}
+              onclick={() => void agir({ type: 'reparer_vehicules', flotte: numero }, textes.jeu.combat.repares)}
+            >
+              {remplir(t.reparer, { tx: nombre(reparation) })}
+            </button>
+          {/if}
+          {#if plein >= 1}
+            <button class="btn sm" class:plein={sec} disabled={jeu.occupe} onclick={() => void agir({ type: 'remplir_reservoir', flotte: numero }, t.reservoir_rempli)}>
+              {remplir(t.faire_le_plein, { kg: nombre(plein) })}
+            </button>
+          {/if}
+        </div>
+      {/if}
+      {#if reparation > vue.etat.tx}<p class="note manque">{textes.jeu.refus.tx_insuffisants}</p>{/if}
+    </section>
+  {/if}
 {/snippet}
 
 <!-- D1421 : où est la flotte, ce qu'on lui ordonne en route, et son carburant : sur le résumé, ou sur la page de son seul
@@ -452,14 +503,7 @@
 {/snippet}
 
 <div class="page-flotte" bind:this={page} class:etroit={ui.etroit}>
-  {#if ui.etroit}
-    <nav class="onglets" aria-label={textes.jeu.cadre.lieux}>
-      <Lien vers={CHEMIN_RESUME} classe="onglet">{textes.jeu.cadre.base}</Lien>
-      {#each { length: emplacements }, n (n)}
-        <Lien vers={cheminFlotte(n)} classe={n === numero ? 'onglet actif' : 'onglet'}>{nomFlotte(vue, n)}</Lien>
-      {/each}
-    </nav>
-  {/if}
+  <!-- D1432 : au téléphone, la base et les flottes sont dans la rangée des lieux (Lieux.svelte) : pas de seconde rangée. -->
 
   {#if flotte === null}
     <section class="carte vide">
@@ -470,6 +514,7 @@
   {:else if vehicule === null}
     <!-- Le résumé de la flotte (D547) : ses véhicules, sa route, sa soute. C'est elle qui voyage. -->
     {@render bande(flotte)}
+    {@render verdict(flotte)}
     <section class="carte tete">
       <div class="titre-flotte">
         <p class="famille">{t.resume}</p>
@@ -481,7 +526,12 @@
         {@render jauge(tv.stock, `${nombre(soute(flotte))} / ${poids(souteMax(flotte))}`, place)}
         {@render jauge(t.reservoir, `${nombre(liquides(flotte))} / ${poids(reservoirMax(flotte))}`, ratio(liquides(flotte), reservoirMax(flotte)), sec ? '#ffb347' : '#43d1ff')}
         <p class="vitesse"><span>{tv.vitesse}</span><b>{remplir(t.kmh, { n: nombre(vitesseFlotte * (1 + gain / 100)) })}</b>{#if gain > 0}<em class="gain" title={textes.jeu.equipage.effets.navigation.replace('{pct}', nombre(gain, 1))}>+{nombre((vitesseFlotte * gain) / 100)}</em>{/if}</p>
-        {#if libre && !sec && vitesseRoute(flotte) < vitesseNeuve - 0.5}
+        {#if lent !== null}
+          {@const v = flotte.vaisseaux[lent]}
+          <p class="note lente">
+            {remplir(v.degats_pct > 0 ? t.freinee_degats : t.freinee_charge, { nom: nomNumerote(v, lent), pct: nombre(100 - v.degats_pct), n: nombre(vitesseNeuve) })}
+          </p>
+        {:else if libre && !sec && vitesseRoute(flotte) < vitesseNeuve - 0.5}
           <p class="note lente">{remplir(t.vitesse_reduite, { n: nombre(vitesseNeuve) })}</p>
         {/if}
       </div>
@@ -582,6 +632,7 @@
   {:else}
     <!-- La vue Composant d'un véhicule (D547) : il ne voyage qu'avec sa flotte. -->
     {#if solo}
+      {@render verdict(flotte)}
       {@render route(flotte)}
     {:else}
       {@render bande(flotte)}
@@ -597,7 +648,7 @@
         <!-- D1197 (Preda, 18/12) : on renomme ses véhicules. -->
         {#if nouveauNom === null}
           <div class="nommer">
-            <h1 class:encadre={montre('vehicule:nom')}>{solo ? nomVaisseau(vehicule) : nomNumerote(vehicule, rang)}</h1>
+            <h1 class:encadre={montre('vehicule:nom')}>{solo ? nomVaisseau(vehicule) : nomNumerote(vehicule, rang)}{#if nomVaisseau(vehicule) !== nomObjet(vehicule.modele)}<small class="du-modele"> ({nomObjet(vehicule.modele)})</small>{/if}</h1>
             {#if etape >= TUTO.LIBRE}
               <button class="btn sm ghost" onclick={() => (nouveauNom = vehicule.nom ?? '')}>{tv.renommer}</button>
             {/if}
@@ -705,6 +756,10 @@
                 etiquette={(objet) => (ficheEquipier(jeu.catalogue!, objet) ? `${nombre(formeDe(vue, objet))} %` : null)}
                 choisi={ui.selection?.genre === 'contenu' && ui.selection.flotte === numero && ui.selection.position === rang && ui.selection.equipement === id ? ui.selection.objet : null}
               />
+              <!-- D1432 : le nom de l'objet choisi, que la case ne donne qu'au survol. -->
+              {#if ui.selection?.genre === 'contenu' && ui.selection.flotte === numero && ui.selection.position === rang && ui.selection.equipement === id}
+                <b class="nom-choisi">{nomObjet(ui.selection.objet)}</b>
+              {/if}
             </div>
             {@render actionsEquipement(id)}
           </article>
@@ -761,11 +816,10 @@
               <select aria-label={tv.stock} value={objetPasse} onchange={(e) => (passeObjet = e.currentTarget.value)}>
                 {#each Object.keys(vehicule.soute ?? {}) as o (o)}<option value={o}>{nomObjet(o)}</option>{/each}
               </select>
-              {#each flotte.vaisseaux as autre, i (i)}
-                {#if i !== rang}
-                  <button class="btn sm" disabled={jeu.occupe || aPasser(i) <= 0} onclick={() => void passer(i)}>{remplir(tv.passer_a, { nom: nomNumerote(autre, i) })}</button>
-                {/if}
-              {/each}
+              <select aria-label={tv.vers_vehicule} value={versQui} onchange={(e) => (passeVers = Number(e.currentTarget.value))}>
+                {#each autres as i (i)}<option value={i}>{remplir(tv.passer_a, { nom: nomNumerote(flotte.vaisseaux[i], i) })}</option>{/each}
+              </select>
+              <button class="btn sm" disabled={jeu.occupe || aPasser(versQui) <= 0} onclick={() => void passer(versQui)}>{tv.passer}</button>
             </div>
           {/if}
         </div>
@@ -799,15 +853,21 @@
     {#if aLaBase && libre}
       <section class="carte">
         <button
-          class="btn sm ghost"
+          class="btn sm {rendreSur ? 'warn' : 'ghost'}"
           disabled={jeu.occupe}
+          onblur={() => (rendreSur = false)}
           onclick={async () => {
+            if (!rendreSur) {
+              rendreSur = true;
+              return;
+            }
+            rendreSur = false;
             if (await agir({ type: 'rendre_vaisseau', flotte: numero, position: rang }, remplir(t.rendu, { nom: nomObjet(vehicule.modele) }))) {
               aller(cheminFlotte(numero));
             }
           }}
         >
-          {t.rendre} · {nomObjet(vehicule.modele)}
+          {rendreSur ? remplir(t.rendre_sur, { nom: nomNumerote(vehicule, rang) }) : `${t.rendre} · ${nomNumerote(vehicule, rang)}`}
         </button>
       </section>
     {/if}
@@ -968,6 +1028,32 @@
     height: 100%;
     background: #43d1ff;
     transition: width 0.6s;
+  }
+
+  /* D1432 : le verdict, en tête. */
+  .verdict {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .verdict.danger {
+    border-color: rgba(255, 107, 107, 0.6);
+    box-shadow: inset 3px 0 0 #ff6b6b;
+  }
+  .verdict p b {
+    color: #ff9a9a;
+    font: 700 15px var(--titre);
+    letter-spacing: 1px;
+  }
+  .du-modele {
+    font: 600 16px var(--titre);
+    letter-spacing: 1px;
+    color: #9db6d8;
+    white-space: nowrap;
+  }
+  .nom-choisi {
+    font: 600 13px var(--corps);
+    color: #7fe8ff;
   }
 
   /* --- Le trajet --- */
@@ -1199,11 +1285,6 @@
   }
   .absent .nom {
     color: #ffb547;
-  }
-
-  .onglets {
-    display: flex;
-    gap: 8px;
   }
 
   /* --- Le résumé de la flotte (D547) --- */
@@ -1517,22 +1598,6 @@
   .retour .roule {
     color: #43d1ff;
   }
-  .onglets :global(.onglet) {
-    flex: 1;
-    display: grid;
-    place-items: center;
-    height: 44px;
-    border: 1px solid rgba(120, 190, 255, 0.2);
-    background: rgba(4, 10, 22, 0.7);
-    color: #c9dbef;
-    font: 700 12px var(--titre);
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
-  }
-  .onglets :global(.onglet.actif) {
-    border-color: #43d1ff;
-    color: #e8f3ff;
-  }
   .gain {
     margin-left: 6px;
     font: 700 11px var(--mono);
@@ -1553,6 +1618,42 @@
   }
   .passifs b {
     color: #5fe0a0;
+  }
+  /* D1432, téléphone : une rangée pour les véhicules, qui défile. */
+  .etroit .bande {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .etroit .bande :global(.puce) {
+    flex: none;
+    min-height: 44px;
+    white-space: nowrap;
+  }
+  .etroit :global(.rang) {
+    min-height: 44px;
+  }
+  .etroit :global(.btn),
+  .etroit .passer select {
+    min-height: 44px;
+  }
+  .etroit .passer select,
+  .etroit .nommer input {
+    font-size: 16px;
+  }
+  .etroit .nommer input {
+    min-width: 0;
+    width: 100%;
+    height: 44px;
+  }
+  .etroit .repartir {
+    min-height: 44px;
+  }
+  .etroit .n i,
+  .etroit .famille,
+  .etroit .par-vehicule-titre {
+    font-size: 12px;
   }
   /* D1197 : renommer un véhicule. */
   .nommer {

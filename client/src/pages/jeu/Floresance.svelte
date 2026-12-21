@@ -47,7 +47,10 @@
   }
 </script>
 
-<Panneau titre={t.titre} badge={remplir(t.changent, { temps: echeance(f.fin_jour - vue.maintenant) })} droite={t.aide}>
+<!-- D1432 (A6) : les marges et le fond des autres services. -->
+<div class="cadre">
+<Panneau titre={t.titre} badge={remplir(t.changent, { temps: echeance(f.fin_jour - vue.maintenant) })}>
+  <p class="intro">{t.aide}</p>
   {#if depart}
     <div class="depart">
       <p>{remplir(t.depart, { tx: nombre(r.depart_tx), taux: nombre(r.depart_taux_pct, 1) })}</p>
@@ -90,10 +93,10 @@
         {#each prets.offres.filter((o) => !o.mienne) as o (o.id)}
           <tr>
             <td><b>{o.preteur}</b></td>
-            <td class="nb">{nombre(o.montant_tx)} TX</td>
-            <td class="nb">{nombre(o.taux_pct, 1)} %</td>
-            <td class="nb">{remplir(t.jours, { n: o.jours })}</td>
-            <td class="nb">{nombre(du(o.montant_tx, o.taux_pct))} TX</td>
+            <td class="nb" data-lib={t.montant}>{nombre(o.montant_tx)} TX</td>
+            <td class="nb" data-lib={t.taux}>{nombre(o.taux_pct, 1)} %</td>
+            <td class="nb" data-lib={t.duree}>{remplir(t.jours, { n: o.jours })}</td>
+            <td class="nb" data-lib={t.a_rendre}>{nombre(du(o.montant_tx, o.taux_pct))} TX</td>
             <td><button class="btn sm" disabled={jeu.occupe || debutTuto} onclick={() => void emprunterTrader(o.id)}>{t.emprunter}</button></td>
           </tr>
         {/each}
@@ -116,9 +119,9 @@
           {@const tx = Math.max(1, Math.min(p.du_tx, Math.floor(versements[i] ?? p.du_tx)))}
           <tr>
             <td><b>{nomPreteur(p)}</b> <small>{nombre(p.taux_pct, 1)} %</small></td>
-            <td class="nb">{nombre(p.capital_tx)} TX</td>
-            <td class="nb">{nombre(p.du_tx)} TX</td>
-            <td class="nb" class:retard>{p.echeance == null ? t.sans_echeance : retard ? t.en_retard : remplir(t.dans, { temps: echeance(p.echeance - vue.maintenant) })}</td>
+            <td class="nb" data-lib={t.capital}>{nombre(p.capital_tx)} TX</td>
+            <td class="nb" data-lib={t.reste}>{nombre(p.du_tx)} TX</td>
+            <td class="nb" data-lib={t.echeance} class:retard>{p.echeance == null ? t.sans_echeance : retard ? t.en_retard : remplir(t.dans, { temps: echeance(p.echeance - vue.maintenant) })}</td>
             <td class="ordre">
               <input
                 type="number"
@@ -144,8 +147,23 @@
   {/if}
   <p class="note">{remplir(t.note, { part: nombre(r.part_ventes_pct), penalite: nombre(r.penalite_pct) })}</p>
 </Panneau>
+</div>
 
 <style>
+  .cadre {
+    display: flow-root;
+    margin: 0 14px 0 18px;
+    padding: 16px 18px 18px;
+    background: rgba(4, 10, 22, 0.9);
+    border: 1px solid rgba(120, 190, 255, 0.16);
+  }
+  .intro {
+    max-width: 90ch;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #c9dbef;
+  }
   h3 {
     margin: 18px 0 8px;
     font: 600 12px var(--titre);
@@ -227,5 +245,63 @@
     margin-top: 10px;
     font-size: 12px;
     opacity: 0.75;
+  }
+  @media (max-width: 900px) {
+    .cadre {
+      margin: 0 12px;
+      padding: 14px 12px;
+    }
+    .depart {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .durees {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    /* Chaque prêt s'empile : son nom, puis chaque valeur avec son libellé. */
+    table,
+    tbody,
+    tr,
+    td {
+      display: block;
+    }
+    thead {
+      display: none;
+    }
+    tr {
+      padding: 10px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    td {
+      padding: 4px 0;
+      border: 0;
+    }
+    td[data-lib] {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    td[data-lib]::before {
+      content: attr(data-lib);
+      color: #8fb0d3;
+      font-family: var(--corps);
+    }
+    td.ordre {
+      display: flex;
+    }
+    td small,
+    .cadre :global(.badge) {
+      font-size: 12px;
+    }
+    td .btn {
+      flex: 1;
+      width: 100%;
+    }
+    input {
+      width: 120px;
+      height: 44px;
+      box-sizing: border-box;
+      font-size: 16px;
+    }
   }
 </style>

@@ -2,8 +2,8 @@
   // D917 (Preda : « le choix de la nappe phréatique doit être fait depuis un bouton Réglages qui s'ouvre dans un panneau,
   // et un délai avant de pouvoir en changer ») : la nappe où aspirent les pompes d'une ligne de la Centrale. On vise, on voit
   // ce que la ligne donnerait, on confirme ; ensuite, le réglage attend un moment.
-  import { agir, apercu, jeu } from '../../lib/base.svelte';
-  import { dureeJeuReel, nombre, remplir } from '../../lib/format';
+  import { agir, apercu, jeu, lot } from '../../lib/base.svelte';
+  import { duree, dureeJeuReel, nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import textes from '../../textes/fr.json';
@@ -36,11 +36,19 @@
   const avant = $derived(l ? resultat(l.nappe) : null);
   const apres = $derived(visee === null ? null : resultat(visee));
 
-  function confirmer() {
+  /** Les lignes qui peuvent passer sur la nappe visée : pas déjà dessus, pas verrouillées. */
+  const ensemble = $derived(
+    vue.etat.centrale.lignes.flatMap((x, i) => (visee !== null && x.nappe !== visee && x.nappe_fin <= vue.maintenant ? [i] : [])),
+  );
+  function confirmer(lignes: number[]) {
     if (visee === null) return;
     const nappe = visee;
+    const nom = noms[regles.nappe[nappe].id];
     visee = null;
-    void agir({ type: 'choisir_nappe', ligne, nappe }, remplir(t.fait, { n: ligne + 1, nom: noms[regles.nappe[nappe].id] }));
+    void agir(
+      lot(lignes.map((i) => ({ type: 'choisir_nappe', ligne: i, nappe }))),
+      lignes.length === 1 ? remplir(t.fait, { n: ligne + 1, nom }) : textes.jeu.centrale.marche.toutes_fait,
+    );
   }
 </script>
 
@@ -77,8 +85,11 @@
         <dt>{t.mw_nets}</dt>
         <dd>{nombre(avant.mw, 1)} → <b>{nombre(apres.mw, 1)}</b> MW</dd>
       </dl>
-      <p class="note wa"><Icone trace={SIGNES.cadenas} taille={12} /> {remplir(t.delai, { temps: dureeJeuReel(regles.delai_nappe_s) })}</p>
-      <button class="btn plein bloc" disabled={jeu.occupe} onclick={confirmer}>{t.confirmer}</button>
+      <!-- D1432 (K2, K5) : le verrou est dit dans le bouton ; le même choix peut valoir pour toutes les lignes libres. -->
+      <button class="btn plein bloc" disabled={jeu.occupe} onclick={() => confirmer([ligne])}>{remplir(textes.jeu.centrale.verrou_bouton, { temps: duree(regles.delai_nappe_s) })}</button>
+      {#if ensemble.length > 1}
+        <button class="btn sm ghost bloc" disabled={jeu.occupe} onclick={() => confirmer(ensemble)}>{remplir(textes.jeu.centrale.marche.n_lignes, { n: ensemble.length })}</button>
+      {/if}
       <button class="btn sm ghost bloc" onclick={() => (visee = null)}>{t.annuler}</button>
     </div>
   {:else if attente > 0}

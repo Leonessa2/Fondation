@@ -5,6 +5,7 @@
   // serveur à partir des sessions closes. Seulement du vrai : les règles de l'Impératrice sont celles que
   // le jeu applique, les lois sont celles du Parlement ; Angie annonce les bonus d'une victoire à l'Effort
   // de Guerre tant qu'ils durent (D800). Pas encore : ses autres décrets (Q-K78).
+  import Panne from './Panne.svelte';
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
   import { jeu } from '../../lib/base.svelte';
@@ -23,13 +24,24 @@
 
   let page = $state<Decrets | null>(null);
   let erreur = $state(false);
-  onMount(() => {
+  const lire = () =>
     api
       .decrets()
-      .then((d) => (page = d))
+      .then((d) => {
+        page = d;
+        erreur = false;
+      })
       .catch(() => (erreur = true));
-  });
+  onMount(() => void lire());
 
+  /** D1432 (A12) : ce que l'abri des jeunes colonies change pour ce colon. */
+  const pourToi = $derived(
+    jeu.vue === null
+      ? ''
+      : jeu.vue.grade === 'major'
+        ? t.pour_toi_major
+        : remplir(t.pour_toi_recrue, { points: nombre(jeu.vue.points), palier: nombre(MAJOR) }),
+  );
   const planete = $derived(page ? (planetes[page.planete] ?? page.planete) : '');
   const titre = (loi: string) => remplir(noms[loi]?.titre ?? loi, { planete });
   const texte = (loi: string) => remplir(noms[loi]?.texte ?? '', { planete });
@@ -108,11 +120,12 @@
 </script>
 
 {#if erreur}
-  <p class="vide">{t.erreur}</p>
+  <Panne texte={t.erreur} relire={lire} />
 {:else if !page}
   <p class="vide">{t.charge}</p>
 {:else}
   <section class="decrets">
+    {#if pourToi}<p class="pour-toi">{pourToi}</p>{/if}
     <div class="titre">
       <h2>{t.titre}</h2>
       <span class="trait"></span>
@@ -175,6 +188,16 @@
     align-items: center;
     gap: 12px;
     flex-wrap: wrap;
+  }
+  .pour-toi {
+    max-width: 820px;
+    margin: 0;
+    padding: 12px 16px;
+    background: rgba(4, 10, 22, 0.82);
+    border: 1px solid rgba(67, 209, 255, 0.4);
+    font-size: 15px;
+    line-height: 1.4;
+    color: #e8f3ff;
   }
   .titre:not(:first-child) {
     margin-top: 6px;
@@ -332,13 +355,30 @@
     font-size: 13px;
     color: #8fb0d3;
   }
-  /* Téléphone : le registre défile dans son cadre, comme un tableau. */
+  /* Téléphone : le registre s'empile, la loi puis son numéro, sa session et son issue (D1432). */
   @media (max-width: 900px) {
-    .registre {
-      overflow-x: auto;
+    .decrets {
+      padding: 0 12px 18px;
+    }
+    .cartes {
+      grid-template-columns: minmax(0, 1fr);
     }
     .ligne {
-      min-width: 600px;
+      grid-template-columns: auto auto 1fr auto;
+      gap: 4px 12px;
+    }
+    .ligne.entete {
+      display: none;
+    }
+    .loi {
+      grid-column: 1 / -1;
+      grid-row: 1;
+    }
+    .statut {
+      letter-spacing: 0.04em;
+    }
+    .source {
+      font-size: 12px;
     }
   }
 </style>

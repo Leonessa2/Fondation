@@ -267,6 +267,9 @@ pub struct TrainEtatVu {
     pub arrivee_min: Option<f64>,
     /// Il roule à vide chercher un chargement.
     pub vide: bool,
+    /// D1432 : ce qu'il porte, objet → quantité (vide : rien à bord).
+    #[serde(default)]
+    pub contenu: BTreeMap<String, f64>,
 }
 
 /// D1406 : une structure ou un bastion tenu à la main.

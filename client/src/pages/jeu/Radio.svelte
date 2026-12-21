@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   // Le Canal Radio (maquette CanalRadio) : le journal de la base, noté par le moteur même hors
   // connexion (D610), ce que le joueur a fait pendant la session, et le tchat des colons de la planète
   // (D806), relu toutes les 10 s tant que le canal est ouvert. Filtres Tous / Tchat / Base / Planète de
@@ -7,7 +8,7 @@
   import { lire, type Ligne } from '../../lib/journal';
   import { api, ErreurApi, texteErreur } from '../../lib/api';
   import type { MessageTchat } from '../../types/MessageTchat';
-  import type { TchatPlanete } from '../../types/TchatPlanete';
+  import { choisirFrequence, faireTaire, FREQUENCES, frequenceAOuvrir, marquerFrequenceLue, nouveaux, radio, recevoirTchat, totalNouveaux } from '../../lib/radio.svelte';
   import Lien from '../../lib/Lien.svelte';
   import { de, nombre, poids, rebours, remplir } from '../../lib/format';
   import { cheminVue } from '../../lib/ecrans';
@@ -44,32 +45,18 @@
 
   // Ce qui est affiché est lu.
   $effect(() => {
-    if (ui.radio && jeu.non_lus > 0) marquerLu();
+    // En jeu libre, les événements de la base se lisent dans l'Historique (D1432).
+    if (ui.radio && !citoyen && jeu.non_lus > 0) marquerLu();
   });
 
   // Le tchat de la planète (D806), pour les citoyens (prise en main finie, comme le Parlement).
   const citoyen = $derived(etape >= TUTO.LIBRE);
-  let tchat = $state<TchatPlanete | null>(null);
+  // D1432 : relu par `lib/radio.svelte.ts`, même radio fermée (la pastille).
+  const tchat = $derived(radio.tchat);
   let saisie = $state('');
   let envoi = $state(false);
   let refus = $state('');
-  $effect(() => {
-    if (!ui.radio || !citoyen) return;
-    let fini = false;
-    const relire = () =>
-      api
-        .tchat()
-        .then((c) => {
-          if (!fini) tchat = c;
-        })
-        .catch(() => {});
-    relire();
-    const tic = setInterval(relire, 10_000);
-    return () => {
-      fini = true;
-      clearInterval(tic);
-    };
-  });
+  const nNouveaux = $derived(citoyen ? totalNouveaux() : jeu.non_lus);
   const planetes: Record<string, string> = textes.jeu.planetes;
   const nomPlanete = $derived(planetes[vue.etat.planete] ?? vue.etat.planete);
   const erreurs: Record<string, string> = t.erreurs;
@@ -81,7 +68,7 @@
     envoi = true;
     refus = '';
     try {
-      tchat = await api.parler(texte, onglet === 'ligue');
+      recevoirTchat(await api.parler(texte, onglet === 'ligue'));
       saisie = '';
     } catch (err) {
       refus = erreurTchat(err);
@@ -94,15 +81,55 @@
   // planètes), les infos (NNN, PNN, l'Effort, le Trésor, les vibrations). Les actions de la base passent dans le
   // Dossier militaire (Historique). Pendant la prise en main, le canal reste le journal de bord (l'IA s'en sert).
   type Groupe = 'tchat' | 'ligue' | 'base' | 'planete';
-  const ONGLETS = ['planete', 'ligue', 'infos'] as const;
+  const ONGLETS = FREQUENCES;
   type Onglet = (typeof ONGLETS)[number];
   const nomsOnglets: Record<Onglet, string> = t.onglets;
   let onglet = $state<Onglet>('planete');
+  // D1432 : elle s'ouvre sur la fréquence qui a du nouveau, sinon sur la dernière écoutée.
+  let ouverte = false;
+  $effect(() => {
+    if (ui.radio && !ouverte) untrack(() => (onglet = frequenceAOuvrir()));
+    ouverte = ui.radio;
+  });
+  function choisirOnglet(o: Onglet) {
+    onglet = o;
+    choisirFrequence(o);
+  }
+  $effect(() => {
+    if (ui.radio && citoyen && radio.tchat) marquerFrequenceLue(onglet);
+  });
+  let liste = $state<HTMLElement | null>(null);
+  const enBas = $derived(citoyen);
+  let colle = true;
+  $effect(() => {
+    void fil;
+    void onglet;
+    if (enBas && colle && liste) liste.scrollTop = liste.scrollHeight;
+  });
+  /** Les longues annonces dépliées. */
+  let deplies = $state<string[]>([]);
+  /** Le colon touché : le citer ou le faire taire. */
+  let vise = $state<number | null>(null);
+  let champ = $state<HTMLInputElement | null>(null);
+  function citer(pseudo: string) {
+    vise = null;
+    saisie = `@${pseudo} ${saisie}`;
+    champ?.focus();
+  }
+  let pres = $state(false);
+  /** « Près de ma base » : 50 km. */
+  const PRES_U = 500;
+  const longue = (l: LigneRadio) => l.groupe === 'planete' && l.texte.length > 110;
+  const cleLigne = (l: LigneRadio) => `${l.instant}:${l.source}:${l.texte.length}`;
+  /** Les mêmes annonces, à leurs chiffres près. */
+  const modele = (l: LigneRadio) => `${l.source}|${l.texte.replace(/[\d\s.,]+/g, '')}`;
+  /** « NNN » n'est écrit qu'une fois. */
+  const sansSource = (l: LigneRadio) => (l.source && l.texte.toUpperCase().startsWith(`${l.source.toUpperCase()} :`) ? l.texte.slice(l.source.length + 2).trim() : l.texte);
   const ligues: Record<string, { nom: string }> = textes.jeu.ligues.liste;
   const nomLigue = $derived(tchat?.ligue ? (ligues[tchat.ligue]?.nom ?? tchat.ligue) : '');
   const tj = textes.jeu.journal;
   const PLANETE = new Set([tj.saison, tj.effort, textes.jeu.parlement.tresor, tj.blackout_source].map((x) => x.toUpperCase()));
-  type LigneRadio = Ligne & { groupe: Groupe; message?: MessageTchat };
+  type LigneRadio = Ligne & { groupe: Groupe; message?: MessageTchat; fois?: number };
 
   /** Le journal du moteur, celui de la session et le tchat, du plus récent au plus ancien. */
   const fil = $derived.by((): LigneRadio[] => {
@@ -117,7 +144,8 @@
       texte: m.texte,
       groupe: 'base',
     }));
-    const paroles = (tchat?.messages ?? []).map((m): LigneRadio => ({
+    const entendu = (m: MessageTchat) => m.moi || !radio.tus.includes(m.pseudo);
+    const paroles = (tchat?.messages ?? []).filter(entendu).map((m): LigneRadio => ({
       instant: m.instant,
       source: m.pseudo,
       ton: 'ok',
@@ -125,7 +153,7 @@
       groupe: 'tchat',
       message: m,
     }));
-    const parolesLigue = (tchat?.messages_ligue ?? []).map((m): LigneRadio => ({
+    const parolesLigue = (tchat?.messages_ligue ?? []).filter(entendu).map((m): LigneRadio => ({
       instant: m.instant,
       source: m.pseudo,
       ton: 'ok',
@@ -174,10 +202,27 @@
       groupe: 'planete',
     }));
     const voulu: Groupe[] = !citoyen ? ['base', 'planete'] : onglet === 'planete' ? ['tchat'] : onglet === 'ligue' ? ['ligue'] : ['planete'];
-    return [...base, ...session, ...paroles, ...parolesLigue, ...nouvelles, ...vers]
+    const triees = [...base, ...session, ...paroles, ...parolesLigue, ...nouvelles, ...vers]
       .filter((l) => voulu.includes(l.groupe))
-      .sort((a, b) => b.instant - a.instant)
-      .slice(0, 80);
+      .sort((a, b) => b.instant - a.instant);
+    if (!citoyen) return triees.slice(0, 80);
+    // D1432 : ce qui se répète (la marée) tient en une ligne, la plus récente, avec le nombre de fois.
+    const vues = new Map<string, LigneRadio>();
+    const retenues: LigneRadio[] = [];
+    for (const l of triees) {
+      if (onglet === 'infos') {
+        if (pres && !(l.source === t.vibrations || (l.point && Math.hypot(l.point[0] - vue.base[0], l.point[1] - vue.base[1]) <= PRES_U))) continue;
+        const deja = vues.get(modele(l));
+        if (deja) {
+          deja.fois = (deja.fois ?? 1) + 1;
+          continue;
+        }
+        vues.set(modele(l), l);
+      }
+      retenues.push(l);
+      if (retenues.length >= 80) break;
+    }
+    return retenues.reverse();
   });
 </script>
 
@@ -205,12 +250,17 @@
     {#if citoyen}
       <div class="filtres">
         {#each ONGLETS as o (o)}
-          <button class:choisi={onglet === o} aria-pressed={onglet === o} onclick={() => (onglet = o)}>{nomsOnglets[o]}</button>
+          <button class:choisi={onglet === o} aria-pressed={onglet === o} onclick={() => choisirOnglet(o)}>
+            {nomsOnglets[o]}{#if o !== onglet && nouveaux(o) > 0}<span class="badge">{nouveaux(o)}</span>{/if}
+          </button>
         {/each}
       </div>
     {/if}
 
-    <ol class="messages">
+    {#if citoyen && onglet === 'infos'}
+      <label class="pres"><input type="checkbox" bind:checked={pres} />{t.pres}</label>
+    {/if}
+    <ol class="messages" bind:this={liste} onscroll={(e) => (colle = e.currentTarget.scrollHeight - e.currentTarget.scrollTop - e.currentTarget.clientHeight < 40)}>
       <!-- Les commandes en cours : chaque communication avec une compagnie est consignée ici. -->
       {#each !citoyen ? vue.etat.commandes : [] as c (c.depart + c.objet)}
         <li class="commande" class:pulse={etape === TUTO.OUVRIR_RADIO || (etape === TUTO.FERMER_RADIO && !pret())}>
@@ -238,22 +288,40 @@
         </li>
       {/each}
       {#each fil as message, i (i)}
+        {@const j = jour.format(new Date(message.instant * 1000))}
+        {#if citoyen && j !== jour.format(new Date((fil[i - 1]?.instant ?? vue.maintenant) * 1000))}<li class="jour">{j}</li>{/if}
         <li
+          class:court={longue(message) && !deplies.includes(cleLigne(message))}
           class:erreur={message.ton === 'alerte'}
           class:info={message.ton === 'info'}
           class:tchat={message.groupe === 'tchat'}
           class:planete={message.groupe === 'planete'}
         >
-          <span class="quand">{quand(message.instant)}</span>
-          {#if message.source}<b class="source" class:moi={message.message?.moi}>{message.source}</b>{/if}
+          <span class="quand">{citoyen ? heure.format(new Date(message.instant * 1000)) : quand(message.instant)}</span>
+          {#if message.message && !message.message.moi}
+            {@const m = message.message}
+            <button class="source nom" aria-expanded={vise === m.id} onclick={() => (vise = vise === m.id ? null : m.id)}>{m.pseudo}</button>
+            {#if vise === m.id}
+              <span class="gestes">
+                <button onclick={() => citer(m.pseudo)}>{t.citer}</button>
+                <button onclick={() => { vise = null; faireTaire(m.pseudo, true); }}>{t.taire}</button>
+              </span>
+            {/if}
+          {:else if message.source}<b class="source" class:moi={message.message?.moi}>{message.source}</b>{/if}
+          {#if message.fois}<span class="fois">× {message.fois}</span>{/if}
           {#if message.point && message.position && message.texte.includes(message.position)}
             <!-- D966 : les coordonnées citées sont cliquables : la carte s'y centre. -->
-            {@const [avant, ...apres] = message.texte.split(message.position)}
+            {@const [avant, ...apres] = sansSource(message).split(message.position)}
             {avant}<button class="coords" onclick={() => suivreLien({ chemin: message.lien?.chemin ?? cheminVue('planete', { genre: 'base' }), point: message.point })}>{message.position}</button>{apres.join(message.position)}
+          {:else if longue(message)}
+            {@const cle = cleLigne(message)}
+            <button class="annonce" aria-expanded={deplies.includes(cle)} onclick={() => (deplies = deplies.includes(cle) ? deplies.filter((c) => c !== cle) : [...deplies, cle])}>{sansSource(message)}</button>
           {:else}
-            {message.texte}
+            {sansSource(message)}
           {/if}
-          {#if message.lien?.point}
+          {#if message.lien?.point && message.position && message.texte.includes(message.position)}
+            <!-- D1432 : ses coordonnées sont déjà touchables : pas de second lien. -->
+          {:else if message.lien?.point}
             <button class="aller" onclick={() => message.lien && suivreLien(message.lien)}>{message.lien.libelle} ›</button>
           {:else if message.lien}<Lien vers={message.lien.chemin} classe="aller">{message.lien.libelle} ›</Lien>{/if}
         </li>
@@ -261,6 +329,9 @@
         {#if citoyen || vue.etat.commandes.length === 0}<li class="silence">{citoyen ? t.vides[onglet] : t.vide}</li>{/if}
       {/each}
     </ol>
+    {#if citoyen && onglet !== 'infos' && radio.tus.length > 0}
+      <p class="tus">{t.muets} {#each radio.tus as p (p)}<button title={t.entendre} onclick={() => faireTaire(p, false)}>{p} ✕</button>{/each}</p>
+    {/if}
     {#if citoyen && onglet !== 'infos'}
       <form class="parler" onsubmit={parler}>
         {#if onglet === 'ligue' && tchat !== null && !tchat.ligue}
@@ -276,6 +347,7 @@
           <input
             type="text"
             bind:value={saisie}
+            bind:this={champ}
             maxlength={tchat?.longueur_max ?? 200}
             placeholder={onglet === 'ligue' ? remplir(t.placeholder_ligue, { ligue: nomLigue }) : remplir(t.placeholder, { planete: nomPlanete })}
             aria-label={t.parler}
@@ -290,7 +362,7 @@
 {:else if !ui.etroit}
   <button class="languette" class:jaune={viser} aria-label={t.ouvrir} onclick={() => (ui.radio = true)}>
     <Icone trace={SIGNES.radio} taille={18} />
-    {#if jeu.non_lus > 0}<span class="badge">{jeu.non_lus > 9 ? '9+' : jeu.non_lus}</span>{/if}
+    {#if nNouveaux > 0}<span class="badge">{nNouveaux > 9 ? '9+' : nNouveaux}</span>{/if}
     <span class="vertical">{t.titre}</span>
   </button>
 {/if}
@@ -532,6 +604,94 @@
     color: #43d1ff;
     text-transform: uppercase;
     white-space: nowrap;
+  }
+
+  /* D1432 : les jours, les noms touchables, les annonces en une ligne. */
+  .messages li.jour {
+    padding: 4px 0;
+    border: 0;
+    text-align: center;
+    color: #6f88ad;
+  }
+  .messages li.court .annonce {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    overflow: hidden;
+  }
+  .annonce,
+  .nom {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .source.nom {
+    font: 700 12px var(--titre);
+    color: #e8f3ff;
+  }
+  .source.nom:hover {
+    color: #43d1ff;
+  }
+  .fois {
+    margin-right: 6px;
+    color: #b998ff;
+  }
+  .gestes {
+    display: flex;
+    gap: 6px;
+    margin: 4px 0;
+  }
+  .gestes button,
+  .tus button {
+    min-height: 32px;
+    padding: 0 10px;
+    border: 1px solid rgba(120, 190, 255, 0.3);
+    background: none;
+    color: #9fdcff;
+    font: 600 12px var(--titre);
+    cursor: pointer;
+  }
+  .tus {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    font-size: 12px;
+    color: #6f88ad;
+  }
+  .pres {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0 14px;
+    font-size: 12px;
+    color: #9fb6d1;
+    cursor: pointer;
+  }
+  .filtres .badge {
+    display: inline-block;
+    margin-left: 5px;
+    letter-spacing: 0;
+  }
+  .tiroir .filtres button,
+  .tiroir .parler button,
+  .tiroir .gestes button {
+    min-height: 44px;
+  }
+  .tiroir .parler input {
+    height: 44px;
+    font-size: 16px;
+  }
+  .tiroir .replier {
+    width: 44px;
+    height: 44px;
   }
 
   /* Replié : une languette sur le bord gauche. */

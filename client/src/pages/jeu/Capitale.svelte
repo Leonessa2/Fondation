@@ -6,14 +6,15 @@
   // D697), avec la barre des institutions en haut.
   import { untrack } from 'svelte';
   import { api } from '../../lib/api';
-  import { commandesVille } from '../../lib/base.svelte';
+  import { commandesVille, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { niveauStructure } from '../../lib/batimentsEtat';
   import { CAPITALE } from '../../lib/regions';
   import ResumeStructure from './ResumeStructure.svelte';
-  import { remplir } from '../../lib/format';
+  import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { IMAGES } from '../../lib/images';
+  import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import { attente, pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
@@ -77,7 +78,44 @@
   });
   // PROVISOIRE (D750, Q-D750-7) : le serveur publie encore les commandes à la semaine ; le compte à rebours
   // est celui de la commande en cours, jusqu'à ce que la commande du jour existe.
-  const commande = $derived(commandesVille(vue.etat.metropole)[0]);
+  const commandesJour = $derived(commandesVille(vue.etat.metropole));
+  const commande = $derived(commandesJour[0]);
+
+  // D1432 (A5) : « À faire ici » : seulement ce qui attend un geste du joueur.
+  type Tache = { id: string; quoi: string; detail: string; vers: string };
+  const taches = $derived.by((): Tache[] => {
+    const liste: Tache[] = [];
+    if (session !== null && session.p.vote_ouvert && vote !== null) {
+      const n = session.p.lois.filter((l) => l.mon_vote == null).length;
+      if (n > 0) liste.push({ id: 'vote', quoi: n === 1 ? t.faire.vote_une : remplir(t.faire.vote, { n }), detail: vote.dd, vers: '/capitale/parlement' });
+    }
+    const livrees = vue.etat.commandes_livrees ?? {};
+    if (commande && commandesJour.every((c) => (livrees[c.id] ?? 0) <= 1e-6)) {
+      const valeur = Math.floor(commandesJour.reduce((s, c) => s + c.quantite_kg * c.prix_tx_kg, 0) + 1e-9);
+      liste.push({
+        id: 'commande',
+        quoi: remplir(t.faire.commande, { tx: nombre(valeur) }),
+        detail: commandesJour.map((c) => `${nomObjet(c.objet)} ${quantiteCourte(c.objet, c.quantite_kg)}`).join(' · '),
+        vers: '/capitale/commandes',
+      });
+    }
+    const besoins = (vue.etat.besoins_capitale ?? []).filter(
+      (b) => b.debut <= vue.maintenant && vue.maintenant < b.fin && (livrees[b.id] ?? 0) <= 1e-6 && (vue.etat.entrepot[b.objet] ?? 0) + 1e-6 >= b.quantite,
+    );
+    if (besoins.length > 0) liste.push({ id: 'besoins', quoi: t.faire.besoins, detail: besoins.map((b) => nomObjet(b.objet)).join(' · '), vers: '/capitale/commandes' });
+    if (vue.etat.prets.length > 0) {
+      const fins = vue.etat.prets.flatMap((p) => (p.echeance == null ? [] : [p.echeance]));
+      const proche = fins.length > 0 ? Math.min(...fins) : null;
+      const tf = textes.jeu.floresance;
+      liste.push({
+        id: 'pret',
+        quoi: remplir(t.faire.pret, { tx: nombre(vue.etat.prets.reduce((s, p) => s + p.du_tx, 0)) }),
+        detail: proche === null ? tf.sans_echeance : proche < vue.maintenant ? tf.en_retard : remplir(tf.dans, { temps: echeance(proche - vue.maintenant) }),
+        vers: '/capitale/floresance',
+      });
+    }
+    return liste;
+  });
 </script>
 
 {#if service === 'composants' && libre}
@@ -138,7 +176,7 @@
         </dl>
         <!-- D1112 : son résumé de combat, comme un véhicule (son niveau : ses Remparts et ses usines). -->
         <!-- D1345 : pas pendant la prise en main. -->
-        {#if libre}
+        {#if !ui.etroit}
           <ResumeStructure sorte="capitale" niveau={niveauStructure('capitale', CAPITALE)} cible="capitale" forme="bandeau" />
         {/if}
       {/if}
@@ -151,6 +189,22 @@
         <span class="onglet choisi" aria-current="page">{tc.onglets.services}</span>
         <Lien vers={CHEMIN_COMPOSANTS} classe="onglet">{tc.onglets.composants}</Lien>
       </nav>
+    {/if}
+    {#if libre && taches.length > 0}
+      <section class="faire" aria-label={t.faire.titre}>
+        <h2 class="section">{t.faire.titre}</h2>
+        <ul>
+          {#each taches as x (x.id)}
+            <li>
+              <Lien vers={x.vers} classe="tache">
+                <b>{x.quoi}</b>
+                <span>{x.detail}</span>
+                <Icone trace={SIGNES.droite} taille={16} />
+              </Lien>
+            </li>
+          {/each}
+        </ul>
+      </section>
     {/if}
     {#each SECTIONS.filter((section) => libre || INSTITUTIONS.some((i) => i.section === section && ouverte(i.id, i.vers))) as section, rang (section)}
       {#if !(libre && rang === 0)}<h2 class="section">{sections[section]}</h2>{/if}
@@ -299,10 +353,61 @@
     text-transform: uppercase;
     color: #9fb3cf;
   }
+  .faire {
+    margin-bottom: 26px;
+  }
+  .faire .section {
+    margin-top: 0;
+    clear: none;
+    color: #ffcf7a;
+  }
+  .faire ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .faire li {
+    min-width: 0;
+  }
+  .faire :global(.tache) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 3px 14px;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 10px 14px;
+    background: rgba(4, 10, 22, 0.88);
+    border: 1px solid rgba(255, 207, 122, 0.45);
+    color: #c9dbef;
+    font: 400 13px/1.3 var(--corps);
+    text-decoration: none;
+  }
+  .faire :global(.tache:hover) {
+    border-color: #ffcf7a;
+    background: rgba(30, 24, 12, 0.92);
+  }
+  .faire :global(.tache b) {
+    grid-column: 1;
+    font-weight: 600;
+    font-size: 15px;
+    color: #fff;
+  }
+  .faire :global(.tache span) {
+    grid-column: 1;
+  }
+  .faire :global(.tache svg) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
   .onglets-preums {
     display: flex;
     gap: 8px;
-    margin-bottom: 14px;
+    /* La marge du titre, comme les autres services. */
+    margin: 0 14px 14px 18px;
   }
   .onglets-preums button {
     padding: 8px 14px;
@@ -469,6 +574,46 @@
     .cartes :global(.institution:last-child:nth-child(4n + 1) .bas) {
       border-top: 2px solid rgba(67, 209, 255, 0.55);
       border-left: 0;
+    }
+  }
+  @media (max-width: 900px) {
+    /* D1432 (M16) : deux institutions par rangée ; les comptes à rebours sont dans « À faire ici » et sur leurs pages. */
+    .cartes,
+    :global(.etroit) .cartes {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .chiffres {
+      display: none;
+    }
+    .surtitre {
+      font-size: 12px;
+      letter-spacing: 1.5px;
+    }
+    .faire li {
+      flex: 1 1 100%;
+    }
+    .onglets-cap .onglet,
+    .onglets-cap :global(.onglet),
+    .onglets-preums button {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      box-sizing: border-box;
+    }
+    .onglets-preums {
+      margin-inline: 12px;
+    }
+    .onglets-preums button {
+      flex: 1;
+      justify-content: center;
+    }
+    .bas {
+      padding: 9px 10px 11px;
+    }
+    .nom {
+      font-size: 15px;
+      overflow-wrap: anywhere;
     }
   }
 </style>

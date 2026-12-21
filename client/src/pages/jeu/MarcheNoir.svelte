@@ -1,13 +1,15 @@
 <script lang="ts">
-  // D897 (essai seulement) : le camp de marché noir de la planète (D638), découvert ou non, ce qu'il vend, et la place
-  // de ses bâtiments, que Preda donnera. Les camps viennent du panneau d'essai.
+  // D897 (essai seulement) : le camp de marché noir de la planète (D638), découvert ou non, et ce qu'il vend. Les camps
+  // viennent du panneau d'essai. D1432 (audit, O16, O17) : le camp installé et les trois suivants ; ses bâtiments se
+  // montreront ici quand Preda en aura donné la liste.
   import { api } from '../../lib/api';
   import { heure, jeu, nomObjet, resumeStructure } from '../../lib/base.svelte';
   import ResumeCombat from './ResumeCombat.svelte';
   import { coordonnees, ecart } from '../../lib/carte';
   import { dureeJeuReel as duree, nombre, remplir } from '../../lib/format';
   import { IMAGES } from '../../lib/images';
-  import { ui } from '../../lib/interface.svelte';
+  import { suivreLien, ui } from '../../lib/interface.svelte';
+  import { cheminVue } from '../../lib/ecrans';
   import textes from '../../textes/fr.json';
   import type { CampNoir } from '../../types/CampNoir';
   import type { VueBase } from '../../types/VueBase';
@@ -19,14 +21,19 @@
 
   let instant = $state(Math.floor(heure()));
   let camps = $state<CampNoir[] | null>(null);
+  let erreur = $state(false);
+  let essai = $state(0);
   $effect(() => {
+    void essai;
     let fini = false;
     const lire = async () => {
       try {
         const p = await api.admin();
-        if (!fini) camps = p.camps;
+        if (fini) return;
+        camps = p.camps;
+        erreur = false;
       } catch {
-        if (!fini) camps = [];
+        if (!fini) erreur = true;
       }
     };
     void lire();
@@ -39,6 +46,13 @@
     };
   });
 
+  /** Combien de camps à venir se montrent après celui qui est installé. */
+  const SUIVANTS = 3;
+  const vus = $derived.by(() => {
+    const tries = (camps ?? []).filter((c) => c.fin > instant).sort((a, b) => a.debut - b.debut);
+    return [...tries.filter((c) => c.debut <= instant), ...tries.filter((c) => c.debut > instant).slice(0, SUIVANTS)];
+  });
+  const voir = (c: CampNoir) => suivreLien({ chemin: cheminVue('planete', { genre: 'base' }), point: c.point });
   const km = (c: CampNoir) => nombre(Math.hypot(...ecart(vue.base, c.point)) / 10, 1);
   const connu = (c: CampNoir) => (vue.camps ?? []).some((k) => k.id === c.id);
   const denonce = (c: CampNoir) => vue.etat.camps_denonces.includes(c.id);
@@ -56,24 +70,26 @@
     </div>
   </section>
 
-  <section class="bloc attente">
-    <h3>{t.batiments}</h3>
-    <p class="note">{t.batiments_attente}</p>
-  </section>
-
   <section class="bloc">
     <h3>{t.camps}</h3>
-    {#if camps !== null && camps.length === 0}
+    {#if erreur && camps === null}
+      <p class="note" role="alert">{t.erreur}</p>
+      <button class="btn relire" onclick={() => (essai += 1)}>{textes.jeu.reessayer}</button>
+    {:else if camps === null}
+      <p class="note" role="status">{textes.jeu.reseau.charge}</p>
+    {:else if vus.length === 0}
       <p class="note">{t.aucun}</p>
     {/if}
-    {#each camps ?? [] as c (c.id)}
+    {#each vus as c (c.id)}
       {@const installe = c.debut <= instant}
-      <article>
+      <article class:installe>
         <b>{installe ? t.installe : remplir(t.a_venir, { temps: duree(c.debut - instant) })}</b>
         <span>{coordonnees(c.point, 1)}</span>
         <span>{remplir(t.distance, { km: km(c) })}</span>
         <span>{installe ? remplir(t.part, { temps: duree(c.fin - instant) }) : remplir(t.duree, { temps: duree(c.fin - c.debut) })}</span>
-        <span class:vert={connu(c)}>{denonce(c) ? t.denonce : connu(c) ? t.connu : t.inconnu}</span>
+        <!-- « Pas découvert » ne s'écrit plus à chaque ligne : seul ce qui l'est se dit. -->
+        <span class="vert">{denonce(c) ? t.denonce : connu(c) ? t.connu : ''}</span>
+        <button class="btn sm" onclick={() => voir(c)}>{t.voir_carte}</button>
       </article>
     {/each}
   </section>
@@ -156,12 +172,12 @@
     background: rgba(4, 10, 22, 0.82);
     border: 1px solid rgba(255, 181, 71, 0.2);
   }
-  .attente {
-    border-style: dashed;
+  .relire {
+    align-self: flex-start;
   }
   article {
     display: grid;
-    grid-template-columns: 140px 110px 150px 1fr 130px;
+    grid-template-columns: 140px 110px 150px 1fr 90px auto;
     gap: 10px;
     align-items: center;
     padding: 6px 0;
@@ -171,6 +187,31 @@
   }
   article b {
     color: #e8f3ff;
+  }
+  article.installe b {
+    color: #9be05f;
+  }
+  .etroit .hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .etroit h1 {
+    letter-spacing: 2px;
+  }
+  .etroit article {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 12px;
+    padding: 10px 0;
+  }
+  .etroit article .vert:empty {
+    display: none;
+  }
+  .etroit article .btn {
+    grid-column: 1 / -1;
+    height: 44px;
+    margin-top: 6px;
+  }
+  .etroit .articles em {
+    font-size: 12px;
   }
   .vert {
     color: #9be05f;

@@ -2610,6 +2610,45 @@ FJ.reset(); prevoirF(); controles(FJ, 'f-lancer', 'f-ctl', () => ({ courant: FJ.
 AJ.reset(); prevoirA(); controles(AJ, 'a-lancer', 'a-ctl', () => ({ courant: AJ.S.pas, total: AJ.prev.S.pas, unite: 'pas', ok: AJ.prev.S.fini && !AJ.prev.S.erreur, resume: M.A_PRODUITS[AJ.plan.produit].cible + ' pièces · ' + AJ.prev.S.pas + ' pas', vide: !AJ.plan.bras.length, statique: false })); construitA();
 lireHash();
 
+// D1432 (Q-MOB1) : au toucher, la planche de 1920 × 1080 ne se lit pas et ne se vise pas : la page montre à la place les
+// montages d'exemple ci-dessus, un par bouton ; le toucher pose et sauvegarde la ligne. Le montage libre reste sur PC.
+const TACTILE = !!(window.JEU && window.JEU.tactile);
+function vueTactile() {
+  const J = window.JEU, page = el('div', 'tactile'), liste = el('div', 'tac-liste');
+  document.documentElement.classList.add('tactile-jeu');
+  let sur = null;
+  const machinesDe = e => { const b = {}; for (const c of Object.values(e.grille)) if (!c.de && c.k !== 'poubelle') b[c.k] = (b[c.k] || 0) + 1; return b; };
+  const cartes = Object.entries(X.faconneuse).map(([id, e]) => {
+    const cmd = M.F_COMMANDES.find(c => c.id === e.commande), moule = e.moule || 'lingot';
+    const manquent = Object.entries(machinesDe(e)).filter(([k, q]) => (FJ.stock[k] || 0) < q).map(([k, q]) => (q - (FJ.stock[k] || 0)) + ' × ' + nomGen(k));
+    if (!J.moules.includes(moule)) manquent.unshift('moule ' + M.MOULES[moule].nom.toLowerCase());
+    return { id, e, cmd, manquent };
+  }).sort((a, b) => (a.manquent.length > 0) - (b.manquent.length > 0));
+  function dessine() {
+    liste.innerHTML = '';
+    for (const { id, e, cmd, manquent } of cartes) {
+      const cle = JSON.stringify({ grille: e.grille, cmd: e.commande });
+      const la = J.sauve && JSON.stringify({ grille: depuisJeu(J.sauve).grille, cmd: J.sauve.piece }) === cle;
+      const b = el('button', 'tac' + (manquent.length ? ' manque' : '') + (la ? ' pris' : ''),
+        '<b>' + e.nom + '</b><span>' + chiffresChemin(F_REFS[id].m) + '</span><span class="tac-etat">' +
+        (la ? 'En place sur la ligne' : manquent.length ? 'Il te manque : ' + manquent.join(', ') : sur === id ? 'Remplacer la ligne ? Touche encore' : 'Poser et sauvegarder') + '</span>');
+      b.disabled = manquent.length > 0 || la;
+      b.onclick = () => {
+        // Une ligne déjà sauvegardée serait remplacée : on le demande une fois.
+        if (J.sauve && sur !== id) { sur = id; dessine(); return; }
+        b.disabled = true;
+        const cfg = { grille: clone(e.grille), cmd: cmd.id, entree: { ...X.F.entree, moule: e.moule || 'lingot' }, sortie: { ...(e.sortie || X.F.sortie) }, mat: cmd.matieres[0] };
+        J.sauvegarder(versJeu(cfg)).then(rep => { if (rep.ok) { J.fermer(); return; } sur = null; dessine(); toast(rep.texte, true); });
+      };
+      liste.appendChild(b);
+    }
+  }
+  dessine();
+  page.appendChild(liste); page.appendChild($('toast'));
+  document.body.appendChild(page);
+}
+if (TACTILE) vueTactile();
+
 window.Jeu = { dessineBloc35, FJ, AJ, dessineF, dessineA, dessineTapis, dessineVirage, ENTREPOT, PRODS, onglet, sauvegarder, lancer, qtes, get vue() { return vue; } }; // pour les essais
 let avant = performance.now();
 function boucle(t) {
@@ -2626,5 +2665,5 @@ function boucle(t) {
   suivreProductions();
   requestAnimationFrame(boucle);
 }
-requestAnimationFrame(boucle);
+if (!TACTILE) requestAnimationFrame(boucle);
 }

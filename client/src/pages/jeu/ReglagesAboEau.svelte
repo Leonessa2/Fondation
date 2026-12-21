@@ -3,11 +3,12 @@
   // qui s'ouvre dans le panneau pour confirmer ; un délai de changement sera présent ») : la part de l'abonnement eau réservée
   // à une ligne de la Centrale. Le curseur simule ; « Confirmer » envoie ; ensuite, le réglage attend un moment.
   import { agir, apercu, jeu } from '../../lib/base.svelte';
-  import { dureeJeuReel, nombre, remplir } from '../../lib/format';
+  import { duree, dureeJeuReel, nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
+  import Curseur from './Curseur.svelte';
 
   let { vue, ligne }: { vue: VueBase; ligne: number } = $props();
 
@@ -48,19 +49,11 @@
 
 {#if l}
   {#if l.abo_eau_coupe}<p class="note wa">{t.desactive}</p>{/if}
-  <label class="curseur">
+  <div class="curseur">
     <span class="lab">{t.part}</span>
-    <input
-      type="range"
-      min="0"
-      max={Math.max(max, valeur)}
-      step="1"
-      value={valeur}
-      disabled={jeu.occupe || attente > 0}
-      oninput={(ev) => (voulu = Number(ev.currentTarget.value))}
-    />
+    <Curseur nom={t.part} {valeur} max={Math.max(max, valeur)} disabled={jeu.occupe || attente > 0} onglisse={(n) => (voulu = n)} />
     <span class="valeur"><b>{nombre(valeur)}</b> / {nombre(max)} m³/h</span>
-  </label>
+  </div>
 
   {#if change && avant && apres}
     <div class="valider" role="alertdialog" aria-label={t.part}>
@@ -70,8 +63,8 @@
         <dt>{t.mw_nets}</dt>
         <dd>{nombre(avant.mw, 1)} → <b>{nombre(apres.mw, 1)}</b> MW</dd>
       </dl>
-      <p class="note wa"><Icone trace={SIGNES.cadenas} taille={12} /> {remplir(t.delai, { temps: dureeJeuReel(regles.delai_abonnement_s) })}</p>
-      <button class="btn plein bloc" disabled={jeu.occupe} onclick={confirmer}>{t.confirmer}</button>
+      <!-- D1432 (K2) : le verrou est dit dans le bouton ; ensuite, le temps restant s'affiche à sa place. -->
+      <button class="btn plein bloc" disabled={jeu.occupe} onclick={confirmer}>{remplir(textes.jeu.centrale.verrou_bouton, { temps: duree(regles.delai_abonnement_s) })}</button>
       <button class="btn sm ghost bloc" onclick={() => (voulu = null)}>{t.annuler}</button>
     </div>
   {:else if attente > 0}
@@ -93,10 +86,6 @@
     flex-direction: column;
     gap: 6px;
     margin-bottom: 10px;
-  }
-  .curseur input {
-    width: 100%;
-    accent-color: #4fb8ff;
   }
   .valeur {
     font: 12px var(--mono);

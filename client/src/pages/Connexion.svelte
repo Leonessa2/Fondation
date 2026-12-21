@@ -6,6 +6,9 @@
   import Panneau from '../lib/Panneau.svelte';
   import textes from '../textes/fr.json';
 
+  /** D1432 (M21) : ouverte à la place d'une page du jeu ; une fois connecté, le joueur y est déjà. */
+  let { reprise = '' }: { reprise?: string } = $props();
+
   const t = textes.connexion;
 
   let email = $state('');
@@ -22,7 +25,7 @@
     envoi = true;
     try {
       session.moi = await api.connexion({ email, mot_de_passe: motDePasse });
-      aller('/');
+      if (!reprise) aller('/');
     } catch (e) {
       if (e instanceof ErreurApi && e.code === 'email_non_confirme') {
         nonConfirme = true;
@@ -49,6 +52,7 @@
 </script>
 
 <Panneau titre={t.titre}>
+  {#if reprise}<p class="secondaire">{reprise}</p>{/if}
   <form class="pile" onsubmit={valider}>
     <Champ libelle={textes.commun.email} type="email" bind:valeur={email} autocomplete="email" maxlength={254} />
     <Champ libelle={textes.commun.mot_de_passe} type="password" bind:valeur={motDePasse} autocomplete="current-password" maxlength={200} />

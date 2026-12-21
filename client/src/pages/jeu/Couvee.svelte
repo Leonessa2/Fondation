@@ -153,8 +153,51 @@
   const part = (c: Couveuse) => avancementHorde(c, instant);
   const couveuse = $derived(couveuses.find((c) => c.ruche === ruche) ?? null);
   const remplie = $derived(couveuse ? part(couveuse) : 0);
-  const cibleHorde = (h: Couveuse['hordes'][number]) =>
-    h.bastion !== undefined
+  /** D1432 (audit, O12) : ses hordes en marche, la première arrivée d'abord ; du panneau d'essai s'il est là. */
+  const hordesVues = $derived((couveuse?.hordes ?? enMarche).filter((h) => h.arrivee > instant).sort((a, b) => a.arrivee - b.arrivee));
+  /** Quand part la prochaine, ou pourquoi elle attend. */
+  const prochaineHorde = $derived.by(() => {
+    const c = couveuse;
+    if (!c) return '';
+    if (c.detruite) return te.detruite;
+    if (c.depuis === undefined) return te.pas_commence;
+    if (remplie >= 1) return te.pleine;
+    const reste = c.plein_s * (1 - remplie);
+    return c.pause !== undefined
+      ? remplir(te.lent, { temps: dureeJeuReel(reste / jeu.catalogue!.front.couvee.rythme_inactive), pct: Math.round(jeu.catalogue!.front.couvee.rythme_inactive * 100) })
+      : remplir(te.dans, { temps: dureeJeuReel(reste), total: dureeJeuReel(c.plein_s) });
+  });
+  const entier = (n: number) => nombre(Math.floor(n));
+  /** Son stock, ses pertes, sa garde, ses reines, sa biomasse (D1320 à D1322) : un petit tableau, plus huit phrases. */
+  const tableau = $derived.by((): { nom: string; valeur: string }[] => {
+    const s = couveuse?.stock;
+    if (!couveuse || !s) return [];
+    const places = placesReines(niveauRuche(ruche, vue, instant));
+    const l = te.tableau;
+    return [
+      { nom: l.unites, valeur: `${entier(s.unites)} / ${nombre(Math.ceil(couveuse.taille))}` },
+      { nom: l.larves, valeur: entier(s.larves) },
+      { nom: l.biomasse, valeur: entier(s.biomasse) },
+      { nom: l.parties, valeur: entier(s.parties) },
+      { nom: l.mortes, valeur: entier(s.mortes) },
+      { nom: l.retour, valeur: entier(s.retours.reduce((a: number, [, n]: [number, number]) => a + n, 0)) },
+      { nom: l.garde, valeur: entier(s.garde_mortes) },
+      { nom: l.tourelles, valeur: remplir(l.tourelles_val, { n: nombre(s.tourelles ?? 0), perdues: nombre(s.tourelles_perdues), faites: nombre(s.tourelles_faites) }) },
+      { nom: l.reines, valeur: remplir(l.reines_val, { n: nombre(s.reines ?? places), places: nombre(places), recues: nombre(s.reines_recues) }) },
+      ...(s.reines_le > 0
+        ? [{ nom: l.grand_nid, valeur: remplir(l.grand_nid_val, { pretes: entier(s.reserve_reines), max: nombre(jeu.catalogue!.front.couvee.reserve_reines), faites: nombre(s.reines_faites) }) }]
+        : []),
+      { nom: l.croissance, valeur: entier(s.biomasse_croissance) },
+      { nom: l.soins, valeur: entier(s.biomasse_soins) },
+      { nom: l.retard, valeur: dureeJeuReel(s.retard_s) },
+    ];
+  });
+  const cibleHorde = (h: { bastion?: number; superviseur?: number; base?: string; retour?: boolean; essaimage?: number }) =>
+    h.retour
+      ? te.vers_retour
+      : h.essaimage !== undefined
+      ? te.vers_essaimage
+      : h.bastion !== undefined
       ? remplir(te.vers_bastion, { nom: nomBastion(h.bastion) })
       : h.superviseur !== undefined
         ? remplir(te.vers_superviseur, { n: h.superviseur + 1 })
@@ -212,7 +255,6 @@
         />
       </div>
       <div class="mesures">
-        <h3>{t.niveau} <b class="global" style:color={couleur}>{total} / {totalMax}</b></h3>
         {@render jauge(t.niveau, `${total} / ${totalMax}`, (total / totalMax) * 100, '#ec5bbd')}
         <p class="note">{remplir(t.somme, { max })}</p>
         <p class="note">{t.prochain} : {prochain === null ? t.max : dureeJeuReel(prochain)}</p>
@@ -226,43 +268,12 @@
       </div>
     </section>
 
-    {#if couveuse}
-      <!-- D897 (essai) : la Couveuse se remplit ; pleine, la horde part dès qu'elle a une cible. -->
-      <section class="production">
-        <h3>{te.titre} <span class="essai">{te.essai}</span></h3>
-        {@render jauge(te.couveuse, `${Math.floor(remplie * 100)} %`, remplie * 100, '#9be05f')}
-        <p class="note">
-          {couveuse.detruite
-            ? te.detruite
-            : couveuse.depuis === undefined
-              ? te.pas_commence
-              : remplie >= 1
-                ? te.pleine
-                : couveuse.pause !== undefined
-                  ? remplir(te.prete_lent, { temps: dureeJeuReel((couveuse.plein_s * (1 - remplie)) / jeu.catalogue!.front.couvee.rythme_inactive), pct: Math.round(jeu.catalogue!.front.couvee.rythme_inactive * 100) })
-                  : remplir(te.prete_dans, { temps: dureeJeuReel(couveuse.plein_s * (1 - remplie)), total: dureeJeuReel(couveuse.plein_s) })}
-        </p>
-        {#if couveuse.stock}
-          <!-- D1320 (lot L1) : son stock, et ce que ses hordes ont perdu. -->
-          {@const s = couveuse.stock}
-          <p class="note">{remplir(te.stock, { unites: nombre(Math.floor(s.unites)), taille: nombre(Math.ceil(couveuse.taille)), larves: nombre(Math.floor(s.larves)), biomasse: nombre(Math.floor(s.biomasse)) })}</p>
-          <p class="note">{remplir(te.pertes, { parties: nombre(Math.floor(s.parties)), mortes: nombre(Math.floor(s.mortes)), retour: nombre(Math.floor(s.retours.reduce((a: number, [, n]: [number, number]) => a + n, 0))) })}</p>
-          <!-- D1321 (lot L2) : sa garde, ses tourelles et ce que lui coûtent sa croissance et ses soins. -->
-          <p class="note">{remplir(te.garde, { garde: nombre(Math.floor(s.garde_mortes)), tourelles: nombre(s.tourelles ?? 0), perdues: nombre(s.tourelles_perdues), faites: nombre(s.tourelles_faites) })}</p>
-          <!-- D1322 (lot L3) : ses reines, et la réserve du grand nid. -->
-          <p class="note">{remplir(te.reines, { n: nombre(s.reines ?? placesReines(niveauRuche(ruche, vue, instant))), places: nombre(placesReines(niveauRuche(ruche, vue, instant))), recues: nombre(s.reines_recues) })}</p>
-          {#if s.reines_le > 0}
-            <p class="note">{remplir(te.grand_nid, { pretes: nombre(Math.floor(s.reserve_reines)), max: nombre(jeu.catalogue!.front.couvee.reserve_reines), faites: nombre(s.reines_faites) })}</p>
-          {/if}
-          <p class="note">{remplir(te.depense, { croissance: nombre(Math.floor(s.biomasse_croissance)), soins: nombre(Math.floor(s.biomasse_soins)), retard: dureeJeuReel(s.retard_s) })}</p>
-        {/if}
-        <div class="cases">
-          {#each couveuse.production as [g, n] (g)}
-            <span class="case" title={nomGenre(g, n)}><img src={photo(g)} alt="" /><small>{Math.floor(n * remplie)}/{n}</small></span>
-          {/each}
-        </div>
-        {#each couveuse.hordes as h, i (i)}
-          <p class="note">
+    <!-- D1432 (audit, O12, O13) : la menace d'abord, avec ses commandes à côté. -->
+    {#if hordesVues.length > 0 || morte === null}
+      <section class="marche" class:menace={hordesVues.length > 0}>
+        <h3>{t.hordes_titre} <span class="compte">{remplir(t.en_marche, { k: hordesVues.length, max: hordesMax(niveau) })}</span></h3>
+        {#each hordesVues as h, i (i)}
+          <p class="horde">
             {remplir(te.en_marche, {
               voie: h.aerienne ? te.aerienne : te.terrestre,
               n: h.unites.reduce((s: number, [, k]: [string, number]) => s + k, 0),
@@ -278,6 +289,26 @@
         {:else}
           <p class="note">{te.aucune_horde}</p>
         {/each}
+        {#if morte === null}<GererCouvee {vue} {ruche} />{/if}
+      </section>
+    {/if}
+
+    {#if couveuse}
+      <!-- D897 (essai) : la Couveuse se remplit ; pleine, la horde part dès qu'elle a une cible. -->
+      <section class="production">
+        <h3>{te.titre} <span class="essai">{te.essai}</span></h3>
+        {@render jauge(te.couveuse, `${Math.floor(remplie * 100)} %`, remplie * 100, '#9be05f')}
+        <p class="note">{prochaineHorde}</p>
+        {#if tableau.length > 0}
+          <dl class="tableau">
+            {#each tableau as l (l.nom)}<div><dt>{l.nom}</dt><dd>{l.valeur}</dd></div>{/each}
+          </dl>
+        {/if}
+        <div class="cases">
+          {#each couveuse.production as [g, n] (g)}
+            <span class="case" title={nomGenre(g, n)}><img src={photo(g)} alt="" /><small>{Math.floor(n * remplie)}/{n}</small></span>
+          {/each}
+        </div>
         <!-- D918 (Preda : « pas besoin, dans chaque couvée, de Toutes les couvées de la planète : je passe d'une à l'autre »). -->
       </section>
     {/if}
@@ -303,7 +334,7 @@
               {@render jauge(t.degats, `${Math.round(b.degats_pct)} %`, b.degats_pct, '#ff6b6b')}
             {/if}
             {#if o.id === 'couveuse'}
-              <!-- Une case par place de reine, comme les cases de robots de l'Excavation ; les places à venir grisées. -->
+              <!-- Une case par reine en place ; D1432 (audit, O11) : les places à venir en une ligne, plus en cases vides. -->
               <div class="cases">
                 {#each lesReines as q (q.place)}
                   <span
@@ -313,14 +344,13 @@
                     <img src={photo('beh')} alt="" /><small>{remplir(t.reine_gen, { g: romain(q.generation) })}</small>
                   </span>
                 {/each}
-                {#each Array.from({ length: placesReines(totalMax) - lesReines.length }, (_, k) => niveauPlace(lesReines.length + k)) as n, k (k)}
-                  <span class="case vide" title={remplir(t.place_libre, { n })}><small>{remplir(tf.niv, { n })}</small></span>
-                {/each}
               </div>
               {#if nomReine}<p class="note">{nomReine}</p>{/if}
+              {#if placesReines(totalMax) > lesReines.length}
+                <p class="note">{remplir(t.places_a_venir, { n: placesReines(totalMax) - lesReines.length, niv: niveauPlace(lesReines.length) })}</p>
+              {/if}
             {:else if o.id === 'essaimoir'}
-              <p class="note">{remplir(t.en_marche, { k: enMarche.length, max: hordesMax(niveau) })}</p>
-              {#if morte === null}<GererCouvee {vue} {ruche} />{/if}
+              <p class="note">{remplir(t.en_marche, { k: hordesVues.length, max: hordesMax(niveau) })}</p>
               <!-- Les genres qu'elle mêle dans ses hordes à ce niveau (au sol et dans les airs). -->
               <div class="cases">
                 {#each monstres as [g] (g)}
@@ -369,6 +399,11 @@
     .photo {
       grid-column: 1 / -1;
       max-height: 210px;
+    }
+  }
+  @container (max-width: 480px) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
   h1 {
@@ -461,11 +496,6 @@
     font-weight: 600;
     text-align: right;
   }
-  .global {
-    margin-left: 8px;
-    font-size: 18px;
-    letter-spacing: 0;
-  }
   .jauge p {
     display: flex;
     justify-content: space-between;
@@ -503,6 +533,49 @@
     padding: 14px;
     background: rgba(4, 10, 22, 0.82);
     border: 1px dashed rgba(255, 181, 71, 0.55);
+  }
+  .marche {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px;
+    background: rgba(4, 10, 22, 0.82);
+    border: 1px solid rgba(236, 91, 189, 0.2);
+  }
+  .marche.menace {
+    border-color: rgba(255, 107, 120, 0.7);
+  }
+  .horde {
+    margin: 0;
+    font-size: 15px;
+    color: #ff9ea6;
+  }
+  .compte {
+    margin-left: 8px;
+    font: 12px var(--mono);
+    letter-spacing: 0;
+    text-transform: none;
+    color: #9db6d8;
+  }
+  .tableau {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 0 22px;
+  }
+  .tableau div {
+    font-size: 13px;
+  }
+  .etroit .retour button.jeton,
+  .etroit dd :global(a) {
+    min-height: 44px;
+  }
+  .etroit dd :global(a) {
+    display: inline-flex;
+    align-items: center;
+  }
+  .etroit .niv,
+  .etroit .case small {
+    font-size: 12px;
   }
   .essai {
     margin-left: 8px;

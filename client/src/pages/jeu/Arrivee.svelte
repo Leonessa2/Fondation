@@ -262,6 +262,12 @@
       transform: none;
     }
   }
+  @media (max-width: 900px) {
+    .passer {
+      min-height: 44px;
+      font-size: 12px;
+    }
+  }
   @media (max-width: 700px) {
     .legende {
       left: 6vw;

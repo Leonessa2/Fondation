@@ -7,6 +7,7 @@
   // partage au passage des colons ; la page lit le dernier.
   // D1157 : sa Foreuse tire la roche profonde ; elle part sous son besoin et prend un niveau toutes les 6 heures ; les
   // infrastructures de la carte règlent la productivité de ses ateliers.
+  import Panne from './Panne.svelte';
   import { api } from '../../lib/api';
   import { niveauEtat, niveauMaxEtat, PREFIXE_USINE, REMPART, reparationVilles } from '../../lib/batimentsEtat';
   import { nombre, poids, remplir } from '../../lib/format';
@@ -53,8 +54,7 @@
 
   let production = $state<Production | null>(null);
   let erreur = $state(false);
-  $effect(() => {
-    void vue.maintenant;
+  const lire = () =>
     api
       .usines()
       .then((p) => {
@@ -62,16 +62,29 @@
         erreur = false;
       })
       .catch(() => (erreur = true));
+  $effect(() => {
+    void vue.maintenant;
+    void lire();
   });
 
   const pct = (x: number) => Math.round(x * 100);
+  // D1432 (A12) : ce que ces usines changent pour ce colon : ses abonnements, servis ou non, et ce qu'il peut livrer.
+  const abonnements = $derived(vue.reseaux.filter((r) => r.fin != null));
+  const servi = $derived(Math.min(1, ...abonnements.map((r) => vue.etat.parts_reseaux?.[r.id] ?? 1)));
+  const besoins = $derived((vue.etat.besoins_capitale ?? []).filter((b) => b.debut <= vue.maintenant && vue.maintenant < b.fin).length);
   const RESEAU: Record<string, string> = { electricite: 'electricite', eau: 'eau', gaz: 'gaz' };
 </script>
 
 <section class="usines">
+  <p class="pour-toi">
+    {abonnements.length === 0 ? t.pour_toi_aucun : servi > 0.999 ? t.pour_toi_servi : remplir(t.pour_toi_deleste, { pct: pct(servi) })}
+    {#if besoins > 0}
+      <Lien vers="/capitale/commandes">{besoins === 1 ? t.pour_toi_besoin : remplir(t.pour_toi_besoins, { n: besoins })} →</Lien>
+    {/if}
+  </p>
   <p class="aide">{t.aide}</p>
   {#if erreur}
-    <p class="note">{t.erreur}</p>
+    <Panne texte={t.erreur} relire={lire} />
   {:else if production === null}
     <p class="note">{t.charge}</p>
   {:else}
@@ -184,6 +197,16 @@
   }
   .note {
     color: #8fb0d3;
+  }
+  .pour-toi {
+    max-width: 820px;
+    margin: 0;
+    padding: 12px 16px;
+    background: rgba(4, 10, 22, 0.82);
+    border: 1px solid rgba(67, 209, 255, 0.4);
+    font-size: 15px;
+    line-height: 1.4;
+    color: #e8f3ff;
   }
   .resume {
     display: flex;
@@ -314,5 +337,20 @@
     margin: 0;
     font-size: 12px;
     color: #9db6d8;
+  }
+  @media (max-width: 900px) {
+    .usines {
+      padding: 0 12px 18px;
+    }
+    .cartes {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .niv {
+      font-size: 12px;
+    }
+    .note-niv :global(a) {
+      display: inline-block;
+      padding: 14px 0;
+    }
   }
 </style>

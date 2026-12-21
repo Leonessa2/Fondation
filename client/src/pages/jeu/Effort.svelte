@@ -6,6 +6,7 @@
   // précédentes tant qu'ils durent (D800). Un drapeau en transit montre sa barre et le temps qui reste
   // quand la flotte rentre, ou l'escale où elle attend (D805). Pas encore : les boutons Intercepter /
   // Escorter (Q-K79).
+  import Panne from './Panne.svelte';
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
   import { jeu } from '../../lib/base.svelte';
@@ -28,14 +29,17 @@
   let page = $state<EffortGuerre | null>(null);
   let erreur = $state(false);
   let maintenant = $state(0);
-  onMount(() => {
+  const lire = () =>
     api
       .effort()
       .then((e) => {
         page = e;
         maintenant = e.maintenant;
+        erreur = false;
       })
       .catch(() => (erreur = true));
+  onMount(() => {
+    void lire();
     const tic = setInterval(() => (maintenant += 1), 1000);
     return () => clearInterval(tic);
   });
@@ -76,7 +80,7 @@
 {/snippet}
 
 {#if erreur}
-  <p class="vide">{t.erreur}</p>
+  <Panne texte={t.erreur} relire={lire} />
 {:else if !page}
   <p class="vide">{t.charge}</p>
 {:else}

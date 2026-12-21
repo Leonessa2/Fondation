@@ -4,7 +4,7 @@
   // chargé → le plan → son stockage. « nombre » objets de génération n en donnent un de génération
   // n + « saut ». Les objets se chargent depuis la barre rapide ; le résultat reste dans le stockage
   // jusqu'à ce qu'on le vide. Le plan choisi est gardé par le jeu (D628).
-  import { agir, jeu, nomObjet } from '../../lib/base.svelte';
+  import { agir, enStock, jeu, nomObjet } from '../../lib/base.svelte';
   import { generationDe, LIGUE_WORKER } from '../../lib/batiments';
   import { remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
@@ -37,7 +37,8 @@
     if (vers > r.generation_max || !catalogue.objets.objet.some((x) => x.id === sortie)) return [];
     return [{ entree: o.id, sortie, racine: g.racine, generation: g.generation }];
   });
-  const familles = [...new Set(plans.map((p) => p.racine))];
+  const toutes = [...new Set(plans.map((p) => p.racine))];
+  const nomsPlans: Record<string, string> = t.familles;
 
   const charge = (objet: string) => Math.floor((vue.etat.entrepot[`fusionneur:${objet}`] ?? 0) + 1e-9);
   /** Le plan de la ligne : celui gardé par le jeu ; sans plan, celui dont on a chargé le plus. */
@@ -48,13 +49,21 @@
   const dedans = $derived(plan ? charge(plan.entree) : 0);
   const fois = $derived(Math.floor(dedans / r.nombre));
 
+  /** B-FUS (D1432) : d'abord les plans dont le joueur a des pièces (à l'Entrepôt ou déjà chargées) ; les autres à part. */
+  const avecPieces = $derived(
+    toutes.filter((f) => f === plan?.racine || plans.some((p) => p.racine === f && (charge(p.entree) > 0 || enStock(p.entree) >= 1))),
+  );
+  const sansPieces = $derived(toutes.filter((f) => !avecPieces.includes(f)));
+  let tout = $state(false);
+  const familles = $derived(tout ? [...avecPieces, ...sansPieces] : avecPieces);
+
   function choisir(entree: string) {
     if (entree === vue.etat.plan_fusion) return;
     void agir({ type: 'choisir_plan_fusion', objet: entree }, remplir(t.plan_choisi, { nom: nomObjet(entree) }));
   }
   function famille(racine: string) {
     const meme = plans.filter((p) => p.racine === racine);
-    choisir((meme.find((p) => charge(p.entree) > 0) ?? meme[0]).entree);
+    choisir((meme.find((p) => charge(p.entree) > 0) ?? meme.find((p) => enStock(p.entree) >= 1) ?? meme[0]).entree);
   }
   function fusionner(n: number) {
     if (!plan) return;
@@ -96,10 +105,13 @@
 
       <ColonneTete titre={t.plan} col={3} />
       <div class="plan" style:--col={3}>
-        <div class="familles" role="radiogroup" aria-label={t.famille}>
+        <div class="familles" role="group" aria-label={t.famille}>
           {#each familles as f (f)}
-            <button role="radio" aria-checked={plan.racine === f} disabled={jeu.occupe} onclick={() => famille(f)}>{noms[f] ?? f}</button>
+            <button aria-pressed={plan.racine === f} disabled={jeu.occupe} onclick={() => famille(f)}>{nomsPlans[f] ?? noms[f] ?? f}</button>
           {/each}
+          {#if sansPieces.length > 0}
+            <button class="autres" aria-expanded={tout} onclick={() => (tout = !tout)}>{tout ? t.moins : remplir(t.autres, { n: sansPieces.length })}</button>
+          {/if}
         </div>
         <div class="gens" role="radiogroup" aria-label={t.generation}>
           {#each plans.filter((p) => p.racine === plan.racine) as p (p.entree)}
@@ -195,7 +207,15 @@
   .gens button {
     font: 12px var(--mono);
   }
-  .familles button[aria-checked='true'],
+  .familles .autres {
+    border-style: dashed;
+    color: #8fb0d3;
+  }
+  :global(.fd.etroit) .familles button,
+  :global(.fd.etroit) .gens button {
+    min-height: 44px;
+  }
+  .familles button[aria-pressed='true'],
   .gens button[aria-checked='true'] {
     border-color: #43d1ff;
     background: rgba(67, 209, 255, 0.1);

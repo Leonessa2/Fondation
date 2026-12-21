@@ -46,18 +46,15 @@ export function vitesseChantier(c: ChantierVu, t = 0): number {
   return c.seule_pct_h + robots + robotsReparateurs(c, t) * c.robot_pct_h;
 }
 
-/** Ce que fait son Chantier, en une ligne (parties séparées par « · ») : vitesses, plaques, retour à 100 %. */
-export function texteChantier(c: ChantierVu, etatPct: number, source: 'gare' | 'capitale' | 'depot', instant = 0): string {
+/** Ce que fait son Chantier, en une ligne (parties séparées par « · »). D1432 (audit, O8) : intact, un mot ; abîmé, quand
+ * il revient à 100 %, ses robots qui attendent des plaques, et ses Réparateurs. Les vitesses ne s'écrivent plus. */
+export function texteChantier(c: ChantierVu, etatPct: number, instant = 0): string {
   const t = textes.jeu.chantier_etat;
-  const sources = { gare: t.source_gare, capitale: t.source_capitale, depot: t.source_depot };
-  const parties = [
-    remplir(t.seule, { v: nombre(c.seule_pct_h, 2), h: nombre(c.seule_pct_h > 0 ? 100 / c.seule_pct_h : 0) }),
-    remplir(t.avec, { v: nombre(c.robots * c.robot_pct_h, 2), p: nombre(c.plaques_par_pct, 2) }),
-    c.plaques > 1e-6 ? remplir(t.plaques, { q: nombre(c.plaques), source: sources[source] }) : t.sans_plaques,
-  ];
   const manque = 100 - etatPct;
+  const flottes = textesFlottes(c, instant);
+  if (manque <= 0.05) return [t.intacte, ...flottes].join(' · ');
   const v = vitesseChantier(c, instant);
-  parties.push(manque <= 0.05 ? t.intacte : v > 0 ? remplir(t.retour, { temps: dureeJeuReel((manque / v) * 3600) }) : '');
-  parties.push(...textesFlottes(c, instant));
-  return parties.filter(Boolean).join(' · ');
+  return [v > 0 ? remplir(t.retour, { temps: dureeJeuReel((manque / v) * 3600) }) : '', c.plaques > 1e-6 ? '' : t.sans_plaques, ...flottes]
+    .filter(Boolean)
+    .join(' · ');
 }

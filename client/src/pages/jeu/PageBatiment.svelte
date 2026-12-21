@@ -16,6 +16,7 @@
   import { echeance } from './institutions';
   import type { VueBase } from '../../types/VueBase';
   import Atelier from './Atelier.svelte';
+  import BatimentDeLigue from './BatimentDeLigue.svelte';
   import Fonderie from './Fonderie.svelte';
   import Bloc from './Bloc.svelte';
   import Cases from './Cases.svelte';
@@ -126,11 +127,12 @@
 {#snippet fonction()}
       {#if onglet === null}<p class="role">{roles[id].role}</p>{/if}
       <div class="sous-parties">
-        {#if id === 'constructeur'}
-          <!-- D1142 : le mini-jeu du Constructeur n'est pas défini (Q-ING73) : l'encart de la maquette, puis la scène. -->
-          <div class="a-definir" role="status"><i></i><b>{t.a_definir}</b><span>{t.a_definir_constructeur}</span></div>
+        {#if id === 'chantier'}
+          <!-- D1432 (B-CHA) : l'équipe et les travaux d'abord, les lignes ensuite. -->
+          <Maintenance {vue} />
+          <!-- D994 : la recherche en cours se réalise au Chantier. -->
+          {#if vue.etat.recherche}<p class="recherche-chantier">{remplir(textes.jeu.recherches.en_cours_chantier, { nom: (textes.jeu.recherches.liste as Record<string, { nom: string }>)[vue.etat.recherche.id]?.nom ?? vue.etat.recherche.id, temps: echeance(vue.etat.recherche.fin - vue.maintenant) })}</p>{/if}
         {/if}
-        {#if scene}<SceneFonctionnement cle={scene} coule={scene === 'o' && (machine?.debit_h ?? 0) > 0} moule={coulee?.moule ?? 'lingot'} metal={coulee?.sortie.endsWith('cuivre') ? 'cuivre' : 'fer'} />{/if}
         {#if resume}
         <ResumeLignes {vue} batiment={id} {ouvrir} />
         {:else if id === 'foreuse'}<Lignes {vue} />{:else if id === 'commandement'}<Operateurs {vue} />{:else}<Cases {vue} batiment={id} />{/if}
@@ -145,9 +147,6 @@
         <!-- D1176 (Q-K226) : en attendant son mini-jeu, le Constructeur fait les moules de la Fonderie comme un atelier. -->
         {#if id === 'constructeur'}<Atelier {vue} batiment={id} />{/if}
         {#if id === 'chantier' && !resume}<LignesChantier {vue} />{/if}
-        {#if id === 'chantier'}<Maintenance {vue} />{/if}
-        <!-- D994 : la recherche en cours se réalise au Chantier. -->
-        {#if id === 'chantier' && vue.etat.recherche}<p class="recherche-chantier">{remplir(textes.jeu.recherches.en_cours_chantier, { nom: (textes.jeu.recherches.liste as Record<string, { nom: string }>)[vue.etat.recherche.id]?.nom ?? vue.etat.recherche.id, temps: echeance(vue.etat.recherche.fin - vue.maintenant) })}</p>{/if}
         {#if id === 'fusionneur'}<Fusion {vue} />{/if}
         {#if id === 'bourse'}<Bourse {vue} />{/if}
         {#if id === 'lance_missiles'}<LanceMissiles {vue} />{/if}
@@ -155,13 +154,22 @@
         {#if (id === 'foreuse' || id === 'centrale' || id === 'labo') && vue.etat.tutoriel >= TUTO.LIBRE}<Recherches {vue} batiment={id} />{/if}
         {#if id === 'spatioport'}<Hangar {vue} />{/if}
         {#if id === 'quai'}<Chargement {vue} />{#if vue.etat.tutoriel >= TUTO.LIBRE}<Fret {vue} />{/if}{/if}
+        {#if id === 'caserne' || id === 'radar' || id === 'gare'}<BatimentDeLigue {vue} batiment={id} />{/if}
         <!-- D1403 : le train du Logisticien et ses commandes, à sa Gare. -->
         {#if id === 'gare' && vue.etat.tutoriel >= TUTO.LIBRE}<Fret {vue} lieu="gare" />{/if}
-        {#if id === 'perimetre'}<Defense {vue} /><Vague {vue} />{/if}
+        <!-- D1432 (B-PER) : d'abord la prochaine vague et si la base est prête, puis les tourelles et le bouclier. -->
+        {#if id === 'perimetre'}<Vague {vue} /><Defense {vue} />{/if}
         {#if id === 'raffinerie' && !resume}<Raffinage {vue} />{/if}
         {#if id === 'recycleur'}<Recyclage {vue} />{/if}
         <Reglage {vue} {portrait} partie="fonction" {compact} />
-        {#if compact && (id === 'perimetre' || PRODUCTION.includes(id))}<Inventaire {vue} batiment={id} />{/if}
+        {#if compact && onglet === null && (id === 'perimetre' || PRODUCTION.includes(id))}<Inventaire {vue} batiment={id} />{/if}
+        <!-- D1432 (P1f) : la scène animée après les commandes. `{#key}` : une scène par bâtiment ; sans lui, l'Assembleuse
+             ouverte depuis la Fonderie en gardait la coulée (B-ASS). -->
+        {#if scene}
+          {#key scene}
+            <SceneFonctionnement cle={scene} coule={scene === 'o' && (machine?.debit_h ?? 0) > 0} moule={coulee?.moule ?? 'lingot'} metal={coulee?.sortie.endsWith('cuivre') ? 'cuivre' : 'fer'} />
+          {/key}
+        {/if}
       </div>
 {/snippet}
 
@@ -233,30 +241,6 @@
     text-transform: uppercase;
     color: #cfe6f5;
   }
-  /* D1142 : l'encart orange « À définir » de la maquette d'ingénierie (.pb-etat.orange). */
-  .a-definir {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 12px;
-    min-height: 46px;
-    padding: 8px 18px;
-    background: rgba(255, 181, 71, 0.08);
-    border: 1px solid rgba(255, 181, 71, 0.45);
-    font-size: 15px;
-    color: #c9dbef;
-  }
-  .a-definir i {
-    flex: none;
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: #ffb547;
-  }
-  .a-definir b {
-    font-weight: 600;
-    color: #ffb547;
-  }
   .recherche-chantier {
     margin: 10px 0 0;
     padding: 8px 12px;
@@ -286,12 +270,15 @@
     margin-top: 12px;
   }
   /* Sur PC, les circuits (D589) sont des panneaux comme sur la maquette v4. */
-  .page.onglet .sous-parties > :global(:is(.atelier, .raffinage)),
+  .page.onglet .sous-parties > :global(:is(.atelier, .raffinage, .recherches, .lance)),
   .page.onglet :global(.panneau) {
     padding: 20px 28px;
     border: 1px solid rgba(120, 190, 255, 0.16);
     background: rgba(4, 10, 22, 0.8);
     backdrop-filter: blur(12px);
+  }
+  :global(.fd.etroit) .page.onglet .sous-parties > :global(:is(.recherches, .lance)) {
+    padding: 14px 12px;
   }
   .page.onglet .sous-parties > :global(* + *) {
     margin-top: 14px;

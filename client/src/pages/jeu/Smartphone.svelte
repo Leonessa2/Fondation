@@ -9,6 +9,7 @@
   import { ui } from '../../lib/interface.svelte';
   import { basculer, choisir, minutes, MORCEAUX, musique, precedent, suivant } from '../../lib/musique.svelte';
   import textes from '../../textes/fr.json';
+  import Reglages from './Reglages.svelte';
 
   let { jour, heure, fermer }: { jour: number; heure: string; fermer: () => void } = $props();
 
@@ -16,23 +17,40 @@
   type Appli = 'bloc_note' | 'messages' | 'journal' | 'calculs' | 'playlist' | 'ag' | 'tiki_bar' | 'reglages';
   // Couleur et pictogramme de chaque appli (maquette V5).
   const APPLIS: { id: Appli; couleur: string; trace: string; prete: boolean }[] = [
-    { id: 'bloc_note', couleur: '#2b6fd6', trace: 'M5 4h10l4 4v12H5zM8 12h8M8 16h5', prete: false },
+    { id: 'bloc_note', couleur: '#2b6fd6', trace: 'M5 4h10l4 4v12H5zM8 12h8M8 16h5', prete: true },
     { id: 'messages', couleur: '#3fbf6f', trace: 'M3 6h18v12H3zM3 6l9 7 9-7', prete: false },
     { id: 'journal', couleur: '#5c6b80', trace: 'M3 12a9 9 0 103-6.7M3 4v4h4M12 8v4l3 2', prete: true },
     { id: 'calculs', couleur: '#e08a2e', trace: 'M6 3h12v18H6zM9 7h6M9 12h1M14 12h1M9 16h1M14 16h1', prete: false },
     { id: 'playlist', couleur: '#8a4fe0', trace: 'M4 9h16v11H4zM8 9l9-5M8 15a2 2 0 104 0 2 2 0 00-4 0M15 13h2M15 16h2', prete: true },
     { id: 'ag', couleur: '#f0b429', trace: 'M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z', prete: false },
     { id: 'tiki_bar', couleur: '#d6455c', trace: 'M8 3h8l-4 8zM12 11v9M8 21h8', prete: true },
-    { id: 'reglages', couleur: '#7d8794', trace: 'M12 15a3 3 0 100-6 3 3 0 000 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4', prete: false },
+    { id: 'reglages', couleur: '#7d8794', trace: 'M12 15a3 3 0 100-6 3 3 0 000 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4', prete: true },
   ];
   const aides: Partial<Record<Appli, string>> = t.aides;
 
-  let ecran = $state<'accueil' | 'playlist'>('accueil');
+  // D1432 : seules les applis qui s'ouvrent sont montrées ; Réglages et Bloc-note en font partie.
+  let ecran = $state<'accueil' | 'playlist' | 'reglages' | 'bloc_note'>('accueil');
+  const CLE_NOTES = 'fondation.bloc-note';
+  let notes = $state(lireNotes());
+  function lireNotes(): string {
+    try {
+      return localStorage.getItem(CLE_NOTES) ?? '';
+    } catch {
+      return '';
+    }
+  }
+  function garderNotes() {
+    try {
+      localStorage.setItem(CLE_NOTES, notes);
+    } catch {
+      // Stockage refusé : les notes restent le temps de la visite.
+    }
+  }
   const morceau = $derived(MORCEAUX[musique.index]);
 
   function ouvrir(id: Appli) {
-    if (id === 'playlist') {
-      ecran = 'playlist';
+    if (id === 'playlist' || id === 'reglages' || id === 'bloc_note') {
+      ecran = id;
     } else if (id === 'journal') {
       // Le journal de la base vit dans le Canal radio (D610).
       ui.radio = true;
@@ -68,7 +86,7 @@
         <button class="lire" aria-label={musique.lecture ? t.pause : t.lire} onclick={basculer}>{@render lirePause(16)}</button>
       </div>
       <ul class="applis" aria-label={t.applis}>
-        {#each APPLIS as a (a.id)}
+        {#each APPLIS.filter((x) => x.prete) as a (a.id)}
           <li>
             <button
               class="appli"
@@ -85,6 +103,14 @@
           </li>
         {/each}
       </ul>
+    </div>
+  {:else if ecran !== 'playlist'}
+    <div class="playlist">
+      <div class="tete">
+        <button class="retour" aria-label={t.retour} title={t.retour} onclick={() => (ecran = 'accueil')}>‹</button>
+        <h2>{t.apps[ecran]}</h2>
+      </div>
+      {#if ecran === 'reglages'}<Reglages />{:else}<textarea class="notes" aria-label={t.apps.bloc_note} bind:value={notes} oninput={garderNotes}></textarea>{/if}
     </div>
   {:else}
     <div class="playlist">
@@ -176,6 +202,16 @@
     color: #8fb0d3;
   }
 
+  .notes {
+    flex: 1;
+    min-height: 0;
+    padding: 10px;
+    border: 1px solid rgba(120, 190, 255, 0.2);
+    background: rgba(2, 6, 14, 0.6);
+    color: #e8f3ff;
+    font: 14px/1.5 var(--corps);
+    resize: none;
+  }
   /* --- Accueil -------------------------------------------------------------------------------- */
   .accueil {
     flex: 1;

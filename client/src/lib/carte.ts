@@ -99,6 +99,21 @@ export function coordonnees([x, y]: Point, niveau: number): string {
   return `${axe(x, largeur)} / ${axe(y, hauteur)}`;
 }
 
+/** D1432 : l'inverse : le milieu de la case écrite (« K42 / C22 », « k4 c2 », « K/C »). Aucun : ce ne sont pas des
+ *  coordonnées de cette carte. */
+export function lireCoordonnees(texte: string): Point | null {
+  const lu = /^\s*([a-z])(\d{0,2})[\s/·,-]*([a-z])(\d{0,2})\s*$/i.exec(texte);
+  if (lu === null) return null;
+  const { largeur, hauteur } = jeu.catalogue!.carte;
+  const axe = (lettre: string, chiffres: string) => {
+    const pas = [300, 30, 3][chiffres.length];
+    return (lettre.toUpperCase().charCodeAt(0) - 65) * 300 + Number(chiffres || 0) * (chiffres.length > 0 ? pas : 0) + pas / 2;
+  };
+  const x = axe(lu[1], lu[2]);
+  const y = axe(lu[3], lu[4]);
+  return x < largeur && y < hauteur ? [x, y] : null;
+}
+
 /** Le nom du lieu qui se trouve là (Métropole, Capitale), sinon ses coordonnées. */
 export function nomPoint(point: Point): string {
   const carte = jeu.catalogue!.carte;

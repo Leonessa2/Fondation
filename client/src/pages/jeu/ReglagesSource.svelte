@@ -5,10 +5,10 @@
   // D993 (Preda : « je dois choisir ce que je veux excaver, puis à quelle profondeur, selon ce que j'ai débloqué ») :
   // la source, puis sa profondeur parmi celles ouvertes par les recherches ; le plafond d'une profondeur est partagé
   // par les lignes qui y creusent la même source. Un seul délai pour les deux (5 min).
-  import { agir, jeu, nomObjet } from '../../lib/base.svelte';
-  import { dureeJeuReel, nombre, remplir } from '../../lib/format';
+  import { agir, jeu, lot, nomObjet } from '../../lib/base.svelte';
+  import { duree, dureeJeuReel, nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
-  import { profondeurLigne } from '../../lib/batiments';
+  import { nombreLignes, profondeurLigne } from '../../lib/batiments';
   import { SIGNES } from '../../lib/icones';
   import { BANNIERES, photoObjet } from '../../lib/images';
   import { TUTO } from '../../lib/visio.svelte';
@@ -47,14 +47,24 @@
   });
   const libelle = (v: { source: string; m: number }) =>
     niveaux(v.source).length > 1 ? `${nom(v.source)} · ${ici(v.m)}` : nom(v.source);
-  function valider() {
+  /** Les lignes qui peuvent passer sur ce choix : pas déjà dessus, pas verrouillées. */
+  const ensemble = $derived.by(() => {
+    const v = visee;
+    if (v === null) return [];
+    return Array.from({ length: nombreLignes(jeu.catalogue!, vue, 'foreuse') }, (_, i) => i).flatMap((i) => {
+      const libreIci = (vue.etat.foreuse.changements?.[i] ?? 0) <= vue.maintenant;
+      const pareil = (vue.etat.foreuse.sources[i] ?? SOUS_SOL) === v.source && profondeurLigne(jeu.catalogue!, vue, i) === v.m;
+      return libreIci && !pareil ? [i] : [];
+    });
+  });
+  function valider(lignes: number[]) {
     if (visee === null) return;
     const v = visee;
     visee = null;
     source = null;
     void agir(
-      { type: 'choisir_source', ligne, source: v.source, profondeur: v.m },
-      remplir(t.choisie, { n: ligne + 1, nom: libelle(v) }),
+      lot(lignes.map((i) => ({ type: 'choisir_source', ligne: i, source: v.source, profondeur: v.m }))),
+      lignes.length === 1 ? remplir(t.choisie, { n: ligne + 1, nom: libelle(v) }) : textes.jeu.centrale.marche.toutes_fait,
     );
   }
 </script>
@@ -79,8 +89,8 @@
         <span class="texte">
           <b>{nom(id)}</b>
           <span>{detail(id)}</span>
+          {#if prise}<span class="etat">{t.en_cours}</span>{/if}
         </span>
-        {#if prise}<span class="etat">{t.en_cours}</span>{/if}
       </button>
     </li>
   {/each}
@@ -119,8 +129,11 @@
 {#if visee !== null}
   <div class="valider" role="alertdialog" aria-label={t.excave}>
     <p><b>{remplir(t.changer_vers, { n: ligne + 1, nom: libelle(visee) })}</b></p>
-    <p>{remplir(t.changer_delai, { temps: dureeJeuReel(delai) })}</p>
-    <button class="btn plein bloc" disabled={jeu.occupe} onclick={valider}>{t.valider}</button>
+    <!-- D1432 (K2, K5) : le verrou est dit dans le bouton ; le même choix peut valoir pour toutes les lignes libres. -->
+    <button class="btn plein bloc" disabled={jeu.occupe} onclick={() => valider([ligne])}>{remplir(textes.jeu.centrale.verrou_bouton, { temps: duree(delai) })}</button>
+    {#if ensemble.length > 1}
+      <button class="btn sm ghost bloc" disabled={jeu.occupe} onclick={() => valider(ensemble)}>{remplir(textes.jeu.centrale.marche.n_lignes, { n: ensemble.length })}</button>
+    {/if}
     <button class="btn sm ghost bloc" onclick={() => (visee = null)}>{t.annuler}</button>
   </div>
 {:else if attente > 0}
@@ -185,11 +198,8 @@
     opacity: 0.55;
     cursor: not-allowed;
   }
-  .etat {
-    position: absolute;
-    top: 6px;
-    right: 8px;
-    font: 600 10px var(--titre);
+  .texte .etat {
+    font: 600 max(11px, var(--texte-min, 0px)) var(--titre);
     letter-spacing: 1.2px;
     text-transform: uppercase;
     color: #5fe0a0;
@@ -225,7 +235,7 @@
     color: #9fb6cf;
   }
   .profondeur em {
-    font: 600 10px var(--titre);
+    font: 600 max(11px, var(--texte-min, 0px)) var(--titre);
     font-style: normal;
     letter-spacing: 1.2px;
     text-transform: uppercase;

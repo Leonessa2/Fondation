@@ -42,6 +42,15 @@ function remplacer(avant, apres) {
   html = html.slice(0, debut) + JSON.stringify([...gardes, ...autres]) + ';\n' + html.slice(fin);
 }
 
+// D1363 : le rejeu demande ses bruits au jeu, qui règle le volume (client/src/lib/son.svelte.ts).
+remplacer(
+  'function boom(x,y,z,big){',
+  `function SON(n){try{if(parent!==window)parent.dispatchEvent(new parent.CustomEvent('fondation:son',{detail:n}));}catch(e){}}
+function boom(x,y,z,big){SON('explosion');`,
+);
+remplacer('if(p<ts||p>te+.2)return;', "if(p<ts||p>te+.2)return;if(!s.tire){s.tire=1;SON('tir');}");
+remplacer('G.SH[k].forEach(s=>s.done=0);', 'G.SH[k].forEach(s=>{s.done=0;s.tire=0;});');
+
 // Le combat reçu du jeu.
 remplacer(
   '/* ================== données ================== */',
@@ -50,11 +59,14 @@ remplacer(
 // échappé (il finit dans innerHTML).
 // Intégré à la page du rapport (?integre) : ni ✕ ni « Rapport détaillé », on y est déjà.
 const INTEGRE=new URLSearchParams(location.search).has('integre');
+// D1430 : ouvert par le jeu, il ne montre jamais les combats de démonstration de la maquette.
+const DU_JEU=location.hash.startsWith('#reel=');
 const REEL=(()=>{try{const h=location.hash;if(!h.startsWith('#reel='))return null;const R=JSON.parse(decodeURIComponent(h.slice(6)));
   const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),num=v=>{const n=Number(v);return Number.isFinite(n)?n:0;};
-  const GENRES=['tank','gru','cra','beh','ruche','tour','bat','inf'];
-  const unites=(R.unites||[]).filter(u=>GENRES.includes(u.type)).map(u=>({camp:u.camp==='A'?'A':'D',type:u.type}));
-  if(!unites.length||unites.length!==(R.unites||[]).length)return null;
+  const GENRES=['tank','gru','cra','beh','aig','spo','ruche','tour','bat','inf'];
+  // Un genre inconnu prend un dessin voisin : il ne doit pas empêcher de revoir le combat (D1430).
+  const unites=(R.unites||[]).map(u=>({camp:u.camp==='A'?'A':'D',type:GENRES.includes(u.type)?u.type:'gru'}));
+  if(!unites.length)return null;
   const n=unites.length,ligne=s=>Array.from({length:n},(_,i)=>Math.min(1,Math.max(0,num(s&&s[i]))));
   const salves=(R.salves||[]).slice(0,30).map(s=>(s||[]).filter(t=>num(t.de)<n&&num(t.vers)<n).map(t=>({de:num(t.de)|0,vers:num(t.vers)|0,touche:!!t.touche,degats:num(t.degats)})));
   const sante=Array.from({length:salves.length+1},(_,k)=>ligne((R.sante||[])[k]));
@@ -72,8 +84,8 @@ remplacer(
   `const padR=(s,n)=>s.concat(Array(Math.max(0,n-s.length)).fill(1));
 if(REEL){
   T.tank.n='Véhicules';
-  const ordre=['gru','cra','beh','ruche'],dans=c=>REEL.unites.filter(u=>u.camp===c).map(u=>u.type);
-  const zone={tank:[[-1.35,-1.0],[.35,1.55]],gru:[[.35,.95],[.2,1.8]],cra:[[.7,1.1],[.5,1.7]],beh:[[.85,1.1],[.7,1.2]]};
+  const ordre=['gru','cra','beh','aig','spo','ruche'],dans=c=>REEL.unites.filter(u=>u.camp===c).map(u=>u.type);
+  const zone={tank:[[-1.35,-1.0],[.35,1.55]],gru:[[.35,.95],[.2,1.8]],cra:[[.7,1.1],[.5,1.7]],beh:[[.85,1.1],[.7,1.2]],aig:[[.5,.68],[.85,1.75]],spo:[[.98,1.12],[.85,1.75]]};
   // Contre la base, l'Essaim arrive par la gauche, comme l'assaillant de « Sol contre base ».
   const zoneBase={gru:[[-1.05,-.6],[.2,1.7]],cra:[[-1.3,-1.0],[.4,1.5]],beh:[[-1.3,-1.05],[.4,1.5]]};
   const placer=(c,zones)=>()=>{const r=rng(99),L=[],types=dans(c),n={};types.forEach(t=>n[t]=(n[t]||0)+1);const vu={};
@@ -92,7 +104,7 @@ if(REEL){
   if(REEL.duel){
     SC.reel={tab:'Replay',title:REEL.titre||'Interception',seed:7,max:Math.max(1,REEL.salves.length),reel:1,lieu:REEL.lieu||'teide-ete',
       meteo:REEL.meteo||'',who:REEL.who||['Assaillant','Défenseur'],names:REEL.noms||['',''],
-      tacA:['','','',{}],tacD:['','','',{}],cA:['tank'],cD:['tank'],
+      tacA:['','','',{}],tacD:['','','',{}],cA:['tank'],cD:['tank'].concat(ordre).filter(t=>dans('D').includes(t)),
       A:placer('A',zone),D:placer('D',zoneD),front:{A:-.2,D:.2}};
   }else if(REEL.base){T.bat.n='Structure';
     SC.reel={tab:'Replay',title:REEL.titre||'Défense de la base',seed:5,max:Math.max(1,REEL.salves.length),base:1,reel:1,lieu:REEL.lieu||'teide-ete',
@@ -105,6 +117,33 @@ if(REEL){
     A:placer('A',zone),D:placer('D',zone),front:{A:-.12,D:-.35}};
 }
 const SYS={`,
+);
+
+// D1430 : les tourelles d'une couvée, l'Aiguillon (un dard qui se dresse) et le Sporuleur (un sac de spores).
+remplacer(
+  "  ruche:{n:'Ruche',st:1,pw:0,ar:.2}\n};",
+  "  ruche:{n:'Ruche',st:1,pw:0,ar:.2}, aig:{n:'Aiguillons',st:1,pw:.42,ar:.35}, spo:{n:'Sporuleurs',st:1,pw:.42,ar:.35}\n};",
+);
+remplacer(
+  'function drawStruct(g,o,hpv,time){\n',
+  `function drawCouvee(g,o,hpv,time){const y0=H(o.x,o.z),mc=MUC[lieu.id]||[200,90,200],p=proj(o.x,y0,o.z),s=p[2],dead=hpv<=0,x=p[0],y=p[1];
+  if(dead){g.fillStyle='rgba(20,16,16,.5)';g.beginPath();g.ellipse(x,y,s*.03,s*.01,0,0,7);g.fill();return;}
+  const a=hpv<.5?.78+.22*Math.sin(time*14+o.ph):1,cl=mix(mc,[255,255,255],.35),bal=Math.sin(time*1.6+o.ph)*s*.004;
+  g.fillStyle=col(mc,.3*a);g.strokeStyle=col(cl,.9*a);g.lineWidth=Math.max(1,s*.003);
+  g.beginPath();g.ellipse(x,y,s*.026,s*.01,0,0,7);g.fill();g.stroke();
+  if(o.type==='aig'){g.beginPath();g.moveTo(x-s*.013,y);g.quadraticCurveTo(x-s*.016,y-s*.05,x-s*.03+bal,y-s*.085);g.quadraticCurveTo(x+s*.012,y-s*.055,x+s*.013,y);g.closePath();g.fill();g.stroke();}
+  else{const h=y-s*.052;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+s*.006,y-s*.02,x+bal,h+s*.018);g.stroke();
+    g.beginPath();g.ellipse(x+bal,h,s*.021,s*.024,0,0,7);g.fill();g.stroke();
+    g.fillStyle=col(cl,.8*a);for(let i=0;i<4;i++){const q=(time*.25+i*.25+o.ph)%1;g.globalAlpha=1-q;g.beginPath();g.arc(x+bal+Math.sin(i*2.1+q*3)*s*.018,h-s*(.02+q*.05),Math.max(1,s*.003),0,7);g.fill();}g.globalAlpha=1;}}
+function drawStruct(g,o,hpv,time){
+  if(o.type==='aig'||o.type==='spo')return drawCouvee(g,o,hpv,time);
+`,
+);
+remplacer(
+  "    if(type==='ruche'){for(let i=0;i<4;i++)",
+  `    if(type==='aig'){g.beginPath();g.moveTo(-10,24);g.quadraticCurveTo(-12,-6,-20,-26);g.quadraticCurveTo(10,-10,12,24);g.closePath();g.fill();g.stroke();}
+    if(type==='spo'){g.beginPath();g.moveTo(0,26);g.lineTo(0,8);g.stroke();g.beginPath();g.ellipse(0,-6,15,17,0,0,7);g.fill();g.stroke();}
+    if(type==='ruche'){for(let i=0;i<4;i++)`,
 );
 
 // La santé et les tirs viennent du moteur ; seuls les mouvements sont calculés ici.
@@ -155,20 +194,26 @@ remplacer(
 // Pas d'onglets de démonstration ; un bouton pour fermer et revenir au jeu.
 remplacer(
   'Object.keys(SC).forEach(k=>{const b=document.createElement',
-  '(REEL?[]:Object.keys(SC)).forEach(k=>{const b=document.createElement',
+  '(DU_JEU?[]:Object.keys(SC)).forEach(k=>{const b=document.createElement',
 );
 remplacer(
   "resize();const h0=location.hash.slice(1);load(h0 in SC?h0:'sol');",
   `if(REEL)document.body.classList.add('reel');
-if(REEL&&!INTEGRE){const x=document.createElement('button');x.className='sm';x.id='bX';x.title='Fermer';x.textContent='✕';
+if(DU_JEU&&!INTEGRE){const x=document.createElement('button');x.className='sm';x.id='bX';x.title='Fermer';x.textContent='✕';
   const fermer=()=>parent.postMessage({type:'fermer-replay'},location.origin);x.onclick=fermer;document.querySelector('.ctl').appendChild(x);
   addEventListener('keydown',e=>{if(e.code==='Escape')fermer();});}
-resize();const h0=location.hash.slice(1);load(REEL?'reel':(h0 in SC?h0:'sol'));`,
+// D1430 : un combat illisible le dit, au lieu de montrer la démonstration.
+if(DU_JEU&&!REEL){frame=()=>{};document.body.classList.add('illisible');const m=document.createElement('p');m.className='illisible';m.textContent='Ce combat ne peut pas être rejoué.';document.body.appendChild(m);}
+else{resize();const h0=location.hash.slice(1);load(REEL?'reel':(h0 in SC?h0:'sol'));}
+`,
 );
 remplacer(
   '</style>',
   `/* Replay d'un vrai combat (D603) : pas de tactique ni de choix du lieu (pas encore dans le jeu). */
 body.reel .tac{display:none}
+body.illisible>:not(p){visibility:hidden}
+body.illisible #bX{visibility:visible}
+p.illisible{position:fixed;inset:0;display:grid;place-items:center;margin:0;font-size:20px}
 body.reel .loc{pointer-events:none}
 /* Les boutons (dont Fermer) restent au-dessus du résultat. */
 body.reel .ctl{z-index:9}

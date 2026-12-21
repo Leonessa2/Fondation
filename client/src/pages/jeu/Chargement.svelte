@@ -9,7 +9,11 @@
   // soute se surcharge (jusqu'à une limite) : la flotte ne bouge plus tant qu'on ne l'a pas allégée.
   // Pendant la prise en main, on n'y voit que les pièces du véhicule à remonter.
   import { agir, enStock, jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
-  import { deborde, estA, flottesFormees, liquides, nomFlotte, nomNumerote, porteVehicule, reservoirMax, reservoirVehicule, soute, souteMax, souteVehicule } from '../../lib/flottes';
+  import { untrack } from 'svelte';
+  import { aCharger } from '../../lib/a-charger.svelte';
+  import { cheminFlotte } from '../../lib/ecrans';
+  import { aller } from '../../lib/etat.svelte';
+  import { deborde, destination, estA, flottesFormees, liquides, nomFlotte, nomLieu, nomNumerote, placeDe, porteVehicule, reservoirMax, reservoirVehicule, soute, souteMax, souteVehicule } from '../../lib/flottes';
   import { nombre, poids, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { BATIMENTS, dessinObjet, SIGNES } from '../../lib/icones';
@@ -30,6 +34,8 @@
   const etape = $derived(vue.etat.tutoriel);
   const debut = $derived(etape < TUTO.LIBRE);
   const flottes = $derived(flottesFormees(vue).filter((f) => estA(f.flotte, vue.base)));
+  /** B-QUA (D1432) : les flottes qui ne sont pas à la base ; le Quai dit où elles sont. */
+  const ailleurs = $derived(debut ? [] : flottesFormees(vue).filter((f) => !estA(f.flotte, vue.base)));
 
   /** Le dossier ouvert (une flotte), puis le véhicule choisi dans ce dossier. */
   let dossier = $state<number | null>(null);
@@ -99,6 +105,19 @@
     const n = (selection[id] ?? 0) + delta;
     selection[id] = Math.max(1, Math.min(Math.floor(enStock(id)), n));
   }
+  // D1432 (B-ENT3) : ce que le joueur a choisi à l'Entrepôt arrive coché ; une seule flotte, un seul véhicule : ouverts.
+  $effect(() => {
+    if (debut || aCharger.objets.length === 0) return;
+    if (dossier === null && flottes.length === 1) ouvrir(flottes[0].numero);
+    if (choix === null && vehicules.length === 1) choisir(vehicules[0].cle);
+    if (choisi === null) return;
+    const recus = [...aCharger.objets];
+    aCharger.objets = [];
+    untrack(() => {
+      for (const id of recus) if (selection[id] === undefined && objets.some((o) => o.id === id)) cocher(id);
+      if (recus.every(liquide)) onglet = 'cuve';
+    });
+  });
   // D1356 : pendant la prise en main, le Fox est déjà choisi et ses pièces cochées : un clic les charge toutes.
   let precoche = false;
   $effect(() => {
@@ -193,11 +212,13 @@
 {/snippet}
 
 <Panneau titre={t.titre} badge={String(flottes.length)}>
-  {#if flottes.length === 0}
+  {#if flottes.length === 0 && ailleurs.length === 0}
     <div class="aucune">
       <Icone trace={BATIMENTS.quai.trace} couleur="#8fb0d3" taille={34} />
       <b>{t.aucune}</b>
     </div>
+  {:else if flottes.length === 0}
+    <p class="note">{t.aucune}</p>
   {:else if ouverte === null}
     <p class="etape"><span>1</span>{t.choisir_flotte}</p>
     <div class="vehicules" role="group" aria-label={t.choisir_flotte}>
@@ -299,6 +320,17 @@
       </Circuit>
     {/if}
   {/if}
+  {#if ailleurs.length > 0 && ouverte === null}
+    <ul class="ailleurs">
+      {#each ailleurs as f (f.numero)}
+        {@const vers = destination(f.flotte)}
+        <li>
+          <span><b>{nomFlotte(vue, f.numero)}</b> <small>{vers ? remplir(t.vers, { lieu: nomLieu(vue, vers) }) : nomLieu(vue, placeDe(f.flotte, vue.maintenant))}</small></span>
+          <button class="btn sm ghost" onclick={() => aller(cheminFlotte(f.numero))}>{t.voir}</button>
+        </li>
+      {/each}
+    </ul>
+  {/if}
 </Panneau>
 
 <style>
@@ -316,6 +348,36 @@
   .aucune b {
     font: 600 20px var(--corps);
     color: #e8f3ff;
+  }
+  .ailleurs {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 620px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ailleurs li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 12px;
+    border: 1px solid rgba(120, 190, 255, 0.16);
+    background: rgba(4, 10, 22, 0.6);
+  }
+  .ailleurs b {
+    font: 700 14px var(--titre);
+    letter-spacing: 1px;
+    color: #e8f3ff;
+  }
+  .ailleurs small {
+    font-size: 13px;
+    color: #8fb0d3;
+  }
+  :global(.fd.etroit) .ailleurs .btn {
+    min-height: 44px;
   }
   .etape {
     display: flex;

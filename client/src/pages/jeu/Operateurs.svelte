@@ -1,7 +1,11 @@
 <script lang="ts">
   // Les opérateurs du Commandement (D572), au dessin de la maquette v4 (D591) : le module Aide de camp (l'IA,
   // D875) et les places d'opérateurs → « calcul » → le CPU de toute la base. Un clic sur un opérateur ouvre sa fiche.
-  import { nombre } from '../../lib/format';
+  import { cheminCompagnie } from '../../lib/ecrans';
+  import { aller } from '../../lib/etat.svelte';
+  import { nombre, remplir } from '../../lib/format';
+  import { cherche } from '../../lib/ventes.svelte';
+  import { TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import Cases from './Cases.svelte';
@@ -22,6 +26,14 @@
   const places = $derived(vue.places.personnel);
   const part = $derived(b.cpu_total > 0 ? (b.cpu_utilise / b.cpu_total) * 100 : 0);
   const robots = $derived(vue.etat.foreuse.robots.length);
+  /** L'enseigne qui vend l'opérateur, lue au catalogue. */
+  const compagnies: Record<string, { nom: string }> = textes.jeu.compagnies;
+  const recrue = jeu.catalogue!.metropole.article.find((a) => /^androide_\d+$/.test(a.objet) && a.achat != null) ?? null;
+  function recruter() {
+    if (!recrue) return;
+    cherche.objet = recrue.objet;
+    aller(cheminCompagnie(recrue.compagnie));
+  }
   // D881 : la colonne des opérateurs ne compte que leur CPU ; celui de l'Aide de camp est dans les modules.
   const cpuOperateurs = $derived(Math.max(0, b.cpu_total - (vue.etat.commandement.ia ? jeu.catalogue!.production.commandement.ia_cpu : 0)));
 </script>
@@ -34,6 +46,10 @@
     <ColonneTete titre="{p.personnel} · {occupes}" valeur={String(cpuOperateurs)} unite="CPU" col={1} />
     <div class="equipe" style:--col={1}>
       <Cases {vue} batiment="commandement" titre={false} cartes />
+      {#if places > occupes && recrue && vue.etat.tutoriel >= TUTO.LIBRE}
+        <!-- B-COM (D1432) : où trouver un opérateur ; la case libre, elle, ne se clique pas (D1151). -->
+        <button class="btn sm ghost recruter" onclick={recruter}>{remplir(t.recruter, { nom: compagnies[recrue.compagnie]?.nom ?? recrue.compagnie })}</button>
+      {/if}
     </div>
     <FlecheFlux haut={40} col={2} />
 
@@ -55,6 +71,12 @@
 </Panneau>
 
 <style>
+  .recruter {
+    margin-top: 8px;
+  }
+  :global(.fd.etroit) .recruter {
+    min-height: 44px;
+  }
   .vide {
     font-size: 13px;
     color: #8fa6c0;

@@ -1,7 +1,7 @@
 <script lang="ts">
   // D888 : la page de distribution des Superviseurs ou des Bastions de la planète, ouverte depuis le rail. Il y en a
-  // beaucoup (23 Superviseurs, 31 Bastions sur Teide) : en tête, les plus proches de la base ; puis tous, par
-  // distance, avec des filtres. Un Bastion ouvre sa page (D862) ; un Superviseur montre tout sur sa carte.
+  // beaucoup (23 Superviseurs, 31 Bastions sur Teide) : en cartes, les plus proches de la base ; puis tous, en liste
+  // compacte rangée par danger (D1432), avec des filtres. Une ligne ouvre la page du lieu.
   import { api } from '../../lib/api';
   import { heure, jeu, niveauCouveeStructure } from '../../lib/base.svelte';
   import { ecart, coordonnees, type Point } from '../../lib/carte';
@@ -10,7 +10,7 @@
   import { avancementHorde, etatCouvee, naissanceRuche, numeroCouvee } from '../../lib/couvees';
   import type { Couveuse } from '../../types/Couveuse';
   import { aller } from '../../lib/etat.svelte';
-  import { nombre, remplir } from '../../lib/format';
+  import { dureeJeuReel, nombre, remplir } from '../../lib/format';
   import {
     bastions,
     COULEURS_FRONT,
@@ -53,7 +53,20 @@
   let etats = $state<EtatSuperviseur[]>([]);
   let prises = $state<string[]>([]);
   let rayon = $state(0);
+  // D1432 : tant que rien n'est lu, la page ne dit pas que tout va bien ; en panne, elle le dit et se relit.
+  let lecture = $state<'charge' | 'ok' | 'erreur'>('charge');
+  let essai = $state(0);
+  function relire() {
+    lecture = 'charge';
+    essai += 1;
+  }
   $effect(() => {
+    void sorte;
+    lecture = 'charge';
+  });
+  const pret = $derived(sorte === 'bastions' || lecture === 'ok');
+  $effect(() => {
+    void essai;
     if (sorte !== 'superviseurs') return;
     const planete = jeu.planete;
     const lire = () =>
@@ -63,8 +76,11 @@
           etats = r.etats;
           prises = r.prises;
           rayon = r.rayon_u;
+          lecture = 'ok';
         })
-        .catch(() => {});
+        .catch(() => {
+          if (lecture !== 'ok') lecture = 'erreur';
+        });
     lire();
     const minuteur = setInterval(lire, 60_000);
     return () => clearInterval(minuteur);
@@ -130,15 +146,20 @@
   // --- Couvées (D901, essai) : leur Couveuse vient du panneau d'essai, relu toutes les 10 s. ---
   let couveuses = $state<Couveuse[]>([]);
   $effect(() => {
+    void essai;
     if (sorte !== 'couvees' || !jeu.tempsReglable) return;
     let fini = false;
     const lire = () =>
       void api
         .admin()
         .then((p) => {
-          if (!fini) couveuses = p.couveuses;
+          if (fini) return;
+          couveuses = p.couveuses;
+          lecture = 'ok';
         })
-        .catch(() => {});
+        .catch(() => {
+          if (!fini && lecture !== 'ok') lecture = 'erreur';
+        });
     lire();
     const minuteur = setInterval(lire, 10_000);
     return () => {
@@ -171,14 +192,30 @@
     filtre = 'tous';
   });
   const filtres = $derived(Object.entries(sorte === 'superviseurs' ? t.filtres_sup : sorte === 'couvees' ? t.filtres_couvee : t.filtres_bastion));
-  const couveesFiltrees = $derived(filtre === 'tous' ? couvees : couvees.filter((c) => c.etat === filtre));
-  const supsFiltres = $derived(filtre === 'tous' ? sups : sups.filter((s) => s.etat === filtre));
+  // D1432 : la liste va du plus au moins dangereux, puis du plus proche au plus loin (l'ordre reçu, que le tri garde).
+  /** Sa première horde : celle qui marche sur la base du joueur d'abord, sinon la première arrivée. */
+  const premiereHorde = (k: (typeof couvees)[number]) =>
+    k.c.hordes.slice().sort((a, b) => Number(b.base === jeu.nom) - Number(a.base === jeu.nom) || a.arrivee - b.arrivee)[0] ?? null;
+  const dangerCouvee = (k: (typeof couvees)[number]) => {
+    const h = premiereHorde(k);
+    return h ? (h.base === jeu.nom ? 0 : 1) : k.etat === 'active' ? 2 : k.etat === 'inactive' ? 3 : 4;
+  };
+  const couveesFiltrees = $derived(
+    couvees.filter((c) => filtre === 'tous' || c.etat === filtre).sort((a, b) => dangerCouvee(a) - dangerCouvee(b) || a.km - b.km || b.c.niveau - a.c.niveau),
+  );
+  const DANGER_SUP: Record<EtatSup, number> = { hs: 0, abimes: 1, service: 2 };
+  const supsFiltres = $derived(
+    sups.filter((s) => filtre === 'tous' || s.etat === filtre).sort((a, b) => DANGER_SUP[a.etat] - DANGER_SUP[b.etat] || a.pct - b.pct || a.km - b.km),
+  );
+  // Ce qu'on peut encore sauver d'abord ; les tombés à la fin.
+  const DANGER_FORT: Record<StatutBastion, number> = { sec: 0, faible: 1, ok: 2, reserve: 3, infecte: 4, ruine: 5 };
   const fortsFiltres = $derived(
-    filtre === 'tous'
-      ? forts
-      : filtre === 'tombes'
-        ? forts.filter((f) => f.tombe)
-        : forts.filter((f) => !f.tombe && f.fiche.genre === filtre),
+    forts
+      .filter((f) => (filtre === 'tous' ? true : filtre === 'tombes' ? f.tombe : !f.tombe && f.fiche.genre === filtre))
+      .sort(
+        (a, b) =>
+          Number(a.tombe) - Number(b.tombe) || Number(b.hordes > 0) - Number(a.hordes > 0) || DANGER_FORT[a.statut] - DANGER_FORT[b.statut] || a.km - b.km,
+      ),
   );
   const nombreFiltre = (cle: string) =>
     sorte === 'couvees'
@@ -207,6 +244,11 @@
           { n: forts.filter((f) => f.tombe).length, nom: t.compte_bastion.tombes, couleur: COULEURS_FRONT.infecte },
         ],
   );
+  function texteHorde(k: (typeof couvees)[number]): string {
+    const h = premiereHorde(k);
+    return h ? remplir(h.base === jeu.nom ? t.horde_vers_toi : t.horde_dans, { temps: dureeJeuReel(Math.max(0, h.arrivee - instant)) }) : '';
+  }
+  const texteSup: Record<EtatSup, string> = t.statuts_sup;
   const texteStatut = (s: StatutBastion) => (tf.statuts as Record<StatutBastion, string>)[s];
   const nomSup = (i: number) => remplir(textes.jeu.raid.nom_superviseur, { n: i + 1 });
 </script>
@@ -283,7 +325,8 @@
       <span class="photo">
         <img src={imageGenre(f.fiche.genre)} alt="" loading="lazy" />
         <span class="dist">{kmTexte(f.km)}</span>
-        <span class="genre">{t.genres[f.fiche.genre]}</span>
+        <!-- D1432 : ce qu'il garde, pas un état : son état est le mot en dessous, le même que sur sa page. -->
+        <span class="genre">{tf.genres[f.fiche.genre]}</span>
       </span>
       <span class="texte">
         <span class="h3">{remplir(tf.titre, { nom: f.fiche.nom })}</span>
@@ -318,12 +361,13 @@
       <span class="photo">
         <img src={PHOTOS_ESSAIM.ruche ?? IMAGES.hordeTete} alt="" loading="lazy" />
         <span class="dist">{kmTexte(k.km)}</span>
-        <span class="genre">{k.nid ? t.genres_couvee.nid : remplir(t.niveau, { n: niveauCouveeStructure(k.c.niveau) })}</span>
+        <span class="genre">{remplir(t.niveau, { n: niveauCouveeStructure(k.c.niveau) })}</span>
       </span>
       <span class="texte">
         <span class="h3">{remplir(textes.jeu.couvee.titre, { n: numeroCouvee(k.c.ruche, vue) })}</span>
         <span class="statut">{t.statuts_couvee[k.etat]}</span>
-        {#if k.c.hordes.length > 0}<span class="hordes">{t.horde_marche}</span>{/if}
+        {#if k.nid}<span class="origine">{t.genres_couvee.nid}</span>{/if}
+        {#if k.c.hordes.length > 0}<span class="hordes menace">{texteHorde(k)}</span>{/if}
         {#if k.etat !== 'detruite'}
           <span class="jauge">
             <span>{t.couveuse}</span><b>{Math.round(k.part * 100)} %</b>
@@ -344,6 +388,30 @@
     </button>
   {/snippet}
 
+  <!-- D1432 : une ligne par lieu : son nom, son état, ce qui presse, sa mesure, sa distance. -->
+  {#snippet rangee(vers: string, ton: string, nom: string, statut: string, alerte: string, mesure: string, d: number, eteint: boolean, tonAlerte = '#ffb547')}
+    <Lien {vers} classe={`rangee${eteint ? ' eteint' : ''}`}>
+      <i class="marque" style:background={ton}></i>
+      <b>{nom}</b>
+      <span class="etat" style:color={ton}>{statut}</span>
+      <span class="alerte-ligne" style:color={tonAlerte}>{alerte}</span>
+      <span class="mesure">{mesure}</span>
+      <span class="dist-ligne">{kmTexte(d)}</span>
+    </Lien>
+  {/snippet}
+
+  {#if !pret}
+    <section class="bloc">
+      {#if sorte === 'couvees' && !jeu.tempsReglable}
+        <p class="vide">{t.couvees_essai}</p>
+      {:else if lecture === 'erreur'}
+        <p class="vide" role="alert">{t.erreur}</p>
+        <button class="btn relire" onclick={relire}>{textes.jeu.reessayer}</button>
+      {:else}
+        <p class="vide" role="status">{t.charge}</p>
+      {/if}
+    </section>
+  {:else}
   <section class="bloc">
     <header>
       <h2>{t.proches}</h2>
@@ -360,27 +428,63 @@
     </div>
   </section>
 
-  <section class="bloc">
+  <!-- D1432 : les Superviseurs hors service passent avant les cartes : la liste monte en tête. -->
+  <section class="bloc" class:en-tete={sorte === 'superviseurs' && nombreFiltre('hs') > 0}>
     <header>
       <h2>{t.tous}</h2>
-      <div class="filtres" role="tablist">
+      <div class="filtres" role="group" aria-label={t.tous}>
         {#each filtres as [cle, nom] (cle)}
-          <button role="tab" aria-selected={filtre === cle} class:actif={filtre === cle} onclick={() => (filtre = cle)}>
+          <button aria-pressed={filtre === cle} class:actif={filtre === cle} onclick={() => (filtre = cle)}>
             {nom} <small>{nombreFiltre(cle)}</small>
           </button>
         {/each}
       </div>
     </header>
-    <div class="grille">
+    <div class="liste">
       {#if sorte === 'couvees'}
-        {#each couveesFiltrees as k (k.c.ruche)}{@render carteCouvee(k, false)}{:else}<p class="vide">{t.vide}</p>{/each}
+        {#each couveesFiltrees as k (k.c.ruche)}
+          {@render rangee(
+            cheminCouvee(k.c.ruche),
+            COULEUR_COUVEE[k.etat],
+            remplir(textes.jeu.couvee.titre, { n: numeroCouvee(k.c.ruche, vue) }),
+            t.statuts_couvee[k.etat],
+            texteHorde(k),
+            remplir(t.niveau, { n: niveauCouveeStructure(k.c.niveau) }),
+            k.km,
+            k.etat === 'detruite',
+          )}
+        {:else}<p class="vide">{t.vide}</p>{/each}
       {:else if sorte === 'superviseurs'}
-        {#each supsFiltres as s (s.i)}{@render carteSup(s, false)}{:else}<p class="vide">{t.vide}</p>{/each}
+        {#each supsFiltres as s (s.i)}
+          {@render rangee(
+            cheminSuperviseur(s.i),
+            COULEUR_SUP[s.etat],
+            nomSup(s.i),
+            texteSup[s.etat],
+            s.prise ? t.prise : s.infeste ? t.hs : s.couvre ? t.couvre_base : '',
+            `${t.etat} ${Math.round(s.pct)} %`,
+            s.km,
+            false,
+            COULEUR_SUP[s.etat],
+          )}
+        {:else}<p class="vide">{t.vide}</p>{/each}
       {:else}
-        {#each fortsFiltres as f (f.rang)}{@render carteBastion(f, false)}{:else}<p class="vide">{t.vide}</p>{/each}
+        {#each fortsFiltres as f (f.rang)}
+          {@render rangee(
+            cheminBastion(f.rang),
+            COULEURS_FRONT[f.statut],
+            f.fiche.nom,
+            texteStatut(f.statut),
+            f.hordes > 0 ? remplir(f.hordes > 1 ? t.hordes_n : t.hordes_1, { n: f.hordes }) : '',
+            f.tombe ? '' : `${t.ravitaillement} ${Math.round(f.ravit)} %`,
+            f.km,
+            f.tombe,
+          )}
+        {:else}<p class="vide">{t.vide}</p>{/each}
       {/if}
     </div>
   </section>
+  {/if}
 </div>
 
 <style>
@@ -393,6 +497,10 @@
   }
   .page-reseau.etroit {
     padding: 8px 10px 16px;
+  }
+  /* L'illustration de tête reste devant la liste montée (ordre 0). */
+  .bloc:not(.en-tete) {
+    order: 1;
   }
 
   /* --- En-tête illustré --- */
@@ -505,7 +613,7 @@
     gap: 10px;
   }
   .grille.proches {
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .vide {
     margin: 0;
@@ -588,6 +696,7 @@
     color: #5fe0a0;
   }
   .texte {
+    flex: 1;
     display: flex;
     flex-direction: column;
     gap: 5px;
@@ -661,9 +770,146 @@
     font: 600 12.5px var(--corps);
     cursor: pointer;
   }
+  .relire {
+    align-self: flex-start;
+  }
+  .origine {
+    font-size: 12px;
+    color: #9fb6cf;
+  }
+
+  /* --- La liste compacte (D1432) --- */
+  .liste {
+    display: grid;
+    border-top: 1px solid rgba(120, 190, 255, 0.12);
+  }
+  .liste > .vide {
+    padding: 10px 0;
+  }
+  .liste :global(.rangee) {
+    display: grid;
+    grid-template-columns: 4px minmax(120px, 1fr) minmax(110px, 0.9fr) minmax(0, 1.7fr) minmax(120px, 0.9fr) 66px;
+    align-items: center;
+    gap: 2px 14px;
+    min-height: 44px;
+    padding: 6px 10px 6px 0;
+    border-bottom: 1px solid rgba(120, 190, 255, 0.1);
+    color: #c9dbef;
+    font-size: 13px;
+  }
+  .liste :global(.rangee:hover) {
+    background: rgba(67, 209, 255, 0.07);
+  }
+  .liste :global(.rangee.eteint) {
+    opacity: 0.7;
+  }
+  .marque {
+    align-self: stretch;
+  }
+  .liste b {
+    font: 700 15px var(--titre);
+    letter-spacing: 0.5px;
+    color: #e8f3ff;
+  }
+  .etat {
+    font: 700 12px var(--titre);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .mesure {
+    font: 12px var(--mono, monospace);
+    text-align: right;
+  }
+  .dist-ligne {
+    font: 12px var(--mono, monospace);
+    text-align: right;
+    color: #9fb6cf;
+  }
+  @container (max-width: 700px) {
+    .liste :global(.rangee) {
+      grid-template-columns: 4px minmax(0, 1fr) auto;
+      grid-template-areas:
+        'm nom dist'
+        'm etat mesure'
+        'm alerte alerte';
+      padding: 8px 6px 8px 0;
+    }
+    .marque {
+      grid-area: m;
+    }
+    .liste b {
+      grid-area: nom;
+    }
+    .etat {
+      grid-area: etat;
+    }
+    .mesure {
+      grid-area: mesure;
+    }
+    .dist-ligne {
+      grid-area: dist;
+    }
+    .alerte-ligne {
+      grid-area: alerte;
+    }
+    .alerte-ligne:empty {
+      display: none;
+    }
+  }
+
+  /* --- Téléphone (M10, M14) --- */
+  .etroit .hero {
+    min-height: 0;
+  }
+  .etroit h1 {
+    font-size: clamp(28px, 9.4vw, 40px);
+    letter-spacing: 2px;
+  }
+  .etroit .contenu {
+    padding: 14px;
+  }
+  .etroit .filtres {
+    margin-left: 0;
+  }
+  .etroit .filtres button {
+    min-height: 44px;
+    padding: 4px 12px;
+  }
+  .etroit .grille.proches {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .etroit .grande .photo {
+    height: 92px;
+  }
+  .etroit .region :global(a),
+  .etroit h3 :global(a) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .etroit .lien {
+    min-height: 44px;
+    font-size: 13px;
+  }
+  .etroit .genre,
+  .etroit .badge,
+  .etroit .statut,
+  .etroit .region span {
+    font-size: 12px;
+    letter-spacing: 0.4px;
+  }
+
   /* D899 : des hordes de l'Essaim marchent sur ce bastion. */
   .hordes {
     font: 600 12px var(--mono);
     color: #9be05f;
+  }
+  .hordes.menace {
+    color: #ffb547;
+  }
+  @media (max-width: 900px) {
+    .filtres small {
+      font-size: 12px;
+    }
   }
 </style>

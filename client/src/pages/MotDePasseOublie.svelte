@@ -30,6 +30,7 @@
 {#if fait}
   <Panneau titre={t.fait_titre}>
     <p>{t.fait_texte.replace('{email}', email.trim())}</p>
+    <button class="lien-bouton" onclick={() => (fait = false)}>{t.recommencer}</button>
     <Lien vers="/connexion">{t.retour}</Lien>
   </Panneau>
 {:else}

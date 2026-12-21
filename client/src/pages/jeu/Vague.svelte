@@ -6,7 +6,9 @@
   import Lien from '../../lib/Lien.svelte';
   import { aller } from '../../lib/etat.svelte';
   import { ui } from '../../lib/interface.svelte';
-  import { duree, nombre, remplir } from '../../lib/format';
+  import { jeu, nomObjet } from '../../lib/base.svelte';
+  import { duree, nombre, poids, remplir } from '../../lib/format';
+  import { lireTourelle } from '../../lib/tourelles';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import Panneau from './circuit/Panneau.svelte';
@@ -20,10 +22,24 @@
     ui.ouvrirLieu = `essaim${ruche}`;
     aller(cheminVue('planete', SUJET_BASE));
   }
+  /** B-PER (D1432) : la base est-elle prête ? Ses tourelles, et leurs munitions à l'Entrepôt pour un combat (D862). */
+  const manques = $derived.by((): string[] => {
+    const tourelles = vue.etat.tourelles;
+    if (tourelles.length === 0) return [t.sans_tourelle];
+    const besoins: Record<string, number> = {};
+    for (const o of tourelles) {
+      const f = lireTourelle(jeu.catalogue!, o)?.famille.id;
+      if (f) besoins[`munitions_${f}`] = (besoins[`munitions_${f}`] ?? 0) + jeu.catalogue!.flottes.tourelles.munitions_kg;
+    }
+    return Object.entries(besoins)
+      .filter(([m, kg]) => (vue.etat.entrepot[m] ?? 0) < kg - 1e-6)
+      .map(([m, kg]) => remplir(t.sans_munitions, { nom: nomObjet(m), a: poids(vue.etat.entrepot[m] ?? 0), kg: poids(kg) }));
+  });
   const derniere = $derived([...(vue.etat.combats ?? [])].reverse().find((c) => c.defense) ?? null);
 </script>
 
 <Panneau titre={t.titre} badge={vague ? duree(vague.arrivee - vue.maintenant) : ''} ton={vague ? 'orange' : 'neutre'}>
+  <p class="pret" class:non={manques.length > 0} role="status"><b>{manques.length > 0 ? t.pas_pret : t.pret}</b> {manques.join(' ')}</p>
   {#if vague}
     <p class="alerte">
       {remplir(t.reperee, {
@@ -54,6 +70,22 @@
 </Panneau>
 
 <style>
+  .pret {
+    color: #c9dbef;
+  }
+  .pret b {
+    margin-right: 6px;
+    font: 700 13px var(--titre);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #5fe0a0;
+  }
+  .pret.non b {
+    color: #ffb547;
+  }
+  :global(.fd.etroit) :global(.btn) {
+    min-height: 44px;
+  }
   p {
     margin: 0 0 8px;
     font-size: 14px;

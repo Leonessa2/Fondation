@@ -3,13 +3,14 @@
   // les tchats et les infos de la planète ; ici, le journal de bord : cargos, flottes, combats, chantiers, et ce que la
   // session a fait. Les positions citées mènent à la carte (D966).
   import { jeu } from '../../lib/base.svelte';
-  import { CHEMIN_DOSSIER, cheminVue } from '../../lib/ecrans';
+  import { CHEMIN_DOSSIER, CHEMIN_RESUME, cheminVue } from '../../lib/ecrans';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { suivreLien } from '../../lib/interface.svelte';
   import { lire, type Ligne } from '../../lib/journal';
   import Lien from '../../lib/Lien.svelte';
   import textes from '../../textes/fr.json';
+  import type { Evenement } from '../../types/Evenement';
   import type { VueBase } from '../../types/VueBase';
 
   let { vue }: { vue: VueBase } = $props();
@@ -18,16 +19,38 @@
   /** Les sources des nouvelles de la planète : elles restent dans le Canal Radio (Infos NNN). */
   const PLANETE = new Set([tj.saison, tj.effort, textes.jeu.parlement.tresor, tj.blackout_source].map((x) => x.toUpperCase()));
 
-  type Filtre = 'tout' | 'alertes';
+  // D1432 (audit, D2) : la commande du jour revient chaque jour, elle ne s'écrit plus ici ; trois filtres de plus.
+  type Type = Evenement['type'];
+  const COMBATS = new Set<Type>([
+    'combat', 'rencontre_horde', 'vague', 'vague_arretee', 'interception', 'raid_subi', 'raid_mene', 'raid_annule', 'raid_repousse',
+    'train_pille', 'abandonnee_attaquee', 'interception_menee', 'interceptee', 'raid_intercepte', 'sabotage', 'demi_tour',
+    'pillard_echappe', 'poursuivie', 'alerte_superviseur', 'couverture_combat', 'unites_mortes', 'nettoyage', 'desinfection',
+    'bandits', 'drapeau_pris', 'drapeau_vole', 'drapeaux_perdus', 'ver_attaque',
+  ]);
+  const LIVRAISONS = new Set<Type>([
+    'cargo', 'ravitaillement', 'prime_front', 'plein_automatique', 'vente_comptoir', 'colis_depose', 'colis_perdu', 'commande_remplie',
+  ]);
+  type Filtre = 'tout' | 'alertes' | 'combats' | 'livraisons' | 'flottes';
+  const FILTRES: Filtre[] = ['tout', 'alertes', 'combats', 'livraisons', 'flottes'];
+  /** Un combat de flotte est à la fois un combat et une affaire de flotte. */
+  function garde(q: Evenement | null, ton: Ligne['ton']): boolean {
+    if (filtre === 'tout') return true;
+    if (filtre === 'alertes') return ton === 'alerte';
+    if (q === null) return false;
+    return filtre === 'combats' ? COMBATS.has(q.type) : filtre === 'livraisons' ? LIVRAISONS.has(q.type) : 'flotte' in q;
+  }
   let filtre = $state<Filtre>('tout');
 
   const lignes = $derived.by((): Ligne[] => {
-    const base = (vue.etat.journal ?? []).map((m) => lire(vue, m)).filter((l) => !PLANETE.has(l.source));
+    const base = (vue.etat.journal ?? [])
+      .filter((m) => m.quoi.type !== 'commandes_publiees')
+      .map((m) => ({ q: m.quoi, l: lire(vue, m) }))
+      .filter(({ q, l }) => !PLANETE.has(l.source) && garde(q, l.ton))
+      .map(({ l }) => l);
     const session = jeu.journal.map(
       (m): Ligne => ({ instant: m.instant, source: '', ton: m.genre === 'erreur' ? 'alerte' : 'ok', texte: m.texte }),
     );
-    return [...base, ...session]
-      .filter((l) => filtre === 'tout' || l.ton === 'alerte')
+    return [...base, ...session.filter((l) => garde(null, l.ton))]
       .sort((a, b) => b.instant - a.instant);
   });
 
@@ -36,16 +59,19 @@
 </script>
 
 <div class="historique">
-  <Lien vers={CHEMIN_DOSSIER} classe="retour">
-    <Icone trace={SIGNES.gauche} taille={14} />
-    {t.retour}
-  </Lien>
+  <nav class="retours">
+    <Lien vers={CHEMIN_DOSSIER} classe="retour">
+      <Icone trace={SIGNES.gauche} taille={14} />
+      {t.retour}
+    </Lien>
+    <!-- D1432 (audit, D1) : ouvert depuis l'avant-poste, il y ramène d'un clic. -->
+    <Lien vers={CHEMIN_RESUME} classe="retour">{textes.jeu.dossier.retour}</Lien>
+  </nav>
   <header>
     <h1>{t.titre}</h1>
     <p>{t.texte}</p>
     <div class="filtres" role="group" aria-label={t.titre}>
-      <button aria-pressed={filtre === 'tout'} onclick={() => (filtre = 'tout')}>{t.tout}</button>
-      <button aria-pressed={filtre === 'alertes'} onclick={() => (filtre = 'alertes')}>{t.alertes}</button>
+      {#each FILTRES as f (f)}<button aria-pressed={filtre === f} onclick={() => (filtre = f)}>{t[f]}</button>{/each}
     </div>
   </header>
 
@@ -67,7 +93,7 @@
         </span>
       </li>
     {:else}
-      <li class="vide">{t.vide}</li>
+      <li class="vide">{filtre === 'tout' ? t.vide : t.vide_filtre}</li>
     {/each}
   </ol>
 </div>
@@ -102,8 +128,13 @@
     color: #b9c9dc;
     font-size: 14px;
   }
+  .retours {
+    display: flex;
+    gap: 22px;
+  }
   .filtres {
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
   }
   .filtres button {
@@ -184,5 +215,46 @@
     text-transform: uppercase;
     white-space: nowrap;
     text-decoration: none;
+  }
+  @media (max-width: 900px) {
+    .historique {
+      padding: 8px 10px 24px;
+    }
+    .historique :global(.retour) {
+      min-height: 44px;
+      font-size: 12px;
+    }
+    h1 {
+      font-size: 36px;
+      letter-spacing: 3px;
+    }
+    .filtres button {
+      min-height: 44px;
+      font-size: 12px;
+      letter-spacing: 1px;
+    }
+    li {
+      grid-template-columns: auto 1fr;
+      gap: 2px 10px;
+      padding: 10px 12px;
+    }
+    .texte,
+    li:not(:has(.source)) .texte {
+      grid-column: 1 / -1;
+    }
+    .source {
+      font-size: 12px;
+    }
+    .texte :global(.aller),
+    .coords {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      font-size: 13px;
+    }
+    .texte :global(.aller) {
+      display: flex;
+      margin-left: 0;
+    }
   }
 </style>

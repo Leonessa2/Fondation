@@ -102,6 +102,8 @@
   }
 </script>
 
+<!-- D1432 (P1d) : rien ne sert ici, rien ne s'affiche. -->
+{#if visibles.length > 0 || !limiter || debut}
 <section class="inventaire dock">
   <div class="tete">
     <h3>{debut ? textes.jeu.tutoriel.foreuse.rapide : t.titre}</h3>
@@ -148,6 +150,7 @@
     </div>
   {/if}
 </section>
+{/if}
 
 <style>
   .inventaire {
@@ -187,6 +190,11 @@
     text-transform: uppercase;
     white-space: nowrap;
     cursor: pointer;
+  }
+  :global(.fd.etroit) .tout {
+    min-height: 44px;
+    padding: 5px 14px;
+    font-size: 13px;
   }
   .tout:hover:not(:disabled) {
     background: rgba(67, 209, 255, 0.25);

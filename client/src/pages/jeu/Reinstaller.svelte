@@ -51,7 +51,28 @@
     }
   }
 
+  /** D1432 : la colonie ne bouge plus ensuite : s'installer se confirme. */
+  let sur = $state<number | null>(null);
+  function viser(lieu: number): void {
+    choisi = lieu;
+    sur = null;
+  }
+  /** D1432 : au doigt, la place libre la plus proche du toucher est prise (les points se touchent sur un petit écran). */
+  function toucher(e: MouseEvent): void {
+    if (e.detail === 0 || !libres) return;
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const loin = (l: EmplacementLibre) =>
+      Math.hypot(e.clientX - r.left - (l.point[0] / largeur) * r.width, e.clientY - r.top - (l.point[1] / hauteur) * r.height);
+    const proche = libres.reduce<EmplacementLibre | null>((a, l) => (a === null || loin(l) < loin(a) ? l : a), null);
+    if (proche && loin(proche) <= 30) viser(proche.lieu);
+  }
+
   async function choisir(lieu: number): Promise<void> {
+    if (sur !== lieu) {
+      sur = lieu;
+      return;
+    }
+    sur = null;
     // Pris entre-temps : la liste est relue.
     if (!(await reinstaller(lieu))) await charger();
   }
@@ -64,7 +85,7 @@
   <h1>{t.detruite_titre}</h1>
   <p class="note">{t.detruite_texte}</p>
   {#if erreur}
-    <p class="note">{erreur}</p>
+    <p class="note" role="alert">{erreur}</p>
     <button class="btn plein" onclick={() => void charger()}>{t.reessayer}</button>
   {:else if libres === null}
     <p class="lab attente" role="status">{t.ouverture}</p>
@@ -82,7 +103,8 @@
     <div class="choix">
       <div class="zone">
         <div class="cadre" bind:this={cadre}>
-          <div class="carte" role="group" aria-label={t.detruite_carte} style:width="{ZOOMS[zoom] * 100}%" style:aspect-ratio="{largeur} / {hauteur}">
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+          <div class="carte" onclick={toucher} role="group" aria-label={t.detruite_carte} style:width="{ZOOMS[zoom] * 100}%" style:aspect-ratio="{largeur} / {hauteur}">
             <img src={fondDe(jeu.planete)} alt="" draggable="false" />
             {#each villes as v, i (v.id)}
               {@const p = carte?.villes[v.id]}
@@ -96,7 +118,7 @@
                 aria-pressed={e.lieu === choisi}
                 aria-label={`${remplir(t.detruite_place, { ordre: e.ordre })}, ${remplir(t.detruite_metropole, { ville: nomMetropole(e.metropole) })}`}
                 title={remplir(t.detruite_place, { ordre: e.ordre })}
-                onclick={() => (choisi = e.lieu)}
+                onclick={() => viser(e.lieu)}
               ></button>
             {/each}
           </div>
@@ -111,7 +133,7 @@
               <span class="note">{remplir(t.detruite_gisements, { roches: vise.gisements.map((r) => nomObjet(r)).join(', ') })}</span>
             {/if}
           </div>
-          <button class="btn plein" disabled={jeu.occupe} onclick={() => void choisir(vise.lieu)}>{t.detruite_choisir}</button>
+          <button class="btn plein" disabled={jeu.occupe} onclick={() => void choisir(vise.lieu)}>{sur === vise.lieu ? t.detruite_sur : t.detruite_choisir}</button>
         </div>
       {/if}
     </div>
@@ -124,7 +146,7 @@
     position: relative;
     margin: auto;
     width: min(94vw, 980px);
-    max-height: 94vh;
+    max-height: 94dvh;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
@@ -237,5 +259,21 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
+  }
+  @media (max-width: 900px) {
+    .panne {
+      padding: 16px 12px;
+    }
+    .zooms .btn {
+      width: 44px;
+      height: 44px;
+    }
+    .panne .btn.plein,
+    .panne .btn.ghost {
+      min-height: 44px;
+    }
+    .place .btn {
+      width: 100%;
+    }
   }
 </style>

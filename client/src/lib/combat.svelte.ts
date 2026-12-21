@@ -12,7 +12,7 @@ import type { Flotte } from '../types/Flotte';
 import type { VueBase } from '../types/VueBase';
 import { jeu, niveauCouveeStructure, nomObjet } from './base.svelte';
 import { niveauAge, niveauDe, niveauMaxCouvee } from './couvees';
-import { apports, estA, nomFlotte, voleSeul } from './flottes';
+import { apports, estA, nomFlotte } from './flottes';
 import { dureeJeuReel, nombre, remplir } from './format';
 
 /** Le replay ouvert : l'adresse du cadre. */
@@ -43,10 +43,14 @@ export function santeRuche(ruche: number, vue: VueBase | null = jeu.vue ?? null)
   return vue?.etat.couvees?.[ruche]?.sante ?? 1;
 }
 
-/** Le nombre de véhicules qui combattraient : terrestres, en état, armés (comme le moteur). */
+/** Le nombre de véhicules qui combattraient : en état, armés, au sol ou en vol (comme `combat::combattants` du moteur). */
 export function combattants(flotte: Flotte): number {
+  const attaque = (modele: string) => jeu.catalogue!.flottes.vaisseau.find((f) => f.id === modele)?.attaque_points ?? 0;
   return flotte.vaisseaux.filter(
-    (v) => v.degats_pct < 100 && !voleSeul(v) && apports(v).puissance > 0,
+    (v) =>
+      v.degats_pct < 100 &&
+      // Une arme rangée dans ses équipements, ou l'arme de bord de son châssis (D975).
+      (apports(v).puissance > 0 || (attaque(v.modele) > 0 && v.equipements.some((e) => e === 'veh_combat' || e === 'uni_armement'))),
   ).length;
 }
 
@@ -163,8 +167,13 @@ export function hordeEnMots(ruche: number, unites?: Array<[string, number]>): st
     .join(', ');
 }
 
-/** PROVISOIRE (D842) : le replay ne dessine encore que trois unités de l'Essaim ; les autres prennent le dessin le plus proche. */
+/** PROVISOIRE (D842) : le replay ne dessine encore que trois unités de l'Essaim et ses tourelles (D1430) ; les autres prennent le dessin le
+ *  plus proche. */
 const DESSIN_REPLAY: Record<string, string> = {
+  aiguillon: 'aig',
+  sporuleur: 'spo',
+  predaciens: 'inf',
+  soutien: 'tank',
   garde: 'inf',
   chancre: 'gru',
   vermine: 'gru',

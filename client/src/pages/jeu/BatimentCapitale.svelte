@@ -4,7 +4,7 @@
   // courts, le nom entier au survol) ; dessous la bannière fondue derrière le titre, son rôle en une phrase
   // et le solde à droite ; puis le contenu. Le visiophone est posé sur la page (Jeu.svelte) : sa place n'est
   // réservée que sur sa hauteur, le contenu qui commence plus bas prend toute la largeur.
-  import type { Snippet } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import { nombre } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
@@ -20,6 +20,18 @@
   const s: Record<string, { nom: string; onglet: string; desc: string }> = t.services;
   const fiche = $derived(INSTITUTIONS.find((i) => i.id === id)!);
   const ouvertes = $derived(INSTITUTIONS.filter((i) => i.vers && (vue.etat.tutoriel >= TUTO.LIBRE || ouverteAuTuto(i.id))));
+
+  // D1432 (A4) : le service ouvert vient au milieu de la barre.
+  let barre = $state<HTMLElement | null>(null);
+  $effect(() => {
+    void id;
+    const nav = barre;
+    if (nav === null) return;
+    untrack(() => {
+      const ici = nav.querySelector<HTMLElement>('.choisi');
+      if (ici) nav.scrollLeft += ici.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - ici.offsetWidth) / 2;
+    });
+  });
 </script>
 
 <div class="batiment">
@@ -29,7 +41,7 @@
   <div class="place-visio" aria-hidden="true"></div>
 
   <!-- Les institutions de la Capitale, comme la barre des bâtiments : un clic pour changer (D742). -->
-  <nav class="barre" aria-label={t.batiments}>
+  <nav class="barre" aria-label={t.batiments} bind:this={barre}>
     <Lien vers="/capitale" classe="retour">
       <Icone trace={SIGNES.gauche} taille={14} />
       <span>{t.retour}</span>
@@ -254,6 +266,24 @@
   @media (max-width: 900px) {
     .place-visio {
       display: none;
+    }
+  }
+  @media (max-width: 900px) {
+    /* D1432 (A3) : le solde est déjà dans l'en-tête du téléphone. */
+    .chiffres {
+      display: none;
+    }
+    .barre {
+      margin-right: 0;
+    }
+    .barre :global(.onglet) {
+      padding: 0 12px;
+    }
+    .contenu :global(.btn) {
+      font-size: 13px;
+      height: auto;
+      min-height: 44px;
+      white-space: normal;
     }
   }
 </style>

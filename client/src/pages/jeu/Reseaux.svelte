@@ -47,13 +47,26 @@
   /** Le prix d'une consommation, taxe comprise (comme le moteur, D860). */
   const cout = (r: VueBase['reseaux'][number], q: number) => Math.max(0, Math.ceil(q * r.tx_unite * (1 + taxe / 100) - 1e-9));
 
+  /** D1432 (A11) : ce que l'abonnement change pour cette Centrale, avant toute explication. */
+  function couvre(r: VueBase['reseaux'][number]): string | null {
+    if (r.id === 'electricite') {
+      const d = vue.bilan.demande_mw;
+      if (d <= 0) return null;
+      return r.mw >= d ? remplir(t.couvre_tout, { d: nombre(d) }) : remplir(t.couvre, { mw: nombre(r.mw), d: nombre(d) });
+    }
+    if (r.id === 'gaz') {
+      const brule = (vue.bilan.centrale.combustibles_kg_h as Record<string, number | undefined>).gaz ?? 0;
+      return brule > 0 ? remplir(t.couvre_gaz, { kg: nombre(Math.min(brule, r.kg_h)), d: nombre(brule) }) : null;
+    }
+    return null;
+  }
+
   function apport(r: VueBase['reseaux'][number]): string {
     return remplir(fiches[r.id]?.apport ?? '', { mw: nombre(r.mw), m3h: nombre(r.m3h), kg: nombre(r.kg_h) });
   }
 </script>
 
 <section class="reseaux">
-  <p class="aide">{t.aide}</p>
   {#if vue.blackout}
     <!-- D811 : un Blackout coupe l'électricité et le gaz de ville. -->
     <p class="blackout">{remplir(t.blackout, { temps: dureeJeuReel(Math.max(0, vue.blackout - vue.maintenant)) })}</p>
@@ -70,6 +83,7 @@
             {branche ? remplir(t.branche, { temps: echeance(r.fin! - vue.maintenant) }) : t.coupe}
           </span>
         </header>
+        {#if couvre(r)}<p class="couvre">{couvre(r)}</p>{/if}
         <p class="apport">{apport(r)}</p>
         {#if branche && (vue.etat.parts_reseaux?.[r.id] ?? 1) < 0.999}
           <!-- D864 : la Capitale déleste ses abonnés quand sa production ne suffit pas. -->
@@ -116,6 +130,7 @@
       <Icone trace={SIGNES.droite} taille={16} />
     </Lien>
   {/if}
+  <p class="aide">{t.aide}</p>
   <p class="note">{t.note}</p>
 </section>
 
@@ -255,8 +270,13 @@
   .branche .point {
     background: #5fe0a0;
   }
+  .couvre {
+    margin: 0;
+    font: 600 17px/1.3 var(--corps);
+    color: #7ce0a8;
+  }
   .apport {
-    font-size: 15px;
+    font-size: 14px;
     line-height: 1.4;
     color: #dbe8f6;
   }
@@ -268,5 +288,13 @@
     align-self: stretch;
     margin-top: auto;
     white-space: normal;
+  }
+  @media (max-width: 900px) {
+    .reseaux {
+      padding: 0 12px 18px;
+    }
+    .cartes {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>

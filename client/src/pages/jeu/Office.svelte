@@ -20,6 +20,21 @@
     .filter((b) => b.objet)
     .map((b) => ({ id: b.id as IdBatiment, article: catalogue.metropole.article.find((a) => a.objet === b.objet) }))
     .filter((k) => k.article !== undefined);
+  // D1432 (Z10) : d'abord ce qui s'achète, puis les kits en chemin, les bâtiments installés, ceux d'une autre ligue.
+  const ranges = $derived(
+    kits
+      .map((k) => {
+        const reserve = k.article!.ligue != null && k.article!.ligue !== vue.etat.ligue;
+        const ou = etat(k.id, k.article!.objet);
+        return { ...k, rang: ou === null ? (reserve ? 3 : 0) : vue.etat.installes.includes(k.id) ? 2 : 1 };
+      })
+      .sort((a, b) => a.rang - b.rang),
+  );
+  /** Z9 : le niveau du Commandement qui ouvre la place suivante. */
+  const regles = catalogue.batiments.regles;
+  const prochain = $derived(
+    (Math.floor((vue.etat.batiments.commandement?.niveau ?? 0) / regles.places_niveaux) + 1) * regles.places_niveaux,
+  );
   const majuscule = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
   function etat(id: IdBatiment, objet: string): string | null {
@@ -36,10 +51,10 @@
   <p class="aide">{t.aide}</p>
   <p class="places">
     <b>{t.places}</b> {vue.places.batiments_pris} / {vue.places.batiments}
-    <span>{t.places_note}</span>
+    {#if prochain <= regles.niveau_max}<span>{remplir(t.places_suivante, { n: prochain })}</span>{/if}
   </p>
   <div class="cartes">
-    {#each kits as k (k.id)}
+    {#each ranges as k (k.id)}
       {@const article = k.article!}
       {@const prix = coutAchat(vue, catalogue, article, vue.etat.metropole, 1)}
       {@const ou = etat(k.id, article.objet)}
@@ -93,8 +108,9 @@
   }
   .places {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    gap: 10px;
+    gap: 4px 10px;
     margin: 0;
     font-size: 15px;
     color: #e8f3ff;
@@ -158,5 +174,37 @@
   }
   .ligue.wa {
     color: #ffb547;
+  }
+  @media (max-width: 900px) {
+    .office {
+      padding: 0 12px 18px;
+    }
+    .cartes {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .carte img {
+      height: 84px;
+    }
+    .carte > :not(img) {
+      margin: 0 10px;
+    }
+    header {
+      flex-direction: column;
+      gap: 4px;
+    }
+    h3 {
+      font-size: 15px;
+      letter-spacing: 0.04em;
+    }
+    .etat {
+      white-space: normal;
+    }
+    .btn {
+      height: auto;
+      min-height: 44px;
+      padding: 6px 8px;
+      white-space: normal;
+    }
   }
 </style>

@@ -1,3 +1,8 @@
+<script module lang="ts">
+  /** L'onglet ouvert de chaque bâtiment, gardé le temps de la session (au téléphone aussi, où l'accordéon se referme). */
+  const ouverts = $state<Record<string, string>>({});
+</script>
+
 <script lang="ts">
   // La page d'un bâtiment sur PC, en jeu libre, comme la maquette v4 (D577) : la bannière du bâtiment
   // fondue derrière le titre, son rôle en une phrase, ses deux chiffres en haut à droite, les onglets
@@ -5,6 +10,8 @@
   // page s'ouvre sur l'onglet de travail, et l'action conseillée tient dans un bandeau, sur tous les onglets.
   // Pendant la prise en main (`debut`, D869) : même en-tête, mais ni chiffres ni onglets ; le bouton de remise
   // en route (Allumer, Activer…) se place sous le nom, et le contenu est celui que l'IA a déjà rallumé.
+  // D1432 (Q-ERG5) : `compact`, dans l'accordéon du téléphone : les mêmes onglets et le même bandeau, sans la bannière
+  // ni le titre (l'accordéon les donne déjà).
   import { jeu } from '../../lib/base.svelte';
   import { chiffresTete } from '../../lib/chiffres';
   import { couleurEtat, nomFamille, type Portrait, TEINTES, texteFrein, A_LIGNES, nombreLignes } from '../../lib/batiments';
@@ -16,20 +23,28 @@
   import Icone from '../../lib/Icone.svelte';
   import { BATIMENTS, SIGNES } from '../../lib/icones';
   import { BANNIERES } from '../../lib/images';
-  import { basculer, ui } from '../../lib/interface.svelte';
+  import { selectionner, type Selection, ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import { batimentVise, pret, statutDebut, TUTO } from '../../lib/visio.svelte';
+  import { causeCentrale, type Remede, remedes, texteSurcharge, vider } from '../../lib/remedes';
+  import { CHEMIN_METROPOLE } from '../../lib/ecrans';
   import ActionDebut from './ActionDebut.svelte';
   import Centrale from './Centrale.svelte';
   import Debut from './Debut.svelte';
   import EtatBatiment from './EtatBatiment.svelte';
+  import Inventaire from './Inventaire.svelte';
   import NiveauBatiment from './NiveauBatiment.svelte';
   import PageBatiment from './PageBatiment.svelte';
   import Travaux from './Travaux.svelte';
 
-  let { vue, portrait, debut = false }: { vue: VueBase; portrait: Portrait; debut?: boolean } = $props();
+  let {
+    vue,
+    portrait,
+    debut = false,
+    compact = false,
+  }: { vue: VueBase; portrait: Portrait; debut?: boolean; compact?: boolean } = $props();
 
   const t = textes.jeu.page_batiment;
   const v = t.verdicts;
@@ -56,7 +71,6 @@
     machine && machine.debit_h <= 0 && portrait.statut === 'ok' ? t.arret : statuts[portrait.statut],
   );
   const fiche = $derived(portrait.fiche);
-  const peutRetaper = $derived(!!fiche.amelioration && fiche.refus === undefined && fiche.recharge_restante_s <= 0);
   // `ordre` : la réplique de l'Ordre des Bénédictrices, qui appelle chaque machine par son vrai nom (D873,
   // docs/LANGUE-PREDACIENNE.md §2).
   const roles: Record<string, { role?: string; ordre?: string }> = textes.jeu.batiments;
@@ -72,51 +86,9 @@
     stockage && stockage.capacite_kg > 0 ? (stockage.poids_kg / stockage.capacite_kg) * 100 : 0,
   );
 
-  // --- La prochaine action conseillée (une seule) --------------------------------------------
-  type Conseil = { onglet: string; titre: string; texte: string; bouton: string; agir: () => void };
-  const conseil = $derived.by((): Conseil | null => {
-    const c = t.conseils;
-    // Infesté par l'Essaim (D694, D1127) : l'équipe de maintenance du Chantier le désinfecte.
-    if (fiche.corrompu) {
-      return {
-        onglet: 'reprendre',
-        titre: c.corrompu_titre,
-        texte: c.corrompu_texte,
-        bouton: c.corrompu_bouton,
-        agir: () => aller(cheminBatiment('chantier')),
-      };
-    }
-    if (id === 'centrale' && net > 0 && marge < net * 0.1) {
-      const manque = marge < 0;
-      return {
-        onglet: 'puissance',
-        titre: manque ? c.manque_titre : c.marge_titre,
-        texte: manque ? c.manque_texte : remplir(c.marge_texte, { mw: mw(marge) }),
-        bouton: c.puissance_bouton,
-        agir: () => ouvrir('puissance'),
-      };
-    }
-    if (frein !== null && !discret) {
-      const o = id === 'centrale' ? 'machines' : id === 'entrepot' ? 'contenu' : 'fonction';
-      return {
-        onglet: o,
-        titre: c.frein_titre,
-        texte: c.frein_texte,
-        bouton: c.frein_bouton,
-        agir: () => ouvrir(o),
-      };
-    }
-    if (peutRetaper) {
-      return {
-        onglet: 'niveau',
-        titre: remplir(c.retaper_titre, { n: fiche.niveau + 1 }),
-        texte: c.retaper_texte,
-        bouton: c.retaper_bouton,
-        agir: () => basculer({ genre: 'travaux', batiment: id, sens: 1 }),
-      };
-    }
-    return null;
-  });
+  // D997 (Preda : « enlève les "Prochaine action conseillée", ça déconcentre ») : seule reste l'alerte d'un bâtiment
+  // infesté par l'Essaim (D694, D1127), que l'équipe de maintenance du Chantier désinfecte.
+  const infeste = $derived(!!fiche.corrompu);
 
   // --- Les onglets : le nom seul (D566) ; point cyan = action conseillée, orange = problème ----
   type Onglet = { id: string; nom: string; probleme?: boolean };
@@ -168,11 +140,35 @@
     return liste;
   });
 
-  // L'onglet ouvert, gardé par bâtiment le temps de la session.
-  const ouverts = $state<Record<string, string>>({});
   const onglet = $derived(onglets.some((o) => o.id === ouverts[id]) ? ouverts[id] : onglets[0].id);
   function ouvrir(o: string) {
+    if (!debut && o !== onglet && ui.selection && !gardee(ui.selection, o)) selectionner(null);
     ouverts[id] = o;
+  }
+  /** B-CEN3 : un réglage ouvert dans le visiophone se referme avec l'onglet qui l'a ouvert. */
+  function gardee(s: Selection, o: string): boolean {
+    switch (s.genre) {
+      case 'puissance':
+        return o === 'machines' || o === 'puissance';
+      case 'etage':
+      case 'piece':
+        return o === s.piece;
+      case 'nappe':
+      case 'abo_eau':
+        return o === 'pompe';
+      case 'combustible':
+        return o === 'chaudiere';
+      case 'combustibles':
+        return o === 'chaudiere' || (s.ligne === null && o === 'machines');
+      case 'module_ligne':
+        return s.batiment === 'centrale' ? o === 'chaudiere' : o === `ligne_${s.ligne}`;
+      case 'source':
+        return o === `ligne_${s.ligne}`;
+      case 'travaux':
+        return o === 'niveau';
+      default:
+        return true;
+    }
   }
   // D913 : l'inventaire ne propose que ce qui va dans l'onglet ouvert.
   $effect(() => {
@@ -203,7 +199,7 @@
         return {
           titre:
             centrale.mode === 'auto' ? v.puissance_auto : remplir(v.puissance, { n: centrale.charge_pct }),
-          texte: remplir(marge < 0 ? v.puissance_manque : v.puissance_marge, { mw: mw(Math.abs(marge)) }),
+          texte: marge < 0 ? remplir(debut ? v.puissance_manque : t.remedes.centrale_manque, { mw: debut ? mw(-marge) : nombre(-marge, 1) }) : remplir(v.puissance_marge, { mw: mw(marge) }),
         };
       case 'outils':
         return {
@@ -219,6 +215,15 @@
           texte: fiche.amelioration ? remplir(v.niveau_suivant, { n: fiche.niveau + 1 }) : v.niveau_max,
         };
       case 'fonction':
+        // B-CHA : au Chantier, l'équipe et les dégâts de la colonie, pas une recette.
+        if (id === 'chantier' && (frein === null || discret)) {
+          const n = vue.etat.commandement.maintenance.length;
+          const degats = vue.etat.degats_pct;
+          return {
+            titre: n === 0 ? v.chantier_sans_equipe : remplir(n === 1 ? v.chantier_equipe_un : v.chantier_equipe, { n }),
+            texte: degats >= 1 ? remplir(v.chantier_degats, { pct: nombre(degats) }) : '',
+          };
+        }
         return { titre: frein !== null ? texteFrein(vue, jeu.catalogue!, id, frein) : portrait.texte, texte: '' };
       case 'stockage':
         return {
@@ -226,10 +231,10 @@
           texte: pctStock >= 90 ? v.stockage_plein : '',
         };
       case 'contenu':
-        return { titre: portrait.texte, texte: portrait.pied };
+        return { titre: portrait.texte, texte: portrait.statut === 'ok' ? portrait.pied : '' };
       default:
         // D1416 : le titre dit déjà ce qui bloque ; « ouvre son fonctionnement » n'aidait pas.
-        return { titre: portrait.texte, texte: frein !== null ? '' : (conseil?.texte ?? '') };
+        return { titre: portrait.texte, texte: '' };
     }
   });
 
@@ -252,18 +257,50 @@
     }
   });
 
-  // D997 (Preda : « enlève les "Prochaine action conseillée", ça déconcentre ») : plus de bandeau de conseil ; reste
-  // l'alerte d'un bâtiment pris par l'Essaim, seul endroit d'où on le reprend.
-  const bandeau = $derived(conseil?.onglet === 'reprendre' ? conseil : null);
+  // D1432 (P1c) : l'orange et le rouge disent leur cause et portent le bouton qui la règle, une seule fois dans la page.
+  const surcharge = $derived(texteSurcharge(vue, portrait));
+  const cause = $derived(id === 'centrale' && !debut && onglet !== 'niveau' ? causeCentrale(vue, ouvrir, surcharge) : null);
+  const boutons = $derived.by((): Remede[] => {
+    if (debut || infeste || onglet === 'niveau') return [];
+    if (id === 'centrale') return cause?.boutons ?? [];
+    if (id === 'entrepot') {
+      if (portrait.statut === 'ok') return [];
+      return [
+        { bouton: t.remedes.vendre, agir: () => aller(CHEMIN_METROPOLE) },
+        { bouton: t.remedes.charger_flotte, agir: () => aller(cheminBatiment('quai')) },
+      ];
+    }
+    if (onglet === 'stockage') return pctStock >= 90 ? [vider(id)] : [];
+    return frein !== null && !discret ? remedes(vue, jeu.catalogue!, id, frein) : [];
+  });
+  /** Ce que dit le bandeau : la vraie cause à la Centrale (B-CEN1), sinon le verdict de l'onglet. */
+  const bandeau = $derived.by((): { titre: string; texte: string; ton: string } => {
+    if (cause) return { titre: cause.titre, texte: cause.texte, ton: cause.grave ? 'rouge' : 'orange' };
+    // B-ENT1 : la surcharge une seule fois, avec ce qu'elle coûte.
+    if (onglet !== 'niveau' && surcharge) return { titre: verdict.titre, texte: surcharge, ton };
+    return { ...verdict, ton };
+  });
+  /** Le bandeau dit déjà le problème : le mot d'état sous le titre ne le répète pas. */
+  const dit = $derived(onglet !== 'niveau' && (bandeau.ton === 'orange' || bandeau.ton === 'rouge'));
 
-  // Le lien discret sous l'action : retaper, quand l'action conseillée est autre chose.
+  let rangee = $state<HTMLElement | null>(null);
+  // Au téléphone, la rangée d'onglets défile : l'onglet ouvert reste en vue.
+  $effect(() => {
+    void onglet;
+    const choisi = rangee?.querySelector<HTMLElement>('.choisi');
+    if (!compact || !rangee || !choisi) return;
+    const r = rangee.getBoundingClientRect();
+    const c = choisi.getBoundingClientRect();
+    rangee.scrollBy({ left: c.left + c.width / 2 - (r.left + r.width / 2) });
+  });
 </script>
 
-<div class="batiment">
-  {#if BANNIERES[id]}
+<div class="batiment" class:compact>
+  {#if BANNIERES[id] && !compact}
     <div class="banniere" aria-hidden="true"><img src={BANNIERES[id]} alt="" /></div>
   {/if}
-  <header class="tete">
+  <header class="entete">
+    {#if !compact}
     <div class="haut">
     <div class="identite">
       {#if !debut}
@@ -289,7 +326,7 @@
             <span class="point" style:background={eteint.ok ? '#5fe0a0' : TEINTES.attention.point}></span>{eteint.texte}
           </span>
         {:else}
-          <span class="sante"><span class="point" style:background={sante}></span>{debut ? statut : remplir(t.etat_court, { statut, n: nombre(portrait.etat) })}</span>
+          <span class="sante"><span class="point" style:background={sante}></span>{debut ? statut : dit ? remplir(t.etat_seul, { n: nombre(portrait.etat) }) : remplir(t.etat_court, { statut, n: nombre(portrait.etat) })}</span>
           {#if !debut}
             <!-- D1414 : la barre d'état du bâtiment. -->
             <span class="barre-etat" aria-hidden="true"><span style:width="{Math.min(100, portrait.etat)}%" style:background={couleurEtat(portrait.etat)}></span></span>
@@ -319,12 +356,14 @@
       </div>
     {/if}
     </div>
+    {/if}
     {#if sousPages}
-    <div class="onglets" role="tablist" aria-label={t.onglets_aide}>
+    <div class="onglets" bind:this={rangee} role="tablist" aria-label={t.onglets_aide}>
       {#each onglets as o (o.id)}
         <button role="tab" aria-selected={onglet === o.id} class:choisi={onglet === o.id} onclick={() => ouvrir(o.id)}>
           {o.nom}
-          {#if o.probleme}
+          <!-- P1c : l'onglet ouvert montre déjà son problème dans le bandeau. -->
+          {#if o.probleme && onglet !== o.id}
             <span class="point orange" title={t.point_probleme} aria-label={t.point_probleme}></span>
           {/if}
         </button>
@@ -336,40 +375,47 @@
   {#if !sousPages}
     <section class="partie"><Debut {vue} batiment={id} /></section>
   {:else}
-  {#if bandeau}
+  {#if infeste}
     <!-- D997 : seulement l'alerte d'un bâtiment pris par l'Essaim (le reprendre). -->
-    <div class="conseil alerte" class:sobre={!bandeau}>
-      {#if bandeau}
-        <div class="mots">
-          <span class="sur">{t.alerte_titre}</span>
-          <span class="titre">{bandeau.titre}</span>
-          {#if bandeau.texte !== verdict.texte}<span class="texte">{bandeau.texte}</span>{/if}
-        </div>
-        <button class="cta" onclick={bandeau.agir}>{bandeau.bouton}</button>
-      {/if}
+    <div class="conseil alerte">
+      <div class="mots">
+        <span class="sur">{t.alerte_titre}</span>
+        <span class="titre">{t.conseils.corrompu_titre}</span>
+        <span class="texte">{t.conseils.corrompu_texte}</span>
+      </div>
+      <button class="cta" onclick={() => aller(cheminBatiment('chantier'))}>{t.conseils.corrompu_bouton}</button>
     </div>
   {/if}
   <!-- Les avertissements de l'état (frein, état de la base trop bas), sans les jauges. -->
-  {#if onglet !== 'niveau' || id !== 'centrale'}<div class="avertis"><EtatBatiment {vue} {portrait} avertissements /></div>{/if}
+  {#if onglet !== 'niveau' || id !== 'centrale'}<div class="avertis"><EtatBatiment {vue} {portrait} avertissements bandeau={!debut && onglet !== 'niveau'} /></div>{/if}
 
     <section class="partie">
       <!-- L'état en une ligne (v4) ; la Salle des machines dit déjà tout de ses lignes. -->
       <!-- D916, D917 (Preda : « pas besoin de renseigner combien consomme un bâtiment dans sa page ») : pas de ligne
            « Niveau 0 · consomme … MW » ; seulement s'il y a un souci. -->
-      {#if !(id === 'centrale' && ['machines', 'pompe', 'chaudiere', 'turbine'].includes(onglet)) && !(portrait.banal && ton === 'vert' && verdict.titre === portrait.texte)}
-        <div class="etat-ligne {ton}" role="status">
+      {#if !infeste && !(id === 'centrale' && !cause && ['machines', 'pompe', 'chaudiere', 'turbine'].includes(onglet)) && !(portrait.banal && ton === 'vert' && verdict.titre === portrait.texte)}
+        <div class="etat-ligne {bandeau.ton}" role="status">
           <span class="pt"></span>
-          <b>{verdict.titre}</b>
-          {#if verdict.texte}<span>{verdict.texte}</span>{/if}
+          <b>{bandeau.titre}</b>
+          {#if bandeau.texte}<span class="effet">{bandeau.texte}</span>{/if}
+          {#if boutons.length > 0}
+            <span class="remedes">
+              {#each boutons as b, k (b.bouton)}
+                <button class="btn sm" class:ghost={k > 0} disabled={jeu.occupe} onclick={b.agir}>{b.bouton}</button>
+              {/each}
+            </span>
+          {/if}
         </div>
       {/if}
       {#if onglet === 'niveau'}
         <NiveauBatiment {vue} {portrait} />
       {:else if id === 'centrale'}
-        <Centrale {vue} {onglet} {ouvrir} />
+        <Centrale {vue} {onglet} {ouvrir} {compact} />
       {:else}
-        <PageBatiment {vue} {portrait} {onglet} {ouvrir} toutes={debut} />
+        <PageBatiment {vue} {portrait} {onglet} {ouvrir} toutes={debut} {compact} />
       {/if}
+      <!-- Au téléphone, l'inventaire utile suit la page de l'onglet (sur PC, il est en bas de l'écran). -->
+      {#if compact && id !== 'entrepot' && onglet !== 'niveau'}<Inventaire {vue} batiment={id} />{/if}
     </section>
   {/if}
 </div>
@@ -412,7 +458,7 @@
   }
 
   /* --- En-tête : nom, rôle et état à gauche, chiffres à droite, onglets dessous (v4) -------- */
-  .tete {
+  .entete {
     display: flex;
     flex-direction: column;
     gap: 20px;
@@ -614,6 +660,12 @@
     font: 600 15px var(--corps);
     color: #e8f3ff;
   }
+  .remedes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-left: auto;
+  }
   .etat-ligne.vert {
     background: rgba(95, 224, 160, 0.06);
     border-color: rgba(95, 224, 160, 0.3);
@@ -677,11 +729,6 @@
     background: linear-gradient(90deg, rgba(255, 107, 107, 0.12), rgba(4, 10, 22, 0.85));
     border: 1px solid #ff6b6b;
   }
-  .conseil.sobre {
-    padding: 4px 12px;
-    background: rgba(4, 10, 22, 0.6);
-    border-color: rgba(120, 190, 255, 0.16);
-  }
   .mots {
     flex: 1 1 320px;
     display: flex;
@@ -732,11 +779,44 @@
     margin-top: 16px;
   }
 
+  /* Au téléphone (D1432) : des onglets au doigt, le bouton du bandeau sur sa ligne, aucun texte sous 12 px. */
+  .compact {
+    --texte-min: 12px;
+    /* La rangée d'onglets défile ; elle n'élargit pas l'accordéon. */
+    contain: inline-size;
+  }
+  .compact .entete {
+    gap: 0;
+    padding-top: 0;
+  }
+  .compact .remedes {
+    width: 100%;
+    margin-left: 0;
+  }
+  .compact .remedes :global(.btn) {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 44px;
+    padding: 8px 12px;
+    white-space: normal;
+  }
+  .compact .etat-ligne b {
+    flex: 1 1 75%;
+  }
+  .compact .etat-ligne {
+    padding: 10px 12px;
+  }
+
   @media (max-width: 1180px) {
     .onglets button {
       padding: 0 9px;
       font-size: 14px;
       gap: 6px;
     }
+  }
+  .compact .onglets button {
+    height: 44px;
+    padding: 0 14px;
+    font-size: 15px;
   }
 </style>

@@ -24,10 +24,13 @@
   import { aller, route, session } from '../../lib/etat.svelte';
   import { nomFlotte } from '../../lib/flottes';
   import { nomBastion } from '../../lib/front';
-  import { nombre, remplir } from '../../lib/format';
+  import { nombre, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { RESSOURCES, SIGNES } from '../../lib/icones';
-  import { activerConseils, ui } from '../../lib/interface.svelte';
+  import { ui } from '../../lib/interface.svelte';
+  import { totalNouveaux } from '../../lib/radio.svelte';
+  import { vagueReperee } from '../../lib/combat.svelte';
+  import Reglages from './Reglages.svelte';
   import Lien from '../../lib/Lien.svelte';
   import { avatarDe } from '../../lib/avatar';
   import { musique } from '../../lib/musique.svelte';
@@ -45,7 +48,13 @@
   const t = textes.jeu.cadre;
   const planetes: Record<string, string> = textes.jeu.planetes;
 
+  const batiments: Record<string, { nom: string }> = textes.jeu.batiments;
   let menu = $state(false);
+  let reglages = $state(false);
+  let sortirSur = $state(false);
+  /** D1432 : l'attaque annoncée reste écrite tant que la vague est en route. */
+  const vague = $derived(vue.etat.tutoriel >= TUTO.LIBRE ? vagueReperee(vue) : null);
+  const nNouveaux = $derived(vue.etat.tutoriel >= TUTO.LIBRE ? totalNouveaux() : jeu.non_lus);
 
   const saisons: Record<string, string> = textes.jeu.planete.saisons;
   const deux = (n: number) => String(n).padStart(2, '0');
@@ -88,9 +97,8 @@
       { cle: 'tx', valeur: nombre(vue.etat.tx), alerte: false, vers: CHEMIN_METROPOLE },
       // D1197 (Preda, 18/12) : l'état de la colonie à la place de l'Entrepôt (D750, D934).
       { cle: 'etat', valeur: `${nombre(b.etat_base_pct)}\u00a0%`, alerte: b.etat_base_pct < 50, vers: CHEMIN_RESUME, bulle: t.etat_bulle },
-      // D1416 (Preda, 21/12) : les dégâts à côté de l'état : à 0 %, un état bas vient des bâtiments. Pendant la prise en
-      // main, seulement s'il y en a (l'IA les montre).
-      ...(etape >= TUTO.LIBRE || vue.etat.degats_pct > 0
+      // D1416 (Preda, 21/12) : les dégâts à côté de l'état ; D1432 : seulement s'il y en a.
+      ...(vue.etat.degats_pct > 0
         ? [{ cle: 'degats' as const, valeur: `${nombre(vue.etat.degats_pct)}\u00a0%`, alerte: vue.etat.degats_pct > 0, vers: etape >= TUTO.LIBRE ? CHEMIN_RESUME : cheminBatiment('commandement'), bulle: t.degats_bulle }]
         : []),
       {
@@ -112,7 +120,7 @@
   const viserRadio = $derived(vue.etat.tutoriel === TUTO.OUVRIR_RADIO && pret());
 
   const titre = $derived(
-    lieu.vue === 'metropole' ? nomVille(lieu.ville ?? '') : lieu.vue === 'rapport' ? textes.jeu.rapport.titre : lieu.vue === 'bastion' ? remplir(textes.jeu.front.titre, { nom: nomBastion(lieu.numero) }) : lieu.vue === 'superviseur' ? remplir(textes.jeu.raid.nom_superviseur, { n: lieu.numero + 1 }) : lieu.vue === 'couvee' ? remplir(textes.jeu.couvee.titre, { n: numeroCouvee(lieu.numero, vue) }) : lieu.vue === 'marchenoir' ? textes.jeu.marche_noir_essai.titre : lieu.vue === 'reseau' ? textes.jeu.reseau[lieu.sorte] : lieu.vue === 'infrastructures' ? textes.jeu.infra.titre : lieu.vue === 'gouvernement' ? textes.jeu.gouvernement.titre : lieu.vue === 'infrastructure' ? nomInfra(lieu.id) : lieu.vue === 'dossier' ? textes.jeu.dossier.titre : lieu.vue === 'capitale' ? textes.jeu.capitale.titre : lieu.vue === 'planete' ? t.vues.planete : lieu.vue === 'espace' ? t.vues.espace : lieu.vue === 'galaxie' ? t.vues.galaxie : lieu.vue === 'surface' ? planetes[lieu.planete] : lieu.vue === 'flotte' ? nomFlotte(vue, lieu.numero) : jeu.nom,
+    lieu.vue === 'metropole' ? nomVille(lieu.ville ?? '') : lieu.vue === 'rapport' ? textes.jeu.rapport.titre : lieu.vue === 'bastion' ? remplir(textes.jeu.front.titre, { nom: nomBastion(lieu.numero) }) : lieu.vue === 'superviseur' ? remplir(textes.jeu.raid.nom_superviseur, { n: lieu.numero + 1 }) : lieu.vue === 'couvee' ? remplir(textes.jeu.couvee.titre, { n: numeroCouvee(lieu.numero, vue) }) : lieu.vue === 'marchenoir' ? textes.jeu.marche_noir_essai.titre : lieu.vue === 'reseau' ? textes.jeu.reseau[lieu.sorte] : lieu.vue === 'infrastructures' ? textes.jeu.infra.titre : lieu.vue === 'gouvernement' ? textes.jeu.gouvernement.titre : lieu.vue === 'infrastructure' ? nomInfra(lieu.id) : lieu.vue === 'dossier' ? textes.jeu.dossier.titre : lieu.vue === 'capitale' ? textes.jeu.capitale.titre : lieu.vue === 'planete' ? t.vues.planete : lieu.vue === 'espace' ? t.vues.espace : lieu.vue === 'galaxie' ? t.vues.galaxie : lieu.vue === 'surface' ? planetes[lieu.planete] : lieu.vue === 'flotte' ? nomFlotte(vue, lieu.numero) : lieu.vue === 'composant' && vue.etat.tutoriel >= TUTO.LIBRE ? (lieu.batiment ? batiments[lieu.batiment].nom : t.base) : jeu.nom,
   );
   // Sur téléphone la bande défile : on amène sous les yeux ce que l'IA encadre.
   let bande = $state<HTMLElement | null>(null);
@@ -142,7 +150,11 @@
     }
   }
   $effect(() => {
-    if (!menu) sur = null;
+    if (!menu) {
+      sur = null;
+      sortirSur = false;
+      reglages = false;
+    }
   });
   function echap(e: KeyboardEvent) {
     if (e.key !== 'Escape') return;
@@ -163,7 +175,6 @@
   const WEB = 'M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18';
   // D743 : le smartphone remplace l'icône Extensions (D105) ; il porte les applis et la Playlist (D744).
   const SMARTPHONE = 'M8.7 2.5h6.6a2.2 2.2 0 012.2 2.2v14.6a2.2 2.2 0 01-2.2 2.2H8.7a2.2 2.2 0 01-2.2-2.2V4.7a2.2 2.2 0 012.2-2.2zM10.5 5.5h3M11 18.5h2';
-  const batiments: Record<string, { nom: string }> = textes.jeu.batiments;
   const compagnies: Record<string, { nom: string }> = textes.jeu.compagnies;
   const navigateur = $derived(vue.etat.tutoriel >= TUTO.LIBRE);
   let adresse = $state(false);
@@ -360,16 +371,21 @@
 {#snippet compte()}
   <!-- L'avatar du colon (D550) : un portrait illustré qui mène à son dossier ; la flèche ouvre le menu. -->
   <div class="compte">
-    {#if vue.etat.tutoriel >= TUTO.LIBRE}
+    {#if ui.etroit}
+      <!-- D1432 : au doigt, tout l'avatar ouvre le menu ; « Mon dossier » en est la première ligne. -->
+      <button class="avatar" aria-expanded={menu} aria-label={t.menu} onclick={() => (menu = !menu)}><img class="portrait" src={avatarDe(moi.pseudo)} alt="" /></button>
+    {:else if vue.etat.tutoriel >= TUTO.LIBRE}
       <Lien vers={CHEMIN_DOSSIER} classe="vers-dossier">
         <span class="avatar" title={t.mon_dossier}><img class="portrait" src={avatarDe(moi.pseudo)} alt={t.mon_dossier} /></span>
       </Lien>
     {:else}
       <span class="avatar"><img class="portrait" src={avatarDe(moi.pseudo)} alt="" /></span>
     {/if}
+    {#if !ui.etroit}
     <button class="ouvrir" aria-expanded={menu} aria-label={t.menu} title={t.menu} onclick={() => (menu = !menu)}>
       <Icone trace={menu ? SIGNES.haut : SIGNES.bas} taille={12} />
     </button>
+    {/if}
   </div>
   {#if menu}
     <button class="dehors" aria-label={t.fermer_menu} tabindex="-1" onclick={() => (menu = false)}></button>
@@ -382,16 +398,16 @@
         <Lien vers={CHEMIN_DOSSIER} classe="btn plein bloc">{t.mon_dossier}</Lien>
       {/if}
       {#if vue.etat.tutoriel >= TUTO.LIBRE}
-        <!-- D1152 : les réglages du joueur : les conseils de l'Aide de camp. -->
-        <label class="reglage" title={textes.jeu.conseils.reglage_aide}>
-          <input type="checkbox" checked={ui.conseils} onchange={(e) => activerConseils(e.currentTarget.checked)} />
-          {textes.jeu.conseils.reglage}
-        </label>
+        <!-- D1152, D1432 : les réglages du joueur. -->
+        <button class="btn bloc" aria-expanded={reglages} onclick={() => (reglages = !reglages)}>{t.reglages}</button>
+        {#if reglages}<Reglages />{/if}
       {/if}
       {#if session.moi?.admin}
         <!-- Le wiki technique de l'administration (D549) : D1325, le compte de Preda seulement. -->
         <Lien vers={CHEMIN_WIKI} classe="btn bloc">{textes.jeu.wiki.ouvrir}</Lien>
       {/if}
+      <!-- D1432 : se déconnecter demande un second toucher ; les outils d'essai viennent après. -->
+      <button class="btn ghost bloc" onclick={() => (sortirSur ? quitter() : (sortirSur = true))}>{sortirSur ? t.quitter_sur : t.quitter}</button>
       {#if session.infos && session.infos.environnement !== 'prod'}
         <!-- Outil de développement (D528) : deux clics, pour ne pas tout effacer par erreur. -->
         <button class="btn warn bloc" disabled={remise} onclick={() => recommencer('debut')}>
@@ -423,10 +439,13 @@
         </div>
         <p class="note">{t.vitesse_note}</p>
       {/if}
-      <button class="btn ghost bloc" onclick={quitter}>{t.quitter}</button>
       {#if session.infos}<p class="version">v {session.infos.version}</p>{/if}
     </div>
   {/if}
+{/snippet}
+
+{#snippet attaque()}
+  <Lien vers={cheminBatiment('perimetre')} classe="attaque">{remplir(t.vague, { temps: rebours(Math.max(0, vague!.arrivee - vue.maintenant)) })}</Lien>
 {/snippet}
 
 {#if ui.etroit}
@@ -435,7 +454,7 @@
       {#if vue.etat.tutoriel > TUTO.OUVRIR_RADIO || viserRadio}
         <button class="radio" class:clignote={viserRadio} aria-label={textes.jeu.radio.ouvrir} onclick={() => (ui.radio = true)}>
           <Icone trace={SIGNES.radio} taille={22} />
-          {#if jeu.non_lus > 0}<span class="badge">{jeu.non_lus > 9 ? '9+' : jeu.non_lus}</span>{/if}
+          {#if nNouveaux > 0}<span class="badge">{nNouveaux > 9 ? '9+' : nNouveaux}</span>{/if}
         </button>
       {/if}
       <div class="titre">
@@ -447,11 +466,14 @@
     <ul class="bande" bind:this={bande} aria-label={t.ressources_titre}>
       {#each ressources as r (r.cle)}
         <li class:ba={r.alerte} class:encadre={montre(r.cle)}>
-          <span class="lab" style:color={RESSOURCES[r.cle].couleur}>{t.ressources[r.cle]}</span>
-          <span class="valeur">{r.valeur}</span>
+          <Lien vers={r.vers} classe="vers-page">
+            <span class="lab" style:color={RESSOURCES[r.cle].couleur}>{t.ressources[r.cle]}</span>
+            <span class="valeur">{r.valeur}</span>
+          </Lien>
         </li>
       {/each}
     </ul>
+    {#if vague}{@render attaque()}{/if}
   </header>
 {:else}
   <header class="haut pc">
@@ -473,9 +495,10 @@
       </div>
     </div>
     <span class="hachures" aria-hidden="true"></span>
+    {#if vague}{@render attaque()}{/if}
 
     <div class="centre">
-    <ul class="ressources" class:cache={navigateur && adresse} aria-hidden={navigateur && adresse} aria-label={t.ressources_titre}>
+    <ul class="ressources" aria-label={t.ressources_titre}>
       {#each ressources as r (r.cle)}
         <!-- Le cadre est sur la case : le bouton biseauté le couperait. -->
         <li class:encadre={montre(r.cle)} title={r.bulle}>
@@ -486,7 +509,10 @@
         </li>
       {/each}
     </ul>
+    </div>
     {#if navigateur && adresse}
+      <!-- D1432 : la barre d'adresse se pose sous l'en-tête : les ressources restent en vue. -->
+      <div class="sous-tete">
       <!-- La barre d'adresse : on y tape une adresse ou un mot (« sellr », « carte »…). -->
       <label class="url" class:web={sombre}>
         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
@@ -513,22 +539,15 @@
             <span class="schema">{ici[0]}</span><span class="hote">{ici[1]}</span><span class="chemin">{ici[2]}</span>
           </button>
         {/if}
-        <button
-          class="etoile"
-          class:pleine={etoile}
-          aria-pressed={etoile}
-          aria-label={etoile ? tn.retirer : tn.ajouter}
-          title={etoile ? tn.retirer : tn.ajouter}
-          onclick={basculerEtoile}
-        >
-          <svg width="12" height="12" viewBox="0 0 24 24" fill={etoile ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />
-          </svg>
-        </button>
       </label>
+      </div>
     {/if}
-    </div>
     {#if navigateur}
+      <button class="bascule" class:pleine={etoile} aria-pressed={etoile} aria-label={etoile ? tn.retirer : tn.ajouter} title={etoile ? tn.retirer : tn.ajouter} onclick={basculerEtoile}>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill={etoile ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />
+        </svg>
+      </button>
       <button
         class="bascule"
         aria-label={adresse ? tn.voir_ressources : tn.voir_adresse}
@@ -538,7 +557,7 @@
           saisie = null;
         }}
       >
-        <Icone trace={adresse ? RESSOURCES.etat.trace : WEB} taille={15} />
+        <Icone trace={adresse ? SIGNES.haut : WEB} taille={15} />
       </button>
     {/if}
 
@@ -737,9 +756,6 @@
   .centre > * {
     grid-area: 1 / 1;
   }
-  .ressources.cache {
-    visibility: hidden;
-  }
   .url {
     align-self: center;
     display: flex;
@@ -786,19 +802,37 @@
   .chemin {
     color: #6f88ad;
   }
-  .etoile {
-    display: grid;
-    place-items: center;
-    width: 18px;
-    height: 18px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: #6f88ad;
-    cursor: pointer;
+  .sous-tete {
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    z-index: 3;
+    width: min(560px, 60vw);
+    transform: translateX(-50%);
   }
-  .etoile.pleine {
-    color: #f0b429;
+  .sous-tete .url {
+    height: 36px;
+    background: rgba(2, 6, 14, 0.96);
+    border-color: rgba(120, 190, 255, 0.3);
+    border-radius: 0 0 15px 15px;
+  }
+  .haut :global(.attaque) {
+    flex: none;
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 12px;
+    border: 1px solid rgba(255, 107, 107, 0.6);
+    background: rgba(255, 107, 107, 0.14);
+    color: #ffb3b3;
+    font: 700 13px var(--titre);
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+  .mobile :global(.attaque) {
+    justify-content: center;
+    min-height: 44px;
+    border-width: 1px 0 0;
   }
   .bascule {
     flex: none;
@@ -812,6 +846,9 @@
     clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
     color: #8fb0d3;
     cursor: pointer;
+  }
+  .bascule.pleine {
+    color: #f0b429;
   }
   .bascule:hover,
   .icone-tel:hover {
@@ -1037,7 +1074,7 @@
     top: calc(100% + 6px);
     right: 12px;
     z-index: 2;
-    width: 260px;
+    width: 280px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -1045,14 +1082,6 @@
     background: rgba(4, 10, 22, 0.97);
     border: 1px solid rgba(120, 190, 255, 0.3);
     box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7);
-  }
-  .menu .reglage {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 13px;
-    color: #c9dbef;
-    cursor: pointer;
   }
   .menu .pastille {
     align-self: flex-start;
@@ -1137,14 +1166,30 @@
     text-transform: uppercase;
   }
   .mobile .avatar {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    cursor: pointer;
+  }
+  .menu > :global(*) {
+    flex: none;
+  }
+  .mobile .menu {
+    max-height: calc(100dvh - 130px);
+    overflow-y: auto;
+  }
+  .bande :global(.vers-page) {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 44px;
+    color: inherit;
   }
   .bande {
     display: flex;
     align-items: center;
     gap: 18px;
-    height: 36px;
+    height: 44px;
     padding: 0 12px;
     overflow-x: auto;
     scrollbar-width: none;
@@ -1159,13 +1204,47 @@
     line-height: 1.15;
   }
   .bande .lab {
-    font: 600 11px var(--titre);
+    font: 600 12px var(--titre);
     letter-spacing: 1.2px;
     text-transform: uppercase;
     color: #8fb0d3;
   }
   .bande .valeur {
     font: 12px var(--mono);
+  }
+  /* D1432 (M17) : téléphone couché, une seule rangée : la page garde la hauteur. */
+  @media (max-height: 480px) and (min-width: 600px) {
+    .haut.mobile {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0 10px;
+      min-height: 52px;
+      padding: 0 10px;
+    }
+    .mobile .rang {
+      display: contents;
+    }
+    .mobile .rang > :global(*) {
+      order: 1;
+    }
+    .mobile .rang > :global(:last-child) {
+      order: 3;
+    }
+    .mobile .titre {
+      flex: 0 1 190px;
+    }
+    .mobile .bande {
+      order: 2;
+      flex: 1 1 0;
+      min-width: 0;
+      border-top: 0;
+    }
+    .mobile :global(.attaque) {
+      order: 4;
+      flex-basis: 100%;
+      min-height: 36px;
+    }
   }
   /* La bande coupe ce qui dépasse : le cadre reste à l'intérieur. */
   .bande .encadre {

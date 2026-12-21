@@ -90,12 +90,22 @@
     );
   }
 
-  async function ceder(objet: string) {
-    const fait = await demander(
-      () => api.cederRecyclage({ objet, quantite: 1 }),
-      remplir(t.cede, { nom: nomObjet(objet), tx: nombre(rachat(objet, 1)) }),
-    );
-    if (fait) charger();
+  // D1432 (Z16) : on choisit combien de chaque objet, puis tout part d'un seul clic.
+  let choix = $state<Record<string, number>>({});
+  const combien = (c: { objet: string; quantite: number }) => Math.min(choix[c.objet] ?? 0, c.quantite);
+  const aCeder = $derived(cessibles.map((c) => ({ objet: c.objet, quantite: combien(c) })).filter((c) => c.quantite > 0));
+  const gain = $derived(aCeder.reduce((s, c) => s + rachat(c.objet, c.quantite), 0));
+  async function ceder() {
+    // Un envoi par objet : au premier refus on s'arrête, ce qui reste demeure choisi.
+    for (const c of aCeder) {
+      const fait = await demander(
+        () => api.cederRecyclage(c),
+        remplir(t.cede, { nom: libelleQuantite(c.objet, c.quantite), tx: nombre(rachat(c.objet, c.quantite)) }),
+      );
+      if (!fait) break;
+      delete choix[c.objet];
+    }
+    charger();
   }
   async function acheter(objet: string) {
     await demander(
@@ -179,18 +189,29 @@
   {:else}
     <ul class="objets">
       {#each cessibles as c (c.objet)}
-        <li>
+        {@const n = combien(c)}
+        <li class:choisi={n > 0}>
           <ImageObjet objet={c.objet} />
           <div class="quoi">
             <h3>{libelleQuantite(c.objet, c.quantite)}</h3>
-            <p>{t.dans_entrepot}</p>
+            <p>{remplir(t.piece, { tx: nombre(rachat(c.objet, 1)) })}</p>
           </div>
-          <button class="cta discret" disabled={jeu.occupe} onclick={() => void ceder(c.objet)}>
-            {remplir(t.ceder, { tx: nombre(rachat(c.objet, 1)) })}
-          </button>
+          <div class="pas">
+            <button aria-label={textes.jeu.ventes.moins} disabled={n < 1} onclick={() => (choix[c.objet] = n - 1)}>−</button>
+            <b>{n}</b>
+            <button aria-label={textes.jeu.ventes.plus} disabled={n >= c.quantite} onclick={() => (choix[c.objet] = n + 1)}>+</button>
+            {#if c.quantite > 1}
+              <button class="tout" disabled={n >= c.quantite} onclick={() => (choix[c.objet] = c.quantite)}>{textes.jeu.ventes.tout}</button>
+            {/if}
+          </div>
         </li>
       {/each}
     </ul>
+    <button class="cta ceder" disabled={jeu.occupe || aCeder.length === 0} onclick={() => void ceder()}>
+      {aCeder.length === 0
+        ? t.ceder_choisir
+        : remplir(t.ceder_lot, { n: nombre(aCeder.reduce((s, c) => s + c.quantite, 0)), tx: nombre(gain) })}
+    </button>
   {/if}
 </section>
 
@@ -266,13 +287,63 @@
     text-transform: uppercase;
     cursor: pointer;
   }
-  .cta.discret {
+  .choisi {
+    background: color-mix(in srgb, var(--vif) 12%, rgba(6, 13, 26, 0.7)) !important;
+  }
+  .pas {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid rgba(120, 190, 255, 0.35);
+  }
+  .pas button {
+    min-width: 32px;
+    height: 32px;
     background: none;
-    border: 1px solid var(--vif);
-    color: var(--vif);
+    border: 0;
+    color: #e8f3ff;
+    font: 700 15px/1 var(--corps);
+    cursor: pointer;
+  }
+  .pas button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+  .pas .tout {
+    padding: 0 10px;
+    border-left: 1px solid rgba(120, 190, 255, 0.35);
+    font-size: 13px;
+  }
+  .pas b {
+    min-width: 28px;
+    text-align: center;
+  }
+  .cta.ceder {
+    justify-self: start;
+    padding: 11px 18px;
   }
   .cta:disabled {
     opacity: 0.45;
     cursor: not-allowed;
+  }
+  @media (max-width: 900px) {
+    .recyclage {
+      padding: 14px 12px;
+    }
+    .objets {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .objets li {
+      grid-template-columns: 56px minmax(0, 1fr) auto;
+    }
+    .cta {
+      min-height: 44px;
+    }
+    .cta.ceder {
+      justify-self: stretch;
+    }
+    .pas button {
+      min-width: 44px;
+      height: 44px;
+    }
   }
 </style>

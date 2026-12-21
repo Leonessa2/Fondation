@@ -32,10 +32,20 @@
   $effect(() => {
     primes = actifs.length;
   });
+  /** D1432 (A12) : ce que ça change pour toi, en une ligne. */
+  const pourToi = $derived(
+    actifs.length === 0
+      ? t.pour_toi_rien
+      : remplir(actifs.length === 1 ? t.pour_toi_une : t.pour_toi, {
+          n: actifs.length,
+          tx: nombre(actifs.reduce((s, p) => s + p.prime_tx, 0)),
+        }),
+  );
 </script>
 
 <section class="avis">
   <h2>{t.pillards}</h2>
+  <p class="pour-toi">{pourToi}</p>
   <!-- D748 : un seul paragraphe, et pas de « Aucun pillard recherché » en double. -->
   <p class="fine">{tv.texte}</p>
   {#if actifs.length > 0}
@@ -137,11 +147,32 @@
     text-transform: uppercase;
     text-decoration: none;
   }
+  .pour-toi {
+    margin: 0;
+    font-size: 15px;
+    color: #fff;
+  }
   .fine {
     margin: 0;
     max-width: 90ch;
     font-size: 14px;
     line-height: 1.45;
     color: #c9d6ea;
+  }
+  @media (max-width: 900px) {
+    .avis {
+      margin: 12px 12px 0;
+      padding: 14px 12px;
+    }
+    .cartes {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    article :global(.voir) {
+      padding: 16px;
+      font-size: 12px;
+    }
+    .tampon {
+      font-size: 12px;
+    }
   }
 </style>

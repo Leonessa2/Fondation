@@ -105,6 +105,12 @@
     padding: 2px 8px;
     cursor: pointer;
   }
+  /* M10 (D1432) : 44 px au doigt. */
+  :global(.fd.etroit) .hote :global(.fo-qual) {
+    min-height: 44px;
+    padding: 2px 12px;
+    font-size: 12px;
+  }
   .hote :global(.fo-qual:hover) {
     color: #cfe3f7;
     border-color: rgba(143, 176, 211, 0.5);

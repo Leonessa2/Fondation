@@ -15,6 +15,7 @@
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
   import Batiment from './Batiment.svelte';
+  import BatimentAbsent from './BatimentAbsent.svelte';
   import Inventaire from './Inventaire.svelte';
   import Resume from './Resume.svelte';
 
@@ -78,7 +79,7 @@
       {#each groupes as groupe (groupe.famille)}
         <div class="fam-noms" role="group" aria-label={groupe.nom} title={groupe.nom} style:--n={groupe.batiments.length}>
           {#each groupe.batiments as p (p.id)}
-            <Lien vers={cheminBatiment(p.id)} classe={`nom${p.id === batiment ? ' ici' : ''}${p.id === vise && p.id !== batiment ? ' clignote' : ''}`}>
+            <Lien vers={cheminBatiment(p.id)} classe={`nom${p.id === batiment ? ' ici' : p.statut === 'danger' ? ' danger' : ''}${p.id === vise && p.id !== batiment ? ' clignote' : ''}`}>
               <span class="symbole" title={p.nom}>
                 <Icone trace={BATIMENTS[p.id].trace} couleur={BATIMENTS[p.id].couleur} taille={16} />
                 {#if p.statut === 'attention' || p.statut === 'danger'}
@@ -98,6 +99,8 @@
       {#if ouvert}
         <Batiment {vue} portrait={ouvert} {debut} />
       {:else}
+        <!-- D1432 : un bâtiment que la base n'a pas : on dit pourquoi c'est le résumé qui s'ouvre. -->
+        {#if batiment !== null}<BatimentAbsent {batiment} />{/if}
         <header class="tete-base">
           <p class="sur">{remplir(t.base_sur, { planete: planetes[jeu.planete] ?? jeu.planete })}</p>
           <h2>{jeu.nom}</h2>
@@ -216,7 +219,8 @@
     display: flex;
     flex-wrap: nowrap;
     align-items: flex-start;
-    padding: 8px 6px 6px 64px;
+    /* À droite, la place de l'onglet du visiophone replié. */
+    padding: 8px var(--place-visio, 6px) 6px 64px;
     border-bottom: 1px solid rgba(120, 190, 255, 0.12);
   }
   /* Chaque famille rétrécit avec ses noms ; un trait la sépare de la suivante. */
@@ -320,7 +324,12 @@
       height: 20px;
       align-items: center;
     }
-    .barre-cadre:not(.peu) .nom-texte {
+    /* D1432 : la page ouverte garde son nom, les autres leur symbole (nom au survol). */
+    .barre-cadre:not(.peu) .fam-noms :global(.nom.ici) {
+      flex: 0 0 auto;
+      padding-inline: 6px;
+    }
+    .barre-cadre:not(.peu) .fam-noms :global(.nom:not(.ici) .nom-texte) {
       position: absolute;
       width: 1px;
       height: 1px;

@@ -37,7 +37,6 @@
   titre={t.titre}
   badge="{vaisseaux.length} / {vue.places.vaisseaux}"
   droite={remplir(t.flottes, { n: vue.places.flottes })}
-  aide={t.aide}
 >
   <div class="hangars">
     {#each groupes as g (g.domaine)}
@@ -70,6 +69,8 @@
               <span class="place libre">
                 <span>{t.libre}</span>
                 <small>{g.domaine === 'air' ? t.libre_air : t.libre_sol}</small>
+                <!-- B-SPA (D1432) : ce que change un véhicule rangé ici, dit dans la case et non plus en bas de page. -->
+                <small>{t.libre_actif}</small>
               </span>
             </li>
           {/if}
@@ -171,6 +172,8 @@
     text-transform: uppercase;
   }
   .libre {
+    height: auto;
+    min-height: var(--item-hauteur);
     gap: 5px;
     border: 1px dashed rgba(120, 190, 255, 0.35);
     background: rgba(4, 10, 22, 0.4);

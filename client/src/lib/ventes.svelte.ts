@@ -4,8 +4,10 @@
 
 import { enStock, fiche } from './base.svelte';
 import { baissePortPct, metropoleProche } from './batimentsEtat';
+import { venduEnMetropole } from './enseignes';
 import { TUTO } from './visio.svelte';
 import type { Article } from '../types/Article';
+import type { Commande } from '../types/Commande';
 import type { Donnees } from '../types/Donnees';
 import type { Materiau } from '../types/Materiau';
 import type { Ville } from '../types/Ville';
@@ -53,10 +55,12 @@ export function coutAchat(vue: VueBase, catalogue: Donnees, article: Article, vi
 
 // --- Lot de vente (D571) ------------------------------------------------------------------------
 
-/** Le lot en préparation : la compagnie qui rachète et les objets cochés (tout leur stock). */
-export const lot = $state<{ compagnie: string | null; objets: string[]; ouvert: boolean }>({
+/** Le lot en préparation : la compagnie qui rachète et les objets cochés. D1432 : `quantites` ne garde que ceux dont
+ * le joueur ne vend qu'une partie ; les autres partent en entier. */
+export const lot = $state<{ compagnie: string | null; objets: string[]; quantites: Record<string, number>; ouvert: boolean }>({
   compagnie: null,
   objets: [],
+  quantites: {},
   ouvert: false,
 });
 
@@ -80,12 +84,26 @@ export function quantiteVendue(objet: string): number {
   return Math.floor(enStock(objet) + 1e-9);
 }
 
+/** D1432 : ce que le lot vend d'un objet coché : la part choisie, au plus le stock ; sinon tout. */
+export function quantiteLot(objet: string): number {
+  return Math.min(quantiteVendue(objet), lot.quantites[objet] ?? Infinity);
+}
+
+/** D1432 : règle la part vendue d'un objet coché (tout le stock, ou plus : pas de part). */
+export function reglerLot(objet: string, quantite: number): void {
+  const q = Math.floor(quantite);
+  if (Number.isFinite(q) && q >= 1 && q < quantiteVendue(objet)) lot.quantites[objet] = q;
+  else delete lot.quantites[objet];
+}
+
 /** Coche ou décoche un objet pour un lot chez cette compagnie (un lot ne va qu'à une compagnie). */
 export function cocher(compagnie: string, objet: string): void {
   if (lot.compagnie !== compagnie) {
     lot.compagnie = compagnie;
     lot.objets = [];
+    lot.quantites = {};
   }
+  delete lot.quantites[objet];
   lot.objets = lot.objets.includes(objet) ? lot.objets.filter((o) => o !== objet) : [...lot.objets, objet];
   if (lot.objets.length === 0) lot.ouvert = false;
 }
@@ -94,12 +112,14 @@ export function cocher(compagnie: string, objet: string): void {
 export function cocherTout(compagnie: string, objets: string[]): void {
   lot.compagnie = compagnie;
   lot.objets = objets;
+  lot.quantites = {};
   if (objets.length === 0) lot.ouvert = false;
 }
 
 export function viderLot(): void {
   lot.compagnie = null;
   lot.objets = [];
+  lot.quantites = {};
   lot.ouvert = false;
 }
 
@@ -139,9 +159,15 @@ export type CompteLot = {
 };
 
 /** Le compte d'un lot, comme le moteur le fera : un seul arrondi, la taxe sur le total, une course. */
-export function compteLot(vue: VueBase, catalogue: Donnees, compagnie: string, objets: string[]): CompteLot {
+export function compteLot(
+  vue: VueBase,
+  catalogue: Donnees,
+  compagnie: string,
+  objets: string[],
+  combien: (objet: string) => number = quantiteLot,
+): CompteLot {
   const articles = objets
-    .map((objet) => ({ objet, quantite: quantiteVendue(objet) }))
+    .map((objet) => ({ objet, quantite: combien(objet) }))
     .filter((a) => a.quantite >= 1);
   const valeur = articles.reduce((s, a) => s + a.quantite * (rachatDuJour(vue, catalogue, a.objet, compagnie) ?? 0), 0);
   const brut = Math.floor(valeur + 1e-9);
@@ -179,6 +205,7 @@ function cle(): string {
 /** Relit les paniers du compte ouvert (au chargement de la base). */
 export function lirePaniers(compte: string): void {
   cleCompte = compte;
+  lireDerniers();
   for (const id of Object.keys(paniers)) delete paniers[id];
   try {
     const lus = JSON.parse(localStorage.getItem(cle()) ?? '{}') as Record<string, Record<string, number>>;
@@ -200,6 +227,112 @@ function garder(): void {
     // Stockage refusé : les paniers valent pour la session.
   }
 }
+
+// --- « La même vente », « le même panier » (D1432) ------------------------------------------------
+
+/** La dernière commande de chaque enseigne, gardée sur cet appareil comme les paniers. Une vente note 0 pour un objet
+ * parti en entier : la fois suivante, tout son stock part encore. */
+type Derniers = {
+  achats: Record<string, { depart: number; contenu: Record<string, number> }>;
+  ventes: Record<string, Record<string, number>>;
+};
+const derniers = $state<Derniers>({ achats: {}, ventes: {} });
+
+function cleDerniers(): string {
+  return `fondation.derniers.${cleCompte}`;
+}
+
+function lireDerniers(): void {
+  derniers.achats = {};
+  derniers.ventes = {};
+  try {
+    const lus = JSON.parse(localStorage.getItem(cleDerniers()) ?? '{}') as Partial<Derniers>;
+    derniers.achats = lus.achats ?? {};
+    derniers.ventes = lus.ventes ?? {};
+  } catch {
+    // Illisibles : rien à reprendre.
+  }
+}
+
+function garderDerniers(): void {
+  try {
+    localStorage.setItem(cleDerniers(), JSON.stringify(derniers));
+  } catch {
+    // Stockage refusé : ils valent pour la session.
+  }
+}
+
+/** Retient le contenu des achats partis des enseignes : on lit les cargos en route, d'où que vienne la commande. */
+export function noterAchats(catalogue: Donnees, commandes: Commande[]): void {
+  let change = false;
+  for (const c of commandes) {
+    if (!c.achat || c.plein || c.depart <= (derniers.achats[c.compagnie]?.depart ?? 0)) continue;
+    const lignes = c.lignes.length > 0 ? c.lignes : [{ objet: c.objet, quantite: c.quantite }];
+    const contenu = Object.fromEntries(lignes.filter((l) => auPanier(catalogue, c.compagnie, l.objet)).map((l) => [l.objet, l.quantite]));
+    if (Object.keys(contenu).length === 0) continue;
+    derniers.achats[c.compagnie] = { depart: c.depart, contenu };
+    change = true;
+  }
+  if (change) garderDerniers();
+}
+
+/** Retient un panier emporté sur place par une flotte : aucun cargo n'en garde la trace. */
+export function noterPanier(enseigne: string, depart: number): void {
+  derniers.achats[enseigne] = { depart, contenu: { ...paniers[enseigne] } };
+  garderDerniers();
+}
+
+/** Vrai si cette enseigne vend encore cet objet au panier (un bâtiment en kit se commande sur sa carte). */
+function auPanier(catalogue: Donnees, enseigne: string, objet: string): boolean {
+  return (
+    fiche(objet)?.categorie !== 'kit' &&
+    venduEnMetropole(objet, enseigne) &&
+    catalogue.metropole.article.some((a) => a.compagnie === enseigne && a.objet === objet && a.achat != null)
+  );
+}
+
+/** Le dernier panier commandé à cette enseigne, sans ce qu'elle ne vend plus. */
+export function dernierPanier(catalogue: Donnees, enseigne: string): Materiau[] {
+  return Object.entries(derniers.achats[enseigne]?.contenu ?? {})
+    .filter(([objet, q]) => q >= 1 && auPanier(catalogue, enseigne, objet))
+    .map(([objet, quantite]) => ({ objet, quantite }));
+}
+
+/** Remet le dernier panier de cette enseigne ; le joueur valide lui-même la commande. */
+export function reprendrePanier(catalogue: Donnees, enseigne: string): void {
+  for (const a of dernierPanier(catalogue, enseigne)) reglerPanier(enseigne, a.objet, a.quantite);
+}
+
+/** Retient le lot qui vient d'être vendu à cette compagnie. */
+export function noterVente(compagnie: string, objets: string[], quantites: Record<string, number>): void {
+  derniers.ventes[compagnie] = Object.fromEntries(objets.map((o) => [o, quantites[o] ?? 0]));
+  garderDerniers();
+}
+
+/** Les objets de la dernière vente à cette compagnie que l'Entrepôt a encore. */
+export function derniereVente(catalogue: Donnees, compagnie: string): string[] {
+  return Object.keys(derniers.ventes[compagnie] ?? {}).filter(
+    (o) => quantiteVendue(o) >= 1 && rachat(catalogue, o, compagnie) !== undefined,
+  );
+}
+
+/** Ce qu'on revendrait d'un objet de la dernière vente : la même quantité, au plus le stock. */
+export function quantiteDerniere(compagnie: string, objet: string): number {
+  const q = derniers.ventes[compagnie]?.[objet] ?? 0;
+  return q >= 1 ? Math.min(q, quantiteVendue(objet)) : quantiteVendue(objet);
+}
+
+/** Coche les objets de la dernière vente, aux mêmes quantités ; le joueur valide lui-même la vente. */
+export function reprendreVente(catalogue: Donnees, compagnie: string): void {
+  cocherTout(compagnie, derniereVente(catalogue, compagnie));
+  for (const o of lot.objets) {
+    const q = derniers.ventes[compagnie][o];
+    if (q >= 1) reglerLot(o, q);
+  }
+}
+
+/** D1432 : l'article cherché depuis la Métropole (« Où trouver… ») : la page de l'enseigne s'y place en s'ouvrant. */
+export const cherche = $state<{ objet: string | null }>({ objet: null });
 
 /** Pas d'ajout au panier : 100 kg pour le vrac, une unité sinon. */
 export function pasPanier(objet: string): number {
@@ -277,7 +410,7 @@ export function venteEntrepot(vue: VueBase, catalogue: Donnees, compagnie: strin
     .filter((a) => a.compagnie === compagnie && a.vente != null)
     .map((a) => a.objet)
     .filter((objet) => quantiteVendue(objet) >= 1);
-  const compte = compteLot(vue, catalogue, compagnie, objets);
+  const compte = compteLot(vue, catalogue, compagnie, objets, quantiteVendue);
   return { objets: compte.articles.length, net: compte.net };
 }
 

@@ -1,0 +1,107 @@
+// D1432 : ce que le Canal Radio a de nouveau. Une pastille ne compte que ce qu'on trouve en l'ouvrant : les tchats de la
+// planète et de la ligue, les infos. Ce qui arrive à la base compte à part, vers l'Historique (`jeu.non_lus`).
+
+import type { TchatPlanete } from '../types/TchatPlanete';
+import { api } from './api';
+
+export const FREQUENCES = ['planete', 'ligue', 'infos'] as const;
+export type Frequence = (typeof FREQUENCES)[number];
+
+const CLE_LUS = 'fondation.radio.lus';
+const CLE_FREQUENCE = 'fondation.radio.frequence';
+const CLE_TUS = 'fondation.radio.tus';
+
+function lire<T>(cle: string, defaut: T): T {
+  try {
+    return (JSON.parse(localStorage.getItem(cle) ?? 'null') as T | null) ?? defaut;
+  } catch {
+    return defaut;
+  }
+}
+function garder(cle: string, valeur: unknown): void {
+  try {
+    localStorage.setItem(cle, JSON.stringify(valeur));
+  } catch {
+    // Stockage refusé : le choix vaut pour la session.
+  }
+}
+
+export const radio = $state<{
+  tchat: TchatPlanete | null;
+  /** L'heure du dernier message lu, par fréquence. */
+  lus: Partial<Record<Frequence, number>>;
+  /** Les colons que le joueur ne veut plus entendre. */
+  tus: string[];
+  derniere: Frequence;
+}>({
+  tchat: null,
+  lus: lire(CLE_LUS, {}),
+  tus: lire(CLE_TUS, []),
+  derniere: lire<Frequence>(CLE_FREQUENCE, 'planete'),
+});
+
+function instants(f: Frequence): number[] {
+  const c = radio.tchat;
+  if (!c) return [];
+  if (f === 'infos') return [...c.nouvelles, ...c.vers].map((n) => n.instant);
+  return (f === 'ligue' ? c.messages_ligue : c.messages).filter((m) => !m.moi && !radio.tus.includes(m.pseudo)).map((m) => m.instant);
+}
+
+/** Les messages pas encore lus d'une fréquence. */
+export function nouveaux(f: Frequence): number {
+  const lu = radio.lus[f];
+  return lu === undefined ? 0 : instants(f).filter((i) => i > lu).length;
+}
+
+export function totalNouveaux(): number {
+  return FREQUENCES.reduce((n, f) => n + nouveaux(f), 0);
+}
+
+export function marquerFrequenceLue(f: Frequence): void {
+  const dernier = Math.max(0, ...instants(f));
+  if ((radio.lus[f] ?? -1) >= dernier) return;
+  radio.lus[f] = dernier;
+  garder(CLE_LUS, $state.snapshot(radio.lus));
+}
+
+/** À l'ouverture : la fréquence qui a du nouveau, sinon la dernière écoutée. */
+export function frequenceAOuvrir(): Frequence {
+  return FREQUENCES.find((f) => nouveaux(f) > 0) ?? radio.derniere;
+}
+
+export function choisirFrequence(f: Frequence): void {
+  radio.derniere = f;
+  garder(CLE_FREQUENCE, f);
+}
+
+export function faireTaire(pseudo: string, muet: boolean): void {
+  radio.tus = muet ? [...radio.tus.filter((p) => p !== pseudo), pseudo] : radio.tus.filter((p) => p !== pseudo);
+  garder(CLE_TUS, $state.snapshot(radio.tus));
+}
+
+export function recevoirTchat(c: TchatPlanete): void {
+  const premier = radio.tchat === null;
+  radio.tchat = c;
+  // La toute première fois sur cet appareil : ce qui est déjà là n'est pas « nouveau ».
+  if (premier) for (const f of FREQUENCES) if (radio.lus[f] === undefined) radio.lus[f] = Math.max(0, ...instants(f));
+}
+
+/** Relit la radio : toutes les 10 s ouverte, chaque minute fermée. Rend de quoi arrêter. */
+export function ecouter(ouverte: boolean): () => void {
+  let fini = false;
+  const relire = () => {
+    if (document.hidden) return;
+    api
+      .tchat()
+      .then((c) => {
+        if (!fini) recevoirTchat(c);
+      })
+      .catch(() => {});
+  };
+  relire();
+  const tic = setInterval(relire, ouverte ? 10_000 : 60_000);
+  return () => {
+    fini = true;
+    clearInterval(tic);
+  };
+}

@@ -26,6 +26,8 @@ export declare class MoteurEspace extends Moteur {
   /** Les fiches des planètes et des portes, par identifiant. */
   FI: Record<string, Fiche>;
   parImage?: (image: Image) => void;
+  /** D1432 : les lignes de saut de la fiche d'une planète (nom, valeur, couleur), à la place de l'horloge de la planche. */
+  face?: (id: string) => string[][];
 }
 
 export declare class MoteurGalaxie extends Moteur {}
