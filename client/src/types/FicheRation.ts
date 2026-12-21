@@ -18,6 +18,6 @@ ref_pertes: number, ref_etapes: number, ref_energie: number,
  */
 niveau: number, 
 /**
- * Ce qu'elle fait marcher une escouade ; `km_sup` avec de l'huile.
+ * Ce qu'elle fait marcher une escouade.
  */
-km: number, km_sup: number, };
+km: number, };

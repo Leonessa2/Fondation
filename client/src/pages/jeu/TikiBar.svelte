@@ -10,8 +10,8 @@
   import type { Loterie } from '../../types/Loterie';
   import type { VueBase } from '../../types/VueBase';
 
-  // D742 (34) : hors de ses heures (20 h à 2 h, heure réelle), le bar est fermé : « Ouvre dans 52 min ».
-  let { vue, ferme = null }: { vue: VueBase; ferme?: string | null } = $props();
+  // D742, D1435 : hors de ses heures (20 h à 2 h, heure réelle), le bar est fermé : Metropole.svelte n'y laisse pas entrer.
+  let { vue }: { vue: VueBase } = $props();
   const tv = textes.jeu.ville_v5.tiki;
 
   const t = textes.jeu.tiki_bar;
@@ -78,7 +78,7 @@
     </div>
   </section>
 {:else if onglet === 'loterie'}
-  <PredaMillion {vue} {ferme} />
+  <PredaMillion {vue} />
 {:else}
 <section class="tiki">
   <h2>{t.titre}</h2>
@@ -96,7 +96,6 @@
       </label>
     {/if}
     <!-- D1432 (Z20) : fermé, le bar le dit une fois ; la liste des cadeaux reste affichée, sans bouton. -->
-    {#if ferme !== null}<p class="ferme" role="status">{remplir(tv.ouvre, { temps: ferme })}</p>{/if}
     <ul class="cadeaux">
       {#each cadeaux as c (c.id)}
         <li>
@@ -104,7 +103,7 @@
           <p>{noms[c.id]?.texte ?? ''}</p>
           <!-- D750 (Q20) : les cadeaux sont des badges décoratifs, payés en TX. -->
           <span class="deco">{remplir(tv.badge, { tx: nombre(c.prix_tx) })}</span>
-          {#if ferme === null && colons.length > 0}<button
+          {#if colons.length > 0}<button
             class="cta"
             class:manque={vue.etat.tx < c.prix_tx}
             disabled={jeu.occupe || choisi === '' || vue.etat.tx < c.prix_tx}
@@ -270,14 +269,6 @@
   }
   .cta:disabled {
     cursor: not-allowed;
-  }
-  .ferme {
-    margin: 0;
-    padding: 12px 14px;
-    background: rgba(6, 13, 26, 0.85);
-    border: 1px dashed rgba(255, 181, 71, 0.6);
-    color: #ffb547;
-    font: 600 15px/1.2 var(--corps);
   }
   .deco {
     font: 600 12px/1.3 var(--corps);

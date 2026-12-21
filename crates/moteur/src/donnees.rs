@@ -2359,7 +2359,7 @@ mod tests {
         cites.extend(c.denrees.iter().map(|x| x.objet.clone()));
         cites.extend(c.rations.iter().flat_map(|r| r.fournee.keys().cloned()));
         let r = &c.regles;
-        cites.extend([&r.huile, &r.eau, &r.compost, &r.epluchures].map(Clone::clone));
+        cites.extend([&r.eau, &r.compost, &r.epluchures].map(Clone::clone));
         cites.extend(d.flottes.vaisseaux.iter().map(|v| v.id.clone()));
         cites.extend(d.flottes.equipements.iter().map(|e| e.id.clone()));
         for e in &d.flottes.equipements {

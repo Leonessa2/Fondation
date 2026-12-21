@@ -2,6 +2,6 @@
 
 export type ReglesPlein = { contrat_tx: number, contrat_jours: number, 
 /**
- * Sous ce pourcentage de la capacité de la Centrale, LePlein livre.
+ * Sous ce pourcentage de la capacité de la Centrale (réserve comprise, D1435), LePlein livre.
  */
 seuil_pct: number, };

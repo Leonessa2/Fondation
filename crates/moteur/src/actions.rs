@@ -518,6 +518,8 @@ pub enum Action {
     /// D1105 : charger dans la Raffinerie toutes les roches de l'Entrepôt, dans l'ordre de l'Entrepôt, tant que son
     /// stockage a de la place.
     ChargerMinerai,
+    /// D1435 : charger au Périmètre les munitions de ses tourelles, tout ce que l'Entrepôt en a.
+    ChargerMunitions,
     /// D1100 : placer une matière chargée dans la Raffinerie au rang `rang` de sa file (0 : la première).
     OrdonnerRaffinerie {
         objet: String,
@@ -877,6 +879,8 @@ pub enum Refus {
     ColonieDetruite,
     /// D1191 : ce qui court (abonnement, contrat, location) ne se renouvelle qu'à l'approche de sa fin.
     RenouvellementTropTot,
+    /// D1435 : les abonnements s'ouvrent au grade Major.
+    GradeRequis,
     /// Pas de Tempête solaire en ce moment : les Métropoles ne donnent pas d'eau (D827). Plus servi
     /// depuis D853 (on charge l'eau dès qu'un feu brûle) ; gardé pour les textes.
     PasDeTempete,
@@ -1406,6 +1410,8 @@ pub fn accepte(d: &Donnees, batiment: IdBatiment, objet: &str) -> bool {
         IdBatiment::Recycleur => p.recycleur.broyables.iter().any(|b| b == objet),
         // D1339 : le Lance-missiles prend ses missiles d'assaut et ses contre-mesures.
         IdBatiment::LanceMissiles => crate::missiles::colonie::accepte(d, objet),
+        // D1435 : le Périmètre garde les munitions que tirent ses tourelles.
+        IdBatiment::Perimetre => crate::armes::est_munition(&d.flottes.tourelles, objet),
         // D1332 : le Labo réunit les composants des recherches.
         IdBatiment::Labo => p
             .recherche
@@ -1416,6 +1422,50 @@ pub fn accepte(d: &Donnees, batiment: IdBatiment, objet: &str) -> bool {
         }
         _ => false,
     }
+}
+
+/// D1435 (Preda, 21/12 : « les abonnements de livraison et autres ne seront disponibles qu'à un certain grade ») : au
+/// grade Major. Ce qui court déjà (`deja`) se renouvelle.
+pub fn abonnement_permis(etat: &EtatBase, deja: bool) -> Result<(), Refus> {
+    if deja || crate::vue::grade(etat) == crate::vue::Grade::Major {
+        Ok(())
+    } else {
+        Err(Refus::GradeRequis)
+    }
+}
+
+/// D1435 : les munitions de l'Entrepôt que tirent les tourelles posées, chargées d'un coup dans le Périmètre ; la place
+/// est partagée entre les familles.
+fn charger_munitions(d: &Donnees, etat: &mut EtatBase, maintenant: i64) -> Result<(), Refus> {
+    let familles: std::collections::BTreeSet<String> = etat
+        .tourelles
+        .iter()
+        .filter_map(|t| crate::armes::munition(&d.flottes.tourelles, t))
+        .collect();
+    // La moins fournie d'abord : ce qu'elle laisse de sa part va aux suivantes.
+    let mut familles: Vec<(f64, String)> = familles
+        .into_iter()
+        .map(|m| (etat.stock(&m), m))
+        .filter(|(q, _)| *q > EPSILON)
+        .collect();
+    if familles.is_empty() {
+        return Err(Refus::ObjetAbsent);
+    }
+    familles.sort_by(|a, b| a.0.total_cmp(&b.0));
+    if stockage::place_kg(d, etat, IdBatiment::Perimetre) <= EPSILON {
+        return Err(Refus::StockagePlein);
+    }
+    let n = familles.len();
+    for (i, (quantite, objet)) in familles.into_iter().enumerate() {
+        let part = stockage::place_kg(d, etat, IdBatiment::Perimetre) / (n - i) as f64;
+        let une = Action::Charger {
+            batiment: IdBatiment::Perimetre,
+            objet,
+            quantite: quantite.min(part),
+        };
+        appliquer(d, etat, &une, maintenant)?;
+    }
+    Ok(())
 }
 
 /// Emplacements de modules d'un bâtiment à son niveau (D572) ; 0 : il n'en prend pas.
@@ -1712,6 +1762,23 @@ pub(crate) fn place_commande(
     Ok(())
 }
 
+/// D1435 : la place qui reste pour un combustible, à l'Entrepôt ou à la Cuve, commandes en route comprises.
+pub(crate) fn place_libre_kg(d: &Donnees, etat: &EtatBase, objet: &str) -> f64 {
+    if place_commande(d, etat, &[(objet, 0.0)]).is_err() {
+        return 0.0;
+    }
+    if d.liquide(objet) {
+        let cuve = d
+            .production
+            .entrepot
+            .cuve_kg(etat.niveau(IdBatiment::Entrepot));
+        (cuve - etat.poids_cuve_kg(d) - etat.cuve_attendue_kg(d)).max(0.0)
+    } else {
+        (limite_entrepot_kg(d, etat) - etat.poids_entrepot_kg(d) - etat.poids_attendu_kg(d))
+            .max(0.0)
+    }
+}
+
 pub(crate) fn limite_entrepot_kg(d: &Donnees, etat: &EtatBase) -> f64 {
     d.production
         .entrepot
@@ -1840,7 +1907,10 @@ fn appliquer(
             }
             if etat.tutoriel <= TUTO_RELANCER_PERIMETRE {
                 etat.ajouter(crate::armes::VIEUX_STOCK, d.depart.arrivee.tourelles);
-                etat.ajouter("munitions_magique", d.depart.arrivee.munitions_magique_kg);
+                etat.ajouter(
+                    &cle_dans(IdBatiment::Perimetre, "munitions_magique"),
+                    d.depart.arrivee.munitions_magique_kg,
+                );
             }
             etat.horde = None;
             for trajet in etat.flottes.iter_mut().filter_map(|f| f.trajet.as_mut()) {
@@ -1906,7 +1976,10 @@ fn appliquer(
                 }
                 (TUTO_RELANCER_PERIMETRE, IdBatiment::Perimetre) => {
                     etat.ajouter(crate::armes::VIEUX_STOCK, d.depart.arrivee.tourelles);
-                    etat.ajouter("munitions_magique", d.depart.arrivee.munitions_magique_kg);
+                    etat.ajouter(
+                        &cle_dans(IdBatiment::Perimetre, "munitions_magique"),
+                        d.depart.arrivee.munitions_magique_kg,
+                    );
                     TUTO_POSER_TOURELLES
                 }
                 _ => return Err(Refus::DemandeInvalide),
@@ -2056,7 +2129,7 @@ fn appliquer(
                 return Err(Refus::BatimentPasVide);
             }
             etat.installes.retain(|b| b != batiment);
-            etat.ranger(d, &objet, 1.0);
+            etat.ajouter(&objet, 1.0);
             Ok(())
         }
         Action::Ameliorer { batiment } => {
@@ -2830,7 +2903,7 @@ fn appliquer(
             let base = etat.position(d);
             if unite && etat.flottes[*flotte].est_a(d, base) {
                 etat.flottes[*flotte].debordee(d)?;
-                etat.ranger(d, objet, 1.0);
+                etat.ajouter(objet, 1.0);
                 return Ok(());
             }
             let choisie = &mut etat.flottes[*flotte];
@@ -3484,7 +3557,12 @@ fn appliquer(
                 .ok_or(Refus::DemandeInvalide)?;
             flotte_sur_place(d, etat, *flotte, mission.livraison)?.mission = None;
             etat.tx += mission.prime_tx;
-            etat.ranger(d, "charbon", mission.charbon_kg);
+            // D1435 : pendant la prise en main seulement, droit à la Centrale.
+            if etat.tutoriel < TUTO_LIBRE {
+                etat.ranger_centrale(d, "charbon", mission.charbon_kg);
+            } else {
+                etat.ajouter("charbon", mission.charbon_kg);
+            }
             etat.missions_faites.push(mission.id.clone());
             if etat.mission.as_ref() == Some(&mission.id) {
                 etat.mission = None;
@@ -3686,7 +3764,7 @@ fn appliquer(
                 return Err(Refus::EmplacementVide);
             }
             for (objet, quantite) in liquides {
-                etat.ranger(d, &objet, quantite);
+                etat.ajouter(&objet, quantite);
             }
             verifier_entrepot(d, etat)?;
             Ok(())
@@ -3759,12 +3837,8 @@ fn appliquer(
             } else {
                 choisie.soute.insert(objet.clone(), reste);
             }
-            // Un liquide va à la Cuve (pas à la Centrale) ; le reste est rangé comme au déchargement.
-            if fiche.liquide {
-                etat.ajouter(objet, *quantite);
-            } else {
-                etat.ranger(d, objet, *quantite);
-            }
+            // À la Cuve pour un liquide, à l'Entrepôt pour le reste.
+            etat.ajouter(objet, *quantite);
             verifier_entrepot(d, etat)?;
             Ok(())
         }
@@ -3792,8 +3866,13 @@ fn appliquer(
                 return Err(Refus::EmplacementVide);
             }
             // D1307 : pendant la prise en main, son carburant va à la Centrale (après, les liquides restent à bord).
+            // D1435 : ensuite, tout va à l'Entrepôt ; le joueur ravitaille sa Centrale lui-même.
             for (objet, quantite) in soute {
-                etat.ranger_centrale(d, &objet, quantite);
+                if tutoriel < TUTO_LIBRE {
+                    etat.ranger_centrale(d, &objet, quantite);
+                } else {
+                    etat.ajouter(&objet, quantite);
+                }
             }
             verifier_entrepot(d, etat)?;
             if etat.tutoriel == TUTO_DECHARGER {
@@ -4038,6 +4117,7 @@ fn appliquer(
                 Err(Refus::StockagePlein)
             }
         }
+        Action::ChargerMunitions => charger_munitions(d, etat, maintenant),
         Action::OrdonnerRaffinerie { objet, rang } => {
             let mut file = file_raffinerie(d, etat);
             let Some(i) = file.iter().position(|o| o == objet) else {
@@ -4444,12 +4524,13 @@ fn appliquer(
             if !etat.cadeaux_ligue.contains(ligue) {
                 etat.cadeaux_ligue.push(*ligue);
                 for c in &fiche.cadeaux {
-                    etat.ranger(d, &c.objet, c.quantite);
+                    etat.ajouter(&c.objet, c.quantite);
                 }
             }
             Ok(())
         }
         Action::SouscrireContrat { compagnie } if compagnie == crate::leplein::COMPAGNIE => {
+            abonnement_permis(etat, etat.contrat_actif(compagnie, maintenant))?;
             crate::leplein::souscrire(d, etat, maintenant)
         }
         Action::ContribuerChantier {
@@ -4457,7 +4538,14 @@ fn appliquer(
             tx,
             quantite,
         } => crate::chantiers::contribuer(d, etat, chantier, *tx, *quantite, maintenant),
-        Action::AbonnerReseau { reseau } => crate::reseaux::abonner(d, etat, reseau, maintenant),
+        Action::AbonnerReseau { reseau } => {
+            // Le programme d'aide (réseaux offerts) finit avant le grade : le colon qui en sort peut s'abonner.
+            abonnement_permis(
+                etat,
+                etat.sortie_aide.is_some() || crate::reseaux::actif(etat, reseau, maintenant),
+            )?;
+            crate::reseaux::abonner(d, etat, reseau, maintenant)
+        }
         Action::ContratSecurite { contrat } => {
             crate::securite::signer(d, etat, contrat, maintenant)
         }
@@ -4471,6 +4559,7 @@ fn appliquer(
                 .iter()
                 .find(|v| &v.acheteur == compagnie)
                 .ok_or(Refus::DemandeInvalide)?;
+            abonnement_permis(etat, etat.contrat_actif(compagnie, maintenant))?;
             crate::reseaux::renouvelable(
                 d,
                 etat,
@@ -7147,10 +7236,10 @@ mod tests {
         );
     }
 
-    /// D553 : un combustible acheté arrive par cargo, avec sa livraison ; il va droit dans la Centrale
-    /// tant qu'elle a de la place, le reste à l'Entrepôt.
+    /// D553 : un combustible acheté arrive par cargo, avec sa livraison. D1435 : il va à l'Entrepôt, jamais droit dans
+    /// la Centrale, même si elle a de la place.
     #[test]
-    fn un_combustible_achete_arrive_dans_la_centrale() {
+    fn un_combustible_achete_arrive_a_l_entrepot() {
         let d = &prix_de_base();
         let jouer = |etat: &mut EtatBase, action: &Action, t: i64| jouer_avec(d, etat, action, t);
         let mut etat = base();
@@ -7172,10 +7261,10 @@ mod tests {
             (100, 15)
         );
         assert_eq!(etat.stock("charbon"), 0.0);
+        let avant = etat.centrale.stock_total_kg();
         temps::avancer(&mut etat, T0 + 90);
-        let capacite = d.centrale.capacite_stock_kg(0);
-        assert!((etat.centrale.stock_total_kg() - capacite).abs() < 1e-6);
-        assert!(etat.stock("charbon") > 150.0 && etat.stock("charbon") < 200.0);
+        assert!(etat.centrale.stock_total_kg() <= avant);
+        assert_eq!(etat.stock("charbon"), 1000.0);
         // Acheté à Val-Nadir : le cargo en vient, il met 8 minutes.
         let mut loin = base();
         let achat = Action::Acheter {
@@ -7217,7 +7306,18 @@ mod tests {
             jouer(&mut etat, &contrat("agency"), T0),
             Err(Refus::DemandeInvalide)
         );
+        // D1435 : les contrats s'ouvrent au grade Major ; celui qui court se renouvelle sans.
+        assert_eq!(
+            jouer(&mut etat, &contrat("sellr"), T0),
+            Err(Refus::GradeRequis)
+        );
+        let recrue = etat.batiments.clone();
+        for b in etat.batiments.values_mut() {
+            b.niveau = b.niveau.max(6);
+        }
+        assert_eq!(crate::vue::grade(&etat), crate::vue::Grade::Major);
         jouer(&mut etat, &contrat("sellr"), T0).unwrap();
+        etat.batiments = recrue;
         assert_eq!(etat.tx, 5000 - 150);
         assert!(etat.contrat_actif("sellr", T0));
         jouer(&mut etat, &vendre(1000.0), T0).unwrap();
@@ -7236,6 +7336,9 @@ mod tests {
         assert_eq!(etat.commandes.last().unwrap().course_tx, 20);
         let mut pauvre = base();
         pauvre.tx = 100;
+        for b in pauvre.batiments.values_mut() {
+            b.niveau = b.niveau.max(6);
+        }
         assert_eq!(
             jouer(&mut pauvre, &contrat("cashcaillou"), T0),
             Err(Refus::TxInsuffisants)

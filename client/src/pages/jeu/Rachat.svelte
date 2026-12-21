@@ -3,6 +3,7 @@
   // et sa soute, vendue sur place ; puis la fenêtre « Dans ton Entrepôt », une case à cocher par objet (le lot
   // coché se règle dans le visiophone et part en un seul cargo, D571) ; puis tout ce que l'acheteur rachète,
   // ce que le joueur possède en jaune et en tête. L'onglet Services : le contrat de transport (D554).
+  import { abonnementsOuverts } from '../../lib/abonnements';
   import { pasEncoreRenouvelable } from '../../lib/renouvellement';
   import { agir, jeu, nomObjet, quantiteCourte, unites } from '../../lib/base.svelte';
   import { contenuCargo } from '../../lib/base.svelte';
@@ -139,7 +140,7 @@
   }
 </script>
 
-{#if onglet === 'services'}
+{#if onglet === 'services' && abonnementsOuverts(vue, finContrat)}
   <!-- Le contrat de transport (D554) : plus de course à payer sur les ventes, pendant quelques jours. -->
   <div class="rachat">
     <section class="fenetre contrat" aria-label={tm.contrat.titre}>

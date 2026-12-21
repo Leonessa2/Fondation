@@ -61,7 +61,6 @@
   import Replay from './jeu/Replay.svelte';
   import Visio from './jeu/Visio.svelte';
   import Capitale from './jeu/Capitale.svelte';
-  import Wiki from './jeu/Wiki.svelte';
   import Livraisons from './jeu/Livraisons.svelte';
   import Admin from './jeu/Admin.svelte';
   import Arrivee from './jeu/Arrivee.svelte';
@@ -511,7 +510,7 @@
           <Admin />
         {:else if lieu.vue === 'wiki' && moi.admin}
           <!-- Le wiki technique (D549) : D1325, réservé au compte de Preda. -->
-          <Wiki />
+          {#await import('./jeu/Wiki.svelte') then { default: Wiki }}<Wiki />{/await}
         {:else if lieu.vue === 'wiki'}
           <p class="note">{t.reserve_admin}</p>
         {:else if lieu.vue === 'rapport'}

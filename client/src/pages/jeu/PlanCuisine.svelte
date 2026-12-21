@@ -297,7 +297,7 @@
       </div>
       <Lien vers={cheminCompagnie(regles.compagnie)} classe="btn sm">{t.enseigne}</Lien>
       <p class="aide">{t.aide_poser}</p>
-      <p class="aide m">{remplir(t.eau_huile, { eau: nombre(Math.floor(enStock(vue, regles.eau))), huile: nombre(Math.floor(enStock(vue, regles.huile))) })}</p>
+      <p class="aide m">{remplir(t.eau_stock, { eau: nombre(Math.floor(enStock(vue, regles.eau))) })}</p>
     </aside>
 
     <section class="centre" hidden={etroit && volet !== 'plan'}>
@@ -308,10 +308,6 @@
           <b class="nom">{nomObjet(m.ration)}</b>
           <Signes code={fiche.code} taille="grand" />
           <small>{remplir(t.fournee_texte, { prend: quantites(Object.entries(fiche.fournee).map(([o, q]) => [o, q ?? 0])), n: fiche.ref_etapes, q: regles.rations_precise })}</small>
-        </div>
-        <div class="huile">
-          <p><b>{t.huile_titre}</b> {remplir(t.huile_texte, { km: nombre(fiche.km), sup: nombre(fiche.km_sup) })}</p>
-          <button class="btn sm" aria-pressed={m.huile} class:actif={m.huile} onclick={() => (m.huile = !m.huile)}>{m.huile ? t.huile_mise : t.huile_mettre}</button>
         </div>
       </div>
 
@@ -695,24 +691,6 @@
   .nom {
     font: 700 22px/1.05 var(--titre);
   }
-  .huile {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-    flex: 0 1 210px;
-    padding-left: 12px;
-    border-left: 1px solid rgba(120, 190, 255, 0.2);
-  }
-  .huile p {
-    margin: 0;
-    font-size: 12.5px;
-    line-height: 1.35;
-    color: #9db9d8;
-  }
-  .huile p b {
-    color: #e8f3ff;
-  }
   .btn.actif {
     background: rgba(67, 209, 255, 0.25);
   }
@@ -1066,30 +1044,9 @@
   .etroit .etat {
     flex: 1;
   }
-  /* Petit écran de PC (1024) : l'huile passe sous la ration, sur une ligne. */
-  @container (max-width: 600px) {
-    .recette {
-      flex-wrap: wrap;
-    }
-    .huile {
-      flex: 1 1 100%;
-      flex-direction: row;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 0 0;
-      border-left: 0;
-      border-top: 1px solid rgba(120, 190, 255, 0.2);
-    }
-  }
   @media (max-width: 720px) {
     .recette {
       flex-wrap: wrap;
-    }
-    .huile {
-      flex-basis: 100%;
-      padding: 8px 0 0;
-      border-left: 0;
-      border-top: 1px solid rgba(120, 190, 255, 0.2);
     }
     .table {
       grid-template-columns: minmax(0, 1fr);

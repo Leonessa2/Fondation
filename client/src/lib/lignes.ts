@@ -3,7 +3,7 @@
 import { nomObjet } from './base.svelte';
 import { nombreLignes, placesModules } from './batiments';
 import { nombre, remplir } from './format';
-import { besoins, ficheRation, ligneCuisine, lireBrouillon, mesurer, produit, quantites } from './cuisine';
+import { besoins, ficheRation, ligneCuisine, lireBrouillon, mesurer, quantites } from './cuisine';
 import { ligneEnMarche, ligneSauvee, nomPieces, piecesParCoulee } from './faconneuse';
 
 const piecesTexte = (n: number) => nombre(n, n % 1 ? 1 : 0);
@@ -105,7 +105,7 @@ export function rangeesLignes(catalogue: Donnees, vue: VueBase, batiment: IdBati
       const vise = recette ?? lireBrouillon(vue, i);
       return {
         i,
-        quoi: recette || vise.entrees.length ? nomObjet(serie?.objet ?? produit(vise)) : t.vide,
+        quoi: recette || vise.entrees.length ? nomObjet(serie?.objet ?? vise.ration) : t.vide,
         detail: recette && x ? remplir(c.par_fournee_court, { q: x.rations, prend: quantites(besoins(vue, recette).filter(([o]) => o in ficheRation(recette.ration).fournee)) }) : c.a_configurer,
         kg: serie && marche ? (serie.rations * 3600 * vue.bilan.regime_cuisine) / serie.duree_s : 0,
         ton: serie ? (marche ? 'vert' : 'orange') : recette ? 'neutre' : 'orange',

@@ -242,6 +242,13 @@ pub fn munition(r: &ReglesTourelles, objet: &str) -> Option<String> {
     lire(r, objet).map(|t| format!("munitions_{}", t.famille.id))
 }
 
+/// Vrai si cet objet est une munition de tourelle (de n'importe quelle famille).
+pub fn est_munition(r: &ReglesTourelles, objet: &str) -> bool {
+    objet
+        .strip_prefix("munitions_")
+        .is_some_and(|f| r.familles.iter().any(|x| x.id == f))
+}
+
 /// Toutes les tourelles, famille par famille : le vieux stock, puis Gen I et II.
 pub fn toutes(r: &ReglesTourelles) -> Vec<String> {
     let mut ids = Vec::new();

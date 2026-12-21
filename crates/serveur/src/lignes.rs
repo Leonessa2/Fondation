@@ -170,6 +170,8 @@ pub async fn abonner(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
     if moi.etat.ligue != Some(Ligue::Logistic) {
         return Err(regle(Refus::LigueRequise));
     }
+    moteur::actions::abonnement_permis(&moi.etat, moi.etat.abonnement_lignes > moi.instant)
+        .map_err(regle)?;
     if moi.etat.tx < r.abonnement_tx {
         return Err(regle(Refus::TxInsuffisants));
     }

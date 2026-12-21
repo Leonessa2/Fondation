@@ -12,6 +12,7 @@
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import { attente, TUTO } from '../../lib/visio.svelte';
+  import { regieOuverte } from '../../lib/abonnements';
   import { INSTITUTIONS, ouverteAuTuto } from './institutions';
 
   let { vue, id, children }: { vue: VueBase; id: string; children: Snippet } = $props();
@@ -19,7 +20,7 @@
   const t = textes.jeu.capitale;
   const s: Record<string, { nom: string; onglet: string; desc: string }> = t.services;
   const fiche = $derived(INSTITUTIONS.find((i) => i.id === id)!);
-  const ouvertes = $derived(INSTITUTIONS.filter((i) => i.vers && (vue.etat.tutoriel >= TUTO.LIBRE || ouverteAuTuto(i.id))));
+  const ouvertes = $derived(INSTITUTIONS.filter((i) => i.vers && (i.id !== 'reseaux' || regieOuverte(vue)) && (vue.etat.tutoriel >= TUTO.LIBRE || ouverteAuTuto(i.id))));
 
   // D1432 (A4) : le service ouvert vient au milieu de la barre.
   let barre = $state<HTMLElement | null>(null);

@@ -1,7 +1,7 @@
 // Le « portrait » de chaque bâtiment pour la vue Composant : statut, phrase d'état, chiffre clé,
 // jauge. Tout est lu dans la vue calculée par le moteur ; ici on ne fait que choisir les mots.
 
-import { effetTourelle } from './tourelles';
+import { effetTourelle, lireTourelle } from './tourelles';
 import { lignesCuisine, VERBES } from './cuisine';
 import { ligneEnMarche, ligneSauvee, nbLignesFaconneuse, nomPieces, piecesParCoulee } from './faconneuse';
 import textes from '../textes/fr.json';
@@ -11,7 +11,7 @@ import type { Ligne } from '../types/Ligne';
 import type { Piece } from '../types/Piece';
 import type { VueBase } from '../types/VueBase';
 import type { VueBatiment } from '../types/VueBatiment';
-import { nomObjet } from './base.svelte';
+import { jeu, nomObjet } from './base.svelte';
 import { vagueReperee } from './combat.svelte';
 import { cheminBatiment, CHEMIN_METROPOLE } from './ecrans';
 import { effetEquipier, ficheEquipier } from './equipage';
@@ -290,6 +290,18 @@ export type Alerte = {
   suite?: string;
 };
 
+/** D1435 : les munitions des tourelles posées que le Périmètre n'a pas pour un combat. */
+export function munitionsManquantes(vue: VueBase): string[] {
+  const c = jeu.catalogue!;
+  const dedans = vue.batiments.find((b) => b.id === 'perimetre')?.stockage?.contenu ?? {};
+  const besoins = new Map<string, number>();
+  for (const o of vue.etat.tourelles) {
+    const f = lireTourelle(c, o)?.famille.id;
+    if (f) besoins.set(`munitions_${f}`, (besoins.get(`munitions_${f}`) ?? 0) + c.flottes.tourelles.munitions_kg);
+  }
+  return [...besoins].filter(([m, kg]) => (dedans[m] ?? 0) < kg - 1e-6).map(([m]) => m);
+}
+
 export function alertes(vue: VueBase): Alerte[] {
   const b = vue.bilan;
   const a = t.alertes;
@@ -354,6 +366,17 @@ export function alertes(vue: VueBase): Alerte[] {
       cle: 'vague',
       texte: remplir(a.vague, { temps: duree(vague.arrivee - vue.maintenant) }),
       grave: true,
+      vers: cheminBatiment('perimetre'),
+      action: t.batiments.perimetre.nom,
+    });
+  }
+  // D1435 : les tourelles tirent les munitions du Périmètre ; sans, la base est sans défense.
+  const sansMunitions = vue.etat.tutoriel >= TUTO.LIBRE ? munitionsManquantes(vue) : [];
+  if (sansMunitions.length > 0) {
+    liste.push({
+      cle: 'munitions',
+      texte: remplir(a.munitions, { noms: sansMunitions.map((m) => nomObjet(m)).join(', ') }),
+      grave: false,
       vers: cheminBatiment('perimetre'),
       action: t.batiments.perimetre.nom,
     });
@@ -668,9 +691,12 @@ export function accepte(catalogue: Donnees, batiment: IdBatiment, objet: string)
       return p.assembleuse.recette.some((r) => r.entrees.some((i) => i.objet === objet));
     // D1433 : la Cuisine puise dans l'Entrepôt : l'inventaire montre ce qui y sert.
     case 'cuisine':
-      return catalogue.cuisine.denree.some((x) => x.objet === objet) || [catalogue.cuisine.regles.eau, catalogue.cuisine.regles.huile].includes(objet);
+      return catalogue.cuisine.denree.some((x) => x.objet === objet) || objet === catalogue.cuisine.regles.eau;
     case 'recycleur':
       return p.recycleur.broyables.includes(objet);
+    // D1435 : le Périmètre garde les munitions de ses tourelles.
+    case 'perimetre':
+      return catalogue.flottes.tourelles.famille.some((f) => objet === `munitions_${f.id}`);
     case 'fusionneur':
       return generationDe(objet) !== null && catalogue.objets.objet.some((o) => o.id === objet && !o.vrac);
     default:

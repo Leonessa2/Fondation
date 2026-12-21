@@ -654,7 +654,7 @@
     </p>
     <p class="note">
       <b>État et guérison</b> (D1431) : les tirs d’une escouade suivent son état ; à 100 % de dégâts, elle meurt. Arrêtée, elle guérit seule de {nombre(c.flottes.unites.repas.repos_pct_h, 1)} point par heure réelle, ou de {nombre(c.flottes.unites.repas.ration_pct_h, 1)} avec des
-      rations (une ration rend {nombre(c.flottes.unites.repas.ration_pct)} points). À la colonie, au Spatioport et près d’un Superviseur, d’une Métropole, de la Capitale, de l’Iris ou d’un bastion debout, elle est soignée :
+      rations (une ration rend {nombre(c.flottes.unites.repas.ration_pct)} points). À la colonie, au Spatioport et près d’un Superviseur, d’une Métropole, de la Capitale, de l’Iris, d’une infrastructure de la carte (D1435) ou d’un bastion debout, elle est soignée :
       {nombre(c.flottes.unites.repas.soin_pct_h, 1)} points par heure, sans ration. Les escouades de l’État (Casernes des villes et des bastions) gardent aussi leurs blessures d’un combat à l’autre et guérissent au même rythme.
     </p>
     <p class="note">
@@ -1112,15 +1112,15 @@
     </p>
     <p class="note">
       <b>Rations par fournée</b> : la recette précise en donne {nombre(c.cuisine.regles.rations_precise)} ; chaque perte en trop en retire une (une au moins), chaque perte entière en moins, avec des machines
-      Gen. II, en ajoute une ({nombre(c.cuisine.regles.rations_max)} au plus). Diluer prend {nombre(c.cuisine.regles.eau_l)} L d’eau par passage. Une huile par ration la rend « supérieure ». Le plan prend
+      Gen. II, en ajoute une ({nombre(c.cuisine.regles.rations_max)} au plus). Diluer prend {nombre(c.cuisine.regles.eau_l)} L d’eau par passage. Le plan prend
       {nombre(c.cuisine.regles.machines_base)} machines et {nombre(c.cuisine.regles.entrees_base)} entrées, puis une machine de plus tous les {nombre(c.cuisine.regles.machines_niveaux)} niveaux et une entrée de plus tous les {nombre(c.cuisine.regles.entrees_niveaux)}.
       <b>Étoiles</b> : Productivité (rations par fournée) et Consommation (énergie par ration, comparée à la recette précise).
     </p>
     <table>
-      <thead><tr><th></th><th>Ration</th><th>Une fournée</th><th>Niveau</th><th>Escouade à pleine vitesse</th><th>Supérieure</th></tr></thead>
+      <thead><tr><th></th><th>Ration</th><th>Une fournée</th><th>Niveau</th><th>Escouade à pleine vitesse</th></tr></thead>
       <tbody>
         {#each c.cuisine.ration as r (r.id)}
-          <tr>{@render vignette(photoObjet(r.id))}<td>{nomObjet(r.id)}</td><td>{Object.entries(r.fournee).map(([o, q]) => `${nombre(q ?? 0)} kg ${nomObjet(o).toLowerCase()}`).join(', ')}</td><td>{nombre(r.niveau)}</td><td>{nombre(r.km)} km</td><td>{nombre(r.km_sup)} km</td></tr>
+          <tr>{@render vignette(photoObjet(r.id))}<td>{nomObjet(r.id)}</td><td>{Object.entries(r.fournee).map(([o, q]) => `${nombre(q ?? 0)} kg ${nomObjet(o).toLowerCase()}`).join(', ')}</td><td>{nombre(r.niveau)}</td><td>{nombre(r.km)} km</td></tr>
         {/each}
       </tbody>
     </table>
@@ -1133,7 +1133,7 @@
       </tbody>
     </table>
     <p class="note">
-      <b>Denrées et fraîcheur</b> : les denrées de saison s’achètent avec une flotte aux fermes hydroponiques de la carte ; celles de synthèse, l’eau et l’huile, chez Agency. À l’Entrepôt,
+      <b>Denrées et fraîcheur</b> : les denrées de saison s’achètent avec une flotte aux fermes hydroponiques de la carte ; celles de synthèse et l’eau, chez Agency. À l’Entrepôt,
       elles périssent (temps de jeu) :
       {c.cuisine.denree.filter((d) => d.frais_j !== undefined).map((d) => `${nomObjet(d.objet).toLowerCase()} ${nombre(d.frais_j ?? 0)} j`).join(', ')} ; les plus vieilles servent d’abord, et ce qui périt devient du compost. Dans la soute d’une
       flotte, elles restent fraîches. Une flotte mange d’abord les rations les moins nourrissantes. Les rations ne se revendent pas ; Sellr reprend denrées, compost et épluchures pour presque rien.
@@ -1393,6 +1393,9 @@
       de consommation maximale), le <b>renouvellement</b> chaque semaine ({nombre(c.capitale.regles_reseaux.renouvellement_pct)} % de la création)
       et la <b>consommation</b> chaque jour : on avance le plus que la base peut tirer en une journée, et le lendemain le trop-perçu est
       déduit de la nouvelle avance. Sans de quoi payer l’avance, le réseau est coupé ; à la fin de l’abonnement, le trop-perçu est rendu.
+      <b>Grade</b> (D1435) : les abonnements (Régie, LePlein, contrat de transport, lignes) ne se montrent et ne se prennent qu’au grade Major
+      ({nombre(c.flottes.combat.raid.points_major)} points) ; la Régie, aussi dès que la Capitale annonce la fin de son aide. Ce qui court se renouvelle toujours. <b>LePlein</b> surveille la réserve
+      (la Centrale et l’Entrepôt) et livre, comme tout achat, à l’Entrepôt ou à la Cuve : la Centrale se ravitaille par le joueur ou par le module de ravitaillement d’une ligne.
       Produire soi-même revient bien moins cher, mais il faut régler et ravitailler la Centrale. Quand la Capitale ne produit pas assez pour
       tout le monde, elle <b>déleste</b> : chaque abonné ne reçoit plus qu’une part de son réseau (et ne paie que ce qu’il consomme). Un <b>Blackout</b> (D811) fait tomber ses réseaux quelques heures (les abonnés restent servis) ; la météo l’annonce au Canal Radio la veille (D1130).
       <b>Programme d’aide aux nouveaux colons</b> (D875, D876) : dès la prise en main, la Centrale se branche sur l’électricité et l’eau de
@@ -1475,12 +1478,12 @@
 
     <h3 id="wiki-usines">Usines de la Capitale (D864)</h3>
     <div class="usines">
-      {#each [{ src: BANNIERES.centrale, nom: 'Centrale impériale' }, { src: imagePompe, nom: 'Station des eaux' }, { src: imageGaz, nom: 'Usine à gaz' }, { src: BANNIERES.raffinerie, nom: 'Raffinerie' }, { src: BANNIERES.fonderie, nom: 'Fonderie' }, { src: BANNIERES.faconneuse, nom: 'Façonneuse' }, { src: imageMunitions, nom: 'Assembleuse' }] as u (u.nom)}
+      {#each [{ src: BANNIERES.centrale, nom: 'Réacteur Elec' }, { src: imagePompe, nom: 'Station des eaux' }, { src: imageGaz, nom: 'Usine à gaz' }, { src: BANNIERES.raffinerie, nom: 'Raffinerie' }, { src: BANNIERES.fonderie, nom: 'Fonderie' }, { src: BANNIERES.faconneuse, nom: 'Façonneuse' }, { src: imageMunitions, nom: 'Assembleuse' }] as u (u.nom)}
         <figure><img src={u.src} alt="" loading="lazy" /><figcaption>{u.nom}</figcaption></figure>
       {/each}
     </div>
     <p class="note">
-      Trois usines de la Capitale produisent pour la Régie : {c.capitale.usine.map((u) => `${u.id === 'centrale' ? 'la Centrale impériale' : u.id === 'eaux' ? 'la Station des eaux' : 'l’Usine à gaz'} (${nombre(u.quantite_h)} ${({ electricite: 'MW', eau: 'm³ / h' } as Record<string, string>)[u.produit] ?? 'kg / h'})`).join(', ')}.
+      Trois usines de la Capitale produisent pour la Régie : {c.capitale.usine.map((u) => `${u.id === 'centrale' ? 'le Réacteur Elec' : u.id === 'eaux' ? 'la Station des eaux' : 'l’Usine à gaz'} (${nombre(u.quantite_h)} ${({ electricite: 'MW', eau: 'm³ / h' } as Record<string, string>)[u.produit] ?? 'kg / h'})`).join(', ')}.
       Leur production suit l’état de la Capitale (les sabotages la réduisent). Elle sert <b>d’abord les bastions en service</b> : ses ateliers
       prennent leur électricité avant tout le monde ; <b>ensuite les abonnés</b> de la Régie. Ce qui manque se partage : c’est le délestage.
     </p>
@@ -1878,8 +1881,8 @@
     <h3 id="wiki-munitions">Munitions des tourelles (D862)</h3>
     <p class="note">
       Toutes les tourelles tirent des munitions de leur famille : {c.flottes.tourelles.famille.map((f) => nomObjet(`munitions_${f.id}`)).join(', ')}.
-      Une tourelle en prend {nombre(c.flottes.tourelles.munitions_kg)} kg par combat, dans l’Entrepôt (Périmètre) ou dans la soute de sa flotte
-      (véhicule) ; sans, elle ne tire pas. Les <b>Workers</b> les fabriquent à la Façonneuse (recettes réservées à leur ligue) ; Defense Steel en
+      Une tourelle en prend {nombre(c.flottes.tourelles.munitions_kg)} kg par combat, dans le stockage du <b>Périmètre</b> (D1435 : celles de l’Entrepôt ne servent pas ; un bouton du Périmètre y charge
+      tout ce que l’Entrepôt en a) ou dans la soute de sa flotte (véhicule) ; sans, elle ne tire pas. Les <b>Workers</b> les fabriquent à la Façonneuse (recettes réservées à leur ligue) ; Defense Steel en
       vend aussi à la Métropole, plus cher ({nombre(c.flottes.tourelles.munitions_achat, 1)} TX / kg). Les tourelles Gen 0 trouvées à l’arrivée ont encore
       {nombre(c.depart.arrivee.munitions_magique_kg)} kg de M-Magique. Les munitions des bastions (« Munitions ») se fabriquent aussi chez les Workers.
     </p>

@@ -5645,6 +5645,18 @@ async fn les_lignes_des_superviseurs(base: PgPool) {
         .appel(Method::POST, "/api/lignes/abonner", None, Some(&helia))
         .await;
     assert_eq!(pas_logistic.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    // D1435 : l'abonnement s'ouvre au grade Major.
+    let recrue = banc
+        .appel(Method::POST, "/api/lignes/abonner", None, Some(&toren))
+        .await;
+    assert_eq!(recrue.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(recrue.corps["erreur"], "grade_requis");
+    sqlx::query(
+        "update bases set etat = jsonb_set(jsonb_set(etat, '{batiments,fusionneur,niveau}', '10'), '{batiments,faconneuse,niveau}', '10') where nom = 'Avant-poste de Toren'",
+    )
+    .execute(&base)
+    .await
+    .unwrap();
     let abonne = banc
         .appel(Method::POST, "/api/lignes/abonner", None, Some(&toren))
         .await;

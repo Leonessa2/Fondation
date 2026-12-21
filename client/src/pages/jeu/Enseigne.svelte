@@ -3,6 +3,7 @@
   // décor illustré sur toute la largeur, la plaque de la marque dans sa police et son slogan, l'encadré de ce
   // que l'enseigne fait pour toi (44, D750 : le solde reste dans la barre du haut), puis son catalogue ou ses
   // services. Le visiophone est posé sur la page (38) : la place qu'il occupe est gardée le long du bord droit.
+  import { abonnementsOuverts } from '../../lib/abonnements';
   import { untrack } from 'svelte';
   import { pasEncoreRenouvelable } from '../../lib/renouvellement';
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
@@ -109,10 +110,12 @@
   /** Les onglets Catalogue / Services (D746, 36) : seulement là où l'enseigne a les deux. */
   // D870 : pendant la prise en main, les services (contrats, abonnements) ne sont pas encore ouverts.
   const libre = $derived(vue.etat.tutoriel >= TUTO.LIBRE);
+  /** D1435 : les abonnements s'ouvrent au grade Major. */
+  const abonnements = $derived(abonnementsOuverts(vue, vue.etat.contrats?.[id] ?? 0));
   // D1432 (Z16) : un seul onglet ne sert à rien : le Centre de Recyclage n'a pas de catalogue tant qu'il est à 0.
-  const onglets = $derived(libre && (acheteur || id === 'total' || (id === 'recyclage' && catalogueN > 0)));
+  const onglets = $derived(libre && ((abonnements && (acheteur || id === 'total')) || (id === 'recyclage' && catalogueN > 0)));
   let onglet = $state<'catalogue' | 'services'>('catalogue');
-  const servicesDabord = $derived(libre && (id === 'total' || id === 'recyclage'));
+  const servicesDabord = $derived(libre && ((id === 'total' && abonnements) || id === 'recyclage'));
   $effect(() => {
     // LePlein et le Centre de Recyclage ouvrent sur leurs services (D748).
     onglet = servicesDabord ? 'services' : 'catalogue';
@@ -318,7 +321,8 @@
               <!-- D1432 (Z2, G8) : le nom de l'enseigne ouverte ; au téléphone, celui de chacune. -->
               {#if ui.etroit || e.id === id}<span class="nom-racc">{nomE}</span>{/if}
             {/snippet}
-            {#if ouverte}
+            <!-- D1435 : fermée à cette heure, on n'y entre pas. -->
+            {#if !fermee}
               <Lien vers={cheminCompagnie(e.id, ville.id)} classe={cible === e.id && e.id !== id ? 'lien-racc clignote' : 'lien-racc'}>
                 {@render contenu()}
               </Lien>
@@ -396,7 +400,7 @@
     <!-- D986 : les locations de Sellr, Open Security et Agency. -->
     {#if id === 'open_security' || id === 'agency'}<Locations {vue} compagnie={id} />{/if}
     {#if id === 'tiki_bar'}
-      <TikiBar {vue} {ferme} />
+      <TikiBar {vue} />
     {:else if id === 'comptoir'}
       <ComptoirPage {vue} bind:miennes />
     {:else if id === 'open_security'}

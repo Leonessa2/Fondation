@@ -15,7 +15,7 @@ use crate::flottes::{Flotte, Vaisseau};
 use crate::types::{Combustible, IdBatiment, Ligue, Mode, Outil, Piece};
 
 /// Version du format de l'état (pour le faire évoluer sans casser les bases existantes).
-pub const VERSION_ETAT: u32 = 23;
+pub const VERSION_ETAT: u32 = 24;
 
 /// D1107 : les roches brutes retirées du jeu (il ne reste que la roche brute du sous-sol).
 pub const ROCHES_RETIREES: [&str; 21] = [
@@ -1198,15 +1198,39 @@ impl EtatBase {
             self.marines_en_batiments();
         }
         self.retirer_drones();
+        self.retirer_huile();
         // D1425 : « Équilibrer le chargement » est enclenché de base.
         if self.version < 23 {
             for f in &mut self.flottes {
                 f.repartir = true;
             }
         }
+        if self.version < 24 {
+            self.munitions_au_perimetre();
+        }
         crate::actions::pieces_chargees(donnees(), self);
         crate::faits::reprendre(self);
         self.version = VERSION_ETAT;
+    }
+
+    /// D1435 : les tourelles tirent maintenant les munitions du Périmètre : celles de l'Entrepôt y passent, tant qu'il y a
+    /// de la place. Les réseaux et contrats en cours, eux, courent jusqu'à leur fin.
+    fn munitions_au_perimetre(&mut self) {
+        let d = self.donnees();
+        let mut place = crate::stockage::place_kg(d, self, IdBatiment::Perimetre);
+        let familles: std::collections::BTreeSet<String> = self
+            .tourelles
+            .iter()
+            .filter_map(|t| crate::armes::munition(&d.flottes.tourelles, t))
+            .collect();
+        for m in familles {
+            let q = self.stock(&m).min(place).max(0.0);
+            if q > EPSILON {
+                self.ajouter(&m, -q);
+                self.ajouter(&cle_dans(IdBatiment::Perimetre, &m), q);
+                place -= q;
+            }
+        }
     }
 
     /// D1418 (Preda, 21/12 : « supprime les drones pour l'instant ») : les drones rangés sont remboursés au prix de
@@ -1223,6 +1247,31 @@ impl EtatBase {
             !drone
         });
         self.tx += rembourse.round() as i64;
+    }
+
+    /// D1435 (Preda, 21/12 : « l'huile, il faut la retirer, c'était une erreur ») : elle est remboursée au prix d'Agency, et
+    /// les rations « supérieures » redeviennent des rations. À chaque lecture : un cargo parti avant peut encore en livrer.
+    fn retirer_huile(&mut self) {
+        const PRIX: f64 = 10.0;
+        if let Some(q) = self.entrepot.remove("huile") {
+            self.tx += (q * PRIX).round() as i64;
+        }
+        let rations = &self.donnees().cuisine.rations;
+        let sans = |o: &str| {
+            let base = o.strip_suffix("_sup")?;
+            rations
+                .iter()
+                .any(|r| r.id == base)
+                .then(|| base.to_string())
+        };
+        self.changer_objets(&sans, &|g| g, false);
+        for l in &mut self.cuisine.lignes {
+            if let Some(s) = &mut l.serie {
+                if let Some(o) = sans(&s.objet) {
+                    s.objet = o;
+                }
+            }
+        }
     }
 
     /// D1417 : les Marines formés reçoivent les bottes (ou le réacteur dorsal, pour un ancien Preda-Air) et le sac qui
@@ -1528,6 +1577,7 @@ impl EtatBase {
             for contenu in v.contenus.values_mut() {
                 stocks(contenu);
             }
+            stocks(&mut v.soute);
         };
         stocks(&mut self.entrepot);
         stocks(&mut self.commandes_livrees);
@@ -1768,11 +1818,8 @@ impl EtatBase {
         };
         if commande.achat {
             for (objet, quantite) in commande.articles() {
-                if commande.plein {
-                    self.ranger_centrale(d, objet, quantite);
-                } else {
-                    self.ranger(d, objet, quantite);
-                }
+                // D1435 (Preda, 21/12) : toute livraison va à l'Entrepôt ou à la Cuve, le plein de LePlein compris.
+                self.ajouter(objet, quantite);
             }
         } else if commande.compagnie == "repair" {
             self.reparer(commande.quantite);
@@ -1808,19 +1855,9 @@ impl EtatBase {
         }
     }
 
-    /// Range ce qui arrive à la base : un combustible solide va d'abord dans la Centrale, tant qu'elle a de la place ;
-    /// le reste à l'Entrepôt. D1307 : un liquide (le carburant) va toujours à la Cuve : la Centrale le prend par son
-    /// module de ligne, par le joueur, ou par le plein automatique de LePlein ([`Self::ranger_centrale`]).
-    pub fn ranger(&mut self, d: &Donnees, objet: &str, quantite: f64) {
-        if d.liquide(objet) {
-            self.ajouter(objet, quantite);
-            return;
-        }
-        self.ranger_centrale(d, objet, quantite);
-    }
-
-    /// Range ce qui arrive à la base, un combustible d'abord dans la Centrale (liquide compris), le reste à
-    /// l'Entrepôt (D1307 : le plein automatique de LePlein).
+    /// Prise en main seulement : range un combustible d'abord dans la Centrale, le reste à l'Entrepôt. D1435 (Preda,
+    /// 21/12 : « c'est au joueur de ravitailler sa Centrale ») : ensuite, tout ce qui arrive va à l'Entrepôt ou à la
+    /// Cuve, et la Centrale se remplit par le joueur ou par le module de ravitaillement d'une ligne.
     pub fn ranger_centrale(&mut self, d: &Donnees, objet: &str, quantite: f64) {
         let mut reste = quantite;
         if let Some(combustible) = Combustible::TOUS.into_iter().find(|c| c.nom() == objet) {
@@ -2162,8 +2199,7 @@ impl EtatBase {
     pub fn liquides_attendus(&self, d: &Donnees) -> std::collections::BTreeSet<String> {
         self.commandes
             .iter()
-            // D1307 : le plein automatique va à la Centrale, pas à la Cuve.
-            .filter(|c| c.achat && !c.plein)
+            .filter(|c| c.achat)
             .flat_map(|c| c.articles())
             .filter(|(objet, _)| d.liquide(objet))
             .map(|(objet, _)| objet.to_string())
@@ -2173,8 +2209,7 @@ impl EtatBase {
     pub fn cuve_attendue_kg(&self, d: &Donnees) -> f64 {
         self.commandes
             .iter()
-            // D1307 : le plein automatique va à la Centrale, pas à la Cuve.
-            .filter(|c| c.achat && !c.plein)
+            .filter(|c| c.achat)
             .flat_map(|c| c.articles())
             .filter(|(objet, _)| d.liquide(objet))
             .map(|(objet, quantite)| quantite * d.poids_kg(objet))

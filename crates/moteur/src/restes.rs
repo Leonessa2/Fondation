@@ -118,7 +118,7 @@ mod tests {
             etat.tutoriel = tutoriel;
             etat.entrepot.clear();
             etat.tourelles = vec![crate::armes::VIEUX_STOCK.to_string(); 9];
-            etat.ajouter("munitions_magique", 900.0);
+            etat.ajouter("perimetre:munitions_magique", 900.0);
             let mut vague =
                 serde_json::json!({ "ruche": 0, "arrivee": 50, "unites": [["cafard", 2]] });
             vague["aerienne"] = false.into();

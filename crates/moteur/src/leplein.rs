@@ -1,7 +1,8 @@
 //! LePlein (ex-Total, BIBLE §9.2, D644) : l'abonnement « plein automatique ». Tant qu'il court et
-//! qu'un combustible est choisi, LePlein surveille la Centrale : sous `seuil_pct` de sa capacité, il
-//! livre de quoi la remplir, par cargo (un Quai occupé), sans frais de livraison ; le joueur paie le
-//! combustible et la taxe de l'Imperium à la commande. Une seule livraison de LePlein à la fois.
+//! qu'un combustible est choisi, LePlein surveille la réserve de la colonie (la Centrale, et ce combustible à
+//! l'Entrepôt ou à la Cuve) : sous `seuil_pct` de la capacité de la Centrale, il livre de quoi la remplir, par
+//! cargo (un Quai occupé), sans frais de livraison. D1435 : la livraison va à l'Entrepôt ou à la Cuve ; c'est au
+//! joueur de ravitailler sa Centrale. Il paie le combustible et la taxe de l'Imperium à la commande. Une seule livraison de LePlein à la fois.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -21,7 +22,7 @@ pub struct ReglesPlein {
     #[ts(type = "number")]
     pub contrat_tx: i64,
     pub contrat_jours: u32,
-    /// Sous ce pourcentage de la capacité de la Centrale, LePlein livre.
+    /// Sous ce pourcentage de la capacité de la Centrale (réserve comprise, D1435), LePlein livre.
     pub seuil_pct: u32,
 }
 
@@ -96,16 +97,16 @@ pub fn verifier(d: &Donnees, etat: &mut EtatBase, instant: i64) {
     let capacite = d
         .centrale
         .capacite_stock_kg(etat.niveau(IdBatiment::Centrale));
-    let stock = etat.centrale.stock_total_kg();
+    let Some(objet) = etat.plein.clone() else {
+        return;
+    };
+    let stock = etat.centrale.stock_total_kg() + etat.stock(&objet);
     if stock >= capacite * f64::from(d.metropole.leplein.seuil_pct) / 100.0 {
         return;
     }
     if etat.commandes.len() >= etat.quais(d) {
         return;
     }
-    let Some(objet) = etat.plein.clone() else {
-        return;
-    };
     let Some(prix) = d
         .articles_de(COMPAGNIE)
         .find(|a| a.objet == objet)
@@ -119,8 +120,13 @@ pub fn verifier(d: &Donnees, etat: &mut EtatBase, instant: i64) {
         let montant = crate::actions::prix_achat(q, prix_kg);
         (montant, crate::actions::taxe_combustible(d, etat, montant))
     };
-    // De quoi remplir la Centrale, ou ce que les TX permettent.
-    let mut quantite = (capacite - stock).floor();
+    // De quoi remplir la Centrale, ou ce que la place et les TX permettent.
+    let mut quantite = (capacite - stock)
+        .min(crate::actions::place_libre_kg(d, etat, &objet))
+        .floor();
+    if quantite < 1.0 {
+        return;
+    }
     let (m, t) = cout(quantite);
     if m + t > etat.tx {
         quantite = (quantite * etat.tx as f64 / (m + t) as f64).floor();
@@ -224,7 +230,7 @@ mod tests {
     }
 
     /// D1307 : le carburant acheté (à l'Enseigne de LePlein ou ailleurs) va à la Cuve de la base, même si la Centrale a de
-    /// la place ; seul le plein automatique la remplit.
+    /// la place. D1435 : le plein automatique aussi, et le charbon à l'Entrepôt.
     #[test]
     fn le_carburant_achete_va_a_la_cuve() {
         let d = donnees();
@@ -252,12 +258,15 @@ mod tests {
         assert_eq!(etat.stock("carburant"), 50.0);
         assert_eq!(etat.centrale.stock_de(Combustible::Carburant), 0.0);
         etat.commandes.push(cargo(true));
-        assert_eq!(etat.cuve_attendue_kg(d), 0.0);
+        assert_eq!(etat.cuve_attendue_kg(d), 50.0);
         etat.livrer(d, 2);
-        assert_eq!(etat.stock("carburant"), 50.0);
-        assert_eq!(etat.centrale.stock_de(Combustible::Carburant), 50.0);
-        // Le charbon acheté va toujours d'abord à la Centrale.
-        etat.ranger(d, "charbon", 10.0);
-        assert_eq!(etat.centrale.stock_de(Combustible::Charbon), 10.0);
+        assert_eq!(etat.stock("carburant"), 100.0);
+        assert_eq!(etat.centrale.stock_total_kg(), 0.0);
+        // Ce que la livraison a mis à la Cuve compte : LePlein ne recommande pas.
+        etat.tx = 5_000;
+        etat.contrats.insert(COMPAGNIE.into(), 1_000_000);
+        etat.ajouter("charbon", 1e9);
+        choisir(d, &mut etat, Some("charbon"), 3).unwrap();
+        assert!(etat.commandes.is_empty());
     }
 }

@@ -22,7 +22,7 @@ pub fn tableau(d: &Donnees) {
             let mut etat = EtatBase::neuve(0);
             etat.tutoriel = moteur::etat::TUTO_LIBRE;
             etat.tourelles = vec![objet.clone(); nombre];
-            etat.ajouter("munitions_magique", 10_000.0);
+            etat.ajouter("perimetre:munitions_magique", 10_000.0);
             print!("{:<28}", format!("{nombre} × {objet}"));
             for niveau in 1..=r.niveaux {
                 // La ruche 0 naît à couvees_depuis : son âge donne le niveau voulu.

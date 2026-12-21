@@ -41,11 +41,14 @@
     cible = null,
     retour = false,
     restreint = false,
+    porteClose = null,
   }: {
     vue: VueBase;
     ville: Ville;
     toutes: Enseigne[];
     ouvertes: Enseigne[];
+    /** D1435 : l'enseigne demandée par son adresse alors qu'elle est fermée. */
+    porteClose?: Enseigne | null;
     /** Pendant la prise en main : l'enseigne où l'IA envoie le joueur clignote (D870). */
     cible?: string | null;
     /** Sur téléphone, quand l'IA renvoie le joueur à la base : un lien qui clignote. */
@@ -199,6 +202,17 @@
     {/if}
   </header>
 
+  {#if porteClose}
+    {@const attente = ouvreDans(porteClose.id, heure)}
+    <p class="porte-close" role="status">
+      <Icone trace={SIGNES.cadenas} taille={16} couleur="#ffb547" />
+      {remplir(attente > 0 ? tv.annuaire.porte_horaire : tv.annuaire.porte_close, {
+        nom: compagnies[porteClose.id]?.nom ?? porteClose.id,
+        temps: compteARebours(attente * 60),
+      })}
+    </p>
+  {/if}
+
   <div class="annuaire">
     {#if !debutTuto}
       <div class="ou">
@@ -277,10 +291,10 @@
                     <span class="fleche"><Icone trace={ferme ? SIGNES.cadenas : SIGNES.droite} taille={18} /></span>
                   </span>
                 {/snippet}
-                {#if ouverte}
+                {#if !ferme}
                   <Lien vers={cheminCompagnie(e.id, ville.id)} classe={cible === e.id ? 'ens clignote' : 'ens'}>{@render carte()}</Lien>
                 {:else}
-                  <span class="ens" title={restreint ? tv.annuaire.restreint : t.ferme}>{@render carte()}</span>
+                  <span class="ens" title={!ouverte && restreint ? tv.annuaire.restreint : t.ferme}>{@render carte()}</span>
                 {/if}
               </div>
             {/each}
@@ -305,6 +319,19 @@
 {/snippet}
 
 <style>
+  .porte-close {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 0 16px;
+    padding: 10px 14px;
+    border-left: 2px solid #ffb547;
+    background: rgba(4, 10, 22, 0.85);
+    font-size: 14px;
+    color: #ffcf7a;
+  }
 
   .ville {
     position: relative;

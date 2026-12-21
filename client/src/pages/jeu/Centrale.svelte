@@ -2,6 +2,7 @@
   // La Centrale (maquette : brique Centrale) : énergie de la base, salle des machines (lignes
   // pompe → chaudière → turbine), outils, combustible et réglage de la puissance.
   // Un clic sur une case ouvre sa fiche (poser, retirer) ; rien ne se règle ici à l'aveugle.
+  import { regieOuverte } from '../../lib/abonnements';
   import { agir, enStock, jeu, nomObjet } from '../../lib/base.svelte';
   import { couleurEtat } from '../../lib/batiments';
   import { duree, mw, nombre, poids, remplir } from '../../lib/format';
@@ -145,7 +146,7 @@
               ? tr.centrale_offert
               : tr.centrale_aucun}
       </span>
-      <Lien vers="/capitale/reseaux" classe="vers-regie">{tr.centrale_voir} <Icone trace={SIGNES.droite} taille={12} /></Lien>
+      {#if regieOuverte(vue)}<Lien vers="/capitale/reseaux" classe="vers-regie">{tr.centrale_voir} <Icone trace={SIGNES.droite} taille={12} /></Lien>{/if}
     </p>
     {#if aide}<div class="aide"><Programme {vue} /></div>{/if}
   </section>

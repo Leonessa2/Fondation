@@ -45,7 +45,7 @@ pub fn effet(
 pub fn appliquer(d: &Donnees, etat: &mut EtatBase) {
     let (endormis, reveilles) = effet(d, etat, etat.ligue);
     for b in endormis {
-        vider(d, etat, b);
+        vider(etat, b);
         etat.installes.retain(|x| *x != b);
         if !etat.en_sommeil.contains(&b) {
             etat.en_sommeil.push(b);
@@ -60,7 +60,7 @@ pub fn appliquer(d: &Donnees, etat: &mut EtatBase) {
 }
 
 /// Tout ce qu'il y a dans le bâtiment part à l'Entrepôt ; sa commande s'arrête.
-fn vider(d: &Donnees, etat: &mut EtatBase, b: IdBatiment) {
+fn vider(etat: &mut EtatBase, b: IdBatiment) {
     let prefixe = format!("{}:", b.cle());
     let cles: Vec<(String, f64)> = etat
         .entrepot
@@ -71,11 +71,11 @@ fn vider(d: &Donnees, etat: &mut EtatBase, b: IdBatiment) {
     for (cle, q) in cles {
         etat.entrepot.remove(&cle);
         if let Some(objet) = objet_dans(b, &cle) {
-            etat.ranger(d, objet, q);
+            etat.ajouter(objet, q);
         }
     }
     for objet in etat.modules.remove(&b).unwrap_or_default() {
-        etat.ranger(d, &objet, 1.0);
+        etat.ajouter(&objet, 1.0);
     }
     match b {
         IdBatiment::Faconneuse => etat.faconneuse = EtatRecette::default(),

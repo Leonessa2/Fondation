@@ -166,6 +166,13 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - Migration 0081 : colonne `travaux_fin` et vue `chantiers_a_jour`, que tout le serveur lit.
 - Les plaques données à une infrastructure, ou posées par les Réparateurs d'un colon, valent 48 points de civisme les cent, comme au front ; pour les plaques posées, au retour de la flotte.
 
+**D1429 · 21/12/2026 · Ergonomie : réponses de Preda à l'audit** (`AUDIT-ERGONOMIE.md`, partie 8 ; rien n'est codé).
+- Q-ERG1 : le résumé « Pendant ton absence » se met en tête de l'avant-poste.
+- Q-ERG2 : pas d'aide écrite pour le joueur, « il découvre seul » (le Wiki reste réservé, D1325).
+- Q-ERG3 : sur un écran de moins de 1 600 px, le visiophone s'ouvre par-dessus l'écran, « pour éviter de déformer la page ».
+- Q-ERG4 : les points à régler de la base s'affichent dans « À faire » seulement ; le visiophone garde les flottes et les attaques (précise D1152).
+- Q-ERG5 (« à toi de voir si c'est mieux ») : oui, les onglets des bâtiments aussi au téléphone, à essayer d'abord sur la Centrale et l'Assembleuse.
+
 **D1428 · 21/12/2026 · Les rations nourrissent les Marines** (Preda, 21/12, réponse à Q-CUI14 : « les rations doivent être le consommable des units, sans quoi leur barre d'état diminue et sont donc moins efficaces en combat »).
 - Une escouade mange une ration toutes les 24 h réelles. Arrêtée à la base, elle la prend à l'Entrepôt ; ailleurs, dans sa flotte (dans son seul sac si « Équilibrer le chargement » est coupé). S'il n'y en a pas assez, elles se partagent, une à la fois.
 - Sans ration : 2 points d'état de moins par heure, et ses tirs perdent autant en puissance. Nourrie de nouveau, elle regagne 4 points par heure de ce que la faim lui a pris.
@@ -180,13 +187,6 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - Arrêtée, ses dégâts baissent de 1 point par heure réelle ; de 6 avec des rations (une ration rend 20 points) ; de 12, sans ration, à la colonie, au Spatioport et près d'un Superviseur, d'une Métropole, de la Capitale, de l'Iris ou d'un bastion debout. En marche, elle ne guérit pas.
 - « Les units doivent avoir le même fonctionnement, qu'elles soient gérées par l'État, etc. » : les escouades des villes et des bastions gardent leurs blessures d'un combat à l'autre (moyenne des survivantes, `gestion.blesses`), tirent selon leur état et guérissent de 12 points par heure. Elles se déplacent en train : elles ne consomment pas de ration.
 - Chiffres provisoires, décidés par Claude (`[unites.repas]`). Q-K333 fermée.
-
-**D1429 · 21/12/2026 · Ergonomie : réponses de Preda à l'audit** (`AUDIT-ERGONOMIE.md`, partie 8 ; rien n'est codé).
-- Q-ERG1 : le résumé « Pendant ton absence » se met en tête de l'avant-poste.
-- Q-ERG2 : pas d'aide écrite pour le joueur, « il découvre seul » (le Wiki reste réservé, D1325).
-- Q-ERG3 : sur un écran de moins de 1 600 px, le visiophone s'ouvre par-dessus l'écran, « pour éviter de déformer la page ».
-- Q-ERG4 : les points à régler de la base s'affichent dans « À faire » seulement ; le visiophone garde les flottes et les attaques (précise D1152).
-- Q-ERG5 (« à toi de voir si c'est mieux ») : oui, les onglets des bâtiments aussi au téléphone, à essayer d'abord sur la Centrale et l'Assembleuse.
 
 **D1430 · 21/12/2026 · Trois pannes : EDG, ralenti d'une ruche, prise en main bloquée** (Preda, 21/12 : « Corrige les deux pannes » ; la troisième, trouvée en rejouant la prise en main). Codé.
 - EDG : toute base lue par le serveur est mise à la version du jeu (`lire_etat`), et un bâtiment retiré ne compte plus aux points. Une ancienne Tour de drones n'arrête plus la page.
@@ -213,6 +213,15 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - Un message d'un autre colon (planète ou ligue) met un point rouge sur l'icône de l'onglet et le nombre de messages devant son titre, compte au badge du Canal Radio, et joue le son « message », même onglet caché. Ouvrir le Canal Radio vaut lecture.
 - Le jeu relit le tchat toutes les 45 s. Le volume du son est celui des effets.
 - Réuni avec D1432 : une seule lecture du tchat, un seul compte par fréquence. Un colon que le joueur fait taire ne sonne pas et ne se signale pas.
+
+**D1435 · 21/12/2026 · Retours de Preda : bar fermé, munitions du Périmètre, carburant livré, abonnements au grade, un cercle, plus d'huile.** Codé.
+- **Enseigne fermée** (« je peux accéder au Tiki Bar alors qu'il est fermé ») : le menu rapide, l'annuaire et l'adresse n'y mènent plus ; l'adresse (et l'appli du smartphone) ouvre la Métropole avec « Tiki Bar est fermé. Ouvre dans … ». Un joueur dedans à l'heure de fermeture en sort. Même genre, corrigé : la sous-page Composants d'une Métropole s'ouvrait par son adresse pendant la prise en main. Vérifié sans défaut : Capitale, bâtiments absents, flottes, admin, Gouvernement, marché noir, couvées.
+- **Munitions au Périmètre** (« le Périmètre devrait avoir un stockage pour ces tourelles ») : ses tourelles ne tirent que les munitions de son stockage ; celles de l'Entrepôt ne servent plus. Un bouton charge d'un coup ce que l'Entrepôt a pour les tourelles posées, la place partagée entre les familles ; la barre rapide aussi, à la quantité voulue. « À faire » prévient quand il en manque. Les bases existantes ont leurs munitions déplacées à la première lecture ; celles de la prise en main arrivent au Périmètre.
+- **Livraisons** (« la livraison doit mettre le carburant dans le stockage de la colonie, c'est au joueur de ravitailler sa Centrale ») : remplace D553 et D1307. Tout combustible livré ou déchargé va à l'Entrepôt ou à la Cuve, le plein de LePlein compris ; LePlein compte la Centrale et la réserve avant de recommander. Le module de ravitaillement d'une ligne reste le moyen de l'automatiser. Prise en main inchangée.
+- **Abonnements au grade Major** (« à un certain grade, pour ne pas perdre le joueur avec trop d'options au début ») : LePlein, contrat de transport, Régie des réseaux, lignes des Logisticiens. Cachés avant, refusés par le serveur. Les gardes d'Open Security restent ouverts : ils sont l'un des trois préparatifs de la première horde (D1366). Ce qui court se renouvelle. La Régie s'ouvre aussi dès que la Capitale annonce la fin de son aide, sinon le colon se retrouverait sans réseau. PROVISOIRE : Major, le seul grade qui existe (Q-K220).
+- **Un seul cercle par flotte** sur la carte : sa zone radar ; celui du cartographe (D633) est retiré.
+- **Huile retirée** de la Cuisine, avec les rations « supérieures ». L'huile en stock est remboursée (10 TX), les rations supérieures redeviennent des rations.
+- **Relu à cette occasion** : une unité est aussi soignée près d'une infrastructure de la carte (oubli de D1431) ; le wiki technique n'est plus envoyé aux navigateurs des joueurs.
 
 **D1436 · 21/12/2026 · Quatre restes de l'audit d'ergonomie** (Preda, 21/12 : « Code les quatre points »). Codé.
 - **Faits d'armes** (N16) : le moteur compte les raids menés, les victoires, les interceptions et les vagues repoussées. Une base d'avant reprend ce que son journal raconte encore. La démonstration de la prise en main ne compte pas.

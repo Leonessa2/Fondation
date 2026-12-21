@@ -808,7 +808,7 @@ compagnie = "agency"
 ligue = "worker"
 achat = 6000.0
 
-# D1433 : la Cuisine des Workers : son kit, ses denrées de synthèse, l'eau et l'huile à Agency (ses machines s'y ajoutent au
+# D1433 : la Cuisine des Workers : son kit, ses denrées de synthèse, l'eau à Agency (ses machines s'y ajoutent au
 # chargement). Sellr reprend les denrées des fermes à 40 % de leur prix, le compost et les épluchures pour presque rien ; les
 # rations ne se revendent pas. PROVISOIRE : prix.
 [[article]]
@@ -828,12 +828,6 @@ objet = "gel_nutritif"
 compagnie = "agency"
 ligue = "worker"
 achat = 3.0
-
-[[article]]
-objet = "huile"
-compagnie = "agency"
-ligue = "worker"
-achat = 10.0
 
 [[article]]
 objet = "eau"
