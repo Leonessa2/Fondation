@@ -4557,7 +4557,7 @@
         "meteorites": "Un fragment tombé pendant la pluie de météorites : du minerai déjà raffiné. Il y en a d’autres tout autour ; chacun va au premier qui arrête une flotte dessus.",
         "detresse": "Des survivants attendent du secours. Recueille-les avec une flotte qui a de la place en soute, puis ramène-les dans une Métropole ou à la Capitale : elle paie une prime pour chacun.",
         "nid": "Un nid de l’Essaim, sur le point d’éclore. Seule une flotte armée (des tourelles) peut le détruire avant : la Métropole paie une prime, et la biomasse se ramasse.",
-        "bandits": "Des pillards ont installé leur camp ici. Il faut les battre avec une flotte armée : un vrai combat, à la mesure de ta colonie. Gagné, la Métropole paie une prime et ce qu’ils ont volé se ramasse ; perdu, ta flotte garde ses dégâts et le camp reste."
+        "bandits": "Des pillards ont installé leur camp ici. Il faut les battre avec une flotte armée : un vrai combat, à la mesure de ta colonie. Gagné, la Métropole paie une prime et la flotte emporte ce qui tient dans sa soute ; perdu, ta flotte garde ses dégâts et le camp reste."
       },
       "radio_butins": {
         "crash": "NNN : un cargo s’est écrasé en {position}. Son épave est à qui la ramasse en premier.",
@@ -5774,7 +5774,7 @@
       },
       "court": "Gouv.",
       "reserve": "Cette page est réservée à qui mène le Gouvernement d’une planète.",
-      "aide": "Le Gouvernement tourne seul : la Capitale sert les bastions le plus entamé d’abord, dans le cadre des lois du Parlement. Ici, tu vois tout son rapport et tu peux poser ses ordres : les bastions à servir d’abord, un bulletin au Canal Radio. Sans ordre, les règles jouent.",
+      "aide": "Le Gouvernement tourne seul : la Capitale sert d’abord les bastions les plus proches d’elle et des Métropoles, dans le cadre des lois du Parlement. Ici, tu vois tout son rapport et tu peux poser ses ordres : les bastions à servir d’abord, un bulletin au Canal Radio. Sans ordre, les règles jouent.",
       "charge": "On lit le rapport du Gouvernement…",
       "erreur": "Le rapport du Gouvernement ne répond pas. Réessaie dans un moment.",
       "tresor": "Trésor",

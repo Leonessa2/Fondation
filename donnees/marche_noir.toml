@@ -23,13 +23,8 @@ loin_superviseurs_u = 270.0
 # Effacer son casier (D656) : un service très cher, pour une flotte arrêtée au camp.
 effacer_casier_tx = 5000
 
-# Interdits par le régime : le poste de combat (aucune enseigne ne le vend) et les minerais des autres
-# planètes (contrebande, D601).
-[[article]]
-objet = "veh_combat"
-prix_tx = 900.0
-prohibe = true
-
+# Interdits par le régime : les minerais des autres planètes (contrebande, D601). D1415 : le Poste de combat n'en est plus
+# (AstroCasse le vend, c'est un Bâtiment-Véhicule ordinaire) ; l'inspection ne le saisit plus.
 [[article]]
 objet = "aliarium"
 prix_tx = 5.0

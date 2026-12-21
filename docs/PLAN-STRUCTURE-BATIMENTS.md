@@ -144,3 +144,26 @@ Chaque lot : une décision, tests, client, Wiki, simulateur, docs. Une maquette 
 - **Q-K319** : les strates plus profondes se débloquent aujourd'hui sans Labo : passent-elles toutes par le Labo ?
 - **Q-K320** : le Réservoir des véhicules (eau, carburant, D976) n'est pas dans la liste : fondu dans le Stockage ?
 - **Q-K321** : les drones (Tour de drones retirée) : où vont-ils ?
+
+## 6. Architecture des unités (Preda, 21/12) — proposition à valider
+
+Preda (21/12, Q-K328) : « ce ne sont pas des réglages, il faut voir une architecture comme les Châssis-Bâtiment-Terran ;
+ce sont des bâtiments qui composent l'unité, dans lesquels on peut mettre des items qui définiront ses caractéristiques ».
+
+Même schéma que la colonie et le véhicule : **châssis → bâtiments → items**. Le châssis seul ne fait presque rien ; ce sont
+les items rangés dans ses bâtiments qui donnent ses chiffres.
+
+| Bâtiment-Unit | Items qu'il reçoit | Ce qu'ils décident | Aujourd'hui |
+|---|---|---|---|
+| **Armement** | une arme (Normale, Perçante, Siège, Magique ; Gen. 1 et 2) et ses munitions | type d'attaque, puissance | codé (D1116) |
+| **Structure** | une armure (légère, moyenne, lourde) | type d'armure, défense | codé (D1116) |
+| **Sac** | un sac, dans lequel on range le reste | ce que l'unité porte | à faire : c'est la soute du châssis |
+| **Sol ou Air** | des bottes, ou un réacteur dorsal | elle marche ou elle vole, sa vitesse | à faire : c'est deux châssis différents |
+| **Expérience** | Recrue, Vétéran, Élite | multiplicateur gagné au combat | codé (D1116) |
+
+- **Preda-Sol** et **Preda-Air** : la même unité ; l'item du bâtiment « Sol ou Air » dit laquelle c'est, comme le Moteur ou le
+  Propulseur d'un véhicule (D840).
+- La Caserne forme les recrues (D1338) ; l'unité sort nue, on la monte ensuite.
+- Les items se nomment **Item-Terran-Unit**.
+- Même schéma pour les unités de l'Essaim (§ 1.5) : leurs bâtiments sont remplis d'avance par la couvée.
+- Bases enregistrées : les Marines d'avant reçoivent les items qui leur rendent leurs chiffres d'aujourd'hui.

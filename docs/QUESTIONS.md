@@ -2,12 +2,7 @@
 
 Les questions de la conversation Code sont dans `QUESTIONS-code.md` ; les questions réglées dans `QUESTIONS-reglees.md`.
 
-## Attendent un choix de Preda (relevé automatique des « à trancher »)
-- Q-C9 · « Même temps de trajet vers les trois Métropoles » (question de Preda, 02/12/2026, 11 h 31) — À TRANCHER
-- Q-GIS1 · RM06 « Minerai polymétallique argentifère » sans argent dans le jeu | **à trancher par Preda** ; provisoire : cuivre + platine, sans or, nom affiché « Minerai cupro-platinifère » (ou ajouter l'argent comme 12e minerai) |
-- Q-K97 · Échelles réalistes : mètres, km, km/h, temps de jeu | **VALIDÉE par Preda le 08/12 et CODÉE (D831)** : 1 u = 100 m, 7 jours réels = 90 jours de jeu, marées au rythme actuel (voie A). **Reste à trancher** : ramener « sur place » à 300 m et la portée de l’eau à 500 m ; police à 90 km/h. Tex
-- Q-K69 · Équipes : chiffres, et lien avec les Alliances ? | **à trancher** (D667) : une équipe est-elle l'**Alliance** de la BIBLE §12.2 (contrôle des Superviseurs, part des taxes) ? prix de l'emplacement, nombre de membres, rôles, ce qui donne des points de réputation, depuis quand le casier doit êt
-
+**Relevé à jour (21/12/2026) : `QUESTIONS-EN-ATTENTE-code.md`** (toutes conversations). Il dit ce qui attend encore Preda ; ce qui suit garde le détail, et beaucoup est réglé ou dépassé.
 
 ## Ouvertes
 | # | Question | Choix provisoire |

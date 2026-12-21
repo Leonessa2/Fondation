@@ -332,9 +332,11 @@ rythme_inactive = 0.05
 # Essaimoir, mais elles sont faites). Le stock tient au plus stock_max_x hordes ; une couvée sans stock en reçoit
 # dotation_hordes. Les survivantes rentrant, 7 (et non 38) garde le déclin d'avant (banc_du_declin, sans aide : avant,
 # le premier bastion tenait 60 jours à 32 % ; à 7, il tombe au 59e jour sans colon, tient à 23 % avec un, à 44 % avec
-# dix). PROVISOIRE (Q-K313).
+# dix). D1415 : ce choix trahissait D1121 (« les premiers bastions doivent tomber au bout de deux semaines sans aide de
+# joueurs ; un seul joueur ne doit pas pouvoir changer le cours du déclin »), surtout depuis que toutes les tourelles
+# visent le sol et l'air (D1326). À 32, le premier bastion tombe au jour 14,8 sans colon, 15,5 avec un, 20,5 avec dix.
 production_x = 1.0
-production_bastion_x = 7.0
+production_bastion_x = 32.0
 stock_max_x = 64.0
 dotation_hordes = 1.0
 # D1321 (lot L2, ETUDE-ECONOMIES-CAMPS § 4.2 : « la croissance se paie », « la garde et les tourelles vivantes sont des

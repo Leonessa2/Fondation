@@ -88,3 +88,11 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Preda2** (52,5 MW pour 20) : Centrale à 0 %, colonie à 67 %, rendement 44 %.
 - Interface : barre d'état dans l'en-tête de chaque bâtiment ; une phrase dit ce qui déborde ; le résumé de la base liste les bâtiments qui ne sont pas à 100 %. Wiki : « État des bâtiments et de la colonie ».
 - Tests `tirer_trop_de_courant_abime_l_etat`, `un_stockage_qui_deborde_abime_son_batiment`, `les_batiments_absents_ne_comptent_pas_dans_l_etat`. Simulateur (90 jours) : niveaux de base finaux presque inchangés (Acharné 90, Régulier 79 → 84, Du soir 50 → 49, Pillard 78 → 72).
+
+**D1415 · 21/12/2026 · Équilibrage : déclin des bastions, butin des camps, Poste de combat** (Preda, 21/12 : « tout ce qui touche à l’équilibrage ou des valeurs à donner te revient »).
+- **Bastions** (Q-K313, Q-K322) : une couvée attirée par un bastion produit 32 fois plus vite (`production_bastion_x`, 7 avant). Banc du déclin, premier bastion : il tombe au jour 14,8 sans colon (59,5 avant), 15,5 avec un (tenait), 17,0 avec trois, 20,5 avec dix (tenait à 100 %). C'est D1121 : deux semaines sans aide, un joueur seul ne change rien, dix ont un petit effet. Les garnisons ne changent pas.
+- **Camps de bandits** (Q-K310) : la flotte emporte ce qui tient, le reste est perdu (`ce_qui_tient` : les objets entiers d'abord, puis le vrac à proportion ; les liquides au Réservoir). Seule une soute déjà pleine est refusée avant le combat.
+- **Poste de combat** (Q-K311) : il n'est plus interdit par le régime ni vendu au marché noir ; l'inspection ne le saisit plus, le Comptoir l'accepte.
+- **Questions** : 70 closes (`QUESTIONS-reglees.md`), relevé complet refait (`QUESTIONS-EN-ATTENTE-code.md`). Réponses de Preda : Sonar « oui », munitions de l'Arsenal « ok », Labo « je sais pas encore », Marines : une architecture en bâtiments (proposée dans `PLAN-STRUCTURE-BATIMENTS.md` § 6).
+- Texte faux corrigé sur la page Gouvernement : la Capitale sert d'abord les bastions les plus proches d'elle et des Métropoles (D1190), pas les plus entamés.
+- Tests : `une_petite_flotte_emporte_ce_qui_tient`, banc du déclin. Wiki. Simulateur, moyennes sur cinq graines, avant → après : Acharné 72 → 75, Régulier 69 → 70, confort 71 → 70, soir 48 → 48, week-end 48 → 49, sans Buggy 67 → 65, Pillard 74 → 71 (dans le bruit).

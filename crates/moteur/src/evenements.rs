@@ -429,12 +429,10 @@ pub fn ramasser(
             return Err(crate::actions::Refus::PasSurPlace);
         }
         // D1318 : la place pour le butin se voit avant le combat ; sans quoi un combat gagné était refusé après coup
-        // (« soute pleine »), effacé, et se rejouait.
-        let mut pleine = f.clone();
-        for (objet, quantite) in point.contenu(d) {
-            *pleine.soute.entry(objet).or_insert(0.0) += quantite;
+        // (« soute pleine »), effacé, et se rejouait. D1415 : il suffit d'une place pour une partie du butin.
+        if ce_qui_tient(d, f, &point.contenu).is_empty() {
+            return Err(crate::actions::Refus::SoutePleine);
         }
-        pleine.debordee(d)?;
         let graine = (butin.debut, 20_000 + (butin.fin % 1000) as usize, flotte);
         let (gagne, santes) = crate::combat::bandits(d, f, niveau, graine);
         for (i, sante) in santes {
@@ -457,6 +455,8 @@ pub fn ramasser(
         if !gagne {
             return Ok(false);
         }
+        // D1415 : la flotte emporte ce qui tient, le reste est perdu.
+        point.contenu = ce_qui_tient(d, &etat.flottes[flotte], &point.contenu);
     }
     crate::actions::recuperer_dans(d, etat, flotte, &point)?;
     etat.tx += sorte.map_or(0, |s| s.prime_tx);
@@ -467,6 +467,48 @@ pub fn ramasser(
     };
     crate::capitale::accorder(d, etat, id, etat.calcule_le);
     Ok(true)
+}
+
+/// D1415 (Q-K310) : la part d'un butin qu'une flotte peut emporter : les objets entiers d'abord (machines, moules), du plus
+/// léger au plus lourd, puis le vrac, chaque sorte à proportion de la place qui reste ; les liquides vont au Réservoir.
+fn ce_qui_tient(
+    d: &Donnees,
+    flotte: &crate::flottes::Flotte,
+    contenu: &BTreeMap<String, f64>,
+) -> BTreeMap<String, f64> {
+    let mut pris = BTreeMap::new();
+    let places = [
+        (false, flotte.soute_max_kg(d) - flotte.fret_kg(d)),
+        (true, flotte.reservoir_max_kg(d) - flotte.liquides_kg(d)),
+    ];
+    for (liquide, place) in places {
+        let mut libre = place.max(0.0);
+        let (vrac, mut entiers): (Vec<_>, Vec<_>) = contenu
+            .iter()
+            .filter(|(objet, _)| d.liquide(objet) == liquide)
+            .map(|(objet, quantite)| (objet, *quantite, d.poids_kg(objet)))
+            .partition(|(objet, _, _)| d.objet(objet).is_some_and(|o| o.vrac));
+        entiers.sort_by(|a, b| a.2.total_cmp(&b.2));
+        for (objet, quantite, poids) in entiers {
+            let n = if poids > 0.0 {
+                quantite.min((libre / poids + 1e-9).floor())
+            } else {
+                quantite
+            };
+            if n > 0.0 {
+                libre = (libre - n * poids).max(0.0);
+                pris.insert(objet.clone(), n);
+            }
+        }
+        let total: f64 = vrac.iter().map(|(_, q, poids)| q * poids).sum();
+        let part = if total > libre { libre / total } else { 1.0 };
+        for (objet, quantite, _) in vrac {
+            if quantite * part > 1e-6 {
+                pris.insert(objet.clone(), quantite * part);
+            }
+        }
+    }
+    pris
 }
 
 /// Les nids éclos entre `de` (exclu) et `a` (inclus) : ceux que personne n'a détruits à temps
@@ -755,6 +797,38 @@ mod tests {
         );
         assert_eq!(etat.flottes[0].vaisseaux[0].degats_pct, 0.0);
         assert_eq!(etat.journal.len(), avant.journal.len());
+    }
+
+    /// D1415 (Q-K310) : un butin trop gros se prend en partie : les objets entiers d'abord, puis le vrac à proportion.
+    #[test]
+    fn une_petite_flotte_emporte_ce_qui_tient() {
+        use crate::flottes::{Flotte, Vaisseau};
+        let d = donnees();
+        let mut flotte = Flotte::vide([0.0, 0.0]);
+        flotte.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
+        let place = flotte.soute_max_kg(d);
+        let contenu = BTreeMap::from([
+            ("ferraille".to_string(), place),
+            ("munitions".to_string(), place),
+            ("circuit".to_string(), 1.0),
+            ("carburant".to_string(), 1e6),
+        ]);
+        let pris = ce_qui_tient(d, &flotte, &contenu);
+        assert_eq!(pris["circuit"], 1.0);
+        assert!((pris["ferraille"] - pris["munitions"]).abs() < 1e-6);
+        for (objet, quantite) in pris {
+            *flotte.soute.entry(objet).or_insert(0.0) += quantite;
+        }
+        assert!(flotte.debordee(d).is_ok());
+        assert!((flotte.fret_kg(d) - place).abs() < 1e-3);
+        assert!((flotte.liquides_kg(d) - flotte.reservoir_max_kg(d)).abs() < 1e-3);
+        // Assez de place : tout est pris.
+        let petit = BTreeMap::from([("ferraille".to_string(), 1.0)]);
+        let vide = Flotte {
+            soute: BTreeMap::new(),
+            ..flotte.clone()
+        };
+        assert_eq!(ce_qui_tient(d, &vide, &petit), petit);
     }
 
     /// D977 : le butin d'une épave se ramasse à la mesure du colon (niveau du Commandement).
