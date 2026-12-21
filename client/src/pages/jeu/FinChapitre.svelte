@@ -77,7 +77,7 @@
 <!-- D1353 : la carte finale attend la dernière réplique de l’IA (ses adieux d’abord). -->
 {#if fete && (!fete.final || visio.file.length <= 1)}
   {@const f = fete}
-  <div class="fete" class:final={f.final} role="status" aria-live="polite">
+  <div class="fete" class:chapitre={!f.final} class:final={f.final} role="status" aria-live="polite">
     <span class="eclat" aria-hidden="true"></span>
     <p class="numero">{remplir(t.termine, { n: f.numero, total: titres.length })}</p>
     <h2>{titres[f.numero - 1]}</h2>
@@ -133,6 +133,32 @@
     overflow: hidden;
     pointer-events: none;
     animation: entree 0.55s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+  }
+  /* D1369 : sur PC, dans la colonne du visiophone, vide à ce moment-là : il ne cache rien de la page. */
+  @media (min-width: 901px) {
+    .fete.chapitre:not(.final) {
+      top: auto;
+      bottom: 88px;
+      left: auto;
+      right: 14px;
+      width: 270px;
+      padding: 14px 16px;
+      transform: none;
+      animation-name: entree-colonne;
+    }
+    .fete.chapitre:not(.final) h2 {
+      font-size: 20px;
+      letter-spacing: 0.06em;
+    }
+    .fete.chapitre:not(.final) .acquis {
+      font-size: 13px;
+    }
+  }
+  @keyframes entree-colonne {
+    from {
+      opacity: 0;
+      transform: translateX(24px);
+    }
   }
   .fete.final {
     top: 50%;

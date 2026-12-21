@@ -43,7 +43,6 @@
     <button
       class="equipe"
       class:choisie
-      class:clignote={etape === TUTO.REPRENDRE_ROBOTS && pret() && !choisie}
       aria-pressed={choisie}
       onclick={() => basculer({ genre: 'maintenance' })}
     >

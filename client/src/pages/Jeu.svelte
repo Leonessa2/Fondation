@@ -96,11 +96,11 @@
   let apresPrologue = $state(false);
   function finirPrologue(nom: string) {
     if (session.moi) session.moi.pseudo = nom;
-    prologue = null;
     apresPrologue = true;
     lirePaniers(nom);
     lireVisio(nom);
-    void ouvrirBase();
+    // D1369 : la capsule écrasée reste à l'écran tant que la base s'ouvre : aucun chargement ne coupe le film.
+    void ouvrirBase().finally(() => (prologue = null));
   }
   function passerPrologue() {
     // Ni fiche ni arrivée : droit au jeu, sur la planète proposée.
@@ -242,6 +242,8 @@
     // Lire la mission que l'IA a repérée la marque sur la carte (D541).
     const mission = jeu.catalogue!.missions.tutoriel;
     if (etape === TUTO.OUVRIR_ANNONCES && ui.mission === mission) geste = { type: 'suivre_mission', mission };
+    // D1369 : une partie plus ancienne a déjà son crédit : n'importe quel geste la fait passer au jeu libre.
+    if (etape === TUTO.CREDIT && jeu.vue?.etat.pret_depart) geste = { type: 'visiter', lieu: 'planete' };
     if (geste === null || jeu.occupe) return;
     const essai = `${etape}:${geste.type}`;
     if (essai === dernierEssai) return;

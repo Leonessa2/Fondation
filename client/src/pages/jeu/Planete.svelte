@@ -1968,11 +1968,13 @@
     const points = flottes.map((f) => placeDe(f.flotte, heure()));
     const lieu = lieux.find((l) => l.id === vise);
     if (lieu) points.push(lieu.point);
+    // D1369 : l'IA montre où sont les caisses et la ligne qui y mène : la base et la mission, à l'écran ensemble.
+    if (etape === TUTO.ACTIVER_SPATIOPORT && mission) points.push(vue.base, mission.retrait, mission.livraison);
     if (vue.etat.horde) points.push(vue.etat.horde);
     cadrer(points);
   }
   const aMontrer = $derived(
-    largeur > 0 && guide && etape > TUTO.DECOUVRIR_CARTE && (vise !== null || etape === TUTO.ARRETER) ? `${etape}` : null,
+    largeur > 0 && guide && etape > TUTO.DECOUVRIR_CARTE && (vise !== null || etape === TUTO.ARRETER || (etape === TUTO.ACTIVER_SPATIOPORT && mission)) ? `${etape}` : null,
   );
   $effect(() => {
     if (aMontrer !== null) untrack(viser);

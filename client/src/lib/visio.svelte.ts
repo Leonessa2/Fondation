@@ -62,12 +62,13 @@ export const TUTO = {
   LIVRER: 35,
   ACHETER_CARBURANT: 36,
   RENTRER: 37,
-  REPRENDRE_ROBOTS: 38,
-  REMETTRE_FOREUSE: 39,
+  // D1369 : pendant que le Fox rentre ; l'étape 39 ne se joue plus.
+  RAFFINER: 38,
   DECHARGER: 40,
   RELANCER_PERIMETRE: 41,
   POSER_TOURELLES: 42,
-  RAFFINER: 43,
+  /** D1369 : la horde attaque, puis la Capitale accorde le crédit de développement. */
+  CREDIT: 43,
   // 44 à 46 : les anciennes étapes du Recycleur (D552), retirées en D855 ; le moteur fait passer au jeu libre
   /** Fin de ce qui est écrit : le joueur joue librement, le reste de la base attend la suite. */
   LIBRE: 47,
@@ -98,8 +99,8 @@ const CHAPITRES = [
   TUTO.OUVRIR_ANNONCES,
   TUTO.ACTIVER_SPATIOPORT,
   TUTO.PARTIR_LIVRER,
-  // D1357 : les robots rentrent seuls à l’Excavation : le chapitre 9 commence au déchargement du Fox.
-  TUTO.DECHARGER,
+  // D1369 : le chapitre 9 commence pendant que le Fox rentre, à la Raffinerie.
+  TUTO.RAFFINER,
   // D855 : le chapitre des déchets (Recycleur) a quitté la prise en main.
 ];
 
@@ -296,7 +297,6 @@ export function batimentVise(etape: number): IdBatiment | null {
       return 'commandement';
     case TUTO.AFFECTER_MAINTENANCE:
     case TUTO.REPARER_BASE:
-    case TUTO.REPRENDRE_ROBOTS:
       return 'chantier';
     case TUTO.ACTIVER_QUAI:
     case TUTO.CHARGER_PIECES:
@@ -308,7 +308,6 @@ export function batimentVise(etape: number): IdBatiment | null {
     case TUTO.POSER_ROBOTS:
     case TUTO.VIDER_FOREUSE:
     case TUTO.RETIRER_ROBOTS:
-    case TUTO.REMETTRE_FOREUSE:
       return 'foreuse';
     case TUTO.RETAPER:
       return aRetaper();
@@ -372,7 +371,7 @@ export function metropoleVisee(etape: number): boolean {
 
 /** D984 : l'IA envoie le joueur à la Capitale, chez Preum's (les annonces de missions). */
 export function capitaleVisee(etape: number): boolean {
-  return etape === TUTO.OUVRIR_ANNONCES;
+  return etape === TUTO.OUVRIR_ANNONCES || (etape === TUTO.CREDIT && pret());
 }
 
 /** La vue Planète n'apparaît qu'au message où l'IA y envoie le joueur (D541). */

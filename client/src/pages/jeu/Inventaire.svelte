@@ -34,7 +34,7 @@
     if (objet === 'minerai_brut') return etape === TUTO.RAFFINER && batiment === 'raffinerie';
     if (objet !== 'robx_1') return false;
     return (
-      ((etape === TUTO.POSER_ROBOTS || etape === TUTO.REMETTRE_FOREUSE) && batiment === 'foreuse') ||
+      (etape === TUTO.POSER_ROBOTS && batiment === 'foreuse') ||
       (etape === TUTO.AFFECTER_MAINTENANCE && batiment === 'chantier')
     );
   }
