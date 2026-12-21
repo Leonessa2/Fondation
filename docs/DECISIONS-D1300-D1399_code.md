@@ -450,3 +450,10 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. PROVISO
 - **Pas de répétition** : le conseil du visiophone et le message du Superviseur se taisent pour cette horde-là ; la ligne « À faire » du résumé reste.
 - **Moteur** : `[premiere_horde]` dans `donnees/carnet.toml`, `preparatifs` et `primer` dans `moteur/src/carnet.rs`. Le joueur automatique se prépare aussi. Remplace « les trois tourelles de départ la repoussent » (D1362).
 - **PROVISOIRE (Q-PEM13)** : taille de la horde, délai et prime.
+
+**D1367 · 21/12/2026 · Le tuto rejoué sur la nouvelle ergonomie** (Preda, 21/12 : « Oui, rejoue le tuto »). Joué en entier en 1024 × 768 et en 390 × 844, une image par étape : aucun blocage, six défauts corrigés.
+- **Téléphone, MÉTRO et BASE** : l’IA disait « touche MÉTRO » pendant que la flèche voisine clignotait, puis faisait repasser par la ville pour rentrer. MÉTRO clignote et ouvre la favorite ; BASE, toujours en haut de l’écran depuis D1432, suffit pour rentrer. Les anciens liens de retour clignotants sont retirés.
+- **Téléphone, le cadre doré** des rangées qui défilent était rogné (il n’en restait qu’un trait) : il se dessine à l’intérieur, sur un fond doré.
+- **Le bandeau « Chapitre terminé »** recouvrait souvent le bouton suivant : il s’affiche à droite de la colonne des lieux sur PC, sous les onglets au téléphone.
+- **Les nouvelles du journal** (cargo arrivé, paiement, horde du Superviseur) ne se posent plus sur le bouton à toucher pendant la prise en main : l’IA les commente et le Canal Radio les garde.
+- **Au téléphone, l’IA dit « touche »**, plus « clique » (`auDoigt` dans `visio.svelte.ts`, pour les répliques sans texte propre au téléphone).

@@ -9,7 +9,7 @@
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import { villesConnues } from '../../lib/villes';
-  import { baseVisee, capitaleVisee, choixVille, flottesOuvertes, flotteVisee, metropoleVisee, montre, pret, TUTO } from '../../lib/visio.svelte';
+  import { attente, baseVisee, capitaleVisee, choixVille, flottesOuvertes, flotteVisee, metropoleVisee, montre, pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import PagesEtat from './PagesEtat.svelte';
@@ -22,12 +22,14 @@
   const parle = $derived(!pret());
   const flottes = $derived(flottesOuvertes(etape) ? Math.max(1, vue.places.flottes) : 0);
   const viseBase = $derived(lieu.vue !== 'composant' && (baseVisee(etape) || montre('base')));
-  const viseMetropole = $derived(metropoleVisee(etape) && !parle && lieu.vue !== 'metropole');
+  // D1367 : comme la colonne du PC (Rail) : MÉTRO ouvre la favorite ; la flèche reste pour voir les autres villes.
+  const ailleurs = $derived(lieu.vue !== 'metropole' || (etape === TUTO.REVENDRE && lieu.ville !== null && lieu.ville !== vue.etat.metropole));
+  const viseMetropole = $derived(choixVille() ? attente() === 'villes' && lieu.vue !== 'metropole' : ailleurs && metropoleVisee(etape) && !parle);
   const viseCapitale = $derived(capitaleVisee(etape) && !parle && lieu.vue !== 'capitale');
   const metropole = $derived(etape > TUTO.OUVRIR_METROPOLE || (etape === TUTO.OUVRIR_METROPOLE && !parle));
 
   function classe(ici: boolean, vise: boolean): string {
-    return `lieu${ici ? ' actif' : ''}${vise && !ici ? ' clignote' : ''}`;
+    return `lieu${ici ? ' actif' : ''}${vise ? ' clignote' : ''}`;
   }
 </script>
 
@@ -37,14 +39,14 @@
   <nav class="lieux" aria-label={cadre.lieux}>
     <Lien vers={CHEMIN_RESUME} classe={classe(lieu.vue === 'composant', viseBase)}>{cadre.base}{@render point(pointBase(vue))}</Lien>
     {#each { length: flottes }, numero (numero)}
-      <Lien vers={cheminFlotte(numero)} classe={classe(lieu.vue === 'flotte' && lieu.numero === numero, numero === 0 && flotteVisee(etape))}>
+      <Lien vers={cheminFlotte(numero)} classe={classe(lieu.vue === 'flotte' && lieu.numero === numero, numero === 0 && lieu.vue !== 'flotte' && flotteVisee(etape))}>
         {nomFlotte(vue, numero)}{@render point(pointFlotte(vue, numero))}
       </Lien>
     {/each}
     {#if metropole}
-      <Lien vers={CHEMIN_METROPOLE} classe={classe(lieu.vue === 'metropole', viseMetropole && !choixVille())}>{cadre.metro}</Lien>
+      <Lien vers={CHEMIN_METROPOLE} classe={classe(lieu.vue === 'metropole', viseMetropole)}>{cadre.metro}</Lien>
       {#if etape < TUTO.LIBRE && villesConnues(vue).length > 1}
-        <button class="lieu deplier" class:clignote={choixVille() && !ui.villes} aria-label={textes.jeu.villes_liste.ouvrir} aria-expanded={ui.villes} onclick={() => (ui.villes = !ui.villes)}>
+        <button class="lieu deplier" aria-label={textes.jeu.villes_liste.ouvrir} aria-expanded={ui.villes} onclick={() => (ui.villes = !ui.villes)}>
           <Icone trace={ui.villes ? SIGNES.haut : SIGNES.bas} taille={18} />
         </button>
       {/if}

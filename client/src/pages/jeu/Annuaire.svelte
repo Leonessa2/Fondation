@@ -5,7 +5,7 @@
   // la rue d'avant reste (Metropole.svelte).
   import { agir, fiche, jeu, nomObjet } from '../../lib/base.svelte';
   import { attente, TUTO } from '../../lib/visio.svelte';
-  import { CHEMIN_RESUME, cheminCompagnie, cheminVille } from '../../lib/ecrans';
+  import { cheminCompagnie, cheminVille } from '../../lib/ecrans';
   import { ecart } from '../../lib/carte';
   import {
     compteARebours,
@@ -39,7 +39,6 @@
     toutes,
     ouvertes,
     cible = null,
-    retour = false,
     restreint = false,
     porteClose = null,
   }: {
@@ -51,8 +50,6 @@
     porteClose?: Enseigne | null;
     /** Pendant la prise en main : l'enseigne où l'IA envoie le joueur clignote (D870). */
     cible?: string | null;
-    /** Sur téléphone, quand l'IA renvoie le joueur à la base : un lien qui clignote. */
-    retour?: boolean;
     /** D875 : pendant la prise en main, les enseignes fermées sont en « Accès restreint ». */
     restreint?: boolean;
   } = $props();
@@ -134,12 +131,6 @@
   <div class="place-visio" aria-hidden="true"></div>
 
   <header class="tete">
-    {#if retour}
-      <Lien vers={CHEMIN_RESUME} classe="retour clignote">
-        <Icone trace={SIGNES.gauche} taille={14} />
-        {t.retour_base}
-      </Lien>
-    {/if}
     <p class="surtitre">
       {remplir(t.surtitre_planete, { de, planete })}{sousVille(ville.id) ? ` · ${sousVille(ville.id)}` : ''}
     </p>
@@ -370,20 +361,6 @@
     display: flow-root;
     margin-bottom: 18px;
     padding-top: 26px;
-  }
-  .tete :global(.retour) {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    height: 32px;
-    margin-bottom: 14px;
-    padding: 0 12px 0 8px;
-    background: rgba(0, 0, 0, 0.6);
-    border: 1px solid rgba(120, 190, 255, 0.25);
-    color: #e8f3ff;
-    font: 700 11px var(--titre);
-    letter-spacing: 2px;
-    text-transform: uppercase;
   }
   .surtitre {
     margin: 0 0 10px;

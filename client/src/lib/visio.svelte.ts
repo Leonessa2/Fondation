@@ -131,7 +131,7 @@ export function suivreTutoriel(etape: number, valeurs: Record<string, string | n
   const scene = toutes.filter((r) => r.si === undefined || pose(r.si.replace(/^!|:.*$/g, '')) || vaut(r.si, choix));
   // Le joueur vient de faire ce qu'on lui demandait : la nouvelle scène remplace l'ancienne.
   garder(visio.file[0]);
-  visio.file = scene.map((r) => ({ ...r, texte: remplir(ui.etroit && r.tel ? r.tel : r.texte, valeurs) }));
+  visio.file = scene.map((r) => ({ ...r, texte: remplir(ui.etroit ? (r.tel ?? auDoigt(r.texte)) : r.texte, valeurs) }));
   // Page rechargée en pleine scène : on reprend à la réplique où le joueur en était (D532).
   const [etapeLue, dejaLues] = (lireStockage() ?? '').split(':').map(Number);
   lues = premiereFois && etapeLue === etape ? Math.min(dejaLues || 0, Math.max(0, visio.file.length - 1)) : 0;
@@ -190,6 +190,15 @@ export function couperCourant(): void {
 export function finAlerte(): void {
   alerte.noir = false;
   if (attente() === 'silence') repliqueSuivante();
+}
+
+/** D1367 : au téléphone, on touche, on ne clique pas. */
+function auDoigt(texte: string): string {
+  return texte
+    .replace(/([Cc])lique dessus/g, (_, c) => (c === 'C' ? 'Appuie dessus' : 'appuie dessus'))
+    .replace(/clique sur eux/g, 'touche-les')
+    .replace(/([Cc])lique( de nouveau)? sur /g, (_, c, encore = '') => `${c === 'C' ? 'Touche' : 'touche'}${encore} `)
+    .replace(/, puis sur «/g, ', puis «');
 }
 
 /** Vrai quand l'IA apprend au joueur à choisir sa Métropole favorite. */

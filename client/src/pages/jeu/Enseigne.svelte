@@ -62,7 +62,6 @@
     toutes,
     ouvertes,
     cible = null,
-    retour = false,
     restreint = false,
   }: {
     vue: VueBase;
@@ -72,8 +71,6 @@
     ouvertes: Enseigne[];
     /** Pendant la prise en main : l'enseigne où l'IA envoie le joueur clignote dans la barre (D870). */
     cible?: string | null;
-    /** Sur téléphone, quand l'IA renvoie le joueur à la base : le lien vers la Métropole clignote. */
-    retour?: boolean;
     /** D875 : pendant la prise en main, les enseignes fermées sont en « Accès restreint ». */
     restreint?: boolean;
   } = $props();
@@ -287,7 +284,7 @@
 
   <!-- 33 : la barre des enseignes, comme la barre des bâtiments. -->
   <nav class="barre" aria-label={te.enseignes} bind:this={barre}>
-    <Lien vers={cheminVille(ville.id)} classe={retour ? 'retour clignote' : 'retour'}>
+    <Lien vers={cheminVille(ville.id)} classe="retour">
       <Icone trace={SIGNES.gauche} taille={14} />
       {nomVille(ville.id)}
     </Lien>

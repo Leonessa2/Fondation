@@ -189,6 +189,10 @@
       font-size: 12px;
       letter-spacing: 0.12em;
     }
+    /* D1367 : sous la rangée des lieux et les onglets, où se trouve souvent le geste suivant. */
+    .fete:not(.final) {
+      top: 208px;
+    }
     .fete.final {
       max-height: calc(100dvh - 24px);
       overflow-y: auto;
@@ -228,7 +232,8 @@
   /* Sur grand écran, centré sur la zone de jeu, pas sur le visiophone (colonne de droite). */
   @media (min-width: 900px) {
     .fete:not(.final) {
-      left: calc(50% - 180px);
+      /* D1367 : jamais sur la colonne des lieux, où se trouve souvent le geste suivant. */
+      left: max(calc(50% - 180px), 404px);
     }
   }
   @media (prefers-reduced-motion: reduce) {

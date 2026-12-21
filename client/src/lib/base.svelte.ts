@@ -175,8 +175,8 @@ function annoncerEssaim(vue: VueBase): void {
   const v = vagueReperee(vue);
   if (v && vagueAnnoncee !== `${v.arrivee}`) {
     vagueAnnoncee = `${v.arrivee}`;
-    // D1366 : la première horde a son propre panneau et son décompte.
-    if (v.premiere) return;
+    // D1366 : la première horde a son propre panneau et son décompte. D1367 : celle de la prise en main, l'IA l'annonce.
+    if (v.premiere || v.tutoriel) return;
     annoncer({
       genre: 'erreur',
       texte: remplir(t.radio_reperee, {
@@ -225,6 +225,9 @@ export function annoncer(avis: Avis): void {
 
 /** Montre un avis quelques secondes, sans le garder au journal. */
 function afficher(avis: Avis): void {
+  // D1367 : pendant la prise en main, une nouvelle du journal ne se pose pas sur le bouton à toucher : l'IA la commente,
+  // et le Canal Radio la garde.
+  if (avis.lien && (jeu.vue?.etat.tutoriel ?? TUTO.LIBRE) < TUTO.LIBRE) return;
   // D1432 : une réussite n'efface pas un danger que le joueur n'a pas encore vu.
   if (jeu.avis?.danger && avis.genre === 'succes') return;
   jeu.avis = avis;

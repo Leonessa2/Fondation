@@ -10,7 +10,7 @@
   import { ui } from '../../lib/interface.svelte';
   import { noterAchats } from '../../lib/ventes.svelte';
   import { villeProche } from '../../lib/villes';
-  import { attente, batimentVise, choixVille, pret, TUTO, TUTO_FINI } from '../../lib/visio.svelte';
+  import { choixVille, pret, TUTO, TUTO_FINI } from '../../lib/visio.svelte';
   import Annuaire from './Annuaire.svelte';
   import EnseignePage from './Enseigne.svelte';
   import MetropoleComposants from './MetropoleComposants.svelte';
@@ -98,14 +98,6 @@
   const viser = $derived((etape === TUTO.VENDRE_MINERAI || etape === TUTO.REVENDRE) && pret() && !choixVille());
   const viserTotal = $derived(etape === TUTO.ACHETER_CARBURANT && pret());
   const viserRepair = $derived(etape === TUTO.COMMANDER_REPAIR && pret());
-  // Sur téléphone, le chemin du retour à la base passe par la Métropole : son lien clignote quand l'IA le demande.
-  const retourBase = $derived(
-    ui.etroit &&
-      (attente() === 'base' ||
-        (pret() && batimentVise(etape) !== null) ||
-        choixVille() ||
-        (etape === TUTO.REVENDRE && pret() && ville.id !== vue.etat.metropole)),
-  );
   /** L'enseigne visée clignote sur l'annuaire et dans la barre des enseignes (D870). */
   const cible = $derived(
     viser ? ville.acheteur : viserTotal ? 'total' : viserRepair ? 'repair' : null,
@@ -118,7 +110,7 @@
 {#if compagnie === 'composants' && !restreint}
   <MetropoleComposants {vue} {ville} />
 {:else if enseigne === null}
-  <Annuaire {vue} {ville} toutes={visibles} ouvertes={ouvertesEnVille} {cible} retour={retourBase} restreint={false} {porteClose} />
+  <Annuaire {vue} {ville} toutes={visibles} ouvertes={ouvertesEnVille} {cible} restreint={false} {porteClose} />
 {:else}
   {#key enseigne.id}
     <EnseignePage
@@ -128,7 +120,6 @@
       toutes={visibles}
       ouvertes={ouvertesEnVille}
       {cible}
-      retour={retourBase}
       restreint={false}
     />
   {/key}

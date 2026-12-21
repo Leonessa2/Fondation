@@ -3264,7 +3264,7 @@
             "code": "E9M3",
             "voix": "ia",
             "texte": "Et j’ai retrouvé l’Excavation. Clique sur BASE, tout à gauche, ouvre-la, puis clique sur Relancer.",
-            "tel": "Et j’ai retrouvé l’Excavation. Touche Val-Nadir, puis Base, en haut de l’écran ; ouvre-la, puis touche Relancer."
+            "tel": "Et j’ai retrouvé l’Excavation. Touche BASE, en haut de l’écran, ouvre-la, puis touche Relancer."
           }
         ],
         "12": [
@@ -3331,7 +3331,7 @@
             "voix": "ia",
             "attend": "compagnie:sellr",
             "texte": "Sous le nom d’une ville, un bouton permet de changer de favorite quand tu veux. Entre chez Sellr.",
-            "tel": "Le cœur à côté d’une ville permet de changer de favorite quand tu veux. Ouvre Port-Sélène, puis entre chez Sellr."
+            "tel": "Sous le nom d’une ville, un bouton permet de changer de favorite quand tu veux. Entre chez Sellr."
           },
           {
             "code": "E14M5",
@@ -3350,7 +3350,7 @@
             "voix": "ia",
             "attend": "base",
             "texte": "Des gens bien élevés ! Leur cargo est en route. Reviens à l’avant-poste : clique sur BASE, tout à gauche.",
-            "tel": "Des gens bien élevés ! Leur cargo est en route. Reviens à l’avant-poste : touche Port-Sélène, puis Base, en haut de l’écran."
+            "tel": "Des gens bien élevés ! Leur cargo est en route. Reviens à l’avant-poste : touche BASE, en haut de l’écran."
           },
           {
             "code": "E15A1",

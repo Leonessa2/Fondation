@@ -409,6 +409,14 @@ a:hover {
   outline-offset: 2px;
   animation: clignote 1s ease-in-out infinite;
 }
+/* D1367 : au téléphone, les rangées qui défilent rognaient le cadre : il se dessine à l'intérieur, sur un fond doré. */
+@media (max-width: 900px) {
+  nav:not(.bas) .clignote {
+    outline-offset: -2px;
+    background: rgba(255, 181, 71, 0.24) !important;
+    color: #ffd27a !important;
+  }
+}
 @keyframes clignote {
   0%,
   100% {
