@@ -193,6 +193,7 @@ import obj_colis from '../images/obj_colis.jpg';
 import obj_compost from '../images/obj_compost.jpg';
 import obj_contremesure from '../images/obj_contremesure.jpg';
 import obj_courges from '../images/obj_courges.jpg';
+import obj_charge_breche from '../images/obj_charge_breche.jpg';
 import obj_missile from '../images/obj_missile.jpg';
 import obj_moule_carre from '../images/obj_moule_carre.jpg';
 import obj_moule_disque from '../images/obj_moule_disque.jpg';
@@ -338,8 +339,8 @@ const PHOTOS_OBJETS: Record<string, string> = {
   munitions: obj_munitions,
   // D862 : les munitions des tourelles, en attendant leurs propres photos.
   munitions_normale: obj_munitions,
-  // D1458 : la Charge de brèche, en attendant sa photo.
-  charge_breche: obj_missile,
+  // D1458 : la Charge de brèche.
+  charge_breche: obj_charge_breche,
   munitions_percante: obj_munitions,
   munitions_siege: obj_munitions,
   munitions_magique: obj_munitions,
