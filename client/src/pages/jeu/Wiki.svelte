@@ -485,7 +485,7 @@
           <b>{textes.jeu.carnet.voies[v.id]}</b> : {v.buts.map((b) => `${b.nom.replace(/\.$/, '')} (${aide(b)})`).join(' ; ')}.{' '}
         {/each}
         Trois trouvailles t’attendent autour de ta base, que toi seul vois pendant trois jours (D1364) ; les courses de Preum’s
-        partent de la Métropole et des Superviseurs les plus proches de chez toi. Une première horde, petite, attaque une demi-heure après la prise en main : les trois tourelles posées la repoussent.
+        partent de la Métropole et des Superviseurs les plus proches de chez toi. Une première horde attaque une demi-heure après la prise en main (D1366) : les trois tourelles de départ ne suffisent pas. Une tourelle louée ou une patrouille d’Open Security la repousse, le bouclier du Dôme amortit les coups, et la Capitale paie {nombre(jeu.catalogue!.carnet.premiere_horde.prime_tx)} TX par préparatif prêt. Si elle passe, la base prend quelques dégâts, rien d’irréparable.
       </p>
     {/if}
     <p class="note">

@@ -317,8 +317,11 @@ function donneesInterception(combat: Combat, i: IssueInterception) {
 function donneesDefense(vue: VueBase, combat: Combat, defense: Defense) {
   const t = textes.jeu.combat.vague;
   const pct = nombre(defense.degats_pct, 1);
+  // D1366 : la prime des préparatifs, versée à l'instant de la première horde.
+  const prime = vue.etat.journal.find((m) => m.instant === combat.instant && m.quoi.type === 'aide_developpement' && m.quoi.but === 'preparatifs')?.quoi;
+  const paie = prime?.type === 'aide_developpement' ? ` ${remplir(t.prime, { tx: nombre(prime.tx) })}` : '';
   const issue = defense.repoussee
-    ? { k: t.repoussee_k, h: t.repoussee_h, txt: remplir(t.repoussee, { pct }) }
+    ? { k: t.repoussee_k, h: t.repoussee_h, txt: remplir(t.repoussee, { pct }) + paie }
     : { k: t.passee_k, h: t.passee_h, txt: remplir(t.passee, { pct }) };
   const donnees = {
     base: true,

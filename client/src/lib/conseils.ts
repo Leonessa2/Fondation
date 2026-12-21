@@ -65,7 +65,8 @@ export function conseils(vue: VueBase): Conseil[] {
     }
   }
   // D1429 (Preda, Q-ERG4) : les points à régler de la base restent dans « À faire » ; ici, seulement l'attaque annoncée.
-  for (const a of alertes(vue).filter((x) => x.cle === 'vague')) {
+  // D1366 : la première horde a son panneau, en tête de la base.
+  for (const a of alertes(vue).filter((x) => x.cle === 'vague' && !vue.etat.vague?.premiere)) {
     liste.push({ id: `base:${a.cle ?? a.texte}`, texte: a.texte, grave: a.grave, solutions: [{ libelle: a.action, vers: a.vers }] });
   }
   return liste;

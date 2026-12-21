@@ -567,6 +567,22 @@
       "corrompu": "Infesté par l’Essaim : {nom} ne fonctionne plus.",
       "reprendre": "Reprendre"
     },
+    "premiere_horde": {
+      "titre": "La horde arrive",
+      "avis_passe": "Trois tourelles ne suffiront pas : elle passera. Il nous faut du renfort, tourelle ou gardes.",
+      "avis_bouclier": "Le bouclier amortira les coups, mais elle passera quand même. Il nous faut une tourelle ou des gardes.",
+      "avis_tient": "Avec ça, on devrait tenir. Ce qui reste à préparer nous évitera des dégâts.",
+      "avis_complet": "Tout est prêt. Qu’elle vienne.",
+      "tourelle": { "nom": "Une tourelle de plus", "effet": "Louée pour un jour", "pret": "En place", "fait": "Louée pour un jour : {objet}." },
+      "gardes": { "nom": "Une patrouille", "effet": "Deux gardes pour un jour", "pret": "En poste", "fait": "Deux gardes d’Open Security sont en poste au Périmètre." },
+      "bouclier": { "nom": "Le bouclier", "effet": "Plus tôt allumé, plus chargé", "pret": "Allumé, il se charge", "fait": "Le bouclier est allumé : il se charge." },
+      "payer": "{tx} TX",
+      "allumer": "Allumer",
+      "sans_generateur": "Pose un générateur dans le Dôme",
+      "sans_courant": "Pas assez d’énergie : monte la Centrale",
+      "prime_chaque": "Si on la repousse, la Capitale paie {tx} TX par préparatif.",
+      "prime": "Prime de la Capitale si on la repousse : {tx} TX"
+    },
     "carnet": {
       "titre": "Carnet",
       "rang": "Rang : {rang}",
@@ -605,7 +621,8 @@
         "perimetre": "Monte le Périmètre au niveau 2.",
         "tourelles": "Pose une 4ᵉ tourelle (Périmètre niveau 4).",
         "vague": "Repousse une vraie vague de l’Essaim.",
-        "couvee": "Détruis une couvée de l’Essaim."
+        "couvee": "Détruis une couvée de l’Essaim.",
+        "preparatifs": "Première horde repoussée, la base était prête."
       }
     },
     "colonne": {
@@ -3918,7 +3935,7 @@
           {
             "code": "E42M1",
             "voix": "ia",
-            "texte": "Une épave, une horde, et regarde-nous : une base qui tourne ! Maintenant, c’est toi qui décides. J’ai ouvert ton carnet, dans la base : produire, explorer ou défendre, commence par ce qui te plaît. Et ne traîne pas : une horde sort de sa ruche. Elle sera là dans une demi-heure."
+            "texte": "Une épave, une horde, et regarde-nous : une base qui tourne ! Maintenant, c’est toi qui décides. J’ai ouvert ton carnet, dans la base : produire, explorer ou défendre, commence par ce qui te plaît. Et ne traîne pas : une horde sort de sa ruche. Elle sera là dans une demi-heure, et trois tourelles ne suffiront pas. J’ai préparé la liste de ce qui peut nous sauver."
           }
         ]
       },
@@ -7364,6 +7381,7 @@
         "repoussee_k": "Vague repoussée",
         "repoussee_h": "Défense tenue",
         "repoussee": "Les tourelles du Périmètre ont arrêté la horde. Dégâts généraux de la base : +{pct} %.",
+        "prime": "La Capitale paie tes préparatifs : {tx} TX.",
         "passee_k": "La horde a atteint la base",
         "passee_h": "L’Essaim passe",
         "passee": "Dégâts généraux de la base : +{pct} % (Repair, à la Métropole, ou l’équipe de maintenance les réparent). Plus de tourelles au Périmètre arrêtent mieux les vagues."

@@ -1990,6 +1990,12 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
         return;
     };
     if !repousse(d, etat, vague.ruche, vague.arrivee) {
+        // D1366 : ce que le joueur avait préparé, avant que le combat n'use le bouclier.
+        let prets = if vague.premiere {
+            crate::carnet::preparatifs(d, etat, vague.arrivee)
+        } else {
+            0
+        };
         let mut combat = if vague.unites.is_empty() {
             jouer_vague(d, etat, vague.ruche, vague.arrivee)
         } else {
@@ -2037,7 +2043,11 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
                 corrompus: defense.corrompus.clone(),
                 biomasse_kg: biomasse,
             };
+            let repoussee = defense.repoussee;
             crate::journal::noter(etat, vague.arrivee, issue);
+            if repoussee {
+                crate::carnet::primer(d, etat, prets, vague.arrivee);
+            }
         }
         garder(d, etat, combat, Camp::Defenseur);
     } else {

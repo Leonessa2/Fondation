@@ -440,3 +440,13 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. PROVISO
 - **Écartés après mesure** : la Centrale et le Chantier au choix du ch. 4 (rien, ou 1 %, au niveau 1) ; la baie de calcul (sans effet dans les règles) ; une avance de 60 TX (toute la base réparée, l’étape suivante bloquait).
 - **Sons** : dix effets tirés de trois packs CC0 (sources dans `client/src/sons/LISEZMOI.md`), réglables au smartphone. Choisis sur mesures (durée, force, hauteur), pas encore à l’oreille.
 - **PROVISOIRE (Q-PEM12)** : tous les chiffres des choix.
+
+**D1366 · 21/12/2026 · La première horde se prépare** (Preda, 21/12 : « Oui, commence »).
+- **Le vide comblé** : une demi-heure sépare la prise en main de la première horde. Un panneau « La horde arrive », en tête de la base, la décompte à la seconde ; ailleurs, l’en-tête du jeu donne déjà le temps qui reste. L’IA y dit franchement si la base tiendra.
+- **Trois préparatifs, chacun à un clic** : louer une tourelle pour un jour (60 TX), prendre une patrouille de deux gardes (300 TX), allumer le bouclier du Dôme (de l’énergie ; il se charge jusqu’à l’attaque).
+- **Le combat en dépend** : la horde compte jusqu’à 8 Grouillants et 2 Cracheurs, au lieu de 4 et 2. Mesuré sur 200 combats par cas, sur Teide et Celean : base laissée telle quelle, elle passe 98 fois sur 100 (6 à 7 % de dégâts) ; bouclier seul, elle passe aussi (4 %) ; une tourelle louée, repoussée 98 fois sur 100 ; une patrouille, toujours repoussée.
+- **Jamais d’irréparable** : quelques points de dégâts, aucun bâtiment infesté.
+- **La Capitale paie** 250 TX par préparatif prêt à l’arrivée, si la horde est repoussée. Une tourelle achetée et posée compte comme une tourelle louée.
+- **Pas de répétition** : le conseil du visiophone et le message du Superviseur se taisent pour cette horde-là ; la ligne « À faire » du résumé reste.
+- **Moteur** : `[premiere_horde]` dans `donnees/carnet.toml`, `preparatifs` et `primer` dans `moteur/src/carnet.rs`. Le joueur automatique se prépare aussi. Remplace « les trois tourelles de départ la repoussent » (D1362).
+- **PROVISOIRE (Q-PEM13)** : taille de la horde, délai et prime.

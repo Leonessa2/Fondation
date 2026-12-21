@@ -175,6 +175,8 @@ function annoncerEssaim(vue: VueBase): void {
   const v = vagueReperee(vue);
   if (v && vagueAnnoncee !== `${v.arrivee}`) {
     vagueAnnoncee = `${v.arrivee}`;
+    // D1366 : la première horde a son propre panneau et son décompte.
+    if (v.premiere) return;
     annoncer({
       genre: 'erreur',
       texte: remplir(t.radio_reperee, {

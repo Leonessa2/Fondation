@@ -690,6 +690,22 @@ fn faire_le_plein(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
 
 /// D1362 : le carnet de colonie. Il monte le Périmètre au niveau 2 (l'Excavation et les ventes viennent toutes seules).
 fn suivre_le_carnet(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
+    // D1366 : la première horde arrive : le bouclier s'il reste du courant, et une tourelle louée pour un jour.
+    if etat.vague.as_ref().is_some_and(|v| v.premiere) {
+        if !etat.bouclier {
+            j.essai(etat, &Action::Bouclier { actif: true }, t, false);
+        }
+        if moteur::locations::tourelles(etat, t).is_empty() {
+            if let Some(r) = j.d.metropole.locations.tourelles.first() {
+                let louer = Action::LouerTourelles {
+                    objet: r.objet.clone(),
+                    nombre: 1,
+                    duree: 0,
+                };
+                j.essai(etat, &louer, t, false);
+            }
+        }
+    }
     if etat.niveau(IdBatiment::Perimetre) < 2 && etat.tx > RESERVE_TX {
         j.essai(
             etat,

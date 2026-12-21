@@ -61,8 +61,57 @@ pub struct ButCarnet {
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct FichierCarnet {
+    pub premiere_horde: ReglesPremiereHorde,
     #[serde(rename = "but")]
     pub buts: Vec<ButCarnet>,
+}
+
+/// D1366 : la première horde du jeu libre et ses préparatifs.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesPremiereHorde {
+    /// Secondes entre la sortie de la prise en main et la horde.
+    #[ts(type = "number")]
+    pub delai_s: i64,
+    /// Au plus tant d'unités par sorte.
+    pub par_sorte: usize,
+    /// À partir de combien de tourelles (posées ou louées) le Périmètre est renforcé.
+    pub tourelles: usize,
+    /// La prime de la Capitale pour chaque préparatif prêt, si la horde est repoussée.
+    #[ts(type = "number")]
+    pub prime_tx: i64,
+}
+
+/// D1366 : les préparatifs prêts à cet instant, sur trois : une tourelle de plus, des gardes en poste, le bouclier chargé.
+pub fn preparatifs(d: &Donnees, etat: &EtatBase, instant: i64) -> i64 {
+    let tourelles = etat.tourelles.len() + crate::locations::tourelles(etat, instant).len();
+    [
+        tourelles >= d.carnet.premiere_horde.tourelles,
+        crate::securite::en_poste(etat, instant) > 0,
+        etat.bouclier && etat.bouclier_pv > 0.0,
+    ]
+    .iter()
+    .map(|pret| i64::from(*pret))
+    .sum()
+}
+
+/// D1366 : la première horde repoussée, la Capitale paie les préparatifs qui étaient prêts.
+pub fn primer(d: &Donnees, etat: &mut EtatBase, prets: i64, instant: i64) {
+    let tx = prets * d.carnet.premiere_horde.prime_tx;
+    if tx <= 0 {
+        return;
+    }
+    etat.tx += tx;
+    noter(
+        etat,
+        instant,
+        Evenement::AideDeveloppement {
+            but: "preparatifs".into(),
+            tx,
+            objets: BTreeMap::new(),
+        },
+    );
 }
 
 /// Où en est la base sur une mesure.
@@ -121,13 +170,8 @@ pub fn aider(d: &Donnees, etat: &mut EtatBase, instant: i64) {
     }
 }
 
-/// D1362 : secondes entre la sortie de la prise en main et la première horde (la suivante n'arrive qu'après trois jours).
-/// Le joueur la voit venir : son Superviseur l'annonce tout de suite.
-pub const PREMIERE_HORDE_DELAI_S: i64 = 1800;
-/// Au plus tant d'unités par sorte : les trois tourelles de la prise en main la repoussent.
-pub const PREMIERE_HORDE_PAR_SORTE: usize = 4;
-
-/// Lance une fois la première horde du jeu libre, petite, au sol, de la ruche la plus proche.
+/// D1362, D1366 : lance une fois la première horde du jeu libre, au sol, de la ruche la plus proche (la suivante n'arrive
+/// qu'après trois jours). Le joueur la voit venir : son Superviseur l'annonce tout de suite.
 pub fn premiere_horde(d: &Donnees, etat: &mut EtatBase, instant: i64) {
     if etat.premiere_horde || etat.tutoriel < TUTO_LIBRE || etat.vague.is_some() {
         return;
@@ -137,7 +181,7 @@ pub fn premiere_horde(d: &Donnees, etat: &mut EtatBase, instant: i64) {
     };
     let unites: Vec<(String, usize)> = crate::hordes::unites(d, 1, false)
         .into_iter()
-        .map(|(g, n)| (g, n.min(PREMIERE_HORDE_PAR_SORTE)))
+        .map(|(g, n)| (g, n.min(d.carnet.premiere_horde.par_sorte)))
         .filter(|(_, n)| *n > 0)
         .collect();
     if unites.is_empty() {
@@ -146,7 +190,7 @@ pub fn premiere_horde(d: &Donnees, etat: &mut EtatBase, instant: i64) {
     etat.premiere_horde = true;
     etat.vague = Some(crate::combat::Vague {
         ruche,
-        arrivee: instant + PREMIERE_HORDE_DELAI_S,
+        arrivee: instant + d.carnet.premiere_horde.delai_s,
         unites,
         aerienne: false,
         tutoriel: true,
@@ -242,26 +286,73 @@ mod tests {
         }
     }
 
-    /// D1362 : la première horde du jeu libre arrive une demi-heure après la prise en main ; les tourelles posées la
-    /// repoussent sur les trois planètes, et le but du carnet est atteint.
+    /// D1366 : la première horde passe une base laissée telle quelle, sans rien d'irréparable ; une tourelle louée ou une
+    /// patrouille la repousse, sur les trois planètes, et la Capitale paie ce qui était prêt.
     #[test]
-    fn la_premiere_horde_se_repousse_avec_les_tourelles_de_depart() {
+    fn la_premiere_horde_depend_des_preparatifs() {
+        use crate::actions::{jouer_avec, Action};
+        let louer = Action::LouerTourelles {
+            objet: "tourelle_normale_1".into(),
+            nombre: 1,
+            duree: 0,
+        };
+        let patrouille = Action::ContratSecurite {
+            contrat: "patrouille".into(),
+        };
+        let bouclier = Action::Bouclier { actif: true };
         for planete in crate::donnees::PLANETES_OUVERTES {
             let d = crate::donnees::donnees_de(planete);
-            for k in 0..60 {
-                let depart = 1_797_206_400 + k * 7_919;
-                let (mut etat, t) = crate::actions::prise_en_main_jouee(planete, depart).unwrap();
-                crate::temps::avancer_avec(d, &mut etat, t + 60);
-                premiere_horde(d, &mut etat, t + 60);
-                let vague = etat.vague.clone().expect("la première horde part");
-                assert!(vague.premiere);
-                crate::temps::avancer_avec(d, &mut etat, vague.arrivee + 5);
-                let x = etat.combats.last().unwrap().defense.clone().unwrap();
-                assert!(x.repoussee && !x.tutoriel, "{planete} {k} {x:?}");
-                assert!(etat.degats_pct < 10.0, "{planete} {}", etat.degats_pct);
-                assert!(mesurer(&etat, MesureCarnet::VaguesRepoussees) >= 1.0);
-                premiere_horde(d, &mut etat, vague.arrivee + 10);
-                assert!(etat.vague.is_none(), "une seule fois");
+            let regles = &d.carnet.premiere_horde;
+            let cas: [(&[&Action], i64); 5] = [
+                (&[], 0),
+                (&[&bouclier], 1),
+                (&[&louer], 1),
+                (&[&patrouille], 1),
+                (&[&bouclier, &louer, &patrouille], 3),
+            ];
+            for (n, (gestes, prets)) in cas.iter().enumerate() {
+                let (mut gagnees, mut pires) = (0, 0.0_f64);
+                for k in 0..20 {
+                    let depart = 1_797_206_400 + k * 7_919;
+                    let (mut etat, t) =
+                        crate::actions::prise_en_main_jouee(planete, depart).unwrap();
+                    // La horde de démonstration finit d'abord.
+                    let t = t + 60;
+                    crate::temps::avancer_avec(d, &mut etat, t);
+                    premiere_horde(d, &mut etat, t);
+                    let vague = etat.vague.clone().expect("la première horde part");
+                    assert!(vague.premiere && vague.arrivee == t + regles.delai_s);
+                    for geste in *gestes {
+                        jouer_avec(d, &mut etat, geste, t + 60).unwrap();
+                    }
+                    crate::temps::avancer_avec(d, &mut etat, vague.arrivee - 5);
+                    assert_eq!(
+                        preparatifs(d, &etat, vague.arrivee - 5),
+                        *prets,
+                        "{planete} {n}"
+                    );
+                    crate::temps::avancer_avec(d, &mut etat, vague.arrivee + 5);
+                    let x = etat.combats.last().unwrap().defense.clone().unwrap();
+                    assert!(x.premiere && !x.tutoriel && x.corrompus.is_empty());
+                    pires = pires.max(etat.degats_pct);
+                    gagnees += i32::from(x.repoussee);
+                    let prime = etat.journal.iter().find_map(|m| match &m.quoi {
+                        Evenement::AideDeveloppement { but, tx, .. } if but == "preparatifs" => {
+                            Some(*tx)
+                        }
+                        _ => None,
+                    });
+                    let due = (x.repoussee && *prets > 0).then_some(prets * regles.prime_tx);
+                    assert_eq!(prime, due, "{planete} {n}");
+                    premiere_horde(d, &mut etat, vague.arrivee + 10);
+                    assert!(etat.vague.is_none(), "une seule fois");
+                }
+                assert!(pires < 15.0, "{planete} {n} {pires}");
+                if n < 2 {
+                    assert!(gagnees <= 4, "{planete} {n} {gagnees}");
+                } else {
+                    assert!(gagnees >= 18, "{planete} {n} {gagnees}");
+                }
             }
         }
     }

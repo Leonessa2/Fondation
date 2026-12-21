@@ -19,6 +19,7 @@
   import ActionDebut from './ActionDebut.svelte';
   import Debut from './Debut.svelte';
   import Carnet from './Carnet.svelte';
+  import Horde from './Horde.svelte';
   import Resume from './Resume.svelte';
   import Travaux from './Travaux.svelte';
 
@@ -83,6 +84,7 @@
     {#if batiment !== null && ouvert === null && !debut}<BatimentAbsent {batiment} />{/if}
     {#if famille === null}
       <!-- D1432 : « À faire » d'abord ; le carnet vient après. -->
+      <Horde {vue} />
       <Resume {vue}><Carnet {vue} /></Resume>
     {:else}
       {#each visibles as p (p.id)}
