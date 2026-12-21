@@ -381,6 +381,35 @@ pub struct ReglesUnites {
     pub munitions_kg: f64,
     #[serde(rename = "experience")]
     pub experiences: Vec<NiveauExperience>,
+    /// D1417 : les sacs à dos (Bâtiment-Unité Sac).
+    #[serde(rename = "sac")]
+    pub sacs: Vec<SacUnite>,
+    /// D1417 : ce qui fait marcher ou voler une unité (Bâtiment-Unité Sol ou Air).
+    #[serde(rename = "deplacement")]
+    pub deplacements: Vec<DeplacementUnite>,
+}
+
+/// D1417 : un sac à dos : ce que porte l'unité qui l'a.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct SacUnite {
+    pub id: String,
+    pub soute_kg: f64,
+    pub poids_kg: f64,
+    pub achat: f64,
+}
+
+/// D1417 : des bottes (au sol) ou un réacteur dorsal (en l'air), et leur vitesse.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct DeplacementUnite {
+    pub id: String,
+    pub domaine: crate::donnees::Domaine,
+    pub vitesse_kmh: f64,
+    pub poids_kg: f64,
+    pub achat: f64,
 }
 
 /// D1116 : un niveau d'Expérience : l'objet posé dans le Bâtiment-Unité Expérience, son multiplicateur de dégâts et de
@@ -403,6 +432,9 @@ pub struct ArmeUnite<'a> {
 
 /// Le marqueur de `accepte` qui veut dire « toutes les armes d'infanterie » (l'Armement).
 pub const TOUTES_ARMES: &str = "arme_*";
+/// D1417 : de même pour les sacs à dos (le Sac) et pour les bottes et réacteurs dorsaux (Sol ou Air).
+pub const TOUS_SACS: &str = "sac_*";
+pub const TOUS_DEPLACEMENTS: &str = "deplacement_*";
 
 /// L'arme d'infanterie d'un identifiant (`arme_normale_1`), s'il en est une.
 pub fn lire_arme<'a>(d: &'a Donnees, id: &str) -> Option<ArmeUnite<'a>> {
@@ -477,10 +509,39 @@ pub fn deployer_unites(d: &mut Donnees) {
             liquide: false,
         });
     }
+    // D1417 : les sacs à dos, les bottes et les réacteurs dorsaux.
+    let sacs = r.sacs.iter().map(|s| (&s.id, s.poids_kg, s.achat));
+    let pas = r.deplacements.iter().map(|p| (&p.id, p.poids_kg, p.achat));
+    for (id, poids_kg, achat) in sacs.chain(pas) {
+        d.objets.objets.push(FicheObjet {
+            id: id.clone(),
+            categorie: "unite".into(),
+            vrac: false,
+            poids_kg,
+            liquide: false,
+        });
+        d.metropole.articles.push(Article {
+            objet: id.clone(),
+            compagnie: compagnie.clone(),
+            ligue: None,
+            achat: Some(achat),
+            vente: Some((achat * rachat / 100.0).round()),
+        });
+    }
+    let listes = [
+        (TOUTES_ARMES, ids),
+        (TOUS_SACS, r.sacs.iter().map(|s| s.id.clone()).collect()),
+        (
+            TOUS_DEPLACEMENTS,
+            r.deplacements.iter().map(|p| p.id.clone()).collect(),
+        ),
+    ];
     for e in &mut d.flottes.equipements {
-        if e.accepte.iter().any(|a| a == TOUTES_ARMES) {
-            e.accepte.retain(|a| a != TOUTES_ARMES);
-            e.accepte.extend(ids.iter().cloned());
+        for (marque, liste) in &listes {
+            if e.accepte.iter().any(|a| a == marque) {
+                e.accepte.retain(|a| a != marque);
+                e.accepte.extend(liste.iter().cloned());
+            }
         }
     }
 }

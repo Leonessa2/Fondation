@@ -136,10 +136,19 @@ export function risqueInterception(flotte: Flotte, planete: string): number {
   return (brut * r.puissance_moitie) / (r.puissance_moitie + Math.max(0, puissance));
 }
 
+/** D1417 : les Bâtiments-Unités Sac et Sol ou Air, comme le moteur (`flottes::SAC`, `DEPLACEMENT`). */
+export const SAC = 'uni_sac';
+export const DEPLACEMENT = 'uni_deplacement';
+
+/** D1417 : ce qui fait marcher ou voler une unité (ses bottes ou son réacteur dorsal), s'il y en a. */
+export function deplacementUnite(v: Vaisseau) {
+  return jeu.catalogue!.flottes.unites.deplacement.find((p) => (v.contenus[DEPLACEMENT]?.[p.id] ?? 0) >= 1 - 1e-9) ?? null;
+}
+
 /** D840 : un véhicule roule ou vole selon sa propulsion montée (Moteur : terre, Propulseur : air), comme le moteur. */
 export function domaineVaisseau(v: Vaisseau): Domaine | null {
-  // D1114 : une escouade de Prédaciens marche : toujours au sol, sans propulsion.
-  if (ficheVaisseau(v.modele)?.unite) return 'terre';
+  // D1417 : une unité marche avec ses bottes, vole avec son réacteur dorsal.
+  if (ficheVaisseau(v.modele)?.unite) return deplacementUnite(v)?.domaine ?? null;
   for (const id of v.equipements) {
     const p = ficheEquipement(id)?.propulsion;
     if (p) return p;
@@ -252,6 +261,11 @@ export function stockageKg(v: Vaisseau, equipement: string): number {
 
 /** Capacité de la soute d'un véhicule, à son niveau. */
 export function souteVehicule(v: Vaisseau): number {
+  // D1417 : une unité porte ce que tient son sac à dos, au niveau de son Sac.
+  if (ficheVaisseau(v.modele)?.unite) {
+    const sac = jeu.catalogue!.flottes.unites.sac.find((s) => (v.contenus[SAC]?.[s.id] ?? 0) >= 1 - 1e-9);
+    return (sac?.soute_kg ?? 0) * croissance(niveauDe(v, SAC));
+  }
   return (ficheVaisseau(v.modele)?.soute_kg ?? 0) * croissance(niveauDe(v, 'soute'));
 }
 
@@ -306,14 +320,16 @@ export function ficheEquipement(id: string) {
 
 /** Les équipements sans lesquels ce véhicule ne part pas, et qu'il n'a pas. */
 export function manquants(v: Vaisseau): string[] {
-  // D1116 : une unité n'a pas d'équipement indispensable (ni Poste, ni Générateur, ni propulsion).
-  if (ficheVaisseau(v.modele)?.unite) return [];
+  // D1116, D1417 : à une unité, il ne faut que ses bottes ou son réacteur dorsal.
+  if (ficheVaisseau(v.modele)?.unite) return deplacementUnite(v) ? [] : [PAS];
   const requis = jeu.catalogue!.flottes.equipement.filter((e) => e.requis && !v.equipements.includes(e.id)).map((e) => e.id);
   // D840 : il lui faut aussi une propulsion, Moteur ou Propulseur.
   return domaineVaisseau(v) === null ? [...requis, PROPULSION] : requis;
 }
 /** Ce qui manque quand ni Moteur ni Propulseur n'est monté. */
 export const PROPULSION = 'propulsion';
+/** D1417 : de même pour une unité sans bottes ni réacteur dorsal. */
+export const PAS = 'bottes_ou_reacteur';
 
 function poidsKg(objet: string): number {
   return fiche(objet)?.poids_kg ?? 0;
@@ -364,6 +380,8 @@ export function rangementDe(v: Vaisseau, objet: string): string | null {
   if (!chassisPorte(v, objet)) return null;
   for (const e of v.equipements) {
     const f = ficheEquipement(e);
+    // D1417 : une unité n'a qu'un sac, et des bottes ou un réacteur dorsal.
+    if ((e === SAC || e === DEPLACEMENT) && contenuKg(v, e) > 0) continue;
     if (f?.accepte.includes(objet) && contenuKg(v, e) + poidsKg(objet) <= stockageKg(v, e) + 1e-9) return e;
   }
   return null;
@@ -455,7 +473,7 @@ export function caracteristiques(v: Vaisseau) {
   // D840 : la vitesse est celle du type, sur terre ou dans les airs.
   const nef = ficheVaisseau(v.modele);
   const domaine = domaineVaisseau(v);
-  total.vitesse = !nef || !domaine ? 0 : domaine === 'air' ? nef.vitesse_air_kmh : nef.vitesse_terre_kmh;
+  total.vitesse = !nef || !domaine ? 0 : nef.unite ? (deplacementUnite(v)?.vitesse_kmh ?? 0) : domaine === 'air' ? nef.vitesse_air_kmh : nef.vitesse_terre_kmh;
   // Ce que fournissent les objets rangés dans les équipements (D546).
   const a = apports(v);
   total.puissance = a.puissance;

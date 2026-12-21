@@ -101,7 +101,19 @@ export const CATEGORIES: Record<string, Dessin> = {
   defense: { trace: 'M4 20h12 M6 20l2-7h4l2 7 M6 13a4 4 0 018-1l7-4 M10 9V6', couleur: '#ff4d5e' },
   outil: { trace: OUTIL_VIDE, couleur: '#7fc8ff' },
   vehicule: { trace: 'M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8 M12 2v4 M12 18v4 M2 12h4 M18 12h4', couleur: '#b998ff' },
+  /** D1116, D1417 : ce qui équipe un Marine (armes, armure, Expérience). */
+  unite: { trace: 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z M9 12l2 2 4-4', couleur: '#e2c264' },
   vaisseau: { trace: BATIMENTS.spatioport.trace, couleur: BATIMENTS.spatioport.couleur },
+};
+
+/** D1417 : le sac à dos, les bottes et le réacteur dorsal d'un Marine. */
+const SAC_A_DOS = 'M7 9a5 5 0 0110 0v11H7z M9.5 4.5V3h5v1.5 M9 13h6v4H9z M7 11H5v6h2 M17 11h2v6h-2';
+const OBJETS_UNITE: Record<string, Dessin> = {
+  uni_sac: { trace: SAC_A_DOS, couleur: '#e2c264' },
+  sac_dos: { trace: SAC_A_DOS, couleur: '#e2c264' },
+  uni_deplacement: { trace: 'M8 3h6v9l6 3v4H6V9z M6 19v2h14v-2 M10 7h4', couleur: '#e2c264' },
+  bottes: { trace: 'M8 3h6v9l6 3v4H6V9z M6 19v2h14v-2 M10 7h4', couleur: '#e2c264' },
+  reacteur_dorsal: { trace: 'M6 4h4v11H6z M14 4h4v11h-4z M10 7h4 M10 11h4 M7 15l-1 5 2-1.5L10 20l-1-5 M15 15l-1 5 2-1.5 2 1.5-1-5', couleur: '#43d1ff' },
 };
 
 /** Le Buggy vu de côté (dessin provisoire, en attendant son image). */
@@ -117,6 +129,7 @@ export function dessinObjet(objet: string, categorie: string): Dessin {
   if (objet === 'buggy') return BUGGY;
   if (objet in COMBUSTIBLES) return COMBUSTIBLES[objet as Combustible];
   if (objet in OUTILS) return OUTILS[objet as Outil];
+  if (racine in OBJETS_UNITE) return OBJETS_UNITE[racine];
   if (racine in PIECES) return PIECES[racine as Piece];
   return CATEGORIES[categorie] ?? CATEGORIES.ressource;
 }

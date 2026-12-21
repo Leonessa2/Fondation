@@ -103,3 +103,14 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Quai** : le menu « Flottes › Véhicules » était écrasé à 6 px par la classe commune `.fil` de `styles.css` (la barre fine) ; il a sa propre classe. À bord, le nom d'un objet n'est plus coupé.
 - **Raffinerie** : à la place de la photo, « Il en sort » : chaque minerai, déchet et perte, sa part et ses kg/h. L'entrée liste ce que l'Entrepôt a à raffiner, avec « Charger » (tout ce qui tient). Le message dit « À l'arrêt : rien n'est chargé », sans renvoyer à la « barre rapide » ni au « fonctionnement ». Le résumé des lignes suit l'ordre de la file.
 - Le charbon et le pétrole chargés apparaissent dans la file de la page (ils y manquaient).
+
+**D1417 · 21/12/2026 · Les Marines en bâtiments : Sac et Sol ou Air** (Preda, 21/12 : « oui, code les Marines selon l'architecture » ; `PLAN-STRUCTURE-BATIMENTS.md` § 6).
+- Un seul châssis, **Marine Preda** (`predaciens`), et cinq Bâtiments-Unités : Armement, Structure, **Sac** (`uni_sac`), **Sol ou Air** (`uni_deplacement`), Expérience. Chacun reçoit des items (catégorie **Item-Terran-Unit**), qui font les chiffres de l'unité.
+- **Bottes** : Preda-Sol, à pied, 15 km/h. **Réacteur dorsal** : Preda-Air, en vol, 40 km/h. Sans l'un ni l'autre, l'unité ne part pas. Un seul des deux, un seul sac.
+- **Sac à dos** Gen I : 200 kg, Gen II : 350 kg ; améliorer le Sac l'agrandit. L'unité n'a plus de soute à elle.
+- Elle sort nue de chez Defense Steel (4 200 TX et dix recrues). Bottes 150 TX, réacteur 1 650 TX, sacs 150 et 400 TX : un Marine équipé coûte ce qu'il coûtait (4 500 au sol, 6 000 en vol).
+- À la base, son équipement se prend à l'Entrepôt et y retourne, depuis sa page ; en route, il vient de son sac.
+- État v22 : les Marines d'avant reçoivent sac et bottes (ou réacteur, pour l'ancien châssis `preda_air`, retiré) et gardent leurs chiffres. Les escouades de l'État sont équipées d'office.
+- Tests : marche ou vole selon l'équipement, équipement à la base, bases d'avant. Q-K328 close.
+
+**D1418 · 21/12/2026 · Réponses de Preda au relevé des questions** (drones, abonnements, hordes, essaimage, drapeaux, réinstallation sur la carte, stockage par véhicule). En cours : un lot par sujet.

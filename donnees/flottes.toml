@@ -763,6 +763,34 @@ stockage_kg = 60.0
 accepte = ["armure_inf_legere", "armure_inf_moyenne", "armure_inf_lourde"]
 origine = {}
 
+# D1417 (Preda, 21/12 : « ce sont des bâtiments qui composent l'unité, dans lesquels on peut mettre des items qui
+# définiront ses caractéristiques ») : le Sac (un sac à dos : ce que porte l'unité) et Sol ou Air (des bottes : elle
+# marche ; un réacteur dorsal : elle vole), comme le Moteur ou le Propulseur d'un véhicule. Sans rien dans « Sol ou Air »,
+# elle ne part pas ; sans sac, elle ne porte rien. origine : ce qu'ont les escouades de l'État (bastions, villes).
+[[equipement]]
+id = "uni_sac"
+unite = true
+requis = false
+niveau = 1
+cpu = 0
+mw = 0.0
+blindage = 0.0
+stockage_kg = 40.0
+accepte = ["sac_*"]
+origine = { sac_dos_1 = 1.0 }
+
+[[equipement]]
+id = "uni_deplacement"
+unite = true
+requis = false
+niveau = 1
+cpu = 0
+mw = 0.0
+blindage = 0.0
+stockage_kg = 130.0
+accepte = ["deplacement_*"]
+origine = { bottes = 1.0 }
+
 [[equipement]]
 id = "uni_experience"
 unite = true
@@ -785,6 +813,35 @@ puissance = [10.0, 18.0]
 poids_kg = [15.0, 18.0]
 achat = [250.0, 500.0]
 munitions_kg = 3.0
+
+# D1417 : les sacs à dos (la soute de l'unité, multipliée par le niveau de son Sac) et ce qui la fait marcher ou voler,
+# pour une escouade de dix. Defense Steel les vend ; un Marine nu avec ses bottes et un sac coûte ce que coûtait le
+# Preda-Sol (4 500 TX), avec un réacteur dorsal ce que coûtait le Preda-Air (6 000 TX).
+[[unites.sac]]
+id = "sac_dos_1"
+soute_kg = 200.0
+poids_kg = 20.0
+achat = 150.0
+
+[[unites.sac]]
+id = "sac_dos_2"
+soute_kg = 350.0
+poids_kg = 35.0
+achat = 400.0
+
+[[unites.deplacement]]
+id = "bottes"
+domaine = "terre"
+vitesse_kmh = 15.0
+poids_kg = 20.0
+achat = 150.0
+
+[[unites.deplacement]]
+id = "reacteur_dorsal"
+domaine = "air"
+vitesse_kmh = 40.0
+poids_kg = 120.0
+achat = 1650.0
 
 [[unites.experience]]
 id = "experience_recrue"
@@ -864,10 +921,11 @@ tourelles = ["normale", "percante", "siege", "magique"]
 protections = ["legere", "moyenne", "lourde"]
 pv = 120.0
 cadence = 1.0
-vitesse_terre_kmh = 15.0
+# D1417 : sa vitesse vient de ses bottes ou de son réacteur dorsal, sa soute de son sac à dos ([[unites.sac]]).
+vitesse_terre_kmh = 0.0
 vitesse_air_kmh = 0.0
 survol = false
-soute_kg = 200.0
+soute_kg = 0.0
 blindage = 0.0
 transporte = 0
 reservoir_kg = 0.0
@@ -877,35 +935,6 @@ pieces = []
 # D1115 : un Châssis-Unit, pas un véhicule : à 0 % d'état, l'escouade meurt (elle quitte sa flotte, son équipement avec elle).
 unite = true
 porte_kg = 800.0
-
-# D1334 (Preda, 20/12 : « Châssis-Units-Terran : Marine Preda-Sol / Preda-Air ») : l'escouade de Prédaciens ci-dessus est
-# le Marine Preda-Sol ; le Marine Preda-Air est la même escouade en armure de vol : toujours en l'air, sans véhicule.
-# PROVISOIRE (Q-K328) : vitesse, prix ; les mêmes armes, armures et Bâtiments-Unités que le Preda-Sol.
-[[vaisseau]]
-id = "preda_air"
-detection_u = 25.0
-usine = "air"
-code = "MA"
-attaque = "normale"
-armure = "moyenne"
-attaque_points = 3.0
-defense_points = 6.0
-tourelles = ["normale", "percante", "siege", "magique"]
-protections = ["legere", "moyenne", "lourde"]
-pv = 110.0
-cadence = 1.0
-vitesse_terre_kmh = 0.0
-vitesse_air_kmh = 40.0
-survol = true
-soute_kg = 150.0
-blindage = 0.0
-transporte = 0
-reservoir_kg = 0.0
-trouve_avec = []
-trouve_contenu = {}
-pieces = []
-unite = true
-porte_kg = 600.0
 
 # Les autres classes (BIBLE §6.2), vendues en coque nue par AstroCasse dans chaque Métropole (D573).
 # PROVISOIRE (Q-NEF1) : domaine, soute, blindage, places embarquées.

@@ -103,6 +103,81 @@ mod tests {
         assert_eq!(recrues(&etat), plafond(d, &etat));
     }
 
+    /// D1417 : un Marine sort de la Caserne nu ; à la base, ses bottes, son réacteur et son sac viennent de l'Entrepôt et y
+    /// retournent ; ailleurs, seulement de la soute.
+    #[test]
+    fn un_marine_s_equipe_a_la_base() {
+        use crate::flottes::{Flotte, DEPLACEMENT, ESCOUADE};
+        let d = donnees();
+        let mut etat = EtatBase::neuve(0);
+        etat.tutoriel = TUTO_FINI;
+        etat.ajouter(ESCOUADE, 1.0);
+        let activer = Action::ActiverVaisseau {
+            objet: ESCOUADE.into(),
+        };
+        jouer_avec(d, &mut etat, &activer, 0).unwrap();
+        let v = etat.hangar.pop().unwrap();
+        assert!(!v.complet(d));
+        let mut f = Flotte::vide(etat.position(d));
+        f.vaisseaux.push(v);
+        etat.flottes = vec![f];
+        let monter = |objet: &str| Action::MonterEquipement {
+            flotte: 0,
+            position: 0,
+            objet: objet.into(),
+        };
+        assert_eq!(
+            jouer_avec(d, &mut etat, &monter("reacteur_dorsal"), 0),
+            Err(Refus::ObjetAbsent)
+        );
+        etat.ajouter("reacteur_dorsal", 1.0);
+        jouer_avec(d, &mut etat, &monter("reacteur_dorsal"), 0).unwrap();
+        assert!(etat.flottes[0].vole(d) && !etat.entrepot.contains_key("reacteur_dorsal"));
+        let retirer = Action::RetirerContenu {
+            flotte: 0,
+            position: 0,
+            equipement: DEPLACEMENT.into(),
+            objet: "reacteur_dorsal".into(),
+        };
+        jouer_avec(d, &mut etat, &retirer, 0).unwrap();
+        assert_eq!(etat.entrepot["reacteur_dorsal"], 1.0);
+        etat.flottes[0].position = [2000.0, 1500.0];
+        assert_eq!(
+            jouer_avec(d, &mut etat, &monter("reacteur_dorsal"), 0),
+            Err(Refus::ObjetAbsent)
+        );
+    }
+
+    /// D1417 : les Marines d'avant gardent leurs chiffres : bottes et sac pour le Preda-Sol, réacteur pour le Preda-Air.
+    #[test]
+    fn les_marines_d_avant_sont_equipes() {
+        use crate::flottes::{Flotte, Vaisseau, ESCOUADE, SAC, SOUTE};
+        let d = donnees();
+        let mut etat = EtatBase::neuve(0);
+        etat.version = 21;
+        let ancien = |modele: &str| {
+            let mut v = Vaisseau::carcasse(modele);
+            v.equipements = ["uni_armement", "uni_structure", "uni_experience"]
+                .map(String::from)
+                .to_vec();
+            v.niveaux.insert(SOUTE.into(), 2);
+            v
+        };
+        etat.hangar = vec![ancien("preda_air")];
+        let mut f = Flotte::vide([0.0, 0.0]);
+        f.vaisseaux.push(ancien(ESCOUADE));
+        etat.flottes = vec![f];
+        etat.entrepot.insert("preda_air".into(), 2.0);
+        etat.mettre_a_jour();
+        let (air, sol) = (&etat.hangar[0], &etat.flottes[0].vaisseaux[0]);
+        assert_eq!((air.modele.as_str(), air.vitesse_kmh(d)), (ESCOUADE, 40.0));
+        assert_eq!((sol.vitesse_kmh(d), sol.niveau(d, SAC)), (15.0, 2));
+        assert!(sol.soute_max_kg(d) > 200.0);
+        assert_eq!(etat.entrepot[ESCOUADE], 2.0);
+        assert_eq!(etat.entrepot["reacteur_dorsal"], 2.0);
+        assert!(!etat.entrepot.contains_key("preda_air"));
+    }
+
     /// D1338 : recruter un Marine prend dix recrues ; sans elles, refusé.
     #[test]
     fn un_marine_demande_des_recrues() {

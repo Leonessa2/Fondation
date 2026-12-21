@@ -15,7 +15,7 @@ use crate::flottes::{Flotte, Vaisseau};
 use crate::types::{Combustible, IdBatiment, Ligue, Mode, Outil, Piece};
 
 /// Version du format de l'état (pour le faire évoluer sans casser les bases existantes).
-pub const VERSION_ETAT: u32 = 21;
+pub const VERSION_ETAT: u32 = 22;
 
 /// D1107 : les roches brutes retirées du jeu (il ne reste que la roche brute du sous-sol).
 pub const ROCHES_RETIREES: [&str; 21] = [
@@ -1155,7 +1155,59 @@ impl EtatBase {
         if self.version < 21 {
             self.kit_gare_aux_logisticiens();
         }
+        if self.version < 22 {
+            self.marines_en_batiments();
+        }
         self.version = VERSION_ETAT;
+    }
+
+    /// D1417 : les Marines formés reçoivent les bottes (ou le réacteur dorsal, pour un ancien Preda-Air) et le sac qui
+    /// leur rendent leurs chiffres d'avant ; ceux de l'Entrepôt aussi, à côté d'eux. Le Preda-Air n'est plus un châssis.
+    pub fn marines_en_batiments(&mut self) {
+        use crate::flottes::{DEPLACEMENT, ESCOUADE, SAC, SOUTE};
+        const AIR: &str = "preda_air";
+        for (avant, pas) in [(ESCOUADE, "bottes"), (AIR, "reacteur_dorsal")] {
+            let n = self.entrepot.get(avant).copied().unwrap_or(0.0);
+            if n > 0.0 {
+                *self.entrepot.entry(pas.into()).or_insert(0.0) += n;
+                *self.entrepot.entry("sac_dos_1".into()).or_insert(0.0) += n;
+            }
+        }
+        let monter = |v: &mut Vaisseau| {
+            let pas = match v.modele.as_str() {
+                ESCOUADE => "bottes",
+                AIR => "reacteur_dorsal",
+                _ => return,
+            };
+            v.modele = ESCOUADE.into();
+            for (b, objet) in [(SAC, "sac_dos_1"), (DEPLACEMENT, pas)] {
+                if !v.equipements.iter().any(|e| e == b) {
+                    v.equipements.push(b.into());
+                }
+                v.contenus
+                    .insert(b.into(), BTreeMap::from([(objet.to_string(), 1.0)]));
+            }
+            if let Some(n) = v.niveaux.remove(SOUTE) {
+                v.niveaux.insert(SAC.into(), n);
+            }
+        };
+        self.hangar.iter_mut().for_each(monter);
+        for f in &mut self.flottes {
+            f.vaisseaux.iter_mut().for_each(monter);
+        }
+        for c in &mut self.combats {
+            for m in c.modeles.iter_mut().flatten().filter(|m| *m == AIR) {
+                *m = ESCOUADE.into();
+            }
+        }
+        self.changer_objets(
+            &|nom| {
+                let seul = nom.rsplit_once(':').map_or(nom, |(_, o)| o);
+                (seul == AIR).then(|| nom.replace(AIR, ESCOUADE))
+            },
+            &|g| g,
+            false,
+        );
     }
 
     /// D1323 (Preda, 20/12 : « supprime le Robot d'entretien par ROBX Gen I ») : les robots d'entretien deviennent des

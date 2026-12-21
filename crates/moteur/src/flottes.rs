@@ -179,6 +179,9 @@ pub const PREDACIENS_PAR_ESCOUADE: f64 = 10.0;
 /// D1116 : les Bâtiments-Unités : l'Armement (ses armes) et l'Expérience (son objet d'Expérience).
 pub const ARMEMENT: &str = "uni_armement";
 pub const EXPERIENCE: &str = "uni_experience";
+/// D1417 : le Sac (son sac à dos : ce qu'elle porte) et Sol ou Air (ses bottes ou son réacteur dorsal).
+pub const SAC: &str = "uni_sac";
+pub const DEPLACEMENT: &str = "uni_deplacement";
 /// L'emplacement de la soute, pour les niveaux.
 pub const SOUTE: &str = "soute";
 /// D1329 (Preda, 20/12 : « le Sonar est un module qui se place dans l'Atelier ») : l'Atelier, Bâtiment-Véhicule des
@@ -281,9 +284,44 @@ impl Vaisseau {
 
     /// Capacité de sa soute à son niveau.
     pub fn soute_max_kg(&self, d: &Donnees) -> f64 {
-        let base = d.flottes.vaisseau(&self.modele).map_or(0.0, |v| v.soute_kg);
-        let niveau = self.niveau(d, SOUTE).max(1);
+        // D1417 : une unité porte ce que tient son sac à dos, au niveau de son Bâtiment-Unité Sac.
+        let (base, niveau) = if self.est_unite(d) {
+            let sac = d
+                .flottes
+                .unites
+                .sacs
+                .iter()
+                .find(|s| self.a_dans(SAC, &s.id));
+            (sac.map_or(0.0, |s| s.soute_kg), self.niveau(d, SAC).max(1))
+        } else {
+            let base = d.flottes.vaisseau(&self.modele).map_or(0.0, |v| v.soute_kg);
+            (base, self.niveau(d, SOUTE).max(1))
+        };
         base * d.flottes.regles.croissance_stockage.powi(niveau as i32 - 1)
+    }
+
+    /// Vrai si cet équipement contient cet objet.
+    fn a_dans(&self, equipement: &str, objet: &str) -> bool {
+        self.contenus
+            .get(equipement)
+            .and_then(|c| c.get(objet))
+            .is_some_and(|q| *q >= 1.0 - 1e-9)
+    }
+
+    /// D1417 : ce qui fait marcher ou voler une unité : l'objet de son Bâtiment-Unité Sol ou Air.
+    pub fn deplacement<'a>(&self, d: &'a Donnees) -> Option<&'a crate::armes::DeplacementUnite> {
+        d.flottes
+            .unites
+            .deplacements
+            .iter()
+            .find(|p| self.a_dans(DEPLACEMENT, &p.id))
+    }
+
+    /// D1417 : une unité qui sort de la Caserne : ses Bâtiments-Unités vides, sauf l'Expérience (« Recrue »).
+    pub fn recrue(d: &Donnees, modele: &str) -> Vaisseau {
+        let mut v = Vaisseau::d_usine(d, modele);
+        v.contenus.retain(|e, _| e == EXPERIENCE);
+        v
     }
 
     /// Un véhicule complet, avec le contenu d'usine de ses équipements, et la propulsion d'usine de son type.
@@ -308,9 +346,9 @@ impl Vaisseau {
 
     /// Vrai si aucun équipement indispensable ne manque, propulsion comprise (D840).
     pub fn complet(&self, d: &Donnees) -> bool {
-        // D1116 : une unité n'a pas d'équipement indispensable (ni Poste, ni Générateur, ni MW, ni CPU).
+        // D1116 : une unité n'a ni Poste, ni Générateur, ni MW, ni CPU ; D1417 : il lui faut de quoi marcher ou voler.
         if self.est_unite(d) {
-            return true;
+            return self.domaine(d).is_some();
         }
         self.domaine(d).is_some()
             && d.flottes
@@ -322,9 +360,9 @@ impl Vaisseau {
     /// D840 : il roule ou il vole selon sa propulsion montée (Moteur : terre, Propulseur : air) ; aucune
     /// tant qu'il n'en a pas.
     pub fn domaine(&self, d: &Donnees) -> Option<Domaine> {
-        // D1114 : une escouade à pied est toujours au sol ; D1334 : le Marine Preda-Air toujours en l'air.
-        if let Some(f) = d.flottes.vaisseau(&self.modele).filter(|f| f.unite) {
-            return Some(f.usine);
+        // D1417 : une unité marche avec ses bottes (Preda-Sol), vole avec son réacteur dorsal (Preda-Air).
+        if self.est_unite(d) {
+            return self.deplacement(d).map(|p| p.domaine);
         }
         self.equipements
             .iter()
@@ -505,6 +543,11 @@ impl Vaisseau {
                 continue;
             }
             accepte = true;
+            // D1417 : une unité n'a qu'un sac, et des bottes ou un réacteur dorsal, quel que soit le niveau.
+            let seul = id == SAC || id == DEPLACEMENT;
+            if seul && self.contenu_kg(d, &id) > 0.0 {
+                continue;
+            }
             if self.contenu_kg(d, &id) + poids <= self.stockage_kg(d, &id) + 1e-9 {
                 let contenu = self.contenus.entry(id).or_default();
                 *contenu.entry(objet.to_string()).or_insert(0.0) += 1.0;
@@ -551,6 +594,9 @@ impl Vaisseau {
         let Some(f) = d.flottes.vaisseau(&self.modele) else {
             return 0.0;
         };
+        if f.unite {
+            return self.deplacement(d).map_or(0.0, |p| p.vitesse_kmh);
+        }
         match self.domaine(d) {
             Some(Domaine::Air) => f.vitesse_air_kmh,
             Some(Domaine::Terre) => f.vitesse_terre_kmh,

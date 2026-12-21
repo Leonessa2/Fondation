@@ -538,19 +538,25 @@ categorie = "unite"
 vrac = false
 poids_kg = 0.0
 
+# D1417 : le Sac et Sol ou Air.
+[[objet]]
+id = "uni_sac"
+categorie = "unite"
+vrac = false
+poids_kg = 0.0
+
+[[objet]]
+id = "uni_deplacement"
+categorie = "unite"
+vrac = false
+poids_kg = 0.0
+
 # D1114 : une escouade de dix Prédaciens en armure de combat. PROVISOIRE (Q-K204) : poids.
 [[objet]]
 id = "predaciens"
 categorie = "vaisseau"
 vrac = false
 poids_kg = 1200.0
-
-# D1334 : le Marine Preda-Air (une escouade en armure de vol). PROVISOIRE (Q-K328) : poids.
-[[objet]]
-id = "preda_air"
-categorie = "vaisseau"
-vrac = false
-poids_kg = 1300.0
 
 [[objet]]
 id = "cargo"

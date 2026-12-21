@@ -2612,17 +2612,34 @@ mod tests {
         assert!(degats("bombardier") > degats("cuirasse"));
     }
 
-    /// D1334 : le Marine Preda-Air vole, sans propulsion ni véhicule, avec les mêmes Bâtiments-Unités que le Preda-Sol.
+    /// D1417 : la même unité marche avec des bottes, vole avec un réacteur dorsal, ne part pas sans l'un ni l'autre ; son
+    /// sac à dos fait sa soute.
     #[test]
-    fn le_marine_preda_air_vole() {
+    fn un_marine_marche_ou_vole_selon_son_equipement() {
         let d = donnees();
-        let v = Vaisseau::d_usine(d, "preda_air");
+        let mut v = Vaisseau::recrue(d, ESCOUADE);
+        assert!(v.est_unite(d) && !v.complet(d));
+        assert_eq!((v.domaine(d), v.soute_max_kg(d)), (None, 0.0));
+        assert_eq!(v.experience(d), 1.0);
+        v.ranger(d, "reacteur_dorsal").unwrap();
+        // Un seul des deux.
+        assert!(v.ranger(d, "bottes").is_err());
         assert_eq!(v.domaine(d), Some(crate::donnees::Domaine::Air));
-        assert!(v.est_unite(d) && v.complet(d));
-        assert_eq!(v.equipements, Vaisseau::d_usine(d, ESCOUADE).equipements);
+        assert_eq!(v.vitesse_kmh(d), 40.0);
+        v.ranger(d, "sac_dos_1").unwrap();
+        assert!(v.ranger(d, "sac_dos_2").is_err());
+        assert_eq!(v.soute_max_kg(d), 200.0);
         let mut f = Flotte::vide([0.0, 0.0]);
-        f.vaisseaux.push(v);
+        f.vaisseaux.push(v.clone());
         assert_eq!(f.depart_possible(d), Ok(()));
+        assert!(f.vole(d));
+        v.sortir(crate::flottes::DEPLACEMENT, "reacteur_dorsal")
+            .unwrap();
+        f.vaisseaux[0] = v.clone();
+        assert!(f.depart_possible(d).is_err());
+        v.ranger(d, "bottes").unwrap();
+        assert_eq!(v.domaine(d), Some(crate::donnees::Domaine::Terre));
+        assert_eq!(v.vitesse_kmh(d), 15.0);
     }
 
     /// D1114 : une escouade de Prédaciens marche : au sol sans propulsion, complète avec ses équipements requis ; elle porte
@@ -2692,7 +2709,13 @@ mod tests {
         let mut v = Vaisseau::d_usine(d, ESCOUADE);
         assert_eq!(
             v.equipements,
-            ["uni_armement", "uni_structure", "uni_experience"]
+            [
+                "uni_armement",
+                "uni_structure",
+                "uni_sac",
+                "uni_deplacement",
+                "uni_experience"
+            ]
         );
         assert_eq!(v.besoins(d), (0, 0.0));
         assert_eq!(v.fonctionne(d), Ok(()));

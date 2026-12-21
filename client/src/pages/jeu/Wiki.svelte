@@ -623,12 +623,11 @@
 
     <h3 id="wiki-units-terran">Châssis-Units-Terran</h3>
     <p class="note">
-      <b>Marines Preda-Sol et Preda-Air</b> (D1334, Preda 20/12) : les deux Châssis-Units-Terran. Le Preda-Sol est l’escouade de
-      Prédaciens ci-dessous ; le Preda-Air, la même en armure de vol, toujours en l’air, recrutée aussi chez Defense Steel.
-      Leurs Bâtiments-Units : Armement, Structure, Sac (leur stockage), Sol ou Air (leur châssis), Expérience.
-      <b>Prédaciens</b> (D1114) : l’infanterie terrane, de classe <b>marine</b>, fonctionne comme un châssis : un <b>Châssis-Unit</b>, pas un véhicule. Une unité au combat est une
-      <b>escouade de dix Prédaciens</b> (Attaque Normale, armure Moyenne), que Defense Steel recrute à la Métropole. Elle a ses Bâtiments-Unités (Armement, Structure, Expérience ; voir plus bas), mais elle <b>marche</b> : toujours au sol, sans Moteur ni Propulseur,
-      et elle porte elle-même son équipement ({nombre(c.flottes.vaisseau.find((v) => v.unite)?.porte_kg ?? 0)} kg). On compose une flotte avec
+      <b>Marines</b> (D1417, Preda 21/12 ; D1114) : l’infanterie terrane, de classe <b>marine</b>, est un <b>Châssis-Unit</b>, pas un véhicule : une
+      <b>escouade de dix Prédaciens</b> (Attaque Normale, armure Moyenne), que Defense Steel recrute à la Métropole avec dix recrues de la Caserne.
+      Elle sort nue : ses Bâtiments-Unités (Armement, Structure, Sac, Sol ou Air, Expérience ; voir plus bas) reçoivent des items, et ce sont eux qui
+      font ses chiffres. Avec des <b>bottes</b>, c’est un <b>Preda-Sol</b>, au sol ; avec un <b>réacteur dorsal</b>, un <b>Preda-Air</b>, en l’air ; sans l’un ni
+      l’autre, elle ne part pas. Elle porte elle-même son équipement ({nombre(c.flottes.vaisseau.find((v) => v.unite)?.porte_kg ?? 0)} kg). On compose une flotte avec
       elles, seules ou avec des véhicules terrestres. Les bastions en alignent aussi : les Prédaciens de leur Caserne.
     </p>
     <p class="note">
@@ -643,7 +642,7 @@
           <tr>
             {@render vignette(photoObjet(v.id))}
             <td>{nomObjet(v.id)}<br /><span class="id">{v.id}</span></td><td class="petit">{classes[v.id] ?? '—'}</td>
-            <td>{nombre(v.vitesse_terre_kmh)} km/h, à pied</td><td>{nombre(v.porte_kg)} kg</td><td>{nombre(v.soute_kg)} kg</td><td>{v.code}</td>
+            <td>selon Sol ou Air</td><td>{nombre(v.porte_kg)} kg</td><td>selon son sac</td><td>{v.code}</td>
             <td>{attaques[v.attaque]}</td><td>{nombre(v.attaque_points)} / {nombre(v.defense_points)}</td><td>{armures[v.armure]}</td>
             <td>{nombre(v.detection_u * c.flottes.regles.km_par_u, 1)} km</td><td>{nombre(v.pv)}</td><td>× {nombre(v.cadence, 2)}</td>
             <td class="petit">{v.tourelles.map((f) => armes.familles[f as keyof typeof armes.familles] ?? f).join(', ') || 'toutes'}</td>
@@ -655,8 +654,8 @@
 
     <p class="note">
       <b>Bâtiments-Unités</b> (D1116) : une unité est formée avec les siens, sans MW ni CPU, et on ne les démonte pas. Pas de Poste
-      (navigation), de Générateur, de Moteur ni de Propulseur, de radar ni de cuve. Son stockage est son <b>Sac à dos</b>
-      ({nombre(c.flottes.vaisseau.find((v) => v.unite)?.soute_kg ?? 0)} kg). Une unité formée ne se range pas en pièces à l’Entrepôt.
+      (navigation), de Générateur, de Moteur ni de Propulseur, de radar ni de cuve. À la base, ses items se
+      prennent à l’Entrepôt et y retournent, depuis sa page ; en route, ils viennent de son sac. Une unité formée ne se range pas en pièces à l’Entrepôt.
     </p>
     <table>
       <thead><tr><th>Bâtiment-Unité</th><th>Rôle</th><th>Place</th><th>Accepte</th></tr></thead>
@@ -664,7 +663,7 @@
         {#each c.flottes.equipement.filter((e) => e.unite) as e (e.id)}
           <tr>
             <td>{nomObjet(e.id)}<br /><span class="id">{e.id}</span></td>
-            <td class="petit">{e.id === 'uni_armement' ? 'ses armes, une par type d’attaque ; avec lui, l’attaque de son châssis' : e.id === 'uni_structure' ? 'ses équipements : son armure d’infanterie' : 'son Expérience : « Recrue » à sa formation'}</td>
+            <td class="petit">{e.id === 'uni_armement' ? 'ses armes, une par type d’attaque ; avec lui, l’attaque de son châssis' : e.id === 'uni_structure' ? 'ses équipements : son armure d’infanterie' : e.id === 'uni_sac' ? 'un seul sac à dos : ce qu’elle porte ; l’améliorer l’agrandit' : e.id === 'uni_deplacement' ? 'des bottes (elle marche) ou un réacteur dorsal (elle vole)' : 'son Expérience : « Recrue » à sa formation'}</td>
             <td>{nombre(e.stockage_kg)} kg</td><td class="petit">{e.accepte.map(nomObjet).join(', ')}</td>
           </tr>
         {/each}
@@ -675,6 +674,8 @@
       mêmes cibles et mêmes munitions que la tourelle du même type ; puissance {c.flottes.unites.puissance.map((p) => nombre(p)).join(' / ')} (Gen I / Gen II),
       {nombre(c.flottes.unites.munitions_kg)} kg de munitions par combat ; Defense Steel vend la Gen I ({nombre(c.flottes.unites.achat[0] ?? 0)} TX).
       <b>Armures d’infanterie</b> : {c.flottes.plaque.filter((p) => p.id.startsWith('armure_inf_')).map((p) => `${armures[p.armure]} ${nombre(p.points)} points (${nombre(p.achat)} TX)`).join(', ')}.
+      <b>Sacs à dos</b> : {c.flottes.unites.sac.map((s) => `${nomObjet(s.id)} ${nombre(s.soute_kg)} kg (${nombre(s.achat)} TX)`).join(', ')}.
+      <b>Sol ou Air</b> : {c.flottes.unites.deplacement.map((p) => `${nomObjet(p.id)} ${nombre(p.vitesse_kmh)} km/h (${nombre(p.achat)} TX)`).join(', ')}.
       <b>Expérience</b> : elle monte avec les combats survécus et multiplie les dégâts et la défense de l’unité :
       {c.flottes.unites.experience.map((e) => `${nomObjet(e.id).replace('Expérience : ', '')} × ${nombre(e.multiplicateur, 2)} (dès ${e.combats} combat${e.combats > 1 ? 's' : ''})`).join(', ')}.
     </p>

@@ -2466,9 +2466,10 @@ fn appliquer(
                 return Err(Refus::PlusDePlace);
             }
             prendre(etat, objet, 1.0)?;
-            // D1116 : une unité est formée avec ses Bâtiments-Unités, et son Expérience reçoit « Recrue ».
+            // D1116 : une unité est formée avec ses Bâtiments-Unités, et son Expérience reçoit « Recrue » ; D1417 : le
+            // reste est vide, on la monte ensuite.
             let forme = if d.flottes.vaisseau(objet).is_some_and(|f| f.unite) {
-                Vaisseau::d_usine(d, objet)
+                Vaisseau::recrue(d, objet)
             } else {
                 Vaisseau::carcasse(objet)
             };
@@ -2627,9 +2628,20 @@ fn appliquer(
                 prendre_en_soute(choisie, objet)?;
                 choisie.vaisseaux[*position].equipements.push(objet.clone());
             } else {
-                // Ce qui fait marcher un équipement se range dans son stockage (D546).
-                prendre_en_soute(choisie, objet)?;
-                choisie.vaisseaux[*position].ranger(d, objet)?;
+                // Ce qui fait marcher un équipement se range dans son stockage (D546). D1417 : à la base, l'équipement
+                // d'une unité vient aussi de l'Entrepôt (nue, elle n'a pas de sac où le mettre).
+                let en_soute = choisie
+                    .soute
+                    .get(objet)
+                    .is_some_and(|q| *q >= 1.0 - EPSILON);
+                if !en_soute && choisie.vaisseaux[*position].est_unite(d) {
+                    let base = etat.position(d);
+                    flotte_sur_place(d, etat, *flotte, base).map_err(|_| Refus::ObjetAbsent)?;
+                    prendre(etat, objet, 1.0)?;
+                } else {
+                    prendre_en_soute(choisie, objet)?;
+                }
+                etat.flottes[*flotte].vaisseaux[*position].ranger(d, objet)?;
             }
             if etat.tutoriel == TUTO_MONTER && etat.flottes[*flotte].prete(d) {
                 etat.tutoriel = TUTO_ALLER_MISSION;
@@ -2685,7 +2697,9 @@ fn appliquer(
                 .vaisseaux
                 .get_mut(*position)
                 .ok_or(Refus::EmplacementInconnu)?;
-            if equipement != flottes::SOUTE && !vaisseau.equipements.contains(equipement) {
+            // D1417 : la soute d'une unité est son Sac.
+            let soute = equipement == flottes::SOUTE && !vaisseau.est_unite(d);
+            if !soute && !vaisseau.equipements.contains(equipement) {
                 return Err(Refus::ObjetAbsent);
             }
             let niveau = vaisseau.niveau(d, equipement);
@@ -2733,6 +2747,15 @@ fn appliquer(
                 .get_mut(*position)
                 .ok_or(Refus::EmplacementInconnu)?;
             vaisseau.sortir(equipement, objet)?;
+            // D1417 : à la base, l'équipement d'une unité retourne à l'Entrepôt.
+            let unite = vaisseau.est_unite(d);
+            let base = etat.position(d);
+            if unite && etat.flottes[*flotte].est_a(d, base) {
+                etat.flottes[*flotte].debordee(d)?;
+                etat.ranger(d, objet, 1.0);
+                return Ok(());
+            }
+            let choisie = &mut etat.flottes[*flotte];
             *choisie.soute.entry(objet.clone()).or_insert(0.0) += 1.0;
             choisie.debordee(d)?;
             Ok(())

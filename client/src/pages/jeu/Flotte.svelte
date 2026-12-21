@@ -223,6 +223,12 @@
   function compatible(position: number): boolean {
     return melangePossible([...(flotte?.vaisseaux ?? []), vue.etat.hangar[position]]);
   }
+  /** D1417 : à la base, ce que l'Entrepôt a pour équiper ce Marine (nu, il n'a pas de sac où le charger). */
+  const pourMarine = $derived(
+    vehicule && aLaBase && ficheVaisseau(vehicule.modele)?.unite
+      ? Object.entries(vue.etat.entrepot).filter(([o, q]) => (q ?? 0) >= 1 - 1e-9 && !ficheEquipement(o) && !flotte?.soute[o] && rangementDe(vehicule, o) !== null)
+      : [],
+  );
   const estLiquide = (o: string) => jeu.catalogue!.objets.objet.find((x) => x.id === o)?.liquide ?? false;
 </script>
 
@@ -587,7 +593,7 @@
           <div class="vert" class:encadre={montre('vehicule:combat')}><dt>{tv.puissance}</dt><dd>{nombre(rv?.puissance ?? c!.puissance)}</dd></div>
           <div class="vert" class:encadre={montre('vehicule:combat')}><dt>{tv.blindage}</dt><dd>{rv ? remplir(textes.jeu.resume_combat.blindage_valeur, { points: nombre(rv.blindage), pct: nombre(rv.blindage_pct) }) : nombre(c!.blindage)}</dd></div>
           <div class="vert"><dt>{tv.vitesse}</dt><dd>{remplir(t.kmh, { n: nombre(c!.vitesse) })}</dd></div>
-          <div><dt>{tv.type}</dt><dd>{types[domaineVaisseau(vehicule) ?? 'terre']}</dd></div>
+          <div><dt>{tv.type}</dt><dd>{ficheVaisseau(vehicule.modele)?.unite ? tv.types_unite[domaineVaisseau(vehicule) ?? 'aucun'] : types[domaineVaisseau(vehicule) ?? 'terre']}</dd></div>
           <div><dt>{tv.position}</dt><dd>{coordonnees(placeDe(flotte, vue.maintenant), 1)}</dd></div>
           <!-- D969 : ses types d'attaque et de défense. -->
           <div><dt>{tv.attaque}</dt><dd>{typesAttaque.length > 0 ? typesAttaque.map((a) => attaquesNoms[a] ?? a).join(', ') : tv.sans_arme}</dd></div>
@@ -674,12 +680,29 @@
         {/if}
       {/each}
 
+      {#if vehicule && aLaBase && ficheVaisseau(vehicule.modele)?.unite}
+        <!-- D1417 : ses armes, son armure, son sac, ses bottes ou son réacteur, pris à l'Entrepôt. -->
+        <article class="soute">
+          <span class="vue">{@render image('uni_armement', 34)}</span>
+          <div class="nom"><b>{tv.entrepot_marine}</b><span>{tv.entrepot_marine_aide}</span></div>
+          <div class="contenu">
+            {#each pourMarine as [objet, quantite] (objet)}
+              <button class="tuile" disabled={jeu.occupe} title={remplir(tv.installer, { nom: nomObjet(objet) })} onclick={() => monter(objet)}>
+                <span class="mini">{@render image(objet, 28)}</span>
+                <span><b>{nomObjet(objet)}</b><small>{quantiteCourte(objet, quantite ?? 0)}</small></span>
+              </button>
+            {/each}
+            {#if pourMarine.length === 0}<span class="note">{tv.entrepot_marine_vide}</span>{/if}
+          </div>
+        </article>
+      {/if}
+
       <article class="soute">
         <span class="vue"><img src={IMAGES.soute} alt="" /></span>
         <div class="nom">
           <!-- D1116 : le stockage d'une unité est son Sac à dos. -->
           <b>{ficheVaisseau(vehicule.modele)?.unite ? tv.sac_a_dos : tv.soute}</b>
-          <span>{tv.niveau} {niveauDe(vehicule, 'soute')} · {poids(souteVehicule(vehicule))}</span>
+          <span>{#if !ficheVaisseau(vehicule.modele)?.unite}{tv.niveau} {niveauDe(vehicule, 'soute')} · {/if}{poids(souteVehicule(vehicule))}</span>
         </div>
         <div class="contenu">
           {#if flotte.mission}
@@ -708,7 +731,7 @@
             {tv.tout_installer}
           </button>
         {/if}
-        {@render actionsEquipement('soute')}
+        {#if !ficheVaisseau(vehicule.modele)?.unite}{@render actionsEquipement('soute')}{/if}
       </article>
 
       {#each manque as id (id)}
@@ -718,7 +741,7 @@
           {#if installable(vehicule, id) && flotte.soute[id]}
             <button class="btn sm" disabled={jeu.occupe} onclick={() => monter(id)}>{textes.jeu.fiche.installer}…</button>
           {:else}
-            <p class="note">{tv.manque_quai}</p>
+            <p class="note">{ficheVaisseau(vehicule.modele)?.unite ? tv.manque_marine : tv.manque_quai}</p>
           {/if}
         </article>
       {/each}

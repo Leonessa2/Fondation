@@ -1386,7 +1386,10 @@
         {@const piece = ficheEquipement(s.objet)}
         {@const dans = piece ? null : rangementDe(v, s.objet)}
         {@const possible = piece ? !v.equipements.includes(s.objet) : dans !== null}
-        {@const enSoute = (vue.etat.flottes[s.flotte]?.soute[s.objet] ?? 0) > 0}
+        <!-- D1417 : à la base, l'équipement d'un Marine vient aussi de l'Entrepôt. -->
+        {@const enSoute =
+          (vue.etat.flottes[s.flotte]?.soute[s.objet] ?? 0) > 0 ||
+          (!!ficheVaisseau(v.modele)?.unite && estA(vue.etat.flottes[s.flotte], vue.base) && enStock(s.objet) >= 1 - 1e-9)}
         {#if effet(s.objet) || descriptions[s.objet]}
           <div class="zone" data-titre={t.zone_description}>
             {#if descriptions[s.objet]}<p class="humour">{descriptions[s.objet]}</p>{/if}

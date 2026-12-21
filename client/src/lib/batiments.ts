@@ -611,6 +611,12 @@ export function effetObjet(catalogue: Donnees, objet: string): string {
       remplir(j.armes.armure_de, { armure: (j.armes.armures as Record<string, string>)[nef.armure].toLowerCase() })
     );
   }
+  // D1417 : les sacs à dos, les bottes et le réacteur dorsal d'un Marine.
+  const u = textes.jeu.effets_unite;
+  const sac = catalogue.flottes.unites.sac.find((x) => x.id === objet);
+  if (sac) return remplir(u.sac, { kg: nombre(sac.soute_kg) });
+  const pas = catalogue.flottes.unites.deplacement.find((x) => x.id === objet);
+  if (pas) return remplir(pas.domaine === 'air' ? u.air : u.sol, { n: nombre(pas.vitesse_kmh) });
   const outils: Record<string, string> = t.outils;
   return outils[objet] ?? '';
 }
