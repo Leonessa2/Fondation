@@ -193,6 +193,8 @@
           >
             {#if choisis.includes(b.rang)}<b>{choisis.indexOf(b.rang) + 1}</b>{/if}{b.nom}
           </button>
+        {:else}
+          <p class="note">{t.priorites_vide}</p>
         {/each}
       </div>
       <label class="champ">
@@ -313,7 +315,7 @@
       <article class="cadre">
         <h3>{t.capitale}</h3>
         <ul class="rangs">
-          {#each stockCapitale as [objet, q] (objet)}<li><span>{nomObjet(objet)}</span><span class="n">{nombre(q)}</span></li>{/each}
+          {#each stockCapitale as [objet, q] (objet)}<li><span>{nomObjet(objet)}</span><span class="n">{nombre(q)}</span></li>{:else}<li class="note">{t.capitale_vide}</li>{/each}
         </ul>
       </article>
       <article class="cadre">

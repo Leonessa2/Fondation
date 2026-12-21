@@ -312,7 +312,7 @@
       const s = servis(ouvert.id);
       const unite = u ? ((tu.unites as Record<string, string>)[u.produit] ?? '') : '';
       return {
-        sous: roles[ouvert.id] ?? '',
+        sous: '',
         chiffres: [
           { lib: tu.capacite, val: nombre(u?.capacite_h ?? 0), unite },
           { lib: t.demande, val: nombre(u?.demande_h ?? 0), unite },
@@ -700,6 +700,25 @@
     flex: 1;
     display: flex;
     flex-direction: column;
+  }
+  /* D1409 : sur PC, main ne défile pas (la barre des bâtiments reste en haut) : c'est cette zone, comme la colonie.
+     Et le visiophone replié ne couvre ni la fin de la barre ni les chiffres de l'en-tête. */
+  :global(main.rue) > .detail {
+    flex: 1;
+    min-height: 0;
+  }
+  :global(main.rue) > .detail .defile {
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  :global(main.rue) > .detail .defile > * {
+    flex-shrink: 0;
+  }
+  :global(main.rue) > .detail .barre-noms,
+  :global(main.rue) > .detail .haut {
+    padding-right: var(--place-visio, 0px);
   }
   .place-visio {
     display: none;

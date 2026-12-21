@@ -54,3 +54,9 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - Depuis D1197, une roche brute se raffine à `part_roches` (0,5) du débit du minerai brut : une ligne chargée de roche tourne à 66 kg/h sur 132. Le frein comparait ce débit aux 132 kg/h et concluait « Attend sa matière première », avec le bandeau jaune de la page.
 - Le frein compare maintenant le débit à ce que les lignes traiteraient avec toute leur matière (chaque roche à `part_roches`) ; il ne se montre plus que si la charge manque vraiment. L'affichage « 66 / 132 kg/h » ne change pas (132 = le débit sur du minerai brut).
 - Test `une_roche_chargee_ne_freine_pas_la_raffinerie`.
+
+**D1409 · 21/12/2026 · Page Gouvernement et composants de la Capitale, vus à l'écran** (Preda, 21/12 : « le serveur est libre »). Relus sur le serveur d'essai, en 1211 × 908 et 1366 × 768, avec un compte qui mène le Gouvernement de Teide sans être admin.
+- **La page Composants de la Capitale ne défilait pas** sur PC : le bas des bâtiments et tout « Sa production » (Réacteur Elec, Station des eaux, Usine à gaz, ateliers) étaient hors d'atteinte. Sa zone `.defile` défile maintenant, comme celle de la colonie. Défaut antérieur à D1400.
+- Le visiophone replié ne couvre plus le Chantier dans la barre des bâtiments, ni les chiffres de l'en-tête.
+- Station des eaux et Usine à gaz : leur propre symbole (goutte, bonbonne) et leur photo, plus de phrase en double. Ateliers : « kg / h » au lieu de « kg / h / h ».
+- Page Gouvernement : un texte quand le stock de la Capitale est vide, un autre quand aucun bastion en service ne peut être servi d'abord ; la vignette dit « Gouv. » (le mot entier était coupé).

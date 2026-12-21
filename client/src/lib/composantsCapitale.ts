@@ -1,8 +1,8 @@
 // D1163, D1164, D1165 (lot T8) : les composants de la Capitale, présentés comme les bâtiments d'une colonie. Ses ateliers
 // (Foreuse à Assembleuse) sont ceux du moteur (capitale_production) ; la Centrale, l'Entrepôt, la Résidence, la Caserne
 // et le Périmètre rassemblent ce que la page Usines montrait. Sans Gare (D1164 : ses trains partent d'elle-même).
-import { BATIMENTS } from './icones';
-import { BANNIERES, IMAGES } from './images';
+import { BATIMENTS, COMBUSTIBLES, PIECES } from './icones';
+import { BANNIERES, IMAGES, photoObjet } from './images';
 import munitions from '../images/obj_munitions.jpg';
 
 export type IdComposant =
@@ -33,8 +33,9 @@ export type Composant = {
 export const COMPOSANTS: Composant[] = [
   // D1400 (Preda, 20/12) : les Bâtiments-Capital : le Réacteur Elec (ex-Centrale), la Station des eaux, l'Usine à gaz.
   { id: 'centrale', famille: 0, icone: BATIMENTS.centrale, image: BANNIERES.centrale, atelier: false },
-  { id: 'eaux', famille: 0, icone: BATIMENTS.centrale, image: BANNIERES.centrale, atelier: false },
-  { id: 'usine_gaz', famille: 0, icone: BATIMENTS.centrale, image: BANNIERES.centrale, atelier: false },
+  // D1409 : chacun son symbole et sa photo.
+  { id: 'eaux', famille: 0, icone: PIECES.pompe, image: photoObjet('eau') ?? BANNIERES.centrale, atelier: false },
+  { id: 'usine_gaz', famille: 0, icone: COMBUSTIBLES.gaz, image: photoObjet('gaz') ?? BANNIERES.centrale, atelier: false },
   { id: 'entrepot', famille: 1, icone: BATIMENTS.entrepot, image: BANNIERES.entrepot, atelier: false },
   { id: 'foreuse', famille: 2, icone: BATIMENTS.foreuse, image: BANNIERES.foreuse, atelier: true },
   { id: 'raffinerie', famille: 2, icone: BATIMENTS.raffinerie, image: BANNIERES.raffinerie, atelier: true },
