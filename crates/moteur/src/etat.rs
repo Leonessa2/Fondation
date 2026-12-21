@@ -1191,6 +1191,7 @@ impl EtatBase {
                 f.repartir = true;
             }
         }
+        crate::actions::pieces_chargees(donnees(), self);
         self.version = VERSION_ETAT;
     }
 

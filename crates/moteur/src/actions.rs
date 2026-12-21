@@ -1595,6 +1595,19 @@ fn pieces_du_buggy(d: &Donnees) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// D1430 : à la prise en main, toutes les pièces du Buggy à bord (d'où qu'elles soient chargées), on passe au montage.
+/// Lu aussi à la mise à jour d'une base : celle qui a chargé son véhicule avant cette correction repart d'elle-même.
+pub(crate) fn pieces_chargees(d: &Donnees, etat: &mut EtatBase) {
+    if etat.tutoriel == TUTO_CHARGER_PIECES
+        && !etat.flottes.is_empty()
+        && !pieces_du_buggy(d)
+            .iter()
+            .any(|p| etat.stock(p) >= 1.0 - EPSILON)
+    {
+        etat.tutoriel = TUTO_MONTER;
+    }
+}
+
 /// Un équipement de la soute, retiré de là. Aucun si la flotte n'en a pas.
 fn prendre_en_soute(flotte: &mut Flotte, objet: &str) -> Result<(), Refus> {
     let quantite = flotte.soute.get_mut(objet).ok_or(Refus::ObjetAbsent)?;
@@ -2605,6 +2618,7 @@ fn appliquer(
             if let Some(p) = position {
                 choisie.charger_vehicule(d, *p, objet, *quantite)?;
                 choisie.surchargee = choisie.deborde(d);
+                pieces_chargees(d, etat);
                 return Ok(());
             }
             *choisie.soute.entry(objet.clone()).or_insert(0.0) += quantite;
@@ -2618,13 +2632,7 @@ fn appliquer(
                 return Err(Refus::SoutePleine);
             }
             choisie.surchargee = choisie.fret_kg(d) > choisie.soute_max_kg(d) + 1e-6;
-            if etat.tutoriel == TUTO_CHARGER_PIECES
-                && !pieces_du_buggy(d)
-                    .iter()
-                    .any(|p| etat.stock(p) >= 1.0 - EPSILON)
-            {
-                etat.tutoriel = TUTO_MONTER;
-            }
+            pieces_chargees(d, etat);
             Ok(())
         }
         Action::MonterEquipement {
@@ -7809,12 +7817,32 @@ mod tests {
         let d = donnees();
         assert!(flottes::preparer(d, &etat, 0, d.carte.base, t).is_none());
         // Générateur, moteur, deux cellules d'énergie, un Moteur M4 (D546, D840).
+        let avant_chargement = etat.clone();
         while etat.tutoriel == TUTO_CHARGER_PIECES {
             let geste = geste_attendu(d, &etat);
             jouer(&mut etat, &geste, t).unwrap();
         }
         assert_eq!(etat.tutoriel, TUTO_MONTER);
         assert_eq!(etat.flottes[0].soute_kg(d), 500.0);
+        // D1430 : le Quai charge un véhicule précis (D1424) ; la prise en main avance pareil.
+        let mut precis = avant_chargement;
+        while precis.tutoriel == TUTO_CHARGER_PIECES {
+            let Action::ChargerSoute { objet, .. } = geste_attendu(d, &precis) else {
+                panic!("{}", precis.tutoriel)
+            };
+            let geste = Action::ChargerSoute {
+                flotte: 0,
+                objet,
+                quantite: 1.0,
+                position: Some(0),
+            };
+            jouer(&mut precis, &geste, t).unwrap();
+        }
+        assert_eq!(precis.tutoriel, TUTO_MONTER);
+        // Une base restée bloquée là repart à sa mise à jour.
+        precis.tutoriel = TUTO_CHARGER_PIECES;
+        precis.mettre_a_jour();
+        assert_eq!(precis.tutoriel, TUTO_MONTER);
         // Le générateur sans ses cellules ne donne rien.
         let monter = |objet: &str| Action::MonterEquipement {
             flotte: 0,
