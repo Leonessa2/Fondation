@@ -18,8 +18,8 @@
   const r = jeu.catalogue!.capitale.prets;
   const f = $derived(vue.floresance);
 
-  const chezFloresance = $derived(vue.etat.prets.some((p) => p.preteur.genre === 'floresance'));
-  const depart = $derived(!vue.etat.pret_depart && !chezFloresance);
+  const chezFloresance = $derived(vue.etat.prets.some((p) => p.preteur.genre === 'floresance' && p.taux_pct > 0));
+  const depart = $derived(!vue.etat.pret_depart);
   // D1191 (Preda, 18/12 : griser ce qu'on ne peut pas encore faire) : pendant la prise en main, seul le prêt de départ.
   const debutTuto = $derived(vue.etat.tutoriel < TUTO.LIBRE);
   /** Ce que le joueur rembourse à la main, par prêt. */
@@ -50,7 +50,7 @@
 <Panneau titre={t.titre} badge={remplir(t.changent, { temps: echeance(f.fin_jour - vue.maintenant) })} droite={t.aide}>
   {#if depart}
     <div class="depart">
-      <p>{remplir(t.depart, { tx: nombre(r.depart_tx), taux: nombre(r.depart_taux_pct, 1) })}</p>
+      <p>{remplir(t.depart, { tx: nombre(r.depart_tx), taux: nombre(r.depart_taux_pct) })}</p>
       <button class="btn plein" class:clignote={attente() === 'pret_depart'} disabled={jeu.occupe} onclick={() => void agir({ type: 'emprunter_depart' }, t.emprunte)}>{t.prendre_depart}</button>
     </div>
   {/if}
@@ -142,7 +142,7 @@
     </table>
   {/if}
   {/if}
-  <p class="note">{remplir(t.note, { part: nombre(r.part_ventes_pct), penalite: nombre(r.penalite_pct) })}</p>
+  <p class="note">{remplir(t.note, { part: nombre(r.part_ventes_pct), credit: nombre(r.depart_part_pct), penalite: nombre(r.penalite_pct) })}</p>
 </Panneau>
 
 <style>

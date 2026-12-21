@@ -33,6 +33,10 @@ penalite_pct: number,
  */
 depart_tx: number, depart_taux_pct: number, 
 /**
+ * D1362 : la part de chaque vente qui rembourse un prêt sans intérêt (le crédit de développement), en %.
+ */
+depart_part_pct: number, 
+/**
  * Les offres des Traders : taux (jamais 0 %), durée, montant.
  */
 trader_taux_min_pct: number, trader_taux_max_pct: number, trader_jours_max: number, trader_montant_max_tx: number, trader_offres_max: number, };

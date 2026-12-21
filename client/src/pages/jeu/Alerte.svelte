@@ -6,6 +6,7 @@
   // Le dessin : une image du jeu et un canevas 2D (vignettes préparées une fois), léger pour les petites configurations
   // (D1220) ; sans mouvement si le joueur l'a demandé (prefers-reduced-motion). Passable ([Échap] ou le bouton).
   import { IMAGES } from '../../lib/images';
+  import { sonner } from '../../lib/son.svelte';
   import { alerte, attente, finAlerte } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
 
@@ -25,12 +26,20 @@
 
   let retour = $state(false);
   let toile = $state<HTMLCanvasElement | null>(null);
+  function rallumer() {
+    retour = true;
+    sonner('rallumage');
+  }
 
   $effect(() => {
+    if (contact && !noir) sonner('alerte');
+  });
+  $effect(() => {
     if (!noir) return;
+    sonner('coupure');
     retour = false;
     const calme = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const minuteries = [setTimeout(() => (retour = true), calme ? 3600 : RETOUR), setTimeout(finAlerte, calme ? 4600 : FIN)];
+    const minuteries = [setTimeout(rallumer, calme ? 3600 : RETOUR), setTimeout(finAlerte, calme ? 4600 : FIN)];
     const touche = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.preventDefault();

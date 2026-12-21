@@ -79,6 +79,10 @@ pub struct Defense {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub tutoriel: bool,
+    /// D1362 : la première horde du jeu libre : elle compte dans le carnet ; petite, elle n'est pas au niveau de sa ruche.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub premiere: bool,
 }
 
 /// Une vague de l'Essaim en route vers la base (D607). D896 : c'est une horde lancée par le serveur, à la mesure de la
@@ -98,6 +102,10 @@ pub struct Vague {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub tutoriel: bool,
+    /// D1362 : la première horde du jeu libre, lancée elle aussi par le moteur (`tutoriel` est vrai).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub premiere: bool,
 }
 
 /// Une couvée de l'Essaim telle que toute la planète la voit (D654, D682), tenue par le serveur :
@@ -1749,6 +1757,7 @@ pub fn jouer_horde(
             bouclier_pct,
             biomasse_kg: 0.0,
             tutoriel: false,
+            premiere: false,
         }),
         raid: None,
         interception: None,
@@ -1833,7 +1842,8 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
             0.0
         };
         if let Some(defense) = combat.defense.as_mut() {
-            defense.tutoriel = vague.tutoriel;
+            defense.tutoriel = vague.tutoriel && !vague.premiere;
+            defense.premiere = vague.premiere;
             defense.biomasse_kg = biomasse;
             etat.degats_pct = (etat.degats_pct + defense.degats_pct).min(100.0);
             etat.bouclier_pv = (etat.bouclier_pv - defense.bouclier_pct).max(0.0);
@@ -2032,6 +2042,7 @@ mod tests {
             unites: horde.clone(),
             aerienne: false,
             tutoriel: false,
+            premiere: false,
         });
         // D1127 : la colonie est déjà presque à 0 %, la vague l'y fait tomber.
         crate::temps::avancer_avec(d, &mut etat, 4_990);
@@ -2075,6 +2086,7 @@ mod tests {
             unites: horde,
             aerienne: false,
             tutoriel: false,
+            premiere: false,
         });
         etat.ruches_detruites.insert(0, 8_990);
         let avant = etat.combats.len();
@@ -2240,6 +2252,7 @@ mod tests {
             unites: crate::hordes::unites(d, 2, false),
             aerienne: false,
             tutoriel: false,
+            premiere: false,
         });
         crate::temps::avancer_avec(d, &mut etat, 5_060);
         let c = etat.combats.last().expect("la vague a frappé");

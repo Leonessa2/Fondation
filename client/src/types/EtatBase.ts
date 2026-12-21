@@ -469,6 +469,18 @@ mission: string | null,
  */
 missions_faites: Array<string>, 
 /**
+ * D1362 : les buts du carnet de colonie atteints, dont l'aide de la Capitale est versée.
+ */
+carnet: Array<string>, 
+/**
+ * D1362 : la première horde du jeu libre a été lancée.
+ */
+premiere_horde: boolean, 
+/**
+ * D1364 : les trouvailles ramassées sur la carte, et celles des débuts déjà posées autour de la base.
+ */
+trouvailles: number, premieres_trouvailles: boolean, 
+/**
  * Dégâts généraux de la base, en % (D531) : végétation, corrosion, passage de l'Essaim.
  * Repair et l'équipe de maintenance les réparent ; à part de l'état de chaque bâtiment.
  */

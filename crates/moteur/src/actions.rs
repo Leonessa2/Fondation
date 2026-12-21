@@ -1247,6 +1247,7 @@ pub fn lancer_horde_du_tutoriel(d: &Donnees, etat: &mut EtatBase, maintenant: i6
         unites,
         aerienne: false,
         tutoriel: true,
+        premiere: false,
     });
 }
 
@@ -1455,6 +1456,7 @@ pub fn recuperer_dans(
         *choisie.soute.entry(objet).or_insert(0.0) += quantite;
     }
     choisie.debordee(d)?;
+    etat.trouvailles += 1;
     Ok(())
 }
 
@@ -3402,7 +3404,10 @@ fn appliquer(
             Ok(())
         }
         Action::Recuperer { flotte } => {
-            let mission = etat.mission.as_ref().and_then(|id| d.mission(id));
+            let mission = etat
+                .mission
+                .as_ref()
+                .and_then(|id| crate::missions::trouver(d, etat, id));
             let mission = mission.ok_or(Refus::DemandeInvalide)?;
             // PROVISOIRE : les missions plus dures demandent des combats, pas encore écrits (D1347 : marquées avant).
             if mission.niveau > d.missions.niveau_jouable {
@@ -3424,7 +3429,7 @@ fn appliquer(
         Action::Livrer { flotte } => {
             let portee = flotte_arretee(etat, *flotte)?.mission.clone();
             let mission = portee
-                .and_then(|id| d.mission(&id))
+                .and_then(|id| crate::missions::trouver(d, etat, &id))
                 .ok_or(Refus::DemandeInvalide)?;
             flotte_sur_place(d, etat, *flotte, mission.livraison)?.mission = None;
             etat.tx += mission.prime_tx;

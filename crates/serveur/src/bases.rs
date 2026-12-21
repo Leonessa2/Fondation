@@ -826,6 +826,10 @@ pub async fn agir(
     }
     let etape_avant = base.tutoriel;
     actions::jouer(&mut base, &action, instant).map_err(|refus| ErreurApi::Regle(refus.code()))?;
+    // D1362 : les buts du carnet atteints, par cette action ou pendant son absence : la Capitale verse son aide.
+    moteur::carnet::aider(base.donnees(), &mut base, instant);
+    moteur::carnet::premiere_horde(base.donnees(), &mut base, instant);
+    moteur::carnet::premieres_trouvailles(base.donnees(), &mut base, instant);
     base.chantiers_pct.clear();
     // D1346 : la mesure de la prise en main (l'heure réelle de chaque étape atteinte).
     if base.tutoriel != etape_avant {
@@ -1533,7 +1537,7 @@ pub async fn recuperer_butin(
 
 /// Vrai si une base a des points d'intérêt, ou un équipier qui cartographie en route (D631).
 fn cartographie_en_cours(base: &EtatBase) -> bool {
-    !base.points_interet.is_empty()
+    base.points_interet.iter().any(|p| !p.prive)
         || base.flottes.iter().any(|f| {
             f.trajet.as_ref().is_some_and(|t| {
                 t.equipe

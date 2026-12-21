@@ -173,6 +173,11 @@ impl Joueur {
             // carte.
             t = self.ramasser_evenements(&mut j, etat, t);
         }
+        suivre_le_carnet(&mut j, etat, t);
+        // Un joueur qui explore a déjà sa flotte dehors.
+        if !self.profil.explore {
+            faire_une_course(&mut j, etat, t);
+        }
         logistique(&mut j, etat, t, self.profil.confort);
         let fonderie_avant = etat.installes.contains(&IdBatiment::Fonderie);
         // Le joueur attend ses cargos (une minute et demie pour la Métropole proche) : le paiement des ventes
@@ -186,6 +191,7 @@ impl Joueur {
                 t,
                 self.profil.confort,
                 self.quais_pleins,
+                self.profil.explore,
                 &self.profil.priorite,
             );
             if !j.quais_pleins {
@@ -572,10 +578,16 @@ impl Tentatives<'_> {
         let resultat = jouer_avec(self.d, etat, action, t);
         if self.trace {
             let jour = (t - crate::DEBUT) as f64 / 86_400.0;
-            eprintln!("j{jour:.2} {:>6} TX  {action:?} → {resultat:?}", etat.tx);
+            eprintln!("j{jour:.4} {:>6} TX  {action:?} → {resultat:?}", etat.tx);
         }
         match resultat {
-            Ok(()) => true,
+            Ok(()) => {
+                // D1362 : le carnet de colonie, comme le serveur après chaque action.
+                moteur::carnet::aider(self.d, etat, t);
+                moteur::carnet::premiere_horde(self.d, etat, t);
+                moteur::carnet::premieres_trouvailles(self.d, etat, t);
+                true
+            }
             Err(refus) => {
                 if refus == Refus::QuaisOccupes {
                     self.quais_pleins = true;
@@ -673,6 +685,89 @@ fn faire_le_plein(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
             t,
             false,
         );
+    }
+}
+
+/// D1362 : le carnet de colonie. Il monte le Périmètre au niveau 2 (l'Excavation et les ventes viennent toutes seules).
+fn suivre_le_carnet(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
+    if etat.niveau(IdBatiment::Perimetre) < 2 && etat.tx > RESERVE_TX {
+        j.essai(
+            etat,
+            &Action::Ameliorer {
+                batiment: IdBatiment::Perimetre,
+            },
+            t,
+            false,
+        );
+    }
+}
+
+/// D1362 : les courses sans combat de Preum's, un geste par connexion : partir, charger et repartir, livrer et rentrer.
+fn faire_une_course(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
+    let d = j.d;
+    let Some(f) = etat.flottes.first() else {
+        return;
+    };
+    if f.trajet.as_ref().is_some_and(|tr| tr.arrivee > t) {
+        return;
+    }
+    let aller = |p: [f64; 2]| Action::Deplacer {
+        flotte: 0,
+        x: p[0],
+        y: p[1],
+    };
+    if let Some(m) = f
+        .mission
+        .as_ref()
+        .and_then(|id| moteur::missions::trouver(d, etat, id))
+    {
+        if j.essai(etat, &Action::Livrer { flotte: 0 }, t, false) {
+            j.essai(etat, &aller(etat.position(d)), t, false);
+        } else {
+            j.essai(etat, &aller(m.livraison), t, false);
+        }
+        return;
+    }
+    if let Some(m) = etat
+        .mission
+        .as_ref()
+        .and_then(|id| moteur::missions::trouver(d, etat, id))
+    {
+        if j.essai(etat, &Action::Recuperer { flotte: 0 }, t, false) {
+            j.essai(etat, &aller(m.livraison), t, false);
+        } else {
+            j.essai(etat, &aller(m.retrait), t, false);
+        }
+        return;
+    }
+    let base = etat.position(d);
+    decharger_si_a_la_base(j, etat, t, base);
+    // D1364 : les trouvailles des débuts : il en ramasse une par sortie, puis rentre.
+    let ici = etat.flottes[0].position;
+    let portee = d.flottes.regles.portee_u;
+    if let Some(p) = etat.points_interet.iter().find(|p| p.prive).cloned() {
+        if moteur::trajets::distance(ici, p.point) <= portee {
+            let prendre = Action::RecupererInteret {
+                flotte: 0,
+                numero: p.numero,
+            };
+            j.essai(etat, &prendre, t, false);
+            j.essai(etat, &aller(base), t, false);
+        } else {
+            j.essai(etat, &aller(p.point), t, false);
+        }
+        return;
+    }
+    let suivante = moteur::missions::toutes(d, etat)
+        .into_iter()
+        .find(|m| m.niveau <= d.missions.niveau_jouable && !etat.missions_faites.contains(&m.id));
+    if let Some(m) = suivante {
+        let suivre = Action::SuivreMission {
+            mission: m.id.clone(),
+        };
+        if j.essai(etat, &suivre, t, false) {
+            j.essai(etat, &aller(m.retrait), t, false);
+        }
     }
 }
 
@@ -938,6 +1033,7 @@ fn investir(
     t: i64,
     confort: bool,
     quais_pleins: bool,
+    explore: bool,
     priorite: &[String],
 ) {
     let d = j.d;
@@ -1312,7 +1408,13 @@ fn investir(
             true,
         );
     }
-    if !poste && !epargne && !etat.flottes.is_empty() && etat.tx >= 950 + 1000 + RESERVE_TX {
+    // Sans exploration, il ne va pas aux camps : pas de Poste à payer.
+    if explore
+        && !poste
+        && !epargne
+        && !etat.flottes.is_empty()
+        && etat.tx >= 950 + 1000 + RESERVE_TX
+    {
         for objet in ["veh_combat", "cellule_energie"] {
             j.essai(
                 etat,

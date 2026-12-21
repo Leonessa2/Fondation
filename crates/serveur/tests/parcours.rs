@@ -793,6 +793,7 @@ async fn un_point_d_interet_public_se_recupere(base: PgPool) {
     etat_varek.tutoriel = TUTO_LIBRE;
     for (numero, repere) in [(1, maintenant - 600), (2, maintenant)] {
         etat_varek.points_interet.push(PointInteret {
+            prive: false,
             numero,
             sorte: "epave".into(),
             point: ici,

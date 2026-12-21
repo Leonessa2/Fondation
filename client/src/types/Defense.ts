@@ -28,4 +28,8 @@ biomasse_kg: number,
 /**
  * D1358 : la horde de démonstration de la prise en main (D1354) : le ralenti ne la présente pas au niveau de sa ruche.
  */
-tutoriel?: boolean, };
+tutoriel?: boolean, 
+/**
+ * D1362 : la première horde du jeu libre : elle compte dans le carnet ; petite, elle n'est pas au niveau de sa ruche.
+ */
+premiere?: boolean, };

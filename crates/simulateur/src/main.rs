@@ -131,6 +131,17 @@ fn main() {
             fin_tuto,
         )
         .unwrap_or_else(|r| arreter(&format!("prise en main : {r:?}")));
+        // D1364 : SIM_EMPLACEMENT=<lieu> : la base à un vrai emplacement de la carte, au lieu de celui d'essai.
+        if let Some(e) = std::env::var("SIM_EMPLACEMENT")
+            .ok()
+            .and_then(|l| l.parse().ok())
+            .and_then(|l| planetes[&planete].emplacement(l))
+        {
+            etat.emplacement = e.lieu;
+            for f in &mut etat.flottes {
+                f.position = e.point;
+            }
+        }
         let joueur = Joueur::nouveau(profil.clone(), rang as u64);
         let suivi = Suivi::nouveau();
         joueurs.push((joueur, etat, suivi, planete));

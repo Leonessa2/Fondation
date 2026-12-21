@@ -43,6 +43,7 @@
     TUTO,
     visio,
   } from '../../lib/visio.svelte';
+  import { sonner } from '../../lib/son.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import {
@@ -84,6 +85,7 @@
     void visio.passees;
     void visio.file[0]?.code;
     recul = 0;
+    if (visio.file.length > 0) sonner('message');
   });
   const replique = $derived((recul > 0 ? visio.passees.at(-recul) : visio.file[0]) ?? null);
   const avancee = $derived(progression(etape));
@@ -104,7 +106,7 @@
     ui.selection?.genre === 'objet' && ui.selection.objet === 'hexatag' && etape === TUTO.TRANSFERER_IA,
   );
   /** L'annonce de mission ouverte (D541). */
-  const mission = $derived(jeu.catalogue!.missions.mission.find((m) => m.id === ui.mission) ?? null);
+  const mission = $derived(/* D1364 : située pour la base */ vue.missions.find((m) => m.id === ui.mission) ?? null);
   const annonces: Record<string, { titre: string; texte: string }> = textes.jeu.missions;
   const a = textes.jeu.annonces;
   const article = $derived(

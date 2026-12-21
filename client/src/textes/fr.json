@@ -531,16 +531,46 @@
       "corrompu": "Infesté par l’Essaim : {nom} ne fonctionne plus.",
       "reprendre": "Reprendre"
     },
-    "pas": {
-      "titre": "Premiers pas",
-      "centrale": "Retape la Centrale au niveau 1.",
-      "ligne": "Achète une pompe, une chaudière et une turbine Gen I à la Métropole et pose-les dans la Centrale.",
-      "recette": "Choisis une recette à la Fonderie.",
-      "robot": "Achète un ROBX à la Coop Minière et pose-le dans l’Excavation.",
-      "suite": "Ta base tourne. Ensuite : vends ta production à Sellr, surveille le combustible et fais monter tes bâtiments.",
-      "metropole": "Métropole",
-      "replier": "Replier les premiers pas",
-      "deplier": "Déplier les premiers pas"
+    "carnet": {
+      "titre": "Carnet",
+      "rang": "Rang : {rang}",
+      "rangs": [
+        "Avant-poste",
+        "Colonie",
+        "Colonie fortifiée",
+        "Place forte"
+      ],
+      "replier": "Replier le carnet",
+      "deplier": "Déplier le carnet",
+      "y_aller": "Y aller",
+      "voie_finie": "Voie accomplie.",
+      "fini": "Tous les buts sont atteints : cet avant-poste est une place forte.",
+      "atteint": "But atteint",
+      "intro": "La Capitale aide les colonies qui avancent : chaque but atteint est payé.",
+      "aide": "Aide : {aide}",
+      "aide_titre": "Aide au développement, versée une fois par la Capitale dès que le but est atteint",
+      "verse": "Aide de la Capitale : {aide}",
+      "radio": "{but} La Capitale verse son aide au développement : {aide}.",
+      "ensuite": "Ensuite : {but}",
+      "voies": {
+        "produire": "Produire",
+        "explorer": "Explorer",
+        "defendre": "Défendre"
+      },
+      "buts": {
+        "ventes": "Vends pour 1 000 TX.",
+        "excavation": "Monte l’Excavation au niveau 2.",
+        "recycleur": "Installe un Recycleur.",
+        "fonderie": "Installe une Fonderie.",
+        "courrier": "Livre le courrier urgent.",
+        "vehicule": "Achète un deuxième véhicule.",
+        "missions": "Accomplis 4 missions de Preum’s.",
+        "points": "Ramasse 3 trouvailles sur la carte.",
+        "perimetre": "Monte le Périmètre au niveau 2.",
+        "tourelles": "Pose une 4ᵉ tourelle (Périmètre niveau 4).",
+        "vague": "Repousse une vraie vague de l’Essaim.",
+        "couvee": "Détruis une couvée de l’Essaim."
+      }
     },
     "colonne": {
       "court": "Replier",
@@ -2137,8 +2167,8 @@
       "nom": "Floresance",
       "aide": "Floresance prête à tous les colons, un prêt à la fois, selon la taille de ta colonie, à un taux qui change chaque jour. Pas d’échéance : il se rembourse sur tes ventes de minerai. Les Traders de la planète proposent aussi leurs prêts.",
       "changent": "taux du jour · change dans {temps}",
-      "depart": "Prêt de départ : {tx} TX à {taux} %, sans échéance, une seule fois.",
-      "prendre_depart": "Prendre le prêt de départ",
+      "depart": "Crédit de développement : {tx} TX à {taux} %, sans échéance, une seule fois. Il ne t’empêche pas d’emprunter ensuite.",
+      "prendre_depart": "Prendre le crédit",
       "du_jour": "Ce que Floresance te propose aujourd’hui : {taux} %",
         "apres_tuto": "Après la prise en main",
         "sans_echeance": "sans échéance",
@@ -2164,7 +2194,7 @@
       "en_retard": "en retard",
       "rembourser": "Rembourser",
       "rembourse": "Remboursement versé.",
-      "note": "{part} % de chaque vente encaissée rembourse tes prêts, le plus ancien d’abord. Ceux de Floresance n’ont pas d’échéance ; passé l’échéance d’un prêt de Trader, le reste dû prend {penalite} % et toute vente y passe."
+      "note": "{part} % de chaque vente encaissée rembourse tes prêts ({credit} % pour le crédit de développement), le plus ancien d’abord. Ceux de Floresance n’ont pas d’échéance ; passé l’échéance d’un prêt de Trader, le reste dû prend {penalite} % et toute vente y passe."
     },
     "prets_trader": {
       "titre": "Prêter",
@@ -2706,7 +2736,7 @@
     "fin_chapitre": {
       "termine": "Chapitre {n} sur {total} terminé",
       "suite": "Ensuite : {titre}",
-      "final_texte": "Ta base tourne toute seule. Raffine, vends, accepte des missions : à toi de faire de cet avant-poste une place forte.",
+      "final_texte": "L’épave est devenue un avant-poste. Ton carnet t’attend : produire, explorer ou défendre, à toi d’en faire une place forte.",
       "final_bouton": "À moi de jouer",
       "acquis": [
         "La base a du courant : le Commandement, le Quai et l’Entrepôt sont repartis.",
@@ -2838,7 +2868,7 @@
         "remplit": "Les robots la remplissent…"
       },
       "objectifs": {
-        "47": "Suite du scénario à venir. En attendant : raffine, vends, accepte des missions, explore la carte… ou reconnecte toute la base."
+        "47": ""
       },
       "scenes": {
         "0": [
@@ -3144,19 +3174,19 @@
           {
             "code": "E18M3B",
             "voix": "ia",
-            "texte": "D’abord, de quoi tenir : Floresance prête des TX à tous les colons. Entre chez Floresance.",
+            "texte": "D’abord, de quoi grandir : la Capitale fait crédit aux nouveaux colons, par Floresance. Entre chez Floresance.",
             "attend": "service:floresance"
           },
           {
             "code": "E18M3C",
             "voix": "ia",
-            "texte": "Prends le prêt de départ : {pret} TX, tout de suite.",
+            "texte": "Prends le crédit de développement : {pret} TX, tout de suite, à {taux} %.",
             "attend": "pret_depart"
           },
           {
             "code": "E18M3E",
             "voix": "ia",
-            "texte": "Il se rembourse seul : {part} % de chaque vente de minerai, intérêts ({taux} %) compris. Garde-le pour la Centrale : pompes, chaudières, turbines. La Capitale ne nous offrira pas son courant éternellement."
+            "texte": "Il se rembourse seul : {part} % de chaque vente de minerai, et pas un TX d’intérêt. Dépense-le : des bâtiments plus hauts, une Fonderie, un second véhicule, de quoi renforcer la Centrale. L’argent qui dort ne construit rien."
           },
           {
             "code": "E18M4",
@@ -3559,12 +3589,12 @@
           {
             "code": "E39M3",
             "voix": "ia",
-            "texte": "Agency, à la Métropole, vend des Recycleurs en kit : une fois livré, clique dessus dans l’Entrepôt pour l’installer. Et j’ai refait le plein du Fox : il est prêt à repartir."
+            "texte": "Agency, à la Métropole, vend des Recycleurs en kit : une fois livré, clique dessus dans l’Entrepôt pour l’installer. Le Fox a refait le plein."
           },
           {
             "code": "E42M1",
             "voix": "ia",
-            "texte": "Et voilà une base qui tourne ! Je te laisse la main : raffine, vends, accepte des missions… Je te préviens dès que j’ai du nouveau."
+            "texte": "Une épave, une horde, et regarde-nous : une base qui tourne ! Maintenant, c’est toi qui décides. J’ai ouvert ton carnet, dans la base : produire, explorer ou défendre, commence par ce qui te plaît. Et ne traîne pas : une horde sort de sa ruche. Elle sera là dans une demi-heure."
           }
         ]
       },
@@ -4420,7 +4450,27 @@
       },
       "courrier_urgent": {
         "titre": "Courrier urgent",
-        "texte": "Un pli scellé à remettre en main propre à la Capitale. Ne pas ouvrir, ne pas plier."
+        "texte": "Un pli scellé attend chez le Superviseur, à remettre en main propre à la Métropole. Ne pas ouvrir, ne pas plier."
+      },
+      "medicaments": {
+        "titre": "Pharmacie vide",
+        "texte": "Un Superviseur n’a plus un pansement. La Métropole a le stock, il lui manque un chauffeur."
+      },
+      "vivres_superviseur": {
+        "titre": "Le repas du Superviseur",
+        "texte": "L’équipe du Superviseur mange froid depuis une semaine. Apporte-lui ses vivres avant qu’elle ne goûte au carburant."
+      },
+      "echantillons_sol": {
+        "titre": "Deux cent cinquante kilos de terre",
+        "texte": "Un géologue attend ses échantillons, restés chez le Superviseur voisin. Ne lui dis pas que c’est de la terre."
+      },
+      "boite_noire": {
+        "titre": "Boîte noire",
+        "texte": "Un appareil s’est écrasé près d’un Superviseur. La Métropole veut savoir pourquoi. Toi aussi, un peu."
+      },
+      "releves_superviseur": {
+        "titre": "Relevés du Front",
+        "texte": "Le Superviseur a vu passer quelque chose. La Capitale veut ses relevés, vite, et sans copie."
       },
       "pieces_superviseur": {
         "titre": "Pièces de rechange",
@@ -4451,6 +4501,7 @@
       "poids": "Poids",
       "charbon": "En plus",
       "charbon_kg": "{n} kg de charbon",
+      "chemin": "{depart} → {arrivee} · {km} km",
       "marquer": "Marquer sur la carte",
       "carte": "Voir la carte",
       "fermer": "Fermer",
@@ -4518,6 +4569,7 @@
         "metropole": "",
         "capitale": "Fort-Couronne, la base de l’Imperium sur Teide. Il n’y en a qu’une par planète.",
         "interet": "Repéré par ta cartographe : toi seul le vois pendant 5 minutes, puis tous les colons de Teide ; il disparaît 1 heure après. N’importe quel équipage le récupère : arrête une flotte dessus, puis Récupérer en soute.",
+        "interet_debut": "Ton Superviseur l’a signalé pour ton installation : toi seul le vois. Envoie une flotte, arrête-la dessus, puis Récupérer en soute.",
         "interet_public": "Repéré par un autre colon, et maintenant visible par tous : le premier qui arrête une flotte dessus le récupère.",
         "abandonnee": "Colonie abandonnée : son colon n’a rien fait depuis 7 jours. Elle ne se répare plus. Une flotte armée arrêtée dessus peut l’attaquer et la piller ; à 0 %, elle est détruite et quitte la planète.",
         "superviseur": "Il surveille sa région et repère les vaisseaux qui passent. Personne ne s’installe à côté.",
@@ -4665,6 +4717,7 @@
       "barrage_rompu": "Barrage {n} endommagé",
       "barrage_rompu_aide": "Ce barrage est endommagé jusqu’à la fin de la saison : son canal et ses cours d’eau ont monté, les rivières qu’ils rejoignent débordent. Les trajets au sol passent ailleurs ou plus lentement.",
       "visibilite": "Visible",
+      "prive_debut": "Toi seul le vois",
       "prive_encore": "Par toi seul, encore {temps}",
       "public": "Par tous les colons de Teide",
       "ligue": "Ligue",
@@ -5045,6 +5098,7 @@
       "precedent": "Morceau précédent",
       "suivant": "Morceau suivant",
       "volume": "Volume",
+      "effets": "Effets",
       "progression": "Avancée du morceau",
       "morceaux": "Morceaux de la Playlist",
       "apps": {

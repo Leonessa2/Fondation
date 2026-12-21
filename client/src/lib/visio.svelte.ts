@@ -237,7 +237,8 @@ export function aBouton(etape: number): boolean {
 
 /** Ce que le joueur peut faire une fois le chapitre fini (null : rien à rappeler). */
 export function objectif(etape: number): string | null {
-  return objectifs[String(etape)] ?? null;
+  // D1361 : en jeu libre, les buts sont au carnet de colonie (Carnet.svelte).
+  return objectifs[String(etape)] || null;
 }
 
 /** Le bâtiment où l'IA envoie le joueur à cette étape : son bouton clignote. */

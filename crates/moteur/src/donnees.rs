@@ -33,6 +33,7 @@ pub const PLANETES: [&str; 12] = [
     "aurele", "lazuria", "opaline",
 ];
 const MISSIONS_TOML: &str = include_str!("../../../donnees/missions.toml");
+const CARNET_TOML: &str = include_str!("../../../donnees/carnet.toml");
 const FLOTTES_TOML: &str = include_str!("../../../donnees/flottes.toml");
 const ROCHES_TOML: &str = include_str!("../../../donnees/roches.toml");
 const LIGUES_TOML: &str = include_str!("../../../donnees/ligues.toml");
@@ -1217,7 +1218,7 @@ pub struct FichierMissions {
 }
 
 /// Une annonce : aller chercher, livrer, empocher la prime. Au premier qui l'accomplit.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct Mission {
@@ -1229,7 +1230,17 @@ pub struct Mission {
     #[serde(default)]
     pub charbon_kg: f64,
     pub poids_kg: f64,
+    /// D1364 : le lieu où charger, choisi pour chaque base ; sinon `retrait`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub de: Option<crate::missions::LieuCourse>,
+    /// D1364 : le lieu où livrer, choisi pour chaque base ; sinon `livraison`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub vers: Option<crate::missions::LieuCourse>,
+    #[serde(default)]
     pub retrait: Point,
+    #[serde(default)]
     pub livraison: Point,
 }
 
@@ -1735,6 +1746,8 @@ pub struct Donnees {
     pub depart: FichierDepart,
     pub carte: FichierCarte,
     pub missions: FichierMissions,
+    /// D1362 : le carnet de colonie et ses aides.
+    pub carnet: crate::carnet::FichierCarnet,
     pub flottes: FichierFlottes,
     pub roches: FichierRoches,
     pub ligues: FichierLigues,
@@ -2081,6 +2094,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         depart: toml::from_str(DEPART_TOML)?,
         carte: toml::from_str(CARTE_TOML)?,
         missions: toml::from_str(MISSIONS_TOML)?,
+        carnet: toml::from_str(CARNET_TOML)?,
         flottes: toml::from_str(FLOTTES_TOML)?,
         roches: toml::from_str(ROCHES_TOML)?,
         ligues: toml::from_str(LIGUES_TOML)?,

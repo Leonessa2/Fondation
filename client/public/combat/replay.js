@@ -574,7 +574,8 @@ function updHUD(hpA,hpB,mix,k,pre,dmA,dmB){
     document.getElementById('dome').textContent=Math.round(lerp(dmA,dmB,mix)*100)+' %';
     const left=Math.max(0,60-Math.max(0,(pre?0:k+Math.min(1,mix)))*7.5);document.getElementById('secu').textContent=`0:${String(Math.ceil(left)).padStart(2,'0')}`;}
 }
-function boom(x,y,z,big){if(big)SHAKE=Math.min(10,SHAKE+5);if(big&&G&&!G.S.space&&y<H(x,z)+.15){SCORCH.push({x,z,t:0});if(SCORCH.length>60)SCORCH.shift();for(let i=0;i<6;i++)parts.push({k:'s',x:x+(Math.random()-.5)*.03,y,z,vx:(Math.random()-.5)*.03,vy:.06+Math.random()*.05,sz:.008+Math.random()*.012,life:2.2+Math.random(),t:0,dark:1});}parts.push({k:'f',x,y,z,t:0,life:.5,big});parts.push({k:'w',x,y,z,t:0,life:.7,big});
+function SON(n){try{if(parent!==window)parent.dispatchEvent(new parent.CustomEvent('fondation:son',{detail:n}));}catch(e){}}
+function boom(x,y,z,big){SON('explosion');if(big)SHAKE=Math.min(10,SHAKE+5);if(big&&G&&!G.S.space&&y<H(x,z)+.15){SCORCH.push({x,z,t:0});if(SCORCH.length>60)SCORCH.shift();for(let i=0;i<6;i++)parts.push({k:'s',x:x+(Math.random()-.5)*.03,y,z,vx:(Math.random()-.5)*.03,vy:.06+Math.random()*.05,sz:.008+Math.random()*.012,life:2.2+Math.random(),t:0,dark:1});}parts.push({k:'f',x,y,z,t:0,life:.5,big});parts.push({k:'w',x,y,z,t:0,life:.7,big});
   for(let i=0;i<(big?14:6);i++)parts.push({k:'p',x,y,z,vx:(Math.random()-.5)*.25,vy:Math.random()*.25+.05,vz:(Math.random()-.5)*.15,t:0,life:.6+Math.random()*.5});}
 function smoke(x,y,z){parts.push({k:'s',x,y,z,vx:(Math.random()-.5)*.02,vy:.05+Math.random()*.04,sz:.012+Math.random()*.014,life:2.2,t:0,dark:1});}
 
@@ -632,7 +633,7 @@ function frame(now){
     const pos=i=>{const it=items.find(o=>o.i===i),u=G.U[i],gy=H(it.x,it.z);return[it.x,u.air?gy+it.a:gy+(u.st?(u.h||u.r||.1)*.6:T[u.type].sz*.6),it.z];};
     const yC=H(BC.x,BC.z)-.02;
     G.SH[k].forEach(s=>{
-      const ts=.3+s.st,te=ts+.16;if(p<ts||p>te+.2)return;
+      const ts=.3+s.st,te=ts+.16;if(p<ts||p>te+.2)return;if(!s.tire){s.tire=1;SON('tir');}
       const A=pos(s.f);let B=pos(s.t);const C=sideCol(G.U[s.f].side).map(v=>Math.min(255,v+90)),big=s.ty==='tank'||s.ty==='bomb';
       if(s.sh){const dx=A[0]-BC.x,dy=A[1]-yC,dz=A[2]-BC.z,l=Math.hypot(dx,Math.max(.1,dy),dz);B=[BC.x+dx/l*.66,yC+Math.max(.1,dy)/l*.66*.42,BC.z+dz/l*.66];}
       const miss=s.hit?0:.06,Bx=[B[0]+miss,B[1]+miss*.5,B[2]+miss];
@@ -652,7 +653,7 @@ function frame(now){
         if(!s.done&&q>.95&&s.hit){s.done=1;if(!s.sh)boom(...B,big);}
       }else if(s.sh)hits.push({p:B,q:(p-te)/.2});
     });
-    if(p<.05)G.SH[k].forEach(s=>s.done=0);
+    if(p<.05)G.SH[k].forEach(s=>{s.done=0;s.tire=0;});
   }
   if(S.base&&lieu.dome)drawShield(g,dmNow,time,hits);
   // effets

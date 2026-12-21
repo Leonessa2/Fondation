@@ -23,7 +23,6 @@
     repliqueSuivante,
     suivreTutoriel,
     TUTO,
-    TUTO_FINI,
     visio,
   } from '../lib/visio.svelte';
   import type { Action } from '../types/Action';
@@ -50,7 +49,7 @@
   import Planete from './jeu/Planete.svelte';
   import Espace from './jeu/Espace.svelte';
   import Galaxie from './jeu/Galaxie.svelte';
-  import PremiersPas from './jeu/PremiersPas.svelte';
+  import Carnet from './jeu/Carnet.svelte';
   import Reinstaller from './jeu/Reinstaller.svelte';
   import Radio from './jeu/Radio.svelte';
   import Rail from './jeu/Rail.svelte';
@@ -168,7 +167,7 @@
         livraison: nombre(r.livraison_tx),
         // D1191 : le prêt de départ et ses modalités de remboursement.
         pret: nombre(d.capitale.prets.depart_tx),
-        part: nombre(d.capitale.prets.part_ventes_pct),
+        part: nombre(d.capitale.prets.depart_part_pct),
         taux: nombre(d.capitale.prets.depart_taux_pct),
       });
     });
@@ -266,7 +265,13 @@
       (lieu.vue === 'capitale' && geste === `service:${lieu.service ?? ''}`) ||
       // D985 : le prêt de départ, pris chez Floresance.
       (geste === 'pret_depart' && jeu.vue?.etat.pret_depart === true);
-    if (fait) untrack(repliqueSuivante);
+    if (!fait) return;
+    // D1361 : une flotte formée ouvre sa page juste après : « reviens à la base » n'est pas déjà fait pour autant.
+    if (geste === 'base') {
+      const attendre = setTimeout(repliqueSuivante, 500);
+      return () => clearTimeout(attendre);
+    }
+    untrack(repliqueSuivante);
   });
 
   // Sur un petit écran, ce que le joueur doit cliquer peut être hors de vue : on le ramène sous ses
@@ -275,13 +280,15 @@
   $effect(() => {
     if (!guide) return;
     let dernier: Element | undefined;
+    let combien = 0;
     const doux = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const ronde = setInterval(() => {
-      const cible = [...document.querySelectorAll<HTMLElement>('.clignote:not(.repere)')]
-        .filter((e) => e.offsetParent !== null)
-        .at(-1);
-      if (cible === dernier) return;
+      const cibles = [...document.querySelectorAll<HTMLElement>('.clignote:not(.repere)')].filter((e) => e.offsetParent !== null);
+      const cible = cibles.at(-1);
+      // D1361 : quand l'une des cibles est faite (un abonnement pris), la page bouge : on ramène la suivante.
+      if (cible === dernier && cibles.length === combien) return;
       dernier = cible;
+      combien = cibles.length;
       // D1360 : sur téléphone, au milieu : au ras du bas, le visiophone et la barre du bas le recouvraient.
       cible?.scrollIntoView({ block: ui.etroit ? 'center' : 'nearest', inline: 'nearest', behavior: doux ? 'smooth' : 'auto' });
     }, 400);
@@ -504,7 +511,7 @@
             <Visio {vue} replier={replier}><AnnonceComptoir {vue} /></Visio>
           {:else}
             <Visio {vue} replier={replier} />
-            {#if lieu.vue === 'composant' && vue.etat.tutoriel >= TUTO_FINI}<PremiersPas {vue} />{/if}
+            {#if lieu.vue === 'composant' && vue.etat.tutoriel >= TUTO.LIBRE}<Carnet {vue} />{/if}
           {/if}
         </aside>
       {/if}

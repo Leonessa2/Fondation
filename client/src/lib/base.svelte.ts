@@ -35,6 +35,7 @@ import { hordeEnMots, superviseurDe, vagueReperee } from './combat.svelte';
 import { duree, nombre, poids, remplir } from './format';
 import { lire, type Ligne } from './journal';
 import { chargerMoteur, type Moteur } from './moteur';
+import { sonner } from './son.svelte';
 import { attente, TUTO, visio } from './visio.svelte';
 
 /** D966 : un avis venu du journal garde son lien (un clic y mène, une position comprise). */
@@ -204,6 +205,7 @@ export function fermerBase(): void {
 export function annoncer(avis: Avis): void {
   jeu.journal = [{ instant: maintenant(), ...avis }, ...jeu.journal].slice(0, 60);
   jeu.non_lus += 1;
+  sonner(avis.genre === 'erreur' ? 'refus' : 'succes');
   afficher(avis);
 }
 

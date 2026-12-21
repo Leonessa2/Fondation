@@ -7,7 +7,8 @@
   import { cheminCompagnie } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
   import { ui } from '../../lib/interface.svelte';
-  import { basculer, choisir, minutes, MORCEAUX, musique, precedent, suivant } from '../../lib/musique.svelte';
+  import { allerA, basculer, choisir, minutes, MORCEAUX, musique, precedent, reglerVolume, suivant } from '../../lib/musique.svelte';
+  import { DES_EFFETS, effets, reglerEffets, sonner } from '../../lib/son.svelte';
   import textes from '../../textes/fr.json';
 
   let { jour, heure, fermer }: { jour: number; heure: string; fermer: () => void } = $props();
@@ -104,7 +105,8 @@
           min="0"
           max={morceau.duree}
           step="1"
-          bind:value={musique.position}
+          value={musique.position}
+          oninput={(e) => allerA(Number(e.currentTarget.value))}
           aria-label={t.progression}
           aria-valuetext="{minutes(musique.position)} / {minutes(morceau.duree)}"
           style:--part="{(musique.position / morceau.duree) * 100}%"
@@ -122,8 +124,14 @@
       </div>
       <label class="volume">
         {@render trace('M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 010 6', 14, 'currentColor', 2)}
-        <input type="range" min="0" max="1" step="0.05" bind:value={musique.volume} aria-label={t.volume} style:--part="{musique.volume * 100}%" />
+        <input type="range" min="0" max="1" step="0.05" value={musique.volume} oninput={(e) => reglerVolume(Number(e.currentTarget.value))} aria-label={t.volume} style:--part="{musique.volume * 100}%" />
       </label>
+      {#if DES_EFFETS}
+        <label class="volume effets">
+          <span>{t.effets}</span>
+          <input type="range" min="0" max="1" step="0.05" value={effets.volume} oninput={(e) => reglerEffets(Number(e.currentTarget.value))} onchange={() => sonner('succes')} aria-label={t.effets} style:--part="{effets.volume * 100}%" />
+        </label>
+      {/if}
       <ul class="pistes" aria-label={t.morceaux}>
         {#each MORCEAUX as m, i (m.titre)}
           <li>

@@ -78,7 +78,12 @@ export function niveauDe(z: number): number {
   return mieux;
 }
 
-/** L'écart de `de` vers `a` par le plus court chemin : les bords de la carte sont reliés. */
+/** La distance à vol d'oiseau, en unités : les bords de la carte sont reliés. */
+export function distanceCarte(de: Point, a: Point): number {
+  return Math.hypot(...ecart(de, a));
+}
+
+/** L'écart de `de` vers `a` par le plus court chemin. Les bords de la carte sont reliés. */
 export function ecart(de: Point, a: Point): Point {
   const { largeur, hauteur } = jeu.catalogue!.carte;
   const boucle = (d: number, taille: number) => ((((d + taille / 2) % taille) + taille) % taille) - taille / 2;
@@ -105,6 +110,9 @@ export function nomPoint(point: Point): string {
   const pareil = (autre: Point) => autre[0] === point[0] && autre[1] === point[1];
   const ville = Object.entries(carte.villes).find(([, p]) => p !== undefined && pareil(p));
   if (ville) return nomVille(ville[0]);
+  // D1364 : les courses partent d'un Superviseur.
+  const superviseur = (carte.superviseurs as Point[]).findIndex(pareil);
+  if (superviseur >= 0) return `${textes.jeu.planete.couches.superviseur} ${superviseur + 1}`;
   return pareil(carte.capitale) ? textes.jeu.planete.couches.capitale : coordonnees(point, 2);
 }
 

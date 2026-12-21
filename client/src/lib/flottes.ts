@@ -528,7 +528,8 @@ export function melangePossible(vaisseaux: Vaisseau[]): boolean {
 export function nomLieu(vue: VueBase, point: Point): string {
   if (surPlace(point, vue.base)) return jeu.nom;
   const missions: Record<string, { titre: string }> = textes.jeu.missions;
-  const mission = jeu.catalogue!.missions.mission.find((m) => m.id === vue.etat.mission);
+  const mission = // D1364 : le lieu choisi pour cette base.
+    vue.missions.find((m) => m.id === vue.etat.mission);
   if (mission && surPlace(point, mission.retrait)) return missions[mission.id].titre;
   const ville = Object.values(jeu.catalogue!.carte.villes).find((p) => surPlace(point, p!));
   return nomPoint(ville ?? point);

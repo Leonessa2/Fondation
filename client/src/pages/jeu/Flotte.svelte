@@ -56,7 +56,7 @@
   import ImageObjet from './ImageObjet.svelte';
   import Repere from '../../lib/Repere.svelte';
   import { nomCouvert, nomStructure, nomVille } from '../../lib/villes';
-  import { attente, montre, planeteVisee, pret, TUTO, visio } from '../../lib/visio.svelte';
+  import { attente, baseVisee, montre, planeteVisee, pret, TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import Ordres from './Ordres.svelte';
@@ -454,7 +454,8 @@
 <div class="page-flotte" bind:this={page} class:etroit={ui.etroit}>
   {#if ui.etroit}
     <nav class="onglets" aria-label={textes.jeu.cadre.lieux}>
-      <Lien vers={CHEMIN_RESUME} classe="onglet">{textes.jeu.cadre.base}</Lien>
+      <!-- D1361 : l'IA envoie à la base : son onglet clignote (rien ne le montrait sur téléphone). -->
+      <Lien vers={CHEMIN_RESUME} classe={baseVisee(etape) ? 'onglet clignote' : 'onglet'}>{textes.jeu.cadre.base}</Lien>
       {#each { length: emplacements }, n (n)}
         <Lien vers={cheminFlotte(n)} classe={n === numero ? 'onglet actif' : 'onglet'}>{nomFlotte(vue, n)}</Lien>
       {/each}

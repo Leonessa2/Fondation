@@ -4,7 +4,9 @@
   // prise en main, une carte reste à l'écran jusqu'au clic. Rien quand on passe la prise en main, ni au chargement.
   import { untrack } from 'svelte';
   import { jeu } from '../../lib/base.svelte';
+  import { aide, type But, suivreCarnet, voies } from '../../lib/carnet.svelte';
   import { remplir } from '../../lib/format';
+  import { sonner } from '../../lib/son.svelte';
   import { progression, TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
 
@@ -22,6 +24,24 @@
   let fete = $state<{ numero: number; final: boolean } | null>(null);
   let minuterie: ReturnType<typeof setTimeout> | undefined;
 
+  // D1361 : un but du carnet atteint se fête comme un chapitre.
+  const tc = textes.jeu.carnet;
+  let but = $state<{ buts: But[]; suite: But | null } | null>(null);
+  let minuterieBut: ReturnType<typeof setTimeout> | undefined;
+  $effect(() => {
+    const vue = jeu.vue;
+    if (vue === null) return;
+    untrack(() => {
+      const atteints = suivreCarnet(vue);
+      if (atteints.length === 0) return;
+      const suite = voies(vue).find((v) => v.id === atteints[0].voie)?.prochain ?? null;
+      but = { buts: atteints, suite };
+      sonner('but');
+      clearTimeout(minuterieBut);
+      minuterieBut = setTimeout(() => (but = null), 7000);
+    });
+  });
+
   $effect(() => {
     const etape = jeu.vue?.etat.tutoriel;
     if (etape === undefined) return;
@@ -31,6 +51,7 @@
         const final = n > titres.length;
         const montrer = () => {
           fete = { numero: n - 1, final };
+          sonner('chapitre');
           if (!final) minuterie = setTimeout(() => (fete = null), 6000);
         };
         clearTimeout(minuterie);
@@ -60,7 +81,27 @@
   </div>
 {/if}
 
+{#if but && !fete}
+  <div class="fete" role="status" aria-live="polite">
+    <span class="eclat" aria-hidden="true"></span>
+    <p class="numero">{tc.atteint}</p>
+    {#each but.buts as b (b.id)}
+      <p class="acquis fort">{b.nom}</p>
+      <p class="verse">{remplir(tc.verse, { aide: aide(b) })}</p>
+    {/each}
+    <p class="suite">{but.suite ? remplir(tc.ensuite, { but: but.suite.nom }) : tc.voie_finie}</p>
+  </div>
+{/if}
+
 <style>
+  .verse {
+    margin-top: 4px;
+    color: #ffd27a;
+  }
+  .fort {
+    font-size: 18px;
+    color: #e6f1ff;
+  }
   .fete {
     position: fixed;
     z-index: 120;

@@ -5,6 +5,7 @@ import textes from '../textes/fr.json';
 import type { Commande } from '../types/Commande';
 import type { Message } from '../types/Message';
 import type { VueBase } from '../types/VueBase';
+import { aide, nomBut } from './carnet.svelte';
 import { contenuCargo, jeu, nomObjet, quantiteCourte } from './base.svelte';
 import { CHEMIN_DOSSIER, cheminBastion, cheminBatiment, cheminFlotte, cheminRapport, cheminVue } from './ecrans';
 import { nomBastion } from './front';
@@ -165,6 +166,9 @@ export function lire(vue: VueBase, m: Message): Ligne {
       const nom = (ta.aides as Record<string, { nom: string }>)[q.aide]?.nom ?? q.aide;
       return ligne(ta.tresor, 'ok', remplir(ta.radio_aide, { aide: nom, tx: nombre(q.tx) }));
     }
+    case 'aide_developpement':
+      // Un but du carnet de colonie (D1362).
+      return ligne(textes.jeu.carnet.titre, 'ok', remplir(textes.jeu.carnet.radio, { but: nomBut(q.but), aide: aide(q) }));
     case 'ravitaillement': {
       // Une livraison à un bastion du front (D861).
       const tf = textes.jeu.front;

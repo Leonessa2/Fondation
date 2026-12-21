@@ -8,6 +8,7 @@ import type { DateJeu } from "./DateJeu";
 import type { EtatBase } from "./EtatBase";
 import type { Grade } from "./Grade";
 import type { Maree } from "./Maree";
+import type { Mission } from "./Mission";
 import type { Places } from "./Places";
 import type { PriseMaree } from "./PriseMaree";
 import type { Rupture } from "./Rupture";
@@ -99,6 +100,10 @@ bourse?: VueBourse,
  * D985 : les taux de Floresance cette semaine et son plafond.
  */
 floresance: VueFloresance, 
+/**
+ * D1364 : les missions de Preum's, leurs lieux choisis pour cette base, la plus proche d'abord.
+ */
+missions: Array<Mission>, 
 /**
  * D987 : les monnaies et le bureau de change.
  */

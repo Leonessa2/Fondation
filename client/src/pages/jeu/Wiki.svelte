@@ -6,6 +6,7 @@
   // Réservé à l'administration : hors production seulement, en attendant les rôles.
   // Chaque ligne porte son illustration quand le jeu en a une (les mêmes images que dans la base).
   import { jeu, nomObjet } from '../../lib/base.svelte';
+  import { aide, voies } from '../../lib/carnet.svelte';
   import { session } from '../../lib/etat.svelte';
   import { duree, dureeJeuReel, nombre, pourcent, taux } from '../../lib/format';
   import { nomAtelier, nomSorteInfra } from '../../lib/infrastructures';
@@ -302,9 +303,9 @@
       {nombre(c.capitale.prets.plafond_base_tx)} TX plus {nombre(c.capitale.prets.plafond_par_niveau_tx)} par niveau de la base ; D1191 : elle
       propose {c.capitale.prets.propositions_pct.map((p) => `${nombre(p)} %`).join(', ')} de ce plafond (selon la taille de la colonie), <b>sans échéance</b>, au
       taux du jour ({nombre(c.capitale.prets.taux_pct, 1)} % de référence, qui s’en écarte chaque jour d’au plus {nombre(c.capitale.prets.variation_pct)} %) ;
-      aucun autre prêt pendant la prise en main. Pendant la prise en main, l’IA fait prendre le <b>prêt de départ</b>
-      ({nombre(c.capitale.prets.depart_tx)} TX à {nombre(c.capitale.prets.depart_taux_pct, 1)} %, sans échéance, une seule
-      fois) : l’argent des premières machines de la Centrale (D1419 : les abonnements de la Régie se prennent plus tard, une fois libre). {nombre(c.capitale.prets.part_ventes_pct)} % de chaque vente encaissée rembourse, le plus ancien prêt d’abord ; passé
+      aucun autre prêt pendant la prise en main. Pendant la prise en main, l’IA fait prendre le <b>crédit de développement</b> (D1362)
+      ({nombre(c.capitale.prets.depart_tx)} TX à {nombre(c.capitale.prets.depart_taux_pct)} %, sans échéance, une seule
+      fois ; il ne compte pas dans « un prêt à la fois ») : de quoi enchaîner les premières améliorations, une Fonderie, un second véhicule (D1419 : les abonnements de la Régie se prennent plus tard, une fois libre). {nombre(c.capitale.prets.part_ventes_pct)} % de chaque vente encaissée rembourse ({nombre(c.capitale.prets.depart_part_pct)} % pour le crédit de développement), le plus ancien prêt d’abord ; passé
       l’échéance d’un prêt de Trader, le reste dû prend {nombre(c.capitale.prets.penalite_pct)} % et toute vente y passe ; on peut aussi rembourser à la
       main. Un <b>Trader</b> qui a une Bourse prête aussi ses TX ({c.capitale.prets.trader_offres_max} offres au plus, jusqu’à
       {nombre(c.capitale.prets.trader_montant_max_tx)} TX, de {nombre(c.capitale.prets.trader_taux_min_pct)} à
@@ -470,6 +471,17 @@
         <span><b>{n}</b> {duree(attente(n))}</span>
       {/each}
     </div>
+    {#if jeu.vue}
+      <p class="note">
+        <b>Carnet de colonie</b> (D1361, D1362) : après la prise en main, trois voies au choix. Chaque but atteint vaut une aide au
+        développement de la Capitale, versée une seule fois.
+        {#each voies(jeu.vue) as v (v.id)}
+          <b>{textes.jeu.carnet.voies[v.id]}</b> : {v.buts.map((b) => `${b.nom.replace(/\.$/, '')} (${aide(b)})`).join(' ; ')}.{' '}
+        {/each}
+        Trois trouvailles t’attendent autour de ta base, que toi seul vois pendant trois jours (D1364) ; les courses de Preum’s
+        partent de la Métropole et des Superviseurs les plus proches de chez toi. Une première horde, petite, attaque une demi-heure après la prise en main : les trois tourelles posées la repoussent.
+      </p>
+    {/if}
     <p class="note">
       <b>Premiers niveaux</b> (D1313) : à la sortie de la prise en main, on monte vite : le niveau 1 d’un bâtiment coûte
       {nombre((c.batiments.regles.remise_premiers_niveaux?.[0] ?? 1) * 100)} % de son prix, le niveau 2

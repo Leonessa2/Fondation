@@ -8,8 +8,9 @@
 # Avant : 90 unités = 1 km, en temps réel (D541, D633).
 km_par_u = 0.1
 # Pendant la prise en main, tout roule à cette vitesse (unités par seconde) : un trajet dure
-# quelques secondes au lieu de plusieurs minutes.
-vitesse_tutoriel_u_s = 12.0
+# quelques secondes au lieu de plusieurs minutes. D1361 : 12 → 30 (le premier trajet faisait attendre 91 s).
+# D1364 : 30 → 50, mesuré depuis les 80 emplacements de chaque planète : 85 s en médiane, 129 s au pire, à 30.
+vitesse_tutoriel_u_s = 50.0
 # Être « sur place » : distance au lieu, en unités.
 portee_u = 12.0
 # D1197 (Preda, 18/12) : au Quai, on peut surcharger la soute d'une flotte jusqu'à cette part en plus ; surchargée,

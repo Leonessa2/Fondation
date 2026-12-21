@@ -519,6 +519,17 @@ pub struct EtatBase {
     /// Les missions déjà accomplies (D544).
     #[serde(default)]
     pub missions_faites: Vec<String>,
+    /// D1362 : les buts du carnet de colonie atteints, dont l'aide de la Capitale est versée.
+    #[serde(default)]
+    pub carnet: Vec<String>,
+    /// D1362 : la première horde du jeu libre a été lancée.
+    #[serde(default)]
+    pub premiere_horde: bool,
+    /// D1364 : les trouvailles ramassées sur la carte, et celles des débuts déjà posées autour de la base.
+    #[serde(default)]
+    pub trouvailles: u32,
+    #[serde(default)]
+    pub premieres_trouvailles: bool,
     /// Dégâts généraux de la base, en % (D531) : végétation, corrosion, passage de l'Essaim.
     /// Repair et l'équipe de maintenance les réparent ; à part de l'état de chaque bâtiment.
     #[serde(default)]
@@ -1057,6 +1068,10 @@ impl EtatBase {
             colis_deposes: Vec::new(),
             mission: None,
             missions_faites: Vec::new(),
+            carnet: Vec::new(),
+            premiere_horde: false,
+            trouvailles: 0,
+            premieres_trouvailles: false,
             degats_pct: 0.0,
         };
         // D279 : ses deux gisements, ceux de son emplacement.

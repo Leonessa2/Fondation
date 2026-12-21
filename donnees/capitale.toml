@@ -755,8 +755,13 @@ plafond_base_tx = 2000.0
 plafond_par_niveau_tx = 100.0
 part_ventes_pct = 25.0
 penalite_pct = 10.0
-depart_tx = 1500
-depart_taux_pct = 5.0
+# D1362 (Preda, 21/12 : « offre un crédit de développement à taux 0 % avec une plus grosse somme pour que le joueur puisse
+# enchaîner son développement au début ») : 1 500 TX à 5 % → 10 000 TX à 0 %, de quoi payer les premiers niveaux, un
+# Recycleur, une Fonderie et un deuxième véhicule. Il ne compte pas dans « un prêt à la fois ».
+depart_tx = 10000
+depart_taux_pct = 0.0
+# Ce qu'il prend sur chaque vente, en % (les autres prêts : part_ventes_pct).
+depart_part_pct = 10.0
 trader_taux_min_pct = 1.0
 trader_taux_max_pct = 50.0
 trader_jours_max = 30

@@ -179,6 +179,13 @@ pub enum Evenement {
         #[ts(type = "number")]
         tx: i64,
     },
+    /// D1362 : un but du carnet de colonie atteint, et l'aide au développement que la Capitale verse.
+    AideDeveloppement {
+        but: String,
+        #[ts(type = "number")]
+        tx: i64,
+        objets: std::collections::BTreeMap<String, f64>,
+    },
     /// Une livraison à un bastion du front (D861) : entrée au dépôt à `arrivee` (tout de suite si le colon l'a portée).
     Ravitaillement {
         bastion: usize,

@@ -370,39 +370,6 @@ export function alertes(vue: VueBase): Alerte[] {
   return liste;
 }
 
-// --- Premiers pas ----------------------------------------------------------------------------
-
-export type Pas = { texte: string; fait: boolean; vers: string; action: string };
-
-/** Les quatre gestes d'une base neuve, cochés d'après l'état de la base. */
-export function premiersPas(vue: VueBase): Pas[] {
-  const etat = vue.etat;
-  const p = t.pas;
-  return [
-    {
-      texte: p.centrale,
-      fait: (etat.batiments.centrale?.niveau ?? 0) >= 1,
-      vers: cheminBatiment('centrale'),
-      action: t.batiments.centrale.nom,
-    },
-    {
-      texte: p.ligne,
-      fait: etat.centrale.lignes.some((ligne) =>
-        PIECES_LIGNE.every((piece) => etageDe(ligne, piece).some((generation) => (generation ?? 0) >= 1)),
-      ),
-      vers: cheminBatiment('centrale'),
-      action: t.batiments.centrale.nom,
-    },
-    {
-      texte: p.recette,
-      fait: etat.fonderie.recette !== null,
-      vers: cheminBatiment('fonderie'),
-      action: t.batiments.fonderie.nom,
-    },
-    { texte: p.robot, fait: etat.foreuse.robots.length >= 3, vers: CHEMIN_METROPOLE, action: p.metropole },
-  ];
-}
-
 // --- Emplacements des bâtiments (ROBX, personnel, baies) --------------------------------------
 
 export type Groupe = {

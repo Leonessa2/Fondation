@@ -24,10 +24,54 @@ livraison = [2298.0, 2236.4]
 [[mission]]
 id = "courrier_urgent"
 niveau = 1
-prime_tx = 45
+prime_tx = 300
 poids_kg = 20.0
-retrait = [2298.0, 2236.4]
-livraison = [2397.5, 1503.5]
+de = "superviseur"
+vers = "ville"
+
+# D1362 : cinq courses sans combat de plus, pour qu'un nouveau colon ait toujours une sortie à faire pendant ses recharges
+# (il n'en restait qu'une après la prise en main). D1364 : de et vers, le lieu le plus proche de chaque
+# base (ville, superviseur, superviseur_voisin, capitale ; moteur/src/missions.rs). PROVISOIRE (Q-PEM11) :
+# primes et poids. Le courrier urgent passe de 45 à 300 TX. Chaque course ne se paie qu'une fois par colon.
+[[mission]]
+id = "medicaments"
+niveau = 1
+prime_tx = 300
+poids_kg = 60.0
+de = "ville"
+vers = "superviseur_voisin"
+
+[[mission]]
+id = "vivres_superviseur"
+niveau = 1
+prime_tx = 250
+poids_kg = 300.0
+de = "ville"
+vers = "superviseur"
+
+[[mission]]
+id = "echantillons_sol"
+niveau = 1
+prime_tx = 250
+poids_kg = 250.0
+de = "superviseur_voisin"
+vers = "superviseur"
+
+[[mission]]
+id = "boite_noire"
+niveau = 1
+prime_tx = 300
+poids_kg = 80.0
+de = "superviseur_voisin"
+vers = "ville"
+
+[[mission]]
+id = "releves_superviseur"
+niveau = 1
+prime_tx = 350
+poids_kg = 20.0
+de = "superviseur"
+vers = "capitale"
 
 [[mission]]
 id = "pieces_superviseur"

@@ -9,4 +9,8 @@ export type Vague = { ruche: number, arrivee: number, unites?: Array<[string, nu
  * D1354 : la horde de démonstration de la prise en main, lancée par le moteur et non par le serveur (il la laisse
  * arriver, et ne rend pas ses survivantes à une couvée).
  */
-tutoriel?: boolean, };
+tutoriel?: boolean, 
+/**
+ * D1362 : la première horde du jeu libre, lancée elle aussi par le moteur (`tutoriel` est vrai).
+ */
+premiere?: boolean, };

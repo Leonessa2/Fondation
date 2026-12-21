@@ -21,7 +21,7 @@
   import PageBatiment from './PageBatiment.svelte';
   import ActionDebut from './ActionDebut.svelte';
   import Debut from './Debut.svelte';
-  import PremiersPas from './PremiersPas.svelte';
+  import Carnet from './Carnet.svelte';
   import Resume from './Resume.svelte';
   import Travaux from './Travaux.svelte';
   import Villes from './Villes.svelte';
@@ -119,7 +119,7 @@
 
   <div class="liste">
     {#if famille === null}
-      <PremiersPas {vue} />
+      <Carnet {vue} />
       <Resume {vue} />
     {:else}
       {#each visibles as p (p.id)}

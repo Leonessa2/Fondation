@@ -42,6 +42,15 @@ function remplacer(avant, apres) {
   html = html.slice(0, debut) + JSON.stringify([...gardes, ...autres]) + ';\n' + html.slice(fin);
 }
 
+// D1363 : le rejeu demande ses bruits au jeu, qui règle le volume (client/src/lib/son.svelte.ts).
+remplacer(
+  'function boom(x,y,z,big){',
+  `function SON(n){try{if(parent!==window)parent.dispatchEvent(new parent.CustomEvent('fondation:son',{detail:n}));}catch(e){}}
+function boom(x,y,z,big){SON('explosion');`,
+);
+remplacer('if(p<ts||p>te+.2)return;', "if(p<ts||p>te+.2)return;if(!s.tire){s.tire=1;SON('tir');}");
+remplacer('G.SH[k].forEach(s=>s.done=0);', 'G.SH[k].forEach(s=>{s.done=0;s.tire=0;});');
+
 // Le combat reçu du jeu.
 remplacer(
   '/* ================== données ================== */',
