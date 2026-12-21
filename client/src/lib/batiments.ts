@@ -617,6 +617,9 @@ export function effetObjet(catalogue: Donnees, objet: string): string {
   if (sac) return remplir(u.sac, { kg: nombre(sac.soute_kg) });
   const pas = catalogue.flottes.unites.deplacement.find((x) => x.id === objet);
   if (pas) return remplir(pas.domaine === 'air' ? u.air : u.sol, { n: nombre(pas.vitesse_kmh) });
+  // D1428 : ce que mange un Marine.
+  const { repas } = catalogue.flottes.unites;
+  if (objet === repas.objet) return remplir(u.ration, { h: nombre(repas.duree_s / 3600) });
   const outils: Record<string, string> = t.outils;
   return outils[objet] ?? '';
 }

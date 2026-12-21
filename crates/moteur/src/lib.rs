@@ -74,6 +74,7 @@ pub mod portage;
 pub mod prets;
 pub mod raids;
 pub mod rapports;
+pub mod rations;
 pub mod recherches;
 pub mod recyclage;
 pub mod regions;

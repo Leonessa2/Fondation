@@ -668,6 +668,18 @@
           <h3>{tv.etat} <b class="global" class:bas={etat < 100}>{nombre(etat)} %</b></h3>
           {@render jauge(tv.capacite, `${nombre(c!.capacite)} %`, c!.capacite, etat < 100 ? '#ffb547' : '#5fe0a0')}
           {@render jauge(tv.degats, `${nombre(vehicule.degats_pct)} %`, vehicule.degats_pct, '#ff6b6b')}
+          {#if vehicule.repas && ficheVaisseau(vehicule.modele)?.unite}
+            <!-- D1428 : ses rations : le temps qu'il lui reste, ou ce que la faim lui a pris. -->
+            {@const repas = vehicule.repas}
+            {@const duree = jeu.catalogue!.flottes.unites.repas.duree_s}
+            {@const reste = Math.max(0, repas.jusqu_a - vue.maintenant)}
+            {@render jauge(
+              tv.repas,
+              repas.jusqu_a < repas.compte_le ? remplir(tv.affamee, { n: nombre(repas.faim_pct) }) : rebours(reste),
+              ratio(reste, duree),
+              repas.jusqu_a < repas.compte_le ? '#ff6b6b' : '#5fe0a0',
+            )}
+          {/if}
         </div>
       </div>
     </section>

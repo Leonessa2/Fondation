@@ -165,3 +165,11 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - Un projet de région financé passe par 24 h réelles de travaux ; son niveau compte à leur fin, et on ne le finance plus d'ici là. Un péage qui tombe pendant les travaux va au Trésor. Les chantiers de toute la planète (repousser les vers) agissent tout de suite.
 - Migration 0081 : colonne `travaux_fin` et vue `chantiers_a_jour`, que tout le serveur lit.
 - Les plaques données à une infrastructure, ou posées par les Réparateurs d'un colon, valent 48 points de civisme les cent, comme au front ; pour les plaques posées, au retour de la flotte.
+
+**D1428 · 21/12/2026 · Les rations nourrissent les Marines** (Preda, 21/12, réponse à Q-CUI14 : « les rations doivent être le consommable des units, sans quoi leur barre d'état diminue et sont donc moins efficaces en combat »).
+- Une escouade mange une ration toutes les 24 h réelles. Arrêtée à la base, elle la prend à l'Entrepôt ; ailleurs, dans sa flotte (dans son seul sac si « Équilibrer le chargement » est coupé). S'il n'y en a pas assez, elles se partagent, une à la fois.
+- Sans ration : 2 points d'état de moins par heure, et ses tirs perdent autant en puissance. Nourrie de nouveau, elle regagne 4 points par heure de ce que la faim lui a pris.
+- PROVISOIRE (Q-K333) : la faim ne tue pas, elle s'arrête à 25 % d'état ; une absence de quelques jours ne coûte pas ses Marines au joueur.
+- PROVISOIRE : Defense Steel vend la ration 20 TX (5 kg), en attendant la Cuisine des Workers (maquette v5.4, pas validée).
+- Rangée au Spatioport ou pendant la prise en main, une escouade ne mange pas. Les escouades de l'État ne mangent pas encore.
+- `rations.rs`, champ `Vaisseau.repas`, journal `affamees`, conseil de l'Aide de camp, jauge « Rations » sur la page du Marine, Wiki.

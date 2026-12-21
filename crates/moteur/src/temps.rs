@@ -286,6 +286,8 @@ fn avancer_sans_cargo(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
         morceaux += 1;
     }
     etat.calcule_le = maintenant;
+    // D1428 : les Marines ont mangé, ou ont faim.
+    crate::rations::avancer(d, etat, maintenant);
 }
 
 /// Seuils de poids d'un stock : à 100 %, 110 %, 120 %… de la capacité, le malus de surcharge change ;

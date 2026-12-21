@@ -375,6 +375,7 @@ mod tests {
             soute: Default::default(),
             combats: 0,
             nom: None,
+            repas: None,
         });
         etat.flottes.clear();
         etat.flottes.push(f);

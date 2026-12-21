@@ -170,6 +170,10 @@ pub struct Vaisseau {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub nom: Option<String>,
+    /// D1428 : les repas d'une unité (`rations.rs`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub repas: Option<crate::rations::Repas>,
 }
 
 fn oui() -> bool {
@@ -221,6 +225,7 @@ impl Vaisseau {
             soute: BTreeMap::new(),
             combats: 0,
             nom: None,
+            repas: None,
         }
     }
 

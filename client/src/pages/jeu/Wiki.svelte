@@ -630,6 +630,12 @@
       elles, seules ou avec des véhicules terrestres. Les bastions en alignent aussi : les Prédaciens de leur Caserne.
     </p>
     <p class="note">
+      <b>Rations</b> (D1428) : une escouade mange une ration ({nombre(c.flottes.unites.repas.achat)} TX chez Defense Steel) toutes les {nombre(c.flottes.unites.repas.duree_s / 3600)} h réelles.
+      Arrêtée à la base, elle se sert à l’Entrepôt ; ailleurs, dans les sacs et les soutes de sa flotte (dans son seul sac si « Équilibrer le chargement » est coupé).
+      Sans ration, son état baisse de {nombre(c.flottes.unites.repas.faim_pct_h)} points par heure, et ses tirs perdent autant en puissance ; la faim ne la tue pas, elle s’arrête à {nombre(c.flottes.unites.repas.etat_min_pct)} % d’état.
+      Nourrie de nouveau, elle regagne {nombre(c.flottes.unites.repas.regain_pct_h)} points par heure de ce que la faim lui a pris. Rangée au Spatioport, elle ne mange pas.
+    </p>
+    <p class="note">
       <b>Mort</b> (D1115) : une unité dont l’état tombe à 0 % <b>meurt</b>. Elle quitte sa flotte avec son équipement, et le journal le dit ; une
       flotte qui n’a plus rien redevient un emplacement vide. Un véhicule, lui, est rapatrié à 0 % et se répare. Les escouades de la Caserne
       d’un bastion meurent aussi : elles manquent aux combats suivants, jusqu’à ce que la Caserne de la Capitale lui en renvoie (D1159).

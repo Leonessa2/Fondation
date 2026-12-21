@@ -7,6 +7,7 @@ reste ici que des choix de jeu. Rien ne bloque : chaque point a sa proposition. 
 
 ## A. Le jeu codé
 
+1. **Q-K333 · La faim des Marines.** Peuvent-ils mourir de faim ? Proposition : non, arrêt à 25 % d'état. Ceux de l'État mangent-ils aussi, avec des rations livrées par les joueurs ? Proposition : oui, quand la Cuisine existera.
 3. **Q-K326 · Le Labo.** Composants de chaque recherche, autres recherches. Preda (21/12) : « je ne sais pas encore ».
 4. **Q-K272 · À quoi sert la réputation.** Preda (21/12) : « pas encore d'idée précise ». Proposition : 100 = −5 % aux enseignes ; 250 = missions spéciales ; 500 = deux fois moins de contrôles ; 1 000 = badge et classement ; sous −100 = deux fois plus de contrôles.
 
@@ -30,7 +31,7 @@ Répondu le 21/12 : Marines (D1417), drones (D1418), abonnements (D1419), hordes
 ## D. Les maquettes de l'atelier (pas encore dans le jeu)
 
 24. **Défense du Périmètre en tuiles (v4, Q-TD1 à 27).** Valides-tu la v4 ? Restent quatre choix : le terrain sans tuile est-il praticable (Q-TD21) ? une tuile coûte-t-elle des matériaux en plus des robots (Q-TD22) ? même labyrinthe pour tous (Q-TD27) ? changer le tracé pendant l'alerte (Q-TD17) ?
-25. **Cuisine des rations (v5.4, Q-CUI).** Qu'est-ce que les rations apportent, et à qui (Q-CUI14) ? d'où viennent les denrées (Q-CUI17, 18) ? que donnent Sécher, Diluer, Four et Mixeur (Q-CUI1, 2, 15) ? le 4ᵉ rang vide (Q-CUI3) ?
+25. **Cuisine des rations (v5.4, Q-CUI).** Q-CUI14 répondu le 21/12 : elles nourrissent les Marines (D1428). Valides-tu la v5.4 pour la coder ? D'où viennent les denrées (Q-CUI17, 18) ? que donnent Sécher, Diluer, Four et Mixeur (Q-CUI1, 2, 15) ? le 4ᵉ rang vide (Q-CUI3) ?
 26. **Ferme hydroponique (v4.1, Q-FER).** Une vraie nuit pour les plantes (Q-FER21) ? courant de la base ou raccordement à part (Q-FER19) ? tourner la caméra (Q-FER28) ? un tutoriel ou la découverte (Q-FER10) ?
 27. **Constructeur (Q-ING73, 74).** Quel mini-jeu ? Fait-il tous les missiles ? Et les pièces sans perte des moules Étoile et Losange (Q-ING75) ?
 28. **Scènes animées (Q-ANI).** Recycleur : que devient la balle à la Fonderie (Q-ANI8) ? Excavation : comment part le conteneur plein (Q-ANI9) ? Centrale : une scène par combustible (Q-ANI10) ?

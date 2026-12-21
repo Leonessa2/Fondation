@@ -693,8 +693,10 @@ pub(crate) fn profil_vehicule(
     // D1116 : l'Expérience d'une unité multiplie ses dégâts et sa défense.
     let experience = v.experience(d);
     let cadence = fiche.map_or(1.0, |f| f.cadence);
+    // D1428 : affamée, elle tire moins bien.
+    let force = crate::rations::force(v);
     for arme in &mut armes {
-        arme.puissance *= cadence * experience;
+        arme.puissance *= cadence * experience * force;
     }
     let (armure, plaques) = v.armure_et_plaques(d);
     // D975 : et les points de défense du châssis.

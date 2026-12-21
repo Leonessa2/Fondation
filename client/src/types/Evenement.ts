@@ -22,7 +22,7 @@ biomasse_kg: number, } | { "type": "vague_arretee", ruche: number, } | { "type":
 /**
  * D862 : le coût d'acheminement payé au Superviseur.
  */
-acheminement_tx: number, } | { "type": "unites_mortes", flotte: number, n: number, videe?: boolean, } | { "type": "nettoyage", flotte: number, bastion: number, manque?: boolean, } | { "type": "desinfection", flotte: number, structure: string, manque?: boolean, 
+acheminement_tx: number, } | { "type": "unites_mortes", flotte: number, n: number, videe?: boolean, } | { "type": "affamees", flotte: number, n: number, } | { "type": "nettoyage", flotte: number, bastion: number, manque?: boolean, } | { "type": "desinfection", flotte: number, structure: string, manque?: boolean, 
 /**
  * D1181 : la part de l'infection que la flotte a enlevée, et ce qu'il en reste (points, de 0 à 100).
  */

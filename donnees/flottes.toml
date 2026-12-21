@@ -820,6 +820,18 @@ munitions_kg = 3.0
 # D1417 : les sacs à dos (la soute de l'unité, multipliée par le niveau de son Sac) et ce qui la fait marcher ou voler,
 # pour une escouade de dix. Defense Steel les vend ; un Marine nu avec ses bottes et un sac coûte ce que coûtait le
 # Preda-Sol (4 500 TX), avec un réacteur dorsal ce que coûtait le Preda-Air (6 000 TX).
+# D1428 (Preda, 21/12) : une ration nourrit une escouade 24 h réelles ; sans ration, son état baisse de faim_pct_h points
+# par heure jusqu'à etat_min_pct (la faim ne tue pas), et ses tirs avec ; nourrie, elle les regagne à regain_pct_h. Defense
+# Steel les vend en attendant la Cuisine des Workers. PROVISOIRE (Q-K333).
+[unites.repas]
+objet = "ration"
+poids_kg = 5.0
+achat = 20.0
+duree_s = 86400
+faim_pct_h = 2.0
+etat_min_pct = 25.0
+regain_pct_h = 4.0
+
 [[unites.sac]]
 id = "sac_dos_1"
 soute_kg = 200.0
