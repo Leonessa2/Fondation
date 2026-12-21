@@ -1,7 +1,7 @@
 <script lang="ts">
   // D877 : le programme d'aide aux nouveaux colons (D876), lu à la Centrale. Tant qu'il court, la
   // Capitale offre l'électricité et l'eau ; la jauge montre les points du colon face au palier voté
-  // par le Parlement. Pendant le préavis, le temps qui reste.
+  // par le Parlement. Pendant le préavis, le temps qui reste. D1369 : après la prise en main seulement.
   import { jeu } from '../../lib/base.svelte';
   import { duree, nombre, remplir } from '../../lib/format';
   import { TUTO } from '../../lib/visio.svelte';
@@ -13,7 +13,7 @@
 
   // La même règle que `reseaux::offert` côté moteur.
   const fin = $derived(vue.etat.sortie_aide ?? null);
-  const actif = $derived(vue.etat.tutoriel > TUTO.ALLUMER_CENTRALE && (fin === null || vue.maintenant < fin));
+  const actif = $derived(vue.etat.tutoriel >= TUTO.LIBRE && (fin === null || vue.maintenant < fin));
   const palier = $derived(
     vue.etat.lois[vue.etat.planete]?.aide_nouveaux_points ?? jeu.catalogue!.flottes.combat.raid.points_major,
   );

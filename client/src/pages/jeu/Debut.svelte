@@ -5,7 +5,7 @@
   import { mw, nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
-  import { basculer, estSelection } from '../../lib/interface.svelte';
+  import { basculer, estSelection, ui } from '../../lib/interface.svelte';
   import { pret, remplissageForeuse, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
@@ -47,7 +47,7 @@
 <div class="debut">
   {#if batiment === 'commandement'}
     {#if etape === TUTO.TRANSFERER_IA}
-      <p class="etat"><span class="point"></span>{t.hexatag.inserer}</p>
+      <p class="etat"><span class="point"></span>{ui.etroit ? t.hexatag.inserer_tel : t.hexatag.inserer}</p>
       <button
         class="objet"
         class:clignote={pret() && !estSelection({ genre: 'objet', objet: 'hexatag' })}

@@ -30,7 +30,7 @@
         "texte": "Raffine le minerai, vends aux compagnies des Métropoles, emprunte, investis."
       }
     ],
-    "surtitre": "Système Hélia · Planète Teide",
+    "surtitre": "Système Hélia · Teide, Aliare, Celean",
     "titre": "FONDATION",
     "accroche": "Bâtis ta base, exploite la planète, tiens la frontière. Le monde continue de tourner quand tu dors.",
     "inscription": "Créer mon compte",
@@ -139,7 +139,7 @@
       "facultatif": "facultatif",
       "biographie_aide": "D’où viens-tu ? Qu’as-tu fait avant ?",
       "signer": "Signer et sortir",
-      "capsule": "Il récupère ses affaires et entre dans la capsule. Elle se referme.",
+      "capsule": "Tu récupères tes affaires et tu entres dans la capsule. Elle se referme.",
       "planete_legende": "Choisis ta planète de largage",
       "precedente": "Planète précédente",
       "suivante": "Planète suivante",
@@ -3173,10 +3173,10 @@
         "Repair est passé, l’Excavation tourne et tes robots réparent la base.",
         "L’Essaim est passé sans nous voir, Sellr t’a acheté ton minerai et l’Excavation est retapée.",
         "La Centrale tourne plus fort : la restauration peut continuer.",
-        "Prêt en poche, réseaux payés, première mission choisie : tu connais ta planète.",
+        "Première mission choisie : tu connais ta planète.",
         "Le Fox est remonté, et il a chargé sa première cargaison.",
-        "Livraison faite malgré la horde, et le Fox est rentré à la base.",
-        "Périmètre rallumé, tourelles posées, Raffinerie en marche : ta base est à l’abri."
+        "Livraison faite malgré la horde, et le Fox est sur le retour.",
+        "Raffinerie en marche, tourelles posées, horde repoussée : ta base est à l’abri."
       ]
     },
     "alerte": {
@@ -3242,7 +3242,8 @@
         "texte": "Ta clé personnelle. Ton Aide de camp y dort depuis le départ : transfère-la dans le Commandement pour réveiller l’avant-poste.",
         "transferer": "Transférer",
         "fait": "Aide de camp transférée dans le Commandement.",
-        "inserer": "Console éteinte. Clique sur ton Hexatag pour l’examiner."
+        "inserer": "Console éteinte. Clique sur ton Hexatag pour l’examiner.",
+        "inserer_tel": "Console éteinte. Touche ton Hexatag pour l’examiner."
       },
       "offre": {
         "titre": "Offre {de}",
@@ -3665,26 +3666,9 @@
             "attend": "capitale"
           },
           {
-            "code": "E18M3B",
-            "voix": "ia",
-            "texte": "D’abord, de quoi grandir : la Capitale fait crédit aux nouveaux colons, par Floresance. Entre chez Floresance.",
-            "attend": "service:floresance"
-          },
-          {
-            "code": "E18M3C",
-            "voix": "ia",
-            "texte": "Prends le crédit de développement : {pret} TX, tout de suite, à {taux} %.",
-            "attend": "pret_depart"
-          },
-          {
-            "code": "E18M3E",
-            "voix": "ia",
-            "texte": "Il se rembourse seul : {part} % de chaque vente de minerai, et pas un TX d’intérêt. Dépense-le : des bâtiments plus hauts, une Fonderie, un second véhicule, de quoi renforcer la Centrale. L’argent qui dort ne construit rien."
-          },
-          {
             "code": "E18M4",
             "voix": "ia",
-            "texte": "Maintenant, l’onglet Preum’s : c’est là qu’on trouve les missions.",
+            "texte": "Entre chez Preum’s : c’est là qu’on trouve les missions.",
             "attend": "service:preums"
           },
           {
@@ -3759,7 +3743,7 @@
           {
             "code": "E20M10",
             "voix": "ia",
-            "texte": "Et les losanges violets… l’Essaim. Face à lui, les forts du Front tiennent les ruches en respect : vert, le fort tient ; rouge, il est à sec. S’ils tombent tous, la planète est perdue.",
+            "texte": "Et là… l’Essaim et ses ruches. Face à lui, les forts du Front tiennent les ruches en respect : vert, le fort tient ; rouge, il est à sec. S’ils tombent tous, la planète est perdue.",
             "montre": "carte:essaim"
           },
           {
@@ -4064,39 +4048,27 @@
         ],
         "38": [
           {
-            "code": "E33M2",
+            "code": "E33M5",
             "voix": "ia",
-            "texte": "Cette horde traîne vers chez nous : je vais réamorcer les défenses. Bonne nouvelle, les robots ont fini de réparer la base : 0 % de dégâts ! Ils seront plus utiles à l’Excavation."
+            "texte": "Le Fox rentre tout seul. Et bonne nouvelle : les robots ont fini de réparer la base, 0 % de dégâts ! Je les ai renvoyés à l’Excavation."
           },
           {
-            "code": "E33M3",
+            "code": "E33M6",
             "voix": "ia",
-            "texte": "Le Fox rentre tout seul : reviens à la base.",
-            "attend": "base"
-          },
-          {
-            "code": "E33M4",
-            "voix": "ia",
-            "texte": "Va au Chantier, clique sur l’équipe de maintenance, puis sur « Retirer vers l’Entrepôt »."
-          }
-        ],
-        "39": [
-          {
-            "code": "E34M1",
-            "voix": "ia",
-            "texte": "Réattribue-les à l’Excavation. Tu connais le chemin."
+            "texte": "En attendant, gagnons mieux notre vie. J’ai reconnecté la Raffinerie : du minerai brut entre, des minerais en sortent, dont un qu’on ne trouve que sur Teide. Ouvre la Raffinerie, prends le minerai dans la barre rapide, en bas, et charge-la.",
+            "tel": "En attendant, gagnons mieux notre vie. J’ai reconnecté la Raffinerie : du minerai brut entre, des minerais en sortent, dont un qu’on ne trouve que sur Teide. Ouvre la Raffinerie, touche le minerai dans la barre rapide, et charge-la."
           }
         ],
         "40": [
           {
-            "code": "E35M0",
+            "code": "E35M3",
             "voix": "ia",
-            "texte": "Bonne nouvelle : les robots ont fini de réparer la base, 0 % de dégâts ! Leur travail fini, je les ai renvoyés à l’Excavation : le minerai n’attend pas."
+            "texte": "Téidite, que les autres planètes s’arrachent, et un peu de ferrite, de cuprite, d’aluminium : tout est dans l’Entrepôt, prêt à vendre. Le reste part en déchets : on s’en occupera plus tard."
           },
           {
             "code": "E35M2",
             "voix": "ia",
-            "texte": "Mais cette horde traîne vers chez nous, et le Périmètre est éteint faute de courant : ses tourelles avec. Le carburant du Fox va remettre la Centrale à flot."
+            "texte": "Mais la horde traîne vers chez nous, et le Périmètre est éteint faute de courant : ses tourelles avec. Le carburant du Fox va remettre la Centrale à flot."
           },
           {
             "code": "E35M1",
@@ -4127,27 +4099,34 @@
             "attend": "combat"
           },
           {
-            "code": "E38M2",
+            "code": "E38M4",
             "voix": "ia",
-            "texte": "Repoussée ! Les tourelles ont tenu : nous sommes à l’abri. Parlons argent : le minerai brut rapporte peu, il faut le raffiner. J’ai reconnecté la Raffinerie."
+            "texte": "Repoussée ! Les tourelles ont tenu… Regarde-nous : une épave au réveil, et une horde qui s’y casse les dents."
           },
           {
-            "code": "E38M3",
+            "code": "E38M5",
             "voix": "ia",
-            "texte": "C’est simple : du minerai brut entre, des minerais en sortent, dont un qu’on ne trouve que sur Teide. Ouvre la Raffinerie, prends le minerai dans la barre rapide, en bas, et charge-la.",
-            "tel": "C’est simple : du minerai brut entre, des minerais en sortent, dont un qu’on ne trouve que sur Teide. Ouvre la Raffinerie, touche le minerai dans la barre rapide, et charge-la."
+            "texte": "Ça s’est vu de loin : la Capitale nous appelle. Elle fait crédit aux avant-postes qui tiennent. Va à la Capitale.",
+            "attend": "capitale"
+          },
+          {
+            "code": "E38M6",
+            "voix": "ia",
+            "texte": "Entre chez Floresance.",
+            "attend": "service:floresance"
+          },
+          {
+            "code": "E38M7",
+            "voix": "ia",
+            "texte": "Prends le crédit de développement : {pret} TX, tout de suite, à {taux} %.",
+            "attend": "pret_depart"
           }
         ],
         "47": [
           {
-            "code": "E39M2",
+            "code": "E41M4",
             "voix": "ia",
-            "texte": "Téidite, que les autres planètes s’arrachent, et un peu de ferrite, de cuprite, d’aluminium : tout est dans l’Entrepôt, prêt à vendre. Petit problème : près de la moitié ressort en déchets, et personne ne les rachète."
-          },
-          {
-            "code": "E39M3",
-            "voix": "ia",
-            "texte": "Agency, à la Métropole, vend des Recycleurs en kit : une fois livré, clique dessus dans l’Entrepôt pour l’installer. Le Fox a refait le plein."
+            "texte": "Il se rembourse seul : {part} % de chaque vente de minerai, sans intérêt. Dépense-le : des bâtiments plus hauts, un second véhicule, des défenses. L’argent qui dort ne construit rien."
           },
           {
             "code": "E41M1",
@@ -4170,7 +4149,7 @@
           {
             "code": "E42M1",
             "voix": "ia",
-            "texte": "Une épave, une horde, et regarde-nous : une base qui tourne ! Maintenant, c’est toi qui décides. J’ai ouvert ton carnet, dans la base : produire, explorer ou défendre, commence par ce qui te plaît. Et ne traîne pas : une horde sort de sa ruche. Elle sera là dans une demi-heure, et trois tourelles ne suffiront pas. J’ai préparé la liste de ce qui peut nous sauver."
+            "texte": "Maintenant, c’est toi qui décides. J’ai ouvert ton carnet, dans la base : produire, explorer ou défendre, commence par ce qui te plaît. Et ne traîne pas : une autre horde sort de sa ruche. Elle sera là dans une demi-heure, et trois tourelles ne suffiront pas. J’ai préparé la liste de ce qui peut nous sauver."
           }
         ]
       },

@@ -86,7 +86,7 @@
   const etape = $derived(vue.etat.tutoriel);
   const debut = $derived(etape < TUTO.LIBRE);
   /** Prise en main : les moments où les robots vont à la Foreuse. */
-  const poseRobots = $derived(etape === TUTO.POSER_ROBOTS || etape === TUTO.REMETTRE_FOREUSE);
+  const poseRobots = $derived(etape === TUTO.POSER_ROBOTS);
 
   const t = textes.jeu.fiche;
   const te = textes.jeu.equipage;
@@ -1327,7 +1327,7 @@
         {/if}
       {:else if s.genre === 'maintenance'}
         {@const equipe = vue.etat.commandement.maintenance.length}
-        {@const ouvert = etape >= TUTO.LIBRE || etape === TUTO.REPRENDRE_ROBOTS}
+        {@const ouvert = etape >= TUTO.LIBRE}
         <div class="zone" data-titre={t.zone_description}>
           <p class="note">{tm.aide}</p>
         </div>
@@ -1345,10 +1345,9 @@
           {:else}
             <Lot
               max={equipe}
-              depart={etape === TUTO.REPRENDRE_ROBOTS ? undefined : 1}
+              depart={1}
               classe=""
               libelle={t.ranger}
-              clignote={etape === TUTO.REPRENDRE_ROBOTS && pret()}
               onvalide={(n) => void retirerMaintenance(n)}
             />
             <p class="note">{t.ranger_aide}</p>
