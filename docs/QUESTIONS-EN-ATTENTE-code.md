@@ -38,10 +38,7 @@ Répondu le 21/12 : Marines (D1417), drones (D1418), abonnements (D1419), hordes
 
 ## E. À coder, sans rien demander à Preda (valeurs décidées le 21/12)
 
-Relecture du 21/12 : ces réponses du 16/12 (D1119, D1122) ne sont pas encore dans le jeu.
-
-- **Rations de la Cuisine** (Q-K196) : ravitailler les bastions et les infrastructures qui ont des unités ; commandes publiques de rations de la Capitale.
-- **Station marchande** (Q-K180) : elle vend le stock du Trader, au prix et dans la monnaie de son choix (aujourd'hui elle ajoute seulement des Quais).
+Rien : les rations des garnisons (Q-K196) et la vente à la station marchande (Q-K180) sont codées (D1460, D1461).
 
 ## Anciennes questions de `QUESTIONS.md` closes par le jeu
 

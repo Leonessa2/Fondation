@@ -735,6 +735,14 @@ categorie = "train"
 vrac = false
 poids_kg = 0.0
 
+# D1458 (D1000 : « il faut un objet spécial du marché noir ») : la charge de brèche, sans quoi on n'attaque pas un barrage.
+# PROVISOIRE : poids, prix.
+[[objet]]
+id = "charge_breche"
+categorie = "munition"
+vrac = false
+poids_kg = 250.0
+
 # Les reçus de déchets traités du marché noir (D670) : le contrôleur de la Capitale les accepte comme une
 # facture du Centre de recyclage (100, 500 ou 1000 kg). Des papiers, sans poids.
 [[objet]]

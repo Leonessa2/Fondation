@@ -72,6 +72,7 @@
   import Attaque from './Attaque.svelte';
   import Saut from './Saut.svelte';
   import ZoneStockage from './ZoneStockage.svelte';
+  import EtalStation from './EtalStation.svelte';
   import type { Flotte } from '../../types/Flotte';
   import type { Vaisseau } from '../../types/Vaisseau';
 
@@ -505,14 +506,14 @@
         {/if}
         <!-- D976 : le carburant du Réservoir fait rouler la flotte ; il se brûle au km. D1129 : à sec, elle ne part pas (remorquage).
              D1431 : pas pour des Marines seuls. -->
-        {#if !rations || marcheurs(flotte).length < flotte.vaisseaux.length}
-        <div class="reservoir" class:actif={reservoir !== null} class:sec>
-          <ImageObjet objet={reservoir?.objet ?? 'carburant'} />
+        <!-- D1462 (Preda, 21/12 : « le réservoir doit être un équipement des véhicules ») : sur la page d’un véhicule, il se lit
+             dans sa Cuve, avec ses équipements ; ici, seulement quand la flotte n’a pas de quoi rouler. -->
+        {#if !solo && reservoir === null && (!rations || marcheurs(flotte).length < flotte.vaisseaux.length)}
+        <div class="reservoir" class:sec>
+          <ImageObjet objet="carburant" />
           <div>
             <b>{t.reservoir}</b>
-            {#if reservoir}
-              <span>{remplir(t.reservoir_plein, { kg: nombre(flotte.soute[reservoir.objet] ?? 0), km: nombre(porteeCarburant(flotte)) })}</span>
-            {:else if tropFort}
+            {#if tropFort}
               <span>{remplir(t.reservoir_niveau, { nom: nomObjet(tropFort.objet), n: tropFort.niveau_min })}</span>
             {:else}
               <span>{sec ? t.reservoir_vide : t.reservoir_tuto}</span>
@@ -559,7 +560,7 @@
       <div class="mesures-flotte">
         {@render jauge(tv.masse, `${poids(masse.masse)} / ${poids(masse.portance)}`, ratio(masse.masse, masse.portance), masse.masse > masse.portance ? '#ff6b6b' : '#43d1ff')}
         {@render jauge(tv.stock, `${nombre(soute(flotte))} / ${poids(souteMax(flotte))}`, place, surcharge > 0 ? '#ff6b6b' : '#43d1ff')}
-        {@render jauge(t.reservoir, `${nombre(liquides(flotte))} / ${poids(reservoirMax(flotte))}`, ratio(liquides(flotte), reservoirMax(flotte)), sec ? '#ffb347' : '#43d1ff')}
+        {@render jauge(t.reservoir, `${nombre(liquides(flotte))} / ${poids(reservoirMax(flotte))}${libre && reservoir ? ` · ${nombre(porteeCarburant(flotte))} km` : ''}`, ratio(liquides(flotte), reservoirMax(flotte)), sec ? '#ffb347' : '#43d1ff')}
         <p class="vitesse"><span>{tv.vitesse}</span><b>{remplir(t.kmh, { n: nombre(vitesseFlotte * (1 + gain / 100)) })}</b>{#if gain > 0}<em class="gain" title={textes.jeu.equipage.effets.navigation.replace('{pct}', nombre(gain, 1))}>+{nombre((vitesseFlotte * gain) / 100)}</em>{/if}</p>
         {#if surcharge > 0}
           <p class="note lente">{remplir(t.surchargee, { n: nombre(surcharge) })}</p>
@@ -776,7 +777,7 @@
           {@const sorte = donne(id)}
           <article>
             <span class="vue">{@render image(id, 34)}</span>
-            <div class="nom"><b>{nomObjet(id)}</b><span>{tv.niveau} {niveauDe(vehicule, id)}</span></div>
+            <div class="nom"><b>{id === CUVE ? tv.cuve_reservoir : nomObjet(id)}</b><span>{tv.niveau} {niveauDe(vehicule, id)}</span></div>
             <div class="apports">
               <!-- Vide, un équipement ne donne rien : une Navigation sans personne, 0 CPU (D547). -->
               {#if sorte.cpu}<span class:ok={a.cpu > 0} class:wa={a.cpu === 0}>{remplir(tv.fournit, { v: `${a.cpu} CPU` })}</span>{/if}
@@ -796,6 +797,14 @@
                   capacite={reservoirVehicule(vehicule)}
                   aide={nomObjet('carburant')}
                 />
+                <!-- D1462 : ce que le carburant fait faire à la flotte, ou pourquoi elle ne part pas. -->
+                {#if libre && !flotte.saut}
+                  <span class="portee" class:sec={reservoir === null}>
+                    {#if reservoir}{remplir(solo ? t.cuve_portee : t.cuve_portee_flotte, { km: nombre(porteeCarburant(flotte)) })}
+                    {:else if tropFort}{remplir(t.reservoir_niveau, { nom: nomObjet(tropFort.objet), n: tropFort.niveau_min })}
+                    {:else}{sec ? t.reservoir_vide : t.reservoir_tuto}{/if}
+                  </span>
+                {/if}
               </div>
             {/if}
             <!-- Son stockage : ce qui le fait marcher (D546). D1439 : le Quai n'en a pas ; D1450 : dans la Cuve, l'eau des feux. -->
@@ -816,7 +825,7 @@
                   <b class="nom-choisi">{nomObjet(ui.selection.objet)}</b>
                 {/if}
               </div>
-            {:else}
+            {:else if id !== CUVE || !libre}
               <div class="stock note">{effetObjet(jeu.catalogue!, id)}</div>
             {/if}
             {@render actionsEquipement(id)}
@@ -902,6 +911,7 @@
       {/each}
     </section>
 
+    {#if genreStation === 'marchande'}<EtalStation {vue} {numero} />{/if}
     {#if solo}
       {#if attendRetour}<p class="note">{remplir(t.attend_retour, { temps: rebours(reste) })}</p>{/if}
       {#if libre}<Attaque {vue} {numero} /><Saut {vue} {numero} />{/if}
@@ -932,6 +942,16 @@
 </div>
 
 <style>
+  .portee {
+    display: block;
+    margin-top: 6px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: #5fe0a0;
+  }
+  .portee.sec {
+    color: #ffb547;
+  }
   .page-flotte {
     display: flex;
     flex-direction: column;

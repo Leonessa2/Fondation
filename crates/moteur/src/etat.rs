@@ -364,6 +364,13 @@ pub struct EtatBase {
     /// D1166 : ses dons de plaques aux infrastructures, que le serveur inscrit après l'action.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dons_infra: Vec<crate::infrastructures::DonInfra>,
+    /// D1460 : les rations des garnisons de sa planète (`bastion:3`, `metropole:x`, `capitale`) ; le serveur les écrit.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub vivres: BTreeMap<String, crate::vivres::Vivres>,
+    /// D1460 : ses livraisons de rations, que le serveur porte aux garnisons après l'action.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(skip)]
+    pub dons_rations: Vec<crate::vivres::DonRations>,
     /// D1427 : les plaques données ou posées sur les structures d'État et leur civisme, que le serveur doit inscrire.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(skip)]
@@ -1022,6 +1029,8 @@ impl EtatBase {
             besoins_capitale: Vec::new(),
             infras_pct: BTreeMap::new(),
             dons_infra: Vec::new(),
+            vivres: BTreeMap::new(),
+            dons_rations: Vec::new(),
             plaques_civisme: Vec::new(),
             chantiers_pct: BTreeMap::new(),
             engagements_chantier: Vec::new(),

@@ -22,6 +22,10 @@ escouades_perdues?: number,
  */
 blesses?: Blessures, 
 /**
+ * D1460 : ses rations (comptées en rations simples).
+ */
+vivres?: number, 
+/**
  * Le pseudo du compte admin, ou « gouvernement ».
  */
 gerant?: string, 

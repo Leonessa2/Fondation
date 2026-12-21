@@ -49,7 +49,7 @@
     /** D847 : une structure d'État prise par l'Essaim (la planète d'où il vient) : un anneau à ses couleurs. */
     prise?: string | null;
     /** D989 : l'Iris ou une mine industrielle de la Capitale. */
-    infra?: '' | 'iris' | 'mine' | 'ferme';
+    infra?: '' | 'iris' | 'mine' | 'ferme' | 'barrage' | 'station';
     /** D1165 : une infrastructure de l'État abîmée (son liseré passe au rouge). */
     abimee?: boolean;
   } = $props();
@@ -115,6 +115,24 @@
     </svg>
     <svg width={taille * 0.62} height={taille * 0.62} viewBox="0 0 24 24" class="dessus" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M12 21v-9 M12 12C12 7 8.5 4.5 4 4.5 4 9 7 12 12 12z M12 14.5c0-4 3-6.5 8-6.5 0 4-3 6.5-8 6.5z M7 21h10" />
+    </svg>
+  {:else if infra === 'barrage'}
+    <!-- D1458 : un barrage : rond noir à liseré bleu (rouge s'il est abîmé), son mur et l'eau qu'il retient. -->
+    <svg width={taille} height={taille} viewBox="0 0 24 24" class="ombre fond">
+      <circle cx="12" cy="12" r="10.6" fill="#0b0f16" stroke={abimee ? '#ff5f5f' : '#4db4ff'} stroke-width={abimee ? 2.4 : 1.7} />
+    </svg>
+    <svg width={taille * 0.68} height={taille * 0.68} viewBox="0 0 24 24" class="dessus" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 5h3.5l3.5 14H3z M6.5 5h3l3.5 14 M14.5 19H21" />
+      <path d="M13 15.2c1.2-1.2 2.4-1.2 3.6 0s2.4 1.2 3.6 0" stroke="#6cc4ff" />
+    </svg>
+  {:else if infra === 'station'}
+    <!-- D1461 : la station marchande déployée d'un colon : rond noir à liseré doré, un étal. -->
+    <svg width={taille} height={taille} viewBox="0 0 24 24" class="ombre fond">
+      <circle cx="12" cy="12" r="10.6" fill="#0b0f16" stroke="#e8c15a" stroke-width="1.7" />
+    </svg>
+    <svg width={taille * 0.64} height={taille * 0.64} viewBox="0 0 24 24" class="dessus" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 10v10h16V10 M9 20v-6h6v6" />
+      <path d="M3 9l2-5h14l2 5c0 1.7-3 1.7-4.500 0-1.500 1.700-3 1.700-4.500 0-1.500 1.700-3 1.700-4.500 0C6 10.700 3 10.700 3 9z" stroke="#e8c15a" />
     </svg>
   {:else if horde}
     <!-- Tête de bête de profil, toujours droite, dans un disque presque noir à pointes et liseré rouge ;

@@ -844,6 +844,11 @@ pub fn reserves(d: &Donnees, b: &Besoins, heures: f64) -> BTreeMap<String, f64> 
     ]
     .into_iter()
     .map(|(o, q)| (o.to_string(), q * heures))
+    // D1460 : les rations de ses garnisons.
+    .chain(std::iter::once((
+        d.flottes.unites.repas.objet.clone(),
+        crate::vivres::place_max(&d.front.vivres, b.en_service as f64 * d.front.escouades),
+    )))
     .chain(std::iter::once((
         d.capitale.ateliers_capitale.constructeur.robot.clone(),
         d.capitale.ateliers_capitale.constructeur.reserve,

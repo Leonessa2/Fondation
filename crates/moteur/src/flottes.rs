@@ -719,6 +719,9 @@ pub struct Flotte {
     /// D981 : la station de la flotte est déployée (elle sert, mais ne bouge pas).
     #[serde(default)]
     pub deployee: bool,
+    /// D1461 : les prix de la station marchande (objet de sa soute → prix et monnaie).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub etal: BTreeMap<String, crate::stations::PrixEtal>,
     /// D1170 : ses Réparateurs travaillent au Chantier de cette structure d'État (elle ne bouge pas).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -843,6 +846,7 @@ impl Flotte {
             chasse: None,
             colis: None,
             deployee: false,
+            etal: BTreeMap::new(),
             chantier: None,
         }
     }
@@ -1459,6 +1463,98 @@ pub fn a_sec_pour(
         && preparer_avec(d, etat, flotte, but, maintenant, false).is_some()
 }
 
+/// D1462 (Preda, 21/12 : « savoir combien de carburant cela représente quand je fais un trajet, et si je vais en avoir assez
+/// pour rentrer ou aller vers un point le plus proche pour me ravitailler ») : le carburant d'un trajet, de son retour à la
+/// base, et du plus proche point où refaire le plein depuis la destination (la base, une Métropole, une raffinerie).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct BilanCarburant {
+    pub objet: String,
+    /// Ce que la flotte peut brûler, avant de partir.
+    pub bord_kg: f64,
+    pub aller_kg: f64,
+    /// De la destination à la base ; aucun chemin : rien.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub retour_kg: Option<f64>,
+    /// Le point de ravitaillement le plus proche de la destination (`base`, une ville, une infrastructure).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub plein_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub plein_kg: Option<f64>,
+}
+
+/// Le bilan du carburant d'un trajet vers `but` ; rien pendant la prise en main, ou pour une flotte sans moteur.
+pub fn bilan_carburant(
+    d: &Donnees,
+    etat: &EtatBase,
+    numero: usize,
+    but: Point,
+    maintenant: i64,
+) -> Option<BilanCarburant> {
+    // En route, le carburant pas encore brûlé de son trajet lui revient si elle change de cap.
+    let mut arretee = etat.clone();
+    arretee.flottes.get_mut(numero)?.arreter(maintenant);
+    let etat = &arretee;
+    let flotte = etat.flottes.get(numero)?;
+    let moteurs = flotte.moteurs(d).len();
+    if etat.tutoriel < TUTO_LIBRE || moteurs == 0 {
+        return None;
+    }
+    // À sec : le carburant ordinaire, celui qu'elle prendrait.
+    let c = flotte.carburant_utilisable(d).or_else(|| {
+        d.flottes
+            .vitesse
+            .carburants
+            .iter()
+            .find(|c| c.objet == "carburant")
+    })?;
+    let par_u = c.kg_km * d.flottes.regles.km_par_u * moteurs as f64;
+    let bord_kg = flotte.carburant_a_bord(d, &c.objet);
+    let brule = |etat: &EtatBase, vers: Point| {
+        preparer_avec(d, etat, numero, vers, maintenant, false)
+            .map(|t| trajets::longueur(&t.points) * par_u)
+    };
+    let aller_kg = brule(etat, but)?;
+    let mut la_bas = etat.clone();
+    let f = la_bas.flottes.get_mut(numero)?;
+    f.trajet = None;
+    f.position = but;
+    let base = etat.position(d);
+    let retour_kg = brule(&la_bas, base);
+    // Les deux plus proches à vol d'oiseau, départagés par la route.
+    let mut pleins: Vec<(String, Point)> = d
+        .carte
+        .villes
+        .iter()
+        .map(|(id, &p)| (id.clone(), p))
+        .chain(
+            d.capitale
+                .mines
+                .iter()
+                .filter(|m| m.article.iter().any(|a| a.objet == c.objet))
+                .filter_map(|m| Some((m.id.clone(), crate::infrastructures::point_mine(d, m)?))),
+        )
+        .collect();
+    pleins.sort_by(|a, b| trajets::distance(a.1, but).total_cmp(&trajets::distance(b.1, but)));
+    let plein = pleins
+        .into_iter()
+        .take(2)
+        .filter_map(|(id, p)| Some((id, brule(&la_bas, p)?)))
+        .chain(retour_kg.map(|kg| ("base".to_string(), kg)))
+        .min_by(|a, b| a.1.total_cmp(&b.1));
+    Some(BilanCarburant {
+        objet: c.objet.clone(),
+        bord_kg,
+        aller_kg,
+        retour_kg,
+        plein_kg: plein.as_ref().map(|p| p.1),
+        plein_id: plein.map(|p| p.0),
+    })
+}
+
 /// Le trajet ; `carburant` : D1129, sans assez de carburant pour tout le trajet (hors prise en main), pas de trajet.
 fn preparer_avec(
     d: &Donnees,
@@ -1784,5 +1880,39 @@ impl Flotte {
             Some(t) => trajets::point_a(&t.points, t.parcouru(instant as f64)),
             None => self.position,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests_bilan {
+    use super::*;
+
+    /// D1462 : le bilan dit l'aller, le retour et le plein le plus proche, même quand la flotte est à sec ; l'aller est
+    /// celui que le départ brûle vraiment.
+    #[test]
+    fn le_bilan_du_carburant() {
+        let d = crate::donnees::donnees();
+        let mut etat = EtatBase::neuve(0);
+        etat.tutoriel = TUTO_LIBRE;
+        let base = etat.position(d);
+        let mut f = Flotte::vide(base);
+        f.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
+        f.soute.insert("carburant".into(), 1000.0);
+        etat.flottes = vec![f];
+        let but = d.carte.superviseurs[0];
+        let t0 = 1_797_206_400;
+        let b = bilan_carburant(d, &etat, 0, but, t0).unwrap();
+        assert_eq!(b.bord_kg, 1000.0);
+        let part = preparer(d, &etat, 0, but, t0).unwrap();
+        assert!((part.carburant.unwrap().kg - b.aller_kg).abs() < 1e-6);
+        let (retour, plein) = (b.retour_kg.unwrap(), b.plein_kg.unwrap());
+        assert!(retour > 0.0 && plein <= retour + 1e-6);
+        assert!(b.plein_id.is_some());
+        etat.flottes[0].soute.clear();
+        let sec = bilan_carburant(d, &etat, 0, but, t0).unwrap();
+        assert_eq!(sec.bord_kg, 0.0);
+        assert!((sec.aller_kg - b.aller_kg).abs() < 1e-6);
+        etat.tutoriel = 0;
+        assert!(bilan_carburant(d, &etat, 0, but, t0).is_none());
     }
 }

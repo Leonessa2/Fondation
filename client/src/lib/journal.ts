@@ -11,6 +11,7 @@ import { CHEMIN_DOSSIER, cheminBastion, cheminBatiment, cheminFlotte, cheminRapp
 import { nomBastion } from './front';
 import { coordonnees, type Point } from './carte';
 import { nomFlotte } from './flottes';
+import { nomMonnaie } from './monnaie.svelte';
 import { de, duree, dureeJeuReel, nombre, poids, remplir } from './format';
 import { nomStructure, nomVille } from './villes';
 
@@ -258,6 +259,21 @@ export function lire(vue: VueBase, m: Message): Ligne {
           tx: nombre(q.net_tx),
         }),
       );
+    case 'vente_station':
+      // D1461 : un colon a acheté à ma station marchande.
+      return ligne(
+        tj.quai,
+        'ok',
+        remplir(textes.jeu.etal.radio_vendu, {
+          quoi: `${quantiteCourte(q.objet, q.quantite)} · ${nomObjet(q.objet)}`,
+          colon: q.acheteur,
+          net: nombre(q.net),
+          monnaie: nomMonnaie(q.monnaie),
+        }),
+      );
+    case 'rations_garnison':
+      // D1460 : des rations laissées à une garnison de l'État.
+      return ligne(tj.saison, 'ok', remplir(textes.jeu.vivres.radio, { n: nombre(q.rations), lieu: nomStructure(q.structure), tx: nombre(q.tx) }));
     case 'saison': {
       // La saison change sur Teide (D632).
       const tp = textes.jeu.planete;

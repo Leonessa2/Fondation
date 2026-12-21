@@ -328,6 +328,20 @@ pub enum Action {
     ReplierStation {
         flotte: usize,
     },
+    /// D1460 : laisser à une garnison de l'État les rations d'une flotte arrêtée devant.
+    LivrerRations {
+        flotte: usize,
+        /// `bastion:3`, `metropole:x`, `capitale`.
+        structure: String,
+    },
+    /// D1461 : mettre en vente un objet de la soute de ma station marchande, à ce prix par unité ; sans prix, le retirer.
+    FixerPrix {
+        flotte: usize,
+        objet: String,
+        #[serde(default)]
+        prix: Option<f64>,
+        monnaie: String,
+    },
     /// D976 : remplir le Réservoir de la flotte, à la base, avec le carburant de la Cuve.
     RemplirReservoir {
         flotte: usize,
@@ -886,6 +900,8 @@ pub enum Refus {
     QuaisOccupes,
     FlotteEnRoute,
     PasSurPlace,
+    /// D1458 : un barrage ne s'attaque qu'avec une charge de brèche (marché noir) dans la soute.
+    ChargeRequise,
     /// D1188 : la colonie détruite attend que son colon choisisse où la réinstaller.
     ColonieDetruite,
     /// D1191 : ce qui court (abonnement, contrat, location) ne se renouvelle qu'à l'approche de sa fin.
@@ -3798,6 +3814,15 @@ fn appliquer(
             choisie.deployee = true;
             Ok(())
         }
+        Action::LivrerRations { flotte, structure } => {
+            crate::vivres::livrer(d, etat, *flotte, structure, maintenant)
+        }
+        Action::FixerPrix {
+            flotte,
+            objet,
+            prix,
+            monnaie,
+        } => crate::stations::fixer_prix(d, etat, *flotte, objet, *prix, monnaie),
         Action::ReplierStation { flotte } => {
             let choisie = flotte_arretee(etat, *flotte)?;
             if !choisie.deployee {
@@ -4933,14 +4958,24 @@ fn livrer_besoin(
     if etat.commandes.len() >= etat.quais(d) {
         return Err(Refus::QuaisOccupes);
     }
-    if etat.stock(objet) + EPSILON < besoin.quantite {
-        return Err(Refus::ObjetAbsent);
-    }
-    prendre(etat, objet, besoin.quantite)?;
-    let articles = [Materiau {
-        objet: objet.to_string(),
-        quantite: besoin.quantite,
-    }];
+    let articles: Vec<Materiau> = if objet == d.flottes.unites.repas.objet {
+        // D1460 : des rations simples ; les plats de la Cuisine en valent plusieurs.
+        crate::vivres::prendre(d, &mut etat.entrepot, besoin.quantite, true)
+            .ok_or(Refus::ObjetAbsent)?
+            .0
+            .into_iter()
+            .map(|(objet, quantite)| Materiau { objet, quantite })
+            .collect()
+    } else {
+        if etat.stock(objet) + EPSILON < besoin.quantite {
+            return Err(Refus::ObjetAbsent);
+        }
+        prendre(etat, objet, besoin.quantite)?;
+        vec![Materiau {
+            objet: objet.to_string(),
+            quantite: besoin.quantite,
+        }]
+    };
     let compagnie = crate::superviseurs::CAPITALE.to_string();
     envoyer_vente(
         d,

@@ -16,6 +16,7 @@
 pub mod abandon;
 pub mod actions;
 pub mod armes;
+pub mod barrages;
 pub mod batiments;
 pub mod batiments_etat;
 pub mod bilan;
@@ -103,6 +104,7 @@ pub mod trajets;
 pub mod tresor;
 pub mod types;
 pub mod vers;
+pub mod vivres;
 pub mod vue;
 
 /// Version du moteur (celle du dépôt), affichée par le serveur et par l'interface.

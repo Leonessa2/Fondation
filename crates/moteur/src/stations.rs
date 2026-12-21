@@ -6,13 +6,16 @@
 //! - **Station radar** (Support) : déployée, elle voit loin (sa détection) et répare les flottes du colon arrêtées
 //!   près d'elle (« arrimées ») ; elle porte des tourelles.
 //! - **Station marchande** (Trader) : déployée, elle reçoit et expédie des cargos comme des Quais de plus
-//!   (« réceptionner et vendre ses items »).
+//!   (« réceptionner et vendre ses items »). D1461 (Preda, 16/12, Q-K180 : « un véhicule dans une flotte qui permet de
+//!   vendre du stock au prix et dans la devise que son propriétaire souhaite ») : elle vend ce qu'elle a en soute aux colons
+//!   de la planète. Ils viennent avec une flotte (rien de plus à payer), ou se font livrer par cargo (la course en plus).
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::donnees::Donnees;
-use crate::etat::EtatBase;
+use crate::actions::Refus;
+use crate::donnees::{Donnees, Point};
+use crate::etat::{Commande, EtatBase, TUTO_LIBRE};
 use crate::flottes::Flotte;
 
 /// Le genre d'une station.
@@ -88,6 +91,255 @@ pub fn reparer(d: &Donnees, etat: &mut EtatBase, pas: f64) {
         for v in &mut etat.flottes[i].vaisseaux {
             v.degats_pct = (v.degats_pct - gain).max(0.0);
         }
+    }
+}
+
+/// D1461 : le prix d'un objet à l'étal d'une station marchande, par unité (par kg pour le vrac).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PrixEtal {
+    pub prix: f64,
+    /// La monnaie : celle d'une planète, ou le Px.
+    pub monnaie: String,
+}
+
+/// D1461 : ce que vend une station : ce qu'elle a encore en soute parmi ce qui a un prix.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct OffreStation {
+    pub objet: String,
+    pub quantite: f64,
+    pub prix: f64,
+    pub monnaie: String,
+}
+
+/// Le Trader met un prix à un objet de la soute de sa station (ou le retire). Rien de ce que le Comptoir refuse.
+pub fn fixer_prix(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    flotte: usize,
+    objet: &str,
+    prix: Option<f64>,
+    monnaie: &str,
+) -> Result<(), Refus> {
+    let f = etat.flottes.get_mut(flotte).ok_or(Refus::DemandeInvalide)?;
+    if station(d, f) != Some(GenreStation::Marchande) {
+        return Err(Refus::DemandeInvalide);
+    }
+    let Some(prix) = prix else {
+        f.etal.remove(objet);
+        return Ok(());
+    };
+    if crate::comptoir::interdit(d, objet) {
+        return Err(Refus::InterditAuComptoir);
+    }
+    if !(prix.is_finite() && (0.01..=1e9).contains(&prix)) || !crate::change::connue(monnaie) {
+        return Err(Refus::DemandeInvalide);
+    }
+    if f.soute.get(objet).copied().unwrap_or(0.0) <= 0.0 {
+        return Err(Refus::ObjetAbsent);
+    }
+    f.etal.insert(
+        objet.to_string(),
+        PrixEtal {
+            prix: (prix * 100.0).round() / 100.0,
+            monnaie: monnaie.to_string(),
+        },
+    );
+    Ok(())
+}
+
+/// Ce que vend cette flotte : une station marchande déployée, arrêtée.
+pub fn offres(d: &Donnees, f: &Flotte) -> Vec<OffreStation> {
+    if active(d, f) != Some(GenreStation::Marchande) || f.trajet.is_some() || f.saut.is_some() {
+        return Vec::new();
+    }
+    f.etal
+        .iter()
+        .filter_map(|(objet, p)| {
+            let quantite = f.soute.get(objet).copied().unwrap_or(0.0).floor();
+            (quantite >= 1.0).then(|| OffreStation {
+                objet: objet.clone(),
+                quantite,
+                prix: p.prix,
+                monnaie: p.monnaie.clone(),
+            })
+        })
+        .collect()
+}
+
+/// Ce que coûte un achat, dans la monnaie du prix.
+pub fn montant(quantite: f64, prix: f64) -> i64 {
+    (quantite * prix - 1e-9).ceil().max(1.0) as i64
+}
+
+/// Un colon achète à la station (déployée en `lieu`) : il paie dans sa monnaie. Avec une flotte arrêtée devant, l'objet va
+/// en soute ; sinon il arrive par cargo, la course payée en TX comme au Comptoir. Rend le montant payé.
+#[allow(clippy::too_many_arguments)]
+pub fn acheter(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    lieu: Point,
+    offre: &OffreStation,
+    quantite: f64,
+    flotte: Option<usize>,
+    instant: i64,
+) -> Result<i64, Refus> {
+    if etat.tutoriel < TUTO_LIBRE {
+        return Err(Refus::DemandeInvalide);
+    }
+    if !(quantite.is_finite() && quantite >= 1.0 && quantite.fract() == 0.0) {
+        return Err(Refus::QuantiteInvalide);
+    }
+    if quantite > offre.quantite {
+        return Err(Refus::ObjetAbsent);
+    }
+    let kg = quantite * d.objet(&offre.objet).ok_or(Refus::PasEnVente)?.poids_kg;
+    let du = montant(quantite, offre.prix);
+    if let Some(n) = flotte {
+        let f = crate::actions::flotte_sur_place(d, etat, n, lieu)?;
+        if !f.a_la_place(d, &offre.objet, kg) {
+            return Err(Refus::SoutePleine);
+        }
+        crate::change::debiter(etat, &offre.monnaie, du)?;
+        *etat.flottes[n]
+            .soute
+            .entry(offre.objet.clone())
+            .or_insert(0.0) += quantite;
+        return Ok(du);
+    }
+    let course_tx = crate::comptoir::livraison(d, etat);
+    let tx = if offre.monnaie == etat.planete { du } else { 0 };
+    if etat.tx < tx + course_tx {
+        return Err(Refus::TxInsuffisants);
+    }
+    if etat.commandes.len() >= etat.quais(d) {
+        return Err(Refus::QuaisOccupes);
+    }
+    crate::actions::place_commande(d, etat, &[(&offre.objet, kg)])?;
+    crate::change::debiter(etat, &offre.monnaie, du)?;
+    etat.tx -= course_tx;
+    let ville = d.ville(&etat.metropole).unwrap_or_else(|| d.ville_proche());
+    etat.commandes.push(Commande {
+        compagnie: crate::comptoir::COMPAGNIE.to_string(),
+        objet: offre.objet.clone(),
+        quantite,
+        brut_tx: tx,
+        course_tx,
+        taxe_tx: 0,
+        net_tx: 0,
+        decote_tx: 0,
+        scripte: false,
+        depart: instant,
+        arrivee: instant + ville.delai_s,
+        achat: true,
+        plein: false,
+        lignes: Vec::new(),
+    });
+    Ok(du)
+}
+
+/// La station `flotte` de ce Trader a vendu : l'objet quitte sa soute, il touche le prix moins la taxe de l'Imperium, dans
+/// la monnaie de son étal.
+pub fn encaisser(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    flotte: usize,
+    offre: &OffreStation,
+    quantite: f64,
+    acheteur: &str,
+    instant: i64,
+) {
+    if let Some(f) = etat.flottes.get_mut(flotte) {
+        let reste = f.soute.get(&offre.objet).copied().unwrap_or(0.0) - quantite;
+        if reste <= 1e-9 {
+            f.soute.remove(&offre.objet);
+        } else {
+            f.soute.insert(offre.objet.clone(), reste);
+        }
+    }
+    let du = montant(quantite, offre.prix);
+    let net = du - du * d.metropole.regles.taxe_pct / 100;
+    let garde = if offre.monnaie == etat.planete {
+        // D985 : une part de la vente rembourse les prêts.
+        crate::prets::sur_vente(d, etat, net, instant)
+    } else {
+        net
+    };
+    crate::change::crediter(etat, &offre.monnaie, garde);
+    crate::journal::noter(
+        etat,
+        instant,
+        crate::journal::Evenement::VenteStation {
+            objet: offre.objet.clone(),
+            quantite,
+            net,
+            monnaie: offre.monnaie.clone(),
+            acheteur: acheteur.to_string(),
+        },
+    );
+}
+
+#[cfg(test)]
+mod tests_etal {
+    use super::*;
+    use crate::actions::{jouer, Action};
+    use crate::donnees::donnees;
+    use crate::flottes::Vaisseau;
+
+    /// D1461 : elle vend sa soute, à son prix et dans sa monnaie ; l'acheteur vient avec une flotte ou se fait livrer.
+    #[test]
+    fn la_station_marchande_vend_son_stock() {
+        let d = donnees();
+        let monnaie = crate::donnees::PLANETES_OUVERTES[1];
+        let base = |modele: &str| {
+            let mut etat = EtatBase::neuve(0);
+            etat.tutoriel = TUTO_LIBRE;
+            etat.commandes.clear();
+            let mut f = Flotte::vide(d.carte.capitale);
+            f.vaisseaux.push(Vaisseau::d_usine(d, modele));
+            etat.flottes = vec![f];
+            etat
+        };
+        let mut trader = base("station_marchande");
+        let lieu = trader.flottes[0].position;
+        trader.flottes[0].soute.insert("plaque".into(), 10.0);
+        let prix = |objet: &str, prix| Action::FixerPrix {
+            flotte: 0,
+            objet: objet.into(),
+            prix,
+            monnaie: monnaie.into(),
+        };
+        assert_eq!(
+            jouer(&mut trader, &prix("vis", Some(2.0)), 0),
+            Err(Refus::ObjetAbsent)
+        );
+        jouer(&mut trader, &prix("plaque", Some(12.5)), 0).unwrap();
+        assert!(
+            offres(d, &trader.flottes[0]).is_empty(),
+            "repliée, rien à vendre"
+        );
+        trader.flottes[0].deployee = true;
+        let o = offres(d, &trader.flottes[0])[0].clone();
+        assert_eq!((o.quantite, o.prix), (10.0, 12.5));
+        let mut client = base("ravitailleur");
+        assert_eq!(
+            acheter(d, &mut client, lieu, &o, 3.0, Some(0), 5),
+            Err(Refus::TxInsuffisants)
+        );
+        client.devises.insert(monnaie.into(), 100);
+        assert_eq!(acheter(d, &mut client, lieu, &o, 3.0, Some(0), 5), Ok(38));
+        assert_eq!(client.flottes[0].soute["plaque"], 3.0);
+        encaisser(d, &mut trader, 0, &o, 3.0, "Cliente", 5);
+        assert_eq!(trader.flottes[0].soute["plaque"], 7.0);
+        let net = 38 - 38 * d.metropole.regles.taxe_pct / 100;
+        assert_eq!(trader.devises[monnaie], net);
+        client.tx = 1_000;
+        let course = crate::comptoir::livraison(d, &client);
+        assert_eq!(acheter(d, &mut client, lieu, &o, 2.0, None, 5), Ok(25));
+        assert_eq!((client.tx, client.commandes.len()), (1_000 - course, 1));
+        jouer(&mut trader, &prix("plaque", None), 0).unwrap();
+        assert!(offres(d, &trader.flottes[0]).is_empty());
     }
 }
 

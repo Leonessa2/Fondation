@@ -49,6 +49,7 @@ import type { Vague } from "./Vague";
 import type { Vaisseau } from "./Vaisseau";
 import type { Versement } from "./Versement";
 import type { Victoire } from "./Victoire";
+import type { Vivres } from "./Vivres";
 
 export type EtatBase = { version: number, 
 /**
@@ -312,6 +313,10 @@ infras_pct: { [key in string]: number },
  * D1166 : ses dons de plaques aux infrastructures, que le serveur inscrit après l'action.
  */
 dons_infra?: Array<DonInfra>, 
+/**
+ * D1460 : les rations des garnisons de sa planète (`bastion:3`, `metropole:x`, `capitale`) ; le serveur les écrit.
+ */
+vivres?: { [key in string]: Vivres }, 
 /**
  * D1170 : l'état (en %) des structures d'État de sa planète (`bastion:3`, `superviseur:2`, `infra:<id>`…) ; le
  * serveur l'écrit avant une action de réparation.
