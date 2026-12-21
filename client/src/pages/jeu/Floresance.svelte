@@ -199,6 +199,11 @@
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 6px;
   }
+  /* D1464 : « Après la prise en main » tient dans sa carte. */
+  .duree .btn {
+    min-width: 0;
+    white-space: normal;
+  }
   .taux {
     font: 20px var(--mono);
     color: #8fe3a8;

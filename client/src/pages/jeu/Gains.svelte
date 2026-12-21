@@ -6,11 +6,12 @@
   import type { Gain } from '../../types/Gain';
   import type { VueBatiment } from '../../types/VueBatiment';
 
-  let { fiche }: { fiche: VueBatiment } = $props();
+  // `acquis` (D1464) : ce qui vient d'être gagné, sans cadre ni titre, au plus trois lignes.
+  let { fiche, acquis = false }: { fiche: VueBatiment; acquis?: boolean } = $props();
 
   const t = textes.jeu.page_batiment.niveau;
   const noms = t.gains as Record<string, { nom: string; unite?: string }>;
-  const gains = $derived(fiche.gains ?? []);
+  const gains = $derived(acquis ? (fiche.gains ?? []).slice(0, 3) : (fiche.gains ?? []));
 
   function court(n: number): string {
     return nombre(n, n < 100 && Math.abs(n - Math.round(n)) >= 0.05 ? 1 : 0);
@@ -19,9 +20,9 @@
   const ouvre = (g: Gain) => g.quoi === 'recherches' ? noms.recherches.nom : `${noms[g.quoi]?.nom ?? g.quoi} ${court(g.avant)} → ${court(g.apres)}${unite(g)}`;
 </script>
 
-{#if gains.length > 0 || fiche.palier}
-  <div class="gains">
-    <p class="titre">{t.tu_gagnes}</p>
+{#if gains.length > 0 || (fiche.palier && !acquis)}
+  <div class="gains" class:acquis>
+    {#if !acquis}<p class="titre">{t.tu_gagnes}</p>{/if}
     {#if gains.length > 0}
       <dl>
         {#each gains as g (g.quoi)}
@@ -32,7 +33,7 @@
     {:else}
       <p class="note">{t.rien_de_neuf}</p>
     {/if}
-    {#if fiche.palier}
+    {#if fiche.palier && !acquis}
       <p class="note">{remplir(t.palier, { n: fiche.palier.niveau })} <b>{fiche.palier.gains.map(ouvre).join(' · ')}</b></p>
     {/if}
   </div>
@@ -43,6 +44,13 @@
     padding: 10px 12px;
     border: 1px solid rgba(95, 224, 160, 0.45);
     background: rgba(95, 224, 160, 0.06);
+  }
+  .gains.acquis {
+    padding: 2px 14px 8px;
+    border-width: 1px 0 0;
+  }
+  .acquis dl {
+    max-width: none;
   }
   .titre {
     margin: 0;

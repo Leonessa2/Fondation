@@ -1592,6 +1592,39 @@
   .compact .passer {
     min-height: 28px;
   }
+  /* D1464 : pendant la prise en main, les liens « Passer » partagent la rangée du bouton : la page récupère cette hauteur. */
+  .compact .parole:has(.liens) {
+    flex-flow: row wrap;
+    align-items: center;
+  }
+  .compact .parole:has(.liens) > p {
+    flex: 1 0 100%;
+  }
+  .compact .parole:has(.liens) > .suite {
+    order: 2;
+    margin-left: auto;
+  }
+  /* L'IA explique déjà l'objet : sa description attend le jeu libre, le geste tient à l'écran. */
+  .compact:has(.liens) :global(.zone.descr) {
+    display: none;
+  }
+  .compact .parole > .liens {
+    flex: 1;
+    flex-direction: column;
+    gap: 0;
+  }
+  .compact .parole:has(.liens) > .suite:has(.choix) {
+    display: contents;
+  }
+  .compact .parole:has(.liens) .choix {
+    order: 0;
+  }
+  .compact .parole:has(.choix) .relire {
+    order: 2;
+  }
+  .compact .parole:has(.choix) > .liens {
+    order: 1;
+  }
   @media (prefers-reduced-motion: reduce) {
     .coeur,
     .glitch,

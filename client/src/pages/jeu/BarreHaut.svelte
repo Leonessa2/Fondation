@@ -4,6 +4,7 @@
   // ressources et la barre d'adresse, et les Favoris sont sous le nom du joueur. Pas pendant la
   // prise en main.
   import { api } from '../../lib/api';
+  import { untrack } from 'svelte';
   import { jeu, reglerVitesse } from '../../lib/base.svelte';
   import {
     CHEMIN_ADMIN,
@@ -31,6 +32,8 @@
   import { totalNouveaux } from '../../lib/radio.svelte';
   import { vagueReperee } from '../../lib/combat.svelte';
   import { ouvrirResume } from '../../lib/onglets.svelte';
+  import { barres } from '../../lib/tasser.svelte';
+  import { vibrer } from '../../lib/vibration';
   import { favoris, garderFavoris } from '../../lib/favoris.svelte';
   import Reglages from './Reglages.svelte';
   import Lien from '../../lib/Lien.svelte';
@@ -88,6 +91,45 @@
     bulle?: string;
     vers: string;
   };
+
+  // D1464 : sur la carte du téléphone, la rangée des ressources laisse la place au terrain.
+  const surCarte = $derived(ui.etroit && vue.etat.tutoriel >= TUTO.LIBRE && ['planete', 'espace', 'galaxie', 'surface'].includes(lieu.vue));
+
+  let tx = $state<{ gagne: number; montre: number | null }>({ gagne: 0, montre: null });
+  let txAvant: { base: string; tx: number } | null = null;
+  let finTx: ReturnType<typeof setTimeout> | undefined;
+  let image = 0;
+  $effect(() => {
+    const ici = `${jeu.planete}/${jeu.nom}`;
+    const a = vue.etat.tx;
+    untrack(() => {
+      const de = txAvant?.base === ici ? txAvant.tx : a;
+      txAvant = { base: ici, tx: a };
+      if (a === de) return;
+      cancelAnimationFrame(image);
+      clearTimeout(finTx);
+      if (a < de) {
+        tx = { gagne: 0, montre: null };
+        return;
+      }
+      const depuis = tx.montre ?? de;
+      tx = { gagne: tx.gagne + a - de, montre: depuis };
+      vibrer(20);
+      const debut = performance.now();
+      const lent = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const monter = (t: number): void => {
+        const k = lent ? 1 : Math.min(1, Math.max(0, (t - debut) / 900));
+        tx.montre = Math.round(depuis + (a - depuis) * (1 - (1 - k) ** 3));
+        if (k < 1) image = requestAnimationFrame(monter);
+      };
+      image = requestAnimationFrame(monter);
+      finTx = setTimeout(() => (tx = { gagne: 0, montre: null }), 2600);
+    });
+  });
+  $effect(() => () => {
+    cancelAnimationFrame(image);
+    clearTimeout(finTx);
+  });
 
   const ressources = $derived.by((): Ressource[] => {
     const b = vue.bilan;
@@ -427,6 +469,17 @@
   {/if}
 {/snippet}
 
+<!-- D1464 : des TX gagnés se voient : le compteur monte, et ce qui vient d'entrer s'écrit à la place du nom. -->
+{#snippet chiffre(r: Ressource)}
+  {#if r.cle === 'tx' && tx.gagne > 0}
+    <span class="lab gagne">+{nombre(tx.gagne)}</span>
+    <span class="valeur gagne">{nombre(tx.montre ?? vue.etat.tx)}</span>
+  {:else}
+    <span class="lab" style:color={ui.etroit ? RESSOURCES[r.cle].couleur : null}>{t.ressources[r.cle]}</span>
+    <span class="valeur">{r.valeur}</span>
+  {/if}
+{/snippet}
+
 {#snippet attaque()}
   {@const dit = remplir(t.vague, { temps: rebours(Math.max(0, vague!.arrivee - vue.maintenant)) })}
   <!-- D1459 : la première horde se prépare au Résumé (D1366), les suivantes au Périmètre. -->
@@ -452,12 +505,11 @@
       </div>
       {@render compte()}
     </div>
-    <ul class="bande" bind:this={bande} aria-label={t.ressources_titre}>
+    <ul class="bande" class:rangee-haut={barres.rangees || surCarte} inert={barres.rangees || surCarte} bind:this={bande} aria-label={t.ressources_titre}>
       {#each ressources as r (r.cle)}
         <li class:ba={r.alerte} class:encadre={montre(r.cle)}>
           <Lien vers={r.vers} classe="vers-page">
-            <span class="lab" style:color={RESSOURCES[r.cle].couleur}>{t.ressources[r.cle]}</span>
-            <span class="valeur">{r.valeur}</span>
+            {@render chiffre(r)}
           </Lien>
         </li>
       {/each}
@@ -493,7 +545,7 @@
         <li class:encadre={montre(r.cle)} title={r.bulle}>
           <Lien vers={r.vers} classe={`jeton${r.alerte ? ' alerte' : ''}`}>
             <Icone trace={RESSOURCES[r.cle].trace} couleur={RESSOURCES[r.cle].couleur} taille={16} />
-            <span class="deux"><span class="lab">{t.ressources[r.cle]}</span><span class="valeur">{r.valeur}</span></span>
+            <span class="deux">{@render chiffre(r)}</span>
           </Lien>
         </li>
       {/each}
@@ -1254,6 +1306,28 @@
       order: 4;
       flex-basis: 100%;
       min-height: 36px;
+    }
+  }
+  /* D1464 : rangée pendant qu'on descend dans la page, et sur les cartes. */
+  .bande {
+    transition: height 0.2s ease;
+  }
+  .bande.rangee-haut {
+    height: 0;
+    overflow: hidden;
+    border-top-width: 0;
+  }
+  .lab.gagne,
+  .valeur.gagne {
+    color: #5fe0a0;
+  }
+  .lab.gagne {
+    animation: gagner 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  }
+  @keyframes gagner {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
     }
   }
   /* La bande coupe ce qui dépasse : le cadre reste à l'intérieur. */

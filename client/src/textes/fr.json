@@ -385,6 +385,7 @@
       "thalys": "Thalys"
     },
     "reglages": {
+      "vibrations": "Vibrations",
       "musique": "Musique",
       "carte": "Qualité de la carte",
       "carte_note": "Prise en compte à la prochaine ouverture de la carte.",
@@ -3163,6 +3164,7 @@
       "actualiser": "Actualiser",
       "rang": "Rang"
     },
+    "montee": { "niveau": "Niveau {n}" },
     "fin_chapitre": {
       "termine": "Chapitre {n} sur {total} terminé",
       "suite": "Ensuite : {titre}",

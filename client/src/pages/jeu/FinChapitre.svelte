@@ -226,6 +226,22 @@
     .fete:not(.final) {
       top: 208px;
     }
+    /* D1464 : au téléphone, le chapitre fini tient en trois lignes : il cache le moins possible de la page. */
+    .fete.chapitre {
+      padding: 8px 14px;
+    }
+    .fete.chapitre h2 {
+      margin: 2px 0;
+      font-size: 19px;
+      letter-spacing: 0.08em;
+    }
+    .fete.chapitre .acquis {
+      margin: 0;
+      font-size: 13px;
+    }
+    .fete.chapitre .suite {
+      display: none;
+    }
     .fete.final {
       max-height: calc(100dvh - 24px);
       overflow-y: auto;
