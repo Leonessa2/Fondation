@@ -150,7 +150,6 @@ Vignettes 480 px tirées de Wikimedia Commons (code/client/src/images). Les exot
 | obj_argent.jpg | File:Silver crystal.jpg | Alchemist-hp (talk) (www.pse-mendelejew.de) | CC BY-SA 3.0 de | https://commons.wikimedia.org/wiki/File:Silver_crystal.jpg |
 | obj_naesepium.jpg | File:The Searchlight Rhodochrosite Crystal.jpg | Eric Hunt | CC BY-SA 2.5 | https://commons.wikimedia.org/wiki/File:The_Searchlight_Rhodochrosite_Crystal.jpg |
 | obj_veh_moteur.jpg | File:Military Engine (40985050584).jpg | Thomas Vogt from Paderborn, Deutschland | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Military_Engine_(40985050584).jpg |
-| obj_veh_cuve.jpg (D853) | File:Water for use in aerial firefighting being carried in a bucket attached to a MChS Mil Mi-26 heavylift helicopter.jpg | Yuri Smityuk | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Water_for_use_in_aerial_firefighting_being_carried_in_a_bucket_attached_to_a_MChS_Mil_Mi-26_heavylift_helicopter.jpg |
 | obj_moteur_m4.jpg | File:Stripped Rover V8 engine.JPG | Lewis Collard | CC0 | https://commons.wikimedia.org/wiki/File:Stripped_Rover_V8_engine.JPG |
 | obj_tourelle_mitrailleuse_sol.jpg | File:M2 machine gun at Musee de l Armee-IMG 7566-white.jpg | Rama | CC BY-SA 3.0 fr | https://commons.wikimedia.org/wiki/File:M2_machine_gun_at_Musee_de_l_Armee-IMG_7566-white.jpg |
 | obj_tourelle_mitrailleuse_air.jpg | File:Phalanx CIWS test fire - 081107-N-5416W-003.jpg | U.S. Navy photo by Mass Communication Specialist 3rd Class William Weinert/Relea | Public domain | https://commons.wikimedia.org/wiki/File:Phalanx_CIWS_test_fire_-_081107-N-5416W-003.jpg |
@@ -172,7 +171,6 @@ Vignettes 480 px tirées de Wikimedia Commons (code/client/src/images). Les exot
 | essaim_ruche.jpg | File:Bald-faced Hornet (Dolichovespula maculata) Nest - Kitchener, Ontario 2019-09-14 (01).jpg | Ryan Hodnett | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Bald-faced_Hornet_(Dolichovespula_maculata)_Nest_-_Kitchener,_Ontario_2019-09-14_(01).jpg |
 | essaim_cra.jpg | File:Giant Vinegaroon (Mastigoproctus giganteus) (14560685062).jpg | Pavel Kirillov from St.Petersburg, Russia | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Giant_Vinegaroon_(Mastigoproctus_giganteus)_(14560685062).jpg |
 | essaim_cafard_aile.jpg | File:Periplaneta americana - American cockroach (25859665686) (cropped).jpg | Insects Unlocked | CC0 | https://commons.wikimedia.org/wiki/File:Periplaneta_americana_-_American_cockroach_(25859665686)_(cropped).jpg |
-| obj_carburant.jpg | File:Fuel can.jpg | Eunosfire986 | CC0 | https://commons.wikimedia.org/wiki/File:Fuel_can.jpg |
 | obj_eau.jpg | File:Elevated Steel Water Tank.jpg | Paul The Writer | CC0 | https://commons.wikimedia.org/wiki/File:Elevated_Steel_Water_Tank.jpg |
 
 ## Maquette v5 Métropole et Capitale (08/12/2026, D738) — à valider
@@ -387,3 +385,5 @@ Licence Unsplash. Originaux dans `maquettes/images_provisoires/sources_d1456/` ;
 | obj_module_ravitaillement | [Unsplash nipgFe8mWB8](https://unsplash.com/photos/nipgFe8mWB8) |
 | infra_barrage | [Unsplash Mo8l2XPCpAY](https://unsplash.com/photos/Mo8l2XPCpAY) |
 | obj_charge_breche | [Unsplash NO8y6H5tocA](https://unsplash.com/photos/NO8y6H5tocA) |
+| obj_carburant | [Unsplash vPW4W2weFqo](https://unsplash.com/photos/vPW4W2weFqo) |
+| obj_veh_cuve | [Unsplash cc5WscjfQT8](https://unsplash.com/photos/cc5WscjfQT8) |
