@@ -10,7 +10,7 @@
   import type { Loterie } from '../../types/Loterie';
   import type { VueBase } from '../../types/VueBase';
 
-  let { vue, ferme = null }: { vue: VueBase; ferme?: string | null } = $props();
+  let { vue }: { vue: VueBase } = $props();
   const t = textes.jeu.predamillion;
   const r = jeu.catalogue!.tiki.predamillion;
 
@@ -98,13 +98,10 @@
           <button class="sec" disabled={coches.length === 0} onclick={() => (coches = [])}>{t.effacer}</button>
           <button
             class="cta"
-            class:off={ferme !== null}
-            disabled={jeu.occupe || ferme !== null || !pret || reste <= 0 || vue.etat.tx < r.prix_tx}
+            disabled={jeu.occupe || !pret || reste <= 0 || vue.etat.tx < r.prix_tx}
             onclick={() => void jouer()}
           >
-            {ferme !== null
-              ? remplir(textes.jeu.ville_v5.tiki.ouvre, { temps: ferme })
-              : reste <= 0
+            {reste <= 0
                 ? t.epuise
                 : vue.etat.tx < r.prix_tx
                   ? remplir(textes.jeu.ville_v5.manque, { tx: nombre(r.prix_tx - vue.etat.tx) })
@@ -283,11 +280,6 @@
   .sec:disabled {
     cursor: not-allowed;
     opacity: 0.6;
-  }
-  .cta.off {
-    background: transparent;
-    color: #ffb547;
-    border: 1px dashed rgba(255, 181, 71, 0.6);
   }
   .tickets {
     display: grid;

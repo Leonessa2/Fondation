@@ -2,13 +2,14 @@
   // Les vagues de l'Essaim contre la base (D607), sous les tourelles du Périmètre : la vague que le
   // Superviseur a repérée (d'où elle part, ce qu'elle amène, quand elle arrive), puis la dernière, à revoir.
   import { hordeEnMots, niveauCouvee, ouvrirReplay, superviseurDe, vagueReperee } from '../../lib/combat.svelte';
-  import { cheminRapport, cheminVue, SUJET_BASE } from '../../lib/ecrans';
+  import { cheminCompagnie, cheminRapport, cheminVue, SUJET_BASE } from '../../lib/ecrans';
   import Lien from '../../lib/Lien.svelte';
   import { aller } from '../../lib/etat.svelte';
   import { ui } from '../../lib/interface.svelte';
-  import { jeu, nomObjet } from '../../lib/base.svelte';
+  import { agir, jeu, nomObjet } from '../../lib/base.svelte';
   import { duree, nombre, poids, remplir } from '../../lib/format';
   import { lireTourelle } from '../../lib/tourelles';
+  import { TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import Panneau from './circuit/Panneau.svelte';
@@ -17,12 +18,20 @@
 
   const t = textes.jeu.combat.vague;
   const vague = $derived(vagueReperee(vue));
+  const libre = $derived(vue.etat.tutoriel >= TUTO.LIBRE);
   /** La carte, ouverte sur la ruche d'où part la vague : « Attaquer la ruche » y est à un clic (D606). */
   function voirRuche(ruche: number): void {
     ui.ouvrirLieu = `essaim${ruche}`;
     aller(cheminVue('planete', SUJET_BASE));
   }
-  /** B-PER (D1432) : la base est-elle prête ? Ses tourelles, et leurs munitions à l'Entrepôt pour un combat (D862). */
+  /** B-PER (D1432) : la base est-elle prête ? Ses tourelles, et leurs munitions au Périmètre pour un combat (D862, D1435). */
+  const perimetre = $derived(vue.batiments.find((x) => x.id === 'perimetre')?.stockage?.contenu ?? {});
+  const familles = $derived([...new Set(vue.etat.tourelles.flatMap((o) => lireTourelle(jeu.catalogue!, o)?.famille.id ?? []))].map((f) => `munitions_${f}`));
+  /** Ce que l'Entrepôt peut charger au Périmètre. */
+  const aCharger = $derived(familles.filter((m) => (vue.etat.entrepot[m] ?? 0) >= 1));
+  function charger(): void {
+    void agir({ type: 'charger_munitions' }, t.charge);
+  }
   const manques = $derived.by((): string[] => {
     const tourelles = vue.etat.tourelles;
     if (tourelles.length === 0) return [t.sans_tourelle];
@@ -32,14 +41,21 @@
       if (f) besoins[`munitions_${f}`] = (besoins[`munitions_${f}`] ?? 0) + jeu.catalogue!.flottes.tourelles.munitions_kg;
     }
     return Object.entries(besoins)
-      .filter(([m, kg]) => (vue.etat.entrepot[m] ?? 0) < kg - 1e-6)
-      .map(([m, kg]) => remplir(t.sans_munitions, { nom: nomObjet(m), a: poids(vue.etat.entrepot[m] ?? 0), kg: poids(kg) }));
+      .filter(([m, kg]) => (perimetre[m] ?? 0) < kg - 1e-6)
+      .map(([m, kg]) => remplir(t.sans_munitions, { nom: nomObjet(m), a: poids(perimetre[m] ?? 0), kg: poids(kg) }));
   });
   const derniere = $derived([...(vue.etat.combats ?? [])].reverse().find((c) => c.defense) ?? null);
 </script>
 
 <Panneau titre={t.titre} badge={vague ? duree(vague.arrivee - vue.maintenant) : ''} ton={vague ? 'orange' : 'neutre'}>
   <p class="pret" class:non={manques.length > 0} role="status"><b>{manques.length > 0 ? t.pas_pret : t.pret}</b> {manques.join(' ')}</p>
+  {#if libre && familles.length > 0}
+    <p class="note">{remplir(t.reserve, { liste: familles.map((m) => `${nomObjet(m)} ${poids(perimetre[m] ?? 0)}`).join(' · ') })}</p>
+    <div class="boutons">
+      <button class="btn sm" class:plein={manques.length > 0 && aCharger.length > 0} disabled={jeu.occupe || aCharger.length === 0} onclick={charger}>{t.charger}</button>
+      {#if aCharger.length === 0}<Lien vers={cheminCompagnie('defense_steel')} classe="btn sm ghost">{t.acheter}</Lien>{/if}
+    </div>
+  {/if}
   {#if vague}
     <p class="alerte">
       {remplir(t.reperee, {

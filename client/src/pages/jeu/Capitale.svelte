@@ -5,6 +5,7 @@
   // que sur sa hauteur, les cartes prennent toute la largeur. Un clic ouvre l'institution (BatimentCapitale,
   // D697), avec la barre des institutions en haut.
   import { untrack } from 'svelte';
+  import { regieOuverte } from '../../lib/abonnements';
   import { api } from '../../lib/api';
   import { commandesVille, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { niveauStructure } from '../../lib/batimentsEtat';
@@ -49,6 +50,8 @@
   /** D984 : Preum's ouvre dès l'étape des annonces de la prise en main ; le reste, en jeu libre. */
   const ouverte = (id: string, vers: string | undefined) =>
     vers !== undefined && (libre || (ouverteAuTuto(id) && etape >= TUTO.OUVRIR_ANNONCES));
+  /** D1435 : la Régie n'apparaît qu'avec les abonnements. */
+  const montree = (id: string) => id !== 'reseaux' || regieOuverte(vue);
   const preums = $derived(ouverte('preums', '/capitale/preums'));
   /** Preum's : les missions, ou la commande du jour (jeu libre). */
   let commandes = $state(false);
@@ -149,7 +152,7 @@
   <BatimentCapitale {vue} id="classements"><Classements /></BatimentCapitale>
 {:else if service === 'chantiers' && libre}
   <BatimentCapitale {vue} id="chantiers"><Chantiers {vue} /></BatimentCapitale>
-{:else if service === 'reseaux' && ouverte('reseaux', '/capitale/reseaux')}
+{:else if service === 'reseaux' && regieOuverte(vue) && ouverte('reseaux', '/capitale/reseaux')}
   <BatimentCapitale {vue} id="reseaux"><Reseaux {vue} /></BatimentCapitale>
 {:else if service === 'usines' && libre}
   <BatimentCapitale {vue} id="usines"><Usines {vue} /></BatimentCapitale>
@@ -211,7 +214,7 @@
       <div class="cartes">
         <!-- D1191 (Preda, 18/12) : pendant la prise en main, seulement les institutions où l'IA envoie le joueur ;
              celle qu'elle attend clignote. -->
-        {#each INSTITUTIONS.filter((i) => i.section === section && (libre || ouverte(i.id, i.vers))) as i (i.id)}
+        {#each INSTITUTIONS.filter((i) => i.section === section && montree(i.id) && (libre || ouverte(i.id, i.vers))) as i (i.id)}
           {@const ok = ouverte(i.id, i.vers)}
           {@const vise = attente() === `service:${i.id}` || (i.id === 'preums' && etape === TUTO.OUVRIR_ANNONCES && pret() && attente() === null)}
           {#snippet contenu()}

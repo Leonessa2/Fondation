@@ -822,7 +822,7 @@ fn entretenir(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
     // Munitions : de quoi tenir 3 vagues (10 kg par tourelle et par combat).
     if !etat.tourelles.is_empty() {
         let besoin = 30.0 * etat.tourelles.len() as f64;
-        let stock = etat.stock("munitions_magique");
+        let stock = etat.stock("munitions_magique") + etat.stock("perimetre:munitions_magique");
         if stock < besoin {
             let quantite = (besoin * 2.0 - stock).ceil();
             j.essai(
@@ -835,6 +835,10 @@ fn entretenir(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
                 t,
                 true,
             );
+        }
+        // D1435 : elles se chargent au Périmètre.
+        if etat.stock("munitions_magique") >= 1.0 {
+            j.essai(etat, &Action::ChargerMunitions, t, false);
         }
     }
 }
@@ -1221,7 +1225,19 @@ fn investir(
                 );
             }
         }
-        if confort {
+        // D1435 : le combustible livré est à l'Entrepôt ; le joueur en charge sa Centrale.
+        if etat.stock("charbon") >= 1.0 {
+            let charger = Action::AjouterCombustible {
+                combustible: moteur::types::Combustible::Charbon,
+                kg: etat.stock("charbon"),
+            };
+            j.essai(etat, &charger, t, false);
+        }
+        let b = bilan::calculer_avec(d, etat);
+        // D1435 : LePlein s'ouvre au grade Major ; avant, il achète comme les autres.
+        if confort
+            && moteur::actions::abonnement_permis(etat, etat.contrat_actif("total", t)).is_ok()
+        {
             if etat
                 .contrats
                 .get("total")

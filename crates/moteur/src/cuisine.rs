@@ -128,7 +128,6 @@ pub struct CatalogueCuisine {
 pub struct ReglesCuisine {
     pub prepa_s: f64,
     pub dressage_s: f64,
-    pub huile_s: f64,
     pub rations_precise: u32,
     pub rations_max: u32,
     pub eau_l: f64,
@@ -142,12 +141,11 @@ pub struct ReglesCuisine {
     pub lignes_niveaux: u32,
     pub lignes_max: u32,
     pub fournees_max: u32,
-    pub huile: String,
     pub eau: String,
     pub compost: String,
     pub epluchures: String,
     pub poids_ration_kg: f64,
-    /// L'enseigne qui vend les machines, les denrées de synthèse, l'eau et l'huile aux Workers.
+    /// L'enseigne qui vend les machines, les denrées de synthèse et l'eau aux Workers.
     pub compagnie: String,
 }
 
@@ -201,14 +199,8 @@ pub struct FicheRation {
     pub ref_energie: f64,
     /// Le niveau de la Cuisine où on peut la viser.
     pub niveau: u32,
-    /// Ce qu'elle fait marcher une escouade ; `km_sup` avec de l'huile.
+    /// Ce qu'elle fait marcher une escouade.
     pub km: f64,
-    pub km_sup: f64,
-}
-
-/// L'objet d'une ration de qualité supérieure.
-pub fn superieure(ration: &str) -> String {
-    format!("{ration}_sup")
 }
 
 impl CatalogueCuisine {
@@ -287,12 +279,13 @@ pub fn deployer(d: &mut Donnees) {
     }
     let mut plats = Vec::new();
     for r in &c.rations {
-        for (id, km) in [(r.id.clone(), r.km), (superieure(&r.id), r.km_sup)] {
-            d.objets
-                .objets
-                .push(objet(&id, "unite", c.regles.poids_ration_kg));
-            plats.push(crate::rations::Plat { objet: id, km });
-        }
+        d.objets
+            .objets
+            .push(objet(&r.id, "unite", c.regles.poids_ration_kg));
+        plats.push(crate::rations::Plat {
+            objet: r.id.clone(),
+            km: r.km,
+        });
     }
     plats.sort_by(|a, b| a.km.total_cmp(&b.km));
     d.flottes.unites.repas.plats = plats;
@@ -312,15 +305,13 @@ pub struct EntreeCuisine {
     pub machines: Vec<String>,
 }
 
-/// Le plan de travail d'une ligne : la ration visée, ses entrées, et l'huile.
+/// Le plan de travail d'une ligne : la ration visée et ses entrées. (D1435 : plus d'huile ; les
+/// recettes déjà enregistrées portent encore ce champ, il est ignoré.)
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
-#[serde(deny_unknown_fields)]
 pub struct MontageCuisine {
     pub ration: String,
     pub entrees: Vec<EntreeCuisine>,
-    #[serde(default)]
-    pub huile: bool,
 }
 
 /// Ce que le carnet sait d'une combinaison (« fraises>secher »), notée par fonctions.
@@ -490,7 +481,7 @@ pub fn mesurer(c: &CatalogueCuisine, m: &MontageCuisine) -> Option<Mesures> {
     let kg: f64 = fiche.fournee.values().sum();
     let mw: f64 = servies.iter().map(|x| x.mw).sum();
     Some(Mesures {
-        temps_s: longue + r.dressage_s + if m.huile { r.huile_s } else { 0.0 },
+        temps_s: longue + r.dressage_s,
         mw: (mw * 10.0).round() / 10.0,
         pertes,
         rations: rations as u32,
@@ -634,7 +625,7 @@ pub fn sauvegarder(
     Ok(())
 }
 
-/// Ce que prend une fournée : les denrées de la ration, l'eau, l'huile.
+/// Ce que prend une fournée : les denrées de la ration et l'eau.
 pub fn besoins(c: &CatalogueCuisine, m: &MontageCuisine) -> BTreeMap<String, f64> {
     let (Some(fiche), Some(x)) = (c.ration(&m.ration), mesurer(c, m)) else {
         return BTreeMap::new();
@@ -642,9 +633,6 @@ pub fn besoins(c: &CatalogueCuisine, m: &MontageCuisine) -> BTreeMap<String, f64
     let mut b = fiche.fournee.clone();
     if x.eau_l > 0.0 {
         b.insert(c.regles.eau.clone(), x.eau_l);
-    }
-    if m.huile {
-        b.insert(c.regles.huile.clone(), f64::from(x.rations));
     }
     b
 }
@@ -670,11 +658,7 @@ pub fn lancer(d: &Donnees, etat: &mut EtatBase, ligne: usize, fournees: u32) -> 
         crate::actions::prendre(etat, &objet, q * n)?;
     }
     etat.cuisine.lignes[ligne].serie = Some(SerieCuisine {
-        objet: if m.huile {
-            superieure(&m.ration)
-        } else {
-            m.ration.clone()
-        },
+        objet: m.ration.clone(),
         fournees,
         rations: x.rations * fournees,
         epluchures: x.epluchures * n,
@@ -829,7 +813,6 @@ mod tests {
         MontageCuisine {
             ration: ration.into(),
             entrees: texte.split(',').map(entree).collect(),
-            huile: false,
         }
     }
 
@@ -1027,15 +1010,20 @@ mod tests {
         assert!(texte.contains("fraises") && !texte.contains("code"));
     }
 
+    /// D1435 : l'huile est retirée ; une base qui en avait, et ses rations « supérieures », la retrouvent sans perte.
     #[test]
-    fn l_huile_donne_des_rations_superieures() {
+    fn l_huile_retiree_est_remboursee() {
         let d = donnees();
-        let mut m = montage("tarte_fraises", TARTE);
-        m.huile = true;
-        let b = besoins(&d.cuisine, &m);
-        assert_eq!((b["fraises"], b["huile"]), (50.0, 3.0));
-        let plats = &d.flottes.unites.repas.plats;
-        let km = |id: &str| plats.iter().find(|p| p.objet == id).unwrap().km;
-        assert!(km("tarte_fraises_sup") > km("tarte_fraises"));
+        let vieux = r#"{"ration":"tarte_fraises","entrees":[],"huile":true}"#;
+        assert!(serde_json::from_str::<MontageCuisine>(vieux).is_ok());
+        let mut e = EtatBase::neuve(0);
+        e.version = 23;
+        let tx = e.tx;
+        e.ajouter("huile", 4.0);
+        e.ajouter("tarte_fraises_sup", 2.0);
+        e.mettre_a_jour();
+        assert_eq!(e.tx, tx + 40);
+        assert_eq!((e.stock("huile"), e.stock("tarte_fraises")), (0.0, 2.0));
+        assert!(d.objet("huile").is_none() && d.objet("tarte_fraises_sup").is_none());
     }
 }

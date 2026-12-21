@@ -6,7 +6,7 @@
   // main n'utilise pas en « Accès restreint ». D1191 : plus maintenant, elles sont cachées pendant la prise en main.
   import { untrack } from 'svelte';
   import { jeu } from '../../lib/base.svelte';
-  import { ENSEIGNES } from '../../lib/enseignes';
+  import { ENSEIGNES, ouvreDans } from '../../lib/enseignes';
   import { ui } from '../../lib/interface.svelte';
   import { noterAchats } from '../../lib/ventes.svelte';
   import { villeProche } from '../../lib/villes';
@@ -50,7 +50,11 @@
         )
       : toutes,
   );
-  const enseigne = $derived(ouvertes.find((e) => e.id === compagnie) ?? null);
+  /** L'heure réelle, relue à chaque battement : une enseigne qui ferme (le Tiki Bar, D742) fait sortir le joueur. */
+  const heure = $derived((void vue.maintenant, new Date()));
+  const enseigne = $derived(ouvertes.find((e) => e.id === compagnie && ouvreDans(e.id, heure) === 0) ?? null);
+  /** D1435 (Preda : « je peux accéder au Tiki Bar alors qu'il est fermé ») : l'adresse d'une enseigne fermée le dit. */
+  const porteClose = $derived(enseigne === null ? (toutes.find((e) => e.id === compagnie && e.id !== 'chambre') ?? null) : null);
   /** D875 : pendant la prise en main, une enseigne fermée l'est en « Accès restreint ». */
   const restreint = $derived(etape < TUTO.LIBRE);
   // D626 : la Chambre de Commerce est à la Capitale (on y entre depuis la carte), plus dans les quartiers.
@@ -110,10 +114,11 @@
 
 <!-- D870 : pendant la prise en main aussi, l'annuaire et les pages d'enseigne du jeu libre. -->
 <!-- D1193 : la sous-page Composants (ses bâtiments). -->
-{#if compagnie === 'composants'}
+<!-- D1435 : comme son onglet, pas pendant la prise en main. -->
+{#if compagnie === 'composants' && !restreint}
   <MetropoleComposants {vue} {ville} />
 {:else if enseigne === null}
-  <Annuaire {vue} {ville} toutes={visibles} ouvertes={ouvertesEnVille} {cible} retour={retourBase} restreint={false} />
+  <Annuaire {vue} {ville} toutes={visibles} ouvertes={ouvertesEnVille} {cible} retour={retourBase} restreint={false} {porteClose} />
 {:else}
   {#key enseigne.id}
     <EnseignePage

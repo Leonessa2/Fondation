@@ -620,13 +620,32 @@ pub fn consommer(d: &Donnees, flotte: &mut Flotte, combat: &Combat, camp: Camp) 
     flotte.soute = soute;
 }
 
-/// D862 : les tourelles du Périmètre ont tiré les munitions de l'Entrepôt.
+/// D1435 (Preda, 21/12 : « le Périmètre devrait avoir un stockage pour ces tourelles, afin d'y mettre des munitions ») :
+/// les munitions du Périmètre ; celles de l'Entrepôt ne servent pas.
+pub(crate) fn munitions_perimetre(etat: &EtatBase) -> BTreeMap<String, f64> {
+    etat.entrepot
+        .iter()
+        .filter_map(|(cle, q)| {
+            let objet = crate::etat::objet_dans(crate::types::IdBatiment::Perimetre, cle)?;
+            Some((objet.to_string(), *q))
+        })
+        .collect()
+}
+
+/// D862, D1435 : les tourelles du Périmètre ont tiré les munitions de son stockage.
 pub(crate) fn consommer_tourelles(d: &Donnees, etat: &mut EtatBase) {
-    let mut stock = std::mem::take(&mut etat.entrepot);
+    let avant = munitions_perimetre(etat);
+    let mut stock = avant.clone();
     for objet in &etat.tourelles {
         armer(d, objet, 1.0, &mut stock);
     }
-    etat.entrepot = stock;
+    for (objet, q) in avant {
+        let tire = q - stock.get(&objet).copied().unwrap_or(0.0);
+        etat.ajouter(
+            &crate::etat::cle_dans(crate::types::IdBatiment::Perimetre, &objet),
+            -tire,
+        );
+    }
 }
 
 /// Le profil d'un véhicule : les armes de ses tourelles, l'armure de son type, son blindage (carcasse et
@@ -1856,7 +1875,7 @@ pub fn jouer_horde(
     } else {
         &etat.tourelles
     };
-    let mut stock = etat.entrepot.clone();
+    let mut stock = munitions_perimetre(etat);
     for objet in tourelles {
         unites.push(UniteCombat {
             camp: Camp::Defenseur,
@@ -3181,7 +3200,8 @@ mod tests {
             }
             etat.tourelles = vec![tourelle.to_string(); nombre];
             for f in ["magique", "normale", "percante", "siege"] {
-                etat.entrepot.insert(format!("munitions_{f}"), 1e6);
+                etat.entrepot
+                    .insert(format!("perimetre:munitions_{f}"), 1e6);
             }
             print!(
                 "niveau {:>3}, {nombre} × {tourelle:<24}",
@@ -3349,6 +3369,44 @@ mod tests {
         assert_eq!(combat.lieu, Some(point));
         // La couvée garde sa place après le combat.
         assert_eq!(a.couvees[&ruche].point, Some(point));
+    }
+
+    /// D1435 : les tourelles tirent les munitions du Périmètre, jamais celles de l'Entrepôt.
+    #[test]
+    fn les_munitions_du_perimetre() {
+        use crate::actions::{jouer, Action, Refus};
+        let d = crate::donnees::donnees();
+        let mut e = EtatBase::neuve(0);
+        e.tutoriel = crate::etat::TUTO_LIBRE;
+        e.tourelles = vec!["tourelle_magique_1".into(), "tourelle_percante_1".into()];
+        assert_eq!(
+            jouer(&mut e, &Action::ChargerMunitions, 1),
+            Err(Refus::ObjetAbsent)
+        );
+        e.ajouter("munitions_magique", 5_000.0);
+        e.ajouter("munitions_percante", 20.0);
+        e.ajouter("munitions_chaos", 50.0);
+        // À l'Entrepôt, elles ne servent pas.
+        assert!(munitions_perimetre(&e).is_empty());
+        jouer(&mut e, &Action::ChargerMunitions, 1).unwrap();
+        // Les familles posées seulement ; la mieux fournie prend la place que l'autre laisse.
+        let m = munitions_perimetre(&e);
+        assert_eq!(m["munitions_percante"], 20.0);
+        let place = crate::stockage::capacite_kg(d, &e, crate::types::IdBatiment::Perimetre);
+        assert!((m["munitions_magique"] - (place - 20.0)).abs() < 1e-6);
+        assert!(!m.contains_key("munitions_chaos"));
+        let entrepot = e.stock("munitions_magique");
+        consommer_tourelles(d, &mut e);
+        let tire = d.flottes.tourelles.munitions_kg;
+        assert_eq!(munitions_perimetre(&e)["munitions_percante"], 20.0 - tire);
+        assert_eq!(e.stock("munitions_magique"), entrepot);
+        // Une base d'avant : ses munitions passent de l'Entrepôt au Périmètre.
+        let mut vieille = EtatBase::neuve(0);
+        vieille.tourelles = vec!["tourelle_magique_1".into()];
+        vieille.ajouter("munitions_magique", 100.0);
+        vieille.version = 23;
+        vieille.mettre_a_jour();
+        assert_eq!(munitions_perimetre(&vieille)["munitions_magique"], 100.0);
     }
 
     /// D862 : une tourelle sans sa munition ne tire pas ; avec, elle la prend dans le stock.

@@ -312,7 +312,7 @@ pub fn jouer(
         profils.push(soute.profil(d, v));
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
     }
-    let mut stock = cible.entrepot.clone();
+    let mut stock = combat::munitions_perimetre(cible);
     // D980 (Preda, R11 : « vu que le % de la base est descendu, sa puissance défensive n'est plus la même ») : les
     // tourelles et les gardes entrent dans le combat à l'état de la base ; le passage suivant d'un train les trouve
     // affaiblies.
@@ -729,7 +729,7 @@ mod tests {
         }
         etat.ajouter("ferrite", 2_000.0);
         etat.ajouter("aliarium", 500.0);
-        etat.ajouter("munitions_magique", 1_000.0);
+        etat.ajouter("perimetre:munitions_magique", 1_000.0);
         etat.ajouter("scories", 300.0);
         etat
     }
@@ -741,7 +741,7 @@ mod tests {
         let mut base = cible();
         base.entrepot.clear();
         base.tourelles = vec![crate::armes::VIEUX_STOCK.to_string(); 3];
-        base.ajouter("munitions_magique", 500.0);
+        base.ajouter("perimetre:munitions_magique", 500.0);
         let combat = jouer(d, &raiders(2, 1), 0, &base, 1e9, 1_000, &[], 0.0);
         let issue = combat.raid.as_ref().unwrap();
         assert!(issue.debris["debris_fer"] > 1.0, "{:?}", issue.debris);

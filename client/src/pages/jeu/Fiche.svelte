@@ -714,7 +714,7 @@
             disabled={etape < TUTO.AFFECTER_MAINTENANCE}
             onvalide={(n) => void affecterMaintenance(s.objet, n)}
           />
-        {:else if !debut && batiment !== null && PRODUCTION.includes(batiment) && accepte(catalogue, batiment, s.objet)}
+        {:else if !debut && batiment !== null && (PRODUCTION.includes(batiment) || batiment === 'perimetre') && accepte(catalogue, batiment, s.objet)}
           <!-- D572 : la barre rapide charge le bâtiment ouvert ; ses lignes s'y servent. -->
           {@const vrac = fiche(s.objet)?.vrac ?? false}
           {@const unite = Math.max(1e-9, catalogue.objets.objet.find((o) => o.id === s.objet)?.poids_kg ?? 1)}

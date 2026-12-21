@@ -107,11 +107,11 @@ export function mesurer(vue: VueBase, m: MontageCuisine): Mesures {
   const servies = calculer(vue, m).filter((x) => x.dans === null);
   const pertes = m.entrees.flatMap((e) => e.machines).reduce((s, id) => s + machineCuisine(id).pertes, 0);
   const rations = Math.max(1, Math.min(r.rations_max, r.rations_precise - Math.ceil(pertes - fiche.ref_pertes - 1e-6)));
-  const temps_s = Math.max(0, ...servies.map((x) => x.temps_s)) + r.dressage_s + (m.huile ? r.huile_s : 0);
+  const temps_s = Math.max(0, ...servies.map((x) => x.temps_s)) + r.dressage_s;
   const mw = Math.round(servies.reduce((s, x) => s + x.mw, 0) * 10) / 10;
   const kg = Object.values(fiche.fournee).reduce((s, q) => s + (q ?? 0), 0);
-  // Les étoiles se comptent sans l'huile : l'énergie d'une ration, comparée à celle de la recette précise.
-  const energie = (mw * (temps_s - (m.huile ? r.huile_s : 0))) / rations;
+  // L'énergie d'une ration, comparée à celle de la recette précise.
+  const energie = (mw * temps_s) / rations;
   const k = energie / fiche.ref_energie;
   return {
     temps_s,
@@ -177,7 +177,6 @@ export function besoins(vue: VueBase, m: MontageCuisine): [string, number][] {
   const x = mesurer(vue, m);
   const b = Object.entries(ficheRation(m.ration).fournee).map(([o, q]) => [o, q ?? 0] as [string, number]);
   if (x.eau > 0) b.push([r.eau, x.eau]);
-  if (m.huile) b.push([r.huile, x.rations]);
   return b;
 }
 /** Ce que prend un goût : un de chaque entrée, et un d'eau par passage à Diluer. */
@@ -197,12 +196,12 @@ export const fourneesPossibles = (vue: VueBase, b: [string, number][]) =>
 export const memesEntrees = (a: EntreeCuisine[], b: EntreeCuisine[]) =>
   a.length === b.length && a.every((e, i) => e.objet === b[i].objet && e.machines.join() === b[i].machines.join());
 export const memeMontage = (a: MontageCuisine, b: MontageCuisine) =>
-  a.ration === b.ration && a.huile === b.huile && memesEntrees(a.entrees, b.entrees);
+  a.ration === b.ration && memesEntrees(a.entrees, b.entrees);
 
 /** Les versions d'une ration au livre, la plus productive d'abord, puis la plus sobre. */
 export function versions(vue: VueBase, ration: string) {
   return (etatCuisine(vue).livre[ration] ?? [])
-    .map((v) => ({ ...v, x: mesurer(vue, { ration, entrees: v.entrees, huile: false }) }))
+    .map((v) => ({ ...v, x: mesurer(vue, { ration, entrees: v.entrees }) }))
     .sort((a, b) => b.x.productivite - a.x.productivite || b.x.consommation - a.x.consommation);
 }
 
@@ -216,13 +215,10 @@ export function texteCle(cle: string): string {
 export const quantites = (b: [string, number][], n = 1) =>
   b.map(([o, q]) => remplir(o === cat().regles.eau ? t.litres : t.quantite, { q: Math.round(q * n).toLocaleString('fr-FR'), nom: de(nomObjet(o).toLowerCase()) })).join(', ');
 
-/** L'objet que produit la ration, avec ou sans huile. */
-export const produit = (m: MontageCuisine) => (m.huile ? `${m.ration}_sup` : m.ration);
-
 // --- Le brouillon du plan de travail, gardé dans ce navigateur -------------------------------------
 const cleBrouillon = (ligne: number) => `fondation-cuisine-${jeu.nom}-${ligne}`;
 export function lireBrouillon(vue: VueBase, ligne: number): MontageCuisine {
-  const copie = (m: MontageCuisine): MontageCuisine => ({ ration: m.ration, huile: !!m.huile, entrees: m.entrees.map((e) => ({ objet: e.objet, machines: [...e.machines] })) });
+  const copie = (m: MontageCuisine): MontageCuisine => ({ ration: m.ration, entrees: m.entrees.map((e) => ({ objet: e.objet, machines: [...e.machines] })) });
   try {
     const lu = JSON.parse(localStorage.getItem(cleBrouillon(ligne)) ?? 'null') as MontageCuisine | null;
     const connu = (e: EntreeCuisine) => cat().denree.some((d) => d.objet === e.objet) && e.machines.every((id) => !!machineCuisine(id));
@@ -231,7 +227,7 @@ export function lireBrouillon(vue: VueBase, ligne: number): MontageCuisine {
     // Pas de brouillon lisible : on repart de la recette de la ligne.
   }
   const recette = ligneCuisine(vue, ligne).recette;
-  return recette ? copie(recette) : { ration: cat().ration[0].id, entrees: [], huile: false };
+  return recette ? copie(recette) : { ration: cat().ration[0].id, entrees: [] };
 }
 export function garderBrouillon(ligne: number, m: MontageCuisine) {
   try {

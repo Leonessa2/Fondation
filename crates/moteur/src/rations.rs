@@ -336,7 +336,7 @@ fn guerir(d: &Donnees, f: &mut Flotte, qui: &[usize], soignees: bool, h: f64) ->
 }
 
 /// Vrai si une unité posée là est soignée : à la colonie, près d'un Superviseur, d'une Métropole, de la Capitale, de
-/// l'Iris ou d'un bastion debout.
+/// l'Iris, d'une infrastructure de la carte (D1435) ou d'un bastion debout.
 fn lieu_de_soin(d: &Donnees, etat: &EtatBase, f: &Flotte, t: i64) -> bool {
     if f.saut.is_some() {
         return f.escale(t).is_some();
@@ -352,6 +352,11 @@ fn lieu_de_soin(d: &Donnees, etat: &EtatBase, f: &Flotte, t: i64) -> bool {
             .iter()
             .any(|(_, p)| pres(*p))
         || pres(crate::infrastructures::point_iris(d))
+        || d.capitale
+            .mines
+            .iter()
+            .filter_map(|m| crate::infrastructures::point_mine(d, m))
+            .any(pres)
         || d.carte.bastions.iter().enumerate().any(|(n, b)| {
             pres(b.point) && etat.bastions.get(&n).is_none_or(|b| b.tombe_le.is_none())
         })

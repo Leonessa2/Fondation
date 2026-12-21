@@ -6,10 +6,9 @@
 # le plafond de 5 et les durées de fraîcheur (Preda, 16/12).
 
 [regles]
-# Le temps d'une fournée : la préparation, l'entrée la plus longue, le dressage, et l'huile si on en met (secondes réelles).
+# Le temps d'une fournée : la préparation, l'entrée la plus longue, le dressage (secondes réelles).
 prepa_s = 5.0
 dressage_s = 6.0
-huile_s = 2.0
 # La recette précise donne `rations_precise` rations ; chaque perte commencée en trop en retire une, chaque perte entière
 # en moins en ajoute une (une au moins, `rations_max` au plus).
 rations_precise = 3
@@ -30,8 +29,6 @@ lignes_niveaux = 10
 lignes_max = 11
 # Au plus tant de fournées à la fois sur une ligne.
 fournees_max = 200
-# Un plat à l'huile est « supérieur » : il nourrit plus longtemps (`km_sup`). Une huile par ration.
-huile = "huile"
 eau = "eau"
 compost = "compost"
 epluchures = "epluchures"
@@ -222,7 +219,7 @@ pieces = { plaque = 2.0, vis = 2.0 }
 # --- Les rations ----------------------------------------------------------------------------------
 # fournee : les kilos que prend une fournée ; ref_* : pertes, étapes et énergie (MJ par ration) de la recette précise.
 # niveau : celui de la Cuisine où on peut la viser. km : ce qu'elle fait marcher une escouade (la ration de Defense Steel :
-# 50 km) ; km_sup : avec de l'huile.
+# 50 km).
 [[ration]]
 id = "tarte_fraises"
 code = ["A", "A", "A", "9"]
@@ -232,7 +229,6 @@ ref_etapes = 2
 ref_energie = 20.0
 niveau = 0
 km = 200.0
-km_sup = 260.0
 
 [[ration]]
 id = "galette_racines"
@@ -243,7 +239,6 @@ ref_etapes = 4
 ref_energie = 74.0
 niveau = 0
 km = 200.0
-km_sup = 260.0
 
 [[ration]]
 id = "barre_proteinee"
@@ -254,7 +249,6 @@ ref_etapes = 3
 ref_energie = 109.0
 niveau = 0
 km = 200.0
-km_sup = 260.0
 
 [[ration]]
 id = "compote_poires"
@@ -265,7 +259,6 @@ ref_etapes = 3
 ref_energie = 42.0
 niveau = 10
 km = 250.0
-km_sup = 325.0
 
 [[ration]]
 id = "poelee_forestiere"
@@ -276,7 +269,6 @@ ref_etapes = 4
 ref_energie = 69.0
 niveau = 15
 km = 300.0
-km_sup = 390.0
 
 [[ration]]
 id = "bouillon"
@@ -287,4 +279,3 @@ ref_etapes = 3
 ref_energie = 46.0
 niveau = 20
 km = 300.0
-km_sup = 390.0

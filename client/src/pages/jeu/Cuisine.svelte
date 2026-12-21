@@ -21,7 +21,6 @@
     nomMachine,
     perissable,
     possede,
-    produit,
     quantites,
     VERBES,
     versions,
@@ -73,24 +72,23 @@
 
   function produire() {
     if (!recette || !x || q <= 0) return;
-    void agir({ type: 'lancer_cuisine', ligne: i, fournees: q }, remplir(t.lance, { n: i + 1, q: x.rations * q, nom: nomObjet(produit(recette)) }));
+    void agir({ type: 'lancer_cuisine', ligne: i, fournees: q }, remplir(t.lance, { n: i + 1, q: x.rations * q, nom: nomObjet(recette.ration) }));
   }
   /** Poser une version du livre sur une ligne : elle est prête à produire. */
   async function poser(vers: number, ration: string, entrees: MontageCuisine['entrees']) {
-    const montage: MontageCuisine = { ration, entrees, huile: false };
+    const montage: MontageCuisine = { ration, entrees };
     if (await agir({ type: 'sauvegarder_cuisine', ligne: vers, montage }, remplir(t.posee, { nom: nomObjet(ration), n: vers + 1 }))) garderBrouillon(vers, montage);
   }
   const toutesVersions = $derived(cat().ration.flatMap((r) => versions(vue, r.id).map((v) => ({ r, v }))));
 
   // --- Le stockage --------------------------------------------------------------------------------
   const lignesStock = $derived.by(() => {
-    const plats = cat().ration.flatMap((r) => [r.id, `${r.id}_sup`]).filter((o) => enStock(vue, o) > 0);
+    const plats = cat().ration.map((r) => r.id).filter((o) => enStock(vue, o) > 0);
     const denrees = cat().denree.map((d) => d.objet);
-    return { denrees: [...denrees, regles.eau, regles.huile], plats, restes: [regles.epluchures, regles.compost] };
+    return { denrees: [...denrees, regles.eau], plats, restes: [regles.epluchures, regles.compost] };
   });
   function detail(objet: string): { texte: string; alerte: boolean } {
     if (objet === regles.eau) return { texte: remplir(t.eau_detail, { n: nombre(regles.eau_l) }), alerte: false };
-    if (objet === regles.huile) return { texte: t.huile_detail, alerte: false };
     if (objet === regles.epluchures) return { texte: t.epluchures_detail, alerte: false };
     if (objet === regles.compost) return { texte: t.compost_detail, alerte: false };
     if (cat().denree.some((d) => d.objet === objet)) {
@@ -217,7 +215,7 @@
 {:else}
   <Panneau
     titre={remplir(textes.jeu.faconneuse.titre_ligne, { n: i + 1 })}
-    droite={montre ? nomObjet(produit(montre)) : ''}
+    droite={montre ? nomObjet(montre.ration) : ''}
     badge={rangees[i]?.etat ?? ''}
     ton={rangees[i]?.ton ?? 'neutre'}
   >
@@ -252,7 +250,7 @@
             </div>
             {#if q > 0}
               <div class="res">
-                <div><span class="k">{textes.jeu.faconneuse.resultat}</span><b>{x.rations * q} × {nomObjet(produit(recette)).toLowerCase()}</b></div>
+                <div><span class="k">{textes.jeu.faconneuse.resultat}</span><b>{x.rations * q} × {nomObjet(recette.ration).toLowerCase()}</b></div>
                 <div><span class="k">{textes.jeu.faconneuse.duree}</span><b>{duree(x.temps_s * q)}</b></div>
                 <div><span class="k">{textes.jeu.faconneuse.prend}</span><b>{quantites(besoins(vue, recette), q)}</b></div>
               </div>

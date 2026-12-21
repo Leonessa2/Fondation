@@ -28,7 +28,7 @@ export function ouSUtilise(c: Donnees, objet: string): string[] {
   if (categorie === 'piece') lieux.add(t.retaper);
 
   // D1433 : les denrées de la Cuisine, ses machines, et ses plats, qui nourrissent les Marines.
-  if (c.cuisine.denree.some((x) => x.objet === objet) || c.cuisine.machine.some((m) => m.id === objet) || [c.cuisine.regles.huile, c.cuisine.regles.eau].includes(objet)) lieux.add(nomBatiment('cuisine'));
+  if (c.cuisine.denree.some((x) => x.objet === objet) || c.cuisine.machine.some((m) => m.id === objet) || objet === c.cuisine.regles.eau) lieux.add(nomBatiment('cuisine'));
   // La Centrale, l'Excavation, le Commandement.
   if (categorie === 'combustible') lieux.add(t.chaudieres);
   if (categorie === 'equipement') lieux.add(t.lignes_centrale);

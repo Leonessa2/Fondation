@@ -67,7 +67,7 @@ pub fn changer_ligue(
     etat.cadeaux_ligue.push(ligue);
     if let Some(fiche) = d.ligue(ligue) {
         for c in &fiche.cadeaux {
-            etat.ranger(d, &c.objet, c.quantite);
+            etat.ajouter(&c.objet, c.quantite);
         }
     }
 }

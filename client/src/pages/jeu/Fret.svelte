@@ -3,6 +3,7 @@
   // dépose un envoi pour un autre colon (la marchandise quitte l'Entrepôt, le prix offert est payé d'avance) ; un
   // Logistic le prend avec son train et touche le prix ; personne ne l'a pris dans le délai : les Superviseurs le
   // finissent. Arrivé, l'envoi attend à la gare du destinataire, qui le fait chercher (un cargo, un Quai).
+  import { abonnementsOuverts } from '../../lib/abonnements';
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
   import { agir, demander, fiche, jeu, libelleQuantite, nomObjet } from '../../lib/base.svelte';
@@ -257,9 +258,9 @@
         {/if}
         <div class="rangee">
           {#if abonneJusqu > maintenant}<span>{remplir(t.abonne_jusqu, { temps: duree(abonneJusqu - maintenant) })}</span>{/if}
-          <button class="btn sm" disabled={jeu.occupe || vue.etat.tx < rl.abonnement_tx} onclick={() => void abonner()}>
+          {#if abonnementsOuverts(vue, abonneJusqu)}<button class="btn sm" disabled={jeu.occupe || vue.etat.tx < rl.abonnement_tx} onclick={() => void abonner()}>
             {remplir(abonneJusqu > maintenant ? t.prolonger : t.abonner, { tx: nombre(rl.abonnement_tx), jours: nombre(rl.abonnement_jours) })}
-          </button>
+          </button>{/if}
         </div>
         <div class="rangee">
           <button

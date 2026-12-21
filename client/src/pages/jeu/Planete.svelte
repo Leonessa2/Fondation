@@ -25,7 +25,6 @@
   import { bastions as bastionsCarte, COULEURS_FRONT, etatBastion, infecte, ravitaillement, statutBastion } from '../../lib/front';
   import { santeRelative, tourellesStructure } from '../../lib/batimentsEtat';
   import AUTRES from '../../lib/planetes-carte.json';
-  import { rayonCartographe } from '../../lib/equipage';
   import {
     aPorteeDuFeu,
     aSec,
@@ -2467,24 +2466,9 @@
     </span>
   {/each}
 
-  <!-- Le rayon de détection du cartographe (D633) : plein quand il cartographie, en pointillé à l'arrêt.
-       Il est vu incliné à 45°, comme la station et F1 (D637) : une ellipse aplatie de cos 45°. -->
-  {#each flottes as f (f.numero)}
-    {@const r = rayonCartographe(jeu.catalogue!, vue, f.numero, instant)}
-    {#if r}
-      {@const place = ecranPose(placeDe(f.flotte, instant))}
-      <span
-        class="detection"
-        class:travail={r.travail}
-        aria-hidden="true"
-        style:width="{2 * r.rayon * pose.echelle}px"
-        style:height="{2 * r.rayon * pose.echelle * Math.SQRT1_2}px"
-        style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, -50%)"
-      ></span>
-    {/if}
-  {/each}
   <!-- D1199 (Preda, 18/12 : « représente-les avec une flèche et leur zone radar comme sur l'image ») : le rayon où
-       chaque flotte voit passer une flotte ennemie (D851, doublé par un radar de bord). -->
+       chaque flotte voit passer une flotte ennemie (D851, doublé par un radar de bord). D1435 (Preda : « un seul suffit ») :
+       plus de second cercle pour le cartographe (D633). -->
   {#each flottes as f (f.numero)}
     {@const r = detectionDe(f.flotte) * pose.echelle}
     {#if r > 6}

@@ -20,7 +20,7 @@
   const t = textes.jeu.inventaire;
   const catalogue = jeu.catalogue!;
   // D889 : les roches brutes (vidées de l'Excavation) se voient, et se chargent dans la Raffinerie.
-  const ORDRE = ['ressource', 'roche', 'vivre', 'piece', 'combustible', 'equipement', 'robot', 'baie', 'personnel', 'outil', 'module', 'defense', 'vehicule', 'vaisseau'];
+  const ORDRE = ['ressource', 'roche', 'vivre', 'piece', 'combustible', 'equipement', 'robot', 'baie', 'personnel', 'outil', 'module', 'defense', 'munition', 'vehicule', 'vaisseau'];
 
   const etape = $derived(vue.etat.tutoriel);
   const debut = $derived(etape < TUTO.LIBRE);
@@ -61,6 +61,8 @@
     }
     // D1433 : la Cuisine puise ses denrées dans l'Entrepôt.
     if (objet !== undefined && batiment === 'cuisine') return accepte(catalogue, 'cuisine', objet);
+    // D1435 : au Périmètre, les tourelles et leurs munitions.
+    if (objet !== undefined && batiment === 'perimetre' && !debut && accepte(catalogue, 'perimetre', objet)) return true;
     return batiment !== null && destination(categorie) === batiment;
   }
   // La barre du bas ne propose que ce qui sert dans le bâtiment ouvert (D524) ; sur le résumé de

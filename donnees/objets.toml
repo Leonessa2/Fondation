@@ -1194,7 +1194,7 @@ categorie = "equipage"
 vrac = false
 poids_kg = 0.0
 
-# D1433 : la Cuisine : son kit, ses denrées, l'huile, et ce qui reste (épluchures, denrées périmées). Ses machines et ses
+# D1433 : la Cuisine : son kit, ses denrées, et ce qui reste (épluchures, denrées périmées). Ses machines et ses
 # rations se créent au chargement (`cuisine::deployer`).
 [[objet]]
 id = "kit_cuisine"
@@ -1234,12 +1234,6 @@ poids_kg = 1.0
 
 [[objet]]
 id = "gel_nutritif"
-categorie = "vivre"
-vrac = true
-poids_kg = 1.0
-
-[[objet]]
-id = "huile"
 categorie = "vivre"
 vrac = true
 poids_kg = 1.0

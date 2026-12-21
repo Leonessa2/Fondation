@@ -2,6 +2,7 @@
 import type { EntreeCuisine } from "./EntreeCuisine";
 
 /**
- * Le plan de travail d'une ligne : la ration visée, ses entrées, et l'huile.
+ * Le plan de travail d'une ligne : la ration visée et ses entrées. (D1435 : plus d'huile ; les
+ * recettes déjà enregistrées portent encore ce champ, il est ignoré.)
  */
-export type MontageCuisine = { ration: string, entrees: Array<EntreeCuisine>, huile: boolean, };
+export type MontageCuisine = { ration: string, entrees: Array<EntreeCuisine>, };
