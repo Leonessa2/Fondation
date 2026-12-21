@@ -491,6 +491,10 @@ choix: { [key in string]: string },
  */
 premiere_horde: boolean, 
 /**
+ * D1368 : l'arrivée de cette première horde : les suivantes partent plus petites et montent.
+ */
+premiere_horde_le: number | null, 
+/**
  * D1364 : les trouvailles ramassées sur la carte, et celles des débuts déjà posées autour de la base.
  */
 trouvailles: number, premieres_trouvailles: boolean, 

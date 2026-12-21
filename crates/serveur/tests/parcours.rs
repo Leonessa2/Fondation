@@ -4249,13 +4249,41 @@ async fn les_hordes_de_l_essaim(base: PgPool) {
         .await
         .unwrap();
     // Toutes les Couveuses sont pleines (D1320 : un stock qui suffit à toutes leurs hordes).
-    sqlx::query(
-        "update couvees set stock = jsonb_build_object('unites', 1000000, 'dotation', 1000000, 'calcule_le', nee_le) \
-         where planete = 'teide'",
-    )
+    let remplir =
+        "update couvees set stock = jsonb_build_object('unites', 1000000, 'dotation', 1000000, \
+         'calcule_le', nee_le), sortie_le = null where planete = 'teide'";
+    let vers_la_base = "select count(*) from hordes where cible like 'base:%'";
+    let premiere = "update bases set etat = etat || jsonb_build_object('premiere_horde', true, \
+         'premiere_horde_le', $2::bigint) where compte_id = $1";
+    let maintenant: i64 = sqlx::query_scalar("select extract(epoch from now())::bigint")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    // D1368 : une horde vient d'arriver : aucune autre ne part tout de suite ; un jour après, il en vient toujours une.
+    for (depuis_h, attendues) in [(0_i64, 0_i64), (24, 1)] {
+        sqlx::query("delete from hordes")
+            .execute(&base)
+            .await
+            .unwrap();
+        sqlx::query(premiere)
+            .bind(compte)
+            .bind(maintenant - depuis_h * 3600)
+            .execute(&base)
+            .await
+            .unwrap();
+        sqlx::query(remplir).execute(&base).await.unwrap();
+        banc.appel(Method::GET, "/api/base", None, Some(&tom)).await;
+        let visees: i64 = sqlx::query_scalar(vers_la_base)
+            .fetch_one(&base)
+            .await
+            .unwrap();
+        assert_eq!(visees, attendues, "{depuis_h} h après la dernière");
+    }
+    sqlx::query("delete from hordes")
         .execute(&base)
         .await
         .unwrap();
+    sqlx::query(remplir).execute(&base).await.unwrap();
     let lu = banc.appel(Method::GET, "/api/base", None, Some(&tom)).await;
     assert_eq!(lu.statut, StatusCode::OK, "{:?}", lu.corps);
     let hordes: Vec<(String, String, String, i64, i64)> = sqlx::query_as(
@@ -4265,6 +4293,10 @@ async fn les_hordes_de_l_essaim(base: PgPool) {
     .await
     .unwrap();
     assert!(!hordes.is_empty());
+    assert!(
+        hordes.iter().any(|h| h.0.starts_with("base:")),
+        "sa base est visée"
+    );
     for (cible, unites, chemin, depart, arrivee) in &hordes {
         assert!(arrivee > depart, "{cible}");
         assert!(

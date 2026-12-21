@@ -47,7 +47,11 @@ pub struct ReglesHordes {
     pub part_aerienne_pct: f64,
     /// Contre une base : la horde, en part de la plus grande que sa défense tient (combat rejoué).
     pub ratio_defense: f64,
-    /// Une défense « tient » une horde quand celle-ci n'ôte pas plus de ces points de dégâts à la base.
+    /// D1368 : la base attaquée au moins toutes les tant d'heures réelles : l'écart est tiré entre ces deux bornes, donc jamais
+    /// à la même heure ; et jamais deux hordes à moins de `ecart_min_h`.
+    pub attaque_h: [f64; 2],
+    pub ecart_min_h: f64,
+    /// Une défense « tient » une horde quand elle la repousse et que celle-ci n'ôte pas plus de ces points de dégâts à la base.
     pub degats_geres_pct: f64,
     /// La puissance la plus petite d'une horde contre une base (une base sans tourelle reçoit quand même quelque chose).
     pub force_min: f64,
@@ -399,6 +403,24 @@ pub fn contre_bastion(d: &Donnees, unites: &[(String, usize)]) -> Vec<(String, u
         .collect()
 }
 
+/// D1368 : la horde a de quoi frapper la base : des unités qui ne visent que ce qui vole passeraient au-dessus sans rien
+/// faire.
+pub fn frappe_au_sol(d: &Donnees, unites: &[(String, usize)]) -> bool {
+    unites.iter().any(|(genre, _)| {
+        crate::combat::profil_essaim(d, genre)
+            .armes
+            .iter()
+            .any(|a| a.vise(false))
+    })
+}
+
+/// D1368 : quand la prochaine horde doit arriver au plus tard sur cette base, la dernière étant arrivée à `derniere`.
+pub fn attaque_voulue(d: &Donnees, derniere: i64, base: &str) -> i64 {
+    let [court, long] = regles(d).attaque_h;
+    let part = crate::flottes::tirage(derniere, base, 1368) / 100.0;
+    derniere + ((court + (long - court).max(0.0) * part) * 3600.0) as i64
+}
+
 /// La force d'une horde : la somme de la puissance de ses unités.
 pub fn force(d: &Donnees, unites: &[(String, usize)]) -> f64 {
     unites
@@ -444,7 +466,7 @@ pub fn a_sa_mesure(
         horde.is_empty()
             || crate::combat::jouer_horde(d, etat, ruche, &horde, instant)
                 .defense
-                .is_some_and(|x| x.degats_pct <= r.degats_geres_pct)
+                .is_some_and(|x| x.repoussee && x.degats_pct <= r.degats_geres_pct)
     };
     // La plus grande échelle tenue, cherchée en doublant puis par moitiés (sur une échelle de 1/64 à 64).
     let (mut bas, mut haut) = (0.0_f64, 1.0 / 64.0);
@@ -465,6 +487,8 @@ pub fn a_sa_mesure(
     if f > 0.0 {
         k = k.max(r.force_min / f);
     }
+    // D1368 : plus petite contre un nouveau joueur, dans les deux semaines qui suivent sa première horde (plancher compris).
+    k *= crate::carnet::part_horde(d, etat, instant);
     let mut mises = echelle(unites, k);
     if mises.is_empty() {
         mises.push((unites[0].0.clone(), 1));
@@ -755,6 +779,56 @@ mod tests {
         assert!(aeriennes > 0 && aeriennes < 200);
     }
 
+    /// D1368 : la suivante arrive 14 à 22 h après la précédente, à une heure qui change, jamais plus d'un jour après.
+    #[test]
+    fn une_attaque_par_jour_a_heure_changeante() {
+        let d = donnees();
+        let mut t = 1_800_000_000;
+        let mut heures = std::collections::BTreeSet::new();
+        for _ in 0..30 {
+            let suite = attaque_voulue(d, t, "base:essai");
+            assert!(
+                (14 * 3600..=22 * 3600).contains(&(suite - t)),
+                "{}",
+                suite - t
+            );
+            t = suite;
+            heures.insert(t.rem_euclid(86_400) / 3600);
+        }
+        assert!(heures.len() >= 12, "{heures:?}");
+    }
+
+    /// D1368 : une base qui se défend repousse le plus souvent la horde qu'on lui envoie, faible ou forte ; une base sans
+    /// défense n'y perd que quelques points.
+    #[test]
+    fn la_horde_reste_gerable() {
+        let d = donnees();
+        let (depart, t) = crate::actions::prise_en_main_jouee("teide", 1_797_206_400).unwrap();
+        for (objet, nombre, tenues_min) in [
+            ("tourelle_normale_1", 0, 0),
+            ("tourelle_normale_1", 6, 9),
+            ("tourelle_normale_2", 12, 9),
+        ] {
+            let mut etat = depart.clone();
+            etat.vague = None;
+            etat.tourelles = vec![objet.to_string(); nombre];
+            etat.ajouter("perimetre:munitions_normale", 3_000.0);
+            let mut tenues = 0;
+            for k in 0..12 {
+                let i = t + k * 7_919;
+                let horde = a_sa_mesure(d, &etat, 0, &unites(d, 18, false), i);
+                let x = crate::combat::jouer_horde(d, &etat, 0, &horde, i + 9_000);
+                let x = x.defense.unwrap();
+                assert!(x.degats_pct <= 5.0 + 1e-9, "{}", x.degats_pct);
+                tenues += usize::from(x.repoussee);
+            }
+            assert!(tenues >= tenues_min, "{nombre} × {objet} : {tenues}");
+        }
+        // Des unités qui ne visent que ce qui vole ne frappent pas une base.
+        assert!(!frappe_au_sol(d, &[("gru_aile".into(), 5)]));
+        assert!(frappe_au_sol(d, &[("gru".into(), 5)]));
+    }
+
     /// D896 : contre une base, la horde est à sa mesure : une base sans tourelle reçoit une petite horde, une base
     /// défendue une plus grande, qu'elle tient encore (ratio 1).
     #[test]
@@ -767,6 +841,7 @@ mod tests {
         let nue = a_sa_mesure(d, &etat, 0, &sol, 5_000);
         assert!(!nue.is_empty());
         etat.tourelles = vec![crate::armes::VIEUX_STOCK.to_string(); 6];
+        etat.ajouter("perimetre:munitions_magique", 3_000.0);
         let defendue = a_sa_mesure(d, &etat, 0, &sol, 5_000);
         assert!(force(d, &nue) < force(d, &defendue));
         let combat = crate::combat::jouer_horde(d, &etat, 0, &defendue, 5_000);

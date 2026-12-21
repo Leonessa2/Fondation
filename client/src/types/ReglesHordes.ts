@@ -30,7 +30,12 @@ part_aerienne_pct: number,
  */
 ratio_defense: number, 
 /**
- * Une défense « tient » une horde quand celle-ci n'ôte pas plus de ces points de dégâts à la base.
+ * D1368 : la base attaquée au moins toutes les tant d'heures réelles : l'écart est tiré entre ces deux bornes, donc jamais
+ * à la même heure ; et jamais deux hordes à moins de `ecart_min_h`.
+ */
+attaque_h: [number, number], ecart_min_h: number, 
+/**
+ * Une défense « tient » une horde quand elle la repousse et que celle-ci n'ôte pas plus de ces points de dégâts à la base.
  */
 degats_geres_pct: number, 
 /**

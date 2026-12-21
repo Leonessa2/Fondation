@@ -761,6 +761,86 @@ async fn reprendre(
     crate::bases::inscrire_registre(&mut *connexion, planete, instant, &ligne).await
 }
 
+/// D1368 : une couvée qui peut tenir l'attaque du jour.
+struct Prete {
+    ruche: i32,
+    rang: usize,
+    lieu: Point,
+    niveau: usize,
+    stock: StockCouvee,
+}
+
+/// Une horde qui part.
+struct Depart<'a> {
+    ruche: i32,
+    cible: &'a str,
+    aerienne: bool,
+    unites: &'a [(String, usize)],
+    chemin: &'a moteur::trajets::Chemin,
+    arrivee: i64,
+}
+
+/// L'état d'une base visée, telle qu'elle est maintenant : celle du passage, ou relue.
+async fn etat_de(
+    connexion: &mut sqlx::PgConnection,
+    colon: Uuid,
+    compte_id: Uuid,
+    base: &EtatBase,
+) -> Resultat<Option<EtatBase>> {
+    if colon == compte_id {
+        return Ok(Some(base.clone()));
+    }
+    let texte: Option<String> =
+        sqlx::query_scalar("select etat::text from bases where compte_id = $1")
+            .bind(colon)
+            .fetch_optional(&mut *connexion)
+            .await?;
+    Ok(texte.and_then(|t| crate::bases::lire_etat(&t).ok()))
+}
+
+/// Une horde quitte sa couvée : elle est sur la carte, et ses unités sont prises au stock (D1320).
+async fn partir(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    horde: Depart<'_>,
+    stock: &mut StockCouvee,
+    instant: i64,
+) -> Resultat<()> {
+    let id: i64 = sqlx::query_scalar(
+        "insert into hordes (planete, ruche, cible, aerienne, unites, chemin, depart, arrivee) \
+         values ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7, $8) returning id",
+    )
+    .bind(planete)
+    .bind(horde.ruche)
+    .bind(horde.cible)
+    .bind(horde.aerienne)
+    .bind(serde_json::to_string(horde.unites).unwrap_or_default())
+    .bind(serde_json::to_string(horde.chemin).unwrap_or_default())
+    .bind(instant)
+    .bind(horde.arrivee)
+    .fetch_one(&mut *connexion)
+    .await?;
+    let parties = hordes::total(horde.unites) as f64;
+    stock.prendre(parties);
+    sqlx::query(
+        "update couvees set sortie_le = $3, stock = $4::jsonb where planete = $1 and ruche = $2",
+    )
+    .bind(planete)
+    .bind(horde.ruche)
+    .bind(instant)
+    .bind(serde_json::to_string(stock).unwrap_or_default())
+    .execute(&mut *connexion)
+    .await?;
+    let depart = [Mouvement::new(
+        reg::UNITES_ESSAIM,
+        parties,
+        reg::couvee(usize::try_from(horde.ruche).unwrap_or(usize::MAX)),
+        reg::horde(id),
+        Cause::DepartHorde,
+    )];
+    crate::bases::inscrire_registre(&mut *connexion, planete, instant, &depart).await
+}
+
 /// Lance les hordes prêtes, donne au colon celles qui viennent sur sa base, et lui montre celles en marche.
 pub(crate) async fn avancer(
     connexion: &mut sqlx::PgConnection,
@@ -861,23 +941,45 @@ pub(crate) async fn avancer(
             .bind(instant)
             .fetch_all(&mut *connexion)
             .await?;
-    type Colon = (Uuid, String, Option<i64>, Option<i64>);
+    type Colon = (
+        Uuid,
+        String,
+        Option<i64>,
+        Option<i64>,
+        Option<i64>,
+        Option<bool>,
+    );
     let colons: Vec<Colon> = sqlx::query_as(
-        "select compte_id, nom, (etat->>'emplacement')::bigint, (etat->>'tutoriel')::bigint \
+        "select compte_id, nom, (etat->>'emplacement')::bigint, (etat->>'tutoriel')::bigint, \
+         (etat->>'premiere_horde_le')::bigint, (etat->>'premiere_horde')::boolean \
          from bases where planete = $1 and etat->>'detruite_le' is null",
     )
     .bind(planete)
     .fetch_all(&mut *connexion)
     .await?;
+    // Les bases que l'Essaim peut viser : prise en main finie.
+    let visable = |c: &Colon| c.3.unwrap_or(0) >= i64::from(TUTO_LIBRE);
+    // D1368 : l'arrivée de la dernière horde sur chaque base (ou de celle en marche) ; la première du jeu libre compte.
+    let dernieres: std::collections::BTreeMap<String, i64> = sqlx::query_as::<_, (String, i64)>(
+        "select cible, max(arrivee) from hordes where planete = $1 and cible like 'base:%' group by cible",
+    )
+    .bind(planete)
+    .fetch_all(&mut *connexion)
+    .await?
+    .into_iter()
+    .collect();
+    let derniere = |c: &Colon| dernieres.get(&format!("base:{}", c.0)).copied().max(c.4);
+    let ecart_s = (d.front.hordes.ecart_min_h * 3600.0) as i64;
+    let mut pretes: Vec<Prete> = Vec::new();
     let regles = &d.front.hordes;
     // D1179 : les ordres de l'Esprit (front principal, part des Superviseurs, part aérienne), bornés ; aucun : les règles.
     let ordres = crate::ordres::esprit(&mut *connexion, planete, instant).await?;
     let superviseur_pct = moteur::ordres::superviseur_pct(d, &ordres);
     let part_aerienne_pct = moteur::ordres::part_aerienne_pct(d, &ordres);
-    // D901 : les bases qui réveillent les couvées (hors prise en main).
+    // D901 : les bases qui réveillent les couvées.
     let bases_libres: Vec<Point> = colons
         .iter()
-        .filter(|c| c.3.unwrap_or(0) >= i64::from(TUTO_LIBRE))
+        .filter(|c| visable(c))
         .map(|c| position(d, c.2))
         .collect();
     for (ruche, mut nee_le, mut sante, detruite_le, x, y, sortie_le, _pause_le, gestion, stock) in
@@ -957,6 +1059,16 @@ pub(crate) async fn avancer(
         .execute(&mut *connexion)
         .await?;
         crate::bases::inscrire_registre(&mut *connexion, planete, instant, &lignes).await?;
+        // D1368 : de quoi tenir l'attaque du jour, après les hordes ordinaires.
+        if !(gere && gestion.retenue) {
+            pretes.push(Prete {
+                ruche,
+                rang,
+                lieu,
+                niveau,
+                stock: stock.clone(),
+            });
+        }
         if !active {
             continue;
         }
@@ -982,7 +1094,7 @@ pub(crate) async fn avancer(
             .and_then(|c| match c.strip_prefix("base:") {
                 Some(nom) => colons
                     .iter()
-                    .find(|x| x.1 == nom && x.3.unwrap_or(0) >= i64::from(TUTO_LIBRE))
+                    .find(|x| x.1 == nom && visable(x))
                     .map(|x| (format!("base:{}", x.0), position(d, x.2), Some(x.0))),
                 None => {
                     moteur::gestion_structures::point_cible(d, c).map(|p| (c.to_string(), p, None))
@@ -1020,10 +1132,11 @@ pub(crate) async fn avancer(
                 None => {
                     let base_visee = colons
                         .iter()
-                        .filter(|c| c.3.unwrap_or(0) >= i64::from(TUTO_LIBRE))
+                        .filter(|c| visable(c))
                         .filter(|c| {
                             let id = format!("base:{}", c.0);
                             !en_route.iter().any(|(_, x)| *x == id)
+                                && derniere(c).is_none_or(|t| instant >= t + ecart_s)
                         })
                         .map(|c| (c, position(d, c.2)))
                         .map(|(c, p)| (c, p, moteur::trajets::distance(p, lieu)))
@@ -1067,6 +1180,14 @@ pub(crate) async fn avancer(
             aerienne = true;
             unites = air;
         }
+        // D1368 : par les airs, des unités qui ne visent que ce qui vole ne feraient rien à une base : elle part au sol.
+        if colon.is_some() && !hordes::frappe_au_sol(d, &unites) {
+            if !moteur::trajets::atteignable(lieu, point, d.terrain_rompu(instant, &ruptures)) {
+                continue;
+            }
+            aerienne = false;
+            unites = hordes::unites(d, niveau, false);
+        }
         // D1113 : contre un bastion, la couvée y jette ses masses.
         if cible.starts_with("bastion:") {
             unites = hordes::contre_bastion(d, &unites);
@@ -1078,16 +1199,7 @@ pub(crate) async fn avancer(
         }
         if let Some(colon) = colon {
             // À la mesure de la base visée, telle qu'elle est maintenant.
-            let cible_etat = if colon == compte_id {
-                Some(base.clone())
-            } else {
-                let texte: Option<String> =
-                    sqlx::query_scalar("select etat::text from bases where compte_id = $1")
-                        .bind(colon)
-                        .fetch_optional(&mut *connexion)
-                        .await?;
-                texte.and_then(|t| crate::bases::lire_etat(&t).ok())
-            };
+            let cible_etat = etat_de(&mut *connexion, colon, compte_id, base).await?;
             if let Some(e) = cible_etat {
                 unites = hordes::a_sa_mesure(d, &e, rang, &unites, instant);
             }
@@ -1110,40 +1222,102 @@ pub(crate) async fn avancer(
         else {
             continue;
         };
-        let id: i64 = sqlx::query_scalar(
-            "insert into hordes (planete, ruche, cible, aerienne, unites, chemin, depart, arrivee) \
-             values ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7, $8) returning id",
-        )
-        .bind(planete)
-        .bind(ruche)
-        .bind(&cible)
-        .bind(aerienne)
-        .bind(serde_json::to_string(&unites).unwrap_or_default())
-        .bind(serde_json::to_string(&chemin).unwrap_or_default())
-        .bind(instant)
-        .bind(arrivee)
-        .fetch_one(&mut *connexion)
-        .await?;
-        // D1320 : elle part avec des unités prises au stock.
-        stock.prendre(parties);
-        sqlx::query(
-            "update couvees set sortie_le = $3, stock = $4::jsonb where planete = $1 and ruche = $2",
-        )
-        .bind(planete)
-        .bind(ruche)
-        .bind(instant)
-        .bind(serde_json::to_string(&stock).unwrap_or_default())
-        .execute(&mut *connexion)
-        .await?;
-        let depart = [Mouvement::new(
-            reg::UNITES_ESSAIM,
-            parties,
-            reg::couvee(rang),
-            reg::horde(id),
-            Cause::DepartHorde,
-        )];
-        crate::bases::inscrire_registre(&mut *connexion, planete, instant, &depart).await?;
+        let horde = Depart {
+            ruche,
+            cible: &cible,
+            aerienne,
+            unites: &unites,
+            chemin: &chemin,
+            arrivee,
+        };
+        partir(&mut *connexion, planete, horde, &mut stock, instant).await?;
+        if let Some(p) = pretes.iter_mut().find(|p| p.ruche == ruche) {
+            p.stock = stock;
+        }
         en_route.push((ruche, cible));
+    }
+
+    // D1368 (Preda, 21/12 : « une attaque tous les jours à différents horaires minimum ») : une base que rien n'a visée
+    // d'elle-même reçoit sa horde, à une heure tirée au sort 14 à 22 h après la précédente. La couvée la plus proche qui a
+    // assez d'unités l'envoie ; aucune n'en a assez : la plus proche qui en a, avec ce qu'elle a.
+    for c in colons.iter().filter(|c| visable(c) && c.5 == Some(true)) {
+        let cible = format!("base:{}", c.0);
+        if en_route.iter().any(|(_, x)| *x == cible) {
+            continue;
+        }
+        let point = position(d, c.2);
+        let voulue = derniere(c).map_or(instant, |t| hordes::attaque_voulue(d, t, &cible));
+        pretes.sort_by(|a, b| {
+            moteur::trajets::distance(a.lieu, point)
+                .total_cmp(&moteur::trajets::distance(b.lieu, point))
+        });
+        let Some(loin) = pretes
+            .first()
+            .map(|p| moteur::trajets::distance(p.lieu, point))
+        else {
+            continue;
+        };
+        // Bien trop tôt, même par un long détour : rien à calculer.
+        let detour_s = (loin / regles.vitesse_sol_u_h.max(1.0) * 3.0 * 3600.0) as i64;
+        if instant + detour_s < voulue {
+            continue;
+        }
+        let Some(etat) = etat_de(&mut *connexion, c.0, compte_id, base).await? else {
+            continue;
+        };
+        'essais: for assez in [true, false] {
+            for p in pretes.iter_mut().take(12) {
+                let dispo = p.stock.unites.floor().max(0.0) as usize;
+                if dispo == 0 {
+                    continue;
+                }
+                let sol = moteur::trajets::atteignable(
+                    p.lieu,
+                    point,
+                    d.terrain_rompu(instant, &ruptures),
+                );
+                let air = hordes::unites(d, p.niveau, true);
+                let par_air = hordes::frappe_au_sol(d, &air)
+                    && (!sol
+                        || hordes::aerienne_pct(d, p.rang, instant, p.niveau, part_aerienne_pct));
+                if !sol && !par_air {
+                    continue;
+                }
+                let melange = if par_air {
+                    air
+                } else {
+                    hordes::unites(d, p.niveau, false)
+                };
+                let voulues = hordes::a_sa_mesure(d, &etat, p.rang, &melange, instant);
+                if assez && hordes::total(&voulues) > dispo {
+                    continue;
+                }
+                let unites = hordes::ramener(&voulues, dispo);
+                if unites.is_empty() {
+                    continue;
+                }
+                let Some((chemin, arrivee)) =
+                    hordes::tracer(d, &ruptures, p.lieu, point, par_air, instant)
+                else {
+                    continue;
+                };
+                // Elle arriverait trop tôt : elle attend, l'horloge des planètes repasse.
+                if arrivee < voulue {
+                    break 'essais;
+                }
+                let horde = Depart {
+                    ruche: p.ruche,
+                    cible: &cible,
+                    aerienne: par_air,
+                    unites: &unites,
+                    chemin: &chemin,
+                    arrivee,
+                };
+                partir(&mut *connexion, planete, horde, &mut p.stock, instant).await?;
+                en_route.push((p.ruche, cible.clone()));
+                break 'essais;
+            }
+        }
     }
 
     // D900 : un barrage qui cède après le dernier tracé d'une horde au sol la fait repartir du point atteint.
@@ -1213,7 +1387,7 @@ pub(crate) async fn avancer(
                 } else {
                     colons
                         .iter()
-                        .filter(|c| c.3.unwrap_or(0) >= i64::from(TUTO_LIBRE))
+                        .filter(|c| visable(c))
                         .map(|c| (format!("base:{}", c.0), position(d, c.2), Some(c.0)))
                         .filter(|(id, p, _)| {
                             *id != cible

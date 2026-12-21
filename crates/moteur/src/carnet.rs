@@ -62,8 +62,21 @@ pub struct ButCarnet {
 #[serde(deny_unknown_fields)]
 pub struct FichierCarnet {
     pub premiere_horde: ReglesPremiereHorde,
+    pub montee: ReglesMontee,
     #[serde(rename = "but")]
     pub buts: Vec<ButCarnet>,
+}
+
+/// D1368 : contre un nouveau joueur, les hordes partent plus petites et montent jusqu'à la règle normale.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesMontee {
+    /// La taille des hordes juste après la première, en part de la règle normale.
+    pub part_debut: f64,
+    /// Secondes pour monter à la règle normale.
+    #[ts(type = "number")]
+    pub duree_s: i64,
 }
 
 /// D1366 : la première horde du jeu libre et ses préparatifs.
@@ -188,6 +201,7 @@ pub fn premiere_horde(d: &Donnees, etat: &mut EtatBase, instant: i64) {
         return;
     }
     etat.premiere_horde = true;
+    etat.premiere_horde_le = Some(instant + d.carnet.premiere_horde.delai_s);
     etat.vague = Some(crate::combat::Vague {
         ruche,
         arrivee: instant + d.carnet.premiere_horde.delai_s,
@@ -196,6 +210,16 @@ pub fn premiere_horde(d: &Donnees, etat: &mut EtatBase, instant: i64) {
         tutoriel: true,
         premiere: true,
     });
+}
+
+/// D1368 : la part de la taille normale d'une horde contre cette base : `part_debut` après la première, 1 après la montée.
+pub fn part_horde(d: &Donnees, etat: &EtatBase, instant: i64) -> f64 {
+    let r = &d.carnet.montee;
+    let Some(debut) = etat.premiere_horde_le else {
+        return 1.0;
+    };
+    let monte = ((instant - debut) as f64 / r.duree_s.max(1) as f64).clamp(0.0, 1.0);
+    r.part_debut + (1.0 - r.part_debut) * monte
 }
 
 /// D1364 : les trois trouvailles des débuts : leur sorte, et leur distance à la base en unités, à vol d'oiseau (15, 26 et
@@ -355,6 +379,22 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// D1368 : la taille des hordes monte après la première.
+    #[test]
+    fn les_hordes_montent_apres_la_premiere() {
+        let d = donnees();
+        let r = &d.carnet.montee;
+        let (mut etat, t) = crate::actions::prise_en_main_jouee("teide", 1_797_206_400).unwrap();
+        assert_eq!(part_horde(d, &etat, t), 1.0);
+        let t = t + 60;
+        crate::temps::avancer_avec(d, &mut etat, t);
+        premiere_horde(d, &mut etat, t);
+        let debut = etat.vague.clone().unwrap().arrivee;
+        assert_eq!(etat.premiere_horde_le, Some(debut));
+        assert!((part_horde(d, &etat, debut) - r.part_debut).abs() < 1e-9);
+        assert!((part_horde(d, &etat, debut + r.duree_s) - 1.0).abs() < 1e-9);
     }
 
     /// D1364 : depuis chacun des 80 emplacements des trois planètes, trois trouvailles à portée du Fox, qui les ramasse.

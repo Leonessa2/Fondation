@@ -347,3 +347,4 @@ Reste ouvert : les chapitres 2 à 6 suivent toujours des consignes, sans choix d
 
 Entre 10 et 30 minutes de jeu libre, le joueur attendait la première horde sans rien pour s’y préparer. Un décompte et trois préparatifs à un clic remplissent ce temps ; l’issue du combat en dépend.
 - **Q-PEM13** : la taille de la horde (8 Grouillants, 2 Cracheurs), le délai (30 minutes) et la prime (250 TX par préparatif) te conviennent-ils ?
+- **Q-PEM14** : une horde 14 à 22 h après la précédente, à 80 % de ce que ta défense repousse, 5 points de dégâts au plus (D1368) : ces chiffres te conviennent-ils ?
