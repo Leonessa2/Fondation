@@ -117,7 +117,7 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - Plus de drones chez CoyoTech, ni d'espionnage (page, route `/api/espionnage`, rapports, module `coyotech`). CoyoTech garde l'Atelier de véhicule, le Sonar et le Radar.
 - Les drones qu'une base possède sont remboursés 250 TX pièce, à chaque lecture (un cargo parti avant peut encore en livrer).
 - La page de la Tour de drones, déjà hors de la colonie (D1328), quitte le client.
-- Le Radar de la colonie reste en place : Preda l'a demandé le 20/12 (D1333, D1337) et « tour radar » ne dit pas lequel ; question posée (Q-K331).
+- Le Radar de la colonie reste en place : Preda l'a demandé le 20/12 (D1333, D1337) et « tour radar » ne dit pas lequel ; question posée (Q-K332).
 
 **D1419 · 21/12/2026 · Plus d'abonnement pendant la prise en main** (Preda, 21/12, réponse à Q-K287 : « l'abonnement est à retirer, le joueur pourra le prendre plus tard hors tuto, afin de lui apprendre à bien faire marcher la Centrale »).
 - L'IA ne passe plus par la Régie ; elle conseille de garder le prêt de départ (1 500 TX) pour les pompes, chaudières et turbines. L'onglet Réseaux et l'abonnement s'ouvrent une fois libre.
@@ -137,3 +137,15 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - À égalité, les planètes se partagent les sommes de leurs rangs. Sans un seul drapeau dans la semaine, rien n'est versé.
 - Versé une seule fois par semaine et par planète (migration 0080, table `gains_drapeaux`), à la première visite après la clôture.
 - La page EDG montre les trois sommes et ce que la planète a reçu la dernière fois. Les ordres de manœuvre et les allocations restent une idée pour plus tard.
+
+**D1423 · 21/12/2026 · La nouvelle place se choisit sur la carte** (Preda, 21/12, réponse à Q-K285 : « sur la carte »).
+- L'écran du colon dont la colonie a été détruite montre la carte de sa planète : un point vert par place libre, les trois Métropoles nommées. Un clic donne le numéro de la place, sa Métropole, la distance et les deux gisements, avec « S'installer ici ». La liste disparaît.
+- Deux boutons agrandissent la carte (deux et trois fois et demie), pour les petits écrans.
+
+**D1424 · 21/12/2026 · Chaque véhicule a son stockage** (Preda, 21/12, réponse à Q-K294 : « chaque véhicule a son stockage, quand les véhicules sont réunis en flotte il n'y a pas de stockage commun, les nouveaux items reçus sont donnés à un vaisseau, et le mode équilibrer répartit temporairement les items dans plusieurs »).
+- Ce qu'une flotte reçoit va dans un seul véhicule, celui qui a le plus de place ; dans un autre seulement s'il n'y tient pas. Ce qui part est pris à celui qui en a le plus. Même règle pour les liquides et les Cuves.
+- Au Quai, on charge et on décharge le stockage du véhicule choisi, à sa contenance. Sur la page d'un véhicule, un objet se passe à un autre véhicule de la flotte, à l'arrêt (action `passer_stock`).
+- Un véhicule plein ralentit la flotte. « Équilibrer le chargement » partage le poids en route pour que le plus lent aille le plus vite possible, sans changer ce qui est à chacun ; il lève aussi le blocage d'un véhicule surchargé si les autres ont la place.
+- Une unité tuée (Marine) perd ce qu'elle portait.
+- PROVISOIRE (Q-K331) : munitions et carburant servent à toute la flotte, quel que soit le véhicule qui les porte.
+- `Flotte.soute` reste la somme exacte des stockages (`portage.rs`) : les flottes d'avant se rangent seules, sans migration.

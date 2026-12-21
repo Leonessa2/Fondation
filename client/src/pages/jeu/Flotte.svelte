@@ -37,6 +37,8 @@
     soute,
     souteMax,
     souteVehicule,
+    porteVehicule,
+    reservoirVehicule,
     stockageKg,
     masseVehicule,
     vitesseRoute,
@@ -122,6 +124,24 @@
   const manque = $derived(vehicule ? manquants(vehicule) : []);
   const etat = $derived(vehicule && c ? Math.max(0, c.capacite - vehicule.degats_pct) : 0);
   const place = $derived(flotte ? (soute(flotte) / Math.max(1, souteMax(flotte))) * 100 : 0);
+  /** D1424 : l'objet du stockage de ce véhicule qu'on passe à un autre, et ce qui tient chez lui. */
+  let passeObjet = $state('');
+  const objetPasse = $derived((vehicule?.soute?.[passeObjet] ?? 0) > 0 ? passeObjet : (Object.keys(vehicule?.soute ?? {})[0] ?? ''));
+  function aPasser(vers: number): number {
+    const autre = flotte?.vaisseaux[vers];
+    const f = jeu.catalogue!.objets.objet.find((o) => o.id === objetPasse);
+    if (!autre || !f) return 0;
+    const libre = f.liquide ? reservoirVehicule(autre) - porteVehicule(autre, true) : souteVehicule(autre) - porteVehicule(autre);
+    const n = Math.min(vehicule?.soute?.[objetPasse] ?? 0, f.poids_kg > 0 ? Math.max(0, libre) / f.poids_kg : Infinity);
+    return f.vrac ? n : Math.floor(n + 1e-6);
+  }
+  async function passer(vers: number): Promise<void> {
+    const objet = objetPasse;
+    await agir(
+      { type: 'passer_stock', flotte: numero, de: rang, vers, objet, quantite: aPasser(vers) },
+      remplir(textes.jeu.vehicule.passe, { objet: nomObjet(objet), nom: nomNumerote(flotte!.vaisseaux[vers], vers) }),
+    );
+  }
   const ratio = (a: number, b: number) => (b > 0 ? (a / b) * 100 : a > 0 ? 100 : 0);
   const masse = $derived(flotte ? masseFlotte(flotte) : { masse: 0, portance: 0 });
   /** La flotte va à la vitesse de son véhicule le plus lent. */
@@ -495,11 +515,11 @@
             {@const ev = Math.max(0, cv.capacite - v.degats_pct)}
             {@const kmh = vitesses.get(position)}
             {@const casse = manquants(v).length > 0}
-            {@const porte = Object.values(v.contenus).flatMap((x) => Object.entries(x ?? {})).filter(([, q]) => (q ?? 0) > 0)}
+            {@const porte = [v.soute ?? {}, ...Object.values(v.contenus)].flatMap((x) => Object.entries(x ?? {})).filter(([, q]) => (q ?? 0) > 0)}
             <Lien vers={cheminFlotte(numero, position)} classe={`rang${casse ? ' carcasse' : ''}${viserVehicule && position === 0 ? ' clignote' : ''}`}>
               <span class="qui">
                 <b>{nomNumerote(v, position)}{#if casse} · <span class="manque">{tv.carcasse}</span>{/if}</b>
-                <small>{remplir(t.part_soute, { kg: poids(souteVehicule(v)) })}{porte.length > 0 ? ` · ${porte.map(([o, q]) => `${nomObjet(o)} ${quantiteCourte(o, q ?? 0)}`).join(', ')}` : ''}</small>
+                <small>{remplir(t.part_soute, { porte: nombre(porteVehicule(v)), kg: poids(souteVehicule(v)) })}{porte.length > 0 ? ` · ${porte.map(([o, q]) => `${nomObjet(o)} ${quantiteCourte(o, q ?? 0)}`).join(', ')}` : ''}</small>
               </span>
               <span class="n" class:bas={ev < 100}><i>{tv.etat}</i>{nombre(ev)} %</span>
               <span class="n" class:bas={kmh !== undefined && kmh <= vitesseFlotte + 0.05 && vitesses.size > 1}><i>{t.vitesse}</i>{kmh === undefined ? t.en_soute : remplir(t.kmh, { n: nombre(kmh) })}</span>
@@ -514,7 +534,7 @@
     <!-- D1151 : plus de case « + place » : à la base, les véhicules du Spatioport sont là, chacun ouvre sa fiche. -->
     {#if aLaBase && libre && vue.etat.hangar.length > 0}{@render hangar()}{/if}
 
-    <!-- La soute est celle de la flotte : chaque véhicule y ajoute la sienne. -->
+    <!-- D1424 : chaque véhicule a son stockage ; ici, tout ce que porte la flotte. -->
     <section class="carte soute-flotte">
       <!-- D1196 (Preda, 18/12) : deux catégories, l'Entrepôt (les objets physiques) et la Cuve (les liquides). -->
       <h3>{tv.soute} · {nombre(soute(flotte))} / {poids(souteMax(flotte))}</h3>
@@ -631,9 +651,9 @@
           <h3>{tv.usage}</h3>
           {@render jauge(tv.energie, `${nombre(c!.mw, 1)} / ${mw(c!.mwFourni)}`, ratio(c!.mw, c!.mwFourni), c!.mw > c!.mwFourni + 1e-9 ? '#ff6b6b' : '#43d1ff')}
           {@render jauge(tv.taches, `${c!.cpu} / ${c!.cpuFourni}`, ratio(c!.cpu, c!.cpuFourni), c!.cpu > c!.cpuFourni ? '#ff6b6b' : '#43d1ff')}
-          {@render jauge(tv.stock, `${nombre(soute(flotte))} / ${poids(souteMax(flotte))}`, place)}
-          {#if solo && reservoirMax(flotte) > 0}
-            {@render jauge(t.reservoir, `${nombre(liquides(flotte))} / ${poids(reservoirMax(flotte))}`, ratio(liquides(flotte), reservoirMax(flotte)), sec ? '#ffb347' : '#43d1ff')}
+          {@render jauge(tv.stock, `${nombre(porteVehicule(vehicule))} / ${poids(souteVehicule(vehicule))}`, ratio(porteVehicule(vehicule), souteVehicule(vehicule)))}
+          {#if reservoirVehicule(vehicule) > 0}
+            {@render jauge(t.reservoir, `${nombre(porteVehicule(vehicule, true))} / ${poids(reservoirVehicule(vehicule))}`, ratio(porteVehicule(vehicule, true), reservoirVehicule(vehicule)), sec ? '#ffb347' : '#43d1ff')}
           {/if}
           <div class:encadre={montre('vehicule:masse')}>
             {@render jauge(
@@ -716,13 +736,13 @@
           <span>{#if !ficheVaisseau(vehicule.modele)?.unite}{tv.niveau} {niveauDe(vehicule, 'soute')} · {/if}{poids(souteVehicule(vehicule))}</span>
         </div>
         <div class="contenu">
-          {#if flotte.mission}
+          {#if flotte.mission && solo}
             <span class="tuile">
               <span class="mini"><Repere couche="mission" /></span>
               <span><b>{annonces[flotte.mission].titre}</b></span>
             </span>
           {/if}
-          {#each Object.entries(flotte.soute) as [objet, quantite] (objet)}
+          {#each Object.entries(vehicule.soute ?? {}) as [objet, quantite] (objet)}
             <button
               class="tuile"
               class:clignote={etape === TUTO.MONTER && pret() && aInstallerTout.length <= 1 && installable(vehicule, objet)}
@@ -734,8 +754,20 @@
               <span><b>{nomObjet(objet)}</b><small>{quantiteCourte(objet, quantite ?? 0)}</small></span>
             </button>
           {/each}
-          {#if !flotte.mission && Object.keys(flotte.soute).length === 0}<span class="note">{tv.vide}</span>{/if}
-          {#if flotte.vaisseaux.length > 1}<span class="note">{tv.soute_flotte}</span>{/if}
+          {#if !(flotte.mission && solo) && Object.keys(vehicule.soute ?? {}).length === 0}<span class="note">{tv.vide}</span>{/if}
+          {#if !solo && !flotte.trajet && Object.keys(vehicule.soute ?? {}).length > 0}
+            <!-- D1424 : passer un objet du stockage de ce véhicule à celui d'un autre. -->
+            <div class="passer">
+              <select aria-label={tv.stock} value={objetPasse} onchange={(e) => (passeObjet = e.currentTarget.value)}>
+                {#each Object.keys(vehicule.soute ?? {}) as o (o)}<option value={o}>{nomObjet(o)}</option>{/each}
+              </select>
+              {#each flotte.vaisseaux as autre, i (i)}
+                {#if i !== rang}
+                  <button class="btn sm" disabled={jeu.occupe || aPasser(i) <= 0} onclick={() => void passer(i)}>{remplir(tv.passer_a, { nom: nomNumerote(autre, i) })}</button>
+                {/if}
+              {/each}
+            </div>
+          {/if}
         </div>
         {#if aInstallerTout.length > 1}
           <button class="btn sm plein tout-installer" class:clignote={etape === TUTO.MONTER && pret()} disabled={jeu.occupe} onclick={() => void toutInstaller()}>
@@ -1216,6 +1248,21 @@
     align-items: baseline;
     justify-content: space-between;
     gap: 6px 16px;
+  }
+  .passer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+  }
+  .passer select {
+    min-height: 32px;
+    padding: 4px 8px;
+    background: #0a1626;
+    border: 1px solid rgba(120, 190, 255, 0.25);
+    color: #e8f3ff;
+    font: inherit;
   }
   .repartir {
     display: flex;

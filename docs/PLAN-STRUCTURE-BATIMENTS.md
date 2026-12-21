@@ -145,7 +145,7 @@ Chaque lot : une décision, tests, client, Wiki, simulateur, docs. Une maquette 
 - **Q-K320** : le Réservoir des véhicules (eau, carburant, D976) n'est pas dans la liste : fondu dans le Stockage ?
 - **Q-K321** : les drones (Tour de drones retirée) : où vont-ils ?
 
-## 6. Architecture des unités (Preda, 21/12) — proposition à valider
+## 6. Architecture des unités (Preda, 21/12) — validée, codée (D1417)
 
 Preda (21/12, Q-K328) : « ce ne sont pas des réglages, il faut voir une architecture comme les Châssis-Bâtiment-Terran ;
 ce sont des bâtiments qui composent l'unité, dans lesquels on peut mettre des items qui définiront ses caractéristiques ».

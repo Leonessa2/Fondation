@@ -7,20 +7,13 @@ reste ici que des choix de jeu. Rien ne bloque : chaque point a sa proposition. 
 
 ## A. Le jeu codé
 
-1. **Q-K328 · Les Marines.** L'architecture en bâtiments de `PLAN-STRUCTURE-BATIMENTS.md` § 6 convient-elle ? Proposition : une seule unité, l'item du bâtiment « Sol ou Air » en fait un Preda-Sol ou un Preda-Air.
-2. **Q-K326 · Le Labo.** Composants de chaque recherche, autres recherches. Preda (21/12) : « je sais pas encore ».
-3. **Q-K321, Q-K324 · Les drones.** Sans Tour de drones, où vont-ils ? Proposition : au Radar.
-4. **Q-K287 · Les abonnements de la prise en main.** Ils font perdre pour toujours l'aide gratuite (courant et eau). Proposition : première semaine offerte, aide gardée jusqu'à son palier.
-5. **Q-K272 · À quoi sert la réputation.** Proposition : 100 = −5 % aux enseignes ; 250 = missions spéciales ; 500 = deux fois moins de contrôles ; 1 000 = badge et classement ; sous −100 = deux fois plus de contrôles.
-6. **Q-K294 · Le stockage d'une flotte.** Commun à la flotte (aujourd'hui), ou chaque véhicule porte le sien ? Proposition : commun.
-7. **Q-K265 · L'Aide de camp.** Quels nouveaux conseils ? Proposition : flotte attaquée, bastion en danger, commande presque remplie, location qui finit.
-8. **Q-K301 · La zone d'une horde.** Une flotte qui la traverse est-elle attaquée ? Proposition : oui.
-9. **Q-K316 · L'essaimage.** Une flotte peut-elle intercepter en route la horde qui va fonder une couvée ? Proposition : oui.
-10. **Q-K314 (Q-ECO5) · La biomasse.** Les bêtes tuées laissent-elles de la biomasse à ramasser ? Proposition : oui, un peu.
-11. **Q-K285 · Revenir après la destruction.** Choisir sa place dans la liste (aujourd'hui) ou sur la carte ? Proposition : la liste.
-12. **Q-K270 · Le fret vers le front.** Rouvrir la bourse aux envois vers les bastions, prime partagée avec le transporteur ? Proposition : non.
-13. **Q-K317 · Noms des objets communs.** Robots = Item-Terran-Excavation, outils = -Chantier, androïdes = -Commandement, défense = -Périmètre. Proposition : garder.
-14. **Q-D749, Q-K109 · La Guerre des drapeaux.** Que reçoit la 2e planète ? Quels services donnent les ordres de manœuvre ? Vers qui vont les allocations de la dernière ? Aujourd'hui, seul le bonus de victoire joue.
+1. **Q-K332 · Le Radar de la colonie.** Part-il avec les drones ? Proposition : il reste.
+2. **Q-K331 · Munitions et carburant.** Partagés entre les véhicules d'une flotte ? Proposition : oui.
+3. **Q-K326 · Le Labo.** Composants de chaque recherche, autres recherches. Preda (21/12) : « je ne sais pas encore ».
+4. **Q-K272 · À quoi sert la réputation.** Preda (21/12) : « pas encore d'idée précise ». Proposition : 100 = −5 % aux enseignes ; 250 = missions spéciales ; 500 = deux fois moins de contrôles ; 1 000 = badge et classement ; sous −100 = deux fois plus de contrôles.
+5. **Q-K314 (Q-ECO5) · La biomasse.** Les bêtes tuées laissent-elles de la biomasse à ramasser ? Proposition : oui, un peu.
+
+Répondu le 21/12 : Marines (D1417), drones (D1418), abonnements (D1419), hordes et essaimage (D1420), Guerre des drapeaux (D1422), réinstallation (D1423), stockage (D1424) ; Aide de camp : rien d'autre pour l'instant ; fret vers le front : non ; noms Item-Terran : gardés.
 
 ## B. À reposer plus tard (Preda l'a demandé)
 
@@ -55,6 +48,6 @@ reste ici que des choix de jeu. Rien ne bloque : chaque point a sa proposition. 
 - **Cartes** (Q-C1 à Q-C7, Q-C9 à Q-C18, Q-RET, Q-RAD, Q-D327, Q-OSS) : les douze cartes sont validées depuis le 17/12.
 - **Premiers choix** (Q-G, Q-I, Q-PROD, Q-NEF, Q-D1 à 3, Q-SOL, Q-BM, Q-PORTE, Q-VERS, Q7, Q13, Q19, Q-PUB1) : remplacés par les règles codées depuis.
 - **Gisements et exotique** (Q-GIS1 : l'argent existe, D286 ; Q-EXO, Q-CMD) : chiffres gardés. **Q-K97** : distances et vitesses gardées.
-- **Maquette V5** (Q-D746 à Q-D750, sauf le point 14) : codées avec D751 et D859.
-- **Économies des camps** (Q-ECO, sauf le point 10) : propositions de l'étude gardées.
+- **Maquette V5** (Q-D746 à Q-D750, sauf la Guerre des drapeaux, D1422) : codées avec D751 et D859.
+- **Économies des camps** (Q-ECO, sauf la biomasse) : propositions de l'étude gardées.
 - Dans les maquettes de l'atelier, tout ce qui est chiffre, prix ou durée revient à Claude.

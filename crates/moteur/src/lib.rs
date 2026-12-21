@@ -70,6 +70,7 @@ pub mod ordres;
 pub mod parlement;
 pub mod peuplement;
 pub mod pillages;
+pub mod portage;
 pub mod prets;
 pub mod raids;
 pub mod rapports;

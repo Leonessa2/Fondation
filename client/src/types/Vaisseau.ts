@@ -23,6 +23,10 @@ niveaux: { [key in string]: number },
  */
 recharges?: Partial<Record<string, number>>, 
 /**
+ * D1424 : ce que porte ce véhicule (kg ou unités) ; la soute de la flotte en est la somme (`portage.rs`).
+ */
+soute?: { [key in string]: number }, 
+/**
  * D1116 : les combats qu'une unité a survécus (son Expérience monte avec eux).
  */
 combats?: number, 

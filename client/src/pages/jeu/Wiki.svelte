@@ -924,7 +924,7 @@
       visiophone, avec les solutions en boutons (remorquer, voir la flotte, aller au bâtiment) ; le visiophone se rouvre pour un nouveau
       problème de flotte. Le joueur les coupe dans le menu de son compte (« Conseils de l’Aide de camp »). Chaque conseil a aussi un bouton <b>OK, compris</b> (D1171) : il se tait tant que sa situation dure, et revient si elle se reproduit.
       <b>Composition d’une flotte</b> (D1152) : un tableau par modèle (l’image une fois), avec l’état, la vitesse, la puissance et le poids de
-      chaque véhicule ; le plus lent est marqué. « Répartir le chargement » partage la soute pour que chacun aille aussi vite que possible :
+      chaque véhicule ; le plus lent est marqué. <b>Chaque véhicule a son stockage</b> (D1424) : ce que la flotte reçoit va dans un seul véhicule, celui qui a le plus de place, et dans un autre seulement s’il n’y tient pas ; à l’arrêt, un objet se passe d’un véhicule à l’autre. Un véhicule plein ralentit la flotte ; « Équilibrer le chargement » partage le poids en route, sans changer ce qui est à chacun. Munitions et carburant se partagent entre les véhicules d’une même flotte. Une unité tuée perd ce qu’elle portait. En mode équilibré,
       la flotte roule à la vitesse du plus lent. Surchargée, elle roule comme si elle était pleine, répartie ou non (D1318).
       Chaque ligne enchaîne trois étages (D905) : les <b>pompes</b> donnent l’eau (m³/h) ; les <b>chaudières</b> en chauffent au plus
       leur capacité (le surplus d’eau ne leur sert à rien), en brûlant du combustible pour chaque m³, et en font de la vapeur

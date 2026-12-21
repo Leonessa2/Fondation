@@ -153,6 +153,18 @@ pub enum Action {
         flotte: usize,
         objet: String,
         quantite: f64,
+        /// D1424 : dans le stockage de ce véhicule ; absent : le jeu choisit celui qui a la place.
+        #[serde(default)]
+        #[ts(optional)]
+        position: Option<usize>,
+    },
+    /// D1424 : passer une quantité du stockage d'un véhicule à celui d'un autre de la même flotte, arrêtée.
+    PasserStock {
+        flotte: usize,
+        de: usize,
+        vers: usize,
+        objet: String,
+        quantite: f64,
     },
     /// Installer un équipement de la soute dans un véhicule de la flotte, ou le démonter.
     MonterEquipement {
@@ -225,6 +237,10 @@ pub enum Action {
         flotte: usize,
         objet: String,
         quantite: f64,
+        /// D1424 : du stockage de ce véhicule ; absent : de toute la flotte.
+        #[serde(default)]
+        #[ts(optional)]
+        position: Option<usize>,
     },
     /// D989 : passer l'Iris vers une Métropole d'une autre planète.
     FranchirIris {
@@ -1175,6 +1191,10 @@ pub fn jouer_avec(
     // D1195 : à la sortie de la prise en main, ses flottes repartent le réservoir plein.
     if avant < TUTO_LIBRE && essai.tutoriel >= TUTO_LIBRE {
         plein_de_sortie(d, &mut essai);
+    }
+    // D1424 : ce que l'ordre a mis dans une flotte, ou pris, se range dans ses véhicules.
+    for f in &mut essai.flottes {
+        f.ranger(d);
     }
     *etat = essai;
     Ok(())
@@ -2545,8 +2565,10 @@ fn appliquer(
             if *position >= choisie.vaisseaux.len() {
                 return Err(Refus::EmplacementInconnu);
             }
-            let vaisseau = choisie.vaisseaux.remove(*position);
+            let mut vaisseau = choisie.vaisseaux.remove(*position);
             choisie.debordee(d)?;
+            // D1424 : ce qu'il portait passe aux autres.
+            vaisseau.soute.clear();
             if !flottes::melange_possible(d, &choisie.vaisseaux) {
                 return Err(Refus::FlotteMixte);
             }
@@ -2557,6 +2579,7 @@ fn appliquer(
             flotte,
             objet,
             quantite,
+            position,
         } => {
             let fiche = d.objet(objet).ok_or(Refus::DemandeInvalide)?;
             // Un véhicule ne voyage pas en pièce détachée, ni l'IA du joueur.
@@ -2575,6 +2598,11 @@ fn appliquer(
             };
             prendre(etat, objet, *quantite)?;
             let choisie = &mut etat.flottes[*flotte];
+            if let Some(p) = position {
+                choisie.charger_vehicule(d, *p, objet, *quantite)?;
+                choisie.surchargee = choisie.deborde(d);
+                return Ok(());
+            }
             *choisie.soute.entry(objet.clone()).or_insert(0.0) += quantite;
             // D1197 : la soute se surcharge (la flotte ne bouge plus), jusqu'à une limite ; le Réservoir, jamais.
             if choisie.liquides_kg(d) > choisie.reservoir_max_kg(d) + 1e-6 {
@@ -3622,10 +3650,31 @@ fn appliquer(
             vaisseau.nom = (!nom.is_empty()).then(|| nom.to_string());
             Ok(())
         }
+        Action::PasserStock {
+            flotte,
+            de,
+            vers,
+            objet,
+            quantite,
+        } => {
+            let fiche = d.objet(objet).ok_or(Refus::DemandeInvalide)?;
+            if !quantite_valide(*quantite) || (!fiche.vrac && quantite.fract() != 0.0) {
+                return Err(Refus::QuantiteInvalide);
+            }
+            let choisie = etat
+                .flottes
+                .get_mut(*flotte)
+                .ok_or(Refus::EmplacementVide)?;
+            if choisie.trajet.is_some() || choisie.colis.is_some() {
+                return Err(Refus::FlotteOccupee);
+            }
+            choisie.passer(d, *de, *vers, objet, *quantite)
+        }
         Action::DechargerObjet {
             flotte,
             objet,
             quantite,
+            position,
         } => {
             let fiche = d.objet(objet).ok_or(Refus::DemandeInvalide)?;
             if !etat.connecte(IdBatiment::Quai) {
@@ -3641,6 +3690,9 @@ fn appliquer(
             let a_bord = choisie.soute.get(objet).copied().unwrap_or(0.0);
             if a_bord + EPSILON < *quantite {
                 return Err(Refus::ObjetAbsent);
+            }
+            if let Some(p) = position {
+                choisie.prendre_au_vehicule(d, *p, objet, *quantite)?;
             }
             let reste = a_bord - quantite;
             if reste <= EPSILON {
@@ -4965,6 +5017,7 @@ fn geste_attendu(d: &Donnees, etat: &EtatBase) -> Action {
                     flotte: 0,
                     objet,
                     quantite: 1.0,
+                    position: None,
                 }
             }
         }
@@ -5607,7 +5660,7 @@ mod tests {
     }
 
     /// D1152 : répartir le chargement fait aller la flotte à la vitesse de son plus lent la plus haute possible : un
-    /// véhicule abîmé porte moins, un neuf davantage ; deux véhicules pareils vont aussi vite dans les deux cas.
+    /// véhicule abîmé porte moins, un neuf davantage. D1424 : sans lui, un seul véhicule porte tout et ralentit les autres.
     #[test]
     fn repartir_le_chargement_accelere_la_flotte() {
         let d = donnees();
@@ -5631,8 +5684,8 @@ mod tests {
             T0,
         )
         .unwrap();
-        assert!((v(&etat) - pareil).abs() < 1e-6, "{} {pareil}", v(&etat));
-        etat.flottes[n].vaisseaux[1].degats_pct = 60.0;
+        assert!(v(&etat) > pareil + 1e-6, "{} {pareil}", v(&etat));
+        etat.flottes[n].vaisseaux[0].degats_pct = 60.0;
         let reparti = v(&etat);
         etat.flottes[n].repartir = false;
         let a_parts_egales = v(&etat);
@@ -8572,6 +8625,7 @@ mod tests {
                 flotte: 0,
                 objet: "veh_turbine".into(),
                 quantite: 1.0,
+                position: None,
             },
             Action::MonterEquipement {
                 flotte: 0,
@@ -8946,6 +9000,7 @@ mod decharger_un_objet {
                 flotte: 0,
                 objet: "carburant".into(),
                 quantite: 100.0,
+                position: None,
             },
             t,
         )
@@ -8965,6 +9020,7 @@ mod decharger_un_objet {
                 flotte: 0,
                 objet: "carburant".into(),
                 quantite: 100.0,
+                position: None,
             },
             t,
         )
@@ -8975,6 +9031,7 @@ mod decharger_un_objet {
             flotte: 0,
             objet: "carburant".into(),
             quantite: a_bord + 1.0,
+            position: None,
         };
         assert_eq!(jouer(&mut etat, &trop, t), Err(Refus::ObjetAbsent));
         let _ = d;
@@ -9055,6 +9112,7 @@ mod surcharge_au_quai {
             flotte: 0,
             objet: "ferrite".into(),
             quantite: n,
+            position: None,
         };
         jouer(&mut etat, &charger, t).expect("surchargée");
         assert_eq!(etat.flottes[0].depart_possible(d), Err(Refus::Surchargee));
@@ -9062,6 +9120,7 @@ mod surcharge_au_quai {
             flotte: 0,
             objet: "ferrite".into(),
             quantite: 10.0,
+            position: None,
         };
         jouer(&mut etat, &alleger, t).expect("allégée");
         assert_eq!(etat.flottes[0].depart_possible(d), Ok(()));
@@ -9073,6 +9132,7 @@ mod surcharge_au_quai {
             flotte: 0,
             objet: "ferrite".into(),
             quantite: trop.floor(),
+            position: None,
         };
         assert_eq!(jouer(&mut etat, &charger, t), Err(Refus::SoutePleine));
     }

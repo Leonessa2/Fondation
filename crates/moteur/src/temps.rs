@@ -25,6 +25,14 @@ pub fn avancer(etat: &mut EtatBase, maintenant: i64) {
 }
 
 pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
+    avancer_tout(d, etat, maintenant);
+    // D1424 : chaque véhicule porte ce qu'il a reçu.
+    for f in &mut etat.flottes {
+        f.ranger(d);
+    }
+}
+
+fn avancer_tout(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     etat.mettre_a_jour();
     // D1338 : la Caserne a formé ses recrues.
     crate::caserne::former(d, etat, etat.calcule_le, maintenant);

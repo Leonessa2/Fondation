@@ -372,6 +372,7 @@ mod tests {
             contenus: Default::default(),
             niveaux: Default::default(),
             recharges: Default::default(),
+            soute: Default::default(),
             combats: 0,
             nom: None,
         });

@@ -3,12 +3,13 @@
   // souhaite transférer, puis je charge ou décharge dans son stockage ») : 1. on choisit le véhicule posé à la base ;
   // 2. son stockage s'ouvre : à gauche la base, à droite le véhicule, chacun en deux catégories, l'Entrepôt (les objets
   // physiques) et la Cuve (les liquides : eau, carburant). Un clic coche ce qu'on charge ; chaque ligne à bord se décharge
-  // à la quantité voulue (un liquide de la Cuve du véhicule à celle de la base). La soute reste celle de sa flotte.
+  // à la quantité voulue (un liquide de la Cuve du véhicule à celle de la base). D1424 (Preda, 21/12 : « chaque véhicule a
+  // son stockage ») : on charge et on décharge le stockage de ce véhicule-là.
   // D1197 (Preda, 18/12) : trois niveaux, un dossier par flotte, puis ses véhicules, puis le stockage du véhicule. La
   // soute se surcharge (jusqu'à une limite) : la flotte ne bouge plus tant qu'on ne l'a pas allégée.
   // Pendant la prise en main, on n'y voit que les pièces du véhicule à remonter.
   import { agir, enStock, jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
-  import { estA, flottesFormees, liquides, nomFlotte, nomNumerote, reservoirMax, soute, souteMax } from '../../lib/flottes';
+  import { deborde, estA, flottesFormees, liquides, nomFlotte, nomNumerote, porteVehicule, reservoirMax, reservoirVehicule, soute, souteMax, souteVehicule } from '../../lib/flottes';
   import { nombre, poids, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { BATIMENTS, dessinObjet, SIGNES } from '../../lib/icones';
@@ -35,7 +36,7 @@
   const ouverte = $derived(flottes.find((f) => f.numero === dossier) ?? null);
   /** Les véhicules de la flotte ouverte. */
   const vehicules = $derived(
-    ouverte ? ouverte.flotte.vaisseaux.map((v, i) => ({ cle: `${ouverte.numero}:${i}`, numero: ouverte.numero, flotte: ouverte.flotte, v, nom: nomNumerote(v, i) })) : [],
+    ouverte ? ouverte.flotte.vaisseaux.map((v, i) => ({ cle: `${ouverte.numero}:${i}`, position: i, numero: ouverte.numero, flotte: ouverte.flotte, v, nom: nomNumerote(v, i) })) : [],
   );
   let choix = $state<string | null>(null);
   const choisi = $derived(vehicules.find((x) => x.cle === choix) ?? null);
@@ -69,8 +70,8 @@
   const solides = $derived(objets.filter((o) => !o.liquide));
   const fluides = $derived(objets.filter((o) => o.liquide));
 
-  const placeSoute = $derived(choisi ? souteMax(choisi.flotte) - soute(choisi.flotte) : 0);
-  const placeCuve = $derived(choisi ? reservoirMax(choisi.flotte) - liquides(choisi.flotte) : 0);
+  const placeSoute = $derived(choisi ? souteVehicule(choisi.v) - porteVehicule(choisi.v) : 0);
+  const placeCuve = $derived(choisi ? reservoirVehicule(choisi.v) - porteVehicule(choisi.v, true) : 0);
 
   /** La sélection à charger : objet → quantité voulue. */
   let selection = $state<Record<string, number>>({});
@@ -79,7 +80,7 @@
   const poidsSolide = $derived(poidsDe(choisis.filter(([id]) => !liquide(id))));
   const poidsLiquide = $derived(poidsDe(choisis.filter(([id]) => liquide(id))));
   /** D1197 : au-delà de la contenance, la soute se surcharge jusqu'à une limite ; le Réservoir, jamais. */
-  const limiteSoute = $derived(choisi ? souteMax(choisi.flotte) * (1 + surcharge / 100) - soute(choisi.flotte) : 0);
+  const limiteSoute = $derived(choisi ? souteVehicule(choisi.v) * (1 + surcharge / 100) - porteVehicule(choisi.v) : 0);
   const trop = $derived(poidsSolide > limiteSoute + 1e-6 || poidsLiquide > placeCuve + 1e-6);
   const surchargera = $derived(poidsSolide > placeSoute + 1e-6 && !trop);
 
@@ -112,14 +113,14 @@
   async function charger() {
     if (choisi === null) return;
     for (const [objet, quantite] of choisis) {
-      const ok = await agir({ type: 'charger_soute', flotte: choisi.numero, objet, quantite }, remplir(t.charge, { nom: nomObjet(objet) }));
+      const ok = await agir({ type: 'charger_soute', flotte: choisi.numero, objet, quantite, position: choisi.position }, remplir(t.charge, { nom: nomObjet(objet) }));
       if (!ok) break;
       delete selection[objet];
     }
   }
 
   /** Ce qui est à bord, en deux catégories. */
-  const aBord = $derived(choisi ? Object.entries(choisi.flotte.soute).map(([o, q]) => [o, q ?? 0] as [string, number]) : []);
+  const aBord = $derived(choisi ? Object.entries(choisi.v.soute ?? {}).map(([o, q]) => [o, q ?? 0] as [string, number]) : []);
   const aBordSolides = $derived(aBord.filter(([o]) => !liquide(o)));
   const aBordLiquides = $derived(aBord.filter(([o]) => liquide(o)));
   /** La quantité à décharger, par objet (tout, par défaut). */
@@ -132,7 +133,7 @@
   async function decharger(objet: string, max: number) {
     if (choisi === null) return;
     const quantite = fiche(objet)?.vrac ? aSortir(objet, max) : Math.floor(aSortir(objet, max));
-    const ok = await agir({ type: 'decharger_objet', flotte: choisi.numero, objet, quantite }, remplir(t.decharge, { nom: nomObjet(objet) }));
+    const ok = await agir({ type: 'decharger_objet', flotte: choisi.numero, objet, quantite, position: choisi.position }, remplir(t.decharge, { nom: nomObjet(objet) }));
     if (ok) delete sortie[objet];
   }
 </script>
@@ -208,7 +209,7 @@
             <small>{remplir(t.n_vehicules, { n: f.flotte.vaisseaux.length })}</small>
             <small class="mono">{t.entrepot} {nombre(soute(f.flotte))} / {poids(souteMax(f.flotte))}</small>
             <small class="mono">{t.cuve} {nombre(liquides(f.flotte))} / {poids(reservoirMax(f.flotte))}</small>
-            {#if f.flotte.surchargee && soute(f.flotte) > souteMax(f.flotte) + 1e-6}<small class="alerte">{t.surchargee}</small>{/if}
+            {#if f.flotte.surchargee && deborde(f.flotte)}<small class="alerte">{t.surchargee}</small>{/if}
           </span>
         </button>
       {/each}
@@ -229,13 +230,15 @@
             <span class="texte">
               <b>{x.nom}</b>
               <small>{remplir(t.de_flotte, { nom: nomFlotte(vue, x.numero) })}</small>
+              <small class="mono">{t.entrepot} {nombre(porteVehicule(x.v))} / {poids(souteVehicule(x.v))}</small>
+              <small class="mono">{t.cuve} {nombre(porteVehicule(x.v, true))} / {poids(reservoirVehicule(x.v))}</small>
             </span>
           </button>
         {/each}
       </div>
     {:else}
       <p class="etape"><span>3</span>{remplir(t.stockage_de, { nom: choisi.nom })}</p>
-      {#if choisi.flotte.surchargee && soute(choisi.flotte) > souteMax(choisi.flotte) + 1e-6}<p class="alerte">{t.surchargee_texte}</p>{/if}
+      {#if choisi.flotte.surchargee && deborde(choisi.flotte)}<p class="alerte">{t.surchargee_texte}</p>{/if}
       {#if !debut}
         <div class="onglets" role="group" aria-label={remplir(t.stockage_de, { nom: choisi.nom })}>
           <button aria-pressed={onglet === 'entrepot'} onclick={() => (onglet = 'entrepot')}>{t.entrepot}</button>
@@ -258,10 +261,10 @@
         <ColonneTete titre={remplir(t.a_bord, { nom: choisi.nom })} valeur={nomFlotte(vue, choisi.numero)} couleur="#43d1ff" col={3} />
         <div class="soute" style:--col={3}>
           {#if debut || onglet === 'entrepot'}
-            <p class="k">{t.entrepot} · {nombre(soute(choisi.flotte))} / {poids(souteMax(choisi.flotte))}</p>
+            <p class="k">{t.entrepot} · {nombre(porteVehicule(choisi.v))} / {poids(souteVehicule(choisi.v))}</p>
             {@render lignesABord(aBordSolides, textes.jeu.vehicule.vide)}
           {:else}
-            <p class="k">{t.cuve} · {nombre(liquides(choisi.flotte))} / {poids(reservoirMax(choisi.flotte))}</p>
+            <p class="k">{t.cuve} · {nombre(porteVehicule(choisi.v, true))} / {poids(reservoirVehicule(choisi.v))}</p>
             {@render lignesABord(aBordLiquides, t.rien_cuve)}
           {/if}
 

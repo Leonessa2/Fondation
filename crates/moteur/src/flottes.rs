@@ -158,6 +158,10 @@ pub struct Vaisseau {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(type = "Partial<Record<string, number>>")]
     pub recharges: BTreeMap<String, i64>,
+    /// D1424 : ce que porte ce véhicule (kg ou unités) ; la soute de la flotte en est la somme (`portage.rs`).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(as = "Option<BTreeMap<String, f64>>", optional)]
+    pub soute: BTreeMap<String, f64>,
     /// D1116 : les combats qu'une unité a survécus (son Expérience monte avec eux).
     #[serde(default, skip_serializing_if = "zero_u32")]
     #[ts(as = "Option<u32>", optional)]
@@ -210,6 +214,7 @@ impl Vaisseau {
             contenus: BTreeMap::new(),
             niveaux: BTreeMap::new(),
             recharges: BTreeMap::new(),
+            soute: BTreeMap::new(),
             combats: 0,
             nom: None,
         }
@@ -1026,10 +1031,14 @@ impl Flotte {
             .iter()
             .map(|(objet, quantite)| quantite * d.poids_kg(objet))
             .sum();
+        objets + self.a_part_kg(d)
+    }
+
+    /// Ce qu'elle porte hors de sa soute : la marchandise de sa mission, et (D959) le colis pour la gare.
+    pub(crate) fn a_part_kg(&self, d: &Donnees) -> f64 {
         let mission = self.mission.as_ref().and_then(|id| d.mission(id));
-        // D959 : le colis porté à la gare.
         let colis = self.colis.as_ref().map_or(0.0, |c| c.poids_kg);
-        objets + mission.map_or(0.0, |m| m.poids_kg) + colis
+        mission.map_or(0.0, |m| m.poids_kg) + colis
     }
 
     /// Masse de la flotte, soute comprise.
@@ -1069,7 +1078,7 @@ impl Flotte {
             v.fonctionne(d)?;
         }
         // D1197 : surchargée au Quai, elle ne bouge plus.
-        if self.surchargee && self.fret_kg(d) > self.soute_max_kg(d) + 1e-6 {
+        if self.surchargee && self.deborde(d) {
             return Err(Refus::Surchargee);
         }
         if self.charge_kg(d) > self.portance_kg(d) + 1e-6 {
@@ -1081,12 +1090,21 @@ impl Flotte {
     /// D1115 (Preda, 16/12 : « les Châssis-Units meurent lorsque leur état tombe à 0 % ») : ses unités à 0 % meurent et
     /// la quittent, avec leur équipement. Rend combien sont mortes.
     pub fn enterrer(&mut self, d: &Donnees) -> usize {
-        let avant = self.vaisseaux.len();
-        self.vaisseaux.retain(|v| {
-            !(v.degats_pct >= 100.0 - 1e-9
-                && d.flottes.vaisseau(&v.modele).is_some_and(|f| f.unite))
-        });
-        avant - self.vaisseaux.len()
+        let mort = |v: &Vaisseau| {
+            v.degats_pct >= 100.0 - 1e-9 && d.flottes.vaisseau(&v.modele).is_some_and(|f| f.unite)
+        };
+        if !self.vaisseaux.iter().any(mort) {
+            return 0;
+        }
+        // D1424 : ce que chacune portait est perdu avec elle.
+        self.ranger(d);
+        let morts: Vec<Vaisseau> = self.vaisseaux.iter().filter(|v| mort(v)).cloned().collect();
+        self.vaisseaux.retain(|v| !mort(v));
+        for v in &morts {
+            self.perdre_avec(d, &v.soute);
+        }
+        self.ranger(d);
+        morts.len()
     }
 
     /// Vrai si tous ses véhicules peuvent partir.
@@ -1107,8 +1125,8 @@ impl Flotte {
     }
 
     /// La vitesse de route de la flotte (km/h de jeu) : celle du plus lent de ceux qui roulent ou volent. D671 : les
-    /// dégâts et la charge ralentissent, jusqu'au plancher. D1152 : chacun porte sa part du chargement (les liquides sont
-    /// au Réservoir, D976) : la même part de sa soute pour tous, ou, si le colon le demande (`repartir`), d'abord dans les
+    /// dégâts et la charge ralentissent, jusqu'au plancher. D1424 : chacun porte ce qu'il a dans son stockage (les liquides
+    /// sont au Réservoir, D976) ; ou, si le colon le demande (`repartir`, D1152), le tout est équilibré : d'abord dans les
     /// véhicules portés en soute, puis répartie pour que le plus lent aille le plus vite possible.
     pub fn vitesse_route_kmh(&self, d: &Donnees) -> f64 {
         let vole = |v: &&Vaisseau| v.vole(d);
@@ -1116,11 +1134,13 @@ impl Flotte {
         let r = &d.flottes.vitesse;
         let plancher = r.plancher_pct / 100.0;
         let k = r.charge_pct / 100.0;
-        let roulent: Vec<&Vaisseau> = self
+        let frets = self.frets_kg(d);
+        let (roulent, portent): (Vec<&Vaisseau>, Vec<f64>) = self
             .vaisseaux
             .iter()
-            .filter(|v| !aerienne || vole(v))
-            .collect();
+            .zip(frets)
+            .filter(|(v, _)| !aerienne || vole(v))
+            .unzip();
         if roulent.is_empty() {
             return 0.0;
         }
@@ -1138,10 +1158,13 @@ impl Flotte {
         let fret = self.fret_kg(d).max(0.0);
         let max = self.soute_max_kg(d);
         if !self.repartir || k <= 0.0 {
-            let charge = if max > 0.0 { fret / max } else { 0.0 };
             return fiches
                 .iter()
-                .map(|&f| vitesse(f, charge))
+                .zip(portent)
+                .map(|(&f, kg)| {
+                    let plein = if kg > 0.0 { 1.0 } else { 0.0 };
+                    vitesse(f, if f.2 > 0.0 { kg / f.2 } else { plein })
+                })
                 .fold(f64::INFINITY, f64::min);
         }
         // Les véhicules portés en soute prennent d'abord ce qu'ils peuvent : ils ne ralentissent personne.

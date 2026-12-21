@@ -919,3 +919,60 @@ Les bons chiffres ?
 **Q-K330 · 20/12 · Les munitions de l'Arsenal (D1404).** Même prix et même stock que l'usine de munitions (1 TX le kg, 10 t, 400 kg/h) : faut-il les distinguer (moins cher, plus de stock, réservé à certaines ligues) ? Le nom « Résidence des Faubourgs » convient-il ?
 
 > **Clos le 21/12/2026** : répondu par Preda le 21/12 : « ok » (1 TX le kg, 10 t, 400 kg/h ; Résidence des Faubourgs).
+
+**Q-K270 · 18/12/2026 · La prime partagée avec le transporteur (D1175, Q-K159)** — Tu as répondu « la prime est partagée avec le transporteur s'il est un joueur ». Mais depuis D950, le front ne passe plus par la bourse de fret : un colon ravitaille un bastion lui-même, par les Superviseurs (trains d'État) ou avec son propre train de Logistic. Aucun joueur ne porte donc l'envoi d'un autre vers un bastion.
+- (1) rouvrir la bourse au front, avec la prime partagée (par exemple 50 % au Logistic qui porte l'envoi) ;
+- (2) laisser comme c'est.
+
+Lequel ?
+
+> **Clos le 21/12/2026** : répondu par Preda : non : la bourse reste fermée aux envois vers les bastions.
+
+**Q-K285 · 18/12/2026 · Le choix de la nouvelle place (D1188)** — Quand le colon revient, sa colonie détruite attend sur un écran qui liste les emplacements libres, par Métropole, avec leurs deux gisements ; il clique sur « S'installer ici ». Te va-t-il comme ça, ou veux-tu choisir sur la carte de la planète (une maquette à faire) ? Les débris pillés (10 kg de fer et 4 kg de cuivre par niveau de la base) te vont-ils ?
+
+**Mise à jour (21/12)** : les débris sont gardés. Reste ta décision : la liste, ou un choix sur la carte ?
+
+> **Clos le 21/12/2026** : répondu par Preda : « sur la carte » : D1423.
+
+**Q-K287 · 18/12/2026 · Les abonnements pris pendant la prise en main (D1191)** — Comme tu l'as demandé, l'IA fait prendre le prêt de départ (1 500 TX) puis les abonnements à l'électricité, à l'eau et au gaz à la Régie. Mais la Capitale offrait déjà l'électricité et l'eau aux nouveaux colons (D875, jusqu'à un palier de points) : payer pour ce qui est offert n'aurait pas de sens. J'ai donc fait que s'abonner fait quitter ce programme d'aide, tout de suite et pour toujours. Prix à ce moment (base d'essai) : électricité 423 TX, eau 106 TX, gaz 951 TX, presque tout le prêt. Questions :
+1. Ça te va que l'abonnement remplace le cadeau, ou faut-il supprimer le programme d'aide (la Centrale démarrerait alors sans courant offert) ?
+2. Le gaz coûte cher pour une base qui débute : le garder dans la prise en main ?
+3. Le simulateur montre que perdre le courant offert dès la fin de la prise en main pèse lourd sur les joueurs rares : l'Occasionnel (30 connexions en 90 jours) reste au niveau 1 au lieu de 6, le Week-end finit au niveau 53 au lieu de 64, le Régulier garde 1 211 TX au lieu de 13 784. Je te propose de garder le cadeau jusqu'au palier pour les joueurs qui ne s'abonnent pas d'eux-mêmes, et de rendre les abonnements de la prise en main gratuits la première semaine (pour apprendre le geste sans payer deux fois). Qu'en dis-tu ?
+
+> **Clos le 21/12/2026** : répondu par Preda : « l’abonnement est à retirer, le joueur pourra le prendre plus tard, hors tuto » : D1419.
+
+**Q-K294 · 18/12 · Stockage par véhicule ou par flotte ? (D1196)** Au Quai, on choisit maintenant un véhicule, mais la soute et la Cuve restent communes à sa flotte (D968) : charger le Fox 3 remplit le stockage de toute la flotte. Faut-il un vrai stockage par véhicule (chaque Fox porte le sien, et la flotte additionne) ? PROVISOIRE : stockage de la flotte, montré sur chaque véhicule.
+
+> **Clos le 21/12/2026** : répondu par Preda : « chaque véhicule a son stockage » : D1424.
+
+**Q-K301 · 18/12 · Portée de vue et rayon des hordes (D1300).** Sans radar, la colonie voit à 5 km, avec 50 % de chance par pillard qui passe : ces deux chiffres te vont ? Le radar, lui, voit tout ce qui passe dans son rayon. La zone d'une horde : kamikaze 10, masse 15, assaut 25, artilleur 25, tank 80, ruche 200 u² par unité, au moins 1,5 km de rayon. Faut-il qu'elle compte dans le jeu (une flotte qui la traverse est attaquée, par exemple) ?
+
+**Mise à jour (21/12)** : 5 km, 50 % et les tailles sont gardés. Reste ta décision : une flotte qui traverse la zone d’une horde est-elle attaquée ?
+
+> **Clos le 21/12/2026** : répondu par Preda : périmètre réduit, attaque au contact seulement, avec une chance : D1420.
+
+**Q-K316 · 20/12 · Reines, essaimages et invasion (D1322).** Le grand nid fait une reine par jour (six prêtes au plus) et les donne aussitôt aux couvées de son Essaim ; une couvée détruite n'est refondée que par un essaimage (une horde d'unités, 10 de biomasse et une reine), au plus tôt 3 jours après, et les nids des événements éclosent ainsi ; une planète perdue envoie la moitié de ses unités et une reine par couvée d'invasion. Propositions : garder ces chiffres ; la reine voyage tout de suite (pas de convoi de reines à intercepter) ; les colons arrêtent un essaimage en détruisant la couvée qui l'envoie. Faut-il que les colons puissent intercepter la horde d'essaimage elle-même, ou qu'un Essaim venu d'ailleurs ait son propre grand nid ?
+
+**Mise à jour (21/12)** : les chiffres sont gardés. Reste ta décision : une flotte peut-elle intercepter la horde d’essaimage en route ?
+
+> **Clos le 21/12/2026** : répondu par Preda : oui, un essaimage s’intercepte en route : D1420.
+
+**Q-K317 · 20/12 · Noms « Item-Terran-… » (D1324).** Robots → Item-Terran-Excavation, outils → -Chantier, baies et androïdes → -Commandement, défense → -Périmètre, équipements de véhicule → -Véhicule ; les ressources, pièces, combustibles, roches, documents gardent leur nom. Proposition : garder ; quel nom pour les catégories qui servent à plusieurs bâtiments ?
+
+> **Clos le 21/12/2026** : répondu par Preda : ok : les noms sont gardés.
+
+**Q-K321 · 20/12 · Les drones (D1324).** La Tour de drones n'est plus un bâtiment de la colonie : où vont les drones ?
+
+> **Clos le 21/12/2026** : répondu par Preda : « supprime les drones pour l’instant » : D1418.
+
+**Q-K324 · 20/12 · Où vont les effets de la Tour de drones et de l'Atelier (D1328).** Le Périmètre repère maintenant les drones d'espionnage (comme la Tour de drones avant), et le Spatioport accélère les améliorations des véhicules (comme l'Atelier). Garder ? (Q-K321 : les drones eux-mêmes.)
+
+**Mise à jour (21/12)** : effets gardés ; à relire avec Q-K321.
+
+> **Clos le 21/12/2026** : répondu par Preda : « supprime les drones pour l’instant » : D1418.
+
+**Q-K328 · 20/12 · Les Marines (D1334).** Preda-Sol = l'escouade de Prédaciens ; Preda-Air = la même en armure de vol (40 km/h, 6 000 TX, Defense Steel). Le Sac et le « Sol ou Air » doivent-ils être des équipements à part ? Combien d'humains la Caserne forme-t-elle, et combien en faut-il par Marine ?
+
+**Réponse de Preda (21/12)** : « ce ne sont pas des réglages, il faut voir une architecture comme les Châssis-Bâtiment-Terran ; ce sont des bâtiments qui composent l’unité, dans lesquels on peut mettre des items qui définiront ses caractéristiques ». Architecture proposée : `PLAN-STRUCTURE-BATIMENTS.md` § 6, à valider avant de coder.
+
+> **Clos le 21/12/2026** : répondu par Preda : l’architecture en bâtiments est validée, codée en D1417 (une seule unité ; « Sol ou Air » reçoit des bottes ou un réacteur dorsal).

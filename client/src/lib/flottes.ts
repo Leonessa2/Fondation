@@ -285,12 +285,7 @@ export function liquides(flotte: Flotte): number {
 
 /** D976 : la contenance du Réservoir : les réservoirs de bord et les équipements Réservoir. */
 export function reservoirMax(flotte: Flotte): number {
-  const c = jeu.catalogue!.flottes;
-  return flotte.vaisseaux.reduce((total, v) => {
-    const bord = c.vaisseau.find((f) => f.id === v.modele)?.reservoir_kg ?? 0;
-    const ajout = v.equipements.reduce((s, e) => s + (c.equipement.find((x) => x.id === e)?.reservoir_kg ?? 0), 0);
-    return total + bord + ajout;
-  }, 0);
+  return flotte.vaisseaux.reduce((total, v) => total + reservoirVehicule(v), 0);
 }
 
 /** Ce que la flotte peut porter, en kg. */
@@ -304,6 +299,42 @@ export function soute(flotte: Flotte): number {
     .filter(([objet]) => !fiche(objet)?.liquide)
     .reduce((total, [objet, quantite]) => total + (quantite ?? 0) * (fiche(objet)?.poids_kg ?? 1), 0);
   return objets + (jeu.catalogue!.missions.mission.find((m) => m.id === flotte.mission)?.poids_kg ?? 0);
+}
+
+/** D1424 : ce que porte ce véhicule-là (la soute de la flotte en est la somme), en kg : le fret, ou les liquides. */
+export function porteVehicule(v: Vaisseau, liquide = false): number {
+  return Object.entries(v.soute ?? {})
+    .filter(([objet]) => (fiche(objet)?.liquide ?? false) === liquide)
+    .reduce((total, [objet, quantite]) => total + (quantite ?? 0) * (fiche(objet)?.poids_kg ?? 1), 0);
+}
+
+/** D1424 : la contenance de la Cuve de ce véhicule. */
+export function reservoirVehicule(v: Vaisseau): number {
+  const c = jeu.catalogue!.flottes;
+  const bord = c.vaisseau.find((f) => f.id === v.modele)?.reservoir_kg ?? 0;
+  return bord + v.equipements.reduce((s, e) => s + (c.equipement.find((x) => x.id === e)?.reservoir_kg ?? 0), 0);
+}
+
+/** D1424 : le fret de chaque véhicule, avec la marchandise de la mission dans celui qui a le plus de place (comme le
+ *  moteur, `frets_kg`). */
+export function fretsVehicules(flotte: Flotte): number[] {
+  const frets = flotte.vaisseaux.map((v) => porteVehicule(v));
+  let reste = Math.max(0, soute(flotte) - frets.reduce((s, x) => s + x, 0));
+  for (let k = 0; k < frets.length && reste > 1e-6; k++) {
+    const places = flotte.vaisseaux.map((v, i) => souteVehicule(v) - frets[i]);
+    const n = places.lastIndexOf(Math.max(...places));
+    const pris = Math.min(reste, Math.max(0, places[n]));
+    frets[n] += pris;
+    reste -= pris;
+  }
+  if (frets.length > 0) frets[0] += reste;
+  return frets;
+}
+
+/** D1197, D1424 : un véhicule porte plus que son stockage (en mode équilibré, les autres prennent le trop-plein). */
+export function deborde(flotte: Flotte): boolean {
+  if (flotte.repartir) return soute(flotte) > souteMax(flotte) + 1e-6;
+  return fretsVehicules(flotte).some((kg, i) => kg > souteVehicule(flotte.vaisseaux[i]) + 1e-6);
 }
 
 /** Le nom d'une flotte : celui de ses véhicules (D545), ou « Flotte 2 » tant qu'elle est vide. */
@@ -425,7 +456,7 @@ export function refusDepart(flotte: Flotte): string | null {
     if (c.cpuFourni < c.cpu) return 'cpu_insuffisant';
   }
   // D1197 : surchargée au Quai, elle ne bouge plus.
-  if (flotte.surchargee && soute(flotte) > souteMax(flotte) + 1e-6) return 'surchargee';
+  if (flotte.surchargee && deborde(flotte)) return 'surchargee';
   const { masse, portance } = masseFlotte(flotte);
   if (masse > portance + 1e-6) return 'trop_lourd';
   // D1129 : à sec, elle ne part pas.
@@ -550,8 +581,8 @@ export function aSec(flotte: Flotte): boolean {
   return (jeu.vue?.etat.tutoriel ?? TUTO.LIBRE) >= TUTO.LIBRE && carburantUtilisable(flotte) === null;
 }
 
-/** D1152 : la vitesse de route de chacun de ceux qui roulent ou volent (km/h, par position dans la flotte), selon sa
- * part du chargement : la même part de sa soute pour tous, ou répartie pour que le plus lent aille le plus vite possible
+/** D1152 : la vitesse de route de chacun de ceux qui roulent ou volent (km/h, par position dans la flotte), selon ce
+ * qu'il porte (D1424), ou, en mode équilibré, le tout réparti pour que le plus lent aille le plus vite possible
  * (`repartir`, d'abord dans les véhicules portés en soute). Comme le moteur (`vitesse_route_kmh`). */
 export function vitessesRoute(flotte: Flotte): Map<number, number> {
   const r = jeu.catalogue!.flottes.vitesse;
@@ -570,8 +601,8 @@ export function vitessesRoute(flotte: Flotte): Map<number, number> {
   const max = souteMax(flotte);
   const sortie = new Map<number, number>();
   if (!flotte.repartir || k <= 0) {
-    const charge = max > 0 ? fret / max : 0;
-    for (const f of fiches) sortie.set(f.i, vitesse(f, charge));
+    const frets = fretsVehicules(flotte);
+    for (const f of fiches) sortie.set(f.i, vitesse(f, f.soute > 0 ? frets[f.i] / f.soute : frets[f.i] > 0 ? 1 : 0));
     return sortie;
   }
   const reste = Math.max(0, fret - Math.max(0, max - fiches.reduce((t, f) => t + f.soute, 0)));
