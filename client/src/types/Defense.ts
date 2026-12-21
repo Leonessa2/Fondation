@@ -22,6 +22,14 @@ corrompus: Array<IdBatiment>,
  */
 bouclier_pct: number, 
 /**
+ * D1445 : le bouclier dôme allumé au début du combat : ses PV, et ses PV pleins (le replay le montre à part de la base).
+ */
+bouclier?: [number, number], 
+/**
+ * D1454 : les tourelles de la base, soudées à elle (elles tirent d'une seule voix, l'unité « bat ») : pour le replay.
+ */
+tourelles: number, 
+/**
  * D1426 : la biomasse des unités tuées, entrée à l'Entrepôt (kg).
  */
 biomasse_kg: number, 

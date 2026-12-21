@@ -26,6 +26,14 @@ base_avant_pct: number, base_apres_pct: number,
  */
 bouclier_pct: number, 
 /**
+ * D1445 : le bouclier dôme allumé au début du combat : ses PV, et ses PV pleins (le replay le montre à part de la base).
+ */
+bouclier?: [number, number], 
+/**
+ * D1454 : les tourelles de la base, soudées à elle (elles tirent d'une seule voix, l'unité « bat ») : pour le replay.
+ */
+tourelles: number, 
+/**
  * Ce que l'assaillant a pillé.
  */
 pille: { [key in string]: number }, 

@@ -76,7 +76,8 @@ function nomUnite(vue: VueBase, combat: Combat, i: number): string {
     return remplir(t.vehicules_de, { nom: nomAdverse(combat) });
   }
   if (u.vaisseau !== undefined) return t.vehicule;
-  if (u.genre === 'tour') return t.tourelles;
+  // D1445 : la base et ses tourelles ne font qu'un.
+  if (u.genre === 'tour') return combat.defense || combat.raid ? t.base : t.tourelles;
   if (u.genre === 'garde') return t.gardes;
   if (u.genre === 'bat') return t.base;
   if (u.genre === 'ruche') return t.ruche;
@@ -118,6 +119,13 @@ export type LigneBilan = { modele: Modele; engages: number; neutralises: number;
 export function bilan(vue: VueBase, combat: Combat): LigneBilan[] {
   const fin = combat.sante.length - 1;
   return modeles(vue, combat).map((modele) => {
+    // D1445 : la base compte pour une, tourelles comprises ; à terre seulement si son bouclier n'a rien arrêté.
+    const base = modele.unites.find((i) => combat.unites[i].genre === 'bat');
+    if (base !== undefined) {
+      const arrete = combat.defense?.bouclier_pct ?? combat.raid?.bouclier_pct ?? 0;
+      const tombee = (combat.sante[fin]?.[base] ?? 0) <= 0 && arrete <= 0 ? 1 : 0;
+      return { modele, engages: 1, neutralises: tombee, restants: 1 - tombee, degats: infliges(combat, modele) };
+    }
     const n = neutralises(combat, modele, fin);
     return { modele, engages: modele.unites.length, neutralises: n, restants: modele.unites.length - n, degats: infliges(combat, modele) };
   });

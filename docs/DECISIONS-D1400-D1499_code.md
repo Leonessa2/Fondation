@@ -282,6 +282,13 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **À savoir** : `/admin` n'existe pas en production ; avant l'ouverture, il faudra un accès de modération.
 - Tests `dossier_public_et_signalement`, `alertes_sur_l_appareil`, `seulement_les_services_des_navigateurs`, `la_signature_se_verifie`, `un_panier_en_un_cargo` ; Wiki.
 
+**D1445 · 21/12/2026 · Mise en scène du combat : décor jusqu'aux bords, base d'un seul bloc, bouclier devant** (Preda, 21/12 : « qu'on ne voie pas la fin du décor sur les côtés, que le décor prenne toute la place à gauche, droite et bas (pas le haut) » ; « la structure et les tourelles ne font qu'un et ne doivent pas être dissociées, seul le bouclier peut être dissocié de la base et est visé en premier »). Codé.
+- **Décor** : plus de plateau ovale. Le terrain du combat se fond dans la vraie carte autour de lui (`outils/decors-larges.json`, refait par `node outils/decor-replay.mjs --larges`), jusqu'aux bords gauche, droit et bas ; au loin, le sol s'arrondit et fait l'horizon, le ciel reste en haut. Vaut pour tous les replays (ruche, horde, raid, interception).
+- **Base** : une seule ligne « Base », une seule santé pour les tourelles, les murs et les bâtiments ; ils tombent ensemble. Le bilan du rapport n'a plus de ligne « Tourelles » à part.
+- **Bouclier** : sa ligne et son dôme, seulement s'il était allumé et chargé. Les coups s'écrasent sur lui tant qu'il tient, puis il éclate et la base commence à perdre. C'est déjà le compte du moteur (D974) ; le compte rendu garde maintenant ses PV du début (`bouclier` dans `Defense` et `IssueRaid`). Un combat plus ancien ne le montre que s'il est tombé.
+- **La règle du combat ne change pas** : dans le calcul, les tourelles ont encore leur propre santé, et une tourelle à 0 % se tait (Q-K336).
+- Téléphone debout : la scène est un peu plus large, la base et l'assaillant y tiennent en entier.
+
 **D1446 · 21/12/2026 · Radar des flottes plus large, une monnaie au nom propre par planète** (Preda, 21/12 : « le diamètre du radar n'est pas très grand » ; « tu ajoutes la première lettre de la planète et tu mets un x ensuite »). Codé.
 - **Radar** : la détection de chaque véhicule est triplée (de 60 à 180 u, soit 6 à 18 km ; doublée avec un radar de bord). Les deux stations gardent 30 km.
 - **Monnaies** : Tx (Teide), Ax (Aliare), Cx (Celean), Jx (Jadème), Vx (Veyra), Ox (Ossane), Mx (Méride), Nx (Naesepe) et Hx (Thalys, le T étant à Teide). Le Px reste la référence. Tous les écrans montrent la monnaie de la base du joueur ; les textes s'écrivent toujours avec « TX », remplacé à l'ouverture (`planete-textes.ts`). Répond à Q-K185.
@@ -326,8 +333,34 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Textes** : « de {nom} » s'élide partout devant une voyelle (« d'Aliare »).
 - **Pas vu** : un vrai téléphone. Le repérage du pillard était forcé pour l'essai (`REPERAGE_PCT=100`).
 
+**D1453 · 21/12/2026 · Replay de combat en volume** (Preda, 21/12 : « il faudrait que tu améliores la qualité graphique »). Codé.
+- Sol, ciel et unités en 3D éclairée (WebGL2) : soleil rasant, ombres portées, matières, brume, fumée en volutes, étincelles, tirs lumineux (`outils/replay-rendu.js`, posé dans le replay par `outils/replay-combat.mjs`).
+- Petites configurations : la finesse baisse d'elle-même si l'image traîne, puis le replay revient au dessin en points d'avant ; pareil sans carte graphique (`?points` le force). Mesuré : 9 à 10 ms par image en 2706 × 1372 sur une RTX 2080 Super, grosse bataille comprise. Pas mesuré sur un petit PC ni sur un vrai téléphone.
+
+**D1454 · 21/12/2026 · La base et ses tourelles, une seule santé dans le calcul aussi** (Preda, 21/12 : « oui » à Q-K336). Codé.
+- Chaque tourelle (posée ou louée) ajoute 8 à la santé de la colonie (`pv_tourelle` ; la colonie seule : 18 à 120) et tire tant que la base tient. On ne vise plus une tourelle à part. Vaut pour les hordes et les raids ; bastions, couvées et villes ne changent pas.
+- Le bouclier est dans l'échange, devant la base : une base presque à terre ne tombe plus derrière un bouclier chargé.
+- **Hordes** : la plus grande que la base tient se mesure à 2 points de dégâts (`degats_geres_pct`, 5 avant). Sans cela elles doublaient et ôtaient 5 % à chaque passage. Mesuré sur 20 hordes par cas : base défendue, 20 sur 20 repoussées, 0,4 à 1,5 % perdus par horde (0 à 1 % avant) ; force 4 à 7 pour une base développée (4 à 9 avant), 0,4 à 1,6 pour une base neuve (2 à 4 avant).
+- **Première horde** : 6 unités de chaque sorte (8 et 2 avant). Sans préparatif elle passe 4 fois sur 5 ; une tourelle louée ou une patrouille la repousse 9 fois sur 10.
+- **Raids** : 2 véhicules contre 2 tourelles, 53 % d'état perdu (57 avant) ; 3 contre 4, 66 % (80 avant) ; 5 contre 4, toujours 100 %.
+- PROVISOIRE : ces chiffres.
+
+**D1455 · 21/12/2026 · Des lots d'unités, et la base de la vue Surface dans le replay** (Preda, 21/12 : « il faut qu'une unité représente un lot d'unités […] (un Grouillant, tu le représentes avec 5 à 10 unités) », « que la base utilise le modèle qu'on a créé pour la vue Surface ainsi que son bouclier »). Codé.
+- **Lots** : une unité du calcul est montrée par un groupe : Grouillant 8, garde 6, Cracheur 5, véhicule 3, Béhémoth 2. Le groupe perd ses membres un à un avec la santé de l'unité, et tire à plusieurs. Au-delà de 230 à l'écran, les groupes se resserrent. Le calcul ne change pas.
+- **Base** : la colonie à dôme v17, rendue sous l'angle du replay (`node outils/colonie-replay.mjs` → `client/public/combat/colonie_*.webp`, 235 Ko en tout) ; neuve, attaquée puis détruite selon sa santé, son anneau à la couleur du camp.
+- **Bouclier** : le v6, le même programme que là-bas, joué en direct : il vire du bleu au rose et se fissure avec l'usure, s'allume aux points d'impact, puis éclate.
+
 **D1456 · 21/12/2026 · Une image et un rôle pour chaque objet** (Preda, 21/12 : « ajoute les images et descriptions manquantes »). Codé.
 - 56 images libres de plus (Unsplash, `docs/IMAGES.md`) : pièces et machines des lignes, machines de la Cuisine, calcaire, protéine, gel nutritif, train, modules, blindages, ration, bottes. Aucun objet du jeu n'est plus sans image.
 - Chaque objet dit à quoi il sert, sous sa phrase d'humour : sur sa fiche (Entrepôt, soute, véhicule, module) et dans le Wiki. `usageObjet` prend le texte de l'objet, sinon celui de sa famille (plans, armes, armures…), sinon celui de sa catégorie.
 - « Sert à fabriquer : … » est lu dans les recettes (`sertAFabriquer`) : il reste juste quand elles changent.
 - « S'utilise » nomme aussi la Façonneuse, l'Assembleuse et la Fonderie pour leurs machines et leurs moules, le Lance-missiles pour les missiles.
+
+**D1457 · 21/12/2026 · Replay de combat refait : la vraie carte, des unités sculptées** (Preda, 21/12 : « ce n'est pas digne d'un jeu triple A », « remets-toi en question »). Codé. Remplace le rendu de D1453 ; les règles (D1454, D1455) ne bougent pas.
+- **Autocritique** : le sol était une copie floue de la carte (un point tous les 500 m) couverte de bruit et de lignes d'hologramme, alors que les cartes K421 validées existaient ; les créatures étaient des boules et des tubes ; la caméra était fixe et le premier plan vide. Livré sans l'avoir assez regardé en taille réelle.
+- **Sol** : la carte K421 du lieu, recalculée à 8 pixels par unité près du combat et 3 au loin, posée sur son vrai relief, avec son eau, ses forêts et son mucus (`node outils/decor3d-replay.mjs` ; cartes seulement lues). Quatre lieux, comme avant ; combats de Teide en été en (1785, 2534), d'Aliare en (898, 628), plus dégagés.
+- **Unités** : Grouillant, Cracheur, Béhémoth, char, garde, aiguillon, sporuleur et ruche sculptés, animés et rendus d'avance (`node outils/unites-replay.mjs`).
+- **Effets** : explosions, fumées et éclaboussures d'acide en volume (`node outils/effets-replay.mjs`) ; les tourelles tirent en rafale, la base touchée fume. Caméra qui bouge lentement. Lignes d'écran et cadre retirés.
+- **Petites configurations** : la finesse baisse de 100 à 50 %, puis le sol se fige en image, puis le dessin en points d'avant (`?points`). Le réglage suit le temps réel, plus celui du combat : ×2 et ×4 ne dégradent plus l'image.
+- **Mesuré** (PC de Preda, commandes de dessin 3D seules) : 6,7 ms par image en 2706 × 1551, 5,6 ms en 1944 × 1122, pointes de 11 à 38 ms. **Poids** : 4,4 à 5 Mo d'images par combat, plus 1,3 Mo de programme compressé.
+- **Pas vu** : un petit PC, un vrai téléphone, la fluidité dans une fenêtre visible (essais dans un volet ralenti).

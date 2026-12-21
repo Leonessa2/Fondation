@@ -189,6 +189,40 @@ function unitesReplay(combat: Combat) {
   return combat.unites.map((u) => ({ camp: u.camp === 'assaillant' ? 'A' : 'D', type: DESSIN_REPLAY[u.genre] ?? u.genre }));
 }
 
+/** D1445 : la base est un seul bloc (ses tourelles et sa structure ne se séparent pas) ; seul son bouclier dôme est à
+ *  part, et il encaisse d'abord, comme le compte le moteur. Rend la part de santé de la base et du bouclier au début de
+ *  chaque salve. `garde_pct` : ce que la base a vraiment perdu (une vague est plafonnée). */
+function baseEtBouclier(combat: Combat, garde_pct: number, arrete_pct: number, pv?: [number, number]) {
+  const i = combat.unites.findIndex((u) => u.camp === 'defenseur' && u.genre === 'bat');
+  const debut = combat.sante[0]?.[i] ?? 1;
+  const perdus = combat.sante.map((s) => Math.min((debut - (s[i] ?? debut)) * 100, garde_pct + arrete_pct));
+  const arrondi = (x: number) => Math.round(Math.min(1, Math.max(0, x)) * 1000) / 1000;
+  // Un combat d'avant D1445 ne garde pas les PV du bouclier : on ne le montre que s'il est tombé (il a tout donné).
+  const [avant, max] = pv ?? (arrete_pct > 0 && garde_pct > 0 ? [arrete_pct, arrete_pct] : [0, 0]);
+  return {
+    sante_base: perdus.map((p) => arrondi(debut - Math.max(0, p - arrete_pct) / 100)),
+    bouclier: max > 0 ? perdus.map((p) => arrondi((avant - Math.min(p, arrete_pct)) / max)) : undefined,
+  };
+}
+
+/** D1454 : dans le calcul, la base tire d'une seule voix. Le replay lui rend ses tourelles : elles s'ajoutent au bout des
+ *  unités et se partagent ses tirs, un chacune (la base elle-même ne tire que ses missiles). */
+function avecTourelles<T extends { unites: { camp: string; type: string }[]; sante: number[][]; salves: { de: number }[][] }>(donnees: T, combat: Combat): T {
+  const n = combat.defense?.tourelles ?? combat.raid?.tourelles ?? 0;
+  const bat = donnees.unites.findIndex((u) => u.camp === 'D' && u.type === 'bat');
+  if (n < 1 || bat < 0) return donnees;
+  const premiere = donnees.unites.length;
+  return {
+    ...donnees,
+    unites: [...donnees.unites, ...Array.from({ length: n }, () => ({ camp: 'D', type: 'tour' }))],
+    sante: donnees.sante.map((s) => [...s, ...Array.from({ length: n }, () => s[bat] ?? 1)]),
+    salves: donnees.salves.map((salve, k) => {
+      let rang = 0;
+      return salve.map((x, i) => (x.de === bat && !combat.salves[k][i].missile ? { ...x, de: premiere + (rang++ % n) } : x));
+    }),
+  };
+}
+
 /** L'adresse du replay d'un combat. `integre` : dans la page du rapport, à la place de la scène (sans ✕
  *  ni « Rapport détaillé »). */
 export function adresseReplay(vue: VueBase, combat: Combat, integre = false): string {
@@ -272,6 +306,7 @@ function donneesRaid(vue: VueBase, combat: Combat, raid: IssueRaid) {
       : { k: t.replay.touchee_k, h: t.replay.touchee_h, txt: remplir(t.replay.touchee, valeurs) };
   const donnees = {
     base: true,
+    ...baseEtBouclier(combat, raid.base_avant_pct - raid.base_apres_pct, raid.bouclier_pct ?? 0, raid.bouclier),
     titre: t.titre_replay,
     lieu: decor(raid.planete),
     who: assaillant ? [t.replay.ton_raid, t.replay.colonie] : [t.replay.assaillant, t.replay.ta_base],
@@ -284,7 +319,7 @@ function donneesRaid(vue: VueBase, combat: Combat, raid: IssueRaid) {
     ),
     issue,
   };
-  return donnees;
+  return avecTourelles(donnees, combat);
 }
 
 /** Le replay d'une interception (D688) : deux flottes face à face, sur la route du pillard. */
@@ -325,6 +360,7 @@ function donneesDefense(vue: VueBase, combat: Combat, defense: Defense) {
     : { k: t.passee_k, h: t.passee_h, txt: remplir(t.passee, { pct }) };
   const donnees = {
     base: true,
+    ...baseEtBouclier(combat, defense.degats_pct, defense.bouclier_pct ?? 0, defense.bouclier),
     titre: t.titre_replay,
     lieu: decor(jeu.planete),
     // D1358 : la petite horde de la prise en main n’est pas « la ruche niveau 11 » : c’est son avant-garde.
@@ -337,7 +373,7 @@ function donneesDefense(vue: VueBase, combat: Combat, defense: Defense) {
     ),
     issue,
   };
-  return donnees;
+  return avecTourelles(donnees, combat);
 }
 
 /** Le nom d'un genre de l'Essaim, au pluriel si besoin. */

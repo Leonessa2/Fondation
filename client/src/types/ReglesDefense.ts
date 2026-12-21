@@ -18,6 +18,11 @@ annonce_s: number,
  */
 part_horde: number, blindage_tourelle: number, 
 /**
+ * D1454 : la base et ses tourelles ne font qu'un : ce que chaque tourelle ajoute à la santé de la colonie au combat (en
+ * véhicules de référence, comme `pv` de sa fiche).
+ */
+pv_tourelle: number, 
+/**
  * D1112 : une vague ôte au plus tant de points d'état à la colonie.
  */
 degats_max_pct: number, 

@@ -54,6 +54,27 @@ pub fn absorbe(etat: &EtatBase, degats_pct: f64) -> f64 {
     }
 }
 
+/// D1454 : ce que le bouclier ajoute devant la santé de la base pendant le combat (1 PV = 1 point d'état) : il est touché
+/// le premier, et la base ne tombe pas tant qu'il tient.
+pub fn devant(etat: &EtatBase) -> f64 {
+    absorbe(etat, f64::MAX) / 100.0
+}
+
+/// D1454 : le combat fini, la santé de la base (la dernière unité) se note sans son bouclier (le replay le montre à part).
+pub fn sans_bouclier(sante: &mut [Vec<f64>], devant: f64) {
+    for s in sante {
+        if let Some(base) = s.last_mut() {
+            *base = (*base - devant).max(0.0);
+        }
+    }
+}
+
+/// D1445 : le bouclier au début d'un combat, s'il est allumé et chargé : ses PV du moment et ses PV pleins.
+pub fn au_combat(d: &Donnees, etat: &EtatBase) -> Option<(f64, f64)> {
+    let max = pv_max(d, etat);
+    (etat.bouclier && etat.bouclier_pv > 0.0 && max > 0.0).then(|| (etat.bouclier_pv.min(max), max))
+}
+
 /// Le bouclier allumé se recharge pendant `heures`, jusqu'à ses PV pleins.
 pub fn recharger(d: &Donnees, etat: &mut EtatBase, heures: f64) {
     let max = pv_max(d, etat);

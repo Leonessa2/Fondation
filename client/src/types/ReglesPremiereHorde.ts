@@ -9,7 +9,7 @@ export type ReglesPremiereHorde = {
  */
 delai_s: number, 
 /**
- * Au plus tant d'unités par sorte.
+ * D1454 : tant d'unités de chaque sorte (celles de la plus jeune couvée).
  */
 par_sorte: number, 
 /**

@@ -142,6 +142,15 @@ body.reel .ctl{z-index:9}
 /* Contre l'Essaim, pas de forces de sécurité (elles viennent pour les raids des joueurs), et l'état
    de la base au combat n'est pas son état réel : le résultat donne les dégâts que la base garde. */
 body.reel .basebar.on{display:none}
+/* D1445 : le décor va jusqu'aux bords ; les coins ne s'assombrissent plus que sous les textes. */
+body.reel .vign{background:radial-gradient(ellipse 34% 30% at 0 100%,rgba(0,0,0,.6),transparent),radial-gradient(ellipse 22% 24% at 50% 100%,rgba(0,0,0,.45),transparent)}
+body.reel .frame{display:none}
+body.reel .vign{background:linear-gradient(180deg,rgba(6,9,18,.62),rgba(6,9,18,.30) 16%,transparent 34%),radial-gradient(ellipse 34% 30% at 0 100%,rgba(0,0,0,.6),transparent),radial-gradient(ellipse 22% 24% at 50% 100%,rgba(0,0,0,.45),transparent)!important}
+body.reel .scan{display:none}
+body.reel{text-shadow:0 1px 3px rgba(0,0,0,.75)}
+body.reel .lab img{width:clamp(18px,3.2vh,36px);height:clamp(18px,3.2vh,36px)}
+body.reel .row[data-c="bou"] .lab{color:#9fe8ff;border-color:rgba(120,220,255,.6)}
+body.reel .row[data-c="bou"] .val i{background:linear-gradient(270deg,rgba(40,150,200,.95),rgba(90,205,245,.72))}
 </style>
 </head>
 <body>
