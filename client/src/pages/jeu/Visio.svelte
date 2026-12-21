@@ -36,6 +36,9 @@
     passerExplications,
     pret,
     progression,
+    alerte,
+    attente,
+    couperCourant,
     repliqueSuivante,
     TUTO,
     visio,
@@ -516,6 +519,9 @@
               {/if}
               {#if recul > 0}
                 <button class="btn sm" onclick={() => (recul = 0)}>{t.revenir}</button>
+              {:else if attente() === 'silence'}
+                <!-- D1360 : l’alerte du chapitre 4. -->
+                <button class="btn plein clignote" disabled={alerte.noir} onclick={couperCourant}>{t.couper_courant}</button>
               {:else if aBouton(etape)}
                 <button class="btn sm clignote" onclick={repliqueSuivante}>
                   {reste > 0 ? t.suite : t.compris}

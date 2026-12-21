@@ -652,9 +652,8 @@ async fn la_base_du_joueur(base: PgPool) {
     let gestes = [
         (json!({ "type": "transferer_ia" }), 1),
         (json!({ "type": "visiter", "lieu": "centrale" }), 2),
-        (json!({ "type": "allumer_centrale" }), 3),
-        (json!({ "type": "relancer", "batiment": "commandement" }), 4),
-        (json!({ "type": "relancer", "batiment": "quai" }), 5),
+        // D1360 : le courant relance toute la base d'un coup.
+        (json!({ "type": "allumer_centrale" }), 5),
         (json!({ "type": "visiter", "lieu": "entrepot" }), 6),
         (json!({ "type": "visiter", "lieu": "metropole" }), 7),
         (vendre_minerai, 8),

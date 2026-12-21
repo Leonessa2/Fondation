@@ -1660,4 +1660,15 @@
       }
     }
   }
+  /* D1360 : en 1024 de large, « Chaudières » tient dans sa case. */
+  @container (max-width: 599.98px) {
+    .rl-etage {
+      padding-left: 8px;
+      padding-right: 8px;
+    }
+    .rl-etage .k {
+      font-size: 11px;
+      letter-spacing: 0.2px;
+    }
+  }
 </style>

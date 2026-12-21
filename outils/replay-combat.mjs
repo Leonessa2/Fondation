@@ -135,14 +135,15 @@ remplacer(
   'const nm=si===1&&S.base&&!S.reel?',
 );
 // « Rapport détaillé » ouvre le rapport du jeu (D608) : le cadre le demande au jeu, qui se ferme dessus.
+// D1360 : « Continuer » d'abord, pour revenir au jeu sans chercher la croix.
 // Intégré au rapport (?integre), il ne reste que « Revoir ».
 remplacer(
   '<div class="btns"><button class="p" id="bRap">Rapport détaillé</button><button id="bRev">Revoir</button></div>',
-  '<div class="btns">${INTEGRE?\'\':\'<button class="p" id="bRap">Rapport détaillé</button>\'}<button id="bRev"${INTEGRE?\' class="p"\':\'\'}>Revoir</button></div>',
+  '<div class="btns">${INTEGRE?\'\':\'<button class="p" id="bFin">Continuer</button><button id="bRap">Rapport détaillé</button>\'}<button id="bRev"${INTEGRE?\' class="p"\':\'\'}>Revoir</button></div>',
 );
 remplacer(
   "document.getElementById('bRap').onclick=",
-  "if(!INTEGRE&&S.reel)document.getElementById('bRap').onclick=()=>parent.postMessage({type:'rapport-replay'},location.origin);\n  else if(!INTEGRE)document.getElementById('bRap').onclick=",
+  "if(!INTEGRE)document.getElementById('bFin').onclick=()=>parent.postMessage({type:'fermer-replay'},location.origin);\n  if(!INTEGRE&&S.reel)document.getElementById('bRap').onclick=()=>parent.postMessage({type:'rapport-replay'},location.origin);\n  else if(!INTEGRE)document.getElementById('bRap').onclick=",
 );
 
 // Le lieu du combat : la ruche sur la carte de Teide (minicarte).

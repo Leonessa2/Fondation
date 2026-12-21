@@ -335,8 +335,20 @@
       padding: 2px 0 4px;
     }
   }
-  /* Vraiment trop étroit : les symboles seuls, même avec peu de bâtiments. */
+  /* D1360 (Preda : « toujours vérifier en 1024 × 768 ») : en 1024 de large, les noms restent, un peu plus serrés ;
+     l'Aide de camp peut dire « ouvre l'Entrepôt ». */
   @container (max-width: 699.98px) {
+    .peu .nom-texte {
+      font-size: 10.5px;
+      letter-spacing: -0.035em;
+    }
+    .peu .fam-noms {
+      gap: 0;
+      padding: 0 1px;
+    }
+  }
+  /* Vraiment trop étroit : les symboles seuls, même avec peu de bâtiments. */
+  @container (max-width: 519.98px) {
     .peu .nom-texte {
       position: absolute;
       width: 1px;

@@ -149,6 +149,17 @@ export function remplissageForeuse(etape: number): number {
   return 0.94 * (1 - Math.exp(-(Date.now() - debutScene) / 14000));
 }
 
+/** D1360 : l’alerte de l’Essaim du chapitre 4. `noir` : le courant est coupé, la nuée passe (Alerte.svelte). */
+export const alerte = $state({ noir: false });
+export function couperCourant(): void {
+  alerte.noir = true;
+}
+/** La nuée est passée : le courant revient, l’IA reprend. */
+export function finAlerte(): void {
+  alerte.noir = false;
+  if (attente() === 'silence') repliqueSuivante();
+}
+
 /** Vrai quand l'IA apprend au joueur à choisir sa Métropole favorite. */
 /** D1191 : les abonnements que la prise en main fait prendre à la Régie (comme `reseaux::ABONNEMENTS_TUTO`). */
 export const ABONNEMENTS_TUTO = ['electricite', 'eau', 'gaz'];
@@ -213,7 +224,8 @@ export function attente(): string | null {
  */
 export function pret(): boolean {
   // D1354 : pendant que la horde arrive (« combat »), l’IA ne demande rien : rien ne clignote.
-  if (visio.file[0]?.attend === 'combat') return false;
+  // D1360 : de même pendant l’alerte du chapitre 4, où seul compte le bouton « Couper le courant ».
+  if (visio.file[0]?.attend === 'combat' || visio.file[0]?.attend === 'silence') return false;
   return visio.file.length <= 1 || visio.file[0].attend !== undefined;
 }
 

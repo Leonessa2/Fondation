@@ -159,10 +159,10 @@ Le simulateur suit déjà la prise en main (règle D921) : il faudra le mettre �
 
 | N° | Question | Décision concernée |
 |---|---|---|
-| Q-PEM1 | Le prêt de Floresance doit-il rester **obligatoire** dans la prise en main, ou devenir un objectif ouvert juste après ? | D985 (« le joueur devra en contracter un au tuto ») |
+| Q-PEM1 | Le prêt de Floresance doit-il rester **obligatoire** dans la prise en main, ou devenir un objectif ouvert juste après ? | D985 (« le joueur devra en contracter un au tuto ») ; **répondu (Preda, 21/12)** : il reste obligatoire → D1360 |
 | Q-PEM2 | Les abonnements de la Régie : les apprendre dans la prise en main, ou quand l'aide de la Capitale approche de sa fin (l'IA prévient) ? | D877, D1189, D1192 |
 | Q-PEM3 | Accepte-t-on une cinématique d'arrivée (vue Espace → Teide → base) de 30 secondes, passable ? | D726–D729, D816 (vues cinématiques) |
-| Q-PEM4 | Peut-on fusionner les remises en route (Centrale, Commandement, Quai, Entrepôt) en une cascade d'un seul geste ? | D529–D531, D533 |
+| Q-PEM4 | Peut-on fusionner les remises en route (Centrale, Commandement, Quai, Entrepôt) en une cascade d'un seul geste ? | D529–D531, D533 ; **répondu (Preda, 21/12)** : oui, tout d’un coup → D1360 |
 | Q-PEM5 | Le Fox doit-il être **déjà monté** au Spatioport (une étape au lieu de cinq), ou garde-t-on le montage comme leçon des véhicules ? | D544, D545, D1195 |
 | Q-PEM6 | Ne plus griser le reste de l'interface pendant la prise en main (l'IA réagit au lieu de bloquer) ? | D538, D1189 |
 | Q-PEM7 | Faut-il une histoire qui donne un enjeu au début (comme l'ancienne ronde du commandant), même courte ? | D543 abandonnée en D545 |

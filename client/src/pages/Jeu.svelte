@@ -68,6 +68,7 @@
   import { session } from '../lib/etat.svelte';
   import type { EtatPrologue } from '../types/EtatPrologue';
   import FinChapitre from './jeu/FinChapitre.svelte';
+  import Alerte from './jeu/Alerte.svelte';
 
   let { moi, lieu: demande }: { moi: Moi; lieu: Lieu } = $props();
 
@@ -284,7 +285,8 @@
         .at(-1);
       if (cible === dernier) return;
       dernier = cible;
-      cible?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: doux ? 'smooth' : 'auto' });
+      // D1360 : sur téléphone, au milieu : au ras du bas, le visiophone et la barre du bas le recouvraient.
+      cible?.scrollIntoView({ block: ui.etroit ? 'center' : 'nearest', inline: 'nearest', behavior: doux ? 'smooth' : 'auto' });
     }, 400);
     return () => clearInterval(ronde);
   });
@@ -352,6 +354,18 @@
   // D1191 (Preda, 18/12 : « les boutons qu'on ne peut pas encore cliquer pendant le tuto doivent être grisés, afin de
   // ne pas perdre le joueur ») : tant que l'IA n'a pas fini de parler, le jeu refuse les actions (D538) ; leurs boutons
   // sont grisés et ne se cliquent pas. Ceux de la parole de l'IA (suite, relire, passer) restent actifs.
+  // D1360 : le courant de la Capitale revient : toute la base se rallume d’un coup, bâtiment après bâtiment.
+  let rallume = $state(false);
+  let etapeAvant: number | null = null;
+  $effect(() => {
+    const etape = jeu.vue?.etat.tutoriel;
+    if (etape === undefined) return;
+    if (etapeAvant === TUTO.ALLUMER_CENTRALE && etape > TUTO.ALLUMER_CENTRALE && etape < TUTO.LIBRE) {
+      rallume = true;
+      setTimeout(() => (rallume = false), 2600);
+    }
+    etapeAvant = etape;
+  });
   const attendIa = $derived(jeu.vue !== null && jeu.vue.etat.tutoriel < TUTO.LIBRE && visio.file.length > 1 && attente() === null);
 </script>
 
@@ -360,6 +374,7 @@
   class:attend-ia={attendIa}
   class:etroit={ui.etroit}
   class:sous-carte={lieu.vue === 'planete'}
+  class:rallume
   class:eteint={jeu.vue !== null && jeu.vue.etat.tutoriel <= TUTO.ALLUMER_CENTRALE}
 >
   <img class="fond" src={IMAGES.fond} alt="" />
@@ -511,6 +526,7 @@
     <Replay />
     {#if arrivee}<Arrivee planete={jeu.planete} depuis={apresPrologue ? 2 : 0} fin={finirArrivee} />{/if}
     <FinChapitre />
+    <Alerte />
 
     <!-- D966 : les livraisons en cours, discrètement, en bas à droite (sur téléphone : dans le visiophone). -->
     <!-- D1359 : pas pendant la prise en main, où le visiophone les montre déjà (elle recouvrait ses boutons). -->
@@ -545,6 +561,49 @@
   }
   .cadre.eteint > :global(*) {
     filter: grayscale(1) brightness(0.8);
+  }
+  /* D1360 : le courant revient. Deux creux seulement, pas de clignotement rapide. */
+  @media (prefers-reduced-motion: no-preference) {
+    .cadre.rallume > :global(*) {
+      animation: courant 1.5s ease-out;
+    }
+    .cadre.rallume :global(.barre-noms .nom) {
+      animation: allume 0.7s ease-out backwards;
+      animation-delay: 0.3s;
+    }
+    .cadre.rallume :global(.barre-noms .fam-noms .nom + .nom) {
+      animation-delay: 0.65s;
+    }
+    .cadre.rallume :global(.barre-noms .fam-noms + .fam-noms .nom) {
+      animation-delay: 1s;
+    }
+    .cadre.rallume :global(.barre-noms .fam-noms + .fam-noms .nom + .nom) {
+      animation-delay: 1.35s;
+    }
+  }
+  @keyframes courant {
+    0% {
+      filter: grayscale(1) brightness(0.8);
+    }
+    22% {
+      filter: grayscale(0.4) brightness(1.25);
+    }
+    40% {
+      filter: grayscale(0.8) brightness(0.7);
+    }
+    100% {
+      filter: grayscale(0) brightness(1);
+    }
+  }
+  @keyframes allume {
+    from {
+      opacity: 0.12;
+      background-color: rgba(67, 209, 255, 0);
+    }
+    45% {
+      opacity: 1;
+      background-color: rgba(67, 209, 255, 0.4);
+    }
   }
   /* D1351 : l’arrivée cinématique garde ses couleurs. */
   .cadre.eteint > :global(.arrivee) {

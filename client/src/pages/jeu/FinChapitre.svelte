@@ -29,9 +29,14 @@
       const n = chapitre(etape);
       if (vu !== null && vu > 0 && n > vu) {
         const final = n > titres.length;
-        fete = { numero: n - 1, final };
+        const montrer = () => {
+          fete = { numero: n - 1, final };
+          if (!final) minuterie = setTimeout(() => (fete = null), 6000);
+        };
         clearTimeout(minuterie);
-        if (!final) minuterie = setTimeout(() => (fete = null), 6000);
+        // D1360 : le premier chapitre finit sur la base qui se rallume : le bandeau la laisse d'abord voir.
+        if (n === 2) minuterie = setTimeout(montrer, 2300);
+        else montrer();
       }
       vu = n;
     });
@@ -59,7 +64,8 @@
   .fete {
     position: fixed;
     z-index: 120;
-    top: 92px;
+    /* D1360 : sous la barre des bâtiments, que le joueur doit pouvoir lire. */
+    top: 136px;
     left: 50%;
     width: min(520px, calc(100vw - 32px));
     transform: translateX(-50%);

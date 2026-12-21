@@ -698,7 +698,8 @@ function showResult(){
   const li=(s,cats)=>cats.map(c=>`<li><span>${(s==='D'&&S.labD&&S.labD[c])||T[c].n}</span><b>${Math.round(catPct(s,c,hp)*100)} %</b></li>`).join('');
   document.getElementById('card').innerHTML=`<div class="k">${k} · ${S.space?'orbite de '+lieu.planete:lieu.planete+', '+lieu.titre.toLowerCase()}</div><h2>${h}</h2><p>${txt}</p>
    <div class="cmp"><div class="a"><h4>${S.who[0]} · conservé</h4><ul>${li('A',S.cA)}</ul></div><div class="d"><h4>${S.who[1]} · conservé</h4><ul>${li('D',S.cD)}</ul></div></div>
-   <div class="btns">${INTEGRE?'':'<button class="p" id="bRap">Rapport détaillé</button>'}<button id="bRev"${INTEGRE?' class="p"':''}>Revoir</button></div>`;
+   <div class="btns">${INTEGRE?'':'<button class="p" id="bFin">Continuer</button><button id="bRap">Rapport détaillé</button>'}<button id="bRev"${INTEGRE?' class="p"':''}>Revoir</button></div>`;
+  if(!INTEGRE)document.getElementById('bFin').onclick=()=>parent.postMessage({type:'fermer-replay'},location.origin);
   if(!INTEGRE&&S.reel)document.getElementById('bRap').onclick=()=>parent.postMessage({type:'rapport-replay'},location.origin);
   else if(!INTEGRE)document.getElementById('bRap').onclick=e=>{e.currentTarget.textContent='Rapport salve par salve : à venir';};
   document.getElementById('bRev').onclick=()=>load(cur,lieu.id);

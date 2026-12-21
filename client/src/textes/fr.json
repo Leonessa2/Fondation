@@ -2714,16 +2714,24 @@
       "final_texte": "Ta base tourne toute seule. Raffine, vends, accepte des missions : à toi de faire de cet avant-poste une place forte.",
       "final_bouton": "À moi de jouer",
       "acquis": [
-        "La base a du courant : le Commandement et le Quai sont repartis.",
+        "La base a du courant : le Commandement, le Quai et l’Entrepôt sont repartis.",
         "Premier minerai vendu : de quoi payer Repair.",
         "Repair est passé, l’Excavation tourne et tes robots réparent la base.",
-        "Sellr t’a acheté ton minerai, course offerte, et l’Excavation est retapée.",
+        "L’Essaim est passé sans nous voir, Sellr t’a acheté ton minerai et l’Excavation est retapée.",
         "La Centrale tourne plus fort : la restauration peut continuer.",
         "Prêt en poche, réseaux payés, première mission choisie : tu connais ta planète.",
         "Le Fox est remonté, et il a chargé sa première cargaison.",
         "Livraison faite malgré la horde, et le Fox est rentré à la base.",
         "Périmètre rallumé, tourelles posées, Raffinerie en marche : ta base est à l’abri."
       ]
+    },
+    "alerte": {
+      "titre": "Alerte",
+      "texte": "Essaim en approche",
+      "noir": "La nuée passe au-dessus de la base",
+      "silence": "Plus une lumière. Plus un bruit.",
+      "passe": "La nuée continue sa route.",
+      "passer": "Passer"
     },
     "arrivee": {
       "titre": "Arrivée sur la planète",
@@ -2861,7 +2869,7 @@
           {
             "code": "E2M2",
             "voix": "ia",
-            "texte": "Elle est bien trop abîmée pour tenir seule. Bonne nouvelle : la Capitale nous prête son électricité et son eau, le temps qu’on se relève. Clique sur Brancher."
+            "texte": "Elle est bien trop abîmée pour tenir seule. Bonne nouvelle : la Capitale nous prête son électricité et son eau, le temps qu’on se relève. Clique sur Brancher, et toute la base se rallume."
           }
         ],
         "3": [
@@ -2898,9 +2906,21 @@
         ],
         "5": [
           {
+            "code": "E2M3",
+            "voix": "ia",
+            "texte": "Le courant arrive : le Commandement, le Quai et l’Entrepôt repartent aussi ! Regarde Énergie, en haut de l’écran : ce que la base consomme, en MW, sur ce dont elle dispose.",
+            "montre": "watt"
+          },
+          {
+            "code": "E3M2",
+            "voix": "ia",
+            "texte": "Premier constat : la base est à 99 % de dégâts. Le chiffre vient de s’afficher en haut de l’écran.",
+            "montre": "degats"
+          },
+          {
             "code": "E3M5",
             "voix": "ia",
-            "texte": "Un Quai, c’est une commande à la fois, livraison ou vente : ça suffira pour commencer. Je reconnecte l’Entrepôt : va voir ce qu’on peut leur vendre."
+            "texte": "Pour la retaper, il faut des TX, donc vendre. Le Quai reçoit les cargos, une commande à la fois. Ouvre l’Entrepôt : voyons ce qu’on a à leur proposer."
           }
         ],
         "6": [
@@ -3076,8 +3096,21 @@
           {
             "code": "E15M4",
             "voix": "ia",
-            "texte": "Des gens bien élevés ! En attendant leur cargo, retapons l’Excavation : clique sur BASE, tout à gauche, ouvre-la, puis clique sur Retaper, sous son nom, et valide.",
-            "tel": "Des gens bien élevés ! En attendant leur cargo, retapons l’Excavation : touche Port-Sélène, puis Base, en haut de l’écran ; ouvre-la, puis touche Retaper et valide."
+            "attend": "base",
+            "texte": "Des gens bien élevés ! Leur cargo est en route. Reviens à l’avant-poste : clique sur BASE, tout à gauche.",
+            "tel": "Des gens bien élevés ! Leur cargo est en route. Reviens à l’avant-poste : touche Port-Sélène, puis Base, en haut de l’écran."
+          },
+          {
+            "code": "E15A1",
+            "voix": "ia",
+            "attend": "silence",
+            "texte": "Contact ! Une nuée de l’Essaim vole droit sur nous, et nos tourelles sont éteintes : impossible de se battre. Coupe le courant, qu’elle nous prenne pour une épave !"
+          },
+          {
+            "code": "E15M6",
+            "voix": "ia",
+            "texte": "Elle est passée. Elle reviendra, et il nous faudra des défenses. En attendant, on se relève : ouvre l’Excavation, clique sur Retaper, sous son nom, puis valide.",
+            "tel": "Elle est passée. Elle reviendra, et il nous faudra des défenses. En attendant, on se relève : ouvre l’Excavation, touche Retaper, puis valide."
           }
         ],
         "20": [
@@ -3593,6 +3626,7 @@
         "À l’abri"
       ],
       "chapitre": "Chapitre {n} sur {total}",
+      "couper_courant": "Couper le courant",
       "relire": "Revoir le message précédent",
       "revenir": "Revenir",
       "perimetre": {

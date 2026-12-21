@@ -1812,7 +1812,10 @@ fn appliquer(
             if etat.tutoriel != TUTO_ALLUMER_CENTRALE {
                 return Err(Refus::DemandeInvalide);
             }
-            etat.tutoriel = TUTO_REBRANCHER_COMMANDEMENT;
+            // D1360 (Preda, 21/12 : « on peut rallumer toute la base d'un seul coup si c'est mieux ») : le courant de la
+            // Capitale relance d'un coup la Centrale, le Commandement, le Quai et l'Entrepôt. Les étapes 3 et 4 ne se
+            // jouent plus, sauf pour les parties qui s'y trouvent déjà.
+            etat.tutoriel = TUTO_OUVRIR_ENTREPOT;
             Ok(())
         }
         Action::Relancer { batiment } => {
@@ -7581,12 +7584,10 @@ mod tests {
         jouer(&mut etat, &Action::AllumerCentrale, 4).unwrap();
         assert!(!etat.centrale_eteinte());
         assert_eq!(etat.centrale.charge_pct, 50);
-        // Le Commandement, puis les Quais : sans eux, aucune société ne peut venir.
-        assert!(!etat.connecte(IdBatiment::Quai));
-        jouer(&mut etat, &relancer(IdBatiment::Commandement), 5).unwrap();
+        // D1360 : tout repart d'un seul geste, le Commandement, le Quai et l'Entrepôt compris.
+        assert_eq!(etat.tutoriel, TUTO_OUVRIR_ENTREPOT);
         assert!(etat.connecte(IdBatiment::Quai));
-        assert!(!etat.connecte(IdBatiment::Entrepot));
-        jouer(&mut etat, &relancer(IdBatiment::Quai), 5).unwrap();
+        assert!(etat.connecte(IdBatiment::Entrepot));
         jouer(&mut etat, &visiter(LieuVisite::Entrepot), 6).unwrap();
         jouer(&mut etat, &visiter(LieuVisite::Metropole), 7).unwrap();
         // L'IA ne connaît que la Métropole la plus éloignée.

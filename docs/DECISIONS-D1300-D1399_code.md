@@ -387,3 +387,11 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. PROVISO
 - **Barre des livraisons (D966)** masquée pendant la prise en main sur ordinateur : le visiophone montre déjà les cargos, et elle recouvrait « Mettre dans : Excavation » en 1366 × 768.
 - **Correction de D1358** : l’étape 12 ne se joue plus depuis D1345, il n’y avait donc pas de doublon avec l’étape 13. Celle-ci redit pourquoi il faut des robots.
 - **Pas touché, réponses de Preda attendues** : le prêt (Q-PEM1), la Régie (Q-PEM2), les remises en route (Q-PEM4). Un moment d’action vers le chapitre 3 ou 4 reste à décider.
+
+**D1360 · 21/12/2026 · Rallumage d’un seul geste, alerte de l’Essaim au chapitre 4** (Preda, 21/12 : « ajoute l’alerte de l’Essaim au chapitre 4 », « le prêt de Floresance je trouve que c’est bien », « on peut rallumer toute la base d’un seul coup si c’est mieux », « toujours vérifier […] pour une résolution PC de 1024 x 768 »).
+- **Rallumage (réponse à Q-PEM4)** : « Brancher » relance d’un coup la Centrale, le Commandement, le Quai et l’Entrepôt ; la barre des bâtiments s’allume case après case. Les étapes 3 et 4 ne se jouent plus (gardées pour les parties qui s’y trouvent).
+- **Alerte (chapitre 4)** : de retour à la base après la vente à Sellr, l’IA annonce une nuée et les tourelles éteintes. Le joueur clique « Couper le courant » : la base vue du ciel s’éteint, la nuée passe au-dessus, son ombre au sol, puis les lampes se rallument (9 s, passable). Aucune règle, aucun dégât, rien à perdre : tout est dans le navigateur (`Alerte.svelte`, geste `silence`). Elle prépare le besoin de courant (chapitre 5) et la horde (chapitres 8 et 9). Animation réduite respectée.
+- **Prêt de Floresance (réponse à Q-PEM1)** : il reste dans la prise en main, il endette le joueur et lui montre le mécanisme.
+- **1024 × 768** : la barre des bâtiments garde ses noms (elle ne montrait plus que les symboles) ; le bandeau de fin de chapitre passe sous cette barre. Tout écran touché se vérifie désormais aussi dans ce format.
+- **Ralenti de combat** : la carte de fin propose d’abord « Continuer », pour revenir au jeu sans chercher la croix (`outils/replay-combat.mjs`).
+- **Téléphone** : le bouton visé vient au milieu de l’écran, plus sous le visiophone.
