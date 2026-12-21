@@ -2,6 +2,8 @@
 // plusieurs fois avec les règles du combat (`combat::estimer`) : ici, on ne calcule rien.
 
 import type { Estimation } from '../types/Estimation';
+import type { EstimationVague } from '../types/EstimationVague';
+import type { EtatBase } from '../types/EtatBase';
 import type { VueBase } from '../types/VueBase';
 import { chargerMoteur } from './moteur';
 
@@ -18,4 +20,22 @@ export function cleEstimation(vue: VueBase, numero: number, ruche: number): stri
 export async function estimerAttaque(vue: VueBase, numero: number, ruche: number): Promise<Estimation | null> {
   const moteur = await chargerMoteur();
   return moteur.estimerAttaque(JSON.stringify(vue.etat), numero, ruche, vue.maintenant);
+}
+
+/** D1437 : ce qui change les chances contre la vague : elle, et tout ce qui défend la base. */
+export function cleVague(vue: VueBase): string {
+  const e = vue.etat;
+  if (!e.vague) return '';
+  return JSON.stringify([e.vague, e.tourelles, e.locations, e.securite, e.bouclier, e.dome, Math.round(e.bouclier_pv), Math.round(e.degats_pct),
+    e.batiments, Object.entries(e.entrepot).filter(([o]) => o.startsWith('munitions') || o.includes('missile'))]);
+}
+
+/** Les chances contre la vague annoncée, avec la base telle qu'elle est ou changée par `modifier` (rien n'est envoyé). */
+export async function estimerVague(vue: VueBase, modifier?: (etat: EtatBase) => void): Promise<EstimationVague | null> {
+  const moteur = await chargerMoteur();
+  const texte = JSON.stringify(vue.etat);
+  if (!modifier) return moteur.estimerVague(texte);
+  const copie = JSON.parse(texte) as EtatBase;
+  modifier(copie);
+  return moteur.estimerVague(JSON.stringify(copie));
 }

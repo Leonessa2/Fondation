@@ -344,7 +344,7 @@ pub async fn chercher_connecte(etat: &Etat, en_tetes: &HeaderMap) -> Resultat<Op
 // Limites d'abus et envoi des mails.
 // ---------------------------------------------------------------------------------------
 
-fn limiter(etat: &Etat, cle: String, maximum: u32, fenetre: Duration) -> Resultat<()> {
+pub(crate) fn limiter(etat: &Etat, cle: String, maximum: u32, fenetre: Duration) -> Resultat<()> {
     if etat.limites.autoriser(&cle, maximum, fenetre) {
         Ok(())
     } else {
@@ -353,7 +353,7 @@ fn limiter(etat: &Etat, cle: String, maximum: u32, fenetre: Duration) -> Resulta
 }
 
 const MINUTE: Duration = Duration::from_secs(60);
-const HEURE: Duration = Duration::from_secs(3600);
+pub(crate) const HEURE: Duration = Duration::from_secs(3600);
 
 async fn envoyer(etat: &Etat, mail: Mail) -> Resultat<()> {
     etat.courrier.envoyer(mail).await.map_err(|e| {

@@ -287,6 +287,7 @@ pub fn garder(d: &Donnees, etat: &mut EtatBase, mut combat: Combat, camp: Camp) 
         }
     }
     etat.enterrer(d, combat.instant);
+    crate::faits::compter(etat, &combat, camp);
     etat.combats.push(combat);
     let trop = etat.combats.len().saturating_sub(5);
     etat.combats.drain(..trop);
@@ -1983,6 +1984,42 @@ pub fn corrompre(
     pris
 }
 
+/// D1437 : ce que la défense de la base vaut contre la vague annoncée, joué à blanc `TIRAGES` fois.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct EstimationVague {
+    /// La part des tirages où la vague est repoussée.
+    pub repoussee_pct: f64,
+    /// L'état que la base perd, en moyenne (points).
+    pub degats_pct: f64,
+}
+
+/// D1437 : les chances de la base contre sa vague, avec ce qui la défendra encore à son arrivée. Aucune sans vague, ou si sa
+/// ruche est tombée. Les tirages évitent l'heure d'arrivée, dont le vrai combat est tiré : des chances, jamais l'issue.
+pub fn estimer_vague(d: &Donnees, etat: &EtatBase) -> Option<EstimationVague> {
+    let vague = etat.vague.as_ref()?;
+    if repousse(d, etat, vague.ruche, vague.arrivee) {
+        return None;
+    }
+    let horde = if vague.unites.is_empty() {
+        horde_vague(d, niveau_ruche(d, etat, vague.ruche, vague.arrivee))
+    } else {
+        vague.unites.clone()
+    };
+    let (mut repoussees, mut degats) = (0, 0.0);
+    for k in 1..=TIRAGES {
+        let combat = jouer_horde(d, etat, vague.ruche, &horde, vague.arrivee - k as i64);
+        if let Some(x) = combat.defense {
+            repoussees += usize::from(x.repoussee);
+            degats += x.degats_pct;
+        }
+    }
+    Some(EstimationVague {
+        repoussee_pct: repoussees as f64 / TIRAGES as f64 * 100.0,
+        degats_pct: degats / TIRAGES as f64,
+    })
+}
+
 /// La vague arrive : si sa ruche a été détruite entre-temps, elle ne vient pas ; sinon le combat, et
 /// les dégâts généraux de la base montent (D531). D896 : la suivante viendra d'une horde que le serveur lance.
 pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
@@ -2272,6 +2309,37 @@ mod tests {
         )
         .unwrap();
         assert!(crate::dome::pv_max(d, &etat) > max);
+    }
+
+    /// D1437 : sans vague, rien à estimer ; avec des gardes en poste à son arrivée, la base fait au moins aussi bien, et
+    /// l'estimation ne change rien à l'état.
+    #[test]
+    fn les_chances_contre_la_vague() {
+        let d = donnees();
+        let mut etat = EtatBase::neuve(0);
+        etat.tutoriel = crate::etat::TUTO_LIBRE;
+        assert!(estimer_vague(d, &etat).is_none());
+        etat.vague = Some(Vague {
+            ruche: 0,
+            arrivee: 5_000,
+            unites: crate::hordes::unites(d, 2, false),
+            aerienne: false,
+            tutoriel: false,
+            premiere: false,
+        });
+        let avant = etat.clone();
+        let nue = estimer_vague(d, &etat).unwrap();
+        assert_eq!(etat, avant);
+        let poster = |etat: &mut EtatBase, fin| {
+            etat.securite = Some(crate::securite::Gardes { gardes: 5, fin });
+        };
+        // Un contrat fini avant l'arrivée ne compte pas.
+        poster(&mut etat, 4_000);
+        assert_eq!(estimer_vague(d, &etat), Some(nue));
+        poster(&mut etat, 9_000);
+        let gardee = estimer_vague(d, &etat).unwrap();
+        assert!(gardee.repoussee_pct >= nue.repoussee_pct);
+        assert!(gardee.degats_pct < nue.degats_pct, "{gardee:?} {nue:?}");
     }
 
     /// D607, D896 : la vague (une horde lancée par le serveur) arrive et frappe la base ; détruire sa ruche avant

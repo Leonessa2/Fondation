@@ -58,6 +58,16 @@
       const brule = (vue.bilan.centrale.combustibles_kg_h as Record<string, number | undefined>).gaz ?? 0;
       return brule > 0 ? remplir(t.couvre_gaz, { kg: nombre(Math.min(brule, r.kg_h)), d: nombre(brule) }) : null;
     }
+    if (r.id === 'eau') {
+      // D1437 : ce que ses chaudières peuvent chauffer, et ce que ses pompes ne donnent pas.
+      const lignes = vue.bilan.centrale.lignes;
+      const boit = lignes.reduce((s, l) => s + l.chaudiere_m3h, 0);
+      if (boit <= 0) return null;
+      const manque = lignes.reduce((s, l) => s + Math.max(0, l.chaudiere_m3h - l.eau_pompes_m3h), 0);
+      return manque < 0.5
+        ? remplir(t.eau_suffit, { d: nombre(boit) })
+        : remplir(t.couvre_eau, { m: nombre(Math.min(manque, r.m3h)), manque: nombre(manque), d: nombre(boit) });
+    }
     return null;
   }
 

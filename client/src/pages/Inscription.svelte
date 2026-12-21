@@ -13,9 +13,21 @@
   // D1352 : la planète ne se choisit plus ici mais dans le prologue, depuis le vaisseau prison (idée de Preda).
   // D1141 : une planète pleine n'accueille plus ; toutes pleines, le serveur est complet (le système suivant arrive).
   let peuplement = $state<Peuplement | null>(null);
-  onMount(() => {
-    api.peuplement().then((p) => (peuplement = p), () => {});
-  });
+  /** D1436 : la place restante n'a pas pu être lue ; le joueur le sait et peut la redemander. */
+  let illisible = $state(false);
+  let lecture = $state(false);
+  async function lirePeuplement() {
+    lecture = true;
+    try {
+      peuplement = await api.peuplement();
+      illisible = false;
+    } catch {
+      illisible = true;
+    } finally {
+      lecture = false;
+    }
+  }
+  onMount(() => void lirePeuplement());
   const complet = $derived(peuplement?.complet ?? false);
 
   let email = $state('');
@@ -78,6 +90,12 @@
   <Panneau titre={t.titre} large>
     <p class="secondaire">{t.intro}</p>
     {#if complet}<p class="message erreur" role="status">{t.complet}</p>{/if}
+    {#if illisible}
+      <p class="message erreur" role="status">
+        {t.sans_peuplement}
+        <button class="lien-bouton" type="button" disabled={lecture} onclick={lirePeuplement}>{textes.jeu.reessayer}</button>
+      </p>
+    {/if}
     <form class="pile" onsubmit={valider}>
       <Champ libelle={textes.commun.email} type="email" bind:valeur={email} autocomplete="email" maxlength={254} />
       <Champ libelle={t.pseudo} bind:valeur={pseudo} aide={t.pseudo_aide} autocomplete="off" minlength={3} maxlength={20} />

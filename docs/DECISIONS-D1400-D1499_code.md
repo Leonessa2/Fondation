@@ -213,3 +213,15 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - Un message d'un autre colon (planète ou ligue) met un point rouge sur l'icône de l'onglet et le nombre de messages devant son titre, compte au badge du Canal Radio, et joue le son « message », même onglet caché. Ouvrir le Canal Radio vaut lecture.
 - Le jeu relit le tchat toutes les 45 s. Le volume du son est celui des effets.
 - Réuni avec D1432 : une seule lecture du tchat, un seul compte par fréquence. Un colon que le joueur fait taire ne sonne pas et ne se signale pas.
+
+**D1436 · 21/12/2026 · Quatre restes de l'audit d'ergonomie** (Preda, 21/12 : « Code les quatre points »). Codé.
+- **Faits d'armes** (N16) : le moteur compte les raids menés, les victoires, les interceptions et les vagues repoussées. Une base d'avant reprend ce que son journal raconte encore. La démonstration de la prise en main ne compte pas.
+- **Livrer un bastion** (N17) : le carburant est au Réservoir, pas en soute ; l'écran montre les deux. La flotte livrait aussi le carburant de son retour et restait à sec au front : elle en garde 40 kg par véhicule. PROVISOIRE, valeur de Claude.
+- **Réglages avec le compte** : taille du texte, conseils, volumes, favoris et colons tus. La qualité de la carte et le visiophone replié restent sur l'appareil.
+- **Inscription** (N15) : si la place restante ne se lit pas, la page le dit et propose « Réessayer ».
+
+**D1437 · 21/12/2026 · La suite des restes de l'audit d'ergonomie** (Preda, 21/12 : « poursuis en attendant, on enverra après »). Codé.
+- **La prochaine vague** (Z17) : dès qu'elle est annoncée, le Périmètre dit la chance de la repousser et ce que la base perdrait, et propose Open Security si elle passe sous 70 %. Open Security dit ce que chaque contrat change à ces chances. Le moteur joue le combat 40 fois à blanc, avec ce qui défendra encore la base à l'arrivée : des chances, pas l'issue.
+- **L'eau de la Régie** (A11) : la page des Réseaux dit combien d'eau prennent les chaudières, ce qui manque aux pompes et ce que l'abonnement en couvre.
+- **Les Chantiers au téléphone** : une ligne par chantier, qu'un toucher déplie ; 4 écrans au lieu de 12. Les titres des familles, cachés par une erreur de mise en page, se voient de nouveau.
+- **La Façonneuse sur petit écran** (B-FAC2) : la planche réduite agrandit ses textes ; sur un écran presque carré (1024 × 768), la fiche du produit devient un volet et le plateau prend sa place.

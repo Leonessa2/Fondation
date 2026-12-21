@@ -22,12 +22,18 @@ const SINGULIER = { ...Object.fromEntries(M.F_COMMANDES.map(c => [c.id, c.un.rep
 // ───────── Mise à l'échelle 1920 × 1080 ─────────
 let echelle = 1;
 function ajuste() {
-  echelle = Math.min(innerWidth / 1920, innerHeight / 1080);
-  $('cadre').style.transform = `translate(${(innerWidth - 1920 * echelle) / 2}px,${(innerHeight - 1080 * echelle) / 2}px) scale(${echelle})`;
+  // D1437 (B-FAC2) : sous 85 % de sa taille, la planche agrandit ses textes (`petit`) ; sur un écran presque carré, la
+  // fiche du produit devient un volet et le reste prend sa place (`serre`).
+  const serre = !!window.JEU && innerWidth / innerHeight < 1.5, L = serre ? 1580 : 1920;
+  echelle = Math.min(innerWidth / L, innerHeight / 1080);
+  const c = document.documentElement.classList;
+  c.toggle('petit', echelle < .85); c.toggle('serre', serre);
+  $('cadre').style.transform = `translate(${(innerWidth - L * echelle) / 2}px,${(innerHeight - 1080 * echelle) / 2}px) scale(${echelle})`;
   const lp = location.hash.match(/&loupe=([\d.]+),(\d+),(\d+)/); // maquette : loupe pour les captures
   if (lp) $('cadre').style.transform = `scale(${lp[1]}) translate(${-lp[2]}px,${-lp[3]}px)`;
 }
 addEventListener('resize', ajuste); ajuste();
+$('f-volet').onclick = () => { const v = document.documentElement.classList.toggle('volet'); $('f-volet').setAttribute('aria-expanded', v); $('f-volet').textContent = v ? 'Fermer la fiche' : 'Fiche du produit'; };
 function caseSous(can, C, e) {
   const r = can.getBoundingClientRect();
   const px = (e.clientX - r.left) / r.width * can.clientWidth, py = (e.clientY - r.top) / r.height * can.clientHeight;
@@ -953,7 +959,7 @@ function construitF() {
   }
   $('f-aide').textContent = (window.JEU ? 'Tes machines libres pour cette ligne : ' : FJ.equipe ? 'Worker équipé, bâtiment niveau 25 (3 lignes) : ' : 'Worker débutant, bâtiment niveau 1 (une ligne) : ') + F_LISTE.filter(k => FJ.stock[k] > 0 && isFinite(FJ.stock[k])).map(k => FJ.stock[k] + ' ' + (k === 'tapis' ? 'tapis' : nomGen(k).toLowerCase().replace(/^(\S+)( rapide)?/, (m, w, r) => FJ.stock[k] > 1 ? (/[sx]$/.test(w) ? w : /au$/.test(w) ? w + 'x' : w + 's') + (r ? r + 's' : '') : m))).join(', ') + ' ; poubelle illimitée.';
   const ex = $('f-ex'); ex.innerHTML = '';
-  { const id = 'barres_g1', e = X.faconneuse[id], b = el('button', 'exemple', `<b>${e.nom}</b><span>Le montage du tutoriel (D343), avec le stock du départ : une Coupeuse Gen. 1 et une Empileuse, la moitié du fer en débris. À toi de perdre moins. Un clic le pose sur cette ligne.</span>`);
+  { const id = 'barres_g1', e = X.faconneuse[id], b = el('button', 'exemple', `<b>${e.nom}</b><span>Le montage du tutoriel, avec le stock du départ : une Coupeuse Gen. 1 et une Empileuse, la moitié du fer en débris. À toi de perdre moins. Un clic le pose sur cette ligne.</span>`);
     b.title = e.note; b.setAttribute('aria-pressed', FJ.exemple === id); b.onclick = () => poseExempleF(id); ex.appendChild(b); }
   // fiche : plan et taille attendue de l'élément
   const ok = FJ.etape >= 1, cmd = FJ.cmd;
@@ -1021,8 +1027,9 @@ function placePop(pop, x0, y0, w, h, zh, bas) {
   placePop.der = [x0, y0, w, h, zh];
   const haut = sy35(y0 + 6, zh), dessous = bas || haut < 230;
   pop.classList.toggle('bas', dessous);
-  pop.style.left = Math.max(170, Math.min(WF - 170, sx35(x0 + w / 2, y0 + h / 2))) + 'px';
-  pop.style.top = (dessous ? sy35(y0 + h - 5) + 14 : haut - 12) + 'px';
+  const z = +getComputedStyle(pop).zoom || 1; // agrandi (petit) : sa place se compte dans sa propre échelle
+  pop.style.left = Math.max(170, Math.min(WF - 170, sx35(x0 + w / 2, y0 + h / 2))) / z + 'px';
+  pop.style.top = (dessous ? sy35(y0 + h - 5) + 14 : haut - 12) / z + 'px';
 }
 const rangSens = d => `<div class="pop-sens"><span class="k">Sens <kbd>R</kbd> ou [flèches]</span>${[0, 1, 2, 3].map(k => `<button data-d="${k}" aria-pressed="${d === k}" title="Orienter ${DIRS[k]}">${ICO.fl(k)}</button>`).join('')}</div>`;
 const rangCote = c => `<div class="pop-sens"><span class="k">${fm(c.k) === 'empileuse' ? (M.mode(c).depile ? 'Dépiler : le haut part (le rejet à l’opposé)' : 'Le rejet part') : (M.reglage(c) || {}).tri ? 'Le reste part' : M.estAig(c.k) ? 'Un sur deux part' : 'Le rejet part'} <kbd>C</kbd></span><button class="cote" data-s="g" aria-pressed="${c.s === 'g'}" title="À gauche">${ICO.fl((c.d + 3) % 4)} gauche</button><button class="cote" data-s="d" aria-pressed="${c.s !== 'g'}" title="À droite">droite ${ICO.fl((c.d + 1) % 4)}</button></div>`;
@@ -1792,7 +1799,7 @@ function construitA() {
   const ex = $('a-ex'); ex.innerHTML = '';
   for (const [id, e] of Object.entries(X.assembleuse)) {
     if (id !== 'seul') continue;
-    const b = el('button', 'exemple', `<b>${e.nom}</b><span>Le montage du tutoriel (D343) : un clic le pose sur cette ligne.</span>`);
+    const b = el('button', 'exemple', `<b>${e.nom}</b><span>Le montage du tutoriel : un clic le pose sur cette ligne.</span>`);
     b.dataset.id = id; b.title = e.note; b.setAttribute('aria-pressed', AJ.exemple === id);
     b.onclick = () => { const avant = AJ.plan, exA = AJ.exemple; chargeExempleA(id); if (refusStock(AJ, 'a-bandeau')) { AJ.plan = avant; AJ.exemple = exA; return; } const nv = AJ.plan; AJ.plan = avant; AJ.noter(); AJ.plan = nv; AJ.change(); };
     ex.appendChild(b);

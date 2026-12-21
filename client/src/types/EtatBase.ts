@@ -21,6 +21,7 @@ import type { EtatForeuse } from "./EtatForeuse";
 import type { EtatRaffinerie } from "./EtatRaffinerie";
 import type { EtatRecette } from "./EtatRecette";
 import type { EtatRecycleur } from "./EtatRecycleur";
+import type { FaitsArmes } from "./FaitsArmes";
 import type { Flotte } from "./Flotte";
 import type { Gardes } from "./Gardes";
 import type { GesteBourse } from "./GesteBourse";
@@ -332,6 +333,10 @@ camps_mobilises: Array<string>,
  * Les nids de l'Essaim éclos déjà pris en compte (D639).
  */
 nids_eclos: Array<string>, 
+/**
+ * D1436 : ses faits d'armes depuis le début (aucun : une base d'avant, repris à sa mise à jour).
+ */
+faits_armes?: FaitsArmes, 
 /**
  * Les hauts faits obtenus (D641).
  */

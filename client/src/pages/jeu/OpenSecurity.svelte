@@ -4,6 +4,8 @@
   import { pasEncoreRenouvelable } from '../../lib/renouvellement';
   import { agir, jeu, resumeStructure } from '../../lib/base.svelte';
   import { nombre, remplir } from '../../lib/format';
+  import { vagueReperee } from '../../lib/combat.svelte';
+  import { cleVague, estimerVague } from '../../lib/estimation';
   import { echeance } from './institutions';
   import textes from '../../textes/fr.json';
   import type { Ville } from '../../types/Ville';
@@ -31,6 +33,30 @@
   ]);
   const puissance = $derived(tourelles.length === 0 ? 0 : (resumeStructure('colonie', 1, tourelles, 100)?.puissance ?? 0));
   const avec = (gardes: number) => nombre(Math.round(puissance + Math.max(gardes, enPoste?.gardes ?? 0) * parGarde));
+  // D1437 (Z17) : contre la vague annoncée, ce que chaque contrat change aux chances (joué à blanc par le moteur).
+  const cle = $derived(vagueReperee(vue) ? cleVague(vue) : '');
+  let sans = $state.raw<number | null>(null);
+  let chances = $state.raw<Record<string, number>>({});
+  $effect(() => {
+    sans = null;
+    chances = {};
+    if (cle === '') return;
+    let fini = false;
+    void (async () => {
+      const nue = await estimerVague(vue);
+      if (fini) return;
+      sans = nue?.repoussee_pct ?? null;
+      for (const c of contrats) {
+        const e = await estimerVague(vue, (etat) => {
+          const s = etat.securite && etat.securite.fin > vue.maintenant ? etat.securite : null;
+          etat.securite = { gardes: Math.max(s?.gardes ?? 0, c.gardes), fin: (s?.fin ?? vue.maintenant) + c.duree_h * 3600 };
+        });
+        if (fini) return;
+        if (e) chances = { ...chances, [c.id]: e.repoussee_pct };
+      }
+    })();
+    return () => (fini = true);
+  });
   /** D746 (41) : ce qui manque pour chaque contrat trop cher ; la sortie vers l'acheteur est juste dessous. */
   const manques = $derived(
     contrats
@@ -65,6 +91,10 @@
           <dd>{echeance(c.duree_h * 3600)}</dd>
           <dt>{t.defense}</dt>
           <dd>{avec(0)} → <b class="apres">{avec(c.gardes)}</b></dd>
+          {#if sans !== null && chances[c.id] !== undefined}
+            <dt>{t.contre_vague}</dt>
+            <dd>{nombre(sans)} → <b class="apres">{nombre(chances[c.id])} %</b></dd>
+          {/if}
         </dl>
         <!-- D746 : le prix écrit au-dessus du bouton ; « Il te manque » quand le solde ne suffit pas. -->
         <p class="prix"><b>{nombre(c.prix_tx)}</b> TX</p>

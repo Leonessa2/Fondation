@@ -109,12 +109,13 @@
   });
 
   const niveaux = $derived(vue.batiments.map((b) => niveau(b.id)));
-  // Le combat n'existe pas encore : ses compteurs sont à zéro pour tout le monde.
+  // D1436 : comptés par le moteur depuis le début (les replays, eux, ne gardent que cinq combats).
+  const armes = $derived(vue.etat.faits_armes ?? { raids: 0, victoires: 0, interceptions: 0, vagues: 0 });
   const compteurs = $derived([
-    { nom: t.compteurs.raids, valeur: 0 },
-    { nom: t.compteurs.victoires, valeur: 0 },
-    { nom: t.compteurs.interceptions, valeur: 0 },
-    { nom: t.compteurs.vagues, valeur: 0 },
+    { nom: t.compteurs.raids, valeur: armes.raids },
+    { nom: t.compteurs.victoires, valeur: armes.victoires },
+    { nom: t.compteurs.interceptions, valeur: armes.interceptions },
+    { nom: t.compteurs.vagues, valeur: armes.vagues },
     { nom: t.compteurs.retapes, valeur: niveaux.filter((n) => n > 0).length },
     { nom: t.compteurs.niveaux, valeur: niveaux.reduce((a, b) => a + b, 0) },
   ]);
@@ -199,7 +200,7 @@
               <li><b>{nombre(compteur.valeur)}</b>{compteur.nom}</li>
             {/each}
           </ul>
-          <p class="vide">{t.aucun_combat}</p>
+          {#if armes.raids + armes.victoires + armes.interceptions + armes.vagues === 0}<p class="vide">{t.aucun_combat}</p>{/if}
         </section>
 
         <section class="or">

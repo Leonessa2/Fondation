@@ -854,6 +854,8 @@ pub enum Refus {
     RienAReparer,
     /// D861 : le dépôt du bastion n'a plus de place pour ce que porte la flotte.
     DepotPlein,
+    /// D1436 : la flotte n'a que le carburant qu'il lui faut pour rentrer.
+    ReserveRetour,
     /// D862 : le bastion n'est pas infecté, il n'y a rien à nettoyer.
     BastionSain,
     /// D862 : réservé à une autre ligue (les munitions : les Workers).
@@ -3253,6 +3255,15 @@ fn appliquer(
                 .any(|o| choisie.soute.get(*o).is_some_and(|&n| n > 0.0));
             if !porte {
                 return Err(Refus::ObjetAbsent);
+            }
+            // D1436 : seulement le carburant de son retour : rien à livrer.
+            let reserve = crate::front::reserve_retour(d, d.front.bastion(*bastion), choisie);
+            if ["munitions", "plaque"]
+                .iter()
+                .all(|o| choisie.soute.get(*o).is_none_or(|&n| n <= 0.0))
+                && choisie.soute.get("carburant").copied().unwrap_or(0.0) <= reserve
+            {
+                return Err(Refus::ReserveRetour);
             }
             choisie.depart_possible(d)?;
             if choisie
@@ -6486,6 +6497,7 @@ mod tests {
         let mut seul = etat.clone();
         jouer(&mut seul, &attaquer(0), T0).unwrap();
         assert!(!seul.combats.last().unwrap().ruche_detruite);
+        assert_eq!(seul.faits_armes.unwrap().victoires, 0);
         // Déjà presque abattue par d'autres colons (sa santé est partagée, D682), ils l'achèvent.
         etat.couvees.insert(
             0,
@@ -6502,6 +6514,8 @@ mod tests {
         );
         jouer(&mut etat, &attaquer(0), T0).unwrap();
         let combat = etat.combats.last().unwrap().clone();
+        // D1436 : une ruche abattue est une victoire au dossier.
+        assert_eq!(etat.faits_armes.unwrap().victoires, 1);
         assert!(
             combat.ruche_detruite,
             "3 véhicules armés achèvent une ruche entamée"
@@ -6598,18 +6612,21 @@ mod tests {
             (l.bastion, l.voie, l.arrivee),
             (proches[0], Voie::Moi, arrivee)
         );
-        // D976 : la flotte a brûlé un peu du carburant de sa soute en route.
+        // D976 : la flotte a brûlé un peu du carburant de sa soute en route ; D1436 : elle garde celui de son retour.
         assert_eq!(l.munitions_kg, 1600.0);
         assert!(
-            l.carburant_kg > 299.0 && l.carburant_kg < 300.0,
+            l.carburant_kg > 259.0 && l.carburant_kg < 260.0,
             "{}",
             l.carburant_kg
         );
-        // La moitié de la valeur : 1600 × 0,6 / 2 + 299,4 × 0,3 / 2.
-        assert_eq!((l.prime_tx, l.civisme, l.acheminement_tx), (524, 11, 0));
+        // La moitié de la valeur : 1600 × 0,6 / 2 + 259,4 × 0,3 / 2.
+        assert_eq!((l.prime_tx, l.civisme, l.acheminement_tx), (518, 11, 0));
         assert_eq!(etat.flottes[n].soute.get("munitions"), Some(&400.0));
-        assert!(!etat.flottes[n].soute.contains_key("carburant"));
-        // Sur place, le dépôt est plein en munitions et la soute n'a plus de carburant.
+        assert_eq!(
+            etat.flottes[n].soute.get("carburant").copied(),
+            Some(d.front.reserve_retour_kg)
+        );
+        // Sur place, le dépôt est plein en munitions et il ne reste que le carburant du retour.
         assert_eq!(
             jouer(
                 &mut etat,
@@ -6635,7 +6652,7 @@ mod tests {
         assert_eq!((l.bastion, l.voie), (proches[1], Voie::Superviseur));
         assert!(l.arrivee > arrivee);
         assert!(l.superviseur.is_some());
-        assert_eq!((l.prime_tx, l.civisme), (524, 11));
+        assert_eq!((l.prime_tx, l.civisme), (518, 11));
         assert!(l.acheminement_tx > 0);
         assert_eq!(etat.tx, tx);
         assert_eq!(

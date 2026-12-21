@@ -441,15 +441,16 @@ Branche `ergonomie` (copie de travail `code-ergonomie`), pas en ligne.
 | N10, N11 | P2 | Démarrage | Serveur injoignable montré comme une déconnexion ; écran vide si le jeu ne se télécharge pas | Faite : « Réessayer » |
 | N12 | P3 | Connexion | S'ouvrait encore alors qu'on est connecté | Faite |
 | N13, N14 | P2, P3 | Comptes (Tél.), fin de chapitre | Petits liens et petits textes ; pas d'[Échap] | Faite |
-| N15 | P3 | Inscription | Peuplement illisible : échec muet | Reste |
-| N16 | P2 | Dossier | « Faits d'armes » écrits à 0 dans le code | Reste : le serveur ne les compte pas |
-| N17 | P3 | Livrer un bastion | « 0 kg en soute » mais 868 kg à livrer | Reste : à vérifier dans les règles |
+| N15 | P3 | Inscription | Peuplement illisible : échec muet | Faite (D1436) |
+| N16 | P2 | Dossier | « Faits d'armes » écrits à 0 dans le code | Faite (D1436) |
+| N17 | P3 | Livrer un bastion | « 0 kg en soute » mais 868 kg à livrer | Faite (D1436) : au Réservoir ; la flotte garde son retour |
 | N18 | P1 | Prise en main | Bloquée à l'étape 26 depuis D1424 | Faite (D1430) |
 
 ## 9.2 Ce qui reste
 
-- **Pas fait** : signaler un joueur (R5 ; il faut une modération) ; le dossier d'un autre joueur ; les notifications (Q-MOB3) ; les images manquantes (Z11, une trentaine) ; la vraie enseigne des pompes, chaudières et turbines (Z19) ; « Envoyer des Réparateurs » (O3) ; la règle de la garnison d'un bastion tombé (D4) ; les bâtiments du camp (O17) ; les réglages gardés avec le compte (ils le sont sur l'appareil).
-- **En partie** : planche de la Façonneuse à 1366 px, textes encore petits (B-FAC2) ; Chantiers, 12 écrans au téléphone ; Entrepôt et Chaudières, un peu plus de 3 ; force de la prochaine vague (Z17) ; besoin d'eau des abonnements (A11).
+- **Pas fait** : signaler un joueur (R5 ; il faut une modération) ; le dossier d'un autre joueur ; les notifications (Q-MOB3) ; les images manquantes (Z11, une trentaine) ; la vraie enseigne des pompes, chaudières et turbines (Z19) ; « Envoyer des Réparateurs » (O3) ; la règle de la garnison d'un bastion tombé (D4) ; les bâtiments du camp (O17).
+- **Fait depuis (D1437)** : Façonneuse à 1366 et 1024 px (B-FAC2) ; Chantiers, 4 écrans au téléphone ; force de la prochaine vague (Z17) ; besoin d'eau des abonnements (A11).
+- **En partie** : Entrepôt et Chaudières, un peu plus de 3 écrans au téléphone ; les légendes dessinées dans les croquis de la Façonneuse restent petites à 1366 px.
 - **M25** : déjà réglé avant cet audit, une seule image de marée se charge.
 
 ## 9.3 Vérifié, et pas vérifié

@@ -30,6 +30,7 @@
   import { ui } from '../../lib/interface.svelte';
   import { totalNouveaux } from '../../lib/radio.svelte';
   import { vagueReperee } from '../../lib/combat.svelte';
+  import { favoris, garderFavoris } from '../../lib/favoris.svelte';
   import Reglages from './Reglages.svelte';
   import Lien from '../../lib/Lien.svelte';
   import { avatarDe } from '../../lib/avatar';
@@ -287,32 +288,13 @@
   }
   const ici = $derived(url(lieu));
   const sombre = $derived(ici[0] === 'https://');
-  type Favori = { chemin: string; nom: string };
-  const CLE_FAVORIS = 'fondation-favoris';
-  function lireFavoris(): Favori[] {
-    try {
-      const lus: unknown = JSON.parse(localStorage.getItem(CLE_FAVORIS) ?? '[]');
-      return Array.isArray(lus) ? lus.filter((f): f is Favori => typeof f?.chemin === 'string' && typeof f?.nom === 'string') : [];
-    } catch {
-      return [];
-    }
-  }
-  let favoris = $state<Favori[]>(lireFavoris());
-  function garderFavoris(liste: Favori[]) {
-    favoris = liste;
-    try {
-      localStorage.setItem(CLE_FAVORIS, JSON.stringify(liste));
-    } catch {
-      // Navigation privée : les favoris restent le temps de la session.
-    }
-  }
-  const etoile = $derived(favoris.some((f) => f.chemin === route.chemin));
+  const etoile = $derived(favoris.liste.some((f) => f.chemin === route.chemin));
   function basculerEtoile() {
     if (etoile) {
-      garderFavoris(favoris.filter((f) => f.chemin !== route.chemin));
+      garderFavoris(favoris.liste.filter((f) => f.chemin !== route.chemin));
       dire(tn.retire);
     } else {
-      garderFavoris([...favoris, { chemin: route.chemin, nom: nomDe(lieu) }]);
+      garderFavoris([...favoris.liste, { chemin: route.chemin, nom: nomDe(lieu) }]);
       dire(tn.ajoute);
     }
   }
@@ -593,13 +575,13 @@
         {#if favOuvert}
           <button class="dehors" aria-label={t.fermer_menu} tabindex="-1" onclick={() => (favOuvert = false)}></button>
           <div class="volet favoris" role="menu" aria-label={tn.favoris}>
-            {#each favoris as f (f.chemin)}
+            {#each favoris.liste as f (f.chemin)}
               <div class="favori">
                 <button class="aller" role="menuitem" onclick={() => { favOuvert = false; aller(f.chemin); }}>
                   <span class="pastille-fav"><Icone trace={WEB} taille={14} /></span>
                   <span class="txt"><b>{f.nom}</b><small>{(() => { const l = lieuDe(f.chemin); return l ? url(l).slice(1).join('') : f.chemin; })()}</small></span>
                 </button>
-                <button class="retirer" aria-label={remplir(tn.retirer_nom, { nom: f.nom })} title={tn.retirer} onclick={() => garderFavoris(favoris.filter((x) => x.chemin !== f.chemin))}>✕</button>
+                <button class="retirer" aria-label={remplir(tn.retirer_nom, { nom: f.nom })} title={tn.retirer} onclick={() => garderFavoris(favoris.liste.filter((x) => x.chemin !== f.chemin))}>✕</button>
               </div>
             {:else}
               <p class="note">{tn.aucun_favori}</p>

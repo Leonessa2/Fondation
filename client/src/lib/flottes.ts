@@ -579,7 +579,7 @@ export function kilometres(trajet: Trajet): number {
 
 /** Ceux qui roulent ou volent : les autres voyagent en soute (comme le moteur). D1151 : une unité (Prédaciens) marche,
  *  sans carburant. */
-function moteurs(flotte: Flotte): Vaisseau[] {
+export function moteurs(flotte: Flotte): Vaisseau[] {
   const air = flotte.vaisseaux.some(voleSeul);
   return flotte.vaisseaux.filter((v) => (!air || voleSeul(v)) && !ficheVaisseau(v.modele)?.unite);
 }

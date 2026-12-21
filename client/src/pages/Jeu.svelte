@@ -10,6 +10,7 @@
   import { IMAGES } from '../lib/images';
   import { replierColonne, selectionner, suivreLien, ui } from '../lib/interface.svelte';
   import { reglages } from '../lib/reglages.svelte';
+  import { suivreReglages } from '../lib/reglages-compte.svelte';
   import { ecouter, messagesNonLus } from '../lib/radio.svelte';
   import { nombre, remplir } from '../lib/format';
   import { lirePaniers, lot, viderLot } from '../lib/ventes.svelte';
@@ -113,6 +114,8 @@
     }
   }
 
+  // D1436 : ses réglages le suivent d'un appareil à l'autre.
+  onMount(() => suivreReglages(moi.email));
   onMount(() => {
     lirePaniers(moi.pseudo);
     lireVisio(moi.pseudo);

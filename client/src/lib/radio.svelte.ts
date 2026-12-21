@@ -96,6 +96,11 @@ export function faireTaire(pseudo: string, muet: boolean): void {
   radio.tus = muet ? [...radio.tus.filter((p) => p !== pseudo), pseudo] : radio.tus.filter((p) => p !== pseudo);
   garder(CLE_TUS, $state.snapshot(radio.tus));
 }
+/** D1436 : les colons tus, lus avec les réglages du compte. */
+export function taire(pseudos: string[]): void {
+  radio.tus = pseudos;
+  garder(CLE_TUS, pseudos);
+}
 
 export function recevoirTchat(c: TchatPlanete): void {
   const premier = radio.tchat === null;

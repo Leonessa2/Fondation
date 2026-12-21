@@ -3064,6 +3064,42 @@ async fn le_pillard_fait_demi_tour_et_seme_son_poursuivant(base: PgPool) {
 
 /// D806 : le tchat de la planète ; un message nettoyé, une pause entre deux (pas de sourdine : tout passe par les votes).
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn les_reglages_suivent_le_compte(base: PgPool) {
+    let banc = banc(base.clone());
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let vera = banc.joueur_confirme("vera@exemple.fr", "Vera", MDP).await;
+    let lire = |cookie: String| {
+        let banc = &banc;
+        async move {
+            banc.appel(Method::GET, "/api/reglages", None, Some(&cookie))
+                .await
+                .corps
+        }
+    };
+    assert!(lire(helia.clone()).await.is_null());
+    let mut voulu = json!({ "texte": 120, "conseils": false, "musique": 0.2, "effets": 0.8,
+        "favoris": [{ "chemin": "/b/quai", "nom": "Quai" }], "tus": ["Vera"] });
+    let garde = banc
+        .appel(
+            Method::POST,
+            "/api/reglages",
+            Some(voulu.clone()),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(garde.statut, StatusCode::OK, "{:?}", garde.corps);
+    assert_eq!(lire(helia.clone()).await, voulu);
+    assert!(lire(vera).await.is_null(), "chacun les siens");
+    voulu["texte"] = json!(400);
+    let refus = banc
+        .appel(Method::POST, "/api/reglages", Some(voulu), Some(&helia))
+        .await;
+    assert_ne!(refus.statut, StatusCode::OK);
+    let anonyme = banc.appel(Method::GET, "/api/reglages", None, None).await;
+    assert_eq!(anonyme.statut, StatusCode::UNAUTHORIZED);
+}
+
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
 async fn le_tchat_de_la_planete(base: PgPool) {
     let banc = banc(base.clone());
     let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;

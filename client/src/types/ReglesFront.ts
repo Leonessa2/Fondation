@@ -27,6 +27,10 @@ depart_pct: number,
  */
 tourelles_par_lot: number, seuil_pct: number, 
 /**
+ * D1436 : le carburant (kg par véhicule qui roule ou vole) qu'une flotte garde pour rentrer quand elle livre.
+ */
+reserve_retour_kg: number, 
+/**
  * D1121 (Preda, 16/12 : « 6 h à 9 h sans aucune attaque pour retrouver 100 % ») : la réparation la plus rapide,
  * en points d'état par heure, tant qu'il a des plaques à poser.
  */

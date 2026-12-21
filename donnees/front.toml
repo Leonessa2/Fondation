@@ -53,6 +53,9 @@ tourelles_par_lot = 2.0
 # D1121 (Preda, 16/12, Q-K75 : « 6 h à 9 h sans aucune attaque pour retrouver 100 % ») : il se répare au plus de
 # tenue_pct_h (100 % en 7 h 30) tant qu'il a des plaques ; plus de renfort tout ou rien des colons (renfort_pct, D862).
 seuil_pct = 25.0
+# D1436 : une flotte qui livre un bastion garde ce carburant par véhicule qui roule, pour rentrer (toute la largeur de la
+# carte en demande 27 kg). PROVISOIRE.
+reserve_retour_kg = 40.0
 # D1167 (Preda, 17/12 : « sans intervention de robot ouvrier, une infrastructure doit être remise sur pied à 100 %
 # en à peu près 24 h ») : tenue_pct_h est sa réparation seule, sans plaques (100 % en 24 h, avant 7 h 30 avec des
 # plaques) ; le Générateur de sa région l'accélère toujours. Ses robots ouvriers font le reste ([chantier]).

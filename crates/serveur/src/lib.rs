@@ -34,6 +34,7 @@ pub mod prologue;
 pub mod raids;
 pub mod rapports;
 pub mod registre_etat;
+pub mod reglages;
 pub mod remise;
 pub mod securite;
 pub mod soutiens;
@@ -186,6 +187,8 @@ pub fn application(etat: Etat) -> Router {
         .route("/connexion", post(comptes::connexion))
         .route("/deconnexion", post(comptes::deconnexion))
         .route("/moi", get(comptes::moi))
+        // D1436 : les réglages de confort suivent le compte.
+        .route("/reglages", get(reglages::lire).post(reglages::garder))
         // D1352 : le prologue (fiche de sortie, planète) avant la création de la base.
         .route("/prologue", get(prologue::lire).post(prologue::signer))
         .route("/mot-de-passe/oubli", post(comptes::mot_de_passe_oublie))

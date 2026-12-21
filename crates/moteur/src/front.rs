@@ -41,6 +41,9 @@ pub struct ReglesFront {
     /// D1158 : les tourelles de garnison que la Capitale lui envoie au plus par lot.
     pub tourelles_par_lot: f64,
     pub seuil_pct: f64,
+    /// D1436 : le carburant (kg par véhicule qui roule ou vole) qu'une flotte garde pour rentrer quand elle livre.
+    #[serde(default)]
+    pub reserve_retour_kg: f64,
     /// D1121 (Preda, 16/12 : « 6 h à 9 h sans aucune attaque pour retrouver 100 % ») : la réparation la plus rapide,
     /// en points d'état par heure, tant qu'il a des plaques à poser.
     pub tenue_pct_h: f64,
@@ -880,6 +883,11 @@ pub fn connu(d: &Donnees, etat: &EtatBase, bastion: usize, instant: i64) -> Etat
     b
 }
 
+/// D1436 : le carburant que la flotte garde pour rentrer (kg).
+pub fn reserve_retour(d: &Donnees, r: &ReglesFront, flotte: &crate::flottes::Flotte) -> f64 {
+    r.reserve_retour_kg * flotte.moteurs(d).len() as f64
+}
+
 /// Livre au bastion ce que la flotte porte (munitions, carburant, plaques), dans la limite de la place de son dépôt
 /// (D861). `depuis` : le Superviseur où la flotte dépose, pour la voie du confort ; le colon y paie l'acheminement.
 pub fn livrer(
@@ -901,18 +909,19 @@ pub fn livrer(
     let (pm, pc, pp) = connu(d, etat, bastion, instant).place(r);
     let porte =
         |soute: &BTreeMap<String, f64>, objet: &str| soute.get(objet).copied().unwrap_or(0.0);
-    let soute = &etat
-        .flottes
-        .get(flotte)
-        .ok_or(Refus::DemandeInvalide)?
-        .soute;
+    let choisie = etat.flottes.get(flotte).ok_or(Refus::DemandeInvalide)?;
+    let soute = &choisie.soute;
+    let reserve = reserve_retour(d, r, choisie);
     let munitions = porte(soute, "munitions").min(pm);
-    let carburant = porte(soute, "carburant").min(pc);
+    let carburant = (porte(soute, "carburant") - reserve).max(0.0).min(pc);
     let plaques = porte(soute, "plaque").floor().min(pp.floor());
     if munitions + carburant + plaques <= EPSILON {
-        let rien = porte(soute, "munitions") + porte(soute, "carburant") + porte(soute, "plaque");
-        return Err(if rien > EPSILON {
+        let carburant = porte(soute, "carburant");
+        let rien = porte(soute, "munitions") + porte(soute, "plaque");
+        return Err(if rien > EPSILON || carburant > reserve + EPSILON {
             Refus::DepotPlein
+        } else if carburant > EPSILON {
+            Refus::ReserveRetour
         } else {
             Refus::ObjetAbsent
         });

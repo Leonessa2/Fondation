@@ -399,6 +399,10 @@ pub struct EtatBase {
     /// Les nids de l'Essaim éclos déjà pris en compte (D639).
     #[serde(default)]
     pub nids_eclos: Vec<String>,
+    /// D1436 : ses faits d'armes depuis le début (aucun : une base d'avant, repris à sa mise à jour).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub faits_armes: Option<crate::faits::FaitsArmes>,
     /// Les hauts faits obtenus (D641).
     #[serde(default)]
     pub hauts_faits: Vec<crate::capitale::HautFait>,
@@ -1038,6 +1042,7 @@ impl EtatBase {
             dechets_attendus_kg: 0.0,
             dechets_factures_kg: 0.0,
             nids_eclos: Vec::new(),
+            faits_armes: Some(Default::default()),
             hauts_faits: Vec::new(),
             cadeaux: Vec::new(),
             cadeaux_total: 0,
@@ -1200,6 +1205,7 @@ impl EtatBase {
             }
         }
         crate::actions::pieces_chargees(donnees(), self);
+        crate::faits::reprendre(self);
         self.version = VERSION_ETAT;
     }
 

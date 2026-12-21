@@ -4,6 +4,7 @@
 import type { Bilan } from '../types/Bilan';
 import type { Donnees } from '../types/Donnees';
 import type { Estimation } from '../types/Estimation';
+import type { EstimationVague } from '../types/EstimationVague';
 import type { EtatBase } from '../types/EtatBase';
 import type { PrixMarche } from '../types/PrixMarche';
 import type { ResumeCombat } from '../types/ResumeCombat';
@@ -29,6 +30,8 @@ export interface Moteur {
   atteignables(etatJson: string, flotte: number, maintenant: number): Uint8Array;
   /** D1432 : l'attaque d'une ruche jouée à blanc : les deux camps et les chances (aucune : la ruche est détruite). */
   estimerAttaque(etatJson: string, flotte: number, ruche: number, maintenant: number): Estimation | null;
+  /** D1437 : les chances de la base contre sa vague (aucune : pas de vague). */
+  estimerVague(etatJson: string): EstimationVague | null;
   /** Les prix du jour d'une Métropole, de n'importe quelle planète (D585). */
   marche(ville: string, maintenant: number, stocks: Record<string, StockExotique>): PrixMarche[];
   commandes(ville: string, maintenant: number): CommandeVille[];
@@ -77,6 +80,7 @@ export function chargerMoteur(): Promise<Moteur> {
       atteignables: (etatJson, flotte, maintenant) => module.cases_atteignables(etatJson, flotte, maintenant),
       estimerAttaque: (etatJson, flotte, ruche, maintenant) =>
         lire<Estimation>(module.estimer_attaque(etatJson, flotte, ruche, maintenant)),
+      estimerVague: (etatJson) => lire<EstimationVague>(module.estimer_vague(etatJson)),
       commandes: (ville, maintenant) => lire<CommandeVille[]>(module.commandes_ville(ville, maintenant)) ?? [],
       serieBourse: (planete, compagnie, debut, fin, points) =>
         lire<[number, number][]>(module.serie_bourse(planete, compagnie, debut, fin, points)) ?? [],

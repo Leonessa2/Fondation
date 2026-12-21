@@ -553,6 +553,49 @@ kbd::before{content:'['}kbd::after{content:']'}
 .tac.manque .tac-etat { color: #ffb547; }
 .tac.pris { border-color: rgba(95, 224, 160, .5); }
 .tac.pris .tac-etat { color: #5fe0a0; }
+/* D1437 (B-FAC2) : la planche réduite (fenêtre de moins de 1 630 px de large) agrandit ses textes, pas ses dessins. */
+#f-volet{display:none}
+.petit #f-rayon .machine b{font-size:16px}
+.petit #f-rayon .machine .prix{font-size:14.5px}
+.petit #f-rayon .machine kbd{font-size:13px}
+.petit #f-rayon .machine .prix,.petit .chemin .ch-t small.ch-c,.petit .compteur{letter-spacing:-.02em}
+.petit #p-f .titre-p,.petit #p-f .titre-s{font-size:17px;letter-spacing:.08em}
+.petit #p-f .k{font-size:15px;letter-spacing:.04em}
+.petit #p-f .exemple b{font-size:17px}
+.petit #p-f .exemple span,.petit .taille-t,.petit .chemin .ch-t,.petit .chemin-vide,.petit .aide-r{font-size:15.5px;line-height:1.35}
+.petit .chemin{grid-template-columns:auto 1fr}
+.petit .chemin .btn2{grid-column:1/-1;height:36px;font-size:15.5px}
+.petit .chemin .ch-t small,.petit .chemin .ch-t small.ch-c{font-size:14.5px}
+.petit .fiche-tete{font-size:20px;letter-spacing:.08em}
+.petit .chemins{overflow:auto;flex:1;min-height:0;padding-bottom:10px;scrollbar-color:rgba(120,190,255,.3) transparent}
+.petit #f-outils{zoom:1.2;left:223.3px!important;top:9px!important;width:1080px!important}
+.petit #f-outils .aide,.petit #f-etiq{display:none}
+.petit #f-fond,.petit #f-plateau{margin-top:-40px}
+.petit .barre-test{top:814px!important;height:186px!important}
+.petit .barre-test .btn2{font-size:15px!important;height:40px}
+.petit .essai-txt b{font-size:18px}
+.petit .essai-txt small,.petit .compteur,.petit .verdict{font-size:15px}
+.jeu.petit #f-aide{display:none}
+.petit #p-f .titre-s{font-size:16px}
+.petit #p-f .titre-s .k,.petit .compteur{white-space:nowrap}
+.petit .compteur{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px}
+.petit .barre-test{grid-template-columns:372px 300px 1fr}
+.petit .barre-test .mesures{grid-template-columns:repeat(3,1fr)}
+.petit .mes{padding:3px 8px;line-height:1.1}
+.petit #p-f .mes .k{font-size:14.5px;line-height:1.1}
+.petit .mes b{font-size:22px;line-height:1.05}
+.petit .mes small,.petit .mes i{font-size:14px;line-height:1.15}
+.petit #info{font-size:16px;max-width:350px}
+.petit #info b{font-size:18px}
+.petit .pop{zoom:1.2}
+.petit .config-barre .btn2{font-size:17px;height:44px}
+.petit .cfg-titre b{font-size:21px}
+.petit .config-barre .k,.petit .puce{font-size:15px}
+.petit .bandeau,.petit .toast{font-size:17px}
+.serre #cadre,.serre .planche{width:1580px}
+.serre #f-fiche{display:none!important}
+.serre.volet #f-fiche{display:flex!important;left:1240px!important;z-index:9;top:76px!important;height:730px!important;overflow:auto}
+.serre #f-volet{display:inline-flex;position:absolute;right:28px;top:19px;height:42px;font-size:17px;z-index:10;border-color:var(--accent);color:var(--accent)}
 .jeu .onglets, .jeu #niveau-bloc, .jeu #f-worker, .jeu #f-worker-t { display: none !important; }
 </style>
 </head>
@@ -602,7 +645,8 @@ kbd::before{content:'['}kbd::after{content:']'}
       <div class="mesures" id="f-cmp"></div>
     </div>
 
-    <div class="panneau" style="left:1580px;top:16px;width:324px;height:984px;display:flex;flex-direction:column">
+    <button class="btn2" id="f-volet" aria-expanded="false" aria-controls="f-fiche">Fiche du produit</button>
+    <div class="panneau" id="f-fiche" style="left:1580px;top:16px;width:324px;height:984px;display:flex;flex-direction:column">
       <div class="fiche-tete"><span id="f-fiche-nom">Produit</span><span class="k" id="f-fiche-code"></span></div>
       <div class="titre-s">Pièce attendue</div>
       <canvas class="taille" id="f-taille" width="302" height="176"></canvas>

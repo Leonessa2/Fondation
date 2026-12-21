@@ -1307,7 +1307,7 @@
     <p class="note">
       <b>Barre du haut</b> : ce que le joueur possède. « Entrepôt » = tout ce que contient l’Entrepôt, en kg (lien vers l’Entrepôt ; « Minerai » avant D934) ; la date
       s’écrit « Automne, J32 · 08:04 ». Le <b>smartphone</b> remplace les Extensions : Playlist, Journal (le Canal radio), Tiki Bar ; Bloc-note,
-      Messages, Calculs, AG et Réglages sont « à venir ». <b>Métropole</b> : les enseignes en cartes par quartier (pendant la prise en main,
+      Messages, Calculs et AG sont « à venir ». Ses <b>Réglages</b> (texte, sons, conseils), les favoris et les colons tus suivent le compte sur tous les appareils. <b>Métropole</b> : les enseignes en cartes par quartier (pendant la prise en main,
       seules celles où l’IA envoie le joueur sont montrées, D1191 ; de même pour les institutions de la Capitale). Sous le nom
       de la ville, le bouton <b>« En faire ta favorite »</b> choisit la Métropole qui s’ouvre d’un clic sur MÉTRO (D1191 ; plus de
       liste au survol) ; les autres Métropoles connues sont listées dessous. Puis le visiophone et les paniers
@@ -1720,7 +1720,7 @@
     <p class="note">
       <b>Missions de la Capitale</b> : elle demande de ravitailler les bastions en service sous {nombre(c.front.mission_pct)} %. La prime du
       Trésor vaut {nombre(c.front.prime_valeur_pct)} % de la valeur des ressources livrées (prix de la Métropole), dans la limite de sa caisse ;
-      +{nombre(c.front.civisme_par_t)} de civisme par tonne, +{nombre(c.front.civisme_par_100_plaques)} par 100 plaques. <b>Livrer</b> (depuis la vue Planète ou les missions de la Capitale ; plus depuis la page du bastion, D889), deux voies :
+      +{nombre(c.front.civisme_par_t)} de civisme par tonne, +{nombre(c.front.civisme_par_100_plaques)} par 100 plaques. <b>Livrer</b> (depuis la vue Planète ou les missions de la Capitale ; plus depuis la page du bastion, D889) : le carburant voyage au Réservoir, et la flotte en garde {nombre(c.front.reserve_retour_kg)} kg par véhicule pour rentrer. Deux voies :
       soi-même jusqu’au bastion (la marge, le risque), ou au Superviseur le plus proche (le confort : un coût d’acheminement de
       {nombre(c.front.acheminement_tx_par_t_ku)} TX par tonne et par 1000 u de route ; le lot va de Superviseur en Superviseur comme ceux de la
       Capitale ; D1134, D1173 : la Capitale subventionne la course, le colon n’a rien à payer : elle en paie {nombre(c.front.subvention_pct)} %
@@ -1838,7 +1838,7 @@
       protégée. Contre une base, la horde est <b>à sa mesure</b> : le combat est rejoué contre la base telle qu’elle
       est (tourelles, gardes, bouclier), et la horde fait {pourcent(c.front.hordes.ratio_defense * 100)} de la plus grande que sa défense tient (qui ne
       lui ôte pas plus de {nombre(c.front.hordes.degats_geres_pct)} points de dégâts ; au moins {nombre(c.front.hordes.force_min, 1)} de
-      puissance). Elle devient la vague de la base (voir Périmètre) ; détruire sa
+      puissance). Elle devient la vague de la base : le Périmètre dit la chance de la repousser, et Open Security ce qu’un contrat y change (D1437) ; détruire sa
       couvée avant l’arrivée l’arrête. <b>Priorités</b> (D938) : les bastions d’abord, puis les bases des colons, et très rarement les
       Superviseurs : une horde sur {nombre(100 / c.front.hordes.superviseur_pct)} environ qui viserait une base frappe plutôt le Superviseur le plus
       proche à portée de sa couvée ; elle lui ôte jusqu’à {nombre(c.front.hordes.degats_superviseur_pct)} points d’état (horde du plus haut

@@ -6,7 +6,7 @@
   // l'acheminement.
   import { agir, apercuTrajet, jeu, enStock, fiche as ficheObjet, heure, lot } from '../../lib/base.svelte';
   import type { Point } from '../../lib/carte';
-  import { estA, flottesFormees, nomFlotte, placeDe, soute, souteMax } from '../../lib/flottes';
+  import { estA, flottesFormees, liquides, nomFlotte, placeDe, reservoirMax, soute, souteMax } from '../../lib/flottes';
   import { duree, nombre, poids, remplir } from '../../lib/format';
   import {
     acheminement,
@@ -18,6 +18,7 @@
     prime,
     ravitaillement,
     regles,
+    reserveRetour,
     dureeLot,
     routeLot,
     superviseurProche,
@@ -45,7 +46,9 @@
   const flottes = $derived(flottesFormees(vue).filter((f) => !f.flotte.saut && !f.flotte.trajet));
   const choisie = $derived(flottes.find((f) => f.numero === ui.flotte) ?? flottes[0] ?? null);
   const aLaBase = $derived(choisie !== null && estA(choisie.flotte, vue.base));
+  // D976 : le carburant va au Réservoir, le reste en soute ; chacun a sa place.
   const libre = $derived(choisie ? Math.max(0, souteMax(choisie.flotte) - soute(choisie.flotte)) : 0);
+  const reservoirLibre = $derived(choisie ? Math.max(0, reservoirMax(choisie.flotte) - liquides(choisie.flotte)) : 0);
 
   type Ligne = { objet: 'munitions' | 'carburant' | 'plaque'; titre: string; pas: number; place: number };
   const lignes = $derived<Ligne[]>([
@@ -57,8 +60,19 @@
   /** À la base : ce qu'on charge en plus de l'Entrepôt. Ailleurs : rien, on livre ce que la soute porte. */
   let charge = $state<Record<string, number>>({});
   const unite = (objet: string) => ficheObjet(objet)?.poids_kg ?? 1;
-  const poidsCharge = $derived(Object.entries(charge).reduce((s, [o, n]) => s + n * unite(o), 0));
+  const poidsCharge = $derived(Object.entries(charge).reduce((s, [o, n]) => s + (o === 'carburant' ? 0 : n * unite(o)), 0));
+  const pointBastion = $derived(fiche.point as Point);
+  /** Ce que brûle l'aller (D671). */
+  const brule = $derived.by(() => {
+    if (choisie === null || estA(choisie.flotte, pointBastion)) return 0;
+    const plein = apercuTrajet(choisie.numero, pointBastion)?.carburant;
+    return plein?.objet === 'carburant' ? plein.kg : 0;
+  });
+  /** D1436 : le carburant que la flotte garde : l'aller, et de quoi rentrer. */
+  const garde = $derived(choisie ? reserveRetour(choisie.flotte, numero) + brule : 0);
   function maxDe(l: Ligne): number {
+    if (l.objet === 'carburant')
+      return Math.max(0, Math.floor(Math.min(enStock(l.objet), l.place + garde - enSoute(l.objet), reservoirLibre / unite(l.objet))));
     const autres = poidsCharge - (charge[l.objet] ?? 0) * unite(l.objet);
     const reste = Math.max(0, libre - autres) / unite(l.objet);
     return Math.max(0, Math.floor(Math.min(enStock(l.objet), Math.max(0, l.place - enSoute(l.objet)), reste)));
@@ -69,10 +83,13 @@
   }
   /** Ce qui sera livré : la soute (plus le chargement), dans la limite de la place au dépôt. */
   const livre = $derived(
-    Object.fromEntries(lignes.map((l) => [l.objet, Math.min(l.place, enSoute(l.objet) + (aLaBase ? (charge[l.objet] ?? 0) : 0))])),
+    Object.fromEntries(lignes.map((l) => {
+        const porte = enSoute(l.objet) + (aLaBase ? (charge[l.objet] ?? 0) : 0);
+        return [l.objet, Math.min(l.place, l.objet === 'carburant' ? Math.max(0, porte - garde) : porte)];
+      }),
+    ),
   );
   const total = $derived(livre.munitions + livre.carburant + livre.plaque);
-  const pointBastion = $derived(fiche.point as Point);
   const depuis = $derived<Point>(choisie ? placeDe(choisie.flotte, instant) : (vue.base as Point));
   const sup = $derived(superviseurProche(depuis));
 
@@ -154,7 +171,10 @@
         <span class="aide">
           {remplir(aLaBase ? t.que_livrer_base : t.que_livrer_soute, { flotte: nomFlotte(vue, choisie.numero), max: poids(souteMax(choisie.flotte)) })}
         </span>
+        <span class="note">{t.soute}</span>
         <span class="m gros">{poids(soute(choisie.flotte) + (aLaBase ? poidsCharge : 0))} / {poids(souteMax(choisie.flotte))}</span>
+        <span class="note">{t.reservoir}</span>
+        <span class="m gros">{poids(liquides(choisie.flotte) + (aLaBase ? (charge.carburant ?? 0) : 0))} / {poids(reservoirMax(choisie.flotte))}</span>
       </div>
       <div class="objets">
         {#each lignes as l (l.objet)}
@@ -173,6 +193,7 @@
                 <span class="m seul">{l.objet === 'plaque' ? nombre(n) : poids(n)}</span>
               {/if}
               <span class="note">{remplir(t.place, { q: l.objet === 'plaque' ? nombre(l.place) : poids(l.place) })}</span>
+              {#if l.objet === 'carburant' && garde > 0}<span class="note">{remplir(t.garde_retour, { q: poids(Math.ceil(garde)) })}</span>{/if}
             </div>
           </div>
         {/each}

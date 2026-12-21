@@ -69,6 +69,18 @@ pub fn estimer_attaque(etat_json: &str, flotte: u32, ruche: u32, maintenant: f64
         .unwrap_or_default()
 }
 
+/// D1437 : les chances de la base contre sa vague annoncée (`EstimationVague`) ; chaîne vide sans vague. L'interface peut
+/// modifier une copie de l'état : « et avec cinq gardes ? ».
+#[wasm_bindgen]
+pub fn estimer_vague(etat_json: &str) -> String {
+    let Ok(etat) = serde_json::from_str::<EtatBase>(etat_json) else {
+        return String::new();
+    };
+    moteur::combat::estimer_vague(etat.donnees(), &etat)
+        .and_then(|e| serde_json::to_string(&e).ok())
+        .unwrap_or_default()
+}
+
 /// Le bilan d'une base telle quelle (sans avancer le temps) : sert aux aperçus
 /// « si je règle la charge à 70 %… » — l'interface modifie une copie de l'état et demande le bilan.
 #[wasm_bindgen]

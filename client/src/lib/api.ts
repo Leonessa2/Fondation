@@ -24,6 +24,7 @@ import type { DemandeJeton } from '../types/DemandeJeton';
 import type { DemandeNouveauMotDePasse } from '../types/DemandeNouveauMotDePasse';
 import type { DemandeVitesse } from '../types/DemandeVitesse';
 import type { Fait } from '../types/Fait';
+import type { ReglagesCompte } from '../types/ReglagesCompte';
 import type { Moi } from '../types/Moi';
 import type { ReponseBase } from '../types/ReponseBase';
 import type { Voisins } from '../types/Voisins';
@@ -147,6 +148,9 @@ export const api = {
   motDePasseOublie: (demande: DemandeEmail) => appel<Fait>('POST', '/mot-de-passe/oubli', demande),
   nouveauMotDePasse: (demande: DemandeNouveauMotDePasse) => appel<Fait>('POST', '/mot-de-passe/nouveau', demande),
 
+  /** D1436 : les réglages de confort du compte (aucun : pas encore enregistrés). */
+  reglages: () => appel<ReglagesCompte | null>('GET', '/reglages'),
+  garderReglages: (r: ReglagesCompte) => appel<Fait>('POST', '/reglages', r),
   /** La base du joueur (créée à la première visite). */
   base: () => appel<ReponseBase>('GET', '/base'),
   /** Une action sur la base : le serveur décide, puis renvoie le nouvel état. */

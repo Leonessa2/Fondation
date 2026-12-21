@@ -9,7 +9,9 @@ import type { ReglesFront } from '../types/ReglesFront';
 import type { VueBase } from '../types/VueBase';
 import { jeu } from './base.svelte';
 import { ecart, type Point } from './carte';
+import { moteurs } from './flottes';
 import { regionDe } from './regions';
+import type { Flotte } from '../types/Flotte';
 import { JEU_PAR_REEL } from './format';
 
 /** La couleur d'un bastion (maquette, planche 1) : tenu, faible, à sec ; infecté (D862) ; nettoyé, en ruine à
@@ -28,6 +30,11 @@ export const COULEURS_FRONT: Record<StatutBastion, string> = {
  *  celles du bastion `rang`, ses bâtiments au niveau de sa région. */
 export function regles(rang?: number): ReglesFront {
   return reglesFront(rang == null ? undefined : regionBastion(rang));
+}
+
+/** D1436 : le carburant qu'une flotte garde pour rentrer quand elle livre un bastion (kg ; `front::reserve_retour`). */
+export function reserveRetour(flotte: Flotte, rang: number): number {
+  return regles(rang).reserve_retour_kg * moteurs(flotte).length;
 }
 
 export function bastions(): FicheBastion[] {

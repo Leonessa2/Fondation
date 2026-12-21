@@ -176,7 +176,23 @@
         {@const don = dons[c.id]}
         {@const stock = vue.etat.entrepot[c.objet] ?? 0}
         {@const deplie = !ui.etroit || ouvert === c.id}
-        <article class="glass carte" class:deplie>
+        {#if !deplie}
+          <!-- D1437 : au téléphone, une ligne par chantier : son nom, son niveau, ses jauges ; un toucher le déplie. -->
+          <button class="glass rangee" aria-expanded="false" onclick={() => (ouvert = c.id)}>
+            <span class="nom-r">{fiche(c)?.nom ?? titre(c)}</span>
+            <span class="mono niv-r">{c.projet ? (c.actif_reste_s ? remplir(t.projet_actif, { temps: dureeJeuReel(c.actif_reste_s) }) : t.projet_repos) : niveau(c)}</span>
+            {#if c.travaux_reste_s}
+              <span class="mono suite-r">{remplir(t.travaux, { temps: dureeJeuReel(c.travaux_reste_s) })}</span>
+            {:else if !fini(c)}
+              <span class="jauges-r">
+                <span class="jauge"><span class="or" style:width="{pct(c.tx, c.besoin_tx)}%"></span></span>
+                <span class="jauge"><span style:width="{pct(c.quantite, c.besoin_quantite)}%"></span></span>
+              </span>
+              <span class="mono suite-r">TX {pct(c.tx, c.besoin_tx)} % · {nomObjet(c.objet)} {pct(c.quantite, c.besoin_quantite)} %</span>
+            {/if}
+          </button>
+        {:else}
+        <article class="glass carte deplie">
           <div class="visuel">
             {#if IMAGES[chantierDe(c.id)]}<img src={IMAGES[chantierDe(c.id)]} alt="" />{/if}
             <span class="voile" aria-hidden="true"></span>
@@ -191,7 +207,7 @@
             <h3>{titre(c)}</h3>
           </div>
           <div class="corps">
-            {#if deplie}<span class="texte">{fiche(c)?.texte ?? ''}</span>{/if}
+            <span class="texte">{fiche(c)?.texte ?? ''}</span>
             {#if !c.projet}
               <div class="mono effets">
                 <span>{effet(c, c.effet)}</span>
@@ -208,7 +224,7 @@
                   <div class="jauge"><span class:or={j.or} style:width="{pct(j.a, j.b)}%"></span></div>
                 </div>
               {/each}
-              {#if don && deplie}
+              {#if don}
                 <form
                   class="don"
                   onsubmit={(e) => {
@@ -241,9 +257,8 @@
             {/if}
             <div class="pied">
               <span class="note">{remplir(t.contributeurs, { n: c.contributeurs })}</span>
-              {#if !fini(c) && !c.travaux_reste_s && !deplie}
-                <button class="donner" aria-expanded="false" onclick={() => (ouvert = c.id)}>{t.contribuer_ouvrir}</button>
-              {:else if !fini(c) && !c.travaux_reste_s}
+              {#if ui.etroit}<button class="replier" aria-expanded="true" onclick={() => (ouvert = null)}>{t.replier}</button>{/if}
+              {#if !fini(c) && !c.travaux_reste_s}
                 {@const vide = !don || (!(don.tx > 0) && !(don.quantite > 0))}
                 <!-- D746, D747 : « verbe · montant » ; sans montant, la raison est écrite dans le bouton. -->
                 <button class="donner" class:desactive={vide} disabled={jeu.occupe || vide} onclick={() => void contribuer(c)}>
@@ -253,6 +268,7 @@
             </div>
           </div>
         </article>
+        {/if}
       {/each}
     </div>
     {/each}
@@ -267,6 +283,7 @@
     color: #ffd79a;
   }
   .categorie {
+    position: static;
     margin: 8px 0 0;
     font: 700 12px/1 var(--titre);
     letter-spacing: 0.16em;
@@ -304,6 +321,11 @@
     gap: 4px;
   }
   .choix-region select {
+    padding: 0 8px;
+    background: #0a1424;
+    border: 1px solid rgba(120, 190, 255, 0.3);
+    color: #e8f3ff;
+    font: 14px var(--corps);
     min-height: 34px;
   }
   .civisme {
@@ -334,6 +356,41 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
     gap: 14px;
+  }
+  .rangee {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 10px;
+    align-items: center;
+    min-height: 56px;
+    padding: 9px 12px;
+    color: #e8f3ff;
+    text-align: left;
+    cursor: pointer;
+  }
+  .nom-r {
+    font: 700 15px/1.2 var(--titre);
+    letter-spacing: 0.05em;
+  }
+  .niv-r {
+    color: #f0b429;
+  }
+  .jauges-r {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .suite-r {
+    text-align: right;
+  }
+  .replier {
+    min-height: 44px;
+    padding: 0 12px;
+    background: none;
+    border: 1px solid rgba(120, 190, 255, 0.3);
+    color: #c9dbef;
+    font: 600 13px var(--corps);
+    cursor: pointer;
   }
   .carte {
     display: flex;
@@ -512,7 +569,10 @@
     .don {
       grid-template-columns: minmax(0, 1fr);
     }
-    .carte:not(.deplie) .visuel {
+    .grille {
+      gap: 8px;
+    }
+    .visuel {
       height: 84px;
     }
     .rapide button {
@@ -525,6 +585,11 @@
     }
     .don input,
     .choix-region select {
+    padding: 0 8px;
+    background: #0a1424;
+    border: 1px solid rgba(120, 190, 255, 0.3);
+    color: #e8f3ff;
+    font: 14px var(--corps);
       height: 44px;
       font-size: 16px;
     }
