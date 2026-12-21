@@ -1,0 +1,42 @@
+// D1463 : les mises en scène de démonstration, sans partie en cours : une petite bataille calculée ici, au même format que
+// celles du moteur du jeu. Elles servent à voir et à régler le replay ; aucune règle du jeu n'en dépend.
+import { hasard } from './cinema-atelier.js';
+
+const FORCE = { char: [100, 26], fox: [60, 15], ravageur: [170, 42], faucon: [70, 24], frelon: [90, 24], valkyrie: [420, 74], inf: [40, 9], gru: [34, 9], cra: [55, 18], beh: [190, 36], ail: [48, 14], aig: [130, 26], spo: [130, 26], tour: [1e9, 24], ruche: [560, 0], bat: [1000, 26] };
+const suite = (o) => Object.entries(o).flatMap(([t, n]) => Array(n).fill(t));
+
+function calcule({ A, D, base = 0, bouclier = 0, tours = 0, salves = 6, graine = 5, avantage = 1, ...reste }) {
+  const r = hasard(graine), unites = [...suite(A).map((type) => ({ camp: 'A', type })), ...suite(D).map((type) => ({ camp: 'D', type }))];
+  if (base) unites.push({ camp: 'D', type: 'bat' });
+  const ib = base ? unites.length - 1 : -1; for (let i = 0; i < tours; i++) unites.push({ camp: 'D', type: 'tour' });
+  const max = unites.map((u) => (u.type === 'bat' ? base : FORCE[u.type][0])), pv = max.slice(); let dome = bouclier;
+  const sante = [pv.map(() => 1)], S = [], sb = [1], bo = [bouclier ? 1 : 0];
+  for (let k = 0; k < salves; k++) {
+    const tirs = [], perte = new Array(pv.length).fill(0); let pd = 0;
+    unites.forEach((u, i) => { if (pv[i] <= 0 || (u.type === 'tour' && pv[ib] <= 0) || !FORCE[u.type][1]) return; for (let c = 0; c < (FORCE[u.type][0] > 100 ? 2 : 1); c++) { const en = unites.map((v, j) => j).filter((j) => unites[j].camp !== u.camp && pv[j] - perte[j] > 0 && unites[j].type !== 'tour'); if (!en.length) return; const mob = en.filter((j) => !['bat', 'ruche'].includes(unites[j].type)), L = mob.length && r() < .72 ? mob : en, vers = L[(r() * L.length) | 0], touche = r() < .78, d = FORCE[u.type][1] * (.75 + r() * .5) * (u.camp === 'A' ? avantage : 1 / avantage); tirs.push({ de: i, vers, touche, degats: d }); if (touche) { if (vers === ib && dome - pd > 0) pd += d; else perte[vers] += d; } } });
+    perte.forEach((d, i) => { pv[i] = Math.max(0, pv[i] - d); }); dome = Math.max(0, dome - pd); S.push(tirs); sante.push(pv.map((v, i) => (unites[i].type === 'tour' ? pv[ib] / max[ib] : v / max[i]))); if (base) { sb.push(pv[ib] / base); bo.push(bouclier ? dome / bouclier : 0); }
+  }
+  return { unites, sante, salves: S, base: !!base, sante_base: base ? sb : undefined, bouclier: base && bouclier ? bo : undefined, graine, ...reste };
+}
+/** Un combat tiré au sort (ou décrit : « A.char.3-D.gru.12-s.colonie-b.300-l.aliare-n.6 ») : pour voir la mise en scène s'adapter à tout. */
+export function essai(txt) {
+  const o = { A: {}, D: {} }; for (const p of txt.split(/-(?=\w\.)/)) { const [k, a, b] = p.split('.'); if (k === 'A' || k === 'D') o[k][a] = Math.min(400, +b || 1); else o[k] = a; }
+  const base = o.s && o.s !== 'ruche'; if (o.s === 'ruche') o.D.ruche = 1; const zerg = ['gru', 'cra', 'beh', 'ail'], es = (c) => Object.keys(o[c]).some((t) => zerg.includes(t) || t === 'ruche');
+  return calcule({ graine: +o.g || 9, salves: +o.n || 6, avantage: +o.v || 1.1, A: o.A, D: o.D, base: base ? 900 : 0, bouclier: +o.b || 0, tours: +o.t || 0, structure: base && o.s !== 'colonie' ? o.s : undefined, lieu: o.l || (o.s === 'ruche' ? 'teide-essaim' : 'teide-ete'), soir: o.s === 'metropole' || o.s === 'capitale' ? 1 : 0, essaim: es('A') || es('D') ? 1 : 0, duel: !o.s, titre: 'Combat au hasard', noms: ['Assaillant', 'Défenseur'], who: [es('A') ? 'L’Essaim' : 'Assaillant', es('D') ? 'L’Essaim' : 'Défenseur'], issue: { k: 'Fin', h: 'Combat terminé', txt: 'Un autre tirage donnera d’autres troupes.' } });
+}
+export function tirage(g) {
+  const r = hasard(g), un = (L) => L[(r() * L.length) | 0], HUM = ['char', 'fox', 'ravageur', 'faucon', 'frelon', 'valkyrie', 'inf'], ESS = ['gru', 'cra', 'beh', 'ail'], P = [], camp = (c, L, max) => { const n = 1 + ((r() ** 1.6 * 4.5) | 0), t = new Set(); for (let i = 0; i < n; i++) t.add(un(L)); const m = Math.max(1, Math.round(max ** r())); for (const k of t) P.push(c + '.' + k + '.' + Math.max(1, Math.round((m / t.size) * (k === 'valkyrie' ? .3 : k === 'beh' ? .5 : 1)))); };
+  const s = un(['', '', 'colonie', 'colonie', 'colonie', 'ruche', 'bastion', 'metropole', 'capitale']), zA = s !== 'ruche' && r() < .45, zD = s === 'ruche' || (!s && (!zA || r() < .25)); camp('A', zA ? ESS : HUM, 40); if (s !== 'colonie' || r() < .6) camp('D', zD ? ESS : HUM, s ? 14 : 40); if (s === 'ruche') { P.push('D.aig.' + (1 + ((r() * 4) | 0)), 'D.spo.' + (1 + ((r() * 3) | 0))); }
+  if (s) P.push('s.' + s); if (s && s !== 'ruche') { if (r() < .65) P.push('b.' + (120 + ((r() * 400) | 0))); P.push('t.' + ((r() * 8) | 0)); } P.push('l.' + (s === 'ruche' ? 'teide-essaim' : un(['teide-ete', 'aliare', 'celean'])), 'n.' + (3 + ((r() * 8) | 0)), 'v.' + (.7 + r() * 1.1).toFixed(2), 'g.' + (1 + ((r() * 90) | 0))); return P.join('-');
+}
+/** Clé : [libellé du bouton, données]. */
+export const SCENES = {
+  couvee: ['Couvée', () => calcule({ graine: 21, salves: 7, avantage: 1.55, A: { char: 3, fox: 2, ravageur: 2, inf: 2 }, D: { gru: 4, cra: 2, beh: 2, aig: 3, spo: 2, ruche: 1 }, lieu: 'teide-essaim', titre: 'Assaut de la couvée', noms: ['Ta flotte', 'Couvée niveau 14'], who: ['Ta flotte', 'L’Essaim'], essaim: 1, issue: { k: 'Couvée détruite', h: 'Victoire sur l’Essaim', txt: 'Sa nappe de mucus va reculer jour après jour.' } })],
+  bastion: ['Bastion', () => calcule({ graine: 8, salves: 7, avantage: 1.75, base: 620, tours: 5, structure: 'bastion', A: { char: 4, fox: 2, ravageur: 2, inf: 2 }, D: { inf: 3, char: 1 }, lieu: 'aliare', titre: 'Assaut du bastion', noms: ['Ta flotte', 'Bastion niveau 9'], who: ['Ta flotte', 'Garnison'], issue: { k: 'Bastion pris', h: 'La place est tombée', txt: 'La garnison a rendu les armes.' } })],
+  metropole: ['Métropole', () => calcule({ graine: 13, salves: 7, avantage: 1.35, base: 1350, bouclier: 420, tours: 6, structure: 'metropole', A: { gru: 6, cra: 3, beh: 4 }, D: { char: 3, fox: 2, inf: 2 }, lieu: 'celean', soir: 1, essaim: 1, titre: 'La Métropole assiégée', noms: ['Horde de l’Essaim', 'Métropole'], who: ['L’Essaim', 'Métropole'], issue: { k: 'La Métropole tient', h: 'Horde contenue', txt: 'Des quartiers entiers sont à relever.' } })],
+  capitale: ['Capitale', () => calcule({ graine: 34, salves: 8, avantage: 1.9, base: 1250, bouclier: 460, tours: 7, structure: 'capitale', A: { char: 4, ravageur: 4, fox: 2, faucon: 2, inf: 2 }, D: { char: 2, ravageur: 1, inf: 3 }, lieu: 'teide-ete', soir: 1, titre: 'La chute de Fort-Couronne', noms: ['La coalition', 'Fort-Couronne'], who: ['Assaillants', 'Garde impériale'], issue: { k: 'La Capitale est tombée', h: 'Fort-Couronne en ruine', txt: 'Plus rien ne sera comme avant sur cette planète.' } })],
+  flottes: ['Flotte contre flotte', () => calcule({ graine: 5, salves: 6, avantage: 1.18, duel: true, A: { valkyrie: 2, faucon: 3, frelon: 2 }, D: { valkyrie: 2, faucon: 3, frelon: 2 }, lieu: 'aliare', titre: 'Bataille des flottes', noms: ['Ta flotte', 'Flotte pillarde'], who: ['Ta flotte', 'Pillard'], issue: { k: 'Pillard abattu', h: 'Le ciel est à toi', txt: 'Les épaves brûlent dans la plaine.' } })],
+  blindes: ['Duel de blindés', () => calcule({ graine: 44, salves: 6, avantage: 1.2, duel: true, A: { char: 4, fox: 3, ravageur: 2 }, D: { char: 4, fox: 2, ravageur: 2 }, lieu: 'teide-ete', titre: 'Interception', noms: ['Ta flotte', 'Convoi pillard'], who: ['Ta flotte', 'Pillard'], issue: { k: 'Convoi arrêté', h: 'Butin repris', txt: 'Le pillard est hors de combat.' } })],
+  raid: ['Flotte contre ta base', () => calcule({ graine: 17, salves: 7, avantage: .92, base: 1000, bouclier: 420, tours: 6, A: { valkyrie: 2, faucon: 3, frelon: 2, char: 2, fox: 2 }, D: { inf: 2, char: 1 }, lieu: 'teide-ete', titre: 'Raid sur la base', noms: ['Flotte pillarde', 'Ta base'], who: ['Pillard', 'Ta base'], issue: { k: 'Raid repoussé', h: 'La base tient', txt: 'La flotte pillarde se replie. Le bouclier est à recharger.' } })],
+  base: ['Essaim contre ta base', () => calcule({ graine: 3, salves: 7, avantage: .80, base: 900, bouclier: 330, tours: 4, A: { gru: 5, cra: 3, beh: 2 }, D: { inf: 2 }, lieu: 'teide-ete', essaim: 1, titre: 'Défense de la base', noms: ['Horde niveau 11', 'Ta base'], who: ['L’Essaim', 'Ta base'], issue: { k: 'Horde repoussée', h: 'La base tient', txt: 'Le bouclier est à recharger.' } })],
+};

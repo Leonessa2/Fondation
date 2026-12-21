@@ -470,6 +470,7 @@ pub fn jouer(
     }
     Combat {
         horde: None,
+        structure: None,
         instant,
         ruche: 0,
         niveau: 0,

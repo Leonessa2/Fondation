@@ -8197,6 +8197,22 @@
       "carte": "Ouvrir le bastion"
     },
     "rapport": {
+      "structure": {
+        "titre": "Attaque · {cible}",
+        "ligne": "{date} · {flotte} contre {cible} · {planete}",
+        "ta_flotte": "Ta flotte",
+        "niveau": "Niveau {n}",
+        "soutien": "Flottes en soutien",
+        "etat": "État de la structure",
+        "etat_d": "{cible}, avant et après l’attaque.",
+        "tombee_k": "Structure à terre",
+        "tombee": "{cible} est à 0 % : hors service.",
+        "touchee_k": "Structure touchée",
+        "touchee_h": "Elle tient encore",
+        "touchee": "{cible} a perdu {degats} points d’état : il lui en reste {pct} %. La flotte rentre à son escale avec ses dégâts.",
+        "repoussee_k": "Attaque repoussée",
+        "repoussee": "Tous tes véhicules sont à 0 %. {cible} a perdu {degats} points d’état : il lui en reste {pct} %."
+      },
       "titre_raid": "Raid · {cible}",
       "titre_interception": "Interception · {pillard}",
       "titre_interceptee": "Interceptée · {intercepteur}",

@@ -200,6 +200,23 @@ pub struct Coup {
     pub tourelles_perdues: usize,
 }
 
+/// D1463 : l'issue de l'attaque d'une structure (un Superviseur, un fort, une Métropole, la Capitale, un bastion).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct AttaqueStructure {
+    /// Son identifiant de cible (`superviseur:N`, `metropole:ID`, `capitale`, `bastion:N`).
+    pub cible: String,
+    /// Sa sorte (la clé de sa fiche dans `[[combat.structures]]`).
+    pub sorte: String,
+    pub niveau: u32,
+    /// La planète où elle est.
+    pub planete: String,
+    /// L'état où l'attaque l'a laissée, en %.
+    pub etat_pct: f64,
+    /// Les points d'état que l'attaque lui a ôtés.
+    pub degats_pct: f64,
+}
+
 /// Le compte rendu d'un combat, de quoi le rejouer.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -239,6 +256,10 @@ pub struct Combat {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub horde: Option<crate::rencontres::IssueHorde>,
+    /// D1463 : l'attaque d'une structure.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub structure: Option<AttaqueStructure>,
     /// Le temps qu'il faisait (D810) : un orage gêne les tirs des deux camps.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -254,11 +275,7 @@ pub struct Combat {
 /// mortes au combat quittent leur flotte (`EtatBase::enterrer`). D1116 : les unités du joueur (son camp, `camp`) qui
 /// ont survécu s'aguerrissent (leur Expérience monte avec les combats).
 pub fn garder(d: &Donnees, etat: &mut EtatBase, mut combat: Combat, camp: Camp) {
-    combat.modeles = etat
-        .flottes
-        .iter()
-        .map(|f| f.vaisseaux.iter().map(|v| v.modele.clone()).collect())
-        .collect();
+    combat.modeles = modeles_des_flottes(etat);
     let fin = combat.sante.last().cloned().unwrap_or_default();
     let mut rang_raid = 0;
     for (u, &h) in combat.unites.iter().zip(&fin) {
@@ -295,9 +312,62 @@ pub fn garder(d: &Donnees, etat: &mut EtatBase, mut combat: Combat, camp: Camp) 
     }
     etat.enterrer(d, combat.instant);
     crate::faits::compter(etat, &combat, camp);
+    ranger(etat, combat);
+}
+
+/// Les modèles des véhicules de chaque flotte, comme `Combat::modeles` les note.
+fn modeles_des_flottes(etat: &EtatBase) -> Vec<Vec<String>> {
+    etat.flottes
+        .iter()
+        .map(|f| f.vaisseaux.iter().map(|v| v.modele.clone()).collect())
+        .collect()
+}
+
+/// Le combat rejoint les 5 derniers.
+fn ranger(etat: &mut EtatBase, combat: Combat) {
     etat.combats.push(combat);
     let trop = etat.combats.len().saturating_sub(5);
     etat.combats.drain(..trop);
+}
+
+/// D1463 : ce qu'il faut pour rejouer l'attaque d'une structure : ses unités, leur santé avant puis après chaque salve, les
+/// tirs.
+pub(crate) type Trace = (Vec<UniteCombat>, Vec<Vec<f64>>, Vec<Vec<Tir>>);
+
+/// D1463 : garde l'attaque d'une structure, pour son rapport et son replay. Rien d'autre : ses règles (les dégâts des
+/// véhicules, l'Expérience, les faits d'armes) restent celles de `superviseurs::rentrer_avec_pertes`.
+pub(crate) fn garder_structure(
+    etat: &mut EtatBase,
+    flotte: usize,
+    instant: i64,
+    (unites, sante, salves): Trace,
+    structure: AttaqueStructure,
+) {
+    let modeles = modeles_des_flottes(etat);
+    let fin = sante.last().cloned().unwrap_or_default();
+    let flotte_detruite = !debout(&unites, &fin, Camp::Assaillant);
+    ranger(
+        etat,
+        Combat {
+            instant,
+            ruche: 0,
+            niveau: 0,
+            flotte,
+            unites,
+            sante,
+            salves,
+            ruche_detruite: false,
+            lieu: None,
+            flotte_detruite,
+            defense: None,
+            raid: None,
+            interception: None,
+            horde: None,
+            structure: Some(structure),
+            meteo: None,
+            modeles,
+        },
+    );
 }
 
 /// Les forces d'une couvée de ce niveau : sa horde grandit avec lui (D654).
@@ -493,6 +563,7 @@ impl Combat {
             raid: None,
             interception: None,
             horde: None,
+            structure: None,
             meteo: None,
             modeles: Vec::new(),
         }
@@ -968,6 +1039,7 @@ pub fn jouer_defendue(
         raid: None,
         interception: None,
         horde: None,
+        structure: None,
         meteo,
         modeles: Vec::new(),
     }
@@ -1224,13 +1296,14 @@ pub(crate) fn infrastructure(
     infrastructure_pertes(d, flotte, cible, quand).0
 }
 
-/// D1304 : le même combat, et les escouades de la structure mortes (à 0 %) ; D1431 : ou blessées.
+/// D1304 : le même combat, et les escouades de la structure mortes (à 0 %) ; D1431 : ou blessées ; D1463 : et de quoi le
+/// rejouer (rien sans véhicule armé).
 pub(crate) fn infrastructure_pertes(
     d: &Donnees,
     flotte: &Flotte,
     cible: &crate::superviseurs::CibleInfra,
     (instant, numero): (i64, usize),
-) -> (IssueInfra, crate::rations::Pertes) {
+) -> (IssueInfra, crate::rations::Pertes, Option<Trace>) {
     let rang = cible.graine;
     let r = &d.flottes.combat.sabotage;
     let mut unites = Vec::new();
@@ -1249,7 +1322,7 @@ pub(crate) fn infrastructure_pertes(
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
     }
     if siens.is_empty() {
-        return ((0.0, Vec::new(), Vec::new()), Default::default());
+        return ((0.0, Vec::new(), Vec::new()), Default::default(), None);
     }
     let fiche = crate::structures::fiche(d, &cible.sorte);
     let tourelles = if cible.tourelles.is_empty() {
@@ -1302,7 +1375,7 @@ pub(crate) fn infrastructure_pertes(
         gardes: &gardes,
         gardes_max: 0,
     };
-    let (santes, _) = echanger(
+    let (santes, salves) = echanger(
         d,
         &unites,
         &profils,
@@ -1330,6 +1403,7 @@ pub(crate) fn infrastructure_pertes(
             sante_soutiens(&aides, &fin),
         ),
         mortes,
+        Some((unites, santes, salves)),
     )
 }
 
@@ -1990,6 +2064,7 @@ pub fn jouer_horde(
         raid: None,
         interception: None,
         horde: None,
+        structure: None,
         meteo,
         modeles: Vec::new(),
         unites,

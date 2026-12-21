@@ -9,6 +9,7 @@ import { niveauCombat } from './combat.svelte';
 import { nombre, poids, remplir } from './format';
 import { monnaie } from './monnaie.svelte';
 import { campDuJoueur } from './rapport';
+import { titreStructure } from './villes';
 import { TUTO } from './visio.svelte';
 
 const t = textes.jeu.rapport;
@@ -43,6 +44,7 @@ export function lire(vue: VueBase, instants: number[]): void {
 
 /** Le titre d'un rapport. */
 export function titre(combat: Combat): string {
+  if (combat.structure) return remplir(t.structure.titre, { cible: titreStructure(combat.structure.cible) });
   if (combat.raid) return remplir(t.titre_raid, { cible: combat.raid.cible });
   if (combat.interception) {
     const i = combat.interception;

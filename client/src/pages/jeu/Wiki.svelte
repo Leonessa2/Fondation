@@ -1012,11 +1012,12 @@
           </table>
         </article>
         <article id="wiki-attaque-structure">
-          <h4>Attaquer une infrastructure<small>D1110 · D1112 · D1125 · D1127 · D1160 · D1167 · D1181</small></h4>
+          <h4>Attaquer une infrastructure<small>D1110 · D1112 · D1125 · D1127 · D1160 · D1167 · D1181 · D1463</small></h4>
           <p><b>Attaquer une infrastructure</b> (un Superviseur, un fort, une Métropole, la Capitale, un bastion) est un vrai combat : la structure se bat avec le <b>modèle commun des structures</b> : Fortifiée, ses points de défense et sa santé à son niveau, ses tourelles qui la défendent et tombent d'abord ; les véhicules encaissent leurs tirs. Une attaque lui ôte ce que le combat lui prend (sans plafond) ; elle se répare seule de {nombre(c.flottes.combat.sabotage.reparation_pct_h, 2)} points par heure (100 % en 24 h), plus vite avec ses bâtiments d'État, et bien plus vite avec les robots de son <b>Chantier</b>, qui posent ses plaques (un Superviseur, celles de sa gare, {nombre(c.flottes.combat.sabotage.plaques_par_pct, 1)} plaques par point).</p>
           <p>Sa gare part avec de quoi reprendre {nombre(c.flottes.combat.sabotage.plaques_reserve_pct)} points ; la Capitale lui en envoie par ses trains (au plus {nombre(c.flottes.combat.sabotage.plaques_par_lot)} par lot), après les bastions. Les Métropoles et la Capitale se réparent encore d'elles-mêmes.</p>
           <p><b>Infestée</b> : tombée à 0 %, elle est prise par une horde de l'Essaim en soutien sur elle et ne se répare plus ; une flotte armée de sa planète, envoyée en soutien, la <b>désinfecte</b> sur place en détruisant cette horde et son cœur (un vrai combat, comme au bastion infecté) ; elle se répare ensuite. L'infection se réduit par morceaux, flotte après flotte (chacune se bat contre ce qu'il en reste ; sous {nombre(c.capitale.desinfection.reste_min_pct)} points, les restes s'enfuient).</p>
           <p>Désinfectée, le Trésor paie une prime ({nombre(c.capitale.desinfection.superviseur_tx)} TX pour un Superviseur, {nombre(c.capitale.desinfection.metropole_tx)} pour une Métropole, {nombre(c.capitale.desinfection.capitale_tx)} pour la Capitale, dans la limite de sa caisse), partagée selon la part d'infection que chaque colon a enlevée. Le Siège y fait le plus de dégâts (×1,5 contre le Fortifié), le Bombardier surtout pour son prix.</p>
+          <p><b>Rapport</b> : l’attaque compte parmi les 5 derniers combats gardés, avec son replay ; l’Historique y mène. Seul l’attaquant la voit. Ni Expérience ni fait d’armes.</p>
         </article>
         <article id="wiki-rapports">
           <h4>Rapports de combat<small>D608 · D1448</small></h4>

@@ -668,7 +668,7 @@ pub fn rentrer_avec_pertes(
     let mut soutiens = Vec::new();
     let mut mortes = crate::rations::Pertes::default();
     if let (Some(flotte), Some(combat)) = (etat.flottes.get_mut(numero), combat) {
-        let ((_, santes, aides), tombees) =
+        let ((degats_pct, santes, aides), tombees, trace) =
             crate::combat::infrastructure_pertes(d, flotte, combat, (instant, numero));
         soutiens = aides;
         mortes = tombees;
@@ -680,6 +680,23 @@ pub fn rentrer_avec_pertes(
             }
         }
         riposte /= santes.len().max(1) as f64;
+        // D1463 : le combat se garde, pour son rapport et son replay.
+        if let Some(trace) = trace {
+            let planete = etat.flottes[numero]
+                .saut
+                .as_ref()
+                .and_then(|s| d.planete_de_ville(&s.ville))
+                .map_or_else(|| etat.planete.clone(), |p| p.id.clone());
+            let structure = crate::combat::AttaqueStructure {
+                cible: cible.clone().unwrap_or_else(|| self::cible(rang)),
+                sorte: combat.sorte.clone(),
+                niveau: combat.niveau,
+                planete,
+                etat_pct: pct,
+                degats_pct,
+            };
+            crate::combat::garder_structure(etat, numero, instant, trace, structure);
+        }
     }
     crate::raids::rentrer(etat, numero);
     let quoi = crate::journal::Evenement::Sabotage {
@@ -700,6 +717,50 @@ mod tests {
 
     fn regles() -> &'static ReglesSuperviseurs {
         &donnees().flottes.combat.sabotage
+    }
+
+    /// D1463 : l'attaque d'une structure se garde, avec ses tirs, pour son rapport et son replay ; les faits d'armes et
+    /// l'Expérience n'en bougent pas, et les véhicules ont les dégâts que le replay montre.
+    #[test]
+    fn l_attaque_d_une_structure_se_garde_pour_son_replay() {
+        let d = donnees();
+        let mut etat = EtatBase::neuve(0);
+        let mut flotte = crate::flottes::Flotte::vide([0.0, 0.0]);
+        for _ in 0..8 {
+            let mut v = crate::flottes::Vaisseau::d_usine(d, "bombardier");
+            v.equipements.push("veh_combat".into());
+            flotte.vaisseaux.push(v);
+        }
+        etat.flottes = vec![flotte];
+        let combat = CibleInfra {
+            sorte: crate::structures::SUPERVISEUR.into(),
+            niveau: 30,
+            tourelles: Vec::new(),
+            tourelles_rangees: 0,
+            escouades: 0,
+            combats_escouades: 0,
+            blesses: None,
+            graine: 2,
+            soutiens: Vec::new(),
+        };
+        let quoi = (0, Some("superviseur:2".to_string()));
+        let faits = etat.faits_armes;
+        rentrer_avec_pertes(d, &mut etat, 0, quoi, 97.0, Some(&combat), 1000);
+        assert_eq!(etat.combats.len(), 1);
+        let c = &etat.combats[0];
+        let s = c.structure.as_ref().unwrap();
+        assert_eq!((s.cible.as_str(), s.etat_pct), ("superviseur:2", 97.0));
+        assert!(s.degats_pct > 0.0);
+        assert!(!c.salves.is_empty() && c.sante.len() == c.salves.len() + 1);
+        assert_eq!(c.modeles[0].len(), 8);
+        let fin = c.sante.last().unwrap();
+        for (u, &h) in c.unites.iter().zip(fin) {
+            if let Some(i) = u.vaisseau {
+                assert!((etat.flottes[0].vaisseaux[i].degats_pct - 100.0 * (1.0 - h)).abs() < 1e-9);
+            }
+        }
+        assert_eq!(etat.faits_armes, faits);
+        assert!(etat.flottes[0].vaisseaux.iter().all(|v| v.combats == 0));
     }
 
     /// D817 : les coups l'abîment, il se répare, et tombé à 0 % il reste en panne un temps.
