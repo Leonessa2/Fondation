@@ -921,7 +921,7 @@ survol = false
 soute_kg = 500.0
 blindage = 0.0
 transporte = 0
-trouve_avec = ["veh_poste"]
+trouve_avec = ["veh_poste", "veh_quai"]
 trouve_contenu = { veh_poste = { ia_bord = 1.0 } }
 # D840 : le Buggy (un Intercepteur, BIBLE §6.2) reste terrestre : sa propulsion est un Moteur et un Moteur M4.
 pieces = ["veh_generateur", "veh_moteur", "cellule_energie", "cellule_energie", "moteur_m4"]
@@ -1329,6 +1329,20 @@ blindage = 10.0
 stockage_kg = 100.0
 accepte = ["cellule_energie"]
 origine = { cellule_energie = 2.0 }
+
+# D1439 (Preda, 21/12 : « il faut un quai obligatoire pour le Bâtiments-Véhicule-Terran & Bâtiments-Véhicule-Zerg ») : le
+# Quai, par où le véhicule charge et décharge. Il n'a pas de stockage (comme celui de la colonie), ne prend ni MW ni CPU
+# et ne s'améliore pas. PROVISOIRE (Q-K335).
+[[equipement]]
+id = "veh_quai"
+requis = true
+niveau = 1
+cpu = 0
+mw = 0.0
+blindage = 0.0
+stockage_kg = 0.0
+accepte = []
+origine = {}
 
 # D840 : la propulsion. Le Propulseur (l'ancienne Turbine) fait voler le véhicule, avec un Moteur A8 ; le
 # Moteur le fait rouler, avec un Moteur M4. Un véhicule en porte un et un seul (requis = false : c'est

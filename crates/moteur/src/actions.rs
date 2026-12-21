@@ -2903,7 +2903,12 @@ fn appliquer(
                 return Err(Refus::ObjetAbsent);
             }
             let niveau = vaisseau.niveau(d, equipement);
-            if niveau >= d.flottes.regles.niveau_max {
+            // D1439 : sans stockage (le Quai), rien à améliorer.
+            let sans_stockage = d
+                .flottes
+                .equipement(equipement)
+                .is_some_and(|e| e.stockage_kg <= 0.0);
+            if sans_stockage || niveau >= d.flottes.regles.niveau_max {
                 return Err(Refus::NiveauMax);
             }
             // D969 : une recharge entre deux améliorations, comme les bâtiments de la colonie.
@@ -8033,7 +8038,7 @@ mod tests {
         let mut t = 10_000;
         assert!(etat.connecte(IdBatiment::Spatioport));
         jouer(&mut etat, &relancer(IdBatiment::Spatioport), t).unwrap();
-        assert_eq!(etat.hangar[0].equipements, vec!["veh_poste"]);
+        assert_eq!(etat.hangar[0].equipements, vec!["veh_poste", "veh_quai"]);
         let former = Action::FormerFlotte {
             flotte: 0,
             position: 0,
@@ -8051,7 +8056,7 @@ mod tests {
             jouer(&mut etat, &geste, t).unwrap();
         }
         assert_eq!(etat.tutoriel, TUTO_MONTER);
-        assert_eq!(etat.flottes[0].soute_kg(d), 500.0);
+        assert_eq!(etat.flottes[0].soute_kg(d), 480.0);
         // D1430 : le Quai charge un véhicule précis (D1424) ; la prise en main avance pareil.
         let mut precis = avant_chargement;
         while precis.tutoriel == TUTO_CHARGER_PIECES {

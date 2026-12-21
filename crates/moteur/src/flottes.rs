@@ -211,6 +211,8 @@ pub const SOUTE: &str = "soute";
 /// modules. Avec un Sonar dedans, la flotte se sait prise en chasse (D692) et voit deux fois plus loin (D851) : le rôle
 /// de l'ancien radar de bord. PROVISOIRE (Q-K323).
 pub const RADAR: &str = "veh_atelier";
+/// D1439 : le Quai d'un véhicule, indispensable.
+pub const QUAI: &str = "veh_quai";
 /// Le module qui le fait marcher : le Sonar.
 pub const OBJET_RADAR: &str = "sonar";
 

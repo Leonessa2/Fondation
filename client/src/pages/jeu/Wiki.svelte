@@ -198,7 +198,7 @@
     <h3 id="wiki-schema">Un même schéma par race (D903)</h3>
     <p class="note">
       Il y a huit familles de bâtiments : <b>Bâtiments-Colonie</b> (la base d’un colon), <b>Bâtiments-Véhicule</b> (ce qui compose un véhicule
-      posé sur son châssis : Navigation, Générateur, Propulseur…), <b>Bâtiments-Bastion</b>, <b>Bâtiments-Superviseur</b>,
+      posé sur son châssis : Navigation, Quai, Générateur, Propulseur…), <b>Bâtiments-Bastion</b>, <b>Bâtiments-Superviseur</b>,
       <b>Bâtiments-Métropole</b>, <b>Bâtiments-Capitale</b>, <b>Bâtiments-Couvée</b> et <b>Bâtiments-Marché noir</b>. Tous les bâtiments
       d’une même race suivent <b>le même schéma</b> : seul le nom change d’une famille à l’autre. L’Entrepôt d’une colonie, l’Entrepôt d’un
       bastion, la Soute d’un véhicule, la Réserve d’une Métropole et le Stockage de la Capitale sont le même bâtiment ; une tourelle va
@@ -231,7 +231,7 @@
         <tr><td>Personnel</td><td>—</td><td>—</td><td>Caserne</td><td>—</td><td>Caserne</td><td>Caserne</td><td>—</td></tr>
         <tr><td>Détection</td><td>—</td><td>Radar</td><td>—</td><td>Périmètre (Radar)</td><td>Périmètre</td><td>Périmètre</td><td>—</td></tr>
         <tr><td>Réparation</td><td>—</td><td>—</td><td>Générateur</td><td>Chantier</td><td>Chantier</td><td>Chantier</td><td>—</td></tr>
-        <tr><td>Commerce</td><td>Quai</td><td>—</td><td>—</td><td>—</td><td>Quai des cargos</td><td>Chambre de Commerce</td><td>—</td></tr>
+        <tr><td>Commerce, chargement</td><td>Quai</td><td>Quai</td><td>—</td><td>—</td><td>Quai des cargos</td><td>Chambre de Commerce</td><td>—</td></tr>
       </tbody>
     </table>
     <p class="note">
@@ -736,9 +736,9 @@
 
     <h3 id="wiki-composants">Bâtiments-Véhicule</h3>
     <p class="note">
-      Ce qui compose un véhicule, posé sur son châssis : Navigation, Générateur, Propulseur… Chacun accueille un objet qui le fait marcher
+      Ce qui compose un véhicule, posé sur son châssis, terran ou zerg : Navigation, Quai, Générateur, Propulseur… Chacun, sauf le Quai, accueille un objet qui le fait marcher
       (un androïde, par exemple, ne s’active que dans la Navigation). <b>Communs</b> : Navigation (un objet CPU : IA de bord, Graham, Savanah,
-      Androïde Gen I…), Générateur (un objet MW : Cellule d’énergie), Poste de combat (une tourelle), Radar (un Radar). <b>Aérien</b> :
+      Androïde Gen I…), <b>Quai</b> (D1439 : indispensable, le véhicule charge et décharge par lui ; ni stockage, ni MW, ni CPU, et il ne s’améliore pas ; les véhicules d’avant en ont reçu un), Générateur (un objet MW : Cellule d’énergie), Poste de combat (une tourelle), Radar (un Radar). <b>Aérien</b> :
       Propulseur (Moteur A8). <b>Terrestre</b> : Moteur (Moteur M4). Un véhicule a un seul Moteur ou Propulseur. Le châssis porte son
       propre poids : le Moteur ou le Propulseur soulève le reste (Bâtiments-Véhicule, leur contenu, la soute). Amélioration d’un Bâtiment-Véhicule
       ou de la soute : {nombre(c.flottes.regles.amelioration_tx)} TX × {nombre(c.flottes.regles.croissance_cout, 2)}^(niveau − 1), stockage ×

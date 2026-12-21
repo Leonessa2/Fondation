@@ -287,6 +287,8 @@ export function souteVehicule(v: Vaisseau): number {
 export function coutAmelioration(v: Vaisseau, id: string): number | null {
   const r = jeu.catalogue!.flottes.regles;
   const niveau = Math.max(1, niveauDe(v, id));
+  // D1439 : sans stockage (le Quai), rien à améliorer.
+  if (ficheEquipement(id)?.stockage_kg === 0) return null;
   return niveau >= r.niveau_max ? null : Math.round(r.amelioration_tx * r.croissance_cout ** (niveau - 1));
 }
 

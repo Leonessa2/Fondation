@@ -15,7 +15,7 @@ use crate::flottes::{Flotte, Vaisseau};
 use crate::types::{Combustible, IdBatiment, Ligue, Mode, Outil, Piece};
 
 /// Version du format de l'état (pour le faire évoluer sans casser les bases existantes).
-pub const VERSION_ETAT: u32 = 24;
+pub const VERSION_ETAT: u32 = 25;
 
 /// D1107 : les roches brutes retirées du jeu (il ne reste que la roche brute du sous-sol).
 pub const ROCHES_RETIREES: [&str; 21] = [
@@ -1208,9 +1208,35 @@ impl EtatBase {
         if self.version < 24 {
             self.munitions_au_perimetre();
         }
+        if self.version < 25 {
+            self.quais_des_vehicules();
+        }
         crate::actions::pieces_chargees(donnees(), self);
         crate::faits::reprendre(self);
         self.version = VERSION_ETAT;
+    }
+
+    /// D1439 : le Quai devient indispensable : tous les véhicules d'avant en reçoivent un, monté ; ceux de l'Entrepôt aussi, à
+    /// côté d'eux.
+    fn quais_des_vehicules(&mut self) {
+        use crate::flottes::QUAI;
+        let d = self.donnees();
+        let ranges: f64 = d
+            .flottes
+            .vaisseaux
+            .iter()
+            .filter(|f| !f.unite)
+            .filter_map(|f| self.entrepot.get(&f.id))
+            .sum();
+        if ranges > 0.0 {
+            *self.entrepot.entry(QUAI.into()).or_insert(0.0) += ranges;
+        }
+        let montes = self.flottes.iter_mut().flat_map(|f| &mut f.vaisseaux);
+        for v in montes.chain(&mut self.hangar) {
+            if !v.est_unite(d) && !v.equipements.iter().any(|e| e == QUAI) {
+                v.equipements.push(QUAI.into());
+            }
+        }
     }
 
     /// D1435 : les tourelles tirent maintenant les munitions du Périmètre : celles de l'Entrepôt y passent, tant qu'il y a
@@ -2233,6 +2259,28 @@ mod tests {
         assert_eq!(base.stock("lingot_fer"), 2.0);
         assert_eq!(base.stock("faconneuse:lingot_cuivre"), 1.0);
         assert_eq!(base.version, VERSION_ETAT);
+    }
+
+    /// D1439 : les véhicules d'avant reçoivent leur Quai une seule fois ; démonté ensuite, il manque et rien ne part.
+    #[test]
+    fn les_vehicules_d_avant_recoivent_leur_quai() {
+        use crate::flottes::{Vaisseau, ESCOUADE, QUAI};
+        let mut base = EtatBase::neuve(0);
+        let d = base.donnees();
+        let mut fox = Vaisseau::d_usine(d, "buggy");
+        assert!(fox.complet(d));
+        fox.equipements.retain(|e| e != QUAI);
+        assert!(!fox.complet(d));
+        base.hangar = vec![fox, Vaisseau::d_usine(d, ESCOUADE)];
+        base.entrepot.insert("cargo".into(), 2.0);
+        base.version = 24;
+        base.mettre_a_jour();
+        assert!(base.hangar[0].complet(d));
+        assert!(!base.hangar[1].equipements.iter().any(|e| e == QUAI));
+        assert_eq!(base.stock(QUAI), 2.0);
+        base.hangar[0].equipements.retain(|e| e != QUAI);
+        base.mettre_a_jour();
+        assert!(!base.hangar[0].complet(d));
     }
 
     /// D911 : une base d'avant la version 12 voit ses pièces de Centrale d'origine devenir des Gen I, posées ou rangées.
