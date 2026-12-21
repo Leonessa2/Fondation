@@ -254,11 +254,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
         .iter()
         .map(|fiche| {
             let b = &etat.batiments[&fiche.id];
-            let surcharge = match fiche.id {
-                IdBatiment::Centrale => bilan.surcharge_centrale_pct,
-                IdBatiment::Entrepot => bilan.entrepot_surcharge_pct,
-                _ => 0.0,
-            };
+            let surcharge = bilan.surcharges.get(&fiche.id).copied().unwrap_or(0.0);
             let au_max = b.niveau >= regles.niveau_max;
             let (amelioration, refus) =
                 match actions::peut_ameliorer(d, &etat, fiche.id, maintenant) {

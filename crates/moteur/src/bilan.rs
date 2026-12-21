@@ -88,6 +88,11 @@ pub struct Bilan {
     pub alimentation_prioritaire: f64,
 
     // --- état de la base (D130) ---
+    /// D1414 : les points d'état que perd chaque bâtiment poussé au-delà de ses capacités (stockage, courant de la
+    /// Centrale, CPU du Commandement) ; absent s'il les respecte.
+    #[serde(default)]
+    #[ts(type = "Partial<Record<IdBatiment, number>>")]
+    pub surcharges: BTreeMap<IdBatiment, f64>,
     pub etat_base_pct: f64,
     /// Rendement = état² (0 à 1) : multiplie la production.
     pub rendement: f64,
@@ -824,8 +829,14 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
         regles.surcharge_tranche,
         regles.surcharge_malus_pct,
     );
-    let etat_centrale_pct =
-        (etat.integrite(IdBatiment::Centrale) - surcharge_centrale_pct).max(0.0);
+    // L'état qui règle ce que la Centrale produit : sans le malus du courant tiré en trop (D1414), qui sinon baisserait
+    // sa production, donc creuserait encore le manque.
+    let prise_en_main = etat.tutoriel < crate::etat::TUTO_LIBRE;
+    let etat_production_pct = if prise_en_main {
+        100.0
+    } else {
+        (etat.integrite(IdBatiment::Centrale) - surcharge_centrale_pct).max(0.0)
+    };
 
     let entrepot_kg = etat.poids_entrepot_kg(d);
     let entrepot_capacite_kg = d
@@ -839,48 +850,6 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
         regles.surcharge_malus_pct,
     );
 
-    // État de la base : moyenne pondérée (Commandement ×3, défense ×2, surcharge ×6), structure 100 %.
-    let (mut somme, mut poids_total) = (0.0, 0.0);
-    for fiche in &d.batiments.batiments {
-        let surcharge = match fiche.id {
-            IdBatiment::Centrale => surcharge_centrale_pct,
-            IdBatiment::Entrepot => entrepot_surcharge_pct,
-            _ => 0.0,
-        };
-        let etat_batiment = (etat.integrite(fiche.id) - surcharge).clamp(0.0, 100.0);
-        let poids = if surcharge > 0.0 {
-            regles.poids_surcharge
-        } else {
-            match fiche.role {
-                RoleBatiment::Commandement => regles.poids_commandement,
-                RoleBatiment::Defense => regles.poids_defense,
-                RoleBatiment::Autre => 1.0,
-            }
-        };
-        somme += etat_batiment * poids;
-        poids_total += poids;
-    }
-    let etat_base_pct = if poids_total > 0.0 {
-        somme / poids_total
-    } else {
-        100.0
-    };
-    // Les dégâts généraux de la base pèsent sur son état, quel que soit celui des bâtiments (D531).
-    let etat_base_pct = etat_base_pct * (1.0 - etat.degats_pct.clamp(0.0, 100.0) / 100.0);
-    // Pendant la prise en main, la base en ruine tourne quand même au ralenti : la pénalité de
-    // l'état ne s'applique qu'une fois le premier chapitre fini (D530, PROVISOIRE).
-    let prise_en_main = etat.tutoriel < crate::etat::TUTO_LIBRE;
-    let rendement = if prise_en_main {
-        1.0
-    } else {
-        (etat_base_pct / 100.0) * (etat_base_pct / 100.0)
-    };
-    let etat_centrale_pct = if prise_en_main {
-        100.0
-    } else {
-        etat_centrale_pct
-    };
-
     // --- Centrale ---
     // Au début de la prise en main, la Centrale est à l'arrêt : c'est le joueur qui la rallume (D529).
     // Les réseaux de la Capitale (D697) : le courant livré soulage la Centrale, l'eau et le gaz la nourrissent.
@@ -892,7 +861,7 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
         energie::charge_appliquee_avec(
             &d.centrale,
             &etat.centrale,
-            etat_centrale_pct,
+            etat_production_pct,
             (demande_mw - reseau_mw).max(0.0),
             &reseaux,
         )
@@ -900,14 +869,14 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
     let centrale = energie::calculer_avec(
         &d.centrale,
         &etat.centrale,
-        etat_centrale_pct,
+        etat_production_pct,
         charge,
         &reseaux,
     );
     let capacite_mw = energie::calculer_avec(
         &d.centrale,
         &etat.centrale,
-        etat_centrale_pct,
+        etat_production_pct,
         charge.max(1.0),
         &reseaux,
     )
@@ -919,6 +888,88 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
         Some(stock_combustible_kg / centrale.combustible_kg_h)
     } else {
         None
+    };
+
+    // --- état de la base (D130, D1414) ---
+    // Chaque bâtiment poussé au-delà de ses capacités perd surcharge_malus_pct points par tranche en trop.
+    let malus = |tire: f64, capacite: f64| {
+        energie::surcharge_pct(
+            tire,
+            capacite,
+            regles.surcharge_tranche,
+            regles.surcharge_malus_pct,
+        )
+    };
+    let mut surcharges = BTreeMap::new();
+    for fiche in d.batiments.batiments.iter().filter(|f| etat.relie(f.id)) {
+        let stock = match fiche.id {
+            IdBatiment::Centrale => surcharge_centrale_pct,
+            IdBatiment::Entrepot => entrepot_surcharge_pct,
+            id => crate::stockage::stockage(d, etat, id)
+                .map_or(0.0, |s| malus(s.poids_kg, s.capacite_kg)),
+        };
+        // Pendant la prise en main, la base en ruine manque de tout : ni courant ni CPU ne pèsent (D530).
+        let regime = match fiche.id {
+            _ if prise_en_main => 0.0,
+            // La colonie tire plus de courant qu'elle n'en reçoit ; sans courant du tout, tout est en trop.
+            IdBatiment::Centrale => {
+                let recu = centrale.net_mw.max(0.0) + reseau_mw;
+                if recu > 0.0 {
+                    malus(demande_mw, recu)
+                } else if demande_mw > 0.0 {
+                    100.0
+                } else {
+                    0.0
+                }
+            }
+            // Les bâtiments et les lignes prennent plus de CPU que le Commandement n'en a.
+            IdBatiment::Commandement => {
+                malus(f64::from(cpu_batiments + cpu_lignes), f64::from(cpu_total))
+            }
+            _ => 0.0,
+        };
+        let surcharge = (stock + regime).min(100.0);
+        if surcharge > 0.0 {
+            surcharges.insert(fiche.id, surcharge);
+        }
+    }
+    let etat_batiment = |id: IdBatiment| {
+        (etat.integrite(id) - surcharges.get(&id).copied().unwrap_or(0.0)).clamp(0.0, 100.0)
+    };
+    let etat_centrale_pct = if prise_en_main {
+        100.0
+    } else {
+        etat_batiment(IdBatiment::Centrale)
+    };
+    // Moyenne pondérée des bâtiments de la colonie (Commandement ×3, défense ×2, surchargé ×6) ; D1414 : ceux qui ne
+    // sont pas encore installés n'y comptent pas.
+    let (mut somme, mut poids_total) = (0.0, 0.0);
+    for fiche in d.batiments.batiments.iter().filter(|f| etat.relie(f.id)) {
+        let poids = if surcharges.contains_key(&fiche.id) {
+            regles.poids_surcharge
+        } else {
+            match fiche.role {
+                RoleBatiment::Commandement => regles.poids_commandement,
+                RoleBatiment::Defense => regles.poids_defense,
+                RoleBatiment::Autre => 1.0,
+            }
+        };
+        somme += etat_batiment(fiche.id) * poids;
+        poids_total += poids;
+    }
+    let etat_base_pct = if poids_total > 0.0 {
+        somme / poids_total
+    } else {
+        100.0
+    };
+    // Les dégâts généraux de la base pèsent sur son état, quel que soit celui des bâtiments (D531).
+    let etat_base_pct = etat_base_pct * (1.0 - etat.degats_pct.clamp(0.0, 100.0) / 100.0);
+    // Pendant la prise en main, la base en ruine tourne quand même au ralenti : la pénalité de
+    // l'état ne s'applique qu'une fois le premier chapitre fini (D530, PROVISOIRE).
+    let rendement = if prise_en_main {
+        1.0
+    } else {
+        (etat_base_pct / 100.0) * (etat_base_pct / 100.0)
     };
 
     // --- délestage (D303) : Commandement et défense d'abord, le reste au prorata ---
@@ -987,6 +1038,7 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
         autonomie_h,
         alimentation,
         alimentation_prioritaire,
+        surcharges,
         etat_base_pct,
         rendement,
         cpu_utilise,
@@ -1290,7 +1342,71 @@ mod tests {
         assert_eq!(bilan.alimentation_prioritaire, 1.0);
         let attendu = (bilan.centrale.net_mw - 14.5) / (65.0 - 14.5);
         assert!((bilan.alimentation - attendu).abs() < 1e-9);
-        assert!((bilan.machines[&IdBatiment::Foreuse].debit_h - 150.0 * attendu).abs() < 1e-9);
+        // D1414 : la surcharge de la Centrale baisse aussi l'état de la colonie, donc le rendement.
+        assert!(bilan.rendement < 1.0);
+        let debit = 150.0 * attendu * bilan.rendement;
+        assert!((bilan.machines[&IdBatiment::Foreuse].debit_h - debit).abs() < 1e-9);
+    }
+
+    /// D1414 (Preda, 21/12) : tirer 53 MW pour 20 ne laisse pas la colonie à 100 %. La Centrale tombe à 0 %, elle pèse
+    /// 6 fois, et ce qu'elle produit n'en souffre pas ; le courant revenu, l'état revient aussi.
+    #[test]
+    fn tirer_trop_de_courant_abime_l_etat() {
+        let mut etat = EtatBase::neuve(0);
+        etat.centrale.charge_pct = 100;
+        let sobre = calculer(&etat);
+        assert!(sobre.surcharges.is_empty(), "{:?}", sobre.surcharges);
+        assert_eq!(sobre.etat_base_pct, 100.0);
+
+        // Un peu trop : une tranche de 10 %, donc 10 points.
+        etat.foreuse.robots = vec![1; 2];
+        let recu = sobre.centrale.net_mw;
+        while calculer(&etat).demande_mw <= recu {
+            etat.commandement.baies.push(1);
+        }
+        let peu = calculer(&etat);
+        assert_eq!(peu.surcharges[&IdBatiment::Centrale], 10.0);
+        assert_eq!(peu.etat_centrale_pct, 90.0);
+        assert!(peu.etat_base_pct < 100.0);
+
+        // Beaucoup trop : la Centrale est à 0 %, la colonie avec elle, mais le courant fourni reste le même.
+        etat.commandement.baies.extend([1; 20]);
+        let trop = calculer(&etat);
+        assert_eq!(trop.etat_centrale_pct, 0.0);
+        assert!(trop.etat_base_pct < peu.etat_base_pct);
+        assert_eq!(trop.centrale.net_mw, peu.centrale.net_mw);
+
+        // Pendant la prise en main, le courant ne pèse pas encore.
+        etat.tutoriel = crate::etat::TUTO_LIBRE - 1;
+        assert!(calculer(&etat).surcharges.is_empty());
+    }
+
+    /// D1414 : le stockage de n'importe quel bâtiment compte, pas seulement celui de l'Entrepôt.
+    #[test]
+    fn un_stockage_qui_deborde_abime_son_batiment() {
+        let mut etat = EtatBase::neuve(0);
+        let capacite = crate::stockage::capacite_kg(donnees(), &etat, IdBatiment::Foreuse);
+        etat.foreuse.stock = capacite;
+        assert!(calculer(&etat).surcharges.is_empty());
+        etat.foreuse.stock = capacite * 1.15;
+        let bilan = calculer(&etat);
+        assert_eq!(bilan.surcharges[&IdBatiment::Foreuse], 20.0);
+        assert!(bilan.etat_base_pct < 100.0);
+        let vue = crate::vue::construire(&etat, 0);
+        let foreuse = vue.batiments.iter().find(|b| b.id == IdBatiment::Foreuse);
+        assert_eq!(foreuse.map(|b| b.etat_pct), Some(80.0));
+    }
+
+    /// D1414 : un bâtiment pas encore installé ne tire pas l'état de la colonie vers 100 %.
+    #[test]
+    fn les_batiments_absents_ne_comptent_pas_dans_l_etat() {
+        let mut etat = EtatBase::neuve(0);
+        let capacite = donnees().production.entrepot.capacite_kg(0);
+        etat.entrepot.clear();
+        etat.ajouter("cuprite", capacite * 1.25);
+        let tous = calculer(&etat).etat_base_pct;
+        etat.installes.clear();
+        assert!(calculer(&etat).etat_base_pct < tous);
     }
 
     /// D529 : à l'arrivée, la Centrale est à l'arrêt et rien ne tourne ; une fois rallumée, la ligne

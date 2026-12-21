@@ -32,7 +32,12 @@ alimentation: number,
 /**
  * Part d'énergie reçue par le Commandement et la défense (0 à 1).
  */
-alimentation_prioritaire: number, etat_base_pct: number, 
+alimentation_prioritaire: number, 
+/**
+ * D1414 : les points d'état que perd chaque bâtiment poussé au-delà de ses capacités (stockage, courant de la
+ * Centrale, CPU du Commandement) ; absent s'il les respecte.
+ */
+surcharges: Partial<Record<IdBatiment, number>>, etat_base_pct: number, 
 /**
  * Rendement = état² (0 à 1) : multiplie la production.
  */

@@ -522,6 +522,17 @@
       </tbody>
     </table>
 
+    <h3 id="wiki-etat">État des bâtiments et de la colonie (D130, D305, D1414)</h3>
+    <p class="note">
+      Chaque bâtiment a sa <b>barre d’état</b>. Poussé au-delà de ses capacités, il perd {nombre(c.batiments.regles.surcharge_malus_pct)} %
+      d’état par tranche de {pourcent(c.batiments.regles.surcharge_tranche * 100)} en trop : un <b>stockage</b> qui déborde (tous les bâtiments), une
+      <b>Centrale</b> à qui la colonie demande plus de courant qu’elle n’en reçoit (le réseau de la Capitale compte), un <b>Commandement</b> qui n’a pas
+      assez de CPU. L’état revient dès que la surcharge cesse. L’<b>état de la colonie</b> est la moyenne de ses bâtiments installés :
+      Commandement × {nombre(c.batiments.regles.poids_commandement)}, défense × {nombre(c.batiments.regles.poids_defense)}, un bâtiment surchargé ×
+      {nombre(c.batiments.regles.poids_surcharge)}, les autres × 1 ; les dégâts de la colonie s’en retirent. Le <b>rendement</b> vaut cet état au carré :
+      à 80 %, les machines ne font plus que 64 % de leur travail. Sous {nombre(c.batiments.regles.etat_min_ameliorations_pct)} %, plus d’amélioration.
+      Pendant la prise en main, ni le courant ni le CPU ne pèsent.
+    </p>
     <h3 id="wiki-vehicules">Châssis-Véhicule-Terran</h3>
     <p class="note">
       Un véhicule est un <b>châssis</b> d’un type défini (Maraudeur, Chasseur…), chacun avec ses caractéristiques (les Stockeurs ont une

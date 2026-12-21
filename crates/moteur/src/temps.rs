@@ -325,7 +325,11 @@ fn prochain_pas(d: &Donnees, etat: &EtatBase, bilan: &Bilan) -> f64 {
     // Le stockage d'un bâtiment de production se remplit (D572) : le Recycleur, qui se sert dans
     // l'Entrepôt, s'arrête à ce moment-là.
     // D887 : l'Excavation aussi, qui range ce qu'elle fore dans son stockage.
-    for id in [IdBatiment::Recycleur, IdBatiment::Foreuse] {
+    // D1414 : et tout stockage qui déborde, ou va déborder, change l'état de son bâtiment à chaque tranche.
+    for id in IdBatiment::TOUS
+        .into_iter()
+        .filter(|id| !matches!(id, IdBatiment::Entrepot | IdBatiment::Centrale))
+    {
         let mut kg_h = 0.0;
         for (cle, &debit) in &bilan.debits {
             let objet = crate::etat::objet_dans(id, cle)
@@ -333,14 +337,34 @@ fn prochain_pas(d: &Donnees, etat: &EtatBase, bilan: &Bilan) -> f64 {
                 .or_else(|| {
                     (id == IdBatiment::Recycleur && cle == &d.production.recycleur.charge)
                         .then(|| d.production.recycleur.objet.clone())
+                })
+                .or_else(|| {
+                    (id == IdBatiment::Raffinerie && cle == &d.production.raffinerie.charge)
+                        .then(|| d.production.raffinerie.entree.clone())
                 });
             if let Some(objet) = objet {
                 kg_h += debit * d.poids_kg(&objet);
             }
         }
-        let place = crate::stockage::place_kg(d, etat, id);
-        if kg_h > 1e-12 && place > 1e-6 {
+        if kg_h.abs() <= 1e-12 {
+            continue;
+        }
+        let Some(s) = crate::stockage::stockage(d, etat, id) else {
+            continue;
+        };
+        let place = s.capacite_kg - s.poids_kg;
+        if kg_h > 0.0 && place > 1e-6 {
             plus_tot(place / kg_h);
+        } else if place < -1e-6 {
+            // Au-delà des seuils communs, le malus continue : une tranche à la fois.
+            let tranche = s.capacite_kg * d.batiments.regles.surcharge_tranche;
+            let rang = -place / tranche;
+            let reste = if kg_h > 0.0 {
+                (rang + 1e-6).floor() + 1.0 - rang
+            } else {
+                rang - ((rang - 1e-6).ceil() - 1.0)
+            };
+            plus_tot(reste * tranche / kg_h.abs());
         }
     }
     // L'Entrepôt franchit un seuil de surcharge.

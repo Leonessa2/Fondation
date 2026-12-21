@@ -1789,6 +1789,10 @@
       "robots_actifs": "Robots actifs",
       "etat_batiment": "État du bâtiment",
       "etat_note": "Sous {n} % d’état de la base, les remises en état sont bloquées.",
+      "trop_courant": "La colonie tire {demande} pour {net} fournis.",
+      "trop_cpu": "Il faut {n} CPU, il y en a {max}.",
+      "trop_stock": "Son stockage déborde : {n} t pour {max} t.",
+      "trop_effet": "{causes} État du bâtiment : {n} % de moins, et toute la colonie en souffre.",
       "energie_suivante": "Bâtiment seul au niveau suivant"
     },
     "centrale": {

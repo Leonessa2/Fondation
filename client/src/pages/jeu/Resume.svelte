@@ -27,9 +27,16 @@
 
   const PERIMETRE = 2 * Math.PI * 50;
 
+  // D1414 : la Centrale et l'Entrepôt toujours, puis chaque bâtiment qui n'est pas à 100 %, le pire d'abord.
+  const abimes = $derived(
+    vue.batiments
+      .filter((x) => x.connecte && x.id !== 'centrale' && x.id !== 'entrepot' && x.etat_pct < 99.95)
+      .sort((x, y) => x.etat_pct - y.etat_pct),
+  );
   const mesures = $derived([
     { nom: t.centrale, pct: b.etat_centrale_pct },
     { nom: t.entrepot, pct: vue.batiments.find((x) => x.id === 'entrepot')?.etat_pct ?? 100 },
+    ...abimes.map((x) => ({ nom: noms[x.id].nom, pct: x.etat_pct })),
     { nom: t.rendement, pct: b.rendement * 100 },
   ]);
 

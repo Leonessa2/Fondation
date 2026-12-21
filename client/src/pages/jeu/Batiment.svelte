@@ -289,6 +289,10 @@
           </span>
         {:else}
           <span class="sante"><span class="point" style:background={sante}></span>{debut ? statut : remplir(t.etat_court, { statut, n: nombre(portrait.etat) })}</span>
+          {#if !debut}
+            <!-- D1414 : la barre d'état du bâtiment. -->
+            <span class="barre-etat" aria-hidden="true"><span style:width="{Math.min(100, portrait.etat)}%" style:background={couleurEtat(portrait.etat)}></span></span>
+          {/if}
         {/if}
       </p>
       {#if debut}
@@ -641,6 +645,18 @@
   }
 
   /* --- L'état, sous le nom ----------------------------------------------------------------- */
+  .barre-etat {
+    display: inline-block;
+    width: 110px;
+    height: 5px;
+    margin-left: 8px;
+    vertical-align: middle;
+    background: rgba(255, 107, 107, 0.28);
+  }
+  .barre-etat > span {
+    display: block;
+    height: 100%;
+  }
   .sante {
     display: inline-flex;
     align-items: center;
