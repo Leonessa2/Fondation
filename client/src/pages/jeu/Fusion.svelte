@@ -143,8 +143,8 @@
       </div>
       <FlecheFlux col={4} />
 
-      <ColonneTete titre={t.sort} couleur="#b48cff" col={5} />
-      <BoiteStockage {vue} batiment="fusionneur" col={5} />
+      <ColonneTete titre={textes.jeu.stockage.sortie} couleur="#b48cff" col={5} />
+      <BoiteStockage {vue} batiment="fusionneur" partie="sortie" col={5} />
     </Circuit>
   {/if}
 </Panneau>

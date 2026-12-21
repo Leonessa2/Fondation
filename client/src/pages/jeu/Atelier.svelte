@@ -140,7 +140,7 @@
 
   <div class="cadre">
     <div class="circuit">
-      <ColonneTete titre={t.charge_titre} col={1} />
+      <ColonneTete titre={textes.jeu.stockage.entree} valeur={stockage?.entree ? `${poids(stockage.entree.poids_kg)} / ${poids(stockage.entree.capacite_kg)}` : ''} col={1} />
       <div class="cellule" style:--col={1}>
         {#each matieres as objet (objet)}
           <div class="mini">
@@ -240,14 +240,14 @@
             <button class="btn plein" disabled={jeu.occupe || !(voulu >= 1)} onclick={lancer}>
               {remplir(t.lancer, { n: Math.max(1, Math.floor(voulu || 1)), nom: nomObjet(plan.sortie) })}
             </button>
-            <p class="note" class:wa={possible(plan) === 0}>{remplir(t.possible, { n: possible(plan) })}</p>
+            <p class="note" class:wa={possible(plan) === 0}>{remplir(t.possible, { n: possible(plan) })}{#if batiment !== 'faconneuse' && batiment !== 'fonderie' && choisi?.id !== plan.id}{` ${t.lancer_puis_charger}`}{/if}</p>
           </div>
         {/if}
       </div>
       <FlecheFlux col={4} />
 
-      <ColonneTete titre={t.son_stockage} valeur={stockage ? poids(stockage.poids_kg) : ''} couleur="#b48cff" col={5} />
-      <BoiteStockage {vue} {batiment} col={5} />
+      <ColonneTete titre={textes.jeu.stockage.sortie} valeur={stockage?.sortie ? poids(stockage.sortie.poids_kg) : ''} couleur="#b48cff" col={5} />
+      <BoiteStockage {vue} {batiment} partie={stockage?.sortie ? 'sortie' : null} col={5} />
     </div>
 
     <p class="aide">

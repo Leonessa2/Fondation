@@ -28,7 +28,7 @@ export function rangeesLignes(catalogue: Donnees, vue: VueBase, batiment: IdBati
     const actifs = vue.bilan.robots_actifs;
     const nominal = vue.etat.foreuse.robots.slice(0, actifs).reduce((s, g) => s + kgRobot(g), 0);
     const libre = vue.etat.tutoriel >= TUTO.LIBRE;
-    // D1432 (B-EXC3) : une ligne arrêtée dit pourquoi : pas de CPU pour ses robots, ou le stockage plein.
+    // D1432 (B-EXC3) : une ligne arrêtée dit pourquoi : le stockage plein.
     const stockage = vue.batiments.find((b) => b.id === 'foreuse')?.stockage;
     const plein = !!stockage && stockage.capacite_kg > 0 && stockage.poids_kg >= stockage.capacite_kg - 1e-6;
     return Array.from({ length: n }, (_, i) => {
@@ -36,7 +36,7 @@ export function rangeesLignes(catalogue: Donnees, vue: VueBase, batiment: IdBati
       const kgNominal = robots.slice(0, Math.max(0, actifs - i * parLigne)).reduce((s, g) => s + kgRobot(g), 0);
       const kg = nominal > 0 ? (debit * kgNominal) / nominal : 0;
       const source = vue.etat.foreuse.sources[i] ?? 'sous_sol';
-      const arret = kgNominal <= 0 ? t.arret_cpu : plein ? t.arret_plein : t.a_l_arret;
+      const arret = plein ? t.arret_plein : t.a_l_arret;
       return {
         i,
         quoi: source === 'sous_sol' ? (libre ? textes.jeu.mine.sources.sous_sol : nomObjet(catalogue.production.foreuse.objet)) : nomObjet(source),

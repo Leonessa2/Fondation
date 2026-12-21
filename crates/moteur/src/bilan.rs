@@ -168,7 +168,7 @@ pub fn consommation_batiment_mw(d: &Donnees, id: IdBatiment, niveau: u32) -> f64
     }
 }
 
-/// CPU donné par l'Opérateur (l'IA du joueur) et le personnel du Commandement.
+/// CPU donné par l'Opérateur (l'IA du joueur), le personnel et les baies de calcul du Commandement.
 pub fn cpu_total(d: &Donnees, etat: &EtatBase) -> u32 {
     let regles = &d.production.commandement;
     let ia = if etat.commandement.ia {
@@ -182,7 +182,14 @@ pub fn cpu_total(d: &Donnees, etat: &EtatBase) -> u32 {
         .iter()
         .map(|&g| regles.cpu(g))
         .sum();
-    ia + personnel
+    // D1475 : les baies de calcul aussi.
+    let baies: u32 = etat
+        .commandement
+        .baies
+        .iter()
+        .map(|&g| regles.cpu_baie(g))
+        .sum();
+    ia + personnel + baies
 }
 
 /// CPU occupé par les bâtiments (tous sauf le Commandement) et, D943, par les modules de ligne.
@@ -205,9 +212,9 @@ struct Robots {
     mw: f64,
 }
 
-/// Les robots tournent dans l'ordre de pose tant qu'il reste du CPU : un robot au travail occupe
-/// 1 CPU (D524 : il n'y a plus de GPU).
-fn robots(d: &Donnees, etat: &EtatBase, cpu_libre: u32) -> Robots {
+/// D1475 (Preda, 21/12 : « l'Excavation doit pouvoir utiliser tous les ROBX que je lui mets ») : ils tournent tous, un
+/// CPU chacun ; ce qu'ils prennent en trop fait baisser l'état du Commandement, donc de la colonie.
+fn robots(d: &Donnees, etat: &EtatBase) -> Robots {
     let mut r = Robots {
         actifs: 0,
         par_robot: Vec::new(),
@@ -215,20 +222,15 @@ fn robots(d: &Donnees, etat: &EtatBase, cpu_libre: u32) -> Robots {
         kg_h_poses: 0.0,
         mw: 0.0,
     };
-    let mut bloque = false;
     for &generation in &etat.foreuse.robots {
         let Some(fiche) = d.production.foreuse.robx(generation) else {
             continue;
         };
         r.kg_h_poses += fiche.kg_h;
-        if !bloque && r.actifs < cpu_libre {
-            r.actifs += 1;
-            r.kg_h += fiche.kg_h;
-            r.par_robot.push(fiche.kg_h);
-            r.mw += fiche.mw;
-        } else {
-            bloque = true;
-        }
+        r.actifs += 1;
+        r.kg_h += fiche.kg_h;
+        r.par_robot.push(fiche.kg_h);
+        r.mw += fiche.mw;
     }
     r
 }
@@ -368,8 +370,6 @@ fn flux(
         Some(Frein::StockagePlein)
     } else if part_foreuse < 1.0 - 1e-9 {
         Some(Frein::EntrepotPlein)
-    } else if (robots.actifs as usize) < etat.foreuse.robots.len() {
-        Some(Frein::SansCpu)
     } else if alimentation < 1.0 - 1e-9 {
         Some(Frein::SansEnergie)
     } else if rendement < 1.0 - 1e-9 {
@@ -421,6 +421,9 @@ fn flux(
     let devant = usize::from(etat.stock(&p.raffinerie.charge) > EPSILON);
     chargees[devant..].sort_by_key(|(cle, _)| rang(cle));
     let lignes = p.raffinerie.lignes(niveau);
+    // D1475 : sa Sortie pleine, elle s'arrête jusqu'à ce qu'on la vide.
+    let sortie_pleine = libre && crate::stockage::place_sortie_kg(d, etat, rb) <= 1e-6;
+    let capacite = if sortie_pleine { 0.0 } else { capacite };
     let mut traite = 0.0;
     // D1408 : ce que les lignes traiteraient avec toute leur matière (une roche à `part_roches`), pour le frein.
     let mut attendu = 0.0;
@@ -457,6 +460,8 @@ fn flux(
             debit_h: traite,
             frein: if chargees.is_empty() {
                 Some(Frein::RienACharger)
+            } else if sortie_pleine {
+                Some(Frein::StockagePlein)
             } else {
                 // D1408 (Kewop, 20/12) : une ligne de roche à mi-débit (D1197) n'« attend » pas sa matière première.
                 frein_machine(attendu, attendu_nominal, traite, alimentation)
@@ -711,7 +716,7 @@ fn flux(
         broye += prise;
     }
     let bras = etat.module_pose(yb, &r.module_auto);
-    let plein = stockage::place_kg(d, etat, yb) <= 1e-6;
+    let plein = stockage::place_sortie_kg(d, etat, yb) <= 1e-6;
     let prises = if etat.recycleur.auto && bras && !plein {
         limiter(capacite - broye, disponible(etat, &debits, &r.objet))
     } else {
@@ -772,11 +777,7 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
     let cpu_batiments = cpu_utilise(d, etat);
     // D1183, D1185 : les lignes de la Façonneuse (la principale comprise) prennent leur CPU avant les robots de l'Excavation.
     let cpu_lignes = crate::faconneuse::cpu_lignes(d, etat);
-    let robots = robots(
-        d,
-        etat,
-        cpu_total.saturating_sub(cpu_batiments + cpu_lignes),
-    );
+    let robots = robots(d, etat);
     let cpu_utilise = cpu_batiments + cpu_lignes + robots.actifs;
 
     // --- demande d'énergie ---
@@ -910,8 +911,9 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
         let stock = match fiche.id {
             IdBatiment::Centrale => surcharge_centrale_pct,
             IdBatiment::Entrepot => entrepot_surcharge_pct,
-            id => crate::stockage::stockage(d, etat, id)
-                .map_or(0.0, |s| malus(s.poids_kg, s.capacite_kg)),
+            id => {
+                crate::stockage::stockage(d, etat, id).map_or(0.0, |s| malus(s.remplissage(), 1.0))
+            }
         };
         // Pendant la prise en main, la base en ruine manque de tout : ni courant ni CPU ne pèsent (D530).
         let regime = match fiche.id {
@@ -927,10 +929,8 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
                     0.0
                 }
             }
-            // Les bâtiments et les lignes prennent plus de CPU que le Commandement n'en a.
-            IdBatiment::Commandement => {
-                malus(f64::from(cpu_batiments + cpu_lignes), f64::from(cpu_total))
-            }
+            // Les bâtiments, les lignes et (D1475) les robots prennent plus de CPU que le Commandement n'en a.
+            IdBatiment::Commandement => malus(f64::from(cpu_utilise), f64::from(cpu_total)),
             _ => 0.0,
         };
         let surcharge = (stock + regime).min(100.0);
@@ -1203,7 +1203,8 @@ mod tests {
         assert!((bilan.centrale.net_mw - 78.0).abs() < 1e-9);
         assert_eq!(bilan.alimentation, 1.0);
         assert_eq!(bilan.etat_base_pct, 100.0);
-        assert_eq!(bilan.cpu_total, 6);
+        // D1475 : deux humains (3 CPU chacun) et une baie de calcul Gen I (3).
+        assert_eq!(bilan.cpu_total, 9);
         // Deux ROBX au travail : 2 CPU (il n'y a plus de GPU, D524).
         assert_eq!(bilan.cpu_utilise, 2);
     }
@@ -1444,14 +1445,24 @@ mod tests {
     }
 
     #[test]
-    fn sans_cpu_les_derniers_robots_s_arretent() {
+    fn sans_cpu_les_robots_tournent_et_la_colonie_souffre() {
         let mut etat = EtatBase::neuve(0);
-        etat.foreuse.robots = vec![1; 8];
-        let bilan = calculer(&etat);
-        assert_eq!(bilan.robots_actifs, 6);
+        let cpu = cpu_total(donnees(), &etat) as usize;
+        // Assez de courant pour n'y voir que le CPU.
+        etat.commandement.baies.clear();
+        let cpu = cpu - 3;
+        etat.foreuse.robots = vec![1; cpu];
+        let juste = calculer(&etat);
+        assert!(!juste.surcharges.contains_key(&IdBatiment::Commandement));
+        etat.foreuse.robots = vec![1; cpu + 3];
+        let trop = calculer(&etat);
+        assert_eq!(trop.robots_actifs as usize, cpu + 3);
+        assert_eq!(trop.cpu_utilise as usize, cpu + 3);
+        assert!(trop.surcharges[&IdBatiment::Commandement] > 0.0);
+        assert!(trop.rendement < juste.rendement);
         assert_eq!(
-            bilan.machines[&IdBatiment::Foreuse].frein,
-            Some(Frein::SansCpu)
+            trop.machines[&IdBatiment::Foreuse].frein,
+            Some(Frein::EtatDegrade)
         );
     }
 

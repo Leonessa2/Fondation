@@ -76,7 +76,8 @@
   // D1416 (Preda, 21/12 : « la fenêtre Raffinage ne sert pas à grand-chose ») : à la place de la photo, ce qui sort de
   // chaque ligne ; et ce qui attend dans l'Entrepôt se charge ici, d'un clic (tout ce qui tient).
   const libre = $derived(vue.etat.tutoriel >= TUTO.LIBRE);
-  const place = $derived(stockage ? Math.max(0, stockage.capacite_kg - stockage.poids_kg) : 0);
+  const entree = $derived(stockage?.entree ?? null);
+  const place = $derived(entree ? Math.max(0, entree.capacite_kg - entree.poids_kg) : 0);
   const dispo = $derived(
     libre
       ? Object.entries(vue.etat.entrepot)
@@ -100,7 +101,7 @@
   </header>
 
   <div class="circuit">
-    <ColonneTete titre={t.entree} col={1} />
+    <ColonneTete titre={t.entree} valeur={entree ? `${poids(entree.poids_kg)} / ${poids(entree.capacite_kg)}` : ''} col={1} />
     <!-- D1100 (Preda : « quand je charge plusieurs roches je ne vois pas où elles atterrissent, l'entrée ne m'en
          montre qu'une alors que la liste devrait apparaître ; je devrais pouvoir changer l'ordre ») : toute la file,
          la ligne qui traite chaque matière, et des flèches pour la réordonner. -->
@@ -198,8 +199,8 @@
     </div>
     <FlecheFlux haut={40} col={4} />
 
-    <ColonneTete titre={textes.jeu.atelier.son_stockage} valeur={stockage ? poids(stockage.poids_kg) : ''} couleur="#b48cff" col={5} />
-    <BoiteStockage {vue} batiment="raffinerie" col={5} />
+    <ColonneTete titre={textes.jeu.stockage.sortie} valeur={stockage?.sortie ? poids(stockage.sortie.poids_kg) : ''} couleur="#b48cff" col={5} />
+    <BoiteStockage {vue} batiment="raffinerie" partie="sortie" col={5} />
   </div>
 
   <p class="aide">

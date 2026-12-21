@@ -27,7 +27,7 @@ pub struct Palier {
 }
 
 /// Ce qui change par paliers : une place, une ligne, une génération.
-const PALIERS: [&str; 18] = [
+const PALIERS: [&str; 17] = [
     "robots",
     "lignes",
     "emplacements",
@@ -36,7 +36,6 @@ const PALIERS: [&str; 18] = [
     "cuve_lignes",
     "batiments",
     "personnel",
-    "baies",
     "commandes",
     "hangars",
     "flottes",
@@ -55,8 +54,7 @@ fn donne(d: &Donnees, id: IdBatiment, n: u32) -> Vec<(&'static str, f64)> {
     let mut v = match id {
         IdBatiment::Commandement => vec![
             ("batiments", f64::from(r.places(n))),
-            ("personnel", p.commandement.places_personnel(n) as f64),
-            ("baies", p.commandement.places_baies(n) as f64),
+            ("personnel", p.commandement.places(n) as f64),
         ],
         IdBatiment::Centrale => vec![
             ("lignes", d.centrale.lignes(n) as f64),

@@ -23,6 +23,8 @@
   const rangees = $derived(rangeesLignes(catalogue, vue, batiment));
   const total = $derived(rangees.reduce((s, r) => s + r.kg, 0));
   const poidsStocke = $derived(vue.batiments.find((b) => b.id === batiment)?.stockage?.poids_kg ?? 0);
+  /** D1475 : l'Entrée à ravitailler et la Sortie à vider, côte à côte. */
+  const deux = $derived(vue.batiments.find((b) => b.id === batiment)?.stockage?.entree !== undefined);
   const aStockage = $derived(vue.batiments.some((b) => b.id === batiment && b.stockage));
   // D1148 (maquette de l'atelier) : à la Façonneuse, la ligne suivante, verrouillée, et les machines possédées (posées / stock).
   const suivante = $derived(batiment === 'faconneuse' && n < 11 ? n * 10 : null);
@@ -73,8 +75,11 @@
 
 {#if aStockage}
   <Panneau titre={t.stockage}>
-    <div class="stock">
-      <BoiteStockage {vue} {batiment} col={1} />
+    <div class="stock" class:deux>
+      {#if deux}
+        <div><h4>{textes.jeu.stockage.entree}</h4><BoiteStockage {vue} {batiment} partie="entree" col={1} /></div>
+        <div><h4>{textes.jeu.stockage.sortie}</h4><BoiteStockage {vue} {batiment} partie="sortie" col={1} /></div>
+      {:else}<BoiteStockage {vue} {batiment} col={1} />{/if}
       <!-- P1e, B-EXC3 (D1432) : un vrai bouton, et seulement quand le stockage a quelque chose. -->
       {#if poidsStocke >= 1}<button class="btn sm ghost" onclick={() => ouvrir('stockage')}>{t.voir_stockage}</button>{/if}
     </div>
@@ -233,5 +238,22 @@
   }
   :global(.fd.etroit) .stock :global(.btn) {
     min-height: 44px;
+  }
+  .stock.deux {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 340px));
+    max-height: none;
+    align-items: start;
+    gap: 12px;
+  }
+  .stock.deux > :global(.btn) {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+  h4 {
+    margin-bottom: 6px;
+    font: 700 12px var(--titre);
+    letter-spacing: 0.14em;
+    color: #c9dbef;
+    text-transform: uppercase;
   }
 </style>

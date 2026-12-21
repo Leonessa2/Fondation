@@ -211,7 +211,7 @@
           <button
             class="btn sm vider"
             disabled={jeu.occupe || stock.total <= 1e-6}
-            onclick={() => void agir({ type: 'vider', batiment: 'foreuse' }, remplir(tp.vide_fait, { nom: noms.foreuse.nom }))}
+            onclick={() => void agir({ type: 'vider', batiment: 'foreuse', partie: null }, remplir(tp.vide_fait, { nom: noms.foreuse.nom }))}
           >
             {tp.vider}
           </button>

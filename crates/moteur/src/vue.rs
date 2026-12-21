@@ -86,7 +86,6 @@ pub struct VueCentrale {
 pub struct Places {
     pub robots: u32,
     pub personnel: u32,
-    pub baies: u32,
     pub vaisseaux: u32,
     pub flottes: u32,
     pub tourelles: u32,
@@ -340,8 +339,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
             .production
             .foreuse
             .places_robots(etat.niveau(IdBatiment::Foreuse)) as u32,
-        personnel: d.production.commandement.places_personnel(commandement) as u32,
-        baies: d.production.commandement.places_baies(commandement) as u32,
+        personnel: d.production.commandement.places(commandement) as u32,
         vaisseaux: d
             .production
             .spatioport
@@ -701,8 +699,8 @@ mod tests {
         assert_eq!(vue.centrale.emplacements_etage, 1);
         assert_eq!(vue.centrale.prochain_emplacement_niveau, Some(3));
         assert_eq!(vue.places.robots, 3);
-        assert_eq!(vue.places.personnel, 2);
-        assert_eq!(vue.places.baies, 1);
+        // D1475 : opérateurs et baies de calcul ensemble.
+        assert_eq!(vue.places.personnel, 3);
         assert_eq!(vue.places.vaisseaux, 2);
         assert_eq!(points(&etat), 0);
         // La vue voyage en JSON vers l'interface.

@@ -47,8 +47,7 @@
       rangs.push({ cle: t.cpu_base, valeur: `${b.cpu_utilise} / ${b.cpu_total}`, ton: b.cpu_utilise > b.cpu_total ? 'ba' : undefined });
       rangs.push({
         cle: t.robots_actifs,
-        valeur: `${b.robots_actifs} / ${vue.etat.foreuse.robots.length}`,
-        ton: b.robots_actifs < vue.etat.foreuse.robots.length ? 'wa' : undefined,
+        valeur: String(b.robots_actifs),
       });
     }
     rangs.push({ cle: t.energie, valeur: mw(f.consommation_mw) });

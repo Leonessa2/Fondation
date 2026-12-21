@@ -465,7 +465,8 @@ pub struct ReglesCommandement {
     /// CPU apporté par l'IA du joueur, l'Opérateur de la base (D539).
     pub ia_cpu: u32,
     pub androide_cpu: Vec<u32>,
-    pub baie_gpu: Vec<u32>,
+    /// D1475 : le CPU d'une baie de calcul, par génération.
+    pub baie_cpu: Vec<u32>,
     pub baie_mw: f64,
     pub maintenance_pct_h: f64,
     /// D880 : vitesse de purge d'un bâtiment pris par l'Essaim, par robot (points par heure).
@@ -475,12 +476,12 @@ pub struct ReglesCommandement {
 }
 
 impl ReglesCommandement {
-    pub fn places_personnel(&self, niveau: u32) -> usize {
-        (self.personnel_base + niveau / self.personnel_tous_les) as usize
-    }
-
-    pub fn places_baies(&self, niveau: u32) -> usize {
-        (self.baies_base + niveau / self.baies_tous_les) as usize
+    /// D1475 : les places du Commandement, chacune pour un opérateur ou une baie de calcul.
+    pub fn places(&self, niveau: u32) -> usize {
+        (self.personnel_base
+            + niveau / self.personnel_tous_les
+            + self.baies_base
+            + niveau / self.baies_tous_les) as usize
     }
 
     /// CPU donné par une personne : 0 = humain, 1 à 5 = androïde de cette génération.
@@ -495,12 +496,12 @@ impl ReglesCommandement {
         }
     }
 
-    /// GPU donné par une baie de calcul de cette génération (1 à 5).
-    pub fn gpu(&self, generation: u8) -> u32 {
+    /// D1475 : CPU donné par une baie de calcul de cette génération.
+    pub fn cpu_baie(&self, generation: u8) -> u32 {
         if generation == 0 {
             return 0;
         }
-        self.baie_gpu
+        self.baie_cpu
             .get(generation as usize - 1)
             .copied()
             .unwrap_or(0)
@@ -598,6 +599,8 @@ pub struct ReglesPerimetre {
     /// D1189 : les radars qu'on pose dans le Périmètre.
     #[serde(default, rename = "radar")]
     pub radars: Vec<RadarPerimetre>,
+    /// D1475 : éteint, le bouclier se recharge autant de fois plus vite.
+    pub recharge_eteint: f64,
     /// D1300 : sans radar qui porte plus loin, la colonie voit les pillards à moins de `vue_u`, chacun avec
     /// `vue_chance_pct` de chance.
     #[serde(default)]
@@ -2388,7 +2391,7 @@ mod tests {
         for g in 1..=d.production.foreuse.robx.len() as u8 {
             cites.push(format!("robx_{g}"));
         }
-        for g in 1..=d.production.commandement.baie_gpu.len() as u8 {
+        for g in 1..=d.production.commandement.baie_cpu.len() as u8 {
             cites.push(format!("baie_{g}"));
         }
         for g in 1..=d.production.commandement.androide_cpu.len() as u8 {

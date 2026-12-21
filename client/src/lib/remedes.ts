@@ -29,14 +29,16 @@ function mener(vue: VueBase, id: IdBatiment): Remede[] {
 
 /** La place qui reste dans le stockage d'un bâtiment, en kg. */
 function place(vue: VueBase, id: IdBatiment): number {
-  const s = vue.batiments.find((b) => b.id === id)?.stockage;
+  const entier = vue.batiments.find((b) => b.id === id)?.stockage;
+  const s = entier?.entree ?? entier;
   return s ? Math.max(0, s.capacite_kg - s.poids_kg) : 0;
 }
 
 export function vider(id: IdBatiment): Remede {
+  const partie = ['raffinerie', 'recycleur'].includes(id) ? ('sortie' as const) : null;
   return {
     bouton: textes.jeu.production.vider,
-    agir: () => void agir({ type: 'vider', batiment: id }, remplir(textes.jeu.production.vide_fait, { nom: noms[id].nom })),
+    agir: () => void agir({ type: 'vider', batiment: id, partie }, remplir(textes.jeu.production.vide_fait, { nom: noms[id].nom })),
   };
 }
 

@@ -5,23 +5,24 @@
   import { remplir } from '../../lib/format';
   import Lien from '../../lib/Lien.svelte';
   import { issue } from '../../lib/rapport';
-  import { gains, lire, nouveau, nouveaux, rapportsDe, titre } from '../../lib/rapports.svelte';
+  import { attaquesSubies, gains, lire, nouveau, nouveaux, rapportsDe, titre } from '../../lib/rapports.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
-  let { vue, tous = false, ouvert = null }: { vue: VueBase; tous?: boolean; ouvert?: number | null } = $props();
+  // `subis` (D1475) : au Périmètre, toutes les attaques que la base a subies.
+  let { vue, tous = false, ouvert = null, subis = false }: { vue: VueBase; tous?: boolean; ouvert?: number | null; subis?: boolean } = $props();
   const t = textes.jeu.rapport;
   /** Le visiophone n'en montre que quelques-uns ; l'historique les a tous. */
   const MAX = 3;
-  const neufs = $derived(nouveaux(vue));
-  const liste = $derived(tous ? rapportsDe(vue) : neufs.slice(0, MAX));
+  const neufs = $derived(subis ? attaquesSubies(vue).filter(nouveau) : nouveaux(vue));
+  const liste = $derived(subis ? attaquesSubies(vue) : tous ? rapportsDe(vue) : neufs.slice(0, MAX));
   const heure = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 </script>
 
 {#if liste.length > 0}
-  <section class="rapports" class:tous aria-label={t.titres}>
+  <section class="rapports" class:tous={tous || subis} aria-label={subis ? t.subies : t.titres}>
     <header>
-      <h2>{t.titres}</h2>
+      <h2>{subis ? t.subies : t.titres}</h2>
       {#if neufs.length > 0}
         <span class="neuf">{neufs.length === 1 ? t.un_nouveau : remplir(t.n_nouveaux, { n: neufs.length })}</span>
         <button onclick={() => lire(vue, neufs.map((c) => c.instant))}>{t.tout_lu}</button>
@@ -46,8 +47,10 @@
         </li>
       {/each}
     </ul>
-    {#if !tous && neufs.length > MAX}<p>{remplir(t.autres, { n: neufs.length - MAX })}</p>{/if}
+    {#if !tous && !subis && neufs.length > MAX}<p>{remplir(t.autres, { n: neufs.length - MAX })}</p>{/if}
   </section>
+{:else if subis}
+  <p class="aucune">{t.aucune_subie}</p>
 {/if}
 
 <style>
@@ -162,5 +165,9 @@
     margin: 0;
     font-size: 12px;
     color: #b9c9dc;
+  }
+  .aucune {
+    font-size: 14px;
+    color: #8fb0d3;
   }
 </style>

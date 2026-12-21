@@ -476,3 +476,22 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Chocs** : le Béhémoth déporte les engins, et ceux qu'il achève se couchent.
 - **Moteur** : plus de rayures sur les bâtiments ni de bandes sombres au sol.
 - **Vérifié** : 60 combats au sort sans erreur ; 60 images par seconde de 390 × 844 à 1920 × 1080, sauf la plus grosse nuée, où une image sur vingt au moins prend deux fois plus de temps. **Pas vu** : un petit PC, un vrai téléphone, un combat joué dans une partie.
+
+**D1475 · 21/12/2026 · Commandement, Entrée et Sortie, Spatioport, Périmètre** (Preda, 21/12, après essai). Codé ; les chiffres sont PROVISOIRES.
+- **Commandement** : une place reçoit un opérateur ou une **baie de calcul**. La baie était invisible une fois posée et ne donnait que des GPU, retirés du jeu (D524) : elle donne maintenant du CPU (3 en Gen I, 6 en Gen II, 5 MW). Les places des deux sont réunies : 3 aux niveaux 0 à 2.
+- **Entrée et Sortie** : Raffinerie, Façonneuse, Assembleuse, Constructeur, Chantier, Fusionneur et Recycleur ont deux stockages, chacun de la capacité du bâtiment. L'Entrée se ravitaille, la Sortie se vide ; Sortie pleine, la Raffinerie s'arrête. La Fonderie, elle, puise et range à l'Entrepôt (D1148) : rien à changer.
+- **Ateliers à plans** (Chantier, Assembleuse, Constructeur) : ils ne se chargent que des matières du plan lancé. Le carburant n'entre au Chantier que pour un missile.
+- **Excavation** : tous les ROBX posés tournent. Ce qui dépasse le CPU use la barre d'état du Commandement, donc ralentit toute la colonie, jusqu'à ce que le joueur règle le souci.
+- **Spatioport** : il range des véhicules pour varier les flottes ; un véhicule en flotte n'y prend plus de place, et les flottes en ont au plus autant qu'il a de places. À quai, on range un véhicule ou on le remplace par un autre ; ce que la flotte ne peut plus porter va à l'Entrepôt.
+- **Périmètre** : une sous-page **Rapports** avec toutes les attaques subies. « Voir la ruche sur la carte » et la publicité pour Open Security sont retirées.
+- **Bouclier** : il se recharge aussi éteint, 3 fois plus vite qu'allumé.
+- **Radar** : le Sonar, l'ancien radar et le radar de Périmètre sont un seul objet, le **Radar** (Gen I et II, chez Defense Steel), au Périmètre ou dans l'Atelier d'un véhicule. Ceux des joueurs deviennent des Radars Gen I. Prix et poids revus : 500 et 1 500 TX, 10 et 15 kg.
+- **Mesuré** au simulateur (20 jours, huit profils) : la somme des niveaux de base est la même avant et après (325).
+
+**D1476 · 21/12/2026 · Replay 3D : le Superviseur, le barrage, et les derniers écroulements** (Preda, 21/12 : « tu n'as pas fait les Superviseurs, et le barrage »). Codé. L'aspect des deux est PROVISOIRE, dans le replay seulement ; il attend la validation de Preda.
+- **Superviseur** : haute tour claire fendue d'un trait d'énergie, globe de verre où la planète est projetée, deux lentilles d'où part le tunnel hologramme ; au pied, la Gare, le Dépôt et le Radar. Son globe riposte par un rayon (D822). Le tunnel vacille quand il est abîmé ; hors service, la tour se rompt et bascule.
+- **Barrage** : mur de béton entre deux collines, avec sa retenue, trois déversoirs, un canal et une centrale. Sous 50 % d'état (D1458), un pan saute, la retenue passe et la crue gagne la plaine ; il n'est jamais rasé (D1000). Déjà rompu avant l'attaque, il est montré rompu.
+- **Dans le jeu** : l'attaque d'un Superviseur ou d'un barrage montre maintenant son propre décor. Un fort, une mine, une raffinerie, une usine de munitions et des habitations montrent encore un bastion.
+- **Écroulements** : les gratte-ciel de la Métropole basculent un par un et ses trois flèches se rompent ; la base du joueur se brise en huit blocs sur sa ruine.
+- **Marines** : armure plus détaillée (plaques, visière, sac, fusil).
+- **Vérifié** : 44 combats entiers sans erreur, dont 6 choisis sur ces deux structures ; 60 images par seconde sur le barrage (1920 × 1080 et 390 × 844), le Superviseur (1024 × 768) et la Métropole (1366 × 768). **Pas vu** : un petit PC, un vrai téléphone, une attaque lancée dans une partie.

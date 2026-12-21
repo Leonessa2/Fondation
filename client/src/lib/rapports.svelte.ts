@@ -26,6 +26,11 @@ export function rapportsDe(vue: VueBase): Combat[] {
   return [...(vue.etat.combats ?? [])].sort((a, b) => b.instant - a.instant);
 }
 
+/** D1475 : les attaques que la base a subies (vagues de l'Essaim, raids). */
+export function attaquesSubies(vue: VueBase): Combat[] {
+  return rapportsDe(vue).filter((c) => c.defense || (c.raid && campDuJoueur(c) !== 'assaillant'));
+}
+
 export function nouveau(combat: Combat): boolean {
   return rapports.pret && !rapports.lus.includes(combat.instant);
 }

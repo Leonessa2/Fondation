@@ -22,10 +22,10 @@
   const p = textes.jeu.production;
   const b = $derived(vue.bilan);
   // D875 : l'IA n'est plus un opérateur mais un module du Commandement, l'Aide de camp ; elle ne prend pas de place.
-  const occupes = $derived(vue.etat.commandement.personnel.length);
+  // D1475 : une baie de calcul prend une place, comme un opérateur.
+  const occupes = $derived(vue.etat.commandement.personnel.length + vue.etat.commandement.baies.length);
   const places = $derived(vue.places.personnel);
   const part = $derived(b.cpu_total > 0 ? (b.cpu_utilise / b.cpu_total) * 100 : 0);
-  const robots = $derived(vue.etat.foreuse.robots.length);
   /** L'enseigne qui vend l'opérateur, lue au catalogue. */
   const compagnies: Record<string, { nom: string }> = textes.jeu.compagnies;
   const recrue = jeu.catalogue!.metropole.article.find((a) => /^androide_\d+$/.test(a.objet) && a.achat != null) ?? null;
@@ -59,8 +59,9 @@
       <span class="k">{t.cpu_utilise}</span>
       <ul>
         <li><span>{t.utilise}</span><span class="m">{nombre(part)} %</span></li>
-        <li class:wa={b.robots_actifs < robots}><span>{t.robots_actifs}</span><span class="m">{b.robots_actifs} / {robots}</span></li>
+        <li><span>{t.robots_actifs}</span><span class="m">{b.robots_actifs}</span></li>
       </ul>
+      {#if b.cpu_utilise > b.cpu_total}<p class="depasse">{t.depasse}</p>{/if}
     </div>
   </Circuit>
 </Panneau>
@@ -120,10 +121,13 @@
     font-size: 13px;
     color: #c9dbef;
   }
-  li.wa {
-    color: #ffcf7a;
-  }
   .m {
     font-family: var(--mono);
+  }
+  .depasse {
+    margin-top: 8px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: #ff9a8a;
   }
 </style>

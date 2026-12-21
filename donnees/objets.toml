@@ -429,13 +429,6 @@ categorie = "vehicule"
 vrac = false
 poids_kg = 140.0
 
-# D840 : ce qui fait marcher le radar de bord.
-[[objet]]
-id = "radar"
-categorie = "vehicule"
-vrac = false
-poids_kg = 10.0
-
 # Le personnel humain du Commandement : il ne se range pas à l'Entrepôt, mais il pèse (D546).
 [[objet]]
 id = "humain"
@@ -1171,12 +1164,6 @@ id = "veh_atelier"
 categorie = "vehicule"
 vrac = false
 poids_kg = 60.0
-
-[[objet]]
-id = "sonar"
-categorie = "vehicule"
-vrac = false
-poids_kg = 10.0
 
 # D1333 : les kits de la Caserne, du Radar, de la Gare et du Lance-missiles de la colonie.
 [[objet]]

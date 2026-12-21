@@ -79,7 +79,8 @@
   const centrale = $derived(vue.etat.centrale);
   const placesLibres = $derived(centrale.outils.filter((x) => x === null).length);
   const pctStock = $derived(
-    stockage && stockage.capacite_kg > 0 ? (stockage.poids_kg / stockage.capacite_kg) * 100 : 0,
+    // D1475 : le plus plein de l'Entrée et de la Sortie.
+    Math.max(0, ...(stockage?.entree && stockage.sortie ? [stockage.entree, stockage.sortie] : stockage ? [stockage] : []).map((x) => (x.capacite_kg > 0 ? (x.poids_kg / x.capacite_kg) * 100 : 0))),
   );
 
   // D997 (Preda : « enlève les "Prochaine action conseillée", ça déconcentre ») : seule reste l'alerte d'un bâtiment
@@ -130,6 +131,7 @@
           liste.push({ id: `ligne_${i}`, nom: remplir(o.ligne, { n: i + 1 }), probleme: etats[i]?.ton === 'orange' });
       }
       if (stockage) liste.push({ id: 'stockage', nom: o.stockage, probleme: pctStock >= 90 });
+      if (id === 'perimetre' && !debut) liste.push({ id: 'rapports', nom: o.rapports });
       // D1433 : la Cuisine a son livre de recettes ; ses denrées et ses rations sont à l'Entrepôt.
       if (id === 'cuisine') liste.push({ id: 'livre', nom: textes.jeu.cuisine.livre }, { id: 'denrees', nom: o.stockage });
     }

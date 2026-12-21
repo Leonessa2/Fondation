@@ -15,6 +15,7 @@
   } from '../../lib/base.svelte';
   import {
     accepte,
+    demande,
     apport,
     batimentDuModule,
     capacitePiece,
@@ -128,7 +129,9 @@
 
   /** Emplacements encore libres pour cette sorte d'objets. */
   function placesLibres(sorte: Sorte): number {
-    return vue.places[sorte] - places(sorte).length;
+    if (sorte === 'robots') return vue.places.robots - places('robots').length;
+    // D1475 : les opérateurs et les baies de calcul se partagent les places du Commandement.
+    return vue.places.personnel - places('personnel').length - places('baies').length;
   }
   /** Combien on peut en poser d'un coup. */
   function posables(sorte: Sorte, generation: number): number {
@@ -253,7 +256,8 @@
 
   /** La place libre dans le stockage d'un bâtiment, en kg. */
   function placeDans(id: IdBatiment): number {
-    const s = vue.batiments.find((b) => b.id === id)?.stockage;
+    const entier = vue.batiments.find((b) => b.id === id)?.stockage;
+    const s = entier?.entree ?? entier;
     return s ? Math.max(0, s.capacite_kg - s.poids_kg) : 0;
   }
 
@@ -355,14 +359,37 @@
     for (let numero = 0; numero < Math.max(1, vue.places.flottes); numero++) {
       const f = vue.etat.flottes[numero];
       if (f && f.vaisseaux.length > 0) {
-        liste.push({ numero, existe: true, possible: estA(f, vue.base) && melangePossible([...f.vaisseaux, v]) });
+        liste.push({ numero, existe: true, possible: enFlotte < vue.places.vaisseaux && estA(f, vue.base) && melangePossible([...f.vaisseaux, v]) });
       } else if (!libreVue) {
         libreVue = true;
-        liste.push({ numero, existe: false, possible: true });
+        liste.push({ numero, existe: false, possible: enFlotte < vue.places.vaisseaux });
       }
     }
     // Pendant la prise en main, seulement la formation de la première flotte.
     return etape >= TUTO.LIBRE ? liste : liste.filter((c) => c.numero === 0 && etape === TUTO.FORMER_FLOTTE);
+  }
+  /** D1475 : autant de véhicules en flotte que le Spatioport a de places ; ceux qu'il range n'y comptent pas. */
+  const enFlotte = $derived(vue.etat.flottes.reduce((n, f) => n + f.vaisseaux.length, 0));
+  /** D1475 : les véhicules à quai dont celui du Spatioport peut prendre la place. */
+  function remplacables(hangar: number): { flotte: number; position: number; nom: string }[] {
+    const v = vue.etat.hangar[hangar];
+    if (!v || etape < TUTO.LIBRE) return [];
+    return vue.etat.flottes.flatMap((f, flotte) =>
+      estA(f, vue.base)
+        ? f.vaisseaux.flatMap((autre, position) =>
+            melangePossible(f.vaisseaux.map((x, i) => (i === position ? v : x)))
+              ? [{ flotte, position, nom: f.vaisseaux.length > 1 ? `${nomVaisseau(autre)} ${position + 1}` : nomVaisseau(autre) }]
+              : [],
+          )
+        : [],
+    );
+  }
+  async function echanger(flotte: number, position: number, hangar: number, nom: string) {
+    const v = vue.etat.hangar[hangar];
+    if (await agir({ type: 'echanger_vaisseau', flotte, position, hangar }, remplir(th.echange, { nom: v ? nomVaisseau(v) : '', autre: nom }))) {
+      fermer();
+      aller(cheminFlotte(flotte));
+    }
   }
   async function mettreEnFlotte(numero: number, position: number, objet: string) {
     const fait = await agir({ type: 'former_flotte', flotte: numero, position }, remplir(textes.jeu.flotte.formee, { nom: nomObjet(objet) }));
@@ -766,13 +793,13 @@
           {@const max = Math.floor(Math.min(stock, placeDans(batiment) / unite) + 1e-9)}
           {@const cibleCharge = batiment}
           <Lot
-            {max}
+            max={demande(catalogue, vue, cibleCharge, s.objet) ? max : 0}
             libelle={remplir(t.charger_dans, { nom: noms[cibleCharge].nom })}
             pas={vrac ? 100 : 1}
             format={vrac ? poids : String}
             onvalide={(n) => void chargerDans(cibleCharge, s.objet, n)}
           />
-          {#if max < 1}<p class="note wa">{t.plus_de_place}</p>{/if}
+          {#if !demande(catalogue, vue, cibleCharge, s.objet)}<p class="note wa">{textes.jeu.refus.plan_requis}</p>{:else if max < 1}<p class="note wa">{t.plus_de_place}</p>{/if}
         {:else if !debut && pieceDeLigne(s.objet)}
           <!-- D884 : une pompe, une chaudière ou une turbine de l'Entrepôt se pose dans le premier emplacement
                libre de la Centrale ; sans emplacement libre, on remplace depuis la salle des machines. -->
@@ -825,6 +852,7 @@
             {t.radar_poser}
           </button>
           {#if ancien}<p class="note">{remplir(t.radar_remplace, { nom: nomObjet(ancien) })}</p>{/if}
+          <p class="note">{t.radar_vehicule}</p>
         {:else if s.objet.startsWith('gen_bouclier_')}
           {@const libres = placesDome(catalogue, vue) - (vue.etat.dome ?? []).length}
           <Lot
@@ -1118,7 +1146,17 @@
                 {remplir(c.existe ? th.ajouter_a : th.former, { nom: nomFlotte(vue, c.numero) })}
               </button>
             {/each}
-            <p class="note">{textes.jeu.flotte.regle}</p>
+            <p class="note">{textes.jeu.flotte.regle}{#if enFlotte >= vue.places.vaisseaux} {remplir(th.flottes_pleines, { n: vue.places.vaisseaux })}{/if}</p>
+          </div>
+          {/if}
+          {#if remplacables(position).length > 0}
+          <div class="zone actions" data-titre={th.echanger_titre}>
+            {#each remplacables(position) as c (`${c.flotte}:${c.position}`)}
+              <button class="btn bloc" disabled={jeu.occupe} onclick={() => echanger(c.flotte, c.position, position, c.nom)}>
+                {remplir(th.a_la_place, { nom: c.nom, flotte: nomFlotte(vue, c.flotte) })}
+              </button>
+            {/each}
+            <p class="note">{th.echanger_aide}</p>
           </div>
           {/if}
           <!-- D1116 : une unité formée ne se range pas en pièces à l'Entrepôt. -->

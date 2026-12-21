@@ -23,6 +23,10 @@ dome_places_tous_les: number, generateur: Array<GenerateurBouclier>,
  */
 radar: Array<RadarPerimetre>, 
 /**
+ * D1475 : éteint, le bouclier se recharge autant de fois plus vite.
+ */
+recharge_eteint: number, 
+/**
  * D1300 : sans radar qui porte plus loin, la colonie voit les pillards à moins de `vue_u`, chacun avec
  * `vue_chance_pct` de chance.
  */

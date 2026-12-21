@@ -11,13 +11,15 @@
   import { montre, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
+  import type { Partie } from '../../types/Partie';
   import type { VueBase } from '../../types/VueBase';
   import Circuit from './circuit/Circuit.svelte';
   import ColonneTete from './circuit/ColonneTete.svelte';
   import FlecheFlux from './circuit/FlecheFlux.svelte';
   import Panneau from './circuit/Panneau.svelte';
 
-  let { vue, batiment }: { vue: VueBase; batiment: IdBatiment } = $props();
+  // `partie` (D1475) : un bâtiment qui transforme montre son Entrée, puis sa Sortie.
+  let { vue, batiment, partie = null }: { vue: VueBase; batiment: IdBatiment; partie?: Partie | null } = $props();
 
   const t = textes.jeu.stockage;
   const tp = textes.jeu.production;
@@ -25,7 +27,8 @@
   const accepte: Record<string, string> = t.accepte;
   /** Toujours au moins autant de cases, pour qu'on voie la place qui reste. */
   const CASES = 8;
-  const s = $derived(vue.batiments.find((b) => b.id === batiment)?.stockage ?? null);
+  const entier = $derived(vue.batiments.find((b) => b.id === batiment)?.stockage ?? null);
+  const s = $derived(partie ? (entier?.[partie] ?? null) : entier);
   /** Le Chantier raccourcit les améliorations de toute la base. */
   const reduction = $derived.by(() => {
     const r = jeu.catalogue!.batiments.regles;
@@ -47,10 +50,10 @@
 {#if s}
   <div class="stockage" class:encadre={montre('batiment:stockage')}>
     <Panneau
-      titre={t.son_stockage}
+      titre={partie ? t[partie] : t.son_stockage}
       badge="{poids(s.poids_kg)} / {poids(s.capacite_kg)}"
-      droite={accepte[batiment] ?? ''}
-      aide={batiment !== 'chantier' ? '' : reduction > 0 ? remplir(t.chantier, { n: nombre(reduction) }) : t.chantier_zero}
+      droite={partie ? t[`${partie}_aide`] : (accepte[batiment] ?? '')}
+      aide={batiment !== 'chantier' || partie === 'entree' ? '' : reduction > 0 ? remplir(t.chantier, { n: nombre(reduction) }) : t.chantier_zero}
     >
       <Circuit colonnes="minmax(0, 860px) var(--fleche, 88px) minmax(220px, 260px) minmax(0, 1fr)">
         <ColonneTete
@@ -90,9 +93,9 @@
             <button
               class="btn sm ghost"
               disabled={jeu.occupe}
-              onclick={() => void agir({ type: 'vider', batiment }, remplir(tp.vide_fait, { nom: noms[batiment].nom }))}
+              onclick={() => void agir({ type: 'vider', batiment, partie }, remplir(tp.vide_fait, { nom: noms[batiment].nom }))}
             >
-              {tp.vider}
+              {partie === 'entree' ? tp.reprendre : tp.vider}
             </button>
           {/if}
         </div>

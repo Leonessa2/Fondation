@@ -1214,6 +1214,12 @@ impl EtatBase {
         }
         self.retirer_drones();
         self.retirer_huile();
+        // D1475 : le Sonar et l'ancien radar sont le Radar. À chaque lecture : un cargo parti avant peut encore en livrer.
+        self.changer_objets(
+            &|o| matches!(o, "sonar" | "radar").then(|| crate::flottes::OBJET_RADAR.to_string()),
+            &|g| g,
+            false,
+        );
         // D1425 : « Équilibrer le chargement » est enclenché de base.
         if self.version < 23 {
             for f in &mut self.flottes {
@@ -2326,6 +2332,27 @@ mod tests {
         // Le robot d'entretien n'est pas une pièce de Centrale ; D1323 : il devient un ROBX Gen I.
         assert_eq!(base.stock("robx_0"), 0.0);
         assert_eq!(base.stock("robx_1"), 3.0);
+    }
+
+    /// D1475 : le Sonar et l'ancien radar deviennent des Radars Gen I, qui marchent aussi dans un véhicule.
+    #[test]
+    fn le_sonar_devient_un_radar() {
+        let d = donnees();
+        let mut base = EtatBase::neuve(0);
+        for o in ["sonar", "radar", "radar_perimetre_1"] {
+            base.entrepot.insert(o.into(), 1.0);
+        }
+        let mut v = Vaisseau::d_usine(d, "buggy");
+        v.equipements.push(crate::flottes::RADAR.into());
+        v.contenus.insert(
+            crate::flottes::RADAR.into(),
+            [("sonar".to_string(), 1.0)].into(),
+        );
+        base.hangar.push(v);
+        base.mettre_a_jour();
+        assert_eq!(base.stock("radar_perimetre_1"), 3.0);
+        assert_eq!(base.stock("sonar"), 0.0);
+        assert!(base.hangar.last().unwrap().radar());
     }
 
     /// D1327 : le radar de bord et le Lance-missiles quittent les véhicules : remboursés, leur contenu à l'Entrepôt.
