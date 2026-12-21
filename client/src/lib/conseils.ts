@@ -9,13 +9,14 @@ import type { VueBase } from '../types/VueBase';
 import textes from '../textes/fr.json';
 import { jeu } from './base.svelte';
 import { alertes } from './batiments';
-import { cheminCompagnie, cheminFlotte } from './ecrans';
-import { allures, aSec, estA, nomFlotte, nomLieu } from './flottes';
+import { CHEMIN_PLANETE, cheminCompagnie, cheminFlotte } from './ecrans';
+import { allures, aSec, estA, finRaid, nomFlotte, nomLieu } from './flottes';
 import { nombre, rebours, remplir } from './format';
+import { menaces } from './menaces.svelte';
 import { TUTO } from './visio.svelte';
 
 /** Une solution : une action à jouer, ou une page où aller. */
-export type Solution = { libelle: string; action?: Action; reussite?: string; vers?: string; /** Ce qu'elle coûte (TX). */ prix?: number };
+export type Solution = { libelle: string; action?: Action; reussite?: string; vers?: string; /** Le lieu à ouvrir sur la carte. */ lieu?: string; /** Ce qu'elle coûte (TX). */ prix?: number };
 export type Conseil = { id: string; texte: string; grave: boolean; solutions: Solution[] };
 
 const t = textes.jeu.conseils;
@@ -24,6 +25,17 @@ const t = textes.jeu.conseils;
 export function conseils(vue: VueBase): Conseil[] {
   if (vue.etat.tutoriel < TUTO.LIBRE) return [];
   const liste: Conseil[] = [];
+  // D1452 : un pillard repéré vise la base (ou en repart chargé) : prévenir sur toutes les pages, pas seulement sur la carte.
+  for (const m of menaces.liste) {
+    const reste = finRaid(m) - vue.maintenant;
+    if (!m.mienne || reste <= 0 || (m.demi_tour != null && !m.charge) || m.poursuivants.length > 0) continue;
+    liste.push({
+      id: `pillard:${m.id}`,
+      texte: remplir(m.charge ? t.pillard_charge : t.pillard, { nom: m.pillard, temps: rebours(reste) }),
+      grave: true,
+      solutions: [{ libelle: t.voir_pillard, vers: CHEMIN_PLANETE, lieu: `pillard${m.id}` }],
+    });
+  }
   const prix = jeu.catalogue!.flottes.regles.remorquage_tx;
   const tx = nombre(prix);
   const remorquer = (numero: number): Solution => ({
@@ -55,7 +67,7 @@ export function conseils(vue: VueBase): Conseil[] {
         grave: true,
         solutions: [remorquer(numero), voir],
       });
-    } else if (aSec(flotte) && !flotte.trajet && !estA(flotte, vue.base)) {
+    } else if (aSec(flotte) && !flotte.trajet && !flotte.saut && !estA(flotte, vue.base)) {
       liste.push({
         id: `a_sec:${numero}`,
         texte: remplir(t.a_sec, { nom, lieu: nomLieu(vue, flotte.position) }),

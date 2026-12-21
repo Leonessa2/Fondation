@@ -452,9 +452,11 @@ Sur `main` depuis le 21/12/2026.
 - **Fait depuis (D1444)** : garnison d'un bastion tombé (D4), enseigne des pompes, chaudières et turbines (Z19), dossier public d'un colon, signalement (R5), alertes jeu fermé (Q-MOB3), camp de marché noir (O17). La barre d'adresse et l'étoile des favoris (E6, C4) sont revenues comme avant, à la demande de Preda.
 - **Fait depuis (D1437)** : Façonneuse à 1366 et 1024 px (B-FAC2) ; Chantiers, 4 écrans au téléphone ; force de la prochaine vague (Z17) ; besoin d'eau des abonnements (A11).
 - **Fait depuis (D1441)** : Entrepôt et Chaudières sous 3 écrans au téléphone ; légendes des croquis de la Façonneuse ; « Envoyer mes Réparateurs » (O3).
+- **Fait depuis (D1452)** : les cinq situations jamais jouées, et ce qu'elles ont montré (le bouton « Sauter » ne marchait pas).
 - **M25** : déjà réglé avant cet audit, une seule image de marée se charge.
 
 ## 9.3 Vérifié, et pas vérifié
 
 - **Mesuré** : débordements sur 71 pages en 1366 × 768 et 1024 × 768 ; au téléphone, débordements, textes et boutons sur l'ensemble des pages. Prise en main jouée du début à la fin, sur PC puis au téléphone à partir de l'étape 34.
-- **Pas vu** : un raid mené au bout, l'interception d'un pillard, une escale, un vote ouvert, la livraison d'un besoin, un vrai téléphone.
+- **Vu depuis (D1452)** : un raid mené au bout, l'interception d'un pillard, une escale, un vote jusqu'à la promulgation, la livraison d'un besoin.
+- **Pas vu** : un vrai téléphone.

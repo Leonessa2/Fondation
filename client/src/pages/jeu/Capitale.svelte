@@ -105,7 +105,7 @@
     const besoins = (vue.etat.besoins_capitale ?? []).filter(
       (b) => b.debut <= vue.maintenant && vue.maintenant < b.fin && (livrees[b.id] ?? 0) <= 1e-6 && (vue.etat.entrepot[b.objet] ?? 0) + 1e-6 >= b.quantite,
     );
-    if (besoins.length > 0) liste.push({ id: 'besoins', quoi: t.faire.besoins, detail: besoins.map((b) => nomObjet(b.objet)).join(' · '), vers: '/capitale/commandes' });
+    if (besoins.length > 0) liste.push({ id: 'besoins', quoi: remplir(t.faire.besoins, { tx: nombre(besoins.reduce((s, b) => s + Math.floor(b.quantite * (b.prix_tx + b.prime_tx) + 1e-9), 0)) }), detail: besoins.map((b) => nomObjet(b.objet)).join(' · '), vers: '/capitale/commandes' });
     if (vue.etat.prets.length > 0) {
       const fins = vue.etat.prets.flatMap((p) => (p.echeance == null ? [] : [p.echeance]));
       const proche = fins.length > 0 ? Math.min(...fins) : null;

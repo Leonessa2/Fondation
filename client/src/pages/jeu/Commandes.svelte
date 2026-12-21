@@ -71,6 +71,12 @@
         tx: Math.floor(b.quantite * (b.prix_tx + b.prime_tx) + 1e-9),
       })),
   );
+  /** D1452 : une prime nulle ne s'écrit pas. */
+  function prixBesoin(b: { objet: string; prix_tx: number; prime_tx: number }): string {
+    const kg = fiche(b.objet)?.vrac;
+    const phrase = b.prime_tx > 1e-9 ? (kg ? tc.besoin_prix_kg : tc.besoin_prix) : kg ? tc.besoin_seul_kg : tc.besoin_seul;
+    return remplir(phrase, { prix: taux(b.prix_tx), prime: taux(b.prime_tx) });
+  }
   function livrerBesoin(objet: string) {
     void agir({ type: 'livrer_besoin', objet }, tc.besoin_livre);
   }
@@ -133,11 +139,15 @@
           <span class="photo">{#if photo}<img src={photo} alt="" />{/if}</span>
           <span class="objet">{nomObjet(b.objet)}</span>
           <span class="mono">{quantiteCourte(b.objet, b.quantite)}</span>
-          <span class="mono doux">{remplir(fiche(b.objet)?.vrac ? tc.besoin_prix_kg : tc.besoin_prix, { prix: taux(b.prix_tx), prime: taux(b.prime_tx) })}</span>
+          <span class="mono doux">{prixBesoin(b)}{#if !remporte && manque > 0}{' '}<b class="vaut">· {remplir(tc.besoin_vaut, { tx: nombre(tx) })}</b>{/if}</span>
           {#if remporte}
             <b class="remplie">{tc.besoin_remporte}</b>
           {:else if manque > 0}
             {@render trouver(b.objet, manque)}
+            <!-- D1452 : livré en entier, il doit tenir dans l'Entrepôt. -->
+            {#if b.quantite * (fiche(b.objet)?.vrac ? 1 : (fiche(b.objet)?.poids_kg ?? 1)) > vue.bilan.entrepot_capacite_kg}
+              <span class="reste trop">{remplir(tc.besoin_trop, { kg: poids(vue.bilan.entrepot_capacite_kg) })}</span>
+            {/if}
           {:else}
             <button class="btn plein" disabled={jeu.occupe} onclick={() => livrerBesoin(b.objet)}>{remplir(tc.besoin_livrer, { tx: nombre(tx) })}</button>
           {/if}
@@ -149,6 +159,13 @@
 </section>
 
 <style>
+  .vaut {
+    color: #ffcf7a;
+  }
+  li.besoin .trop {
+    grid-column: 2 / -1;
+    color: #ff9a9a;
+  }
   .commandes {
     margin: 0 20px;
     background: rgba(4, 10, 22, 0.74);

@@ -4,7 +4,7 @@
   // les voix et le quorum ; à droite le Trésor public et les citoyens actifs. Pas d'Ambassade (D824) :
   // toute la politique passe par les votes. Pas encore : propositions libres.
   import Panne from './Panne.svelte';
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { api, ErreurApi } from '../../lib/api';
   import { annoncer, jeu } from '../../lib/base.svelte';
   import { session as compte } from '../../lib/etat.svelte';
@@ -100,6 +100,14 @@
     session?.vote_ouvert ? session.lois.filter((l) => l.mon_vote == null || l.id === rouverte) : (session?.lois ?? []),
   );
 
+  /** D1452 : la loi rouverte s'affiche sous la liste, souvent hors de l'écran : on y va. */
+  async function rouvrir(id: string) {
+    rouverte = rouverte === id ? null : id;
+    if (rouverte === null) return;
+    await tick();
+    document.getElementById(`loi-${id}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+
   async function voter(loi: LoiSession, choix: number): Promise<boolean> {
     if (!session?.vote_ouvert || envoi) return false;
     envoi = true;
@@ -174,7 +182,7 @@
                 <span>{remplir(noms[loi.id]?.titre ?? loi.id, { planete: planetes[s.planete] ?? s.planete })}</span>
                 <b>{libelle(loi, loi.mon_vote!)}</b>
                 {#if s.vote_ouvert}
-                  <button aria-expanded={rouverte === loi.id} onclick={() => (rouverte = rouverte === loi.id ? null : loi.id)}>{t.changer}</button>
+                  <button aria-expanded={rouverte === loi.id} onclick={() => void rouvrir(loi.id)}>{t.changer}</button>
                 {/if}
               </li>
             {/each}
@@ -184,7 +192,7 @@
 
       {#each affichees as loi (loi.id)}
         {@const atteint = total(loi) >= s.quorum}
-        <article class="glass loi">
+        <article class="glass loi" id="loi-{loi.id}">
           <div class="entete">
             <div>
               <h3>{remplir(noms[loi.id]?.titre ?? loi.id, { planete: planetes[s.planete] ?? s.planete })}</h3>

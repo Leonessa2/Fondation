@@ -1011,11 +1011,12 @@
           <p>Désinfectée, le Trésor paie une prime ({nombre(c.capitale.desinfection.superviseur_tx)} TX pour un Superviseur, {nombre(c.capitale.desinfection.metropole_tx)} pour une Métropole, {nombre(c.capitale.desinfection.capitale_tx)} pour la Capitale, dans la limite de sa caisse), partagée selon la part d'infection que chaque colon a enlevée. Le Siège y fait le plus de dégâts (×1,5 contre le Fortifié), le Bombardier surtout pour son prix.</p>
         </article>
         <article id="wiki-raids">
-          <h4>Raids<small>D35 · D673 · D980 · D1135 · D1173 · D1426</small></h4>
+          <h4>Raids<small>D35 · D673 · D980 · D1135 · D1173 · D1426 · D1452</small></h4>
           <p>Une flotte armée d’un colon Major, en escale sur une autre planète, raide une colonie. La <b>minute du train</b> ({nombre(c.flottes.combat.raid.fenetre_s)} s) démarre au <b>premier passage</b> : d’autres colons (ou les mêmes, si leur flotte n’est pas à 0 %) enchaînent ; chaque passage trouve les tourelles et les gardes à l’état de la base, donc affaiblis par les précédents. Sous {nombre(c.flottes.combat.raid.seuil_pillage_pct)} % on pille le minerai (plus la base est bas et plus la flotte est en forme, plus on emporte), au plus {nombre(c.flottes.combat.raid.plafond_pillage_pct)} % du stock pour tout le train.</p>
           <p>Base à 0 % à la fin de la minute : les <b>forces de sécurité</b> de la planète la tiennent {nombre(c.flottes.combat.raid.securisee_s / 3600)} h et mettent à 0 % toute flotte qui arrive.</p>
           <p><b>Débris</b> : les véhicules de l’assaillant laissent à la base attaquée des débris de fer et de cuivre, {pourcent(100 * Object.values(c.flottes.combat.raid.debris_par_kg).reduce((n: number, q) => n + (q ?? 0), 0))} de leur masse pour 100 % d’état perdu, dans la place libre de l’Entrepôt.</p>
           <p><b>Retour chargé</b> : le pillard qui a pillé rentre à son escale, ralenti par le minerai volé ; en route, on peut encore lui couper la route ou l’attendre en embuscade. Mis à 0 %, il perd tout ; le minerai volé qu’il portait va à l’intercepteur, dans la place libre de sa soute (le reste est perdu). Arrivé à l’escale, il peut sauter chez lui.</p>
+          <p><b>Interception</b> : la prime sur la tête du pillard va à l’intercepteur qui le touche et reste debout ; si les deux flottes tombent à 0 %, le raid est évité mais rien n’est payé. Un pillard repéré qui vise la base est annoncé par l’Aide de camp sur toutes les pages.</p>
         </article>
         <article id="wiki-detection">
           <h4>Détection des étrangers<small>D326 · D601 · D673 · D844 · D851 · D852 · D893 · D936 · D1010 · D1138 · D1329</small></h4>

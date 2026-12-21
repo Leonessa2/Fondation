@@ -40,7 +40,8 @@ pub struct Colonie {
     #[ts(type = "[number, number]")]
     pub point: [f64; 2],
     /// Pourquoi on ne peut pas la raider maintenant : « tutoriel » (elle s'installe), « protegee »
-    /// (pas encore Major, D687), « securisee » (tombée à 0 %, D35). Aucune : on peut.
+    /// (pas encore Major, D687), « securisee » (tombée à 0 %, D35), « recente » (ce joueur vient de la raider, D1452).
+    /// Aucune : on peut.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub abri: Option<String>,
@@ -111,6 +112,44 @@ async fn abri(
     Ok(securisee.map(|fin| ("securisee".to_string(), Some(fin))))
 }
 
+/// Jusqu'à quand cet assaillant doit attendre avant de raider de nouveau cette base (D35) ; aucune attente pendant la
+/// fenêtre d'un train en cours. Le Raider repart plus vite (D690).
+async fn delai_raid(
+    connexion: &mut sqlx::PgConnection,
+    attaquant: &EtatBase,
+    moi: Uuid,
+    cible: Uuid,
+    instant: i64,
+) -> Resultat<Option<i64>> {
+    let r = regles();
+    let dernier: Option<i64> = sqlx::query_scalar(
+        "select max(arrivee) from raids where attaquant = $1 and cible = $2 and resolu and not retour",
+    )
+    .bind(moi)
+    .bind(cible)
+    .fetch_one(&mut *connexion)
+    .await?;
+    let Some(dernier) = dernier else {
+        return Ok(None);
+    };
+    let train_ouvert: bool = sqlx::query_scalar(
+        "select exists(select 1 from trains where cible = $1 and debut + $3 >= $2)",
+    )
+    .bind(cible)
+    .bind(instant)
+    .bind(r.fenetre_s)
+    .fetch_one(&mut *connexion)
+    .await?;
+    let delai = r.delai_s as f64
+        * (1.0
+            - attaquant
+                .fiche_ligue(attaquant.donnees())
+                .map_or(0.0, |l| l.delai_raid_pct)
+                / 100.0);
+    let fin = dernier + delai.ceil() as i64;
+    Ok((instant < fin && !train_ouvert).then_some(fin))
+}
+
 /// Ce que rapporte de raider ce colon : la part de la prime que la planète `planete` a mise sur sa
 /// tête (D673).
 async fn prime_sur(
@@ -146,11 +185,13 @@ pub async fn colonies(
         }));
     }
     let mut connexion = etat.base.acquire().await?;
-    let ma_planete: String = sqlx::query_scalar("select planete from bases where compte_id = $1")
-        .bind(connecte.compte_id)
-        .fetch_optional(&mut *connexion)
-        .await?
-        .ok_or(ErreurApi::Introuvable)?;
+    let (moi, ma_planete, mon_etat): (Uuid, String, String) =
+        sqlx::query_as("select id, planete, etat::text from bases where compte_id = $1")
+            .bind(connecte.compte_id)
+            .fetch_optional(&mut *connexion)
+            .await?
+            .ok_or(ErreurApi::Introuvable)?;
+    let mon_etat = lire_etat(&mon_etat)?;
     type Ligne = (Uuid, Uuid, String, String);
     let lignes: Vec<Ligne> = sqlx::query_as(
         "select id, compte_id, nom, etat::text \
@@ -167,7 +208,12 @@ pub async fn colonies(
         let Ok(base) = lire_etat(&texte) else {
             continue;
         };
-        let abri = abri(&mut connexion, id, &base, instant).await?;
+        let mut abri = abri(&mut connexion, id, &base, instant).await?;
+        if abri.is_none() {
+            abri = delai_raid(&mut connexion, &mon_etat, moi, id, instant)
+                .await?
+                .map(|fin| ("recente".to_string(), Some(fin)));
+        }
         let prime_tx = prime_sur(&mut connexion, compte, &ma_planete, instant).await?;
         colonies.push(Colonie {
             nom,
@@ -262,30 +308,10 @@ pub async fn raider(
         return Err(ErreurApi::Regle(format!("raid_{raison}")));
     }
     // Le délai par assaillant (D35), sauf pendant la fenêtre d'un train en cours.
-    let r = regles();
-    let dernier: Option<i64> = sqlx::query_scalar(
-        "select max(arrivee) from raids where attaquant = $1 and cible = $2 and resolu and not retour",
-    )
-    .bind(moi.0)
-    .bind(cible.0)
-    .fetch_one(&mut *transaction)
-    .await?;
-    let train_ouvert: bool = sqlx::query_scalar(
-        "select exists(select 1 from trains where cible = $1 and debut + $3 >= $2)",
-    )
-    .bind(cible.0)
-    .bind(instant)
-    .bind(r.fenetre_s)
-    .fetch_one(&mut *transaction)
-    .await?;
-    // Le Raider repart plus vite (D690).
-    let delai = r.delai_s as f64
-        * (1.0
-            - base
-                .fiche_ligue(base.donnees())
-                .map_or(0.0, |l| l.delai_raid_pct)
-                / 100.0);
-    if dernier.is_some_and(|t| ((instant - t) as f64) < delai) && !train_ouvert {
+    if delai_raid(&mut transaction, &base, moi.0, cible.0, instant)
+        .await?
+        .is_some()
+    {
         return Err(ErreurApi::Regle("raid_trop_tot".into()));
     }
     let ici = donnees_de(&cible.3);

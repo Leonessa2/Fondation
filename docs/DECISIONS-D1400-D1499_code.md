@@ -281,3 +281,15 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Images manquantes** (Z11) : 29 propositions libres dans `docs/IMAGES-PROPOSEES.md` ; rien de téléchargé, en attente de l'accord de Preda.
 - **À savoir** : `/admin` n'existe pas en production ; avant l'ouverture, il faudra un accès de modération.
 - Tests `dossier_public_et_signalement`, `alertes_sur_l_appareil`, `seulement_les_services_des_navigateurs`, `la_signature_se_verifie`, `un_panier_en_un_cargo` ; Wiki.
+
+**D1452 · 21/12/2026 · Cinq situations jouées jusqu'au bout** (Preda, 21/12 : un raid complet, l'interception d'un pillard, une escale, un vote ouvert, la livraison d'un besoin de la Capitale). Jouées sur le serveur d'essai, avec deux colons d'essai et l'horloge avancée, sur PC et en taille téléphone. Ce qui gênait est corrigé :
+- **Panne : « Sauter vers {ville} » ne partait jamais** (« Une erreur est survenue »), depuis D1432 : la ville s'effaçait avant l'envoi. Personne ne pouvait sauter vers une autre planète par l'interface.
+- **Pillard repéré** : l'Aide de camp prévient maintenant sur toutes les pages quand il vise la base ou repart avec le minerai, avec « Voir le pillard » ; il fallait avoir la carte Planète ouverte.
+- **Fiche du pillard** : l'heure de la rencontre avant de cliquer, ou « ne peut plus le rattraper » à la place du bouton ; avant, elle donnait un temps de trajet puis refusait. La prime dit sa condition : la flotte doit rester debout (la règle ne change pas). Un pillard qui rentre chargé n'est plus « en route pour raider ».
+- **Journal** : quand le pillard et l'intercepteur tombent tous les deux, il dit que le raid est évité.
+- **Carte d'une autre planète** : les colonies à raider sont cerclées de rouge et nommées dans le bandeau ; la durée de la route est sur le bouton « Raider ». Une colonie raidée il y a peu dit quand on pourra y revenir (abri « recente » de `/api/colonies`), au lieu de refuser après le clic.
+- **Page Flotte** : en saut, en escale ou en raid, la section « Saut » passe juste sous l'état, au lieu du bas de la page. Elle dit ce qu'a donné le dernier raid, ce que le Sellr prend et ce qu'il paie (les munitions restent à bord), et qu'une part rembourse le prêt. Au téléphone, ses boutons ne sortent plus du cadre. Plus de conseil « à sec » pendant un saut.
+- **Besoins de la Capitale** : une prime nulle ne s'écrit plus ; la valeur totale se voit même s'il manque des objets ; un besoin plus lourd que l'Entrepôt le dit.
+- **Parlement** : « Changer » amène la loi à l'écran.
+- **Textes** : « de {nom} » s'élide partout devant une voyelle (« d'Aliare »).
+- **Pas vu** : un vrai téléphone. Le repérage du pillard était forcé pour l'essai (`REPERAGE_PCT=100`).

@@ -44,6 +44,7 @@
     placeDe,
     poursuivantes,
     surPlace,
+    vitesseRoute,
     vole,
   } from '../../lib/flottes';
   import type { Colonie } from '../../types/Colonie';
@@ -53,7 +54,7 @@
   import type { Butin } from '../../types/Butin';
   import type { CampNoir } from '../../types/CampNoir';
   import type { Flotte } from '../../types/Flotte';
-  import { de, duree, dureeJeu, dureeJeuReel, nombre, poids, rebours, remplir, tauxFixe } from '../../lib/format';
+  import { JEU_PAR_REEL, de, duree, dureeJeu, dureeJeuReel, nombre, poids, rebours, remplir, tauxFixe } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { fondDe, tuilesDe } from '../../lib/images-carte';
@@ -171,6 +172,8 @@
   $effect(() => {
     if (!visite || !libreCarte) return;
     const visitee = planete;
+    // D1452 : relues quand un raid part ou s'achève : le délai avant d'y revenir a changé.
+    void enRaid.length;
     void api
       .colonies(visitee)
       .then((r) => {
@@ -337,6 +340,21 @@
   }
   /** Mes flottes parties raider une colonie de cette planète. */
   const enRaid = $derived(visite ? flottesFormees(vue).filter((f) => f.flotte.saut?.raid && villesIci.includes(f.flotte.saut.ville)) : []);
+  /** D1452 : les colonies qu'on peut raider maintenant : cerclées de rouge sur la carte, et nommées dans le bandeau. */
+  const raidables = $derived(visite && raideuses.length > 0 && vue.grade === 'major' ? colonies.filter((c) => !c.abri) : []);
+  /** D1452 : la route de son escale à la colonie, en ligne droite, comme le moteur (`raids::partir`). */
+  function dureeRaid(flotte: Flotte, c: Colonie): string {
+    const i = villesAutre.indexOf(escale(flotte, vue.maintenant) ?? '');
+    const depuis = autre?.metropoles[i];
+    const uS = (vitesseRoute(flotte) * JEU_PAR_REEL) / jeu.catalogue!.flottes.regles.km_par_u / 3600;
+    if (!depuis || uS <= 0) return '';
+    return ` · ${rebours(Math.ceil(Math.hypot(depuis[0] - c.point[0], depuis[1] - c.point[1]) / uS))}`;
+  }
+  function voirColonie(c: Colonie) {
+    voyager(c.point, Math.max(z, NIVEAUX[1].z));
+    const lieu = lieux.find((l) => l.colonie === c);
+    if (lieu) choisir(lieu);
+  }
   /** D952 : mes flottes parties piller un train de cette planète. */
   const enPillage = $derived(visite ? flottesFormees(vue).filter((f) => f.flotte.saut?.pillage && villesIci.includes(f.flotte.saut.ville)) : []);
   async function raider(numero: number, c: Colonie): Promise<void> {
@@ -975,7 +993,7 @@
         // si l'une d'elles l'a vu passer, D851).
         // D1189 : ou que le radar du Périmètre de ma colonie l'a repéré.
         const vu = m.poursuivants.length > 0 || m.vu_par != null || m.vu_radar || sonarVoit(point);
-        return vu ? [{ id: `pillard${m.id}`, couche: 'colon', nom: m.pillard, point, texte: m.vu_par != null ? remplir(ti.texte_vu, { de_planete, nom: nomFlotte(vue, m.vu_par) }) : m.vu_radar ? remplir(ti.texte_radar, { de_planete }) : remplir(ti.texte, { de_planete }), menace: m }] : [];
+        return vu ? [{ id: `pillard${m.id}`, couche: 'colon', nom: m.pillard, point, texte: m.charge ? remplir(ti.texte_charge, { de_planete }) : m.vu_par != null ? remplir(ti.texte_vu, { de_planete, nom: nomFlotte(vue, m.vu_par) }) : m.vu_radar ? remplir(ti.texte_radar, { de_planete }) : remplir(ti.texte, { de_planete }), menace: m }] : [];
       })
       .concat(
         pilleursTrains
@@ -2010,11 +2028,40 @@
     const [x, y] = vue.base;
     await agir({ type: 'deplacer', flotte: menee.numero, x, y });
   }
+  /** D1452 : où et quand chaque flotte rattraperait le pillard ouvert, comme le moteur (`interceptions::rencontre`) : le premier
+   * point de sa route qu'elle atteint avant lui. Nul : trop tard. Recalculé toutes les 5 s, car il roule. */
+  const ESSAIS = 24;
+  const tranche = $derived(fiche?.menace ? Math.floor(instant / 5) : 0);
+  const rencontres = $derived.by((): Map<number, number | null> => {
+    const m = fiche?.menace;
+    const sortie = new Map<number, number | null>();
+    if (!m || (m.demi_tour != null && !m.charge)) return sortie;
+    void tranche;
+    const [dx, dy] = ecart(m.depuis, m.point);
+    return untrack(() => {
+      const debut = Math.max(instant, m.charge ? (m.demi_tour ?? m.depart) : m.depart);
+      const fin = m.charge ? finRaid(m) : m.arrivee;
+      for (const f of chasseurs) {
+        sortie.set(f.numero, null);
+        for (let k = 1; k < ESSAIS; k++) {
+          const quand = debut + Math.trunc(((fin - debut) * k) / ESSAIS);
+          if (quand <= instant) continue;
+          const part = partRaid(m, quand);
+          const trajet = apercuTrajet(f.numero, [m.depuis[0] + dx * part, m.depuis[1] + dy * part]);
+          if (trajet && trajet.maree == null && trajet.arrivee <= quand) {
+            sortie.set(f.numero, quand);
+            break;
+          }
+        }
+      }
+      return sortie;
+    });
+  });
   /** Le meilleur trajet vers le lieu ouvert : recalculé quand le lieu ou la flotte change, pas chaque seconde. */
   const ordonnable = $derived(!guide || (fiche !== null && fiche.id === vise));
   const ici = $derived(fiche !== null && menee !== null && estA(menee.flotte, fiche.point));
   const demande = $derived(
-    fiche !== null && menee !== null && ordonnable && !ici
+    fiche !== null && !fiche.menace && menee !== null && ordonnable && !ici
       ? JSON.stringify([menee.numero, fiche.id, menee.flotte.position, menee.flotte.trajet?.depart])
       : null,
   );
@@ -2325,6 +2372,7 @@
         {...depuisRepere}
         class="repere pile"
         class:ouverte={pileOuverte === l.id}
+        class:raidable={l.pile.some((p) => raidables.some((c) => c === p.colonie))}
         style:transform="translate({l.place[0]}px, {l.place[1]}px) translate(-50%, -50%)"
         aria-label={remplir(t.pile, { n: l.pile.length })}
         aria-expanded={pileOuverte === l.id}
@@ -2357,6 +2405,7 @@
       class="repere"
       class:clignote={l.id === vise && l.id !== choisi}
       class:horde={l.id === 'horde'}
+      class:raidable={raidables.some((c) => c === l.colonie)}
       class:neuf={guide && (presente === l.couche || presente === l.id || (presente === 'nid' && l.couche === 'essaim'))}
       class:choisi={l.id === choisi}
       style:transform="translate({l.place[0]}px, {l.place[1]}px) translate(-50%, -50%)"
@@ -2655,7 +2704,7 @@
         {#if fiche.menace}
           {@const m = fiche.menace}
           <div>
-            <dt>{ti.cible}</dt>
+            <dt>{m.charge ? ti.cible_raidee : ti.cible}</dt>
             <dd class:alerte={m.mienne}>{m.mienne ? ti.ta_base : m.cible}</dd>
           </div>
           <div>
@@ -2933,10 +2982,14 @@
               {remplir(ti.poursuite, { nom: nomFlotte(vue, f.numero), temps: rebours(Math.max(0, f.flotte.poursuite.rencontre - instant)) })}
             </span>
           {:else}
-            {#if m.demi_tour == null || m.charge}
+            {@const quand = rencontres.get(f.numero)}
+            {#if quand != null}
               <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => void intercepter(f.numero, m)}>
                 {remplir(ti.intercepter, { nom: nomFlotte(vue, f.numero) })}
               </button>
+              <span class="flotte">{remplir(ti.rencontre, { temps: rebours(Math.max(0, quand - instant)) })}</span>
+            {:else if m.demi_tour == null || m.charge}
+              <span class="flotte alerte">{remplir(ti.trop_tard, { nom: nomFlotte(vue, f.numero) })}</span>
             {/if}
           {/if}
         {:else}
@@ -3020,10 +3073,13 @@
           {:else}
           {#each raideuses as f (f.numero)}
             <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => void raider(f.numero, c)}>
-              {remplir(tr.raider, { nom: nomFlotte(vue, f.numero) })}
+              {remplir(tr.raider, { nom: nomFlotte(vue, f.numero) })}{dureeRaid(f.flotte, c)}
             </button>
           {:else}
-            <span class="flotte">{remplir(tr.aucune_flotte, { de_planete: de(nomPlanete) })}</span>
+            <!-- D1452 : pas quand ma flotte est justement en route vers elle. -->
+            {#if !enRaid.some((f) => f.flotte.saut?.raid?.nom === c.nom)}
+              <span class="flotte">{remplir(tr.aucune_flotte, { de_planete: de(nomPlanete) })}</span>
+            {/if}
           {/each}
           {/if}
           {#each enRaid.filter((f) => f.flotte.saut?.raid?.nom === c.nom) as f (f.numero)}
@@ -3163,7 +3219,10 @@
 
   {#if visite}
     <div class="visite">
-      <span class="mots"><b>{remplir(t.visite, { planete: nomPlanete })}</b>{t.visite_aide}</span>
+      <span class="mots"><b>{remplir(t.visite, { planete: nomPlanete })}</b>{raidables.length > 0 ? remplir(raidables.length > 1 ? tr.cibles_n : tr.cible_1, { n: raidables.length }) : t.visite_aide}</span>
+      {#each raidables.slice(0, 3) as c (c.nom)}
+        <button class="btn sm a-raider" onclick={() => voirColonie(c)}>{c.nom}</button>
+      {/each}
       <Lien vers={cheminVue('planete', sujet)} classe="btn sm">{t.visite_retour}</Lien>
     </div>
   {/if}
@@ -3446,6 +3505,18 @@
     filter: brightness(1.25);
   }
   /* Choisi : le symbole grandit un peu, liseré et halo cyan (D595) ; le liseré d'un danger reste rouge (D707). */
+  /* D1452 : une colonie qu'on peut raider maintenant. */
+  .repere.raidable::before {
+    content: '';
+    position: absolute;
+    inset: -5px;
+    border: 2px solid #ff5263;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .visite .a-raider {
+    border-color: #ff5263;
+  }
   .repere.choisi {
     z-index: 3;
   }

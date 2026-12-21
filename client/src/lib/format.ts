@@ -96,11 +96,18 @@ export function tauxFixe(valeur: number): string {
   return (Math.abs(valeur) < 1 ? tauxFinFixe : tauxGrosFixe).format(valeur);
 }
 
+const VOYELLE = /^[aeiouyàâéèêëîïôöûü]/i;
 export function remplir(phrase: string, valeurs: Record<string, string | number>): string {
-  return phrase.replace(/\{(\w+)\}/g, (trou, cle: string) => (cle in valeurs ? String(valeurs[cle]) : trou));
+  // D1452 : « de {nom} » s'élide devant une voyelle : « d’Aliare », « d’Ilsa ».
+  return phrase.replace(/\b([Dd])e \{(\w+)\}|\{(\w+)\}/g, (trou, d: string | undefined, apresDe: string, seule: string) => {
+    const cle = d === undefined ? seule : apresDe;
+    if (!(cle in valeurs)) return trou;
+    const valeur = String(valeurs[cle]);
+    return d === undefined ? valeur : VOYELLE.test(valeur) ? `${d}’${valeur}` : `${d}e ${valeur}`;
+  });
 }
 
 /** « de Teide », « d’Aliare » : la préposition devant un nom propre. */
 export function de(nom: string): string {
-  return /^[aeiouyàâéèêëîïôöûü]/i.test(nom) ? `d’${nom}` : `de ${nom}`;
+  return VOYELLE.test(nom) ? `d’${nom}` : `de ${nom}`;
 }

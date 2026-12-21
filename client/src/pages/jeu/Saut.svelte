@@ -4,7 +4,7 @@
   // En vol : l'arrivée. En escale : vendre la soute au Sellr de la ville, puis rentrer. Avec de
   // l'exotique d'ailleurs, le risque d'interception par les bots à l'approche (D599). Depuis l'escale, la
   // flotte peut raider une colonie de la planète (D685) : on la choisit sur la carte de surface.
-  import { agir, jeu, libelleQuantite, marcheVille, nomObjet } from '../../lib/base.svelte';
+  import { agir, contenuCargo, jeu, marcheVille, nomObjet } from '../../lib/base.svelte';
   import {
     carburantAllerRetour,
     carburantSaut,
@@ -21,9 +21,10 @@
   } from '../../lib/flottes';
   import { de, duree, nombre, rebours, remplir, tauxFixe } from '../../lib/format';
   import { api } from '../../lib/api';
-  import { coutAchat } from '../../lib/ventes.svelte';
+  import { coutAchat, cours, rachat } from '../../lib/ventes.svelte';
   import { nomVille } from '../../lib/villes';
-  import { cheminSurface } from '../../lib/ecrans';
+  import { cheminRapport, cheminSurface } from '../../lib/ecrans';
+  import { lire } from '../../lib/journal';
   import Lien from '../../lib/Lien.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
@@ -138,16 +139,38 @@
       .catch(() => {});
     return () => (abandon = true);
   });
-  const vendable = $derived(Object.keys(flotte?.soute ?? {}).some((o) => o !== 'carburant'));
+  /** D1452 : ce que le Sellr d'ici prend dans la soute, et ce qu'il en donne (avant la taxe) ; le reste reste à bord. */
+  const ventes = $derived.by(() => {
+    if (!ici) return [];
+    return Object.entries(flotte?.soute ?? {}).flatMap(([objet, q]) => {
+      if (objet === 'carburant' || (q ?? 0) <= 1e-6) return [];
+      const exotique = marche.planete.some((p) => p.exotique === objet);
+      const prix = exotique ? rachatExotique(ici, objet) : (rachat(catalogue, objet, 'sellr') ?? 0) * cours(vue, ici, objet);
+      return prix > 0 ? [{ objet, quantite: q ?? 0, tx: (q ?? 0) * prix }] : [];
+    });
+  });
+  const vendable = $derived(ventes.length > 0);
+  const valeurVente = $derived.by(() => {
+    const brut = Math.floor(ventes.reduce((s, v) => s + v.tx, 0) + 1e-9);
+    return brut - Math.floor((brut * marche.regles.taxe_pct) / 100);
+  });
+  /** D1452 : ce qu'a donné le dernier raid parti de cette escale. */
+  const dernierRaid = $derived.by(() => {
+    if (!ici || !flotte?.saut) return null;
+    const depuis = flotte.saut.arrivee;
+    const m = [...vue.etat.journal].reverse().find((x) => x.quoi.type === 'raid_mene' && x.quoi.flotte === numero && x.instant >= depuis);
+    return m ? { texte: lire(vue, m).texte, vers: cheminRapport(m.instant) } : null;
+  });
 
   /** La dernière interception, tant que la flotte n'est pas repartie. */
   const interception = $derived.by(() => {
     const i = flotte?.interception;
     if (!i || (flotte?.saut && !flotte.saut.retour)) return null;
-    const perte = Object.entries(i.perte)
-      .filter(([, q]) => (q ?? 0) > 1e-6)
-      .map(([o, q]) => libelleQuantite(o, q ?? 0))
-      .join(', ');
+    const perte = contenuCargo(
+      Object.entries(i.perte)
+        .filter(([, q]) => (q ?? 0) > 1e-6)
+        .map(([objet, q]) => ({ objet, quantite: q ?? 0 })),
+    );
     const valeurs = { planete: planetes[planeteDe(i.ville)?.id ?? ''] ?? '', ville: nomVille(i.ville), perte };
     return remplir(perte ? t.interceptee : t.interceptee_rien, valeurs);
   });
@@ -186,7 +209,7 @@
       {#if s.iris}
         <p>{s.retour ? t.iris_retour : remplir(t.iris_aller, { ville: nomVille(s.ville) })}</p>
       {:else if !s.retour}
-        <p>{remplir(t.zone_vol, { ville: nomVille(s.ville), planete: planetes[planeteDe(s.ville)?.id ?? ''] ?? '' })}</p>
+        <p>{remplir(t.zone_vol, { ville: nomVille(s.ville), planete: planetes[planeteDe(s.ville)?.id ?? ''] ?? '' })}{#if !s.alerte}{' '}{t.zone_vol_calme}{/if}</p>
       {/if}
       {#if s.alerte && !s.retour}
         <p class="alerte">
@@ -211,9 +234,13 @@
           })}
         </p>
       {/if}
+      {#if dernierRaid}
+        <p class="bilan">{dernierRaid.texte} <Lien vers={dernierRaid.vers}>{t.rapport} ›</Lien></p>
+      {/if}
       <!-- D1432 : trois groupes : ce qu'on vend et charge ici, le raid, le retour. -->
       {#if vendable || achats.length > 0 || exotiqueIci}
       <h4>{t.groupe_ravitailler}</h4>
+      {#if vendable}<p class="note">{remplir(t.part, { quoi: contenuCargo(ventes) })}{#if vue.etat.prets.length > 0}{' '}{t.part_pret}{/if}</p>{/if}
       <div class="boutons">
         <!-- Le carburant reste à bord : rien à vendre s'il n'y a que lui. -->
         {#if vendable}
@@ -222,7 +249,7 @@
           disabled={jeu.occupe}
           onclick={() => void agir({ type: 'vendre_escale', flotte: numero }, remplir(t.vendu, { ville: nomVille(ici) }))}
         >
-          {remplir(t.vendre, { ville: nomVille(ici) })}
+          {remplir(t.vendre, { ville: nomVille(ici), tx: nombre(valeurVente) })}
         </button>
         {/if}
         {#each achats as a (a.objet)}
@@ -345,8 +372,10 @@
                 class="btn plein"
                 disabled={jeu.occupe}
                 onclick={() => {
+                  // D1452 : la ville se lit avant d'effacer le choix : « ville » le suit, et partait vide.
+                  const vers = ville;
                   choix = null;
-                  void agir({ type: 'sauter', flotte: numero, ville }, remplir(t.parti, { ville: nomVille(ville) }));
+                  void agir({ type: 'sauter', flotte: numero, ville: vers }, remplir(t.parti, { ville: nomVille(vers) }));
                 }}
               >
                 {remplir(t.sauter, { ville: nomVille(ville) })}
@@ -361,6 +390,20 @@
 {/if}
 
 <style>
+  /* D1452 : au téléphone, un bouton long passe à la ligne au lieu de sortir du cadre. */
+  :global(.fd.etroit) .saut :global(.btn) {
+    height: auto;
+    min-height: 44px;
+    max-width: 100%;
+    padding-block: 8px;
+    white-space: normal;
+    text-align: left;
+  }
+  .bilan {
+    padding: 8px 10px;
+    border-left: 2px solid #5fe0a0;
+    color: #e8f3ff;
+  }
   .saut {
     display: flex;
     flex-direction: column;

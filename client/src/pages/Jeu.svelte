@@ -14,6 +14,7 @@
   import DossierColon from './jeu/DossierColon.svelte';
   import { suivreReglages } from '../lib/reglages-compte.svelte';
   import { ecouter, messagesNonLus } from '../lib/radio.svelte';
+  import { suivreMenaces } from '../lib/menaces.svelte';
   import { nombre, remplir } from '../lib/format';
   import { lirePaniers, lot, viderLot } from '../lib/ventes.svelte';
   import { villeOuverte, villeProche } from '../lib/villes';
@@ -409,6 +410,9 @@
   const citoyen = $derived((jeu.vue?.etat.tutoriel ?? 0) >= TUTO.LIBRE);
   $effect(() => {
     if (citoyen) return ecouter(ui.radio);
+  });
+  $effect(() => {
+    if (citoyen) return suivreMenaces();
   });
   // D1432 : le bouton touché montre qu'il travaille.
   let touche: Element | null = null;

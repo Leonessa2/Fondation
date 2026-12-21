@@ -451,7 +451,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
       // Une flotte a coupé la route d'un pillard (D688) ; la prime touchée (D673).
       const valeurs = { nom: nomFlotte(vue, q.flotte), pillard: q.pillard };
       const texte = remplir(
-        q.flotte_detruite ? tj.interception_menee_perdue : q.pillard_detruit ? tj.interception_menee_detruit : tj.interception_menee,
+        q.flotte_detruite ? (q.pillard_detruit ? tj.interception_menee_double : tj.interception_menee_perdue) : q.pillard_detruit ? tj.interception_menee_detruit : tj.interception_menee,
         valeurs,
       );
       return ligne(

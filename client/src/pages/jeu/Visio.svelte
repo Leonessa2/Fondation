@@ -27,7 +27,7 @@
   import { oublierTus, selectionner, taireConseil, ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import { aller, session } from '../../lib/etat.svelte';
-  import type { Snippet } from 'svelte';
+  import { tick, type Snippet } from 'svelte';
   import {
     aBouton,
     explicationsAPasser,
@@ -940,6 +940,17 @@
                 {#each c.solutions as s (s.libelle)}
                   {#if s.action}
                     <button class="btn sm" disabled={jeu.occupe || (s.prix ?? 0) > vue.etat.tx} onclick={() => void agir(s.action!, s.reussite)}>
+                      {s.libelle}
+                    </button>
+                  {:else if s.lieu && s.vers}
+                    <button
+                      class="btn sm"
+                      onclick={() => {
+                        aller(s.vers!);
+                        // Changer de page ferme la fiche ouverte (Jeu.svelte) : on l'ouvre juste après.
+                        void tick().then(() => (ui.lieuCarte = s.lieu!));
+                      }}
+                    >
                       {s.libelle}
                     </button>
                   {:else if s.vers}

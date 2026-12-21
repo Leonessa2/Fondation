@@ -574,6 +574,8 @@
     </section>
 
     {@render route(flotte)}
+    <!-- D1452 : en saut, en escale ou en raid, c'est ce qu'il y a à faire : tout de suite sous l'état. -->
+    {#if libre && flotte.saut}<Saut {vue} {numero} />{/if}
 
     <!-- Les véhicules : un clic ouvre la vue Composant de l'un d'eux. -->
     <section class="carte">
@@ -653,7 +655,7 @@
       {#if attendRetour}<p class="note">{remplir(t.attend_retour, { temps: rebours(reste) })}</p>{/if}
     </section>
     <!-- Le saut vers une autre planète (D598), en jeu libre. -->
-    {#if libre}<Attaque {vue} {numero} /><Saut {vue} {numero} />{/if}
+    {#if libre}<Attaque {vue} {numero} />{#if !flotte.saut}<Saut {vue} {numero} />{/if}{/if}
   {:else}
     <!-- La vue Composant d'un véhicule (D547) : il ne voyage qu'avec sa flotte. -->
     {#if solo}

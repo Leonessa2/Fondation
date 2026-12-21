@@ -6,7 +6,8 @@
 export type Colonie = { nom: string, point: [number, number], 
 /**
  * Pourquoi on ne peut pas la raider maintenant : « tutoriel » (elle s'installe), « protegee »
- * (pas encore Major, D687), « securisee » (tombée à 0 %, D35). Aucune : on peut.
+ * (pas encore Major, D687), « securisee » (tombée à 0 %, D35), « recente » (ce joueur vient de la raider, D1452).
+ * Aucune : on peut.
  */
 abri?: string, 
 /**
