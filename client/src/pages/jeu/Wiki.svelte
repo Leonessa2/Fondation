@@ -917,7 +917,8 @@
       Métropole (D914) : ni « En acheter chez… », ni « Vendre à… », ni « Aller à la Métropole ».
       <b>Partout</b> (D1151) : aucun emplacement libre ne se clique (robots, personnel, baies, Spatioport, outils de la Centrale) ;
       on agit toujours par un bouton ou un objet, qui ouvre le visiophone avec ce qu’on peut faire. Une flotte se forme par la fiche
-      du véhicule (au Spatioport ou sur la page d’une flotte) : « Former la flotte » ou « Ajouter à la flotte ». Le visiophone vient
+      du véhicule (au Spatioport ou sur la page d’une flotte) : « Former la flotte » ou « Ajouter à la flotte ». Une flotte d’un seul véhicule ouvre
+      directement sa page (D1421) ; à plusieurs, une barre en haut mène à chacun. Le visiophone vient
       toujours par-dessus la page (D1152) : l’ouvrir ou le replier ne déplace rien, même en 1024 × 768.
       <b>Conseils de l’Aide de camp</b> (D1152) : une flotte à sec ou enlisée, un bâtiment en peine : l’Aide de camp le dit dans le
       visiophone, avec les solutions en boutons (remorquer, voir la flotte, aller au bâtiment) ; le visiophone se rouvre pour un nouveau

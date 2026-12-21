@@ -3260,7 +3260,7 @@
           {
             "code": "E22M4B",
             "voix": "ia",
-            "texte": "Voici le résumé de la flotte : il réunit tous ses véhicules. C’est la flotte qui voyage. Il manque des pièces au Fox, et elles arrivent par le Quai. Reviens à la base.",
+            "texte": "Voici ta flotte : c’est elle qui voyage. Tant qu’elle n’a qu’un véhicule, sa page est la sienne. Il manque des pièces au Fox, et elles arrivent par le Quai. Reviens à la base.",
             "attend": "base"
           },
           {
@@ -3279,7 +3279,7 @@
           {
             "code": "E22M10",
             "voix": "ia",
-            "texte": "Les pièces sont à bord. Retourne voir le Fox : ouvre sa flotte, puis clique sur lui.",
+            "texte": "Les pièces sont à bord. Retourne voir le Fox : ouvre sa flotte.",
             "attend": "vehicule"
           },
           {
@@ -4734,11 +4734,11 @@
       "envoyer": "Envoyer : {nom}",
       "attente": "Il manque un équipement : ce véhicule ne peut pas partir.",
       "resume": "Résumé de la flotte",
+      "resume_court": "Résumé",
+      "degats_de": "{n} % de dégâts",
       "vehicule_1": "1 véhicule",
       "vehicules_n": "{n} véhicules",
-      "vehicule_sur": "Véhicule {n} sur {total}",
       "installer_dans": "Pour installer une pièce, ouvre le véhicule qui la reçoit.",
-      "soute_vehicules": "Véhicule par véhicule",
       "part_soute": "{kg} de soute",
       "stockages_vides": "stockages vides",
       "recuperer_interet": "Récupérer en soute",

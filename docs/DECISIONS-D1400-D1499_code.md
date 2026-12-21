@@ -113,4 +113,21 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - État v22 : les Marines d'avant reçoivent sac et bottes (ou réacteur, pour l'ancien châssis `preda_air`, retiré) et gardent leurs chiffres. Les escouades de l'État sont équipées d'office.
 - Tests : marche ou vole selon l'équipement, équipement à la base, bases d'avant. Q-K328 close.
 
-**D1418 · 21/12/2026 · Réponses de Preda au relevé des questions** (drones, abonnements, hordes, essaimage, drapeaux, réinstallation sur la carte, stockage par véhicule). En cours : un lot par sujet.
+**D1418 · 21/12/2026 · Les drones retirés pour l'instant** (Preda, 21/12, réponse à Q-K321 et Q-K324 : « supprime les drones pour l'instant et tour radar »).
+- Plus de drones chez CoyoTech, ni d'espionnage (page, route `/api/espionnage`, rapports, module `coyotech`). CoyoTech garde l'Atelier de véhicule, le Sonar et le Radar.
+- Les drones qu'une base possède sont remboursés 250 TX pièce, à chaque lecture (un cargo parti avant peut encore en livrer).
+- La page de la Tour de drones, déjà hors de la colonie (D1328), quitte le client.
+- Le Radar de la colonie reste en place : Preda l'a demandé le 20/12 (D1333, D1337) et « tour radar » ne dit pas lequel ; question posée (Q-K331).
+
+**D1419 · 21/12/2026 · Plus d'abonnement pendant la prise en main** (Preda, 21/12, réponse à Q-K287 : « l'abonnement est à retirer, le joueur pourra le prendre plus tard hors tuto, afin de lui apprendre à bien faire marcher la Centrale »).
+- L'IA ne passe plus par la Régie ; elle conseille de garder le prêt de départ (1 500 TX) pour les pompes, chaudières et turbines. L'onglet Réseaux et l'abonnement s'ouvrent une fois libre.
+- Le nouveau colon garde donc l'aide aux nouveaux (électricité et eau offertes jusqu'au palier, D875). S'abonner en fait toujours sortir (D1191).
+- Les abonnements déjà pris pendant une prise en main courent jusqu'à leur fin.
+
+**D1420 · 21/12/2026 · Hordes : périmètre réduit, attaque au contact, route coupée** (Preda, 21/12, réponses à Q-K301 et Q-K316).
+- **Périmètre** trois fois moins large : au moins 500 m de rayon (1,5 km avant).
+- **Contact** : une horde terrestre qui passe à moins de 200 m d'une flotte au sol, arrêtée ou en route, l'attaque avec 60 % de chances, tirées une seule fois par horde et par flotte. À côté de son chemin, même dans son périmètre, jamais ; en vol, jamais ; ni à la base, ni tout près de la couvée ou de la cible (ces combats existent déjà).
+- **Couper sa route** : depuis la fiche d'une horde sur la carte, une flotte armée part l'attendre sur son chemin ; combat certain, hordes aériennes et essaimages compris. PROVISOIRE : ouvert à toutes les hordes, pas seulement aux essaimages.
+- Les unités tuées manquent à la horde pour toute la planète (registre de l'État). Anéantie, elle disparaît ; un essaimage anéanti perd sa reine, et son site attend de nouveau trois jours.
+- Une horde partie et passée pendant l'absence du colon n'est pas rejouée : seules comptent celles que sa base connaissait.
+- Moteur `rencontres.rs`, action `intercepter_horde`, journal, rapport et replay, Wiki. Tests : `la_horde_attaque_ce_qui_est_sur_son_chemin`, `on_coupe_la_route_d_une_horde`, `un_essaimage_se_combat_en_route`.

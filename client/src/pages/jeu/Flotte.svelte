@@ -61,6 +61,7 @@
   import Attaque from './Attaque.svelte';
   import Saut from './Saut.svelte';
   import ZoneStockage from './ZoneStockage.svelte';
+  import type { Flotte } from '../../types/Flotte';
   import type { Vaisseau } from '../../types/Vaisseau';
 
   // `vehicule` : le véhicule ouvert (aucun : le résumé de la flotte).
@@ -104,12 +105,15 @@
 
   // --- Le véhicule ouvert ------------------------------------------------------------------------
   const rang = $derived(choix ?? 0);
-  const vehicule = $derived(choix === null ? null : (flotte?.vaisseaux[choix] ?? null));
+  /** D1421 (Preda, 21/12 : le résumé « ne devrait pas exister quand on n'a qu'un seul véhicule ») : une flotte d'un seul
+   *  véhicule ouvre sa page tout de suite, avec la route, les ordres et le saut de la flotte. */
+  const solo = $derived(flotte !== null && flotte.vaisseaux.length === 1);
+  const vehicule = $derived(choix === null ? (solo ? (flotte?.vaisseaux[0] ?? null) : null) : (flotte?.vaisseaux[choix] ?? null));
   /** D1197 : le nom en cours de saisie (null : on ne renomme pas). */
   let nouveauNom = $state<string | null>(null);
   async function renommer() {
-    if (choix === null || nouveauNom === null) return;
-    const ok = await agir({ type: 'renommer_vaisseau', flotte: numero, position: choix, nom: nouveauNom }, textes.jeu.vehicule.renomme);
+    if (vehicule === null || nouveauNom === null) return;
+    const ok = await agir({ type: 'renommer_vaisseau', flotte: numero, position: rang, nom: nouveauNom }, textes.jeu.vehicule.renomme);
     if (ok) nouveauNom = null;
   }
   const c = $derived(vehicule ? caracteristiques(vehicule) : null);
@@ -297,57 +301,9 @@
   </section>
 {/snippet}
 
-<div class="page-flotte" bind:this={page} class:etroit={ui.etroit}>
-  {#if ui.etroit}
-    <nav class="onglets" aria-label={textes.jeu.cadre.lieux}>
-      <Lien vers={CHEMIN_RESUME} classe="onglet">{textes.jeu.cadre.base}</Lien>
-      {#each { length: emplacements }, n (n)}
-        <Lien vers={cheminFlotte(n)} classe={n === numero ? 'onglet actif' : 'onglet'}>{nomFlotte(vue, n)}</Lien>
-      {/each}
-    </nav>
-  {/if}
-
-  {#if flotte === null}
-    <section class="carte vide">
-      <h1>{nom}</h1>
-      <p class="note">{t.libre} · {t.libre_aide}</p>
-    </section>
-    {@render hangar()}
-  {:else if vehicule === null}
-    <!-- Le résumé de la flotte (D547) : ses véhicules, sa route, sa soute. C'est elle qui voyage. -->
-    <section class="carte tete">
-      <div class="titre-flotte">
-        <p class="famille">{t.resume}</p>
-        <h1>{nom}</h1>
-        <p class="note">{remplir(flotte.vaisseaux.length > 1 ? t.vehicules_n : t.vehicule_1, { n: flotte.vaisseaux.length })}</p>
-      </div>
-      <div class="mesures-flotte">
-        {@render jauge(tv.masse, `${poids(masse.masse)} / ${poids(masse.portance)}`, ratio(masse.masse, masse.portance), masse.masse > masse.portance ? '#ff6b6b' : '#43d1ff')}
-        {@render jauge(tv.stock, `${nombre(soute(flotte))} / ${poids(souteMax(flotte))}`, place)}
-        {@render jauge(t.reservoir, `${nombre(liquides(flotte))} / ${poids(reservoirMax(flotte))}`, ratio(liquides(flotte), reservoirMax(flotte)), sec ? '#ffb347' : '#43d1ff')}
-        <p class="vitesse"><span>{tv.vitesse}</span><b>{remplir(t.kmh, { n: nombre(vitesseFlotte * (1 + gain / 100)) })}</b>{#if gain > 0}<em class="gain" title={textes.jeu.equipage.effets.navigation.replace('{pct}', nombre(gain, 1))}>+{nombre((vitesseFlotte * gain) / 100)}</em>{/if}</p>
-        {#if libre && !sec && vitesseRoute(flotte) < vitesseNeuve - 0.5}
-          <p class="note lente">{remplir(t.vitesse_reduite, { n: nombre(vitesseNeuve) })}</p>
-        {/if}
-      </div>
-      {#if libre && !flotte.saut}
-        <!-- D976 : le carburant du Réservoir fait rouler la flotte ; il se brûle au km. D1129 : à sec, elle ne part pas (remorquage). -->
-        <div class="reservoir" class:actif={reservoir !== null} class:sec>
-          <ImageObjet objet={reservoir?.objet ?? 'carburant'} />
-          <div>
-            <b>{t.reservoir}</b>
-            {#if reservoir}
-              <span>{remplir(t.reservoir_plein, { kg: nombre(flotte.soute[reservoir.objet] ?? 0), km: nombre(porteeCarburant(flotte)) })}</span>
-            {:else if tropFort}
-              <span>{remplir(t.reservoir_niveau, { nom: nomObjet(tropFort.objet), n: tropFort.niveau_min })}</span>
-            {:else}
-              <span>{sec ? t.reservoir_vide : t.reservoir_tuto}</span>
-            {/if}
-          </div>
-        </div>
-      {/if}
-    </section>
-
+<!-- D1421 : où est la flotte, ce qu'on lui ordonne en route, et son carburant : sur le résumé, ou sur la page de son seul
+     véhicule. -->
+{#snippet route(flotte: Flotte)}
     <section class="carte route" class:roule={but !== null}>
       <p class="ordre">
         <span class="point"></span>
@@ -439,7 +395,75 @@
         {/if}
       </div>
       {/if}
+      {#if libre && !flotte.saut}
+        <!-- D976 : le carburant du Réservoir fait rouler la flotte ; il se brûle au km. D1129 : à sec, elle ne part pas (remorquage). -->
+        <div class="reservoir" class:actif={reservoir !== null} class:sec>
+          <ImageObjet objet={reservoir?.objet ?? 'carburant'} />
+          <div>
+            <b>{t.reservoir}</b>
+            {#if reservoir}
+              <span>{remplir(t.reservoir_plein, { kg: nombre(flotte.soute[reservoir.objet] ?? 0), km: nombre(porteeCarburant(flotte)) })}</span>
+            {:else if tropFort}
+              <span>{remplir(t.reservoir_niveau, { nom: nomObjet(tropFort.objet), n: tropFort.niveau_min })}</span>
+            {:else}
+              <span>{sec ? t.reservoir_vide : t.reservoir_tuto}</span>
+            {/if}
+          </div>
+        </div>
+      {/if}
     </section>
+{/snippet}
+
+<!-- D1421 : tous ses véhicules à un clic, en haut du résumé et de chaque véhicule. -->
+{#snippet bande(flotte: Flotte)}
+  <nav class="bande" aria-label={t.composition}>
+    <Lien vers={cheminFlotte(numero)} classe={`puce${vehicule === null ? ' ici' : ''}${viserFlotte && vehicule !== null ? ' clignote' : ''}`}>{t.resume_court}</Lien>
+    {#each flotte.vaisseaux as v, position (position)}
+      {@const casse = manquants(v).length > 0}
+      <Lien vers={cheminFlotte(numero, position)} classe={`puce${vehicule !== null && rang === position ? ' ici' : ''}`}>
+        {nomNumerote(v, position)}{#if casse || v.degats_pct > 0}<span class="mal" title={casse ? tv.carcasse : remplir(t.degats_de, { n: nombre(v.degats_pct) })}></span>{/if}
+      </Lien>
+    {/each}
+  </nav>
+{/snippet}
+
+<div class="page-flotte" bind:this={page} class:etroit={ui.etroit}>
+  {#if ui.etroit}
+    <nav class="onglets" aria-label={textes.jeu.cadre.lieux}>
+      <Lien vers={CHEMIN_RESUME} classe="onglet">{textes.jeu.cadre.base}</Lien>
+      {#each { length: emplacements }, n (n)}
+        <Lien vers={cheminFlotte(n)} classe={n === numero ? 'onglet actif' : 'onglet'}>{nomFlotte(vue, n)}</Lien>
+      {/each}
+    </nav>
+  {/if}
+
+  {#if flotte === null}
+    <section class="carte vide">
+      <h1>{nom}</h1>
+      <p class="note">{t.libre} · {t.libre_aide}</p>
+    </section>
+    {@render hangar()}
+  {:else if vehicule === null}
+    <!-- Le résumé de la flotte (D547) : ses véhicules, sa route, sa soute. C'est elle qui voyage. -->
+    {@render bande(flotte)}
+    <section class="carte tete">
+      <div class="titre-flotte">
+        <p class="famille">{t.resume}</p>
+        <h1>{nom}</h1>
+        <p class="note">{remplir(flotte.vaisseaux.length > 1 ? t.vehicules_n : t.vehicule_1, { n: flotte.vaisseaux.length })}</p>
+      </div>
+      <div class="mesures-flotte">
+        {@render jauge(tv.masse, `${poids(masse.masse)} / ${poids(masse.portance)}`, ratio(masse.masse, masse.portance), masse.masse > masse.portance ? '#ff6b6b' : '#43d1ff')}
+        {@render jauge(tv.stock, `${nombre(soute(flotte))} / ${poids(souteMax(flotte))}`, place)}
+        {@render jauge(t.reservoir, `${nombre(liquides(flotte))} / ${poids(reservoirMax(flotte))}`, ratio(liquides(flotte), reservoirMax(flotte)), sec ? '#ffb347' : '#43d1ff')}
+        <p class="vitesse"><span>{tv.vitesse}</span><b>{remplir(t.kmh, { n: nombre(vitesseFlotte * (1 + gain / 100)) })}</b>{#if gain > 0}<em class="gain" title={textes.jeu.equipage.effets.navigation.replace('{pct}', nombre(gain, 1))}>+{nombre((vitesseFlotte * gain) / 100)}</em>{/if}</p>
+        {#if libre && !sec && vitesseRoute(flotte) < vitesseNeuve - 0.5}
+          <p class="note lente">{remplir(t.vitesse_reduite, { n: nombre(vitesseNeuve) })}</p>
+        {/if}
+      </div>
+    </section>
+
+    {@render route(flotte)}
 
     <!-- Les véhicules : un clic ouvre la vue Composant de l'un d'eux. -->
     <section class="carte">
@@ -456,35 +480,32 @@
           {t.repartir}
         </label>
       </div>
-      <table class="compo">
-        <thead>
-          <tr><th>{t.vehicule}</th><th>{tv.etat}</th><th>{t.vitesse}</th><th>{tv.puissance}</th><th>{t.poids}</th></tr>
-        </thead>
+      <!-- D1421 : toute la rangée ouvre le véhicule ; ce que portent ses stockages (D968) y est écrit. -->
+      <div class="compo">
+        <p class="titres" aria-hidden="true"><span>{t.vehicule}</span><span>{tv.etat}</span><span>{t.vitesse}</span><span>{tv.puissance}</span><span>{t.poids}</span><span></span></p>
         {#each groupes as [modele, positions] (modele)}
-          <tbody>
-            <tr class="modele">
-              <td colspan="5"><span class="mini-v">{@render image(modele, 28)}</span><b>{nomObjet(modele)}</b>{#if positions.length > 1}<span class="fois">&nbsp;×{positions.length}</span>{/if}</td>
-            </tr>
-            {#each positions as position (position)}
-              {@const v = flotte.vaisseaux[position]}
-              {@const cv = caracteristiques(v)}
-              {@const ev = Math.max(0, cv.capacite - v.degats_pct)}
-              {@const kmh = vitesses.get(position)}
-              <tr class:carcasse={manquants(v).length > 0}>
-                <td>
-                  <Lien vers={cheminFlotte(numero, position)} classe={`nom-v${viserVehicule && position === 0 ? ' clignote' : ''}`}>
-                    {nomNumerote(v, position)}{#if manquants(v).length > 0} · <span class="manque">{tv.carcasse}</span>{/if}
-                  </Lien>
-                </td>
-                <td class:bas={ev < 100}>{nombre(ev)} %</td>
-                <td class:lent={kmh !== undefined && kmh <= vitesseFlotte + 0.05 && vitesses.size > 1}>{kmh === undefined ? t.en_soute : remplir(t.kmh, { n: nombre(kmh) })}</td>
-                <td>{nombre(resumeVehicule(v)?.puissance ?? cv.puissance)}</td>
-                <td>{poids(masseVehicule(v))}</td>
-              </tr>
-            {/each}
-          </tbody>
+          <p class="modele"><span class="mini-v">{@render image(modele, 28)}</span><b>{nomObjet(modele)}</b>{#if positions.length > 1}<span class="fois">&nbsp;×{positions.length}</span>{/if}</p>
+          {#each positions as position (position)}
+            {@const v = flotte.vaisseaux[position]}
+            {@const cv = caracteristiques(v)}
+            {@const ev = Math.max(0, cv.capacite - v.degats_pct)}
+            {@const kmh = vitesses.get(position)}
+            {@const casse = manquants(v).length > 0}
+            {@const porte = Object.values(v.contenus).flatMap((x) => Object.entries(x ?? {})).filter(([, q]) => (q ?? 0) > 0)}
+            <Lien vers={cheminFlotte(numero, position)} classe={`rang${casse ? ' carcasse' : ''}${viserVehicule && position === 0 ? ' clignote' : ''}`}>
+              <span class="qui">
+                <b>{nomNumerote(v, position)}{#if casse} · <span class="manque">{tv.carcasse}</span>{/if}</b>
+                <small>{remplir(t.part_soute, { kg: poids(souteVehicule(v)) })}{porte.length > 0 ? ` · ${porte.map(([o, q]) => `${nomObjet(o)} ${quantiteCourte(o, q ?? 0)}`).join(', ')}` : ''}</small>
+              </span>
+              <span class="n" class:bas={ev < 100}><i>{tv.etat}</i>{nombre(ev)} %</span>
+              <span class="n" class:bas={kmh !== undefined && kmh <= vitesseFlotte + 0.05 && vitesses.size > 1}><i>{t.vitesse}</i>{kmh === undefined ? t.en_soute : remplir(t.kmh, { n: nombre(kmh) })}</span>
+              <span class="n"><i>{tv.puissance}</i>{nombre(resumeVehicule(v)?.puissance ?? cv.puissance)}</span>
+              <span class="n"><i>{t.poids}</i>{poids(masseVehicule(v))}</span>
+              <span class="ouvrir" aria-hidden="true">›</span>
+            </Lien>
+          {/each}
         {/each}
-      </table>
+      </div>
     </section>
     <!-- D1151 : plus de case « + place » : à la base, les véhicules du Spatioport sont là, chacun ouvre sa fiche. -->
     {#if aLaBase && libre && vue.etat.hangar.length > 0}{@render hangar()}{/if}
@@ -493,6 +514,8 @@
     <section class="carte soute-flotte">
       <!-- D1196 (Preda, 18/12) : deux catégories, l'Entrepôt (les objets physiques) et la Cuve (les liquides). -->
       <h3>{tv.soute} · {nombre(soute(flotte))} / {poids(souteMax(flotte))}</h3>
+      <div class="deux-soutes">
+      <div>
       <h4 class="par-vehicule-titre">{textes.jeu.chargement.entrepot}</h4>
       <div class="contenu">
         {#if flotte.mission}
@@ -509,6 +532,8 @@
         {/each}
         {#if !flotte.mission && !Object.keys(flotte.soute).some((o) => !estLiquide(o))}<span class="note">{tv.vide}</span>{/if}
       </div>
+      </div>
+      <div>
       <h4 class="par-vehicule-titre">{textes.jeu.chargement.cuve} · {nombre(liquides(flotte))} / {poids(reservoirMax(flotte))}</h4>
       <div class="contenu">
         {#each Object.entries(flotte.soute).filter(([o]) => estLiquide(o)) as [objet, quantite] (objet)}
@@ -520,25 +545,8 @@
           <span class="note">{textes.jeu.chargement.rien_cuve}</span>
         {/each}
       </div>
-      <!-- D968 (Preda, 14/12) : la soute de chaque véhicule de la flotte : sa part de la soute commune et ce que
-           portent ses stockages (cellules, eau, munitions…). -->
-      <h4 class="par-vehicule-titre">{t.soute_vehicules}</h4>
-      <ul class="par-vehicule">
-        {#each flotte.vaisseaux as v, position (position)}
-          {@const porte = Object.values(v.contenus).flatMap((c) => Object.entries(c ?? {})).filter(([, q]) => (q ?? 0) > 0)}
-          <li>
-            <Lien vers={cheminFlotte(numero, position)} classe="nom-v">{nomNumerote(v, position)}</Lien>
-            <span class="part">{remplir(t.part_soute, { kg: poids(souteVehicule(v)) })}</span>
-            <span class="porte">
-              {#each porte as [objet, quantite], k (k)}
-                <span class="objet-v"><span class="mini">{@render image(objet, 20)}</span>{nomObjet(objet)} <small>{quantiteCourte(objet, quantite ?? 0)}</small></span>
-              {:else}
-                <span class="note">{t.stockages_vides}</span>
-              {/each}
-            </span>
-          </li>
-        {/each}
-      </ul>
+      </div>
+      </div>
       {#if Object.keys(flotte.soute).some((o) => flotte.vaisseaux.some((v) => installable(v, o)))}
         <p class="note">{t.installer_dans}</p>
       {/if}
@@ -549,16 +557,12 @@
     {#if libre}<Attaque {vue} {numero} /><Saut {vue} {numero} />{/if}
   {:else}
     <!-- La vue Composant d'un véhicule (D547) : il ne voyage qu'avec sa flotte. -->
-    <nav class="retour">
-      <Lien vers={cheminFlotte(numero)} classe={`jeton${viserFlotte ? ' clignote' : ''}`}>
-        <Icone trace={SIGNES.gauche} taille={14} />
-        {nom}
-      </Lien>
-      {#if flotte.vaisseaux.length > 1}
-        <span class="jeton mono">{remplir(t.vehicule_sur, { n: rang + 1, total: flotte.vaisseaux.length })}</span>
-      {/if}
-      {#if flotte.trajet}<span class="jeton mono roule">{remplir(t.en_route, { lieu: nomLieu(vue, but ?? flotte.position) })}</span>{/if}
-    </nav>
+    {#if solo}
+      {@render route(flotte)}
+    {:else}
+      {@render bande(flotte)}
+      {#if flotte.trajet}<nav class="retour"><span class="jeton mono roule">{remplir(t.en_route, { lieu: nomLieu(vue, but ?? flotte.position) })}</span></nav>{/if}
+    {/if}
 
     <section class="hero">
       <div class="photo" class:carcasse={manque.length > 0}>
@@ -569,7 +573,7 @@
         <!-- D1197 (Preda, 18/12) : on renomme ses véhicules. -->
         {#if nouveauNom === null}
           <div class="nommer">
-            <h1 class:encadre={montre('vehicule:nom')}>{nomVaisseau(vehicule)}</h1>
+            <h1 class:encadre={montre('vehicule:nom')}>{solo ? nomVaisseau(vehicule) : nomNumerote(vehicule, rang)}</h1>
             {#if etape >= TUTO.LIBRE}
               <button class="btn sm ghost" onclick={() => (nouveauNom = vehicule.nom ?? '')}>{tv.renommer}</button>
             {/if}
@@ -592,7 +596,7 @@
           <div class:encadre={montre('vehicule:niveau')}><dt>{tv.niveau}</dt><dd>{c!.niveau}</dd></div>
           <div class="vert" class:encadre={montre('vehicule:combat')}><dt>{tv.puissance}</dt><dd>{nombre(rv?.puissance ?? c!.puissance)}</dd></div>
           <div class="vert" class:encadre={montre('vehicule:combat')}><dt>{tv.blindage}</dt><dd>{rv ? remplir(textes.jeu.resume_combat.blindage_valeur, { points: nombre(rv.blindage), pct: nombre(rv.blindage_pct) }) : nombre(c!.blindage)}</dd></div>
-          <div class="vert"><dt>{tv.vitesse}</dt><dd>{remplir(t.kmh, { n: nombre(c!.vitesse) })}</dd></div>
+          <div class="vert"><dt>{tv.vitesse}</dt><dd>{remplir(t.kmh, { n: nombre(solo && !sec ? vitesseFlotte * (1 + gain / 100) : c!.vitesse) })}</dd></div>
           <div><dt>{tv.type}</dt><dd>{ficheVaisseau(vehicule.modele)?.unite ? tv.types_unite[domaineVaisseau(vehicule) ?? 'aucun'] : types[domaineVaisseau(vehicule) ?? 'terre']}</dd></div>
           <div><dt>{tv.position}</dt><dd>{coordonnees(placeDe(flotte, vue.maintenant), 1)}</dd></div>
           <!-- D969 : ses types d'attaque et de défense. -->
@@ -624,6 +628,9 @@
           {@render jauge(tv.energie, `${nombre(c!.mw, 1)} / ${mw(c!.mwFourni)}`, ratio(c!.mw, c!.mwFourni), c!.mw > c!.mwFourni + 1e-9 ? '#ff6b6b' : '#43d1ff')}
           {@render jauge(tv.taches, `${c!.cpu} / ${c!.cpuFourni}`, ratio(c!.cpu, c!.cpuFourni), c!.cpu > c!.cpuFourni ? '#ff6b6b' : '#43d1ff')}
           {@render jauge(tv.stock, `${nombre(soute(flotte))} / ${poids(souteMax(flotte))}`, place)}
+          {#if solo && reservoirMax(flotte) > 0}
+            {@render jauge(t.reservoir, `${nombre(liquides(flotte))} / ${poids(reservoirMax(flotte))}`, ratio(liquides(flotte), reservoirMax(flotte)), sec ? '#ffb347' : '#43d1ff')}
+          {/if}
           <div class:encadre={montre('vehicule:masse')}>
             {@render jauge(
               tv.masse,
@@ -747,6 +754,12 @@
       {/each}
     </section>
 
+    {#if solo}
+      {#if attendRetour}<p class="note">{remplir(t.attend_retour, { temps: rebours(reste) })}</p>{/if}
+      <div class="carte ordres"><Ordres {vue} {numero} /></div>
+      {#if libre}<Attaque {vue} {numero} /><Saut {vue} {numero} />{/if}
+      {#if aLaBase && libre && vue.etat.hangar.length > 0}{@render hangar()}{/if}
+    {/if}
     {#if aLaBase && libre}
       <section class="carte">
         <button
@@ -1138,6 +1151,9 @@
   .ordres {
     padding: 8px 0;
   }
+  .carte.ordres {
+    padding: 12px 14px;
+  }
   .absent {
     border: 1px dashed rgba(255, 181, 71, 0.6);
     background: rgba(4, 10, 22, 0.6);
@@ -1186,6 +1202,7 @@
     color: #9db6d8;
   }
   .vitesse b {
+    margin-left: auto;
     font-weight: 400;
     color: #e8f3ff;
   }
@@ -1205,34 +1222,156 @@
     cursor: pointer;
   }
   .compo {
-    width: 100%;
-    border-collapse: collapse;
-    font: 13px var(--mono);
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
   }
-  .compo th {
-    padding: 4px 8px;
-    font: 600 10px var(--titre);
-    letter-spacing: 2px;
+  .compo .titres,
+  .compo :global(.rang) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 70px 90px 90px 80px 20px;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px;
+  }
+  .compo .titres {
+    font: 600 11px var(--titre);
+    letter-spacing: 1.5px;
     color: #9db6d8;
-    text-align: right;
     text-transform: uppercase;
+    text-align: right;
   }
-  .compo th:first-child,
-  .compo td:first-child {
+  .compo .titres span:first-child {
     text-align: left;
   }
-  .compo td {
-    padding: 4px 8px;
-    border-top: 1px solid rgba(120, 190, 255, 0.1);
+  .compo :global(.rang) {
+    min-height: 46px;
+    border: 1px solid rgba(120, 190, 255, 0.16);
+    background: rgba(4, 10, 22, 0.6);
     color: #e8f3ff;
+    text-decoration: none;
+  }
+  .compo :global(.rang:hover),
+  .compo :global(.rang:focus-visible) {
+    border-color: #43d1ff;
+    background: rgba(67, 209, 255, 0.08);
+  }
+  .compo :global(.rang.carcasse) {
+    color: #8fa3bd;
+  }
+  .qui {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .qui b {
+    font: 600 15px var(--corps);
+  }
+  .qui small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #8fb0d3;
+  }
+  .n {
+    font: 13px var(--mono);
     text-align: right;
     white-space: nowrap;
   }
-  .compo tr.modele td {
-    padding-top: 10px;
-    border-top: 1px solid rgba(120, 190, 255, 0.3);
+  .n i {
+    display: none;
+  }
+  .n.bas {
+    color: #ffb547;
+  }
+  .ouvrir {
+    font-size: 20px;
+    color: #43d1ff;
+    text-align: right;
+  }
+  .modele {
+    display: flex;
+    align-items: center;
+    margin-top: 6px;
     font: 700 14px var(--titre);
     letter-spacing: 1px;
+    color: #e8f3ff;
+  }
+  /* Étroit : le nom sur une ligne, ses chiffres dessous, chacun avec son mot. */
+  @container (max-width: 620px) {
+    .compo .titres {
+      display: none;
+    }
+    .compo :global(.rang) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px 8px;
+      padding: 8px 10px;
+    }
+    .qui {
+      grid-column: 1 / -1;
+    }
+    .n {
+      display: flex;
+      flex-direction: column;
+      font-size: 12px;
+      text-align: left;
+    }
+    .n i {
+      display: block;
+      font: 600 10px var(--titre);
+      letter-spacing: 1px;
+      color: #9db6d8;
+      text-transform: uppercase;
+    }
+    .ouvrir {
+      display: none;
+    }
+  }
+  .bande {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .bande :global(.puce) {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid rgba(120, 190, 255, 0.25);
+    background: rgba(4, 10, 22, 0.8);
+    color: #c9dbef;
+    font: 700 13px var(--titre);
+    letter-spacing: 1px;
+    text-decoration: none;
+  }
+  .bande :global(.puce:hover) {
+    border-color: #43d1ff;
+  }
+  .bande :global(.puce.ici) {
+    border-color: #43d1ff;
+    background: rgba(67, 209, 255, 0.14);
+    color: #e8f3ff;
+  }
+  .mal {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #ffb547;
+  }
+  .deux-soutes {
+    align-self: stretch;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 4px 28px;
+  }
+  .deux-soutes .par-vehicule-titre {
+    margin-top: 0;
+  }
+  .route .reservoir {
+    flex: 1 1 100%;
+    margin-top: 0;
   }
   .mini-v {
     display: inline-grid;
@@ -1250,20 +1389,6 @@
   }
   .fois {
     color: #7fe8ff;
-  }
-  .compo :global(.nom-v) {
-    color: #c9dbef;
-    text-decoration: none;
-  }
-  .compo :global(.nom-v:hover) {
-    color: #43d1ff;
-  }
-  .compo td.bas,
-  .compo td.lent {
-    color: #ffb547;
-  }
-  .compo tr.carcasse td {
-    color: #8fa3bd;
   }
   .manque {
     color: #ffb547;
@@ -1306,44 +1431,6 @@
     font: 700 11px var(--titre);
     letter-spacing: 1.5px;
     text-transform: uppercase;
-  }
-  .par-vehicule {
-    display: grid;
-    gap: 6px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .par-vehicule li {
-    display: grid;
-    grid-template-columns: minmax(120px, 180px) 90px 1fr;
-    gap: 10px;
-    align-items: center;
-    padding: 6px 8px;
-    border: 1px solid rgba(120, 190, 255, 0.15);
-    background: rgba(4, 10, 22, 0.5);
-    font-size: 13px;
-    color: #dfe8f5;
-  }
-  .par-vehicule :global(.nom-v) {
-    color: #e8f3ff;
-    font-weight: 600;
-    text-decoration: none;
-  }
-  .par-vehicule .part {
-    color: #8fb0d3;
-    font: 12px var(--mono);
-  }
-  .par-vehicule .porte {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 12px;
-  }
-  .objet-v {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    --vignette: 22px;
   }
   .soute-flotte .contenu {
     align-self: stretch;

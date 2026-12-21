@@ -249,7 +249,7 @@
     const fait =
       (geste === 'base' && lieu.vue === 'composant') ||
       (geste === lieu.vue && ['metropole', 'planete', 'flotte'].includes(geste)) ||
-      (geste === 'vehicule' && lieu.vue === 'flotte' && lieu.vehicule !== null) ||
+      (geste === 'vehicule' && lieu.vue === 'flotte' && (lieu.vehicule !== null || jeu.vue?.etat.flottes[lieu.numero]?.vaisseaux.length === 1)) ||
       (lieu.vue === 'planete' && geste === `lieu:${ui.lieuCarte}`) ||
       (geste === 'offre' && (ui.offre !== null || lot.ouvert)) ||
       (lieu.vue === 'planete' && geste === `zoom:${ui.zoom}`) ||
