@@ -5,7 +5,7 @@
   import { api } from '../../lib/api';
   import { agir, jeu } from '../../lib/base.svelte';
   import { CHEMIN_INFRASTRUCTURES } from '../../lib/ecrans';
-  import { nombre, poids, remplir } from '../../lib/format';
+  import { dureeJeuReel, nombre, poids, remplir } from '../../lib/format';
   import { IMAGES_INFRA, nomAtelier, nomInfra, nomSorteInfra } from '../../lib/infrastructures';
   import { nomObjet } from '../../lib/base.svelte';
   import Lien from '../../lib/Lien.svelte';
@@ -86,7 +86,17 @@
     </div>
     <div class="blocs">
       <article>
-        <h3>{t.effet}</h3>
+        <h3>{f.sorte === 'barrage' ? t.barrage_effet : t.effet}</h3>
+        {#if f.sorte === 'barrage'}
+          <!-- D1458 : ce que fait un barrage, et sa crue s'il a cédé. -->
+          {#if f.crue_fin != null}
+            <p class="perte">{remplir(t.barrage_crue, { temps: dureeJeuReel(Math.max(0, f.crue_fin - vue.maintenant)) })}</p>
+          {:else}
+            <p class={f.etat_pct < 99.5 ? 'perte' : 'ok'}>{f.etat_pct < 99.5 ? t.barrage_abime : t.barrage_tient}</p>
+          {/if}
+          <p class="note">{t.barrage_aide}</p>
+          <p class="note">{t.barrage_attaque}</p>
+        {:else}
         <p class="ligne">
           <span>{t.sert}</span>
           <b>{f.ateliers.length ? f.ateliers.map(nomAtelier).join(', ') : t.sert_rien}</b>
@@ -97,6 +107,7 @@
           <p class="ok">{t.intacte}</p>
         {/if}
         <p class="note">{remplir(t.effet_max, { p: nombre(f.part_pct) })}</p>
+        {/if}
       </article>
       {#if f.resume}
         <article>
@@ -114,17 +125,22 @@
           <p class="ligne"><span>{remplir(textes.jeu.chantier_etat.robots, { n: chantier.robots })}</span><b></b></p>
           {#each texteChantier(chantier, f.etat_pct, vue.maintenant).split(' · ') as ligne (ligne)}<p class="note">{ligne}</p>{/each}
         {/if}
+        {#if f.sorte !== 'barrage'}
         <ReparerAvecFlotte {vue} cible={`infra:${f.id}`} point={f.point} abimee={f.etat_pct < 99.95} />
         <GestionChantier {vue} id={`infra:${f.id}`} {chantier} />
+        {/if}
         {#if f.etat_pct < 99.95}
           <p class="note">{remplir(t.manque, { q: nombre(Math.ceil(manque)), n: nombre(plaques) })}</p>
           <div class="don">
             <input type="number" min="1" step="1" max={Math.floor(plaques)} bind:value={don} aria-label={t.don_quantite} />
             <button class="btn plein" disabled={jeu.occupe || don <= 0 || plaques <= 0} onclick={() => void donner()}>{t.donner}</button>
           </div>
-          <p class="note">{t.reparer_aide}</p>
+          <p class="note">{f.sorte === 'barrage' ? t.barrage_reparer : t.reparer_aide}</p>
+        {:else if f.sorte === 'barrage'}
+          <p class="note">{t.barrage_reparer}</p>
         {/if}
       </article>
+      {#if f.sorte !== 'barrage'}
       <article>
         <h3>{t.stock}</h3>
         {#if f.articles.length === 0}
@@ -138,9 +154,11 @@
           {/each}
         {/if}
       </article>
+      {/if}
     </div>
     <!-- D1193 (Preda, 18/12) : son infrastructure, Chantier, Enceinte, Caserne, Dépôt, Commandement ; un niveau fixe, le
          cinquième du sien (PROVISOIRE, Q-K291). -->
+    {#if f.sorte !== 'barrage'}
     <div class="bat">
       <LignesBatiments
         titre={textes.jeu.batiments_etat.titre}
@@ -154,6 +172,7 @@
       />
       <p class="note">{textes.jeu.batiments_etat.infra_sous}</p>
     </div>
+    {/if}
   {/if}
 </section>
 

@@ -619,6 +619,7 @@ pub fn combat_bastion(
         .saturating_sub(b.escouades_perdues.ceil().max(0.0) as usize);
     cible.combats_escouades = b.combats_escouades.round().max(0.0) as u32;
     cible.blesses = b.gestion.blesses;
+    cible.nourries = b.gestion.vivres > 0.0;
     let presentes = cible.escouades;
     let armee = !cible.tourelles.is_empty();
     let (degats, pertes, soutiens, survivantes) = crate::combat::horde_contre_structure(

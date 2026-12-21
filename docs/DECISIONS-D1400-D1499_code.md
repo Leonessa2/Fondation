@@ -340,3 +340,28 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Carnet** (H9) : « Y aller » d'un but de niveau ouvre l'onglet Niveau.
 - **Corriger mon adresse** (H11) : après l'inscription, le formulaire revient rempli. Même pseudo et même mot de passe sur un compte jamais confirmé : il change d'adresse, et l'ancien lien ne vaut plus rien.
 - **Replay** (H13) : « Ta base », « Ta flotte » ; plus de saison écrite, elle était celle du décor et non celle du jour.
+
+**D1458 · 21/12/2026 · Les barrages sur la carte, et leur crue** (Preda, 21/12 : « il faut mettre les infrastructures Barrage sur la carte avec leurs conséquences quand ils sont abîmés »). Codé.
+- **Sur la carte** : les 3 barrages de chacune des 12 planètes ont leur repère (rond à liseré bleu, rouge s'il est abîmé), leur fiche et leur ligne dans la liste des infrastructures (`donnees/barrages.toml`, points des Cartes, ramenés à la terre la plus proche).
+- **Conséquence** : sous 50 % d'état, un barrage cède jusqu'à la fin de la saison ou jusqu'à sa réparation à 100 %. Sa crue se voit en bleu : clair, on passe lentement ; foncé, on ne passe plus. Les trajets la suivaient déjà (D893, D942).
+- **L'attaquer** : un colon Major d'une autre planète, comme un sabotage, avec une **Charge de brèche** en soute (marché noir, interdite, 4 000 TX, 250 kg), perdue à l'attaque : 25 points de plus que les armes. Hordes et événements ne le touchent pas.
+- **Le réparer** : seulement par les plaques des colons. La saison suivante, l'État l'a refait.
+- PROVISOIRE : ces chiffres, et l'image du barrage et de la charge (celles de l'eau et du missile).
+
+**D1460 · 21/12/2026 · Les rations des garnisons de l'État** (Preda, 16/12, Q-K196). Codé.
+- Les escouades des bastions, des Métropoles et de la Capitale mangent 1 ration par jour ; une garnison en garde 10 jours. **Nourrie**, elle guérit de 12 points de plus par heure et tire 10 % plus fort. Sans rations, rien ne change pour elle : un colon absent n'est pas puni.
+- Un plat de la Cuisine vaut autant de rations simples qu'il fait marcher plus loin.
+- **Livrer** : une flotte arrêtée devant (« Livrer mes rations ») ; le Trésor paie la moitié du prix de la ration, dans la limite de sa caisse.
+- **Commande publique** : la Capitale demande des rations parmi ses besoins du jour (quatre besoins au plus, au lieu de trois ; 40 rations par jour, 10 TX l'une) et partage ce qu'elle reçoit entre ses villes et les bastions en service, sauf ceux dont la chaîne est coupée. Tout est au registre de l'État.
+- Les Superviseurs, mines et usines n'ont pas d'escouade : rien à nourrir. PROVISOIRE : ces chiffres.
+- Corrigé au passage : dans un bastion en automatique, installer les réserves effaçait les blessures de ses escouades (D1431).
+
+**D1461 · 21/12/2026 · La station marchande vend le stock du Trader** (Preda, 16/12, Q-K180). Codé.
+- Sur la page de la flotte, « Étal de la station » : un prix par unité pour chaque objet de sa soute, dans la monnaie d'une planète ou en Px. Déployée, elle vend ; repliée, la vente s'arrête. Rien n'est réservé : elle vend ce qu'elle a.
+- Les autres colons de la planète la voient sur la carte avec ses prix. Ils achètent avec une flotte arrêtée devant (directement en soute), ou par cargo (la course du Comptoir en plus).
+- Le Trader touche le prix moins la taxe de l'Imperium. Ni humains ni contrebande, comme au Comptoir. Elle garde ses Quais en plus.
+
+**D1462 · 21/12/2026 · Réservoir dans les équipements, carburant du trajet, carte sans flotte choisie** (Preda, 21/12). Codé.
+- **Réservoir** : la jauge était un bloc à part au-dessus des équipements, reste d'avant la Cuve (D1450) ; elle faisait doublon. Sur la page d'un véhicule, le niveau et les km se lisent maintenant dans sa « Cuve (réservoir) », parmi ses équipements. Le résumé d'une flotte de plusieurs véhicules garde le total.
+- **Carburant du trajet** : avec « Se déplacer » (sous la souris) et dans la fiche d'une destination : l'aller, le reste, assez ou non pour rentrer à la base, le plein le plus proche de l'arrivée (base, Métropole ou infrastructure qui vend du carburant) et ce qui manque. Dit aussi quand elle n'a pas de quoi partir.
+- **Aucune flotte choisie** à l'ouverture de la carte. Un clic sur une flotte (en bas, ou sa flèche) la choisit ; un second clic ou [Échap] la relâche. Exceptions : la prise en main, et l'envoi demandé depuis la page d'une structure (D1441).

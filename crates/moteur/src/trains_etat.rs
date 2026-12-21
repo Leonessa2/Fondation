@@ -266,6 +266,9 @@ pub struct ReseauEtat {
     /// D1301 : la gestion des structures à Chantier (leur Dépôt de robots, leur gérant), par structure.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub gestions: BTreeMap<String, crate::gestion_structures::GestionStructure>,
+    /// D1460 : jusqu'où les garnisons des villes ont mangé.
+    #[serde(default)]
+    pub vivres_le: i64,
     /// D1169 : ses flottes de Réparateurs (en route, au travail, sur le retour).
     #[serde(default)]
     pub reparateurs: Vec<crate::reparateurs_etat::FlotteReparatrice>,

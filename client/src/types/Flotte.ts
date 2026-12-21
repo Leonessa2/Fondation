@@ -5,6 +5,7 @@ import type { Couverture } from "./Couverture";
 import type { Embuscade } from "./Embuscade";
 import type { Interception } from "./Interception";
 import type { Poursuite } from "./Poursuite";
+import type { PrixEtal } from "./PrixEtal";
 import type { Saut } from "./Saut";
 import type { Trajet } from "./Trajet";
 import type { Vaisseau } from "./Vaisseau";
@@ -70,6 +71,10 @@ colis?: ColisAbord,
  * D981 : la station de la flotte est déployée (elle sert, mais ne bouge pas).
  */
 deployee: boolean, 
+/**
+ * D1461 : les prix de la station marchande (objet de sa soute → prix et monnaie).
+ */
+etal?: { [key in string]: PrixEtal }, 
 /**
  * D1170 : ses Réparateurs travaillent au Chantier de cette structure d'État (elle ne bouge pas).
  */

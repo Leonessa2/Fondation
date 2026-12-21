@@ -345,6 +345,11 @@
                 <span class="case grande"><img src={c.id === 'commandement' ? IMAGES.operateurs : IMAGES.predaciens} alt="" /></span>
                 <span><b>×{nombre(n)}</b> {c.id === 'commandement' ? t.operateurs : t.predaciens}</span>
               </div>
+              {#if c.id === 'caserne' && vue.etat.vivres?.[`bastion:${numero}`]}
+                <!-- D1460 : ses rations : nourrie, la garnison guérit plus vite et tire plus fort. -->
+                {@const v = vue.etat.vivres[`bastion:${numero}`]!}
+                {@render jauge(textes.jeu.vivres.titre, remplir(textes.jeu.vivres.valeur, { n: nombre(v.rations), max: nombre(v.max) }), (100 * v.rations) / Math.max(1, v.max), v.rations > 0 ? '#5fe0a0' : '#ff6b78')}
+              {/if}
               {#if c.id === 'commandement'}{@render jauge(c.jauge, `${Math.round(c.pct)} %`, c.pct, c.ok ? '#5fe0a0' : '#ff6b78')}{/if}
             {:else if c.jauge}
               {@render jauge(c.jauge, `${Math.round(c.pct)} %`, c.pct, c.ok ? '#5fe0a0' : '#ff6b78')}

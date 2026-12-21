@@ -67,6 +67,8 @@ pub struct ReglesBesoins {
     /// Elle en demande ce % du manque, au plus `max_kg`.
     pub part_pct: f64,
     pub max_kg: f64,
+    /// D1460 : pour les rations, au plus tant (en rations simples).
+    pub max_rations: f64,
     /// La prime du Trésor par unité, au plus ce % du prix.
     pub prime_max_pct: f64,
     /// Ce qu'elle peut demander, et ce qu'elle en paie (TX par unité de l'objet).
@@ -355,7 +357,9 @@ pub fn besoins_du_jour(
         .into_iter()
         .filter_map(|(_, o, manque)| {
             let poids = d.poids_kg(&o);
-            let max = if poids > 0.0 {
+            let max = if o == d.flottes.unites.repas.objet {
+                rb.max_rations
+            } else if poids > 0.0 {
                 rb.max_kg / poids
             } else {
                 rb.max_kg
@@ -439,7 +443,7 @@ mod tests {
         }
     }
 
-    /// Au plus trois besoins, les plus bas d'abord ; la prime se partage la part votée de la caisse, sans dépasser le
+    /// Au plus quatre besoins, les plus bas d'abord ; la prime se partage la part votée de la caisse, sans dépasser le
     /// prix ; un stock assez plein ne demande rien.
     #[test]
     fn les_besoins_du_jour() {
@@ -454,7 +458,7 @@ mod tests {
         stock.insert("carburant".into(), 450.0);
         let b = besoins_du_jour(d, "teide", 3, &stock, &visees, 0, 50);
         let objets: Vec<&str> = b.iter().map(|x| x.objet.as_str()).collect();
-        assert_eq!(objets, ["plaque", "munitions", "ferrite"]);
+        assert_eq!(objets, ["plaque", "munitions", "ferrite", "carburant"]);
         assert!(b.iter().all(|x| x.prime_tx == 0.0 && x.fin > x.debut));
         assert_eq!(b[0].quantite, 500.0);
         assert!(b[0].id.starts_with("besoin-3-teide-"));

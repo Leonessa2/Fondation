@@ -233,7 +233,11 @@ pub const NIVEAU: u32 = 40;
 
 /// D1157 : l'infrastructure `id` comme cible d'un combat (graine : son rang, après les structures d'État).
 pub fn cible_infra(d: &Donnees, id: &str) -> Option<crate::superviseurs::CibleInfra> {
-    let rang = attaquables(d).position(|m| m.id == id)?;
+    // D1458 : les barrages après toutes les autres.
+    let rang = match crate::barrages::numero(d, id) {
+        Some(n) => attaquables(d).count() + usize::from(n) - 1,
+        None => attaquables(d).position(|m| m.id == id)?,
+    };
     Some(crate::superviseurs::CibleInfra {
         sorte: crate::structures::INFRASTRUCTURE.into(),
         niveau: NIVEAU,
@@ -242,6 +246,7 @@ pub fn cible_infra(d: &Donnees, id: &str) -> Option<crate::superviseurs::CibleIn
         escouades: 0,
         combats_escouades: 0,
         blesses: None,
+        nourries: false,
         graine: crate::superviseurs::structures(d).len() + rang,
         soutiens: Vec::new(),
     })
@@ -409,7 +414,8 @@ pub fn donner_plaques(
     if etat.tutoriel < TUTO_LIBRE || !plaques.is_finite() || plaques <= 0.0 {
         return Err(Refus::DemandeInvalide);
     }
-    if !attaquables(d).any(|m| m.id == id) {
+    // D1458 : un barrage aussi se refait avec des plaques.
+    if !attaquables(d).any(|m| m.id == id) && crate::barrages::numero(d, id).is_none() {
         return Err(Refus::DemandeInvalide);
     }
     let r = &d.capitale.ateliers_capitale.reparation;
@@ -758,7 +764,7 @@ pub struct MineVue {
     pub point: Point,
     pub article: Vec<ArticleMine>,
     pub ferme: bool,
-    /// D1157 : `mine`, `ferme`, `raffinerie`, `usine_munitions` ou `habitation`.
+    /// D1157 : `mine`, `ferme`, `raffinerie`, `usine_munitions` ou `habitation` ; D1458 : `barrage`.
     pub sorte: String,
 }
 
@@ -786,6 +792,18 @@ pub fn vue(d: &Donnees) -> VueInfrastructures {
                     sorte: m.sorte().to_string(),
                 })
             })
+            // D1458 : les trois barrages.
+            .chain(
+                (1..)
+                    .zip(crate::barrages::points(d))
+                    .map(|(n, &point)| MineVue {
+                        id: crate::barrages::id(n),
+                        point,
+                        article: Vec::new(),
+                        ferme: false,
+                        sorte: crate::barrages::SORTE.to_string(),
+                    }),
+            )
             .collect(),
     }
 }

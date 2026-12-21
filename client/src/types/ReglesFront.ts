@@ -5,6 +5,7 @@ import type { ReglesCouvee } from "./ReglesCouvee";
 import type { ReglesEssaims } from "./ReglesEssaims";
 import type { ReglesHordes } from "./ReglesHordes";
 import type { ReglesLogistique } from "./ReglesLogistique";
+import type { ReglesVivres } from "./ReglesVivres";
 
 /**
  * Les règles du front (`donnees/front.toml`). PROVISOIRE (Q-K113, Q-K114).
@@ -66,6 +67,10 @@ depot_ville_kg: number, cuve_ville_kg: number,
  * Commandement et ses opérateurs, la Caserne et ses Prédaciens.
  */
 garnison: GarnisonBastion, 
+/**
+ * D1460 : les rations des garnisons.
+ */
+vivres: ReglesVivres, 
 /**
  * D1167 : le Chantier de toute structure d'État (bastion, Superviseur, Métropole, Capitale, infrastructure).
  */

@@ -242,6 +242,8 @@ pub async fn ruptures(
     .bind(maintenant_s() - 31 * 86_400)
     .fetch_all(&mut *connexion)
     .await?;
+    // D1458 : ceux que les attaques ont fait céder, en plus de ceux du panneau d'essai.
+    let crues = crate::infrastructures::crues(&mut *connexion, planete, maintenant_s()).await?;
     Ok(lignes
         .into_iter()
         .map(|(barrage, debut, fin)| moteur::marees::Rupture {
@@ -249,6 +251,7 @@ pub async fn ruptures(
             debut,
             fin,
         })
+        .chain(crues)
         .collect())
 }
 
@@ -443,23 +446,27 @@ pub async fn saboter(
         .as_deref()
         .and_then(moteur::infrastructures::de_cible)
     {
-        let fiche = moteur::infrastructures::attaquables(ici)
-            .find(|m| m.id == infra)
-            .ok_or(ErreurApi::Invalide("cible"))?;
-        let point =
-            moteur::infrastructures::point_mine(ici, fiche).ok_or(ErreurApi::Invalide("cible"))?;
         let cible =
             moteur::infrastructures::cible_infra(ici, infra).ok_or(ErreurApi::Invalide("cible"))?;
         let id_cible = moteur::infrastructures::cible(infra);
-        let (arrivee, degats) = moteur::infrastructures::attaquer(
-            d,
-            ici,
-            &mut base,
-            demande.flotte,
-            (&id_cible, point),
-            &cible,
-            instant,
-        )
+        let (arrivee, degats) = if moteur::barrages::numero(ici, infra).is_some() {
+            // D1458 : un barrage, avec une charge de brèche.
+            moteur::barrages::attaquer(d, ici, &mut base, demande.flotte, infra, &cible, instant)
+        } else {
+            let point = moteur::infrastructures::attaquables(ici)
+                .find(|m| m.id == infra)
+                .and_then(|m| moteur::infrastructures::point_mine(ici, m))
+                .ok_or(ErreurApi::Invalide("cible"))?;
+            moteur::infrastructures::attaquer(
+                d,
+                ici,
+                &mut base,
+                demande.flotte,
+                (&id_cible, point),
+                &cible,
+                instant,
+            )
+        }
         .map_err(regle)?;
         let dans_s = (arrivee - instant).max(0) as f64;
         sqlx::query(

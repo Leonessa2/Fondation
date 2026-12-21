@@ -118,6 +118,7 @@ export const ui = $state<{
   /** D966 : un point à montrer depuis une autre page (des coordonnées du Canal Radio, une nouvelle) : la carte s'y
    * centre et ouvre ce qui s'y trouve. */
   ouvrirPoint: Point | null;
+  /** La flotte menée sur la carte ; −1 : aucune (D1462). */
   flotte: number;
   /** La possession choisie dans la colonne de gauche : les vues sont les siennes (D569). */
   sujet: Sujet;
@@ -154,7 +155,7 @@ export const ui = $state<{
   lieuCarte: null,
   ouvrirLieu: null,
   ouvrirPoint: null,
-  flotte: 0,
+  flotte: -1,
   sujet: SUJET_BASE,
   villes: false,
   lignesRabattues: [],

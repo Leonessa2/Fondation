@@ -159,6 +159,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/comptoir/vendre", post(bases::vendre_comptoir))
         .route("/comptoir/acheter", post(bases::acheter_comptoir))
         .route("/comptoir/retirer", post(bases::retirer_comptoir))
+        .route("/station/acheter", post(bases::acheter_station))
         .route("/colis/emballer", post(colis::emballer))
         .route("/colis/deballer", post(colis::deballer))
         .route("/courses/expedier", post(courses::expedier))

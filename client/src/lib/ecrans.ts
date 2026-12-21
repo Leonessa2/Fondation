@@ -240,7 +240,7 @@ export function lieuDe(chemin: string): Lieu | null {
   if (chemin === CHEMIN_BASTIONS) return { vue: 'reseau', sorte: 'bastions' };
   if (chemin === CHEMIN_COUVEES) return { vue: 'reseau', sorte: 'couvees' };
   if (chemin === CHEMIN_INFRASTRUCTURES) return { vue: 'infrastructures' };
-  const infra = /^\/infrastructures\/([a-z_]{1,40})$/.exec(chemin);
+  const infra = /^\/infrastructures\/([a-z0-9_]{1,40})$/.exec(chemin);
   if (infra) return { vue: 'infrastructure', id: infra[1] };
   const rapport = /^\/rapport\/([0-9]{1,15})$/.exec(chemin);
   if (rapport) return { vue: 'rapport', instant: Number(rapport[1]) };

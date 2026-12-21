@@ -120,6 +120,17 @@ escouades_villes = { metropole = 2, capitale = 4 }
 depot_ville_kg = 200000.0
 cuve_ville_kg = 100000.0
 
+# D1460 (Preda, 16/12, Q-K196 : « des rations pour ravitailler les bastions et infrastructures qui ont des unités ») : une
+# escouade de l'État mange par_jour ration simple par jour réel (un plat de la Cuisine en vaut plusieurs), une garnison en
+# garde jours jours. Nourrie, elle guérit de soin_pct_h points de plus par heure et tire force_pct % plus fort. Le Trésor
+# paie prime_pct % du prix de la ration au colon qui livre lui-même. PROVISOIRE : tous ces chiffres.
+[vivres]
+par_jour = 1.0
+jours = 10.0
+soin_pct_h = 12.0
+force_pct = 10.0
+prime_pct = 50.0
+
 # D890 (Preda, 10/12) : la garnison d'un bastion. L'Enceinte fonctionne comme le Périmètre d'une base : des
 # emplacements de tourelles et un stockage de munitions (le dépôt). « Le commandement tu mets 50 opérateurs », « un
 # bâtiment caserne et à l'intérieur 100 Prédaciens ». PROVISOIRE : ces nombres ne jouent pas encore dans le combat ;

@@ -61,10 +61,14 @@
             <p class="sorte">{nomSorteInfra(f.sorte)} · {remplir(t.km, { km: nombre(k, k < 10 ? 1 : 0) })}</p>
             <div class="jauge" aria-label={t.etat}><span style:width={`${Math.max(0, Math.min(100, f.etat_pct))}%`}></span></div>
             <p class="ligne"><span>{t.etat}</span><b>{nombre(f.etat_pct)} %</b></p>
+            {#if f.sorte === 'barrage'}
+              <p class={f.crue_fin != null ? 'perte' : 'ligne'}>{f.crue_fin != null ? t.barrage_rompu : t.barrage_retient}</p>
+            {:else}
             <p class="ligne">
               <span>{t.sert}</span>
               <b>{f.ateliers.length ? f.ateliers.map(nomAtelier).join(', ') : t.sert_rien}</b>
             </p>
+            {/if}
             {#if f.perte_pct > 0.05}
               <p class="perte">{remplir(t.effet_val, { p: nombre(f.perte_pct, 1) })}</p>
             {/if}

@@ -4,7 +4,8 @@
   import { agir, attaquerAbandonnee, fiche, jeu, nomObjet, publics, recupererButin, recupererPublic } from '../../lib/base.svelte';
   import { aPorteeDuFeu, cuves, estA, nomFlotte, vole } from '../../lib/flottes';
   import { nombre, remplir } from '../../lib/format';
-  import { nomVille } from '../../lib/villes';
+  import { nomStructure, nomVille } from '../../lib/villes';
+  import { lieuGarnison, rationsDe } from '../../lib/vivres';
   import { pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { Action } from '../../types/Action';
@@ -116,6 +117,22 @@
         etape: TUTO.LIBRE,
         court: true,
       });
+    }
+    // D1460 : ses rations, à la garnison de l'État devant laquelle elle est arrêtée.
+    const rations = rationsDe(flotte.soute);
+    if (rations >= 1) {
+      for (const [structure, v] of Object.entries(vue.etat.vivres ?? {})) {
+        const lieu = v && lieuGarnison(structure);
+        if (!v || !lieu || !estA(flotte, lieu) || v.max - v.rations < 1) continue;
+        liste.push({
+          action: { type: 'livrer_rations', flotte: numero, structure },
+          libelle: remplir(textes.jeu.vivres.livrer, { nom: nomStructure(structure) }),
+          note: remplir(textes.jeu.vivres.livrer_note, { n: nombre(v.rations), max: nombre(v.max), bord: nombre(rations) }),
+          succes: textes.jeu.vivres.livrees,
+          court: true,
+          etape: TUTO.LIBRE,
+        });
+      }
     }
     // Les déchets se jettent dans la nature, loin de la base et des villes (D640).
     const dechets = jeu.catalogue!.recyclage.enleve; // D750 : pas la ferraille

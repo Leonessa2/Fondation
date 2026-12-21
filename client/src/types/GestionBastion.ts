@@ -24,6 +24,10 @@ reserve_escouades?: number,
  */
 blesses?: Blessures, 
 /**
+ * D1460 : ses rations (comptées en rations simples).
+ */
+vivres?: number, 
+/**
  * Qui le gère (un compte admin, ou « gouvernement ») ; personne : l'automatique.
  */
 gerant?: string, 

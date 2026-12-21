@@ -39,6 +39,10 @@ pub struct GestionStructure {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub blesses: Option<crate::rations::Blessures>,
+    /// D1460 : ses rations (comptées en rations simples).
+    #[serde(default, skip_serializing_if = "est_nul")]
+    #[ts(as = "Option<f64>", optional)]
+    pub vivres: f64,
     /// Le pseudo du compte admin, ou « gouvernement ».
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -65,6 +69,7 @@ impl GestionStructure {
             && self.reserve_escouades == 0
             && self.escouades_perdues <= 1e-9
             && self.blesses.is_none()
+            && self.vivres <= 1e-9
             && self.gerant.is_none()
     }
 
@@ -199,6 +204,7 @@ impl ReseauEtat {
             .saturating_sub(g.reserve_escouades)
             .saturating_sub(g.perdues().ceil() as u32) as usize;
         cible.blesses = g.blesses;
+        cible.nourries = g.vivres > 0.0;
     }
 
     /// D1305 : ce que pèsent le stock d'une Métropole et ce qui est en route vers elle : (objets, liquides), en kg.
