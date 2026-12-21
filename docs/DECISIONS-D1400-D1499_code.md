@@ -252,6 +252,18 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Zerg** : la règle est la même, mais le jeu n'a pas encore de véhicule zerg à châssis (D1407) ; elle s'appliquera quand il y en aura un.
 - Image : celle du Quai de la colonie. Test `les_vehicules_d_avant_recoivent_leur_quai` ; Wiki.
 
+**D1440 · 21/12/2026 · Visiophone en colonne sur grand écran, « À l’arrêt » sous la fiche** (Preda, 21/12 : « le visiophone sur les grosse resolution peut prendre toute la colonne lateral », « la categorie "a l’arret..." devrai etre sous la fiche »). Codé.
+- À partir de 1600 px de large, le visiophone ouvert occupe toute la colonne de droite (340 px, pleine hauteur) et la page se serre à côté ; fermé, il garde ses boutons. Pas sur les cartes, qui restent plein écran. Sous 1600 px, rien ne change.
+- Page d’un véhicule : la carte « À l’arrêt · G54 / H26 » (destinations, ramassage en soute) passe sous la fiche, au-dessus d’« Équipements ».
+
+**D1443 · 21/12/2026 · Les descriptions d’objets manquantes** (Preda, 21/12 : « il faudrai faire les description d’objet manquante »). Codé.
+- Chaque objet du catalogue a sa description (249 textes), lue par la fiche de l’objet, celle d’un équipement de véhicule et le Wiki. Une génération sans texte propre prend celui de sa famille ; une coulée et un plan, le texte commun de leur sorte.
+
+**D1442 · 21/12/2026 · Le Wiki technique restructuré** (Preda, 21/12 : « le structurer et voir si il contient bien toute les informations, enlever ce qui ne sert a rien il n’es pas a destination des joueurs »). Codé.
+- 13 chapitres (Repères, Colonie, Production, Véhicules et flottes, Combat, Métropoles et commerce, Ligues et trains, Politique et justice, État terran et front, Essaim, Carte et dangers, Objets, Technique), un seul affiché à la fois ; sommaire à gauche, qui reste en vue ; un sujet = un article court, ses numéros de décision à côté du titre.
+- La recherche lit tous les chapitres et ne garde que les articles et les lignes de tableau qui contiennent le texte.
+- Retiré : modes d’emploi des écrans, histoire des règles, doublons. Corrigé : tableau des familles, Spatioport et Atelier, radars de région.
+- Ajouté : ligues, compagnies, contrats d’Open Security, lois, chantiers, dangers, inspection et casier, camp de marché noir, équipiers, nappes, variables du serveur (jamais leurs valeurs), et toutes les valeurs du catalogue en arbre, avec la recherche.
 **D1441 · 21/12/2026 · Ergonomie : les derniers points faisables sans choix de jeu** (Preda, 21/12 : « poursuit »). Codé.
 - **Entrepôt au téléphone** : trois objets par rangée, les filtres sur une seule rangée qui glisse ; moins de 2 écrans au lieu de 2,7 pour 20 objets.
 - **Chaudières au téléphone** : un combustible par ligne ; ceux qu'on n'a nulle part tiennent en une phrase. 2,8 écrans au lieu de 3,4.

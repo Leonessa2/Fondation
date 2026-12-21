@@ -75,6 +75,8 @@ export type Appel = {
 
 /** D1432 : un téléphone couché a aussi la version téléphone (il est large, mais trop bas pour celle du PC). */
 const etroit = window.matchMedia('(max-width: 900px), (max-height: 480px) and (pointer: coarse)');
+/** D1440 : assez large pour que le visiophone prenne une colonne entière. */
+const grand = window.matchMedia('(min-width: 1600px)');
 const CLE_COLONNE = 'fondation.colonne.repliee';
 /** D1152 : les conseils de l'Aide de camp, que le joueur peut couper (choix gardé d'une visite à l'autre). */
 const CLE_CONSEILS = 'fondation.conseils';
@@ -84,6 +86,8 @@ const CLE_TUS = 'fondation.conseils.tus';
 export const ui = $state<{
   /** Vrai sur un écran étroit (téléphone) : mise en page mobile de la maquette. */
   etroit: boolean;
+  /** D1440 : un grand écran (1600 px et plus). */
+  grand: boolean;
   selection: Selection | null;
   /** L'illustration de la fiche ouverte, montrée sur l'écran du visiophone. */
   appel: Appel | null;
@@ -131,6 +135,7 @@ export const ui = $state<{
   conseilsTus: string[];
 }>({
   etroit: etroit.matches,
+  grand: grand.matches,
   selection: null,
   appel: null,
   // D1311 (Preda, 19/12 : « le canal radio doit être de base fermé ») : fermé à l'ouverture du jeu, même sur un grand
@@ -241,6 +246,7 @@ retour.fermer = () => {
   return true;
 };
 
+grand.addEventListener('change', (evenement) => (ui.grand = evenement.matches));
 etroit.addEventListener('change', (evenement) => {
   ui.etroit = evenement.matches;
 });

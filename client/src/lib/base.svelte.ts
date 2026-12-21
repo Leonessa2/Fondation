@@ -635,6 +635,15 @@ export function nomObjet(objet: string): string {
   return objet;
 }
 
+/** D970, D1443 : la description d'un objet ; celle de sa famille quand toutes ses générations ont la même. */
+export function descriptionObjet(objet: string): string | undefined {
+  const toutes: Record<string, string> = textes.jeu.descriptions_objets;
+  if (toutes[objet]) return toutes[objet];
+  if (objet.startsWith('coulee_')) return toutes.coulee;
+  if (objet.startsWith('plan_')) return toutes.plan;
+  return toutes[objet.replace(/_(?:sol|air)_(\d+)$/, '_$1').replace(/_\d+$/, '')];
+}
+
 /** Quantité d'un objet dans l'Entrepôt (kg ou unités entières). */
 export function enStock(objet: string): number {
   return unites(objet, jeu.vue?.etat.entrepot[objet] ?? 0);

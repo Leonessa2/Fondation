@@ -9,7 +9,7 @@
     generationsEnStock,
     jeu,
     lot,
-    nomObjet,
+    descriptionObjet, nomObjet,
     quantiteCourte,
   } from '../../lib/base.svelte';
   import {
@@ -93,8 +93,6 @@
   const categories: Record<string, string> = textes.jeu.categories;
   const usages: Record<string, string> = t.usages;
   const usagesObjet: Record<string, string> = t.usages_objet;
-  /** D970 : la description d'un objet, dans le ton de la liste de Preda (14/12). */
-  const descriptions: Record<string, string> = textes.jeu.descriptions_objets;
   const blocages: Record<string, string> = textes.jeu.blocages;
   const generations = textes.jeu.generations;
   const catalogue = jeu.catalogue!;
@@ -717,7 +715,7 @@
         {@const cible = destination(categorie)}
         {@const lieux = ouSUtilise(catalogue, s.objet)}
         <div class="zone" data-titre={t.zone_description}>
-        {#if descriptions[s.objet]}<p class="humour">{descriptions[s.objet]}</p>{/if}
+        {#if descriptionObjet(s.objet)}<p class="humour">{descriptionObjet(s.objet)}</p>{/if}
         {#if effet(s.objet)}<p class="effet">{effet(s.objet)}</p>{/if}
         <p class="note">{usagesObjet[s.objet] ?? usages[categorie] ?? ''}</p>
         </div>
@@ -1438,9 +1436,9 @@
         {@const enSoute =
           (vue.etat.flottes[s.flotte]?.soute[s.objet] ?? 0) > 0 ||
           (!!ficheVaisseau(v.modele)?.unite && estA(vue.etat.flottes[s.flotte], vue.base) && enStock(s.objet) >= 1 - 1e-9)}
-        {#if effet(s.objet) || descriptions[s.objet]}
+        {#if effet(s.objet) || descriptionObjet(s.objet)}
           <div class="zone" data-titre={t.zone_description}>
-            {#if descriptions[s.objet]}<p class="humour">{descriptions[s.objet]}</p>{/if}
+            {#if descriptionObjet(s.objet)}<p class="humour">{descriptionObjet(s.objet)}</p>{/if}
             {#if effet(s.objet)}<p class="effet">{effet(s.objet)}</p>{/if}
           </div>
         {/if}
@@ -1466,9 +1464,9 @@
         </div>
       {:else if s.genre === 'soute'}
         {@const sel = s}
-        {#if effet(s.objet) || descriptions[s.objet]}
+        {#if effet(s.objet) || descriptionObjet(s.objet)}
           <div class="zone" data-titre={t.zone_description}>
-            {#if descriptions[s.objet]}<p class="humour">{descriptions[s.objet]}</p>{/if}
+            {#if descriptionObjet(s.objet)}<p class="humour">{descriptionObjet(s.objet)}</p>{/if}
             {#if effet(s.objet)}<p class="effet">{effet(s.objet)}</p>{/if}
           </div>
         {/if}
@@ -1489,6 +1487,7 @@
         {@const capacite = id === 'soute' ? souteVehicule(v) : stockageKg(v, id)}
         {@const croissance = catalogue.flottes.regles.croissance_stockage}
         <div class="zone" data-titre={t.zone_description}>
+        {#if descriptionObjet(id)}<p class="humour">{descriptionObjet(id)}</p>{/if}
         <p class="note">{id === 'soute' ? textes.jeu.vehicule.soute_aide : (effet(id) ?? '')}</p>
         </div>
         <div class="zone" data-titre={t.zone_information}>
