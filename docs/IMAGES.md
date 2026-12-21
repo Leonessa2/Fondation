@@ -280,3 +280,45 @@ Maquettes de l'atelier (`maquettes/atelier-idees/ferme/images/`, `maquettes/atel
 | argile.jpg | Fond des cases du jardin, v2 seulement (la v3 dessine les billes) | Wikimedia Commons — File:Hydroton.jpg (Lucis), vignette 960 px | CC BY-SA 3.0 (attribution) |
 | herbe.png | Mauvaises herbes du jardin, v2 seulement (la v3 les dessine) | Wikimedia Commons — File:Glechoma_hederacea.png (Tiia Monto), vignette 330 px | CC BY-SA 4.0 (attribution) |
 | ban_cuisine.webp | Bannière de la Cuisine (WebP 1920 px) | Unsplash — rO6709B116E (Ricardo Gomez Angel), https://unsplash.com/photos/rO6709B116E | Licence Unsplash |
+
+## Objets et bâtiments sans image (21/12/2026, D1451)
+
+Téléchargées avec l'accord de Preda. Originaux dans `maquettes/images_provisoires/sources_d1451/` ; dans le jeu, recadrées en JPEG (véhicules 960 × 538, bannières 1400 × 780, objets 480 × 360).
+
+| Fichier | Source | Licence |
+|---|---|---|
+| nef_destroyer | [Pixabay 7694982 (AdisResic)](https://pixabay.com/illustrations/spaceship-space-science-fiction-7694982/) | Licence Pixabay |
+| nef_cuirasse | [Pixabay 8566612 (zbvhc9)](https://pixabay.com/illustrations/ai-generated-battleship-space-8566612/) | Licence Pixabay |
+| nef_eclaireur (un des vaisseaux de la planche) | [Pixabay 7136700 (charlvera)](https://pixabay.com/illustrations/space-ships-science-fiction-7136700/) | Licence Pixabay |
+| nef_reparateur | [Pixabay 3589965 (ntnvnc)](https://pixabay.com/illustrations/spacecraft-spaceship-technology-3589965/) | Licence Pixabay |
+| nef_station_radar | [Pixabay 7130893 (juliush)](https://pixabay.com/illustrations/space-station-science-fiction-future-7130893/) | Licence Pixabay |
+| nef_station_marchande | [Pixabay 6646063 (tombud)](https://pixabay.com/illustrations/spaceship-alien-fantasy-battleship-6646063/) | Licence Pixabay |
+| uni_structure, uni_experience, uni_armement, uni_sac, uni_deplacement (cinq cadrages) | [Pixabay 1679014 (thedigitalartist)](https://pixabay.com/illustrations/soldier-science-fiction-futuristic-1679014/) | Licence Pixabay |
+| ban_assembleuse | [Unsplash 8gr6bObQLOI](https://unsplash.com/photos/8gr6bObQLOI) | Licence Unsplash |
+| ban_constructeur | [Unsplash qY09dZ954DQ](https://unsplash.com/photos/qY09dZ954DQ) | Licence Unsplash |
+| ban_caserne | [Unsplash ypE9DgHdEYo](https://unsplash.com/photos/ypE9DgHdEYo) | Licence Unsplash |
+| ban_atelier_vehicules | [Unsplash O6YIDLs4AZE](https://unsplash.com/photos/O6YIDLs4AZE) | Licence Unsplash |
+| ban_lance_missiles, obj_missile | [Unsplash EnOlakG3d9c](https://unsplash.com/photos/EnOlakG3d9c) | Licence Unsplash |
+| obj_moule_disque | [Unsplash C2S_2gmmQlw](https://unsplash.com/photos/C2S_2gmmQlw) | Licence Unsplash |
+| obj_moule_carre (aussi étoile, moulin, matrice) | [Unsplash sxtClAGwRck](https://unsplash.com/photos/sxtClAGwRck) | Licence Unsplash |
+| obj_veh_structure | [Unsplash -XsHC1-2Jt0](https://unsplash.com/photos/-XsHC1-2Jt0) | Licence Unsplash |
+| obj_veh_atelier | [Unsplash sz1CHL7Pky0](https://unsplash.com/photos/sz1CHL7Pky0) | Licence Unsplash |
+| obj_robot_ouvrier | [Unsplash CjWsslYVnPI](https://unsplash.com/photos/CjWsslYVnPI) | Licence Unsplash |
+| obj_colis | [Unsplash 7qHomVjhsYs](https://unsplash.com/photos/7qHomVjhsYs) | Licence Unsplash |
+| obj_peches | [Unsplash H4QpChoce7I](https://unsplash.com/photos/H4QpChoce7I) | Licence Unsplash |
+| obj_raisins | [Unsplash qtwlKiu6VHg](https://unsplash.com/photos/qtwlKiu6VHg) | Licence Unsplash |
+| obj_asperges | [Unsplash ybvFj-HdCwY](https://unsplash.com/photos/ybvFj-HdCwY) | Licence Unsplash |
+| obj_tomates | [Unsplash J1HgNWUPzXo](https://unsplash.com/photos/J1HgNWUPzXo) | Licence Unsplash |
+| obj_courges | [Unsplash OmCUSp8o7a4](https://unsplash.com/photos/OmCUSp8o7a4) | Licence Unsplash |
+| obj_choux | [Unsplash kWmirZJUsBc](https://unsplash.com/photos/kWmirZJUsBc) | Licence Unsplash |
+| obj_radis | [Unsplash jvn6Dd8Ow_w](https://unsplash.com/photos/jvn6Dd8Ow_w) | Licence Unsplash |
+| obj_poivrons | [Unsplash K5xmcMR9YhA](https://unsplash.com/photos/K5xmcMR9YhA) | Licence Unsplash |
+| obj_packageur | [Unsplash ptENE6_fjvQ](https://unsplash.com/photos/ptENE6_fjvQ) | Licence Unsplash |
+| obj_compost (aussi épluchures) | [Unsplash lyMZdag-zgQ](https://unsplash.com/photos/lyMZdag-zgQ) | Licence Unsplash |
+| obj_wagon | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Iron_ore_hopper_(SJ,_1900).JPG) | CC0 |
+| obj_agrumes | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Citrus_fruits.jpg) | domaine public (USDA) |
+| obj_poireaux | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Leek_on_white_background_-_0947.jpg) | **Amada44, CC BY-SA 4.0** (attribution ; recadrée) |
+| obj_contremesure | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:F-16_releases_four_flares.jpg) | domaine public (US Air Force) |
+| obj_petrole | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Petroleum_sample.jpg) | CC0 |
+
+Écartées après les avoir vues : la locomotive (marque, slogan et drapeau visibles ; la photo de la gare la remplace), le calcaire (posé sur un papier écrit) et le bulbe du Zumwalt (le Sonar avait déjà son illustration).

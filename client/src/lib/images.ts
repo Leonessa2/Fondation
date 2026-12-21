@@ -174,6 +174,49 @@ import obj_barre_proteinee from '../images/obj_barre_proteinee.jpg';
 import obj_compote_poires from '../images/obj_compote_poires.jpg';
 import obj_poelee_forestiere from '../images/obj_poelee_forestiere.jpg';
 import obj_bouillon from '../images/obj_bouillon.jpg';
+// D1451 : les images libres choisies pour les objets et bâtiments qui n'en avaient pas (docs/IMAGES.md).
+import ban_assembleuse from '../images/ban_assembleuse.jpg';
+import ban_atelier_vehicules from '../images/ban_atelier_vehicules.jpg';
+import ban_caserne from '../images/ban_caserne.jpg';
+import ban_constructeur from '../images/ban_constructeur.jpg';
+import ban_lance_missiles from '../images/ban_lance_missiles.jpg';
+import nef_cuirasse from '../images/nef_cuirasse.jpg';
+import nef_destroyer from '../images/nef_destroyer.jpg';
+import nef_eclaireur from '../images/nef_eclaireur.jpg';
+import nef_reparateur from '../images/nef_reparateur.jpg';
+import nef_station_marchande from '../images/nef_station_marchande.jpg';
+import nef_station_radar from '../images/nef_station_radar.jpg';
+import obj_agrumes from '../images/obj_agrumes.jpg';
+import obj_asperges from '../images/obj_asperges.jpg';
+import obj_choux from '../images/obj_choux.jpg';
+import obj_colis from '../images/obj_colis.jpg';
+import obj_compost from '../images/obj_compost.jpg';
+import obj_contremesure from '../images/obj_contremesure.jpg';
+import obj_courges from '../images/obj_courges.jpg';
+import obj_missile from '../images/obj_missile.jpg';
+import obj_moule_carre from '../images/obj_moule_carre.jpg';
+import obj_moule_disque from '../images/obj_moule_disque.jpg';
+import obj_packageur from '../images/obj_packageur.jpg';
+import obj_peches from '../images/obj_peches.jpg';
+import obj_petrole from '../images/obj_petrole.jpg';
+import obj_poireaux from '../images/obj_poireaux.jpg';
+import obj_poivrons from '../images/obj_poivrons.jpg';
+import obj_radis from '../images/obj_radis.jpg';
+import obj_raisins from '../images/obj_raisins.jpg';
+import obj_robot_ouvrier from '../images/obj_robot_ouvrier.jpg';
+import hLatterBase from '../images/h_latter_electronics.jpg';
+import hSellrBase from '../images/h_sellr.jpg';
+import sEffort from '../images/s_effort.jpg';
+import sRadarBord from '../images/s_radar_bord.jpg';
+import obj_tomates from '../images/obj_tomates.jpg';
+import obj_veh_atelier from '../images/obj_veh_atelier.jpg';
+import obj_veh_structure from '../images/obj_veh_structure.jpg';
+import obj_wagon from '../images/obj_wagon.jpg';
+import uni_armement from '../images/uni_armement.jpg';
+import uni_deplacement from '../images/uni_deplacement.jpg';
+import uni_experience from '../images/uni_experience.jpg';
+import uni_sac from '../images/uni_sac.jpg';
+import uni_structure from '../images/uni_structure.jpg';
 
 export const IMAGES = { fond, base, metropole, capitale, superviseur: supTour, supRelais, bastion: bastionRoc, bastionNid, bastionReserve, predaciens: bastionPredaciens, operateurs: banCommandement, supGare, supGlobe, supRadars, supVers, soute: vehSoute, hordeTete, station, f1Vol, cristaux, campNoir: obj_camp_noir };
 
@@ -194,6 +237,15 @@ export const BANNIERES: Partial<Record<IdBatiment, string>> = {
   fusionneur: banFusionneur,
   recycleur: banRecycleur,
   cuisine: banCuisine,
+  assembleuse: ban_assembleuse,
+  constructeur: ban_constructeur,
+  caserne: ban_caserne,
+  atelier_vehicules: ban_atelier_vehicules,
+  lance_missiles: ban_lance_missiles,
+  gare: supGare,
+  radar: supRadars,
+  labo: hLatterBase,
+  bourse: hSellrBase,
 };
 
 /** Photo d'un équipement de la Centrale (salle des machines). */
@@ -319,7 +371,80 @@ const PHOTOS_OBJETS: Record<string, string> = {
   minerai_diamantifere: obj_minerai_diamantifere,
   presse: obj_presse,
   survivant: obj_survivant,
+  // D1451 : leurs photos.
+  destroyer: nef_destroyer,
+  cuirasse: nef_cuirasse,
+  eclaireur: nef_eclaireur,
+  reparateur: nef_reparateur,
+  station_radar: nef_station_radar,
+  station_marchande: nef_station_marchande,
+  agrumes: obj_agrumes,
+  asperges: obj_asperges,
+  choux: obj_choux,
+  colis: obj_colis,
+  compost: obj_compost,
+  contremesure: obj_contremesure,
+  courges: obj_courges,
+  moule_carre: obj_moule_carre,
+  moule_disque: obj_moule_disque,
+  packageur: obj_packageur,
+  peches: obj_peches,
+  petrole: obj_petrole,
+  poireaux: obj_poireaux,
+  poivrons: obj_poivrons,
+  radis: obj_radis,
+  raisins: obj_raisins,
+  robot_ouvrier: obj_robot_ouvrier,
+  sonar: sRadarBord,
+  tomates: obj_tomates,
+  veh_atelier: obj_veh_atelier,
+  veh_structure: obj_veh_structure,
+  wagon: obj_wagon,
+  missile_assaut: obj_missile,
+  moule_etoile: obj_moule_carre,
+  moule_moulin: obj_moule_carre,
+  epluchures: obj_compost,
+  locomotive: supGare,
+  chassis_train: obj_wagon,
+  uni_armement: uni_armement,
+  uni_deplacement: uni_deplacement,
+  uni_experience: uni_experience,
+  uni_sac: uni_sac,
+  uni_structure: uni_structure,
   // D1451 : en attendant leurs propres photos, celles du même sujet, déjà dans le jeu.
+  arme_normale: sEffort,
+  arme_percante: sEffort,
+  arme_siege: sEffort,
+  arme_magique: sEffort,
+  armure_inf_legere: uni_structure,
+  armure_inf_moyenne: uni_structure,
+  armure_inf_lourde: uni_structure,
+  experience_recrue: uni_experience,
+  experience_veteran: uni_experience,
+  experience_elite: uni_experience,
+  sac_dos: uni_sac,
+  bottes: uni_deplacement,
+  reacteur_dorsal: uni_sac,
+  blindage_legere: obj_plaque,
+  blindage_moyenne: obj_plaque,
+  blindage_lourde: obj_plaque,
+  blindage_fortifiee: obj_plaque,
+  gen_bouclier: vehGenerateur,
+  radar_perimetre: obj_radar,
+  module_vidage: obj_bras_chargeur,
+  module_ravitaillement: obj_bras_chargeur,
+  moteur_rail: obj_moteur_m4,
+  matrice_formeuse: obj_moule_carre,
+  ration: obj_barre_proteinee,
+  kit_atelier: ban_atelier_vehicules,
+  coulee_disque_fer: obj_lingot_fer,
+  coulee_carre_fer: obj_lingot_fer,
+  coulee_etoile_fer: obj_lingot_fer,
+  coulee_moulin_fer: obj_lingot_fer,
+  coulee_disque_cuivre: obj_lingot_cuivre,
+  coulee_carre_cuivre: obj_lingot_cuivre,
+  coulee_etoile_cuivre: obj_lingot_cuivre,
+  coulee_moulin_cuivre: obj_lingot_cuivre,
   debris_fer: obj_ferraille,
   debris_cuivre: obj_ferraille,
   minerai_charge: obj_minerai_brut,
@@ -331,8 +456,6 @@ const PHOTOS_OBJETS: Record<string, string> = {
   habitant: obj_survivant,
   recrue: dessinPredaciens,
   escouade: dessinPredaciens,
-  station_radar: supRadars,
-  station_marchande: station,
 };
 /** Les tourelles (D841, D972) : une photo par famille, et une pour le vieux stock (Magique, ex-UV). D1326 : plus de
  *  catégorie contre Sol / contre Air ; les photos « contre l'air » restent pour une autre fois. Les fichiers gardent les
@@ -360,7 +483,9 @@ export const PHOTOS_ESSAIM: Record<string, string> = {
 };
 export function photoObjet(objet: string): string | undefined {
   // D855 : un bâtiment en kit a l'image du bâtiment.
-  if (objet.startsWith('kit_')) return BANNIERES[objet.slice(4) as IdBatiment];
+  if (objet.startsWith('kit_')) return BANNIERES[objet.slice(4) as IdBatiment] ?? PHOTOS_OBJETS[objet];
+  // D1451 : un plan a l'image de ce qu'il apprend à fabriquer.
+  if (objet.startsWith('plan_')) return photoObjet(objet.slice(5));
   const tourelle = /^tourelle_([a-z]+?)(?:_(?:sol|air))?(?:_(\d+))?$/.exec(objet);
   if (tourelle) {
     const [, famille, generation] = tourelle;

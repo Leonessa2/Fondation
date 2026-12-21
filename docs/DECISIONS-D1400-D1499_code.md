@@ -308,9 +308,11 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Entrepôt plein** : une flotte décharge toujours ; il passe en surcharge, son état et celui de la colonie baissent. Les achats et les livraisons attendent encore de la place.
 - Tests `on_decharge_meme_quand_l_entrepot_deborde`, `la_cuve_porte_le_carburant`, `les_vehicules_d_avant_recoivent_leur_cuve`.
 
-**D1451 · 21/12/2026 · Images des objets qui n’en ont pas** (Preda, 21/12 : « trouve-en »). En partie.
+**D1451 · 21/12/2026 · Images des objets qui n’en ont pas** (Preda, 21/12 : « trouve-en »). Codé.
 - Débris, minerai chargé, roche brute et profonde, champignons, recrues, habitants et stations prennent une photo du même sujet déjà dans le jeu.
-- Pour les autres, `docs/IMAGES-PROPOSEES.md` est complété : 36 images libres. Rien n'est téléchargé sans l'accord de Preda.
+- 36 images libres proposées, téléchargées avec l'accord de Preda : 33 sont dans le jeu, sources et licences dans `docs/IMAGES.md`. Écartées après les avoir vues : locomotive (marque et drapeau), calcaire (papier écrit), sonar (il avait déjà une illustration).
+- Armes, armures, expérience, blindages, plans, coulées, modules, Bourse et Labo reprennent une image du jeu. Un plan a l'image de ce qu'il apprend à fabriquer.
+- Restent dessinés, exprès : les pièces et machines des lignes, et les machines de la Cuisine (leur nom sur la tuile les distingue mieux qu'une photo). Sans photo : calcaire, protéine de synthèse, gel nutritif.
 
 **D1452 · 21/12/2026 · Cinq situations jouées jusqu'au bout** (Preda, 21/12 : un raid complet, l'interception d'un pillard, une escale, un vote ouvert, la livraison d'un besoin de la Capitale). Jouées sur le serveur d'essai, avec deux colons d'essai et l'horloge avancée, sur PC et en taille téléphone. Ce qui gênait est corrigé :
 - **Panne : « Sauter vers {ville} » ne partait jamais** (« Une erreur est survenue »), depuis D1432 : la ville s'effaçait avant l'envoi. Personne ne pouvait sauter vers une autre planète par l'interface.

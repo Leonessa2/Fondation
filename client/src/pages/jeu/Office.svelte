@@ -152,6 +152,7 @@
   }
   header {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
     gap: 10px;
@@ -166,7 +167,6 @@
   .etat {
     font-size: 13px;
     color: #5fe0a0;
-    white-space: nowrap;
   }
   .ligue {
     font-size: 13px;

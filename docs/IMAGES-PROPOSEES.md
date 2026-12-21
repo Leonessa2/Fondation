@@ -1,5 +1,7 @@
 # Images proposées · 21/12/2026
 
+**Fait le 21/12/2026** : Preda a dit oui, 33 images sur 36 sont dans le jeu (`IMAGES.md`). Écartées : locomotive, calcaire, sonar.
+
 Les objets et bâtiments qui n'ont qu'un dessin au trait dans le jeu (Z11 de l'audit d'ergonomie). **Rien n'est téléchargé** : Preda raye ou remplace, puis donne son accord.
 
 - **Licences** : Unsplash (usage commercial, sans attribution obligatoire) et Pixabay (Content License, mêmes droits). L'auteur sera noté dans `IMAGES.md` au téléchargement.
