@@ -3,7 +3,7 @@
   // la flotte qui va sur la carte. Un clic sur un véhicule ouvre sa vue Composant (maquettes Vehicule
   // et MobileVehicule) : ses équipements, leur stockage, leurs niveaux. Emplacement libre : on y
   // choisit un ou plusieurs véhicules actifs du Spatioport.
-  import { agir, fiche as ficheObjet, jeu, nomObjet, quantiteCourte, resumeVehicule } from '../../lib/base.svelte';
+  import { afficher, agir, fiche as ficheObjet, jeu, nomObjet, quantiteCourte, resumeVehicule } from '../../lib/base.svelte';
   import { coordonnees } from '../../lib/carte';
   import { cheminFlotte, cheminVue } from '../../lib/ecrans';
   import {
@@ -46,6 +46,7 @@
     surchargePct,
     porteVehicule,
     reservoirVehicule,
+    vole,
     CUVE,
     stockageKg,
     masseVehicule,
@@ -137,8 +138,12 @@
   const place = $derived(flotte ? (soute(flotte) / Math.max(1, souteMax(flotte))) * 100 : 0);
   /** D1424 : l'objet du stockage de ce véhicule qu'on passe à un autre, et ce qui tient chez lui. */
   let passeObjet = $state('');
-  const objetPasse = $derived((vehicule?.soute?.[passeObjet] ?? 0) > 0 ? passeObjet : (Object.keys(vehicule?.soute ?? {})[0] ?? ''));
-  function aPasser(vers: number): number {
+  /** D1467 : les objets du Stockage de ce véhicule, et les liquides de sa Cuve : jamais les uns dans la liste des autres. */
+  const portes = $derived(Object.entries(vehicule?.soute ?? {}).map(([o, q]): [string, number] => [o, q ?? 0]));
+  const solides = $derived(portes.filter(([o]) => !estLiquide(o) || !vehicule?.equipements.includes(CUVE)));
+  const enCuve = $derived(portes.filter(([o]) => estLiquide(o)));
+  const objetPasse = $derived(solides.some(([o]) => o === passeObjet) ? passeObjet : (solides[0]?.[0] ?? ''));
+  function aPasser(vers: number, objetPasse: string): number {
     const autre = flotte?.vaisseaux[vers];
     const f = jeu.catalogue!.objets.objet.find((o) => o.id === objetPasse);
     if (!autre || !f) return 0;
@@ -149,12 +154,11 @@
   /** D1432 : un seul choix « à qui » ; d'office, le premier qui a la place. */
   let passeVers = $state(-1);
   const autres = $derived((flotte?.vaisseaux ?? []).map((_, i) => i).filter((i) => i !== rang));
-  const versQui = $derived(autres.includes(passeVers) ? passeVers : (autres.find((i) => aPasser(i) > 0) ?? autres[0] ?? -1));
-  async function passer(vers: number): Promise<void> {
-    if (vers < 0) return;
-    const objet = objetPasse;
+  const versQui = $derived(autres.includes(passeVers) ? passeVers : (autres.find((i) => aPasser(i, objetPasse || (enCuve[0]?.[0] ?? '')) > 0) ?? autres[0] ?? -1));
+  async function passer(vers: number, objet: string): Promise<void> {
+    if (vers < 0 || objet === '') return;
     await agir(
-      { type: 'passer_stock', flotte: numero, de: rang, vers, objet, quantite: aPasser(vers) },
+      { type: 'passer_stock', flotte: numero, de: rang, vers, objet, quantite: aPasser(vers, objet) },
       remplir(textes.jeu.vehicule.passe, { objet: nomObjet(objet), nom: nomNumerote(flotte!.vaisseaux[vers], vers) }),
     );
   }
@@ -178,6 +182,20 @@
   const lent = $derived(flotte && libre && !sec ? frein(flotte) : null);
   const reparation = $derived(flotte && libre && aLaBase ? prixReparationFlotte(flotte) : 0);
   const plein = $derived(flotte && libre && aLaBase ? pleinPossible(vue, flotte) : 0);
+  // D1467 (Preda, 21/12) : l'hyperespace est un bouton, à côté de la carte ; grisé tant que la flotte ne peut pas sauter, il
+  // dit pourquoi quand on le touche. Allumé, il ouvre ses destinations juste dessous.
+  let sautOuvert = $state(false);
+  const sansSaut = $derived.by((): string | null => {
+    if (!flotte) return null;
+    if (genreStation) return textes.jeu.refus.station_sans_saut;
+    if (flotte.vaisseaux.some((v) => jeu.catalogue!.capitale.iris.vehicules.includes(v.modele))) return ts.sans_hyperespace;
+    if (!vole(flotte)) return ts.ne_vole_pas;
+    if (flotte.trajet) return ts.en_route;
+    return null;
+  });
+  $effect(() => {
+    if (sansSaut !== null || flotte?.saut) sautOuvert = false;
+  });
   /** « Renvoyer au hangar » se confirme dans son bouton. */
   let rendreSur = $state(false);
   $effect(() => {
@@ -305,6 +323,21 @@
     <span class="mini">{@render image(objet, 28)}</span>
     <span><b>{nomObjet(objet)}</b><small>{quantiteCourte(objet, quantite)}</small></span>
   </button>
+{/snippet}
+
+<!-- D1424 : passer un objet du stockage de ce véhicule à celui d'un autre ; D1467 : ou le carburant, de Cuve à Cuve. -->
+{#snippet passage(flotte: Flotte, objet: string, liste: [string, number][] = [])}
+  <div class="passer">
+    {#if liste.length > 0}
+      <select aria-label={tv.stock} value={objet} onchange={(e) => (passeObjet = e.currentTarget.value)}>
+        {#each liste as [o] (o)}<option value={o}>{nomObjet(o)}</option>{/each}
+      </select>
+    {/if}
+    <select aria-label={tv.vers_vehicule} value={versQui} onchange={(e) => (passeVers = Number(e.currentTarget.value))}>
+      {#each autres as i (i)}<option value={i}>{remplir(tv.passer_a, { nom: nomNumerote(flotte.vaisseaux[i], i) })}</option>{/each}
+    </select>
+    <button class="btn sm" disabled={jeu.occupe || aPasser(versQui, objet) <= 0} onclick={() => void passer(versQui, objet)}>{tv.passer}</button>
+  </div>
 {/snippet}
 
 {#snippet jauge(libelle: string, valeur: string, pct: number, couleur = '#43d1ff')}
@@ -458,6 +491,19 @@
       {#if !flotte.saut}
       <div class="boutons">
         <Lien vers={cheminVue('planete', { genre: 'flotte', numero })} classe="btn sm">{t.carte}</Lien>
+        {#if libre}
+          <button
+            class="btn sm hyper"
+            class:eteint={sansSaut !== null}
+            class:plein={sautOuvert}
+            aria-disabled={sansSaut !== null}
+            aria-expanded={sautOuvert}
+            title={sansSaut ?? ts.titre_aide}
+            onclick={() => (sansSaut !== null ? afficher({ genre: 'erreur', texte: sansSaut }) : (sautOuvert = !sautOuvert))}
+          >
+            {ts.titre}
+          </button>
+        {/if}
         {#if flotte.trajet && (libre || etape === TUTO.ARRETER)}
           <button
             class="btn sm"
@@ -523,6 +569,7 @@
         {/if}
       {/if}
     </section>
+    {#if sautOuvert && sansSaut === null && !flotte.saut}<Saut {vue} {numero} />{/if}
 {/snippet}
 
 <!-- D1421 : tous ses véhicules à un clic, en haut du résumé et de chaque véhicule. -->
@@ -605,11 +652,11 @@
             {@const ev = Math.max(0, cv.capacite - v.degats_pct - surchargePct(flotte, position))}
             {@const kmh = vitesses.get(position)}
             {@const casse = manquants(v).length > 0}
-            {@const porte = [v.soute ?? {}, ...Object.values(v.contenus)].flatMap((x) => Object.entries(x ?? {})).filter(([, q]) => (q ?? 0) > 0)}
+            {@const porte = [v.soute ?? {}, ...Object.values(v.contenus)].flatMap((x) => Object.entries(x ?? {})).filter(([o, q]) => (q ?? 0) > 0 && !estLiquide(o))}
             <Lien vers={cheminFlotte(numero, position)} classe={`rang${casse ? ' carcasse' : ''}${viserVehicule && position === 0 ? ' clignote' : ''}`}>
               <span class="qui">
                 <b>{nomNumerote(v, position)}{#if casse} · <span class="manque">{tv.carcasse}</span>{/if}</b>
-                <small>{remplir(t.part_soute, { porte: nombre(porteVehicule(v)), kg: poids(souteVehicule(v)) })}{porte.length > 0 ? ` · ${porte.map(([o, q]) => `${nomObjet(o)} ${quantiteCourte(o, q ?? 0)}`).join(', ')}` : ''}</small>
+                <small>{remplir(t.part_soute, { porte: nombre(porteVehicule(v)), kg: poids(souteVehicule(v)) })}{reservoirVehicule(v) > 0 ? ` · ${remplir(t.part_cuve, { porte: nombre(porteVehicule(v, true)), kg: poids(reservoirVehicule(v)) })}` : ''}{porte.length > 0 ? ` · ${porte.map(([o, q]) => `${nomObjet(o)} ${quantiteCourte(o, q ?? 0)}`).join(', ')}` : ''}</small>
               </span>
               <span class="n" class:bas={ev < 100}><i>{tv.etat}</i>{nombre(ev)} %</span>
               <span class="n" class:bas={kmh !== undefined && kmh <= vitesseFlotte + 0.05 && vitesses.size > 1}><i>{t.vitesse}</i>{kmh === undefined ? t.en_soute : remplir(t.kmh, { n: nombre(kmh) })}</span>
@@ -656,8 +703,7 @@
       {/if}
       {#if attendRetour}<p class="note">{remplir(t.attend_retour, { temps: rebours(reste) })}</p>{/if}
     </section>
-    <!-- Le saut vers une autre planète (D598), en jeu libre. -->
-    {#if libre}<Attaque {vue} {numero} />{#if !flotte.saut}<Saut {vue} {numero} />{/if}{/if}
+    {#if libre}<Attaque {vue} {numero} />{/if}
   {:else}
     <!-- La vue Composant d'un véhicule (D547) : il ne voyage qu'avec sa flotte. -->
     {#if solo}
@@ -792,10 +838,11 @@
               <!-- D1450 : le carburant du véhicule est dans sa Cuve, pas dans son stockage. -->
               <div class="stock">
                 <ZoneStockage
-                  contenu={Object.entries(vehicule.soute ?? {}).filter(([o]) => estLiquide(o)).map(([o, q]): [string, number] => [o, q ?? 0])}
+                  contenu={enCuve}
                   charge={porteVehicule(vehicule, true)}
                   capacite={reservoirVehicule(vehicule)}
                   aide={nomObjet('carburant')}
+                  sortir={libre ? (objet) => ouvrirFiche({ genre: 'soute', flotte: numero, position: rang, objet }) : null}
                 />
                 <!-- D1462 : ce que le carburant fait faire à la flotte, ou pourquoi elle ne part pas. -->
                 {#if libre && !flotte.saut}
@@ -805,6 +852,7 @@
                     {:else}{sec ? t.reservoir_vide : t.reservoir_tuto}{/if}
                   </span>
                 {/if}
+                {#if !solo && !flotte.trajet && enCuve.length > 0}{@render passage(flotte, enCuve[0][0])}{/if}
               </div>
             {/if}
             <!-- Son stockage : ce qui le fait marcher (D546). D1439 : le Quai n'en a pas ; D1450 : dans la Cuve, l'eau des feux. -->
@@ -864,7 +912,7 @@
               <span><b>{annonces[flotte.mission].titre}</b></span>
             </span>
           {/if}
-          {#each Object.entries(vehicule.soute ?? {}) as [objet, quantite] (objet)}
+          {#each solides as [objet, quantite] (objet)}
             <button
               class="tuile"
               class:clignote={etape === TUTO.MONTER && pret() && aInstallerTout.length <= 1 && installable(vehicule, objet)}
@@ -876,19 +924,8 @@
               <span><b>{nomObjet(objet)}</b><small>{quantiteCourte(objet, quantite ?? 0)}</small></span>
             </button>
           {/each}
-          {#if !(flotte.mission && solo) && Object.keys(vehicule.soute ?? {}).length === 0}<span class="note">{tv.vide}</span>{/if}
-          {#if !solo && !flotte.trajet && Object.keys(vehicule.soute ?? {}).length > 0}
-            <!-- D1424 : passer un objet du stockage de ce véhicule à celui d'un autre. -->
-            <div class="passer">
-              <select aria-label={tv.stock} value={objetPasse} onchange={(e) => (passeObjet = e.currentTarget.value)}>
-                {#each Object.keys(vehicule.soute ?? {}) as o (o)}<option value={o}>{nomObjet(o)}</option>{/each}
-              </select>
-              <select aria-label={tv.vers_vehicule} value={versQui} onchange={(e) => (passeVers = Number(e.currentTarget.value))}>
-                {#each autres as i (i)}<option value={i}>{remplir(tv.passer_a, { nom: nomNumerote(flotte.vaisseaux[i], i) })}</option>{/each}
-              </select>
-              <button class="btn sm" disabled={jeu.occupe || aPasser(versQui) <= 0} onclick={() => void passer(versQui)}>{tv.passer}</button>
-            </div>
-          {/if}
+          {#if !(flotte.mission && solo) && solides.length === 0}<span class="note">{tv.vide}</span>{/if}
+          {#if !solo && !flotte.trajet && solides.length > 0}{@render passage(flotte, objetPasse, solides)}{/if}
         </div>
         {#if aInstallerTout.length > 1}
           <button class="btn sm plein tout-installer" class:clignote={etape === TUTO.MONTER && pret()} disabled={jeu.occupe} onclick={() => void toutInstaller()}>
@@ -914,7 +951,7 @@
     {#if genreStation === 'marchande'}<EtalStation {vue} {numero} />{/if}
     {#if solo}
       {#if attendRetour}<p class="note">{remplir(t.attend_retour, { temps: rebours(reste) })}</p>{/if}
-      {#if libre}<Attaque {vue} {numero} /><Saut {vue} {numero} />{/if}
+      {#if libre}<Attaque {vue} {numero} />{/if}
       {#if aLaBase && libre && vue.etat.hangar.length > 0}{@render hangar()}{/if}
     {/if}
     {#if aLaBase && libre}
@@ -1134,6 +1171,12 @@
   }
 
   /* --- Le trajet --- */
+  /* Grisé, il se touche encore : il dit pourquoi. */
+  .hyper.eteint {
+    border-color: rgba(140, 160, 185, 0.35);
+    color: #7f93ab;
+    cursor: help;
+  }
   .route {
     flex-direction: row;
     flex-wrap: wrap;
@@ -1303,6 +1346,33 @@
     gap: 6px 8px;
     margin-left: auto;
     padding: 6px 0;
+  }
+  /* D1467 : sur un écran large, les colonnes des équipements s'alignent d'une ligne à l'autre. */
+  @container (min-width: 900px) {
+    .equipements article:not(.soute) {
+      display: grid;
+      grid-template-columns: var(--item) 180px minmax(0, 1fr) minmax(0, 360px) 190px;
+    }
+    .equipements article:not(.soute) > .nom {
+      grid-column: 2;
+    }
+    .equipements article:not(.soute) > .apports {
+      grid-column: 3;
+    }
+    .equipements article:not(.soute) > .stock {
+      grid-column: 4;
+    }
+    .equipements article:not(.soute) > .actions {
+      grid-column: 5;
+      grid-row: 1;
+      justify-content: flex-end;
+    }
+  }
+  /* Plus étroit, le stockage passe à la ligne : il ne colle pas au bord. */
+  @container (max-width: 899px) {
+    .equipements article:not(.soute) > .stock {
+      padding-left: 12px;
+    }
   }
   .wa {
     color: #ffb547;

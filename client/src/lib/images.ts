@@ -74,10 +74,9 @@ import dessinLogistique from '../images/nef_logistique.webp';
 // La tête de la horde sauvage, fournie par Preda (D720).
 import hordeTete from '../images/horde_tete.webp';
 // Fournies par Preda (D635) : la station de sa base, la planche de vol de la flotte F1 (16 directions,
-// la ligne du bas est l'ombre) et les cristaux des ressources (6 sortes × 3 tailles).
+// la ligne du bas est l'ombre).
 import station from '../images/carte/base_station.png';
 import f1Vol from '../images/carte/f1_vol.png';
-import cristaux from '../images/carte/cristaux.webp';
 import type { IdBatiment } from '../types/IdBatiment';
 import type { Piece } from '../types/Piece';
 // Minerais, ressources, pièces, drones et le camp de marché noir (07/12/2026) : Wikimedia Commons, libres
@@ -275,7 +274,7 @@ import uni_experience from '../images/uni_experience.jpg';
 import uni_sac from '../images/uni_sac.jpg';
 import uni_structure from '../images/uni_structure.jpg';
 
-export const IMAGES = { fond, base, metropole, capitale, superviseur: supTour, supRelais, bastion: bastionRoc, bastionNid, bastionReserve, predaciens: bastionPredaciens, operateurs: banCommandement, supGare, supGlobe, supRadars, supVers, soute: vehSoute, hordeTete, station, f1Vol, cristaux, campNoir: obj_camp_noir };
+export const IMAGES = { fond, base, metropole, capitale, superviseur: supTour, supRelais, bastion: bastionRoc, bastionNid, bastionReserve, predaciens: bastionPredaciens, operateurs: banCommandement, supGare, supGlobe, supRadars, supVers, soute: vehSoute, hordeTete, station, f1Vol, campNoir: obj_camp_noir };
 
 /** Bannière d'un bâtiment (vue Composant). Sans bannière : son pictogramme en grand. */
 export const BANNIERES: Partial<Record<IdBatiment, string>> = {

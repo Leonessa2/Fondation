@@ -143,9 +143,19 @@ export const COULEURS_ESSAIM: Record<string, { fond: string; bord: string }> = {
   celean: { fond: '#1a2a44', bord: '#b8ccff' },
 };
 
+/** Les facettes des cristaux de la carte (D1467) : blanc, or, rouge, noir, bleu glace, vert. */
+export const COULEURS_CRISTAUX = [
+  { clair: '#ffffff', fonce: '#b9c8d8', ombre: '#8fa1b5' },
+  { clair: '#ffe08a', fonce: '#d99a2b', ombre: '#a8741c' },
+  { clair: '#ff9a8a', fonce: '#d8433f', ombre: '#9c2d35' },
+  { clair: '#a9b4c2', fonce: '#5f6b7a', ombre: '#454f5c' },
+  { clair: '#c9f1ff', fonce: '#4fb9e6', ombre: '#2f83ad' },
+  { clair: '#b6f5b0', fonce: '#3fae5a', ombre: '#2a7a41' },
+];
+
 /**
- * Le cristal d'une ressource sur la carte (D635) : son rang dans la planche des cristaux (0 blanc, 1 or,
- * 2 rouge, 3 noir, 4 bleu glace, 5 vert), choisi d'après la couleur de la roche ou de ce qu'elle donne.
+ * Le cristal d'une ressource sur la carte (D635) : sa couleur (son rang dans `COULEURS_CRISTAUX`), choisie d'après la
+ * roche ou ce qu'elle donne.
  * PROVISOIRE (Q-K50).
  */
 export const CRISTAUX: Record<string, number> = {

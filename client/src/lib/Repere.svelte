@@ -3,7 +3,7 @@
   // carte » et « Couleurs et tailles des repères »). Une couleur, un rôle (D701) : cyan = toi, gris = les
   // autres colons, blanc, or et noir = les lieux du monde, orange = ce qui se ramasse, vert = où livrer,
   // rose = l'Essaim, rouge = le danger. La taille suit le zoom (D702).
-  import { COULEURS_ESSAIM, COULEURS_LIGUE, CRISTAUX, TAILLES, TAILLE_HORDE, TAILLES_INFRA, type Couche } from './carte';
+  import { COULEURS_CRISTAUX, COULEURS_ESSAIM, COULEURS_LIGUE, CRISTAUX, TAILLES, TAILLE_HORDE, TAILLES_INFRA, type Couche } from './carte';
   import { IMAGES } from './images';
 
   // `horde` : une horde sauvage de l'Essaim en marche (D548), une bête et non un lieu.
@@ -61,8 +61,8 @@
       return `${(Math.cos(a) * r).toFixed(1)},${(Math.sin(a) * r).toFixed(1)}`;
     }).join(' ');
   }
-  /** Le cristal (D635) : sa sorte, et sa taille dans la planche (grand de près, petit de loin). */
-  const cristal = $derived(roche in CRISTAUX ? CRISTAUX[roche] * 3 + (petit ? 1 : 2 - Math.max(0, Math.min(2, niveau))) : null);
+  /** Le cristal (D635, D1467) : sa couleur. */
+  const cristal = $derived(roche in CRISTAUX ? COULEURS_CRISTAUX[CRISTAUX[roche]] : null);
   /** Les ruches et nids prennent la couleur de l'Essaim de leur planète ; la horde reste rouge, c'est un danger (D614). */
   const essaim = $derived(COULEURS_ESSAIM[planete] ?? COULEURS_ESSAIM.teide);
 
@@ -214,16 +214,19 @@
       <img src={photo} alt="" />
     </span>
   {:else if cristal !== null}
-    <!-- Une ressource : son cristal (D635). -->
-    {@const cote = Math.round(taille * (petit ? 1.2 : 1.35))}
-    <span
-      class="cristal"
-      style:width="{cote}px"
-      style:height="{cote}px"
-      style:background-image="url({IMAGES.cristaux})"
-      style:background-size="{cote * 18}px {cote}px"
-      style:background-position="{-cristal * cote}px 0"
-    ></span>
+    <!-- D1467 (Preda, 21/12 : « mets plutôt une signalisation à toi ») : un gisement : le rond noir en pointillés orange de ce qui se
+         ramasse (D701), et trois cristaux taillés, de la couleur de la roche. -->
+    <svg width={taille} height={taille} viewBox="0 0 24 24" class="ombre">
+      <circle cx="12" cy="12" r="10.8" fill="#0b0f16" stroke="#ffb547" stroke-width="1.6" stroke-dasharray="3.4 2.25" />
+      <g stroke="#0b0f16" stroke-width="0.6" stroke-linejoin="round" transform="translate(12 18.6)">
+        {#each [[-38, 0.72], [38, 0.72], [0, 1.08]] as [angle, k] (angle)}
+          <g transform="rotate({angle}) scale({k})">
+            <path d="M-1.7 0L-3 -8.2 0 -12.4 0 0z" fill={angle > 0 ? cristal.fonce : cristal.clair} />
+            <path d="M0 0L0 -12.4 3 -8.2 1.7 0z" fill={angle === 0 ? cristal.fonce : cristal.ombre} />
+          </g>
+        {/each}
+      </g>
+    </svg>
   {:else if couche === 'essaim' && couvee > 0}
     <!-- Une couvée de l'Essaim (D654, D674) : son symbole suit son niveau, triangle, étoiles à 4, 5 et 6
          branches, puis tête de mort ; aux couleurs de l'Essaim de la planète (D614). -->
@@ -336,10 +339,6 @@
     font-weight: 700;
     line-height: 1;
     box-shadow: 0 0 10px rgba(67, 209, 255, 0.55);
-  }
-  .cristal {
-    background-repeat: no-repeat;
-    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8));
   }
   .metropole {
     display: grid;
