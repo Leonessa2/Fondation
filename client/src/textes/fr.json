@@ -7015,6 +7015,7 @@
       "horde_debout": "Horde encore debout",
       "horde_debout_d": "Elle continue vers sa cible avec {n} unités.",
       "ligne_ruche": "{date} · {flotte} contre la ruche en {lieu} · Teide · combat au sol",
+      "ligne_horde": "{date} · {flotte} contre une horde en marche en {lieu} · combat en route",
       "ligne_vague": "{date} · une vague de l’Essaim (ruche de niveau {n}) contre {base} · Teide · combat au sol",
       "victoire": "Victoire",
       "defaite": "Défaite",

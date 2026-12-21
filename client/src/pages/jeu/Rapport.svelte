@@ -43,7 +43,7 @@
     }
     if (combat.defense) return remplir(t.ligne_vague, { date: quand, n: niveauCombat(combat), base: jeu.nom });
     const lieu = combat.lieu ?? jeu.catalogue!.carte.ruches[combat.ruche];
-    return remplir(t.ligne_ruche, { date: quand, flotte: nomFlotte(vue, combat.flotte), lieu: lieu ? coordonnees(lieu, 2) : '' });
+    return remplir(combat.horde ? t.ligne_horde : t.ligne_ruche, { date: quand, flotte: nomFlotte(vue, combat.flotte), lieu: lieu ? coordonnees(lieu, 2) : '' });
   });
   const retour = $derived(
     combat?.interception && campDuJoueur(combat) === 'defenseur'

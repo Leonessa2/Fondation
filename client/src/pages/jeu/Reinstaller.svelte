@@ -72,7 +72,13 @@
     <p class="note">{t.detruite_aucune}</p>
     <button class="btn plein" onclick={() => void charger()}>{t.reessayer}</button>
   {:else}
-    <p class="note aide">{t.detruite_aide}</p>
+    <div class="aide">
+      <p class="note">{t.detruite_aide}</p>
+      <div class="zooms">
+        <button class="btn sm" aria-label={t.detruite_plus} title={t.detruite_plus} disabled={zoom === ZOOMS.length - 1} onclick={() => void zoomer(1)}>+</button>
+        <button class="btn sm" aria-label={t.detruite_moins} title={t.detruite_moins} disabled={zoom === 0} onclick={() => void zoomer(-1)}>−</button>
+      </div>
+    </div>
     <div class="choix">
       <div class="zone">
         <div class="cadre" bind:this={cadre}>
@@ -94,10 +100,6 @@
               ></button>
             {/each}
           </div>
-        </div>
-        <div class="zooms">
-          <button class="btn sm" aria-label={t.detruite_plus} title={t.detruite_plus} disabled={zoom === ZOOMS.length - 1} onclick={() => void zoomer(1)}>+</button>
-          <button class="btn sm" aria-label={t.detruite_moins} title={t.detruite_moins} disabled={zoom === 0} onclick={() => void zoomer(-1)}>−</button>
         </div>
       </div>
       {#if vise}
@@ -161,6 +163,7 @@
   }
   .carte {
     position: relative;
+    overflow: hidden;
   }
   .carte img {
     display: block;
@@ -211,14 +214,15 @@
   .ville.sienne i {
     background: #ffd98a;
   }
-  .zooms {
-    position: absolute;
-    right: 14px;
-    top: 8px;
+  .aide {
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .zooms {
+    display: flex;
     gap: 6px;
-    z-index: 4;
   }
   .place {
     flex-wrap: wrap;
