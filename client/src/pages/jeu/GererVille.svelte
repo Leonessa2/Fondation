@@ -17,6 +17,7 @@
     id,
     chantier,
     partie,
+    planete = jeu.planete,
     onrendu,
     capitale = null,
     onstock,
@@ -24,6 +25,8 @@
     id: string;
     chantier: ChantierEtat | null;
     partie: 'enceinte' | 'caserne' | 'depot';
+    /** D1412 : la planète de la ville, si ce n'est pas celle de la base. */
+    planete?: string;
     onrendu: (r: { gestion: GestionStructure; robots: number }) => void;
     /** D1304 : le Chantier de la Capitale (son stock, d'où une Métropole fait venir). */
     capitale?: ChantierEtat | null;
@@ -35,7 +38,7 @@
   const sorte = $derived(id === 'capitale' ? 'capitale' : 'metropole');
   const gestion = $derived<GestionStructure>(chantier?.gestion ?? { reserve_robots: 0 });
   // D1407 : un compte admin, ou qui mène le Gouvernement de la planète.
-  const admin = $derived(gereEtat(jeu.planete));
+  const admin = $derived(gereEtat(planete));
   const total = $derived(partie === 'enceinte' ? tourellesStructure(sorte).length : (jeu.catalogue!.front.escouades_villes[sorte] ?? 0));
   const auDepot = $derived(partie === 'enceinte' ? (gestion.reserve_tourelles ?? 0) : (gestion.reserve_escouades ?? 0));
   // D1304 : les escouades mortes au combat manquent jusqu'à ce que la Caserne les reforme.
@@ -59,7 +62,7 @@
   let quantite = $state(1);
   async function transferer(objet: string, versVille: boolean) {
     if (!objet || !(quantite > 0)) return;
-    const r = await gererStructure(id, { geste: 'transferer', objet, quantite, vers_ville: versVille }, versVille ? ts.venu : ts.renvoye);
+    const r = await gererStructure(id, { geste: 'transferer', objet, quantite, vers_ville: versVille }, versVille ? ts.venu : ts.renvoye, planete);
     if (r) {
       onrendu(r);
       onstock?.();
@@ -75,7 +78,7 @@
   );
 
   async function geste(g: GesteStructure, message: string) {
-    const r = await gererStructure(id, g, message);
+    const r = await gererStructure(id, g, message, planete);
     if (r) onrendu(r);
   }
 </script>

@@ -72,3 +72,19 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - Page : après « Poser les ordres », le formulaire repartait des ordres d'avant (un second envoi effaçait les réglages) ; il repart maintenant des ordres gardés. « En vigueur » dit aussi les réglages, plus seulement les priorités et le motif. « Bastions debout » compte tous ceux qui ne sont pas tombés, avec ceux en service au front ; les durées s'écrivent en heures. Un bastion prioritaire qui tombe ou passe au repos garde son bouton, pour pouvoir le retirer.
 - Vérifié : le bastion prioritaire est servi le premier ; sous un seuil de 50 %, la Capitale n'envoie pas de Réparateurs à des bastions à 72 % (à 80 %, deux flottes partent).
 - Tests : `la_reserve_du_gouvernement_regle_la_chaine`, parcours `un_compte_mene_le_gouvernement_de_sa_planete` (la réserve arrive au plan de la Capitale).
+
+**D1412 · 21/12/2026 · Le Gouvernement de plusieurs planètes avec un seul compte** (Preda, 21/12 : « oui, continue »).
+- La page Gouvernement s'ouvre à tout compte qui mène au moins une planète (vignette « Gouv. »), même si ce n'est pas celle de sa base. Avec plusieurs, il choisit la planète en haut de la page : rapport, ordres et gestes suivent.
+- Bloc « Gérer à la main » : un bastion debout ou une structure à Chantier de la planète choisie, prendre en charge ou rendre à l'automatique, tourelles, robots, escouades, transferts vers une Métropole (`GererEtat.svelte`, qui reprend `GestionChantier` et `GererVille`). Les pages des bastions et des structures, elles, restent sur la planète de la base.
+- Serveur : `POST /api/etat/bastions/{rang}` et `/api/etat/structures/{id}` prennent `?planete=` (sans : celle de la base) ; 404 si le compte ne la mène pas ; l'heure est celle de sa base sur sa planète, l'heure réelle ailleurs. Le rapport du Gouvernement donne pour chaque bastion `robots`, `escouades` et `gestion`. Remplace la limite notée en D1407.
+- Texte corrigé : « ce qui arrive reste à l'Entrepôt » (contredit par D1406).
+- Test `un_compte_mene_plusieurs_planetes` ; Wiki.
+
+**D1414 · 21/12/2026 · L'état de la colonie suit vraiment celui de ses bâtiments** (Preda, 21/12 : « je tire 53 MW / 20 et j'ai mon état à 100 %, ce n'est pas possible » ; complète D130 et D305).
+- **Cause** : seuls le combustible en trop de la Centrale et l'Entrepôt baissaient un état. Le courant tiré en trop et les stockages des autres bâtiments n'y entraient pas ; les bâtiments pas encore installés comptaient à 100 % dans la moyenne.
+- **Chaque bâtiment** perd maintenant 10 % d'état par tranche de 10 % en trop (jusqu'à 0 %) : stockage qui déborde (tous les bâtiments), courant demandé au-delà du courant reçu, réseau de la Capitale compris (Centrale ; sans courant du tout : 0 %), CPU au-delà du total (Commandement). L'état revient dès que la surcharge cesse.
+- **La colonie** : la moyenne de D130 (un bâtiment surchargé pèse 6 fois), sur les seuls bâtiments installés. Le rendement reste cet état au carré.
+- La surcharge de courant ne baisse pas ce que la Centrale produit : sinon le manque se creuserait tout seul. Pendant la prise en main, ni le courant ni le CPU ne pèsent (D530).
+- **Preda2** (52,5 MW pour 20) : Centrale à 0 %, colonie à 67 %, rendement 44 %.
+- Interface : barre d'état dans l'en-tête de chaque bâtiment ; une phrase dit ce qui déborde ; le résumé de la base liste les bâtiments qui ne sont pas à 100 %. Wiki : « État des bâtiments et de la colonie ».
+- Tests `tirer_trop_de_courant_abime_l_etat`, `un_stockage_qui_deborde_abime_son_batiment`, `les_batiments_absents_ne_comptent_pas_dans_l_etat`. Simulateur (90 jours) : niveaux de base finaux presque inchangés (Acharné 90, Régulier 79 → 84, Du soir 50 → 49, Pillard 78 → 72).

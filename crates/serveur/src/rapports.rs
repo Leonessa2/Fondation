@@ -233,10 +233,12 @@ impl Faits {
             Option<i64>,
             Option<f64>,
             String,
+            Option<i32>,
+            f64,
         );
         let lignes: Vec<LigneBastion> = sqlx::query_as(
             "select bastion, munitions_kg, carburant_kg, plaques, etat_pct, maj_le, tombe_le, nettoye_le, tourelles, \
-             gestion::text from bastions where planete = $1 order by bastion",
+             gestion::text, robots, escouades_perdues from bastions where planete = $1 order by bastion",
         )
         .bind(planete)
         .fetch_all(&mut *c)
@@ -258,13 +260,15 @@ impl Faits {
                 }
             }
         };
-        for (rang, m, carb, p, pct, maj, tombe, nettoye, tourelles, gestion) in lignes {
+        for (rang, m, carb, p, pct, maj, tombe, nettoye, tourelles, gestion, robots, perdues) in
+            lignes
+        {
             let Ok(rang) = usize::try_from(rang) else {
                 continue;
             };
-            if let Ok(g) = serde_json::from_str::<moteur::front::GestionBastion>(&gestion) {
-                tenue(format!("bastion:{rang}"), &g.gerant, g.gere_le);
-            }
+            let gestion: moteur::front::GestionBastion =
+                serde_json::from_str(&gestion).unwrap_or_default();
+            tenue(format!("bastion:{rang}"), &gestion.gerant, gestion.gere_le);
             let mut b = EtatBastion::neuf(regles.bastion(rang), maj);
             b.munitions_kg = m;
             b.carburant_kg = carb;
@@ -273,6 +277,9 @@ impl Faits {
             b.tombe_le = tombe;
             b.nettoye_le = nettoye;
             b.tourelles = tourelles.unwrap_or(b.tourelles);
+            b.robots = robots.and_then(|n| u32::try_from(n).ok());
+            b.escouades_perdues = perdues;
+            b.gestion = gestion;
             etats.insert(rang, b);
         }
         let bastions = d
@@ -303,6 +310,9 @@ impl Faits {
                     carburant_kg: b.carburant_kg,
                     plaques: b.plaques,
                     tourelles: b.tourelles,
+                    robots: b.robots(regles.bastion(rang)),
+                    escouades: b.escouades_presentes(regles.bastion(rang)),
+                    gestion: b.gestion.clone(),
                     a_sec_h: moteur::front::a_sec_dans_s(&regles, b)
                         .filter(|_| moteur::front::en_service(d, &etats, rang))
                         .map(|s| s as f64 / 3600.0),

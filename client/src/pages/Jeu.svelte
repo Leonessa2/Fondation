@@ -398,7 +398,7 @@
     <div class="corps" style:--haut-visio={repliable ? '0px' : `${hautVisio}px`} style:--place-visio={repliable ? '66px' : null}>
       {#if !ui.etroit}
         {#if radioOuverte}<Radio {vue} />{/if}
-        <Rail {lieu} {vue} admin={moi.admin} gouvernement={moi.gouvernement.includes(jeu.planete)} />
+        <Rail {lieu} {vue} admin={moi.admin} gouvernement={moi.gouvernement.includes(jeu.planete)} mene={moi.gouvernement.length > 0} />
       {/if}
 
       <main class:page={lieu.vue !== 'planete' && lieu.vue !== 'espace' && lieu.vue !== 'galaxie' && lieu.vue !== 'surface' && ((lieu.vue !== 'composant' && !pageBatiment) || ui.etroit)} class:carte={lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface'}
@@ -450,9 +450,9 @@
           <Distribution {vue} sorte={lieu.sorte} />
         {:else if lieu.vue === 'infrastructures'}
           <Infrastructures {vue} />
-        {:else if lieu.vue === 'gouvernement' && moi.gouvernement.includes(jeu.planete)}
-          <!-- D1405 : la page de qui mène le Gouvernement de la planète. -->
-          <Gouvernement />
+        {:else if lieu.vue === 'gouvernement' && moi.gouvernement.length > 0}
+          <!-- D1405 : la page de qui mène le Gouvernement ; D1412 : la planète s'y choisit. -->
+          <Gouvernement {vue} />
         {:else if lieu.vue === 'gouvernement'}
           <p class="note">{textes.jeu.gouvernement.reserve}</p>
         {:else if lieu.vue === 'infrastructure'}

@@ -17,11 +17,14 @@
     vue,
     id,
     chantier,
+    planete = jeu.planete,
     onrendu,
   }: {
     vue: VueBase;
     id: string;
     chantier: ChantierEtat | null;
+    /** D1412 : la planète de la structure, si ce n'est pas celle de la base. */
+    planete?: string;
     // D1303 : la page garde la gestion à jour pour ses autres lignes (Enceinte, Caserne, Dépôt d'une ville).
     onrendu?: (r: { gestion: GestionStructure; robots: number }) => void;
   } = $props();
@@ -39,10 +42,10 @@
     gestion.gerant != null && gestion.gere_le != null && vue.maintenant - gestion.gere_le < jeu.catalogue!.front.gestion_abandon_h * 3600,
   );
   // D1407 : un compte admin, ou qui mène le Gouvernement de la planète.
-  const admin = $derived(gereEtat(jeu.planete));
+  const admin = $derived(gereEtat(planete));
 
   async function geste(g: GesteStructure, message: string) {
-    const r = await gererStructure(id, g, message);
+    const r = await gererStructure(id, g, message, planete);
     if (r) {
       rendu = r;
       onrendu?.(r);

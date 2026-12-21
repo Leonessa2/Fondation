@@ -1670,7 +1670,8 @@
       signale une structure tenue à la main sans geste depuis 8 h. Ce que la Capitale envoie à une structure tenue à la main s’installe
       désormais quand même : son Dépôt ne garde que ce que le gérant y range. D1407 : il fait aussi, sur la planète de sa base, les gestes
       d’un compte admin sur les bastions et les structures (Périmètre, Chantier, Caserne, transferts vers une Métropole), et voit leurs
-      vignettes dans sa colonne ; les couvées restent aux comptes admin.
+      vignettes dans sa colonne ; les couvées restent aux comptes admin. D1412 : qui mène plusieurs planètes en choisit une en haut de
+      la page, et y fait aussi ses gestes (« Gérer à la main »), même sans y avoir de base.
     </p>
     <p class="note">
       <b>Numéros</b> (D934) : les couvées de la carte gardent leur numéro ; celles nées d’un nid ou d’une invasion prennent les numéros

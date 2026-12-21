@@ -145,6 +145,13 @@ pub struct BastionGouvernement {
     pub carburant_kg: f64,
     pub plaques: f64,
     pub tourelles: f64,
+    /// D1412 : ses robots ouvriers au Chantier, ses escouades en vie à la Caserne, son Dépôt et qui le gère.
+    #[serde(default)]
+    pub robots: u32,
+    #[serde(default)]
+    pub escouades: f64,
+    #[serde(default)]
+    pub gestion: crate::front::GestionBastion,
     /// À sec dans tant d'heures, au rythme actuel.
     pub a_sec_h: Option<f64>,
     /// Livré par les colons sur 24 h, et par combien d'entre eux.

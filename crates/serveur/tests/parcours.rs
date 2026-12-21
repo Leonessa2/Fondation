@@ -9036,3 +9036,85 @@ async fn le_gouvernement_gere_les_structures_de_sa_planete(base: PgPool) {
         .await;
     assert_eq!(couvee.statut, StatusCode::NOT_FOUND);
 }
+
+/// D1412 : un compte dont la base est sur Teide et qui mène le Gouvernement de Teide et d'Aliare fait ses gestes sur la
+/// planète qu'il vise ; pas sur Celean, qu'il ne mène pas ; le rapport d'Aliare dit qui la tient.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_compte_mene_plusieurs_planetes(base: PgPool) {
+    let mut config = Config::pour_tests();
+    config.comptes_gouvernement = vec![
+        ("helia@exemple.fr".into(), Some("teide".into())),
+        ("helia@exemple.fr".into(), Some("aliare".into())),
+    ];
+    let banc = banc_avec(base.clone(), config);
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let lue = banc
+        .appel(Method::GET, "/api/base", None, Some(&helia))
+        .await;
+    assert_eq!(lue.statut, StatusCode::OK);
+    let moi = banc
+        .appel(Method::GET, "/api/moi", None, Some(&helia))
+        .await;
+    assert_eq!(moi.corps["gouvernement"], json!(["teide", "aliare"]));
+    // Un bastion d'Aliare, où personne n'a encore de base.
+    sqlx::query(
+        "insert into bastions (planete, bastion, munitions_kg, carburant_kg, plaques, etat_pct, maj_le, tourelles) \
+         values ('aliare', 0, 1000, 500, 50, 100, 0, 5)",
+    )
+    .execute(&base)
+    .await
+    .unwrap();
+    let banc = &banc;
+    let helia = &helia;
+    let geste = |chemin: &'static str, corps: Value| async move {
+        banc.appel(Method::POST, chemin, Some(corps), Some(helia))
+            .await
+    };
+    let retire = geste(
+        "/api/etat/bastions/0?planete=aliare",
+        json!({ "geste": "retirer_tourelles", "nombre": 2 }),
+    )
+    .await;
+    assert_eq!(retire.statut, StatusCode::OK, "{:?}", retire.corps);
+    let pris = geste(
+        "/api/etat/structures/capitale?planete=aliare",
+        json!({ "geste": "prendre_en_charge" }),
+    )
+    .await;
+    assert_eq!(pris.statut, StatusCode::OK, "{:?}", pris.corps);
+    for chemin in [
+        "/api/etat/structures/capitale?planete=celean",
+        "/api/etat/structures/capitale?planete=ailleurs",
+        "/api/etat/bastions/0?planete=celean",
+    ] {
+        let refuse = geste(chemin, json!({ "geste": "prendre_en_charge" })).await;
+        assert_eq!(refuse.statut, StatusCode::NOT_FOUND, "{chemin}");
+    }
+    let rapport = |planete: &'static str| async move {
+        banc.appel(
+            Method::GET,
+            &format!("/api/rapports/{planete}?camp=gouvernement"),
+            None,
+            Some(helia),
+        )
+        .await
+        .corps
+    };
+    let aliare = rapport("aliare").await;
+    let b = &aliare["bastions"][0];
+    assert_eq!(b["tourelles"], json!(3.0));
+    assert_eq!(b["gestion"]["reserve_tourelles"], json!(2.0));
+    assert_eq!(b["gestion"]["gerant"], json!("Helia"));
+    let tenus: Vec<&str> = aliare["gerees"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|g| g["id"].as_str())
+        .collect();
+    assert!(
+        tenus.contains(&"bastion:0") && tenus.contains(&"capitale"),
+        "{tenus:?}"
+    );
+    // Rien n'a bougé sur Teide.
+    assert_eq!(rapport("teide").await["gerees"], json!([]));
+}

@@ -4,7 +4,7 @@
 //! les gestes d'un compte admin sur les structures d'État : les bastions (D1198), puis les structures à Chantier
 //! (Superviseurs, Métropoles, Capitale, infrastructures, D1301), les couvées de l'Essaim (D1302).
 
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::Json;
 use moteur::donnees::donnees_de;
 use moteur::front::{EtatBastion, GesteBastion, GestionBastion};
@@ -31,6 +31,59 @@ pub(crate) fn gouverne(etat: &Etat, connecte: &Connecte, planete: &str) -> bool 
             .planetes_gouvernees(&connecte.email)
             .iter()
             .any(|p| p == planete)
+}
+
+/// D1412 : la planète d'un geste (`?planete=aliare`) ; absente, celle de la base du compte.
+#[derive(serde::Deserialize)]
+pub struct PlaneteVisee {
+    planete: Option<String>,
+}
+
+/// D1407, D1412 : la planète que vise un geste sur un bastion ou une structure, le pseudo de qui le fait et l'heure : celle
+/// de sa base sur sa planète, l'heure réelle ailleurs (comme les ordres). 404 si le compte n'en mène pas le Gouvernement.
+async fn planete_visee(
+    etat: &Etat,
+    connecte: &Connecte,
+    connexion: &mut sqlx::PgConnection,
+    voulue: Option<String>,
+) -> Resultat<(String, String, i64)> {
+    type Ligne = (
+        String,
+        Option<String>,
+        Option<i64>,
+        Option<i16>,
+        Option<i64>,
+    );
+    let (pseudo, sienne, decalage_s, vitesse, vitesse_depuis): Ligne = sqlx::query_as(
+        "select c.pseudo, b.planete, b.decalage_s, b.vitesse, b.vitesse_depuis from comptes c \
+         left join bases b on b.compte_id = c.id where c.id = $1",
+    )
+    .bind(connecte.compte_id)
+    .fetch_optional(&mut *connexion)
+    .await?
+    .ok_or(ErreurApi::Introuvable)?;
+    let planete = voulue
+        .or_else(|| sienne.clone())
+        .ok_or(ErreurApi::Introuvable)?;
+    if !moteur::donnees::PLANETES_OUVERTES.contains(&planete.as_str())
+        || !gouverne(etat, connecte, &planete)
+    {
+        return Err(ErreurApi::Introuvable);
+    }
+    let instant = match (decalage_s, vitesse, vitesse_depuis) {
+        (Some(decalage_s), Some(vitesse), Some(vitesse_depuis))
+            if sienne.as_ref() == Some(&planete) =>
+        {
+            Horloge {
+                decalage_s,
+                vitesse,
+                vitesse_depuis,
+            }
+            .heure(maintenant_ms())
+        }
+        _ => maintenant_ms().div_euclid(1000),
+    };
+    Ok((planete, pseudo, instant))
 }
 
 /// Applique un geste à un bastion de la planète, sous le nom `gerant`, et l'enregistre. Rend son nouvel état (les
@@ -125,38 +178,17 @@ pub(crate) async fn appliquer_geste(
     Ok(b)
 }
 
-/// `POST /api/etat/bastions/{rang}` — un geste d'un compte admin sur un bastion de sa planète (D1198).
+/// `POST /api/etat/bastions/{rang}` — un geste de gestion sur un bastion (D1198), sur la planète visée (D1412).
 pub async fn gerer_bastion(
     State(etat): State<Etat>,
     connecte: Connecte,
     Path(rang): Path<usize>,
+    Query(visee): Query<PlaneteVisee>,
     Json(geste): Json<GesteBastion>,
 ) -> Resultat<Json<EtatBastion>> {
-    // D1407 : un compte admin, ou qui mène le Gouvernement de la planète de sa base.
-    if !gestionnaire(&etat, &connecte)
-        && etat.config.planetes_gouvernees(&connecte.email).is_empty()
-    {
-        return Err(ErreurApi::Introuvable);
-    }
     let mut transaction = etat.base.begin().await?;
-    type Ligne = (String, String, i64, i16, i64);
-    let (planete, pseudo, decalage_s, vitesse, vitesse_depuis): Ligne = sqlx::query_as(
-        "select b.planete, c.pseudo, b.decalage_s, b.vitesse, b.vitesse_depuis from bases b \
-         join comptes c on c.id = b.compte_id where b.compte_id = $1",
-    )
-    .bind(connecte.compte_id)
-    .fetch_optional(&mut *transaction)
-    .await?
-    .ok_or(ErreurApi::Introuvable)?;
-    if !gouverne(&etat, &connecte, &planete) {
-        return Err(ErreurApi::Introuvable);
-    }
-    let instant = Horloge {
-        decalage_s,
-        vitesse,
-        vitesse_depuis,
-    }
-    .heure(maintenant_ms());
+    let (planete, pseudo, instant) =
+        planete_visee(&etat, &connecte, &mut transaction, visee.planete).await?;
     let b = appliquer_geste(&mut transaction, &planete, rang, &geste, &pseudo, instant).await?;
     transaction.commit().await?;
     Ok(Json(b))
@@ -196,38 +228,18 @@ pub struct GestionRendue {
     pub robots: u32,
 }
 
-/// `POST /api/etat/structures/{id}` — un geste d'un compte admin sur une structure à Chantier de sa planète (D1301).
+/// `POST /api/etat/structures/{id}` — un geste de gestion sur une structure à Chantier (D1301), sur la
+/// planète visée (D1412).
 pub async fn gerer_structure(
     State(etat): State<Etat>,
     connecte: Connecte,
     Path(id): Path<String>,
+    Query(visee): Query<PlaneteVisee>,
     Json(geste): Json<GesteStructure>,
 ) -> Resultat<Json<GestionRendue>> {
-    // D1407 : un compte admin, ou qui mène le Gouvernement de la planète de sa base.
-    if !gestionnaire(&etat, &connecte)
-        && etat.config.planetes_gouvernees(&connecte.email).is_empty()
-    {
-        return Err(ErreurApi::Introuvable);
-    }
     let mut transaction = etat.base.begin().await?;
-    type Ligne = (String, String, i64, i16, i64);
-    let (planete, pseudo, decalage_s, vitesse, vitesse_depuis): Ligne = sqlx::query_as(
-        "select b.planete, c.pseudo, b.decalage_s, b.vitesse, b.vitesse_depuis from bases b \
-         join comptes c on c.id = b.compte_id where b.compte_id = $1",
-    )
-    .bind(connecte.compte_id)
-    .fetch_optional(&mut *transaction)
-    .await?
-    .ok_or(ErreurApi::Introuvable)?;
-    if !gouverne(&etat, &connecte, &planete) {
-        return Err(ErreurApi::Introuvable);
-    }
-    let instant = Horloge {
-        decalage_s,
-        vitesse,
-        vitesse_depuis,
-    }
-    .heure(maintenant_ms());
+    let (planete, pseudo, instant) =
+        planete_visee(&etat, &connecte, &mut transaction, visee.planete).await?;
     let (gestion, robots) =
         appliquer_geste_structure(&mut transaction, &planete, &id, &geste, &pseudo, instant)
             .await?;

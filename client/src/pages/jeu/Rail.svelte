@@ -14,7 +14,7 @@
   import { IMAGES_INFRA } from '../../lib/infrastructures';
   import type { VueBase } from '../../types/VueBase';
 
-  let { lieu, vue, admin = false, gouvernement = false }: { lieu: Lieu; vue: VueBase; admin?: boolean; gouvernement?: boolean } = $props();
+  let { lieu, vue, admin = false, gouvernement = false, mene = false }: { lieu: Lieu; vue: VueBase; admin?: boolean; gouvernement?: boolean; mene?: boolean } = $props();
 
   // Les lieux s'ouvrent un à un pendant la prise en main (D529).
   const etape = $derived(vue.etat.tutoriel);
@@ -84,8 +84,8 @@
          sa page de distribution, les plus proches de la base en tête. Après la prise en main. -->
     <!-- D897 (essai seulement) : le camp de marché noir et la couvée la plus proche, au-dessus des Superviseurs, pour
          suivre leur production pendant le développement. D1191 : réservés au compte de Preda (COMPTES_ADMIN). -->
-    <!-- D1405 : la page du Gouvernement, pour qui le mène sur cette planète. -->
-    {#if gouvernement}
+    <!-- D1405 : la page du Gouvernement, pour qui le mène sur cette planète (D1412 : ou sur une autre). -->
+    {#if mene}
       <Lien vers={CHEMIN_GOUVERNEMENT} classe={`vignette${lieu.vue === 'gouvernement' ? ' actif' : ''}`}>
         <img src={IMAGES.capitale} alt="" />
         <span class="bandeau">{textes.jeu.gouvernement.court}</span>

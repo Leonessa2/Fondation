@@ -408,11 +408,11 @@ export async function reinstaller(emplacement: number): Promise<boolean> {
 }
 
 /** D1198 : un geste d'un compte admin sur un bastion, puis la base relue (le bastion avec). */
-export async function gererBastion(rang: number, geste: GesteBastion, message: string): Promise<boolean> {
+export async function gererBastion(rang: number, geste: GesteBastion, message: string, planete?: string): Promise<boolean> {
   if (jeu.occupe) return false;
   jeu.occupe = true;
   try {
-    await api.gererBastion(rang, geste);
+    await api.gererBastion(rang, geste, planete);
     recevoir(await api.base());
     annoncer({ genre: 'succes', texte: message });
     return true;
@@ -450,11 +450,12 @@ export async function gererStructure(
   id: string,
   geste: GesteStructure,
   message: string,
+  planete?: string,
 ): Promise<{ gestion: GestionStructure; robots: number } | null> {
   if (jeu.occupe) return null;
   jeu.occupe = true;
   try {
-    const r = await api.gererStructure(id, geste);
+    const r = await api.gererStructure(id, geste, planete);
     annoncer({ genre: 'succes', texte: message });
     return r;
   } catch (erreur) {

@@ -4,9 +4,10 @@
   // sous 12 h, tombés, structures prises ou menacées), puis ses ordres (priorités, bulletin, durée : les mêmes bornes
   // que le SDK, D1179), les bastions, les hordes vues, la Capitale et les lois. Les règles jouent sans lui. D1406 : ses
   // réglages (seuil des Réparateurs, réserve de la Capitale), toute la flotte des trains d'État, et l'alerte quand une
-  // structure tenue à la main reste sans geste.
+  // structure tenue à la main reste sans geste. D1412 : la planète se choisit parmi celles qu'il mène, gestes compris.
   import { api } from '../../lib/api';
   import { jeu, nomObjet } from '../../lib/base.svelte';
+  import { session } from '../../lib/etat.svelte';
   import { cheminBastion } from '../../lib/ecrans';
   import { duree, nombre, poids, remplir } from '../../lib/format';
   import Lien from '../../lib/Lien.svelte';
@@ -14,6 +15,10 @@
   import textes from '../../textes/fr.json';
   import type { OrdresPoses } from '../../types/OrdresPoses';
   import type { RapportGouvernement } from '../../types/RapportGouvernement';
+  import type { VueBase } from '../../types/VueBase';
+  import GererEtat from './GererEtat.svelte';
+
+  let { vue }: { vue: VueBase } = $props();
 
   const t = textes.jeu.gouvernement;
   /** Au plus cinq bastions servis d'abord (`ordres::borner_gouvernement`). */
@@ -30,20 +35,38 @@
   const seuilDonnees = jeu.catalogue?.capitale.ateliers_capitale.reparateurs.seuil_pct ?? 80;
   const reserveDonnees = jeu.catalogue?.capitale.ateliers_capitale.reserve_h ?? 48;
 
+  // D1412 : les planètes qu'il mène ; d'abord celle de sa base.
+  const planetes = $derived(session.moi?.gouvernement ?? []);
+  let choisie = $state<string | null>(null);
+  const planete = $derived(choisie !== null && planetes.includes(choisie) ? choisie : planetes.includes(jeu.planete) ? jeu.planete : (planetes[0] ?? jeu.planete));
+  const nomsPlanetes: Record<string, string> = textes.jeu.planetes;
+  function changer(p: string) {
+    if (p === planete) return;
+    choisie = p;
+    rapport = null;
+    erreur = false;
+    pose = null;
+    refus = '';
+    bulletin = '';
+    reprise = false;
+  }
+
   let rapport = $state<RapportGouvernement | null>(null);
   let erreur = $state(false);
+  async function lire(p: string) {
+    try {
+      const r = await api.rapportGouvernement(p);
+      if (p !== planete) return;
+      rapport = r;
+      erreur = false;
+    } catch {
+      if (p === planete) erreur = true;
+    }
+  }
   $effect(() => {
-    const planete = jeu.planete;
-    const lire = () =>
-      void api
-        .rapportGouvernement(planete)
-        .then((r) => {
-          rapport = r;
-          erreur = false;
-        })
-        .catch(() => (erreur = true));
-    lire();
-    const minuteur = setInterval(lire, 60_000);
+    const p = planete;
+    void lire(p);
+    const minuteur = setInterval(() => void lire(p), 60_000);
     return () => clearInterval(minuteur);
   });
 
@@ -108,8 +131,9 @@
     envoi = true;
     refus = '';
     pose = null;
+    const p = planete;
     try {
-      pose = await api.poserOrdresGouvernement(jeu.planete, {
+      const garde = await api.poserOrdresGouvernement(p, {
         priorites: choisis,
         bulletin: bulletin.trim() ? bulletin.trim() : null,
         motif: motif.trim(),
@@ -117,10 +141,12 @@
         seuil_reparateurs_pct: seuil === seuilDonnees ? null : seuil,
         reserve_capitale_h: reserve === reserveDonnees ? null : reserve,
       });
-      if (pose.bulletin_publie) bulletin = '';
+      if (p !== planete) return;
+      pose = garde;
+      if (garde.bulletin_publie) bulletin = '';
       // D1411 : le formulaire repart des ordres gardés, une fois le nouveau rapport lu (jamais de l'ancien).
-      const frais = await api.rapportGouvernement(jeu.planete).catch(() => null);
-      if (frais) {
+      const frais = await api.rapportGouvernement(p).catch(() => null);
+      if (frais && p === planete) {
         rapport = frais;
         reprise = false;
       }
@@ -133,7 +159,19 @@
   const aSecTexte = (h: number | null) => (h === null ? '—' : h < 1 ? t.moins_1h : remplir(t.dans_h, { h: nombre(h, h < 10 ? 1 : 0) }));
 </script>
 
+<!-- La page d'un bastion n'existe que pour la planète de la base. -->
+{#snippet bastion(rang: number, nom: string)}
+  {#if planete === jeu.planete}<Lien vers={cheminBastion(rang)}>{nom}</Lien>{:else}<span>{nom}</span>{/if}
+{/snippet}
+
 <section class="gouv">
+  {#if planetes.length > 1}
+    <div class="planetes" role="group" aria-label={t.planetes}>
+      {#each planetes as p (p)}
+        <button type="button" class="puce" class:choisi={p === planete} aria-pressed={p === planete} disabled={envoi} onclick={() => changer(p)}>{nomsPlanetes[p] ?? p}</button>
+      {/each}
+    </div>
+  {/if}
   <p class="aide">{t.aide}</p>
   {#if erreur && !rapport}
     <p class="note">{t.erreur}</p>
@@ -158,12 +196,12 @@
         <ul>
           {#each aSec as b (b.rang)}
             <li class="grave">
-              <Lien vers={cheminBastion(b.rang)}>{b.nom}</Lien>
+              {@render bastion(b.rang, b.nom)}
               <span>{remplir(t.a_sec, { quand: aSecTexte(b.a_sec_h) })}</span>
             </li>
           {/each}
           {#each tombes as b (b.rang)}
-            <li class="grave"><Lien vers={cheminBastion(b.rang)}>{b.nom}</Lien><span>{b.infecte ? t.infecte : t.tombe}</span></li>
+            <li class="grave">{@render bastion(b.rang, b.nom)}<span>{b.infecte ? t.infecte : t.tombe}</span></li>
           {/each}
           {#each oubliees as g (g.id)}
             <li>
@@ -250,6 +288,8 @@
       {/if}
     </article>
 
+    <GererEtat {vue} {planete} rapport={r} onfait={() => void lire(planete)} />
+
     <article class="cadre large">
       <h3>{t.bastions}</h3>
       <table>
@@ -268,7 +308,7 @@
         <tbody>
           {#each parUrgence as b (b.rang)}
             <tr class:tombe={b.tombe} class:urgent={!b.tombe && b.a_sec_h !== null && b.a_sec_h < A_SEC_ALERTE_H} class:repos={!b.en_service}>
-              <td><Lien vers={cheminBastion(b.rang)}>{b.nom}</Lien>{#if choisis.includes(b.rang)}<small>{' · '}{t.prioritaire}</small>{/if}</td>
+              <td>{@render bastion(b.rang, b.nom)}{#if choisis.includes(b.rang)}<small>{' · '}{t.prioritaire}</small>{/if}</td>
               <td class="n">{b.tombe ? (b.infecte ? t.infecte : t.tombe) : `${nombre(b.etat_pct)} %`}</td>
               <td class="n">{poids(b.munitions_kg)}</td>
               <td class="n">{poids(b.carburant_kg)}</td>
@@ -350,7 +390,7 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
-    padding: 0 14px 18px 18px;
+    padding: 14px 14px 18px 18px;
   }
   .aide,
   .note {
@@ -361,6 +401,11 @@
   }
   .note {
     color: #8fb0d3;
+  }
+  .planetes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
   }
   .chiffres {
     display: grid;

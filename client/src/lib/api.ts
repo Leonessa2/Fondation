@@ -204,12 +204,18 @@ export const api = {
   /** Les colons et les convois de chaque bastion du front (D861). */
   front: () => appel<FrontBastion[]>('GET', '/front'),
   /** D1198 : un geste d'un compte admin sur un bastion de sa planète. */
-  gererBastion: (rang: number, geste: GesteBastion) => appel<EtatBastion>('POST', `/etat/bastions/${rang}`, geste),
+  // D1412 : sur la planète `planete` si elle est donnée (qui mène son Gouvernement), sinon celle de la base.
+  gererBastion: (rang: number, geste: GesteBastion, planete?: string) =>
+    appel<EtatBastion>('POST', `/etat/bastions/${rang}${planete ? `?planete=${encodeURIComponent(planete)}` : ''}`, geste),
   // D1301 : un geste d'un compte admin sur une structure à Chantier (`superviseur:2`, `metropole:x`, `capitale`, `infra:<id>`).
   // D1302 : un geste d'un compte admin sur une couvée de sa planète.
   gererCouvee: (ruche: number, geste: GesteCouvee) => appel<GestionCouvee>('POST', `/etat/couvees/${ruche}`, geste),
-  gererStructure: (id: string, geste: GesteStructure) =>
-    appel<{ gestion: GestionStructure; robots: number }>('POST', `/etat/structures/${encodeURIComponent(id)}`, geste),
+  gererStructure: (id: string, geste: GesteStructure, planete?: string) =>
+    appel<{ gestion: GestionStructure; robots: number }>(
+      'POST',
+      `/etat/structures/${encodeURIComponent(id)}${planete ? `?planete=${encodeURIComponent(planete)}` : ''}`,
+      geste,
+    ),
   /** Les usines de la Capitale et le partage de leur production (D864). */
   usines: () => appel<Production>('GET', '/capitale/usines'),
   /** D1167 : le Chantier de chaque structure d'État d'une planète (robots, plaques, vitesses). */
