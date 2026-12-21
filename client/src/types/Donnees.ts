@@ -3,6 +3,7 @@ import type { CatalogueFaconneuse } from "./CatalogueFaconneuse";
 import type { FichierBatiments } from "./FichierBatiments";
 import type { FichierButins } from "./FichierButins";
 import type { FichierCapitale } from "./FichierCapitale";
+import type { FichierCarnet } from "./FichierCarnet";
 import type { FichierCarte } from "./FichierCarte";
 import type { FichierCentrale } from "./FichierCentrale";
 import type { FichierChantiers } from "./FichierChantiers";
@@ -30,7 +31,11 @@ export type Donnees = {
 /**
  * La planète de ces chiffres (D684) : sa carte, ses Métropoles, ses missions, son exotique.
  */
-planete: string, batiments: FichierBatiments, centrale: FichierCentrale, production: FichierProduction, objets: FichierObjets, metropole: FichierMetropole, depart: FichierDepart, carte: FichierCarte, missions: FichierMissions, flottes: FichierFlottes, roches: FichierRoches, ligues: FichierLigues, dangers: FichierDangers, 
+planete: string, batiments: FichierBatiments, centrale: FichierCentrale, production: FichierProduction, objets: FichierObjets, metropole: FichierMetropole, depart: FichierDepart, carte: FichierCarte, missions: FichierMissions, 
+/**
+ * D1362 : le carnet de colonie et ses aides.
+ */
+carnet: FichierCarnet, flottes: FichierFlottes, roches: FichierRoches, ligues: FichierLigues, dangers: FichierDangers, 
 /**
  * Les événements publics de la planète (D636).
  */

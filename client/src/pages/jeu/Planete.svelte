@@ -525,7 +525,7 @@
       .map(([objet, q]) => `${nomObjet(objet)} ${quantiteCourte(objet, q ?? 0)}`)
       .join(', ');
   }
-  const mission = $derived(visite ? null : (jeu.catalogue!.missions.mission.find((m) => m.id === vue.etat.mission) ?? null));
+  const mission = $derived(visite ? null : (vue.missions.find((m) => m.id === vue.etat.mission) ?? null));
   // --- Les flottes (D544) ------------------------------------------------------------------------
   // Une flotte en saut ou en escale n'est sur aucune carte de surface (D598).
   const flottes = $derived(visite ? [] : flottesFormees(vue).filter((f) => !f.flotte.saut));
@@ -677,7 +677,7 @@
         couche: 'interet' as const,
         nom: nomInteret(p.sorte),
         point: p.point,
-        texte: details.interet,
+        texte: p.prive ? t.details.interet_debut : details.interet,
         interet: p,
       })),
       ...publics.liste.map((p) => ({
@@ -1692,6 +1692,31 @@
     glisse = Object.keys(doigts).length > 0;
     if (!glisse) enMouvement = false;
   }
+  // D1364 : un glissé qui commence sur un repère (la base, une trouvaille…) déplace aussi la carte : au doigt, elle semblait
+  // bloquée. Tant que le doigt ne bouge pas, c'est un clic sur le repère ; ensuite, la carte prend la main.
+  const depuisRepere = {
+    onpointerdown(e: PointerEvent) {
+      arreter();
+      if (Object.keys(doigts).length === 0) parcouru = 0;
+      doigts[e.pointerId] = position(e);
+      ecartement = distance();
+    },
+    onpointermove(e: PointerEvent) {
+      const avant = doigts[e.pointerId];
+      if (avant === undefined) return;
+      const ici = position(e);
+      if (Math.hypot(ici[0] - avant[0], ici[1] - avant[1]) < 6 && Object.keys(doigts).length < 2) return;
+      glisse = true;
+      toile!.setPointerCapture(e.pointerId);
+      bouger(e);
+    },
+    onpointerup: lacherRepere,
+    onpointercancel: lacherRepere,
+  };
+  function lacherRepere(e: PointerEvent) {
+    delete doigts[e.pointerId];
+    ecartement = 0;
+  }
   // La molette : écoutée « à la main » pour pouvoir empêcher la page de défiler.
   $effect(() => {
     const element = toile;
@@ -2298,6 +2323,7 @@
   {#each reperes as l (l.id)}
     {#if l.pile.length > 0}
       <button
+        {...depuisRepere}
         class="repere pile"
         class:ouverte={pileOuverte === l.id}
         style:transform="translate({l.place[0]}px, {l.place[1]}px) translate(-50%, -50%)"
@@ -2328,6 +2354,7 @@
       {/if}
     {:else}
     <button
+      {...depuisRepere}
       class="repere"
       class:clignote={l.id === vise && l.id !== choisi}
       class:horde={l.id === 'horde'}
@@ -2707,17 +2734,21 @@
         {/if}
         {#if fiche.interet}
           {@const p = fiche.interet}
-          <div>
-            <dt>{t.repere_par}</dt>
-            <dd>{fiche.autre ? `${nomObjet(p.equipier)} · ${fiche.autre}` : nomObjet(p.equipier)}</dd>
-          </div>
+          {#if !p.prive}
+            <div>
+              <dt>{t.repere_par}</dt>
+              <dd>{fiche.autre ? `${nomObjet(p.equipier)} · ${fiche.autre}` : nomObjet(p.equipier)}</dd>
+            </div>
+          {/if}
           <div>
             <dt>{t.contenu_estime}</dt>
             <dd>{contenuInteret(p)}</dd>
           </div>
           <div>
             <dt>{t.visibilite}</dt>
-            {#if !fiche.autre && instant < p.repere + jeu.catalogue!.flottes.interet.prive_s}
+            {#if p.prive}
+              <dd>{t.prive_debut}</dd>
+            {:else if !fiche.autre && instant < p.repere + jeu.catalogue!.flottes.interet.prive_s}
               <dd>{remplir(t.prive_encore, { temps: rebours(p.repere + jeu.catalogue!.flottes.interet.prive_s - instant) })}</dd>
             {:else}
               <dd>{t.public}</dd>
@@ -3415,6 +3446,7 @@
   }
 
   .repere {
+    touch-action: none;
     position: absolute;
     left: 0;
     top: 0;

@@ -459,6 +459,11 @@ pub enum Action {
     ReparerVehicules {
         flotte: usize,
     },
+    /// D1365 : répondre à un choix de la prise en main.
+    Choisir {
+        choix: String,
+        option: String,
+    },
     /// Faire remorquer jusqu'à la base une flotte prise par la marée (D695).
     Remorquer {
         flotte: usize,
@@ -864,6 +869,8 @@ pub enum Refus {
     ChassisIncompatible,
     /// D829 : la Métropole ou la Capitale est hors service (sabotée à 0 %).
     StructureHorsService,
+    /// D1427 : ce projet de région est en travaux : on ne le finance pas de nouveau avant leur fin.
+    TravauxEnCours,
     /// Aucune cuve pleine dans la flotte pour éteindre ce feu (D827, D334).
     PasAssezDEau,
     /// Aucun véhicule terrestre armé et debout dans la flotte (D603).
@@ -1245,6 +1252,7 @@ pub fn lancer_horde_du_tutoriel(d: &Donnees, etat: &mut EtatBase, maintenant: i6
         unites,
         aerienne: false,
         tutoriel: true,
+        premiere: false,
     });
 }
 
@@ -1453,6 +1461,7 @@ pub fn recuperer_dans(
         *choisie.soute.entry(objet).or_insert(0.0) += quantite;
     }
     choisie.debordee(d)?;
+    etat.trouvailles += 1;
     Ok(())
 }
 
@@ -1523,7 +1532,7 @@ pub(crate) fn flotte_en_escale(
 fn bruler_carburant(d: &Donnees, flotte: &mut Flotte, duree_s: i64) -> Result<(), Refus> {
     let besoin = flotte.carburant_saut_kg(d, duree_s);
     let reste = flotte.soute.get("carburant").copied().unwrap_or(0.0) - besoin;
-    if reste < -EPSILON {
+    if flotte.carburant_a_bord(d, "carburant") - besoin < -EPSILON {
         return Err(Refus::CarburantInsuffisant);
     }
     if reste <= EPSILON {
@@ -1705,6 +1714,7 @@ fn permise(d: &Donnees, etat: &EtatBase, action: &Action) -> bool {
         | Action::AllumerCentrale
         | Action::Relancer { .. }
         | Action::CommanderRepair { .. }
+        | Action::Choisir { .. }
         | Action::Lot { .. } => true,
         // On vend tout le minerai (sinon il manquerait des TX pour la suite), et à la bonne
         // compagnie : d'abord la Métropole la plus éloignée, puis la plus proche (D539).
@@ -1754,7 +1764,9 @@ fn permise(d: &Donnees, etat: &EtatBase, action: &Action) -> bool {
         Action::PoserTourelle { .. } => etape == TUTO_POSER_TOURELLES,
         Action::ChargerRaffinerie { .. } => etape == TUTO_RAFFINER,
         Action::ReparerBase => etape == TUTO_REPARER_BASE,
-        Action::Ameliorer { batiment } => etape == TUTO_RETAPER && *batiment == IdBatiment::Foreuse,
+        Action::Ameliorer { batiment } => {
+            etape == TUTO_RETAPER && *batiment == crate::choix::a_retaper(d, etat)
+        }
         Action::ReglerPuissance { mode, charge_pct } => {
             etape >= TUTO_REGLER_CHARGE
                 && *mode == Mode::Manuel
@@ -1813,6 +1825,7 @@ fn appliquer(
             etat.tutoriel = TUTO_FINI;
             Ok(())
         }
+        Action::Choisir { choix, option } => crate::choix::choisir(d, etat, choix, option),
         Action::TransfererIa => {
             if etat.tutoriel != TUTO_TRANSFERER_IA {
                 return Err(Refus::DemandeInvalide);
@@ -2901,7 +2914,7 @@ fn appliquer(
             let retour = choisie.carburant_saut_kg(d, destination.duree_s(arrivee));
             // D1152 (Q-K236 : « tous les véhicules terrans consomment du carburant ») : le vol d'approche aussi.
             let aller = duree + d.flottes.saut.approche_s;
-            if choisie.soute.get("carburant").copied().unwrap_or(0.0) + EPSILON
+            if choisie.carburant_a_bord(d, "carburant") + EPSILON
                 < choisie.carburant_saut_kg(d, aller) + retour
             {
                 return Err(Refus::CarburantInsuffisant);
@@ -3408,7 +3421,10 @@ fn appliquer(
             Ok(())
         }
         Action::Recuperer { flotte } => {
-            let mission = etat.mission.as_ref().and_then(|id| d.mission(id));
+            let mission = etat
+                .mission
+                .as_ref()
+                .and_then(|id| crate::missions::trouver(d, etat, id));
             let mission = mission.ok_or(Refus::DemandeInvalide)?;
             // PROVISOIRE : les missions plus dures demandent des combats, pas encore écrits (D1347 : marquées avant).
             if mission.niveau > d.missions.niveau_jouable {
@@ -3430,7 +3446,7 @@ fn appliquer(
         Action::Livrer { flotte } => {
             let portee = flotte_arretee(etat, *flotte)?.mission.clone();
             let mission = portee
-                .and_then(|id| d.mission(&id))
+                .and_then(|id| crate::missions::trouver(d, etat, &id))
                 .ok_or(Refus::DemandeInvalide)?;
             flotte_sur_place(d, etat, *flotte, mission.livraison)?.mission = None;
             etat.tx += mission.prime_tx;
@@ -3440,6 +3456,7 @@ fn appliquer(
                 etat.mission = None;
             }
             if etat.tutoriel == TUTO_LIVRER {
+                crate::choix::livrer(d, etat);
                 etat.tutoriel = TUTO_ACHETER_CARBURANT;
             }
             Ok(())
@@ -4989,7 +5006,7 @@ fn geste_attendu(d: &Donnees, etat: &EtatBase) -> Action {
         TUTO_AFFECTER_MAINTENANCE => Action::AffecterMaintenance { generation: None },
         TUTO_REPARER_BASE => Action::ReparerBase,
         TUTO_RETAPER => Action::Ameliorer {
-            batiment: IdBatiment::Foreuse,
+            batiment: crate::choix::a_retaper(d, etat),
         },
         TUTO_REGLER_CHARGE => Action::ReglerPuissance {
             mode: Mode::Manuel,
@@ -5070,6 +5087,15 @@ pub fn mi_parcours(planete: &str, maintenant: i64) -> Result<EtatBase, Refus> {
 /// Toute la prise en main jouée comme un joueur pressé (le simulateur d'équilibrage, D871) : chaque geste dès
 /// qu'il est possible, sinon on attend 20 s (un trajet, un cargo). Rend la base en jeu libre et l'heure de la fin.
 pub fn prise_en_main_jouee(planete: &str, debut: i64) -> Result<(EtatBase, i64), Refus> {
+    prise_en_main_choisie(planete, debut, 0)
+}
+
+/// La même, en prenant à chaque choix (D1365) l'option de ce rang, ou la dernière.
+pub fn prise_en_main_choisie(
+    planete: &str,
+    debut: i64,
+    rang: usize,
+) -> Result<(EtatBase, i64), Refus> {
     let d = crate::donnees::donnees_de(planete);
     let mut etat = EtatBase::arrivee_avec(d, debut);
     let mut maintenant = debut;
@@ -5081,6 +5107,13 @@ pub fn prise_en_main_jouee(planete: &str, debut: i64) -> Result<(EtatBase, i64),
         // D985 : l'IA fait prendre le prêt de départ chez Floresance, à l'étape des annonces.
         if etat.tutoriel >= TUTO_OUVRIR_ANNONCES && !etat.pret_depart {
             jouer(&mut etat, &Action::EmprunterDepart, maintenant)?;
+        }
+        if let Some(c) = crate::choix::ouvert(d, &etat) {
+            let choisir = Action::Choisir {
+                choix: c.id.clone(),
+                option: c.option[rang.min(c.option.len() - 1)].id.clone(),
+            };
+            jouer(&mut etat, &choisir, maintenant)?;
         }
         let avant = etat.tutoriel;
         let geste = geste_attendu(d, &etat);
@@ -5682,6 +5715,7 @@ mod tests {
         etat.flottes.push(flotte);
         let n = etat.flottes.len() - 1;
         let v = |e: &EtatBase| e.flottes[n].vitesse_route_kmh(d);
+        etat.flottes[n].repartir = false;
         let pareil = v(&etat);
         jouer(
             &mut etat,
@@ -6059,6 +6093,8 @@ mod tests {
             vers: Vec::new(),
             equipe: Vec::new(),
             elan: None,
+            elans: Vec::new(),
+            marche_u: 0.0,
             dangers: Vec::new(),
             carburant: None,
             maree: None,
@@ -6101,6 +6137,8 @@ mod tests {
             vers: Vec::new(),
             equipe: Vec::new(),
             elan: None,
+            elans: Vec::new(),
+            marche_u: 0.0,
             dangers: Vec::new(),
             carburant: None,
             maree: None,

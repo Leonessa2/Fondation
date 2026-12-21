@@ -2,6 +2,7 @@
 // les trajets viennent du moteur ; ici on ne fait que lire un trajet déjà calculé.
 
 import textes from '../textes/fr.json';
+import type { Blessures } from '../types/Blessures';
 import type { Domaine } from '../types/Domaine';
 import type { Flotte } from '../types/Flotte';
 import type { RaidEnRoute } from '../types/RaidEnRoute';
@@ -37,13 +38,18 @@ export function avancee(trajet: Trajet, instant: number): number {
   const total = longueur(trajet);
   const entre = (x: number, a: number, b: number) => Math.max(0, Math.min(1, (x - a) / Math.max(1, b - a)));
   let part = entre(instant, trajet.depart, trajet.arrivee);
-  // Le pilote s'épuise en route (D609) : plus vite jusqu'à `elan`, puis la vitesse normale.
+  // Le pilote s'épuise en route (D609), des unités n'ont plus de rations (D1431) : d'un changement d'allure au suivant.
   if (trajet.elan && total > 0) {
-    const [heure, distance] = trajet.elan;
-    part =
-      instant <= heure
-        ? (distance * entre(instant, trajet.depart, heure)) / total
-        : (distance + (total - distance) * entre(instant, heure, trajet.arrivee)) / total;
+    let avant = [trajet.depart, 0];
+    let apres = [trajet.arrivee, total];
+    for (const e of [trajet.elan, ...(trajet.elans ?? [])]) {
+      if (instant <= e[0]) {
+        apres = e;
+        break;
+      }
+      avant = e;
+    }
+    part = (avant[1] + (apres[1] - avant[1]) * entre(instant, avant[0], apres[0])) / total;
   }
   return trajet.barrage === null || total <= 0 ? part : Math.min(part, trajet.barrage / total);
 }
@@ -554,7 +560,8 @@ export function melangePossible(vaisseaux: Vaisseau[]): boolean {
 export function nomLieu(vue: VueBase, point: Point): string {
   if (surPlace(point, vue.base)) return jeu.nom;
   const missions: Record<string, { titre: string }> = textes.jeu.missions;
-  const mission = jeu.catalogue!.missions.mission.find((m) => m.id === vue.etat.mission);
+  const mission = // D1364 : le lieu choisi pour cette base.
+    vue.missions.find((m) => m.id === vue.etat.mission);
   if (mission && surPlace(point, mission.retrait)) return missions[mission.id].titre;
   const ville = Object.values(jeu.catalogue!.carte.villes).find((p) => surPlace(point, p!));
   return nomPoint(ville ?? point);
@@ -582,6 +589,14 @@ export function niveauVehicule(v: Vaisseau): number {
   return v.equipements.reduce((s, id) => s + niveauDe(v, id), 0) + Math.max(1, niveauDe(v, 'soute'));
 }
 
+/** D1425 : le carburant dont la flotte dispose : tout si elle est équilibrée ; sinon, elle s'arrête avec le premier à sec. */
+export function carburantABord(flotte: Flotte, objet: string): number {
+  const tout = flotte.soute[objet] ?? 0;
+  const roulent = moteurs(flotte);
+  if (flotte.repartir || roulent.length === 0) return tout;
+  return Math.min(tout, Math.min(...roulent.map((v) => v.soute?.[objet] ?? 0)) * roulent.length);
+}
+
 /** Le carburant que la flotte peut brûler (D671) : le plus puissant de sa soute que tous ses
  * véhicules acceptent, selon leur niveau. */
 export function carburantUtilisable(flotte: Flotte) {
@@ -589,7 +604,7 @@ export function carburantUtilisable(flotte: Flotte) {
   if (roulent.length === 0) return null;
   const niveau = Math.min(...roulent.map(niveauVehicule));
   const possibles = jeu.catalogue!.flottes.vitesse.carburant.filter(
-    (c) => c.niveau_min <= niveau && (flotte.soute[c.objet] ?? 0) > 1e-9,
+    (c) => c.niveau_min <= niveau && carburantABord(flotte, c.objet) > 1e-9,
   );
   return possibles.sort((a, b) => a.kg_km - b.kg_km)[0] ?? null;
 }
@@ -602,9 +617,59 @@ export function carburantTropFort(flotte: Flotte) {
   return jeu.catalogue!.flottes.vitesse.carburant.find((c) => c.niveau_min > niveau && (flotte.soute[c.objet] ?? 0) > 0) ?? null;
 }
 
-/** D976 : vrai si la flotte est à sec (après la prise en main, sans carburant au Réservoir) ; D1129 : elle ne bouge plus. */
+/** D976 : vrai si la flotte est à sec (après la prise en main, sans carburant au Réservoir) ; D1129 : elle ne bouge plus.
+ * D1428 : jamais une flotte de Marines seuls, qui marchent sans carburant. */
 export function aSec(flotte: Flotte): boolean {
-  return (jeu.vue?.etat.tutoriel ?? TUTO.LIBRE) >= TUTO.LIBRE && carburantUtilisable(flotte) === null;
+  return moteurs(flotte).length > 0 && (jeu.vue?.etat.tutoriel ?? TUTO.LIBRE) >= TUTO.LIBRE && carburantUtilisable(flotte) === null;
+}
+
+/** D1431 : les positions des unités (des Marines) qui marchent : aucune dans une flotte qui vole. */
+export function marcheurs(flotte: Flotte): number[] {
+  if (flotte.vaisseaux.some(voleSeul)) return [];
+  return flotte.vaisseaux.flatMap((v, i) => (ficheVaisseau(v.modele)?.unite ? [i] : []));
+}
+
+/** D1431 : l'allure de chaque unité qui marche si la flotte partait maintenant (1 : nourrie, pleine vitesse), par position.
+ * Comme le moteur (`rations::allures`). */
+export function allures(flotte: Flotte): Map<number, number> {
+  const r = jeu.catalogue!.flottes.unites.repas;
+  const commune = flotte.repartir || flotte.vaisseaux.length < 2;
+  let reste = flotte.soute[r.objet] ?? 0;
+  return new Map(
+    marcheurs(flotte).map((i) => {
+      const v = flotte.vaisseaux[i];
+      let nourrie = (v.repas?.reste_km ?? 0) > 1e-6;
+      if (!nourrie && (commune ? reste : Math.min(reste, v.soute?.[r.objet] ?? 0)) >= 1 - 1e-6) {
+        nourrie = true;
+        reste -= 1;
+      }
+      const epuisee = 100 - v.degats_pct <= r.etat_min_pct + 1e-6;
+      return [i, nourrie ? 1 : (epuisee ? r.allure_epuise_pct : r.allure_sans_pct) / 100];
+    }),
+  );
+}
+
+/** D1431 : l'état moyen (en %) des unités de l'État d'une structure : leurs blessures au dernier combat, soignées depuis. */
+export function etatEscouades(blesses: Blessures | undefined, instant: number): number {
+  if (!blesses) return 100;
+  const h = Math.max(0, instant - blesses.le) / 3600;
+  return 100 - Math.max(0, blesses.degats_pct - jeu.catalogue!.flottes.unites.repas.soin_pct_h * h);
+}
+
+/** D1431 : les rations de la flotte et ce qu'elles lui font marcher à pleine vitesse, en km : jusqu'à la première unité
+ * qui n'en a plus. */
+export function porteeRations(flotte: Flotte): { n: number; km: number } {
+  const r = jeu.catalogue!.flottes.unites.repas;
+  const n = Math.floor((flotte.soute[r.objet] ?? 0) + 1e-6);
+  const qui = marcheurs(flotte).map((i) => flotte.vaisseaux[i]);
+  if (qui.length === 0) return { n, km: 0 };
+  const entamees = qui.map((v) => v.repas?.reste_km ?? 0);
+  if (!flotte.repartir && flotte.vaisseaux.length > 1) {
+    return { n, km: Math.min(...qui.map((v, i) => entamees[i] + Math.floor((v.soute?.[r.objet] ?? 0) + 1e-6) * r.km)) };
+  }
+  // Chacune en prend une quand la sienne est finie : la première à qui il en manque ralentit la flotte.
+  for (let i = 0; i < Math.min(n, 1000); i++) entamees[entamees.indexOf(Math.min(...entamees))] += r.km;
+  return { n, km: Math.min(...entamees) };
 }
 
 /** D1152 : la vitesse de route de chacun de ceux qui roulent ou volent (km/h, par position dans la flotte), selon ce
@@ -616,10 +681,12 @@ export function vitessesRoute(flotte: Flotte): Map<number, number> {
   const k = r.charge_pct / 100;
   const air = flotte.vaisseaux.some(voleSeul);
   const roulent = flotte.vaisseaux.map((v, i) => [v, i] as const).filter(([v]) => !air || voleSeul(v));
+  // D1431 : une unité va selon ses rations, pas selon ses dégâts.
+  const pas = allures(flotte);
   const fiches = roulent.map(([v, i]) => ({
     i,
-    base: caracteristiques(v).vitesse,
-    etat: 1 - (Math.min(100, Math.max(0, v.degats_pct)) / 100) * (1 - plancher),
+    base: caracteristiques(v).vitesse * (pas.get(i) ?? 1),
+    etat: ficheVaisseau(v.modele)?.unite ? 1 : 1 - (Math.min(100, Math.max(0, v.degats_pct)) / 100) * (1 - plancher),
     soute: souteVehicule(v),
   }));
   const vitesse = (f: (typeof fiches)[number], charge: number) => f.base * Math.max(plancher, f.etat * (1 - Math.min(1, Math.max(0, charge)) * k));
@@ -700,5 +767,5 @@ export function pleinPossible(vue: VueBase, flotte: Flotte): number {
 export function porteeCarburant(flotte: Flotte): number {
   const c = carburantUtilisable(flotte);
   if (!c || c.kg_km <= 0) return 0;
-  return (flotte.soute[c.objet] ?? 0) / (c.kg_km * moteurs(flotte).length);
+  return carburantABord(flotte, c.objet) / (c.kg_km * moteurs(flotte).length);
 }

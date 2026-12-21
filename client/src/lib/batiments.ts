@@ -385,39 +385,6 @@ export function alertes(vue: VueBase): Alerte[] {
   return liste.sort((x, y) => rang(x) - rang(y));
 }
 
-// --- Premiers pas ----------------------------------------------------------------------------
-
-export type Pas = { texte: string; fait: boolean; vers: string; action: string };
-
-/** Les quatre gestes d'une base neuve, cochés d'après l'état de la base. */
-export function premiersPas(vue: VueBase): Pas[] {
-  const etat = vue.etat;
-  const p = t.pas;
-  return [
-    {
-      texte: p.centrale,
-      fait: (etat.batiments.centrale?.niveau ?? 0) >= 1,
-      vers: cheminBatiment('centrale'),
-      action: t.batiments.centrale.nom,
-    },
-    {
-      texte: p.ligne,
-      fait: etat.centrale.lignes.some((ligne) =>
-        PIECES_LIGNE.every((piece) => etageDe(ligne, piece).some((generation) => (generation ?? 0) >= 1)),
-      ),
-      vers: cheminBatiment('centrale'),
-      action: t.batiments.centrale.nom,
-    },
-    {
-      texte: p.recette,
-      fait: etat.fonderie.recette !== null,
-      vers: cheminBatiment('fonderie'),
-      action: t.batiments.fonderie.nom,
-    },
-    { texte: p.robot, fait: etat.foreuse.robots.length >= 3, vers: CHEMIN_METROPOLE, action: p.metropole },
-  ];
-}
-
 // --- Emplacements des bâtiments (ROBX, personnel, baies) --------------------------------------
 
 export type Groupe = {
@@ -632,6 +599,9 @@ export function effetObjet(catalogue: Donnees, objet: string): string {
   if (sac) return remplir(u.sac, { kg: nombre(sac.soute_kg) });
   const pas = catalogue.flottes.unites.deplacement.find((x) => x.id === objet);
   if (pas) return remplir(pas.domaine === 'air' ? u.air : u.sol, { n: nombre(pas.vitesse_kmh) });
+  // D1431 : la ration, carburant des Marines.
+  const { repas } = catalogue.flottes.unites;
+  if (objet === repas.objet) return remplir(u.ration, { km: nombre(repas.km), pct: nombre(repas.ration_pct) });
   const outils: Record<string, string> = t.outils;
   return outils[objet] ?? '';
 }

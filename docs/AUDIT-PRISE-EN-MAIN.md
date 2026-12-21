@@ -293,3 +293,52 @@ Partie entière jouée par l'interface sur Aliare, du Spatioport à la carte fin
 ### Téléphone
 Les variantes téléphone des consignes fonctionnent (« touche MÉTRO, en haut de l'écran », barre rapide) ; le
 visiophone, « Suite » et les deux liens tiennent en bas de l'écran. Rien de bloquant vu.
+
+---
+
+## 10. Troisième regard : est-ce digne d’un triple A ? (D1361, 21/12)
+
+**Pas encore.** Le début accroche ; le milieu reste un guide ; la sortie donnait sur du vide (corrigé).
+| Moment | Verdict | Suite |
+|---|---|---|
+| Arrivée, rallumage, alerte de l’Essaim, combat final | De vrais moments de jeu | Vidéos de Preda pour l’arrivée |
+| Chapitres 2 à 6 | On suit des consignes : aucun choix avant la fin ; 1 500 TX empruntés, 1 480 dépensés aussitôt à la Régie | Q-PEM2 |
+| Trajets du Fox | Quatre attentes de plus d’une minute | Raccourcis (D1361) |
+| Sortie du tutoriel | Aucun but | Carnet de colonie (D1361) |
+| Son | **Le jeu est muet** : ni musique, ni ambiance, ni bruit d’alerte ou de tir | Q-PEM10 : le plus gros écart avec un triple A |
+
+| N° | Question |
+|---|---|
+| Q-PEM9 | Les buts du carnet doivent-ils rapporter quelque chose (TX, objet), ou rester pour l’honneur ? |
+| Q-PEM10 | Du son : musique et bruitages libres trouvés en ligne, ou fournis par Preda ? |
+
+### Réponses de Preda (21/12) et suite (D1362, D1363)
+- **Q-PEM9** : oui, des TX et des objets, versés comme « aide au développement » de la Capitale. Fait.
+- **Q-PEM10** : la musique vient de Suno, faite par Preda ; les effets se cherchent en ligne. Le jeu est prêt à les jouer, il manque les fichiers.
+- **Crédit de développement** : 10 000 TX à 0 %. Fait.
+
+| Ce qui arrêtait le joueur dans sa première heure | Mesure | Réponse |
+|---|---|---|
+| Plus de TX | dès 45 minutes, même avec le crédit | Aides du carnet, courses payées |
+| Rien à faire pendant les recharges | dès 25 minutes | Cinq courses de plus |
+| Aucune menace | première vague après 3 jours | Première horde à 30 minutes |
+
+Reste ouvert : les chapitres 2 à 6 suivent toujours des consignes, sans choix du joueur.
+
+### La carte (D1364)
+| Constat | Mesure | Réponse |
+|---|---|---|
+| Première course trop loin | 11 min en médiane sur Teide, 17 au pire | Lieux choisis pour chaque base : 1 à 3 min le plus souvent |
+| Rien de garanti à découvrir près de chez soi | trouvailles au hasard | Trois trouvailles posées autour de la base |
+| Trajets du tutoriel | 85 s en médiane, 129 au pire | Vitesse 30 → 50 |
+
+### De vrais choix (D1365)
+| Chapitre | Avant | Maintenant |
+|---|---|---|
+| 2 à 6 | Des consignes, une seule réponse | Un choix par chapitre, avec un effet durable |
+| 8 | Contourner la horde, obligatoire | Passer au large, ou la frôler pour 250 TX |
+| Son | Muet | Dix effets ; la musique attend les morceaux de Preda |
+
+| N° | Question |
+|---|---|
+| Q-PEM12 | Les gains de chaque choix sont-ils au bon niveau ? (valeurs de Claude) |

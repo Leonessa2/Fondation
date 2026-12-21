@@ -9,8 +9,8 @@ import type { VueBase } from '../types/VueBase';
 import textes from '../textes/fr.json';
 import { jeu } from './base.svelte';
 import { alertes } from './batiments';
-import { cheminFlotte } from './ecrans';
-import { aSec, estA, nomFlotte, nomLieu } from './flottes';
+import { cheminCompagnie, cheminFlotte } from './ecrans';
+import { allures, aSec, estA, nomFlotte, nomLieu } from './flottes';
 import { nombre, rebours, remplir } from './format';
 import { TUTO } from './visio.svelte';
 
@@ -36,6 +36,16 @@ export function conseils(vue: VueBase): Conseil[] {
     if (!flotte || flotte.vaisseaux.length === 0) continue;
     const nom = nomFlotte(vue, numero);
     const voir: Solution = { libelle: t.voir_flotte, vers: cheminFlotte(numero) };
+    // D1431 : des Marines sans rations : ils marchent moins vite, et leur état baisse.
+    const allure = Math.min(1, ...allures(flotte).values());
+    if (allure < 1 && !flotte.saut) {
+      liste.push({
+        id: `affames:${numero}`,
+        texte: remplir(t.affames, { nom, n: nombre(allure * 100), min: nombre(jeu.catalogue!.flottes.unites.repas.etat_min_pct) }),
+        grave: !estA(flotte, vue.base),
+        solutions: [{ libelle: t.acheter_rations, vers: cheminCompagnie('defense_steel') }, voir],
+      });
+    }
     const prise = vue.prises_maree.find((p) => p.flotte === numero);
     if (prise) {
       // Enlisée : la mer l'a prise ; elle attend, ou on la remorque.

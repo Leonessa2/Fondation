@@ -1,9 +1,10 @@
 <script lang="ts">
   // D1432 : les réglages du joueur, les mêmes au téléphone (menu du compte) et sur PC (smartphone du colon).
   import { activerConseils, ui } from '../../lib/interface.svelte';
-  import { musique } from '../../lib/musique.svelte';
+  import { musique, reglerVolume } from '../../lib/musique.svelte';
   import { choisir, choix, type Choix } from '../../lib/qualite-carte';
   import { choisirTaille, reglages, TAILLES } from '../../lib/reglages.svelte';
+  import { DES_EFFETS, effets, reglerEffets, sonner } from '../../lib/son.svelte';
   import textes from '../../textes/fr.json';
 
   const t = textes.jeu.reglages;
@@ -17,8 +18,14 @@
 <div class="reglages">
   <label class="ligne">
     <span>{t.musique}</span>
-    <input type="range" min="0" max="1" step="0.05" bind:value={musique.volume} />
+    <input type="range" min="0" max="1" step="0.05" value={musique.volume} oninput={(e) => reglerVolume(Number(e.currentTarget.value))} />
   </label>
+  {#if DES_EFFETS}
+    <label class="ligne">
+      <span>{textes.jeu.smartphone.effets}</span>
+      <input type="range" min="0" max="1" step="0.05" value={effets.volume} oninput={(e) => reglerEffets(Number(e.currentTarget.value))} onchange={() => sonner('succes')} />
+    </label>
+  {/if}
   <label class="ligne">
     <span>{t.carte}</span>
     <select value={qualite} onchange={(e) => changerQualite(e.currentTarget.value as Choix)}>

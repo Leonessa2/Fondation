@@ -20,4 +20,8 @@ contenu: { [key in string]: number },
 /**
  * D1133 : le trésor de cette tempête (un seul par planète : le premier qui le ramasse l'emporte).
  */
-tempete?: string, };
+tempete?: string, 
+/**
+ * D1364 : une des trois trouvailles des débuts : seul son colon la voit, jusqu'au bout.
+ */
+prive?: boolean, };

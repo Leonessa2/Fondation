@@ -41,6 +41,9 @@ pub enum Evenement {
         tuees: usize,
         reste: usize,
         flotte_detruite: bool,
+        /// D1426 : la biomasse ramassée.
+        #[serde(default)]
+        biomasse_kg: f64,
     },
     /// Une vague de l'Essaim est arrivée sur la base (D607).
     Vague {
@@ -49,6 +52,9 @@ pub enum Evenement {
         /// Les bâtiments que la horde a pris (D694).
         #[serde(default)]
         corrompus: Vec<crate::types::IdBatiment>,
+        /// D1426 : la biomasse des unités tuées, entrée à l'Entrepôt.
+        #[serde(default)]
+        biomasse_kg: f64,
     },
     /// La ruche d'une vague est tombée avant son arrivée : la vague n'a pas eu lieu.
     VagueArretee { ruche: usize },
@@ -173,6 +179,13 @@ pub enum Evenement {
         #[ts(type = "number")]
         tx: i64,
     },
+    /// D1362 : un but du carnet de colonie atteint, et l'aide au développement que la Capitale verse.
+    AideDeveloppement {
+        but: String,
+        #[ts(type = "number")]
+        tx: i64,
+        objets: std::collections::BTreeMap<String, f64>,
+    },
     /// Une livraison à un bastion du front (D861) : entrée au dépôt à `arrivee` (tout de suite si le colon l'a portée).
     Ravitaillement {
         bastion: usize,
@@ -194,6 +207,8 @@ pub enum Evenement {
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         videe: bool,
     },
+    /// D1428, D1431 : `n` unités de la flotte marchent sans ration : moins vite, et leur état baisse.
+    Affamees { flotte: usize, n: usize },
     /// D862 : une flotte armée a nettoyé un bastion infecté. D1113 : `manque`, elle a perdu le combat contre l'infection.
     Nettoyage {
         flotte: usize,
@@ -233,6 +248,12 @@ pub enum Evenement {
         bastion: usize,
         #[ts(type = "number")]
         tx: i64,
+        #[ts(type = "number")]
+        civisme: i64,
+    },
+    /// D1427 : des plaques données ou posées par un Réparateur sur une structure d'État : leur civisme.
+    CivismePlaques {
+        plaques: f64,
         #[ts(type = "number")]
         civisme: i64,
     },
@@ -280,6 +301,9 @@ pub enum Evenement {
         attaquant: String,
         base_pct: f64,
         pille_kg: f64,
+        /// D1426 : les débris de sa flotte, entrés à l'Entrepôt.
+        #[serde(default)]
+        debris_kg: f64,
     },
     /// D959 : une flotte a déposé son colis en gare.
     ColisDepose { flotte: usize, gare: String },

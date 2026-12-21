@@ -211,15 +211,24 @@ pub(crate) async fn verser_peage(
             continue;
         };
         let cle = moteur::regions::cle(&fiche.id, &region);
-        let ligne: Option<(i32, i64, f64)> = sqlx::query_as(
-            "select niveau, tx, quantite from chantiers where planete = $1 and id = $2 for update",
+        sqlx::query("select 1 from chantiers where planete = $1 and id = $2 for update")
+            .bind(planete)
+            .bind(&cle)
+            .execute(&mut *c)
+            .await?;
+        let ligne: Option<(i32, i64, f64, Option<i64>)> = sqlx::query_as(
+            "select niveau, tx, quantite, travaux_fin from chantiers_a_jour where planete = $1 and id = $2",
         )
         .bind(planete)
         .bind(&cle)
         .fetch_optional(&mut *c)
         .await?;
-        let (niveau, tx, quantite) = ligne.unwrap_or((0, 0, 0.0));
-        let Some(besoin) = fiche.besoin(u32::try_from(niveau).unwrap_or(0)) else {
+        let (niveau, tx, quantite, travaux) = ligne.unwrap_or((0, 0, 0.0, None));
+        // D1427 : en travaux, elle n'a pas besoin d'argent.
+        let Some(besoin) = fiche
+            .besoin(u32::try_from(niveau).unwrap_or(0))
+            .filter(|_| travaux.is_none())
+        else {
             au_tresor += part;
             continue;
         };
@@ -228,22 +237,24 @@ pub(crate) async fn verser_peage(
         if donne <= 0 {
             continue;
         }
-        let (niveau, tx, quantite) =
+        let (tx, quantite, travaux) =
             if tx + donne >= besoin.tx && quantite >= besoin.quantite - 1e-9 {
-                (niveau + 1, 0, 0.0)
+                let reel = crate::bases::maintenant_ms().div_euclid(1000);
+                (0, 0.0, Some(reel + d.chantiers.travaux_s))
             } else {
-                (niveau, tx + donne, quantite)
+                (tx + donne, quantite, None)
             };
         sqlx::query(
-            "insert into chantiers (planete, id, niveau, tx, quantite) values ($1, $2, $3, $4, $5) \
+            "insert into chantiers (planete, id, niveau, tx, quantite, travaux_fin) values ($1, $2, $3, $4, $5, $6) \
              on conflict (planete, id) do update set niveau = excluded.niveau, tx = excluded.tx, \
-             quantite = excluded.quantite",
+             quantite = excluded.quantite, travaux_fin = excluded.travaux_fin",
         )
         .bind(planete)
         .bind(&cle)
         .bind(niveau)
         .bind(tx)
         .bind(quantite)
+        .bind(travaux)
         .execute(&mut *c)
         .await?;
     }

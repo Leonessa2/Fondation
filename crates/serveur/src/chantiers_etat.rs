@@ -200,7 +200,7 @@ pub(crate) fn rendre(
     res.reparateurs = restent;
     let mut lignes = Vec::new();
     for f in finies {
-        moteur::reparateurs_etat::restituer(base, &f);
+        moteur::reparateurs_etat::restituer(base, &f, instant);
         let (carburant, colon) = f.colon.as_ref().map_or_else(
             || ("carburant".to_string(), String::new()),
             |c| (c.carburant.clone(), moteur::registre::colon(&c.base)),

@@ -110,6 +110,7 @@ export const CATEGORIES: Record<string, Dessin> = {
 const SAC_A_DOS = 'M7 9a5 5 0 0110 0v11H7z M9.5 4.5V3h5v1.5 M9 13h6v4H9z M7 11H5v6h2 M17 11h2v6h-2';
 const OBJETS_UNITE: Record<string, Dessin> = {
   uni_sac: { trace: SAC_A_DOS, couleur: '#e2c264' },
+  ration: { trace: 'M4 8h16v11H4z M4 8l2-3h12l2 3 M9 12h6 M12 5v3', couleur: '#e2c264' },
   sac_dos: { trace: SAC_A_DOS, couleur: '#e2c264' },
   uni_deplacement: { trace: 'M8 3h6v9l6 3v4H6V9z M6 19v2h14v-2 M10 7h4', couleur: '#e2c264' },
   bottes: { trace: 'M8 3h6v9l6 3v4H6V9z M6 19v2h14v-2 M10 7h4', couleur: '#e2c264' },

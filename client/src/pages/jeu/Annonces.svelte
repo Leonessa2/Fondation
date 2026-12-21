@@ -2,6 +2,7 @@
   // Preum's (D541, D984) : les annonces de missions de la Capitale, « au premier qui l'accomplit ». Le détail
   // s'ouvre dans le visiophone. Pendant la prise en main, l'IA y fait ouvrir « Caisses perdues ».
   import { jeu } from '../../lib/base.svelte';
+  import { distanceCarte as distance, nomPoint } from '../../lib/carte';
   import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
@@ -16,7 +17,10 @@
   const a = textes.jeu.annonces;
   const annonces: Record<string, { titre: string; texte: string }> = textes.jeu.missions;
   const catalogue = jeu.catalogue!;
-  const missions = catalogue.missions.mission;
+  // D1364 : les lieux choisis pour cette base, la plus proche d'abord.
+  const missions = $derived(vue.missions);
+  const km = (m: (typeof vue.missions)[number]): string =>
+    nombre((distance(vue.base, m.retrait) + distance(m.retrait, m.livraison)) * catalogue.flottes.regles.km_par_u);
   const etape = $derived(vue.etat.tutoriel);
   // D1432 (A7) : les missions à prendre d'abord ; les accomplies et celles qui ne se jouent pas encore se replient.
   const jouable = (m: (typeof missions)[number]) =>
@@ -44,6 +48,7 @@
         </div>
       </div>
       <p class="prix">{a.prime} <b>{nombre(m.prime_tx)}</b> TX</p>
+      <p class="meta">{remplir(a.chemin, { depart: nomPoint(m.retrait), arrivee: nomPoint(m.livraison), km: km(m) })}</p>
       <button
         class="voir"
         class:clignote={etape === TUTO.OUVRIR_ANNONCES && pret() && m.id === catalogue.missions.tutoriel && ui.mission !== m.id}

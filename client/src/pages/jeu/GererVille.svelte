@@ -9,6 +9,7 @@
   import { tourellesStructure } from '../../lib/batimentsEtat';
   import { gereEtat } from '../../lib/etat.svelte';
   import { remplir } from '../../lib/format';
+  import { etatEscouades } from '../../lib/flottes';
   import textes from '../../textes/fr.json';
   import type { ChantierEtat } from '../../types/ChantierEtat';
   import type { GesteStructure } from '../../types/GesteStructure';
@@ -46,6 +47,8 @@
   // D1305 : une morte est morte : seule une nouvelle, envoyée par la Capitale, prend sa place.
   const perdues = $derived(partie === 'caserne' ? Math.ceil(gestion.escouades_perdues ?? 0) : 0);
   const enPlace = $derived(Math.max(0, total - auDepot - perdues));
+  /** D1431 : l'état de ses escouades, blessées aux combats. */
+  const etatTroupes = $derived(partie === 'caserne' ? etatEscouades(gestion.blesses, jeu.vue?.maintenant ?? 0) : 100);
   // D1304 : son stock, en deux : le Dépôt (objets) et la Cuve (liquides).
   const ts = textes.jeu.gestion_etat;
   const stock = $derived(Object.entries(chantier?.stock ?? {}) as [string, number][]);
@@ -124,6 +127,7 @@
       <span class="compte">
         {remplir(partie === 'enceinte' ? tg.tourelles_en_place : tg.escouades_en_place, { n: enPlace, total })}
         {#if auDepot > 0}<em>· {remplir(tg.au_depot_n, { n: auDepot })}</em>{/if}
+        {#if etatTroupes < 99.5}<em>{remplir(textes.jeu.front.escouades_etat, { n: nombre(etatTroupes) })}</em>{/if}
         {#if perdues > 0}<em class="mortes">· {remplir(tg.mortes_n, { n: perdues })}</em>{/if}
       </span>
       {#if admin && total > 0}

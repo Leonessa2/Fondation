@@ -149,3 +149,53 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - Une unité tuée (Marine) perd ce qu'elle portait.
 - PROVISOIRE (Q-K331) : munitions et carburant servent à toute la flotte, quel que soit le véhicule qui les porte.
 - `Flotte.soute` reste la somme exacte des stockages (`portage.rs`) : les flottes d'avant se rangent seules, sans migration.
+
+**D1425 · 21/12/2026 · « Équilibrer le chargement » enclenché de base, avec munitions et carburant** (Preda, 21/12, réponse à Q-K331 : « les munitions et carburant peuvent être stockés dans un véhicule et être répartis à toute la flotte comme pour les items quand le bouton est enclenché ; il est enclenché de base »).
+- Enclenché : le poids se partage en route, et les munitions et le carburant d'un seul véhicule servent à toute la flotte.
+- Coupé : chacun tire et roule avec les siens. La flotte s'arrête avec le premier à sec ; le carburant reçu remplit les Cuves à parts égales, dans la place de chacune.
+- Les flottes déjà formées passent en mode enclenché (état version 23). `portage.rs` (`Reserve`, `carburant_a_bord`).
+- Q-K332 close : le Radar reste (« la Tour radar propre à la logistique »).
+
+**D1426 · 21/12/2026 · Ce que laissent les combats** (Preda, 21/12, réponse à Q-K314 : « une horde tuée laisse de la biomasse ; une flotte qui attaque notre colonie et qui subit des dégâts donne des débris métalliques à la base »).
+- Biomasse : 0,5 à 15 kg par bête tuée selon sa classe, dans la soute de la flotte victorieuse (horde croisée ou interceptée) ou à l'Entrepôt (horde devant la base).
+- Débris : 7 % de fer et 3 % de cuivre de la masse d'un véhicule pour 100 % d'état perdu, à l'Entrepôt de la base raidée. Une unité à pied n'en laisse pas.
+- Ce qui ne tient pas dans la place libre est perdu. Rien pendant la prise en main. Journal, rapport de combat, Wiki. `restes.rs`.
+
+**D1427 · 21/12/2026 · Travaux des projets de région, civisme des plaques** (valeurs décidées le 21/12, Q-K273, Q-K260, Q-K264).
+- Un projet de région financé passe par 24 h réelles de travaux ; son niveau compte à leur fin, et on ne le finance plus d'ici là. Un péage qui tombe pendant les travaux va au Trésor. Les chantiers de toute la planète (repousser les vers) agissent tout de suite.
+- Migration 0081 : colonne `travaux_fin` et vue `chantiers_a_jour`, que tout le serveur lit.
+- Les plaques données à une infrastructure, ou posées par les Réparateurs d'un colon, valent 48 points de civisme les cent, comme au front ; pour les plaques posées, au retour de la flotte.
+
+**D1428 · 21/12/2026 · Les rations nourrissent les Marines** (Preda, 21/12, réponse à Q-CUI14 : « les rations doivent être le consommable des units, sans quoi leur barre d'état diminue et sont donc moins efficaces en combat »).
+- Une escouade mange une ration toutes les 24 h réelles. Arrêtée à la base, elle la prend à l'Entrepôt ; ailleurs, dans sa flotte (dans son seul sac si « Équilibrer le chargement » est coupé). S'il n'y en a pas assez, elles se partagent, une à la fois.
+- Sans ration : 2 points d'état de moins par heure, et ses tirs perdent autant en puissance. Nourrie de nouveau, elle regagne 4 points par heure de ce que la faim lui a pris.
+- PROVISOIRE (Q-K333) : la faim ne tue pas, elle s'arrête à 25 % d'état ; une absence de quelques jours ne coûte pas ses Marines au joueur.
+- PROVISOIRE : Defense Steel vend la ration 20 TX (5 kg), en attendant la Cuisine des Workers (maquette v5.4, pas validée).
+- Rangée au Spatioport ou pendant la prise en main, une escouade ne mange pas. Les escouades de l'État ne mangent pas encore.
+- `rations.rs`, champ `Vaisseau.repas`, journal `affamees`, conseil de l'Aide de camp, jauge « Rations » sur la page du Marine, Wiki.
+
+**D1431 · 21/12/2026 · Les rations, carburant des unités** (Preda, 21/12 : « on va plutôt utiliser les rations comme carburant pour les units, ça sera plus facile à comprendre pour les joueurs » ; remplace les repas de D1428).
+- En marche, une escouade consomme une ration tous les 50 km. Sans ration, elle avance quand même : à 50 % de sa vitesse, en perdant 1 point d'état par km ; à 25 % d'état, à 25 % de sa vitesse, sans plus rien perdre. Dans une flotte qui vole, elle ne marche pas. Les rations sont celles de la flotte (de son seul sac si « Équilibrer le chargement » est coupé). Un trajet a donc jusqu'à trois allures et plus : `Trajet.elans`, lu par le moteur et par la carte.
+- Son allure dépend de ses rations, plus de ses dégâts. Ses tirs suivent son état (jamais sous 25 %). À 100 % de dégâts, elle meurt (D1115) : la marche ne tue pas.
+- Arrêtée, ses dégâts baissent de 1 point par heure réelle ; de 6 avec des rations (une ration rend 20 points) ; de 12, sans ration, à la colonie, au Spatioport et près d'un Superviseur, d'une Métropole, de la Capitale, de l'Iris ou d'un bastion debout. En marche, elle ne guérit pas.
+- « Les units doivent avoir le même fonctionnement, qu'elles soient gérées par l'État, etc. » : les escouades des villes et des bastions gardent leurs blessures d'un combat à l'autre (moyenne des survivantes, `gestion.blesses`), tirent selon leur état et guérissent de 12 points par heure. Elles se déplacent en train : elles ne consomment pas de ration.
+- Chiffres provisoires, décidés par Claude (`[unites.repas]`). Q-K333 fermée.
+
+**D1429 · 21/12/2026 · Ergonomie : réponses de Preda à l'audit** (`AUDIT-ERGONOMIE.md`, partie 8 ; rien n'est codé).
+- Q-ERG1 : le résumé « Pendant ton absence » se met en tête de l'avant-poste.
+- Q-ERG2 : pas d'aide écrite pour le joueur, « il découvre seul » (le Wiki reste réservé, D1325).
+- Q-ERG3 : sur un écran de moins de 1 600 px, le visiophone s'ouvre par-dessus l'écran, « pour éviter de déformer la page ».
+- Q-ERG4 : les points à régler de la base s'affichent dans « À faire » seulement ; le visiophone garde les flottes et les attaques (précise D1152).
+- Q-ERG5 (« à toi de voir si c'est mieux ») : oui, les onglets des bâtiments aussi au téléphone, à essayer d'abord sur la Centrale et l'Assembleuse.
+
+**D1430 · 21/12/2026 · Trois pannes : EDG, ralenti d'une ruche, prise en main bloquée** (Preda, 21/12 : « Corrige les deux pannes » ; la troisième, trouvée en rejouant la prise en main). Codé sur la branche `ergonomie`, pas en ligne.
+- EDG : toute base lue par le serveur est mise à la version du jeu (`lire_etat`), et un bâtiment retiré ne compte plus aux points. Une ancienne Tour de drones n'arrête plus la page.
+- Ralenti : il dessine les Aiguillons et les Sporuleurs. La démonstration ne se montre jamais dans le jeu ; un combat illisible le dit. ✕ et [Échap] ferment toujours.
+- Prise en main : depuis D1424, charger les pièces dans le Fox ne faisait plus avancer l'étape 26. Tout nouveau joueur y restait. Corrigé ; une base déjà bloquée repart à sa prochaine lecture.
+
+**D1432 · 21/12/2026 · L'audit d'ergonomie codé** (Preda, 21/12 : « si oui code toute la liste »). Détail et restes : `AUDIT-ERGONOMIE.md`, partie 9. Branche `ergonomie`, pas en ligne.
+- Visiophone : replié, une bande au bord droit que la page ne touche plus (sauf sur les cartes : un onglet). Sous 1 600 px, il commence replié.
+- Téléphone : la rangée des lieux sur toutes les pages, « Lieu » retiré de la barre du bas (Q-MOB2), Retour ferme d'abord le panneau ouvert, onglets des bâtiments (Q-ERG5), montages d'exemple de la Façonneuse (Q-MOB1), 12 px et 44 px au moins.
+- « Pendant ton absence » en tête de l'avant-poste (Q-ERG1), « À faire » trié par urgence avec le geste sur place (Q-ERG4).
+- PROVISOIRE, valeurs de Claude : l'avis d'attaque d'une ruche joue 40 combats à blanc avec les règles du moteur ; « Favorable » dès 70 % de victoires, « Perdu d'avance » sous 10 % avec au moins 50 % de défaites. Une flotte est « presque détruite » sous 10 % d'état (affichage seul).
+- Le largage de la capsule et la réinstallation d'une colonie, sans retour possible, se confirment en un second clic.

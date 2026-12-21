@@ -18,7 +18,7 @@
   import BatimentAbsent from './BatimentAbsent.svelte';
   import ActionDebut from './ActionDebut.svelte';
   import Debut from './Debut.svelte';
-  import PremiersPas from './PremiersPas.svelte';
+  import Carnet from './Carnet.svelte';
   import Resume from './Resume.svelte';
   import Travaux from './Travaux.svelte';
 
@@ -83,7 +83,7 @@
     {#if batiment !== null && ouvert === null && !debut}<BatimentAbsent {batiment} />{/if}
     {#if famille === null}
       <!-- D1432 : « À faire » d'abord ; le carnet vient après. -->
-      <Resume {vue}><PremiersPas {vue} /></Resume>
+      <Resume {vue}><Carnet {vue} /></Resume>
     {:else}
       {#each visibles as p (p.id)}
         {@const deplie = p.id === batiment}
@@ -120,7 +120,7 @@
           {#if deplie}
             <div class="dedans">
               {#if debut}
-                {#if !(etape === TUTO.RETAPER && p.id === 'foreuse')}
+                {#if !(etape === TUTO.RETAPER && p.id === batimentVise(etape))}
                   <ActionDebut {vue} batiment={p.id} />
                 {:else}
                   <Travaux fiche={p.fiche} vise={etape === TUTO.RETAPER && !parle && p.id === batimentVise(etape)} />

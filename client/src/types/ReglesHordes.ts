@@ -85,4 +85,8 @@ contact_u: number,
 /**
  * … avec cette chance (en %), tirée une fois par horde et par flotte.
  */
-attaque_pct: number, };
+attaque_pct: number, 
+/**
+ * D1426 : la biomasse (kg) que laisse une unité tuée, selon sa classe.
+ */
+biomasse_kg: { [key in ClasseEssaim]?: number }, };

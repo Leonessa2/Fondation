@@ -545,6 +545,7 @@ pub fn eclore(d: &Donnees, etat: &mut crate::etat::EtatBase, nid: &Butin) -> boo
 /// Le butin, vu comme un point d'intérêt : on le récupère de la même façon (D611).
 pub fn comme_point(b: &Butin) -> crate::interet::PointInteret {
     crate::interet::PointInteret {
+        prive: false,
         numero: 0,
         sorte: b.sorte.clone(),
         point: b.point,

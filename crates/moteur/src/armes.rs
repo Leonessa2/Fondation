@@ -387,6 +387,8 @@ pub struct ReglesUnites {
     /// D1417 : ce qui fait marcher ou voler une unité (Bâtiment-Unité Sol ou Air).
     #[serde(rename = "deplacement")]
     pub deplacements: Vec<DeplacementUnite>,
+    /// D1428 : ce que mange une unité.
+    pub repas: crate::rations::ReglesRepas,
 }
 
 /// D1417 : un sac à dos : ce que porte l'unité qui l'a.
@@ -528,6 +530,21 @@ pub fn deployer_unites(d: &mut Donnees) {
             vente: Some((achat * rachat / 100.0).round()),
         });
     }
+    // D1428 : les rations, qui se mangent et ne se reprennent pas.
+    d.objets.objets.push(FicheObjet {
+        id: r.repas.objet.clone(),
+        categorie: "unite".into(),
+        vrac: false,
+        poids_kg: r.repas.poids_kg,
+        liquide: false,
+    });
+    d.metropole.articles.push(Article {
+        objet: r.repas.objet.clone(),
+        compagnie: compagnie.clone(),
+        ligue: None,
+        achat: Some(r.repas.achat),
+        vente: None,
+    });
     let listes = [
         (TOUTES_ARMES, ids),
         (TOUS_SACS, r.sacs.iter().map(|s| s.id.clone()).collect()),

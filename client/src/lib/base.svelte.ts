@@ -37,6 +37,7 @@ import { suivrePresence } from './absence.svelte';
 import { cheminBatiment } from './ecrans';
 import { lire, type Ligne } from './journal';
 import { chargerMoteur, type Moteur } from './moteur';
+import { sonner } from './son.svelte';
 import { attente, TUTO, visio } from './visio.svelte';
 
 /** D966 : un avis venu du journal garde son lien (un clic y mène, une position comprise). */
@@ -216,6 +217,7 @@ export function annoncer(avis: Avis): void {
   // D1432 : une action du joueur n'est pas une nouvelle : elle ne compte pas parmi les non lus en jeu libre.
   jeu.journal = [{ instant: maintenant(), genre: avis.genre, texte: avis.texte }, ...jeu.journal].slice(0, 60);
   if ((jeu.vue?.etat.tutoriel ?? TUTO.LIBRE) < TUTO.LIBRE) jeu.non_lus += 1;
+  sonner(avis.genre === 'erreur' ? 'refus' : 'succes');
   afficher(avis);
 }
 

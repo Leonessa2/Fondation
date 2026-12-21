@@ -285,7 +285,9 @@ fn avancer_sans_cargo(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
         reste_h -= pas;
         morceaux += 1;
     }
-    etat.calcule_le = maintenant;
+    let depuis = std::mem::replace(&mut etat.calcule_le, maintenant);
+    // D1431 : les unités ont marché (leurs rations, leur état), ou guéri.
+    crate::rations::avancer(d, etat, depuis, maintenant);
 }
 
 /// Seuils de poids d'un stock : à 100 %, 110 %, 120 %… de la capacité, le malus de surcharge change ;
@@ -672,6 +674,7 @@ mod tests {
             unites: Vec::new(),
             aerienne: false,
             tutoriel: false,
+            premiere: false,
         });
         let depart = &depart;
         let mut d_un_coup = depart.clone();

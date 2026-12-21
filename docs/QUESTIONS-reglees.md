@@ -976,3 +976,17 @@ Lequel ?
 **Réponse de Preda (21/12)** : « ce ne sont pas des réglages, il faut voir une architecture comme les Châssis-Bâtiment-Terran ; ce sont des bâtiments qui composent l’unité, dans lesquels on peut mettre des items qui définiront ses caractéristiques ». Architecture proposée : `PLAN-STRUCTURE-BATIMENTS.md` § 6, à valider avant de coder.
 
 > **Clos le 21/12/2026** : répondu par Preda : l’architecture en bâtiments est validée, codée en D1417 (une seule unité ; « Sol ou Air » reçoit des bottes ou un réacteur dorsal).
+
+**Q-K331 · 21/12 · Munitions et carburant dans une flotte (D1424).** Chaque véhicule a son stockage. Un véhicule sans munitions peut-il tirer avec celles d'un autre véhicule de sa flotte, et rouler avec son carburant ? PROVISOIRE : oui, ils se ravitaillent entre eux ; sinon il faudrait charger chacun à la main avant chaque sortie.
+
+> **Clos le 21/12/2026** : répondu par Preda : partagés quand « Équilibrer le chargement » est enclenché, ce qu’il est de base : D1425.
+
+**Q-K332 · 21/12 · Le Radar de la colonie (D1418).** Preda : « supprime les drones pour l'instant et tour radar ». La Tour de drones et les drones sont retirés. Le bâtiment Radar de la colonie (demandé le 20/12) doit-il partir aussi ? PROVISOIRE : il reste.
+
+> **Clos le 21/12/2026** : répondu par Preda : le Radar reste, propre à la logistique.
+
+**Q-K314 · 20/12 · Les hordes contre un Superviseur ou une infrastructure (D1320).** Leur combat est rejoué à chaque lecture (Superviseurs) : on ne sait pas encore leurs mortes. Pour l'instant elles rentrent entières à leur couvée (elles sont rares : 5 % des hordes vers une base). Les compter comme contre un bastion (un combat gardé une fois) ? Et les unités mortes laissent-elles de la biomasse (Q-ECO5, prévu au lot L2) ?
+
+**Mise à jour (21/12)** : les hordes contre un Superviseur restent rares, leurs survivantes entières : gardé. Reste ta décision : les unités mortes laissent-elles de la biomasse que les colons ramassent (Q-ECO5) ?
+
+> **Clos le 21/12/2026** : répondu par Preda : une horde tuée laisse de la biomasse : D1426.

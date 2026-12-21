@@ -16,7 +16,7 @@
   const interets: Record<string, string> = textes.jeu.planete.interets;
   const butins: Record<string, string> = textes.jeu.planete.butins;
   const annonces: Record<string, { titre: string }> = textes.jeu.missions;
-  const missions = jeu.catalogue!.missions.mission;
+  const missions = $derived(vue.missions);
   const etape = $derived(vue.etat.tutoriel);
 
   /** D1410 : le bouton dit le geste et son prix ; `note`, au-dessus, dit de quoi il s’agit (objet, stock, lieu).

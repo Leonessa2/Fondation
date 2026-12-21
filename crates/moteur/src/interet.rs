@@ -87,6 +87,10 @@ pub struct PointInteret {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub tempete: Option<String>,
+    /// D1364 : une des trois trouvailles des débuts : seul son colon la voit, jusqu'au bout.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub prive: bool,
 }
 
 /// D1133 (Preda, 16/12, Q-K88 : « un trésor de tempête par planète ») : oublie les trésors qu'un autre colon a déjà
@@ -100,7 +104,9 @@ pub fn oublier_tresors_pris(etat: &mut EtatBase) {
 impl PointInteret {
     /// Vrai si tous les colons de la planète le voient (D631).
     pub fn public(&self, d: &Donnees, maintenant: i64) -> bool {
-        self.repere + d.flottes.interet.prive_s <= maintenant && maintenant < self.expire
+        !self.prive
+            && self.repere + d.flottes.interet.prive_s <= maintenant
+            && maintenant < self.expire
     }
 
     /// Ce qu'on y récupère.
@@ -305,6 +311,7 @@ pub fn reperer(
             repere,
             contenu,
             tempete: None,
+            prive: false,
         });
         let note = crate::journal::Evenement::PointInteret {
             sorte,
@@ -353,6 +360,7 @@ fn deterrer(
         repere,
         contenu: contenu_adapte(d, sorte, niveau),
         tempete: Some(g.id.clone()),
+        prive: false,
     });
     let note = crate::journal::Evenement::PointInteret {
         sorte: sorte.id.clone(),
@@ -617,6 +625,7 @@ mod tests {
             repere: T0,
             contenu: BTreeMap::new(),
             tempete: None,
+            prive: false,
         };
         assert!(!p.public(d, T0 + d.flottes.interet.prive_s - 1));
         assert!(p.public(d, T0 + d.flottes.interet.prive_s));
@@ -648,6 +657,7 @@ mod tests {
             repere: T0,
             contenu: BTreeMap::new(),
             tempete: None,
+            prive: false,
         });
         let recuperer = Action::RecupererInteret {
             flotte: 0,

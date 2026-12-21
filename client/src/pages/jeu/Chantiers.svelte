@@ -198,7 +198,10 @@
                 {#if !fini(c)}<span class="vert">→ {effet(c, c.effet_suivant, c.niveau + 1)}</span>{/if}
               </div>
             {/if}
-            {#if !fini(c)}
+            {#if c.travaux_reste_s}
+              <!-- D1427 : financé, le projet prend effet à la fin de ses travaux. -->
+              <div class="mono travaux" role="status">{remplir(t.travaux, { temps: dureeJeuReel(c.travaux_reste_s) })}</div>
+            {:else if !fini(c)}
               {#each [{ nom: 'TX', a: c.tx, b: c.besoin_tx, or: true }, { nom: nomObjet(c.objet), a: c.quantite, b: c.besoin_quantite, or: false }] as j (j.nom)}
                 <div class="besoin">
                   <div class="mono ligne"><span>{j.nom}</span><span class="clair">{nombre(j.a)} / {nombre(j.b)}</span></div>
@@ -238,9 +241,9 @@
             {/if}
             <div class="pied">
               <span class="note">{remplir(t.contributeurs, { n: c.contributeurs })}</span>
-              {#if !fini(c) && !deplie}
+              {#if !fini(c) && !c.travaux_reste_s && !deplie}
                 <button class="donner" aria-expanded="false" onclick={() => (ouvert = c.id)}>{t.contribuer_ouvrir}</button>
-              {:else if !fini(c)}
+              {:else if !fini(c) && !c.travaux_reste_s}
                 {@const vide = !don || (!(don.tx > 0) && !(don.quantite > 0))}
                 <!-- D746, D747 : « verbe · montant » ; sans montant, la raison est écrite dans le bouton. -->
                 <button class="donner" class:desactive={vide} disabled={jeu.occupe || vide} onclick={() => void contribuer(c)}>
@@ -257,6 +260,12 @@
 {/if}
 
 <style>
+  .travaux {
+    padding: 10px 12px;
+    border-left: 2px solid #ffb547;
+    background: rgba(255, 181, 71, 0.08);
+    color: #ffd79a;
+  }
   .categorie {
     margin: 8px 0 0;
     font: 700 12px/1 var(--titre);

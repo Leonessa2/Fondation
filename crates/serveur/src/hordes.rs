@@ -1389,6 +1389,7 @@ pub(crate) async fn avancer(
                 unites: lire_unites(&unites),
                 aerienne,
                 tutoriel: false,
+                premiere: false,
             });
         }
         sqlx::query("update hordes set remise = true where id = $1")

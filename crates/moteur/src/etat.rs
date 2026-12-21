@@ -15,7 +15,7 @@ use crate::flottes::{Flotte, Vaisseau};
 use crate::types::{Combustible, IdBatiment, Ligue, Mode, Outil, Piece};
 
 /// Version du format de l'état (pour le faire évoluer sans casser les bases existantes).
-pub const VERSION_ETAT: u32 = 22;
+pub const VERSION_ETAT: u32 = 23;
 
 /// D1107 : les roches brutes retirées du jeu (il ne reste que la roche brute du sous-sol).
 pub const ROCHES_RETIREES: [&str; 21] = [
@@ -360,6 +360,10 @@ pub struct EtatBase {
     /// D1166 : ses dons de plaques aux infrastructures, que le serveur inscrit après l'action.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dons_infra: Vec<crate::infrastructures::DonInfra>,
+    /// D1427 : les plaques données ou posées sur les structures d'État et leur civisme, que le serveur doit inscrire.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(skip)]
+    pub plaques_civisme: Vec<(f64, i64)>,
     /// D1170 : l'état (en %) des structures d'État de sa planète (`bastion:3`, `superviseur:2`, `infra:<id>`…) ; le
     /// serveur l'écrit avant une action de réparation.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -515,6 +519,20 @@ pub struct EtatBase {
     /// Les missions déjà accomplies (D544).
     #[serde(default)]
     pub missions_faites: Vec<String>,
+    /// D1362 : les buts du carnet de colonie atteints, dont l'aide de la Capitale est versée.
+    #[serde(default)]
+    pub carnet: Vec<String>,
+    /// D1365 : les choix du joueur pendant la prise en main (choix → option).
+    #[serde(default)]
+    pub choix: BTreeMap<String, String>,
+    /// D1362 : la première horde du jeu libre a été lancée.
+    #[serde(default)]
+    pub premiere_horde: bool,
+    /// D1364 : les trouvailles ramassées sur la carte, et celles des débuts déjà posées autour de la base.
+    #[serde(default)]
+    pub trouvailles: u32,
+    #[serde(default)]
+    pub premieres_trouvailles: bool,
     /// Dégâts généraux de la base, en % (D531) : végétation, corrosion, passage de l'Essaim.
     /// Repair et l'équipe de maintenance les réparent ; à part de l'état de chaque bâtiment.
     #[serde(default)]
@@ -991,6 +1009,7 @@ impl EtatBase {
             besoins_capitale: Vec::new(),
             infras_pct: BTreeMap::new(),
             dons_infra: Vec::new(),
+            plaques_civisme: Vec::new(),
             chantiers_pct: BTreeMap::new(),
             engagements_chantier: Vec::new(),
             rappels_chantier: Vec::new(),
@@ -1052,6 +1071,11 @@ impl EtatBase {
             colis_deposes: Vec::new(),
             mission: None,
             missions_faites: Vec::new(),
+            carnet: Vec::new(),
+            choix: BTreeMap::new(),
+            premiere_horde: false,
+            trouvailles: 0,
+            premieres_trouvailles: false,
             degats_pct: 0.0,
         };
         // D279 : ses deux gisements, ceux de son emplacement.
@@ -1165,6 +1189,12 @@ impl EtatBase {
             self.marines_en_batiments();
         }
         self.retirer_drones();
+        // D1425 : « Équilibrer le chargement » est enclenché de base.
+        if self.version < 23 {
+            for f in &mut self.flottes {
+                f.repartir = true;
+            }
+        }
         crate::actions::pieces_chargees(donnees(), self);
         self.version = VERSION_ETAT;
     }

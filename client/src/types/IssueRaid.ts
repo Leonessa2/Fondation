@@ -30,6 +30,10 @@ bouclier_pct: number,
  */
 pille: { [key in string]: number }, 
 /**
+ * D1426 : les débris de la flotte de l'assaillant (kg) ; chez le défenseur, ce qui est entré à l'Entrepôt.
+ */
+debris?: { [key in string]: number }, 
+/**
  * La base est tombée à 0 % : les forces de sécurité la sécurisent (D35).
  */
 tombee: boolean, 

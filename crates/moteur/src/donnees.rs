@@ -33,6 +33,7 @@ pub const PLANETES: [&str; 12] = [
     "aurele", "lazuria", "opaline",
 ];
 const MISSIONS_TOML: &str = include_str!("../../../donnees/missions.toml");
+const CARNET_TOML: &str = include_str!("../../../donnees/carnet.toml");
 const FLOTTES_TOML: &str = include_str!("../../../donnees/flottes.toml");
 const ROCHES_TOML: &str = include_str!("../../../donnees/roches.toml");
 const LIGUES_TOML: &str = include_str!("../../../donnees/ligues.toml");
@@ -1111,6 +1112,8 @@ pub struct FichierDepart {
     pub centrale_stock: BTreeMap<Combustible, f64>,
     pub entrepot: BTreeMap<String, f64>,
     pub arrivee: Arrivee,
+    /// D1365 : les choix du joueur pendant la prise en main.
+    pub choix: Vec<crate::choix::Choix>,
 }
 
 /// L'arrivée scénarisée d'un nouveau joueur (D524) : ce qui remplace la base neuve classique.
@@ -1217,7 +1220,7 @@ pub struct FichierMissions {
 }
 
 /// Une annonce : aller chercher, livrer, empocher la prime. Au premier qui l'accomplit.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct Mission {
@@ -1229,7 +1232,17 @@ pub struct Mission {
     #[serde(default)]
     pub charbon_kg: f64,
     pub poids_kg: f64,
+    /// D1364 : le lieu où charger, choisi pour chaque base ; sinon `retrait`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub de: Option<crate::missions::LieuCourse>,
+    /// D1364 : le lieu où livrer, choisi pour chaque base ; sinon `livraison`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub vers: Option<crate::missions::LieuCourse>,
+    #[serde(default)]
     pub retrait: Point,
+    #[serde(default)]
     pub livraison: Point,
 }
 
@@ -1383,6 +1396,8 @@ pub struct ReglesRaid {
     pub part_a_zero_pct: [f64; 2],
     /// Le pillage d'un raid entier ne dépasse pas cette part du minerai stocké, en %.
     pub plafond_pillage_pct: f64,
+    /// D1426 : les débris (kg) que laisse l'assaillant à la base, par kg de véhicule détruit.
+    pub debris_par_kg: std::collections::BTreeMap<String, f64>,
     /// La prime mise sur la tête du pillard (D673) : une part fixe, plus tant par tonne pillée.
     pub prime_tx: f64,
     pub prime_par_tonne_tx: f64,
@@ -1733,6 +1748,8 @@ pub struct Donnees {
     pub depart: FichierDepart,
     pub carte: FichierCarte,
     pub missions: FichierMissions,
+    /// D1362 : le carnet de colonie et ses aides.
+    pub carnet: crate::carnet::FichierCarnet,
     pub flottes: FichierFlottes,
     pub roches: FichierRoches,
     pub ligues: FichierLigues,
@@ -2079,6 +2096,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         depart: toml::from_str(DEPART_TOML)?,
         carte: toml::from_str(CARTE_TOML)?,
         missions: toml::from_str(MISSIONS_TOML)?,
+        carnet: toml::from_str(CARNET_TOML)?,
         flottes: toml::from_str(FLOTTES_TOML)?,
         roches: toml::from_str(ROCHES_TOML)?,
         ligues: toml::from_str(LIGUES_TOML)?,

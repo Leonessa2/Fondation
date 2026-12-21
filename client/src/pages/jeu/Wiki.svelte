@@ -6,6 +6,7 @@
   // Réservé à l'administration : hors production seulement, en attendant les rôles.
   // Chaque ligne porte son illustration quand le jeu en a une (les mêmes images que dans la base).
   import { jeu, nomObjet } from '../../lib/base.svelte';
+  import { aide, voies } from '../../lib/carnet.svelte';
   import { session } from '../../lib/etat.svelte';
   import { duree, dureeJeuReel, nombre, pourcent, taux } from '../../lib/format';
   import { nomAtelier, nomSorteInfra } from '../../lib/infrastructures';
@@ -302,9 +303,9 @@
       {nombre(c.capitale.prets.plafond_base_tx)} TX plus {nombre(c.capitale.prets.plafond_par_niveau_tx)} par niveau de la base ; D1191 : elle
       propose {c.capitale.prets.propositions_pct.map((p) => `${nombre(p)} %`).join(', ')} de ce plafond (selon la taille de la colonie), <b>sans échéance</b>, au
       taux du jour ({nombre(c.capitale.prets.taux_pct, 1)} % de référence, qui s’en écarte chaque jour d’au plus {nombre(c.capitale.prets.variation_pct)} %) ;
-      aucun autre prêt pendant la prise en main. Pendant la prise en main, l’IA fait prendre le <b>prêt de départ</b>
-      ({nombre(c.capitale.prets.depart_tx)} TX à {nombre(c.capitale.prets.depart_taux_pct, 1)} %, sans échéance, une seule
-      fois) : l’argent des premières machines de la Centrale (D1419 : les abonnements de la Régie se prennent plus tard, une fois libre). {nombre(c.capitale.prets.part_ventes_pct)} % de chaque vente encaissée rembourse, le plus ancien prêt d’abord ; passé
+      aucun autre prêt pendant la prise en main. Pendant la prise en main, l’IA fait prendre le <b>crédit de développement</b> (D1362)
+      ({nombre(c.capitale.prets.depart_tx)} TX à {nombre(c.capitale.prets.depart_taux_pct)} %, sans échéance, une seule
+      fois ; il ne compte pas dans « un prêt à la fois ») : de quoi enchaîner les premières améliorations, une Fonderie, un second véhicule (D1419 : les abonnements de la Régie se prennent plus tard, une fois libre). {nombre(c.capitale.prets.part_ventes_pct)} % de chaque vente encaissée rembourse ({nombre(c.capitale.prets.depart_part_pct)} % pour le crédit de développement), le plus ancien prêt d’abord ; passé
       l’échéance d’un prêt de Trader, le reste dû prend {nombre(c.capitale.prets.penalite_pct)} % et toute vente y passe ; on peut aussi rembourser à la
       main. Un <b>Trader</b> qui a une Bourse prête aussi ses TX ({c.capitale.prets.trader_offres_max} offres au plus, jusqu’à
       {nombre(c.capitale.prets.trader_montant_max_tx)} TX, de {nombre(c.capitale.prets.trader_taux_min_pct)} à
@@ -471,6 +472,23 @@
       {/each}
     </div>
     <p class="note">
+      <b>Tes choix pendant la prise en main</b> (D1365) : l’IA, CashCaillou et le Fixer te laissent décider : une avance ou des
+      plaques, l’allée de l’Entrepôt à fouiller, le bâtiment à remettre à neuf, la charge de la Centrale, la prime du Fixer, et
+      comment passer la horde. Aucune réponse n’est un piège : elles valent à peu près autant, mais servent une autre façon de
+      jouer. L’IA s’en souvient.
+    </p>
+    {#if jeu.vue}
+      <p class="note">
+        <b>Carnet de colonie</b> (D1361, D1362) : après la prise en main, trois voies au choix. Chaque but atteint vaut une aide au
+        développement de la Capitale, versée une seule fois.
+        {#each voies(jeu.vue) as v (v.id)}
+          <b>{textes.jeu.carnet.voies[v.id]}</b> : {v.buts.map((b) => `${b.nom.replace(/\.$/, '')} (${aide(b)})`).join(' ; ')}.{' '}
+        {/each}
+        Trois trouvailles t’attendent autour de ta base, que toi seul vois pendant trois jours (D1364) ; les courses de Preum’s
+        partent de la Métropole et des Superviseurs les plus proches de chez toi. Une première horde, petite, attaque une demi-heure après la prise en main : les trois tourelles posées la repoussent.
+      </p>
+    {/if}
+    <p class="note">
       <b>Premiers niveaux</b> (D1313) : à la sortie de la prise en main, on monte vite : le niveau 1 d’un bâtiment coûte
       {nombre((c.batiments.regles.remise_premiers_niveaux?.[0] ?? 1) * 100)} % de son prix, le niveau 2
       {nombre((c.batiments.regles.remise_premiers_niveaux?.[1] ?? 1) * 100)} %, et ils ne demandent que des TX.
@@ -628,6 +646,16 @@
       font ses chiffres. Avec des <b>bottes</b>, c’est un <b>Preda-Sol</b>, au sol ; avec un <b>réacteur dorsal</b>, un <b>Preda-Air</b>, en l’air ; sans l’un ni
       l’autre, elle ne part pas. Elle porte elle-même son équipement ({nombre(c.flottes.vaisseau.find((v) => v.unite)?.porte_kg ?? 0)} kg). On compose une flotte avec
       elles, seules ou avec des véhicules terrestres. Les bastions en alignent aussi : les Prédaciens de leur Caserne.
+    </p>
+    <p class="note">
+      <b>Rations</b> (D1431) : le carburant des escouades. Une ration ({nombre(c.flottes.unites.repas.achat)} TX chez Defense Steel) fait marcher une escouade {nombre(c.flottes.unites.repas.km)} km à pleine vitesse ; elle la
+      prend dans sa flotte (dans son seul sac si « Équilibrer le chargement » est coupé). Sans ration, elle avance quand même : à {nombre(c.flottes.unites.repas.allure_sans_pct)} % de sa vitesse, en perdant
+      {nombre(c.flottes.unites.repas.perte_pct_km, 1)} point d’état par km, puis, à {nombre(c.flottes.unites.repas.etat_min_pct)} % d’état, à {nombre(c.flottes.unites.repas.allure_epuise_pct)} % de sa vitesse. Dans une flotte qui vole, elle ne marche pas.
+    </p>
+    <p class="note">
+      <b>État et guérison</b> (D1431) : les tirs d’une escouade suivent son état ; à 100 % de dégâts, elle meurt. Arrêtée, elle guérit seule de {nombre(c.flottes.unites.repas.repos_pct_h, 1)} point par heure réelle, ou de {nombre(c.flottes.unites.repas.ration_pct_h, 1)} avec des
+      rations (une ration rend {nombre(c.flottes.unites.repas.ration_pct)} points). À la colonie, au Spatioport et près d’un Superviseur, d’une Métropole, de la Capitale, de l’Iris ou d’un bastion debout, elle est soignée :
+      {nombre(c.flottes.unites.repas.soin_pct_h, 1)} points par heure, sans ration. Les escouades de l’État (Casernes des villes et des bastions) gardent aussi leurs blessures d’un combat à l’autre et guérissent au même rythme.
     </p>
     <p class="note">
       <b>Mort</b> (D1115) : une unité dont l’état tombe à 0 % <b>meurt</b>. Elle quitte sa flotte avec son équipement, et le journal le dit ; une
@@ -924,7 +952,7 @@
       visiophone, avec les solutions en boutons (remorquer, voir la flotte, aller au bâtiment) ; le visiophone se rouvre pour un nouveau
       problème de flotte. Le joueur les coupe dans le menu de son compte (« Conseils de l’Aide de camp »). Chaque conseil a aussi un bouton <b>OK, compris</b> (D1171) : il se tait tant que sa situation dure, et revient si elle se reproduit.
       <b>Composition d’une flotte</b> (D1152) : un tableau par modèle (l’image une fois), avec l’état, la vitesse, la puissance et le poids de
-      chaque véhicule ; le plus lent est marqué. <b>Chaque véhicule a son stockage</b> (D1424) : ce que la flotte reçoit va dans un seul véhicule, celui qui a le plus de place, et dans un autre seulement s’il n’y tient pas ; à l’arrêt, un objet se passe d’un véhicule à l’autre. Un véhicule plein ralentit la flotte ; « Équilibrer le chargement » partage le poids en route, sans changer ce qui est à chacun. Munitions et carburant se partagent entre les véhicules d’une même flotte. Une unité tuée perd ce qu’elle portait. En mode équilibré,
+      chaque véhicule ; le plus lent est marqué. <b>Chaque véhicule a son stockage</b> (D1424) : ce que la flotte reçoit va dans un seul véhicule, celui qui a le plus de place, et dans un autre seulement s’il n’y tient pas ; à l’arrêt, un objet se passe d’un véhicule à l’autre. Un véhicule plein ralentit la flotte. <b>« Équilibrer le chargement »</b> (D1425), enclenché de base, partage le poids en route sans changer ce qui est à chacun, et met en commun munitions et carburant : ceux que porte un seul véhicule servent à toute la flotte. Coupé, chacun tire et roule avec les siens : la flotte s’arrête avec le premier à sec, et le carburant reçu remplit chaque Cuve à parts égales. Une unité tuée perd ce qu’elle portait. En mode équilibré,
       la flotte roule à la vitesse du plus lent. Surchargée, elle roule comme si elle était pleine, répartie ou non (D1318).
       Chaque ligne enchaîne trois étages (D905) : les <b>pompes</b> donnent l’eau (m³/h) ; les <b>chaudières</b> en chauffent au plus
       leur capacité (le surplus d’eau ne leur sert à rien), en brûlant du combustible pour chaque m³, et en font de la vapeur
@@ -1087,6 +1115,7 @@
       seulement en ligne de vue depuis leur antenne : les montagnes cachent ce qui est derrière elles (sur 15 km au plus) ; une flotte
       aérienne vole à 3 000 m, plus haut au-dessus des sommets, et se cache moins qu’une flotte au sol. Une flotte d’une autre planète
       qu’un Superviseur en service a en vue a une chance d’être repérée, tirée une fois par Superviseur et par passage, selon le
+      <b>Travaux</b> (D1427) : un projet de région financé demande {nombre(c.chantiers.travaux_s / 3600)} h réelles de travaux avant de prendre effet ; on finance le suivant après.
       <b>Radar</b> du Superviseur (D936) : la planète est divisée en <b>régions</b>, une par Superviseur (D1138) ; une base ou un bastion est de la région du
       Superviseur le plus proche. Le Radar de tous les Superviseurs d’une région part du niveau
       {c.flottes.combat.sabotage.radar_depart} ({pourcent(c.flottes.combat.sabotage.reperage_pct)}) ; chaque projet « Radars des Superviseurs » financé
@@ -1308,6 +1337,7 @@
       est bas et plus la flotte est en forme, plus on emporte), au plus {nombre(c.flottes.combat.raid.plafond_pillage_pct)} % du stock
       pour tout le train. Base à 0 % à la fin de la minute : les <b>forces de sécurité</b> de la planète la tiennent
       {nombre(c.flottes.combat.raid.securisee_s / 3600)} h et mettent à 0 % toute flotte qui arrive.
+      <b>Débris</b> (D1426) : les véhicules de l’assaillant laissent à la base attaquée des débris de fer et de cuivre, {pourcent(100 * Object.values(c.flottes.combat.raid.debris_par_kg).reduce((n: number, q) => n + (q ?? 0), 0))} de leur masse pour 100 % d’état perdu, dans la place libre de l’Entrepôt.
       <b>Retour chargé</b> (D1135) : le pillard qui a pillé rentre à son escale, ralenti par le minerai volé ; en route, on peut
       encore lui couper la route ou l’attendre en embuscade. Mis à 0 %, il perd tout ; D1173 : le minerai volé qu’il portait va à
       l’intercepteur, dans la place libre de sa soute (le reste est perdu). Arrivé à l’escale, il peut sauter chez lui.
@@ -1470,6 +1500,7 @@
       du trajet et du travail ; sur place, chaque Réparateur travaille comme {c.capitale.ateliers_capitale.reparateurs.robots_par_vaisseau} robot ouvrier,
       pose les plaques de sa soute et brûle {nombre(c.capitale.ateliers_capitale.reparateurs.carburant_kg_h)} kg de carburant par heure. Elle repart quand
       la structure est réparée ou quand sa soute est vide, et rentre à la Capitale avec ce qui lui reste.
+      <b>Civisme</b> (D1427) : les plaques qu’un colon donne ou fait poser lui valent {nombre(c.front.civisme_par_100_plaques)} points les cent, comme au front.
       <b>Un colon peut aider</b> (D1170) : il arrête sur la structure une flotte avec des Réparateurs, des plaques et du carburant
       en soute, et la met au Chantier depuis la page de la structure (« Mettre au Chantier »). Ses Réparateurs y travaillent comme
       ceux de l'État : ses plaques se posent, son carburant brûle ; elle garde {nombre(c.capitale.ateliers_capitale.reparateurs.marge_retour)} fois
@@ -1716,7 +1747,8 @@
       plus pâle pour une horde aérienne. <b>La croiser</b> (D1420) : une horde terrestre qui passe sur une flotte au sol
       (à moins de {nombre(c.front.hordes.contact_u * 100)} m), arrêtée ou en route, l’attaque avec {nombre(c.front.hordes.attaque_pct)} % de chances, une seule fois. À côté
       de son chemin, même dans le cercle rouge, elle ne fait rien ; en vol non plus. Un vrai combat, avec son replay ; ses unités
-      mortes manquent à sa cible. <b>Lui couper la route</b> : depuis sa fiche sur la carte, une flotte armée part l’attendre sur son
+      mortes manquent à sa cible. <b>Biomasse</b> (D1426) : chaque bête tuée en laisse de {nombre(c.front.hordes.biomasse_kg.kamikaze ?? 0, 1)} à {nombre(c.front.hordes.biomasse_kg.ruche ?? 0)} kg selon sa classe, dans la place libre de la flotte victorieuse, ou de l’Entrepôt quand la horde attaque la base.
+      <b>Lui couper la route</b> : depuis sa fiche sur la carte, une flotte armée part l’attendre sur son
       chemin et la combat à coup sûr, horde aérienne comprise. Un <b>essaimage</b> anéanti ne refonde pas sa couvée, et aucun autre ne part avant {dureeJeuReel(c.flottes.combat.repousse_s)}.
       Une horde sur {nombre(100 / c.front.hordes.part_aerienne_pct)} environ est <b>aérienne</b> (seulement les unités volantes de la couvée,
       tout droit, {nombre(c.front.hordes.vitesse_air_u_h / 10)} km/h réels) ; les autres sont <b>terrestres</b> (les unités au sol,

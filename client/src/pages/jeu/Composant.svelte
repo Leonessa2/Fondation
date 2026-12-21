@@ -17,6 +17,8 @@
   import Batiment from './Batiment.svelte';
   import BatimentAbsent from './BatimentAbsent.svelte';
   import Inventaire from './Inventaire.svelte';
+  import Carnet from './Carnet.svelte';
+  import { ui } from '../../lib/interface.svelte';
   import Resume from './Resume.svelte';
 
   let { vue, batiment }: { vue: VueBase; batiment: IdBatiment | null } = $props();
@@ -113,7 +115,8 @@
                 : remplir(t.alertes, { n: aFaire.length })}
           </p>
         </header>
-        <Resume {vue} />
+        <!-- D1432 : visiophone replié, le carnet de colonie (D1361) est dans la page : un nouveau joueur voit ses buts. -->
+        <Resume {vue}>{#if ui.colonneRepliee && vue.etat.tutoriel >= TUTO.LIBRE}<Carnet {vue} />{/if}</Resume>
       {/if}
     </div>
   </div>

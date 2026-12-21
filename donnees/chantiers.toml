@@ -2,6 +2,8 @@
 # ensemble, en TX et en pièces de leur Entrepôt ; chaque niveau atteint améliore toute la planète. Chaque don rapporte
 # des points de civisme (une pièce compte pour son prix de rachat chez Sellr). Chiffres PROVISOIRES (Q-K63).
 points_par_100_tx = 1
+# D1427 (Preda, 21/12, Q-K273) : un projet de région financé demande 24 h réelles de travaux avant de prendre effet.
+travaux_s = 86400
 
 # Radars des Superviseurs (D224, maquette « Capitale · Chantiers ») : la chance que les Superviseurs repèrent
 # l'exotique d'une autre planète au retour d'une flotte (D601), en %. La maquette demande des « Circuits », qui

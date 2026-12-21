@@ -241,6 +241,7 @@ pub fn cible_infra(d: &Donnees, id: &str) -> Option<crate::superviseurs::CibleIn
         tourelles_rangees: 0,
         escouades: 0,
         combats_escouades: 0,
+        blesses: None,
         graine: crate::superviseurs::structures(d).len() + rang,
         soutiens: Vec::new(),
     })
@@ -431,6 +432,7 @@ pub fn donner_plaques(
     };
     *etat.infras_pct.entry(id.to_string()).or_insert(100.0) += don.pct;
     etat.dons_infra.push(don.clone());
+    crate::front::civisme_plaques(d, etat, q, instant);
     Ok(don)
 }
 
@@ -1031,6 +1033,9 @@ mod tests {
         jouer_avec(d, &mut etat, &don, T).unwrap();
         assert!((etat.stock(PLAQUE) - (500.0 - 10.0 * r.plaques_par_pct)).abs() < 1e-6);
         assert_eq!(etat.dons_infra.len(), 1);
+        // D1427 : comme au front, 48 points pour 100 plaques.
+        let (plaques, points) = etat.plaques_civisme[0];
+        assert_eq!(points, (plaques * 0.48).round() as i64);
         assert!((etat.dons_infra[0].pct - 10.0).abs() < 1e-6);
         assert_eq!(jouer_avec(d, &mut etat, &don, T), Err(Refus::RienAReparer));
         // Une infrastructure inconnue est refusée.

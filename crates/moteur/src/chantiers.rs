@@ -19,6 +19,9 @@ use crate::etat::{EtatBase, TUTO_LIBRE};
 pub struct FichierChantiers {
     /// Points de civisme pour 100 TX donnés (une pièce compte pour son prix de rachat chez Sellr).
     pub points_par_100_tx: i64,
+    /// D1427 : les travaux d'un projet de région financé, en secondes réelles : son niveau ne compte qu'après.
+    #[ts(type = "number")]
+    pub travaux_s: i64,
     #[serde(rename = "chantier")]
     pub chantiers: Vec<FicheChantier>,
 }
@@ -74,6 +77,10 @@ pub struct Avancement {
     #[serde(default)]
     #[ts(type = "number | null")]
     pub actif_jusqu_a: Option<i64>,
+    /// D1427 : un projet de région financé est en travaux jusqu'à cet instant réel (le serveur le tient).
+    #[serde(default)]
+    #[ts(type = "number | null")]
+    pub travaux_fin: Option<i64>,
 }
 
 /// D936 : le bâtiment Radar des Superviseurs, monté région par région par les projets de la Capitale.
@@ -200,6 +207,9 @@ pub fn contribuer(
         return Err(Refus::QuantiteInvalide);
     }
     let avancement = etat.chantiers.get(chantier).copied().unwrap_or_default();
+    if avancement.travaux_fin.is_some() {
+        return Err(Refus::TravauxEnCours);
+    }
     let besoin = fiche.besoin(avancement.niveau).ok_or(Refus::NiveauMax)?;
     let tx = tx.min(besoin.tx - avancement.tx).max(0);
     let quantite = quantite.min(besoin.quantite - avancement.quantite).max(0.0);
@@ -223,11 +233,14 @@ pub fn contribuer(
             Some(s) => Some(a.actif_jusqu_a.unwrap_or(0).max(maintenant) + s),
             None => a.actif_jusqu_a,
         };
+        // D1427 : un projet de région passe d'abord par ses travaux ; son niveau compte à leur fin.
+        let travaux = fiche.par_region && d.chantiers.travaux_s > 0;
         *a = Avancement {
-            niveau: a.niveau + 1,
+            niveau: a.niveau + u32::from(!travaux),
             tx: 0,
             quantite: 0.0,
             actif_jusqu_a,
+            travaux_fin: travaux.then_some(maintenant + d.chantiers.travaux_s),
         };
     }
     etat.dons_chantiers.push(Don {
@@ -284,8 +297,16 @@ mod tests {
             Err(Refus::QuantiteInvalide)
         );
         contribuer(d, &mut etat, &cle, 0, besoin.quantite, 0).unwrap();
-        assert_eq!(niveau(&etat, &cle), 1);
-        assert!(detection_pct(d, &etat) > avant);
+        // D1427 : financé, il passe par 24 h de travaux : son niveau attend, et on ne le finance plus.
+        assert_eq!(niveau(&etat, &cle), 0);
+        assert_eq!(
+            etat.chantiers[&cle].travaux_fin,
+            Some(d.chantiers.travaux_s)
+        );
+        assert_eq!(
+            contribuer(d, &mut etat, &cle, 100, 0.0, 0),
+            Err(Refus::TravauxEnCours)
+        );
         // Un projet dans une autre région ne change rien à la détection de la base.
         etat.chantiers.remove(&cle);
         etat.chantiers.insert(

@@ -17,6 +17,10 @@ contributeurs: number,
  */
 projet: boolean, actif_reste_s?: number, 
 /**
+ * D1427 : un projet de région financé : ses travaux durent encore tant de secondes réelles.
+ */
+travaux_reste_s?: number, 
+/**
  * D936 : un chantier par région : la région (`capitale` ou l'identifiant de sa Métropole) ; `id` est alors
  * `{chantier}@{région}`.
  */

@@ -1,0 +1,97 @@
+# Le carnet de colonie (D1361, D1362) : à la sortie de la prise en main, trois voies au choix, et pour chaque but atteint
+# une « aide au développement » de la Capitale, une seule fois (Preda, 21/12 : « tu peux offrir des TX ou items en faisant
+# passer ça pour une aide au développement de la Capitale »). Les buts d'une voie sont dans l'ordre où on les propose.
+# mesure : ce qu'on compte (moteur/src/carnet.rs) ; cible : à partir de combien c'est fait.
+# L'aide sert le but suivant : des lingots avant le niveau 3, du carburant avant les longs trajets, des munitions avant
+# la vague. PROVISOIRE (Q-PEM9) : tous les buts et toutes les aides.
+
+[[but]]
+id = "excavation"
+voie = "produire"
+mesure = "niveau_excavation"
+cible = 2.0
+tx = 500
+objets = { lingot_fer = 4.0 }
+
+[[but]]
+id = "ventes"
+voie = "produire"
+mesure = "ventes_tx"
+cible = 1000.0
+tx = 800
+
+[[but]]
+id = "recycleur"
+voie = "produire"
+mesure = "recycleur"
+cible = 1.0
+tx = 1000
+objets = { robx_1 = 1.0 }
+
+[[but]]
+id = "fonderie"
+voie = "produire"
+mesure = "fonderie"
+cible = 1.0
+tx = 1500
+
+[[but]]
+id = "points"
+voie = "explorer"
+mesure = "trouvailles"
+cible = 3.0
+tx = 800
+
+[[but]]
+id = "courrier"
+voie = "explorer"
+mesure = "courrier"
+cible = 1.0
+tx = 500
+objets = { carburant = 150.0 }
+
+[[but]]
+id = "missions"
+voie = "explorer"
+mesure = "missions"
+cible = 4.0
+tx = 800
+objets = { carburant = 150.0 }
+
+[[but]]
+id = "vehicule"
+voie = "explorer"
+mesure = "vehicules"
+cible = 2.0
+tx = 800
+
+[[but]]
+id = "perimetre"
+voie = "defendre"
+mesure = "niveau_perimetre"
+cible = 2.0
+tx = 500
+objets = { munitions_magique = 200.0 }
+
+[[but]]
+id = "vague"
+voie = "defendre"
+mesure = "vagues_repoussees"
+cible = 1.0
+tx = 1000
+objets = { lingot_fer = 6.0 }
+
+[[but]]
+id = "tourelles"
+voie = "defendre"
+mesure = "tourelles"
+cible = 4.0
+tx = 1000
+
+[[but]]
+id = "couvee"
+voie = "defendre"
+mesure = "couvees_detruites"
+cible = 1.0
+tx = 2500
+objets = { gen_bouclier_1 = 1.0 }

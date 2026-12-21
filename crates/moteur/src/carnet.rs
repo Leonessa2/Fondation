@@ -1,0 +1,328 @@
+//! Le carnet de colonie (D1361, D1362) : après la prise en main, trois voies au choix (produire, explorer, défendre).
+//! Chaque but atteint vaut une aide au développement de la Capitale, une seule fois. Les buts et les aides sont dans
+//! `donnees/carnet.toml`. PROVISOIRE (Q-PEM9).
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::donnees::Donnees;
+use crate::etat::{EtatBase, TUTO_LIBRE};
+use crate::journal::{noter, Evenement};
+use crate::types::IdBatiment;
+
+/// Une voie du carnet.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "snake_case")]
+pub enum VoieCarnet {
+    Produire,
+    Explorer,
+    Defendre,
+}
+
+/// Ce qu'un but compte dans la base.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "snake_case")]
+pub enum MesureCarnet {
+    NiveauExcavation,
+    VentesTx,
+    Recycleur,
+    Fonderie,
+    Courrier,
+    Vehicules,
+    Trouvailles,
+    Missions,
+    NiveauPerimetre,
+    VaguesRepoussees,
+    Tourelles,
+    CouveesDetruites,
+}
+
+/// Un but du carnet et son aide.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ButCarnet {
+    pub id: String,
+    pub voie: VoieCarnet,
+    pub mesure: MesureCarnet,
+    pub cible: f64,
+    #[ts(type = "number")]
+    pub tx: i64,
+    #[serde(default)]
+    pub objets: BTreeMap<String, f64>,
+}
+
+/// Contenu de `donnees/carnet.toml`.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct FichierCarnet {
+    #[serde(rename = "but")]
+    pub buts: Vec<ButCarnet>,
+}
+
+/// Où en est la base sur une mesure.
+pub fn mesurer(etat: &EtatBase, mesure: MesureCarnet) -> f64 {
+    let oui = |vrai: bool| if vrai { 1.0 } else { 0.0 };
+    match mesure {
+        MesureCarnet::NiveauExcavation => f64::from(etat.niveau(IdBatiment::Foreuse)),
+        MesureCarnet::VentesTx => etat.ventes_tx,
+        MesureCarnet::Recycleur => oui(etat.installes.contains(&IdBatiment::Recycleur)),
+        MesureCarnet::Fonderie => oui(etat.installes.contains(&IdBatiment::Fonderie)),
+        MesureCarnet::Courrier => oui(etat.missions_faites.iter().any(|m| m == "courrier_urgent")),
+        MesureCarnet::Vehicules => etat.hangar.len() as f64,
+        MesureCarnet::Trouvailles => f64::from(etat.trouvailles),
+        MesureCarnet::Missions => etat.missions_faites.len() as f64,
+        MesureCarnet::NiveauPerimetre => f64::from(etat.niveau(IdBatiment::Perimetre)),
+        // La horde de démonstration de la prise en main ne compte pas.
+        MesureCarnet::VaguesRepoussees => etat
+            .combats
+            .iter()
+            .filter(|c| {
+                c.defense
+                    .as_ref()
+                    .is_some_and(|x| x.repoussee && !x.tutoriel)
+            })
+            .count() as f64,
+        MesureCarnet::Tourelles => etat.tourelles.len() as f64,
+        MesureCarnet::CouveesDetruites => {
+            etat.combats.iter().filter(|c| c.ruche_detruite).count() as f64
+        }
+    }
+}
+
+/// Verse l'aide de chaque but atteint et pas encore aidé ; le Canal Radio l'annonce.
+pub fn aider(d: &Donnees, etat: &mut EtatBase, instant: i64) {
+    if etat.tutoriel < TUTO_LIBRE {
+        return;
+    }
+    for but in &d.carnet.buts {
+        if etat.carnet.contains(&but.id) || mesurer(etat, but.mesure) < but.cible {
+            continue;
+        }
+        etat.carnet.push(but.id.clone());
+        etat.tx += but.tx;
+        for (objet, quantite) in &but.objets {
+            etat.ajouter(objet, *quantite);
+        }
+        noter(
+            etat,
+            instant,
+            Evenement::AideDeveloppement {
+                but: but.id.clone(),
+                tx: but.tx,
+                objets: but.objets.clone(),
+            },
+        );
+    }
+}
+
+/// D1362 : secondes entre la sortie de la prise en main et la première horde (la suivante n'arrive qu'après trois jours).
+/// Le joueur la voit venir : son Superviseur l'annonce tout de suite.
+pub const PREMIERE_HORDE_DELAI_S: i64 = 1800;
+/// Au plus tant d'unités par sorte : les trois tourelles de la prise en main la repoussent.
+pub const PREMIERE_HORDE_PAR_SORTE: usize = 4;
+
+/// Lance une fois la première horde du jeu libre, petite, au sol, de la ruche la plus proche.
+pub fn premiere_horde(d: &Donnees, etat: &mut EtatBase, instant: i64) {
+    if etat.premiere_horde || etat.tutoriel < TUTO_LIBRE || etat.vague.is_some() {
+        return;
+    }
+    let Some(ruche) = crate::combat::ruche_proche(d, etat, instant) else {
+        return;
+    };
+    let unites: Vec<(String, usize)> = crate::hordes::unites(d, 1, false)
+        .into_iter()
+        .map(|(g, n)| (g, n.min(PREMIERE_HORDE_PAR_SORTE)))
+        .filter(|(_, n)| *n > 0)
+        .collect();
+    if unites.is_empty() {
+        return;
+    }
+    etat.premiere_horde = true;
+    etat.vague = Some(crate::combat::Vague {
+        ruche,
+        arrivee: instant + PREMIERE_HORDE_DELAI_S,
+        unites,
+        aerienne: false,
+        tutoriel: true,
+        premiere: true,
+    });
+}
+
+/// D1364 : les trois trouvailles des débuts : leur sorte, et leur distance à la base en unités, à vol d'oiseau (15, 26 et
+/// 39 km : 45 s, 80 s et 2 min du Fox de la prise en main, sans détour).
+const TROUVAILLES_DEBUT: [(&str, f64); 3] =
+    [("epave", 150.0), ("cristaux", 260.0), ("conteneur", 390.0)];
+/// Elles attendent le joueur trois jours.
+const TROUVAILLES_DUREE_S: i64 = 259_200;
+
+/// Pose une fois trois trouvailles autour de la base, dans trois directions, chacune au bout d'une vraie route.
+pub fn premieres_trouvailles(d: &Donnees, etat: &mut EtatBase, instant: i64) {
+    use crate::trajets;
+    if etat.premieres_trouvailles || etat.tutoriel < TUTO_LIBRE {
+        return;
+    }
+    etat.premieres_trouvailles = true;
+    let base = etat.position(d);
+    let terrain = d.terrain(instant);
+    let niveau = etat.niveau(IdBatiment::Commandement);
+    let depart = f64::from(etat.emplacement % 16) / 16.0;
+    for (i, (sorte, loin)) in TROUVAILLES_DEBUT.iter().enumerate() {
+        let Some(fiche) = d.flottes.sortes_interet.iter().find(|s| s.id == *sorte) else {
+            continue;
+        };
+        // Seize directions à partir de la sienne, puis plus près : la première au bout d'une route sans grand détour.
+        let trouve = [1.0, 0.75, 0.5].iter().find_map(|k| {
+            (0..16).find_map(|j| {
+                let tour = depart + i as f64 / 3.0 + f64::from(j) / 16.0;
+                let a = tour * std::f64::consts::TAU;
+                let p =
+                    trajets::ramener([base[0] + k * loin * a.cos(), base[1] + k * loin * a.sin()]);
+                let libre = etat
+                    .points_interet
+                    .iter()
+                    .all(|x| trajets::distance(x.point, p) > 0.5 * loin);
+                (libre && trajets::praticable(p, terrain))
+                    .then(|| trajets::chercher(base, p, &[], 0.0, terrain))
+                    .flatten()
+                    .filter(|c| trajets::longueur(c) < 2.0 * loin)
+                    .map(|_| p)
+            })
+        });
+        let Some(point) = trouve else { continue };
+        // Pas de liquide : un Fox au réservoir plein ne pourrait pas ramasser la trouvaille. Des lingots, qui servent dès
+        // le niveau 3.
+        let mut contenu = crate::interet::contenu_adapte(d, fiche, niveau);
+        let avant = contenu.len();
+        contenu.retain(|objet, _| !d.liquide(objet));
+        if contenu.len() < avant {
+            contenu.insert("lingot_fer".into(), 3.0);
+        }
+        etat.points_interet_vus += 1;
+        etat.points_interet.push(crate::interet::PointInteret {
+            numero: etat.points_interet_vus,
+            sorte: (*sorte).to_string(),
+            point,
+            equipier: String::new(),
+            expire: instant + TROUVAILLES_DUREE_S,
+            repere: instant,
+            contenu,
+            tempete: None,
+            prive: true,
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::donnees::donnees;
+
+    #[test]
+    fn les_buts_du_carnet_se_tiennent() {
+        let d = donnees();
+        for v in [
+            VoieCarnet::Produire,
+            VoieCarnet::Explorer,
+            VoieCarnet::Defendre,
+        ] {
+            assert_eq!(d.carnet.buts.iter().filter(|b| b.voie == v).count(), 4);
+        }
+        for (i, b) in d.carnet.buts.iter().enumerate() {
+            assert!(b.cible > 0.0 && b.tx > 0, "{}", b.id);
+            assert!(d.carnet.buts[..i].iter().all(|a| a.id != b.id));
+            for objet in b.objets.keys() {
+                assert!(d.objet(objet).is_some(), "{objet}");
+            }
+        }
+    }
+
+    /// D1362 : la première horde du jeu libre arrive une demi-heure après la prise en main ; les tourelles posées la
+    /// repoussent sur les trois planètes, et le but du carnet est atteint.
+    #[test]
+    fn la_premiere_horde_se_repousse_avec_les_tourelles_de_depart() {
+        for planete in crate::donnees::PLANETES_OUVERTES {
+            let d = crate::donnees::donnees_de(planete);
+            for k in 0..60 {
+                let depart = 1_797_206_400 + k * 7_919;
+                let (mut etat, t) = crate::actions::prise_en_main_jouee(planete, depart).unwrap();
+                crate::temps::avancer_avec(d, &mut etat, t + 60);
+                premiere_horde(d, &mut etat, t + 60);
+                let vague = etat.vague.clone().expect("la première horde part");
+                assert!(vague.premiere);
+                crate::temps::avancer_avec(d, &mut etat, vague.arrivee + 5);
+                let x = etat.combats.last().unwrap().defense.clone().unwrap();
+                assert!(x.repoussee && !x.tutoriel, "{planete} {k} {x:?}");
+                assert!(etat.degats_pct < 10.0, "{planete} {}", etat.degats_pct);
+                assert!(mesurer(&etat, MesureCarnet::VaguesRepoussees) >= 1.0);
+                premiere_horde(d, &mut etat, vague.arrivee + 10);
+                assert!(etat.vague.is_none(), "une seule fois");
+            }
+        }
+    }
+
+    /// D1364 : depuis chacun des 80 emplacements des trois planètes, trois trouvailles à portée du Fox, qui les ramasse.
+    #[test]
+    fn chaque_base_a_ses_trois_trouvailles() {
+        use crate::actions::{jouer_avec, Action};
+        for planete in crate::donnees::PLANETES_OUVERTES {
+            let d = crate::donnees::donnees_de(planete);
+            let (mut depart, t) =
+                crate::actions::prise_en_main_jouee(planete, 1_797_206_400).unwrap();
+            jouer_avec(d, &mut depart, &Action::PasserTutoriel, t).unwrap();
+            for e in &d.carte.emplacements {
+                let mut etat = depart.clone();
+                etat.emplacement = e.lieu;
+                etat.flottes[0].position = e.point;
+                premieres_trouvailles(d, &mut etat, t);
+                let points = etat.points_interet.clone();
+                assert_eq!(points.len(), 3, "{planete} {}", e.lieu);
+                for p in &points {
+                    let r = crate::flottes::trajet_ou_refus(d, &etat, 0, p.point, t).unwrap();
+                    assert!(
+                        r.arrivee - t < 420,
+                        "{planete} {} {}",
+                        e.lieu,
+                        r.arrivee - t
+                    );
+                    assert!(!p.public(d, t + 86_400));
+                    etat.flottes[0].position = p.point;
+                    let prendre = Action::RecupererInteret {
+                        flotte: 0,
+                        numero: p.numero,
+                    };
+                    jouer_avec(d, &mut etat, &prendre, t).unwrap();
+                    etat.flottes[0].position = e.point;
+                }
+                assert_eq!(etat.trouvailles, 3);
+                premieres_trouvailles(d, &mut etat, t);
+                assert!(etat.points_interet.is_empty(), "une seule fois");
+            }
+        }
+    }
+
+    /// D1362 : l'aide se verse une fois, pas pendant la prise en main, et reste acquise si la mesure redescend.
+    #[test]
+    fn l_aide_se_verse_une_seule_fois() {
+        let d = donnees();
+        let mut etat = EtatBase::neuve(0);
+        etat.tutoriel = TUTO_LIBRE - 1;
+        etat.ventes_tx = 1000.0;
+        aider(d, &mut etat, 10);
+        assert!(etat.carnet.is_empty());
+        etat.tutoriel = TUTO_LIBRE;
+        let avant = etat.tx;
+        aider(d, &mut etat, 20);
+        assert!(etat.carnet.contains(&"ventes".to_string()));
+        assert!(etat.tx > avant);
+        let (tx, n) = (etat.tx, etat.carnet.len());
+        etat.ventes_tx = 0.0;
+        aider(d, &mut etat, 30);
+        assert_eq!((etat.tx, etat.carnet.len()), (tx, n));
+    }
+}

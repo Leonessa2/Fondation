@@ -5,6 +5,7 @@ import textes from '../textes/fr.json';
 import type { Commande } from '../types/Commande';
 import type { Message } from '../types/Message';
 import type { VueBase } from '../types/VueBase';
+import { aide, nomBut } from './carnet.svelte';
 import { contenuCargo, jeu, nomObjet, quantiteCourte } from './base.svelte';
 import { CHEMIN_DOSSIER, cheminBastion, cheminBatiment, cheminFlotte, cheminRapport, cheminVue } from './ecrans';
 import { nomBastion } from './front';
@@ -46,6 +47,9 @@ function nomCompagnie(id: string): string {
 }
 
 /** Ce qu'un cargo arrivé a fait : vente payée, achat livré, réparation (D529, D553, D571, D574). */
+/** D1426 : ce qu'un combat a laissé (biomasse, débris), à la suite de la phrase. */
+const restes = (texte: string, kg: number) => (kg >= 1 ? remplir(texte, { kg: poids(kg) }) : '');
+
 /** D1173 (Q-K216) : le minerai volé repris au pillard abattu, chargé dans la soute de l'intercepteur. */
 function avecRepris(texte: string, repris: Partial<Record<string, number>> | undefined): string {
   const lignes = Object.entries(repris ?? {}).filter((l): l is [string, number] => (l[1] ?? 0) > 0);
@@ -109,8 +113,11 @@ export function lire(vue: VueBase, m: Message): Ligne {
     case 'rencontre_horde': {
       // D1420 : une horde en marche, combattue en route.
       const texte = q.flotte_detruite ? tj.horde_perdue : q.reste === 0 ? tj.horde_aneantie : q.elle_attaque ? tj.horde_attaque : tj.horde_coupee;
-      return ligne(nomFlotte(vue, q.flotte), q.reste === 0 ? 'ok' : 'alerte', remplir(texte, { tuees: nombre(q.tuees), reste: nombre(q.reste) }), rapport);
+      return ligne(nomFlotte(vue, q.flotte), q.reste === 0 ? 'ok' : 'alerte', remplir(texte, { tuees: nombre(q.tuees), reste: nombre(q.reste) }) + restes(tj.biomasse, q.biomasse_kg), rapport);
     }
+    case 'affamees':
+      // D1431 : des Marines marchent sans ration.
+      return ligne(nomFlotte(vue, q.flotte), 'alerte', remplir(tj.affamees, { n: nombre(q.n) }));
     case 'unites_mortes':
       // D1115 : les Châssis-Units meurent à 0 % ; elles quittent la flotte.
       return ligne(nomFlotte(vue, q.flotte), 'alerte', remplir(q.videe ? tj.unites_mortes_toutes : tj.unites_mortes, { n: nombre(q.n) }));
@@ -119,7 +126,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
         tj.perimetre,
         q.repoussee ? 'ok' : 'alerte',
         q.repoussee
-          ? tj.vague_repoussee
+          ? tj.vague_repoussee + restes(tj.biomasse, q.biomasse_kg)
           : [
               remplir(tj.vague_passee, { pct: nombre(q.degats_pct, 1) }),
               ...((q.corrompus ?? []).length > 0
@@ -159,6 +166,9 @@ export function lire(vue: VueBase, m: Message): Ligne {
       const nom = (ta.aides as Record<string, { nom: string }>)[q.aide]?.nom ?? q.aide;
       return ligne(ta.tresor, 'ok', remplir(ta.radio_aide, { aide: nom, tx: nombre(q.tx) }));
     }
+    case 'aide_developpement':
+      // Un but du carnet de colonie (D1362).
+      return ligne(textes.jeu.carnet.titre, 'ok', remplir(textes.jeu.carnet.radio, { but: nomBut(q.but), aide: aide(q) }));
     case 'ravitaillement': {
       // Une livraison à un bastion du front (D861).
       const tf = textes.jeu.front;
@@ -215,6 +225,9 @@ export function lire(vue: VueBase, m: Message): Ligne {
         remplir(ts.radio_prime_desinfection, { cible: nomStructure(q.structure), part: nombre(q.part_pct), tx: nombre(q.tx) }),
       );
     }
+    case 'civisme_plaques':
+      // D1427 : les plaques données ou posées sur les structures de l'État.
+      return ligne(textes.jeu.parlement.tresor, 'ok', remplir(tj.civisme_plaques, { n: nombre(q.plaques), civisme: nombre(q.civisme) }));
     case 'prime_front': {
       const tf = textes.jeu.front;
       return ligne(textes.jeu.parlement.tresor, 'ok', remplir(tf.radio_prime, { nom: nomBastion(q.bastion), tx: nombre(q.tx), civisme: nombre(q.civisme) }), {
@@ -341,7 +354,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
       return ligne(
         tj.raid,
         'alerte',
-        remplir(q.pille_kg > 1e-6 ? tj.raid_subi_pille : tj.raid_subi, { attaquant: q.attaquant, pct: nombre(q.base_pct), kg: poids(q.pille_kg) }),
+        remplir(q.pille_kg > 1e-6 ? tj.raid_subi_pille : tj.raid_subi, { attaquant: q.attaquant, pct: nombre(q.base_pct), kg: poids(q.pille_kg) }) + restes(tj.debris, q.debris_kg),
         rapport,
       );
     case 'abandonnee_attaquee': {

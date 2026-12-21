@@ -8,8 +8,9 @@
 # Avant : 90 unités = 1 km, en temps réel (D541, D633).
 km_par_u = 0.1
 # Pendant la prise en main, tout roule à cette vitesse (unités par seconde) : un trajet dure
-# quelques secondes au lieu de plusieurs minutes.
-vitesse_tutoriel_u_s = 12.0
+# quelques secondes au lieu de plusieurs minutes. D1361 : 12 → 30 (le premier trajet faisait attendre 91 s).
+# D1364 : 30 → 50, mesuré depuis les 80 emplacements de chaque planète : 85 s en médiane, 129 s au pire, à 30.
+vitesse_tutoriel_u_s = 50.0
 # Être « sur place » : distance au lieu, en unités.
 portee_u = 12.0
 # D1197 (Preda, 18/12) : au Quai, on peut surcharger la soute d'une flotte jusqu'à cette part en plus ; surchargée,
@@ -368,6 +369,9 @@ seuil_pillage_pct = 25.0
 part_au_seuil_pct = [5.0, 10.0]
 part_a_zero_pct = [80.0, 100.0]
 plafond_pillage_pct = 25.0
+# D1426 (Preda, 21/12) : les débris que l'assaillant laisse à la base, par kg de véhicule détruit (100 % d'état perdu = sa
+# masse entière).
+debris_par_kg = { debris_fer = 0.07, debris_cuivre = 0.03 }
 prime_tx = 200.0
 prime_par_tonne_tx = 100.0
 prime_duree_s = 604800
@@ -817,6 +821,25 @@ munitions_kg = 3.0
 # D1417 : les sacs à dos (la soute de l'unité, multipliée par le niveau de son Sac) et ce qui la fait marcher ou voler,
 # pour une escouade de dix. Defense Steel les vend ; un Marine nu avec ses bottes et un sac coûte ce que coûtait le
 # Preda-Sol (4 500 TX), avec un réacteur dorsal ce que coûtait le Preda-Air (6 000 TX).
+# D1431 (Preda, 21/12 : « utiliser les rations comme carburant pour les units ») : une ration fait marcher une escouade
+# `km` km à pleine vitesse. Sans ration, elle va à allure_sans_pct % de sa vitesse et perd perte_pct_km points d'état par
+# km, jusqu'à etat_min_pct ; là, elle va à allure_epuise_pct %. Arrêtée, ses dégâts baissent de repos_pct_h points par
+# heure réelle, de ration_pct_h avec des rations (une ration rend ration_pct points), de soin_pct_h à la colonie et près
+# des infrastructures de l'État (sans ration). Defense Steel les vend en attendant la Cuisine. PROVISOIRE (chiffres).
+[unites.repas]
+objet = "ration"
+poids_kg = 5.0
+achat = 20.0
+km = 50.0
+allure_sans_pct = 50.0
+allure_epuise_pct = 25.0
+perte_pct_km = 1.0
+etat_min_pct = 25.0
+repos_pct_h = 1.0
+ration_pct_h = 6.0
+ration_pct = 20.0
+soin_pct_h = 12.0
+
 [[unites.sac]]
 id = "sac_dos_1"
 soute_kg = 200.0

@@ -793,6 +793,7 @@ async fn un_point_d_interet_public_se_recupere(base: PgPool) {
     etat_varek.tutoriel = TUTO_LIBRE;
     for (numero, repere) in [(1, maintenant - 600), (2, maintenant)] {
         etat_varek.points_interet.push(PointInteret {
+            prive: false,
             numero,
             sorte: "epave".into(),
             point: ici,
@@ -7958,6 +7959,63 @@ async fn un_colon_repare_une_infrastructure(base: PgPool) {
         "{posees}"
     );
     assert!(lire().await > 99.9);
+    // D1427 : ses plaques lui valent du civisme, comme au front.
+    let civisme = banc
+        .appel(Method::GET, "/api/chantiers", None, Some(&cookie))
+        .await;
+    assert_eq!(
+        civisme.corps["civisme"].as_i64().unwrap(),
+        (posees * 0.48).round() as i64
+    );
+    // Un projet de région financé passe par ses travaux ; son niveau compte à leur fin.
+    let d = moteur::donnees::donnees();
+    let mut riche = etat.clone();
+    let cle = moteur::regions::cle("radar", &moteur::regions::regions(d)[0]);
+    let besoin = d
+        .chantiers
+        .chantiers
+        .iter()
+        .find(|c| c.id == "radar")
+        .unwrap()
+        .niveaux[0]
+        .clone();
+    riche.tx = besoin.tx;
+    riche.entrepot.insert("fil".into(), besoin.quantite);
+    sqlx::query("update bases set etat = $2::jsonb where id = $1")
+        .bind(id)
+        .bind(serde_json::to_string(&riche).unwrap())
+        .execute(&base)
+        .await
+        .unwrap();
+    let projet = json!({ "type": "contribuer_chantier", "chantier": cle, "tx": besoin.tx, "quantite": besoin.quantite });
+    let finance = banc
+        .appel(
+            Method::POST,
+            "/api/base/action",
+            Some(projet),
+            Some(&cookie),
+        )
+        .await;
+    assert_eq!(finance.statut, StatusCode::OK, "{:?}", finance.corps);
+    for (niveau, en_travaux) in [(0, true), (1, false)] {
+        let vus = banc
+            .appel(Method::GET, "/api/chantiers", None, Some(&cookie))
+            .await;
+        let vu = vus.corps["chantiers"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["id"] == cle.as_str())
+            .unwrap()
+            .clone();
+        assert_eq!(vu["niveau"], niveau, "{vu}");
+        assert_eq!(vu["travaux_reste_s"].is_number(), en_travaux, "{vu}");
+        sqlx::query("update chantiers set travaux_fin = 1 where id = $1")
+            .bind(&cle)
+            .execute(&base)
+            .await
+            .unwrap();
+    }
     let inscrit: f64 = sqlx::query_scalar(
         "select coalesce(sum(quantite), 0) from etat_registre where cause = 'reparation' and de like 'colon:%'",
     )

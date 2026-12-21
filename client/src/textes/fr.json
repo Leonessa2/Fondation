@@ -567,16 +567,46 @@
       "corrompu": "Infesté par l’Essaim : {nom} ne fonctionne plus.",
       "reprendre": "Reprendre"
     },
-    "pas": {
-      "titre": "Premiers pas",
-      "centrale": "Retape la Centrale au niveau 1.",
-      "ligne": "Achète une pompe, une chaudière et une turbine Gen I à la Métropole et pose-les dans la Centrale.",
-      "recette": "Choisis une recette à la Fonderie.",
-      "robot": "Achète un ROBX à la Coop Minière et pose-le dans l’Excavation.",
-      "suite": "Ta base tourne. Ensuite : vends ta production à Sellr, surveille le combustible et fais monter tes bâtiments.",
-      "metropole": "Métropole",
-      "replier": "Replier les premiers pas",
-      "deplier": "Déplier les premiers pas"
+    "carnet": {
+      "titre": "Carnet",
+      "rang": "Rang : {rang}",
+      "rangs": [
+        "Avant-poste",
+        "Colonie",
+        "Colonie fortifiée",
+        "Place forte"
+      ],
+      "replier": "Replier le carnet",
+      "deplier": "Déplier le carnet",
+      "y_aller": "Y aller",
+      "voie_finie": "Voie accomplie.",
+      "fini": "Tous les buts sont atteints : cet avant-poste est une place forte.",
+      "atteint": "But atteint",
+      "intro": "La Capitale aide les colonies qui avancent : chaque but atteint est payé.",
+      "aide": "Aide : {aide}",
+      "aide_titre": "Aide au développement, versée une fois par la Capitale dès que le but est atteint",
+      "verse": "Aide de la Capitale : {aide}",
+      "radio": "{but} La Capitale verse son aide au développement : {aide}.",
+      "ensuite": "Ensuite : {but}",
+      "voies": {
+        "produire": "Produire",
+        "explorer": "Explorer",
+        "defendre": "Défendre"
+      },
+      "buts": {
+        "ventes": "Vends pour 1 000 TX.",
+        "excavation": "Monte l’Excavation au niveau 2.",
+        "recycleur": "Installe un Recycleur.",
+        "fonderie": "Installe une Fonderie.",
+        "courrier": "Livre le courrier urgent.",
+        "vehicule": "Achète un deuxième véhicule.",
+        "missions": "Accomplis 4 missions de Preum’s.",
+        "points": "Ramasse 3 trouvailles sur la carte.",
+        "perimetre": "Monte le Périmètre au niveau 2.",
+        "tourelles": "Pose une 4ᵉ tourelle (Périmètre niveau 4).",
+        "vague": "Repousse une vraie vague de l’Essaim.",
+        "couvee": "Détruis une couvée de l’Essaim."
+      }
     },
     "colonne": {
       "court": "Replier",
@@ -822,6 +852,7 @@
       "uni_sac": "Sac",
       "uni_deplacement": "Sol ou Air",
       "uni_experience": "Expérience",
+      "ration": "Ration",
       "sac_dos": "Sac à dos",
       "bottes": "Bottes d’assaut",
       "reacteur_dorsal": "Réacteur dorsal",
@@ -1010,6 +1041,7 @@
       "contribuer_ouvrir": "Contribuer",
       "maximum": "Le maximum",
       "merci": "Merci pour ta contribution : {nom}. Angie l’a notée.",
+      "travaux": "Financé : travaux en cours, encore {temps}.",
       "projet_actif": "ACTIF · encore {temps}",
       "projet_repos": "AU REPOS",
       "fiches": {
@@ -1631,6 +1663,7 @@
       "pas_detruite": "Ta colonie n’est pas détruite : elle est toujours à sa place.",
       "emplacement_pris": "Cet emplacement vient d’être pris : choisis-en un autre.",
       "pas_de_tempete": "Les Métropoles ne donnent de l’eau que pendant une Tempête solaire.",
+      "travaux_en_cours": "Ce projet est en travaux : il se finance de nouveau à leur fin.",
       "structure_hors_service": "Sabotée par une autre planète, elle est hors service le temps d’être réparée.",
       "pas_assez_d_eau": "Aucune cuve pleine dans la flotte pour éteindre ce feu.",
       "aucun_feu": "Aucun feu ne brûle sur la planète : les Métropoles ne donnent pas d’eau.",
@@ -2229,8 +2262,8 @@
       "nom": "Floresance",
       "aide": "Floresance prête à tous les colons, un prêt à la fois, selon la taille de ta colonie, à un taux qui change chaque jour. Pas d’échéance : il se rembourse sur tes ventes de minerai. Les Traders de la planète proposent aussi leurs prêts.",
       "changent": "taux du jour · change dans {temps}",
-      "depart": "Prêt de départ : {tx} TX à {taux} %, sans échéance, une seule fois.",
-      "prendre_depart": "Prendre le prêt de départ",
+      "depart": "Crédit de développement : {tx} TX à {taux} %, sans échéance, une seule fois. Il ne t’empêche pas d’emprunter ensuite.",
+      "prendre_depart": "Prendre le crédit",
       "du_jour": "Ce que Floresance te propose aujourd’hui : {taux} %",
         "apres_tuto": "Après la prise en main",
         "sans_echeance": "sans échéance",
@@ -2256,7 +2289,7 @@
       "en_retard": "en retard",
       "rembourser": "Rembourser",
       "rembourse": "Remboursement versé.",
-      "note": "{part} % de chaque vente encaissée rembourse tes prêts, le plus ancien d’abord. Ceux de Floresance n’ont pas d’échéance ; passé l’échéance d’un prêt de Trader, le reste dû prend {penalite} % et toute vente y passe."
+      "note": "{part} % de chaque vente encaissée rembourse tes prêts ({credit} % pour le crédit de développement), le plus ancien d’abord. Ceux de Floresance n’ont pas d’échéance ; passé l’échéance d’un prêt de Trader, le reste dû prend {penalite} % et toute vente y passe."
     },
     "prets_trader": {
       "titre": "Prêter",
@@ -2382,6 +2415,7 @@
       "gaz": "Inodore à l’état naturel. On y ajoute une odeur pour que tu saches quand courir.",
       "carburant": "Il paraît que c’est un bon débouche-évier.",
       "nucleaire": "Une petite barre, beaucoup d’énergie, et une demi-vie plus longue que ton contrat d’assurance.",
+      "ration": "Dix portions, un seul goût. L’étiquette dit « poulet », le poulet a démenti.",
       "munitions": "Livrées sans mode d’emploi. Le mode d’emploi, c’est l’Essaim.",
       "robx_1": "Robuste, rapide, toujours aussi peu bavard. Le collègue idéal.",
       "robx_2": "Dernier modèle. Il fait tout mieux que toi et il a la politesse de ne pas le dire.",
@@ -2798,7 +2832,7 @@
     "fin_chapitre": {
       "termine": "Chapitre {n} sur {total} terminé",
       "suite": "Ensuite : {titre}",
-      "final_texte": "Ta base tourne toute seule. Raffine, vends, accepte des missions : à toi de faire de cet avant-poste une place forte.",
+      "final_texte": "L’épave est devenue un avant-poste. Ton carnet t’attend : produire, explorer ou défendre, à toi d’en faire une place forte.",
       "final_bouton": "À moi de jouer",
       "acquis": [
         "La base a du courant : le Commandement, le Quai et l’Entrepôt sont repartis.",
@@ -2930,7 +2964,7 @@
         "remplit": "Les robots la remplissent…"
       },
       "objectifs": {
-        "47": "Suite du scénario à venir. En attendant : raffine, vends, accepte des missions, explore la carte… ou reconnecte toute la base."
+        "47": ""
       },
       "scenes": {
         "0": [
@@ -3044,6 +3078,24 @@
             "texte": "Commande bien reçue. Notre cargo est en route pour réceptionner la marchandise ; paiement au chargement."
           },
           {
+            "code": "E6C1",
+            "voix": "ia",
+            "attend": "choix:acompte",
+            "texte": "Leur pilote rogne toujours à l’arrivée. Avant qu’il décolle, je peux lui demander un geste. Lequel ?"
+          },
+          {
+            "code": "E6R1",
+            "voix": "cashcaillou",
+            "si": "acompte:avance",
+            "texte": "Vingt TX d’avance ? Bon… mais c’est bien parce que c’est vous."
+          },
+          {
+            "code": "E6R2",
+            "voix": "cashcaillou",
+            "si": "acompte:plaques",
+            "texte": "Des plaques ? J’en ai deux qui traînent dans la soute. Ne demandez pas d’où elles viennent."
+          },
+          {
             "code": "E7M1",
             "voix": "ia",
             "attend": "compris",
@@ -3096,10 +3148,34 @@
             "texte": "Commande enregistrée. Une équipe part pour votre base."
           },
           {
+            "code": "E9C1",
+            "voix": "ia",
+            "attend": "choix:piste",
+            "texte": "Pendant qu’ils font la route, je fouille l’Entrepôt. Une seule allée est encore praticable avant l’éboulement : laquelle ?"
+          },
+          {
+            "code": "E9R1",
+            "voix": "ia",
+            "si": "piste:calcul",
+            "texte": "Deux androïdes sous leur housse. Ils ne savent pas encore en quelle année on est. Je les garde pour toi."
+          },
+          {
+            "code": "E9R2",
+            "voix": "ia",
+            "si": "piste:armurerie",
+            "texte": "Un générateur de bouclier, encore sous plombs. Le Dôme n’en espérait pas tant. Je le garde pour toi."
+          },
+          {
+            "code": "E9R3",
+            "voix": "ia",
+            "si": "piste:reserve",
+            "texte": "Des plaques, du fil, et un casse-croûte fossilisé. Je garde tout pour toi, sauf le casse-croûte."
+          },
+          {
             "code": "E9M3",
             "voix": "ia",
-            "texte": "Le temps que Repair arrive, j’ai retrouvé l’Excavation. Clique sur BASE, tout à gauche, ouvre-la, puis clique sur Relancer.",
-            "tel": "Le temps que Repair arrive, j’ai retrouvé l’Excavation. Touche Val-Nadir, puis Base, en haut de l’écran ; ouvre-la, puis touche Relancer."
+            "texte": "Et j’ai retrouvé l’Excavation. Clique sur BASE, tout à gauche, ouvre-la, puis clique sur Relancer.",
+            "tel": "Et j’ai retrouvé l’Excavation. Touche Val-Nadir, puis Base, en haut de l’écran ; ouvre-la, puis touche Relancer."
           }
         ],
         "12": [
@@ -3194,10 +3270,24 @@
             "texte": "Contact ! Une nuée de l’Essaim vole droit sur nous, et nos tourelles sont éteintes : impossible de se battre. Coupe le courant, qu’elle nous prenne pour une épave !"
           },
           {
+            "code": "E15C1",
+            "voix": "ia",
+            "attend": "choix:retape",
+            "texte": "Elle est passée. Elle reviendra, et il nous faudra des défenses. En attendant, on se relève : j’ai de quoi remettre un bâtiment à neuf, un seul. Lequel ?"
+          },
+          {
             "code": "E15M6",
             "voix": "ia",
-            "texte": "Elle est passée. Elle reviendra, et il nous faudra des défenses. En attendant, on se relève : ouvre l’Excavation, clique sur Retaper, sous son nom, puis valide.",
-            "tel": "Elle est passée. Elle reviendra, et il nous faudra des défenses. En attendant, on se relève : ouvre l’Excavation, touche Retaper, puis valide."
+            "si": "retape:foreuse",
+            "texte": "Du minerai d’abord, ça me va. Ouvre l’Excavation, clique sur Retaper, sous son nom, puis valide.",
+            "tel": "Du minerai d’abord, ça me va. Ouvre l’Excavation, touche Retaper, puis valide."
+          },
+          {
+            "code": "E15M7",
+            "voix": "ia",
+            "si": "retape:quai",
+            "texte": "Du commerce d’abord, ça me va. Ouvre le Quai, clique sur Retaper, sous son nom, puis valide.",
+            "tel": "Du commerce d’abord, ça me va. Ouvre le Quai, touche Retaper, puis valide."
           }
         ],
         "20": [
@@ -3217,15 +3307,23 @@
           {
             "code": "E16M4",
             "voix": "ia",
-            "texte": "Monte la charge de la Centrale, regarde ce que ça va consommer, puis valide."
+            "texte": "À toi de doser. Doucement, le charbon dure. À fond, on a de la marge pour la suite, mais il part vite. Monte la charge, regarde ce que ça va consommer, puis valide."
           }
         ],
         "21": [
           {
             "code": "E17M1",
             "voix": "ia",
-            "texte": "Regarde l’Énergie, en haut de l’écran : la Centrale produit davantage… et consomme davantage. Notre combustible ne tiendra que quelques jours.",
-            "montre": "watt"
+            "si": "charge:douce",
+            "montre": "watt",
+            "texte": "Tu ménages le charbon : sage. Regarde l’Énergie, en haut de l’écran : la Centrale produit davantage, et brûle un peu plus."
+          },
+          {
+            "code": "E17M2",
+            "voix": "ia",
+            "si": "charge:forte",
+            "montre": "watt",
+            "texte": "À fond, donc ! Regarde l’Énergie, en haut de l’écran : on a de la marge. Mais à ce rythme, le charbon ne tiendra que quelques jours."
           },
           {
             "code": "E18M3",
@@ -3236,19 +3334,19 @@
           {
             "code": "E18M3B",
             "voix": "ia",
-            "texte": "D’abord, de quoi tenir : Floresance prête des TX à tous les colons. Entre chez Floresance.",
+            "texte": "D’abord, de quoi grandir : la Capitale fait crédit aux nouveaux colons, par Floresance. Entre chez Floresance.",
             "attend": "service:floresance"
           },
           {
             "code": "E18M3C",
             "voix": "ia",
-            "texte": "Prends le prêt de départ : {pret} TX, tout de suite.",
+            "texte": "Prends le crédit de développement : {pret} TX, tout de suite, à {taux} %.",
             "attend": "pret_depart"
           },
           {
             "code": "E18M3E",
             "voix": "ia",
-            "texte": "Il se rembourse seul : {part} % de chaque vente de minerai, intérêts ({taux} %) compris. Garde-le pour la Centrale : pompes, chaudières, turbines. La Capitale ne nous offrira pas son courant éternellement."
+            "texte": "Il se rembourse seul : {part} % de chaque vente de minerai, et pas un TX d’intérêt. Dépense-le : des bâtiments plus hauts, une Fonderie, un second véhicule, de quoi renforcer la Centrale. L’argent qui dort ne construit rien."
           },
           {
             "code": "E18M4",
@@ -3267,6 +3365,24 @@
             "code": "E19M1",
             "voix": "ia",
             "texte": "Celle-ci est parfaite, à deux pas de chez nous : on récupère et on livre. Et le charbon est pour nous."
+          },
+          {
+            "code": "E19C1",
+            "voix": "fixer",
+            "attend": "choix:paiement",
+            "texte": "Un détail. À la livraison, j’ajoute quelque chose à la prime : des TX, ou un robot qu’on m’a laissé en gage. Alors ?"
+          },
+          {
+            "code": "E19R1",
+            "voix": "fixer",
+            "si": "paiement:prime",
+            "texte": "Des TX. Les goûts simples font les meilleurs clients."
+          },
+          {
+            "code": "E19R2",
+            "voix": "fixer",
+            "si": "paiement:robot",
+            "texte": "Le robot. Il grince un peu, mais il ne pose jamais de questions. Comme moi."
           },
           {
             "code": "E19M2",
@@ -3498,16 +3614,36 @@
             "montre": "carte:horde"
           },
           {
+            "code": "E28C1",
+            "voix": "ia",
+            "attend": "choix:horde",
+            "texte": "Deux façons de passer. Au large, sans un bruit. Ou tout près, caméra allumée : le Front paie cher les images de l’Essaim, mais le Fox y laissera de la tôle."
+          },
+          {
             "code": "E28M2",
             "voix": "ia",
+            "si": "!horde:ras",
             "texte": "On ne l’affronte pas, on la contourne. Clique de nouveau sur Port-Sélène : mon nouveau trajet passe au large."
+          },
+          {
+            "code": "E28M3",
+            "voix": "ia",
+            "si": "horde:ras",
+            "texte": "J’adore cette idée, et je la déteste. Clique de nouveau sur Port-Sélène, et accroche-toi."
           }
         ],
         "34": [
           {
             "code": "E29M1",
             "voix": "ia",
+            "si": "!horde:ras",
             "texte": "On fait le tour, tout doucement… Elle ne nous a pas vus."
+          },
+          {
+            "code": "E29M4",
+            "voix": "ia",
+            "si": "horde:ras",
+            "texte": "Elle nous a vus ! Elle griffe la portière… elle décroche. J’ai tout filmé, et le Fox roule encore."
           },
           {
             "code": "E29M2",
@@ -3524,7 +3660,14 @@
           {
             "code": "E30M1",
             "voix": "ia",
+            "si": "!horde:ras",
             "texte": "Port-Sélène, sans une égratignure ! Clique sur la Métropole, puis sur « Décharger les caisses »."
+          },
+          {
+            "code": "E30M2",
+            "voix": "ia",
+            "si": "horde:ras",
+            "texte": "Port-Sélène ! Il manque un phare et un bout de portière, mais les caisses sont là. Clique sur la Métropole, puis sur « Décharger les caisses »."
           }
         ],
         "36": [
@@ -3533,6 +3676,26 @@
             "voix": "fixer",
             "texte": "Les caisses sont là, fermées. C’est tout ce que je demandais : {prime} TX transférés, et le charbon promis est déjà dans ta Centrale. J’aurai d’autres courses.",
             "montre": "tx"
+          },
+          {
+            "code": "E31R1",
+            "voix": "fixer",
+            "si": "paiement:prime",
+            "texte": "Et les 300 TX promis en plus. Je tiens parole, c’est rare dans le métier.",
+            "montre": "tx"
+          },
+          {
+            "code": "E31R2",
+            "voix": "fixer",
+            "si": "paiement:robot",
+            "texte": "Et ton robot : il t’attend à l’Entrepôt. Pose-le à l’Excavation dès qu’elle a une place libre."
+          },
+          {
+            "code": "E31R3",
+            "voix": "ia",
+            "si": "horde:ras",
+            "montre": "tx",
+            "texte": "Le Front a acheté nos images : 250 TX. Il demande aussi si on compte recommencer."
           },
           {
             "code": "E31M4",
@@ -3651,12 +3814,30 @@
           {
             "code": "E39M3",
             "voix": "ia",
-            "texte": "Agency, à la Métropole, vend des Recycleurs en kit : une fois livré, clique dessus dans l’Entrepôt pour l’installer. Et j’ai refait le plein du Fox : il est prêt à repartir."
+            "texte": "Agency, à la Métropole, vend des Recycleurs en kit : une fois livré, clique dessus dans l’Entrepôt pour l’installer. Le Fox a refait le plein."
+          },
+          {
+            "code": "E41M1",
+            "voix": "ia",
+            "si": "piste:calcul",
+            "texte": "Et souviens-toi : deux androïdes dorment à l’Entrepôt. Installe-les au Commandement : on aura plus de CPU."
+          },
+          {
+            "code": "E41M2",
+            "voix": "ia",
+            "si": "piste:armurerie",
+            "texte": "Et souviens-toi : un générateur de bouclier dort à l’Entrepôt. Pose-le dans le Dôme, au Périmètre, avant la prochaine horde."
+          },
+          {
+            "code": "E41M3",
+            "voix": "ia",
+            "si": "piste:reserve",
+            "texte": "Et souviens-toi : des plaques et du fil dorment à l’Entrepôt. Tes prochaines améliorations en demanderont."
           },
           {
             "code": "E42M1",
             "voix": "ia",
-            "texte": "Et voilà une base qui tourne ! Je te laisse la main : raffine, vends, accepte des missions… Je te préviens dès que j’ai du nouveau."
+            "texte": "Une épave, une horde, et regarde-nous : une base qui tourne ! Maintenant, c’est toi qui décides. J’ai ouvert ton carnet, dans la base : produire, explorer ou défendre, commence par ce qui te plaît. Et ne traîne pas : une horde sort de sa ruche. Elle sera là dans une demi-heure."
           }
         ]
       },
@@ -3694,6 +3875,63 @@
       "passer_sur": "Confirmer : sauter toute la prise en main",
       "passer_explications": "Passer les explications",
       "lire_avant": "Lis d’abord le message du visiophone, puis clique sur Suite.",
+      "choix_livraison": "à la livraison",
+      "choix": {
+        "acompte": {
+          "avance": {
+            "nom": "Une avance",
+            "effet": "Repair réparera mieux la base"
+          },
+          "plaques": {
+            "nom": "Des plaques",
+            "effet": "De quoi bâtir plus tard"
+          }
+        },
+        "piste": {
+          "calcul": {
+            "nom": "Le poste des opérateurs",
+            "effet": "Plus de CPU, pour faire monter tes bâtiments"
+          },
+          "armurerie": {
+            "nom": "L’armurerie",
+            "effet": "Un Dôme plus solide contre l’Essaim"
+          },
+          "reserve": {
+            "nom": "La réserve de chantier",
+            "effet": "De quoi payer tes améliorations"
+          }
+        },
+        "retape": {
+          "foreuse": {
+            "nom": "L’Excavation",
+            "effet": "Six robots au lieu de trois : plus de minerai"
+          },
+          "quai": {
+            "nom": "Le Quai",
+            "effet": "Deux commandes à la fois au lieu d’une"
+          }
+        },
+        "paiement": {
+          "prime": {
+            "nom": "Des TX",
+            "effet": "À dépenser comme tu veux"
+          },
+          "robot": {
+            "nom": "Le robot",
+            "effet": "Un mineur de plus, pour de bon"
+          }
+        },
+        "horde": {
+          "large": {
+            "nom": "Passer au large",
+            "effet": "Le Fox arrive intact"
+          },
+          "ras": {
+            "nom": "La frôler",
+            "effet": "Le Fox y laisse {degats} % de son état"
+          }
+        }
+      },
       "chapitres": [
         "Le réveil",
         "Premiers TX",
@@ -4566,7 +4804,27 @@
       },
       "courrier_urgent": {
         "titre": "Courrier urgent",
-        "texte": "Un pli scellé à remettre en main propre à la Capitale. Ne pas ouvrir, ne pas plier."
+        "texte": "Un pli scellé attend chez le Superviseur, à remettre en main propre à la Métropole. Ne pas ouvrir, ne pas plier."
+      },
+      "medicaments": {
+        "titre": "Pharmacie vide",
+        "texte": "Un Superviseur n’a plus un pansement. La Métropole a le stock, il lui manque un chauffeur."
+      },
+      "vivres_superviseur": {
+        "titre": "Le repas du Superviseur",
+        "texte": "L’équipe du Superviseur mange froid depuis une semaine. Apporte-lui ses vivres avant qu’elle ne goûte au carburant."
+      },
+      "echantillons_sol": {
+        "titre": "Deux cent cinquante kilos de terre",
+        "texte": "Un géologue attend ses échantillons, restés chez le Superviseur voisin. Ne lui dis pas que c’est de la terre."
+      },
+      "boite_noire": {
+        "titre": "Boîte noire",
+        "texte": "Un appareil s’est écrasé près d’un Superviseur. La Métropole veut savoir pourquoi. Toi aussi, un peu."
+      },
+      "releves_superviseur": {
+        "titre": "Relevés du Front",
+        "texte": "Le Superviseur a vu passer quelque chose. La Capitale veut ses relevés, vite, et sans copie."
       },
       "pieces_superviseur": {
         "titre": "Pièces de rechange",
@@ -4597,6 +4855,7 @@
       "poids": "Poids",
       "charbon": "En plus",
       "charbon_kg": "{n} kg de charbon",
+      "chemin": "{depart} → {arrivee} · {km} km",
       "marquer": "Marquer sur la carte",
       "carte": "Voir la carte",
       "fermer": "Fermer",
@@ -4680,6 +4939,7 @@
         "metropole": "",
         "capitale": "Fort-Couronne, la base de l’Imperium sur Teide. Il n’y en a qu’une par planète.",
         "interet": "Repéré par ta cartographe : toi seul le vois pendant 5 minutes, puis tous les colons de Teide ; il disparaît 1 heure après. N’importe quel équipage le récupère : arrête une flotte dessus, puis Récupérer en soute.",
+        "interet_debut": "Ton Superviseur l’a signalé pour ton installation : toi seul le vois. Envoie une flotte, arrête-la dessus, puis Récupérer en soute.",
         "interet_public": "Repéré par un autre colon, et maintenant visible par tous : le premier qui arrête une flotte dessus le récupère.",
         "abandonnee": "Colonie abandonnée : son colon n’a rien fait depuis 7 jours. Elle ne se répare plus. Une flotte armée arrêtée dessus peut l’attaquer et la piller ; à 0 %, elle est détruite et quitte la planète.",
         "superviseur": "Il surveille sa région et repère les vaisseaux qui passent. Personne ne s’installe à côté.",
@@ -4827,6 +5087,7 @@
       "barrage_rompu": "Barrage {n} endommagé",
       "barrage_rompu_aide": "Ce barrage est endommagé jusqu’à la fin de la saison : son canal et ses cours d’eau ont monté, les rivières qu’ils rejoignent débordent. Les trajets au sol passent ailleurs ou plus lentement.",
       "visibilite": "Visible",
+      "prive_debut": "Toi seul le vois",
       "prive_encore": "Par toi seul, encore {temps}",
       "public": "Par tous les colons de Teide",
       "ligue": "Ligue",
@@ -4871,6 +5132,9 @@
       "aucun": "Aucun véhicule actif au Spatioport.",
       "kmh": "{n} km/h",
       "vitesse_reduite": "Ralentie par ses dégâts ou sa charge ({n} km/h en parfait état).",
+      "rations": "Rations",
+      "rations_plein": "{km} km à pleine vitesse (à bord : {n}).",
+      "rations_vide": "Aucune : ses Marines marchent à {n} % de leur vitesse, et leur état baisse en route jusqu’à {min} %.",
       "reservoir": "Réservoir",
       "reservoir_plein": "{kg} kg de carburant : {km} km à pleine vitesse.",
       "reservoir_vide": "À sec : sans carburant, elle ne peut plus bouger. Fais-lui le plein (à la Cuve de l’Entrepôt, ou en Métropole, directement dans son Réservoir), ou fais-la remorquer jusqu’à la base.",
@@ -4915,7 +5179,7 @@
       "formee": "Flotte formée : {nom}.",
       "composition": "Composition",
       "repartir": "Équilibrer le chargement",
-      "repartir_aide": "En route, le poids est partagé entre les véhicules pour que le plus lent aille le plus vite possible. À l’arrêt, chacun retrouve ce qui est à lui.",
+      "repartir_aide": "Enclenché : en route, le poids est partagé entre les véhicules, et les munitions et le carburant d’un seul servent à toute la flotte. À l’arrêt, chacun retrouve ce qui est à lui. Coupé : chacun tire et roule avec les siens, et la flotte s’arrête avec le premier à sec.",
       "vehicule": "Véhicule",
       "vitesse": "Vitesse",
       "poids": "Poids",
@@ -5069,6 +5333,9 @@
       "etat": "État",
       "capacite": "Capacité",
       "degats": "Dégâts",
+      "repas": "Rations",
+      "repas_km": "{km} km",
+      "repas_sans": "Aucune",
       "equipements": "Équipements",
       "soute": "Stockage",
       "sac_a_dos": "Dans le sac",
@@ -5225,6 +5492,7 @@
       "precedent": "Morceau précédent",
       "suivant": "Morceau suivant",
       "volume": "Volume",
+      "effets": "Effets",
       "progression": "Avancée du morceau",
       "morceaux": "Morceaux de la Playlist",
       "apps": {
@@ -6600,6 +6868,8 @@
       "remorquer": "Remorquer · {tx} TX",
       "voir_flotte": "Voir la flotte",
       "enlisee": "{nom} est enlisée ({lieu}) : la mer la libère dans {temps}. Tu peux attendre, ou la faire remorquer jusqu’à la base.",
+      "affames": "{nom} : des Marines sont sans ration. Ils marchent à {n} % de leur vitesse, et leur état baisse en route jusqu’à {min} %.",
+      "acheter_rations": "Acheter des rations",
       "a_sec": "{nom} est à sec ({lieu}) : elle ne peut plus bouger. Envoie-lui un Ravitailleur avec du carburant, ou fais-la remorquer jusqu’à la base.",
       "reglage": "Conseils de l’Aide de camp",
       "reglage_aide": "Le visiophone propose des solutions quand une flotte est à sec ou enlisée, ou qu’un bâtiment a un problème.",
@@ -6657,7 +6927,8 @@
     "effets_unite": {
       "sac": "Porte {kg} kg.",
       "sol": "Marche à {n} km/h : un Marine Preda-Sol.",
-      "air": "Vole à {n} km/h : un Marine Preda-Air."
+      "air": "Vole à {n} km/h : un Marine Preda-Air.",
+      "ration": "Le carburant d’une escouade : {km} km à pleine vitesse, ou {pct} points d’état rendus au repos. À charger dans la flotte."
     },
     "classes_vaisseaux": {
       "buggy": "Intercepteur",
@@ -7185,6 +7456,7 @@
       "bilan": "Réparation",
       "escouades": "Garnison (Caserne)",
       "escouades_val": "{n} / {total} escouades ({p} Prédaciens ; les mortes sont reformées)",
+      "escouades_etat": " · état {n} %",
       "sortie": "Sortie · effet sur le front",
       "couvee": "Couvée {n}",
       "force": "force {n} / 100",
@@ -7338,6 +7610,10 @@
       "titre_ruche": "Ruche de l’Essaim · niveau {n}",
       "titre_vague": "Défense de la base",
       "titre_horde": "Horde de l’Essaim en marche",
+      "biomasse": "Biomasse ramassée",
+      "biomasse_d": "Laissée par les bêtes tuées, dans la place libre du stockage.",
+      "debris": "Débris métalliques",
+      "debris_d": "Laissés par la flotte de l’assaillant, rangés à l’Entrepôt dans la place libre.",
       "horde_detruite": "Horde anéantie",
       "horde_detruite_d": "Elle n’arrivera nulle part.",
       "horde_debout": "Horde encore debout",
@@ -7530,8 +7806,12 @@
       "horde_perdue": "Flotte à 0 % face à une horde ({tuees} unités tuées, {reste} encore debout) : soute perdue, rapatriement à la base.",
       "repli": "La ruche tient encore : la flotte s’est repliée.",
       "flotte_detruite": "Flotte à 0 % : soute perdue, rapatriement à la base. Ordre des Bénédictrices : « Blessée, pas morte. »",
+      "affamees": "{n} escouade(s) sans ration : elles marchent moins vite et leur état baisse. Defense Steel vend des rations.",
       "unites_mortes": "{n} escouade(s) de Prédaciens morte(s) au combat : elles quittent la flotte avec leur équipement. Gloire à l’Impératrice.",
       "unites_mortes_toutes": "{n} escouade(s) de Prédaciens morte(s) au combat : il ne reste rien de la flotte. Gloire à l’Impératrice.",
+      "civisme_plaques": "Réparation des structures de l’État : {n} plaques, +{civisme} de civisme.",
+      "biomasse": " {kg} de biomasse ramassés.",
+      "debris": " Sa flotte a laissé {kg} de débris métalliques, rangés à l’Entrepôt.",
       "vague_repoussee": "Vague de l’Essaim repoussée par les tourelles.",
       "vague_passee": "La vague de l’Essaim a atteint la base : +{pct} % de dégâts.",
       "vague_corrompus": "La base est tombée, l’Essaim a infesté : {noms}. Ordre des Bénédictrices : « Nous viendrons vous rechercher, mes sœurs. »",

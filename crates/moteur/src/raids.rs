@@ -149,6 +149,10 @@ pub struct IssueRaid {
     pub bouclier_pct: f64,
     /// Ce que l'assaillant a pillé.
     pub pille: BTreeMap<String, f64>,
+    /// D1426 : les débris de la flotte de l'assaillant (kg) ; chez le défenseur, ce qui est entré à l'Entrepôt.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<BTreeMap<String, f64>>")]
+    pub debris: BTreeMap<String, f64>,
     /// La base est tombée à 0 % : les forces de sécurité la sécurisent (D35).
     pub tombee: bool,
     /// Les véhicules du défenseur au combat (flotte, véhicule), dans l'ordre de ses unités « tank ».
@@ -297,7 +301,7 @@ pub fn jouer(
     let mut unites = Vec::new();
     let mut profils: Vec<Profil> = Vec::new();
     let mut sante = Vec::new();
-    let mut soute = flotte.soute.clone();
+    let mut soute = flotte.reserve();
     for i in combat::combattants(d, flotte) {
         let v = &flotte.vaisseaux[i];
         unites.push(UniteCombat {
@@ -305,7 +309,7 @@ pub fn jouer(
             genre: "tank".into(),
             vaisseau: Some(i),
         });
-        profils.push(combat::profil_vehicule(d, v, &mut soute));
+        profils.push(soute.profil(d, v));
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
     }
     let mut stock = cible.entrepot.clone();
@@ -348,7 +352,7 @@ pub fn jouer(
         if !defense.est_a(d, chez_lui) {
             continue;
         }
-        let mut soute = defense.soute.clone();
+        let mut soute = defense.reserve();
         for i in combat::combattants(d, defense) {
             let v = &defense.vaisseaux[i];
             unites.push(UniteCombat {
@@ -356,7 +360,7 @@ pub fn jouer(
                 genre: "tank".into(),
                 vaisseau: None,
             });
-            profils.push(combat::profil_vehicule(d, v, &mut soute));
+            profils.push(soute.profil(d, v));
             sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
             defenseurs.push((f, i));
         }
@@ -364,7 +368,7 @@ pub fn jouer(
     let mut aides = Vec::new();
     for (base, f, renfort) in renforts {
         let vaisseaux = combat::combattants(d, renfort);
-        let mut soute = renfort.soute.clone();
+        let mut soute = renfort.reserve();
         for &i in &vaisseaux {
             let v = &renfort.vaisseaux[i];
             unites.push(UniteCombat {
@@ -372,7 +376,7 @@ pub fn jouer(
                 genre: "tank".into(),
                 vaisseau: None,
             });
-            profils.push(combat::profil_vehicule(d, v, &mut soute));
+            profils.push(soute.profil(d, v));
             sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
         }
         if !vaisseaux.is_empty() {
@@ -454,6 +458,15 @@ pub fn jouer(
             }
         }
     }
+    let mut debris = BTreeMap::new();
+    for (u, &h) in unites.iter().zip(&fin) {
+        if let (Camp::Assaillant, Some(v)) =
+            (u.camp, u.vaisseau.and_then(|i| flotte.vaisseaux.get(i)))
+        {
+            let depart = 1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0;
+            crate::restes::ajouter_debris(d, &mut debris, v, depart, h);
+        }
+    }
     Combat {
         horde: None,
         instant,
@@ -475,6 +488,7 @@ pub fn jouer(
             base_apres_pct: apres * 100.0,
             bouclier_pct,
             pille,
+            debris,
             tombee: apres <= 1e-9,
             defenseurs,
             renforts: aides,
@@ -531,13 +545,20 @@ pub fn subir(d: &Donnees, etat: &mut EtatBase, combat: &Combat) {
             crate::missiles::depenser(d, v, combat, j);
         }
     }
+    // D1426 : les débris de la flotte de l'assaillant, dans la place libre de l'Entrepôt.
+    let debris = crate::restes::a_l_entrepot(d, etat, &issue.debris);
     let raconte = crate::journal::Evenement::RaidSubi {
         attaquant: issue.attaquant.clone(),
         base_pct: issue.base_apres_pct,
         pille_kg: kg_pille(d, &issue.pille),
+        debris_kg: debris.values().sum(),
     };
     crate::journal::noter(etat, combat.instant, raconte);
-    garder(d, etat, combat, Camp::Defenseur);
+    let mut garde = combat.clone();
+    if let Some(r) = garde.raid.as_mut() {
+        r.debris = debris;
+    }
+    garder(d, etat, &garde, Camp::Defenseur);
 }
 
 /// La flotte de l'assaillant revient de son raid : blessée, chargée de son pillage ; à 0 %, sa soute perdue, elle est
@@ -711,6 +732,23 @@ mod tests {
         etat.ajouter("munitions_magique", 1_000.0);
         etat.ajouter("scories", 300.0);
         etat
+    }
+
+    /// D1426 : l'assaillant blessé laisse des débris métalliques à l'Entrepôt de la base attaquée.
+    #[test]
+    fn l_assaillant_blesse_laisse_des_debris() {
+        let d = donnees_de("aliare");
+        let mut base = cible();
+        base.entrepot.clear();
+        base.tourelles = vec![crate::armes::VIEUX_STOCK.to_string(); 3];
+        base.ajouter("munitions_magique", 500.0);
+        let combat = jouer(d, &raiders(2, 1), 0, &base, 1e9, 1_000, &[], 0.0);
+        let issue = combat.raid.as_ref().unwrap();
+        assert!(issue.debris["debris_fer"] > 1.0, "{:?}", issue.debris);
+        subir(d, &mut base, &combat);
+        assert!(base.stock("debris_fer") >= 1.0);
+        let garde = base.combats.last().unwrap().raid.as_ref().unwrap();
+        assert_eq!(garde.debris["debris_fer"], base.stock("debris_fer"));
     }
 
     #[test]
@@ -1165,6 +1203,8 @@ mod tests {
             vers: Vec::new(),
             equipe: Vec::new(),
             elan: None,
+            elans: Vec::new(),
+            marche_u: 0.0,
             dangers: Vec::new(),
             carburant: None,
             maree: None,

@@ -72,10 +72,17 @@ pub struct Defense {
     /// D974 : ce que le bouclier dôme a arrêté (ses PV perdus), en points de dégâts.
     #[serde(default)]
     pub bouclier_pct: f64,
+    /// D1426 : la biomasse des unités tuées, entrée à l'Entrepôt (kg).
+    #[serde(default)]
+    pub biomasse_kg: f64,
     /// D1358 : la horde de démonstration de la prise en main (D1354) : le ralenti ne la présente pas au niveau de sa ruche.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub tutoriel: bool,
+    /// D1362 : la première horde du jeu libre : elle compte dans le carnet ; petite, elle n'est pas au niveau de sa ruche.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub premiere: bool,
 }
 
 /// Une vague de l'Essaim en route vers la base (D607). D896 : c'est une horde lancée par le serveur, à la mesure de la
@@ -95,6 +102,10 @@ pub struct Vague {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub tutoriel: bool,
+    /// D1362 : la première horde du jeu libre, lancée elle aussi par le moteur (`tutoriel` est vrai).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub premiere: bool,
 }
 
 /// Une couvée de l'Essaim telle que toute la planète la voit (D654, D682), tenue par le serveur :
@@ -575,7 +586,10 @@ pub(crate) fn armer(d: &Donnees, objet: &str, n: f64, stock: &mut BTreeMap<Strin
 }
 
 /// D862 : les véhicules du camp `camp` qui ont combattu ont tiré les munitions de la soute de leur flotte.
+/// D1425 : équilibrée, dans la réserve commune ; sinon, chacun les siennes.
 pub fn consommer(d: &Donnees, flotte: &mut Flotte, combat: &Combat, camp: Camp) {
+    flotte.ranger(d);
+    let chacun = matches!(flotte.reserve(), crate::portage::Reserve::Chacun);
     let mut soute = std::mem::take(&mut flotte.soute);
     for (j, u) in combat
         .unites
@@ -584,7 +598,21 @@ pub fn consommer(d: &Donnees, flotte: &mut Flotte, combat: &Combat, camp: Camp) 
         .filter(|(_, u)| u.camp == camp)
     {
         if let Some(v) = u.vaisseau.and_then(|i| flotte.vaisseaux.get_mut(i)) {
-            profil_vehicule(d, v, &mut soute);
+            if chacun {
+                let mut sienne = std::mem::take(&mut v.soute);
+                let avant = sienne.clone();
+                profil_vehicule(d, v, &mut sienne);
+                for (o, q) in avant {
+                    let tire = q - sienne.get(&o).copied().unwrap_or(0.0);
+                    if let Some(a) = soute.get_mut(&o).filter(|_| tire > 0.0) {
+                        *a -= tire;
+                    }
+                }
+                soute.retain(|_, q| *q > 1e-9);
+                v.soute = sienne;
+            } else {
+                profil_vehicule(d, v, &mut soute);
+            }
             // D982 : ses missiles tirés et ses contre-mesures dépensées.
             crate::missiles::depenser(d, v, combat, j);
         }
@@ -673,8 +701,10 @@ pub(crate) fn profil_vehicule(
     // D1116 : l'Expérience d'une unité multiplie ses dégâts et sa défense.
     let experience = v.experience(d);
     let cadence = fiche.map_or(1.0, |f| f.cadence);
+    // D1431 : les tirs d'une unité suivent son état.
+    let force = crate::rations::force(d, v);
     for arme in &mut armes {
-        arme.puissance *= cadence * experience;
+        arme.puissance *= cadence * experience * force;
     }
     let (armure, plaques) = v.armure_et_plaques(d);
     // D975 : et les points de défense du châssis.
@@ -761,10 +791,12 @@ pub(crate) fn profil_tourelle_louee(d: &Donnees, objet: &str) -> Profil {
 /// D1114 (Preda, 15/12 : « les Prédaciens sont des unités terranes qui fonctionnent sur le même principe qu'un châssis
 /// de véhicule ») : une escouade de Prédaciens d'une garnison (la Caserne d'un bastion) : le châssis à pied et son Poste
 /// de combat, comme une escouade qu'un joueur aurait montée.
-/// D1121 : une escouade de la Caserne d'un bastion qui a survécu à tant de combats (son Expérience).
-pub(crate) fn profil_escouade_aguerrie(d: &Donnees, combats: u32) -> Profil {
+/// D1121 : une escouade de la Caserne d'un bastion qui a survécu à tant de combats (son Expérience). D1431 : avec ses
+/// blessures (en %).
+pub(crate) fn profil_escouade_aguerrie(d: &Donnees, combats: u32, degats_pct: f64) -> Profil {
     // D1116 : formée, elle a son Armement (l'attaque de son châssis), sa Structure et son Expérience (Recrue).
     let mut v = crate::flottes::Vaisseau::d_usine(d, ESCOUADE);
+    v.degats_pct = degats_pct;
     if combats > 0 {
         v.combats = combats - 1;
         v.aguerrir(d);
@@ -905,7 +937,7 @@ fn camps_ruche(
     let mut unites = Vec::new();
     let mut profils = Vec::new();
     let mut sante = Vec::new();
-    let mut soute = flotte.soute.clone();
+    let mut soute = flotte.reserve();
     for i in combattants(d, flotte) {
         let v = &flotte.vaisseaux[i];
         unites.push(UniteCombat {
@@ -913,7 +945,7 @@ fn camps_ruche(
             genre: "tank".into(),
             vaisseau: Some(i),
         });
-        profils.push(profil_vehicule(d, v, &mut soute));
+        profils.push(soute.profil(d, v));
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
     }
     // Ses hordes chez elle : la garde entière quand aucune n'est partie, d'autant moins qu'elles sont parties ; D1321 :
@@ -1144,22 +1176,19 @@ pub(crate) fn infrastructure(
     infrastructure_pertes(d, flotte, cible, quand).0
 }
 
-/// D1304 : le nombre d'escouades de la structure mortes au combat.
-pub(crate) type EscouadesMortes = usize;
-
-/// D1304 : le même combat, et les escouades de la structure mortes (à 0 %).
+/// D1304 : le même combat, et les escouades de la structure mortes (à 0 %) ; D1431 : ou blessées.
 pub(crate) fn infrastructure_pertes(
     d: &Donnees,
     flotte: &Flotte,
     cible: &crate::superviseurs::CibleInfra,
     (instant, numero): (i64, usize),
-) -> (IssueInfra, EscouadesMortes) {
+) -> (IssueInfra, crate::rations::Pertes) {
     let rang = cible.graine;
     let r = &d.flottes.combat.sabotage;
     let mut unites = Vec::new();
     let mut profils = Vec::new();
     let mut sante = Vec::new();
-    let mut soute = flotte.soute.clone();
+    let mut soute = flotte.reserve();
     let siens = combattants(d, flotte);
     for &i in &siens {
         let v = &flotte.vaisseaux[i];
@@ -1168,11 +1197,11 @@ pub(crate) fn infrastructure_pertes(
             genre: "tank".into(),
             vaisseau: Some(i),
         });
-        profils.push(profil_vehicule(d, v, &mut soute));
+        profils.push(soute.profil(d, v));
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
     }
     if siens.is_empty() {
-        return ((0.0, Vec::new(), Vec::new()), 0);
+        return ((0.0, Vec::new(), Vec::new()), Default::default());
     }
     let fiche = crate::structures::fiche(d, &cible.sorte);
     let tourelles = if cible.tourelles.is_empty() {
@@ -1193,7 +1222,8 @@ pub(crate) fn infrastructure_pertes(
         sante.push(1.0);
     }
     // D1114 : les escouades de Prédaciens de la structure (un bastion : celles de sa Caserne ; D1121 : aguerries).
-    let escouade = profil_escouade_aguerrie(d, cible.combats_escouades);
+    let blesses = cible.blesses.map_or(0.0, |b| b.a(d, instant));
+    let escouade = profil_escouade_aguerrie(d, cible.combats_escouades, blesses);
     let premiere_escouade = unites.len();
     for _ in 0..cible.escouades {
         unites.push(UniteCombat {
@@ -1202,7 +1232,7 @@ pub(crate) fn infrastructure_pertes(
             vaisseau: None,
         });
         profils.push(escouade.clone());
-        sante.push(1.0);
+        sante.push(1.0 - blesses / 100.0);
     }
     let aides = soutiens(d, cible, &mut unites, &mut profils, &mut sante);
     let structure = unites.len();
@@ -1240,9 +1270,10 @@ pub(crate) fn infrastructure_pertes(
         .map(|(k, &i)| (i, fin.get(k).copied().unwrap_or(1.0)))
         .collect();
     // D1304 : les escouades de la structure à 0 % sont mortes.
-    let mortes = (premiere_escouade..premiere_escouade + cible.escouades)
-        .filter(|&k| fin.get(k).copied().unwrap_or(1.0) <= 1e-9)
-        .count();
+    let escouades: Vec<f64> = (premiere_escouade..premiere_escouade + cible.escouades)
+        .map(|k| fin.get(k).copied().unwrap_or(1.0))
+        .collect();
+    let mortes = crate::rations::Pertes::compter(&escouades, instant);
     (
         (
             perdu.min(r.degats_max_pct),
@@ -1269,7 +1300,7 @@ fn soutiens(
         .soutiens
         .iter()
         .map(|flotte| {
-            let mut soute = flotte.soute.clone();
+            let mut soute = flotte.reserve();
             combattants(d, flotte)
                 .into_iter()
                 .map(|i| {
@@ -1279,7 +1310,7 @@ fn soutiens(
                         genre: SOUTIEN.into(),
                         vaisseau: Some(i),
                     });
-                    profils.push(profil_vehicule(d, v, &mut soute));
+                    profils.push(soute.profil(d, v));
                     sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
                     (i, unites.len() - 1)
                 })
@@ -1300,9 +1331,9 @@ fn sante_soutiens(aides: &[Vec<(usize, usize)>], fin: &[f64]) -> Vec<Vec<(usize,
         .collect()
 }
 
-/// D1320 : l'issue d'une horde contre une structure : points ôtés, escouades mortes, santé des soutiens, unités de
+/// D1320 : l'issue d'une horde contre une structure : points ôtés, escouades perdues, santé des soutiens, unités de
 /// la horde encore debout.
-pub(crate) type IssueStructure = (f64, usize, Vec<Vec<(usize, f64)>>, usize);
+pub(crate) type IssueStructure = (f64, crate::rations::Pertes, Vec<Vec<(usize, f64)>>, usize);
 
 /// D1113 (Preda, 15/12 : « enlève tous les calculs fixes du jeu, les combats doivent se faire avec des flottes ») :
 /// une horde de l'Essaim (`unites`) attaque une structure (un bastion, un Superviseur) : un vrai combat contre la
@@ -1330,7 +1361,7 @@ pub(crate) fn horde_contre_structure(
         }
     }
     if unites.is_empty() {
-        return (0.0, 0, Vec::new(), 0);
+        return (0.0, Default::default(), Vec::new(), 0);
     }
     let tourelles = if !armee {
         Vec::new()
@@ -1351,8 +1382,9 @@ pub(crate) fn horde_contre_structure(
         });
         profils.push(profil_tourelle_louee(d, objet));
     }
+    let blesses = cible.blesses.map_or(0.0, |b| b.a(d, instant));
     if escouades > 0 {
-        let escouade = profil_escouade_aguerrie(d, cible.combats_escouades);
+        let escouade = profil_escouade_aguerrie(d, cible.combats_escouades, blesses);
         for _ in 0..escouades {
             unites.push(UniteCombat {
                 camp: Camp::Defenseur,
@@ -1362,7 +1394,16 @@ pub(crate) fn horde_contre_structure(
             profils.push(escouade.clone());
         }
     }
-    let mut sante = vec![1.0; unites.len()];
+    let mut sante: Vec<f64> = unites
+        .iter()
+        .map(|u| {
+            if u.genre == ESCOUADE {
+                1.0 - blesses / 100.0
+            } else {
+                1.0
+            }
+        })
+        .collect();
     let aides = soutiens(d, cible, &mut unites, &mut profils, &mut sante);
     let structure = unites.len();
     unites.push(UniteCombat {
@@ -1393,11 +1434,13 @@ pub(crate) fn horde_contre_structure(
     );
     let fin = santes.last().cloned().unwrap_or_default();
     // D1115 : les escouades à 0 % sont mortes.
-    let mortes = unites
+    let escouades: Vec<f64> = unites
         .iter()
         .zip(&fin)
-        .filter(|(u, &h)| u.genre == ESCOUADE && h <= 1e-9)
-        .count();
+        .filter(|(u, _)| u.genre == ESCOUADE)
+        .map(|(_, &h)| h)
+        .collect();
+    let mortes = crate::rations::Pertes::compter(&escouades, instant);
     // D1320 : les unités de la horde encore debout, qui rentrent à leur couvée.
     let survivantes = unites
         .iter()
@@ -1504,7 +1547,7 @@ fn assaut_camp(
     let mut unites = Vec::new();
     let mut profils = Vec::new();
     let mut sante = Vec::new();
-    let mut soute = flotte.soute.clone();
+    let mut soute = flotte.reserve();
     let siens = combattants(d, flotte);
     for &i in &siens {
         let v = &flotte.vaisseaux[i];
@@ -1513,7 +1556,7 @@ fn assaut_camp(
             genre: "tank".into(),
             vaisseau: Some(i),
         });
-        profils.push(profil_vehicule(d, v, &mut soute));
+        profils.push(soute.profil(d, v));
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
     }
     if siens.is_empty() {
@@ -1892,7 +1935,9 @@ pub fn jouer_horde(
             degats_pct: brut - bouclier_pct,
             corrompus: Vec::new(),
             bouclier_pct,
+            biomasse_kg: 0.0,
             tutoriel: false,
+            premiere: false,
         }),
         raid: None,
         interception: None,
@@ -1968,8 +2013,18 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
         }
         // D1339 : les missiles tirés par le Lance-missiles de la colonie.
         crate::missiles::colonie::depenser(d, etat, &combat);
+        // D1426 : la biomasse des unités tuées, dans la place libre de l'Entrepôt (pas pendant la prise en main).
+        let tuees = crate::restes::biomasse_kg(d, &combat, Camp::Assaillant);
+        let biomasse = if etat.tutoriel >= crate::etat::TUTO_LIBRE {
+            let restes = [(crate::restes::BIOMASSE.to_string(), tuees)].into();
+            crate::restes::a_l_entrepot(d, etat, &restes).values().sum()
+        } else {
+            0.0
+        };
         if let Some(defense) = combat.defense.as_mut() {
-            defense.tutoriel = vague.tutoriel;
+            defense.tutoriel = vague.tutoriel && !vague.premiere;
+            defense.premiere = vague.premiere;
+            defense.biomasse_kg = biomasse;
             etat.degats_pct = (etat.degats_pct + defense.degats_pct).min(100.0);
             etat.bouclier_pv = (etat.bouclier_pv - defense.bouclier_pct).max(0.0);
             // La horde qui atteint la base prend des bâtiments (D694). D1127 : seulement si la colonie tombe à 0 %.
@@ -1980,6 +2035,7 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
                 repoussee: defense.repoussee,
                 degats_pct: defense.degats_pct,
                 corrompus: defense.corrompus.clone(),
+                biomasse_kg: biomasse,
             };
             crate::journal::noter(etat, vague.arrivee, issue);
         }
@@ -2228,6 +2284,7 @@ mod tests {
             unites: horde.clone(),
             aerienne: false,
             tutoriel: false,
+            premiere: false,
         });
         // D1127 : la colonie est déjà presque à 0 %, la vague l'y fait tomber.
         crate::temps::avancer_avec(d, &mut etat, 4_990);
@@ -2271,6 +2328,7 @@ mod tests {
             unites: horde,
             aerienne: false,
             tutoriel: false,
+            premiere: false,
         });
         etat.ruches_detruites.insert(0, 8_990);
         let avant = etat.combats.len();
@@ -2436,6 +2494,7 @@ mod tests {
             unites: crate::hordes::unites(d, 2, false),
             aerienne: false,
             tutoriel: false,
+            premiere: false,
         });
         crate::temps::avancer_avec(d, &mut etat, 5_060);
         let c = etat.combats.last().expect("la vague a frappé");
@@ -2896,7 +2955,7 @@ mod tests {
         f.vaisseaux.push(v.clone());
         f.vaisseaux.push(v);
         assert_eq!(f.depart_possible(d), Ok(()));
-        let p = profil_escouade_aguerrie(d, 0);
+        let p = profil_escouade_aguerrie(d, 0, 0.0);
         assert!(!p.vole && !p.armes.is_empty());
     }
 
@@ -3007,6 +3066,7 @@ mod tests {
             tourelles_rangees: 0,
             escouades: 0,
             combats_escouades: 0,
+            blesses: None,
             graine: 2,
             soutiens: Vec::new(),
         };
@@ -3074,6 +3134,7 @@ mod tests {
                     tourelles_rangees: 0,
                     escouades: 0,
                     combats_escouades: 0,
+                    blesses: None,
                     graine: 2,
                     soutiens: Vec::new(),
                 };

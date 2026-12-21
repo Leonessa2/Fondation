@@ -40,6 +40,8 @@ pub struct ReglesPrets {
     #[ts(type = "number")]
     pub depart_tx: i64,
     pub depart_taux_pct: f64,
+    /// D1362 : la part de chaque vente qui rembourse un prêt sans intérêt (le crédit de développement), en %.
+    pub depart_part_pct: f64,
     /// Les offres des Traders : taux (jamais 0 %), durée, montant.
     pub trader_taux_min_pct: f64,
     pub trader_taux_max_pct: f64,
@@ -157,8 +159,11 @@ fn accorder(
     });
 }
 
+/// D1362 : le crédit de développement (sans intérêt) n'empêche pas d'emprunter chez Floresance.
 fn chez_floresance(etat: &EtatBase) -> bool {
-    etat.prets.iter().any(|p| p.preteur == Preteur::Floresance)
+    etat.prets
+        .iter()
+        .any(|p| p.preteur == Preteur::Floresance && p.taux_pct > 0.0)
 }
 
 /// Emprunter à Floresance `montant` TX, au taux du jour, sans échéance (D1191). Un prêt Floresance à la fois ; pas
@@ -183,9 +188,9 @@ pub fn emprunter_floresance(
     Ok(())
 }
 
-/// Le prêt de départ de la prise en main, chez Floresance : une fois par colon.
+/// Le crédit de développement de la prise en main (D1362), chez Floresance : une fois par colon, sans intérêt.
 pub fn emprunter_depart(d: &Donnees, etat: &mut EtatBase, instant: i64) -> Result<(), Refus> {
-    if etat.pret_depart || chez_floresance(etat) {
+    if etat.pret_depart {
         return Err(Refus::PretEnCours);
     }
     let r = &d.capitale.prets;
@@ -303,7 +308,12 @@ pub fn sur_vente(d: &Donnees, etat: &mut EtatBase, net_tx: i64, instant: i64) ->
         let part = if en_retard {
             reste
         } else {
-            ((net_tx as f64 * r.part_ventes_pct / 100.0).floor() as i64).min(reste)
+            let part_pct = if etat.prets[i].taux_pct > 0.0 {
+                r.part_ventes_pct
+            } else {
+                r.depart_part_pct
+            };
+            ((net_tx as f64 * part_pct / 100.0).floor() as i64).min(reste)
         };
         let pris = part.min(etat.prets[i].du_tx).max(0);
         verser(etat, i, pris);
@@ -447,6 +457,13 @@ mod tests {
         let mut etat = colon();
         emprunter_depart(d, &mut etat, T).unwrap();
         assert_eq!(etat.tx, 1_000 + d.capitale.prets.depart_tx);
+        // D1362 : sans intérêt, une petite part de chaque vente, et il n'empêche pas un prêt de Floresance.
+        let r = &d.capitale.prets;
+        assert_eq!(etat.prets[0].du_tx, r.depart_tx);
+        let part = (1_000.0 * r.depart_part_pct / 100.0) as i64;
+        assert_eq!(sur_vente(d, &mut etat, 1_000, T + 1), 1_000 - part);
+        let montant = propositions_floresance(d, &etat)[0];
+        emprunter_floresance(d, &mut etat, montant, T + 2).unwrap();
         let du0 = etat.prets[0].du_tx;
         rembourser(&mut etat, 0, du0, T + 5).unwrap();
         assert_eq!(emprunter_depart(d, &mut etat, T), Err(Refus::PretEnCours));

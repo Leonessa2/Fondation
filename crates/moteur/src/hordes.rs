@@ -84,6 +84,18 @@ pub struct ReglesHordes {
     pub contact_u: f64,
     /// … avec cette chance (en %), tirée une fois par horde et par flotte.
     pub attaque_pct: f64,
+    /// D1426 : la biomasse (kg) que laisse une unité tuée, selon sa classe.
+    pub biomasse_kg: std::collections::BTreeMap<crate::armes::ClasseEssaim, f64>,
+}
+
+/// La classe d'une unité de l'Essaim.
+pub fn classe(d: &Donnees, genre: &str) -> Option<crate::armes::ClasseEssaim> {
+    d.flottes
+        .combat
+        .essaim
+        .iter()
+        .find(|g| g.genre == genre)
+        .map(|g| g.classe)
 }
 
 /// D1300 (Preda, 18/12 : « le rayon de la horde doit dépendre de sa composition ») : le rayon (u) du disque que
@@ -582,9 +594,10 @@ pub fn combat_bastion(
         .escouades
         .saturating_sub(b.escouades_perdues.ceil().max(0.0) as usize);
     cible.combats_escouades = b.combats_escouades.round().max(0.0) as u32;
+    cible.blesses = b.gestion.blesses;
     let presentes = cible.escouades;
     let armee = !cible.tourelles.is_empty();
-    let (degats, mortes, soutiens, survivantes) = crate::combat::horde_contre_structure(
+    let (degats, pertes, soutiens, survivantes) = crate::combat::horde_contre_structure(
         d,
         unites,
         &cible,
@@ -592,7 +605,9 @@ pub fn combat_bastion(
         instant,
         regles(d).degats_bastion_pct,
     );
+    let mortes = pertes.mortes;
     b.escouades_perdues += mortes as f64;
+    b.gestion.blesses = pertes.blesses;
     // D1121 : les survivantes ont un combat de plus ; les mortes seront reformées en Recrues.
     if garnison > 0 && presentes > 0 {
         let survivantes = presentes.saturating_sub(mortes) as f64;

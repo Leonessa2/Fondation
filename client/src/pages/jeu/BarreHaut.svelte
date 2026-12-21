@@ -746,6 +746,21 @@
       padding: 0 10px 0 8px;
       gap: 6px;
     }
+    /* D1432 : une attaque annoncée ne recouvre pas les compteurs : elle tient sur deux lignes, le reste se serre. */
+    .pc:has(:global(.attaque)) {
+      gap: 6px;
+    }
+    .haut.pc :global(.attaque) {
+      width: 78px;
+      padding: 4px 8px;
+      line-height: 1.15;
+      text-align: center;
+      white-space: normal;
+    }
+    .pc:has(:global(.attaque)) .ressources :global(.jeton) {
+      padding: 0 6px 0 5px;
+      gap: 4px;
+    }
   }
 
   /* --- Navigateur (D547) ---------------------------------------------------------------------- */
