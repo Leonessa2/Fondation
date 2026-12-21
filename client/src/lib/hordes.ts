@@ -64,6 +64,8 @@ export function cibleEnMots(h: Horde): string {
   // D1120 : coupée de toute cible, elle rentre à sa couvée.
   if (h.retour) return t.cible_retour;
   if (h.bastion != null) return remplir(t.cible_bastion, { nom: bastions()[h.bastion]?.nom ?? String(h.bastion + 1) });
+  // D1322, D1420 : un essaimage va refonder une couvée détruite.
+  if (h.essaimage != null) return remplir(t.cible_essaimage, { n: h.essaimage + 1 });
   // D938 : très rarement, une horde frappe un Superviseur.
   if (h.superviseur != null) return remplir(t.cible_superviseur, { n: h.superviseur + 1 });
   return remplir(t.cible_base, { nom: h.base ?? '' });

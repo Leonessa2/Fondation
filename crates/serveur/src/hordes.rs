@@ -687,6 +687,80 @@ fn position(d: &Donnees, emplacement: Option<i64>) -> Point {
         .map_or(d.carte.base, |e| e.point)
 }
 
+/// D1420 : une horde a croisé une flotte d'un colon : ses mortes la quittent (registre de l'État). Anéantie, elle s'arrête
+/// là ; un essaimage perd alors aussi sa reine. Déjà arrivée ou déjà jouée, rien ne change.
+async fn reprendre(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    r: &moteur::rencontres::Rencontre,
+    instant: i64,
+) -> Resultat<()> {
+    let ligne: Option<(String, String)> = sqlx::query_as(
+        "select unites::text, cible from hordes where planete = $1 and id = $2 and not appliquee \
+         and arrivee >= $3 for update",
+    )
+    .bind(planete)
+    .bind(r.horde)
+    .bind(r.instant)
+    .fetch_optional(&mut *connexion)
+    .await?;
+    let Some((unites, cible)) = ligne else {
+        return Ok(());
+    };
+    let avant = lire_unites(&unites);
+    // Un autre colon a pu la combattre entre-temps : jamais plus que ce qu'elle a encore.
+    let apres: Vec<(String, usize)> = avant
+        .iter()
+        .map(|(g, n)| {
+            let reste = r.restent.iter().find(|(x, _)| x == g).map_or(0, |x| x.1);
+            (g.clone(), (*n).min(reste))
+        })
+        .filter(|(_, n)| *n > 0)
+        .collect();
+    let mortes = hordes::total(&avant).saturating_sub(hordes::total(&apres)) as f64;
+    let site = cible
+        .strip_prefix("essaimage:")
+        .and_then(|n| n.parse::<usize>().ok());
+    if apres.is_empty() {
+        sqlx::query(
+            "update hordes set unites = '[]'::jsonb, appliquee = true, arrivee = $2 where id = $1",
+        )
+        .bind(r.horde)
+        .bind(r.instant)
+        .execute(&mut *connexion)
+        .await?;
+        if let Some(site) = site {
+            // Le site attend de nouveau `repousse_s` avant qu'un autre essaimage parte vers lui.
+            sqlx::query(
+                "update couvees set detruite_le = $3 where planete = $1 and ruche = $2 and detruite_le is not null",
+            )
+            .bind(planete)
+            .bind(i32::try_from(site).unwrap_or(i32::MAX))
+            .bind(r.instant)
+            .execute(&mut *connexion)
+            .await?;
+            return perdre_essaimage(&mut *connexion, planete, site, mortes, instant).await;
+        }
+    } else {
+        sqlx::query("update hordes set unites = $2::jsonb where id = $1")
+            .bind(r.horde)
+            .bind(serde_json::to_string(&apres).unwrap_or_default())
+            .execute(&mut *connexion)
+            .await?;
+    }
+    if mortes <= 0.0 {
+        return Ok(());
+    }
+    let ligne = [Mouvement::new(
+        reg::UNITES_ESSAIM,
+        mortes,
+        site.map_or_else(|| reg::horde(r.horde), lieu_essaimage),
+        reg::MORTS_ESSAIM.to_string(),
+        Cause::MortHorde,
+    )];
+    crate::bases::inscrire_registre(&mut *connexion, planete, instant, &ligne).await
+}
+
 /// Lance les hordes prêtes, donne au colon celles qui viennent sur sa base, et lui montre celles en marche.
 pub(crate) async fn avancer(
     connexion: &mut sqlx::PgConnection,
@@ -700,6 +774,10 @@ pub(crate) async fn avancer(
     // Une vague prévue par l'ancien moteur (sans unités) laisse place aux hordes.
     if base.vague.as_ref().is_some_and(|v| v.unites.is_empty()) {
         base.vague = None;
+    }
+    // D1420 : les hordes que ses flottes ont combattues en route.
+    for r in std::mem::take(&mut base.rencontres) {
+        reprendre(&mut *connexion, planete, &r, instant).await?;
     }
     // D1320 : les survivantes des hordes jouées contre la base rentrent à leur couvée.
     for (rang, arrivee, parties, debout) in std::mem::take(&mut base.survivantes_hordes) {
@@ -1264,8 +1342,8 @@ pub(crate) async fn avancer(
         .as_mut()
         .filter(|v| !v.unites.is_empty() && !v.tutoriel)
     {
-        let arrivee: Option<i64> = sqlx::query_scalar(
-            "select arrivee from hordes where planete = $1 and cible = $2 and remise and ruche = $3 \
+        let arrivee: Option<(i64, String)> = sqlx::query_as(
+            "select arrivee, unites::text from hordes where planete = $1 and cible = $2 and remise and ruche = $3 \
              and arrivee > $4 order by arrivee limit 1",
         )
         .bind(planete)
@@ -1275,7 +1353,11 @@ pub(crate) async fn avancer(
         .fetch_optional(&mut *connexion)
         .await?;
         match arrivee {
-            Some(a) => v.arrivee = a,
+            // D1420 : et avec ce qu'un autre colon lui a laissé d'unités.
+            Some((a, unites)) => {
+                v.arrivee = a;
+                v.unites = lire_unites(&unites);
+            }
             // D940 : la horde a changé de cible (un barrage l'a coupée de cette base) : sa vague ne vient plus.
             None if v.arrivee > base.calcule_le => base.vague = None,
             None => {}
@@ -1338,6 +1420,14 @@ pub(crate) async fn avancer(
                     .strip_prefix("superviseur:")
                     .and_then(|n| n.parse::<usize>().ok());
                 let retour = cible.starts_with(RETOUR);
+                let unites = lire_unites(&unites);
+                // D1420 : anéantie en route, elle quitte la carte.
+                if unites.is_empty() {
+                    return None;
+                }
+                let essaimage = cible
+                    .strip_prefix("essaimage:")
+                    .and_then(|n| n.parse::<usize>().ok());
                 let nom = cible.strip_prefix("base:").and_then(|id| {
                     colons
                         .iter()
@@ -1348,9 +1438,10 @@ pub(crate) async fn avancer(
                     id,
                     ruche,
                     aerienne,
-                    unites: lire_unites(&unites),
+                    unites,
                     bastion,
                     superviseur,
+                    essaimage,
                     base: nom,
                     vers_moi: cible == moi,
                     retour,

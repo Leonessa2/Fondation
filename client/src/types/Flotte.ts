@@ -58,6 +58,10 @@ couverture?: Couverture,
  */
 embuscade?: Embuscade, 
 /**
+ * D1420 : partie couper la route de cette horde de l'Essaim : elle l'attend sur son chemin.
+ */
+horde?: number, 
+/**
  * D957 : partie couper la route d'un pilleur de train ; le combat, déjà joué, tombe à son heure.
  */
 chasse?: Chasse, 

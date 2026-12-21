@@ -414,6 +414,10 @@
     if (f.couche === 'capitale') return { cle: 'capitale', nom: nomStructure('capitale') };
     return null;
   }
+  /** D1420 : une flotte part couper la route d'une horde en marche (un essaimage, ou une autre). */
+  async function couperHorde(numero: number, horde: number): Promise<void> {
+    await agir({ type: 'intercepter_horde', flotte: numero, horde }, remplir(th.interception_lancee, { nom: nomFlotte(vue, numero) }));
+  }
   // L'embuscade (D691, D52) : sur un point choisi, la flotte attend le premier pillard qui passe.
   const te = textes.jeu.embuscade;
   async function embusquer(numero: number, [x, y]: Point): Promise<void> {
@@ -992,7 +996,7 @@
             (h): Lieu => ({
               id: `horde-${h.id}`,
               couche: 'essaim',
-              nom: h.aerienne ? th.nom_air : th.nom_sol,
+              nom: h.essaimage != null ? th.nom_essaimage : h.aerienne ? th.nom_air : th.nom_sol,
               point: ouEst(h, instant),
               texte: texteHorde(h, instant),
               horde: h,
@@ -2986,6 +2990,20 @@
         {:else if fiche.horde.superviseur != null}
           <Lien vers={cheminSuperviseur(fiche.horde.superviseur)} classe="btn">{th.voir_superviseur}</Lien>
         {/if}
+        {#if !fiche.horde.aerienne}<p class="aide">{th.zone}</p>{/if}
+        {#if libreCarte && !guide && !visite}
+          {@const h = fiche.horde}
+          {#each chasseurs as f (f.numero)}
+            {#if f.flotte.horde === h.id}
+              <span class="flotte alerte">{th.interception_en_cours}</span>
+            {:else}
+              <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => void couperHorde(f.numero, h.id)}>
+                {remplir(th.intercepter, { nom: nomFlotte(vue, f.numero) })}
+              </button>
+            {/if}
+          {/each}
+          {#if chasseurs.length > 0}<p class="aide">{th.interception_aide}</p>{/if}
+        {/if}
       {:else if fiche.menace}
         <!-- Les boutons d'interception sont plus haut. -->
       {:else if menee === null}
@@ -3028,6 +3046,8 @@
             {remplir(menee.flotte.poursuite.embuscade ? te.proie_court : textes.jeu.interception.statut_court, {
               temps: rebours(menee.flotte.poursuite.rencontre - instant),
             })}
+          {:else if menee.flotte.horde != null}
+            {th.statut}
           {:else if menee.flotte.embuscade}
             {menee.flotte.trajet ? te.en_route : te.en_poste}
           {:else if menee.flotte.couverture?.structure}

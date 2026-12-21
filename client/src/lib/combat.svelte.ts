@@ -187,6 +187,8 @@ export function adresseReplay(vue: VueBase, combat: Combat, integre = false): st
     ? donneesRaid(vue, combat, combat.raid)
     : combat.interception
       ? donneesInterception(combat, combat.interception)
+      : combat.horde
+      ? donneesHorde(vue, combat, combat.horde.aneantie)
       : combat.defense
       ? donneesDefense(vue, combat, combat.defense)
       : donneesRuche(vue, combat);
@@ -223,6 +225,29 @@ function donneesRuche(vue: VueBase, combat: Combat) {
     issue,
   };
   return donnees;
+}
+
+/** D1420 : le replay d'un combat contre une horde en marche : une flotte et la horde, en rase campagne. */
+function donneesHorde(vue: VueBase, combat: Combat, aneantie: boolean) {
+  const t = textes.jeu.combat;
+  const r = textes.jeu.rapport;
+  const reste = nombre(resteHorde(combat));
+  return {
+    ...donneesRuche(vue, combat),
+    duel: true,
+    titre: r.titre_horde,
+    who: [textes.jeu.interception.replay.ta_flotte, r.essaim],
+    noms: [nomFlotte(vue, combat.flotte), r.titre_horde],
+    issue: aneantie
+      ? { k: r.victoire, h: r.horde_detruite, txt: r.horde_detruite_d }
+      : { k: combat.flotte_detruite ? r.defaite : r.repli, h: combat.flotte_detruite ? t.issue.tient_h : r.horde_debout, txt: remplir(r.horde_debout_d, { n: reste }) },
+  };
+}
+
+/** D1420 : les unités de la horde encore debout à la fin du combat. */
+export function resteHorde(combat: Combat): number {
+  const fin = combat.sante.at(-1) ?? [];
+  return combat.unites.filter((u, i) => u.camp === 'defenseur' && (fin[i] ?? 0) > 1e-9).length;
 }
 
 /** Le replay d'un raid d'un colon d'une autre planète (D685), vu par l'assaillant ou par la base attaquée. */

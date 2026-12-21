@@ -80,6 +80,10 @@ pub struct ReglesHordes {
     pub rayon_min_u: f64,
     #[serde(default)]
     pub emprise_u2: std::collections::BTreeMap<crate::armes::ClasseEssaim, f64>,
+    /// D1420 : une horde au sol qui passe à moins de cette distance d'une flotte au sol l'attaque peut-être…
+    pub contact_u: f64,
+    /// … avec cette chance (en %), tirée une fois par horde et par flotte.
+    pub attaque_pct: f64,
 }
 
 /// D1300 (Preda, 18/12 : « le rayon de la horde doit dépendre de sa composition ») : le rayon (u) du disque que
@@ -154,6 +158,10 @@ pub struct Horde {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub superviseur: Option<usize>,
+    /// D1322, D1420 : un essaimage : le site de la couvée qu'elle va refonder.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub essaimage: Option<usize>,
     /// La base visée : son nom.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -776,6 +784,7 @@ mod tests {
             unites: Vec::new(),
             bastion: None,
             superviseur: None,
+            essaimage: None,
             base: None,
             vers_moi: true,
             retour: false,

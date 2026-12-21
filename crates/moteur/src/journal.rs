@@ -34,6 +34,14 @@ pub enum Evenement {
         ruche_detruite: bool,
         flotte_detruite: bool,
     },
+    /// D1420 : une flotte s'est battue contre une horde en marche (attaquée par elle, ou l'attendant sur son chemin).
+    RencontreHorde {
+        flotte: usize,
+        elle_attaque: bool,
+        tuees: usize,
+        reste: usize,
+        flotte_detruite: bool,
+    },
     /// Une vague de l'Essaim est arrivée sur la base (D607).
     Vague {
         repoussee: bool,

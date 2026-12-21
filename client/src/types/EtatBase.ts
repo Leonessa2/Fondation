@@ -39,6 +39,7 @@ import type { PointInteret } from "./PointInteret";
 import type { Position } from "./Position";
 import type { Pret } from "./Pret";
 import type { RechercheEnCours } from "./RechercheEnCours";
+import type { Rencontre } from "./Rencontre";
 import type { Rupture } from "./Rupture";
 import type { StockExotique } from "./StockExotique";
 import type { Train } from "./Train";
@@ -234,6 +235,14 @@ bastions?: { [key in number]: EtatBastion },
  * D896 : les hordes de l'Essaim en marche sur la planète, telles que le serveur les tient. Vide : hors ligne.
  */
 hordes?: Array<Horde>, 
+/**
+ * D1420 : les hordes que ses flottes ont combattues en route, pas encore reprises par le serveur.
+ */
+rencontres?: Array<Rencontre>, 
+/**
+ * D1420 : (horde, flotte) qui se sont déjà battues : une horde n'attaque pas deux fois la même flotte.
+ */
+hordes_croisees?: Array<[number, number]>, 
 /**
  * D847 : les structures d'État de la planète que l'Essaim a prises (hors service), tenues par le serveur.
  */

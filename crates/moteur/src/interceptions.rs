@@ -357,6 +357,7 @@ pub fn jouer(
     let flotte_detruite = !combat::debout(&unites, &fin, Camp::Assaillant);
     let pillard_detruit = !combat::debout(&unites, &fin, Camp::Defenseur);
     Combat {
+        horde: None,
         instant,
         ruche: 0,
         niveau: 0,

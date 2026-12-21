@@ -177,6 +177,20 @@ pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
             .chain(crate::recherches::prochaine_fin(etat))
             .min()
             .filter(|&f| f <= maintenant);
+        // D1420 : une flotte et une horde se croisent.
+        let premier = [cargo, vague, plein, facture, location]
+            .into_iter()
+            .flatten()
+            .min();
+        if let Some(r) =
+            crate::rencontres::prochaine(d, etat, premier.unwrap_or(maintenant).min(maintenant))
+        {
+            let t = r.0.max(etat.calcule_le);
+            avancer_sans_cargo(d, etat, t);
+            etat.arriver(d, t);
+            crate::rencontres::jouer(d, etat, r);
+            continue;
+        }
         // D1180 : la colonie devient abandonnée : on s'arrête à cette heure, elle cesse ensuite de se réparer.
         let abandon =
             crate::abandon::debut(d, etat).filter(|&a| a > etat.calcule_le && a <= maintenant);

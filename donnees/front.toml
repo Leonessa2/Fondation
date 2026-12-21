@@ -282,9 +282,15 @@ ver_auto = false
 ver_rayon_u = 400.0
 ver_ecart_u = 30.0
 # D1300 (Preda, 18/12 : « le rayon de la horde doit dépendre de sa composition ») : la place au sol (u²) d'une unité
-# de chaque classe ; la horde couvre un disque de leur somme, jamais moins de rayon_min_u. PROVISOIRE (Q-K301).
-rayon_min_u = 15.0
-emprise_u2 = { kamikaze = 10.0, masse = 15.0, assaut = 25.0, artilleur = 25.0, tank = 80.0, ruche = 200.0 }
+# de chaque classe ; la horde couvre un disque de leur somme, jamais moins de rayon_min_u. D1420 (Preda, 21/12 : « il faut
+# réduire la taille du périmètre d'une horde ») : trois fois moins large qu'avant (la place au sol, neuf fois moins).
+rayon_min_u = 5.0
+emprise_u2 = { kamikaze = 1.1, masse = 1.7, assaut = 2.8, artilleur = 2.8, tank = 8.9, ruche = 22.0 }
+# D1420 (« l'attaque n'a lieu que si la horde est sur le même emplacement que le véhicule ») : une horde au sol qui passe
+# à moins de contact_u (200 m) d'une flotte au sol l'attaque avec attaque_pct % de chances, tirées une fois par horde et par
+# flotte. À côté de son chemin, même dans son périmètre, jamais.
+contact_u = 2.0
+attaque_pct = 60.0
 
 # D902 (Preda, 11/12) : les bâtiments d'une couvée. « Un bâtiment comme l'Excavation = Couveuse ; à la place des
 # robots mineurs ce sont des reines fourmis, et selon le type de reine (reine de Teide, d'Aliare…) cela produit des

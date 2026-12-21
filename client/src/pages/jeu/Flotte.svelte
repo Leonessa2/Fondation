@@ -328,6 +328,10 @@
           <!-- Partie couper la route d'un pillard (D688). -->
           {remplir(flotte.poursuite.embuscade ? textes.jeu.embuscade.proie : textes.jeu.interception.statut, { pillard: flotte.poursuite.pillard })}
           <b>{rebours(flotte.poursuite.rencontre - vue.maintenant)}</b>
+        {:else if flotte.horde != null}
+          <!-- D1420 : partie couper la route d'une horde de l'Essaim. -->
+          {textes.jeu.hordes.statut}
+          {#if flotte.trajet}<b>{rebours(reste)}</b>{/if}
         {:else if flotte.embuscade}
           <!-- En embuscade (D691) : elle attend le premier pillard qui passe. -->
           {flotte.trajet ? textes.jeu.embuscade.en_route : textes.jeu.embuscade.en_poste}

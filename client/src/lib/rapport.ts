@@ -143,7 +143,8 @@ export function issue(combat: Combat): { texte: string; ton: 'victoire' | 'defai
     return { texte: t.repli, ton: 'repli' };
   }
   if (combat.defense) return combat.defense.repoussee ? { texte: t.victoire, ton: 'victoire' } : { texte: t.defaite, ton: 'defaite' };
-  if (combat.ruche_detruite) return { texte: t.victoire, ton: 'victoire' };
+  // D1420 : une horde en marche, anéantie ou non.
+  if (combat.ruche_detruite || combat.horde?.aneantie) return { texte: t.victoire, ton: 'victoire' };
   if (combat.flotte_detruite) return { texte: t.defaite, ton: 'defaite' };
   return { texte: t.repli, ton: 'repli' };
 }

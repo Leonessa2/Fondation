@@ -389,6 +389,12 @@ pub enum Action {
     RentrerSaut {
         flotte: usize,
     },
+    /// D1420 : partir couper la route d'une horde en marche ; la flotte l'attend sur son chemin et la combat.
+    IntercepterHorde {
+        flotte: usize,
+        #[ts(type = "number")]
+        horde: i64,
+    },
     /// Attaquer la ruche de l'Essaim où la flotte est arrêtée (D603).
     Attaquer {
         flotte: usize,
@@ -3067,6 +3073,9 @@ fn appliquer(
                 maintenant,
             );
             Ok(())
+        }
+        Action::IntercepterHorde { flotte, horde } => {
+            crate::rencontres::intercepter(d, etat, *flotte, *horde, maintenant)
         }
         Action::Attaquer { flotte, ruche } => {
             let lieu = crate::combat::lieu_ruche(d, etat, *ruche).ok_or(Refus::DemandeInvalide)?;

@@ -679,6 +679,10 @@ pub struct Flotte {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub embuscade: Option<crate::interceptions::Embuscade>,
+    /// D1420 : partie couper la route de cette horde de l'Essaim : elle l'attend sur son chemin.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "number")]
+    pub horde: Option<i64>,
     /// D957 : partie couper la route d'un pilleur de train ; le combat, déjà joué, tombe à son heure.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -811,6 +815,7 @@ impl Flotte {
             poursuite: None,
             couverture: None,
             embuscade: None,
+            horde: None,
             chasse: None,
             colis: None,
             deployee: false,
@@ -835,6 +840,7 @@ impl Flotte {
         self.poursuite = None;
         self.couverture = None;
         self.embuscade = None;
+        self.horde = None;
         self.position = base;
     }
 
@@ -1232,6 +1238,7 @@ impl Flotte {
         self.poursuite = None;
         self.couverture = None;
         self.embuscade = None;
+        self.horde = None;
         self.position = self.position_a(maintenant);
         if let Some(t) = self.trajet.take() {
             let fait = t.parcouru(maintenant as f64);

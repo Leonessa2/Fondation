@@ -3880,6 +3880,97 @@ async fn le_panneau_remet_tout_a_zero(base: PgPool) {
     assert_eq!(apres.statut, StatusCode::UNAUTHORIZED);
 }
 
+/// D1420 : la flotte d'un colon a combattu un essaimage en route : ses mortes le quittent pour toute la planète ; anéanti,
+/// il disparaît de la carte et la couvée reste détruite, sans qu'un autre parte aussitôt.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_essaimage_se_combat_en_route(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_LIBRE};
+
+    let banc = banc(base.clone());
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let lire = || async {
+        let lu = banc
+            .appel(Method::GET, "/api/base", None, Some(&helia))
+            .await;
+        assert_eq!(lu.statut, StatusCode::OK, "{:?}", lu.corps);
+        lu.corps["etat"].clone()
+    };
+    lire().await;
+    sqlx::query(
+        "update couvees set stock = jsonb_build_object('unites', 1000, 'dotation', 1000, 'biomasse', 500, \
+         'calcule_le', nee_le, 'reines', 1, 'reserve_reines', 6, 'reines_le', nee_le) where planete = 'teide'",
+    )
+    .execute(&base)
+    .await
+    .unwrap();
+    sqlx::query("update couvees set detruite_le = 1000 where planete = 'teide' and ruche = 1")
+        .execute(&base)
+        .await
+        .unwrap();
+    lire().await;
+    let horde = || async {
+        sqlx::query_as::<_, (i64, String, bool, i64)>(
+            "select id, unites::text, appliquee, depart from hordes where cible = 'essaimage:1' order by id desc limit 1",
+        )
+        .fetch_one(&base)
+        .await
+        .unwrap()
+    };
+    let (id, unites, appliquee, depart) = horde().await;
+    assert!(!appliquee);
+    let unites: Vec<(String, usize)> = serde_json::from_str(&unites).unwrap();
+    let combattre = |restent: Vec<(String, usize)>| {
+        let base = base.clone();
+        async move {
+            let texte: String = sqlx::query_scalar("select etat::text from bases")
+                .fetch_one(&base)
+                .await
+                .unwrap();
+            let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+            etat.tutoriel = TUTO_LIBRE;
+            etat.rencontres.push(moteur::rencontres::Rencontre {
+                horde: id,
+                instant: depart,
+                restent,
+            });
+            sqlx::query("update bases set etat = $1::jsonb")
+                .bind(serde_json::to_string(&etat).unwrap())
+                .execute(&base)
+                .await
+                .unwrap();
+        }
+    };
+    // Une unité de la première sorte survit.
+    combattre(vec![(unites[0].0.clone(), 1)]).await;
+    let etat = lire().await;
+    let vue = etat["hordes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|h| h["id"] == id)
+        .unwrap()
+        .clone();
+    assert_eq!(vue["essaimage"], 1);
+    assert_eq!(vue["unites"], json!([[unites[0].0, 1]]));
+    assert!(etat.get("rencontres").is_none());
+    // Puis plus aucune : il quitte la carte, le site reste détruit, rien d'autre ne part tout de suite.
+    combattre(Vec::new()).await;
+    let etat = lire().await;
+    assert!(etat["hordes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|h| h["id"] != id));
+    let (dernier, _, appliquee, _) = horde().await;
+    assert!(appliquee && dernier == id);
+    let detruite: Option<i64> =
+        sqlx::query_scalar("select detruite_le from couvees where planete = 'teide' and ruche = 1")
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    assert!(detruite.is_some_and(|t| t >= depart));
+}
+
 /// D1322 (lot L3 de l'économie de l'Essaim) : le grand nid fait ses reines ; une couvée détruite est refondée par un
 /// essaimage parti d'une couvée voisine (unités, biomasse, une reine) ; une planète perdue envoie ses couvées d'invasion,
 /// prises sur ses stocks.

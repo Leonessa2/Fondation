@@ -239,6 +239,7 @@ pub fn jouer(
         .zip(&fin)
         .any(|(u, &h)| u.genre == MOTRICE && h <= 0.0);
     let combat = Combat {
+        horde: None,
         instant,
         ruche: 0,
         niveau: 0,

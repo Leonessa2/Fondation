@@ -6,7 +6,7 @@
   // l'assaillant ou de la base raidée : état de la base, pillage, prime.
   import { jeu, nomObjet } from '../../lib/base.svelte';
   import { coordonnees } from '../../lib/carte';
-  import { adresseReplay, niveauCombat, ouvrirReplay } from '../../lib/combat.svelte';
+  import { adresseReplay, niveauCombat, ouvrirReplay, resteHorde } from '../../lib/combat.svelte';
   import { cheminBatiment, cheminFlotte } from '../../lib/ecrans';
   import { nomFlotte } from '../../lib/flottes';
   import { dureeJeuReel, nombre, poids, remplir } from '../../lib/format';
@@ -148,7 +148,12 @@
     }
     const regles = jeu.catalogue!.flottes.combat;
     liste.push(
-      combat.ruche_detruite
+      combat.horde
+        ? // D1420 : une horde en marche.
+          combat.horde.aneantie
+          ? { titre: t.horde_detruite, texte: t.horde_detruite_d, valeur: '', ton: '#5fe0a0' }
+          : { titre: t.horde_debout, texte: remplir(t.horde_debout_d, { n: nombre(resteHorde(combat)) }), valeur: '', ton: '#ffb547' }
+        : combat.ruche_detruite
         ? { titre: t.ruche_detruite, texte: remplir(t.ruche_detruite_d, { duree: dureeJeuReel(regles.repousse_s) }), valeur: '', ton: '#5fe0a0' }
         : { titre: t.ruche_debout, texte: t.ruche_debout_d, valeur: '', ton: '#ffb547' },
     );
@@ -201,6 +206,8 @@
                   })
               : combat.defense
               ? t.titre_vague
+              : combat.horde
+              ? t.titre_horde
               : remplir(t.titre_ruche, { n: niveauCombat(combat) })}
         </h1>
         <span class="ligne">{ligne}</span>

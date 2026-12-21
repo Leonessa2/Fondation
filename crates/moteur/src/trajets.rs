@@ -249,6 +249,22 @@ pub fn distance(a: Point, b: Point) -> f64 {
     (x * x + y * y).sqrt()
 }
 
+/// L'écart de `b` à `a` par le plus court chemin (la carte boucle), en u.
+pub fn ecart(a: Point, b: Point) -> Point {
+    let axe = |a: f64, b: f64, taille: f64| {
+        let e = (b - a).rem_euclid(taille);
+        if e > taille / 2.0 {
+            e - taille
+        } else {
+            e
+        }
+    };
+    [
+        axe(a[0], b[0], f64::from(LARGEUR) * CASE_U),
+        axe(a[1], b[1], f64::from(HAUTEUR) * CASE_U),
+    ]
+}
+
 /// Vrai si un véhicule terrestre peut se trouver là, sur cette carte (saison et marée).
 pub fn praticable(p: Point, terrain: Terrain) -> bool {
     let (x, y) = case_de(p);

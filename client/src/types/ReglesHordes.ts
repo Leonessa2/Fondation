@@ -77,4 +77,12 @@ ver_auto: boolean, ver_rayon_u: number, ver_ecart_u: number,
  * D1300 : le rayon que couvre une horde dépend de ses unités : chacune prend cette place au sol (u²) selon sa
  * classe ; jamais moins de `rayon_min_u`.
  */
-rayon_min_u: number, emprise_u2: { [key in ClasseEssaim]?: number }, };
+rayon_min_u: number, emprise_u2: { [key in ClasseEssaim]?: number }, 
+/**
+ * D1420 : une horde au sol qui passe à moins de cette distance d'une flotte au sol l'attaque peut-être…
+ */
+contact_u: number, 
+/**
+ * … avec cette chance (en %), tirée une fois par horde et par flotte.
+ */
+attaque_pct: number, };

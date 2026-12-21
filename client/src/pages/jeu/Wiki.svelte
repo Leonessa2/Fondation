@@ -1712,7 +1712,11 @@
       la tête de bête dans son disque à pointes (D720), la pointe vers où elle marche, son nom et son nombre d’unités dessous. Le
       cercle rouge autour est la zone qu’elle couvre (D1300) : la place au sol de ses unités, selon leur classe
       ({Object.entries(c.front.hordes.emprise_u2).map(([k, v]) => `${k} ${nombre(v ?? 0)} u²`).join(', ')}), au moins {nombre(c.front.hordes.rayon_min_u / 10)} km de rayon ;
-      plus pâle pour une horde aérienne.
+      plus pâle pour une horde aérienne. <b>La croiser</b> (D1420) : une horde terrestre qui passe sur une flotte au sol
+      (à moins de {nombre(c.front.hordes.contact_u * 100)} m), arrêtée ou en route, l’attaque avec {nombre(c.front.hordes.attaque_pct)} % de chances, une seule fois. À côté
+      de son chemin, même dans le cercle rouge, elle ne fait rien ; en vol non plus. Un vrai combat, avec son replay ; ses unités
+      mortes manquent à sa cible. <b>Lui couper la route</b> : depuis sa fiche sur la carte, une flotte armée part l’attendre sur son
+      chemin et la combat à coup sûr, horde aérienne comprise. Un <b>essaimage</b> anéanti ne refonde pas sa couvée, et aucun autre ne part avant {dureeJeuReel(c.flottes.combat.repousse_s)}.
       Une horde sur {nombre(100 / c.front.hordes.part_aerienne_pct)} environ est <b>aérienne</b> (seulement les unités volantes de la couvée,
       tout droit, {nombre(c.front.hordes.vitesse_air_u_h / 10)} km/h réels) ; les autres sont <b>terrestres</b> (les unités au sol,
       {nombre(c.front.hordes.vitesse_sol_u_h / 10)} km/h réels sur le coût des cases) et suivent les chemins de la saison, de la marée et des

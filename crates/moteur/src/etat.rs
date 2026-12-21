@@ -293,6 +293,14 @@ pub struct EtatBase {
     /// D896 : les hordes de l'Essaim en marche sur la planète, telles que le serveur les tient. Vide : hors ligne.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hordes: Vec<crate::hordes::Horde>,
+    /// D1420 : les hordes que ses flottes ont combattues en route, pas encore reprises par le serveur.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<crate::rencontres::Rencontre>>", optional)]
+    pub rencontres: Vec<crate::rencontres::Rencontre>,
+    /// D1420 : (horde, flotte) qui se sont déjà battues : une horde n'attaque pas deux fois la même flotte.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(type = "Array<[number, number]>", optional)]
+    pub hordes_croisees: Vec<(i64, usize)>,
     /// D847 : les structures d'État de la planète que l'Essaim a prises (hors service), tenues par le serveur.
     #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
     pub structures_prises: std::collections::BTreeSet<String>,
@@ -998,6 +1006,8 @@ impl EtatBase {
             coups_couvees: Vec::new(),
             bastions: BTreeMap::new(),
             hordes: Vec::new(),
+            rencontres: Vec::new(),
+            hordes_croisees: Vec::new(),
             structures_prises: std::collections::BTreeSet::new(),
             perdue: None,
             livraisons_bastions: Vec::new(),

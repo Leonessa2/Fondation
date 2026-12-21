@@ -217,6 +217,10 @@ pub struct Combat {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub interception: Option<crate::interceptions::IssueInterception>,
+    /// D1420 : un combat contre une horde en marche.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub horde: Option<crate::rencontres::IssueHorde>,
     /// Le temps qu'il faisait (D810) : un orage gêne les tirs des deux camps.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -469,6 +473,7 @@ impl Combat {
             defense: None,
             raid: None,
             interception: None,
+            horde: None,
             meteo: None,
             modeles: Vec::new(),
         }
@@ -948,6 +953,7 @@ pub fn jouer_defendue(
         defense: None,
         raid: None,
         interception: None,
+        horde: None,
         meteo,
         modeles: Vec::new(),
     }
@@ -1401,7 +1407,7 @@ fn assaut_camp(
 }
 
 /// Le profil d'un genre de l'Essaim.
-fn profil_essaim(d: &Donnees, genre: &str) -> Profil {
+pub(crate) fn profil_essaim(d: &Donnees, genre: &str) -> Profil {
     profil_fiche(d.flottes.combat.essaim.iter().find(|g| g.genre == genre))
 }
 
@@ -1475,10 +1481,12 @@ pub(crate) fn echanger(
     }
     for _ in 0..r.salves_max {
         let avant = toutes.last().cloned().unwrap_or_default();
-        let cible_debout = unites
-            .iter()
-            .zip(&avant)
-            .any(|(u, &h)| u.camp == Camp::Defenseur && u.genre == cible.genre && h > 0.0);
+        let cible_debout = unites.iter().zip(&avant).any(|(u, &h)| {
+            // D1420 : sans cible nommée, tout le camp se défend.
+            u.camp == Camp::Defenseur
+                && (cible.genre.is_empty() || u.genre == cible.genre)
+                && h > 0.0
+        });
         if !debout(unites, &avant, Camp::Assaillant) || !cible_debout {
             break;
         }
@@ -1721,6 +1729,7 @@ pub fn jouer_horde(
         }),
         raid: None,
         interception: None,
+        horde: None,
         meteo,
         modeles: Vec::new(),
         unites,
