@@ -53,6 +53,10 @@ export function rangeesLignes(catalogue: Donnees, vue: VueBase, batiment: IdBati
       const matiere = (regles.matiere ?? []).some((m) => m.entree === objet) && vue.etat.raffinerie.ordre.includes(objet);
       if (objet === regles.entree || catalogue.roches.roche.some((r) => r.id === objet) || matiere) chargees.push(objet);
     }
+    // D1416 : dans l'ordre de la file du joueur, comme le moteur et la page des lignes.
+    const ordre = vue.etat.raffinerie.ordre ?? [];
+    const rang = (o: string) => (ordre.includes(o) ? ordre.indexOf(o) : Number.MAX_SAFE_INTEGER);
+    chargees.sort((x, y) => rang(x) - rang(y));
     const parLigne = debit / Math.max(1, Math.min(n, chargees.length));
     return Array.from({ length: n }, (_, i) => {
       const objet = chargees.length > 0 ? chargees[i % chargees.length] : null;

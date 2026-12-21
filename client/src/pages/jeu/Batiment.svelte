@@ -228,7 +228,8 @@
       case 'contenu':
         return { titre: portrait.texte, texte: portrait.pied };
       default:
-        return { titre: portrait.texte, texte: conseil?.texte ?? '' };
+        // D1416 : le titre dit déjà ce qui bloque ; « ouvre son fonctionnement » n'aidait pas.
+        return { titre: portrait.texte, texte: frein !== null ? '' : (conseil?.texte ?? '') };
     }
   });
 

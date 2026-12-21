@@ -74,6 +74,7 @@
     cle: keyof typeof RESSOURCES;
     valeur: string;
     alerte: boolean;
+    bulle?: string;
     vers: string;
   };
 
@@ -82,11 +83,16 @@
     // Pendant la prise en main, une ressource ne s'affiche qu'une fois utile (D529).
     const etape = vue.etat.tutoriel;
     // D1345 : l'État de la colonie attend la fin de la prise en main : les Dégâts, que l'IA explique, disent la même chose à l'envers.
-    const depuis = { tx: TUTO.OUVRIR_METROPOLE, etat: TUTO.LIBRE, watt: TUTO.REBRANCHER_COMMANDEMENT, cpu: TUTO.RETAPER };
+    const depuis = { tx: TUTO.OUVRIR_METROPOLE, etat: TUTO.LIBRE, degats: TUTO.ACTIVER_QUAI, watt: TUTO.REBRANCHER_COMMANDEMENT, cpu: TUTO.RETAPER };
     const toutes: Ressource[] = [
       { cle: 'tx', valeur: nombre(vue.etat.tx), alerte: false, vers: CHEMIN_METROPOLE },
       // D1197 (Preda, 18/12) : l'état de la colonie à la place de l'Entrepôt (D750, D934).
-      { cle: 'etat', valeur: `${nombre(b.etat_base_pct)}\u00a0%`, alerte: b.etat_base_pct < 50, vers: cheminBatiment('commandement') },
+      { cle: 'etat', valeur: `${nombre(b.etat_base_pct)}\u00a0%`, alerte: b.etat_base_pct < 50, vers: CHEMIN_RESUME, bulle: t.etat_bulle },
+      // D1416 (Preda, 21/12) : les dégâts à côté de l'état : à 0 %, un état bas vient des bâtiments. Pendant la prise en
+      // main, seulement s'il y en a (l'IA les montre).
+      ...(etape >= TUTO.LIBRE || vue.etat.degats_pct > 0
+        ? [{ cle: 'degats' as const, valeur: `${nombre(vue.etat.degats_pct)}\u00a0%`, alerte: vue.etat.degats_pct > 0, vers: etape >= TUTO.LIBRE ? CHEMIN_RESUME : cheminBatiment('commandement'), bulle: t.degats_bulle }]
+        : []),
       {
         cle: 'watt',
         // Preda, 20/12 : l’énergie se lit en MW, pas en watts.
@@ -104,8 +110,6 @@
     return toutes.filter((r) => etape >= depuis[r.cle]);
   });
   const viserRadio = $derived(vue.etat.tutoriel === TUTO.OUVRIR_RADIO && pret());
-  // Les dégâts généraux de la base (végétation, corrosion…) : connus dès que l'IA les a mesurés.
-  const degats = $derived(vue.etat.tutoriel >= TUTO.ACTIVER_QUAI ? vue.etat.degats_pct : 0);
 
   const titre = $derived(
     lieu.vue === 'metropole' ? nomVille(lieu.ville ?? '') : lieu.vue === 'rapport' ? textes.jeu.rapport.titre : lieu.vue === 'bastion' ? remplir(textes.jeu.front.titre, { nom: nomBastion(lieu.numero) }) : lieu.vue === 'superviseur' ? remplir(textes.jeu.raid.nom_superviseur, { n: lieu.numero + 1 }) : lieu.vue === 'couvee' ? remplir(textes.jeu.couvee.titre, { n: numeroCouvee(lieu.numero, vue) }) : lieu.vue === 'marchenoir' ? textes.jeu.marche_noir_essai.titre : lieu.vue === 'reseau' ? textes.jeu.reseau[lieu.sorte] : lieu.vue === 'infrastructures' ? textes.jeu.infra.titre : lieu.vue === 'gouvernement' ? textes.jeu.gouvernement.titre : lieu.vue === 'infrastructure' ? nomInfra(lieu.id) : lieu.vue === 'dossier' ? textes.jeu.dossier.titre : lieu.vue === 'capitale' ? textes.jeu.capitale.titre : lieu.vue === 'planete' ? t.vues.planete : lieu.vue === 'espace' ? t.vues.espace : lieu.vue === 'galaxie' ? t.vues.galaxie : lieu.vue === 'surface' ? planetes[lieu.planete] : lieu.vue === 'flotte' ? nomFlotte(vue, lieu.numero) : jeu.nom,
@@ -447,7 +451,6 @@
           <span class="valeur">{r.valeur}</span>
         </li>
       {/each}
-      {#if degats > 0}<li class="ba" class:encadre={montre('degats')}><span class="lab">{t.degats}</span> <span class="valeur">{nombre(degats)} %</span></li>{/if}
     </ul>
   </header>
 {:else}
@@ -475,20 +478,13 @@
     <ul class="ressources" class:cache={navigateur && adresse} aria-hidden={navigateur && adresse} aria-label={t.ressources_titre}>
       {#each ressources as r (r.cle)}
         <!-- Le cadre est sur la case : le bouton biseauté le couperait. -->
-        <li class:encadre={montre(r.cle)}>
+        <li class:encadre={montre(r.cle)} title={r.bulle}>
           <Lien vers={r.vers} classe={`jeton${r.alerte ? ' alerte' : ''}`}>
             <Icone trace={RESSOURCES[r.cle].trace} couleur={RESSOURCES[r.cle].couleur} taille={16} />
             <span class="deux"><span class="lab">{t.ressources[r.cle]}</span><span class="valeur">{r.valeur}</span></span>
           </Lien>
         </li>
       {/each}
-      {#if degats > 0}
-        <li class:encadre={montre('degats')}>
-          <Lien vers={cheminBatiment('commandement')} classe="jeton alerte">
-            <span class="deux"><span class="lab">{t.degats}</span><span class="valeur">{nombre(degats)} %</span></span>
-          </Lien>
-        </li>
-      {/if}
     </ul>
     {#if navigateur && adresse}
       <!-- La barre d'adresse : on y tape une adresse ou un mot (« sellr », « carte »…). -->

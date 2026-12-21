@@ -136,6 +136,8 @@ export const RESSOURCES = {
   tx: { trace: 'M12 3a9 9 0 100 18 9 9 0 000-18z M9 9h6 M9 15h6 M12 7v10', couleur: '#5fe0a0' },
   // D1197 : l'état de la colonie remplace l'Entrepôt dans la barre du haut.
   etat: { trace: 'M12 3l8 4v5c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V7z M8.5 12l2.5 2.5 4.5-5', couleur: '#ffb547' },
+  // D1416 : ses dégâts (attaques, intempéries), à part : le bouclier fendu.
+  degats: { trace: 'M12 3l8 4v5c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V7z M13 5l-3 5 4 2-3 6', couleur: '#ff7b6b' },
   watt: { trace: 'M13 2L4 14h7l-1 8 9-12h-7z', couleur: '#43d1ff' },
   cpu: { trace: 'M7 7h10v10H7z M10 10h4v4h-4z M10 3v4 M14 3v4 M10 17v4 M14 17v4 M3 10h4 M3 14h4 M17 10h4 M17 14h4', couleur: '#9fdcff' },
 };

@@ -4,11 +4,13 @@
   // matière chargée, la ligne 2 la deuxième… Ce qui en sort (minerais, scories) reste dans son
   // stockage jusqu'à ce qu'on la vide vers l'Entrepôt. Dessin de la maquette v4 (D589) : un circuit
   // de gauche à droite, l'entrée → la ligne → son stockage ; sur un écran étroit, l'un sous l'autre.
+  import { accepte } from '../../lib/batiments';
+  import { TUTO } from '../../lib/visio.svelte';
   import { agir, jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { nombre as chiffre, poids, pourcent, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet, SIGNES } from '../../lib/icones';
-  import { BANNIERES, photoObjet } from '../../lib/images';
+  import { photoObjet } from '../../lib/images';
   import textes from '../../textes/fr.json';
   import type { PartSortie } from '../../types/PartSortie';
   import type { VueBase } from '../../types/VueBase';
@@ -23,6 +25,8 @@
   const catalogue = jeu.catalogue!;
   const regles = catalogue.production.raffinerie;
   const roches = catalogue.roches.roche;
+  /** Les autres matières (charbon, pétrole : D1153, D1157). */
+  const matieres = regles.matiere ?? [];
 
   const niveau = $derived(vue.etat.batiments.raffinerie?.niveau ?? 0);
   const nombre = $derived(1 + Math.floor(niveau / Math.max(1, regles.lignes_tous_les)));
@@ -38,7 +42,7 @@
     for (const [cle, quantite] of Object.entries(vue.etat.entrepot)) {
       if (!cle.startsWith('raffinerie:') || quantite === undefined || quantite <= 1e-9) continue;
       const objet = cle.slice('raffinerie:'.length);
-      if (objet === regles.entree || roches.some((r) => r.id === objet)) file.push({ objet, quantite, file: true });
+      if (accepte(catalogue, 'raffinerie', objet) && (!matieres.some((m) => m.entree === objet) || rang(objet) < Number.MAX_SAFE_INTEGER)) file.push({ objet, quantite, file: true });
     }
     file.sort((a, b) => rang(a.objet) - rang(b.objet));
     return [...liste, ...file];
@@ -65,14 +69,26 @@
 
   function sorties(entree: string): PartSortie[] {
     if (entree === regles.entree) return regles.sortie;
-    return roches.find((r) => r.id === entree)?.sortie ?? [];
+    return roches.find((r) => r.id === entree)?.sortie ?? matieres.find((m) => m.entree === entree)?.sortie ?? [];
   }
-  function detail(entree: string): string {
-    const parts = sorties(entree);
-    const pertes = Math.max(0, 1 - parts.reduce((s, p) => s + p.part, 0));
-    const mots = parts.map((p) => `${nomObjet(p.objet)} ${pourcent(p.part * 100)}`);
-    if (pertes > 0.001) mots.push(`${t.pertes.toLowerCase()} ${pourcent(pertes * 100)}`);
-    return mots.join(' · ');
+  const pertes = (entree: string) => Math.max(0, 1 - sorties(entree).reduce((s, p) => s + p.part, 0));
+
+  // D1416 (Preda, 21/12 : « la fenêtre Raffinage ne sert pas à grand-chose ») : à la place de la photo, ce qui sort de
+  // chaque ligne ; et ce qui attend dans l'Entrepôt se charge ici, d'un clic (tout ce qui tient).
+  const libre = $derived(vue.etat.tutoriel >= TUTO.LIBRE);
+  const place = $derived(stockage ? Math.max(0, stockage.capacite_kg - stockage.poids_kg) : 0);
+  const dispo = $derived(
+    libre
+      ? Object.entries(vue.etat.entrepot)
+          .map(([objet, q]) => ({ objet, quantite: q ?? 0 }))
+          .filter((x) => x.quantite >= 1 && accepte(catalogue, 'raffinerie', x.objet))
+          .sort((x, y) => y.quantite - x.quantite)
+      : [],
+  );
+  function charger(objet: string, quantite: number) {
+    const kg = catalogue.objets.objet.find((o) => o.id === objet)?.poids_kg || 1;
+    const n = Math.min(quantite, place / kg);
+    void agir({ type: 'charger', batiment: 'raffinerie', objet, quantite: n }, remplir(t.charge_ok, { nom: nomObjet(objet), kg: poids(n * kg) }));
   }
 </script>
 
@@ -90,10 +106,10 @@
          la ligne qui traite chaque matière, et des flèches pour la réordonner. -->
     <div class="cellule" style:--col={1}>
       {#if chargees.length === 0}
-        <div class="libre">
+        <div class="libre" class:court={dispo.length > 0}>
           <Icone trace={SIGNES.plus} taille={16} couleur="#6f88ad" />
           <span>{t.rien}</span>
-          <small>{t.rien_sous}</small>
+          <small>{!libre ? t.rien_sous : dispo.length > 0 ? t.rien_choisis : t.rien_dispo}</small>
         </div>
       {:else}
         <ol class="file" aria-label={t.file}>
@@ -126,23 +142,56 @@
           {/each}
         </ol>
       {/if}
+      {#if dispo.length > 0}
+        <p class="k">{t.dans_entrepot}</p>
+        <ul class="file">
+          {#each dispo as x (x.objet)}
+            {@const dessin = dessinObjet(x.objet, 'ressource')}
+            <li class="mini active">
+              <span class="img">{#if photoObjet(x.objet)}<img src={photoObjet(x.objet)} alt="" />{:else}<Icone trace={dessin.trace} couleur={dessin.couleur} taille={22} />{/if}</span>
+              <span class="txt"><b>{nomObjet(x.objet)}</b><small>{quantiteCourte(x.objet, x.quantite)}</small></span>
+              <button class="btn sm" disabled={jeu.occupe || place < 1} title={place < 1 ? t.plein : undefined} onclick={() => charger(x.objet, x.quantite)}>{t.charger}</button>
+            </li>
+          {/each}
+        </ul>
+      {/if}
     </div>
     <FlecheFlux haut={40} col={2} />
 
-    <ColonneTete titre={t.raffinage} valeur="{court(debit)} / {court(machine?.capacite_h ?? 0)}" unite="kg/h" col={3} />
+    <ColonneTete titre={t.sort} valeur="{court(debit)} / {court(machine?.capacite_h ?? 0)}" unite="kg/h" col={3} />
     <div class="cellule" style:--col={3}>
       {#each lignes as charge, i (i)}
         {#if seule === null || seule === i}
         <article class="carte">
-          <span class="photo">
-            {#if BANNIERES.raffinerie}<img src={BANNIERES.raffinerie} alt="" />{/if}
-            <span class="tag">{charge && enMarche ? t.en_marche : t.attend}</span>
-          </span>
-          <span class="nom">
-            <b>{remplir(t.ligne, { n: i + 1 })}</b>
-            <span class="v">{court(charge && enMarche ? parLigne : 0)}<small> kg/h</small></span>
-          </span>
-          <span class="sous">{charge ? detail(charge.objet) : t.sortie_generique}</span>
+          {#if seule === null}
+            <span class="nom">
+              <b>{remplir(t.ligne, { n: i + 1 })}{#if charge}<small> · {nomObjet(charge.objet)}</small>{/if}</b>
+              <span class="v">{court(charge && enMarche ? parLigne : 0)}<small> kg/h</small></span>
+            </span>
+          {/if}
+          {#if charge}
+            <ul class="sorties">
+              {#each sorties(charge.objet) as p (p.objet)}
+                {@const dessin = dessinObjet(p.objet, 'ressource')}
+                <li>
+                  <span class="petit">{#if photoObjet(p.objet)}<img src={photoObjet(p.objet)} alt="" />{:else}<Icone trace={dessin.trace} couleur={dessin.couleur} taille={14} />{/if}</span>
+                  <span class="quoi">{nomObjet(p.objet)}</span>
+                  <span class="part">{pourcent(p.part * 100)}</span>
+                  <span class="kg">{court(enMarche ? parLigne * p.part : 0)} kg/h</span>
+                </li>
+              {/each}
+              {#if pertes(charge.objet) > 0.001}
+                <li class="perdu">
+                  <span class="petit"></span>
+                  <span class="quoi">{t.pertes}</span>
+                  <span class="part">{pourcent(pertes(charge.objet) * 100)}</span>
+                  <span class="kg">{court(enMarche ? parLigne * pertes(charge.objet) : 0)} kg/h</span>
+                </li>
+              {/if}
+            </ul>
+          {:else}
+            <p class="sous">{t.sort_vide}</p>
+          {/if}
         </article>
         {/if}
       {/each}
@@ -314,6 +363,10 @@
     color: #c9dbef;
     text-align: center;
   }
+  .libre.court {
+    min-height: 0;
+    padding: 12px 10px;
+  }
   .libre small {
     font-size: 12px;
     color: #6f88ad;
@@ -323,37 +376,6 @@
     flex-direction: column;
     border: 1px solid rgba(120, 190, 255, 0.22);
     background: rgba(4, 10, 22, 0.9);
-  }
-  .photo {
-    position: relative;
-    display: block;
-    height: 100px;
-    overflow: hidden;
-    background: rgba(120, 190, 255, 0.08);
-  }
-  .photo img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .photo::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(180deg, transparent 55%, rgba(4, 10, 22, 0.9));
-  }
-  .tag {
-    position: absolute;
-    left: 10px;
-    bottom: 8px;
-    z-index: 1;
-    padding: 1px 7px;
-    border: 1px solid rgba(120, 190, 255, 0.3);
-    background: rgba(2, 6, 14, 0.8);
-    font: 700 11px var(--titre);
-    letter-spacing: 0.12em;
-    color: #c9dbef;
-    text-transform: uppercase;
   }
   .nom {
     display: flex;
@@ -374,10 +396,68 @@
     font-size: 12px;
     color: #6f88ad;
   }
+  .nom b small {
+    font-weight: 400;
+    color: #8fb0d3;
+  }
   .sous {
-    padding: 0 12px 9px;
-    font-size: 12px;
-    color: #6f88ad;
+    padding: 14px 12px;
+    font-size: 13px;
+    color: #8fb0d3;
+  }
+  .k {
+    font: 600 11px var(--titre);
+    letter-spacing: 0.12em;
+    color: #8fb0d3;
+    text-transform: uppercase;
+  }
+  .sorties {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 4px 12px 6px;
+    list-style: none;
+  }
+  .sorties li {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) auto 76px;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 0;
+    font-size: 13px;
+    color: #e8f3ff;
+  }
+  .sorties li + li {
+    border-top: 1px solid rgba(120, 190, 255, 0.08);
+  }
+  .petit {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    overflow: hidden;
+  }
+  .petit img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .quoi {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .part {
+    font: 12px var(--mono);
+    color: #7fe8ff;
+  }
+  .kg {
+    font: 12px var(--mono);
+    color: #8fb0d3;
+    text-align: right;
+  }
+  .sorties .perdu {
+    color: #8fa6c2;
   }
   .aide {
     display: flex;
@@ -400,12 +480,12 @@
   /* Entre 620 et 900 px, les flèches se resserrent : tout reste sur une ligne (D620). */
   @container (max-width: 899.98px) {
     .circuit {
-      --fleche: 52px;
+      --fleche: 32px;
     }
   }
   @container (min-width: 620px) {
     .circuit {
-      grid-template-columns: minmax(200px, 260px) var(--fleche, 88px) minmax(0, 1fr) var(--fleche, 88px) minmax(220px, 300px);
+      grid-template-columns: minmax(240px, 1fr) var(--fleche, 88px) minmax(240px, 1fr) var(--fleche, 88px) minmax(220px, 300px);
       grid-template-rows: auto auto;
       column-gap: 0;
       row-gap: 14px;
@@ -427,7 +507,7 @@
   /* Écran plus étroit (Canal Radio ouvert, affichage agrandi) : colonnes resserrées, une seule ligne (D620). */
   @container (min-width: 620px) and (max-width: 899.98px) {
     .circuit {
-      grid-template-columns: minmax(140px, 170px) var(--fleche) minmax(0, 1fr) var(--fleche) minmax(160px, 190px);
+      grid-template-columns: minmax(0, 1fr) var(--fleche) minmax(0, 1fr) var(--fleche) minmax(150px, 180px);
     }
   }
 </style>

@@ -33,6 +33,9 @@
       .filter((x) => x.connecte && x.id !== 'centrale' && x.id !== 'entrepot' && x.etat_pct < 99.95)
       .sort((x, y) => x.etat_pct - y.etat_pct),
   );
+  // D1416 : d'abord ce qui fait l'état : ses bâtiments, et les dégâts reçus.
+  const degats = $derived(Math.min(100, Math.max(0, vue.etat.degats_pct)));
+  const batiments = $derived(degats < 100 ? Math.min(100, etat / (1 - degats / 100)) : 0);
   const mesures = $derived([
     { nom: t.centrale, pct: b.etat_centrale_pct },
     { nom: t.entrepot, pct: vue.batiments.find((x) => x.id === 'entrepot')?.etat_pct ?? 100 },
@@ -113,6 +116,17 @@
       </p>
     </div>
     <div class="mesures" title={t.etat_note}>
+      <p class="mesure tete">
+        <span class="lab">{t.batiments}</span>
+        <span class="fil"><span style:width="{batiments}%" style:background={couleurEtat(batiments)}></span></span>
+        <span class="mono">{nombre(batiments)} %</span>
+      </p>
+      <p class="mesure tete" class:touchee={degats > 0}>
+        <span class="lab">{t.degats}</span>
+        <span class="fil"><span style:width="{degats}%" style:background="#ff6b6b"></span></span>
+        <span class="mono">{nombre(degats)} %</span>
+      </p>
+      <span class="trait" aria-hidden="true"></span>
       {#each mesures as mesure (mesure.nom)}
         <p class="mesure">
           <span class="lab">{mesure.nom}</span>
@@ -176,6 +190,18 @@
 </div>
 
 <style>
+  .trait {
+    display: block;
+    height: 1px;
+    background: rgba(120, 190, 255, 0.14);
+  }
+  .mesure.tete .lab {
+    color: #e8f3ff;
+  }
+  .mesure.touchee .lab,
+  .mesure.touchee .mono {
+    color: #ff9a9a;
+  }
   .resume {
     container-type: inline-size;
     display: flex;

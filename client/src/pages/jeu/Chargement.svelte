@@ -214,7 +214,8 @@
       {/each}
     </div>
   {:else}
-    <nav class="fil">
+    <!-- D1416 : pas la classe « fil » : c'est la barre fine de 6 px de styles.css, elle écrasait ce menu. -->
+    <nav class="chemin">
       <button class="btn sm ghost" onclick={() => (dossier = null)}>← {t.flottes}</button>
       <span>{nomFlotte(vue, ouverte.numero)}</span>
       {#if choisi}<span>›</span><button class="btn sm ghost" onclick={() => (choix = null)}>{t.vehicules}</button><span>{choisi.nom}</span>{/if}
@@ -406,8 +407,9 @@
   .onglets {
     margin-bottom: 10px;
   }
-  .fil {
+  .chemin {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     margin-bottom: 10px;
@@ -520,11 +522,15 @@
   }
   .lignes li {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
     min-height: 28px;
     font-size: 13px;
+  }
+  .lignes .nom {
+    flex: 1 1 120px;
   }
   .sortir {
     display: flex;

@@ -531,7 +531,8 @@
       Commandement × {nombre(c.batiments.regles.poids_commandement)}, défense × {nombre(c.batiments.regles.poids_defense)}, un bâtiment surchargé ×
       {nombre(c.batiments.regles.poids_surcharge)}, les autres × 1 ; les dégâts de la colonie s’en retirent. Le <b>rendement</b> vaut cet état au carré :
       à 80 %, les machines ne font plus que 64 % de leur travail. Sous {nombre(c.batiments.regles.etat_min_ameliorations_pct)} %, plus d’amélioration.
-      Pendant la prise en main, ni le courant ni le CPU ne pèsent.
+      Pendant la prise en main, ni le courant ni le CPU ne pèsent. En haut de l’écran (D1416), l’<b>État</b> ouvre l’Avant-poste et les
+      <b>Dégâts</b> reçus se lisent à côté : à 0 %, un état bas vient des bâtiments.
     </p>
     <h3 id="wiki-vehicules">Châssis-Véhicule-Terran</h3>
     <p class="note">

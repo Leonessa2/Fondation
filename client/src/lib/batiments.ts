@@ -16,6 +16,7 @@ import { cheminBatiment, CHEMIN_METROPOLE } from './ecrans';
 import { effetEquipier, ficheEquipier } from './equipage';
 import { duree, mw, nombre, remplir } from './format';
 import type { Sorte } from './interface.svelte';
+import { TUTO } from './visio.svelte';
 
 const t = textes.jeu;
 const freins: Record<string, string> = t.freins;
@@ -343,13 +344,27 @@ export function alertes(vue: VueBase): Alerte[] {
       action: t.batiments.perimetre.nom,
     });
   }
+  // D1416 : les dégâts reçus, à part : c'est la maintenance du Chantier qui les répare, pas un réglage de bâtiment.
+  const degats = vue.etat.degats_pct;
+  if (vue.etat.tutoriel >= TUTO.LIBRE && degats >= 1) {
+    liste.push({
+      cle: 'degats',
+      texte: remplir(a.degats, { pct: nombre(degats) }),
+      grave: degats >= 25,
+      vers: cheminBatiment('chantier'),
+      action: t.batiments.chantier.nom,
+    });
+  }
   if (b.etat_base_pct < 60) {
+    // Vers le bâtiment le plus mal en point (les dégâts ont leur propre alerte).
+    const pire = vue.batiments.filter((x) => x.connecte).sort((x, y) => x.etat_pct - y.etat_pct)[0];
+    const ou = pire && pire.etat_pct < 100 ? pire.id : 'chantier';
     liste.push({
       cle: 'etat_bas',
       texte: remplir(a.etat_bas, { pct: nombre(b.etat_base_pct) }),
       grave: b.etat_base_pct < 50,
-      vers: centrale,
-      action: t.batiments.centrale.nom,
+      vers: cheminBatiment(ou),
+      action: t.batiments[ou].nom,
     });
   }
   return liste;
