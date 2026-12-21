@@ -47,6 +47,18 @@ export function bastion() {
   // la ceinture basse : murets blindés autour du parvis, soubassement et contreforts des bastions
   cycle(30, (i, a) => { if ([12, 13].includes(i)) return; m.dans({ a: -a }, () => { m.boite([1.275, -.005, 0], [.024, .055, .105], 5, { b: .008, t: [.45, .04] }); if (i % 3 === 0) m.boite([1.268, .054, 0], [.006, .005, .060], 7, { b: 0 }); if (i % 5 === 1) { m.boite([1.275, .03, .13], [.020, .10, .016], 6, { b: .004, t: [.3, .2] }); m.boite([1.275, .135, .13], [.010, .010, .010], 7, { b: 0 }); } }); });
   cycle(6, (i, a) => m.dans({ a: -a }, () => { m.dalle([[1.19, .035], [.98, .275], [.62, .325], [.62, -.325], [.98, -.275], [1.19, -.035]], -.10, .012, 11, { k: .985, b: .010, c: [.8, 0] }); T.forEach((s) => { m.profil([[1.02, -.10], [1.19, -.10], [1.085, .20], [1.02, .27]], s * .118 - .018, s * .118 + .018, 6, { b: .006 }); m.boite([.72, .27, s * .268], [.07, .022, .02], 7, { b: 0 }); m.garnit(s > 0 ? [[.66, .03, .302], [.90, .03, .262], [.88, .12, .250], [.66, .12, .288]] : [[.90, .03, -.262], [.66, .03, -.302], [.66, .12, -.288], [.88, .12, -.250]], 9, 210 + i * 2 + s, 6, .028, .030); }); }));
+  // l'équipement : ce qui donne l'échelle
+  cycle(6, (i, a) => m.dans({ a: -a }, () => {
+    m.dalle(ngone(8, .150, .3927), .40, .425, 5, { b: .006, c: [.86, 0] }); // l'embase de la tourelle
+    T.forEach((s) => { m.cyl([.74, .40, s * .175], [.74, .46, s * .175], .022, .022, 12, 6); m.cyl([.74, .46, s * .175], [.74, .468, s * .175], .016, .016, 12, 7); m.cyl([.965, .405, s * .125], [.965, .50, s * .125], .0045, .003, 6, 6); m.boite([.965, .503, s * .125], [.006, .004, .006], 14, { b: 0 }); m.cyl([.70, .345, s * .235], [.93, .345, s * .185], .011, .011, 8, 6); m.cyl([.70, .318, s * .245], [.93, .318, s * .195], .007, .007, 8, 15); for (let k = 0; k < 4; k++) m.boite([.735 + k * .055, .333, s * (.236 - k * .012)], [.005, .024, .010], 6, { b: .002 }); });
+    for (let k = 0; k < 5; k++) m.boite([1.115 - k * .002, .02 + k * .052, 0], [.010, .010, .058 - k * .004], 6, { b: .002, i: .25 });
+    m.boite([1.060, .352, 0], [.05, .008, .020], 7, { b: 0 });
+  }));
+  cycle(6, (i, a) => m.dans({ a: -a - Math.PI / 6 }, () => {
+    m.dalle([[.60, .19], [.80, .15], [.80, -.15], [.60, -.19]], .315, .335, 11, { b: .004 }); T.forEach((s) => m.boite([.70, .338, s * .150], [.085, .004, .004], 7, { b: 0, a: s * .2 }));
+    if (i % 2) { m.cyl([.70, .335, 0], [.70, .345, 0], .085, .085, 20, 6); m.anneau([.70, .347, 0], .070, .004, .003, 7, 7, 24); } else { m.boite([.70, .365, 0], [.055, .030, .075], 5, { b: .008, t: [.2, .1] }); for (let k = -2; k < 3; k++) m.boite([.70, .398, k * .026], [.045, .004, .006], 6, { b: 0 }); }
+    for (let k = 0; k < 3; k++) m.boite([.772, .02 + k * .012, .225 - k * .001], [.018, .004, .022], 14, { b: 0 });
+  }));
   let y = .18;
   [[.40, .26, .86], [.32, .30, .86], [.235, .34, .88]].forEach(([r, h, k], i) => m.part([.3, .75, 1.1][i], () => {
     m.dalle(ngone(8, r, .3927), y, y + h, i === 1 ? 12 : 5, { k, b: .02, mh: 11 });
@@ -55,6 +67,9 @@ export function bastion() {
       if (i < 2) m.profil([[r * .84, y], [r * 1.18, y], [r, y + h * .75], [r * .80, y + h]], -.022, .022, 6, { b: .006 });
       T.forEach((s) => m.boite([r * .90 * (1 - (1 - k) * .5), y + h * .55, s * r * .19], [.008, h * .30, .010], 7, { b: 0 }));
     }));
+    // coursives, nervures et capteurs
+    m.dalle(ngone(16, r * .985, .196), y + h * .30, y + h * .325, 6, { b: .003 }); m.dalle(ngone(16, r * .975, .196), y + h * .325, y + h * .335, 7, { b: 0 });
+    cycle(16, (j, a) => m.dans({ a: -a - .196 }, () => { m.boite([r * .955, y + h * .62, 0], [.010, h * .26, .006], 6, { b: .002 }); if (j % 4 === i) { m.boite([r * .99, y + h * .72, 0], [.026, .018, .030], 5, { b: .005 }); m.cyl([r + .02, y + h * .72, 0], [r + .05, y + h * .72, 0], .012, .012, 10, 8); } }));
     y += h;
   }, [.1, .35, .5][i]));
   m.part(1.4, () => {
@@ -84,6 +99,13 @@ export function metropole() {
     if (d > 1.28 || d < .24 || (j === 0 && x < 0)) continue;
     immeuble(m, x, z, w, .032 + .018 * l, h, i * 53 + j * 7 + 400, l < .72 ? 7 : 14);
   }
+  // les rues : deux files de phares par avenue, coupées aux carrefours ; îlots bas entre les tours
+  for (let i = -10; i <= 9; i++) for (let j = -10; j <= 9; j++) for (const s of [0, 1]) { const u = (i + .5) * pas, v = j * pas, x = s ? v + pas * .5 : u, z = s ? u : v + pas * .5, d = Math.hypot(x, z), L = pas * .40; if (d > 1.27 || d < .26) continue; const grand = (s ? i : i) % 3 === 0; [[-1, 14], [1, 7]].forEach(([q, c]) => { if (r() < (grand ? .05 : .40)) return; const e = q * (grand ? .010 : .006), h = [grand ? .0028 : .0016, .0014, L * (.45 + r() * .55)]; m.boite(s ? [u + e, .0615, v + pas * .5] : [v + pas * .5, .0615, u + e], s ? h : [h[2], h[1], h[0]], c, { b: 0 }); }); }
+  for (let i = 0; i < 520; i++) { const a = r() * 6.283, d = .27 + 1.0 * Math.sqrt(r()), x = Math.cos(a) * d, z = Math.sin(a) * d, fx = Math.abs(x / pas - Math.floor(x / pas) - .5), fz = Math.abs(z / pas - Math.floor(z / pas) - .5); if (fx < .13 || fz < .13 || d > 1.29) continue; const w = .010 + .012 * r(), h = .010 + .030 * r() * r(); m.boite([x, .06 + h, z], [w, h, .010 + .012 * r()], r() < .6 ? 12 : 5, { b: .0015, mh: 11 }); if (r() < .3) m.boite([x, .062 + 2 * h, z], [w * .4, .003, w * .4], 6, { b: 0 }); }
+  // passerelles suspendues entre les trois flèches et les quartiers hauts
+  for (let i = 0; i < 14; i++) { const a = i * 2.4, d = .30 + .035 * i, y = .30 + .05 * (i % 5), b = a + .55 + r() * .4, A = [Math.cos(a) * d, y, Math.sin(a) * d], B = [Math.cos(b) * d * .92, y + .02, Math.sin(b) * d * .92]; m.part(y, () => { m.cyl(A, B, .0055, .0055, 8, 5); m.cyl([A[0], y - .006, A[2]], [B[0], y + .014, B[2]], .0022, .0022, 6, 7); }); }
+  // les portes du rempart : quatre sas monumentaux
+  cycle(4, (i, a) => m.dans({ a: -a - .39 }, () => { m.boite([1.43, .13, 0], [.055, .19, .13], 5, { b: .012, t: [.25, .12] }); m.boite([1.482, .07, 0], [.006, .10, .070], 8, { b: 0 }); T.forEach((s) => { m.boite([1.484, .07, s * .080], [.006, .11, .005], 7, { b: 0 }); m.profil([[1.40, -.05], [1.56, -.05], [1.50, .30], [1.42, .36]], s * .135 - .014, s * .135 + .014, 6, { b: .004 }); }); m.boite([1.486, .185, 0], [.006, .005, .078], 14, { b: 0 }); m.boite([1.62, .064, 0], [.16, .003, .004], 14, { b: 0 }); T.forEach((s) => m.boite([1.60, .02, s * .11], [.14, .03, .010], 11, { b: .004 })); }));
   m.dalle(ngone(12, .23), .04, .16, 5, { k: .9, b: .015 });
   [[0, 0, 1.75, .105], [-.11, .13, 1.18, .066], [.10, -.15, 1.34, .070]].forEach(([x, z, h, w], k) => m.part(h, () => m.dans({ p: [x, .10, z], a: k * .5 }, () => {
     let y = 0, W = w;
@@ -111,6 +133,8 @@ export function capitale() {
       if (i) T.forEach((s) => m.boite([r * .972, (a + b) / 2, s * .11], [.010, .040, .010], 7, { b: 0 })); m.boite([r * .955, b + .02, .197 * r * 1.0], [.012, .016, .10 * r], 5, { b: .004 });
     }));
   });
+  // les gradins sont habités : maisons fortes, cours et lampes en couronne
+  { const r = hasard(41); [[1.48, .105, 90, 1.34], [1.23, .245, 74, 1.07]].forEach(([R, y0, n, R2], q) => { for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + (r() - .5) * .02, c = Math.cos(a), z = Math.sin(a); if (c < -.93) continue; const w = .014 + .014 * r(), h = .018 + .040 * r(), d = R2 + (R - R2) * (.2 + .6 * r()); m.dans({ a: -a }, () => { m.boite([d, y0 + h, 0], [w, h, .016 + .014 * r()], 12, { b: .002, t: [.15, .15], mh: 5 }); if (r() < .45) m.cyl([d, y0 + 2 * h, 0], [d, y0 + 2 * h + .05 + .05 * r(), 0], .004, .001, 6, 15); }); m.dans({ a: -a - .035 }, () => m.boite([R - .015, y0 + .012, 0], [.0035, .008, .0035], 14, { b: 0 })); } }); }
   // la voie triomphale, face à l'assaillant (−x)
   m.boite([-1.18, .20, 0], [.52, .20, .15], 5, { b: .02, t: [.12, .05] });
   T.forEach((s) => {

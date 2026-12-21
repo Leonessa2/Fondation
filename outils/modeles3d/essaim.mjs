@@ -26,38 +26,57 @@ void habit(vec3 p,vec3 n,out vec3 a,out float lu,out float ma){carte(p);ma=gM;lu
   else{a=vec3(.30,.10,.06);lu=.35+.45*n1;}}
 vec4 os(vec3 p){carte(p);float s=gM>2.5?1.:gM<.5?.55*smoothstep(.02,.30,p.y):0.;return vec4(0.,0.,s,0.);}`;
 
-/** La couvée. Devant : +x. */
+/** La couvée. Devant : +x. Une bête énorme, à demi enfouie : gueule en pétales, dos en écailles, côtes plantées dans le sol,
+ *  poches de ponte entre les côtes, dards dressés sur l'échine. gI : x usure, z lueur sous la peau. */
 const COUVEE = OUTILS + `
-float ventre(vec3 p){vec3 q=p;q.x+=.05*sin(p.y*5.);float d=ell(q-vec3(-.02,.50,0.),vec3(.50,.58,.46));d=su(d,ell(q-vec3(-.40,.34,.30),vec3(.36,.38,.32)),.16);d=su(d,ell(q-vec3(-.34,.28,-.38),vec3(.38,.33,.30)),.16);d=su(d,ell(q-vec3(.30,.26,.36),vec3(.30,.30,.26)),.14);d=su(d,ell(q-vec3(.34,.24,-.34),vec3(.27,.27,.27)),.14);d=su(d,ell(q-vec3(-.10,.78,.02),vec3(.27,.26,.27)),.16);return d;}
-float carte(vec3 p){gD=9.;gM=0.;gI=vec4(0.);float grain=fb(p*6.),fin=fb(p*15.+4.);
-  // le corps : muscles en faisceaux, plis
-  float v=ventre(p),socle=ell(p-vec3(0.,-.08,0.),vec3(1.02,.26,.98));float an=atan(p.z,p.x);
-  float fais=.5+.5*sin(an*26.+p.y*7.+grain*9.);v-=.020*fais*smoothstep(.95,.35,p.y)+.050*(grain-.5)+.014*(fin-.5);
-  float ch=su(v,socle-.05*(grain-.4),.22);ch=su(ch,racines(p,11.,.42,1.58,.150,1.),.13);ch=su(ch,racines(p,19.,.60,1.42,.062,2.),.07);
-  // la gueule : fente verticale, gencives gonflées, gorge qui luit
-  vec3 g=p-vec3(.50,.40,0.);g.z+=.03*sin(g.y*9.);float bouche=ell(g,vec3(.30,.33,.115)),gen=abs(ell(g-vec3(-.06,0.,0.),vec3(.27,.36,.165)))-.028;ch=su(ch,max(gen,-(g.x+.16)),.07);ch=ss(ch,bouche,.05);
-  // terriers, au ras du sol : d'où sort la couvée
-  float ter=9.;for(int i=uZero;i<5;i++){float f=float(i),a=i==0?.62:i==1?-.70:i==2?1.75:i==3?-1.9:3.0;vec3 u=vec3(cos(a),0.,sin(a)),c=u*(.80+.05*h1(f))+vec3(0.,.07,0.);vec3 q=p-c;q=vec3(dot(q,u),q.y,dot(q,vec3(-u.z,0.,u.x)));float e=ell(q,vec3(.24,.115+.03*h1(f+2.),.115+.03*h1(f+4.))),bo=abs(ell(q-vec3(.02,0.,0.),vec3(.18,.145,.150)))-.020;ch=su(ch,max(bo,-(q.x+.06)),.06);ch=ss(ch,e,.04);ter=min(ter,max(e-.012,q.x+.05));}
-  // cheminées à spores : cols plissés, bords déchirés
-  float chm=9.,trou=9.;for(int i=uZero;i<7;i++){float f=float(i),a=1.25+f*.63+h1(f)*.35,r=.20+.34*h1(f+4.);vec3 b=vec3(cos(a)*r-.10,.66+.12*h1(f+2.)-r*.50,sin(a)*r),t=b+vec3(cos(a)*(.12+r*.50),.46+.36*h1(f+6.)-r*.20,sin(a)*(.12+r*.50));vec3 ba=t-b;float h=clamp(dot(p-b,ba)/dot(ba,ba),0.,1.);vec3 c=b+ba*h;float ra=.082*(1.-.50*h)+.034*smoothstep(.76,1.,h)+.007*sin(h*38.);float dc=length(p-c),ep=.020+.016*fin;float col=max(abs(dc-ra)-ep*(1.-.4*h),dot(p-t,normalize(ba))-.03+.05*fb(vec3(an*3.+f,f,p.y*4.)));float ple=max(dc-ra,dot(p-t,normalize(ba)));if(h<.75)col=min(col,dc-ra);chm=min(chm,col);}
-  ch=su(ch,chm,.055);
-  // poches d'œufs, tenues par la chair
-  float oe=9.;for(int i=uZero;i<34;i++){float f=float(i),gr=floor(f/6.),a=.95+gr*1.05+(h1(f)-.5)*.62,r=.62+.20*h1(f+3.)+.05*h1(gr),y=.10+.26*h1(f+5.)*(1.-.4*h1(gr+2.));if(abs(mod(a+3.14159,6.28318)-3.14159)<.42)continue;vec3 c=vec3(cos(a)*r,y,sin(a)*r);float R=.036+.040*h1(f+8.);oe=min(oe,ell(p-c,vec3(R,R*1.22,R)));}
-  ch=su(ch,abs(oe-.012)-.004+.030*smoothstep(.35,.62,fb(p*9.+2.)),.035);
-  pose(ch,0.);pose(oe,3.);float go=max(bouche+.055,ch-.004);if(p.x<.60&&bouche<.03)pose(max(ell(g,vec3(.36,.31,.108)),g.x+.02),3.);pose(ter,3.);
-  // arceaux de carapace : des lames qui se recouvrent, crête dressée vers l'arrière
-  for(int i=uZero;i<8;i++){float f=float(i),x=.40-f*.165,H=.86+.24*sin((f+.7)*.55)-.045*f,W=.60+.07*sin(f*1.3+.6)-.026*f;vec3 q=p-vec3(x,.04,0.);q.xy=ro(.16+.085*f)*q.xy;float e=length(vec2(q.y/H,q.z/W)),th=atan(q.y/H,abs(q.z)/W);float mi=min(H,W),dr=(e-1.)*mi*mix(1.,1.18,smoothstep(.4,1.4,th));
-    float la=.120*smoothstep(-.06,.45,th)*(1.-.35*smoothstep(1.1,1.57,th))+.012,fes=.030*abs(sin(th*7.+f));float s=(q.x+la*.2)/la;float ep=.040*(1.-.55*s*s)*smoothstep(-.12,.2,th)+.010;float d=max(abs(dr-.045*s*step(0.,-s)*-1.*0.-.050*(-s*.5+.5)*smoothstep(.3,1.3,th))-ep,abs(q.x+la*.2)-la+fes);d=max(d,-q.y-.05);d-=.010;d+=.010*(fin-.5);if(d<gD){gI.x=clamp(smoothstep(.45,1.05,abs(s))*.9+smoothstep(.62,.80,fin)*.25,0.,1.);}pose(d*.80,1.);
-    // épines de l'arceau
-    for(int k=0;k<3;k++){float t=k==0?1.5708:k==1?1.02:.58;float sg=p.z<0.?-1.:1.;if(k==0)sg=1.;vec3 b=vec3(-la*.7,sin(t)*(H+.03),cos(t)*(W+.03)*(k==0?0.:1.));vec3 qq=vec3(q.x,q.y,k==0?q.z:abs(q.z));vec3 o=normalize(vec3(-.95,sin(t)*1.0,cos(t)*.9*(k==0?0.:1.)));float L=(k==0?.24:.17)*(1.-.10*f)*(.8+.4*h1(f+float(k)));float c1=cone(qq,b,b+o*L*.55,.034,.022),c2=cone(qq,b+o*L*.55,b+o*L+vec3(-.02,.05,0.),.022,.003);float c=min(c1,c2);if(c<gD)gI.x=clamp(dot(qq-b,o)/L,0.,1.);pose(c*.9,2.);}}
-  // les défenses : elles sortent des racines et se referment sur le corps
-  for(int i=uZero;i<9;i++){float f=float(i),a=(f+.5)/9.*6.28318+(h1(f+20.)-.5)*.30;if(i==0||i==8)a+=(i==0?.16:-.16);float R=.86+.10*h1(f+21.),Hh=.50+.72*h1(f+22.);vec3 u=vec3(cos(a),0.,sin(a)),A=u*R+vec3(0.,-.02,0.),B=u*(R+.26)+vec3(0.,Hh*.62,0.),C=u*(R-.20)+vec3(0.,Hh,0.)+vec3(-u.z,0.,u.x)*(h1(f+23.)-.5)*.30;vec2 d=arc(p,A,B,C);float r=(.052+.030*h1(f+24.))*pow(1.-d.y,.72)*(1.+.05*sin(d.y*60.))+.003,c=(d.x-r)*.9;
-    float ga=(d.x-.115*(1.-smoothstep(.0,.34,d.y))-.004)*.9;if(d.y<.33&&ga<gD){gD=ga;gM=0.;}if(c<gD)gI.x=d.y;pose(c,2.);}
-  // dents de la gueule
-  for(int i=uZero;i<9;i++){float f=float(i),y=.17+f*.058,sg=p.z<0.?-1.:1.;float ou=.115*sqrt(max(0.,1.-pow((y-.40)/.33,2.)));vec3 A=vec3(.545-.10*pow((y-.40)/.3,2.),y,(ou+.030)),B=vec3(.60-.10*pow((y-.40)/.3,2.),y-.015,.012+.010*h1(f));float c=cone(vec3(p.x,p.y,abs(p.z)+.008*sg),A,B,.017,.002);if(c<gD)gI.x=.5+.5*clamp((A.z-abs(p.z))/ou,0.,1.);pose(c*.9,2.);}
-  // tendons entre les défenses et le corps
-  for(int i=uZero;i<9;i++){float f=float(i),a=(f+.5)/9.*6.28318;vec3 u=vec3(cos(a),0.,sin(a));vec2 d=arc(p,u*1.0+vec3(0.,.30+.12*h1(f),0.),u*.70+vec3(0.,.26,0.),u*.36+vec3(0.,.52+.16*h1(f+3.),0.));float c=d.x-.016-.012*abs(d.y*2.-1.);if(c<gD){gD=su(gD,c,.03);gM=0.;}}
-  return max(gD,-p.y-.10)*.82;}` + COULEURS;
+float ventre(vec3 p){float d=ell(p-vec3(.02,.42,0.),vec3(.56,.46,.46));d=su(d,ell(p-vec3(-.20,.62,.02),vec3(.44,.40,.38)),.18);d=su(d,ell(p-vec3(-.62,.26,.03),vec3(.44,.32,.36)),.20);d=su(d,ell(p-vec3(.36,.30,.0),vec3(.36,.36,.40)),.16);d=su(d,ell(p-vec3(-.10,.22,.40),vec3(.52,.26,.30)),.14);d=su(d,ell(p-vec3(-.06,.22,-.42),vec3(.54,.27,.30)),.14);return d;}
+float dos(float x){return .62+.44*exp(-pow((x+.12)/.42,2.))-.10*smoothstep(-.3,-1.,x);}
+float carte(vec3 p){gD=9.;gM=0.;gI=vec4(0.);float grain=fb(p*6.),fin=fb(p*15.+4.),an=atan(p.z,p.x);float cz=abs(p.z),sz=p.z<0.?-1.:1.;
+  float v=ventre(p),socle=ell(p-vec3(-.05,-.08,0.),vec3(1.08,.24,1.00));
+  // muscles : de longs faisceaux qui descendent du dos, plus creusés vers le sol
+  float fa=an*15.+sin(p.y*5.+an*3.)*.9+grain*3.,fais=abs(sin(fa));v-=(.040*sqrt(fais)-.018)*smoothstep(.98,.30,p.y)+.045*(grain-.5)+.012*(fin-.5);gI.z=smoothstep(.22,.0,fais)*smoothstep(.75,.25,p.y)*smoothstep(.02,.16,p.y);
+  v+=.055*smoothstep(.45,.80,p.y);float ch=su(v,socle-.05*(grain-.4),.22);ch=su(ch,racines(p,9.,.50,1.60,.165,1.),.14);ch=su(ch,racines(p,17.,.62,1.50,.070,2.),.07);ch=su(ch,racines(p,31.,.80,1.45,.030,3.),.04);
+  // la gueule : un entonnoir qui s'enfonce, anneaux de gorge, bourrelet
+  vec3 mu=normalize(vec3(1.,.30,0.)),mv=vec3(-mu.y,mu.x,0.),q=p-vec3(.64,.40,0.);float ma=dot(q,mu),mh=dot(q,mv),mr=length(vec2(mh*.86,q.z)),mt=atan(q.z,mh*.86);
+  float re=.245+.09*smoothstep(-.10,.10,ma)-.20*smoothstep(-.05,-.85,ma)+.012*sin(ma*52.)*smoothstep(.05,-.10,ma)+.014*sin(mt*9.+ma*8.);
+  float man=max(mr-re-.085-.030*sin(mt*5.+1.57),abs(ma+.12)-.20);ch=su(ch,man,.13);float levre=length(vec2(mr-.335-.028*sin(mt*5.+1.57),ma-.075))-.046-.010*sin(mt*34.);ch=su(ch,levre,.05);
+  float gorge=max(mr-re,-(ma+.80));gorge=max(gorge,ma-.5);ch=ss(ch,gorge,.035);float pro=smoothstep(.02,-.55,ma)*step(mr,re+.07);if(ma<.05&&mr<re+.05)gI.z=pro*(.75+.25*sin(ma*52.+2.));
+  // terriers au ras du sol
+  for(int i=uZero;i<4;i++){float f=float(i),a=i==0?1.05:i==1?-1.0:i==2?2.35:-2.3;vec3 u=vec3(cos(a),0.,sin(a)),c=u*(.90+.05*h1(f))+vec3(0.,.07,0.),e=p-c;e=vec3(dot(e,u),e.y,dot(e,vec3(-u.z,0.,u.x)));float t=ell(e,vec3(.24,.105+.03*h1(f+2.),.115)),bo=abs(ell(e-vec3(.02,0.,0.),vec3(.18,.140,.150)))-.022;ch=su(ch,max(bo,-(e.x+.06)),.06);ch=ss(ch,t,.04);if(t<.03)gI.z=smoothstep(.05,-.16,e.x);}
+  // cheminées : des cous annelés, évasés, une vraie bouche
+  for(int i=uZero;i<6;i++){float f=float(i),a=1.45+f*.68,r=.34+.16*h1(f+4.),S=.75+.6*h1(f+11.);vec3 u=vec3(cos(a),0.,sin(a)),b=u*(r-.12)+vec3(-.16,.46,0.),m=u*(r+.12*S)+vec3(-.16,.80,0.),t=u*(r+.02)+vec3(-.20,.86+.30*S,0.);vec2 k=arc(p,b,m,t);float ra=S*(.092-.050*smoothstep(0.,.62,k.y)+.060*smoothstep(.62,1.,k.y)*smoothstep(.62,1.,k.y))+.007*sin(k.y*46.);vec3 ax=normalize(t-m);float bt=dot(p-t,ax)+.03*sin(atan(p.z-t.z,p.x-t.x)*5.+f);float corps_=max(k.x-ra,bt),trou=max(k.x-ra+.016+.012*S,-(bt+.26*S));ch=su(ch,corps_,.06);ch=ss(ch,trou,.015);if(trou<.015&&bt>-.3)gI.z=smoothstep(-.02,-.20,bt)*.9;}
+  // poches de ponte entre les côtes, sous une résille de chair
+  float oe=9.;for(int i=uZero;i<10;i++){float f=float(i),x=.30-floor(f*.5)*.250+(h1(f)-.5)*.05,s=mod(f,2.)<.5?1.:-1.,R=.105+.055*h1(f+3.);vec3 c=vec3(x,.17+.12*h1(f+6.),s*(.70+.06*h1(f+9.)-.16*pow(abs(x+.15),2.)));oe=min(oe,ell(p-c-vec3(0.,-.03*sin((p.y-c.y)*9.),0.),vec3(R,R*1.35,R*.95)));}
+  for(int i=uZero;i<26;i++){float f=float(i),gr=floor(f/5.),a=.75+gr*1.02+(h1(f)-.5)*.50,r=.98+.16*h1(f+3.);vec3 c=vec3(cos(a)*r,.035+.05*h1(f+5.),sin(a)*r);float R=.030+.034*h1(f+8.);oe=min(oe,ell(p-c,vec3(R,R*1.25,R)));}
+  float resi=abs(oe-.006)-.004+.045*smoothstep(.30,.62,fb(p*8.+2.));ch=su(ch,resi,.030);
+  pose(ch,0.);pose(oe,3.);
+  // le fond de la gorge luit
+  // écailles du dos : rangs qui se chevauchent, chacun découpé en plaques pointues vers l'arrière
+  for(int i=uZero;i<9;i++){float f=float(i),x=.36-f*.150,H=dos(x)+.075,W=.66-.20*pow(abs(x+.12)/1.0,1.6);vec3 l=p-vec3(x,.02,0.);l.xy=ro(.10+.055*f)*l.xy;float th=atan(l.y/H,abs(l.z)/W),mi=min(H,W),e=length(vec2(l.y/H,l.z/W)),dr=(e-1.)*mi*mix(1.,1.16,smoothstep(.4,1.4,th));
+    float N=4.,o=mod(f,2.)*.5,ta=(1.5708-th)/1.5708*3.6+o,k=floor(ta),u=fract(ta)-.5;if(k<.5&&o<.25){u=ta*.5;k=0.;}float id=h1(k*7.+f*13.+(k<.5&&o<.25?0.:sz*3.)),bas=smoothstep(3.75,3.2,ta-o);float la=.105+.055*(1.-4.*u*u)+.030*(id-.5);float s=l.x/.105;
+    float lev=-.040*s+.018*(id-.5)-.030*u*u+.004*sin((l.x+.05*u*u*4.)*150.+id*9.)*smoothstep(-.2,-1.1,s);float ep=.026*(1.-.25*s);vec2 b=abs(vec2(dr-lev,l.x))-vec2(ep,la);b.y=l.x>0.?l.x-.10:-l.x-la;float d=length(max(b+.012,0.))+min(max(b.x,b.y)+.012,0.)-.012;d=max(d,(abs(u)-.47)*mi*.42);d=max(d,(ta-o-3.70)*.4*mi);d+=.012*(fin-.5)+.008*(grain-.5);
+    if(d<gD){gI.x=clamp(smoothstep(-.35,-1.35,s)*.75+smoothstep(.36,.47,abs(u))*.35+smoothstep(.64,.80,fin)*.20,0.,1.);gI.z=0.;}pose(d*.62,1.);}
+  // sous les écailles, la chair luit
+  // les côtes : elles sortent du dos, s'écartent et se plantent dans le sol
+  for(int i=uZero;i<5;i++){float f=float(i),x=.34-f*.290,j=h1(f+40.+sz),W=.50+.10*exp(-pow((x+.15)/.5,2.));vec3 P=vec3(p.x,p.y,cz),A=vec3(x,dos(x)*.70,W*.70),B=vec3(x+.06-.05*f+.08*(j-.5),dos(x)*1.18+.10*j,W+.62+.10*j),C=vec3(x+.10-.10*f,-.08,W+.40+.10*j);vec2 d=arc(P,A,B,C);float r=.070*(1.-.62*d.y*d.y)*(.85+.3*j)*(1.+.045*sin(d.y*70.))+.010*smoothstep(.30,.42,d.y)*smoothstep(.56,.44,d.y);
+    float mus=(d.x-.125*(1.-smoothstep(.02,.30,d.y))-.012-.012*abs(sin(an*30.)))*.85;if(d.y<.30&&mus<gD){float g=su(gD,mus,.05);if(gM<.5||mus<gD-.01){gD=g;gM=0.;gI.z=0.;}}
+    float pied=ell(P-C-vec3(0.,.07,0.),vec3(.16,.13,.16))-.02*(grain-.4);if(pied<gD){gD=pied;gM=0.;gI.z=0.;}
+    float c=(d.x-r)*.88;if(c<gD)gI.x=mix(.05,.75,smoothstep(.10,.9,d.y));pose(c,1.+step(.5,1.));
+    vec3 K=mix(mix(A,B,.42),mix(B,C,.42),.42);vec2 er=arc(P,K,K+vec3(-.02,.13,.05),K+vec3(-.10,.24+.10*j,.02));float ce=(er.x-.036*(1.-er.y)-.002)*.88;if(ce<gD)gI.x=er.y;pose(ce,2.);}
+  // l'échine : de grands dards couchés vers l'arrière
+  for(int i=uZero;i<6;i++){float f=float(i),x=.26-f*.215,L=(.26+.34*exp(-pow((x+.25)/.34,2.)))*(.75+.5*h1(f+60.)),z=(mod(f,2.)<.5?1.:-1.)*(.07+.10*h1(f+61.));vec3 A=vec3(x,dos(x)-.10,z),B=A+vec3(.05,L*.75,0.),C=A+vec3(-.50*L-.10,L*1.12,z*1.6);vec2 d=arc(p,A,B,C);float c=(d.x-(.070*L+.026)*pow(1.-d.y,.8)*(1.+.04*sin(d.y*60.))-.002)*.88;if(c<gD)gI.x=d.y;pose(c,2.);}
+  // cinq mâchoires en pétales, et trois couronnes de crocs
+  for(int i=uZero;i<5;i++){float f=float(i),a=f/5.*6.28318,c=cos(a),s=sin(a);vec3 o=mv*c*1.12+vec3(0.,0.,s),e=vec3(.64,.40,0.),A=e+o*.33+mu*.02,B=e+o*(.62+.05*h1(f))+mu*.24,C=e+o*(.17+.04*h1(f+5.))+mu*(.50+.05*h1(f+8.));if(i==2||i==3){C.y=max(C.y,.13);B.y=max(B.y,.10);}vec2 d=arc(p,A,B,C);float g=(d.x-.088*(1.-smoothstep(.0,.52,d.y))-.006-.006*sin(d.y*60.))*.85;if(d.y<.52&&g<gD){gD=su(gD,g,.03);gM=0.;gI.z=0.;}float k=(d.x-.060*pow(1.-d.y,.62)*(1.+.04*sin(d.y*52.))-.002)*.88;if(k<gD)gI.x=smoothstep(.2,.95,d.y);pose(k,2.);}
+  for(int i=uZero;i<3;i++){float f=float(i),N=13.-f*2.,a=mt/6.28318*N+f*.5,k=floor(a+.5);a=(a-k)/N*6.28318;float x0=.03-f*.15,r0=.318-f*.040,lg=.125-.018*f+.03*h1(k+f*20.);vec2 w=vec2(mr*cos(a),mr*sin(a));vec3 t=vec3(ma,w);float c=cone(t,vec3(x0,r0,0.),vec3(x0+.035,r0-lg*.55,0.),.024,.014),c2=cone(t,vec3(x0+.035,r0-lg*.55,0.),vec3(x0+.015,r0-lg,0.),.014,.002);c=min(c,c2);if(c<gD)gI.x=.45+.55*clamp((r0-mr)/lg,0.,1.);pose(c*.8,2.);}
+  // filaments entre la gueule et le sol, tendons entre côtes et corps
+  for(int i=uZero;i<6;i++){float f=float(i),a=-.9+f*.36;vec3 A=vec3(.62,.16+.10*h1(f),(f-2.5)*.115),C=vec3(1.02+.16*h1(f+3.),-.02,(f-2.5)*.21),B=mix(A,C,.5)+vec3(.05,-.06,0.);vec2 d=arc(p,A,B,C);float c=d.x-.013-.020*pow(abs(d.y*2.-1.),2.);if(c<gD){gD=su(gD,c,.03);if(c<gD+.01){gM=0.;gI.z=0.;}}}
+  return max(gD,-p.y-.10)*.80;}
+void habit(vec3 p,vec3 n,out vec3 a,out float lu,out float ma){carte(p);ma=gM;lu=0.;float n1=fb(p*5.+3.),n2=fb(p*12.),n3=fb(p*2.1+9.),n4=fb(p*26.);
+  if(ma<.5){a=mix(vec3(.040,.014,.022),vec3(.165,.052,.052),n1);a=mix(a,vec3(.090,.040,.082),smoothstep(.42,.68,n3)*.8);a=mix(a,vec3(.26,.095,.075),smoothstep(.55,.8,n4)*.45);a*=.60+.8*n2;a*=.55+.45*smoothstep(-.05,.40,p.y);lu=clamp(gI.z,0.,1.);}
+  else if(ma<1.5){a=mix(vec3(.012,.010,.017),vec3(.062,.034,.046),smoothstep(.25,.75,n1));a=mix(a,vec3(.045,.050,.075),smoothstep(.5,.75,n3)*.5);a=mix(a,vec3(.30,.175,.120)*(.5+.9*n2),smoothstep(.35,.95,gI.x+(n4-.5)*.5)*.72);}
+  else if(ma<2.5){float t=clamp(gI.x+(n1-.5)*.35,0.,1.);a=mix(vec3(.030,.020,.024),vec3(.20,.125,.085),smoothstep(.05,.45,t));a=mix(a,vec3(.60,.49,.36),smoothstep(.45,1.,t));a*=.65+.7*n2;}
+  else{a=vec3(.30,.10,.06);lu=.35+.55*n1;}}
+vec4 os(vec3 p){carte(p);float s=gM>2.5?1.:gM<.5?.55*smoothstep(.02,.30,p.y):0.;return vec4(0.,0.,s,0.);}`;
 
 /** L'aiguillon : un tronc d'anneaux, une tête qui lance. */
 const AIGUILLON = OUTILS + `
@@ -95,4 +114,4 @@ float carte(vec3 p){gD=9.;gM=0.;gI=vec4(0.);float grain=fb(p*7.),fin=fb(p*17.),a
   return max(gD,-p.y-.10)*.82;}` + COULEURS;
 
 const G = (nom, glsl, R, H, pas, tri, bas) => ({ nom, glsl, u: { uZero: 0 }, ent: ['uZero'], min: [-R, -.10, -R], max: [R, H, R], pas, tri, bas, ao: 3.2 });
-export const ESSAIM = [() => G('ruche', COUVEE, 1.70, 1.52, .0115, 150000, 30000), () => G('aig', AIGUILLON, .82, 1.50, .0100, 26000, 6000), () => G('spo', SPORULEUR, .82, 1.36, .0100, 26000, 6000)];
+export const ESSAIM = [() => G('ruche', COUVEE, 1.72, 1.86, .0105, 190000, 34000), () => G('aig', AIGUILLON, .82, 1.50, .0100, 26000, 6000), () => G('spo', SPORULEUR, .82, 1.36, .0100, 26000, 6000)];

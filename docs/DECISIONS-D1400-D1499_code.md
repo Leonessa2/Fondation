@@ -466,3 +466,13 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Mouvement** : les chasseurs virent sans volte-face ; le Béhémoth ne traverse plus sa proie ; deux engins ne se superposent plus.
 - **Vérifié** : une centaine de combats au sort sans erreur ni unité dans un mur ; environ 0,3 % de vues sans unité ; 60 images par seconde de 390 × 844 à 1920 × 1080 (PC de Preda, navigateur sans fenêtre) ; vue de secours. **Pas vu** : un petit PC, un vrai téléphone, un combat joué dans une partie.
 - **Reste faible** : bâtiments qui tombent d'un bloc (le bastion perd sa tour, le reste noircit), Marines simples de près, sol qui ne se creuse pas en vrai relief, aucun choc réel entre les corps ; une très grosse colonne de blindés commence un peu hors du terrain.
+
+**D1470 · 21/12/2026 · Replay 3D : lasers et bâtiments emblématiques** (Preda, 21/12 : « améliore surtout les bâtiments emblématiques comme la couvée », « ça manque de tir laser », « les flottes aériennes attendaient d'être au corps à corps »). Codé, PROVISOIRE pour l'aspect.
+- **Lasers** : les tirs étaient calculés mais effacés avant d'être dessinés ; presque aucun ne s'était jamais vu. Corrigé, puis refaits : bleu pour l'assaillant, rouge pour le défenseur, salves, gros traits des chars et des tourelles, rayons continus des croiseurs.
+- **Flottes** : elles ouvrent le feu dès l'approche, de plus loin ; un chasseur ne tire que devant lui et dégage avant le contact.
+- **Couvée** resculptée : gueule en pétales à trois couronnes de crocs, gorge qui luit, écailles sur le dos, côtes plantées dans le sol, poches de ponte, dards.
+- **Bastion, Métropole, Capitale** : équipements et aires d'envol ; rues éclairées, îlots bas, passerelles et portes ; quartiers sur les gradins.
+- **Écroulement** : le bastion et la Capitale se rompent en huit blocs qui basculent et s'écrasent, le socle reste déchiqueté. La Métropole s'enfonce encore tour par tour.
+- **Chocs** : le Béhémoth déporte les engins, et ceux qu'il achève se couchent.
+- **Moteur** : plus de rayures sur les bâtiments ni de bandes sombres au sol.
+- **Vérifié** : 60 combats au sort sans erreur ; 60 images par seconde de 390 × 844 à 1920 × 1080, sauf la plus grosse nuée, où une image sur vingt au moins prend deux fois plus de temps. **Pas vu** : un petit PC, un vrai téléphone, un combat joué dans une partie.
