@@ -1495,8 +1495,8 @@
         <dl class="kvl">
           <dt>{t.niveau}</dt>
           <dd>{cout === null ? niveau : `${niveau} → ${niveau + 1}`}</dd>
-          <dt>{t.stockage}</dt>
-          <dd>{cout === null ? poids(capacite) : `${poids(capacite)} → ${poids(capacite * croissance)}`}</dd>
+          {#if capacite > 0}<dt>{t.stockage}</dt>{/if}
+          {#if capacite > 0}<dd>{cout === null ? poids(capacite) : `${poids(capacite)} → ${poids(capacite * croissance)}`}</dd>{/if}
           {#if cout !== null}
             <dt>TX</dt>
             <dd class:ba={vue.etat.tx < cout}>{nombre(cout)}</dd>
@@ -1513,7 +1513,7 @@
         </div>
         <div class="zone actions" data-titre={t.zone_actions}>
         {#if cout === null}
-          <p class="note">{textes.jeu.vehicule.niveau_max}</p>
+          {#if capacite > 0}<p class="note">{textes.jeu.vehicule.niveau_max}</p>{/if}
         {:else}
           <button
             class="btn plein bloc"

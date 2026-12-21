@@ -60,6 +60,7 @@ Précisions de Preda :
 |---|---|
 | Navigation | oui |
 | Générateur | oui |
+| Quai (Preda, 21/12 : D1439) | oui |
 | Poste de combat | non |
 | Structure | non |
 | Atelier | non |

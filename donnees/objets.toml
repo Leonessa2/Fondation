@@ -327,13 +327,21 @@ poids_kg = 1.0
 id = "veh_poste"
 categorie = "vehicule"
 vrac = false
-poids_kg = 120.0
+poids_kg = 100.0
+
+# D1439 : le Quai du véhicule ; Navigation et Générateur pèsent 20 kg de moins chacun, pour qu'un véhicule complet garde son
+# poids. PROVISOIRE (Q-K335).
+[[objet]]
+id = "veh_quai"
+categorie = "vehicule"
+vrac = false
+poids_kg = 40.0
 
 [[objet]]
 id = "veh_generateur"
 categorie = "vehicule"
 vrac = false
-poids_kg = 120.0
+poids_kg = 100.0
 
 [[objet]]
 id = "veh_turbine"

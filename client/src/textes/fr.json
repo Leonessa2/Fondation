@@ -887,6 +887,7 @@
       "tourelle_chaos": "T-Chaos",
       "tourelle_heros": "T-Héros",
       "veh_poste": "Navigation",
+      "veh_quai": "Quai",
       "veh_generateur": "Générateur",
       "veh_turbine": "Propulseur",
       "veh_moteur": "Moteur",
@@ -3599,7 +3600,7 @@
           {
             "code": "E22M6",
             "voix": "ia",
-            "texte": "Voici la vue Composant du Fox. Un véhicule est fait d’équipements, comme une base est faite de bâtiments : il ne lui reste que sa Navigation et sa soute, où attendent les pièces.",
+            "texte": "Voici la vue Composant du Fox. Un véhicule est fait d’équipements, comme une base est faite de bâtiments : il ne lui reste que sa Navigation, son Quai et sa soute, où attendent les pièces.",
             "montre": "vehicule:equipements"
           },
           {
@@ -5434,6 +5435,7 @@
       "entrepot_marine_vide": "Rien pour lui : Defense Steel vend armes, armures, sacs, bottes et réacteurs dorsaux.",
       "manque_marine": "Prends-les à l’Entrepôt, ou chez Defense Steel.",
       "types_unite": { "terre": "À pied (Preda-Sol)", "air": "En vol (Preda-Air)", "aucun": "Ne bouge pas" },
+      "quai_aide": "Le véhicule charge et décharge par son Quai : sans lui, il ne part pas.",
       "soute_aide": "Le Stockage fait partie du véhicule : indispensable, il ne se démonte pas.",
       "soute_flotte": "Le stockage de ce véhicule seulement. Le bouton d’un objet le passe à un autre véhicule de la flotte.",
       "passer_a": "Passer à {nom}",

@@ -244,6 +244,14 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Colonne de gauche** : État, Métropole et Capitale reviennent en bas (défait ce point de D1432).
 - Tests `pleine_elle_ramasse_puis_on_jette`, `une_flotte_surchargee_va_moins_vite` ; Wiki.
 
+**D1439 · 21/12/2026 · Un Quai obligatoire dans les Bâtiments-Véhicule, Terran et Zerg** (Preda, 21/12 : « il faut un quai obligatoire pour le Bâtiments-Véhicule-Terran & Bâtiments-Véhicule-Zerg »). Codé.
+- Le **Quai** (`veh_quai`) est un Bâtiment-Véhicule indispensable, comme la Navigation et le Générateur : le véhicule charge et décharge par lui ; sans lui, il ne part pas.
+- Il n'a pas de stockage, ne prend ni MW ni CPU et ne s'améliore pas. AstroCasse le vend 200 TX (40 kg) ; la Navigation et le Générateur passent de 600 à 500 TX et de 120 à 100 kg : un véhicule complet garde son prix et son poids, et l'équilibre des classes ne bouge pas. PROVISOIRE (Q-K335).
+- Un véhicule livré monté l'a déjà, la carcasse du Fox retrouvée pendant la prise en main aussi (aucun geste de plus). Acheté nu, il lui en faut un.
+- Bases d'avant : chaque véhicule en reçoit un, monté ; ceux rangés à l'Entrepôt aussi, à côté d'eux (état version 25).
+- **Zerg** : la règle est la même, mais le jeu n'a pas encore de véhicule zerg à châssis (D1407) ; elle s'appliquera quand il y en aura un.
+- Image : celle du Quai de la colonie. Test `les_vehicules_d_avant_recoivent_leur_quai` ; Wiki.
+
 **D1441 · 21/12/2026 · Ergonomie : les derniers points faisables sans choix de jeu** (Preda, 21/12 : « poursuit »). Codé.
 - **Entrepôt au téléphone** : trois objets par rangée, les filtres sur une seule rangée qui glisse ; moins de 2 écrans au lieu de 2,7 pour 20 objets.
 - **Chaudières au téléphone** : un combustible par ligne ; ceux qu'on n'a nulle part tiennent en une phrase. 2,8 écrans au lieu de 3,4.

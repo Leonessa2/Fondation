@@ -245,6 +245,7 @@ const PHOTOS_OBJETS: Record<string, string> = {
   economiseur: obj_economiseur,
   buggy: vehBuggy,
   veh_poste: vehPoste,
+  veh_quai: banQuai,
   veh_generateur: vehGenerateur,
   veh_turbine: vehPropulsion,
   veh_moteur: obj_veh_moteur,

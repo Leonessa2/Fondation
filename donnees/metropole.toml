@@ -646,14 +646,22 @@ achat = 5500.0
 [[article]]
 objet = "veh_poste"
 compagnie = "astrocasse"
-achat = 600.0
-vente = 240.0
+achat = 500.0
+vente = 200.0
+
+# D1439 : le Quai, indispensable ; Navigation et Générateur coûtent 100 TX de moins chacun, pour qu'un véhicule complet garde
+# son prix. PROVISOIRE (Q-K335).
+[[article]]
+objet = "veh_quai"
+compagnie = "astrocasse"
+achat = 200.0
+vente = 80.0
 
 [[article]]
 objet = "veh_generateur"
 compagnie = "astrocasse"
-achat = 600.0
-vente = 240.0
+achat = 500.0
+vente = 200.0
 
 [[article]]
 objet = "veh_moteur"

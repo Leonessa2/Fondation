@@ -66,6 +66,7 @@
   import { attente, montre, planeteVisee, pret, TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
+  import { effetObjet } from '../../lib/batiments';
   import Ordres from './Ordres.svelte';
   import Attaque from './Attaque.svelte';
   import Saut from './Saut.svelte';
@@ -319,7 +320,7 @@
     <!-- D969 (Preda, 14/12) : un seul bouton « Équipement » ; le panneau améliore ou démonte. -->
     <div class="actions">
       {#if aLaBase || id !== 'soute'}
-        <button class="btn sm" class:plein={estSelection(sel)} title={cout === null ? tv.niveau_max : remplir(tv.ameliorer, { n: niveauDe(vehicule, id) + 1 })} onclick={() => ouvrirFiche(sel)}>
+        <button class="btn sm" class:plein={estSelection(sel)} title={cout === null ? (ficheEquipement(id)?.stockage_kg === 0 ? undefined : tv.niveau_max) : remplir(tv.ameliorer, { n: niveauDe(vehicule, id) + 1 })} onclick={() => ouvrirFiche(sel)}>
           {id === 'soute' ? tv.bouton_equipement : remplir(tv.regler, { nom: nomObjet(id) })}
         </button>
       {/if}
@@ -781,23 +782,27 @@
               {#if e.mw > 0}<span>{remplir(tv.prend, { v: mw(e.mw) })}</span>{/if}
               {#if e.cpu > 0}<span>{remplir(tv.prend, { v: `${e.cpu} CPU` })}</span>{/if}
             </div>
-            <!-- Son stockage : ce qui le fait marcher (D546). -->
-            <div class="stock">
-              <ZoneStockage
-                contenu={Object.entries(vehicule.contenus[id] ?? {}).map(([o, q]): [string, number] => [o, q ?? 0])}
-                charge={contenuKg(vehicule, id)}
-                capacite={stockageKg(vehicule, id)}
-                aide={e.accepte.slice(0, 3).map(nomObjet).join(', ')}
-                encadre={montre('vehicule:stockage') && id === 'veh_poste'}
-                sortir={libre ? (objet) => ouvrirFiche({ genre: 'contenu', flotte: numero, position: rang, equipement: id, objet }) : null}
-                etiquette={(objet) => (ficheEquipier(jeu.catalogue!, objet) ? `${nombre(formeDe(vue, objet))} %` : null)}
-                choisi={ui.selection?.genre === 'contenu' && ui.selection.flotte === numero && ui.selection.position === rang && ui.selection.equipement === id ? ui.selection.objet : null}
-              />
-              <!-- D1432 : le nom de l'objet choisi, que la case ne donne qu'au survol. -->
-              {#if ui.selection?.genre === 'contenu' && ui.selection.flotte === numero && ui.selection.position === rang && ui.selection.equipement === id}
-                <b class="nom-choisi">{nomObjet(ui.selection.objet)}</b>
-              {/if}
-            </div>
+            <!-- Son stockage : ce qui le fait marcher (D546). D1439 : le Quai n'en a pas. -->
+            {#if e.stockage_kg > 0}
+              <div class="stock">
+                <ZoneStockage
+                  contenu={Object.entries(vehicule.contenus[id] ?? {}).map(([o, q]): [string, number] => [o, q ?? 0])}
+                  charge={contenuKg(vehicule, id)}
+                  capacite={stockageKg(vehicule, id)}
+                  aide={e.accepte.slice(0, 3).map(nomObjet).join(', ')}
+                  encadre={montre('vehicule:stockage') && id === 'veh_poste'}
+                  sortir={libre ? (objet) => ouvrirFiche({ genre: 'contenu', flotte: numero, position: rang, equipement: id, objet }) : null}
+                  etiquette={(objet) => (ficheEquipier(jeu.catalogue!, objet) ? `${nombre(formeDe(vue, objet))} %` : null)}
+                  choisi={ui.selection?.genre === 'contenu' && ui.selection.flotte === numero && ui.selection.position === rang && ui.selection.equipement === id ? ui.selection.objet : null}
+                />
+                <!-- D1432 : le nom de l'objet choisi, que la case ne donne qu'au survol. -->
+                {#if ui.selection?.genre === 'contenu' && ui.selection.flotte === numero && ui.selection.position === rang && ui.selection.equipement === id}
+                  <b class="nom-choisi">{nomObjet(ui.selection.objet)}</b>
+                {/if}
+              </div>
+            {:else}
+              <div class="stock note">{effetObjet(jeu.catalogue!, id)}</div>
+            {/if}
             {@render actionsEquipement(id)}
           </article>
         {/if}
