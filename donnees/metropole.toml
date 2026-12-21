@@ -734,17 +734,7 @@ compagnie = "coyotech"
 achat = 500.0
 vente = 200.0
 
-[[article]]
-objet = "sonar"
-compagnie = "coyotech"
-achat = 200.0
-vente = 80.0
-
-[[article]]
-objet = "radar"
-compagnie = "coyotech"
-achat = 500.0
-vente = 200.0
+# D1475 : le Sonar et le Radar de CoyoTech sont le Radar du Périmètre, chez Defense Steel.
 
 # D855 : les bâtiments en kit, vendus par la Capitale (Office des bâtiments) et livrés par cargo à l'Entrepôt. La
 # Façonneuse et le Fusionneur sont des bâtiments de ligue : réservés aux Workers. PROVISOIRE (Q-K108) : prix et ligue.

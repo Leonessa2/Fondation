@@ -110,8 +110,8 @@
     </div>
     <FlecheFlux col={4} />
 
-    <ColonneTete titre={t.recupere} valeur={stockage ? poids(stockage.poids_kg) : ''} couleur="#b48cff" col={5} />
-    <BoiteStockage {vue} batiment="recycleur" col={5} />
+    <ColonneTete titre={textes.jeu.stockage.sortie} valeur={stockage?.sortie ? poids(stockage.sortie.poids_kg) : ''} couleur="#b48cff" col={5} />
+    <BoiteStockage {vue} batiment="recycleur" partie="sortie" col={5} />
   </Circuit>
   {#if dedans < 1 && entrepot < 1}
     <p class="note">{auto && bras ? t.rien_auto : reglable ? t.rien : t.rien_main}</p>

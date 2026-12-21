@@ -155,7 +155,7 @@
       {
         cle: 'cpu',
         valeur: `${b.cpu_utilise} / ${b.cpu_total}`,
-        alerte: b.cpu_utilise > b.cpu_total || b.robots_actifs < vue.etat.foreuse.robots.length,
+        alerte: b.cpu_utilise > b.cpu_total,
         vers: cheminBatiment('commandement'),
       },
     ];

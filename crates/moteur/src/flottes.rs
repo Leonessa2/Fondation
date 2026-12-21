@@ -215,8 +215,9 @@ pub const RADAR: &str = "veh_atelier";
 pub const QUAI: &str = "veh_quai";
 /// D1450 : la Cuve d'un véhicule, indispensable : son carburant (et l'eau contre les feux).
 pub const CUVE: &str = "veh_cuve";
-/// Le module qui le fait marcher : le Sonar.
-pub const OBJET_RADAR: &str = "sonar";
+/// Le module qui le fait marcher : le Radar, le même objet qu'au Périmètre (D1475), de n'importe quelle génération.
+pub const OBJET_RADAR: &str = "radar_perimetre_1";
+pub const RACINE_RADAR: &str = "radar_perimetre_";
 
 /// Ce que fournit le contenu des équipements d'un véhicule.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -407,11 +408,10 @@ impl Vaisseau {
     /// D692, D840, D1329 : l'Atelier ne sert que s'il contient son Sonar.
     pub fn radar(&self) -> bool {
         self.equipements.iter().any(|e| e == RADAR)
-            && self
-                .contenus
-                .get(RADAR)
-                .and_then(|c| c.get(OBJET_RADAR))
-                .is_some_and(|q| *q >= 1.0 - 1e-9)
+            && self.contenus.get(RADAR).is_some_and(|c| {
+                c.iter()
+                    .any(|(o, q)| o.starts_with(RACINE_RADAR) && *q >= 1.0 - 1e-9)
+            })
     }
 
     /// Poids de ce que contient un équipement.

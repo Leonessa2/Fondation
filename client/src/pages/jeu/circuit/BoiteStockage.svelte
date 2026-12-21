@@ -6,13 +6,16 @@
   import { photoObjet } from '../../../lib/images';
   import textes from '../../../textes/fr.json';
   import type { IdBatiment } from '../../../types/IdBatiment';
+  import type { Partie } from '../../../types/Partie';
   import type { VueBase } from '../../../types/VueBase';
 
-  let { vue, batiment, col = 5 }: { vue: VueBase; batiment: IdBatiment; col?: number } = $props();
+  // `partie` (D1475) : l'Entrée ou la Sortie seule d'un bâtiment qui transforme.
+  let { vue, batiment, col = 5, partie = null }: { vue: VueBase; batiment: IdBatiment; col?: number; partie?: Partie | null } = $props();
 
   const t = textes.jeu.production;
   const noms: Record<string, { nom: string }> = textes.jeu.batiments;
-  const s = $derived(vue.batiments.find((b) => b.id === batiment)?.stockage ?? null);
+  const entier = $derived(vue.batiments.find((b) => b.id === batiment)?.stockage ?? null);
+  const s = $derived(partie ? (entier?.[partie] ?? null) : entier);
   const contenu = $derived(
     s
       ? Object.entries(s.contenu)
@@ -43,12 +46,12 @@
       <button
         class="btn sm ghost"
         disabled={jeu.occupe}
-        onclick={() => void agir({ type: 'vider', batiment }, remplir(t.vide_fait, { nom: noms[batiment].nom }))}
+        onclick={() => void agir({ type: 'vider', batiment, partie }, remplir(t.vide_fait, { nom: noms[batiment].nom }))}
       >
-        {t.vider}
+        {partie === 'entree' ? t.reprendre : t.vider}
       </button>
     {:else}
-      <p class="vide">{t.stockage_vide}</p>
+      <p class="vide">{partie === 'entree' ? t.entree_vide : partie === 'sortie' ? t.sortie_vide : t.stockage_vide}</p>
     {/if}
   </div>
 {/if}

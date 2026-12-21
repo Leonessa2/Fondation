@@ -148,6 +148,12 @@ pub enum Action {
         flotte: usize,
         position: usize,
     },
+    /// D1475 : à la base, mettre le véhicule `hangar` du Spatioport à la place du véhicule `position` d'une flotte.
+    EchangerVaisseau {
+        flotte: usize,
+        position: usize,
+        hangar: usize,
+    },
     /// Au Quai, charger un objet de l'Entrepôt dans la soute d'une flotte posée à la base (D545).
     ChargerSoute {
         flotte: usize,
@@ -550,9 +556,11 @@ pub enum Action {
         objet: String,
         rang: usize,
     },
-    /// Vider le stockage d'un bâtiment de production vers l'Entrepôt (D572).
+    /// Vider le stockage d'un bâtiment de production vers l'Entrepôt (D572) ; D1475 : ou seulement son Entrée ou sa Sortie.
     Vider {
         batiment: IdBatiment,
+        #[serde(default)]
+        partie: Option<stockage::Partie>,
     },
     /// D855 : installer le bâtiment d'un kit de l'Entrepôt, s'il reste une place de bâtiment.
     InstallerBatiment {
@@ -863,6 +871,8 @@ pub enum Refus {
     TxInsuffisants,
     MateriauxInsuffisants,
     CpuInsuffisant,
+    /// D1475 : cet atelier n'a pas de plan choisi qui prend cette matière.
+    PlanRequis,
     EtatTropBas,
     EmplacementsOccupes,
     EmplacementInconnu,
@@ -1449,6 +1459,22 @@ pub fn accepte(d: &Donnees, batiment: IdBatiment, objet: &str) -> bool {
     }
 }
 
+/// D1475 (Preda, 21/12 : « je ne vois pas pourquoi je peux mettre du carburant dans le Chantier alors que je n'ai aucun
+/// projet de lancé ») : un atelier à plans ne se charge que des matières du plan choisi.
+pub fn demande(d: &Donnees, etat: &EtatBase, batiment: IdBatiment, objet: &str) -> bool {
+    let p = &d.production;
+    let (recettes, choisi) = match batiment {
+        IdBatiment::Chantier => (&p.chantier.recettes, &etat.chantier.recette),
+        IdBatiment::Assembleuse => (&p.assembleuse.recettes, &etat.assembleuse.recette),
+        IdBatiment::Constructeur => (&p.constructeur.recettes, &etat.constructeur.recette),
+        _ => return true,
+    };
+    recettes
+        .iter()
+        .filter(|r| choisi.as_ref() == Some(&r.id))
+        .any(|r| r.entrees.iter().any(|i| i.objet == objet))
+}
+
 /// D1435 (Preda, 21/12 : « les abonnements de livraison et autres ne seront disponibles qu'à un certain grade ») : au
 /// grade Major. Ce qui court déjà (`deja`) se renouvelle.
 pub fn abonnement_permis(etat: &EtatBase, deja: bool) -> Result<(), Refus> {
@@ -1527,6 +1553,14 @@ pub(crate) fn prendre(etat: &mut EtatBase, objet: &str, quantite: f64) -> Result
     Ok(())
 }
 
+/// D1475 : les places libres du Commandement, pour un opérateur ou une baie de calcul.
+fn places_commandement_libres(d: &Donnees, etat: &EtatBase) -> usize {
+    d.production
+        .commandement
+        .places(etat.niveau(IdBatiment::Commandement))
+        .saturating_sub(etat.commandement.personnel.len() + etat.commandement.baies.len())
+}
+
 /// Places du hangar du Spatioport au niveau actuel.
 fn places_hangar(d: &Donnees, etat: &EtatBase) -> usize {
     d.production
@@ -1534,14 +1568,38 @@ fn places_hangar(d: &Donnees, etat: &EtatBase) -> usize {
         .places(etat.niveau(IdBatiment::Spatioport))
 }
 
-/// Places du hangar occupées : un vaisseau en flotte garde la sienne.
-fn vaisseaux_actifs(etat: &EtatBase) -> usize {
-    etat.hangar.len()
-        + etat
-            .flottes
+/// D1475 (Preda, 21/12 : « le Spatioport doit permettre de stocker des véhicules, afin de faire varier les flottes ») :
+/// les véhicules en flotte ne prennent plus de place au hangar ; il y en a au plus autant qu'il a de places.
+fn vaisseaux_en_flotte(etat: &EtatBase) -> usize {
+    etat.flottes.iter().map(|f| f.vaisseaux.len()).sum()
+}
+
+/// D1475 : un véhicule vient de quitter cette flotte, à la base : ce que les autres ne peuvent pas porter va à
+/// l'Entrepôt (un liquide, à la Cuve). Les survivants, eux, ne se déchargent pas ici.
+fn decharger_le_trop(d: &Donnees, etat: &mut EtatBase, flotte: usize) -> Result<(), Refus> {
+    for liquide in [false, true] {
+        let choisie = &mut etat.flottes[flotte];
+        let trop = if liquide {
+            choisie.liquides_kg(d) > choisie.reservoir_max_kg(d) + 1e-6
+        } else {
+            choisie.fret_kg(d) > choisie.soute_max_kg(d) + 1e-6
+        };
+        if !trop {
+            continue;
+        }
+        let sort = |o: &String| o != "survivant" && d.liquide(o) == liquide;
+        let rendus: Vec<(String, f64)> = choisie
+            .soute
             .iter()
-            .map(|f| f.vaisseaux.len())
-            .sum::<usize>()
+            .filter(|(o, _)| sort(o))
+            .map(|(o, q)| (o.clone(), *q))
+            .collect();
+        choisie.soute.retain(|o, _| !sort(o));
+        for (objet, quantite) in rendus {
+            etat.ajouter(&objet, quantite);
+        }
+    }
+    etat.flottes[flotte].debordee(d)
 }
 
 /// D1196, D1438 : retire cette quantité d'un objet de la soute d'une flotte arrêtée (d'un de ses véhicules, si `position`).
@@ -1725,7 +1783,7 @@ fn donner_buggy(d: &Donnees, etat: &mut EtatBase) {
     for piece in &fiche.pieces {
         etat.ajouter(piece, 1.0);
     }
-    if vaisseaux_actifs(etat) < places_hangar(d, etat) {
+    if etat.hangar.len() < places_hangar(d, etat) {
         let mut buggy = Vaisseau::carcasse(&fiche.id);
         buggy.equipements = fiche.trouve_avec.clone();
         buggy.contenus = fiche.trouve_contenu.clone();
@@ -2620,14 +2678,10 @@ fn appliquer(
             Ok(())
         }
         Action::PoserBaie { generation } => {
-            if d.production.commandement.gpu(*generation) == 0 {
+            if d.production.commandement.cpu_baie(*generation) == 0 {
                 return Err(Refus::DemandeInvalide);
             }
-            let places = d
-                .production
-                .commandement
-                .places_baies(etat.niveau(IdBatiment::Commandement));
-            if etat.commandement.baies.len() >= places {
+            if places_commandement_libres(d, etat) == 0 {
                 return Err(Refus::PlusDePlace);
             }
             prendre(etat, &format!("baie_{generation}"), 1.0)?;
@@ -2638,7 +2692,13 @@ fn appliquer(
             if *position >= etat.commandement.baies.len() {
                 return Err(Refus::EmplacementInconnu);
             }
-            let generation = etat.commandement.baies.remove(*position);
+            let generation = etat.commandement.baies[*position];
+            let cpu_apres =
+                bilan::cpu_total(d, etat) - d.production.commandement.cpu_baie(generation);
+            if cpu_apres < bilan::cpu_utilise(d, etat) {
+                return Err(Refus::CpuInsuffisant);
+            }
+            etat.commandement.baies.remove(*position);
             etat.ajouter(&format!("baie_{generation}"), 1.0);
             Ok(())
         }
@@ -2646,11 +2706,7 @@ fn appliquer(
             if *generation == 0 || d.production.commandement.cpu(*generation) == 0 {
                 return Err(Refus::DemandeInvalide);
             }
-            let places = d
-                .production
-                .commandement
-                .places_personnel(etat.niveau(IdBatiment::Commandement));
-            if etat.commandement.personnel.len() >= places {
+            if places_commandement_libres(d, etat) == 0 {
                 return Err(Refus::PlusDePlace);
             }
             prendre(etat, &format!("androide_{generation}"), 1.0)?;
@@ -2686,7 +2742,7 @@ fn appliquer(
                     return Err(Refus::LigueRequise);
                 }
             }
-            if vaisseaux_actifs(etat) >= places_hangar(d, etat) {
+            if etat.hangar.len() >= places_hangar(d, etat) {
                 return Err(Refus::PlusDePlace);
             }
             prendre(etat, objet, 1.0)?;
@@ -2733,6 +2789,9 @@ fn appliquer(
             if *position >= etat.hangar.len() {
                 return Err(Refus::EmplacementVide);
             }
+            if vaisseaux_en_flotte(etat) >= places_hangar(d, etat) {
+                return Err(Refus::PlusDePlace);
+            }
             let base = etat.position(d);
             while etat.flottes.len() <= *flotte {
                 etat.flottes.push(Flotte::vide(base));
@@ -2754,6 +2813,9 @@ fn appliquer(
             Ok(())
         }
         Action::RendreVaisseau { flotte, position } => {
+            if etat.hangar.len() >= places_hangar(d, etat) {
+                return Err(Refus::PlusDePlace);
+            }
             let choisie = {
                 let base = etat.position(d);
                 flotte_sur_place(d, etat, *flotte, base)?
@@ -2766,14 +2828,39 @@ fn appliquer(
                 return Err(Refus::EmplacementInconnu);
             }
             let mut vaisseau = choisie.vaisseaux.remove(*position);
-            choisie.debordee(d)?;
-            // D1424 : ce qu'il portait passe aux autres.
+            // D1424 : ce qu'il portait passe aux autres ; D1475 : le reste, à l'Entrepôt.
             vaisseau.soute.clear();
             if !flottes::melange_possible(d, &choisie.vaisseaux) {
                 return Err(Refus::FlotteMixte);
             }
             etat.hangar.push(vaisseau);
-            Ok(())
+            decharger_le_trop(d, etat, *flotte)
+        }
+        Action::EchangerVaisseau {
+            flotte,
+            position,
+            hangar,
+        } => {
+            if *hangar >= etat.hangar.len() {
+                return Err(Refus::EmplacementVide);
+            }
+            let base = etat.position(d);
+            let choisie = flotte_sur_place(d, etat, *flotte, base)?;
+            if choisie.colis.is_some() || choisie.mission.is_some() {
+                return Err(Refus::FlotteOccupee);
+            }
+            if *position >= choisie.vaisseaux.len() {
+                return Err(Refus::EmplacementInconnu);
+            }
+            std::mem::swap(
+                &mut etat.flottes[*flotte].vaisseaux[*position],
+                &mut etat.hangar[*hangar],
+            );
+            etat.hangar[*hangar].soute.clear();
+            if !flottes::melange_possible(d, &etat.flottes[*flotte].vaisseaux) {
+                return Err(Refus::FlotteMixte);
+            }
+            decharger_le_trop(d, etat, *flotte)
         }
         Action::ChargerSoute {
             flotte,
@@ -4143,6 +4230,9 @@ fn appliquer(
             if !accepte(d, *batiment, objet) {
                 return Err(Refus::ObjetRefuse);
             }
+            if !demande(d, etat, *batiment, objet) {
+                return Err(Refus::PlanRequis);
+            }
             let fiche = d.objet(objet).ok_or(Refus::ObjetAbsent)?;
             if !quantite_valide(*quantite) || (!fiche.vrac && quantite.fract() != 0.0) {
                 return Err(Refus::QuantiteInvalide);
@@ -4219,14 +4309,21 @@ fn appliquer(
             etat.raffinerie.ordre = file;
             Ok(())
         }
-        Action::Vider { batiment } => {
+        Action::Vider { batiment, partie } => {
             let mut rendu = false;
+            // D1475 : l'Entrée ou la Sortie seule.
+            let garde = |etat: &EtatBase, objet: &str| {
+                partie.is_some_and(|p| stockage::partie_de(d, etat, *batiment, objet) != Some(p))
+            };
             let cles: Vec<String> = etat.entrepot.keys().cloned().collect();
             for cle in cles {
                 let objet = match objet_dans(*batiment, &cle) {
                     Some(objet) => objet.to_string(),
                     None => continue,
                 };
+                if garde(etat, &objet) {
+                    continue;
+                }
                 let quantite = etat.stock(&cle);
                 etat.entrepot.remove(&cle);
                 etat.ajouter(&objet, quantite);
@@ -4253,7 +4350,7 @@ fn appliquer(
             }
             if let Some((charge, objet)) = anciens {
                 let quantite = etat.stock(charge);
-                if quantite > EPSILON {
+                if quantite > EPSILON && *partie != Some(stockage::Partie::Sortie) {
                     etat.entrepot.remove(charge);
                     etat.ajouter(objet, quantite);
                     rendu = true;
@@ -5176,7 +5273,7 @@ fn verifier_retrogradation(
             let libres = (regles.flottes(nouveau) as usize)
                 .saturating_sub(usize::from(etat.train.is_some()));
             let formees = etat.flottes.iter().skip(libres);
-            if vaisseaux_actifs(etat) > regles.places(nouveau)
+            if etat.hangar.len().max(vaisseaux_en_flotte(etat)) > regles.places(nouveau)
                 || formees.into_iter().any(|f| !f.vaisseaux.is_empty())
             {
                 return occupe;
@@ -5189,8 +5286,8 @@ fn verifier_retrogradation(
         }
         IdBatiment::Commandement => {
             let regles = &d.production.commandement;
-            if etat.commandement.personnel.len() > regles.places_personnel(nouveau)
-                || etat.commandement.baies.len() > regles.places_baies(nouveau)
+            if etat.commandement.personnel.len() + etat.commandement.baies.len()
+                > regles.places(nouveau)
                 || etat.places_batiments(d).0 > d.batiments.regles.places(nouveau)
             {
                 return occupe;
@@ -5445,9 +5542,11 @@ mod tests {
         let mut rouge = etat.clone();
         jouer(&mut rouge, &tourner(1, None), T0 + 24 * 3600).unwrap();
         rouge.commandement.personnel.clear();
+        rouge.commandement.baies.clear();
         assert!(crate::faconneuse::part_cpu(d, &rouge) < 1.0);
         let b = crate::bilan::calculer(&rouge);
-        assert_eq!(b.robots_actifs, 0);
+        // D1475 : les robots, eux, tournent toujours.
+        assert_eq!(b.robots_actifs as usize, rouge.foreuse.robots.len());
         assert_eq!(
             b.lignes_paralleles[0].machine.frein,
             Some(crate::bilan::Frein::SansCpu)
@@ -5652,6 +5751,7 @@ mod tests {
         let mut etat = base();
         etat.tx = 1_000_000;
         // 2 humains = 6 CPU : six bâtiments au niveau 1, pas un de plus.
+        etat.commandement.baies.clear();
         let six = [
             IdBatiment::Centrale,
             IdBatiment::Entrepot,
@@ -7266,6 +7366,7 @@ mod tests {
             &mut etat,
             &Action::Vider {
                 batiment: IdBatiment::Raffinerie,
+                partie: None,
             },
             T0 + 3600,
         )
@@ -7741,6 +7842,70 @@ mod tests {
         assert_eq!(etat.stock("robx_1"), 10.0);
         // Dès le niveau 1 : une case de 6.
         assert_eq!(donnees().production.foreuse.places_robots(1), 6);
+    }
+
+    /// D1475 : à quai, un véhicule se range au Spatioport ou laisse sa place à un autre ; ce qui ne tient plus à bord va à
+    /// l'Entrepôt. Les véhicules en flotte ne prennent plus de place au hangar.
+    #[test]
+    fn varier_sa_flotte_au_spatioport() {
+        let d = donnees();
+        let mut etat = base();
+        etat.tutoriel = TUTO_FINI;
+        etat.entrepot.clear();
+        etat.flottes = vec![Flotte::vide(etat.position(d))];
+        etat.flottes[0]
+            .vaisseaux
+            .push(Vaisseau::d_usine(d, "buggy"));
+        etat.flottes[0].soute = [("carburant".to_string(), 50.0), ("plaque".into(), 3.0)].into();
+        etat.hangar = vec![Vaisseau::d_usine(d, "cargo"), Vaisseau::d_usine(d, "buggy")];
+        let echanger = |hangar| Action::EchangerVaisseau {
+            flotte: 0,
+            position: 0,
+            hangar,
+        };
+        assert_eq!(
+            jouer(&mut etat, &echanger(2), T0),
+            Err(Refus::EmplacementVide)
+        );
+        let rendre = Action::RendreVaisseau {
+            flotte: 0,
+            position: 0,
+        };
+        // Deux places, deux véhicules rangés : on échange, on ne range pas de plus.
+        assert_eq!(jouer(&mut etat, &rendre, T0), Err(Refus::PlusDePlace));
+        jouer(&mut etat, &echanger(0), T0).unwrap();
+        assert_eq!(etat.flottes[0].vaisseaux[0].modele, "cargo");
+        assert_eq!(etat.hangar[0].modele, "buggy");
+        assert!(etat.hangar[0].soute.is_empty());
+        etat.hangar.pop();
+        jouer(&mut etat, &rendre, T0).unwrap();
+        assert!(etat.flottes[0].vaisseaux.is_empty() && etat.flottes[0].soute.is_empty());
+        assert_eq!((etat.stock("carburant"), etat.stock("plaque")), (50.0, 3.0));
+        // En route, rien ne s'échange.
+        etat.flottes[0].vaisseaux.push(etat.hangar[0].clone());
+        etat.flottes[0].position = [1.0, 1.0];
+        assert_eq!(jouer(&mut etat, &echanger(0), T0), Err(Refus::PasSurPlace));
+    }
+
+    /// D1475 : une place du Commandement reçoit un opérateur ou une baie de calcul, qui donne du CPU.
+    #[test]
+    fn une_baie_prend_une_place_du_commandement() {
+        let mut etat = base();
+        etat.commandement.personnel.clear();
+        etat.commandement.baies.clear();
+        let avant = bilan::cpu_total(donnees(), &etat);
+        etat.ajouter("baie_1", 5.0);
+        let poser = Action::PoserBaie { generation: 1 };
+        for _ in 0..3 {
+            jouer(&mut etat, &poser, T0).unwrap();
+        }
+        assert_eq!(bilan::cpu_total(donnees(), &etat), avant + 9);
+        assert_eq!(jouer(&mut etat, &poser, T0), Err(Refus::PlusDePlace));
+        etat.ajouter("androide_1", 1.0);
+        let androide = Action::PoserAndroide { generation: 1 };
+        assert_eq!(jouer(&mut etat, &androide, T0), Err(Refus::PlusDePlace));
+        jouer(&mut etat, &Action::RetirerBaie { position: 0 }, T0).unwrap();
+        jouer(&mut etat, &androide, T0).unwrap();
     }
 
     /// D536, D537 : un vaisseau est actif au Spatioport (2 places, +1 tous les 10 niveaux), inactif à l'Entrepôt.
@@ -8549,6 +8714,7 @@ mod tests {
             &mut etat,
             &Action::Vider {
                 batiment: IdBatiment::Recycleur,
+                partie: None,
             },
             T0 + 300 * 3600,
         )
@@ -8665,6 +8831,7 @@ mod tests {
             &mut etat,
             &Action::Vider {
                 batiment: IdBatiment::Raffinerie,
+                partie: None,
             },
             T0 + 10 * 3600,
         )
@@ -9200,6 +9367,25 @@ mod tests {
     fn l_assembleuse_assemble_un_circuit() {
         let d = crate::donnees::donnees();
         let mut etat = base();
+        // D1475 : sans plan qui s'en serve, une matière reste à l'Entrepôt.
+        etat.ajouter("plaque", 1.0);
+        let sans_plan = Action::Charger {
+            batiment: IdBatiment::Assembleuse,
+            objet: "plaque".into(),
+            quantite: 1.0,
+        };
+        assert_eq!(jouer(&mut etat, &sans_plan, T0), Err(Refus::PlanRequis));
+        etat.ajouter("plaque", -1.0);
+        jouer(
+            &mut etat,
+            &Action::ChoisirRecette {
+                batiment: IdBatiment::Assembleuse,
+                recette: Some("circuit".into()),
+                quantite: Some(2),
+            },
+            T0,
+        )
+        .unwrap();
         for (objet, q) in [("plaque", 2.0), ("cable_b", 4.0), ("vis", 4.0)] {
             etat.ajouter(objet, q);
             jouer(
@@ -9213,16 +9399,6 @@ mod tests {
             )
             .unwrap();
         }
-        jouer(
-            &mut etat,
-            &Action::ChoisirRecette {
-                batiment: IdBatiment::Assembleuse,
-                recette: Some("circuit".into()),
-                quantite: Some(2),
-            },
-            T0,
-        )
-        .unwrap();
         temps::avancer_avec(d, &mut etat, T0 + 4 * 3600);
         let dans = |o: &str| etat.stock(&crate::etat::cle_dans(IdBatiment::Assembleuse, o));
         assert!((dans("circuit") - 2.0).abs() < 1e-6, "{}", dans("circuit"));
@@ -9251,19 +9427,6 @@ mod tests {
             .iter()
             .find(|r| r.id == "moule_disque")
             .unwrap();
-        for i in &recette.entrees {
-            etat.ajouter(&i.objet, i.quantite);
-            jouer(
-                &mut etat,
-                &Action::Charger {
-                    batiment: IdBatiment::Constructeur,
-                    objet: i.objet.clone(),
-                    quantite: i.quantite,
-                },
-                T0,
-            )
-            .unwrap();
-        }
         // D1187 (Q-K271) : les moules, aux Workers seulement.
         let commande = Action::ChoisirRecette {
             batiment: IdBatiment::Constructeur,
@@ -9285,6 +9448,19 @@ mod tests {
             T0,
         )
         .unwrap();
+        for i in &recette.entrees {
+            etat.ajouter(&i.objet, i.quantite);
+            jouer(
+                &mut etat,
+                &Action::Charger {
+                    batiment: IdBatiment::Constructeur,
+                    objet: i.objet.clone(),
+                    quantite: i.quantite,
+                },
+                T0,
+            )
+            .unwrap();
+        }
         temps::avancer_avec(d, &mut etat, T0 + 4 * 3600);
         let dans = |o: &str| etat.stock(&crate::etat::cle_dans(IdBatiment::Constructeur, o));
         assert!(

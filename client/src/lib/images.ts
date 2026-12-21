@@ -263,7 +263,6 @@ import obj_vis from '../images/obj_vis.jpg';
 import hLatterBase from '../images/h_latter_electronics.jpg';
 import hSellrBase from '../images/h_sellr.jpg';
 import sEffort from '../images/s_effort.jpg';
-import sRadarBord from '../images/s_radar_bord.jpg';
 import obj_tomates from '../images/obj_tomates.jpg';
 import obj_veh_atelier from '../images/obj_veh_atelier.jpg';
 import obj_veh_structure from '../images/obj_veh_structure.jpg';
@@ -520,7 +519,6 @@ const PHOTOS_OBJETS: Record<string, string> = {
   radis: obj_radis,
   raisins: obj_raisins,
   robot_ouvrier: obj_robot_ouvrier,
-  sonar: sRadarBord,
   tomates: obj_tomates,
   veh_atelier: obj_veh_atelier,
   veh_structure: obj_veh_structure,

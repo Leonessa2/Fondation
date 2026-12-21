@@ -540,7 +540,7 @@
       "rien_a_signaler": "Rien à signaler",
       "une_alerte": "1 point à regarder",
       "alertes": "{n} points à regarder",
-      "commandement_etat": "CPU {cpu} · Aide de camp + {personnel} opérateurs",
+      "commandement_etat": "CPU {cpu} · Aide de camp + {personnel} places prises",
       "cpu_utilise": "CPU utilisé",
       "mode_auto": "Auto",
       "mode_manuel": "Manuel {n} %",
@@ -589,7 +589,7 @@
       "degats": "La colonie a reçu {pct} % de dégâts : l’équipe de maintenance du Chantier les répare.",
       "vendre": "Vendre",
       "ranger": "Entrepôt",
-      "cpu_robots": "CPU insuffisant : des robots sont à l’arrêt.",
+      "cpu_depasse": "CPU dépassé ({n} / {max}) : le Commandement fatigue et toute la colonie ralentit.",
       "vague": "Une vague de l’Essaim arrive sur la base dans {temps}.",
       "corrompu": "Infesté par l’Essaim : {nom} ne fonctionne plus.",
       "reprendre": "Reprendre"
@@ -670,7 +670,7 @@
     "batiments": {
       "commandement": {
         "nom": "Commandement",
-        "role": "Le cerveau de la base : son Aide de camp et ses opérateurs donnent le CPU, qui fait tourner les bâtiments et les robots.",
+        "role": "Le cerveau de la base : son Aide de camp, ses opérateurs et ses baies donnent le CPU, qui fait tourner les bâtiments et les robots.",
         "ordre": "La Calculatrice compte pour nous tous. Ne lui demandez pas d’aller plus vite : elle compte déjà juste."
       },
       "centrale": {
@@ -921,8 +921,8 @@
       "veh_structure": "Structure",
       "gen_bouclier_1": "Générateur de bouclier Gen I",
       "gen_bouclier_2": "Générateur de bouclier Gen II",
-      "radar_perimetre_1": "Radar de Périmètre Gen I",
-      "radar_perimetre_2": "Radar de Périmètre Gen II",
+      "radar_perimetre_1": "Radar Gen I",
+      "radar_perimetre_2": "Radar Gen II",
       "blindage_legere": "Plaque de blindage légère",
       "blindage_moyenne": "Plaque de blindage moyenne",
       "blindage_lourde": "Plaque de blindage lourde",
@@ -931,7 +931,6 @@
       "veh_cuve": "Cuve",
       "veh_lance_missiles": "Lance-missiles",
       "veh_atelier": "Atelier",
-      "sonar": "Sonar",
       "charge_breche": "Charge de brèche",
       "missile_assaut_1": "Missile d’assaut Gen I",
       "missile_assaut_2": "Missile d’assaut Gen II",
@@ -1616,7 +1615,7 @@
       },
       "coyotech": {
         "nom": "CoyoTech",
-        "metier": "Atelier de véhicule, sonar et radar.",
+        "metier": "Atelier de véhicule.",
         "slogan": "On voit tout. On ne dit rien. Sauf à vous."
       },
       "open_security": {
@@ -1693,7 +1692,8 @@
       "ligue_pas_encore": "Les ligues s’ouvrent plus tard : il faut un Commandement plus haut.",
       "tx_insuffisants": "Pas assez de TX.",
       "materiaux_insuffisants": "Il manque des matériaux dans l’Entrepôt.",
-      "cpu_insuffisant": "Pas assez de CPU : ajoute un opérateur au Commandement.",
+      "cpu_insuffisant": "Pas assez de CPU : ajoute un opérateur ou une baie de calcul au Commandement.",
+      "plan_requis": "Aucun plan lancé ne s’en sert : choisis d’abord ce que tu veux fabriquer.",
       "etat_trop_bas": "État de la base sous 50 % : répare d’abord.",
       "emplacements_occupes": "Vide d’abord les emplacements que ce niveau ferait perdre.",
       "emplacement_inconnu": "Cet emplacement n’existe pas.",
@@ -1831,14 +1831,15 @@
     "production": {
       "robots": "Robots",
       "robots_aide": "Chaque robot extrait du minerai brut et occupe 1 CPU.",
-      "robots_arretes": "{n} à l’arrêt : CPU insuffisant",
       "robot_fiche": "{kg} kg/h · 1 CPU · {mw} MW",
       "personnel": "Opérateurs",
-      "cpu_aide": "L’Aide de camp et les opérateurs (humains, androïdes) donnent le CPU, qui limite le niveau des bâtiments.",
+      "cpu_aide": "L’Aide de camp, les opérateurs (humains, androïdes) et les baies de calcul donnent le CPU, qui limite le niveau des bâtiments.",
       "baies": "Baies de calcul",
       "donne_cpu": "+{n} CPU",
-      "donne_gpu": "+{n} GPU",
       "vider": "Vider vers l’Entrepôt",
+      "reprendre": "Reprendre à l’Entrepôt",
+      "entree_vide": "Rien en Entrée : charge-la depuis l’Entrepôt.",
+      "sortie_vide": "Rien en Sortie.",
       "vide_fait": "{nom} : vidé vers l’Entrepôt.",
       "sur_plein": "sur {max} · plein à {n} %",
       "stockage_vide": "Rien dans son stockage."
@@ -1862,7 +1863,12 @@
       "sol": "Hangar terrestre",
       "libre_air": "un appareil qui vole",
       "libre_sol": "un véhicule qui roule",
-      "partage": "Places libres : {n}, partagées entre les deux hangars.",
+      "partage": "Places libres : {n}, partagées entre les deux hangars. Les véhicules en flotte n’en prennent pas.",
+      "echanger_titre": "Remplacer",
+      "a_la_place": "À la place de {nom} · {flotte}",
+      "echanger_aide": "Les deux véhicules s’échangent à quai. Ce que le nouveau ne peut pas porter va à l’Entrepôt.",
+      "echange": "{nom} remplace {autre}, rangé au Spatioport.",
+      "flottes_pleines": "Tes flottes ont déjà {n} véhicules, le maximum de ce Spatioport : remplaces-en un.",
       "prochain_plus": "Une place de plus au Spatioport niveau {n}.",
       "carcasse": "Carcasse",
       "incomplet": "Il manque : {liste}. Mets-le dans une flotte, charge les pièces au Quai, puis installe-les.",
@@ -1876,7 +1882,7 @@
       "libre_par_inventaire": "Clique un objet de l’inventaire pour le poser ici.",
       "libres": "{n} places libres",
       "place_libre": "Place libre",
-      "humain_androide": "humain ou androïde"
+      "humain_androide": "opérateur ou baie de calcul"
     },
     "travaux": {
       "ameliorer": "Retaper",
@@ -2642,11 +2648,10 @@
       "veh_combat": "Le berceau des tourelles. Sans lui, un véhicule ne se fâche qu’en paroles.",
       "veh_structure": "Un cadre où visser des plaques. Plus il y en a, moins on discute avec toi.",
       "veh_cuve": "Elle porte le carburant du véhicule, et l’eau contre les feux. Jamais les deux dans le même verre.",
-      "veh_atelier": "Un établi à bord, pour le sonar et ce qui viendra après. La poussière est fournie.",
-      "sonar": "Double la vue du véhicule. Voit l’Essaim plus tôt, ce qui ne rassure personne.",
+      "veh_atelier": "Un établi à bord, pour le Radar et ce qui viendra après. La poussière est fournie.",
       "moteur_z8": "Fait voler plusieurs tonnes de métal par pure obstination.",
       "gen_bouclier": "Tient le Dôme allumé. Quand il s’arrête, tout le monde lève les yeux.",
-      "radar_perimetre": "Surveille les alentours de la base. Il a horreur des surprises.",
+      "radar_perimetre": "Surveille les alentours, vissé au Périmètre ou dans un véhicule. Il a horreur des surprises.",
       "blindage_legere": "Une plaque fine. Mieux que rien, et beaucoup plus légère que des remords.",
       "blindage_moyenne": "Arrête la plupart des problèmes. Les autres font plus de bruit.",
       "blindage_lourde": "On perd un peu de place en soute, on gagne beaucoup de lendemains.",
@@ -2841,6 +2846,7 @@
       "radar_portee": "Portée",
       "radar_pose": "{nom} posé dans le Périmètre.",
       "radar_poser": "Poser dans le Périmètre",
+      "radar_vehicule": "Il va aussi dans l’Atelier d’un véhicule : charge-le au Quai, puis installe-le.",
       "radar_remplace": "Il remplace {nom}, qui retourne à l’Entrepôt.",
       "dome": "Dôme",
       "titre_installer": "Installer",
@@ -2862,7 +2868,7 @@
         "blindage": "S’équipe à la Structure d’un véhicule et choisit son armure.",
         "sac_dos": "S’équipe au Sac d’un Marine : ce qu’il peut porter.",
         "gen_bouclier": "Se pose au Dôme du Périmètre : ses PV encaissent avant la colonie.",
-        "radar_perimetre": "Se pose au Périmètre : repère les pillards en route autour de la colonie.",
+        "radar_perimetre": "Au Périmètre, repère les pillards autour de la colonie ; dans l’Atelier d’un véhicule, double sa vue.",
         "coulee": "Un lingot moulé à la Fonderie, que la Façonneuse change en pièces."
       },
       "sert_a": "Sert à fabriquer : {liste}.",
@@ -4402,6 +4408,7 @@
         "moules": "Moules",
         "contenu": "Contenu",
         "stockage": "Stockage",
+        "rapports": "Rapports",
         "niveau": "Niveau",
         "machines": "Machines",
         "pompes": "Pompes",
@@ -4862,7 +4869,7 @@
           "nom": "Support",
           "devise": "« Le chef d’orchestre : radar, couverture, réparation, ravitaillement. »",
           "compagnie": "CoyoTech",
-          "compagnie_note": "atelier de véhicule, sonar et radar",
+          "compagnie_note": "atelier de véhicule",
           "avantages": [
             [
               "Couverture",
@@ -4880,7 +4887,7 @@
               "ACCÈS"
             ],
             [
-              "Sonar et radar",
+              "Atelier de véhicule",
               "Catalogue CoyoTech",
               "ACCÈS"
             ]
@@ -5490,7 +5497,7 @@
       "freinee_charge": "Freinée par {nom} ({n} km/h en parfait état).",
       "reparer": "Réparer · {tx} TX",
       "faire_le_plein": "Faire le plein · {kg} kg",
-      "rendre_sur": "Confirmer : {nom} rentre au hangar",
+      "rendre_sur": "Confirmer : ranger {nom}",
       "carburant_trajet": "Carburant",
       "libre": "Emplacement libre",
       "aucun": "Aucun véhicule actif au Spatioport.",
@@ -5551,8 +5558,10 @@
       "en_soute": "en soute",
       "place": "Ajouter un véhicule",
       "hangar": "Véhicules actifs au Spatioport",
-      "rendre": "Renvoyer au hangar",
-      "rendu": "{nom} est rentré au hangar.",
+      "rendre": "Ranger au Spatioport",
+      "remplacer_par": "Remplacer par {nom}",
+      "hangar_plein": "Les {n} places du Spatioport sont prises : remplace ce véhicule, ou libère une place.",
+      "rendu": "{nom} est rangé au Spatioport.",
       "ici": "{nom} est sur place.",
       "envoyer": "Envoyer : {nom}",
       "attente": "Il manque un équipement : ce véhicule ne peut pas partir.",
@@ -5612,7 +5621,7 @@
       "allumer": "Allumer le bouclier",
       "eteindre": "Éteindre le bouclier",
       "bouclier_conso": "consommés une fois allumé",
-      "bouclier_effet": "Allumé, il prend les dégâts d’une vague ou d’un raid avant la base, tant qu’il a des PV, et regagne {recharge} PV par heure.",
+      "bouclier_effet": "Allumé, il prend les dégâts d’une vague ou d’un raid avant la base, tant qu’il a des PV. Il regagne {recharge} PV par heure allumé, {eteint} éteint.",
       "bouclier_pv": "Bouclier",
       "bouclier_vide": "Aucun générateur : posé dans le Dôme, un générateur de bouclier donne ses PV, sa recharge et sa consommation.",
       "generateurs": "Générateurs",
@@ -5670,7 +5679,7 @@
       "sort": "Il en sort",
       "sort_vide": "Charge une roche : ses minerais, ses déchets et ses pertes s’affichent ici.",
       "sortie_generique": "Il en sort des minerais, des déchets et des pertes.",
-      "aide_court": "Chaque ligne tire sa matière du stockage, et ce qui en sort y reste jusqu’à ce que tu le vides.",
+      "aide_court": "Chaque ligne tire sa matière de l’Entrée ; ce qui en sort reste en Sortie jusqu’à ce que tu la vides.",
       "flux": [
         "roches",
         "minerais, déchets"
@@ -5835,6 +5844,10 @@
         "recycleur": "Garde ce qu’on lui donne à broyer et la ferraille récupérée.",
         "perimetre": "Garde les munitions de ses tourelles. Les tourelles posées ne prennent pas de place."
       },
+      "entree": "Entrée",
+      "sortie": "Sortie",
+      "entree_aide": "Ce que ses lignes vont traiter : à ravitailler depuis l’Entrepôt.",
+      "sortie_aide": "Ce qui est fait : à vider vers l’Entrepôt.",
       "libre": "Case libre",
       "sortir": "Sortir vers la soute",
       "passer": "Passer au véhicule {vehicule}",
@@ -6129,7 +6142,8 @@
       "cpu_base": "CPU de la base",
       "cpu_utilise": "CPU utilisé",
       "utilise": "Utilisé",
-      "robots_actifs": "Robots actifs"
+      "robots_actifs": "Robots actifs",
+      "depasse": "Au-delà, l’état du Commandement baisse et toute la colonie ralentit : ajoute un opérateur ou une baie, ou retire des robots."
     },
     "atelier": {
       "forme": "Forme en sortie",
@@ -6162,6 +6176,7 @@
       "charge": "chargé",
       "nombre": "Nombre voulu",
       "lancer": "Fabriquer {n} × {nom}",
+      "lancer_puis_charger": "Lance-le, puis charge ses matières depuis l’Entrepôt.",
       "lance": "Commande lancée : {n} × {nom}.",
       "arreter": "Arrêter",
       "arrete": "Machine à l’arrêt.",
@@ -7452,7 +7467,7 @@
         "missile_assaut": "Missile d’assaut",
         "contremesure": "Contre-mesure",
         "gen_bouclier": "Générateur de bouclier",
-        "radar_perimetre": "Radar de Périmètre"
+        "radar_perimetre": "Radar"
       },
       "autres": "Sans pièces · {n}",
       "moins": "Masquer",
@@ -7723,7 +7738,6 @@
         "chances": "{pct} % de chances de la repousser.",
         "chances_degats": "La base perdrait {pct} points d’état en moyenne.",
         "chances_intacte": "La base ne perdrait presque rien.",
-        "renforcer": "Des gardes et des tourelles louées arrivent tout de suite :",
         "calme": "Le Superviseur surveille l’Essaim : aucune vague en vue.",
         "reperee": "{superviseur} a repéré une vague de l’Essaim : {horde}. Arrivée sur la base dans {temps}.",
         "depart": "Elle part de la ruche la plus proche (niveau {n}). La détruire avant l’arrivée arrête la vague.",
@@ -7736,7 +7750,6 @@
         "charger": "Charger les munitions de l’Entrepôt",
         "charge": "Munitions chargées au Périmètre.",
         "acheter": "Acheter des munitions",
-        "carte": "Voir la ruche sur la carte",
         "derniere": "Dernière vague : {issue}.",
         "repoussee_court": "repoussée",
         "passee_court": "la horde a atteint la base, +{pct} % de dégâts",
@@ -8238,6 +8251,8 @@
       "perdus": "Perdus",
       "titre": "Rapport de combat",
       "titres": "Rapports de combat",
+      "subies": "Attaques subies",
+      "aucune_subie": "Aucune attaque pour l’instant : les vagues de l’Essaim et les raids s’afficheront ici.",
       "nouveau": "Nouveau",
       "un_nouveau": "1 nouveau",
       "n_nouveaux": "{n} nouveaux",

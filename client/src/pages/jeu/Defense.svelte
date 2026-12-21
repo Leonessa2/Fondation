@@ -93,7 +93,7 @@
         <span class="jauge"><span style:width="{pvMax > 0 ? (pv / pvMax) * 100 : 0}%"></span></span>
         <span class="mono">{nombre(pv)} / {nombre(pvMax)} PV</span>
       </div>
-      <p class="effet">{pvMax > 0 ? remplir(t.bouclier_effet, { recharge: nombre(rechargeH, 1) }) : t.bouclier_vide}</p>
+      <p class="effet">{pvMax > 0 ? remplir(t.bouclier_effet, { recharge: nombre(rechargeH, 1), eteint: nombre(rechargeH * regles.recharge_eteint, 1) }) : t.bouclier_vide}</p>
       {#if tropMw}<p class="wa">{remplir(t.bouclier_trop, { mw: nombre(b.centrale.net_mw + b.reseau_mw) })}</p>{/if}
     </div>
     <!-- D974 : les générateurs de bouclier posés dans le Dôme ; un clic ouvre leur fiche (D575 : retirer depuis la fiche). -->

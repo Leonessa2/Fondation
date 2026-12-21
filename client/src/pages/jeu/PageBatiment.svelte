@@ -41,6 +41,7 @@
   import LignesChantier from './LignesChantier.svelte';
   import Operateurs from './Operateurs.svelte';
   import Raffinage from './Raffinage.svelte';
+  import Rapports from './Rapports.svelte';
   import Recyclage from './Recyclage.svelte';
   import Reglage from './Reglage.svelte';
   import ResumeLignes from './ResumeLignes.svelte';
@@ -124,7 +125,7 @@
        répertorié (D870). -->
   <ContenuEntrepot {vue} />
 {/snippet}
-{#snippet stock()}<Stockage {vue} batiment={id} />{/snippet}
+{#snippet stock()}{#if stockage?.entree}<div class="sous-parties"><Stockage {vue} batiment={id} partie="entree" /><Stockage {vue} batiment={id} partie="sortie" /></div>{:else}<Stockage {vue} batiment={id} />{/if}{/snippet}
 {#snippet technique()}<Reglage {vue} {portrait} partie="details" {compact} />{/snippet}
 {#snippet fonction()}
       {#if onglet === null}<p class="role">{roles[id].role}</p>{/if}
@@ -165,7 +166,7 @@
         <!-- D1403 : le train du Logisticien et ses commandes, à sa Gare. -->
         {#if id === 'gare' && vue.etat.tutoriel >= TUTO.LIBRE}<Fret {vue} lieu="gare" />{/if}
         <!-- D1432 (B-PER) : d'abord la prochaine vague et si la base est prête, puis les tourelles et le bouclier. -->
-        {#if id === 'perimetre'}<Vague {vue} /><Defense {vue} />{/if}
+        {#if id === 'perimetre'}<Vague {vue} /><Defense {vue} />{#if onglet === null}<Rapports {vue} subis />{/if}{/if}
         {#if id === 'raffinerie' && !resume}<Raffinage {vue} />{/if}
         {#if id === 'recycleur'}<Recyclage {vue} />{/if}
         <Reglage {vue} {portrait} partie="fonction" {compact} />
@@ -196,6 +197,8 @@
       </div>
     {/if}
     {#if id === 'cuisine' && (onglet === 'livre' || onglet === 'denrees')}<div class="seule sous-parties"><Cuisine {vue} partie={onglet === 'livre' ? 'livre' : 'stockage'} {ouvrir} /></div>{/if}
+    <!-- D1475 (Preda : « dans Périmètre, fais une sous-page Rapport pour y mettre toutes les attaques subies »). -->
+    {#if id === 'perimetre' && onglet === 'rapports'}<div class="seule"><Rapports {vue} subis /></div>{/if}
     {#if id === 'fonderie' && poste !== null}<div class="seule sous-parties"><Fonderie {vue} partie={poste} /></div>{/if}
     {#if id === 'fonderie' && onglet === 'moules'}<div class="seule sous-parties"><Fonderie {vue} partie="moules" /></div>{/if}
     {#if stockage && voir('stockage')}{@render partie(t.stockage, STOCKAGE, stock, poidsStockage)}{/if}

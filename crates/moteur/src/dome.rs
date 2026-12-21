@@ -1,7 +1,7 @@
 //! Le bouclier dôme du Périmètre (D627, D974). Preda, 14/12 : « les stats du dôme dépendent des générateurs de
 //! bouclier qu'on met dans sa ligne » : chaque générateur posé donne des PV au bouclier, une vitesse de recharge et une
 //! consommation. Allumé, le bouclier prend les dégâts d'une vague ou d'un raid avant la base, tant qu'il a des PV ; il
-//! se recharge tant qu'il est allumé. Ses PV se comptent en points de dégâts de la base (1 PV = 1 % de dégâts évité).
+//! se recharge, plus vite éteint (D1475). Ses PV se comptent en points de dégâts de la base (1 PV = 1 % de dégâts évité).
 
 use crate::donnees::{Donnees, GenerateurBouclier, RadarPerimetre};
 use crate::etat::EtatBase;
@@ -54,11 +54,18 @@ pub fn absorbe(etat: &EtatBase, degats_pct: f64) -> f64 {
     }
 }
 
-/// Le bouclier allumé se recharge pendant `heures`, jusqu'à ses PV pleins.
+/// Le bouclier se recharge pendant `heures`, jusqu'à ses PV pleins ; D1475 : `recharge_eteint` fois plus vite éteint.
 pub fn recharger(d: &Donnees, etat: &mut EtatBase, heures: f64) {
     let max = pv_max(d, etat);
-    if etat.bouclier && !etat.corrompu(crate::types::IdBatiment::Perimetre) {
-        etat.bouclier_pv = (etat.bouclier_pv + recharge_pv_h(d, etat) * heures).min(max);
+    if etat.connecte(crate::types::IdBatiment::Perimetre)
+        && !etat.corrompu(crate::types::IdBatiment::Perimetre)
+    {
+        let vitesse = if etat.bouclier {
+            1.0
+        } else {
+            d.production.perimetre.recharge_eteint
+        };
+        etat.bouclier_pv = (etat.bouclier_pv + recharge_pv_h(d, etat) * vitesse * heures).min(max);
     }
     etat.bouclier_pv = etat.bouclier_pv.clamp(0.0, max);
 }
@@ -101,4 +108,29 @@ pub fn places(d: &Donnees, etat: &EtatBase) -> usize {
     d.production
         .perimetre
         .places_dome(etat.niveau(crate::types::IdBatiment::Perimetre))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// D1475 : éteint, le bouclier se recharge plus vite qu'allumé, jamais au-delà de ses PV.
+    #[test]
+    fn eteint_le_bouclier_se_recharge_plus_vite() {
+        let d = crate::donnees::donnees();
+        let mut etat = EtatBase::neuve(0);
+        etat.dome = vec!["gen_bouclier_1".into()];
+        let regagne = |allume: bool| {
+            let mut e = etat.clone();
+            e.bouclier = allume;
+            recharger(d, &mut e, 1.0);
+            e.bouclier_pv
+        };
+        assert!(
+            (regagne(false) - regagne(true) * d.production.perimetre.recharge_eteint).abs() < 1e-9
+        );
+        assert!(regagne(false) > regagne(true) && regagne(true) > 0.0);
+        recharger(d, &mut etat, 1000.0);
+        assert_eq!(etat.bouclier_pv, pv_max(d, &etat));
+    }
 }

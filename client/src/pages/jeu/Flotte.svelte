@@ -958,7 +958,7 @@
       <section class="carte">
         <button
           class="btn sm {rendreSur ? 'warn' : 'ghost'}"
-          disabled={jeu.occupe}
+          disabled={jeu.occupe || vue.etat.hangar.length >= vue.places.vaisseaux}
           onblur={() => (rendreSur = false)}
           onclick={async () => {
             if (!rendreSur) {
@@ -973,6 +973,23 @@
         >
           {rendreSur ? remplir(t.rendre_sur, { nom: nomNumerote(vehicule, rang) }) : `${t.rendre} · ${nomNumerote(vehicule, rang)}`}
         </button>
+        <!-- D1475 (Preda : « ranger mon Fox dans mon Spatioport et mettre à la place un autre vaisseau »). -->
+        {#each vue.etat.hangar as autre, hangar (hangar)}
+          {#if melangePossible(flotte.vaisseaux.map((x, i) => (i === rang ? autre : x)))}
+            <button
+              class="btn sm"
+              disabled={jeu.occupe}
+              onclick={() =>
+                void agir(
+                  { type: 'echanger_vaisseau', flotte: numero, position: rang, hangar },
+                  remplir(textes.jeu.hangar.echange, { nom: nomVaisseau(autre), autre: nomVaisseau(vehicule) }),
+                )}
+            >
+              {remplir(t.remplacer_par, { nom: nomVaisseau(autre) })}
+            </button>
+          {/if}
+        {/each}
+        {#if vue.etat.hangar.length >= vue.places.vaisseaux}<p class="note">{remplir(t.hangar_plein, { n: vue.places.vaisseaux })}</p>{/if}
       </section>
     {/if}
   {/if}

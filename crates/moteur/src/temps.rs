@@ -280,7 +280,7 @@ fn avancer_sans_cargo(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
         let bilan = bilan::calculer_avec(d, etat);
         let pas = prochain_pas(d, etat, &bilan).min(reste_h);
         appliquer(d, etat, &bilan, pas);
-        // D974 : le bouclier allumé se recharge.
+        // D974 : le bouclier se recharge.
         crate::dome::recharger(d, etat, pas);
         // D943 : les modules de ligne vident l'Excavation et ravitaillent la Centrale.
         crate::modules_ligne::agir(d, etat);
@@ -363,7 +363,8 @@ fn prochain_pas(d: &Donnees, etat: &EtatBase, bilan: &Bilan) -> f64 {
         .into_iter()
         .filter(|id| !matches!(id, IdBatiment::Entrepot | IdBatiment::Centrale))
     {
-        let mut kg_h = 0.0;
+        // D1475 : l'Entrée et la Sortie d'un bâtiment qui transforme se remplissent chacune de leur côté.
+        let mut cotes: Vec<(Option<crate::stockage::Partie>, f64)> = Vec::new();
         for (cle, &debit) in &bilan.debits {
             let objet = crate::etat::objet_dans(id, cle)
                 .map(str::to_string)
@@ -376,28 +377,43 @@ fn prochain_pas(d: &Donnees, etat: &EtatBase, bilan: &Bilan) -> f64 {
                         .then(|| d.production.raffinerie.entree.clone())
                 });
             if let Some(objet) = objet {
-                kg_h += debit * d.poids_kg(&objet);
+                let partie = crate::stockage::partie_de(d, etat, id, &objet);
+                let kg_h = debit * d.poids_kg(&objet);
+                match cotes.iter_mut().find(|(p, _)| *p == partie) {
+                    Some((_, total)) => *total += kg_h,
+                    None => cotes.push((partie, kg_h)),
+                }
             }
         }
-        if kg_h.abs() <= 1e-12 {
+        cotes.retain(|(_, kg_h)| kg_h.abs() > 1e-12);
+        if cotes.is_empty() {
             continue;
         }
         let Some(s) = crate::stockage::stockage(d, etat, id) else {
             continue;
         };
-        let place = s.capacite_kg - s.poids_kg;
-        if kg_h > 0.0 && place > 1e-6 {
-            plus_tot(place / kg_h);
-        } else if place < -1e-6 {
-            // Au-delà des seuils communs, le malus continue : une tranche à la fois.
-            let tranche = s.capacite_kg * d.batiments.regles.surcharge_tranche;
-            let rang = -place / tranche;
-            let reste = if kg_h > 0.0 {
-                (rang + 1e-6).floor() + 1.0 - rang
-            } else {
-                rang - ((rang - 1e-6).ceil() - 1.0)
+        for (partie, kg_h) in cotes {
+            let (capacite_kg, poids_kg) = match (partie, &s.entree, &s.sortie) {
+                (Some(crate::stockage::Partie::Entree), Some(c), _)
+                | (Some(crate::stockage::Partie::Sortie), _, Some(c)) => {
+                    (c.capacite_kg, c.poids_kg)
+                }
+                _ => (s.capacite_kg, s.poids_kg),
             };
-            plus_tot(reste * tranche / kg_h.abs());
+            let place = capacite_kg - poids_kg;
+            if kg_h > 0.0 && place > 1e-6 {
+                plus_tot(place / kg_h);
+            } else if place < -1e-6 {
+                // Au-delà des seuils communs, le malus continue : une tranche à la fois.
+                let tranche = capacite_kg * d.batiments.regles.surcharge_tranche;
+                let rang = -place / tranche;
+                let reste = if kg_h > 0.0 {
+                    (rang + 1e-6).floor() + 1.0 - rang
+                } else {
+                    rang - ((rang - 1e-6).ceil() - 1.0)
+                };
+                plus_tot(reste * tranche / kg_h.abs());
+            }
         }
     }
     // L'Entrepôt franchit un seuil de surcharge.

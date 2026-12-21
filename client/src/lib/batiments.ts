@@ -93,13 +93,12 @@ export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): 
   }
 
   if (id === 'commandement') {
-    const robotsArretes = b.robots_actifs < vue.etat.foreuse.robots.length;
     return {
       ...commun,
-      statut: b.cpu_utilise > b.cpu_total ? 'danger' : robotsArretes ? 'attention' : 'ok',
+      statut: b.cpu_utilise > b.cpu_total ? 'danger' : 'ok',
       texte: remplir(c.commandement_etat, {
         cpu: `${b.cpu_utilise} / ${b.cpu_total}`,
-        personnel: `${vue.etat.commandement.personnel.length} / ${vue.places.personnel}`,
+        personnel: `${vue.etat.commandement.personnel.length + vue.etat.commandement.baies.length} / ${vue.places.personnel}`,
       }),
       chiffre: `${b.cpu_utilise}/${b.cpu_total}`,
       unite: 'CPU',
@@ -342,10 +341,11 @@ export function alertes(vue: VueBase): Alerte[] {
   } else if (b.entrepot_surcharge_pct > 0) {
     liste.push({ texte: a.entrepot_surcharge, grave: false, vers: cheminBatiment('entrepot'), action: a.ranger });
   }
-  if (b.robots_actifs < vue.etat.foreuse.robots.length) {
+  // D1475 : tous les robots tournent ; ce qui dépasse le CPU use le Commandement et ralentit toute la colonie.
+  if (b.cpu_utilise > b.cpu_total && vue.etat.tutoriel >= TUTO.LIBRE) {
     liste.push({
-      texte: a.cpu_robots,
-      grave: false,
+      texte: remplir(a.cpu_depasse, { n: b.cpu_utilise, max: b.cpu_total }),
+      grave: true,
       vers: cheminBatiment('commandement'),
       action: t.batiments.commandement.nom,
     });
@@ -458,7 +458,7 @@ export function apport(catalogue: Donnees, sorte: Sorte, generation: number): st
     return robx ? remplir(p.robot_fiche, { kg: nombre(robx.kg_h), mw: nombre(robx.mw) }) : '';
   }
   if (sorte === 'baies') {
-    return `${remplir(p.donne_gpu, { n: regles.commandement.baie_gpu[generation - 1] ?? 0 })} · ${mw(regles.commandement.baie_mw)}`;
+    return `${remplir(p.donne_cpu, { n: regles.commandement.baie_cpu[generation - 1] ?? 0 })} · ${mw(regles.commandement.baie_mw)}`;
   }
   const cpu = generation === 0 ? regles.commandement.humain_cpu : (regles.commandement.androide_cpu[generation - 1] ?? 0);
   return remplir(p.donne_cpu, { n: cpu });
@@ -482,10 +482,6 @@ export function rangees(vue: VueBase, catalogue: Donnees, id: IdBatiment): Range
       (g) => apport(catalogue, 'robots', g),
       () => false,
     );
-    const arretes = robots.length - vue.bilan.robots_actifs;
-    if (arretes > 0 && groupes.length > 0) {
-      groupes[groupes.length - 1].alerte = remplir(p.robots_arretes, { n: arretes });
-    }
     return [
       {
         sorte: 'robots',
@@ -498,13 +494,14 @@ export function rangees(vue: VueBase, catalogue: Donnees, id: IdBatiment): Range
     ];
   }
   if (id === 'commandement') {
-    const personnel = vue.etat.commandement.personnel;
+    const { personnel, baies } = vue.etat.commandement;
+    // D1475 : les mêmes places pour les opérateurs et les baies de calcul.
     return [
       {
         sorte: 'personnel',
         titre: p.personnel,
         aide: p.cpu_aide,
-        occupes: personnel.length,
+        occupes: personnel.length + baies.length,
         total: vue.places.personnel,
         groupes: grouper(
           personnel,
@@ -513,6 +510,23 @@ export function rangees(vue: VueBase, catalogue: Donnees, id: IdBatiment): Range
           (g) => g === 0,
         ),
       },
+      ...(baies.length > 0
+        ? [
+            {
+              sorte: 'baies' as const,
+              titre: p.baies,
+              aide: p.cpu_aide,
+              occupes: baies.length,
+              total: baies.length,
+              groupes: grouper(
+                baies,
+                (g) => nomPose('baies', g),
+                (g) => apport(catalogue, 'baies', g),
+                () => false,
+              ),
+            },
+          ]
+        : []),
     ];
   }
   return [];
@@ -642,7 +656,7 @@ export function effetObjet(catalogue: Donnees, objet: string): string {
 // --- Les bâtiments de production et leur stockage (D572) -------------------------------------
 
 /** Les bâtiments qu'on charge depuis l'Entrepôt, et qu'on vide vers lui. */
-export const PRODUCTION: IdBatiment[] = ['raffinerie', 'fonderie', 'faconneuse', 'assembleuse', 'chantier', 'recycleur', 'fusionneur'];
+export const PRODUCTION: IdBatiment[] = ['raffinerie', 'fonderie', 'faconneuse', 'assembleuse', 'constructeur', 'chantier', 'recycleur', 'fusionneur'];
 
 /** Les bâtiments réservés à la ligue Worker (D572), quand les ligues existeront. */
 export const LIGUE_WORKER: IdBatiment[] = ['fonderie', 'faconneuse', 'assembleuse', 'fusionneur'];
@@ -693,6 +707,8 @@ export function accepte(catalogue: Donnees, batiment: IdBatiment, objet: string)
     // D1149 : l'Assembleuse, ses recettes de la maquette.
     case 'assembleuse':
       return p.assembleuse.recette.some((r) => r.entrees.some((i) => i.objet === objet));
+    case 'constructeur':
+      return p.constructeur.recette.some((r) => r.entrees.some((i) => i.objet === objet));
     // D1433 : la Cuisine puise dans l'Entrepôt : l'inventaire montre ce qui y sert.
     case 'cuisine':
       return catalogue.cuisine.denree.some((x) => x.objet === objet) || objet === catalogue.cuisine.regles.eau;
@@ -706,6 +722,13 @@ export function accepte(catalogue: Donnees, batiment: IdBatiment, objet: string)
     default:
       return false;
   }
+}
+
+/** D1475 : un atelier à plans ne se charge que des matières du plan choisi (comme `demande` du moteur). */
+export function demande(catalogue: Donnees, vue: VueBase, batiment: IdBatiment, objet: string): boolean {
+  if (batiment !== 'chantier' && batiment !== 'assembleuse' && batiment !== 'constructeur') return true;
+  const choisi = vue.etat[batiment]?.recette;
+  return catalogue.production[batiment].recette.some((r) => r.id === choisi && r.entrees.some((e) => e.objet === objet));
 }
 
 /** Le bâtiment où se pose un module (aucun s'il n'en est pas un). */

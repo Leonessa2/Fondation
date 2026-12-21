@@ -4,7 +4,11 @@ export type ReglesCommandement = { personnel_base: number, personnel_tous_les: n
 /**
  * CPU apporté par l'IA du joueur, l'Opérateur de la base (D539).
  */
-ia_cpu: number, androide_cpu: Array<number>, baie_gpu: Array<number>, baie_mw: number, maintenance_pct_h: number, 
+ia_cpu: number, androide_cpu: Array<number>, 
+/**
+ * D1475 : le CPU d'une baie de calcul, par génération.
+ */
+baie_cpu: Array<number>, baie_mw: number, maintenance_pct_h: number, 
 /**
  * D880 : vitesse de purge d'un bâtiment pris par l'Essaim, par robot (points par heure).
  */

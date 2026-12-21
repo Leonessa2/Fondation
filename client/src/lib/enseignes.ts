@@ -27,7 +27,6 @@ import sLaser from '../images/s_laser2.jpg';
 import sMitrailleuse from '../images/s_mitrailleuse.jpg';
 import sObus from '../images/s_obus.jpg';
 import sRadar from '../images/s_radar.jpg';
-import sRadarBord from '../images/s_radar_bord.jpg';
 import sUv from '../images/s_uv.jpg';
 
 /** Les quartiers d'une Métropole (D73, maquette v4 D577), chacun avec sa couleur et son image provisoire. */
@@ -257,8 +256,7 @@ export function venduEnMetropole(objet: string, compagnie: string): boolean {
 /** L'image d'un objet sur une page d'enseigne : les illustrations sci-fi d'abord (D746). */
 export function illustrationVitrine(objet: string): string | undefined {
   if (objet === 'charbon') return sCharbon;
-  if (objet === 'radar') return sRadar;
-  if (objet === 'sonar') return sRadarBord;
+  if (objet.startsWith('radar_perimetre_')) return sRadar;
   const tourelle = /^tourelle_([a-z]+)_/.exec(objet);
   if (tourelle) {
     const famille: Record<string, string> = { normale: sMitrailleuse, percante: sLaser, siege: sObus, magique: sUv };

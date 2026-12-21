@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::actions::Refus;
+use crate::actions::{accepte, demande, generation_de, Refus};
 use crate::donnees::Donnees;
 use crate::etat::{objet_dans, EtatBase, EPSILON};
 use crate::types::IdBatiment;
@@ -20,6 +20,78 @@ pub struct Stockage {
     pub contenu: BTreeMap<String, f64>,
     pub poids_kg: f64,
     pub capacite_kg: f64,
+    /// D1475 : un bâtiment qui transforme a deux stockages, chacun de la capacité du bâtiment ; `poids_kg` et
+    /// `capacite_kg` sont alors leur somme.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub entree: Option<Compartiment>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub sortie: Option<Compartiment>,
+}
+
+/// D1475 (Preda, 21/12 : « il faudrait un stockage Entrée et un stockage Sortie, l'un doit être ravitaillé et l'autre
+/// vidé ») : l'un des deux stockages d'un bâtiment qui transforme.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Compartiment {
+    pub contenu: BTreeMap<String, f64>,
+    pub poids_kg: f64,
+    pub capacite_kg: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "snake_case")]
+pub enum Partie {
+    Entree,
+    Sortie,
+}
+
+impl Stockage {
+    /// La part remplie, celle du plus plein des deux s'il a une Entrée et une Sortie (1 : plein).
+    pub fn remplissage(&self) -> f64 {
+        match (&self.entree, &self.sortie) {
+            (Some(e), Some(s)) => f64::max(e.poids_kg / e.capacite_kg, s.poids_kg / s.capacite_kg),
+            _ => self.poids_kg / self.capacite_kg,
+        }
+    }
+}
+
+/// D1475 : où va cet objet dans ce bâtiment ; rien s'il n'a qu'un stockage. Une matière que le bâtiment prend est à
+/// l'Entrée, sauf s'il la fabrique et que le plan choisi ne s'en sert pas.
+pub fn partie_de(d: &Donnees, etat: &EtatBase, id: IdBatiment, objet: &str) -> Option<Partie> {
+    let p = &d.production;
+    let entre = match id {
+        // Le charbon sort d'une roche, et n'entre que si on l'a chargé (il est dans la file).
+        IdBatiment::Raffinerie => p
+            .raffinerie
+            .traite(&d.roches, &etat.raffinerie.ordre, objet)
+            .is_some(),
+        IdBatiment::Recycleur => accepte(d, id, objet),
+        IdBatiment::Fusionneur => generation_de(objet).is_some_and(|(_, g)| g <= p.fusionneur.saut),
+        IdBatiment::Faconneuse => accepte(d, id, objet),
+        IdBatiment::Assembleuse => entre_en_atelier(d, etat, id, &p.assembleuse.recettes, objet),
+        IdBatiment::Constructeur => entre_en_atelier(d, etat, id, &p.constructeur.recettes, objet),
+        IdBatiment::Chantier => entre_en_atelier(d, etat, id, &p.chantier.recettes, objet),
+        _ => return None,
+    };
+    Some(if entre {
+        Partie::Entree
+    } else {
+        Partie::Sortie
+    })
+}
+
+fn entre_en_atelier(
+    d: &Donnees,
+    etat: &EtatBase,
+    id: IdBatiment,
+    recettes: &[crate::donnees::RecetteFaconneuse],
+    objet: &str,
+) -> bool {
+    accepte(d, id, objet)
+        && (demande(d, etat, id, objet) || !recettes.iter().any(|r| r.sortie == objet))
 }
 
 /// Capacité du stockage d'un bâtiment à son niveau actuel (0 : il n'en a pas).
@@ -49,7 +121,7 @@ pub fn alerter(d: &Donnees, etat: &mut EtatBase, instant: i64) {
         let Some(s) = stockage(d, etat, id) else {
             continue;
         };
-        let part = s.poids_kg / s.capacite_kg;
+        let part = s.remplissage();
         let deja = etat.stockages_alertes.contains(&id);
         if part >= ALERTE_STOCKAGE && !deja {
             etat.stockages_alertes.push(id);
@@ -125,22 +197,52 @@ pub fn stockage(d: &Donnees, etat: &EtatBase, id: IdBatiment) -> Option<Stockage
         .filter(|(o, _)| id != IdBatiment::Entrepot || !d.liquide(o))
         .map(|(o, q)| q * d.poids_kg(o))
         .sum();
+    // D1475 : l'Entrée et la Sortie d'un bâtiment qui transforme.
+    let cote = |partie: Partie| {
+        partie_de(d, etat, id, "")?;
+        let contenu: BTreeMap<String, f64> = contenu
+            .iter()
+            .filter(|(o, _)| partie_de(d, etat, id, o) == Some(partie))
+            .map(|(o, q)| (o.clone(), *q))
+            .collect();
+        let poids_kg = contenu.iter().map(|(o, q)| q * d.poids_kg(o)).sum();
+        Some(Compartiment {
+            contenu,
+            poids_kg,
+            capacite_kg,
+        })
+    };
+    let (entree, sortie) = (cote(Partie::Entree), cote(Partie::Sortie));
+    let nombre = if entree.is_some() { 2.0 } else { 1.0 };
     Some(Stockage {
         contenu,
         poids_kg,
-        capacite_kg,
+        capacite_kg: capacite_kg * nombre,
+        entree,
+        sortie,
     })
 }
 
-/// Place encore libre dans le stockage d'un bâtiment, en kg.
+/// Place encore libre dans le stockage d'un bâtiment, en kg ; D1475 : dans son Entrée s'il en a une.
 pub fn place_kg(d: &Donnees, etat: &EtatBase, id: IdBatiment) -> f64 {
-    stockage(d, etat, id).map_or(0.0, |s| (s.capacite_kg - s.poids_kg).max(0.0))
+    stockage(d, etat, id).map_or(0.0, |s| match &s.entree {
+        Some(e) => (e.capacite_kg - e.poids_kg).max(0.0),
+        None => (s.capacite_kg - s.poids_kg).max(0.0),
+    })
+}
+
+/// D1475 : la place libre dans sa Sortie (dans son stockage s'il n'en a qu'un).
+pub fn place_sortie_kg(d: &Donnees, etat: &EtatBase, id: IdBatiment) -> f64 {
+    stockage(d, etat, id).map_or(0.0, |s| match &s.sortie {
+        Some(e) => (e.capacite_kg - e.poids_kg).max(0.0),
+        None => (s.capacite_kg - s.poids_kg).max(0.0),
+    })
 }
 
 /// Refuse si le bâtiment contient plus que son stockage ne permet.
 pub fn verifier(d: &Donnees, etat: &EtatBase, id: IdBatiment) -> Result<(), Refus> {
     match stockage(d, etat, id) {
-        Some(s) if s.poids_kg > s.capacite_kg + 1e-6 => Err(Refus::StockagePlein),
+        Some(s) if s.remplissage() > 1.0 + 1e-9 => Err(Refus::StockagePlein),
         _ => Ok(()),
     }
 }
@@ -183,6 +285,38 @@ mod tests {
         let e = stockage(d, &etat, IdBatiment::Entrepot).unwrap();
         assert!(!e.contenu.contains_key("minerai_charge"));
         assert!((e.poids_kg - etat.poids_entrepot_kg(d)).abs() < 1e-9);
+    }
+
+    /// D1475 : la Raffinerie a une Entrée et une Sortie ; chacune se vide seule, et la Sortie pleine l'arrête.
+    #[test]
+    fn l_entree_et_la_sortie_de_la_raffinerie() {
+        use crate::actions::{jouer_avec, Action};
+        use crate::etat::cle_dans;
+        let d = donnees();
+        let mut etat = EtatBase::neuve(0);
+        etat.tutoriel = crate::etat::TUTO_FINI;
+        let r = IdBatiment::Raffinerie;
+        let cap = capacite_kg(d, &etat, r);
+        etat.ajouter(&cle_dans(r, "roche_brute"), 100.0);
+        etat.ajouter(&cle_dans(r, "ferrite"), cap);
+        let s = stockage(d, &etat, r).unwrap();
+        let (e, o) = (s.entree.clone().unwrap(), s.sortie.clone().unwrap());
+        assert_eq!(e.contenu.keys().collect::<Vec<_>>(), ["roche_brute"]);
+        assert_eq!(o.contenu.keys().collect::<Vec<_>>(), ["ferrite"]);
+        assert!((s.capacite_kg - 2.0 * cap).abs() < 1e-9);
+        assert!((place_kg(d, &etat, r) - (cap - 100.0)).abs() < 1e-6);
+        let m = |etat: &EtatBase| crate::bilan::calculer(etat).machines[&r].clone();
+        assert_eq!(m(&etat).frein, Some(crate::bilan::Frein::StockagePlein));
+        let vider = |partie| Action::Vider {
+            batiment: r,
+            partie,
+        };
+        jouer_avec(d, &mut etat, &vider(Some(Partie::Sortie)), 0).unwrap();
+        assert_eq!(etat.stock(&cle_dans(r, "ferrite")), 0.0);
+        assert_eq!(etat.stock(&cle_dans(r, "roche_brute")), 100.0);
+        assert!(m(&etat).debit_h > 0.0);
+        jouer_avec(d, &mut etat, &vider(Some(Partie::Entree)), 0).unwrap();
+        assert_eq!(etat.stock("roche_brute"), 100.0);
     }
 
     /// D917 : à 90 % de sa capacité, le stockage d'un bâtiment est annoncé une fois au Canal Radio ; de nouveau

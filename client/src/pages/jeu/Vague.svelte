@@ -4,10 +4,8 @@
   import { hordeEnMots, niveauCouvee, ouvrirReplay, superviseurDe, vagueReperee } from '../../lib/combat.svelte';
   import { cleVague, estimerVague } from '../../lib/estimation';
   import { nouveau } from '../../lib/rapports.svelte';
-  import { cheminCompagnie, cheminRapport, cheminVue, SUJET_BASE } from '../../lib/ecrans';
+  import { cheminCompagnie, cheminRapport } from '../../lib/ecrans';
   import Lien from '../../lib/Lien.svelte';
-  import { aller } from '../../lib/etat.svelte';
-  import { ui } from '../../lib/interface.svelte';
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
   import { duree, nombre, poids, remplir } from '../../lib/format';
   import { lireTourelle } from '../../lib/tourelles';
@@ -22,11 +20,6 @@
   const t = textes.jeu.combat.vague;
   const vague = $derived(vagueReperee(vue));
   const libre = $derived(vue.etat.tutoriel >= TUTO.LIBRE);
-  /** La carte, ouverte sur la ruche d'où part la vague : « Attaquer la ruche » y est à un clic (D606). */
-  function voirRuche(ruche: number): void {
-    ui.ouvrirLieu = `essaim${ruche}`;
-    aller(cheminVue('planete', SUJET_BASE));
-  }
   /** B-PER (D1432) : la base est-elle prête ? Ses tourelles, et leurs munitions au Périmètre pour un combat (D862, D1435). */
   const perimetre = $derived(vue.batiments.find((x) => x.id === 'perimetre')?.stockage?.contenu ?? {});
   const familles = $derived([...new Set(vue.etat.tourelles.flatMap((o) => lireTourelle(jeu.catalogue!, o)?.famille.id ?? []))].map((f) => `munitions_${f}`));
@@ -61,7 +54,7 @@
     });
     return () => (fini = true);
   });
-  /** Sous cette part de vagues repoussées, l'aide est proposée (le seuil « favorable » du moteur). */
+  /** Sous cette part de vagues repoussées, la base n'est pas prête (le seuil « favorable » du moteur). */
   const faible = $derived(chances !== null && chances.repoussee_pct < 70);
   const derniere = $derived([...(vue.etat.combats ?? [])].reverse().find((c) => c.defense) ?? null);
 </script>
@@ -88,13 +81,9 @@
         <b>{remplir(t.chances, { pct: nombre(chances.repoussee_pct) })}</b>
         {chances.degats_pct >= 0.5 ? remplir(t.chances_degats, { pct: nombre(chances.degats_pct) }) : t.chances_intacte}
       </p>
-      {#if faible}
-        <p class="aide">{t.renforcer} <Lien vers={cheminCompagnie('open_security')} classe="btn sm">{textes.jeu.compagnies.open_security.nom}</Lien></p>
-      {/if}
     {/if}
     <p>{remplir(t.depart, { n: niveauCouvee(vague.ruche) })}</p>
     <p class="note">{remplir(t.tourelles, { n: vue.etat.tourelles.length })}</p>
-    <div><button class="btn sm ghost" onclick={() => voirRuche(vague.ruche)}>{t.carte}</button></div>
   {:else}
     <p class="note">{t.calme}</p>
   {/if}
@@ -143,12 +132,6 @@
   }
   .chances.faible b {
     color: #ff8a95;
-  }
-  .aide {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
   }
   .note {
     font-size: 13px;

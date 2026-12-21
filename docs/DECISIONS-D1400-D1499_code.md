@@ -381,3 +381,14 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Hyperespace** (avant : « Saut ») : un bouton à côté de « Voir sur la carte », grisé tant que la flotte ne peut pas sauter ; touché, il dit pourquoi. Allumé, il ouvre ses destinations juste dessous. Le bloc du bas de page est retiré ; en vol, en escale et en raid, rien ne change (D1452).
 - **Gisements et météorites sur la carte** : un signe dessiné (rond noir en pointillés orange de ce qui se ramasse, trois cristaux de la couleur de la roche) à la place de l'image.
 - Sur grand écran, les colonnes des équipements s'alignent d'une ligne à l'autre.
+
+**D1475 · 21/12/2026 · Commandement, Entrée et Sortie, Spatioport, Périmètre** (Preda, 21/12, après essai). Codé ; les chiffres sont PROVISOIRES.
+- **Commandement** : une place reçoit un opérateur ou une **baie de calcul**. La baie était invisible une fois posée et ne donnait que des GPU, retirés du jeu (D524) : elle donne maintenant du CPU (3 en Gen I, 6 en Gen II, 5 MW). Les places des deux sont réunies : 3 aux niveaux 0 à 2.
+- **Entrée et Sortie** : Raffinerie, Façonneuse, Assembleuse, Constructeur, Chantier, Fusionneur et Recycleur ont deux stockages, chacun de la capacité du bâtiment. L'Entrée se ravitaille, la Sortie se vide ; Sortie pleine, la Raffinerie s'arrête. La Fonderie, elle, puise et range à l'Entrepôt (D1148) : rien à changer.
+- **Ateliers à plans** (Chantier, Assembleuse, Constructeur) : ils ne se chargent que des matières du plan lancé. Le carburant n'entre au Chantier que pour un missile.
+- **Excavation** : tous les ROBX posés tournent. Ce qui dépasse le CPU use la barre d'état du Commandement, donc ralentit toute la colonie, jusqu'à ce que le joueur règle le souci.
+- **Spatioport** : il range des véhicules pour varier les flottes ; un véhicule en flotte n'y prend plus de place, et les flottes en ont au plus autant qu'il a de places. À quai, on range un véhicule ou on le remplace par un autre ; ce que la flotte ne peut plus porter va à l'Entrepôt.
+- **Périmètre** : une sous-page **Rapports** avec toutes les attaques subies. « Voir la ruche sur la carte » et la publicité pour Open Security sont retirées.
+- **Bouclier** : il se recharge aussi éteint, 3 fois plus vite qu'allumé.
+- **Radar** : le Sonar, l'ancien radar et le radar de Périmètre sont un seul objet, le **Radar** (Gen I et II, chez Defense Steel), au Périmètre ou dans l'Atelier d'un véhicule. Ceux des joueurs deviennent des Radars Gen I. Prix et poids revus : 500 et 1 500 TX, 10 et 15 kg.
+- **Mesuré** au simulateur (20 jours, huit profils) : la somme des niveaux de base est la même avant et après (325).

@@ -854,6 +854,7 @@ fn logistique(j: &mut Tentatives, etat: &mut EtatBase, t: i64, confort: bool) {
         etat,
         &Action::Vider {
             batiment: IdBatiment::Foreuse,
+            partie: None,
         },
         t,
         false,
@@ -863,6 +864,7 @@ fn logistique(j: &mut Tentatives, etat: &mut EtatBase, t: i64, confort: bool) {
         etat,
         &Action::Vider {
             batiment: IdBatiment::Raffinerie,
+            partie: None,
         },
         t,
         false,
@@ -896,6 +898,7 @@ fn logistique(j: &mut Tentatives, etat: &mut EtatBase, t: i64, confort: bool) {
             etat,
             &Action::Vider {
                 batiment: IdBatiment::Fonderie,
+                partie: None,
             },
             t,
             false,
@@ -1016,7 +1019,8 @@ fn utiles(d: &Donnees, etat: &EtatBase, b: &Bilan, quais_pleins: bool) -> Vec<Id
     let personnel = d
         .production
         .commandement
-        .places_personnel(etat.niveau(IdBatiment::Commandement));
+        .places(etat.niveau(IdBatiment::Commandement))
+        .saturating_sub(etat.commandement.baies.len());
     if etat.commandement.personnel.len() >= personnel || {
         let (prises, total) = etat.places_batiments(d);
         prises >= total
@@ -1097,8 +1101,19 @@ fn investir(
         .production
         .foreuse
         .places_robots(etat.niveau(IdBatiment::Foreuse));
+    // D1475 : tous les robots posés tournent ; au-delà du CPU, ils usent le Commandement. On en retire, on n'en ajoute pas.
+    let cpu_libre = |etat: &EtatBase| {
+        let b = bilan::calculer_avec(d, etat);
+        i64::from(b.cpu_total) - i64::from(b.cpu_utilise)
+    };
+    while cpu_libre(etat) < 0 && !etat.foreuse.robots.is_empty() {
+        let position = etat.foreuse.robots.len() - 1;
+        if !j.essai(etat, &Action::RetirerRobot { position }, t, true) {
+            break;
+        }
+    }
     while etat.stock("robx_1") >= 1.0 {
-        if etat.foreuse.robots.len() >= places {
+        if etat.foreuse.robots.len() >= places || cpu_libre(etat) < 1 {
             // Plus de place : D1323, le ROBX acheté va à l'équipe de maintenance si elle n'en a pas.
             if !etat.commandement.maintenance.is_empty()
                 || !j.essai(
@@ -1119,7 +1134,8 @@ fn investir(
         }
     }
     // D986 : le joueur « confort » loue chez Sellr des ROBX pour les places libres de la Foreuse (trois jours).
-    let libres = places.saturating_sub(etat.foreuse.robots.len()) as u32;
+    let libres = (places.saturating_sub(etat.foreuse.robots.len()) as u32)
+        .min(cpu_libre(etat).max(0) as u32);
     let en_location = etat
         .locations
         .iter()
@@ -1324,8 +1340,9 @@ fn investir(
     let personnel = d
         .production
         .commandement
-        .places_personnel(etat.niveau(IdBatiment::Commandement));
-    let robots_sans_cpu = etat.foreuse.robots.len() as f64 > b.robots_actifs as f64;
+        .places(etat.niveau(IdBatiment::Commandement))
+        .saturating_sub(etat.commandement.baies.len());
+    let robots_sans_cpu = b.cpu_utilise > b.cpu_total;
     if (robots_sans_cpu || cpu_libre < 1)
         && etat.commandement.personnel.len() < personnel
         && !en_route(etat, "androide_1")
@@ -1632,7 +1649,8 @@ fn investir(
                             && etat.commandement.personnel.len()
                                 < d.production
                                     .commandement
-                                    .places_personnel(etat.niveau(IdBatiment::Commandement))
+                                    .places(etat.niveau(IdBatiment::Commandement))
+                                    .saturating_sub(etat.commandement.baies.len())
                             && !en_route(etat, "androide_1")
                             && etat.tx >= 500 + RESERVE_TX
                         {

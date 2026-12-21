@@ -145,8 +145,8 @@
     }
     const pose = sorteDe(objet);
     if (pose?.sorte === 'robots') return vue.places.robots > vue.etat.foreuse.robots.length;
-    if (pose?.sorte === 'baies') return vue.places.baies > vue.etat.commandement.baies.length;
-    if (pose?.sorte === 'personnel') return vue.places.personnel > vue.etat.commandement.personnel.length;
+    if (pose?.sorte === 'baies' || pose?.sorte === 'personnel')
+      return vue.places.personnel > vue.etat.commandement.personnel.length + vue.etat.commandement.baies.length;
     if (catalogue.flottes.vaisseau.some((v) => v.id === objet)) return vue.places.vaisseaux > vue.etat.hangar.length;
     if (catalogue.flottes.equipement.some((e) => e.id === objet)) {
       const propulsion = objet === 'veh_moteur' || objet === 'veh_turbine';
