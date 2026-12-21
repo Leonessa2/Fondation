@@ -385,3 +385,5 @@ Licence Unsplash. Originaux dans `maquettes/images_provisoires/sources_d1456/` ;
 | obj_chassis_train | [Unsplash 2UPY1W-LCbA](https://unsplash.com/photos/2UPY1W-LCbA) |
 | obj_module_vidage | [Unsplash XTyNwgCYWTk](https://unsplash.com/photos/XTyNwgCYWTk) |
 | obj_module_ravitaillement | [Unsplash nipgFe8mWB8](https://unsplash.com/photos/nipgFe8mWB8) |
+| infra_barrage | [Unsplash Mo8l2XPCpAY](https://unsplash.com/photos/Mo8l2XPCpAY) |
+| obj_charge_breche | [Unsplash NO8y6H5tocA](https://unsplash.com/photos/NO8y6H5tocA) |
