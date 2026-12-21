@@ -1112,6 +1112,8 @@ pub struct FichierDepart {
     pub centrale_stock: BTreeMap<Combustible, f64>,
     pub entrepot: BTreeMap<String, f64>,
     pub arrivee: Arrivee,
+    /// D1365 : les choix du joueur pendant la prise en main.
+    pub choix: Vec<crate::choix::Choix>,
 }
 
 /// L'arrivée scénarisée d'un nouveau joueur (D524) : ce qui remplace la base neuve classique.

@@ -459,6 +459,11 @@ pub enum Action {
     ReparerVehicules {
         flotte: usize,
     },
+    /// D1365 : répondre à un choix de la prise en main.
+    Choisir {
+        choix: String,
+        option: String,
+    },
     /// Faire remorquer jusqu'à la base une flotte prise par la marée (D695).
     Remorquer {
         flotte: usize,
@@ -1709,6 +1714,7 @@ fn permise(d: &Donnees, etat: &EtatBase, action: &Action) -> bool {
         | Action::AllumerCentrale
         | Action::Relancer { .. }
         | Action::CommanderRepair { .. }
+        | Action::Choisir { .. }
         | Action::Lot { .. } => true,
         // On vend tout le minerai (sinon il manquerait des TX pour la suite), et à la bonne
         // compagnie : d'abord la Métropole la plus éloignée, puis la plus proche (D539).
@@ -1758,7 +1764,9 @@ fn permise(d: &Donnees, etat: &EtatBase, action: &Action) -> bool {
         Action::PoserTourelle { .. } => etape == TUTO_POSER_TOURELLES,
         Action::ChargerRaffinerie { .. } => etape == TUTO_RAFFINER,
         Action::ReparerBase => etape == TUTO_REPARER_BASE,
-        Action::Ameliorer { batiment } => etape == TUTO_RETAPER && *batiment == IdBatiment::Foreuse,
+        Action::Ameliorer { batiment } => {
+            etape == TUTO_RETAPER && *batiment == crate::choix::a_retaper(d, etat)
+        }
         Action::ReglerPuissance { mode, charge_pct } => {
             etape >= TUTO_REGLER_CHARGE
                 && *mode == Mode::Manuel
@@ -1817,6 +1825,7 @@ fn appliquer(
             etat.tutoriel = TUTO_FINI;
             Ok(())
         }
+        Action::Choisir { choix, option } => crate::choix::choisir(d, etat, choix, option),
         Action::TransfererIa => {
             if etat.tutoriel != TUTO_TRANSFERER_IA {
                 return Err(Refus::DemandeInvalide);
@@ -3447,6 +3456,7 @@ fn appliquer(
                 etat.mission = None;
             }
             if etat.tutoriel == TUTO_LIVRER {
+                crate::choix::livrer(d, etat);
                 etat.tutoriel = TUTO_ACHETER_CARBURANT;
             }
             Ok(())
@@ -4996,7 +5006,7 @@ fn geste_attendu(d: &Donnees, etat: &EtatBase) -> Action {
         TUTO_AFFECTER_MAINTENANCE => Action::AffecterMaintenance { generation: None },
         TUTO_REPARER_BASE => Action::ReparerBase,
         TUTO_RETAPER => Action::Ameliorer {
-            batiment: IdBatiment::Foreuse,
+            batiment: crate::choix::a_retaper(d, etat),
         },
         TUTO_REGLER_CHARGE => Action::ReglerPuissance {
             mode: Mode::Manuel,
@@ -5077,6 +5087,15 @@ pub fn mi_parcours(planete: &str, maintenant: i64) -> Result<EtatBase, Refus> {
 /// Toute la prise en main jouée comme un joueur pressé (le simulateur d'équilibrage, D871) : chaque geste dès
 /// qu'il est possible, sinon on attend 20 s (un trajet, un cargo). Rend la base en jeu libre et l'heure de la fin.
 pub fn prise_en_main_jouee(planete: &str, debut: i64) -> Result<(EtatBase, i64), Refus> {
+    prise_en_main_choisie(planete, debut, 0)
+}
+
+/// La même, en prenant à chaque choix (D1365) l'option de ce rang, ou la dernière.
+pub fn prise_en_main_choisie(
+    planete: &str,
+    debut: i64,
+    rang: usize,
+) -> Result<(EtatBase, i64), Refus> {
     let d = crate::donnees::donnees_de(planete);
     let mut etat = EtatBase::arrivee_avec(d, debut);
     let mut maintenant = debut;
@@ -5088,6 +5107,13 @@ pub fn prise_en_main_jouee(planete: &str, debut: i64) -> Result<(EtatBase, i64),
         // D985 : l'IA fait prendre le prêt de départ chez Floresance, à l'étape des annonces.
         if etat.tutoriel >= TUTO_OUVRIR_ANNONCES && !etat.pret_depart {
             jouer(&mut etat, &Action::EmprunterDepart, maintenant)?;
+        }
+        if let Some(c) = crate::choix::ouvert(d, &etat) {
+            let choisir = Action::Choisir {
+                choix: c.id.clone(),
+                option: c.option[rang.min(c.option.len() - 1)].id.clone(),
+            };
+            jouer(&mut etat, &choisir, maintenant)?;
         }
         let avant = etat.tutoriel;
         let geste = geste_attendu(d, &etat);

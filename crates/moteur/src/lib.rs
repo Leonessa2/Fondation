@@ -29,6 +29,7 @@ pub mod carnet;
 pub mod caserne;
 pub mod change;
 pub mod chantiers;
+pub mod choix;
 pub mod combat;
 pub mod commandes_metropoles;
 pub mod comptoir;

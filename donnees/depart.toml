@@ -57,3 +57,67 @@ charbon = 1000.0
 hexatag = 1.0
 minerai_brut = 300.0
 robx_1 = 3.0
+
+# --- Les choix du joueur pendant la prise en main (D1365) ---
+# Un choix par chapitre, du 2 au 6, et un face à la horde. Aucune option n'est un piège : elles valent à peu près autant,
+# mais servent une autre façon de jouer. `etapes` : quand le choix se pose. `a_la_livraison` : versé au client servi, à
+# l'étape de la livraison. `retape` : le bâtiment que le joueur remet à neuf. `degats_pct` : ce que le Fox y laisse.
+# PROVISOIRE (Q-PEM12) : tous les chiffres.
+[[choix]]
+id = "acompte"
+etapes = [8, 9]
+[[choix.option]]
+id = "avance"
+# Pas plus : Repair réparerait toute la base, et il ne resterait rien à apprendre au Chantier.
+tx = 20
+[[choix.option]]
+id = "plaques"
+objets = { plaque = 2.0 }
+
+[[choix]]
+id = "piste"
+etapes = [11, 12]
+[[choix.option]]
+id = "calcul"
+objets = { androide_1 = 2.0 }
+[[choix.option]]
+id = "armurerie"
+objets = { gen_bouclier_1 = 1.0 }
+[[choix.option]]
+id = "reserve"
+objets = { plaque = 30.0, fil = 25.0 }
+
+# Les deux seuls bâtiments rebranchés que le niveau 1 change vraiment : l'Excavation passe de 3 à 6 robots, le Quai d'une
+# à deux commandes à la fois. (La Centrale n'y gagne rien, le Chantier 1 %.)
+[[choix]]
+id = "retape"
+etapes = [19]
+[[choix.option]]
+id = "foreuse"
+retape = "foreuse"
+[[choix.option]]
+id = "quai"
+retape = "quai"
+
+[[choix]]
+id = "paiement"
+etapes = [22]
+[[choix.option]]
+id = "prime"
+tx = 300
+a_la_livraison = true
+[[choix.option]]
+id = "robot"
+objets = { robx_1 = 1.0 }
+a_la_livraison = true
+
+[[choix]]
+id = "horde"
+etapes = [33]
+[[choix.option]]
+id = "large"
+[[choix.option]]
+id = "ras"
+tx = 250
+a_la_livraison = true
+degats_pct = 30.0

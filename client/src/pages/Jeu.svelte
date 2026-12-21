@@ -162,13 +162,18 @@
         pct: d.metropole.regles.taxe_pct,
         net: nombre(brut - taxe - course),
         cours: r.baisse_cours_pct,
-        degats: nombre(d.metropole.repair.degats_passe_pct),
+        // D1365 : les vrais dégâts, que l'avance négociée change.
+        degats: nombre(jeu.vue?.etat.degats_pct ?? d.metropole.repair.degats_passe_pct),
         prime: nombre(d.missions.mission.find((m) => m.id === d.missions.tutoriel)?.prime_tx ?? 0),
         livraison: nombre(r.livraison_tx),
         // D1191 : le prêt de départ et ses modalités de remboursement.
         pret: nombre(d.capitale.prets.depart_tx),
         part: nombre(d.capitale.prets.depart_part_pct),
         taux: nombre(d.capitale.prets.depart_taux_pct),
+      }, {
+        ...jeu.vue!.etat.choix,
+        // La charge que le joueur a donnée à la Centrale vaut un choix : l'IA la commente.
+        charge: jeu.vue!.etat.centrale.charge_pct >= 90 ? 'forte' : 'douce',
       });
     });
   });

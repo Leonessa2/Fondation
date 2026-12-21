@@ -522,6 +522,9 @@ pub struct EtatBase {
     /// D1362 : les buts du carnet de colonie atteints, dont l'aide de la Capitale est versée.
     #[serde(default)]
     pub carnet: Vec<String>,
+    /// D1365 : les choix du joueur pendant la prise en main (choix → option).
+    #[serde(default)]
+    pub choix: BTreeMap<String, String>,
     /// D1362 : la première horde du jeu libre a été lancée.
     #[serde(default)]
     pub premiere_horde: bool,
@@ -1069,6 +1072,7 @@ impl EtatBase {
             mission: None,
             missions_faites: Vec::new(),
             carnet: Vec::new(),
+            choix: BTreeMap::new(),
             premiere_horde: false,
             trouvailles: 0,
             premieres_trouvailles: false,

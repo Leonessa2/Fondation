@@ -331,3 +331,14 @@ Reste ouvert : les chapitres 2 à 6 suivent toujours des consignes, sans choix d
 | Première course trop loin | 11 min en médiane sur Teide, 17 au pire | Lieux choisis pour chaque base : 1 à 3 min le plus souvent |
 | Rien de garanti à découvrir près de chez soi | trouvailles au hasard | Trois trouvailles posées autour de la base |
 | Trajets du tutoriel | 85 s en médiane, 129 au pire | Vitesse 30 → 50 |
+
+### De vrais choix (D1365)
+| Chapitre | Avant | Maintenant |
+|---|---|---|
+| 2 à 6 | Des consignes, une seule réponse | Un choix par chapitre, avec un effet durable |
+| 8 | Contourner la horde, obligatoire | Passer au large, ou la frôler pour 250 TX |
+| Son | Muet | Dix effets ; la musique attend les morceaux de Preda |
+
+| N° | Question |
+|---|---|
+| Q-PEM12 | Les gains de chaque choix sont-ils au bon niveau ? (valeurs de Claude) |

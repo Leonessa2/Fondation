@@ -157,7 +157,7 @@
           {#if deplie}
             <div class="dedans">
               {#if debut}
-                {#if !(etape === TUTO.RETAPER && p.id === 'foreuse')}
+                {#if !(etape === TUTO.RETAPER && p.id === batimentVise(etape))}
                   <ActionDebut {vue} batiment={p.id} />
                 {:else}
                   <Travaux fiche={p.fiche} vise={etape === TUTO.RETAPER && !parle && p.id === batimentVise(etape)} />

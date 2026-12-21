@@ -473,6 +473,10 @@ missions_faites: Array<string>,
  */
 carnet: Array<string>, 
 /**
+ * D1365 : les choix du joueur pendant la prise en main (choix → option).
+ */
+choix: { [key in string]: string }, 
+/**
  * D1362 : la première horde du jeu libre a été lancée.
  */
 premiere_horde: boolean, 

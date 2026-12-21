@@ -471,6 +471,12 @@
         <span><b>{n}</b> {duree(attente(n))}</span>
       {/each}
     </div>
+    <p class="note">
+      <b>Tes choix pendant la prise en main</b> (D1365) : l’IA, CashCaillou et le Fixer te laissent décider : une avance ou des
+      plaques, l’allée de l’Entrepôt à fouiller, le bâtiment à remettre à neuf, la charge de la Centrale, la prime du Fixer, et
+      comment passer la horde. Aucune réponse n’est un piège : elles valent à peu près autant, mais servent une autre façon de
+      jouer. L’IA s’en souvient.
+    </p>
     {#if jeu.vue}
       <p class="note">
         <b>Carnet de colonie</b> (D1361, D1362) : après la prise en main, trois voies au choix. Chaque but atteint vaut une aide au

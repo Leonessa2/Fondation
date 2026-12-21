@@ -38,6 +38,8 @@
     progression,
     alerte,
     attente,
+    choixPose,
+    repondre,
     couperCourant,
     repliqueSuivante,
     TUTO,
@@ -45,6 +47,7 @@
   } from '../../lib/visio.svelte';
   import { sonner } from '../../lib/son.svelte';
   import textes from '../../textes/fr.json';
+  import type { OptionChoix } from '../../types/OptionChoix';
   import type { VueBase } from '../../types/VueBase';
   import {
     compteLot,
@@ -88,6 +91,17 @@
     if (visio.file.length > 0) sonner('message');
   });
   const replique = $derived((recul > 0 ? visio.passees.at(-recul) : visio.file[0]) ?? null);
+  // D1365 : le choix que l'IA pose, et ses réponses.
+  const motsChoix: Record<string, Record<string, { nom: string; effet: string }>> = t.choix;
+  const choix = $derived(jeu.catalogue!.depart.choix.find((c) => c.id === choixPose()) ?? null);
+  function gain(o: OptionChoix): string {
+    const objets = Object.entries(o.objets).map(([objet, quantite]) => ({ objet, quantite: quantite ?? 0 }));
+    const recu = [...(o.tx > 0 ? [`+${nombre(o.tx)} TX`] : []), ...(objets.length > 0 ? [contenuCargo(objets, true)] : [])].join(' · ');
+    return recu && o.a_la_livraison ? `${recu} ${t.choix_livraison}` : recu;
+  }
+  async function choisir(id: string, option: string): Promise<void> {
+    if (await agir({ type: 'choisir', choix: id, option })) repondre(id, option);
+  }
   const avancee = $derived(progression(etape));
   const but = $derived(objectif(etape));
   const reste = $derived(visio.file.length - 1);
@@ -521,6 +535,18 @@
               {/if}
               {#if recul > 0}
                 <button class="btn sm" onclick={() => (recul = 0)}>{t.revenir}</button>
+              {:else if choix}
+                <!-- D1365 : le joueur choisit ; chaque réponse dit ce qu'elle rapporte. -->
+                <div class="choix">
+                  {#each choix.option as o (o.id)}
+                    {@const mots = motsChoix[choix.id][o.id]}
+                    <button class="reponse" disabled={jeu.occupe} onclick={() => void choisir(choix.id, o.id)}>
+                      <strong>{mots.nom}</strong>
+                      {#if gain(o)}<b class="gain">{gain(o)}</b>{/if}
+                      <span>{remplir(mots.effet, { degats: nombre(o.degats_pct) })}</span>
+                    </button>
+                  {/each}
+                </div>
               {:else if attente() === 'silence'}
                 <!-- D1360 : l’alerte du chapitre 4. -->
                 <button class="btn plein clignote" disabled={alerte.noir} onclick={couperCourant}>{t.couper_courant}</button>
@@ -1265,6 +1291,49 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+  }
+  /* D1365 : les réponses d'un choix, l'une sous l'autre. */
+  .suite:has(.choix) {
+    flex-wrap: wrap;
+  }
+  .choix {
+    display: grid;
+    flex: 1 0 100%;
+    order: -1;
+    gap: 6px;
+    min-width: 0;
+  }
+  .reponse {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 10px;
+    min-height: 44px;
+    padding: 7px 10px;
+    background: rgba(67, 209, 255, 0.07);
+    border: 1px solid rgba(67, 209, 255, 0.45);
+    color: #b9cfe6;
+    font: inherit;
+    font-size: 12px;
+    line-height: 1.3;
+    text-align: left;
+    cursor: pointer;
+  }
+  .reponse:hover:not(:disabled),
+  .reponse:focus-visible {
+    background: rgba(67, 209, 255, 0.18);
+    border-color: #43d1ff;
+  }
+  .reponse strong {
+    color: #fff;
+    font-size: 13.5px;
+  }
+  .reponse .gain {
+    grid-column: 1 / -1;
+    color: #ffb84a;
+    font-weight: 600;
+  }
+  .reponse span {
+    grid-column: 1 / -1;
   }
   .suite:empty {
     display: none;

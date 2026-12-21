@@ -39,8 +39,8 @@
   const etape = $derived(vue.etat.tutoriel);
   // Prise en main : l'état que l'IA donne au bâtiment (éteint, en marche…), à la place de son état chiffré.
   const eteint = $derived(debut ? statutDebut(etape, id) : null);
-  // Le seul « Retaper » de la prise en main : celui de la mine (TUTO.RETAPER).
-  const retaperDebut = $derived(debut && etape === TUTO.RETAPER && id === 'foreuse');
+  // Le seul « Retaper » de la prise en main : celui du bâtiment choisi par le joueur (TUTO.RETAPER, D1365).
+  const retaperDebut = $derived(debut && etape === TUTO.RETAPER && id === batimentVise(etape));
   // D1191 (Preda, 18/12 : « il manque les sous-pages à la Centrale lors du tuto ») : dès que l'IA fait découvrir la
   // Salle des machines, la Centrale a ses sous-pages du jeu libre (Machines, Pompes, Chaudières, Turbines, Puissance).
   const sousPages = $derived(!debut || (id === 'centrale' && etape >= TUTO.REGLER_CHARGE));

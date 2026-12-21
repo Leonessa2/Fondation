@@ -17,9 +17,10 @@ export type Voix = 'ia' | 'fixer' | 'cashcaillou' | 'pilote' | 'sellr' | 'repair
  * Une réplique, avec son numéro (« E1M3 » = étape 1, message 3) pour la retrouver dans les textes.
  * `attend` : la réplique passe d'elle-même quand le joueur a fait ce geste (D531).
  * `montre` : ce que la réplique désigne à l'écran, qui clignote tant qu'elle est affichée.
+ * `si` : la réplique ne se dit que si le joueur a fait ce choix (« piste:calcul »), ou pas (« !horde:ras ») (D1365).
  * `tel` : le texte sur téléphone, quand celui du PC parle d'un endroit de l'écran qui n'y existe pas.
  */
-export type Replique = { code: string; voix: Voix; texte: string; attend?: string; montre?: string; tel?: string };
+export type Replique = { code: string; voix: Voix; texte: string; attend?: string; montre?: string; tel?: string; si?: string };
 
 /** Étapes de la prise en main : les mêmes nombres que dans le moteur (`etat.rs`, `TUTO_*`). */
 export const TUTO = {
@@ -118,13 +119,16 @@ function garder(replique: Replique | undefined): void {
 }
 
 /** Joue la scène de l'étape atteinte (une seule fois par étape). */
-export function suivreTutoriel(etape: number, valeurs: Record<string, string | number>): void {
+export function suivreTutoriel(etape: number, valeurs: Record<string, string | number>, choix: Partial<Record<string, string>>): void {
   if (visio.etape === etape) return;
   // À l'ouverture du jeu, une base déjà sortie du premier chapitre ne rejoue rien.
   const premiereFois = visio.etape === null;
   visio.etape = etape;
   if (premiereFois && etape >= TUTO.LIBRE) return;
-  const scene = scenes[String(etape)] ?? [];
+  // D1365 : une réplique qui dépend d'un choix reste tant que la scène ne l'a pas posé ; la réponse fait le tri.
+  const toutes = scenes[String(etape)] ?? [];
+  const pose = (id: string): boolean => choix[id] === undefined && toutes.some((r) => r.attend === `choix:${id}`);
+  const scene = toutes.filter((r) => r.si === undefined || pose(r.si.replace(/^!|:.*$/g, '')) || vaut(r.si, choix));
   // Le joueur vient de faire ce qu'on lui demandait : la nouvelle scène remplace l'ancienne.
   garder(visio.file[0]);
   visio.file = scene.map((r) => ({ ...r, texte: remplir(ui.etroit && r.tel ? r.tel : r.texte, valeurs) }));
@@ -132,8 +136,37 @@ export function suivreTutoriel(etape: number, valeurs: Record<string, string | n
   const [etapeLue, dejaLues] = (lireStockage() ?? '').split(':').map(Number);
   lues = premiereFois && etapeLue === etape ? Math.min(dejaLues || 0, Math.max(0, visio.file.length - 1)) : 0;
   visio.file.splice(0, lues);
+  // Un choix déjà fait ne se pose plus (page rechargée ailleurs).
+  const dejaFait = visio.file[0]?.attend?.match(/^choix:(.*)$/)?.[1];
+  if (dejaFait && choix[dejaFait] !== undefined) {
+    visio.file.shift();
+    lues += 1;
+  }
   debutScene = Date.now();
   noterLecture();
+}
+
+function vaut(si: string, choix: Partial<Record<string, string>>): boolean {
+  const [id, option] = si.replace('!', '').split(':');
+  return (choix[id] === option) !== si.startsWith('!');
+}
+
+/** D1365 : le choix que l'IA pose en ce moment au joueur (null : aucun). */
+export function choixPose(): string | null {
+  return attente()?.match(/^choix:(.*)$/)?.[1] ?? null;
+}
+
+/** D1365 : le joueur a répondu : la scène ne garde que ce qui va avec sa réponse. */
+export function repondre(choix: string, option: string): void {
+  const reponse = { [choix]: option };
+  visio.file = visio.file.filter((r) => r.si === undefined || r.si.replace(/^!|:.*$/g, '') !== choix || vaut(r.si, reponse));
+  repliqueSuivante();
+}
+
+/** D1365 : le bâtiment que le joueur remet à neuf au chapitre 4 (l'Excavation, sans choix de sa part). */
+function aRetaper(): IdBatiment {
+  const c = jeu.vue?.etat.choix.retape;
+  return c === 'quai' ? 'quai' : 'foreuse';
 }
 
 /** Quand la scène en cours a commencé (ms). */
@@ -217,6 +250,8 @@ export function attente(): string | null {
 export function pret(): boolean {
   // D1354 : pendant que la horde arrive (« combat »), l’IA ne demande rien : rien ne clignote.
   // D1360 : de même pendant l’alerte du chapitre 4, où seul compte le bouton « Couper le courant ».
+  // D1365 : ni pendant un choix.
+  if (choixPose() !== null) return false;
   if (visio.file[0]?.attend === 'combat' || visio.file[0]?.attend === 'silence') return false;
   return visio.file.length <= 1 || visio.file[0].attend !== undefined;
 }
@@ -264,9 +299,10 @@ export function batimentVise(etape: number): IdBatiment | null {
     case TUTO.POSER_ROBOTS:
     case TUTO.VIDER_FOREUSE:
     case TUTO.RETIRER_ROBOTS:
-    case TUTO.RETAPER:
     case TUTO.REMETTRE_FOREUSE:
       return 'foreuse';
+    case TUTO.RETAPER:
+      return aRetaper();
     case TUTO.ACTIVER_SPATIOPORT:
       return 'spatioport';
     case TUTO.FORMER_FLOTTE:

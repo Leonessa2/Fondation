@@ -426,3 +426,17 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. PROVISO
 - **Vérifié** : une route pour chaque course et chaque trouvaille depuis les 240 emplacements. La première heure simulée depuis trois vraies bases de Teide : 3 tranches de cinq minutes sans geste sur 45. La mesure de D1362 partait d’une base collée à une Métropole, trop favorable.
 - **Corrigé** : un glissé commencé sur un repère (la base, une trouvaille, une Métropole) ne déplaçait pas la carte ; au doigt, elle semblait bloquée. Essayé à la souris en 1024 × 768 et au doigt en 390 × 844 : glisser, zoomer ou pincer, toucher un repère.
 - Le simulateur suit : `SIM_EMPLACEMENT` place la base à un vrai emplacement.
+
+**D1365 · 21/12/2026 · De vrais choix pendant la prise en main, et les premiers sons** (Preda, 21/12 : « télécharge les trois packs de sons et poursuis avec les vrais choix au joueur dans les chapitres 2 à 6 »).
+- **Un choix par chapitre, du 2 au 6, et un face à la horde**, posé par la voix qui parle, dans le visiophone. Chaque réponse dit ce qu’elle rapporte. Aucune n’est un piège, chacune sert une façon de jouer :
+  - ch. 2, le pilote de CashCaillou : 20 TX d’avance (Repair répare mieux la base) ou 2 plaques ;
+  - ch. 3, l’allée de l’Entrepôt à fouiller : 2 androïdes, 1 générateur de bouclier, ou 30 plaques et 25 fils ;
+  - ch. 4, le bâtiment remis à neuf : l’Excavation (de 3 à 6 robots) ou le Quai (deux commandes à la fois) ;
+  - ch. 5, la charge de la Centrale : le joueur dose, l’IA commente sa prudence ou son audace ;
+  - ch. 6, la prime du Fixer : 300 TX ou un ROBX Gen I, versés à la livraison ;
+  - ch. 8, la horde : passer au large, ou la frôler en la filmant (250 TX du Front, le Fox perd 30 %).
+- **L’IA s’en souvient** : ses répliques changent sur le moment, à la livraison et aux adieux.
+- **Moteur** : `moteur/src/choix.rs`, options et chiffres dans `donnees/depart.toml`, `Action::Choisir`, `EtatBase.choix`. Répliques : `si` (« piste:calcul », « !horde:ras ») dans `fr.json`. Une base sans choix garde l’ancien déroulement.
+- **Écartés après mesure** : la Centrale et le Chantier au choix du ch. 4 (rien, ou 1 %, au niveau 1) ; la baie de calcul (sans effet dans les règles) ; une avance de 60 TX (toute la base réparée, l’étape suivante bloquait).
+- **Sons** : dix effets tirés de trois packs CC0 (sources dans `client/src/sons/LISEZMOI.md`), réglables au smartphone. Choisis sur mesures (durée, force, hauteur), pas encore à l’oreille.
+- **PROVISOIRE (Q-PEM12)** : tous les chiffres des choix.
