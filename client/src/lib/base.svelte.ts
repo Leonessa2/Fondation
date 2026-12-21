@@ -226,7 +226,7 @@ export function annoncer(avis: Avis): void {
 }
 
 /** Montre un avis quelques secondes, sans le garder au journal. */
-function afficher(avis: Avis): void {
+export function afficher(avis: Avis): void {
   // D1367 : pendant la prise en main, une nouvelle du journal ne se pose pas sur le bouton à toucher : l'IA la commente,
   // et le Canal Radio la garde.
   if (avis.lien && (jeu.vue?.etat.tutoriel ?? TUTO.LIBRE) < TUTO.LIBRE) return;

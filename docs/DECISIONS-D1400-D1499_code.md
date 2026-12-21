@@ -441,3 +441,9 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Bouton « Au hasard »** sur la page de démonstration : un combat tiré au sort à chaque clic.
 - **Vérifié** : 120 combats tirés au sort et joués en entier (`outils/modeles3d/combats.mjs`) : aucune erreur, personne dans les murs, aucun chevauchement relevé. 60 images par seconde en qualité maximale de 390 × 844 à 1920 × 1080 (PC de Preda, navigateur sans fenêtre). **Pas vu** : un petit PC, un vrai téléphone, un vrai combat joué dans une partie.
 - **Reste faible** : boules de feu trop rondes, épaves noircies mais entières, fenêtres des villes en simple damier.
+
+**D1467 · 21/12/2026 · Carburant dans la Cuve seulement, bouton Hyperespace, repère des cristaux** (Preda, 21/12). Codé.
+- **Carburant** : il se lit dans la Cuve du véhicule et nulle part ailleurs ; il n'est plus listé dans le Stockage, ni dans la ligne « stockage » du résumé d'une flotte, qui donne la Cuve à part. Un clic sur lui dans la Cuve ouvre sa fiche ; de véhicule à véhicule, il passe de Cuve à Cuve. Le bloc « Cuve : … km » de la route était déjà retiré (D1462).
+- **Hyperespace** (avant : « Saut ») : un bouton à côté de « Voir sur la carte », grisé tant que la flotte ne peut pas sauter ; touché, il dit pourquoi. Allumé, il ouvre ses destinations juste dessous. Le bloc du bas de page est retiré ; en vol, en escale et en raid, rien ne change (D1452).
+- **Gisements et météorites sur la carte** : un signe dessiné (rond noir en pointillés orange de ce qui se ramasse, trois cristaux de la couleur de la roche) à la place de l'image.
+- Sur grand écran, les colonnes des équipements s'alignent d'une ligne à l'autre.
