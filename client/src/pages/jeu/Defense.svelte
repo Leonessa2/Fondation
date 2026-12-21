@@ -209,7 +209,7 @@
   }
   .v {
     font: 12px var(--mono);
-    white-space: nowrap;
+    white-space: normal; /* D1410 : PV, recharge et MW passent à la ligne, ils ne sortent plus de la case. */
   }
   .v small {
     font-size: 11px;

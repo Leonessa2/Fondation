@@ -390,6 +390,8 @@
   async function soutenir(numero: number, structure: string, nom: string): Promise<void> {
     await demander(() => api.soutenir({ flotte: numero, structure }), remplir(ts.parti, { nom: nomFlotte(vue, numero), cible: nom }));
   }
+  /** D1410 : le soutien demandé, à confirmer : son explication ne se lit qu’à ce moment-là. */
+  let soutienDemande = $state<{ flotte: number; cle: string } | null>(null);
   /** D1127 : une flotte sur place détruit la horde de l'Essaim en soutien sur la structure infestée. */
   async function desinfecter(numero: number, structure: string, nom: string): Promise<void> {
     await demander(() => api.desinfecter({ flotte: numero, structure }), remplir(ts.desinfection, { nom: nomFlotte(vue, numero), cible: nom }));
@@ -1913,6 +1915,7 @@
     } else voyager(vue.base, bloque ? z : Math.max(z, NIVEAUX[1].z));
   }
   function choisir(lieu: Lieu) {
+    soutienDemande = null;
     // D1336 : un lieu cliqué pendant « Se déplacer » est une destination : sa fiche va droit à l'envoi.
     versIci = deplacement ? lieu.id : null;
     deplacement = false;
@@ -2727,15 +2730,27 @@
                 {remplir(ts.desinfecter, { nom: nomFlotte(vue, f.numero) })}
               </button>
             {/if}
+          {:else if soutienDemande?.flotte === f.numero && soutienDemande.cle === s.cle}
+            <p class="aide">{infestee(s.cle) ? ts.aide_infestee : ts.aide}</p>
+            <button
+              class="btn plein"
+              disabled={jeu.occupe}
+              onclick={() => {
+                soutienDemande = null;
+                void soutenir(f.numero, s.cle, s.nom);
+              }}
+            >
+              {ts.confirmer}
+            </button>
+            <button class="btn ghost" onclick={() => (soutienDemande = null)}>{ts.annuler}</button>
           {:else}
-            <button class="btn" disabled={jeu.occupe} onclick={() => void soutenir(f.numero, s.cle, s.nom)}>
+            <button class="btn" disabled={jeu.occupe} onclick={() => (soutienDemande = { flotte: f.numero, cle: s.cle })}>
               {remplir(ts.soutenir, { nom: nomFlotte(vue, f.numero) })}
             </button>
           {/if}
         {:else}
           <span class="flotte">{ts.aucune_flotte}</span>
         {/each}
-        <p class="aide">{infestee(s.cle) ? ts.aide_infestee : ts.aide}</p>
       {/if}
       {#if fiche.voisin && libreCarte && !guide}
         <!-- Couvrir un voisin (D689, D60) : la flotte armée part défendre sa base. -->
@@ -3783,6 +3798,16 @@
   .fiche > :global(*) {
     flex-shrink: 0;
   }
+  /* D1410 : un bouton au texte long (le nom d'une flotte…) passe à la ligne, il ne sort jamais de la fiche. */
+  .fiche :global(.btn) {
+    height: auto;
+    min-height: 34px;
+    padding: 7px 10px;
+    line-height: 1.3;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   .fiche header {
     display: flex;
     align-items: center;
@@ -4076,6 +4101,9 @@
     max-height: calc(100% - 70px);
   }
   /* La barre des flottes reste visible sous la fiche. */
+  .etroit .fiche :global(.btn) {
+    min-height: 40px;
+  }
   .etroit .fiche.haute {
     bottom: 58px;
   }

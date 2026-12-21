@@ -19,8 +19,9 @@
   const missions = jeu.catalogue!.missions.mission;
   const etape = $derived(vue.etat.tutoriel);
 
-  /** `faire` : un ordre qui ne passe pas par une action de la base (un point d'un autre colon, D631). */
-  type Ordre = { action?: Action; faire?: () => Promise<boolean>; libelle: string; succes?: string; etape: number };
+  /** D1410 : le bouton dit le geste et son prix ; `note`, au-dessus, dit de quoi il s’agit (objet, stock, lieu).
+   *  `faire` : un ordre qui ne passe pas par une action de la base (un point d'un autre colon, D631). */
+  type Ordre = { action?: Action; faire?: () => Promise<boolean>; libelle: string; note?: string; succes?: string; etape: number };
   const ordres = $derived.by((): Ordre[] => {
     const flotte = vue.etat.flottes[numero];
     if (!flotte) return [];
@@ -59,7 +60,8 @@
       const prime = survivants * jeu.catalogue!.evenements.regles.prime_survivant_tx;
       liste.push({
         action: { type: 'deposer_survivants', flotte: numero },
-        libelle: remplir(t.deposer_survivants, { n: survivants, prime }),
+        libelle: remplir(t.deposer_survivants, { prime }),
+        note: remplir(t.deposer_survivants_note, { n: survivants }),
         succes: remplir(t.survivants_deposes, { n: survivants, prime }),
         etape: TUTO.LIBRE,
       });
@@ -80,7 +82,8 @@
       liste.push({
         faire: () =>
           recupererPublic({ base: p.base, numero: p.point.numero, flotte: numero }, remplir(t.recupere_interet, { nom })),
-        libelle: remplir(t.recuperer_public, { nom: p.repere_par }),
+        libelle: t.recuperer_public,
+        note: remplir(t.recuperer_public_note, { nom: p.repere_par }),
         etape: TUTO.LIBRE,
       });
     }
@@ -88,7 +91,8 @@
     for (const v of publics.abandonnees.filter((v) => estA(flotte, v.point))) {
       liste.push({
         faire: () => attaquerAbandonnee({ base: v.nom, flotte: numero }, remplir(t.abandonnee_attaquee, { nom: v.nom })),
-        libelle: remplir(t.attaquer_abandonnee, { nom: v.nom }),
+        libelle: t.attaquer_abandonnee,
+        note: remplir(t.attaquer_abandonnee_note, { nom: v.nom }),
         etape: TUTO.LIBRE,
       });
     }
@@ -150,7 +154,8 @@
         const nom = nomObjet(a.objet);
         liste.push({
           action: { type: 'acheter_mine', flotte: numero, mine: m.id, objet: a.objet, quantite: 100 },
-          libelle: remplir(t.acheter_mine, { nom, prix: Math.ceil(100 * a.prix_tx - 1e-9), stock: nombre(Math.floor(stockMine(m.id, a.objet))) }),
+          libelle: remplir(t.acheter_mine, { prix: nombre(Math.ceil(100 * a.prix_tx - 1e-9)) }),
+          note: remplir(t.acheter_mine_note, { nom, stock: nombre(Math.floor(stockMine(m.id, a.objet))) }),
           succes: remplir(m.ferme ? t.achete_ferme : t.achete_mine, { nom }),
           etape: TUTO.LIBRE,
         });
@@ -166,7 +171,8 @@
         for (const ville of p.villes) {
           liste.push({
             action: { type: 'franchir_iris', flotte: numero, ville },
-            libelle: remplir(t.franchir_iris, { ville: nomVille(ville), tx: peage }),
+            libelle: remplir(t.franchir_iris, { tx: nombre(peage) }),
+            note: remplir(t.franchir_iris_note, { ville: nomVille(ville) }),
             succes: remplir(t.iris_franchi, { ville: nomVille(ville) }),
             etape: TUTO.LIBRE,
           });
@@ -181,7 +187,8 @@
         const nom = nomObjet(a.objet);
         liste.push({
           action: { type: 'acheter_camp', flotte: numero, camp: c.id, objet: a.objet, quantite },
-          libelle: remplir(t.acheter_camp, { nom, quantite: vrac ? `${quantite} kg` : `${quantite}`, prix: Math.ceil(quantite * a.prix_tx) }),
+          libelle: remplir(t.acheter_camp, { quantite: vrac ? `${quantite} kg` : `${quantite}`, prix: nombre(Math.ceil(quantite * a.prix_tx)) }),
+          note: nom,
           succes: remplir(t.achete_camp, { nom }),
           etape: TUTO.LIBRE,
         });
@@ -191,7 +198,7 @@
         const prix = jeu.catalogue!.marche_noir.regles.effacer_casier_tx;
         liste.push({
           action: { type: 'effacer_casier', flotte: numero, camp: c.id },
-          libelle: remplir(t.effacer_casier, { prix }),
+          libelle: remplir(t.effacer_casier, { prix: nombre(prix) }),
           succes: t.casier_efface,
           etape: TUTO.LIBRE,
         });
@@ -204,7 +211,8 @@
       const prix = Math.floor(kgDechets * jeu.catalogue!.recyclage.enlevement_kg_tx + 1e-9);
       liste.push({
         action: { type: 'enlever_dechets', flotte: numero },
-        libelle: remplir(t.enlever_dechets, { kg: Math.round(kgDechets), prix }),
+        libelle: remplir(t.enlever_dechets, { prix: nombre(prix) }),
+        note: remplir(t.enlever_dechets_note, { kg: nombre(Math.round(kgDechets)) }),
         succes: t.dechets_enleves,
         etape: TUTO.LIBRE,
       });
@@ -214,13 +222,40 @@
   });
 </script>
 
-{#each ordres as ordre (ordre.libelle)}
-  <button
-    class="btn plein bloc"
-    class:clignote={ordre.etape === etape && pret()}
-    disabled={jeu.occupe}
-    onclick={() => void (ordre.faire ? ordre.faire() : ordre.action && agir(ordre.action, ordre.succes))}
-  >
-    {ordre.libelle}
-  </button>
+{#each ordres as ordre, i (`${i}:${ordre.note ?? ''}:${ordre.libelle}`)}
+  <div class="geste">
+    {#if ordre.note}<span class="note">{ordre.note}</span>{/if}
+    <button
+      class="btn plein bloc"
+      class:clignote={ordre.etape === etape && pret()}
+      disabled={jeu.occupe}
+      onclick={() => void (ordre.faire ? ordre.faire() : ordre.action && agir(ordre.action, ordre.succes))}
+    >
+      {ordre.libelle}
+    </button>
+  </div>
 {/each}
+
+<style>
+  .geste {
+    display: grid;
+    gap: 4px;
+  }
+  .geste + :global(.geste) {
+    margin-top: 4px;
+  }
+  .note {
+    color: #c9dbef;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  /* D1410 : un texte plus long que le bouton passe à la ligne, il ne sort jamais du cadre. */
+  .geste .btn.bloc {
+    height: auto;
+    min-height: 34px;
+    padding: 7px 10px;
+    line-height: 1.3;
+    text-align: center;
+    white-space: normal;
+  }
+</style>

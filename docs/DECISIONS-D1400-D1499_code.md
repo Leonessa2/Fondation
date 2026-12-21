@@ -60,3 +60,9 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - Le visiophone replié ne couvre plus le Chantier dans la barre des bâtiments, ni les chiffres de l'en-tête.
 - Station des eaux et Usine à gaz : leur propre symbole (goutte, bonbonne) et leur photo, plus de phrase en double. Ateliers : « kg / h » au lieu de « kg / h / h ».
 - Page Gouvernement : un texte quand le stock de la Capitale est vide, un autre quand aucun bastion en service ne peut être servi d'abord ; la vignette dit « Gouv. » (le mot entier était coupé).
+
+**D1410 · 21/12/2026 · Des boutons lisibles, le soutien expliqué à la confirmation** (retour du joueur Kewop, puis Preda, 21/12 : « pas besoin du paragraphe sur la mise en support, celui-ci apparaîtra quand tu demanderas la confirmation » ; « vérifie que les boutons soient tous lisibles, pas besoin d'écrire autant d'informations dedans »).
+- **Ordres d'une flotte** (`Ordres.svelte`, carte et page de la flotte) : le bouton ne dit plus que le geste et son prix (« Acheter 100 kg · 150 TX ») ; l'objet, le stock ou le lieu se lisent sur une ligne au-dessus (« Poireaux · 3 000 kg en stock »). Mines, fermes, marché noir, Iris, déchets, survivants, points repérés par un autre, colonies abandonnées.
+- **Soutien** : la fiche ne montre plus le paragraphe ; « Soutenir avec … » l'ouvre avec « Confirmer le soutien » et « Annuler ».
+- Dans les fiches de la carte, un bouton au texte trop long (nom de flotte) passe à la ligne au lieu d'être coupé. Au Périmètre, les chiffres du générateur de bouclier ne sortent plus de leur case.
+- Contrôle automatique des boutons sur les fiches de la carte et une soixantaine de pages, en 1024, 1366 et 375 px de large.
