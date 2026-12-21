@@ -3,10 +3,11 @@
   import { activerConseils, ui } from '../../lib/interface.svelte';
   import { musique, reglerVolume } from '../../lib/musique.svelte';
   import { choisir, choix, type Choix } from '../../lib/qualite-carte';
-  import { choisirTaille, reglages, TAILLES } from '../../lib/reglages.svelte';
+  import { choisirTaille, reglages, reglerVibrations, TAILLES } from '../../lib/reglages.svelte';
   import { alertes, IPHONE, reglerAlertes } from '../../lib/alertes.svelte';
   import { session } from '../../lib/etat.svelte';
   import { DES_EFFETS, effets, reglerEffets, sonner } from '../../lib/son.svelte';
+  import { VIBRE } from '../../lib/vibration';
   import textes from '../../textes/fr.json';
 
   const t = textes.jeu.reglages;
@@ -45,6 +46,12 @@
     <span>{textes.jeu.conseils.reglage}</span>
     <input type="checkbox" checked={ui.conseils} onchange={(e) => activerConseils(e.currentTarget.checked)} />
   </label>
+  {#if VIBRE}
+    <label class="ligne">
+      <span>{t.vibrations}</span>
+      <input type="checkbox" checked={reglages.vibrations} onchange={(e) => reglerVibrations(e.currentTarget.checked)} />
+    </label>
+  {/if}
   <!-- D1444 : coupées au départ ; un choix par appareil. -->
   <label class="ligne">
     <span>{t.alertes}</span>

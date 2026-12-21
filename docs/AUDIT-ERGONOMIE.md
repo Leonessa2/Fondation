@@ -500,6 +500,8 @@ Version `2208265`, écran simulé de 375 × 812, compte neuf sur Teide : de l'ac
 
 **Fait (D1459)** : H1, H2, H3, H4, H9, H11, H13.
 
+**Fait (D1464)** : H5, H7. H6 reste avec le replay de combat 3D (D1463).
+
 ## 10.3 Ordre proposé
 
 1. **H1 à H4, H9, H11, H13** : pannes et chemins, sans nouveau dessin.

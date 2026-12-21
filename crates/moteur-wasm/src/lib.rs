@@ -45,6 +45,28 @@ pub fn trajet_flotte(etat_json: &str, flotte: u32, x: f64, y: f64, maintenant: f
         .unwrap_or_default()
 }
 
+/// D1462 : le carburant de ce trajet, du retour et du plein le plus proche (`BilanCarburant`) ; chaîne vide sans moteur ou
+/// pendant la prise en main.
+#[wasm_bindgen]
+pub fn bilan_carburant(etat_json: &str, flotte: u32, x: f64, y: f64, maintenant: f64) -> String {
+    let Ok(etat) = serde_json::from_str::<EtatBase>(etat_json) else {
+        return String::new();
+    };
+    let d = etat.donnees();
+    moteur::flottes::bilan_carburant(d, &etat, flotte as usize, [x, y], maintenant as i64)
+        .and_then(|b| serde_json::to_string(&b).ok())
+        .unwrap_or_default()
+}
+
+/// D1458 : les cases que les barrages rompus inondent (1 octet par case : 1 lente, 2 fermée) ; vide s'ils tiennent.
+#[wasm_bindgen]
+pub fn cases_crue(etat_json: &str, maintenant: f64) -> Vec<u8> {
+    let Ok(etat) = serde_json::from_str::<EtatBase>(etat_json) else {
+        return Vec::new();
+    };
+    moteur::trajets::crue(etat.terrain(etat.donnees(), maintenant as i64))
+}
+
 /// D966 : les cases de la carte qu'une flotte au sol peut atteindre (1 octet par case, 480 × 300) ; vide pour une
 /// flotte qui vole : l'écran « Se déplacer » grise le reste.
 #[wasm_bindgen]

@@ -12,7 +12,26 @@ function lire(): number {
   }
 }
 
-export const reglages = $state<{ texte: number }>({ texte: lire() });
+/** D1464 : les vibrations du téléphone, allumées tant que le joueur ne les coupe pas. */
+const CLE_VIBRATIONS = 'fondation.vibrations';
+function lireVibrations(): boolean {
+  try {
+    return localStorage.getItem(CLE_VIBRATIONS) !== '0';
+  } catch {
+    return true;
+  }
+}
+
+export const reglages = $state<{ texte: number; vibrations: boolean }>({ texte: lire(), vibrations: lireVibrations() });
+
+export function reglerVibrations(oui: boolean): void {
+  reglages.vibrations = oui;
+  try {
+    localStorage.setItem(CLE_VIBRATIONS, oui ? '1' : '0');
+  } catch {
+    // Stockage refusé : le choix vaut pour la session.
+  }
+}
 
 export function choisirTaille(pct: number): void {
   reglages.texte = pct;

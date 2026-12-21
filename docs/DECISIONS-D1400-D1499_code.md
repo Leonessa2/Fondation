@@ -374,6 +374,16 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Corriger mon adresse** (H11) : après l'inscription, le formulaire revient rempli. Même pseudo et même mot de passe sur un compte jamais confirmé : il change d'adresse, et l'ancien lien ne vaut plus rien.
 - **Replay** (H13) : « Ta base », « Ta flotte » ; plus de saison écrite, elle était celle du décor et non celle du jour.
 
+**D1464 · 21/12/2026 · Téléphone : de la place à l'écran, et des victoires qui se sentent** (Preda, 21/12 : « si tu as d'autres lots tu peux poursuivre » ; points H5 et H7 de l'audit de la première heure). Codé.
+- **Barres du haut** (H5) : quand le joueur descend dans une page, la rangée des ressources et celle des lieux se rangent, et la page gagne 100 px (549 → 649 sur un écran de 812). Elles reviennent dès qu'il remonte, change de page, ou qu'un geste de la prise en main l'attend dans l'une d'elles. Sur les cartes, hors prise en main, les ressources laissent leur place au terrain.
+- **Visiophone de la prise en main** (H5) : « Passer la prise en main » partage la rangée du bouton. Pendant la prise en main, au téléphone, la fiche d'un objet saute sa description : le bouton du geste tient à l'écran.
+- **Chapitre fini** : trois lignes au téléphone, pour cacher moins de page.
+- **Niveau gagné** (H7) : une carte montre le bâtiment qui s'éclaire, son nouveau niveau et ce qu'il apporte (« Places de robots 3 → 6 »). Elle s'efface seule et ne bloque aucun toucher. Elle remplace le message d'une ligne, sur PC aussi.
+- **TX gagnés** (H7) : le compteur de l'en-tête monte et affiche la somme reçue, en vert, sur PC aussi.
+- **Vibration courte** au téléphone pour un niveau ou des TX gagnés ; à couper dans les Réglages. Rien sur iPhone, qui ne le permet pas. Le joueur qui a demandé moins de mouvement n'a ni vibration ni animation.
+- **Floresance** : le bouton « Après la prise en main » ne sort plus de sa carte.
+- **Pas fait** : H6, le combat en portrait, reste avec le replay 3D (D1463). **Pas vu** : un vrai téléphone, donc la vibration n'a pas été sentie.
+
 **D1458 · 21/12/2026 · Les barrages sur la carte, et leur crue** (Preda, 21/12 : « il faut mettre les infrastructures Barrage sur la carte avec leurs conséquences quand ils sont abîmés »). Codé.
 - **Sur la carte** : les 3 barrages de chacune des 12 planètes ont leur repère (rond à liseré bleu, rouge s'il est abîmé), leur fiche et leur ligne dans la liste des infrastructures (`donnees/barrages.toml`, points des Cartes, ramenés à la terre la plus proche).
 - **Conséquence** : sous 50 % d'état, un barrage cède jusqu'à la fin de la saison ou jusqu'à sa réparation à 100 %. Sa crue se voit en bleu : clair, on passe lentement ; foncé, on ne passe plus. Les trajets la suivaient déjà (D893, D942).

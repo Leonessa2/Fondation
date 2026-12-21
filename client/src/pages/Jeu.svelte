@@ -6,7 +6,7 @@
   import { CHEMIN_ADMIN, sujetDe, type Lieu } from '../lib/ecrans';
   import Lien from '../lib/Lien.svelte';
   import { conseils } from '../lib/conseils';
-  import { fermerSession, panneau } from '../lib/etat.svelte';
+  import { fermerSession, panneau, route } from '../lib/etat.svelte';
   import { IMAGES } from '../lib/images';
   import { replierColonne, selectionner, suivreLien, ui } from '../lib/interface.svelte';
   import { reglages } from '../lib/reglages.svelte';
@@ -74,6 +74,8 @@
   import { session } from '../lib/etat.svelte';
   import type { EtatPrologue } from '../types/EtatPrologue';
   import FinChapitre from './jeu/FinChapitre.svelte';
+  import Montee from './jeu/Montee.svelte';
+  import { deplierBarres, tasser } from '../lib/tasser.svelte';
   import Alerte from './jeu/Alerte.svelte';
 
   let { moi, lieu: demande }: { moi: Moi; lieu: Lieu } = $props();
@@ -309,6 +311,7 @@
       dernier = cible;
       combien = cibles.length;
       // D1360 : sur téléphone, au milieu : au ras du bas, le visiophone et la barre du bas le recouvraient.
+      if (cible?.closest('.rangee, .haut')) deplierBarres();
       cible?.scrollIntoView({ block: ui.etroit ? 'center' : 'nearest', inline: 'nearest', behavior: doux ? 'smooth' : 'auto' });
     }, 400);
     return () => clearInterval(ronde);
@@ -398,6 +401,11 @@
   // s'arrête avant elle, et rien n'est plus couvert.
   const surCarte = $derived(['planete', 'espace', 'galaxie', 'surface'].includes(lieu.vue));
   const bande = $derived(repliable && !ui.etroit && !surCarte);
+  // D1464 : une autre page rend les barres du haut.
+  $effect(() => {
+    void route.chemin;
+    deplierBarres();
+  });
   // D1440 (Preda, 21/12) : sur un grand écran, le visiophone ouvert prend toute la colonne de droite, et la page s'arrête avant.
   const colonne = $derived(ui.grand && !ui.etroit && !surCarte && !colonneCachee);
   $effect(() => {
@@ -496,7 +504,7 @@
         <Rail {lieu} {vue} admin={moi.admin} gouvernement={moi.gouvernement.includes(jeu.planete)} mene={moi.gouvernement.length > 0} />
       {/if}
 
-      <main class:page={lieu.vue !== 'planete' && lieu.vue !== 'espace' && lieu.vue !== 'galaxie' && lieu.vue !== 'surface' && ((lieu.vue !== 'composant' && !pageBatiment) || ui.etroit)} class:carte={lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface'}
+      <main use:tasser={ui.etroit && !surCarte} class:page={lieu.vue !== 'planete' && lieu.vue !== 'espace' && lieu.vue !== 'galaxie' && lieu.vue !== 'surface' && ((lieu.vue !== 'composant' && !pageBatiment) || ui.etroit)} class:carte={lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface'}
         class:rue={!ui.etroit && (lieu.vue === 'metropole' || (lieu.vue === 'capitale' && !lieu.service) || pageBatiment)}
         class:sous-visio={!ui.etroit && !decor}
         style:zoom={reglages.texte === 100 || lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface' ? null : reglages.texte / 100}
@@ -618,6 +626,7 @@
     <Replay />
     {#if arrivee}<Arrivee planete={jeu.planete} depuis={apresPrologue ? 2 : 0} fin={finirArrivee} />{/if}
     <FinChapitre />
+    <Montee bas={ui.etroit ? hautBas : 0} />
     <Alerte />
     {#if ui.colon !== null}{#key ui.colon}<DossierColon pseudo={ui.colon} />{/key}{/if}
 

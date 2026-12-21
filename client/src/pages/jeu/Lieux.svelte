@@ -8,6 +8,7 @@
   import { SIGNES } from '../../lib/icones';
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
+  import { barres } from '../../lib/tasser.svelte';
   import { villesConnues } from '../../lib/villes';
   import { attente, baseVisee, capitaleVisee, choixVille, flottesOuvertes, flotteVisee, metropoleVisee, montre, pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
@@ -35,7 +36,7 @@
 
 {#snippet point(couleur: string | null)}{#if couleur}<span class="point" style:background={couleur}></span>{/if}{/snippet}
 
-<div class="rangee">
+<div class="rangee" class:rangees={barres.rangees} inert={barres.rangees}>
   <nav class="lieux" aria-label={cadre.lieux}>
     <Lien vers={CHEMIN_RESUME} classe={classe(lieu.vue === 'composant', viseBase)}>{cadre.base}{@render point(pointBase(vue))}</Lien>
     {#each { length: flottes }, numero (numero)}
@@ -69,6 +70,12 @@
     padding: 5px 8px;
     background: rgba(2, 6, 14, 0.9);
     border-bottom: 1px solid rgba(120, 190, 255, 0.12);
+    transition: margin-top 0.2s ease;
+  }
+  /* D1464 : rangée sous l'en-tête (44 px de boutons, 10 de marges, 1 de trait). */
+  .rangee.rangees {
+    margin-top: -55px;
+    z-index: 1;
   }
   .lieux {
     flex: 1;

@@ -459,10 +459,8 @@
 
   async function ameliorer() {
     if (!chantier) return;
-    const fait = await agir(
-      { type: 'ameliorer', batiment: chantier.id },
-      remplir(t.ameliore, { nom: noms[chantier.id].nom, n: chantier.niveau + 1 }),
-    );
+    // D1464 : la carte du niveau gagné (Montee) remplace le message.
+    const fait = await agir({ type: 'ameliorer', batiment: chantier.id });
     if (fait) fermer();
   }
   // D855 : les bâtiments en kit.
@@ -714,7 +712,7 @@
         {@const place = sorteDe(s.objet)}
         {@const cible = destination(categorie)}
         {@const lieux = ouSUtilise(catalogue, s.objet)}
-        <div class="zone" data-titre={t.zone_description}>
+        <div class="zone descr" data-titre={t.zone_description}>
         {#if descriptionObjet(s.objet)}<p class="humour">{descriptionObjet(s.objet)}</p>{/if}
         {#if effet(s.objet)}<p class="effet">{effet(s.objet)}</p>{/if}
         <p class="note">{usageObjet(catalogue, s.objet)}</p>
@@ -904,7 +902,7 @@
       {:else if s.genre === 'libre'}
         {@const choix = generationsEnStock(RACINE[s.sorte]).filter((generation) => generation >= 1 || s.sorte === 'robots')}
         {@const ferme = debut && !poseRobots}
-        <div class="zone" data-titre={t.zone_description}><p class="note">{ferme ? t.place_attend : t.libre_aide[s.sorte]}</p></div>
+        <div class="zone descr" data-titre={t.zone_description}><p class="note">{ferme ? t.place_attend : t.libre_aide[s.sorte]}</p></div>
         <div class="zone actions" data-titre={t.zone_actions}>
         {#if !ferme}
         <ul class="choix">
@@ -930,7 +928,7 @@
         </div>
       {:else if s.genre === 'pose'}
         {@const nombrePoses = places(s.sorte).filter((generation) => generation === s.generation).length}
-        <div class="zone" data-titre={t.zone_description}>
+        <div class="zone descr" data-titre={t.zone_description}>
         <p class="effet">{apport(catalogue, s.sorte, s.generation)}</p>
         </div>
         <div class="zone actions" data-titre={t.zone_actions}>
@@ -977,7 +975,7 @@
         {#if attente > 0}<p class="note wa">{remplir(t.installation, { rebours: rebours(attente) })}</p>{/if}
       {:else if s.genre === 'outil'}
         {@const actuel = centrale.outils[s.emplacement] ?? null}
-        <div class="zone" data-titre={t.zone_description}>
+        <div class="zone descr" data-titre={t.zone_description}>
         {#if actuel === null}
           <p class="note">{t.outil_libre}</p>
         {:else}
@@ -1104,7 +1102,7 @@
           {@const position = s.position}
           {@const objet = vaisseau.modele}
           {@const manque = manquants(vaisseau)}
-          <div class="zone" data-titre={t.zone_description}>
+          <div class="zone descr" data-titre={t.zone_description}>
           {#if manque.length > 0}<p class="note">{remplir(th.incomplet, { liste: manque.map(nomObjet).join(', ').toLowerCase() })}</p>{:else}<p class="note">{th.actif}</p>{/if}
           </div>
           <!-- D1151 : la flotte se forme d'ici (le véhicule cliqué au Spatioport ou sur la page d'une flotte). -->
@@ -1163,7 +1161,7 @@
       {:else if s.genre === 'etage'}
         <ReglagesEtage {vue} ligne={s.ligne} piece={s.piece} />
       {:else if chantier && s.genre === 'travaux'}
-        <div class="zone" data-titre={t.zone_description}>
+        <div class="zone descr" data-titre={t.zone_description}>
         <p class="note">{s.sens === 1 ? noms[chantier.id].role : remplir(t.rendu_texte, { pct: nombre(catalogue.batiments.regles.part_retrogradation * 100) })}</p>
         </div>
         {#if s.sens === 1}
@@ -1287,7 +1285,7 @@
           {@const position = s.position}
           {@const generation = generationTourelle(posee)}
           {#if effet(posee)}
-            <div class="zone" data-titre={t.zone_description}>
+            <div class="zone descr" data-titre={t.zone_description}>
               <p class="effet">{effet(posee)}</p>
             </div>
           {/if}
@@ -1314,7 +1312,7 @@
         {#if !(vue.etat.modules?.[id] ?? []).includes(objet)}
           <p class="note">{blocages.emplacement_vide}</p>
         {:else}
-          <div class="zone" data-titre={t.zone_description}>
+          <div class="zone descr" data-titre={t.zone_description}>
             {#if effet(objet)}<p class="effet">{effet(objet)}</p>{/if}
             <p class="note">{usageObjet(catalogue, objet)}</p>
           </div>
@@ -1330,7 +1328,7 @@
       {:else if s.genre === 'maintenance'}
         {@const equipe = vue.etat.commandement.maintenance.length}
         {@const ouvert = etape >= TUTO.LIBRE}
-        <div class="zone" data-titre={t.zone_description}>
+        <div class="zone descr" data-titre={t.zone_description}>
           <p class="note">{tm.aide}</p>
         </div>
         <div class="zone" data-titre={t.zone_information}>
@@ -1363,7 +1361,7 @@
           <p class="note">{blocages.emplacement_vide}</p>
         {:else}
           {#if effet(s.objet)}
-            <div class="zone" data-titre={t.zone_description}><p class="effet">{effet(s.objet)}</p></div>
+            <div class="zone descr" data-titre={t.zone_description}><p class="effet">{effet(s.objet)}</p></div>
           {/if}
           {@const equipier = ficheEquipier(catalogue, s.objet)}
           {#if equipier}
@@ -1438,7 +1436,7 @@
           (vue.etat.flottes[s.flotte]?.soute[s.objet] ?? 0) > 0 ||
           (!!ficheVaisseau(v.modele)?.unite && estA(vue.etat.flottes[s.flotte], vue.base) && enStock(s.objet) >= 1 - 1e-9)}
         {#if effet(s.objet) || descriptionObjet(s.objet) || usageObjet(catalogue, s.objet)}
-          <div class="zone" data-titre={t.zone_description}>
+          <div class="zone descr" data-titre={t.zone_description}>
             {#if descriptionObjet(s.objet)}<p class="humour">{descriptionObjet(s.objet)}</p>{/if}
             {#if effet(s.objet)}<p class="effet">{effet(s.objet)}</p>{/if}
             <p class="note">{usageObjet(catalogue, s.objet)}</p>
@@ -1467,7 +1465,7 @@
       {:else if s.genre === 'soute'}
         {@const sel = s}
         {#if effet(s.objet) || descriptionObjet(s.objet) || usageObjet(catalogue, s.objet)}
-          <div class="zone" data-titre={t.zone_description}>
+          <div class="zone descr" data-titre={t.zone_description}>
             {#if descriptionObjet(s.objet)}<p class="humour">{descriptionObjet(s.objet)}</p>{/if}
             {#if effet(s.objet)}<p class="effet">{effet(s.objet)}</p>{/if}
             <p class="note">{usageObjet(catalogue, s.objet)}</p>
@@ -1489,7 +1487,7 @@
         {@const cout = coutAmelioration(v, id)}
         {@const capacite = id === 'soute' ? souteVehicule(v) : stockageKg(v, id)}
         {@const croissance = catalogue.flottes.regles.croissance_stockage}
-        <div class="zone" data-titre={t.zone_description}>
+        <div class="zone descr" data-titre={t.zone_description}>
         {#if descriptionObjet(id)}<p class="humour">{descriptionObjet(id)}</p>{/if}
         <p class="note">{id === 'soute' ? textes.jeu.vehicule.soute_aide : (effet(id) ?? '')}</p>
         </div>
