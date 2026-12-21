@@ -45,7 +45,6 @@ export function ouSUtilise(c: Donnees, objet: string): string[] {
   if (categorie === 'defense' || objet.startsWith('tourelle_')) lieux.add(nomBatiment('perimetre'));
   if (categorie === 'munition') lieux.add(t.munitions);
   if (categorie === 'vaisseau') lieux.add(nomBatiment('spatioport'));
-  if (categorie === 'drone') lieux.add(t.drones);
   if (categorie === 'kit') lieux.add(t.kit);
   if (categorie === 'module') lieux.add(t.module);
   if (categorie === 'document') lieux.add(t.document);

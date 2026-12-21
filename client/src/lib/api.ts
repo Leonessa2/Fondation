@@ -51,7 +51,6 @@ import type { Fret } from '../types/Fret';
 import type { DemandeAnnonce } from '../types/DemandeAnnonce';
 import type { DemandeComptoir } from '../types/DemandeComptoir';
 import type { DemandeRecyclage } from '../types/DemandeRecyclage';
-import type { DemandeEspionnage } from '../types/DemandeEspionnage';
 import type { DemandeVote } from '../types/DemandeVote';
 import type { Parlement } from '../types/Parlement';
 import type { Decrets } from '../types/Decrets';
@@ -194,7 +193,6 @@ export const api = {
   prendreCourse: (demande: DemandeCourse) => appel<ReponseBase>('POST', '/courses/prendre', demande),
   retirerCourse: (demande: DemandeCourse) => appel<ReponseBase>('POST', '/courses/retirer', demande),
   recyclage: () => appel<Recyclage>('GET', '/recyclage'),
-  espionner: (demande: DemandeEspionnage) => appel<ReponseBase>('POST', '/espionnage', demande),
   parlement: () => appel<Parlement>('GET', '/parlement'),
   decrets: () => appel<Decrets>('GET', '/decrets'),
   effort: () => appel<EffortGuerre>('GET', '/effort'),

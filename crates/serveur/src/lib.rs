@@ -169,7 +169,6 @@ pub fn application(etat: Etat) -> Router {
         .route("/fret/retirer", post(fret::retirer))
         .route("/recyclage/ceder", post(bases::ceder_recyclage))
         .route("/recyclage/acheter", post(bases::acheter_recyclage))
-        .route("/espionnage", post(bases::espionner))
         .route("/tchat", get(tchat::tchat).post(tchat::parler))
         .route("/parlement/voter", post(bases::voter))
         .route_layer(middleware::from_fn_with_state(

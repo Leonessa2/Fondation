@@ -156,10 +156,8 @@ import obj_ia_bord from '../images/obj_ia_bord.jpg';
 import obj_cellule_energie from '../images/obj_cellule_energie.png';
 import obj_moteur_z8 from '../images/obj_moteur_z8.jpg';
 import obj_bras_chargeur from '../images/obj_bras_chargeur.jpg';
-import obj_drone_espion from '../images/obj_drone_espion.jpg';
 import obj_minerai_diamantifere from '../images/obj_minerai_diamantifere.png';
 import obj_presse from '../images/obj_presse.jpg';
-import obj_drone_explo from '../images/obj_drone_explo.jpg';
 import obj_survivant from '../images/obj_survivant.jpg';
 import obj_camp_noir from '../images/obj_camp_noir.jpg';
 
@@ -290,10 +288,8 @@ const PHOTOS_OBJETS: Record<string, string> = {
   carburant: obj_carburant,
   eau: obj_eau,
   bras_chargeur: obj_bras_chargeur,
-  drone_espion: obj_drone_espion,
   minerai_diamantifere: obj_minerai_diamantifere,
   presse: obj_presse,
-  drone_explo: obj_drone_explo,
   survivant: obj_survivant,
 };
 /** Les tourelles (D841, D972) : une photo par famille, et une pour le vieux stock (Magique, ex-UV). D1326 : plus de

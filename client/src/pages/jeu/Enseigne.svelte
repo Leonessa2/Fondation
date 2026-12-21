@@ -43,7 +43,6 @@
   import type { VueBase } from '../../types/VueBase';
   import CentreRecyclage from './CentreRecyclage.svelte';
   import ComptoirPage from './Comptoir.svelte';
-  import CoyoTech from './CoyoTech.svelte';
   import OpenSecurity from './OpenSecurity.svelte';
   import Rachat from './Rachat.svelte';
   import TikiBar from './TikiBar.svelte';
@@ -105,7 +104,7 @@
   /** Les onglets Catalogue / Services (D746, 36) : seulement là où l'enseigne a les deux. */
   // D870 : pendant la prise en main, les services (contrats, abonnements) ne sont pas encore ouverts.
   const libre = $derived(vue.etat.tutoriel >= TUTO.LIBRE);
-  const onglets = $derived(libre && (acheteur || id === 'total' || id === 'coyotech' || id === 'recyclage'));
+  const onglets = $derived(libre && (acheteur || id === 'total' || id === 'recyclage'));
   let onglet = $state<'catalogue' | 'services'>('catalogue');
   const servicesDabord = $derived(libre && (id === 'total' || id === 'recyclage'));
   $effect(() => {
@@ -124,9 +123,6 @@
   const gardes = $derived(
     vue.etat.securite && vue.etat.securite.fin > vue.maintenant ? vue.etat.securite.gardes : 0,
   );
-  const drones = $derived(
-    Math.floor((vue.etat.entrepot.drone_espion ?? 0) + (vue.etat.entrepot.drone_explo ?? 0) + 1e-9),
-  );
   type Case = { titre: string; valeur: string; unite?: string; sous: string; vide?: boolean; orange?: boolean };
   const cadre = $derived.by((): Case => {
     const h = horaires(id);
@@ -139,7 +135,6 @@
     if (id === 'recyclage') {
       return { titre: te.enlever, valeur: nombre(Math.round(kgDechets)), unite: 'kg', sous: kgDechets > 0 ? te.dechets : te.aucun_dechet };
     }
-    if (id === 'coyotech') return { titre: te.drones, valeur: nombre(drones), sous: te.dans_entrepot };
     if (id === 'comptoir') return { titre: te.annonces, valeur: nombre(miennes), sous: miennes > 0 ? te.en_cours : te.aucune };
     if (acheteur) return { titre: te.a_vendre, valeur: nombre(objetsEntrepot), sous: te.objets_entrepot };
     if (panier.lignes.length > 0) {
@@ -368,12 +363,6 @@
       <OpenSecurity {vue} {ville} />
     {:else if id === 'recyclage'}
       {#if onglet === 'services'}<div class="services"><CentreRecyclage {vue} bind:kg={kgDechets} /></div>{/if}
-    {:else if id === 'coyotech'}
-      {#if onglet === 'services'}
-        <CoyoTech {vue} />
-      {:else}
-        <Vitrine {vue} {ville} {enseigne} sansTitre />
-      {/if}
     {:else if id === 'total'}
       {#if onglet === 'services'}
         <!-- L'abonnement de LePlein (D644) : le combustible se choisit avant de souscrire (D748). -->

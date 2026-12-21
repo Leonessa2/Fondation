@@ -726,19 +726,6 @@ categorie = "train"
 vrac = false
 poids_kg = 0.0
 
-# Les drones de CoyoTech (D648) : ils s'utilisent depuis son enseigne, un par envoi.
-[[objet]]
-id = "drone_espion"
-categorie = "drone"
-vrac = false
-poids_kg = 15.0
-
-[[objet]]
-id = "drone_explo"
-categorie = "drone"
-vrac = false
-poids_kg = 20.0
-
 # Les reçus de déchets traités du marché noir (D670) : le contrôleur de la Capitale les accepte comme une
 # facture du Centre de recyclage (100, 500 ou 1000 kg). Des papiers, sans poids.
 [[objet]]

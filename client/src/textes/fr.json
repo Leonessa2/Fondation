@@ -783,8 +783,6 @@
       "tourelle_magique": "T-Magique",
       "tourelle_chaos": "T-Chaos",
       "tourelle_heros": "T-Héros",
-      "drone_espion": "Drone d’espionnage",
-      "drone_explo": "Drone d’exploration",
       "veh_poste": "Navigation",
       "veh_generateur": "Générateur",
       "veh_turbine": "Propulseur",
@@ -926,7 +924,6 @@
       "defense": "Item-Terran-Périmètre",
       "vehicule": "Item-Terran-Véhicule",
       "unite": "Item-Terran-Unit",
-      "drone": "Drones",
       "roche": "Roches brutes",
       "vivre": "Fruits et légumes",
       "document": "Documents",
@@ -1090,28 +1087,6 @@
       }
     },
     "coyotech": {
-      "titre": "Lancer un drone",
-      "en_stock": "{n} en stock",
-      "charge": "On cherche les colons de la planète…",
-      "personne": "Aucun autre colon sur la planète pour l’instant.",
-      "cible": "Colon à survoler",
-      "espion_texte": "Survole la base d’un colon et rapporte ses défenses, à peu près. Il peut être repéré : la Tour de drones de la cible aide à le voir.",
-      "espionner": "Espionner",
-      "espion_fait": "Drone envoyé sur {colon} : le rapport est arrivé.",
-      "explo_texte": "Pas encore de mission pour ce drone : il reste à l’Entrepôt.",
-      "sans_drone": "Pas de drone dans l’Entrepôt : CoyoTech les vend juste en dessous, livrés par cargo.",
-      "rapports": "Rapports d’espionnage",
-      "il_y_a": "il y a {temps}",
-      "repere": "Repéré par la cible",
-      "tourelles": "Tourelles",
-      "aucune_tourelle": "aucune",
-      "gardes": "Gardes Open Security",
-      "bouclier": "Bouclier dôme",
-      "oui": "allumé",
-      "non": "éteint",
-      "flottes": "Flottes",
-      "puissance": "Puissance de défense",
-      "environ": "environ {n}",
       "radio_rapport": "CoyoTech : le drone est revenu de chez {colon}. Rapport à l’enseigne.",
       "radio_repere": "Un drone d’espionnage a survolé la base. Il venait de chez {colon}.",
       "radio_exploration": "Le drone d’exploration a trouvé un gisement : {roche}, à {km} km."
@@ -1284,8 +1259,6 @@
         "enlever": "À faire enlever",
         "dechets": "déchets dans ton Entrepôt",
         "aucun_dechet": "aucun déchet dans ton Entrepôt",
-        "drones": "Tes drones",
-        "dans_entrepot": "dans ton Entrepôt",
         "annonces": "Tes annonces",
         "en_cours": "en cours",
         "aucune": "aucune en cours",
@@ -1456,7 +1429,7 @@
       },
       "coyotech": {
         "nom": "CoyoTech",
-        "metier": "Drones d’exploration et d’espionnage.",
+        "metier": "Atelier de véhicule, sonar et radar.",
         "slogan": "On voit tout. On ne dit rien. Sauf à vous."
       },
       "open_security": {
@@ -1767,7 +1740,6 @@
         "vaisseau": "Vaiss.",
         "vehicule": "Véh.",
         "defense": "Déf.",
-        "drone": "Drones",
         "module": "Modules"
       }
     },
@@ -2063,7 +2035,6 @@
       "batiment_vehicule": "Véhicule : se monte comme Bâtiment-Véhicule",
       "vehicule": "Véhicule :",
       "munitions": "Bastions du front (munitions)",
-      "drones": "CoyoTech, à la Métropole",
       "kit": "Une place de bâtiment de la base",
       "module": "Un emplacement de module d’un bâtiment",
       "document": "Capitale : contrôle des déchets",
@@ -2329,8 +2300,6 @@
       "chasseur": "Rapide, armé, très sûr de lui. Les assureurs refusent de le couvrir.",
       "presse": "Écrase avec méthode tout ce qu’on met dessous. Ne pas y oublier ses gants. Ni ses mains.",
       "packageur": "Emballe tout ce qui passe à sa portée. Le stagiaire a appris à ne plus s’asseoir dessus.",
-      "drone_espion": "Petit, silencieux, discret. Il a déjà lu tes messages.",
-      "drone_explo": "Va là où personne ne veut aller, et revient le raconter à tout le monde.",
       "kit_fonderie": "Bâtiment livré en pièces détachées. Il reste toujours une vis à la fin ; c’est normal, paraît-il.",
       "kit_recycleur": "Bâtiment livré en pièces détachées. La notice est recyclable, elle aussi.",
       "colis": "Contenu inconnu. Le transporteur préfère ne pas savoir non plus.",
@@ -2361,7 +2330,6 @@
         "outil": "Se pose dans un emplacement d’outil de la Centrale.",
         "vaisseau": "Désactivé tant qu’il est à l’Entrepôt. Au Spatioport, il peut former une flotte.",
         "defense": "Se pose au Périmètre.",
-        "drone": "Se lance depuis l’enseigne CoyoTech, à la Métropole.",
         "vehicule": "Se monte dans un véhicule : charge-le dans sa soute, au Quai, puis installe-le.",
         "roche": "Roche brute, non transformée. La Raffinerie en tire des minerais, avec des déchets et des pertes.",
         "vivre": "Fruit ou légume de saison, d’une ferme hydroponique de la Capitale. Sellr le rachète à la Métropole.",
@@ -4165,7 +4133,7 @@
           "nom": "Support",
           "devise": "« Le chef d’orchestre : radar, couverture, réparation, ravitaillement. »",
           "compagnie": "CoyoTech",
-          "compagnie_note": "drones d’exploration et d’espionnage",
+          "compagnie_note": "atelier de véhicule, sonar et radar",
           "avantages": [
             [
               "Couverture",
@@ -4183,7 +4151,7 @@
               "ACCÈS"
             ],
             [
-              "Drones et radar",
+              "Sonar et radar",
               "Catalogue CoyoTech",
               "ACCÈS"
             ]
@@ -5302,12 +5270,6 @@
       "siege": " Siège de votre Avant-poste.",
       "saut_vers": "{nom} → {ville}",
       "saut_retour": "{nom} → base"
-    },
-    "drones": {
-      "titre": "Drones",
-      "bientot": "Bientôt",
-      "arrivent": "Les drones arrivent bientôt.",
-      "stockage": "Son stockage reçoit les drones (bientôt)."
     },
     "operateurs": {
       "modules": "Modules",

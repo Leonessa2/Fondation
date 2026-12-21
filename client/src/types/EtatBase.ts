@@ -38,7 +38,6 @@ import type { PlanetePerdue } from "./PlanetePerdue";
 import type { PointInteret } from "./PointInteret";
 import type { Position } from "./Position";
 import type { Pret } from "./Pret";
-import type { RapportEspion } from "./RapportEspion";
 import type { RechercheEnCours } from "./RechercheEnCours";
 import type { Rupture } from "./Rupture";
 import type { StockExotique } from "./StockExotique";
@@ -142,10 +141,6 @@ survivantes_hordes?: Array<[number, number, number, number]>,
  * Les gardes d'Open Security en poste (D647), jusqu'à la fin de leur contrat.
  */
 securite: Gardes | null, 
-/**
- * Les rapports des drones d'espionnage de CoyoTech (D648), les 10 derniers.
- */
-espionnages: Array<RapportEspion>, 
 /**
  * Les lois en vigueur sur chaque planète (D649) : le serveur les écrit avant chaque action.
  */

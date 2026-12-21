@@ -22,7 +22,6 @@ import hTikiBar from '../images/h_tiki_bar.jpg';
 import hTotal from '../images/h_total.jpg';
 // Illustrations sci-fi à la place des photos réelles sur les pages d'enseigne (D746 à D748, docs/IMAGES.md).
 import sCharbon from '../images/s_charbon.jpg';
-import sDroneEspion from '../images/s_drone_espion.jpg';
 // D747 : s_laser2 remplace s_laser (qui montrait un robot araignée).
 import sLaser from '../images/s_laser2.jpg';
 import sMitrailleuse from '../images/s_mitrailleuse.jpg';
@@ -57,7 +56,7 @@ export const ENSEIGNES: Enseigne[] = [
   { id: 'latter_electronics', sigle: 'LE', fond: '#d4ff2a', encre: '#0b0d05', vif: '#d4ff2a', quartier: 'industrie' },
   // Le Centre de recyclage (D646) : rachat d'occasion et revente. Pas de catalogue : il ouvre en jeu libre.
   { id: 'recyclage', sigle: 'RC', fond: '#13201a', encre: '#b8f5c8', vif: '#5fe08a', quartier: 'industrie' },
-  // CoyoTech (D648) : drones d'espionnage et d'exploration. Violet « classifié » (D72).
+  // CoyoTech (D648 ; D1418 : plus de drones) : équipements de véhicule. Violet « classifié » (D72).
   { id: 'coyotech', sigle: 'CT', fond: '#170d2b', encre: '#c9a6ff', vif: '#a66bff', quartier: 'industrie' },
   // Open Security (D647) : contrats de défense temporaire. Cyan sur marine (D72). Pas de catalogue.
   { id: 'open_security', sigle: 'OS', fond: '#0a1a33', encre: '#5fe6ff', vif: '#5fe6ff', quartier: 'industrie' },
@@ -258,7 +257,6 @@ export function venduEnMetropole(objet: string, compagnie: string): boolean {
 /** L'image d'un objet sur une page d'enseigne : les illustrations sci-fi d'abord (D746). */
 export function illustrationVitrine(objet: string): string | undefined {
   if (objet === 'charbon') return sCharbon;
-  if (objet === 'drone_espion') return sDroneEspion;
   if (objet === 'radar') return sRadar;
   if (objet === 'sonar') return sRadarBord;
   const tourelle = /^tourelle_([a-z]+)_/.exec(objet);

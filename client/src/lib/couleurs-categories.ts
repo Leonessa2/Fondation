@@ -18,7 +18,6 @@ const TEINTES: Record<string, string> = {
   module: '#e8c05a',
   vehicule: '#3fc0b0',
   vaisseau: '#4aa8ff',
-  drone: '#9ab0c8',
   defense: '#ff8a5a',
   kit: '#c98a5a',
   document: '#e8e0c8',

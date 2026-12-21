@@ -714,14 +714,7 @@ vente = 480.0
 # Defense Steel (BIBLE §9.2, D643) : les tourelles, toutes les familles de la Gen I à la Gen V (D841) : tirées
 # de [tourelles] dans flottes.toml. PROVISOIRE (Q-K55, Q-K103).
 
-# CoyoTech (BIBLE §9.2 et §11.1, D648) : drones d'espionnage. PROVISOIRE (Q-K60). Le drone
-# d'exploration n'a plus de rôle pour l'instant (D279 : plus de gisements à trouver sur la carte).
-[[article]]
-objet = "drone_espion"
-compagnie = "coyotech"
-achat = 250.0
-vente = 100.0
-
+# D1418 (Preda, 21/12 : « supprime les drones pour l'instant ») : CoyoTech ne vend plus que ses équipements de véhicule.
 # D1327 : plus de radar de bord ; le Radar (D840) reste, pour les stations radar des Logisticiens.
 # D1329 : l'Atelier des véhicules et son Sonar, chez CoyoTech (le prix de l'ancien radar de bord). PROVISOIRE (Q-K323).
 [[article]]

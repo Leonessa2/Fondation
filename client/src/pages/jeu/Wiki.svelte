@@ -486,8 +486,7 @@
       bâtiments de ligue (kit réservé aux Workers, provisoire). <b>Changer de ligue</b> (D1146) : après un avertissement à accepter, les
       bâtiments de l’ancienne ligue sont désactivés et disparaissent de la colonie ; tout ce qu’ils contiennent va à l’Entrepôt et leurs
       commandes s’arrêtent. Ils gardent leur niveau, rendent leur place et reviennent si le colon retourne dans leur ligue. Le kit arrive par cargo à l’Entrepôt ; un clic dessus l’installe s’il reste une
-      place. Un bâtiment en kit se désinstalle au niveau 0, vide : son kit revient à l’Entrepôt. La Tour de drones (retirée de l’interface pour l’instant, D913) ne prend pas de place en
-      attendant son rôle.
+      place. Un bâtiment en kit se désinstalle au niveau 0, vide : son kit revient à l’Entrepôt. Les drones et leur tour sont retirés pour l’instant (D1418).
     </p>
     <p class="note">
       <b>Voix de l’Ordre</b> (D873, D881) : l’<b>Ordre des Bénédictrices</b>, les prêtresses des machines, appelle chaque machine par son

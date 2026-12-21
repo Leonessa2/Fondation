@@ -203,9 +203,6 @@ pub struct EtatBase {
     /// Les gardes d'Open Security en poste (D647), jusqu'à la fin de leur contrat.
     #[serde(default)]
     pub securite: Option<crate::securite::Gardes>,
-    /// Les rapports des drones d'espionnage de CoyoTech (D648), les 10 derniers.
-    #[serde(default)]
-    pub espionnages: Vec<crate::coyotech::RapportEspion>,
     /// Les lois en vigueur sur chaque planète (D649) : le serveur les écrit avant chaque action.
     #[serde(default)]
     pub lois: BTreeMap<String, crate::parlement::Lois>,
@@ -957,7 +954,6 @@ impl EtatBase {
             vague: None,
             survivantes_hordes: Vec::new(),
             securite: None,
-            espionnages: Vec::new(),
             lois: BTreeMap::new(),
             victoire: None,
             ventes_tx: 0.0,
@@ -1158,7 +1154,24 @@ impl EtatBase {
         if self.version < 22 {
             self.marines_en_batiments();
         }
+        self.retirer_drones();
         self.version = VERSION_ETAT;
+    }
+
+    /// D1418 (Preda, 21/12 : « supprime les drones pour l'instant ») : les drones rangés sont remboursés au prix de
+    /// CoyoTech. À chaque lecture : un cargo parti avant peut encore en livrer.
+    fn retirer_drones(&mut self) {
+        const PRIX: f64 = 250.0;
+        let mut rembourse = 0.0;
+        self.entrepot.retain(|cle, q| {
+            let seul = cle.rsplit_once(':').map_or(cle.as_str(), |(_, o)| o);
+            let drone = seul == "drone_espion" || seul == "drone_explo";
+            if drone {
+                rembourse += *q * PRIX;
+            }
+            !drone
+        });
+        self.tx += rembourse.round() as i64;
     }
 
     /// D1417 : les Marines formés reçoivent les bottes (ou le réacteur dorsal, pour un ancien Preda-Air) et le sac qui
@@ -2256,11 +2269,12 @@ mod tests {
         base.installes.push(IdBatiment::AtelierVehicules);
         base.entrepot.insert("tour_drones:drone_espion".into(), 2.0);
         base.mettre_a_jour();
-        assert_eq!(base.tx, 3_000);
+        // D1418 : les drones aussi sont remboursés.
+        assert_eq!(base.tx, 3_500);
         assert!(IdBatiment::RETIRES
             .iter()
             .all(|b| !base.batiments.contains_key(b) && !base.installes.contains(b)));
-        assert_eq!(base.stock("drone_espion"), 2.0);
+        assert_eq!(base.stock("drone_espion"), 0.0);
     }
 
     /// D1340 : le Réservoir monté devient une Cuve ; s'il y avait déjà une Cuve, il revient à l'Entrepôt en Cuve.

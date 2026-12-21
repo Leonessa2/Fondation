@@ -33,7 +33,6 @@ pub mod commandes_metropoles;
 pub mod comptoir;
 pub mod couvees;
 pub mod couvertures;
-pub mod coyotech;
 pub mod dangers;
 pub mod decideur_etat;
 pub mod dome;

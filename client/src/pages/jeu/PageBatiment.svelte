@@ -23,7 +23,6 @@
   import ContenuEntrepot from './ContenuEntrepot.svelte';
   import Defense from './Defense.svelte';
   import Vague from './Vague.svelte';
-  import Drones from './Drones.svelte';
   import EtatBatiment from './EtatBatiment.svelte';
   import Fret from './Fret.svelte';
   import Bourse from './Bourse.svelte';
@@ -159,7 +158,6 @@
         <!-- D1403 : le train du Logisticien et ses commandes, à sa Gare. -->
         {#if id === 'gare' && vue.etat.tutoriel >= TUTO.LIBRE}<Fret {vue} lieu="gare" />{/if}
         {#if id === 'perimetre'}<Defense {vue} /><Vague {vue} />{/if}
-        {#if id === 'tour_drones'}<Drones />{/if}
         {#if id === 'raffinerie' && !resume}<Raffinage {vue} />{/if}
         {#if id === 'recycleur'}<Recyclage {vue} />{/if}
         <Reglage {vue} {portrait} partie="fonction" {compact} />
