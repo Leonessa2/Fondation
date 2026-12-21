@@ -10,7 +10,7 @@
   import { api } from '../../lib/api';
   import { jeu } from '../../lib/base.svelte';
   // D749 (maquette V5) : c'est la guerre des drapeaux, une par saison (une semaine réelle, D831), organisée par
-  // l'Imperium ; encadré « Ce que rapporte la saison » sans montant (Q-D749-1 à 5 encore ouvertes, D750).
+  // l'Imperium ; encadré « Ce que rapporte la saison » : une somme au Trésor public de chaque planète (D1422).
   import { nombre, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
   import type { DrapeauTransit } from '../../types/DrapeauTransit';
@@ -163,6 +163,7 @@
                 {:else}
                   {remplir(t.egalite, { n: String(derniere.semaine) })}
                 {/if}
+                {#if derniere.gain_tx > 0}{remplir(t.recu, { planete: nomPlanete(page.planete), tx: nombre(derniere.gain_tx) })}{/if}
               </p>
             {/if}
           {:else}
@@ -170,13 +171,16 @@
           {/if}
         </section>
 
-        <!-- D749, D750 : ce que la saison rapporte, sans montant (Q-D749-1 à 5). -->
+        <!-- D749, D1422 : ce que la saison rapporte à chaque planète, selon son rang. -->
         <section class="carte">
           <span class="lbl">{t.rapporte}</span>
+          <p class="note">{t.rapporte_texte}</p>
           <ul class="gains">
-            <li><b>{t.rapporte_premiere[0]}</b>{t.rapporte_premiere[1]}</li>
-            <li><b>{t.rapporte_derniere[0]}</b>{t.rapporte_derniere[1]}</li>
+            {#each jeu.catalogue?.capitale.effort.gains_tx ?? [] as tx, i (i)}
+              <li><b>{t.rapporte_rangs[i]}</b> <span class="mono">{nombre(tx)} TX</span></li>
+            {/each}
           </ul>
+          <p class="note">{t.rapporte_note}</p>
         </section>
       </div>
 

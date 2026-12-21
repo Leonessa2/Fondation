@@ -131,3 +131,9 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - Les unités tuées manquent à la horde pour toute la planète (registre de l'État). Anéantie, elle disparaît ; un essaimage anéanti perd sa reine, et son site attend de nouveau trois jours.
 - Une horde partie et passée pendant l'absence du colon n'est pas rejouée : seules comptent celles que sa base connaissait.
 - Moteur `rencontres.rs`, action `intercepter_horde`, journal, rapport et replay, Wiki. Tests : `la_horde_attaque_ce_qui_est_sur_son_chemin`, `on_coupe_la_route_d_une_horde`, `un_essaimage_se_combat_en_route`.
+
+**D1422 · 21/12/2026 · Guerre des drapeaux : une somme pour chaque planète** (Preda, 21/12, réponse à Q-D749 et Q-K109 : « on va pour l'instant donner des sommes en TX aux trois, puis on améliorera ça plus tard »).
+- À la clôture (lundi soir), l'Imperium verse au Trésor public de chaque planète 10 000, 6 000 et 4 000 TX, de la première à la dernière. PROVISOIRE : un projet de région coûte de 10 000 à 260 000 TX.
+- À égalité, les planètes se partagent les sommes de leurs rangs. Sans un seul drapeau dans la semaine, rien n'est versé.
+- Versé une seule fois par semaine et par planète (migration 0080, table `gains_drapeaux`), à la première visite après la clôture.
+- La page EDG montre les trois sommes et ce que la planète a reçu la dernière fois. Les ordres de manœuvre et les allocations restent une idée pour plus tard.

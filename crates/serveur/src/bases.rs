@@ -778,6 +778,7 @@ pub async fn agir(
     promulguer(&mut transaction, &planete).await?;
     base.lois = lois_en_vigueur(&mut transaction).await?;
     // D800 : la victoire de la planète à l'Effort de Guerre, et ses bonus.
+    crate::effort::verser_gains(&mut transaction).await?;
     crate::effort::ecrire_victoire(&mut transaction, &planete, &mut base).await?;
     // D651 : l'avancement des chantiers de la planète, verrouillé si le joueur y contribue.
     let don = matches!(action, Action::ContribuerChantier { .. });

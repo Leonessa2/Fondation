@@ -15,4 +15,8 @@ extraction_pct: number,
 /**
  * Rachat du minerai exotique en plus, en %.
  */
-exotique_pct: number, };
+exotique_pct: number, 
+/**
+ * D1422 : ce que reçoit le Trésor public de chaque planète à la clôture, de la première à la dernière.
+ */
+gains_tx: Array<number>, };

@@ -190,6 +190,38 @@ pub(crate) async fn deposer(
     Ok(())
 }
 
+/// D1422 : la semaine close juste avant, versée une seule fois au Trésor public de chaque planète, selon son rang.
+pub(crate) async fn verser_gains(connexion: &mut sqlx::PgConnection) -> Resultat<()> {
+    let semaine = semaine_reelle() - 1;
+    let deja: bool =
+        sqlx::query_scalar("select exists (select 1 from gains_drapeaux where semaine = $1)")
+            .bind(semaine)
+            .fetch_one(&mut *connexion)
+            .await?;
+    if deja {
+        return Ok(());
+    }
+    let sc = scores(connexion, semaine).await?;
+    let liste: Vec<(String, u32)> = camps(&sc, &BTreeMap::new())
+        .into_iter()
+        .map(|c| (c.planete, c.drapeaux))
+        .collect();
+    for (planete, tx) in effort::gains(moteur::donnees::donnees(), &liste) {
+        let versee = sqlx::query(
+            "insert into gains_drapeaux (semaine, planete, tx) values ($1, $2, $3) on conflict do nothing",
+        )
+        .bind(semaine)
+        .bind(&planete)
+        .bind(tx)
+        .execute(&mut *connexion)
+        .await?;
+        if versee.rows_affected() == 1 {
+            crate::bases::mouvement_tresor(&mut *connexion, &planete, tx).await?;
+        }
+    }
+    Ok(())
+}
+
 /// La victoire de la planète à l'Effort de Guerre (D800), tant que ses bonus durent : la gagnante de la
 /// semaine close juste avant.
 pub(crate) async fn victoire(
@@ -304,6 +336,9 @@ pub struct SemaineEffort {
     #[ts(optional)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub gagnante: Option<String>,
+    /// D1422 : ce que le Trésor de la planète du joueur en a reçu.
+    #[ts(type = "number")]
+    pub gain_tx: i64,
 }
 
 /// La page de l'Effort de Guerre (D699, maquette « Capitale · Effort de Guerre »).
@@ -446,6 +481,7 @@ pub async fn effort(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Js
     .bind(&planete)
     .fetch_all(&mut *transaction)
     .await?;
+    verser_gains(&mut transaction).await?;
     let mut semaines = Vec::new();
     for s in (semaine - 5..semaine).rev() {
         let sc = scores(&mut transaction, s).await?;
@@ -457,6 +493,14 @@ pub async fn effort(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Js
         semaines.push(SemaineEffort {
             semaine: s,
             gagnante: effort::gagnante(&liste),
+            gain_tx: sqlx::query_scalar(
+                "select tx from gains_drapeaux where semaine = $1 and planete = $2",
+            )
+            .bind(s)
+            .bind(&planete)
+            .fetch_optional(&mut *transaction)
+            .await?
+            .unwrap_or(0),
             camps: c,
         });
     }

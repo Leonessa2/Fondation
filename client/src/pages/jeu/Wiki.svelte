@@ -1296,7 +1296,8 @@
       dès la fin de la prise en main, avec {nombre(c.flottes.combat.raid.points_major)} points de classement (D687, D878). <b>Capitale</b> (D984) : ses institutions en quatre menus. <i>Services</i> : Chambre de Commerce (les ligues),
       Floresance (les prêts), Régie des réseaux, Chantiers planétaires. <i>Service consultatif</i> : Preum’s (les missions et la
       commande du jour), Classements, Avis de recherche (les primes sur les pillards), EDG (les compétitions de la semaine, dont la
-      guerre des drapeaux). <i>Politique</i> : Parlement, Décrets et registre. <i>Bâtiments</i> : ses usines. Les kits des
+      guerre des drapeaux : à la clôture, le Trésor public de chaque planète reçoit {c.capitale.effort.gains_tx.map((x) => nombre(x)).join(', ')} TX de la
+      première à la dernière, D1422). <i>Politique</i> : Parlement, Décrets et registre. <i>Bâtiments</i> : ses usines. Les kits des
       bâtiments sont chez Agency, à la Métropole.
     </p>
     <p class="note">

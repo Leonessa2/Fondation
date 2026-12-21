@@ -3971,6 +3971,45 @@ async fn un_essaimage_se_combat_en_route(base: PgPool) {
     assert!(detruite.is_some_and(|t| t >= depart));
 }
 
+/// D1422 : la semaine close de la guerre des drapeaux verse une somme au Trésor de chaque planète, une seule fois.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn la_guerre_des_drapeaux_paie_les_tresors(base: PgPool) {
+    let banc = banc(base.clone());
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let lu = banc
+        .appel(Method::GET, "/api/base", None, Some(&helia))
+        .await;
+    assert_eq!(lu.statut, StatusCode::OK, "{:?}", lu.corps);
+    let maintenant = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    sqlx::query(
+        "insert into drapeaux (semaine, colon, origine, detenteur) select $1, id, planete, id from bases",
+    )
+    .bind(moteur::effort::semaine(maintenant) - 1)
+    .execute(&base)
+    .await
+    .unwrap();
+    for _ in 0..2 {
+        let r = banc
+            .appel(Method::GET, "/api/effort", None, Some(&helia))
+            .await;
+        assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+        assert_eq!(r.corps["semaines"][0]["gain_tx"], 10_000);
+    }
+    let tresors: Vec<(String, i64)> =
+        sqlx::query_as("select planete, tx from tresor order by planete")
+            .fetch_all(&base)
+            .await
+            .unwrap();
+    assert_eq!(
+        tresors,
+        [("aliare", 5_000), ("celean", 5_000), ("teide", 10_000)]
+            .map(|(p, tx)| (p.to_string(), tx))
+    );
+}
+
 /// D1322 (lot L3 de l'économie de l'Essaim) : le grand nid fait ses reines ; une couvée détruite est refondée par un
 /// essaimage parti d'une couvée voisine (unités, biomasse, une reine) ; une planète perdue envoie ses couvées d'invasion,
 /// prises sur ses stocks.

@@ -4,4 +4,8 @@ import type { CampEffort } from "./CampEffort";
 /**
  * Une semaine close : les drapeaux de chaque planète, et la gagnante.
  */
-export type SemaineEffort = { semaine: number, camps: Array<CampEffort>, gagnante?: string, };
+export type SemaineEffort = { semaine: number, camps: Array<CampEffort>, gagnante?: string, 
+/**
+ * D1422 : ce que le Trésor de la planète du joueur en a reçu.
+ */
+gain_tx: number, };

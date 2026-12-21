@@ -38,6 +38,9 @@ pub struct ReglesEffort {
     pub extraction_pct: f64,
     /// Rachat du minerai exotique en plus, en %.
     pub exotique_pct: f64,
+    /// D1422 : ce que reçoit le Trésor public de chaque planète à la clôture, de la première à la dernière.
+    #[ts(type = "Array<number>")]
+    pub gains_tx: Vec<i64>,
 }
 
 /// La victoire de la planète du colon à l'Effort de Guerre (D800) : la semaine gagnée, et quand ses
@@ -193,9 +196,43 @@ pub fn gagnante(scores: &[(String, u32)]) -> Option<String> {
     (max > 0 && en_tete.len() == 1).then(|| en_tete[0].0.clone())
 }
 
+/// D1422 : ce que chaque planète reçoit de l'Imperium à la clôture, selon son rang. À égalité, les planètes se partagent
+/// les sommes de leurs rangs ; si personne n'a de drapeau, la semaine n'a pas été jouée : rien.
+pub fn gains(d: &Donnees, scores: &[(String, u32)]) -> Vec<(String, i64)> {
+    if scores.iter().all(|s| s.1 == 0) {
+        return Vec::new();
+    }
+    let sommes = &d.capitale.effort.gains_tx;
+    scores
+        .iter()
+        .map(|(planete, n)| {
+            let devant = scores.iter().filter(|s| s.1 > *n).count();
+            let egales = scores.iter().filter(|s| s.1 == *n).count();
+            let total: i64 = sommes.iter().skip(devant).take(egales).sum();
+            (planete.clone(), total / egales as i64)
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn chaque_planete_recoit_selon_son_rang() {
+        let d = crate::donnees::donnees();
+        let s = |a, b, c| {
+            let l = [("teide", a), ("aliare", b), ("celean", c)];
+            gains(d, &l.map(|(p, n)| (p.to_string(), n)))
+                .into_iter()
+                .map(|g| g.1)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(s(2, 5, 0), [6_000, 10_000, 4_000]);
+        assert_eq!(s(3, 3, 1), [8_000, 8_000, 4_000]);
+        assert_eq!(s(1, 0, 0), [10_000, 5_000, 5_000]);
+        assert_eq!(s(0, 0, 0), Vec::<i64>::new());
+    }
 
     fn dr(colon: &str, origine: &str) -> Drapeau {
         Drapeau {
