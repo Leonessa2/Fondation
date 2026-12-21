@@ -1,10 +1,12 @@
 <script lang="ts">
   // D1188 (Preda, 18/12, Q-K280 : « à l'emplacement que le colon choisit ») : la colonie détruite pendant l'absence de
-  // son colon attend qu'il choisisse un emplacement libre de la planète, où elle repart réparée.
-  import { onMount } from 'svelte';
+  // son colon attend qu'il choisisse un emplacement libre de la planète, où elle repart réparée. D1423 (Preda, 21/12,
+  // Q-K285 : « sur la carte ») : les places libres sont des points sur la carte de la planète ; un clic dit tout d'une place.
+  import { onMount, tick } from 'svelte';
   import { api, texteErreur } from '../../lib/api';
   import { jeu, nomObjet, reinstaller } from '../../lib/base.svelte';
   import { nombre, remplir } from '../../lib/format';
+  import { fondDe } from '../../lib/images-carte';
   import { nomVille } from '../../lib/villes';
   import textes from '../../textes/fr.json';
   import type { EmplacementLibre } from '../../types/EmplacementLibre';
@@ -15,15 +17,30 @@
   let libres = $state<EmplacementLibre[] | null>(null);
   let erreur = $state('');
 
-  /** Les emplacements, par Métropole de rattachement (1 à 3, dans l'ordre des villes du catalogue). */
-  const groupes = $derived.by(() => {
-    const villes = jeu.catalogue?.metropole.ville ?? [];
-    const parVille = new Map<number, EmplacementLibre[]>();
-    for (const e of libres ?? []) parVille.set(e.metropole, [...(parVille.get(e.metropole) ?? []), e]);
-    return [...parVille.entries()]
-      .sort((a, b) => a[0] - b[0])
-      .map(([rang, liste]) => ({ ville: villes[rang - 1] ? nomVille(villes[rang - 1].id) : `${rang}`, liste }));
-  });
+  const carte = $derived(jeu.catalogue?.carte);
+  const villes = $derived(jeu.catalogue?.metropole.ville ?? []);
+  const largeur = $derived(carte?.largeur ?? 4800);
+  const hauteur = $derived(carte?.hauteur ?? 3000);
+  /** Où est un point de la planète sur l'image, en % de ses côtés. */
+  const place = (p: readonly [number, number]) => `left:${(p[0] / largeur) * 100}%;top:${(p[1] / hauteur) * 100}%`;
+  let choisi = $state<number | null>(null);
+  const vise = $derived(libres?.find((e) => e.lieu === choisi) ?? null);
+  const nomMetropole = (rang: number) => (villes[rang - 1] ? nomVille(villes[rang - 1].id) : String(rang));
+
+  // La carte se grandit (petits écrans) : le point choisi reste au milieu.
+  const ZOOMS = [1, 2, 3.5];
+  let zoom = $state(0);
+  let cadre = $state<HTMLElement>();
+  async function zoomer(pas: number): Promise<void> {
+    if (!cadre) return;
+    const avant = cadre;
+    const x = (avant.scrollLeft + avant.clientWidth / 2) / avant.scrollWidth;
+    const y = (avant.scrollTop + avant.clientHeight / 2) / avant.scrollHeight;
+    const [cx, cy] = vise ? [vise.point[0] / largeur, vise.point[1] / hauteur] : [x, y];
+    zoom = Math.min(ZOOMS.length - 1, Math.max(0, zoom + pas));
+    await tick();
+    avant.scrollTo(cx * avant.scrollWidth - avant.clientWidth / 2, cy * avant.scrollHeight - avant.clientHeight / 2);
+  }
 
   async function charger(): Promise<void> {
     try {
@@ -55,22 +72,46 @@
     <p class="note">{t.detruite_aucune}</p>
     <button class="btn plein" onclick={() => void charger()}>{t.reessayer}</button>
   {:else}
-    <div class="liste">
-      {#each groupes as g (g.ville)}
-        <p class="lab">{remplir(t.detruite_metropole, { ville: g.ville })}</p>
-        {#each g.liste as e (e.lieu)}
-          <div class="place">
-            <div>
-              <b>{remplir(t.detruite_place, { ordre: e.ordre })}</b>
-              <span class="note">{remplir(t.detruite_distance, { km: nombre(e.distance_u / 10, 1) })}</span>
-              {#if e.gisements.length > 0}
-                <span class="note">{remplir(t.detruite_gisements, { roches: e.gisements.map((r) => nomObjet(r)).join(', ') })}</span>
-              {/if}
-            </div>
-            <button class="btn plein" disabled={jeu.occupe} onclick={() => void choisir(e.lieu)}>{t.detruite_choisir}</button>
+    <p class="note aide">{t.detruite_aide}</p>
+    <div class="choix">
+      <div class="zone">
+        <div class="cadre" bind:this={cadre}>
+          <div class="carte" role="group" aria-label={t.detruite_carte} style:width="{ZOOMS[zoom] * 100}%" style:aspect-ratio="{largeur} / {hauteur}">
+            <img src={fondDe(jeu.planete)} alt="" draggable="false" />
+            {#each villes as v, i (v.id)}
+              {@const p = carte?.villes[v.id]}
+              {#if p}<span class="ville" class:sienne={vise?.metropole === i + 1} style={place(p)}><i></i>{nomVille(v.id)}</span>{/if}
+            {/each}
+            {#each libres as e (e.lieu)}
+              <button
+                class="site"
+                class:choisi={e.lieu === choisi}
+                style={place(e.point)}
+                aria-pressed={e.lieu === choisi}
+                aria-label={`${remplir(t.detruite_place, { ordre: e.ordre })}, ${remplir(t.detruite_metropole, { ville: nomMetropole(e.metropole) })}`}
+                title={remplir(t.detruite_place, { ordre: e.ordre })}
+                onclick={() => (choisi = e.lieu)}
+              ></button>
+            {/each}
           </div>
-        {/each}
-      {/each}
+        </div>
+        <div class="zooms">
+          <button class="btn sm" aria-label={t.detruite_plus} title={t.detruite_plus} disabled={zoom === ZOOMS.length - 1} onclick={() => void zoomer(1)}>+</button>
+          <button class="btn sm" aria-label={t.detruite_moins} title={t.detruite_moins} disabled={zoom === 0} onclick={() => void zoomer(-1)}>−</button>
+        </div>
+      </div>
+      {#if vise}
+        <div class="place" aria-live="polite">
+          <div>
+            <b>{remplir(t.detruite_place, { ordre: vise.ordre })}</b>
+            <span class="note">{remplir(t.detruite_metropole, { ville: nomMetropole(vise.metropole) })} · {remplir(t.detruite_distance, { km: nombre(vise.distance_u / 10, 1) })}</span>
+            {#if vise.gisements.length > 0}
+              <span class="note">{remplir(t.detruite_gisements, { roches: vise.gisements.map((r) => nomObjet(r)).join(', ') })}</span>
+            {/if}
+          </div>
+          <button class="btn plein" disabled={jeu.occupe} onclick={() => void choisir(vise.lieu)}>{t.detruite_choisir}</button>
+        </div>
+      {/if}
     </div>
   {/if}
   <button class="btn ghost" onclick={quitter} disabled={sortie}>{t.quitter}</button>
@@ -80,8 +121,9 @@
   .panne {
     position: relative;
     margin: auto;
-    width: min(92vw, 520px);
-    max-height: 90vh;
+    width: min(94vw, 980px);
+    max-height: 94vh;
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -97,19 +139,89 @@
   .detruite > .lab {
     color: #e0569a;
   }
-  .panne > :not(.liste),
-  .liste > * {
+  .panne > * {
     flex-shrink: 0;
   }
-  .liste {
-    flex: 1 1 auto;
+  .choix {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    overflow-y: auto;
-    min-height: 0;
+    gap: 10px;
+  }
+  .zone {
+    position: relative;
+    /* La carte tient dans la fenêtre, avec les textes et le bouton. */
+    width: min(100%, calc((94vh - 330px) * 1.6));
+    min-width: min(100%, 420px);
+    margin: 0 auto;
+  }
+  .cadre {
+    overflow: auto;
+    aspect-ratio: 8 / 5;
+    border: 1px solid rgba(120, 190, 255, 0.2);
+  }
+  .carte {
+    position: relative;
+  }
+  .carte img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .site {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    margin: -12px 0 0 -12px;
+    padding: 0;
+    border: 0;
+    background: radial-gradient(circle, #5fe0a0 0 4px, rgba(2, 8, 16, 0.85) 4.5px 6px, transparent 6.5px);
+    cursor: pointer;
+  }
+  .site:hover,
+  .site:focus-visible {
+    background: radial-gradient(circle, #c8ffe2 0 6px, rgba(2, 8, 16, 0.85) 6.5px 8px, transparent 8.5px);
+    z-index: 2;
+  }
+  .site.choisi {
+    background: radial-gradient(circle, #fff 0 5px, rgba(2, 8, 16, 0.85) 5.5px 7px, #5fe0a0 7.5px 10px, transparent 10.5px);
+    z-index: 3;
+  }
+  .ville {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transform: translate(-5px, -50%);
+    font-size: 12px;
+    color: #dcebff;
+    text-shadow: 0 0 4px #000, 0 0 4px #000;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .ville i {
+    width: 10px;
+    height: 10px;
+    background: #43d1ff;
+    border: 1px solid #02101c;
+    transform: rotate(45deg);
+  }
+  .ville.sienne {
+    color: #ffd98a;
+  }
+  .ville.sienne i {
+    background: #ffd98a;
+  }
+  .zooms {
+    position: absolute;
+    right: 14px;
+    top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 4;
   }
   .place {
+    flex-wrap: wrap;
     display: flex;
     align-items: center;
     justify-content: space-between;

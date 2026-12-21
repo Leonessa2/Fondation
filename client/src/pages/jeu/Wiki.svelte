@@ -1136,7 +1136,7 @@
       (le combat d’un raid, sans forces de sécurité) et piller son minerai ; à 0 %, elle est <b>détruite</b> : pillée, retirée de la
       planète, son emplacement libéré. Celui qui la détruit pille en plus ses <b>débris</b> (D1188 :
       {Object.entries(c.metropole.peuplement.debris_par_niveau).map(([o, kg]) => `${nombre(kg)} kg de ${nomObjet(o).toLowerCase()}`).join(' et ')} par niveau de
-      la base, dans la place qui reste en soute). Quand son colon revient, il <b>choisit</b> l’emplacement libre où la réinstaller (D1188) ;
+      la base, dans la place qui reste en soute). Quand son colon revient, il <b>choisit</b> l’emplacement libre où la réinstaller, sur la carte de la planète (D1188, D1423) ;
       elle y repart réparée, avec tout ce qu’elle avait, sauf ce qui a été pillé. D’ici là, elle ne fait rien.
     </p>
 
