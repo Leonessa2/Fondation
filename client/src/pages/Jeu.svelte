@@ -13,7 +13,6 @@
   import { lirePaniers, lot, viderLot } from '../lib/ventes.svelte';
   import { villeOuverte, villeProche } from '../lib/villes';
   import {
-    abonnementsPris,
     attente,
     batimentCache,
     flottesOuvertes,
@@ -266,9 +265,7 @@
       (geste === 'capitale' && lieu.vue === 'capitale') ||
       (lieu.vue === 'capitale' && geste === `service:${lieu.service ?? ''}`) ||
       // D985 : le prêt de départ, pris chez Floresance.
-      (geste === 'pret_depart' && jeu.vue?.etat.pret_depart === true) ||
-      // D1191 : les trois abonnements de la Régie pris.
-      (geste === 'abonnements' && abonnementsPris(jeu.vue));
+      (geste === 'pret_depart' && jeu.vue?.etat.pret_depart === true);
     if (fait) untrack(repliqueSuivante);
   });
 

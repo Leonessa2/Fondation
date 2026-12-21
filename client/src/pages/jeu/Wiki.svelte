@@ -304,7 +304,7 @@
       taux du jour ({nombre(c.capitale.prets.taux_pct, 1)} % de référence, qui s’en écarte chaque jour d’au plus {nombre(c.capitale.prets.variation_pct)} %) ;
       aucun autre prêt pendant la prise en main. Pendant la prise en main, l’IA fait prendre le <b>prêt de départ</b>
       ({nombre(c.capitale.prets.depart_tx)} TX à {nombre(c.capitale.prets.depart_taux_pct, 1)} %, sans échéance, une seule
-      fois), puis, avec cet argent, les trois abonnements de la Régie (D1191). {nombre(c.capitale.prets.part_ventes_pct)} % de chaque vente encaissée rembourse, le plus ancien prêt d’abord ; passé
+      fois) : l’argent des premières machines de la Centrale (D1419 : les abonnements de la Régie se prennent plus tard, une fois libre). {nombre(c.capitale.prets.part_ventes_pct)} % de chaque vente encaissée rembourse, le plus ancien prêt d’abord ; passé
       l’échéance d’un prêt de Trader, le reste dû prend {nombre(c.capitale.prets.penalite_pct)} % et toute vente y passe ; on peut aussi rembourser à la
       main. Un <b>Trader</b> qui a une Bourse prête aussi ses TX ({c.capitale.prets.trader_offres_max} offres au plus, jusqu’à
       {nombre(c.capitale.prets.trader_montant_max_tx)} TX, de {nombre(c.capitale.prets.trader_taux_min_pct)} à
@@ -1328,8 +1328,8 @@
       la Capitale, sans abonnement ni facture, jusqu’au palier de points voté au Parlement à chaque saison (500, 1 000, 1 500 = Major ou
       3 000 points ; 1 500 tant que rien n’est voté). Le colon qui l’atteint est prévenu par le Canal radio ; {nombre(c.capitale.regles_reseaux.preavis_aide_s / 3600)} h plus tard, il
       paie sa consommation ou se débrouille seul, pour toujours. <b>S’abonner</b> à la Régie fait aussi quitter le programme, tout de
-      suite et pour toujours (D1191) : c’est ce que fait la prise en main, qui fait prendre, avec le prêt de départ, les abonnements à
-      l’électricité, à l’eau et au gaz. La page Centrale montre où il en est (ses points face au palier,
+      suite et pour toujours (D1191). La prise en main ne fait plus prendre d’abonnement (D1419) : on apprend d’abord à faire tourner sa
+      Centrale. La page Centrale montre où il en est (ses points face au palier,
       puis le temps qui reste pendant le préavis) et d’où vient le courant : ce que la Centrale produit, ce que la Capitale offre (D877).
     </p>
 

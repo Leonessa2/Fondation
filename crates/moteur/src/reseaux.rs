@@ -136,16 +136,13 @@ pub fn blackouts_entre(d: &Donnees, de: i64, a: i64) -> Vec<(i64, i64)> {
         .collect()
 }
 
-/// D1191 : les abonnements que la prise en main fait prendre à la Régie, avec le prêt de départ.
-pub const ABONNEMENTS_TUTO: [&str; 3] = ["electricite", "eau", "gaz"];
-
 /// La clé de l'abonnement parmi les contrats.
 pub fn cle(id: &str) -> String {
     format!("reseau_{id}")
 }
 
-/// Vrai si l'abonnement à ce réseau court à cet instant. D1191 : on s'abonne dès la visite de la Capitale de la prise
-/// en main.
+/// Vrai si l'abonnement à ce réseau court à cet instant. D1419 : on ne s'abonne plus pendant la prise en main ; les
+/// abonnements qu'elle a déjà fait prendre (D1191) courent jusqu'à leur fin.
 pub fn actif(etat: &EtatBase, id: &str, instant: i64) -> bool {
     etat.tutoriel >= TUTO_OUVRIR_ANNONCES && etat.contrat_actif(&cle(id), instant)
 }
@@ -333,8 +330,7 @@ pub fn abonner(d: &Donnees, etat: &mut EtatBase, id: &str, maintenant: i64) -> R
         return Err(Refus::TxInsuffisants);
     }
     etat.tx -= prix;
-    // D1191 (Preda, 18/12 : la prise en main fait prendre les abonnements avec le prêt de départ) : s'abonner, c'est
-    // quitter le programme d'aide aux nouveaux colons, tout de suite et pour toujours ; ce qu'on consomme se paie.
+    // D1191 : s'abonner, c'est quitter le programme d'aide aux nouveaux colons, tout de suite et pour toujours ; ce qu'on consomme se paie.
     if etat.sortie_aide.is_none_or(|fin| fin > maintenant) {
         etat.sortie_aide = Some(maintenant);
     }
@@ -888,20 +884,15 @@ mod tests {
             .is_empty());
         // Une base d'avant le scénario n'est pas dans le programme.
         assert_eq!(branches(d, &EtatBase::neuve_avec(d, 0), 0).mw, 0.0);
-        // D1191 : la prise en main jouée fait prendre les trois abonnements avec le prêt de départ : la base a quitté le
-        // programme, ses réseaux se paient.
+        // D1419 : la prise en main jouée ne fait plus prendre d'abonnement : la base garde l'aide et l'argent du prêt.
         let (mut fini, t) = crate::actions::prise_en_main_jouee(&d.planete, 1_000).unwrap();
         assert!(fini.pret_depart);
-        for reseau in ABONNEMENTS_TUTO {
-            assert!(actif(&fini, reseau, t), "{reseau}");
-        }
-        assert!(fini.sortie_aide.is_some_and(|fin| fin <= t));
-        assert!(!offert(d, &fini, "electricite", t));
-        assert!(fini.tx >= 0);
-        // Sans abonnement : toujours dans le programme, sous le palier.
-        fini.sortie_aide = None;
-        fini.contrats.retain(|cle, _| !cle.starts_with("reseau_"));
-        fini.reseaux.clear();
+        assert!(["electricite", "eau", "gaz"]
+            .iter()
+            .all(|r| !actif(&fini, r, t)));
+        assert_eq!(fini.sortie_aide, None);
+        assert!(offert(d, &fini, "electricite", t));
+        assert!(fini.tx >= d.capitale.prets.depart_tx);
         assert!(crate::vue::points(&fini) < i64::from(AIDE_NOUVEAUX_DEFAUT));
         verifier_aide(d, &mut fini, t);
         assert_eq!(fini.sortie_aide, None);

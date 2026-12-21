@@ -3140,19 +3140,12 @@
           {
             "code": "E18M3E",
             "voix": "ia",
-            "texte": "Il se rembourse seul : {part} % de chaque vente de minerai, intérêts ({taux} %) compris. Maintenant, la Régie : la Capitale ne nous offrira pas son courant éternellement. Ouvre l’onglet Réseaux, en haut.",
-            "attend": "service:reseaux"
-          },
-          {
-            "code": "E18M3F",
-            "voix": "ia",
-            "texte": "Abonne-toi à l’électricité, à l’eau et au gaz. Chaque abonnement dure une semaine ; tu paies sa création et l’avance du premier jour.",
-            "attend": "abonnements"
+            "texte": "Il se rembourse seul : {part} % de chaque vente de minerai, intérêts ({taux} %) compris. Garde-le pour la Centrale : pompes, chaudières, turbines. La Capitale ne nous offrira pas son courant éternellement."
           },
           {
             "code": "E18M4",
             "voix": "ia",
-            "texte": "Voilà nos réseaux : une facture par jour, et un renouvellement chaque semaine, ici même. Maintenant, l’onglet Preum’s : c’est là qu’on trouve les missions.",
+            "texte": "Maintenant, l’onglet Preum’s : c’est là qu’on trouve les missions.",
             "attend": "service:preums"
           },
           {
@@ -3555,7 +3548,7 @@
           {
             "code": "E42M1",
             "voix": "ia",
-            "texte": "Pense à renouveler les abonnements de la Régie chaque semaine. Et voilà une base qui tourne ! Je te laisse la main : raffine, vends, accepte des missions… Je te préviens dès que j’ai du nouveau."
+            "texte": "Et voilà une base qui tourne ! Je te laisse la main : raffine, vends, accepte des missions… Je te préviens dès que j’ai du nouveau."
           }
         ]
       },

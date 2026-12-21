@@ -36,11 +36,10 @@ export const INSTITUTIONS: Institution[] = [
 
 /**
  * D984, D985 : pendant la prise en main, seuls Preum's et Floresance ouvrent (l'IA y envoie le joueur à l'étape des
- * annonces : le prêt de départ, puis les missions).
+ * annonces : le prêt de départ, puis les missions). D1419 : plus la Régie ; on s'abonne une fois libre.
  */
 export function ouverteAuTuto(id: string): boolean {
-  // D1191 : la Régie aussi, pour les abonnements pris avec le prêt de départ.
-  return id === 'preums' || id === 'floresance' || id === 'reseaux';
+  return id === 'preums' || id === 'floresance';
 }
 
 /**
