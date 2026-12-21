@@ -7850,6 +7850,7 @@ mod tests {
             defense.repoussee,
             "les tourelles repoussent la horde du tutoriel"
         );
+        assert!(defense.tutoriel);
         assert!(apres.degats_pct < 5.0, "{}", apres.degats_pct);
 
         // Ensuite on marque la mission qu'on veut, sauf celle déjà faite.

@@ -72,6 +72,10 @@ pub struct Defense {
     /// D974 : ce que le bouclier dôme a arrêté (ses PV perdus), en points de dégâts.
     #[serde(default)]
     pub bouclier_pct: f64,
+    /// D1358 : la horde de démonstration de la prise en main (D1354) : le ralenti ne la présente pas au niveau de sa ruche.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub tutoriel: bool,
 }
 
 /// Une vague de l'Essaim en route vers la base (D607). D896 : c'est une horde lancée par le serveur, à la mesure de la
@@ -1713,6 +1717,7 @@ pub fn jouer_horde(
             degats_pct: brut - bouclier_pct,
             corrompus: Vec::new(),
             bouclier_pct,
+            tutoriel: false,
         }),
         raid: None,
         interception: None,
@@ -1788,6 +1793,7 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
         // D1339 : les missiles tirés par le Lance-missiles de la colonie.
         crate::missiles::colonie::depenser(d, etat, &combat);
         if let Some(defense) = combat.defense.as_mut() {
+            defense.tutoriel = vague.tutoriel;
             etat.degats_pct = (etat.degats_pct + defense.degats_pct).min(100.0);
             etat.bouclier_pv = (etat.bouclier_pv - defense.bouclier_pct).max(0.0);
             // La horde qui atteint la base prend des bâtiments (D694). D1127 : seulement si la colonie tombe à 0 %.

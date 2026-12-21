@@ -290,7 +290,8 @@ function donneesDefense(vue: VueBase, combat: Combat, defense: Defense) {
     base: true,
     titre: t.titre_replay,
     lieu: decor(jeu.planete),
-    noms: [remplir(textes.jeu.combat.ruche_niveau, { n: niveauCombat(combat) }), jeu.nom],
+    // D1358 : la petite horde de la prise en main n’est pas « la ruche niveau 11 » : c’est son avant-garde.
+    noms: [defense.tutoriel ? textes.jeu.combat.avant_garde : remplir(textes.jeu.combat.ruche_niveau, { n: niveauCombat(combat) }), jeu.nom],
     position: vue.base,
     unites: unitesReplay(combat),
     sante: combat.sante.map((s) => s.map((h) => Math.round(h * 1000) / 1000)),

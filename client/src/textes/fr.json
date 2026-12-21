@@ -3028,7 +3028,7 @@
           {
             "code": "E11M1",
             "voix": "ia",
-            "texte": "L’Excavation répond, mais personne n’y travaille. Bonne nouvelle : l’Entrepôt cache trois ROBX Gen I, des robots miniers. Ils sont dans la barre rapide, en bas.",
+            "texte": "Les voilà : trois ROBX Gen I, des robots miniers. Ils sont dans la barre rapide, en bas.",
             "montre": "robots"
           },
           {
@@ -3549,7 +3549,7 @@
           {
             "code": "E35M0",
             "voix": "ia",
-            "texte": "Bonne nouvelle : les robots ont fini de réparer la base, 0 % de dégâts ! Je les ai renvoyés à l’Excavation, où ils sont plus utiles."
+            "texte": "Bonne nouvelle : les robots ont fini de réparer la base, 0 % de dégâts ! Leur travail fini, je les ai renvoyés à l’Excavation : le minerai n’attend pas."
           },
           {
             "code": "E35M2",
@@ -6489,6 +6489,7 @@
     "combat": {
       "titre": "Combat",
       "ruche_niveau": "Ruche de l’Essaim · niveau {n}",
+      "avant_garde": "Avant-garde de l’Essaim",
       "couvee_niveau": "Couvée née d’un nid · niveau {n}",
       "couvee_debarquee": "Couvée débarquée · niveau {n}",
       "entamee": "Déjà entamée : il lui reste {pct} % de sa santé.",

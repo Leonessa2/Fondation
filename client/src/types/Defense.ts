@@ -20,4 +20,8 @@ corrompus: Array<IdBatiment>,
 /**
  * D974 : ce que le bouclier dôme a arrêté (ses PV perdus), en points de dégâts.
  */
-bouclier_pct: number, };
+bouclier_pct: number, 
+/**
+ * D1358 : la horde de démonstration de la prise en main (D1354) : le ralenti ne la présente pas au niveau de sa ruche.
+ */
+tutoriel?: boolean, };

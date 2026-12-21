@@ -376,3 +376,7 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. PROVISO
 - **Robots (réponse à Q-PEM8)** : la leçon de réparation reste entière : retirer les robots de l’Excavation, former l’équipe de maintenance, réparer (étapes 15 à 17). La réparation finie, au départ du Fox vers la base, l’IA renvoie l’équipe à l’Excavation, au plus ce qu’elle tient, le reste à l’Entrepôt (\`rendre_robots_a_la_foreuse\`). Les étapes 38 et 39 ne se jouent plus, mais restent pour les parties qui s’y trouvent déjà ; le chapitre 9 commence au déchargement du Fox.
 - Scène 40 : « Bonne nouvelle : les robots ont fini de réparer la base, 0 % de dégâts ! Je les ai renvoyés à l’Excavation… », puis le Périmètre éteint et le carburant.
 - Environ 7 clics de moins. Contrepartie : le retour du Fox n’a plus de gestes, seulement trois répliques, et l’attente reste visible avec la durée du trajet.
+
+**D1358 · 21/12/2026 · Finitions de la prise en main** (Preda, 20/12 : « fais les petites finitions »).
+- **Ralenti de la horde du tutoriel** : « Avant-garde de l’Essaim » au lieu de « Ruche de l’Essaim · niveau 11 », le niveau de la ruche d’origine, trompeur pour cinq unités. Champ `tutoriel` de `Defense`, repris de la vague (D1354). Les autres combats gardent le niveau de leur ruche.
+- **Répliques relues de bout en bout** (119) : l’étape 13 ne répète plus l’étape 12 (« L’Excavation répond, mais personne n’y travaille », les trois ROBX) ; l’étape 40 ne dit plus les robots « plus utiles » à l’Excavation, alors que l’étape 15 appelle la maintenance « leur vrai métier ».
