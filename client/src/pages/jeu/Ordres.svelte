@@ -10,7 +10,8 @@
   import type { Action } from '../../types/Action';
   import type { VueBase } from '../../types/VueBase';
 
-  let { vue, numero }: { vue: VueBase; numero: number } = $props();
+  // D1459 : `barre`, dans la barre de la flotte sur la carte : seulement ce qu'on ramasse ou qu'on livre ici, en petits boutons.
+  let { vue, numero, barre = false }: { vue: VueBase; numero: number; barre?: boolean } = $props();
 
   const t = textes.jeu.flotte;
   const interets: Record<string, string> = textes.jeu.planete.interets;
@@ -21,7 +22,7 @@
 
   /** D1410 : le bouton dit le geste et son prix ; `note`, au-dessus, dit de quoi il s’agit (objet, stock, lieu).
    *  `faire` : un ordre qui ne passe pas par une action de la base (un point d'un autre colon, D631). */
-  type Ordre = { action?: Action; faire?: () => Promise<boolean>; libelle: string; note?: string; succes?: string; etape: number };
+  type Ordre = { action?: Action; faire?: () => Promise<boolean>; libelle: string; note?: string; succes?: string; etape: number; court?: boolean };
   const ordres = $derived.by((): Ordre[] => {
     const flotte = vue.etat.flottes[numero];
     if (!flotte) return [];
@@ -34,6 +35,7 @@
         action: { type: 'recuperer', flotte: numero },
         libelle: caisses(marquee.id) ? t.recuperer : t.recuperer_autre,
         etape: TUTO.RECUPERER,
+        court: true,
       });
     }
     if (portee && estA(flotte, portee.livraison)) {
@@ -42,6 +44,7 @@
         libelle: caisses(portee.id) ? t.livrer : t.livrer_autre,
         succes: remplir(t.accomplie, { nom: annonces[portee.id].titre }),
         etape: TUTO.LIVRER,
+        court: true,
       });
     }
     // Les survivants (D636) restent à bord à la base : on les dépose dans une Métropole.
@@ -53,6 +56,7 @@
         libelle: t.decharger,
         succes: t.decharge,
         etape: TUTO.DECHARGER,
+        court: true,
       });
     }
     const survivants = flotte.soute.survivant ?? 0;
@@ -76,6 +80,7 @@
         libelle: t.recuperer_interet,
         succes: remplir(t.recupere_interet, { nom }),
         etape: TUTO.LIBRE,
+        court: true,
       });
     }
     // Le point d'un autre colon, devenu public (D631) : le premier arrivé le prend.
@@ -87,6 +92,7 @@
         libelle: t.recuperer_public,
         note: remplir(t.recuperer_public_note, { nom: p.repere_par }),
         etape: TUTO.LIBRE,
+        court: true,
       });
     }
     // D1180 : une colonie abandonnée de la planète, sous la flotte : l'attaquer (il faut des armes).
@@ -108,6 +114,7 @@
           recupererButin({ id: b.id, flotte: numero }, nid ? remplir(t.nid_detruit, { prime }) : remplir(t.recupere_interet, { nom })),
         libelle: nid ? remplir(t.detruire_nid, { prime }) : t.ramasser_butin,
         etape: TUTO.LIBRE,
+        court: true,
       });
     }
     // Les déchets se jettent dans la nature, loin de la base et des villes (D640).
@@ -224,6 +231,18 @@
   });
 </script>
 
+{#if barre}
+  {#each ordres.filter((o) => o.court) as ordre, i (`${i}:${ordre.libelle}`)}
+    <button
+      class="btn sm plein"
+      disabled={jeu.occupe}
+      title={ordre.note}
+      onclick={() => void (ordre.faire ? ordre.faire() : ordre.action && agir(ordre.action, ordre.succes))}
+    >
+      {ordre.libelle}
+    </button>
+  {/each}
+{:else}
 {#each ordres as ordre, i (`${i}:${ordre.note ?? ''}:${ordre.libelle}`)}
   <div class="geste">
     {#if ordre.note}<span class="note">{ordre.note}</span>{/if}
@@ -237,6 +256,7 @@
     </button>
   </div>
 {/each}
+{/if}
 
 <style>
   .geste {

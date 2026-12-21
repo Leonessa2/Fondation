@@ -108,11 +108,11 @@ if(REEL){
       A:placer('A',zone),D:placer('D',zoneD),front:{A:-.2,D:.2}};
   }else if(REEL.base){T.bat.n='Structure';
     SC.reel={tab:'Replay',title:REEL.titre||'Défense de la base',seed:5,max:Math.max(1,REEL.salves.length),base:1,reel:1,lieu:REEL.lieu||'teide-ete',
-      meteo:REEL.meteo||'',who:REEL.who||["L'Essaim",'Votre base'],names:REEL.noms||['',''],
+      meteo:REEL.meteo||'',who:REEL.who||["L'Essaim",'Ta base'],names:REEL.noms||['',''],
       tacA:['','','',{}],tacD:['','','',{}],cA:['tank'].concat(ordre).filter(t=>dans('A').includes(t)),cD:['tour','inf','tank','bat'].filter(t=>dans('D').includes(t)),
       A:placer('A',zoneBase),D:colonie,front:{A:.12,D:0}};
   }else SC.reel={tab:'Replay',title:REEL.titre||"Contre l'Essaim",seed:13,max:Math.max(1,REEL.salves.length),ess:1,reel:1,lieu:REEL.lieu||'teide-essaim',
-    meteo:REEL.meteo||'',who:REEL.who||['Votre flotte',"L'Essaim"],names:REEL.noms||['',''],
+    meteo:REEL.meteo||'',who:REEL.who||['Ta flotte',"L'Essaim"],names:REEL.noms||['',''],
     tacA:['','','',{}],tacD:['','','',{}],cA:['tank'],cD:ordre.filter(t=>dans('D').includes(t)),
     A:placer('A',zone),D:placer('D',zone),front:{A:-.12,D:-.35}};
 }
@@ -234,6 +234,12 @@ remplacer(
       (p) =>
         `@font-face{font-family:"Rajdhani";font-style:normal;font-weight:${p};font-display:swap;src:url(rajdhani-latin-${p}-normal.woff2) format("woff2")}`,
     ).join('\n'),
+);
+
+// D1459 : la saison écrite est celle du décor, pas celle du combat : un vrai combat ne la dit pas.
+remplacer(
+  '${lieu.titre} <small>· ${lieu.saison}</small>`',
+  "${lieu.titre}${REEL?'':` <small>· ${lieu.saison}</small>`}`",
 );
 
 // Les scripts dans un fichier à part : la page garde la règle de sécurité du jeu (aucun script

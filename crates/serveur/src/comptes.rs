@@ -416,7 +416,7 @@ pub async fn inscription(
     }
     limiter(&etat, format!("inscription:email:{email}"), 3, HEURE)?;
     // Calculée dans tous les cas : la réponse met le même temps que l'adresse soit connue ou non.
-    let empreinte = hacher_mot_de_passe(&etat, demande.mot_de_passe).await?;
+    let empreinte = hacher_mot_de_passe(&etat, demande.mot_de_passe.clone()).await?;
 
     let existant: Option<(Uuid, String, bool)> = sqlx::query_as(
         "select id, pseudo, email_confirme_le is not null from comptes where email = $1",
@@ -450,13 +450,15 @@ pub async fn inscription(
     .await;
     let compte_id = match cree {
         Ok((id,)) => id,
-        Err(sqlx::Error::Database(e)) if e.is_unique_violation() => {
-            return Err(match e.constraint() {
-                Some("comptes_pseudo_unique") => ErreurApi::Conflit("pseudo_pris"),
-                // Deux inscriptions simultanées avec la même adresse : la première a gagné.
-                _ => ErreurApi::Conflit("reessayer"),
-            });
-        }
+        Err(sqlx::Error::Database(e)) if e.is_unique_violation() => match e.constraint() {
+            Some("comptes_pseudo_unique") => {
+                corriger_adresse(&etat, &pseudo, demande.mot_de_passe, &email)
+                    .await?
+                    .ok_or(ErreurApi::Conflit("pseudo_pris"))?
+            }
+            // Deux inscriptions simultanées avec la même adresse : la première a gagné.
+            _ => return Err(ErreurApi::Conflit("reessayer")),
+        },
         Err(e) => return Err(e.into()),
     };
     let jeton =
@@ -467,6 +469,44 @@ pub async fn inscription(
     )
     .await?;
     Ok(Json(FAIT))
+}
+
+/// D1459 : une adresse mal tapée à l'inscription. Le même pseudo et le même mot de passe, sur un compte jamais confirmé :
+/// il change d'adresse, et les liens partis vers l'ancienne ne valent plus rien. Rien d'autre ne libère un pseudo pris.
+async fn corriger_adresse(
+    etat: &Etat,
+    pseudo: &str,
+    mot_de_passe: String,
+    email: &str,
+) -> Resultat<Option<Uuid>> {
+    let attente: Option<(Uuid, String)> = sqlx::query_as(
+        "select id, mdp_hash from comptes where lower(pseudo) = lower($1) and email_confirme_le is null",
+    )
+    .bind(pseudo)
+    .fetch_optional(&etat.base)
+    .await?;
+    let Some((compte_id, empreinte)) = attente else {
+        return Ok(None);
+    };
+    if !verifier_empreinte(etat, mot_de_passe, empreinte).await? {
+        return Ok(None);
+    }
+    let mut transaction = etat.base.begin().await?;
+    let change =
+        sqlx::query("update comptes set email = $2 where id = $1 and email_confirme_le is null")
+            .bind(compte_id)
+            .bind(email)
+            .execute(&mut *transaction)
+            .await?;
+    if change.rows_affected() == 0 {
+        return Ok(None);
+    }
+    sqlx::query("delete from jetons_email where compte_id = $1 and utilise_le is null")
+        .bind(compte_id)
+        .execute(&mut *transaction)
+        .await?;
+    transaction.commit().await?;
+    Ok(Some(compte_id))
 }
 
 /// `POST /api/confirmation` — valide le lien reçu par mail et connecte le joueur.

@@ -3279,6 +3279,8 @@
           {:else}{but ? remplir(tf.en_route, { lieu: nomLieu(vue, but) }) : remplir(tf.a_larret, { lieu: nomLieu(vue, menee.flotte.position) })}{/if}{#if refusMenee}<b class="refus">{' · '}{refusCourts[refusMenee] ?? refusTextes[refusMenee]}</b>{/if}
         </span>
         {#if !guide}
+          <!-- D1459 : arrivée sans que le joueur regarde, la flotte propose quand même son geste ici. -->
+          {#if fiche === null}<Ordres {vue} numero={menee.numero} barre />{/if}
           <button class="btn sm" class:plein={deplacement} aria-pressed={deplacement} disabled={jeu.occupe || (refusMenee !== null && !deplacement)} title={refusMenee ? refusTextes[refusMenee] : undefined} onclick={() => {
             deplacement = !deplacement;
             if (deplacement && ui.etroit) {
@@ -4532,9 +4534,11 @@
     flex: 1 0 100%;
     box-sizing: border-box;
     min-width: 0;
+    /* D1459 : avec un geste de plus dans la barre, les boutons passent dessous plutôt que d'écraser le texte. */
+    flex-wrap: wrap;
   }
   .etroit .ordre .quoi {
-    flex: 1;
+    flex: 1 1 130px;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;

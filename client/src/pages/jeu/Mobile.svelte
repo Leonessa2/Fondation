@@ -10,6 +10,7 @@
   import { BATIMENTS, SIGNES } from '../../lib/icones';
   import { BANNIERES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
+  import { ongletVisible, resume } from '../../lib/onglets.svelte';
   import { batimentCache, batimentVise, pret, statutDebut, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
@@ -47,6 +48,11 @@
     if (ouvert) choisie = ouvert.famille;
   });
 
+  // D1459 : « À moi de jouer » et l'attaque annoncée ramènent au Résumé, même quand un autre onglet était ouvert.
+  $effect(() => {
+    if (resume.demandes > 0) choisie = null;
+  });
+
   // D1432 : le bâtiment ouvert vient en haut de l'écran, sous les onglets.
   let cadreListe = $state<HTMLElement | null>(null);
   $effect(() => {
@@ -64,7 +70,7 @@
 </script>
 
 <div class="mobile">
-  <nav class="onglets" aria-label={t.batiments}>
+  <nav class="onglets" aria-label={t.batiments} use:ongletVisible={famille}>
     {#if !debut}
       <button class="onglet" class:actif={famille === null} onclick={() => choisir(null)}>{t.resume}</button>
     {/if}

@@ -460,3 +460,48 @@ Sur `main` depuis le 21/12/2026.
 - **Mesuré** : débordements sur 71 pages en 1366 × 768 et 1024 × 768 ; au téléphone, débordements, textes et boutons sur l'ensemble des pages. Prise en main jouée du début à la fin, sur PC puis au téléphone à partir de l'étape 34.
 - **Vu depuis (D1452)** : un raid mené au bout, l'interception d'un pillard, une escale, un vote jusqu'à la promulgation, la livraison d'un besoin.
 - **Pas vu** : un vrai téléphone.
+
+# Partie 10. La première heure sur téléphone, jouée par un compte neuf (21/12)
+
+Version `2208265`, écran simulé de 375 × 812, compte neuf sur Teide : de l'accueil jusqu'à la première horde repoussée.
+**Limites** : gestes faits par un robot, donc aucune mesure du plaisir ni du temps humain ; pas un vrai téléphone ; sons non écoutés ; horloge avancée de 25 min pour attendre la horde.
+
+**Chiffres de la prise en main** : 112 messages, environ 2 700 mots (24 par message), 132 touches dont 41 « Suite » ou « Compris », 34 changements de page. Soit environ 13 minutes de lecture à 200 mots par minute.
+
+## 10.1 À garder
+
+- La base noir et blanc qui se rallume, et la nuée qui passe quand on coupe le courant : les deux meilleurs moments.
+- Les choix (avance ou plaques, large ou frôler la horde), avec leur conséquence écrite.
+- La carte « La horde arrive » : trois préparatifs, trois boutons, une prime.
+- Le carnet : trois voies, un but, une prime.
+
+## 10.2 À corriger, du plus grave au plus léger
+
+| N° | Priorité | Constat | Correction proposée |
+|---|---|---|---|
+| H1 | P1 | « À moi de jouer » laisse le joueur sur la Raffinerie. La carte de la horde et le carnet sont dans l'onglet Résumé, sorti de l'écran à gauche. Le bandeau « Attaque dans… » mène au Périmètre, pas aux trois préparatifs | Le bouton et le bandeau ouvrent le Résumé, sur la carte de la horde ; l'onglet actif reste visible |
+| H2 | P1 | Page Niveau, chiffre faux : passer l'Excavation du niveau 1 au 2 annonce « 15 → 6,9 MW ». Le chiffre du jour compte les robots, le suivant les oublie. Après l'achat : 16 MW | `consommation_suivante_mw` (`vue.rs`) compte aussi les robots en place |
+| H3 | P1 | La page Niveau n'annonce que ce que le niveau coûte (énergie, CPU), jamais ce qu'il apporte. La capacité reste à 75 kg/h après l'achat : le joueur croit avoir payé pour rien | Une ligne « Tu gagnes » en tête (places de robots, plafond, stockage) |
+| H4 | P2 | Si le Fox arrive pendant qu’on est ailleurs (la fiche du lieu ne se rouvre seule que si on regarde l’arrivée), la barre de la carte n'offre que « Se déplacer » et « Rentrer ». « Récupérer en soute » est dans la fiche du lieu, ou plus bas dans la page du Fox | Le bouton « Récupérer » en premier dans la barre, à l'arrivée |
+| H5 | P1 | Barres du haut et du bas : 261 px sur 812, 32 % de l'écran. Avec le visiophone, la page tombe sous la moitié et son contenu est coupé | Pendant la prise en main, cacher les barres inutiles à l'étape ; visiophone réduit à une ligne après lecture |
+| H6 | P2 | Combat en portrait : le relief occupe un tiers de la hauteur, les unités font quelques pixels, le bas est vide | Caméra plus proche en portrait, qui suit l'action ; scène sur toute la hauteur |
+| H7 | P2 | Victoires plates : première vente « À vendre 0 », niveau gagné en une ligne discrète | Compteur de TX qui monte, bâtiment qui s'illumine, vibration courte |
+| H8 | P2 | 2 700 mots avant d'être libre | Un tiers de moins : une idée par message, le reste au moment utile |
+| H9 | P2 | « Y aller » d'un but « Monte l'Excavation » ouvre Fonctionnement ; l'onglet Niveau est coupé au bord | Ouvrir l'onglet Niveau |
+| H10 | P2 | Le choix de la planète est définitif, sans conseil pour un débutant | Une ligne « conseillée pour débuter », et ce qui distingue chaque planète |
+| H11 | P2 | Adresse mal tapée à l'inscription : on peut renvoyer le mail, pas corriger l'adresse | « Corriger mon adresse » |
+| H12 | P3 | Mots : « clique » sur un écran tactile (46 textes), « Ouvre l'Entrepôt » quand l'onglet Logistique clignote, « Retaper » pour améliorer un bâtiment neuf, « Dégâts » qui devient « État » | Un mot par chose ; « touche » |
+| H13 | P3 | Le combat dit « été » quand l'en-tête dit « printemps », et « Votre base » alors que le jeu tutoie | Saison du moment ; « Ta base » |
+| H14 | P3 | Deux durées côte à côte : « 1 min (6 s réelles) » | La durée réelle en grand, celle du jeu en second |
+| H15 | P3 | « Suite 4 » : le chiffre n'est pas expliqué | Des points de progression |
+| H16 | P3 | Prologue : images floues en portrait ; rampe de lancement terrestre avec voitures et camions | Images cadrées pour le portrait, sans objets d'aujourd'hui |
+
+**Déjà traité par D1369, pas encore en ligne** : le crédit de 10 000 TX qui arrive juste avant une mission payée 60, et le texte du Parlement à la Centrale.
+
+**Fait (D1459)** : H1, H2, H3, H4, H9, H11, H13.
+
+## 10.3 Ordre proposé
+
+1. **H1 à H4, H9, H11, H13** : pannes et chemins, sans nouveau dessin.
+2. **H5, H6, H7** : la place à l'écran et les sensations. C'est ce qui sépare le plus le jeu d'un triple A sur téléphone.
+3. **H8, H12, H14 à H16, H10** : textes et images, avec la session de la prise en main.

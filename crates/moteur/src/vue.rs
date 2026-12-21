@@ -28,6 +28,13 @@ pub struct VueBatiment {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub consommation_suivante_mw: Option<f64>,
+    /// D1459 : ce que le niveau suivant apporte, puis le prochain niveau qui ouvre une place ou une ligne.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<crate::gains::Gain>>", optional)]
+    pub gains: Vec<crate::gains::Gain>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub palier: Option<crate::gains::Palier>,
     pub cpu: u32,
     pub cpu_suivant: u32,
     /// Secondes de recharge restantes (0 = prêt).
@@ -283,8 +290,19 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
                 niveau: b.niveau,
                 etat_pct: (b.integrite - surcharge).clamp(0.0, 100.0),
                 consommation_mw: bilan.consommation_mw.get(&fiche.id).copied().unwrap_or(0.0),
-                consommation_suivante_mw: (!au_max)
-                    .then(|| bilan::consommation_batiment_mw(d, fiche.id, b.niveau + 1)),
+                // D1459 : les robots, tourelles et machines en place continuent de consommer au niveau suivant.
+                consommation_suivante_mw: (!au_max).then(|| {
+                    let actuelle = bilan.consommation_mw.get(&fiche.id).copied().unwrap_or(0.0);
+                    let seul = |n| bilan::consommation_batiment_mw(d, fiche.id, n);
+                    let en_place = if etat.connecte(fiche.id) {
+                        (actuelle - seul(b.niveau)).max(0.0)
+                    } else {
+                        0.0
+                    };
+                    seul(b.niveau + 1) + en_place
+                }),
+                gains: crate::gains::suivant(d, &etat, fiche.id),
+                palier: crate::gains::palier(d, &etat, fiche.id),
                 cpu: cpu(b.niveau),
                 cpu_suivant: cpu((b.niveau + 1).min(regles.niveau_max)),
                 recharge_restante_s: (b.fin_recharge - maintenant).max(0),

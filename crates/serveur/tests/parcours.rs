@@ -9605,3 +9605,47 @@ async fn alertes_sur_l_appareil(base: PgPool) {
         .await;
     assert_eq!(appareils().await, 0);
 }
+
+/// D1459 : une adresse mal tapée à l'inscription se corrige avec le même pseudo et le même mot de passe ; l'ancien lien
+/// ne vaut plus rien, et un autre mot de passe ne prend jamais le pseudo de quelqu'un.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn l_adresse_mal_tapee_se_corrige(base: PgPool) {
+    let banc = banc(base);
+    assert_eq!(
+        banc.inscrire("noemie@exmple.fr", "Noemie", MDP)
+            .await
+            .statut,
+        StatusCode::OK
+    );
+    let ancien = banc.jeton_du_dernier_mail();
+
+    let voleur = banc
+        .inscrire("autre@exemple.fr", "Noemie", "un-autre-mot-de-passe")
+        .await;
+    assert_eq!(voleur.corps["erreur"], "pseudo_pris");
+
+    let corrige = banc.inscrire("noemie@exemple.fr", "Noemie", MDP).await;
+    assert_eq!(corrige.statut, StatusCode::OK);
+    assert_eq!(
+        banc.courrier
+            .mails_en_memoire()
+            .last()
+            .unwrap()
+            .destinataire,
+        "noemie@exemple.fr"
+    );
+    let nouveau = banc.jeton_du_dernier_mail();
+    let perime = banc
+        .poster("/api/confirmation", json!({ "jeton": ancien }))
+        .await;
+    assert_eq!(perime.corps["erreur"], "lien_invalide");
+    let confirme = banc
+        .poster("/api/confirmation", json!({ "jeton": nouveau }))
+        .await;
+    assert_eq!(confirme.statut, StatusCode::OK);
+    assert_eq!(confirme.corps["pseudo"], "Noemie");
+
+    // Une fois confirmé, le compte ne change plus d'adresse par ce chemin.
+    let trop_tard = banc.inscrire("encore@exemple.fr", "Noemie", MDP).await;
+    assert_eq!(trop_tard.corps["erreur"], "pseudo_pris");
+}

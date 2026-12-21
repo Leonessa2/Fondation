@@ -72,6 +72,7 @@
   import type { Piece } from '../../types/Piece';
   import type { VueBase } from '../../types/VueBase';
   import { actif, auTravail, couleurForme, ficheEquipier, formeDe } from '../../lib/equipage';
+  import Gains from './Gains.svelte';
   import Lot from './Lot.svelte';
   import { ouSUtilise, sertAFabriquer, usageObjet } from '../../lib/usages';
   import Puissance from './Puissance.svelte';
@@ -1182,6 +1183,7 @@
               <dt>{t.recharge}</dt>
               <dd>{duree(cout.recharge_s)}</dd>
             </dl>
+            <Gains fiche={chantier} />
             <p class="lab">{t.ensuite}</p>
             <dl class="kvl">
               {#if chantier.consommation_suivante_mw !== undefined}

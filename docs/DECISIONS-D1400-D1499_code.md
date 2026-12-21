@@ -331,3 +331,12 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - Chaque objet dit à quoi il sert, sous sa phrase d'humour : sur sa fiche (Entrepôt, soute, véhicule, module) et dans le Wiki. `usageObjet` prend le texte de l'objet, sinon celui de sa famille (plans, armes, armures…), sinon celui de sa catégorie.
 - « Sert à fabriquer : … » est lu dans les recettes (`sertAFabriquer`) : il reste juste quand elles changent.
 - « S'utilise » nomme aussi la Façonneuse, l'Assembleuse et la Fonderie pour leurs machines et leurs moules, le Lance-missiles pour les missiles.
+
+**D1459 · 21/12/2026 · La première heure sur téléphone : pannes et chemins** (Preda, 21/12 : « Code le premier lot », après l'audit de la première heure, partie 10 de `AUDIT-ERGONOMIE.md`). Codé.
+- **Le joueur retrouve sa horde** (H1) : « À moi de jouer » et le bandeau « Attaque dans… » de la première horde ouvrent le Résumé de la base, où sont les trois préparatifs et le carnet. Les hordes suivantes mènent toujours au Périmètre. Au téléphone, l'onglet ouvert reste à l'écran.
+- **L'énergie annoncée est juste** (H2) : la consommation au niveau suivant compte aussi les robots, tourelles et machines déjà en place.
+- **« Tu gagnes »** (H3) : la page Niveau et la fiche du visiophone disent d'abord ce que le niveau apporte, puis le prochain niveau qui ouvre une place ou une ligne. Calculé par le moteur (`moteur/src/gains.rs`), avec les règles du jeu. Aucun chiffre d'équilibrage ne change.
+- **Récupérer depuis la carte** (H4) : une flotte arrivée propose son geste (récupérer, livrer, décharger) dans sa barre, même si le joueur n'a pas vu l'arrivée.
+- **Carnet** (H9) : « Y aller » d'un but de niveau ouvre l'onglet Niveau.
+- **Corriger mon adresse** (H11) : après l'inscription, le formulaire revient rempli. Même pseudo et même mot de passe sur un compte jamais confirmé : il change d'adresse, et l'ancien lien ne vaut plus rien.
+- **Replay** (H13) : « Ta base », « Ta flotte » ; plus de saison écrite, elle était celle du décor et non celle du jour.

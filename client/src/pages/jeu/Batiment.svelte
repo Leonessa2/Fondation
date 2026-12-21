@@ -1,8 +1,3 @@
-<script module lang="ts">
-  /** L'onglet ouvert de chaque bâtiment, gardé le temps de la session (au téléphone aussi, où l'accordéon se referme). */
-  const ouverts = $state<Record<string, string>>({});
-</script>
-
 <script lang="ts">
   // La page d'un bâtiment sur PC, en jeu libre, comme la maquette v4 (D577) : la bannière du bâtiment
   // fondue derrière le titre, son rôle en une phrase, ses deux chiffres en haut à droite, les onglets
@@ -25,6 +20,7 @@
   import { BANNIERES } from '../../lib/images';
   import { selectionner, type Selection, ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
+  import { ouverts } from '../../lib/onglets.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import { batimentVise, pret, statutDebut, TUTO } from '../../lib/visio.svelte';

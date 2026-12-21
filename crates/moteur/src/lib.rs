@@ -53,6 +53,7 @@ pub mod faits;
 pub mod flottes;
 pub mod fret;
 pub mod front;
+pub mod gains;
 pub mod gestion_structures;
 pub mod heure;
 pub mod hordes;

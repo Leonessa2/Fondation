@@ -6,6 +6,7 @@
   import { jeu } from '../../lib/base.svelte';
   import { aide, type But, suivreCarnet, voies } from '../../lib/carnet.svelte';
   import { remplir } from '../../lib/format';
+  import { ouvrirResume } from '../../lib/onglets.svelte';
   import { sonner } from '../../lib/son.svelte';
   import { progression, TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
@@ -62,10 +63,16 @@
       vu = n;
     });
   });
+
+  /** D1459 : la carte finale mène au Résumé : la première horde s'y prépare, et le carnet y attend. */
+  function jouer(): void {
+    fete = null;
+    ouvrirResume();
+  }
 </script>
 
 <!-- D1432 : la carte finale se ferme aussi au clavier. -->
-<svelte:window onkeydown={(e) => e.key === 'Escape' && fete?.final && (fete = null)} />
+<svelte:window onkeydown={(e) => e.key === 'Escape' && fete?.final && jouer()} />
 
 <!-- D1353 : la carte finale attend la dernière réplique de l’IA (ses adieux d’abord). -->
 {#if fete && (!fete.final || visio.file.length <= 1)}
@@ -77,7 +84,7 @@
     <p class="acquis">{t.acquis[f.numero - 1]}</p>
     {#if f.final}
       <p class="texte">{t.final_texte}</p>
-      <button class="btn plein" onclick={() => (fete = null)}>{t.final_bouton} <kbd>[Échap]</kbd></button>
+      <button class="btn plein" onclick={jouer}>{t.final_bouton} <kbd>[Échap]</kbd></button>
     {:else}
       <p class="suite">{remplir(t.suite, { titre: titres[f.numero] })}</p>
     {/if}
