@@ -57,7 +57,9 @@ export type Selection =
   | { genre: 'contenu'; flotte: number; position: number; equipement: string; objet: string }
   /** D969 : une pièce de la soute à installer dans un véhicule (un équipement), ou à activer (ce qui se range dans
    *  l'un de ses équipements : Moteur M4, cellules…). Rien ne s'installe d'un clic sans ce panneau. */
-  | { genre: 'installer'; flotte: number; position: number; objet: string };
+  | { genre: 'installer'; flotte: number; position: number; objet: string }
+  /** D1438 : un objet de la soute d'une flotte (d'un de ses véhicules, ou de toute la flotte), pour en jeter. */
+  | { genre: 'soute'; flotte: number; position: number | null; objet: string };
 
 /** Ce qui « appelle » dans le visiophone (D550) : l'item ou le bouton cliqué y montre son illustration,
  * comme une communication entrante. Mis à jour par la fiche ouverte. */

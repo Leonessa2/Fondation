@@ -1544,7 +1544,7 @@ pub struct ReglesFlottes {
     pub km_par_u: f64,
     pub vitesse_tutoriel_u_s: f64,
     pub portee_u: f64,
-    /// D1197 : la surcharge permise au Quai, en % de la soute ; surchargée, la flotte ne bouge plus.
+    /// D1197, D1438 : la surcharge permise, en % de la soute ; surchargée, la flotte va moins vite.
     #[serde(default)]
     pub surcharge_soute_pct: f64,
     pub rayon_horde_u: f64,

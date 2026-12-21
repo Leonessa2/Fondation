@@ -2,7 +2,7 @@
 
 export type ReglesFlottes = { km_par_u: number, vitesse_tutoriel_u_s: number, portee_u: number, 
 /**
- * D1197 : la surcharge permise au Quai, en % de la soute ; surchargée, la flotte ne bouge plus.
+ * D1197, D1438 : la surcharge permise, en % de la soute ; surchargée, la flotte va moins vite.
  */
 surcharge_soute_pct: number, rayon_horde_u: number, 
 /**

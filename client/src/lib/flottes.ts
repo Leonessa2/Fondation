@@ -351,6 +351,19 @@ export function deborde(flotte: Flotte): boolean {
   return fretsVehicules(flotte).some((kg, i) => kg > souteVehicule(flotte.vaisseaux[i]) + 1e-6);
 }
 
+/** D1438 : les points d'état que coûte la surcharge de la soute, comme un bâtiment (comme `Flotte::surcharge_pct`) ; pour un
+ * seul véhicule si `position` est donné. */
+export function surchargePct(flotte: Flotte, position?: number): number {
+  const r = jeu.catalogue!.batiments.regles;
+  const malus = (kg: number, max: number) => {
+    if (max <= 0) return kg > 1e-6 ? 100 : 0;
+    return kg <= max ? 0 : Math.min(100, r.surcharge_malus_pct * Math.ceil((kg / max - 1) / r.surcharge_tranche - 1e-9));
+  };
+  if (flotte.repartir) return malus(soute(flotte), souteMax(flotte));
+  const tous = fretsVehicules(flotte).map((kg, i) => malus(kg, souteVehicule(flotte.vaisseaux[i])));
+  return position !== undefined ? (tous[position] ?? 0) : Math.max(0, ...tous);
+}
+
 /** D1432 : le nom d'un modèle de véhicule, accordé : « 2 Chasseurs », « 8 Fox ». */
 export function nomModele(modele: string, n: number): string {
   const nom = nomObjet(modele);
@@ -487,8 +500,6 @@ export function refusDepart(flotte: Flotte): string | null {
     if (c.mwFourni + 1e-9 < c.mw) return 'energie_insuffisante';
     if (c.cpuFourni < c.cpu) return 'cpu_insuffisant';
   }
-  // D1197 : surchargée au Quai, elle ne bouge plus.
-  if (flotte.surchargee && deborde(flotte)) return 'surchargee';
   const { masse, portance } = masseFlotte(flotte);
   if (masse > portance + 1e-6) return 'trop_lourd';
   // D1129 : à sec, elle ne part pas.
@@ -683,6 +694,12 @@ export function porteeRations(flotte: Flotte): { n: number; km: number } {
  * qu'il porte (D1424), ou, en mode équilibré, le tout réparti pour que le plus lent aille le plus vite possible
  * (`repartir`, d'abord dans les véhicules portés en soute). Comme le moteur (`vitesse_route_kmh`). */
 export function vitessesRoute(flotte: Flotte): Map<number, number> {
+  // D1438 : surchargée, elle perd en plus un pour cent de vitesse par point d'état perdu, jusqu'à un plancher.
+  const reste = Math.max(100 - surchargePct(flotte), jeu.catalogue!.flottes.vitesse.surcharge_plancher_pct) / 100;
+  return new Map([...vitessesSansSurcharge(flotte)].map(([i, v]) => [i, v * reste]));
+}
+
+function vitessesSansSurcharge(flotte: Flotte): Map<number, number> {
   const r = jeu.catalogue!.flottes.vitesse;
   const plancher = r.plancher_pct / 100;
   const k = r.charge_pct / 100;

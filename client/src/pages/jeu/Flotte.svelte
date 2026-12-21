@@ -43,6 +43,7 @@
     soute,
     souteMax,
     souteVehicule,
+    surchargePct,
     porteVehicule,
     reservoirVehicule,
     stockageKg,
@@ -127,7 +128,9 @@
   // D1112 : le résumé de combat, le même que celui des structures (puissance cadence comprise, part du blindage).
   const rv = $derived(vehicule ? resumeVehicule(vehicule) : null);
   const manque = $derived(vehicule ? manquants(vehicule) : []);
-  const etat = $derived(vehicule && c ? Math.max(0, c.capacite - vehicule.degats_pct) : 0);
+  /** D1438 : la surcharge de la soute coûte de l'état, donc de la vitesse. */
+  const surcharge = $derived(flotte ? surchargePct(flotte) : 0);
+  const etat = $derived(vehicule && c && flotte ? Math.max(0, c.capacite - vehicule.degats_pct - surchargePct(flotte, rang)) : 0);
   const place = $derived(flotte ? (soute(flotte) / Math.max(1, souteMax(flotte))) * 100 : 0);
   /** D1424 : l'objet du stockage de ce véhicule qu'on passe à un autre, et ce qui tient chez lui. */
   let passeObjet = $state('');
@@ -291,6 +294,14 @@
   {:else}
     <Icone trace={dessin.trace} couleur={dessin.couleur} {taille} />
   {/if}
+{/snippet}
+
+<!-- D1438 : un objet de la soute : un clic ouvre sa fiche, pour en jeter. -->
+{#snippet porte(objet: string, quantite: number)}
+  <button class="tuile" class:choisie={estSelection({ genre: 'soute', flotte: numero, position: null, objet })} title={nomObjet(objet)} disabled={!libre} onclick={() => ouvrirFiche({ genre: 'soute', flotte: numero, position: null, objet })}>
+    <span class="mini">{@render image(objet, 28)}</span>
+    <span><b>{nomObjet(objet)}</b><small>{quantiteCourte(objet, quantite)}</small></span>
+  </button>
 {/snippet}
 
 {#snippet jauge(libelle: string, valeur: string, pct: number, couleur = '#43d1ff')}
@@ -476,6 +487,8 @@
           </button>
         {/if}
       </div>
+      <!-- D1438 (Preda, 21/12) : « Ramasser en soute » et les autres gestes sur place, avec l'arrêt, au-dessus des équipements. -->
+      <div class="ordres"><Ordres {vue} {numero} /></div>
       {/if}
       {#if libre && !flotte.saut}
         <!-- D1431 : les rations font marcher les Marines ; sans elles, ils avancent moins vite. -->
@@ -543,10 +556,12 @@
       </div>
       <div class="mesures-flotte">
         {@render jauge(tv.masse, `${poids(masse.masse)} / ${poids(masse.portance)}`, ratio(masse.masse, masse.portance), masse.masse > masse.portance ? '#ff6b6b' : '#43d1ff')}
-        {@render jauge(tv.stock, `${nombre(soute(flotte))} / ${poids(souteMax(flotte))}`, place)}
+        {@render jauge(tv.stock, `${nombre(soute(flotte))} / ${poids(souteMax(flotte))}`, place, surcharge > 0 ? '#ff6b6b' : '#43d1ff')}
         {@render jauge(t.reservoir, `${nombre(liquides(flotte))} / ${poids(reservoirMax(flotte))}`, ratio(liquides(flotte), reservoirMax(flotte)), sec ? '#ffb347' : '#43d1ff')}
         <p class="vitesse"><span>{tv.vitesse}</span><b>{remplir(t.kmh, { n: nombre(vitesseFlotte * (1 + gain / 100)) })}</b>{#if gain > 0}<em class="gain" title={textes.jeu.equipage.effets.navigation.replace('{pct}', nombre(gain, 1))}>+{nombre((vitesseFlotte * gain) / 100)}</em>{/if}</p>
-        {#if lent !== null && allure === 1}
+        {#if surcharge > 0}
+          <p class="note lente">{remplir(t.surchargee, { n: nombre(surcharge) })}</p>
+        {:else if lent !== null && allure === 1}
           {@const v = flotte.vaisseaux[lent]}
           <p class="note lente">
             {remplir(v.degats_pct > 0 ? t.freinee_degats : t.freinee_charge, { nom: nomNumerote(v, lent), pct: nombre(100 - v.degats_pct), n: nombre(vitesseNeuve) })}
@@ -582,7 +597,7 @@
           {#each positions as position (position)}
             {@const v = flotte.vaisseaux[position]}
             {@const cv = caracteristiques(v)}
-            {@const ev = Math.max(0, cv.capacite - v.degats_pct)}
+            {@const ev = Math.max(0, cv.capacite - v.degats_pct - surchargePct(flotte, position))}
             {@const kmh = vitesses.get(position)}
             {@const casse = manquants(v).length > 0}
             {@const porte = [v.soute ?? {}, ...Object.values(v.contenus)].flatMap((x) => Object.entries(x ?? {})).filter(([, q]) => (q ?? 0) > 0)}
@@ -618,24 +633,14 @@
             <span><b>{annonces[flotte.mission].titre}</b></span>
           </span>
         {/if}
-        {#each Object.entries(flotte.soute).filter(([o]) => !estLiquide(o)) as [objet, quantite] (objet)}
-          <span class="tuile">
-            <span class="mini">{@render image(objet, 28)}</span>
-            <span><b>{nomObjet(objet)}</b><small>{quantiteCourte(objet, quantite ?? 0)}</small></span>
-          </span>
-        {/each}
+        {#each Object.entries(flotte.soute).filter(([o]) => !estLiquide(o)) as [objet, quantite] (objet)}{@render porte(objet, quantite ?? 0)}{/each}
         {#if !flotte.mission && !Object.keys(flotte.soute).some((o) => !estLiquide(o))}<span class="note">{tv.vide}</span>{/if}
       </div>
       </div>
       <div>
       <h4 class="par-vehicule-titre">{textes.jeu.chargement.cuve} · {nombre(liquides(flotte))} / {poids(reservoirMax(flotte))}</h4>
       <div class="contenu">
-        {#each Object.entries(flotte.soute).filter(([o]) => estLiquide(o)) as [objet, quantite] (objet)}
-          <span class="tuile">
-            <span class="mini">{@render image(objet, 28)}</span>
-            <span><b>{nomObjet(objet)}</b><small>{quantiteCourte(objet, quantite ?? 0)}</small></span>
-          </span>
-        {:else}
+        {#each Object.entries(flotte.soute).filter(([o]) => estLiquide(o)) as [objet, quantite] (objet)}{@render porte(objet, quantite ?? 0)}{:else}
           <span class="note">{textes.jeu.chargement.rien_cuve}</span>
         {/each}
       </div>
@@ -645,7 +650,6 @@
         <p class="note">{t.installer_dans}</p>
       {/if}
       {#if attendRetour}<p class="note">{remplir(t.attend_retour, { temps: rebours(reste) })}</p>{/if}
-      <div class="ordres"><Ordres {vue} {numero} /></div>
     </section>
     <!-- Le saut vers une autre planète (D598), en jeu libre. -->
     {#if libre}<Attaque {vue} {numero} /><Saut {vue} {numero} />{/if}
@@ -722,7 +726,7 @@
           <h3>{tv.usage}</h3>
           {@render jauge(tv.energie, `${nombre(c!.mw, 1)} / ${mw(c!.mwFourni)}`, ratio(c!.mw, c!.mwFourni), c!.mw > c!.mwFourni + 1e-9 ? '#ff6b6b' : '#43d1ff')}
           {@render jauge(tv.taches, `${c!.cpu} / ${c!.cpuFourni}`, ratio(c!.cpu, c!.cpuFourni), c!.cpu > c!.cpuFourni ? '#ff6b6b' : '#43d1ff')}
-          {@render jauge(tv.stock, `${nombre(porteVehicule(vehicule))} / ${poids(souteVehicule(vehicule))}`, ratio(porteVehicule(vehicule), souteVehicule(vehicule)))}
+          {@render jauge(tv.stock, `${nombre(porteVehicule(vehicule))} / ${poids(souteVehicule(vehicule))}`, ratio(porteVehicule(vehicule), souteVehicule(vehicule)), surchargePct(flotte, rang) > 0 ? '#ff6b6b' : '#43d1ff')}
           {#if reservoirVehicule(vehicule) > 0}
             {@render jauge(t.reservoir, `${nombre(porteVehicule(vehicule, true))} / ${poids(reservoirVehicule(vehicule))}`, ratio(porteVehicule(vehicule, true), reservoirVehicule(vehicule)), sec ? '#ffb347' : '#43d1ff')}
           {/if}
@@ -739,6 +743,9 @@
           <h3>{tv.etat} <b class="global" class:bas={etat < 100}>{nombre(etat)} %</b></h3>
           {@render jauge(tv.capacite, `${nombre(c!.capacite)} %`, c!.capacite, etat < 100 ? '#ffb547' : '#5fe0a0')}
           {@render jauge(tv.degats, `${nombre(vehicule.degats_pct)} %`, vehicule.degats_pct, '#ff6b6b')}
+          {#if surchargePct(flotte, rang) > 0}
+            {@render jauge(tv.surcharge, `−${nombre(surchargePct(flotte, rang))} %`, surchargePct(flotte, rang), '#ff6b6b')}
+          {/if}
           {#if rations && ficheVaisseau(vehicule.modele)?.unite}
             <!-- D1431 : ses rations : les km qu'elles lui font marcher à pleine vitesse. -->
             {@const mienne = pas.get(rang) ?? 1}
@@ -831,9 +838,9 @@
             <button
               class="tuile"
               class:clignote={etape === TUTO.MONTER && pret() && aInstallerTout.length <= 1 && installable(vehicule, objet)}
-              disabled={!installable(vehicule, objet) || jeu.occupe}
+              disabled={(!installable(vehicule, objet) && !libre) || jeu.occupe}
               title={installable(vehicule, objet) ? remplir(tv.installer, { nom: nomObjet(objet) }) : nomObjet(objet)}
-              onclick={() => monter(objet)}
+              onclick={() => (vehicule !== null && installable(vehicule, objet) ? monter(objet) : ouvrirFiche({ genre: 'soute', flotte: numero, position: rang, objet }))}
             >
               <span class="mini">{@render image(objet, 28)}</span>
               <span><b>{nomObjet(objet)}</b><small>{quantiteCourte(objet, quantite ?? 0)}</small></span>
@@ -876,7 +883,6 @@
 
     {#if solo}
       {#if attendRetour}<p class="note">{remplir(t.attend_retour, { temps: rebours(reste) })}</p>{/if}
-      <div class="carte ordres"><Ordres {vue} {numero} /></div>
       {#if libre}<Attaque {vue} {numero} /><Saut {vue} {numero} />{/if}
       {#if aLaBase && libre && vue.etat.hangar.length > 0}{@render hangar()}{/if}
     {/if}
@@ -1283,6 +1289,10 @@
   button.tuile:not(:disabled) {
     cursor: pointer;
   }
+  .tuile.choisie {
+    border-color: #43d1ff;
+    background: rgba(67, 209, 255, 0.2);
+  }
   .tuile b {
     display: block;
   }
@@ -1300,11 +1310,16 @@
   .ordres:empty {
     display: none;
   }
+  /* D1438 : sa propre ligne sous « À l'arrêt », jamais sous le visiophone. */
   .ordres {
-    padding: 8px 0;
+    flex: 1 1 100%;
+    display: grid;
+    justify-items: start;
+    gap: 6px;
   }
-  .carte.ordres {
-    padding: 12px 14px;
+  .ordres :global(.geste) {
+    margin-top: 0;
+    min-width: min(100%, 280px);
   }
   .absent {
     border: 1px dashed rgba(255, 181, 71, 0.6);

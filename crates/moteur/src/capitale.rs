@@ -580,6 +580,14 @@ fn en_ville(d: &Donnees, f: &crate::flottes::Flotte) -> bool {
     d.carte.villes.values().any(|l| f.est_a(d, *l)) || f.est_a(d, d.carte.capitale)
 }
 
+/// Vrai si la flotte est arrêtée loin de la base et des villes.
+pub fn dans_la_nature(d: &Donnees, etat: &EtatBase, flotte: usize) -> bool {
+    let base = etat.position(d);
+    etat.flottes
+        .get(flotte)
+        .is_some_and(|f| !en_ville(d, f) && !f.est_a(d, base))
+}
+
 /// Jeter les déchets de la soute dans la nature (D640) : seulement loin de la base et des villes.
 pub fn jeter(
     d: &Donnees,

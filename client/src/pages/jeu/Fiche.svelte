@@ -407,6 +407,25 @@
     );
   }
   // --- D969 : installer ou activer une pièce de la soute -----------------------------------------------
+  // --- Jeter de la soute (D1438, Preda : « cliquer sur les items dans mon stockage pour décider de quoi jeter ») ---
+  function aBord(flotte: number, position: number | null, objet: string): number {
+    const f = vue.etat.flottes[flotte];
+    return (position === null ? f?.soute[objet] : f?.vaisseaux[position]?.soute?.[objet]) ?? 0;
+  }
+  /** Des déchets ne se jettent que dans la nature (D640). */
+  function ouJeter(flotte: number, objet: string): boolean {
+    const f = vue.etat.flottes[flotte];
+    if (!f || !catalogue.recyclage.enleve.includes(objet)) return true;
+    return ![vue.base, catalogue.carte.capitale, ...Object.values(catalogue.carte.villes)].some((l) => l && estA(f, l));
+  }
+  async function jeterObjet(flotte: number, position: number | null, objet: string, quantite: number) {
+    const fait = await agir(
+      { type: 'jeter_objet', flotte, objet, quantite, ...(position === null ? {} : { position }) },
+      remplir(textes.jeu.vehicule.jete, { nom: nomObjet(objet) }),
+    );
+    if (fait && aBord(flotte, position, objet) <= 0) fermer();
+  }
+
   const aInstaller = $derived(
     s?.genre === 'installer' ? (vue.etat.flottes[s.flotte]?.vaisseaux[s.position] ?? null) : null,
   );
@@ -499,6 +518,8 @@
                   ? t.titre_generateur
                 : s.genre === 'radar'
                   ? t.titre_radar
+                : s.genre === 'soute'
+                  ? textes.jeu.vehicule.soute
                 : s.genre === 'installer'
                   ? ficheEquipement(s.objet)
                     ? t.titre_installer
@@ -623,6 +644,10 @@
           photoObjet(s.objet),
         );
       }
+      case 'soute': {
+        const v = s.position === null ? null : vue.etat.flottes[s.flotte]?.vaisseaux[s.position];
+        return a(dessinObjet(s.objet, fiche(s.objet)?.categorie ?? ''), nomObjet(s.objet), v ? nomVaisseau(v) : nomFlotte(vue, s.flotte), undefined, photoObjet(s.objet));
+      }
       case 'equipement': {
         const id = s.equipement;
         const v = equipement;
@@ -646,6 +671,29 @@
   /** Quand l'IA parle, l'écran du visiophone reste à elle : le nom de ce qu'on a cliqué passe dans le titre. */
   const titreVu = $derived(visio.file.length > 0 && entete !== null ? entete.nom : titre);
 </script>
+
+{#snippet jeter(flotte: number, position: number | null, objet: string)}
+  {@const f = vue.etat.flottes[flotte]}
+  {@const n = aBord(flotte, position, objet)}
+  {@const vrac = fiche(objet)?.vrac ?? false}
+  {@const garde = objet === 'humain' || objet === 'survivant' || fiche(objet)?.categorie === 'equipage'}
+  {#if etape >= TUTO.LIBRE && f && n > 0 && !garde}
+    {@const pas = vrac ? (n > 5000 ? 500 : n > 500 ? 100 : 10) : 1}
+    {#key objet}
+      <Lot
+        max={vrac ? n : Math.floor(n + 1e-9)}
+        depart={pas}
+        {pas}
+        classe="ghost"
+        libelle={textes.jeu.vehicule.jeter}
+        disabled={f.trajet !== null || !!f.saut || !ouJeter(flotte, objet)}
+        format={(q) => quantiteCourte(objet, q)}
+        onvalide={(q) => void jeterObjet(flotte, position, objet, q)}
+      />
+    {/key}
+    <p class="note">{ouJeter(flotte, objet) ? textes.jeu.vehicule.jeter_aide : textes.jeu.vehicule.jeter_dechets_non}</p>
+  {/if}
+{/snippet}
 
 <!-- D914 (Preda : « je ne dois jamais avoir de bouton, quel qu'il soit, qui m'oriente vers les infrastructures de la
      Métropole dans le panneau ») : ni « En acheter chez… », ni « Vendre à… », ni « Aller à la Métropole ». -->
@@ -1414,7 +1462,25 @@
           >
             {piece ? remplir(tv.installer_bouton, { vehicule: nomVaisseau(v) }) : remplir(tv.activer_bouton, { equipement: dans ? nomObjet(dans) : '—' })}
           </button>
+          {@render jeter(sel.flotte, sel.position, sel.objet)}
         </div>
+      {:else if s.genre === 'soute'}
+        {@const sel = s}
+        {#if effet(s.objet) || descriptions[s.objet]}
+          <div class="zone" data-titre={t.zone_description}>
+            {#if descriptions[s.objet]}<p class="humour">{descriptions[s.objet]}</p>{/if}
+            {#if effet(s.objet)}<p class="effet">{effet(s.objet)}</p>{/if}
+          </div>
+        {/if}
+        <div class="zone" data-titre={t.zone_information}>
+          <dl class="kvl">
+            <dt>{textes.jeu.vehicule.a_bord}</dt>
+            <dd>{quantiteCourte(s.objet, aBord(s.flotte, s.position, s.objet))}</dd>
+            <dt>{t.poids}</dt>
+            <dd>{poids(aBord(s.flotte, s.position, s.objet) * (fiche(s.objet)?.poids_kg ?? 0))}</dd>
+          </dl>
+        </div>
+        <div class="zone actions" data-titre={t.zone_actions}>{@render jeter(sel.flotte, sel.position, sel.objet)}</div>
       {:else if equipement && s.genre === 'equipement'}
         {@const v = equipement}
         {@const id = s.equipement}

@@ -372,6 +372,17 @@ pub enum Action {
     Jeter {
         flotte: usize,
     },
+    /// D1438 (Preda, 21/12 : « pouvoir cliquer sur les items dans mon stockage pour décider de quoi jeter et en combien de
+    /// quantité ») : jeter une quantité d'un objet de la soute ; il est perdu.
+    JeterObjet {
+        flotte: usize,
+        objet: String,
+        quantite: f64,
+        /// Du stockage de ce véhicule ; absent : de toute la flotte.
+        #[serde(default)]
+        #[ts(optional)]
+        position: Option<usize>,
+    },
     /// Charger de l'eau dans une Métropole pendant une Tempête solaire, gratuitement (D827).
     ChargerEau {
         flotte: usize,
@@ -958,8 +969,6 @@ pub enum Refus {
     StockagePlein,
     EnergieInsuffisante,
     TropLourd,
-    /// D1197 : la soute est surchargée : la flotte ne bouge plus tant qu'on ne l'a pas allégée.
-    Surchargee,
     /// D978 : il faut le Packageur posé au Chantier pour emballer un colis.
     PackageurRequis,
     SourceFermee,
@@ -1519,7 +1528,36 @@ fn vaisseaux_actifs(etat: &EtatBase) -> usize {
             .sum::<usize>()
 }
 
-/// Une flotte formée et à l'arrêt.
+/// D1196, D1438 : retire cette quantité d'un objet de la soute d'une flotte arrêtée (d'un de ses véhicules, si `position`).
+fn sortir_de_soute(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    flotte: usize,
+    position: Option<usize>,
+    objet: &str,
+    quantite: f64,
+) -> Result<(), Refus> {
+    let fiche = d.objet(objet).ok_or(Refus::DemandeInvalide)?;
+    if !quantite_valide(quantite) || (!fiche.vrac && quantite.fract() != 0.0) {
+        return Err(Refus::QuantiteInvalide);
+    }
+    let choisie = flotte_arretee(etat, flotte)?;
+    let a_bord = choisie.soute.get(objet).copied().unwrap_or(0.0);
+    if a_bord + EPSILON < quantite {
+        return Err(Refus::ObjetAbsent);
+    }
+    if let Some(p) = position {
+        choisie.prendre_au_vehicule(d, p, objet, quantite)?;
+    }
+    let reste = a_bord - quantite;
+    if reste <= EPSILON {
+        choisie.soute.remove(objet);
+    } else {
+        choisie.soute.insert(objet.to_string(), reste);
+    }
+    Ok(())
+}
+
 /// Charge dans la soute d'une flotte arrêtée dessus le contenu d'un point d'intérêt : le sien, ou
 /// celui qu'un autre colon a repéré et qui est devenu public (D611, D631).
 pub fn recuperer_dans(
@@ -1532,8 +1570,28 @@ pub fn recuperer_dans(
     if trajets::distance(choisie.position, point.point) > d.flottes.regles.portee_u {
         return Err(Refus::PasSurPlace);
     }
-    for (objet, quantite) in point.contenu(d) {
-        *choisie.soute.entry(objet).or_insert(0.0) += quantite;
+    let contenu = point.contenu(d);
+    if contenu.is_empty() {
+        etat.trouvailles += 1;
+        return Ok(());
+    }
+    // D1438 : une flotte pleine ramasse en surcharge ; le Réservoir, lui, ne déborde pas : le liquide en trop est perdu.
+    let mut pris = false;
+    for (objet, quantite) in contenu {
+        let poids = d.poids_kg(&objet);
+        let quantite = if d.liquide(&objet) && poids > 0.0 {
+            let place = choisie.reservoir_max_kg(d) - choisie.liquides_kg(d);
+            quantite.min((place / poids).max(0.0))
+        } else {
+            quantite
+        };
+        if quantite > 1e-6 {
+            *choisie.soute.entry(objet).or_insert(0.0) += quantite;
+            pris = true;
+        }
+    }
+    if !pris {
+        return Err(Refus::ReservoirPlein);
     }
     choisie.debordee(d)?;
     etat.trouvailles += 1;
@@ -2724,21 +2782,12 @@ fn appliquer(
             let choisie = &mut etat.flottes[*flotte];
             if let Some(p) = position {
                 choisie.charger_vehicule(d, *p, objet, *quantite)?;
-                choisie.surchargee = choisie.deborde(d);
                 pieces_chargees(d, etat);
                 return Ok(());
             }
             *choisie.soute.entry(objet.clone()).or_insert(0.0) += quantite;
-            // D1197 : la soute se surcharge (la flotte ne bouge plus), jusqu'à une limite ; le Réservoir, jamais.
-            if choisie.liquides_kg(d) > choisie.reservoir_max_kg(d) + 1e-6 {
-                return Err(Refus::ReservoirPlein);
-            }
-            let limite =
-                choisie.soute_max_kg(d) * (1.0 + d.flottes.regles.surcharge_soute_pct / 100.0);
-            if choisie.fret_kg(d) > limite + 1e-6 {
-                return Err(Refus::SoutePleine);
-            }
-            choisie.surchargee = choisie.fret_kg(d) > choisie.soute_max_kg(d) + 1e-6;
+            // D1197, D1438 : la soute se surcharge jusqu'à une limite (la flotte va moins vite) ; le Réservoir, jamais.
+            choisie.debordee(d)?;
             pieces_chargees(d, etat);
             Ok(())
         }
@@ -3090,6 +3139,26 @@ fn appliquer(
             crate::marche_noir::effacer_casier(d, etat, *flotte, camp, maintenant).map(|_| ())
         }
         Action::Jeter { flotte } => crate::capitale::jeter(d, etat, *flotte, maintenant),
+        Action::JeterObjet {
+            flotte,
+            objet,
+            quantite,
+            position,
+        } => {
+            if etat.tutoriel < TUTO_LIBRE || flottes::imperdable(d, objet) {
+                return Err(Refus::DemandeInvalide);
+            }
+            // D640 : des déchets jetés à la base ou en ville, non ; dans la nature, cela se sait.
+            let dechet = d.capitale.inspection.dechets.contains(objet);
+            if dechet && !crate::capitale::dans_la_nature(d, etat, *flotte) {
+                return Err(Refus::DemandeInvalide);
+            }
+            sortir_de_soute(d, etat, *flotte, *position, objet, *quantite)?;
+            if dechet {
+                crate::capitale::accorder(d, etat, "pollueur", maintenant);
+            }
+            Ok(())
+        }
         Action::ChargerEau { flotte } => {
             crate::incendies::charger_eau(d, etat, *flotte, maintenant).map(|_| ())
         }
@@ -3541,7 +3610,8 @@ fn appliquer(
             if flotte.mission.is_some() {
                 return Err(Refus::DemandeInvalide);
             }
-            if flotte.fret_kg(d) + mission.poids_kg > flotte.soute_max_kg(d) + EPSILON {
+            // D1438 : une flotte pleine prend quand même la caisse, en surcharge.
+            if flotte.fret_kg(d) + mission.poids_kg > flotte.soute_limite_kg(d) + EPSILON {
                 return Err(Refus::SoutePleine);
             }
             flotte.mission = Some(mission.id.clone());
@@ -3813,30 +3883,12 @@ fn appliquer(
             quantite,
             position,
         } => {
-            let fiche = d.objet(objet).ok_or(Refus::DemandeInvalide)?;
             if !etat.connecte(IdBatiment::Quai) {
                 return Err(Refus::DemandeInvalide);
             }
-            if !quantite_valide(*quantite) || (!fiche.vrac && quantite.fract() != 0.0) {
-                return Err(Refus::QuantiteInvalide);
-            }
-            let choisie = {
-                let base = etat.position(d);
-                flotte_sur_place(d, etat, *flotte, base)?
-            };
-            let a_bord = choisie.soute.get(objet).copied().unwrap_or(0.0);
-            if a_bord + EPSILON < *quantite {
-                return Err(Refus::ObjetAbsent);
-            }
-            if let Some(p) = position {
-                choisie.prendre_au_vehicule(d, *p, objet, *quantite)?;
-            }
-            let reste = a_bord - quantite;
-            if reste <= EPSILON {
-                choisie.soute.remove(objet);
-            } else {
-                choisie.soute.insert(objet.clone(), reste);
-            }
+            let base = etat.position(d);
+            flotte_sur_place(d, etat, *flotte, base)?;
+            sortir_de_soute(d, etat, *flotte, *position, objet, *quantite)?;
             // À la Cuve pour un liquide, à l'Entrepôt pour le reste.
             etat.ajouter(objet, *quantite);
             verifier_entrepot(d, etat)?;
@@ -5867,9 +5919,9 @@ mod tests {
         );
     }
 
-    /// D1318 : surchargée, avec ou sans répartition, la flotte roule comme pleine (jamais à l'arrêt).
+    /// D1318, D1438 : surchargée, avec ou sans répartition, la flotte va à la même vitesse (jamais à l'arrêt).
     #[test]
-    fn surchargee_et_repartie_elle_roule_comme_pleine() {
+    fn surchargee_et_repartie_elle_va_a_la_meme_vitesse() {
         let d = donnees();
         let mut etat = base();
         etat.tutoriel = TUTO_LIBRE;
@@ -9316,9 +9368,10 @@ mod raffinerie_lente_sur_les_roches {
 mod surcharge_au_quai {
     use super::*;
 
-    /// D1197 : au Quai, on surcharge la soute ; la flotte surchargée ne part plus ; allégée, elle repart.
+    /// D1197, D1438 : on surcharge la soute jusqu'à une limite ; la flotte part quand même, moins vite ; allégée, elle va
+    /// comme pleine.
     #[test]
-    fn une_flotte_surchargee_ne_bouge_plus() {
+    fn une_flotte_surchargee_va_moins_vite() {
         let (mut etat, t) = prise_en_main_jouee("teide", 1_797_206_400).expect("jouée");
         let d = etat.donnees();
         let place = etat.flottes[0].soute_max_kg(d) - etat.flottes[0].fret_kg(d);
@@ -9331,7 +9384,9 @@ mod surcharge_au_quai {
             position: None,
         };
         jouer(&mut etat, &charger, t).expect("surchargée");
-        assert_eq!(etat.flottes[0].depart_possible(d), Err(Refus::Surchargee));
+        assert_eq!(etat.flottes[0].surcharge_pct(d), 10.0);
+        assert_eq!(etat.flottes[0].depart_possible(d), Ok(()));
+        let lente = etat.flottes[0].vitesse_route_kmh(d);
         let alleger = Action::DechargerObjet {
             flotte: 0,
             objet: "ferrite".into(),
@@ -9339,7 +9394,9 @@ mod surcharge_au_quai {
             position: None,
         };
         jouer(&mut etat, &alleger, t).expect("allégée");
-        assert_eq!(etat.flottes[0].depart_possible(d), Ok(()));
+        assert_eq!(etat.flottes[0].surcharge_pct(d), 0.0);
+        let pleine = etat.flottes[0].vitesse_route_kmh(d);
+        assert!((lente - 0.9 * pleine).abs() < 0.05, "{lente} {pleine}");
         // Au-delà de la limite, refusé.
         let trop =
             etat.flottes[0].soute_max_kg(d) * (2.0 + d.flottes.regles.surcharge_soute_pct / 100.0);
@@ -9351,5 +9408,63 @@ mod surcharge_au_quai {
             position: None,
         };
         assert_eq!(jouer(&mut etat, &charger, t), Err(Refus::SoutePleine));
+    }
+
+    /// D1438 : une flotte pleine ramasse quand même, en surcharge ; le Réservoir ne déborde pas ; puis on jette ce qu'on
+    /// veut, à la quantité voulue, sauf ce qui ne se perd jamais.
+    #[test]
+    fn pleine_elle_ramasse_puis_on_jette() {
+        let (mut etat, t) = prise_en_main_jouee("teide", 1_797_206_400).expect("jouée");
+        let d = etat.donnees();
+        let ici = etat.position(d);
+        let loin = [ici[0] + 200.0, ici[1] + 200.0];
+        let f = &mut etat.flottes[0];
+        f.position = loin;
+        let place = f.soute_max_kg(d) - f.fret_kg(d);
+        *f.soute.entry("ferrite".into()).or_insert(0.0) += place / d.poids_kg("ferrite");
+        let point = |contenu: &[(&str, f64)]| crate::interet::PointInteret {
+            prive: false,
+            numero: 1,
+            sorte: "conteneur".into(),
+            point: loin,
+            equipier: String::new(),
+            expire: t + 1_000,
+            repere: t,
+            contenu: contenu.iter().map(|(o, q)| (o.to_string(), *q)).collect(),
+            tempete: None,
+        };
+        recuperer_dans(
+            d,
+            &mut etat,
+            0,
+            &point(&[("teidite", 5.0), ("carburant", 1e6)]),
+        )
+        .expect("ramassé en surcharge");
+        let f = &etat.flottes[0];
+        assert!(f.surcharge_pct(d) >= 10.0);
+        assert!((f.liquides_kg(d) - f.reservoir_max_kg(d)).abs() < 1e-3);
+        assert_eq!(f.depart_possible(d), Ok(()));
+        // Rien d'autre que du liquide, Réservoir plein : le point reste là.
+        let seul = recuperer_dans(d, &mut etat, 0, &point(&[("carburant", 10.0)]));
+        assert_eq!(seul, Err(Refus::ReservoirPlein));
+        let jeter = |objet: &str, quantite: f64| Action::JeterObjet {
+            flotte: 0,
+            objet: objet.into(),
+            quantite,
+            position: Some(0),
+        };
+        let avant = etat.flottes[0].soute["ferrite"];
+        jouer(&mut etat, &jeter("ferrite", 6.0), t).expect("jeté");
+        assert!((etat.flottes[0].soute["ferrite"] - (avant - 6.0)).abs() < 1e-6);
+        assert_eq!(etat.flottes[0].surcharge_pct(d), 0.0);
+        assert_eq!(
+            jouer(&mut etat, &jeter("ferrite", 1e6), t),
+            Err(Refus::ObjetAbsent)
+        );
+        etat.flottes[0].soute.insert("survivant".into(), 1.0);
+        assert_eq!(
+            jouer(&mut etat, &jeter("survivant", 1.0), t),
+            Err(Refus::DemandeInvalide)
+        );
     }
 }

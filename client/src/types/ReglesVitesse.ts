@@ -13,4 +13,8 @@ plancher_pct: number,
 /**
  * Ce que coûte une soute pleine, en % de la vitesse.
  */
-charge_pct: number, carburant: Array<CarburantFlotte>, };
+charge_pct: number, 
+/**
+ * D1438 : surchargée, la flotte garde au moins cette part de sa vitesse, en %.
+ */
+surcharge_plancher_pct: number, carburant: Array<CarburantFlotte>, };

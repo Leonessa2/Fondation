@@ -84,6 +84,8 @@ pub struct ReglesVitesse {
     pub plancher_pct: f64,
     /// Ce que coûte une soute pleine, en % de la vitesse.
     pub charge_pct: f64,
+    /// D1438 : surchargée, la flotte garde au moins cette part de sa vitesse, en %.
+    pub surcharge_plancher_pct: f64,
     #[serde(rename = "carburant")]
     pub carburants: Vec<CarburantFlotte>,
 }
@@ -687,10 +689,6 @@ pub struct Flotte {
     /// base ; il met aussi en commun les munitions et le carburant.
     #[serde(default = "oui")]
     pub repartir: bool,
-    /// D1197 : surchargée au Quai ; tant que sa soute dépasse sa contenance, elle ne bouge plus.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    #[ts(as = "Option<bool>", optional)]
-    pub surchargee: bool,
     /// Partie couper la route d'un pillard (D688) : où et quand elle doit le rencontrer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -835,7 +833,6 @@ impl Flotte {
             saut: None,
             interception: None,
             repartir: true,
-            surchargee: false,
             poursuite: None,
             couverture: None,
             embuscade: None,
@@ -1024,9 +1021,38 @@ impl Flotte {
         self.vaisseaux.iter().map(|v| v.reservoir_max_kg(d)).sum()
     }
 
-    /// D976 : refuse si la soute (sans les liquides) ou le Réservoir déborde.
+    /// D1438 : ce que la soute porte au plus, surcharge comprise.
+    pub fn soute_limite_kg(&self, d: &Donnees) -> f64 {
+        self.soute_max_kg(d) * (1.0 + d.flottes.regles.surcharge_soute_pct / 100.0)
+    }
+
+    /// D1438 (Preda, 21/12 : « je dois pouvoir ramasser en soute même si je suis plein, cela passera mon stockage en
+    /// surcharge et donc baissera mon état, et donc me fera déplacer moins vite ») : les points d'état que lui coûte sa
+    /// surcharge, comme un bâtiment (10 par tranche de 10 % en trop, 100 au plus). Équilibrée, la somme compte ; sinon,
+    /// son véhicule le plus surchargé.
+    pub fn surcharge_pct(&self, d: &Donnees) -> f64 {
+        let r = &d.batiments.regles;
+        let malus = |kg: f64, max: f64| {
+            if max <= 0.0 && kg > 1e-6 {
+                return 100.0;
+            }
+            crate::energie::surcharge_pct(kg, max, r.surcharge_tranche, r.surcharge_malus_pct)
+        };
+        let pire = if self.repartir {
+            malus(self.fret_kg(d), self.soute_max_kg(d))
+        } else {
+            self.frets_kg(d)
+                .iter()
+                .zip(&self.vaisseaux)
+                .map(|(kg, v)| malus(*kg, v.soute_max_kg(d)))
+                .fold(0.0, f64::max)
+        };
+        pire.min(100.0)
+    }
+
+    /// D976 : refuse si la soute (sans les liquides) dépasse sa surcharge permise (D1438), ou si le Réservoir déborde.
     pub fn debordee(&self, d: &Donnees) -> Result<(), Refus> {
-        if self.fret_kg(d) > self.soute_max_kg(d) + 1e-6 {
+        if self.fret_kg(d) > self.soute_limite_kg(d) + 1e-6 {
             return Err(Refus::SoutePleine);
         }
         if self.liquides_kg(d) > self.reservoir_max_kg(d) + 1e-6 {
@@ -1096,10 +1122,6 @@ impl Flotte {
         for v in &self.vaisseaux {
             v.fonctionne(d)?;
         }
-        // D1197 : surchargée au Quai, elle ne bouge plus.
-        if self.surchargee && self.deborde(d) {
-            return Err(Refus::Surchargee);
-        }
         if self.charge_kg(d) > self.portance_kg(d) + 1e-6 {
             return Err(Refus::TropLourd);
         }
@@ -1146,8 +1168,15 @@ impl Flotte {
     /// La vitesse de route de la flotte (km/h de jeu) : celle du plus lent de ceux qui roulent ou volent. D671 : les
     /// dégâts et la charge ralentissent, jusqu'au plancher. D1424 : chacun porte ce qu'il a dans son stockage (les liquides
     /// sont au Réservoir, D976) ; ou, si le colon le demande (`repartir`, D1152), le tout est équilibré : d'abord dans les
-    /// véhicules portés en soute, puis répartie pour que le plus lent aille le plus vite possible.
+    /// véhicules portés en soute, puis répartie pour que le plus lent aille le plus vite possible. D1438 : surchargée, elle
+    /// perd en plus un pour cent de vitesse par point d'état que lui coûte sa surcharge, jusqu'à un plancher.
     pub fn vitesse_route_kmh(&self, d: &Donnees) -> f64 {
+        let reste = 100.0 - self.surcharge_pct(d);
+        self.vitesse_sans_surcharge_kmh(d)
+            * (reste.max(d.flottes.vitesse.surcharge_plancher_pct) / 100.0)
+    }
+
+    fn vitesse_sans_surcharge_kmh(&self, d: &Donnees) -> f64 {
         let vole = |v: &&Vaisseau| v.vole(d);
         let aerienne = self.vaisseaux.iter().any(|v| vole(&v));
         let r = &d.flottes.vitesse;

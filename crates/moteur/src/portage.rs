@@ -311,7 +311,7 @@ impl Flotte {
         frets
     }
 
-    /// Surchargée au Quai (D1197) : un de ses véhicules porte plus que son stockage. En mode équilibré, c'est la somme qui
+    /// Surchargée (D1197, D1438) : un de ses véhicules porte plus que son stockage. En mode équilibré, c'est la somme qui
     /// compte : les autres prennent le trop-plein.
     pub fn deborde(&self, d: &Donnees) -> bool {
         if self.repartir {

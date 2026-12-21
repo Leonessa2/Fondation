@@ -234,3 +234,12 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **L'eau de la Régie** (A11) : la page des Réseaux dit combien d'eau prennent les chaudières, ce qui manque aux pompes et ce que l'abonnement en couvre.
 - **Les Chantiers au téléphone** : une ligne par chantier, qu'un toucher déplie ; 4 écrans au lieu de 12. Les titres des familles, cachés par une erreur de mise en page, se voient de nouveau.
 - **La Façonneuse sur petit écran** (B-FAC2) : la planche réduite agrandit ses textes ; sur un écran presque carré (1024 × 768), la fiche du produit devient un volet et le plateau prend sa place.
+
+**D1438 · 21/12/2026 · Soute : ramasser en surcharge, jeter ce qu'on veut ; Capitale et Métropole en bas de la colonne.** Codé.
+- **Ramasser plein** (« je dois pouvoir ramasser en soute même si je suis plein, cela passera mon stockage en surcharge et donc baissera mon état, et donc me fera déplacer moins vite ») : butins, points d'intérêt et caisses de mission se ramassent jusqu'à 100 % de plus que la soute (`surcharge_soute_pct`). La surcharge coûte 10 points d'état par tranche de 10 % en trop, comme un bâtiment, et autant de vitesse ; la flotte garde au moins 25 % de sa vitesse (`surcharge_plancher_pct`, PROVISOIRE).
+- **Une seule règle** : au Quai aussi, une flotte surchargée va moins vite, elle n'est plus immobilisée (remplace D1197, Q-K296 et D1318).
+- Le Réservoir ne déborde jamais : du liquide ramassé, ce qui ne tient pas est perdu ; il ne bloque plus le reste du butin.
+- **Jeter** (« cliquer sur les items dans mon stockage pour décider de quoi jeter et en combien de quantité ») : un clic sur un objet de la soute, de la flotte ou d'un véhicule, ouvre sa fiche dans le visiophone, avec « Jeter » et la quantité. L'objet est perdu. Jamais les humains, les survivants ni l'équipage ; les déchets seulement loin de la base et des villes (D640). Action `JeterObjet`.
+- **Page de la flotte** : « Ramasser en soute » et tous les gestes sur place sont dans la carte « À l'arrêt », au-dessus des équipements.
+- **Colonne de gauche** : État, Métropole et Capitale reviennent en bas (défait ce point de D1432).
+- Tests `pleine_elle_ramasse_puis_on_jette`, `une_flotte_surchargee_va_moins_vite` ; Wiki.

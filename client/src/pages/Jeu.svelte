@@ -568,7 +568,7 @@
           <!-- Ce que le joueur examine s'ouvre dans le visiophone, jamais ailleurs (D531). -->
           {#if lieu.vue === 'composant' && ui.selection && !(ui.selection.genre === 'objet' && ui.selection.objet === 'hexatag')}
             <Visio {vue} replier={replier}><Fiche {vue} batiment={lieu.batiment} /></Visio>
-          {:else if lieu.vue === 'flotte' && (ui.selection?.genre === 'equipement' || ui.selection?.genre === 'contenu' || ui.selection?.genre === 'installer' || ui.selection?.genre === 'vaisseau')}
+          {:else if lieu.vue === 'flotte' && (ui.selection?.genre === 'equipement' || ui.selection?.genre === 'contenu' || ui.selection?.genre === 'installer' || ui.selection?.genre === 'soute' || ui.selection?.genre === 'vaisseau')}
             <Visio {vue} replier={replier}><Fiche {vue} /></Visio>
           {:else if lieu.vue === 'metropole' && lieu.compagnie === 'comptoir' && !ui.selection}
             <!-- D748 (48) : au Comptoir, l'annonce se prépare dans le visiophone. -->

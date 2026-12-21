@@ -81,6 +81,8 @@
       </Lien>
     {/each}
 
+    <!-- D1438 (Preda, 21/12) : l'État, la Métropole et la Capitale en bas de la colonne, comme avant. -->
+    <span class="vide"></span>
     <span class="trait"></span>
 
     <!-- D888, D897, D1405, D1432 : les pages de l'État et de l'Essaim, sous une seule vignette. -->
@@ -245,6 +247,9 @@
   }
   .metro {
     position: relative;
+  }
+  .vide {
+    flex: 1;
   }
   .point {
     position: absolute;

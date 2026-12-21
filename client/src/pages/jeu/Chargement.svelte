@@ -6,14 +6,14 @@
   // à la quantité voulue (un liquide de la Cuve du véhicule à celle de la base). D1424 (Preda, 21/12 : « chaque véhicule a
   // son stockage ») : on charge et on décharge le stockage de ce véhicule-là.
   // D1197 (Preda, 18/12) : trois niveaux, un dossier par flotte, puis ses véhicules, puis le stockage du véhicule. La
-  // soute se surcharge (jusqu'à une limite) : la flotte ne bouge plus tant qu'on ne l'a pas allégée.
+  // soute se surcharge (jusqu'à une limite) : la flotte va moins vite tant qu'on ne l'a pas allégée (D1438).
   // Pendant la prise en main, on n'y voit que les pièces du véhicule à remonter.
   import { agir, enStock, jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { untrack } from 'svelte';
   import { aCharger } from '../../lib/a-charger.svelte';
   import { cheminFlotte } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
-  import { deborde, destination, estA, flottesFormees, liquides, nomFlotte, nomLieu, nomNumerote, placeDe, porteVehicule, reservoirMax, reservoirVehicule, soute, souteMax, souteVehicule } from '../../lib/flottes';
+  import { deborde, destination, estA, flottesFormees, liquides, nomFlotte, nomLieu, nomNumerote, placeDe, porteVehicule, surchargePct, reservoirMax, reservoirVehicule, soute, souteMax, souteVehicule } from '../../lib/flottes';
   import { nombre, poids, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { BATIMENTS, dessinObjet, SIGNES } from '../../lib/icones';
@@ -230,7 +230,7 @@
             <small>{remplir(t.n_vehicules, { n: f.flotte.vaisseaux.length })}</small>
             <small class="mono">{t.entrepot} {nombre(soute(f.flotte))} / {poids(souteMax(f.flotte))}</small>
             <small class="mono">{t.cuve} {nombre(liquides(f.flotte))} / {poids(reservoirMax(f.flotte))}</small>
-            {#if f.flotte.surchargee && deborde(f.flotte)}<small class="alerte">{t.surchargee}</small>{/if}
+            {#if deborde(f.flotte)}<small class="alerte">{t.surchargee}</small>{/if}
           </span>
         </button>
       {/each}
@@ -259,7 +259,7 @@
       </div>
     {:else}
       <p class="etape"><span>3</span>{remplir(t.stockage_de, { nom: choisi.nom })}</p>
-      {#if choisi.flotte.surchargee && deborde(choisi.flotte)}<p class="alerte">{t.surchargee_texte}</p>{/if}
+      {#if deborde(choisi.flotte)}<p class="alerte">{remplir(t.surchargee_texte, { n: nombre(surchargePct(choisi.flotte)) })}</p>{/if}
       {#if !debut}
         <div class="onglets" role="group" aria-label={remplir(t.stockage_de, { nom: choisi.nom })}>
           <button aria-pressed={onglet === 'entrepot'} onclick={() => (onglet = 'entrepot')}>{t.entrepot}</button>

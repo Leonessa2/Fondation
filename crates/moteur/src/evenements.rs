@@ -478,7 +478,8 @@ fn ce_qui_tient(
 ) -> BTreeMap<String, f64> {
     let mut pris = BTreeMap::new();
     let places = [
-        (false, flotte.soute_max_kg(d) - flotte.fret_kg(d)),
+        // D1438 : la soute se surcharge.
+        (false, flotte.soute_limite_kg(d) - flotte.fret_kg(d)),
         (true, flotte.reservoir_max_kg(d) - flotte.liquides_kg(d)),
     ];
     for (liquide, place) in places {
@@ -788,7 +789,8 @@ mod tests {
         let mut v = Vaisseau::d_usine(d, "buggy");
         v.equipements.push("veh_combat".into());
         flotte.vaisseaux.push(v);
-        let pleine = flotte.soute_max_kg(d);
+        // D1438 : pleine jusqu'à la surcharge permise.
+        let pleine = flotte.soute_limite_kg(d);
         flotte.soute.insert("ferraille".into(), pleine);
         etat.flottes = vec![flotte];
         let avant = etat.clone();
@@ -807,7 +809,7 @@ mod tests {
         let d = donnees();
         let mut flotte = Flotte::vide([0.0, 0.0]);
         flotte.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
-        let place = flotte.soute_max_kg(d);
+        let place = flotte.soute_limite_kg(d);
         let contenu = BTreeMap::from([
             ("ferraille".to_string(), place),
             ("munitions".to_string(), place),

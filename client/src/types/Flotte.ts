@@ -43,10 +43,6 @@ interception: Interception | null,
  */
 repartir: boolean, 
 /**
- * D1197 : surchargée au Quai ; tant que sa soute dépasse sa contenance, elle ne bouge plus.
- */
-surchargee?: boolean, 
-/**
  * Partie couper la route d'un pillard (D688) : où et quand elle doit le rencontrer.
  */
 poursuite?: Poursuite, 
