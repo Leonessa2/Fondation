@@ -1,7 +1,7 @@
 <script lang="ts">
   // Ce qu'une flotte arrêtée peut faire là où elle est : charger, livrer, décharger (D544), prospecter
   // un gisement (D555). Les mêmes boutons sur la carte et sur la page de la flotte.
-  import { agir, attaquerAbandonnee, jeu, nomObjet, publics, recupererButin, recupererPublic } from '../../lib/base.svelte';
+  import { agir, attaquerAbandonnee, fiche, jeu, nomObjet, publics, recupererButin, recupererPublic } from '../../lib/base.svelte';
   import { aPorteeDuFeu, cuves, estA, nomFlotte, vole } from '../../lib/flottes';
   import { nombre, remplir } from '../../lib/format';
   import { nomVille } from '../../lib/villes';
@@ -45,7 +45,9 @@
       });
     }
     // Les survivants (D636) restent à bord à la base : on les dépose dans une Métropole.
-    if (Object.keys(flotte.soute).some((o) => o !== 'survivant') && estA(flotte, vue.base)) {
+    // D1450 : le carburant reste dans la Cuve ; une fois la prise en main finie, on ne décharge que le reste.
+    const aDecharger = (o: string) => o !== 'survivant' && (vue.etat.tutoriel < TUTO.LIBRE || !fiche(o)?.liquide);
+    if (Object.keys(flotte.soute).some(aDecharger) && estA(flotte, vue.base)) {
       liste.push({
         action: { type: 'decharger', flotte: numero },
         libelle: t.decharger,

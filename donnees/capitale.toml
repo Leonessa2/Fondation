@@ -778,4 +778,8 @@ trader_taux_max_pct = 50.0
 trader_jours_max = 30
 trader_montant_max_tx = 50000
 trader_offres_max = 5
+# D1447 (Preda, 21/12 : « l'assurance qui rembourse le Trader si l'emprunteur devient inactif » : « fais-le ») : le Trader paie
+# cette part du prêt en l'offrant, au Trésor de la planète, qui lui rend le capital manquant si l'emprunteur est inactif
+# (colonie abandonnée). L'emprunteur doit toujours : ce qu'il rembourse ensuite revient au Trésor. PROVISOIRE (Q-K183).
+assurance_pct = 2.0
 

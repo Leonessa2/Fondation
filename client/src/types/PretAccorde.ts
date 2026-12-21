@@ -3,4 +3,8 @@
 /**
  * Un prêt qu'un Trader a accordé, vu par lui.
  */
-export type PretAccorde = { emprunteur: string, montant_tx: number, taux_pct: number, jours: number, verse_tx: number, };
+export type PretAccorde = { emprunteur: string, montant_tx: number, taux_pct: number, jours: number, verse_tx: number, 
+/**
+ * D1447 : ce que l'assurance a rendu, l'emprunteur devenu inactif.
+ */
+assure_tx: number, };

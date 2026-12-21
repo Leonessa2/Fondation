@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { monnaie } from '../../lib/monnaie.svelte';
   // Le Tiki Bar (BIBLE §9.2, D642) : un cadeau pour un autre colon de la planète. On choisit le
   // colon, puis le cadeau ; il le reçoit dans son dossier. Les images des cadeaux viendront de Preda.
   import { onMount } from 'svelte';
@@ -68,7 +69,7 @@
         <h3>{tp.titre}</h3>
         <p>{remplir(tp.resume, { choix: r.choix, max: r.numeros_max, tx: nombre(r.prix_tx) })}</p>
         <dl>
-          <div><dt>{tp.cagnotte}</dt><dd class="or">{loterie ? nombre(loterie.cagnotte_tx) + ' TX' : '…'}</dd></div>
+          <div><dt>{tp.cagnotte}</dt><dd class="or">{loterie ? nombre(loterie.cagnotte_tx) + ` ${monnaie.sigle}` : '…'}</dd></div>
           <div><dt>{tp.prochain}</dt><dd>{loterie ? quand(loterie.tirage_le) : '…'}</dd></div>
           <div><dt>{tp.mes}</dt><dd>{loterie ? remplir(tp.sur, { n: miens, max: r.tickets_semaine }) : '…'}</dd></div>
           {#if loterie?.dernier}<div><dt>{tp.dernier}</dt><dd>{loterie.dernier.numeros.join(' · ')}</dd></div>{/if}

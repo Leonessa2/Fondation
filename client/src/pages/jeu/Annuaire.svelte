@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { monnaie } from '../../lib/monnaie.svelte';
   // La Métropole en jeu libre, maquette V5 (D740, D741, D746 à D748) : plus de page de quartier, toutes les
   // enseignes sur une page, en cartes rangées par quartier ; chacune s'ouvre d'un clic. Le visiophone est posé
   // sur la page et liste les paniers, chacun avec son bouton « Commander » (Visio). Pendant la prise en main,
@@ -167,11 +168,11 @@
     <!-- D1432 (Y3) : les paniers seulement s'il y en a, chacun menant à son enseigne. -->
     {#if paniersOuverts.length > 0}
       <nav class="autres paniers" aria-label={tv.annuaire.tes_paniers}>
-        <span class="k">{tv.annuaire.tes_paniers}{#if paniersOuverts.length > 1}&nbsp;· {nombre(totalPaniers)}&nbsp;TX{/if}</span>
+        <span class="k">{tv.annuaire.tes_paniers}{#if paniersOuverts.length > 1}&nbsp;· {nombre(totalPaniers)}&nbsp;{monnaie.sigle}{/if}</span>
         {#each paniersOuverts as p (p.id)}
           <Lien vers={cheminCompagnie(p.id, ville.id)} classe="autre">
             <b>{compagnies[p.id]?.nom ?? p.id}</b>
-            <small>{nombre(p.compte.total)}&nbsp;TX</small>
+            <small>{nombre(p.compte.total)}&nbsp;{monnaie.sigle}</small>
             <Icone trace={SIGNES.droite} taille={14} />
           </Lien>
         {/each}
@@ -224,7 +225,7 @@
                     <span class="photo">{#if photo}<img src={photo} alt="" loading="lazy" />{/if}</span>
                     <b>{nomObjet(a.objet)}</b>
                     <span>{remplir(tv.annuaire.chez, { nom: compagnies[a.compagnie]?.nom ?? a.compagnie })}</span>
-                    <span class="cout">{taux(achatDuJour(vue, a, ville.id))}&nbsp;{fiche(a.objet)?.vrac ? 'TX/kg' : 'TX'}</span>
+                    <span class="cout">{taux(achatDuJour(vue, a, ville.id))}&nbsp;{fiche(a.objet)?.vrac ? `${monnaie.sigle}/kg` : monnaie.sigle}</span>
                     <Icone trace={SIGNES.droite} taille={14} />
                   </Lien>
                 </li>

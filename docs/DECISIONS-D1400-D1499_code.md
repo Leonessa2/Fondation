@@ -282,6 +282,36 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **À savoir** : `/admin` n'existe pas en production ; avant l'ouverture, il faudra un accès de modération.
 - Tests `dossier_public_et_signalement`, `alertes_sur_l_appareil`, `seulement_les_services_des_navigateurs`, `la_signature_se_verifie`, `un_panier_en_un_cargo` ; Wiki.
 
+**D1446 · 21/12/2026 · Radar des flottes plus large, une monnaie au nom propre par planète** (Preda, 21/12 : « le diamètre du radar n'est pas très grand » ; « tu ajoutes la première lettre de la planète et tu mets un x ensuite »). Codé.
+- **Radar** : la détection de chaque véhicule est triplée (de 60 à 180 u, soit 6 à 18 km ; doublée avec un radar de bord). Les deux stations gardent 30 km.
+- **Monnaies** : Tx (Teide), Ax (Aliare), Cx (Celean), Jx (Jadème), Vx (Veyra), Ox (Ossane), Mx (Méride), Nx (Naesepe) et Hx (Thalys, le T étant à Teide). Le Px reste la référence. Tous les écrans montrent la monnaie de la base du joueur ; les textes s'écrivent toujours avec « TX », remplacé à l'ouverture (`planete-textes.ts`). Répond à Q-K185.
+
+**D1447 · 21/12/2026 · L’assurance des prêts de Traders** (Preda, 21/12 : « fais-le »). Codé.
+- **Prime** : 2 % du prêt (`assurance_pct`, PROVISOIRE), payée par le Trader avec son offre, rendue s'il la retire, versée au Trésor quand le prêt est pris.
+- **Emprunteur inactif** (colonie abandonnée, 7 jours, ou détruite pendant son absence) : le Trésor rend au Trader le capital qui manque, sans l'intérêt, dans la limite de sa caisse (le reste aux gestes suivants).
+- **La dette reste** : ce que l'emprunteur rembourse à son retour va d'abord au Trésor. Sans cela, deux comptes pourraient fabriquer de l'argent.
+- Un emprunteur dont le compte est supprimé n'est pas couvert : son prêt disparaît avec sa base. Corrigé au passage : un remboursement à la main n’arrivait au prêteur qu’au geste suivant de l’emprunteur. Test `un_trader_prete_et_touche_les_remboursements` ; migration 0084. Répond à Q-K183.
+
+**D1448 · 21/12/2026 · Rapports de combat : nouveau ou lu, et ce qu’on a gagné** (Preda, 21/12). Codé.
+- **Nouveau** : un rapport pas encore ouvert s'annonce dans le visiophone, sur toutes les pages, avec son issue et ses gains ; l'onglet replié en porte le compte. L'ouvrir le marque comme lu, sur tous les appareils du compte (réglages, D1436) ; « Tout marquer comme lu » aussi.
+- **Tous les rapports gardés** (les cinq derniers) : dans l'historique, et au bas de chaque rapport.
+- **Gains** en tête du rapport : biomasse, débris, pillage, minerai repris, prime ; en rouge, ce qu'un pillard a pris.
+
+**D1449 · 21/12/2026 · Les spots de Savanah** (Preda, 21/12 : « voir s'il n'y a pas un bug avec Savanah »). Codé.
+- **Cause** : elle ne tentait sa chance que tous les 30 km ; une sortie plus courte ne pouvait rien donner, et cinq trouvailles l'épuisaient.
+- **Maintenant** : un essai tous les 10 km (35 % chacun), 10 points de fatigue par trouvaille, 12 spots gardés. Mesuré : 58 % des sorties de 20 km donnent un spot, 96 % de celles de 60 km. Test `une_sortie_courte_donne_souvent_un_spot`.
+- Elle doit toujours être au poste de Navigation, compétence allumée.
+
+**D1450 · 21/12/2026 · La Cuve indispensable, et décharger même en surcharge** (Preda, 21/12). Codé.
+- **Cuve** : Bâtiment-Véhicule indispensable, comme le Quai. Montée d'usine, offerte aux véhicules existants (état version 26) ; sans elle, pas de départ. Le carburant est dedans et s'y brûle ; sa contenance suit le châssis et son niveau (celle qu'avait le réservoir de bord). Plus légère et moins chère (40 kg, 200 TX), puisqu'elle ne s'ajoute plus en option.
+- **Décharger ne vide pas le carburant.**
+- **Entrepôt plein** : une flotte décharge toujours ; il passe en surcharge, son état et celui de la colonie baissent. Les achats et les livraisons attendent encore de la place.
+- Tests `on_decharge_meme_quand_l_entrepot_deborde`, `la_cuve_porte_le_carburant`, `les_vehicules_d_avant_recoivent_leur_cuve`.
+
+**D1451 · 21/12/2026 · Images des objets qui n’en ont pas** (Preda, 21/12 : « trouve-en »). En partie.
+- Débris, minerai chargé, roche brute et profonde, champignons, recrues, habitants et stations prennent une photo du même sujet déjà dans le jeu.
+- Pour les autres, `docs/IMAGES-PROPOSEES.md` est complété : 36 images libres. Rien n'est téléchargé sans l'accord de Preda.
+
 **D1452 · 21/12/2026 · Cinq situations jouées jusqu'au bout** (Preda, 21/12 : un raid complet, l'interception d'un pillard, une escale, un vote ouvert, la livraison d'un besoin de la Capitale). Jouées sur le serveur d'essai, avec deux colons d'essai et l'horloge avancée, sur PC et en taille téléphone. Ce qui gênait est corrigé :
 - **Panne : « Sauter vers {ville} » ne partait jamais** (« Une erreur est survenue »), depuis D1432 : la ville s'effaçait avant l'envoi. Personne ne pouvait sauter vers une autre planète par l'interface.
 - **Pillard repéré** : l'Aide de camp prévient maintenant sur toutes les pages quand il vise la base ou repart avec le minerai, avec « Voir le pillard » ; il fallait avoir la carte Planète ouverte.

@@ -3095,7 +3095,7 @@ async fn les_reglages_suivent_le_compte(base: PgPool) {
     };
     assert!(lire(helia.clone()).await.is_null());
     let mut voulu = json!({ "texte": 120, "conseils": false, "musique": 0.2, "effets": 0.8,
-        "favoris": [{ "chemin": "/b/quai", "nom": "Quai" }], "tus": ["Vera"] });
+        "favoris": [{ "chemin": "/b/quai", "nom": "Quai" }], "tus": ["Vera"], "rapports_lus": [1797865575] });
     let garde = banc
         .appel(
             Method::POST,
@@ -6797,7 +6797,8 @@ async fn un_trader_prete_et_touche_les_remboursements(base: PgPool) {
         )
         .await;
     assert_eq!(offre.statut, StatusCode::OK, "{:?}", offre.corps);
-    assert_eq!(offre.corps["etat"]["tx"], 9_000);
+    // D1447 : 1 000 TX et 2 % d'assurance.
+    assert_eq!(offre.corps["etat"]["tx"], 8_980);
     let liste = banc
         .appel(Method::GET, "/api/prets", None, Some(&helia))
         .await;
@@ -6870,7 +6871,7 @@ async fn un_trader_prete_et_touche_les_remboursements(base: PgPool) {
     assert_eq!(autre.statut, StatusCode::OK, "{:?}", autre.corps);
     assert_eq!(
         autre.corps["etat"]["tx"].as_i64().unwrap(),
-        avant + part - 500
+        avant + part - 510
     );
     let mienne = banc
         .appel(Method::GET, "/api/prets", None, Some(&varek))
@@ -6892,6 +6893,66 @@ async fn un_trader_prete_et_touche_les_remboursements(base: PgPool) {
         .appel(Method::GET, "/api/prets", None, Some(&varek))
         .await;
     assert_eq!(accordes.corps["accordes"][0]["verse_tx"], part);
+    // D1447 : Helia ne joue plus : le Trésor rend à Varek le capital qui manque, une seule fois.
+    let ancien = |jours: i64| {
+        sqlx::query(
+            "update bases set etat = jsonb_set(etat, '{vu_le}', to_jsonb(extract(epoch from now())::bigint - $1)) \
+             where nom = 'Avant-poste de Helia'",
+        )
+        .bind(jours * 86_400)
+        .execute(&base)
+    };
+    ancien(60).await.unwrap();
+    sqlx::query("insert into tresor (planete, tx) select planete, 5000 from bases where nom = 'Avant-poste de Varek' \
+                 on conflict (planete) do update set tx = 5000")
+        .execute(&base)
+        .await
+        .unwrap();
+    let geste = || async {
+        let r = banc
+            .appel(
+                Method::POST,
+                "/api/prets/offrir",
+                Some(json!({ "montant_tx": 100, "taux_pct": 5.0, "jours": 3 })),
+                Some(&varek),
+            )
+            .await;
+        assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+        r.corps["etat"]["tx"].as_i64().unwrap()
+    };
+    let rendu = 1_000 - part;
+    assert_eq!(geste().await, avant + part + rendu - 102);
+    assert_eq!(geste().await, avant + part + rendu - 204);
+    let accordes = banc
+        .appel(Method::GET, "/api/prets", None, Some(&varek))
+        .await;
+    assert_eq!(accordes.corps["accordes"][0]["assure_tx"], rendu);
+    let caisse = || async {
+        sqlx::query_scalar::<_, i64>(
+            "select t.tx from tresor t join bases b on b.planete = t.planete where b.nom = 'Avant-poste de Varek'",
+        )
+        .fetch_one(&base)
+        .await
+        .unwrap()
+    };
+    assert_eq!(caisse().await, 5_000 - rendu);
+    // Revenue, Helia doit toujours : son remboursement va d'abord au Trésor, Varek ne touche rien de plus.
+    ancien(0).await.unwrap();
+    sqlx::query("update bases set etat = jsonb_set(etat, '{tx}', '5000') where nom = 'Avant-poste de Helia'")
+        .execute(&base)
+        .await
+        .unwrap();
+    let rembourse = banc
+        .appel(
+            Method::POST,
+            "/api/base/action",
+            Some(json!({ "type": "rembourser", "pret": 0, "tx": 300 })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(rembourse.statut, StatusCode::OK, "{:?}", rembourse.corps);
+    assert_eq!(caisse().await, 5_000 - rendu + 300);
+    assert_eq!(geste().await, avant + part + rendu - 306);
 }
 
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]

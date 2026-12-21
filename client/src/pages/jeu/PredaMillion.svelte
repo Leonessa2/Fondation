@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { monnaie } from '../../lib/monnaie.svelte';
   // D1101, D1102 : PredaMillion, la loterie au Tiki Bar, commune à toutes les planètes. On coche 4 numéros sur 20 (D1103 ; ou au hasard), un ticket
   // coûte 50 TX, 5 par semaine au plus ; tirage chaque lundi, annoncé par PNN ; les rangs se partagent la cagnotte.
   import Panne from './Panne.svelte';
@@ -68,7 +69,7 @@
     {#if loterie}
       <p class="cagnotte">
         <span>{t.cagnotte}</span>
-        <b>{nombre(loterie.cagnotte_tx)} TX</b>
+        <b>{nombre(loterie.cagnotte_tx)} {monnaie.sigle}</b>
         <small>{remplir(t.tirage, { quand: quand(loterie.tirage_le), n: loterie.tickets_semaine })}</small>
       </p>
     {/if}
@@ -157,7 +158,7 @@
             {#each passes as k, i (i)}
               <li>
                 <span class="boules">{#each k.numeros as n (n)}<i class:bon={loterie.dernier?.semaine === k.semaine && loterie.dernier.numeros.includes(n)}>{n}</i>{/each}</span>
-                <small class:gagne={k.gain_tx}>{k.gain_tx ? `${rangTexte(k.rang)} · +${nombre(k.gain_tx)} TX` : k.semaine < semaine ? t.perdu : ''}</small>
+                <small class:gagne={k.gain_tx}>{k.gain_tx ? `${rangTexte(k.rang)} · +${nombre(k.gain_tx)} ${monnaie.sigle}` : k.semaine < semaine ? t.perdu : ''}</small>
               </li>
             {/each}
           </ul>

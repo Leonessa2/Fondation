@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { monnaie } from '../../lib/monnaie.svelte';
   // Les chantiers planétaires de la Capitale (BIBLE §12.1, D23, D224, D651), au dessin de la maquette
   // « Capitale · Chantiers » : en haut mon civisme et mon rang sur la planète, puis une carte par
   // chantier (niveau, effet actuel → suivant, jauges des TX et des pièces réunies, contributeurs, don).
@@ -126,7 +127,7 @@
   function libelleDon(c: ChantierVue, don: { tx: number; quantite: number }): string {
     const tx = Math.max(0, Math.floor(don.tx || 0));
     const n = Math.max(0, Math.floor(don.quantite || 0));
-    const parts = [tx > 0 ? `${nombre(tx)} TX` : '', n > 0 ? `${nombre(n)} ${nomObjet(c.objet)}` : ''].filter(Boolean);
+    const parts = [tx > 0 ? `${nombre(tx)} ${monnaie.sigle}` : '', n > 0 ? `${nombre(n)} ${nomObjet(c.objet)}` : ''].filter(Boolean);
     return remplir(t.contribuer, { montant: parts.join(' + ') });
   }
 
@@ -188,7 +189,7 @@
                 <span class="jauge"><span class="or" style:width="{pct(c.tx, c.besoin_tx)}%"></span></span>
                 <span class="jauge"><span style:width="{pct(c.quantite, c.besoin_quantite)}%"></span></span>
               </span>
-              <span class="mono suite-r">TX {pct(c.tx, c.besoin_tx)} % · {nomObjet(c.objet)} {pct(c.quantite, c.besoin_quantite)} %</span>
+              <span class="mono suite-r">{monnaie.sigle} {pct(c.tx, c.besoin_tx)} % · {nomObjet(c.objet)} {pct(c.quantite, c.besoin_quantite)} %</span>
             {/if}
           </button>
         {:else}
@@ -218,7 +219,7 @@
               <!-- D1427 : financé, le projet prend effet à la fin de ses travaux. -->
               <div class="mono travaux" role="status">{remplir(t.travaux, { temps: dureeJeuReel(c.travaux_reste_s) })}</div>
             {:else if !fini(c)}
-              {#each [{ nom: 'TX', a: c.tx, b: c.besoin_tx, or: true }, { nom: nomObjet(c.objet), a: c.quantite, b: c.besoin_quantite, or: false }] as j (j.nom)}
+              {#each [{ nom: monnaie.sigle, a: c.tx, b: c.besoin_tx, or: true }, { nom: nomObjet(c.objet), a: c.quantite, b: c.besoin_quantite, or: false }] as j (j.nom)}
                 <div class="besoin">
                   <div class="mono ligne"><span>{j.nom}</span><span class="clair">{nombre(j.a)} / {nombre(j.b)}</span></div>
                   <div class="jauge"><span class:or={j.or} style:width="{pct(j.a, j.b)}%"></span></div>

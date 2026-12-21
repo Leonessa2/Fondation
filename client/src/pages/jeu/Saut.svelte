@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { nomMonnaie } from '../../lib/monnaie.svelte';
   // Le saut vers une autre planète (BIBLE §3.3, D598), sur la page d'une flotte. Au repos sur Teide :
   // les Métropoles d'Aliare et de Celean, la durée du saut (elle suit les orbites) et le carburant.
   // En vol : l'arrivée. En escale : vendre la soute au Sellr de la ville, puis rentrer. Avec de
@@ -301,12 +302,12 @@
             disabled={jeu.occupe || peage.solde < peage.tx}
             onclick={() => void agir({ type: 'rentrer_iris', flotte: numero }, t.parti_iris)}
           >
-            {remplir(t.rentrer_iris, { tx: nombre(peage.tx), de_planete: de(planetes[peage.planete] ?? ''), temps: duree(catalogue.capitale.iris.duree_s) })}
+            {remplir(t.rentrer_iris, { tx: nombre(peage.tx), monnaie: nomMonnaie(peage.planete), temps: duree(catalogue.capitale.iris.duree_s) })}
           </button>
           {#if peage.solde < peage.tx}
             <!-- D993 : le péage se paie dans la monnaie de la planète de l'escale : le bureau de change de la Capitale. -->
             <p class="note manque">
-              {remplir(t.iris_change, { de_planete: de(planetes[peage.planete] ?? '') })}
+              {remplir(t.iris_change, { monnaie: nomMonnaie(peage.planete) })}
               <Lien vers="/capitale/change">{t.bureau_change}</Lien>
             </p>
           {/if}

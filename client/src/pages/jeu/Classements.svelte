@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { monnaie } from '../../lib/monnaie.svelte';
   // Les classements de la Capitale (D801), au dessin de la maquette « Capitale · Classements » : les
   // sept classements en boutons, la portée (une planète ou tout le système) à droite, puis le tableau
   // (rang, colon, ligue, planète, valeur avec sa barre). Seulement ce que le jeu compte ; les pièces
@@ -44,7 +45,7 @@
   // La colonne « 7 J » de la maquette : ▲ en vert, ▼ en rouge, = en gris.
   const evolution = (e: number | undefined) =>
     e === undefined ? { texte: '—', ton: 'gris' } : e === 0 ? { texte: '=', ton: 'gris' } : e > 0 ? { texte: `▲ ${e}`, ton: 'vert' } : { texte: `▼ ${-e}`, ton: 'rouge' };
-  const valeur = (v: number) => (sorte === 'traders' ? `${nombre(Math.round(v))} TX` : nombre(Math.round(v)));
+  const valeur = (v: number) => (sorte === 'traders' ? `${nombre(Math.round(v))} ${monnaie.sigle}` : nombre(Math.round(v)));
 </script>
 
 <div class="classements">

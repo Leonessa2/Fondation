@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { monnaie } from '../../lib/monnaie.svelte';
   // La fiche de ce qui est sélectionné (maquette : colonne de droite sur PC, « écran de bord » en
   // bas sur téléphone) : un objet de l'inventaire, un emplacement, une case de la Centrale, un
   // combustible, ou une amélioration à confirmer. C'est ici que se font poser, ranger, valider.
@@ -1171,7 +1172,7 @@
             <div class="zone" data-titre={t.zone_information}>
             <p class="lab">{t.cout}</p>
             <dl class="kvl">
-              <dt>TX</dt>
+              <dt>{monnaie.sigle}</dt>
               <dd class:ba={vue.etat.tx < cout.tx}>{nombre(cout.tx)}</dd>
               {#each cout.materiaux as materiau (materiau.objet)}
                 <dt>{nomObjet(materiau.objet)}</dt>
@@ -1497,7 +1498,7 @@
           {#if capacite > 0}<dt>{t.stockage}</dt>{/if}
           {#if capacite > 0}<dd>{cout === null ? poids(capacite) : `${poids(capacite)} → ${poids(capacite * croissance)}`}</dd>{/if}
           {#if cout !== null}
-            <dt>TX</dt>
+            <dt>{monnaie.sigle}</dt>
             <dd class:ba={vue.etat.tx < cout}>{nombre(cout)}</dd>
             {#if rechargeApres(v, id) > 0}
               <dt>{textes.jeu.vehicule.delai_apres}</dt>

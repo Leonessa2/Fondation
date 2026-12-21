@@ -648,8 +648,8 @@ achat = 5500.0
 [[article]]
 objet = "veh_poste"
 compagnie = "astrocasse"
-achat = 500.0
-vente = 200.0
+achat = 400.0
+vente = 160.0
 
 # D1439 : le Quai, indispensable ; Navigation et Générateur coûtent 100 TX de moins chacun, pour qu'un véhicule complet garde
 # son prix. PROVISOIRE (Q-K335).
@@ -662,8 +662,8 @@ vente = 80.0
 [[article]]
 objet = "veh_generateur"
 compagnie = "astrocasse"
-achat = 500.0
-vente = 200.0
+achat = 400.0
+vente = 160.0
 
 [[article]]
 objet = "veh_moteur"
@@ -677,12 +677,13 @@ compagnie = "astrocasse"
 achat = 900.0
 vente = 360.0
 
-# La Cuve (D332, D853 ; D1340 : elle est aussi le Réservoir, sur tous les véhicules). PROVISOIRE (Q-K106).
+# La Cuve (D332, D853 ; D1340 : elle est aussi le Réservoir, sur tous les véhicules ; D1450 : indispensable, et moins chère ;
+# Navigation et Générateur coûtent encore 100 TX de moins chacun). PROVISOIRE (Q-K106).
 [[article]]
 objet = "veh_cuve"
 compagnie = "astrocasse"
-achat = 800.0
-vente = 320.0
+achat = 200.0
+vente = 80.0
 
 [[article]]
 objet = "veh_combat"

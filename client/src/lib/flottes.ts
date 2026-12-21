@@ -324,11 +324,13 @@ export function porteVehicule(v: Vaisseau, liquide = false): number {
     .reduce((total, [objet, quantite]) => total + (quantite ?? 0) * (fiche(objet)?.poids_kg ?? 1), 0);
 }
 
-/** D1424 : la contenance de la Cuve de ce véhicule. */
+/** D1450 : la Cuve d'un véhicule : son carburant s'y range et s'y brûle ; sans elle, il ne part pas. */
+export const CUVE = 'veh_cuve';
+
+/** D1424, D1450 : la contenance de la Cuve de ce véhicule, selon son châssis et son niveau ; sans Cuve, rien. */
 export function reservoirVehicule(v: Vaisseau): number {
-  const c = jeu.catalogue!.flottes;
-  const bord = c.vaisseau.find((f) => f.id === v.modele)?.reservoir_kg ?? 0;
-  return bord + v.equipements.reduce((s, e) => s + (c.equipement.find((x) => x.id === e)?.reservoir_kg ?? 0), 0);
+  if (!v.equipements.includes(CUVE)) return 0;
+  return (ficheVaisseau(v.modele)?.reservoir_kg ?? 0) * croissance(niveauDe(v, CUVE));
 }
 
 /** D1424 : le fret de chaque véhicule, avec la marchandise de la mission dans celui qui a le plus de place (comme le

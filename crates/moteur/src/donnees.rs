@@ -1702,9 +1702,6 @@ pub struct FicheEquipement {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub sur: Option<Vec<String>>,
-    /// D976 : la place qu'il ajoute au Réservoir de la flotte (liquides), en kg.
-    #[serde(default)]
-    pub reservoir_kg: f64,
 }
 
 /// Ce que donne un objet rangé dans un équipement de véhicule (D546).

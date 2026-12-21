@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { monnaie } from '../../lib/monnaie.svelte';
   // La vue Planète (maquette Planete, D78 à D90, D541) : la carte de Teide, ses repères, les trois
   // niveaux de zoom, les coordonnées, les filtres et la légende. Les bords de la carte sont reliés.
   import { untrack } from 'svelte';
@@ -652,12 +653,12 @@
               // D1104 : une ferme hydroponique dit ce qu'elle vend cette saison, puis aux autres.
               texte: m.ferme
                 ? remplir(t.ferme_texte, {
-                    maintenant: m.article.filter((a) => a.saison === vue.saison).map((a) => `${nomObjet(a.objet)} ${tauxFixe(a.prix_tx)} TX/kg`).join(', ') || '—',
+                    maintenant: m.article.filter((a) => a.saison === vue.saison).map((a) => `${nomObjet(a.objet)} ${tauxFixe(a.prix_tx)} ${monnaie.sigle}/kg`).join(', ') || '—',
                     saisons: m.article.map((a) => `${(t.saisons as Record<string, string>)[a.saison ?? ''] ?? ''} : ${nomObjet(a.objet)}`).join(', '),
                   })
                 : m.sorte !== 'mine'
-                  ? `${t.infra_texte}${m.article.length ? ` ${m.article.map((a) => `${nomObjet(a.objet)} ${tauxFixe(a.prix_tx)} TX/kg`).join(', ')}.` : ''}`
-                  : remplir(t.mine_texte, { roches: m.article.map((a) => `${nomObjet(a.objet)} ${tauxFixe(a.prix_tx)} TX/kg`).join(', ') }),
+                  ? `${t.infra_texte}${m.article.length ? ` ${m.article.map((a) => `${nomObjet(a.objet)} ${tauxFixe(a.prix_tx)} ${monnaie.sigle}/kg`).join(', ')}.` : ''}`
+                  : remplir(t.mine_texte, { roches: m.article.map((a) => `${nomObjet(a.objet)} ${tauxFixe(a.prix_tx)} ${monnaie.sigle}/kg`).join(', ') }),
               infra: m.ferme ? ('ferme' as const) : ('mine' as const),
               abimee: (fichesInfra[m.id]?.etat_pct ?? 100) < 99.5,
             })).map((l) => {
@@ -2698,7 +2699,7 @@
           </div>
           <div>
             <dt>{t.prime}</dt>
-            <dd>{nombre(mission.prime_tx)} TX</dd>
+            <dd>{nombre(mission.prime_tx)} {monnaie.sigle}</dd>
           </div>
         {/if}
         {#if fiche.menace}

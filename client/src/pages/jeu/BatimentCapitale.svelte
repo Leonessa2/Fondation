@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { monnaie } from '../../lib/monnaie.svelte';
   // Une institution de la Capitale en vue Composant (D697), maquette V5 (D742, D743, D748) : en haut la
   // barre des institutions, comme celle des bâtiments et des enseignes (« ‹ Capitale », puis les noms
   // courts, le nom entier au survol) ; dessous la bannière fondue derrière le titre, son rôle en une phrase
@@ -62,7 +63,7 @@
     </div>
     <div class="chiffres">
       <span class="lib">{t.solde}</span>
-      <span class="val">{nombre(vue.etat.tx)}<small>TX</small></span>
+      <span class="val">{nombre(vue.etat.tx)}<small>{monnaie.sigle}</small></span>
     </div>
   </header>
 

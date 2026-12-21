@@ -213,6 +213,8 @@ pub const SOUTE: &str = "soute";
 pub const RADAR: &str = "veh_atelier";
 /// D1439 : le Quai d'un véhicule, indispensable.
 pub const QUAI: &str = "veh_quai";
+/// D1450 : la Cuve d'un véhicule, indispensable : son carburant (et l'eau contre les feux).
+pub const CUVE: &str = "veh_cuve";
 /// Le module qui le fait marcher : le Sonar.
 pub const OBJET_RADAR: &str = "sonar";
 
@@ -475,19 +477,18 @@ impl Vaisseau {
         Ok(())
     }
 
-    /// D976 : son réservoir de bord et ce qu'y ajoutent ses équipements (Réservoir).
+    /// D1450 : la contenance de sa Cuve : celle que prévoit son châssis, au niveau de sa Cuve. Sans Cuve, aucune (une unité
+    /// n'en a pas).
     pub fn reservoir_max_kg(&self, d: &Donnees) -> f64 {
         let bord = d
             .flottes
             .vaisseau(&self.modele)
             .map_or(0.0, |f| f.reservoir_kg);
-        let equipements: f64 = self
-            .equipements
-            .iter()
-            .filter_map(|e| d.flottes.equipement(e))
-            .map(|e| e.reservoir_kg)
-            .sum();
-        bord + equipements
+        if !self.equipements.iter().any(|e| e == CUVE) {
+            return 0.0;
+        }
+        let niveau = self.niveau(d, CUVE).max(1);
+        bord * d.flottes.regles.croissance_stockage.powi(niveau as i32 - 1)
     }
 
     /// D975 : vrai s'il a de quoi tirer : une arme dans ses équipements, ou l'arme de bord de son châssis (ses points

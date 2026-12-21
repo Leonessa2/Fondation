@@ -3,6 +3,7 @@
   // Superviseur a repérée (d'où elle part, ce qu'elle amène, quand elle arrive), puis la dernière, à revoir.
   import { hordeEnMots, niveauCouvee, ouvrirReplay, superviseurDe, vagueReperee } from '../../lib/combat.svelte';
   import { cleVague, estimerVague } from '../../lib/estimation';
+  import { nouveau } from '../../lib/rapports.svelte';
   import { cheminCompagnie, cheminRapport, cheminVue, SUJET_BASE } from '../../lib/ecrans';
   import Lien from '../../lib/Lien.svelte';
   import { aller } from '../../lib/etat.svelte';
@@ -107,7 +108,7 @@
     </p>
     <div class="boutons">
       <button class="btn sm ghost" onclick={() => ouvrirReplay(vue, derniere)}>{t.revoir}</button>
-      <Lien vers={cheminRapport(derniere.instant)} classe="btn sm ghost">{textes.jeu.combat.rapport}</Lien>
+      <Lien vers={cheminRapport(derniere.instant)} classe="btn sm ghost">{textes.jeu.combat.rapport}{#if nouveau(derniere)} · {textes.jeu.rapport.nouveau}{/if}</Lien>
     </div>
   {/if}
 </Panneau>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { monnaie } from '../../lib/monnaie.svelte';
   // La page d'une enseigne en jeu libre, maquette V5 (D738 à D751) : la barre des enseignes en haut (33), le
   // décor illustré sur toute la largeur, la plaque de la marque dans sa police et son slogan, l'encadré de ce
   // que l'enseigne fait pour toi (44, D750 : le solde reste dans la barre du haut), puis son catalogue ou ses
@@ -147,7 +148,7 @@
       return {
         titre: te.panier,
         valeur: nombre(panier.total),
-        unite: 'TX',
+        unite: monnaie.sigle,
         sous: panier.lignes.length === 1 ? te.article_1 : remplir(te.articles_n, { n: panier.lignes.length }),
       };
     }
@@ -365,7 +366,7 @@
             {#each defilant as d (d.objet)}
               <span>
                 {nomObjet(d.objet)}
-                {trois.format(d.cours)}&nbsp;TX/{(catalogue.objets.objet.find((o) => o.id === d.objet)?.vrac ?? false) ? 'kg' : 'pièce'}
+                {trois.format(d.cours)}&nbsp;{monnaie.sigle}/{(catalogue.objets.objet.find((o) => o.id === d.objet)?.vrac ?? false) ? 'kg' : 'pièce'}
                 {#if d.pct !== null && Math.abs(d.pct) >= 0.05}{pctFormat.format(d.pct)}&nbsp;%{/if}
               </span>
             {/each}
@@ -413,7 +414,7 @@
             {remplir(t.plein.texte, { jours: reglesPlein.contrat_jours, seuil: reglesPlein.seuil_pct })}
             {te.plein_definitif}
           </p>
-          <p class="prix"><b>{nombre(reglesPlein.contrat_tx)}</b> TX</p>
+          <p class="prix"><b>{nombre(reglesPlein.contrat_tx)}</b> {monnaie.sigle}</p>
           <label class="requis">
             <span>{te.plein_requis}</span>
             <select value={pleinVoulu} disabled={jeu.occupe} onchange={(e) => choisirPlein(e.currentTarget.value)}>
@@ -491,7 +492,7 @@
           </label>
           <p class="calcul">
             {remplir(points <= 1 ? te.repair_calcul_un : te.repair_calcul, { n: points, prix: prixPoint.format(prixPointRepair) })}
-            <b>{nombre(prixRepair)} TX</b>
+            <b>{nombre(prixRepair)} {monnaie.sigle}</b>
           </p>
           {#if travauxRepair > 0}
             <p class="meta">{remplir(te.repair_duree, { duree: duree(travauxRepair), niveau: niveauBase(vue) })}</p>

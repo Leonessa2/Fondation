@@ -46,6 +46,7 @@
     surchargePct,
     porteVehicule,
     reservoirVehicule,
+    CUVE,
     stockageKg,
     masseVehicule,
     vitesseRoute,
@@ -786,8 +787,19 @@
               {#if e.mw > 0}<span>{remplir(tv.prend, { v: mw(e.mw) })}</span>{/if}
               {#if e.cpu > 0}<span>{remplir(tv.prend, { v: `${e.cpu} CPU` })}</span>{/if}
             </div>
-            <!-- Son stockage : ce qui le fait marcher (D546). D1439 : le Quai n'en a pas. -->
-            {#if e.stockage_kg > 0}
+            {#if id === CUVE}
+              <!-- D1450 : le carburant du véhicule est dans sa Cuve, pas dans son stockage. -->
+              <div class="stock">
+                <ZoneStockage
+                  contenu={Object.entries(vehicule.soute ?? {}).filter(([o]) => estLiquide(o)).map(([o, q]): [string, number] => [o, q ?? 0])}
+                  charge={porteVehicule(vehicule, true)}
+                  capacite={reservoirVehicule(vehicule)}
+                  aide={nomObjet('carburant')}
+                />
+              </div>
+            {/if}
+            <!-- Son stockage : ce qui le fait marcher (D546). D1439 : le Quai n'en a pas ; D1450 : dans la Cuve, l'eau des feux. -->
+            {#if e.stockage_kg > 0 && (id !== CUVE || contenuKg(vehicule, id) > 0)}
               <div class="stock">
                 <ZoneStockage
                   contenu={Object.entries(vehicule.contenus[id] ?? {}).map(([o, q]): [string, number] => [o, q ?? 0])}

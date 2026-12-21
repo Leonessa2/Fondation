@@ -435,6 +435,8 @@ export function lire(vue: VueBase, m: Message): Ligne {
       return ligne(tj.pret, 'ok', remplir(tj.pret_rembourse, { preteur: q.preteur, tx: nombre(q.capital_tx) }));
     case 'remboursements_recus':
       return ligne(tj.pret, 'ok', remplir(tj.remboursements_recus, { tx: nombre(q.tx) }));
+    case 'assurance_pret':
+      return ligne(tj.pret, 'ok', remplir(tj.assurance_pret, { tx: nombre(q.tx) }));
     case 'loterie_gagnee':
       return ligne(tj.predamillion, 'ok', remplir(tj.loterie_gagnee, { n: q.rang + 1, tx: nombre(q.tx) }));
     case 'raid_repousse':

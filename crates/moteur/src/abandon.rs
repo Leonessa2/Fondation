@@ -26,6 +26,11 @@ pub fn abandonnee(d: &Donnees, etat: &EtatBase, t: i64) -> bool {
     etat.detruite_le.is_none() && debut(d, etat).is_some_and(|a| t >= a)
 }
 
+/// D1447 : son colon ne joue plus (abandonnée, ou détruite pendant son absence) : l'assurance rembourse ses prêteurs.
+pub fn inactif(d: &Donnees, etat: &EtatBase, t: i64) -> bool {
+    etat.detruite_le.is_some() || abandonnee(d, etat, t)
+}
+
 /// La flotte `numero` de l'assaillant, arrêtée sur la colonie, a combattu (`raids::jouer`) : elle garde ses dégâts et
 /// prend le pillage dans sa soute ; à 0 %, sa soute perdue, elle est rapatriée à sa base.
 pub fn mener(

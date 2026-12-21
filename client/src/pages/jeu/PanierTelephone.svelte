@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { monnaie } from '../../lib/monnaie.svelte';
   // D1432 (Z3) : au téléphone, le panier de l'enseigne ouverte tient sur une ligne au bas de la page, « 1 article ·
   // 15 TX », qui se déplie : quantités, total, solde et commande. Sur PC, il reste dans le visiophone (Visio, D574),
   // avec les mêmes gestes.
@@ -69,7 +70,7 @@
   <section class="panier" aria-label={remplir(tv.visio.ton_panier_chez, { nom: nom(enseigne) })}>
     <button class="ligne" aria-expanded={ouvert} onclick={() => (ouvert = !ouvert)}>
       <b>{compte.lignes.length === 1 ? t.panier_un : remplir(t.panier_n, { n: compte.lignes.length })}</b>
-      <span class="total">{nombre(compte.total)} TX</span>
+      <span class="total">{nombre(compte.total)} {monnaie.sigle}</span>
       <Icone trace={ouvert ? SIGNES.bas : SIGNES.haut} taille={18} />
     </button>
     {#if ouvert}
@@ -79,7 +80,7 @@
             {@const pas = pasPanier(l.objet)}
             <li>
               <span class="nom">{nomObjet(l.objet)}</span>
-              <span class="prix">{nombre(l.prix)} TX</span>
+              <span class="prix">{nombre(l.prix)} {monnaie.sigle}</span>
               <span class="pas">
                 <button aria-label={t.moins} onclick={() => reglerPanier(enseigne, l.objet, l.quantite - pas)}><Icone trace={SIGNES.moins} taille={14} /></button>
                 <b>{fiche(l.objet)?.vrac ? libelleQuantite(l.objet, l.quantite).split(' · ')[0] : nombre(l.quantite)}</b>
@@ -90,11 +91,11 @@
         </ul>
         <dl>
           {#if compte.taxe > 0}
-            <div><dt>{remplir(t.taxe_combustible, { pct: catalogue.metropole.regles.taxe_combustible_pct })}</dt><dd>{nombre(compte.taxe)} TX</dd></div>
+            <div><dt>{remplir(t.taxe_combustible, { pct: catalogue.metropole.regles.taxe_combustible_pct })}</dt><dd>{nombre(compte.taxe)} {monnaie.sigle}</dd></div>
           {/if}
-          {#if compte.livraison > 0}<div><dt>{t.livraison}</dt><dd>{nombre(compte.livraison)} TX</dd></div>{/if}
-          <div class="somme"><dt>{t.total}</dt><dd>{nombre(compte.total)} TX</dd></div>
-          <div><dt>{tv.visio.ton_solde}</dt><dd>{nombre(vue.etat.tx)} TX</dd></div>
+          {#if compte.livraison > 0}<div><dt>{t.livraison}</dt><dd>{nombre(compte.livraison)} {monnaie.sigle}</dd></div>{/if}
+          <div class="somme"><dt>{t.total}</dt><dd>{nombre(compte.total)} {monnaie.sigle}</dd></div>
+          <div><dt>{tv.visio.ton_solde}</dt><dd>{nombre(vue.etat.tx)} {monnaie.sigle}</dd></div>
         </dl>
         {#if quaisPris}<p class="alerte">{textes.jeu.metropole.quais_occupes}</p>{/if}
         {#if manque > 0}
@@ -118,7 +119,7 @@
           {#each autres as id (id)}
             <Lien vers={cheminCompagnie(id, ville.id)} classe="autre-panier">
               <b>{nom(id)}</b>
-              <span>{nombre(comptePanier(vue, catalogue, id, ville.id).total)} TX</span>
+              <span>{nombre(comptePanier(vue, catalogue, id, ville.id).total)} {monnaie.sigle}</span>
               <Icone trace={SIGNES.droite} taille={14} />
             </Lien>
           {/each}

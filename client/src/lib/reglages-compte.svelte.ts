@@ -6,12 +6,13 @@ import { favoris, garderFavoris } from './favoris.svelte';
 import { activerConseils, ui } from './interface.svelte';
 import { musique, reglerVolume } from './musique.svelte';
 import { radio, taire } from './radio.svelte';
+import { garderLus, rapports } from './rapports.svelte';
 import { choisirTaille, reglages } from './reglages.svelte';
 import { effets, reglerEffets } from './son.svelte';
 
 /** Le compte dont les réglages sont sur cet appareil. */
 const CLE_COMPTE = 'fondation.reglages.compte';
-const NEUFS: ReglagesCompte = { texte: 100, conseils: true, musique: 0.6, effets: 0.5, favoris: [], tus: [] };
+const NEUFS: ReglagesCompte = { texte: 100, conseils: true, musique: 0.6, effets: 0.5, favoris: [], tus: [], rapports_lus: [] };
 
 const actuels = (): ReglagesCompte => ({
   texte: reglages.texte,
@@ -20,6 +21,7 @@ const actuels = (): ReglagesCompte => ({
   effets: effets.volume,
   favoris: $state.snapshot(favoris.liste),
   tus: $state.snapshot(radio.tus),
+  rapports_lus: $state.snapshot(rapports.lus),
 });
 
 function poser(r: ReglagesCompte): void {
@@ -29,6 +31,7 @@ function poser(r: ReglagesCompte): void {
   reglerEffets(r.effets);
   garderFavoris(r.favoris);
   taire(r.tus);
+  garderLus(r.rapports_lus);
 }
 
 function autreCompte(pseudo: string): boolean {
@@ -71,6 +74,7 @@ export function suivreReglages(pseudo: string): () => void {
       else if (autre) poser(NEUFS);
       // Les réglages d'avant D1436 entrent au compte tout de suite.
       garde = lus ? JSON.stringify(actuels()) : '';
+      rapports.pret = true;
       arreter = $effect.root(() => {
         $effect(() => {
           if (JSON.stringify(actuels()) === garde) return;

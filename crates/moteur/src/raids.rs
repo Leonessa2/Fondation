@@ -1187,8 +1187,8 @@ mod tests {
         // Loin de sa route : rien.
         etat.flottes = vec![buggy([2000.0, 1300.0])];
         assert_eq!(vu_par_mes_flottes(d, &etat, depuis, &raid, 1000), None);
-        // Arrêtée à 1,5 km de sa route : vue quand il passe, pas avant.
-        etat.flottes.push(buggy([2000.0, 1015.0]));
+        // Arrêtée à 4,5 km de sa route : vue quand il passe, pas avant.
+        etat.flottes.push(buggy([2000.0, 1045.0]));
         assert_eq!(vu_par_mes_flottes(d, &etat, depuis, &raid, 400), None);
         assert_eq!(vu_par_mes_flottes(d, &etat, depuis, &raid, 520), Some(1));
         // Les trajets se croisent : la flotte roule en sens inverse, à 1 km de sa route ; il va 2 u/s.
@@ -1215,8 +1215,8 @@ mod tests {
         assert_eq!(vu_par_mes_flottes(d, &etat, depuis, &raid, 700), Some(1));
         // Vu une fois, il reste suivi.
         assert_eq!(vu_par_mes_flottes(d, &etat, depuis, &raid, 999), Some(1));
-        // Un radar de bord double le rayon (D851) : à 3 km de sa route, vu seulement avec lui.
-        let mut loin = buggy([2000.0, 1030.0]);
+        // Un radar de bord double le rayon (D851) : à 9 km de sa route, vu seulement avec lui.
+        let mut loin = buggy([2000.0, 1090.0]);
         etat.flottes = vec![loin.clone()];
         assert_eq!(vu_par_mes_flottes(d, &etat, depuis, &raid, 999), None);
         let v = &mut loin.vaisseaux[0];

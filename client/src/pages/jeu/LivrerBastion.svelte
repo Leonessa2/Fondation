@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { monnaie } from '../../lib/monnaie.svelte';
   // Livrer à un bastion du front (D861, D862), maquette « Front de l'Essaim », planche Livrer : 1 · que livrer (pris
   // dans l'Entrepôt si la flotte est à la base, sinon ce qu'elle porte), 2 · comment, deux voies côte à côte. La
   // prime vaut la moitié de la valeur des ressources (D862). La marge : la flotte va elle-même au bastion. Le
@@ -214,7 +215,7 @@
           </div>
           <div class="lignes">
             <div><span>{t.trajet}</span><span class="m">{km(distanceU)} km · {versBastion === null ? '—' : duree(versBastion)}</span></div>
-            <div><span>{t.prime}</span><span class="m">{nombre(primeMoi.tx)} TX</span></div>
+            <div><span>{t.prime}</span><span class="m">{nombre(primeMoi.tx)} {monnaie.sigle}</span></div>
             <div><span>{t.civisme}</span><span class="m vert">+{primeMoi.civisme}</span></div>
             <div><span>{t.risque}</span><span class="m orange">{t.risque_val}</span></div>
             <p>{t.moi_texte}</p>
@@ -236,7 +237,7 @@
               <span>{t.convoi_lib}</span>
               <span class="m">{versSup === null ? '—' : remplir(routeSup.length > 1 ? t.convoi_val : t.convoi_val_direct, { arrivee: duree(dureeSup), relais: routeSup.length - 1 })}</span>
             </div>
-            <div><span>{t.prime}</span><span class="m">{nombre(primeMoi.tx)} TX</span></div>
+            <div><span>{t.prime}</span><span class="m">{nombre(primeMoi.tx)} {monnaie.sigle}</span></div>
             <div><span>{t.acheminement}</span><span class="m" class:vert={aPayer === 0} class:orange={aPayer > 0 && assezTx} class:rouge={!assezTx}>{aPayer === 0 ? remplir(t.acheminement_capitale, { tx: nombre(cout) }) : remplir(t.acheminement_val, { tx: nombre(aPayer) })}</span></div>
             <div><span>{t.civisme}</span><span class="m vert">+{primeMoi.civisme}</span></div>
             <p>{remplir(t.sup_texte, { chargement: duree(r.logistique.trains.chargement_s), livraison: duree(r.logistique.livraison_s) })}</p>

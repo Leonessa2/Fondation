@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { monnaie } from '../../lib/monnaie.svelte';
   // L'acheteur d'une Métropole en jeu libre, maquette V5 (D746, 37 ; D747 ; D748) : en haut, la flotte à quai
   // et sa soute, vendue sur place ; puis la fenêtre « Dans ton Entrepôt », une case à cocher par objet (le lot
   // coché se règle dans le visiophone et part en un seul cargo, D571) ; puis tout ce que l'acheteur rachète,
@@ -146,7 +147,7 @@
     <section class="fenetre contrat" aria-label={tm.contrat.titre}>
       <h2>{tm.contrat.titre}</h2>
       <p>{remplir(tm.contrat.texte, { jours: ville.contrat_jours, course: nombre(ville.course_tx) })}</p>
-      <p class="prix"><b>{nombre(ville.contrat_tx)}</b> TX</p>
+      <p class="prix"><b>{nombre(ville.contrat_tx)}</b> {monnaie.sigle}</p>
       <button
         class="vendre"
         class:manque={vue.etat.tx < ville.contrat_tx}
@@ -190,16 +191,16 @@
                 <tr>
                   <td>{nomObjet(o.objet)} <span class="doux">{quantiteCourte(o.objet, o.quantite)}</span></td>
                   <td class="nombre mono">
-                    {taux(rachatDuJour(vue, catalogue, o.objet, enseigne.id) ?? 0)}&nbsp;{vrac(o.objet) ? 'TX/kg' : 'TX'}
+                    {taux(rachatDuJour(vue, catalogue, o.objet, enseigne.id) ?? 0)}&nbsp;{vrac(o.objet) ? `${monnaie.sigle}/kg` : monnaie.sigle}
                   </td>
-                  <td class="nombre mono">{nombre(o.valeur ?? 0)}&nbsp;TX</td>
+                  <td class="nombre mono">{nombre(o.valeur ?? 0)}&nbsp;{monnaie.sigle}</td>
                 </tr>
               {/each}
             </tbody>
           </table>
           <dl class="compte-soute">
-            <div><dt>{remplir(tv.taxe, { pct: taxePct })}</dt><dd>− {nombre(f.taxe)} TX</dd></div>
-            <div class="total"><dt>{tv.tu_recevras}</dt><dd>{nombre(f.net)} TX</dd></div>
+            <div><dt>{remplir(tv.taxe, { pct: taxePct })}</dt><dd>− {nombre(f.taxe)} {monnaie.sigle}</dd></div>
+            <div class="total"><dt>{tv.tu_recevras}</dt><dd>{nombre(f.net)} {monnaie.sigle}</dd></div>
           </dl>
           <!-- Un lot coché dans l'Entrepôt : la soute passe au second plan (D748). -->
           <button
@@ -281,7 +282,7 @@
                 </td>
                 <td class="nombre mono doux cours">
                   {taux(l.cours)}
-                  {vrac(l.objet) ? 'TX/kg' : 'TX'}
+                  {vrac(l.objet) ? `${monnaie.sigle}/kg` : monnaie.sigle}
                   <Tendance pct={tendance(vue, ville.id, l.objet)} />
                 </td>
                 <td class="nombre mono possede">
@@ -301,7 +302,7 @@
                   {:else}{quantiteCourte(l.objet, l.quantite)}{/if}
                 </td>
                 <td class="nombre mono doux valeur">
-                  {nombre(libre && coche ? Math.round(quantiteLot(l.objet) * l.cours) : l.valeur)} TX
+                  {nombre(libre && coche ? Math.round(quantiteLot(l.objet) * l.cours) : l.valeur)} {monnaie.sigle}
                 </td>
               </tr>
             {/each}
@@ -311,7 +312,7 @@
                 <td colspan="3">
                   <button class="lien" onclick={() => (tout = true)}>{remplir(tv.autres, { n: reste.length })}</button>
                 </td>
-                <td class="nombre mono">{nombre(reste.reduce((s, l) => s + l.valeur, 0))} TX</td>
+                <td class="nombre mono">{nombre(reste.reduce((s, l) => s + l.valeur, 0))} {monnaie.sigle}</td>
               </tr>
             {/if}
           </tbody>
@@ -322,14 +323,14 @@
             <dl>
               <div>
                 <dt>{choisis.length === 1 ? t.lot_un : remplir(t.lot_n, { n: choisis.length })}</dt>
-                <dd>{nombre(compte.brut)} TX</dd>
+                <dd>{nombre(compte.brut)} {monnaie.sigle}</dd>
               </div>
-              <div><dt>{remplir(tv.taxe, { pct: taxePct })}</dt><dd>− {nombre(compte.taxe)} TX</dd></div>
+              <div><dt>{remplir(tv.taxe, { pct: taxePct })}</dt><dd>− {nombre(compte.taxe)} {monnaie.sigle}</dd></div>
               <div>
                 <dt>{compte.contrat ? t.course_contrat : t.course}</dt>
-                <dd>{compte.contrat ? '0 TX' : `− ${nombre(compte.course)} TX`}</dd>
+                <dd>{compte.contrat ? `0 ${monnaie.sigle}` : `− ${nombre(compte.course)} ${monnaie.sigle}`}</dd>
               </div>
-              <div class="net"><dt>{t.net}</dt><dd>{nombre(compte.net)} TX</dd></div>
+              <div class="net"><dt>{t.net}</dt><dd>{nombre(compte.net)} {monnaie.sigle}</dd></div>
             </dl>
             <div class="gestes">
               <button class="lien" onclick={viderLot}>{t.vider_lot}</button>

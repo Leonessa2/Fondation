@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { monnaie } from '../../lib/monnaie.svelte';
   // Floresance (D985 ; Preda, 14/12, N4 : « prêt de TX à taux d'intérêt variable ; le joueur devra en contracter un
   // au tuto ; il se rembourse sur la vente de minerai ») : le prêt de départ, un prêt à la semaine (un à la fois), les
   // offres des Traders de la planète (Q12 : deux prêteurs concurrents) et les prêts en cours, remboursables à la main.
@@ -66,7 +67,7 @@
     <div class="durees">
       {#each f.propositions_tx as somme (somme)}
         <div class="duree">
-          <b>{nombre(somme)} TX</b>
+          <b>{nombre(somme)} {monnaie.sigle}</b>
           <span class="taux">{nombre(f.taux_pct, 1)} %</span>
           <small>{remplir(t.rendre, { tx: nombre(du(somme, f.taux_pct)) })}</small>
           <button
@@ -93,10 +94,10 @@
         {#each prets.offres.filter((o) => !o.mienne) as o (o.id)}
           <tr>
             <td><b>{o.preteur}</b></td>
-            <td class="nb" data-lib={t.montant}>{nombre(o.montant_tx)} TX</td>
+            <td class="nb" data-lib={t.montant}>{nombre(o.montant_tx)} {monnaie.sigle}</td>
             <td class="nb" data-lib={t.taux}>{nombre(o.taux_pct, 1)} %</td>
             <td class="nb" data-lib={t.duree}>{remplir(t.jours, { n: o.jours })}</td>
-            <td class="nb" data-lib={t.a_rendre}>{nombre(du(o.montant_tx, o.taux_pct))} TX</td>
+            <td class="nb" data-lib={t.a_rendre}>{nombre(du(o.montant_tx, o.taux_pct))} {monnaie.sigle}</td>
             <td><button class="btn sm" disabled={jeu.occupe || debutTuto} onclick={() => void emprunterTrader(o.id)}>{t.emprunter}</button></td>
           </tr>
         {/each}
@@ -119,8 +120,8 @@
           {@const tx = Math.max(1, Math.min(p.du_tx, Math.floor(versements[i] ?? p.du_tx)))}
           <tr>
             <td><b>{nomPreteur(p)}</b> <small>{nombre(p.taux_pct, 1)} %</small></td>
-            <td class="nb" data-lib={t.capital}>{nombre(p.capital_tx)} TX</td>
-            <td class="nb" data-lib={t.reste}>{nombre(p.du_tx)} TX</td>
+            <td class="nb" data-lib={t.capital}>{nombre(p.capital_tx)} {monnaie.sigle}</td>
+            <td class="nb" data-lib={t.reste}>{nombre(p.du_tx)} {monnaie.sigle}</td>
             <td class="nb" data-lib={t.echeance} class:retard>{p.echeance == null ? t.sans_echeance : retard ? t.en_retard : remplir(t.dans, { temps: echeance(p.echeance - vue.maintenant) })}</td>
             <td class="ordre">
               <input

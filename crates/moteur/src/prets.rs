@@ -49,6 +49,8 @@ pub struct ReglesPrets {
     #[ts(type = "number")]
     pub trader_montant_max_tx: i64,
     pub trader_offres_max: usize,
+    /// D1447 : la prime d'assurance que le Trader paie en offrant un prêt, en % du montant (au Trésor).
+    pub assurance_pct: f64,
 }
 
 /// Qui a prêté.
@@ -206,7 +208,18 @@ pub fn emprunter_depart(d: &Donnees, etat: &mut EtatBase, instant: i64) -> Resul
     Ok(())
 }
 
-/// Vérifie une offre de prêt d'un Trader (le serveur la tient) et prend le montant de sa base.
+/// D1447 : la prime d'assurance d'un prêt de Trader, arrondie au TX supérieur.
+pub fn prime_assurance(d: &Donnees, montant: i64) -> i64 {
+    (montant as f64 * d.capitale.prets.assurance_pct / 100.0 - 1e-9).ceil() as i64
+}
+
+/// D1447 : ce que l'assurance rend au Trader : le capital que l'emprunteur n'a pas versé, sans l'intérêt, moins ce qu'elle
+/// a déjà rendu, dans la limite du Trésor.
+pub fn indemnite(montant: i64, verse: i64, deja: i64, tresor: i64) -> i64 {
+    (montant - verse - deja).max(0).min(tresor.max(0))
+}
+
+/// Vérifie une offre de prêt d'un Trader (le serveur la tient) et prend le montant de sa base, prime d'assurance comprise.
 pub fn preter(
     d: &Donnees,
     etat: &mut EtatBase,
@@ -226,10 +239,11 @@ pub fn preter(
     {
         return Err(Refus::DemandeInvalide);
     }
-    if etat.tx < montant {
+    let total = montant + prime_assurance(d, montant);
+    if etat.tx < total {
         return Err(Refus::TxInsuffisants);
     }
-    etat.tx -= montant;
+    etat.tx -= total;
     Ok(())
 }
 
@@ -490,7 +504,13 @@ mod tests {
             Err(Refus::DemandeInvalide)
         );
         preter(d, &mut trader, 1_000, 5.0, 7).unwrap();
-        assert_eq!(trader.tx, 9_000);
+        // D1447 : avec sa prime d'assurance (2 %).
+        assert_eq!(trader.tx, 8_980);
+        // L'assurance rend le capital qui manque, jamais l'intérêt, dans la limite du Trésor.
+        assert_eq!(indemnite(1_000, 300, 0, 5_000), 700);
+        assert_eq!(indemnite(1_000, 300, 0, 200), 200);
+        assert_eq!(indemnite(1_000, 300, 700, 5_000), 0);
+        assert_eq!(indemnite(1_000, 1_050, 0, 5_000), 0);
         let mut colon = colon();
         emprunter_trader(&mut colon, "Trader", 42, 1_000, 5.0, 7, T);
         // Un prêt de Trader n'empêche pas celui de Floresance (deux prêteurs concurrents).

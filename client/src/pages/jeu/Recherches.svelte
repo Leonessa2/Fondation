@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { monnaie } from '../../lib/monnaie.svelte';
   // Les recherches et la profondeur (D988 ; Preda, R12) : chaque source de l'Excavation travaille à sa plus grande
   // profondeur ouverte, sous un plafond en m³/h ; une recherche (payée, une durée, une à la fois) creuse plus bas. Les
   // nappes profondes des pompes de la Centrale (D916) s'ouvrent de même.
@@ -93,7 +94,7 @@
         {:else}
           <dl>
             <dt>{t.cout}</dt>
-            <dd class:wa={vue.etat.tx < r.prix_tx}>{nombre(r.prix_tx)} TX</dd>
+            <dd class:wa={vue.etat.tx < r.prix_tx}>{nombre(r.prix_tx)} {monnaie.sigle}</dd>
             <dt>{t.ouvriers}</dt>
             <dd class:wa={robotsLibres < r.robots}>{remplir(t.sur_libres, { n: r.robots, libres: robotsLibres })}</dd>
             <dt>{t.duree}</dt>

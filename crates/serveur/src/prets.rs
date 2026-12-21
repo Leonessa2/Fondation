@@ -44,6 +44,9 @@ pub struct PretAccorde {
     pub jours: i32,
     #[ts(type = "number")]
     pub verse_tx: i64,
+    /// D1447 : ce que l'assurance a rendu, l'emprunteur devenu inactif.
+    #[ts(type = "number")]
+    pub assure_tx: i64,
 }
 
 /// `GET /api/prets` : les offres de la planète et, pour un Trader, les prêts qu'il a accordés.
@@ -96,8 +99,8 @@ pub async fn lister(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Js
     .bind(&planete)
     .fetch_all(&mut *c)
     .await?;
-    let accordes: Vec<(String, i64, f64, i32, i64)> = sqlx::query_as(
-        "select b.nom, p.montant_tx, p.taux_pct, p.jours, p.verse_tx from prets_traders p \
+    let accordes: Vec<(String, i64, f64, i32, i64, i64)> = sqlx::query_as(
+        "select b.nom, p.montant_tx, p.taux_pct, p.jours, p.verse_tx, p.assure_tx from prets_traders p \
          join bases b on b.id = p.emprunteur where p.preteur = $1 order by p.cree_le desc limit 50",
     )
     .bind(id)
@@ -118,12 +121,13 @@ pub async fn lister(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Js
         accordes: accordes
             .into_iter()
             .map(
-                |(emprunteur, montant_tx, taux_pct, jours, verse_tx)| PretAccorde {
+                |(emprunteur, montant_tx, taux_pct, jours, verse_tx, assure_tx)| PretAccorde {
                     emprunteur,
                     montant_tx,
                     taux_pct,
                     jours,
                     verse_tx,
+                    assure_tx,
                 },
             )
             .collect(),
@@ -204,8 +208,9 @@ pub async fn retirer(
     .fetch_optional(&mut *transaction)
     .await?;
     let montant = montant.ok_or_else(|| regle(Refus::AnnoncePartie))?;
-    moi.etat.tx += montant;
     let d = moi.etat.donnees();
+    // D1447 : la prime d'assurance revient avec l'offre que personne n'a prise.
+    moi.etat.tx += montant + moteur::prets::prime_assurance(d, montant);
     moteur::bourse::noter(
         d,
         &mut moi.etat,
@@ -239,6 +244,9 @@ pub async fn emprunter(
     .fetch_optional(&mut *transaction)
     .await?;
     let (preteur, montant, taux, jours) = prise.ok_or_else(|| regle(Refus::AnnoncePartie))?;
+    // D1447 : le prêt part, sa prime d'assurance va au Trésor.
+    let prime = moteur::prets::prime_assurance(moi.etat.donnees(), montant);
+    crate::bases::mouvement_tresor(&mut transaction, &moi.planete, prime).await?;
     let nom: String = sqlx::query_scalar("select nom from bases where id = $1")
         .bind(preteur)
         .fetch_one(&mut *transaction)
@@ -276,25 +284,95 @@ pub(crate) async fn noter_versements(
     base: &EtatBase,
 ) -> Resultat<()> {
     for v in &base.versements_traders {
-        sqlx::query(
-            "update prets_traders set verse_tx = greatest(verse_tx, $3) where offre = $1 and emprunteur = $2",
+        // D1447 : ce que l'assurance a déjà rendu au Trader revient d'abord au Trésor ; le reste va au Trader.
+        let au_tresor: Option<i64> = sqlx::query_scalar(
+            "with avant as (select offre, repris_tx from prets_traders \
+             where offre = $1 and emprunteur = $2 and verse_tx + repris_tx < $3 for update) \
+             update prets_traders p set repris_tx = least(p.assure_tx, $3 - p.verse_tx), \
+             verse_tx = greatest(p.verse_tx, $3 - p.assure_tx) \
+             from avant where p.offre = avant.offre returning p.repris_tx - avant.repris_tx",
         )
         .bind(v.offre)
         .bind(id)
         .bind(v.tx)
-        .execute(&mut *c)
+        .fetch_optional(&mut *c)
         .await?;
+        if let Some(tx) = au_tresor.filter(|&tx| tx > 0) {
+            crate::bases::mouvement_tresor(&mut *c, &base.planete, tx).await?;
+        }
     }
     Ok(())
 }
 
-/// Verse au prêteur ce que ses emprunteurs ont remboursé depuis la dernière fois.
+/// Un prêt encore à découvert, et la base de son emprunteur : offre, montant, versé, déjà rendu, état, horloge.
+type Decouvert = (i64, i64, i64, i64, String, i64, i16, i64);
+
+/// D1447 : pour les prêts de ce Trader dont l'emprunteur est inactif (colonie abandonnée), le Trésor de la planète rend le
+/// capital qui manque, dans la limite de sa caisse (le reste aux gestes suivants).
+async fn assurer(
+    c: &mut sqlx::PgConnection,
+    id: Uuid,
+    etat: &mut EtatBase,
+    instant: i64,
+) -> Resultat<()> {
+    let prets: Vec<Decouvert> = sqlx::query_as(
+        "select p.offre, p.montant_tx, p.verse_tx, p.assure_tx, b.etat::text, b.decalage_s, b.vitesse, b.vitesse_depuis \
+         from prets_traders p join bases b on b.id = p.emprunteur \
+         where p.preteur = $1 and p.verse_tx + p.assure_tx < p.montant_tx for update of p",
+    )
+    .bind(id)
+    .fetch_all(&mut *c)
+    .await?;
+    let mut recu = 0;
+    for (offre, montant, verse, deja, texte, decalage_s, vitesse, vitesse_depuis) in prets {
+        let Ok(emprunteur) = serde_json::from_str::<EtatBase>(&texte) else {
+            continue;
+        };
+        let heure = crate::bases::Horloge {
+            decalage_s,
+            vitesse,
+            vitesse_depuis,
+        }
+        .heure(crate::bases::maintenant_ms());
+        if !moteur::abandon::inactif(emprunteur.donnees(), &emprunteur, heure) {
+            continue;
+        }
+        let caisse: i64 = sqlx::query_scalar("select tx from tresor where planete = $1 for update")
+            .bind(&etat.planete)
+            .fetch_optional(&mut *c)
+            .await?
+            .unwrap_or(0);
+        let tx = moteur::prets::indemnite(montant, verse, deja, caisse);
+        if tx <= 0 {
+            continue;
+        }
+        sqlx::query("update prets_traders set assure_tx = assure_tx + $2 where offre = $1")
+            .bind(offre)
+            .bind(tx)
+            .execute(&mut *c)
+            .await?;
+        crate::bases::mouvement_tresor(&mut *c, &etat.planete, -tx).await?;
+        recu += tx;
+    }
+    if recu > 0 {
+        etat.tx += recu;
+        moteur::journal::noter(
+            etat,
+            instant,
+            moteur::journal::Evenement::AssurancePret { tx: recu },
+        );
+    }
+    Ok(())
+}
+
+/// Verse au prêteur ce que ses emprunteurs ont remboursé depuis la dernière fois, et ce que l'assurance lui rend (D1447).
 pub(crate) async fn payer(
     c: &mut sqlx::PgConnection,
     id: Uuid,
     etat: &mut EtatBase,
     instant: i64,
 ) -> Resultat<()> {
+    assurer(&mut *c, id, etat, instant).await?;
     let du: Option<i64> = sqlx::query_scalar(
         "with avant as (select offre, paye_tx from prets_traders where preteur = $1 and verse_tx > paye_tx for update) \
          update prets_traders p set paye_tx = p.verse_tx from avant \

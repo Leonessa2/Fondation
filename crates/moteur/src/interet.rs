@@ -480,8 +480,8 @@ mod tests {
             .filter(|m| matches!(m.quoi, crate::journal::Evenement::PointInteret { .. }))
             .count();
         assert_eq!(notes, une_fois.points_interet_vus as usize);
-        // Chaque trouvaille fatigue Savanah (D631) : 100 points de forme, 20 par trouvaille.
-        assert!(une_fois.points_interet_vus <= 5);
+        // Chaque trouvaille fatigue Savanah (D631) : 100 points de forme, fatigue_pct par trouvaille.
+        assert!(une_fois.points_interet_vus <= 10);
         let forme = crate::equipage::forme_a(d, &une_fois, "charly", arrivee + 1);
         let attendue =
             100.0 - d.flottes.interet.fatigue_pct * f64::from(une_fois.points_interet_vus);
@@ -492,6 +492,41 @@ mod tests {
         // Ils disparaissent une heure après avoir été repérés.
         crate::temps::avancer_avec(d, &mut une_fois, arrivee + d.flottes.interet.duree_s + 1);
         assert!(une_fois.points_interet.is_empty());
+    }
+
+    /// D1449 : une sortie de 20 km donne souvent quelque chose (avant : jamais sous 30 km), une de 60 km presque toujours.
+    #[test]
+    fn une_sortie_courte_donne_souvent_un_spot() {
+        let d = donnees();
+        let base = avec_charly().position(d);
+        let sorties = |loin: f64| -> (u32, u32, u32) {
+            let (mut jouees, mut avec, mut spots) = (0, 0, 0);
+            for i in 0..90_i64 {
+                let depart = T0 + i * 5_003;
+                let angle = i as f64 * 0.7;
+                let mut etat = avec_charly_a(depart);
+                let action = Action::Deplacer {
+                    flotte: 0,
+                    x: base[0] + loin * angle.cos(),
+                    y: base[1] + loin * angle.sin(),
+                };
+                if jouer(&mut etat, &action, depart).is_err() {
+                    continue;
+                }
+                let arrivee = etat.flottes[0].trajet.as_ref().unwrap().arrivee;
+                crate::temps::avancer_avec(d, &mut etat, arrivee + 1);
+                jouees += 1;
+                spots += etat.points_interet_vus;
+                avec += u32::from(etat.points_interet_vus > 0);
+            }
+            (jouees, avec, spots)
+        };
+        let (courtes, avec, spots) = sorties(200.0);
+        println!("20 km : {avec} sorties sur {courtes} avec un spot, {spots} spots");
+        assert!(courtes >= 20 && avec * 100 >= courtes * 40);
+        let (longues, avec, spots) = sorties(600.0);
+        println!("60 km : {avec} sorties sur {longues} avec un spot, {spots} spots");
+        assert!(longues >= 20 && avec * 100 >= longues * 75);
     }
 
     /// D813 : après une tempête, Savanah qui passe à portée de la zone balayée y repère un trésor, une fois.

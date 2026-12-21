@@ -15,7 +15,7 @@ use crate::flottes::{Flotte, Vaisseau};
 use crate::types::{Combustible, IdBatiment, Ligue, Mode, Outil, Piece};
 
 /// Version du format de l'état (pour le faire évoluer sans casser les bases existantes).
-pub const VERSION_ETAT: u32 = 25;
+pub const VERSION_ETAT: u32 = 26;
 
 /// D1107 : les roches brutes retirées du jeu (il ne reste que la roche brute du sous-sol).
 pub const ROCHES_RETIREES: [&str; 21] = [
@@ -1214,17 +1214,20 @@ impl EtatBase {
             self.munitions_au_perimetre();
         }
         if self.version < 25 {
-            self.quais_des_vehicules();
+            self.monter_partout(crate::flottes::QUAI);
+        }
+        // D1450 : et la Cuve.
+        if self.version < 26 {
+            self.monter_partout(crate::flottes::CUVE);
         }
         crate::actions::pieces_chargees(donnees(), self);
         crate::faits::reprendre(self);
         self.version = VERSION_ETAT;
     }
 
-    /// D1439 : le Quai devient indispensable : tous les véhicules d'avant en reçoivent un, monté ; ceux de l'Entrepôt aussi, à
+    /// D1439, D1450 : le Quai, puis la Cuve, deviennent indispensables : tous les véhicules d'avant en reçoivent un, monté ; ceux de l'Entrepôt aussi, à
     /// côté d'eux.
-    fn quais_des_vehicules(&mut self) {
-        use crate::flottes::QUAI;
+    fn monter_partout(&mut self, equipement: &str) {
         let d = self.donnees();
         let ranges: f64 = d
             .flottes
@@ -1234,12 +1237,12 @@ impl EtatBase {
             .filter_map(|f| self.entrepot.get(&f.id))
             .sum();
         if ranges > 0.0 {
-            *self.entrepot.entry(QUAI.into()).or_insert(0.0) += ranges;
+            *self.entrepot.entry(equipement.into()).or_insert(0.0) += ranges;
         }
         let montes = self.flottes.iter_mut().flat_map(|f| &mut f.vaisseaux);
         for v in montes.chain(&mut self.hangar) {
-            if !v.est_unite(d) && !v.equipements.iter().any(|e| e == QUAI) {
-                v.equipements.push(QUAI.into());
+            if !v.est_unite(d) && !v.equipements.iter().any(|e| e == equipement) {
+                v.equipements.push(equipement.into());
             }
         }
     }
@@ -2443,6 +2446,8 @@ mod tests {
         let d = crate::donnees::donnees();
         let mut base = EtatBase::neuve(0);
         let mut seul = Vaisseau::d_usine(d, "buggy");
+        // Une base d'avant D1450 : pas de Cuve d'usine.
+        seul.equipements.retain(|e| e != crate::flottes::CUVE);
         seul.equipements.push("veh_reservoir".into());
         let mut double = seul.clone();
         double.equipements.push("veh_cuve".into());
@@ -2457,6 +2462,25 @@ mod tests {
                 && v.equipements.iter().filter(|e| *e == "veh_cuve").count() == 1));
         assert_eq!(base.stock("veh_cuve"), 3.0);
         assert_eq!(base.stock("veh_reservoir"), 0.0);
+    }
+
+    /// D1450 : les véhicules d'avant reçoivent leur Cuve, une seule ; les unités, non.
+    #[test]
+    fn les_vehicules_d_avant_recoivent_leur_cuve() {
+        use crate::flottes::{CUVE, ESCOUADE};
+        let mut base = EtatBase::neuve(0);
+        let d = base.donnees();
+        let mut fox = Vaisseau::d_usine(d, "buggy");
+        let avec = fox.clone();
+        fox.equipements.retain(|e| e != CUVE);
+        base.hangar = vec![fox, avec, Vaisseau::d_usine(d, ESCOUADE)];
+        base.version = 25;
+        base.mettre_a_jour();
+        let cuves = |v: &Vaisseau| v.equipements.iter().filter(|e| *e == CUVE).count();
+        assert_eq!(
+            base.hangar.iter().map(cuves).collect::<Vec<_>>(),
+            vec![1, 1, 0]
+        );
     }
 
     /// D1403 : un Logisticien sans Gare reçoit son kit ; les autres, rien.

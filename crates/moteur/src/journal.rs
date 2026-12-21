@@ -392,6 +392,11 @@ pub enum Evenement {
         #[ts(type = "number")]
         tx: i64,
     },
+    /// D1447 : l'emprunteur d'un Trader est inactif : l'assurance lui rend le capital qui manquait.
+    AssurancePret {
+        #[ts(type = "number")]
+        tx: i64,
+    },
     /// D1101 : un ticket de PredaMillion a gagné (rang 0 : le premier).
     LoterieGagnee {
         rang: u8,

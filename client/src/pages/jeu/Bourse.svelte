@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { monnaie, nomMonnaie } from '../../lib/monnaie.svelte';
   // La Bourse des Traders (D983), en sous-pages (D996 ; Preda : « il faut améliorer le bâtiment Bourse avec des
   // sous-pages car sinon trop compliqué, il faut pouvoir voir les graphiques des compagnies ainsi qu'un historique des
   // actions entreprises ») : Marché, Compagnie (graphique et ordre), Portefeuille, Historique, Prêts, Change. Les cours
@@ -62,10 +63,9 @@
     return `${pct >= 0 ? '+' : ''}${nombre(pct, 2)} %`;
   }
   // D987 : les actions d'une autre planète se paient dans sa monnaie.
-  const uniteDe = (p: string) => (p !== vue.etat.planete ? remplir(t.unite_etrangere, { planete: nomPlanete(p) }) : 'TX');
   const etrangere = $derived(planete !== vue.etat.planete);
   const caisse = $derived(etrangere ? (vue.etat.devises[planete] ?? 0) : vue.etat.tx);
-  const unite = $derived(uniteDe(planete));
+  const unite = $derived(nomMonnaie(planete));
   function position(compagnie: string) {
     return vue.etat.portefeuille[`${planete}:${compagnie}`] ?? null;
   }
@@ -90,7 +90,6 @@
   const historique = $derived([...(vue.etat.historique_bourse ?? [])].reverse());
   const date = (s: number) =>
     new Date(s * 1000).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  const nomMonnaie = (m: string) => (m === 'px' ? 'Px' : m === vue.etat.planete ? 'TX' : remplir(t.unite_etrangere, { planete: nomPlanete(m) }));
   function detail(g: GesteBourse): string {
     const h = t.historique;
     switch (g.genre) {
@@ -106,8 +105,7 @@
     }
   }
   const sortant = (g: GesteBourse) => g.genre === 'achat' || g.genre === 'pret_offert' || g.genre === 'change';
-  const uniteGeste = (g: GesteBourse) =>
-    g.genre === 'change' ? nomMonnaie(g.planete) : g.genre === 'achat' || g.genre === 'vente' ? uniteDe(g.planete) : 'TX';
+  const uniteGeste = (g: GesteBourse) => (['change', 'achat', 'vente'].includes(g.genre) ? nomMonnaie(g.planete) : monnaie.sigle);
 
   // D985 : le Trader prête ses TX ; ses offres paraissent chez Floresance.
   const tp = textes.jeu.prets_trader;
@@ -125,6 +123,8 @@
   });
   const miennes = $derived(prets?.offres.filter((o) => o.mienne) ?? []);
   let offre = $state({ montant: 5000, taux: 10, jours: 7 });
+  /** D1447 : la prime d'assurance du prêt proposé (comme le moteur). */
+  const prime = $derived(Math.ceil((Math.max(0, offre.montant || 0) * rp.assurance_pct) / 100 - 1e-9));
   async function offrir() {
     const demande = { montant_tx: Math.floor(offre.montant), taux_pct: offre.taux, jours: Math.floor(offre.jours) };
     await demander(() => api.offrirPret(demande), tp.offert);
@@ -259,10 +259,10 @@
                 <td><b>{nomCompagnie(p.compagnie)}</b></td>
                 <td>{nomPlanete(p.planete)}</td>
                 <td class="nb">{nombre(p.nombre)}</td>
-                <td class="nb">{nombre(p.cout)} {uniteDe(p.planete)}</td>
-                <td class="nb">{nombre(p.valeur)} {uniteDe(p.planete)}</td>
+                <td class="nb">{nombre(p.cout)} {nomMonnaie(p.planete)}</td>
+                <td class="nb">{nombre(p.valeur)} {nomMonnaie(p.planete)}</td>
                 <td class="nb" class:hausse={p.valeur >= p.cout} class:baisse={p.valeur < p.cout}>
-                  {p.valeur - p.cout >= 0 ? '+' : ''}{nombre(p.valeur - p.cout)} {uniteDe(p.planete)}
+                  {p.valeur - p.cout >= 0 ? '+' : ''}{nombre(p.valeur - p.cout)} {nomMonnaie(p.planete)}
                   <small>{signe((p.valeur / Math.max(1, p.cout) - 1) * 100)}</small>
                 </td>
               </tr>
@@ -304,12 +304,14 @@
         <label>{tp.jours} <input type="number" min="1" max={rp.trader_jours_max} step="1" bind:value={offre.jours} /></label>
         <button
           class="btn sm"
-          disabled={jeu.occupe || miennes.length >= rp.trader_offres_max || vue.etat.tx < offre.montant || offre.taux < rp.trader_taux_min_pct}
+          disabled={jeu.occupe || miennes.length >= rp.trader_offres_max || vue.etat.tx < offre.montant + prime || offre.taux < rp.trader_taux_min_pct}
           onclick={() => void offrir()}
         >
           {tp.offrir}
         </button>
       </div>
+      <!-- D1447 : la prime d'assurance, payée avec le prêt. -->
+      <p class="note">{remplir(tp.total, { total: nombre(offre.montant + prime), prime: nombre(prime), pct: nombre(rp.assurance_pct, 1) })}</p>
       <h4>{tp.mes_offres} · {remplir(tp.offres, { n: miennes.length, max: rp.trader_offres_max })}</h4>
       {#if miennes.length === 0}
         <p class="note">{tp.aucune}</p>
@@ -326,14 +328,15 @@
       {#if prets && prets.accordes.length > 0}
         <h4>{tp.accordes}</h4>
         <table>
-          <thead><tr><th>{tp.emprunteur}</th><th>{tp.montant}</th><th>{tp.taux}</th><th>{tp.verse}</th></tr></thead>
+          <thead><tr><th>{tp.emprunteur}</th><th>{tp.montant}</th><th>{tp.taux}</th><th>{tp.verse}</th><th>{tp.assure}</th></tr></thead>
           <tbody>
             {#each prets.accordes as a, i (i)}
               <tr>
                 <td><b>{a.emprunteur}</b></td>
-                <td class="nb">{nombre(a.montant_tx)} TX</td>
+                <td class="nb">{nombre(a.montant_tx)} {monnaie.sigle}</td>
                 <td class="nb">{nombre(a.taux_pct, 1)} %</td>
-                <td class="nb">{nombre(a.verse_tx)} TX</td>
+                <td class="nb">{nombre(a.verse_tx)} {monnaie.sigle}</td>
+                <td class="nb">{a.assure_tx ? `${nombre(a.assure_tx)} ${monnaie.sigle}` : '—'}</td>
               </tr>
             {/each}
           </tbody>

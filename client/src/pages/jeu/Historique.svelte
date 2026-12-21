@@ -9,6 +9,7 @@
   import { suivreLien } from '../../lib/interface.svelte';
   import { lire, type Ligne } from '../../lib/journal';
   import Lien from '../../lib/Lien.svelte';
+  import Rapports from './Rapports.svelte';
   import textes from '../../textes/fr.json';
   import type { Evenement } from '../../types/Evenement';
   import type { VueBase } from '../../types/VueBase';
@@ -74,6 +75,9 @@
       {#each FILTRES as f (f)}<button aria-pressed={filtre === f} onclick={() => (filtre = f)}>{t[f]}</button>{/each}
     </div>
   </header>
+
+  <!-- D1448 : les rapports gardés, avec leurs gains et la marque de ceux qui n'ont pas été ouverts. -->
+  {#if filtre === 'tout' || filtre === 'combats'}<Rapports {vue} tous />{/if}
 
   <ol>
     {#each lignes as l, i (i)}

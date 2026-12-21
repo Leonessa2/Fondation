@@ -1024,12 +1024,7 @@ pub async fn agir(
             .await?;
     }
 
-    sqlx::query("update bases set etat = $2::jsonb, points = $3, modifie_le = now() where id = $1")
-        .bind(id)
-        .bind(ecrire_etat(&base)?)
-        .bind(moteur::vue::points(&base))
-        .execute(&mut *transaction)
-        .await?;
+    enregistrer(&mut transaction, id, &base).await?;
     transaction.commit().await?;
 
     Ok(Json(ReponseBase {

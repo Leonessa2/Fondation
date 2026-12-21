@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { monnaie } from '../../lib/monnaie.svelte';
   // D748 (48) : au Comptoir, l'annonce se prépare dans le visiophone. La page choisit l'objet (en cartes) ;
   // ici, la quantité, le prix total, et ce que l'acheteur de la Métropole en donnerait, pour comparer.
   import { api } from '../../lib/api';
@@ -78,7 +79,7 @@
           net: nombre(chezAcheteur.net),
           brut: nombre(chezAcheteur.brut),
           cours: taux(cours),
-          unite: vrac ? 'TX/kg' : 'TX',
+          unite: vrac ? `${monnaie.sigle}/kg` : monnaie.sigle,
         })}
       </p>
     {/if}

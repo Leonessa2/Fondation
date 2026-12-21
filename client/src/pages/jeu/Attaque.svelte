@@ -5,6 +5,7 @@
   import { agir, jeu } from '../../lib/base.svelte';
   import { niveauCouvee, ouvrirReplay, quandRepousse, repousse, rucheIci, santeRuche } from '../../lib/combat.svelte';
   import { cheminRapport } from '../../lib/ecrans';
+  import { nouveau } from '../../lib/rapports.svelte';
   import { estA } from '../../lib/flottes';
   import Lien from '../../lib/Lien.svelte';
   import { dureeJeuReel, nombre, remplir } from '../../lib/format';
@@ -75,7 +76,7 @@
     {#if dernier}
       <div class="boutons">
         <button class="btn sm ghost" onclick={() => ouvrirReplay(vue, dernier)}>{t.revoir}</button>
-        <Lien vers={cheminRapport(dernier.instant)} classe="btn sm ghost">{t.rapport}</Lien>
+        <Lien vers={cheminRapport(dernier.instant)} classe="btn sm ghost">{t.rapport}{#if nouveau(dernier)} · {textes.jeu.rapport.nouveau}{/if}</Lien>
       </div>
     {/if}
   </section>

@@ -31,10 +31,15 @@ pub struct ReglagesCompte {
     pub favoris: Vec<Favori>,
     /// Les colons que le joueur fait taire à la radio.
     pub tus: Vec<String>,
+    /// D1448 : les heures des combats dont le rapport a été ouvert (la base n'en garde que les derniers).
+    #[serde(default)]
+    #[ts(type = "Array<number>")]
+    pub rapports_lus: Vec<i64>,
 }
 
 const FAVORIS_MAX: usize = 50;
 const TUS_MAX: usize = 200;
+const LUS_MAX: usize = 50;
 
 fn verifier(r: &ReglagesCompte) -> Resultat<()> {
     let court = |s: &str, max: usize| !s.is_empty() && s.chars().count() <= max;
@@ -50,6 +55,7 @@ fn verifier(r: &ReglagesCompte) -> Resultat<()> {
                 && court(&f.chemin, 200)
                 && court(&f.nom, 120)
         })
+        && r.rapports_lus.len() <= LUS_MAX
         && r.tus.len() <= TUS_MAX
         && r.tus.iter().all(|p| court(p, 40));
     if bon {
@@ -109,6 +115,7 @@ mod tests {
                 chemin: chemin.into(),
                 nom: "Quai".into(),
             }],
+            rapports_lus: vec![],
             tus: Vec::new(),
         };
         assert!(verifier(&avec("/b/quai")).is_ok());

@@ -158,7 +158,6 @@ pub fn eteindre(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::actions::{jouer, Action};
     use crate::donnees::donnees;
     use crate::flottes::{Flotte, Vaisseau};
 
@@ -184,39 +183,20 @@ mod tests {
             .insert("veh_moteur".into(), [("moteur_m4".to_string(), 1.0)].into());
     }
 
-    /// D332 : la cuve ne se pose que sur un Stockeur, un Ravitailleur ou un Logistique ; pleine d'eau, le
-    /// véhicule part encore.
+    /// D1450 : tous les véhicules ont leur Cuve ; pleine d'eau, le véhicule part encore.
     #[test]
-    /// D1340 : la Cuve est aussi le Réservoir : elle se pose sur tous les véhicules.
-    fn la_cuve_se_pose_sur_tous_les_vehicules() {
+    fn tous_les_vehicules_ont_leur_cuve() {
         let d = donnees();
         let ville = *d.carte.villes.values().next().unwrap();
-        for (modele, pose) in [
-            ("buggy", true),
-            ("chasseur", true),
-            ("cargo", true),
-            ("ravitailleur", true),
-            ("logistique", true),
-        ] {
+        for modele in ["buggy", "chasseur", "cargo", "ravitailleur", "logistique"] {
             let mut etat = base_avec_flotte(ville, &[modele]);
-            etat.flottes[0].soute.insert("veh_cuve".into(), 1.0);
-            let monter = Action::MonterEquipement {
-                flotte: 0,
-                position: 0,
-                objet: "veh_cuve".into(),
-            };
-            let r = jouer(&mut etat, &monter, 0);
-            if pose {
-                assert_eq!(r, Ok(()), "{modele}");
-                let v = &mut etat.flottes[0].vaisseaux[0];
-                v.contenus
-                    .entry("veh_cuve".into())
-                    .or_default()
-                    .insert("eau".into(), 800.0);
-                assert_eq!(etat.flottes[0].depart_possible(d), Ok(()), "{modele}");
-            } else {
-                assert_eq!(r, Err(Refus::ModuleIncompatible), "{modele}");
-            }
+            let v = &mut etat.flottes[0].vaisseaux[0];
+            assert!(v.equipements.iter().any(|e| e == "veh_cuve"), "{modele}");
+            v.contenus
+                .entry("veh_cuve".into())
+                .or_default()
+                .insert("eau".into(), 800.0);
+            assert_eq!(etat.flottes[0].depart_possible(d), Ok(()), "{modele}");
         }
     }
 
@@ -253,6 +233,9 @@ mod tests {
         assert_eq!(charger_eau(d, &mut etat, 0, calme), Err(Refus::AucunFeu));
         // Sans cuve non plus.
         let t = b.pas[2].1 + 1;
+        for v in etat.flottes[0].vaisseaux.iter_mut() {
+            v.equipements.retain(|e| *e != r.eau.cuve);
+        }
         assert_eq!(charger_eau(d, &mut etat, 0, t), Err(Refus::PasDeCuve));
         for v in etat.flottes[0].vaisseaux.iter_mut() {
             v.equipements.push(r.eau.cuve.clone());
@@ -305,9 +288,6 @@ mod tests {
         let t2 = b.pas[dernier].1 + 600;
         let mut vol = base_avec_flotte(ville, &["ravitailleur"]);
         vol.feux_eteints = etat.feux_eteints.clone();
-        vol.flottes[0].vaisseaux[0]
-            .equipements
-            .push(r.eau.cuve.clone());
         assert_eq!(charger_eau(d, &mut vol, 0, t2), Ok(800.0));
         assert!(vol.flottes[0].vole(d));
         vol.flottes[0].position = [b.pas[dernier].0[0] + 50.0, b.pas[dernier].0[1]];

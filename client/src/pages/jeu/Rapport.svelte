@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { monnaie } from '../../lib/monnaie.svelte';
   // Le rapport d'un combat (D608), au dessin de la maquette « Rapport de combat »
   // (maquettes/principale/project/Combat.dc.html) : le bandeau de l'issue, le replay du combat (la même scène
   // que « Revoir le combat », dans la page), le bilan par modèle et « Après le combat ».
@@ -13,9 +14,12 @@
   import { IMAGES } from '../../lib/images';
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
+  import { gains, lire, rapports, titre } from '../../lib/rapports.svelte';
   import { bilan, campDuJoueur, issue, nomAdverse, pointsPerdus, prixReparation, raison } from '../../lib/rapport';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
+  import { photoObjet } from '../../lib/images';
+  import Rapports from './Rapports.svelte';
 
   let { vue, instant }: { vue: VueBase; instant: number } = $props();
 
@@ -33,6 +37,12 @@
     void instant;
     haut?.scrollIntoView({ block: 'start' });
   });
+
+  // D1448 : ouvert, il est lu.
+  $effect(() => {
+    if (combat && rapports.pret) lire(vue, [instant]);
+  });
+  const recu = $derived(combat ? gains(vue, combat) : []);
 
   /** Le replay du combat, dans la page (D608, demandé par Preda le 07/12). */
   const adresse = $derived(combat ? adresseReplay(vue, combat, true) : '');
@@ -106,7 +116,7 @@
         liste.push({ titre: t.securisee, texte: remplir(t.securisee_d, { duree: dureeJeuReel(regles.securisee_s) }), valeur: '', ton: '#ffb547' });
       }
       if (assaillant && r.prime_tx > 0) {
-        liste.push({ titre: t.prime_touchee, texte: remplir(t.prime_touchee_d, { cible: r.cible }), valeur: `+${nombre(r.prime_tx)} TX`, ton: '#5fe0a0' });
+        liste.push({ titre: t.prime_touchee, texte: remplir(t.prime_touchee_d, { cible: r.cible }), valeur: `+${nombre(r.prime_tx)} ${monnaie.sigle}`, ton: '#5fe0a0' });
       }
       if (!assaillant && (baisse || total > 0)) {
         liste.push({ titre: t.recherche, texte: remplir(t.recherche_d, { attaquant: r.attaquant }), valeur: '', ton: '#43d1ff' });
@@ -116,7 +126,7 @@
         liste.push({
           titre: t.reparations,
           texte: remplir(t.reparations_d, { points: nombre(points) }),
-          valeur: `−${nombre(prixReparation(points))} TX`,
+          valeur: `−${nombre(prixReparation(points))} ${monnaie.sigle}`,
           ton: '#ffb547',
         });
       }
@@ -135,7 +145,7 @@
         );
         if (i.prime_tx > 0) {
           const texte = remplir(t.prime_interception_d, { pillard: i.pillard });
-          liste.push({ titre: t.prime_touchee, texte, valeur: `+${nombre(i.prime_tx)} TX`, ton: '#5fe0a0' });
+          liste.push({ titre: t.prime_touchee, texte, valeur: `+${nombre(i.prime_tx)} ${monnaie.sigle}`, ton: '#5fe0a0' });
         }
       } else {
         liste.push(
@@ -149,7 +159,7 @@
         liste.push({
           titre: t.reparations,
           texte: remplir(t.reparations_d, { points: nombre(points) }),
-          valeur: `−${nombre(prixReparation(points))} TX`,
+          valeur: `−${nombre(prixReparation(points))} ${monnaie.sigle}`,
           ton: '#ffb547',
         });
       }
@@ -183,7 +193,7 @@
         ? {
             titre: t.reparations,
             texte: remplir(t.reparations_d, { points: nombre(points) }),
-            valeur: `−${nombre(prixReparation(points))} TX`,
+            valeur: `−${nombre(prixReparation(points))} ${monnaie.sigle}`,
             ton: '#ffb547',
           }
         : { titre: t.reparations, texte: t.aucun_degat, valeur: '', ton: '#5fe0a0' },
@@ -216,24 +226,29 @@
       <div class="titres">
         <Lien vers={retour} classe="retour">{t.retour}</Lien>
         <h1>
-          {combat.raid
-            ? remplir(t.titre_raid, { cible: combat.raid.cible })
-            : combat.interception
-              ? campDuJoueur(combat) === 'assaillant'
-                ? remplir(combat.interception.embuscade ? t.titre_embuscade : t.titre_interception, { pillard: combat.interception.pillard })
-                : remplir(combat.interception.embuscade ? t.titre_embuscade_subie : t.titre_interceptee, {
-                    intercepteur: combat.interception.intercepteur,
-                  })
-              : combat.defense
-              ? t.titre_vague
-              : combat.horde
-              ? t.titre_horde
-              : remplir(t.titre_ruche, { n: niveauCombat(combat) })}
+          {titre(combat)}
         </h1>
         <span class="ligne">{ligne}</span>
         {#if pourquoi}<span class="pourquoi">{pourquoi}</span>{/if}
       </div>
       <span class="issue">{fin?.texte}</span>
+    </section>
+
+    <!-- D1448 : ce que le combat a rapporté (ou coûté), avant tout le reste. -->
+    <section class="pnl gains">
+      <h2 class="ttl">{t.gains}</h2>
+      {#if recu.length === 0}
+        <p>{t.gains_vide}</p>
+      {:else}
+        <ul>
+          {#each recu as g (g.nom + g.valeur)}
+            <li class:perte={g.perte}>
+              {#if g.objet && photoObjet(g.objet)}<img src={photoObjet(g.objet)} alt="" width="48" height="48" />{/if}
+              <span><b class="mono">{g.valeur}</b><span>{g.nom}</span></span>
+            </li>
+          {/each}
+        </ul>
+      {/if}
     </section>
 
     <h2 class="ttl">{remplir(n > 1 ? t.detail_n : t.detail_1, { n })}</h2>
@@ -283,6 +298,7 @@
         {#if !ui.etroit}<button class="btn plein" onclick={() => ouvrirReplay(vue, combat)}>{t.plein_ecran}</button>{/if}
       </section>
     </div>
+    <Rapports {vue} tous ouvert={instant} />
   </div>
 {/if}
 
@@ -375,6 +391,46 @@
     font: 700 22px var(--titre);
     letter-spacing: 6px;
     text-transform: uppercase;
+  }
+
+  .gains {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 24px;
+    padding: 12px 16px;
+  }
+  .gains p {
+    margin: 0;
+    color: #c9dbef;
+  }
+  .gains ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .gains li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #5fe0a0;
+  }
+  .gains li.perte {
+    color: #ff7a7a;
+  }
+  .gains li > span:last-child {
+    display: flex;
+    flex-direction: column;
+  }
+  .gains b {
+    font-size: 19px;
+  }
+  .gains li span span {
+    font-size: 13px;
+    color: #c9dbef;
   }
 
   /* Le replay du combat, à la largeur du rapport. */

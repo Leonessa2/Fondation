@@ -17,4 +17,8 @@ musique: number, effets: number, favoris: Array<Favori>,
 /**
  * Les colons que le joueur fait taire à la radio.
  */
-tus: Array<string>, };
+tus: Array<string>, 
+/**
+ * D1448 : les heures des combats dont le rapport a été ouvert (la base n'en garde que les derniers).
+ */
+rapports_lus: Array<number>, };

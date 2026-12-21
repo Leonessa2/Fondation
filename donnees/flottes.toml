@@ -148,17 +148,19 @@ competence = "cartographie"
 # de max sur la carte, on n'en repère plus. Toute flotte arrêtée dessus récupère son contenu en soute.
 # PROVISOIRE (Q-K46) : tous ces chiffres, les sortes et leur contenu.
 [interet]
-pas_u = 300.0
+# D1449 (Preda, 21/12 : « je ne trouve pas de spot ») : elle regarde tous les 10 km, avant 30 (une sortie plus courte ne
+# pouvait rien donner) ; une trouvaille la fatigue deux fois moins.
+pas_u = 100.0
 chance_pct = 35.0
 # D631 : un point reste 1 h après avoir été repéré ; privé les 5 premières minutes, puis visible
-# par tous les colons de la planète. Chaque trouvaille coûte 20 points de forme à l'équipier. Le
+# par tous les colons de la planète. Chaque trouvaille coûte fatigue_pct points de forme à l'équipier. Le
 # contenu suit le niveau du Commandement : × (1 + 0,5 × niveau), génération + 1 tous les 5 niveaux.
 duree_s = 3600
 prive_s = 300
-fatigue_pct = 20.0
+fatigue_pct = 10.0
 par_niveau = 0.5
 generation_tous = 5
-max = 8
+max = 12
 
 [[point_interet]]
 id = "epave"
@@ -897,13 +899,14 @@ combats = 8
 # transporteurs aériens (transporte = nombre de véhicules embarqués).
 # trouve_avec = équipements encore montés sur la carcasse retrouvée, et ce qu'ils contiennent ;
 # pieces = ce qui attend à l'Entrepôt (une ligne par unité).
+# D1446 (Preda, 21/12 : « le diamètre du radar n’est pas très grand ») : trois fois plus loin, de 4,5 à 18 km.
 # D851 (Preda, 08/12 : « chaque vaisseau a un rayon de détection, même minime ») : detection_u = le rayon où le
 # vaisseau voit une flotte ennemie (un pillard) qui passe, même quand leurs trajets se croisent ; vue, elle peut être
 # interceptée. La flotte voit au rayon de son meilleur vaisseau, × detection_radar_x avec un radar de bord qui marche.
 # PROVISOIRE (Q-K107) : 1,5 à 3,5 km selon le type.
 [[vaisseau]]
 id = "buggy"
-detection_u = 20.0
+detection_u = 60.0
 usine = "terre"
 code = "IN"
 attaque = "percante"
@@ -922,7 +925,7 @@ survol = false
 soute_kg = 500.0
 blindage = 0.0
 transporte = 0
-trouve_avec = ["veh_poste", "veh_quai"]
+trouve_avec = ["veh_poste", "veh_quai", "veh_cuve"]
 trouve_contenu = { veh_poste = { ia_bord = 1.0 } }
 # D840 : le Buggy (un Intercepteur, BIBLE §6.2) reste terrestre : sa propulsion est un Moteur et un Moteur M4.
 pieces = ["veh_generateur", "veh_moteur", "cellule_energie", "cellule_energie", "moteur_m4"]
@@ -934,7 +937,7 @@ pieces = ["veh_generateur", "veh_moteur", "cellule_energie", "cellule_energie", 
 # les bastions en alignent (leur Caserne). PROVISOIRE (Q-K204) : tous ces chiffres.
 [[vaisseau]]
 id = "predaciens"
-detection_u = 20.0
+detection_u = 60.0
 usine = "terre"
 code = "MR"
 attaque = "normale"
@@ -968,7 +971,7 @@ porte_kg = 800.0
 # D1171 (Q-K239) : un vaisseau de combat fait l'aller-retour du plus long saut avec un tiers de marge.
 id = "maraudeur"
 reservoir_kg = 800.0
-detection_u = 25.0
+detection_u = 75.0
 usine = "terre"
 code = "MA"
 attaque = "magique"
@@ -992,7 +995,7 @@ pieces = []
 # D1171 (Q-K239) : un vaisseau de combat fait l'aller-retour du plus long saut avec un tiers de marge.
 id = "chasseur"
 reservoir_kg = 800.0
-detection_u = 25.0
+detection_u = 75.0
 usine = "air"
 code = "CH"
 attaque = "normale"
@@ -1016,7 +1019,7 @@ pieces = []
 # D1171 (Q-K239) : un vaisseau de combat fait l'aller-retour du plus long saut avec un tiers de marge.
 id = "bombardier"
 reservoir_kg = 800.0
-detection_u = 20.0
+detection_u = 60.0
 usine = "air"
 code = "BO"
 attaque = "siege"
@@ -1042,7 +1045,7 @@ pieces = []
 # D1171 (Q-K239) : un vaisseau de combat fait l'aller-retour du plus long saut avec un tiers de marge.
 id = "furtif"
 reservoir_kg = 800.0
-detection_u = 35.0
+detection_u = 105.0
 usine = "air"
 code = "FU"
 attaque = "percante"
@@ -1066,7 +1069,7 @@ pieces = []
 # D1171 (Q-K239) : un vaisseau de combat fait l'aller-retour du plus long saut avec un tiers de marge.
 id = "porte_vaisseaux"
 reservoir_kg = 800.0
-detection_u = 30.0
+detection_u = 90.0
 usine = "air"
 code = "PV"
 attaque = "normale"
@@ -1088,7 +1091,7 @@ pieces = []
 
 [[vaisseau]]
 id = "cargo"
-detection_u = 15.0
+detection_u = 45.0
 usine = "air"
 code = "ST"
 attaque = "normale"
@@ -1112,7 +1115,7 @@ pieces = []
 id = "ravitailleur"
 # D976 : son rôle, le carburant des flottes : un grand réservoir de bord.
 reservoir_kg = 4000.0
-detection_u = 15.0
+detection_u = 45.0
 usine = "air"
 code = "RV"
 attaque = "normale"
@@ -1134,7 +1137,7 @@ pieces = []
 
 [[vaisseau]]
 id = "logistique"
-detection_u = 20.0
+detection_u = 60.0
 usine = "air"
 code = "LO"
 attaque = "normale"
@@ -1163,7 +1166,7 @@ pieces = []
 id = "destroyer"
 reservoir_kg = 800.0
 code = "DE"
-detection_u = 30.0
+detection_u = 90.0
 usine = "terre"
 attaque = "percante"
 armure = "lourde"
@@ -1187,7 +1190,7 @@ pieces = []
 id = "cuirasse"
 reservoir_kg = 800.0
 code = "CU"
-detection_u = 30.0
+detection_u = 90.0
 usine = "terre"
 attaque = "siege"
 armure = "lourde"
@@ -1211,7 +1214,7 @@ pieces = []
 id = "eclaireur"
 reservoir_kg = 800.0
 code = "EC"
-detection_u = 60.0
+detection_u = 180.0
 usine = "air"
 attaque = "percante"
 armure = "legere"
@@ -1233,7 +1236,7 @@ pieces = []
 [[vaisseau]]
 id = "reparateur"
 code = "RE"
-detection_u = 25.0
+detection_u = 75.0
 usine = "terre"
 attaque = "normale"
 armure = "moyenne"
@@ -1285,7 +1288,7 @@ id = "station_marchande"
 code = "SM"
 station = "marchande"
 ligue = "trader"
-detection_u = 20.0
+detection_u = 60.0
 usine = "air"
 attaque = "normale"
 armure = "fortifiee"
@@ -1416,19 +1419,20 @@ origine = {}
 # La Cuve (D332 à D334, D853). Elle se remplit d'eau à une Métropole dès qu'un feu brûle sur la planète ; une cuve
 # pleine = un largage (en vol, au-dessus du feu) ou un arrosage (au sol, depuis le bord), qui éteint 2 km.
 # D1340 (Preda, 20/12 : « le réservoir est la cuve » ; Cuve : Bâtiment-Véhicule non indispensable) : elle reprend le
-# rôle de l'ancien Réservoir (D976) : 400 kg de plus au réservoir de bord (carburant) ; elle va sur tous les véhicules
-# et ne consomme plus de MW (le Réservoir n'en prenait pas). PROVISOIRE (Q-K106, Q-K176) : contenance, prix.
+# rôle de l'ancien Réservoir (D976) et ne consomme pas de MW.
+# D1450 (Preda, 21/12 : « ajoute un bâtiment Cuve indispensable aux Bâtiments-Véhicule, et tu consommes le carburant dans ce
+# bâtiment et pas dans le stockage ») : indispensable ; tout le carburant du véhicule est dedans. Sa contenance est celle du
+# châssis (reservoir_kg du véhicule), × croissance_stockage par niveau ; sans Cuve, pas de carburant. PROVISOIRE (Q-K106).
 [[equipement]]
 id = "veh_cuve"
-requis = false
+requis = true
 niveau = 1
 cpu = 0
 mw = 0.0
-blindage = 4.0
+blindage = 0.0
 stockage_kg = 800.0
 accepte = ["eau"]
 origine = {}
-reservoir_kg = 400.0
 
 # Ce que donne chaque objet rangé dans un équipement. PROVISOIRE (Q-K19).
 [[apport]]

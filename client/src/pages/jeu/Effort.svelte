@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { monnaie } from '../../lib/monnaie.svelte';
   // L'Effort de Guerre (BIBLE §13, D699), à la Capitale, au dessin de la maquette « Capitale · Effort de
   // Guerre » : en haut les planètes face à face (drapeaux détenus, Flag Points) et la semaine avec sa
   // clôture ; à gauche les drapeaux en transit et les semaines précédentes ; à droite mon drapeau, les
@@ -181,7 +182,7 @@
           <p class="note">{t.rapporte_texte}</p>
           <ul class="gains">
             {#each jeu.catalogue?.capitale.effort.gains_tx ?? [] as tx, i (i)}
-              <li><b>{t.rapporte_rangs[i]}</b> <span class="mono">{nombre(tx)} TX</span></li>
+              <li><b>{t.rapporte_rangs[i]}</b> <span class="mono">{nombre(tx)} {monnaie.sigle}</span></li>
             {/each}
           </ul>
           <p class="note">{t.rapporte_note}</p>

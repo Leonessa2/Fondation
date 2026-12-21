@@ -42,8 +42,6 @@ Relecture du 21/12 : ces réponses du 16/12 (D1119, D1122) ne sont pas encore da
 
 - **Rations de la Cuisine** (Q-K196) : ravitailler les bastions et les infrastructures qui ont des unités ; commandes publiques de rations de la Capitale.
 - **Station marchande** (Q-K180) : elle vend le stock du Trader, au prix et dans la monnaie de son choix (aujourd'hui elle ajoute seulement des Quais).
-- **Assurance des prêts** (Q-K183) : elle rembourse le Trader quand l'emprunteur devient inactif.
-- **Monnaies** (Q-K185) : un nom propre par planète (aujourd'hui « TX d'Aliare »).
 
 ## Anciennes questions de `QUESTIONS.md` closes par le jeu
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { monnaie } from '../../lib/monnaie.svelte';
   // Le Bureau des commandes de la Capitale (D289, D839), maquette V5 (D746, D750, D751) : la commande du jour,
   // plusieurs minerais, se livre en entier ; le premier colon qui la livre complète la remporte. Chaque ligne
   // dit ce qui est déjà réuni et le prix du kilo ; dessous, ce que vaut la commande complète et un seul
@@ -118,7 +119,7 @@
       <div class="total">
         <div>
           <span class="lib">{tc.complete}</span>
-          <b>{nombre(valeur)} TX</b>
+          <b>{nombre(valeur)} {monnaie.sigle}</b>
           <small>{tc.premier}</small>
         </div>
         {#if manquent.length > 0}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { monnaie } from '../../lib/monnaie.svelte';
   // Le Parlement de la planète (BIBLE §12.3, D23, D649), à la Capitale, au dessin de la maquette
   // « Capitale · Parlement » : à gauche la session (cycle de 7 jours) et les lois avec leurs options,
   // les voix et le quorum ; à droite le Trésor public et les citoyens actifs. Pas d'Ambassade (D824) :
@@ -236,7 +237,7 @@
 
     <div class="droite">
       <section class="glass tresor">
-        <div class="tete"><span class="lbl">{t.tresor}</span><b class="mono">{nombre(s.tresor_tx)} TX</b></div>
+        <div class="tete"><span class="lbl">{t.tresor}</span><b class="mono">{nombre(s.tresor_tx)} {monnaie.sigle}</b></div>
         <div class="graphe" role="img" aria-label={t.tresor_graphe}>
           {#each s.tresor_jours as [entree, sortie], i (i)}
             <div class="jour-tresor">

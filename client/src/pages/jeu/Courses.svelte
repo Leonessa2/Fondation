@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { monnaie } from '../../lib/monnaie.svelte';
   // Les courses (D950, cadre D948), au Quai. L'expéditeur porte un colis prêt à la gare la plus proche (un cargo de
   // son Quai) et paie selon l'urgence ; il choisit la gare d'arrivée, qui peut retirer (modifiable jusqu'au bout) et à
   // qui la confier. Un Logistic la prend si son train la livre dans le délai ; sinon le service public. Arrivé, le
@@ -156,7 +157,7 @@
 
 {#snippet entete(c: CourseVue)}
   <div class="quoi">
-    <b>{remplir(t.nom, { code: c.colis })} · {poids(c.poids_kg)} · {nomUrgence(c.urgence)} · {nombre(c.prix_tx)} TX</b>
+    <b>{remplir(t.nom, { code: c.colis })} · {poids(c.poids_kg)} · {nomUrgence(c.urgence)} · {nombre(c.prix_tx)} {monnaie.sigle}</b>
     <span>{nomStructure(c.gare_depart)} → {nomStructure(c.gare_arrivee)}{c.expediteur && !c.de_moi ? ` · ${remplir(t.de, { qui: c.expediteur })}` : ''}</span>
     <span>{remplir(t.retire_par, { qui: quiRetire(c) })}</span>
     <span class="etat">{etatDe(c)}</span>
@@ -236,7 +237,7 @@
     <div class="urgences" role="group" aria-label={t.urgence}>
       {#each regles.urgences as u (u.id)}
         <button class="btn sm" aria-pressed={urgence === u.id} onclick={() => (urgence = u.id)}>
-          {nomUrgence(u.id)} · {nombre(u.prix_tx)} TX
+          {nomUrgence(u.id)} · {nombre(u.prix_tx)} {monnaie.sigle}
         </button>
       {/each}
     </div>

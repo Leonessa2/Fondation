@@ -12,6 +12,7 @@
   import { reglages } from '../lib/reglages.svelte';
   import { suivreAlertes } from '../lib/alertes.svelte';
   import DossierColon from './jeu/DossierColon.svelte';
+  import { nouveaux } from '../lib/rapports.svelte';
   import { suivreReglages } from '../lib/reglages-compte.svelte';
   import { ecouter, messagesNonLus } from '../lib/radio.svelte';
   import { suivreMenaces } from '../lib/menaces.svelte';
@@ -405,6 +406,7 @@
     ui.etroit && !guide && (ui.radio || ui.offre !== null || ui.mission !== null || (ui.selection !== null && !(ui.selection.genre === 'objet' && enMainPlie))),
   );
   $effect(() => panneau(panneauOuvert));
+  const nRapports = $derived(jeu.vue ? nouveaux(jeu.vue).length : 0);
   const nConseils = $derived(ui.conseils && jeu.vue ? conseils(jeu.vue).filter((c) => !ui.conseilsTus.includes(c.id)).length : 0);
   // D1432 : la radio est écoutée même fermée, pour que sa pastille dise vrai.
   const citoyen = $derived((jeu.vue?.etat.tutoriel ?? 0) >= TUTO.LIBRE);
@@ -574,6 +576,7 @@
             <button class="rouvrir" onclick={deplierColonne} title={t.colonne.deplier} aria-label={t.colonne.deplier}>
               <span class="fl" aria-hidden="true">‹</span>
               <span class="mot">{t.colonne.onglet}</span>
+              {#if nRapports > 0}<span class="compte-conseils neufs" title={nRapports === 1 ? t.cadre.rapport_un : remplir(t.cadre.rapports_n, { n: nRapports })}>{nRapports}</span>{/if}
               {#if nConseils > 0}<span class="compte-conseils" title={nConseils === 1 ? t.cadre.conseil_un : remplir(t.cadre.conseils_n, { n: nConseils })}>{nConseils}</span>{/if}
             </button>
           {/if}
@@ -984,6 +987,10 @@
     color: #03101c;
     font: 11px/18px var(--mono);
     text-align: center;
+  }
+  /* D1448 : les rapports de combat pas encore ouverts. */
+  .compte-conseils.neufs {
+    background: #43d1ff;
   }
   /* D1432 : l'objet en main, en une ligne au-dessus de la barre du bas (téléphone). */
   .en-main {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { monnaie } from '../../lib/monnaie.svelte';
   // La Régie des réseaux de la Capitale (D697, D860) : brancher sa Centrale au réseau d'électricité, d'eau et
   // de gaz de ville. Le confort contre la marge : produire soi-même revient bien moins cher. D860 : la création
   // de l'abonnement, son renouvellement chaque semaine, et la consommation chaque jour, payée d'avance au plus
@@ -105,13 +106,13 @@
           {#if r.compte}
             {@const c = cout(r, r.compte.conso)}
             <div><dt>{t.aujourdhui}</dt><dd>{remplir(t.aujourdhui_val, { q: nombre(r.compte.conso, 1), unite: unites[r.id] ?? '', tx: nombre(c) })}</dd></div>
-            <div><dt>{t.trop_percu}</dt><dd>{nombre(Math.max(0, r.compte.avance_tx - c))} TX</dd></div>
+            <div><dt>{t.trop_percu}</dt><dd>{nombre(Math.max(0, r.compte.avance_tx - c))} {monnaie.sigle}</dd></div>
             <div><dt>{t.facture}</dt><dd>{echeance(Math.min(r.compte.depuis + jourS, r.fin ?? Infinity) - vue.maintenant)}</dd></div>
           {/if}
           {#if branche}
-            <div><dt>{t.renouvellement}</dt><dd>{nombre(r.renouvellement_tx)} TX</dd></div>
+            <div><dt>{t.renouvellement}</dt><dd>{nombre(r.renouvellement_tx)} {monnaie.sigle}</dd></div>
           {:else}
-            <div><dt>{t.creation}</dt><dd>{nombre(r.creation_tx)} TX</dd></div>
+            <div><dt>{t.creation}</dt><dd>{nombre(r.creation_tx)} {monnaie.sigle}</dd></div>
           {/if}
         </dl>
         {#if tot !== null}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { nomMonnaie } from '../../lib/monnaie.svelte';
   // D1405 (Preda, 20/12, après l'audit du Gouvernement : « oui, commence ») : la page de qui mène le Gouvernement d'une
   // planète (COMPTES_GOUVERNEMENT). Le rapport du Gouvernement (D1177) à l'écran : les alertes d'abord (bastions à sec
   // sous 12 h, tombés, structures prises ou menacées), puis ses ordres (priorités, bulletin, durée : les mêmes bornes
@@ -348,7 +349,7 @@
   {:else}
     {@const r = rapport}
     <div class="chiffres">
-      <div><span>{t.tresor}</span><b>{nombre(r.tresor_tx)} <small>TX</small></b></div>
+      <div><span>{t.tresor}</span><b>{nombre(r.tresor_tx)} <small>{nomMonnaie(planete)}</small></b></div>
       <div><span>{t.bastions_tenus}</span><b>{r.bastions.length - tombes.length} <small>/ {r.bastions.length}</small></b><small>{remplir(t.bastions_service, { n: actifs.length })}</small></div>
       <div><span>{t.trains}</span><b>{r.trains}</b><small>{remplir(t.envois, { n: r.envois_en_route })}</small></div>
       <div><span>{t.hordes}</span><b>{r.hordes_vues.length}</b><small>{remplir(t.couvees, { n: r.couvees_vues.length })}</small></div>

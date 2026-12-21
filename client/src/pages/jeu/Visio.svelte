@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { monnaie } from '../../lib/monnaie.svelte';
   // Le visiophone / minimap (maquette MiniCarte) : en veille il montre le plan de la base ;
   // quand quelqu'un appelle (l'IA du joueur, une compagnie), son visage prend l'écran et sa
   // réplique s'affiche dessous, avec son numéro (« E1M3 »). Il montre aussi le détail de ce que
@@ -6,7 +7,7 @@
   import { agir, contenuCargo, enStock, fiche, jeu, libelleQuantite, nomObjet } from '../../lib/base.svelte';
   import { nomPoint } from '../../lib/carte';
   import { flottesFormees, nomFlotte, soute, souteMax, villeDe as villeDeFlotte } from '../../lib/flottes';
-  import { CHEMIN_PLANETE, cheminCompagnie, cheminVille } from '../../lib/ecrans';
+  import { CHEMIN_HISTORIQUE, CHEMIN_PLANETE, cheminRapport, cheminCompagnie, cheminVille } from '../../lib/ecrans';
   import {
     deMarque,
     enseigneDe,
@@ -65,6 +66,8 @@
   } from '../../lib/ventes.svelte';
   import { nomVille, trajet } from '../../lib/villes';
   import VersSellr from './VersSellr.svelte';
+  import Rapports from './Rapports.svelte';
+  import { nouveaux } from '../../lib/rapports.svelte';
 
   // `children` : la fiche de ce que le joueur a sélectionné. Tout s'ouvre ici, jamais ailleurs (D531).
   // D566 : `replier` donné, l'en-tête porte le bouton qui replie la colonne, à la place de « En veille ».
@@ -97,7 +100,7 @@
   const choix = $derived(jeu.catalogue!.depart.choix.find((c) => c.id === choixPose()) ?? null);
   function gain(o: OptionChoix): string {
     const objets = Object.entries(o.objets).map(([objet, quantite]) => ({ objet, quantite: quantite ?? 0 }));
-    const recu = [...(o.tx > 0 ? [`+${nombre(o.tx)} TX`] : []), ...(objets.length > 0 ? [contenuCargo(objets, true)] : [])].join(' · ');
+    const recu = [...(o.tx > 0 ? [`+${nombre(o.tx)} ${monnaie.sigle}`] : []), ...(objets.length > 0 ? [contenuCargo(objets, true)] : [])].join(' · ');
     return recu && o.a_la_livraison ? `${recu} ${t.choix_livraison}` : recu;
   }
   async function choisir(id: string, option: string): Promise<void> {
@@ -178,6 +181,8 @@
   // D1432 : au téléphone aussi, sur une ligne qu'on déplie.
   const lesConseils = $derived(tousLesConseils.filter((c) => !ui.conseilsTus.includes(c.id)));
   let conseilsOuverts = $state(false);
+  // D1448 : les rapports de combat pas encore ouverts s'annoncent ici, sur toutes les pages.
+  const neufs = $derived(nouveaux(vue));
   $effect(() => {
     if (ui.conseils) oublierTus(tousLesConseils.map((c) => c.id));
   });
@@ -399,7 +404,7 @@
   );
 </script>
 
-{#if !compact || replique || but || hexatag || article || lotOuvert || voirPanier || mission || children || cargos.length > 0 || lesConseils.length > 0}
+{#if !compact || replique || but || hexatag || article || lotOuvert || voirPanier || mission || children || cargos.length > 0 || lesConseils.length > 0 || neufs.length > 0}
   <section
     class="visio"
     class:compact
@@ -648,19 +653,19 @@
                 unite: fiche(article.objet)?.vrac ? t.offre.unite_kg : t.offre.unite_piece,
               })}
             </dt>
-            <dd>{nombre(brut)} TX</dd>
+            <dd>{nombre(brut)} {monnaie.sigle}</dd>
           </div>
           <div class="moins">
             <dt>{remplir(t.offre.taxe, { pct: regles.taxe_pct })}</dt>
-            <dd>− {nombre(taxe)} TX</dd>
+            <dd>− {nombre(taxe)} {monnaie.sigle}</dd>
           </div>
           <div class="moins">
             <dt>{contrat ? t.offre.course_contrat : t.offre.course}</dt>
-            <dd>− {nombre(course)} TX</dd>
+            <dd>− {nombre(course)} {monnaie.sigle}</dd>
           </div>
           <div class="total">
             <dt>{t.offre.net}</dt>
-            <dd>{nombre(net)} TX</dd>
+            <dd>{nombre(net)} {monnaie.sigle}</dd>
           </div>
         </dl>
         <!-- Pendant la prise en main, le cargo arrive quand l'IA le dit : pas de délai à annoncer. -->
@@ -684,19 +689,19 @@
         <dl class="compte">
           <div>
             <dt>{tv.cours}</dt>
-            <dd>{nombre(compte.brut)} TX</dd>
+            <dd>{nombre(compte.brut)} {monnaie.sigle}</dd>
           </div>
           <div class="moins">
             <dt>{remplir(tv.taxe, { pct: regles.taxe_pct })}</dt>
-            <dd>− {nombre(compte.taxe)} TX</dd>
+            <dd>− {nombre(compte.taxe)} {monnaie.sigle}</dd>
           </div>
           <div class="moins">
             <dt>{compte.contrat ? tv.course_contrat : tv.course}</dt>
-            <dd>− {nombre(compte.course)} TX</dd>
+            <dd>− {nombre(compte.course)} {monnaie.sigle}</dd>
           </div>
           <div class="total">
             <dt>{estimation ? tv.net_estime : tv.net}</dt>
-            <dd>{estimation ? '≈ ' : ''}{nombre(compte.net)} TX</dd>
+            <dd>{estimation ? '≈ ' : ''}{nombre(compte.net)} {monnaie.sigle}</dd>
           </div>
         </dl>
         <p class="petit">
@@ -743,7 +748,7 @@
           {/if}
           <div class="total">
             <dt>{a.prime}</dt>
-            <dd>{nombre(mission.prime_tx)} TX</dd>
+            <dd>{nombre(mission.prime_tx)} {monnaie.sigle}</dd>
           </div>
         </dl>
         {#if !verrou}
@@ -774,7 +779,7 @@
                 {#if photo}<img src={photo} alt="" />{:else}<Icone trace={dessinObjet(l.objet, fiche(l.objet)?.categorie ?? '').trace} taille={20} />{/if}
               </span>
               <span class="nom">{nomObjet(l.objet)}</span>
-              <span class="prix">{nombre(l.prix)} TX</span>
+              <span class="prix">{nombre(l.prix)} {monnaie.sigle}</span>
               <!-- D748 (F58) : « − » à 1 retire l'article ; pas de bouton « Retirer » en double. -->
               <span class="pas">
                 <button aria-label={tv.moins} onclick={() => reglerPanier(panier.enseigne, l.objet, l.quantite - pas)}>
@@ -792,23 +797,23 @@
           {#if comptePan.taxe > 0}
             <div>
               <dt>{remplir(tv.taxe_combustible, { pct: jeu.catalogue!.metropole.regles.taxe_combustible_pct })}</dt>
-              <dd>{nombre(comptePan.taxe)} TX</dd>
+              <dd>{nombre(comptePan.taxe)} {monnaie.sigle}</dd>
             </div>
           {/if}
           {#if comptePan.livraison > 0}
             <div>
               <dt>{tv.livraison}</dt>
-              <dd>{nombre(comptePan.livraison)} TX</dd>
+              <dd>{nombre(comptePan.livraison)} {monnaie.sigle}</dd>
             </div>
           {/if}
           <div class="total">
             <dt>{tv.total}</dt>
-            <dd>{nombre(comptePan.total)} TX</dd>
+            <dd>{nombre(comptePan.total)} {monnaie.sigle}</dd>
           </div>
           <!-- D746 (25) : le solde à côté du total. -->
           <div class="solde">
             <dt>{tv5.visio.ton_solde}</dt>
-            <dd>{nombre(vue.etat.tx)} TX</dd>
+            <dd>{nombre(vue.etat.tx)} {monnaie.sigle}</dd>
           </div>
         </dl>
         {#if quaisPris}<p class="petit"><span class="manque">{textes.jeu.metropole.quais_occupes}</span></p>{/if}
@@ -849,7 +854,7 @@
                     <b>{nomCompagnie(id)}</b>
                     <span>{detailPanier(c.lignes)}</span>
                   </span>
-                  <span class="prix">{nombre(c.total)} TX</span>
+                  <span class="prix">{nombre(c.total)} {monnaie.sigle}</span>
                   <Icone trace={SIGNES.droite} taille={12} />
                 </Lien>
               </li>
@@ -883,7 +888,7 @@
                   <b>{nomCompagnie(p.id)}</b>
                   <span>{detailPanier(p.compte.lignes)}</span>
                 </span>
-                <span class="prix">{nombre(p.compte.total)} TX</span>
+                <span class="prix">{nombre(p.compte.total)} {monnaie.sigle}</span>
                 <Icone trace={SIGNES.droite} taille={12} />
               </Lien>
               {#if villePaniers !== null}
@@ -905,7 +910,7 @@
           <dl class="compte">
             <div class="total">
               <dt>{tousPaniers.length > 1 ? remplir(tv.les_paniers, { n: tousPaniers.length }) : tv.le_panier}</dt>
-              <dd>{nombre(tousPaniers.reduce((somme, p) => somme + p.compte.total, 0))} TX</dd>
+              <dd>{nombre(tousPaniers.reduce((somme, p) => somme + p.compte.total, 0))} {monnaie.sigle}</dd>
             </div>
           </dl>
         {/if}
@@ -918,6 +923,18 @@
       </div>
     {:else if children}
       <div class="dedans">{@render children()}</div>
+    {/if}
+
+    {#if neufs.length > 0 && replique === null}
+      {#if compact}
+        <!-- D1448 : au téléphone, une ligne : le dernier rapport, ou l'historique s'il y en a plusieurs. -->
+        <Lien vers={neufs.length === 1 ? cheminRapport(neufs[0].instant) : CHEMIN_HISTORIQUE} classe="a-lire">
+          <span class="lab">{neufs.length === 1 ? textes.jeu.cadre.rapport_un : remplir(textes.jeu.cadre.rapports_n, { n: neufs.length })}</span>
+          <span aria-hidden="true">›</span>
+        </Lien>
+      {:else}
+        <Rapports {vue} />
+      {/if}
     {/if}
 
     {#if lesConseils.length > 0 && replique === null}
@@ -1026,6 +1043,19 @@
     display: block;
     font: 11px var(--mono);
     opacity: 0.75;
+  }
+  .visio :global(.a-lire) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    padding: 0 14px;
+    border-top: 1px solid rgba(120, 190, 255, 0.14);
+    color: #43d1ff;
+    text-decoration: none;
+  }
+  .visio :global(.a-lire .lab) {
+    color: #43d1ff;
   }
   .compact .conseils {
     padding: 0;

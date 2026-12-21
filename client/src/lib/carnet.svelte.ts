@@ -2,6 +2,7 @@
 // défendre. Chaque voie montre son prochain but, ce qu'il en a déjà fait, le bouton qui y mène et l'aide au développement
 // que la Capitale verse. Les buts et les aides sont dans donnees/carnet.toml ; le serveur verse l'aide et retient le but
 // (moteur/src/carnet.rs, `etat.carnet`).
+import { monnaie } from './monnaie.svelte';
 import textes from '../textes/fr.json';
 import type { ButCarnet } from '../types/ButCarnet';
 import type { MesureCarnet } from '../types/MesureCarnet';
@@ -46,7 +47,7 @@ export const nomBut = (id: string): string => noms[id] ?? id;
 /** L'aide d'un but, en clair : « 500 TX · 4 × Lingot de fer ». */
 export function aide(b: { tx: number; objets: Partial<Record<string, number>> }): string {
   const objets = Object.entries(b.objets).map(([objet, quantite]) => ({ objet, quantite: quantite ?? 0 }));
-  return [`${nombre(b.tx)} TX`, ...(objets.length > 0 ? [contenuCargo(objets, true)] : [])].join(' · ');
+  return [`${nombre(b.tx)} ${monnaie.sigle}`, ...(objets.length > 0 ? [contenuCargo(objets, true)] : [])].join(' · ');
 }
 
 /** D1364 : la trouvaille la plus proche de la base, à ouvrir sur la carte. */

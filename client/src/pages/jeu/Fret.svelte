@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { monnaie } from '../../lib/monnaie.svelte';
   // La bourse de fret et le train de la ligue Logistic, au Quai (D945). Les Superviseurs sont des gares : un colon
   // dépose un envoi pour un autre colon (la marchandise quitte l'Entrepôt, le prix offert est payé d'avance) ; un
   // Logistic le prend avec son train et touche le prix ; personne ne l'a pris dans le délai : les Superviseurs le
@@ -196,7 +197,7 @@
     <div class="quoi">
       <b>{libelleQuantite(e.objet, e.quantite)} · {poids(e.poids_kg)}</b>
       <span>{nomStructure(e.gare_depart)} → {nomStructure(e.gare_arrivee)}</span>
-      <span>{remplir(t.de_a, { de: e.expediteur, a: nomPour(e) })}{e.prix_tx > 0 ? ` · ${nombre(e.prix_tx)} TX` : ''}</span>
+      <span>{remplir(t.de_a, { de: e.expediteur, a: nomPour(e) })}{e.prix_tx > 0 ? ` · ${nombre(e.prix_tx)} ${monnaie.sigle}` : ''}</span>
       <span class="etat">{etat(e)}</span>
     </div>
     {#if bouton}{@render bouton()}{/if}

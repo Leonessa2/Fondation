@@ -319,6 +319,20 @@ const PHOTOS_OBJETS: Record<string, string> = {
   minerai_diamantifere: obj_minerai_diamantifere,
   presse: obj_presse,
   survivant: obj_survivant,
+  // D1451 : en attendant leurs propres photos, celles du même sujet, déjà dans le jeu.
+  debris_fer: obj_ferraille,
+  debris_cuivre: obj_ferraille,
+  minerai_charge: obj_minerai_brut,
+  roche_brute: obj_minerai_brut,
+  roche_profonde: obj_roche_titanifere,
+  scories_chargees: obj_scories,
+  champignons: obj_champignons_rouges,
+  humain: obj_survivant,
+  habitant: obj_survivant,
+  recrue: dessinPredaciens,
+  escouade: dessinPredaciens,
+  station_radar: supRadars,
+  station_marchande: station,
 };
 /** Les tourelles (D841, D972) : une photo par famille, et une pour le vieux stock (Magique, ex-UV). D1326 : plus de
  *  catégorie contre Sol / contre Air ; les photos « contre l'air » restent pour une autre fois. Les fichiers gardent les

@@ -1779,6 +1779,11 @@ pub(crate) fn verifier_entrepot(d: &Donnees, etat: &EtatBase) -> Result<(), Refu
     if etat.poids_entrepot_kg(d) > limite_entrepot_kg(d, etat) + 1e-6 {
         return Err(Refus::EntrepotPlein);
     }
+    verifier_cuve(d, etat)
+}
+
+/// D976 : refuse si la Cuve de l'Entrepôt déborde (contenance ou lignes).
+fn verifier_cuve(d: &Donnees, etat: &EtatBase) -> Result<(), Refus> {
     let niveau = etat.niveau(IdBatiment::Entrepot);
     let r = &d.production.entrepot;
     if etat.poids_cuve_kg(d) > r.cuve_kg(niveau) + 1e-6
@@ -3896,7 +3901,10 @@ fn appliquer(
             sortir_de_soute(d, etat, *flotte, *position, objet, *quantite)?;
             // À la Cuve pour un liquide, à l'Entrepôt pour le reste.
             etat.ajouter(objet, *quantite);
-            verifier_entrepot(d, etat)?;
+            // D1450 : l'Entrepôt prend toujours, en surcharge ; la Cuve, elle, ne déborde pas.
+            if d.liquide(objet) {
+                verifier_cuve(d, etat)?;
+            }
             Ok(())
         }
         Action::Decharger { flotte } => {
@@ -3931,7 +3939,8 @@ fn appliquer(
                     etat.ajouter(&objet, quantite);
                 }
             }
-            verifier_entrepot(d, etat)?;
+            // D1450 (Preda, 21/12 : « on doit pouvoir décharger à la base même si ça la surcharge ») : pas de limite ; l'état de
+            // l'Entrepôt baisse avec sa surcharge, et celui de la colonie avec lui (bilan).
             if etat.tutoriel == TUTO_DECHARGER {
                 etat.tutoriel = TUTO_RELANCER_PERIMETRE;
             }
@@ -8038,7 +8047,10 @@ mod tests {
         let mut t = 10_000;
         assert!(etat.connecte(IdBatiment::Spatioport));
         jouer(&mut etat, &relancer(IdBatiment::Spatioport), t).unwrap();
-        assert_eq!(etat.hangar[0].equipements, vec!["veh_poste", "veh_quai"]);
+        assert_eq!(
+            etat.hangar[0].equipements,
+            vec!["veh_poste", "veh_quai", "veh_cuve"]
+        );
         let former = Action::FormerFlotte {
             flotte: 0,
             position: 0,
@@ -8056,7 +8068,7 @@ mod tests {
             jouer(&mut etat, &geste, t).unwrap();
         }
         assert_eq!(etat.tutoriel, TUTO_MONTER);
-        assert_eq!(etat.flottes[0].soute_kg(d), 480.0);
+        assert_eq!(etat.flottes[0].soute_kg(d), 460.0);
         // D1430 : le Quai charge un véhicule précis (D1424) ; la prise en main avance pareil.
         let mut precis = avant_chargement;
         while precis.tutoriel == TUTO_CHARGER_PIECES {
@@ -9366,6 +9378,59 @@ mod raffinerie_lente_sur_les_roches {
         assert!((roche / minerai - d.production.raffinerie.part_roches).abs() < 0.02);
         // Une tonne de roche brute demande plus d'une demi-journée au niveau d'arrivée.
         assert!(1000.0 / roche > 12.0);
+    }
+}
+
+#[cfg(test)]
+mod decharger_en_surcharge {
+    use super::*;
+
+    /// D1450 : on décharge toujours, même au-delà de la limite de l'Entrepôt : il passe en surcharge, son état et celui de la
+    /// colonie baissent ; le carburant reste dans la Cuve du véhicule.
+    #[test]
+    fn on_decharge_meme_quand_l_entrepot_deborde() {
+        let (mut etat, t) = prise_en_main_jouee("teide", 1_797_206_400).expect("jouée");
+        let d = etat.donnees();
+        let plein = limite_entrepot_kg(d, &etat) - etat.poids_entrepot_kg(d);
+        etat.ajouter("ferraille", (plein / d.poids_kg("ferraille")).floor());
+        let avant = crate::bilan::calculer(&etat);
+        let essence = etat.flottes[0].liquides_kg(d);
+        assert!(essence > 0.0);
+        etat.flottes[0].soute.insert("ferraille".into(), 300.0);
+        jouer(&mut etat, &Action::Decharger { flotte: 0 }, t).expect("déchargé");
+        assert!(etat.poids_entrepot_kg(d) > limite_entrepot_kg(d, &etat));
+        assert_eq!(etat.flottes[0].liquides_kg(d), essence);
+        let apres = crate::bilan::calculer(&etat);
+        assert!(apres.entrepot_surcharge_pct > avant.entrepot_surcharge_pct);
+        assert!(apres.etat_base_pct < avant.etat_base_pct);
+        // Objet par objet aussi ; un achat, lui, attend de la place.
+        etat.flottes[0].soute.insert("ferraille".into(), 10.0);
+        let un = Action::DechargerObjet {
+            flotte: 0,
+            objet: "ferraille".into(),
+            quantite: 10.0,
+            position: None,
+        };
+        jouer(&mut etat, &un, t).expect("déchargé");
+        assert_eq!(
+            place_commande(d, &etat, &[("ferraille", 1.0)]),
+            Err(Refus::EntrepotPlein)
+        );
+    }
+
+    /// D1450 : le carburant est dans la Cuve : sans elle, pas de contenance, et le véhicule ne part pas ; améliorée, elle
+    /// contient plus.
+    #[test]
+    fn la_cuve_porte_le_carburant() {
+        let d = crate::donnees::donnees();
+        let mut fox = Vaisseau::d_usine(d, "buggy");
+        assert!(fox.complet(d));
+        assert_eq!(fox.reservoir_max_kg(d), 500.0);
+        fox.niveaux.insert(crate::flottes::CUVE.into(), 2);
+        assert!(fox.reservoir_max_kg(d) > 500.0);
+        fox.equipements.retain(|e| e != crate::flottes::CUVE);
+        assert_eq!(fox.reservoir_max_kg(d), 0.0);
+        assert!(!fox.complet(d));
     }
 }
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { monnaie } from '../../lib/monnaie.svelte';
   // Le catalogue d'une enseigne qui vend, maquette V5 (D738 à D748) : des cartes au trait de la marque, sur
   // toute la largeur, rangées par famille. « Au panier » met l'article dans le panier de l'enseigne (D574) ;
   // un article déjà au panier montre « − n + » sur sa carte (23). Les Métropoles ne vendent que la Gen I (35).
@@ -281,7 +282,7 @@
               </span>
               <span class="bas">
                 <span class="prix">
-                  {prixFormat.format(achatDuJour(vue, article, ville.id))}<small>{vrac ? 'TX/kg' : 'TX'}</small>
+                  {prixFormat.format(achatDuJour(vue, article, ville.id))}<small>{vrac ? `${monnaie.sigle}/kg` : monnaie.sigle}</small>
                   <Tendance pct={tendance(vue, ville.id, article.objet)} />
                 </span>
                 {#if !libre}

@@ -52,5 +52,15 @@ Les objets et bâtiments qui n'ont qu'un dessin au trait dans le jeu (Z11 de l'a
 | Poivrons | Poivron jaune sur une surface brillante | [Unsplash K5xmcMR9YhA](https://unsplash.com/photos/K5xmcMR9YhA) | Titre |
 | Poireaux | Poireau sur fond blanc (Amada44) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Leek_on_white_background_-_0947.jpg), CC BY-SA 4.0 : auteur à citer | Titre |
 
-## 5. Rien de convaincant pour l'instant
-Packageur, sonar de véhicule, contre-mesures, pétrole, calcaire, compost, équipement des Marines : ils gardent leur dessin. Les pièces et machines de la Façonneuse et de l'Assembleuse ont déjà leurs dessins à elles.
+## 5. Les manques du premier relevé (7, ajoutés avec D1451)
+| Pour | Image | Source | Contrôle |
+|---|---|---|---|
+| Packageur | Machine et tapis roulant dans une usine | [Unsplash ptENE6_fjvQ](https://unsplash.com/photos/a-machine-is-moving-a-conveyor-belt-in-a-factory-ptENE6_fjvQ) | Titre |
+| Sonar | Bulbe de sonar du navire Zumwalt | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:USS_Zumwalt_sonar_dome.jpg), domaine public (US Navy) | Titre |
+| Contre-mesures | Avion qui lâche quatre leurres | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:F-16_releases_four_flares.jpg), domaine public (US Air Force) | Titre |
+| Pétrole | Pétrole brut dans un ballon et un bécher | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Petroleum_sample.jpg), CC0 | Titre |
+| Calcaire | Roche calcaire tachée de fer | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:304_Limestone_rock_with_iron_oxide_Karni_Shomron.JPG), licence à lire | Titre |
+| Compost, épluchures | Terre noire dans les mains | [Unsplash lyMZdag-zgQ](https://unsplash.com/photos/lyMZdag-zgQ) | Titre |
+| Équipement des Marines | Soldat en armure dans un couloir | [Pixabay 1679014](https://pixabay.com/illustrations/soldier-science-fiction-futuristic-1679014/) | Titre |
+
+Débris, minerai chargé, roche brute, champignons, recrues et stations prennent en attendant une photo du même sujet, déjà dans le jeu. Les pièces et machines de la Façonneuse et de l'Assembleuse ont déjà leurs dessins à elles.

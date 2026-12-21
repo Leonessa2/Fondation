@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { monnaie } from '../../lib/monnaie.svelte';
   // D897 (essai seulement) : le camp de marché noir de la planète (D638), découvert ou non, et ce qu'il vend. Les camps
   // viennent du panneau d'essai. D1432 (audit, O16, O17) : le camp installé et les trois suivants ; ses bâtiments se
   // montreront ici quand Preda en aura donné la liste.
@@ -98,7 +99,7 @@
     <h3>{t.articles}</h3>
     <ul class="articles">
       {#each mn.article as a (a.objet)}
-        <li><span>{nomObjet(a.objet)}{#if a.prohibe}<em>{t.prohibe}</em>{/if}</span><b>{nombre(a.prix_tx)} TX</b></li>
+        <li><span>{nomObjet(a.objet)}{#if a.prohibe}<em>{t.prohibe}</em>{/if}</span><b>{nombre(a.prix_tx)} {monnaie.sigle}</b></li>
       {/each}
     </ul>
   </section>

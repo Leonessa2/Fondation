@@ -1,9 +1,10 @@
 // Les textes parlent de Teide, de ses trois Métropoles et de la téidite. Un colon installé sur Aliare
 // ou Celean (D684) lit les mêmes phrases avec sa planète, ses villes (rang pour rang) et son minerai
-// exotique. Les noms propres eux-mêmes (planètes, objets, villes) et l'accueil ne changent pas.
+// exotique, et la monnaie de sa planète (D1446). Les noms propres eux-mêmes (planètes, objets, villes) et l'accueil ne changent pas.
 
 import textes from '../textes/fr.json';
 import type { Donnees } from '../types/Donnees';
+import { monnaie, nomMonnaie } from './monnaie.svelte';
 
 type Arbre = { [cle: string]: unknown };
 
@@ -13,7 +14,7 @@ const VILLES_TEIDE = ['port_selene', 'hautbourg', 'val_nadir'];
 const racine = textes as unknown as Arbre;
 /** Les textes tels qu'écrits (pour Teide), copiés au premier changement de planète. */
 let originaux: Arbre | null = null;
-let actuelle = 'teide';
+let actuelle = '';
 
 /** « de Teide » → « d’Aliare » : devant une voyelle, « de » s'élide. */
 function de(nom: string): string {
@@ -24,16 +25,16 @@ function remplacer(texte: string, paires: [RegExp, string][]): string {
   return paires.reduce((t, [motif, par]) => t.replace(motif, par), texte);
 }
 
-function parcourir(source: Arbre, cible: Arbre, chemin: string, paires: [RegExp, string][]): void {
+function parcourir(source: Arbre, cible: Arbre, chemin: string, paires: [RegExp, string][], monnaies: [RegExp, string][]): void {
   for (const [cle, valeur] of Object.entries(source)) {
     const ici = chemin === '' ? cle : `${chemin}.${cle}`;
-    if (EXCLUS.includes(ici)) continue;
-    if (typeof valeur === 'string') cible[cle] = paires.length === 0 ? valeur : remplacer(valeur, paires);
-    else if (valeur !== null && typeof valeur === 'object') parcourir(valeur as Arbre, cible[cle] as Arbre, ici, paires);
+    const les = EXCLUS.includes(ici) ? monnaies : paires;
+    if (typeof valeur === 'string') cible[cle] = remplacer(valeur, les);
+    else if (valeur !== null && typeof valeur === 'object') parcourir(valeur as Arbre, cible[cle] as Arbre, ici, les, monnaies);
   }
 }
 
-/** Met les textes à la planète du colon ; Teide les remet tels qu'écrits. */
+/** Met les textes à la planète du colon ; Teide ne change que le nom de la monnaie. */
 export function textesDePlanete(planete: string, catalogue: Donnees): void {
   if (planete === actuelle) return;
   originaux ??= structuredClone(racine);
@@ -43,7 +44,10 @@ export function textesDePlanete(planete: string, catalogue: Donnees): void {
   const villes = jeu.villes as Record<string, { nom: string; sous: string }>;
   const villesOriginales = (originaux.jeu as Arbre).villes as Record<string, { nom: string; sous: string }>;
 
-  const paires: [RegExp, string][] = [];
+  // D1446 : la monnaie prend le nom de sa planète, partout (même dans les textes exclus des noms propres).
+  monnaie.sigle = nomMonnaie(planete);
+  const monnaies: [RegExp, string][] = [[/\bTX\b/g, monnaie.sigle]];
+  const paires: [RegExp, string][] = [...monnaies];
   if (planete !== 'teide') {
     const nom = noms[planete] ?? planete;
     const ids = catalogue.metropole.ville.map((v) => v.id);
@@ -65,6 +69,6 @@ export function textesDePlanete(planete: string, catalogue: Donnees): void {
     paires.push([/Téidite/g, minerai]);
     paires.push([/téidite/g, minerai.toLowerCase()]);
   }
-  parcourir(originaux, racine, '', paires);
+  parcourir(originaux, racine, '', paires, monnaies);
   actuelle = planete;
 }

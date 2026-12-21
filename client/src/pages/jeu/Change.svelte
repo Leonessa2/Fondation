@@ -1,10 +1,11 @@
 <script lang="ts">
   // Le bureau de change (D987 ; Preda, R10 : « la monnaie fixe de référence est le Px, les monnaies de chaque
-  // planète fluctuent ») : à la Capitale, ou dans la Bourse d'un Trader, moins cher. Les TX du colon sont ceux de sa
-  // planète ; il peut tenir à part des TX d'autres planètes et des Px.
+  // planète fluctuent ») : à la Capitale, ou dans la Bourse d'un Trader, moins cher. La monnaie du colon est celle de sa
+  // planète ; il peut tenir à part celles d'autres planètes et des Px.
   import { untrack } from 'svelte';
   import { agir, jeu } from '../../lib/base.svelte';
   import { nombre, remplir } from '../../lib/format';
+  import { nomMonnaie } from '../../lib/monnaie.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import Panneau from './circuit/Panneau.svelte';
@@ -16,13 +17,6 @@
   const c = $derived(vue.change);
   const frais = $derived(bourse ? (c.frais_bourse_pct ?? c.frais_pct) : c.frais_pct);
 
-  /** Le nom d'une monnaie : « TX » pour celle du colon, « TX d’Aliare » pour une autre, « Px ». */
-  function nomMonnaie(m: string): string {
-    if (m === 'px') return t.px;
-    if (m === vue.etat.planete) return t.tx;
-    const nom = planetes[m] ?? m;
-    return remplir(/^[aeiouyéèh]/i.test(nom) ? t.tx_d : t.tx_de, { planete: nom });
-  }
   function solde(m: string): number {
     return m === vue.etat.planete ? vue.etat.tx : (vue.etat.devises[m] ?? 0);
   }
@@ -50,7 +44,7 @@
       {#each c.monnaies as m (m)}
         {@const v = c.variations[m] ?? 0}
         <tr>
-          <td><b>{nomMonnaie(m)}</b></td>
+          <td><b>{nomMonnaie(m)}</b>{#if m !== 'px'}&ensp;<small>{planetes[m] ?? m}</small>{/if}</td>
           <td class="nb">{m === 'px' ? t.fixe : `${quatre.format(c.taux[m] ?? 1)} Px`}</td>
           <td class="nb" class:hausse={v > 0} class:baisse={v < 0}>{m === 'px' ? '—' : signe(v)}</td>
           <td class="nb">{nombre(solde(m))}</td>

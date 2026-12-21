@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { monnaie } from '../../lib/monnaie.svelte';
   // Preum's (D541, D984) : les annonces de missions de la Capitale, « au premier qui l'accomplit ». Le détail
   // s'ouvre dans le visiophone. Pendant la prise en main, l'IA y fait ouvrir « Caisses perdues ».
   import { jeu } from '../../lib/base.svelte';
@@ -47,7 +48,7 @@
           <p>{annonces[m.id].texte}</p>
         </div>
       </div>
-      <p class="prix">{a.prime} <b>{nombre(m.prime_tx)}</b> TX</p>
+      <p class="prix">{a.prime} <b>{nombre(m.prime_tx)}</b> {monnaie.sigle}</p>
       <p class="meta">{remplir(a.chemin, { depart: nomPoint(m.retrait), arrivee: nomPoint(m.livraison), km: km(m) })}</p>
       <button
         class="voir"

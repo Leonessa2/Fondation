@@ -327,7 +327,7 @@ poids_kg = 1.0
 id = "veh_poste"
 categorie = "vehicule"
 vrac = false
-poids_kg = 100.0
+poids_kg = 80.0
 
 # D1439 : le Quai du véhicule ; Navigation et Générateur pèsent 20 kg de moins chacun, pour qu'un véhicule complet garde son
 # poids. PROVISOIRE (Q-K335).
@@ -341,7 +341,7 @@ poids_kg = 40.0
 id = "veh_generateur"
 categorie = "vehicule"
 vrac = false
-poids_kg = 100.0
+poids_kg = 80.0
 
 [[objet]]
 id = "veh_turbine"
@@ -369,12 +369,13 @@ vrac = false
 poids_kg = 120.0
 
 # Le radar de bord (D692) : prévient la flotte qu'on la prend en chasse.
-# La cuve (D332, D853) : le module qui porte l'eau pour éteindre les feux.
+# La Cuve (D332, D853, D1450) : le carburant du véhicule, et l'eau pour éteindre les feux. Indispensable : Navigation et
+# Générateur pèsent encore 20 kg de moins chacun, pour qu'un véhicule complet garde son poids.
 [[objet]]
 id = "veh_cuve"
 categorie = "vehicule"
 vrac = false
-poids_kg = 150.0
+poids_kg = 40.0
 
 # D982 : les missiles (D1327 : le Lance-missiles des véhicules n'est plus ; ils attendent celui de la colonie Raider).
 # PROVISOIRE (Q-K181) : poids.

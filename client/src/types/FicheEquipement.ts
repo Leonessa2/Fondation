@@ -26,8 +26,4 @@ stockage_kg: number, accepte: Array<string>, origine: { [key in string]: number 
 /**
  * Un module (D332, D840) : les seules structures qui l'acceptent ; aucune liste : toutes.
  */
-sur?: Array<string>, 
-/**
- * D976 : la place qu'il ajoute au Réservoir de la flotte (liquides), en kg.
- */
-reservoir_kg: number, };
+sur?: Array<string>, };

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { monnaie } from '../../lib/monnaie.svelte';
   // Open Security (BIBLE §9.2, D647) : des contrats de défense temporaire. Les gardes tiennent le
   // Périmètre avec les tourelles quand une vague de l'Essaim arrive, jusqu'à la fin du contrat.
   import { pasEncoreRenouvelable } from '../../lib/renouvellement';
@@ -97,7 +98,7 @@
           {/if}
         </dl>
         <!-- D746 : le prix écrit au-dessus du bouton ; « Il te manque » quand le solde ne suffit pas. -->
-        <p class="prix"><b>{nombre(c.prix_tx)}</b> TX</p>
+        <p class="prix"><b>{nombre(c.prix_tx)}</b> {monnaie.sigle}</p>
         <button
           class="cta"
           class:manque={vue.etat.tx < c.prix_tx}
