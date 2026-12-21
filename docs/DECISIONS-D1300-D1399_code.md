@@ -380,3 +380,10 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. PROVISO
 **D1358 · 21/12/2026 · Finitions de la prise en main** (Preda, 20/12 : « fais les petites finitions »).
 - **Ralenti de la horde du tutoriel** : « Avant-garde de l’Essaim » au lieu de « Ruche de l’Essaim · niveau 11 », le niveau de la ruche d’origine, trompeur pour cinq unités. Champ `tutoriel` de `Defense`, repris de la vague (D1354). Les autres combats gardent le niveau de leur ruche.
 - **Répliques relues de bout en bout** (119) : l’étape 13 ne répète plus l’étape 12 (« L’Excavation répond, mais personne n’y travaille », les trois ROBX) ; l’étape 40 ne dit plus les robots « plus utiles » à l’Excavation, alors que l’étape 15 appelle la maintenance « leur vrai métier ».
+
+**D1359 · 21/12/2026 · Le milieu de la prise en main raccourci** (Preda, 21/12 : « occupe-toi maintenant de raccourcir le milieu »). PROVISOIRE, à juger en jouant.
+- **Chapitres 2 à 5** : 27 répliques jouées au lieu de 40, environ 610 mots au lieu de 794. Les consignes découpées en « va là », « ouvre », « clique » tiennent en une seule : le clignotement guide déjà bouton après bouton. Les répliques de CashCaillou, du pilote, de Repair et de Sellr ne changent pas.
+- **Port-Sélène en favorite d’office** : à la deuxième vente, l’IA met elle-même la Métropole voisine en favorite, MÉTRO l’ouvre d’un clic (`avancer_tutoriel`). Plus de recherche dans la liste ni de clic sur « En faire ta favorite » (D1191) ; l’IA dit seulement comment en changer.
+- **Barre des livraisons (D966)** masquée pendant la prise en main sur ordinateur : le visiophone montre déjà les cargos, et elle recouvrait « Mettre dans : Excavation » en 1366 × 768.
+- **Correction de D1358** : l’étape 12 ne se joue plus depuis D1345, il n’y avait donc pas de doublon avec l’étape 13. Celle-ci redit pourquoi il faut des robots.
+- **Pas touché, réponses de Preda attendues** : le prêt (Q-PEM1), la Régie (Q-PEM2), les remises en route (Q-PEM4). Un moment d’action vers le chapitre 3 ou 4 reste à décider.

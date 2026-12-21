@@ -513,16 +513,17 @@
     <FinChapitre />
 
     <!-- D966 : les livraisons en cours, discrètement, en bas à droite (sur téléphone : dans le visiophone). -->
-    {#if !ui.etroit}<Livraisons vue={jeu.vue} />{/if}
+    <!-- D1359 : pas pendant la prise en main, où le visiophone les montre déjà (elle recouvrait ses boutons). -->
+    {#if !ui.etroit && !guide}<Livraisons vue={jeu.vue} />{/if}
 
     {#if jeu.avis?.lien}
       <!-- D966 : un avis du journal mène où il parle (une position NNN : la carte s'y centre). -->
       {@const lien = jeu.avis.lien}
-      <button class="avis lien" class:haut={!ui.etroit && jeu.vue.etat.commandes.length > 0} class:erreur={jeu.avis.genre === 'erreur'} aria-live="polite" onclick={() => { suivreLien(lien); jeu.avis = null; }}>
+      <button class="avis lien" class:haut={!ui.etroit && !guide && jeu.vue.etat.commandes.length > 0} class:erreur={jeu.avis.genre === 'erreur'} aria-live="polite" onclick={() => { suivreLien(lien); jeu.avis = null; }}>
         {jeu.avis.texte} <span class="aller">{lien.libelle} ›</span>
       </button>
     {:else if jeu.avis}
-      <p class="avis" class:haut={!ui.etroit && jeu.vue.etat.commandes.length > 0} class:erreur={jeu.avis.genre === 'erreur'} role="status">{jeu.avis.texte}</p>
+      <p class="avis" class:haut={!ui.etroit && !guide && jeu.vue.etat.commandes.length > 0} class:erreur={jeu.avis.genre === 'erreur'} role="status">{jeu.avis.texte}</p>
     {/if}
   {/if}
 </div>

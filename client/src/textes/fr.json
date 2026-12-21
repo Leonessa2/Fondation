@@ -2896,25 +2896,15 @@
           {
             "code": "E3M5",
             "voix": "ia",
-            "texte": "Un Quai = une commande à la fois, livraison ou vente. Un seul fonctionne, le plus petit : ça suffira pour commencer."
-          },
-          {
-            "code": "E3M7",
-            "voix": "ia",
-            "texte": "Je reconnecte l’Entrepôt pour voir ce qu’on peut leur vendre. Va y jeter un œil."
+            "texte": "Un Quai, c’est une commande à la fois, livraison ou vente : ça suffira pour commencer. Je reconnecte l’Entrepôt : va voir ce qu’on peut leur vendre."
           }
         ],
         "6": [
           {
             "code": "E4M1",
             "voix": "ia",
-            "texte": "Ce minerai brut, on peut le vendre pour gagner quelques TX. Mes données datent un peu : la seule Métropole que je connaisse est Val-Nadir, loin d’ici, où CashCaillou rachète le minerai. Des voleurs, paraît-il."
-          },
-          {
-            "code": "E4M3",
-            "voix": "ia",
-            "texte": "Mais on n’a pas d’autre choix. Passe commande à la Métropole pour qu’ils viennent le chercher : clique sur MÉTRO.",
-            "tel": "Mais on n’a pas d’autre choix. Passe commande à la Métropole pour qu’ils viennent le chercher : touche MÉTRO, en haut de l’écran."
+            "texte": "Ce minerai brut fera quelques TX. La seule Métropole que je connaisse est Val-Nadir, loin d’ici, où CashCaillou le rachète. Des voleurs, paraît-il… mais on n’a pas le choix : clique sur MÉTRO.",
+            "tel": "Ce minerai brut fera quelques TX. La seule Métropole que je connaisse est Val-Nadir, loin d’ici, où CashCaillou le rachète. Des voleurs, paraît-il… mais on n’a pas le choix : touche MÉTRO, en haut de l’écran."
           }
         ],
         "7": [
@@ -2933,7 +2923,7 @@
           {
             "code": "E5M3",
             "voix": "ia",
-            "texte": "Voici le détail : le cours du minerai, la taxe et le coût du trajet. C’est une estimation : à l’arrivée, leur pilote négocie toujours. Clique sur Vendre le lot."
+            "texte": "Le cours du minerai, la taxe, le coût du trajet : ce n’est qu’une estimation, leur pilote négocie toujours à l’arrivée. Clique sur Vendre le lot."
           }
         ],
         "8": [
@@ -2943,18 +2933,12 @@
             "texte": "Commande bien reçue. Notre cargo est en route pour réceptionner la marchandise ; paiement au chargement."
           },
           {
-            "code": "E6M2",
-            "voix": "ia",
-            "texte": "Regarde juste en dessous de moi : la ligne « CashCaillou · en cours… », c’est le suivi de leur cargo. Chaque vaisseau attendu s’affichera là.",
-            "montre": "cargos",
-            "tel": "Regarde la ligne « CashCaillou · en cours… », juste sous mon message : c’est le suivi de leur cargo. Chaque vaisseau attendu s’affichera là."
-          },
-          {
             "code": "E7M1",
             "voix": "ia",
-            "texte": "Chaque communication est notée dans ton Canal Radio : la barre qui s’allume en jaune, tout à gauche. Tu y retrouveras cette commande quand tu voudras.",
             "attend": "compris",
-            "tel": "Chaque communication est notée dans ton Canal Radio : le bouton qui clignote, en haut à gauche. Tu y retrouveras cette commande quand tu voudras."
+            "texte": "La ligne « CashCaillou · en cours… », sous mon message, suit leur cargo. Et chaque communication reste dans ton Canal Radio : la barre qui s’allume en jaune, tout à gauche.",
+            "montre": "cargos",
+            "tel": "La ligne « CashCaillou · en cours… », sous mon message, suit leur cargo. Et chaque communication reste dans ton Canal Radio : le bouton qui clignote, en haut à gauche."
           }
         ],
         "9": [
@@ -3003,20 +2987,8 @@
           {
             "code": "E9M3",
             "voix": "ia",
-            "texte": "Le temps que Repair arrive, j’ai retrouvé d’autres bâtiments, dont l’Excavation. Clique sur BASE, tout à gauche, pour revenir à l’avant-poste.",
-            "attend": "base",
-            "tel": "Le temps que Repair arrive, j’ai retrouvé d’autres bâtiments, dont l’Excavation. Reviens à l’avant-poste : touche Val-Nadir, puis Base, en haut de l’écran."
-          },
-          {
-            "code": "E9M4",
-            "voix": "ia",
-            "texte": "L’Excavation est apparue dans la liste des bâtiments : ouvre-la.",
-            "attend": "batiment:foreuse"
-          },
-          {
-            "code": "E9M5",
-            "voix": "ia",
-            "texte": "Clique sur Relancer."
+            "texte": "Le temps que Repair arrive, j’ai retrouvé l’Excavation. Clique sur BASE, tout à gauche, ouvre-la, puis clique sur Relancer.",
+            "tel": "Le temps que Repair arrive, j’ai retrouvé l’Excavation. Touche Val-Nadir, puis Base, en haut de l’écran ; ouvre-la, puis touche Relancer."
           }
         ],
         "12": [
@@ -3030,22 +3002,12 @@
           {
             "code": "E11M1",
             "voix": "ia",
-            "texte": "Les voilà : trois ROBX Gen I, des robots miniers. Ils sont dans la barre rapide, en bas.",
-            "montre": "robots"
-          },
-          {
-            "code": "E11M3",
-            "voix": "ia",
-            "texte": "Voici les emplacements libres de l’Excavation : clique sur les robots, puis sur « Mettre dans : Excavation ». Le − et le + choisissent combien.",
-            "tel": "Voici les emplacements libres de l’Excavation : touche les robots dans la barre rapide, puis « Mettre dans : Excavation ». Le − et le + choisissent combien."
+            "texte": "L’Excavation répond, mais personne n’y travaille. L’Entrepôt cache trois robots miniers, des ROBX Gen I : clique dessus dans la barre rapide, en bas, puis sur « Mettre dans : Excavation ».",
+            "montre": "robots",
+            "tel": "L’Excavation répond, mais personne n’y travaille. L’Entrepôt cache trois robots miniers, des ROBX Gen I : touche-les dans la barre rapide, puis « Mettre dans : Excavation »."
           }
         ],
         "14": [
-          {
-            "code": "E12M1",
-            "voix": "ia",
-            "texte": "L’Excavation tourne, on va pouvoir vendre de nouveau."
-          },
           {
             "code": "E13M1",
             "voix": "repair",
@@ -3055,27 +3017,22 @@
           {
             "code": "E13M2",
             "voix": "ia",
-            "texte": "Alerte : le stockage de l’Excavation est déjà plein, elle s’est arrêtée. Clique sur Vider vers l’Entrepôt."
+            "texte": "Pendant ce temps, l’Excavation a tellement creusé que son stockage est plein : elle s’est arrêtée. Clique sur Vider vers l’Entrepôt."
           }
         ],
         "15": [
           {
             "code": "E13M3",
             "voix": "ia",
-            "texte": "Repair ne reviendra pas gratuitement, et ces robots viennent de prouver qu’ils fonctionnent. Pour remettre la colonie sur pied, ils seront plus utiles à l’équipe de maintenance : c’est leur vrai métier."
-          },
-          {
-            "code": "E13M3B",
-            "voix": "ia",
-            "texte": "Retire-les de l’Excavation : clique sur les robots en place, puis sur « Retirer vers l’Entrepôt »."
+            "texte": "Repair ne reviendra pas gratuitement. Nos robots, eux, savent réparer : c’est même leur vrai métier. Retire-les de l’Excavation : clique sur eux, puis sur « Retirer vers l’Entrepôt »."
           }
         ],
         "16": [
           {
             "code": "E13M4",
             "voix": "ia",
-            "texte": "Ils sont de retour à l’Entrepôt. J’ai rebranché le Chantier, où travaille l’équipe de maintenance : vas-y, clique sur les robots dans la barre rapide, en bas, puis sur « Affecter à la maintenance ».",
-            "tel": "Ils sont de retour à l’Entrepôt. J’ai rebranché le Chantier, où travaille l’équipe de maintenance : vas-y, touche les robots dans la barre rapide, puis « Affecter à la maintenance »."
+            "texte": "J’ai rebranché le Chantier, où travaille l’équipe de maintenance. Vas-y, clique sur les robots dans la barre rapide, en bas, puis sur « Affecter à la maintenance ».",
+            "tel": "J’ai rebranché le Chantier, où travaille l’équipe de maintenance. Vas-y, touche les robots dans la barre rapide, puis « Affecter à la maintenance »."
           }
         ],
         "17": [
@@ -3089,28 +3046,16 @@
           {
             "code": "E14M1",
             "voix": "ia",
-            "texte": "Ça tombe bien : la partie d’Entrepôt qu’on a d’utilisable est pleine. Et j’ai fini d’actualiser mes données : une Métropole s’est construite depuis, Port-Sélène. Le même service que Val-Nadir, mais beaucoup plus près !"
-          },
-          {
-            "code": "E14M2",
-            "voix": "ia",
-            "texte": "Clique sur MÉTRO, à gauche. Sous le nom de la ville, les autres Métropoles connues sont listées : ouvre Port-Sélène.",
             "attend": "villes",
-            "tel": "Touche MÉTRO, en haut de l’écran. Sous le nom de la ville, les autres Métropoles connues sont listées : ouvre Port-Sélène."
-          },
-          {
-            "code": "E14M3",
-            "voix": "ia",
-            "texte": "Chaque Métropole a un bouton « En faire ta favorite », sous son nom : il choisit celle qui s’ouvre d’un simple clic sur MÉTRO. Clique sur celui de Port-Sélène.",
-            "attend": "favori",
-            "tel": "Chaque Métropole a un bouton « En faire ta favorite », sous son nom : il choisit celle qui s’ouvre quand tu touches MÉTRO. Touche celui de Port-Sélène."
+            "texte": "L’Entrepôt est plein, il faut vendre. Et j’ai du neuf : une Métropole s’est construite tout près, Port-Sélène. J’en fais ta favorite : clique sur MÉTRO, à gauche, elle s’ouvre aussitôt.",
+            "tel": "L’Entrepôt est plein, il faut vendre. Et j’ai du neuf : une Métropole s’est construite tout près, Port-Sélène. J’en fais ta favorite : touche MÉTRO, en haut de l’écran."
           },
           {
             "code": "E14M4",
             "voix": "ia",
-            "texte": "Voilà, c’est ton raccourci. Entre chez Sellr.",
             "attend": "compagnie:sellr",
-            "tel": "Voilà, c’est ton raccourci. Entre chez Sellr."
+            "texte": "Sous le nom d’une ville, un bouton permet de changer de favorite quand tu veux. Entre chez Sellr.",
+            "tel": "Le cœur à côté d’une ville permet de changer de favorite quand tu veux. Ouvre Port-Sélène, puis entre chez Sellr."
           },
           {
             "code": "E14M5",
@@ -3127,41 +3072,23 @@
           {
             "code": "E15M4",
             "voix": "ia",
-            "texte": "Des gens bien élevés ! En attendant leur cargo, retapons un bâtiment, l’Excavation d’abord. Clique sur BASE, tout à gauche.",
-            "attend": "base",
-            "tel": "Des gens bien élevés ! En attendant leur cargo, retapons un bâtiment, l’Excavation d’abord. Touche Port-Sélène, puis Base, en haut de l’écran."
-          },
-          {
-            "code": "E15M5",
-            "voix": "ia",
-            "texte": "Ouvre l’Excavation.",
-            "attend": "batiment:foreuse"
-          },
-          {
-            "code": "E15M6",
-            "voix": "ia",
-            "texte": "Clique sur Retaper, sous son nom, puis valide. Le détail s’affiche ici, comme toujours.",
-            "tel": "Touche Retaper, puis valide. Le détail s’affiche ici, comme toujours."
+            "texte": "Des gens bien élevés ! En attendant leur cargo, retapons l’Excavation : clique sur BASE, tout à gauche, ouvre-la, puis clique sur Retaper, sous son nom, et valide.",
+            "tel": "Des gens bien élevés ! En attendant leur cargo, retapons l’Excavation : touche Port-Sélène, puis Base, en haut de l’écran ; ouvre-la, puis touche Retaper et valide."
           }
         ],
         "20": [
           {
             "code": "E16M1",
             "voix": "ia",
-            "texte": "Sellr a chargé le minerai sans discuter : {net2} TX crédités, course offerte. J’ai calculé : pour poursuivre la restauration de la base, nous allons devoir allouer beaucoup, beaucoup plus de puissance à nos infrastructures.",
+            "attend": "batiment:centrale",
+            "texte": "Sellr a chargé le minerai sans discuter : {net2} TX crédités, course offerte. Pour restaurer la suite, il nous faudra beaucoup plus de puissance : va à la Centrale.",
             "montre": "tx"
-          },
-          {
-            "code": "E16M2",
-            "voix": "ia",
-            "texte": "Va à la Centrale.",
-            "attend": "batiment:centrale"
           },
           {
             "code": "E16M3",
             "voix": "ia",
-            "texte": "Voici la Salle des machines : c’est là que la pompe, la chaudière et la turbine font notre courant. Clique sur « Réglages généraux ».",
-            "attend": "puissance"
+            "attend": "puissance",
+            "texte": "C’est ici que la pompe, la chaudière et la turbine font notre courant. Clique sur « Réglages généraux »."
           },
           {
             "code": "E16M4",

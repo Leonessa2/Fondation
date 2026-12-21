@@ -1564,6 +1564,8 @@ impl EtatBase {
             self.tutoriel = TUTO_REPARER_BASE;
         }
         if self.tutoriel == TUTO_REPARER_BASE && self.commandement.reparation {
+            // D1359 : l'IA met elle-même la Métropole voisine en favorite : MÉTRO l'ouvre d'un clic pour la deuxième vente.
+            self.metropole = d.ville_proche().id.clone();
             self.tutoriel = TUTO_REVENDRE;
         }
         if self.tutoriel == TUTO_RETAPER && self.batiments.values().any(|b| b.niveau >= 1) {
