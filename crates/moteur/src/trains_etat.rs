@@ -2192,6 +2192,46 @@ mod tests {
         }
     }
 
+    /// D1411 : la réserve réglée par le Gouvernement est celle que vise la chaîne : plus haute, elle garde plus de stock.
+    #[test]
+    fn la_reserve_du_gouvernement_regle_la_chaine() {
+        let d = donnees();
+        let r = &d.front.logistique;
+        let (hs, places) = sans_panne();
+        let envoi = |_| Vec::new();
+        let gares = |_| Vec::new();
+        let stock = |reserve_h: Option<f64>| {
+            let mut res = ReseauEtat::neuf(r, 0);
+            res.prochain_envoi = i64::MAX / 4;
+            let ctx = Contexte {
+                hs: &hs,
+                places: &places,
+                joueurs: &[],
+                envoi: &envoi,
+                gares: &gares,
+                en_service: 7,
+                allure: crate::capitale_production::Allure {
+                    reserve_h,
+                    ..Default::default()
+                },
+            };
+            avancer(d, r, &mut res, 10 * 86_400, &ctx);
+            (
+                res.production.capitale.reserve_h,
+                res.stock(CAPITALE, "munitions"),
+            )
+        };
+        let (sans, base) = stock(None);
+        let (h, haute) = stock(Some(96.0));
+        let (_, basse) = stock(Some(12.0));
+        assert_eq!(sans, d.capitale.ateliers_capitale.reserve_h);
+        assert_eq!(h, 96.0);
+        assert!(
+            haute > base * 1.2 && basse < haute,
+            "{basse} {base} {haute}"
+        );
+    }
+
     /// D1306 : la Caserne de la Capitale vise aussi les escouades mortes de ses villes, moins celles en route.
     #[test]
     fn la_caserne_forme_pour_les_mortes_des_villes() {

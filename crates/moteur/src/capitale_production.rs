@@ -547,6 +547,8 @@ pub struct Allure {
     pub residence: f64,
     /// D1161 : l'atelier qu'elle sert d'abord (la loi `priorite_capitale`).
     pub priorite: crate::decideur_etat::Priorite,
+    /// D1406, D1411 : la réserve que vise sa chaîne (heures de flux), réglée par le Gouvernement ; sinon les données.
+    pub reserve_h: Option<f64>,
 }
 
 impl Default for Allure {
@@ -558,6 +560,7 @@ impl Default for Allure {
             productivite: BTreeMap::new(),
             residence: 0.0,
             priorite: Default::default(),
+            reserve_h: None,
         }
     }
 }
@@ -754,7 +757,7 @@ pub fn planifier(d: &Donnees, b: &Besoins, niveaux: &Niveaux, allure: &Allure) -
         batiments,
         lignes_plaques,
         lignes_vis,
-        reserve_h: r.reserve_h,
+        reserve_h: allure.reserve_h.unwrap_or(r.reserve_h),
         prochain: None,
         prochain_le: 0,
         population: {

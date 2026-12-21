@@ -601,16 +601,16 @@ pub(crate) async fn synchroniser(
     } else {
         res.niveaux.clone()
     };
-    let mut plan = moteur::capitale_production::planifier(
+    // D1406 : la réserve que vise la Capitale, si le Gouvernement l'a réglée.
+    let plan = moteur::capitale_production::planifier(
         d,
         &besoins,
         &niveaux_capitale,
-        &moteur::capitale_production::Allure::default(),
+        &moteur::capitale_production::Allure {
+            reserve_h: ordres.reserve_capitale_h,
+            ..Default::default()
+        },
     );
-    // D1406 : la réserve que vise la Capitale, si le Gouvernement l'a réglée.
-    if let Some(h) = ordres.reserve_capitale_h {
-        plan.reserve_h = h;
-    }
     let infra = crate::infrastructures::etats(&mut *connexion, planete, instant).await?;
     // D1331 : les Relais énergétiques des structures de la planète.
     let mw_relais =
@@ -652,6 +652,8 @@ pub(crate) async fn synchroniser(
         residence: moteur::batiments_etat::effet(d, &niveaux, "capitale_residence").unwrap_or(0.0),
         // D1161 : l'atelier que le Parlement a voté.
         priorite: moteur::decideur_etat::Priorite::de_loi(lois.priorite_capitale),
+        // D1411 : la réserve réglée par le Gouvernement, jusque dans la chaîne (elle s'arrêtait à ses besoins du jour).
+        reserve_h: ordres.reserve_capitale_h,
     };
     for (id, l) in &depots {
         if let (Some(s), Some(point)) = (

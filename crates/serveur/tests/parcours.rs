@@ -8964,6 +8964,15 @@ async fn un_compte_mene_le_gouvernement_de_sa_planete(base: PgPool) {
         .await;
     assert!(rapport.corps["flotte"].is_array() && rapport.corps["gerees"].is_array());
     assert_eq!(rapport.corps["ordres"]["reserve_capitale_h"], json!(24.0));
+    // D1411 : le réglage arrive au plan de la Capitale, au passage suivant du front.
+    let lue = banc
+        .appel(Method::GET, "/api/base", None, Some(&helia))
+        .await;
+    assert_eq!(lue.statut, StatusCode::OK);
+    let usines = banc
+        .appel(Method::GET, "/api/capitale/usines", None, Some(&helia))
+        .await;
+    assert_eq!(usines.corps["capitale"]["reserve_h"], json!(24.0));
 }
 
 /// D1407 : un compte qui mène le Gouvernement de Teide (valable en production) fait les gestes d'un compte admin sur les

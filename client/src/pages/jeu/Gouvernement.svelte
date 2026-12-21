@@ -32,10 +32,8 @@
 
   let rapport = $state<RapportGouvernement | null>(null);
   let erreur = $state(false);
-  let lu = $state(0);
   $effect(() => {
     const planete = jeu.planete;
-    void lu;
     const lire = () =>
       void api
         .rapportGouvernement(planete)
@@ -75,6 +73,16 @@
     (rapport?.bastions ?? []).slice().sort((a, b) => Number(b.tombe) - Number(a.tombe) || (a.a_sec_h ?? 1e9) - (b.a_sec_h ?? 1e9) || a.etat_pct - b.etat_pct),
   );
   const aSec = $derived(actifs.filter((b) => b.a_sec_h !== null && b.a_sec_h < A_SEC_ALERTE_H));
+  /** D1411 : ce que disent les ordres en vigueur, réglages compris. */
+  const enVigueur = $derived.by(() => {
+    const o = rapport?.ordres;
+    if (!o) return [];
+    const l: string[] = [];
+    if (o.priorites.length) l.push(remplir(t.ordres.servir, { bastions: o.priorites.map(nomBastion).join(', ') }));
+    if (o.seuil_reparateurs_pct != null) l.push(remplir(t.ordres.seuil_vigueur, { pct: o.seuil_reparateurs_pct }));
+    if (o.reserve_capitale_h != null) l.push(remplir(t.ordres.reserve_vigueur, { h: o.reserve_capitale_h }));
+    return l;
+  });
   const tombes = $derived((rapport?.bastions ?? []).filter((b) => b.tombe));
   const enDanger = $derived((rapport?.structures ?? []).filter((s) => s.prise || s.menacee || s.hors_service));
   const oubliees = $derived((rapport?.gerees ?? []).filter((g) => g.sans_geste_h >= SANS_GESTE_ALERTE_H));
@@ -110,8 +118,12 @@
         reserve_capitale_h: reserve === reserveDonnees ? null : reserve,
       });
       if (pose.bulletin_publie) bulletin = '';
-      reprise = false;
-      lu++;
+      // D1411 : le formulaire repart des ordres gardés, une fois le nouveau rapport lu (jamais de l'ancien).
+      const frais = await api.rapportGouvernement(jeu.planete).catch(() => null);
+      if (frais) {
+        rapport = frais;
+        reprise = false;
+      }
     } catch {
       refus = t.ordres.refus;
     } finally {
@@ -131,7 +143,7 @@
     {@const r = rapport}
     <div class="chiffres">
       <div><span>{t.tresor}</span><b>{nombre(r.tresor_tx)} <small>TX</small></b></div>
-      <div><span>{t.bastions_tenus}</span><b>{actifs.length} <small>/ {r.bastions.length}</small></b></div>
+      <div><span>{t.bastions_tenus}</span><b>{r.bastions.length - tombes.length} <small>/ {r.bastions.length}</small></b><small>{remplir(t.bastions_service, { n: actifs.length })}</small></div>
       <div><span>{t.trains}</span><b>{r.trains}</b><small>{remplir(t.envois, { n: r.envois_en_route })}</small></div>
       <div><span>{t.hordes}</span><b>{r.hordes_vues.length}</b><small>{remplir(t.couvees, { n: r.couvees_vues.length })}</small></div>
       <div><span>{t.livre_24h}</span><b>{poids(r.bilan.livre_front_kg)}</b></div>
@@ -172,17 +184,18 @@
     <!-- Ses ordres : les règles jouent sans eux ; ils passent après les lois du Parlement. -->
     <article class="cadre ordres">
       <h3>{t.ordres.titre}</h3>
-      {#if r.ordres && (r.ordres.priorites.length || r.ordres.motif)}
+      {#if enVigueur.length || r.ordres?.motif}
         <p class="vigueur">
-          {remplir(t.ordres.en_vigueur, { bastions: r.ordres.priorites.length ? r.ordres.priorites.map(nomBastion).join(', ') : t.ordres.aucune })}
-          {#if r.ordres.motif}<em>« {r.ordres.motif} »</em>{/if}
+          {#if enVigueur.length}{remplir(t.ordres.en_vigueur, { liste: enVigueur.join(' · ') })}{/if}
+          {#if r.ordres?.motif}<em>« {r.ordres.motif} »</em>{/if}
         </p>
       {:else}
         <p class="note">{t.ordres.sans}</p>
       {/if}
       <p class="lab">{remplir(t.ordres.priorites, { n: choisis.length, max: PRIORITES_MAX })}</p>
       <div class="puces">
-        {#each parUrgence.filter((b) => b.en_service && !b.tombe) as b (b.rang)}
+        <!-- D1411 : un bastion choisi puis tombé ou au repos reste là, pour pouvoir le retirer. -->
+        {#each parUrgence.filter((b) => (b.en_service && !b.tombe) || choisis.includes(b.rang)) as b (b.rang)}
           <button
             type="button"
             class="puce"
@@ -222,7 +235,7 @@
         <label class="champ">
           <span>{t.ordres.duree}</span>
           <select bind:value={dureeH}>
-            {#each DUREES_H as h (h)}<option value={h}>{duree(h * 3600)}</option>{/each}
+            {#each DUREES_H as h (h)}<option value={h}>{remplir(t.ordres.heures, { h })}</option>{/each}
           </select>
         </label>
         <button type="button" class="poser" disabled={envoi} onclick={poser}>{t.ordres.poser}</button>
@@ -255,7 +268,7 @@
         <tbody>
           {#each parUrgence as b (b.rang)}
             <tr class:tombe={b.tombe} class:urgent={!b.tombe && b.a_sec_h !== null && b.a_sec_h < A_SEC_ALERTE_H} class:repos={!b.en_service}>
-              <td><Lien vers={cheminBastion(b.rang)}>{b.nom}</Lien>{#if choisis.includes(b.rang)}<small> · {t.prioritaire}</small>{/if}</td>
+              <td><Lien vers={cheminBastion(b.rang)}>{b.nom}</Lien>{#if choisis.includes(b.rang)}<small>{' · '}{t.prioritaire}</small>{/if}</td>
               <td class="n">{b.tombe ? (b.infecte ? t.infecte : t.tombe) : `${nombre(b.etat_pct)} %`}</td>
               <td class="n">{poids(b.munitions_kg)}</td>
               <td class="n">{poids(b.carburant_kg)}</td>

@@ -66,3 +66,9 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Soutien** : la fiche ne montre plus le paragraphe ; « Soutenir avec … » l'ouvre avec « Confirmer le soutien » et « Annuler ».
 - Dans les fiches de la carte, un bouton au texte trop long (nom de flotte) passe à la ligne au lieu d'être coupé. Au Périmètre, les chiffres du générateur de bouclier ne sortent plus de leur case.
 - Contrôle automatique des boutons sur les fiches de la carte et une soixantaine de pages, en 1024, 1366 et 375 px de large.
+
+**D1411 · 21/12/2026 · Les ordres du Gouvernement essayés de bout en bout** (Preda, 21/12 : « oui, commence »). Sur deux copies jetables du serveur d'essai, bastions relevés, avec et sans ordres.
+- **La réserve réglée ne servait qu'aux besoins du jour** : le moteur refaisait le plan de la Capitale avec les 48 h des données. Elle passe maintenant par `Allure::reserve_h`, jusque dans la chaîne (défaut de D1406).
+- Page : après « Poser les ordres », le formulaire repartait des ordres d'avant (un second envoi effaçait les réglages) ; il repart maintenant des ordres gardés. « En vigueur » dit aussi les réglages, plus seulement les priorités et le motif. « Bastions debout » compte tous ceux qui ne sont pas tombés, avec ceux en service au front ; les durées s'écrivent en heures. Un bastion prioritaire qui tombe ou passe au repos garde son bouton, pour pouvoir le retirer.
+- Vérifié : le bastion prioritaire est servi le premier ; sous un seuil de 50 %, la Capitale n'envoie pas de Réparateurs à des bastions à 72 % (à 80 %, deux flottes partent).
+- Tests : `la_reserve_du_gouvernement_regle_la_chaine`, parcours `un_compte_mene_le_gouvernement_de_sa_planete` (la réserve arrive au plan de la Capitale).
