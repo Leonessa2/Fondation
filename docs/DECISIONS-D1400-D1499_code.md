@@ -447,3 +447,14 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Hyperespace** (avant : « Saut ») : un bouton à côté de « Voir sur la carte », grisé tant que la flotte ne peut pas sauter ; touché, il dit pourquoi. Allumé, il ouvre ses destinations juste dessous. Le bloc du bas de page est retiré ; en vol, en escale et en raid, rien ne change (D1452).
 - **Gisements et météorites sur la carte** : un signe dessiné (rond noir en pointillés orange de ce qui se ramasse, trois cristaux de la couleur de la roche) à la place de l'image.
 - Sur grand écran, les colonnes des équipements s'alignent d'une ligne à l'autre.
+
+**D1468 · 21/12/2026 · Replay 3D : mouvements, explosions, épaves, fenêtres** (Preda, 21/12 : « améliore les explosions, épaves et fenêtres, ainsi que les models, et surtout les mouvements »). Codé, PROVISOIRE pour l'aspect.
+- **Créatures** : chacune a ses gestes (marche, coup, deux morts) ; le Grouillant galope et bondit sur sa proie, le Cracheur prend son élan pour cracher, le Béhémoth donne des cornes ou piétine, l'Ailé bat des ailes puis plane. L'effet part quand le coup porte.
+- **Marines** : course, tir debout ou un genou à terre, recul de l'arme, sursaut sous le souffle, deux façons de tomber. Ils avancent par petits groupes.
+- **Souffle** : une explosion fait tanguer les engins, chanceler les soldats, et projette ceux qu'elle tue. La santé perdue prend d'abord ceux qui viennent d'être touchés.
+- **Engins** : suspension, recul du tir, court repli après un coup proche ; chenilles et galets tournent. **Vaisseaux** : la canonnière tourne autour de sa cible, le chasseur vire sur l'aile et fait des tonneaux.
+- **Épaves** : tourelle et roues arrachées, tôles trouées et rougies, aile coupée, chasseur brisé au sol, croiseur rompu en deux en plein ciel.
+- **Explosions** : six planches tirées d'une vraie simulation de feu et de fumée (`outils/modeles3d/feu.mjs`, environ 5 Mo).
+- **Villes** : quatre sortes de façades, bureaux allumés par plateaux entiers, intérieurs en profondeur, stores.
+- **Vérifié** : plus de 100 combats au sort sans erreur ni unité dans un mur ; 60 images par seconde de 390 × 844 à 1920 × 1080 et sur une très grande bataille (PC de Preda, navigateur sans fenêtre) ; vue de secours. **Pas vu** : un petit PC, un vrai téléphone, un combat joué dans une partie.
+- **Reste faible** : mêlées très denses confuses, quelques gros plans sans sujet, visages et mains des Marines simples, structures qui s'effondrent encore d'un bloc.

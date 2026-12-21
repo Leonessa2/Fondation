@@ -122,6 +122,13 @@ export class Atelier {
     const p = (v, q) => Math.sign(v) * Math.pow(Math.abs(v), 2 / q);
     return this.peau(S.map(([x, w, h, b = h, y = 0, z = 0]) => Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2, s = p(Math.sin(a), e); return [x, y + s * (s > 0 ? h : b), z + p(Math.cos(a), e) * w]; })), mat, o);
   }
+  /** Plaque de blindage qui épouse une coque : de x0 à x1, de l'angle a0 à a1, posée h au-dessus. cs : côté (1 ou -1). */
+  plaque(S, e, x0, x1, a0, a1, mat, h = .010, cs = 1) {
+    const p = (v, q) => Math.sign(v) * Math.pow(Math.abs(v), 2 / q), C = S.map(([x, w, t, b = t, y = 0, z = 0]) => [x, w, t, b, y, z]), su = (x, a) => { let i = 0; while (i < C.length - 2 && x < C[i + 1][0]) i++; const A = C[i], B = C[i + 1], k = Math.max(0, Math.min(1, (x - A[0]) / (B[0] - A[0]))), q = A.map((v, j) => v + (B[j] - v) * k), s = p(Math.sin(a), e); return [x, q[4] + s * (s > 0 ? q[2] : q[3]), (q[5] + p(Math.cos(a), e) * q[1])]; };
+    const pose = (x, a, d) => { const o = su(x, a), n = nrm(cross(sub(su(x + .01, a), o), sub(su(x, a + .02), o))), f = n[1] * Math.sin(a) + n[2] * Math.cos(a) < 0 ? -1 : 1, q = add(o, n, f * d); return [q[0], q[1], q[2] * cs]; };
+    const na = 5, nx = Math.max(2, Math.ceil(Math.abs(x1 - x0) / .16)), R = []; for (let j = 0; j <= nx; j++) { const x = x0 + ((x1 - x0) * j) / nx, L = []; for (let i = 0; i <= na; i++) L.push(pose(x, a0 + ((a1 - a0) * i) / na, h)); for (let i = na; i >= 0; i--) L.push(pose(x, a0 + ((a1 - a0) * i) / na, -h * .5)); R.push(L); }
+    return this.peau(R, mat, { vif: .8 });
+  }
   /** Aile : S : [z, x avant, x arrière, y, épaisseur], de l'emplanture au saumon. */
   aile(S, mat, o = {}) {
     const C = [[0, 0], [.10, .55], [.32, 1], [.70, .75], [1, .12], [1, -.12], [.70, -.75], [.32, -1], [.10, -.55]];
@@ -132,6 +139,15 @@ export class Atelier {
     const S = 10, L = Array.from({ length: S }, (_, j) => { const t = (j / S) * Math.PI * 2; return [Math.cos(t) * a, Math.sign(Math.sin(t)) * Math.pow(Math.abs(Math.sin(t)), .7) * h]; });
     const A = Array.from({ length: n }, (_, i) => { const t = (i / n) * Math.PI * 2; return L.map(([r, y]) => [c[0] + Math.cos(t) * (R + r), c[1] + y, c[2] + Math.sin(t) * (R + r)]); }); A.push(A[0]);
     return this.peau(A, (i) => (i >= 4 && i <= 5 ? mi : mat), { bouts: [0, 0], vif: .5 });
+  }
+  /** Chenille : bande sans fin tendue autour des roues R = [x, y, rayon], de z0 à z1 ; le nombre de tours est gardé à chaque point. */
+  chenille(R, z0, z1, ep = .030) {
+    const P = []; for (const [x, y, r] of R) for (let i = 0; i < 20; i++) { const a = (i / 20) * Math.PI * 2; P.push([x + Math.cos(a) * r, y + Math.sin(a) * r]); }
+    P.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const c = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), demi = (L) => { const h = []; for (const p of L) { while (h.length > 1 && c(h[h.length - 2], h[h.length - 1], p) <= 1e-9) h.pop(); h.push(p); } h.pop(); return h; }, H = [...demi(P), ...demi(P.slice().reverse())], n = H.length, no = H.map((p, i) => { const a = H[(i + n - 1) % n], b = H[(i + 1) % n]; return nrm([b[1] - a[1], a[0] - b[0], 0]); });
+    let L = 0; const S = [0]; for (let i = 0; i < n; i++) { const a = H[i], b = H[(i + 1) % n]; L += Math.hypot(b[0] - a[0], b[1] - a[1]); S.push(L); } const av = this.haut;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n, A = H[i], B = H[j], o = (p, q, e) => [p[0] + q[0] * e, p[1] + q[1] * e], bandes = [[[o(A, no[i], ep), z0], [o(A, no[i], ep), z1], [o(B, no[j], ep), z1], [o(B, no[j], ep), z0], no[i], no[j]], [[A, z1], [A, z0], [B, z0], [B, z1], no[i].map((v) => -v), no[j].map((v) => -v)], [[o(A, no[i], ep), z1], [A, z1], [B, z1], [o(B, no[j], ep), z1], [0, 0, 1], [0, 0, 1]], [[A, z0], [o(A, no[i], ep), z0], [o(B, no[j], ep), z0], [B, z0], [0, 0, -1], [0, 0, -1]]];
+      for (const [a, b, c2, e, na, nb] of bandes) { const d = this.P.length / 3, V = [a, b, c2, e].map(([p, z]) => [p[0], p[1], z]), f = dot(cross(sub(V[1], V[0]), sub(V[2], V[0])), na) > 0; V.forEach((p, k) => { this.haut = (k < 2 ? S[i] : S[i + 1]) / L; this.som(p, k < 2 ? na : nb, 10, 0); }); if (f) this.I.push(d, d + 1, d + 2, d, d + 2, d + 3); else this.I.push(d, d + 2, d + 1, d, d + 3, d + 2); } }
+    this.haut = av; return this;
   }
   /** Petites pièces au hasard sur un rectangle (origine, demi-axes u et v, normale n). */
   pieces(o, u, v, n, nb, g, mat = 6, h = 0.02, t = 0.05) {
@@ -166,7 +182,7 @@ export class Atelier {
       d.setInt8(p + 11, Math.round(127 * Math.min(1, 0.72 + 0.28 * Math.max(0, this.N[i * 3 + 1] + 0.6))));
       d.setUint8(p + 15, this.E[i * 4]);
       d.setUint8(p + 16, this.E[i * 4 + 2]);
-      d.setUint8(p + 17, Math.min(255, Math.round((this.E[i * 4 + 3] / dem) * 255)));
+      d.setUint8(p + 17, Math.min(255, Math.round((this.E[i * 4] === 10 ? this.E[i * 4 + 3] : this.E[i * 4 + 3] / dem) * 255)));
     }
     return { V, I: new Uint32Array(this.I), mil: [0, 0, 0], dem, nv: n };
   }

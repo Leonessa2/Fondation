@@ -10,6 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { simplifie } from './simplifie.mjs';
 import { ESSAIM } from './essaim.mjs';
 import { patte, unites } from './unites.mjs';
+import { gestes } from './gestes.mjs';
 const ICI = dirname(fileURLToPath(import.meta.url)), SORTIE = join(ICI, '../../client/public/combat/m3'), EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 mkdirSync(SORTIE, { recursive: true });
 const lire = (f) => readFileSync(join(ICI, f), 'utf8').replace(/\r\n/g, '\n');
@@ -40,12 +41,11 @@ const os = (r, a) => { // forme au repos r, forme animée a -> 3 lignes de 4
     R = mul([0, 1, 2].map((i) => [0, 1, 2].map((j) => (i === j ? 1 : 0) + W[i][j] + W2[i][j] * h)), S); }
   else { const K = [0, 1, 2].map((i) => a[1][i] / r[1][i]), D = r[2][0] >= 3 ? [1, 1, 1] : K; R = mul(tra(G3(a[3])), mul([[D[0], 0, 0], [0, D[1], 0], [0, 0, D[2]]], G3(r[3]))); }
   return R.map((l, i) => [...l, c1[i] - (l[0] * c0[0] + l[1] * c0[1] + l[2] * c0[2])]).flat(); };
-const creature = (t, pas, tri, bas, marche, pose, rel = 1) => { const mo = MOD[t], L = mo.f({ t: 0 }), n = L.length, u = { N: n, uZero: 0, uGlande: mo.gl, uRel: rel, uOrg: t === 'inf' ? 0 : 1 }; ['A', 'B', 'C', 'D'].forEach((k, j) => { if (n > NF) throw Error(t + ' : ' + n + ' formes'); const a = Array(NF * 4).fill(0); L.forEach((x, i) => x[j].forEach((v, q) => { a[i * 4 + q] = v; })); u[k] = a; });
+const creature = (t, pas, tri, bas, rel = 1) => { const mo = MOD[t], L = mo.f({ t: 0 }), n = L.length, u = { N: n, uZero: 0, uGlande: mo.gl, uRel: rel, uOrg: t === 'inf' ? 0 : 1 }; ['A', 'B', 'C', 'D'].forEach((k, j) => { if (n > NF) throw Error(t + ' : ' + n + ' formes'); const a = Array(NF * 4).fill(0); L.forEach((x, i) => x[j].forEach((v, q) => { a[i * 4 + q] = v; })); u[k] = a; });
   let min = [9, 9, 9], max = [-9, -9, -9]; L.forEach((x) => { const P = x[2][0] === 0 ? [[x[0], x[0][3]], [x[1], x[1][3]]] : [[x[0], Math.max(...x[1].slice(0, 3)) * 1.1]]; P.forEach(([c, r]) => [0, 1, 2].forEach((i) => { min[i] = Math.min(min[i], c[i] - r); max[i] = Math.max(max[i], c[i] + r); })); });
   min = min.map((v) => v - pas * 2.5); max = max.map((v) => v + pas * 2.5); min[1] = Math.max(min[1], -.12);
-  const F = [], im = (e) => { const M = mo.f(e); if (M.length !== n) throw Error(t + ' : ' + M.length + ' formes au lieu de ' + n); F.push(...M.flatMap((a, i) => os(L[i], a))); };
-  for (let i = 0; i < marche; i++) im({ marche: 1, t: i / marche }); for (let i = 0; i < pose; i++) im({ t: i / pose }); let mort = 0; try { im({ m: 1, t: 0 }); mort = 1; } catch { /* couché par rotation */ }
-  return { nom: t, glsl: GLSL_U, u, ent: ['N', 'uZero'], min, max, pas, tri, bas, ao: 2.4, os: { n, marche, pose, mort, F } }; };
+  const { clips, F } = gestes(t, mo.f, L, os), total = F.length / 12 / n;
+  return { nom: t, glsl: GLSL_U, u, ent: ['N', 'uZero'], min, max, pas, tri, bas, ao: 2.4, os: { n, total, clips, F } }; };
 
 /* ---- colonie */
 const FSC = entre(COLONIE, 'const FS = `', 'vec3 shadeSolid(').replace(/^const FS = `#version 300 es\s*precision highp float;/, '').replace(/\$\{SS\}/g, '1').replace('out vec4 oCol;', '');
@@ -57,7 +57,7 @@ const S19 = (v) => v.map((x) => Math.pow(x / 255, 1.9)), MU = [[34, 8, 28], [90,
 const colonie = (nom, etat, pas, tri, bas) => ({ nom, glsl: VILLE, min: [-1.3, -.015, -1.25], max: [1.3, .87, 1.25], pas, tri, bas, ao: 2.2, poidsMat: 1,
   tex: { src: pathToFileURL(join(ICI, '../../client/src/images/carte/teide.webp')).href, rect: [2720, 1576, 256, 256] }, ent: ['uZero', 'uEtat', 'uSaison', 'uMode', 'uMuTex'],
   u: { uZero: 0, uEtat: etat, uSaison: 1, uMode: 0, uMuTex: 3, uAz: 0, uSable: [.62, .46, .30], uTint: [1, 1, 1], uExpo: 1, uOmb: [0, 0, 0], uSunT: [1, 1, 1], uMuC0: MU[0], uMuC1: MU[1], uMuC2: MU[2], uMuV: MU[3], uMuP: MU[4], uMuB: MU[5] } });
-const LISTE = [() => creature('gru', .0078, 26000, 3200, 16, 10), () => creature('ail', .0078, 20000, 3000, 0, 12), () => creature('cra', .0088, 30000, 3800, 16, 10), () => creature('beh', .0112, 42000, 5200, 16, 10, 1.7), () => creature('inf', .0060, 24000, 2600, 12, 6, .01), ...ESSAIM,
+const LISTE = [() => creature('gru', .0078, 26000, 3200), () => creature('ail', .0078, 20000, 3000), () => creature('cra', .0088, 30000, 3800), () => creature('beh', .0112, 42000, 5200, 1.7), () => creature('inf', .0060, 24000, 2600, .01), ...ESSAIM,
   () => colonie('colonie', 0, .0050, 170000, 32000), () => colonie('colonie_ruine', 3, .0066, 100000, 24000)];
 
 const edge = (html) => new Promise((ok, non) => { const d = mkdtempSync(join(tmpdir(), 'm3-')), f = join(d, 'p.html'); writeFileSync(f, html);
@@ -74,12 +74,14 @@ async function ecrit(o) { const t0 = Date.now();
   ordre.forEach((i, k) => { const p = k * 20; for (let j = 0; j < 3; j++) { V.writeInt16LE(q((pos[i * 3 + j] - mil[j]) / dem, 32767), p + j * 2); V.writeInt8(q(b[i * 4 + j], 127), p + 8 + j); V[p + 12 + j] = u8(Math.sqrt(Math.max(0, c[i * 4 + j]))); } V[p + 6] = u8(c[i * 4 + 3]); V[p + 11] = u8(b[i * 4 + 3]) >> 1; V[p + 15] = Math.round(a[i * 4 + 3]); V[p + 16] = d[i * 4]; V[p + 17] = d[i * 4 + 1]; V[p + 18] = u8(d[i * 4 + 2]); });
   const big = nv > 65535, ix = (t) => { const T = big ? new Uint32Array(t.length) : new Uint16Array(t.length); t.forEach((i, k) => { T[k] = num[i]; }); return Buffer.from(T.buffer); };
   const B = [V, ix(haut), ix(basse)]; if (o.os) { const T = new Uint16Array(o.os.F.length); o.os.F.forEach((v, i) => { T[i] = f16(v); }); B.push(Buffer.from(T.buffer)); }
-  const pad = (x) => Buffer.concat([x, Buffer.alloc((4 - x.length % 4) % 4)]), P = B.map(pad), tete = { nv, big, mil, dem, haut: haut.length, bas: basse.length, os: o.os && { n: o.os.n, marche: o.os.marche, pose: o.os.pose, mort: o.os.mort }, tailles: P.map((x) => x.length), bruts: B.map((x) => x.length) };
+  const pad = (x) => Buffer.concat([x, Buffer.alloc((4 - x.length % 4) % 4)]), P = B.map(pad), tete = { nv, big, mil, dem, haut: haut.length, bas: basse.length, os: o.os && { n: o.os.n, total: o.os.total, clips: o.os.clips }, tailles: P.map((x) => x.length), bruts: B.map((x) => x.length) };
   const j = pad(Buffer.from(JSON.stringify(tete) + ' '.repeat(3))), l = Buffer.alloc(4); l.writeUInt32LE(j.length); const f = Buffer.concat([l, j, ...P]); writeFileSync(join(SORTIE, o.nom + '.bin'), f);
   console.log(o.nom.padEnd(14), `grille ${r.dim.join('×')}, ${r.tri} triangles -> ${haut.length / 3} et ${basse.length / 3}, ${nv} sommets, ${(f.length / 1024).toFixed(0)} Ko, ${((Date.now() - t0) / 1000).toFixed(0)} s`); }
-const veut = process.argv.slice(2);
-for (const f of LISTE) { const o = f(); if (!veut.length || veut.includes(o.nom)) await ecrit(o); }
+/** Les gestes seuls : la forme ne change pas, on remplace les matrices dans le fichier. */
+function gestesSeuls(o) { const p = join(SORTIE, o.nom + '.bin'), b = readFileSync(p), l = b.readUInt32LE(0), t = JSON.parse(b.subarray(4, 4 + l).toString().replace(/\0+$/, '')); if (t.os.n !== o.os.n) throw Error(o.nom + ' : la sculpture a changé, tout refaire'); let d = 4 + l; const G = t.tailles.slice(0, 3).map((n) => { const s = b.subarray(d, d + n); d += n; return s; }), T = new Uint16Array(o.os.F.length); o.os.F.forEach((v, i) => { T[i] = f16(v); }); const pad = (x) => Buffer.concat([x, Buffer.alloc((4 - x.length % 4) % 4)]), q = pad(Buffer.from(T.buffer)); t.os = { n: o.os.n, total: o.os.total, clips: o.os.clips }; t.tailles[3] = q.length; t.bruts[3] = T.length * 2; const j = pad(Buffer.from(JSON.stringify(t) + '   ')), h = Buffer.alloc(4); h.writeUInt32LE(j.length); writeFileSync(p, Buffer.concat([h, j, ...G, q])); console.log(o.nom, o.os.total, 'images', (q.length / 1024).toFixed(0) + ' Ko'); }
+const veut = process.argv.slice(2), seuls = veut[0] === 'gestes'; if (seuls) veut.shift();
+for (const f of LISTE) { const o = f(); if (!veut.length || veut.includes(o.nom)) { if (seuls) { if (o.os) gestesSeuls(o); } else await ecrit(o); } }
 // Le programme de matières de la colonie, pour le replay : les fonctions de la maquette, telles quelles, sans l'Essaim ; map() y sert à lire la matière exacte sous chaque pixel.
-if (!veut.length || veut.includes('matieres')) { const T = (a, b) => entre(FSC, a, b), d = VILLE.indexOf('// bloc courbe : morceau'), carteV = VILLE.slice(d, VILLE.indexOf('\n}', VILLE.indexOf('vec2 map(vec3 p)')) + 2);
+if (!seuls && (!veut.length || veut.includes('matieres'))) { const T = (a, b) => entre(FSC, a, b), d = VILLE.indexOf('// bloc courbe : morceau'), carteV = VILLE.slice(d, VILLE.indexOf('\n}', VILLE.indexOf('vec2 map(vec3 p)')) + 2);
   const g = ['#define PI 3.14159265', 'const float D=0.17;const float DR=0.47;const int uEtat=0,uSaison=1;const float uAz=0.;uniform vec3 uSable;', 'const vec3 uMuC0=vec3(0.),uMuC1=vec3(0.),uMuC2=vec3(0.),uMuV=vec3(0.),uMuP=vec3(0.),uMuB=vec3(0.);float muT3(vec3 q,vec3 n){return 0.;}vec3 muRamp(float l){return vec3(0.);}', T('float h11(float n)', 'float sdBox('), T('vec2 vor(vec2 x)', '// bloc courbe : morceau'), 'bool gNoDome=true;const int uZero=0;float muL(vec2 u){return 0.;}', T('float sdBox(', 'float muL(vec2 uv)'), T('float strand(', 'vec2 vor(vec2 x)'), carteV, FSC.slice(FSC.indexOf('vec3 albedo(vec3 p')) ].join('\n');
   writeFileSync(join(SORTIE, 'colonie-matieres.js'), '// Fichier produit par outils/modeles3d/modeles3d.mjs depuis colonie_rendu.html (v17) : ne pas modifier.\nexport const COLONIE_GLSL=' + JSON.stringify(g) + ';\n'); }
