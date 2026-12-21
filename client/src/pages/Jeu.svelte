@@ -388,7 +388,10 @@
   const replier = $derived(repliable ? plierColonne : undefined);
   // D1432 : sauf sur les cartes, le visiophone replié est une bande au bord droit, comme la radio à gauche : la page
   // s'arrête avant elle, et rien n'est plus couvert.
-  const bande = $derived(repliable && !ui.etroit && !['planete', 'espace', 'galaxie', 'surface'].includes(lieu.vue));
+  const surCarte = $derived(['planete', 'espace', 'galaxie', 'surface'].includes(lieu.vue));
+  const bande = $derived(repliable && !ui.etroit && !surCarte);
+  // D1440 (Preda, 21/12) : sur un grand écran, le visiophone ouvert prend toute la colonne de droite, et la page s'arrête avant.
+  const colonne = $derived(ui.grand && !ui.etroit && !surCarte && !colonneCachee);
   $effect(() => {
     if (ui.radio && !ui.etroit && repliable && window.innerWidth < 1280) untrack(plierColonne);
   });
@@ -475,7 +478,7 @@
       <Lieux {lieu} {vue} admin={moi.admin} gouvernement={moi.gouvernement.includes(jeu.planete)} mene={moi.gouvernement.length > 0} />
     {/if}
 
-    <div class="corps" class:avec-bande={bande} style:--haut-visio={repliable ? '0px' : `${hautVisio}px`} style:--place-visio={bande ? '14px' : repliable ? '66px' : null}>
+    <div class="corps" class:avec-bande={bande} class:avec-colonne={colonne} style:--haut-visio={repliable || colonne ? '0px' : `${hautVisio}px`} style:--place-visio={bande || colonne ? '14px' : repliable ? '66px' : null}>
       {#if !ui.etroit}
         {#if radioOuverte}<Radio {vue} />{/if}
         <Rail {lieu} {vue} admin={moi.admin} gouvernement={moi.gouvernement.includes(jeu.planete)} mene={moi.gouvernement.length > 0} />
@@ -552,6 +555,7 @@
           class:dessus
           class:cachee={colonneCachee}
           class:bande
+          class:colonne
           class:repliable
           bind:offsetHeight={hautVisio}
         >
@@ -830,6 +834,24 @@
   }
   .corps.avec-bande {
     padding-right: 36px;
+  }
+  /* D1440 : la colonne entière, sur grand écran. */
+  .corps.avec-colonne {
+    padding-right: 340px;
+  }
+  .droite.colonne {
+    width: 340px;
+    height: 100%;
+    gap: 0;
+    padding: 0;
+    background: rgba(4, 10, 22, 0.82);
+    border-left: 1px solid rgba(120, 190, 255, 0.16);
+    backdrop-filter: blur(12px);
+    pointer-events: auto;
+  }
+  .droite.colonne > :global(*) {
+    border-width: 0 0 1px;
+    backdrop-filter: none;
   }
   .droite.cachee.bande {
     width: 36px;

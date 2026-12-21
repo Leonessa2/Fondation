@@ -658,7 +658,6 @@
     <!-- La vue Composant d'un véhicule (D547) : il ne voyage qu'avec sa flotte. -->
     {#if solo}
       {@render verdict(flotte)}
-      {@render route(flotte)}
     {:else}
       {@render bande(flotte)}
       {#if flotte.trajet}<nav class="retour"><span class="jeton mono roule">{remplir(t.en_route, { lieu: nomLieu(vue, but ?? flotte.position) })}</span></nav>{/if}
@@ -760,6 +759,9 @@
         </div>
       </div>
     </section>
+
+    <!-- D1440 (Preda, 21/12) : « À l'arrêt » et ses gestes, sous la fiche du véhicule, au-dessus des équipements. -->
+    {#if solo}{@render route(flotte)}{/if}
 
     <!-- Les équipements : un véhicule en est fait comme une base est faite de bâtiments. -->
     <section class="equipements" class:encadre={montre('vehicule:equipements')}>
