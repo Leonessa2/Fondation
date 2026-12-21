@@ -11,6 +11,7 @@
   import { nombre, poids, remplir, taux } from '../../lib/format';
   import { photoObjet } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
+  import { enStock } from '../../lib/vivres';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import { echeance } from './institutions';
@@ -68,7 +69,7 @@
       .map((b) => ({
         b,
         remporte: (vue.etat.commandes_livrees?.[b.id] ?? 0) > 1e-6,
-        manque: Math.max(0, b.quantite - (vue.etat.entrepot[b.objet] ?? 0) - 1e-6),
+        manque: Math.max(0, b.quantite - enStock(vue.etat.entrepot, b.objet) - 1e-6),
         tx: Math.floor(b.quantite * (b.prix_tx + b.prime_tx) + 1e-9),
       })),
   );

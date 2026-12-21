@@ -55,6 +55,7 @@ import type { DemandeRetrait } from '../types/DemandeRetrait';
 import type { Fret } from '../types/Fret';
 import type { DemandeAnnonce } from '../types/DemandeAnnonce';
 import type { DemandeComptoir } from '../types/DemandeComptoir';
+import type { DemandeStation } from '../types/DemandeStation';
 import type { DemandeRecyclage } from '../types/DemandeRecyclage';
 import type { DemandeVote } from '../types/DemandeVote';
 import type { Parlement } from '../types/Parlement';
@@ -192,6 +193,7 @@ export const api = {
   comptoir: () => appel<Comptoir>('GET', '/comptoir'),
   vendreComptoir: (demande: DemandeAnnonce) => appel<ReponseBase>('POST', '/comptoir/vendre', demande),
   acheterComptoir: (demande: DemandeComptoir) => appel<ReponseBase>('POST', '/comptoir/acheter', demande),
+  acheterStation: (demande: DemandeStation) => appel<ReponseBase>('POST', '/station/acheter', demande),
   retirerComptoir: (demande: DemandeComptoir) => appel<ReponseBase>('POST', '/comptoir/retirer', demande),
   /** D945 : la bourse de fret et le train de la ligue Logistic. */
   fret: () => appel<Fret>('GET', '/fret'),

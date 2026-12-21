@@ -2,6 +2,7 @@
 // Il n'est téléchargé que par les écrans de jeu.
 
 import type { Bilan } from '../types/Bilan';
+import type { BilanCarburant } from '../types/BilanCarburant';
 import type { Donnees } from '../types/Donnees';
 import type { Estimation } from '../types/Estimation';
 import type { EstimationVague } from '../types/EstimationVague';
@@ -26,6 +27,10 @@ export interface Moteur {
   bilan(etat: EtatBase): Bilan | null;
   /** Le trajet que ferait une flotte partie maintenant (aucun : inaccessible par la terre). */
   trajet(etatJson: string, flotte: number, x: number, y: number, maintenant: number): Trajet | null;
+  /** D1462 : le carburant du trajet, du retour et du plein le plus proche (aucun : pas de moteur, ou prise en main). */
+  bilanCarburant(etatJson: string, flotte: number, x: number, y: number, maintenant: number): BilanCarburant | null;
+  /** D1458 : les cases inondées par les barrages rompus (1 : lente, 2 : fermée) ; vide s'ils tiennent. */
+  crue(etatJson: string, maintenant: number): Uint8Array;
   /** D966 : les cases (480 × 300, 1 : atteignable) qu'une flotte au sol peut atteindre ; vide pour une flotte qui vole. */
   atteignables(etatJson: string, flotte: number, maintenant: number): Uint8Array;
   /** D1432 : l'attaque d'une ruche jouée à blanc : les deux camps et les chances (aucune : la ruche est détruite). */
@@ -77,6 +82,9 @@ export function chargerMoteur(): Promise<Moteur> {
       bilan: (etat) => lire<Bilan>(module.bilan_base(JSON.stringify(etat))),
       trajet: (etatJson, flotte, x, y, maintenant) =>
         lire<Trajet>(module.trajet_flotte(etatJson, flotte, x, y, maintenant)),
+      bilanCarburant: (etatJson, flotte, x, y, maintenant) =>
+        lire<BilanCarburant>(module.bilan_carburant(etatJson, flotte, x, y, maintenant)),
+      crue: (etatJson, maintenant) => module.cases_crue(etatJson, maintenant),
       atteignables: (etatJson, flotte, maintenant) => module.cases_atteignables(etatJson, flotte, maintenant),
       estimerAttaque: (etatJson, flotte, ruche, maintenant) =>
         lire<Estimation>(module.estimer_attaque(etatJson, flotte, ruche, maintenant)),

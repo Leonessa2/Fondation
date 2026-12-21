@@ -119,11 +119,11 @@ if(REEL){
       A:placer('A',zone),D:placer('D',zoneD),front:{A:-.2,D:.2}};
   }else if(REEL.base){T.bat.n='Base';
     SC.reel={tab:'Replay',title:REEL.titre||'Défense de la base',seed:5,max:Math.max(1,REEL.salves.length),base:1,reel:1,lieu:REEL.lieu||'teide-ete',
-      meteo:REEL.meteo||'',who:REEL.who||["L'Essaim",'Votre base'],names:REEL.noms||['',''],
+      meteo:REEL.meteo||'',who:REEL.who||["L'Essaim",'Ta base'],names:REEL.noms||['',''],
       tacA:['','','',{}],tacD:['','','',{}],cA:['tank'].concat(ordre).filter(t=>dans('A').includes(t)),cD:(REEL.bouclier?['bou']:[]).concat(['bat','inf','tank'].filter(t=>dans('D').includes(t))),
       A:placer('A',zoneBase),D:colonie,front:{A:.12,D:0}};
   }else SC.reel={tab:'Replay',title:REEL.titre||"Contre l'Essaim",seed:13,max:Math.max(1,REEL.salves.length),ess:1,reel:1,lieu:REEL.lieu||'teide-essaim',
-    meteo:REEL.meteo||'',who:REEL.who||['Votre flotte',"L'Essaim"],names:REEL.noms||['',''],
+    meteo:REEL.meteo||'',who:REEL.who||['Ta flotte',"L'Essaim"],names:REEL.noms||['',''],
     tacA:['','','',{}],tacD:['','','',{}],cA:['tank'],cD:ordre.filter(t=>dans('D').includes(t)),
     A:placer('A',zone),D:placer('D',zone),front:{A:-.12,D:-.35}};
 }
@@ -1138,7 +1138,7 @@ let HUD={};
 function buildHUD(){
   const S=G.S,rs=document.documentElement.style,dc=sideCol('D');
   rs.setProperty('--red',S.ess?col(mix(dc,[255,255,255],.25),1):'#ff5263');rs.setProperty('--d1',col(dc.map(v=>v*.75),.95));rs.setProperty('--d2',col(dc,.72));rs.setProperty('--dl',col(dc,.6));document.getElementById('title').textContent=S.title;
-  document.getElementById('locT').innerHTML=S.space?`Orbite de ${lieu.planete} <small>· système ${sysOf(lieu.planete)}</small>`:`${lieu.planete} · ${lieu.titre} <small>· ${lieu.saison}</small>`;
+  document.getElementById('locT').innerHTML=S.space?`Orbite de ${lieu.planete} <small>· système ${sysOf(lieu.planete)}</small>`:`${lieu.planete} · ${lieu.titre}${REEL?'':` <small>· ${lieu.saison}</small>`}`;
   document.getElementById('basebar').classList.toggle('on',!!S.base);document.getElementById('domW').classList.toggle('on',!!(S.base&&lieu.dome));
   const nt=document.getElementById('note');const notes=[S.meteo,S.note].filter(Boolean).join(' · ');nt.textContent=notes;nt.classList.toggle('on',!!notes);
   document.getElementById('pips').innerHTML=Array.from({length:S.max},()=>'<i></i>').join('');

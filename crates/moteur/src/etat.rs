@@ -92,13 +92,14 @@ pub const TUTO_EN_ROUTE_VILLE: u8 = 34;
 pub const TUTO_LIVRER: u8 = 35;
 pub const TUTO_ACHETER_CARBURANT: u8 = 36;
 pub const TUTO_RENTRER: u8 = 37;
-/// Pendant le retour : la base est réparée, les robots reprennent la Foreuse.
-pub const TUTO_REPRENDRE_ROBOTS: u8 = 38;
-pub const TUTO_REMETTRE_FOREUSE: u8 = 39;
+/// D1369 : pendant que le Fox rentre, le joueur raffine son minerai. L'étape 39 (remettre les robots à la Foreuse,
+/// retirée en D1357) ne se joue plus.
+pub const TUTO_RAFFINER: u8 = 38;
 pub const TUTO_DECHARGER: u8 = 40;
 pub const TUTO_RELANCER_PERIMETRE: u8 = 41;
 pub const TUTO_POSER_TOURELLES: u8 = 42;
-pub const TUTO_RAFFINER: u8 = 43;
+/// D1369 : la horde attaque ; repoussée, la Capitale accorde le crédit de développement, et le jeu libre commence.
+pub const TUTO_CREDIT: u8 = 43;
 // 44 à 46 : les anciennes étapes du Recycleur (D552), retirées en D855.
 /// Fin de ce qui est écrit : le joueur joue librement avec ce qui est rebranché. Les autres
 /// bâtiments attendent la suite du scénario.
@@ -363,6 +364,13 @@ pub struct EtatBase {
     /// D1166 : ses dons de plaques aux infrastructures, que le serveur inscrit après l'action.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dons_infra: Vec<crate::infrastructures::DonInfra>,
+    /// D1460 : les rations des garnisons de sa planète (`bastion:3`, `metropole:x`, `capitale`) ; le serveur les écrit.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub vivres: BTreeMap<String, crate::vivres::Vivres>,
+    /// D1460 : ses livraisons de rations, que le serveur porte aux garnisons après l'action.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(skip)]
+    pub dons_rations: Vec<crate::vivres::DonRations>,
     /// D1427 : les plaques données ou posées sur les structures d'État et leur civisme, que le serveur doit inscrire.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(skip)]
@@ -1021,6 +1029,8 @@ impl EtatBase {
             besoins_capitale: Vec::new(),
             infras_pct: BTreeMap::new(),
             dons_infra: Vec::new(),
+            vivres: BTreeMap::new(),
+            dons_rations: Vec::new(),
             plaques_civisme: Vec::new(),
             chantiers_pct: BTreeMap::new(),
             engagements_chantier: Vec::new(),
@@ -1773,12 +1783,17 @@ impl EtatBase {
             self.livrer_scriptes(d);
             self.tutoriel = TUTO_REGLER_CHARGE;
         }
-        // Les robots passent de l'équipe de maintenance à la Foreuse (D544).
-        if self.tutoriel == TUTO_REPRENDRE_ROBOTS && self.commandement.maintenance.is_empty() {
-            self.tutoriel = TUTO_REMETTRE_FOREUSE;
-        }
-        if self.tutoriel == TUTO_REMETTRE_FOREUSE && !robots_en_stock {
+        // D1369 : une partie arrêtée à l'ancienne étape 39 reprend au déchargement du Fox.
+        if self.tutoriel == TUTO_RAFFINER + 1 {
             self.tutoriel = TUTO_DECHARGER;
+        }
+        // Raffiner demande du minerai : il ne peut pas manquer.
+        if self.tutoriel == TUTO_RAFFINER && self.stock("minerai_brut") < 1.0 {
+            self.ajouter("minerai_brut", d.depart.arrivee.raffinage_minerai);
+        }
+        // Le crédit pris, le jeu libre commence (une partie plus ancienne l'a parfois pris avant la mission).
+        if self.tutoriel == TUTO_CREDIT && self.pret_depart {
+            self.tutoriel = TUTO_LIBRE;
         }
         if self.tutoriel == TUTO_POSER_TOURELLES && !self.tourelles.is_empty() {
             let reste = self.stock(crate::armes::VIEUX_STOCK) >= 1.0 - EPSILON;
@@ -1787,10 +1802,9 @@ impl EtatBase {
                 .perimetre
                 .places(self.niveau(IdBatiment::Perimetre));
             if !reste || self.tourelles.len() >= places {
-                // Les défenses tiennent : la horde s'éloigne. Les robots ont sorti du minerai.
+                // Les défenses sont prêtes : la horde quitte la carte, elle attaque la base.
                 self.horde = None;
-                self.ajouter("minerai_brut", d.depart.arrivee.raffinage_minerai);
-                self.tutoriel = TUTO_RAFFINER;
+                self.tutoriel = TUTO_CREDIT;
             }
         }
     }

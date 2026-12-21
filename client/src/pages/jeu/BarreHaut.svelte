@@ -30,6 +30,7 @@
   import { ui } from '../../lib/interface.svelte';
   import { totalNouveaux } from '../../lib/radio.svelte';
   import { vagueReperee } from '../../lib/combat.svelte';
+  import { ouvrirResume } from '../../lib/onglets.svelte';
   import { favoris, garderFavoris } from '../../lib/favoris.svelte';
   import Reglages from './Reglages.svelte';
   import Lien from '../../lib/Lien.svelte';
@@ -427,7 +428,13 @@
 {/snippet}
 
 {#snippet attaque()}
-  <Lien vers={cheminBatiment('perimetre')} classe="attaque">{remplir(t.vague, { temps: rebours(Math.max(0, vague!.arrivee - vue.maintenant)) })}</Lien>
+  {@const dit = remplir(t.vague, { temps: rebours(Math.max(0, vague!.arrivee - vue.maintenant)) })}
+  <!-- D1459 : la première horde se prépare au Résumé (D1366), les suivantes au Périmètre. -->
+  {#if vague!.premiere}
+    <button class="attaque" onclick={ouvrirResume}>{dit}</button>
+  {:else}
+    <Lien vers={cheminBatiment('perimetre')} classe="attaque">{dit}</Lien>
+  {/if}
 {/snippet}
 
 {#if ui.etroit}

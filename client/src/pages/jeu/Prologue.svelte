@@ -456,7 +456,8 @@
       transform: scaleX(-1) translateX(-100%);
     }
   }
-  .p-capsule .legende {
+  .p-capsule .legende,
+  .p-capsule .passer {
     z-index: 3;
   }
 

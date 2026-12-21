@@ -338,6 +338,8 @@ const PHOTOS_OBJETS: Record<string, string> = {
   munitions: obj_munitions,
   // D862 : les munitions des tourelles, en attendant leurs propres photos.
   munitions_normale: obj_munitions,
+  // D1458 : la Charge de brèche, en attendant sa photo.
+  charge_breche: obj_missile,
   munitions_percante: obj_munitions,
   munitions_siege: obj_munitions,
   munitions_magique: obj_munitions,

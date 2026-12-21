@@ -341,6 +341,27 @@ pub fn cases_atteignables(depuis: Point, terrain: Terrain) -> Vec<u8> {
     m.iter().map(|&k| u8::from(k != 0 && k == n)).collect()
 }
 
+/// D1458 : ce que la crue des barrages rompus change à la carte, un octet par case : 0 rien, 1 inondée mais franchissable
+/// (lente), 2 fermée ; vide sans barrage rompu.
+pub fn crue(terrain: Terrain) -> Vec<u8> {
+    if terrain.barrages == 0 {
+        return Vec::new();
+    }
+    let avant = sortes(Terrain {
+        barrages: 0,
+        ..terrain
+    });
+    avant
+        .iter()
+        .zip(sortes(terrain))
+        .map(|(a, b)| match (a == b, *b) {
+            (true, _) => 0,
+            (false, 0) => 2,
+            _ => 1,
+        })
+        .collect()
+}
+
 /// Comme [`relies`], en partant et en arrivant à la terre la plus proche quand l'un des deux points est dans l'eau
 /// (une couvée née d'un nid, D683).
 pub fn atteignable(a: Point, b: Point, terrain: Terrain) -> bool {

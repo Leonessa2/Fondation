@@ -18,6 +18,7 @@
   import { IMAGES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
   import { CAPITALE } from '../../lib/regions';
+  import { enStock } from '../../lib/vivres';
   import textes from '../../textes/fr.json';
   import type { FicheInfrastructure } from '../../types/FicheInfrastructure';
   import type { Production } from '../../types/Production';
@@ -579,7 +580,7 @@
                   {:else}
                     <ul class="rangs">
                       {#each besoinsJour as b (b.id)}
-                        {@const manque = b.quantite - (vue.etat.entrepot[b.objet] ?? 0)}
+                        {@const manque = b.quantite - enStock(vue.etat.entrepot, b.objet)}
                         <li class="besoin"><span>{nomObjet(b.objet)}</span><span class="mono">{remplir(t.besoin_ligne, { q: quantiteCourte(b.objet, b.quantite), prix: nombre(b.prix_tx), prime: nombre(b.prime_tx) })}</span>
                           {#if (vue.etat.commandes_livrees?.[b.id] ?? 0) > 1e-6}
                             <b class="fait">{tco.besoin_remporte}</b>

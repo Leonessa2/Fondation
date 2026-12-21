@@ -30,7 +30,7 @@
         "texte": "Raffine le minerai, vends aux compagnies des Métropoles, emprunte, investis."
       }
     ],
-    "surtitre": "Système Hélia · Planète Teide",
+    "surtitre": "Système Hélia · Teide, Aliare, Celean",
     "titre": "FONDATION",
     "accroche": "Bâtis ta base, exploite la planète, tiens la frontière. Le monde continue de tourner quand tu dors.",
     "inscription": "Créer mon compte",
@@ -67,6 +67,7 @@
     "fait_texte": "Un message vient de partir vers {email}. Clique sur le lien qu’il contient pour activer ton compte (valable 48 heures).",
     "fait_spam": "Rien reçu après quelques minutes ? Regarde dans les indésirables, ou renvoie le message.",
     "renvoyer": "Renvoyer le message",
+    "corriger": "Corriger mon adresse",
     "renvoye": "Message renvoyé.",
     "planete": "Ta planète",
     "planete_aide": "Sans choix, tu rejoins la moins peuplée. On ne change plus de planète ensuite. Une planète pleine n’accueille plus personne.",
@@ -139,7 +140,7 @@
       "facultatif": "facultatif",
       "biographie_aide": "D’où viens-tu ? Qu’as-tu fait avant ?",
       "signer": "Signer et sortir",
-      "capsule": "Il récupère ses affaires et entre dans la capsule. Elle se referme.",
+      "capsule": "Tu récupères tes affaires et tu entres dans la capsule. Elle se referme.",
       "planete_legende": "Choisis ta planète de largage",
       "precedente": "Planète précédente",
       "suivante": "Planète suivante",
@@ -316,6 +317,7 @@
       "sabote": "{nom} part saboter le Superviseur {n}.",
       "sabote_structure": "{nom} part saboter : {cible}.",
       "saboter_infra": "Abîmée, elle fait perdre de la productivité aux ateliers de la Capitale de sa planète, le temps qu’elle se répare d’elle-même ({p} % au plus quand elle tombe).",
+      "saboter_barrage": "Il faut une Charge de brèche en soute (camps de marché noir), perdue à l’attaque. Sous la moitié de son état, le barrage cède : sa crue ferme ou ralentit des routes de toute la planète.",
       "fiche_infra": "Ouvrir sa fiche",
       "nom_superviseur": "Superviseur {n}",
       "nom_capitale": "la Capitale",
@@ -929,6 +931,7 @@
       "veh_lance_missiles": "Lance-missiles",
       "veh_atelier": "Atelier",
       "sonar": "Sonar",
+      "charge_breche": "Charge de brèche",
       "missile_assaut_1": "Missile d’assaut Gen I",
       "missile_assaut_2": "Missile d’assaut Gen II",
       "contremesure_1": "Contre-mesure Gen I",
@@ -1769,6 +1772,7 @@
       "recrues_manquantes": "Un Marine se forme avec dix recrues de la Caserne : installe-la, et attends qu’elle les ait formées.",
       "lance_missiles_requis": "Il faut le Lance-missiles installé et en état.",
       "gare_requise": "Ton train et la bourse de fret se gèrent depuis ta Gare : installe-la d’abord.",
+      "charge_requise": "Il faut une Charge de brèche en soute pour faire céder un barrage. Les camps de marché noir en vendent.",
       "missile_manquant": "Charge d’abord un missile d’assaut dans le Lance-missiles.",
       "ouvriers_manquants": "Pas assez de robots dans l’inventaire pour ce chantier : retire-en d’une ligne, ou loue des ouvriers à Agency.",
       "hors_saison": "Hors saison : la ferme ne vend pas ce produit en ce moment.",
@@ -2567,6 +2571,7 @@
       "kit_recycleur": "Bâtiment livré en pièces détachées. La notice est recyclable, elle aussi.",
       "colis": "Contenu inconnu. Le transporteur préfère ne pas savoir non plus.",
       "veh_lance_missiles": "Pour régler les différends à distance. La distance de sécurité, elle, reste à négocier.",
+      "charge_breche": "Ouvre toutes les portes. Surtout celles qui retiennent un lac.",
       "missile_assaut_1": "Trouve toujours sa cible. Contrairement au service après-vente.",
       "missile_assaut_2": "La même chose, en plus convaincant. Les Workers jurent qu’ils n’ont rien changé au mode d’emploi.",
       "contremesure_1": "Un leurre qui part en criant « par ici ! ». Ça marche plus souvent qu’on ne voudrait l’admettre.",
@@ -2807,7 +2812,7 @@
       "retrograde": "{nom} redescend au niveau {n}.",
       "annuler": "Annuler",
       "metropole": "Aller à la Métropole",
-      "energie_seul": "Énergie du bâtiment seul",
+      "energie_seul": "Énergie du bâtiment",
       "consomme": "Consomme",
       "contenu_de": "Dans : {equipement} · {vehicule}",
       "affecter_maintenance": "Affecter à la maintenance",
@@ -2868,6 +2873,7 @@
         "compost": "Ce que deviennent les denrées périmées. Sellr le rachète.",
         "epluchures": "Restes des machines de la Cuisine. Sellr les rachète.",
         "munitions": "Alimentent les tourelles des bastions du front : tu peux en livrer avec une flotte. Une horde ne s’arrête pas à un bastion à sec.",
+        "charge_breche": "À emporter en soute pour saboter un barrage d’une autre planète : une charge par attaque, perdue avec elle. Interdite par le régime : vendue seulement dans les camps de marché noir.",
         "missile_assaut": "Se charge au Lance-missiles (Raiders). Frappe une couvée à portée, et part de lui-même sur une horde qui attaque la colonie.",
         "contremesure": "Se charge au Lance-missiles (Raiders). Pare les missiles d’en face.",
         "hexatag": "Ta clé personnelle. Elle transfère ton Aide de camp dans le Commandement.",
@@ -3173,10 +3179,10 @@
         "Repair est passé, l’Excavation tourne et tes robots réparent la base.",
         "L’Essaim est passé sans nous voir, Sellr t’a acheté ton minerai et l’Excavation est retapée.",
         "La Centrale tourne plus fort : la restauration peut continuer.",
-        "Prêt en poche, réseaux payés, première mission choisie : tu connais ta planète.",
+        "Première mission choisie : tu connais ta planète.",
         "Le Fox est remonté, et il a chargé sa première cargaison.",
-        "Livraison faite malgré la horde, et le Fox est rentré à la base.",
-        "Périmètre rallumé, tourelles posées, Raffinerie en marche : ta base est à l’abri."
+        "Livraison faite malgré la horde, et le Fox est sur le retour.",
+        "Raffinerie en marche, tourelles posées, horde repoussée : ta base est à l’abri."
       ]
     },
     "alerte": {
@@ -3242,7 +3248,8 @@
         "texte": "Ta clé personnelle. Ton Aide de camp y dort depuis le départ : transfère-la dans le Commandement pour réveiller l’avant-poste.",
         "transferer": "Transférer",
         "fait": "Aide de camp transférée dans le Commandement.",
-        "inserer": "Console éteinte. Clique sur ton Hexatag pour l’examiner."
+        "inserer": "Console éteinte. Clique sur ton Hexatag pour l’examiner.",
+        "inserer_tel": "Console éteinte. Touche ton Hexatag pour l’examiner."
       },
       "offre": {
         "titre": "Offre {de}",
@@ -3665,26 +3672,9 @@
             "attend": "capitale"
           },
           {
-            "code": "E18M3B",
-            "voix": "ia",
-            "texte": "D’abord, de quoi grandir : la Capitale fait crédit aux nouveaux colons, par Floresance. Entre chez Floresance.",
-            "attend": "service:floresance"
-          },
-          {
-            "code": "E18M3C",
-            "voix": "ia",
-            "texte": "Prends le crédit de développement : {pret} TX, tout de suite, à {taux} %.",
-            "attend": "pret_depart"
-          },
-          {
-            "code": "E18M3E",
-            "voix": "ia",
-            "texte": "Il se rembourse seul : {part} % de chaque vente de minerai, et pas un TX d’intérêt. Dépense-le : des bâtiments plus hauts, une Fonderie, un second véhicule, de quoi renforcer la Centrale. L’argent qui dort ne construit rien."
-          },
-          {
             "code": "E18M4",
             "voix": "ia",
-            "texte": "Maintenant, l’onglet Preum’s : c’est là qu’on trouve les missions.",
+            "texte": "Entre chez Preum’s : c’est là qu’on trouve les missions.",
             "attend": "service:preums"
           },
           {
@@ -3759,7 +3749,7 @@
           {
             "code": "E20M10",
             "voix": "ia",
-            "texte": "Et les losanges violets… l’Essaim. Face à lui, les forts du Front tiennent les ruches en respect : vert, le fort tient ; rouge, il est à sec. S’ils tombent tous, la planète est perdue.",
+            "texte": "Et là… l’Essaim et ses ruches. Face à lui, les forts du Front tiennent les ruches en respect : vert, le fort tient ; rouge, il est à sec. S’ils tombent tous, la planète est perdue.",
             "montre": "carte:essaim"
           },
           {
@@ -4064,39 +4054,27 @@
         ],
         "38": [
           {
-            "code": "E33M2",
+            "code": "E33M5",
             "voix": "ia",
-            "texte": "Cette horde traîne vers chez nous : je vais réamorcer les défenses. Bonne nouvelle, les robots ont fini de réparer la base : 0 % de dégâts ! Ils seront plus utiles à l’Excavation."
+            "texte": "Le Fox rentre tout seul. Et bonne nouvelle : les robots ont fini de réparer la base, 0 % de dégâts ! Je les ai renvoyés à l’Excavation."
           },
           {
-            "code": "E33M3",
+            "code": "E33M6",
             "voix": "ia",
-            "texte": "Le Fox rentre tout seul : reviens à la base.",
-            "attend": "base"
-          },
-          {
-            "code": "E33M4",
-            "voix": "ia",
-            "texte": "Va au Chantier, clique sur l’équipe de maintenance, puis sur « Retirer vers l’Entrepôt »."
-          }
-        ],
-        "39": [
-          {
-            "code": "E34M1",
-            "voix": "ia",
-            "texte": "Réattribue-les à l’Excavation. Tu connais le chemin."
+            "texte": "En attendant, gagnons mieux notre vie. J’ai reconnecté la Raffinerie : du minerai brut entre, des minerais en sortent, dont un qu’on ne trouve que sur Teide. Ouvre la Raffinerie, prends le minerai dans la barre rapide, en bas, et charge-la.",
+            "tel": "En attendant, gagnons mieux notre vie. J’ai reconnecté la Raffinerie : du minerai brut entre, des minerais en sortent, dont un qu’on ne trouve que sur Teide. Ouvre la Raffinerie, touche le minerai dans la barre rapide, et charge-la."
           }
         ],
         "40": [
           {
-            "code": "E35M0",
+            "code": "E35M3",
             "voix": "ia",
-            "texte": "Bonne nouvelle : les robots ont fini de réparer la base, 0 % de dégâts ! Leur travail fini, je les ai renvoyés à l’Excavation : le minerai n’attend pas."
+            "texte": "Téidite, que les autres planètes s’arrachent, et un peu de ferrite, de cuprite, d’aluminium : tout est dans l’Entrepôt, prêt à vendre. Le reste part en déchets : on s’en occupera plus tard."
           },
           {
             "code": "E35M2",
             "voix": "ia",
-            "texte": "Mais cette horde traîne vers chez nous, et le Périmètre est éteint faute de courant : ses tourelles avec. Le carburant du Fox va remettre la Centrale à flot."
+            "texte": "Mais la horde traîne vers chez nous, et le Périmètre est éteint faute de courant : ses tourelles avec. Le carburant du Fox va remettre la Centrale à flot."
           },
           {
             "code": "E35M1",
@@ -4127,27 +4105,34 @@
             "attend": "combat"
           },
           {
-            "code": "E38M2",
+            "code": "E38M4",
             "voix": "ia",
-            "texte": "Repoussée ! Les tourelles ont tenu : nous sommes à l’abri. Parlons argent : le minerai brut rapporte peu, il faut le raffiner. J’ai reconnecté la Raffinerie."
+            "texte": "Repoussée ! Les tourelles ont tenu… Regarde-nous : une épave au réveil, et une horde qui s’y casse les dents."
           },
           {
-            "code": "E38M3",
+            "code": "E38M5",
             "voix": "ia",
-            "texte": "C’est simple : du minerai brut entre, des minerais en sortent, dont un qu’on ne trouve que sur Teide. Ouvre la Raffinerie, prends le minerai dans la barre rapide, en bas, et charge-la.",
-            "tel": "C’est simple : du minerai brut entre, des minerais en sortent, dont un qu’on ne trouve que sur Teide. Ouvre la Raffinerie, touche le minerai dans la barre rapide, et charge-la."
+            "texte": "Ça s’est vu de loin : la Capitale nous appelle. Elle fait crédit aux avant-postes qui tiennent. Va à la Capitale.",
+            "attend": "capitale"
+          },
+          {
+            "code": "E38M6",
+            "voix": "ia",
+            "texte": "Entre chez Floresance.",
+            "attend": "service:floresance"
+          },
+          {
+            "code": "E38M7",
+            "voix": "ia",
+            "texte": "Prends le crédit de développement : {pret} TX, tout de suite, à {taux} %.",
+            "attend": "pret_depart"
           }
         ],
         "47": [
           {
-            "code": "E39M2",
+            "code": "E41M4",
             "voix": "ia",
-            "texte": "Téidite, que les autres planètes s’arrachent, et un peu de ferrite, de cuprite, d’aluminium : tout est dans l’Entrepôt, prêt à vendre. Petit problème : près de la moitié ressort en déchets, et personne ne les rachète."
-          },
-          {
-            "code": "E39M3",
-            "voix": "ia",
-            "texte": "Agency, à la Métropole, vend des Recycleurs en kit : une fois livré, clique dessus dans l’Entrepôt pour l’installer. Le Fox a refait le plein."
+            "texte": "Il se rembourse seul : {part} % de chaque vente de minerai, sans intérêt. Dépense-le : des bâtiments plus hauts, un second véhicule, des défenses. L’argent qui dort ne construit rien."
           },
           {
             "code": "E41M1",
@@ -4170,7 +4155,7 @@
           {
             "code": "E42M1",
             "voix": "ia",
-            "texte": "Une épave, une horde, et regarde-nous : une base qui tourne ! Maintenant, c’est toi qui décides. J’ai ouvert ton carnet, dans la base : produire, explorer ou défendre, commence par ce qui te plaît. Et ne traîne pas : une horde sort de sa ruche. Elle sera là dans une demi-heure, et trois tourelles ne suffiront pas. J’ai préparé la liste de ce qui peut nous sauver."
+            "texte": "Maintenant, c’est toi qui décides. J’ai ouvert ton carnet, dans la base : produire, explorer ou défendre, commence par ce qui te plaît. Et ne traîne pas : une autre horde sort de sa ruche. Elle sera là dans une demi-heure, et trois tourelles ne suffiront pas. J’ai préparé la liste de ce qui peut nous sauver."
           }
         ]
       },
@@ -4352,7 +4337,45 @@
         "capacite": "Capacité",
         "production": "Production nette",
         "energie": "Énergie consommée",
-        "energie_seul": "Énergie du bâtiment seul",
+        "energie_seul": "Énergie du bâtiment",
+        "tu_gagnes": "Tu gagnes",
+        "rien_de_neuf": "Rien de neuf à ce niveau.",
+        "palier": "Prochain cap au niveau {n} :",
+        "gains": {
+          "robots": { "nom": "Places de robots" },
+          "lignes": { "nom": "Lignes" },
+          "emplacements": { "nom": "Machines par étage" },
+          "outils": { "nom": "Modules" },
+          "generation": { "nom": "Génération acceptée" },
+          "combustible_kg": { "nom": "Réserve de combustible", "unite": "kg" },
+          "capacite_kg": { "nom": "Place dans l’Entrepôt", "unite": "kg" },
+          "cuve_kg": { "nom": "Place dans la Cuve", "unite": "kg" },
+          "cuve_lignes": { "nom": "Liquides dans la Cuve" },
+          "batiments": { "nom": "Places de bâtiments" },
+          "personnel": { "nom": "Places de personnel" },
+          "baies": { "nom": "Baies de calcul" },
+          "commandes": { "nom": "Commandes à la fois" },
+          "hangars": { "nom": "Hangars" },
+          "flottes": { "nom": "Flottes" },
+          "tourelles": { "nom": "Places de tourelles" },
+          "generateurs": { "nom": "Générateurs du Dôme" },
+          "modules": { "nom": "Modules" },
+          "machines": { "nom": "Machines par ligne" },
+          "entrees": { "nom": "Entrées par ligne" },
+          "debit_kg_h": { "nom": "Débit", "unite": "kg/h" },
+          "debit_h": { "nom": "Débit", "unite": "pièces/h" },
+          "vitesse_pct": { "nom": "Vitesse en plus", "unite": "%" },
+          "travaux_pct": { "nom": "Travaux plus rapides", "unite": "%" },
+          "remise_pct": { "nom": "Remise sur les travaux", "unite": "%" },
+          "frais_pct": { "nom": "Frais de Bourse", "unite": "%" },
+          "recrues_jour": { "nom": "Recrues par jour" },
+          "recrues_max": { "nom": "Recrues en attente" },
+          "vue_km": { "nom": "Portée du radar", "unite": "km" },
+          "portee_km": { "nom": "Portée des missiles", "unite": "km" },
+          "recherches": { "nom": "Les recherches s’ouvrent" },
+          "stockage_kg": { "nom": "Stockage", "unite": "kg" },
+          "sante_base": { "nom": "PV de la base" }
+        },
         "cpu": "CPU demandé",
         "energie_base": "Énergie de la base",
         "cpu_base": "CPU de la base",
@@ -5229,11 +5252,13 @@
       "flotte_requise": "Nécessite une flotte",
       "chambre": "Chambre de Commerce",
       "aucune_flotte": "Aucune flotte sur Teide",
+      "choisir_flotte": "Aucune flotte choisie. Clique sur l’une d’elles pour la déplacer ou agir avec elle.",
+      "flotte_a_choisir": "Choisis une flotte en bas de la carte pour l’envoyer ici.",
+      "relacher": "Relâcher cette flotte [Échap]",
       "se_deplacer": "Se déplacer",
       "annuler": "Annuler",
       "deplacement_aide_tel": "Touche la carte : c’est là que la flotte ira.",
       "deplacement_survol": "{temps} ({reel} réelles)",
-      "deplacement_carburant": "{kg} kg de carburant",
       "aller_a": "Aller à…",
       "aller_champ": "Coordonnées ou nom d’un lieu",
       "aller_rien": "Aucun lieu de ce nom.",
@@ -5346,8 +5371,13 @@
       "radio_mobilisation": "Drôle d’agitation au Spatioport de la Capitale : des flottes armées décollent en hâte. Mieux vaut ne pas traîner là où il ne faut pas.",
       "iris": "Iris",
       "iris_texte": "La porte de la Capitale vers les autres planètes : une flotte faite seulement de véhicules Logistique, arrêtée devant, passe vers une de leurs Métropoles en {temps}, sans carburant, pour un péage de {tx} TX. Passage officiel : pas d’alerte. Retour par l’Iris depuis l’escale, péage payé dans la monnaie de la planète.",
-      "mines": { "mine_ferrifere": "Mine ferrifère", "mine_legere": "Mine des métaux légers", "mine_precieuse": "Mine des métaux précieux", "ferme_verger": "Verger hydroponique", "ferme_potager": "Potager hydroponique", "ferme_serres": "Serres hydroponiques", "raffinerie_petroliere": "Raffinerie pétrolière", "usine_munitions": "Usine de munitions", "habitations_nord": "Habitations de la Capitale", "habitations_sud": "Habitations de Port-Sélène" },
+      "mines": { "mine_ferrifere": "Mine ferrifère", "mine_legere": "Mine des métaux légers", "mine_precieuse": "Mine des métaux précieux", "ferme_verger": "Verger hydroponique", "ferme_potager": "Potager hydroponique", "ferme_serres": "Serres hydroponiques", "raffinerie_petroliere": "Raffinerie pétrolière", "usine_munitions": "Usine de munitions", "habitations_nord": "Habitations de la Capitale", "habitations_sud": "Habitations de Port-Sélène", "barrage_1": "Barrage 1", "barrage_2": "Barrage 2", "barrage_3": "Barrage 3" },
       "infra_texte": "Une infrastructure de la Capitale : son état règle la productivité de ses ateliers. Elle est fortifiée comme un Superviseur.",
+      "barrage_texte": "Il retient l’eau de la planète.",
+      "barrage_tient": "Il tient : aucune crue.",
+      "barrage_abime": "Endommagé ({etat} %), il tient encore. Sous 50 %, il cède. Des plaques données par les colons le réparent.",
+      "barrage_crue": "Il a cédé ({etat} %) : sa crue inonde la carte. En bleu clair, les flottes au sol passent encore, lentement ; en bleu foncé, elles ne passent plus. La crue finit à la saison prochaine, dans {temps}, ou dès qu’il est réparé à 100 %.",
+      "barrage_plaques": "Donner des plaques",
       "infra_abimee": "Abîmée : état {etat} %, elle ôte {perte} % à la production de la Capitale.",
       "ferme_texte": "Une ferme hydroponique de la Capitale. Elle vend ses produits de saison à une flotte à quai sur la ferme. En ce moment : {maintenant}. Au fil des saisons : {saisons}.",
       "mine_texte": "Une mine industrielle de la Capitale. Elle vend ses roches brutes, cher, à une flotte à quai sur la mine : {roches}.",
@@ -5416,8 +5446,8 @@
       "radio_maree_a": "La mer monte du côté A de la planète et descend de l’autre : des routes se ferment, d’autres s’ouvrent, les trajets en route se recalculent. Les hordes de l’Essaim au sol changent aussi de chemin.",
       "radio_maree_mi": "Mi-marée : la mer s’équilibre, des routes rouvrent, les trajets en route se recalculent. Les hordes de l’Essaim au sol changent aussi de chemin.",
       "radio_maree_b": "La mer monte du côté B de la planète et descend de l’autre : des routes se ferment, d’autres s’ouvrent, les trajets en route se recalculent. Les hordes de l’Essaim au sol changent aussi de chemin.",
-      "barrage_rompu": "Barrage {n} endommagé",
-      "barrage_rompu_aide": "Ce barrage est endommagé jusqu’à la fin de la saison : son canal et ses cours d’eau ont monté, les rivières qu’ils rejoignent débordent. Les trajets au sol passent ailleurs ou plus lentement.",
+      "barrage_rompu": "Barrage {n} rompu",
+      "barrage_rompu_aide": "Ce barrage a cédé : son canal et ses cours d’eau ont monté, les rivières qu’ils rejoignent débordent (en bleu sur la carte). Les trajets au sol passent ailleurs ou plus lentement, jusqu’à la fin de la saison ou à sa réparation.",
       "visibilite": "Visible",
       "prive_debut": "Toi seul le vois",
       "prive_encore": "Par toi seul, encore {temps}",
@@ -5460,7 +5490,6 @@
       "faire_le_plein": "Faire le plein · {kg} kg",
       "rendre_sur": "Confirmer : {nom} rentre au hangar",
       "carburant_trajet": "Carburant",
-      "carburant_valeur": "{kg} kg sur {bord} kg à bord",
       "libre": "Emplacement libre",
       "aucun": "Aucun véhicule actif au Spatioport.",
       "kmh": "{n} km/h",
@@ -5469,7 +5498,8 @@
       "rations_plein": "{km} km à pleine vitesse (à bord : {n}).",
       "rations_vide": "Aucune : ses Marines marchent à {n} % de leur vitesse, et leur état baisse en route jusqu’à {min} %.",
       "reservoir": "Cuve",
-      "reservoir_plein": "{kg} kg de carburant : {km} km à pleine vitesse.",
+      "cuve_portee": "{km} km à pleine vitesse.",
+      "cuve_portee_flotte": "{km} km pour toute la flotte.",
       "reservoir_vide": "À sec : sans carburant, elle ne peut plus bouger. Fais-lui le plein (à la Cuve de l’Entrepôt, ou en Métropole, directement dans la sienne), ou fais-la remorquer jusqu’à la base.",
       "reservoir_tuto": "Pendant la prise en main, elle roule sans brûler de carburant.",
       "reservoir_niveau": "{nom} : il faut des véhicules de niveau {n} au moins.",
@@ -5482,7 +5512,7 @@
       "reservoir_vide_fait": "Cuve de la flotte vidée dans celle de l’Entrepôt.",
       "a_larret": "À l’arrêt · {lieu}",
       "station_radar_deployee": "Station radar déployée · {lieu} : elle voit loin et répare les flottes arrêtées près d’elle.",
-      "station_marchande_deployee": "Station marchande déployée · {lieu} : elle reçoit des cargos comme des Quais.",
+      "station_marchande_deployee": "Station marchande déployée · {lieu} : elle vend ce qu’elle a en soute et reçoit des cargos comme des Quais.",
       "deployer": "Déployer",
       "replier": "Replier",
       "prise_maree": "Prise par la marée · {lieu} · libre dans",
@@ -5671,6 +5701,7 @@
       "repas_sans": "Aucune",
       "equipements": "Équipements",
       "soute": "Stockage",
+      "cuve_reservoir": "Cuve (réservoir)",
       "sac_a_dos": "Dans le sac",
       "entrepot_marine": "À l’Entrepôt",
       "entrepot_marine_aide": "Ce qui équipe ce Marine",
@@ -6709,6 +6740,56 @@
       "oui": "oui",
       "non": "non"
     },
+    "carburant_trajet": {
+      "aller": "Aller : {kg} kg sur {bord} kg à bord",
+      "trop_court": "Pas assez pour y aller : il manque {kg} kg.",
+      "reste": "Reste à l’arrivée : {kg} kg",
+      "retour_ok": "Assez pour rentrer à la base ({kg} kg)",
+      "retour_non": "Pas assez pour rentrer à la base : {kg} kg, il manque {manque} kg",
+      "sans_retour": "Aucune route de là-bas vers la base",
+      "plein_ok": "Assez pour le plein le plus proche : {lieu} ({kg} kg)",
+      "plein_non": "Plein le plus proche : {lieu}, {kg} kg, il manque {manque} kg",
+      "bloquee": "Elle resterait bloquée là-bas.",
+      "la_base": "ta base"
+    },
+    "vivres": {
+      "titre": "Rations",
+      "valeur": "{n} sur {max}",
+      "aucune": "Aucune : livre-lui des rations",
+      "livrer": "Livrer mes rations : {nom}",
+      "livrer_note": "Sa garnison en a {n} sur {max}. À bord : {bord}. Nourrie, elle guérit plus vite et tire plus fort.",
+      "livrees": "Rations livrées à la garnison.",
+      "radio": "{n} rations livrées : {lieu}. Le Trésor a payé {tx} TX."
+    },
+    "etal": {
+      "titre": "Étal de la station",
+      "aide_ferme": "Donne un prix à ce qu’elle a en soute, dans la monnaie de ton choix. La vente ouvre quand elle est déployée. L’Imperium prend {taxe} % sur chaque vente.",
+      "aide_ouvert": "Ouvert : les colons de la planète achètent sur place avec une flotte, ou par cargo. L’Imperium prend {taxe} % sur chaque vente.",
+      "vide": "Rien à vendre en soute : charge d’abord la station.",
+      "a_ce_prix": "en vente à {p} {monnaie}",
+      "prix_kg": "Prix du kg de {nom}",
+      "prix_unite": "Prix d’une unité de {nom}",
+      "le_kg": "le kg",
+      "l_unite": "l’unité",
+      "monnaie": "Monnaie",
+      "mettre": "Mettre en vente",
+      "changer": "Changer le prix",
+      "retirer": "Retirer",
+      "mis": "{nom} : en vente à l’étal.",
+      "retire": "{nom} : retiré de l’étal.",
+      "sorte": "Trader",
+      "station_de": "Station marchande de {nom}",
+      "station_texte": "Un Trader y vend son stock, à son prix et dans sa monnaie.",
+      "quantite": "Quantité",
+      "par_kg": " le kg",
+      "acheter_soute": "Acheter avec {nom} : {prix} {monnaie}",
+      "acheter_cargo": "Par cargo : {prix} {monnaie} + course {course} TX",
+      "manque": "Il te manque {n} {monnaie} (bureau de change de la Capitale).",
+      "sur_place": "Avec une flotte arrêtée ici, pas de course à payer.",
+      "achete_soute": "{quoi} : en soute.",
+      "achete_cargo": "{quoi} : un cargo te l’apporte.",
+      "radio_vendu": "Ta station a vendu {quoi} à {colon} : {net} {monnaie}, taxe payée."
+    },
     "infra": {
       "titre": "Infrastructures",
       "manque": "Il lui faut {q} plaques. Tu en as {n} à l’Entrepôt.",
@@ -6724,6 +6805,15 @@
       "retour": "Toutes les infrastructures",
       "etat": "État",
       "sert": "Sert",
+      "barrage_effet": "Ce qu’il retient",
+      "barrage_retient": "Il retient l’eau : aucune crue.",
+      "barrage_rompu": "Il a cédé : crue en cours.",
+      "barrage_tient": "Il tient : aucune crue.",
+      "barrage_abime": "Endommagé, il tient encore. Sous 50 %, il cède.",
+      "barrage_crue": "Il a cédé. Sa crue finit à la saison prochaine, dans {temps}, ou dès qu’il est réparé à 100 %.",
+      "barrage_aide": "Quand il cède, son canal et ses rivières débordent : des routes au sol se ferment, d’autres ralentissent, pour les colons comme pour l’Essaim.",
+      "barrage_attaque": "Seuls des colons d’une autre planète peuvent l’attaquer, avec une Charge de brèche.",
+      "barrage_reparer": "Il ne se répare pas seul : ce sont les plaques des colons qui le remettent en état. La saison suivante, l’État l’a refait.",
       "sert_rien": "La population de la Capitale (bientôt)",
       "effet": "Effet sur la Capitale",
       "effet_val": "−{p} % sur ses ateliers servis",
@@ -6745,7 +6835,8 @@
         "raffinerie": "Raffinerie pétrolière",
         "usine_munitions": "Usine de munitions",
         "habitation": "Résidence",
-        "arsenal": "Arsenal"
+        "arsenal": "Arsenal",
+        "barrage": "Barrage"
       },
       "noms": {
         "mine_ferrifere": "Mine ferrifère",
@@ -6756,7 +6847,10 @@
         "habitations_nord": "Résidence de la Capitale",
         "habitations_sud": "Résidence de Port-Sélène",
         "habitations_faubourgs": "Résidence des Faubourgs",
-        "arsenal_capitale": "Arsenal de l’État"
+        "arsenal_capitale": "Arsenal de l’État",
+        "barrage_1": "Barrage 1",
+        "barrage_2": "Barrage 2",
+        "barrage_3": "Barrage 3"
       },
       "ateliers": {
         "foreuse": "Foreuse",

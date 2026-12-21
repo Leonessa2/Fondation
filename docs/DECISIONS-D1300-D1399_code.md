@@ -467,3 +467,12 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. PROVISO
 - **Corrigé au passage** : une horde aérienne faite d’unités qui ne visent que ce qui vole passait au-dessus de la base sans rien faire, et la mise à la mesure la gonflait à plus de mille unités. Elle part maintenant au sol.
 - **Moteur** : `attaque_h`, `ecart_min_h`, `ratio_defense`, `force_min` dans `[hordes]` de `front.toml` ; `degats_max_pct` de `[combat.defense]` ; `[montee]` de `carnet.toml` ; `attaque_voulue` et `frappe_au_sol` dans `moteur/src/hordes.rs` ; second passage dans `serveur/src/hordes.rs`.
 - **PROVISOIRE (Q-PEM14)** : tous ces chiffres.
+
+**D1369 · 21/12/2026 · La prise en main finit sur la victoire** (Preda, 21/12 : « Oui, commence », après le quatrième regard d’audit).
+- **La Raffinerie passe avant la horde**, pendant que le Fox rentre : le trajet n’est plus une attente, et la leçon ne coupe plus la victoire. Étape 38 (l’ancienne 38 et la 39 ne se jouaient plus).
+- **Le crédit de développement vient après la victoire** (étape 43) : la Capitale fait crédit « aux avant-postes qui tiennent ». Avant, 10 000 TX arrivaient juste avant une première mission payée 60. Montant et règles inchangés.
+- **Prologue** : la capsule écrasée reste à l’écran pendant l’ouverture de la base (plus d’écran de chargement au milieu du film) ; le texte dit « tu » ; « Passer » reste devant les portes de la capsule. La page d’accueil cite les trois planètes.
+- **Carte** : quand l’IA montre les caisses, la base, les caisses et la Métropole sont à l’écran ensemble (en 1024 × 768 sur Aliare, la base était derrière le visiophone).
+- **Bandeau « Chapitre terminé »** sous le visiophone sur PC : au milieu de la page, il cachait le nom de la page et le bouton dont l’IA parlait.
+- **Moins à lire** : le programme d’aide de la Capitale (palier, Parlement, Régie) n’apparaît à la Centrale qu’en jeu libre. L’IA ne donne plus la couleur des ruches, qui change selon la planète.
+- **Parties en cours** : une base arrêtée aux étapes 38 à 43 reprend sans rien perdre ; si son crédit est déjà pris, elle passe droit au jeu libre après la horde.

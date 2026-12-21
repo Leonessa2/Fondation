@@ -17,6 +17,10 @@ seuil_pct: number,
  */
 part_pct: number, max_kg: number, 
 /**
+ * D1460 : pour les rations, au plus tant (en rations simples).
+ */
+max_rations: number, 
+/**
  * La prime du Trésor par unité, au plus ce % du prix.
  */
 prime_max_pct: number, 

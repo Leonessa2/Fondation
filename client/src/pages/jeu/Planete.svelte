@@ -3,7 +3,7 @@
   // La vue Planète (maquette Planete, D78 à D90, D541) : la carte de Teide, ses repères, les trois
   // niveaux de zoom, les coordonnées, les filtres et la légende. Les bords de la carte sont reliés.
   import { untrack } from 'svelte';
-  import { agir, apercuTrajet, casesAtteignables, demander, heure, jeu, nomObjet, publics, quantiteCourte } from '../../lib/base.svelte';
+  import { agir, apercuTrajet, bilanCarburant, casesAtteignables, casesCrue, demander, heure, jeu, nomObjet, publics, quantiteCourte } from '../../lib/base.svelte';
   import {
     coordonnees,
     lireCoordonnees,
@@ -37,8 +37,8 @@
     finRaid,
     flottesFormees,
     kilometres,
-    liquides,
     nomFlotte,
+    liquides,
     refusDepart,
     nomLieu,
     partRaid,
@@ -101,6 +101,12 @@
   import Ordres from './Ordres.svelte';
   import Attaque from './Attaque.svelte';
   import AttaquerRuche from './AttaquerRuche.svelte';
+  import AchatStation from './AchatStation.svelte';
+  import BilanCarburantTrajet from './BilanCarburant.svelte';
+  import { nomInfra as nomDeInfra } from '../../lib/infrastructures';
+  import { ordre } from '../../lib/lieu-carte';
+  import type { BilanCarburant } from '../../types/BilanCarburant';
+  import type { StationVoisine } from '../../types/StationVoisine';
   import DemiTour from './DemiTour.svelte';
   import LivrerBastion from './LivrerBastion.svelte';
   import NettoyerBastion from './NettoyerBastion.svelte';
@@ -144,6 +150,7 @@
         publics.liste = r.interets;
         publics.pris = r.butins_pris;
         publics.raids = r.raids;
+        publics.stations = r.stations;
         publics.abandonnees = r.voisins.filter((v) => v.abandonnee);
       })
       .catch(() => (voisins = []));
@@ -159,6 +166,7 @@
           publics.liste = r.interets;
           publics.pris = r.butins_pris;
           publics.raids = r.raids;
+          publics.stations = r.stations;
           publics.abandonnees = r.voisins.filter((v) => v.abandonnee);
         })
         .catch(() => {});
@@ -207,7 +215,7 @@
   // D1165 : l'état des infrastructures de l'État de sa planète (abîmées : liseré rouge, ce qu'elles coûtent à la Capitale).
   let fichesInfra = $state<Record<string, FicheInfrastructure>>({});
   $effect(() => {
-    if (visite || !libreCarte) return;
+    if (!libreCarte) return;
     const ici = planete;
     void api
       .infrastructures(ici)
@@ -216,6 +224,11 @@
       })
       .catch(() => (fichesInfra = {}));
   });
+  /** D1458 : l'état d'un barrage, et sa crue s'il a cédé. */
+  function texteBarrage(f: FicheInfrastructure): string {
+    if (f.crue_fin != null) return remplir(t.barrage_crue, { etat: nombre(f.etat_pct), temps: dureeJeuReel(Math.max(0, f.crue_fin - lent)) });
+    return f.etat_pct < 99.5 ? remplir(t.barrage_abime, { etat: nombre(f.etat_pct) }) : t.barrage_tient;
+  }
   /** D1311 : le nom d'un vaisseau vu sur la carte, selon sa sorte. */
   function nomTrain(tv: TrainVu): string {
     if (tv.course.startsWith('capitale:')) return tp.nom_capitale;
@@ -427,6 +440,8 @@
   }
   /** La structure de la planète que montre la fiche, qu'une flotte peut soutenir : sa clé et son nom. */
   function soutenable(f: NonNullable<typeof fiche>): { cle: string; nom: string } | null {
+    // D1458 : ni l'Iris, ni une mine, ni un barrage (le bouton y envoyait la flotte à la Capitale).
+    if (f.infra) return null;
     if (f.bastion !== undefined) return { cle: `bastion:${f.bastion}`, nom: f.nom };
     if (f.couche === 'superviseur') {
       const cle = `superviseur:${Number(f.id.slice('superviseur'.length))}`;
@@ -473,7 +488,9 @@
     /** Un camp de marché noir que tu as découvert (D638). */
     camp?: CampNoir;
     /** D989 : l'Iris ou une mine industrielle de la Capitale. */
-    infra?: 'iris' | 'mine' | 'ferme';
+    infra?: 'iris' | 'mine' | 'ferme' | 'barrage' | 'station';
+    /** D1461 : la station marchande déployée d'un autre colon. */
+    station?: StationVoisine;
     /** Une illustration au lieu d'un pictogramme (le camp, D656). */
     photo?: string;
     /** La colonie d'un colon de la planète visitée (D685). */
@@ -547,8 +564,13 @@
   // --- Les flottes (D544) ------------------------------------------------------------------------
   // Une flotte en saut ou en escale n'est sur aucune carte de surface (D598).
   const flottes = $derived(visite ? [] : flottesFormees(vue).filter((f) => !f.flotte.saut));
-  /** Celle à qui l'on donne des ordres. */
-  const menee = $derived(flottes.find((f) => f.numero === ui.flotte) ?? flottes[0] ?? null);
+  /** Celle à qui l'on donne des ordres. D1462 (Preda, 21/12 : « j'aimerais être libre, sans avoir de flotte sélectionnée ») :
+   *  aucune tant qu'on n'en a pas choisi une, sauf pendant la prise en main. */
+  const menee = $derived(flottes.find((f) => f.numero === ui.flotte) ?? (guide ? flottes[0] : null) ?? null);
+  untrack(() => {
+    if (!ordre.garde) ui.flotte = -1;
+    ordre.garde = false;
+  });
   /** La marchandise de la mission est déjà dans une soute : il n'y a plus rien à aller chercher. */
   const chargee = $derived(flottes.some((f) => f.flotte.mission !== null && f.flotte.mission === vue.etat.mission));
 
@@ -564,6 +586,16 @@
           texte: texteSup(i),
         })),
         { id: 'capitale', couche: 'capitale', nom: couches.capitale, point: autre.capitale, texte: details.capitale },
+        // D1458 : ses infrastructures et ses barrages, qu'une flotte en escale peut attaquer.
+        ...Object.values(fichesInfra).map((f) => ({
+          id: f.id,
+          couche: 'capitale' as const,
+          nom: (t.mines as Record<string, string>)[f.id] ?? nomDeInfra(f.id),
+          point: f.point as Point,
+          texte: f.sorte === 'barrage' ? `${t.barrage_texte} ${texteBarrage(f)}` : t.infra_texte,
+          infra: f.sorte === 'barrage' ? ('barrage' as const) : ('mine' as const),
+          abimee: f.etat_pct < 99.5,
+        })),
         ...autre.metropoles.map((point, i) => ({
           id: villesAutre[i] ?? `metropole${i}`,
           couche: 'metropole' as const,
@@ -648,7 +680,7 @@
             ...vue.infrastructures.mines.map((m) => ({
               id: m.id,
               couche: 'capitale' as const,
-              nom: (t.mines as Record<string, string>)[m.id] ?? m.id,
+              nom: (t.mines as Record<string, string>)[m.id] ?? nomDeInfra(m.id),
               point: m.point,
               // D1104 : une ferme hydroponique dit ce qu'elle vend cette saison, puis aux autres.
               texte: m.ferme
@@ -656,13 +688,17 @@
                     maintenant: m.article.filter((a) => a.saison === vue.saison).map((a) => `${nomObjet(a.objet)} ${tauxFixe(a.prix_tx)} ${monnaie.sigle}/kg`).join(', ') || '—',
                     saisons: m.article.map((a) => `${(t.saisons as Record<string, string>)[a.saison ?? ''] ?? ''} : ${nomObjet(a.objet)}`).join(', '),
                   })
+                : m.sorte === 'barrage'
+                  ? t.barrage_texte
                 : m.sorte !== 'mine'
                   ? `${t.infra_texte}${m.article.length ? ` ${m.article.map((a) => `${nomObjet(a.objet)} ${tauxFixe(a.prix_tx)} ${monnaie.sigle}/kg`).join(', ')}.` : ''}`
                   : remplir(t.mine_texte, { roches: m.article.map((a) => `${nomObjet(a.objet)} ${tauxFixe(a.prix_tx)} ${monnaie.sigle}/kg`).join(', ') }),
-              infra: m.ferme ? ('ferme' as const) : ('mine' as const),
+              infra: m.ferme ? ('ferme' as const) : m.sorte === 'barrage' ? ('barrage' as const) : ('mine' as const),
               abimee: (fichesInfra[m.id]?.etat_pct ?? 100) < 99.5,
             })).map((l) => {
               const f = fichesInfra[l.id];
+              // D1458 : un barrage abîmé retient encore ; rompu, sa crue inonde la carte jusqu'à sa réparation.
+              if (f && l.infra === 'barrage') return { ...l, texte: `${l.texte} ${texteBarrage(f)}` };
               return f && f.etat_pct < 99.5
                 ? { ...l, texte: `${l.texte} ${remplir(t.infra_abimee, { etat: nombre(f.etat_pct), perte: nombre(f.perte_pct) })}` }
                 : l;
@@ -690,6 +726,16 @@
           voisin: v,
         };
       }),
+      // D1461 : les stations marchandes déployées des autres colons.
+      ...publics.stations.map((st) => ({
+        id: `station-${st.base}-${st.flotte}`,
+        couche: 'colon' as const,
+        nom: remplir(textes.jeu.etal.station_de, { nom: st.nom }),
+        point: st.point,
+        texte: textes.jeu.etal.station_texte,
+        station: st,
+        infra: 'station' as const,
+      })),
       ...vue.etat.points_interet.map((p) => ({
         id: `interet${p.numero}`,
         couche: 'interet' as const,
@@ -880,8 +926,6 @@
     }
     if (guide || cle === sujetVu) return;
     untrack(() => {
-      // La flotte choisie est celle qui reçoit les ordres.
-      if (sujet.genre === 'flotte' && flottes.some((f) => f.numero === sujet.numero)) ui.flotte = sujet.numero;
       // Le visiophone couvre la droite de la carte sur PC : le sujet se place au milieu de la partie libre.
       const point = pointDu(sujet);
       const vers: Point = [point[0] + (largeur - libre) / 2 / (Math.max(largeur / carte.largeur, hauteur / carte.hauteur) * NIVEAUX[1].z), point[1]];
@@ -1266,6 +1310,29 @@
     return masque;
   });
 
+  // D1458 : la crue des barrages rompus, en bleu sur la carte : claire où l'on passe encore (lentement), sombre où l'on ne
+  // passe plus. Refaite à la saison, à la marée, et quand un barrage cède ou est réparé.
+  const cleCrue = $derived(visite || vue.ruptures.length === 0 ? null : JSON.stringify([vue.saison, vue.temps_maree, vue.ruptures.map((x) => x.barrage)]));
+  const masqueCrue = $derived.by((): HTMLCanvasElement | null => {
+    if (cleCrue === null) return null;
+    const cases = untrack(casesCrue);
+    if (cases.length === 0) return null;
+    const cl = Math.round(carte.largeur / 10);
+    const ch = Math.round(cases.length / cl);
+    const masque = document.createElement('canvas');
+    masque.width = cl;
+    masque.height = ch;
+    const c = masque.getContext('2d');
+    if (c === null) return null;
+    const img = c.createImageData(cl, ch);
+    for (let i = 0; i < cases.length; i++) {
+      if (cases[i] === 0) continue;
+      img.data.set(cases[i] === 2 ? [22, 96, 214, 205] : [92, 178, 255, 150], i * 4);
+    }
+    c.putImageData(img, 0, 0);
+    return masque;
+  });
+
   /** L'endroit de l'écran où se dessine le point le plus proche du centre. */
   function ecran(point: Point): Point {
     const [dx, dy] = ecart(centre, point);
@@ -1544,7 +1611,7 @@
     // Ce qui se dessine par-dessus le terrain.
     const missionVue = mission !== null && !chargee && coucheVisible('mission');
     const trajets = flottes.some(({ flotte }) => flotte.trajet !== null) || apercu !== null || survol !== null;
-    const dessus = masqueTerre !== null || missionVue || trajets;
+    const dessus = masqueTerre !== null || masqueCrue !== null || missionVue || trajets;
     // En WebGL, la toile du dessus reste vide (et n'est pas retouchée) tant qu'il n'y a rien à y mettre.
     if (gl && !dessus && !dessusAvant) return;
     // En 2D, la toile porte tout le terrain : elle devra être effacée au retour du WebGL.
@@ -1570,11 +1637,12 @@
       }
       ctx.globalAlpha = 1;
     }
-    // D966 : les zones hors de portée par la terre, grisées pendant « Se déplacer ».
-    if (masqueTerre !== null) {
+    // D1458 : l'eau des barrages rompus, puis D966 : les zones hors de portée par la terre, grisées pendant « Se déplacer ».
+    for (const masque of [masqueCrue, masqueTerre]) {
+      if (masque === null) continue;
       for (let ix = Math.floor(-x0 / tw); ix < Math.ceil((largeur - x0) / tw); ix++) {
         for (let iy = Math.floor(-y0 / th); iy < Math.ceil((hauteur - y0) / th); iy++) {
-          ctx.drawImage(masqueTerre, x0 + ix * tw, y0 + iy * th, tw + 0.5, th + 0.5);
+          ctx.drawImage(masque, x0 + ix * tw, y0 + iy * th, tw + 0.5, th + 0.5);
         }
       }
     }
@@ -1679,15 +1747,21 @@
   // elle s'arrête ; au doigt, la fiche du point touché dit la même chose.
   const SURVOL_MS = 160;
   let survol = $state.raw<Trajet | null>(null);
+  /** D1462 : son carburant, et si elle en aura assez pour en revenir ; même quand elle n'en a pas assez pour y aller. */
+  let survolBilan = $state.raw<{ point: Point; bilan: BilanCarburant } | null>(null);
   let survolMinuteur: ReturnType<typeof setTimeout> | undefined;
   function oublierSurvol() {
     clearTimeout(survolMinuteur);
     if (survol !== null) survol = null;
+    if (survolBilan !== null) survolBilan = null;
   }
   function survoler() {
     oublierSurvol();
     survolMinuteur = setTimeout(() => {
-      if (deplacement && curseur !== null && menee !== null) survol = apercuTrajet(menee.numero, curseur);
+      if (!deplacement || curseur === null || menee === null) return;
+      survol = apercuTrajet(menee.numero, curseur);
+      const bilan = bilanCarburant(menee.numero, curseur);
+      survolBilan = bilan === null ? null : { point: curseur, bilan };
     }, SURVOL_MS);
   }
   $effect(() => {
@@ -1968,11 +2042,13 @@
     const points = flottes.map((f) => placeDe(f.flotte, heure()));
     const lieu = lieux.find((l) => l.id === vise);
     if (lieu) points.push(lieu.point);
+    // D1369 : l'IA montre où sont les caisses et la ligne qui y mène : la base et la mission, à l'écran ensemble.
+    if (etape === TUTO.ACTIVER_SPATIOPORT && mission) points.push(vue.base, mission.retrait, mission.livraison);
     if (vue.etat.horde) points.push(vue.etat.horde);
     cadrer(points);
   }
   const aMontrer = $derived(
-    largeur > 0 && guide && etape > TUTO.DECOUVRIR_CARTE && (vise !== null || etape === TUTO.ARRETER) ? `${etape}` : null,
+    largeur > 0 && guide && etape > TUTO.DECOUVRIR_CARTE && (vise !== null || etape === TUTO.ARRETER || (etape === TUTO.ACTIVER_SPATIOPORT && mission)) ? `${etape}` : null,
   );
   $effect(() => {
     if (aMontrer !== null) untrack(viser);
@@ -2015,13 +2091,25 @@
           hordesCarte.find((l) => l.id === choisi) ??
           null),
   );
-  /** Un clic sur une flotte de la barre la choisit ; un second clic montre où elle est. */
+  /** D1462 : un clic sur une flotte de la barre la choisit et la montre ; un second la relâche. */
   function choisirFlotte(numero: number) {
-    if (ui.flotte === numero || flottes.length === 1) {
-      const f = flottes.find((x) => x.numero === numero);
-      if (f) voyager(placeDe(f.flotte, heure()), Math.max(z, NIVEAUX[1].z));
+    if (menee?.numero === numero && !guide) {
+      lacherFlotte();
+      return;
     }
     ui.flotte = numero;
+    const f = flottes.find((x) => x.numero === numero);
+    if (f && fiche === null) voyager(placeDe(f.flotte, heure()), Math.max(z, NIVEAUX[1].z));
+  }
+  function lacherFlotte() {
+    deplacement = false;
+    ui.flotte = -1;
+  }
+  /** [Échap] : annule « Se déplacer », sinon relâche la flotte. */
+  function touche(e: KeyboardEvent) {
+    if (e.key !== 'Escape' || guide || e.defaultPrevented || (e.target as HTMLElement).closest?.('input, select, textarea, dialog')) return;
+    if (deplacement) deplacement = false;
+    else if (menee !== null) lacherFlotte();
   }
   async function rentrer() {
     if (menee === null) return;
@@ -2069,6 +2157,18 @@
   const apercu = $derived.by(() => {
     if (demande === null) return null;
     return untrack(() => apercuTrajet(menee!.numero, fiche!.point));
+  });
+  // D1462 : son carburant : l'aller, puis de quoi rentrer ou faire le plein ; dit aussi quand elle n'a pas de quoi partir.
+  const cleBilan = $derived(demande === null || visite ? null : `${demande} ${Math.round(liquides(menee!.flotte))}`);
+  const bilanFiche = $derived.by(() => {
+    if (cleBilan === null) return null;
+    return untrack(() => bilanCarburant(menee!.numero, fiche!.point));
+  });
+  /** Les rations de la garnison du lieu ouvert (D1460). */
+  const vivresFiche = $derived.by(() => {
+    if (fiche === null || visite) return null;
+    const cle = fiche.bastion !== undefined ? `bastion:${fiche.bastion}` : fiche.id === 'capitale' ? 'capitale' : `metropole:${fiche.id}`;
+    return vue.etat.vivres?.[cle] ?? null;
   });
   // Sur téléphone, la fiche couvre le bas de la carte : le trajet proposé se montre au-dessus.
   $effect(() => {
@@ -2181,10 +2281,12 @@
     const flotteADroite = apercu !== null && menee !== null && ecart(fiche.point, placeDe(menee.flotte, instant))[0] > 0;
     const droite = flotteADroite ? x - 304 < 110 : x + 24 + 280 < libre;
     const gauche = droite ? x + 24 : x - 304;
-    const haut = Math.max(60, Math.min(hauteur - 360, y - 40));
+    // D1462 : jamais par-dessus la barre des flottes, où l'on choisit celle qu'on envoie.
+    const bas = flottes.length > 0 && !visite ? 62 : 12;
+    const haut = Math.max(60, Math.min(hauteur - 348 - bas, y - 40));
     // D1336 (Kewop, 20/12) : la fiche ne sort jamais par le bas ; plus longue que la place, elle défile. Sinon le bouton
     // « Envoyer », sous les cours d'une Métropole, restait hors de l'écran.
-    return `left:${Math.max(8, gauche)}px;top:${haut}px;max-height:${Math.max(200, hauteur - haut - 12)}px`;
+    return `left:${Math.max(8, gauche)}px;top:${haut}px;max-height:${Math.max(200, hauteur - haut - bas)}px`;
   });
 
   let filtres = $state(false);
@@ -2255,6 +2357,8 @@
   let livrerBastion = $state<number | null>(null);
   let nettoyerBastion = $state<number | null>(null);
 </script>
+
+<svelte:window onkeydown={touche} />
 
 <div class="planete" class:etroit={ui.etroit} class:vise={deplacement} bind:clientWidth={largeur} bind:clientHeight={hauteur}>
   {#if qualiteCarte !== '2d'}
@@ -2545,7 +2649,8 @@
       style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, -50%)"
       aria-label={nomFlotte(vue, f.numero)}
       title={nomFlotte(vue, f.numero)}
-      onclick={() => (ui.flotte = f.numero)}
+      aria-pressed={f.numero === menee?.numero}
+      onclick={() => choisirFlotte(f.numero)}
     >
       <svg viewBox="-12 -12 24 24" aria-hidden="true">
         <path d="M0 -10L6 7L0 3.4L-6 7Z" transform="rotate({capDe(f.numero, f.flotte)})" />
@@ -2554,12 +2659,11 @@
     </button>
   {/each}
 
-  {#if survol}
-    {@const [bx, by] = survol.points[survol.points.length - 1]}
-    {@const place = ecranPose([bx, by])}
+  {#if survol || survolBilan}
+    {@const place = ecranPose(survol ? [survol.points[survol.points.length - 1][0], survol.points[survol.points.length - 1][1]] : survolBilan!.point)}
     <span class="survol" style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, 16px)">
-      <b>{remplir(t.deplacement_survol, { temps: dureeJeu(survol.arrivee - survol.depart), reel: temps(Math.round(survol.arrivee - survol.depart)) })}</b>
-      {#if survol.carburant}<span>{remplir(t.deplacement_carburant, { kg: nombre(survol.carburant.kg) })}</span>{/if}
+      {#if survol}<b>{remplir(t.deplacement_survol, { temps: dureeJeu(survol.arrivee - survol.depart), reel: temps(Math.round(survol.arrivee - survol.depart)) })}</b>{/if}
+      {#if survolBilan}<BilanCarburantTrajet bilan={survolBilan.bilan} court />{/if}
     </span>
   {/if}
   {#if fiche?.libre}
@@ -2620,7 +2724,8 @@
         <!-- La saison (D632) et la marée en 3 temps (D299), sans compte à rebours (D821) ; les barrages endommagés (D893). -->
         <span class="saison" class:haute={vue.maree} title={marees[vue.temps_maree].aide}>{marees[vue.temps_maree].nom}</span>
         {#each vue.ruptures as r (r.barrage)}
-          <span class="saison haute" title={t.barrage_rompu_aide}>{remplir(t.barrage_rompu, { n: r.barrage })}</span>
+          <!-- D1458 : un clic montre le barrage et sa fiche. -->
+          <button class="saison haute rompu" title={t.barrage_rompu_aide} onclick={() => (ui.ouvrirLieu = `barrage_${r.barrage}`)}>{remplir(t.barrage_rompu, { n: r.barrage })}</button>
         {/each}
       {/if}
     {/snippet}
@@ -2683,7 +2788,11 @@
             ? t.point_libre_sorte
             : fiche.menace
               ? remplir(ti.sorte, { planete: (textes.jeu.planetes as Record<string, string>)[fiche.menace.planete] ?? fiche.menace.planete })
-              : couches[fiche.couche]}
+              : fiche.station
+                ? textes.jeu.etal.sorte
+                : fiche.infra === 'barrage'
+                  ? textes.jeu.infra.sortes.barrage
+                  : couches[fiche.couche]}
         </span>
         <button aria-label={t.fermer} onclick={() => (ui.lieuCarte = null)}><Icone trace={SIGNES.croix} taille={14} /></button>
       </header>
@@ -2722,7 +2831,7 @@
               <dd>{remplir(ti.prime_valeur, { tx: nombre(Math.round(m.prime_tx)) })}</dd>
             </div>
           {/if}
-        {:else if fiche.couche === 'colon' || fiche.couche === 'ligue'}
+        {:else if !fiche.station && (fiche.couche === 'colon' || fiche.couche === 'ligue')}
           <div>
             <dt>{t.ligue}</dt>
             <dd>{fiche.couche === 'ligue' ? couches.ligue.split(' · ').pop() : t.ligue_inconnue}</dd>
@@ -2856,18 +2965,24 @@
             <dt>{tf.trajet}</dt>
             <dd>{remplir(tf.trajet_valeur, { km: nombre(kilometres(apercu)), temps: dureeJeu(apercu.arrivee - apercu.depart), reel: temps(apercu.arrivee - apercu.depart) })}</dd>
           </div>
-          {#if apercu.carburant && menee}
-            <div class="trajet">
-              <dt>{tf.carburant_trajet}</dt>
-              <dd>{remplir(tf.carburant_valeur, { kg: nombre(apercu.carburant.kg), bord: nombre(liquides(menee.flotte)) })}</dd>
-            </div>
-          {/if}
           {#each apercu.dangers ?? [] as g (g.sorte)}
             <div class="trajet">
               <dt>{t.traverse}</dt>
               <dd class="alerte">{effetsTraversee(g)}</dd>
             </div>
           {/each}
+        {/if}
+        {#if bilanFiche}
+          <div class="trajet">
+            <dt>{tf.carburant_trajet}</dt>
+            <dd><BilanCarburantTrajet bilan={bilanFiche} /></dd>
+          </div>
+        {/if}
+        {#if vivresFiche}
+          <div>
+            <dt>{textes.jeu.vivres.titre}</dt>
+            <dd class:alerte={vivresFiche.rations <= 0}>{vivresFiche.rations <= 0 ? textes.jeu.vivres.aucune : remplir(textes.jeu.vivres.valeur, { n: nombre(vivresFiche.rations), max: nombre(vivresFiche.max) })}</dd>
+          </div>
         {/if}
       </dl>
       {#if fiche.couche === 'mission' && mission && !fiche.libre && mission.niveau > jeu.catalogue!.missions.niveau_jouable}
@@ -2958,6 +3073,10 @@
           <span class="flotte">{ts.aucune_flotte}</span>
         {/each}
       {/if}
+      {#if !visite && libreCarte && !guide && (fiche.infra === 'barrage' || (fiche.infra === 'mine' && fichesInfra[fiche.id]))}
+        <Lien vers={cheminInfrastructure(fiche.id)} classe="btn">{fiche.infra === 'barrage' && fiche.abimee ? t.barrage_plaques : tr.fiche_infra}</Lien>
+      {/if}
+      {#if fiche.station}<AchatStation {vue} station={fiche.station} />{/if}
       {#if fiche.voisin && libreCarte && !guide}
         <!-- Couvrir un voisin (D689, D60) : la flotte armée part défendre sa base. -->
         {@const v = fiche.voisin}
@@ -3139,7 +3258,7 @@
         {/if}
         <!-- D1157 : les infrastructures de la Capitale (mines, raffinerie, usine, habitations) : leur fiche, et sur une autre
              planète, l'attaque, comme un Superviseur. -->
-        {#if fiche.infra === 'mine'}
+        {#if fiche.infra === 'mine' || fiche.infra === 'barrage'}
           {#if !libreCarte}
             <Lien vers={cheminInfrastructure(fiche.id)} classe="btn">{tr.fiche_infra}</Lien>
           {:else if vue.grade !== 'major'}
@@ -3152,11 +3271,11 @@
             {:else}
               <span class="flotte">{remplir(tr.saboter_aucune, { de_planete: de(nomPlanete) })}</span>
             {/each}
-            <p class="aide">{remplir(tr.saboter_infra, { p: nombre(jeu.catalogue!.capitale.ateliers_capitale.infrastructure.find((r) => r.sorte === 'mine')?.part_pct ?? 0) })}</p>
+            <p class="aide">{fiche.infra === 'barrage' ? tr.saboter_barrage : remplir(tr.saboter_infra, { p: nombre(jeu.catalogue!.capitale.ateliers_capitale.infrastructure.find((r) => r.sorte === 'mine')?.part_pct ?? 0) })}</p>
           {/if}
         {/if}
         <!-- D829 : les Métropoles et la Capitale se sabotent aussi, plus solides. -->
-        {#if (fiche.couche === 'metropole' || fiche.couche === 'capitale') && libreCarte && structuresSup.length > 0}
+        {#if (fiche.couche === 'metropole' || (fiche.couche === 'capitale' && !fiche.infra)) && libreCarte && structuresSup.length > 0}
           {@const cible = fiche.couche === 'capitale' ? 'capitale' : `metropole:${fiche.id}`}
           {@const etatCible = etatStructure(cible)}
           {#if etatCible}<span class="flotte">{etatCible}</span>{/if}
@@ -3213,7 +3332,7 @@
       {:else if fiche.menace}
         <!-- Les boutons d'interception sont plus haut. -->
       {:else if menee === null}
-        <span class="flotte">{t.flotte_requise}</span>
+        <span class="flotte">{flottes.length > 0 ? t.flotte_a_choisir : t.flotte_requise}</span>
       {/if}
     </aside>
   {/if}
@@ -3241,18 +3360,17 @@
 
   <!-- La barre rapide des flottes (D633) : on choisit une flotte, puis ce qu'elle fait. -->
   <div class="flottes" aria-label={tf.mes_flottes} hidden={visite}>
-    {#if menee !== null}
-      {@const but = destination(menee.flotte)}
+    {#if flottes.length > 0}
       <!-- D1432 : au téléphone, la consigne sur une ligne au-dessus de la barre. -->
       {#if ui.etroit && deplacement}<p class="consigne">{t.deplacement_aide_tel}</p>{/if}
       <div class="choix">
         {#each flottes as f (f.numero)}
           <button
             class="puce"
-            class:menee={f.numero === menee.numero}
+            class:menee={f.numero === menee?.numero}
             class:roule={f.flotte.trajet !== null}
-            aria-pressed={f.numero === menee.numero}
-            title={nomFlotte(vue, f.numero)}
+            aria-pressed={f.numero === menee?.numero}
+            title={f.numero === menee?.numero && !guide ? t.relacher : nomFlotte(vue, f.numero)}
             onclick={() => choisirFlotte(f.numero)}
           >
             <!-- D1432 : le même nom que dans la colonne et sur la carte. -->
@@ -3261,6 +3379,10 @@
           </button>
         {/each}
       </div>
+      {#if menee === null}
+        <p class="ordre">{t.choisir_flotte}</p>
+      {:else}
+      {@const but = destination(menee.flotte)}
       <div class="ordre">
         <span class="quoi">
           {#if deplacement && !ui.etroit}{masqueTerre !== null ? t.deplacement_aide_terre : t.deplacement_aide}
@@ -3279,6 +3401,8 @@
           {:else}{but ? remplir(tf.en_route, { lieu: nomLieu(vue, but) }) : remplir(tf.a_larret, { lieu: nomLieu(vue, menee.flotte.position) })}{/if}{#if refusMenee}<b class="refus">{' · '}{refusCourts[refusMenee] ?? refusTextes[refusMenee]}</b>{/if}
         </span>
         {#if !guide}
+          <!-- D1459 : arrivée sans que le joueur regarde, la flotte propose quand même son geste ici. -->
+          {#if fiche === null}<Ordres {vue} numero={menee.numero} barre />{/if}
           <button class="btn sm" class:plein={deplacement} aria-pressed={deplacement} disabled={jeu.occupe || (refusMenee !== null && !deplacement)} title={refusMenee ? refusTextes[refusMenee] : undefined} onclick={() => {
             deplacement = !deplacement;
             if (deplacement && ui.etroit) {
@@ -3303,6 +3427,7 @@
           </button>
         {/if}
       </div>
+      {/if}
     {:else if !guide}
       <p class="ordre">{t.aucune_flotte}</p>
     {/if}
@@ -4424,6 +4549,11 @@
     gap: 0;
     padding: 0;
   }
+  .barre button.rompu {
+    color: #6cc4ff;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
   .etroit .barre button {
     min-width: 44px;
     height: 44px;
@@ -4532,9 +4662,11 @@
     flex: 1 0 100%;
     box-sizing: border-box;
     min-width: 0;
+    /* D1459 : avec un geste de plus dans la barre, les boutons passent dessous plutôt que d'écraser le texte. */
+    flex-wrap: wrap;
   }
   .etroit .ordre .quoi {
-    flex: 1;
+    flex: 1 1 130px;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;

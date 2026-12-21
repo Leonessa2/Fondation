@@ -126,6 +126,20 @@ pub struct Voisins {
     pub butins_pris: Vec<String>,
     /// Les flottes de la Capitale envoyées contre des camps de marché noir dénoncés (D638).
     pub raids: Vec<moteur::marche_noir::Raid>,
+    /// D1461 : les stations marchandes déployées des autres colons.
+    pub stations: Vec<StationVoisine>,
+}
+
+/// D1461 : la station marchande déployée d'un autre colon, et ce qu'elle vend.
+#[derive(Debug, Serialize, TS)]
+#[ts(export)]
+pub struct StationVoisine {
+    /// La base de son Trader, et le rang de la flotte.
+    pub base: String,
+    pub flotte: usize,
+    pub nom: String,
+    pub point: moteur::donnees::Point,
+    pub offres: Vec<moteur::stations::OffreStation>,
 }
 
 /// Les flottes de la Capitale envoyées contre les camps dénoncés de cette planète (D638), depuis un jour.
@@ -671,6 +685,9 @@ pub async fn lire(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json
     base.commandes_livrees = commandes_livrees(&mut connexion).await?;
     // D1161 : les besoins du jour de la Capitale.
     base.besoins_capitale = crate::trains_etat::besoins(&mut connexion, &planete).await?;
+    // D1460 : les rations des garnisons.
+    base.vivres =
+        crate::front::vivres(&mut connexion, &planete, maintenant_ms().div_euclid(1000)).await?;
     // D893 : les barrages endommagés de la planète, pour tracer les trajets comme le serveur.
     let anciennes = std::mem::take(&mut base.ruptures);
     base.ruptures = crate::superviseurs::ruptures(&mut connexion, &planete).await?;
@@ -815,7 +832,12 @@ pub async fn agir(
     base.commandes_livrees = commandes_livrees(&mut transaction).await?;
     // D1161 : les besoins du jour de la Capitale ; celui qu'on livre touche la prime du Trésor, dans la limite de sa caisse.
     base.besoins_capitale = crate::trains_etat::besoins(&mut transaction, &planete).await?;
-    if matches!(action, Action::LivrerBesoin { .. }) {
+    // D1460 : les rations des garnisons.
+    base.vivres = crate::front::vivres(&mut transaction, &planete, instant).await?;
+    if matches!(
+        action,
+        Action::LivrerBesoin { .. } | Action::LivrerRations { .. }
+    ) {
         base.caisse = caisse_planete(&mut transaction, &planete, true).await?;
     }
     // D1166 : l'état des infrastructures de la planète, pour un don de plaques.
@@ -872,6 +894,10 @@ pub async fn agir(
             ),
         };
         crate::trains_etat::inscrire(&mut transaction, &planete, &[ligne]).await?;
+    }
+    // D1460 : ses rations, portées tout de suite aux garnisons.
+    for don in std::mem::take(&mut base.dons_rations) {
+        crate::front::nourrir(&mut transaction, &planete, id, &don, instant).await?;
     }
     // D1136 : la première fois sur la planète, Prem's.
     for quoi in std::mem::take(&mut base.premieres) {
@@ -1229,10 +1255,23 @@ pub async fn voisins(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
     let reel = maintenant_ms();
     let mut voisins = Vec::new();
     let mut interets = Vec::new();
+    let mut stations = Vec::new();
     for (id, nom, lieu, allie, texte, decalage_s, vitesse, vitesse_depuis) in lignes {
         // Les points devenus publics (D631) : la base est avancée jusqu'à son heure, sans rien
         // enregistrer, seulement si elle a un point ou un équipier qui cartographie en route.
         if let Ok(mut base) = serde_json::from_str::<EtatBase>(&texte) {
+            for (flotte, f) in base.flottes.iter().enumerate() {
+                let offres = moteur::stations::offres(d, f);
+                if !offres.is_empty() {
+                    stations.push(StationVoisine {
+                        base: id.to_string(),
+                        flotte,
+                        nom: nom.clone(),
+                        point: f.position,
+                        offres,
+                    });
+                }
+            }
             if cartographie_en_cours(&base) {
                 let heure = Horloge {
                     decalage_s,
@@ -1283,6 +1322,7 @@ pub async fn voisins(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
         interets,
         butins_pris,
         raids,
+        stations,
     }))
 }
 
@@ -2141,6 +2181,109 @@ pub async fn retirer_comptoir(
     enregistrer(&mut transaction, moi.id, &moi.etat).await?;
     transaction.commit().await?;
     Ok(moi.reponse(&etat, &connecte))
+}
+
+/// D1461 : un achat à la station marchande d'un autre colon.
+#[derive(Deserialize, TS)]
+#[ts(export)]
+pub struct DemandeStation {
+    /// La base de son Trader, et le rang de sa flotte.
+    pub base: String,
+    pub flotte: usize,
+    /// Ce que le colon a vu : si le prix ou la monnaie a changé, rien n'est vendu.
+    pub objet: String,
+    pub prix: f64,
+    pub monnaie: String,
+    pub quantite: f64,
+    /// Ma flotte arrêtée devant ; aucune : par cargo.
+    #[serde(default)]
+    #[ts(optional)]
+    pub avec: Option<usize>,
+}
+
+/// `POST /api/station/acheter` — acheter à une station marchande (D1461) : les deux bases sont verrouillées dans l'ordre
+/// de leur identifiant.
+pub async fn acheter_station(
+    State(etat): State<Etat>,
+    connecte: Connecte,
+    Json(demande): Json<DemandeStation>,
+) -> Resultat<Json<ReponseBase>> {
+    limite_comptoir(&etat, &connecte)?;
+    let vendeur_id = Uuid::parse_str(&demande.base).map_err(|_| ErreurApi::Invalide("base"))?;
+    let mut transaction = etat.base.begin().await?;
+    type Ligne = (Uuid, Uuid, String, String, String, i64, i16, i64);
+    let lignes: Vec<Ligne> = sqlx::query_as(
+        "select id, compte_id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
+         from bases where compte_id = $1 or id = $2 order by id for update",
+    )
+    .bind(connecte.compte_id)
+    .bind(vendeur_id)
+    .fetch_all(&mut *transaction)
+    .await?;
+    let moi = lignes
+        .iter()
+        .find(|l| l.1 == connecte.compte_id)
+        .ok_or(ErreurApi::Introuvable)?;
+    let vendeur = lignes
+        .iter()
+        .find(|l| l.0 == vendeur_id && l.1 != connecte.compte_id && l.3 == moi.3)
+        .ok_or(ErreurApi::Invalide("base"))?;
+    let d = moteur::donnees::donnees_de(&moi.3);
+    let reel = maintenant_ms();
+    let horloge = |l: &Ligne| Horloge {
+        decalage_s: l.5,
+        vitesse: l.6,
+        vitesse_depuis: l.7,
+    };
+    let (instant, instant_vendeur) = (horloge(moi).heure(reel), horloge(vendeur).heure(reel));
+    let mut base_vendeur = lire_etat(&vendeur.4)?;
+    moteur::temps::avancer_avec(base_vendeur.donnees(), &mut base_vendeur, instant_vendeur);
+    let partie = || regle(actions::Refus::AnnoncePartie);
+    let station = base_vendeur
+        .flottes
+        .get(demande.flotte)
+        .ok_or_else(partie)?;
+    let lieu = station.position;
+    let offre = moteur::stations::offres(d, station)
+        .into_iter()
+        .find(|o| {
+            o.objet == demande.objet
+                && o.monnaie == demande.monnaie
+                && (o.prix - demande.prix).abs() < 1e-6
+        })
+        .ok_or_else(partie)?;
+    let mut base = lire_etat(&moi.4)?;
+    moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
+    moteur::stations::acheter(
+        d,
+        &mut base,
+        lieu,
+        &offre,
+        demande.quantite,
+        demande.avec,
+        instant,
+    )
+    .map_err(regle)?;
+    moteur::stations::encaisser(
+        d,
+        &mut base_vendeur,
+        demande.flotte,
+        &offre,
+        demande.quantite,
+        &moi.2,
+        instant_vendeur,
+    );
+    enregistrer(&mut transaction, moi.0, &base).await?;
+    enregistrer(&mut transaction, vendeur.0, &base_vendeur).await?;
+    transaction.commit().await?;
+    Ok(Json(ReponseBase {
+        nom: moi.2.clone(),
+        planete: moi.3.clone(),
+        etat: base,
+        maintenant: instant,
+        vitesse: horloge(moi).vitesse(),
+        temps_reglable: temps_reglable(&etat, &connecte),
+    }))
 }
 
 /// `POST /api/comptoir/acheter` — acheter une annonce (D645) : les deux bases sont verrouillées

@@ -843,6 +843,15 @@ pub(crate) fn profil_escouade_aguerrie(d: &Donnees, combats: u32, degats_pct: f6
     profil_vehicule(d, &v, &mut BTreeMap::new())
 }
 
+/// D1460 : nourrie de ses rations, la garnison tire plus fort.
+fn nourrir(d: &Donnees, cible: &crate::superviseurs::CibleInfra, escouade: &mut Profil) {
+    if cible.nourries {
+        for a in &mut escouade.armes {
+            a.puissance *= 1.0 + d.front.vivres.force_pct / 100.0;
+        }
+    }
+}
+
 /// Le genre d'une escouade de Prédaciens au combat (D1114).
 pub const ESCOUADE: &str = crate::flottes::ESCOUADE;
 
@@ -1262,7 +1271,8 @@ pub(crate) fn infrastructure_pertes(
     }
     // D1114 : les escouades de Prédaciens de la structure (un bastion : celles de sa Caserne ; D1121 : aguerries).
     let blesses = cible.blesses.map_or(0.0, |b| b.a(d, instant));
-    let escouade = profil_escouade_aguerrie(d, cible.combats_escouades, blesses);
+    let mut escouade = profil_escouade_aguerrie(d, cible.combats_escouades, blesses);
+    nourrir(d, cible, &mut escouade);
     let premiere_escouade = unites.len();
     for _ in 0..cible.escouades {
         unites.push(UniteCombat {
@@ -1423,7 +1433,8 @@ pub(crate) fn horde_contre_structure(
     }
     let blesses = cible.blesses.map_or(0.0, |b| b.a(d, instant));
     if escouades > 0 {
-        let escouade = profil_escouade_aguerrie(d, cible.combats_escouades, blesses);
+        let mut escouade = profil_escouade_aguerrie(d, cible.combats_escouades, blesses);
+        nourrir(d, cible, &mut escouade);
         for _ in 0..escouades {
             unites.push(UniteCombat {
                 camp: Camp::Defenseur,
@@ -3261,6 +3272,7 @@ mod tests {
             escouades: 0,
             combats_escouades: 0,
             blesses: None,
+            nourries: false,
             graine: 2,
             soutiens: Vec::new(),
         };
@@ -3329,6 +3341,7 @@ mod tests {
                     escouades: 0,
                     combats_escouades: 0,
                     blesses: None,
+                    nourries: false,
                     graine: 2,
                     soutiens: Vec::new(),
                 };

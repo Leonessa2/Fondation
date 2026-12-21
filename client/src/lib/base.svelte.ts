@@ -21,6 +21,8 @@ import type { DemandeInteret } from '../types/DemandeInteret';
 import type { DemandeButin } from '../types/DemandeButin';
 import type { Raid } from '../types/Raid';
 import type { Voisin } from '../types/Voisin';
+import type { BilanCarburant } from '../types/BilanCarburant';
+import type { StationVoisine } from '../types/StationVoisine';
 import type { DemandeCadeau } from '../types/DemandeCadeau';
 import type { FicheObjet } from '../types/FicheObjet';
 import type { InteretPublic } from '../types/InteretPublic';
@@ -309,11 +311,12 @@ export async function agirPour(action: Action): Promise<{ ok: boolean; texte: st
 
 /** Les points d'intérêt des autres colons de la planète, devenus publics (D631) : la carte les demande. */
 /** Les points publics des autres colons (D631), les butins déjà pris (D636), les raids de la Capitale (D638). */
-export const publics = $state<{ liste: InteretPublic[]; pris: string[]; raids: Raid[]; abandonnees: Voisin[] }>({
+export const publics = $state<{ liste: InteretPublic[]; pris: string[]; raids: Raid[]; abandonnees: Voisin[]; stations: StationVoisine[] }>({
   liste: [],
   pris: [],
   raids: [],
   abandonnees: [],
+  stations: [],
 });
 
 /** Une demande au serveur qui renvoie la base (Comptoir, D645) : message de réussite ou de refus. */
@@ -552,6 +555,16 @@ export function apercu(modifier: (etat: EtatBase) => void): Bilan | null {
 /** Le meilleur trajet d'une flotte vers ce point, si elle partait maintenant (aucun : inaccessible). */
 export function apercuTrajet(flotte: number, point: [number, number]): Trajet | null {
   return moteur === null ? null : moteur.trajet(etatJson, flotte, point[0], point[1], maintenant());
+}
+
+/** D1462 : ce que brûle ce trajet, le retour à la base, et le plein le plus proche de l'arrivée. */
+export function bilanCarburant(flotte: number, point: [number, number]): BilanCarburant | null {
+  return moteur === null ? null : moteur.bilanCarburant(etatJson, flotte, point[0], point[1], maintenant());
+}
+
+/** D1458 : les cases que les barrages rompus inondent. */
+export function casesCrue(): Uint8Array {
+  return moteur === null ? new Uint8Array() : moteur.crue(etatJson, maintenant());
 }
 
 /** D966 : les cases de la carte qu'une flotte au sol peut atteindre maintenant (aucune : elle vole). */

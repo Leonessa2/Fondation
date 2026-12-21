@@ -5,6 +5,7 @@
 import { monnaie } from './monnaie.svelte';
 import textes from '../textes/fr.json';
 import type { ButCarnet } from '../types/ButCarnet';
+import type { IdBatiment } from '../types/IdBatiment';
 import type { MesureCarnet } from '../types/MesureCarnet';
 import type { VoieCarnet } from '../types/VoieCarnet';
 import type { VueBase } from '../types/VueBase';
@@ -16,10 +17,13 @@ import { nombre } from './format';
 const t = textes.jeu.carnet;
 const noms: Record<string, string> = t.buts;
 
-export type But = ButCarnet & { nom: string; fait: number; vers: string; lieu?: string };
+export type But = ButCarnet & { nom: string; fait: number; vers: string; lieu?: string; niveau?: IdBatiment };
 export type Voie = { id: VoieCarnet; buts: But[]; faits: number; prochain: But | null };
 
 const VOIES: VoieCarnet[] = ['produire', 'explorer', 'defendre'];
+
+/** D1459 : ces buts demandent un niveau : leur bouton ouvre l'onglet Niveau du bâtiment. */
+const NIVEAUX: Partial<Record<MesureCarnet, IdBatiment>> = { niveau_excavation: 'foreuse', niveau_perimetre: 'perimetre' };
 
 /** Ce que la base a déjà fait (les mêmes mesures que le moteur) et la page où continuer. */
 function mesures(vue: VueBase): Record<MesureCarnet, [fait: number, vers: string]> {
@@ -60,7 +64,7 @@ function trouvailleProche(vue: VueBase): string | undefined {
 export function voies(vue: VueBase): Voie[] {
   const m = mesures(vue);
   const trouvaille = trouvailleProche(vue);
-  const buts = (jeu.catalogue?.carnet.but ?? []).map((b) => ({ ...b, nom: nomBut(b.id), fait: m[b.mesure][0], vers: m[b.mesure][1], lieu: b.mesure === 'trouvailles' ? trouvaille : undefined }));
+  const buts = (jeu.catalogue?.carnet.but ?? []).map((b) => ({ ...b, nom: nomBut(b.id), fait: m[b.mesure][0], vers: m[b.mesure][1], lieu: b.mesure === 'trouvailles' ? trouvaille : undefined, niveau: NIVEAUX[b.mesure] }));
   // Un but aidé le reste, même si la mesure redescend (un combat sort du journal, une tourelle se perd).
   const est = (b: But): boolean => vue.etat.carnet.includes(b.id) || b.fait >= b.cible;
   return VOIES.map((id) => {

@@ -7,6 +7,7 @@
   import { mw, nombre, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
+  import Gains from './Gains.svelte';
   import Travaux from './Travaux.svelte';
 
   let { vue, portrait }: { vue: VueBase; portrait: Portrait } = $props();
@@ -54,6 +55,7 @@
 {:else}
   <section class="niveau">
     <h3>{remplir(t.titre, { a: fiche.niveau, b: suivant })}</h3>
+    <Gains {fiche} />
     <div class="grille">
       <p class="k" style:--col={1}>{remplir(t.aujourd_hui, { n: fiche.niveau })}</p>
       <p class="k bleu" style:--col={3}>{remplir(t.au_niveau, { n: suivant })}</p>

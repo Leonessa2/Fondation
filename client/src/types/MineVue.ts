@@ -6,6 +6,6 @@ import type { ArticleMine } from "./ArticleMine";
  */
 export type MineVue = { id: string, point: [number, number], article: Array<ArticleMine>, ferme: boolean, 
 /**
- * D1157 : `mine`, `ferme`, `raffinerie`, `usine_munitions` ou `habitation`.
+ * D1157 : `mine`, `ferme`, `raffinerie`, `usine_munitions` ou `habitation` ; D1458 : `barrage`.
  */
 sorte: string, };

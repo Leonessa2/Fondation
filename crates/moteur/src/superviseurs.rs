@@ -178,6 +178,7 @@ pub fn cible_infra(
         escouades: 0,
         combats_escouades: 0,
         blesses: None,
+        nourries: false,
         graine: rang,
         soutiens: Vec::new(),
     })
@@ -198,6 +199,8 @@ pub struct CibleInfra {
     pub combats_escouades: u32,
     /// D1431 : leurs blessures au dernier combat.
     pub blesses: Option<crate::rations::Blessures>,
+    /// D1460 : elles ont des rations.
+    pub nourries: bool,
     pub graine: usize,
     /// D1122 (Preda, 16/12, Q-K205 : « les joueurs peuvent mettre des flottes véhicule ou unité en support sur les
     /// bastions ou autres bâtiments pour les protéger ») : les flottes de colons en soutien, sur place.

@@ -80,6 +80,8 @@ pub struct ReglesFront {
     /// D890 : la garnison d'un bastion (ce qu'on voit sur sa page) : l'Enceinte et ses tourelles, le
     /// Commandement et ses opérateurs, la Caserne et ses Prédaciens.
     pub garnison: GarnisonBastion,
+    /// D1460 : les rations des garnisons.
+    pub vivres: crate::vivres::ReglesVivres,
     /// D1167 : le Chantier de toute structure d'État (bastion, Superviseur, Métropole, Capitale, infrastructure).
     pub chantier: ReglesChantierEtat,
     /// D864 : les lots de la Capitale et des dépôts, de Superviseur en Superviseur.
@@ -189,6 +191,10 @@ pub struct GestionBastion {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub blesses: Option<crate::rations::Blessures>,
+    /// D1460 : ses rations (comptées en rations simples).
+    #[serde(default, skip_serializing_if = "nul")]
+    #[ts(as = "Option<f64>", optional)]
+    pub vivres: f64,
     /// Qui le gère (un compte admin, ou « gouvernement ») ; personne : l'automatique.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -377,7 +383,8 @@ impl EtatBastion {
         if self.manuel(r, instant) || self.tombe_le.is_some() {
             return;
         }
-        let g = std::mem::take(&mut self.gestion);
+        // D1460 : ses rations et ses blessés restent ; seules les réserves s'installent et le gérant s'en va.
+        let g = self.gestion.clone();
         self.gestion.gerant = None;
         self.gestion.gere_le = None;
         let posees = self.poser_tourelles(r, g.reserve_tourelles);
@@ -667,6 +674,10 @@ pub fn avancer(r: &ReglesFront, b: &mut EtatBastion, jusqua: i64, en_service: bo
             continue;
         }
         let h = pas as f64 / 3600.0;
+        // D1460 : ses escouades mangent leurs rations.
+        let presentes = (r.escouades - b.escouades_perdues).max(0.0);
+        let g = &mut b.gestion;
+        crate::vivres::manger(&r.vivres, &mut g.vivres, &mut g.blesses, presentes, h);
         // D1159 : plus de reformation gratuite : ses escouades arrivent de la Caserne de la Capitale par les trains.
         let tient = tient(r, b);
         let (m_h, c_h) = puise_h(r, b);
@@ -1144,6 +1155,7 @@ pub fn cible_infra(
         escouades: escouades.round().max(0.0) as usize,
         combats_escouades: 0,
         blesses: None,
+        nourries: false,
         soutiens: Vec::new(),
         niveau: crate::batiments_etat::niveau_structure(
             ici,
@@ -1837,8 +1849,17 @@ mod gestion_des_bastions {
         .unwrap();
         let plus_tard = T + (r.gestion_abandon_h * 3600.0) as i64 + 1;
         assert!(!b.manuel(r, plus_tard));
+        // D1460 : installer les réserves ne touche ni aux rations ni aux blessés.
+        let blesses = Some(crate::rations::Blessures {
+            degats_pct: 40.0,
+            le: T,
+        });
+        b.gestion.vivres = 12.0;
+        b.gestion.blesses = blesses;
         b.installer_reserves(r, 6, plus_tard);
         assert_eq!(b.gestion.reserve_tourelles, 0.0);
         assert_eq!(b.gestion.gerant, None);
+        assert_eq!(b.gestion.vivres, 12.0);
+        assert_eq!(b.gestion.blesses, blesses);
     }
 }

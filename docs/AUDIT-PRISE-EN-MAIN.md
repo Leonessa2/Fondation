@@ -348,3 +348,43 @@ Reste ouvert : les chapitres 2 à 6 suivent toujours des consignes, sans choix d
 Entre 10 et 30 minutes de jeu libre, le joueur attendait la première horde sans rien pour s’y préparer. Un décompte et trois préparatifs à un clic remplissent ce temps ; l’issue du combat en dépend.
 - **Q-PEM13** : la taille de la horde (8 Grouillants, 2 Cracheurs), le délai (30 minutes) et la prime (250 TX par préparatif) te conviennent-ils ?
 - **Q-PEM14** : une horde 14 à 22 h après la précédente, à 80 % de ce que ta défense repousse, 5 points de dégâts au plus (D1368) : ces chiffres te conviennent-ils ?
+
+## 11. Quatrième regard : prologue et prise en main, comme un nouveau joueur (21/12, le soir)
+
+Joué sur la version exacte de `main` (`f946f1b`), depuis la page d’accueil : inscription, mail, prologue, arrivée, neuf chapitres. Sur PC en 1024 × 768 (Aliare) et au téléphone (Teide), une image par étape. **Aucun blocage.**
+
+**Verdict** : la prise en main est solide ; le prologue ne l’est pas encore. Il annonce un film et montre des images fixes légendées.
+
+### Mesures
+- De « Entrer » au premier geste : une trentaine de secondes sans rien toucher, plus la fiche et le choix de la planète.
+- Prise en main : 77 clics et 33 « Suite » sur PC (30 % des gestes ne servent qu’à tourner la page), 82 et 34 au téléphone. 110 répliques, environ 2 400 mots.
+
+### Prologue
+- **A1 — Les images ne montrent pas ce que dit le texte.** « Une porte de saut s’active » : on voit un vaisseau de bande dessinée dans un hangar, sans porte, dans un style qui n’est pas celui du jeu. Attend les vidéos de Preda.
+- **A2 — « Il récupère ses affaires »** : le joueur devient « il », alors que tout le jeu lui dit « tu ». L’écran est noir avec une bande grise.
+- **A3 — Un écran de chargement** (« Ouverture de la base… ») coupe le film entre l’écrasement de la capsule et la base en ruine.
+- **A4 — Aucun enjeu.** Pourquoi étais-je prisonnier, pourquoi on me libère, qu’est-ce que j’y gagne ? L’âge et la biographie ne servent jamais ensuite.
+- **A5 — Un choix définitif à l’aveugle.** La planète ne se change plus, et rien ne dit ce qu’elle change : ni difficulté, ni ressource propre.
+- **A6 — Aucun son** du prologue à l’arrivée.
+- **A7 — La page d’accueil annonce « Planète Teide »** alors qu’on choisit parmi trois.
+
+### Prise en main
+- **B1 — La victoire est suivie d’une leçon.** La horde est repoussée, et l’IA enchaîne aussitôt sur la Raffinerie. Le meilleur moment retombe.
+- **B2 — Le crédit écrase les primes.** 10 000 Tx arrivent juste avant la première mission, payée 60. Le premier contrat ne compte plus.
+- **B3 — On regarde les combats, on n’y joue pas.** Face à la horde de la base, il n’y a rien à faire qu’attendre.
+- **B4 — Aliare, 1024 × 768 : la base est cachée derrière le visiophone** la première fois que la carte montre la mission (étape 24).
+- **B5 — Le bandeau « Chapitre terminé » cache le nom de la ville et le bouton favori** pendant que l’IA en parle (étape 18, PC).
+- **B6 — « Les losanges violets… l’Essaim »** : ils sont roses sur Teide, orange sur Aliare et bleu pâle sur Celean.
+- **B7 — « Clique sur ton Hexatag »** au téléphone, dès le premier écran (texte du bâtiment, pas de l’IA).
+- **B8 — Trop d’informations trop tôt** : à la deuxième étape, la Centrale explique déjà le Parlement, les 1 500 points et la Régie ; à l’étape 20 elle montre pompes, chaudières, turbines et trois abonnements.
+
+**Corrigés le jour même (D1369)** : A2, A3, A7, B1, B2, B4 à B7, et B8 pour la deuxième étape. Restent A1, A4, A5, A6, B3 et la page de la Centrale à l’étape 20.
+
+### Fausses alertes écartées
+La base hors de l’écran à l’étape 37 : la carte se recentre en moins de trois secondes. La case « Minerai brut » recouverte : toute la ligne se coche.
+
+### Ordre proposé
+1. **Lot court** : A2, A3, A7, B4, B5, B6, B7, et B8 pour la deuxième étape.
+2. **Rythme** : B1 (la Raffinerie passe avant la horde, la victoire clôt la prise en main) et B2 (le crédit offert après la victoire, avec le carnet).
+3. **Enjeu** : A4 et A5, à écrire avec Preda ; B3, un geste à faire pendant la horde.
+4. A1 et A6 : vidéos et musique de Preda.

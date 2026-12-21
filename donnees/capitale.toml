@@ -668,12 +668,14 @@ escouades_par_lot = 2.0
 # l'objet, comme une vente), plus une prime du Trésor (la loi budget_front, au plus `prime_max_pct` % du prix). Le
 # premier colon qui livre un besoin en entier le remporte. PROVISOIRE (Q-K257).
 [ateliers_capitale.besoins]
-nombre = 3
+nombre = 4
 seuil_pct = 50.0
 part_pct = 50.0
 max_kg = 20000.0
+# D1460 : les rations de ses garnisons (en rations simples ; un plat en vaut plusieurs), au plus tant par jour.
+max_rations = 40.0
 prime_max_pct = 100.0
-prix = { ferrite = 1.0, charbon = 0.1, petrole = 0.2, lingot_fer = 41.6, plaque = 6.0, vis = 0.3, munitions = 0.6, carburant = 0.3 }
+prix = { ferrite = 1.0, charbon = 0.1, petrole = 0.2, lingot_fer = 41.6, plaque = 6.0, vis = 0.3, munitions = 0.6, carburant = 0.3, ration = 10.0 }
 
 # Chaque infrastructure de cette sorte ôte part_pct % × ce qui lui manque d'état à la productivité de ces ateliers (une mine
 # à 0 % : −20 % sur la Foreuse). Les habitations serviront la population (lot T5). PROVISOIRE (Q-K250).

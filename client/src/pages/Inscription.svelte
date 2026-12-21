@@ -52,13 +52,20 @@
         mot_de_passe: motDePasse,
         ...(invitation ? { code_invitation: codeInvitation } : {}),
       });
-      motDePasse = '';
+      // D1459 : le mot de passe reste dans la page (jamais ailleurs) : corriger l'adresse ne le redemande pas.
+      renvoi = 'non';
       fait = true;
     } catch (e) {
       erreur = texteErreur(e);
     } finally {
       envoi = false;
     }
+  }
+
+  /** D1459 : une adresse mal tapée : le formulaire revient, déjà rempli. */
+  function corriger() {
+    erreur = '';
+    fait = false;
   }
 
   async function renvoyer() {
@@ -84,6 +91,7 @@
       <button class="lien-bouton" onclick={renvoyer} disabled={renvoi === 'en_cours'}>{t.renvoyer}</button>
     {/if}
     {#if erreur}<p class="message erreur" role="alert">{erreur}</p>{/if}
+    <button class="lien-bouton" onclick={corriger}>{t.corriger}</button>
     <Lien vers="/">{textes.commun.retour_accueil}</Lien>
   </Panneau>
 {:else}

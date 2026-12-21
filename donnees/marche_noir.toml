@@ -35,6 +35,12 @@ objet = "celeanium"
 prix_tx = 5.0
 prohibe = true
 
+# D1458 : la charge de brèche, pour un barrage d'une autre planète.
+[[article]]
+objet = "charge_breche"
+prix_tx = 4000.0
+prohibe = true
+
 # Les bonnes affaires : environ un tiers moins cher qu'aux enseignes, et sans taxe.
 [[article]]
 objet = "carburant"

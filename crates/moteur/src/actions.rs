@@ -328,6 +328,20 @@ pub enum Action {
     ReplierStation {
         flotte: usize,
     },
+    /// D1460 : laisser à une garnison de l'État les rations d'une flotte arrêtée devant.
+    LivrerRations {
+        flotte: usize,
+        /// `bastion:3`, `metropole:x`, `capitale`.
+        structure: String,
+    },
+    /// D1461 : mettre en vente un objet de la soute de ma station marchande, à ce prix par unité ; sans prix, le retirer.
+    FixerPrix {
+        flotte: usize,
+        objet: String,
+        #[serde(default)]
+        prix: Option<f64>,
+        monnaie: String,
+    },
     /// D976 : remplir le Réservoir de la flotte, à la base, avec le carburant de la Cuve.
     RemplirReservoir {
         flotte: usize,
@@ -886,6 +900,8 @@ pub enum Refus {
     QuaisOccupes,
     FlotteEnRoute,
     PasSurPlace,
+    /// D1458 : un barrage ne s'attaque qu'avec une charge de brèche (marché noir) dans la soute.
+    ChargeRequise,
     /// D1188 : la colonie détruite attend que son colon choisisse où la réinstaller.
     ColonieDetruite,
     /// D1191 : ce qui court (abonnement, contrat, location) ne se renouvelle qu'à l'approche de sa fin.
@@ -1228,7 +1244,7 @@ pub fn jouer_avec(
     appliquer(d, &mut essai, action, maintenant)?;
     essai.avancer_tutoriel(d);
     // D1354 : les tourelles posées, la horde du chapitre 8 attaque vraiment, et les défenses la repoussent.
-    if avant == TUTO_POSER_TOURELLES && essai.tutoriel == TUTO_RAFFINER {
+    if avant == TUTO_POSER_TOURELLES && essai.tutoriel == TUTO_CREDIT {
         lancer_horde_du_tutoriel(d, &mut essai, maintenant);
     }
     // D1195 : à la sortie de la prise en main, ses flottes repartent le réservoir plein.
@@ -1893,15 +1909,12 @@ fn permise(d: &Donnees, etat: &EtatBase, action: &Action) -> bool {
         Action::SuivreMission { mission } => {
             etape >= TUTO_OUVRIR_ANNONCES && *mission == d.missions.tutoriel
         }
-        Action::PoserRobot { generation } => {
-            matches!(etape, TUTO_POSER_ROBOTS | TUTO_REMETTRE_FOREUSE) && *generation == 1
-        }
+        Action::PoserRobot { generation } => etape == TUTO_POSER_ROBOTS && *generation == 1,
         Action::ViderForeuse => etape == TUTO_VIDER_FOREUSE,
-        // D985 : le prêt de départ se prend chez Floresance, à l'étape des annonces (la Capitale).
-        Action::EmprunterDepart => etape >= TUTO_OUVRIR_ANNONCES,
+        // D1369 : le crédit de développement se prend chez Floresance, une fois la horde repoussée.
+        Action::EmprunterDepart => etape == TUTO_CREDIT,
         Action::RetirerRobot { .. } => etape == TUTO_RETIRER_ROBOTS,
         Action::AffecterMaintenance { .. } => etape == TUTO_AFFECTER_MAINTENANCE,
-        Action::RetirerMaintenance => etape == TUTO_REPRENDRE_ROBOTS,
         Action::FormerFlotte { flotte, .. } => etape == TUTO_FORMER_FLOTTE && *flotte == 0,
         Action::ChargerSoute { objet, .. } => {
             etape == TUTO_CHARGER_PIECES && pieces_du_buggy(d).contains(objet)
@@ -3025,10 +3038,11 @@ fn appliquer(
                     etat.commandement.reparation = false;
                     // D1357 (Preda, 20/12 : « si tu penses que c'est un point noir de les enlever puis les remettre, on peut
                     // éviter ; c'était pour apprendre au joueur à réparer sa base ») : la réparation reste à faire par le
-                    // joueur (étapes 15 à 17) ; finie, l'IA renvoie l'équipe à l'Excavation, au plus ce qu'elle tient. Les
-                    // étapes 38 et 39 ne se jouent plus (gardées pour les parties qui s'y trouvent déjà).
+                    // joueur (étapes 15 à 17) ; finie, l'IA renvoie l'équipe à l'Excavation, au plus ce qu'elle tient.
                     rendre_robots_a_la_foreuse(d, etat);
-                    etat.tutoriel = TUTO_DECHARGER;
+                    // D1369 : le temps du retour, le joueur raffine ce que les robots ont sorti.
+                    etat.ajouter("minerai_brut", d.depart.arrivee.raffinage_minerai);
+                    etat.tutoriel = TUTO_RAFFINER;
                 }
                 _ => {}
             }
@@ -3800,6 +3814,15 @@ fn appliquer(
             choisie.deployee = true;
             Ok(())
         }
+        Action::LivrerRations { flotte, structure } => {
+            crate::vivres::livrer(d, etat, *flotte, structure, maintenant)
+        }
+        Action::FixerPrix {
+            flotte,
+            objet,
+            prix,
+            monnaie,
+        } => crate::stations::fixer_prix(d, etat, *flotte, objet, *prix, monnaie),
         Action::ReplierStation { flotte } => {
             let choisie = flotte_arretee(etat, *flotte)?;
             if !choisie.deployee {
@@ -4065,8 +4088,10 @@ fn appliquer(
                 for sortie in &regles.sorties {
                     etat.ajouter(&sortie.objet, quantite * sortie.part);
                 }
+                // Une partie arrêtée à l'ancienne étape 38 avait encore son équipe au Chantier.
+                rendre_robots_a_la_foreuse(d, etat);
                 // D855 : le Recycleur s'achète à la Capitale ; ses étapes ont quitté la prise en main.
-                etat.tutoriel = TUTO_LIBRE;
+                etat.tutoriel = TUTO_DECHARGER;
             } else {
                 etat.ajouter(&regles.charge, quantite);
             }
@@ -4933,14 +4958,24 @@ fn livrer_besoin(
     if etat.commandes.len() >= etat.quais(d) {
         return Err(Refus::QuaisOccupes);
     }
-    if etat.stock(objet) + EPSILON < besoin.quantite {
-        return Err(Refus::ObjetAbsent);
-    }
-    prendre(etat, objet, besoin.quantite)?;
-    let articles = [Materiau {
-        objet: objet.to_string(),
-        quantite: besoin.quantite,
-    }];
+    let articles: Vec<Materiau> = if objet == d.flottes.unites.repas.objet {
+        // D1460 : des rations simples ; les plats de la Cuisine en valent plusieurs.
+        crate::vivres::prendre(d, &mut etat.entrepot, besoin.quantite, true)
+            .ok_or(Refus::ObjetAbsent)?
+            .0
+            .into_iter()
+            .map(|(objet, quantite)| Materiau { objet, quantite })
+            .collect()
+    } else {
+        if etat.stock(objet) + EPSILON < besoin.quantite {
+            return Err(Refus::ObjetAbsent);
+        }
+        prendre(etat, objet, besoin.quantite)?;
+        vec![Materiau {
+            objet: objet.to_string(),
+            quantite: besoin.quantite,
+        }]
+    };
     let compagnie = crate::superviseurs::CAPITALE.to_string();
     envoyer_vente(
         d,
@@ -5250,8 +5285,6 @@ fn geste_attendu(d: &Donnees, etat: &EtatBase) -> Action {
             objet: "carburant".into(),
             quantite: 300.0,
         },
-        TUTO_REPRENDRE_ROBOTS => Action::RetirerMaintenance,
-        TUTO_REMETTRE_FOREUSE => Action::PoserRobot { generation: 1 },
         TUTO_DECHARGER => Action::Decharger { flotte: 0 },
         TUTO_RELANCER_PERIMETRE => relancer(IdBatiment::Perimetre),
         TUTO_POSER_TOURELLES => Action::PoserTourelle {
@@ -5260,6 +5293,7 @@ fn geste_attendu(d: &Donnees, etat: &EtatBase) -> Action {
         TUTO_RAFFINER => Action::ChargerRaffinerie {
             kg: etat.stock("minerai_brut"),
         },
+        TUTO_CREDIT => Action::EmprunterDepart,
         etape => {
             let [x, y] = destination_attendue(d, etat, etape).unwrap_or(etat.position(d));
             Action::Deplacer { flotte: 0, x, y }
@@ -5299,10 +5333,6 @@ pub fn prise_en_main_choisie(
     while etat.tutoriel < TUTO_LIBRE {
         if maintenant > debut + 7 * 86_400 {
             return Err(Refus::DemandeInvalide);
-        }
-        // D985 : l'IA fait prendre le prêt de départ chez Floresance, à l'étape des annonces.
-        if etat.tutoriel >= TUTO_OUVRIR_ANNONCES && !etat.pret_depart {
-            jouer(&mut etat, &Action::EmprunterDepart, maintenant)?;
         }
         if let Some(c) = crate::choix::ouvert(d, &etat) {
             let choisir = Action::Choisir {
@@ -8173,6 +8203,12 @@ mod tests {
         assert_eq!(etat.degats_pct, 0.0);
         assert!(etat.commandement.maintenance.is_empty());
         assert_eq!(etat.foreuse.robots.len(), 3);
+        // D1369 : le temps du retour, la Raffinerie.
+        assert_eq!(etat.tutoriel, TUTO_RAFFINER);
+        let charger = Action::ChargerRaffinerie { kg: 150.0 };
+        jouer(&mut etat, &charger, t).unwrap();
+        assert!((etat.stock("teidite") - 60.0).abs() < 1e-9);
+        assert!((etat.stock("scories") - 67.2).abs() < 1e-9);
         assert_eq!(etat.tutoriel, TUTO_DECHARGER);
         let decharger = Action::Decharger { flotte: 0 };
         assert_eq!(jouer(&mut etat, &decharger, t), Err(Refus::FlotteEnRoute));
@@ -8180,20 +8216,17 @@ mod tests {
         jouer(&mut etat, &decharger, t).unwrap();
         assert!(etat.centrale.stock_de(Combustible::Carburant) > 250.0);
 
-        // Le Périmètre, puis la Raffinerie.
+        // Le Périmètre, la horde, puis le crédit de la Capitale (D1369).
         jouer(&mut etat, &relancer(IdBatiment::Perimetre), t).unwrap();
         let tourelle = Action::PoserTourelle {
             objet: crate::armes::VIEUX_STOCK.into(),
         };
         jouer(&mut etat, &trois(tourelle), t).unwrap();
         assert_eq!(etat.horde, None);
-        assert_eq!(etat.tutoriel, TUTO_RAFFINER);
+        assert_eq!(etat.tutoriel, TUTO_CREDIT);
         let bilan = bilan::calculer(&etat);
         assert!(bilan.alimentation_prioritaire > 0.999);
-        let charger = Action::ChargerRaffinerie { kg: 150.0 };
-        jouer(&mut etat, &charger, t).unwrap();
-        assert!((etat.stock("teidite") - 60.0).abs() < 1e-9);
-        assert!((etat.stock("scories") - 67.2).abs() < 1e-9);
+        jouer(&mut etat, &Action::EmprunterDepart, t).unwrap();
         // D855 : le Recycleur n'est plus dans la prise en main ; il s'achète en kit à la Capitale.
         assert_eq!(etat.tutoriel, TUTO_LIBRE);
         assert!(!etat.relie(IdBatiment::Recycleur));
@@ -8981,6 +9014,51 @@ mod tests {
                     "partie {partie} bloquée à l'étape {}",
                     etat.tutoriel
                 );
+            }
+        }
+    }
+
+    /// D1369 : l'ordre des étapes de la fin a changé : une partie arrêtée au milieu va quand même au bout.
+    #[test]
+    fn une_prise_en_main_commencee_avant_d1369_se_termine() {
+        // 38 : l'équipe encore au Chantier ; 39 : les robots à remettre ; 40 à 43 : le crédit déjà pris ou non.
+        for etape in 38..=43 {
+            for pret in [false, true] {
+                let mut etat = EtatBase::arrivee(0);
+                let mut quand = 1;
+                while etat.tutoriel < TUTO_RENTRER {
+                    if matches!(etat.tutoriel, TUTO_EN_ROUTE_MISSION | TUTO_EN_ROUTE_VILLE) {
+                        quand += 120;
+                        temps::avancer(&mut etat, quand);
+                    }
+                    let geste = geste_attendu(donnees(), &etat);
+                    jouer(&mut etat, &geste, quand).unwrap();
+                }
+                let retour = geste_attendu(donnees(), &etat);
+                jouer(&mut etat, &retour, quand).unwrap();
+                quand += 300;
+                temps::avancer(&mut etat, quand);
+                if etape >= TUTO_POSER_TOURELLES {
+                    etat.ajouter(crate::armes::VIEUX_STOCK, 3.0);
+                }
+                etat.tutoriel = etape;
+                etat.pret_depart = pret;
+                let reste = etat.stock("minerai_brut");
+                etat.ajouter("minerai_brut", -reste);
+                let ouvrir = Action::Visiter {
+                    lieu: LieuVisite::Planete,
+                };
+                jouer(&mut etat, &ouvrir, quand).unwrap();
+                for _ in 0..12 {
+                    if etat.tutoriel >= TUTO_LIBRE {
+                        break;
+                    }
+                    let geste = geste_attendu(donnees(), &etat);
+                    let _ = jouer(&mut etat, &geste, quand);
+                    let _ = jouer(&mut etat, &ouvrir, quand);
+                }
+                assert_eq!(etat.tutoriel, TUTO_LIBRE, "étape {etape}, crédit {pret}");
+                assert!(etat.pret_depart);
             }
         }
     }

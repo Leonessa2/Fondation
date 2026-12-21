@@ -166,6 +166,22 @@ pub enum Evenement {
         net_tx: i64,
         acheteur: String,
     },
+    /// D1460 : des rations livrées à une garnison de l'État, et ce que le Trésor en a payé.
+    RationsGarnison {
+        structure: String,
+        rations: f64,
+        #[ts(type = "number")]
+        tx: i64,
+    },
+    /// D1461 : un colon a acheté à ma station marchande : ce qu'il me reste, taxe payée, dans la monnaie de mon prix.
+    VenteStation {
+        objet: String,
+        quantite: f64,
+        #[ts(type = "number")]
+        net: i64,
+        monnaie: String,
+        acheteur: String,
+    },
     /// Le drone d'espionnage est revenu avec son rapport (D648).
     Espionnage { cible: String },
     /// Un drone d'espionnage repéré au-dessus de la base, et d'où il venait (D648).

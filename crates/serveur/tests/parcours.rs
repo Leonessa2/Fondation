@@ -9605,3 +9605,314 @@ async fn alertes_sur_l_appareil(base: PgPool) {
         .await;
     assert_eq!(appareils().await, 0);
 }
+
+/// D1459 : une adresse mal tapée à l'inscription se corrige avec le même pseudo et le même mot de passe ; l'ancien lien
+/// ne vaut plus rien, et un autre mot de passe ne prend jamais le pseudo de quelqu'un.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn l_adresse_mal_tapee_se_corrige(base: PgPool) {
+    let banc = banc(base);
+    assert_eq!(
+        banc.inscrire("noemie@exmple.fr", "Noemie", MDP)
+            .await
+            .statut,
+        StatusCode::OK
+    );
+    let ancien = banc.jeton_du_dernier_mail();
+
+    let voleur = banc
+        .inscrire("autre@exemple.fr", "Noemie", "un-autre-mot-de-passe")
+        .await;
+    assert_eq!(voleur.corps["erreur"], "pseudo_pris");
+
+    let corrige = banc.inscrire("noemie@exemple.fr", "Noemie", MDP).await;
+    assert_eq!(corrige.statut, StatusCode::OK);
+    assert_eq!(
+        banc.courrier
+            .mails_en_memoire()
+            .last()
+            .unwrap()
+            .destinataire,
+        "noemie@exemple.fr"
+    );
+    let nouveau = banc.jeton_du_dernier_mail();
+    let perime = banc
+        .poster("/api/confirmation", json!({ "jeton": ancien }))
+        .await;
+    assert_eq!(perime.corps["erreur"], "lien_invalide");
+    let confirme = banc
+        .poster("/api/confirmation", json!({ "jeton": nouveau }))
+        .await;
+    assert_eq!(confirme.statut, StatusCode::OK);
+    assert_eq!(confirme.corps["pseudo"], "Noemie");
+
+    // Une fois confirmé, le compte ne change plus d'adresse par ce chemin.
+    let trop_tard = banc.inscrire("encore@exemple.fr", "Noemie", MDP).await;
+    assert_eq!(trop_tard.corps["erreur"], "pseudo_pris");
+}
+
+/// Pose l'état d'une base, modifié sur place.
+async fn modifier(base: &PgPool, nom: &str, change: impl FnOnce(&mut moteur::etat::EtatBase)) {
+    let (id, texte): (uuid::Uuid, String) =
+        sqlx::query_as("select id, etat::text from bases where nom = $1")
+            .bind(nom)
+            .fetch_one(base)
+            .await
+            .unwrap();
+    let mut etat: moteur::etat::EtatBase = serde_json::from_str(&texte).unwrap();
+    change(&mut etat);
+    sqlx::query("update bases set etat = $2::jsonb where id = $1")
+        .bind(id)
+        .bind(serde_json::to_string(&etat).unwrap())
+        .execute(base)
+        .await
+        .unwrap();
+}
+
+/// Une flotte d'un seul véhicule, arrêtée là, avec ça en soute.
+fn flotte_a(
+    point: moteur::donnees::Point,
+    modele: &str,
+    soute: &[(&str, f64)],
+) -> moteur::flottes::Flotte {
+    let mut f = moteur::flottes::Flotte::vide(point);
+    f.vaisseaux.push(moteur::flottes::Vaisseau::d_usine(
+        moteur::donnees::donnees(),
+        modele,
+    ));
+    for (o, q) in soute {
+        f.soute.insert((*o).into(), *q);
+    }
+    f
+}
+
+/// D1460 : une flotte arrêtée devant la Capitale puis devant un bastion leur laisse ses rations ; elles sont à la garnison
+/// pour tous les colons, inscrites au registre de l'État, et le Trésor en paie la moitié.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_colon_nourrit_les_garnisons(base: PgPool) {
+    let banc = banc(base.clone());
+    let cookie = banc
+        .joueur_confirme("vivres@exemple.fr", "Vivres", MDP)
+        .await;
+    let lire = || async {
+        let r = banc
+            .appel(Method::GET, "/api/base", None, Some(&cookie))
+            .await;
+        assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+        r.corps
+    };
+    lire().await;
+    let d = moteur::donnees::donnees();
+    // Un bastion en service (ceux de repli n'ont personne à nourrir).
+    let rang = (0..d.carte.bastions.len())
+        .find(|&k| moteur::front::en_service(d, &Default::default(), k))
+        .unwrap();
+    let bastion = d.carte.bastions[rang].point;
+    let ce_bastion = format!("bastion:{rang}");
+    sqlx::query("insert into tresor (planete, tx) values ('teide', 1000)")
+        .execute(&base)
+        .await
+        .unwrap();
+    modifier(&base, "Avant-poste de Vivres", |e| {
+        e.tutoriel = moteur::etat::TUTO_LIBRE;
+        e.flottes = vec![
+            flotte_a(d.carte.capitale, "ravitailleur", &[("ration", 10.0)]),
+            flotte_a(bastion, "ravitailleur", &[("ration", 6.0)]),
+        ];
+    })
+    .await;
+    let avant = lire().await;
+    let tx = avant["etat"]["tx"].as_i64().unwrap();
+    let mut gain = 0;
+    let mut total = 0.0;
+    for (flotte, structure, a_bord) in [(0, "capitale", 10.0), (1, ce_bastion.as_str(), 6.0)] {
+        let la = |v: &Value| v["etat"]["vivres"][structure]["rations"].as_f64().unwrap();
+        let deja = la(&avant);
+        let r = banc
+            .appel(
+                Method::POST,
+                "/api/base/action",
+                Some(json!({ "type": "livrer_rations", "flotte": flotte, "structure": structure })),
+                Some(&cookie),
+            )
+            .await;
+        assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+        // La garnison ne prend que ce qui lui manque (la Capitale commence avec des rations).
+        let journal = r.corps["etat"]["journal"].as_array().unwrap();
+        let n = journal.last().unwrap()["quoi"]["rations"].as_f64().unwrap();
+        assert!(n >= 1.0 && n <= a_bord, "{n}");
+        total += n;
+        gain += (n * d.flottes.unites.repas.achat * d.front.vivres.prime_pct / 100.0) as i64;
+        assert_eq!(r.corps["etat"]["tx"].as_i64().unwrap() - tx, gain);
+        // Relue, la garnison les a (moins ce qu'elle a mangé depuis).
+        let apres = la(&lire().await);
+        assert!(
+            (apres - deja - n).abs() < 0.1,
+            "{structure} : {deja} → {apres}"
+        );
+    }
+    let tresor: i64 = sqlx::query_scalar("select tx from tresor where planete = 'teide'")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert_eq!(tresor, 1000 - gain);
+    let inscrit: f64 = sqlx::query_scalar(
+        "select coalesce(sum(quantite), 0)::float8 from etat_registre where objet = 'ration' \
+         and cause = 'livraison_colon'",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert!((inscrit - total).abs() < 1e-6, "{inscrit}");
+}
+
+/// D1461 : la station marchande déployée d'un Trader se voit chez les autres colons ; l'un d'eux y achète avec sa flotte :
+/// il paie, l'objet passe d'une soute à l'autre, le vendeur touche le prix moins la taxe. Un prix changé ne vend rien.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn une_station_marchande_vend_a_un_colon(base: PgPool) {
+    let banc = banc(base.clone());
+    let nadia = banc.joueur_confirme("nadia@exemple.fr", "Nadia", MDP).await;
+    let boris = banc.joueur_confirme("boris@exemple.fr", "Boris", MDP).await;
+    for cookie in [&nadia, &boris] {
+        banc.appel(Method::GET, "/api/base", None, Some(cookie))
+            .await;
+    }
+    let d = moteur::donnees::donnees();
+    let lieu = d.carte.capitale;
+    modifier(&base, "Avant-poste de Nadia", |e| {
+        e.tutoriel = moteur::etat::TUTO_LIBRE;
+        e.tx = 0;
+        let mut f = flotte_a(lieu, "station_marchande", &[("plaque", 10.0)]);
+        f.deployee = true;
+        e.flottes = vec![f];
+    })
+    .await;
+    modifier(&base, "Avant-poste de Boris", |e| {
+        e.tutoriel = moteur::etat::TUTO_LIBRE;
+        e.tx = 500;
+        e.flottes = vec![flotte_a(lieu, "ravitailleur", &[])];
+    })
+    .await;
+    let prix = banc
+        .appel(
+            Method::POST,
+            "/api/base/action",
+            Some(json!({ "type": "fixer_prix", "flotte": 0, "objet": "plaque", "prix": 20.0, "monnaie": "teide" })),
+            Some(&nadia),
+        )
+        .await;
+    assert_eq!(prix.statut, StatusCode::OK, "{:?}", prix.corps);
+    let voisins = banc
+        .appel(Method::GET, "/api/voisins", None, Some(&boris))
+        .await;
+    let station = &voisins.corps["stations"][0];
+    assert_eq!(
+        station["offres"][0]["quantite"], 10.0,
+        "{:?}",
+        voisins.corps
+    );
+    let demande = |prix: f64| {
+        json!({ "base": station["base"], "flotte": 0, "objet": "plaque", "prix": prix, "monnaie": "teide",
+                "quantite": 4.0, "avec": 0 })
+    };
+    let acheter = |corps: Value, cookie: String| {
+        let banc = &banc;
+        async move {
+            banc.appel(
+                Method::POST,
+                "/api/station/acheter",
+                Some(corps),
+                Some(&cookie),
+            )
+            .await
+        }
+    };
+    let perime = acheter(demande(5.0), boris.clone()).await;
+    assert_eq!(perime.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    let a_soi = acheter(demande(20.0), nadia.clone()).await;
+    assert_ne!(a_soi.statut, StatusCode::OK);
+    let achat = acheter(demande(20.0), boris.clone()).await;
+    assert_eq!(achat.statut, StatusCode::OK, "{:?}", achat.corps);
+    assert_eq!(achat.corps["etat"]["tx"], 420);
+    assert_eq!(achat.corps["etat"]["flottes"][0]["soute"]["plaque"], 4.0);
+    let vendeur = banc
+        .appel(Method::GET, "/api/base", None, Some(&nadia))
+        .await;
+    assert_eq!(
+        vendeur.corps["etat"]["tx"],
+        80 - 80 * d.metropole.regles.taxe_pct / 100
+    );
+    assert_eq!(vendeur.corps["etat"]["flottes"][0]["soute"]["plaque"], 6.0);
+}
+
+/// D1458 : un barrage attaqué sous la moitié cède : la crue est chez tous les colons ; les plaques d'un colon le remettent à
+/// 100 %, et la crue s'arrête.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_barrage_cede_puis_se_repare(base: PgPool) {
+    let banc = banc(base.clone());
+    let cookie = banc.joueur_confirme("digue@exemple.fr", "Digue", MDP).await;
+    let ruptures = || async {
+        let r = banc
+            .appel(Method::GET, "/api/base", None, Some(&cookie))
+            .await;
+        assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+        r.corps["etat"]["ruptures"].as_array().map_or(0, |l| {
+            // Une crue finie reste dans la liste : les trajets d'avant s'en servent.
+            let t = r.corps["maintenant"].as_i64().unwrap();
+            l.iter().filter(|x| x["fin"].as_i64().unwrap() > t).count()
+        })
+    };
+    let fiche = || async {
+        let r = banc
+            .appel(
+                Method::GET,
+                "/api/infrastructures/teide",
+                None,
+                Some(&cookie),
+            )
+            .await;
+        let f = r.corps.as_array().unwrap().iter();
+        f.clone().find(|f| f["id"] == "barrage_2").unwrap().clone()
+    };
+    assert_eq!(ruptures().await, 0);
+    assert_eq!(fiche().await["etat_pct"], 100.0);
+    let maintenant = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    sqlx::query(
+        "insert into coups_infrastructures (planete, infrastructure, instant, degats_pct, origine) \
+         values ('teide', 'barrage_2', $1, 70, 'essai')",
+    )
+    .bind(maintenant - 1)
+    .execute(&base)
+    .await
+    .unwrap();
+    let f = fiche().await;
+    assert!(
+        (f["etat_pct"].as_f64().unwrap() - 30.0).abs() < 1e-6,
+        "{f:?}"
+    );
+    assert!(f["crue_fin"].as_i64().unwrap() > maintenant);
+    assert_eq!(ruptures().await, 1);
+    modifier(&base, "Avant-poste de Digue", |e| {
+        e.tutoriel = moteur::etat::TUTO_LIBRE;
+        e.entrepot.insert("plaque".into(), 2_000.0);
+    })
+    .await;
+    let don = banc
+        .appel(
+            Method::POST,
+            "/api/base/action",
+            Some(
+                json!({ "type": "donner_plaques_infra", "infra": "barrage_2", "plaques": 2000.0 }),
+            ),
+            Some(&cookie),
+        )
+        .await;
+    assert_eq!(don.statut, StatusCode::OK, "{:?}", don.corps);
+    tokio::time::sleep(std::time::Duration::from_millis(1100)).await;
+    let f = fiche().await;
+    assert_eq!(f["etat_pct"], 100.0);
+    assert!(f["crue_fin"].is_null(), "{f:?}");
+    assert_eq!(ruptures().await, 0);
+}

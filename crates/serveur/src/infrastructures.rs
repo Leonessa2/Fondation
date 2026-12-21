@@ -133,6 +133,48 @@ pub(crate) async fn etats(
             let c = coups.get(&m.id).map_or(&[][..], Vec::as_slice);
             (m.id.clone(), moteur::infrastructures::etat(r, c, t))
         })
+        // D1458 : les barrages ne se réparent pas seuls.
+        .chain((1..=3).map(|n| {
+            let id = moteur::barrages::id(n);
+            let c = coups.get(&id).map_or(&[][..], Vec::as_slice);
+            let pct = moteur::barrages::etat(c, t);
+            (id, pct)
+        }))
+        .collect())
+}
+
+/// D1458 : les crues des barrages de la planète, d'après les attaques arrivées et les plaques données (depuis 14 jours :
+/// la saison et celle d'avant).
+pub(crate) async fn crues(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    t: i64,
+) -> Resultat<Vec<moteur::marees::Rupture>> {
+    let lignes: Vec<(String, i64, f64)> = sqlx::query_as(
+        "select infrastructure, extract(epoch from arrivee_le)::bigint, degats from sabotages \
+         where planete = $1 and infrastructure like 'barrage%' and arrivee_le > now() - interval '14 days' \
+         and arrivee_le <= now() \
+         union all select infrastructure, instant, degats_pct from coups_infrastructures \
+         where planete = $1 and infrastructure like 'barrage%' and instant > $2 and instant <= $3",
+    )
+    .bind(planete)
+    .bind(t - 14 * 86_400)
+    .bind(t)
+    .fetch_all(&mut *connexion)
+    .await?;
+    Ok((1..=3u8)
+        .flat_map(|n| {
+            let id = moteur::barrages::id(n);
+            let coups: Vec<Coup> = lignes
+                .iter()
+                .filter(|l| l.0 == id)
+                .map(|l| Coup {
+                    instant: l.1,
+                    degats_pct: l.2,
+                })
+                .collect();
+            moteur::barrages::ruptures(n, &coups, t)
+        })
         .collect())
 }
 
@@ -155,6 +197,10 @@ pub struct FicheInfrastructure {
     pub stock_max_kg: f64,
     /// Son armure au combat.
     pub resume: Option<moteur::structures::ResumeCombat>,
+    /// D1458 : un barrage qui a cédé : la crue dure jusque-là (secondes), au plus tard.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "number")]
+    pub crue_fin: Option<i64>,
 }
 
 /// `GET /api/infrastructures/{planete}` — les infrastructures d'une planète : état, effet sur la Capitale, stock.
@@ -171,6 +217,7 @@ pub async fn infrastructures(
     let d = donnees_de(&planete);
     let etats = etats(&mut connexion, &planete, t).await?;
     let manques = crate::bases::manques_mines(&mut connexion, &planete).await?;
+    let ruptures = crate::superviseurs::ruptures(&mut connexion, &planete).await?;
     let regles = &d.capitale.ateliers_capitale.infrastructures;
     Ok(Json(
         moteur::infrastructures::attaquables(d)
@@ -202,8 +249,37 @@ pub async fn infrastructures(
                         &[],
                         etat_pct,
                     ),
+                    crue_fin: None,
                 })
             })
+            .chain((1u8..).zip(moteur::barrages::points(d)).map(|(n, &point)| {
+                let id = moteur::barrages::id(n);
+                let etat_pct = etats.get(&id).copied().unwrap_or(100.0);
+                FicheInfrastructure {
+                    sorte: moteur::barrages::SORTE.to_string(),
+                    point,
+                    etat_pct,
+                    ateliers: Vec::new(),
+                    part_pct: 0.0,
+                    perte_pct: 0.0,
+                    articles: Vec::new(),
+                    stock_kg: Vec::new(),
+                    stock_max_kg: 0.0,
+                    resume: moteur::structures::resume(
+                        d,
+                        moteur::structures::INFRASTRUCTURE,
+                        moteur::infrastructures::NIVEAU,
+                        &[],
+                        etat_pct,
+                    ),
+                    crue_fin: ruptures
+                        .iter()
+                        .filter(|r| r.barrage == n && r.debut <= t && t < r.fin)
+                        .map(|r| r.fin)
+                        .max(),
+                    id,
+                }
+            }))
             .collect(),
     ))
 }

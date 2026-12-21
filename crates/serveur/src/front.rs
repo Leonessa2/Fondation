@@ -513,6 +513,10 @@ pub(crate) async fn synchroniser(
             .collect();
         let par_pct = d.capitale.ateliers_capitale.reparation.plaques_par_pct;
         for (id, pct) in crate::infrastructures::etats(&mut *connexion, planete, instant).await? {
+            // D1458 : un barrage ne se refait qu'avec les plaques des colons.
+            if moteur::barrages::numero(d, &id).is_some() {
+                continue;
+            }
             abimees.push((moteur::infrastructures::cible(&id), pct, par_pct));
         }
         for (&k, b) in &bastions {
@@ -611,7 +615,9 @@ pub(crate) async fn synchroniser(
             ..Default::default()
         },
     );
-    let infra = crate::infrastructures::etats(&mut *connexion, planete, instant).await?;
+    // D1458 : les barrages ne servent pas la Capitale (ni atelier, ni Relais).
+    let mut infra = crate::infrastructures::etats(&mut *connexion, planete, instant).await?;
+    infra.retain(|id, _| moteur::barrages::numero(d, id).is_none());
     // D1331 : les Relais énergétiques des structures de la planète.
     let mw_relais =
         moteur::logistique::mw_relais(d, en_service.len(), d.carte.superviseurs.len(), infra.len());
@@ -796,6 +802,10 @@ pub(crate) async fn synchroniser(
         res.besoins_periode = Some(periode);
     }
     base.besoins_capitale = res.besoins.clone();
+    // D1460 : ses garnisons mangent, puis la Capitale partage les rations qu'elle a reçues.
+    res.nourrir_villes(d, instant);
+    let rations = res.distribuer_rations(d, &mut bastions, &en_service, instant);
+    crate::trains_etat::inscrire(&mut *connexion, planete, &rations).await?;
     crate::trains_etat::ecrire(&mut *connexion, planete, &res).await?;
     // Le délestage des réseaux : le Canal Radio de l'abonné le dit quand il commence.
     for (id, &p) in &production.parts {
@@ -1446,14 +1456,15 @@ pub(crate) async fn garder_tourelles_posees(
     bastion: usize,
     cible: &mut moteur::superviseurs::CibleInfra,
 ) -> Resultat<()> {
-    let ligne: Option<(Option<f64>, f64, Option<String>)> = sqlx::query_as(
-        "select tourelles, escouades_perdues, (gestion->'blesses')::text from bastions where planete = $1 and bastion = $2",
+    let ligne: Option<(Option<f64>, f64, Option<String>, f64)> = sqlx::query_as(
+        "select tourelles, escouades_perdues, (gestion->'blesses')::text, \
+         coalesce((gestion->>'vivres')::float8, 0) from bastions where planete = $1 and bastion = $2",
     )
     .bind(planete)
     .bind(i32::try_from(bastion).unwrap_or(i32::MAX))
     .fetch_optional(&mut *connexion)
     .await?;
-    let Some((posees, perdues, blesses)) = ligne else {
+    let Some((posees, perdues, blesses, vivres)) = ligne else {
         return Ok(());
     };
     if let Some(n) = posees {
@@ -1467,7 +1478,95 @@ pub(crate) async fn garder_tourelles_posees(
         .saturating_sub(perdues.ceil().max(0.0) as usize);
     // D1431 : les autres se battent avec leurs blessures.
     cible.blesses = blesses.and_then(|b| serde_json::from_str(&b).ok());
+    cible.nourries = vivres > 0.0;
     Ok(())
+}
+
+/// D1460 : les rations de chaque garnison de la planète : ses bastions en service (un bastion de repli n'a personne à
+/// nourrir avant d'y entrer), ses villes.
+pub(crate) async fn vivres(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    instant: i64,
+) -> Resultat<BTreeMap<String, moteur::vivres::Vivres>> {
+    let d = donnees_de(planete);
+    let lignes: Vec<(i32, f64, Option<i64>)> = sqlx::query_as(
+        "select bastion, coalesce((gestion->>'vivres')::float8, 0), tombe_le from bastions \
+         where planete = $1",
+    )
+    .bind(planete)
+    .fetch_all(&mut *connexion)
+    .await?;
+    let bastions: BTreeMap<usize, moteur::front::EtatBastion> = lignes
+        .iter()
+        .map(|&(k, _, tombe_le)| {
+            let mut b = moteur::front::EtatBastion::neuf(&d.front, instant);
+            b.tombe_le = tombe_le;
+            (k as usize, b)
+        })
+        .collect();
+    let max = moteur::vivres::place_max(&d.front.vivres, d.front.escouades);
+    let mut liste = crate::trains_etat::lire(&mut *connexion, planete, instant, false)
+        .await?
+        .vivres_villes(d);
+    liste.extend(
+        lignes
+            .into_iter()
+            .filter(|&(k, _, tombe_le)| {
+                tombe_le.is_none() && moteur::front::en_service(d, &bastions, k as usize)
+            })
+            .map(|(k, rations, _)| {
+                (
+                    format!("bastion:{k}"),
+                    moteur::vivres::Vivres { rations, max },
+                )
+            }),
+    );
+    Ok(liste)
+}
+
+/// D1460 : porte à une garnison les rations qu'un colon vient de lui livrer, et l'inscrit au registre de l'État.
+pub(crate) async fn nourrir(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    base_id: Uuid,
+    don: &moteur::vivres::DonRations,
+    instant: i64,
+) -> Resultat<()> {
+    let d = donnees_de(planete);
+    if let Some(k) = don
+        .structure
+        .strip_prefix("bastion:")
+        .and_then(|k| k.parse::<i32>().ok())
+    {
+        sqlx::query(
+            "update bastions set gestion = coalesce(gestion, '{}'::jsonb) || jsonb_build_object('vivres', \
+             coalesce((gestion->>'vivres')::float8, 0) + $3) where planete = $1 and bastion = $2",
+        )
+        .bind(planete)
+        .bind(k)
+        .bind(don.rations)
+        .execute(&mut *connexion)
+        .await?;
+    } else {
+        let mut res = crate::trains_etat::lire(&mut *connexion, planete, instant, true).await?;
+        res.gestions
+            .entry(don.structure.clone())
+            .or_default()
+            .vivres += don.rations;
+        crate::trains_etat::ecrire(&mut *connexion, planete, &res).await?;
+    }
+    let ligne = moteur::trains_etat::Inscription {
+        instant,
+        mouvement: moteur::registre::Mouvement::new(
+            &d.flottes.unites.repas.objet,
+            don.rations,
+            moteur::registre::colon(&base_id.to_string()),
+            format!("vivres:{}", don.structure),
+            moteur::registre::Cause::LivraisonColon,
+        ),
+    };
+    crate::trains_etat::inscrire(&mut *connexion, planete, &[ligne]).await
 }
 
 /// D1305 (Preda, 19/12 : « tout ce qui est units doit pouvoir mourir au combat ») : des escouades d'un bastion mortes

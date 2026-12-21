@@ -10,9 +10,13 @@ export function lieuDeStructure(id: string): string {
   return genre === 'bastion' || genre === 'superviseur' ? `${genre}${reste}` : reste;
 }
 
+/** D1462 : la carte s'ouvre sans flotte choisie, sauf quand on y vient envoyer celle-ci. */
+export const ordre = { garde: false };
+
 /** `flotte` : celle que la carte mène, à qui sa fiche donnera l'ordre de partir. */
 export function voirStructureSurCarte(id: string, flotte: number): void {
   ui.flotte = flotte;
+  ordre.garde = true;
   ui.ouvrirLieu = lieuDeStructure(id);
   aller(cheminVue('planete', SUJET_BASE));
 }

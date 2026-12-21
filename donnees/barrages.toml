@@ -1,0 +1,15 @@
+# Les barrages de chaque planète (D299, D1004, D1005 ; D1458 pour le jeu) : leur place sur la carte (unités), dans l'ordre des
+# grilles de rupture (barrage 1, 2, 3). Lu dans les cartes de D327 (cartes-12/<planète>/marees.json). Un barrage est au bord
+# de l'eau : le moteur prend la terre praticable la plus proche.
+teide = [[4795, 2545], [1015, 1465], [3145, 705]]
+aliare = [[3275, 1985], [1825, 325], [135, 2715]]
+celean = [[3345, 1735], [1825, 495], [4795, 155]]
+jademe = [[3515, 2775], [995, 1315], [2795, 1235]]
+naesepe = [[355, 775], [3565, 1575], [1935, 1745]]
+meride = [[3165, 2015], [1605, 2795], [125, 1745]]
+thalys = [[75, 435], [2845, 775], [1515, 2355]]
+veyra = [[1755, 2485], [2925, 1255], [295, 1995]]
+ossane = [[2865, 1845], [4245, 2925], [1045, 1285]]
+aurele = [[2755, 1845], [1095, 2465], [4175, 635]]
+lazuria = [[3485, 545], [2015, 1975], [265, 1465]]
+opaline = [[1385, 2615], [4705, 1075], [2835, 765]]

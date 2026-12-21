@@ -21,4 +21,8 @@ articles: Array<ArticleMine>, stock_kg: Array<number>, stock_max_kg: number,
 /**
  * Son armure au combat.
  */
-resume: ResumeCombat | null, };
+resume: ResumeCombat | null, 
+/**
+ * D1458 : un barrage qui a cédé : la crue dure jusque-là (secondes), au plus tard.
+ */
+crue_fin?: number, };
