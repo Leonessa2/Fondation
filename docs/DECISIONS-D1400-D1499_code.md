@@ -356,7 +356,7 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Conséquence** : sous 50 % d'état, un barrage cède jusqu'à la fin de la saison ou jusqu'à sa réparation à 100 %. Sa crue se voit en bleu : clair, on passe lentement ; foncé, on ne passe plus. Les trajets la suivaient déjà (D893, D942).
 - **L'attaquer** : un colon Major d'une autre planète, comme un sabotage, avec une **Charge de brèche** en soute (marché noir, interdite, 4 000 TX, 250 kg), perdue à l'attaque : 25 points de plus que les armes. Hordes et événements ne le touchent pas.
 - **Le réparer** : seulement par les plaques des colons. La saison suivante, l'État l'a refait.
-- PROVISOIRE : ces chiffres, et l'image du barrage et de la charge (celles de l'eau et du missile).
+- PROVISOIRE : ces chiffres.
 
 **D1460 · 21/12/2026 · Les rations des garnisons de l'État** (Preda, 16/12, Q-K196). Codé.
 - Les escouades des bastions, des Métropoles et de la Capitale mangent 1 ration par jour ; une garnison en garde 10 jours. **Nourrie**, elle guérit de 12 points de plus par heure et tire 10 % plus fort. Sans rations, rien ne change pour elle : un colon absent n'est pas puni.

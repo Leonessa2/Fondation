@@ -3,7 +3,7 @@
 import textes from '../textes/fr.json';
 import imageMine from '../images/obj_minerai_brut.jpg';
 import imageMunitions from '../images/obj_munitions.jpg';
-import imageBarrage from '../images/obj_eau.jpg';
+import imageBarrage from '../images/infra_barrage.jpg';
 import { BANNIERES, IMAGES } from './images';
 
 const t = textes.jeu.infra;
@@ -16,7 +16,7 @@ export const IMAGES_INFRA: Record<string, string> = {
   habitation: IMAGES.metropole,
   // D1402 : l'Arsenal (l'image des munitions en attendant la sienne).
   arsenal: imageMunitions,
-  // D1458 : un barrage (l'eau qu'il retient, en attendant son illustration).
+  // D1458 : un barrage.
   barrage: imageBarrage,
 };
 
