@@ -584,9 +584,10 @@ export function carburantTropFort(flotte: Flotte) {
   return jeu.catalogue!.flottes.vitesse.carburant.find((c) => c.niveau_min > niveau && (flotte.soute[c.objet] ?? 0) > 0) ?? null;
 }
 
-/** D976 : vrai si la flotte est à sec (après la prise en main, sans carburant au Réservoir) ; D1129 : elle ne bouge plus. */
+/** D976 : vrai si la flotte est à sec (après la prise en main, sans carburant au Réservoir) ; D1129 : elle ne bouge plus.
+ * D1428 : jamais une flotte de Marines seuls, qui marchent sans carburant. */
 export function aSec(flotte: Flotte): boolean {
-  return (jeu.vue?.etat.tutoriel ?? TUTO.LIBRE) >= TUTO.LIBRE && carburantUtilisable(flotte) === null;
+  return moteurs(flotte).length > 0 && (jeu.vue?.etat.tutoriel ?? TUTO.LIBRE) >= TUTO.LIBRE && carburantUtilisable(flotte) === null;
 }
 
 /** D1152 : la vitesse de route de chacun de ceux qui roulent ou volent (km/h, par position dans la flotte), selon ce
