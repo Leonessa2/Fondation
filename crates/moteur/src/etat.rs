@@ -535,6 +535,10 @@ pub struct EtatBase {
     /// D1362 : la première horde du jeu libre a été lancée.
     #[serde(default)]
     pub premiere_horde: bool,
+    /// D1368 : l'arrivée de cette première horde : les suivantes partent plus petites et montent.
+    #[serde(default)]
+    #[ts(type = "number | null")]
+    pub premiere_horde_le: Option<i64>,
     /// D1364 : les trouvailles ramassées sur la carte, et celles des débuts déjà posées autour de la base.
     #[serde(default)]
     pub trouvailles: u32,
@@ -1083,6 +1087,7 @@ impl EtatBase {
             carnet: Vec::new(),
             choix: BTreeMap::new(),
             premiere_horde: false,
+            premiere_horde_le: None,
             trouvailles: 0,
             premieres_trouvailles: false,
             degats_pct: 0.0,

@@ -15,6 +15,12 @@ par_sorte = 8
 tourelles = 4
 prime_tx = 250
 
+# D1368 : contre un nouveau joueur, les hordes qui suivent la première partent de part_debut fois la règle normale
+# ([hordes] de front.toml) et y montent en duree_s. PROVISOIRE (Q-PEM14).
+[montee]
+part_debut = 0.75
+duree_s = 1209600
+
 [[but]]
 id = "excavation"
 voie = "produire"

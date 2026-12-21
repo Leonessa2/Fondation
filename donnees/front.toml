@@ -247,9 +247,15 @@ vitesse_air_u_h = 250.0
 part_aerienne_pct = 33.0
 # Contre une base : la plus grande horde que sa défense tient (le combat est rejoué contre la base telle qu'elle est :
 # la horde ne lui ôte pas plus de degats_geres_pct points de dégâts), × ratio_defense ; au moins 1,5 de puissance.
-ratio_defense = 1.0
+# D1368 (Preda, 21/12 : « une attaque tous les jours à différents horaires minimum, une pression constante mais toujours
+# gérable en fonction des défenses du joueur ») : 0,8 de ce que sa défense repousse (1 avant : elle perdait trois fois sur
+# quatre). attaque_h : la suivante arrive au plus tard 14 à 22 h réelles après la précédente, tirées au sort ; jamais deux à
+# moins de ecart_min_h. PROVISOIRE (Q-PEM14).
+ratio_defense = 0.8
+attaque_h = [14.0, 22.0]
+ecart_min_h = 8.0
 degats_geres_pct = 5.0
-force_min = 1.5
+force_min = 0.5
 # D1113 (Preda, 15/12 : « les bastions doivent progressivement perdre ou pas leur état à cause de combats incessants
 # par les couvées qui envoient des flottes sur eux régulièrement ») : contre un bastion, une horde est un vrai combat
 # (le bastion à son niveau, ses tourelles qui ont leurs munitions, les escouades de Prédaciens de sa Caserne, D1114) ;

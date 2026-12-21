@@ -457,3 +457,13 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. PROVISO
 - **Le bandeau « Chapitre terminé »** recouvrait souvent le bouton suivant : il s’affiche à droite de la colonne des lieux sur PC, sous les onglets au téléphone.
 - **Les nouvelles du journal** (cargo arrivé, paiement, horde du Superviseur) ne se posent plus sur le bouton à toucher pendant la prise en main : l’IA les commente et le Canal Radio les garde.
 - **Au téléphone, l’IA dit « touche »**, plus « clique » (`auDoigt` dans `visio.svelte.ts`, pour les répliques sans texte propre au téléphone).
+
+**D1368 · 21/12/2026 · Une attaque par jour, à heure changeante, toujours gérable** (Preda, 21/12 : « non pas 3 j de répit, je veux une attaque tous les jours à différents horaires minimum, il faut une pression constante mais toujours gérable en fonction du niveau des défenses du joueur »). Répond aussi à Q-PEM15.
+- **Au moins une horde par jour réel** contre chaque base sortie de la prise en main et de sa première horde (D1366) : elle arrive 14 à 22 h après la précédente, à une heure tirée au sort. L’horloge des planètes (D1194) la fait partir même si personne n’est connecté. Jamais deux à moins de 8 h.
+- **Qui l’envoie** : une couvée voisine le plus souvent, comme avant. Sinon la couvée la plus proche qui a assez d’unités, sinon la plus proche qui en a, avec ce qu’elle a : ses unités sortent toujours de son stock (D1320). Même loin d’une couvée, même sous un bastion. Aucune couvée joignable par le sol ou avec des volantes qui frappent : pas d’attaque.
+- **Gérable** : 80 % de la plus grande horde que la défense repousse. Mesuré avant : à 100 %, avec un critère de dégâts et non de victoire, une base de 3 à 6 tourelles perdait trois fois sur quatre. Mesuré après, contre une couvée de niveau 18 : 6 tourelles Gen. I repoussent 87 fois sur 100, 12 tourelles Gen. II de 93 à 100, les 3 tourelles de départ de 56 à 68.
+- **Une horde ôte 5 points au plus** (15 avant) : une base sans aucune défense tient des semaines.
+- **Un nouveau joueur** : les hordes partent de 75 % de cette taille et y montent en quatorze jours ; au départ, les 3 tourelles de la prise en main les repoussent toutes (16 combats par cas).
+- **Corrigé au passage** : une horde aérienne faite d’unités qui ne visent que ce qui vole passait au-dessus de la base sans rien faire, et la mise à la mesure la gonflait à plus de mille unités. Elle part maintenant au sol.
+- **Moteur** : `attaque_h`, `ecart_min_h`, `ratio_defense`, `force_min` dans `[hordes]` de `front.toml` ; `degats_max_pct` de `[combat.defense]` ; `[montee]` de `carnet.toml` ; `attaque_voulue` et `frappe_au_sol` dans `moteur/src/hordes.rs` ; second passage dans `serveur/src/hordes.rs`.
+- **PROVISOIRE (Q-PEM14)** : tous ces chiffres.
