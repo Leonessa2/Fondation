@@ -458,3 +458,11 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Villes** : quatre sortes de façades, bureaux allumés par plateaux entiers, intérieurs en profondeur, stores.
 - **Vérifié** : plus de 100 combats au sort sans erreur ni unité dans un mur ; 60 images par seconde de 390 × 844 à 1920 × 1080 et sur une très grande bataille (PC de Preda, navigateur sans fenêtre) ; vue de secours. **Pas vu** : un petit PC, un vrai téléphone, un combat joué dans une partie.
 - **Reste faible** : mêlées très denses confuses, quelques gros plans sans sujet, visages et mains des Marines simples, structures qui s'effondrent encore d'un bloc.
+
+**D1469 · 21/12/2026 · Replay 3D : autocritique et réalisation** (Preda, 21/12 : « autocritique-toi, est-ce digne d'un triple A, tires-en les recommandations nécessaires puis applique-les »). Codé, PROVISOIRE pour l'aspect. Verdict : pas encore un triple A.
+- **Caméra** : avant chaque coupe, elle essaie les plans possibles et garde celui où il se passe le plus de choses. Elle quitte un plan qui se vide ou qu'une créature bouche, et reste hors des corps.
+- **Rythme** : les salves où plus rien ne se passe ne sont plus filmées ; la fin montre les vainqueurs.
+- **Image** : feu orangé (il était crème), fumées qui partent des épaves et suivent le vent, poussière plus légère, ocre moins envahissant et ombres plus froides.
+- **Mouvement** : les chasseurs virent sans volte-face ; le Béhémoth ne traverse plus sa proie ; deux engins ne se superposent plus.
+- **Vérifié** : une centaine de combats au sort sans erreur ni unité dans un mur ; environ 0,3 % de vues sans unité ; 60 images par seconde de 390 × 844 à 1920 × 1080 (PC de Preda, navigateur sans fenêtre) ; vue de secours. **Pas vu** : un petit PC, un vrai téléphone, un combat joué dans une partie.
+- **Reste faible** : bâtiments qui tombent d'un bloc (le bastion perd sa tour, le reste noircit), Marines simples de près, sol qui ne se creuse pas en vrai relief, aucun choc réel entre les corps ; une très grosse colonne de blindés commence un peu hors du terrain.
