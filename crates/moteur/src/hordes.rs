@@ -594,9 +594,10 @@ pub fn combat_bastion(
         .escouades
         .saturating_sub(b.escouades_perdues.ceil().max(0.0) as usize);
     cible.combats_escouades = b.combats_escouades.round().max(0.0) as u32;
+    cible.blesses = b.gestion.blesses;
     let presentes = cible.escouades;
     let armee = !cible.tourelles.is_empty();
-    let (degats, mortes, soutiens, survivantes) = crate::combat::horde_contre_structure(
+    let (degats, pertes, soutiens, survivantes) = crate::combat::horde_contre_structure(
         d,
         unites,
         &cible,
@@ -604,7 +605,9 @@ pub fn combat_bastion(
         instant,
         regles(d).degats_bastion_pct,
     );
+    let mortes = pertes.mortes;
     b.escouades_perdues += mortes as f64;
+    b.gestion.blesses = pertes.blesses;
     // D1121 : les survivantes ont un combat de plus ; les mortes seront reformées en Recrues.
     if garnison > 0 && presentes > 0 {
         let survivantes = presentes.saturating_sub(mortes) as f64;

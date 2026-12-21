@@ -241,6 +241,7 @@ pub fn cible_infra(d: &Donnees, id: &str) -> Option<crate::superviseurs::CibleIn
         tourelles_rangees: 0,
         escouades: 0,
         combats_escouades: 0,
+        blesses: None,
         graine: crate::superviseurs::structures(d).len() + rang,
         soutiens: Vec::new(),
     })

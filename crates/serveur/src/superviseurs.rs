@@ -781,11 +781,10 @@ async fn resoudre_dus(etat: &Etat, compte_id: Uuid) -> Resultat<()> {
                 arrivee,
             );
             // D1304 : les escouades d'une ville mortes au combat manquent à sa Caserne.
-            if mortes > 0 && moteur::gestion_structures::est_ville(&cle) {
-                let ici = donnees_de(&planete);
+            if combat.is_some() && moteur::gestion_structures::est_ville(&cle) {
                 let mut res =
                     crate::trains_etat::lire(&mut transaction, &planete, arrivee_le, true).await?;
-                res.perdre_escouades(ici, &cle, mortes, arrivee_le);
+                res.perdre_escouades(&cle, mortes);
                 crate::trains_etat::ecrire(&mut transaction, &planete, &res).await?;
             }
             let nom = moteur::couvertures::structure(donnees_de(&planete), &cle)

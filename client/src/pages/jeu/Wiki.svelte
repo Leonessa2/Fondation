@@ -642,10 +642,14 @@
       elles, seules ou avec des véhicules terrestres. Les bastions en alignent aussi : les Prédaciens de leur Caserne.
     </p>
     <p class="note">
-      <b>Rations</b> (D1428) : une escouade mange une ration ({nombre(c.flottes.unites.repas.achat)} TX chez Defense Steel) toutes les {nombre(c.flottes.unites.repas.duree_s / 3600)} h réelles.
-      Arrêtée à la base, elle se sert à l’Entrepôt ; ailleurs, dans les sacs et les soutes de sa flotte (dans son seul sac si « Équilibrer le chargement » est coupé).
-      Sans ration, son état baisse de {nombre(c.flottes.unites.repas.faim_pct_h)} points par heure, et ses tirs perdent autant en puissance ; la faim ne la tue pas, elle s’arrête à {nombre(c.flottes.unites.repas.etat_min_pct)} % d’état.
-      Nourrie de nouveau, elle regagne {nombre(c.flottes.unites.repas.regain_pct_h)} points par heure de ce que la faim lui a pris. Rangée au Spatioport, elle ne mange pas.
+      <b>Rations</b> (D1431) : le carburant des escouades. Une ration ({nombre(c.flottes.unites.repas.achat)} TX chez Defense Steel) fait marcher une escouade {nombre(c.flottes.unites.repas.km)} km à pleine vitesse ; elle la
+      prend dans sa flotte (dans son seul sac si « Équilibrer le chargement » est coupé). Sans ration, elle avance quand même : à {nombre(c.flottes.unites.repas.allure_sans_pct)} % de sa vitesse, en perdant
+      {nombre(c.flottes.unites.repas.perte_pct_km, 1)} point d’état par km, puis, à {nombre(c.flottes.unites.repas.etat_min_pct)} % d’état, à {nombre(c.flottes.unites.repas.allure_epuise_pct)} % de sa vitesse. Dans une flotte qui vole, elle ne marche pas.
+    </p>
+    <p class="note">
+      <b>État et guérison</b> (D1431) : les tirs d’une escouade suivent son état ; à 100 % de dégâts, elle meurt. Arrêtée, elle guérit seule de {nombre(c.flottes.unites.repas.repos_pct_h, 1)} point par heure réelle, ou de {nombre(c.flottes.unites.repas.ration_pct_h, 1)} avec des
+      rations (une ration rend {nombre(c.flottes.unites.repas.ration_pct)} points). À la colonie, au Spatioport et près d’un Superviseur, d’une Métropole, de la Capitale, de l’Iris ou d’un bastion debout, elle est soignée :
+      {nombre(c.flottes.unites.repas.soin_pct_h, 1)} points par heure, sans ration. Les escouades de l’État (Casernes des villes et des bastions) gardent aussi leurs blessures d’un combat à l’autre et guérissent au même rythme.
     </p>
     <p class="note">
       <b>Mort</b> (D1115) : une unité dont l’état tombe à 0 % <b>meurt</b>. Elle quitte sa flotte avec son équipement, et le journal le dit ; une

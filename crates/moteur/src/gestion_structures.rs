@@ -35,6 +35,10 @@ pub struct GestionStructure {
     #[serde(default, skip_serializing_if = "est_nul")]
     #[ts(as = "Option<f64>", optional)]
     pub escouades_perdues: f64,
+    /// D1431 : les blessures de ses escouades au dernier combat (elles guérissent sur place).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub blesses: Option<crate::rations::Blessures>,
     /// Le pseudo du compte admin, ou « gouvernement ».
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -60,6 +64,7 @@ impl GestionStructure {
             && self.reserve_tourelles == 0
             && self.reserve_escouades == 0
             && self.escouades_perdues <= 1e-9
+            && self.blesses.is_none()
             && self.gerant.is_none()
     }
 
@@ -193,6 +198,7 @@ impl ReseauEtat {
         cible.escouades = escouades_ville(d, id)
             .saturating_sub(g.reserve_escouades)
             .saturating_sub(g.perdues().ceil() as u32) as usize;
+        cible.blesses = g.blesses;
     }
 
     /// D1305 : ce que pèsent le stock d'une Métropole et ce qui est en route vers elle : (objets, liquides), en kg.
@@ -214,14 +220,14 @@ impl ReseauEtat {
     }
 
     /// D1304 : des escouades de la ville sont mortes au combat : elles manquent à sa Caserne jusqu'à ce qu'elle les
-    /// reforme.
-    pub fn perdre_escouades(&mut self, d: &Donnees, id: &str, mortes: usize, instant: i64) {
-        if !est_ville(id) || mortes == 0 {
+    /// reforme. D1431 : les autres gardent leurs blessures.
+    pub fn perdre_escouades(&mut self, id: &str, pertes: crate::rations::Pertes) {
+        if !est_ville(id) || (pertes.mortes == 0 && pertes.blesses == self.gestion(id).blesses) {
             return;
         }
-        let _ = (d, instant);
         let g = self.gestions.entry(id.to_string()).or_default();
-        g.escouades_perdues = g.perdues() + mortes as f64;
+        g.escouades_perdues = g.perdues() + pertes.mortes as f64;
+        g.blesses = pertes.blesses;
     }
 
     /// D1305 : de nouvelles escouades arrivent à la ville `id` : chacune prend la place d'une morte, à la Caserne
@@ -644,7 +650,11 @@ mod tests {
             (0, escouades)
         );
         // D1305 : deux escouades meurent ; une morte est morte : seule une nouvelle prend sa place.
-        res.perdre_escouades(d, id, 2, 100);
+        let deux = crate::rations::Pertes {
+            mortes: 2,
+            blesses: None,
+        };
+        res.perdre_escouades(id, deux);
         res.equiper(d, id, &mut cible);
         assert_eq!(cible.escouades as u32, escouades - 2);
         res.equiper(d, id, &mut cible);

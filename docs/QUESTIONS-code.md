@@ -32,4 +32,4 @@ Lesquels garder ou changer ?
 **Réponse de Preda (21/12)** : « labo je sais pas encore ». En attendant, aucune recherche ne demande de composant. Les 4 MW et le niveau 1 sont gardés.
 
 
-**Q-K333 · 21/12 · La faim des Marines (D1428).** Sans ration, l'état d'une escouade baisse et ses tirs avec. Peut-elle mourir de faim ? PROVISOIRE : non, elle s'arrête à 25 % d'état. Les escouades de l'État (Casernes, bastions) doivent-elles manger aussi, avec des rations que les joueurs livreraient ? PROVISOIRE : pas encore.
+**Q-K333 · 21/12 · La faim des Marines (D1428).** Sans ration, l'état d'une escouade baisse et ses tirs avec. Peut-elle mourir de faim ? PROVISOIRE : non, elle s'arrête à 25 % d'état. Les escouades de l'État (Casernes, bastions) doivent-elles manger aussi, avec des rations que les joueurs livreraient ? PROVISOIRE : pas encore. **Répondu le 21/12 (D1431)** : la marche s'arrête à 25 % d'état, une unité meurt à 100 % de dégâts ; même fonctionnement pour celles de l'État.

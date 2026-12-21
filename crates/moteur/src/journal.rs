@@ -207,7 +207,7 @@ pub enum Evenement {
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         videe: bool,
     },
-    /// D1428 : `n` unités de la flotte n'ont plus de rations : leur état baisse.
+    /// D1428, D1431 : `n` unités de la flotte marchent sans ration : moins vite, et leur état baisse.
     Affamees { flotte: usize, n: usize },
     /// D862 : une flotte armée a nettoyé un bastion infecté. D1113 : `manque`, elle a perdu le combat contre l'infection.
     Nettoyage {

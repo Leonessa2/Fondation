@@ -173,3 +173,10 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - PROVISOIRE : Defense Steel vend la ration 20 TX (5 kg), en attendant la Cuisine des Workers (maquette v5.4, pas validée).
 - Rangée au Spatioport ou pendant la prise en main, une escouade ne mange pas. Les escouades de l'État ne mangent pas encore.
 - `rations.rs`, champ `Vaisseau.repas`, journal `affamees`, conseil de l'Aide de camp, jauge « Rations » sur la page du Marine, Wiki.
+
+**D1431 · 21/12/2026 · Les rations, carburant des unités** (Preda, 21/12 : « on va plutôt utiliser les rations comme carburant pour les units, ça sera plus facile à comprendre pour les joueurs » ; remplace les repas de D1428).
+- En marche, une escouade consomme une ration tous les 50 km. Sans ration, elle avance quand même : à 50 % de sa vitesse, en perdant 1 point d'état par km ; à 25 % d'état, à 25 % de sa vitesse, sans plus rien perdre. Dans une flotte qui vole, elle ne marche pas. Les rations sont celles de la flotte (de son seul sac si « Équilibrer le chargement » est coupé). Un trajet a donc jusqu'à trois allures et plus : `Trajet.elans`, lu par le moteur et par la carte.
+- Son allure dépend de ses rations, plus de ses dégâts. Ses tirs suivent son état (jamais sous 25 %). À 100 % de dégâts, elle meurt (D1115) : la marche ne tue pas.
+- Arrêtée, ses dégâts baissent de 1 point par heure réelle ; de 6 avec des rations (une ration rend 20 points) ; de 12, sans ration, à la colonie, au Spatioport et près d'un Superviseur, d'une Métropole, de la Capitale, de l'Iris ou d'un bastion debout. En marche, elle ne guérit pas.
+- « Les units doivent avoir le même fonctionnement, qu'elles soient gérées par l'État, etc. » : les escouades des villes et des bastions gardent leurs blessures d'un combat à l'autre (moyenne des survivantes, `gestion.blesses`), tirent selon leur état et guérissent de 12 points par heure. Elles se déplacent en train : elles ne consomment pas de ration.
+- Chiffres provisoires, décidés par Claude (`[unites.repas]`). Q-K333 fermée.

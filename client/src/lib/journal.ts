@@ -116,7 +116,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
       return ligne(nomFlotte(vue, q.flotte), q.reste === 0 ? 'ok' : 'alerte', remplir(texte, { tuees: nombre(q.tuees), reste: nombre(q.reste) }) + restes(tj.biomasse, q.biomasse_kg), rapport);
     }
     case 'affamees':
-      // D1428 : des Marines n'ont plus de rations.
+      // D1431 : des Marines marchent sans ration.
       return ligne(nomFlotte(vue, q.flotte), 'alerte', remplir(tj.affamees, { n: nombre(q.n) }));
     case 'unites_mortes':
       // D1115 : les Châssis-Units meurent à 0 % ; elles quittent la flotte.

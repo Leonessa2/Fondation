@@ -182,6 +182,10 @@ pub struct GestionBastion {
     #[serde(default, skip_serializing_if = "nul")]
     #[ts(as = "Option<f64>", optional)]
     pub reserve_escouades: f64,
+    /// D1431 : les blessures de ses escouades au dernier combat (elles guérissent sur place).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub blesses: Option<crate::rations::Blessures>,
     /// Qui le gère (un compte admin, ou « gouvernement ») ; personne : l'automatique.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -1126,6 +1130,7 @@ pub fn cible_infra(
         tourelles_rangees: 0,
         escouades: escouades.round().max(0.0) as usize,
         combats_escouades: 0,
+        blesses: None,
         soutiens: Vec::new(),
         niveau: crate::batiments_etat::niveau_structure(
             ici,

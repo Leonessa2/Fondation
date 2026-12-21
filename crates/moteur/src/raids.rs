@@ -1203,6 +1203,8 @@ mod tests {
             vers: Vec::new(),
             equipe: Vec::new(),
             elan: None,
+            elans: Vec::new(),
+            marche_u: 0.0,
             dangers: Vec::new(),
             carburant: None,
             maree: None,

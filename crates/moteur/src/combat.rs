@@ -701,8 +701,8 @@ pub(crate) fn profil_vehicule(
     // D1116 : l'Expérience d'une unité multiplie ses dégâts et sa défense.
     let experience = v.experience(d);
     let cadence = fiche.map_or(1.0, |f| f.cadence);
-    // D1428 : affamée, elle tire moins bien.
-    let force = crate::rations::force(v);
+    // D1431 : les tirs d'une unité suivent son état.
+    let force = crate::rations::force(d, v);
     for arme in &mut armes {
         arme.puissance *= cadence * experience * force;
     }
@@ -791,10 +791,12 @@ pub(crate) fn profil_tourelle_louee(d: &Donnees, objet: &str) -> Profil {
 /// D1114 (Preda, 15/12 : « les Prédaciens sont des unités terranes qui fonctionnent sur le même principe qu'un châssis
 /// de véhicule ») : une escouade de Prédaciens d'une garnison (la Caserne d'un bastion) : le châssis à pied et son Poste
 /// de combat, comme une escouade qu'un joueur aurait montée.
-/// D1121 : une escouade de la Caserne d'un bastion qui a survécu à tant de combats (son Expérience).
-pub(crate) fn profil_escouade_aguerrie(d: &Donnees, combats: u32) -> Profil {
+/// D1121 : une escouade de la Caserne d'un bastion qui a survécu à tant de combats (son Expérience). D1431 : avec ses
+/// blessures (en %).
+pub(crate) fn profil_escouade_aguerrie(d: &Donnees, combats: u32, degats_pct: f64) -> Profil {
     // D1116 : formée, elle a son Armement (l'attaque de son châssis), sa Structure et son Expérience (Recrue).
     let mut v = crate::flottes::Vaisseau::d_usine(d, ESCOUADE);
+    v.degats_pct = degats_pct;
     if combats > 0 {
         v.combats = combats - 1;
         v.aguerrir(d);
@@ -1007,16 +1009,13 @@ pub(crate) fn infrastructure(
     infrastructure_pertes(d, flotte, cible, quand).0
 }
 
-/// D1304 : le nombre d'escouades de la structure mortes au combat.
-pub(crate) type EscouadesMortes = usize;
-
-/// D1304 : le même combat, et les escouades de la structure mortes (à 0 %).
+/// D1304 : le même combat, et les escouades de la structure mortes (à 0 %) ; D1431 : ou blessées.
 pub(crate) fn infrastructure_pertes(
     d: &Donnees,
     flotte: &Flotte,
     cible: &crate::superviseurs::CibleInfra,
     (instant, numero): (i64, usize),
-) -> (IssueInfra, EscouadesMortes) {
+) -> (IssueInfra, crate::rations::Pertes) {
     let rang = cible.graine;
     let r = &d.flottes.combat.sabotage;
     let mut unites = Vec::new();
@@ -1035,7 +1034,7 @@ pub(crate) fn infrastructure_pertes(
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
     }
     if siens.is_empty() {
-        return ((0.0, Vec::new(), Vec::new()), 0);
+        return ((0.0, Vec::new(), Vec::new()), Default::default());
     }
     let fiche = crate::structures::fiche(d, &cible.sorte);
     let tourelles = if cible.tourelles.is_empty() {
@@ -1056,7 +1055,8 @@ pub(crate) fn infrastructure_pertes(
         sante.push(1.0);
     }
     // D1114 : les escouades de Prédaciens de la structure (un bastion : celles de sa Caserne ; D1121 : aguerries).
-    let escouade = profil_escouade_aguerrie(d, cible.combats_escouades);
+    let blesses = cible.blesses.map_or(0.0, |b| b.a(d, instant));
+    let escouade = profil_escouade_aguerrie(d, cible.combats_escouades, blesses);
     let premiere_escouade = unites.len();
     for _ in 0..cible.escouades {
         unites.push(UniteCombat {
@@ -1065,7 +1065,7 @@ pub(crate) fn infrastructure_pertes(
             vaisseau: None,
         });
         profils.push(escouade.clone());
-        sante.push(1.0);
+        sante.push(1.0 - blesses / 100.0);
     }
     let aides = soutiens(d, cible, &mut unites, &mut profils, &mut sante);
     let structure = unites.len();
@@ -1103,9 +1103,10 @@ pub(crate) fn infrastructure_pertes(
         .map(|(k, &i)| (i, fin.get(k).copied().unwrap_or(1.0)))
         .collect();
     // D1304 : les escouades de la structure à 0 % sont mortes.
-    let mortes = (premiere_escouade..premiere_escouade + cible.escouades)
-        .filter(|&k| fin.get(k).copied().unwrap_or(1.0) <= 1e-9)
-        .count();
+    let escouades: Vec<f64> = (premiere_escouade..premiere_escouade + cible.escouades)
+        .map(|k| fin.get(k).copied().unwrap_or(1.0))
+        .collect();
+    let mortes = crate::rations::Pertes::compter(&escouades, instant);
     (
         (
             perdu.min(r.degats_max_pct),
@@ -1163,9 +1164,9 @@ fn sante_soutiens(aides: &[Vec<(usize, usize)>], fin: &[f64]) -> Vec<Vec<(usize,
         .collect()
 }
 
-/// D1320 : l'issue d'une horde contre une structure : points ôtés, escouades mortes, santé des soutiens, unités de
+/// D1320 : l'issue d'une horde contre une structure : points ôtés, escouades perdues, santé des soutiens, unités de
 /// la horde encore debout.
-pub(crate) type IssueStructure = (f64, usize, Vec<Vec<(usize, f64)>>, usize);
+pub(crate) type IssueStructure = (f64, crate::rations::Pertes, Vec<Vec<(usize, f64)>>, usize);
 
 /// D1113 (Preda, 15/12 : « enlève tous les calculs fixes du jeu, les combats doivent se faire avec des flottes ») :
 /// une horde de l'Essaim (`unites`) attaque une structure (un bastion, un Superviseur) : un vrai combat contre la
@@ -1193,7 +1194,7 @@ pub(crate) fn horde_contre_structure(
         }
     }
     if unites.is_empty() {
-        return (0.0, 0, Vec::new(), 0);
+        return (0.0, Default::default(), Vec::new(), 0);
     }
     let tourelles = if !armee {
         Vec::new()
@@ -1214,8 +1215,9 @@ pub(crate) fn horde_contre_structure(
         });
         profils.push(profil_tourelle_louee(d, objet));
     }
+    let blesses = cible.blesses.map_or(0.0, |b| b.a(d, instant));
     if escouades > 0 {
-        let escouade = profil_escouade_aguerrie(d, cible.combats_escouades);
+        let escouade = profil_escouade_aguerrie(d, cible.combats_escouades, blesses);
         for _ in 0..escouades {
             unites.push(UniteCombat {
                 camp: Camp::Defenseur,
@@ -1225,7 +1227,16 @@ pub(crate) fn horde_contre_structure(
             profils.push(escouade.clone());
         }
     }
-    let mut sante = vec![1.0; unites.len()];
+    let mut sante: Vec<f64> = unites
+        .iter()
+        .map(|u| {
+            if u.genre == ESCOUADE {
+                1.0 - blesses / 100.0
+            } else {
+                1.0
+            }
+        })
+        .collect();
     let aides = soutiens(d, cible, &mut unites, &mut profils, &mut sante);
     let structure = unites.len();
     unites.push(UniteCombat {
@@ -1256,11 +1267,13 @@ pub(crate) fn horde_contre_structure(
     );
     let fin = santes.last().cloned().unwrap_or_default();
     // D1115 : les escouades à 0 % sont mortes.
-    let mortes = unites
+    let escouades: Vec<f64> = unites
         .iter()
         .zip(&fin)
-        .filter(|(u, &h)| u.genre == ESCOUADE && h <= 1e-9)
-        .count();
+        .filter(|(u, _)| u.genre == ESCOUADE)
+        .map(|(_, &h)| h)
+        .collect();
+    let mortes = crate::rations::Pertes::compter(&escouades, instant);
     // D1320 : les unités de la horde encore debout, qui rentrent à leur couvée.
     let survivantes = unites
         .iter()
@@ -2713,7 +2726,7 @@ mod tests {
         f.vaisseaux.push(v.clone());
         f.vaisseaux.push(v);
         assert_eq!(f.depart_possible(d), Ok(()));
-        let p = profil_escouade_aguerrie(d, 0);
+        let p = profil_escouade_aguerrie(d, 0, 0.0);
         assert!(!p.vole && !p.armes.is_empty());
     }
 
@@ -2824,6 +2837,7 @@ mod tests {
             tourelles_rangees: 0,
             escouades: 0,
             combats_escouades: 0,
+            blesses: None,
             graine: 2,
             soutiens: Vec::new(),
         };
@@ -2891,6 +2905,7 @@ mod tests {
                     tourelles_rangees: 0,
                     escouades: 0,
                     combats_escouades: 0,
+                    blesses: None,
                     graine: 2,
                     soutiens: Vec::new(),
                 };

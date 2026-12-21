@@ -36,6 +36,6 @@ combats?: number,
  */
 nom?: string, 
 /**
- * D1428 : les repas d'une unité (`rations.rs`).
+ * D1431 : la ration entamée d'une unité (`rations.rs`).
  */
 repas?: Repas, };

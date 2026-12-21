@@ -42,6 +42,7 @@
   import { nomRegion } from '../../lib/regions';
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
+  import { etatEscouades } from '../../lib/flottes';
   import textes from '../../textes/fr.json';
   import type { FrontBastion } from '../../types/FrontBastion';
   import type { GesteBastion } from '../../types/GesteBastion';
@@ -83,6 +84,8 @@
   // s'en charge : l'automatique (ce qui arrive s'installe).
   const tg = textes.jeu.gestion_etat;
   const gestion = $derived(b.gestion ?? {});
+  /** D1431 : l'état de ses escouades, blessées aux combats. */
+  const etatTroupes = $derived(etatEscouades(gestion.blesses, instant));
   const gere = $derived(gestion.gerant != null && gestion.gere_le != null && vue.maintenant - gestion.gere_le < r.gestion_abandon_h * 3600);
   function geste(g: GesteBastion, message: string) {
     void gererBastion(numero, g, message);
@@ -225,7 +228,7 @@
             {/if}
           {/if}
           <!-- D1114 : les escouades de Prédaciens de sa Caserne se battent avec lui contre les hordes. -->
-          <div><dt>{t.escouades}</dt><dd>{remplir(t.escouades_val, { n: nombre(Math.max(0, r.escouades - Math.ceil(b.escouades_perdues ?? 0))), total: nombre(r.escouades), p: nombre(r.escouades * PREDACIENS_PAR_ESCOUADE) })}</dd></div>
+          <div><dt>{t.escouades}</dt><dd>{remplir(t.escouades_val, { n: nombre(Math.max(0, r.escouades - Math.ceil(b.escouades_perdues ?? 0))), total: nombre(r.escouades), p: nombre(r.escouades * PREDACIENS_PAR_ESCOUADE) })}{#if etatTroupes < 99.5}{remplir(t.escouades_etat, { n: nombre(etatTroupes) })}{/if}</dd></div>
           {#if fiche.genre === 'repli'}
             <div>
               <dt>{t.couvre}</dt>

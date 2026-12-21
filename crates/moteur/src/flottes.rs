@@ -44,6 +44,13 @@ pub struct Trajet {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub elan: Option<[f64; 2]>,
+    /// D1431 : les changements d'allure suivants (des unités sans ration, puis épuisées), comme `elan`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<[f64; 2]>>", optional)]
+    pub elans: Vec<[f64; 2]>,
+    /// D1431 : la distance déjà comptée dans les rations et l'état de ses unités.
+    #[serde(default)]
+    pub marche_u: f64,
     /// Les dangers traversés (D615) : temps perdu, dégâts reçus à l'arrivée.
     #[serde(default)]
     pub dangers: Vec<crate::dangers::Traversee>,
@@ -112,16 +119,18 @@ impl Trajet {
     pub fn parcouru(&self, instant: f64) -> f64 {
         let total = trajets::longueur(&self.points);
         let (depart, arrivee) = (self.depart as f64, self.arrivee as f64);
-        let fait = match self.elan {
-            Some([heure, distance]) if instant <= heure => {
-                distance * ((instant - depart) / (heure - depart).max(1.0)).clamp(0.0, 1.0)
+        // D'un changement d'allure au suivant (D609, D1431).
+        let mut avant = [depart, 0.0];
+        let mut apres = [arrivee, total];
+        for &e in self.elan.iter().chain(&self.elans) {
+            if instant <= e[0] {
+                apres = e;
+                break;
             }
-            Some([heure, distance]) => {
-                let part = ((instant - heure) / (arrivee - heure).max(1.0)).clamp(0.0, 1.0);
-                distance + (total - distance) * part
-            }
-            None => total * ((instant - depart) / (arrivee - depart).max(1.0)).clamp(0.0, 1.0),
-        };
+            avant = e;
+        }
+        let part = ((instant - avant[0]) / (apres[0] - avant[0]).max(1.0)).clamp(0.0, 1.0);
+        let fait = avant[1] + (apres[1] - avant[1]) * part;
         fait.min(self.barrage.unwrap_or(f64::INFINITY))
     }
 
@@ -170,7 +179,7 @@ pub struct Vaisseau {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub nom: Option<String>,
-    /// D1428 : les repas d'une unité (`rations.rs`).
+    /// D1431 : la ration entamée d'une unité (`rations.rs`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub repas: Option<crate::rations::Repas>,
@@ -1145,11 +1154,14 @@ impl Flotte {
         let plancher = r.plancher_pct / 100.0;
         let k = r.charge_pct / 100.0;
         let frets = self.frets_kg(d);
-        let (roulent, portent): (Vec<&Vaisseau>, Vec<f64>) = self
+        // D1431 : une unité va selon ses rations, pas selon ses dégâts.
+        let allures = crate::rations::allures(d, self);
+        let (roulent, portent): (Vec<(&Vaisseau, f64)>, Vec<f64>) = self
             .vaisseaux
             .iter()
+            .zip(allures)
             .zip(frets)
-            .filter(|(v, _)| !aerienne || vole(v))
+            .filter(|((v, _), _)| !aerienne || vole(v))
             .unzip();
         if roulent.is_empty() {
             return 0.0;
@@ -1157,9 +1169,13 @@ impl Flotte {
         // Pour chacun : sa vitesse de type, son état et sa soute.
         let fiches: Vec<(f64, f64, f64)> = roulent
             .iter()
-            .map(|v| {
-                let etat = 1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0 * (1.0 - plancher);
-                (v.vitesse_kmh(d), etat, v.soute_max_kg(d))
+            .map(|&(v, allure)| {
+                let etat = if v.est_unite(d) {
+                    1.0
+                } else {
+                    1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0 * (1.0 - plancher)
+                };
+                (v.vitesse_kmh(d) * allure, etat, v.soute_max_kg(d))
             })
             .collect();
         let vitesse = |(base, etat, _): (f64, f64, f64), charge: f64| {
@@ -1541,31 +1557,27 @@ fn minuter(
             par_u,
         )
     });
-    // Les morceaux du trajet : le navigateur tient un temps, le carburant une distance.
+    // Les morceaux du trajet : le navigateur tient un temps, les rations des unités une distance (D1431).
     let tient = navigateur.map_or(0.0, |n| n.forme / r.fatigue_s(n.competence));
     let bonus_nav = 1.0 + r.vitesse_pct / 100.0;
     let (mut t, mut x) = (0.0_f64, 0.0_f64);
-    let mut elan = None;
-    for _ in 0..4 {
-        let nav = navigateur.is_some() && t < tient;
-        let plein = carburant.as_ref().is_some_and(|(_, portee, _)| x < *portee);
-        let v = normale * if nav { bonus_nav } else { 1.0 };
-        let mut pas = (longueur - x) / v;
-        if nav {
-            pas = pas.min(tient - t);
-        }
-        if let Some((_, portee, _)) = carburant.as_ref().filter(|_| plein) {
-            pas = pas.min((portee - x) / v);
-        }
-        t += pas;
-        x += v * pas;
-        if x >= longueur - 1e-6 {
-            break;
-        }
-        if elan.is_none() {
-            elan = Some([maintenant as f64 + t, x]);
+    let mut elans = Vec::new();
+    for (fin, allure) in crate::rations::etapes(d, flotte, etat.tutoriel, longueur) {
+        while x < fin - 1e-6 {
+            let nav = navigateur.is_some() && t < tient - 1e-6;
+            let v = allure * if nav { bonus_nav } else { 1.0 };
+            let mut pas = (fin - x) / v;
+            if nav {
+                pas = pas.min(tient - t);
+            }
+            t += pas;
+            x += v * pas;
+            elans.push([maintenant as f64 + t, x]);
         }
     }
+    // Le dernier morceau finit à l'arrivée.
+    elans.pop();
+    let elan = (!elans.is_empty()).then(|| elans.remove(0));
     let duree = t;
     let plein = carburant.map(|(c, portee, par_u)| {
         let distance_u = portee.min(longueur);
@@ -1597,6 +1609,8 @@ fn minuter(
         vers: Vec::new(),
         equipe,
         elan,
+        elans,
+        marche_u: 0.0,
         dangers: traverses,
         carburant: plein.filter(|p| p.kg > 0.0),
         maree: None,

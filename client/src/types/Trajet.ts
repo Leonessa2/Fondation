@@ -36,6 +36,14 @@ equipe: Array<Effort>,
  */
 elan?: [number, number], 
 /**
+ * D1431 : les changements d'allure suivants (des unités sans ration, puis épuisées), comme `elan`.
+ */
+elans?: Array<[number, number]>, 
+/**
+ * D1431 : la distance déjà comptée dans les rations et l'état de ses unités.
+ */
+marche_u: number, 
+/**
  * Les dangers traversés (D615) : temps perdu, dégâts reçus à l'arrivée.
  */
 dangers: Array<Traversee>, 

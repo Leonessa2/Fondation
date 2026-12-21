@@ -2242,8 +2242,12 @@ mod tests {
             .into_iter()
             .find(|s| s.starts_with("metropole:"))
             .unwrap();
-        res.perdre_escouades(d, CAPITALE, 2, 0);
-        res.perdre_escouades(d, &m, 3, 0);
+        let mortes = |mortes| crate::rations::Pertes {
+            mortes,
+            blesses: None,
+        };
+        res.perdre_escouades(CAPITALE, mortes(2));
+        res.perdre_escouades(&m, mortes(3));
         assert_eq!(escouades_manquantes_villes(d, &res), 5.0);
         let escouade = d.capitale.ateliers_capitale.population.escouade.clone();
         res.ajouter(CAPITALE, &escouade, 1.0);

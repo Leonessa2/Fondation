@@ -740,6 +740,8 @@ mod tests {
             vers: vec![],
             equipe: vec![],
             elan: None,
+            elans: Vec::new(),
+            marche_u: 0.0,
             dangers: vec![],
             carburant: None,
             maree: Some(60),

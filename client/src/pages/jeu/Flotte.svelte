@@ -30,7 +30,10 @@
     nomLieu,
     placeDe,
     porteeCarburant,
+    porteeRations,
+    allures,
     aSec,
+    marcheurs,
     liquides,
     reservoirMax,
     rangementDe,
@@ -148,6 +151,10 @@
   // D671 : la vitesse de route suit l'état et la charge (D976 : le carburant ne la pousse plus).
   const vitesseFlotte = $derived(flotte ? vitesseRoute(flotte) : 0);
   const sec = $derived(flotte ? aSec(flotte) : false);
+  /** D1431 : les rations de ses Marines, leur carburant ; null sans Marine qui marche. */
+  const rations = $derived(flotte && marcheurs(flotte).length > 0 ? porteeRations(flotte) : null);
+  const pas = $derived(flotte ? allures(flotte) : new Map<number, number>());
+  const allure = $derived(Math.min(1, ...pas.values()));
   const vitesseNeuve = $derived(flotte ? Math.min(...flotte.vaisseaux.map((v) => caracteristiques(v).vitesse)) : 0);
   const reservoir = $derived(flotte ? carburantUtilisable(flotte) : null);
   const tropFort = $derived(flotte ? carburantTropFort(flotte) : null);
@@ -420,7 +427,19 @@
       </div>
       {/if}
       {#if libre && !flotte.saut}
-        <!-- D976 : le carburant du Réservoir fait rouler la flotte ; il se brûle au km. D1129 : à sec, elle ne part pas (remorquage). -->
+        <!-- D1431 : les rations font marcher les Marines ; sans elles, ils avancent moins vite. -->
+        {#if rations}
+          <div class="reservoir" class:actif={allure === 1} class:sec={allure < 1}>
+            <ImageObjet objet={jeu.catalogue!.flottes.unites.repas.objet} />
+            <div>
+              <b>{t.rations}</b>
+              <span>{allure === 1 ? remplir(t.rations_plein, { n: nombre(rations.n), km: nombre(rations.km) }) : remplir(t.rations_vide, { n: nombre(allure * 100), min: nombre(jeu.catalogue!.flottes.unites.repas.etat_min_pct) })}</span>
+            </div>
+          </div>
+        {/if}
+        <!-- D976 : le carburant du Réservoir fait rouler la flotte ; il se brûle au km. D1129 : à sec, elle ne part pas (remorquage).
+             D1431 : pas pour des Marines seuls. -->
+        {#if !rations || marcheurs(flotte).length < flotte.vaisseaux.length}
         <div class="reservoir" class:actif={reservoir !== null} class:sec>
           <ImageObjet objet={reservoir?.objet ?? 'carburant'} />
           <div>
@@ -434,6 +453,7 @@
             {/if}
           </div>
         </div>
+        {/if}
       {/if}
     </section>
 {/snippet}
@@ -482,7 +502,7 @@
         {@render jauge(tv.stock, `${nombre(soute(flotte))} / ${poids(souteMax(flotte))}`, place)}
         {@render jauge(t.reservoir, `${nombre(liquides(flotte))} / ${poids(reservoirMax(flotte))}`, ratio(liquides(flotte), reservoirMax(flotte)), sec ? '#ffb347' : '#43d1ff')}
         <p class="vitesse"><span>{tv.vitesse}</span><b>{remplir(t.kmh, { n: nombre(vitesseFlotte * (1 + gain / 100)) })}</b>{#if gain > 0}<em class="gain" title={textes.jeu.equipage.effets.navigation.replace('{pct}', nombre(gain, 1))}>+{nombre((vitesseFlotte * gain) / 100)}</em>{/if}</p>
-        {#if libre && !sec && vitesseRoute(flotte) < vitesseNeuve - 0.5}
+        {#if libre && !sec && allure === 1 && vitesseRoute(flotte) < vitesseNeuve - 0.5}
           <p class="note lente">{remplir(t.vitesse_reduite, { n: nombre(vitesseNeuve) })}</p>
         {/if}
       </div>
@@ -669,16 +689,14 @@
           <h3>{tv.etat} <b class="global" class:bas={etat < 100}>{nombre(etat)} %</b></h3>
           {@render jauge(tv.capacite, `${nombre(c!.capacite)} %`, c!.capacite, etat < 100 ? '#ffb547' : '#5fe0a0')}
           {@render jauge(tv.degats, `${nombre(vehicule.degats_pct)} %`, vehicule.degats_pct, '#ff6b6b')}
-          {#if vehicule.repas && ficheVaisseau(vehicule.modele)?.unite}
-            <!-- D1428 : ses rations : le temps qu'il lui reste, ou ce que la faim lui a pris. -->
-            {@const repas = vehicule.repas}
-            {@const duree = jeu.catalogue!.flottes.unites.repas.duree_s}
-            {@const reste = Math.max(0, repas.jusqu_a - vue.maintenant)}
+          {#if rations && ficheVaisseau(vehicule.modele)?.unite}
+            <!-- D1431 : ses rations : les km qu'elles lui font marcher à pleine vitesse. -->
+            {@const mienne = pas.get(rang) ?? 1}
             {@render jauge(
               tv.repas,
-              repas.jusqu_a < repas.compte_le ? remplir(tv.affamee, { n: nombre(repas.faim_pct) }) : rebours(reste),
-              ratio(reste, duree),
-              repas.jusqu_a < repas.compte_le ? '#ff6b6b' : '#5fe0a0',
+              mienne === 1 ? remplir(tv.repas_km, { km: nombre(rations.km) }) : tv.repas_sans,
+              mienne === 1 ? Math.min(100, ratio(rations.km, 10 * jeu.catalogue!.flottes.unites.repas.km)) : 0,
+              mienne === 1 ? '#5fe0a0' : '#ff6b6b',
             )}
           {/if}
         </div>

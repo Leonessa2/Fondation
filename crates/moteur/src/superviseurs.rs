@@ -177,6 +177,7 @@ pub fn cible_infra(
         tourelles_rangees: 0,
         escouades: 0,
         combats_escouades: 0,
+        blesses: None,
         graine: rang,
         soutiens: Vec::new(),
     })
@@ -195,6 +196,8 @@ pub struct CibleInfra {
     pub escouades: usize,
     /// D1121 : les combats survécus de ces escouades (leur Expérience).
     pub combats_escouades: u32,
+    /// D1431 : leurs blessures au dernier combat.
+    pub blesses: Option<crate::rations::Blessures>,
     pub graine: usize,
     /// D1122 (Preda, 16/12, Q-K205 : « les joueurs peuvent mettre des flottes véhicule ou unité en support sur les
     /// bastions ou autres bâtiments pour les protéger ») : les flottes de colons en soutien, sur place.
@@ -648,7 +651,7 @@ pub fn rentrer(
     rentrer_avec_pertes(d, etat, numero, quoi, pct, combat, instant).0
 }
 
-/// D1304 : le même retour, et les escouades de la structure mortes au combat (une ville les compte, D1304).
+/// D1304 : le même retour, et les escouades de la structure mortes au combat (une ville les compte), ou blessées (D1431).
 pub fn rentrer_avec_pertes(
     d: &Donnees,
     etat: &mut EtatBase,
@@ -657,10 +660,10 @@ pub fn rentrer_avec_pertes(
     pct: f64,
     combat: Option<&CibleInfra>,
     instant: i64,
-) -> (Vec<Vec<(usize, f64)>>, usize) {
+) -> (Vec<Vec<(usize, f64)>>, crate::rations::Pertes) {
     let mut riposte = 0.0;
     let mut soutiens = Vec::new();
-    let mut mortes = 0;
+    let mut mortes = crate::rations::Pertes::default();
     if let (Some(flotte), Some(combat)) = (etat.flottes.get_mut(numero), combat) {
         let ((_, santes, aides), tombees) =
             crate::combat::infrastructure_pertes(d, flotte, combat, (instant, numero));
