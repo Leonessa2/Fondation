@@ -2063,19 +2063,22 @@ async fn un_raid_entre_planetes_pille_et_met_une_prime(base: PgPool) {
     assert_eq!(pillards.corps["pillards"][0]["nom"], "Avant-poste d’Ilsa");
     assert_eq!(pillards.corps["pillards"][0]["planete"], "aliare");
     assert!(pillards.corps["pillards"][0]["prime_tx"].as_f64().unwrap() > 0.0);
-    // D1452 : la fenêtre du train passée, la carte dit à Ilsa qu'elle doit attendre avant d'y revenir, et jusqu'à quand.
-    for (pas, attendu) in [(-600_i64, Some("recente")), (600, None)] {
-        sqlx::query("update trains set debut = debut + $1")
-            .bind(pas)
-            .execute(&base)
-            .await
-            .unwrap();
+    // D1452 : Tom est tombé, sa base est sécurisée. Cet abri et la fenêtre du train passés, la carte dit à Ilsa qu'elle
+    // doit attendre avant d'y revenir, et jusqu'à quand.
+    for (pas, attendu) in [(0_i64, "securisee"), (-600, "recente"), (600, "securisee")] {
+        sqlx::query(
+            "update trains set debut = debut + $1, securisee_jusqu = securisee_jusqu + 100 * $1",
+        )
+        .bind(pas)
+        .execute(&base)
+        .await
+        .unwrap();
         let colonies = banc
             .appel(Method::GET, "/api/colonies/teide", None, Some(&ilsa))
             .await;
         let tom_vu = &colonies.corps["colonies"][0];
-        assert_eq!(tom_vu["abri"].as_str(), attendu, "{tom_vu:?}");
-        assert_eq!(tom_vu["jusqu_a"].is_i64(), attendu.is_some());
+        assert_eq!(tom_vu["abri"], attendu, "{tom_vu:?}");
+        assert!(tom_vu["jusqu_a"].is_i64());
     }
 
     // D1430 : la base d'un colon absent depuis D1328 garde sa Tour de drones ; la page EDG s'ouvre quand même.
