@@ -611,6 +611,21 @@ pub enum Action {
         montage: crate::faconneuse::MontageLigne,
     },
 
+    /// D1433 : goûter un plat à la Cuisine : le carnet garde ce que donne chaque combinaison.
+    GouterPlat {
+        montage: crate::cuisine::MontageCuisine,
+    },
+    /// D1433 : la recette que suit la ligne `ligne` de la Cuisine (trouvée au plan de travail, ou reprise du livre).
+    SauvegarderCuisine {
+        ligne: u8,
+        montage: crate::cuisine::MontageCuisine,
+    },
+    /// D1433 : lancer des fournées sur une ligne de la Cuisine.
+    LancerCuisine {
+        ligne: u8,
+        fournees: u32,
+    },
+
     /// D1148 (Preda, 17/12 : « chaque ligne doit pouvoir choisir son moule de sortie ») : le moule du poste de coulée
     /// de la Fonderie qui nourrit la ligne `poste` de la Façonneuse.
     ChoisirMoulePoste {
@@ -844,6 +859,12 @@ pub enum Refus {
     /// D862 : réservé à une autre ligue (les munitions : les Workers).
     LigueRequise,
     RecetteInconnue,
+    /// D1433 : une combinaison du plat n'a jamais été goûtée.
+    PlatPasGoute,
+    /// D1433 : le plat n'a pas les signes de la ration.
+    PasLaRecette,
+    /// D1433 : la ligne de la Cuisine finit d'abord ses fournées.
+    LigneEnProduction,
     PasEnVente,
     PasRachete,
     QuantiteInvalide,
@@ -1203,6 +1224,8 @@ pub fn jouer_avec(
     for f in &mut essai.flottes {
         f.ranger(d);
     }
+    // D1433 : les denrées déchargées prennent leur date de péremption.
+    crate::cuisine::conserver(d, &mut essai, maintenant);
     *etat = essai;
     Ok(())
 }
@@ -4179,6 +4202,13 @@ fn appliquer(
         }
         Action::SauvegarderLigne { ligne, montage } => {
             crate::faconneuse::sauvegarder(d, etat, usize::from(*ligne), montage)
+        }
+        Action::GouterPlat { montage } => crate::cuisine::gouter(d, etat, montage, maintenant),
+        Action::SauvegarderCuisine { ligne, montage } => {
+            crate::cuisine::sauvegarder(d, etat, usize::from(*ligne), montage, maintenant)
+        }
+        Action::LancerCuisine { ligne, fournees } => {
+            crate::cuisine::lancer(d, etat, usize::from(*ligne), *fournees)
         }
         Action::ChoisirMoulePoste { poste, moule } => {
             crate::faconneuse::choisir_moule_poste(d, etat, usize::from(*poste), moule)

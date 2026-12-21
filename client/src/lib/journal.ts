@@ -118,6 +118,11 @@ export function lire(vue: VueBase, m: Message): Ligne {
     case 'affamees':
       // D1431 : des Marines marchent sans ration.
       return ligne(nomFlotte(vue, q.flotte), 'alerte', remplir(tj.affamees, { n: nombre(q.n) }));
+    // D1433 : la Cuisine a fini une série ; des denrées ont péri.
+    case 'rations_pretes':
+      return ligne(textes.jeu.batiments.cuisine.nom, 'ok', remplir(tj.rations_pretes, { n: nombre(q.n), nom: nomObjet(q.objet).toLowerCase(), ligne: q.ligne + 1 }));
+    case 'denrees_perimees':
+      return ligne(textes.jeu.batiments.entrepot.nom, 'alerte', remplir(tj.denrees_perimees, { kg: nombre(Math.max(1, Math.round(q.kg))), nom: nomObjet(q.objet).toLowerCase() }));
     case 'unites_mortes':
       // D1115 : les Châssis-Units meurent à 0 % ; elles quittent la flotte.
       return ligne(nomFlotte(vue, q.flotte), 'alerte', remplir(q.videe ? tj.unites_mortes_toutes : tj.unites_mortes, { n: nombre(q.n) }));

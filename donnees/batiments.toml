@@ -341,3 +341,15 @@ recharge = 1.0
 # D1339 : ses missiles et contre-mesures (50 et 30 kg). PROVISOIRE (Q-K327).
 stockage_kg = 500.0
 objet = "kit_lance_missiles"
+
+# D1433 : la Cuisine des rations, en kit, réservée aux Workers. Elle prend ses denrées à l'Entrepôt et y range ses rations.
+# PROVISOIRE : énergie, prix.
+[[batiment]]
+id = "cuisine"
+famille = "industrie"
+role = "autre"
+c0_mw = 4.0
+base_tx = 300.0
+recharge = 1.0
+stockage_kg = 0.0
+objet = "kit_cuisine"

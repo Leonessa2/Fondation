@@ -96,7 +96,7 @@
     choisirFrequence(o);
   }
   $effect(() => {
-    if (ui.radio && citoyen && radio.tchat) marquerFrequenceLue(onglet);
+    if (ui.radio && radio.visible && citoyen && radio.tchat) marquerFrequenceLue(onglet);
   });
   let liste = $state<HTMLElement | null>(null);
   const enBas = $derived(citoyen);

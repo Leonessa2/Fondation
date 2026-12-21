@@ -1,0 +1,290 @@
+# D1433 (Preda, 21/12 : « Oui, code-la », maquette v5.4 de l'atelier) : la Cuisine des Workers. Un jeu de déduction : chaque
+# denrée a un code caché, chaque machine agit sur les lignes de deux tableaux cachés ; un plat dont les signes sont
+# exactement ceux de la ration est la recette. Les codes des denrées sont dans `cuisine_codes.toml`,
+# que le moteur du navigateur n'embarque pas.
+# PROVISOIRE : tous les chiffres (décidés par Claude), sauf la fournée de 50 fraises, les 3 rations de la recette précise,
+# le plafond de 5 et les durées de fraîcheur (Preda, 16/12).
+
+[regles]
+# Le temps d'une fournée : la préparation, l'entrée la plus longue, le dressage, et l'huile si on en met (secondes réelles).
+prepa_s = 5.0
+dressage_s = 6.0
+huile_s = 2.0
+# La recette précise donne `rations_precise` rations ; chaque perte commencée en trop en retire une, chaque perte entière
+# en moins en ajoute une (une au moins, `rations_max` au plus).
+rations_precise = 3
+rations_max = 5
+# L'eau de chaque passage à Diluer, par fournée (litres).
+eau_l = 10.0
+# Les épluchures : tant de la fournée par point de perte, `epluchures_max` au plus.
+epluchures_part = 0.06
+epluchures_max = 0.9
+# Places du plan de travail : machines et entrées selon le niveau, machines à la suite sur une entrée.
+machines_base = 3
+machines_niveaux = 5
+entrees_base = 3
+entrees_niveaux = 10
+machines_par_entree = 3
+# Une ligne à la construction, une de plus tous les tant de niveaux.
+lignes_niveaux = 10
+lignes_max = 11
+# Au plus tant de fournées à la fois sur une ligne.
+fournees_max = 200
+# Un plat à l'huile est « supérieur » : il nourrit plus longtemps (`km_sup`). Une huile par ration.
+huile = "huile"
+eau = "eau"
+compost = "compost"
+epluchures = "epluchures"
+poids_ration_kg = 5.0
+compagnie = "agency"
+
+# --- Les denrées ----------------------------------------------------------------------------------
+# frais_j : en jours de jeu (7 jours réels = 90 jours) à partir de son arrivée à l'Entrepôt ; sans lui, elle ne périt pas.
+# Celles qui périssent poussent aux fermes hydroponiques de la carte (capitale.toml) ; les autres sont à l'Enseigne
+# (metropole.toml), pour les Workers.
+[[denree]]
+objet = "fraises"
+frais_j = 3.0
+
+[[denree]]
+objet = "poires"
+frais_j = 6.0
+
+[[denree]]
+objet = "racines"
+frais_j = 12.0
+
+[[denree]]
+objet = "champignons_rouges"
+frais_j = 4.0
+
+[[denree]]
+objet = "champignons_verts"
+frais_j = 4.0
+
+[[denree]]
+objet = "proteine"
+
+[[denree]]
+objet = "gel_nutritif"
+
+# --- Les machines ---------------------------------------------------------------------------------
+# pertes : la matière perdue à chaque passage (1 : normal ; 1,5 : rustique ; 0,5 : Gen. II). achat : à l'Enseigne, pour les
+# Workers ; pieces : sa recette au Constructeur. Le couteau, toutes les cuisines l'ont.
+[[machine]]
+id = "cuisine_couteau"
+famille = "couper"
+gen = 1
+pertes = 1.0
+temps_s = 8.0
+mw = 0.1
+
+[[machine]]
+id = "cuisine_robot_coupe"
+famille = "couper"
+gen = 2
+pertes = 0.5
+temps_s = 5.0
+mw = 0.5
+achat = 2400.0
+pieces = { plaque = 4.0, engrenage = 2.0, circuit = 1.0, fixation = 2.0 }
+
+[[machine]]
+id = "cuisine_deshydrateur"
+famille = "secher"
+gen = 1
+pertes = 1.0
+temps_s = 40.0
+mw = 0.6
+achat = 1500.0
+pieces = { plaque = 3.0, helice = 1.0, fixation = 2.0 }
+
+[[machine]]
+id = "cuisine_lyophilisateur"
+famille = "secher"
+gen = 2
+pertes = 0.5
+temps_s = 25.0
+mw = 1.4
+achat = 5200.0
+pieces = { plaque = 6.0, helice = 2.0, circuit = 2.0, fixation = 4.0 }
+
+[[machine]]
+id = "cuisine_moulin"
+famille = "broyer"
+gen = 1
+pertes = 1.5
+temps_s = 35.0
+mw = 0.0
+achat = 400.0
+pieces = { plaque = 1.0, engrenage = 1.0 }
+
+[[machine]]
+id = "cuisine_broyeur"
+famille = "broyer"
+gen = 1
+pertes = 1.0
+temps_s = 20.0
+mw = 0.4
+achat = 1200.0
+pieces = { plaque = 2.0, engrenage = 2.0, fixation = 2.0 }
+
+[[machine]]
+id = "cuisine_infuseur"
+famille = "diluer"
+gen = 1
+pertes = 1.5
+temps_s = 30.0
+mw = 0.3
+achat = 600.0
+pieces = { plaque = 2.0, fixation = 1.0 }
+
+[[machine]]
+id = "cuisine_diluteur"
+famille = "diluer"
+gen = 1
+pertes = 1.0
+temps_s = 12.0
+mw = 0.2
+achat = 1000.0
+pieces = { plaque = 2.0, helice = 1.0, fixation = 1.0 }
+
+[[machine]]
+id = "cuisine_micro_ondes"
+famille = "cuire"
+gen = 1
+pertes = 1.5
+temps_s = 20.0
+mw = 1.6
+achat = 700.0
+pieces = { plaque = 2.0, fil = 2.0 }
+
+[[machine]]
+id = "cuisine_four"
+famille = "cuire"
+gen = 1
+pertes = 1.0
+temps_s = 60.0
+mw = 1.2
+achat = 1800.0
+pieces = { plaque = 4.0, fil = 4.0, fixation = 2.0 }
+
+[[machine]]
+id = "cuisine_four_convection"
+famille = "cuire"
+gen = 2
+pertes = 0.5
+temps_s = 40.0
+mw = 1.8
+achat = 5600.0
+pieces = { plaque = 6.0, helice = 2.0, circuit = 2.0, fil = 4.0 }
+
+[[machine]]
+id = "cuisine_batteur"
+famille = "mixer"
+gen = 1
+pertes = 1.5
+temps_s = 25.0
+mw = 0.2
+achat = 500.0
+pieces = { plaque = 1.0, helice = 1.0 }
+
+[[machine]]
+id = "cuisine_mixeur"
+famille = "mixer"
+gen = 1
+pertes = 1.0
+temps_s = 15.0
+mw = 0.3
+achat = 1400.0
+pieces = { plaque = 2.0, helice = 1.0, engrenage = 1.0, fixation = 1.0 }
+
+[[machine]]
+id = "cuisine_tamis"
+famille = "tamiser"
+gen = 1
+pertes = 1.5
+temps_s = 25.0
+mw = 0.0
+achat = 300.0
+pieces = { plaque = 1.0, fil = 2.0 }
+
+[[machine]]
+id = "cuisine_presse"
+famille = "presser"
+gen = 1
+pertes = 1.5
+temps_s = 30.0
+mw = 0.5
+achat = 800.0
+pieces = { plaque = 2.0, vis = 2.0 }
+
+# --- Les rations ----------------------------------------------------------------------------------
+# fournee : les kilos que prend une fournée ; ref_* : pertes, étapes et énergie (MJ par ration) de la recette précise.
+# niveau : celui de la Cuisine où on peut la viser. km : ce qu'elle fait marcher une escouade (la ration de Defense Steel :
+# 50 km) ; km_sup : avec de l'huile.
+[[ration]]
+id = "tarte_fraises"
+code = ["A", "A", "A", "9"]
+fournee = { fraises = 50.0 }
+ref_pertes = 2.0
+ref_etapes = 2
+ref_energie = 20.0
+niveau = 0
+km = 200.0
+km_sup = 260.0
+
+[[ration]]
+id = "galette_racines"
+code = ["E", "6", "6"]
+fournee = { racines = 40.0 }
+ref_pertes = 4.0
+ref_etapes = 4
+ref_energie = 74.0
+niveau = 0
+km = 200.0
+km_sup = 260.0
+
+[[ration]]
+id = "barre_proteinee"
+code = ["B", "J", "7", "7"]
+fournee = { proteine = 40.0 }
+ref_pertes = 3.0
+ref_etapes = 3
+ref_energie = 109.0
+niveau = 0
+km = 200.0
+km_sup = 260.0
+
+[[ration]]
+id = "compote_poires"
+code = ["F", "F", "F", "2", "10"]
+fournee = { poires = 45.0 }
+ref_pertes = 3.0
+ref_etapes = 3
+ref_energie = 42.0
+niveau = 10
+km = 250.0
+km_sup = 325.0
+
+[[ration]]
+id = "poelee_forestiere"
+code = ["E", "E", "I", "11"]
+fournee = { champignons_rouges = 20.0, champignons_verts = 30.0 }
+ref_pertes = 4.0
+ref_etapes = 4
+ref_energie = 69.0
+niveau = 15
+km = 300.0
+km_sup = 390.0
+
+[[ration]]
+id = "bouillon"
+code = ["J", "J", "J", "5", "5"]
+fournee = { racines = 30.0, gel_nutritif = 20.0 }
+ref_pertes = 3.0
+ref_etapes = 3
+ref_energie = 46.0
+niveau = 20
+km = 300.0
+km_sup = 390.0

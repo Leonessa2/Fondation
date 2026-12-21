@@ -1193,3 +1193,65 @@ id = "recrue"
 categorie = "equipage"
 vrac = false
 poids_kg = 0.0
+
+# D1433 : la Cuisine : son kit, ses denrées, l'huile, et ce qui reste (épluchures, denrées périmées). Ses machines et ses
+# rations se créent au chargement (`cuisine::deployer`).
+[[objet]]
+id = "kit_cuisine"
+categorie = "kit"
+vrac = false
+poids_kg = 0.0
+
+[[objet]]
+id = "poires"
+categorie = "vivre"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "racines"
+categorie = "vivre"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "champignons_rouges"
+categorie = "vivre"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "champignons_verts"
+categorie = "vivre"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "proteine"
+categorie = "vivre"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "gel_nutritif"
+categorie = "vivre"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "huile"
+categorie = "vivre"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "compost"
+categorie = "ressource"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "epluchures"
+categorie = "ressource"
+vrac = true
+poids_kg = 1.0

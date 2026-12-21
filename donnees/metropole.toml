@@ -807,3 +807,66 @@ objet = "kit_fusionneur"
 compagnie = "agency"
 ligue = "worker"
 achat = 6000.0
+
+# D1433 : la Cuisine des Workers : son kit, ses denrées de synthèse, l'eau et l'huile à Agency (ses machines s'y ajoutent au
+# chargement). Sellr reprend les denrées des fermes à 40 % de leur prix, le compost et les épluchures pour presque rien ; les
+# rations ne se revendent pas. PROVISOIRE : prix.
+[[article]]
+objet = "kit_cuisine"
+compagnie = "agency"
+ligue = "worker"
+achat = 5000.0
+
+[[article]]
+objet = "proteine"
+compagnie = "agency"
+ligue = "worker"
+achat = 3.0
+
+[[article]]
+objet = "gel_nutritif"
+compagnie = "agency"
+ligue = "worker"
+achat = 3.0
+
+[[article]]
+objet = "huile"
+compagnie = "agency"
+ligue = "worker"
+achat = 10.0
+
+[[article]]
+objet = "eau"
+compagnie = "agency"
+ligue = "worker"
+achat = 0.2
+
+[[article]]
+objet = "poires"
+compagnie = "sellr"
+vente = 0.96
+
+[[article]]
+objet = "racines"
+compagnie = "sellr"
+vente = 0.56
+
+[[article]]
+objet = "champignons_rouges"
+compagnie = "sellr"
+vente = 1.04
+
+[[article]]
+objet = "champignons_verts"
+compagnie = "sellr"
+vente = 0.96
+
+[[article]]
+objet = "compost"
+compagnie = "sellr"
+vente = 0.2
+
+[[article]]
+objet = "epluchures"
+compagnie = "sellr"
+vente = 0.1

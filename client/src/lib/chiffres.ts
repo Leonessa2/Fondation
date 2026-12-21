@@ -2,6 +2,7 @@
 // puis ce qu'il consomme (ou, pour la Centrale, la base et le combustible ; pour le Quai et la Tour
 // de drones, sans chiffre de travail, ce que donnera le niveau suivant).
 import { nomObjet } from './base.svelte';
+import { ligneCuisine, lignesCuisine } from './cuisine';
 import { ligneEnMarche, ligneSauvee, nbLignesFaconneuse, piecesParCoulee } from './faconneuse';
 import { type Portrait } from './batiments';
 import { duree, nombre, remplir } from './format';
@@ -137,6 +138,16 @@ export function chiffresTete(vue: VueBase, catalogue: Donnees, p: Portrait): Chi
         unite: `/ ${n}`,
         sous: suivante === null ? t.toutes : remplir(t.suivante, { n: suivante }),
       },
+    ];
+  }
+  // D1433 : la Cuisine : ses rations par heure, ses lignes prêtes (maquette v5.4).
+  if (id === 'cuisine') {
+    const n = lignesCuisine(fiche.niveau);
+    const lignes = Array.from({ length: n }, (_, i) => ligneCuisine(vue, i));
+    const r = catalogue.cuisine.regles;
+    return [
+      { libelle: t.production_pieces, valeur: `+${court(machine?.debit_h ?? 0)}`, unite: textes.jeu.cuisine.unite, sous: remplir(t.lignes_en_prod, { n: lignes.filter((l) => l.serie).length }) },
+      { libelle: t.lignes_pretes, valeur: String(lignes.filter((l) => l.recette).length), unite: `/ ${n}`, sous: n < r.lignes_max ? remplir(t.suivante, { n: n * r.lignes_niveaux }) : t.toutes },
     ];
   }
   if (machine) {

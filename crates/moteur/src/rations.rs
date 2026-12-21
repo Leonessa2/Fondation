@@ -54,6 +54,26 @@ pub struct ReglesRepas {
     pub ration_pct: f64,
     /// Soignée à la colonie ou près d'une infrastructure de l'État, sans ration.
     pub soin_pct_h: f64,
+    /// D1433 : les plats de la Cuisine, du moins nourrissant au plus nourrissant (`cuisine::deployer`).
+    #[serde(default)]
+    pub plats: Vec<Plat>,
+}
+
+/// D1433 : un plat de la Cuisine, qui sert de ration.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Plat {
+    pub objet: String,
+    /// Ce qu'il fait marcher une unité, en km.
+    pub km: f64,
+}
+
+impl ReglesRepas {
+    /// Tout ce qui nourrit une unité, et ce que ça lui fait marcher ; le moins nourrissant se mange d'abord.
+    pub fn aliments(&self) -> impl Iterator<Item = (&str, f64)> {
+        std::iter::once((self.objet.as_str(), self.km))
+            .chain(self.plats.iter().map(|p| (p.objet.as_str(), p.km)))
+    }
 }
 
 /// Les blessures des unités de l'État dans une structure : leur moyenne, au moment du dernier combat.
@@ -126,7 +146,7 @@ fn commune(f: &Flotte) -> bool {
     f.repartir || f.vaisseaux.len() < 2
 }
 
-/// Les rations qu'elle peut prendre : celles de sa flotte, ou celles de son sac si « Équilibrer le chargement » est coupé.
+/// Ce qu'elle peut prendre de cet aliment : dans sa flotte, ou dans son sac si « Équilibrer le chargement » est coupé.
 fn a_portee(objet: &str, f: &Flotte, k: usize) -> f64 {
     let tout = f.soute.get(objet).copied().unwrap_or(0.0);
     if commune(f) {
@@ -141,21 +161,24 @@ fn a_portee(objet: &str, f: &Flotte, k: usize) -> f64 {
 fn nourrir(d: &Donnees, f: &mut Flotte, qui: &[usize]) {
     let r = &d.flottes.unites.repas;
     for &k in qui {
-        if entamee(&f.vaisseaux[k]) > RIEN || a_portee(&r.objet, f, k) < 1.0 - RIEN {
+        if entamee(&f.vaisseaux[k]) > RIEN {
             continue;
         }
+        let Some((objet, km)) = r.aliments().find(|(o, _)| a_portee(o, f, k) >= 1.0 - RIEN) else {
+            continue;
+        };
         // Dans son sac d'abord ; sinon `ranger` la prend à celui qui en porte.
         for soute in [&mut f.soute, &mut f.vaisseaux[k].soute] {
-            if let Some(q) = soute.get_mut(&r.objet) {
+            if let Some(q) = soute.get_mut(objet) {
                 *q -= 1.0;
                 if *q <= RIEN {
-                    soute.remove(&r.objet);
+                    soute.remove(objet);
                 }
             }
         }
         f.ranger(d);
         f.vaisseaux[k].repas = Some(Repas {
-            reste_km: r.km,
+            reste_km: km,
             a_jeun: false,
         });
     }
@@ -175,7 +198,11 @@ fn allure_de(r: &ReglesRepas, v: &Vaisseau, nourrie: bool) -> f64 {
 pub fn allures(d: &Donnees, f: &Flotte) -> Vec<f64> {
     let r = &d.flottes.unites.repas;
     let mut sorties = vec![1.0; f.vaisseaux.len()];
-    let mut reste = f.soute.get(&r.objet).copied().unwrap_or(0.0);
+    let entieres = |q: f64| (q + RIEN).floor();
+    let mut reste: f64 = r
+        .aliments()
+        .map(|(o, _)| entieres(f.soute.get(o).copied().unwrap_or(0.0)))
+        .sum();
     for k in marcheurs(d, f) {
         let v = &f.vaisseaux[k];
         let mut nourrie = entamee(v) > RIEN;
@@ -183,7 +210,7 @@ pub fn allures(d: &Donnees, f: &Flotte) -> Vec<f64> {
             let q = if commune(f) {
                 reste
             } else {
-                a_portee(&r.objet, f, k)
+                r.aliments().map(|(o, _)| entieres(a_portee(o, f, k))).sum()
             };
             nourrie = q >= 1.0 - RIEN;
             if nourrie {

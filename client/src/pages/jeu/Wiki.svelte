@@ -1099,6 +1099,45 @@
       trouvailles de l'équipage : plus de quantité et des générations plus hautes avec le niveau du Commandement.
     </p>
 
+    <h3 id="wiki-cuisine">Cuisine des rations (D1433)</h3>
+    <p class="note">
+      <b>À quoi elle sert</b> : en kit chez Agency (ligue Worker, {nombre(c.metropole.article.find((a) => a.objet === 'kit_cuisine')?.achat ?? 0)} TX), {nombre(c.batiments.batiment.find((b) => b.id === 'cuisine')?.c0_mw ?? 0)} MW. Elle fait
+      des rations bien plus nourrissantes que celles de Defense Steel. Une ligne à la construction, une de plus tous les {nombre(c.cuisine.regles.lignes_niveaux)} niveaux ({nombre(c.cuisine.regles.lignes_max)} au plus) ;
+      toutes tournent en même temps, à la vitesse du courant reçu.
+    </p>
+    <p class="note">
+      <b>Le jeu</b> : chaque denrée a des signes cachés (saveurs et nutriments) et chaque famille de machines les change à sa façon. On pose des denrées et des machines sur le plan de travail,
+      on <b>goûte</b> (un échantillon de chaque denrée), et le résultat de chaque combinaison s’écrit au carnet. Un plat qui a exactement les signes de la ration, avec ses denrées, est la
+      recette : elle entre au livre, se sauvegarde sur une ligne et produit par fournées. Les codes sont les mêmes pour tous ; seul le serveur les connaît.
+    </p>
+    <p class="note">
+      <b>Rations par fournée</b> : la recette précise en donne {nombre(c.cuisine.regles.rations_precise)} ; chaque perte en trop en retire une (une au moins), chaque perte entière en moins, avec des machines
+      Gen. II, en ajoute une ({nombre(c.cuisine.regles.rations_max)} au plus). Diluer prend {nombre(c.cuisine.regles.eau_l)} L d’eau par passage. Une huile par ration la rend « supérieure ». Le plan prend
+      {nombre(c.cuisine.regles.machines_base)} machines et {nombre(c.cuisine.regles.entrees_base)} entrées, puis une machine de plus tous les {nombre(c.cuisine.regles.machines_niveaux)} niveaux et une entrée de plus tous les {nombre(c.cuisine.regles.entrees_niveaux)}.
+      <b>Étoiles</b> : Productivité (rations par fournée) et Consommation (énergie par ration, comparée à la recette précise).
+    </p>
+    <table>
+      <thead><tr><th></th><th>Ration</th><th>Une fournée</th><th>Niveau</th><th>Escouade à pleine vitesse</th><th>Supérieure</th></tr></thead>
+      <tbody>
+        {#each c.cuisine.ration as r (r.id)}
+          <tr>{@render vignette(photoObjet(r.id))}<td>{nomObjet(r.id)}</td><td>{Object.entries(r.fournee).map(([o, q]) => `${nombre(q ?? 0)} kg ${nomObjet(o).toLowerCase()}`).join(', ')}</td><td>{nombre(r.niveau)}</td><td>{nombre(r.km)} km</td><td>{nombre(r.km_sup)} km</td></tr>
+        {/each}
+      </tbody>
+    </table>
+    <table>
+      <thead><tr><th></th><th>Machine</th><th>Verbe</th><th>Gen.</th><th>Pertes</th><th>Temps</th><th>MW</th><th>Prix chez Agency</th></tr></thead>
+      <tbody>
+        {#each c.cuisine.machine as m (m.id)}
+          <tr>{@render vignette(photoObjet(m.id))}<td>{nomObjet(m.id)}</td><td>{textes.jeu.cuisine.verbes[m.famille]}</td><td>{'I'.repeat(m.gen)}</td><td>{nombre(m.pertes, 1)}</td><td>{nombre(m.temps_s)} s</td><td>{nombre(m.mw, 1)}</td><td>{m.achat === undefined ? 'fournie' : `${nombre(m.achat)} TX`}</td></tr>
+        {/each}
+      </tbody>
+    </table>
+    <p class="note">
+      <b>Denrées et fraîcheur</b> : les denrées de saison s’achètent avec une flotte aux fermes hydroponiques de la carte ; celles de synthèse, l’eau et l’huile, chez Agency. À l’Entrepôt,
+      elles périssent (temps de jeu) :
+      {c.cuisine.denree.filter((d) => d.frais_j !== undefined).map((d) => `${nomObjet(d.objet).toLowerCase()} ${nombre(d.frais_j ?? 0)} j`).join(', ')} ; les plus vieilles servent d’abord, et ce qui périt devient du compost. Dans la soute d’une
+      flotte, elles restent fraîches. Une flotte mange d’abord les rations les moins nourrissantes. Les rations ne se revendent pas ; Sellr reprend denrées, compost et épluchures pour presque rien.
+    </p>
     <h3 id="wiki-planetes">Planètes, Métropoles et minerais exotiques</h3>
     <img class="banniere" src={IMAGES.metropole} alt="" loading="lazy" />
     <p class="note">
@@ -1845,6 +1884,11 @@
       {nombre(c.depart.arrivee.munitions_magique_kg)} kg de M-Magique. Les munitions des bastions (« Munitions ») se fabriquent aussi chez les Workers.
     </p>
 
+    <h3 id="wiki-tchat">Signal du tchat (D1434)</h3>
+    <p class="note">
+      Un nouveau message du tchat (planète ou ligue) met un point rouge sur l’icône de l’onglet du navigateur, leur nombre devant son titre, et joue le son « message » au volume des
+      effets, même si le jeu est dans un onglet caché. Ouvrir le Canal Radio vaut lecture. Le jeu relit le tchat toutes les 45 s (10 s canal ouvert).
+    </p>
     <h3 id="wiki-missions">Missions ({c.missions.mission.length})</h3>
     <table>
       <thead><tr><th>Id</th><th>Niveau</th><th>Prime</th><th>Charge</th><th>Charbon</th></tr></thead>

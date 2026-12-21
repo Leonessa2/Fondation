@@ -1,0 +1,9 @@
+# D1433 : les codes cachés des denrées de la Cuisine (saveurs A à L, nutriments 1 à 12), les mêmes pour tous (Q-CUI6). Ils ne
+# sont que dans le serveur : le moteur du navigateur (WebAssembly) ne les embarque pas (`donnees.rs`).
+fraises = ["A", "9"]
+poires = ["F", "2"]
+racines = ["A", "6"]
+champignons_rouges = ["K", "3"]
+champignons_verts = ["E", "11"]
+proteine = ["B", "7"]
+gel_nutritif = ["J", "5"]

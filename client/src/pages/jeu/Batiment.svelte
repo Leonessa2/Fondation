@@ -134,6 +134,8 @@
           liste.push({ id: `ligne_${i}`, nom: remplir(o.ligne, { n: i + 1 }), probleme: etats[i]?.ton === 'orange' });
       }
       if (stockage) liste.push({ id: 'stockage', nom: o.stockage, probleme: pctStock >= 90 });
+      // D1433 : la Cuisine a son livre de recettes ; ses denrées et ses rations sont à l'Entrepôt.
+      if (id === 'cuisine') liste.push({ id: 'livre', nom: textes.jeu.cuisine.livre }, { id: 'denrees', nom: o.stockage });
     }
     // Pendant la prise en main, pas de travaux : pas de sous-page Niveau.
     if (!debut) liste.push({ id: 'niveau', nom: o.niveau });

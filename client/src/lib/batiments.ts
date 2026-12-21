@@ -2,6 +2,7 @@
 // jauge. Tout est lu dans la vue calculée par le moteur ; ici on ne fait que choisir les mots.
 
 import { effetTourelle } from './tourelles';
+import { lignesCuisine, VERBES } from './cuisine';
 import { ligneEnMarche, ligneSauvee, nbLignesFaconneuse, nomPieces, piecesParCoulee } from './faconneuse';
 import textes from '../textes/fr.json';
 import type { Donnees } from '../types/Donnees';
@@ -173,7 +174,7 @@ export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): 
   if (machine) {
     const regles = catalogue.production;
     const pieces = id === 'faconneuse';
-    const unite = pieces ? c.unite_pieces : 'KG/H';
+    const unite = pieces ? c.unite_pieces : id === 'cuisine' ? textes.jeu.cuisine.unite.toUpperCase() : 'KG/H';
     // D1124 : une ligne de la Façonneuse compte ses coulées ; on montre ses pièces.
     const enLigne = id === 'faconneuse' ? ligneSauvee(vue, ligneEnMarche(vue) ?? -1) : null;
     const debit = debitMachine(machine.debit_h * (enLigne ? piecesParCoulee(enLigne) : 1));
@@ -601,7 +602,12 @@ export function effetObjet(catalogue: Donnees, objet: string): string {
   if (pas) return remplir(pas.domaine === 'air' ? u.air : u.sol, { n: nombre(pas.vitesse_kmh) });
   // D1431 : la ration, carburant des Marines.
   const { repas } = catalogue.flottes.unites;
-  if (objet === repas.objet) return remplir(u.ration, { km: nombre(repas.km), pct: nombre(repas.ration_pct) });
+  // D1433 : ce que fait une machine de la Cuisine.
+  const cuisine = catalogue.cuisine.machine.find((m) => m.id === objet);
+  if (cuisine) return `${VERBES[cuisine.famille]} · ${remplir(textes.jeu.cuisine.machine_detail, { g: 'I'.repeat(cuisine.gen), p: nombre(cuisine.pertes, 1), s: nombre(cuisine.temps_s), mw: nombre(cuisine.mw, 1) })}`;
+  // D1433 : les plats de la Cuisine en sont aussi, plus nourrissants.
+  const km = objet === repas.objet ? repas.km : repas.plats.find((p) => p.objet === objet)?.km;
+  if (km) return remplir(u.ration, { km: nombre(km), pct: nombre((repas.ration_pct * km) / repas.km) });
   const outils: Record<string, string> = t.outils;
   return outils[objet] ?? '';
 }
@@ -660,6 +666,9 @@ export function accepte(catalogue: Donnees, batiment: IdBatiment, objet: string)
     // D1149 : l'Assembleuse, ses recettes de la maquette.
     case 'assembleuse':
       return p.assembleuse.recette.some((r) => r.entrees.some((i) => i.objet === objet));
+    // D1433 : la Cuisine puise dans l'Entrepôt : l'inventaire montre ce qui y sert.
+    case 'cuisine':
+      return catalogue.cuisine.denree.some((x) => x.objet === objet) || [catalogue.cuisine.regles.eau, catalogue.cuisine.regles.huile].includes(objet);
     case 'recycleur':
       return p.recycleur.broyables.includes(objet);
     case 'fusionneur':
@@ -693,7 +702,7 @@ export function placesModules(catalogue: Donnees, vue: VueBase, batiment: IdBati
 }
 
 /** D917 : les bâtiments rangés comme la Centrale, une sous-page Fonctionnement qui résume et une par ligne. */
-export const A_LIGNES: IdBatiment[] = ['foreuse', 'raffinerie', 'faconneuse', 'chantier'];
+export const A_LIGNES: IdBatiment[] = ['foreuse', 'raffinerie', 'faconneuse', 'chantier', 'cuisine'];
 
 /** D993 : la profondeur (en m) où creuse une ligne de l'Excavation : celle choisie si ses recherches sont faites, sinon la
  *  moins profonde de sa source (comme `moteur::recherches::profondeur_ligne`). */
@@ -715,6 +724,7 @@ export function nombreLignes(catalogue: Donnees, vue: VueBase, batiment: IdBatim
   if (batiment === 'chantier') return placesModules(catalogue, vue, 'chantier');
   // D1124 : une ligne tous les 10 niveaux.
   if (batiment === 'faconneuse') return nbLignesFaconneuse(niveau);
+  if (batiment === 'cuisine') return lignesCuisine(niveau);
   // D1157 : l'Assembleuse aussi, une ligne tous les 10 niveaux dès le début.
   if (batiment === 'assembleuse') return 1 + Math.floor(niveau / Math.max(1, p.assembleuse.lignes_tous_les));
   return 0;

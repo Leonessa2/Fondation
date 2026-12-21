@@ -31,6 +31,7 @@ export const BATIMENTS: Record<IdBatiment, Dessin> = {
   caserne: { trace: 'M4 15a8 8 0 0 1 16 0v2H4z M12 7v-3 M3 19h18', couleur: '#c7a26b' },
   radar: { trace: 'M5 19l4-4 M4 12a8 8 0 0 0 8 8z M12 4a8 8 0 0 1 8 8 M12 8a4 4 0 0 1 4 4', couleur: '#7fe0c0' },
   gare: { trace: 'M8 3l-3 18 M16 3l3 18 M7 8h10 M6.3 13h11.4 M5.6 18h12.8', couleur: '#b0b8ff' },
+  cuisine: { trace: 'M4 11h16v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z M2 11h20 M8 7c0-1.2 1.2-1.2 1.2-2.4 M12 7c0-1.2 1.2-1.2 1.2-2.4 M16 7c0-1.2 1.2-1.2 1.2-2.4', couleur: '#b6c3d2' },
   lance_missiles: { trace: 'M12 2c2 2 3 5 3 9v6H9v-6c0-4 1-7 3-9z M9 14l-3 4v3l3-2 M15 14l3 4v3l-3-2', couleur: '#ff8a6b' },
   // D1332 : le Labo, une fiole.
   labo: { trace: 'M9 3h6 M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3 M7.5 15h9', couleur: '#8fd3ff' },
@@ -90,6 +91,8 @@ export const CATEGORIES: Record<string, Dessin> = {
   /** D1104 : les fruits et légumes des fermes hydroponiques. */
   vivre: { trace: 'M12 8c-4-2-8 0-8 5s3 8 5 8c1 0 2-.5 3-.5s2 .5 3 .5c2 0 5-3 5-8s-4-7-8-5z M12 8c0-2 1-4 3-5', couleur: '#7fd36a' },
   piece: { trace: 'M4 6h16v4H4z M6 10v8h12v-8 M10 14h4', couleur: '#b6c3d2' },
+  /** Les machines des lignes (Façonneuse) : un engrenage. */
+  ligne: { trace: 'M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8 M12 2v4 M12 18v4 M2 12h4 M18 12h4 M5 5l3 3 M16 16l3 3 M19 5l-3 3 M8 16l-3 3', couleur: '#b6c3d2' },
   /** Les modules de bâtiment (D572) : une carte qu'on enfiche. */
   module: { trace: 'M5 3h14v18H5z M8 7h8 M8 11h8 M9 21v-3 M12 21v-3 M15 21v-3', couleur: '#43d1ff' },
   combustible: { trace: 'M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-7 0 3 2 4 3 4 0-3-1-6 0-9z', couleur: '#ffb547' },
@@ -128,6 +131,8 @@ export const BUGGY: Dessin = {
 export function dessinObjet(objet: string, categorie: string): Dessin {
   const racine = objet.replace(/_\d+$/, '');
   if (objet === 'buggy') return BUGGY;
+  // D1433 : les machines de la Cuisine.
+  if (objet.startsWith('cuisine_')) return BATIMENTS.cuisine;
   if (objet in COMBUSTIBLES) return COMBUSTIBLES[objet as Combustible];
   if (objet in OUTILS) return OUTILS[objet as Outil];
   if (racine in OBJETS_UNITE) return OBJETS_UNITE[racine];

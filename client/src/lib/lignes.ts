@@ -3,6 +3,7 @@
 import { nomObjet } from './base.svelte';
 import { nombreLignes, placesModules } from './batiments';
 import { nombre, remplir } from './format';
+import { besoins, ficheRation, ligneCuisine, lireBrouillon, mesurer, produit, quantites } from './cuisine';
 import { ligneEnMarche, ligneSauvee, nomPieces, piecesParCoulee } from './faconneuse';
 
 const piecesTexte = (n: number) => nombre(n, n % 1 ? 1 : 0);
@@ -90,6 +91,26 @@ export function rangeesLignes(catalogue: Donnees, vue: VueBase, batiment: IdBati
         ton: pieces > 1e-6 ? 'vert' : l ? 'neutre' : 'orange',
         etat: pieces > 1e-6 ? t.en_production : l ? f.prete : f.a_configurer_court,
         unite: f.unite,
+      };
+    });
+  }
+  // D1433 : la Cuisine, une recette par ligne, toutes en même temps.
+  if (batiment === 'cuisine') {
+    const c = textes.jeu.cuisine;
+    const f = textes.jeu.faconneuse;
+    return Array.from({ length: n }, (_, i) => {
+      const { recette, serie } = ligneCuisine(vue, i);
+      const x = recette ? mesurer(vue, recette) : null;
+      const marche = !!serie && vue.bilan.regime_cuisine > 0;
+      const vise = recette ?? lireBrouillon(vue, i);
+      return {
+        i,
+        quoi: recette || vise.entrees.length ? nomObjet(serie?.objet ?? produit(vise)) : t.vide,
+        detail: recette && x ? remplir(c.par_fournee_court, { q: x.rations, prend: quantites(besoins(vue, recette).filter(([o]) => o in ficheRation(recette.ration).fournee)) }) : c.a_configurer,
+        kg: serie && marche ? (serie.rations * 3600 * vue.bilan.regime_cuisine) / serie.duree_s : 0,
+        ton: serie ? (marche ? 'vert' : 'orange') : recette ? 'neutre' : 'orange',
+        etat: serie ? (marche ? t.en_production : c.attend) : recette ? f.prete : f.a_configurer_court,
+        unite: c.unite,
       };
     });
   }

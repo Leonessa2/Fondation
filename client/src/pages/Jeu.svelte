@@ -10,7 +10,7 @@
   import { IMAGES } from '../lib/images';
   import { replierColonne, selectionner, suivreLien, ui } from '../lib/interface.svelte';
   import { reglages } from '../lib/reglages.svelte';
-  import { ecouter } from '../lib/radio.svelte';
+  import { ecouter, messagesNonLus } from '../lib/radio.svelte';
   import { nombre, remplir } from '../lib/format';
   import { lirePaniers, lot, viderLot } from '../lib/ventes.svelte';
   import { villeOuverte, villeProche } from '../lib/villes';
@@ -66,6 +66,7 @@
   import Arrivee from './jeu/Arrivee.svelte';
   import Prologue from './jeu/Prologue.svelte';
   import { api } from '../lib/api';
+  import { afficherSignal, signalerTchat } from '../lib/tchat.svelte';
   import { session } from '../lib/etat.svelte';
   import type { EtatPrologue } from '../types/EtatPrologue';
   import FinChapitre from './jeu/FinChapitre.svelte';
@@ -302,6 +303,13 @@
     }, 400);
     return () => clearInterval(ronde);
   });
+
+  // D1434 : un nouveau message du tchat se voit sur l'onglet du navigateur (citoyens seulement, comme le tchat).
+  $effect(() => {
+    const ids = citoyen ? messagesNonLus() : [];
+    untrack(() => signalerTchat(ids));
+  });
+  $effect(() => () => afficherSignal(0));
 
   // Le Canal Radio n'existe pas à l'écran tant que l'IA ne l'a pas présenté (D531).
   const radioOuverte = $derived.by(() => {

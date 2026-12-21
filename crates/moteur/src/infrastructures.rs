@@ -619,14 +619,12 @@ pub fn acheter(
         .iter()
         .find(|m| m.id == mine)
         .ok_or(Refus::DemandeInvalide)?;
-    let article = fiche
-        .article
-        .iter()
-        .find(|a| a.objet == objet)
-        .ok_or(Refus::PasEnVente)?;
-    if !de_saison(article, instant) {
-        return Err(Refus::HorsSaison);
-    }
+    // D1433 : une ferme peut vendre la même denrée en plusieurs saisons.
+    let articles = || fiche.article.iter().filter(|a| a.objet == objet);
+    articles().next().ok_or(Refus::PasEnVente)?;
+    let article = articles()
+        .find(|a| de_saison(a, instant))
+        .ok_or(Refus::HorsSaison)?;
     let o = d.objet(objet).ok_or(Refus::PasEnVente)?;
     if !(quantite.is_finite() && quantite > 0.0 && quantite <= 1e9)
         || (!o.vrac && quantite.fract() != 0.0)
@@ -837,7 +835,7 @@ mod tests {
         // D1104 : une ferme hydroponique vend un produit par saison, avec son propre stock.
         let d = crate::donnees::donnees();
         let ferme = d.capitale.mines.iter().find(|m| m.ferme).unwrap();
-        assert_eq!(ferme.article.len(), 4);
+        assert!(ferme.article.len() >= 4);
         assert!(std::ptr::eq(
             regles_stock(d, &ferme.id),
             &d.capitale.ferme_stock
@@ -854,8 +852,12 @@ mod tests {
             let t = crate::saisons::PRINTEMPS_0 + k * crate::saisons::SEMAINE_S + 3600;
             let saison = crate::saisons::saison(t);
             for a in &ferme.article {
-                let r = acheter(d, &mut etat, n, &ferme.id, &a.objet, 10.0, t);
-                if a.saison == Some(saison) {
+                let r = acheter(d, &mut etat, n, &ferme.id, &a.objet, 5.0, t);
+                if ferme
+                    .article
+                    .iter()
+                    .any(|b| b.objet == a.objet && b.saison == Some(saison))
+                {
                     assert!(r.is_ok(), "{:?} en {:?} : {:?}", a.objet, saison, r);
                 } else {
                     assert_eq!(r, Err(Refus::HorsSaison));

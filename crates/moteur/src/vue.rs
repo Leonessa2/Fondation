@@ -669,7 +669,7 @@ mod tests {
         assert_eq!(vue.etat.calcule_le, 3600);
         // L'état d'origine n'a pas bougé.
         assert_eq!(etat.calcule_le, 0);
-        assert_eq!(vue.batiments.len(), 21);
+        assert_eq!(vue.batiments.len(), 22);
         let centrale = vue
             .batiments
             .iter()

@@ -33,12 +33,16 @@ export const radio = $state<{
   /** Les colons que le joueur ne veut plus entendre. */
   tus: string[];
   derniere: Frequence;
+  /** L'onglet du jeu est à l'écran : ce qui s'affiche est lu (D1434). */
+  visible: boolean;
 }>({
   tchat: null,
   lus: lire(CLE_LUS, {}),
   tus: lire(CLE_TUS, []),
   derniere: lire<Frequence>(CLE_FREQUENCE, 'planete'),
+  visible: !document.hidden,
 });
+document.addEventListener('visibilitychange', () => (radio.visible = !document.hidden));
 
 function instants(f: Frequence): number[] {
   const c = radio.tchat;
@@ -55,6 +59,20 @@ export function nouveaux(f: Frequence): number {
 
 export function totalNouveaux(): number {
   return FREQUENCES.reduce((n, f) => n + nouveaux(f), 0);
+}
+
+/** D1434 : les messages d'autres colons pas encore lus (planète et ligue). Un message présent dans les deux est lu dès
+ * qu'il l'est dans l'une. */
+export function messagesNonLus(): number[] {
+  const c = radio.tchat;
+  if (!c) return [];
+  const etat: Record<number, boolean> = {};
+  for (const f of ['planete', 'ligue'] as const) {
+    const lu = radio.lus[f] ?? Infinity;
+    for (const m of f === 'ligue' ? c.messages_ligue : c.messages)
+      if (!m.moi && !radio.tus.includes(m.pseudo)) etat[m.id] = (etat[m.id] ?? true) && m.instant > lu;
+  }
+  return Object.keys(etat).map(Number).filter((id) => etat[id]);
 }
 
 export function marquerFrequenceLue(f: Frequence): void {
@@ -86,11 +104,10 @@ export function recevoirTchat(c: TchatPlanete): void {
   if (premier) for (const f of FREQUENCES) if (radio.lus[f] === undefined) radio.lus[f] = Math.max(0, ...instants(f));
 }
 
-/** Relit la radio : toutes les 10 s ouverte, chaque minute fermée. Rend de quoi arrêter. */
+/** Relit la radio : toutes les 10 s ouverte, toutes les 45 s fermée ou onglet caché (D1434). Rend de quoi arrêter. */
 export function ecouter(ouverte: boolean): () => void {
   let fini = false;
   const relire = () => {
-    if (document.hidden) return;
     api
       .tchat()
       .then((c) => {
@@ -99,7 +116,7 @@ export function ecouter(ouverte: boolean): () => void {
       .catch(() => {});
   };
   relire();
-  const tic = setInterval(relire, ouverte ? 10_000 : 60_000);
+  const tic = setInterval(relire, ouverte ? 10_000 : 45_000);
   return () => {
     fini = true;
     clearInterval(tic);

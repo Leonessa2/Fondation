@@ -29,11 +29,13 @@
   import Bourse from './Bourse.svelte';
   import Recherches from './Recherches.svelte';
   import LanceMissiles from './LanceMissiles.svelte';
+  import Cuisine from './Cuisine.svelte';
   import Fusion from './Fusion.svelte';
   import Hangar from './Hangar.svelte';
   import Inventaire from './Inventaire.svelte';
   import Lignes from './Lignes.svelte';
   import LigneFaconneuse from './LigneFaconneuse.svelte';
+  import { lignesCuisine } from '../../lib/cuisine';
   import { nbLignesFaconneuse, nbPostesFonderie } from '../../lib/faconneuse';
   import Maintenance from './Maintenance.svelte';
   import LignesChantier from './LignesChantier.svelte';
@@ -68,7 +70,7 @@
   /** D1148 : l'onglet d'un poste de coulée de la Fonderie (« poste_0 »…), ou aucun. */
   const poste = $derived(onglet?.startsWith('poste_') ? Number(onglet.slice(6)) : null);
   /** D917 : le Fonctionnement résume les lignes, chacune a sa sous-page. */
-  const resume = $derived(onglet === 'fonction' && !toutes && A_LIGNES.includes(portrait.id));
+  const resume = $derived(onglet === 'fonction' && !toutes && A_LIGNES.includes(portrait.id) && portrait.id !== 'cuisine');
   const voir = (partie: string) => onglet === null || onglet === partie;
 
   const t = textes.jeu.page_batiment;
@@ -135,9 +137,14 @@
         {/if}
         {#if resume}
         <ResumeLignes {vue} batiment={id} {ouvrir} />
-        {:else if id === 'foreuse'}<Lignes {vue} />{:else if id === 'commandement'}<Operateurs {vue} />{:else}<Cases {vue} batiment={id} />{/if}
+        {:else if id === 'foreuse'}<Lignes {vue} />{:else if id === 'commandement'}<Operateurs {vue} />{:else if id === 'cuisine'}<Cuisine {vue} partie="fonction" ouvrir={(o) => ouvrir(o === 'stockage' ? 'denrees' : o)} />{:else}<Cases {vue} batiment={id} />{/if}
         <!-- D1124 : sans onglets (prise en main, téléphone), les lignes de la Façonneuse l'une sous l'autre (règle D869). -->
         {#if id === 'faconneuse' && !resume && seule === null}{#each Array.from({ length: nbLignesFaconneuse(vue.etat.batiments.faconneuse?.niveau ?? 0) }, (_, i) => i) as i (i)}<LigneFaconneuse {vue} seule={i} />{/each}{/if}
+        <!-- D1433 : la Cuisine sans onglets (téléphone) : ses lignes, son livre, ses denrées l'un sous l'autre. -->
+        {#if id === 'cuisine' && onglet === null}
+          {#each Array.from({ length: lignesCuisine(vue.etat.batiments.cuisine?.niveau ?? 0) }, (_, i) => i) as i (i)}<Cuisine {vue} partie={i} {ouvrir} />{/each}
+          <Cuisine {vue} partie="livre" {ouvrir} /><Cuisine {vue} partie="stockage" {ouvrir} />
+        {/if}
         {#if id === 'fonderie'}
           <Fonderie {vue} partie="fonction" {ouvrir} />
           {#if onglet === null}{#each Array.from({ length: nbPostesFonderie(vue) }, (_, i) => i) as i (i)}<Fonderie {vue} partie={i} />{/each}<Fonderie {vue} partie="moules" />{/if}
@@ -185,9 +192,10 @@
     {#if seule !== null}
       <!-- D917 : la sous-page d'une ligne. -->
       <div class="seule sous-parties">
-        {#if id === 'foreuse'}<Lignes {vue} {seule} />{:else if id === 'raffinerie'}<Raffinage {vue} {seule} />{:else if id === 'chantier'}<LignesChantier {vue} {seule} />{:else if id === 'faconneuse'}<LigneFaconneuse {vue} {seule} />{/if}
+        {#if id === 'foreuse'}<Lignes {vue} {seule} />{:else if id === 'raffinerie'}<Raffinage {vue} {seule} />{:else if id === 'chantier'}<LignesChantier {vue} {seule} />{:else if id === 'faconneuse'}<LigneFaconneuse {vue} {seule} />{:else if id === 'cuisine'}<Cuisine {vue} partie={seule} {ouvrir} />{/if}
       </div>
     {/if}
+    {#if id === 'cuisine' && (onglet === 'livre' || onglet === 'denrees')}<div class="seule sous-parties"><Cuisine {vue} partie={onglet === 'livre' ? 'livre' : 'stockage'} {ouvrir} /></div>{/if}
     {#if id === 'fonderie' && poste !== null}<div class="seule sous-parties"><Fonderie {vue} partie={poste} /></div>{/if}
     {#if id === 'fonderie' && onglet === 'moules'}<div class="seule sous-parties"><Fonderie {vue} partie="moules" /></div>{/if}
     {#if stockage && voir('stockage')}{@render partie(t.stockage, STOCKAGE, stock, poidsStockage)}{/if}

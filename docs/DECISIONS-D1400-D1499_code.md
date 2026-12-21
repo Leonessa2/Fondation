@@ -188,14 +188,28 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - Q-ERG4 : les points à régler de la base s'affichent dans « À faire » seulement ; le visiophone garde les flottes et les attaques (précise D1152).
 - Q-ERG5 (« à toi de voir si c'est mieux ») : oui, les onglets des bâtiments aussi au téléphone, à essayer d'abord sur la Centrale et l'Assembleuse.
 
-**D1430 · 21/12/2026 · Trois pannes : EDG, ralenti d'une ruche, prise en main bloquée** (Preda, 21/12 : « Corrige les deux pannes » ; la troisième, trouvée en rejouant la prise en main). Codé sur la branche `ergonomie`, pas en ligne.
+**D1430 · 21/12/2026 · Trois pannes : EDG, ralenti d'une ruche, prise en main bloquée** (Preda, 21/12 : « Corrige les deux pannes » ; la troisième, trouvée en rejouant la prise en main). Codé.
 - EDG : toute base lue par le serveur est mise à la version du jeu (`lire_etat`), et un bâtiment retiré ne compte plus aux points. Une ancienne Tour de drones n'arrête plus la page.
 - Ralenti : il dessine les Aiguillons et les Sporuleurs. La démonstration ne se montre jamais dans le jeu ; un combat illisible le dit. ✕ et [Échap] ferment toujours.
 - Prise en main : depuis D1424, charger les pièces dans le Fox ne faisait plus avancer l'étape 26. Tout nouveau joueur y restait. Corrigé ; une base déjà bloquée repart à sa prochaine lecture.
 
-**D1432 · 21/12/2026 · L'audit d'ergonomie codé** (Preda, 21/12 : « si oui code toute la liste »). Détail et restes : `AUDIT-ERGONOMIE.md`, partie 9. Branche `ergonomie`, pas en ligne.
+**D1432 · 21/12/2026 · L'audit d'ergonomie codé** (Preda, 21/12 : « si oui code toute la liste »). Détail et restes : `AUDIT-ERGONOMIE.md`, partie 9.
 - Visiophone : replié, une bande au bord droit que la page ne touche plus (sauf sur les cartes : un onglet). Sous 1 600 px, il commence replié.
 - Téléphone : la rangée des lieux sur toutes les pages, « Lieu » retiré de la barre du bas (Q-MOB2), Retour ferme d'abord le panneau ouvert, onglets des bâtiments (Q-ERG5), montages d'exemple de la Façonneuse (Q-MOB1), 12 px et 44 px au moins.
 - « Pendant ton absence » en tête de l'avant-poste (Q-ERG1), « À faire » trié par urgence avec le geste sur place (Q-ERG4).
 - PROVISOIRE, valeurs de Claude : l'avis d'attaque d'une ruche joue 40 combats à blanc avec les règles du moteur ; « Favorable » dès 70 % de victoires, « Perdu d'avance » sous 10 % avec au moins 50 % de défaites. Une flotte est « presque détruite » sous 10 % d'état (affichage seul).
 - Le largage de la capsule et la réinstallation d'une colonie, sans retour possible, se confirment en un second clic.
+
+**D1433 · 21/12/2026 · La Cuisine des rations dans le jeu** (Preda, 21/12 : « Oui, code-la », maquette v5.4 de l'atelier). Codé.
+- **Bâtiment « Cuisine »**, 22ᵉ de la colonie : kit chez Agency pour les Workers (5 000 TX, 4 MW). Une ligne, puis une de plus tous les 10 niveaux ; toutes tournent ensemble, au régime du courant. Onglets : Fonctionnement, une page par ligne, Livre de recettes, Stockage, Niveau.
+- **Plan de travail**, plein écran, fidèle à la maquette : garde-manger et machines, entrées, carnet, goûter, sauvegarder, produire par fournées. Les codes cachés des denrées restent au serveur : le navigateur ne reçoit que ce que le joueur a goûté.
+- **Livre à versions** : chaque montage qui réussit est gardé avec ses étoiles (Productivité, Consommation) et se pose sur une ligne en un clic.
+- **Six rations, qui sont des carburants de Marines** (D1431) : 200 à 300 km par ration, 260 à 390 avec de l'huile, contre 50 pour celle de Defense Steel. Une flotte mange d'abord les moins nourrissantes ; au repos, un plat rend de l'état en proportion de ses km.
+- **Denrées** (Q-CUI17, 18) : celles de saison s'achètent par flotte aux fermes hydroponiques existantes, et périssent à l'Entrepôt (compost), pas en soute ; protéine, gel, eau et huile chez Agency. **Machines** à l'Enseigne ou au Constructeur ; le Couteau est fourni.
+- Journal : rations prêtes, denrées périmées. Les rations ne se revendent pas : la Cuisine ne fait pas de TX. Le simulateur n'a donc pas de geste de plus (ses joueurs n'ont pas de Marines).
+- PROVISOIRE, valeurs de Claude : prix, MW, temps, km, niveaux de découverte (0, 10, 15, 20), recettes du Constructeur, effets des machines de la maquette (Q-CUI1, 2, 15), fermes et saisons de chaque denrée.
+
+**D1434 · 21/12/2026 · Le signal d'un nouveau message du tchat** (Preda, 21/12 : « une alerte sonore ou un petit point dans la favicon »). Codé.
+- Un message d'un autre colon (planète ou ligue) met un point rouge sur l'icône de l'onglet et le nombre de messages devant son titre, compte au badge du Canal Radio, et joue le son « message », même onglet caché. Ouvrir le Canal Radio vaut lecture.
+- Le jeu relit le tchat toutes les 45 s. Le volume du son est celui des effets.
+- Réuni avec D1432 : une seule lecture du tchat, un seul compte par fréquence. Un colon que le joueur fait taire ne sonne pas et ne se signale pas.
