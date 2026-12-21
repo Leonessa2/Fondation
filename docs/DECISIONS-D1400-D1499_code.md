@@ -149,3 +149,19 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - Une unité tuée (Marine) perd ce qu'elle portait.
 - PROVISOIRE (Q-K331) : munitions et carburant servent à toute la flotte, quel que soit le véhicule qui les porte.
 - `Flotte.soute` reste la somme exacte des stockages (`portage.rs`) : les flottes d'avant se rangent seules, sans migration.
+
+**D1425 · 21/12/2026 · « Équilibrer le chargement » enclenché de base, avec munitions et carburant** (Preda, 21/12, réponse à Q-K331 : « les munitions et carburant peuvent être stockés dans un véhicule et être répartis à toute la flotte comme pour les items quand le bouton est enclenché ; il est enclenché de base »).
+- Enclenché : le poids se partage en route, et les munitions et le carburant d'un seul véhicule servent à toute la flotte.
+- Coupé : chacun tire et roule avec les siens. La flotte s'arrête avec le premier à sec ; le carburant reçu remplit les Cuves à parts égales, dans la place de chacune.
+- Les flottes déjà formées passent en mode enclenché (état version 23). `portage.rs` (`Reserve`, `carburant_a_bord`).
+- Q-K332 close : le Radar reste (« la Tour radar propre à la logistique »).
+
+**D1426 · 21/12/2026 · Ce que laissent les combats** (Preda, 21/12, réponse à Q-K314 : « une horde tuée laisse de la biomasse ; une flotte qui attaque notre colonie et qui subit des dégâts donne des débris métalliques à la base »).
+- Biomasse : 0,5 à 15 kg par bête tuée selon sa classe, dans la soute de la flotte victorieuse (horde croisée ou interceptée) ou à l'Entrepôt (horde devant la base).
+- Débris : 7 % de fer et 3 % de cuivre de la masse d'un véhicule pour 100 % d'état perdu, à l'Entrepôt de la base raidée. Une unité à pied n'en laisse pas.
+- Ce qui ne tient pas dans la place libre est perdu. Rien pendant la prise en main. Journal, rapport de combat, Wiki. `restes.rs`.
+
+**D1427 · 21/12/2026 · Travaux des projets de région, civisme des plaques** (valeurs décidées le 21/12, Q-K273, Q-K260, Q-K264).
+- Un projet de région financé passe par 24 h réelles de travaux ; son niveau compte à leur fin, et on ne le finance plus d'ici là. Un péage qui tombe pendant les travaux va au Trésor. Les chantiers de toute la planète (repousser les vers) agissent tout de suite.
+- Migration 0081 : colonne `travaux_fin` et vue `chantiers_a_jour`, que tout le serveur lit.
+- Les plaques données à une infrastructure, ou posées par les Réparateurs d'un colon, valent 48 points de civisme les cent, comme au front ; pour les plaques posées, au retour de la flotte.

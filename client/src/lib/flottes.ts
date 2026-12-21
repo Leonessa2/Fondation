@@ -556,6 +556,14 @@ export function niveauVehicule(v: Vaisseau): number {
   return v.equipements.reduce((s, id) => s + niveauDe(v, id), 0) + Math.max(1, niveauDe(v, 'soute'));
 }
 
+/** D1425 : le carburant dont la flotte dispose : tout si elle est équilibrée ; sinon, elle s'arrête avec le premier à sec. */
+export function carburantABord(flotte: Flotte, objet: string): number {
+  const tout = flotte.soute[objet] ?? 0;
+  const roulent = moteurs(flotte);
+  if (flotte.repartir || roulent.length === 0) return tout;
+  return Math.min(tout, Math.min(...roulent.map((v) => v.soute?.[objet] ?? 0)) * roulent.length);
+}
+
 /** Le carburant que la flotte peut brûler (D671) : le plus puissant de sa soute que tous ses
  * véhicules acceptent, selon leur niveau. */
 export function carburantUtilisable(flotte: Flotte) {
@@ -563,7 +571,7 @@ export function carburantUtilisable(flotte: Flotte) {
   if (roulent.length === 0) return null;
   const niveau = Math.min(...roulent.map(niveauVehicule));
   const possibles = jeu.catalogue!.flottes.vitesse.carburant.filter(
-    (c) => c.niveau_min <= niveau && (flotte.soute[c.objet] ?? 0) > 1e-9,
+    (c) => c.niveau_min <= niveau && carburantABord(flotte, c.objet) > 1e-9,
   );
   return possibles.sort((a, b) => a.kg_km - b.kg_km)[0] ?? null;
 }
@@ -651,5 +659,5 @@ export function vitesseRoute(flotte: Flotte): number {
 export function porteeCarburant(flotte: Flotte): number {
   const c = carburantUtilisable(flotte);
   if (!c || c.kg_km <= 0) return 0;
-  return (flotte.soute[c.objet] ?? 0) / (c.kg_km * moteurs(flotte).length);
+  return carburantABord(flotte, c.objet) / (c.kg_km * moteurs(flotte).length);
 }

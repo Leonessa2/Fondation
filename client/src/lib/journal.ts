@@ -46,6 +46,9 @@ function nomCompagnie(id: string): string {
 }
 
 /** Ce qu'un cargo arrivé a fait : vente payée, achat livré, réparation (D529, D553, D571, D574). */
+/** D1426 : ce qu'un combat a laissé (biomasse, débris), à la suite de la phrase. */
+const restes = (texte: string, kg: number) => (kg >= 1 ? remplir(texte, { kg: poids(kg) }) : '');
+
 /** D1173 (Q-K216) : le minerai volé repris au pillard abattu, chargé dans la soute de l'intercepteur. */
 function avecRepris(texte: string, repris: Partial<Record<string, number>> | undefined): string {
   const lignes = Object.entries(repris ?? {}).filter((l): l is [string, number] => (l[1] ?? 0) > 0);
@@ -109,7 +112,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
     case 'rencontre_horde': {
       // D1420 : une horde en marche, combattue en route.
       const texte = q.flotte_detruite ? tj.horde_perdue : q.reste === 0 ? tj.horde_aneantie : q.elle_attaque ? tj.horde_attaque : tj.horde_coupee;
-      return ligne(nomFlotte(vue, q.flotte), q.reste === 0 ? 'ok' : 'alerte', remplir(texte, { tuees: nombre(q.tuees), reste: nombre(q.reste) }), rapport);
+      return ligne(nomFlotte(vue, q.flotte), q.reste === 0 ? 'ok' : 'alerte', remplir(texte, { tuees: nombre(q.tuees), reste: nombre(q.reste) }) + restes(tj.biomasse, q.biomasse_kg), rapport);
     }
     case 'unites_mortes':
       // D1115 : les Châssis-Units meurent à 0 % ; elles quittent la flotte.
@@ -119,7 +122,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
         tj.perimetre,
         q.repoussee ? 'ok' : 'alerte',
         q.repoussee
-          ? tj.vague_repoussee
+          ? tj.vague_repoussee + restes(tj.biomasse, q.biomasse_kg)
           : [
               remplir(tj.vague_passee, { pct: nombre(q.degats_pct, 1) }),
               ...((q.corrompus ?? []).length > 0
@@ -215,6 +218,9 @@ export function lire(vue: VueBase, m: Message): Ligne {
         remplir(ts.radio_prime_desinfection, { cible: nomStructure(q.structure), part: nombre(q.part_pct), tx: nombre(q.tx) }),
       );
     }
+    case 'civisme_plaques':
+      // D1427 : les plaques données ou posées sur les structures de l'État.
+      return ligne(textes.jeu.parlement.tresor, 'ok', remplir(tj.civisme_plaques, { n: nombre(q.plaques), civisme: nombre(q.civisme) }));
     case 'prime_front': {
       const tf = textes.jeu.front;
       return ligne(textes.jeu.parlement.tresor, 'ok', remplir(tf.radio_prime, { nom: nomBastion(q.bastion), tx: nombre(q.tx), civisme: nombre(q.civisme) }), {
@@ -341,7 +347,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
       return ligne(
         tj.raid,
         'alerte',
-        remplir(q.pille_kg > 1e-6 ? tj.raid_subi_pille : tj.raid_subi, { attaquant: q.attaquant, pct: nombre(q.base_pct), kg: poids(q.pille_kg) }),
+        remplir(q.pille_kg > 1e-6 ? tj.raid_subi_pille : tj.raid_subi, { attaquant: q.attaquant, pct: nombre(q.base_pct), kg: poids(q.pille_kg) }) + restes(tj.debris, q.debris_kg),
         rapport,
       );
     case 'abandonnee_attaquee': {

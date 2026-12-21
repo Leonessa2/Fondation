@@ -938,6 +938,19 @@ pub async fn agir(
         instant,
     )
     .await?;
+    // D1427 : le civisme des plaques données ou posées sur les structures d'État.
+    for (plaques, points) in std::mem::take(&mut base.plaques_civisme) {
+        sqlx::query(
+            "insert into chantier_dons (planete, chantier, base_id, niveau, tx, quantite, points) \
+             values ($1, 'plaques', $2, 0, 0, $3, $4)",
+        )
+        .bind(&planete)
+        .bind(id)
+        .bind(plaques)
+        .bind(points)
+        .execute(&mut *transaction)
+        .await?;
+    }
     for don in std::mem::take(&mut base.dons_chantiers) {
         let a = base
             .chantiers
@@ -945,10 +958,11 @@ pub async fn agir(
             .copied()
             .unwrap_or_default();
         sqlx::query(
-            "insert into chantiers (planete, id, niveau, tx, quantite, actif_jusqu_a) \
-             values ($1, $2, $3, $4, $5, $6) \
+            "insert into chantiers (planete, id, niveau, tx, quantite, actif_jusqu_a, travaux_fin) \
+             values ($1, $2, $3, $4, $5, $6, $7) \
              on conflict (planete, id) do update set niveau = excluded.niveau, tx = excluded.tx, \
-             quantite = excluded.quantite, actif_jusqu_a = excluded.actif_jusqu_a",
+             quantite = excluded.quantite, actif_jusqu_a = excluded.actif_jusqu_a, \
+             travaux_fin = excluded.travaux_fin",
         )
         .bind(&planete)
         .bind(&don.chantier)
@@ -956,6 +970,8 @@ pub async fn agir(
         .bind(a.tx)
         .bind(a.quantite)
         .bind(a.actif_jusqu_a)
+        // D1427 : en secondes réelles, même pour un compte d'essai accéléré.
+        .bind(a.travaux_fin.map(|_| reel + d.chantiers.travaux_s))
         .execute(&mut *transaction)
         .await?;
         sqlx::query(
@@ -2753,24 +2769,31 @@ pub(crate) async fn citoyen(etat: &Etat, connecte: &Connecte) -> Resultat<(Uuid,
     Ok((base_id, planete))
 }
 
+/// Une ligne de `chantiers_a_jour` : identifiant, niveau, TX, pièces, fin du projet actif, fin des travaux.
+type LigneChantier = (String, i32, i64, f64, Option<i64>, Option<i64>);
+
 /// L'avancement des chantiers planétaires d'une planète (D651), verrouillé pour un don.
 pub(crate) async fn avancement_chantiers(
     connexion: &mut sqlx::PgConnection,
     planete: &str,
     verrou: bool,
 ) -> Resultat<std::collections::BTreeMap<String, moteur::chantiers::Avancement>> {
-    let requete = if verrou {
-        "select id, niveau, tx, quantite, actif_jusqu_a from chantiers where planete = $1 for update"
-    } else {
-        "select id, niveau, tx, quantite, actif_jusqu_a from chantiers where planete = $1"
-    };
-    let lignes: Vec<(String, i32, i64, f64, Option<i64>)> = sqlx::query_as(requete)
-        .bind(planete)
-        .fetch_all(&mut *connexion)
-        .await?;
+    if verrou {
+        sqlx::query("select 1 from chantiers where planete = $1 for update")
+            .bind(planete)
+            .execute(&mut *connexion)
+            .await?;
+    }
+    // D1427 : la vue compte les travaux finis.
+    let lignes: Vec<LigneChantier> = sqlx::query_as(
+        "select id, niveau, tx, quantite, actif_jusqu_a, travaux_fin from chantiers_a_jour where planete = $1",
+    )
+    .bind(planete)
+    .fetch_all(&mut *connexion)
+    .await?;
     Ok(lignes
         .into_iter()
-        .map(|(id, niveau, tx, quantite, actif_jusqu_a)| {
+        .map(|(id, niveau, tx, quantite, actif_jusqu_a, travaux_fin)| {
             let niveau = u32::try_from(niveau).unwrap_or(0);
             (
                 id,
@@ -2779,6 +2802,7 @@ pub(crate) async fn avancement_chantiers(
                     tx,
                     quantite,
                     actif_jusqu_a,
+                    travaux_fin,
                 },
             )
         })
@@ -2809,6 +2833,10 @@ pub struct ChantierVue {
     #[ts(optional, type = "number")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub actif_reste_s: Option<i64>,
+    /// D1427 : un projet de région financé : ses travaux durent encore tant de secondes réelles.
+    #[ts(optional, type = "number")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub travaux_reste_s: Option<i64>,
     /// D936 : un chantier par région : la région (`capitale` ou l'identifiant de sa Métropole) ; `id` est alors
     /// `{chantier}@{région}`.
     #[ts(optional)]
@@ -2910,6 +2938,9 @@ pub async fn chantiers(State(etat): State<Etat>, connecte: Connecte) -> Resultat
             effet_suivant: fiche.effet((a.niveau + 1).min(niveau_max)),
             contributeurs: u32::try_from(contributeurs).unwrap_or(u32::MAX),
             projet: fiche.projet_s.is_some(),
+            travaux_reste_s: a
+                .travaux_fin
+                .map(|fin| (fin - maintenant_ms().div_euclid(1000)).max(1)),
             actif_reste_s: a
                 .actif_jusqu_a
                 .filter(|&fin| fin > instant)

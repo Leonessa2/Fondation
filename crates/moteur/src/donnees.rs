@@ -1383,6 +1383,8 @@ pub struct ReglesRaid {
     pub part_a_zero_pct: [f64; 2],
     /// Le pillage d'un raid entier ne dépasse pas cette part du minerai stocké, en %.
     pub plafond_pillage_pct: f64,
+    /// D1426 : les débris (kg) que laisse l'assaillant à la base, par kg de véhicule détruit.
+    pub debris_par_kg: std::collections::BTreeMap<String, f64>,
     /// La prime mise sur la tête du pillard (D673) : une part fixe, plus tant par tonne pillée.
     pub prime_tx: f64,
     pub prime_par_tonne_tx: f64,

@@ -7,13 +7,10 @@ reste ici que des choix de jeu. Rien ne bloque : chaque point a sa proposition. 
 
 ## A. Le jeu codé
 
-1. **Q-K332 · Le Radar de la colonie.** Part-il avec les drones ? Proposition : il reste.
-2. **Q-K331 · Munitions et carburant.** Partagés entre les véhicules d'une flotte ? Proposition : oui.
 3. **Q-K326 · Le Labo.** Composants de chaque recherche, autres recherches. Preda (21/12) : « je ne sais pas encore ».
 4. **Q-K272 · À quoi sert la réputation.** Preda (21/12) : « pas encore d'idée précise ». Proposition : 100 = −5 % aux enseignes ; 250 = missions spéciales ; 500 = deux fois moins de contrôles ; 1 000 = badge et classement ; sous −100 = deux fois plus de contrôles.
-5. **Q-K314 (Q-ECO5) · La biomasse.** Les bêtes tuées laissent-elles de la biomasse à ramasser ? Proposition : oui, un peu.
 
-Répondu le 21/12 : Marines (D1417), drones (D1418), abonnements (D1419), hordes et essaimage (D1420), Guerre des drapeaux (D1422), réinstallation (D1423), stockage (D1424) ; Aide de camp : rien d'autre pour l'instant ; fret vers le front : non ; noms Item-Terran : gardés.
+Répondu le 21/12 : Marines (D1417), drones (D1418), abonnements (D1419), hordes et essaimage (D1420), Guerre des drapeaux (D1422), réinstallation (D1423), stockage (D1424), munitions et carburant (D1425), biomasse et débris (D1426), Radar gardé ; Aide de camp : rien d'autre pour l'instant ; fret vers le front : non ; noms Item-Terran : gardés.
 
 ## B. À reposer plus tard (Preda l'a demandé)
 
@@ -40,8 +37,7 @@ Répondu le 21/12 : Marines (D1417), drones (D1418), abonnements (D1419), hordes
 
 ## E. À coder, sans rien demander à Preda (valeurs décidées le 21/12)
 
-- Q-K273 : 24 h réelles de travaux après le financement d'un projet de région.
-- Q-K260, Q-K264 : du civisme pour les plaques données ou posées par les Réparateurs d'un colon.
+Rien : les deux derniers points (travaux des projets de région, civisme des plaques) sont codés (D1427).
 
 ## Anciennes questions de `QUESTIONS.md` closes par le jeu
 

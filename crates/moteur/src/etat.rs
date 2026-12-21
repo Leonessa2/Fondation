@@ -15,7 +15,7 @@ use crate::flottes::{Flotte, Vaisseau};
 use crate::types::{Combustible, IdBatiment, Ligue, Mode, Outil, Piece};
 
 /// Version du format de l'état (pour le faire évoluer sans casser les bases existantes).
-pub const VERSION_ETAT: u32 = 22;
+pub const VERSION_ETAT: u32 = 23;
 
 /// D1107 : les roches brutes retirées du jeu (il ne reste que la roche brute du sous-sol).
 pub const ROCHES_RETIREES: [&str; 21] = [
@@ -360,6 +360,10 @@ pub struct EtatBase {
     /// D1166 : ses dons de plaques aux infrastructures, que le serveur inscrit après l'action.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dons_infra: Vec<crate::infrastructures::DonInfra>,
+    /// D1427 : les plaques données ou posées sur les structures d'État et leur civisme, que le serveur doit inscrire.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(skip)]
+    pub plaques_civisme: Vec<(f64, i64)>,
     /// D1170 : l'état (en %) des structures d'État de sa planète (`bastion:3`, `superviseur:2`, `infra:<id>`…) ; le
     /// serveur l'écrit avant une action de réparation.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -991,6 +995,7 @@ impl EtatBase {
             besoins_capitale: Vec::new(),
             infras_pct: BTreeMap::new(),
             dons_infra: Vec::new(),
+            plaques_civisme: Vec::new(),
             chantiers_pct: BTreeMap::new(),
             engagements_chantier: Vec::new(),
             rappels_chantier: Vec::new(),
@@ -1165,6 +1170,12 @@ impl EtatBase {
             self.marines_en_batiments();
         }
         self.retirer_drones();
+        // D1425 : « Équilibrer le chargement » est enclenché de base.
+        if self.version < 23 {
+            for f in &mut self.flottes {
+                f.repartir = true;
+            }
+        }
         self.version = VERSION_ETAT;
     }
 

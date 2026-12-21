@@ -864,6 +864,8 @@ pub enum Refus {
     ChassisIncompatible,
     /// D829 : la Métropole ou la Capitale est hors service (sabotée à 0 %).
     StructureHorsService,
+    /// D1427 : ce projet de région est en travaux : on ne le finance pas de nouveau avant leur fin.
+    TravauxEnCours,
     /// Aucune cuve pleine dans la flotte pour éteindre ce feu (D827, D334).
     PasAssezDEau,
     /// Aucun véhicule terrestre armé et debout dans la flotte (D603).
@@ -1523,7 +1525,7 @@ pub(crate) fn flotte_en_escale(
 fn bruler_carburant(d: &Donnees, flotte: &mut Flotte, duree_s: i64) -> Result<(), Refus> {
     let besoin = flotte.carburant_saut_kg(d, duree_s);
     let reste = flotte.soute.get("carburant").copied().unwrap_or(0.0) - besoin;
-    if reste < -EPSILON {
+    if flotte.carburant_a_bord(d, "carburant") - besoin < -EPSILON {
         return Err(Refus::CarburantInsuffisant);
     }
     if reste <= EPSILON {
@@ -2893,7 +2895,7 @@ fn appliquer(
             let retour = choisie.carburant_saut_kg(d, destination.duree_s(arrivee));
             // D1152 (Q-K236 : « tous les véhicules terrans consomment du carburant ») : le vol d'approche aussi.
             let aller = duree + d.flottes.saut.approche_s;
-            if choisie.soute.get("carburant").copied().unwrap_or(0.0) + EPSILON
+            if choisie.carburant_a_bord(d, "carburant") + EPSILON
                 < choisie.carburant_saut_kg(d, aller) + retour
             {
                 return Err(Refus::CarburantInsuffisant);
@@ -5674,6 +5676,7 @@ mod tests {
         etat.flottes.push(flotte);
         let n = etat.flottes.len() - 1;
         let v = |e: &EtatBase| e.flottes[n].vitesse_route_kmh(d);
+        etat.flottes[n].repartir = false;
         let pareil = v(&etat);
         jouer(
             &mut etat,

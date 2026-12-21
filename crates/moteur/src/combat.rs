@@ -72,6 +72,9 @@ pub struct Defense {
     /// D974 : ce que le bouclier dôme a arrêté (ses PV perdus), en points de dégâts.
     #[serde(default)]
     pub bouclier_pct: f64,
+    /// D1426 : la biomasse des unités tuées, entrée à l'Entrepôt (kg).
+    #[serde(default)]
+    pub biomasse_kg: f64,
     /// D1358 : la horde de démonstration de la prise en main (D1354) : le ralenti ne la présente pas au niveau de sa ruche.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
@@ -575,7 +578,10 @@ pub(crate) fn armer(d: &Donnees, objet: &str, n: f64, stock: &mut BTreeMap<Strin
 }
 
 /// D862 : les véhicules du camp `camp` qui ont combattu ont tiré les munitions de la soute de leur flotte.
+/// D1425 : équilibrée, dans la réserve commune ; sinon, chacun les siennes.
 pub fn consommer(d: &Donnees, flotte: &mut Flotte, combat: &Combat, camp: Camp) {
+    flotte.ranger(d);
+    let chacun = matches!(flotte.reserve(), crate::portage::Reserve::Chacun);
     let mut soute = std::mem::take(&mut flotte.soute);
     for (j, u) in combat
         .unites
@@ -584,7 +590,21 @@ pub fn consommer(d: &Donnees, flotte: &mut Flotte, combat: &Combat, camp: Camp) 
         .filter(|(_, u)| u.camp == camp)
     {
         if let Some(v) = u.vaisseau.and_then(|i| flotte.vaisseaux.get_mut(i)) {
-            profil_vehicule(d, v, &mut soute);
+            if chacun {
+                let mut sienne = std::mem::take(&mut v.soute);
+                let avant = sienne.clone();
+                profil_vehicule(d, v, &mut sienne);
+                for (o, q) in avant {
+                    let tire = q - sienne.get(&o).copied().unwrap_or(0.0);
+                    if let Some(a) = soute.get_mut(&o).filter(|_| tire > 0.0) {
+                        *a -= tire;
+                    }
+                }
+                soute.retain(|_, q| *q > 1e-9);
+                v.soute = sienne;
+            } else {
+                profil_vehicule(d, v, &mut soute);
+            }
             // D982 : ses missiles tirés et ses contre-mesures dépensées.
             crate::missiles::depenser(d, v, combat, j);
         }
@@ -848,7 +868,7 @@ pub fn jouer_defendue(
     let mut unites = Vec::new();
     let mut profils = Vec::new();
     let mut sante = Vec::new();
-    let mut soute = flotte.soute.clone();
+    let mut soute = flotte.reserve();
     for i in combattants(d, flotte) {
         let v = &flotte.vaisseaux[i];
         unites.push(UniteCombat {
@@ -856,7 +876,7 @@ pub fn jouer_defendue(
             genre: "tank".into(),
             vaisseau: Some(i),
         });
-        profils.push(profil_vehicule(d, v, &mut soute));
+        profils.push(soute.profil(d, v));
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
     }
     // Ses hordes chez elle : la garde entière quand aucune n'est partie, d'autant moins qu'elles sont parties ; D1321 :
@@ -992,7 +1012,7 @@ pub(crate) fn infrastructure_pertes(
     let mut unites = Vec::new();
     let mut profils = Vec::new();
     let mut sante = Vec::new();
-    let mut soute = flotte.soute.clone();
+    let mut soute = flotte.reserve();
     let siens = combattants(d, flotte);
     for &i in &siens {
         let v = &flotte.vaisseaux[i];
@@ -1001,7 +1021,7 @@ pub(crate) fn infrastructure_pertes(
             genre: "tank".into(),
             vaisseau: Some(i),
         });
-        profils.push(profil_vehicule(d, v, &mut soute));
+        profils.push(soute.profil(d, v));
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
     }
     if siens.is_empty() {
@@ -1102,7 +1122,7 @@ fn soutiens(
         .soutiens
         .iter()
         .map(|flotte| {
-            let mut soute = flotte.soute.clone();
+            let mut soute = flotte.reserve();
             combattants(d, flotte)
                 .into_iter()
                 .map(|i| {
@@ -1112,7 +1132,7 @@ fn soutiens(
                         genre: SOUTIEN.into(),
                         vaisseau: Some(i),
                     });
-                    profils.push(profil_vehicule(d, v, &mut soute));
+                    profils.push(soute.profil(d, v));
                     sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
                     (i, unites.len() - 1)
                 })
@@ -1337,7 +1357,7 @@ fn assaut_camp(
     let mut unites = Vec::new();
     let mut profils = Vec::new();
     let mut sante = Vec::new();
-    let mut soute = flotte.soute.clone();
+    let mut soute = flotte.reserve();
     let siens = combattants(d, flotte);
     for &i in &siens {
         let v = &flotte.vaisseaux[i];
@@ -1346,7 +1366,7 @@ fn assaut_camp(
             genre: "tank".into(),
             vaisseau: Some(i),
         });
-        profils.push(profil_vehicule(d, v, &mut soute));
+        profils.push(soute.profil(d, v));
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
     }
     if siens.is_empty() {
@@ -1725,6 +1745,7 @@ pub fn jouer_horde(
             degats_pct: brut - bouclier_pct,
             corrompus: Vec::new(),
             bouclier_pct,
+            biomasse_kg: 0.0,
             tutoriel: false,
         }),
         raid: None,
@@ -1801,8 +1822,17 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
         }
         // D1339 : les missiles tirés par le Lance-missiles de la colonie.
         crate::missiles::colonie::depenser(d, etat, &combat);
+        // D1426 : la biomasse des unités tuées, dans la place libre de l'Entrepôt (pas pendant la prise en main).
+        let tuees = crate::restes::biomasse_kg(d, &combat, Camp::Assaillant);
+        let biomasse = if etat.tutoriel >= crate::etat::TUTO_LIBRE {
+            let restes = [(crate::restes::BIOMASSE.to_string(), tuees)].into();
+            crate::restes::a_l_entrepot(d, etat, &restes).values().sum()
+        } else {
+            0.0
+        };
         if let Some(defense) = combat.defense.as_mut() {
             defense.tutoriel = vague.tutoriel;
+            defense.biomasse_kg = biomasse;
             etat.degats_pct = (etat.degats_pct + defense.degats_pct).min(100.0);
             etat.bouclier_pv = (etat.bouclier_pv - defense.bouclier_pct).max(0.0);
             // La horde qui atteint la base prend des bâtiments (D694). D1127 : seulement si la colonie tombe à 0 %.
@@ -1813,6 +1843,7 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
                 repoussee: defense.repoussee,
                 degats_pct: defense.degats_pct,
                 corrompus: defense.corrompus.clone(),
+                biomasse_kg: biomasse,
             };
             crate::journal::noter(etat, vague.arrivee, issue);
         }

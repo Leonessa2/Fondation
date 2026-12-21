@@ -41,6 +41,9 @@ pub enum Evenement {
         tuees: usize,
         reste: usize,
         flotte_detruite: bool,
+        /// D1426 : la biomasse ramassée.
+        #[serde(default)]
+        biomasse_kg: f64,
     },
     /// Une vague de l'Essaim est arrivée sur la base (D607).
     Vague {
@@ -49,6 +52,9 @@ pub enum Evenement {
         /// Les bâtiments que la horde a pris (D694).
         #[serde(default)]
         corrompus: Vec<crate::types::IdBatiment>,
+        /// D1426 : la biomasse des unités tuées, entrée à l'Entrepôt.
+        #[serde(default)]
+        biomasse_kg: f64,
     },
     /// La ruche d'une vague est tombée avant son arrivée : la vague n'a pas eu lieu.
     VagueArretee { ruche: usize },
@@ -236,6 +242,12 @@ pub enum Evenement {
         #[ts(type = "number")]
         civisme: i64,
     },
+    /// D1427 : des plaques données ou posées par un Réparateur sur une structure d'État : leur civisme.
+    CivismePlaques {
+        plaques: f64,
+        #[ts(type = "number")]
+        civisme: i64,
+    },
     /// LePlein a fait le plein de la Centrale (D644).
     PleinAutomatique { objet: String, quantite: f64 },
     /// Un cadeau offert au Tiki Bar à un autre colon (D642).
@@ -280,6 +292,9 @@ pub enum Evenement {
         attaquant: String,
         base_pct: f64,
         pille_kg: f64,
+        /// D1426 : les débris de sa flotte, entrés à l'Entrepôt.
+        #[serde(default)]
+        debris_kg: f64,
     },
     /// D959 : une flotte a déposé son colis en gare.
     ColisDepose { flotte: usize, gare: String },

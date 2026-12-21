@@ -81,6 +81,7 @@ pub mod registre;
 pub mod rencontres;
 pub mod reparateurs_etat;
 pub mod reseaux;
+pub mod restes;
 pub mod saisons;
 pub mod securite;
 pub mod sommeil;

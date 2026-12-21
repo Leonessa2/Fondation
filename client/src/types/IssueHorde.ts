@@ -7,4 +7,8 @@ export type IssueHorde = {
 /**
  * Vrai : la horde a attaqué la flotte sur son chemin ; faux : la flotte l'attendait.
  */
-elle_attaque: boolean, aneantie: boolean, };
+elle_attaque: boolean, aneantie: boolean, 
+/**
+ * D1426 : la biomasse ramassée (kg).
+ */
+biomasse_kg: number, };

@@ -6,6 +6,11 @@
 //! missions, combats, pillages). [`Flotte::ranger`] les accorde après chaque ordre et chaque calcul : ce qui arrive va
 //! dans un seul véhicule (celui qui a le plus de place), et dans les suivants seulement s'il n'y tient pas ; ce qui part
 //! est pris à celui qui en a le plus. Les liquides suivent la même règle dans les Cuves (D976).
+//!
+//! D1425 (Preda, 21/12 : « les munitions et carburant peuvent être stockés dans un véhicule et être répartis à toute la
+//! flotte, comme pour les items, quand le bouton est enclenché ; il est enclenché de base ») : équilibrée, la flotte met en
+//! commun ses munitions et son carburant ; sinon, chaque véhicule tire et roule avec les siens, et le carburant reçu se
+//! partage à parts égales entre ceux qui en brûlent (chacun fait son plein).
 
 use std::collections::BTreeMap;
 
@@ -14,6 +19,22 @@ use crate::donnees::Donnees;
 use crate::flottes::{Flotte, Vaisseau};
 
 const RIEN: f64 = 1e-6;
+
+/// D1425 : où les véhicules d'une flotte prennent leurs munitions pendant un combat : la réserve commune, ou la leur.
+pub(crate) enum Reserve {
+    Commune(BTreeMap<String, f64>),
+    Chacun,
+}
+
+impl Reserve {
+    /// Le profil de combat de ce véhicule, armé avec ce que la réserve lui donne.
+    pub(crate) fn profil(&mut self, d: &Donnees, v: &Vaisseau) -> crate::combat::Profil {
+        match self {
+            Reserve::Commune(stock) => crate::combat::profil_vehicule(d, v, stock),
+            Reserve::Chacun => crate::combat::profil_vehicule(d, v, &mut v.soute.clone()),
+        }
+    }
+}
 
 impl Vaisseau {
     /// Ce qu'il porte lui-même, sans les liquides, en kg.
@@ -62,6 +83,63 @@ impl Vaisseau {
 }
 
 impl Flotte {
+    /// D1425 : ses munitions pour un combat.
+    pub(crate) fn reserve(&self) -> Reserve {
+        if self.repartir || self.vaisseaux.len() < 2 {
+            Reserve::Commune(self.soute.clone())
+        } else {
+            Reserve::Chacun
+        }
+    }
+
+    /// D1425 : ce carburant se partage à parts égales entre ceux qui en brûlent (flotte non équilibrée).
+    fn chacun_son_plein(&self, d: &Donnees, objet: &str) -> bool {
+        !self.repartir
+            && d.flottes
+                .vitesse
+                .carburants
+                .iter()
+                .any(|c| c.objet == objet)
+    }
+
+    /// Les rangs de ceux qui brûlent du carburant (`moteurs`).
+    fn rangs_moteurs(&self, d: &Donnees) -> Vec<usize> {
+        let aerienne = self.vaisseaux.iter().any(|v| v.vole(d));
+        (0..self.vaisseaux.len())
+            .filter(|&n| {
+                let v = &self.vaisseaux[n];
+                (!aerienne || v.vole(d)) && !v.est_unite(d)
+            })
+            .collect()
+    }
+
+    /// D1425 : le carburant dont la flotte dispose pour rouler ou sauter : tout, si elle est équilibrée ; sinon, elle
+    /// s'arrête avec le premier à sec (ils en brûlent tous autant).
+    pub fn carburant_a_bord(&self, d: &Donnees, objet: &str) -> f64 {
+        let tout = self.soute.get(objet).copied().unwrap_or(0.0);
+        if !self.chacun_son_plein(d, objet) {
+            return tout;
+        }
+        let mut copie;
+        let f = if self.rangee() {
+            self
+        } else {
+            copie = self.clone();
+            copie.ranger(d);
+            &copie
+        };
+        let rangs = f.rangs_moteurs(d);
+        let moindre = rangs
+            .iter()
+            .map(|&n| f.vaisseaux[n].soute.get(objet).copied().unwrap_or(0.0))
+            .fold(f64::INFINITY, f64::min);
+        if rangs.is_empty() {
+            tout
+        } else {
+            (moindre * rangs.len() as f64).min(tout)
+        }
+    }
+
     fn porte_en_tout(&self, objet: &str) -> f64 {
         self.vaisseaux
             .iter()
@@ -99,6 +177,13 @@ impl Flotte {
             |f: &Flotte, o: &str| f.soute.get(o).copied().unwrap_or(0.0) - f.porte_en_tout(o);
         for o in &objets {
             let mut trop = -ecart(self, o);
+            if trop > RIEN && self.chacun_son_plein(d, o) {
+                let rangs = self.rangs_moteurs(d);
+                let part = trop / rangs.len().max(1) as f64;
+                for n in rangs {
+                    trop -= self.vaisseaux[n].oter(o, part);
+                }
+            }
             while trop > RIEN {
                 let Some(n) = self.plus_grand(|v| v.soute.get(o).copied().unwrap_or(0.0)) else {
                     break;
@@ -111,11 +196,41 @@ impl Flotte {
             }
         }
         for o in &objets {
-            let recu = ecart(self, o);
+            let mut recu = ecart(self, o);
+            if recu > RIEN && self.chacun_son_plein(d, o) {
+                recu -= self.faire_les_pleins(d, o, recu);
+            }
             if recu > RIEN {
                 self.recevoir(d, o, recu);
             }
         }
+    }
+
+    /// D1425 : partage ce carburant entre ceux qui en brûlent, dans la place de chaque Cuve ; rend ce qui a été versé.
+    fn faire_les_pleins(&mut self, d: &Donnees, objet: &str, quantite: f64) -> f64 {
+        let poids = d.poids_kg(objet).max(1e-9);
+        let mut rangs = self.rangs_moteurs(d);
+        let mut reste = quantite;
+        while reste > RIEN && !rangs.is_empty() {
+            let part = reste / rangs.len() as f64;
+            let mut pleins = Vec::new();
+            for &n in &rangs {
+                let place = (self.vaisseaux[n].place_kg(d, objet) / poids).max(0.0);
+                let pris = part.min(place);
+                if pris > 0.0 {
+                    self.vaisseaux[n].mettre(objet, pris);
+                    reste -= pris;
+                }
+                if place <= part {
+                    pleins.push(n);
+                }
+            }
+            if pleins.is_empty() {
+                break;
+            }
+            rangs.retain(|n| !pleins.contains(n));
+        }
+        quantite - reste.max(0.0)
     }
 
     /// Le véhicule pour lequel cette mesure est la plus grande (le premier, à égalité).
@@ -355,6 +470,7 @@ mod tests {
         let d = donnees();
         let mut f = flotte(3);
         let un = f.vaisseaux[0].soute_max_kg(d);
+        f.repartir = false;
         let vide = f.vitesse_route_kmh(d);
         f.soute.insert("ferraille".into(), un);
         f.ranger(d);
@@ -365,6 +481,37 @@ mod tests {
         assert!(sans < avec && avec < vide, "{sans} {avec} {vide}");
         f.ranger(d);
         assert_eq!(f.vaisseaux, avant);
+    }
+
+    /// D1425 : équilibrée (de base), la flotte roule et tire avec ce que porte un seul véhicule ; sinon, chacun a le sien.
+    #[test]
+    fn munitions_et_carburant_se_partagent_si_equilibree() {
+        let d = donnees();
+        let mut f = flotte(2);
+        assert!(f.repartir);
+        let o = d.flottes.vitesse.carburants[0].objet.clone();
+        f.soute.insert(o.clone(), 60.0);
+        f.ranger(d);
+        assert_eq!(f.vaisseaux[0].soute[&o], 60.0);
+        assert_eq!(f.carburant_a_bord(d, &o), 60.0);
+        f.repartir = false;
+        assert_eq!(f.carburant_a_bord(d, &o), 0.0);
+        assert!(f.carburant_utilisable(d).is_none());
+        f.passer(d, 0, 1, &o, 20.0).unwrap();
+        assert_eq!(f.carburant_a_bord(d, &o), 40.0);
+        // Ce qu'on brûle est pris à chacun, ce qu'on reçoit se partage.
+        f.soute.insert(o.clone(), 40.0);
+        f.ranger(d);
+        assert_eq!(
+            (f.vaisseaux[0].soute[&o], f.vaisseaux[1].soute[&o]),
+            (30.0, 10.0)
+        );
+        f.soute.insert(o.clone(), 60.0);
+        f.ranger(d);
+        assert_eq!(
+            (f.vaisseaux[0].soute[&o], f.vaisseaux[1].soute[&o]),
+            (40.0, 20.0)
+        );
     }
 
     #[test]
@@ -393,6 +540,7 @@ mod tests {
         );
         // Surchargé, il bloque la flotte, sauf si les autres prennent son trop-plein.
         f.charger_vehicule(d, 1, "ferrite", 10.0).unwrap();
+        f.repartir = false;
         assert!(f.deborde(d));
         f.repartir = true;
         assert!(!f.deborde(d));

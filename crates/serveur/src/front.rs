@@ -278,7 +278,7 @@ pub(crate) async fn niveaux_chantiers(
     planete: &str,
 ) -> Resultat<moteur::batiments_etat::Niveaux> {
     let lignes: Vec<(String, i32)> =
-        sqlx::query_as("select id, niveau from chantiers where planete = $1")
+        sqlx::query_as("select id, niveau from chantiers_a_jour where planete = $1")
             .bind(planete)
             .fetch_all(&mut *connexion)
             .await?;

@@ -52,6 +52,8 @@
         ? cheminBatiment('perimetre')
         : cheminFlotte(combat?.flotte ?? 0),
   );
+  /** D1426 : la carte de la biomasse ramassée (aucune sans biomasse). */
+  const biomasse = (kg = 0) => (kg >= 1 ? [{ titre: t.biomasse, texte: t.biomasse_d, valeur: `+${poids(kg)}`, ton: '#5fe0a0' }] : []);
   /** L'après-combat, comme les cartes de la maquette : un titre, une phrase, une valeur. */
   const apresCombat = $derived.by(() => {
     if (!combat) return [];
@@ -78,6 +80,12 @@
             }
           : { titre: t.pillage, texte: combat.flotte_detruite ? t.pillage_tombe : t.pillage_vide, valeur: '', ton: '#ffb547' },
       );
+      // D1426 : les débris de la flotte de l'assaillant, pour la base.
+      const debris = Object.entries(r.debris ?? {}).filter(([, kg]) => (kg ?? 0) >= 1);
+      if (!assaillant && debris.length > 0) {
+        const texte = `${t.debris_d} ${debris.map(([o, kg]) => `${nomObjet(o)} ${poids(kg ?? 0)}`).join(', ')}.`;
+        liste.push({ titre: t.debris, texte, valeur: `+${poids(debris.reduce((n, [, kg]) => n + (kg ?? 0), 0))}`, ton: '#5fe0a0' });
+      }
       // Les voisins en couverture qui ont défendu la base (D689).
       if (r.renforts.length > 0) {
         const noms = r.renforts.map((x) => x.base).join(', ');
@@ -144,6 +152,7 @@
           ? { titre: t.base_touchee, texte: t.base_touchee_d, valeur: `+${nombre(combat.defense.degats_pct, 1)} %`, ton: '#ff7a7a' }
           : { titre: t.base_tenue, texte: t.base_tenue_d, valeur: '', ton: '#5fe0a0' },
       );
+      liste.push(...biomasse(combat.defense.biomasse_kg));
       return liste;
     }
     const regles = jeu.catalogue!.flottes.combat;
@@ -157,6 +166,7 @@
         ? { titre: t.ruche_detruite, texte: remplir(t.ruche_detruite_d, { duree: dureeJeuReel(regles.repousse_s) }), valeur: '', ton: '#5fe0a0' }
         : { titre: t.ruche_debout, texte: t.ruche_debout_d, valeur: '', ton: '#ffb547' },
     );
+    liste.push(...biomasse(combat.horde?.biomasse_kg));
     const points = pointsPerdus(combat);
     liste.push(
       points > 0.5

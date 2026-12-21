@@ -27,6 +27,9 @@ pub struct IssueHorde {
     /// Vrai : la horde a attaqué la flotte sur son chemin ; faux : la flotte l'attendait.
     pub elle_attaque: bool,
     pub aneantie: bool,
+    /// D1426 : la biomasse ramassée (kg).
+    #[serde(default)]
+    pub biomasse_kg: f64,
 }
 
 /// Ce que le serveur doit savoir d'une rencontre : la horde, l'heure, et ses unités encore debout.
@@ -187,6 +190,7 @@ pub fn jouer(d: &Donnees, etat: &mut EtatBase, (instant, n, k): Croisement) {
     combat.horde = Some(IssueHorde {
         elle_attaque,
         aneantie: reste == 0,
+        biomasse_kg: 0.0,
     });
     combat::consommer(d, flotte, &combat, Camp::Assaillant);
     for (u, s) in combat.unites.iter().zip(&fin) {
@@ -195,8 +199,16 @@ pub fn jouer(d: &Donnees, etat: &mut EtatBase, (instant, n, k): Croisement) {
         }
     }
     flotte.horde = None;
+    let mut biomasse_kg = 0.0;
     if combat.flotte_detruite {
         flotte.tomber(d, base);
+    } else {
+        // D1426 : la biomasse des unités tuées, dans la place libre de ses stockages.
+        let tombee = crate::restes::biomasse_kg(d, &combat, Camp::Defenseur);
+        biomasse_kg = crate::restes::en_soute(d, flotte, tombee);
+    }
+    if let Some(issue) = combat.horde.as_mut() {
+        issue.biomasse_kg = biomasse_kg;
     }
     if h.vers_moi {
         // La horde qui venait sur la base arrive diminuée, ou n'arrive plus.
@@ -230,6 +242,7 @@ pub fn jouer(d: &Donnees, etat: &mut EtatBase, (instant, n, k): Croisement) {
             tuees,
             reste,
             flotte_detruite: combat.flotte_detruite,
+            biomasse_kg,
         },
     );
     combat::garder(d, etat, combat, Camp::Assaillant);
@@ -240,7 +253,7 @@ fn combattre(d: &Donnees, flotte: &Flotte, numero: usize, h: &Horde, instant: i6
     let mut unites = Vec::new();
     let mut profils = Vec::new();
     let mut sante = Vec::new();
-    let mut soute = flotte.soute.clone();
+    let mut soute = flotte.reserve();
     // Désarmés, ses véhicules subissent sans tirer.
     for (i, v) in flotte
         .vaisseaux
@@ -253,7 +266,7 @@ fn combattre(d: &Donnees, flotte: &Flotte, numero: usize, h: &Horde, instant: i6
             genre: "tank".into(),
             vaisseau: Some(i),
         });
-        profils.push(combat::profil_vehicule(d, v, &mut soute));
+        profils.push(soute.profil(d, v));
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
     }
     for (genre, nombre) in &h.unites {
@@ -459,6 +472,7 @@ mod tests {
         crate::temps::avancer_avec(d, &mut etat, 11_500);
         let issue = etat.combats[0].horde.clone().unwrap();
         assert_eq!((issue.elle_attaque, issue.aneantie), (false, true));
+        assert!(issue.biomasse_kg >= 1.0);
         assert!(etat.hordes.is_empty());
         assert_eq!(etat.rencontres[0].restent, []);
         assert_eq!(etat.flottes[0].horde, None);

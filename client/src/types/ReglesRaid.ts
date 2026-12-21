@@ -35,6 +35,10 @@ part_au_seuil_pct: [number, number], part_a_zero_pct: [number, number],
  */
 plafond_pillage_pct: number, 
 /**
+ * D1426 : les débris (kg) que laisse l'assaillant à la base, par kg de véhicule détruit.
+ */
+debris_par_kg: { [key in string]: number }, 
+/**
  * La prime mise sur la tête du pillard (D673) : une part fixe, plus tant par tonne pillée.
  */
 prime_tx: number, prime_par_tonne_tx: number, 

@@ -84,6 +84,18 @@ pub struct ReglesHordes {
     pub contact_u: f64,
     /// … avec cette chance (en %), tirée une fois par horde et par flotte.
     pub attaque_pct: f64,
+    /// D1426 : la biomasse (kg) que laisse une unité tuée, selon sa classe.
+    pub biomasse_kg: std::collections::BTreeMap<crate::armes::ClasseEssaim, f64>,
+}
+
+/// La classe d'une unité de l'Essaim.
+pub fn classe(d: &Donnees, genre: &str) -> Option<crate::armes::ClasseEssaim> {
+    d.flottes
+        .combat
+        .essaim
+        .iter()
+        .find(|g| g.genre == genre)
+        .map(|g| g.classe)
 }
 
 /// D1300 (Preda, 18/12 : « le rayon de la horde doit dépendre de sa composition ») : le rayon (u) du disque que

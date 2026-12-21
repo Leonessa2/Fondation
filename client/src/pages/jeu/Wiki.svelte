@@ -924,7 +924,7 @@
       visiophone, avec les solutions en boutons (remorquer, voir la flotte, aller au bâtiment) ; le visiophone se rouvre pour un nouveau
       problème de flotte. Le joueur les coupe dans le menu de son compte (« Conseils de l’Aide de camp »). Chaque conseil a aussi un bouton <b>OK, compris</b> (D1171) : il se tait tant que sa situation dure, et revient si elle se reproduit.
       <b>Composition d’une flotte</b> (D1152) : un tableau par modèle (l’image une fois), avec l’état, la vitesse, la puissance et le poids de
-      chaque véhicule ; le plus lent est marqué. <b>Chaque véhicule a son stockage</b> (D1424) : ce que la flotte reçoit va dans un seul véhicule, celui qui a le plus de place, et dans un autre seulement s’il n’y tient pas ; à l’arrêt, un objet se passe d’un véhicule à l’autre. Un véhicule plein ralentit la flotte ; « Équilibrer le chargement » partage le poids en route, sans changer ce qui est à chacun. Munitions et carburant se partagent entre les véhicules d’une même flotte. Une unité tuée perd ce qu’elle portait. En mode équilibré,
+      chaque véhicule ; le plus lent est marqué. <b>Chaque véhicule a son stockage</b> (D1424) : ce que la flotte reçoit va dans un seul véhicule, celui qui a le plus de place, et dans un autre seulement s’il n’y tient pas ; à l’arrêt, un objet se passe d’un véhicule à l’autre. Un véhicule plein ralentit la flotte. <b>« Équilibrer le chargement »</b> (D1425), enclenché de base, partage le poids en route sans changer ce qui est à chacun, et met en commun munitions et carburant : ceux que porte un seul véhicule servent à toute la flotte. Coupé, chacun tire et roule avec les siens : la flotte s’arrête avec le premier à sec, et le carburant reçu remplit chaque Cuve à parts égales. Une unité tuée perd ce qu’elle portait. En mode équilibré,
       la flotte roule à la vitesse du plus lent. Surchargée, elle roule comme si elle était pleine, répartie ou non (D1318).
       Chaque ligne enchaîne trois étages (D905) : les <b>pompes</b> donnent l’eau (m³/h) ; les <b>chaudières</b> en chauffent au plus
       leur capacité (le surplus d’eau ne leur sert à rien), en brûlant du combustible pour chaque m³, et en font de la vapeur
@@ -1087,6 +1087,7 @@
       seulement en ligne de vue depuis leur antenne : les montagnes cachent ce qui est derrière elles (sur 15 km au plus) ; une flotte
       aérienne vole à 3 000 m, plus haut au-dessus des sommets, et se cache moins qu’une flotte au sol. Une flotte d’une autre planète
       qu’un Superviseur en service a en vue a une chance d’être repérée, tirée une fois par Superviseur et par passage, selon le
+      <b>Travaux</b> (D1427) : un projet de région financé demande {nombre(c.chantiers.travaux_s / 3600)} h réelles de travaux avant de prendre effet ; on finance le suivant après.
       <b>Radar</b> du Superviseur (D936) : la planète est divisée en <b>régions</b>, une par Superviseur (D1138) ; une base ou un bastion est de la région du
       Superviseur le plus proche. Le Radar de tous les Superviseurs d’une région part du niveau
       {c.flottes.combat.sabotage.radar_depart} ({pourcent(c.flottes.combat.sabotage.reperage_pct)}) ; chaque projet « Radars des Superviseurs » financé
@@ -1308,6 +1309,7 @@
       est bas et plus la flotte est en forme, plus on emporte), au plus {nombre(c.flottes.combat.raid.plafond_pillage_pct)} % du stock
       pour tout le train. Base à 0 % à la fin de la minute : les <b>forces de sécurité</b> de la planète la tiennent
       {nombre(c.flottes.combat.raid.securisee_s / 3600)} h et mettent à 0 % toute flotte qui arrive.
+      <b>Débris</b> (D1426) : les véhicules de l’assaillant laissent à la base attaquée des débris de fer et de cuivre, {pourcent(100 * Object.values(c.flottes.combat.raid.debris_par_kg).reduce((n: number, q) => n + (q ?? 0), 0))} de leur masse pour 100 % d’état perdu, dans la place libre de l’Entrepôt.
       <b>Retour chargé</b> (D1135) : le pillard qui a pillé rentre à son escale, ralenti par le minerai volé ; en route, on peut
       encore lui couper la route ou l’attendre en embuscade. Mis à 0 %, il perd tout ; D1173 : le minerai volé qu’il portait va à
       l’intercepteur, dans la place libre de sa soute (le reste est perdu). Arrivé à l’escale, il peut sauter chez lui.
@@ -1470,6 +1472,7 @@
       du trajet et du travail ; sur place, chaque Réparateur travaille comme {c.capitale.ateliers_capitale.reparateurs.robots_par_vaisseau} robot ouvrier,
       pose les plaques de sa soute et brûle {nombre(c.capitale.ateliers_capitale.reparateurs.carburant_kg_h)} kg de carburant par heure. Elle repart quand
       la structure est réparée ou quand sa soute est vide, et rentre à la Capitale avec ce qui lui reste.
+      <b>Civisme</b> (D1427) : les plaques qu’un colon donne ou fait poser lui valent {nombre(c.front.civisme_par_100_plaques)} points les cent, comme au front.
       <b>Un colon peut aider</b> (D1170) : il arrête sur la structure une flotte avec des Réparateurs, des plaques et du carburant
       en soute, et la met au Chantier depuis la page de la structure (« Mettre au Chantier »). Ses Réparateurs y travaillent comme
       ceux de l'État : ses plaques se posent, son carburant brûle ; elle garde {nombre(c.capitale.ateliers_capitale.reparateurs.marge_retour)} fois
@@ -1716,7 +1719,8 @@
       plus pâle pour une horde aérienne. <b>La croiser</b> (D1420) : une horde terrestre qui passe sur une flotte au sol
       (à moins de {nombre(c.front.hordes.contact_u * 100)} m), arrêtée ou en route, l’attaque avec {nombre(c.front.hordes.attaque_pct)} % de chances, une seule fois. À côté
       de son chemin, même dans le cercle rouge, elle ne fait rien ; en vol non plus. Un vrai combat, avec son replay ; ses unités
-      mortes manquent à sa cible. <b>Lui couper la route</b> : depuis sa fiche sur la carte, une flotte armée part l’attendre sur son
+      mortes manquent à sa cible. <b>Biomasse</b> (D1426) : chaque bête tuée en laisse de {nombre(c.front.hordes.biomasse_kg.kamikaze ?? 0, 1)} à {nombre(c.front.hordes.biomasse_kg.ruche ?? 0)} kg selon sa classe, dans la place libre de la flotte victorieuse, ou de l’Entrepôt quand la horde attaque la base.
+      <b>Lui couper la route</b> : depuis sa fiche sur la carte, une flotte armée part l’attendre sur son
       chemin et la combat à coup sûr, horde aérienne comprise. Un <b>essaimage</b> anéanti ne refonde pas sa couvée, et aucun autre ne part avant {dureeJeuReel(c.flottes.combat.repousse_s)}.
       Une horde sur {nombre(100 / c.front.hordes.part_aerienne_pct)} environ est <b>aérienne</b> (seulement les unités volantes de la couvée,
       tout droit, {nombre(c.front.hordes.vitesse_air_u_h / 10)} km/h réels) ; les autres sont <b>terrestres</b> (les unités au sol,

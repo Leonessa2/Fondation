@@ -187,7 +187,7 @@ pub fn jouer(
     let mut unites = Vec::new();
     let mut profils = Vec::new();
     let mut sante = Vec::new();
-    let mut soute = flotte.soute.clone();
+    let mut soute = flotte.reserve();
     for i in combat::combattants(d, flotte) {
         let v = &flotte.vaisseaux[i];
         unites.push(UniteCombat {
@@ -195,7 +195,7 @@ pub fn jouer(
             genre: "tank".into(),
             vaisseau: Some(i),
         });
-        profils.push(combat::profil_vehicule(d, v, &mut soute));
+        profils.push(soute.profil(d, v));
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
     }
     unites.push(UniteCombat {

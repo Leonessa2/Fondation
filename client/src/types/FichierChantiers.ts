@@ -5,4 +5,8 @@ export type FichierChantiers = {
 /**
  * Points de civisme pour 100 TX donnés (une pièce compte pour son prix de rachat chez Sellr).
  */
-points_par_100_tx: bigint, chantier: Array<FicheChantier>, };
+points_par_100_tx: bigint, 
+/**
+ * D1427 : les travaux d'un projet de région financé, en secondes réelles : son niveau ne compte qu'après.
+ */
+travaux_s: number, chantier: Array<FicheChantier>, };

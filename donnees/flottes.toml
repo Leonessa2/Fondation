@@ -368,6 +368,9 @@ seuil_pillage_pct = 25.0
 part_au_seuil_pct = [5.0, 10.0]
 part_a_zero_pct = [80.0, 100.0]
 plafond_pillage_pct = 25.0
+# D1426 (Preda, 21/12) : les débris que l'assaillant laisse à la base, par kg de véhicule détruit (100 % d'état perdu = sa
+# masse entière).
+debris_par_kg = { debris_fer = 0.07, debris_cuivre = 0.03 }
 prime_tx = 200.0
 prime_par_tonne_tx = 100.0
 prime_duree_s = 604800

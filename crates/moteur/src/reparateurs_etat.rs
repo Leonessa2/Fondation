@@ -495,7 +495,7 @@ pub fn engager(
     let par_u = c.kg_km * d.flottes.regles.km_par_u * f.moteurs(d).len() as f64;
     let retour = crate::trajets::distance(f.position, base) * par_u * r.marge_retour;
     let objet = c.objet.clone();
-    let carburant = (f.soute.get(&objet).copied().unwrap_or(0.0) - retour).max(0.0);
+    let carburant = (f.carburant_a_bord(d, &objet) - retour).max(0.0);
     if carburant <= 1e-6 {
         return Err(Refus::CarburantInsuffisant);
     }
@@ -536,10 +536,13 @@ pub fn quitter(
 }
 
 /// D1170 : la flotte d'un colon revenue du Chantier : ce qui reste dans sa soute lui revient, elle peut repartir.
-pub fn restituer(etat: &mut crate::etat::EtatBase, f: &FlotteReparatrice) {
+/// D1427 : les plaques qu'elle a posées lui valent du civisme.
+pub fn restituer(etat: &mut crate::etat::EtatBase, f: &FlotteReparatrice, instant: i64) {
     let Some(c) = &f.colon else {
         return;
     };
+    let d = etat.donnees();
+    crate::front::civisme_plaques(d, etat, f.posees, instant);
     let Some(flotte) = etat.flottes.get_mut(c.flotte) else {
         return;
     };
@@ -791,7 +794,8 @@ mod tests {
             }),
         };
         let avant = etat.flottes[n].soute["carburant"];
-        restituer(&mut etat, &fr);
+        restituer(&mut etat, &fr, 0);
+        assert_eq!(etat.plaques_civisme, vec![(15.0, 7)]);
         assert_eq!(etat.flottes[n].soute["plaque"], 5.0);
         assert!((etat.flottes[n].soute["carburant"] - avant - 10.0).abs() < 1e-9);
     }

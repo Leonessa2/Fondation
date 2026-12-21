@@ -291,6 +291,9 @@ emprise_u2 = { kamikaze = 1.1, masse = 1.7, assaut = 2.8, artilleur = 2.8, tank 
 # flotte. À côté de son chemin, même dans son périmètre, jamais.
 contact_u = 2.0
 attaque_pct = 60.0
+# D1426 (Preda, 21/12 : « une horde tuée laisse de la biomasse ») : les kg que laisse chaque unité tuée en route ou devant
+# une base, selon sa classe.
+biomasse_kg = { kamikaze = 0.5, masse = 1.0, assaut = 2.0, artilleur = 2.0, tank = 6.0, ruche = 15.0 }
 
 # D902 (Preda, 11/12) : les bâtiments d'une couvée. « Un bâtiment comme l'Excavation = Couveuse ; à la place des
 # robots mineurs ce sont des reines fourmis, et selon le type de reine (reine de Teide, d'Aliare…) cela produit des

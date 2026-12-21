@@ -172,6 +172,10 @@ pub struct Vaisseau {
     pub nom: Option<String>,
 }
 
+fn oui() -> bool {
+    true
+}
+
 fn zero_u32(n: &u32) -> bool {
     *n == 0
 }
@@ -665,8 +669,9 @@ pub struct Flotte {
     /// D1152 (Preda : « une option pour répartir l'inventaire entre chaque véhicule de la flotte, pour que chaque
     /// vaisseau aille au maximum de vitesse qu'il peut, pour ne pas ralentir la flotte qui va à la vitesse du plus lent ») :
     /// le chargement se répartit pour que le plus lent aille le plus vite possible ; sinon chacun en porte la même part.
-    /// (Remplace le réglage D671 « brûler le carburant pour aller plus vite », mort depuis D976.)
-    #[serde(default)]
+    /// (Remplace le réglage D671 « brûler le carburant pour aller plus vite », mort depuis D976.) D1425 : enclenché de
+    /// base ; il met aussi en commun les munitions et le carburant.
+    #[serde(default = "oui")]
     pub repartir: bool,
     /// D1197 : surchargée au Quai ; tant que sa soute dépasse sa contenance, elle ne bouge plus.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -815,7 +820,7 @@ impl Flotte {
             mission: None,
             saut: None,
             interception: None,
-            repartir: false,
+            repartir: true,
             surchargee: false,
             poursuite: None,
             couverture: None,
@@ -1234,9 +1239,7 @@ impl Flotte {
             .vitesse
             .carburants
             .iter()
-            .filter(|c| {
-                c.niveau_min <= niveau && self.soute.get(&c.objet).is_some_and(|q| *q > 1e-9)
-            })
+            .filter(|c| c.niveau_min <= niveau && self.carburant_a_bord(d, &c.objet) > 1e-9)
             .min_by(|a, b| a.kg_km.total_cmp(&b.kg_km))
     }
 
@@ -1522,7 +1525,7 @@ fn minuter(
     let compte = etat.tutoriel >= TUTO_LIBRE;
     let carburant = flotte.carburant_utilisable(d).filter(|_| compte).map(|c| {
         let par_u = c.kg_km * km_par_u * flotte.moteurs(d).len() as f64;
-        let stock = flotte.soute.get(&c.objet).copied().unwrap_or(0.0);
+        let stock = flotte.carburant_a_bord(d, &c.objet);
         (
             c,
             if par_u > 0.0 {

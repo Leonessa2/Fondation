@@ -788,6 +788,21 @@ pub fn reputation_livraison(d: &Donnees, l: &LivraisonBastion) -> i64 {
     ((kg / 1000.0).ceil() as i64) * d.capitale.reputation.ravitaillement_par_t
 }
 
+/// D1427 (Preda, 21/12, Q-K260 et Q-K264) : des plaques données à une infrastructure, ou posées par ses Réparateurs sur
+/// une structure d'État, valent au colon le même civisme que celles du front.
+pub fn civisme_plaques(d: &Donnees, etat: &mut EtatBase, plaques: f64, instant: i64) {
+    let points = (plaques / 100.0 * d.front.civisme_par_100_plaques).round() as i64;
+    if points <= 0 {
+        return;
+    }
+    etat.plaques_civisme.push((plaques, points));
+    let note = crate::journal::Evenement::CivismePlaques {
+        plaques,
+        civisme: points,
+    };
+    crate::journal::noter(etat, instant, note);
+}
+
 /// La prime et le civisme d'une livraison (D862) : la moitié de la valeur des ressources, le civisme au tonnage.
 pub fn prime(d: &Donnees, munitions_kg: f64, carburant_kg: f64, plaques: f64) -> (i64, i64) {
     let r = &d.front;

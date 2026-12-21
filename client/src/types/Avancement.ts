@@ -8,4 +8,8 @@ export type Avancement = { niveau: number, tx: number, quantite: number,
 /**
  * Un projet (D828) : il agit jusqu'à cet instant.
  */
-actif_jusqu_a: number | null, };
+actif_jusqu_a: number | null, 
+/**
+ * D1427 : un projet de région financé est en travaux jusqu'à cet instant réel (le serveur le tient).
+ */
+travaux_fin: number | null, };
