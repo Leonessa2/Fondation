@@ -6,6 +6,7 @@
   import { agir, jeu } from '../../lib/base.svelte';
   import { estA, nomFlotte } from '../../lib/flottes';
   import { nombre, remplir } from '../../lib/format';
+  import { voirStructureSurCarte } from '../../lib/lieu-carte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
@@ -20,6 +21,9 @@
   );
   const auChantier = $derived(reparatrices.filter((x) => x.f.chantier === cible));
   const surPlace = $derived(reparatrices.filter((x) => !x.f.chantier && point !== null && estA(x.f, point)));
+
+  // D1441 : une flotte de Réparateurs ailleurs : la carte s'ouvre sur ce lieu, d'où on l'envoie.
+  const libre = $derived(reparatrices.find((x) => !x.f.chantier && !x.f.trajet) ?? null);
 
   async function reparer(n: number) {
     await agir({ type: 'reparer_structure', flotte: n, cible }, remplir(t.colon_fait, { flotte: nomFlotte(vue, n) }));
@@ -46,7 +50,10 @@
     </p>
   {/each}
   {#if auChantier.length === 0 && surPlace.length === 0}
-    <p class="discret">{t.colon_aide}</p>
+    <p class="discret">
+      <span>{t.colon_aide}</span>
+      {#if libre && point !== null}{@const n = libre.n}<button class="btn sm" onclick={() => voirStructureSurCarte(cible, n)}>{remplir(t.colon_envoyer, { flotte: nomFlotte(vue, n) })}</button>{/if}
+    </p>
   {/if}
 </div>
 {/if}

@@ -261,7 +261,7 @@
           <div class="apports">
             <span>{c.role}</span>
             <span class="pouvoir">{c.pouvoir}</span>
-            {#if c.id === 'chantier'}<ReparerAvecFlotte {vue} cible={`superviseur:${numero}`} {point} abimee={pct < 99.95} /><GestionChantier {vue} id={`superviseur:${numero}`} {chantier} />{/if}
+            {#if c.id === 'chantier'}<ReparerAvecFlotte {vue} cible={`superviseur:${numero}`} {point} abimee={pct < 99.95 && !prise} /><GestionChantier {vue} id={`superviseur:${numero}`} {chantier} />{/if}
           </div>
           <div class="stock">
             {#if c.id === GARE}

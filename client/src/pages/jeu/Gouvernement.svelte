@@ -14,6 +14,7 @@
   import { nomStructure } from '../../lib/villes';
   import textes from '../../textes/fr.json';
   import { ui } from '../../lib/interface.svelte';
+  import { voirStructureSurCarte } from '../../lib/lieu-carte';
   import type { ChantierEtat } from '../../types/ChantierEtat';
   import type { GestionStructure } from '../../types/GestionStructure';
   import type { OrdresGouvernement } from '../../types/OrdresGouvernement';
@@ -205,6 +206,18 @@
       ...tombes.map((b): Decision => ({ cle: `tombe:${b.rang}`, id: `bastion:${b.rang}`, rang: b.rang, nom: b.nom, texte: b.infecte ? t.infecte : t.tombe, grave: true, geste: null })),
     ];
   });
+  // D1441 (audit, O3) : qui mène le Gouvernement a aussi ses flottes : un lieu abîmé de sa planète, une de ses flottes de
+  // Réparateurs libre, et la carte s'ouvre sur ce lieu pour l'y envoyer.
+  const reparateur = jeu.catalogue?.capitale.ateliers_capitale.reparateurs.vaisseau;
+  const reparatrice = $derived(
+    planete === jeu.planete ? vue.etat.flottes.findIndex((f) => !f.chantier && !f.trajet && f.vaisseaux.some((v) => v.modele === reparateur)) : -1,
+  );
+  const abimes = $derived(
+    new Set([
+      ...(rapport?.structures ?? []).filter((s) => !s.prise && s.etat_pct < 99.95).map((s) => s.id),
+      ...(rapport?.bastions ?? []).filter((b) => !b.tombe && b.etat_pct < 99.95).map((b) => `bastion:${b.rang}`),
+    ]),
+  );
   /** Combien de décisions se montrent d'abord. */
   const DECISIONS_VUES = 3;
   let toutDecider = $state(false);
@@ -353,12 +366,17 @@
             <li class:grave={d.grave}>
               <b>{#if d.rang !== null}{@render bastion(d.rang, d.nom)}{:else}{d.nom}{/if}</b>
               <span>{d.texte}</span>
+              <span class="gestes">
               {#if d.geste === 'servir' && d.rang !== null}
                 {@const rang = d.rang}
                 <button type="button" class="puce" disabled={envoi || plein} onclick={() => servirDabord(rang)}>{plein ? remplir(t.servis_plein, { max: PRIORITES_MAX }) : t.servir}</button>
               {:else if d.geste === 'gerer'}
                 <button type="button" class="puce" onclick={() => allerGerer(d.id)}>{t.main.gerer}</button>
               {/if}
+              {#if reparatrice >= 0 && abimes.has(d.id)}
+                <button type="button" class="puce" onclick={() => voirStructureSurCarte(d.id, reparatrice)}>{t.envoyer_reparateurs}</button>
+              {/if}
+              </span>
             </li>
           {/each}
         </ul>
@@ -640,12 +658,17 @@
   }
   .alertes li {
     display: grid;
-    grid-template-columns: minmax(130px, 1fr) minmax(0, 2fr) minmax(150px, auto);
+    grid-template-columns: minmax(130px, 1fr) minmax(0, 2fr) minmax(270px, auto);
     align-items: center;
     gap: 4px 12px;
     min-height: 34px;
     font-size: 13px;
     color: #e8f3ff;
+  }
+  .alertes .gestes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
   }
   .alertes li b {
     font-weight: 600;

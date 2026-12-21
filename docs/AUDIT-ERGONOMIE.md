@@ -448,9 +448,9 @@ Branche `ergonomie` (copie de travail `code-ergonomie`), pas en ligne.
 
 ## 9.2 Ce qui reste
 
-- **Pas fait** : signaler un joueur (R5 ; il faut une modération) ; le dossier d'un autre joueur ; les notifications (Q-MOB3) ; les images manquantes (Z11, une trentaine) ; la vraie enseigne des pompes, chaudières et turbines (Z19) ; « Envoyer des Réparateurs » (O3) ; la règle de la garnison d'un bastion tombé (D4) ; les bâtiments du camp (O17).
+- **Pas fait** : signaler un joueur (R5 ; il faut une modération) ; le dossier d'un autre joueur ; les notifications (Q-MOB3) ; les images manquantes (Z11, une trentaine) ; la vraie enseigne des pompes, chaudières et turbines (Z19) ; la règle de la garnison d'un bastion tombé (D4) ; les bâtiments du camp (O17).
 - **Fait depuis (D1437)** : Façonneuse à 1366 et 1024 px (B-FAC2) ; Chantiers, 4 écrans au téléphone ; force de la prochaine vague (Z17) ; besoin d'eau des abonnements (A11).
-- **En partie** : Entrepôt et Chaudières, un peu plus de 3 écrans au téléphone ; les légendes dessinées dans les croquis de la Façonneuse restent petites à 1366 px.
+- **Fait depuis (D1441)** : Entrepôt et Chaudières sous 3 écrans au téléphone ; légendes des croquis de la Façonneuse ; « Envoyer mes Réparateurs » (O3).
 - **M25** : déjà réglé avant cet audit, une seule image de marée se charge.
 
 ## 9.3 Vérifié, et pas vérifié

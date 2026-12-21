@@ -372,6 +372,16 @@
     flex-wrap: wrap;
     gap: 4px;
   }
+  /* D1441 : au téléphone, une seule rangée qui se fait glisser. */
+  :global(.fd.etroit) .filtres {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  :global(.fd.etroit) .filtres button {
+    flex: none;
+  }
   .filtres button {
     height: 32px;
     padding: 0 12px;
@@ -550,6 +560,21 @@
     100% {
       opacity: 0;
     }
+  }
+  /* D1441 : au téléphone, trois objets par rangée, sans hauteur vide. */
+  :global(.fd.etroit) .objets {
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 6px;
+    padding: 8px;
+  }
+  :global(.fd.etroit) .objet {
+    width: 100%;
+    min-height: 0;
+    height: 100%;
+    padding: 4px;
+  }
+  :global(.fd.etroit) .objet .image {
+    height: 56px;
   }
   @media (prefers-reduced-motion: reduce) {
     .inconnu .image::before,

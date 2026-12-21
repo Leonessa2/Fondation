@@ -27,7 +27,9 @@ function ajuste() {
   const serre = !!window.JEU && innerWidth / innerHeight < 1.5, L = serre ? 1580 : 1920;
   echelle = Math.min(innerWidth / L, innerHeight / 1080);
   const c = document.documentElement.classList;
+  const avant = c.contains('petit');
   c.toggle('petit', echelle < .85); c.toggle('serre', serre);
+  if (avant !== c.contains('petit') && $('f-plan').dataset.w) setTimeout(() => { vignette($('f-taille'), tailleAttendue); vignette($('f-plan'), planLingot); });
   $('cadre').style.transform = `translate(${(innerWidth - L * echelle) / 2}px,${(innerHeight - 1080 * echelle) / 2}px) scale(${echelle})`;
   const lp = location.hash.match(/&loupe=([\d.]+),(\d+),(\d+)/); // maquette : loupe pour les captures
   if (lp) $('cadre').style.transform = `scale(${lp[1]}) translate(${-lp[2]}px,${-lp[3]}px)`;
@@ -991,17 +993,20 @@ function construitF() {
   majF(); majPop();
 }
 // La taille attendue : le bloc qu'il faut obtenir, puis la pièce qu'il devient.
+// D1441 : sur une planche réduite, les légendes des croquis grandissent aussi.
+const petit = () => document.documentElement.classList.contains('petit');
 function tailleAttendue(ctx, w, h) {
+  const leg = petit() ? "600 16px 'Exo 2'" : "600 12px 'Exo 2'", card = petit() ? '700 15px Rajdhani' : '700 10px Rajdhani';
   ctx.fillStyle = '#071526'; ctx.fillRect(0, 0, w, h);
   ctx.strokeStyle = 'rgba(120,190,255,.08)'; for (let x = 0; x < w; x += 12) { ctx.beginPath(); ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, h); ctx.stroke(); } for (let y = 0; y < h; y += 12) { ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(w, y + .5); ctx.stroke(); }
   ctx.textAlign = 'center';
-  if (FJ.etape < 1) { ctx.font = '700 40px Rajdhani'; ctx.fillStyle = 'rgba(95,224,160,.5)'; ctx.fillText('?', w / 2, h / 2 + 4); ctx.font = "600 12px 'Exo 2'"; ctx.fillStyle = '#9db9d8'; ctx.fillText('Choisis le produit sur la sortie', w / 2, h / 2 + 30); return; }
+  if (FJ.etape < 1) { ctx.font = '700 40px Rajdhani'; ctx.fillStyle = 'rgba(95,224,160,.5)'; ctx.fillText('?', w / 2, h / 2 + 4); ctx.font = leg; ctx.fillStyle = '#9db9d8'; ctx.fillText('Choisis le produit sur la sortie', w / 2, h / 2 + 30); return; }
   const c = FJ.cmd, rond = c.g === 'rond';
   dessineCmd(ctx, c, 78, rond ? 104 : 112, rond ? 30 : 34);
-  ctx.font = "600 12px 'Exo 2'"; ctx.fillStyle = '#9db9d8'; ctx.fillText('de biais', 78, 166);
+  ctx.font = leg; ctx.fillStyle = '#9db9d8'; ctx.fillText('de biais', 78, 166);
   dessineCmd(ctx, c, 226, 88, rond ? 25 : 30, 'dessus');
-  ctx.font = '700 10px Rajdhani'; ctx.fillStyle = '#6f8aa8'; ctx.fillText('N', 226, 40); ctx.fillText('S', 226, 142); ctx.fillText('O', 164, 92); ctx.fillText('E', 288, 92);
-  ctx.font = "600 12px 'Exo 2'"; ctx.fillStyle = '#9db9d8'; ctx.fillText('vue de dessus', 226, 166);
+  ctx.font = card; ctx.fillStyle = petit() ? '#9db9d8' : '#6f8aa8'; ctx.fillText('N', 226, 40); ctx.fillText('S', 226, 142); ctx.fillText('O', 164, 92); ctx.fillText('E', 288, 92);
+  ctx.font = leg; ctx.fillStyle = '#9db9d8'; ctx.fillText('vue de dessus', 226, 166);
 }
 const chiffresChemin = m => (m.perte ? 'perte ' + fmt(m.perte * 100) + ' %' : 'rien de perdu') + ' · ' + fmt(m.piecesParLingot, m.piecesParLingot % 1 ? 2 : 0) + ' par coulée · ' + m.surface + ' cases · ' + fmt(m.mw, 1) + ' MW';
 function poseExempleF(id) {
@@ -1146,10 +1151,10 @@ function planLingot(ctx, w, h) {
   const pl = FJ.plan.entree.moule || 'lingot', mo = M.formeMoule(FJ.plan), L = mo.f, mat = FJ.plan.mat || 'fer', G = M.GEO[mo.g];
   const garde = A => L.map(l => l.map((p, i) => A.includes(i) ? p : null)), sauf = A => L.map(l => l.map((p, i) => A.includes(i) ? null : p));
   const col = (x, titre, formes, txt, perte) => {
-    ctx.font = '700 11px Rajdhani'; ctx.fillStyle = '#e8f3ff'; ctx.fillText(titre, x, 18);
+    ctx.font = petit() ? '700 13px Rajdhani' : '700 11px Rajdhani'; ctx.fillStyle = '#e8f3ff'; ctx.fillText(titre, x, 18);
     formes.forEach((f, k) => dessineForme(ctx, f, x, formes.length > 1 ? (k ? 98 : 60) : 78, formes.length > 1 ? 11 : 13, 'iso', true, mat, pl));
-    ctx.font = "600 10px 'Exo 2'"; ctx.fillStyle = '#9db9d8'; ctx.fillText(txt, x, 124);
-    if (perte != null) { ctx.font = '700 11px Rajdhani'; ctx.fillStyle = perte ? '#ffb547' : '#5fe0a0'; ctx.fillText(perte ? perte + ' perdus' : '0 perdu', x, 140); }
+    if (!petit()) { ctx.font = "600 10px 'Exo 2'"; ctx.fillStyle = '#9db9d8'; ctx.fillText(txt, x, 124); }
+    if (perte != null) { ctx.font = petit() ? '700 15px Rajdhani' : '700 11px Rajdhani'; ctx.fillStyle = perte ? '#ffb547' : '#5fe0a0'; ctx.fillText(perte ? perte + ' perdus' : '0 perdu', x, 140); }
   };
   col(32, 'Coulée', [L], '16 cubes');
   col(92, 'Coupe G2', [sauf(G.EST), garde(G.EST)], 'ouest + est', 0);

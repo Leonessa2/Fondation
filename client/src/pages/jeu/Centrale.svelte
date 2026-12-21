@@ -70,6 +70,10 @@
       .filter(([, kg]) => kg > 0),
   );
 
+  // D1441 : au téléphone, les combustibles qu'on n'a nulle part tiennent en une ligne.
+  const absents = $derived(centrale.priorites.filter((c) => (centrale.stock[c] ?? 0) <= 0 && enStock(c) <= 0));
+  const montres = $derived(compact ? centrale.priorites.filter((c) => !absents.includes(c)) : centrale.priorites);
+
   // --- Puissance -------------------------------------------------------------------------------
 
   const modeActuel = $derived(centrale.mode);
@@ -196,7 +200,7 @@
            attend à l'Entrepôt. D916 : pas de bouton « Ravitailler » ; on charge depuis l'inventaire (un clic sur le combustible). L'ordre de priorité est dans les réglages des lignes. -->
       <p class="aide-c"><Icone trace={SIGNES.info} taille={14} />{t.stockage_aide}</p>
       <div class="stockage">
-        {#each centrale.priorites as combustible (combustible)}
+        {#each montres as combustible (combustible)}
           {@const enCentrale = centrale.stock[combustible] ?? 0}
           {@const reserve = enStock(combustible)}
           {@const brule = bilan.centrale.combustibles_kg_h[combustible] ?? 0}
@@ -220,6 +224,7 @@
           </div>
         {/each}
       </div>
+      {#if compact && absents.length > 0}<p class="sous">{remplir(t.rien_de, { noms: absents.map((c) => nomObjet(c)).join(', ') })}</p>{/if}
     </div>
   </section>
   {/if}
@@ -676,6 +681,24 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+  }
+  .cjx.m .stockage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cjx.m .ouvre {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    gap: 2px 10px;
+    align-items: center;
+    min-height: 52px;
+  }
+  .cjx.m .vue {
+    grid-row: 1 / span 3;
+    height: 52px;
+  }
+  .cjx.m .sous {
+    grid-column: 2 / -1;
+    font-size: 12px;
   }
   .carte-c .nom {
     max-width: 100%;

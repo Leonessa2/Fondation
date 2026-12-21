@@ -243,3 +243,9 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Page de la flotte** : « Ramasser en soute » et tous les gestes sur place sont dans la carte « À l'arrêt », au-dessus des équipements.
 - **Colonne de gauche** : État, Métropole et Capitale reviennent en bas (défait ce point de D1432).
 - Tests `pleine_elle_ramasse_puis_on_jette`, `une_flotte_surchargee_va_moins_vite` ; Wiki.
+
+**D1441 · 21/12/2026 · Ergonomie : les derniers points faisables sans choix de jeu** (Preda, 21/12 : « poursuit »). Codé.
+- **Entrepôt au téléphone** : trois objets par rangée, les filtres sur une seule rangée qui glisse ; moins de 2 écrans au lieu de 2,7 pour 20 objets.
+- **Chaudières au téléphone** : un combustible par ligne ; ceux qu'on n'a nulle part tiennent en une phrase. 2,8 écrans au lieu de 3,4.
+- **Façonneuse** : les légendes dessinées dans les croquis grandissent aussi sur une planche réduite.
+- **Envoyer ses Réparateurs** (O3) : dans « À décider » du Gouvernement et au Chantier d'une structure d'État abîmée, un bouton ouvre la carte sur ce lieu, avec sa flotte de Réparateurs déjà choisie. Absent si elle est en route, ou si l'Essaim tient la structure. Aucune règle ne change.
