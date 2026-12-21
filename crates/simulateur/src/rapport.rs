@@ -32,6 +32,7 @@ fn nom_batiment(id: IdBatiment) -> &'static str {
         IdBatiment::Radar => "Radar",
         IdBatiment::Gare => "Gare",
         IdBatiment::LanceMissiles => "Lance-missiles",
+        IdBatiment::Cuisine => "Cuisine",
         IdBatiment::Bourse => "Bourse",
         IdBatiment::Recycleur => "Recycleur",
         IdBatiment::Perimetre => "Périmètre",

@@ -166,6 +166,8 @@ mod tests {
                     | IdBatiment::Caserne
                     | IdBatiment::Radar
                     | IdBatiment::Gare
+                    // D1433 : la Cuisine puise dans l'Entrepôt.
+                    | IdBatiment::Cuisine
             );
             assert_eq!(stockage(d, &etat, id).is_some(), attendu, "{id:?}");
         }

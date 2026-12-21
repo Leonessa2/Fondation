@@ -180,3 +180,16 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - Arrêtée, ses dégâts baissent de 1 point par heure réelle ; de 6 avec des rations (une ration rend 20 points) ; de 12, sans ration, à la colonie, au Spatioport et près d'un Superviseur, d'une Métropole, de la Capitale, de l'Iris ou d'un bastion debout. En marche, elle ne guérit pas.
 - « Les units doivent avoir le même fonctionnement, qu'elles soient gérées par l'État, etc. » : les escouades des villes et des bastions gardent leurs blessures d'un combat à l'autre (moyenne des survivantes, `gestion.blesses`), tirent selon leur état et guérissent de 12 points par heure. Elles se déplacent en train : elles ne consomment pas de ration.
 - Chiffres provisoires, décidés par Claude (`[unites.repas]`). Q-K333 fermée.
+
+**D1433 · 21/12/2026 · La Cuisine des rations dans le jeu** (Preda, 21/12 : « Oui, code-la », maquette v5.4 de l'atelier). Codé.
+- **Bâtiment « Cuisine »**, 22ᵉ de la colonie : kit chez Agency pour les Workers (5 000 TX, 4 MW). Une ligne, puis une de plus tous les 10 niveaux ; toutes tournent ensemble, au régime du courant. Onglets : Fonctionnement, une page par ligne, Livre de recettes, Stockage, Niveau.
+- **Plan de travail**, plein écran, fidèle à la maquette : garde-manger et machines, entrées, carnet, goûter, sauvegarder, produire par fournées. Les codes cachés des denrées restent au serveur : le navigateur ne reçoit que ce que le joueur a goûté.
+- **Livre à versions** : chaque montage qui réussit est gardé avec ses étoiles (Productivité, Consommation) et se pose sur une ligne en un clic.
+- **Six rations, qui sont des carburants de Marines** (D1431) : 200 à 300 km par ration, 260 à 390 avec de l'huile, contre 50 pour celle de Defense Steel. Une flotte mange d'abord les moins nourrissantes ; au repos, un plat rend de l'état en proportion de ses km.
+- **Denrées** (Q-CUI17, 18) : celles de saison s'achètent par flotte aux fermes hydroponiques existantes, et périssent à l'Entrepôt (compost), pas en soute ; protéine, gel, eau et huile chez Agency. **Machines** à l'Enseigne ou au Constructeur ; le Couteau est fourni.
+- Journal : rations prêtes, denrées périmées. Les rations ne se revendent pas : la Cuisine ne fait pas de TX. Le simulateur n'a donc pas de geste de plus (ses joueurs n'ont pas de Marines).
+- PROVISOIRE, valeurs de Claude : prix, MW, temps, km, niveaux de découverte (0, 10, 15, 20), recettes du Constructeur, effets des machines de la maquette (Q-CUI1, 2, 15), fermes et saisons de chaque denrée.
+
+**D1434 · 21/12/2026 · Le signal d'un nouveau message du tchat** (Preda, 21/12 : « une alerte sonore ou un petit point dans la favicon »). Codé.
+- Un message d'un autre colon (planète ou ligue) met un point rouge sur l'icône de l'onglet et le nombre de messages devant son titre, compte au badge du Canal Radio, et joue le son « message », même onglet caché. Ouvrir le Canal Radio vaut lecture.
+- Le jeu relit le tchat toutes les 45 s. Le volume du son est celui des effets.

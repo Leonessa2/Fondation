@@ -160,6 +160,20 @@ import obj_minerai_diamantifere from '../images/obj_minerai_diamantifere.png';
 import obj_presse from '../images/obj_presse.jpg';
 import obj_survivant from '../images/obj_survivant.jpg';
 import obj_camp_noir from '../images/obj_camp_noir.jpg';
+// D1433 : la Cuisine (cases des planches de Preda ; bannière : Ricardo Gomez Angel, Unsplash).
+import banCuisine from '../images/ban_cuisine.webp';
+import obj_fraises from '../images/obj_fraises.jpg';
+import obj_poires from '../images/obj_poires.jpg';
+import obj_racines from '../images/obj_racines.jpg';
+import obj_champignons_rouges from '../images/obj_champignons_rouges.jpg';
+import obj_champignons_verts from '../images/obj_champignons_verts.jpg';
+import obj_cuisine_couteau from '../images/obj_cuisine_couteau.jpg';
+import obj_tarte_fraises from '../images/obj_tarte_fraises.jpg';
+import obj_galette_racines from '../images/obj_galette_racines.jpg';
+import obj_barre_proteinee from '../images/obj_barre_proteinee.jpg';
+import obj_compote_poires from '../images/obj_compote_poires.jpg';
+import obj_poelee_forestiere from '../images/obj_poelee_forestiere.jpg';
+import obj_bouillon from '../images/obj_bouillon.jpg';
 
 export const IMAGES = { fond, base, metropole, capitale, superviseur: supTour, supRelais, bastion: bastionRoc, bastionNid, bastionReserve, predaciens: bastionPredaciens, operateurs: banCommandement, supGare, supGlobe, supRadars, supVers, soute: vehSoute, hordeTete, station, f1Vol, cristaux, campNoir: obj_camp_noir };
 
@@ -179,6 +193,7 @@ export const BANNIERES: Partial<Record<IdBatiment, string>> = {
   perimetre: banPerimetre,
   fusionneur: banFusionneur,
   recycleur: banRecycleur,
+  cuisine: banCuisine,
 };
 
 /** Photo d'un équipement de la Centrale (salle des machines). */
@@ -188,6 +203,18 @@ export const PHOTOS_PIECES: Record<Piece, string> = { pompe, chaudiere, turbine 
  * Sans image : son dessin au trait. Preda remplacera ces images par les siennes (D526). */
 const PHOTOS_OBJETS: Record<string, string> = {
   // L'équipage (D609) : ses portraits.
+  fraises: obj_fraises,
+  poires: obj_poires,
+  racines: obj_racines,
+  champignons_rouges: obj_champignons_rouges,
+  champignons_verts: obj_champignons_verts,
+  cuisine_couteau: obj_cuisine_couteau,
+  tarte_fraises: obj_tarte_fraises,
+  galette_racines: obj_galette_racines,
+  barre_proteinee: obj_barre_proteinee,
+  compote_poires: obj_compote_poires,
+  poelee_forestiere: obj_poelee_forestiere,
+  bouillon: obj_bouillon,
   graham: avatarGraham,
   charly: avatarCharly,
   pompe,
@@ -324,5 +351,6 @@ export function photoObjet(objet: string): string | undefined {
     const [, famille, generation] = tourelle;
     return PHOTOS_TOURELLES[generation === '0' ? `${famille}_0` : famille] ?? PHOTOS_TOURELLES[famille] ?? PHOTOS_OBJETS.tourelle;
   }
-  return PHOTOS_OBJETS[objet.replace(/_\d$/, '')];
+  // D1433 : un plat supérieur a l'image du plat.
+  return PHOTOS_OBJETS[objet.replace(/_(?:\d|sup)$/, '')];
 }

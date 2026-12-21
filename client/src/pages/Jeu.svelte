@@ -63,6 +63,7 @@
   import Arrivee from './jeu/Arrivee.svelte';
   import Prologue from './jeu/Prologue.svelte';
   import { api } from '../lib/api';
+  import { afficherSignal, guetterTchat, tchat } from '../lib/tchat.svelte';
   import { session } from '../lib/etat.svelte';
   import type { EtatPrologue } from '../types/EtatPrologue';
   import FinChapitre from './jeu/FinChapitre.svelte';
@@ -299,6 +300,11 @@
     }, 400);
     return () => clearInterval(ronde);
   });
+
+  // D1434 : un nouveau message du tchat se voit sur l'onglet du navigateur (citoyens seulement, comme le tchat).
+  const citoyen = $derived((jeu.vue?.etat.tutoriel ?? 0) >= TUTO.LIBRE);
+  $effect(() => (citoyen ? untrack(guetterTchat) : undefined));
+  $effect(() => afficherSignal(tchat.non_lus));
 
   // Le Canal Radio n'existe pas à l'écran tant que l'IA ne l'a pas présenté (D531).
   const radioOuverte = $derived.by(() => {

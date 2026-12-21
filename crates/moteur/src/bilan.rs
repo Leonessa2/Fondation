@@ -120,6 +120,9 @@ pub struct Bilan {
     /// Variation de chaque objet de l'Entrepôt, par heure (kg ou unités).
     pub debits: BTreeMap<String, f64>,
     pub machines: BTreeMap<IdBatiment, Machine>,
+    /// D1433 : l'allure de la Cuisine (1 : ses fournées durent leur temps).
+    #[serde(default)]
+    pub regime_cuisine: f64,
     /// D1183 : les lignes de la Façonneuse qui tournent en même temps que la principale.
     #[serde(default)]
     pub lignes_paralleles: Vec<LigneParallele>,
@@ -810,6 +813,8 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
             }
             // D1124 : les machines de la ligne qui produit.
             IdBatiment::Faconneuse => mw += crate::faconneuse::mw(etat),
+            // D1433 : les machines des lignes qui cuisinent.
+            IdBatiment::Cuisine => mw += crate::cuisine::mw(etat),
             _ => {}
         }
         demande_mw += mw;
@@ -1011,6 +1016,19 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
         resultat = flux(d, etat, &robots, alimentation, rendement, bas);
     }
     let entrepot_kg_h = poids_par_heure(d, &resultat.debits);
+    // D1433 : la Cuisine, à l'allure des ateliers (le courant, l'état, l'avantage des Workers).
+    let atelier = 1.0 + etat.fiche_ligue(d).map_or(0.0, |l| l.debit_pct) / 100.0;
+    let regime_cuisine = alimentation * rendement * atelier;
+    let nominal = crate::cuisine::rations_h(etat) * atelier;
+    if nominal > 0.0 {
+        let debit = nominal * alimentation * rendement;
+        let machine = Machine {
+            capacite_h: nominal,
+            debit_h: debit,
+            frein: frein_machine(debit, nominal, debit, alimentation),
+        };
+        resultat.machines.insert(IdBatiment::Cuisine, machine);
+    }
     // D860 : la consommation des réseaux, payée à l'usage.
     let reseau_conso: BTreeMap<String, f64> = [
         ("electricite", reseau_mw.min(demande_mw).max(0.0)),
@@ -1053,6 +1071,7 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
         entrepot_kg_h,
         debits: resultat.debits,
         machines: resultat.machines,
+        regime_cuisine,
         lignes_paralleles: resultat.paralleles,
         radar_u: crate::dome::rayon_radar(d, etat),
         vue_u: crate::dome::vue(d, etat).0,
@@ -1172,10 +1191,11 @@ mod tests {
             .map(|id| consommation_batiment_mw(d, id, 0))
             .sum();
         // D1328 : sans la Tour de drones ni l'Atelier (1,5 MW chacun) ; D1332 : + 1 MW pour le Labo ; D1333 : + 2,5 MW pour la Caserne, le Radar, la Gare et le Lance-missiles.
-        assert!((batiments - 37.0).abs() < 1e-9, "{batiments}");
+        // D1433 : + 1 MW pour la Cuisine à l’arrêt.
+        assert!((batiments - 38.0).abs() < 1e-9, "{batiments}");
         let bilan = calculer(&etat);
         assert!(
-            (bilan.demande_mw - 48.0).abs() < 1e-9,
+            (bilan.demande_mw - 49.0).abs() < 1e-9,
             "{}",
             bilan.demande_mw
         );
@@ -1333,14 +1353,14 @@ mod tests {
         etat.foreuse.profondeurs = vec![100; 8];
         let bilan = calculer(&etat);
         assert!(
-            (bilan.demande_mw - 65.0).abs() < 1e-9,
+            (bilan.demande_mw - 66.0).abs() < 1e-9,
             "{}",
             bilan.demande_mw
         );
         // Prioritaires : Commandement 2,5 + 2 baies 10 + Périmètre 2 = 14,5 MW.
         assert!((bilan.prioritaire_mw - 14.5).abs() < 1e-9);
         assert_eq!(bilan.alimentation_prioritaire, 1.0);
-        let attendu = (bilan.centrale.net_mw - 14.5) / (65.0 - 14.5);
+        let attendu = (bilan.centrale.net_mw - 14.5) / (66.0 - 14.5);
         assert!((bilan.alimentation - attendu).abs() < 1e-9);
         // D1414 : la surcharge de la Centrale baisse aussi l'état de la colonie, donc le rendement.
         assert!(bilan.rendement < 1.0);
@@ -1456,7 +1476,8 @@ mod tests {
         // l'Assembleuse).
         assert!(
             // D1328 : sans la Tour de drones ni l'Atelier ; D1332, D1333 : avec le Labo et les quatre nouveaux.
-            (bilan.etat_base_pct - 2660.0 / 29.0).abs() < 1e-9,
+            // D1433 : et la Cuisine.
+            (bilan.etat_base_pct - 2760.0 / 30.0).abs() < 1e-9,
             "{}",
             bilan.etat_base_pct
         );

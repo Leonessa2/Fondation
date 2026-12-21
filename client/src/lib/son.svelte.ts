@@ -38,9 +38,10 @@ export function reglerEffets(volume: number): void {
 const ECART: Partial<Record<Effet, number>> = { tir: 90, explosion: 140, message: 400 };
 const derniers: Partial<Record<Effet, number>> = {};
 
-export function sonner(effet: Effet): void {
+/** `cache` : sonner même quand l'onglet du jeu n'est pas à l'écran (un message du tchat, D1434). */
+export function sonner(effet: Effet, cache = false): void {
   const url = adresses[effet];
-  if (!url || effets.volume <= 0 || document.hidden) return;
+  if (!url || effets.volume <= 0 || (document.hidden && !cache)) return;
   const t = performance.now();
   if (t - (derniers[effet] ?? -1e9) < (ECART[effet] ?? 60)) return;
   derniers[effet] = t;

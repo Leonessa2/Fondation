@@ -16,6 +16,7 @@ import type { EtatBastion } from "./EtatBastion";
 import type { EtatBatiment } from "./EtatBatiment";
 import type { EtatCentrale } from "./EtatCentrale";
 import type { EtatCommandement } from "./EtatCommandement";
+import type { EtatCuisine } from "./EtatCuisine";
 import type { EtatForeuse } from "./EtatForeuse";
 import type { EtatRaffinerie } from "./EtatRaffinerie";
 import type { EtatRecette } from "./EtatRecette";
@@ -91,6 +92,10 @@ assembleuse: EtatRecette,
  * D1176 : le Constructeur, atelier des moules.
  */
 constructeur: EtatRecette, 
+/**
+ * D1433 : la Cuisine (lignes, carnet, livre de recettes) et la fraîcheur des denrées de l'Entrepôt.
+ */
+cuisine?: EtatCuisine, 
 /**
  * Les modules posés dans les bâtiments (D572) : la presse au Chantier, le bras chargeur au
  * Recycleur…

@@ -263,6 +263,8 @@ fn avancer_tout(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     // La forme de l'équipage est écrite à cette heure (D609).
     crate::equipage::regler_tous(d, etat, maintenant);
     crate::interet::expirer(etat, maintenant);
+    // D1433 : les denrées de l'Entrepôt vieillissent.
+    crate::cuisine::conserver(d, etat, maintenant);
     if maintenant > depuis && etat.tutoriel >= crate::etat::TUTO_LIBRE {
         crate::stockage::alerter(d, etat, maintenant);
     }
@@ -283,6 +285,9 @@ fn avancer_sans_cargo(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
         // D943 : les modules de ligne vident l'Excavation et ravitaillent la Centrale.
         crate::modules_ligne::agir(d, etat);
         reste_h -= pas;
+        // D1433 : les fournées de la Cuisine.
+        let instant = maintenant - (reste_h * 3600.0).round() as i64;
+        crate::cuisine::cuire(d, etat, bilan.regime_cuisine, pas, instant);
         morceaux += 1;
     }
     let depuis = std::mem::replace(&mut etat.calcule_le, maintenant);
@@ -337,6 +342,10 @@ fn prochain_pas(d: &Donnees, etat: &EtatBase, bilan: &Bilan) -> f64 {
     }
     // D943 : un module de ligne a à agir.
     if let Some(t) = crate::modules_ligne::prochain(d, etat, bilan) {
+        plus_tot(t);
+    }
+    // D1433 : une série de la Cuisine finit.
+    if let Some(t) = crate::cuisine::prochaine_h(etat, bilan.regime_cuisine) {
         plus_tot(t);
     }
     // Un stock de l'Entrepôt se vide.

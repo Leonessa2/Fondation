@@ -6,6 +6,7 @@
   import { contenuCargo, fiche, jeu, marquerLu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { lire, type Ligne } from '../../lib/journal';
   import { api, ErreurApi, texteErreur } from '../../lib/api';
+  import { suivreTchat, tchatOuvert } from '../../lib/tchat.svelte';
   import type { MessageTchat } from '../../types/MessageTchat';
   import type { TchatPlanete } from '../../types/TchatPlanete';
   import Lien from '../../lib/Lien.svelte';
@@ -55,12 +56,15 @@
   let refus = $state('');
   $effect(() => {
     if (!ui.radio || !citoyen) return;
+    tchatOuvert();
     let fini = false;
     const relire = () =>
       api
         .tchat()
         .then((c) => {
-          if (!fini) tchat = c;
+          if (fini) return;
+          tchat = c;
+          suivreTchat(c);
         })
         .catch(() => {});
     relire();

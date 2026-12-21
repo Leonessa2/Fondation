@@ -603,17 +603,24 @@ export function marcheurs(flotte: Flotte): number[] {
   return flotte.vaisseaux.flatMap((v, i) => (ficheVaisseau(v.modele)?.unite ? [i] : []));
 }
 
+/** D1433 : tout ce qui nourrit une unité dans une soute : les km de chaque ration, la moins nourrissante d'abord (comme
+ * `rations::ReglesRepas::aliments`). */
+function rationsDe(soute: Partial<Record<string, number>>): number[] {
+  const r = jeu.catalogue!.flottes.unites.repas;
+  return [{ objet: r.objet, km: r.km }, ...r.plats].flatMap((p) => Array.from({ length: Math.min(5000, Math.floor((soute[p.objet] ?? 0) + 1e-6)) }, () => p.km));
+}
+
 /** D1431 : l'allure de chaque unité qui marche si la flotte partait maintenant (1 : nourrie, pleine vitesse), par position.
  * Comme le moteur (`rations::allures`). */
 export function allures(flotte: Flotte): Map<number, number> {
   const r = jeu.catalogue!.flottes.unites.repas;
   const commune = flotte.repartir || flotte.vaisseaux.length < 2;
-  let reste = flotte.soute[r.objet] ?? 0;
+  let reste = rationsDe(flotte.soute).length;
   return new Map(
     marcheurs(flotte).map((i) => {
       const v = flotte.vaisseaux[i];
       let nourrie = (v.repas?.reste_km ?? 0) > 1e-6;
-      if (!nourrie && (commune ? reste : Math.min(reste, v.soute?.[r.objet] ?? 0)) >= 1 - 1e-6) {
+      if (!nourrie && (commune ? reste : Math.min(reste, rationsDe(v.soute ?? {}).length)) >= 1) {
         nourrie = true;
         reste -= 1;
       }
@@ -633,16 +640,16 @@ export function etatEscouades(blesses: Blessures | undefined, instant: number): 
 /** D1431 : les rations de la flotte et ce qu'elles lui font marcher à pleine vitesse, en km : jusqu'à la première unité
  * qui n'en a plus. */
 export function porteeRations(flotte: Flotte): { n: number; km: number } {
-  const r = jeu.catalogue!.flottes.unites.repas;
-  const n = Math.floor((flotte.soute[r.objet] ?? 0) + 1e-6);
+  const rations = rationsDe(flotte.soute);
+  const n = rations.length;
   const qui = marcheurs(flotte).map((i) => flotte.vaisseaux[i]);
   if (qui.length === 0) return { n, km: 0 };
   const entamees = qui.map((v) => v.repas?.reste_km ?? 0);
   if (!flotte.repartir && flotte.vaisseaux.length > 1) {
-    return { n, km: Math.min(...qui.map((v, i) => entamees[i] + Math.floor((v.soute?.[r.objet] ?? 0) + 1e-6) * r.km)) };
+    return { n, km: Math.min(...qui.map((v, i) => entamees[i] + rationsDe(v.soute ?? {}).reduce((s, km) => s + km, 0))) };
   }
   // Chacune en prend une quand la sienne est finie : la première à qui il en manque ralentit la flotte.
-  for (let i = 0; i < Math.min(n, 1000); i++) entamees[entamees.indexOf(Math.min(...entamees))] += r.km;
+  for (const km of rations.slice(0, 1000)) entamees[entamees.indexOf(Math.min(...entamees))] += km;
   return { n, km: Math.min(...entamees) };
 }
 

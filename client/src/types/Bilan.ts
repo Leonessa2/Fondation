@@ -63,6 +63,10 @@ entrepot_kg_h: number,
  */
 debits: { [key in string]: number }, machines: { [key in IdBatiment]?: Machine }, 
 /**
+ * D1433 : l'allure de la Cuisine (1 : ses fournées durent leur temps).
+ */
+regime_cuisine: number, 
+/**
  * D1183 : les lignes de la Façonneuse qui tournent en même temps que la principale.
  */
 lignes_paralleles: Array<LigneParallele>, 

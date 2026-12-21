@@ -49,6 +49,10 @@ const PARLEMENT_TOML: &str = include_str!("../../../donnees/parlement.toml");
 const CHANTIERS_TOML: &str = include_str!("../../../donnees/chantiers.toml");
 const FACONNEUSE_TOML: &str = include_str!("../../../donnees/faconneuse.toml");
 const FRONT_TOML: &str = include_str!("../../../donnees/front.toml");
+const CUISINE_TOML: &str = include_str!("../../../donnees/cuisine.toml");
+/// D1433 : les codes cachés des denrées ; le navigateur ne les reçoit pas.
+#[cfg(not(target_arch = "wasm32"))]
+const CUISINE_CODES_TOML: &str = include_str!("../../../donnees/cuisine_codes.toml");
 
 // ---------------------------------------------------------------------------------------
 // Bâtiments
@@ -1775,6 +1779,8 @@ pub struct Donnees {
     pub chantiers: crate::chantiers::FichierChantiers,
     /// D1124 : les lignes programmables de la Façonneuse (machines, matrices, moules, pièces).
     pub faconneuse_lignes: crate::faconneuse::CatalogueFaconneuse,
+    /// D1433 : la Cuisine (denrées, machines, rations).
+    pub cuisine: crate::cuisine::CatalogueCuisine,
 }
 
 /// Les ligues (D24, D584, `donnees/ligues.toml`).
@@ -2112,7 +2118,15 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         chantiers: toml::from_str(CHANTIERS_TOML)?,
         faconneuse_lignes: toml::from_str(FACONNEUSE_TOML)?,
         front: toml::from_str(FRONT_TOML)?,
+        cuisine: toml::from_str(CUISINE_TOML)?,
     };
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let mut codes: BTreeMap<String, Vec<String>> = toml::from_str(CUISINE_CODES_TOML)?;
+        for denree in &mut d.cuisine.denrees {
+            denree.code = codes.remove(&denree.objet).unwrap_or_default();
+        }
+    }
     crate::armes::deployer(&mut d);
     // D1328 : la Tour de drones et l'Atelier des véhicules ne sont plus des bâtiments de la colonie.
     d.batiments
@@ -2123,6 +2137,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
     deployer_generateurs(&mut d);
     crate::modules_ligne::deployer(&mut d);
     crate::faconneuse::deployer_coulees(&mut d);
+    crate::cuisine::deployer(&mut d);
     placer_missions(&mut d);
     // D1154 : ce qui revient au stock d'une mine, c'est ce qu'extraient ses robots d'État.
     if let Some(r) = &d.capitale.mine_stock.robots {
@@ -2340,6 +2355,11 @@ mod tests {
         cites.extend(d.depart.entrepot.keys().cloned());
         cites.extend(d.depart.arrivee.entrepot.keys().cloned());
         cites.push(d.production.raffinerie.charge.clone());
+        let c = &d.cuisine;
+        cites.extend(c.denrees.iter().map(|x| x.objet.clone()));
+        cites.extend(c.rations.iter().flat_map(|r| r.fournee.keys().cloned()));
+        let r = &c.regles;
+        cites.extend([&r.huile, &r.eau, &r.compost, &r.epluchures].map(Clone::clone));
         cites.extend(d.flottes.vaisseaux.iter().map(|v| v.id.clone()));
         cites.extend(d.flottes.equipements.iter().map(|e| e.id.clone()));
         for e in &d.flottes.equipements {

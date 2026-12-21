@@ -4,4 +4,4 @@
  * Les 17 bâtiments communs d'une base (BIBLE §5.4.2 ; D979 : l'Atelier des véhicules ; D983 : la Bourse ; D1142 : le
  * Constructeur).
  */
-export type IdBatiment = "commandement" | "centrale" | "tour_drones" | "entrepot" | "quai" | "spatioport" | "foreuse" | "raffinerie" | "fonderie" | "faconneuse" | "assembleuse" | "constructeur" | "chantier" | "labo" | "atelier_vehicules" | "fusionneur" | "recycleur" | "bourse" | "perimetre" | "caserne" | "radar" | "gare" | "lance_missiles";
+export type IdBatiment = "commandement" | "centrale" | "tour_drones" | "entrepot" | "quai" | "spatioport" | "foreuse" | "raffinerie" | "fonderie" | "faconneuse" | "assembleuse" | "constructeur" | "chantier" | "labo" | "atelier_vehicules" | "fusionneur" | "recycleur" | "bourse" | "perimetre" | "caserne" | "radar" | "gare" | "lance_missiles" | "cuisine";

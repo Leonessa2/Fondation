@@ -509,6 +509,10 @@ article = [
   { objet = "peches", prix_tx = 2.8, saison = "ete" },
   { objet = "raisins", prix_tx = 2.6, saison = "automne" },
   { objet = "agrumes", prix_tx = 2.4, saison = "hiver" },
+  # D1433 : les denrées de la Cuisine (maquette v5.4), chacune en ses saisons. PROVISOIRE : prix, fermes.
+  { objet = "fraises", prix_tx = 3.2, saison = "ete" },
+  { objet = "poires", prix_tx = 2.4, saison = "ete" },
+  { objet = "poires", prix_tx = 2.4, saison = "automne" },
 ]
 
 [[mine]]
@@ -521,6 +525,9 @@ article = [
   { objet = "tomates", prix_tx = 1.8, saison = "ete" },
   { objet = "courges", prix_tx = 1.4, saison = "automne" },
   { objet = "choux", prix_tx = 1.2, saison = "hiver" },
+  { objet = "racines", prix_tx = 1.4, saison = "printemps" },
+  { objet = "racines", prix_tx = 1.4, saison = "automne" },
+  { objet = "racines", prix_tx = 1.4, saison = "hiver" },
 ]
 
 [[mine]]
@@ -533,6 +540,10 @@ article = [
   { objet = "poivrons", prix_tx = 2.2, saison = "ete" },
   { objet = "champignons", prix_tx = 3.4, saison = "automne" },
   { objet = "poireaux", prix_tx = 1.5, saison = "hiver" },
+  { objet = "champignons_rouges", prix_tx = 2.6, saison = "automne" },
+  { objet = "champignons_rouges", prix_tx = 2.6, saison = "hiver" },
+  { objet = "champignons_verts", prix_tx = 2.4, saison = "hiver" },
+  { objet = "champignons_verts", prix_tx = 2.4, saison = "printemps" },
 ]
 
 # D1157 (Preda, 17/12 : « la carte va posséder des infrastructures qui ne livreront pas la Capitale, mais qui agiront sur

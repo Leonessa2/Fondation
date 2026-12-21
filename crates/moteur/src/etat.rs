@@ -163,6 +163,9 @@ pub struct EtatBase {
     /// D1176 : le Constructeur, atelier des moules.
     #[serde(default)]
     pub constructeur: EtatRecette,
+    /// D1433 : la Cuisine (lignes, carnet, livre de recettes) et la fraîcheur des denrées de l'Entrepôt.
+    #[serde(default, skip_serializing_if = "crate::cuisine::EtatCuisine::vide")]
+    pub cuisine: crate::cuisine::EtatCuisine,
     /// Les modules posés dans les bâtiments (D572) : la presse au Chantier, le bras chargeur au
     /// Recycleur…
     #[serde(default)]
@@ -961,6 +964,7 @@ impl EtatBase {
             chantier: EtatRecette::default(),
             assembleuse: EtatRecette::default(),
             constructeur: EtatRecette::default(),
+            cuisine: Default::default(),
             modules: BTreeMap::new(),
             // La base d'essai a tout ; le colon qui arrive n'a que les préinstallés (`arrivee_avec`).
             en_sommeil: Vec::new(),
@@ -2358,7 +2362,7 @@ mod tests {
     #[test]
     fn la_base_neuve_a_tout_au_niveau_0() {
         let base = EtatBase::neuve(1_000);
-        assert_eq!(base.batiments.len(), 21);
+        assert_eq!(base.batiments.len(), 22);
         assert!(base.batiments.values().all(|b| b.niveau == 0));
         assert_eq!(base.centrale.lignes.len(), 1);
         assert_eq!(base.centrale.lignes[0].chaudieres, vec![Some(1)]);

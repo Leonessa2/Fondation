@@ -61,6 +61,8 @@ pub enum IdBatiment {
     Gare,
     /// D1333 : le Lance-missiles de la colonie, réservé aux Raiders (en kit).
     LanceMissiles,
+    /// D1433 : la Cuisine des rations, réservée aux Workers (en kit).
+    Cuisine,
 }
 
 impl IdBatiment {
@@ -90,12 +92,13 @@ impl IdBatiment {
             IdBatiment::Radar => "radar",
             IdBatiment::Gare => "gare",
             IdBatiment::LanceMissiles => "lance_missiles",
+            IdBatiment::Cuisine => "cuisine",
         }
     }
 
     /// Les bâtiments de la colonie. D1328 (Preda, 20/12) : la Tour de drones et l'Atelier des véhicules n'en sont plus
     /// ([`IdBatiment::RETIRES`]).
-    pub const TOUS: [IdBatiment; 21] = [
+    pub const TOUS: [IdBatiment; 22] = [
         IdBatiment::Commandement,
         IdBatiment::Centrale,
         IdBatiment::Entrepot,
@@ -117,6 +120,7 @@ impl IdBatiment {
         IdBatiment::Radar,
         IdBatiment::Gare,
         IdBatiment::LanceMissiles,
+        IdBatiment::Cuisine,
     ];
 
     /// D1328 : les bâtiments retirés de la colonie. Leurs noms se lisent encore (bases d'avant), le moteur les en retire
@@ -154,6 +158,7 @@ impl<'de> Deserialize<'de> for IdBatiment {
             Radar,
             Gare,
             LanceMissiles,
+            Cuisine,
         }
         Ok(match Lu::deserialize(lecteur)? {
             Lu::Commandement => IdBatiment::Commandement,
@@ -179,6 +184,7 @@ impl<'de> Deserialize<'de> for IdBatiment {
             Lu::Radar => IdBatiment::Radar,
             Lu::Gare => IdBatiment::Gare,
             Lu::LanceMissiles => IdBatiment::LanceMissiles,
+            Lu::Cuisine => IdBatiment::Cuisine,
         })
     }
 }

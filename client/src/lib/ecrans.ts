@@ -29,6 +29,8 @@ export const TOUS_BATIMENTS: IdBatiment[] = [
   'radar',
   'gare',
   'lance_missiles',
+  // D1433 : la Cuisine des rations (en kit, aux Workers).
+  'cuisine',
 ];
 
 /** Ce que le joueur possède dans la colonne de gauche (D569) : la base (bâtiment fixe), une flotte

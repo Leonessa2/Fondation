@@ -209,6 +209,10 @@ pub enum Evenement {
     },
     /// D1428, D1431 : `n` unités de la flotte marchent sans ration : moins vite, et leur état baisse.
     Affamees { flotte: usize, n: usize },
+    /// D1433 : une série de la Cuisine est finie, ses rations sont à l'Entrepôt.
+    RationsPretes { ligne: usize, objet: String, n: u32 },
+    /// D1433 : des denrées de l'Entrepôt ont péri : elles sont devenues du compost.
+    DenreesPerimees { objet: String, kg: f64 },
     /// D862 : une flotte armée a nettoyé un bastion infecté. D1113 : `manque`, elle a perdu le combat contre l'infection.
     Nettoyage {
         flotte: usize,

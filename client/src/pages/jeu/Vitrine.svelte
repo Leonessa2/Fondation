@@ -22,6 +22,7 @@
     tendance,
   } from '../../lib/ventes.svelte';
   import Tendance from './Tendance.svelte';
+  import { dessinObjet } from '../../lib/icones';
   import { pret, TUTO } from '../../lib/visio.svelte';
   import { illustrationVitrine, venduEnMetropole, type Enseigne } from '../../lib/enseignes';
   import textes from '../../textes/fr.json';
@@ -157,7 +158,7 @@
           {@const revente = article.vente != null}
           <article class:dedans={dedans > 0}>
             <span class="image">
-              {#if photo}<img src={photo} alt="" loading="lazy" />{/if}
+              {#if photo}<img src={photo} alt="" loading="lazy" />{:else}{@const dessin = dessinObjet(article.objet, fiche(article.objet)?.categorie ?? '')}<span class="dessin"><Icone trace={dessin.trace} couleur={dessin.couleur} taille={46} /></span>{/if}
               {#if r}<span class="rayon">{r}</span>{/if}
             </span>
             <div class="corps">
@@ -299,6 +300,11 @@
     flex: none;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     background: #0b1220;
+  }
+  .dessin {
+    display: grid;
+    place-items: center;
+    height: 100%;
   }
   .image img {
     display: block;
