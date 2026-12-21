@@ -17,7 +17,7 @@
   import { BANNIERES, IMAGES, PHOTOS_ESSAIM, photoObjet } from '../../lib/images';
   import { fondDe } from '../../lib/images-carte';
   import { nomGenre } from '../../lib/combat.svelte';
-  import { ouSUtilise } from '../../lib/usages';
+  import { ouSUtilise, sertAFabriquer, usageObjet } from '../../lib/usages';
   import { teinteCategorie } from '../../lib/couleurs-categories';
   import type { IdBatiment } from '../../types/IdBatiment';
   import textes from '../../textes/fr.json';
@@ -622,7 +622,7 @@
             <thead><tr><th></th><th>Module</th><th>Sorte</th><th>Effet</th></tr></thead>
             <tbody>
               {#each c.objets.objet.filter((o) => (o.categorie === 'outil' || o.categorie === 'module') && garde(o.id, nomObjet(o.id))) as o (o.id)}
-                <tr>{@render vignette(photoObjet(o.id))}<td>{nomObjet(o.id)}</td><td>{categories[o.categorie] ?? o.categorie}</td><td class="petit">{effets[o.id] ?? '—'}</td></tr>
+                <tr>{@render vignette(photoObjet(o.id))}<td>{nomObjet(o.id)}</td><td>{categories[o.categorie] ?? o.categorie}</td><td class="petit">{effets[o.id] ?? (usageObjet(c, o.id) || '—')}</td></tr>
               {/each}
             </tbody>
           </table>
@@ -801,7 +801,7 @@
         <article id="wiki-composants">
           <h4>Bâtiments-Véhicule<small>D968 · D969 · D971 · D1439</small></h4>
           <p>Ce qui compose un véhicule, posé sur son châssis, terran ou zerg : Navigation, Quai, Générateur, Propulseur… Chacun, sauf le Quai, accueille un objet qui le fait marcher (un androïde, par exemple, ne s’active que dans la Navigation).</p>
-          <p><b>Communs</b> : Navigation (un objet CPU : IA de bord, Graham, Savanah, Androïde Gen I…), <b>Quai</b> (indispensable, le véhicule charge et décharge par lui ; ni stockage, ni MW, ni CPU, et il ne s’améliore pas), <b>Cuve</b> (indispensable, son carburant), Générateur (un objet MW : Cellule d’énergie), Poste de combat (une tourelle), Atelier (un Sonar), Structure (des plaques), Cuve (l’eau et le carburant).</p>
+          <p><b>Communs</b> : Navigation (un objet CPU : IA de bord, Graham, Savanah, Androïde Gen I…), <b>Quai</b> (indispensable, le véhicule charge et décharge par lui ; ni stockage, ni MW, ni CPU, et il ne s’améliore pas), <b>Cuve</b> (indispensable, son carburant et son eau), Générateur (un objet MW : Cellule d’énergie), Poste de combat (une tourelle), Atelier (un Sonar), Structure (des plaques).</p>
           <p><b>Aérien</b> : Propulseur (Moteur A8).</p>
           <p><b>Terrestre</b> : Moteur (Moteur M4). Un véhicule a un seul Moteur ou Propulseur. Le châssis porte son propre poids : le Moteur ou le Propulseur soulève le reste (Bâtiments-Véhicule, leur contenu, la soute). Amélioration d’un Bâtiment-Véhicule ou de la soute : {nombre(c.flottes.regles.amelioration_tx)} TX × {nombre(c.flottes.regles.croissance_cout, 2)}^(niveau − 1), stockage × {nombre(c.flottes.regles.croissance_stockage, 2)} par niveau, niveau {c.flottes.regles.niveau_max} au plus.</p>
           <p>Après chaque amélioration, l’emplacement se recharge avant la suivante (comme les bâtiments de la colonie) : {nombre(c.flottes.regles.amelioration_recharge_s)} s × {nombre(c.flottes.regles.croissance_recharge, 2)}^(niveau atteint − 2), divisé par la vitesse du Spatioport, prise en main comprise ; le véhicule roule et agit pendant la recharge. La fiche du véhicule dit son attaque (selon ce qu’il porte), son armure (celle de son type) et le passif des équipiers allumés à bord.</p>
@@ -1595,7 +1595,7 @@
                 {#each liste as o (o.id)}
                   <tr>
                     {@render vignette(photoObjet(o.id))}
-                    <td class="id">{o.id}</td><td>{nomObjet(o.id)}{#if descriptionObjet(o.id)}<br /><span class="petit humour">{descriptionObjet(o.id)}</span>{/if}</td>
+                    <td class="id">{o.id}</td><td>{nomObjet(o.id)}{#if descriptionObjet(o.id)}<br /><span class="petit humour">{descriptionObjet(o.id)}</span>{/if}{#if usageObjet(c, o.id)}<br /><span class="petit">{usageObjet(c, o.id)} {sertAFabriquer(c, o.id)}</span>{/if}</td>
                     <td>{o.vrac ? 'kg' : 'unités'}</td><td>{nombre(o.poids_kg, 1)} kg</td><td class="petit">{prixTexte(o.id) || '—'}</td>
                     <td class="petit">{ouSUtilise(c, o.id).join(' · ') || '—'}</td>
                   </tr>

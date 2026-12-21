@@ -73,7 +73,7 @@
   import type { VueBase } from '../../types/VueBase';
   import { actif, auTravail, couleurForme, ficheEquipier, formeDe } from '../../lib/equipage';
   import Lot from './Lot.svelte';
-  import { ouSUtilise } from '../../lib/usages';
+  import { ouSUtilise, sertAFabriquer, usageObjet } from '../../lib/usages';
   import Puissance from './Puissance.svelte';
   import ReglagesEtage from './ReglagesEtage.svelte';
   import ReglagesNappe from './ReglagesNappe.svelte';
@@ -92,8 +92,6 @@
   const te = textes.jeu.equipage;
   const noms = textes.jeu.batiments;
   const categories: Record<string, string> = textes.jeu.categories;
-  const usages: Record<string, string> = t.usages;
-  const usagesObjet: Record<string, string> = t.usages_objet;
   const blocages: Record<string, string> = textes.jeu.blocages;
   const generations = textes.jeu.generations;
   const catalogue = jeu.catalogue!;
@@ -718,7 +716,8 @@
         <div class="zone" data-titre={t.zone_description}>
         {#if descriptionObjet(s.objet)}<p class="humour">{descriptionObjet(s.objet)}</p>{/if}
         {#if effet(s.objet)}<p class="effet">{effet(s.objet)}</p>{/if}
-        <p class="note">{usagesObjet[s.objet] ?? usages[categorie] ?? ''}</p>
+        <p class="note">{usageObjet(catalogue, s.objet)}</p>
+        {#if sertAFabriquer(catalogue, s.objet)}<p class="note">{sertAFabriquer(catalogue, s.objet)}</p>{/if}
         </div>
         <div class="zone" data-titre={t.zone_information}>
         <dl class="kvl">
@@ -1315,7 +1314,7 @@
         {:else}
           <div class="zone" data-titre={t.zone_description}>
             {#if effet(objet)}<p class="effet">{effet(objet)}</p>{/if}
-            <p class="note">{usagesObjet[objet] ?? usages.module}</p>
+            <p class="note">{usageObjet(catalogue, objet)}</p>
           </div>
           <div class="zone actions" data-titre={t.zone_actions}>
             {#if debut}
@@ -1437,10 +1436,11 @@
         {@const enSoute =
           (vue.etat.flottes[s.flotte]?.soute[s.objet] ?? 0) > 0 ||
           (!!ficheVaisseau(v.modele)?.unite && estA(vue.etat.flottes[s.flotte], vue.base) && enStock(s.objet) >= 1 - 1e-9)}
-        {#if effet(s.objet) || descriptionObjet(s.objet)}
+        {#if effet(s.objet) || descriptionObjet(s.objet) || usageObjet(catalogue, s.objet)}
           <div class="zone" data-titre={t.zone_description}>
             {#if descriptionObjet(s.objet)}<p class="humour">{descriptionObjet(s.objet)}</p>{/if}
             {#if effet(s.objet)}<p class="effet">{effet(s.objet)}</p>{/if}
+            <p class="note">{usageObjet(catalogue, s.objet)}</p>
           </div>
         {/if}
         <div class="zone" data-titre={t.zone_information}>
@@ -1465,10 +1465,11 @@
         </div>
       {:else if s.genre === 'soute'}
         {@const sel = s}
-        {#if effet(s.objet) || descriptionObjet(s.objet)}
+        {#if effet(s.objet) || descriptionObjet(s.objet) || usageObjet(catalogue, s.objet)}
           <div class="zone" data-titre={t.zone_description}>
             {#if descriptionObjet(s.objet)}<p class="humour">{descriptionObjet(s.objet)}</p>{/if}
             {#if effet(s.objet)}<p class="effet">{effet(s.objet)}</p>{/if}
+            <p class="note">{usageObjet(catalogue, s.objet)}</p>
           </div>
         {/if}
         <div class="zone" data-titre={t.zone_information}>

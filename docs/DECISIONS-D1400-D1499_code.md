@@ -325,3 +325,9 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Parlement** : « Changer » amène la loi à l'écran.
 - **Textes** : « de {nom} » s'élide partout devant une voyelle (« d'Aliare »).
 - **Pas vu** : un vrai téléphone. Le repérage du pillard était forcé pour l'essai (`REPERAGE_PCT=100`).
+
+**D1456 · 21/12/2026 · Une image et un rôle pour chaque objet** (Preda, 21/12 : « ajoute les images et descriptions manquantes »). Codé.
+- 56 images libres de plus (Unsplash, `docs/IMAGES.md`) : pièces et machines des lignes, machines de la Cuisine, calcaire, protéine, gel nutritif, train, modules, blindages, ration, bottes. Aucun objet du jeu n'est plus sans image.
+- Chaque objet dit à quoi il sert, sous sa phrase d'humour : sur sa fiche (Entrepôt, soute, véhicule, module) et dans le Wiki. `usageObjet` prend le texte de l'objet, sinon celui de sa famille (plans, armes, armures…), sinon celui de sa catégorie.
+- « Sert à fabriquer : … » est lu dans les recettes (`sertAFabriquer`) : il reste juste quand elles changent.
+- « S'utilise » nomme aussi la Façonneuse, l'Assembleuse et la Fonderie pour leurs machines et leurs moules, le Lance-missiles pour les missiles.

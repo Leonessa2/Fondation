@@ -204,6 +204,62 @@ import obj_poivrons from '../images/obj_poivrons.jpg';
 import obj_radis from '../images/obj_radis.jpg';
 import obj_raisins from '../images/obj_raisins.jpg';
 import obj_robot_ouvrier from '../images/obj_robot_ouvrier.jpg';
+import obj_barre from '../images/obj_barre.jpg';
+import obj_blindage from '../images/obj_blindage.jpg';
+import obj_bottes from '../images/obj_bottes.jpg';
+import obj_cable_b from '../images/obj_cable_b.jpg';
+import obj_cable_r from '../images/obj_cable_r.jpg';
+import obj_calcaire from '../images/obj_calcaire.jpg';
+import obj_chassis_train from '../images/obj_chassis_train.jpg';
+import obj_circuit from '../images/obj_circuit.jpg';
+import obj_croisillon from '../images/obj_croisillon.jpg';
+import obj_cui_batteur from '../images/obj_cui_batteur.jpg';
+import obj_cui_broyeur from '../images/obj_cui_broyeur.jpg';
+import obj_cui_deshydrateur from '../images/obj_cui_deshydrateur.jpg';
+import obj_cui_diluteur from '../images/obj_cui_diluteur.jpg';
+import obj_cui_four from '../images/obj_cui_four.jpg';
+import obj_cui_four_convection from '../images/obj_cui_four_convection.jpg';
+import obj_cui_infuseur from '../images/obj_cui_infuseur.jpg';
+import obj_cui_lyophilisateur from '../images/obj_cui_lyophilisateur.jpg';
+import obj_cui_micro_ondes from '../images/obj_cui_micro_ondes.jpg';
+import obj_cui_mixeur from '../images/obj_cui_mixeur.jpg';
+import obj_cui_moulin from '../images/obj_cui_moulin.jpg';
+import obj_cui_presse from '../images/obj_cui_presse.jpg';
+import obj_cui_robot_coupe from '../images/obj_cui_robot_coupe.jpg';
+import obj_cui_tamis from '../images/obj_cui_tamis.jpg';
+import obj_demi from '../images/obj_demi.jpg';
+import obj_disque from '../images/obj_disque.jpg';
+import obj_disque_j from '../images/obj_disque_j.jpg';
+import obj_ecrou from '../images/obj_ecrou.jpg';
+import obj_engrenage from '../images/obj_engrenage.jpg';
+import obj_faisceau from '../images/obj_faisceau.jpg';
+import obj_fixation from '../images/obj_fixation.jpg';
+import obj_gel_nutritif from '../images/obj_gel_nutritif.jpg';
+import obj_gen_bouclier from '../images/obj_gen_bouclier.jpg';
+import obj_helice from '../images/obj_helice.jpg';
+import obj_ma_aiguilleur from '../images/obj_ma_aiguilleur.jpg';
+import obj_ma_bras from '../images/obj_ma_bras.jpg';
+import obj_ma_coupeuse from '../images/obj_ma_coupeuse.jpg';
+import obj_ma_empileuse from '../images/obj_ma_empileuse.jpg';
+import obj_ma_formeuse from '../images/obj_ma_formeuse.jpg';
+import obj_ma_melangeur from '../images/obj_ma_melangeur.jpg';
+import obj_ma_peintre from '../images/obj_ma_peintre.jpg';
+import obj_ma_pompe from '../images/obj_ma_pompe.jpg';
+import obj_ma_pont from '../images/obj_ma_pont.jpg';
+import obj_ma_presse from '../images/obj_ma_presse.jpg';
+import obj_ma_tapis from '../images/obj_ma_tapis.jpg';
+import obj_ma_tourneuse from '../images/obj_ma_tourneuse.jpg';
+import obj_ma_tuyau from '../images/obj_ma_tuyau.jpg';
+import obj_module_ravitaillement from '../images/obj_module_ravitaillement.jpg';
+import obj_module_vidage from '../images/obj_module_vidage.jpg';
+import obj_moteur_rail from '../images/obj_moteur_rail.jpg';
+import obj_plaque_r from '../images/obj_plaque_r.jpg';
+import obj_poutre from '../images/obj_poutre.jpg';
+import obj_proteine from '../images/obj_proteine.jpg';
+import obj_ration from '../images/obj_ration.jpg';
+import obj_rouleau_b from '../images/obj_rouleau_b.jpg';
+import obj_rouleau_r from '../images/obj_rouleau_r.jpg';
+import obj_vis from '../images/obj_vis.jpg';
 import hLatterBase from '../images/h_latter_electronics.jpg';
 import hSellrBase from '../images/h_sellr.jpg';
 import sEffort from '../images/s_effort.jpg';
@@ -371,6 +427,73 @@ const PHOTOS_OBJETS: Record<string, string> = {
   minerai_diamantifere: obj_minerai_diamantifere,
   presse: obj_presse,
   survivant: obj_survivant,
+  // D1456 : les pièces et machines des lignes, les machines de la Cuisine, et le reste.
+  barre: obj_barre,
+  blindage_legere: obj_blindage,
+  blindage_moyenne: obj_blindage,
+  blindage_lourde: obj_blindage,
+  blindage_fortifiee: obj_blindage,
+  bottes: obj_bottes,
+  cable_b: obj_cable_b,
+  cable_r: obj_cable_r,
+  calcaire: obj_calcaire,
+  chassis_train: obj_chassis_train,
+  circuit: obj_circuit,
+  croisillon: obj_croisillon,
+  cuisine_batteur: obj_cui_batteur,
+  cuisine_broyeur: obj_cui_broyeur,
+  cuisine_deshydrateur: obj_cui_deshydrateur,
+  cuisine_diluteur: obj_cui_diluteur,
+  cuisine_four: obj_cui_four,
+  cuisine_four_convection: obj_cui_four_convection,
+  cuisine_infuseur: obj_cui_infuseur,
+  cuisine_lyophilisateur: obj_cui_lyophilisateur,
+  cuisine_micro_ondes: obj_cui_micro_ondes,
+  cuisine_mixeur: obj_cui_mixeur,
+  cuisine_moulin: obj_cui_moulin,
+  cuisine_presse: obj_cui_presse,
+  cuisine_robot_coupe: obj_cui_robot_coupe,
+  cuisine_tamis: obj_cui_tamis,
+  demi: obj_demi,
+  disque: obj_disque,
+  disque_j: obj_disque_j,
+  ecrou: obj_ecrou,
+  engrenage: obj_engrenage,
+  faisceau: obj_faisceau,
+  fixation: obj_fixation,
+  gel_nutritif: obj_gel_nutritif,
+  gen_bouclier: obj_gen_bouclier,
+  helice: obj_helice,
+  machine_aiguilleur: obj_ma_aiguilleur,
+  machine_aiguilleur2: obj_ma_aiguilleur,
+  machine_bras: obj_ma_bras,
+  machine_coupeuse: obj_ma_coupeuse,
+  machine_coupeuse2: obj_ma_coupeuse,
+  machine_empileuse: obj_ma_empileuse,
+  machine_empileuse2: obj_ma_empileuse,
+  machine_formeuse: obj_ma_formeuse,
+  machine_formeuse2: obj_ma_formeuse,
+  machine_melangeur: obj_ma_melangeur,
+  machine_peintre: obj_ma_peintre,
+  machine_peintre2: obj_ma_peintre,
+  machine_pompe: obj_ma_pompe,
+  machine_pont: obj_ma_pont,
+  machine_presse: obj_ma_presse,
+  machine_tapis: obj_ma_tapis,
+  machine_tapis2: obj_ma_tapis,
+  machine_tourneuse: obj_ma_tourneuse,
+  machine_tourneuse2: obj_ma_tourneuse,
+  machine_tuyau: obj_ma_tuyau,
+  module_ravitaillement: obj_module_ravitaillement,
+  module_vidage: obj_module_vidage,
+  moteur_rail: obj_moteur_rail,
+  plaque_r: obj_plaque_r,
+  poutre: obj_poutre,
+  proteine: obj_proteine,
+  ration: obj_ration,
+  rouleau_b: obj_rouleau_b,
+  rouleau_r: obj_rouleau_r,
+  vis: obj_vis,
   // D1451 : leurs photos.
   destroyer: nef_destroyer,
   cuirasse: nef_cuirasse,
@@ -405,7 +528,6 @@ const PHOTOS_OBJETS: Record<string, string> = {
   moule_moulin: obj_moule_carre,
   epluchures: obj_compost,
   locomotive: supGare,
-  chassis_train: obj_wagon,
   uni_armement: uni_armement,
   uni_deplacement: uni_deplacement,
   uni_experience: uni_experience,
@@ -423,19 +545,9 @@ const PHOTOS_OBJETS: Record<string, string> = {
   experience_veteran: uni_experience,
   experience_elite: uni_experience,
   sac_dos: uni_sac,
-  bottes: uni_deplacement,
   reacteur_dorsal: uni_sac,
-  blindage_legere: obj_plaque,
-  blindage_moyenne: obj_plaque,
-  blindage_lourde: obj_plaque,
-  blindage_fortifiee: obj_plaque,
-  gen_bouclier: vehGenerateur,
   radar_perimetre: obj_radar,
-  module_vidage: obj_bras_chargeur,
-  module_ravitaillement: obj_bras_chargeur,
-  moteur_rail: obj_moteur_m4,
   matrice_formeuse: obj_moule_carre,
-  ration: obj_barre_proteinee,
   kit_atelier: ban_atelier_vehicules,
   coulee_disque_fer: obj_lingot_fer,
   coulee_carre_fer: obj_lingot_fer,

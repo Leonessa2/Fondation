@@ -33,7 +33,7 @@ export function ouSUtilise(c: Donnees, objet: string): string[] {
   if (categorie === 'combustible') lieux.add(t.chaudieres);
   if (categorie === 'equipement') lieux.add(t.lignes_centrale);
   if (categorie === 'outil') lieux.add(t.outils_centrale);
-  if (categorie === 'robot') lieux.add(nomBatiment('foreuse'));
+  if (objet.startsWith('robx_')) lieux.add(nomBatiment('foreuse'));
   if (objet.startsWith('robx_')) lieux.add(t.maintenance);
   if (categorie === 'baie' || categorie === 'personnel') lieux.add(nomBatiment('commandement'));
 
@@ -45,11 +45,41 @@ export function ouSUtilise(c: Donnees, objet: string): string[] {
 
   // Le reste, par catégorie.
   if (categorie === 'defense' || objet.startsWith('tourelle_')) lieux.add(nomBatiment('perimetre'));
-  if (categorie === 'munition') lieux.add(t.munitions);
+  if (objet === 'munitions') lieux.add(t.munitions);
+  // D1456 : les missiles, les machines des lignes et les moules, l'Hexatag, l'équipement des Marines.
+  if (/^(missile_assaut|contremesure)_/.test(objet)) lieux.add(nomBatiment('lance_missiles'));
+  if (categorie === 'ligne') lieux.add(nomBatiment(objet === 'machine_bras' ? 'assembleuse' : objet.startsWith('moule_') ? 'fonderie' : 'faconneuse'));
+  if (categorie === 'ia') lieux.add(nomBatiment('commandement'));
+  if (objet === 'recrue') lieux.add(nomBatiment('caserne'));
+  if (categorie === 'plan') lieux.add(nomBatiment('chantier'));
   if (categorie === 'vaisseau') lieux.add(nomBatiment('spatioport'));
   if (categorie === 'kit') lieux.add(t.kit);
   if (categorie === 'module') lieux.add(t.module);
   if (categorie === 'document') lieux.add(t.document);
   if (categorie === 'train') lieux.add(t.train);
   return [...lieux];
+}
+
+/** D1456 : à quoi sert un objet, en une phrase : la sienne, celle de sa famille (`plan_`, `arme_`…), sinon celle de sa
+ *  catégorie. */
+export function usageObjet(c: Donnees, objet: string): string {
+  const f = textes.jeu.fiche;
+  const siens: Record<string, string> = f.usages_objet;
+  const familles: Record<string, string> = f.usages_famille;
+  const categories: Record<string, string> = f.usages;
+  const famille = Object.keys(familles).find((k) => objet.startsWith(`${k}_`));
+  const categorie = c.objets.objet.find((o) => o.id === objet)?.categorie ?? '';
+  return siens[objet] ?? siens[objet.replace(/_\d+$/, '')] ?? (famille ? familles[famille] : undefined) ?? categories[categorie] ?? '';
+}
+
+/** D1456 : ce que les recettes du jeu font avec cet objet (« Sert à fabriquer : … »), lu dans les données ; vide si rien. */
+export function sertAFabriquer(c: Donnees, objet: string): string {
+  const p = c.production;
+  const sorties = new Set<string>();
+  for (const r of [...p.faconneuse.recette, ...p.assembleuse.recette, ...p.constructeur.recette, ...p.chantier.recette])
+    if (r.entrees.some((i) => i.objet === objet)) sorties.add(nomObjet(r.sortie));
+  if (sorties.size === 0) return '';
+  const liste = [...sorties];
+  const max = 5;
+  return textes.jeu.fiche.sert_a.replace('{liste}', liste.slice(0, max).join(', ') + (liste.length > max ? '…' : ''));
 }

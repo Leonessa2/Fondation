@@ -322,3 +322,66 @@ Téléchargées avec l'accord de Preda. Originaux dans `maquettes/images_proviso
 | obj_petrole | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Petroleum_sample.jpg) | CC0 |
 
 Écartées après les avoir vues : la locomotive (marque, slogan et drapeau visibles ; la photo de la gare la remplace), le calcaire (posé sur un papier écrit) et le bulbe du Zumwalt (le Sonar avait déjà son illustration).
+
+## Les dernières images manquantes (21/12/2026, D1456)
+
+Licence Unsplash. Originaux dans `maquettes/images_provisoires/sources_d1456/` ; dans le jeu, recadrées en JPEG 480 × 360 (les marques visibles sont hors cadre). Une machine Gen. 2 a l'image de sa Gen. 1.
+
+| Fichier | Source |
+|---|---|
+| obj_calcaire | [Unsplash 4X5ySjDNLPg](https://unsplash.com/photos/4X5ySjDNLPg) |
+| obj_proteine | [Unsplash MUlIfSNODXE](https://unsplash.com/photos/MUlIfSNODXE) |
+| obj_gel_nutritif | [Unsplash SsBAZ59gQAo](https://unsplash.com/photos/SsBAZ59gQAo) |
+| obj_cui_robot_coupe | [Unsplash 2Xixe2dtpXY](https://unsplash.com/photos/2Xixe2dtpXY) |
+| obj_cui_deshydrateur | [Unsplash rMBBxi2ulCg](https://unsplash.com/photos/rMBBxi2ulCg) |
+| obj_cui_lyophilisateur | [Unsplash Qt6ojt3CacE](https://unsplash.com/photos/Qt6ojt3CacE) |
+| obj_cui_moulin | [Unsplash 2AWQLHn7VLI](https://unsplash.com/photos/2AWQLHn7VLI) |
+| obj_cui_broyeur | [Unsplash DRYOPUPaKQM](https://unsplash.com/photos/DRYOPUPaKQM) |
+| obj_cui_infuseur | [Unsplash mcoUdnu7t9Q](https://unsplash.com/photos/mcoUdnu7t9Q) |
+| obj_cui_diluteur | [Unsplash cuqp2Jzz_lY](https://unsplash.com/photos/cuqp2Jzz_lY) |
+| obj_cui_micro_ondes | [Unsplash WtxE9xb0vQU](https://unsplash.com/photos/WtxE9xb0vQU) |
+| obj_cui_four | [Unsplash DI-Z9JzZVQI](https://unsplash.com/photos/DI-Z9JzZVQI) |
+| obj_cui_four_convection | [Unsplash ktVKZRYUP4Y](https://unsplash.com/photos/ktVKZRYUP4Y) |
+| obj_cui_batteur | [Unsplash gLQD-xUeYKA](https://unsplash.com/photos/gLQD-xUeYKA) |
+| obj_cui_mixeur | [Unsplash o-5VPQlSzaA](https://unsplash.com/photos/o-5VPQlSzaA) |
+| obj_cui_tamis | [Unsplash LO1zRWDCCEo](https://unsplash.com/photos/LO1zRWDCCEo) |
+| obj_cui_presse | [Unsplash LnG3ENv8FNc](https://unsplash.com/photos/LnG3ENv8FNc) |
+| obj_barre | [Unsplash tzs6YfTZ2ps](https://unsplash.com/photos/tzs6YfTZ2ps) |
+| obj_vis | [Unsplash SJNicnSjI-o](https://unsplash.com/photos/SJNicnSjI-o) |
+| obj_disque | [Unsplash 11JkjJc3AXU](https://unsplash.com/photos/11JkjJc3AXU) |
+| obj_demi | [Unsplash O4j2-fcjo9A](https://unsplash.com/photos/O4j2-fcjo9A) |
+| obj_engrenage | [Unsplash m4qXRqi-EZI](https://unsplash.com/photos/m4qXRqi-EZI) |
+| obj_helice | [Unsplash VAFwHaR8YA4](https://unsplash.com/photos/VAFwHaR8YA4) |
+| obj_plaque_r | [Unsplash 6SK6dWPdVZY](https://unsplash.com/photos/6SK6dWPdVZY) |
+| obj_disque_j | [Unsplash FMetW3StBaw](https://unsplash.com/photos/FMetW3StBaw) |
+| obj_cable_b | [Unsplash 4v0UxlkPsvE](https://unsplash.com/photos/4v0UxlkPsvE) |
+| obj_cable_r | [Unsplash d6W1Wcxu0xg](https://unsplash.com/photos/d6W1Wcxu0xg) |
+| obj_poutre | [Unsplash icRnKh7J2Hw](https://unsplash.com/photos/icRnKh7J2Hw) |
+| obj_rouleau_b | [Unsplash my2Y6iCMWTk](https://unsplash.com/photos/my2Y6iCMWTk) |
+| obj_rouleau_r | [Unsplash HLjV2sB60f0](https://unsplash.com/photos/HLjV2sB60f0) |
+| obj_ecrou | [Unsplash qHhJkxare7A](https://unsplash.com/photos/qHhJkxare7A) |
+| obj_croisillon | [Unsplash U0xHT41Y2G4](https://unsplash.com/photos/U0xHT41Y2G4) |
+| obj_circuit | [Unsplash mrTVz_fosMY](https://unsplash.com/photos/mrTVz_fosMY) |
+| obj_faisceau | [Unsplash 9vQG6v1md1s](https://unsplash.com/photos/9vQG6v1md1s) |
+| obj_fixation | [Unsplash b-x9iFcCkb8](https://unsplash.com/photos/b-x9iFcCkb8) |
+| obj_ma_tapis | [Unsplash qVpGF1mlaM8](https://unsplash.com/photos/qVpGF1mlaM8) |
+| obj_ma_pont | [Unsplash PXZXr7EASLc](https://unsplash.com/photos/PXZXr7EASLc) |
+| obj_ma_aiguilleur | [Unsplash xoSw4kQMgbk](https://unsplash.com/photos/xoSw4kQMgbk) |
+| obj_ma_coupeuse | [Unsplash Z0MTavs8WVg](https://unsplash.com/photos/Z0MTavs8WVg) |
+| obj_ma_formeuse | [Unsplash _XDK4naBbgw](https://unsplash.com/photos/_XDK4naBbgw) |
+| obj_ma_presse | [Unsplash Di1e1Hnr1Us](https://unsplash.com/photos/Di1e1Hnr1Us) |
+| obj_ma_tourneuse | [Unsplash SiA697XF2ds](https://unsplash.com/photos/SiA697XF2ds) |
+| obj_ma_empileuse | [Unsplash tsWAaXi5kS8](https://unsplash.com/photos/tsWAaXi5kS8) |
+| obj_ma_bras | [Unsplash JUJzjthZnYU](https://unsplash.com/photos/JUJzjthZnYU) |
+| obj_ma_peintre | [Unsplash 2ovBrbfQr0Y](https://unsplash.com/photos/2ovBrbfQr0Y) |
+| obj_ma_pompe | [Unsplash 2Z7K3Oxig98](https://unsplash.com/photos/2Z7K3Oxig98) |
+| obj_ma_tuyau | [Unsplash UoIiVYka3VY](https://unsplash.com/photos/UoIiVYka3VY) |
+| obj_ma_melangeur | [Unsplash krV5aS4jDjA](https://unsplash.com/photos/krV5aS4jDjA) |
+| obj_blindage | [Unsplash LWLlAfKpXew](https://unsplash.com/photos/LWLlAfKpXew) |
+| obj_bottes | [Unsplash x7gz40Z9ObM](https://unsplash.com/photos/x7gz40Z9ObM) |
+| obj_gen_bouclier | [Unsplash XM40OT9lIFM](https://unsplash.com/photos/XM40OT9lIFM) |
+| obj_ration | [Unsplash IYdjK6FGzkM](https://unsplash.com/photos/IYdjK6FGzkM) |
+| obj_moteur_rail | [Unsplash CfSE-yO-0bQ](https://unsplash.com/photos/CfSE-yO-0bQ) |
+| obj_chassis_train | [Unsplash 2UPY1W-LCbA](https://unsplash.com/photos/2UPY1W-LCbA) |
+| obj_module_vidage | [Unsplash XTyNwgCYWTk](https://unsplash.com/photos/XTyNwgCYWTk) |
+| obj_module_ravitaillement | [Unsplash nipgFe8mWB8](https://unsplash.com/photos/nipgFe8mWB8) |
