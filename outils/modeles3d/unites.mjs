@@ -3,6 +3,9 @@
 // 5 armure peinte, 6 toile et métal sombre, 7 lumière, 8 visière, 9 peinture du camp.
 const PI = Math.PI, T = [-1, 1], mel = (a, b, t) => a + (b - a) * t, m3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), plus = (a, x, y, z) => [a[0] + x, a[1] + y, a[2] + z];
 
+/** Une faux : une lame continue de A à C, tirée vers B, faite de tronçons plats qui s'affinent ; w largeur à la racine, e épaisseur relative. */
+const faux = (f, A, B, C, w, e = .30, n = 5) => { const P = (t) => m3(m3(A, B, t), m3(B, C, t), t), W = (t) => w * Math.pow(1 - t, .62) * (1 + .35 * Math.sin(PI * Math.min(1, t * 1.6))) + .0015; for (let i = 0; i < n; i++) f.L.push([[...P(i / n), W(i / n)], [...P((i + 1) / n), W((i + 1) / n)], [6, 2, .006, -10], [e, 0, 0, 0]]); return P; };
+
 /** Patte d'insecte : hanche, cuisse galbée sous sa plaque, genou à éperon, tibia en lame dentelée, griffes. Le pied suit la même
  *  course que sur les sprites : au sol pendant 55 % du cycle, il recule de `pas`. */
 export function patte(f, h, s, pied, ph, pas, lev, R, o) {
@@ -19,27 +22,27 @@ export function patte(f, h, s, pied, ph, pas, lev, R, o) {
 /** Grouillant : coureur bas et sec, deux faux portées haut, crâne en coin. */
 const gru = { gl: [1., .16, .50], f(e, forme) {
   const f = forme(), md = e.m, w = md ? 0 : e.marche ? e.t : 0, B = .34 + (md ? -.14 : e.marche ? Math.sin(e.t * 4 * PI) * .018 : Math.sin(e.t * 2 * PI) * .012), at = e.marche || md ? 0 : Math.sin(e.t * 2 * PI), dos = e.marche ? Math.sin(e.t * 2 * PI) * .03 : 0;
-  f.ell([-.36, B + .0, 0], [.25, .125, .145], 0, .02).ell([-.12, B - .01, 0], [.17, .085, .095], 0, .10).ell([.14, B + .035, 0], [.24, .155, .160], 0, .10).ell([.36, B + .075, 0], [.13, .105, .105], 0, .09);
+  f.ell([-.36, B + .0, 0], [.24, .135, .155], 0, .02).ell([-.12, B - .005, 0], [.17, .085, .100], 0, .10).ell([.14, B + .060, 0], [.23, .185, .185], 0, .10).ell([.36, B + .085, 0], [.14, .115, .115], 0, .09);
   T.forEach((s) => { f.cone([.02, B + .03, s * .12], [.26, B + .09, s * .11], .050, .060, 0, .05); f.cone([-.46, B + .01, s * .09], [-.20, B + .0, s * .10], .055, .035, 0, .05); });
   // la queue, en segments
   const q = [[-.55, B + .02, dos], [-.70, B + .06, dos * 1.6], [-.84, B + .14, dos * 2.2], [-.95, B + .26, dos * 2.6], [-1.02, B + .42, dos * 2.8]]; for (let i = 0; i < 4; i++) f.cone(q[i], q[i + 1], .078 - .016 * i, .062 - .016 * i, i ? 1 : 0, .02); f.cone(q[4], plus(q[4], -.02, .16, 0), .016, .002, 2, .01); [1, 2, 3].forEach((i) => f.cone(plus(q[i], 0, .03, 0), plus(q[i], -.09, .10, 0), .022, .002, 2, .01));
   // le dos : lames qui se chevauchent, crête et piquants
-  [[-.54, .010, .15, .110, .125], [-.40, .030, .18, .135, .158], [-.24, .030, .17, .120, .138], [-.08, .040, .17, .130, .150], [.07, .065, .19, .160, .186], [.22, .085, .17, .150, .176], [.36, .100, .13, .115, .140]].forEach(([x, y, a, b, c], i) => {
+  [[-.54, .010, .15, .110, .125], [-.40, .030, .18, .135, .158], [-.24, .030, .17, .120, .138], [-.08, .040, .17, .130, .150], [.07, .085, .20, .182, .206], [.22, .110, .18, .172, .196], [.36, .115, .14, .128, .152]].forEach(([x, y, a, b, c], i) => {
     f.plaque([x, B + y, 0], [a, b, c], 1, [.24 - .035 * i, 0, 0], .022, .10); f.cone([x - .06, B + y + b * .90, 0], [x - .17, B + y + b + .075 + .022 * (3 - Math.abs(i - 3)), 0], .024, .002, 2, .012);
     if (i % 2) T.forEach((s) => f.cone([x - .02, B + y + b * .55, s * c * .72], [x - .12, B + y + b * .78, s * c * 1.18], .016, .002, 2, .01)); });
   // la tête
-  const hx = .56, hy = B + .095 + (md ? -.09 : at * .02); f.cone([.38, B + .09, 0], [hx - .04, hy, 0], .085, .070, 0, .05); f.ell([hx + .02, hy, 0], [.15, .070, .085], 0, .04, [-.16, 0, 0]);
-  f.plaque([hx - .02, hy + .018, 0], [.215, .095, .112], 1, [-.18, 0, 0], .020, .0); f.plaque([hx + .10, hy + .012, 0], [.115, .060, .070], 1, [-.30, 0, 0], .016, .05); f.cone([hx - .10, hy + .07, 0], [hx - .32, hy + .19, 0], .034, .003, 2, .02);
+  const hx = .56, hy = B + .095 + (md ? -.09 : at * .02); f.cone([.38, B + .09, 0], [hx - .04, hy, 0], .085, .070, 0, .05); f.ell([hx + .02, hy, 0], [.16, .080, .094], 0, .04, [-.16, 0, 0]);
+  f.plaque([hx - .03, hy + .022, 0], [.235, .108, .128], 1, [-.18, 0, 0], .022, .0); f.plaque([hx + .10, hy + .012, 0], [.125, .066, .078], 1, [-.30, 0, 0], .016, .05); f.cone([hx - .12, hy + .08, 0], [hx - .40, hy + .22, 0], .042, .003, 2, .02); T.forEach((s) => { f.cone([hx - .12, hy + .05, s * .09], [hx - .36, hy + .13, s * .20], .036, .003, 2, .02); });
   T.forEach((s) => {
     f.cone([hx - .08, hy + .05, s * .07], [hx - .27, hy + .10, s * .15], .026, .002, 2, .015); f.ell([hx + .085, hy + .018, s * .060], [.020, .012, .011], 4, 0, [-.3, 0, 0]); f.ell([hx + .050, hy + .030, s * .076], [.013, .009, .008], 4, 0, [-.3, 0, 0]);
     f.cone([hx + .02, hy - .045, s * .050], [hx + .16, hy - .055 - at * .01, s * .072], .032, .020, 1, .01); f.cone([hx + .16, hy - .055 - at * .01, s * .072], [hx + .27, hy - .045, s * .018], .020, .002, 2, .008);
     f.cone([hx + .02, hy - .075, s * .030], [hx + .19, hy - .105 - at * .02, s * .030], .026, .010, 0, .02); [.07, .13, .18].forEach((k) => f.cone([hx + k, hy - .035, s * .034], [hx + k + .012, hy - .078, s * .030], .009, .001, 2, .004));
     // la faux : bras, coude, lame plate et tranchante
-    const lv = md ? -.25 : (e.lv || 0) + at * .10 + (e.marche ? Math.sin(e.t * 2 * PI + (s > 0 ? PI : 0)) * .03 : 0), A = [.28, B + .08, s * .13], C = [.35, B + .31 + lv * .5, s * .25], D = [.60, B + .42 + lv, s * .255], F = [.80, B + .29 + lv * 1.5, s * .235], G = [.93, B + .01 + lv * 2, s * .20];
-    f.ell(A, [.075, .070, .065], 0, .05); f.cone(A, C, .046, .038, 0, .03); f.ell(C, [.044, .044, .040], 1, .01); f.cone(plus(C, 0, .02, 0), plus(C, -.09, .11, s * .02), .024, .002, 2, .008); f.cone(C, D, .036, .028, 1, .012);
-    const la = (a, b, r, e2) => { const d = Math.atan2(b[1] - a[1], b[0] - a[0]), l = Math.hypot(b[0] - a[0], b[1] - a[1]) / 2; f.ell(m3(a, b, .5), [l * 1.18, r, e2], 2, .012, [d, 0, 0]); }; la(D, F, .040, .013); la(F, G, .026, .009);
+    const lv = md ? -.25 : (e.lv || 0) + at * .10 + (e.marche ? Math.sin(e.t * 2 * PI + (s > 0 ? PI : 0)) * .03 : 0), A = [.24, B + .13, s * .15], C = [.28, B + .42 + lv * .5, s * .30], D = [.56, B + .56 + lv, s * .31], F = [.84, B + .40 + lv * 1.5, s * .285], G = [1.02, B + .02 + lv * 2, s * .23];
+    f.ell(A, [.090, .085, .078], 0, .05); f.cone(A, C, .058, .046, 0, .03); f.cone(plus(m3(A, C, .30), -.03, 0, s * .02), plus(m3(A, C, .95), -.02, 0, s * .012), .044, .044, 1, .010); f.ell(C, [.054, .054, .048], 1, .01); f.cone(plus(C, 0, .02, 0), plus(C, -.09, .11, s * .02), .024, .002, 2, .008); f.cone(C, D, .044, .036, 1, .012);
+    const la = faux(f, D, plus(F, .14, .14, 0), G, .046, .30); [.42, .58, .74].forEach((k) => { const q = la(k); f.cone(q, plus(q, -.075, -.040, 0), .014, .001, 2, .008); });
     f.cone(D, plus(D, .05, .075, 0), .020, .002, 2, .008);
-    [-.36, -.08, .20].forEach((x, i) => patte(f, [x, B - .03, .11], s, [x + (i - 1) * .27 + (md ? (i - 1) * .06 : 0), md ? .66 : .60], e.course ? w + [0, .30, .54][i] + (s > 0 ? .07 : 0) : e.marche ? w + ((i + (s > 0 ? 1 : 0)) % 2) * .5 : .27, e.course ? .62 : e.marche ? .52 : 0, e.course ? .20 : .17, [.050, .034, .018, .012], { sur: e.course ? .38 : .55, genou: md ? .10 : .17, av: (i - 1) * .03, epine: .06 }));
+    [-.36, .16].forEach((x, i) => patte(f, [x, B - .01, .12], s, [x + (i ? .20 : -.20) + (md ? (i ? .06 : -.06) : 0), md ? .62 : .47], e.course ? w + [0, .46][i] + (s > 0 ? .07 : 0) : e.marche ? w + ((i + (s > 0 ? 1 : 0)) % 2) * .5 : .27, e.course ? .62 : e.marche ? .52 : 0, e.course ? .20 : .17, i ? [.074, .046, .024, .014] : [.092, .054, .027, .016], { sur: e.course ? .38 : .55, genou: md ? .10 : .13, av: (i ? .05 : -.07), epine: .07, ec: .62 }));
     f.ell([-.40, B - .01, s * .118], [.055, .030, .028], 3, .012); f.ell([-.27, B - .005, s * .105], [.036, .022, .022], 3, .012);
   }); return f.L; } };
 
@@ -57,8 +60,9 @@ const ail = { gl: [1., .30, .34], f(e, forme) {
     // les ailes : un os, un coude, trois doigts, et la membrane tendue
     [[.12, 1, 1], [-.12, .72, -1]].forEach(([x, k, r], j) => { const a = (j ? -b : b) * (md ? .3 : .52) + .16, a2 = a - (j ? -1 : 1) * Math.sin(e.t * 2 * PI) * .30 * (md ? 0 : 1) - .10, O = [x, B + .08, s * .09], E = [x + .10 * k, O[1] + Math.sin(a) * .42 * k, O[2] + s * Math.cos(a) * .42 * k], W = [x - .06 * k, E[1] + Math.sin(a2) * .62 * k, E[2] + s * Math.cos(a2) * .62 * k];
       f.cone(O, E, .040 * k, .024 * k, 1, .015); f.cone(E, W, .022 * k, .004, 1, .01); f.cone(E, plus(E, .07, .04, 0), .018, .002, 2, .006);
-      f.ell(plus(m3(O, E, .55), -.16 * k, 0, 0), [.20 * k, .009, .25 * k], 6, .010, [0, 0, -s * a]); f.ell(plus(m3(E, W, .45), -.15 * k, 0, 0), [.19 * k, .008, .33 * k], 6, .010, [0, 0, -s * a2]);
-      [.30, .62].forEach((u) => f.cone(m3(E, W, u), plus(m3(E, W, u), -.30 * k * (1 - u * .35), -.012, 0), .009, .002, 1, .006)); });
+      const pan = (a, b, wa, wb) => f.L.push([[...a, wa * k], [...b, wb * k], [6, 6, .012, -10], [.02, 1, 0, 0]]), rec = (q, w) => plus(q, -w * k * .92, 0, 0), M = m3(E, W, .5);
+      pan(rec(O, .15), rec(E, .19), .15, .19); pan(rec(E, .19), rec(M, .155), .19, .155); pan(rec(M, .155), rec(W, .02), .155, .02);
+      [[E, .46], [m3(E, W, .27), .40], [M, .35], [m3(E, W, .76), .19]].forEach(([q, d]) => f.cone(q, plus(q, -d * k * .90, -.004, 0), .017, .0095, 1, .014)); });
     f.ell([-.22, B - .045, s * .085], [.050, .030, .028], 3, .012);
   }); return f.L; } };
 
@@ -78,6 +82,9 @@ const plusBeh = (f, e) => { const md = e.m, at = e.marche || md ? 0 : Math.sin(e
     [[-.55, 0], [.38, .5]].forEach(([x, d], i) => { const t = ((e.marche ? e.t + d + (s > 0 ? .5 : 0) : .27) % 1 + 1) % 1, sur = t < .6, u = sur ? t / .6 : (t - .6) / .4, X = x + .04 + (e.marche ? .42 * (sur ? .5 - u : u - .5) : 0), Y = e.marche && !sur ? Math.sin(u * PI) * .11 : 0, Z = s * (md ? .62 : .42), K = [x + .06 * (i ? 1 : -1) + (X - x) * .5, Math.max(.30, B - .30) + Y * .7, Z];
       f.cone([x - .15, B + .06, s * .30], plus(K, -.05, .04, s * .03), .105, .060, 0, .05); f.cone([x + .14, B + .04, s * .30], plus(K, .05, .05, s * .02), .100, .055, 0, .05); f.cone(plus(K, .05, .05, s * .05), plus(K, .16, .13, s * .11), .042, .003, 2, .02);
       f.plaque(plus([X, .22 + Y, Z], .035, 0, s * .012), [.125, .115, .125], 1, [-.15, 0, 0], .026, -.5); f.cone([X - .09, .10 + Y, Z], [X - .17, .012 + Y, Z + s * .02], .040, .004, 2, .02); }); });
+  T.forEach((s) => { const bras = (A, C, D, E, F, r, g) => { f.ell(A, [r * 1.7, r * 1.6, r * 1.5], 0, .08); f.cone(A, C, r * 1.15, r * .95, 0, .05); f.cone(plus(m3(A, C, .25), -.03, .03, s * .03), plus(C, -.02, .02, s * .02), r * .95, r * 1.0, 1, .015); f.ell(C, [r * 1.12, r * 1.12, r * 1.0], 1, .02); f.cone(plus(C, -.01, r * .5, 0), plus(C, -.16 * g, .20 * g, s * .05), r * .55, .004, 2, .02); f.cone(C, D, r * .92, r * .72, 1, .02); f.cone(plus(D, -.02, r * .3, 0), plus(D, .06 * g, .17 * g, s * .02), r * .45, .003, 2, .015); const la = faux(f, D, plus(E, .20 * g, .16 * g, 0), F, r * 1.02, .30, 6); [.36, .50, .64, .78].forEach((k) => { const q = la(k); f.cone(q, plus(q, -.15 * g, -.05 * g, 0), r * .28, .002, 2, .012); }); };
+    const v = at * .03;
+    bras([.40, B + .16, s * .32], [.50, B + .56 + v, s * .58], [.92, B + .74 + v * 2, s * .62], [1.40, B + .46 + v * 3, s * .56], [1.70, B - .16 + v * 3, s * .42], .088, 1); bras([.52, B - .06, s * .26], [.74, B + .10 + v, s * .48], [1.02, B + .10 + v, s * .48], [1.28, B - .10 + v, s * .42], [1.42, B - .42 + v, s * .30], .056, .62); });
   [0, 1, 2].forEach((i) => f.cone([-1.02 - .16 * i, B - .04 - .09 * i, 0], [-1.13 - .16 * i, B + .10 - .08 * i, 0], .040 - .008 * i, .003, 2, .02)); return f; };
 
 /** Le Marine : taille d'homme, armure à plaques anguleuses sur une combinaison souple. */
@@ -113,5 +120,5 @@ const inf = { gl: [.10, .42, .75], f(e, forme) {
 export function unites(ancien, forme) {
   const suite = (L, g) => { const f = forme(); f.L.push(...L); return g(f).L; };
   return { gru: { gl: gru.gl, f: (e) => gru.f(e, forme) }, ail: { gl: ail.gl, f: (e) => ail.f(e, forme) }, inf: { gl: inf.gl, f: (e) => inf.f(e, forme) },
-    cra: { gl: ancien.cra.gl, f: (e) => suite(ancien.cra.f(e), (f) => plusCra(f, e)) }, beh: { gl: ancien.beh.gl, f: (e) => suite(ancien.beh.f(e), (f) => plusBeh(f, e)) } };
+    cra: { gl: ancien.cra.gl, f: (e) => suite(ancien.cra.f(e), (f) => plusCra(f, e)) }, beh: { gl: ancien.beh.gl, f: (e) => suite(ancien.beh.f(e).filter((x) => !(x[2][0] === 0 && x[2][1] === 2 && Math.max(x[0][3], x[1][3]) > .045 && Math.min(x[0][0], x[1][0]) > .70 && Math.abs(x[0][2]) > .1)), (f) => plusBeh(f, e)) } };
 }

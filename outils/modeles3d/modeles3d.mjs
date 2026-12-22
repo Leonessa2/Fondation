@@ -22,13 +22,15 @@ const entre = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); if (i 
 
 /* ---- créatures */
 const [ANCIEN, forme] = new Function('patte_', entre(UNITES, 'const PI=Math.PI', 'const H=Object.fromEntries').replace('function patte(', 'function ancienne(').replaceAll(',patte(f,', ',patte_(f,').replaceAll('=>patte(f,', '=>patte_(f,') + ';return [MOD,forme];')(patte), MOD = unites(ANCIEN, forme), NF = 220;
-const GLSL_U = 'uniform vec4 A[220],B[220],C[220],D[220];uniform int N,uZero;uniform vec3 uGlande;uniform float uOrg;\n' + entre(UNITES, 'float h3(vec3 p)', 'float rel(vec3 p,int m)') + `
+const GLSL_U = 'uniform vec4 A[220],B[220],C[220],D[220];uniform int N,uZero;uniform vec3 uGlande;uniform float uOrg;\n' + entre(UNITES, 'float h3(vec3 p)', 'float rel(vec3 p,int m)').replace('  if(t==0)return cone(', `  // D1485 : la lame (t=6), un tronçon de faux : large dans son plan vertical, mince de profil
+  if(t==6){vec3 a=A[i].xyz,ba=B[i].xyz-a,pa=p-a;float l=dot(ba,ba),h=clamp(dot(pa,ba)/l,0.,1.);vec3 n=normalize(cross(ba,vec3(0.,1.,0.))+vec3(0.,0.,1e-5)),u=normalize(cross(n,ba)),q=pa-ba*h;if(D[i].y>.5){vec3 s=n;n=u;u=s;}float w=mix(A[i].w,B[i].w,h),lo=length(q-n*dot(q,n)-u*dot(q,u));vec2 v=vec2(length(vec2(dot(q,u),lo)),dot(q,n)),r=vec2(w,max(w*D[i].x+.0025,D[i].y*.0095));float x=length(v/r),y=length(v/(r*r));return x*(x-1.)/max(y,1e-3);}
+  if(t==0)return cone(`) + `
 uniform float uRel;
 float carte(vec3 p){float d=scene(p);if(d>.08)return d;int m=int(C[mat].y);vec3 q=p/uRel;float n=fbm(q*7.),r=0.;if(m==0)r=.011*(fbm(q*vec3(9.,22.,22.))-.45)+.007*(n-.45);else if(m==1)r=.010*(fbm(q*vec3(24.,9.,9.))-.45)+.0045*sin(q.x*95.+n*14.);else if(m==2)r=.0035*sin(dot(q,vec3(80.,60.,50.))+n*6.);return d-r*uRel;}
 void habit(vec3 p,vec3 n,out vec3 a,out float lu,out float ma){scene(p);int im=mat,m=int(C[im].y);ma=float(m);lu=0.;float n1=fbm(p*6.+3.),n2=fbm(p*13.);bool cre=uRel>.01&&uOrg>.5;
-  if(m==0)a=mix(vec3(.050,.022,.030),vec3(.185,.075,.070),n1)*(.7+.6*n2)*(.55+.45*smoothstep(.0,.35,p.y/uRel));
-  else if(m==1){a=mix(vec3(.026,.019,.028),vec3(.092,.058,.060),smoothstep(.3,.75,n1));if(int(C[im].x)==1){vec3 l=tourne(p-A[im].xyz,D[im].xyz)/B[im].xyz;float bo=smoothstep(.62,.98,length(l.xz))*smoothstep(.75,.1,l.y);a=mix(a,vec3(.42,.27,.19)*(.6+.8*n2),bo*.8);}}
-  else if(m==2){float r=.02;if(int(C[im].x)==0){vec3 ba=B[im].xyz-A[im].xyz;r=mix(A[im].w,B[im].w,clamp(dot(p-A[im].xyz,ba)/dot(ba,ba),0.,1.));}a=mix(vec3(.52,.40,.28),vec3(.070,.042,.040),smoothstep(.004,.055,r/uRel+(n1-.5)*.03))*(.75+.5*n2);}
+  if(m==0){a=mix(vec3(.075,.026,.042),vec3(.255,.088,.094),n1)*(.7+.6*n2)*(.60+.40*smoothstep(.0,.35,p.y/uRel));if(cre)a=mix(a,vec3(.145,.060,.125),smoothstep(.45,.7,fbm(p*2.3+9.))*.6);}
+  else if(m==1){a=mix(vec3(.042,.024,.050),vec3(.145,.078,.118),smoothstep(.3,.75,n1));if(int(C[im].x)==1){vec3 l=tourne(p-A[im].xyz,D[im].xyz)/B[im].xyz;float bo=smoothstep(.62,.98,length(l.xz))*smoothstep(.75,.1,l.y);a=mix(a,vec3(.50,.345,.265)*(.6+.8*n2),bo*.85);}}
+  else if(m==2){float r=.02;if(int(C[im].x)==0||int(C[im].x)==6){vec3 ba=B[im].xyz-A[im].xyz;r=mix(A[im].w,B[im].w,clamp(dot(p-A[im].xyz,ba)/dot(ba,ba),0.,1.));if(int(C[im].x)==6)r=r*.42-.004;}a=mix(vec3(.80,.68,.52),vec3(.115,.068,.066),smoothstep(.004,.060,r/uRel+(n1-.5)*.03))*(.72+.56*n2);}
   else if(m==3){a=uGlande*.30;lu=.55;}else if(m==4){a=vec3(1.,.5,.12);lu=1.;}else if(m==7){a=vec3(.25,.75,1.);lu=1.;}
   else if(m==6&&cre){a=mix(vec3(.16,.050,.050),vec3(.30,.13,.09),n1);lu=.0;}else if(m==5)a=vec3(.20,.21,.20);else if(m==9)a=vec3(.10,.42,.75);else if(m==8)a=vec3(.02,.03,.04);else a=vec3(.045,.048,.054);if(m==6&&cre)ma=0.;}
 vec4 os(vec3 p){float d0=9.,d1=9.;int i0=0,i1=0;for(int i=uZero;i<N;i++){float q=prim(i,p);if(q<d0){d1=d0;i1=i0;d0=q;i0=i;}else if(q<d1){d1=q;i1=i;}}return vec4(float(i0),float(i1),.5*smoothstep(.07,.0,d1-max(d0,0.)),0.);}`;
@@ -36,14 +38,14 @@ const G3 = (g) => { const f = (p) => { let [x, y, z] = p, c = Math.cos(g[0]), s 
 const mul = (A, B) => A.map((l) => [0, 1, 2].map((j) => l[0] * B[0][j] + l[1] * B[1][j] + l[2] * B[2][j])), tra = (A) => [0, 1, 2].map((i) => [0, 1, 2].map((j) => A[j][i]));
 const os = (r, a) => { // forme au repos r, forme animée a -> 3 lignes de 4
   let R, c0 = r[0].slice(0, 3), c1 = a[0].slice(0, 3);
-  if (r[2][0] === 0) { const d = (x) => [0, 1, 2].map((i) => x[1][i] - x[0][i]), u = d(r), v = d(a), l = Math.hypot(...u) || 1e-6, m = Math.hypot(...v) || 1e-6; u.forEach((_, i) => { u[i] /= l; v[i] /= m; });
+  if (r[2][0] % 6 === 0) { const d = (x) => [0, 1, 2].map((i) => x[1][i] - x[0][i]), u = d(r), v = d(a), l = Math.hypot(...u) || 1e-6, m = Math.hypot(...v) || 1e-6; u.forEach((_, i) => { u[i] /= l; v[i] /= m; });
     const s = m / l, k = Math.min(1.6, Math.max(.6, (a[0][3] + a[1][3]) / (r[0][3] + r[1][3]))), S = [0, 1, 2].map((i) => [0, 1, 2].map((j) => (i === j ? k : 0) + (s - k) * u[i] * u[j]));
     const w = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], c = u[0] * v[0] + u[1] * v[1] + u[2] * v[2], h = 1 / Math.max(1e-4, 1 + c), W = [[0, -w[2], w[1]], [w[2], 0, -w[0]], [-w[1], w[0], 0]], W2 = mul(W, W);
     R = mul([0, 1, 2].map((i) => [0, 1, 2].map((j) => (i === j ? 1 : 0) + W[i][j] + W2[i][j] * h)), S); }
   else { const K = [0, 1, 2].map((i) => a[1][i] / r[1][i]), D = r[2][0] >= 3 ? [1, 1, 1] : K; R = mul(tra(G3(a[3])), mul([[D[0], 0, 0], [0, D[1], 0], [0, 0, D[2]]], G3(r[3]))); }
   return R.map((l, i) => [...l, c1[i] - (l[0] * c0[0] + l[1] * c0[1] + l[2] * c0[2])]).flat(); };
 const creature = (t, pas, tri, bas, rel = 1) => { const mo = MOD[t], L = mo.f({ t: 0 }), n = L.length, u = { N: n, uZero: 0, uGlande: mo.gl, uRel: rel, uOrg: t === 'inf' ? 0 : 1 }; ['A', 'B', 'C', 'D'].forEach((k, j) => { if (n > NF) throw Error(t + ' : ' + n + ' formes'); const a = Array(NF * 4).fill(0); L.forEach((x, i) => x[j].forEach((v, q) => { a[i * 4 + q] = v; })); u[k] = a; });
-  let min = [9, 9, 9], max = [-9, -9, -9]; L.forEach((x) => { const P = x[2][0] === 0 ? [[x[0], x[0][3]], [x[1], x[1][3]]] : [[x[0], Math.max(...x[1].slice(0, 3)) * 1.1]]; P.forEach(([c, r]) => [0, 1, 2].forEach((i) => { min[i] = Math.min(min[i], c[i] - r); max[i] = Math.max(max[i], c[i] + r); })); });
+  let min = [9, 9, 9], max = [-9, -9, -9]; L.forEach((x) => { const P = x[2][0] % 6 === 0 ? [[x[0], x[0][3]], [x[1], x[1][3]]] : [[x[0], Math.max(...x[1].slice(0, 3)) * 1.1]]; P.forEach(([c, r]) => [0, 1, 2].forEach((i) => { min[i] = Math.min(min[i], c[i] - r); max[i] = Math.max(max[i], c[i] + r); })); });
   min = min.map((v) => v - pas * 2.5); max = max.map((v) => v + pas * 2.5); min[1] = Math.max(min[1], -.12);
   const { clips, F } = gestes(t, mo.f, L, os), total = F.length / 12 / n;
   return { nom: t, glsl: GLSL_U, u, ent: ['N', 'uZero'], min, max, pas, tri, bas, ao: 2.4, os: { n, total, clips, F } }; };
