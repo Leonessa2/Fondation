@@ -205,7 +205,7 @@
           <li>
             <button class="produit" aria-current={cle(vise) === cle(r)} class:ferme={!ouverte(r)} onclick={() => choisir(cle(r))}>
               <ImageObjet objet={r.sortie} taille={34} />
-              <span class="nom">{nomObjet(r.sortie)}{#if batiment === 'constructeur' && vue.etat.sorties_faites?.[r.sortie] !== undefined}<i class="fait" title={t.deja_monte}> ✓</i>{/if}{#if plans[r.id]}<EtoilesMontage n={plans[r.id][1]} taille={11} />{/if}</span>
+              <span class="nom">{nomObjet(r.sortie)}{#if batiment === 'constructeur' && vue.etat.sorties_faites?.[r.sortie] !== undefined}<i class="fait" title={t.deja_monte}>&nbsp;✓</i>{/if}{#if plans[r.id]}&nbsp;&nbsp;<EtoilesMontage n={plans[r.id][1]} taille={11} />{/if}</span>
               {#if niveau < (r.niveau ?? 0)}<small class="verrou">{remplir(t.niv, { n: r.niveau ?? 0 })}</small>
               {:else if !ouverte(r)}<small class="verrou">{t.workers}</small>
               {:else if r.piece && !r.plan}<small class="verrou">{t.a_monter}</small>
