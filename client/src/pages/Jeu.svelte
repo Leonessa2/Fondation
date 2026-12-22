@@ -755,7 +755,8 @@
       opacity: 0.35;
     }
   }
-  .attend-ia :global(button.btn:not(.parole button):not(.clignote)) {
+  /* D1519 : jamais ceux du replay, affiché par-dessus tout : « Passer » et « Continuer » restaient morts pendant la prise en main. */
+  .attend-ia :global(button.btn:not(.parole button):not(.replay-defense button):not(.clignote)) {
     opacity: 0.4;
     filter: grayscale(0.6);
     pointer-events: none;

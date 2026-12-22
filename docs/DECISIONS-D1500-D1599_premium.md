@@ -60,3 +60,5 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - Aucune touche de clavier (« [Échap] ») ne s'affiche sur un écran tactile.
 - Typographie : l'espace devant « : ; ! ? » », après « « » et devant une unité (« 60 TX ») devient insécable à la construction (`vite.config.ts`). `fr.json` s'écrit toujours au naturel. 1 372 endroits corrigés d'un coup.
 - La case de l'Hexatag n'est plus coupée en bas.
+
+**D1519 · 22/12/2026 · « Passer » et « Continuer » du replay répondent aussi pendant la prise en main.** Défaut né avec le nouveau tableau de bord du replay (D1501) : pendant que l'IA parle, le jeu grise tous les boutons ; ceux du replay étaient grisés aussi, et on n'en sortait que par la croix. Vérifié par un parcours complet sur PC, compte neuf, uniquement avec de vrais clics.
