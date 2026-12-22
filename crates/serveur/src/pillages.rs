@@ -664,6 +664,8 @@ async fn piller_capitale(
         instant,
     )
     .map_err(regle)?;
+    // D1479 : le rapport du pilleur porte son nom.
+    let _ = moteur::pillages::signer(&mut base, flotte, &moi.1);
     if issue.pille {
         if let Some(j) = reseau.trains[k].trajet.as_mut() {
             j.pille_le = Some(issue.rencontre);
@@ -823,6 +825,10 @@ pub async fn piller(
     // Les tourelles du train ont tiré leurs munitions.
     if let Some(t) = base_logistic.train.as_mut() {
         t.munitions = issue.munitions.clone();
+    }
+    // D1479 : le rapport du combat attend son heure chez le pilleur et sur le train du Logistic.
+    if let Some(combat) = moteur::pillages::signer(&mut base, demande.flotte, &moi.2) {
+        moteur::pillages::prevenir(&mut base_logistic, combat);
     }
     if issue.pille {
         let fait = sqlx::query(
@@ -1086,14 +1092,26 @@ pub async fn intercepter(
         .await?,
         None => None,
     };
+    // D1479 : le Logistic dont le train est visé : son rapport tombe si le pilleur n'arrive pas.
+    let logistic: Option<Uuid> = match course {
+        Some(c) => {
+            sqlx::query_scalar("select transporteur from courses where id = $1 and etat = 'prise'")
+                .bind(c)
+                .fetch_optional(&mut *transaction)
+                .await?
+                .flatten()
+        }
+        None => None,
+    };
     type Ligne = (Uuid, Uuid, String, String, String, i64, i16, i64);
     let lignes: Vec<Ligne> = sqlx::query_as(
         "select id, compte_id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
-         from bases where compte_id = $1 or id = $2 or id = $3 order by id for update",
+         from bases where compte_id = $1 or id = $2 or id = $3 or id = $4 order by id for update",
     )
     .bind(connecte.compte_id)
     .bind(attaquant)
     .bind(convoi.map(|c| c.0))
+    .bind(logistic)
     .fetch_all(&mut *transaction)
     .await?;
     let moi = lignes
@@ -1200,6 +1218,17 @@ pub async fn intercepter(
         });
     }
     moteur::pillages::intercepte(&mut base_pilleur, flotte_pilleur, &combat);
+    // D1479 : tombé avant la rencontre, il n'attaque pas le train, qu'il l'eût pillé ou non : pas de rapport au Logistic.
+    if let Some(l) = logistic.filter(|_| detruit) {
+        if l == moi.0 {
+            moteur::pillages::oublier(&mut base, &pilleur.2, pillage.rencontre);
+        } else if let Some(ligne) = lignes.iter().find(|x| x.0 == l) {
+            let mut base_logistic = lire_etat(&ligne.4)?;
+            if moteur::pillages::oublier(&mut base_logistic, &pilleur.2, pillage.rencontre) {
+                enregistrer(&mut transaction, l, &base_logistic).await?;
+            }
+        }
+    }
     // Tombé, le pilleur ne prend plus le colis : la course redevient normale.
     if detruit && pille {
         if let Some(c) = course {

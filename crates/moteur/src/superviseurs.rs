@@ -742,6 +742,7 @@ mod tests {
             blesses: None,
             graine: 2,
             soutiens: Vec::new(),
+            nourries: false,
         };
         let quoi = (0, Some("superviseur:2".to_string()));
         let faits = etat.faits_armes;

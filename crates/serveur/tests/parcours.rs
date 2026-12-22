@@ -5405,6 +5405,26 @@ async fn un_train_pille_par_une_autre_planete(base: PgPool) {
         &m.quoi,
         moteur::journal::Evenement::TrainPille { pille: true, .. }
     )));
+    // D1479 : le combat est à ses rapports, comme à ceux du Logistic (à l'heure de la rencontre).
+    let rapport = etat_ilsa.combats.last().unwrap().train.clone().unwrap();
+    assert_eq!(rapport.pilleur, "Avant-poste d’Ilsa");
+    assert_eq!(rapport.logistic, "Avant-poste de Toren");
+    assert!(rapport.pille && rapport.motrice_detruite);
+    let chez_toren = banc
+        .appel(Method::GET, "/api/base", None, Some(&toren))
+        .await;
+    let mut etat_toren: EtatBase =
+        serde_json::from_value(chez_toren.corps["etat"].clone()).unwrap();
+    assert!(etat_toren.combats.is_empty());
+    let attaque = etat_toren.train.as_ref().unwrap().attaques[0].instant;
+    moteur::temps::avancer_avec(etat_toren.donnees(), &mut etat_toren, attaque);
+    // Une vague a pu frapper sa base pendant cette journée : on cherche le combat du train.
+    let recu: Vec<_> = etat_toren
+        .combats
+        .iter()
+        .filter_map(|c| c.train.as_ref())
+        .collect();
+    assert_eq!(recu, [&rapport]);
     // On n'efface pas une attaque.
     assert!(sqlx::query("delete from pillages")
         .execute(&base)
@@ -6014,6 +6034,12 @@ async fn la_planete_du_train_intercepte_le_pilleur(base: PgPool) {
         chasse["combat"]["interception"]["pillard_detruit"], true,
         "{chasse:?}"
     );
+    // D1479 : le train de Toren n'est plus attaqué : il n'aura pas de rapport.
+    let chez_toren = banc
+        .appel(Method::GET, "/api/base", None, Some(&toren))
+        .await;
+    assert!(chez_toren.corps["etat"]["train"].is_object());
+    assert!(chez_toren.corps["etat"]["train"].get("attaques").is_none());
     // Le pilleur tombé ne pille plus : la course redevient normale.
     let (pille_le, interceptions): (Option<i64>, i64) = sqlx::query_as(
         "select (select pille_le from courses), (select count(*) from pillages_interceptions)",

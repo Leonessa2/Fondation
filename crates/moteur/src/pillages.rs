@@ -76,6 +76,25 @@ pub struct PillageTrain {
     pub interception: Option<Combat>,
 }
 
+/// D1479 : l'issue de l'attaque d'un train, dans le compte rendu que reçoivent le pilleur et le Logistic.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(default)]
+pub struct IssueTrain {
+    /// La base du pilleur (vide : un pillage parti avant D1479) et sa planète.
+    pub pilleur: String,
+    pub planete_pilleur: String,
+    /// Le Logistic dont c'est le train (« Capitale » : un train d'État).
+    pub logistic: String,
+    /// La planète du train.
+    pub planete: String,
+    pub motrice_detruite: bool,
+    /// La motrice est tombée et le pilleur tient encore : le colis est pris.
+    pub pille: bool,
+    /// Ce que le pilleur emporte.
+    pub butin: BTreeMap<String, f64>,
+}
+
 /// D957 : une flotte de la planète du train partie couper la route d'un pilleur : le combat, joué au départ, et le
 /// pillage visé (tenu par le serveur).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -239,6 +258,11 @@ pub fn jouer(
         .zip(&fin)
         .any(|(u, &h)| u.genre == MOTRICE && h <= 0.0);
     let combat = Combat {
+        train: Some(IssueTrain {
+            motrice_detruite: motrice_tombee,
+            pille: motrice_tombee && !flotte_detruite,
+            ..IssueTrain::default()
+        }),
         horde: None,
         structure: None,
         instant,
@@ -248,8 +272,7 @@ pub fn jouer(
         unites,
         sante,
         salves,
-        // La « ruche » d'un pillage : la motrice.
-        ruche_detruite: motrice_tombee,
+        ruche_detruite: false,
         lieu: Some(point),
         flotte_detruite,
         defense: None,
@@ -302,7 +325,7 @@ pub fn partir(
 ) -> Result<Issue, Refus> {
     let combat = |flotte: &Flotte, point: Point, quand: i64| {
         let (c, munitions) = jouer(d, flotte, numero, train, point, quand);
-        let pille = c.ruche_detruite && !c.flotte_detruite;
+        let pille = c.train.as_ref().is_some_and(|t| t.pille);
         (c, munitions, pille)
     };
     lancer(
@@ -408,12 +431,18 @@ fn lancer(
         .ok_or(Refus::PasSurPlace)?;
     let (point, quand) =
         rencontre(d, flotte, tutoriel, depuis, train, maintenant).ok_or(Refus::TrainTropRapide)?;
-    let (combat, munitions, pille) = combattre(flotte, point, quand);
+    let (mut combat, munitions, pille) = combattre(flotte, point, quand);
     let butin = if pille {
         butin(d, flotte, contenu)
     } else {
         BTreeMap::new()
     };
+    if let Some(t) = combat.train.as_mut() {
+        t.planete_pilleur = d.planete.clone();
+        t.logistic = logistic.to_string();
+        t.planete = ici.planete.clone();
+        t.butin = butin.clone();
+    }
     if let Some(saut) = etat.flottes[numero].saut.as_mut() {
         saut.pillage = Some(PillageTrain {
             course: course.to_string(),
@@ -433,6 +462,81 @@ fn lancer(
         pille,
         munitions,
     })
+}
+
+/// D1479 : le serveur signe l'attaque d'un train : le nom de la base du pilleur, que le moteur ne connaît pas. Rend le
+/// combat, pour le Logistic (`prevenir`).
+pub fn signer(etat: &mut EtatBase, numero: usize, pilleur: &str) -> Option<Combat> {
+    let p = etat
+        .flottes
+        .get_mut(numero)?
+        .saut
+        .as_mut()?
+        .pillage
+        .as_mut()?;
+    p.combat.train.as_mut()?.pilleur = pilleur.to_string();
+    Some(p.combat.clone())
+}
+
+/// D1479 : l'attaque attend son heure sur le train du Logistic.
+pub fn prevenir(etat: &mut EtatBase, combat: Combat) {
+    if let Some(t) = etat.train.as_mut() {
+        t.attaques.push(combat);
+    }
+}
+
+/// D1479 : le pilleur est tombé avant la rencontre : le train n'est pas attaqué. Vrai si une attaque est effacée.
+pub fn oublier(etat: &mut EtatBase, pilleur: &str, rencontre: i64) -> bool {
+    let Some(t) = etat.train.as_mut() else {
+        return false;
+    };
+    let avant = t.attaques.len();
+    t.attaques.retain(|c| {
+        c.instant != rencontre || c.train.as_ref().is_none_or(|x| x.pilleur != pilleur)
+    });
+    t.attaques.len() < avant
+}
+
+/// D1479 : les attaques de son train arrivées à leur heure : le rapport du Logistic.
+fn recevoir(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
+    let Some(train) = etat.train.as_mut() else {
+        return;
+    };
+    let (dues, attendent): (Vec<_>, Vec<_>) = std::mem::take(&mut train.attaques)
+        .into_iter()
+        .partition(|c| c.instant <= maintenant);
+    train.attaques = attendent;
+    for combat in dues {
+        if let Some(t) = &combat.train {
+            let note = crate::journal::Evenement::TrainAttaque {
+                pilleur: t.pilleur.clone(),
+                pille: t.pille,
+                flotte_detruite: combat.flotte_detruite,
+            };
+            crate::journal::noter(etat, combat.instant, note);
+        }
+        combat::garder(d, etat, combat, Camp::Defenseur);
+    }
+}
+
+/// D1479 : le compte rendu d'un pillage parti avant D1479 : la motrice y tenait la place de la ruche.
+fn rapport(d: &Donnees, p: PillageTrain, ville: &str) -> Combat {
+    let mut combat = p.combat;
+    if combat.train.is_none() {
+        combat.train = Some(IssueTrain {
+            pilleur: String::new(),
+            planete_pilleur: d.planete.clone(),
+            logistic: p.logistic,
+            planete: d
+                .planete_de_ville(ville)
+                .map_or_else(String::new, |x| x.id.clone()),
+            motrice_detruite: combat.ruche_detruite,
+            pille: p.pille,
+            butin: p.butin,
+        });
+        combat.ruche_detruite = false;
+    }
+    combat
 }
 
 /// D957 : la flotte `numero` de la planète du train coupe la route du pilleur (`pilleur`, sa flotte `numero_pilleur`,
@@ -496,6 +600,7 @@ pub fn rentrer(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
             }
         }
     }
+    recevoir(d, etat, maintenant);
     let base = etat.position(d);
     for numero in 0..etat.flottes.len() {
         let du = etat.flottes[numero]
@@ -506,10 +611,10 @@ pub fn rentrer(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
         if !du {
             continue;
         }
-        let Some(p) = etat.flottes[numero]
+        let Some((p, ville)) = etat.flottes[numero]
             .saut
             .as_mut()
-            .and_then(|s| s.pillage.take())
+            .and_then(|s| s.pillage.take().map(|p| (p, s.ville.clone())))
         else {
             continue;
         };
@@ -548,6 +653,11 @@ pub fn rentrer(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
             flotte_detruite: p.combat.flotte_detruite,
         };
         crate::journal::noter(etat, p.rencontre, note);
+        // D1479 : le combat rejoint les rapports, comme les autres. Pas celui d'un convoi (D960), flotte contre flotte.
+        if p.combat.interception.is_none() {
+            let combat = rapport(d, p, &ville);
+            combat::garder(d, etat, combat, Camp::Assaillant);
+        }
     }
 }
 
@@ -698,7 +808,7 @@ mod tests {
         let apres: f64 = munitions.values().sum();
         assert!(apres < avant);
         // Une seule petite flotte ne fait pas tomber la motrice gardée.
-        assert!(!combat.ruche_detruite);
+        assert!(!combat.train.as_ref().unwrap().motrice_detruite);
         let mut etat = colon(flotte);
         let issue = partir(
             d,
@@ -771,6 +881,117 @@ mod tests {
             .journal
             .iter()
             .any(|m| matches!(m.quoi, crate::journal::Evenement::InterceptionMenee { .. })));
+    }
+
+    /// D1479 : le combat rejoint les rapports du pilleur et du Logistic, à l'heure de la rencontre, motrice détruite ou
+    /// passée.
+    #[test]
+    fn l_attaque_d_un_train_donne_un_rapport_aux_deux() {
+        let d = donnees();
+        for (vehicules, tourelles, pille) in
+            [(4, 0, true), (1, d.ligues.train.tourelles_max, false)]
+        {
+            let (train, ici) = train_d_aliare(600, tourelles);
+            let mut pilleur = colon(pilleurs(vehicules, 1, "cendrelune"));
+            let contenu: BTreeMap<String, f64> = [("plaque".to_string(), 3.0)].into();
+            let issue = partir(
+                d,
+                ici,
+                &mut pilleur,
+                0,
+                "c1",
+                "Toren",
+                &train,
+                &contenu,
+                1_000,
+            )
+            .unwrap();
+            assert_eq!(issue.pille, pille);
+            let combat = signer(&mut pilleur, 0, "Ilsa").unwrap();
+            let mut logistic = EtatBase::neuve_avec(ici, 1_000);
+            logistic.tutoriel = TUTO_LIBRE;
+            logistic.train = Some(train_en_service());
+            prevenir(&mut logistic, combat);
+            // L'attente survit à une sauvegarde.
+            let texte = serde_json::to_string(&logistic).unwrap();
+            let mut logistic: EtatBase = serde_json::from_str(&texte).unwrap();
+            for etat in [&mut pilleur, &mut logistic] {
+                rentrer(d, etat, issue.rencontre - 1);
+                assert!(etat.combats.is_empty());
+                rentrer(d, etat, issue.rencontre);
+                rentrer(d, etat, issue.rencontre + 1);
+                assert_eq!(etat.combats.len(), 1);
+                let c = &etat.combats[0];
+                let t = c.train.as_ref().unwrap();
+                assert_eq!((c.instant, c.ruche_detruite), (issue.rencontre, false));
+                assert_eq!((t.pilleur.as_str(), t.logistic.as_str()), ("Ilsa", "Toren"));
+                assert_eq!(t.planete, "aliare");
+                assert_eq!((t.motrice_detruite, t.pille), (pille, pille));
+                assert_eq!(t.butin.get("plaque"), pille.then_some(&3.0));
+                assert_eq!(c.unites.iter().filter(|u| u.genre == MOTRICE).count(), 1);
+                assert_eq!(
+                    c.unites.iter().filter(|u| u.genre == TOURELLE).count(),
+                    tourelles
+                );
+            }
+            assert!(logistic.train.as_ref().unwrap().attaques.is_empty());
+            assert!(logistic
+                .journal
+                .iter()
+                .any(|m| matches!(&m.quoi, crate::journal::Evenement::TrainAttaque { pille: x, .. } if *x == pille)));
+        }
+    }
+
+    /// D1479 : le pilleur tombé en route, le Logistic ne reçoit rien ; l'attaque d'un autre pilleur reste.
+    #[test]
+    fn un_pilleur_abattu_n_attaque_plus_le_train() {
+        let d = donnees();
+        let (train, ici) = train_d_aliare(600, 0);
+        let mut pilleur = colon(pilleurs(4, 1, "cendrelune"));
+        let vide = BTreeMap::new();
+        let issue = partir(d, ici, &mut pilleur, 0, "c1", "Toren", &train, &vide, 1_000).unwrap();
+        let mut logistic = colon(Flotte::vide([0.0, 0.0]));
+        logistic.train = Some(train_en_service());
+        let ilsa = signer(&mut pilleur, 0, "Ilsa").unwrap();
+        let varek = signer(&mut pilleur, 0, "Varek").unwrap();
+        prevenir(&mut logistic, ilsa);
+        prevenir(&mut logistic, varek);
+        assert!(oublier(&mut logistic, "Ilsa", issue.rencontre));
+        assert!(!oublier(&mut logistic, "Ilsa", issue.rencontre));
+        rentrer(d, &mut logistic, issue.rencontre);
+        assert_eq!(logistic.combats.len(), 1);
+        assert_eq!(logistic.combats[0].train.as_ref().unwrap().pilleur, "Varek");
+    }
+
+    /// D1479 : un pillage déjà en route dans une ancienne sauvegarde donne aussi son rapport.
+    #[test]
+    fn un_pillage_d_avant_donne_son_rapport() {
+        let d = donnees();
+        let (train, ici) = train_d_aliare(600, 0);
+        let mut etat = colon(pilleurs(4, 1, "cendrelune"));
+        let vide = BTreeMap::new();
+        let issue = partir(d, ici, &mut etat, 0, "c1", "Toren", &train, &vide, 1_000).unwrap();
+        let mut json = serde_json::to_value(&etat).unwrap();
+        let combat = &mut json["flottes"][0]["saut"]["pillage"]["combat"];
+        combat.as_object_mut().unwrap().remove("train");
+        combat["ruche_detruite"] = true.into();
+        let mut etat: EtatBase = serde_json::from_value(json).unwrap();
+        rentrer(d, &mut etat, issue.rencontre);
+        let c = etat.combats.last().unwrap();
+        let t = c.train.as_ref().unwrap();
+        assert!(!c.ruche_detruite && t.motrice_detruite && t.pille);
+        assert_eq!(
+            (t.logistic.as_str(), t.planete.as_str()),
+            ("Toren", "aliare")
+        );
+    }
+
+    /// Un train en service, tel que la sauvegarde d'avant D1479 le garde (sans `attaques`).
+    fn train_en_service() -> crate::fret::Train {
+        serde_json::from_value(
+            serde_json::json!({ "wagons": 1, "gare": "superviseur:0", "libre_a": 0 }),
+        )
+        .unwrap()
     }
 
     #[test]

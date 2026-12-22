@@ -128,7 +128,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   .logo,.mini{display:none}
   .tabs{left:3%;right:3%;bottom:2%;flex-direction:row;flex-wrap:wrap;gap:4px}
   .tabs button{min-width:0;flex:1 1 30%;text-align:center;font-size:10px;padding:.6em .3em}.tabs button.on{box-shadow:inset 0 -3px 0 var(--gold)}
-  .ctl{bottom:14%}.ctl .big{width:58px;height:58px;font-size:10px}
+  .ctl{bottom:14%}body:has(.tabs button) .ctl{bottom:24%}body:has(.tabs button) .mid{bottom:33%}.ctl .big{width:58px;height:58px;font-size:10px}
   .menu{top:auto;bottom:100%;margin:0 0 6px}.cmp li{font-size:13px}
 }
 /* Replay d'un vrai combat (D603) : pas de tactique ni de choix du lieu (pas encore dans le jeu). */

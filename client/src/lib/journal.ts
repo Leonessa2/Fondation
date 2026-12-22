@@ -415,6 +415,9 @@ export function lire(vue: VueBase, m: Message): Ligne {
         rapport,
       );
     }
+    case 'train_attaque':
+      // D1479 : le train du Logistic attaqué en route.
+      return ligne(textes.jeu.batiments.gare.nom, q.pille ? 'alerte' : 'ok', remplir(q.pille ? tj.train_attaque_pille : tj.train_attaque_passe, { pilleur: q.pilleur }), rapport);
     case 'drapeau_pris':
       // L'Effort de Guerre (D699) : le drapeau voyage dans la soute jusqu'à la base.
       return ligne(tj.effort, 'ok', remplir(tj.drapeau_pris, { nom: nomFlotte(vue, q.flotte), colon: q.colon, cible: q.cible }), {

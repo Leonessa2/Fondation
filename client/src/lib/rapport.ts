@@ -13,12 +13,20 @@ import { titreStructure } from './villes';
 
 const t = textes.jeu.rapport;
 
+/** D1479 : le train attaqué, par le nom de son Logistic ; un train d'État est « de la Capitale ». */
+export function nomTrain(logistic: string): string {
+  const p = textes.jeu.pillage;
+  return logistic === 'Capitale' ? p.nom_capitale : remplir(p.nom, { logistic });
+}
+
 /** Le camp du joueur : l'assaillant contre une ruche, le défenseur contre une vague ; dans un raid
  *  (D685), selon que sa base l'a mené ou subi. */
 export function campDuJoueur(combat: Combat): Camp {
   if (combat.raid) return combat.raid.attaquant === jeu.nom ? 'assaillant' : 'defenseur';
   // L'interception (D688) : l'intercepteur attaque, le pillard se défend.
   if (combat.interception) return combat.interception.intercepteur === jeu.nom ? 'assaillant' : 'defenseur';
+  // D1479 : le pilleur attaque, le Logistic a son train.
+  if (combat.train) return combat.train.logistic === jeu.nom ? 'defenseur' : 'assaillant';
   return combat.defense ? 'defenseur' : 'assaillant';
 }
 
@@ -26,6 +34,7 @@ export function campDuJoueur(combat: Combat): Camp {
 export function nomAdverse(combat: Combat): string {
   if (combat.interception) return campDuJoueur(combat) === 'assaillant' ? combat.interception.pillard : combat.interception.intercepteur;
   if (combat.structure) return titreStructure(combat.structure.cible);
+  if (combat.train) return campDuJoueur(combat) === 'assaillant' ? nomTrain(combat.train.logistic) : combat.train.pilleur;
   if (!combat.raid) return t.essaim;
   return campDuJoueur(combat) === 'assaillant' ? combat.raid.cible : combat.raid.attaquant;
 }
@@ -74,12 +83,15 @@ function nomUnite(vue: VueBase, combat: Combat, i: number): string {
   if (modele) return nomObjet(modele);
   const renfort = renfortDe(combat, i);
   if (renfort) return remplir(t.renfort_de, { nom: renfort });
-  if ((combat.raid || combat.interception) && (u.vaisseau !== undefined || u.genre === 'tank')) {
+  if ((combat.raid || combat.interception || combat.train) && (u.vaisseau !== undefined || u.genre === 'tank')) {
     return remplir(t.vehicules_de, { nom: nomAdverse(combat) });
   }
   if (u.vaisseau !== undefined) return t.vehicule;
   // D1445 : la base et ses tourelles ne font qu'un.
   if (u.genre === 'tour') return combat.defense || combat.raid ? t.base : t.tourelles;
+  // D1479 : la motrice du train et ses tourelles.
+  if (u.genre === 'train') return t.train.motrice;
+  if (u.genre === 'tourelle') return t.tourelles;
   if (u.genre === 'garde') return t.gardes;
   // D1463 : une structure attaquée porte son nom ; les flottes venues la soutenir ont leur ligne.
   if (combat.structure && u.genre === 'bat') return titreStructure(combat.structure.cible);
@@ -137,8 +149,8 @@ export function bilan(vue: VueBase, combat: Combat): LigneBilan[] {
   });
 }
 
-/** Les défenses fixes d'un camp : les tourelles et les gardes d'une base, les tourelles vivantes d'une couvée. */
-const DEFENSES = ['tour', 'garde', 'aiguillon', 'sporuleur'];
+/** Les défenses fixes d'un camp : les tourelles et les gardes d'une base, les tourelles d'un train, les tourelles vivantes d'une couvée. */
+const DEFENSES = ['tour', 'tourelle', 'garde', 'aiguillon', 'sporuleur'];
 
 /** D1432 : pourquoi le combat est perdu (ou pas gagné), en une phrase : ce qui a fait le plus de dégâts au camp du joueur.
  *  Aucune s'il a gagné, ou si rien ne l'a touché. */
@@ -182,6 +194,12 @@ export function issue(combat: Combat): { texte: string; ton: 'victoire' | 'defai
     if (combat.interception.pillard_detruit) return intercepteur ? gagne : perd;
     if (combat.flotte_detruite) return intercepteur ? perd : gagne;
     return { texte: t.repli, ton: 'repli' };
+  }
+  if (combat.train) {
+    // D1479 : le colis pris, le pilleur à terre, ou le train passé.
+    const pilleur = campDuJoueur(combat) === 'assaillant';
+    if (!combat.train.pille && !combat.flotte_detruite) return { texte: t.train.passe_k, ton: 'repli' };
+    return combat.train.pille === pilleur ? { texte: t.victoire, ton: 'victoire' } : { texte: t.defaite, ton: 'defaite' };
   }
   if (combat.defense) return combat.defense.repoussee ? { texte: t.victoire, ton: 'victoire' } : { texte: t.defaite, ton: 'defaite' };
   // D1420 : une horde en marche, anéantie ou non.

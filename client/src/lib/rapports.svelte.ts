@@ -4,11 +4,11 @@
 import textes from '../textes/fr.json';
 import type { Combat } from '../types/Combat';
 import type { VueBase } from '../types/VueBase';
-import { nomObjet } from './base.svelte';
+import { nomObjet, quantiteCourte } from './base.svelte';
 import { niveauCombat } from './combat.svelte';
 import { nombre, poids, remplir } from './format';
 import { monnaie } from './monnaie.svelte';
-import { campDuJoueur } from './rapport';
+import { campDuJoueur, nomTrain } from './rapport';
 import { titreStructure } from './villes';
 import { TUTO } from './visio.svelte';
 
@@ -57,6 +57,10 @@ export function titre(combat: Combat): string {
       ? remplir(i.embuscade ? t.titre_embuscade : t.titre_interception, { pillard: i.pillard })
       : remplir(i.embuscade ? t.titre_embuscade_subie : t.titre_interceptee, { intercepteur: i.intercepteur });
   }
+  if (combat.train) {
+    const { pilleur, logistic } = combat.train;
+    return campDuJoueur(combat) === 'assaillant' ? remplir(t.train.titre, { train: nomTrain(logistic) }) : remplir(t.train.titre_subi, { pilleur });
+  }
   if (combat.defense) return t.titre_vague;
   return combat.horde ? t.titre_horde : remplir(t.titre_ruche, { n: niveauCombat(combat) });
 }
@@ -100,6 +104,12 @@ export function gains(vue: VueBase, combat: Combat): Gain[] {
   if (combat.interception && assaillant) {
     objets(combat.interception.repris);
     prime(combat.interception.prime_tx);
+  }
+  // D1479 : ce que le pilleur a pris au train (des pièces ou du vrac).
+  if (combat.train && assaillant) {
+    for (const [objet, n] of Object.entries(combat.train.butin)) {
+      liste.push({ objet, nom: nomObjet(objet), valeur: `+${quantiteCourte(objet, n ?? 0)}`, perte: false });
+    }
   }
   return liste;
 }

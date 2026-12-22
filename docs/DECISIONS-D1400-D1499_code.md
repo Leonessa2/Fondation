@@ -495,3 +495,44 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Écroulements** : les gratte-ciel de la Métropole basculent un par un et ses trois flèches se rompent ; la base du joueur se brise en huit blocs sur sa ruine.
 - **Marines** : armure plus détaillée (plaques, visière, sac, fusil).
 - **Vérifié** : 44 combats entiers sans erreur, dont 6 choisis sur ces deux structures ; 60 images par seconde sur le barrage (1920 × 1080 et 390 × 844), le Superviseur (1024 × 768) et la Métropole (1366 × 768). **Pas vu** : un petit PC, un vrai téléphone, une attaque lancée dans une partie.
+
+**D1477 · 21/12/2026 · Replay 3D : la vraie crue du barrage, l'interception du train, unités contre unités** (Preda, 21/12 : « il n'y a pas d'inondation alors que la zone devrait être inondée », « il faut aussi interception sur le train et un combat units vs units »). Codé. L'aspect du train est PROVISOIRE, dans le replay seulement ; il attend la validation de Preda.
+- **Crue** : le barrage donne sur une vallée. Quand il cède, une nappe d'eau en relief part de la brèche, suit le courant avec son écume et recouvre la plaine en une dizaine de secondes. Elle reste peu profonde (D1000) : les véhicules sont secoués puis ralentis, les incendies s'éteignent en vapeur, les épaves dépassent.
+- **Interception du train** (D944–D952) : la motrice et ses wagons roulent sur le rail de lumière, tourelles sur le toit, escorte contre lui, pilleurs de chaque côté et dans le ciel ; un Superviseur au bout de la ligne. Les wagons sautent depuis la queue ; motrice tombée, le convoi s'arrête ; sinon il s'échappe.
+- **Unités contre unités** : Marines, blindés, Rovers et lourds contre une horde, sans aucune structure.
+- **« Au hasard »** tire aussi des trains.
+- **Pas encore dans le jeu** : le moteur ne garde pas les combats de pillage de train (ils restent dans l'état du pillage, sans rapport ni replay). La scène du train ne se voit que dans la page d'essai.
+- **Vérifié** : 23 combats entiers sans erreur, dont 9 choisis sur le train et le barrage ; 60 images par seconde sur le barrage et le train (1920 × 1080), le train (1024 × 768 et 390 × 844), unités contre unités (1366 × 768 et 390 × 844). **Pas vu** : un petit PC, un vrai téléphone.
+
+**D1479 · 22/12/2026 · L'attaque d'un train donne un rapport de combat et son replay, des deux côtés** (suite de D1477, « Pas encore dans le jeu »). Codé.
+- **Qui le reçoit, et quand** : le pilleur et le Logistic, à l'heure de la rencontre. Avant, rien ne s'affiche. Pour un train d'État, seul le pilleur a le sien. Un pilleur abattu avant la rencontre n'attaque plus le train : le Logistic n'a pas de rapport.
+- **Ce qu'on y lit** : la motrice, les tourelles, les véhicules du pilleur, le butin, et l'issue (colis pillé, train passé, pilleur arrêté). Le replay est la scène du train.
+- **Le combat compte comme les autres** pour le pilleur : Expérience des unités, pertes, faits d'armes.
+- **Anciennes sauvegardes** : les nouveaux champs ont une valeur par défaut ; un pillage déjà parti avant la mise à jour donne aussi son rapport.
+- **Pas fait** : l'attaque d'un convoi (une flotte qui porte un colis, D960) ne donne toujours pas de rapport au pilleur.
+- **Vérifié** : 958 tests du moteur, 151 du serveur ; parcours complet : 76 sur 76. Deux pillages joués en partie d'essai, motrice tombée et pilleur arrêté, vus par le pilleur (1366 × 768) et par le Logistic (1024 × 768 ; page seule en 390 × 844). **Pas vu** : un train qui passe avec un pilleur encore debout, un vrai téléphone.
+
+**D1480 · 22/12/2026 · Replay 3D : le train file dans les airs, sur la ligne des Superviseurs** (Preda, 22/12 : « le train doit utiliser les lignes que tire les superviseur a leur sommet, donc le trajet ce fait dans les air »). Codé. Remplace le rail au sol de D1477. Aspect PROVISOIRE, il attend la validation de Preda.
+- **La ligne** : un trait de lumière droit, tendu de la tête d'un Superviseur à celle du suivant, avec les anneaux qui la parcourent. Les bornes au sol ont disparu.
+- **Le combat** : les pilleurs au sol lèvent leurs canons, les tourelles tirent vers le bas, chasseurs et canonnières se battent à hauteur du train.
+- **La chute** : un wagon touché à mort lâche la ligne, plonge en feu, s'écrase et glisse. La motrice tombe la dernière.
+- **La caméra** a deux plans de plus (le long de la ligne, d'en bas) et garde le train dans l'image.
+- **Vérifié** : la scène d'essai entière, le train sur deux lieux, les deux pillages réels, aucune erreur ; 14 ms par image en 1366 × 768, qualité haute, comme la scène du Superviseur. **Pas vu** : un petit PC, un vrai téléphone.
+
+**D1481 · 22/12/2026 · Replay 3D : le train à vive allure, unités et bâtiments redessinés** (Preda, 22/12 : « le train doit filer a vive allure, et les design des batiments et units méritent d'etre améliorer »). Codé. Aspect PROVISOIRE, il attend la validation de Preda.
+- **La course** : le train va à 14 unités par seconde (avant, 1,5 à 3). Tout le combat le suit : rovers, chasseurs et canonnières le poursuivent, les tirs partent avec eux, les épaves restent derrière. Le terrain se répète en miroir le long de la ligne.
+- **Les véhicules, refaits** : le char lourd (quatre trains de chenilles, tourelle en coin), le Fox (habitacle à facettes), le Ravageur (carène en écailles, fente vitrée, lance-missiles) et la tourelle. Tous portent le même canon à deux rails de lumière.
+- **Le train, refait** : une motrice en aiguille, des wagons à trois soutes blindées, des citernes à bague lumineuse.
+- **Les appareils, complétés** : plans canards et missiles pour le chasseur, tourelle de menton et épaules blindées pour la canonnière. La Valkyrie garde sa forme.
+- **Les bâtiments** : la Métropole est refaite (moins de tours, plus larges, quatre silhouettes, avenues lisibles, rempart incliné) ; le bastion gagne des plaques claires et une ceinture continue, le Superviseur un parapet. La Capitale et le barrage gardent leur forme : seules leurs surfaces changent.
+- **Les matières** : le métal n'a plus l'aspect du crépi, il y a moins de coulures et moins de fenêtres semées au hasard.
+- **Pas touché** : la colonie (validée), la Couvée, l'infanterie et les créatures.
+- **Vérifié** : chaque modèle photographié seul ; les douze scènes et « Au hasard » jouées jusqu’à la fin, aucune erreur ; un vrai rapport de train rejoué dans le jeu (1024 × 768) ; 10 à 16 ms par image en 1024 × 768 sur le PC de travail ; svelte-check et construction du client propres.
+- **À savoir** : le replay baisse sa qualité dès que l’écran passe sous 38 images par seconde. Un navigateur bridé à 30 (économie d’énergie, par exemple) finit donc en qualité basse, un peu pixelisé, même sur une bonne machine. Corrigé en D1482.
+- **Pas vu** : un petit PC, un vrai téléphone.
+
+**D1482 · 22/12/2026 · Replay 3D : un écran bridé garde la belle qualité** (Preda, 22/12 : « Corrige-la »). Codé.
+- **Avant** : sous 38 images par seconde, le replay baissait sa qualité, même quand c'était le navigateur qui limitait l'affichage à 30.
+- **Maintenant** : avant de baisser, le replay s'arrête huit images pour mesurer la cadence de l'écran seul. Si l'écran est la cause, la qualité reste. Si c'est le replay qui traîne, elle baisse comme avant, jusqu'au repli 2D.
+- **Ce que ça coûte** : un arrêt de 0,15 s par baisse sur un écran à 60 ; deux arrêts de 0,3 s au début sur un écran bridé à 30. Une machine rapide n'a aucun arrêt.
+- **Vérifié** : la vraie fonction, avec une horloge simulée, sur dix cas (écran à 60, 144, bridé à 30 ou à 10, machine rapide, moyenne, lente). **Pas vu** : à l'œil, sur un écran réellement bridé.

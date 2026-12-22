@@ -4,6 +4,7 @@ import type { Defense } from "./Defense";
 import type { IssueHorde } from "./IssueHorde";
 import type { IssueInterception } from "./IssueInterception";
 import type { IssueRaid } from "./IssueRaid";
+import type { IssueTrain } from "./IssueTrain";
 import type { Meteo } from "./Meteo";
 import type { Tir } from "./Tir";
 import type { UniteCombat } from "./UniteCombat";
@@ -52,6 +53,10 @@ horde?: IssueHorde,
  * D1463 : l'attaque d'une structure.
  */
 structure?: AttaqueStructure, 
+/**
+ * D1479 : l'attaque d'un train (D952) : son issue.
+ */
+train?: IssueTrain, 
 /**
  * Le temps qu'il faisait (D810) : un orage gêne les tirs des deux camps.
  */
