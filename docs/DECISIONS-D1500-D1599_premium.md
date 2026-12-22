@@ -133,3 +133,47 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Une base sans plan de défense tient moins bien qu'avant face à une flotte qui donne des ordres.**
 - Simulateur : chaque raid tire ses ordres au hasard des deux côtés. Rien ne bouge sur 60 jours : son pillard n'envoie qu'un Buggy, détruit à chaque fois (constat de D1319, Q-K312 toujours ouverte : il faut une quinzaine de véhicules pour piller).
 - Corrigé au passage : « Rapport détaillé », dans le bilan du replay, n'ouvrait pas le rapport ; au téléphone couché, les boutons de ce bilan sortaient de l'écran ; en 1024 × 768, le bandeau « Visite » écrasait son texte.
+
+**D1529 · 22/12/2026 · Les records des épreuves de l'Ordre** : par épreuve réussie, la meilleure valeur de chaque mesure (cycles, perte, cases) parmi tous les colons des trois planètes, et qui la tient. Un tableau sous les épreuves, « Record » sous chaque médaille, « Nouveau record du système » quand on bat quelqu'un. On ne voit que les records des épreuves qu'on a réussies : le record ne donne pas la réponse. Rien n'est payé.
+
+## Ce qu'un regard neuf a trouvé (D1530 à D1541)
+
+Un deuxième Claude, sans rien savoir du jeu ni de ce qui avait été fait, a rejoué deux heures et noté 25 défauts (`AUDIT-DEUX-HEURES.md`). Chacun a été vérifié avant d'être corrigé.
+
+**D1530 · Finir la prise en main ouvre tout.** Ancien défaut, **aussi sur `main`** : la finir vraiment laissait sept enseignes de la Métropole, le Labo et la surcadence fermés pour toujours. Seuls ceux qui cliquaient sur « Passer » les avaient.
+
+**D1531 · Passer la prise en main vaut la finir.** Ancien défaut, **aussi sur `main`** : « Passer » donnait une base abîmée, sans argent, le Fox en pièces. Elle donne maintenant la même base que celle qu'on obtient en la jouant.
+
+**D1532 · Le menu du compte s'ouvre à la Métropole.** Ancien défaut, **aussi sur `main`** : il se refermait aussitôt, à la Métropole et dans les enseignes.
+
+**D1533 · Prévenir avant d'améliorer** : le bouton « Améliorer » dit ce que le niveau suivant va dépasser (CPU, courant). Avant, on l'apprenait après avoir payé.
+
+**D1534 · L'Appeau dès l'accueil** : une carte dit le palier, les étoiles et la prime. Au Périmètre, les chances et le bouton passent avant la liste de la horde.
+
+**D1535 · Petits gestes** : une place libre du Périmètre se touche pour y poser ce qui va là ; les messages sont opaques et ne couvrent plus le titre ; un but atteint par un combat attend la fin du replay ; « Charger » peut partir livrer dans la foulée ; des textes se contredisaient (Avant-poste ou base, vendre ou garder).
+
+**D1536 · La brèche** (« les vagues n'ont aucun poids : gagner ou perdre ne change rien »).
+- L'Essaim va au bruit : une horde vise la machine de production qui tire le plus de courant à son arrivée. Jamais le Commandement, la Centrale, l'Entrepôt, le Quai ni la défense. La page du Périmètre nomme sa cible et le risque.
+- Si ses coups dépassent 1,5 point (bouclier déduit), elle y ouvre une brèche : la machine s'arrête une heure environ. **Rien n'est détruit** (D694) et les attaques restent gérables (D1368). La colonie répare seule ; chaque robot de l'équipe de maintenance répare aussi vite qu'elle, et commence par là.
+- Une machine gourmande de peu de valeur peut servir d'appât. Une horde de l'Appeau n'ouvre pas de brèche.
+- Mesuré au banc, contre des hordes à la mesure de la base : sans ordre, 45 à 87 % ouvrent une brèche ; avec le meilleur plan de défense, 0 à 20 %. Trois tourelles de départ contre les premières hordes : aucune.
+
+**D1537 · Les imprévus** (« à mon retour, rien ne m'attend »).
+- Douze petites affaires à deux ou trois réponses : un cargo en panne, des œufs sous l'Excavation, une sœur de l'Ordre à la porte, un inspecteur qui compte lentement… Le prix, le gain et les chances sont écrits sur chaque bouton ; une réponse au moins ne coûte rien.
+- Au plus un toutes les 8 heures réelles, jamais empilés : absent trois jours, on en trouve un. Il attend sans date limite. Aucun pendant la prise en main ni avant la première horde. Un imprévu ne revient pas avant six autres.
+- Les montants montent de 1 % par niveau de bâtiment. Le serveur tire le résultat.
+- Données : `donnees/incidents.toml` ; textes : `fr.json` (jeu.incidents). En ajouter un, c'est écrire ces deux endroits.
+
+**D1538 · Le bilan de l'absence** : « Pendant ton absence » commence par ce que la base a gagné et dépensé sans le joueur (TX, matières, pièces). Compté sur l'appareil où il joue.
+
+**D1539 · « Stockage plein » ne se répète plus.** Ancien défaut, **aussi sur `main`** : tant que le joueur ne faisait rien, ce message revenait chaque seconde et le compteur de messages non lus montait tout seul. L'alerte porte maintenant l'heure où le stockage est arrivé à 90 %.
+
+**D1540 · L'accueil ne reste plus noir.** Après un replay, la carte graphique peut perdre la 3D de l'accueil : le fond restait noir. L'image du décor revient tout de suite, et la 3D se rouvre toute seule une fois.
+
+**D1541 · Mots justes** : la consigne des épreuves dit que l'entrée et la sortie se déplacent ; un contrat de gardes qui ne change rien aux chances le dit (« 100 %, sans changement ») au lieu de « 100 → 100 % ».
+
+PROVISOIRE : tous les chiffres de D1536 et D1537.
+
+**D1542 · 22/12/2026 · Au téléphone, l'attaque tient dans la première rangée**, entre le titre et l'avatar (« Attaque 2:44:38 »). Avant, elle ajoutait une barre entière et poussait la page. Le toucher mène au même endroit.
+
+**Mesuré au simulateur** (14 jours, huit profils, avec et sans imprévus) : les imprévus rapportent 1 000 à 3 000 TX en deux semaines aux profils présents ; le niveau des bases ne bouge pas au-delà du hasard, et aucun profil ne se bloque avec la brèche.

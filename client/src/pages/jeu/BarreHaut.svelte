@@ -485,12 +485,13 @@
 {/snippet}
 
 {#snippet attaque()}
-  {@const dit = remplir(t.vague, { temps: rebours(Math.max(0, vague!.arrivee - vue.maintenant)) })}
+  {@const temps = rebours(Math.max(0, vague!.arrivee - vue.maintenant))}
+  {@const dit = remplir(t.vague, { temps })}
   <!-- D1459 : la première horde se prépare au Résumé (D1366), les suivantes au Périmètre. -->
   {#if vague!.premiere}
-    <button class="attaque" onclick={ouvrirResume}>{dit}</button>
+    <button class="attaque" aria-label={dit} onclick={ouvrirResume}>{#if ui.etroit}<small>{t.vague_court}</small>{temps}{:else}{dit}{/if}</button>
   {:else}
-    <Lien vers={cheminBatiment('perimetre')} classe="attaque">{dit}</Lien>
+    <Lien vers={cheminBatiment('perimetre')} classe="attaque">{#if ui.etroit}<small>{t.vague_court}</small>{temps}{:else}{dit}{/if}</Lien>
   {/if}
 {/snippet}
 
@@ -507,6 +508,8 @@
         <h1>{titre}</h1>
         <p>{horloge}</p>
       </div>
+      <!-- D1542 : l'attaque tient dans la première rangée ; avant, elle prenait une barre de plus et poussait la page. -->
+      {#if vague && !dite}{@render attaque()}{/if}
       {@render compte()}
     </div>
     <ul class="bande" class:rangee-haut={barres.rangees || surCarte} inert={barres.rangees || surCarte} bind:this={bande} aria-label={t.ressources_titre}>
@@ -518,7 +521,6 @@
         </li>
       {/each}
     </ul>
-    {#if vague && !dite}{@render attaque()}{/if}
   </header>
 {:else}
   <header class="haut pc">
@@ -900,9 +902,18 @@
     white-space: nowrap;
   }
   .mobile :global(.attaque) {
+    flex-direction: column;
     justify-content: center;
+    gap: 1px;
     min-height: 44px;
-    border-width: 1px 0 0;
+    padding: 0 10px;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+  }
+  .mobile :global(.attaque small) {
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: #ff9a9a;
   }
   .bascule {
     flex: none;
@@ -1227,6 +1238,9 @@
     text-overflow: ellipsis;
   }
   .titre p {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     font: 11px var(--mono);
     letter-spacing: 1.5px;
     color: #8fb0d3;
@@ -1306,11 +1320,6 @@
       flex: 1 1 0;
       min-width: 0;
       border-top: 0;
-    }
-    .mobile :global(.attaque) {
-      order: 4;
-      flex-basis: 100%;
-      min-height: 36px;
     }
   }
   /* D1464 : rangée pendant qu'on descend dans la page, et sur les cartes. */

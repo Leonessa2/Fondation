@@ -108,3 +108,36 @@ L'état d'avancement est en bas de cette page.
 | Durée de vie | 5 | 7 | L'Appeau, 22 buts, 12 épreuves et 36 médailles. Rien n'est mesuré avec de vrais joueurs ; le simulateur montre encore des parties qui plafonnent, surtout à cause du charbon. |
 
 **Ce que ce deuxième passage a trouvé de plus grave** : une attaque annoncée pouvait disparaître sans jamais arriver (D1523). Le défaut est ancien et existe aussi dans la version de `main`.
+
+## Le regard neuf (22/12/2026, l'après-midi)
+
+Un deuxième Claude a rejoué deux heures sur la branche `premium`, avec trois comptes neufs, sur PC et téléphone, **sans rien savoir de ce qui avait été changé**. Ses notes sont sur 20, et bien plus dures que les miennes :
+
+| Ergonomie | Beauté | Gameplay | Originalité | Stratégie | Envie d'y revenir |
+|---|---|---|---|---|---|
+| 10 | 15 | 9 | 15 | 8 | 9 |
+
+Ce qu'il a aimé : le réveil de la base, les combats en 3D, le ton des dialogues, la carte de la planète, les épreuves au doigt, la difficulté de l'Appeau.
+
+Ses 25 défauts, après vérification de chacun :
+
+| Défaut | Suite |
+|---|---|
+| Finir la prise en main laisse des pages fermées ; la passer donne une base ruinée ; le menu du compte se referme | Corrigé (D1530 à D1532). **Existe aussi sur `main`.** |
+| On paie un niveau, puis on découvre qu'il manque du CPU ou du courant | Corrigé (D1533) |
+| Le meilleur du jeu, l'Appeau, est caché | Corrigé (D1534) |
+| Messages transparents, places libres qui ne se touchent pas, bouton qui ne mène à rien, textes qui se contredisent, « Charger » qui ne livre pas | Corrigé (D1535) |
+| Les vagues n'ont aucun poids | Corrigé (D1536 : la brèche) |
+| Au retour, rien n'attend le joueur | Corrigé (D1537 : les imprévus ; D1538 : le bilan de l'absence) |
+| Le fond de l'accueil reste noir après un combat | Corrigé (D1540) |
+| Trop de barres au téléphone, et la page qui saute | En partie (D1542) : une barre de moins |
+| Des progrès qui passent en silence | En partie : le but atteint attend la fin du replay, la carte de fin montre la biomasse et la brèche |
+| Des contrats de gardes « 100 → 100 % » ; la sortie d'une épreuve qui se déplace sans qu'on le dise | Corrigé (D1541) |
+| « TX » affiché au lieu de la monnaie d'Aliare | Fausse alerte : seulement sur le serveur de travail |
+| Des niveaux de bâtiment qui n'apportent presque rien (Spatioport avant le niveau 10) | Laissé : l'écran le dit honnêtement, et c'est un choix d'équilibre à voir avec Preda |
+| Les noms « Item-Terran-… » semblent techniques | Laissé : nom choisi par Preda (D1324) |
+| Le replay affiche « Base 100 % » quand l'en-tête dit 84 % | Laissé : le replay compte les dégâts, l'en-tête compte aussi l'usure des bâtiments |
+| Des photos de banque d'images | Laissé : en changer demande de télécharger, donc l'accord de Preda |
+| La Capitale a douze portes ; trop d'échelles de chiffres | Laissé : à décider avec Preda |
+
+**Trouvé en corrigeant** : « stockage plein » se répétait chaque seconde, et le compteur de messages montait tout seul (D1539). Ancien défaut, **aussi sur `main`**.

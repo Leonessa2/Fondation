@@ -446,6 +446,7 @@
       "etat_vues": "État",
       "quitter_sur": "Confirmer : se déconnecter",
       "vague": "Attaque dans {temps}",
+      "vague_court": "Attaque",
       "reglages": "Réglages",
       "en_main": "En main",
       "reposer": "Reposer",
