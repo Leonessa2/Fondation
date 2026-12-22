@@ -14,7 +14,7 @@ export interface Scene {
   lance(combat: unknown): Promise<void>;
   saut(t: number): void;
 }
-type Fenetre = Window & { __cine?: Scene; __pas?: number };
+type Fenetre = Window & { __cine?: Scene; __pas?: number; __fixe?: number };
 
 /** Ce que le jeu dessine lui-même par-dessus : le tableau de bord du replay ne se montre pas. */
 const HABILLAGE = '.side,.mid,.logo,.ctl,.tabs,.res,.fx,.voile{display:none!important}';
@@ -30,7 +30,8 @@ export async function prendre(cadre: HTMLIFrameElement, horloge = false, delai_m
     const doc = cadre.contentDocument;
     if (f && doc?.body && f.location.pathname.endsWith('/replay.html')) return null;
     if (f && doc?.head && f.location.pathname.endsWith('/cinema.html')) {
-      if (horloge) f.__pas = 1;
+      // `__fixe` : la page ne juge plus elle-même sa vitesse ; c'est le jeu qui règle la qualité.
+      if (horloge) f.__pas = f.__fixe = 1;
       if (!habillee) {
         const style = doc.createElement('style');
         style.textContent = HABILLAGE;
@@ -128,6 +129,8 @@ export interface BaseHabitee {
   poser(c: Ciel): void;
   /** La base a changé (une tourelle, le bouclier) : la scène se refait. */
   refaire(donnees: unknown): Promise<void>;
+  /** La machine peine : un cran de qualité en moins ; faux s'il n'y en a plus. */
+  alleger(): boolean;
   /** Une image de plus ; faux si la scène n'est plus là. */
   vivre(dt: number, temps: number): boolean;
 }
@@ -137,7 +140,7 @@ export async function habiter(cadre: HTMLIFrameElement): Promise<BaseHabitee | n
   const s = await prendre(cadre, true);
   if (!s) return null;
   let c: Ciel | null = null;
-  const M = s.M as { niveau: number; rendu(o: Record<string, unknown>): void };
+  const M = s.M as { niveau: number; c: HTMLCanvasElement; dimensionne(l: number, h: number): void; rendu(o: Record<string, unknown>): void };
   const dessin = M.rendu.bind(M);
   M.rendu = (o) => dessin(c ? { ...o, ciel: { ...(o.ciel as object), ...c } } : o);
   const calmer = () => {
@@ -151,6 +154,12 @@ export async function habiter(cadre: HTMLIFrameElement): Promise<BaseHabitee | n
     async refaire(d) {
       await s.lance(d);
       calmer();
+    },
+    alleger() {
+      if (M.niveau >= 4) return false;
+      M.niveau += 1;
+      M.dimensionne(M.c.width, M.c.height);
+      return true;
     },
     vivre(dt, temps) {
       if (!cadre.isConnected || !cadre.contentWindow || (cadre.contentWindow as Fenetre).__cine !== s) return false;

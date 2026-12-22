@@ -2,7 +2,8 @@
   // D1503 : la base vivante. Derrière le résumé de l'avant-poste, la vraie base du joueur, en 3D, à l'heure du jeu : ses
   // tourelles, son bouclier, le soleil de sa planète, la nuit et ses étoiles. C'est la scène des replays (scene3d.ts), sans
   // combat. L'image du décor reste dessous : elle se voit pendant le chargement, et partout où la 3D ne passe pas.
-  import { onDestroy } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
+  import { baseVivanteLente } from '../../lib/reglages.svelte';
   import { replay } from '../../lib/combat.svelte';
   import { ciel, habiter, preparerBase, type BaseHabitee } from '../../lib/scene3d';
   import { jeu } from '../../lib/base.svelte';
@@ -12,7 +13,6 @@
 
   let cadre = $state<HTMLIFrameElement | null>(null);
   let visible = $state(false);
-  let perdue = $state(false);
   let scene = $state.raw<BaseHabitee | null>(null);
 
   // Ce qui se voit de la base : si cela change, la scène se refait.
@@ -22,6 +22,8 @@
     void cle;
     return preparerBase(jeu.planete, vue.etat.tourelles.length, bouclier, Math.max(0.02, 1 - vue.etat.degats_pct / 100));
   });
+  // L'adresse ne change plus ensuite : la scène se refait sans recharger sa page.
+  const adresse = untrack(() => `/combat/cinema.html?integre&niveau=1#reel=${encodeURIComponent(JSON.stringify(donnees))}`);
   const heure = $derived(vue.date.heure + vue.date.minute / 60);
 
   /** On laisse d'abord la page s'ouvrir : le décor vient après. */
@@ -30,16 +32,15 @@
 
   let faite = '';
   $effect(() => {
-    if (!cadre) return;
-    const ici = cle;
-    void habiter(cadre).then((s) => {
-      if (!s || !cadre) {
-        perdue = true;
-        return;
-      }
+    const f = cadre;
+    if (!f) return;
+    const ici = untrack(() => cle);
+    void habiter(f).then((s) => {
+      if (!f.isConnected) return;
+      if (!s) return baseVivanteLente();
       scene = s;
       faite = ici;
-      s.poser(ciel(jeu.planete, heure));
+      s.poser(untrack(() => ciel(jeu.planete, heure)));
       visible = true;
     });
   });
@@ -56,17 +57,38 @@
   let der = 0;
   const page = $derived(cadre?.parentElement?.querySelector('.defile'));
   let posee = 0;
+  // D1220 : la qualité suit la machine. On juge sur le temps entre deux images de l'écran (la médiane de 45) : au-dessus de
+  // 26 ms, un cran de moins ; au-dessus de 62 ms au plus bas, l'image fixe. Un trou (page au second plan) ne compte pas.
+  let avant = 0;
+  let durees: number[] = [];
+  function juger(ici: number): void {
+    const d = ici - avant;
+    avant = ici;
+    if (d > 250) {
+      durees = [];
+      return;
+    }
+    durees.push(d);
+    if (durees.length < 45) return;
+    const mediane = durees.sort((a, b) => a - b)[22];
+    durees = [];
+    if (mediane > 26 && !scene!.alleger() && mediane > 62) {
+      scene = null;
+      baseVivanteLente();
+    }
+  }
   let image = requestAnimationFrame(battre);
   function battre(ici: number): void {
     image = requestAnimationFrame(battre);
-    if (!scene || document.hidden || replay.adresse || ici - der < 31 || (page?.scrollTop ?? 0) > 420) return;
-    if (FIXE && posee > 40) return;
+    if (!scene || document.hidden || replay.adresse || (page?.scrollTop ?? 0) > 420 || (FIXE && posee > 40)) return;
+    juger(ici);
+    if (!scene || ici - der < 31) return;
     posee += 1;
     const dt = Math.min(0.05, (ici - der) / 1000);
     der = ici;
     if (!scene.vivre(dt, ici / 1000)) {
       scene = null;
-      perdue = true;
+      baseVivanteLente();
     }
   }
   onDestroy(() => {
@@ -75,8 +97,8 @@
   });
 </script>
 
-{#if partie && !perdue}
-  <iframe bind:this={cadre} class:visible src="/combat/cinema.html?integre#reel={encodeURIComponent(JSON.stringify(donnees))}" title="" tabindex="-1" aria-hidden="true"></iframe>
+{#if partie}
+  <iframe bind:this={cadre} class:visible src={adresse} title="" tabindex="-1" aria-hidden="true"></iframe>
 {/if}
 
 <style>

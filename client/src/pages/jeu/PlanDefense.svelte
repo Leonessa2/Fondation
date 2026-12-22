@@ -1,6 +1,7 @@
 <script lang="ts">
   // D1500 : la grille du plan de défense. Trois temps en colonnes, cinq ordres en lignes : une case touchée donne l'ordre.
-  // En tête de chaque colonne, la manœuvre de l'Essaim quand on la connaît. Rien n'est calculé ici.
+  // En tête de chaque colonne, la manœuvre de l'Essaim quand on la connaît. Rien n'est calculé ici. À l'étroit, un temps par
+  // bloc : ses cinq ordres en boutons, et ce que fait celui qui est choisi.
   import Icone from '../../lib/Icone.svelte';
   import { COULEURS_MANOEUVRES, effetManoeuvre, effetOrdre, ficheOrdre, placer, regles, TRACES_MANOEUVRES, TRACES_ORDRES, type Ordres } from '../../lib/plan.svelte';
   import textes from '../../textes/fr.json';
@@ -21,26 +22,53 @@
 
   const t = textes.jeu.plan;
   const liste = regles().ordre;
+  let large = $state(0);
+  const etroit = $derived(large > 0 && large < 520);
   function donner(temps: number, id: Ordres[number]): void {
     const neufs = placer(ordres, temps, id);
     if (neufs.some((o, k) => o !== ordres[k])) changer(neufs);
   }
 </script>
 
+{#snippet manoeuvre(k: number)}
+  {@const m = manoeuvres?.[k]}
+  {#if manoeuvres !== null}
+    {#if m}
+      <span class="manoeuvre" class:annulee={ficheOrdre(ordres[k]).perce === m} style:--ton={COULEURS_MANOEUVRES[m]}><Icone trace={TRACES_MANOEUVRES[m]} taille={20} /><i>{t.manoeuvres[m].nom}</i></span>
+    {:else}
+      <span class="manoeuvre inconnue" title={t.inconnue_effet}><i class="signe" aria-hidden="true">?</i><i>{t.inconnue}</i></span>
+    {/if}
+  {/if}
+{/snippet}
+
+<div class="mesure" bind:clientWidth={large}></div>
+{#if etroit}
+  <div class="blocs" role="group" aria-label={t.titre}>
+    {#each [0, 1, 2] as k (k)}
+      {@const m = manoeuvres?.[k]}
+      <section>
+        <header><b>{t.temps[k]}</b>{@render manoeuvre(k)}</header>
+        {#if m}<p>{effetManoeuvre(m)}</p>{/if}
+        <div class="choix">
+          {#each liste as o (o.id)}
+            {@const choisi = ordres[k] === o.id}
+            <button class:choisi class:perce={choisi && m !== undefined && o.perce === m} disabled={occupe} aria-pressed={choisi} onclick={() => donner(k, o.id)}>
+              <Icone trace={TRACES_ORDRES[o.id]} taille={22} /><span>{t.ordres[o.id].court}</span>
+            </button>
+          {/each}
+        </div>
+        <p class="fait">{effetOrdre(ordres[k])}</p>
+      </section>
+    {/each}
+  </div>
+{:else}
 <div class="plan" role="group" aria-label={t.titre}>
   <div class="tete coin" class:vide={manoeuvres === null}>{manoeuvres === null ? '' : t.essaim}</div>
   {#each [0, 1, 2] as k (k)}
     {@const m = manoeuvres?.[k]}
-    {@const annulee = m !== undefined && ficheOrdre(ordres[k]).perce === m}
     <div class="tete" title={m ? effetManoeuvre(m) : ''}>
       <b>{t.temps[k]}</b>
-      {#if manoeuvres !== null}
-        {#if m}
-          <span class="manoeuvre" class:annulee style:--ton={COULEURS_MANOEUVRES[m]}><Icone trace={TRACES_MANOEUVRES[m]} taille={20} /><i>{t.manoeuvres[m].nom}</i></span>
-        {:else}
-          <span class="manoeuvre inconnue" title={t.inconnue_effet}><i class="signe" aria-hidden="true">?</i><i>{t.inconnue}</i></span>
-        {/if}
-      {/if}
+      {@render manoeuvre(k)}
     </div>
   {/each}
   {#each liste as o (o.id)}
@@ -70,6 +98,7 @@
       <li style:--ton={COULEURS_MANOEUVRES[m]}><b>{t.manoeuvres[m].nom}</b> {effetManoeuvre(m)}</li>
     {/each}
   </ul>
+{/if}
 {/if}
 
 <style>
@@ -221,28 +250,64 @@
     color: var(--ton);
     font-weight: 600;
   }
-  @container (max-width: 560px) {
-    .plan {
-      grid-template-columns: minmax(0, 1fr) repeat(3, 62px);
-    }
-    .tete {
-      padding: 8px 2px;
-    }
-    .tete b {
-      font-size: 12px;
-      letter-spacing: 0;
-    }
-    .manoeuvre {
-      flex-direction: column;
-      font-size: 12px;
-      gap: 2px;
-    }
-    .ordre {
-      gap: 8px;
-      padding: 8px 8px 8px 10px;
-    }
-    .mots small {
-      font-size: 12px;
-    }
+  .mesure {
+    height: 0;
+  }
+  .blocs {
+    display: grid;
+    gap: 8px;
+  }
+  .blocs section {
+    display: grid;
+    gap: 7px;
+    padding: 10px;
+    border: 1px solid rgba(120, 190, 255, 0.16);
+    background: rgba(4, 10, 22, 0.6);
+  }
+  .blocs header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .blocs header b {
+    font: 700 15px var(--titre);
+    color: #e8f3ff;
+  }
+  .blocs p {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.35;
+    color: #9fb6d1;
+  }
+  .blocs .fait {
+    color: #cfe3f7;
+  }
+  .choix {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .choix button {
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+    min-height: 56px;
+    padding: 7px 0 5px;
+    border: 1px solid rgba(120, 190, 255, 0.22);
+    background: rgba(4, 10, 22, 0.6);
+    color: #b9cbe0;
+    font: 600 12px var(--titre);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .choix button.choisi {
+    border-color: #43d1ff;
+    background: #43d1ff;
+    color: #03101c;
+  }
+  .choix button.perce {
+    border-color: #5fe0a0;
+    background: #5fe0a0;
   }
 </style>

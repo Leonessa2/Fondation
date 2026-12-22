@@ -69,7 +69,7 @@
   {#if image}
     <!-- Le bâtiment fait le décor de toute la page, jusque sous la colonne des vues (D558). -->
     <img class="decor" src={image} alt="" />
-    {#if ouvert === null && baseVivante.active}<BaseVivante {vue} />{/if}
+    {#if ouvert === null && baseVivante.active && !baseVivante.lente}<BaseVivante {vue} />{/if}
     <div class="voile" class:base={ouvert === null}></div>
   {/if}
   <div class="defile">

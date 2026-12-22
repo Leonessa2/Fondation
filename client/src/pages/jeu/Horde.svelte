@@ -1,12 +1,16 @@
 <script lang="ts">
   // D1366 : le compte à rebours avant la première horde du jeu libre. L'IA dit franchement si la base tiendra, et propose
   // trois préparatifs, chacun à un clic ; ceux qui sont prêts quand la horde arrive valent une prime si elle est repoussée.
+  // D1500 : le quatrième préparatif, gratuit : les ordres de tir, donnés ici même. Les chances viennent du moteur.
   // En tête de la base ; ailleurs, l'en-tête du jeu porte déjà le décompte de l'attaque (D1432).
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
   import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { TUTO } from '../../lib/visio.svelte';
+  import { cleDefense, lireAnnonce, type Ordres } from '../../lib/plan.svelte';
+  import type { Annonce } from '../../types/Annonce';
+  import PlanDefense from './PlanDefense.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
@@ -28,6 +32,25 @@
   const gardes = $derived((vue.etat.securite?.fin ?? 0) > vue.maintenant);
   const bouclier = $derived(vue.etat.bouclier && vue.etat.dome.length > 0);
   const prets = $derived([tourelle, gardes, bouclier].filter(Boolean).length);
+
+  // D1500 : ce que la défense vaut, avec les ordres du moment.
+  let annonce = $state.raw<Annonce | null>(null);
+  const cle = $derived(vague ? cleDefense(vue) : '');
+  $effect(() => {
+    if (cle === '') {
+      annonce = null;
+      return;
+    }
+    let fini = false;
+    void lireAnnonce(vue).then((a) => {
+      if (!fini) annonce = a;
+    });
+    return () => (fini = true);
+  });
+  const pct = $derived(annonce?.chances.repoussee_pct ?? null);
+  const ordres = $derived((annonce?.ordres ?? vue.etat.plan_defense) as Ordres);
+  const donnes = $derived(ordres.some((o) => o !== 'volonte'));
+  let ouverts = $state(false);
 
   /** Allumer le bouclier ferait dépasser ce que la Centrale fournit. */
   const mwDome = $derived(
@@ -61,12 +84,15 @@
 </script>
 
 {#if vague}
-  <section class="horde" class:proche={reste < 300} class:pret={tourelle || gardes} aria-label={t.titre}>
+  <section class="horde" class:proche={reste < 300} class:pret={(pct ?? 0) >= 40} class:sur={(pct ?? 0) >= 80} aria-label={t.titre}>
     <div class="tete">
       <span class="titre">{t.titre}</span>
       <span class="decompte" role="timer">{decompte}</span>
     </div>
-    <p class="avis">{tourelle || gardes ? (prets === 3 ? t.avis_complet : t.avis_tient) : bouclier ? t.avis_bouclier : t.avis_passe}</p>
+    <p class="avis">
+      {#if pct !== null}<b>{remplir(textes.jeu.plan.chances, { pct: nombre(pct) })}</b>{/if}
+      {pct === null || pct < 40 ? (bouclier ? t.avis_bouclier : t.avis_passe) : pct < 80 ? t.avis_moitie : prets === 3 ? t.avis_complet : t.avis_tient}
+    </p>
     <ul>
       {#each lignes as l (l.id)}
         <li class:fait={l.pret}>
@@ -79,7 +105,15 @@
           {/if}
         </li>
       {/each}
+      <li class:fait={donnes}>
+        {#if donnes}<span class="coche" aria-hidden="true"><Icone trace={SIGNES.coche} taille={12} /></span>{/if}
+        <span class="quoi"><b>{t.ordres.nom}</b><small>{donnes ? t.ordres.pret : t.ordres.effet}</small></span>
+        <button class="btn sm" aria-expanded={ouverts} onclick={() => (ouverts = !ouverts)}>{ouverts ? t.ordres.fermer : donnes ? t.ordres.changer : t.ordres.choisir}</button>
+      </li>
     </ul>
+    {#if ouverts}
+      <PlanDefense {ordres} manoeuvres={annonce?.manoeuvres ?? null} occupe={jeu.occupe} changer={(o) => void agir({ type: 'plan_defense', ordres: o, garder: false })} />
+    {/if}
     <p class="prime">{prets > 0 ? remplir(t.prime, { tx: nombre(prets * regles.prime_tx) }) : remplir(t.prime_chaque, { tx: nombre(regles.prime_tx) })}</p>
   </section>
 {/if}
@@ -101,6 +135,16 @@
     --teinte: #ffb547;
     background: linear-gradient(180deg, rgba(66, 42, 8, 0.7), rgba(4, 10, 22, 0.88) 60%);
     border-color: rgba(255, 181, 71, 0.4);
+  }
+  .horde.sur {
+    --teinte: #5fe0a0;
+    background: linear-gradient(180deg, rgba(10, 58, 40, 0.7), rgba(4, 10, 22, 0.88) 60%);
+    border-color: rgba(95, 224, 160, 0.4);
+  }
+  .avis b {
+    margin-right: 4px;
+    font: 600 16px var(--titre);
+    color: var(--teinte);
   }
   .tete {
     display: flex;
@@ -180,15 +224,20 @@
     font-size: 12px;
     color: #ffd27a;
   }
-  /* Sur PC : les trois préparatifs côte à côte. */
+  /* Sur PC : les préparatifs côte à côte. */
   @container (min-width: 620px) {
     ul {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 8px;
     }
     li {
       padding: 8px 10px;
+    }
+  }
+  @container (min-width: 960px) {
+    ul {
+      grid-template-columns: repeat(4, 1fr);
     }
   }
   @media (prefers-reduced-motion: reduce) {

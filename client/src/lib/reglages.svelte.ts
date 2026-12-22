@@ -52,11 +52,31 @@ function lireVivante(): boolean {
     return true;
   }
 }
-export const baseVivante = $state<{ active: boolean }>({ active: lireVivante() });
+/** Un appareil où la scène n'a pas pu tourner garde l'image une journée, sans recharger la 3D à chaque page. */
+const CLE_LENTE = 'fondation.base-vivante.lente';
+const JOUR_MS = 86_400_000;
+function lireLente(): boolean {
+  try {
+    return Date.now() - Number(localStorage.getItem(CLE_LENTE) ?? 0) < JOUR_MS;
+  } catch {
+    return false;
+  }
+}
+export const baseVivante = $state<{ active: boolean; lente: boolean }>({ active: lireVivante(), lente: lireLente() });
+export function baseVivanteLente(): void {
+  baseVivante.lente = true;
+  try {
+    localStorage.setItem(CLE_LENTE, String(Date.now()));
+  } catch {
+    // Stockage refusé : vaut pour la session.
+  }
+}
 export function reglerBaseVivante(oui: boolean): void {
   baseVivante.active = oui;
+  baseVivante.lente = false;
   try {
     localStorage.setItem(CLE_VIVANTE, oui ? '1' : '0');
+    localStorage.removeItem(CLE_LENTE);
   } catch {
     // Stockage refusé : le choix vaut pour la session.
   }
