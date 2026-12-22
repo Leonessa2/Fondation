@@ -151,6 +151,9 @@
       "larguer_sur": "Confirmer : planète définitive",
       "retour_fiche": "Ma fiche",
       "sans_peuplement": "Peuplement inconnu",
+      "arrivee_ville": "Métropole {nom}",
+      "arrivee_superviseur": "Superviseur",
+      "arrivee_km": "à {km} km",
       "tir": "La capsule traverse l’atmosphère et s’écrase au pied d’un Superviseur."
     },
     "renouvellement": {
@@ -3216,6 +3219,7 @@
       "plan": "Plan de la base",
       "objectif": "À faire",
       "suite": "Suite",
+      "message_sur": "Message {n} sur {total}",
       "compris": "Compris",
       "passer": "Passer la prise en main",
       "passe": "Prise en main passée : tous les bâtiments sont reconnectés.",
@@ -3389,7 +3393,8 @@
           {
             "code": "E3M5",
             "voix": "ia",
-            "texte": "Pour la retaper, il faut des TX, donc vendre. Le Quai reçoit les cargos, une commande à la fois. Ouvre l’Entrepôt : voyons ce qu’on a à leur proposer."
+            "texte": "Pour la retaper, il faut des TX, donc vendre. Le Quai reçoit les cargos, une commande à la fois. Ouvre l’Entrepôt : voyons ce qu’on a à leur proposer.",
+            "tel": "Pour la retaper, il faut des TX, donc vendre. Le Quai reçoit les cargos, une commande à la fois. Touche Logistique, puis l’Entrepôt : voyons ce qu’on a à leur proposer."
           }
         ],
         "6": [

@@ -12,6 +12,7 @@
   import { onMount } from 'svelte';
   import { api, ErreurApi, texteErreur } from '../../lib/api';
   import { remplir } from '../../lib/format';
+  import { nomVille } from '../../lib/villes';
   import textes from '../../textes/fr.json';
   import type { Peuplement } from '../../types/Peuplement';
   import porte from '../../images/nef_porte_vaisseaux.webp';
@@ -228,6 +229,19 @@
               <p class="colons" class:pleine>
                 {pleine ? t.pleine : remplir(infos.colons === 1 ? t.colon : t.colons, { n: infos.colons })}
               </p>
+              {#if infos.arrivee}
+                <!-- D1478 : le choix est définitif : ce qui entourera la base, planète par planète. -->
+                <dl class="autour">
+                  <div>
+                    <dt>{remplir(t.arrivee_ville, { nom: nomVille(infos.arrivee.ville) })}</dt>
+                    <dd>{remplir(t.arrivee_km, { km: infos.arrivee.ville_km })}</dd>
+                  </div>
+                  <div>
+                    <dt>{t.arrivee_superviseur}</dt>
+                    <dd>{remplir(t.arrivee_km, { km: infos.arrivee.superviseur_km })}</dd>
+                  </div>
+                </dl>
+              {/if}
             {:else if sansPeuplement}
               <button class="relire" onclick={lirePeuplement}>{t.sans_peuplement} · {textes.jeu.reessayer}</button>
             {/if}
@@ -643,6 +657,21 @@
     text-transform: uppercase;
     color: #5fe0a0 !important;
   }
+  .autour {
+    display: flex;
+    justify-content: center;
+    gap: 8px 28px;
+    margin: 10px 0 0;
+  }
+  .autour dt {
+    font-size: 13px;
+    color: #8fb0d3;
+  }
+  .autour dd {
+    margin: 0;
+    font: 400 17px var(--mono);
+    color: #e6f1ff;
+  }
   .colons.pleine {
     color: #ff8a7a !important;
   }
@@ -777,6 +806,13 @@
     }
     .btn {
       min-height: 44px;
+    }
+  }
+  /* D1478 : sur PC, la planète laisse la place aux lignes sous son nom. */
+  @media (min-width: 701px) {
+    .sphere {
+      top: 39%;
+      width: min(50vmin, 520px);
     }
   }
   @media (max-width: 700px) {

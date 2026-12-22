@@ -565,7 +565,7 @@ pub async fn avancer_planetes(pool: &sqlx::PgPool) -> Resultat<Vec<&'static str>
     Ok(faites)
 }
 
-async fn emplacement_libre(etat: &Etat, planete: &str) -> Resultat<u32> {
+pub(crate) async fn emplacement_libre(etat: &Etat, planete: &str) -> Resultat<u32> {
     let pris: Vec<i64> = sqlx::query_scalar(
         "select coalesce((etat->>'emplacement')::bigint, 0) from bases where planete = $1",
     )

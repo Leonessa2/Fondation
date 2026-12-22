@@ -502,6 +502,8 @@ Version `2208265`, écran simulé de 375 × 812, compte neuf sur Teide : de l'ac
 
 **Fait (D1464)** : H5, H7. H6 reste avec le replay de combat 3D (D1463).
 
+**Fait (D1478)** : H10 (distances de la base sur chaque planète, sans conseil), H15, H12 pour « clique » et le chemin de l’Entrepôt. « Retaper » et H14 restent comme Preda les a voulus (D531, D832). Restent H6, H8 et H16.
+
 ## 10.3 Ordre proposé
 
 1. **H1 à H4, H9, H11, H13** : pannes et chemins, sans nouveau dessin.
