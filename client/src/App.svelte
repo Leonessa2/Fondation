@@ -6,6 +6,7 @@
   import Lien from './lib/Lien.svelte';
   import Panneau from './lib/Panneau.svelte';
   import Accueil from './pages/Accueil.svelte';
+  import AccueilVivant from './pages/AccueilVivant.svelte';
   import Confirmer from './pages/Confirmer.svelte';
   import Connexion from './pages/Connexion.svelte';
   import Inscription from './pages/Inscription.svelte';
@@ -76,8 +77,8 @@
   {/await}
 {:else}
   <div class="ciel" aria-hidden="true">
-    <div class="etoiles"></div>
-    <div class="planete"></div>
+    <!-- D1511 : le jeu lui-même derrière l'accueil ; très atténué derrière un formulaire. -->
+    <AccueilVivant vivant={chemin === '/' && session.prete && session.moi === null && session.infos !== null} />
   </div>
 
   <div class="coque">
@@ -129,46 +130,11 @@
 {/if}
 
 <style>
-  /* Décor : ciel étoilé et limbe d'une planète, entièrement en CSS (aucune image à charger). */
   .ciel {
     position: fixed;
     inset: 0;
     overflow: hidden;
-    background:
-      radial-gradient(ellipse 90% 60% at 75% -10%, rgba(40, 90, 170, 0.28), transparent 70%),
-      radial-gradient(ellipse 70% 50% at 10% 20%, rgba(120, 70, 190, 0.12), transparent 70%), var(--fond);
-  }
-  .etoiles {
-    position: absolute;
-    inset: -50%;
-    background-image:
-      radial-gradient(1px 1px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 27% 63%, #cfe6ff, transparent),
-      radial-gradient(1.5px 1.5px at 41% 29%, #fff, transparent), radial-gradient(1px 1px at 58% 81%, #bcd9ff, transparent),
-      radial-gradient(1px 1px at 66% 12%, #fff, transparent), radial-gradient(1.5px 1.5px at 79% 47%, #d9ecff, transparent),
-      radial-gradient(1px 1px at 88% 71%, #fff, transparent), radial-gradient(1px 1px at 5% 88%, #cfe6ff, transparent),
-      radial-gradient(1px 1px at 34% 91%, #fff, transparent), radial-gradient(1px 1px at 95% 24%, #bcd9ff, transparent);
-    background-size: 520px 520px;
-    opacity: 0.55;
-    animation: derive 240s linear infinite;
-  }
-  .planete {
-    position: absolute;
-    left: 50%;
-    bottom: -118vmax;
-    width: 150vmax;
-    height: 150vmax;
-    transform: translateX(-50%);
-    border-radius: 50%;
-    background: radial-gradient(circle at 50% 0%, #13233c 0%, #070f1d 22%, #02060e 45%);
-    box-shadow:
-      0 -2px 0 rgba(120, 200, 255, 0.55),
-      0 -14px 60px rgba(67, 209, 255, 0.28),
-      0 -60px 160px rgba(67, 130, 255, 0.16);
-  }
-  @keyframes derive {
-    to {
-      transform: translate(-520px, -260px);
-    }
+    background: var(--fond);
   }
 
   .coque {

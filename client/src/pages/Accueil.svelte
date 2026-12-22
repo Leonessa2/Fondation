@@ -53,7 +53,7 @@
 <style>
   .accueil {
     width: 100%;
-    max-width: 980px;
+    max-width: 1180px;
     display: flex;
     flex-direction: column;
     gap: clamp(2rem, 6vw, 3.5rem);
@@ -62,7 +62,10 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+    justify-content: center;
     gap: 1.1rem;
+    /* D1511 : la bataille a la place de se voir ; la suite de la page dépasse juste, pour qu'on descende. */
+    min-height: calc(100dvh - 250px);
     animation: apparition 0.5s ease-out both;
   }
   h1 {
@@ -73,12 +76,13 @@
     /* Compense l'espacement après la dernière lettre. */
     margin-right: -0.12em;
     color: var(--texte);
-    text-shadow: 0 0 42px rgba(67, 209, 255, 0.35);
+    text-shadow: 0 2px 30px rgba(2, 6, 14, 0.9);
   }
   .accroche {
     max-width: 34rem;
     font-size: clamp(1.05rem, 2.6vw, 1.3rem);
     color: var(--texte);
+    text-shadow: 0 1px 14px rgba(2, 6, 14, 0.9);
   }
   .actions {
     display: flex;
@@ -185,6 +189,16 @@
     /* Seulement un glissement : le contenu reste lisible même si l'animation ne démarre pas. */
     from {
       transform: translateY(10px);
+    }
+  }
+  .heros .etiquette {
+    text-shadow: 0 0 12px rgba(2, 6, 14, 0.95), 0 0 3px rgba(2, 6, 14, 0.9);
+  }
+  /* Au téléphone, la base se voit au-dessus du titre. */
+  @media (max-width: 700px) {
+    .heros {
+      justify-content: flex-end;
+      min-height: calc(100dvh - 190px);
     }
   }
   @media (max-width: 480px) {
