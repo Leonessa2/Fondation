@@ -160,3 +160,5 @@ Joueur « Commandes », 42 jours simulés, moyenne de 5 parties, avec puis sans 
 - **Lecture** : le plan libère surtout le Constructeur. Le gain en TX (2 à 5 % avec trois passages) est plus petit que l'écart d'une partie à l'autre : qui ne joue pas au plan n'est pas puni.
 - **Mineurs et vendeurs** : gains inchangés. **Joueurs ordinaires** (3 parties de 30 jours) : pas de recul par rapport à la mesure de D1627.
 - Le simulateur sait maintenant rejouer d'autres parties de Worker : `SIM_GRAINE=2`, `SIM_SEUL=Commandes`, `SIM_SANS_PLAN=1`.
+
+**D1629 · 22/12/2026 · La page de montage de la Façonneuse ne reste plus en arrière après un envoi.** Même piège que D1498 : Cloudflare fait garder les fichiers quatre heures aux navigateurs. Le nouveau jeu aurait ouvert l'ancienne page de montage, sans l'alliage ni le carnet de plans. À la construction, `client/outils/dater-faconneuse.mjs` ajoute l'empreinte de chaque fichier à son adresse.
