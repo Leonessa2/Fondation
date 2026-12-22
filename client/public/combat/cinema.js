@@ -25,7 +25,7 @@ const CIELS = {
 };
 /** L'herbe de chaque lieu : combien de plaques, quelle taille, quelle couleur. */
 const HERBES = { 'teide-ete': { n: 240, k: 1, u: { uPeint: [1.05, 1.0, .72] } }, 'teide-essaim': { n: 90, k: .8, u: { uPeint: [1.15, 1.05, 1.0] } }, aliare: { n: 150, k: .95, u: { uPeint: [1.35, .72, .42] } }, celean: { n: 200, k: 1.05, u: { uPeint: [.72, .92, .88] } } };
-const SOIR = { soleil: norme([-.80, .17, -.50]), solc: [4.6, 2.0, .85], haut: [.030, .055, .155], bas: [.46, .225, .175], terre: [.045, .034, .040], brume: 1.0, cirrus: 1, etoiles: .5, expo: 1.22 };
+const SOIR = { soleil: norme([-.80, .17, -.50]), solc: [4.9, 2.2, .98], haut: [.046, .082, .205], bas: [.50, .26, .21], terre: [.045, .034, .040], brume: 1.0, cirrus: 1, etoiles: .5, expo: 1.22 };
 
 /** Les données du jeu, contrôlées : un combat étrange doit rester visible, un combat illisible doit le dire. */
 function lireCombat() {
@@ -78,7 +78,8 @@ const corps = (e) => [e.x, e.air ? e.y : B.h(e.x, e.z), e.z];
 const PLANS = {
   ouverture(u) { const a = B.centre('A'), d = but(), s = B.s, q = lisse(0, 1, u); return { o: pos(a, -7.5 + 2.6 * q, 4.6 - 1.2 * q, 6.2 - 3.6 * q), v: mel3(a, [d[0], d[1] + (s ? s.h * .3 : 0), d[2]], .72 + .16 * q), f: .66, ou: .15 }; },
   rase(u, e) { const p = corps(e), k = e.u.g.k * (e.u.g.vif ? 1.15 : 1.75), c = e.u.camp === 'A' ? 1 : -1; return { o: pos(p, c * k * (3.0 - 1.1 * u), k * (2.0 + .5 * u), k * .62 + .10), v: pos(p, c * k * .1, 0, k * .52), f: .62, ou: .42, m: p }; },
-  epaule(u, e) { const p = corps(e), d = but(), k = e.u.g.k * (e.u.g.vif ? 1.5 : 1.7), c = e.u.camp === 'A' ? 1 : -1; return { o: pos(p, -c * k * (3.3 - .5 * u), k * 1.15, k * 1.02 + .14), v: loin(p, c > 0 ? [d[0], d[1] + (B.s ? B.s.h * .28 : 0), d[2]] : B.centre('A'), k * 4 + 1.5), f: .74, ou: .06 }; },
+  epaule(u, e) { const p = corps(e), d = but(), k = e.u.g.k * (e.u.g.vif ? 1.5 : 1.7), c = e.u.camp === 'A' ? 1 : -1, v = loin(p, c > 0 ? [d[0], d[1] + (B.s ? B.s.h * .28 : 0), d[2]] : B.centre('A'), k * 4 + 1.5); v[1] = Math.min(v[1], p[1] + k * .9 + Math.hypot(v[0] - p[0], v[2] - p[2]) * .16); /* une cible en l'air ne fait pas perdre le sujet */ return { o: pos(p, -c * k * (3.3 - .5 * u), k * 1.15, k * 1.02 + .14), v, f: .74, ou: .06 }; },
+  epaule2(u, e) { const c = PLANS.epaule(u, e); c.o[2] = 2 * e.z - c.o[2]; return c; }, // l'autre épaule, quand la première est bouchée
   profil(u, e) { const p = corps(e), k = e.u.g.k * (e.u.g.vif ? 1.25 : 1.7), c = e.u.camp === 'A' ? 1 : -1; return { o: pos(p, c * k * (.9 - 1.5 * u), k * 2.9, k * .55 + .12), v: pos(p, c * k * .45, 0, k * .55), f: .58, ou: .40, m: p }; },
   survol(u) { const E = B.etendue(), y = Math.max(B.h(E.x, E.z) + 3.2 + E.dz * .18, E.h * .8 + 1); return { o: [E.x - E.dx * (1.05 - .75 * u), y, E.z + E.dz * .35 + 1.5], v: [E.x + E.dx * (.10 + .5 * u), B.h(E.x, E.z), E.z - .5], f: .78, ou: .02 }; },
   maree(u) { const c = B.front(), E = B.etendue(); if (!c) return PLANS.large(u); const x = c[0]; return { o: [Math.min(x + 5.2 - u, (B.s ? B.s.x - B.s.r : 99) - .8), B.h(x + 5, c[2]) + .75 + .4 * u, c[2] + 1.8 + E.dz * .10], v: [c[0] - 1.5, c[1] + .35, c[2] - .3], f: .62, ou: .12 }; },
@@ -110,6 +111,12 @@ function grille() {
   let a = 0, b = 0; for (let i = 0; i < B.n * 2 + 2; i++) { const pres = qui.length && (peu ? i % 3 !== 0 : i % 2 === 1); met(pres ? gros(qui[a++ % qui.length]) : [larges[b++ % larges.length]], S / 2); }
   return L;
 }
+/** Un corps qui barre le premier plan : assez près de l'objectif pour cacher la scène, et devant le sujet. Rend la part cachée. */
+function barre(o, v, fov, e) {
+  const f = norme([v[0] - o[0], v[1] - o[1], v[2] - o[2]]), l = Math.hypot(f[0], f[2]) || 1, ta = Math.tan(fov / 2), asp = innerWidth / innerHeight, sd = e ? Math.hypot(e.x - o[0], e.z - o[2]) * .85 : 1e9; let s = 0;
+  for (const m of B.mobiles) { if (m === e || m.cache) continue; const y = (m.air ? m.y : B.h(m.x, m.z) + m.k * .4), a = [m.x - o[0], y - o[1], m.z - o[2]], z = a[0] * f[0] + a[1] * f[1] + a[2] * f[2]; if (z < -.2 || z > sd) continue; const q = (m.k * .8) / (Math.max(z, .12) * ta), x = Math.abs(a[2] * f[0] - a[0] * f[2]) / l / (Math.max(z, .12) * ta * asp); if (q > .34 && x < 1 + (q * .55) / asp) s = Math.max(s, Math.min(1.5, q)); }
+  return s;
+}
 /** Le réalisateur : avant chaque coupe, il essaie les plans possibles et garde celui où il se passe le plus de choses.
  *  Comptent les unités vivantes assez grandes à l'image, les tirs et les impacts à venir, un sujet dégagé, et la variété. */
 const vus = [];
@@ -123,14 +130,15 @@ function note(n, e, d) {
     if (B.tr) { const V = B.wagons.filter((m) => !m.mort || !m.pose || t - m.pose < 3); if (V.length) { const n = V.filter((m) => vu([m.x, m.y + .5, m.z], m.k) > .03).length; s += n ? .7 + Math.min(.8, n * .25) : -1.1; } } // le train reste le sujet
     if (S) { const w = vu([S.x, S.y + S.h * .3, S.z], S.r); if (w > .15 && w < 1.3) s += .7 + (A > .1 ? .5 : 0); if (gr < .02 && !venir.length) s -= 1; }
     if (e) { const p = corps(e); p[1] += e.k * .4; let ca = 0; const dx = p[0] - o[0], dy = p[1] - o[1], dz = p[2] - o[2], l2 = dx * dx + dy * dy + dz * dz; for (const m of B.mobiles) { if (m === e || m.cache) continue; const y = m.air ? m.y : B.h(m.x, m.z) + m.k * .35, q = ((m.x - o[0]) * dx + (y - o[1]) * dy + (m.z - o[2]) * dz) / l2; if (q < -.1 || q > .85) continue; if (Math.hypot(o[0] + dx * q - m.x, o[1] + dy * q - y, o[2] + dz * q - m.z) < m.k * .55) { s -= 1.8; break; } } for (let i = 1; i < 9; i++) { const q = i / 9, x = mel3(o, p, q); if (B.h(x[0], x[2]) > x[1] + .02) ca = 1; } if (ca) s -= 2; if (S && !e.air && Math.hypot(o[0] - S.x, o[2] - S.z) < S.r + .3) s -= 1.6; if (e.mort) s -= 3; }
+    s -= barre(o, v, c.f, e) * 3.4;
     T += s / 2;
   }
-  const i = vus.lastIndexOf(n); if (i >= 0) T -= [2.2, 1.2, .7, .3][vus.length - 1 - i] || 0; if (vus.length && (PRES.has(n) === PRES.has(vus[vus.length - 1]))) T -= .55; if (e && suivi && e === suivi.der) T -= .8; return T;
+  const i = vus.lastIndexOf(n.replace('2', '')); if (i >= 0) T -= [2.2, 1.2, .7, .3][vus.length - 1 - i] || 0; if (vus.length && (PRES.has(n) === PRES.has(vus[vus.length - 1]))) T -= .55; if (e && suivi && e === suivi.der) T -= .8; return T;
 }
-const PRES = new Set(['ligne', 'dessous', 'rase', 'epaule', 'profil', 'poursuite', 'flanc', 'proue']);
+const PRES = new Set(['ligne', 'dessous', 'rase', 'epaule', 'epaule2', 'profil', 'poursuite', 'flanc', 'proue']);
 function realise(p) {
   if (p.n === 'ouverture' || !B.plan) return null; const L = []; for (const n of B.larges) L.push([n, null]); if (p.q) L.push([p.n, heros(p.q, 0, p.m)]);
-  for (const g of B.genres) { const e = heros(g.q, 0, g.m); if (e) for (const n of g.air ? (g.m === 'valkyrie' ? ['proue', 'flanc'] : g.m === 'loco' ? ['ligne', 'dessous'] : ['poursuite', 'flanc']) : ['epaule', 'rase', 'profil']) L.push([n, e]); }
+  for (const g of B.genres) { const e = heros(g.q, 0, g.m); if (e) for (const n of g.air ? (g.m === 'valkyrie' ? ['proue', 'flanc'] : g.m === 'loco' ? ['ligne', 'dessous'] : ['poursuite', 'flanc']) : ['epaule', 'epaule2', 'rase', 'profil']) L.push([n, e]); }
   let b = null, m = -98; for (const [n, e] of L) { if (PRES.has(n) && !e) continue; const s = note(n, e, p.d); if (s > m) { m = s; b = { n, e }; } } return b;
 }
 const p_fin = () => (B.s?.tombe ? 9 : 5);
@@ -140,9 +148,9 @@ function choisit() {
   if (t >= B.fin) return { n: B.s ? 'orbite' : 'large', d: p_fin(), t: B.fin, cle: 'fin' }; let g = B.plans[0]; for (const p of B.plans) if (p.t <= t) g = p; if (plan && plan.cle === g.t + (plan.bis || 0) / 100) return { ...g, t: plan.t, cle: plan.cle }; return { ...g, cle: g.t };
 }
 function camera(dt) {
-  const p = choisit(); if (!plan || plan.cle !== p.cle) { const re = (p.cle === 'fin' && (B.s?.tombe || B.s?.breche || (B.tr && !B.wagons.some((e) => !e.mort)))) || String(p.cle)[0] === 'm' ? null : realise(p); if (re) p.n = re.n; let e = re ? re.e : p.q && p.m ? heros(p.q, 0, p.m) : null; vus.push(p.n); if (vus.length > 4) vus.shift(); if (!re && !e && p.q) { const vol = ['poursuite', 'flanc', 'proue', 'ligne', 'dessous'].includes(p.n); e = heros(p.q, vol) || heros(p.q === 'A' ? 'D' : 'A', vol); } if (!re && p.q && !e) p.n = 'large'; suivi = { e, der: e, neuf: 1 }; plan = p; }
-  let e = suivi.e; if (e && e.mort && B.t - e.mort > 1.1 && ['rase', 'epaule', 'poursuite', 'flanc', 'proue', 'ligne', 'dessous'].includes(plan.n)) { const vol = !!e.air; e = suivi.e = heros(e.u.camp, vol) || heros('A', vol) || heros('D', vol); if (!e) plan.n = 'large'; suivi.neuf = 1; }
-  if ((garde -= dt) < 0) { garde = .35; if (typeof plan.cle === 'number' && B.t - plan.t > .7 && B.t > 3 && (plan.bis || 0) < 3) { const gene = B.mobiles.some((x) => { if (x === e || x.cache) return false; const X = x.x - cam.oeil[0], Y = (x.air ? x.y : B.h(x.x, x.z) + x.k * .4) - cam.oeil[1], Z = x.z - cam.oeil[2], V = norme([cam.vise[0] - cam.oeil[0], cam.vise[1] - cam.oeil[1], cam.vise[2] - cam.oeil[2]]); return Math.hypot(X, Y, Z) < x.k * 1.9 && X * V[0] + Y * V[1] + Z * V[2] > 0; }), s = gene ? -5 : note(plan.n, suivi.e, .8), malus = 2.2; if (s + malus < 1.5) { const r = realise({ ...plan, q: null }); if (r && (r.n !== plan.n || r.e !== suivi.e) && note(r.n, r.e, .8) > s + 1.2) { const b = (plan.bis || 0) + 1; plan.cle0 ??= plan.cle; plan = { ...plan, n: r.n, t: B.t, d: Math.max(1.6, plan.d), bis: b, cle: plan.cle0 + b / 100, cle0: plan.cle0 }; e = r.e; suivi = { e, der: e, neuf: 1 }; vus.push(r.n); if (vus.length > 4) vus.shift(); } } } }
+  const p = choisit(); if (!plan || plan.cle !== p.cle) { const re = (p.cle === 'fin' && (B.s?.tombe || B.s?.breche || (B.tr && !B.wagons.some((e) => !e.mort)))) || String(p.cle)[0] === 'm' ? null : realise(p); if (re) p.n = re.n; let e = re ? re.e : p.q && p.m ? heros(p.q, 0, p.m) : null; vus.push(p.n.replace('2', '')); if (vus.length > 4) vus.shift(); if (!re && !e && p.q) { const vol = ['poursuite', 'flanc', 'proue', 'ligne', 'dessous'].includes(p.n); e = heros(p.q, vol) || heros(p.q === 'A' ? 'D' : 'A', vol); } if (!re && p.q && !e) p.n = 'large'; suivi = { e, der: e, neuf: 1 }; plan = p; }
+  let e = suivi.e; if (e && e.mort && B.t - e.mort > 1.1 && ['rase', 'epaule', 'epaule2', 'poursuite', 'flanc', 'proue', 'ligne', 'dessous'].includes(plan.n)) { const vol = !!e.air; e = suivi.e = heros(e.u.camp, vol) || heros('A', vol) || heros('D', vol); if (!e) plan.n = 'large'; suivi.neuf = 1; }
+  if ((garde -= dt) < 0) { garde = .35; if (typeof plan.cle === 'number' && B.t - plan.t > .7 && B.t > 3 && (plan.bis || 0) < 3) { const gene = B.mobiles.some((x) => { if (x === e || x.cache) return false; const X = x.x - cam.oeil[0], Y = (x.air ? x.y : B.h(x.x, x.z) + x.k * .4) - cam.oeil[1], Z = x.z - cam.oeil[2], V = norme([cam.vise[0] - cam.oeil[0], cam.vise[1] - cam.oeil[1], cam.vise[2] - cam.oeil[2]]); return Math.hypot(X, Y, Z) < x.k * 1.9 && X * V[0] + Y * V[1] + Z * V[2] > 0; }) || barre(cam.oeil, cam.vise, cam.fov, e) > .55, s = gene ? -5 : note(plan.n, suivi.e, .8), malus = 2.2; if (s + malus < 1.5) { const r = realise({ ...plan, q: null }); if (r && (r.n !== plan.n || r.e !== suivi.e) && note(r.n, r.e, .8) > s + 1.2) { const b = (plan.bis || 0) + 1; plan.cle0 ??= plan.cle; plan = { ...plan, n: r.n, t: B.t, d: Math.max(1.6, plan.d), bis: b, cle: plan.cle0 + b / 100, cle0: plan.cle0 }; e = r.e; suivi = { e, der: e, neuf: 1 }; vus.push(r.n.replace('2', '')); if (vus.length > 4) vus.shift(); } } } }
   const u = Math.min(1.4, (B.t - plan.t) / plan.d), c = PLANS[plan.n](u, e), k = suivi.neuf ? 1 : 1 - Math.exp(-dt * 7); suivi.neuf = 0;
   if (plan.n === 'orbite' && !B.s) c.o[1] += .5; for (const x of B.mobiles) if (x.air && x.u.g.m === 'valkyrie' && x !== e) { const a = Math.abs(c.o[0] - x.x) / (x.k * 3.3), b = Math.abs(c.o[2] - x.z) / (x.k * 2.1), y = x.k * 1.1; if (a < 1 && b < 1 && Math.abs(c.o[1] - x.y) < y) c.o[1] = mel(c.o[1], x.y + y, lisse(1, .6, Math.max(a, b))); }
   { const X = B.tr ? B.tr.ox : 0, d = X - (cam.ox ?? X); cam.ox = X; if (B.tr && d > 0 && d < 3 && String(plan.cle)[0] !== 'm' && !(e && e.mort)) { if (cam.brutO) cam.brutO[0] += d; if (cam.brutV) cam.brutV[0] += d; } }

@@ -103,7 +103,7 @@ export class Moteur {
     if (!g || !g.getExtension('EXT_color_buffer_float')) throw Error('WebGL2 indisponible');
     g.getExtension('OES_texture_float_linear');
     this.c = canvas; this.prog = {}; this.modeles = {}; this.niveau = 0; this.dim = null; this.lots = new Map();
-    const liste = { ciel: [P.PLEIN, P.CIEL], sol: [P.SOL_V, P.SOL_F], vif: [P.MOD_V, P.VIF_F], machine: [P.MOD_V, P.MACHINE_F], ombre: [P.OMB_V, P.OMB_F], eau: [P.EAU_V, P.EAU_F], solombre: [P.SOL_V.replace('uniform mat4 uVP;out vec3 vP,vN;', 'uniform mat4 uVP;').replace('vP=aP;vN=aN;', ''), P.OMB_F], mucus: [P.MUCUS_V, P.MUCUS_F], ombremucus: [P.MUCUS_V, P.OMB_F], dome: [P.DOME_V, P.DOME_F], effet: [P.EFF_V, P.EFF_F], prof: [P.PLEIN, P.PROF_F], ssao: [P.PLEIN, P.SSAO_F], compo: [P.PLEIN, P.COMPO_F], bas: [P.PLEIN, P.BAS_F], haut: [P.PLEIN, P.HAUT_F], fin: [P.PLEIN, P.FIN_F], bruit: [P.PLEIN, P.BRUIT], pente: [P.PLEIN, P.PENTE] };
+    const liste = { recolle: [P.PLEIN, P.RECOLLE_F], ciel: [P.PLEIN, P.CIEL], sol: [P.SOL_V, P.SOL_F], vif: [P.MOD_V, P.VIF_F], machine: [P.MOD_V, P.MACHINE_F], ombre: [P.OMB_V, P.OMB_F], eau: [P.EAU_V, P.EAU_F], solombre: [P.SOL_V.replace('uniform mat4 uVP;out vec3 vP,vN;', 'uniform mat4 uVP;').replace('vP=aP;vN=aN;', ''), P.OMB_F], mucus: [P.MUCUS_V, P.MUCUS_F], ombremucus: [P.MUCUS_V, P.OMB_F], dome: [P.DOME_V, P.DOME_F], effet: [P.EFF_V, P.EFF_F], prof: [P.PLEIN, P.PROF_F], ssao: [P.PLEIN, P.SSAO_F], compo: [P.PLEIN, P.COMPO_F], bas: [P.PLEIN, P.BAS_F], haut: [P.PLEIN, P.HAUT_F], fin: [P.PLEIN, P.FIN_F], bruit: [P.PLEIN, P.BRUIT], pente: [P.PLEIN, P.PENTE] };
     for (const k in liste) this.compile(k, ...liste[k]);
     this.compile('hauteur', P.PLEIN, MA.HAUTEUR); this.compile('pentes', P.PLEIN, MA.PENTES); this.compile('trace', P.TRACE_V, P.TRACE_F); this.vide = g.createVertexArray();
     this.exemplaires = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, this.exemplaires); g.bufferData(g.ARRAY_BUFFER, MAXI * PAS * 4, g.DYNAMIC_DRAW);
@@ -154,7 +154,7 @@ export class Moteur {
     const HF = [g.RGBA16F, g.RGBA, g.HALF_FLOAT];
     D.c0 = T(W, H, ...HF); D.z0 = T(W, H, g.DEPTH_COMPONENT24, g.DEPTH_COMPONENT, g.UNSIGNED_INT, { filtre: g.NEAREST }); D.f0 = FB(D.c0, D.z0);
     if (D.ms) { const f = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, f); [[g.RGBA16F, g.COLOR_ATTACHMENT0], [g.DEPTH_COMPONENT24, g.DEPTH_ATTACHMENT]].forEach(([q, a]) => { const r = g.createRenderbuffer(); g.bindRenderbuffer(g.RENDERBUFFER, r); g.renderbufferStorageMultisample(g.RENDERBUFFER, D.ms, q, W, H); g.framebufferRenderbuffer(g.FRAMEBUFFER, a, g.RENDERBUFFER, r); D.rb.push(r); }); D.fb.push(f); D.fm = f; }
-    D.p = T(W, H, g.R32F, g.RED, g.FLOAT, { filtre: g.NEAREST }); D.fp = FB(D.p); D.w2 = W >> 1; D.h2 = H >> 1; D.ao = T(D.w2, D.h2, g.R8, g.RED, g.UNSIGNED_BYTE); D.fa = FB(D.ao); D.c1 = T(W, H, ...HF); D.f1 = FB(D.c1);
+    D.p = T(W, H, g.R32F, g.RED, g.FLOAT, { filtre: g.NEAREST }); D.fp = FB(D.p); D.w2 = W >> 1; D.h2 = H >> 1; D.ao = T(D.w2, D.h2, g.R8, g.RED, g.UNSIGNED_BYTE); D.fa = FB(D.ao); D.c1 = T(W, H, ...HF); D.f1 = FB(D.c1); D.cf = T(D.w2, D.h2, ...HF); D.ff = FB(D.cf);
     D.b = []; let a = W, b = H; for (let i = 0; i < 6; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); const t = T(a, b, ...HF), u = T(a, b, ...HF); D.b.push({ a, b, t, f: FB(t), u, v: FB(u) }); }
     g.bindFramebuffer(g.FRAMEBUFFER, null);
   }
@@ -214,7 +214,11 @@ export class Moteur {
     g.bindFramebuffer(g.FRAMEBUFFER, D.f1); g.viewport(0, 0, D.W, D.H); this.plein('compo', { uC: D.c0, uAo: D.ao, uProf: D.p, uOn: ao });
     g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); const E = [D.W, D.H];
     for (const d of S.domes) { this.use('dome', { uVP: VP, uV: Vm, uProf: D.p, uEcran: E, uC: d.c, uForce: d.force ?? 1, uTombe: d.tombe || 0, uVerre: d.verre || 0, uCoups: d.coups || new Float32Array(48) }); g.bindVertexArray(this.vide); g.drawArrays(g.TRIANGLES, 0, 96 * 32 * 6); }
-    if (S.effets.n) { this.use('effet', { uVP: VP, uV: Vm, uProf: D.p, uEcran: E, uPlanche: this.planche }); g.bindVertexArray(this.effA); g.bindBuffer(g.ARRAY_BUFFER, this.effV); g.bufferSubData(g.ARRAY_BUFFER, 0, S.effets.D, 0, S.effets.n * 16); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 4, S.effets.n); }
+    if (S.effets.n) { // trois temps : ce qui est derrière les grosses fumées, les fumées (en demi-définition), ce qui passe devant
+      const [nA, nB, nC] = S.effets.parts, trace = (de, n, ec) => { if (!n) return; this.use('effet', { uVP: VP, uV: Vm, uProf: D.p, uEcran: ec, uPlanche: this.planche }); g.bindVertexArray(this.effA); g.bindBuffer(g.ARRAY_BUFFER, this.effV); for (let i = 0; i < 4; i++) g.vertexAttribPointer(i, 4, g.FLOAT, false, 64, de * 64 + i * 16); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 4, n); };
+      g.bindBuffer(g.ARRAY_BUFFER, this.effV); g.bufferSubData(g.ARRAY_BUFFER, 0, S.effets.D, 0, S.effets.n * 16); trace(0, nA, E);
+      if (nB) { g.bindFramebuffer(g.FRAMEBUFFER, D.ff); g.viewport(0, 0, D.w2, D.h2); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); trace(nA, nB, [D.w2, D.h2]); g.bindFramebuffer(g.FRAMEBUFFER, D.f1); g.viewport(0, 0, D.W, D.H); this.plein('recolle', { uC: D.cf, uProf: D.p }); }
+      trace(nA + nB, nC, E); }
     g.disable(g.BLEND);
     let src = D.c1; D.b.forEach((b, i) => { g.bindFramebuffer(g.FRAMEBUFFER, b.f); g.viewport(0, 0, b.a, b.b); this.plein('bas', { uC: src, uSeuil: i ? 0 : 1.5 }); src = b.t; });
     for (let i = D.b.length - 2; i >= 0; i--) { const b = D.b[i]; g.bindFramebuffer(g.FRAMEBUFFER, b.v); g.viewport(0, 0, b.a, b.b); this.plein('haut', { uC: src, uD: b.t, uK: 1.15 }); src = b.u; }

@@ -231,7 +231,7 @@ void main(){vec2 s5,s6;vec3 gd=vec3(0.);vec3 N=normalize(vN),Vv=normalize(uOeil-
     float net=1.-smoothstep(.45,1.1,max(fw.x,fw.y));
     // on allume par bureaux entiers : un plateau, une aile, rarement une seule fenêtre
     float n=3.+floor(hh(vec2(k.y,imm+2.))*7.),gr=floor((k.x+floor(hh(vec2(k.y,imm+4.))*9.))/n),act=.20+.38*hh(vec2(imm,8.));float q=hh(vec2(gr*7.+imm,k.y)),et=step(.90,hh(vec2(k.y*3.,imm+6.))),al=max(step(1.-act,q),et),fo=al*(.35+.65*hh(vec2(k.y,gr+imm)));fo+=(1.-al)*step(.94,hh(k+imm))*.5;
-    float nb=1.-smoothstep(.35,1.,max(fw.x/n,fw.y));float moy=act*.62+.06;fo=mix(moy,fo,nb);
+    float nb=1.-smoothstep(.35,1.,max(fw.x/n,fw.y));float moy=act*.62+.06,nb2=1.-smoothstep(.35,1.,max(fw.x/n,fw.y)*.25),fl=mix(moy,moy*(.12+2.1*step(.58,hh(floor(g/vec2(n,4.))+imm))),nb2);fo=mix(fl,fo,nb); /* de loin, des plateaux entiers restent allumés ou éteints : jamais un aplat */
     vec3 ch=mix(vec3(1.,.70,.42),mix(vec3(.95,.90,.82),uLueur*.45+.25,step(.8,hh(vec2(imm,gr+3.)))),step(.45,hh(vec2(imm,11.))));
     // derrière la vitre : une pièce, son plafond éclairé, son fond, ses stores
     vec3 nn=abs(vLN),rd=-Vv;vec2 dt=nn.x>nn.z?rd.zy:rd.xy;float dz=max(.12,-dot(rd,normalize(vLN)));dt/=ce;dz/=ce.y;float larg=min(n,4.);vec2 pr=vec2(mod(g.x,larg),f.y);vec3 tt=vec3((dt.x>0.?larg-pr.x:-pr.x)/(abs(dt.x)<1e-4?1e-4:dt.x),(dt.y>0.?1.-pr.y:-pr.y)/(abs(dt.y)<1e-4?1e-4:dt.y),1.9/dz);float t0=min(tt.x,min(tt.y,tt.z));vec3 pi=vec3(pr+dt*t0,dz*t0);float pro=pi.z/1.9;
@@ -300,6 +300,8 @@ void main(){float prof=texture(uProf,gl_FragCoord.xy/uEcran).r,s=prof-vZ;int k=i
   o=c;}`;
 
 /* ------------------------------------------------------------------ après l'image */
+/** D1489 : les grosses fumées, dessinées en demi-définition, recollées sur l'image : chaque point prend ses voisins de même profondeur. */
+export const RECOLLE_F = F + `in vec2 vU;uniform sampler2D uC,uProf;out vec4 o;void main(){ivec2 t=textureSize(uC,0);vec2 p=vU*vec2(t)-.5,b=floor(p),f=p-b;float z=texture(uProf,vU).r,W=0.;vec4 s=vec4(0.);for(int i=0;i<4;i++){vec2 d=vec2(i&1,i>>1),q=b+d,m=mix(1.-f,f,d);float zi=texture(uProf,(q+.5)/vec2(t)).r,w=(m.x*m.y+.0005)/(.015+abs(zi-z)/max(z,.1));s+=texelFetch(uC,clamp(ivec2(q),ivec2(0),t-1),0)*w;W+=w;}o=s/W;}`;
 export const PROF_F = F + `in vec2 vU;uniform sampler2D uZ;uniform vec2 uNF;out float o;void main(){float z=texture(uZ,vU).r;o=uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}`;
 export const SSAO_F = F + `in vec2 vU;uniform sampler2D uProf;uniform vec4 uProj;uniform float uRayon;out vec4 o;
 vec3 pt(vec2 u){ivec2 t=textureSize(uProf,0),i=clamp(ivec2(u*vec2(t)),ivec2(0),t-1);u=(vec2(i)+.5)/vec2(t);float z=texelFetch(uProf,i,0).r;return vec3((u*2.-1.)*uProj.xy*z,-z);}
