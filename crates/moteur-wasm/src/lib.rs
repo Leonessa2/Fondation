@@ -103,6 +103,28 @@ pub fn estimer_vague(etat_json: &str) -> String {
         .unwrap_or_default()
 }
 
+/// D1606 : les fusions d'un kit de véhicule avec ce que la base possède (`FusionKits[]`, du niveau 2 au plus haut).
+#[wasm_bindgen]
+pub fn fusions_kit(etat_json: &str, kit: &str) -> String {
+    let Ok(etat) = serde_json::from_str::<EtatBase>(etat_json) else {
+        return "[]".into();
+    };
+    serde_json::to_string(&moteur::kits::table(etat.donnees(), &etat, kit)).unwrap_or_default()
+}
+
+/// D1613 : ce qu'il faut préparer, atelier par atelier, pour cette commande (`Chaine`). Chaîne vide si l'atelier ne la fait pas.
+#[wasm_bindgen]
+pub fn chaine_atelier(etat_json: &str, batiment: &str, recette: &str, quantite: u32) -> String {
+    let Ok(etat) = serde_json::from_str::<EtatBase>(etat_json) else {
+        return String::new();
+    };
+    serde_json::from_value(serde_json::Value::String(batiment.into()))
+        .ok()
+        .and_then(|b| moteur::chaine::prevoir(etat.donnees(), &etat, b, recette, quantite).ok())
+        .and_then(|c| serde_json::to_string(&c).ok())
+        .unwrap_or_default()
+}
+
 /// Le bilan d'une base telle quelle (sans avancer le temps) : sert aux aperçus
 /// « si je règle la charge à 70 %… » — l'interface modifie une copie de l'état et demande le bilan.
 #[wasm_bindgen]

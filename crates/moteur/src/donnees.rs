@@ -361,6 +361,10 @@ pub struct FichierProduction {
     pub fusionneur: ReglesFusionneur,
     /// D943 : les modules de ligne des Workers.
     pub modules_ligne: ReglesModulesLigne,
+    /// D1607 : la file de commandes des ateliers, et leur bras chargeur.
+    pub file_ateliers: crate::ateliers::ReglesFile,
+    /// D1616 : les commandes du jour des Workers.
+    pub commandes_jour: crate::commandes_jour::ReglesCommandesJour,
     /// D988 : les recherches (profondeurs de l'Excavation, nappes de la Centrale).
     #[serde(default)]
     pub recherche: Vec<crate::recherches::FicheRecherche>,
@@ -779,6 +783,16 @@ impl ReglesFonderie {
     pub fn lignes(&self, niveau: u32) -> usize {
         (1 + niveau / self.lignes_tous_les.max(1)) as usize
     }
+
+    /// D1601 : la matière d'une coulée de cette recette (kg).
+    pub fn kg(&self, r: &RecetteFonderie) -> f64 {
+        r.kg.unwrap_or(self.minerai_par_lingot).max(1e-9)
+    }
+
+    /// D1601 : les déchets d'une coulée de cette recette (kg).
+    pub fn dechets_kg(&self, r: &RecetteFonderie) -> f64 {
+        r.dechets.unwrap_or(self.dechets_par_lingot)
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -792,6 +806,14 @@ pub struct RecetteFonderie {
     /// moules s'ajoutent au chargement (`faconneuse::deployer_coulees`).
     #[serde(default)]
     pub moule: Option<String>,
+    /// D1601 : ce qu'il faut de matière par coulée (kg) ; aucun : `minerai_par_lingot`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub kg: Option<f64>,
+    /// D1601 : les déchets laissés par coulée (kg) ; aucun : `dechets_par_lingot`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub dechets: Option<f64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -858,9 +880,28 @@ pub struct RecetteFaconneuse {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(as = "Option<Vec<Ingredient>>", optional)]
     pub dechets: Vec<Ingredient>,
+    /// D1603 : son temps, en assemblages ordinaires (aucun : 1).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub duree: Option<f64>,
+    /// D1603 : le niveau du bâtiment qu'il faut (aucun : tous).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub niveau: Option<u32>,
+    /// D1602 : le rayon où l'écran la range.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub rayon: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+impl RecetteFaconneuse {
+    /// D1603 : le temps d'un assemblage de cette recette, en assemblages ordinaires.
+    pub fn temps(&self) -> f64 {
+        self.duree.unwrap_or(1.0).max(1e-3)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct Ingredient {
@@ -917,6 +958,8 @@ pub struct ReglesFusionneur {
     pub nombre: u32,
     pub saut: u8,
     pub generation_max: u8,
+    /// D1606 : les kits de véhicule à niveau.
+    pub kits: crate::kits::ReglesKits,
 }
 
 /// Débit d'une machine au niveau `n` : base × (1 + par_niveau × (n−1)).
@@ -1566,6 +1609,46 @@ pub struct ReglesFlottes {
     /// `amelioration_recharge_s × croissance_recharge^(niveau atteint - 2)`, en secondes réelles.
     pub amelioration_recharge_s: f64,
     pub croissance_recharge: f64,
+    /// D1606 : au-delà de ce niveau, tout grandit plus doucement : le coût et la recharge × ces croissances par niveau,
+    /// le stockage de `stockage_doux` de plus par niveau (1 = celui du niveau doux).
+    pub niveau_doux: u32,
+    pub croissance_cout_douce: f64,
+    pub croissance_recharge_douce: f64,
+    pub stockage_doux: f64,
+}
+
+impl ReglesFlottes {
+    /// Ce que le niveau d'un emplacement fait à sa contenance.
+    pub fn facteur_stockage(&self, niveau: u32) -> f64 {
+        let n = niveau.max(1);
+        self.croissance_stockage
+            .powi(n.min(self.niveau_doux) as i32 - 1)
+            * (1.0 + self.stockage_doux * f64::from(n.saturating_sub(self.niveau_doux)))
+    }
+
+    /// Le coût de l'amélioration depuis ce niveau, en TX.
+    pub fn cout_depuis(&self, niveau: u32) -> f64 {
+        let n = niveau.max(1);
+        self.amelioration_tx
+            * self
+                .croissance_cout
+                .powi(n.min(self.niveau_doux) as i32 - 1)
+            * self
+                .croissance_cout_douce
+                .powi(n.saturating_sub(self.niveau_doux) as i32)
+    }
+
+    /// La recharge après l'amélioration vers ce niveau, en secondes réelles.
+    pub fn recharge_vers(&self, atteint: u32) -> f64 {
+        let n = atteint.max(2);
+        self.amelioration_recharge_s
+            * self
+                .croissance_recharge
+                .powi(n.min(self.niveau_doux) as i32 - 2)
+            * self
+                .croissance_recharge_douce
+                .powi(n.saturating_sub(self.niveau_doux) as i32)
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -2141,6 +2224,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
     crate::modules_ligne::deployer(&mut d);
     crate::faconneuse::deployer_coulees(&mut d);
     crate::cuisine::deployer(&mut d);
+    crate::kits::deployer(&mut d);
     placer_missions(&mut d);
     // D1154 : ce qui revient au stock d'une mine, c'est ce qu'extraient ses robots d'État.
     if let Some(r) = &d.capitale.mine_stock.robots {
@@ -2240,6 +2324,20 @@ fn localiser(teide: &Donnees, planete: &str, carte: &str) -> Result<Donnees, tom
         for s in &mut roche.sorties {
             exotique(&mut s.objet);
         }
+    }
+    // D1601 : l'alliage et le composite se font avec l'exotique de la planète.
+    for r in &mut d.production.fonderie.recettes {
+        exotique(&mut r.entree);
+    }
+    let p = &mut d.production;
+    for r in p
+        .assembleuse
+        .recettes
+        .iter_mut()
+        .chain(&mut p.constructeur.recettes)
+        .chain(&mut p.chantier.recettes)
+    {
+        r.entrees.iter_mut().for_each(|i| exotique(&mut i.objet));
     }
     for a in &mut d.metropole.articles {
         exotique(&mut a.objet);

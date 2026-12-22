@@ -10,14 +10,14 @@
     generationsEnStock,
     jeu,
     lot,
-    descriptionObjet, nomObjet,
+    descriptionObjet, lireKit, nomObjet,
     quantiteCourte,
   } from '../../lib/base.svelte';
   import {
     accepte,
     demande,
     apport,
-    batimentDuModule,
+    batimentsDuModule,
     capacitePiece,
     destination,
     effetObjet,
@@ -48,6 +48,8 @@
   import {
     chassisPorte,
     coutAmelioration,
+    croissance,
+    rechargeVers,
     estA,
     ficheEquipement,
     ficheVaisseau,
@@ -431,6 +433,20 @@
       remplir(textes.jeu.vehicule.ameliore, { nom: nomEmplacement, n: niveau + 1 }),
     );
   }
+  /** D1606 : les kits de l'Entrepôt qui mettraient cet emplacement plus haut, du plus haut au plus bas ; à la base. */
+  function kitsPour(flotte: number, id: string, niveau: number): string[] {
+    const f = vue.etat.flottes[flotte];
+    if (!f || !vue.base || !estA(f, vue.base)) return [];
+    return Object.keys(vue.etat.entrepot)
+      .map((o): [string, ReturnType<typeof lireKit>] => [o, lireKit(o)])
+      .filter(([o, k]) => k !== null && k.equipement === id && k.niveau > niveau && enStock(o) >= 1)
+      .sort((a, b) => b[1]!.niveau - a[1]!.niveau)
+      .slice(0, 4)
+      .map(([o]) => o);
+  }
+  async function poserKit(flotte: number, position: number, kit: string) {
+    await agir({ type: 'poser_kit', flotte, position, kit }, remplir(textes.jeu.kits.pose, { nom: nomObjet(kit) }));
+  }
   // --- D969 : installer ou activer une pièce de la soute -----------------------------------------------
   // --- Jeter de la soute (D1438, Preda : « cliquer sur les items dans mon stockage pour décider de quoi jeter ») ---
   function aBord(flotte: number, position: number | null, objet: string): number {
@@ -465,12 +481,11 @@
   }
   /** D969 : la recharge qui suivra l'amélioration de cet emplacement (secondes réelles). D979 : l'Atelier l'accélère. */
   function rechargeApres(v: NonNullable<typeof equipement>, id: string): number {
-    const r = catalogue.flottes.regles;
     const atteint = Math.max(1, niveauDe(v, id)) + 1;
     // D1328 : le Spatioport (et non plus l'Atelier, retiré de la colonie) accélère les améliorations des véhicules.
     const atelier = vue.batiments.find((b) => b.id === 'spatioport' && b.connecte)?.niveau ?? 0;
     const vitesse = Math.max(1e-9, 1 + atelier * catalogue.batiments.regles.atelier_vitesse_par_niveau);
-    return etape < TUTO.LIBRE && niveauDe(v, id) === 0 ? 0 : Math.round((r.amelioration_recharge_s * r.croissance_recharge ** (atteint - 2)) / vitesse);
+    return etape < TUTO.LIBRE && niveauDe(v, id) === 0 ? 0 : Math.round(rechargeVers(atteint) / vitesse);
   }
   async function demonterEquipement(flotte: number, position: number, id: string) {
     const fait = await agir(
@@ -824,14 +839,15 @@
             <p class="note">{t.pas_d_emplacement_libre}</p>
           {/if}
         {:else if !debut && categorie === 'module'}
-          {@const ou = batimentDuModule(catalogue, s.objet)}
-          {#if ou}
-            {@const libres = placesModules(catalogue, vue, ou) - (vue.etat.modules?.[ou]?.length ?? 0)}
-            <button class="btn plein bloc" disabled={jeu.occupe || libres <= 0} onclick={() => poserModule(ou, s.objet)}>
+          <!-- D1612 : un bouton par bâtiment qui le prend et n'en a pas encore. -->
+          {@const possibles = batimentsDuModule(catalogue, s.objet).filter((b) => vue.batiments.some((x) => x.id === b))}
+          {@const libres = possibles.filter((b) => placesModules(catalogue, vue, b) > (vue.etat.modules?.[b]?.length ?? 0))}
+          {#each libres as ou (ou)}
+            <button class="btn plein bloc" disabled={jeu.occupe} onclick={() => poserModule(ou, s.objet)}>
               {remplir(t.mettre_dans, { nom: noms[ou].nom })}
             </button>
-            {#if libres <= 0}<p class="note wa">{t.plus_de_place}</p>{/if}
-          {/if}
+          {/each}
+          {#if possibles.length > 0 && libres.length === 0}<p class="note wa">{t.plus_de_place}</p>{/if}
         {:else if !debut && categorie === 'kit' && kitPour(s.objet)}
           {@const pour = kitPour(s.objet)!}
           {@const plein = vue.places.batiments_pris >= vue.places.batiments}
@@ -1524,7 +1540,6 @@
         {@const niveau = niveauDe(v, id)}
         {@const cout = coutAmelioration(v, id)}
         {@const capacite = id === 'soute' ? souteVehicule(v) : stockageKg(v, id)}
-        {@const croissance = catalogue.flottes.regles.croissance_stockage}
         <div class="zone descr" data-titre={t.zone_description}>
         {#if descriptionObjet(id)}<p class="humour">{descriptionObjet(id)}</p>{/if}
         <p class="note">{id === 'soute' ? textes.jeu.vehicule.soute_aide : (effet(id) ?? '')}</p>
@@ -1534,7 +1549,7 @@
           <dt>{t.niveau}</dt>
           <dd>{cout === null ? niveau : `${niveau} → ${niveau + 1}`}</dd>
           {#if capacite > 0}<dt>{t.stockage}</dt>{/if}
-          {#if capacite > 0}<dd>{cout === null ? poids(capacite) : `${poids(capacite)} → ${poids(capacite * croissance)}`}</dd>{/if}
+          {#if capacite > 0}<dd>{cout === null ? poids(capacite) : `${poids(capacite)} → ${poids((capacite * croissance(niveau + 1)) / croissance(niveau))}`}</dd>{/if}
           {#if cout !== null}
             <dt>{monnaie.sigle}</dt>
             <dd class:ba={vue.etat.tx < cout}>{nombre(cout)}</dd>
@@ -1561,6 +1576,10 @@
             {textes.jeu.vehicule.ameliorer_fiche}
           </button>
         {/if}
+        <!-- D1606 : un kit de l'Entrepôt met l'emplacement à son niveau, sans TX ni attente. -->
+        {#each kitsPour(s.flotte, id, niveau) as kit (kit)}
+          <button class="btn bloc" disabled={jeu.occupe} onclick={() => poserKit(s.flotte, s.position, kit)}>{remplir(textes.jeu.kits.poser, { nom: nomObjet(kit), stock: poids((capacite * croissance(lireKit(kit)!.niveau)) / croissance(niveau)) })}</button>
+        {/each}
         <!-- D1116 : un Bâtiment-Unité fait partie de l'unité : il ne se démonte pas. -->
         {#if id !== 'soute' && !ficheEquipement(id)?.unite}
           <button class="btn sm ghost bloc" disabled={jeu.occupe} onclick={() => demonterEquipement(s.flotte, s.position, id)}>

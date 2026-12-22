@@ -1,6 +1,7 @@
 // D1124 : les lignes de la Façonneuse, côté interface (comme `moteur::faconneuse`) : combien de lignes, ce que donne une
 // ligne sauvegardée, son temps par coulée, les machines et les moules du colon.
 import type { Donnees } from '../types/Donnees';
+import type { IdBatiment } from '../types/IdBatiment';
 import type { LigneSauvee } from '../types/LigneSauvee';
 import type { VueBase } from '../types/VueBase';
 
@@ -76,12 +77,23 @@ export function nomPieces(catalogue: Donnees, piece: string): string {
 }
 
 /** Les machines du colon, par sorte : le stock de départ et celles rangées à l'Entrepôt (comme le moteur). */
+/** D1610 : une machine ou un moule neuf qui attend encore à la Sortie de l'atelier qui l'a fabriqué. */
+const FABRIQUENT: IdBatiment[] = ['assembleuse', 'constructeur'];
+const enSortie = (vue: VueBase, b: IdBatiment, objet: string) => vue.batiments.find((x) => x.id === b)?.stockage?.sortie?.contenu[objet] ?? 0;
+const aLaBase = (vue: VueBase, objet: string) => (vue.etat.entrepot[objet] ?? 0) + FABRIQUENT.reduce((s, b) => s + enSortie(vue, b, objet), 0);
+
+/** Les Sorties à ranger pour que la Façonneuse ait toutes ses machines et ses moules. */
+export function machinesARanger(catalogue: Donnees, vue: VueBase): IdBatiment[] {
+  const objets = [...catalogue.faconneuse_lignes.machine.map((m) => `machine_${m.id}`), ...catalogue.faconneuse_lignes.moule.map((m) => `moule_${m.id}`)];
+  return FABRIQUENT.filter((b) => objets.some((o) => enSortie(vue, b, o) >= 1 - 1e-6));
+}
+
 export function machinesDuColon(catalogue: Donnees, vue: VueBase): Record<string, number> {
   const depart = catalogue.faconneuse_lignes.stock.debutant ?? {};
   const stock: Record<string, number> = {};
   for (const m of catalogue.faconneuse_lignes.machine) {
     if (m.id === 'poubelle') continue;
-    stock[m.id] = (depart[m.id] ?? 0) + Math.max(0, Math.floor(vue.etat.entrepot[`machine_${m.id}`] ?? 0));
+    stock[m.id] = (depart[m.id] ?? 0) + Math.max(0, Math.floor(aLaBase(vue, `machine_${m.id}`) + 1e-6));
   }
   return stock;
 }
@@ -98,5 +110,5 @@ export function machinesLibres(catalogue: Donnees, vue: VueBase, i: number): Rec
 
 /** Les moules du colon : le lingot, et ceux rangés à l'Entrepôt. */
 export function moulesDuColon(catalogue: Donnees, vue: VueBase): string[] {
-  return catalogue.faconneuse_lignes.moule.map((m) => m.id).filter((m) => m === 'lingot' || (vue.etat.entrepot[`moule_${m}`] ?? 0) >= 1);
+  return catalogue.faconneuse_lignes.moule.map((m) => m.id).filter((m) => m === 'lingot' || aLaBase(vue, `moule_${m}`) >= 1 - 1e-6);
 }

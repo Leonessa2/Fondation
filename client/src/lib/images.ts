@@ -33,6 +33,7 @@ import obj_biomasse from '../images/obj_biomasse.jpg';
 import obj_charbon from '../images/obj_charbon.jpg';
 import obj_gaz from '../images/obj_gaz.jpg';
 import obj_nucleaire from '../images/obj_nucleaire.jpg';
+import ecran_capteur from '../images/s_radar_bord.jpg';
 import obj_baie from '../images/obj_baie.jpg';
 import obj_androide from '../images/obj_androide.jpg';
 import obj_economiseur from '../images/obj_economiseur.jpg';
@@ -553,11 +554,22 @@ const PHOTOS_OBJETS: Record<string, string> = {
   coulee_carre_fer: obj_lingot_fer,
   coulee_etoile_fer: obj_lingot_fer,
   coulee_moulin_fer: obj_lingot_fer,
+  // D1609 : l'alliage. D1602 : les composants, avec des images du jeu en attendant les leurs (le panneau composite n'en a pas).
+  lingot_alliage: obj_aluminium,
+  coulee_disque_alliage: obj_aluminium,
+  coulee_carre_alliage: obj_aluminium,
+  coulee_etoile_alliage: obj_aluminium,
+  coulee_moulin_alliage: obj_aluminium,
+  plaque_blindee: obj_blindage,
+  moteur_elec: turbine,
+  capteur: ecran_capteur,
+  calculateur: obj_baie,
   coulee_disque_cuivre: obj_lingot_cuivre,
   coulee_carre_cuivre: obj_lingot_cuivre,
   coulee_etoile_cuivre: obj_lingot_cuivre,
   coulee_moulin_cuivre: obj_lingot_cuivre,
   debris_fer: obj_ferraille,
+  debris_alliage: obj_ferraille,
   debris_cuivre: obj_ferraille,
   minerai_charge: obj_minerai_brut,
   roche_brute: obj_minerai_brut,
@@ -594,6 +606,9 @@ export const PHOTOS_ESSAIM: Record<string, string> = {
   ruche: essaim_ruche,
 };
 export function photoObjet(objet: string): string | undefined {
+  // D1606 : un kit de véhicule a l'image de l'emplacement qu'il met à niveau.
+  const kit = /^kit_([a-z]+)_n\d+$/.exec(objet);
+  if (kit) return kit[1] === 'soute' ? vehSoute : photoObjet(kit[1] === 'outillage' ? 'veh_atelier' : `veh_${kit[1]}`);
   // D855 : un bâtiment en kit a l'image du bâtiment.
   if (objet.startsWith('kit_')) return BANNIERES[objet.slice(4) as IdBatiment] ?? PHOTOS_OBJETS[objet];
   // D1451 : un plan a l'image de ce qu'il apprend à fabriquer.

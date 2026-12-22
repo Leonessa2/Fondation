@@ -85,7 +85,7 @@ export function rangeesLignes(catalogue: Donnees, vue: VueBase, batiment: IdBati
       const pieces = l && marche === i ? debit * piecesParCoulee(l) : 0;
       return {
         i,
-        quoi: l ? remplir(f.produit, { piece: nomPieces(catalogue, l.montage.piece), metal: (f.metaux as Record<string, string>)[l.montage.metal] ?? l.montage.metal }) : t.vide,
+        quoi: l ? remplir(f.produit, { piece: nomPieces(catalogue, l.montage.piece), metal: (f.metaux_de as Record<string, string>)[l.montage.metal] ?? l.montage.metal }) : t.vide,
         detail: l ? remplir(f.par_coulee, { n: piecesTexte(piecesParCoulee(l)), pieces: nomPieces(catalogue, l.montage.piece).toLowerCase() }) : f.a_configurer,
         kg: pieces,
         ton: pieces > 1e-6 ? 'vert' : l ? 'neutre' : 'orange',

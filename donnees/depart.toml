@@ -72,7 +72,8 @@ id = "avance"
 tx = 20
 [[choix.option]]
 id = "plaques"
-objets = { plaque = 2.0 }
+# D1601 : une seule, elle vaut huit fois plus.
+objets = { plaque = 1.0 }
 
 [[choix]]
 id = "piste"
@@ -85,7 +86,8 @@ id = "armurerie"
 objets = { gen_bouclier_1 = 1.0 }
 [[choix.option]]
 id = "reserve"
-objets = { plaque = 30.0, fil = 25.0 }
+# D1601 : la plaque vaut huit fois plus (32 kg) : 4 au lieu de 30.
+objets = { plaque = 4.0, fil = 25.0 }
 
 # Les deux seuls bâtiments rebranchés que le niveau 1 change vraiment : l'Excavation passe de 3 à 6 robots, le Quai d'une
 # à deux commandes à la fois. (La Centrale n'y gagne rien, le Chantier 1 %.)

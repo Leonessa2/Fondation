@@ -934,6 +934,15 @@ fn logistique(j: &mut Tentatives, etat: &mut EtatBase, t: i64, confort: bool) {
             "scories" | "charbon" | "carburant" | "lingot_cuivre" | "minerai_brut" => f64::INFINITY,
             "ferrite" if fonderie => f64::INFINITY,
             o if o.starts_with("munitions") => f64::INFINITY,
+            // D1601 : Sellr rachète aussi les équipements ; ce qui s'achète en boutique ne se revend pas (il vient de l'acheter).
+            o if d
+                .metropole
+                .articles
+                .iter()
+                .any(|a| a.objet == o && a.achat.is_some()) =>
+            {
+                f64::INFINITY
+            }
             o if est(d, o, "roche") && !deborde => f64::INFINITY,
             _ => 0.0,
         }

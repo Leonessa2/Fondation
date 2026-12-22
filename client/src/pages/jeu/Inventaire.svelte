@@ -3,7 +3,7 @@
   // en tuiles. Un clic ouvre la fiche de l'objet. Les objets qui vont dans le bâtiment ouvert
   // sont mis en avant, les autres grisés.
   import { agir, jeu, nomObjet, unites } from '../../lib/base.svelte';
-  import { accepte, batimentDuModule, demande, destination, PRODUCTION } from '../../lib/batiments';
+  import { accepte, batimentsDuModule, demande, destination, PRODUCTION } from '../../lib/batiments';
   import { nombre, poids, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { COULEURS_GENERATION, dessinObjet } from '../../lib/icones';
@@ -55,7 +55,7 @@
     if (objet !== undefined && /^robx_\d$/.test(objet) && batiment === 'chantier') return true;
     // D572 : chaque bâtiment de production prend ce que ses lignes traitent, et ses modules.
     if (objet !== undefined && batiment !== null && PRODUCTION.includes(batiment)) {
-      if (!debut) return (accepte(catalogue, batiment, objet) && demande(catalogue, vue, batiment, objet)) || batimentDuModule(catalogue, objet) === batiment;
+      if (!debut) return (accepte(catalogue, batiment, objet) && demande(catalogue, vue, batiment, objet)) || batimentsDuModule(catalogue, objet).includes(batiment);
       if (batiment === 'raffinerie') return objet === catalogue.production.raffinerie.entree;
       if (batiment === 'recycleur') return objet === catalogue.production.recycleur.objet || objet === catalogue.production.recycleur.module_auto;
     }

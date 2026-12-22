@@ -1590,7 +1590,7 @@ mod tests {
     }
 
     /// D951 : le cadeau d'adhésion Logistic est le plan du châssis, qui se fait au Chantier ; le moteur rail, chez les
-    /// Workers ; la locomotive ne se fabrique plus.
+    /// Workers (D1602 : à leur Assembleuse) ; la locomotive ne se fabrique plus.
     #[test]
     fn le_plan_du_chassis_train() {
         let d = donnees();
@@ -1602,8 +1602,13 @@ mod tests {
             .iter()
             .any(|e| e.objet == "plan_chassis_train"));
         assert!(chassis.ligue.is_none());
-        let moteur = chantier.iter().find(|x| x.sortie == r.moteur).unwrap();
-        assert_eq!(moteur.ligue, Some(Ligue::Worker));
+        let ateliers = &d.production.assembleuse.recettes;
+        let moteur = ateliers.iter().find(|x| x.sortie == r.moteur).unwrap();
+        assert!(moteur.entrees.len() > 1);
+        assert_eq!(
+            d.article("kit_assembleuse").and_then(|a| a.ligue),
+            Some(Ligue::Worker)
+        );
         assert!(!chantier.iter().any(|x| x.sortie == r.locomotive));
         let logistic = d
             .ligues

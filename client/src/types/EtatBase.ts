@@ -5,6 +5,7 @@ import type { CadeauRecu } from "./CadeauRecu";
 import type { ColisDepose } from "./ColisDepose";
 import type { Combat } from "./Combat";
 import type { Commande } from "./Commande";
+import type { CommandesJour } from "./CommandesJour";
 import type { CompteReseau } from "./CompteReseau";
 import type { Coup } from "./Coup";
 import type { Couvee } from "./Couvee";
@@ -72,6 +73,14 @@ plan_fusion: string | null, fonderie: EtatRecette, faconneuse: EtatRecette,
  * D1124 : les lignes de la Façonneuse, sauvegardées (une tous les 10 niveaux) ; vide : aucune.
  */
 lignes_faconneuse?: Array<LigneSauvee | null>, 
+/**
+ * D1610 : le carnet de plans de la Façonneuse : le dernier montage sauvegardé de chaque pièce, à relancer d'un geste.
+ */
+plans_faconneuse?: { [key in string]: LigneSauvee }, 
+/**
+ * D1616 : les commandes du jour du Worker.
+ */
+commandes_jour?: CommandesJour, 
 /**
  * D1183 (Preda, 18/12, Q-K211, Q-K276) : les lignes sauvegardées qui tournent en même temps que la principale
  * (`faconneuse`), chacune avec sa commande (`faconneuse::cle_commande_ligne`).

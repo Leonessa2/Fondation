@@ -498,12 +498,14 @@ fn flux(
                 (Some(a), Some(b)) => Some(a + b),
                 _ => None,
             };
+            // D1601 : ce que prend une coulée dépend de la matière (minerai, ferraille, débris).
+            let par_coulee = p.fonderie.kg(recette);
             let mut entree = limiter(capacite, dispo);
             let reste = reste_commande(etat, &debits, &cle_commande(fb), &etat.fonderie);
             if let Some(reste) = reste {
-                entree = entree.min(reste * p.fonderie.minerai_par_lingot);
+                entree = entree.min(reste * par_coulee);
             }
-            let lingots = entree / p.fonderie.minerai_par_lingot;
+            let lingots = entree / par_coulee;
             let du_charge = match charge {
                 None => entree,
                 Some(c) => entree.min(c),
@@ -514,7 +516,7 @@ fn flux(
             ajouter(
                 &mut debits,
                 &p.fonderie.dechets,
-                lingots * p.fonderie.dechets_par_lingot,
+                lingots * p.fonderie.dechets_kg(recette),
             );
             if reste.is_some() {
                 ajouter(&mut debits, &cle_commande(fb), -lingots);
@@ -1132,6 +1134,8 @@ fn assembler_cle(
             frein: Some(Frein::SansRecette),
         };
     };
+    // D1603 : un objet complexe prend le temps de plusieurs assemblages.
+    let (nominal, capacite) = (nominal / recette.temps(), capacite / recette.temps());
     let mut assemblages = capacite;
     for ingredient in &recette.entrees {
         if let Some(max) = disponible(etat, debits, &cle_dans(batiment, &ingredient.objet)) {

@@ -84,7 +84,7 @@ pertes = 0.5
 temps_s = 5.0
 mw = 0.5
 achat = 2400.0
-pieces = { plaque = 4.0, engrenage = 2.0, circuit = 1.0, fixation = 2.0 }
+pieces = { plaque = 4.0, engrenage = 4.0, moteur_elec = 3.0, calculateur = 2.0, fixation = 4.0 }
 
 [[machine]]
 id = "cuisine_deshydrateur"
@@ -94,7 +94,7 @@ pertes = 1.0
 temps_s = 40.0
 mw = 0.6
 achat = 1500.0
-pieces = { plaque = 3.0, helice = 1.0, fixation = 2.0 }
+pieces = { plaque = 3.0, helice = 4.0, moteur_elec = 3.0, capteur = 2.0, fixation = 4.0 }
 
 [[machine]]
 id = "cuisine_lyophilisateur"
@@ -104,7 +104,7 @@ pertes = 0.5
 temps_s = 25.0
 mw = 1.4
 achat = 5200.0
-pieces = { plaque = 6.0, helice = 2.0, circuit = 2.0, fixation = 4.0 }
+pieces = { plaque = 8.0, helice = 4.0, moteur_elec = 6.0, calculateur = 6.0, pompe_1 = 2.0, fixation = 6.0 }
 
 [[machine]]
 id = "cuisine_moulin"
@@ -114,7 +114,7 @@ pertes = 1.5
 temps_s = 35.0
 mw = 0.0
 achat = 400.0
-pieces = { plaque = 1.0, engrenage = 1.0 }
+pieces = { plaque = 1.0, engrenage = 2.0, moteur_elec = 1.0 }
 
 [[machine]]
 id = "cuisine_broyeur"
@@ -124,7 +124,7 @@ pertes = 1.0
 temps_s = 20.0
 mw = 0.4
 achat = 1200.0
-pieces = { plaque = 2.0, engrenage = 2.0, fixation = 2.0 }
+pieces = { plaque = 3.0, engrenage = 4.0, moteur_elec = 3.0, fixation = 3.0 }
 
 [[machine]]
 id = "cuisine_infuseur"
@@ -134,7 +134,7 @@ pertes = 1.5
 temps_s = 30.0
 mw = 0.3
 achat = 600.0
-pieces = { plaque = 2.0, fixation = 1.0 }
+pieces = { plaque = 2.0, barre = 4.0, capteur = 1.0, fixation = 2.0 }
 
 [[machine]]
 id = "cuisine_diluteur"
@@ -144,7 +144,7 @@ pertes = 1.0
 temps_s = 12.0
 mw = 0.2
 achat = 1000.0
-pieces = { plaque = 2.0, helice = 1.0, fixation = 1.0 }
+pieces = { plaque = 2.0, helice = 2.0, moteur_elec = 1.0, machine_tuyau = 4.0, capteur = 2.0 }
 
 [[machine]]
 id = "cuisine_micro_ondes"
@@ -154,7 +154,7 @@ pertes = 1.5
 temps_s = 20.0
 mw = 1.6
 achat = 700.0
-pieces = { plaque = 2.0, fil = 2.0 }
+pieces = { plaque = 2.0, circuit = 4.0, faisceau = 2.0 }
 
 [[machine]]
 id = "cuisine_four"
@@ -164,7 +164,7 @@ pertes = 1.0
 temps_s = 60.0
 mw = 1.2
 achat = 1800.0
-pieces = { plaque = 4.0, fil = 4.0, fixation = 2.0 }
+pieces = { plaque = 6.0, poutre = 2.0, faisceau = 4.0, capteur = 2.0, fixation = 3.0 }
 
 [[machine]]
 id = "cuisine_four_convection"
@@ -174,7 +174,7 @@ pertes = 0.5
 temps_s = 40.0
 mw = 1.8
 achat = 5600.0
-pieces = { plaque = 6.0, helice = 2.0, circuit = 2.0, fil = 4.0 }
+pieces = { plaque = 12.0, helice = 6.0, moteur_elec = 6.0, calculateur = 6.0, faisceau = 6.0, fixation = 6.0 }
 
 [[machine]]
 id = "cuisine_batteur"
@@ -184,7 +184,7 @@ pertes = 1.5
 temps_s = 25.0
 mw = 0.2
 achat = 500.0
-pieces = { plaque = 1.0, helice = 1.0 }
+pieces = { plaque = 1.0, helice = 2.0, moteur_elec = 1.0 }
 
 [[machine]]
 id = "cuisine_mixeur"
@@ -194,7 +194,7 @@ pertes = 1.0
 temps_s = 15.0
 mw = 0.3
 achat = 1400.0
-pieces = { plaque = 2.0, helice = 1.0, engrenage = 1.0, fixation = 1.0 }
+pieces = { plaque = 3.0, helice = 2.0, engrenage = 2.0, moteur_elec = 3.0, circuit = 4.0 }
 
 [[machine]]
 id = "cuisine_tamis"
@@ -204,7 +204,7 @@ pertes = 1.5
 temps_s = 25.0
 mw = 0.0
 achat = 300.0
-pieces = { plaque = 1.0, fil = 2.0 }
+pieces = { plaque = 1.0, fil = 4.0, fixation = 1.0 }
 
 [[machine]]
 id = "cuisine_presse"
@@ -214,7 +214,7 @@ pertes = 1.5
 temps_s = 30.0
 mw = 0.5
 achat = 800.0
-pieces = { plaque = 2.0, vis = 2.0 }
+pieces = { plaque = 3.0, poutre = 1.0, barre = 2.0, vis = 4.0 }
 
 # --- Les rations ----------------------------------------------------------------------------------
 # fournee : les kilos que prend une fournée ; ref_* : pertes, étapes et énergie (MJ par ration) de la recette précise.

@@ -87,12 +87,13 @@ par_tx = 0.002
 [[materiau]]
 objet = "plaque"
 depuis_niveau = 5
-par_tx = 0.01
+# D1601 : la plaque pèse 32 kg (2 lingots) et vaut huit fois plus qu'avant : huit fois moins de plaques, la même dépense.
+par_tx = 0.00125
 
 [[materiau]]
 objet = "fil"
 depuis_niveau = 10
-par_tx = 0.01
+par_tx = 0.009
 
 # Les 14 bâtiments communs (BIBLE §5.4.2). Les 4 bâtiments de ligue viendront avec les ligues.
 # D855 : « objet » = le bâtiment s'achète en kit et s'installe depuis l'Entrepôt (il se désinstalle au niveau 0) ;
@@ -203,7 +204,8 @@ role = "autre"
 c0_mw = 12.0
 base_tx = 350.0
 recharge = 1.0
-stockage_kg = 800.0
+# D1602 : plusieurs lots de munitions à la fois (800 avant).
+stockage_kg = 1500.0
 objet = "kit_assembleuse"
 
 # D1142 (Lot 21, D1220 : « il faut créer le Constructeur ») : le dernier maillon de la chaîne ; en kit, comme la Façonneuse.
@@ -216,7 +218,8 @@ role = "autre"
 c0_mw = 12.0
 base_tx = 350.0
 recharge = 1.0
-stockage_kg = 800.0
+# D1603 : de quoi charger un châssis entier (800 avant).
+stockage_kg = 3000.0
 objet = "kit_constructeur"
 
 [[batiment]]
@@ -227,7 +230,8 @@ c0_mw = 6.0
 base_tx = 300.0
 recharge = 1.0
 # D572 : la presse y range ses pièces. PROVISOIRE.
-stockage_kg = 1000.0
+# D1603 : un châssis de train pèse une tonne (1000 avant).
+stockage_kg = 1500.0
 
 # D1332 (Preda, 20/12) : le Labo : on y choisit la recherche et on y réunit ses composants ; le projet se réalise
 # ensuite au Chantier avec des ROBX. Une recherche demande un Labo au niveau 1 au moins. PROVISOIRE (Q-K326) : énergie,

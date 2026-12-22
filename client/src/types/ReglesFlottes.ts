@@ -17,4 +17,9 @@ amelioration_tx: number, croissance_cout: number, croissance_stockage: number, n
  * D969 : la recharge après l'amélioration d'un équipement, comme celle d'un bâtiment de la colonie (D854) :
  * `amelioration_recharge_s × croissance_recharge^(niveau atteint - 2)`, en secondes réelles.
  */
-amelioration_recharge_s: number, croissance_recharge: number, };
+amelioration_recharge_s: number, croissance_recharge: number, 
+/**
+ * D1606 : au-delà de ce niveau, tout grandit plus doucement : le coût et la recharge × ces croissances par niveau,
+ * le stockage de `stockage_doux` de plus par niveau (1 = celui du niveau doux).
+ */
+niveau_doux: number, croissance_cout_douce: number, croissance_recharge_douce: number, stockage_doux: number, };

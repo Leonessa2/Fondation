@@ -258,12 +258,12 @@ vente = 64.0
 [[article]]
 objet = "plaque"
 compagnie = "sellr"
-vente = 6.0
+vente = 91.5
 
 [[article]]
 objet = "fil"
 compagnie = "sellr"
-vente = 9.2
+vente = 17.5
 
 # D1143 (équilibrage, simulateur sur 90 jours) : AstroCasse vend des plaques et du fil de récupération, cher (plus de deux
 # fois ce que Sellr en donne). Sans eux, personne n'atteint le Commandement 25 (il faut environ 900 plaques et 550 fils),
@@ -272,12 +272,12 @@ vente = 9.2
 [[article]]
 objet = "plaque"
 compagnie = "astrocasse"
-achat = 15.0
+achat = 120.0
 
 [[article]]
 objet = "fil"
 compagnie = "astrocasse"
-achat = 25.0
+achat = 28.0
 
 # Le minerai exotique de la planète, racheté chez soi au cours plancher (D283) : 1,5 TX/kg. Sur une
 # autre planète, l'article prend le nom de son exotique.
@@ -475,7 +475,7 @@ achat = 4200.0
 objet = "robx_1"
 compagnie = "coop_miniere"
 achat = 400.0
-vente = 160.0
+vente = 299.0
 
 [[article]]
 objet = "robx_2"
@@ -488,13 +488,13 @@ vente = 480.0
 objet = "baie_1"
 compagnie = "latter_electronics"
 achat = 600.0
-vente = 240.0
+vente = 398.0
 
 [[article]]
 objet = "androide_1"
 compagnie = "latter_electronics"
 achat = 500.0
-vente = 200.0
+vente = 364.0
 
 # Agency : équipements de Centrale de première génération, et les trois outils (en attendant l'Atelier).
 # D741 : Gen I seulement en Métropole ; les Workers fabriquent les suivantes. D750 (D857) : Agency ne reprend
@@ -516,8 +516,9 @@ achat = 300.0
 # D1176 (Q-K226 : « certains s'achètent ») : le moule disque (D1200 le proposait en Métropole). PROVISOIRE (Q-K271).
 [[article]]
 objet = "moule_disque"
-compagnie = "bazar"
-achat = 900.0
+compagnie = "coop_miniere"
+achat = 400.0
+vente = 263.0
 
 [[article]]
 objet = "chaudiere_1"
@@ -567,32 +568,38 @@ achat = 1200.0
 objet = "buggy"
 compagnie = "astrocasse"
 achat = 1500.0
+vente = 1099.0
 
 [[article]]
 objet = "maraudeur"
 compagnie = "astrocasse"
 achat = 3500.0
+vente = 2492.0
 
 # D975 : les nouvelles classes, en coque nue. PROVISOIRE (Q-K175) : prix.
 [[article]]
 objet = "destroyer"
 compagnie = "astrocasse"
 achat = 9000.0
+vente = 6079.0
 
 [[article]]
 objet = "cuirasse"
 compagnie = "astrocasse"
 achat = 20000.0
+vente = 13882.0
 
 [[article]]
 objet = "eclaireur"
 compagnie = "astrocasse"
 achat = 2500.0
+vente = 1651.0
 
 [[article]]
 objet = "reparateur"
 compagnie = "astrocasse"
 achat = 4000.0
+vente = 2839.0
 
 # D981 : les stations, aux seuls membres de leur ligue. PROVISOIRE (Q-K180) : prix.
 [[article]]
@@ -600,47 +607,56 @@ objet = "station_radar"
 compagnie = "astrocasse"
 ligue = "support"
 achat = 25000.0
+vente = 16141.0
 
 [[article]]
 objet = "station_marchande"
 compagnie = "astrocasse"
 ligue = "trader"
 achat = 25000.0
+vente = 16350.0
 
 [[article]]
 objet = "chasseur"
 compagnie = "astrocasse"
 achat = 3000.0
+vente = 1999.0
 
 [[article]]
 objet = "bombardier"
 compagnie = "astrocasse"
 achat = 5000.0
+vente = 3552.0
 
 [[article]]
 objet = "furtif"
 compagnie = "astrocasse"
 achat = 6000.0
+vente = 4075.0
 
 [[article]]
 objet = "porte_vaisseaux"
 compagnie = "astrocasse"
 achat = 12000.0
+vente = 8512.0
 
 [[article]]
 objet = "cargo"
 compagnie = "astrocasse"
 achat = 4000.0
+vente = 2939.0
 
 [[article]]
 objet = "ravitailleur"
 compagnie = "astrocasse"
 achat = 4500.0
+vente = 3186.0
 
 [[article]]
 objet = "logistique"
 compagnie = "astrocasse"
 achat = 5500.0
+vente = 3616.0
 
 # D840 : AstroCasse vend aussi les composants des structures (Navigation, Générateur, Moteur ou Propulseur, Poste de
 # combat) et ce qui les fait marcher (IA de bord, Cellule d'énergie, Moteur M4 ou A8) : sans eux, une structure
@@ -649,7 +665,7 @@ achat = 5500.0
 objet = "veh_poste"
 compagnie = "astrocasse"
 achat = 400.0
-vente = 160.0
+vente = 296.0
 
 # D1439 : le Quai, indispensable ; Navigation et Générateur coûtent 100 TX de moins chacun, pour qu'un véhicule complet garde
 # son prix. PROVISOIRE (Q-K335).
@@ -657,25 +673,25 @@ vente = 160.0
 objet = "veh_quai"
 compagnie = "astrocasse"
 achat = 200.0
-vente = 80.0
+vente = 130.0
 
 [[article]]
 objet = "veh_generateur"
 compagnie = "astrocasse"
 achat = 400.0
-vente = 160.0
+vente = 264.0
 
 [[article]]
 objet = "veh_moteur"
 compagnie = "astrocasse"
 achat = 700.0
-vente = 280.0
+vente = 468.0
 
 [[article]]
 objet = "veh_turbine"
 compagnie = "astrocasse"
 achat = 900.0
-vente = 360.0
+vente = 588.0
 
 # La Cuve (D332, D853 ; D1340 : elle est aussi le Réservoir, sur tous les véhicules ; D1450 : indispensable, et moins chère ;
 # Navigation et Générateur coûtent encore 100 TX de moins chacun). PROVISOIRE (Q-K106).
@@ -683,44 +699,44 @@ vente = 360.0
 objet = "veh_cuve"
 compagnie = "astrocasse"
 achat = 200.0
-vente = 80.0
+vente = 152.0
 
 [[article]]
 objet = "veh_combat"
 compagnie = "astrocasse"
 achat = 800.0
-vente = 320.0
+vente = 544.0
 
 # D973 : la Structure, pour les plaques de blindage (vendues par Defense Steel). PROVISOIRE (Q-K173).
 [[article]]
 objet = "veh_structure"
 compagnie = "astrocasse"
 achat = 600.0
-vente = 240.0
+vente = 405.0
 
 [[article]]
 objet = "ia_bord"
 compagnie = "astrocasse"
 achat = 400.0
-vente = 160.0
+vente = 266.0
 
 [[article]]
 objet = "cellule_energie"
 compagnie = "astrocasse"
 achat = 150.0
-vente = 60.0
+vente = 105.0
 
 [[article]]
 objet = "moteur_m4"
 compagnie = "astrocasse"
 achat = 900.0
-vente = 360.0
+vente = 604.0
 
 [[article]]
 objet = "moteur_z8"
 compagnie = "astrocasse"
 achat = 1200.0
-vente = 480.0
+vente = 740.0
 
 # Defense Steel (BIBLE §9.2, D643) : les tourelles, toutes les familles de la Gen I à la Gen V (D841) : tirées
 # de [tourelles] dans flottes.toml. PROVISOIRE (Q-K55, Q-K103).
@@ -732,7 +748,7 @@ vente = 480.0
 objet = "veh_atelier"
 compagnie = "coyotech"
 achat = 500.0
-vente = 200.0
+vente = 345.0
 
 # D1475 : le Sonar et le Radar de CoyoTech sont le Radar du Périmètre, chez Defense Steel.
 
@@ -763,6 +779,7 @@ objet = "kit_radar"
 compagnie = "coyotech"
 ligue = "logistic"
 achat = 3000.0
+vente = 2245.0
 
 [[article]]
 objet = "kit_gare"
@@ -865,3 +882,417 @@ vente = 0.2
 objet = "epluchures"
 compagnie = "sellr"
 vente = 0.1
+
+# D1604 : tout ce qu'un Worker fabrique se revend. Le rachat suit ce que valent ses matières (le métal au prix des lingots),
+# environ 10 % de plus par étage : travailler rapporte toujours, et davantage au Comptoir. Les machines Gen. 1 des lignes et
+# les deux premiers composants s'achètent aussi, plus cher qu'en les faisant (confort contre marge). PROVISOIRE : les prix.
+
+[[article]]
+objet = "barre"
+compagnie = "sellr"
+vente = 11.5
+
+[[article]]
+objet = "vis"
+compagnie = "sellr"
+vente = 2.9
+
+[[article]]
+objet = "disque"
+compagnie = "sellr"
+vente = 23.0
+
+[[article]]
+objet = "demi"
+compagnie = "sellr"
+vente = 23.0
+
+[[article]]
+objet = "engrenage"
+compagnie = "sellr"
+vente = 34.5
+
+[[article]]
+objet = "poutre"
+compagnie = "sellr"
+vente = 46.0
+
+[[article]]
+objet = "ecrou"
+compagnie = "sellr"
+vente = 23.0
+
+[[article]]
+objet = "croisillon"
+compagnie = "sellr"
+vente = 23.0
+
+[[article]]
+objet = "plaque_r"
+compagnie = "sellr"
+vente = 96.0
+
+[[article]]
+objet = "cable_b"
+compagnie = "sellr"
+vente = 18.5
+
+[[article]]
+objet = "cable_r"
+compagnie = "sellr"
+vente = 18.5
+
+[[article]]
+objet = "helice"
+compagnie = "sellr"
+vente = 35.0
+
+[[article]]
+objet = "disque_j"
+compagnie = "sellr"
+vente = 37.0
+
+[[article]]
+objet = "rouleau_b"
+compagnie = "sellr"
+vente = 72.5
+
+[[article]]
+objet = "rouleau_r"
+compagnie = "sellr"
+vente = 72.5
+
+[[article]]
+objet = "lingot_alliage"
+compagnie = "sellr"
+vente = 40.0
+
+[[article]]
+objet = "debris_fer"
+compagnie = "sellr"
+vente = 1.5
+
+[[article]]
+objet = "debris_alliage"
+compagnie = "sellr"
+vente = 1.95
+
+[[article]]
+objet = "debris_cuivre"
+compagnie = "sellr"
+vente = 2.4
+
+[[article]]
+objet = "circuit"
+compagnie = "latter_electronics"
+achat = 60.0
+vente = 37.5
+
+[[article]]
+objet = "faisceau"
+compagnie = "latter_electronics"
+achat = 75.0
+vente = 47.0
+
+[[article]]
+objet = "fixation"
+compagnie = "sellr"
+vente = 29.0
+
+[[article]]
+objet = "composite"
+compagnie = "sellr"
+vente = 26.0
+
+[[article]]
+objet = "plaque_blindee"
+compagnie = "sellr"
+vente = 174.0
+
+[[article]]
+objet = "moteur_elec"
+compagnie = "sellr"
+vente = 79.0
+
+[[article]]
+objet = "capteur"
+compagnie = "sellr"
+vente = 52.0
+
+[[article]]
+objet = "calculateur"
+compagnie = "sellr"
+vente = 179.0
+
+[[article]]
+objet = "module_vidage"
+compagnie = "sellr"
+vente = 284.0
+
+[[article]]
+objet = "module_ravitaillement"
+compagnie = "sellr"
+vente = 285.0
+
+[[article]]
+objet = "moteur_rail"
+compagnie = "sellr"
+vente = 1131.0
+
+[[article]]
+objet = "wagon"
+compagnie = "sellr"
+vente = 1363.0
+
+[[article]]
+objet = "machine_tapis"
+compagnie = "coop_miniere"
+achat = 70.0
+vente = 48.0
+
+[[article]]
+objet = "machine_tuyau"
+compagnie = "coop_miniere"
+achat = 28.0
+vente = 17.5
+
+[[article]]
+objet = "machine_aiguilleur"
+compagnie = "coop_miniere"
+achat = 280.0
+vente = 183.0
+
+[[article]]
+objet = "machine_coupeuse"
+compagnie = "coop_miniere"
+achat = 300.0
+vente = 196.0
+
+[[article]]
+objet = "machine_formeuse"
+compagnie = "coop_miniere"
+achat = 480.0
+vente = 331.0
+
+[[article]]
+objet = "matrice_formeuse"
+compagnie = "coop_miniere"
+achat = 200.0
+vente = 128.0
+
+[[article]]
+objet = "machine_presse"
+compagnie = "coop_miniere"
+achat = 750.0
+vente = 517.0
+
+[[article]]
+objet = "machine_tourneuse"
+compagnie = "coop_miniere"
+achat = 320.0
+vente = 209.0
+
+[[article]]
+objet = "machine_empileuse"
+compagnie = "coop_miniere"
+achat = 300.0
+vente = 196.0
+
+[[article]]
+objet = "machine_peintre"
+compagnie = "coop_miniere"
+achat = 300.0
+vente = 205.0
+
+[[article]]
+objet = "machine_pompe"
+compagnie = "coop_miniere"
+achat = 280.0
+vente = 184.0
+
+[[article]]
+objet = "machine_bras"
+compagnie = "sellr"
+vente = 272.0
+
+[[article]]
+objet = "robot_ouvrier"
+compagnie = "sellr"
+vente = 266.0
+
+[[article]]
+objet = "charge_breche"
+compagnie = "sellr"
+vente = 1825.0
+
+[[article]]
+objet = "chassis_train"
+compagnie = "sellr"
+vente = 3031.0
+
+[[article]]
+objet = "machine_tapis2"
+compagnie = "coop_miniere"
+vente = 89.0
+
+[[article]]
+objet = "machine_pont"
+compagnie = "coop_miniere"
+vente = 206.0
+
+[[article]]
+objet = "machine_aiguilleur2"
+compagnie = "coop_miniere"
+vente = 351.0
+
+[[article]]
+objet = "machine_coupeuse2"
+compagnie = "coop_miniere"
+vente = 366.0
+
+[[article]]
+objet = "machine_formeuse2"
+compagnie = "coop_miniere"
+vente = 963.0
+
+[[article]]
+objet = "machine_tourneuse2"
+compagnie = "coop_miniere"
+vente = 380.0
+
+[[article]]
+objet = "machine_empileuse2"
+compagnie = "coop_miniere"
+vente = 366.0
+
+[[article]]
+objet = "machine_peintre2"
+compagnie = "coop_miniere"
+vente = 376.0
+
+[[article]]
+objet = "machine_melangeur"
+compagnie = "coop_miniere"
+vente = 329.0
+
+[[article]]
+objet = "moule_disque"
+compagnie = "coop_miniere"
+vente = 263.0
+
+[[article]]
+objet = "moule_carre"
+compagnie = "coop_miniere"
+vente = 289.0
+
+[[article]]
+objet = "moule_etoile"
+compagnie = "coop_miniere"
+vente = 477.0
+
+[[article]]
+objet = "moule_moulin"
+compagnie = "coop_miniere"
+vente = 477.0
+
+# D1604 : Agency, le Bazar et Defense Steel ne reprennent rien (D1128, D1444) ; ce qu'un Worker fabrique et dont il n'a pas
+# l'usage, Sellr le rachète comme le reste. PROVISOIRE : les prix.
+[[article]]
+objet = "pompe_1"
+compagnie = "sellr"
+vente = 228.0
+
+[[article]]
+objet = "chaudiere_1"
+compagnie = "sellr"
+vente = 304.0
+
+[[article]]
+objet = "turbine_1"
+compagnie = "sellr"
+vente = 304.0
+
+[[article]]
+objet = "regulateur"
+compagnie = "sellr"
+vente = 976.0
+
+[[article]]
+objet = "economiseur"
+compagnie = "sellr"
+vente = 958.0
+
+[[article]]
+objet = "refroidisseur"
+compagnie = "sellr"
+vente = 993.0
+
+[[article]]
+objet = "presse"
+compagnie = "sellr"
+vente = 1683.0
+
+[[article]]
+objet = "packageur"
+compagnie = "sellr"
+vente = 1305.0
+
+[[article]]
+objet = "bras_chargeur"
+compagnie = "sellr"
+vente = 829.0
+
+[[article]]
+objet = "kit_recycleur"
+compagnie = "sellr"
+vente = 1876.0
+
+[[article]]
+objet = "kit_fonderie"
+compagnie = "sellr"
+vente = 2995.0
+
+[[article]]
+objet = "kit_caserne"
+compagnie = "sellr"
+vente = 2258.0
+
+[[article]]
+objet = "kit_gare"
+compagnie = "sellr"
+vente = 3017.0
+
+[[article]]
+objet = "kit_lance_missiles"
+compagnie = "sellr"
+vente = 3762.0
+
+[[article]]
+objet = "kit_bourse"
+compagnie = "sellr"
+vente = 3014.0
+
+[[article]]
+objet = "kit_faconneuse"
+compagnie = "sellr"
+vente = 3753.0
+
+[[article]]
+objet = "kit_assembleuse"
+compagnie = "sellr"
+vente = 3773.0
+
+[[article]]
+objet = "kit_constructeur"
+compagnie = "sellr"
+vente = 3766.0
+
+[[article]]
+objet = "kit_fusionneur"
+compagnie = "sellr"
+vente = 4511.0
+
+[[article]]
+objet = "kit_cuisine"
+compagnie = "sellr"
+vente = 3751.0

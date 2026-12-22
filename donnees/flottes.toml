@@ -27,7 +27,14 @@ remorquage_tx = 300
 amelioration_tx = 120.0
 croissance_cout = 1.6
 croissance_stockage = 1.12
-niveau_max = 10
+# D1606 (Preda, 22/12 : « un kit soute level 30 par exemple ») : 30 niveaux (10 avant). Au-delà de niveau_doux, tout grandit
+# plus doucement : + 5 % du stockage du niveau 10 par niveau (× 2 au niveau 30, soit × 5,5 en tout), coût × 1,08 et recharge
+# × 1,05 par niveau. Du niveau 1 au 30, un emplacement coûte environ 270 000 TX ; un kit de niveau 30, le tiers. PROVISOIRE.
+niveau_max = 30
+niveau_doux = 10
+croissance_cout_douce = 1.08
+croissance_recharge_douce = 1.05
+stockage_doux = 0.05
 # D969 (Preda, 14/12 : « un délai de up … comme pour ceux de la colonie ») : après une amélioration, l'emplacement
 # attend avant la suivante : amelioration_recharge_s × croissance_recharge^(niveau atteint - 2), divisé par la
 # vitesse du Chantier comme pour les bâtiments. D971 (Preda, Q-K171) : aussi pendant la prise en main (seul
@@ -655,7 +662,8 @@ puissance = [15.0, 30.0, 45.0]
 tirs = [1, 1, 1]
 poids_kg = [150.0, 180.0, 210.0]
 achat = [800.0, 1600.0]
-rachat_pct = 40.0
+# D1604 : 65 % (40 % avant) : ce que valent ses matières une fois travaillées, pour que les fabriquer rapporte.
+rachat_pct = 65.0
 # D862 (Preda, 09/12 : « désormais toutes les tourelles ont besoin de munitions selon leur type ; les munitions
 # seront fabriquées par les Workers ») : chaque famille a ses munitions (munitions_normale, munitions_percante…,
 # D972). Une tourelle en tire munitions_kg par combat, de l'Entrepôt (Périmètre) ou de la

@@ -245,6 +245,15 @@ pub fn plafond_kg_h(d: &Donnees, n: &Profondeur) -> f64 {
     n.plafond_m3h * d.production.foreuse.profondeur.kg_par_m3
 }
 
+/// D1616 : ce que le sous-sol peut donner en une heure, toutes profondeurs ouvertes.
+pub fn sous_sol_kg_h(d: &Donnees, etat: &EtatBase) -> f64 {
+    niveaux(d, SOUS_SOL)
+        .iter()
+        .filter(|n| faite(etat, n.recherche.as_deref()))
+        .map(|n| plafond_kg_h(d, n))
+        .sum()
+}
+
 /// Les roches que donne le sous-sol à cette profondeur, et leur part (vide : le mélange d'avant, `roches.toml`).
 pub fn melange_sous_sol(n: &Profondeur) -> Vec<(String, f64)> {
     let total: f64 = n.roches.values().sum();

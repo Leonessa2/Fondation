@@ -632,6 +632,10 @@ objectif_pct = 120.0
 # et vis par tourelle, et le temps d'une tourelle en assemblages ; elle en prévoit tourelles_jour_par_bastion par jour
 # et par bastion en service (les pertes). PROVISOIRE (Q-K254).
 tourelle = "tourelle_garnison"
+# D1602 : la recette de munitions de l'État (celle des Workers prend aussi du charbon et des déchets).
+munitions_kg = 20.0
+munitions_plaques = 1.0
+munitions_vis = 2.0
 tourelle_plaques = 6.0
 tourelle_vis = 12.0
 tourelle_assemblages = 10.0
@@ -675,7 +679,7 @@ max_kg = 20000.0
 # D1460 : les rations de ses garnisons (en rations simples ; un plat en vaut plusieurs), au plus tant par jour.
 max_rations = 40.0
 prime_max_pct = 100.0
-prix = { ferrite = 1.0, charbon = 0.1, petrole = 0.2, lingot_fer = 41.6, plaque = 6.0, vis = 0.3, munitions = 0.6, carburant = 0.3, ration = 10.0 }
+prix = { ferrite = 1.0, charbon = 0.1, petrole = 0.2, lingot_fer = 41.6, plaque = 91.5, vis = 2.9, munitions = 0.6, carburant = 0.3, ration = 10.0 }
 
 # Chaque infrastructure de cette sorte ôte part_pct % × ce qui lui manque d'état à la productivité de ces ateliers (une mine
 # à 0 % : −20 % sur la Foreuse). Les habitations serviront la population (lot T5). PROVISOIRE (Q-K250).

@@ -11,6 +11,9 @@
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import Panneau from './circuit/Panneau.svelte';
+  import FileAtelier from './FileAtelier.svelte';
+  import Garder from './Garder.svelte';
+  import Lot from './Lot.svelte';
 
   let {
     vue,
@@ -23,6 +26,7 @@
   const f = catalogue.production.fonderie;
   const MOULES = catalogue.faconneuse_lignes.moule;
   const metaux: Record<string, string> = textes.jeu.faconneuse.metaux;
+  const metauxDe: Record<string, string> = textes.jeu.faconneuse.metaux_de;
   const origines: Record<string, string> = t.origines;
 
   /** Un poste par ligne de la Façonneuse ; sans Façonneuse, un seul (lingots pour la Métropole et les niveaux). */
@@ -72,22 +76,37 @@
   const maxi = $derived(Math.floor(stock(minerai(metal)) / f.minerai_par_lingot + 1e-9));
   const n = $derived(Math.max(0, Math.min(maxi, Math.floor(voulu || 0))));
 
+  /** D1601 : ce que le four fait d'autre, sans moule ni ligne : la refonte de la ferraille et des débris. */
+  const autres = $derived(
+    f.recette
+      .filter((r) => r.kg !== undefined)
+      .map((r) => ({ ...r, kg: r.kg!, max: Math.floor(stock(r.entree) / r.kg! + 1e-9) })),
+  );
+  /** D1610 : une coulée en cours : la suivante attend dans la file. */
+  function lancer(recette: string, sortie: string, quantite: number, ensuite: boolean) {
+    void agir(
+      { type: 'lancer_atelier', batiment: 'fonderie', recette, quantite, ensuite },
+      remplir(ensuite && enCours !== null ? textes.jeu.atelier.en_file : t.lance, { n: quantite, nom: nomObjet(sortie).toLowerCase() }),
+    );
+  }
+  const pleine = $derived(
+    (vue.etat.fonderie.suite ?? []).length >=
+      catalogue.production.file_ateliers.places + Math.floor((vue.etat.batiments.fonderie?.niveau ?? 0) / catalogue.production.file_ateliers.tous_les),
+  );
+
   function choisirMoule(m: string) {
     if (poste === null || !possede(m) || m === moule) return;
     void agir({ type: 'choisir_moule_poste', poste, moule: m }, remplir(t.moule_choisi, { n: poste + 1, moule: nomMoule(m) }));
   }
-  function couler() {
-    if (n <= 0) return;
-    void agir(
-      { type: 'choisir_recette', batiment: 'fonderie', recette: coulee(moule, metal), quantite: n },
-      remplir(t.lance, { n, nom: nomObjet(coulee(moule, metal)).toLowerCase() }),
-    );
+  function couler(ensuite: boolean) {
+    if (n > 0) lancer(coulee(moule, metal), coulee(moule, metal), n, ensuite);
   }
   function arreter() {
     void agir({ type: 'choisir_recette', batiment: 'fonderie' }, t.arrete);
   }
 </script>
 
+{#if partie !== 'moules'}<FileAtelier {vue} batiment="fonderie" />{/if}
 {#if partie === 'fonction'}
   <Panneau titre={t.postes} droite={t.postes_note}>
     <div class="rangees">
@@ -108,6 +127,27 @@
         </button>
       {/each}
     </div>
+  </Panneau>
+  <Panneau titre={t.autres} droite={t.autres_note}>
+    <ul class="autres">
+      {#each autres as r (r.id)}
+        <li class:coule={enCours === r.id}>
+          <span class="quoi">
+            <b>{nomObjet(r.sortie)}</b>
+            <small>{remplir(t.autre_prend, { kg: nombre(r.kg), nom: nomObjet(r.entree).toLowerCase(), stock: nombre(Math.floor(stock(r.entree))) })}</small>
+          </span>
+          <span class="stock"><b>{nombre(Math.floor(stock(r.sortie) + 1e-9))}</b> {t.en_stock}</span>
+          {#if enCours === r.id}
+            <span class="badge vert">{t.coule}</span>
+            <button class="btn sm ghost" disabled={jeu.occupe} onclick={arreter}>{t.arreter}</button>
+          {:else if r.max >= 1}
+            <Lot max={r.max} libelle={enCours === null ? t.couler : t.ensuite} classe="sm" disabled={enCours !== null && pleine} onvalide={(q) => lancer(r.id, r.sortie, q, true)} />
+          {:else}
+            <span class="badge">{remplir(t.sans_minerai, { minerai: nomObjet(r.entree).toLowerCase() })}</span>
+          {/if}
+        </li>
+      {/each}
+    </ul>
   </Panneau>
   <div class="deux">
     <Panneau titre={t.four} droite={t.four_note}>
@@ -206,13 +246,6 @@
       </div>
     </div>
     <div class="prod">
-      {#if enCours !== null}
-        <p class="en-cours">
-          <b>{remplir(t.en_cours, { nom: nomObjet(enCours).toLowerCase() })}</b>
-          · {vue.etat.fonderie.quantite ? remplir(t.reste, { n: nombre(Math.ceil(reste - 1e-9)) }) : ''}
-        </p>
-        <button class="btn sm ghost" disabled={jeu.occupe} onclick={arreter}>{t.arreter}</button>
-      {:else}
         <div class="qte">
           <span class="k">{t.a_faire}</span>
           <button class="pas" aria-label={t.moins} onclick={() => (voulu = Math.max(0, n - 1))}>−</button>
@@ -224,7 +257,7 @@
           <div class="res">
             <div>
               <span class="k">{t.resultat}</span>
-              <b>{remplir(t.resultat_v, { n, metal: metaux[metal] ?? metal, dechets: nombre(n * f.dechets_par_lingot, 1) })}</b>
+              <b>{remplir(t.resultat_v, { n, metal: metauxDe[metal] ?? metal, dechets: nombre(n * f.dechets_par_lingot, 1) })}</b>
             </div>
             <div><span class="k">{t.duree}</span><b>{duree(n * tempsCoulee)}</b></div>
             <div><span class="k">{t.prend}</span><b>{remplir(t.prend_v, { kg: nombre(n * f.minerai_par_lingot), minerai: nomObjet(minerai(metal)).toLowerCase() })}</b></div>
@@ -232,13 +265,63 @@
         {:else}
           <p class="note wa">{remplir(t.pas_de_minerai, { kg: nombre(f.minerai_par_lingot), minerai: nomObjet(minerai(metal)).toLowerCase() })}</p>
         {/if}
-        <button class="btn plein" disabled={jeu.occupe || n <= 0 || !possede(moule)} onclick={couler}>{t.couler}</button>
-      {/if}
+        {#if enCours === null}
+          <button class="btn plein" disabled={jeu.occupe || n <= 0 || !possede(moule)} onclick={() => couler(false)}>{t.couler}</button>
+        {:else}
+          <div class="deux-boutons">
+            <button class="btn plein" disabled={jeu.occupe || n <= 0 || !possede(moule) || pleine} onclick={() => couler(true)}>{pleine ? textes.jeu.atelier.file_pleine : t.ensuite}</button>
+            <button class="btn ghost" disabled={jeu.occupe || n <= 0 || !possede(moule)} onclick={() => couler(false)}>{textes.jeu.atelier.tout_de_suite}</button>
+          </div>
+        {/if}
+        {#if possede(moule)}<Garder {vue} batiment="fonderie" recette={coulee(moule, metal)} sortie={coulee(moule, metal)} depart={20} />{/if}
     </div>
   </Panneau>
 {/if}
 
 <style>
+  .deux-boutons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .deux-boutons .plein {
+    flex: 1 1 240px;
+    width: auto;
+  }
+  /* D1601 : l'alliage et la refonte. */
+  .autres {
+    display: flex;
+    flex-direction: column;
+  }
+  .autres li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(150px, auto) auto;
+    align-items: center;
+    gap: 6px 16px;
+    padding: 9px 0;
+    border-top: 1px solid rgba(120, 190, 255, 0.1);
+  }
+  .autres li:first-child {
+    border-top: 0;
+  }
+  .autres .quoi {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .autres .quoi b {
+    font: 600 15px var(--corps);
+    color: #e8f3ff;
+  }
+  .autres .quoi small {
+    font-size: 13px;
+    color: #8fb0d3;
+  }
+  @container (max-width: 560px) {
+    .autres li {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+  }
   .rangees {
     display: flex;
     flex-direction: column;
@@ -467,10 +550,6 @@
     display: flex;
     flex-direction: column;
     gap: 3px;
-  }
-  .en-cours {
-    margin: 0;
-    color: #5fe0a0;
   }
   /* Au téléphone (D1432) : tout s'empile, les boutons se touchent au doigt. */
   :global(.fd.etroit) .rangee {

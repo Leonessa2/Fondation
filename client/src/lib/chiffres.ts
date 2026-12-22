@@ -4,7 +4,7 @@
 import { nomObjet } from './base.svelte';
 import { ligneCuisine, lignesCuisine } from './cuisine';
 import { ligneEnMarche, ligneSauvee, nbLignesFaconneuse, piecesParCoulee } from './faconneuse';
-import { type Portrait } from './batiments';
+import { type Portrait, uniteCadence } from './batiments';
 import { duree, nombre, remplir } from './format';
 import textes from '../textes/fr.json';
 import type { Donnees } from '../types/Donnees';
@@ -155,7 +155,7 @@ export function chiffresTete(vue: VueBase, catalogue: Donnees, p: Portrait): Chi
       {
         libelle: t.capacite,
         valeur: court(machine.capacite_h),
-        unite: id === 'faconneuse' ? (ligneEnMarche(vue) !== null ? textes.jeu.reglage.unite_coulees : textes.jeu.reglage.unite_pieces) : 'kg/h',
+        unite: uniteCadence(vue, id),
         sous: remplir(t.utilisation, {
           n: nombre(machine.capacite_h > 0 ? (machine.debit_h / machine.capacite_h) * 100 : 0),
         }),

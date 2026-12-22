@@ -15,7 +15,7 @@ use crate::flottes::{Flotte, Vaisseau};
 use crate::types::{Combustible, IdBatiment, Ligue, Mode, Outil, Piece};
 
 /// Version du format de l'état (pour le faire évoluer sans casser les bases existantes).
-pub const VERSION_ETAT: u32 = 26;
+pub const VERSION_ETAT: u32 = 27;
 
 /// D1107 : les roches brutes retirées du jeu (il ne reste que la roche brute du sous-sol).
 pub const ROCHES_RETIREES: [&str; 21] = [
@@ -147,6 +147,15 @@ pub struct EtatBase {
     /// D1124 : les lignes de la Façonneuse, sauvegardées (une tous les 10 niveaux) ; vide : aucune.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub lignes_faconneuse: Vec<Option<crate::faconneuse::LigneSauvee>>,
+    /// D1610 : le carnet de plans de la Façonneuse : le dernier montage sauvegardé de chaque pièce, à relancer d'un geste.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub plans_faconneuse: BTreeMap<String, crate::faconneuse::LigneSauvee>,
+    /// D1616 : les commandes du jour du Worker.
+    #[serde(
+        default,
+        skip_serializing_if = "crate::commandes_jour::CommandesJour::vide"
+    )]
+    pub commandes_jour: crate::commandes_jour::CommandesJour,
     /// D1183 (Preda, 18/12, Q-K211, Q-K276) : les lignes sauvegardées qui tournent en même temps que la principale
     /// (`faconneuse`), chacune avec sa commande (`faconneuse::cle_commande_ligne`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -852,6 +861,14 @@ pub struct EtatRecette {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub quantite: Option<u32>,
+    /// D1607 : les commandes qui attendent leur tour (Chantier, Assembleuse, Constructeur).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<crate::ateliers::CommandeAtelier>>", optional)]
+    pub suite: Vec<crate::ateliers::CommandeAtelier>,
+    /// D1611 : ce que l'atelier garde en stock tout seul, avec son Bras chargeur.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<crate::ateliers::Consigne>>", optional)]
+    pub consignes: Vec<crate::ateliers::Consigne>,
 }
 
 /// La clé d'un objet rangé dans le stockage d'un bâtiment (D572), parmi les stocks de la base :
@@ -975,6 +992,8 @@ impl EtatBase {
             fonderie: EtatRecette::default(),
             faconneuse: EtatRecette::default(),
             lignes_faconneuse: Vec::new(),
+            plans_faconneuse: BTreeMap::new(),
+            commandes_jour: Default::default(),
             faconneuse_paralleles: Vec::new(),
             moules_postes: Vec::new(),
             chantier: EtatRecette::default(),
@@ -1163,6 +1182,13 @@ impl EtatBase {
     /// (`if self.version < …`).
     pub fn mettre_a_jour(&mut self) {
         self.poser_gisements();
+        // D1610 : les lignes sauvegardées avant le carnet y entrent.
+        for l in self.lignes_faconneuse.iter().flatten() {
+            if !self.plans_faconneuse.contains_key(&l.montage.piece) {
+                self.plans_faconneuse
+                    .insert(l.montage.piece.clone(), l.clone());
+            }
+        }
         // D979 : un bâtiment ajouté au jeu (l'Atelier) apparaît au niveau 0 dans les bases d'avant.
         for id in IdBatiment::TOUS {
             self.batiments.entry(id).or_insert(EtatBatiment {
@@ -1235,6 +1261,9 @@ impl EtatBase {
         // D1450 : et la Cuve.
         if self.version < 26 {
             self.monter_partout(crate::flottes::CUVE);
+        }
+        if self.version < 27 {
+            self.plaques_de_32_kg();
         }
         crate::actions::pieces_chargees(donnees(), self);
         crate::faits::reprendre(self);
@@ -1491,6 +1520,22 @@ impl EtatBase {
             let objet = cle.rsplit_once(':').map_or(cle.as_str(), |(_, o)| o);
             if objet == "lingot_fer" || objet == "lingot_cuivre" {
                 *q /= 16.0;
+            }
+        }
+    }
+
+    /// D1601 : la plaque est passée de 2 à 32 kg (D1156), et son prix suit enfin (× 8) : les plaques rangées sont comptées à
+    /// nouveau, à la même valeur (arrondies au-dessus), comme les coûts des bâtiments.
+    pub fn plaques_de_32_kg(&mut self) {
+        let est_plaque = |cle: &str| cle.rsplit_once(':').map_or(cle, |(_, o)| o) == "plaque";
+        for (cle, q) in self.entrepot.iter_mut() {
+            if est_plaque(cle) {
+                *q = (*q / 8.0).ceil();
+            }
+        }
+        for f in &mut self.flottes {
+            if let Some(q) = f.soute.get_mut("plaque") {
+                *q = (*q / 8.0).ceil();
             }
         }
     }

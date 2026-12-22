@@ -9,7 +9,7 @@
   // Chaque ligne porte son illustration quand le jeu en a une (les mêmes images que dans la base).
   import { tick } from 'svelte';
   import ArbreValeurs from './ArbreValeurs.svelte';
-  import { descriptionObjet, jeu, nomObjet } from '../../lib/base.svelte';
+  import { descriptionObjet, jeu, nomEmplacement, nomObjet } from '../../lib/base.svelte';
   import { aide, voies } from '../../lib/carnet.svelte';
   import { session } from '../../lib/etat.svelte';
   import { duree, dureeJeuReel, nombre, pourcent, remplir, taux } from '../../lib/format';
@@ -23,6 +23,7 @@
   import textes from '../../textes/fr.json';
   /** D990 : le nom d'un haut fait. */
   const nomHautFait = (id: string) => (textes.jeu.dossier.hauts_faits as Record<string, { nom: string }>)[id]?.nom ?? id;
+  import type { RecetteFaconneuse } from '../../types/RecetteFaconneuse';
   import type { Roche } from '../../types/Roche';
   import imagePompe from '../../images/cen_pompe.webp';
   import sceneConstructeur from '../../images/scenes/scene-sc.webp';
@@ -202,6 +203,7 @@
         ['faconneuse', 'Façonneuse'],
         ['assembleuse', 'Assembleuse'],
         ['constructeur', 'Constructeur'],
+        ['fusionneur', 'Fusionneur'],
         ['cuisine', 'Cuisine des rations'],
       ],
     },
@@ -460,7 +462,21 @@
   {#if !permis}
     <p class="note">{t.admin}</p>
   {:else}
-    {#snippet vignette(src: string | undefined)}
+    {#snippet recettesAtelier(recettes: RecetteFaconneuse[])}
+  {#each [...new Set(recettes.map((r) => r.rayon ?? 'divers'))] as rayon (rayon)}
+    <table>
+      <thead><tr><th></th><th>{(textes.jeu.atelier.rayons as Record<string, string>)[rayon] ?? rayon}</th><th>Matières</th><th>Durée</th><th>Niveau</th><th>Rachat</th></tr></thead>
+      <tbody>
+        {#each recettes.filter((r) => (r.rayon ?? 'divers') === rayon) as r (r.id)}
+          {@const rachat = Math.max(0, ...c.metropole.article.filter((a) => a.objet === r.sortie).map((a) => a.vente ?? 0))}
+          <tr>{@render vignette(photoObjet(r.sortie))}<td>{r.quantite > 1 ? `${nombre(r.quantite)} × ` : ''}{nomObjet(r.sortie)}</td><td class="petit">{r.entrees.map((e) => `${nombre(e.quantite)} ${nomObjet(e.objet).toLowerCase()}`).join(' + ')}</td><td>{nombre(r.duree ?? 1, 1)}</td><td>{r.niveau ?? '—'}</td><td>{rachat > 0 ? `${nombre(rachat * r.quantite)} TX` : '—'}</td></tr>
+        {/each}
+      </tbody>
+    </table>
+  {/each}
+{/snippet}
+
+{#snippet vignette(src: string | undefined)}
       <td class="vig">{#if src}<img {src} alt="" loading="lazy" />{/if}</td>
     {/snippet}
 
@@ -506,8 +522,8 @@
         </article>
         <article id="wiki-generations">
           <h4>Générations et plans<small>D904 · D911 · D943 · D1149</small></h4>
-          <p>Pendant le développement, tout ce qui a des générations s’arrête à la Gen II : équipements de la Centrale, robots ROBX, baies, androïdes, tourelles, reines de couvée. Deux voies vers une Gen II : le Fusionneur (dix Gen I en donnent une) ou un plan.</p>
-          <p>Chaque équipement qui a une Gen I et une Gen II a son plan, vendu en Métropole aux seuls Workers par la compagnie de sa Gen I ({c.production.assembleuse.plans.prix_pct} % du prix de la Gen I). Un plan est un consommable : à l’Assembleuse (ligue Worker), un plan, {c.production.assembleuse.plans.gen1} Gen I du même équipement, {c.production.assembleuse.plans.plaques} plaques et {c.production.assembleuse.plans.faisceaux} faisceau électrique donnent <b>une</b> Gen II. Le Fusionneur reste une autre voie (dix Gen I).</p>
+          <p>Pendant le développement, tout ce qui a des générations s’arrête à la Gen II : équipements de la Centrale, robots ROBX, baies, androïdes, tourelles, reines de couvée. Deux voies vers une Gen II : le Fusionneur ({c.production.fusionneur.nombre} Gen I en donnent une) ou un plan.</p>
+          <p>Chaque équipement qui a une Gen I et une Gen II a son plan, vendu en Métropole aux seuls Workers par la compagnie de sa Gen I ({c.production.assembleuse.plans.prix_pct} % du prix de la Gen I). Un plan est un consommable : à l’Assembleuse (ligue Worker), un plan, {c.production.assembleuse.plans.gen1} Gen I du même équipement, {c.production.assembleuse.plans.plaques} plaques et {c.production.assembleuse.plans.faisceaux} faisceau électrique donnent <b>une</b> Gen II. Le Fusionneur reste une autre voie ({c.production.fusionneur.nombre} Gen I).</p>
         </article>
         <article id="wiki-grades">
           <h4>Rang et grade<small>D687 · D750 · D751 · D878</small></h4>
@@ -714,35 +730,51 @@
           </table>
         </article>
         <article id="wiki-raffinerie">
-          <h4>Raffinerie<small>D1100 · D1153 · D1197</small></h4>
+          <h4>Raffinerie<small>D1100 · D1153 · D1197 · D1612</small></h4>
           <img class="banniere" src={BANNIERES.raffinerie} alt="" loading="lazy" />
           <p><b>Entrée et Sortie</b> : les bâtiments qui transforment (Raffinerie, Façonneuse, Assembleuse, Constructeur, Chantier, Fusionneur, Recycleur) ont deux stockages de même capacité. L’Entrée se ravitaille depuis l’Entrepôt, la Sortie se vide vers lui ; Sortie pleine, la Raffinerie s’arrête. L’Assembleuse, le Constructeur et le Chantier ne prennent que les matières du plan lancé.</p>
-          <p>Raffinerie : {nombre(c.production.raffinerie.base_kg_h)} kg/h par ligne au niveau 1, +{pourcent(c.production.raffinerie.par_niveau * 100)} par niveau ; une ligne de plus tous les {c.production.raffinerie.lignes_tous_les} niveaux. Chaque ligne traite une roche brute chargée ou le minerai brut chargé (une roche se traite à {pourcent(c.production.raffinerie.part_roches * 100)} du débit, bien plus lentement ; {c.production.raffinerie.sortie.map((p) => `${nomObjet(p.objet)} ${pourcent(p.part * 100)}`).join(', ')}). Elle traite aussi {(c.production.raffinerie.matiere ?? []).map((m) => `le ${nomObjet(m.entree).toLowerCase()} (${m.sortie.map((p) => `${nomObjet(p.objet)} ${pourcent(p.part * 100)}`).join(', ')})`).join(' ; ')} : c’est ainsi qu’on fabrique le carburant. Les minerais qui en sortent restent dans son stockage : on les vide vers l’Entrepôt. Les roches chargées forment une file, qu’on réordonne.</p>
+          <p>Raffinerie : {nombre(c.production.raffinerie.base_kg_h)} kg/h par ligne au niveau 1, +{pourcent(c.production.raffinerie.par_niveau * 100)} par niveau ; une ligne de plus tous les {c.production.raffinerie.lignes_tous_les} niveaux. Chaque ligne traite une roche brute chargée ou le minerai brut chargé (une roche se traite à {pourcent(c.production.raffinerie.part_roches * 100)} du débit, bien plus lentement ; {c.production.raffinerie.sortie.map((p) => `${nomObjet(p.objet)} ${pourcent(p.part * 100)}`).join(', ')}). Elle traite aussi {(c.production.raffinerie.matiere ?? []).map((m) => `le ${nomObjet(m.entree).toLowerCase()} (${m.sortie.map((p) => `${nomObjet(p.objet)} ${pourcent(p.part * 100)}`).join(', ')})`).join(' ; ')} : c’est ainsi qu’on fabrique le carburant. Les minerais qui en sortent restent dans son stockage : on les vide vers l’Entrepôt. Les roches chargées forment une file, qu’on réordonne. Un <b>{nomObjet(c.production.file_ateliers.bras)}</b> posé ici recharge toute la roche de l’Entrepôt quand la file est finie, et range les minerais.</p>
         </article>
         <article id="wiki-fonderie">
-          <h4>Fonderie<small>D1148 · D1153 · D1176</small></h4>
-          <p>Elle fond {nombre(c.production.fonderie.base_kg_h)} kg de minerai par heure (+{nombre(c.production.fonderie.par_niveau * 100)} % par niveau) sur chacune de ses lignes (une de plus tous les {c.production.fonderie.lignes_tous_les} niveaux), pris directement à l’Entrepôt ; ses coulées et ses déchets miniers y vont. Une coulée (un lingot) fait {c.faconneuse_lignes.cubes_coulee} cubes, soit {c.faconneuse_lignes.cubes_coulee} kg de métal : elle prend {nombre(c.production.fonderie.minerai_par_lingot)} kg de minerai et laisse {nombre(c.production.fonderie.dechets_par_lingot, 1)} kg de déchets. Recettes : {c.production.fonderie.recette.filter((r) => !r.moule).map((r) => `${nomObjet(r.entree)} → ${nomObjet(r.sortie)}`).join(' · ')}.</p>
+          <h4>Fonderie<small>D1148 · D1153 · D1176 · D1609 · D1610</small></h4>
+          <p>Elle fond {nombre(c.production.fonderie.base_kg_h)} kg de minerai par heure (+{nombre(c.production.fonderie.par_niveau * 100)} % par niveau) sur chacune de ses lignes (une de plus tous les {c.production.fonderie.lignes_tous_les} niveaux), pris directement à l’Entrepôt ; ses coulées et ses déchets miniers y vont. Une coulée (un lingot) fait {c.faconneuse_lignes.cubes_coulee} cubes, soit {c.faconneuse_lignes.cubes_coulee} kg de métal : elle prend {nombre(c.production.fonderie.minerai_par_lingot)} kg de minerai et laisse {nombre(c.production.fonderie.dechets_par_lingot, 1)} kg de déchets. Recettes : {c.production.fonderie.recette.filter((r) => !r.moule).map((r) => `${nombre(r.kg ?? c.production.fonderie.minerai_par_lingot)} kg ${nomObjet(r.entree).toLowerCase()} → ${nomObjet(r.sortie)}`).join(' · ')}.</p>
+          <p><b>Alliage</b> : le minerai propre à la planète, le plus abondant de la roche, donne le lingot d’alliage. La Façonneuse en fait les pièces de structure ({c.faconneuse_lignes.piece.filter((p) => p.metaux.includes('alliage')).map((p) => p.nom.toLowerCase()).join(', ')}) aussi bien qu’en fer. <b>Refonte</b> (sans moule) : la ferraille et les débris de la Façonneuse redeviennent des lingots.</p>
           <p>Sa page a un <b>poste de coulée</b> par ligne de la Façonneuse (un seul sans Façonneuse) : on y choisit le métal et le <b>moule</b> (le lingot, ou {c.faconneuse_lignes.moule.filter((m) => m.id !== 'lingot').map((m) => m.nom.toLowerCase()).join(', ')} si le colon a le moule), puis le nombre de coulées. Une ligne de la Façonneuse prend les coulées du moule de sa dernière sauvegarde ; changer le moule du poste demande de reconfigurer la ligne.</p>
+          <p>Les coulées et les refontes passent par la même <b>file</b> que les autres ateliers, avec les mêmes réserves (voir l’Assembleuse).</p>
           <p>L’onglet <b>Moules</b> dit, pour chacun, s’il est à toi, les pièces qu’il sert sans perte et d’où il vient (Constructeur, épaves, marché noir, Bazar).</p>
         </article>
         <article id="wiki-faconneuse">
-          <h4>Façonneuse<small>D1124 · D1153 · D1183 · D1185</small></h4>
+          <h4>Façonneuse<small>D1124 · D1153 · D1183 · D1185 · D1610</small></h4>
           <img class="banniere" src={BANNIERES.faconneuse} alt="" loading="lazy" />
           <p>Le colon monte lui-même chaque ligne, une à la construction puis une de plus tous les 10 niveaux (11 au plus). <b>Configurer la ligne</b> ouvre le montage : des machines posées sur un plateau, où passent des coulées de {c.faconneuse_lignes.cubes_coulee} cubes venues de la Fonderie (un lingot = une coulée). {c.faconneuse_lignes.machine.length} machines en familles à réglages : {[...new Set(c.faconneuse_lignes.machine.map((m) => m.famille))].join(', ')}. Le test passe {c.faconneuse_lignes.coulees_test} coulées ; <b>Sauvegarder</b> ne s'allume que si seule la pièce voulue arrive à la sortie et que rien ne reste bloqué, et le serveur rejoue le test.</p>
-          <p>Ensuite, <b>Produire</b> : chaque lingot donne les pièces de la ligne, et ses cubes perdus deviennent des débris de métal (1 kg par lingot perdu). Le temps d'une pièce : sa base × (1 + cases / 100) × (1 − (niveau − 1) / 200) jusqu’au niveau 50, puis le gain continue en ralentissant (× √(50 / niveau)) ; la ligne tire les MW de ses machines.</p>
-          <p>Une machine posée sur une ligne ne sert pas aux autres. Pièces : {c.faconneuse_lignes.piece.map((p) => `${p.nom.toLowerCase()} (${p.base_s} s)`).join(', ')}. Le débutant a {Object.entries(c.faconneuse_lignes.stock.debutant ?? {}).map(([k, n]) => `${n} ${nomObjet('machine_' + k).toLowerCase()}`).join(', ')} et le moule lingot ; les autres machines et moules se rangent à l'Entrepôt (provisoire : panneau d'essai).</p>
+          <p>Ensuite, <b>Produire</b> : chaque lingot donne les pièces de la ligne, et ses cubes perdus deviennent des débris de métal, au poids, que la Fonderie refond. Le temps d'une pièce : sa base × (1 + cases / 100) × (1 − (niveau − 1) / 200) jusqu’au niveau 50, puis le gain continue en ralentissant (× √(50 / niveau)) ; la ligne tire les MW de ses machines.</p>
+          <p>Une machine posée sur une ligne ne sert pas aux autres. Pièces : {c.faconneuse_lignes.piece.map((p) => `${p.nom.toLowerCase()} (${p.base_s} s)`).join(', ')}. Le débutant a {Object.entries(c.faconneuse_lignes.stock.debutant ?? {}).map(([k, n]) => `${n} ${nomObjet('machine_' + k).toLowerCase()}`).join(', ')} et le moule lingot ; les autres machines et les moules se fabriquent (Assembleuse, Constructeur), se trouvent dans les épaves, les trésors et les camps, ou s’achètent.</p>
+          <p><b>Le carnet de plans</b> : un montage réussi s’y garde, un par pièce (le dernier remplace l’ancien). Ensuite la pièce se commande comme à l’Assembleuse, dans chaque métal qu’elle accepte ; ses machines et son moule doivent toujours être au colon. Une pièce jamais montée montre les machines qu’elle demande et d’où elles viennent.</p>
           <p><b>Plusieurs lignes en même temps</b> : si une ligne tourne déjà, <b>Produire en même temps</b> lance la suivante avec sa propre commande. Chaque ligne qui produit, la première comprise, coûte selon sa configuration et pendant toute la fabrication : les MW de ses machines et 1 CPU par machine qui travaille (les tapis, ponts, tuyaux et la Poubelle ne comptent pas) ; sa durée suit ses coulées et la quantité demandée.</p>
           <p>S'il manque du CPU, les lignes ralentissent ; les robots de l'Excavation tournent toujours, et le Commandement s'use.</p>
         </article>
         <article id="wiki-assembleuse">
-          <h4>Assembleuse<small>D1149 · D1157</small></h4>
-          <p>Le troisième maillon de la chaîne. En kit chez Agency (ligue Worker), {nombre(c.batiments.batiment.find((b) => b.id === 'assembleuse')?.c0_mw ?? 0)} MW. Elle assemble les pièces de la Façonneuse en composants ; en attendant le mini-jeu des bras, elle travaille comme un atelier (on charge, on choisit le plan et le nombre), {nombre(c.production.assembleuse.base_par_h)} assemblages par heure (+{nombre(c.production.assembleuse.par_niveau * 100)} % par niveau) sur chacune de ses lignes : une de plus tous les {c.production.assembleuse.lignes_tous_les} niveaux, dès le début. Recettes (provisoires) : {c.production.assembleuse.recette .filter((r) => !r.id.startsWith('plan_')) .map((r) => `${r.entrees.map((e) => `${nombre(e.quantite)} ${nomObjet(e.objet)}`).join(' + ')} → ${nombre(r.quantite)} ${nomObjet(r.sortie)}`) .join(' · ')}.</p>
+          <h4>Assembleuse<small>D1149 · D1157 · D1602 · D1607 · D1611 · D1613 · D1614 · D1616</small></h4>
+          <p>Le troisième maillon de la chaîne. En kit chez Agency (ligue Worker), {nombre(c.batiments.batiment.find((b) => b.id === 'assembleuse')?.c0_mw ?? 0)} MW. Elle assemble les pièces de la Façonneuse en composants, munitions, modules et machines : {nombre(c.production.assembleuse.base_par_h)} assemblages par heure (+{nombre(c.production.assembleuse.par_niveau * 100)} % par niveau) sur chacune de ses lignes, une de plus tous les {c.production.assembleuse.lignes_tous_les} niveaux. Un assemblage long compte pour plusieurs.</p>
+          <p><b>Un geste</b> : choisir le produit, le nombre, lancer. Les matières viennent de l’Entrepôt et ce qui restait dans l’atelier y retourne. Chaque matière manquante dit d’où elle vient et y mène.</p>
+          <p><b>La commande en chaîne</b> : la fiche d’un produit montre ce qui reste à préparer dans chaque atelier, du minerai à la pièce ; <b>Tout lancer</b> passe toutes ces commandes d’un coup. Le compte tient de ce que la base a déjà et de ce qui est déjà commandé. Une matière que la base ne fabrique pas est signalée : les commandes partent et l’attendent. Une pièce de la Façonneuse jamais montée arrête la chaîne.</p>
+          <p><b>La file</b> (Fonderie, Façonneuse, Assembleuse, Constructeur, Chantier) : {c.production.file_ateliers.places} commandes peuvent attendre leur tour, une de plus tous les {c.production.file_ateliers.tous_les} niveaux ; elles avancent même en l’absence du colon et se rechargent à l’Entrepôt : une commande plus grosse que l’Entrée va au bout. À court de matières, une commande laisse passer la première qui peut avancer, et reprend sa place dès que ses matières arrivent. Deux commandes du même produit n’en font qu’une. À la Façonneuse, chaque ligne libre prend la suivante tant que le CPU suffit.</p>
+          <p><b>{nomObjet(c.production.file_ateliers.bras)}</b> : posé à l’atelier, il range à l’Entrepôt ce qui est fini, au fur et à mesure. Les pièces de la Façonneuse servent alors à l’Assembleuse, et ses composants au Constructeur, sans personne. Sans lui, la Sortie se vide à la main.</p>
+          <p><b>Commandes des compagnies</b> (ligue Worker) : {c.production.commandes_jour.rang.length} à la fois, sur la page de la Façonneuse, de l’Assembleuse et du Constructeur ({c.production.commandes_jour.rang.map((x) => `${x.jours} jour${x.jours > 1 ? 's' : ''}, ${nombre(x.prime_pct)} % de plus que Sellr`).join(' ; ')}). Elles ne demandent que ce que la base sait faire, et leur taille suit la roche que l’Excavation sort. La plus longue ajoute un lot : {c.production.commandes_jour.lot.map((l) => `${nombre(l.quantite)} ${nomObjet(l.objet).toLowerCase()}`).join(', ')}. Livrée, une commande est remplacée à la publication suivante ({c.metropole.commandes.publication_h} h UTC) ; pas livrée, elle disparaît à son terme, sans pénalité.</p>
+          <p><b>Garder en stock</b> : avec un Bras chargeur, un atelier tient une réserve d’un produit. Quand le stock tombe sous {c.production.file_ateliers.consigne_pct} % de la réserve et que l’atelier est libre, il en refait. {c.production.file_ateliers.consignes} réserves par atelier, une de plus tous les {c.production.file_ateliers.consignes_tous_les} niveaux.</p>
+          {@render recettesAtelier(c.production.assembleuse.recette.filter((r) => !r.id.startsWith('plan_')))}
         </article>
         <article id="wiki-constructeur">
           <h4>Constructeur<small>D1142 · D1176 · D1187 · D1220</small></h4>
           <img class="banniere" src={sceneConstructeur} alt="" loading="lazy" />
-          <p>Le dernier maillon de la chaîne Fonderie › Façonneuse › Assembleuse › Constructeur. Il construit les objets les plus complexes (tourelles de combat, missiles, châssis, dont celui du train), avec de nombreuses pièces électroniques. En kit chez Agency (ligue Worker), {nombre(c.batiments.batiment.find((b) => b.id === 'constructeur')?.c0_mw ?? 0)} MW. Son mini-jeu et ses lignes ne sont pas encore définis. En attendant, il fait les <b>moules de la Fonderie</b> comme un atelier (chargé, moule choisi, nombre voulu ; {nombre(c.production.constructeur.base_par_h)} par heure au niveau 0), pour un Worker seulement.</p>
-          <p>Les moules se trouvent aussi parfois dans les épaves (carré, étoile, moulin) et les camps de bandits (les quatre), le camp de marché noir revend l’étoile et le moulin, et le Bazar vend le disque.</p>
+          <p>Le dernier maillon de la chaîne Fonderie › Façonneuse › Assembleuse › Constructeur. Il construit les objets les plus complexes à partir des composants de l’Assembleuse : châssis, tourelles, robots, androïdes, Bâtiments-Véhicule, kits de bâtiment et <b>kits de véhicule</b> (de niveau 1, à réunir au Fusionneur). En kit chez Agency (ligue Worker), {nombre(c.batiments.batiment.find((b) => b.id === 'constructeur')?.c0_mw ?? 0)} MW, {nombre(c.production.constructeur.base_par_h)} constructions ordinaires par heure (+{nombre(c.production.constructeur.par_niveau * 100)} % par niveau). Chaque objet a sa durée (en constructions ordinaires) et, pour les plus gros, le niveau qu’il demande. Même écran, même file et même bras chargeur que l’Assembleuse.</p>
+          {@render recettesAtelier(c.production.constructeur.recette)}
+        </article>
+        <article id="wiki-fusionneur">
+          <h4>Fusionneur<small>D943 · D1605 · D1606</small></h4>
+          <p><b>Équipements</b> : {c.production.fusionneur.nombre} équipements identiques de Gen I en donnent un de Gen II.</p>
+          <p><b>Kits de véhicule</b> : un kit met un emplacement (la soute ou un Bâtiment-Véhicule) à son niveau, sans TX ni recharge. Le Constructeur en fait de niveau 1 ; un kit de niveau n vaut n × (n + 1) ÷ 2 kits de niveau 1 (niveau 3 : 6 ; niveau 10 : 55 ; niveau {c.flottes.regles.niveau_max} : {nombre((c.flottes.regles.niveau_max * (c.flottes.regles.niveau_max + 1)) / 2)}). On choisit le niveau voulu : la fusion prend les plus gros kits d’abord, rend la monnaie en kits plus petits, et brûle une {nomObjet(c.production.fusionneur.kits.cellule)} par tranche de {c.production.fusionneur.kits.unites_par_cellule} kits de niveau 1 ajoutés. Le Fusionneur va jusqu’au niveau {c.production.fusionneur.kits.niveau_base} + son propre niveau.</p>
+          <p>Kits : {c.production.fusionneur.kits.kit.map((k) => nomEmplacement(k.equipement).toLowerCase()).join(', ')}. Les épaves, les trésors et les camps en cachent de niveau 3 et 8. Ils se posent depuis la fiche de l’emplacement, véhicule à la base.</p>
         </article>
         <article id="wiki-cuisine">
           <h4>Cuisine des rations</h4>
@@ -808,7 +840,7 @@
           <p>Ce qui compose un véhicule, posé sur son châssis, terran ou zerg : Navigation, Quai, Générateur, Propulseur… Chacun, sauf le Quai, accueille un objet qui le fait marcher (un androïde, par exemple, ne s’active que dans la Navigation).</p>
           <p><b>Communs</b> : Navigation (un objet CPU : IA de bord, Graham, Savanah, Androïde Gen I…), <b>Quai</b> (indispensable, le véhicule charge et décharge par lui ; ni stockage, ni MW, ni CPU, et il ne s’améliore pas), <b>Cuve</b> (indispensable, son carburant et son eau), Générateur (un objet MW : Cellule d’énergie), Poste de combat (une tourelle), Atelier (un Radar), Structure (des plaques).</p>
           <p><b>Aérien</b> : Propulseur (Moteur A8).</p>
-          <p><b>Terrestre</b> : Moteur (Moteur M4). Un véhicule a un seul Moteur ou Propulseur. Le châssis porte son propre poids : le Moteur ou le Propulseur soulève le reste (Bâtiments-Véhicule, leur contenu, la soute). Amélioration d’un Bâtiment-Véhicule ou de la soute : {nombre(c.flottes.regles.amelioration_tx)} TX × {nombre(c.flottes.regles.croissance_cout, 2)}^(niveau − 1), stockage × {nombre(c.flottes.regles.croissance_stockage, 2)} par niveau, niveau {c.flottes.regles.niveau_max} au plus.</p>
+          <p><b>Terrestre</b> : Moteur (Moteur M4). Un véhicule a un seul Moteur ou Propulseur. Le châssis porte son propre poids : le Moteur ou le Propulseur soulève le reste (Bâtiments-Véhicule, leur contenu, la soute). Amélioration d’un Bâtiment-Véhicule ou de la soute : {nombre(c.flottes.regles.amelioration_tx)} TX × {nombre(c.flottes.regles.croissance_cout, 2)}^(niveau − 1), stockage × {nombre(c.flottes.regles.croissance_stockage, 2)} par niveau. Au-delà du niveau {c.flottes.regles.niveau_doux}, la montée est plus douce (prix × {nombre(c.flottes.regles.croissance_cout_douce, 2)}, recharge × {nombre(c.flottes.regles.croissance_recharge_douce, 2)}, stockage +{nombre(c.flottes.regles.stockage_doux * 100)} % par niveau), jusqu’au niveau {c.flottes.regles.niveau_max}. Un <b>kit de véhicule</b> donne le niveau d’un coup (Fusionneur).</p>
           <p>Après chaque amélioration, l’emplacement se recharge avant la suivante (comme les bâtiments de la colonie) : {nombre(c.flottes.regles.amelioration_recharge_s)} s × {nombre(c.flottes.regles.croissance_recharge, 2)}^(niveau atteint − 2), divisé par la vitesse du Spatioport, prise en main comprise ; le véhicule roule et agit pendant la recharge. La fiche du véhicule dit son attaque (selon ce qu’il porte), son armure (celle de son type) et le passif des équipiers allumés à bord.</p>
           <p>Les véhicules d’une même flotte arrêtée s’échangent ce que portent leurs stockages.</p>
           <table>

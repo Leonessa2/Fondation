@@ -449,6 +449,13 @@ function grouper(
     }));
 }
 
+/** Ce que compte la cadence d'un bâtiment : des kg, des coulées ou des pièces à la Façonneuse, des assemblages aux ateliers à plans. */
+export function uniteCadence(vue: VueBase, id: IdBatiment): string {
+  const t = textes.jeu.reglage;
+  if (id === 'faconneuse') return ligneEnMarche(vue) !== null ? t.unite_coulees : t.unite_pieces;
+  return ['assembleuse', 'constructeur', 'chantier'].includes(id) ? t.unite_assemblages : 'kg/h';
+}
+
 /** Ce qu'apporte un objet posé : « 25 kg/h · 1 GPU · 3 MW », « +4 CPU »… */
 export function apport(catalogue: Donnees, sorte: Sorte, generation: number): string {
   const regles = catalogue.production;
@@ -731,13 +738,13 @@ export function demande(catalogue: Donnees, vue: VueBase, batiment: IdBatiment, 
   return catalogue.production[batiment].recette.some((r) => r.id === choisi && r.entrees.some((e) => e.objet === objet));
 }
 
-/** Le bâtiment où se pose un module (aucun s'il n'en est pas un). */
-export function batimentDuModule(catalogue: Donnees, objet: string): IdBatiment | null {
-  if (objet === catalogue.production.recycleur.module_auto) return 'recycleur';
-  if (catalogue.production.chantier.recette.some((r) => r.module === objet)) return 'chantier';
+/** Les bâtiments où se pose un module. D1607, D1612 : le Bras chargeur sert au Recycleur, à la Raffinerie et aux ateliers. */
+export function batimentsDuModule(catalogue: Donnees, objet: string): IdBatiment[] {
+  if (objet === catalogue.production.recycleur.module_auto) return ['recycleur', 'raffinerie', 'fonderie', 'faconneuse', 'assembleuse', 'constructeur'];
+  if (catalogue.production.chantier.recette.some((r) => r.module === objet)) return ['chantier'];
   // D978 : le Packageur se pose au Chantier.
-  if (objet === catalogue.production.chantier.packageur) return 'chantier';
-  return null;
+  if (objet === catalogue.production.chantier.packageur) return ['chantier'];
+  return [];
 }
 
 /** D1120 : les places de générateurs du Dôme, une de plus tous les 10 niveaux du Périmètre. */
@@ -748,8 +755,7 @@ export function placesDome(catalogue: Donnees, vue: VueBase): number {
 
 /** Emplacements de modules d'un bâtiment à son niveau (0 : il n'en prend pas). */
 export function placesModules(catalogue: Donnees, vue: VueBase, batiment: IdBatiment): number {
-  if (batiment === 'recycleur') return 1;
-  if (batiment !== 'chantier') return 0;
+  if (batiment !== 'chantier') return batimentsDuModule(catalogue, catalogue.production.recycleur.module_auto).includes(batiment) ? 1 : 0;
   const c = catalogue.production.chantier;
   return c.places_base + Math.floor((vue.etat.batiments.chantier?.niveau ?? 0) / Math.max(1, c.places_tous_les));
 }
