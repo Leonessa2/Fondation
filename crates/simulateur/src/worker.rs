@@ -13,6 +13,7 @@ use moteur::faconneuse;
 use moteur::kits;
 use moteur::montages;
 use moteur::programmes;
+use moteur::speciales;
 use moteur::temps::avancer_avec;
 use moteur::types::{Combustible, IdBatiment, Ligue};
 
@@ -201,6 +202,8 @@ struct Compte {
     ventes: f64,
     lances: BTreeMap<String, u32>,
     livrees: u32,
+    /// Ce qu'ont payé les commandes spéciales (D1636), à part des ventes.
+    speciales: i64,
 }
 
 fn agir(d: &Donnees, e: &mut EtatBase, a: Action, t: i64, c: &mut Compte) -> bool {
@@ -394,6 +397,9 @@ fn passer(d: &Donnees, e: &mut EtatBase, essai: &Essai, t: i64, c: &mut Compte) 
         .collect();
     if essai.but == But::Commandes {
         honorer(d, e, t, c);
+        if essai.bras {
+            rendre_speciales(d, e, t, c);
+        }
     }
     match essai.but {
         But::Mineur => vendre(d, e, t, c, |o| minerais.iter().any(|m| m == o)),
@@ -547,6 +553,47 @@ fn calculer_mieux(d: &Donnees, e: &mut EtatBase, t: i64, c: &mut Compte) {
         };
         if agir(d, e, a, t, c) {
             return;
+        }
+    }
+}
+
+/// D1636 : celui qui prend le temps de repenser ses montages : trois étoiles à chaque commande spéciale, le plus qu'on
+/// puisse en tirer. Les prototypes sont ceux des essais du moteur ; au Constructeur, le meilleur plan qu'il trouve.
+fn rendre_speciales(d: &Donnees, e: &mut EtatBase, t: i64, c: &mut Compte) {
+    #[derive(serde::Deserialize)]
+    struct Preuve {
+        commande: String,
+        prototype: speciales::Prototype,
+    }
+    for x in e.speciales.liste.clone() {
+        let Some(f) = speciales::fiche(d, &x.id).filter(|_| x.etoiles == 0) else {
+            continue;
+        };
+        let prototype = if f.batiment == IdBatiment::Constructeur {
+            let bras = f.bras.unwrap_or(2) as usize;
+            let plan = montages::meilleur(d, &f.recette, bras).1;
+            speciales::Prototype::Plan { plan }
+        } else {
+            let liste: Vec<Preuve> =
+                serde_json::from_str(include_str!("../../moteur/src/speciales_preuves.json"))
+                    .expect("des preuves");
+            match liste.into_iter().find(|p| p.commande == x.id) {
+                Some(p) => p.prototype,
+                None => continue,
+            }
+        };
+        let (avant, commande) = (e.tx, x.id);
+        if agir(
+            d,
+            e,
+            Action::RendreSpeciale {
+                commande,
+                prototype,
+            },
+            t,
+            c,
+        ) {
+            c.speciales += e.tx - avant;
         }
     }
 }
@@ -983,6 +1030,7 @@ fn debuter(d: &Donnees, niveau: u32, jours: i64) -> String {
         ventes: 0.0,
         lances: BTreeMap::new(),
         livrees: 0,
+        speciales: 0,
     };
     let essai = Essai {
         nom: "Débutant",
@@ -1122,9 +1170,10 @@ fn debuter(d: &Donnees, niveau: u32, jours: i64) -> String {
         .filter(|p| !e.plans_faconneuse.contains_key(*p))
         .collect();
     format!(
-        "n{niveau:<2} Débutant : {} TX/j par semaine · {} commandes · {} TX en main · Excavation {} ({} robots, {}), Raffinerie {}, Façonneuse {}\n     plans : {}\n     jamais : {}",
+        "n{niveau:<2} Débutant : {} TX/j par semaine · {} commandes · spéciales {} TX en tout · {} TX en main · Excavation {} ({} robots, {}), Raffinerie {}, Façonneuse {}\n     plans : {}\n     jamais : {}",
         gains.join(" / "),
         c.livrees,
+        c.speciales,
         e.tx,
         e.niveau(IdBatiment::Foreuse),
         e.foreuse.robots.len(),
@@ -1145,6 +1194,7 @@ fn mesurer(d: &Donnees, niveau: u32, essai: &Essai, jours: i64) -> String {
         ventes: 0.0,
         lances: BTreeMap::new(),
         livrees: 0,
+        speciales: 0,
     };
     let mut trous: Vec<String> = Vec::new();
     let mut travail: BTreeMap<IdBatiment, u32> = BTreeMap::new();
@@ -1321,11 +1371,12 @@ fn mesurer(d: &Donnees, niveau: u32, essai: &Essai, jours: i64) -> String {
     let mut faits: Vec<(&String, &u32)> = c.lances.iter().collect();
     faits.sort_by(|a, b| b.1.cmp(a.1));
     format!(
-        "n{niveau:<2} {:<30} {:>7.0} TX/j · {:>4.1} gestes/j · {} commandes · travail Exc {:.0} Raf {:.0} Fond {:.0} Faç {:.0} Ass {:.0} Con {:.0} % · {:.0}/{:.0} MW{}\n     reste (kg) {}\n     faits {}",
+        "n{niveau:<2} {:<30} {:>7.0} TX/j · {:>4.1} gestes/j · {} commandes · spéciales {:.0} TX/j · travail Exc {:.0} Raf {:.0} Fond {:.0} Faç {:.0} Ass {:.0} Con {:.0} % · {:.0}/{:.0} MW{}\n     reste (kg) {}\n     faits {}",
         essai.nom,
         c.ventes / jours as f64,
         f64::from(c.gestes) / jours as f64,
         c.livrees,
+        c.speciales as f64 / jours as f64,
         pct(IdBatiment::Foreuse),
         pct(IdBatiment::Raffinerie),
         pct(IdBatiment::Fonderie),

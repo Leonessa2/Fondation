@@ -12,26 +12,42 @@
   import { BANNIERES, photoObjet } from '../../lib/images';
   import { ui } from '../../lib/interface.svelte';
   import { sonner } from '../../lib/son.svelte';
+  import type { Speciale } from '../../lib/speciales';
   import textes from '../../textes/fr.json';
   import type { EtapeMontage } from '../../types/EtapeMontage';
   import type { Ingredient } from '../../types/Ingredient';
   import type { OutilMontage } from '../../types/OutilMontage';
+  import type { Prototype } from '../../types/Prototype';
   import type { VueBase } from '../../types/VueBase';
   import EtoilesMontage from './EtoilesMontage.svelte';
   import ImageObjet from './ImageObjet.svelte';
 
-  let { vue, recette, sortie, fermer }: { vue: VueBase; recette: string; sortie: string; fermer: () => void } = $props();
+  /** D1636 : `speciale` : un prototype à rendre, avec les bras prêtés ; le plan sauvegardé ne bouge pas. */
+  type Props = { vue: VueBase; recette: string; sortie: string; speciale?: Speciale; rendre?: (p: Prototype) => Promise<{ ok: boolean; texte: string }>; fermer: () => void };
+  let { vue, recette, sortie, speciale, rendre, fermer }: Props = $props();
 
   const t = textes.jeu.montage;
   const catalogue = jeu.catalogue!;
   const regles = catalogue.montages.regles;
   const niveau = $derived(vue.etat.batiments.constructeur?.niveau ?? 0);
-  const suivant = $derived(regles.bras_aux_niveaux.find((n) => n > niveau));
+  const ts = textes.jeu.speciales;
+  const suivant = $derived(speciale ? undefined : regles.bras_aux_niveaux.find((n) => n > niveau));
 
   // --- Le plan -----------------------------------------------------------------------------------
   // svelte-ignore state_referenced_locally
-  let bras = $state.raw<string[][]>(proposerMontage(recette)?.bras ?? [[], []]);
+  let bras = $state.raw<string[][]>(speciale ? reprendre(speciale) : (proposerMontage(recette)?.bras ?? [[], []]));
+  /** L'essai laissé la dernière fois sur cette commande, sinon des bras vides. */
+  function reprendre(s: Speciale): string[][] {
+    const vides = Array.from({ length: s.fiche.bras ?? 2 }, (): string[] => []);
+    try {
+      const garde = JSON.parse(localStorage.getItem(`fondation.speciale.${s.fiche.id}`) ?? 'null') as string[][] | null;
+      return garde && garde.length === vides.length && deroulerMontage(recette, { bras: garde }) ? garde : vides;
+    } catch {
+      return vides;
+    }
+  }
   const d = $derived(deroulerMontage(recette, { bras })!);
+  const etoiles = $derived(speciale ? (d.complet ? speciale.fiche.paliers.filter((p) => d.total * 100 <= p + 1e-6).length : 0) : d.etoiles);
   const etapes = $derived(Object.fromEntries(d.etapes.map((e) => [e.id, e])) as Record<string, EtapeMontage>);
   const placees = $derived(new Set(bras.flat()));
   const reste = $derived(d.etapes.filter((e) => !placees.has(e.id)));
@@ -46,7 +62,7 @@
   const gagne = $derived(d.complet ? Math.max(0, Math.min(1, (1 - d.total) / Math.max(1e-6, 1 - d.meilleur))) : 0);
   const sauve = $derived(vue.etat.plans_montage?.[recette]);
   const sauveTemps = $derived(plansMontage(vue)[recette] ?? null);
-  const pareil = $derived(!!sauve && JSON.stringify(sauve.bras.filter((l) => l.length)) === JSON.stringify(bras.filter((l) => l.length)));
+  const pareil = $derived(speciale ? etoiles <= speciale.ouverte.etoiles : !!sauve && JSON.stringify(sauve.bras.filter((l) => l.length)) === JSON.stringify(bras.filter((l) => l.length)));
   const pas = $derived.by(() => {
     const s = ech * usine;
     return [60, 120, 300, 600, 900, 1800, 3600, 7200, 14400, 28800, 86400].find((p) => s / p <= (ui.etroit ? 5 : 9)) ?? 172800;
@@ -156,15 +172,22 @@
   // --- Sauvegarder, fermer --------------------------------------------------------------------------
   let refus = $state('');
   async function sauvegarder(): Promise<boolean> {
-    if (!d.complet || pareil) return pareil;
-    const r = await agirPour({ type: 'sauvegarder_montage', recette, plan: { bras } });
+    if (!d.complet || pareil) return !speciale && pareil;
+    const r = await (rendre ? rendre({ sorte: 'plan', plan: { bras } }) : agirPour({ type: 'sauvegarder_montage', recette, plan: { bras } }));
     refus = r.texte;
     if (r.ok) sonner('succes');
+    if (r.ok && speciale) void partir();
     return r.ok;
   }
   /** Un plan fini et plus rapide que le sien ne se perd pas en fermant. */
   async function partir() {
-    if (d.complet && d.total < (sauveTemps?.[0] ?? 1) - 1e-6 && (await sauvegarder())) annoncer({ genre: 'succes', texte: remplir(t.sauve, { nom: nomObjet(sortie), temps: temps(d.total) }) });
+    if (speciale) {
+      try {
+        localStorage.setItem(`fondation.speciale.${speciale.fiche.id}`, JSON.stringify(bras));
+      } catch {
+        /* Sans mémoire, tant pis. */
+      }
+    } else if (d.complet && d.total < (sauveTemps?.[0] ?? 1) - 1e-6 && (await sauvegarder())) annoncer({ genre: 'succes', texte: remplir(t.sauve, { nom: nomObjet(sortie), temps: temps(d.total) }) });
     fermer();
   }
   function jouer() {
@@ -260,7 +283,13 @@
         if (m > 0.045 && qualite !== 'image') qualite = descendre(qualite);
       }
     } else mesures = [];
-    if (hall) poses = hall.dessiner(instant * cadence, pourHall, { surligne: sur, vif: ms / 1000, dpr: Math.min(devicePixelRatio || 1, REGLAGES[qualite].finesse) }) ?? [];
+    try {
+      if (hall) poses = hall.dessiner(instant * cadence, pourHall, { surligne: sur, vif: ms / 1000, dpr: Math.min(devicePixelRatio || 1, REGLAGES[qualite].finesse) }) ?? [];
+    } catch (e) {
+      // La 3D tombe : la photo de l'objet prend sa place, le jeu continue.
+      console.error('Hall en 3D arrêté', e);
+      qualite = 'image';
+    }
     if (joue) dessiner();
     else avant = 0;
   }
@@ -337,7 +366,7 @@
       {#each poses as p, b (b)}
         {#if p.etape}
           {@const [x, y] = hall.ecran([p.pt[0], p.pt[1] + 0.34, p.pt[2]])}
-          <div style="left:{x}px;top:{y}px;--c:var(--{p.outil})">{remplir(t.bras, { n: b + 1 })} · {etapes[p.etape.id]?.nom}</div>
+          <div style="--x:{x}px;--y:{y}px;--c:var(--{p.outil})">{remplir(t.bras, { n: b + 1 })} · {etapes[p.etape.id]?.nom}</div>
         {/if}
       {/each}
     </div>
@@ -345,7 +374,8 @@
 
   <header>
     <h2>{nomObjet(sortie)}</h2>
-    <p>{t.titre}{#if suivant}<span>{` · ${remplir(t.bras_suivant, { n: suivant })}`}</span>{/if}</p>
+    <p>{speciale ? `${ts.titre} · ${speciale.client} · ${speciale.demandes.join(' · ')}` : t.titre}{#if suivant}<span>{` · ${remplir(t.bras_suivant, { n: suivant })}`}</span>{/if}</p>
+    {#if speciale}<p class="mot">{speciale.qui} : « {speciale.mot} »</p>{/if}
   </header>
   <button class="btn discret fermer" onclick={() => void partir()}>{cle(t.fermer, 'Échap')}</button>
 
@@ -372,25 +402,33 @@
 
   <div class="verre droite">
     <div class="temps" class:incomplet={!d.complet}>{d.total ? temps(d.total) : '—'}</div>
-    <div class="note"><EtoilesMontage n={d.etoiles} taille={22} /></div>
+    <div class="note"><EtoilesMontage n={etoiles} taille={22} /></div>
+    {#if speciale}
+      <ol class="paliers">
+        {#each speciale.fiche.paliers as p, i (i)}
+          <li class:pris={etoiles > i}><EtoilesMontage n={i + 1} taille={13} /><span>{i < 2 ? remplir(ts.au_plus, { v: temps(p / 100) }) : temps(p / 100)}</span><b>{speciale.ouverte.etoiles > i ? ts.payee : `${nombre(speciale.gains[i])} TX`}</b></li>
+        {/each}
+      </ol>
+    {:else}
     <div class="jauge">
       <i style:width="{gagne * 100}%"></i>
       {#each regles.etoiles as p, i (i)}<b style:left="{p * 100}%" class:pris={d.complet && d.etoiles > i}></b>{/each}
     </div>
+    {/if}
     <dl>
-      <div><dt>{t.usine}</dt><dd>{temps(1)}</dd></div>
+      {#if !speciale}<div><dt>{t.usine}</dt><dd>{temps(1)}</dd></div>{/if}
       <div class="gagne">
-        <dt>{d.complet ? t.gain : t.placees}</dt>
+        <dt>{d.complet && !speciale ? t.gain : t.placees}</dt>
         <dd class:ok={d.complet && d.total < 1}>
-          {#if !d.complet}{remplir(t.places, { n: placees.size, total: d.etapes.length })}{:else}{temps(Math.max(0, 1 - d.total))} · {nombre(Math.max(0, 1 - d.total) * 100)} %{/if}
+          {#if !d.complet || speciale}{remplir(t.places, { n: placees.size, total: d.etapes.length })}{:else}{temps(Math.max(0, 1 - d.total))} · {nombre(Math.max(0, 1 - d.total) * 100)} %{/if}
         </dd>
       </div>
       <div><dt>{t.arret}</dt><dd class:att={attente > 1e-6}>{temps(attente)}</dd></div>
       <div><dt>{t.changements}</dt><dd>{outilsChanges} × {temps(d.changement)}</dd></div>
-      <div><dt>{t.garde}</dt><dd>{sauveTemps ? temps(sauveTemps[0]) : t.garde_non}</dd></div>
+      {#if !speciale}<div><dt>{t.garde}</dt><dd>{sauveTemps ? temps(sauveTemps[0]) : t.garde_non}</dd></div>{/if}
     </dl>
     <div class="boutons">
-      <button class="btn plein" disabled={!d.complet || pareil || jeu.occupe} onclick={() => void sauvegarder()}>{pareil ? t.sauvegarde : cle(t.sauvegarder, 'S')}</button>
+      <button class="btn plein" disabled={!d.complet || pareil || jeu.occupe} onclick={() => void sauvegarder()}>{speciale ? cle(ts.rendre, 'S') : pareil ? t.sauvegarde : cle(t.sauvegarder, 'S')}</button>
       <button class="btn" disabled={!d.total} onclick={jouer}>{cle(joue ? t.pause : t.voir, 'Espace')}</button>
       <button class="btn discret vider" disabled={!placees.size} onclick={() => changer(bras.map(() => []))}>{t.vider}</button>
     </div>
@@ -540,7 +578,7 @@
     position: absolute;
     left: 50%;
     top: 14px;
-    width: min(560px, calc(100% - 600px));
+    width: min(760px, calc(100% - 600px));
     transform: translateX(-50%);
     text-align: center;
     pointer-events: none;
@@ -713,6 +751,37 @@
   }
   .note {
     margin-top: 6px;
+  }
+  header .mot {
+    font-style: italic;
+    color: #ffdf9e;
+  }
+  .paliers {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin: 0 0 8px;
+    padding: 0;
+    list-style: none;
+    font: 13px var(--corps);
+    color: #c9dbef;
+  }
+  .paliers li {
+    display: grid;
+    grid-template-columns: 42px 1fr auto;
+    align-items: baseline;
+    gap: 6px;
+    padding: 4px 6px;
+    white-space: nowrap;
+    border: 1px solid rgba(120, 190, 255, 0.18);
+  }
+  .paliers .pris {
+    border-color: #5fe0a0;
+    background: rgba(95, 224, 160, 0.1);
+  }
+  .paliers b {
+    font: 600 13px var(--mono);
+    color: #ffcf7a;
   }
   .jauge {
     position: relative;
@@ -956,8 +1025,11 @@
     overflow: hidden;
     pointer-events: none;
   }
+  /* Une étiquette ne passe ni sur les panneaux ni sur le titre : elle s'arrête à leur bord. */
   .etiquettes div {
     position: absolute;
+    left: clamp(var(--bord, 375px), var(--x), calc(100% - var(--bord, 375px)));
+    top: max(118px, var(--y));
     transform: translate(-50%, -100%);
     padding: 2px 8px;
     border-left: 2px solid var(--c);
@@ -996,6 +1068,9 @@
     }
   }
   @media (max-width: 1100px), (max-height: 700px) {
+    .etiquettes {
+      --bord: 320px;
+    }
     .gauche,
     .droite {
       width: 226px;
@@ -1018,6 +1093,9 @@
     }
   }
   @media (max-width: 760px) {
+    .etiquettes {
+      --bord: 90px;
+    }
     header {
       left: 10px;
       top: calc(8px + env(safe-area-inset-top, 0px));
@@ -1029,10 +1107,19 @@
       font-size: 20px;
     }
     header p {
+      overflow: hidden;
       font-size: 13px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
-    header p span {
+    /* La réplique est déjà sur la carte de la commande. */
+    header p span,
+    header .mot {
       display: none;
+    }
+    .paliers {
+      grid-column: 1 / -1;
+      margin: 2px 0 4px;
     }
     .btn.fermer {
       right: 8px;

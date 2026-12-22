@@ -529,8 +529,8 @@ kbd::before{content:'['}kbd::after{content:']'}
 #f-sous .variante.epuise .prix{color:#ff8f8f}
 #f-rayon .machine .gen{top:3px;right:4px;font-size:10px;padding:0 3px;background:rgba(4,10,18,.9);z-index:1}
 #f-rayon.serre .machine canvas{margin-top:8px}
-#f-rayon.serre{grid-template-columns:1fr 1fr 1fr}
-#f-rayon.serre .machine b{font-size:13px}
+#f-rayon.serre{grid-template-columns:repeat(3,minmax(0,1fr));padding:0 8px 10px}
+#f-rayon.serre .machine b{font-size:12.5px;letter-spacing:-.01em}
 #f-rayon.serre .machine .var{font-size:9.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 #f-rayon.serre .machine .prix{font-size:10.5px}
 #f-rayon.serre .machine .gen{font-size:9px;right:2px}
@@ -613,6 +613,20 @@ kbd::before{content:'['}kbd::after{content:']'}
 .petit #p-a .essai-txt b{font-size:15px;letter-spacing:.02em}
 .jeu #p-a .machine{padding-bottom:3px}
 .jeu #p-a .exemples{overflow:visible}
+.speciale{display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.35;color:#b8cde4}
+.speciale>b{font:700 17px/1.1 Rajdhani,sans-serif;color:#ffcf7a}
+.speciale[id$=paliers]{padding:10px 11px 12px;margin-top:auto}
+.speciale p{margin:0;font-style:italic;color:#e8f3ff}
+.speciale ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px}
+.speciale li{padding-left:9px;border-left:2px solid #ffb547}
+.palier{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:4px;padding:4px 6px;border:1px solid var(--lisere)}
+.palier i{font-style:normal;color:rgba(255,207,90,.35);letter-spacing:1px}
+.palier em{font:600 13px/1 Rajdhani,sans-serif;color:#ffcf7a}
+.palier.pris{border-color:#5fe0a0;background:rgba(95,224,160,.1);color:#e8f3ff}
+.palier.pris i,.palier.paye i{color:#ffcf5a}
+.palier.paye em{color:#5fe0a0}
+.petit .speciale{font-size:15.5px}
+.petit .palier em{font-size:15px}
 .petit #p-a .led span{font-size:14px;letter-spacing:.06em}
 .petit #p-a .lt .lab .dep,.petit #p-a .lt .evt{font-size:14px}
 .petit #p-a .lt .reg{font-size:14px}
@@ -651,7 +665,7 @@ kbd::before{content:'['}kbd::after{content:']'}
       <div class="titre-p" id="f-worker-t">Worker <span class="k">maquette</span></div>
       <div class="worker" id="f-worker"></div>
       <p class="aide-r" id="f-aide"></p>
-      <div class="titre-p">Exemple du tuto</div>
+      <div class="titre-p" id="f-ex-t">Exemple du tuto</div>
       <div class="exemples" id="f-ex" style="flex:none"></div>
     </div>
     <div class="barre-outils" id="f-outils" style="left:268px;top:16px;width:1296px" role="toolbar" aria-label="Outils"></div>
@@ -681,6 +695,7 @@ kbd::before{content:'['}kbd::after{content:']'}
       <canvas class="plan-produit" id="f-plan" width="302" height="150" title="Ce que devient le lingot (ou la coulée du moule choisi) selon la machine : tout cube qui n’arrive pas à la sortie est perdu."></canvas>
       <div class="titre-s" title="Rares sont les Workers qui possèdent toutes les machines : un même produit se fait par plusieurs chemins.">Chemins <span class="k">selon tes machines</span></div>
       <div class="chemins" id="f-chemins"></div>
+      <div id="f-paliers"></div>
     </div>
   </section>
 
@@ -710,6 +725,7 @@ kbd::before{content:'['}kbd::after{content:']'}
       <div class="pieces-req" id="a-req"></div>
       <div class="titre-p" style="padding-top:10px">Entrées <span class="k" id="a-entrees-k">pièces standard</span></div>
       <div class="entrees" id="a-entrees" style="padding-top:0"></div>
+      <div id="a-paliers"></div>
     </div>
 
     <div class="panneau pupitre" id="a-pupitre" style="left:16px;top:708px;width:1888px;height:292px">

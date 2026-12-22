@@ -156,6 +156,10 @@ pub struct EtatBase {
     /// D1632 : les programmes des bras de l'Assembleuse, un par recette.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub programmes: BTreeMap<String, crate::programmes::ProgrammeSauve>,
+    /// D1636 : les commandes spéciales de la semaine (ligue Worker).
+    #[serde(default, skip_serializing_if = "crate::speciales::Speciales::vide")]
+    #[ts(as = "Option<crate::speciales::Speciales>", optional)]
+    pub speciales: crate::speciales::Speciales,
     /// D1625 : les matériaux mis de côté pour les prochaines améliorations, dans l'ordre où le colon les a demandées.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub preparations: Vec<crate::preparations::Preparation>,
@@ -1009,6 +1013,7 @@ impl EtatBase {
             preparations: Vec::new(),
             plans_montage: BTreeMap::new(),
             programmes: BTreeMap::new(),
+            speciales: Default::default(),
             sorties_faites: BTreeMap::new(),
             commandes_jour: Default::default(),
             faconneuse_paralleles: Vec::new(),

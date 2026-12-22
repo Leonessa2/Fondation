@@ -1,0 +1,227 @@
+# D1636 (Preda, 22/12 : « ok mais dédié à la ligue Worker ») : les commandes spéciales. Chaque semaine, une par atelier : un
+# prototype à rendre, avec le matériel que la compagnie prête et une contrainte qui oblige à repenser son montage. Une liste
+# par atelier, dans l'ordre où elles passent. Trois étoiles : un montage du moteur y arrive (`speciales_preuves.json`).
+# PROVISOIRE : tous les chiffres.
+[regles]
+jours = 7
+# Une, deux, trois étoiles : ce que chacune paie, par kilo de roche que l'Excavation sort en une heure.
+valeur_tx = [3.0, 5.0, 8.0]
+
+[[speciale]]
+id = "plaques_sans_presse"
+client = "coop_miniere"
+batiment = "faconneuse"
+recette = "plaque"
+metal = "alliage"
+moule = "lingot"
+interdites = ["presse"]
+mesure = "cases"
+paliers = [9.0, 7.0, 6.0]
+
+[[speciale]]
+id = "vis_sans_perte"
+client = "latter_electronics"
+batiment = "faconneuse"
+recette = "vis"
+metal = "fer"
+moule = "lingot"
+perte_max = 0.0
+mesure = "cases"
+paliers = [24.0, 19.0, 18.0]
+
+[[speciale]]
+id = "poutres_serrees"
+client = "astrocasse"
+batiment = "faconneuse"
+recette = "poutre"
+metal = "alliage"
+moule = "lingot"
+mesure = "cases"
+paliers = [10.0, 8.0, 7.0]
+
+[[speciale]]
+id = "cables_serres"
+client = "latter_electronics"
+batiment = "faconneuse"
+recette = "cable_b"
+metal = "cuivre"
+moule = "lingot"
+perte_max = 0.0
+mesure = "cases"
+paliers = [14.0, 12.0, 10.0]
+
+[[speciale]]
+id = "croisillons_serres"
+client = "astrocasse"
+batiment = "faconneuse"
+recette = "croisillon"
+metal = "alliage"
+moule = "etoile"
+mesure = "cases"
+paliers = [8.0, 6.0, 3.0]
+
+[[speciale]]
+id = "plaques_rouges_serrees"
+client = "coop_miniere"
+batiment = "faconneuse"
+recette = "plaque_r"
+metal = "fer"
+moule = "lingot"
+mesure = "cases"
+paliers = [8.0, 6.0, 4.0]
+
+[[speciale]]
+id = "disques_sans_teinture"
+client = "latter_electronics"
+batiment = "faconneuse"
+recette = "disque_j"
+metal = "cuivre"
+moule = "disque"
+interdites = ["peintre2"]
+mesure = "cases"
+paliers = [11.0, 9.0, 8.0]
+
+[[speciale]]
+id = "barres_sans_scie"
+client = "coop_miniere"
+batiment = "faconneuse"
+recette = "barre"
+metal = "alliage"
+moule = "lingot"
+interdites = ["coupeuse2"]
+mesure = "cases"
+paliers = [7.0, 5.0, 4.0]
+
+[[speciale]]
+id = "circuit_cuve"
+client = "latter_electronics"
+batiment = "assembleuse"
+recette = "circuit"
+bras = 2
+bloquees = [{ x = 1, y = 1 }, { x = 2, y = 1 }, { x = 1, y = 2 }, { x = 2, y = 2 }]
+mesure = "pas"
+paliers = [40.0, 32.0, 26.0]
+
+[[speciale]]
+id = "capteur_seul"
+client = "coop_miniere"
+batiment = "assembleuse"
+recette = "capteur"
+bras = 1
+bloquees = [{ x = 1, y = 1 }, { x = 2, y = 1 }, { x = 1, y = 2 }, { x = 2, y = 2 }]
+mesure = "cases"
+paliers = [17.0, 12.0, 8.0]
+
+[[speciale]]
+id = "peintre_presse"
+client = "astrocasse"
+batiment = "assembleuse"
+recette = "machine_peintre"
+bras = 2
+bloquees = [{ x = 1, y = 1 }, { x = 2, y = 1 }, { x = 1, y = 2 }, { x = 2, y = 2 }]
+mesure = "pas"
+paliers = [30.0, 22.0, 18.0]
+
+[[speciale]]
+id = "missile_petit"
+client = "astrocasse"
+batiment = "assembleuse"
+recette = "missile_assaut_1"
+bras = 2
+bloquees = [{ x = 1, y = 1 }, { x = 2, y = 1 }, { x = 1, y = 2 }, { x = 2, y = 2 }]
+mesure = "cases"
+paliers = [19.0, 15.0, 11.0]
+
+[[speciale]]
+id = "wagon_seul"
+client = "coop_miniere"
+batiment = "assembleuse"
+recette = "wagon"
+bras = 1
+bloquees = [{ x = 1, y = 1 }, { x = 2, y = 1 }, { x = 1, y = 2 }, { x = 2, y = 2 }]
+mesure = "cases"
+paliers = [22.0, 15.0, 10.0]
+
+[[speciale]]
+id = "ravitaillement_presse"
+client = "latter_electronics"
+batiment = "assembleuse"
+recette = "module_ravitaillement"
+bras = 2
+bloquees = [{ x = 1, y = 1 }, { x = 2, y = 1 }, { x = 1, y = 2 }, { x = 2, y = 2 }]
+mesure = "pas"
+paliers = [45.0, 30.0, 24.0]
+
+[[speciale]]
+id = "formeuse_petite"
+client = "coop_miniere"
+batiment = "assembleuse"
+recette = "machine_formeuse"
+bras = 2
+bloquees = [{ x = 1, y = 1 }, { x = 2, y = 1 }, { x = 1, y = 2 }, { x = 2, y = 2 }]
+mesure = "cases"
+paliers = [22.0, 16.0, 11.0]
+
+[[speciale]]
+id = "blindage_petit"
+client = "astrocasse"
+batiment = "assembleuse"
+recette = "blindage_moyenne"
+bras = 2
+bloquees = [{ x = 1, y = 1 }, { x = 2, y = 1 }, { x = 1, y = 2 }, { x = 2, y = 2 }]
+mesure = "cases"
+paliers = [19.0, 14.0, 10.0]
+
+[[speciale]]
+id = "robx_deux"
+client = "coop_miniere"
+batiment = "constructeur"
+recette = "robx_1"
+bras = 2
+mesure = "temps"
+paliers = [90.0, 78.0, 70.0]
+
+[[speciale]]
+id = "buggy_quatre"
+client = "astrocasse"
+batiment = "constructeur"
+recette = "buggy"
+bras = 4
+mesure = "temps"
+paliers = [75.0, 65.0, 61.0]
+
+[[speciale]]
+id = "radar_deux"
+client = "latter_electronics"
+batiment = "constructeur"
+recette = "radar_perimetre_1"
+bras = 2
+mesure = "temps"
+paliers = [88.0, 78.0, 75.5]
+
+[[speciale]]
+id = "poste_seul"
+client = "coop_miniere"
+batiment = "constructeur"
+recette = "veh_poste"
+bras = 1
+mesure = "temps"
+paliers = [135.0, 122.0, 118.0]
+
+[[speciale]]
+id = "cargo_seul"
+client = "astrocasse"
+batiment = "constructeur"
+recette = "cargo"
+bras = 1
+mesure = "temps"
+paliers = [128.0, 119.0, 114.0]
+
+[[speciale]]
+id = "radar_quatre"
+client = "latter_electronics"
+batiment = "constructeur"
+recette = "station_radar"
+bras = 4
+mesure = "temps"
+paliers = [55.0, 43.8, 42.0]

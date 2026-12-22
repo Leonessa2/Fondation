@@ -2215,27 +2215,21 @@ pub fn moule_possede(etat: &crate::etat::EtatBase, moule: &str) -> bool {
     moule == "lingot" || etat.stock(&format!("moule_{moule}")) >= 1.0
 }
 
-/// Un montage d'exemple de la maquette (`exemples.json`), par son identifiant : le tuto « Barres · Gen. 1 » est
-/// `barres_g1` (D343).
-pub fn exemple(id: &str) -> Option<MontageLigne> {
+/// Les montages d'exemple de la maquette (`exemples.json`), avec leur identifiant.
+pub fn exemples() -> Vec<(String, MontageLigne)> {
     #[derive(Deserialize)]
     struct Ex {
         id: String,
-        piece: String,
-        moule: String,
-        metal: String,
-        plan: PlanLigne,
+        #[serde(flatten)]
+        montage: MontageLigne,
     }
-    let liste: Vec<Ex> = serde_json::from_str(include_str!("exemples.json")).ok()?;
-    liste
-        .into_iter()
-        .find(|e| e.id == id)
-        .map(|e| MontageLigne {
-            plan: e.plan,
-            piece: e.piece,
-            moule: e.moule,
-            metal: e.metal,
-        })
+    let liste: Vec<Ex> = serde_json::from_str(include_str!("exemples.json")).unwrap_or_default();
+    liste.into_iter().map(|e| (e.id, e.montage)).collect()
+}
+
+/// Celui-ci : le tuto « Barres · Gen. 1 » est `barres_g1` (D343).
+pub fn exemple(id: &str) -> Option<MontageLigne> {
+    exemples().into_iter().find(|(e, _)| e == id).map(|e| e.1)
 }
 
 /// D1124 : sauvegarder le montage de la ligne `n` (D342) : il doit être conforme au test (12 coulées), avec les machines
@@ -2275,14 +2269,11 @@ pub fn sauvegarder_plan(
     Ok(())
 }
 
-/// Le montage passe le test (12 coulées), avec un moule et des machines du colon. Pour une ligne (`n`), les machines posées
-/// sur les autres ne comptent pas (D349) ; pour le carnet, toutes celles du colon.
-fn valider(
+/// Le test d'un montage (12 coulées), sans regarder ce que le colon possède : il est conforme, ou refusé.
+pub fn prototype(
     d: &Donnees,
-    etat: &crate::etat::EtatBase,
     montage: &MontageLigne,
-    n: Option<usize>,
-) -> Result<LigneSauvee, crate::actions::Refus> {
+) -> Result<MesuresLigne, crate::actions::Refus> {
     use crate::actions::Refus;
     let cat = &d.faconneuse_lignes;
     let p = &montage.plan;
@@ -2294,11 +2285,28 @@ fn valider(
     if !piece.metaux.contains(&montage.metal) || cat.moule(&montage.moule).is_none() {
         return Err(Refus::DemandeInvalide);
     }
-    if !moule_possede(etat, &montage.moule) {
-        return Err(Refus::ObjetAbsent);
-    }
     if p.grille.iter().any(|c| cat.machine(&c.k).is_none()) {
         return Err(Refus::DemandeInvalide);
+    }
+    let mesures = tester(cat, montage).ok_or(Refus::DemandeInvalide)?;
+    if !mesures.conforme() {
+        return Err(Refus::LigneNonConforme);
+    }
+    Ok(mesures)
+}
+
+/// Le montage passe le test (12 coulées), avec un moule et des machines du colon. Pour une ligne (`n`), les machines posées
+/// sur les autres ne comptent pas (D349) ; pour le carnet, toutes celles du colon.
+fn valider(
+    d: &Donnees,
+    etat: &crate::etat::EtatBase,
+    montage: &MontageLigne,
+    n: Option<usize>,
+) -> Result<LigneSauvee, crate::actions::Refus> {
+    use crate::actions::Refus;
+    let p = &montage.plan;
+    if !moule_possede(etat, &montage.moule) {
+        return Err(Refus::ObjetAbsent);
     }
     let stock = stock_machines(d, etat);
     let mut posees = machines_posees(p);
@@ -2317,10 +2325,7 @@ fn valider(
             return Err(Refus::MateriauxInsuffisants);
         }
     }
-    let mesures = tester(cat, montage).ok_or(Refus::DemandeInvalide)?;
-    if !mesures.conforme() {
-        return Err(Refus::LigneNonConforme);
-    }
+    let mesures = prototype(d, montage)?;
     Ok(LigneSauvee {
         montage: montage.clone(),
         mesures,

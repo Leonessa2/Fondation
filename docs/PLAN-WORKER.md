@@ -95,9 +95,9 @@ Avis donné en rejouant la chaîne à l'écran et avec le simulateur ; **aucun v
 **Encore loin d'un triple A**, par ordre d'importance :
 
 1. **Trois bâtiments sur sept n'ont pas de vrai jeu** : Excavation, Raffinerie et Fonderie sont des listes et des files. L'Assembleuse a le sien depuis D1632 : le jeu des bras de la maquette, porté dans le jeu (Preda, 22/12 : « l'un travaille la forme, l'autre les assemble »). Ses étoiles donnent des objets en plus (D1634).
-2. **Un casse-tête résolu ne revient plus** : une fois les 17 pièces et les plans sauvegardés, une journée se résume à 15 à 30 clics.
+2. ~~Un casse-tête résolu ne revient plus.~~ Réglé pour trois ateliers : commandes spéciales, une nouvelle par atelier chaque semaine (D1636).
 3. **L'usine ne montre pas le travail du joueur** : les scènes animées (Fonderie, Façonneuse, Assembleuse, Constructeur) sont belles, mais en bas de page ; hors Fonderie, elles tournent même à l'arrêt et ne montrent pas l'objet en cours. Rien à l'Excavation ni à la Raffinerie. Aucun son d'atelier.
-4. **Les compagnies n'ont pas de visage** : trois commandes par jour, sans client connu, sans histoire ni suite.
+4. **Les compagnies commencent à avoir un visage** : trois personnages passent les commandes spéciales (D1636), mais sans histoire ni suite.
 5. ~~Après le niveau 30, les processeurs du Commandement freinent tout.~~ Réglé : processeurs de Gen III à V (D1630), bâtiments jusqu'au niveau 100 (D1631).
 
-D1630 à D1634 envoyées sur le site de test le 22/12 au soir (670d4315). Avis de Claude après cet envoi : 7/10. Suite proposée à Preda : commandes spéciales des compagnies (un personnage, une contrainte qui oblige à repenser un montage : points 2 et 4), puis un vrai jeu à l'Excavation (point 1).
+D1630 à D1634 envoyées sur le site de test le 22/12 au soir (670d4315). Avis de Claude après cet envoi : 7/10. Commandes spéciales faites ensuite (D1636). Suite : maquettes jouables de l'Excavation (à côté des ROBX) et de la Fonderie, deux voies partout (D1635).

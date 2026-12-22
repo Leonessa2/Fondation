@@ -52,6 +52,7 @@ const FRONT_TOML: &str = include_str!("../../../donnees/front.toml");
 const CUISINE_TOML: &str = include_str!("../../../donnees/cuisine.toml");
 const MONTAGES_TOML: &str = include_str!("../../../donnees/montages.toml");
 const PROGRAMMES_TOML: &str = include_str!("../../../donnees/programmes.toml");
+const SPECIALES_TOML: &str = include_str!("../../../donnees/speciales.toml");
 /// D1433 : les codes cachés des denrées ; le navigateur ne les reçoit pas.
 #[cfg(not(target_arch = "wasm32"))]
 const CUISINE_CODES_TOML: &str = include_str!("../../../donnees/cuisine_codes.toml");
@@ -1890,6 +1891,8 @@ pub struct Donnees {
     pub montages: crate::montages::CatalogueMontages,
     /// D1632 : le jeu des bras de l'Assembleuse.
     pub programmes: crate::programmes::CatalogueProgrammes,
+    /// D1636 : les commandes spéciales de la ligue Worker (`donnees/speciales.toml`).
+    pub speciales: crate::speciales::CatalogueSpeciales,
 }
 
 /// Les ligues (D24, D584, `donnees/ligues.toml`).
@@ -2230,6 +2233,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         cuisine: toml::from_str(CUISINE_TOML)?,
         montages: toml::from_str(MONTAGES_TOML)?,
         programmes: toml::from_str(PROGRAMMES_TOML)?,
+        speciales: toml::from_str(SPECIALES_TOML)?,
     };
     #[cfg(not(target_arch = "wasm32"))]
     {

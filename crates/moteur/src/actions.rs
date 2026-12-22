@@ -707,6 +707,12 @@ pub enum Action {
         programme: crate::programmes::Programme,
     },
 
+    /// D1636 : rendre le prototype d'une commande spéciale.
+    RendreSpeciale {
+        commande: String,
+        prototype: crate::speciales::Prototype,
+    },
+
     /// D1433 : goûter un plat à la Cuisine : le carnet garde ce que donne chaque combinaison.
     GouterPlat {
         montage: crate::cuisine::MontageCuisine,
@@ -4686,6 +4692,10 @@ fn appliquer(
         Action::SauvegarderProgramme { recette, programme } => {
             crate::programmes::sauvegarder(d, etat, recette, programme)
         }
+        Action::RendreSpeciale {
+            commande,
+            prototype,
+        } => crate::speciales::rendre(d, etat, commande, prototype, maintenant),
         Action::GouterPlat { montage } => crate::cuisine::gouter(d, etat, montage, maintenant),
         Action::SauvegarderCuisine { ligne, montage } => {
             crate::cuisine::sauvegarder(d, etat, usize::from(*ligne), montage, maintenant)

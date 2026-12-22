@@ -116,6 +116,16 @@ fn choisir<'a, T>(liste: &'a [T], graine: &mut u64) -> Option<&'a T> {
     liste.get((*graine % liste.len() as u64) as usize)
 }
 
+/// La roche que l'Excavation de la base sort en une heure (kg) : la taille et le prix des commandes la suivent.
+pub(crate) fn roche_h(d: &Donnees, etat: &EtatBase) -> f64 {
+    crate::bilan::calculer_avec(d, etat)
+        .machines
+        .get(&IdBatiment::Foreuse)
+        .map_or(0.0, |m| m.capacite_h)
+        .min(crate::recherches::sous_sol_kg_h(d, etat))
+        .max(ROCHE_MIN_KG_H)
+}
+
 /// À la première heure du jour (celle des commandes de la Capitale), les commandes livrées et celles qui sont à leur terme
 /// laissent la place à des nouvelles. Seulement en ligue Worker, une fois la prise en main finie.
 pub fn publier(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
@@ -147,12 +157,7 @@ fn tirer(
     for octet in etat.planete.bytes() {
         graine = hasard(graine ^ u64::from(octet));
     }
-    let roche_h = crate::bilan::calculer_avec(d, etat)
-        .machines
-        .get(&IdBatiment::Foreuse)
-        .map_or(0.0, |m| m.capacite_h)
-        .min(crate::recherches::sous_sol_kg_h(d, etat))
-        .max(ROCHE_MIN_KG_H);
+    let roche_h = roche_h(d, etat);
     for (i, rang) in r.rangs.iter().enumerate() {
         if liste.iter().any(|c| c.rang == i) {
             continue;
@@ -236,6 +241,15 @@ fn faisables(
         .collect()
 }
 
+/// Une compagnie paie : la taxe de la Métropole, celle des Superviseurs et les prêts sont retirés.
+pub(crate) fn encaisser(d: &Donnees, etat: &mut EtatBase, prix_tx: i64, maintenant: i64) {
+    let superviseurs = crate::comptoir::taxe_superviseurs(etat, prix_tx);
+    let net = prix_tx - prix_tx * d.metropole.regles.taxe_pct / 100 - superviseurs;
+    etat.tx += crate::prets::sur_vente(d, etat, net, maintenant);
+    let planete = etat.planete.clone();
+    crate::parlement::verser(etat, &planete, superviseurs);
+}
+
 /// Livre la commande de cet objet avec ce que l'Entrepôt a : le prix (taxe et prêts retirés), et le lot.
 pub fn livrer(d: &Donnees, etat: &mut EtatBase, objet: &str, maintenant: i64) -> Result<(), Refus> {
     let i = etat
@@ -250,11 +264,7 @@ pub fn livrer(d: &Donnees, etat: &mut EtatBase, objet: &str, maintenant: i64) ->
         return Err(Refus::MateriauxInsuffisants);
     }
     etat.ajouter(&c.objet, -q);
-    let superviseurs = crate::comptoir::taxe_superviseurs(etat, c.prix_tx);
-    let net = c.prix_tx - c.prix_tx * d.metropole.regles.taxe_pct / 100 - superviseurs;
-    etat.tx += crate::prets::sur_vente(d, etat, net, maintenant);
-    let planete = etat.planete.clone();
-    crate::parlement::verser(etat, &planete, superviseurs);
+    encaisser(d, etat, c.prix_tx, maintenant);
     if let Some(lot) = &c.lot {
         etat.ajouter(&lot.objet, lot.quantite);
     }

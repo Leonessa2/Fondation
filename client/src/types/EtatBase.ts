@@ -47,6 +47,7 @@ import type { ProgrammeSauve } from "./ProgrammeSauve";
 import type { RechercheEnCours } from "./RechercheEnCours";
 import type { Rencontre } from "./Rencontre";
 import type { Rupture } from "./Rupture";
+import type { Speciales } from "./Speciales";
 import type { StockExotique } from "./StockExotique";
 import type { Train } from "./Train";
 import type { Vague } from "./Vague";
@@ -88,6 +89,10 @@ plans_montage?: { [key in string]: PlanMontage },
  * D1632 : les programmes des bras de l'Assembleuse, un par recette.
  */
 programmes?: { [key in string]: ProgrammeSauve }, 
+/**
+ * D1636 : les commandes spéciales de la semaine (ligue Worker).
+ */
+speciales?: Speciales, 
 /**
  * D1625 : les matériaux mis de côté pour les prochaines améliorations, dans l'ordre où le colon les a demandées.
  */

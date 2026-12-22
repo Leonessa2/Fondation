@@ -33,6 +33,7 @@
   import BoiteStockage from './circuit/BoiteStockage.svelte';
   import ColonneTete from './circuit/ColonneTete.svelte';
   import Chaine from './Chaine.svelte';
+  import CommandeSpeciale from './CommandeSpeciale.svelte';
   import CommandesClients from './CommandesClients.svelte';
   import FileAtelier from './FileAtelier.svelte';
   import EtoilesMontage from './EtoilesMontage.svelte';
@@ -204,6 +205,7 @@
 
 <section class="fabrique">
   <FileAtelier {vue} {batiment} />
+  <CommandeSpeciale {vue} {batiment} />
   <CommandesClients {vue} />
 
   <div class="corps">

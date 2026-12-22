@@ -523,7 +523,7 @@ fn prendre(case: &mut Option<Objet>) -> Option<Objet> {
 }
 
 /// Vrai si ce programme tient dans l'Assembleuse : le plateau, son outillage, ses bras.
-fn permis(d: &Donnees, m: &ModeleProgramme, p: &Programme, nb_bras: usize) -> bool {
+pub(crate) fn permis(d: &Donnees, m: &ModeleProgramme, p: &Programme, nb_bras: usize) -> bool {
     let r = &d.programmes.regles;
     let o = &d.programmes.outils;
     let dedans = |x: u8, y: u8| x < r.largeur && y < r.hauteur;
