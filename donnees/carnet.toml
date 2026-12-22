@@ -17,9 +17,9 @@ tourelles = 4
 prime_tx = 250
 
 # D1368 : contre un nouveau joueur, les hordes qui suivent la première partent de part_debut fois la règle normale
-# ([hordes] de front.toml) et y montent en duree_s. PROVISOIRE (Q-PEM14).
+# ([hordes] de front.toml) et y montent en duree_s. PROVISOIRE (Q-PEM14). D1544 : 0,9 (0,75 avant).
 [montee]
-part_debut = 0.75
+part_debut = 0.9
 duree_s = 1209600
 
 [[but]]

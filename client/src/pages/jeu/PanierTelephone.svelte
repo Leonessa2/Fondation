@@ -10,7 +10,7 @@
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import Lien from '../../lib/Lien.svelte';
-  import { comptePanier, enseignesAvecPanier, noterPanier, pasPanier, reglerPanier, viderPanier } from '../../lib/ventes.svelte';
+  import { comptePanier, enseignesAvecPanier, noterPanier, pasPanier, reglerPanier, suiteCombustible, viderPanier } from '../../lib/ventes.svelte';
   import { trajet } from '../../lib/villes';
   import textes from '../../textes/fr.json';
   import type { Ville } from '../../types/Ville';
@@ -47,7 +47,7 @@
         articles: compte.lignes.map(({ objet, quantite }) => ({ objet, quantite })),
         ville: ville.id,
       },
-      remplir(t.commande_faite, { compagnie: nom(enseigne), temps: trajet(ville.delai_s) }),
+      remplir(t.commande_faite, { compagnie: nom(enseigne), temps: trajet(ville.delai_s) }) + suiteCombustible(vue, compte.lignes),
     );
     if (ok) viderPanier(enseigne);
   }

@@ -58,7 +58,7 @@
   {#if lente && !(equipe > 0 && enCours)}<p class="note">{remplir(t.lente, { temps: lente, degats: nombre(degats) })}</p>{/if}
   {#if dispo > 0 && travail > 0}<p class="note">{t.aide}</p>{/if}
   {#if eventres.length > 0}
-    <p class="note breche">{remplir(textes.jeu.alertes.breche, { nom: eventres.map((b) => textes.jeu.batiments[b.id].nom).join(', '), temps: tempsBreche(vue, jeu.catalogue!) })}</p>
+    <p class="note breche">{remplir(eventres.every((b) => b.panne) ? textes.jeu.alertes.panne : textes.jeu.alertes.breche, { nom: eventres.map((b) => textes.jeu.batiments[b.id].nom).join(', '), temps: tempsBreche(vue, jeu.catalogue!) })}</p>
   {/if}
   {#if pris.length > 0}
     <p class="note">{remplir(t.purge, { noms: pris.map((b) => textes.jeu.batiments[b.id].nom).join(', ') })}</p>

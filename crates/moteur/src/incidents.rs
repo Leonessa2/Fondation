@@ -215,7 +215,7 @@ pub fn repondre(
         }
     }
     let breche = if i.breche {
-        crate::breche::ouvrir(d, etat)
+        crate::breche::ouvrir(d, etat, true)
     } else {
         None
     };
@@ -341,7 +341,10 @@ mod tests {
                 etat.ajouter(objet, 1_000.0);
             }
             for b in etat.batiments.values_mut() {
+                // D1543 : un imprévu met en panne, il n'ouvre pas de brèche.
+                assert!(b.breche == 0.0 || b.panne);
                 b.breche = 0.0;
+                b.panne = false;
             }
             etat.degats_pct = 0.0;
         }

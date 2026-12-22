@@ -64,6 +64,7 @@
     viderLot,
     noterPanier,
     viderPanier,
+    suiteCombustible,
   } from '../../lib/ventes.svelte';
   import { nomVille, trajet } from '../../lib/villes';
   import QuantitePanier from './QuantitePanier.svelte';
@@ -306,7 +307,7 @@
         articles: comptePan.lignes.map(({ objet, quantite }) => ({ objet, quantite })),
         ville: villePanier.id,
       },
-      remplir(tv.commande_faite, { compagnie: nomCompagnie(enseigne), temps: trajet(villePanier.delai_s) }),
+      remplir(tv.commande_faite, { compagnie: nomCompagnie(enseigne), temps: trajet(villePanier.delai_s) }) + suiteCombustible(vue, comptePan.lignes),
     );
     if (ok) viderPanier(enseigne);
   }

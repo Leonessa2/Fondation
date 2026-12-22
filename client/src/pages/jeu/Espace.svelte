@@ -82,7 +82,7 @@
     for (const id of PLANETES) {
       const f = m.FI[id];
       if (!f) continue;
-      f.info = f.info.replace(t.siege, '') + (id === chez ? t.siege : '');
+      f.info = f.info.replace(t.siege, '').replace(' Siège de votre Avant-poste.', '') + (id === chez ? t.siege : '');
       if (id === chez) f.tag = t.ma_planete;
       else if (f.tag === t.ma_planete) f.tag = t.rivale;
       f.href = id === chez ? cheminVue('planete', sujet) : cheminSurface(id);

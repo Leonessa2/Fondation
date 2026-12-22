@@ -73,6 +73,12 @@ export interface Gain {
   perte: boolean;
 }
 
+/** D1543 : la prime de la Capitale pour les préparatifs de la première horde, versée quand elle est repoussée. */
+export function primeDefense(vue: VueBase, combat: Combat): number {
+  const m = (vue.etat.journal ?? []).find((j) => j.instant === combat.instant && j.quoi.type === 'aide_developpement' && j.quoi.but === 'preparatifs');
+  return m?.quoi.type === 'aide_developpement' ? m.quoi.tx : 0;
+}
+
 /** Ce que le joueur a gagné au combat, puis ce qu'on lui a pris. */
 export function gains(vue: VueBase, combat: Combat): Gain[] {
   const liste: Gain[] = [];
@@ -89,6 +95,7 @@ export function gains(vue: VueBase, combat: Combat): Gain[] {
   // D1536 : la machine qu'elle a éventrée.
   const breche = combat.defense?.breche;
   if (breche) liste.push({ objet: null, nom: textes.jeu.combat.vague.breche_nom, valeur: textes.jeu.batiments[breche].nom, perte: true });
+  prime(primeDefense(vue, combat));
   objets({ biomasse: combat.defense?.biomasse_kg ?? combat.horde?.biomasse_kg ?? 0 });
   if (combat.raid) {
     if (assaillant) {

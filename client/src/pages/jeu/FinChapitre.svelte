@@ -327,13 +327,6 @@
       transform: translateX(100%);
     }
   }
-  /* Sur grand écran, centré sur la zone de jeu, pas sur le visiophone (colonne de droite). */
-  @media (min-width: 900px) {
-    .fete:not(.final) {
-      /* D1367 : jamais sur la colonne des lieux, où se trouve souvent le geste suivant. */
-      left: max(calc(50% - 180px), 404px);
-    }
-  }
   @media (prefers-reduced-motion: reduce) {
     .fete,
     .eclat {

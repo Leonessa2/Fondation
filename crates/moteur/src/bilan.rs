@@ -921,11 +921,14 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
     .max(0.0)
         + reseau_mw;
     let usure_pct_h = energie::usure_pct_h(&d.centrale, &etat.centrale, &centrale);
-    let autonomie_h = if centrale.combustible_kg_h > 0.0 {
-        Some(stock_combustible_kg / centrale.combustible_kg_h)
-    } else {
-        None
-    };
+    let autonomie_h = energie::autonomie_h(
+        &d.centrale,
+        &etat.centrale,
+        etat_production_pct,
+        charge,
+        &reseaux,
+        &centrale,
+    );
 
     // --- état de la base (D130, D1414) ---
     // Chaque bâtiment poussé au-delà de ses capacités perd surcharge_malus_pct points par tranche en trop.

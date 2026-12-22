@@ -118,7 +118,7 @@
             : `${profondeurLigne(jeu.catalogue!, vue, ligne.i) === 0 ? tr.surface : remplir(tr.a_m, { m: profondeurLigne(jeu.catalogue!, vue, ligne.i) })} · ${
                 ligne.source === SOUS_SOL
                   ? choixSources.length === 1
-                    ? `${t.gisement} : ${t.aucun_gisement_court}`
+                    ? t.melange_seul
                     : t.melange
                   : t.gisement_mine
               }`}

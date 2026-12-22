@@ -156,6 +156,20 @@ pub(crate) fn franchis(
     }
 }
 
+/// D1543 : ce que l'ordre du joueur vient lui-même de remplir (il charge la Raffinerie) ne s'annonce pas : il le sait.
+pub(crate) fn deja_su(d: &Donnees, avant: &EtatBase, etat: &mut EtatBase) {
+    for id in IdBatiment::TOUS {
+        if id == IdBatiment::Centrale || etat.stockages_alertes.contains(&id) {
+            continue;
+        }
+        let part = |e: &EtatBase| stockage(d, e, id).map_or(0.0, |s| s.remplissage());
+        let apres = part(etat);
+        if apres >= ALERTE_STOCKAGE && part(avant) < ALERTE_STOCKAGE {
+            etat.stockages_alertes.push(id);
+        }
+    }
+}
+
 pub fn alerter(d: &Donnees, etat: &mut EtatBase, instant: i64) {
     // La Centrale n'en est pas : son stockage de combustible, le joueur le remplit lui-même.
     for id in IdBatiment::TOUS

@@ -38,6 +38,8 @@
   const etat = $derived(b.etat_base_pct);
   // D1510 : la première horde a son panneau juste au-dessus (Horde.svelte) : elle ne se redit pas ici.
   const aFaire = $derived(alertes(vue).filter((a) => a.cle !== 'vague' || !vue.etat.vague?.premiere || vue.etat.tutoriel < TUTO.LIBRE));
+  /** D1543 : la base est à l'arrêt ou presque : ce qui la relance passe avant la victoire et les nouvelles de la nuit. */
+  const presse = $derived(vue.etat.tutoriel >= TUTO.LIBRE && (b.alimentation < 0.5 || b.entrepot_bloque));
   // D1429 : « Pendant ton absence », en tête de l'avant-poste ; six lignes, le reste dans l'Historique.
   // D1524 : la victoire que la carte juste au-dessus annonce déjà ne se redit pas ; une défaite, si : sa ligne en dit plus.
   const dite = $derived(nouveaux(vue)[0]);
@@ -120,9 +122,32 @@
      aux informations inutiles, n'afficher que le strict minimum ») : quatre chiffres clés sans sous-ligne (le détail est
      sur la page de chaque bâtiment, en bulle ici) ; les recharges seulement s'il y en a ; les cadres passent à la ligne
      plutôt que de se serrer (plus de chiffres qui se chevauchent en 1024 × 768). -->
+{#snippet taches()}
+  <!-- Rien à faire : la ligne d'état de la page le dit déjà. -->
+  {#if aFaire.length > 0 || vue.etat.tutoriel < TUTO.LIBRE}
+  <section class="cadre a-faire">
+    <h3 class="lab">{t.a_faire}</h3>
+    <ul class="taches">
+      {#each aFaire as alerte (alerte.texte)}
+        <li class:grave={alerte.grave}>
+          <span>{alerte.texte}{#if alerte.suite}<small>{alerte.suite}</small>{/if}</span>
+          <div class="gestes">
+            <ReglerIci {vue} {alerte} />
+            <Lien vers={alerte.vers} classe="btn sm">{alerte.action}</Lien>
+          </div>
+        </li>
+      {:else}
+        <li class="calme"><span>{t.rien}</span></li>
+      {/each}
+    </ul>
+  </section>
+  {/if}
+{/snippet}
+
 <div class="resume">
   <!-- D1503 : ce qui compte d'abord, à gauche ; à droite, la base en grand. -->
   <div class="heros" class:serre={vue.etat.vague?.premiere === true}>
+  {#if presse}{@render taches()}{/if}
   <CombatAVoir {vue} />
   {#if absence.depuis !== null && (manques.length > 0 || absence.ecarts.length > 0)}
     <section class="cadre absence">
@@ -151,25 +176,7 @@
     </section>
   {/if}
   <Imprevu {vue} />
-  <!-- Rien à faire : la ligne d'état de la page le dit déjà. -->
-  {#if aFaire.length > 0 || vue.etat.tutoriel < TUTO.LIBRE}
-  <section class="cadre a-faire">
-    <h3 class="lab">{t.a_faire}</h3>
-    <ul class="taches">
-      {#each aFaire as alerte (alerte.texte)}
-        <li class:grave={alerte.grave}>
-          <span>{alerte.texte}{#if alerte.suite}<small>{alerte.suite}</small>{/if}</span>
-          <div class="gestes">
-            <ReglerIci {vue} {alerte} />
-            <Lien vers={alerte.vers} classe="btn sm">{alerte.action}</Lien>
-          </div>
-        </li>
-      {:else}
-        <li class="calme"><span>{t.rien}</span></li>
-      {/each}
-    </ul>
-  </section>
-  {/if}
+  {#if !presse}{@render taches()}{/if}
   <AppeauAccueil {vue} />
   </div>
   {@render children?.()}

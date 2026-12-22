@@ -54,6 +54,8 @@ pub struct VueBatiment {
     pub corrompu: bool,
     /// D1536 : les points de la brèche encore à réparer (0 : aucune).
     pub breche: f64,
+    /// D1543 : une panne (un imprévu), pas l'œuvre d'une horde.
+    pub panne: bool,
     /// Son stockage (D546) ; absent pour le Quai et le Spatioport.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -316,6 +318,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
                 connecte: etat.relie(fiche.id),
                 corrompu: etat.corrompu(fiche.id),
                 breche: b.breche,
+                panne: b.panne,
                 stockage: stockage::stockage(d, &etat, fiche.id),
             }
         })

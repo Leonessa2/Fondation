@@ -288,14 +288,22 @@
   const dit = $derived(onglet !== 'niveau' && (bandeau.ton === 'orange' || bandeau.ton === 'rouge'));
 
   let rangee = $state<HTMLElement | null>(null);
+  /** D1543 : des onglets restent à droite, hors de l'écran : le bord s'estompe pour le dire. */
+  let ongletsRestent = $state(false);
+  function bordOnglets(): void {
+    ongletsRestent = !!rangee && rangee.scrollWidth - rangee.scrollLeft - rangee.clientWidth > 6;
+  }
   // Au téléphone, la rangée d'onglets défile : l'onglet ouvert reste en vue.
   $effect(() => {
     void onglet;
     const choisi = rangee?.querySelector<HTMLElement>('.choisi');
-    if (!compact || !rangee || !choisi) return;
-    const r = rangee.getBoundingClientRect();
-    const c = choisi.getBoundingClientRect();
-    rangee.scrollBy({ left: c.left + c.width / 2 - (r.left + r.width / 2) });
+    if (!rangee) return;
+    if (compact && choisi) {
+      const r = rangee.getBoundingClientRect();
+      const c = choisi.getBoundingClientRect();
+      rangee.scrollBy({ left: c.left + c.width / 2 - (r.left + r.width / 2) });
+    }
+    bordOnglets();
   });
 </script>
 
@@ -362,7 +370,7 @@
     </div>
     {/if}
     {#if sousPages}
-    <div class="onglets" bind:this={rangee} role="tablist" aria-label={t.onglets_aide}>
+    <div class="onglets" class:reste={ongletsRestent} bind:this={rangee} onscroll={bordOnglets} role="tablist" aria-label={t.onglets_aide}>
       {#each onglets as o (o.id)}
         <button role="tab" aria-selected={onglet === o.id} class:choisi={onglet === o.id} onclick={() => ouvrir(o.id)}>
           {o.nom}
@@ -397,7 +405,7 @@
     <div class="conseil alerte">
       <div class="mots">
         <span class="sur">{t.alerte_titre}</span>
-        <span class="titre">{t.conseils.breche_titre}</span>
+        <span class="titre">{fiche.panne ? t.conseils.panne_titre : t.conseils.breche_titre}</span>
         <span class="texte">{remplir(auTravail ? t.conseils.breche_equipe : t.conseils.breche_texte, { temps: tempsBreche(vue, jeu.catalogue!) })}</span>
       </div>
       {#if !auTravail}
@@ -615,6 +623,9 @@
     background: rgba(2, 6, 14, 0.66);
     overflow-x: auto;
     scrollbar-width: none;
+  }
+  .onglets.reste {
+    mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent);
   }
   .onglets button {
     flex: none;

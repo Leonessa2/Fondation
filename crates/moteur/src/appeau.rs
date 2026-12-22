@@ -384,6 +384,9 @@ mod tests {
         let etoiles = x.etoiles;
         assert_eq!(etat.tx, tx + prime(d, 1) * i64::from(etoiles));
         assert_eq!(etat.appeau.ouvert(), 2);
+        // D1543 : ce n'est pas « une vraie vague » du carnet.
+        let vagues = crate::carnet::MesureCarnet::VaguesRepoussees;
+        assert_eq!(crate::carnet::mesurer(&etat, vagues), 0.0);
         // Le palier essayé se connaît en entier ; rejoué, il ne paie que ses étoiles neuves.
         assert_eq!(apercu(d, &etat, 1, libre, t + 1).manoeuvres.len(), TEMPS);
         let avant = etat.tx;

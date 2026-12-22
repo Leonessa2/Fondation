@@ -1295,6 +1295,7 @@ pub fn jouer_avec(
     }
     // D1433 : les denrées déchargées prennent leur date de péremption.
     crate::cuisine::conserver(d, &mut essai, maintenant);
+    crate::stockage::deja_su(d, etat, &mut essai);
     *etat = essai;
     Ok(())
 }

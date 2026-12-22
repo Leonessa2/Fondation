@@ -2,6 +2,8 @@
 // regardait sa base sur cet appareil.
 
 import type { VueBase } from '../types/VueBase';
+import textes from '../textes/fr.json';
+import { remplir } from './format';
 import { lire, type Ligne } from './journal';
 
 /** Moins longtemps que ça, le joueur n'est pas parti (secondes). */
@@ -85,7 +87,17 @@ export function pendantLAbsence(vue: VueBase): Ligne[] {
   if (depuis === null) return [];
   return (vue.etat.journal ?? [])
     .filter((m) => m.instant > depuis)
-    .map((m) => lire(vue, m))
+    .flatMap((m) => {
+      // D1543 : un stockage annoncé « à 90 % » cette nuit est plein ce matin, ou déjà vidé.
+      if (m.quoi.type !== 'stockage_presque_plein') return [lire(vue, m)];
+      const id = m.quoi.batiment;
+      const s = vue.batiments.find((b) => b.id === id)?.stockage;
+      const c = s?.sortie ?? s;
+      const part = c && c.capacite_kg > 0 ? c.poids_kg / c.capacite_kg : 0;
+      if (part < 0.9) return [];
+      const ligne = lire(vue, m);
+      return [part < 0.995 ? ligne : { ...ligne, texte: remplir(textes.jeu.journal.stockage_plein, { nom: textes.jeu.batiments[id].nom }) }];
+    })
     .sort((a, b) => Number(b.ton === 'alerte') - Number(a.ton === 'alerte') || b.instant - a.instant);
 }
 

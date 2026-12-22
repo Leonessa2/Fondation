@@ -177,3 +177,28 @@ PROVISOIRE : tous les chiffres de D1536 et D1537.
 **D1542 · 22/12/2026 · Au téléphone, l'attaque tient dans la première rangée**, entre le titre et l'avatar (« Attaque 2:44:38 »). Avant, elle ajoutait une barre entière et poussait la page. Le toucher mène au même endroit.
 
 **Mesuré au simulateur** (14 jours, huit profils, avec et sans imprévus) : les imprévus rapportent 1 000 à 3 000 TX en deux semaines aux profils présents ; le niveau des bases ne bouge pas au-delà du hasard, et aucun profil ne se bloque avec la brèche.
+
+**D1543 · 22/12/2026 · Le second regard neuf : ce que l'écran disait de faux.**
+- **Épreuves, à la souris** : à 1366 × 768, le plateau passait par-dessus la barre d'outils et prenait ses clics (Retirer, Vider, Annuler…). La barre est devant.
+- **Autonomie de la Centrale** : tout le stock était divisé par le débit du seul combustible qui brûlait ; ajouter de la biomasse la faisait baisser. Chaque combustible compte maintenant à son débit, l'un après l'autre.
+- **Combustible acheté** : il décharge à l'Entrepôt (D1435, inchangé). La commande le dit, et « À faire » annonce le cargo en route et ce qu'il restera à faire.
+- **Panne** : un imprévu qui arrête une machine ne s'appelle plus « Brèche ouverte par la horde ». Même arrêt, même réparation.
+- **Réparer** : le bouton mène à la machine ; si une équipe attend, il l'envoie. Sans équipe, l'écran dit que la colonie répare seule (il parlait d'une équipe qui n'existait pas).
+- **Munitions** : sans munitions, le panneau de la première horde le dit d'abord et propose de charger. L'Appeau montre ce qu'un appel tire et prévient s'il n'en reste pas assez pour l'attaque annoncée.
+- **Bouclier** : le conseil « plus tôt allumé, plus chargé » était faux : éteint, il se charge plus vite (D1475). La ligne montre sa charge.
+- **Gisements** : la prise en main ne promet plus deux gisements : les bases n'en ont plus depuis D1107.
+- **Cartes « But atteint » et fin de chapitre** : à droite, comme voulu par D1369 ; une vieille règle les ramenait au milieu, sur ce qu'il fallait toucher.
+- **Au retour** : un stockage annoncé « à 90 % » est dit plein s'il l'est, ou n'est plus cité s'il a été vidé. Quand le courant manque de moitié ou que l'Entrepôt bloque, « À faire » passe en premier.
+- **Stockage** : ce que le joueur vient lui-même de remplir ne lui est plus signalé.
+- **Prime de la première horde** : écrite sur la carte de fin et dans le rapport. **Tourelles en location** : comptées à part au Périmètre. **Fiche d'un véhicule** : « Tourelles acceptées ».
+- **Carnet** : « Repousse une vraie vague » ne se paie plus après une horde de l'Appeau (elle a son propre but).
+- **Véhicule abîmé d'un quart ou plus, rentré à la base** : signalé dans « À faire », avec le lien vers sa flotte.
+- **Labo** : sans Labo ni Chantier, les deux verrous sont dits ensemble, et « monte-le au niveau 1 » remplace « construis-le ».
+- **Téléphone** : dans l'Appeau, les chances et le bouton d'appel restent en bas de l'écran pendant qu'on choisit ses ordres ; le bord des onglets s'estompe quand il en reste à droite.
+- **Front** : la prise en main dit « les bastions », comme la carte (elle disait « les forts »).
+- **Prologue** : le bouton qui le passe dit sur quelle planète la base se pose (le clic unique de Preda reste).
+
+**D1544 · 22/12/2026 · Hordes plus sérieuses, Appeau moins généreux.** PROVISOIRE.
+- Une horde est taillée à 0,9 de ce que la défense repousse (0,8 avant), et à 0,9 de cette taille juste après la première (0,75 avant), avec la même montée sur deux semaines. Elle est toujours repoussée (D1368 : « toujours gérable ») ; sans ordres, elle laisse une brèche.
+- Appeau : 60 TX par étoile + 15 par palier (100 + 25 avant). Neuf paliers donnaient 5 400 TX en quelques minutes, contre environ 375 TX pour dix heures de mine.
+- Le crédit de départ de la Banque (10 000 TX) est un choix de Preda : inchangé.

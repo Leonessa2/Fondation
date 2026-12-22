@@ -95,8 +95,9 @@ croissance = 1.17
 # Les étoiles : la horde repoussée sans que ses coups (bouclier compris) dépassent tant de points.
 etoiles = [4.0, 2.8, 1.6]
 # Chaque étoile gagnée pour la première fois : prime_tx + prime_par_palier_tx × (palier - 1).
-prime_tx = 100
-prime_par_palier_tx = 25
+# D1544 : 60 + 15 par palier (100 + 25 avant) : neuf paliers rapportaient plus en six minutes que des jours de mine.
+prime_tx = 60
+prime_par_palier_tx = 15
 
 # Les hordes tournent dans cet ordre ; parts : de la force du palier.
 [[appeau.horde]]

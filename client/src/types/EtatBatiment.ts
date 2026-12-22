@@ -16,4 +16,8 @@ corrompu: boolean,
 /**
  * D1536 : la brèche ouverte par une horde : les points à réparer avant qu'il ne reparte (0 : aucune).
  */
-breche: number, };
+breche: number, 
+/**
+ * D1543 : ces points viennent d'une panne (un imprévu), pas d'une horde : même réparation, un autre nom à l'écran.
+ */
+panne: boolean, };

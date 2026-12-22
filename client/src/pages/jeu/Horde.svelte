@@ -4,6 +4,7 @@
   // D1500 : le quatrième préparatif, gratuit : les ordres de tir, donnés ici même. Les chances viennent du moteur.
   // En tête de la base ; ailleurs, l'en-tête du jeu porte déjà le décompte de l'attaque (D1432).
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
+  import { munitionsManquantes } from '../../lib/batiments';
   import { tropDeCourant } from '../../lib/courant';
   import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
@@ -33,6 +34,14 @@
   const tourelle = $derived(tourelles >= regles.tourelles);
   const gardes = $derived((vue.etat.securite?.fin ?? 0) > vue.maintenant);
   const bouclier = $derived(vue.etat.bouclier && vue.etat.dome.length > 0);
+  /** D1543 : sans munitions, rien d'autre ne sert : c'est la première ligne, et l'avis du moment. */
+  const manquent = $derived(munitionsManquantes(vue));
+  const enReserve = $derived(manquent.some((m) => (vue.etat.entrepot[m] ?? 0) >= 1));
+  const pvDome = $derived(vue.etat.dome.reduce((s, g) => s + (jeu.catalogue!.production.perimetre.generateur.find((x) => x.id === g)?.pv ?? 0), 0));
+  const regleDome = $derived({
+    pct: nombre(pvDome > 0 ? (vue.etat.bouclier_pv / pvDome) * 100 : 0),
+    fois: nombre(jeu.catalogue!.production.perimetre.recharge_eteint),
+  });
   const prets = $derived([tourelle, gardes, bouclier].filter(Boolean).length);
 
   // D1500 : ce que la défense vaut, avec les ordres du moment.
@@ -93,14 +102,22 @@
     </div>
     <p class="avis">
       {#if pct !== null}<b>{remplir(textes.jeu.plan.chances, { pct: nombre(pct) })}</b>{/if}
-      {pct === null || pct < 40 ? (bouclier ? t.avis_bouclier : t.avis_passe) : pct < 80 ? t.avis_moitie : prets === 3 ? t.avis_complet : t.avis_tient}
+      {manquent.length > 0 ? t.avis_munitions : pct === null || pct < 40 ? (bouclier ? t.avis_bouclier : t.avis_passe) : pct < 80 ? t.avis_moitie : prets === 3 ? t.avis_complet : t.avis_tient}
     </p>
     {#if annonce?.vise}<Vise nom={textes.jeu.batiments[annonce.vise].nom} pct={annonce.chances.breche_pct} />{/if}
     <ul>
+      {#if manquent.length > 0}
+        <li>
+          <span class="quoi"><b>{t.munitions.nom}</b><small>{enReserve ? t.munitions.effet : t.munitions.nulle_part}</small></span>
+          {#if enReserve}
+            <button class="btn sm plein" disabled={jeu.occupe} onclick={() => void agir({ type: 'charger_munitions' }, textes.jeu.combat.vague.charge)}>{t.munitions.charger}</button>
+          {/if}
+        </li>
+      {/if}
       {#each lignes as l (l.id)}
         <li class:fait={l.pret}>
           {#if l.pret}<span class="coche" aria-hidden="true"><Icone trace={SIGNES.coche} taille={12} /></span>{/if}
-          <span class="quoi"><b>{t[l.id].nom}</b><small>{l.pret ? t[l.id].pret : l.ferme || t[l.id].effet}</small></span>
+          <span class="quoi"><b>{t[l.id].nom}</b><small>{l.pret ? remplir(t[l.id].pret, regleDome) : l.ferme || remplir(t[l.id].effet, regleDome)}</small></span>
           {#if !l.pret}
             <button class="btn sm" disabled={jeu.occupe || l.ferme !== '' || vue.etat.tx < l.prix} onclick={() => void l.agir()}>
               {l.prix > 0 ? remplir(t.payer, { tx: nombre(l.prix) }) : t.allumer}

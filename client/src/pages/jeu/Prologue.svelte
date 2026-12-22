@@ -257,7 +257,7 @@
   {/key}
   <span class="bandes" aria-hidden="true"></span>
   <!-- Preda, 20/12 : le prologue se passe d’un clic. Sans fiche, la base va sur la planète proposée (D1141). -->
-  {#if plan !== 'tir'}<button class="passer-tout" onclick={passer}>{t.passer_tout}</button>{/if}
+  {#if plan !== 'tir'}<button class="passer-tout" onclick={passer}>{planeteProposee && noms[planeteProposee] ? remplir(t.passer_vers, { planete: noms[planeteProposee] }) : t.passer_tout}</button>{/if}
 </div>
 
 <style>

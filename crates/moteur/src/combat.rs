@@ -2400,7 +2400,7 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
         if let Some(defense) = combat.defense.as_mut() {
             if !defense.tutoriel && defense.corrompus.is_empty() && crate::breche::passe(d, defense)
             {
-                defense.breche = crate::breche::ouvrir(d, etat);
+                defense.breche = crate::breche::ouvrir(d, etat, false);
             }
         }
         if let Some(defense) = combat.defense.as_ref() {

@@ -150,14 +150,14 @@ pub fn mesurer(etat: &EtatBase, mesure: MesureCarnet) -> f64 {
         MesureCarnet::Trouvailles => f64::from(etat.trouvailles),
         MesureCarnet::Missions => etat.missions_faites.len() as f64,
         MesureCarnet::NiveauPerimetre => f64::from(etat.niveau(IdBatiment::Perimetre)),
-        // La horde de démonstration de la prise en main ne compte pas.
+        // La horde de démonstration de la prise en main ne compte pas, ni celles de l'Appeau (D1543) : elles ont leur but.
         MesureCarnet::VaguesRepoussees => etat
             .combats
             .iter()
             .filter(|c| {
                 c.defense
                     .as_ref()
-                    .is_some_and(|x| x.repoussee && !x.tutoriel)
+                    .is_some_and(|x| x.repoussee && !x.tutoriel && x.palier.is_none())
             })
             .count() as f64,
         MesureCarnet::Tourelles => etat.tourelles.len() as f64,

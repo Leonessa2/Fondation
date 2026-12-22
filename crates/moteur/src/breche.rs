@@ -43,11 +43,12 @@ pub fn passe(d: &Donnees, defense: &crate::combat::Defense) -> bool {
     defense.degats_pct - usure >= d.flottes.combat.defense.breche.seuil_pct
 }
 
-/// La horde ouvre sa brèche ; rend le bâtiment touché.
-pub fn ouvrir(d: &Donnees, etat: &mut EtatBase) -> Option<IdBatiment> {
+/// La horde ouvre sa brèche, ou un imprévu met la même machine en `panne` (D1543) ; rend le bâtiment touché.
+pub fn ouvrir(d: &Donnees, etat: &mut EtatBase, panne: bool) -> Option<IdBatiment> {
     let id = visee(d, etat)?;
     let b = etat.batiments.get_mut(&id)?;
     b.breche = d.flottes.combat.defense.breche.points;
+    b.panne = panne;
     Some(id)
 }
 
@@ -60,6 +61,7 @@ pub fn reparer(etat: &mut EtatBase, points: f64) -> f64 {
         reste -= pris;
         if b.breche < 1e-9 {
             b.breche = 0.0;
+            b.panne = false;
         }
     }
     reste
@@ -96,7 +98,7 @@ mod tests {
     fn une_breche_arrete_la_machine_et_se_repare_seule() {
         let d = donnees();
         let mut etat = base();
-        assert_eq!(ouvrir(d, &mut etat), Some(IdBatiment::Foreuse));
+        assert_eq!(ouvrir(d, &mut etat, false), Some(IdBatiment::Foreuse));
         assert!(!etat.connecte(IdBatiment::Foreuse) && !etat.corrompu(IdBatiment::Foreuse));
         assert_eq!(
             crate::bilan::calculer_avec(d, &etat)
@@ -209,7 +211,7 @@ mod tests {
     fn l_equipe_de_maintenance_ferme_la_breche_plus_vite() {
         let d = donnees();
         let mut etat = base();
-        ouvrir(d, &mut etat);
+        ouvrir(d, &mut etat, false);
         etat.commandement.maintenance = vec![1, 1, 1];
         etat.commandement.reparation = true;
         crate::temps::avancer_avec(d, &mut etat, 1_000);

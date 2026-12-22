@@ -6,6 +6,7 @@ import { enStock, fiche } from './base.svelte';
 import { baissePortPct, metropoleProche } from './batimentsEtat';
 import { venduEnMetropole } from './enseignes';
 import { TUTO } from './visio.svelte';
+import textes from '../textes/fr.json';
 import type { Article } from '../types/Article';
 import type { Commande } from '../types/Commande';
 import type { Donnees } from '../types/Donnees';
@@ -369,6 +370,11 @@ export function pleinCentrale(vue: VueBase, catalogue: Donnees, article: Article
   const kg = achatDuJour(vue, article, ville) * (1 + catalogue.metropole.regles.taxe_combustible_pct / 100);
   const bourse = vue.etat.tx - fraisPort(vue, catalogue, catalogue.metropole.regles.livraison_tx) - 2;
   return Math.max(0, Math.floor(Math.min(place, kg > 0 ? bourse / kg : 0) / 10) * 10);
+}
+
+/** D1543 : un combustible commandé s'arrête à l'Entrepôt (D1435) : le dire au moment de l'achat. */
+export function suiteCombustible(vue: VueBase, lignes: { objet: string }[]): string {
+  return lignes.some((l) => vue.etat.centrale.priorites.some((c) => c === l.objet && c !== 'carburant')) ? ` ${textes.jeu.ventes.commande_combustible}` : '';
 }
 
 export function viderPanier(enseigne: string): void {

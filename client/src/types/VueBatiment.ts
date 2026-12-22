@@ -44,6 +44,10 @@ corrompu: boolean,
  */
 breche: number, 
 /**
+ * D1543 : une panne (un imprévu), pas l'œuvre d'une horde.
+ */
+panne: boolean, 
+/**
  * Son stockage (D546) ; absent pour le Quai et le Spatioport.
  */
 stockage?: Stockage, };

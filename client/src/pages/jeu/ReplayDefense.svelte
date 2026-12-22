@@ -7,6 +7,7 @@
   import { onDestroy } from 'svelte';
   import { fiche, jeu } from '../../lib/base.svelte';
   import { donneesDefense, donneesRaid, donneesRuche, replay } from '../../lib/combat.svelte';
+  import { primeDefense } from '../../lib/rapports.svelte';
   import { cheminRapport } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
   import { nombre, poids, points, remplir } from '../../lib/format';
@@ -26,6 +27,7 @@
 
   const t = textes.jeu.plan;
   const tr = t.replay;
+  const primeTx = $derived(jeu.vue ? primeDefense(jeu.vue, combat) : 0);
 
   let cadre = $state<HTMLIFrameElement | null>(null);
   let scene: Scene | null = null;
@@ -216,6 +218,7 @@
           {/if}
           {#if adverses.length > 0}<div><dt>{raid ? t.raid.abattus : tr.tombes}</dt><dd>{remplir(tr.restent, { n: adverses.length - debout(adverses, derniere), max: adverses.length })}</dd></div>{/if}
           {#if attaque && (raid?.prime_tx ?? 0) > 0}<div class="or"><dt>{t.raid.prime}</dt><dd>+{nombre(raid!.prime_tx!)} {monnaie.sigle}</dd></div>{/if}
+          {#if primeTx > 0}<div class="or"><dt>{tr.prime}</dt><dd>+{nombre(primeTx)} {monnaie.sigle}</dd></div>{/if}
           {#if (defense?.biomasse_kg ?? 0) >= 0.5}<div class="or"><dt>{tr.biomasse}</dt><dd>+{poids(defense!.biomasse_kg)}</dd></div>{/if}
           {#if gagne > 0}<div class="or"><dt>{tr.gagne}</dt><dd>+{nombre(gagne)} {monnaie.sigle}</dd></div>{/if}
         </dl>

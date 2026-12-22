@@ -1,9 +1,10 @@
 <script lang="ts">
   // D1502 : l'Appeau, au Périmètre. Le joueur choisit un palier, voit la horde, ses manœuvres (toutes s'il l'a déjà
   // essayé), règle son plan pour elle, et l'appelle : le combat se joue aussitôt et son replay s'ouvre (Replay.svelte).
-  import { agir, jeu } from '../../lib/base.svelte';
+  import { agir, jeu, nomObjet } from '../../lib/base.svelte';
+  import { munitionsDuCombat } from '../../lib/batiments';
   import { nomGenre } from '../../lib/combat.svelte';
-  import { nombre, points, remplir } from '../../lib/format';
+  import { nombre, poids, points, remplir } from '../../lib/format';
   import { PHOTOS_ESSAIM } from '../../lib/images';
   import { appeau, garde, lireApercu, palierOuvert, regles, type Ordres } from '../../lib/plan.svelte';
   import textes from '../../textes/fr.json';
@@ -46,6 +47,9 @@
   });
 
   const refus = $derived(vue.etat.tourelles.length < r.tourelles_min ? ta.sans_tourelle : '');
+  /** D1543 : un appel tire les mêmes munitions que la vraie horde : le dire avant, et prévenir quand il n'en resterait pas. */
+  const munitions = $derived(munitionsDuCombat(vue));
+  const courtes = $derived(vue.etat.vague !== undefined && vue.etat.vague !== null && munitions.some((m) => m.a < 2 * m.kg));
   const acquises = $derived(etoiles[palier - 1] ?? 0);
   const prime = $derived(r.prime_tx + r.prime_par_palier_tx * (palier - 1));
 
@@ -80,18 +84,25 @@
       </div>
       <div class="fiche">
         <!-- D1534 : les chances et l'appel d'abord : à 1366 × 768, le bouton passait sous la barre d'inventaire. -->
+        <!-- D1543 : au téléphone, les chances et l'appel restent en bas de l'écran pendant qu'on change ses ordres. -->
+        <div class="appel">
         <p class="chances" class:faible={vu.coups_pct > r.etoiles[0] || vu.chances.repoussee_pct < 70} role="status">
           <b>{remplir(t.chances, { pct: nombre(vu.chances.repoussee_pct) })}</b>
           <span>{vu.coups_pct >= 0.5 ? remplir(t.coups, { pct: points(vu.coups_pct) }) : t.intacte}</span>
         </p>
         <button class="btn plein" disabled={jeu.occupe || refus !== ''} onclick={appeler}>{ta.appeler}</button>
-        {#if refus}<p class="note">{refus}</p>{/if}
+        </div>
+        {#if refus}<p class="note">{refus}</p>
+        {:else if munitions.length > 0}
+          <p class="note" class:court={courtes}>{remplir(ta.munitions, { liste: munitions.map((m) => remplir(ta.munition, { nom: nomObjet(m.objet), kg: nombre(m.kg), a: poids(m.a) })).join(' · ') })}{#if courtes}&nbsp;{ta.sans_munitions}{/if}</p>
+        {/if}
         <ul class="horde" aria-label={ta.horde}>
           {#each vu.unites as [genre, n] (genre)}
             <li><img src={PHOTOS_ESSAIM[genre]} alt="" loading="lazy" /><span><b>{n}</b> {nomGenre(genre, n)}</span></li>
           {/each}
         </ul>
         <div class="prix">
+          <p>{ta.etoile_si}</p>
           <ul>
             {#each r.etoiles as max, i (max)}
               <li class:acquise={acquises > i}><Etoiles n={i + 1} taille={14} /><span>{remplir(ta.etoile, { pct: points(max) })}</span></li>
@@ -105,6 +116,9 @@
 </Panneau>
 
 <style>
+  .note.court {
+    color: #ffb547;
+  }
   .paliers {
     display: grid;
     grid-template-columns: 44px minmax(0, 1fr) 44px;
@@ -173,6 +187,9 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
+  }
+  .appel {
+    display: contents;
   }
   .fiche .btn {
     min-height: 50px;
@@ -264,8 +281,36 @@
   }
   /* Au téléphone : la horde et l'enjeu d'abord, le plan ensuite, l'appel au bout. */
   @container (max-width: 560px) {
+    .corps {
+      display: flex;
+      flex-direction: column;
+    }
     .fiche {
       display: contents;
+    }
+    .appel {
+      position: sticky;
+      bottom: 0;
+      z-index: 3;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 4px 12px;
+      margin: 0 -12px;
+      padding: 10px 12px;
+      border-top: 1px solid rgba(255, 211, 107, 0.45);
+      background: #060d1a;
+    }
+    .appel .chances {
+      font-size: 13.5px;
+      line-height: 1.25;
+    }
+    .appel .chances b {
+      font-size: 16px;
+    }
+    .appel .btn {
+      padding: 0 14px;
+      letter-spacing: 1px;
     }
     .horde,
     .prix {

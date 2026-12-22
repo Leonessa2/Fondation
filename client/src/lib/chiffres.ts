@@ -208,8 +208,10 @@ export function chiffresTete(vue: VueBase, catalogue: Donnees, p: Portrait): Chi
     ];
   }
   if (id === 'perimetre') {
+    // D1543 : une tourelle louée tire aussi : sans elle, « 3 / 3 » faisait croire à une location perdue.
+    const louees = vue.etat.locations.reduce((n, l) => n + (l.loue.genre === 'tourelle' && l.fin > vue.maintenant ? l.nombre : 0), 0);
     return [
-      { libelle: t.tourelles, valeur: `${vue.etat.tourelles.length} / ${vue.places.tourelles}`, unite: '', sous: t.posees },
+      { libelle: t.tourelles, valeur: `${vue.etat.tourelles.length} / ${vue.places.tourelles}`, unite: '', sous: louees > 0 ? remplir(t.posees_louees, { n: louees }) : t.posees },
       energie,
     ];
   }

@@ -15,8 +15,9 @@ import type { VueBatiment } from '../types/VueBatiment';
 import { arrivees } from './arrivees';
 import { enStock, jeu, nomObjet } from './base.svelte';
 import { vagueReperee } from './combat.svelte';
-import { cheminBatiment, cheminCompagnie, cheminVue, CHEMIN_METROPOLE } from './ecrans';
+import { cheminBatiment, cheminCompagnie, cheminFlotte, cheminVue, CHEMIN_METROPOLE } from './ecrans';
 import { effetEquipier, ficheEquipier } from './equipage';
+import { estA, ficheVaisseau, nomFlotte } from './flottes';
 import { duree, mw, nombre, poids, remplir } from './format';
 import type { Sorte } from './interface.svelte';
 import { TUTO } from './visio.svelte';
@@ -108,7 +109,7 @@ export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): 
     return {
       ...commun,
       statut: 'danger',
-      texte: remplir(c.breche_etat, { temps: tempsBreche(vue, catalogue) }),
+      texte: remplir(fiche.panne ? c.panne_etat : c.breche_etat, { temps: tempsBreche(vue, catalogue) }),
       chiffre: nombre(100 - (fiche.breche / catalogue.flottes.combat.defense.breche.points) * 100),
       unite: '%',
       usage: null,
@@ -316,6 +317,11 @@ export type Alerte = {
 
 /** D1435 : les munitions des tourelles posées que le Périmètre n'a pas pour un combat. */
 export function munitionsManquantes(vue: VueBase): string[] {
+  return munitionsDuCombat(vue).filter((m) => m.a < m.kg - 1e-6).map((m) => m.objet);
+}
+
+/** D1543 : ce que les tourelles posées tirent dans un combat, et ce que le Périmètre en a. */
+export function munitionsDuCombat(vue: VueBase): { objet: string; kg: number; a: number }[] {
   const c = jeu.catalogue!;
   const dedans = vue.batiments.find((b) => b.id === 'perimetre')?.stockage?.contenu ?? {};
   const besoins = new Map<string, number>();
@@ -323,7 +329,7 @@ export function munitionsManquantes(vue: VueBase): string[] {
     const f = lireTourelle(c, o)?.famille.id;
     if (f) besoins.set(`munitions_${f}`, (besoins.get(`munitions_${f}`) ?? 0) + c.flottes.tourelles.munitions_kg);
   }
-  return [...besoins].filter(([m, kg]) => (dedans[m] ?? 0) < kg - 1e-6).map(([m]) => m);
+  return [...besoins].map(([objet, kg]) => ({ objet, kg, a: dedans[objet] ?? 0 }));
 }
 
 /** D1522 : les roches que la Raffinerie peut traiter, en kg : à l'Entrepôt, et encore dans le stockage de l'Excavation. */
@@ -346,6 +352,15 @@ export function combustibleEnReserve(vue: VueBase): { combustible: Combustible; 
   return combustible === undefined || place < 1 ? null : { combustible, kg: Math.floor(Math.min(enStock(combustible), place)) };
 }
 
+/** D1543 : dans combien de secondes un cargo apporte du combustible à l'Entrepôt ; aucun : rien en route. */
+function combustibleEnRoute(vue: VueBase): number | null {
+  const brule: string[] = vue.etat.centrale.priorites.filter((c) => c !== 'carburant');
+  const arrivees = vue.etat.commandes
+    .filter((c) => c.achat && (c.lignes.length > 0 ? c.lignes : [c]).some((l) => brule.includes(l.objet)))
+    .map((c) => c.arrivee - vue.maintenant);
+  return arrivees.length > 0 ? Math.max(0, Math.min(...arrivees)) : null;
+}
+
 export function alertes(vue: VueBase): Alerte[] {
   const b = vue.bilan;
   const a = t.alertes;
@@ -356,6 +371,8 @@ export function alertes(vue: VueBase): Alerte[] {
     ? { vers: cheminCompagnie('total'), action: t.compagnies.total.nom }
     : { vers: cheminBatiment('centrale'), action: t.batiments.centrale.nom };
   const centrale = cheminBatiment('centrale');
+  const route = combustibleEnRoute(vue);
+  const enRoute = route === null ? undefined : remplir(a.combustible_en_route, { temps: duree(route) });
   const aSec = b.centrale.lignes.some((ligne) => ligne.chaudieres_a_sec > 0);
   const manque =
     b.alimentation < 0.999
@@ -367,11 +384,12 @@ export function alertes(vue: VueBase): Alerte[] {
       : undefined;
   if (aSec) {
     // D1432 : une seule cause, une seule ligne : le courant manque parce que la Centrale est à sec.
-    liste.push({ texte: a.combustible_vide, grave: true, ...ravitailler, suite: manque });
+    liste.push({ texte: a.combustible_vide, grave: true, ...ravitailler, suite: enRoute ?? manque });
   } else if (b.autonomie_h !== undefined && b.autonomie_h < (vue.etat.tutoriel >= TUTO.LIBRE ? AUTONOMIE_COURTE_H : 2)) {
     liste.push({
       cle: 'combustible_bas',
       texte: remplir(a.combustible_bas, { duree: duree(b.autonomie_h * 3600) }),
+      suite: enRoute,
       grave: false,
       ...ravitailler,
     });
@@ -409,14 +427,18 @@ export function alertes(vue: VueBase): Alerte[] {
       action: a.reprendre,
     });
   }
+  // D1543 : ce qui répare vraiment : une équipe au travail, ou la colonie toute seule. Une équipe au repos a son bouton (ReglerIci).
+  const reparation =
+    vue.etat.commandement.maintenance.length === 0 ? a.se_repare : vue.etat.commandement.reparation ? a.equipe_y_va : undefined;
   for (const fiche of vue.batiments) {
     if (!(fiche.breche > 0)) continue;
     liste.push({
       cle: `breche:${fiche.id}`,
-      texte: remplir(a.breche, { nom: t.batiments[fiche.id].nom, temps: tempsBreche(vue, jeu.catalogue!) }),
+      texte: remplir(fiche.panne ? a.panne : a.breche, { nom: t.batiments[fiche.id].nom, temps: tempsBreche(vue, jeu.catalogue!) }),
+      suite: reparation,
       grave: true,
-      vers: cheminBatiment(vue.etat.commandement.reparation ? fiche.id : 'chantier'),
-      action: vue.etat.commandement.reparation ? t.batiments[fiche.id].nom : a.breche_action,
+      vers: cheminBatiment(fiche.id),
+      action: t.batiments[fiche.id].nom,
     });
   }
   const vague = vagueReperee(vue);
@@ -446,9 +468,24 @@ export function alertes(vue: VueBase): Alerte[] {
     liste.push({
       cle: 'degats',
       texte: remplir(a.degats, { pct: nombre(degats) }),
+      suite: reparation,
       grave: degats >= 25,
       vers: cheminBatiment('chantier'),
       action: t.batiments.chantier.nom,
+    });
+  }
+  // D1543 : une flotte rentrée avec un véhicule abîmé d'un quart : elle se répare depuis sa page (D604).
+  if (vue.etat.tutoriel >= TUTO.LIBRE) {
+    vue.etat.flottes.forEach((f, i) => {
+      const pire = Math.max(0, ...f.vaisseaux.filter((v) => !ficheVaisseau(v.modele)?.unite).map((v) => v.degats_pct));
+      if (pire < 25 || !estA(f, vue.base)) return;
+      liste.push({
+        cle: `vehicules_abimes:${i}`,
+        texte: remplir(a.vehicules_abimes, { nom: nomFlotte(vue, i), pct: nombre(pire) }),
+        grave: false,
+        vers: cheminFlotte(i),
+        action: nomFlotte(vue, i),
+      });
     });
   }
   if (b.etat_base_pct < 60) {

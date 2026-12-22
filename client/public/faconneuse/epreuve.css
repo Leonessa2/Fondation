@@ -97,3 +97,5 @@
   .dt-cote { padding-top: 6px; gap: 6px; }
   .dt-mot { min-height: 0; }
 }
+/* D1543 : agrandi, le plateau (transparent dans ses coins) passait par-dessus la barre d'outils et prenait ses clics. */
+.epreuve #f-outils { z-index: 5; }

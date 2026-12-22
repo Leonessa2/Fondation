@@ -647,6 +647,9 @@ pub struct EtatBatiment {
     /// D1536 : la brèche ouverte par une horde : les points à réparer avant qu'il ne reparte (0 : aucune).
     #[serde(default)]
     pub breche: f64,
+    /// D1543 : ces points viennent d'une panne (un imprévu), pas d'une horde : même réparation, un autre nom à l'écran.
+    #[serde(default)]
+    pub panne: bool,
 }
 
 /// Une ligne de la Centrale en trois étages : pompes → chaudières → turbines (D578). Chaque étage a
@@ -954,6 +957,7 @@ impl EtatBase {
                         fin_recharge: 0,
                         corrompu: false,
                         breche: 0.0,
+                        panne: false,
                     },
                 )
             })
@@ -1199,6 +1203,7 @@ impl EtatBase {
                 fin_recharge: 0,
                 corrompu: false,
                 breche: 0.0,
+                panne: false,
             });
         }
         if self.version < 11 {
@@ -2487,6 +2492,7 @@ mod tests {
                     fin_recharge: 0,
                     corrompu: false,
                     breche: 0.0,
+                    panne: false,
                 },
             );
         }
@@ -2509,6 +2515,7 @@ mod tests {
                     fin_recharge: 0,
                     corrompu: false,
                     breche: 0.0,
+                    panne: false,
                 },
             );
         }

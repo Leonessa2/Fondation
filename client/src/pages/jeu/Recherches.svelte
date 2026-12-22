@@ -78,7 +78,9 @@
       {@const ferme = !faite(r.avant)
         ? remplir(t.apres, { nom: noms[r.avant ?? '']?.nom ?? '' })
         : niveauLabo === 0
-          ? t.labo_requis
+          ? niveauChantier === 0
+            ? t.labo_chantier_requis
+            : t.labo_requis
           : niveauChantier === 0
             ? t.chantier_requis
             : enCours !== null

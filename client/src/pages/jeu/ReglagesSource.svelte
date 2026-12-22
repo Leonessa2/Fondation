@@ -120,10 +120,11 @@
   </ul>
 {/if}
 
-{#if !libre}
-  <p class="note">{t.aucun_gisement_court}</p>
-{:else if choix.length === 1}
+<!-- D1543 : sans gisement sous la base (D1107), la prise en main n'en promet pas. -->
+{#if (vue.etat.foreuse.gisements ?? []).length === 0}
   <p class="note">{t.aucun_gisement}</p>
+{:else if !libre}
+  <p class="note">{t.aucun_gisement_court}</p>
 {/if}
 
 {#if visee !== null}
