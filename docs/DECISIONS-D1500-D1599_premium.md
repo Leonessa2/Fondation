@@ -16,6 +16,7 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 **D1502 · 22/12/2026 · L'Appeau** (défauts 2 et 4 : une deuxième heure creuse).
 - Une balise du Périmètre : le joueur appelle une horde quand il veut, palier après palier, sans fin. Chaque palier est le même pour tous. Trois étoiles par palier selon les coups reçus ; chacune ne se paie qu'une fois (pas de rente). Les dégâts et les munitions sont vrais.
 - Mesuré par `banc_de_l_appeau` : 3 tourelles Gen 0 calent aux paliers 4 à 6, 6 tourelles au palier 11, une grosse base entre 16 et 21 ; bien commander divise les coups reçus par 1,5 environ.
+- Simulateur (30 jours, avec puis sans l'Appeau) : niveaux de base presque égaux (Acharné 51 contre 48, Régulier 50 contre 49, Régulier confort 81 contre 73, Du soir 48 contre 47) ; 5 à 10 paliers réussis en un mois. `SIM_SANS_APPEAU=1` refait la comparaison.
 
 **D1503 · 22/12/2026 · La base vivante** (défaut 5).
 - Sur PC, l'accueil de la base s'ouvre sur la colonie en 3D (la scène des replays, D1463) : ses tourelles, son bouclier, son état, l'heure du jour. Image fixe au téléphone, en mouvement réduit, sans 3D ou si l'appareil est trop lent (D1220). Un réglage la coupe.
@@ -38,3 +39,7 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 **D1512 · 22/12/2026 · Dans un replay, le bleu c'est toi** (défauts 12 et 13) : même quand le joueur se défend ; « état restant » remplace « conservé ». Fait depuis le jeu, sans toucher aux fichiers de `public/combat`.
 
 **D1513 · 22/12/2026 · Petits défauts** (11, 15, 17, 18) : « 1 point » au singulier dans tous les textes ; au téléphone, sur la carte, le bandeau de chapitre se pose en bas ; la fiche de sortie du prologue arrive droite ; sa première image montre un vaisseau dans l'espace, en attendant les vidéos de Preda ; plus de texte sous 12 px dans le prologue.
+
+**D1514 · 22/12/2026 · Quai : rien à choisir, rien à cliquer.** Une seule flotte à quai, un seul véhicule : son stockage s'ouvre tout de suite (« ← Flottes » y ramène). Pas pendant la prise en main. Et « 1 véhicule(s) » s'accorde partout (« 1 véhicule », « 3 escouades mortes »).
+
+**D1515 · 22/12/2026 · Le rapport de combat montre le plan** : pour chaque temps, la manœuvre, l'ordre donné et ce qu'il a annulé ; le replay intégré prend les couleurs du joueur ; une horde de l'Appeau est nommée par son palier, pas par une ruche.

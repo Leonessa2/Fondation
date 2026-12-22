@@ -17,6 +17,7 @@ use moteur::actions::{jouer_avec, peut_ameliorer, Action, Materiau, Refus};
 use moteur::bilan::{self, Bilan};
 use moteur::donnees::Donnees;
 use moteur::etat::EtatBase;
+use moteur::plan_defense::{Manoeuvre, OrdreTir, Ordres, TEMPS};
 use moteur::stockage;
 use moteur::temps::avancer_avec;
 use moteur::types::{IdBatiment, Mode, Piece};
@@ -166,6 +167,16 @@ impl Joueur {
         entretenir(&mut j, etat, t);
         if self.profil.defense {
             defendre(&mut j, etat, t, vague_perdue);
+            commander(&mut j, etat, t);
+            if let Some(palier) = appeler_une_horde(&mut j, etat, t) {
+                self.noter_premiere("appeau", t);
+                if palier >= 5 {
+                    self.noter_premiere("appeau_5", t);
+                }
+                if palier >= 10 {
+                    self.noter_premiere("appeau_10", t);
+                }
+            }
         }
         if self.profil.explore {
             t = self.explorer(&mut j, etat, t);
@@ -1765,6 +1776,60 @@ fn defendre(j: &mut Tentatives, etat: &mut EtatBase, t: i64, vague_perdue: bool)
             true,
         );
     }
+}
+
+/// D1500 : les ordres d'un joueur qui lit la fiche : à chaque manœuvre connue, l'ordre qui l'annule ; la Surcharge contre une
+/// horde qui ne fait rien de particulier. Un ordre ne sert qu'une fois.
+fn ordres_contre(d: &Donnees, manoeuvres: &[Manoeuvre]) -> Ordres {
+    let mut ordres = Ordres::default();
+    for (k, m) in manoeuvres.iter().enumerate().take(TEMPS) {
+        let choix = d
+            .plan_defense
+            .ordres
+            .iter()
+            .find(|o| o.perce == Some(*m))
+            .map_or(OrdreTir::Surcharge, |o| o.id);
+        if !ordres[..k].contains(&choix) {
+            ordres[k] = choix;
+        }
+    }
+    ordres
+}
+
+/// D1500 : une horde est annoncée : il donne ses ordres pour elle.
+fn commander(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
+    let Some(a) = moteur::appeau::annonce(j.d, etat) else {
+        return;
+    };
+    let ordres = ordres_contre(j.d, &a.manoeuvres);
+    if ordres != a.ordres {
+        let action = Action::PlanDefense {
+            ordres,
+            garder: false,
+        };
+        j.essai(etat, &action, t, true);
+    }
+}
+
+/// D1502 : l'Appeau, un palier par connexion : base saine, aucune horde annoncée, et au moins trois chances sur quatre de
+/// tenir. Rend le palier appelé.
+fn appeler_une_horde(j: &mut Tentatives, etat: &mut EtatBase, t: i64) -> Option<u32> {
+    // SIM_SANS_APPEAU : le même joueur sans l’Appeau, pour comparer.
+    if std::env::var_os("SIM_SANS_APPEAU").is_some() {
+        return None;
+    }
+    if etat.vague.is_some() || etat.degats_pct > 5.0 || etat.tourelles.is_empty() {
+        return None;
+    }
+    let palier = etat.appeau.ouvert();
+    let vue = moteur::appeau::apercu(j.d, etat, palier, Ordres::default(), t);
+    let ordres = ordres_contre(j.d, &vue.manoeuvres);
+    let chances = moteur::appeau::apercu(j.d, etat, palier, ordres, t).chances;
+    if chances.repoussee_pct < 75.0 {
+        return None;
+    }
+    j.essai(etat, &Action::AppelerHorde { palier, ordres }, t, true)
+        .then_some(palier)
 }
 
 /// Le premier matériau qui manque pour améliorer ce bâtiment.

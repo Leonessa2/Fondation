@@ -205,11 +205,13 @@ fn main() {
             minuit += JOUR;
         }
         eprintln!(
-            "{:<14} niveau de base {:>4} · {:>9} TX · {} connexions",
+            "{:<14} niveau de base {:>4} · {:>9} TX · {} connexions · Appeau {} palier(s), {} étoile(s)",
             joueur.profil.nom,
             etat.niveau_base(),
             etat.tx,
-            suivi.connexions
+            suivi.connexions,
+            etat.appeau.ouvert() - 1,
+            etat.appeau.etoiles.iter().map(|&e| u32::from(e)).sum::<u32>()
         );
         if std::env::var("SIM_TRACE").is_ok_and(|n| n == joueur.profil.nom) {
             let mut contenu: Vec<(&String, f64)> = etat
