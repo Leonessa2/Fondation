@@ -458,6 +458,7 @@
   class="fd cadre"
   class:attend-ia={attendIa}
   class:etroit={ui.etroit}
+  class:couche={ui.couche}
   class:sous-carte={lieu.vue === 'planete'}
   class:rallume
   class:eteint={jeu.vue !== null && jeu.vue.etat.tutoriel <= TUTO.ALLUMER_CENTRALE}
@@ -504,7 +505,7 @@
         <Rail {lieu} {vue} admin={moi.admin} gouvernement={moi.gouvernement.includes(jeu.planete)} mene={moi.gouvernement.length > 0} />
       {/if}
 
-      <main use:tasser={ui.etroit && !surCarte} class:page={lieu.vue !== 'planete' && lieu.vue !== 'espace' && lieu.vue !== 'galaxie' && lieu.vue !== 'surface' && ((lieu.vue !== 'composant' && !pageBatiment) || ui.etroit)} class:carte={lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface'}
+      <main use:tasser={ui.etroit && !ui.couche && !surCarte} class:page={lieu.vue !== 'planete' && lieu.vue !== 'espace' && lieu.vue !== 'galaxie' && lieu.vue !== 'surface' && ((lieu.vue !== 'composant' && !pageBatiment) || ui.etroit)} class:carte={lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface'}
         class:rue={!ui.etroit && (lieu.vue === 'metropole' || (lieu.vue === 'capitale' && !lieu.service) || pageBatiment)}
         class:sous-visio={!ui.etroit && !decor}
         style:zoom={reglages.texte === 100 || lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface' ? null : reglages.texte / 100}
@@ -817,6 +818,44 @@
   main.rue {
     margin-left: -46px;
     padding: 0;
+  }
+  /* D1508 : téléphone couché. Cinq barres empilées ne laissaient que 148 px de page sur 390 : les lieux passent dans une
+     colonne à gauche, les vues dans une colonne à droite, sous les pouces. */
+  .cadre.couche {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) auto / calc(84px + env(safe-area-inset-left)) minmax(0, 1fr) calc(76px + env(safe-area-inset-right));
+  }
+  .couche > :global(header) {
+    grid-area: 1 / 1 / 2 / -1;
+  }
+  .couche > :global(.rangee) {
+    grid-area: 2 / 1 / 4 / 2;
+  }
+  .couche > .corps,
+  .couche > :global(.villes) {
+    grid-area: 2 / 2 / 3 / 3;
+  }
+  .couche > .bas-visio {
+    grid-area: 3 / 2 / 4 / 3;
+    min-width: 0;
+  }
+  .couche > :global(nav.bas) {
+    grid-area: 2 / 3 / 4 / 4;
+  }
+  /* Une seule ligne à dire (des rapports à lire…) : elle tient dans l'en-tête, à côté du portrait. */
+  @media (min-width: 800px) {
+    .couche > .bas-visio:has(:global(.visio > .a-lire:only-child)) {
+      position: relative;
+      z-index: 41;
+      height: 45px;
+      grid-area: 1 / 2 / 2 / 3;
+      align-self: center;
+      justify-self: end;
+      width: max-content;
+      max-width: 262px;
+      overflow: hidden;
+      white-space: nowrap;
+    }
   }
   .etroit main.carte {
     margin-left: 0;

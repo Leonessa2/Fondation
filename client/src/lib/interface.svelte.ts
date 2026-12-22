@@ -75,6 +75,8 @@ export type Appel = {
 
 /** D1432 : un téléphone couché a aussi la version téléphone (il est large, mais trop bas pour celle du PC). */
 const etroit = window.matchMedia('(max-width: 900px), (max-height: 480px) and (pointer: coarse)');
+/** D1508 : un téléphone couché : les lieux passent à gauche, les vues à droite, sous les pouces ; la page garde la hauteur. */
+const couche = window.matchMedia('(max-height: 480px) and (min-width: 600px)');
 /** D1440 : assez large pour que le visiophone prenne une colonne entière. */
 const grand = window.matchMedia('(min-width: 1600px)');
 const CLE_COLONNE = 'fondation.colonne.repliee';
@@ -86,6 +88,8 @@ const CLE_TUS = 'fondation.conseils.tus';
 export const ui = $state<{
   /** Vrai sur un écran étroit (téléphone) : mise en page mobile de la maquette. */
   etroit: boolean;
+  /** D1508 : un téléphone couché. */
+  couche: boolean;
   /** D1440 : un grand écran (1600 px et plus). */
   grand: boolean;
   selection: Selection | null;
@@ -136,6 +140,7 @@ export const ui = $state<{
   conseilsTus: string[];
 }>({
   etroit: etroit.matches,
+  couche: etroit.matches && couche.matches,
   grand: grand.matches,
   selection: null,
   appel: null,
@@ -250,7 +255,9 @@ retour.fermer = () => {
 grand.addEventListener('change', (evenement) => (ui.grand = evenement.matches));
 etroit.addEventListener('change', (evenement) => {
   ui.etroit = evenement.matches;
+  ui.couche = etroit.matches && couche.matches;
 });
+couche.addEventListener('change', () => (ui.couche = etroit.matches && couche.matches));
 
 export function selectionner(selection: Selection | null): void {
   ui.selection = selection;

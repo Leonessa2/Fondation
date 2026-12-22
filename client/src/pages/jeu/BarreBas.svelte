@@ -85,14 +85,23 @@
     background: #ffb547;
     color: #1c1002;
   }
-  /* D1432 (M17) : téléphone couché, l'image et le nom côte à côte. */
+  /* D1508 : téléphone couché, une colonne à droite, sous le pouce. */
   @media (max-height: 480px) and (min-width: 600px) {
     .bas {
-      height: calc(44px + env(safe-area-inset-bottom));
+      flex-direction: column;
+      height: auto;
+      padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) 0;
+      border-top: 0;
+      border-left: 1px solid rgba(120, 190, 255, 0.14);
     }
     .bas :global(.onglet) {
-      flex-direction: row;
-      gap: 8px;
+      border-top: 0;
+      border-right: 2px solid transparent;
+      font-size: 12px;
+      letter-spacing: 0;
+    }
+    .bas :global(.onglet.actif) {
+      border-right-color: #43d1ff;
     }
   }
   .onglet.ferme {
