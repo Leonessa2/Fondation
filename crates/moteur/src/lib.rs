@@ -78,6 +78,7 @@ pub mod marees;
 pub mod missiles;
 pub mod missions;
 pub mod modules_ligne;
+pub mod montages;
 pub mod ordres;
 pub mod parlement;
 pub mod peuplement;

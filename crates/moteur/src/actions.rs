@@ -695,6 +695,12 @@ pub enum Action {
         montage: crate::faconneuse::MontageLigne,
     },
 
+    /// D1628 : sauvegarder le plan de montage d'un objet du Constructeur.
+    SauvegarderMontage {
+        recette: String,
+        plan: crate::montages::PlanMontage,
+    },
+
     /// D1433 : goûter un plat à la Cuisine : le carnet garde ce que donne chaque combinaison.
     GouterPlat {
         montage: crate::cuisine::MontageCuisine,
@@ -1153,6 +1159,8 @@ pub enum Refus {
     PilleurParti,
     /// D1124 : le test de la ligne n'est pas conforme : la pièce voulue n'arrive pas seule à la sortie (D342).
     LigneNonConforme,
+    /// D1628 : il manque des étapes au plan de montage, ou deux bras s'attendent.
+    MontageIncomplet,
     /// D1170 : il faut un Réparateur dans la flotte.
     ReparateurRequis,
 }
@@ -4634,6 +4642,9 @@ fn appliquer(
         }
         Action::SauvegarderPlan { montage } => {
             crate::faconneuse::sauvegarder_plan(d, etat, montage)
+        }
+        Action::SauvegarderMontage { recette, plan } => {
+            crate::montages::sauvegarder(d, etat, recette, plan)
         }
         Action::GouterPlat { montage } => crate::cuisine::gouter(d, etat, montage, maintenant),
         Action::SauvegarderCuisine { ligne, montage } => {

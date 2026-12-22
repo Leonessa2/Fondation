@@ -11,6 +11,7 @@ use moteur::donnees::Donnees;
 use moteur::etat::{EtatBase, Ligne, TUTO_LIBRE};
 use moteur::faconneuse;
 use moteur::kits;
+use moteur::montages;
 use moteur::temps::avancer_avec;
 use moteur::types::{Combustible, IdBatiment, Ligue};
 
@@ -51,6 +52,13 @@ fn base(d: &Donnees, niveau: u32, bras: bool) -> EtatBase {
     let mut e = EtatBase::neuve_avec(d, DEBUT);
     e.tutoriel = TUTO_LIBRE;
     e.ligue = Some(Ligue::Worker);
+    // SIM_GRAINE=1, 2… : d'autres commandes de compagnies, pour ne pas juger sur une seule partie.
+    if let Some(g) = std::env::var("SIM_GRAINE")
+        .ok()
+        .and_then(|g| g.parse::<u32>().ok())
+    {
+        e.emplacement = g;
+    }
     for b in IdBatiment::TOUS {
         if !e.installes.contains(&b)
             && (ATELIERS.contains(&b)
@@ -244,8 +252,22 @@ fn meilleurs(d: &Donnees, e: &EtatBase) -> Vec<(f64, IdBatiment, String, String,
     let mut liste = Vec::new();
     let machines = bilan::calculer_avec(d, e).machines;
     for b in [IdBatiment::Constructeur, IdBatiment::Assembleuse] {
-        let par_h = machines.get(&b).map_or(0.0, |m| m.capacite_h).max(1.0);
-        for r in moteur::ateliers::recettes(d, b) {
+        // La cadence du bilan est celle de ce qu'il monte : on la ramène à un assemblage ordinaire (D1628 : avec son plan).
+        let temps = |r: &moteur::donnees::RecetteFaconneuse| match b {
+            IdBatiment::Constructeur => r.temps() * montages::part(d, e, &r.id),
+            _ => r.temps(),
+        };
+        let machine = match b {
+            IdBatiment::Constructeur => &e.constructeur,
+            _ => &e.assembleuse,
+        };
+        let recettes = moteur::ateliers::recettes(d, b);
+        let choisie = recettes
+            .iter()
+            .find(|r| Some(&r.id) == machine.recette.as_ref());
+        let par_h = machines.get(&b).map_or(0.0, |m| m.capacite_h) * choisie.map_or(1.0, temps);
+        let par_h = par_h.max(1.0);
+        for r in recettes {
             let Some(prix) = d.rachat(&r.sortie, "sellr") else {
                 continue;
             };
@@ -255,7 +277,7 @@ fn meilleurs(d: &Donnees, e: &EtatBase) -> Vec<(f64, IdBatiment, String, String,
             if !ch.matieres.is_empty() || !ch.a_monter.is_empty() || !ch.files_pleines.is_empty() {
                 continue;
             }
-            let h = r.duree.unwrap_or(1.0) / par_h;
+            let h = temps(r) / par_h;
             liste.push((
                 prix * r.quantite / h.max(0.05),
                 b,
@@ -267,6 +289,17 @@ fn meilleurs(d: &Donnees, e: &EtatBase) -> Vec<(f64, IdBatiment, String, String,
     }
     liste.sort_by(|a, b| b.0.total_cmp(&a.0));
     liste
+}
+
+/// D1628 : le plan de montage de ce qu'il va lancer, une fois par objet. `SIM_SANS_PLAN` : le montage d'usine.
+fn planifier(d: &Donnees, e: &mut EtatBase, recette: &str, t: i64, c: &mut Compte) {
+    if e.plans_montage.contains_key(recette) || std::env::var("SIM_SANS_PLAN").is_ok() {
+        return;
+    }
+    let nb = montages::bras(d, e.niveau(IdBatiment::Constructeur));
+    let plan = montages::meilleur(d, recette, nb).1;
+    let recette = recette.to_string();
+    agir(d, e, Action::SauvegarderMontage { recette, plan }, t, c);
 }
 
 fn passer(d: &Donnees, e: &mut EtatBase, essai: &Essai, t: i64, c: &mut Compte) {
@@ -322,6 +355,9 @@ fn passer(d: &Donnees, e: &mut EtatBase, essai: &Essai, t: i64, c: &mut Compte) 
                 if lances == 3 {
                     break;
                 }
+                if b == Constructeur {
+                    planifier(d, e, &recette, t, c);
+                }
                 let r = moteur::ateliers::recettes(d, b)
                     .iter()
                     .find(|r| r.id == recette)
@@ -367,6 +403,7 @@ fn passer(d: &Donnees, e: &mut EtatBase, essai: &Essai, t: i64, c: &mut Compte) 
         }
         But::Kits => {
             let recette = "kit_soute_n1".to_string();
+            planifier(d, e, &recette, t, c);
             for quantite in [24, 12, 6, 3, 1] {
                 let possible = chaine::prevoir(d, e, Constructeur, &recette, quantite)
                     .is_ok_and(|x| x.matieres.is_empty() && x.files_pleines.is_empty());
@@ -426,6 +463,9 @@ fn honorer(d: &Donnees, e: &mut EtatBase, t: i64, c: &mut Compte) {
                 .collect(),
         };
         for recette in recettes {
+            if x.batiment == IdBatiment::Constructeur {
+                planifier(d, e, &recette, t, c);
+            }
             let a = Action::LancerChaine {
                 batiment: x.batiment,
                 recette,
@@ -497,6 +537,8 @@ pub fn tableau(d: &Donnees, jours: i64) {
         let liste: Vec<_> = [5, 10, 20, 30]
             .into_iter()
             .flat_map(|n| essais.iter().map(move |x| (n, x)))
+            // SIM_SEUL=Commandes : ces joueurs-là seulement.
+            .filter(|(_, x)| std::env::var("SIM_SEUL").map_or(true, |s| x.nom.contains(&s)))
             .map(|(n, x)| s.spawn(move || mesurer(d, n, x, jours)))
             .collect();
         for l in liste {

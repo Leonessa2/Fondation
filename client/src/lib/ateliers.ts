@@ -8,7 +8,7 @@ import type { LigneSauvee } from '../types/LigneSauvee';
 import type { PieceLigne } from '../types/PieceLigne';
 import type { RecetteFaconneuse } from '../types/RecetteFaconneuse';
 import type { VueBase } from '../types/VueBase';
-import { nomObjet } from './base.svelte';
+import { nomObjet, plansMontage } from './base.svelte';
 import { cheminBatiment, CHEMIN_METROPOLE } from './ecrans';
 import { enParallele, ligneEnMarche, ligneSauvee, nbLignesFaconneuse, piecesParCoulee, PREFIXE, tempsCoulee } from './faconneuse';
 
@@ -162,7 +162,22 @@ export function dureeLot(c: Donnees, vue: VueBase, atelier: Atelier, r: Fiche): 
   if (!machine || machine.capacite_h <= 0) return null;
   // La cadence du bilan est celle du plan choisi : on la ramène à un assemblage ordinaire.
   const choisi = c.production[atelier].recette.find((x) => x.id === vue.etat[atelier]?.recette);
-  return (r.duree ?? 1) / (machine.capacite_h * (choisi?.duree ?? 1));
+  return ((r.duree ?? 1) * partMontage(vue, atelier, r.id)) / (machine.capacite_h * (choisi?.duree ?? 1) * partMontage(vue, atelier, choisi?.id));
+}
+
+/** D1628 : ce que le plan de montage laisse du temps d'usine (1 : pas de plan, ou un autre atelier). */
+function partMontage(vue: VueBase, atelier: Atelier, recette?: string): number {
+  return atelier === 'constructeur' && recette ? (plansMontage(vue)[recette]?.[0] ?? 1) : 1;
+}
+
+/** D1628 : secondes (réelles) d'un montage d'usine au Constructeur, sans plan ; à l'arrêt, celles de sa pleine cadence. */
+export function dureeUsine(c: Donnees, vue: VueBase, recette: string): number {
+  const r = c.production.constructeur.recette.find((x) => x.id === recette);
+  if (!r) return 1;
+  const lot = dureeLot(c, vue, 'constructeur', r as Fiche);
+  if (lot !== null) return (lot / partMontage(vue, 'constructeur', recette)) * 3600;
+  const p = c.production.constructeur;
+  return ((r.duree ?? 1) / (p.base_par_h * (1 + p.par_niveau * ((vue.etat.batiments.constructeur?.niveau ?? 1) - 1)))) * 3600;
 }
 
 /** Le meilleur rachat d'un objet en Métropole, en TX (0 : personne n'en veut). */

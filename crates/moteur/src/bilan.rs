@@ -655,6 +655,14 @@ fn flux(
             .recette
             .as_ref()
             .and_then(|id| p.constructeur.recettes.iter().find(|r| &r.id == id));
+        // D1628 : le plan de montage de la base raccourcit la recette.
+        let montee = recette
+            .filter(|r| etat.plans_montage.contains_key(&r.id))
+            .map(|r| RecetteFaconneuse {
+                duree: Some(r.temps() * crate::montages::part(d, etat, &r.id)),
+                ..r.clone()
+            });
+        let recette = montee.as_ref().or(recette);
         let capacite = nominal * facteur * branche(kb);
         let machine = assembler(
             etat,

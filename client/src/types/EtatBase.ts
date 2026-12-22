@@ -37,6 +37,7 @@ import type { Location } from "./Location";
 import type { Lois } from "./Lois";
 import type { ManqueMine } from "./ManqueMine";
 import type { Message } from "./Message";
+import type { PlanMontage } from "./PlanMontage";
 import type { PlanetePerdue } from "./PlanetePerdue";
 import type { PointInteret } from "./PointInteret";
 import type { Position } from "./Position";
@@ -78,6 +79,10 @@ lignes_faconneuse?: Array<LigneSauvee | null>,
  * D1610 : le carnet de plans de la Façonneuse : le dernier montage sauvegardé de chaque pièce, à relancer d'un geste.
  */
 plans_faconneuse?: { [key in string]: LigneSauvee }, 
+/**
+ * D1628 : les plans de montage du Constructeur, un par objet.
+ */
+plans_montage?: { [key in string]: PlanMontage }, 
 /**
  * D1625 : les matériaux mis de côté pour les prochaines améliorations, dans l'ordre où le colon les a demandées.
  */

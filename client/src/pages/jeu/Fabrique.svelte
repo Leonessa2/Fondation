@@ -3,7 +3,7 @@
   // rayon ; au milieu, la fiche du produit choisi (ce qu'il faut, ce qu'on a, d'où ça vient) et un seul bouton, qui choisit,
   // charge et lance ; à droite, l'Entrée et la Sortie. En haut, la commande en cours et la file.
   import { untrack } from 'svelte';
-  import { agir, jeu, nomObjet, descriptionObjet, quantiteCourte } from '../../lib/base.svelte';
+  import { agir, jeu, nomObjet, descriptionObjet, plansMontage, quantiteCourte } from '../../lib/base.svelte';
   import {
     aRamener,
     auxSorties,
@@ -25,6 +25,7 @@
   import { aller } from '../../lib/etat.svelte';
   import { cpuLigne, machinesDuColon, moulesDuColon, piecesParCoulee } from '../../lib/faconneuse';
   import { duree, nombre, remplir } from '../../lib/format';
+  import { ui } from '../../lib/interface.svelte';
   import textes from '../../textes/fr.json';
   import type { Action } from '../../types/Action';
   import type { VueBase } from '../../types/VueBase';
@@ -34,8 +35,10 @@
   import Chaine from './Chaine.svelte';
   import CommandesClients from './CommandesClients.svelte';
   import FileAtelier from './FileAtelier.svelte';
+  import EtoilesMontage from './EtoilesMontage.svelte';
   import Garder from './Garder.svelte';
   import ImageObjet from './ImageObjet.svelte';
+  import MontageConstructeur from './MontageConstructeur.svelte';
   import MontageFaconneuse from './MontageFaconneuse.svelte';
 
   let { vue, batiment }: { vue: VueBase; batiment: Atelier } = $props();
@@ -65,6 +68,17 @@
   const nbPretes = $derived([...pretes.values()].filter((n) => n > 0).length);
   /** D1627 : la collection du Constructeur : ce que la base a déjà monté au moins une fois. */
   const montes = $derived(recettes.filter((r) => vue.etat.sorties_faites?.[r.sortie] !== undefined).length);
+  /** D1628 : les plans de montage du Constructeur : recette → [temps en part de l'usine, étoiles]. */
+  const plans = $derived(batiment === 'constructeur' ? plansMontage(vue) : {});
+  const etoiles = $derived(Object.values(plans).reduce((n, p) => n + p[1], 0));
+  let plan = $state<Fiche | null>(null);
+  function touche(e: KeyboardEvent) {
+    const ecrit = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement;
+    if (batiment !== 'constructeur' || plan || ecrit || e.ctrlKey || e.altKey || e.metaKey || e.key.toLowerCase() !== 'm') return;
+    if (document.querySelector('[role="dialog"], [aria-modal="true"]') || !ouverte(vise)) return;
+    e.preventDefault();
+    plan = vise;
+  }
   /** Les rayons, dans l'ordre des données du jeu. */
   const listeRayons = $derived([...new Set(recettes.map((r) => r.rayon ?? 'divers'))]);
 
@@ -176,7 +190,7 @@
 
   <div class="corps">
     <div class="liste">
-      {#if batiment === 'constructeur'}<p class="collection">{remplir(textes.jeu.moment.collection, { n: montes, total: recettes.length })}</p>{/if}
+      {#if batiment === 'constructeur'}<p class="collection">{remplir(textes.jeu.moment.collection, { n: montes, total: recettes.length })}{#if etoiles} · {remplir(textes.jeu.montage.total, { n: etoiles, total: recettes.length * 3 })}{/if}</p>{/if}
       <input type="search" placeholder={t.chercher} aria-label={t.chercher} bind:value={cherche} oninput={() => ((choisie = null), (pile = []))} />
       <div class="rayons" role="tablist" aria-label={t.plans}>
         {#each [PRETS, ...listeRayons] as id (id)}
@@ -191,7 +205,7 @@
           <li>
             <button class="produit" aria-current={cle(vise) === cle(r)} class:ferme={!ouverte(r)} onclick={() => choisir(cle(r))}>
               <ImageObjet objet={r.sortie} taille={34} />
-              <span class="nom">{nomObjet(r.sortie)}{#if batiment === 'constructeur' && vue.etat.sorties_faites?.[r.sortie] !== undefined}<i class="fait" title={t.deja_monte}> ✓</i>{/if}</span>
+              <span class="nom">{nomObjet(r.sortie)}{#if batiment === 'constructeur' && vue.etat.sorties_faites?.[r.sortie] !== undefined}<i class="fait" title={t.deja_monte}> ✓</i>{/if}{#if plans[r.id]}<EtoilesMontage n={plans[r.id][1]} taille={11} />{/if}</span>
               {#if niveau < (r.niveau ?? 0)}<small class="verrou">{remplir(t.niv, { n: r.niveau ?? 0 })}</small>
               {:else if !ouverte(r)}<small class="verrou">{t.workers}</small>
               {:else if r.piece && !r.plan}<small class="verrou">{t.a_monter}</small>
@@ -218,6 +232,12 @@
             {#if commandes > 0}<span class="bon">{remplir(t.deja_commandes, { n: nombre(commandes) })}</span>{/if}
             {#if vise.niveau}<span class:wa={niveau < vise.niveau}>{remplir(t.niveau_requis, { nom: nomsBatiments[batiment].nom, n: vise.niveau })}</span>{/if}
           </p>
+          {#if batiment === 'constructeur' && ouverte(vise)}
+            <p class="faits montage">
+              {#if plans[vise.id]}<EtoilesMontage n={plans[vise.id][1]} /><span class="bon">{remplir(textes.jeu.montage.gagne, { p: nombre((1 - plans[vise.id][0]) * 100) })}</span>{:else}<span>{textes.jeu.montage.aide_usine}</span>{/if}
+              <button class="btn ghost" onclick={() => (plan = vise)}>{textes.jeu.montage.ouvrir}{ui.etroit ? '' : ' [M]'}</button>
+            </p>
+          {/if}
           {#if vise.plan}
             <p class="faits">
               <span>{remplir(vise.plan.mesures.perte > 0 ? t.plan_donne : t.plan_sans_perte, { n: nombre(piecesParCoulee(vise.plan), piecesParCoulee(vise.plan) % 1 ? 1 : 0), p: nombre(vise.plan.mesures.perte * 100) })}</span>
@@ -335,6 +355,11 @@
   </div>
 </section>
 
+<svelte:window onkeydown={touche} />
+
+{#if plan}
+  <MontageConstructeur {vue} recette={plan.id} sortie={plan.sortie} fermer={() => (plan = null)} />
+{/if}
 {#if montage && vise.piece}
   <MontageFaconneuse {vue} piece={{ id: vise.sortie, metal: vise.metal ?? 'fer', moule: moules.includes(vise.piece.moule) ? vise.piece.moule : 'lingot' }} fermer={() => (montage = false)} />
 {/if}

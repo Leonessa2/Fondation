@@ -789,7 +789,7 @@ id = "robx_1"
 rayon = "robots"
 sortie = "robx_1"
 quantite = 1.0
-duree = 0.5
+duree = 1.0
 ligue = "worker"
 entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "barre", quantite = 2.0 }, { objet = "fixation", quantite = 1.0 }]
 
@@ -798,7 +798,7 @@ id = "robot_ouvrier"
 rayon = "robots"
 sortie = "robot_ouvrier"
 quantite = 1.0
-duree = 0.5
+duree = 1.0
 ligue = "worker"
 entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "vis", quantite = 8.0 }]
 
@@ -807,7 +807,7 @@ id = "androide_1"
 rayon = "robots"
 sortie = "androide_1"
 quantite = 1.0
-duree = 1.0
+duree = 2.0
 ligue = "worker"
 entrees = [{ objet = "composite", quantite = 2.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "vis", quantite = 4.0 }]
 
@@ -816,7 +816,7 @@ id = "ia_bord"
 rayon = "robots"
 sortie = "ia_bord"
 quantite = 1.0
-duree = 0.5
+duree = 1.0
 ligue = "worker"
 entrees = [{ objet = "calculateur", quantite = 1.0 }, { objet = "capteur", quantite = 1.0 }]
 
@@ -825,7 +825,7 @@ id = "baie_1"
 rayon = "robots"
 sortie = "baie_1"
 quantite = 1.0
-duree = 1.0
+duree = 2.0
 ligue = "worker"
 entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "faisceau", quantite = 1.0 }, { objet = "fixation", quantite = 1.0 }]
 
@@ -836,7 +836,7 @@ id = "veh_poste"
 rayon = "vehicule"
 sortie = "veh_poste"
 quantite = 1.0
-duree = 0.5
+duree = 1.0
 ligue = "worker"
 entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "capteur", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "composite", quantite = 2.0 }, { objet = "fixation", quantite = 1.0 }]
 
@@ -845,7 +845,7 @@ id = "veh_generateur"
 rayon = "vehicule"
 sortie = "veh_generateur"
 quantite = 1.0
-duree = 0.5
+duree = 1.0
 ligue = "worker"
 entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "rouleau_b", quantite = 1.0 }, { objet = "cable_r", quantite = 2.0 }, { objet = "fixation", quantite = 1.0 }]
 
@@ -854,7 +854,7 @@ id = "veh_turbine"
 rayon = "vehicule"
 sortie = "veh_turbine"
 quantite = 1.0
-duree = 1.0
+duree = 2.0
 ligue = "worker"
 entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "helice", quantite = 2.0 }, { objet = "moteur_elec", quantite = 2.0 }, { objet = "faisceau", quantite = 1.0 }, { objet = "composite", quantite = 1.0 }, { objet = "fixation", quantite = 1.0 }]
 
@@ -863,7 +863,7 @@ id = "veh_moteur"
 rayon = "vehicule"
 sortie = "veh_moteur"
 quantite = 1.0
-duree = 1.0
+duree = 2.0
 ligue = "worker"
 entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "engrenage", quantite = 2.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "composite", quantite = 2.0 }, { objet = "fixation", quantite = 1.0 }]
 
@@ -872,7 +872,7 @@ id = "veh_combat"
 rayon = "vehicule"
 sortie = "veh_combat"
 quantite = 1.0
-duree = 1.0
+duree = 2.0
 ligue = "worker"
 entrees = [{ objet = "plaque_blindee", quantite = 1.0 }, { objet = "moteur_elec", quantite = 2.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "poutre", quantite = 1.0 }, { objet = "fixation", quantite = 2.0 }]
 
@@ -881,7 +881,7 @@ id = "veh_structure"
 rayon = "vehicule"
 sortie = "veh_structure"
 quantite = 1.0
-duree = 1.0
+duree = 2.0
 ligue = "worker"
 entrees = [{ objet = "poutre", quantite = 3.0 }, { objet = "plaque", quantite = 1.0 }, { objet = "composite", quantite = 4.0 }, { objet = "fixation", quantite = 1.0 }]
 
@@ -890,7 +890,7 @@ id = "veh_atelier"
 rayon = "vehicule"
 sortie = "veh_atelier"
 quantite = 1.0
-duree = 1.0
+duree = 2.0
 ligue = "worker"
 entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "engrenage", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "fixation", quantite = 2.0 }]
 
@@ -899,7 +899,7 @@ id = "moteur_m4"
 rayon = "vehicule"
 sortie = "moteur_m4"
 quantite = 1.0
-duree = 1.0
+duree = 2.0
 ligue = "worker"
 entrees = [{ objet = "engrenage", quantite = 4.0 }, { objet = "moteur_elec", quantite = 2.0 }, { objet = "plaque", quantite = 2.0 }, { objet = "faisceau", quantite = 1.0 }]
 
@@ -908,7 +908,7 @@ id = "moteur_z8"
 rayon = "vehicule"
 sortie = "moteur_z8"
 quantite = 1.0
-duree = 1.0
+duree = 2.0
 ligue = "worker"
 entrees = [{ objet = "helice", quantite = 4.0 }, { objet = "moteur_elec", quantite = 3.0 }, { objet = "plaque", quantite = 2.0 }, { objet = "capteur", quantite = 1.0 }, { objet = "titane", quantite = 10.0 }]
 
@@ -919,7 +919,7 @@ id = "buggy"
 rayon = "chassis"
 sortie = "buggy"
 quantite = 1.0
-duree = 2.0
+duree = 5.0
 ligue = "worker"
 entrees = [{ objet = "poutre", quantite = 3.0 }, { objet = "plaque", quantite = 2.0 }, { objet = "composite", quantite = 18.0 }, { objet = "faisceau", quantite = 2.0 }, { objet = "fixation", quantite = 4.0 }]
 
@@ -928,7 +928,7 @@ id = "eclaireur"
 rayon = "chassis"
 sortie = "eclaireur"
 quantite = 1.0
-duree = 3.0
+duree = 9.0
 niveau = 3
 ligue = "worker"
 entrees = [{ objet = "poutre", quantite = 4.0 }, { objet = "plaque", quantite = 3.0 }, { objet = "composite", quantite = 16.0 }, { objet = "faisceau", quantite = 4.0 }, { objet = "capteur", quantite = 3.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "titane", quantite = 20.0 }, { objet = "fixation", quantite = 4.0 }]
@@ -938,7 +938,7 @@ id = "maraudeur"
 rayon = "chassis"
 sortie = "maraudeur"
 quantite = 1.0
-duree = 4.0
+duree = 12.0
 niveau = 3
 ligue = "worker"
 entrees = [{ objet = "poutre", quantite = 6.0 }, { objet = "plaque", quantite = 5.0 }, { objet = "plaque_blindee", quantite = 2.0 }, { objet = "composite", quantite = 24.0 }, { objet = "faisceau", quantite = 4.0 }, { objet = "moteur_elec", quantite = 2.0 }, { objet = "fixation", quantite = 6.0 }]
@@ -948,7 +948,7 @@ id = "chasseur"
 rayon = "chassis"
 sortie = "chasseur"
 quantite = 1.0
-duree = 4.0
+duree = 12.0
 niveau = 3
 ligue = "worker"
 entrees = [{ objet = "poutre", quantite = 3.0 }, { objet = "plaque", quantite = 4.0 }, { objet = "plaque_blindee", quantite = 2.0 }, { objet = "composite", quantite = 12.0 }, { objet = "faisceau", quantite = 4.0 }, { objet = "capteur", quantite = 1.0 }, { objet = "moteur_elec", quantite = 2.0 }, { objet = "titane", quantite = 30.0 }, { objet = "fixation", quantite = 4.0 }]
@@ -958,7 +958,7 @@ id = "cargo"
 rayon = "chassis"
 sortie = "cargo"
 quantite = 1.0
-duree = 4.0
+duree = 12.0
 niveau = 3
 ligue = "worker"
 entrees = [{ objet = "poutre", quantite = 8.0 }, { objet = "plaque", quantite = 6.0 }, { objet = "composite", quantite = 44.0 }, { objet = "faisceau", quantite = 4.0 }, { objet = "moteur_elec", quantite = 3.0 }, { objet = "fixation", quantite = 6.0 }]
@@ -968,7 +968,7 @@ id = "ravitailleur"
 rayon = "chassis"
 sortie = "ravitailleur"
 quantite = 1.0
-duree = 4.0
+duree = 12.0
 niveau = 6
 ligue = "worker"
 entrees = [{ objet = "poutre", quantite = 7.0 }, { objet = "plaque", quantite = 8.0 }, { objet = "composite", quantite = 38.0 }, { objet = "helice", quantite = 4.0 }, { objet = "faisceau", quantite = 4.0 }, { objet = "moteur_elec", quantite = 4.0 }, { objet = "fixation", quantite = 6.0 }]
@@ -978,7 +978,7 @@ id = "reparateur"
 rayon = "chassis"
 sortie = "reparateur"
 quantite = 1.0
-duree = 4.0
+duree = 12.0
 niveau = 6
 ligue = "worker"
 entrees = [{ objet = "poutre", quantite = 6.0 }, { objet = "plaque", quantite = 4.0 }, { objet = "composite", quantite = 24.0 }, { objet = "machine_bras", quantite = 3.0 }, { objet = "faisceau", quantite = 4.0 }, { objet = "circuit", quantite = 3.0 }, { objet = "fixation", quantite = 5.0 }]
@@ -988,7 +988,7 @@ id = "logistique"
 rayon = "chassis"
 sortie = "logistique"
 quantite = 1.0
-duree = 5.0
+duree = 16.0
 niveau = 6
 ligue = "worker"
 entrees = [{ objet = "poutre", quantite = 8.0 }, { objet = "plaque", quantite = 8.0 }, { objet = "composite", quantite = 36.0 }, { objet = "calculateur", quantite = 2.0 }, { objet = "capteur", quantite = 4.0 }, { objet = "faisceau", quantite = 4.0 }, { objet = "moteur_elec", quantite = 3.0 }, { objet = "fixation", quantite = 7.0 }]
@@ -998,7 +998,7 @@ id = "bombardier"
 rayon = "chassis"
 sortie = "bombardier"
 quantite = 1.0
-duree = 5.0
+duree = 16.0
 niveau = 6
 ligue = "worker"
 entrees = [{ objet = "poutre", quantite = 7.0 }, { objet = "plaque", quantite = 6.0 }, { objet = "plaque_blindee", quantite = 4.0 }, { objet = "composite", quantite = 30.0 }, { objet = "faisceau", quantite = 5.0 }, { objet = "moteur_elec", quantite = 4.0 }, { objet = "titane", quantite = 30.0 }, { objet = "fixation", quantite = 6.0 }]
@@ -1008,7 +1008,7 @@ id = "furtif"
 rayon = "chassis"
 sortie = "furtif"
 quantite = 1.0
-duree = 6.0
+duree = 20.0
 niveau = 10
 ligue = "worker"
 entrees = [{ objet = "poutre", quantite = 3.0 }, { objet = "plaque", quantite = 4.0 }, { objet = "plaque_blindee", quantite = 4.0 }, { objet = "composite", quantite = 16.0 }, { objet = "capteur", quantite = 6.0 }, { objet = "calculateur", quantite = 3.0 }, { objet = "faisceau", quantite = 8.0 }, { objet = "moteur_elec", quantite = 3.0 }, { objet = "titane", quantite = 120.0 }, { objet = "fixation", quantite = 5.0 }]
@@ -1018,7 +1018,7 @@ id = "destroyer"
 rayon = "chassis"
 sortie = "destroyer"
 quantite = 1.0
-duree = 8.0
+duree = 28.0
 niveau = 10
 ligue = "worker"
 entrees = [{ objet = "poutre", quantite = 14.0 }, { objet = "plaque", quantite = 9.0 }, { objet = "plaque_blindee", quantite = 9.0 }, { objet = "composite", quantite = 44.0 }, { objet = "faisceau", quantite = 8.0 }, { objet = "moteur_elec", quantite = 4.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "fixation", quantite = 12.0 }]
@@ -1028,7 +1028,7 @@ id = "porte_vaisseaux"
 rayon = "chassis"
 sortie = "porte_vaisseaux"
 quantite = 1.0
-duree = 10.0
+duree = 36.0
 niveau = 12
 ligue = "worker"
 entrees = [{ objet = "poutre", quantite = 20.0 }, { objet = "plaque", quantite = 14.0 }, { objet = "plaque_blindee", quantite = 8.0 }, { objet = "composite", quantite = 80.0 }, { objet = "faisceau", quantite = 10.0 }, { objet = "moteur_elec", quantite = 8.0 }, { objet = "calculateur", quantite = 2.0 }, { objet = "fixation", quantite = 16.0 }]
@@ -1038,7 +1038,7 @@ id = "cuirasse"
 rayon = "chassis"
 sortie = "cuirasse"
 quantite = 1.0
-duree = 16.0
+duree = 60.0
 niveau = 16
 ligue = "worker"
 entrees = [{ objet = "poutre", quantite = 26.0 }, { objet = "plaque", quantite = 20.0 }, { objet = "plaque_blindee", quantite = 26.0 }, { objet = "composite", quantite = 80.0 }, { objet = "faisceau", quantite = 14.0 }, { objet = "moteur_elec", quantite = 8.0 }, { objet = "calculateur", quantite = 3.0 }, { objet = "titane", quantite = 80.0 }, { objet = "fixation", quantite = 20.0 }]
@@ -1048,7 +1048,7 @@ id = "station_radar"
 rayon = "chassis"
 sortie = "station_radar"
 quantite = 1.0
-duree = 24.0
+duree = 90.0
 niveau = 20
 ligue = "worker"
 entrees = [{ objet = "poutre", quantite = 40.0 }, { objet = "plaque", quantite = 30.0 }, { objet = "composite", quantite = 200.0 }, { objet = "faisceau", quantite = 20.0 }, { objet = "capteur", quantite = 30.0 }, { objet = "calculateur", quantite = 5.0 }, { objet = "moteur_elec", quantite = 8.0 }, { objet = "fixation", quantite = 24.0 }]
@@ -1058,7 +1058,7 @@ id = "station_marchande"
 rayon = "chassis"
 sortie = "station_marchande"
 quantite = 1.0
-duree = 24.0
+duree = 90.0
 niveau = 20
 ligue = "worker"
 entrees = [{ objet = "poutre", quantite = 50.0 }, { objet = "plaque", quantite = 34.0 }, { objet = "composite", quantite = 240.0 }, { objet = "faisceau", quantite = 20.0 }, { objet = "moteur_elec", quantite = 10.0 }, { objet = "calculateur", quantite = 3.0 }, { objet = "fixation", quantite = 30.0 }]
@@ -1070,7 +1070,7 @@ id = "tourelle_normale_1"
 rayon = "defense"
 sortie = "tourelle_normale_1"
 quantite = 1.0
-duree = 1.0
+duree = 2.0
 ligue = "worker"
 entrees = [{ objet = "plaque_blindee", quantite = 1.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "poutre", quantite = 1.0 }, { objet = "barre", quantite = 8.0 }, { objet = "fixation", quantite = 1.0 }]
 
@@ -1079,7 +1079,7 @@ id = "tourelle_percante_1"
 rayon = "defense"
 sortie = "tourelle_percante_1"
 quantite = 1.0
-duree = 1.0
+duree = 2.0
 ligue = "worker"
 entrees = [{ objet = "plaque_blindee", quantite = 1.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "poutre", quantite = 3.0 }, { objet = "fixation", quantite = 1.0 }]
 
@@ -1088,7 +1088,7 @@ id = "tourelle_siege_1"
 rayon = "defense"
 sortie = "tourelle_siege_1"
 quantite = 1.0
-duree = 1.0
+duree = 2.0
 ligue = "worker"
 entrees = [{ objet = "plaque_blindee", quantite = 1.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "poutre", quantite = 1.0 }, { objet = "disque", quantite = 4.0 }, { objet = "fixation", quantite = 1.0 }]
 
@@ -1097,7 +1097,7 @@ id = "tourelle_magique_1"
 rayon = "defense"
 sortie = "tourelle_magique_1"
 quantite = 1.0
-duree = 1.0
+duree = 2.0
 ligue = "worker"
 entrees = [{ objet = "plaque_blindee", quantite = 1.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "circuit", quantite = 2.0 }, { objet = "capteur", quantite = 1.0 }, { objet = "rouleau_b", quantite = 1.0 }, { objet = "fixation", quantite = 1.0 }]
 
@@ -1106,7 +1106,7 @@ id = "tourelle_chaos_1"
 rayon = "defense"
 sortie = "tourelle_chaos_1"
 quantite = 1.0
-duree = 1.0
+duree = 2.0
 ligue = "worker"
 entrees = [{ objet = "plaque_blindee", quantite = 1.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "demi", quantite = 4.0 }, { objet = "croisillon", quantite = 2.0 }, { objet = "fixation", quantite = 1.0 }]
 
@@ -1115,7 +1115,7 @@ id = "tourelle_heros_1"
 rayon = "defense"
 sortie = "tourelle_heros_1"
 quantite = 1.0
-duree = 1.0
+duree = 2.0
 ligue = "worker"
 entrees = [{ objet = "plaque_blindee", quantite = 1.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "circuit", quantite = 3.0 }, { objet = "disque_j", quantite = 2.0 }, { objet = "fixation", quantite = 1.0 }]
 
@@ -1124,7 +1124,7 @@ id = "gen_bouclier_1"
 rayon = "defense"
 sortie = "gen_bouclier_1"
 quantite = 1.0
-duree = 2.0
+duree = 5.0
 niveau = 3
 ligue = "worker"
 entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "rouleau_b", quantite = 2.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "cellule_energie", quantite = 1.0 }, { objet = "fixation", quantite = 2.0 }]
@@ -1134,7 +1134,7 @@ id = "radar_perimetre_1"
 rayon = "defense"
 sortie = "radar_perimetre_1"
 quantite = 1.0
-duree = 1.0
+duree = 2.0
 ligue = "worker"
 entrees = [{ objet = "capteur", quantite = 2.0 }, { objet = "circuit", quantite = 2.0 }, { objet = "plaque", quantite = 1.0 }, { objet = "cable_b", quantite = 1.0 }]
 
@@ -1143,7 +1143,7 @@ id = "reacteur_dorsal"
 rayon = "defense"
 sortie = "reacteur_dorsal"
 quantite = 1.0
-duree = 2.0
+duree = 5.0
 niveau = 6
 ligue = "worker"
 entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "helice", quantite = 2.0 }, { objet = "moteur_elec", quantite = 4.0 }, { objet = "faisceau", quantite = 2.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "cellule_energie", quantite = 2.0 }, { objet = "titane", quantite = 15.0 }]
@@ -1153,7 +1153,7 @@ id = "charge_breche"
 rayon = "defense"
 sortie = "charge_breche"
 quantite = 1.0
-duree = 4.0
+duree = 12.0
 niveau = 15
 ligue = "worker"
 entrees = [{ objet = "plaque_blindee", quantite = 4.0 }, { objet = "plaque_r", quantite = 4.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "munitions_siege", quantite = 200.0 }, { objet = "carburant", quantite = 100.0 }, { objet = "uranium", quantite = 10.0 }]
@@ -1165,7 +1165,7 @@ id = "regulateur"
 rayon = "modules"
 sortie = "regulateur"
 quantite = 1.0
-duree = 2.0
+duree = 5.0
 niveau = 3
 ligue = "worker"
 entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "calculateur", quantite = 2.0 }, { objet = "capteur", quantite = 3.0 }, { objet = "faisceau", quantite = 2.0 }, { objet = "fixation", quantite = 2.0 }]
@@ -1175,7 +1175,7 @@ id = "economiseur"
 rayon = "modules"
 sortie = "economiseur"
 quantite = 1.0
-duree = 2.0
+duree = 5.0
 niveau = 3
 ligue = "worker"
 entrees = [{ objet = "plaque", quantite = 3.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "capteur", quantite = 2.0 }, { objet = "rouleau_r", quantite = 3.0 }, { objet = "fixation", quantite = 2.0 }]
@@ -1185,7 +1185,7 @@ id = "refroidisseur"
 rayon = "modules"
 sortie = "refroidisseur"
 quantite = 1.0
-duree = 2.0
+duree = 5.0
 niveau = 3
 ligue = "worker"
 entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "helice", quantite = 4.0 }, { objet = "moteur_elec", quantite = 2.0 }, { objet = "rouleau_b", quantite = 2.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "fixation", quantite = 2.0 }]
@@ -1195,7 +1195,7 @@ id = "presse"
 rayon = "modules"
 sortie = "presse"
 quantite = 1.0
-duree = 2.0
+duree = 5.0
 ligue = "worker"
 entrees = [{ objet = "plaque", quantite = 6.0 }, { objet = "poutre", quantite = 6.0 }, { objet = "moteur_elec", quantite = 4.0 }, { objet = "circuit", quantite = 4.0 }, { objet = "fixation", quantite = 6.0 }]
 
@@ -1204,7 +1204,7 @@ id = "packageur"
 rayon = "modules"
 sortie = "packageur"
 quantite = 1.0
-duree = 2.0
+duree = 5.0
 ligue = "worker"
 entrees = [{ objet = "plaque", quantite = 4.0 }, { objet = "poutre", quantite = 2.0 }, { objet = "machine_bras", quantite = 2.0 }, { objet = "composite", quantite = 2.0 }, { objet = "fixation", quantite = 3.0 }]
 
@@ -1213,7 +1213,7 @@ id = "bras_chargeur"
 rayon = "modules"
 sortie = "bras_chargeur"
 quantite = 1.0
-duree = 1.0
+duree = 2.0
 ligue = "worker"
 entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "machine_bras", quantite = 2.0 }, { objet = "fixation", quantite = 3.0 }]
 
@@ -1224,7 +1224,7 @@ id = "chassis_train"
 rayon = "train"
 sortie = "chassis_train"
 quantite = 1.0
-duree = 6.0
+duree = 20.0
 niveau = 6
 ligue = "worker"
 entrees = [{ objet = "plan_chassis_train", quantite = 1.0 }, { objet = "plaque", quantite = 9.0 }, { objet = "poutre", quantite = 8.0 }, { objet = "composite", quantite = 30.0 }, { objet = "moteur_elec", quantite = 4.0 }, { objet = "faisceau", quantite = 4.0 }, { objet = "fixation", quantite = 8.0 }]
@@ -1236,7 +1236,7 @@ id = "machine_tapis2"
 rayon = "machines"
 sortie = "machine_tapis2"
 quantite = 4.0
-duree = 0.5
+duree = 1.0
 ligue = "worker"
 entrees = [{ objet = "machine_tapis", quantite = 4.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }]
 
@@ -1245,7 +1245,7 @@ id = "machine_pont"
 rayon = "machines"
 sortie = "machine_pont"
 quantite = 1.0
-duree = 0.5
+duree = 1.0
 ligue = "worker"
 entrees = [{ objet = "machine_tapis", quantite = 2.0 }, { objet = "poutre", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }]
 
@@ -1254,7 +1254,7 @@ id = "machine_aiguilleur2"
 rayon = "machines"
 sortie = "machine_aiguilleur2"
 quantite = 1.0
-duree = 0.5
+duree = 1.0
 ligue = "worker"
 entrees = [{ objet = "machine_aiguilleur", quantite = 1.0 }, { objet = "faisceau", quantite = 1.0 }, { objet = "circuit", quantite = 2.0 }]
 
@@ -1263,7 +1263,7 @@ id = "machine_coupeuse2"
 rayon = "machines"
 sortie = "machine_coupeuse2"
 quantite = 1.0
-duree = 1.0
+duree = 2.0
 ligue = "worker"
 entrees = [{ objet = "machine_coupeuse", quantite = 1.0 }, { objet = "faisceau", quantite = 1.0 }, { objet = "circuit", quantite = 2.0 }]
 
@@ -1272,7 +1272,7 @@ id = "machine_formeuse2"
 rayon = "machines"
 sortie = "machine_formeuse2"
 quantite = 1.0
-duree = 1.0
+duree = 2.0
 ligue = "worker"
 entrees = [{ objet = "machine_formeuse", quantite = 1.0 }, { objet = "matrice_formeuse", quantite = 3.0 }, { objet = "faisceau", quantite = 1.0 }, { objet = "circuit", quantite = 2.0 }]
 
@@ -1281,7 +1281,7 @@ id = "machine_tourneuse2"
 rayon = "machines"
 sortie = "machine_tourneuse2"
 quantite = 1.0
-duree = 1.0
+duree = 2.0
 ligue = "worker"
 entrees = [{ objet = "machine_tourneuse", quantite = 1.0 }, { objet = "faisceau", quantite = 1.0 }, { objet = "circuit", quantite = 2.0 }]
 
@@ -1290,7 +1290,7 @@ id = "machine_empileuse2"
 rayon = "machines"
 sortie = "machine_empileuse2"
 quantite = 1.0
-duree = 1.0
+duree = 2.0
 ligue = "worker"
 entrees = [{ objet = "machine_empileuse", quantite = 1.0 }, { objet = "faisceau", quantite = 1.0 }, { objet = "circuit", quantite = 2.0 }]
 
@@ -1299,7 +1299,7 @@ id = "machine_peintre2"
 rayon = "machines"
 sortie = "machine_peintre2"
 quantite = 1.0
-duree = 1.0
+duree = 2.0
 ligue = "worker"
 entrees = [{ objet = "machine_peintre", quantite = 1.0 }, { objet = "faisceau", quantite = 1.0 }, { objet = "circuit", quantite = 2.0 }]
 
@@ -1308,7 +1308,7 @@ id = "machine_melangeur"
 rayon = "machines"
 sortie = "machine_melangeur"
 quantite = 1.0
-duree = 0.5
+duree = 1.0
 ligue = "worker"
 entrees = [{ objet = "machine_pompe", quantite = 1.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "disque", quantite = 1.0 }]
 
@@ -1319,6 +1319,7 @@ id = "moule_disque"
 rayon = "moules"
 sortie = "moule_disque"
 quantite = 1.0
+duree = 2.0
 ligue = "worker"
 entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "barre", quantite = 2.0 }, { objet = "vis", quantite = 8.0 }]
 
@@ -1327,6 +1328,7 @@ id = "moule_carre"
 rayon = "moules"
 sortie = "moule_carre"
 quantite = 1.0
+duree = 2.0
 ligue = "worker"
 entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "barre", quantite = 4.0 }, { objet = "vis", quantite = 8.0 }]
 
@@ -1335,6 +1337,7 @@ id = "moule_etoile"
 rayon = "moules"
 sortie = "moule_etoile"
 quantite = 1.0
+duree = 2.0
 ligue = "worker"
 entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "matrice_formeuse", quantite = 1.0 }, { objet = "barre", quantite = 4.0 }, { objet = "fixation", quantite = 2.0 }]
 
@@ -1343,6 +1346,7 @@ id = "moule_moulin"
 rayon = "moules"
 sortie = "moule_moulin"
 quantite = 1.0
+duree = 2.0
 ligue = "worker"
 entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "matrice_formeuse", quantite = 1.0 }, { objet = "disque", quantite = 2.0 }, { objet = "fixation", quantite = 2.0 }]
 
@@ -1353,7 +1357,7 @@ id = "kit_recycleur"
 rayon = "batiments"
 sortie = "kit_recycleur"
 quantite = 1.0
-duree = 4.0
+duree = 12.0
 niveau = 2
 ligue = "worker"
 entrees = [{ objet = "poutre", quantite = 5.0 }, { objet = "plaque", quantite = 3.0 }, { objet = "composite", quantite = 25.0 }, { objet = "moteur_elec", quantite = 4.0 }, { objet = "circuit", quantite = 2.0 }, { objet = "fixation", quantite = 5.0 }]
@@ -1363,7 +1367,7 @@ id = "kit_caserne"
 rayon = "batiments"
 sortie = "kit_caserne"
 quantite = 1.0
-duree = 4.0
+duree = 12.0
 niveau = 3
 ligue = "worker"
 entrees = [{ objet = "poutre", quantite = 8.0 }, { objet = "plaque", quantite = 5.0 }, { objet = "composite", quantite = 29.0 }, { objet = "moteur_elec", quantite = 2.0 }, { objet = "circuit", quantite = 4.0 }, { objet = "fixation", quantite = 5.0 }]
@@ -1373,7 +1377,7 @@ id = "kit_fonderie"
 rayon = "batiments"
 sortie = "kit_fonderie"
 quantite = 1.0
-duree = 5.0
+duree = 16.0
 niveau = 3
 ligue = "worker"
 entrees = [{ objet = "poutre", quantite = 8.0 }, { objet = "plaque", quantite = 8.0 }, { objet = "composite", quantite = 31.0 }, { objet = "moteur_elec", quantite = 4.0 }, { objet = "faisceau", quantite = 3.0 }, { objet = "circuit", quantite = 3.0 }, { objet = "fixation", quantite = 7.0 }]
@@ -1383,7 +1387,7 @@ id = "kit_radar"
 rayon = "batiments"
 sortie = "kit_radar"
 quantite = 1.0
-duree = 4.0
+duree = 12.0
 niveau = 5
 ligue = "worker"
 entrees = [{ objet = "poutre", quantite = 6.0 }, { objet = "plaque", quantite = 3.0 }, { objet = "composite", quantite = 28.0 }, { objet = "capteur", quantite = 8.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "fixation", quantite = 5.0 }]
@@ -1393,7 +1397,7 @@ id = "kit_gare"
 rayon = "batiments"
 sortie = "kit_gare"
 quantite = 1.0
-duree = 5.0
+duree = 16.0
 niveau = 5
 ligue = "worker"
 entrees = [{ objet = "poutre", quantite = 14.0 }, { objet = "plaque", quantite = 7.0 }, { objet = "composite", quantite = 33.0 }, { objet = "moteur_elec", quantite = 3.0 }, { objet = "circuit", quantite = 4.0 }, { objet = "fixation", quantite = 6.0 }]
@@ -1403,7 +1407,7 @@ id = "kit_bourse"
 rayon = "batiments"
 sortie = "kit_bourse"
 quantite = 1.0
-duree = 5.0
+duree = 16.0
 niveau = 5
 ligue = "worker"
 entrees = [{ objet = "poutre", quantite = 6.0 }, { objet = "plaque", quantite = 4.0 }, { objet = "composite", quantite = 33.0 }, { objet = "calculateur", quantite = 4.0 }, { objet = "faisceau", quantite = 4.0 }, { objet = "circuit", quantite = 4.0 }, { objet = "fixation", quantite = 5.0 }]
@@ -1413,7 +1417,7 @@ id = "kit_lance_missiles"
 rayon = "batiments"
 sortie = "kit_lance_missiles"
 quantite = 1.0
-duree = 6.0
+duree = 20.0
 niveau = 6
 ligue = "worker"
 entrees = [{ objet = "poutre", quantite = 10.0 }, { objet = "plaque", quantite = 7.0 }, { objet = "plaque_blindee", quantite = 4.0 }, { objet = "composite", quantite = 33.0 }, { objet = "moteur_elec", quantite = 4.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "fixation", quantite = 7.0 }]
@@ -1423,7 +1427,7 @@ id = "kit_cuisine"
 rayon = "batiments"
 sortie = "kit_cuisine"
 quantite = 1.0
-duree = 6.0
+duree = 20.0
 niveau = 6
 ligue = "worker"
 entrees = [{ objet = "poutre", quantite = 6.0 }, { objet = "plaque", quantite = 10.0 }, { objet = "composite", quantite = 45.0 }, { objet = "moteur_elec", quantite = 4.0 }, { objet = "helice", quantite = 4.0 }, { objet = "circuit", quantite = 5.0 }, { objet = "faisceau", quantite = 4.0 }, { objet = "fixation", quantite = 6.0 }]
@@ -1433,7 +1437,7 @@ id = "kit_faconneuse"
 rayon = "batiments"
 sortie = "kit_faconneuse"
 quantite = 1.0
-duree = 6.0
+duree = 20.0
 niveau = 8
 ligue = "worker"
 entrees = [{ objet = "poutre", quantite = 10.0 }, { objet = "plaque", quantite = 10.0 }, { objet = "composite", quantite = 37.0 }, { objet = "moteur_elec", quantite = 6.0 }, { objet = "faisceau", quantite = 4.0 }, { objet = "circuit", quantite = 4.0 }, { objet = "fixation", quantite = 7.0 }]
@@ -1443,7 +1447,7 @@ id = "kit_assembleuse"
 rayon = "batiments"
 sortie = "kit_assembleuse"
 quantite = 1.0
-duree = 6.0
+duree = 20.0
 niveau = 8
 ligue = "worker"
 entrees = [{ objet = "poutre", quantite = 8.0 }, { objet = "plaque", quantite = 6.0 }, { objet = "composite", quantite = 34.0 }, { objet = "machine_bras", quantite = 4.0 }, { objet = "faisceau", quantite = 4.0 }, { objet = "circuit", quantite = 3.0 }, { objet = "fixation", quantite = 6.0 }]
@@ -1453,7 +1457,7 @@ id = "kit_constructeur"
 rayon = "batiments"
 sortie = "kit_constructeur"
 quantite = 1.0
-duree = 6.0
+duree = 20.0
 niveau = 8
 ligue = "worker"
 entrees = [{ objet = "poutre", quantite = 9.0 }, { objet = "plaque", quantite = 6.0 }, { objet = "composite", quantite = 33.0 }, { objet = "machine_bras", quantite = 4.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "faisceau", quantite = 2.0 }, { objet = "fixation", quantite = 6.0 }]
@@ -1463,7 +1467,7 @@ id = "kit_fusionneur"
 rayon = "batiments"
 sortie = "kit_fusionneur"
 quantite = 1.0
-duree = 8.0
+duree = 28.0
 niveau = 10
 ligue = "worker"
 entrees = [{ objet = "poutre", quantite = 9.0 }, { objet = "plaque", quantite = 6.0 }, { objet = "plaque_blindee", quantite = 4.0 }, { objet = "composite", quantite = 37.0 }, { objet = "cellule_energie", quantite = 4.0 }, { objet = "calculateur", quantite = 3.0 }, { objet = "rouleau_b", quantite = 4.0 }, { objet = "fixation", quantite = 5.0 }]
@@ -1656,63 +1660,63 @@ palier_fete = 10
 id = "kit_soute"
 equipement = "soute"
 vente = 165.0
-duree = 0.2
+duree = 0.6
 entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "composite", quantite = 1.0 }, { objet = "barre", quantite = 2.0 }, { objet = "vis", quantite = 2.0 }]
 
 [[fusionneur.kits.kit]]
 id = "kit_cuve"
 equipement = "veh_cuve"
 vente = 172.0
-duree = 0.2
+duree = 0.6
 entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "disque", quantite = 1.0 }, { objet = "composite", quantite = 1.0 }, { objet = "vis", quantite = 4.0 }]
 
 [[fusionneur.kits.kit]]
 id = "kit_poste"
 equipement = "veh_poste"
 vente = 206.0
-duree = 0.2
+duree = 0.6
 entrees = [{ objet = "circuit", quantite = 2.0 }, { objet = "capteur", quantite = 1.0 }, { objet = "fixation", quantite = 1.0 }, { objet = "barre", quantite = 2.0 }]
 
 [[fusionneur.kits.kit]]
 id = "kit_generateur"
 equipement = "veh_generateur"
 vente = 159.0
-duree = 0.2
+duree = 0.6
 entrees = [{ objet = "rouleau_b", quantite = 1.0 }, { objet = "cable_r", quantite = 2.0 }, { objet = "fixation", quantite = 1.0 }]
 
 [[fusionneur.kits.kit]]
 id = "kit_moteur"
 equipement = "veh_moteur"
 vente = 144.0
-duree = 0.2
+duree = 0.6
 entrees = [{ objet = "engrenage", quantite = 1.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "vis", quantite = 4.0 }]
 
 [[fusionneur.kits.kit]]
 id = "kit_turbine"
 equipement = "veh_turbine"
 vente = 145.0
-duree = 0.2
+duree = 0.6
 entrees = [{ objet = "helice", quantite = 1.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "vis", quantite = 4.0 }]
 
 [[fusionneur.kits.kit]]
 id = "kit_combat"
 equipement = "veh_combat"
 vente = 157.0
-duree = 0.2
+duree = 0.6
 entrees = [{ objet = "poutre", quantite = 1.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "vis", quantite = 4.0 }]
 
 [[fusionneur.kits.kit]]
 id = "kit_structure"
 equipement = "veh_structure"
 vente = 166.0
-duree = 0.2
+duree = 0.6
 entrees = [{ objet = "poutre", quantite = 2.0 }, { objet = "composite", quantite = 2.0 }, { objet = "vis", quantite = 2.0 }]
 
 [[fusionneur.kits.kit]]
 id = "kit_outillage"
 equipement = "veh_atelier"
 vente = 162.0
-duree = 0.2
+duree = 0.6
 entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "vis", quantite = 4.0 }]
 
 # D988 : les recherches (une à la fois, payée au départ, durée en secondes réelles). Elles ouvrent les profondeurs de

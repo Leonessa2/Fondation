@@ -27,8 +27,10 @@ import type { DemandeCadeau } from '../types/DemandeCadeau';
 import type { FicheObjet } from '../types/FicheObjet';
 import type { Chaine } from '../types/Chaine';
 import type { Ingredient } from '../types/Ingredient';
+import type { Deroule } from '../types/Deroule';
 import type { FusionKits } from '../types/FusionKits';
 import type { InteretPublic } from '../types/InteretPublic';
+import type { PlanMontage } from '../types/PlanMontage';
 import type { PrixMarche } from '../types/PrixMarche';
 import type { ResumeCombat } from '../types/ResumeCombat';
 import type { Vaisseau } from '../types/Vaisseau';
@@ -627,6 +629,25 @@ export function attenduPar(vue: VueBase, batiment: string): Ingredient[] {
 export function chaineAtelier(vue: VueBase, batiment: string, recette: string, quantite: number): Chaine | null {
   return moteur?.chaineAtelier(vue.etat, batiment, recette, quantite) ?? null;
 }
+
+/** D1628 : un plan de montage du Constructeur, déroulé dans le temps. */
+export function deroulerMontage(recette: string, plan: PlanMontage): Deroule | null {
+  return moteur === null ? null : moteur.deroulerMontage(recette, plan);
+}
+
+/** D1628 : le plan à ouvrir pour cet objet : le sien, sinon le meilleur de sa famille, sinon des bras vides. */
+export function proposerMontage(recette: string): PlanMontage | null {
+  return moteur === null || !jeu.vue ? null : moteur.proposerMontage(jeu.vue.etat, recette);
+}
+
+/** D1628 : les plans de la base : recette → [temps en part du montage d'usine, étoiles]. */
+export function plansMontage(vue: VueBase): Record<string, [number, number]> {
+  const plans = vue.etat.plans_montage;
+  if (moteur === null || !plans || !Object.keys(plans).length) return {};
+  if (plansLus?.de !== plans) plansLus = { de: plans, lus: moteur.plansMontage(vue.etat) };
+  return plansLus.lus;
+}
+let plansLus: { de: object; lus: Record<string, [number, number]> } | null = null;
 
 /** D1606 : les fusions d'un kit de véhicule avec les kits de la base. */
 export function fusionsKit(kit: string): FusionKits[] {

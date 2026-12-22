@@ -112,6 +112,36 @@ pub fn fusions_kit(etat_json: &str, kit: &str) -> String {
     serde_json::to_string(&moteur::kits::table(etat.donnees(), &etat, kit)).unwrap_or_default()
 }
 
+/// D1628 : un plan de montage du Constructeur, déroulé dans le temps (`Deroule`, plan : `PlanMontage`).
+#[wasm_bindgen]
+pub fn derouler_montage(recette: &str, plan_json: &str) -> String {
+    serde_json::from_str(plan_json)
+        .ok()
+        .and_then(|p| moteur::montages::derouler(moteur::donnees::donnees(), recette, &p))
+        .and_then(|x| serde_json::to_string(&x).ok())
+        .unwrap_or_default()
+}
+
+/// D1628 : le plan que l'écran ouvre d'abord pour cet objet (`PlanMontage`) : le sien, sinon celui de sa famille.
+#[wasm_bindgen]
+pub fn proposer_montage(etat_json: &str, recette: &str) -> String {
+    serde_json::from_str::<EtatBase>(etat_json)
+        .ok()
+        .map(|etat| moteur::montages::proposer(etat.donnees(), &etat, recette))
+        .and_then(|p| serde_json::to_string(&p).ok())
+        .unwrap_or_default()
+}
+
+/// D1628 : les plans de la base : objet → [temps en part du montage d'usine, étoiles].
+#[wasm_bindgen]
+pub fn plans_montage(etat_json: &str) -> String {
+    serde_json::from_str::<EtatBase>(etat_json)
+        .ok()
+        .map(|etat| moteur::montages::resume(etat.donnees(), &etat))
+        .and_then(|r| serde_json::to_string(&r).ok())
+        .unwrap_or_default()
+}
+
 /// D1617 : ce que la vente laisse à l'Entrepôt : objet → quantité attendue par les ateliers et par les compagnies.
 #[wasm_bindgen]
 pub fn reserve_ateliers(etat_json: &str) -> String {

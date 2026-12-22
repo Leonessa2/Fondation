@@ -50,6 +50,7 @@ const CHANTIERS_TOML: &str = include_str!("../../../donnees/chantiers.toml");
 const FACONNEUSE_TOML: &str = include_str!("../../../donnees/faconneuse.toml");
 const FRONT_TOML: &str = include_str!("../../../donnees/front.toml");
 const CUISINE_TOML: &str = include_str!("../../../donnees/cuisine.toml");
+const MONTAGES_TOML: &str = include_str!("../../../donnees/montages.toml");
 /// D1433 : les codes cachés des denrées ; le navigateur ne les reçoit pas.
 #[cfg(not(target_arch = "wasm32"))]
 const CUISINE_CODES_TOML: &str = include_str!("../../../donnees/cuisine_codes.toml");
@@ -1867,6 +1868,8 @@ pub struct Donnees {
     pub faconneuse_lignes: crate::faconneuse::CatalogueFaconneuse,
     /// D1433 : la Cuisine (denrées, machines, rations).
     pub cuisine: crate::cuisine::CatalogueCuisine,
+    /// D1628 : les étapes de montage des objets du Constructeur.
+    pub montages: crate::montages::CatalogueMontages,
 }
 
 /// Les ligues (D24, D584, `donnees/ligues.toml`).
@@ -2205,6 +2208,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         faconneuse_lignes: toml::from_str(FACONNEUSE_TOML)?,
         front: toml::from_str(FRONT_TOML)?,
         cuisine: toml::from_str(CUISINE_TOML)?,
+        montages: toml::from_str(MONTAGES_TOML)?,
     };
     #[cfg(not(target_arch = "wasm32"))]
     {
