@@ -75,9 +75,10 @@
   let {
     vue,
     compact = false,
+    sansRapports = false,
     replier,
     children,
-  }: { vue: VueBase; compact?: boolean; replier?: () => void; children?: Snippet } = $props();
+  }: { vue: VueBase; compact?: boolean; sansRapports?: boolean; replier?: () => void; children?: Snippet } = $props();
 
   const t = textes.jeu.tutoriel;
   const voix: Record<string, { nom: string; role: string }> = t.voix;
@@ -183,7 +184,7 @@
   const lesConseils = $derived(tousLesConseils.filter((c) => !ui.conseilsTus.includes(c.id)));
   let conseilsOuverts = $state(false);
   // D1448 : les rapports de combat pas encore ouverts s'annoncent ici, sur toutes les pages.
-  const neufs = $derived(nouveaux(vue));
+  const neufs = $derived(sansRapports ? [] : nouveaux(vue));
   $effect(() => {
     if (ui.conseils) oublierTus(tousLesConseils.map((c) => c.id));
   });

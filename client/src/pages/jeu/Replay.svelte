@@ -5,6 +5,7 @@
   import { ouvrirReplay, replay } from '../../lib/combat.svelte';
   import { cheminRapport } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
+  import { lire } from '../../lib/rapports.svelte';
   import { attente, repliqueSuivante } from '../../lib/visio.svelte';
   import ReplayDefense from './ReplayDefense.svelte';
 
@@ -21,6 +22,13 @@
     const recent = c !== undefined && jeu.vue !== null && jeu.vue !== undefined && jeu.vue.maintenant - c.instant <= RECENT_S;
     if (vu !== undefined && cle !== null && cle !== vu && recent) untrack(() => ouvrirReplay(jeu.vue!, c!));
     vu = cle;
+  });
+
+  // D1509 : un combat revu en replay est lu : son rapport ne se réclame plus.
+  $effect(() => {
+    if (replay.adresse === null || replay.instant === null) return;
+    const instant = replay.instant;
+    untrack(() => jeu.vue && lire(jeu.vue, [instant]));
   });
 
   // D1354 : l’IA annonce la horde du chapitre 9 et attend : la vague passée (repoussée, ou jamais lancée), elle reprend.

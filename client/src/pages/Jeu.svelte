@@ -617,7 +617,8 @@
       {:else if ui.selection && !(ui.selection.genre === 'objet' && ui.selection.objet === 'hexatag')}
         <Visio {vue} compact><Fiche {vue} batiment={lieu.vue === 'composant' ? lieu.batiment : null} /></Visio>
       {:else}
-        <Visio {vue} compact />
+        <!-- D1509 : le résumé de la base montre déjà le combat à voir. -->
+        <Visio {vue} compact sansRapports={lieu.vue === 'composant' && lieu.batiment === null} />
       {/if}
       </div>
       <BarreBas {lieu} {vue} />

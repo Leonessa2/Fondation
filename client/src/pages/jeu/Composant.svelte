@@ -16,6 +16,7 @@
   import type { VueBase } from '../../types/VueBase';
   import BaseVivante from './BaseVivante.svelte';
   import { baseVivante } from '../../lib/reglages.svelte';
+  import { nouveaux } from '../../lib/rapports.svelte';
   import Batiment from './Batiment.svelte';
   import BatimentAbsent from './BatimentAbsent.svelte';
   import Inventaire from './Inventaire.svelte';
@@ -43,6 +44,7 @@
   const peu = $derived(liste.length <= 10);
   const ouvert = $derived(batiment === null ? null : (liste.find((p) => p.id === batiment) ?? null));
   const aFaire = $derived(alertes(vue));
+  const nCombats = $derived(nouveaux(vue).length);
   const image = $derived(ouvert === null ? IMAGES.base : BANNIERES[ouvert.id]);
   // La page d'un bâtiment est aérée et prend toute la largeur (D558) ; celle de l'avant-poste aussi (D567).
   // Touches [ et ] : le bâtiment voisin (maquette v3, D560).
@@ -111,9 +113,13 @@
           <p class="sur">{remplir(t.base_sur, { planete: planetes[jeu.planete] ?? jeu.planete })}</p>
           <h2>{jeu.nom}</h2>
           <p class="etat-base" style:color={teinte.texte}>
-            <span class="pastille" style:background={aFaire.length === 0 ? '#5fe0a0' : teinte.point}></span>
+            <span class="pastille" style:background={aFaire.length > 0 ? teinte.point : nCombats > 0 ? '#43d1ff' : '#5fe0a0'}></span>
             {aFaire.length === 0
-              ? t.rien_a_signaler
+              ? nCombats === 0
+                ? t.rien_a_signaler
+                : nCombats === 1
+                  ? t.un_combat
+                  : remplir(t.n_combats, { n: nCombats })
               : aFaire.length === 1
                 ? t.une_alerte
                 : remplir(t.alertes, { n: aFaire.length })}

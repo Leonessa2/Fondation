@@ -9,6 +9,7 @@
   // Le résumé de la base (maquette : anneau d'état, « à faire », chiffres clés, recharges).
   import { resumeStructure } from '../../lib/base.svelte';
   import { niveauBase } from '../../lib/ventes.svelte';
+  import CombatAVoir from './CombatAVoir.svelte';
   import ResumeCombat from './ResumeCombat.svelte';
   import { alertes, couleurEtat } from '../../lib/batiments';
   import { debit, duree, nombre, rebours, remplir } from '../../lib/format';
@@ -113,6 +114,7 @@
 <div class="resume">
   <!-- D1503 : ce qui compte d'abord, à gauche ; à droite, la base en grand. -->
   <div class="heros">
+  <CombatAVoir {vue} />
   {#if absence.depuis !== null && manques.length > 0}
     <section class="cadre absence">
       <h3 class="lab">{remplir(t.absence, { duree: duree(vue.maintenant - absence.depuis) })}</h3>

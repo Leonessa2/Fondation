@@ -3,6 +3,7 @@
   // puis un accordéon par bâtiment — un seul ouvert à la fois, avec son contenu complet.
   import { untrack } from 'svelte';
   import { jeu } from '../../lib/base.svelte';
+  import { nouveaux } from '../../lib/rapports.svelte';
   import { alertes, couleurEtat, nomFamille, ORDRE_FAMILLES, portraits, TEINTES } from '../../lib/batiments';
   import { CHEMIN_RESUME, cheminBatiment } from '../../lib/ecrans';
   import { aller, arrivee } from '../../lib/etat.svelte';
@@ -29,6 +30,7 @@
 
   const t = textes.jeu.composant;
   const aFaire = $derived(alertes(vue));
+  const nCombats = $derived(nouveaux(vue).length);
 
   // Prise en main (D529) : lieux et pages s'ouvrent un à un ; ce que l'IA montre clignote.
   const etape = $derived(vue.etat.tutoriel);
@@ -120,7 +122,7 @@
       <header class="accueil">
         <img src={IMAGES.base} alt="" />
         <h2>{jeu.nom}</h2>
-        <p><span class="point" style:background={aFaire.length === 0 ? '#5fe0a0' : aFaire.some((a) => a.grave) ? '#ff6b6b' : '#ffb547'}></span>{aFaire.length === 0 ? t.rien_a_signaler : aFaire.length === 1 ? t.une_alerte : remplir(t.alertes, { n: aFaire.length })}</p>
+        <p><span class="point" style:background={aFaire.length === 0 ? (nCombats > 0 ? '#43d1ff' : '#5fe0a0') : aFaire.some((a) => a.grave) ? '#ff6b6b' : '#ffb547'}></span>{aFaire.length === 0 ? (nCombats === 0 ? t.rien_a_signaler : nCombats === 1 ? t.un_combat : remplir(t.n_combats, { n: nCombats })) : aFaire.length === 1 ? t.une_alerte : remplir(t.alertes, { n: aFaire.length })}</p>
       </header>
       <Horde {vue} />
       <Resume {vue}><Carnet {vue} /></Resume>
