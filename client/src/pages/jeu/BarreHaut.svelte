@@ -59,6 +59,8 @@
   let sortirSur = $state(false);
   /** D1432 : l'attaque annoncée reste écrite tant que la vague est en route. */
   const vague = $derived(vue.etat.tutoriel >= TUTO.LIBRE ? vagueReperee(vue) : null);
+  /** D1510 : au Résumé, le panneau de la première horde porte déjà le décompte. */
+  const dite = $derived(vague?.premiere === true && lieu.vue === 'composant' && lieu.batiment === null);
   const nNouveaux = $derived(vue.etat.tutoriel >= TUTO.LIBRE ? totalNouveaux() : jeu.non_lus);
 
   const saisons: Record<string, string> = textes.jeu.planete.saisons;
@@ -514,7 +516,7 @@
         </li>
       {/each}
     </ul>
-    {#if vague}{@render attaque()}{/if}
+    {#if vague && !dite}{@render attaque()}{/if}
   </header>
 {:else}
   <header class="haut pc">
@@ -536,7 +538,7 @@
       </div>
     </div>
     <span class="hachures" aria-hidden="true"></span>
-    {#if vague}{@render attaque()}{/if}
+    {#if vague && !dite}{@render attaque()}{/if}
 
     <div class="centre">
     <ul class="ressources" class:cache={navigateur && adresse} aria-hidden={navigateur && adresse} aria-label={t.ressources_titre}>

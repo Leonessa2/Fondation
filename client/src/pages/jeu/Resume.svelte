@@ -32,12 +32,13 @@
 
   const b = $derived(vue.bilan);
   const etat = $derived(b.etat_base_pct);
-  const aFaire = $derived(alertes(vue));
+  // D1510 : la première horde a son panneau juste au-dessus (Horde.svelte) : elle ne se redit pas ici.
+  const aFaire = $derived(alertes(vue).filter((a) => a.cle !== 'vague' || !vue.etat.vague?.premiere || vue.etat.tutoriel < TUTO.LIBRE));
   // D1429 : « Pendant ton absence », en tête de l'avant-poste ; six lignes, le reste dans l'Historique.
   const manques = $derived(pendantLAbsence(vue));
   /** « NNN : … », la source une seule fois. */
   const avecSource = (l: Ligne) => (!l.source || l.texte.toUpperCase().startsWith(l.source.toUpperCase()) ? l.texte : `${l.source} : ${l.texte}`);
-  const vagueEnRoute = $derived(aFaire.some((a) => a.cle === 'vague'));
+  const vagueEnRoute = $derived(alertes(vue).some((a) => a.cle === 'vague'));
 
   const PERIMETRE = 2 * Math.PI * 50;
 
@@ -113,7 +114,7 @@
      plutôt que de se serrer (plus de chiffres qui se chevauchent en 1024 × 768). -->
 <div class="resume">
   <!-- D1503 : ce qui compte d'abord, à gauche ; à droite, la base en grand. -->
-  <div class="heros">
+  <div class="heros" class:serre={vue.etat.vague?.premiere === true}>
   <CombatAVoir {vue} />
   {#if absence.depuis !== null && manques.length > 0}
     <section class="cadre absence">
@@ -326,6 +327,10 @@
     .heros {
       max-width: min(600px, 62%);
       min-height: clamp(200px, 31vh, 400px);
+    }
+    /* Sous le panneau de la première horde, la base est déjà plus haut : pas de vide. */
+    .heros.serre {
+      min-height: 0;
     }
   }
   .rangee {
