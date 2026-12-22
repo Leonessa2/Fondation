@@ -15,8 +15,8 @@
   import { nomVille } from '../../lib/villes';
   import textes from '../../textes/fr.json';
   import type { Peuplement } from '../../types/Peuplement';
-  import porte from '../../images/nef_porte_vaisseaux.webp';
-  import hangar from '../../images/ban_spatioport.webp';
+  import porte from '../../images/nef_ravitailleur.webp';
+  import hangar from '../../images/nef_porte_vaisseaux.webp';
   import commandement from '../../images/ban_commandement.webp';
   import superviseur from '../../images/sup_tour.jpg';
   import teide from '../../images/planetes/teide.webp';
@@ -342,10 +342,11 @@
     text-transform: uppercase;
     color: #43d1ff;
   }
+  /* `translate` et non `transform` : la fiche garde son centrage, elle ne glisse plus en diagonale. */
   @keyframes monte {
     from {
       opacity: 0;
-      transform: translateY(10px);
+      translate: 0 10px;
     }
   }
   .passer {
@@ -356,7 +357,7 @@
     border: 1px solid rgba(120, 190, 255, 0.35);
     background: rgba(2, 6, 14, 0.6);
     color: #c9dbef;
-    font: 700 11px var(--titre);
+    font: 700 12px var(--titre);
     letter-spacing: 0.2em;
     text-transform: uppercase;
     cursor: pointer;
@@ -377,7 +378,7 @@
     border: 1px solid rgba(120, 190, 255, 0.25);
     background: rgba(2, 6, 14, 0.5);
     color: #8fa6bf;
-    font: 700 10px var(--titre);
+    font: 700 12px var(--titre);
     letter-spacing: 0.2em;
     text-transform: uppercase;
     cursor: pointer;
@@ -500,7 +501,7 @@
   }
   .cachet {
     margin: 0 0 4px;
-    font: 700 11px var(--titre);
+    font: 700 12px var(--titre);
     letter-spacing: 0.3em;
     text-transform: uppercase;
     color: #e08a3c;
@@ -522,7 +523,7 @@
     gap: 6px;
   }
   .champ > span {
-    font: 700 11px var(--titre);
+    font: 700 12px var(--titre);
     letter-spacing: 0.2em;
     text-transform: uppercase;
     color: #8fb0d3;
@@ -652,7 +653,7 @@
   }
   .colons {
     margin-top: 6px !important;
-    font: 700 11px var(--titre) !important;
+    font: 700 12px var(--titre) !important;
     letter-spacing: 0.2em;
     text-transform: uppercase;
     color: #5fe0a0 !important;

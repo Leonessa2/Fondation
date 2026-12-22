@@ -15,11 +15,16 @@ import { jeu, niveauCouveeStructure, nomObjet } from './base.svelte';
 import { niveauAge, niveauDe, niveauMaxCouvee } from './couvees';
 import { apports, estA, nomFlotte } from './flottes';
 import { dureeJeuReel, nombre, remplir } from './format';
-import { modeleUnite } from './rapport';
+import { campDuJoueur, modeleUnite } from './rapport';
 import { titreStructure } from './villes';
 
 /** Le replay ouvert : l'adresse du cadre. */
-export const replay = $state<{ adresse: string | null; instant: number | null; defense: Combat | null }>({ adresse: null, instant: null, defense: null });
+export const replay = $state<{ adresse: string | null; instant: number | null; defense: Combat | null; subi: boolean }>({
+  adresse: null,
+  instant: null,
+  defense: null,
+  subi: false,
+});
 
 /** Où est une couvée : une ruche de la carte, ou une couvée née d'un nid qui a éclos (D683). */
 export function lieuRuche(ruche: number, vue: VueBase | null = jeu.vue ?? null): [number, number] | null {
@@ -274,6 +279,8 @@ export function ouvrirReplay(vue: VueBase, combat: Combat): void {
   replay.defense = combat.defense && !combat.raid && !combat.structure ? combat : null;
   replay.adresse = adresseReplay(vue, combat, replay.defense !== null);
   replay.instant = combat.instant;
+  // D1512 : le joueur se défend (raid subi, interception) : ses couleurs passent du côté du défenseur.
+  replay.subi = campDuJoueur(combat) === 'defenseur';
 }
 
 /** Le décor du replay : la planète du combat, quand le replay en a un (Aliare, Celean ; sinon Teide). */

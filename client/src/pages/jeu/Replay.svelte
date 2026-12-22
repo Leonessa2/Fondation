@@ -6,6 +6,7 @@
   import { cheminRapport } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
   import { lire } from '../../lib/rapports.svelte';
+  import { auxCouleursDuJoueur } from '../../lib/scene3d';
   import { attente, repliqueSuivante } from '../../lib/visio.svelte';
   import ReplayDefense from './ReplayDefense.svelte';
 
@@ -55,7 +56,7 @@
   {#key replay.adresse}<ReplayDefense combat={replay.defense} adresse={replay.adresse} />{/key}
 {:else if replay.adresse}
   <div class="replay">
-    <iframe src={replay.adresse} title="Replay de combat"></iframe>
+    <iframe src={replay.adresse} title="Replay de combat" onload={(e) => auxCouleursDuJoueur(e.currentTarget as HTMLIFrameElement, replay.subi)}></iframe>
   </div>
 {/if}
 

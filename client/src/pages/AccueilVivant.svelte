@@ -30,6 +30,11 @@
       while (f.isConnected && s.B.t < s.B.fin - 0.4) {
         // Page cachée, ou descendue plus bas que la scène : plus rien ne se calcule.
         page.__pas = document.hidden || scrollY > innerHeight * 0.9 ? 1 : 0;
+        // Trop lent pour cet appareil, la scène est passée à l'ancien replay : l'image fixe reste, seule.
+        if (!page.location.pathname.endsWith('/cinema.html')) {
+          partie = visible = false;
+          return;
+        }
         await attendre(200);
       }
       visible = false;

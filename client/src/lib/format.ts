@@ -99,12 +99,14 @@ export function tauxFixe(valeur: number): string {
 const VOYELLE = /^[aeiouyàâéèêëîïôöûü]/i;
 export function remplir(phrase: string, valeurs: Record<string, string | number>): string {
   // D1452 : « de {nom} » s'élide devant une voyelle : « d’Aliare », « d’Ilsa ».
-  return phrase.replace(/\b([Dd])e \{(\w+)\}|\{(\w+)\}/g, (trou, d: string | undefined, apresDe: string, seule: string) => {
+  const plein = phrase.replace(/\b([Dd])e \{(\w+)\}|\{(\w+)\}/g, (trou, d: string | undefined, apresDe: string, seule: string) => {
     const cle = d === undefined ? seule : apresDe;
     if (!(cle in valeurs)) return trou;
     const valeur = String(valeurs[cle]);
     return d === undefined ? valeur : VOYELLE.test(valeur) ? `${d}’${valeur}` : `${d}e ${valeur}`;
   });
+  // « 1 point d'état », « 0,4 point » : le pluriel commence à deux.
+  return plein.replace(/(?<![\d,.])([01](?:,\d+)?)([ \u00a0\u202f])points\b/g, '$1$2point');
 }
 
 /** « 1 point », « 1,6 point », « 2 points » : le pluriel commence à deux. */

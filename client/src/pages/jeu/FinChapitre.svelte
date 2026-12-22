@@ -6,6 +6,8 @@
   import { jeu } from '../../lib/base.svelte';
   import { aide, type But, suivreCarnet, voies } from '../../lib/carnet.svelte';
   import { remplir } from '../../lib/format';
+  import { lieuDe } from '../../lib/ecrans';
+  import { route } from '../../lib/etat.svelte';
   import { ouvrirResume } from '../../lib/onglets.svelte';
   import { sonner } from '../../lib/son.svelte';
   import { progression, TUTO, visio } from '../../lib/visio.svelte';
@@ -20,6 +22,9 @@
     if (etape >= TUTO.LIBRE) return titres.length + 1;
     return progression(etape)?.numero ?? 1;
   }
+
+  // D1513 : sur la carte, au téléphone, les commandes sont en haut : le bandeau se pose en bas.
+  const surCarte = $derived(lieuDe(route.chemin)?.vue === 'surface');
 
   let vu: number | null = null;
   let fete = $state<{ numero: number; final: boolean } | null>(null);
@@ -77,7 +82,7 @@
 <!-- D1353 : la carte finale attend la dernière réplique de l’IA (ses adieux d’abord). -->
 {#if fete && (!fete.final || visio.file.length <= 1)}
   {@const f = fete}
-  <div class="fete" class:chapitre={!f.final} class:final={f.final} role="status" aria-live="polite">
+  <div class="fete" class:bas={surCarte} class:chapitre={!f.final} class:final={f.final} role="status" aria-live="polite">
     <span class="eclat" aria-hidden="true"></span>
     <p class="numero">{remplir(t.termine, { n: f.numero, total: titres.length })}</p>
     <h2>{titres[f.numero - 1]}</h2>
@@ -92,7 +97,7 @@
 {/if}
 
 {#if but && !fete}
-  <div class="fete" role="status" aria-live="polite">
+  <div class="fete" class:bas={surCarte} role="status" aria-live="polite">
     <span class="eclat" aria-hidden="true"></span>
     <p class="numero">{tc.atteint}</p>
     {#each but.buts as b (b.id)}
@@ -225,6 +230,10 @@
     /* D1367 : sous la rangée des lieux et les onglets, où se trouve souvent le geste suivant. */
     .fete:not(.final) {
       top: 208px;
+    }
+    .fete.bas:not(.final) {
+      top: auto;
+      bottom: 84px;
     }
     /* D1464 : au téléphone, le chapitre fini tient en trois lignes : il cache le moins possible de la page. */
     .fete.chapitre {
