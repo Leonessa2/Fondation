@@ -141,3 +141,44 @@ Ses 25 défauts, après vérification de chacun :
 | La Capitale a douze portes ; trop d'échelles de chiffres | Laissé : à décider avec Preda |
 
 **Trouvé en corrigeant** : « stockage plein » se répétait chaque seconde, et le compteur de messages montait tout seul (D1539). Ancien défaut, **aussi sur `main`**.
+
+## Le second regard neuf (22/12/2026, le soir, sur la version D1542)
+
+Un autre joueur neuf a rejoué deux heures. C'est un avis, pas une mesure ; les deux joueurs sont des Claude qui ne connaissaient pas le jeu.
+
+| Note sur 20 | Premier regard | Second regard |
+|---|---|---|
+| Ergonomie (PC / téléphone) | 10 | 13 / 15 |
+| Beauté | 15 | 16 |
+| Gameplay | 9 | 13 |
+| Originalité | 15 | 15 |
+| Stratégie | 8 | 11 |
+| Durée de vie | non notée | 12 |
+| Envie d'y revenir | 9 | 12 |
+
+Ses 25 défauts, après vérification de chacun :
+
+| Défaut | Suite |
+|---|---|
+| Aux épreuves, la barre d'outils ne répond pas à la souris | Corrigé (D1543) |
+| Le charbon acheté n'arrive pas dans la Centrale | La règle reste (D1435) ; la commande et « À faire » le disent |
+| L'autonomie de la Centrale est fausse avec deux combustibles | Corrigé (D1543). **Existe aussi sur le site de test.** |
+| Argent trop facile | Primes de l'Appeau baissées (D1544) ; le crédit de 10 000 reste (choix de Preda) |
+| Les hordes ne font pas peur | Un peu plus grosses (D1544) |
+| Une panne s'appelle « brèche de la horde » ; une équipe annoncée qui n'existe pas | Corrigé (D1543) |
+| L'Appeau vide les munitions sans le dire ; condition des étoiles peu claire | Corrigé (D1543) |
+| Cartes « But atteint » sur ce qu'il faut toucher ; messages périmés au retour | Corrigé (D1543) |
+| Conseil faux sur le bouclier ; deux gisements promis qui n'existent plus | Corrigé (D1543) |
+| Passer le prologue choisit la planète sans le dire | Le bouton la nomme (le clic unique est un choix de Preda) |
+| Verrous du Labo découverts un par un | Dits ensemble (D1543) |
+| « Une vraie vague » payée après un Appeau | Corrigé (D1543) |
+| Prime de la horde absente du bilan ; véhicule à 30 % de dégâts sans alerte ; « Aucune arme » à côté de deux tourelles | Corrigé (D1543) |
+| Téléphone : chances hors écran pendant le choix des ordres, onglets coupés | Corrigé (D1543) |
+| Carte : les « forts » de la prise en main s'appellent « bastions » sur la carte | Corrigé pour le mot ; « K, K4, K42 » reste non expliqué |
+| Petits textes incorrects (« 1 objets », « Siège de… » en double, location au Périmètre) | Corrigé (D1543) |
+| Monnaie « TX » sur Aliare | Fausse alerte : vérifié, l'écran dit « AX » |
+| Pas de chemin vers un deuxième véhicule | **Ouvert** : D914 interdit d'envoyer vers la Métropole ; à décider avec Preda |
+| Textes de 10 à 11 px sur PC | **Ouvert** : taille de la maquette ; à décider avec Preda |
+| Prise en main très guidée ; photos de banque d'images ; noms « Item-Terran-… » | Laissé : choix de Preda, ou accord nécessaire |
+
+Ce qu'il ne faut pas toucher, selon lui : le réveil de la base, le replay 3D, les épreuves, le Fox en un clic, la difficulté de l'Appeau, la carte, les enseignes et l'écriture.
