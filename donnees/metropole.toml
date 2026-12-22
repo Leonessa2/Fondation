@@ -480,8 +480,9 @@ vente = 299.0
 [[article]]
 objet = "robx_2"
 compagnie = "coop_miniere"
-# D741 : Gen I seulement en Métropole ; les Workers fabriquent les suivantes.
-vente = 480.0
+# D741 : Gen I seulement en Métropole ; les Workers fabriquent les suivantes. D1630 : une Gen II se rachète au moins le prix
+# de ce qu'elle contient (480 TX pour 1 035 de matières, avant), et les Gen III à V ont leur prix. PROVISOIRE.
+vente = 1050.0
 
 # Latter Electronics : baies de calcul et androïdes.
 [[article]]
@@ -1296,3 +1297,136 @@ vente = 4511.0
 objet = "kit_cuisine"
 compagnie = "sellr"
 vente = 3751.0
+
+# D1630 : le rachat des Gen II à V (les colons des autres ligues les achètent aux Workers, au Comptoir). PROVISOIRE.
+[[article]]
+objet = "robx_3"
+compagnie = "coop_miniere"
+vente = 2830.0
+
+[[article]]
+objet = "robx_4"
+compagnie = "coop_miniere"
+vente = 7520.0
+
+[[article]]
+objet = "robx_5"
+compagnie = "coop_miniere"
+vente = 18650.0
+
+[[article]]
+objet = "baie_2"
+compagnie = "latter_electronics"
+vente = 1350.0
+
+[[article]]
+objet = "baie_3"
+compagnie = "latter_electronics"
+vente = 3680.0
+
+[[article]]
+objet = "baie_4"
+compagnie = "latter_electronics"
+vente = 9580.0
+
+[[article]]
+objet = "baie_5"
+compagnie = "latter_electronics"
+vente = 23650.0
+
+[[article]]
+objet = "pompe_2"
+compagnie = "sellr"
+vente = 830.0
+
+[[article]]
+objet = "pompe_3"
+compagnie = "sellr"
+vente = 2130.0
+
+[[article]]
+objet = "pompe_4"
+compagnie = "sellr"
+vente = 5490.0
+
+[[article]]
+objet = "pompe_5"
+compagnie = "sellr"
+vente = 13550.0
+
+[[article]]
+objet = "chaudiere_2"
+compagnie = "sellr"
+vente = 1060.0
+
+[[article]]
+objet = "chaudiere_3"
+compagnie = "sellr"
+vente = 2770.0
+
+[[article]]
+objet = "chaudiere_4"
+compagnie = "sellr"
+vente = 6940.0
+
+[[article]]
+objet = "chaudiere_5"
+compagnie = "sellr"
+vente = 16700.0
+
+[[article]]
+objet = "turbine_2"
+compagnie = "sellr"
+vente = 1060.0
+
+[[article]]
+objet = "turbine_3"
+compagnie = "sellr"
+vente = 2740.0
+
+[[article]]
+objet = "turbine_4"
+compagnie = "sellr"
+vente = 6780.0
+
+[[article]]
+objet = "turbine_5"
+compagnie = "sellr"
+vente = 16300.0
+
+# D1630 : les minerais rares des Gen III à V, pour qui n'en a pas trouvé ; ses flottes en ramènent (butins.toml). Deux fois et
+# demie leur prix de rachat. PROVISOIRE (Q-K340) : la compagnie.
+[[article]]
+objet = "titane"
+compagnie = "coop_miniere"
+achat = 8.0
+
+[[article]]
+objet = "lithium"
+compagnie = "coop_miniere"
+achat = 10.0
+
+[[article]]
+objet = "terres_rares"
+compagnie = "coop_miniere"
+achat = 15.0
+
+[[article]]
+objet = "uranium"
+compagnie = "coop_miniere"
+achat = 30.0
+
+[[article]]
+objet = "or"
+compagnie = "coop_miniere"
+achat = 100.0
+
+[[article]]
+objet = "platine"
+compagnie = "coop_miniere"
+achat = 125.0
+
+[[article]]
+objet = "diamants"
+compagnie = "coop_miniere"
+achat = 200.0

@@ -153,6 +153,9 @@ pub struct EtatBase {
     /// D1628 : les plans de montage du Constructeur, un par objet.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub plans_montage: BTreeMap<String, crate::montages::PlanMontage>,
+    /// D1632 : les programmes des bras de l'Assembleuse, un par recette.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub programmes: BTreeMap<String, crate::programmes::ProgrammeSauve>,
     /// D1625 : les matériaux mis de côté pour les prochaines améliorations, dans l'ordre où le colon les a demandées.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub preparations: Vec<crate::preparations::Preparation>,
@@ -1005,6 +1008,7 @@ impl EtatBase {
             plans_faconneuse: BTreeMap::new(),
             preparations: Vec::new(),
             plans_montage: BTreeMap::new(),
+            programmes: BTreeMap::new(),
             sorties_faites: BTreeMap::new(),
             commandes_jour: Default::default(),
             faconneuse_paralleles: Vec::new(),
@@ -2462,7 +2466,8 @@ mod tests {
         );
     }
 
-    /// D904 : une base d'avant garde ses objets, ramenés à la Gen II.
+    /// D904 : une base d'avant garde ses objets ; ce qui n'existe qu'en Gen II y est ramené. D1630 : les pompes, chaudières,
+    /// turbines, ROBX et baies rangés gardent leur génération, elle existe de nouveau.
     #[test]
     fn les_gen_3_a_5_deviennent_des_gen_2() {
         let mut base = EtatBase::neuve(0);
@@ -2477,10 +2482,10 @@ mod tests {
         base.commandement.personnel = vec![0, 5];
         base.mettre_a_jour();
         assert_eq!(base.version, VERSION_ETAT);
-        assert_eq!(base.stock("pompe_2"), 3.0);
-        assert_eq!(base.stock("pompe_5"), 0.0);
-        assert_eq!(base.stock("robx_2"), 1.0);
-        assert_eq!(base.stock("fusionneur:turbine_2"), 3.0);
+        assert_eq!(base.stock("pompe_2"), 1.0);
+        assert_eq!(base.stock("pompe_5"), 2.0);
+        assert_eq!(base.stock("robx_4"), 1.0);
+        assert_eq!(base.stock("fusionneur:turbine_3"), 3.0);
         assert_eq!(
             base.tourelles,
             ["tourelle_percante_2", "tourelle_magique_0"]

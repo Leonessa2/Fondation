@@ -1,0 +1,42 @@
+# D1632 (Preda, 22/12 : « la Façonneuse et l'assembleuse ont un gameplay original chacun, non ? l'un travaille la forme, l'autre
+# les assemble ») : le programme des bras de l'Assembleuse, celui de la maquette de l'atelier (D395, D396). Le joueur pose des
+# bras, des rails, des tapis et des outils, et donne à chaque bras un ordre par pas. La pièce de base passe d'outil en outil ;
+# les autres s'y soudent ou s'y vissent. Son programme, rejoué par le serveur, remplace le montage d'usine (un seul bras) :
+# deux fois moins de pas par objet, deux fois moins de temps. PROVISOIRE : tous les chiffres.
+[regles]
+largeur = 12
+hauteur = 8
+# Un bras de plus à chacun de ces niveaux de l'Assembleuse.
+bras = 2
+bras_aux_niveaux = [10, 20, 30, 40]
+# Un tour a au plus tant de pas ; un bras peut attendre quelques tours avant de commencer (les premières pièces arrivent).
+longueur_max = 160
+depart_max = 4
+# Au plus tant de prises de la même pièce par objet : au-delà, une prise en porte plusieurs à la fois.
+prises_max = 2
+# La Remplisseuse verse tant d'unités par pas ; chaque matière en vrac (charbon, titane, carburant…) en demande une dose.
+dose = 5
+dose_max = 20
+# Le prototype : tant d'objets conformes d'affilée, en tant de pas au plus.
+essai = 6
+pas_max = 6000
+# Le temps d'un objet ne descend pas sous cette part du montage d'usine.
+temps_min = 0.25
+# Une, deux, trois étoiles : le temps d'un objet, en part du montage d'usine.
+etoiles = [0.7, 0.45, 0.3]
+# D1634 : à une, deux, trois étoiles, tant d'objets en plus (%) avec les mêmes pièces : le montage d'usine en rate, un bon
+# programme non. L'Assembleuse attend plus souvent ses pièces que l'inverse : aller plus vite ne suffisait pas.
+objets_en_plus_pct = [4, 8, 12]
+# La Visseuse fixe ces pièces ; la Soudeuse, toutes les autres.
+vissees = ["vis", "fixation"]
+# La plaque de ces objets se perce d'abord.
+percees = ["circuit"]
+
+# L'outillage de l'Assembleuse, pour chaque programme.
+[outils]
+rail = 36
+tapis = 60
+perceuse = 2
+soudeuse = 3
+visseuse = 3
+remplisseuse = 2

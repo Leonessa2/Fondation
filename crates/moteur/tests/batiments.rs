@@ -47,8 +47,11 @@ fn reperes_de_cout_de_la_bible() {
     assert!((23_000..=23_500).contains(&x20), "niv 20 = {x20}");
     let x30 = cout_amelioration(1000.0, 30).unwrap();
     assert!((119_000..=123_000).contains(&x30), "niv 30 = {x30}");
+    // D1631 : + 5 % par niveau au-delà du 30 (× 3 300 au niveau 50 avant), jusqu'au niveau 100.
     let x50 = cout_amelioration(1000.0, 50).unwrap();
-    assert!((3_250_000..=3_400_000).contains(&x50), "niv 50 = {x50}");
+    assert!((320_000..=325_000).contains(&x50), "niv 50 = {x50}");
+    let x100 = cout_amelioration(1000.0, 100).unwrap();
+    assert!((3_650_000..=3_750_000).contains(&x100), "niv 100 = {x100}");
 }
 
 #[test]
@@ -61,8 +64,8 @@ fn retrograder_rend_80_pour_cent() {
 #[test]
 fn niveaux_hors_limites_refuses() {
     assert_eq!(cout_amelioration(1000.0, 0), None);
-    assert_eq!(cout_amelioration(1000.0, 51), None);
+    assert_eq!(cout_amelioration(1000.0, 101), None);
     assert_eq!(recharge_secondes(0, 1.0), None);
-    assert_eq!(recharge_secondes(51, 1.0), None);
+    assert_eq!(recharge_secondes(101, 1.0), None);
     assert_eq!(cout_amelioration(-1.0, 5), None);
 }

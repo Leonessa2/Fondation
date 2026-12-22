@@ -86,6 +86,7 @@ pub mod pillages;
 pub mod portage;
 pub mod preparations;
 pub mod prets;
+pub mod programmes;
 pub mod raids;
 pub mod rapports;
 pub mod rations;

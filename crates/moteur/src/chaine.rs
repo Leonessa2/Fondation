@@ -41,7 +41,7 @@ pub struct Chaine {
     pub a_monter: Vec<String>,
     /// D1619 : ce qu'une compagnie vend tout fait, et qui éviterait de monter ces pièces.
     pub a_acheter: Vec<Ingredient>,
-    /// Les ateliers dont la file n'a pas assez de places.
+    /// Les ateliers dont la file est pleine.
     pub files_pleines: Vec<IdBatiment>,
     /// Les ateliers sans Bras chargeur dont une autre étape attend ce qu'ils font : leur Sortie est à ranger à la main.
     pub sans_bras: Vec<IdBatiment>,
@@ -107,17 +107,31 @@ pub(crate) fn attendu(d: &Donnees, etat: &EtatBase) -> BTreeMap<String, f64> {
 
 /// Ce que les seules commandes des ateliers prendront encore à l'Entrepôt.
 pub(crate) fn attendu_des_ateliers(d: &Donnees, etat: &EtatBase) -> BTreeMap<String, f64> {
-    let mut pris = BTreeMap::new();
+    // Les lignes de la Façonneuse se partagent leurs coulées.
+    let mut pris = crate::faconneuse::coulees_attendues(etat);
     for b in ATELIERS {
         for (r, quantite, en_cours) in ateliers::promises(d, etat, b) {
+            if b == IdBatiment::Faconneuse && en_cours {
+                continue;
+            }
             for e in &r.entrees {
-                let charge = if en_cours {
-                    etat.stock(&cle_dans(b, &e.objet))
+                let encore = if !en_cours && quantite.fract() > 1e-6 {
+                    // La fin d'une commande interrompue.
+                    quantite / r.quantite
+                } else if !en_cours {
+                    lots(&r, quantite)
                 } else {
-                    0.0
+                    // Un lot entamé a déjà ses matières : seuls comptent les lots qui ne sont pas encore à l'Entrée.
+                    let reste =
+                        quantite / r.quantite - etat.stock(&cle_dans(b, &e.objet)) / e.quantite;
+                    if b == IdBatiment::Fonderie {
+                        // Elle prend son minerai à l'Entrepôt au fur et à mesure (D1148).
+                        reste
+                    } else {
+                        (reste - 1e-6).ceil()
+                    }
                 };
-                let encore = lots(&r, quantite) * e.quantite - charge;
-                *pris.entry(e.objet.clone()).or_default() += encore.max(0.0);
+                *pris.entry(e.objet.clone()).or_default() += encore.max(0.0) * e.quantite;
             }
         }
     }
@@ -435,9 +449,7 @@ pub fn lancer(
         return Err(Refus::FilePleine);
     }
     for e in &chaine.etapes {
-        ateliers::lancer(
-            d, etat, e.batiment, &e.recette, e.quantite, true, maintenant,
-        )?;
+        ateliers::lancer_etape(d, etat, e.batiment, &e.recette, e.quantite, maintenant)?;
     }
     Ok(())
 }
@@ -510,9 +522,7 @@ pub fn completer(d: &Donnees, etat: &mut EtatBase, maintenant: i64) -> Result<()
         }
     }
     for e in &etapes {
-        ateliers::lancer(
-            d, etat, e.batiment, &e.recette, e.quantite, true, maintenant,
-        )?;
+        ateliers::lancer_etape(d, etat, e.batiment, &e.recette, e.quantite, maintenant)?;
     }
     Ok(())
 }

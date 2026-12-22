@@ -6,6 +6,7 @@
 
 import textes from '../textes/fr.json';
 import { textesDePlanete } from './planete-textes';
+import type { AtelierBras } from '../types/AtelierBras';
 import type { Action } from '../types/Action';
 import type { CommandeVille } from '../types/CommandeVille';
 import type { DemandeAdmin } from '../types/DemandeAdmin';
@@ -648,6 +649,28 @@ export function plansMontage(vue: VueBase): Record<string, [number, number]> {
   return plansLus.lus;
 }
 let plansLus: { de: object; lus: Record<string, [number, number]> } | null = null;
+
+/** D1632 : les programmes des bras de l'Assembleuse : recette → [temps en part du montage d'usine, étoiles]. */
+export function programmesBras(vue: VueBase): Record<string, [number, number]> {
+  const programmes = vue.etat.programmes;
+  if (moteur === null || !programmes || !Object.keys(programmes).length) return {};
+  if (programmesLus?.de !== programmes) programmesLus = { de: programmes, lus: moteur.programmes(vue.etat) };
+  return programmesLus.lus;
+}
+let programmesLus: { de: object; lus: Record<string, [number, number]> } | null = null;
+
+/** D1632 : cette recette de l'Assembleuse se programme-t-elle ? */
+export function seProgramme(vue: VueBase, recette: string): boolean {
+  if (moteur === null) return false;
+  programmablesLus ??= new Set(moteur.programmables(vue.etat));
+  return programmablesLus.has(recette);
+}
+let programmablesLus: Set<string> | null = null;
+
+/** D1632 : l'écran des bras pour cette recette ; rien si elle ne se programme pas (le composite). */
+export function atelierBras(vue: VueBase, recette: string): AtelierBras | null {
+  return moteur?.atelierBras(vue.etat, recette) ?? null;
+}
 
 /** D1606 : les fusions d'un kit de véhicule avec les kits de la base. */
 export function fusionsKit(kit: string): FusionKits[] {

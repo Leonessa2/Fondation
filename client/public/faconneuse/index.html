@@ -163,6 +163,7 @@ kbd::before{content:'['}kbd::after{content:']'}
 .led{display:grid;grid-template-columns:1fr;gap:2px}
 .led span{font:600 12px Rajdhani,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--secondaire)}
 .led b{display:block;height:34px;padding:0 10px;line-height:34px;text-align:right;background:#01050a;border:1px solid rgba(120,190,255,.22);font:24px 'Share Tech Mono',monospace;font-variant-numeric:tabular-nums;color:var(--accent);box-shadow:inset 0 2px 6px rgba(0,0,0,.7)}
+.led b small{float:left;font:600 13px/32px 'Exo 2',sans-serif;color:var(--attention)}
 .led b.att{color:var(--attention)}
 .led b.err{color:var(--danger)}
 
@@ -596,6 +597,31 @@ kbd::before{content:'['}kbd::after{content:']'}
 .serre #f-fiche{display:none!important}
 .serre.volet #f-fiche{display:flex!important;left:1240px!important;z-index:9;top:76px!important;height:730px!important;overflow:auto}
 .serre #f-volet{display:inline-flex;position:absolute;right:28px;top:19px;height:42px;font-size:17px;z-index:10;border-color:var(--accent);color:var(--accent)}
+/* D1632 : le programme des bras, ouvert par le jeu. */
+#a-volet{display:none}
+.piece-e{display:flex;align-items:center;gap:8px;min-width:0;font-size:14px}
+.piece-e canvas{flex:none;width:34px;height:34px}
+.piece-e em{margin-left:6px;font-style:normal;color:var(--attention)}
+.lt .lab .dep{margin-left:auto;padding:0 4px;height:26px;background:none;border:1px solid var(--lisere);color:var(--secondaire);font:600 12.5px Rajdhani,sans-serif;cursor:pointer;white-space:nowrap}
+.lt .lab .dep:hover{border-color:var(--accent);color:var(--accent)}
+.etoiles{font-style:normal;color:#ffcf5a;letter-spacing:1px}
+.etoiles s{text-decoration:none;color:rgba(255,207,90,.22)}
+.petit #p-a .machine b,.petit #p-a .exemple b{font-size:16px}
+.petit #p-a .exemple span,.petit #p-a .piece-e,.petit #p-a .req,.petit #p-a .lt-etat{font-size:15.5px}
+.petit #p-a .req b{font-size:16px}
+.petit #p-a .ordre{font-size:15.5px}
+.petit #p-a .essai-txt b{font-size:15px;letter-spacing:.02em}
+.jeu #p-a .machine{padding-bottom:3px}
+.jeu #p-a .exemples{overflow:visible}
+.petit #p-a .led span{font-size:14px;letter-spacing:.06em}
+.petit #p-a .lt .lab .dep,.petit #p-a .lt .evt{font-size:14px}
+.petit #p-a .lt .reg{font-size:14px}
+.serre #a-pupitre{width:1548px!important}
+.serre #a-fiche{display:none!important}
+.serre.volet #a-fiche{display:flex!important;left:1240px!important;z-index:9;overflow:auto}
+.serre #a-volet{display:inline-flex;position:absolute;right:28px;top:19px;height:42px;font-size:17px;z-index:10;border-color:var(--accent);color:var(--accent)}
+.tactile-bras .plateau{position:relative;margin:0 auto;max-width:900px;overflow:hidden}
+.tactile-bras .plateau canvas{width:100%!important;height:auto!important;display:block}
 .jeu .onglets, .jeu #niveau-bloc, .jeu #f-worker, .jeu #f-worker-t { display: none !important; }
 </style>
 </head>
@@ -665,7 +691,7 @@ kbd::before{content:'['}kbd::after{content:']'}
       <div class="rayon" id="a-rayon"></div>
       <div class="sens" id="a-sens"></div>
       <div class="outils-ed" id="a-ed"></div>
-      <div class="titre-p">Exemple du tuto </div>
+      <div class="titre-p" id="a-ex-t">Exemple du tuto </div>
       <div class="exemples" id="a-ex"></div>
     </div>
 
@@ -676,16 +702,17 @@ kbd::before{content:'['}kbd::after{content:']'}
     </div>
     <div class="bilan" id="a-bilan" hidden></div>
 
-    <div class="panneau" style="left:1580px;top:16px;width:324px;height:676px;display:flex;flex-direction:column">
+    <button class="btn2" id="a-volet" aria-expanded="false" aria-controls="a-fiche">Fiche du produit</button>
+    <div class="panneau" id="a-fiche" style="left:1580px;top:16px;width:324px;height:676px;display:flex;flex-direction:column">
       <div class="fiche-tete"><span id="a-fiche-nom">Circuit électronique</span><span class="k">test · 6 pièces</span></div>
       <canvas class="plan-produit" id="a-plan" width="302" height="150"></canvas>
       <div class="choix-cmd" id="a-prods"></div>
       <div class="pieces-req" id="a-req"></div>
-      <div class="titre-p" style="padding-top:10px">Entrées <span class="k">pièces standard</span></div>
+      <div class="titre-p" style="padding-top:10px">Entrées <span class="k" id="a-entrees-k">pièces standard</span></div>
       <div class="entrees" id="a-entrees" style="padding-top:0"></div>
     </div>
 
-    <div class="panneau pupitre" style="left:16px;top:708px;width:1888px;height:292px">
+    <div class="panneau pupitre" id="a-pupitre" style="left:16px;top:708px;width:1888px;height:292px">
       <div class="pup-g" id="a-ordres"></div>
       <div class="pup-c">
         <div class="lt-tete"><h2>Programme</h2>

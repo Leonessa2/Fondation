@@ -2465,6 +2465,7 @@ pub fn lancer_du_carnet(
     piece: &str,
     metal: &str,
     quantite: u32,
+    fait: f64,
     maintenant: i64,
 ) -> Result<(), crate::actions::Refus> {
     use crate::actions::{jouer_dans, Action, Refus};
@@ -2534,10 +2535,22 @@ pub fn lancer_du_carnet(
         }
     };
     jouer_dans(d, etat, &action, maintenant)?;
+    if fait > 0.0 {
+        let cle = if principale_libre {
+            crate::etat::cle_commande(batiment)
+        } else {
+            cle_commande_ligne(&id)
+        };
+        etat.ajouter(&cle, -fait);
+    }
     rendre_les_coulees(d, etat);
     charger_ligne(d, etat, &id);
-    let objet = ligne(etat, &id).map(|l| coulee(&l.montage.moule, &l.montage.metal));
-    if objet.is_some_and(|o| etat.stock(&crate::etat::cle_dans(batiment, &o)) < 1.0 - 1e-9) {
+    // Une coulée au moins, ou la fin d'une coulée entamée.
+    let prete = coulees_a_passer(etat).iter().any(|(l, objet, reste)| {
+        let dedans = etat.stock(&crate::etat::cle_dans(batiment, objet));
+        *l == id && dedans >= reste.min(1.0) - 1e-9
+    });
+    if !prete {
         return Err(Refus::MateriauxInsuffisants);
     }
     Ok(())
@@ -2550,7 +2563,7 @@ fn coulees_a_passer(etat: &crate::etat::EtatBase) -> Vec<(String, String, f64)> 
         let m = &l.mesures;
         let par = f64::from(m.produits.values().sum::<u32>()) / f64::from(m.coulees.max(1));
         let reste = match quantite {
-            Some(_) => (etat.stock(cle) / par.max(1e-9) - 1e-9).ceil().max(0.0),
+            Some(_) => (etat.stock(cle) / par.max(1e-9)).max(0.0),
             None => f64::INFINITY,
         };
         (
@@ -2593,8 +2606,27 @@ fn rendre_les_coulees(d: &Donnees, etat: &mut crate::etat::EtatBase) {
     }
 }
 
+/// Les coulées que les lignes en marche prendront encore à l'Entrepôt : (la coulée, combien).
+pub(crate) fn coulees_attendues(
+    etat: &crate::etat::EtatBase,
+) -> std::collections::BTreeMap<String, f64> {
+    let batiment = crate::types::IdBatiment::Faconneuse;
+    let mut attendues = std::collections::BTreeMap::new();
+    for (_, objet, reste) in coulees_a_passer(etat) {
+        if reste.is_finite() {
+            *attendues.entry(objet).or_insert(0.0) += reste;
+        }
+    }
+    for (objet, q) in &mut attendues {
+        let dedans = etat.stock(&crate::etat::cle_dans(batiment, objet));
+        *q = (*q - dedans).max(0.0);
+    }
+    attendues
+}
+
 /// Met à l'Entrée ce qui manque de coulées à cette ligne (et aux autres qui prennent les mêmes), autant qu'il y en a et
-/// qu'il y tient.
+/// qu'il y tient. Deux lignes qui se partagent une coulée en prennent chacune une part : la fin d'une commande se contente
+/// du reste.
 fn charger_ligne(d: &Donnees, etat: &mut crate::etat::EtatBase, id: &str) {
     let batiment = crate::types::IdBatiment::Faconneuse;
     let lignes = coulees_a_passer(etat);
@@ -2614,11 +2646,15 @@ fn charger_ligne(d: &Donnees, etat: &mut crate::etat::EtatBase, id: &str) {
     let tient = (crate::stockage::place_kg(d, etat, batiment) / d.poids_kg(&objet).max(1e-9)
         + 1e-9)
         .floor();
-    let q = (voulues - etat.stock(&cle))
+    let manque = voulues - etat.stock(&cle);
+    let mut q = (manque - 1e-9)
         .ceil()
         .min((etat.stock(&objet) + 1e-9).floor())
         .min(tient);
-    if q >= 1.0 {
+    if q < 1.0 && tient >= 1.0 && manque > 1e-6 && manque <= etat.stock(&objet) + 1e-9 {
+        q = manque.min(etat.stock(&objet));
+    }
+    if q > 0.0 {
         etat.ajouter(&objet, -q);
         etat.ajouter(&cle, q);
     }

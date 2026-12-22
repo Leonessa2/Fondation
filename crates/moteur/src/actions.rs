@@ -701,6 +701,12 @@ pub enum Action {
         plan: crate::montages::PlanMontage,
     },
 
+    /// D1632 : sauvegarder le programme des bras de l'Assembleuse pour une recette ; le moteur rejoue son prototype.
+    SauvegarderProgramme {
+        recette: String,
+        programme: crate::programmes::Programme,
+    },
+
     /// D1433 : goûter un plat à la Cuisine : le carnet garde ce que donne chaque combinaison.
     GouterPlat {
         montage: crate::cuisine::MontageCuisine,
@@ -1646,6 +1652,13 @@ pub(crate) fn prendre(etat: &mut EtatBase, objet: &str, quantite: f64) -> Result
 }
 
 /// D1475 : les places libres du Commandement, pour un opérateur ou une baie de calcul.
+/// D1630 : celui que ce nouveau venu peut remplacer : le plus ancien, d'une génération plus basse, qui n'est pas retenu.
+fn plus_ancien(poses: &[u8], nouvelle: u8, retenus: impl Fn(u8) -> usize) -> Option<usize> {
+    (1..nouvelle)
+        .find(|g| poses.iter().filter(|x| *x == g).count() > retenus(*g))
+        .and_then(|g| poses.iter().position(|x| *x == g))
+}
+
 fn places_commandement_libres(d: &Donnees, etat: &EtatBase) -> usize {
     d.production
         .commandement
@@ -2662,11 +2675,23 @@ fn appliquer(
                 .production
                 .foreuse
                 .places_robots(etat.niveau(IdBatiment::Foreuse));
-            if etat.foreuse.robots.len() >= places {
-                return Err(Refus::PlusDePlace);
-            }
+            // D1630 : plus de place, il prend celle du plus ancien (un robot loué reste où il est).
+            let remplace = if etat.foreuse.robots.len() < places {
+                None
+            } else {
+                let loues = |g| crate::locations::robots_loues(etat, g) as usize;
+                Some(
+                    plus_ancien(&etat.foreuse.robots, *generation, loues)
+                        .ok_or(Refus::PlusDePlace)?,
+                )
+            };
             prendre(etat, &format!("robx_{generation}"), 1.0)?;
-            etat.foreuse.robots.push(*generation);
+            if let Some(i) = remplace {
+                let ancien = std::mem::replace(&mut etat.foreuse.robots[i], *generation);
+                etat.ajouter(&format!("robx_{ancien}"), 1.0);
+            } else {
+                etat.foreuse.robots.push(*generation);
+            }
             Ok(())
         }
         Action::ChoisirSource {
@@ -2810,11 +2835,23 @@ fn appliquer(
             if d.production.commandement.cpu_baie(*generation) == 0 {
                 return Err(Refus::DemandeInvalide);
             }
-            if places_commandement_libres(d, etat) == 0 {
-                return Err(Refus::PlusDePlace);
-            }
+            // D1630 : plus de place, elle prend celle de la plus ancienne. Sans cela, un Commandement plein ne pouvait plus
+            // s'améliorer : retirer une baie était refusé, faute de processeurs.
+            let remplace = if places_commandement_libres(d, etat) > 0 {
+                None
+            } else {
+                Some(
+                    plus_ancien(&etat.commandement.baies, *generation, |_| 0)
+                        .ok_or(Refus::PlusDePlace)?,
+                )
+            };
             prendre(etat, &format!("baie_{generation}"), 1.0)?;
-            etat.commandement.baies.push(*generation);
+            if let Some(i) = remplace {
+                let ancienne = std::mem::replace(&mut etat.commandement.baies[i], *generation);
+                etat.ajouter(&format!("baie_{ancienne}"), 1.0);
+            } else {
+                etat.commandement.baies.push(*generation);
+            }
             Ok(())
         }
         Action::RetirerBaie { position } => {
@@ -4583,7 +4620,7 @@ fn appliquer(
             if d.objet(&resultat).is_none() {
                 return Err(Refus::ObjetRefuse);
             }
-            let besoin = f64::from(regles.nombre * fois);
+            let besoin = f64::from(regles.nombre(generation) * fois);
             let cle = cle_dans(fb, objet);
             if etat.stock(&cle) + EPSILON < besoin {
                 return Err(Refus::MateriauxInsuffisants);
@@ -4645,6 +4682,9 @@ fn appliquer(
         }
         Action::SauvegarderMontage { recette, plan } => {
             crate::montages::sauvegarder(d, etat, recette, plan)
+        }
+        Action::SauvegarderProgramme { recette, programme } => {
+            crate::programmes::sauvegarder(d, etat, recette, programme)
         }
         Action::GouterPlat { montage } => crate::cuisine::gouter(d, etat, montage, maintenant),
         Action::SauvegarderCuisine { ligne, montage } => {
@@ -9022,10 +9062,14 @@ mod tests {
         let plan = |o: &str| Action::ChoisirPlanFusion { objet: o.into() };
         jouer(&mut etat, &plan("pompe_1"), T0).unwrap();
         assert_eq!(etat.plan_fusion.as_deref(), Some("pompe_1"));
-        // D904 : Gen. II au plus ; une pompe Gen II donnerait une Gen III.
+        // D1630 : la Gen V est la dernière ; un androïde s'arrête à la Gen II.
         assert_eq!(
-            jouer(&mut etat, &plan("pompe_2"), T0),
+            jouer(&mut etat, &plan("pompe_5"), T0),
             Err(Refus::GenerationTropHaute)
+        );
+        assert_eq!(
+            jouer(&mut etat, &plan("androide_2"), T0),
+            Err(Refus::ObjetRefuse)
         );
         assert_eq!(
             jouer(&mut etat, &plan("plaque"), T0),
@@ -9034,7 +9078,7 @@ mod tests {
         assert_eq!(etat.plan_fusion.as_deref(), Some("pompe_1"));
     }
 
-    /// D572 : dix pompes Gen I donnent une pompe Gen II (D904 : Gen. II au plus ; D911 : plus d'objets d'origine).
+    /// D572, D1605 : cinq pompes Gen I donnent une pompe Gen II ; D1630 : puis trois donnent la suivante.
     #[test]
     fn le_fusionneur_combine_cinq_equipements() {
         let mut etat = base();
@@ -9060,8 +9104,59 @@ mod tests {
         assert_eq!(dans("pompe_1"), 0.0);
         assert_eq!(
             jouer(&mut etat, &fusion("pompe_2", 1), T0),
+            Err(Refus::MateriauxInsuffisants)
+        );
+        etat.ajouter(&cle_dans(IdBatiment::Fusionneur, "pompe_2"), 1.0);
+        jouer(&mut etat, &fusion("pompe_2", 1), T0).unwrap();
+        let dans = |o: &str| etat.stock(&cle_dans(IdBatiment::Fusionneur, o));
+        assert_eq!((dans("pompe_2"), dans("pompe_3")), (0.0, 1.0));
+        assert_eq!(
+            jouer(&mut etat, &fusion("pompe_5", 1), T0),
             Err(Refus::GenerationTropHaute)
         );
+    }
+
+    /// D1630 : sur un Commandement ou une Excavation pleins, un meilleur équipement prend la place du plus ancien, même
+    /// quand tous les processeurs servent ; un moins bon est refusé, un robot loué reste.
+    #[test]
+    fn un_meilleur_equipement_prend_la_place_du_plus_ancien() {
+        let d = donnees();
+        let mut etat = base();
+        etat.tutoriel = TUTO_FINI;
+        etat.commandement.personnel.clear();
+        let places = places_commandement_libres(d, &etat) + etat.commandement.baies.len();
+        etat.commandement.baies = vec![2; places];
+        etat.commandement.baies[1] = 1;
+        for g in [1, 3] {
+            etat.ajouter(&format!("baie_{g}"), 1.0);
+        }
+        let baie = |generation| Action::PoserBaie { generation };
+        assert_eq!(
+            jouer(&mut etat, &baie(1), T0),
+            Err(Refus::PlusDePlace),
+            "pas mieux que ce qui est posé"
+        );
+        jouer(&mut etat, &baie(3), T0).unwrap();
+        assert_eq!(etat.commandement.baies.len(), places);
+        assert_eq!(etat.commandement.baies[1], 3);
+        assert_eq!(etat.stock("baie_1"), 2.0);
+
+        let places = d
+            .production
+            .foreuse
+            .places_robots(etat.niveau(IdBatiment::Foreuse));
+        etat.foreuse.robots = vec![1; places];
+        etat.locations = vec![crate::locations::Location {
+            loue: crate::locations::Loue::Robot { generation: 1 },
+            nombre: places as u32 - 1,
+            fin: T0 + 86_400,
+        }];
+        etat.ajouter("robx_4", 2.0);
+        let robot = Action::PoserRobot { generation: 4 };
+        jouer(&mut etat, &robot, T0).unwrap();
+        assert_eq!(etat.stock("robx_1"), 1.0);
+        assert_eq!(jouer(&mut etat, &robot, T0), Err(Refus::PlusDePlace));
+        assert_eq!(etat.foreuse.robots.len(), places);
     }
 
     /// D572 : avec la presse, le Chantier fabrique des pièces.

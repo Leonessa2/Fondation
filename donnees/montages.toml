@@ -17,26 +17,26 @@ etoiles = [0.25, 0.7, 0.97]
 
 [[gabarit]]
 id = "robot"
-objets = ["robx_1", "robot_ouvrier", "androide_1"]
+objets = ["robx_*", "robot_ouvrier", "androide_1"]
 etapes = [
-  { id = "bassin", nom = "Bassin", outil = "soudure", zone = "milieu", apres = [], poids = 3, pour = ["plaque", "composite"] },
+  { id = "bassin", nom = "Bassin", outil = "soudure", zone = "milieu", apres = [], poids = 3, pour = ["plaque", "composite", "titane", "robx_2", "robx_3", "robx_4"] },
   { id = "moteurs", nom = "Moteurs", outil = "levage", zone = "milieu", apres = ["bassin"], poids = 3, pour = ["moteur_elec"] },
   { id = "jambes", nom = "Jambes", outil = "vissage", zone = "bas", apres = ["bassin"], poids = 3, pour = ["barre", "vis"] },
   { id = "bras", nom = "Bras", outil = "vissage", zone = "haut", apres = ["moteurs"], poids = 3, pour = ["fixation", "vis"] },
-  { id = "cerveau", nom = "Cerveau", outil = "cablage", zone = "haut", apres = ["bassin"], poids = 4, pour = ["circuit", "calculateur"] },
-  { id = "nerfs", nom = "Nerfs", outil = "cablage", zone = "milieu", apres = ["moteurs", "cerveau"], poids = 3, pour = [] },
-  { id = "yeux", nom = "Capteurs", outil = "levage", zone = "avant", apres = ["cerveau"], poids = 2, pour = [] },
-  { id = "carenage", nom = "Carénage", outil = "soudure", zone = "milieu", apres = ["nerfs", "bras"], poids = 4, pour = ["composite", "plaque"] },
+  { id = "cerveau", nom = "Cerveau", outil = "cablage", zone = "haut", apres = ["bassin"], poids = 4, pour = ["circuit", "calculateur", "or", "platine"] },
+  { id = "nerfs", nom = "Nerfs", outil = "cablage", zone = "milieu", apres = ["moteurs", "cerveau"], poids = 3, pour = ["faisceau", "cellule_energie", "lithium"] },
+  { id = "yeux", nom = "Capteurs", outil = "levage", zone = "avant", apres = ["cerveau"], poids = 2, pour = ["capteur", "terres_rares", "diamants"] },
+  { id = "carenage", nom = "Carénage", outil = "soudure", zone = "milieu", apres = ["nerfs", "bras"], poids = 4, pour = ["composite", "plaque", "plaque_blindee"] },
 ]
 
 [[gabarit]]
 id = "armoire"
-objets = ["ia_bord", "baie_1", "regulateur", "economiseur", "gen_bouclier_1"]
+objets = ["ia_bord", "baie_*", "regulateur", "economiseur", "gen_bouclier_1"]
 etapes = [
-  { id = "cadre", nom = "Cadre", outil = "soudure", zone = "milieu", apres = [], poids = 4, pour = ["plaque", "fixation"] },
-  { id = "alim", nom = "Alimentation", outil = "levage", zone = "bas", apres = ["cadre"], poids = 3, pour = ["rouleau_b", "rouleau_r", "cellule_energie"] },
-  { id = "cartes", nom = "Cartes de calcul", outil = "cablage", zone = "milieu", apres = ["cadre"], poids = 5, pour = ["calculateur"] },
-  { id = "sondes", nom = "Sondes", outil = "cablage", zone = "haut", apres = ["cadre"], poids = 3, pour = ["capteur"] },
+  { id = "cadre", nom = "Cadre", outil = "soudure", zone = "milieu", apres = [], poids = 4, pour = ["plaque", "fixation", "titane", "composite", "plaque_blindee"] },
+  { id = "alim", nom = "Alimentation", outil = "levage", zone = "bas", apres = ["cadre"], poids = 3, pour = ["rouleau_b", "rouleau_r", "cellule_energie", "lithium"] },
+  { id = "cartes", nom = "Cartes de calcul", outil = "cablage", zone = "milieu", apres = ["cadre"], poids = 5, pour = ["calculateur", "baie_2", "baie_3", "baie_4", "terres_rares", "or"] },
+  { id = "sondes", nom = "Sondes", outil = "cablage", zone = "haut", apres = ["cadre"], poids = 3, pour = ["capteur", "platine", "diamants"] },
   { id = "faisceaux", nom = "Faisceaux", outil = "cablage", zone = "bas", apres = ["alim", "cartes"], poids = 3, pour = ["faisceau"] },
   { id = "froid", nom = "Ventilation", outil = "levage", zone = "arriere", apres = ["cadre"], poids = 3, pour = [] },
   { id = "capot", nom = "Capot", outil = "soudure", zone = "haut", apres = ["sondes", "froid"], poids = 3, pour = ["plaque"] },
@@ -45,15 +45,15 @@ etapes = [
 
 [[gabarit]]
 id = "bloc"
-objets = ["veh_poste", "veh_generateur", "veh_turbine", "veh_moteur", "veh_combat", "veh_structure", "veh_atelier", "moteur_m4", "moteur_z8", "reacteur_dorsal", "charge_breche", "kit_*_n1"]
+objets = ["veh_poste", "veh_generateur", "veh_turbine", "veh_moteur", "veh_combat", "veh_structure", "veh_atelier", "moteur_m4", "moteur_z8", "reacteur_dorsal", "charge_breche", "kit_*_n1", "pompe_*", "chaudiere_*", "turbine_*"]
 etapes = [
-  { id = "berceau", nom = "Berceau", outil = "soudure", zone = "bas", apres = [], poids = 4, pour = ["plaque", "poutre", "barre", "plaque_r"] },
+  { id = "berceau", nom = "Berceau", outil = "soudure", zone = "bas", apres = [], poids = 4, pour = ["plaque", "poutre", "barre", "plaque_r", "pompe_2", "pompe_3", "pompe_4", "chaudiere_2", "chaudiere_3", "chaudiere_4", "turbine_2", "turbine_3", "turbine_4"] },
   { id = "attaches", nom = "Attaches", outil = "vissage", zone = "bas", apres = ["berceau"], poids = 3, pour = ["fixation", "vis"] },
-  { id = "coeur", nom = "Bloc central", outil = "levage", zone = "milieu", apres = ["berceau"], poids = 4, pour = ["moteur_elec", "engrenage", "plaque_blindee", "rouleau_b", "cable_r", "cellule_energie", "munitions_siege", "uranium"] },
-  { id = "arbre", nom = "Arbre", outil = "vissage", zone = "avant", apres = ["coeur"], poids = 3, pour = ["helice", "engrenage"] },
+  { id = "coeur", nom = "Bloc central", outil = "levage", zone = "milieu", apres = ["berceau"], poids = 4, pour = ["moteur_elec", "engrenage", "plaque_blindee", "rouleau_b", "rouleau_r", "cable_r", "cellule_energie", "munitions_siege", "uranium"] },
+  { id = "arbre", nom = "Arbre", outil = "vissage", zone = "avant", apres = ["coeur"], poids = 3, pour = ["helice", "engrenage", "diamants"] },
   { id = "carter", nom = "Carter", outil = "soudure", zone = "milieu", apres = ["coeur"], poids = 4, pour = ["composite", "titane"] },
-  { id = "commande", nom = "Commande", outil = "cablage", zone = "arriere", apres = ["coeur"], poids = 4, pour = ["circuit", "calculateur", "capteur", "carburant"] },
-  { id = "faisceaux", nom = "Branchements", outil = "cablage", zone = "avant", apres = ["arbre", "commande"], poids = 3, pour = ["faisceau", "cable_b"] },
+  { id = "commande", nom = "Commande", outil = "cablage", zone = "arriere", apres = ["coeur"], poids = 4, pour = ["circuit", "calculateur", "capteur", "carburant", "or", "terres_rares"] },
+  { id = "faisceaux", nom = "Branchements", outil = "cablage", zone = "avant", apres = ["arbre", "commande"], poids = 3, pour = ["faisceau", "cable_b", "lithium", "platine"] },
   { id = "capot", nom = "Capot", outil = "vissage", zone = "haut", apres = ["carter"], poids = 3, pour = ["composite"] },
 ]
 

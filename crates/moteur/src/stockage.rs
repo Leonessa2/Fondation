@@ -69,7 +69,11 @@ pub fn partie_de(d: &Donnees, etat: &EtatBase, id: IdBatiment, objet: &str) -> O
             .traite(&d.roches, &etat.raffinerie.ordre, objet)
             .is_some(),
         IdBatiment::Recycleur => accepte(d, id, objet),
-        IdBatiment::Fusionneur => generation_de(objet).is_some_and(|(_, g)| g <= p.fusionneur.saut),
+        // D1630 : une Gen II sort du Fusionneur, ou y entre : c'est le plan choisi qui le dit.
+        IdBatiment::Fusionneur => match &etat.plan_fusion {
+            Some(plan) => objet == plan,
+            None => generation_de(objet).is_some_and(|(_, g)| g <= p.fusionneur.saut),
+        },
         IdBatiment::Faconneuse => accepte(d, id, objet),
         IdBatiment::Assembleuse => entre_en_atelier(d, etat, id, &p.assembleuse.recettes, objet),
         IdBatiment::Constructeur => entre_en_atelier(d, etat, id, &p.constructeur.recettes, objet),

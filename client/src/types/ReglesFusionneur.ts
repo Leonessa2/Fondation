@@ -2,9 +2,14 @@
 import type { ReglesKits } from "./ReglesKits";
 
 /**
- * Le Fusionneur (D572) : « nombre » objets identiques de génération n → 1 de génération n + « saut ».
+ * Le Fusionneur (D572) : « nombre » objets identiques de génération n → 1 de génération n + « saut » (D1630 :
+ * « nombre_ensuite » à partir de la Gen II).
  */
-export type ReglesFusionneur = { nombre: number, saut: number, generation_max: number, 
+export type ReglesFusionneur = { nombre: number, 
+/**
+ * D1630 : à partir de la Gen II.
+ */
+nombre_ensuite: number, saut: number, generation_max: number, 
 /**
  * D1606 : les kits de véhicule à niveau.
  */

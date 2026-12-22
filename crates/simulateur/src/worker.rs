@@ -12,6 +12,7 @@ use moteur::etat::{EtatBase, Ligne, TUTO_LIBRE};
 use moteur::faconneuse;
 use moteur::kits;
 use moteur::montages;
+use moteur::programmes;
 use moteur::temps::avancer_avec;
 use moteur::types::{Combustible, IdBatiment, Ligue};
 
@@ -38,6 +39,8 @@ enum But {
     Kits,
     /// D1616 : les commandes du jour d'abord, puis comme le vendeur.
     Commandes,
+    /// D1630 : vend ses minerais en trop, et met son argent et ses ateliers dans de meilleures baies de calcul.
+    Processeurs,
 }
 
 struct Essai {
@@ -48,7 +51,7 @@ struct Essai {
     heures: &'static [i64],
 }
 
-fn base(d: &Donnees, niveau: u32, bras: bool) -> EtatBase {
+fn base(d: &Donnees, niveau: u32, bras: bool, generation_max: u8) -> EtatBase {
     let mut e = EtatBase::neuve_avec(d, DEBUT);
     e.tutoriel = TUTO_LIBRE;
     e.ligue = Some(Ligue::Worker);
@@ -78,29 +81,44 @@ fn base(d: &Donnees, niveau: u32, bras: bool) -> EtatBase {
     }
     let robots = d.production.foreuse.places_robots(niveau);
     e.foreuse.robots = vec![1; robots];
-    // Le Commandement aussi suit la base : autant de baies Gen II qu'il a de places, avec un peu d'avance.
+    // Le Commandement aussi suit la base, avec un peu d'avance : à son niveau s'il suffit, plus haut sinon ; ses baies, de
+    // la génération que la base sait faire (D1630 : III au niveau 10, IV au 20, V au 30). SIM_GEN=2 : la Gen II partout.
     e.commandement.ia = true;
     e.commandement.personnel.clear();
-    for n in (30..=120).step_by(5) {
-        e.batiments
-            .get_mut(&IdBatiment::Commandement)
-            .unwrap()
-            .niveau = n;
-        e.commandement.baies = vec![2; d.production.commandement.places(n)];
-        let b = bilan::calculer_avec(d, &e);
-        if b.cpu_total >= b.cpu_utilise + 3 {
-            break;
+    let plafond = std::env::var("SIM_GEN")
+        .ok()
+        .and_then(|g| g.parse::<u8>().ok())
+        .unwrap_or(5)
+        .min(generation_max);
+    let generation = (2 + niveau / 10).min(5).min(u32::from(plafond)) as u8;
+    let max = d.batiments.regles.niveau_max;
+    // Vers le niveau 50, la Gen II ne suffit plus, même au Commandement le plus haut : il a déjà la suivante.
+    'commandement: for generation in generation..=5 {
+        for n in (niveau.max(10)..=max).step_by(2) {
+            e.batiments
+                .get_mut(&IdBatiment::Commandement)
+                .unwrap()
+                .niveau = n;
+            let places = d.production.commandement.places(n);
+            for g in 2..=generation {
+                e.commandement.baies = vec![g; places];
+                let b = bilan::calculer_avec(d, &e);
+                if b.cpu_total >= b.cpu_utilise + 3 + niveau / 4 {
+                    break 'commandement;
+                }
+            }
         }
     }
-    // La Centrale suit la base : au niveau 30 s'il suffit, plus haut sinon.
+    // La Centrale suit la base de la même façon.
     let modele: Ligne = e.centrale.lignes[0].clone();
-    for n in (30..=60).step_by(5) {
+    for n in (niveau.max(10)..=max).step_by(2) {
         e.batiments.get_mut(&IdBatiment::Centrale).unwrap().niveau = n;
         let etage = d.centrale.emplacements_etage(n);
+        let g = d.centrale.generation_max(n).min(plafond);
         let mut l = modele.clone();
-        l.pompes = vec![Some(2); etage];
-        l.chaudieres = vec![Some(2); etage];
-        l.turbines = vec![Some(2); etage];
+        l.pompes = vec![Some(g); etage];
+        l.chaudieres = vec![Some(g); etage];
+        l.turbines = vec![Some(g); etage];
         e.centrale.lignes = vec![l; d.centrale.lignes(n)];
         entretenir(d, &mut e);
         let b = bilan::calculer_avec(d, &e);
@@ -114,6 +132,8 @@ fn base(d: &Donnees, niveau: u32, bras: bool) -> EtatBase {
         "sous_sol_200m",
         "sous_sol_350m",
         "sous_sol_500m",
+        "sous_sol_700m",
+        "sous_sol_1000m",
     ] {
         let b = bilan::calculer_avec(d, &e);
         let frein = b.machines[&IdBatiment::Foreuse].frein;
@@ -139,11 +159,15 @@ fn base(d: &Donnees, niveau: u32, bras: bool) -> EtatBase {
     if std::env::var("SIM_TRACE").is_ok() {
         let b = bilan::calculer_avec(d, &e);
         eprintln!(
-            "base n{niveau} : CPU {}/{} (Commandement {}), Centrale {}, Excavation {:?}, {:?}",
+            "base n{niveau} : CPU {}/{} (Commandement {}, Gen {}), Centrale {} (Gen {:?}, {:.0}/{:.0} MW), Excavation {:?}, {:?}",
             b.cpu_utilise,
             b.cpu_total,
             e.niveau(IdBatiment::Commandement),
+            e.commandement.baies[0],
             e.niveau(IdBatiment::Centrale),
+            e.centrale.lignes[0].pompes[0],
+            b.demande_mw,
+            b.centrale.net_mw,
             b.machines[&IdBatiment::Foreuse],
             e.recherches
         );
@@ -255,7 +279,7 @@ fn meilleurs(d: &Donnees, e: &EtatBase) -> Vec<(f64, IdBatiment, String, String,
         // La cadence du bilan est celle de ce qu'il monte : on la ramène à un assemblage ordinaire (D1628 : avec son plan).
         let temps = |r: &moteur::donnees::RecetteFaconneuse| match b {
             IdBatiment::Constructeur => r.temps() * montages::part(d, e, &r.id),
-            _ => r.temps(),
+            _ => r.temps() * programmes::part(d, e, &r.id),
         };
         let machine = match b {
             IdBatiment::Constructeur => &e.constructeur,
@@ -278,8 +302,13 @@ fn meilleurs(d: &Donnees, e: &EtatBase) -> Vec<(f64, IdBatiment, String, String,
                 continue;
             }
             let h = temps(r) / par_h;
+            // D1634 : son programme en donne un peu plus.
+            let plus = match b {
+                IdBatiment::Assembleuse => programmes::en_plus(d, e, &r.id),
+                _ => 0.0,
+            };
             liste.push((
-                prix * r.quantite / h.max(0.05),
+                prix * r.quantite * (1.0 + plus) / h.max(0.05),
                 b,
                 r.id.clone(),
                 r.sortie.clone(),
@@ -300,6 +329,41 @@ fn planifier(d: &Donnees, e: &mut EtatBase, recette: &str, t: i64, c: &mut Compt
     let plan = montages::meilleur(d, recette, nb).1;
     let recette = recette.to_string();
     agir(d, e, Action::SauvegarderMontage { recette, plan }, t, c);
+}
+
+/// D1632 : le programme à deux bras de tout ce que l'Assembleuse aura à faire pour cette commande, une fois par objet.
+/// `SIM_SANS_PROGRAMME` : le montage d'usine.
+fn programmer(
+    d: &Donnees,
+    e: &mut EtatBase,
+    batiment: IdBatiment,
+    recette: &str,
+    t: i64,
+    c: &mut Compte,
+) {
+    if std::env::var("SIM_SANS_PROGRAMME").is_ok() {
+        return;
+    }
+    let Ok(x) = chaine::prevoir(d, e, batiment, recette, 1) else {
+        return;
+    };
+    for etape in x.etapes {
+        if etape.batiment != IdBatiment::Assembleuse || e.programmes.contains_key(&etape.recette) {
+            continue;
+        }
+        let Some(modele) = programmes::modele(d, &etape.recette) else {
+            continue;
+        };
+        let programme = programmes::a_deux_bras(d, &modele);
+        let recette = etape.recette;
+        agir(
+            d,
+            e,
+            Action::SauvegarderProgramme { recette, programme },
+            t,
+            c,
+        );
+    }
 }
 
 fn passer(d: &Donnees, e: &mut EtatBase, essai: &Essai, t: i64, c: &mut Compte) {
@@ -333,6 +397,18 @@ fn passer(d: &Donnees, e: &mut EtatBase, essai: &Essai, t: i64, c: &mut Compte) 
     }
     match essai.but {
         But::Mineur => vendre(d, e, t, c, |o| minerais.iter().any(|m| m == o)),
+        // Une baie de plus avale des tonnes de minerai : il en garde davantage, sans boucher son Entrepôt.
+        But::Processeurs => {
+            let capacite = d.production.entrepot.capacite_kg(e.niveau(Entrepot));
+            let garde = (0.03 * capacite).clamp(RESERVE_KG, 12_000.0);
+            let trop: Vec<String> = minerais
+                .iter()
+                .filter(|m| e.stock(m) > garde)
+                .cloned()
+                .collect();
+            vendre(d, e, t, c, |o| trop.iter().any(|m| m == o));
+            calculer_mieux(d, e, t, c);
+        }
         But::Vendeur | But::Commandes => {
             let finis: Vec<String> = c.lances.keys().cloned().collect();
             vendre(d, e, t, c, |o| finis.iter().any(|f| f == o));
@@ -358,6 +434,7 @@ fn passer(d: &Donnees, e: &mut EtatBase, essai: &Essai, t: i64, c: &mut Compte) 
                 if b == Constructeur {
                     planifier(d, e, &recette, t, c);
                 }
+                programmer(d, e, b, &recette, t, c);
                 let r = moteur::ateliers::recettes(d, b)
                     .iter()
                     .find(|r| r.id == recette)
@@ -404,6 +481,7 @@ fn passer(d: &Donnees, e: &mut EtatBase, essai: &Essai, t: i64, c: &mut Compte) 
         But::Kits => {
             let recette = "kit_soute_n1".to_string();
             planifier(d, e, &recette, t, c);
+            programmer(d, e, Constructeur, &recette, t, c);
             for quantite in [24, 12, 6, 3, 1] {
                 let possible = chaine::prevoir(d, e, Constructeur, &recette, quantite)
                     .is_ok_and(|x| x.matieres.is_empty() && x.files_pleines.is_empty());
@@ -419,6 +497,56 @@ fn passer(d: &Donnees, e: &mut EtatBase, essai: &Essai, t: i64, c: &mut Compte) 
                     break;
                 }
             }
+        }
+    }
+}
+
+/// D1630 : ses baies de calcul montent d'une génération à la fois ; celles qu'il remplace servent aux suivantes.
+fn calculer_mieux(d: &Donnees, e: &mut EtatBase, t: i64, c: &mut Compte) {
+    for generation in (3..=5).rev() {
+        while e.stock(&format!("baie_{generation}")) >= 1.0
+            && agir(d, e, Action::PoserBaie { generation }, t, c)
+        {
+            *c.lances.entry(format!("baie_{generation}")).or_default() += 1;
+        }
+    }
+    let basse = e.commandement.baies.iter().copied().min().unwrap_or(1);
+    let vise = (basse + 1).clamp(3, 5);
+    let recette = format!("baie_{vise}");
+    planifier(d, e, &recette, t, c);
+    programmer(d, e, IdBatiment::Constructeur, &recette, t, c);
+    for quantite in [3, 2, 1] {
+        let promis = moteur::ateliers::promises(d, e, IdBatiment::Constructeur);
+        if promis.iter().any(|(r, _, _)| r.id == recette) {
+            return;
+        }
+        let Ok(x) = chaine::prevoir(d, e, IdBatiment::Constructeur, &recette, quantite) else {
+            return;
+        };
+        let prix: Option<f64> = x
+            .matieres
+            .iter()
+            .map(|m| Some(vendeur(d, &m.objet)?.1 * m.quantite.ceil()))
+            .sum();
+        if std::env::var("SIM_PROCESSEURS").is_ok() {
+            println!(
+                "{recette} × {quantite} : {:?} TX sur {}, matières {:?}, à monter {:?}, files {:?}",
+                prix, e.tx, x.matieres, x.a_monter, x.files_pleines
+            );
+        }
+        if !x.files_pleines.is_empty() || prix.is_none_or(|p| p > e.tx as f64) {
+            continue;
+        }
+        for m in &x.matieres {
+            acheter(d, e, &m.objet, m.quantite.ceil() as u32, t, c);
+        }
+        let a = Action::LancerChaine {
+            batiment: IdBatiment::Constructeur,
+            recette: recette.clone(),
+            quantite,
+        };
+        if agir(d, e, a, t, c) {
+            return;
         }
     }
 }
@@ -466,6 +594,7 @@ fn honorer(d: &Donnees, e: &mut EtatBase, t: i64, c: &mut Compte) {
             if x.batiment == IdBatiment::Constructeur {
                 planifier(d, e, &recette, t, c);
             }
+            programmer(d, e, x.batiment, &recette, t, c);
             let a = Action::LancerChaine {
                 batiment: x.batiment,
                 recette,
@@ -528,15 +657,25 @@ pub fn tableau(d: &Donnees, jours: i64) {
             bras: false,
             heures: &[20],
         },
+        Essai {
+            nom: "Processeurs · 3 passages · bras",
+            but: But::Processeurs,
+            bras: true,
+            heures: &[8, 13, 21],
+        },
     ];
+    // SIM_BASES=30,50,100 : ces niveaux de base-là.
+    let bases: Vec<u32> = std::env::var("SIM_BASES")
+        .map(|s| s.split(',').filter_map(|n| n.trim().parse().ok()).collect())
+        .unwrap_or_else(|_| vec![5, 10, 20, 30]);
     std::thread::scope(|s| {
         let debutants: Vec<_> = [1, 5]
             .into_iter()
             .map(|n| s.spawn(move || debuter(d, n, jours)))
             .collect();
-        let liste: Vec<_> = [5, 10, 20, 30]
-            .into_iter()
-            .flat_map(|n| essais.iter().map(move |x| (n, x)))
+        let liste: Vec<_> = bases
+            .iter()
+            .flat_map(|n| essais.iter().map(move |x| (*n, x)))
             // SIM_SEUL=Commandes : ces joueurs-là seulement.
             .filter(|(_, x)| std::env::var("SIM_SEUL").map_or(true, |s| x.nom.contains(&s)))
             .map(|(n, x)| s.spawn(move || mesurer(d, n, x, jours)))
@@ -805,7 +944,7 @@ fn ameliorer(d: &Donnees, e: &mut EtatBase, t: i64, c: &mut Compte) {
 /// Un Worker qui vient de poser ses ateliers : aucune machine de plus que celles du départ, aucun plan. À chaque passage, il
 /// monte ce qu'il peut, achète ou fabrique ce qui manque au plan le moins cher, puis sert les compagnies.
 fn debuter(d: &Donnees, niveau: u32, jours: i64) -> String {
-    let mut e = base(d, niveau, false);
+    let mut e = base(d, niveau, false, 5);
     e.entrepot
         .retain(|o, _| !o.starts_with("machine_") && !o.starts_with("moule_"));
     e.plans_faconneuse.clear();
@@ -998,13 +1137,16 @@ fn debuter(d: &Donnees, niveau: u32, jours: i64) -> String {
 }
 
 fn mesurer(d: &Donnees, niveau: u32, essai: &Essai, jours: i64) -> String {
-    let mut e = base(d, niveau, essai.bras);
+    // Celui-là part de la Gen II : il fait les suivantes.
+    let generation_max = if essai.but == But::Processeurs { 2 } else { 5 };
+    let mut e = base(d, niveau, essai.bras, generation_max);
     let mut c = Compte {
         gestes: 0,
         ventes: 0.0,
         lances: BTreeMap::new(),
         livrees: 0,
     };
+    let mut trous: Vec<String> = Vec::new();
     let mut travail: BTreeMap<IdBatiment, u32> = BTreeMap::new();
     let mut paliers: Vec<(u32, i64)> = Vec::new();
     let mut releves = 0;
@@ -1033,7 +1175,50 @@ fn mesurer(d: &Donnees, niveau: u32, essai: &Essai, jours: i64) -> String {
                 );
             }
         }
+        if std::env::var("SIM_PROMIS").is_ok() {
+            // Ce qui se perd tout seul, entre deux passages.
+            let trou: Vec<String> = chaine::a_refaire(d, &e)
+                .etapes
+                .iter()
+                .map(|x| format!("{} {}", x.quantite, x.recette))
+                .collect();
+            if !trou.is_empty() && trou != trous {
+                let files: Vec<String> = ATELIERS
+                    .into_iter()
+                    .flat_map(|b| moteur::ateliers::promises(d, &e, b))
+                    .map(|(r, q, en_cours)| {
+                        format!("{}{q:.3} {}", if en_cours { "▶" } else { "" }, r.id)
+                    })
+                    .collect();
+                let negatifs: Vec<String> = chaine::disponible(d, &e)
+                    .into_iter()
+                    .filter(|(_, q)| *q < -1e-6)
+                    .map(|(o, q)| {
+                        let dedans: Vec<String> = ATELIERS
+                            .into_iter()
+                            .map(|b| format!("{:.2}", e.stock(&moteur::etat::cle_dans(b, &o))))
+                            .collect();
+                        format!(
+                            "{o} {q:.3} (stock {:.2}, dedans {})",
+                            e.stock(&o),
+                            dedans.join("/")
+                        )
+                    })
+                    .collect();
+                eprintln!(
+                    "n{niveau} {} j{} {} h : {negatifs:?} · {files:?}",
+                    essai.nom,
+                    h / 24,
+                    h % 24
+                );
+            }
+            trous = trou;
+        }
         if essai.heures.contains(&(h % 24)) {
+            // D1618 : ce que plus rien ne prépare se refait d'un geste.
+            if !chaine::a_refaire(d, &e).etapes.is_empty() {
+                agir(d, &mut e, Action::CompleterChaine, t, &mut c);
+            }
             passer(d, &mut e, essai, t, &mut c);
         }
         let b = bilan::calculer_avec(d, &e);
@@ -1045,6 +1230,20 @@ fn mesurer(d: &Donnees, niveau: u32, essai: &Essai, jours: i64) -> String {
         {
             let tourne = b.machines.get(&id).is_some_and(|m| m.debit_h > 0.0);
             *travail.entry(id).or_default() += u32::from(tourne);
+        }
+        if essai.but == But::Processeurs {
+            // Le jour de sa première baie de chaque génération, puis du jour où toutes y sont.
+            let baies = &e.commandement.baies;
+            for g in 3..=5_u8 {
+                for (n, fait) in [
+                    (u32::from(g), baies.iter().any(|x| *x >= g)),
+                    (u32::from(g) * 10, baies.iter().all(|x| *x >= g)),
+                ] {
+                    if fait && !paliers.iter().any(|p| p.0 == n) {
+                        paliers.push((n, h / 24 + 1));
+                    }
+                }
+            }
         }
         if essai.but == But::Kits {
             // Le plus haut kit que la base saurait fondre avec tout ce qu'elle a fait.
@@ -1060,6 +1259,7 @@ fn mesurer(d: &Donnees, niveau: u32, essai: &Essai, jours: i64) -> String {
     }
     if std::env::var("SIM_TRACE").is_ok() {
         // Où en est chaque atelier à la fin, et ce qui l'empêche de continuer.
+        let machines = bilan::calculer_avec(d, &e).machines;
         for b in ATELIERS {
             let m = match b {
                 IdBatiment::Fonderie => &e.fonderie,
@@ -1079,14 +1279,34 @@ fn mesurer(d: &Donnees, niveau: u32, essai: &Essai, jours: i64) -> String {
                     };
                     let t = e.calcule_le;
                     let r = jouer_avec(d, &mut e.clone(), &a, t);
-                    format!("{} × {} : {:?}", c.quantite, c.recette, r.err())
+                    let manque: Vec<String> = moteur::ateliers::recettes(d, b)
+                        .iter()
+                        .find(|r| r.id == c.recette)
+                        .map(|r| {
+                            r.entrees
+                                .iter()
+                                .map(|m| {
+                                    format!("{} {}/{}", m.objet, e.stock(&m.objet), m.quantite)
+                                })
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    format!("{} × {} : {:?} {manque:?}", c.quantite, c.recette, r.err())
                 })
                 .collect();
             eprintln!(
-                "n{niveau} {} {b:?} : {:?} {:?} · file {refus:?}",
-                essai.nom, m.recette, m.quantite
+                "n{niveau} {} {b:?} : {:?} {:?} · {:?} · file {refus:?}",
+                essai.nom,
+                m.recette,
+                m.quantite,
+                machines.get(&b)
             );
         }
+    }
+    if std::env::var("SIM_TRACE").is_ok() {
+        let x = chaine::a_refaire(d, &e);
+        let r = chaine::completer(d, &mut e.clone(), e.calcule_le);
+        eprintln!("n{niveau} {} à refaire {x:?} : {r:?}", essai.nom);
     }
     let mut reste: Vec<(String, f64)> = e
         .entrepot
@@ -1118,10 +1338,14 @@ fn mesurer(d: &Donnees, niveau: u32, essai: &Essai, jours: i64) -> String {
             String::new()
         } else {
             format!(
-                " · kits : {}",
+                " · {}",
                 paliers
                     .iter()
-                    .map(|(n, j)| format!("niv. {n} au jour {j}"))
+                    .map(|(n, j)| match essai.but {
+                        But::Processeurs if *n >= 10 => format!("toutes en Gen {} au jour {j}", n / 10),
+                        But::Processeurs => format!("Gen {n} au jour {j}"),
+                        _ => format!("niv. {n} au jour {j}"),
+                    })
                     .collect::<Vec<_>>()
                     .join(", ")
             )
