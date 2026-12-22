@@ -1539,13 +1539,17 @@ pub(crate) async fn avancer(
     }
 
     // Les hordes qui viennent sur la base du colon deviennent sa vague (la plus proche d'abord).
+    // D1523 : `remise` ne suffit pas. Lire sa base (`GET /api/base`) passe aussi par ici, mais ne l'enregistre pas : la
+    // horde était notée remise, la vague jetée, et l'attaque disparaissait à la lecture suivante. Tant que la base
+    // enregistrée n'a pas dépassé l'heure d'arrivée, elle n'a pas joué cette horde : on la lui redonne.
     type Remise = (i64, i32, bool, String, i64);
     let remises: Vec<Remise> = sqlx::query_as(
         "select id, ruche, aerienne, unites::text, arrivee from hordes \
-         where planete = $1 and cible = $2 and not remise order by arrivee",
+         where planete = $1 and cible = $2 and (not remise or (not appliquee and arrivee > $3)) order by arrivee",
     )
     .bind(planete)
     .bind(format!("base:{compte_id}"))
+    .bind(base.calcule_le)
     .fetch_all(&mut *connexion)
     .await?;
     for (id, ruche, aerienne, unites, arrivee) in remises {

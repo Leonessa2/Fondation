@@ -4513,6 +4513,39 @@ async fn les_hordes_de_l_essaim(base: PgPool) {
     let vague = &lu.corps["etat"]["vague"];
     assert_eq!(vague["unites"], json!([["gru", 3]]), "{vague:?}");
     assert_eq!(vague["arrivee"].as_i64(), Some(maintenant + 3600));
+
+    // D1523 : lire n'enregistre pas la base ; la vague est encore là à chaque lecture, et une action la garde.
+    for _ in 0..2 {
+        let lu = banc.appel(Method::GET, "/api/base", None, Some(&tom)).await;
+        let vague = &lu.corps["etat"]["vague"];
+        assert_eq!(vague["unites"], json!([["gru", 3]]), "{vague:?}");
+    }
+    let action = json!({ "type": "plan_defense", "ordres": ["volonte", "volonte", "volonte"], "garder": true });
+    let fait = banc
+        .appel(Method::POST, "/api/base/action", Some(action), Some(&tom))
+        .await;
+    assert_eq!(fait.statut, StatusCode::OK, "{:?}", fait.corps);
+    let gardee: Option<i64> = sqlx::query_scalar(
+        "select (etat->'vague'->>'arrivee')::bigint from bases where compte_id = $1",
+    )
+    .bind(compte)
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert_eq!(gardee, Some(maintenant + 3600));
+    // Jouée, elle ne revient pas : la base enregistrée a dépassé son heure.
+    sqlx::query("update bases set etat = jsonb_set(etat - 'vague', '{calcule_le}', to_jsonb($2::bigint)) where compte_id = $1")
+        .bind(compte)
+        .bind(maintenant + 3601)
+        .execute(&base)
+        .await
+        .unwrap();
+    let lu = banc.appel(Method::GET, "/api/base", None, Some(&tom)).await;
+    assert!(
+        lu.corps["etat"]["vague"].is_null(),
+        "{:?}",
+        lu.corps["etat"]["vague"]
+    );
 }
 
 /// D920, D936 : chaque Superviseur repère avec le Radar de sa région, monté par les projets de la Capitale (table des
