@@ -8,6 +8,7 @@ import type { Combat } from '../types/Combat';
 import type { Defense } from '../types/Defense';
 import type { IssueRaid } from '../types/IssueRaid';
 import type { IssueInterception } from '../types/IssueInterception';
+import type { IssueTrain } from '../types/IssueTrain';
 import type { Vague } from '../types/Vague';
 import type { Flotte } from '../types/Flotte';
 import type { VueBase } from '../types/VueBase';
@@ -15,7 +16,7 @@ import { jeu, niveauCouveeStructure, nomObjet } from './base.svelte';
 import { niveauAge, niveauDe, niveauMaxCouvee } from './couvees';
 import { apports, estA, nomFlotte } from './flottes';
 import { dureeJeuReel, nombre, remplir } from './format';
-import { modeleUnite } from './rapport';
+import { campDuJoueur, modeleUnite, nomTrain } from './rapport';
 import { titreStructure } from './villes';
 
 /** Le replay ouvert : l'adresse du cadre. */
@@ -256,6 +257,8 @@ function avecTourelles<T extends { unites: { camp: string; type: string }[]; san
 export function adresseReplay(vue: VueBase, combat: Combat, integre = false): string {
   const donnees = combat.structure
     ? donneesStructure(vue, combat, combat.structure)
+    : combat.train
+    ? donneesTrain(vue, combat, combat.train)
     : combat.raid
     ? donneesRaid(vue, combat, combat.raid)
     : combat.interception
@@ -300,9 +303,22 @@ function donneesRuche(vue: VueBase, combat: Combat) {
   return donnees;
 }
 
-/** D1463 : la structure que le replay dessine. Un Superviseur, un fort et une infrastructure n'ont pas encore leur dessin en
- *  3D : ils prennent celui du bastion. */
-const DESSIN_STRUCTURE: Record<string, string> = { metropole: 'metropole', capitale: 'capitale' };
+/** D1463, D1476, D1486 : la structure que le replay dessine ; une infrastructure se reconnaît au début de son identifiant. Un
+ *  bastion est le fort de l'État ; le reste (un camp de marché noir) prend le repaire fortifié, « bastion » dans le replay. */
+const DESSIN_STRUCTURE: Record<string, string> = { superviseur: 'superviseur', metropole: 'metropole', capitale: 'capitale', bastion: 'fort' };
+const DESSIN_INFRA: [string, string][] = [
+  ['barrage_', 'barrage'],
+  ['mine_', 'mine'],
+  ['raffinerie_', 'raffinerie'],
+  ['usine_gaz', 'raffinerie'],
+  ['usine_munitions', 'usine'],
+  ['habitations_', 'residences'],
+  ['arsenal_', 'arsenal'],
+];
+const dessinStructure = (s: AttaqueStructure) =>
+  (s.cible.startsWith('infra:')
+    ? DESSIN_INFRA.find(([debut]) => s.cible.slice('infra:'.length).startsWith(debut))?.[1]
+    : DESSIN_STRUCTURE[s.sorte]) ?? 'bastion';
 
 /** D1463 : le replay de l'attaque d'une structure (un Superviseur, un fort, une Métropole, la Capitale, un bastion). Sa santé
  *  part de son état d'avant l'attaque et finit à celui où elle l'a laissée. */
@@ -319,7 +335,7 @@ function donneesStructure(vue: VueBase, combat: Combat, s: AttaqueStructure) {
         : { k: t.touchee_k, h: t.touchee_h, txt: remplir(t.touchee, valeurs) };
   return {
     base: true,
-    structure: DESSIN_STRUCTURE[s.sorte] ?? 'bastion',
+    structure: dessinStructure(s),
     sante_base: combat.sante.map((x) => {
       const perdus = Math.min(s.degats_pct, (1 - (x[i] ?? 1)) * 100);
       return Math.round(Math.min(100, s.etat_pct + s.degats_pct - perdus) * 10) / 1000;
@@ -408,6 +424,35 @@ function donneesInterception(vue: VueBase, combat: Combat, i: IssueInterception)
     noms: [i.intercepteur, i.pillard],
     position: combat.lieu ?? null,
     unites: unitesReplay(vue, combat),
+    sante: combat.sante.map((s) => s.map((h) => Math.round(h * 1000) / 1000)),
+    salves: combat.salves.map((s) =>
+      s.map((x) => ({ de: x.de, vers: x.vers, touche: x.touche, degats: Math.round(x.degats * 1000) / 1000 })),
+    ),
+    issue,
+  };
+}
+
+/** D1479 : le replay de l'attaque d'un train (D952), vu par le pilleur ou par le Logistic : la motrice, ses wagons et ses
+ *  tourelles sur leur toit (la scène du train, D1477). */
+function donneesTrain(vue: VueBase, combat: Combat, i: IssueTrain) {
+  const t = textes.jeu.rapport.train;
+  const pilleur = campDuJoueur(combat) === 'assaillant';
+  const issue = i.pille
+    ? { k: t.arrete_k, h: pilleur ? t.pris_h : t.pille_h, txt: pilleur ? t.pris_d : remplir(t.pille_d, { pilleur: i.pilleur }) }
+    : combat.flotte_detruite
+      ? { k: t.tombe_k, h: t.tombe_h, txt: t.tombe_d }
+      : { k: t.passe_k, h: t.passe_h, txt: t.passe_d };
+  return {
+    duel: true,
+    titre: remplir(t.titre, { train: nomTrain(i.logistic) }),
+    lieu: decor(i.planete),
+    who: pilleur ? [t.ta_flotte, t.le_train] : [t.le_pilleur, t.ton_train],
+    noms: [pilleur ? nomFlotte(vue, combat.flotte) : i.pilleur, nomTrain(i.logistic)],
+    position: combat.lieu ?? null,
+    unites: unitesReplay(vue, combat).map((u, k) => {
+      const genre = combat.unites[k].genre;
+      return genre === 'train' ? { ...u, type: 'train' } : genre === 'tourelle' ? { ...u, type: 'tour' } : u;
+    }),
     sante: combat.sante.map((s) => s.map((h) => Math.round(h * 1000) / 1000)),
     salves: combat.salves.map((s) =>
       s.map((x) => ({ de: x.de, vers: x.vers, touche: x.touche, degats: Math.round(x.degats * 1000) / 1000 })),

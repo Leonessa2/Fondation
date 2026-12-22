@@ -311,6 +311,7 @@ fn combattre(d: &Donnees, flotte: &Flotte, numero: usize, h: &Horde, instant: i6
         defense: None,
         raid: None,
         interception: None,
+        train: None,
         horde: None,
         meteo,
         modeles: Vec::new(),

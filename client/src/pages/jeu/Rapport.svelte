@@ -15,7 +15,7 @@
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import { gains, lire, rapports, titre } from '../../lib/rapports.svelte';
-  import { bilan, campDuJoueur, issue, nomAdverse, pointsPerdus, prixReparation, raison } from '../../lib/rapport';
+  import { bilan, campDuJoueur, issue, nomAdverse, nomTrain, pointsPerdus, prixReparation, raison } from '../../lib/rapport';
   import { nomStructure, titreStructure } from '../../lib/villes';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
@@ -67,6 +67,13 @@
       const valeurs = { date: quand, intercepteur: i.intercepteur, pillard: i.pillard, cible: i.cible };
       return remplir(t.ligne_interception, { ...valeurs, planete_pillard: nom(i.planete_pillard), planete: nom(i.planete) });
     }
+    if (combat.train) {
+      const i = combat.train;
+      const nom = (id: string) => (textes.jeu.planetes as Record<string, string>)[id] ?? id;
+      // Un pillage parti avant D1479 ne nomme pas le pilleur : c'est le joueur.
+      const valeurs = { date: quand, pilleur: i.pilleur || jeu.nom, train: nomTrain(i.logistic) };
+      return remplir(t.train.ligne, { ...valeurs, planete_pilleur: nom(i.planete_pilleur), planete: nom(i.planete) });
+    }
     if (combat.defense) return remplir(t.ligne_vague, { date: quand, n: niveauCombat(combat), base: jeu.nom });
     const lieu = combat.lieu ?? jeu.catalogue!.carte.ruches[combat.ruche];
     return remplir(combat.horde ? t.ligne_horde : t.ligne_ruche, { date: quand, flotte: nomFlotte(vue, combat.flotte), lieu: lieu ? coordonnees(lieu, 2) : '' });
@@ -75,7 +82,7 @@
     combat?.interception && campDuJoueur(combat) === 'defenseur'
       ? cheminFlotte(combat.interception.flotte_pillard)
       : combat && campDuJoueur(combat) === 'defenseur'
-        ? cheminBatiment('perimetre')
+        ? cheminBatiment(combat.train ? 'gare' : 'perimetre')
         : cheminFlotte(combat?.flotte ?? 0),
   );
   /** D1426 : la carte de la biomasse ramassée (aucune sans biomasse). */
@@ -193,6 +200,35 @@
       if (intercepteur && combat.flotte_detruite) liste.push({ titre: t.rapatriee, texte: t.rapatriee_d, valeur: '', ton: '#ff7a7a' });
       return liste;
     }
+    if (combat.train) {
+      // D1479 : le train arrêté ou passé, le colis, les réparations du pilleur.
+      const i = combat.train;
+      const pilleur = campDuJoueur(combat) === 'assaillant';
+      if (i.pille) {
+        liste.push(
+          pilleur
+            ? { titre: t.train.pris_h, texte: t.train.pris_d, valeur: '', ton: '#5fe0a0' }
+            : { titre: t.train.pille_h, texte: remplir(t.train.pille_d, { pilleur: i.pilleur }), valeur: '', ton: '#ff7a7a' },
+        );
+      } else {
+        liste.push(
+          combat.flotte_detruite
+            ? { titre: t.train.tombe_k, texte: t.train.tombe_d, valeur: '', ton: pilleur ? '#ff7a7a' : '#5fe0a0' }
+            : { titre: t.train.passe_k, texte: t.train.passe_d, valeur: '', ton: pilleur ? '#ffb547' : '#5fe0a0' },
+        );
+      }
+      const points = pointsPerdus(combat);
+      if (points > 0.5) {
+        liste.push({
+          titre: t.reparations,
+          texte: remplir(t.reparations_d, { points: nombre(points) }),
+          valeur: `−${nombre(prixReparation(points))} ${monnaie.sigle}`,
+          ton: '#ffb547',
+        });
+      }
+      if (pilleur && combat.flotte_detruite) liste.push({ titre: t.rapatriee, texte: t.rapatriee_d, valeur: '', ton: '#ff7a7a' });
+      return liste;
+    }
     if (combat.defense) {
       liste.push(
         combat.defense.degats_pct > 0.05
@@ -300,7 +336,7 @@
         {#each lignes as l (l.modele.cle)}
           <div class="rangee" class:joueur={l.modele.joueur}>
             <b>{l.modele.nom}</b>
-            {#if !ui.etroit}<span class="camp">{l.modele.renfort ?? (l.modele.joueur ? t.camp_vous : combat.raid || combat.interception || combat.structure ? nomAdverse(combat) : t.camp_essaim)}</span>{/if}
+            {#if !ui.etroit}<span class="camp">{l.modele.renfort ?? (l.modele.joueur ? t.camp_vous : combat.raid || combat.interception || combat.structure || combat.train ? nomAdverse(combat) : t.camp_essaim)}</span>{/if}
             <span class="mono">{l.engages}</span>
             <span class="mono" class:perte={l.neutralises > 0}>{l.neutralises || '—'}</span>
             {#if !ui.etroit}

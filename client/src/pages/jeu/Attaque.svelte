@@ -22,7 +22,7 @@
   const reste = $derived(ruche === null ? null : repousse(vue, ruche));
   const degats = $derived(flotte?.vaisseaux.reduce((s, v) => s + v.degats_pct, 0) ?? 0);
   const aLaBase = $derived(flotte ? estA(flotte, vue.base) : false);
-  const dernier = $derived([...(vue.etat.combats ?? [])].reverse().find((c) => !c.defense && !c.structure && c.flotte === numero) ?? null);
+  const dernier = $derived([...(vue.etat.combats ?? [])].reverse().find((c) => !c.defense && !c.structure && !c.train && c.flotte === numero) ?? null);
   // D810 : une tempête sur la ruche gêne les tirs des deux camps ; on peut attendre qu'elle passe.
   const nomsDangers: Record<string, { nom: string }> = textes.jeu.planete.dangers;
   const orage = $derived.by(() => {

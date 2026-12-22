@@ -1070,7 +1070,7 @@
           <p><b>Rapport</b> : l’attaque compte parmi les 5 derniers combats gardés, avec son replay ; l’Historique y mène. Seul l’attaquant la voit. Ni Expérience ni fait d’armes.</p>
         </article>
         <article id="wiki-rapports">
-          <h4>Rapports de combat<small>D608 · D1448</small></h4>
+          <h4>Rapports de combat<small>D608 · D1448 · D1479</small></h4>
           <p>La base garde ses cinq derniers combats. Un rapport pas encore ouvert est <b>nouveau</b> : il s’annonce dans le visiophone sur toutes les pages, et l’onglet replié en porte le compte. L’ouvrir le marque comme lu, sur tous les appareils du compte.</p>
           <p>Chaque rapport dit d’abord ce que le combat a rapporté : la biomasse des bêtes tuées, les débris métalliques d’un assaillant, le pillage, le minerai repris, la prime ; et ce qu’un pillard a pris.</p>
         </article>
@@ -1286,9 +1286,10 @@
           <p>On achète un paquet et on y met ce qu’on veut de l’Entrepôt (tout ou rien), avec un <b>Packageur</b> posé au Chantier (un module vendu par le Bazar) ; le paquet est le plus petit des trois qui contient tout ({c.ligues.colis.taille.map((p) => `${p.id} ${nombre(p.poids_max_kg / 1000)} t, ${p.objets_max} objets, ${nombre(p.prix_tx)} TX`).join(' ; ')}) ; il pèse la somme de son contenu, que seul son propriétaire connaît. Tant qu’il est à la base, on peut le défaire : tout revient, le paquet est perdu. Chaque colis garde un historique complet.</p>
         </article>
         <article id="wiki-pillage">
-          <h4>Pillage des trains<small>D952 · D957 · D961</small></h4>
+          <h4>Pillage des trains<small>D952 · D957 · D961 · D1479</small></h4>
           <p>Un colon Major d’une autre planète voit, depuis sa carte, les trains chargés d’une course (leur ligne, leur poids, leurs tourelles, jamais leur contenu). Une flotte armée en escale part leur couper la route : elle doit atteindre un point de la ligne avant le train, qui est rapide. Les tourelles du train tirent avec les munitions à bord (jusqu’à {nombre(c.ligues.train.munitions_max_kg)} kg, réglées en gare) et gardent la motrice.</p>
           <p>Si elle tombe, la course est pillée à l’heure de la rencontre : l’expéditeur perd son colis sans remboursement, le Logistic n’est pas payé, et la flotte emporte ce qui tient dans sa soute. La planète du train (au sonar des Superviseurs, ou si une de ses flottes les a vus) voit les pilleurs en route sur sa carte : une flotte armée peut leur couper la route avant le train ; un pilleur tombé ne pille pas, et le colis continue.</p>
+          <p>À l’heure de la rencontre, le pilleur et le Logistic reçoivent chacun le <b>rapport du combat</b> et son replay : le train file dans les airs, sur la ligne que les Superviseurs tirent d’un sommet à l’autre. La motrice tombe et le train s’arrête, ou elle tient et il passe. Le combat compte pour l’Expérience des unités du pilleur et pour les faits d’armes, comme les autres. Un pilleur abattu avant la rencontre n’attaque pas le train : le Logistic n’a pas de rapport. Pour un train d’État, seul le pilleur a le sien. L’attaque d’un convoi (une flotte qui porte un colis) ne donne pas encore de rapport au pilleur.</p>
         </article>
         <article id="wiki-train-front">
           <h4>Le train ravitaille le front<small>D946</small></h4>

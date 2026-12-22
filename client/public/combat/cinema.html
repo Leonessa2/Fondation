@@ -86,9 +86,14 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ctl .big svg{width:42%;height:auto;margin-bottom:2px}
 .ctl .sm{width:clamp(38px,3vw,52px);height:clamp(38px,3vw,52px);border-radius:50%;font-size:clamp(12px,1vw,16px);font-weight:600}
 .ctl button:hover{border-color:#fff;background:rgba(30,40,56,.9)}
-.tabs{position:absolute;right:2.4%;bottom:3.4%;display:flex;flex-direction:column;gap:6px;z-index:3}
+/* les scènes d'essai : un bouton, et la grille au-dessus quand on l'ouvre */
+.tabs{position:absolute;right:2.4%;bottom:3.4%;z-index:6}
+.tabs>div{display:none;position:absolute;right:0;bottom:calc(100% + 8px);grid-template-columns:repeat(3,max-content);gap:6px;padding:10px;background:rgba(6,12,22,.92);border:1px solid rgba(255,255,255,.16)}
+.tabs.ouvert>div{display:grid}body:has(.tabs.ouvert) .ctl{visibility:hidden}
+@media (max-width:1200px){.tabs>div{grid-template-columns:repeat(2,max-content)}}
 .tabs button{font-family:var(--f);font-size:clamp(11px,.9vw,15px);letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--mut);background:rgba(6,12,22,.82);
-  border:1px solid rgba(255,255,255,.14);padding:.5em 1em;cursor:pointer;text-align:right;min-width:13em}
+  border:1px solid rgba(255,255,255,.14);padding:.7em 1em;min-height:36px;cursor:pointer;text-align:left}
+.tabs>button{color:#fff;text-align:center}.tabs>button::after{content:'▴';margin-left:.7em;color:var(--gold)}.tabs.ouvert>button::after{content:'▾'}
 .tabs button.on{color:#fff;border-color:var(--gold);box-shadow:inset 3px 0 0 var(--gold)}.tabs button:hover{color:#fff}
 .flash{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;font-size:clamp(26px,3.4vw,62px);font-weight:300;letter-spacing:.35em;
   color:#fff;text-shadow:0 0 30px rgba(255,211,107,.7);opacity:0;white-space:nowrap}
@@ -114,8 +119,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   .side{top:3%;gap:4px}.side.A{left:2.5%}.side.D{right:2.5%}.row{height:30px}.lab{width:58px;font-size:8px;letter-spacing:.05em;gap:0}.lab img{width:15px;height:15px}
   .val{width:60px;font-size:19px}.tac{font-size:9px;margin-top:2px}.tac small,.who small{display:none}.who{font-size:9px}
   .mid{top:2%}.mid .t{font-size:9px}.mid .s{font-size:18px}.pips{margin-top:.2em}.loc{font-size:9px;margin-top:.3em}.basebar{font-size:8px;margin-top:.3em}.note{display:none!important}
-  .mini,.logo{display:none}.tabs{left:auto;right:2%;bottom:2.5%;flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:62%;gap:3px}
-  .tabs button{min-width:0;font-size:8px;padding:.45em .6em;text-align:center}.tabs button.on{box-shadow:inset 0 -2px 0 var(--gold)}
+  .mini,.logo{display:none}.tabs{right:2%;bottom:3%}.tabs>div{grid-template-columns:repeat(4,max-content)!important;gap:4px;padding:6px}
+  .tabs button{font-size:10px;padding:.5em .8em;min-height:32px}
   .ctl{left:4%;transform:none;bottom:3%}.ctl .big{width:46px;height:46px;font-size:8px}.ctl .sm{width:32px;height:32px}
   .menu{width:min(520px,80vw)}.menu button img{height:34px}.menu button span{font-size:10px}
   .flash{font-size:24px}.card{padding:12px}.card h2{font-size:22px}.cmp{margin:.5em 0}.cmp li{font-size:11px}
@@ -126,8 +131,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   .tac{font-size:10px;max-width:44vw}.tac small,.who small{display:none}.who{font-size:10px}
   .mid{top:auto;bottom:23%;width:94vw}.mid .s{font-size:24px}
   .logo,.mini{display:none}
-  .tabs{left:3%;right:3%;bottom:2%;flex-direction:row;flex-wrap:wrap;gap:4px}
-  .tabs button{min-width:0;flex:1 1 30%;text-align:center;font-size:10px;padding:.6em .3em}.tabs button.on{box-shadow:inset 0 -3px 0 var(--gold)}
+  .tabs{left:3%;right:3%;bottom:2%}.tabs>button{width:100%}.tabs>div{left:0;grid-template-columns:1fr 1fr;max-height:64vh;overflow:auto}
+  .tabs button{font-size:12px;min-height:44px}
   .ctl{bottom:14%}.ctl .big{width:58px;height:58px;font-size:10px}
   .menu{top:auto;bottom:100%;margin:0 0 6px}.cmp li{font-size:13px}
 }
@@ -153,7 +158,7 @@ body.reel .row[data-c="bou"] .lab{color:#9fe8ff;border-color:rgba(120,220,255,.6
 body.reel .row[data-c="bou"] .val i{background:linear-gradient(270deg,rgba(40,150,200,.95),rgba(90,205,245,.72))}
 @media (min-height:521px) and (orientation:landscape){.row{height:clamp(30px,4.3vh,46px)}.lab{flex-direction:row;gap:7px;width:clamp(116px,10.4vw,186px);justify-content:flex-start;padding:0 8px}.D .lab{flex-direction:row-reverse}.val{width:clamp(58px,5.6vw,104px);font-size:clamp(18px,1.9vw,34px)}.side{gap:4px}}
 canvas{touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
-.voile{position:absolute;inset:0;z-index:7;display:grid;place-items:center;background:#020409;color:var(--mut);font-size:18px;letter-spacing:.12em;opacity:0;pointer-events:none;transition:opacity .5s}
+.voile{position:absolute;inset:0;z-index:7;display:grid;place-items:center;background:#020409;color:var(--mut);font-size:18px;letter-spacing:.02em;opacity:0;pointer-events:none;transition:opacity .5s}
 .voile.on{opacity:1;transition:none}
 body.reel .vign{background:linear-gradient(180deg,rgba(4,7,14,.50),rgba(4,7,14,.16) 15%,transparent 30%),radial-gradient(ellipse 30% 26% at 0 100%,rgba(0,0,0,.5),transparent)!important}
 </style>

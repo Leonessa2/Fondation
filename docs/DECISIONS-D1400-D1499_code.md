@@ -488,13 +488,6 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Radar** : le Sonar, l'ancien radar et le radar de Périmètre sont un seul objet, le **Radar** (Gen I et II, chez Defense Steel), au Périmètre ou dans l'Atelier d'un véhicule. Ceux des joueurs deviennent des Radars Gen I. Prix et poids revus : 500 et 1 500 TX, 10 et 15 kg.
 - **Mesuré** au simulateur (20 jours, huit profils) : la somme des niveaux de base est la même avant et après (325).
 
-**D1478 · 22/12/2026 · Première heure : des mots pour le doigt, des repères au choix de la planète** (Preda, 22/12 : « reprend » ; points H10, H12 en partie et H15 de l'audit, partie 10 de `AUDIT-ERGONOMIE.md`). Codé.
-- **« Touche », plus « clique », sur tout écran tactile** : tous les textes du jeu, pas seulement ceux de l'Aide de camp. Les textes restent écrits pour la souris ; `client/src/lib/doigt.ts` les met au doigt une fois, au lancement. Rien à écrire en double, sauf un `tel` quand le chemin diffère.
-- **« Touche Logistique, puis l'Entrepôt »** au téléphone, au lieu de « Ouvre l'Entrepôt » : c'est l'onglet Logistique qui clignote.
-- **Points de progression** dans le bouton « Suite », à la place d'un chiffre sans explication. Tant qu'un choix n'est pas fait, ses réponses possibles comptent pour un seul message.
-- **Choix de la planète** : la Métropole et le Superviseur les plus proches de l'emplacement que la base va recevoir, en km, donnés par `GET /api/peuplement`. Pas de planète « conseillée » : le choix reste au joueur, et le peuplement reste équilibré (D1141). Sur PC, la planète est un peu plus petite et plus haute, pour que le texte se lise.
-- **Laissés comme avant, choix de Preda** : « Retaper » (D531) ; la durée en temps de jeu d'abord, le temps réel entre parenthèses (H14 demandait l'inverse de D832).
-- **Vérifié** à 375 × 812, 1024 × 768 et 1366 × 768. **Pas vu** : un vrai téléphone.
 **D1476 · 21/12/2026 · Replay 3D : le Superviseur, le barrage, et les derniers écroulements** (Preda, 21/12 : « tu n'as pas fait les Superviseurs, et le barrage »). Codé. L'aspect des deux est PROVISOIRE, dans le replay seulement ; il attend la validation de Preda.
 - **Superviseur** : haute tour claire fendue d'un trait d'énergie, globe de verre où la planète est projetée, deux lentilles d'où part le tunnel hologramme ; au pied, la Gare, le Dépôt et le Radar. Son globe riposte par un rayon (D822). Le tunnel vacille quand il est abîmé ; hors service, la tour se rompt et bascule.
 - **Barrage** : mur de béton entre deux collines, avec sa retenue, trois déversoirs, un canal et une centrale. Sous 50 % d'état (D1458), un pan saute, la retenue passe et la crue gagne la plaine ; il n'est jamais rasé (D1000). Déjà rompu avant l'attaque, il est montré rompu.
@@ -502,3 +495,129 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Écroulements** : les gratte-ciel de la Métropole basculent un par un et ses trois flèches se rompent ; la base du joueur se brise en huit blocs sur sa ruine.
 - **Marines** : armure plus détaillée (plaques, visière, sac, fusil).
 - **Vérifié** : 44 combats entiers sans erreur, dont 6 choisis sur ces deux structures ; 60 images par seconde sur le barrage (1920 × 1080 et 390 × 844), le Superviseur (1024 × 768) et la Métropole (1366 × 768). **Pas vu** : un petit PC, un vrai téléphone, une attaque lancée dans une partie.
+
+**D1477 · 21/12/2026 · Replay 3D : la vraie crue du barrage, l'interception du train, unités contre unités** (Preda, 21/12 : « il n'y a pas d'inondation alors que la zone devrait être inondée », « il faut aussi interception sur le train et un combat units vs units »). Codé. L'aspect du train est PROVISOIRE, dans le replay seulement ; il attend la validation de Preda.
+- **Crue** : le barrage donne sur une vallée. Quand il cède, une nappe d'eau en relief part de la brèche, suit le courant avec son écume et recouvre la plaine en une dizaine de secondes. Elle reste peu profonde (D1000) : les véhicules sont secoués puis ralentis, les incendies s'éteignent en vapeur, les épaves dépassent.
+- **Interception du train** (D944–D952) : la motrice et ses wagons roulent sur le rail de lumière, tourelles sur le toit, escorte contre lui, pilleurs de chaque côté et dans le ciel ; un Superviseur au bout de la ligne. Les wagons sautent depuis la queue ; motrice tombée, le convoi s'arrête ; sinon il s'échappe.
+- **Unités contre unités** : Marines, blindés, Rovers et lourds contre une horde, sans aucune structure.
+- **« Au hasard »** tire aussi des trains.
+- **Pas encore dans le jeu** : le moteur ne garde pas les combats de pillage de train (ils restent dans l'état du pillage, sans rapport ni replay). La scène du train ne se voit que dans la page d'essai.
+- **Vérifié** : 23 combats entiers sans erreur, dont 9 choisis sur le train et le barrage ; 60 images par seconde sur le barrage et le train (1920 × 1080), le train (1024 × 768 et 390 × 844), unités contre unités (1366 × 768 et 390 × 844). **Pas vu** : un petit PC, un vrai téléphone.
+
+**D1478 · 22/12/2026 · Première heure : des mots pour le doigt, des repères au choix de la planète** (Preda, 22/12 : « reprend » ; points H10, H12 en partie et H15 de l'audit, partie 10 de `AUDIT-ERGONOMIE.md`). Codé.
+- **« Touche », plus « clique », sur tout écran tactile** : tous les textes du jeu, pas seulement ceux de l'Aide de camp. Les textes restent écrits pour la souris ; `client/src/lib/doigt.ts` les met au doigt une fois, au lancement. Rien à écrire en double, sauf un `tel` quand le chemin diffère.
+- **« Touche Logistique, puis l'Entrepôt »** au téléphone, au lieu de « Ouvre l'Entrepôt » : c'est l'onglet Logistique qui clignote.
+- **Points de progression** dans le bouton « Suite », à la place d'un chiffre sans explication. Tant qu'un choix n'est pas fait, ses réponses possibles comptent pour un seul message.
+- **Choix de la planète** : la Métropole et le Superviseur les plus proches de l'emplacement que la base va recevoir, en km, donnés par `GET /api/peuplement`. Pas de planète « conseillée » : le choix reste au joueur, et le peuplement reste équilibré (D1141). Sur PC, la planète est un peu plus petite et plus haute, pour que le texte se lise.
+- **Laissés comme avant, choix de Preda** : « Retaper » (D531) ; la durée en temps de jeu d'abord, le temps réel entre parenthèses (H14 demandait l'inverse de D832).
+- **Vérifié** à 375 × 812, 1024 × 768 et 1366 × 768. **Pas vu** : un vrai téléphone.
+
+**D1479 · 22/12/2026 · L'attaque d'un train donne un rapport de combat et son replay, des deux côtés** (suite de D1477, « Pas encore dans le jeu »). Codé.
+- **Qui le reçoit, et quand** : le pilleur et le Logistic, à l'heure de la rencontre. Avant, rien ne s'affiche. Pour un train d'État, seul le pilleur a le sien. Un pilleur abattu avant la rencontre n'attaque plus le train : le Logistic n'a pas de rapport.
+- **Ce qu'on y lit** : la motrice, les tourelles, les véhicules du pilleur, le butin, et l'issue (colis pillé, train passé, pilleur arrêté). Le replay est la scène du train.
+- **Le combat compte comme les autres** pour le pilleur : Expérience des unités, pertes, faits d'armes.
+- **Anciennes sauvegardes** : les nouveaux champs ont une valeur par défaut ; un pillage déjà parti avant la mise à jour donne aussi son rapport.
+- **Pas fait** : l'attaque d'un convoi (une flotte qui porte un colis, D960) ne donne toujours pas de rapport au pilleur.
+- **Vérifié** : 958 tests du moteur, 151 du serveur ; parcours complet : 76 sur 76. Deux pillages joués en partie d'essai, motrice tombée et pilleur arrêté, vus par le pilleur (1366 × 768) et par le Logistic (1024 × 768 ; page seule en 390 × 844). **Pas vu** : un train qui passe avec un pilleur encore debout, un vrai téléphone.
+
+**D1480 · 22/12/2026 · Replay 3D : le train file dans les airs, sur la ligne des Superviseurs** (Preda, 22/12 : « le train doit utiliser les lignes que tire les superviseur a leur sommet, donc le trajet ce fait dans les air »). Codé. Remplace le rail au sol de D1477. Aspect PROVISOIRE, il attend la validation de Preda.
+- **La ligne** : un trait de lumière droit, tendu de la tête d'un Superviseur à celle du suivant, avec les anneaux qui la parcourent. Les bornes au sol ont disparu.
+- **Le combat** : les pilleurs au sol lèvent leurs canons, les tourelles tirent vers le bas, chasseurs et canonnières se battent à hauteur du train.
+- **La chute** : un wagon touché à mort lâche la ligne, plonge en feu, s'écrase et glisse. La motrice tombe la dernière.
+- **La caméra** a deux plans de plus (le long de la ligne, d'en bas) et garde le train dans l'image.
+- **Vérifié** : la scène d'essai entière, le train sur deux lieux, les deux pillages réels, aucune erreur ; 14 ms par image en 1366 × 768, qualité haute, comme la scène du Superviseur. **Pas vu** : un petit PC, un vrai téléphone.
+
+**D1481 · 22/12/2026 · Replay 3D : le train à vive allure, unités et bâtiments redessinés** (Preda, 22/12 : « le train doit filer a vive allure, et les design des batiments et units méritent d'etre améliorer »). Codé. Aspect PROVISOIRE, il attend la validation de Preda.
+- **La course** : le train va à 14 unités par seconde (avant, 1,5 à 3). Tout le combat le suit : rovers, chasseurs et canonnières le poursuivent, les tirs partent avec eux, les épaves restent derrière. Le terrain se répète en miroir le long de la ligne.
+- **Les véhicules, refaits** : le char lourd (quatre trains de chenilles, tourelle en coin), le Fox (habitacle à facettes), le Ravageur (carène en écailles, fente vitrée, lance-missiles) et la tourelle. Tous portent le même canon à deux rails de lumière.
+- **Le train, refait** : une motrice en aiguille, des wagons à trois soutes blindées, des citernes à bague lumineuse.
+- **Les appareils, complétés** : plans canards et missiles pour le chasseur, tourelle de menton et épaules blindées pour la canonnière. La Valkyrie garde sa forme.
+- **Les bâtiments** : la Métropole est refaite (moins de tours, plus larges, quatre silhouettes, avenues lisibles, rempart incliné) ; le bastion gagne des plaques claires et une ceinture continue, le Superviseur un parapet. La Capitale et le barrage gardent leur forme : seules leurs surfaces changent.
+- **Les matières** : le métal n'a plus l'aspect du crépi, il y a moins de coulures et moins de fenêtres semées au hasard.
+- **Pas touché** : la colonie (validée), la Couvée, l'infanterie et les créatures.
+- **Vérifié** : chaque modèle photographié seul ; les douze scènes et « Au hasard » jouées jusqu’à la fin, aucune erreur ; un vrai rapport de train rejoué dans le jeu (1024 × 768) ; 10 à 16 ms par image en 1024 × 768 sur le PC de travail ; svelte-check et construction du client propres.
+- **À savoir** : le replay baisse sa qualité dès que l’écran passe sous 38 images par seconde. Un navigateur bridé à 30 (économie d’énergie, par exemple) finit donc en qualité basse, un peu pixelisé, même sur une bonne machine. Corrigé en D1482.
+- **Pas vu** : un petit PC, un vrai téléphone.
+
+**D1482 · 22/12/2026 · Replay 3D : un écran bridé garde la belle qualité** (Preda, 22/12 : « Corrige-la »). Codé.
+- **Avant** : sous 38 images par seconde, le replay baissait sa qualité, même quand c'était le navigateur qui limitait l'affichage à 30.
+- **Maintenant** : avant de baisser, le replay s'arrête huit images pour mesurer la cadence de l'écran seul. Si l'écran est la cause, la qualité reste. Si c'est le replay qui traîne, elle baisse comme avant, jusqu'au repli 2D.
+- **Ce que ça coûte** : un arrêt de 0,15 s par baisse sur un écran à 60 ; deux arrêts de 0,3 s au début sur un écran bridé à 30. Une machine rapide n'a aucun arrêt.
+- **Vérifié** : la vraie fonction, avec une horloge simulée, sur dix cas (écran à 60, 144, bridé à 30 ou à 10, machine rapide, moyenne, lente). **Pas vu** : à l'œil, sur un écran réellement bridé.
+
+**D1483 · 22/12/2026 · Replay 3D : le mucus en relief** (Preda, 22/12 : « une qualité digne de StarCraft 2, et que l’Essaim soit très inspiré des Zerg, surtout au niveau du mucus et bâtiment. Réfléchis aux bâtiments, à leur cohérence et logique, à leur utilité et fonction »). Codé en local (branche `rendu-3d`). Aspect PROVISOIRE, il attend la validation de Preda, comme D1484 à D1488.
+- Une vraie nappe épaisse, avec un bord qui déborde sur le sol, des veines, des cloques et des pousses. Le dessin reste celui de la colonie validée.
+
+**D1484 · 22/12/2026 · Replay 3D : la Couvée et ses organes.** Codé.
+- La Couvée est resculptée : carapaces en écailles, couronne de cornes, griffes plantées dans le mucus, gueule qui luit.
+- Chaque organe montre sa fonction : le bassin de ponte, l’extracteur gonflé de biomasse verte, l’essaimoir ouvert vers le ciel.
+
+**D1485 · 22/12/2026 · Replay 3D : les créatures.** Codé.
+- Faux courbes, voiles tendues, plaques et épines ; les teintes sont celles de la Couvée.
+
+**D1486 · 22/12/2026 · Replay 3D : un ouvrage par fonction.** Codé. Fin de l’emprunt du bastion par les infrastructures.
+- **Fort** (affiché « Bastion ») : socle bas en étoile, casemates qui tirent vraiment. **Mine** : chevalement, trémies, convoyeur. **Raffinerie** : colonnes, sphères de gaz, torchère. **Usine de munitions** : halles, obus sur l’aire. **Résidences** : blocs empilés autour d’une serre. **Arsenal** : hangars, tour de contrôle, rampes de missiles.
+- L’ancien modèle du bastion sert au **repaire** du marché noir.
+- Tous tombent par grands blocs rigides, jamais en tôles étirées ; un socle large s’affaisse sans se dresser.
+
+**D1487 · 22/12/2026 · Outils du replay : les navigateurs d’essai se ferment.** Codé.
+- Les outils laissaient des Edge sans fenêtre ouverts (environ 600 processus). Tous passent maintenant par `navigateur.mjs`, qui ferme le sien.
+
+**D1488 · 22/12/2026 · Replay 3D : le Marine en armure lourde.** Codé.
+- Monté en pièces dures sur le même squelette : casque, épaulières, réacteur dorsal, fusil. Ses gestes ne changent pas.
+
+**D1489 · 22/12/2026 · Replay 3D : caméra, image et mesures.** Codé.
+- **Caméra** : elle change d’épaule quand un objet la gêne ; le sujet d’un plan rapproché ne sort plus du cadre. Premier plan barré : 13 % des images avant, 2 à 5 % après.
+- **Image** : plus nette, ombres froides, moins de grain, plus de liseré coloré autour des objets flous. Les grosses fumées sont dessinées en demi-définition.
+- **Page d’essai** : les 19 scènes tiennent sous un bouton « Scènes ».
+- **Vérifié** : 60 combats au hasard dans la journée, les scènes principales photographiées, les cinq niveaux de qualité, 1366 × 768, 1024 × 768 et 390 × 844 ; svelte-check et construction propres.
+- **Cadence** (RTX 2080 Super, 1920 × 1080, qualité haute) : 13 à 17 ms par image, mesurés avant les dernières retouches. Ensuite la carte graphique était partagée : à charge égale, même coût que la version d’avant.
+- **Pas vu** : un petit PC, un vrai téléphone.
+
+**D1490 · 22/12/2026 · Replay 3D : le repaire du marché noir est un vrai camp** (Preda, 22/12 : « poursuit les ameliorations »). Codé. Remplace, dans D1486, l’emprunt de l’ancien bastion, dont le modèle est retiré.
+- Un cargo de contrebande posé, soute ouverte et éclairée, dans un croissant de rochers. Autour : voiles de camouflage, étals, enceinte et porte en conteneurs, mât brouilleur, aire pour le vaisseau du client.
+- Pas d’esplanade bétonnée : le camp est temporaire et caché. Aspect PROVISOIRE.
+
+**D1491 · 22/12/2026 · Replay 3D : le barrage a une vraie centrale.** Codé. Aspect PROVISOIRE.
+- Quatre conduites forcées descendent du mur vers une salle des turbines voûtée, et l’eau ressort au pied. En face, le poste électrique et ses transformateurs. Une galerie de visite court à mi-hauteur.
+- La partie du mur qui cède et les canons ne changent pas.
+
+**D1492 · 22/12/2026 · Replay 3D : unités et lumière.** Codé.
+- **Marine** (complète D1488) : épaulières, cuisses, mollets et bottes plus massifs, casque plus petit à visière nette.
+- **Essaim** : les faux passent du brun à la racine à l’ivoire à la pointe, en corne lisse et vernie.
+- **Véhicules** : calandre du Rover et feux arrière du Ravageur refaits ; ils se mêlaient à la tôle.
+- **Lumière** : soir plus clair ; face au soleil, l’image s’assombrit au lieu de blanchir. Les tirs lasers restent visibles de loin et n’envahissent plus le cadre près de l’objectif. Anneaux du tunnel du train plus nets.
+
+**D1493 · 22/12/2026 · Replay 3D : caméra et contrôles.** Codé.
+- **Caméra** : elle compte les cadrages déjà montrés et en change ; l’ouvrage attaqué a deux cadres ; un plan large passe au-dessus des buttes.
+- **Nouvel outil** `controle.mjs` : il cherche les points invalides dans les modèles dessinés par le code. Un seul point invalide fait disparaître tout le modèle sans message d’erreur.
+- **Vérifié** : 48 combats au hasard sans erreur (12 sur la version finale), les 18 scènes photographiées, les cinq niveaux de qualité, 1366 × 768, 1024 × 768 et 390 × 844 ; svelte-check et construction propres.
+- **Cadence** : mesurée en alternance avec la version de D1489, carte graphique occupée par d’autres programmes. Écart : 1 à 2 ms sur 40. Pas de mesure sur carte libre.
+- **Pas vu** : un petit PC, un vrai téléphone.
+
+**D1494 · 22/12/2026 · Replay 3D : la colonie attaquée est refaite** (Preda, 22/12 : « commence par la colonnie qui ce fait attaquer tres regulierement »). Codé, envoyé sur `main` (test) le 22/12 avec l’accord de Preda, avec D1495 à D1497. Aspect PROVISOIRE, à valider par Preda.
+- Même plan que la colonie v17 : dôme au centre, base ronde, porte face à l’attaquant. Tout est remonté en pièces dures au chargement (`cinema-colonie.js`), et non plus tiré du dessin de la carte.
+- **Chaque quartier a sa fonction** : caserne, centrale, fonderie, foreuse, spatioport, radar, serres, raffinerie, entrepôt, logements, tour de commandement ; parc et arbres sous le dôme. L’enceinte porte six pylônes de bouclier et huit bastions à tourelle.
+- **Dégâts lisibles** : les vitres du dôme cassent à mesure que la base perd de la vie, et les lumières s’éteignent quartier par quartier en vacillant.
+- Les fichiers de l’ancienne colonie sont retirés (5,9 Mo). La colonie v17 de la carte n’est pas touchée.
+
+**D1495 · 22/12/2026 · Replay 3D : les plans larges mènent le film** (Preda, 22/12 : « si garder des plans large et eloignée peut donner l'illusion et renforcer la qualité on peut essayer de ne faire que ça, a toi de jugger »). Codé.
+- Plus aucun plan au ras du sol. Trois plans larges nouveaux : travelling le long du champ de bataille, grue qui découvre le but, mêlée vue d’en haut.
+- Mesuré sur les tirages : un tiers des plans environ suit une unité, de plus haut et de plus loin qu’avant ; les autres sont larges. Une coupe toutes les trois secondes environ.
+- L’ouverture se place derrière les appareils volants au lieu de passer au milieu.
+
+**D1496 · 22/12/2026 · Replay 3D : l’Essaim.** Codé. Aspect PROVISOIRE.
+- **Cracheur** : la poche d’acide a une peau, des veines et un liquide éclairé de l’intérieur. **Ailé** : ses ailes sont de vraies membranes nervurées, que le soleil traverse. **Chair** : marbrée, moins rouge.
+- **Colonie infestée** (D694, D1127) : quand l’Essaim fait tomber la base à 0 %, le mucus pousse par la porte et monte sur les ruines. Rien de tel si la base tient ou si l’attaquant est humain.
+
+**D1497 · 22/12/2026 · Replay 3D : effondrements allégés, contrôles.** Codé.
+- Un ouvrage qui s’effondre était redessiné neuf fois en entier ; chaque bloc ne dessine plus que ses morceaux. Vaut pour tous les ouvrages qui tombent en blocs.
+- **Cadence** à vue fixe (RTX 2080 Super, 1920 × 1080, qualité 1) : colonie debout 19,4 ms contre 19,2 en ligne ; colonie qui tombe 32,2 ms contre 33,9 (42 avant la découpe). En combat complet, les mesures variaient trop (carte graphique partagée) pour conclure.
+- **Vérifié** : 74 combats au hasard différents, dont 27 rejoués sur la version finale, sans erreur ni sujet perdu ; les 18 scènes photographiées ; 1366 × 768, 1024 × 768, 390 × 844 et 844 × 390 ; qualités 0, 1, 3 et 4 ; la scène « Essaim contre ta base » jouée dans le navigateur sans erreur.
+- **Avant l’envoi**, sur une copie propre du commit : 1 191 tests, clippy, types et construction du client sans erreur. **Pas vu** : un petit PC, un vrai téléphone.
+
+**D1498 · 22/12/2026 · Replay : plus de mélange entre l’ancienne et la nouvelle version après un envoi.** Codé, envoyé sur `main` (test) le 22/12 avec l’accord de Preda.
+- **Constat** (site de test, 62222c5e) : un navigateur qui avait ouvert le replay plus tôt restait sur « Chargement du combat… ». Le serveur demande de revérifier les fichiers, mais Cloudflare les fait garder quatre heures (`max-age=14400`) : l’ancien code cherchait les fichiers retirés de l’ancienne colonie. Le problème disparaît seul au bout de quatre heures.
+- **Correction** : à la construction, `client/outils/ranger-replay.mjs` range tous les fichiers du replay dans `/combat/<version>/`, un nom tiré de leur contenu. Les pages gardent leur adresse et ne sont jamais gardées en mémoire.
+- **Vérifié en local** : le même navigateur passe de la version fea308c7 à la nouvelle sans rien vider ; changement de scène, combat au format du jeu, repli sur l’ancien replay ; svelte-check et construction propres.
+- Même faiblesse, pas corrigée : les scripts de la Façonneuse (`/faconneuse/`).

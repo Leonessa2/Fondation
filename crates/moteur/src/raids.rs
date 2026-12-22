@@ -469,6 +469,7 @@ pub fn jouer(
         }
     }
     Combat {
+        train: None,
         horde: None,
         structure: None,
         instant,

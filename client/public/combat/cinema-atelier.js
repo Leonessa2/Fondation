@@ -16,7 +16,7 @@ export const cycle = (n, f) => { for (let i = 0; i < n; i++) f(i, (i / n) * Math
 export class Atelier {
   constructor() { this.P = []; this.N = []; this.E = []; this.I = []; this.os = 0; this.haut = 0; this.np = 0; this.m = null; }
   /** Un bâtiment entier : il s'écroulera d'un bloc. H : sa hauteur ; g : ce qui en tombe (0 à 1). */
-  part(H, f, g) { const o = this.os, h = this.haut; this.np++; this.os = g === undefined ? 1 + ((this.np * 97) % 250) : 1 + Math.round(g * 250); this.haut = H; f(this); this.os = o; this.haut = h; return this; }
+  part(H, f, g) { const o = this.os, h = this.haut; this.np++; this.os = g === undefined ? 1 + ((this.np * 97) % 240) : 1 + Math.round(g * 250); this.haut = H; f(this); this.os = o; this.haut = h; return this; }
   /** Place ce que dessine f : p déplacement, a lacet, i inclinaison autour de z. */
   dans(o, f) {
     const c = Math.cos(o.a || 0), s = Math.sin(o.a || 0), [x, y, z] = o.p || [0, 0, 0], i = o.i || 0, ci = Math.cos(i), si = Math.sin(i), av = this.m;
@@ -140,13 +140,13 @@ export class Atelier {
     const A = Array.from({ length: n }, (_, i) => { const t = (i / n) * Math.PI * 2; return L.map(([r, y]) => [c[0] + Math.cos(t) * (R + r), c[1] + y, c[2] + Math.sin(t) * (R + r)]); }); A.push(A[0]);
     return this.peau(A, (i) => (i >= 4 && i <= 5 ? mi : mat), { bouts: [0, 0], vif: .5 });
   }
-  /** Chenille : bande sans fin tendue autour des roues R = [x, y, rayon], de z0 à z1 ; le nombre de tours est gardé à chaque point. */
-  chenille(R, z0, z1, ep = .030) {
+  /** Chenille : bande sans fin tendue autour des roues R = [x, y, rayon], de z0 à z1 ; le nombre de tours est gardé à chaque point ; part : la part des 44 maillons qu'elle reçoit. */
+  chenille(R, z0, z1, ep = .030, part = 1) {
     const P = []; for (const [x, y, r] of R) for (let i = 0; i < 20; i++) { const a = (i / 20) * Math.PI * 2; P.push([x + Math.cos(a) * r, y + Math.sin(a) * r]); }
     P.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const c = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), demi = (L) => { const h = []; for (const p of L) { while (h.length > 1 && c(h[h.length - 2], h[h.length - 1], p) <= 1e-9) h.pop(); h.push(p); } h.pop(); return h; }, H = [...demi(P), ...demi(P.slice().reverse())], n = H.length, no = H.map((p, i) => { const a = H[(i + n - 1) % n], b = H[(i + 1) % n]; return nrm([b[1] - a[1], a[0] - b[0], 0]); });
     let L = 0; const S = [0]; for (let i = 0; i < n; i++) { const a = H[i], b = H[(i + 1) % n]; L += Math.hypot(b[0] - a[0], b[1] - a[1]); S.push(L); } const av = this.haut;
     for (let i = 0; i < n; i++) { const j = (i + 1) % n, A = H[i], B = H[j], o = (p, q, e) => [p[0] + q[0] * e, p[1] + q[1] * e], bandes = [[[o(A, no[i], ep), z0], [o(A, no[i], ep), z1], [o(B, no[j], ep), z1], [o(B, no[j], ep), z0], no[i], no[j]], [[A, z1], [A, z0], [B, z0], [B, z1], no[i].map((v) => -v), no[j].map((v) => -v)], [[o(A, no[i], ep), z1], [A, z1], [B, z1], [o(B, no[j], ep), z1], [0, 0, 1], [0, 0, 1]], [[A, z0], [o(A, no[i], ep), z0], [o(B, no[j], ep), z0], [B, z0], [0, 0, -1], [0, 0, -1]]];
-      for (const [a, b, c2, e, na, nb] of bandes) { const d = this.P.length / 3, V = [a, b, c2, e].map(([p, z]) => [p[0], p[1], z]), f = dot(cross(sub(V[1], V[0]), sub(V[2], V[0])), na) > 0; V.forEach((p, k) => { this.haut = (k < 2 ? S[i] : S[i + 1]) / L; this.som(p, k < 2 ? na : nb, 10, 0); }); if (f) this.I.push(d, d + 1, d + 2, d, d + 2, d + 3); else this.I.push(d, d + 2, d + 1, d, d + 3, d + 2); } }
+      for (const [a, b, c2, e, na, nb] of bandes) { const d = this.P.length / 3, V = [a, b, c2, e].map(([p, z]) => [p[0], p[1], z]), f = dot(cross(sub(V[1], V[0]), sub(V[2], V[0])), na) > 0; V.forEach((p, k) => { this.haut = (part * (k < 2 ? S[i] : S[i + 1])) / L; this.som(p, k < 2 ? na : nb, 10, 0); }); if (f) this.I.push(d, d + 1, d + 2, d, d + 2, d + 3); else this.I.push(d, d + 2, d + 1, d, d + 3, d + 2); } }
     this.haut = av; return this;
   }
   /** Petites pièces au hasard sur un rectangle (origine, demi-axes u et v, normale n). */

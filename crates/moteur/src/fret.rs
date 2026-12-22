@@ -528,6 +528,10 @@ pub struct Train {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub carburant_kg: Option<f64>,
+    /// D1479 : les attaques de pilleurs qui l'attendent en route, déjà jouées : leur rapport vient à leur heure.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<crate::combat::Combat>>", optional)]
+    pub attaques: Vec<crate::combat::Combat>,
 }
 
 impl Train {
@@ -790,6 +794,7 @@ pub fn mettre_en_service(
         tourelles: Vec::new(),
         munitions: BTreeMap::new(),
         carburant_kg: None,
+        attaques: Vec::new(),
     });
     Ok(())
 }
@@ -1706,6 +1711,7 @@ mod tests {
             tourelles: Vec::new(),
             munitions: BTreeMap::new(),
             carburant_kg: None,
+            attaques: Vec::new(),
         };
         // Plein au départ : une course entre deux Superviseurs brûle ce qu'il faut, sans rien acheter.
         let (reste, achat) = plein_course(d, &train, &sup(0), &sup(1)).unwrap();
