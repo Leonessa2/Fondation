@@ -26,19 +26,33 @@ const toit = (m, x, y, z, X, Z, g) => { const r = hasard(g), L = Z > X, l = L ? 
   { const [a, b] = P(0, p * .28), [c, d] = D(l * .70, p * .10); m.boite([a, y + .006, b], [c, .0045, d], 6, { b: .001 }); } { const [a, b] = P(l * .60, p * .62), [c, d] = D(.010, .008); m.boite([a, y + .008, b], [c, .008, d], 5, { b: .0012 }); }
   T.forEach((s) => { const [a, b] = P(0, s * p * .96), [c, d] = D(l * .97, .0012); m.boite([a, y + .006, b], [c, .0012, d], 6, { b: 0 }); }); };
 
+/* ------------------------------------------------------------------ l'échelle (D1499) : la colonie fait 300 m de large, un mètre vaut donc M */
+const M = .0096, CAMION = .60;
+const lampe = (m, x, z, a, h = 8 * M) => m.dans({ p: [x, 0, z], a }, () => { m.cyl([0, 0, 0], [0, h, 0], .0016, .0011, 5, 6, { bi: 0 }); m.boite([.0055, h, 0], [.0068, .0009, .0018], 6, { b: 0 }); m.boite([.0085, h - .0012, 0], [.0034, .0007, .0014], 7, { b: 0 }); });
+/** Un garde-corps d'un mètre dix, le long de z. */
+const rambarde = (m, x, y, l, n) => { [.55, 1.1].forEach((h) => m.boite([x, y + h * M, 0], [.0005, .0005, l], 13, { b: 0 })); for (let i = 0; i <= n; i++) m.boite([x, y + .55 * M, -l + (2 * l * i) / n], [.0005, .55 * M, .0005], 13, { b: 0 }); };
+
 /* ------------------------------------------------------------------ l'enceinte */
 function enceinte(m) {
   // la dalle de la base, ses joints, sa rampe
   m.dalle(ngone(40, 1.34), -.14, 0, 11, { b: .01 }); cycle(20, (i, a) => m.boite([Math.cos(a) * 1.08, .0012, Math.sin(a) * 1.08], [.18, .0012, .0022], 6, { b: 0, a: -a }));
-  const n = 40, l = (PI * 1.39) / n;
+  const n = 40, l = (PI * 1.39) / n, r = hasard(1494);
   cycle(n, (i, a) => { const d = Math.abs(((a + PI * 3) % (2 * PI)) - PI), porte = Math.abs(d - PI) < .12; if (porte) return; m.dans({ a: -a }, () => {
-    // glacis de béton, parement blindé, chemin de ronde, parapet ; la bande bleue de la colonie court tout autour
+    // glacis de béton et ses nervures de coffrage, parement blindé en plaques, chemin de ronde, parapet ; la bande bleue court tout autour
     m.profil([[1.27, -.14], [1.545, -.14], [1.440, .045], [1.415, .10], [1.27, .10]], -l * 1.03, l * 1.03, 11, { b: .006 });
-    m.profil([[1.300, .095], [1.418, .095], [1.396, .172], [1.300, .150]], -l * .97, l * .97, i % 2 ? 13 : 5, { b: .006 });
-    m.profil([[1.352, .150], [1.397, .150], [1.386, .208], [1.362, .208]], -l * .90, l * .90, i % 5 === 2 ? 9 : 13, { b: .005 });
-    m.boite([1.4245, .078, 0], [.006, .0075, l * .985], 7, { b: 0, i: .42 }); m.boite([1.300, .1525, 0], [.030, .004, l], 6, { b: 0 });
-    m.profil([[1.40, -.14], [1.575, -.14], [1.446, .060], [1.402, .188], [1.376, .188]], l - .014, l + .014, 6, { b: .004 });
-    if (i % 4 === 1) m.boite([1.484, -.010, 0], [.010, .032, l * .46], 5, { b: .004, i: .52 });
+    for (const q of [-.72, -.36, 0, .36, .72]) m.profil([[1.40, -.14], [1.550, -.14], [1.4455, .044], [1.40, .044]], l * q - .0022, l * q + .0022, 11, { b: .0008 });
+    m.boite([1.4425, .0462, 0], [.0060, .0028, l], 6, { b: .0008 });
+    for (let q = -2; q <= 2; q++) { const z = q * l * .392, w = l * .186, s = r(), mt = (i + q) % 3 === 0 ? 13 : 5; m.profil([[1.300, .095], [1.418, .095], [1.396, .172], [1.300, .150]], z - w, z + w, i % 2 ? (mt === 13 ? 5 : 13) : mt, { b: .0022 });
+      if (s < .30) m.boite([1.4125, .128, z], [.0024, .0032, w * .70], 14, { b: 0, i: .28 }); else if (s < .55) { m.boite([1.4125, .126, z], [.0022, .0120, w * .62], 6, { b: .0008, i: .28 }); for (let k = -2; k <= 2; k++) m.boite([1.4150, .126 + k * .0044, z], [.0012, .0011, w * .56], 13, { b: 0, i: .28 }); } else if (s < .80) T.forEach((e) => m.boite([1.4125, .131, z + e * w * .42], [.0020, .0046, .0050], 7, { b: 0, i: .28 })); }
+    m.profil([[1.300, .094], [1.4125, .094], [1.3935, .166], [1.300, .146]], -l, l, 6, { b: 0 });
+    m.profil([[1.352, .150], [1.397, .150], [1.386, .208], [1.362, .208]], -l * .90, l * .90, i % 5 === 2 ? 9 : 13, { b: .004 }); for (let q = -3; q <= 3; q++) m.boite([1.3875, .196, q * l * .26], [.0034, .0062, .0042], 6, { b: .0008, i: .19 });
+    m.boite([1.4225, .0815, 0], [.0040, .0042, l * .985], 7, { b: 0, i: .42 }); m.boite([1.300, .1525, 0], [.030, .004, l], 6, { b: 0 }); m.dans({ p: [0, 0, 0] }, () => rambarde(m, 1.274, .1565, l, 5));
+    m.profil([[1.40, -.14], [1.575, -.14], [1.446, .060], [1.402, .188], [1.376, .188]], l - .012, l + .012, 6, { b: .003 }); m.profil([[1.40, -.14], [1.583, -.14], [1.4535, .056], [1.40, .056]], l - .0065, l + .0065, 13, { b: .002 });
+    // au pied : une porte d'homme et sa lampe, une échelle de service, un regard lumineux ; en haut, un projecteur
+    if (i % 4 === 3) { m.boite([1.462, .008, l * .5], [.018, .024, .017], 5, { b: .002 }); m.boite([1.4808, .003, l * .5], [.0012, .0125, .0058], 6, { b: .0006 }); m.boite([1.4812, .0185, l * .5], [.0016, .0010, .0050], 7, { b: 0 }); m.boite([1.484, -.012, l * .5], [.007, .003, .011], 11, { b: .0008 }); }
+    if (i % 8 === 5) { T.forEach((e) => m.boite([1.4920, .010, -l * .54 + e * .0030], [.0006, .082, .0006], 13, { b: 0, i: .505 })); for (let k = 0; k < 15; k++) { const y = -.055 + k * .0092; m.boite([1.4925 - (y - .010) * .553, y, -l * .54], [.0006, .0005, .0030], 13, { b: 0 }); } }
+    if (i % 4 === 1) for (const q of [-.54, .18]) m.boite([1.4835, -.012, l * q], [.0035, .0100, l * .13], 5, { b: .0014, i: .52 });
+    if (i % 2) { m.cyl([1.374, .206, 0], [1.374, .240, 0], .0013, .0010, 5, 6, { bi: 0 }); m.boite([1.381, .240, 0], [.0085, .0010, .0060], 6, { b: 0 }); m.boite([1.388, .2378, 0], [.0030, .0016, .0062], 7, { b: 0 }); }
   }); });
 }
 /** Un pylône émetteur : c'est de là que part le bouclier. Socle, fût à pans, bague de lumière, trois griffes autour d'un foyer. */
@@ -48,7 +62,7 @@ const pylone = (m, a) => m.part(.5, () => m.dans({ p: [Math.cos(a) * 1.355, 0, M
   m.cyl([0, .376, 0], [0, .400, 0], .036, .030, 14, 6); boule(m, [0, .432, 0], .021, 7, 14); cycle(3, (i, t) => m.dans({ a: -t }, () => { m.profil([[.030, .378], [.052, .378], [.058, .430], [.034, .478], [.028, .472], [.042, .428]].slice(0, 4), -.006, .006, 6, { b: .002 }); }));
 }), .9);
 /** Un bastion : la plate-forme d'une tourelle, avancée sur le mur. */
-const bastion = (m, a) => m.dans({ p: [Math.cos(a) * 1.375, 0, Math.sin(a) * 1.375], a: -a }, () => { m.dalle(ngone(8, .150, .3927), -.14, .150, 11, { k: .80, b: .008 }); m.dalle(ngone(8, .124, .3927), .148, .178, 5, { k: .95, b: .005, mh: 6 }); m.dalle(ngone(8, .126, .3927), .156, .163, 7, { b: 0 }); });
+const bastion = (m, a) => m.dans({ p: [Math.cos(a) * 1.375, 0, Math.sin(a) * 1.375], a: -a }, () => { m.dalle(ngone(8, .150, .3927), -.14, .150, 11, { k: .72, b: .006 }); cycle(8, (i, t) => m.dans({ a: -t - .3927 }, () => m.profil([[.09, -.14], [.1435, -.14], [.1045, .146], [.09, .146]], -.0030, .0030, 6, { b: .0010 }))); m.dalle(ngone(8, .110, .3927), .148, .176, 5, { k: .96, b: .004, mh: 6 }); m.dalle(ngone(8, .1105, .3927), .157, .1605, 7, { b: 0 }); m.dalle(ngone(24, .066), .175, .181, 13, { b: .0015 }); cycle(8, (i, t) => m.dans({ a: -t }, () => rambarde(m, .0985, .176, .040, 4))); m.boite([-.125, .163, 0], [.030, .012, .020], 13, { b: .002 }); });
 /** La porte : deux piles, un linteau, un vantail à lames fermé, sa rampe et ses feux. */
 function porte(m) {
   m.dans({ a: PI }, () => {
@@ -64,12 +78,12 @@ const LOTS = {
   // la caserne et l'atelier des véhicules : deux hangars, la cour, les blindés prêts à sortir
   caserne(m) {
     [[-.118, 1], [.118, 0]].forEach(([z, o]) => m.part(.22, () => m.dans({ p: [1.105, .004, z] }, () => voute(m, .125, .100, .150, { ouvert: o, mat: 13, n: 3 })))); bloc(m, 1.10, .262, .110, .150, .036, 11, { mat: 5 }); bloc(m, 1.16, -.262, .060, .200, .036, 12, { mat: 13 });
-    gare(m, .955, -.150, PI, 1); gare(m, .955, -.075, PI, 1); gare(m, .950, .240, .4, 1); m.boite([1.106, .004, 0], [.14, .003, .004], 14, { b: 0 }); m.boite([.975, .118, .118], [.004, .014, .050], 9, { b: 0 });
+    for (let i = 0; i < 5; i++) gare(m, .955, -.205 + i * .040, PI, 1, CAMION); for (let i = 0; i < 3; i++) gare(m, .950, .215 + i * .036, PI, i % 2, CAMION); m.boite([1.106, .004, 0], [.14, .003, .004], 14, { b: 0 }); m.boite([.975, .118, .118], [.004, .014, .050], 9, { b: 0 });
   },
   // l'entrepôt et le quai : la halle, les conteneurs, le portique qui les range
   entrepot(m) {
     m.part(.18, () => { m.boite([1.155, .075, 0], [.075, .075, .27], 5, { b: .008, mh: 11, t: [.06, .01] }); for (let i = -4; i <= 4; i++) { m.boite([1.155, .078, i * .062], [.080, .078, .006], 6, { b: .002, t: [.06, 0] }); if (i < 4) m.boite([1.078, .046, (i + .5) * .062], [.004, .040, .022], i % 3 ? 13 : 14, { b: 0 }); } m.boite([1.155, .160, 0], [.045, .010, .22], 6, { b: .004 }); });
-    conteneurs(m, .945, -.235, 0, 1, 9, 21); m.part(.24, () => { T.forEach((s) => { m.boite([.890, .115, s * .262], [.007, .115, .010], 13, { b: .002 }); m.boite([1.018, .115, s * .262], [.007, .115, .010], 13, { b: .002 }); m.boite([.954, .226, s * .262], [.080, .010, .012], 13, { b: .003 }); }); m.boite([.954, .240, 0], [.020, .012, .285], 13, { b: .003 }); m.boite([.954, .222, .06], [.026, .012, .024], 5, { b: .003 }); T.forEach((s) => m.cyl([.954 + s * .02, .21, .06], [.954 + s * .04, .166, .06], .0016, .0016, 5, 6, { bi: 0 })); m.boite([.954, .144, .06], [.054, .020, .022], 9, { b: .003 }); for (let q = -2; q <= 2; q++) m.boite([.954 + q * .021, .144, .06], [.003, .0205, .0232], 6, { b: 0 }); m.boite([.933, .240, 0], [.002, .004, .27], 7, { b: 0 }); });
+    conteneurs(m, .912, -.240, 0, 2, 15, 21, CAMION); m.part(.24, () => { T.forEach((s) => { m.boite([.890, .115, s * .262], [.007, .115, .010], 13, { b: .002 }); m.boite([1.018, .115, s * .262], [.007, .115, .010], 13, { b: .002 }); m.boite([.954, .226, s * .262], [.080, .010, .012], 13, { b: .003 }); }); m.boite([.954, .240, 0], [.020, .012, .285], 13, { b: .003 }); m.boite([.954, .222, .06], [.026, .012, .024], 5, { b: .003 }); T.forEach((s) => m.cyl([.954 + s * .02, .21, .06], [.954 + s * .04, .166, .06], .0016, .0016, 5, 6, { bi: 0 })); m.boite([.954, .144, .06], [.054, .020, .022], 9, { b: .003 }); for (let q = -2; q <= 2; q++) m.boite([.954 + q * .021, .144, .06], [.003, .0205, .0232], 6, { b: 0 }); m.boite([.933, .240, 0], [.002, .004, .27], 7, { b: 0 }); });
   },
   // la centrale : l'enceinte du réacteur, ses anneaux de charge, deux tours de refroidissement
   centrale(m) {
@@ -86,7 +100,7 @@ const LOTS = {
   // la fonderie : la halle aux sheds vitrés, ses deux cheminées, la coulée qu'on devine par la porte
   fonderie(m) {
     m.part(.26, () => { m.boite([1.100, .070, 0], [.115, .070, .235], 5, { b: .008 }); for (let i = 0; i < 5; i++) { const z = -.188 + i * .094; m.dans({ p: [1.100, 0, z], a: PI / 2 }, () => { m.profil([[-.045, .138], [.045, .138], [.045, .152], [-.030, .200], [-.045, .200]], -.112, .112, 13, { b: .003 }); m.boite([-.046, .172, 0], [.002, .019, .100], i % 2 ? 14 : 7, { b: 0 }); }); } for (let i = -4; i <= 4; i++) m.boite([.984, .070, i * .052], [.006, .070, .005], 6, { b: .001 }); m.boite([.980, .045, -.026], [.004, .043, .022], 14, { b: 0 }); m.boite([.980, .045, .130], [.004, .043, .022], 14, { b: 0 }); m.boite([.981, .110, 0], [.003, .010, .205], 12, { b: 0 }); });
-    [[1.20, .105], [1.20, -.105]].forEach(([x, z]) => m.part(.42, () => { m.dalle(ngone(8, .034, .3927).map(([a, b]) => [a + x, b + z]), 0, .17, 11, { k: .80, b: .004, c: [x, z] }); m.cyl([x, .17, z], [x, .385, z], .024, .019, 16, 13); [.24, .31, .375].forEach((y) => m.cyl([x, y, z], [x, y + .008, z], .0245, .0245, 16, y > .37 ? 14 : 6, { bi: 0 })); }, .9)); galerie(m, [.93, .06, -.265], [1.09, .15, -.215], .022, { appuis: 1 }); gare(m, .935, .06, 1.57); 
+    [[1.20, .105], [1.20, -.105]].forEach(([x, z]) => m.part(.42, () => { m.dalle(ngone(8, .034, .3927).map(([a, b]) => [a + x, b + z]), 0, .17, 11, { k: .80, b: .004, c: [x, z] }); m.cyl([x, .17, z], [x, .385, z], .024, .019, 16, 13); [.24, .31, .375].forEach((y) => m.cyl([x, y, z], [x, y + .008, z], .0245, .0245, 16, y > .37 ? 14 : 6, { bi: 0 })); }, .9)); galerie(m, [.93, .06, -.265], [1.09, .15, -.215], .022, { appuis: 1 }); [-.02, .06, .14].forEach((z) => gare(m, .935, z, 1.57, 0, CAMION));
   },
   // les serres : trois nefs de verre, les rangs de culture et leur lumière
   serres(m) {
@@ -108,7 +122,7 @@ const LOTS = {
   spatioport(m) {
     m.part(.24, () => { const c = [1.075, 0]; m.dalle(ngone(8, .190, .3927).map(([x, z]) => [x + c[0], z]), .105, .135, 5, { b: .006, mh: 6 }); m.dalle(ngone(8, .197, .3927).map(([x, z]) => [x + c[0], z]), .114, .122, 7, { b: 0 }); cycle(8, (i, a) => { const x = c[0] + Math.cos(a) * .150, z = Math.sin(a) * .150; m.profil([[x - .012, 0], [x + .012, 0], [x + .008, .110], [x - .008, .110]], z - .012, z + .012, 11, { b: .003 }); }); m.boite([c[0], .050, 0], [.090, .050, .090], 13, { b: .006 }); [.115, .060].forEach((R) => cycle(28, (i, a) => { if (R > .1 && i % 7 === 0) return; m.boite([c[0] + Math.cos(a) * R, .1365, Math.sin(a) * R], [.0028, .0012, (PI * R) / 28 - .001], R > .1 ? 13 : 9, { b: 0, a: -a }); })); cycle(12, (i, a) => m.boite([c[0] + Math.cos(a) * .172, .139, Math.sin(a) * .172], [.004, .004, .004], i % 3 ? 7 : 14, { b: 0 })); }, .4);
     m.dans({ p: [1.075, .138, 0], a: .5 }, () => { m.coque([[-.115, .018, .014, .012, .030], [-.090, .032, .026, .018, .032], [-.02, .036, .032, .020, .034], [.055, .028, .024, .018, .032], [.105, .012, .010, .010, .028], [.125, .003, .003, .003, .025]], 13, { n: 20, e: 3 }); m.boite([.066, .048, 0], [.024, .006, .015], 8, { b: .003, t: [.3, .2] }); T.forEach((s) => { m.profil([[-.10, .026], [.02, .026], [-.045, .032], [-.10, .032]], s * .030, s * .098, 5, { b: .002, k1: 1 }); m.cyl([-.125, .034, s * .045], [-.055, .034, s * .045], .013, .015, 12, 6); m.cyl([-.128, .034, s * .045], [-.122, .034, s * .045], .010, .010, 12, 14, { bi: 0 }); m.boite([-.02, .006, s * .024], [.004, .010, .004], 6, { b: 0 }); }); m.boite([-.01, .068, 0], [.045, .002, .006], 9, { b: 0 }); });
-    bloc(m, 1.165, .262, .055, .120, .040, 81, { mat: 13 }); bloc(m, 1.165, -.262, .055, .085, .040, 82, { mat: 5 }); conteneurs(m, .935, .215, 0, 1, 2, 83); conteneurs(m, .935, -.265, 0, 1, 2, 84); T.forEach((s) => m.boite([.93, .05, s * .05], [.075, .004, .003], 7, { b: 0, i: .9 })); m.profil([[.862, 0], [.905, 0], [.905, .118]].map(([x, y]) => [x + .01, y]), -.045, .045, 11, { b: .003 });
+    bloc(m, 1.165, .262, .055, .120, .040, 81, { mat: 13 }); bloc(m, 1.165, -.262, .055, .085, .040, 82, { mat: 5 }); conteneurs(m, .915, .205, 0, 2, 4, 83, CAMION); conteneurs(m, .915, -.275, 0, 2, 4, 84, CAMION); T.forEach((s) => m.boite([.93, .05, s * .05], [.075, .004, .003], 7, { b: 0, i: .9 })); m.profil([[.862, 0], [.905, 0], [.905, .118]].map(([x, y]) => [x + .01, y]), -.045, .045, 11, { b: .003 });
   },
 };
 const PLACES = [null, 'caserne', 'centrale', 'fonderie', 'foreuse', 'spatioport', 'radar', 'serres', 'raffinerie', 'entrepot'];
@@ -150,9 +164,12 @@ export function colonie() {
   const m = new Atelier(); enceinte(m); porte(m); const pyl = [18, 90, 162], bas = [42, 66, 114, 138]; pyl.forEach((d) => T.forEach((s) => pylone(m, PI + (s * d * PI) / 180))); bas.forEach((d) => T.forEach((s) => bastion(m, PI + (s * d * PI) / 180)));
   // la rocade et l'avenue : le bitume, les filets de lumière, la circulation
   cycle(40, (i, a) => { m.boite([Math.cos(a) * .860, .0016, Math.sin(a) * .860], [.036, .0016, .0665], 6, { b: 0, a: -a }); m.boite([Math.cos(a) * .860, .0040, Math.sin(a) * .860], [.0016, .0010, .026], 7, { b: 0, a: -a }); }); m.boite([-1.06, .0020, 0], [.25, .0020, .070], 6, { b: 0 }); T.forEach((s) => m.boite([-1.06, .0050, s * .072], [.24, .0030, .0032], 7, { b: 0 })); for (let i = 0; i < 4; i++) T.forEach((s) => { const x = -.92 - i * .10; m.cyl([x, 0, s * .098], [x, .070, s * .098], .0040, .0030, 6, 6, { bi: 0 }); m.boite([x, .072, s * .092], [.006, .003, .010], 7, { b: 0 }); });
-  gare(m, -1.10, .034, PI); gare(m, -.96, -.034, 0, 1); [.35, 1.05, 1.9, 2.5, 3.7, 4.5, 5.3].forEach((a, i) => { const R = i % 2 ? .845 : .876; gare(m, Math.cos(a) * R, Math.sin(a) * R, -a + (i % 2 ? PI / 2 : -PI / 2), i === 3); });
+  [[-1.16, 1, 1], [-1.08, 1, 1], [-1.02, -1, 0], [-.95, 1, 0], [-.93, -1, 1]].forEach(([x, s, c]) => gare(m, x, s * .032, s > 0 ? PI : 0, c, CAMION));
+  { const r = hasard(77); for (let i = 0; i < 34; i++) { const a = (i / 34) * 2 * PI + r() * .12, s = r() < .5 ? 1 : -1; if (Math.abs(a - PI) < .10) continue; gare(m, Math.cos(a) * (.860 + s * .016), Math.sin(a) * (.860 + s * .016), -a + s * PI / 2, r() < .22, CAMION); } cycle(44, (i, a) => { if (Math.abs(a - PI) > .1) lampe(m, Math.cos(a) * .902, Math.sin(a) * .902, PI - a); });
+    // la rue de service, au pied intérieur du mur : dépôts, engins, conteneurs, dans les passages entre les quartiers
+    for (let i = 1; i < 11; i++) { const a = PI + (i - .5) * SECT; m.dans({ a: -a }, () => { for (let k = 0; k < 4; k++) { lampe(m, .945 + k * .085, .038 * (k % 2 ? 1 : -1), k % 2 ? PI / 2 : -PI / 2); if (r() < .62) gare(m, .955 + k * .075 + r() * .02, (r() < .5 ? 1 : -1) * .020, r() < .5 ? 0 : PI, r() < .3, CAMION); } bloc(m, 1.240, -.030, .018, .034 + r() * .030, .022, 700 + i, { mat: i % 2 ? 13 : 5 }); }); } }
   PLACES.forEach((n, i) => { if (n) m.dans({ a: -(PI + i * SECT) }, () => LOTS[n](m)); }); for (let i = 1; i < 11; i++) { const a = PI + (i - .5) * SECT; m.boite([Math.cos(a) * 1.08, .005, Math.sin(a) * 1.08], [.165, .0035, .0028], 7, { b: 0, a: -a }); }
   logements(m); commandement(m); dome(m);
-  const P = (i, x, y, z, ...q) => { const a = PI + i * SECT, c = Math.cos(a), s = Math.sin(a); return [c * x - s * z, y, s * x + c * z, ...q]; }, ca = (d) => { const a = PI + (d * PI) / 180; return [Math.cos(a) * 1.375, .176, Math.sin(a) * 1.375, .15]; };
+  const P = (i, x, y, z, ...q) => { const a = PI + i * SECT, c = Math.cos(a), s = Math.sin(a); return [c * x - s * z, y, s * x + c * z, ...q]; }, ca = (d) => { const a = PI + (d * PI) / 180; return [Math.cos(a) * 1.375, .176, Math.sin(a) * 1.375, .098]; };
   return { ...m.fini(), h: .95, fumees: [P(2, 1.14, .262, .08, .055, 1), P(2, 1.14, .212, .235, .045, 1), P(3, 1.20, .40, .105, .028), P(3, 1.20, .40, -.105, .028)], flamme: P(8, 1.205, .43, .285), canons: [ca(138), ca(114), ca(66), ca(42), ca(-42), ca(-66), ca(-114), ca(-138)] };
 }

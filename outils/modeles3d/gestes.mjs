@@ -49,6 +49,21 @@ const CREATURES = {
     mort: suite(10, (t) => ({ L: f({ t: 0, b: 1.25 + .45 * Math.sin(2 * PI * t) }), fn: (p) => { const s = (1 - ss(B - .20, B - .05, p[1])) * (1 - ss(.15, .24, Math.abs(p[2]))), a = 2 * PI * t; return [p[0], p[1] + s * .08, p[2] * (1 - .3 * s) + .05 * ss(-.2, -1, p[0]) * Math.sin(a)]; } }), 1),
     sol: suite(2, (u) => ({ L: f({ t: 0, b: -.30 }), fn: (p) => { const o = ss(.14, .4, Math.abs(p[2])), y = p[1] - .20; return [p[0], Math.max(.012 + .02 * o, mel(y, .03 + .05 * Math.sin(p[0] * 9), o * .8)) + u * .01, p[2]]; } })),
   }; },
+  // D1499 : les deux porteurs. Le corps danse sous les ailes ; le crachat gonfle l'abdomen puis le détend ; le géant se cabre et largue.
+  cral: (f) => { const B = .42, S = (p) => (1 - ss(B - .22, B - .04, p[1])) * (1 - ss(.24, .34, Math.abs(p[2]))); return {
+    pose: suite(16, (t) => ({ L: f({ t }), fn: (p) => { const a = 2 * PI * t, s = S(p); p = rz(p, [-.30, B], s * .10 * Math.sin(a - .8)); return [p[0], p[1] - .034 * Math.sin(a), p[2] + s * .02 * Math.sin(a * .5)]; } }), 1),
+    plane: suite(4, (t) => ({ L: f({ t: 0, b: .30 + .10 * Math.sin(2 * PI * t) }), fn: (p) => p }), 1),
+    coup: suite(16, (u) => { const k = cles(u, [[0, 0], [.42, 1], [.54, -1], [.70, -.5], [1, 0]]); return { L: f({ t: u, g: Math.max(0, k) }), fn: (p) => { const s = S(p); p = rz(p, [-.34, B - .05], s * (k > 0 ? -.34 * k : -.42 * k)); p = rz(p, [0, B], .20 * Math.max(0, k) - .14 * Math.max(0, -k)); return [p[0] + (k < 0 ? -.08 * k : -.10 * k) * -1 * (1 - s), p[1] + .05 * k, p[2]]; } }; }),
+    mort: suite(10, (t) => ({ L: f({ t: 0, b: 1.2 + .40 * Math.sin(2 * PI * t) }), fn: (p) => { const a = 2 * PI * t, s = S(p); p = rz(p, [-.30, B], s * (-.35 + .12 * Math.sin(a))); return [p[0], p[1], p[2] + .04 * s * Math.sin(a + 1)]; } }), 1),
+    sol: suite(2, (u) => ({ L: f({ t: 0, b: -.55 }), fn: (p) => { const o = ss(.18, .46, Math.abs(p[2])), y = (p[1] - .02) * .62; return [p[0], Math.max(.012 + .02 * o, mel(y, .04 + .06 * Math.sin(p[0] * 8), o * .85)) + u * .01, p[2] * (1 + .10 * o)]; } })),
+  }; },
+  beha: (f) => { const B = .70; return {
+    pose: suite(20, (t) => ({ L: f({ t }), fn: (p) => { const a = 2 * PI * t; return [p[0], p[1] - .026 * Math.sin(a) + (.02 * ss(.4, 1.3, p[0]) + .09 * ss(-.9, -2.4, p[0])) * Math.sin(a - 1.2), p[2] + .05 * ss(-1, -2.4, p[0]) * Math.sin(a + .6)]; } }), 1),
+    plane: suite(4, (t) => ({ L: f({ t: 0, b: .35 + .08 * Math.sin(2 * PI * t) }), fn: (p) => p }), 1),
+    coup: suite(20, (u) => { const k = cles(u, [[0, 0], [.40, 1], [.52, -.7], [.70, -.35], [1, 0]]); return { L: f({ t: u, g: Math.max(0, k) }), fn: (p) => { const v = (1 - ss(B - .34, B - .10, p[1])) * (1 - ss(.45, .60, Math.abs(p[2]))); p = rz(p, [0, B], .13 * k); return [p[0], p[1] + .04 * k - v * .06 * Math.max(0, -k), p[2] * (1 + .05 * v * k)]; } }; }),
+    mort: suite(12, (t) => ({ L: f({ t: 0, b: 1.1 + .35 * Math.sin(2 * PI * t) }), fn: (p) => { const a = 2 * PI * t; return [p[0], p[1] + .08 * ss(.4, 1.6, Math.abs(p[0])) * Math.sin(a), p[2] + .06 * ss(-.8, -2.4, p[0]) * Math.sin(a + 1)]; } }), 1),
+    sol: suite(2, (u) => ({ L: f({ t: 0, b: -.45 }), fn: (p) => { const o = ss(.55, .95, Math.abs(p[2])), y = (p[1] - .16) * .82; return [p[0], Math.max(.012 + .02 * o, mel(y, .05 + .06 * Math.sin(p[0] * 6), o * .85)) + u * .01, p[2]]; } })),
+  }; },
 };
 
 /* ------------------------------------------------------------------ le Marine */
