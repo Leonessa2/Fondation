@@ -12,6 +12,7 @@ import type { Don } from "./Don";
 import type { DonInfra } from "./DonInfra";
 import type { Engagement } from "./Engagement";
 import type { Equipier } from "./Equipier";
+import type { EtatAppeau } from "./EtatAppeau";
 import type { EtatBastion } from "./EtatBastion";
 import type { EtatBatiment } from "./EtatBatiment";
 import type { EtatCentrale } from "./EtatCentrale";
@@ -36,6 +37,8 @@ import type { Location } from "./Location";
 import type { Lois } from "./Lois";
 import type { ManqueMine } from "./ManqueMine";
 import type { Message } from "./Message";
+import type { OrdreTir } from "./OrdreTir";
+import type { OrdresHorde } from "./OrdresHorde";
 import type { PlanetePerdue } from "./PlanetePerdue";
 import type { PointInteret } from "./PointInteret";
 import type { Position } from "./Position";
@@ -140,6 +143,14 @@ combats: Array<Combat>,
  * La prochaine vague de l'Essaim contre la base (D607).
  */
 vague: Vague | null, 
+/**
+ * D1500 : le plan de défense de la base (un ordre de tir par temps du combat), et celui donné pour la seule horde annoncée.
+ */
+plan_defense: [OrdreTir, OrdreTir, OrdreTir], ordres_horde?: OrdresHorde, 
+/**
+ * D1502 : l'Appeau : ses paliers réussis, et la horde qu'il a appelée.
+ */
+appeau: EtatAppeau, 
 /**
  * D1320 (lot L1) : les hordes jouées contre la base, pas encore rendues à leur couvée par le serveur : (couvée, heure
  * du combat, unités parties, unités encore debout).

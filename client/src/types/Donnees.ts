@@ -24,6 +24,7 @@ import type { FichierRoches } from "./FichierRoches";
 import type { FichierSecurite } from "./FichierSecurite";
 import type { FichierTiki } from "./FichierTiki";
 import type { ReglesFront } from "./ReglesFront";
+import type { ReglesPlan } from "./ReglesPlan";
 
 /**
  * Tous les chiffres du jeu. C'est aussi le « catalogue » envoyé à l'interface.
@@ -36,7 +37,11 @@ planete: string, batiments: FichierBatiments, centrale: FichierCentrale, product
 /**
  * D1362 : le carnet de colonie et ses aides.
  */
-carnet: FichierCarnet, flottes: FichierFlottes, roches: FichierRoches, ligues: FichierLigues, dangers: FichierDangers, 
+carnet: FichierCarnet, 
+/**
+ * D1500 : les ordres de tir et les manœuvres de l'Essaim, quand une horde attaque la base.
+ */
+plan_defense: ReglesPlan, flottes: FichierFlottes, roches: FichierRoches, ligues: FichierLigues, dangers: FichierDangers, 
 /**
  * Les événements publics de la planète (D636).
  */

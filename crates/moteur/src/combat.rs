@@ -90,6 +90,16 @@ pub struct Defense {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub premiere: bool,
+    /// D1500 : les ordres du joueur et les manœuvres de l'Essaim, temps par temps.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub plan: Option<crate::plan_defense::PlanJoue>,
+    /// D1502 : une horde appelée par l'Appeau : son palier, et les étoiles du combat.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub palier: Option<u32>,
+    #[serde(default)]
+    pub etoiles: u8,
 }
 
 /// Une vague de l'Essaim en route vers la base (D607). D896 : c'est une horde lancée par le serveur, à la mesure de la
@@ -1166,7 +1176,7 @@ pub struct Estimation {
 
 /// D1432 : le nombre de combats joués à blanc : la part de victoires est connue à une dizaine de points près, ce qui
 /// suffit à trois avis, sans attente dans le navigateur.
-const TIRAGES: usize = 40;
+pub(crate) const TIRAGES: usize = 40;
 /// D1432 : à partir de cette part de victoires, l'attaque est « favorable ».
 const FAVORABLE_PCT: f64 = 70.0;
 /// D1432 : sous cette part de victoires, si la flotte tombe au moins une fois sur deux, c'est « perdu d'avance ».
@@ -1800,8 +1810,23 @@ pub(crate) fn echanger(
     profils: &[Profil],
     sante: Vec<f64>,
     cible: &Cible,
+    hasard: Hasard,
+    meteo: Option<&crate::dangers::Meteo>,
+) -> (Vec<Vec<f64>>, Vec<Vec<Tir>>) {
+    echanger_au_plan(d, unites, profils, sante, cible, hasard, meteo, None)
+}
+
+/// D1500 : les mêmes salves, la défense obéissant à un plan (`plan`) temps par temps. Sans plan, rien ne change.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn echanger_au_plan(
+    d: &Donnees,
+    unites: &[UniteCombat],
+    profils: &[Profil],
+    sante: Vec<f64>,
+    cible: &Cible,
     mut hasard: Hasard,
     meteo: Option<&crate::dangers::Meteo>,
+    plan: Option<&crate::plan_defense::Plan>,
 ) -> (Vec<Vec<f64>>, Vec<Vec<Tir>>) {
     let r = &d.flottes.combat;
     let chance = precision(d, meteo);
@@ -1813,7 +1838,10 @@ pub(crate) fn echanger(
         toutes.push(apres);
         salves.push(missiles);
     }
-    for _ in 0..r.salves_max {
+    for numero in 0..r.salves_max {
+        let effet = plan.map_or(crate::plan_defense::Effet::NEUTRE, |p| {
+            p.effet(p.regles.temps(numero))
+        });
         let avant = toutes.last().cloned().unwrap_or_default();
         let cible_debout = unites.iter().zip(&avant).any(|(u, &h)| {
             // D1420 : sans cible nommée, tout le camp se défend.
@@ -1835,7 +1863,22 @@ pub(crate) fn echanger(
             if avant[de] <= 0.0 {
                 continue;
             }
-            for arme in &profils[de].armes {
+            // D1500 : les ordres du joueur sur les tirs de la défense, les manœuvres de l'Essaim sur les deux.
+            let defend = u.camp == Camp::Defenseur;
+            let (tirs_par_arme, force, precision) = if defend {
+                (
+                    effet.tirs,
+                    effet.puissance,
+                    (chance + effet.precision_pts / 100.0).clamp(0.05, 1.0),
+                )
+            } else {
+                (1, effet.recu, chance)
+            };
+            for arme in profils[de]
+                .armes
+                .iter()
+                .flat_map(|a| std::iter::repeat_n(a, tirs_par_arme))
+            {
                 let cibles: Vec<usize> = (0..unites.len())
                     .filter(|&t| {
                         unites[t].camp != u.camp && avant[t] > 0.0 && arme.vise(profils[t].vole)
@@ -1865,11 +1908,15 @@ pub(crate) fn echanger(
                     }
                     j += 1;
                 }
-                let vers = cibles[j];
-                let touche = hasard.suivant() < chance;
+                let mut vers = cibles[j];
+                if defend && effet.concentre {
+                    vers = concentrer(r, arme, profils, &cibles, &apres).unwrap_or(vers);
+                }
+                let touche = hasard.suivant() < precision;
                 let alea = hasard.suivant();
                 let degats = if touche {
                     arme.puissance
+                        * force
                         * r.part(arme.attaque, profils[vers].armure)
                         * (0.7 + 0.6 * alea)
                         * (1.0 - profils[vers].blindage)
@@ -1904,6 +1951,27 @@ pub(crate) fn echanger(
         salves.push(tirs);
     }
     (toutes, salves)
+}
+
+/// D1500 : « Tir concentré » : la cible la plus dangereuse encore debout dans cette salve, celle qui est déjà entamée
+/// d'abord ; aucune si toutes sont tombées.
+fn concentrer(
+    r: &crate::donnees::ReglesCombat,
+    arme: &Arme,
+    profils: &[Profil],
+    cibles: &[usize],
+    apres: &[f64],
+) -> Option<usize> {
+    let note = |t: usize| {
+        let menace: f64 = profils[t].armes.iter().map(|a| a.puissance).sum();
+        let entamee = if apres[t] < 1.0 { 1.0 } else { 0.0 };
+        (entamee + menace) * r.part(arme.attaque, profils[t].armure)
+    };
+    cibles
+        .iter()
+        .copied()
+        .filter(|&t| apres[t] > 0.0)
+        .max_by(|&a, &b| note(a).total_cmp(&note(b)).then(b.cmp(&a)))
 }
 
 /// Vrai si une unité debout de ce camp peut encore atteindre un ennemi debout (D842).
@@ -1958,6 +2026,19 @@ pub fn jouer_horde(
     ruche: usize,
     horde: &[(String, usize)],
     instant: i64,
+) -> Combat {
+    jouer_au_plan(d, etat, ruche, horde, instant, None)
+}
+
+/// D1500 : la même, les tourelles suivant un plan. Sans plan : « Feu à volonté » et une horde sans manœuvre (c'est ainsi que
+/// le serveur mesure la horde à envoyer : bien commander ne la fait pas grossir).
+pub(crate) fn jouer_au_plan(
+    d: &Donnees,
+    etat: &EtatBase,
+    ruche: usize,
+    horde: &[(String, usize)],
+    instant: i64,
+    plan: Option<crate::plan_defense::Plan>,
 ) -> Combat {
     let r = &d.flottes.combat;
     let mut unites = Vec::new();
@@ -2024,7 +2105,7 @@ pub fn jouer_horde(
         *s = avant + devant;
     }
     let meteo = crate::dangers::meteo(d, etat.position(d), instant);
-    let (mut sante, salves) = echanger(
+    let (mut sante, salves) = echanger_au_plan(
         d,
         &unites,
         &profils,
@@ -2032,7 +2113,10 @@ pub fn jouer_horde(
         &regle,
         Hasard::nouveau(instant, ruche, 255),
         meteo.as_ref(),
+        plan.as_ref(),
     );
+    let missiles = salves.first().is_some_and(|s| s.iter().any(|t| t.missile));
+    let plan = plan.map(|p| p.joue(missiles, salves.len()));
     let fin = sante.last().cloned().unwrap_or_default();
     let base = fin.last().copied().unwrap_or(avant + devant);
     crate::dome::sans_bouclier(&mut sante, devant);
@@ -2052,7 +2136,7 @@ pub fn jouer_horde(
             // D842 : repoussée quand la base tient et que plus rien de la horde ne peut l'atteindre (ce qui
             // vole et ne frappe que dans les airs passe au-dessus).
             repoussee: base > 0.0 && !menace(&unites, &profils, &fin, Camp::Assaillant),
-            degats_pct: brut - bouclier_pct,
+            degats_pct: brut - bouclier_pct + plan.as_ref().map_or(0.0, |p| p.usure_pct),
             corrompus: Vec::new(),
             bouclier_pct,
             bouclier: crate::dome::au_combat(d, etat),
@@ -2060,6 +2144,9 @@ pub fn jouer_horde(
             biomasse_kg: 0.0,
             tutoriel: false,
             premiere: false,
+            plan,
+            palier: None,
+            etoiles: 0,
         }),
         raid: None,
         interception: None,
@@ -2119,6 +2206,12 @@ pub struct EstimationVague {
 /// D1437 : les chances de la base contre sa vague, avec ce qui la défendra encore à son arrivée. Aucune sans vague, ou si sa
 /// ruche est tombée. Les tirages évitent l'heure d'arrivée, dont le vrai combat est tiré : des chances, jamais l'issue.
 pub fn estimer_vague(d: &Donnees, etat: &EtatBase) -> Option<EstimationVague> {
+    estimer_vague_vue(d, etat, crate::plan_defense::TEMPS)
+}
+
+/// D1500 : les mêmes chances, quand on ne connaît que les `vues` premières manœuvres de la horde (les autres sont tirées
+/// au sort à chaque essai).
+pub fn estimer_vague_vue(d: &Donnees, etat: &EtatBase, vues: usize) -> Option<EstimationVague> {
     let vague = etat.vague.as_ref()?;
     if repousse(d, etat, vague.ruche, vague.arrivee) {
         return None;
@@ -2130,7 +2223,8 @@ pub fn estimer_vague(d: &Donnees, etat: &EtatBase) -> Option<EstimationVague> {
     };
     let (mut repoussees, mut degats) = (0, 0.0);
     for k in 1..=TIRAGES {
-        let combat = jouer_horde(d, etat, vague.ruche, &horde, vague.arrivee - k as i64);
+        let plan = crate::plan_defense::plan_estime(d, etat, vague, &horde, vues, k as i64);
+        let combat = jouer_au_plan(d, etat, vague.ruche, &horde, vague.arrivee - k as i64, plan);
         if let Some(x) = combat.defense {
             repoussees += usize::from(x.repoussee);
             degats += x.degats_pct;
@@ -2140,6 +2234,59 @@ pub fn estimer_vague(d: &Donnees, etat: &EtatBase) -> Option<EstimationVague> {
         repoussee_pct: repoussees as f64 / TIRAGES as f64 * 100.0,
         degats_pct: degats / TIRAGES as f64,
     })
+}
+
+/// Les unités d'une vague : les siennes, sinon celles de sa couvée.
+pub fn unites_vague(d: &Donnees, etat: &EtatBase, vague: &Vague) -> Vec<(String, usize)> {
+    if vague.unites.is_empty() {
+        horde_vague(d, niveau_ruche(d, etat, vague.ruche, vague.arrivee))
+    } else {
+        vague.unites.clone()
+    }
+}
+
+/// Ce qu'une horde repoussée ou passée change à la base : munitions et missiles tirés, biomasse ramassée, dégâts, bouclier,
+/// bâtiments pris. L'issue est complétée dans le combat.
+pub(crate) fn regler_defense(d: &Donnees, etat: &mut EtatBase, combat: &mut Combat) {
+    if !etat.corrompu(crate::types::IdBatiment::Perimetre) {
+        let ordres = combat.defense.as_ref().and_then(|x| x.plan.clone());
+        consommer_tourelles(d, etat);
+        if let Some(plan) = ordres {
+            crate::plan_defense::bruler(d, etat, &plan, combat.salves.len());
+        }
+    }
+    // D1339 : les missiles tirés par le Lance-missiles de la colonie.
+    crate::missiles::colonie::depenser(d, etat, combat);
+    // D1426 : la biomasse des unités tuées, dans la place libre de l'Entrepôt (pas pendant la prise en main).
+    let tuees = crate::restes::biomasse_kg(d, combat, Camp::Assaillant);
+    let biomasse = if etat.tutoriel >= crate::etat::TUTO_LIBRE {
+        let restes = [(crate::restes::BIOMASSE.to_string(), tuees)].into();
+        crate::restes::a_l_entrepot(d, etat, &restes).values().sum()
+    } else {
+        0.0
+    };
+    if let Some(defense) = combat.defense.as_mut() {
+        defense.biomasse_kg = biomasse;
+        etat.degats_pct = (etat.degats_pct + defense.degats_pct).min(100.0);
+        etat.bouclier_pv = (etat.bouclier_pv - defense.bouclier_pct).max(0.0);
+        // La horde qui atteint la base prend des bâtiments (D694). D1127 : seulement si la colonie tombe à 0 %.
+        if !defense.repoussee && etat.degats_pct >= 100.0 - 1e-9 {
+            defense.corrompus = corrompre(d, etat, combat.ruche, combat.instant);
+        }
+    }
+}
+
+/// D1500 : le combat de la horde annoncée, tel qu'il se jouera à son arrivée avec la base et les ordres du moment. Il sert
+/// à l'arrivée, et à l'interface qui le montre pendant qu'il se commande.
+pub fn combat_annonce(d: &Donnees, etat: &EtatBase, vague: &Vague) -> Combat {
+    let horde = unites_vague(d, etat, vague);
+    let plan = crate::plan_defense::plan_de(d, etat, vague, &horde);
+    let mut combat = jouer_au_plan(d, etat, vague.ruche, &horde, vague.arrivee, plan);
+    if let Some(defense) = combat.defense.as_mut() {
+        defense.tutoriel = vague.tutoriel && !vague.premiere;
+        defense.premiere = vague.premiere;
+    }
+    combat
 }
 
 /// La vague arrive : si sa ruche a été détruite entre-temps, elle ne vient pas ; sinon le combat, et
@@ -2155,11 +2302,7 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
         } else {
             0
         };
-        let mut combat = if vague.unites.is_empty() {
-            jouer_vague(d, etat, vague.ruche, vague.arrivee)
-        } else {
-            jouer_horde(d, etat, vague.ruche, &vague.unites, vague.arrivee)
-        };
+        let mut combat = combat_annonce(d, etat, &vague);
         // D1320 : les unités de la horde encore debout rentreront à leur couvée (le serveur les lui rend).
         if !vague.unites.is_empty() && !vague.tutoriel {
             let fin = combat.sante.last().cloned().unwrap_or_default();
@@ -2173,34 +2316,14 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
             etat.survivantes_hordes
                 .push((vague.ruche, vague.arrivee, parties, debout as f64));
         }
-        if !etat.corrompu(crate::types::IdBatiment::Perimetre) {
-            consommer_tourelles(d, etat);
-        }
-        // D1339 : les missiles tirés par le Lance-missiles de la colonie.
-        crate::missiles::colonie::depenser(d, etat, &combat);
-        // D1426 : la biomasse des unités tuées, dans la place libre de l'Entrepôt (pas pendant la prise en main).
-        let tuees = crate::restes::biomasse_kg(d, &combat, Camp::Assaillant);
-        let biomasse = if etat.tutoriel >= crate::etat::TUTO_LIBRE {
-            let restes = [(crate::restes::BIOMASSE.to_string(), tuees)].into();
-            crate::restes::a_l_entrepot(d, etat, &restes).values().sum()
-        } else {
-            0.0
-        };
-        if let Some(defense) = combat.defense.as_mut() {
-            defense.tutoriel = vague.tutoriel && !vague.premiere;
-            defense.premiere = vague.premiere;
-            defense.biomasse_kg = biomasse;
-            etat.degats_pct = (etat.degats_pct + defense.degats_pct).min(100.0);
-            etat.bouclier_pv = (etat.bouclier_pv - defense.bouclier_pct).max(0.0);
-            // La horde qui atteint la base prend des bâtiments (D694). D1127 : seulement si la colonie tombe à 0 %.
-            if !defense.repoussee && etat.degats_pct >= 100.0 - 1e-9 {
-                defense.corrompus = corrompre(d, etat, vague.ruche, vague.arrivee);
-            }
+        regler_defense(d, etat, &mut combat);
+        etat.ordres_horde = None;
+        if let Some(defense) = combat.defense.as_ref() {
             let issue = crate::journal::Evenement::Vague {
                 repoussee: defense.repoussee,
                 degats_pct: defense.degats_pct,
                 corrompus: defense.corrompus.clone(),
-                biomasse_kg: biomasse,
+                biomasse_kg: defense.biomasse_kg,
             };
             let repoussee = defense.repoussee;
             crate::journal::noter(etat, vague.arrivee, issue);

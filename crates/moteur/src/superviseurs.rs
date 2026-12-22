@@ -740,6 +740,7 @@ mod tests {
             escouades: 0,
             combats_escouades: 0,
             blesses: None,
+            nourries: false,
             graine: 2,
             soutiens: Vec::new(),
         };

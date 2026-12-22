@@ -15,6 +15,7 @@
 
 pub mod abandon;
 pub mod actions;
+pub mod appeau;
 pub mod armes;
 pub mod barrages;
 pub mod batiments;
@@ -77,6 +78,7 @@ pub mod ordres;
 pub mod parlement;
 pub mod peuplement;
 pub mod pillages;
+pub mod plan_defense;
 pub mod portage;
 pub mod prets;
 pub mod raids;

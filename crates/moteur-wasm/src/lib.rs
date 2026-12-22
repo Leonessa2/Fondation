@@ -103,6 +103,51 @@ pub fn estimer_vague(etat_json: &str) -> String {
         .unwrap_or_default()
 }
 
+/// D1500, D1502 : ce que la défense sait de la horde qui vient (`Annonce`) : ses unités, ses manœuvres connues, les ordres et
+/// les chances ; chaîne vide si rien ne vient.
+#[wasm_bindgen]
+pub fn annonce_defense(etat_json: &str, maintenant: f64) -> String {
+    let Ok(etat) = serde_json::from_str::<EtatBase>(etat_json) else {
+        return String::new();
+    };
+    moteur::appeau::annonce(etat.donnees(), &etat, maintenant as i64)
+        .and_then(|a| serde_json::to_string(&a).ok())
+        .unwrap_or_default()
+}
+
+/// D1502 : un palier de l'Appeau avant de l'appeler (`Annonce`), avec le plan de la base.
+#[wasm_bindgen]
+pub fn apercu_appeau(etat_json: &str, palier: u32, maintenant: f64) -> String {
+    let Ok(etat) = serde_json::from_str::<EtatBase>(etat_json) else {
+        return String::new();
+    };
+    let vu = moteur::appeau::apercu(
+        etat.donnees(),
+        &etat,
+        palier,
+        etat.plan_defense,
+        maintenant as i64,
+    );
+    serde_json::to_string(&vu).unwrap_or_default()
+}
+
+/// D1501 : le combat de la horde annoncée, tel qu'il se joue avec les ordres du moment (`Combat`), pour le montrer pendant
+/// qu'il se commande.
+#[wasm_bindgen]
+pub fn combat_annonce(etat_json: &str) -> String {
+    let Ok(mut etat) = serde_json::from_str::<EtatBase>(etat_json) else {
+        return String::new();
+    };
+    let Some((arrivee, _)) = moteur::appeau::a_commander(&etat) else {
+        return String::new();
+    };
+    // La base telle qu'elle sera juste avant le choc : le bouclier se recharge, le vrai combat le compte.
+    moteur::temps::avancer(&mut etat, arrivee - 1);
+    moteur::appeau::combat_annonce(etat.donnees(), &etat)
+        .and_then(|c| serde_json::to_string(&c).ok())
+        .unwrap_or_default()
+}
+
 /// Le bilan d'une base telle quelle (sans avancer le temps) : sert aux aperçus
 /// « si je règle la charge à 70 %… » — l'interface modifie une copie de l'état et demande le bilan.
 #[wasm_bindgen]

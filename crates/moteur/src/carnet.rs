@@ -311,7 +311,8 @@ mod tests {
     }
 
     /// D1366 : la première horde passe une base laissée telle quelle, sans rien d'irréparable ; une tourelle louée ou une
-    /// patrouille la repousse, sur les trois planètes, et la Capitale paie ce qui était prêt.
+    /// patrouille la repousse une fois sur deux ; les trois préparatifs, ou un seul et de bons ordres, presque
+    /// toujours, sur les trois planètes, et la Capitale paie ce qui était prêt.
     #[test]
     fn la_premiere_horde_depend_des_preparatifs() {
         use crate::actions::{jouer_avec, Action};
@@ -327,12 +328,18 @@ mod tests {
         for planete in crate::donnees::PLANETES_OUVERTES {
             let d = crate::donnees::donnees_de(planete);
             let regles = &d.carnet.premiere_horde;
-            let cas: [(&[&Action], i64); 5] = [
+            use crate::plan_defense::OrdreTir::{Barrage, Concentre, Surcharge};
+            let ordres = Action::PlanDefense {
+                ordres: [Surcharge, Barrage, Concentre],
+                garder: true,
+            };
+            let cas: [(&[&Action], i64); 6] = [
                 (&[], 0),
                 (&[&bouclier], 1),
                 (&[&louer], 1),
                 (&[&patrouille], 1),
                 (&[&bouclier, &louer, &patrouille], 3),
+                (&[&patrouille, &ordres], 1),
             ];
             for (n, (gestes, prets)) in cas.iter().enumerate() {
                 let (mut gagnees, mut pires) = (0, 0.0_f64);
@@ -374,11 +381,47 @@ mod tests {
                 assert!(pires < 15.0, "{planete} {n} {pires}");
                 if n < 2 {
                     assert!(gagnees <= 4, "{planete} {n} {gagnees}");
+                } else if n < 4 {
+                    // D1500 : un seul préparatif ne suffit plus à coup sûr ; de bons ordres font le reste.
+                    assert!(gagnees >= 7, "{planete} {n} {gagnees}");
                 } else {
                     assert!(gagnees >= 18, "{planete} {n} {gagnees}");
                 }
             }
         }
+    }
+
+    /// D1500 : sans aucun préparatif, de bons ordres de tir suffisent le plus souvent contre la première horde.
+    #[test]
+    fn bien_commander_repousse_la_premiere_horde() {
+        use crate::plan_defense::OrdreTir::*;
+        let d = donnees();
+        let mut par_plan = Vec::new();
+        for ordres in [
+            [Volonte, Volonte, Volonte],
+            [Volonte, Barrage, Surcharge],
+            [Concentre, Barrage, Surcharge],
+            [Surcharge, Barrage, Concentre],
+            [Rempart, Concentre, Volonte],
+        ] {
+            let mut gagnees = 0;
+            for k in 0..40 {
+                let depart = 1_797_206_400 + k * 7_919;
+                let (mut etat, t) = crate::actions::prise_en_main_jouee("teide", depart).unwrap();
+                let t = t + 60;
+                crate::temps::avancer_avec(d, &mut etat, t);
+                premiere_horde(d, &mut etat, t);
+                crate::plan_defense::regler(d, &mut etat, ordres, true, t).unwrap();
+                let arrivee = etat.vague.as_ref().unwrap().arrivee;
+                crate::temps::avancer_avec(d, &mut etat, arrivee + 5);
+                let x = etat.combats.last().unwrap().defense.clone().unwrap();
+                gagnees += i32::from(x.repoussee);
+            }
+            par_plan.push(gagnees);
+        }
+        assert!(par_plan[0] <= 8, "{par_plan:?}");
+        assert!(par_plan[2].max(par_plan[3]) >= 24, "{par_plan:?}");
+        assert!(par_plan[4] <= 12, "{par_plan:?}");
     }
 
     /// D1368 : la taille des hordes monte après la première.

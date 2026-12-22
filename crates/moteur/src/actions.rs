@@ -512,6 +512,17 @@ pub enum Action {
     Bouclier {
         actif: bool,
     },
+    /// D1500 : les ordres de tir des trois temps d'une horde contre la base. `garder` : ils deviennent le plan de la base ;
+    /// sinon, ils ne servent que contre la horde annoncée. L'ordre d'un temps déjà commencé ne change plus.
+    PlanDefense {
+        ordres: crate::plan_defense::Ordres,
+        #[serde(default)]
+        garder: bool,
+    },
+    /// D1502 : allumer l'Appeau du Périmètre : une horde de ce palier vient sur la base.
+    AppelerHorde {
+        palier: u32,
+    },
     /// D974 : poser un générateur de bouclier de l'Entrepôt dans le Dôme, ou l'y reprendre.
     PoserGenerateur {
         objet: String,
@@ -950,6 +961,10 @@ pub enum Refus {
     RechercheEnCours,
     /// D986 : un ROBX loué ne se retire pas de la Foreuse avant la fin de sa location.
     RobotLoue,
+    /// D1500 : l’ordre de ce temps du combat est déjà parti.
+    TropTard,
+    /// D1502 : une horde est déjà en route vers la base.
+    HordeEnRoute,
     /// D986 : une équipe d'Agency est déjà au Chantier.
     DejaFait,
     /// D981 : la station est déployée : la replier d'abord.
@@ -4107,6 +4122,10 @@ fn appliquer(
             etat.bouclier = *actif;
             Ok(())
         }
+        Action::PlanDefense { ordres, garder } => {
+            crate::plan_defense::regler(d, etat, *ordres, *garder, maintenant)
+        }
+        Action::AppelerHorde { palier } => crate::appeau::appeler(d, etat, *palier, maintenant),
         Action::PoserGenerateur { objet } => {
             if !etat.connecte(IdBatiment::Perimetre) {
                 return Err(Refus::DemandeInvalide);

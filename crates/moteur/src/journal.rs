@@ -56,6 +56,14 @@ pub enum Evenement {
         #[serde(default)]
         biomasse_kg: f64,
     },
+    /// D1502 : la horde appelée par l'Appeau s'est battue : ses étoiles, ce qu'elle a ôté à la base, la prime.
+    Appeau {
+        palier: u32,
+        etoiles: u8,
+        degats_pct: f64,
+        #[ts(type = "number")]
+        tx: i64,
+    },
     /// La ruche d'une vague est tombée avant son arrivée : la vague n'a pas eu lieu.
     VagueArretee { ruche: usize },
     /// Les bots d'une autre planète ont intercepté la flotte à l'approche (D599).

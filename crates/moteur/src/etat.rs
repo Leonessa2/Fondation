@@ -199,6 +199,15 @@ pub struct EtatBase {
     /// La prochaine vague de l'Essaim contre la base (D607).
     #[serde(default)]
     pub vague: Option<crate::combat::Vague>,
+    /// D1500 : le plan de défense de la base (un ordre de tir par temps du combat), et celui donné pour la seule horde annoncée.
+    #[serde(default)]
+    pub plan_defense: crate::plan_defense::Ordres,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub ordres_horde: Option<crate::plan_defense::OrdresHorde>,
+    /// D1502 : l'Appeau : ses paliers réussis, et la horde qu'il a appelée.
+    #[serde(default)]
+    pub appeau: crate::appeau::EtatAppeau,
     /// D1320 (lot L1) : les hordes jouées contre la base, pas encore rendues à leur couvée par le serveur : (couvée, heure
     /// du combat, unités parties, unités encore debout).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -1098,6 +1107,9 @@ impl EtatBase {
             choix: BTreeMap::new(),
             premiere_horde: false,
             premiere_horde_le: None,
+            plan_defense: Default::default(),
+            ordres_horde: None,
+            appeau: Default::default(),
             trouvailles: 0,
             premieres_trouvailles: false,
             degats_pct: 0.0,

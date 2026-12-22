@@ -438,7 +438,7 @@ pub fn force(d: &Donnees, unites: &[(String, usize)]) -> f64 {
         .sum()
 }
 
-fn echelle(unites: &[(String, usize)], k: f64) -> Vec<(String, usize)> {
+pub(crate) fn echelle(unites: &[(String, usize)], k: f64) -> Vec<(String, usize)> {
     unites
         .iter()
         .map(|(g, n)| (g.clone(), (*n as f64 * k).round() as usize))

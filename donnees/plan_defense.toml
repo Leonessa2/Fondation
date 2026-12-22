@@ -1,0 +1,107 @@
+# D1500 : le plan de défense. Une horde contre la base se joue en trois temps (Approche, Choc, Corps à corps). À chacun, le
+# joueur donne un ordre à ses tourelles, et l'Essaim fait sa manœuvre. Un ordre autre que « Feu à volonté » ne sert qu'une
+# fois par combat. PROVISOIRE : tous les chiffres, mesurés par `banc_du_plan_de_defense` (moteur/src/plan_defense.rs).
+
+# Les salves des deux premiers temps ; le troisième prend les suivantes.
+salves_par_temps = [2, 3]
+# Dans les dernières fenetre_s secondes avant l'arrivée, le combat se commande en direct : un temps dure fenetre_s / 3, son
+# ordre se fige quand il commence.
+fenetre_s = 66
+# Sans radar au Périmètre, on ne voit d'avance que les manœuvres des `vus_sans_radar` premiers temps.
+vus_sans_radar = 1
+# La manœuvre du temps suivant se voit annonce_s secondes avant qu'il commence : le temps de changer d'ordre.
+annonce_s = 12
+# Les manœuvres de la première horde du jeu libre, connues d'avance : sans préparatif ni ordre elle passe ; bien commandées,
+# les trois tourelles de départ la repoussent (test `bien_commander_repousse_la_premiere_horde`).
+premiere = ["ruee", "nuee", "meute"]
+
+# tirs : coups par arme ; puissance et precision_pts : de chaque coup ; recu : la part des dégâts reçus ; concentre : toutes
+# les armes sur la même cible ; perce : la manœuvre dont l'ordre annule l'effet ; apres : la puissance du temps suivant ;
+# usure_pct : l'état que la base y laisse ; munitions : ce que l'ordre brûle en plus (part d'un combat).
+[[ordre]]
+id = "volonte"
+
+[[ordre]]
+id = "barrage"
+tirs = 2
+puissance = 0.6
+perce = "nuee"
+munitions = 0.5
+
+[[ordre]]
+id = "concentre"
+puissance = 0.85
+concentre = true
+perce = "carapace"
+
+[[ordre]]
+id = "surcharge"
+puissance = 2.0
+apres = 0.75
+usure_pct = 0.2
+
+[[ordre]]
+id = "rempart"
+puissance = 0.75
+recu = 0.6
+perce = "ruee"
+
+# degats : les coups de l'Essaim ; precision_pts : nos chances de toucher ; resiste : la part de nos dégâts qui passe ;
+# poids : sa chance d'être choisie, puis ce que chaque unité de cette classe y ajoute (en part de la horde).
+[[manoeuvre]]
+id = "meute"
+poids = 1.0
+
+[[manoeuvre]]
+id = "ruee"
+degats = 1.5
+precision_pts = 8.0
+poids = 0.5
+classes = { kamikaze = 2.0, masse = 0.8 }
+
+[[manoeuvre]]
+id = "carapace"
+resiste = 0.6
+poids = 0.4
+classes = { tank = 3.0, assaut = 1.5 }
+
+[[manoeuvre]]
+id = "nuee"
+precision_pts = -30.0
+poids = 0.5
+classes = { artilleur = 1.0, masse = 0.6 }
+
+# D1502 : l'Appeau, une balise du Périmètre qui imite une couvée en détresse : le joueur y appelle une horde quand il veut.
+# Des paliers sans fin, les mêmes pour tous : force(n) = force × croissance^(n-1) (somme des puissances), une composition et
+# des manœuvres fixes par palier, donc une défaite apprend quelque chose. Les paliers ne suivent pas la base : la renforcer et
+# mieux commander font monter. PROVISOIRE : tous les chiffres, mesurés par `banc_de_l_appeau` (moteur/src/appeau.rs).
+[appeau]
+# De l'appel à l'arrivée : le temps de préparer, puis le combat en direct (fenetre_s).
+delai_s = 74
+# Pas d'appel si une horde de l'Essaim arrive dans moins de…
+ecart_s = 420
+tourelles_min = 1
+force = 0.75
+croissance = 1.17
+# Les étoiles : la horde repoussée sans que ses coups (bouclier compris) dépassent tant de points.
+etoiles = [4.0, 2.8, 1.6]
+# Chaque étoile gagnée pour la première fois : prime_tx + prime_par_palier_tx × (palier - 1).
+prime_tx = 100
+prime_par_palier_tx = 25
+
+# Les hordes tournent dans cet ordre ; parts : de la force du palier.
+[[appeau.horde]]
+id = "masse"
+parts = { gru = 1.0 }
+[[appeau.horde]]
+id = "tireurs"
+parts = { cra = 0.65, gru = 0.35 }
+[[appeau.horde]]
+id = "kamikazes"
+parts = { chancre = 0.6, gru = 0.4 }
+[[appeau.horde]]
+id = "blindes"
+parts = { beh = 0.6, cafard = 0.4 }
+[[appeau.horde]]
+id = "couvee"
+parts = { beh = 0.3, cra = 0.25, chancre = 0.2, gru = 0.25 }
