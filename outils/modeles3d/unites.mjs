@@ -66,6 +66,58 @@ const ail = { gl: [1., .30, .34], f(e, forme) {
     f.ell([-.22, B - .045, s * .085], [.050, .030, .028], 3, .012);
   }); return f.L; } };
 
+/** D1499 : une aile. Le bras, le coude à griffe, des doigts qui rayonnent et la membrane tendue entre eux. k : envergure, r : largeur, g : grosseur des os. */
+const voile = (f, s, O, k, a, a2, { r = 1, g = 1, ep = 1, av = .10, re = -.16, doigts = 4 } = {}) => {
+  const E = [O[0] + av * k, O[1] + Math.sin(a) * .46 * k, O[2] + s * Math.cos(a) * .46 * k], W = [E[0] + re * k, E[1] + Math.sin(a2) * .86 * k, E[2] + s * Math.cos(a2) * .86 * k], P = (t) => plus(m3(E, W, t), .10 * k * Math.sin(PI * t), 0, 0), L = (t) => r * k * (t < 0 ? mel(.20, .27, t + 1) : .27 * Math.pow(1 - t, .62) + .012);
+  f.ell(O, [.085 * g * k, .080 * g * k, .075 * g * k], 0, .05); f.cone(O, E, .062 * g * k, .036 * g * k, 0, .03); f.cone(plus(m3(O, E, .12), -.01, .018 * g * k, 0), plus(m3(O, E, .92), -.01, .014 * g * k, 0), .050 * g * k, .034 * g * k, 1, .012); f.ell(E, [.042 * g * k, .040 * g * k, .040 * g * k], 1, .01); f.cone(E, plus(E, .13 * k, .08 * k, s * .02 * k), .026 * g * k, .003, 2, .010);
+  const nt = 4; for (let i = 0; i < nt; i++) f.cone(P(i / nt), P((i + 1) / nt), mel(.032, .006, i / nt) * g * k, mel(.032, .006, (i + 1) / nt) * g * k, 1, .010);
+  const pan = (a_, b_, wa, wb) => f.L.push([[...plus(a_, -wa * .94, 0, 0), wa], [...plus(b_, -wb * .94, 0, 0), wb], [6, 6, .012, -10], [.02, ep, 0, 0]]);
+  pan(O, E, L(-1), L(0)); const pt = [0, .22, .46, .72, 1]; for (let i = 0; i < 4; i++) pan(P(pt[i]), P(pt[i + 1]), L(pt[i]), L(pt[i + 1]));
+  for (let i = 0; i < doigts; i++) { const t = i / doigts * .92, q = P(t), l = L(t) * 2.04; f.cone(q, plus(q, -l, -.006 * k, s * .10 * k * t), .019 * g * k, .007 * k, 1, .012); } };
+
+/** Cracheur ailé : il se tient en l'air et crache. Le dos est voûté, l'abdomen se recourbe sous lui et pointe vers l'avant ; le venin y bout. */
+const cral = { gl: [.42, 1., .16], f(e, forme) {
+  const f = forme(), md = e.m, b = e.b ?? (md ? 1.1 : Math.cos(e.t * 2 * PI)), B = .42 - (md ? 0 : b * .035), gonfle = e.g || 0;
+  f.ell([.04, B + .07, 0], [.28, .185, .195], 0).ell([-.20, B + .06, 0], [.22, .165, .175], 0, .10); f.cone([.16, B + .10, 0], [.42, B + .20, 0], .125, .085, 0, .08);
+  // l'abdomen : six anneaux qui s'enroulent, plaque dehors, glande dedans
+  const q = [[-.36, B - .01], [-.50, B - .13], [-.53, B - .29], [-.44, B - .43], [-.27, B - .50], [-.09, B - .50], [.07, B - .45]], R = [.150, .165, .170, .155, .125, .092, .060].map((v, i) => v * (1 + gonfle * .22 * Math.sin(PI * i / 6)));
+  for (let i = 0; i < 6; i++) { const A = [...q[i], 0], C = [...q[i + 1], 0], g = Math.atan2(C[1] - A[1], C[0] - A[0]), M = m3(A, C, .5), nx = Math.sin(g), ny = -Math.cos(g); f.cone(A, C, R[i], R[i + 1], 0, .05); f.plaque([M[0] - nx * -.010, M[1] - ny * -.010, 0], [Math.hypot(C[0] - A[0], C[1] - A[1]) * .74, R[i] * 1.06, R[i] * 1.12], 1, [g + PI, 0, 0], .020, .02); f.cone([M[0] + nx * R[i] * .9, M[1] + ny * R[i] * .9, 0], [M[0] + nx * R[i] * 1.75 - .02, M[1] + ny * R[i] * 1.6 + .03, 0], .026, .002, 2, .010);
+    if (i > 0 && i < 5) T.forEach((s) => f.ell([M[0] - nx * R[i] * .55, M[1] - ny * R[i] * .55, s * R[i] * .70], [R[i] * .56, R[i] * .50, R[i] * .46], 3, .012)); }
+  // la buse : un anneau de crocs autour d'une gorge qui luit
+  const N = [.07, B - .45, 0], Z = [.20, B - .39, 0]; f.cone(N, Z, .060, .072, 1, .015); f.ell(plus(Z, .008, .004, 0), [.030, .050, .050], 3, .004); for (let i = 0; i < 6; i++) { const a = i / 6 * 2 * PI, u = [-.42 * Math.sin(a) * .066, Math.sin(a) * .066, Math.cos(a) * .066]; f.cone(plus(Z, ...u), [Z[0] + .085 + u[0] * .5, Z[1] + .035 + u[1] * .62, u[2] * .62], .018, .002, 2, .006); }
+  // le dos voûté
+  [[-.36, .03, .17, .150, .175], [-.22, .10, .18, .150, .190], [-.06, .12, .19, .155, .205], [.10, .12, .18, .145, .190], [.25, .14, .14, .115, .145], [.37, .175, .12, .092, .112]].forEach(([x, y, a, h, c], i) => { f.plaque([x, B + y, 0], [a, h, c], 1, [i < 2 ? .42 - .3 * i : i > 3 ? .32 : 0, 0, 0], .022, .06); f.cone([x - .03, B + y + h * .88, 0], [x - .17, B + y + h + .10 + .03 * (2 - Math.abs(i - 2)), 0], .028, .002, 2, .012); if (i < 5) T.forEach((s) => f.cone([x - .02, B + y + h * .55, s * c * .70], [x - .12, B + y + h * .92, s * c * 1.20], .018, .002, 2, .010)); });
+  // la tête : crâne long, collerette, crocs
+  const hx = .56, hy = B + .20; f.ell([hx - .02, hy, 0], [.165, .078, .088], 0, .05, [-.20, 0, 0]); f.plaque([hx - .05, hy + .026, 0], [.215, .098, .122], 1, [-.20, 0, 0], .020, .0); f.plaque([hx + .09, hy - .004, 0], [.110, .055, .066], 1, [-.36, 0, 0], .014, .05); f.cone([hx - .14, hy + .08, 0], [hx - .42, hy + .20, 0], .040, .003, 2, .02);
+  T.forEach((s) => {
+    f.cone([hx - .12, hy + .06, s * .08], [hx - .40, hy + .16, s * .22], .036, .003, 2, .02); f.cone([hx - .10, hy + .02, s * .10], [hx - .32, hy + .02, s * .26], .028, .003, 2, .02); f.ell([hx + .055, hy + .024, s * .060], [.019, .012, .010], 4, 0, [-.3, 0, 0]); f.ell([hx + .015, hy + .036, s * .078], [.013, .009, .008], 4, 0, [-.3, 0, 0]);
+    f.cone([hx + .02, hy - .050, s * .048], [hx + .16, hy - .085, s * .068], .030, .018, 1, .01); f.cone([hx + .16, hy - .085, s * .068], [hx + .25, hy - .095, s * .016], .018, .002, 2, .008); [.04, .09, .14].forEach((k) => f.cone([hx + k, hy - .040, s * .036], [hx + k + .010, hy - .080, s * .032], .009, .001, 2, .004));
+    // deux paires de pattes maigres, repliées sous le poitrail
+    [.20, .02].forEach((x, i) => { const A = [x, B - .05, s * .12], C = [x + .02, B - .17, s * .24], D = [x + .16, B - .24, s * .19], F = [x + .20, B - .36, s * .13]; f.cone(A, C, .036, .024, 0, .03); f.cone(C, D, .024, .016, 1, .01); f.cone(D, F, .016, .002, 2, .006); f.cone(C, plus(C, -.07, .03, s * .03), .014, .002, 2, .006); });
+    const a = b * (md ? .3 : .46) + .26, a2 = a - Math.sin(e.t * 2 * PI) * .34 * (md ? 0 : 1) - .24; voile(f, s, [.06, B + .15, s * .13], 1.12, a, a2, { r: 1.05, doigts: 5 }); voile(f, s, [-.24, B + .10, s * .12], .56, -b * .22 + .10, -b * .22 - .12, { r: 1.0, av: -.10, re: -.40, doigts: 2 });
+  }); return f.L; } };
+
+/** Béhémoth ailé : une baleine cuirassée. Six plaques, un ventre plein de poches à bombes, quatre voiles, des filaments qui traînent. */
+const beha = { gl: [1., .34, .16], f(e, forme) {
+  const f = forme(), md = e.m, t = e.t || 0, b = e.b ?? (md ? .9 : Math.cos(t * 2 * PI)), B = .70 - (md ? 0 : b * .030), g = e.g || 0;
+  f.ell([-.78, B + .02, 0], [.46, .27, .34], 0).ell([-.26, B + .04, 0], [.52, .37, .50], 0, .16).ell([.32, B + .06, 0], [.50, .39, .53], 0, .18).ell([.80, B + .04, 0], [.32, .28, .36], 0, .14); f.cone([-1.05, B, 0], [-1.62, B - .06, 0], .21, .10, 0, .10);
+  [[-1.42, -.03, .22, .125, .150], [-1.14, .02, .28, .200, .245], [-.80, .06, .32, .270, .350], [-.42, .10, .34, .335, .455], [.00, .13, .36, .365, .525], [.42, .13, .34, .345, .520], [.78, .10, .28, .270, .400]].forEach(([x, y, a, h, c], i) => { f.plaque([x, B + y, 0], [a, h, c], 1, [.20 - .055 * i, 0, 0], .040, .10); f.cone([x - .05, B + y + h * .92, 0], [x - .30, B + y + h + .17 + .05 * (3 - Math.abs(i - 3)), 0], .060, .004, 2, .022);
+    T.forEach((s) => { f.cone([x - .04, B + y + h * .72, s * c * .55], [x - .22, B + y + h * 1.12, s * c * .82], .038, .003, 2, .02); f.cone([x - .04, B + y + h * .16, s * c * .96], [x - .24, B + y + h * .10, s * c * 1.34], .046, .003, 2, .02); }); });
+  // la queue : une nageoire en faux
+  [[-1.62, -.06, -1.98, -.02, .10, .062], [-1.98, -.02, -2.28, .08, .062, .034]].forEach(([x, y, X, Y, r, r2]) => f.cone([x, B + y, 0], [X, B + Y, 0], r, r2, 1, .02)); f.cone([-2.28, B + .08, 0], [-2.56, B + .28, 0], .034, .003, 2, .02);
+  // la tête, basse, sous un bouclier de corne
+  const hx = 1.12, hy = B - .06; f.cone([.86, B + .02, 0], [hx, hy, 0], .25, .20, 0, .10); f.ell([hx + .10, hy - .01, 0], [.27, .155, .200], 0, .06, [-.10, 0, 0]); f.plaque([hx - .02, hy + .06, 0], [.36, .185, .290], 1, [-.16, 0, 0], .034, .0); f.plaque([hx + .20, hy + .01, 0], [.20, .115, .165], 1, [-.34, 0, 0], .026, .05); [.0, .16].forEach((k, i) => f.cone([hx + k, hy + .20 - .07 * i, 0], [hx + k - .16, hy + .40 - .10 * i, 0], .050 - .012 * i, .004, 2, .02));
+  T.forEach((s) => {
+    f.cone([hx - .14, hy + .14, s * .22], [hx - .52, hy + .36, s * .46], .075, .005, 2, .03); f.cone([hx - .10, hy + .02, s * .26], [hx - .44, hy + .06, s * .54], .060, .005, 2, .03); [[.24, .055, .125, .026], [.16, .085, .165, .020], [.30, .025, .100, .018]].forEach(([x, y, z, r]) => f.ell([hx + x, hy + y, s * z], [r, r * .7, r * .6], 4, 0, [-.3, 0, 0]));
+    // deux paires de mandibules
+    const A = [hx + .10, hy - .06, s * .17], C = [hx + .40, hy - .10, s * .27], D = [hx + .66, hy - .14, s * .08]; f.cone(A, C, .070, .055, 1, .02); f.cone(C, D, .055, .005, 2, .015); [.35, .65].forEach((k) => f.cone(m3(C, D, k), plus(m3(C, D, k), .02, .02, -s * .09), .020, .002, 2, .008)); f.cone([hx + .08, hy - .13, s * .09], [hx + .36, hy - .20, s * .10], .045, .020, 1, .015); f.cone([hx + .36, hy - .20, s * .10], [hx + .50, hy - .20, s * .02], .020, .002, 2, .01);
+    // les poches à bombes : le sphincter de corne, la bombe qui luit dedans
+    [[-.62, .20, .110], [-.30, .26, .135], [.06, .28, .145], [.42, .26, .130]].forEach(([x, z, r], i) => { const y = B - .30 - .02 * (i % 2), h = r * (1 + g * .30); f.ell([x, y, s * z], [r * 1.10, r * 1.05, r * 1.05], 0, .06); f.ell([x, y - r * .55, s * z], [h * .90, h * 1.05, h * .90], 3, .012); for (let j = 0; j < 3; j++) { const a = j / 3 * 2 * PI + i; f.cone([x + Math.cos(a) * r * .80, y - r * .40, s * z + Math.sin(a) * r * .80], [x + Math.cos(a) * r * .72, y - r * 1.45, s * z + Math.sin(a) * r * .72], r * .26, .003, 2, .012); } });
+    // filaments : ils traînent et ondulent
+    [[-.10, .40, 0], [-.70, .26, .4]].forEach(([x, z, d], i) => { let P0 = [x, B - .22, s * z]; for (let j = 0; j < 4; j++) { const w = md ? 0 : Math.sin(t * 2 * PI - j * .9 - d * 6), P1 = [P0[0] - .20 - .03 * j, P0[1] - .15 + .035 * j, P0[2] + s * (.03 + .035 * w)]; f.cone(P0, P1, .046 - .010 * j, .036 - .010 * j, 0, .02); P0 = P1; } });
+    const a = b * (md ? .25 : .30) + .20, a2 = a - Math.sin(t * 2 * PI) * .28 * (md ? 0 : 1) - .20; voile(f, s, [.42, B + .26, s * .36], 1.72, a, a2, { r: .96, g: 1.15, ep: 2.2, doigts: 5 }); const c = -b * .24 + .10; voile(f, s, [-.52, B + .18, s * .30], 1.12, c, c + Math.sin(t * 2 * PI) * .22 * (md ? 0 : 1) - .16, { r: .95, g: 1.15, ep: 2.2, re: -.34, doigts: 4 });
+  }); return f.L; } };
+
 /** Ce que les deux grands gagnent sur les sprites : plaques, vertèbres, dents, tendons, ongles. */
 const plusCra = (f, e) => { const md = e.m, at = e.marche || md ? 0 : Math.max(0, Math.sin(e.t * 2 * PI)), B = .44 + (md ? -.22 : e.marche ? Math.sin(e.t * 4 * PI) * .02 : -at * .03), mv = md ? -.16 : 0, cx = .44 - at * .10, cy = B + .38 - at * .02 + (md ? -.36 : 0), hx = cx + .15, hy = cy + .02;
   for (let i = 0; i < 5; i++) { const u = i / 4, x = mel(.14, cx - .04, u), y = mel(B + .16, cy + .06, u); f.cone([x - .09, y, 0], [x - .23, y + .05 + .03 * u, 0], .030 - .003 * i, .002, 2, .015); }
@@ -119,6 +171,6 @@ const inf = { gl: [.10, .42, .75], f(e, forme) {
 /** ancien : les formes des sprites (cracheur, béhémoth), sur lesquelles on ajoute. */
 export function unites(ancien, forme) {
   const suite = (L, g) => { const f = forme(); f.L.push(...L); return g(f).L; };
-  return { gru: { gl: gru.gl, f: (e) => gru.f(e, forme) }, ail: { gl: ail.gl, f: (e) => ail.f(e, forme) }, inf: { gl: inf.gl, f: (e) => inf.f(e, forme) },
+  return { gru: { gl: gru.gl, f: (e) => gru.f(e, forme) }, ail: { gl: ail.gl, f: (e) => ail.f(e, forme) }, cral: { gl: cral.gl, f: (e) => cral.f(e, forme) }, beha: { gl: beha.gl, f: (e) => beha.f(e, forme) }, inf: { gl: inf.gl, f: (e) => inf.f(e, forme) },
     cra: { gl: ancien.cra.gl, f: (e) => suite(ancien.cra.f(e), (f) => plusCra(f, e)) }, beh: { gl: ancien.beh.gl, f: (e) => suite(ancien.beh.f(e).filter((x) => !(x[2][0] === 0 && x[2][1] === 2 && Math.max(x[0][3], x[1][3]) > .045 && Math.min(x[0][0], x[1][0]) > .70 && Math.abs(x[0][2]) > .1)), (f) => plusBeh(f, e)) } };
 }

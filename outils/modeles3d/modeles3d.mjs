@@ -52,7 +52,7 @@ const creature = (t, pas, tri, bas, rel = 1) => { const mo = MOD[t], L = mo.f({ 
   const { clips, F } = gestes(t, mo.f, L, os), total = F.length / 12 / n;
   return { nom: t, glsl: GLSL_U, u, ent: ['N', 'uZero'], min, max, pas, tri, bas, ao: 2.4, os: { n, total, clips, F } }; };
 
-const LISTE = [() => creature('gru', .0078, 26000, 3200), () => creature('ail', .0078, 20000, 3000), () => creature('cra', .0088, 30000, 3800), () => creature('beh', .0112, 42000, 5200, 1.7), () => ({ nom: 'inf', os: 1, squelette: 1 }), ...ESSAIM];
+const LISTE = [() => creature('gru', .0078, 26000, 3200), () => creature('ail', .0078, 20000, 3000), () => creature('cral', .0098, 30000, 4200), () => creature('beha', .0165, 44000, 6000, 1.7), () => creature('cra', .0088, 30000, 3800), () => creature('beh', .0112, 42000, 5200, 1.7), () => ({ nom: 'inf', os: 1, squelette: 1 }), ...ESSAIM];
 
 /** La page est servie sur ce poste et rend son résultat par envoi : les versions récentes d'Edge ne rendent plus rien avec --dump-dom. */
 const edge = (html, image) => new Promise((ok, non) => { let ferme, to; const fin = async (e, r) => { clearTimeout(to); srv.close(); await ferme?.(); e ? non(e) : ok(r); };

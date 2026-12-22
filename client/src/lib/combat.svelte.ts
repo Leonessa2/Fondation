@@ -171,8 +171,8 @@ export function hordeEnMots(ruche: number, unites?: Array<[string, number]>): st
     .join(', ');
 }
 
-/** PROVISOIRE (D842) : le replay ne dessine encore que quatre unités de l'Essaim, dont une ailée (D1466), et ses tourelles (D1430) ; les autres prennent le dessin le
- *  plus proche. */
+/** PROVISOIRE (D842) : le replay dessine six unités de l'Essaim, dont trois ailées (D1466, D1499), et ses tourelles (D1430) ;
+ *  les autres prennent le dessin le plus proche. */
 const DESSIN_REPLAY: Record<string, string> = {
   aiguillon: 'aig',
   sporuleur: 'spo',
@@ -183,10 +183,10 @@ const DESSIN_REPLAY: Record<string, string> = {
   chancre: 'gru',
   vermine: 'gru',
   gru_aile: 'ail',
-  cra_aile: 'ail',
+  cra_aile: 'cral',
   cafard: 'cra',
-  cafard_aile: 'ail',
-  beh_aile: 'ail',
+  cafard_aile: 'cral',
+  beh_aile: 'beha',
 };
 
 /** D1463 : le véhicule que le replay dessine pour chaque modèle ; sans modèle connu (la flotte d'en face) ou
