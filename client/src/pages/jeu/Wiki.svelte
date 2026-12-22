@@ -233,6 +233,7 @@
         ['munitions', 'Munitions des tourelles'],
         ['plan-defense', 'Plan de défense'],
         ['plan-assaut', 'Plan d’assaut'],
+        ['ordres-raid', 'Ordres de raid'],
         ['appeau', 'Appeau'],
         ['missiles', 'Missiles'],
         ['equilibre', 'Équilibrage des classes'],
@@ -1045,6 +1046,12 @@
           <p>Les manœuvres d’une couvée viennent de sa garde et ne changent pas tant qu’elle ne monte pas de niveau. La flotte connaît {c.plan_defense.vus_sans_radar === 1 ? 'la première' : `les ${c.plan_defense.vus_sans_radar} premières`} ; un assaut récent contre elle montre celles qu’il a atteintes ; un <b>Sonar</b> dans l’Atelier d’un véhicule les montre toutes.</p>
           <p>« {textes.jeu.plan.ordres.surcharge.nom} » use chaque véhicule de {nombre((c.plan_defense.ordre.find((o) => o.id === 'surcharge')?.usure_pct ?? 0) * c.plan_defense.assaut.usure_x)} points d’état, sans jamais l’achever. « {textes.jeu.plan.ordres.barrage.nom} » prend ses munitions en plus dans la soute.</p>
           <p>Mesuré (22/12), 3 à 8 véhicules : sans ordre, un assaut ôte 15 à 33 % de moins à la couvée qu’avant ce plan ; avec les bons ordres, 1,6 à 1,9 fois plus. Une couvée tombe en plusieurs assauts : elle garde ses blessures.</p>
+        </article>
+        <article id="wiki-ordres-raid">
+          <h4>Ordres de raid<small>D1528</small></h4>
+          <p>Dans un raid contre une colonie, les deux colons ont donné d’avance leurs trois ordres, sans voir ceux de l’autre : ceux de la flotte (fiche de la colonie, ou page de la flotte jusqu’à l’arrivée) contre le plan permanent de la base. Tout ce qui défend la base suit ce plan.</p>
+          <p>Un ordre annule celui d’en face, en rond : {c.plan_defense.ordre.filter((o) => o.contre).map((o) => `${textes.jeu.plan.ordres[o.id].nom} annule ${textes.jeu.plan.ordres[o.contre!].nom}`).join(' ; ')}. Un ordre annulé vaut « {textes.jeu.plan.ordres.volonte.nom} » à {nombre(c.plan_defense.duel.annule * 100)} % de puissance, et coûte quand même.</p>
+          <p>Après un raid, le rapport montre les ordres des deux colons ; la fiche de la colonie rappelle les siens au raid suivant. Le premier temps dure {c.plan_defense.duel.salves_par_temps[0]} salve, le deuxième {c.plan_defense.duel.salves_par_temps[1]}. Une interception entre flottes n’a pas d’ordres : elle tient en une ou deux salves.</p>
         </article>
         <article id="wiki-appeau">
           <h4>Appeau<small>D1502</small></h4>

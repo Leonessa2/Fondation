@@ -5654,6 +5654,7 @@
       "titre": "Plan de défense",
       "aide": "Un combat se joue en trois temps. À chacun, un ordre à tes tourelles. Chaque ordre ne sert qu’une fois, sauf Feu à volonté.",
       "aide_permanent": "Ce plan sert contre chaque horde, même en ton absence.",
+      "aide_raid": "Il sert aussi contre les raids.",
       "temps": ["Approche", "Choc", "Corps à corps"],
       "essaim": "L’Essaim",
       "inconnue": "Inconnue",
@@ -5682,6 +5683,27 @@
           "surcharge": "{puissance} % de puissance, puis {apres} % au temps suivant. Chaque véhicule y perd {usure} points d’état.",
           "rempart": "Tes véhicules ne reçoivent que {recu} % des coups, les tirs tombent à {puissance} %."
         }
+      },
+      "raid": {
+        "titre": "Ordres de raid",
+        "inconnu": "Inconnu",
+        "inconnus": "On ne voit ses ordres qu’après un raid contre elle.",
+        "vu": "Son ordre à ton dernier raid. Elle a pu en changer.",
+        "contre": "Annule « {annule} » en face, annulé par « {par} ».",
+        "dans_un_raid": "En raid, annule « {annule} », annulé par « {par} ».",
+        "approche": "L’assaillant approche",
+        "colonie": "Colonie",
+        "assaillant": "Assaillant",
+        "etat": "État de la colonie",
+        "etat_base": "État de la base",
+        "etat_valeur": "{avant} % → {apres} %",
+        "pille": "Pillé",
+        "rien": "Rien",
+        "toi": "Toi",
+        "abattus": "Véhicules abattus",
+        "defense": "Défenseurs",
+        "prime": "Prime",
+        "annule": "Annulé"
       },
       "chances": "{pct} % de chances de la repousser",
       "coups": "environ {pct} de dégâts",
@@ -8460,6 +8482,7 @@
         "tombe_d": "Tous les véhicules du pilleur sont à 0 % : rien n’est pris, la course continue."
       },
       "titre_raid": "Raid · {cible}",
+      "titre_raid_subi": "Raid subi · {attaquant}",
       "titre_interception": "Interception · {pillard}",
       "titre_interceptee": "Interceptée · {intercepteur}",
       "titre_embuscade": "Embuscade · {pillard}",

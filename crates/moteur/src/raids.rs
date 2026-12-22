@@ -407,7 +407,12 @@ pub fn jouer(
         gardes_max: 0,
     };
     let meteo = crate::dangers::meteo(d, cible.position(d), instant);
-    let (mut sante, salves) = combat::echanger(
+    // D1528 : les ordres de la flotte contre ceux de la base ; tous ses défenseurs suivent les siens.
+    let duel = crate::plan_defense::Duel {
+        regles: &d.plan_defense,
+        ordres: [flotte.assaut, cible.plan_defense],
+    };
+    let (mut sante, salves) = combat::echanger_au_plan(
         d,
         &unites,
         &profils,
@@ -415,14 +420,23 @@ pub fn jouer(
         &regle,
         Hasard::nouveau(instant, 0x7a1d, numero),
         meteo.as_ref(),
+        Some(&duel),
     );
+    let missiles = salves.first().is_some_and(|s| s.iter().any(|t| t.missile));
+    let duel = duel.joue(missiles);
     let fin = sante.last().cloned().unwrap_or_default();
     let reste = fin.last().copied().unwrap_or(avant + devant);
     crate::dome::sans_bouclier(&mut sante, devant);
     // D974 : le bouclier dôme allumé de la cible prend les coups avant la base, tant qu'il a des PV.
     let perte_pct = (avant + devant - reste).max(0.0) * 100.0;
     let bouclier_pct = crate::dome::absorbe(cible, perte_pct);
-    let apres = (avant - (perte_pct - bouclier_pct) / 100.0).clamp(0.0, 1.0);
+    let mut apres = (avant - (perte_pct - bouclier_pct) / 100.0).clamp(0.0, 1.0);
+    // D1528 : ce que ses propres ordres usent de la base ; ils ne la font jamais tomber.
+    let regles_ordres = &d.plan_defense;
+    let usure = regles_ordres.cout(&cible.plan_defense, &duel.debuts, salves.len());
+    if apres > usure.0 / 100.0 {
+        apres -= usure.0 / 100.0;
+    }
     let flotte_detruite = !combat::debout(&unites, &fin, Camp::Assaillant);
     let mut pille = BTreeMap::new();
     if !flotte_detruite && apres * 100.0 <= r.raid.seuil_pillage_pct + 1e-9 {
@@ -473,6 +487,7 @@ pub fn jouer(
         horde: None,
         structure: None,
         assaut: None,
+        duel: Some(duel),
         instant,
         ruche: 0,
         niveau: 0,
@@ -523,6 +538,7 @@ pub fn subir(d: &Donnees, etat: &mut EtatBase, combat: &Combat) {
     etat.degats_pct = (100.0 - issue.base_apres_pct).clamp(0.0, 100.0);
     etat.bouclier_pv = (etat.bouclier_pv - issue.bouclier_pct).max(0.0);
     combat::consommer_tourelles(d, etat);
+    crate::plan_defense::bruler(d, etat, combat);
     for (objet, quantite) in &issue.pille {
         let pris = quantite.min(etat.stock(objet));
         etat.ajouter(objet, -pris);
@@ -588,6 +604,8 @@ pub fn mener(
         return;
     };
     let fin = combat.sante.last().cloned().unwrap_or_default();
+    flotte.ranger(d);
+    let avant = flotte.clone();
     combat::consommer(d, flotte, combat, Camp::Assaillant);
     for (u, h) in combat.unites.iter().zip(&fin) {
         if let (Camp::Assaillant, Some(i)) = (u.camp, u.vaisseau) {
@@ -596,6 +614,7 @@ pub fn mener(
             }
         }
     }
+    crate::plan_defense::payer(d, flotte, &avant, combat, Camp::Assaillant);
     if combat.flotte_detruite {
         flotte.tomber(d, base);
         flotte.saut = None;
@@ -738,6 +757,62 @@ mod tests {
         etat.ajouter("perimetre:munitions_magique", 1_000.0);
         etat.ajouter("scories", 300.0);
         etat
+    }
+
+    /// D1528 : un raid se joue avec les ordres des deux colons ; bien choisis, ils changent l'issue ; ils coûtent à celui qui
+    /// les donne, et le combat les garde pour le rapport.
+    #[test]
+    fn les_ordres_des_deux_colons_se_jouent() {
+        use crate::plan_defense::OrdreTir::*;
+        let d = donnees_de("aliare");
+        let base = cible();
+        let pris = |assaut, plan| -> f64 {
+            let mut flotte = raiders(6, 2);
+            flotte.assaut = assaut;
+            let mut chez = base.clone();
+            chez.plan_defense = plan;
+            (0..40)
+                .map(|k| {
+                    let c = jouer(d, &flotte, 0, &chez, 1e9, 1_000 + k * 977, &[], 0.0);
+                    let duel = c.duel.unwrap();
+                    assert_eq!(duel.ordres, [assaut, plan]);
+                    let x = c.raid.unwrap();
+                    x.base_avant_pct - x.base_apres_pct
+                })
+                .sum::<f64>()
+                / 40.0
+        };
+        let rien = [Volonte; 3];
+        let sans = pris(rien, rien);
+        let bien = pris([Barrage, Rempart, Surcharge], rien);
+        // La base annule les trois : le raid fait moins que sans ordre d'aucun côté.
+        let contre = pris(
+            [Barrage, Rempart, Surcharge],
+            [Surcharge, Concentre, Rempart],
+        );
+        assert!(bien > sans * 1.05, "{bien} contre {sans}");
+        assert!(contre < sans * 0.95, "{contre} contre {sans}");
+
+        // Ce que les ordres coûtent à la flotte : des munitions pour le Barrage, de l'état pour la Surcharge.
+        let apres = |assaut| {
+            let mut etat = EtatBase::arrivee_sur("teide", 0);
+            etat.tutoriel = TUTO_LIBRE;
+            let mut flotte = raiders(6, 2);
+            flotte.soute.insert("munitions_magique".into(), 9_000.0);
+            flotte.assaut = assaut;
+            let combat = jouer(d, &flotte, 0, &base, 1e9, 1_000, &[], 0.0);
+            let finie = combat.sante.last().unwrap()[0];
+            etat.flottes = vec![flotte];
+            mener(donnees(), &mut etat, 0, &combat, None);
+            let f = &etat.flottes[0];
+            let munitions = f.soute.get("munitions_magique").copied();
+            let usure = f.vaisseaux[0].degats_pct - (1.0 - finie) * 100.0;
+            (munitions.unwrap_or(0.0), usure)
+        };
+        let (reste, usure) = apres(rien);
+        assert!(usure.abs() < 1e-6);
+        assert!(apres([Barrage, Volonte, Volonte]).0 < reste);
+        assert!(apres([Surcharge, Volonte, Volonte]).1 > 1.0);
     }
 
     /// D1426 : l'assaillant blessé laisse des débris métalliques à l'Entrepôt de la base attaquée.

@@ -27,6 +27,10 @@ concentre: boolean,
  */
 perce?: Manoeuvre, 
 /**
+ * D1528 : dans un raid, l'ordre d'en face qu'il annule.
+ */
+contre?: OrdreTir, 
+/**
  * La puissance qu'il reste au temps suivant.
  */
 apres: number, 

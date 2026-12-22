@@ -102,6 +102,7 @@
   import Ordres from './Ordres.svelte';
   import Attaque from './Attaque.svelte';
   import AttaquerRuche from './AttaquerRuche.svelte';
+  import RaiderColonie from './RaiderColonie.svelte';
   import AchatStation from './AchatStation.svelte';
   import BilanCarburantTrajet from './BilanCarburant.svelte';
   import { nomInfra as nomDeInfra } from '../../lib/infrastructures';
@@ -2300,8 +2301,8 @@
       },
     };
   }
-  /** D1516 : une couvée qu'une flotte peut attaquer montre le plan d'assaut : la fiche est plus large. */
-  const largeurFiche = $derived(ruche !== null && menee !== null && !guide ? 360 : 280);
+  /** D1516, D1528 : une couvée ou une colonie qu'une flotte peut attaquer montre ses ordres : la fiche est plus large. */
+  const largeurFiche = $derived((ruche !== null && menee !== null && !guide) || raidables.some((c) => c === fiche?.colonie) ? 360 : 280);
   /** La fiche s'ouvre à côté du point, sans sortir de la carte. */
   const ancre = $derived.by(() => {
     if (fiche === null || ui.etroit) return '';
@@ -3241,16 +3242,12 @@
           {#if vue.grade !== 'major'}
             <span class="flotte">{remplir(tr.pas_major, { points: nombre(rr.points_major) })}</span>
           {:else}
-          {#each raideuses as f (f.numero)}
-            <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => void raider(f.numero, c)}>
-              {remplir(tr.raider, { nom: nomFlotte(vue, f.numero) })}{dureeRaid(f.flotte, c)}
-            </button>
-          {:else}
+          {#if raideuses.length > 0}
+            <RaiderColonie {vue} colonie={c} numeros={raideuses.map((f) => f.numero)} duree={(n) => dureeRaid(vue.etat.flottes[n], c)} raider={(n) => void raider(n, c)} />
+          {:else if !enRaid.some((f) => f.flotte.saut?.raid?.nom === c.nom)}
             <!-- D1452 : pas quand ma flotte est justement en route vers elle. -->
-            {#if !enRaid.some((f) => f.flotte.saut?.raid?.nom === c.nom)}
-              <span class="flotte">{remplir(tr.aucune_flotte, { de_planete: de(nomPlanete) })}</span>
-            {/if}
-          {/each}
+            <span class="flotte">{remplir(tr.aucune_flotte, { de_planete: de(nomPlanete) })}</span>
+          {/if}
           {/if}
           {#each enRaid.filter((f) => f.flotte.saut?.raid?.nom === c.nom) as f (f.numero)}
             <!-- Le demi-tour (D693), avec ce qu'en dit le radar de bord (D692). -->
@@ -3500,6 +3497,8 @@
     display: flex;
     align-items: center;
     gap: 14px;
+    /* Sans largeur, left: 50% ne lui laisse que la moitié de la carte. */
+    width: max-content;
     max-width: calc(100% - 24px);
     padding: 8px 10px 8px 14px;
     background: rgba(4, 10, 22, 0.86);

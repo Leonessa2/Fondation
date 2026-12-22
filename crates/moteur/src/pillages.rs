@@ -266,6 +266,7 @@ pub fn jouer(
         horde: None,
         structure: None,
         assaut: None,
+        duel: None,
         instant,
         ruche: 0,
         niveau: 0,

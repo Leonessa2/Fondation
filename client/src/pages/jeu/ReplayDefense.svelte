@@ -1,18 +1,19 @@
 <script lang="ts">
   // D1501 : le replay d'un combat commandé d'avance : une défense de la base (une horde de l'Essaim, ou un palier de
-  // l'Appeau), ou l'assaut d'une couvée par une flotte (D1516). La scène 3D est celle de
-  // tous les replays (public/combat/cinema.html) ; son tableau de bord est ici, dans les mots et les couleurs du jeu : la
-  // base en bleu, l'Essaim en rouge, et à chaque temps la manœuvre de la horde contre l'ordre que le joueur avait donné.
+  // l'Appeau), l'assaut d'une couvée par une flotte (D1516), ou un raid, mené ou subi (D1528). La scène 3D est celle de
+  // tous les replays (public/combat/cinema.html) ; son tableau de bord est ici, dans les mots et les couleurs du jeu : le
+  // joueur en bleu, l'adversaire en rouge, et à chaque temps ce que l'un et l'autre ont fait.
   // Au bout, le bilan. Rien ne se décide pendant le replay (Preda, 22/12). Sans 3D, l'ancien replay prend le relais.
   import { onDestroy } from 'svelte';
-  import { jeu } from '../../lib/base.svelte';
-  import { donneesDefense, donneesRuche, replay } from '../../lib/combat.svelte';
+  import { fiche, jeu } from '../../lib/base.svelte';
+  import { donneesDefense, donneesRaid, donneesRuche, replay } from '../../lib/combat.svelte';
   import { cheminRapport } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
-  import { nombre, points, remplir } from '../../lib/format';
+  import { nombre, poids, points, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { ouvrirAppeau } from '../../lib/onglets.svelte';
-  import { appeau, COULEURS_MANOEUVRES, tempsJoues, TRACES_MANOEUVRES, TRACES_ORDRES } from '../../lib/plan.svelte';
+  import { appeau, tempsJoues } from '../../lib/plan.svelte';
+  import { campDuJoueur } from '../../lib/rapport';
   import { prendre, type Scene } from '../../lib/scene3d';
   import { monnaie } from '../../lib/monnaie.svelte';
   import textes from '../../textes/fr.json';
@@ -34,11 +35,14 @@
   let fini = $state(false);
   let vitesse = $state(1);
 
-  /** L'issue d'une défense ; null : un assaut. */
+  /** L'issue d'une défense contre l'Essaim, ou celle d'un raid ; aucune des deux : un assaut. */
   const defense = $derived(combat.defense ?? null);
+  const raid = $derived(combat.raid ?? null);
+  /** Le joueur attaque (un assaut, un raid mené). */
+  const attaque = $derived(raid ? campDuJoueur(combat) === 'assaillant' : !defense);
   const palier = $derived(defense?.palier ?? null);
   const total = $derived(combat.salves.length);
-  const titre = $derived(!defense ? tr.assaut : palier !== null ? remplir(tr.appeau, { n: palier }) : tr.titre);
+  const titre = $derived(raid ? textes.jeu.raid.titre_replay : !defense ? tr.assaut : palier !== null ? remplir(tr.appeau, { n: palier }) : tr.titre);
 
   /** Les temps que le combat a atteints : leurs salves, la manœuvre et l'ordre. */
   const temps = $derived(tempsJoues(combat));
@@ -66,7 +70,10 @@
 
   // --- Les jauges ----------------------------------------------------------------------------------------------------
   const defendue = $derived(defense ? donneesDefense(jeu.vue!, combat, defense) : null);
-  const donnees = $derived(defendue ?? donneesRuche(jeu.vue!, combat));
+  const raidee = $derived(raid ? donneesRaid(jeu.vue!, combat, raid) : null);
+  const donnees = $derived(raidee ?? defendue ?? donneesRuche(jeu.vue!, combat));
+  /** La santé de la base attaquée, et celle de son bouclier s'il était allumé. */
+  const sol = $derived(raidee ?? defendue);
   /** Où lire les jauges : au bilan, la fin du combat, même passé. */
   const x = $derived(fini ? total : Math.max(0, salve));
   function entre(suite: number[] | undefined): number {
@@ -75,16 +82,39 @@
     const j = Math.min(suite.length - 1, i + 1);
     return suite[i] + (suite[j] - suite[i]) * (x - Math.floor(x));
   }
-  const essaim = $derived(donnees.unites.flatMap((u, i) => (u.camp === (defense ? 'A' : 'D') && u.type !== 'ruche' ? [i] : [])));
-  const vehicules = $derived(defense ? [] : donnees.unites.flatMap((u, i) => (u.camp === 'A' ? [i] : [])));
+  const FIXES = ['ruche', 'bat', 'tour'];
+  /** Les unités d'en face, sans ce qui est bâti. */
+  const adverses = $derived(donnees.unites.flatMap((u, i) => (u.camp === (attaque ? 'D' : 'A') && !FIXES.includes(u.type) ? [i] : [])));
+  const vehicules = $derived(!attaque ? [] : donnees.unites.flatMap((u, i) => (u.camp === 'A' ? [i] : [])));
   /** D1516 : la santé moyenne de la flotte, et celle de la couvée, à chaque salve. */
   const flotte = $derived(donnees.sante.map((s) => vehicules.reduce((n, i) => n + (s[i] ?? 0), 0) / Math.max(1, vehicules.length)));
   const rang = $derived(combat.unites.findIndex((u) => u.genre === 'ruche'));
   const couvees = $derived(combat.sante.map((s) => s[rang] ?? 0));
-  const base = $derived(entre(defendue ? defendue.sante_base : flotte));
-  const bouclier = $derived(defendue?.bouclier ? entre(defendue.bouclier) : null);
   const debout = (qui: number[], a: number) => qui.filter((i) => (donnees.sante[Math.min(donnees.sante.length - 1, a)]?.[i] ?? 0) > 1e-9).length;
-  const reste = $derived(debout(essaim, Math.floor(x + 0.35)));
+  /** Une jauge du tableau de bord : une part de santé, ou un nombre d'unités debout. */
+  interface Jauge {
+    nom: string;
+    part: number;
+    texte: string;
+    dome?: boolean;
+  }
+  const sante = (nom: string, part: number, dome = false, d = 0): Jauge => ({ nom, part, texte: `${nombre(part * 100, d)} %`, dome });
+  const compte = (nom: string): Jauge => {
+    const n = debout(adverses, Math.floor(x + 0.35));
+    return { nom, part: adverses.length > 0 ? n / adverses.length : 0, texte: remplir(tr.restent, { n, max: adverses.length }) };
+  };
+  const base = (nom: string): Jauge[] => [sante(nom, entre(sol?.sante_base)), ...(sol?.bouclier ? [sante(tr.bouclier, entre(sol.bouclier), true)] : [])];
+  const nous = $derived(attaque ? [sante(tr.flotte, entre(flotte))] : base(tr.base));
+  const eux = $derived.by((): Jauge[] => {
+    if (raid && !attaque) return [compte(t.raid.assaillant)];
+    if (raid) {
+      const colonie = base(t.raid.colonie);
+      return colonie.length === 1 && adverses.length > 0 ? [...colonie, compte(t.raid.defense)] : colonie;
+    }
+    return defense ? [compte(tr.essaim)] : [sante(tr.couvee, entre(couvees), false, 1), compte(tr.garde)];
+  });
+  const kgPille = $derived(raid ? Object.entries(raid.pille).reduce((n, [o, q]) => n + (q ?? 0) * (fiche(o)?.poids_kg ?? 1), 0) : 0);
+  const perdu = $derived(attaque ? combat.flotte_detruite : raid ? kgPille > 0 : !defense?.repoussee);
   const derniere = $derived(combat.sante.length - 1);
 
   // --- Les gestes -----------------------------------------------------------------------------------------------------
@@ -136,46 +166,45 @@
     <div class="ombres" aria-hidden="true"></div>
     <header>
       <div class="camp base">
-        <span class="nom">{defense ? tr.base : tr.flotte}</span>
-        <span class="jauge"><i style:width="{base * 100}%"></i></span>
-        <b class="chiffres">{nombre(base * 100)} %</b>
-        {#if bouclier !== null}
-          <span class="nom">{tr.bouclier}</span>
-          <span class="jauge dome"><i style:width="{bouclier * 100}%"></i></span>
-          <b class="chiffres">{nombre(bouclier * 100)} %</b>
-        {/if}
+        {#each nous as j (j.nom)}
+          <span class="nom">{j.nom}</span>
+          <span class="jauge" class:dome={j.dome}><i style:width="{j.part * 100}%"></i></span>
+          <b class="chiffres">{j.texte}</b>
+        {/each}
       </div>
       <div class="titre">
         <span class="sur">{titre}</span>
-        <strong>{courant ? t.temps[courant.k] : defense ? tr.approche : tr.assaut_approche}</strong>
+        <strong>{courant ? t.temps[courant.k] : attaque ? tr.assaut_approche : raid ? t.raid.approche : tr.approche}</strong>
       </div>
       <div class="camp essaim">
-        {#if !defense}
-          <b class="chiffres">{nombre(entre(couvees) * 100, 1)} %</b>
-          <span class="jauge"><i style:width="{entre(couvees) * 100}%"></i></span>
-          <span class="nom">{tr.couvee}</span>
-        {/if}
-        <b class="chiffres">{remplir(tr.restent, { n: reste, max: essaim.length })}</b>
-        <span class="jauge"><i style:width="{essaim.length > 0 ? (reste / essaim.length) * 100 : 0}%"></i></span>
-        <span class="nom">{defense ? tr.essaim : tr.garde}</span>
+        {#each eux as j (j.nom)}
+          <b class="chiffres">{j.texte}</b>
+          <span class="jauge"><i style:width="{j.part * 100}%"></i></span>
+          <span class="nom">{j.nom}</span>
+        {/each}
       </div>
       <button class="fermer" onclick={fermer} aria-label={tr.fermer} title="{tr.fermer} [Échap]">✕</button>
     </header>
 
     {#if courant && !fini}
       {#key courant.k}
-        <p class="coup"><span style:color={COULEURS_MANOEUVRES[courant.manoeuvre]}>{t.manoeuvres[courant.manoeuvre].nom}</span> <small>{t.ordres[courant.ordre].nom}</small></p>
+        <p class="coup"><span class:barre={courant.eux.annule} style:color={courant.eux.couleur}>{courant.eux.nom}</span> <small>{courant.nous.nom}</small></p>
       {/key}
     {/if}
 
     {#if fini}
-      <section class="bilan" class:perdu={defense ? !defense.repoussee : combat.flotte_detruite}>
+      <section class="bilan" class:perdu>
         <span class="sur">{titre}</span>
-        <h2>{defense ? (defense.repoussee ? tr.tenue : tr.percee) : combat.ruche_detruite ? tr.couvee_detruite : combat.flotte_detruite ? tr.flotte_perdue : tr.couvee_tient}</h2>
+        <h2>{raidee ? raidee.issue.h : defense ? (defense.repoussee ? tr.tenue : tr.percee) : combat.ruche_detruite ? tr.couvee_detruite : combat.flotte_detruite ? tr.flotte_perdue : tr.couvee_tient}</h2>
         {#if defense && palier !== null}<Etoiles n={defense.etoiles} taille={44} />{/if}
         <div class="deroule"><Deroule {combat} /></div>
         <dl>
-          {#if defense}
+          {#if raid}
+            <div><dt>{attaque ? t.raid.etat : t.raid.etat_base}</dt><dd>{remplir(t.raid.etat_valeur, { avant: nombre(raid.base_avant_pct), apres: nombre(raid.base_apres_pct) })}</dd></div>
+            {#if (raid.bouclier_pct ?? 0) > 0.05}<div><dt>{tr.arretes}</dt><dd>{points(raid.bouclier_pct)}</dd></div>{/if}
+            <div class:or={attaque && kgPille > 0}><dt>{t.raid.pille}</dt><dd>{kgPille > 0 ? poids(kgPille) : t.raid.rien}</dd></div>
+            {#if attaque}<div><dt>{tr.hors_combat}</dt><dd>{remplir(tr.restent, { n: vehicules.length - debout(vehicules, derniere), max: vehicules.length })}</dd></div>{/if}
+          {:else if defense}
           <div><dt>{tr.degats}</dt><dd>{defense.degats_pct < 0.05 ? tr.aucun : points(defense.degats_pct)}</dd></div>
           {#if defense.bouclier_pct > 0.05}<div><dt>{tr.arretes}</dt><dd>{points(defense.bouclier_pct)}</dd></div>{/if}
           {:else}
@@ -183,7 +212,8 @@
             <div><dt>{tr.reste}</dt><dd>{nombre(couvees[derniere] * 100, 1)} %</dd></div>
             <div><dt>{tr.hors_combat}</dt><dd>{remplir(tr.restent, { n: vehicules.length - debout(vehicules, derniere), max: vehicules.length })}</dd></div>
           {/if}
-          <div><dt>{tr.tombes}</dt><dd>{remplir(tr.restent, { n: essaim.length - debout(essaim, derniere), max: essaim.length })}</dd></div>
+          {#if adverses.length > 0}<div><dt>{raid ? t.raid.abattus : tr.tombes}</dt><dd>{remplir(tr.restent, { n: adverses.length - debout(adverses, derniere), max: adverses.length })}</dd></div>{/if}
+          {#if attaque && (raid?.prime_tx ?? 0) > 0}<div class="or"><dt>{t.raid.prime}</dt><dd>+{nombre(raid!.prime_tx!)} {monnaie.sigle}</dd></div>{/if}
           {#if gagne > 0}<div class="or"><dt>{tr.gagne}</dt><dd>+{nombre(gagne)} {monnaie.sigle}</dd></div>{/if}
         </dl>
         <div class="gestes">
@@ -196,7 +226,7 @@
             <button class="btn plein" onclick={fermer}>{tr.continuer}</button>
           {/if}
           <button class="btn ghost" onclick={revoir}>{tr.revoir}</button>
-          <button class="btn ghost" onclick={() => { fermer(); aller(cheminRapport(combat.instant)); }}>{tr.rapport}</button>
+          <button class="btn ghost" onclick={() => { const ou = cheminRapport(combat.instant); fermer(); aller(ou); }}>{tr.rapport}</button>
         </div>
       </section>
     {:else if etat3d === 'prete'}
@@ -207,8 +237,8 @@
               <li class="carte" class:joue={courant !== null && x.k < courant.k} class:cible={courant?.k === x.k}>
                 <span class="fil"><i style:width="{Math.min(100, Math.max(0, ((salve - x.debut) / (x.fin - x.debut)) * 100))}%"></i></span>
                 <span class="quand">{t.temps[x.k]}</span>
-                <span class="eux" class:perce={x.perce} style:--ton={COULEURS_MANOEUVRES[x.manoeuvre]}><Icone trace={TRACES_MANOEUVRES[x.manoeuvre]} taille={18} />{t.manoeuvres[x.manoeuvre].nom}</span>
-                <span class="nous"><Icone trace={TRACES_ORDRES[x.ordre]} taille={18} />{t.ordres[x.ordre].court}</span>
+                <span class="eux" class:perce={x.eux.annule} style:--ton={x.eux.couleur}><Icone trace={x.eux.trace} taille={18} />{x.eux.court}</span>
+                <span class="nous" class:contree={x.nous.annule}><Icone trace={x.nous.trace} taille={18} />{x.nous.court}</span>
               </li>
             {/each}
           </ol>
@@ -364,6 +394,10 @@
     pointer-events: none;
     animation: coup 2.6s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
+  .coup .barre {
+    text-decoration: line-through;
+    text-decoration-thickness: 3px;
+  }
   .coup small {
     display: block;
     margin-top: 8px;
@@ -462,6 +496,10 @@
   }
   .nous {
     color: #7fd8ff;
+  }
+  .nous.contree {
+    color: #ffb547;
+    text-decoration: line-through;
   }
   .commandes {
     display: flex;
@@ -647,13 +685,38 @@
       font-size: 13px;
       gap: 2px 10px;
     }
+    /* Les ordres à gauche, le bilan à droite : les boutons restent à l’écran. */
     .bilan {
-      max-height: calc(100dvh - 16px);
-      padding: 14px 20px;
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 0 26px;
+      width: min(800px, calc(100% - 20px));
+      max-height: calc(100dvh - 66px);
+      margin: auto 10px 8px;
+      padding: 10px 18px;
+    }
+    .bilan > * {
+      grid-column: 1 / -1;
+    }
+    .bilan .sur {
+      display: none;
     }
     .bilan h2 {
-      font-size: 28px;
-      margin-bottom: 4px;
+      font-size: 26px;
+      margin: 0 0 4px;
+    }
+    .bilan .deroule {
+      grid-column: 1;
+      margin: 0;
+    }
+    .bilan dl {
+      grid-column: 2;
+    }
+    .bilan dl div {
+      padding: 5px 0;
+    }
+    .bilan .gestes {
+      margin-top: 10px;
     }
   }
 </style>

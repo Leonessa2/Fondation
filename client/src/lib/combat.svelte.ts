@@ -279,8 +279,8 @@ export function adresseReplay(vue: VueBase, combat: Combat, integre = false): st
 /** Ouvre le replay d'un combat, par-dessus tout le jeu. */
 export function ouvrirReplay(vue: VueBase, combat: Combat): void {
   // D1501 : une défense de la base a son tableau de bord (ReplayDefense.svelte) : les temps, les ordres, le bilan.
-  // D1516 : l'assaut d'une couvée aussi.
-  replay.defense = (combat.defense && !combat.raid && !combat.structure) || combat.assaut ? combat : null;
+  // D1516 : l'assaut d'une couvée aussi ; D1528 : un raid, mené ou subi.
+  replay.defense = (combat.defense && !combat.structure) || combat.assaut || combat.raid ? combat : null;
   replay.adresse = adresseReplay(vue, combat, replay.defense !== null);
   replay.instant = combat.instant;
   // D1512 : le joueur se défend (raid subi, interception) : ses couleurs passent du côté du défenseur.
@@ -377,7 +377,7 @@ export function resteHorde(combat: Combat): number {
 }
 
 /** Le replay d'un raid d'un colon d'une autre planète (D685), vu par l'assaillant ou par la base attaquée. */
-function donneesRaid(vue: VueBase, combat: Combat, raid: IssueRaid) {
+export function donneesRaid(vue: VueBase, combat: Combat, raid: IssueRaid) {
   const t = textes.jeu.raid;
   const assaillant = raid.attaquant === jeu.nom;
   const pille = Object.values(raid.pille).reduce((a: number, b) => a + (b ?? 0), 0);

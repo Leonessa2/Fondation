@@ -4,6 +4,9 @@
 //!
 //! D1516 : le même plan sert à l'assaut d'une couvée : la flotte donne les ordres, la couvée fait ses manœuvres.
 //!
+//! D1528 : dans un raid, chaque colon a donné les siens : ordre contre ordre, et chacun en annule un autre. Deux flottes qui se
+//! rencontrent n'en ont pas : leur combat tient en une ou deux salves.
+//!
 //! Le hasard d'une salve ne dépend que des salves d'avant : l'ordre d'un temps ne change rien aux temps qui le précèdent.
 
 use std::collections::BTreeMap;
@@ -78,6 +81,10 @@ pub struct FicheOrdre {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub perce: Option<Manoeuvre>,
+    /// D1528 : dans un raid, l'ordre d'en face qu'il annule.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub contre: Option<OrdreTir>,
     /// La puissance qu'il reste au temps suivant.
     #[serde(default = "un")]
     pub apres: f64,
@@ -119,6 +126,17 @@ pub struct ReglesAssaut {
     pub usure_x: f64,
 }
 
+/// D1528 : ce qu'un raid entre colons a de différent.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesDuel {
+    /// Les salves des deux premiers temps : un raid est plus court qu'une horde.
+    pub salves_par_temps: [usize; TEMPS - 1],
+    /// La puissance qui reste à un camp dont l'ordre est annulé : il tire comme « Feu à volonté », moins fort.
+    pub annule: f64,
+}
+
 /// Contenu de `donnees/plan_defense.toml`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -133,6 +151,7 @@ pub struct ReglesPlan {
     #[serde(rename = "manoeuvre")]
     pub manoeuvres: Vec<FicheManoeuvre>,
     pub assaut: ReglesAssaut,
+    pub duel: ReglesDuel,
     pub appeau: crate::appeau::ReglesAppeau,
 }
 
@@ -157,6 +176,16 @@ pub struct PlanJoue {
     /// chaque véhicule.
     #[serde(default)]
     pub usure_pct: f64,
+}
+
+/// D1528 : les ordres des deux colons d'un raid, gardés avec le combat (rapport et replay).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DuelJoue {
+    /// Ceux de l'assaillant, puis ceux du défenseur.
+    pub ordres: [Ordres; 2],
+    /// La première salve de chaque temps ; au-delà de la dernière : pas atteint.
+    pub debuts: [usize; TEMPS],
 }
 
 /// Un plan prêt à jouer.
@@ -197,16 +226,108 @@ impl ReglesPlan {
     pub fn manoeuvre(&self, id: Manoeuvre) -> Option<&FicheManoeuvre> {
         self.manoeuvres.iter().find(|m| m.id == id)
     }
-    /// Le temps d'une salve (sans compter celle des missiles).
-    pub fn temps(&self, salve: usize) -> usize {
-        let mut reste = salve;
-        for (k, n) in self.salves_par_temps.iter().enumerate() {
-            if reste < *n {
-                return k;
-            }
-            reste -= n;
+    /// Ce que les ordres joués (ceux des temps que le combat a atteints) usent, et ce qu'ils brûlent de munitions en plus.
+    pub(crate) fn cout(
+        &self,
+        ordres: &Ordres,
+        debuts: &[usize; TEMPS],
+        salves: usize,
+    ) -> (f64, f64) {
+        (0..TEMPS)
+            .filter(|&k| debuts[k] < salves)
+            .filter_map(|k| self.ordre(ordres[k]))
+            .fold((0.0, 0.0), |(u, m), o| (u + o.usure_pct, m + o.munitions))
+    }
+}
+
+/// Le temps d'une salve (sans compter celle des missiles).
+fn temps(salves_par_temps: &[usize; TEMPS - 1], salve: usize) -> usize {
+    let mut reste = salve;
+    for (k, n) in salves_par_temps.iter().enumerate() {
+        if reste < *n {
+            return k;
         }
-        TEMPS - 1
+        reste -= n;
+    }
+    TEMPS - 1
+}
+
+/// La première salve de chaque temps ; `missiles` : une salve de missiles a précédé.
+fn debuts(salves_par_temps: &[usize; TEMPS - 1], missiles: bool) -> [usize; TEMPS] {
+    let mut debuts = [usize::from(missiles); TEMPS];
+    for k in 1..TEMPS {
+        debuts[k] = debuts[k - 1] + salves_par_temps[k - 1];
+    }
+    debuts
+}
+
+/// Ce que les ordres d'un combat changent aux tirs de l'assaillant, puis à ceux du défenseur, salve par
+/// salve (sans compter celle des missiles).
+pub(crate) trait Commande {
+    fn effets(&self, salve: usize) -> [Effet; 2];
+}
+
+impl Commande for Plan<'_> {
+    /// D1500 : les ordres du joueur sur les tirs de son camp, les manœuvres de l'Essaim sur les deux.
+    fn effets(&self, salve: usize) -> [Effet; 2] {
+        let nous = self.effet(temps(&self.regles.salves_par_temps, salve));
+        let eux = Effet {
+            puissance: nous.recu,
+            ..Effet::NEUTRE
+        };
+        match self.camp {
+            Camp::Assaillant => [nous, eux],
+            Camp::Defenseur => [eux, nous],
+        }
+    }
+}
+
+/// D1528 : deux colons face à face, chacun avec ses ordres (l'assaillant, puis le défenseur).
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Duel<'a> {
+    pub regles: &'a ReglesPlan,
+    pub ordres: [Ordres; 2],
+}
+
+impl Commande for Duel<'_> {
+    fn effets(&self, salve: usize) -> [Effet; 2] {
+        let temps = temps(&self.regles.duel.salves_par_temps, salve);
+        [0, 1].map(|camp| {
+            let (Some(o), Some(e)) = (
+                self.regles.ordre(self.ordres[camp][temps]),
+                self.regles.ordre(self.ordres[1 - camp][temps]),
+            ) else {
+                return Effet::NEUTRE;
+            };
+            let chauffe = temps
+                .checked_sub(1)
+                .and_then(|t| self.regles.ordre(self.ordres[camp][t]))
+                .map_or(1.0, |avant| avant.apres);
+            let (annule, sans_abri) = (e.contre == Some(o.id), o.contre == Some(e.id));
+            let abri = if sans_abri { 1.0 } else { e.recu };
+            if annule {
+                return Effet {
+                    puissance: self.regles.duel.annule * chauffe * abri,
+                    ..Effet::NEUTRE
+                };
+            }
+            Effet {
+                tirs: o.tirs.max(1),
+                puissance: o.puissance * chauffe * abri,
+                precision_pts: o.precision_pts,
+                concentre: o.concentre,
+                recu: 1.0,
+            }
+        })
+    }
+}
+
+impl Duel<'_> {
+    pub(crate) fn joue(&self, missiles: bool) -> DuelJoue {
+        DuelJoue {
+            ordres: self.ordres,
+            debuts: debuts(&self.regles.duel.salves_par_temps, missiles),
+        }
     }
 }
 
@@ -241,19 +362,12 @@ impl Plan<'_> {
 
     /// Le plan joué, pour le rapport : `missiles` : une salve de missiles a précédé ; `salves` : toutes celles du combat.
     pub(crate) fn joue(&self, missiles: bool, salves: usize) -> PlanJoue {
-        let mut debuts = [usize::from(missiles); TEMPS];
-        for k in 1..TEMPS {
-            debuts[k] = debuts[k - 1] + self.regles.salves_par_temps[k - 1];
-        }
+        let debuts = debuts(&self.regles.salves_par_temps, missiles);
         let usure_x = match self.camp {
             Camp::Assaillant => self.regles.assaut.usure_x,
             Camp::Defenseur => 1.0,
         };
-        let usure_pct = (0..TEMPS)
-            .filter(|&k| debuts[k] < salves)
-            .filter_map(|k| self.regles.ordre(self.ordres[k]))
-            .map(|o| o.usure_pct * usure_x)
-            .sum();
+        let usure_pct = self.regles.cout(&self.ordres, &debuts, salves).0 * usure_x;
         PlanJoue {
             ordres: self.ordres,
             manoeuvres: self.manoeuvres,
@@ -473,27 +587,33 @@ pub fn regler_assaut(
     Ok(())
 }
 
-/// La part d'un combat que les ordres joués brûlent en plus.
-fn munitions_en_plus(d: &Donnees, plan: &PlanJoue, salves: usize) -> f64 {
-    (0..TEMPS)
-        .filter(|&k| plan.debuts[k] < salves)
-        .filter_map(|k| d.plan_defense.ordre(plan.ordres[k]))
-        .map(|o| o.munitions)
-        .sum()
+/// Ce que ses ordres ont coûté à un camp dans ce combat : l'usure (en points, comme pour une base), et la part de munitions
+/// brûlée en plus.
+pub(crate) fn cout_des_ordres(
+    d: &Donnees,
+    combat: &crate::combat::Combat,
+    camp: Camp,
+) -> (f64, f64) {
+    let r = &d.plan_defense;
+    let salves = combat.salves.len();
+    match (&combat.duel, &combat.assaut) {
+        (Some(x), _) => r.cout(&x.ordres[camp as usize], &x.debuts, salves),
+        (None, Some(x)) if camp == Camp::Assaillant => r.cout(&x.ordres, &x.debuts, salves),
+        _ => (0.0, 0.0),
+    }
 }
 
-/// D1516 : ce que les ordres coûtent à la flotte après l'assaut : des munitions en plus de celles qu'elle a tirées (`avant` :
-/// elle, avant le combat), et l'usure de ses véhicules encore debout.
-pub(crate) fn payer_assaut(
+/// D1516 : ce que les ordres coûtent à une flotte après le combat : des munitions en plus de celles qu'elle a tirées
+/// (`avant` : elle, avant), et l'usure de ses véhicules encore debout. D1528 : entre colons aussi.
+pub(crate) fn payer(
     d: &Donnees,
     flotte: &mut crate::flottes::Flotte,
     avant: &crate::flottes::Flotte,
     combat: &crate::combat::Combat,
+    camp: Camp,
 ) {
-    let Some(plan) = &combat.assaut else {
-        return;
-    };
-    let part = munitions_en_plus(d, plan, combat.salves.len());
+    let (usure, part) = cout_des_ordres(d, combat, camp);
+    let usure_pct = usure * d.plan_defense.assaut.usure_x;
     if part > 0.0 {
         let tirees: Vec<(String, f64)> = avant
             .soute
@@ -509,20 +629,31 @@ pub(crate) fn payer_assaut(
         }
         flotte.soute.retain(|_, q| *q > 1e-9);
     }
-    if plan.usure_pct > 0.0 {
-        for i in combat.unites.iter().filter_map(|u| u.vaisseau) {
-            let degats = &mut flotte.vaisseaux[i].degats_pct;
+    if usure_pct > 0.0 {
+        let engages = combat.unites.iter().filter(|u| u.camp == camp);
+        for i in engages.filter_map(|u| u.vaisseau) {
+            let Some(v) = flotte.vaisseaux.get_mut(i) else {
+                continue;
+            };
             // L'usure n'achève jamais un véhicule.
-            if *degats < 99.0 {
-                *degats = (*degats + plan.usure_pct).min(99.0);
+            if v.degats_pct < 99.0 {
+                v.degats_pct = (v.degats_pct + usure_pct).min(99.0);
             }
         }
     }
 }
 
-/// Les munitions que les ordres brûlent en plus d'un combat ordinaire (« Barrage »), pour les temps qui se sont joués.
-pub(crate) fn bruler(d: &Donnees, etat: &mut EtatBase, plan: &PlanJoue, salves: usize) {
-    let part = munitions_en_plus(d, plan, salves);
+/// Les munitions que les ordres de la base brûlent en plus d'un combat ordinaire (« Barrage »), pour les temps qui se sont
+/// joués.
+pub(crate) fn bruler(d: &Donnees, etat: &mut EtatBase, combat: &crate::combat::Combat) {
+    let part = match combat.defense.as_ref().and_then(|x| x.plan.as_ref()) {
+        Some(x) => {
+            d.plan_defense
+                .cout(&x.ordres, &x.debuts, combat.salves.len())
+                .1
+        }
+        None => cout_des_ordres(d, combat, Camp::Defenseur).1,
+    };
     if part <= 0.0 {
         return;
     }
@@ -561,9 +692,12 @@ mod tests {
     #[test]
     fn les_salves_ont_leur_temps() {
         let r = &donnees().plan_defense;
-        let [a, b] = r.salves_par_temps;
-        assert_eq!((r.temps(0), r.temps(a), r.temps(a + b)), (0, 1, 2));
-        assert_eq!(r.temps(99), TEMPS - 1);
+        for par_temps in [&r.salves_par_temps, &r.duel.salves_par_temps] {
+            let [a, b] = *par_temps;
+            assert_eq!([0, a, a + b].map(|k| temps(par_temps, k)), [0, 1, 2]);
+            assert_eq!(temps(par_temps, 99), TEMPS - 1);
+            assert_eq!(debuts(par_temps, true), [1, 1 + a, 1 + a + b]);
+        }
         // Chaque ordre et chaque manœuvre a sa fiche, et le premier de chaque liste ne change rien.
         let neutre = Plan {
             regles: r,
@@ -573,6 +707,177 @@ mod tests {
         };
         let e = neutre.effet(1);
         assert_eq!((e.tirs, e.puissance, e.recu), (1, 1.0, 1.0));
+    }
+
+    /// D1528 : les annulations tournent en rond (aucun ordre n'est le meilleur), et un ordre annulé vaut moins que « Feu à
+    /// volonté ».
+    #[test]
+    fn entre_colons_les_ordres_tournent_en_rond() {
+        use OrdreTir::*;
+        let r = &donnees().plan_defense;
+        let mut o = Barrage;
+        for suivant in [Concentre, Rempart, Surcharge, Barrage] {
+            o = r.ordre(o).unwrap().contre.unwrap();
+            assert_eq!(o, suivant);
+        }
+        assert_eq!(r.ordre(Volonte).unwrap().contre, None);
+        let duel = |a, b| {
+            Duel {
+                regles: r,
+                ordres: [[a, Volonte, Volonte], [b, Volonte, Volonte]],
+            }
+            .effets(0)
+        };
+        let [nous, eux] = duel(Volonte, Volonte);
+        assert_eq!((nous.puissance, eux.puissance), (1.0, 1.0));
+        // Surcharge contre Rempart : elle est annulée, et le Rempart protège quand même.
+        let [nous, eux] = duel(Surcharge, Rempart);
+        let rempart = r.ordre(Rempart).unwrap();
+        assert!((nous.puissance - r.duel.annule * rempart.recu).abs() < 1e-9);
+        assert!((eux.puissance - rempart.puissance).abs() < 1e-9);
+        // Tir concentré contre Rempart : plus d'abri.
+        let [nous, eux] = duel(Concentre, Rempart);
+        assert!(nous.concentre && nous.puissance > eux.puissance);
+        assert!((eux.puissance - r.duel.annule).abs() < 1e-9);
+    }
+
+    /// Le banc du duel (D1528) : des raids, tous les plans les uns contre les autres : ce que vaut
+    /// chaque plan contre un adversaire au hasard, contre « Feu à volonté », et contre sa meilleure réponse. À lancer à la main.
+    #[test]
+    #[ignore]
+    fn banc_du_duel() {
+        use crate::flottes::{Flotte, Vaisseau};
+        use OrdreTir::*;
+        let d = donnees();
+        let tous = [Volonte, Barrage, Concentre, Surcharge, Rempart];
+        let mut plans: Vec<Ordres> = Vec::new();
+        for a in tous {
+            for b in tous {
+                for c in tous {
+                    if permis(&[a, b, c]) {
+                        plans.push([a, b, c]);
+                    }
+                }
+            }
+        }
+        let flotte = |n: usize| {
+            let mut f = Flotte::vide([0.0, 0.0]);
+            for _ in 0..n {
+                let mut v = Vaisseau::d_usine(d, "buggy");
+                v.equipements.push("veh_combat".into());
+                let armes = [("tourelle_normale_1".to_string(), 2.0)].into();
+                v.contenus.insert("veh_combat".into(), armes);
+                f.vaisseaux.push(v);
+            }
+            f.soute.insert("munitions_normale".into(), 5_000.0);
+            f
+        };
+        let mut base = EtatBase::arrivee_sur("teide", 1_000);
+        base.tutoriel = crate::etat::TUTO_LIBRE;
+        base.degats_pct = 0.0;
+        for b in base.batiments.values_mut() {
+            b.niveau = b.niveau.max(5);
+        }
+        base.tourelles = vec!["tourelle_normale_1".into(); 5];
+        base.ajouter("perimetre:munitions_normale", 5_000.0);
+        base.ajouter("ferrite", 5_000.0);
+        let lettre = |o: &Ordres| o.map(|x| ["V", "B", "C", "S", "R"][x as usize]).concat();
+        for (nom, n) in [("raid à 5", 5), ("raid à 9", 9), ("raid à 14", 14)] {
+            let essais = 30;
+            // Ce que l'assaillant garde de sa flotte moins ce que garde l'autre, en points, pour chaque couple de plans.
+            let lignes: Vec<Vec<f64>> = std::thread::scope(|s| {
+                let taches: Vec<_> = plans
+                    .iter()
+                    .map(|a| {
+                        let (plans, base, flotte) = (&plans, &base, &flotte);
+                        s.spawn(move || {
+                            let mut nous = flotte(n);
+                            nous.assaut = *a;
+                            plans
+                                .iter()
+                                .map(|b| {
+                                    let (mut total, mut longueur) = (0.0, 0);
+                                    let mut chez = base.clone();
+                                    chez.plan_defense = *b;
+                                    for k in 0..essais {
+                                        let i = 2_000 + k * 7_919;
+                                        let c = crate::raids::jouer(
+                                            d,
+                                            &nous,
+                                            0,
+                                            &chez,
+                                            1e9,
+                                            i,
+                                            &[],
+                                            0.0,
+                                        );
+                                        longueur += c.salves.len();
+                                        let fin = c.sante.last().unwrap();
+                                        let camp = |x: Camp| {
+                                            let e: Vec<f64> = c
+                                                .unites
+                                                .iter()
+                                                .zip(fin)
+                                                .filter(|(u, _)| u.camp == x)
+                                                .map(|(_, h)| *h)
+                                                .collect();
+                                            100.0 * e.iter().sum::<f64>() / e.len().max(1) as f64
+                                        };
+                                        total += camp(Camp::Assaillant) - camp(Camp::Defenseur);
+                                    }
+                                    if *a == [Volonte; 3] && *b == *a {
+                                        println!(
+                                            "{nom} : {:.1} salves",
+                                            longueur as f64 / essais as f64
+                                        );
+                                    }
+                                    total / essais as f64
+                                })
+                                .collect()
+                        })
+                    })
+                    .collect();
+                taches.into_iter().map(|t| t.join().unwrap()).collect()
+            });
+            let moyenne = |a: usize| lignes[a].iter().sum::<f64>() / plans.len() as f64;
+            let mut rang: Vec<usize> = (0..plans.len()).collect();
+            rang.sort_by(|&a, &b| moyenne(b).total_cmp(&moyenne(a)));
+            println!("{nom} : sans ordre des deux côtés {:.0}", lignes[0][0]);
+            for &a in rang
+                .iter()
+                .take(5)
+                .chain(rang.iter().rev().take(2))
+                .chain([&0])
+            {
+                let (pire, note) = lignes[a]
+                    .iter()
+                    .enumerate()
+                    .min_by(|x, y| x.1.total_cmp(y.1))
+                    .unwrap();
+                println!(
+                    "  {} au hasard {:>4.0} | contre VVV {:>4.0} | au pire {:>4.0} (contre {})",
+                    lettre(&plans[a]),
+                    moyenne(a),
+                    lignes[a][0],
+                    note,
+                    lettre(&plans[pire]),
+                );
+            }
+            // Le défenseur : ses meilleurs plans contre un assaillant au hasard.
+            let def = |b: usize| lignes.iter().map(|l| l[b]).sum::<f64>() / plans.len() as f64;
+            let mut rang: Vec<usize> = (0..plans.len()).collect();
+            rang.sort_by(|&a, &b| def(a).total_cmp(&def(b)));
+            let bons: Vec<String> = rang
+                .iter()
+                .take(5)
+                .map(|&b| format!("{} {:.0}", lettre(&plans[b]), def(b)))
+                .collect();
+            println!(
+                "  défenseur, au hasard : {} ; VVV {:.0}",
+                bons.join(", "),
+                def(0)
+            );
+        }
     }
 
     /// Le banc du plan : contre des hordes plus fortes que ce que la base tient seule (`force` : combien de fois), ce que

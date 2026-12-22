@@ -13,6 +13,7 @@ import type { VueBase } from '../types/VueBase';
 import { jeu } from './base.svelte';
 import { nombre, remplir } from './format';
 import { chargerMoteur } from './moteur';
+import { campDuJoueur } from './rapport';
 
 export type Ordres = [OrdreTir, OrdreTir, OrdreTir];
 
@@ -25,9 +26,11 @@ export const regles = () => jeu.catalogue!.plan_defense;
 export const ficheOrdre = (id: OrdreTir): FicheOrdre => regles().ordre.find((o) => o.id === id)!;
 export const ficheManoeuvre = (id: Manoeuvre): FicheManoeuvre => regles().manoeuvre.find((m) => m.id === id)!;
 
-/** Ce que fait un ordre, avec les chiffres des données. `assaut` : donné à une flotte (D1516), pas à la base. */
-export function effetOrdre(id: OrdreTir, assaut = false): string {
+/** Ce que fait un ordre, avec les chiffres des données. `assaut` : donné à une flotte contre une couvée (D1516), `raid` : contre
+ *  un colon (D1528) ; sinon, à la base. */
+export function effetOrdre(id: OrdreTir, pour: 'base' | 'assaut' | 'raid' = 'base'): string {
   const o = ficheOrdre(id);
+  const assaut = pour !== 'base';
   const phrase = remplir(assaut ? t.assaut.ordres[id] : t.ordres[id].effet, {
     tirs: o.tirs,
     puissance: nombre(o.puissance * 100),
@@ -36,7 +39,22 @@ export function effetOrdre(id: OrdreTir, assaut = false): string {
     usure: assaut ? nombre(o.usure_pct * regles().assaut.usure_x) : nombre(o.usure_pct, 1),
     munitions: nombre(o.munitions * 100),
   });
+  if (pour === 'raid') return [phrase, contreOrdre(id)].filter(Boolean).join(' ');
   return o.perce ? `${phrase} ${remplir(t.perce, { manoeuvre: t.manoeuvres[o.perce].nom.toLowerCase() })}` : phrase;
+}
+
+/** D1528 : dans un raid, l'ordre d'en face que celui-ci annule, et celui qui l'annule. `base` : dit à côté de ce qu'il fait
+ *  contre une horde. */
+export function contreOrdre(id: OrdreTir, base = false): string {
+  const o = ficheOrdre(id);
+  const par = regles().ordre.find((x) => x.contre === id);
+  return o.contre && par ? remplir(base ? t.raid.dans_un_raid : t.raid.contre, { annule: t.ordres[o.contre].nom, par: t.ordres[par.id].nom }) : '';
+}
+
+/** D1528 : les ordres qu'avait cette colonie à mon dernier raid contre elle ; vide aux temps que le combat n'a pas atteints. */
+export function ordresVus(vue: VueBase, colonie: string): (OrdreTir | undefined)[] {
+  const c = [...(vue.etat.combats ?? [])].reverse().find((x) => x.duel && x.raid?.cible === colonie && x.raid.attaquant === jeu.nom);
+  return c?.duel ? c.duel.ordres[1].map((o, k) => (c.duel!.debuts[k] < c.salves.length ? o : undefined)) : [];
 }
 
 /** Ce que fait une manœuvre de l'Essaim. */
@@ -93,25 +111,49 @@ export async function lireApercu(vue: VueBase, palier: number, ordres: Ordres): 
   return (await chargerMoteur()).apercuAppeau(JSON.stringify({ ...vue.etat, plan_defense: ordres }), palier, vue.maintenant);
 }
 
-/** Un temps joué d'une défense ou d'un assaut : ses salves, la manœuvre de la horde, l'ordre du joueur, et s'il l'a annulée. */
+/** Un ordre ou une manœuvre, tel qu'on le montre. */
+export interface GesteJoue {
+  nom: string;
+  court: string;
+  trace: string;
+  couleur?: string;
+  /** L'autre camp l'a annulé. */
+  annule: boolean;
+}
+/** Un temps joué d'une défense, d'un assaut ou d'un raid : ses salves, ce qu'a fait l'adversaire, et l'ordre du joueur. */
 export interface TempsJoue {
   k: number;
   debut: number;
   fin: number;
-  manoeuvre: Manoeuvre;
-  ordre: OrdreTir;
-  perce: boolean;
+  eux: GesteJoue;
+  nous: GesteJoue;
 }
+
+const gesteOrdre = (id: OrdreTir, face?: OrdreTir): GesteJoue => ({
+  nom: t.ordres[id].nom,
+  court: t.ordres[id].court,
+  trace: TRACES_ORDRES[id],
+  annule: face !== undefined && ficheOrdre(face).contre === id,
+});
 
 /** Les temps qu'un combat a atteints (aucun : il s'est joué sans plan). */
 export function tempsJoues(combat: Combat): TempsJoue[] {
+  const { duel } = combat;
   const plan = combat.defense?.plan ?? combat.assaut;
+  const joue = duel ?? plan;
   const total = combat.salves.length;
-  if (!plan) return [];
+  if (!joue) return [];
+  const nous = duel && campDuJoueur(combat) === 'defenseur' ? 1 : 0;
   return [0, 1, 2].flatMap((k) => {
-    const debut = k === 0 ? 0 : plan.debuts[k];
+    const debut = k === 0 ? 0 : joue.debuts[k];
     if (debut >= total) return [];
-    const [manoeuvre, ordre] = [plan.manoeuvres[k], plan.ordres[k]];
-    return [{ k, debut, fin: k === 2 ? total : Math.min(total, plan.debuts[k + 1]), manoeuvre, ordre, perce: ficheOrdre(ordre).perce === manoeuvre }];
+    const temps = { k, debut, fin: k === 2 ? total : Math.min(total, joue.debuts[k + 1]) };
+    if (duel) {
+      const [a, b] = [duel.ordres[nous][k], duel.ordres[1 - nous][k]];
+      return [{ ...temps, nous: gesteOrdre(a, b), eux: { ...gesteOrdre(b, a), couleur: '#ff9a7a' } }];
+    }
+    const [m, o] = [plan!.manoeuvres[k], plan!.ordres[k]];
+    const nom = t.manoeuvres[m].nom;
+    return [{ ...temps, nous: gesteOrdre(o), eux: { nom, court: nom, trace: TRACES_MANOEUVRES[m], couleur: COULEURS_MANOEUVRES[m], annule: ficheOrdre(o).perce === m } }];
   });
 }

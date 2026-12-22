@@ -62,6 +62,8 @@
   function commander(neufs: Ordres): void {
     void agir({ type: 'plan_defense', ordres: neufs, garder: annonce === null }, annonce === null ? textes.jeu.plan.enregistre : undefined);
   }
+  /** D1528 : le plan de la base sert aussi dans les raids, qui commencent au grade Major. */
+  const raid = $derived(annonce === null && vue.grade === 'major');
   /** Sous cette part de vagues repoussées, la base n'est pas prête (le seuil « favorable » du moteur). */
   const faible = $derived(chances !== null && chances.repoussee_pct < 70);
   const derniere = $derived([...(vue.etat.combats ?? [])].reverse().find((c) => c.defense) ?? null);
@@ -97,8 +99,8 @@
   {#if libre && vue.etat.tourelles.length > 0}
     <!-- D1500 : le plan de défense : contre la horde annoncée, sinon celui de la base. -->
     <h4>{textes.jeu.plan.titre}</h4>
-    <PlanDefense {ordres} manoeuvres={annonce?.manoeuvres ?? null} occupe={jeu.occupe} changer={commander} />
-    <p class="note">{textes.jeu.plan.aide}{#if annonce === null}&nbsp;{textes.jeu.plan.aide_permanent}{/if}</p>
+    <PlanDefense {ordres} manoeuvres={annonce?.manoeuvres ?? null} {raid} occupe={jeu.occupe} changer={commander} />
+    <p class="note">{textes.jeu.plan.aide}{#if annonce === null}&nbsp;{textes.jeu.plan.aide_permanent}{#if raid}&nbsp;{textes.jeu.plan.aide_raid}{/if}{/if}</p>
   {/if}
   {#if derniere?.defense}
     <p class="note">

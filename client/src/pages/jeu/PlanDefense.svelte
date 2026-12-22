@@ -3,19 +3,22 @@
   // En tête de chaque colonne, la manœuvre de l'Essaim quand on la connaît. Rien n'est calculé ici. À l'étroit, un temps par
   // bloc : ses cinq ordres en boutons, et ce que fait celui qui est choisi.
   import Icone from '../../lib/Icone.svelte';
-  import { COULEURS_MANOEUVRES, effetManoeuvre, effetOrdre, ficheOrdre, placer, regles, TRACES_MANOEUVRES, TRACES_ORDRES, type Ordres } from '../../lib/plan.svelte';
+  import { COULEURS_MANOEUVRES, contreOrdre, effetManoeuvre, effetOrdre, ficheOrdre, placer, regles, TRACES_MANOEUVRES, TRACES_ORDRES, type Ordres } from '../../lib/plan.svelte';
   import textes from '../../textes/fr.json';
   import type { Manoeuvre } from '../../types/Manoeuvre';
 
   let {
     ordres,
     manoeuvres = null,
+    raid = false,
     occupe = false,
     changer,
   }: {
     ordres: Ordres;
     /** Les manœuvres connues, dans l'ordre des temps ; null : aucune horde en vue (le plan permanent). */
     manoeuvres?: Manoeuvre[] | null;
+    /** D1528 : ce plan sert aussi dans un raid : dire quel ordre annule quel autre. */
+    raid?: boolean;
     occupe?: boolean;
     changer: (ordres: Ordres) => void;
   } = $props();
@@ -57,7 +60,7 @@
             </button>
           {/each}
         </div>
-        <p class="fait">{effetOrdre(ordres[k])}</p>
+        <p class="fait">{effetOrdre(ordres[k])}{#if raid}{' '}{contreOrdre(ordres[k], true)}{/if}</p>
       </section>
     {/each}
   </div>
@@ -74,7 +77,7 @@
   {#each liste as o (o.id)}
     <div class="ordre" class:pris={ordres.includes(o.id)}>
       <span class="ic"><Icone trace={TRACES_ORDRES[o.id]} taille={22} /></span>
-      <span class="mots"><b>{t.ordres[o.id].nom}</b><small>{effetOrdre(o.id)}</small></span>
+      <span class="mots"><b>{t.ordres[o.id].nom}</b><small>{effetOrdre(o.id)}{#if raid}{' '}{contreOrdre(o.id, true)}{/if}</small></span>
     </div>
     {#each [0, 1, 2] as k (k)}
       {@const choisi = ordres[k] === o.id}

@@ -99,11 +99,17 @@ pub fn raider(
     let r = &ici.flottes.combat.raid;
     let plafond = moteur::raids::minerai_stocke_kg(ici, &cible.1) * r.plafond_pillage_pct / 100.0;
     let butin_pct = attaquant.1.fiche_ligue(d).map_or(0.0, |l| l.butin_pct);
+    // D1528 : chacun donne ses ordres sans voir ceux de l'autre : trois ordres différents, tirés du moment et du colon.
+    let commandee = EtatBase {
+        plan_defense: ordres_au_hasard(instant, c),
+        ..cible.1.clone()
+    };
+    attaquant.1.flottes[0].assaut = ordres_au_hasard(instant, i + 100);
     let mut combat = moteur::raids::jouer(
         ici,
         &attaquant.1.flottes[0],
         0,
-        &cible.1,
+        &commandee,
         plafond,
         instant,
         &[],
@@ -172,4 +178,18 @@ pub fn raider(
         );
     }
     t + 2 * saut
+}
+
+/// Trois ordres différents parmi les quatre qui ne sont pas « Feu à volonté ».
+fn ordres_au_hasard(instant: i64, qui: usize) -> moteur::plan_defense::Ordres {
+    use moteur::plan_defense::OrdreTir::{Barrage, Concentre, Rempart, Surcharge};
+    let mut restants = vec![Barrage, Concentre, Rempart, Surcharge];
+    let mut graine =
+        (instant as u64).wrapping_mul(0x9e37_79b9) ^ (qui as u64).wrapping_mul(0x85eb_ca6b);
+    std::array::from_fn(|_| {
+        graine = graine
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1);
+        restants.remove((graine >> 33) as usize % restants.len())
+    })
 }

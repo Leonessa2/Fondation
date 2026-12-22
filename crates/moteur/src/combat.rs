@@ -254,6 +254,10 @@ pub struct Combat {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub assaut: Option<crate::plan_defense::PlanJoue>,
+    /// D1528 : dans un raid, les ordres de chaque colon.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub duel: Option<crate::plan_defense::DuelJoue>,
     /// Une vague contre la base (D607) : son issue. Sinon, une flotte contre une ruche.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -384,6 +388,7 @@ pub(crate) fn garder_structure(
             horde: None,
             structure: Some(structure),
             assaut: None,
+            duel: None,
             meteo: None,
             modeles,
         },
@@ -480,7 +485,7 @@ pub fn livrer(d: &Donnees, etat: &mut EtatBase, numero: usize, ruche: usize, ins
             choisie.vaisseaux[i].degats_pct = ((1.0 - h) * 100.0).clamp(0.0, 100.0);
         }
     }
-    crate::plan_defense::payer_assaut(d, choisie, &avant, &combat);
+    crate::plan_defense::payer(d, choisie, &avant, &combat, Camp::Assaillant);
     if combat.flotte_detruite {
         choisie.tomber(d, base);
     }
@@ -592,6 +597,7 @@ impl Combat {
             horde: None,
             structure: None,
             assaut: None,
+            duel: None,
             meteo: None,
             modeles: Vec::new(),
         }
@@ -1066,7 +1072,7 @@ pub(crate) fn jouer_assaut(
         &regle,
         Hasard::nouveau(instant, ruche, numero),
         meteo.as_ref(),
-        plan.as_ref(),
+        plan.as_ref().map(|p| p as _),
     );
     let missiles = salves.first().is_some_and(|s| s.iter().any(|t| t.missile));
     let assaut = plan.map(|p| p.joue(missiles, salves.len()));
@@ -1094,6 +1100,7 @@ pub(crate) fn jouer_assaut(
         horde: None,
         structure: None,
         assaut,
+        duel: None,
         meteo,
         modeles: Vec::new(),
     }
@@ -1892,7 +1899,7 @@ pub(crate) fn echanger_au_plan(
     cible: &Cible,
     mut hasard: Hasard,
     meteo: Option<&crate::dangers::Meteo>,
-    plan: Option<&crate::plan_defense::Plan>,
+    plan: Option<&dyn crate::plan_defense::Commande>,
 ) -> (Vec<Vec<f64>>, Vec<Vec<Tir>>) {
     let r = &d.flottes.combat;
     let chance = precision(d, meteo);
@@ -1905,8 +1912,8 @@ pub(crate) fn echanger_au_plan(
         salves.push(missiles);
     }
     for numero in 0..r.salves_max {
-        let effet = plan.map_or(crate::plan_defense::Effet::NEUTRE, |p| {
-            p.effet(p.regles.temps(numero))
+        let effets = plan.map_or([crate::plan_defense::Effet::NEUTRE; 2], |p| {
+            p.effets(numero)
         });
         let avant = toutes.last().cloned().unwrap_or_default();
         let cible_debout = unites.iter().zip(&avant).any(|(u, &h)| {
@@ -1929,21 +1936,17 @@ pub(crate) fn echanger_au_plan(
             if avant[de] <= 0.0 {
                 continue;
             }
-            // D1500 : les ordres du joueur sur les tirs de son camp, les manœuvres de l'Essaim sur les deux.
-            let commande = plan.is_some_and(|p| u.camp == p.camp);
-            let (tirs_par_arme, force, precision) = if commande {
-                (
-                    effet.tirs,
-                    effet.puissance,
-                    (chance + effet.precision_pts / 100.0).clamp(0.05, 1.0),
-                )
+            // D1500, D1528 : ce que les ordres (et les manœuvres de l'Essaim) changent aux tirs de son camp.
+            let effet = &effets[u.camp as usize];
+            let precision = if effet.precision_pts == 0.0 {
+                chance
             } else {
-                (1, effet.recu, chance)
+                (chance + effet.precision_pts / 100.0).clamp(0.05, 1.0)
             };
             for arme in profils[de]
                 .armes
                 .iter()
-                .flat_map(|a| std::iter::repeat_n(a, tirs_par_arme))
+                .flat_map(|a| std::iter::repeat_n(a, effet.tirs))
             {
                 let cibles: Vec<usize> = (0..unites.len())
                     .filter(|&t| {
@@ -1975,14 +1978,14 @@ pub(crate) fn echanger_au_plan(
                     j += 1;
                 }
                 let mut vers = cibles[j];
-                if commande && effet.concentre {
+                if effet.concentre {
                     vers = concentrer(r, arme, profils, &cibles, &apres).unwrap_or(vers);
                 }
                 let touche = hasard.suivant() < precision;
                 let alea = hasard.suivant();
                 let degats = if touche {
                     arme.puissance
-                        * force
+                        * effet.puissance
                         * r.part(arme.attaque, profils[vers].armure)
                         * (0.7 + 0.6 * alea)
                         * (1.0 - profils[vers].blindage)
@@ -2179,7 +2182,7 @@ pub(crate) fn jouer_au_plan(
         &regle,
         Hasard::nouveau(instant, ruche, 255),
         meteo.as_ref(),
-        plan.as_ref(),
+        plan.as_ref().map(|p| p as _),
     );
     let missiles = salves.first().is_some_and(|s| s.iter().any(|t| t.missile));
     let plan = plan.map(|p| p.joue(missiles, salves.len()));
@@ -2220,6 +2223,7 @@ pub(crate) fn jouer_au_plan(
         horde: None,
         structure: None,
         assaut: None,
+        duel: None,
         meteo,
         modeles: Vec::new(),
         unites,
@@ -2317,11 +2321,8 @@ pub fn unites_vague(d: &Donnees, etat: &EtatBase, vague: &Vague) -> Vec<(String,
 /// bâtiments pris. L'issue est complétée dans le combat.
 pub(crate) fn regler_defense(d: &Donnees, etat: &mut EtatBase, combat: &mut Combat) {
     if !etat.corrompu(crate::types::IdBatiment::Perimetre) {
-        let ordres = combat.defense.as_ref().and_then(|x| x.plan.clone());
         consommer_tourelles(d, etat);
-        if let Some(plan) = ordres {
-            crate::plan_defense::bruler(d, etat, &plan, combat.salves.len());
-        }
+        crate::plan_defense::bruler(d, etat, combat);
     }
     // D1339 : les missiles tirés par le Lance-missiles de la colonie.
     crate::missiles::colonie::depenser(d, etat, combat);
