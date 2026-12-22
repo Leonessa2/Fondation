@@ -31,6 +31,7 @@
   import { tick, type Snippet } from 'svelte';
   import {
     aBouton,
+    aDire,
     explicationsAPasser,
     montre,
     objectif,
@@ -108,7 +109,7 @@
   }
   const avancee = $derived(progression(etape));
   const but = $derived(objectif(etape));
-  const reste = $derived(visio.file.length - 1);
+  const reste = $derived(aDire(visio.file) - 1);
   // D966 : hors de la prise en main, les livraisons sont en bas à droite de l'écran (Livraisons.svelte) ; le visiophone
   // ne les garde que sur téléphone.
   const cargos = $derived(compact || vue.etat.tutoriel < TUTO.LIBRE ? vue.etat.commandes : []);
@@ -566,7 +567,13 @@
               {:else if aBouton(etape)}
                 <button class="btn sm clignote" onclick={repliqueSuivante}>
                   {reste > 0 ? t.suite : t.compris}
-                  {#if reste > 0}<span class="reste">{reste}</span>{/if}
+                  {#if visio.total > 1}
+                    <!-- D1478 : des points de progression, au lieu d'un chiffre sans explication (H15). -->
+                    {@const rang = Math.max(1, visio.total - reste)}
+                    <span class="points" role="img" aria-label={remplir(t.message_sur, { n: rang, total: visio.total })}>
+                      {#each { length: visio.total } as _, i (i)}<i class:lu={i < rang}></i>{/each}
+                    </span>
+                  {/if}
                 </button>
               {/if}
           </div>
@@ -1494,10 +1501,21 @@
       scale: 0.72;
     }
   }
-  .reste {
-    margin-left: 8px;
-    font-family: var(--mono);
-    opacity: 0.7;
+  .points {
+    display: inline-flex;
+    gap: 4px;
+    margin-left: 10px;
+    vertical-align: middle;
+  }
+  .points i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.3;
+  }
+  .points i.lu {
+    opacity: 1;
   }
   .but .lab {
     color: #ffb547;

@@ -23,6 +23,7 @@ import '@fontsource/barlow-condensed/latin-800-italic.css';
 import '@fontsource/pacifico/latin-400.css';
 import '@fontsource/rye/latin-400.css';
 import './styles.css';
+import './lib/doigt';
 
 import { mount } from 'svelte';
 import App from './App.svelte';

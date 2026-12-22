@@ -392,3 +392,11 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Bouclier** : il se recharge aussi éteint, 3 fois plus vite qu'allumé.
 - **Radar** : le Sonar, l'ancien radar et le radar de Périmètre sont un seul objet, le **Radar** (Gen I et II, chez Defense Steel), au Périmètre ou dans l'Atelier d'un véhicule. Ceux des joueurs deviennent des Radars Gen I. Prix et poids revus : 500 et 1 500 TX, 10 et 15 kg.
 - **Mesuré** au simulateur (20 jours, huit profils) : la somme des niveaux de base est la même avant et après (325).
+
+**D1478 · 22/12/2026 · Première heure : des mots pour le doigt, des repères au choix de la planète** (Preda, 22/12 : « reprend » ; points H10, H12 en partie et H15 de l'audit, partie 10 de `AUDIT-ERGONOMIE.md`). Codé.
+- **« Touche », plus « clique », sur tout écran tactile** : tous les textes du jeu, pas seulement ceux de l'Aide de camp. Les textes restent écrits pour la souris ; `client/src/lib/doigt.ts` les met au doigt une fois, au lancement. Rien à écrire en double, sauf un `tel` quand le chemin diffère.
+- **« Touche Logistique, puis l'Entrepôt »** au téléphone, au lieu de « Ouvre l'Entrepôt » : c'est l'onglet Logistique qui clignote.
+- **Points de progression** dans le bouton « Suite », à la place d'un chiffre sans explication. Tant qu'un choix n'est pas fait, ses réponses possibles comptent pour un seul message.
+- **Choix de la planète** : la Métropole et le Superviseur les plus proches de l'emplacement que la base va recevoir, en km, donnés par `GET /api/peuplement`. Pas de planète « conseillée » : le choix reste au joueur, et le peuplement reste équilibré (D1141). Sur PC, la planète est un peu plus petite et plus haute, pour que le texte se lise.
+- **Laissés comme avant, choix de Preda** : « Retaper » (D531) ; la durée en temps de jeu d'abord, le temps réel entre parenthèses (H14 demandait l'inverse de D832).
+- **Vérifié** à 375 × 812, 1024 × 768 et 1366 × 768. **Pas vu** : un vrai téléphone.

@@ -7180,6 +7180,12 @@ async fn une_planete_pleine_n_accueille_plus(base: PgPool) {
         .cloned()
         .unwrap();
     assert_eq!(aliare["accueille"], false);
+    // D1478 : ce qui entoure la prochaine base, sur les planètes qui accueillent seulement.
+    assert!(aliare["arrivee"].is_null());
+    let teide = &vu.corps["planetes"][0];
+    assert_eq!(teide["id"], "teide");
+    assert!(teide["arrivee"]["ville_km"].as_u64().unwrap() > 0);
+    assert!(teide["arrivee"]["superviseur_km"].as_u64().unwrap() > 0);
     assert_eq!(aliare["colons"], max);
     let refus = banc
         .poster(

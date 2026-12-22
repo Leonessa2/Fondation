@@ -3,6 +3,7 @@
 // dans le cadre du jeu, pas dans une page : il ne se recharge pas quand on change de page (D524).
 
 import { untrack } from 'svelte';
+import { auDoigt } from './doigt';
 import textes from '../textes/fr.json';
 import type { Action } from '../types/Action';
 import type { IdBatiment } from '../types/IdBatiment';
@@ -85,9 +86,11 @@ export const visio = $state<{
   file: Replique[];
   /** Dernière étape dont la scène a été jouée (null : rien encore). */
   etape: number | null;
+  /** D1478 : les répliques de la scène, dites et à dire, pour les points de progression. */
+  total: number;
   /** Les derniers messages passés, pour pouvoir les relire. */
   passees: Replique[];
-}>({ file: [], etape: null, passees: [] });
+}>({ file: [], etape: null, total: 0, passees: [] });
 
 /** La première étape de chaque chapitre de la prise en main (titres dans les textes). */
 const CHAPITRES = [
@@ -115,6 +118,14 @@ export function progression(etape: number): { titre: string; numero: number; par
   return { titre: t.chapitres[rang], numero: rang + 1, parts };
 }
 
+/** D1478 : combien de messages le joueur verra dans ces répliques. Tant qu'un choix n'est pas fait, ses réponses
+ * possibles comptent pour une. */
+export function aDire(file: Replique[]): number {
+  const poses = file.flatMap((r) => r.attend?.match(/^choix:(.*)$/)?.[1] ?? []);
+  const suites = file.filter((r) => r.si !== undefined && poses.includes(r.si.replace(/^!|:.*$/g, '')));
+  return file.length - suites.length + new Set(suites.map((r) => r.si?.replace(/^!|:.*$/g, ''))).size;
+}
+
 function garder(replique: Replique | undefined): void {
   if (replique !== undefined) visio.passees = [...untrack(() => visio.passees), replique].slice(-20);
 }
@@ -135,6 +146,7 @@ export function suivreTutoriel(etape: number, valeurs: Record<string, string | n
   visio.file = scene.map((r) => ({ ...r, texte: remplir(ui.etroit ? (r.tel ?? auDoigt(r.texte)) : r.texte, valeurs) }));
   // Page rechargée en pleine scène : on reprend à la réplique où le joueur en était (D532).
   const [etapeLue, dejaLues] = (lireStockage() ?? '').split(':').map(Number);
+  visio.total = aDire(visio.file);
   lues = premiereFois && etapeLue === etape ? Math.min(dejaLues || 0, Math.max(0, visio.file.length - 1)) : 0;
   visio.file.splice(0, lues);
   // Un choix déjà fait ne se pose plus (page rechargée ailleurs).
@@ -161,6 +173,7 @@ export function choixPose(): string | null {
 export function repondre(choix: string, option: string): void {
   const reponse = { [choix]: option };
   visio.file = visio.file.filter((r) => r.si === undefined || r.si.replace(/^!|:.*$/g, '') !== choix || vaut(r.si, reponse));
+  visio.total = lues + aDire(visio.file);
   repliqueSuivante();
 }
 
@@ -191,15 +204,6 @@ export function couperCourant(): void {
 export function finAlerte(): void {
   alerte.noir = false;
   if (attente() === 'silence') repliqueSuivante();
-}
-
-/** D1367 : au téléphone, on touche, on ne clique pas. */
-function auDoigt(texte: string): string {
-  return texte
-    .replace(/([Cc])lique dessus/g, (_, c) => (c === 'C' ? 'Appuie dessus' : 'appuie dessus'))
-    .replace(/clique sur eux/g, 'touche-les')
-    .replace(/([Cc])lique( de nouveau)? sur /g, (_, c, encore = '') => `${c === 'C' ? 'Touche' : 'touche'}${encore} `)
-    .replace(/, puis sur «/g, ', puis «');
 }
 
 /** Vrai quand l'IA apprend au joueur à choisir sa Métropole favorite. */
