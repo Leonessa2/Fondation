@@ -2,11 +2,12 @@
 //  - créatures et gardes : outils/unites-replay.html (mêmes formes, même animation : une matrice par forme et par image) ;
 //  - la colonie : maquettes/audit-ui/v4/sources/colonie_rendu.html (v17 validée, mêmes volumes, même programme de matières).
 // Écrit client/public/combat/m3/<nom>.bin et client/public/combat/m3/colonie-matieres.js.   usage : node outils/modeles3d/modeles3d.mjs [noms…]
-import { execFile } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:http';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { simplifie } from './simplifie.mjs';
 import { ESSAIM } from './essaim.mjs';
 import { patte, unites } from './unites.mjs';
@@ -55,17 +56,19 @@ void habit(vec3 p,vec3 n,out vec3 a,out float lu,out float ma){gNoDome=true;ma=m
 vec4 os(vec3 p){return vec4(0.);}`;
 const S19 = (v) => v.map((x) => Math.pow(x / 255, 1.9)), MU = [[34, 8, 28], [90, 18, 56], [132, 32, 86], [212, 78, 150], [244, 150, 198], [22, 5, 20]].map(S19);
 const colonie = (nom, etat, pas, tri, bas) => ({ nom, glsl: VILLE, min: [-1.3, -.015, -1.25], max: [1.3, .87, 1.25], pas, tri, bas, ao: 2.2, poidsMat: 1,
-  tex: { src: pathToFileURL(join(ICI, '../../client/src/images/carte/teide.webp')).href, rect: [2720, 1576, 256, 256] }, ent: ['uZero', 'uEtat', 'uSaison', 'uMode', 'uMuTex'],
+  tex: { src: join(ICI, '../../client/src/images/carte/teide.webp'), rect: [2720, 1576, 256, 256] }, ent: ['uZero', 'uEtat', 'uSaison', 'uMode', 'uMuTex'],
   u: { uZero: 0, uEtat: etat, uSaison: 1, uMode: 0, uMuTex: 3, uAz: 0, uSable: [.62, .46, .30], uTint: [1, 1, 1], uExpo: 1, uOmb: [0, 0, 0], uSunT: [1, 1, 1], uMuC0: MU[0], uMuC1: MU[1], uMuC2: MU[2], uMuV: MU[3], uMuP: MU[4], uMuB: MU[5] } });
-const LISTE = [() => creature('gru', .0078, 26000, 3200), () => creature('ail', .0078, 20000, 3000), () => creature('cra', .0088, 30000, 3800), () => creature('beh', .0112, 42000, 5200, 1.7), () => creature('inf', .0060, 24000, 2600, .01), ...ESSAIM,
+const LISTE = [() => creature('gru', .0078, 26000, 3200), () => creature('ail', .0078, 20000, 3000), () => creature('cra', .0088, 30000, 3800), () => creature('beh', .0112, 42000, 5200, 1.7), () => creature('inf', .0046, 42000, 3400, .01), ...ESSAIM,
   () => colonie('colonie', 0, .0050, 170000, 32000), () => colonie('colonie_ruine', 3, .0066, 100000, 24000)];
 
-const edge = (html) => new Promise((ok, non) => { const d = mkdtempSync(join(tmpdir(), 'm3-')), f = join(d, 'p.html'); writeFileSync(f, html);
-  execFile(EDGE, ['--headless=new', '--allow-file-access-from-files', '--ignore-gpu-blocklist', '--use-angle=vulkan', `--user-data-dir=${join(d, 'profil')}`, '--virtual-time-budget=800000', '--dump-dom', pathToFileURL(f).href], { encoding: 'utf8', maxBuffer: 1 << 30, timeout: 600000 }, (e, h) => {
-    try { rmSync(d, { recursive: true, force: true }); } catch { /* le navigateur garde parfois un fichier un instant */ } if (e) return non(e); const m = h.replace(/<script[\s\S]*?<\/script>/g, '').match(/(RESULTAT|ERREUR)([\s\S]*?)#FIN#/); if (!m || m[1] === 'ERREUR') return non(Error(m ? m[2] : 'aucun résultat')); ok(JSON.parse(m[2])); }); });
+/** La page est servie sur ce poste et rend son résultat par envoi : les versions récentes d'Edge ne rendent plus rien avec --dump-dom. */
+const edge = (html, image) => new Promise((ok, non) => { const d = mkdtempSync(join(tmpdir(), 'm3-')); let p, to; const fin = (e, r) => { clearTimeout(to); srv.close(); p?.kill(); setTimeout(() => { try { rmSync(d, { recursive: true, force: true }); } catch { /* le navigateur garde parfois un fichier un instant */ } }, 400); e ? non(e) : ok(r); };
+  const srv = createServer((q, s) => { if (q.method === 'POST') { const b = []; q.on('data', (x) => b.push(x)); q.on('end', () => { s.end('ok'); const t = Buffer.concat(b).toString(); t.startsWith('RESULTAT') ? fin(null, JSON.parse(t.slice(8))) : fin(Error(t.slice(0, 4000))); }); } else if (q.url === '/image' && image) s.end(readFileSync(image)); else if (q.url === '/') { s.setHeader('content-type', 'text/html;charset=utf-8'); s.end(html); } else { s.statusCode = 404; s.end(); } });
+  srv.listen(0, '127.0.0.1', () => { p = spawn(EDGE, ['--headless=new', '--ignore-gpu-blocklist', '--use-angle=vulkan', `--user-data-dir=${join(d, 'profil')}`, 'http://127.0.0.1:' + srv.address().port + '/'], { stdio: 'ignore' }); to = setTimeout(() => fin(Error('délai dépassé')), 540000); }); });
 const demi = new DataView(new ArrayBuffer(4)), f16 = (v) => { demi.setFloat32(0, v); const x = demi.getUint32(0), s = (x >> 16) & 0x8000; let e = ((x >> 23) & 255) - 112, m = (x >> 13) & 1023; if (e <= 0) return s; if (e > 30) { e = 30; m = 1023; } return s | (e << 10) | m; };
-async function ecrit(o) { const t0 = Date.now();
-  const r = await edge(PAGE.replace('/*OPTS*/', () => JSON.stringify({ u: o.u, ent: o.ent, min: o.min, max: o.max, pas: o.pas, ao: o.ao, tex: o.tex })).replace('/*GLSL*/', () => JSON.stringify(o.glsl)).replace('<!--IMAGE-->', o.tex ? `<img id="T" src="${o.tex.src}">` : ''));
+const BR = Number(process.env.BROUILLON) || 1;
+async function ecrit(o) { const t0 = Date.now(); if (BR > 1) o = { ...o, pas: o.pas * BR, tri: Math.round(o.tri / BR), bas: Math.round(o.bas / BR) };
+  const r = await edge(PAGE.replace('/*OPTS*/', () => JSON.stringify({ u: o.u, ent: o.ent, min: o.min, max: o.max, pas: o.pas, ao: o.ao, tex: o.tex })).replace('/*GLSL*/', () => JSON.stringify(o.glsl)).replace('<!--IMAGE-->', o.tex ? '<img id="T" src="/image">' : ''), o.tex?.src);
   const F = (k) => { const b = Buffer.from(r[k], 'base64'); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); }, a = F('a'), b = F('b'), c = F('c'), d = F('d'), ib = Buffer.from(r.i, 'base64'), idx = new Uint32Array(ib.buffer.slice(ib.byteOffset, ib.byteOffset + ib.length)), n = r.n;
   const pos = new Float32Array(n * 3), att = new Float32Array(n * 4); for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) pos[i * 3 + j] = a[i * 4 + j]; att[i * 4] = a[i * 4 + 3] * 3; att[i * 4 + 1] = o.os ? c[i * 4] * 2 : 0; att[i * 4 + 2] = o.os ? c[i * 4 + 1] * 2 : 0; att[i * 4 + 3] = b[i * 4 + 3] * .8; }
   const haut = simplifie(pos, att, 4, idx, o.tri, o.os ? .02 : .004), basse = simplifie(pos, att, 4, haut, o.bas, o.os ? .02 : .004);

@@ -24,18 +24,28 @@ float ombre(vec3 P,vec3 N){if(dot(Ng,Ng)>.5)N=Ng;float r=1.;for(int k=0;k<2;k++)
   const vec2 D[8]=vec2[8](vec2(-.33,-.29),vec2(.35,-.52),vec2(.62,.15),vec2(-.12,.41),vec2(-.71,.24),vec2(.28,.83),vec2(-.55,-.75),vec2(.93,-.28));for(int i=0;i<8;i++)a+=texture(uOmbre,vec4(u.xy+m*D[i]*R,float(k),u.z-.0006));return a*.125;}}return r;}
 float nuages(vec3 P){vec2 u=(P.xz-uSoleil.xz/uSoleil.y*P.y)*.012+uTps*.0022;return mix(1.,smoothstep(.36,.58,texture(uBruit,u).r),uNuage);}
 /* N normale, A couleur, R rugosité, M métal, O occultation, S lumière diffusée dans la matière. */
-vec3 eclaire(vec3 P,vec3 N,vec3 Vv,vec3 A,float R,float M,float O,vec3 S){float nl=dot(N,uSoleil),nv=max(dot(N,Vv),.001),a=R*R,sh=ombre(P,N)*nuages(P);vec3 F0=mix(vec3(.04),A,M),H=normalize(uSoleil+Vv);float nh=max(dot(N,H),0.),vh=max(dot(Vv,H),0.),d=nh*nh*(a*a-1.)+1.,D=a*a/(3.1416*d*d+1e-6),k=a*.5+.03,l=max(nl,0.),G=.25/((l*(1.-k)+k)*(nv*(1.-k)+k));vec3 Fr=F0+(1.-F0)*pow(1.-vh,5.),df=A*(1.-M);
+float gSh=1.;
+vec3 eclaire(vec3 P,vec3 N,vec3 Vv,vec3 A,float R,float M,float O,vec3 S){float nl=dot(N,uSoleil),nv=max(dot(N,Vv),.001),a=R*R,sh=ombre(P,N)*nuages(P);gSh=sh;vec3 F0=mix(vec3(.04),A,M),H=normalize(uSoleil+Vv);float nh=max(dot(N,H),0.),vh=max(dot(Vv,H),0.),d=nh*nh*(a*a-1.)+1.,D=a*a/(3.1416*d*d+1e-6),k=a*.5+.03,l=max(nl,0.),G=.25/((l*(1.-k)+k)*(nv*(1.-k)+k));vec3 Fr=F0+(1.-F0)*pow(1.-vh,5.),df=A*(1.-M);
   vec3 c=uSolC*sh*l*(df*(1.-Fr)*.3183*3.1416*.55+min(D*G,14.)*Fr);c+=uSolC*sh*S*(max(-nl,0.)*.35+pow(max(dot(-Vv,uSoleil),0.),3.)*.8)*.5;
-  vec3 amb=mix(uCielS*1.15+uSolC*.045,mix(uCielB,uCielH,.58)*2.05,N.y*.5+.5);c+=(df+S*.25)*amb*O;
+  vec3 amb=mix(uCielS*1.15+uSolC*.045,mix(uCielB,uCielH,.58)*2.05,N.y*.5+.5);
+  {vec3 F1=normalize(vec3(-uSoleil.x,.42,-uSoleil.z)),H1=normalize(F1+Vv);float f=max(dot(N,F1),0.);amb*=.80;amb+=mix(uCielB,uCielH,.30)*1.25*f*f;c+=mix(uCielB,uCielH,.25)*O*(pow(max(dot(N,H1),0.),mix(60.,7.,R))*(1.-R)*.55+pow(1.-nv,4.)*max(N.y*.5+.5,0.)*.20*(1.-R*.6));}c+=(df+S*.25)*amb*O;
   vec3 Q=reflect(-Vv,N),Fa=F0+(max(vec3(1.-R),F0)-F0)*pow(1.-nv,5.);c+=ciel(Q,R)*Fa*(1.-R*.45)*O*mix(1.,.45+.55*sh,smoothstep(.2,-.3,Q.y));
   for(int i=0;i<8;i++){vec4 L=uLum[i];if(L.w<=0.)continue;vec3 v=L.xyz-P;float q=dot(v,v);if(q>L.w*L.w)continue;float e=1.-q/(L.w*L.w);v/=sqrt(q+1e-5);vec3 h=normalize(v+Vv);c+=uLumC[i]*(e*e/(1.+q*3.))*(df*max(dot(N,v),0.)+Fa*pow(max(dot(N,h),0.),mix(90.,6.,R))*(2.-R));}
   return c;}
+/* Le vernis : une fine couche mouillée par-dessus la matière (mucus, chitine, yeux). À appeler après eclaire. */
+vec3 vernis(vec3 N,vec3 Vv,float R,float O){float a=R*R,nv=max(dot(N,Vv),.02),nl=max(dot(N,uSoleil),0.);vec3 H=normalize(uSoleil+Vv),Q=reflect(-Vv,N);float nh=max(dot(N,H),0.),d=nh*nh*(a*a-1.)+1.,k=a*.5+.03,D=a*a/(3.1416*d*d+1e-6)*.25/((nl*(1.-k)+k)*(nv*(1.-k)+k));float F=.04+.96*pow(1.-nv,5.);vec3 c=uSolC*gSh*nl*min(D,26.)*(.04+.96*pow(1.-max(dot(Vv,H),0.),5.));return c+ciel(Q,R)*F*O*(.35+.65*gSh);}
 vec3 tri(vec3 n){vec3 w=pow(abs(n),vec3(5.));return w/(w.x+w.y+w.z);}
 vec4 b3(vec3 p,vec3 w){return texture(uBruit,p.zy)*w.x+texture(uBruit,p.xz)*w.y+texture(uBruit,p.xy)*w.z;}
 /* Relief fin : la pente du bruit est rangée dans une texture à niveaux, elle s'efface d'elle-même au loin. g : pente dans le repère L. */
 vec3 relief(vec3 P,vec3 N,vec3 L,vec3 g){vec3 x=dFdx(P),y=dFdy(P),r1=cross(y,N),r2=cross(N,x);float d=dot(x,r1),hx=dot(g,dFdx(L)),hy=dot(g,dFdy(L));return normalize(max(abs(d),1e-9)*N-sign(d)*(hx*r1+hy*r2));}
+/* Un relief dessiné à la volée, d'après une hauteur h. */
+vec3 bosse(vec3 P,vec3 N,float h){vec3 x=dFdx(P),y=dFdy(P),r1=cross(y,N),r2=cross(N,x);float d=dot(x,r1);return normalize(max(abs(d),1e-9)*N-sign(d)*(dFdx(h)*r1+dFdy(h)*r2));}
 /* La nappe de l'Essaim : 1 dessus, 0 dehors ; son bord avance en doigts, le long des veines. */
-float nappe(vec2 q,float g,float f){if(uMucus.w<=0.)return 0.;vec2 e=q-uMucus.xy;float d=length(e)/uMucus.z,a=atan(e.y,e.x),do_=.10*sin(a*7.+g*9.)+.06*sin(a*17.-g*14.);return smoothstep(1.,.93,d+(g-.5)*.55+(f-.5)*.22+do_);}
+uniform sampler2D uNap,uNapN;uniform vec4 uNapC;
+float bordM(vec2 q){if(uMucus.w<=0.)return -9.;vec2 u=(q-uNapC.xy)*uNapC.z;if(min(u.x,u.y)<.004||max(u.x,u.y)>.996)return -9.;return texture(uNap,u).r-uNapC.w;}
+float nappe(vec2 q,float g,float f){return smoothstep(-.03,.12,bordM(q)+(f-.5)*.10);}
+/* La peau du mucus : prune au creux, violacée sur les bourrelets, rose pâle sur les veines. */
+vec3 peauM(float h,float v,float b){vec3 c=mix(vec3(.020,.0055,.016),vec3(.120,.031,.066),clamp(h*1.35-.22,0.,1.));c=mix(c,vec3(.235,.080,.118),smoothstep(.55,1.,h)*.55);c=mix(c,vec3(.370,.135,.185),v*.62);return c*(.66+.62*b)*vec3(.86,1.06,1.);}
 vec3 p3(vec3 p,vec3 w,float cel){vec4 x=texture(uPenteB,p.zy),y=texture(uPenteB,p.xz),z=texture(uPenteB,p.xy);vec2 a=mix(x.xy,x.zw,cel),b=mix(y.xy,y.zw,cel),c=mix(z.xy,z.zw,cel);return w.x*vec3(0.,a.y,a.x)+w.y*vec3(b.x,0.,b.y)+w.z*vec3(c,0.);}
 `;
 
@@ -84,7 +94,7 @@ export const SOL_F = F + COMMUN + CRUE + `in vec3 vP,vN;uniform sampler2D uPres,
 mat2 T1=mat2(.8,.6,-.6,.8);
 /* deux lectures tournées, mêlées par grandes plages : aucune répétition visible */
 vec4 dd(float k,vec2 u,float m){vec4 a=d2(k,u),b=d2(k,T1*u*.83+.37);b.xy=b.xy*T1;return mix(a,b,smoothstep(.35,.65,m));}
-void main(){vec3 P=vP,N=normalize(vN),Vv=normalize(uOeil-P);vec2 q=P.xz;float D=length(P-uOeil);
+void main(){vec3 P=vP,N=normalize(vN),Vv=normalize(uOeil-P);vec2 q=P.xz;float D=length(P-uOeil);if(uMucus.w>0.&&bordM(q)>.42)discard;
   float w,fl=3.2*smoothstep(18.,4.,D);vec2 t=vec2((q.x+70.)/140.,(q.y+51.5)/100.),n=vec2((mix(q.x,70.-abs(mod(q.x+70.,280.)-140.),uTourne)+26.)/52.,(q.y+15.5)/33.);{vec2 e=(texture(uBruit,q*.13).rg-.5)*.9+(texture(uBruit,q*.57).rg-.5)*.35;n+=e/vec2(52.,33.);t+=e/vec2(140.,100.);}w=smoothstep(0.,.06,min(min(n.x,1.-n.x),min(n.y,1.-n.y)));
   vec3 a=pow(texture(uLoin,t).rgb,vec3(2.2)),lo=pow(textureLod(uLoin,t,5.).rgb,vec3(2.2));if(w>0.)a=mix(a,pow(texture(uPres,n,fl).rgb,vec3(2.2)),w);
   float bleu=smoothstep(-.03,.03,lo.b-lo.r*.92),eau=bleu*smoothstep(.4,.7,texture(uEau,vec2(t.x,1.-t.y)).r),rive=bleu*smoothstep(.04,.45,texture(uEau,vec2(t.x,1.-t.y)).r)*(1.-eau);
@@ -112,11 +122,8 @@ void main(){vec3 P=vP,N=normalize(vN),Vv=normalize(uOeil-P);vec2 q=P.xz;float D=
   a*=1.-.55*rive;R=mix(R,.30,rive*.8);
   // ce que la bataille imprime : chenilles, pas, sang, suie
   {vec2 u=(q-uTraceR.xy)*uTraceR.zw;if(uTourne>.5)u.x=abs(q.x-uOeil.x)<38.?fract(u.x):-1.;if(all(greaterThan(u,vec2(.002)))&&all(lessThan(u,vec2(.998)))){vec4 T=texture(uTrace,u);vec2 px=uTraceR.zw*.022;float c=T.r+T.b*.7;vec2 gt=vec2(texture(uTrace,u+vec2(px.x,0.)).r-texture(uTrace,u-vec2(px.x,0.)).r,texture(uTrace,u+vec2(0.,px.y)).r-texture(uTrace,u-vec2(0.,px.y)).r);float s=(1.-roc)*(1.-eau);g=g*(1.-.55*c*s)-gt*.62*s;a*=1.-.46*c*s;h-=c*.4*s;float sg=smoothstep(.12,.55,T.g*(.55+.9*te.z+.3*b2.r));a=mix(a,vec3(.060,.016,.020),sg*.85);R=mix(R,.24,sg);}}
-  // la nappe de l'Essaim : une peau vivante, qui respire et où le sang circule
-  float m=nappe(q,b0.r,b1.r);if(m>0.){eau*=1.-m;float dc=length(q-uMucus.xy);vec2 re=vec2(sin(uTps*.7+q.y*1.1+b0.r*9.),cos(uTps*.6+q.x*1.2))*.018,qm=qs+re;vec4 c1=dd(2.,qm*.17+b0.rg*.10,b0.g),c2=d2(2.,qm*.62+.3),c3=d2(0.,qm*1.5);float ves=smoothstep(.34,.85,c1.w),ep=clamp(m*2.2-(1.-c1.z)*1.0-.25*(1.-c2.z),0.,1.);
-    vec3 mu=mix(vec3(.020,.007,.013),vec3(.115,.030,.050),clamp(c1.z*.95+c2.z*.45-.18,0.,1.));mu=mix(mu,vec3(.200,.062,.070),ves*.45);mu*=.55+.75*b1.r;mu=mix(mu,vec3(.075,.060,.034),smoothstep(.56,.74,b1.g)*.30);
-    a=mix(a,mu,ep);g=mix(g,c1.xy*.85+c2.xy*.42*pr+c3.xy*.20*tp,ep);h=mix(h,c1.z*.7+c2.z*.3,ep);R=mix(R,.30+.38*(1.-c1.z)+.16*c3.z,ep);O=mix(O,.35+.85*h,ep);S=vec3(.34,.055,.075)*ep*(.10+.35*ves);
-    float pul=pow(.5+.5*sin(dc*2.1-uTps*2.2+b0.r*14.),10.);em+=vec3(.85,.11,.16)*ep*ves*ves*pul*.15*smoothstep(1.,.2,dc/uMucus.z);a*=1.-.55*smoothstep(0.,.4,m)*smoothstep(.95,.5,ep);}
+  // autour du mucus, la terre est tachée et humide ; dessous, on ne la dessine pas
+  if(uMucus.w>0.){float bm=bordM(q)+(b1.r-.5)*.5,mo=uNapC.w>0.?smoothstep(0.,.3,bordM(q)+uNapC.w):0.,k=max(smoothstep(-1.5,-.02,bm),mo);a=mix(a,a*vec3(.40,.27,.33)+vec3(.010,.002,.006),k*.88);R=mix(R,.50,k*.7);O*=1.-.62*smoothstep(-.34,.02,bm);}
   // le parvis des structures : dalles usées, joints, sable qui les recouvre par endroits
   if(uDalle.w>0.){vec2 e=q-uDalle.xy;float d=length(e),sa=smoothstep(.42,.62,b1.r*.6+b0.g*.35+.25*te.z+smoothstep(uDalle.z-1.5,uDalle.z+.1,d)*.34-.10),k=smoothstep(uDalle.z+.05,uDalle.z-.05,d+(b1.r-.5)*.45)*(1.-sa*.92);if(k>0.){vec2 gd=e*1.25,c=abs(fract(gd)-.5);float j=smoothstep(.488,.470,max(c.x,c.y)),ha=fract(sin(dot(floor(gd),vec2(41.3,289.1)))*4375.);vec4 be=d2(6.,q*.42+ha*3.),b8=d2(6.,q*1.7);vec3 bc=vec3(.150,.148,.150)*(.55+.55*be.z+.35*b8.z+.30*(ha-.5));bc*=1.-.45*be.w;bc=mix(uTerre*.42,bc,j);a=mix(a,bc,k);g=mix(g,be.xy*.35+b8.xy*.30*tp+(1.-j)*0.,k);h=mix(h,.35+.5*j,k);R=mix(R,.58+.25*be.w,k);O=mix(O,.55+.45*j,k);}
     // le pied des murs : la terre s'y tasse, la lumière s'y perd
@@ -125,6 +132,36 @@ void main(){vec3 P=vP,N=normalize(vN),Vv=normalize(uOeil-P);vec2 q=P.xz;float D=
   if(uLacK.x>0.){a=mix(a,vec3(.030,.085,.095),lac);N=normalize(mix(N,vec3(0.,1.,0.),lac));}
   if(eau>0.){vec2 z=q*.35;vec4 e1=texture(uPenteB,z+uTps*.010),e2=texture(uPenteB,z*2.3-uTps*.014);g=mix(g,e1.xy*.012+e2.xy*.012,eau);R=mix(R,.08,eau);a=mix(a,a*.40,eau);O=mix(O,1.,eau);if(ecu>0.){a=mix(a,vec3(.62,.64,.63),ecu*.85);R=mix(R,.75,ecu);}}
   vec3 n2=normalize(N-vec3(g.x,0.,g.y));vec3 c=eclaire(P,n2,Vv,a*1.05,R,M,clamp(O,.12,1.),S)+em;o=vec4(brume(c,P),1.);}`;
+
+/* ------------------------------------------------------------------ le mucus (D1483) */
+/* Les plis de la peau : deux lectures tournées de la même matière, la même au sommet et au pixel. */
+const PLIS = `mat2 T1=mat2(.8,.6,-.6,.8);
+`;
+export const MUCUS_V = V + `precision highp sampler2DArray;layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;uniform mat4 uVP;uniform sampler2D uNap,uBruit;uniform sampler2DArray uDet;uniform vec4 uNapC;uniform float uTps,uVie;out vec3 vP,vN;out float vO;` + PLIS + `
+void main(){vec2 q=aP.xz,u=(q-uNapC.xy)*uNapC.z;vec4 n=textureLod(uNap,u,0.);float d=n.r-uNapC.w,k=smoothstep(.02,.5,d),m=smoothstep(.35,.65,textureLod(uBruit,q*.043,0.).g),h=mix(textureLod(uDet,vec3(q*.17,2.),2.).b,textureLod(uDet,vec3(T1*q*.17*.83+.37,2.),2.).b,m);
+  vO=pow(.5+.5*sin(n.a*1.55-uTps*2.0),4.)*n.b*uVie;float g=n.g*(uNapC.w>0.?k*(.55+.45*uVie):1.)+(h-.42)*.115*k+vO*.055+.010*sin(uTps*.9+q.x*.8+sin(q.y*.7))*k*uVie;vP=vec3(q.x,aP.y+(d>0.?max(g,.004):-.03),q.y);vN=aN;gl_Position=uVP*vec4(vP,1.);}`;
+export const MUCUS_F = F + COMMUN + `in vec3 vP,vN;in float vO;uniform vec4 uBrul[24];uniform sampler2D uTrace;uniform vec4 uTraceR;uniform float uVie;out vec4 o;` + PLIS + `
+vec4 dd(float k,vec2 u,float m){vec4 a=d2(k,u),b=d2(k,T1*u*.83+.37);b.xy=b.xy*T1;return mix(a,b,smoothstep(.35,.65,m));}
+void main(){vec2 q=vP.xz,u=(q-uNapC.xy)*uNapC.z;vec4 n=texture(uNap,u),s=texture(uNapN,u);{vec3 m=normalize(vN);q-=normalize(m.xz+1e-4)*(vP.y-uSolZ)*smoothstep(.10,.32,1.-m.y)*.8;}vec4 b0=texture(uBruit,q*.043),b1=texture(uBruit,q*.21+b0.rg*.1),b2=texture(uBruit,q*1.7);float d=n.r-uNapC.w+(b2.r-.5)*.09;if(d<0.)discard;
+  vec3 P=vP,Nb=normalize(vN),Vv=normalize(uOeil-P);float D=length(P-uOeil),pr=smoothstep(40.,7.,D),tp=smoothstep(13.,3.,D),bo=smoothstep(.55,.02,d);
+  vec4 c1=dd(2.,q*.17,b0.g),c2=d2(2.,q*.60+.3),c3=d2(0.,q*1.25+.1),c4=d2(1.,q*2.6);
+  float h=clamp(c1.z*.68+c2.z*.32*pr+.16*(1.-pr),0.,1.),co=n.b,v=smoothstep(.32,.85,c1.w)*(.75+.25*c2.w)*(1.-bo*.5);
+  vec2 pe=s.xy*smoothstep(0.,.12,d),g=c1.xy*.95+c2.xy*.42*pr+c3.xy*(.16+.30*co)*tp+c4.xy*.10*tp;
+  // l'humeur s'amasse dans les creux : là, la surface est lisse comme une flaque
+  float fl=smoothstep(.36,.16,h+co*.35+(b1.g-.5)*.25)*(1.-bo);g*=1.-.86*fl;
+  vec3 a=peauM(h,v,b1.r);float an=sin(n.a*19.+c3.z*5.+b2.r*3.);a=mix(a,mix(vec3(.050,.014,.030),vec3(.205,.066,.088),clamp(c3.z*.9+.30*an*pr-.05,0.,1.)),co*.80);a=mix(a,vec3(.110,.082,.060)*(.5+h),smoothstep(.60,.78,b1.g)*.30);
+  // le bord, tout jeune : plus clair, presque translucide
+  a=mix(a,vec3(.260,.092,.118)*(.55+.65*h),bo*.62);a*=1.-.45*smoothstep(.10,.0,d);a=mix(a,a*.30,fl*.75);
+  float O=clamp(.30+.95*h,0.,1.)*(1.-.45*smoothstep(.0,3.2,s.z*7.)),R=mix(.40+.22*(1.-h),.10,fl);vec3 S=vec3(.42,.060,.105)*(.12+.40*v+.75*bo*.5+.35*co)*uVie,em=vec3(0.);O=mix(O,.55,bo*.4);
+  // la bataille y laisse des plaies : cratères à vif, bords carbonisés
+  q=vP.xz;for(int i=0;i<24;i++){vec4 w=uBrul[i];if(w.w<=0.)continue;float e=length(q-w.xy)/w.z;if(e>1.7)continue;float gb=e+(b1.r-.5)*.8+(h-.5)*.4,k=smoothstep(1.1,.35,gb)*w.w;vec2 ra=(q-w.xy)/max(e*w.z,.01);g+=ra*w.w*(smoothstep(0.,.35,e)*smoothstep(.65,.4,e)*1.3-smoothstep(.6,.75,e)*smoothstep(1.15,.8,e)*.9);a=mix(a,vec3(.014,.010,.011),k*.86);a=mix(a,vec3(.33,.030,.030)*(.5+h),smoothstep(.75,.35,gb)*smoothstep(.10,.35,gb)*w.w*.6);R=mix(R,.72,k*.8);S*=1.-k;em+=vec3(2.6,.50,.05)*smoothstep(.60,.15,gb)*pow(smoothstep(.50,.80,b2.r*.7+c3.z*.35),2.)*2.*max(0.,w.w*2.-1.4);}
+  // les pas s'y impriment, et s'y referment
+  {vec2 t=(q-uTraceR.xy)*uTraceR.zw,px=uTraceR.zw*.030;if(all(greaterThan(t,vec2(.01)))&&all(lessThan(t,vec2(.99)))){vec4 T=texture(uTrace,t);float c=T.r+T.b*.7;g-=vec2(texture(uTrace,t+vec2(px.x,0.)).r-texture(uTrace,t-vec2(px.x,0.)).r,texture(uTrace,t+vec2(0.,px.y)).r-texture(uTrace,t-vec2(0.,px.y)).r)*.40;a*=1.-.22*c;a=mix(a,vec3(.075,.010,.012),smoothstep(.15,.55,T.g*(.6+.6*h))*.8);}}
+  vec2 k=pe*.95;vec3 N=normalize(Nb-vec3(k.x+g.x,0.,k.y+g.y)),Nc=normalize(Nb-vec3(k.x+g.x*.55,0.,k.y+g.y*.55));Ng=normalize(Nb-vec3(k.x,0.,k.y)*.8);
+  // le sang pousse par vagues, du cœur vers les organes
+  N=bosse(P,N,an*co*.010*pr);em+=vec3(1.5,.24,.20)*vO*(.10+.30*v+.20*smoothstep(.4,.8,c3.w))*(1.-fl);em+=vec3(.9,.10,.17)*v*v*pow(.5+.5*sin(n.r*1.9+uTps*1.5+b0.r*12.),9.)*.085*uVie;
+  a=mix(vec3(dot(a,vec3(.4)))*vec3(.75,.66,.62),a,.35+.65*uVie);
+  vec3 c=eclaire(P,N,Vv,a,R,0.,clamp(O,.10,1.),S)+vernis(Nc,Vv,mix(.27+.16*b1.g,.085,fl),O)*mix(.35,1.,uVie)*(1.-.5*bo)+em;o=vec4(brume(c,P),1.);}`;
 
 /* ------------------------------------------------------------------ les modèles */
 const POSE = `
@@ -153,7 +190,7 @@ export const OMB_F = F + `void main(){}`;
 
 const TETE_MOD = `in vec3 vP,vN,vL,vLN,vC;in float vA,vE,vH,vK,vG;uniform float uDens,uFondu;flat in int vM;flat in vec4 vD;uniform vec3 uPeint,uCamp,uLueur,uTerre;uniform float uEch,uRuine,uFeu;out vec4 o;
 /* Le bas de chaque chose se fond dans le sol : même terre (ou même mucus), même grain, et l'ombre du contact. */
-void ancre(inout vec3 a,inout vec3 g,inout float R,inout float M,inout float O,inout vec3 S,inout vec3 e,vec3 w,vec3 N){float T=clamp(vK*uEch*uFondu,.015,.62);if(vG>T*2.2)return;vec2 q=vP.xz;vec4 b0=texture(uBruit,q*.043),b1=texture(uBruit,q*.21+b0.rg*.1);float m=nappe(q,b0.r,b1.r);vec2 s1,s2;vec3 t1=d3(3.,vP*.36,w,s1),t2=d3(2.,vP*.45,w,s2);float n=mix(s1.x,s2.x,m),k=smoothstep(1.,.15,vG/T-(n-.45)*1.15+(b1.r-.5)*.5);k*=mix(1.,.55+.45*smoothstep(-.3,.5,N.y),step(m,.5));vec3 te=mix(uTerre*(.42+.75*s1.x)*(.6+.8*b1.r),mix(vec3(.022,.008,.014),vec3(.125,.034,.054),s2.x)*(.6+.7*b1.r),m);a=mix(a,te,k*.94);g=mix(g,mix(t1*.7,t2*1.,m),k);R=mix(R,mix(.93,.30,m),k);M*=1.-k;e*=1.-k;S=mix(S,vec3(.34,.055,.075)*m*.25,k);O*=mix(1.,.42+.58*smoothstep(-.02,T*1.5,vG),.9);}
+void ancre(inout vec3 a,inout vec3 g,inout float R,inout float M,inout float O,inout vec3 S,inout vec3 e,vec3 w,vec3 N){float T=clamp(vK*uEch*uFondu,.015,.62);if(vG>T*2.2)return;vec2 q=vP.xz;vec4 b0=texture(uBruit,q*.043),b1=texture(uBruit,q*.21+b0.rg*.1);float m=nappe(q,b0.r,b1.r);vec2 s1,s2;vec3 t1=d3(3.,vP*.36,w,s1),t2=d3(2.,vP*.45,w,s2);float n=mix(s1.x,s2.x,m),k=smoothstep(1.,.15,vG/T-(n-.45)*1.15+(b1.r-.5)*.5);k*=mix(1.,.55+.45*smoothstep(-.3,.5,N.y),step(m,.5));vec3 te=mix(uTerre*(.42+.75*s1.x)*(.6+.8*b1.r),peauM(s2.x,s2.y*.5,b1.r),m);a=mix(a,te,k*.94);g=mix(g,mix(t1*.7,t2*1.,m),k);R=mix(R,mix(.93,.30,m),k);M*=1.-k;e*=1.-k;S=mix(S,vec3(.34,.055,.075)*m*.25,k);O*=mix(1.,.42+.58*smoothstep(-.02,T*1.5,vG),.9);}
 vec3 noirci(vec3 a,float k,vec4 b){return mix(a,vec3(.018,.016,.015)*(.6+b.g),clamp(k*1.5-b.r*.7,0.,1.));}`;
 
 /** Créatures et gardes : chitine laquée, chair, glandes qui battent. */
@@ -168,7 +205,7 @@ void main(){vec3 N=normalize(vN),Vv=normalize(uOeil-vP),w=tri(vLN),l=vL*uDens;Ng
   else if(vM==9){g=d3(5.,l*2.2,w,s)*.5;a=uCamp*.50*(.7+.5*b.r);R=.4;e=uCamp*.06;}else if(vM==8){R=.07;a=vec3(.010,.013,.018);}
   else{g=d3(5.,l*3.,w,s)*.6;a*=.8+.8*b.r;R=.55;M=.35;}
   a*=1.22;a=noirci(a,cr,b);S*=1.-cr;R=mix(R,.9,cr*.7);ancre(a,g,R,M,O,S,e,w,N);
-  N=relief(vP,N,vL*vK,g);vec3 q=eclaire(vP,N,Vv,a,clamp(R,.07,1.),M,clamp(O,.08,1.),S*vC*2.4+S*.02)+e;o=vec4(brume(q,vP),1.);}`;
+  N=relief(vP,N,vL*vK,g);vec3 q=eclaire(vP,N,Vv,a,clamp(R,.07,1.),M,clamp(O,.08,1.),S*vC*2.4+S*.02)+e;float ve=(vM==1?.85:vM==0?.42:vM==2?.35:vM==3?.6:0.)*(1.-cr)*smoothstep(.0,.35,vG/max(vK*uEch*uFondu,.02));if(ve>0.)q+=vernis(normalize(mix(N,Ng,.55)),Vv,vM==1?.24:.34,clamp(O,.08,1.))*ve;o=vec4(brume(q,vP),1.);}`;
 
 /** Machines et structures : tôle peinte et écaillée, panneaux, façades à fenêtres. */
 export const MACHINE_F = F + COMMUN + TETE_MOD + `uniform float uVille,uSale;uniform vec2 uFen;
