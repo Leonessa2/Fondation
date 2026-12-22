@@ -270,6 +270,10 @@ pub struct Combat {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub structure: Option<AttaqueStructure>,
+    /// D1479 : l'attaque d'un train (D952) : son issue.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub train: Option<crate::pillages::IssueTrain>,
     /// Le temps qu'il faisait (D810) : un orage gêne les tirs des deux camps.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -372,6 +376,7 @@ pub(crate) fn garder_structure(
             defense: None,
             raid: None,
             interception: None,
+            train: None,
             horde: None,
             structure: Some(structure),
             meteo: None,
@@ -572,6 +577,7 @@ impl Combat {
             defense: None,
             raid: None,
             interception: None,
+            train: None,
             horde: None,
             structure: None,
             meteo: None,
@@ -1048,6 +1054,7 @@ pub fn jouer_defendue(
         defense: None,
         raid: None,
         interception: None,
+        train: None,
         horde: None,
         structure: None,
         meteo,
@@ -2150,6 +2157,7 @@ pub(crate) fn jouer_au_plan(
         }),
         raid: None,
         interception: None,
+        train: None,
         horde: None,
         structure: None,
         meteo,

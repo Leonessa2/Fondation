@@ -39,6 +39,9 @@ fn gagne(combat: &Combat, camp: Camp) -> bool {
     if let Some(i) = &combat.interception {
         return i.pillard_detruit;
     }
+    if let Some(t) = &combat.train {
+        return t.pille;
+    }
     if let Some(h) = &combat.horde {
         return h.aneantie;
     }

@@ -337,6 +337,12 @@ pub enum Evenement {
     ColisDepose { flotte: usize, gare: String },
     /// D959 : la flotte qui portait un colis est tombée en route : il est perdu.
     ColisPerdu { flotte: usize },
+    /// D1479 : le train du Logistic a été attaqué par un pilleur.
+    TrainAttaque {
+        pilleur: String,
+        pille: bool,
+        flotte_detruite: bool,
+    },
     /// D952 : une flotte a attaqué le train d'un Logistic : pillé ou non, ce qu'elle emporte, à 0 % ou non.
     TrainPille {
         flotte: usize,

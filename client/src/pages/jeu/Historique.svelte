@@ -24,7 +24,7 @@
   type Type = Evenement['type'];
   const COMBATS = new Set<Type>([
     'combat', 'rencontre_horde', 'vague', 'appeau', 'vague_arretee', 'interception', 'raid_subi', 'raid_mene', 'raid_annule', 'raid_repousse',
-    'train_pille', 'abandonnee_attaquee', 'interception_menee', 'interceptee', 'raid_intercepte', 'sabotage', 'demi_tour',
+    'train_pille', 'train_attaque', 'abandonnee_attaquee', 'interception_menee', 'interceptee', 'raid_intercepte', 'sabotage', 'demi_tour',
     'pillard_echappe', 'poursuivie', 'alerte_superviseur', 'couverture_combat', 'unites_mortes', 'nettoyage', 'desinfection',
     'bandits', 'drapeau_pris', 'drapeau_vole', 'drapeaux_perdus', 'ver_attaque',
   ]);
