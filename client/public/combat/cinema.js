@@ -8,6 +8,7 @@ import * as VEH from './cinema-vehicules.js';
 import * as VILLES from './cinema-villes.js';
 import * as INFRAS from './cinema-infras.js';
 import * as NAT from './cinema-nature.js';
+import { marine } from './cinema-marine.js';
 const VIL = { ...VILLES, ...INFRAS };
 
 const $ = (i) => document.getElementById(i), Q = new URLSearchParams(location.search), INTEGRE = Q.has('integre'), DU_JEU = location.hash.startsWith('#reel=');
@@ -45,9 +46,10 @@ async function modeles(R) {
     if (n.startsWith('rocher')) return M.modele(n, VIL.rocher([3, 8, 21][+n[6]]), 'machine', 0, { uSale: .4 });
     if (n.startsWith('colonie')) { await M.colonie(); return M.charge(n, 'colonie', 0, { uSable: [.62, .46, .30], uRuine: 0 }); }
     if (['aig', 'spo', 'ruche', 'bassin', 'extracteur', 'essaimoir'].includes(n)) return M.charge(n, 'vif', 3, n === 'ruche' ? { uAncre: .30, uSouffle: .014, uDens: 2.6, uFondu: .055 } : ['aig', 'spo'].includes(n) ? { uAncre: .22, uSouffle: .013, uDens: 1.7, uFondu: .09 } : { uAncre: .26, uSouffle: .018, uDens: 1.9, uFondu: .07 });
-    if (['gru', 'cra', 'beh', 'inf', 'ail'].includes(n)) return M.charge(n, 'vif', 1, { uDens: n === 'beh' ? 1.5 : 1.25 });
+    if (n === 'inf') return M.charge(n, 'machine', 1, { uRigide: 1, uSale: .45, uEch: .5, uAncre: 0 }, marine());
+    if (['gru', 'cra', 'beh', 'ail'].includes(n)) return M.charge(n, 'vif', 1, { uDens: n === 'beh' ? 1.5 : 1.25 });
     if (n === 'casemate') return M.modele(n, VIL.casemate(), 'machine', 2, { uSale: .25 });
-    if (VIL[n]) return M.modele(n, VIL[n](), 'machine', 4, { uVille: INFRAS[n] || n === 'bastion' ? 2 : 1, uSale: INFRAS[n] ? .20 : .35, uFen: n === 'metropole' ? [.0080, .0100] : n === 'capitale' ? [.0095, .0135] : INFRAS[n] ? [.014, .020] : [.030, .040], uEch: n === 'metropole' ? .9 : 1.1, ...(['barrage', 'superviseur', 'borne'].includes(n) ? { uDens: .98 } : {}) });
+    if (VIL[n]) return M.modele(n, VIL[n](), 'machine', 4, { uVille: INFRAS[n] || n === 'bastion' ? 2 : n === 'metropole' || n === 'capitale' ? 1.2 : 1, uSale: INFRAS[n] ? .20 : n === 'metropole' || n === 'capitale' ? .16 : .35, uFen: n === 'metropole' ? [.0080, .0100] : n === 'capitale' ? [.0095, .0135] : INFRAS[n] ? [.014, .020] : [.030, .040], uEch: n === 'metropole' ? .9 : 1.1, ...(['barrage', 'superviseur', 'borne'].includes(n) ? { uDens: .98 } : {}) });
     return M.modele(n, VEH[n](), 'machine', 2, { uSale: VEH[n].name === 'tourelle' ? .5 : ['faucon', 'frelon', 'valkyrie'].includes(n) ? .12 : 1 });
   })())));
 }

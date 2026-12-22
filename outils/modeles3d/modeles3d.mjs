@@ -10,6 +10,7 @@ import { simplifie } from './simplifie.mjs';
 import { ESSAIM } from './essaim.mjs';
 import { patte, unites } from './unites.mjs';
 import { gestes } from './gestes.mjs';
+import { OS_MARINE } from '../../client/public/combat/cinema-marine.js';
 import { ouvre } from './navigateur.mjs';
 const ICI = dirname(fileURLToPath(import.meta.url)), SORTIE = join(ICI, '../../client/public/combat/m3');
 mkdirSync(SORTIE, { recursive: true });
@@ -59,7 +60,7 @@ const S19 = (v) => v.map((x) => Math.pow(x / 255, 1.9)), MU = [[34, 8, 28], [90,
 const colonie = (nom, etat, pas, tri, bas) => ({ nom, glsl: VILLE, min: [-1.3, -.015, -1.25], max: [1.3, .87, 1.25], pas, tri, bas, ao: 2.2, poidsMat: 1,
   tex: { src: join(ICI, '../../client/src/images/carte/teide.webp'), rect: [2720, 1576, 256, 256] }, ent: ['uZero', 'uEtat', 'uSaison', 'uMode', 'uMuTex'],
   u: { uZero: 0, uEtat: etat, uSaison: 1, uMode: 0, uMuTex: 3, uAz: 0, uSable: [.62, .46, .30], uTint: [1, 1, 1], uExpo: 1, uOmb: [0, 0, 0], uSunT: [1, 1, 1], uMuC0: MU[0], uMuC1: MU[1], uMuC2: MU[2], uMuV: MU[3], uMuP: MU[4], uMuB: MU[5] } });
-const LISTE = [() => creature('gru', .0078, 26000, 3200), () => creature('ail', .0078, 20000, 3000), () => creature('cra', .0088, 30000, 3800), () => creature('beh', .0112, 42000, 5200, 1.7), () => creature('inf', .0046, 42000, 3400, .01), ...ESSAIM,
+const LISTE = [() => creature('gru', .0078, 26000, 3200), () => creature('ail', .0078, 20000, 3000), () => creature('cra', .0088, 30000, 3800), () => creature('beh', .0112, 42000, 5200, 1.7), () => ({ nom: 'inf', os: 1, squelette: 1 }), ...ESSAIM,
   () => colonie('colonie', 0, .0050, 170000, 32000), () => colonie('colonie_ruine', 3, .0066, 100000, 24000)];
 
 /** La page est servie sur ce poste et rend son résultat par envoi : les versions récentes d'Edge ne rendent plus rien avec --dump-dom. */
@@ -83,8 +84,10 @@ async function ecrit(o) { const t0 = Date.now(); if (BR > 1) o = { ...o, pas: o.
   console.log(o.nom.padEnd(14), `grille ${r.dim.join('×')}, ${r.tri} triangles -> ${haut.length / 3} et ${basse.length / 3}, ${nv} sommets, ${(f.length / 1024).toFixed(0)} Ko, ${((Date.now() - t0) / 1000).toFixed(0)} s`); }
 /** Les gestes seuls : la forme ne change pas, on remplace les matrices dans le fichier. */
 function gestesSeuls(o) { const p = join(SORTIE, o.nom + '.bin'), b = readFileSync(p), l = b.readUInt32LE(0), t = JSON.parse(b.subarray(4, 4 + l).toString().replace(/\0+$/, '')); if (t.os.n !== o.os.n) throw Error(o.nom + ' : la sculpture a changé, tout refaire'); let d = 4 + l; const G = t.tailles.slice(0, 3).map((n) => { const s = b.subarray(d, d + n); d += n; return s; }), T = new Uint16Array(o.os.F.length); o.os.F.forEach((v, i) => { T[i] = f16(v); }); const pad = (x) => Buffer.concat([x, Buffer.alloc((4 - x.length % 4) % 4)]), q = pad(Buffer.from(T.buffer)); t.os = { n: o.os.n, total: o.os.total, clips: o.os.clips }; t.tailles[3] = q.length; t.bruts[3] = T.length * 2; const j = pad(Buffer.from(JSON.stringify(t) + '   ')), h = Buffer.alloc(4); h.writeUInt32LE(j.length); writeFileSync(p, Buffer.concat([h, j, ...G, q])); console.log(o.nom, o.os.total, 'images', (q.length / 1024).toFixed(0) + ' Ko'); }
+/** D1488 : le squelette seul du Marine ; sa forme est montée en pièces dures par client/public/combat/cinema-marine.js. */
+function squelette(o) { const rep = Object.assign(OS_MARINE.slice(), { os: OS_MARINE }), { clips, F } = gestes(o.nom, null, rep, null), T = new Uint16Array(F.length); F.forEach((v, i) => { T[i] = f16(v); }); const pad = (x) => Buffer.concat([x, Buffer.alloc((4 - x.length % 4) % 4)]), q = pad(Buffer.from(T.buffer)), total = F.length / 12 / rep.length, j = pad(Buffer.from(JSON.stringify({ nv: 0, big: false, mil: [0, 0, 0], dem: 1, haut: 0, bas: 0, os: { n: rep.length, total, clips }, tailles: [0, 0, 0, q.length], bruts: [0, 0, 0, T.length * 2] }) + '   ')), h = Buffer.alloc(4); h.writeUInt32LE(j.length); writeFileSync(join(SORTIE, o.nom + '.bin'), Buffer.concat([h, j, q])); console.log(o.nom, rep.length, 'os,', total, 'images', (q.length / 1024).toFixed(0) + ' Ko'); }
 const veut = process.argv.slice(2), seuls = veut[0] === 'gestes'; if (seuls) veut.shift();
-for (const f of LISTE) { const o = f(); if (!veut.length || veut.includes(o.nom)) { if (seuls) { if (o.os) gestesSeuls(o); } else await ecrit(o); } }
+for (const f of LISTE) { const o = f(); if (!veut.length || veut.includes(o.nom)) { if (o.squelette) squelette(o); else if (seuls) { if (o.os) gestesSeuls(o); } else await ecrit(o); } }
 // Le programme de matières de la colonie, pour le replay : les fonctions de la maquette, telles quelles, sans l'Essaim ; map() y sert à lire la matière exacte sous chaque pixel.
 if (!seuls && (!veut.length || veut.includes('matieres'))) { const T = (a, b) => entre(FSC, a, b), d = VILLE.indexOf('// bloc courbe : morceau'), carteV = VILLE.slice(d, VILLE.indexOf('\n}', VILLE.indexOf('vec2 map(vec3 p)')) + 2);
   const g = ['#define PI 3.14159265', 'const float D=0.17;const float DR=0.47;const int uEtat=0,uSaison=1;const float uAz=0.;uniform vec3 uSable;', 'const vec3 uMuC0=vec3(0.),uMuC1=vec3(0.),uMuC2=vec3(0.),uMuV=vec3(0.),uMuP=vec3(0.),uMuB=vec3(0.);float muT3(vec3 q,vec3 n){return 0.;}vec3 muRamp(float l){return vec3(0.);}', T('float h11(float n)', 'float sdBox('), T('vec2 vor(vec2 x)', '// bloc courbe : morceau'), 'bool gNoDome=true;const int uZero=0;float muL(vec2 u){return 0.;}', T('float sdBox(', 'float muL(vec2 uv)'), T('float strand(', 'vec2 vor(vec2 x)'), carteV, FSC.slice(FSC.indexOf('vec3 albedo(vec3 p')) ].join('\n');

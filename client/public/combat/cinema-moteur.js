@@ -141,7 +141,8 @@ export class Moteur {
     if (m.os) { o.os = m.os; const L = m.os.total; o.tos = this.texture(m.os.n * 3, L, g.RGBA16F, g.RGBA, g.HALF_FLOAT, m.F, { filtre: g.NEAREST }); }
     if (m.piv) { o.pivs = new Float32Array(36); m.piv.forEach((p, i) => o.pivs.set(p, i * 3)); }
     this.modeles[nom] = o; return o; }
-  async charge(nom, prog, genre, u) { const b = await lire(`m3/${nom}.bin`), l = new DataView(b).getUint32(0, true), t = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, l)).replace(/\0+$/, '')); let o = 4 + l; const B = t.tailles.map((n) => { const d = o; o += n; return d; }), C = t.big ? Uint32Array : Uint16Array;
+  async charge(nom, prog, genre, u, forme) { const b = await lire(`m3/${nom}.bin`), l = new DataView(b).getUint32(0, true), t = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, l)).replace(/\0+$/, '')); let o = 4 + l; const B = t.tailles.map((n) => { const d = o; o += n; return d; }), C = t.big ? Uint32Array : Uint16Array;
+    if (forme) return this.modele(nom, { ...forme, os: t.os, F: new Uint16Array(b, B[3], t.bruts[3] / 2) }, prog, genre, u); // un squelette seul : la forme vient d'ailleurs
     return this.modele(nom, { V: new Uint8Array(b, B[0], t.nv * 20), I: new C(b, B[1], t.haut), J: new C(b, B[2], t.bas), mil: t.mil, dem: t.dem, os: t.os, F: t.os && new Uint16Array(b, B[3], t.bruts[3] / 2) }, prog, genre, u); }
 
   dimensionne(w, h) {

@@ -87,7 +87,7 @@ const plusBeh = (f, e) => { const md = e.m, at = e.marche || md ? 0 : Math.sin(e
     bras([.40, B + .16, s * .32], [.50, B + .56 + v, s * .58], [.92, B + .74 + v * 2, s * .62], [1.40, B + .46 + v * 3, s * .56], [1.70, B - .16 + v * 3, s * .42], .088, 1); bras([.52, B - .06, s * .26], [.74, B + .10 + v, s * .48], [1.02, B + .10 + v, s * .48], [1.28, B - .10 + v, s * .42], [1.42, B - .42 + v, s * .30], .056, .62); });
   [0, 1, 2].forEach((i) => f.cone([-1.02 - .16 * i, B - .04 - .09 * i, 0], [-1.13 - .16 * i, B + .10 - .08 * i, 0], .040 - .008 * i, .003, 2, .02)); return f; };
 
-/** Le Marine : taille d'homme, armure à plaques anguleuses sur une combinaison souple. */
+/** L'ancien Marine sculpté ; depuis D1488, le jeu monte le sien en pièces dures (client/public/combat/cinema-marine.js) et ne garde que ses gestes. */
 const inf = { gl: [.10, .42, .75], f(e, forme) {
   const f = forme(), os = [], O = (n) => { while (os.length < f.L.length) os.push(n); };
   const w = e.marche ? e.t * 2 * PI : 0, bo = e.marche ? Math.abs(Math.sin(w)) * .025 : 0, rc = 0, av = e.marche ? .05 : 0, y = bo;
