@@ -176,7 +176,7 @@ export function compteLot(
   const contrat = (vue.etat.contrats?.[compagnie] ?? 0) > vue.maintenant;
   const course = contrat || articles.length === 0 ? 0 : Math.min(fraisPort(vue, catalogue, ville.course_tx), brut - taxe);
   // Pendant la prise en main, les cargos font la route plus vite (comme le serveur).
-  const delai = vue.etat.tutoriel < 100 ? ville.delai_tutoriel_s : ville.delai_s;
+  const delai = vue.etat.tutoriel < TUTO.LIBRE ? ville.delai_tutoriel_s : ville.delai_s;
   return { articles, brut, taxe, course, net: brut - taxe - course, delai, contrat };
 }
 
@@ -464,6 +464,6 @@ export function prixRepair(vue: VueBase, catalogue: Donnees, points: number): nu
 
 /** La durée des travaux à la base, en secondes, après le trajet du cargo (D859) ; aucune pendant la prise en main. */
 export function dureeRepair(vue: VueBase, catalogue: Donnees, points: number): number {
-  if (vue.etat.tutoriel < TUTO.FINI) return 0;
+  if (vue.etat.tutoriel < TUTO.LIBRE) return 0;
   return Math.round(points * catalogue.metropole.repair.s_par_point * facteurRepair(vue, catalogue));
 }

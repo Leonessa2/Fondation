@@ -19,7 +19,7 @@
   const bilan = $derived(vue.bilan);
   const debut = $derived(vue.etat.tutoriel < TUTO.LIBRE);
   /** Pas de surcadence avant la fin de la prise en main (D540) : le curseur s'arrête à 100 %. */
-  const chargeMax = $derived(vue.etat.tutoriel < TUTO.FINI ? 100 : regles.charge_max_pct);
+  const chargeMax = $derived(debut ? 100 : regles.charge_max_pct);
 
   // Valeurs simples : elles ne « changent » que si le réglage enregistré change vraiment, et non
   // à chaque seconde quand la vue est recalculée.

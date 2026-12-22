@@ -209,9 +209,10 @@
     favOuvert = false;
     telOuvert = false;
   }
-  // Changer de page referme le menu.
+  // Changer de page referme le menu. D1532 : c'est l'adresse qui compte ; à la Métropole, `lieu` est refait à chaque
+  // seconde, et le menu se refermait aussitôt ouvert.
   $effect(() => {
-    void lieu.vue;
+    void route.chemin;
     menu = false;
   });
 
@@ -389,7 +390,7 @@
   }
   // Changer de page referme les menus du navigateur.
   $effect(() => {
-    void lieu;
+    void route.chemin;
     favOuvert = false;
   });
 </script>

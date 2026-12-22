@@ -1746,7 +1746,8 @@ impl EtatBase {
             IdBatiment::Raffinerie => TUTO_RAFFINER,
             // L'équipe de maintenance est au Chantier (D572) : il revient avec elle.
             IdBatiment::Chantier => TUTO_AFFECTER_MAINTENANCE,
-            _ => TUTO_FINI,
+            // D1530 : la prise en main finie, plus rien ne reste débranché.
+            _ => TUTO_LIBRE,
         };
         self.tutoriel >= depuis
     }
@@ -1819,6 +1820,7 @@ impl EtatBase {
         }
         // Le crédit pris, le jeu libre commence (une partie plus ancienne l'a parfois pris avant la mission).
         if self.tutoriel == TUTO_CREDIT && self.pret_depart {
+            self.recycleur.auto = true;
             self.tutoriel = TUTO_LIBRE;
         }
         if self.tutoriel == TUTO_POSER_TOURELLES && !self.tourelles.is_empty() {

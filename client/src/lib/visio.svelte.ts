@@ -75,7 +75,6 @@ export const TUTO = {
   LIBRE: 47,
   FINI: 100,
 } as const;
-export const TUTO_FINI = TUTO.FINI;
 
 const t = textes.jeu.tutoriel;
 const scenes: Record<string, Replique[]> = t.scenes as Record<string, Replique[]>;

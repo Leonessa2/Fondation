@@ -48,6 +48,14 @@ munitions_magique_kg = 300.0
 # D974 : le Dôme a encore un générateur de bouclier Gen I à l'arrivée (l'équivalent du bouclier d'avant).
 dome = ["gen_bouclier_1"]
 
+# D1531 : passer la prise en main laisse la même base que la finir. Ce que le joueur y aurait gagné ou réglé :
+# les ventes et la livraison (crédit de départ à part), la Centrale montée, le carburant rapporté. PROVISOIRE.
+[arrivee.passee]
+tx = 350
+charge_pct = 75
+carburant_fox_kg = 500.0
+carburant_centrale_kg = 300.0
+
 # D911 : la ligne de départ est Gen I, elle brûle tout son charbon ; la Centrale arrive pleine (1 t au niveau 0).
 # PROVISOIRE (Q-K139).
 [arrivee.centrale_stock]

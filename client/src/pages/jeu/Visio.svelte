@@ -172,7 +172,7 @@
   const contrat = $derived((vue.etat.contrats?.[ville.acheteur] ?? 0) > vue.maintenant);
   const course = $derived(contrat ? 0 : Math.min(fraisPort(vue, jeu.catalogue!, ville.course_tx), brut - taxe));
   const net = $derived(brut - taxe - course);
-  const delai = $derived(etape < TUTO.FINI ? ville.delai_tutoriel_s : ville.delai_s);
+  const delai = $derived(etape < TUTO.LIBRE ? ville.delai_tutoriel_s : ville.delai_s);
 
   // --- Le lot de vente (D571) : les objets cochés, vendus en un seul cargo ---------------------
   const tv = textes.jeu.ventes;
@@ -611,7 +611,7 @@
           {#if !(compact && replie)}
           <p class="texte">{#each morceauxAvecBatiments(but) as m, i (i)}{#if m.batiment}<span class="nom-bat"><Icone trace={BATIMENTS[m.batiment].trace} couleur={BATIMENTS[m.batiment].couleur} taille={13} />{m.texte}</span>{:else}{m.texte}{/if}{/each}</p>
           <button class="passer" disabled={jeu.occupe} onclick={() => void agir({ type: 'passer_tutoriel' }, t.passe)}>
-            {etape === TUTO.LIBRE ? t.reconnecter : t.passer}
+            {t.passer}
           </button>
           {/if}
         </div>

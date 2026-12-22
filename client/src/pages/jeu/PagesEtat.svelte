@@ -3,6 +3,7 @@
   // dans la colonne du PC et dans la rangée des lieux du téléphone, où elles n'avaient aucun lien.
   import { voitSuperviseurs } from '../../lib/base.svelte';
   import { CHEMIN_BASTIONS, CHEMIN_COUVEES, CHEMIN_GOUVERNEMENT, CHEMIN_INFRASTRUCTURES, CHEMIN_MARCHE_NOIR, CHEMIN_SUPERVISEURS, type Lieu } from '../../lib/ecrans';
+  import { route } from '../../lib/etat.svelte';
   import { IMAGES, PHOTOS_ESSAIM } from '../../lib/images';
   import { IMAGES_INFRA } from '../../lib/infrastructures';
   import Lien from '../../lib/Lien.svelte';
@@ -40,7 +41,7 @@
 
   let ouvert = $state(false);
   $effect(() => {
-    void lieu;
+    void route.chemin;
     ouvert = false;
   });
 </script>

@@ -1149,6 +1149,22 @@ pub struct Arrivee {
     pub dome: Vec<String>,
     pub centrale_stock: BTreeMap<Combustible, f64>,
     pub entrepot: BTreeMap<String, f64>,
+    /// D1531 : ce que la prise en main aurait rapporté à qui la passe.
+    pub passee: Passee,
+}
+
+/// D1531 : « Passer la prise en main » laisse la même base que la finir.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct Passee {
+    /// Ce que les premières ventes et la livraison auraient rapporté, crédit de départ à part.
+    #[ts(type = "number")]
+    pub tx: i64,
+    pub charge_pct: u32,
+    /// Le carburant rapporté de la Métropole : dans la soute du Fox, et à la Centrale.
+    pub carburant_fox_kg: f64,
+    pub carburant_centrale_kg: f64,
 }
 
 // ---------------------------------------------------------------------------------------

@@ -3111,7 +3111,7 @@
         "suite": {
           "titre": "La suite du scénario",
           "texte": "L’Aide de camp fouille les hangars : le prochain chapitre arrive.",
-          "texte_libre": "Le prochain chapitre arrive. En attendant : raffine, vends, accepte des missions, explore la carte."
+          "texte_libre": "Ton carnet donne la suite : produire, explorer ou défendre."
         }
       },
       "armes": "Faits d’armes",
@@ -3256,8 +3256,7 @@
       "message_sur": "Message {n} sur {total}",
       "compris": "Compris",
       "passer": "Passer la prise en main",
-      "passe": "Prise en main passée : tous les bâtiments sont reconnectés.",
-      "reconnecter": "Reconnecter toute la base",
+      "passe": "Prise en main passée : la base est réparée, le Fox est prêt, les tourelles sont posées et ton crédit de départ est versé.",
       "voix": {
         "ia": {
           "nom": "Aide de camp",

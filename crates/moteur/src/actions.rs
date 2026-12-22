@@ -1822,6 +1822,74 @@ fn donner_buggy(d: &Donnees, etat: &mut EtatBase) {
     }
 }
 
+/// D1531 : ce qui restait à faire dans la prise en main est réputé fait. Passer laisse la même base que finir : robots à
+/// l'Excavation, base réparée, un bâtiment retapé, Centrale montée, Fox remonté et ravitaillé, tourelles posées, ventes
+/// encaissées et crédit de départ versé. Ce que le joueur a déjà fait reste tel quel ; un geste impossible est laissé.
+fn finir_d_office(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
+    let gains = &d.depart.arrivee.passee;
+    let faire = |etat: &mut EtatBase, action: Action| {
+        let mut essai = etat.clone();
+        let fait = appliquer(d, &mut essai, &action, maintenant).is_ok();
+        if fait {
+            *etat = essai;
+        }
+        fait
+    };
+    while faire(etat, Action::RetirerMaintenance) {}
+    while faire(etat, Action::PoserRobot { generation: 1 }) {}
+    etat.commandement.reparation = false;
+    etat.degats_pct = 0.0;
+    if etat.batiments.values().all(|b| b.niveau == 0) {
+        let retape = crate::choix::a_retaper(d, etat);
+        if let Some(b) = etat.batiments.get_mut(&retape) {
+            b.niveau = 1;
+        }
+    }
+    etat.centrale.charge_pct = etat.centrale.charge_pct.max(gains.charge_pct);
+    if etat.flottes.iter().all(|f| f.vaisseaux.is_empty()) {
+        let former = Action::FormerFlotte {
+            flotte: 0,
+            position: 0,
+        };
+        if faire(etat, former) {
+            etat.ajouter("carburant", gains.carburant_fox_kg);
+            faire(
+                etat,
+                Action::ChargerSoute {
+                    flotte: 0,
+                    objet: "carburant".into(),
+                    quantite: gains.carburant_fox_kg,
+                    position: None,
+                },
+            );
+            etat.ranger_centrale(d, "carburant", gains.carburant_centrale_kg);
+        }
+    }
+    for objet in pieces_du_buggy(d) {
+        let charger = Action::ChargerSoute {
+            flotte: 0,
+            objet: objet.clone(),
+            quantite: 1.0,
+            position: None,
+        };
+        faire(etat, charger);
+        let monter = Action::MonterEquipement {
+            flotte: 0,
+            position: 0,
+            objet,
+        };
+        faire(etat, monter);
+    }
+    let tourelle = Action::PoserTourelle {
+        objet: crate::armes::VIEUX_STOCK.into(),
+    };
+    while faire(etat, tourelle.clone()) {}
+    if !etat.pret_depart {
+        etat.tx = etat.tx.max(gains.tx);
+        faire(etat, Action::EmprunterDepart);
+    }
+}
+
 /// Les pièces du Buggy à remonter pendant la prise en main (D545, D546).
 fn pieces_du_buggy(d: &Donnees) -> Vec<String> {
     d.flottes
@@ -1953,11 +2021,9 @@ const LOT_MAX: usize = 200;
 /// bloquer le joueur (D538). Les actions du scénario vérifient elles-mêmes leur étape.
 fn permise(d: &Donnees, etat: &EtatBase, action: &Action) -> bool {
     let etape = etat.tutoriel;
+    // D1530 : la prise en main finie, tout est permis, la surcadence de la Centrale comprise.
     if etape >= TUTO_LIBRE {
-        // D540 : pas de surcadence tant que la prise en main n'est pas tout à fait finie.
-        let surcadence =
-            matches!(action, Action::ReglerPuissance { charge_pct, .. } if *charge_pct > 100);
-        return etape >= TUTO_FINI || !surcadence;
+        return true;
     }
     match action {
         Action::PasserTutoriel
@@ -2055,9 +2121,8 @@ fn appliquer(
             if etat.tutoriel < TUTO_REVENDRE {
                 etat.metropole = d.ville_proche().id.clone();
             }
-            // Et Repair est réputé passé : la base est jouable.
-            etat.degats_pct = etat.degats_pct.min(d.metropole.repair.degats_passe_pct);
             etat.livrer_scriptes(d);
+            let etape = etat.tutoriel;
             // Et le joueur a ce que la suite lui aurait donné (D544).
             if etat.tutoriel <= TUTO_ACTIVER_SPATIOPORT {
                 donner_buggy(d, etat);
@@ -2075,6 +2140,9 @@ fn appliquer(
             }
             etat.recycleur.auto = true;
             etat.tutoriel = TUTO_FINI;
+            if etape < TUTO_LIBRE {
+                finir_d_office(d, etat, maintenant);
+            }
             Ok(())
         }
         Action::Choisir { choix, option } => crate::choix::choisir(d, etat, choix, option),
@@ -2165,7 +2233,7 @@ fn appliquer(
             }
             etat.tx -= prix;
             // D859 : les travaux durent selon le niveau de la base ; pas pendant la prise en main.
-            let travaux = if etat.tutoriel < TUTO_FINI {
+            let travaux = if etat.tutoriel < TUTO_LIBRE {
                 0
             } else {
                 duree_repair(d, niveau, *points)
@@ -4704,7 +4772,7 @@ fn appliquer(
                 etat.ajouter(&crate::caserne::cle(), -recrues);
             }
             etat.tx -= cout;
-            let delai = if etat.tutoriel < TUTO_FINI {
+            let delai = if etat.tutoriel < TUTO_LIBRE {
                 ville.delai_tutoriel_s
             } else {
                 ville.delai_s
@@ -5232,7 +5300,7 @@ fn commander_panier(
 /// Temps de trajet du vaisseau d'une compagnie (secondes) : selon sa Métropole.
 fn delai_cargo(d: &Donnees, etat: &EtatBase, compagnie: &str) -> i64 {
     let ville = d.ville_de(compagnie);
-    if etat.tutoriel < TUTO_FINI {
+    if etat.tutoriel < TUTO_LIBRE {
         ville.delai_tutoriel_s
     } else {
         ville.delai_s
@@ -7225,7 +7293,7 @@ mod tests {
         assert!((etat.ventes_tx - avant - 299.0).abs() < 1e-9);
     }
 
-    /// D540 : pas de surcadence pendant la prise en main, chapitre libre compris.
+    /// D540, D1530 : pas de surcadence pendant la prise en main ; elle s'ouvre avec le jeu libre.
     #[test]
     fn pas_de_surcadence_pendant_la_prise_en_main() {
         let mut etat = base();
@@ -7233,14 +7301,13 @@ mod tests {
             mode: Mode::Manuel,
             charge_pct,
         };
-        etat.tutoriel = TUTO_LIBRE;
+        etat.tutoriel = TUTO_REGLER_CHARGE;
         assert_eq!(
             jouer(&mut etat, &regler(105), T0),
             Err(Refus::DemandeInvalide)
         );
-        jouer(&mut etat, &regler(95), T0).unwrap();
-        etat.tutoriel = TUTO_FINI;
-        jouer(&mut etat, &regler(105), T0 + 300).unwrap();
+        etat.tutoriel = TUTO_LIBRE;
+        jouer(&mut etat, &regler(105), T0).unwrap();
     }
 
     #[test]
@@ -9263,6 +9330,64 @@ mod tests {
                 assert!(etat.pret_depart);
             }
         }
+    }
+
+    /// D1530 : la prise en main finie, plus rien ne reste débranché : le Labo est relié, la Centrale peut surcadencer.
+    #[test]
+    fn la_prise_en_main_finie_ouvre_tout() {
+        let (mut etat, t) = prise_en_main_jouee("teide", 1_797_206_400).expect("jouée");
+        assert_eq!(etat.tutoriel, TUTO_LIBRE);
+        for b in &donnees().batiments.batiments {
+            assert_eq!(etat.relie(b.id), b.objet.is_none(), "{:?}", b.id);
+        }
+        assert!(etat.recycleur.auto);
+        let pousser = Action::ReglerPuissance {
+            mode: Mode::Manuel,
+            charge_pct: 110,
+        };
+        jouer(&mut etat, &pousser, t + 3600).unwrap();
+    }
+
+    /// D1531 : passer la prise en main, à n'importe quelle étape, laisse la même base que la finir.
+    #[test]
+    fn passer_la_prise_en_main_vaut_la_finir() {
+        let d = donnees();
+        let depart = 1_797_206_400;
+        let (jouee, _) = prise_en_main_jouee("teide", depart).expect("jouée");
+        let mut etat = EtatBase::arrivee_avec(d, depart);
+        let mut quand = depart;
+        let mut vues = std::collections::BTreeSet::new();
+        while etat.tutoriel < TUTO_LIBRE {
+            if vues.insert(etat.tutoriel) {
+                let etape = etat.tutoriel;
+                let mut p = etat.clone();
+                jouer(&mut p, &Action::PasserTutoriel, quand).unwrap();
+                assert_eq!(p.tutoriel, TUTO_FINI);
+                assert_eq!(p.foreuse.robots, jouee.foreuse.robots, "étape {etape}");
+                assert_eq!(p.tourelles, jouee.tourelles, "étape {etape}");
+                assert_eq!(p.degats_pct, 0.0, "étape {etape}");
+                assert_eq!(p.centrale.charge_pct, 75, "étape {etape}");
+                assert!(p.pret_depart && p.prets.len() == 1, "étape {etape}");
+                assert!(p.tx >= jouee.tx - 1, "étape {etape} : {} TX", p.tx);
+                assert!(p.batiments.values().any(|b| b.niveau > 0), "étape {etape}");
+                let fox = &p.flottes[0].vaisseaux[0];
+                let modele = &jouee.flottes[0].vaisseaux[0];
+                let mut pieces = fox.equipements.clone();
+                pieces.sort();
+                let mut attendues = modele.equipements.clone();
+                attendues.sort();
+                assert_eq!(pieces, attendues, "étape {etape}");
+                assert_eq!(fox.contenus, modele.contenus, "étape {etape}");
+                let b = bilan::calculer(&p);
+                assert!(b.alimentation > 0.999, "étape {etape} : {}", b.alimentation);
+            }
+            let geste = geste_attendu(d, &etat);
+            if jouer(&mut etat, &geste, quand).is_err() {
+                quand += 20;
+                temps::avancer(&mut etat, quand);
+            }
+        }
+        assert!(vues.len() > 30);
     }
 
     /// D684 : la prise en main se joue aussi sur Aliare et sur Celean, avec leurs Métropoles.

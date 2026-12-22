@@ -532,8 +532,9 @@
           <p>Les autres viennent du jeu ({c.capitale.haut_fait.filter((h) => !h.auto && !h.equipe).map((h) => nomHautFait(h.id)).join(', ')}) ou de l’<b>équipe d’animation</b> ({c.capitale.haut_fait.filter((h) => h.equipe).length} hauts faits : {c.capitale.haut_fait.filter((h) => h.equipe).map((h) => nomHautFait(h.id)).join(', ')}). Au Tiki Bar, on offre {c.tiki.cadeau.map((x) => (textes.jeu.tiki_bar.cadeaux as Record<string, { nom: string }>)[x.id]?.nom ?? x.id).join(', ')}.</p>
         </article>
         <article id="wiki-choix">
-          <h4>Choix de la prise en main<small>D1365</small></h4>
+          <h4>Choix de la prise en main<small>D1365, D1530, D1531</small></h4>
           <p>L’IA, CashCaillou et le Fixer te laissent décider : une avance ou des plaques, l’allée de l’Entrepôt à fouiller, le bâtiment à remettre à neuf, la charge de la Centrale, la prime du Fixer, et comment passer la horde. Aucune réponse n’est un piège : elles valent à peu près autant, mais servent une autre façon de jouer. L’IA s’en souvient.</p>
+          <p><b>Fin de la prise en main</b> : le crédit pris, plus rien n’est débranché ; le Labo, toutes les enseignes de la Métropole et la surcadence de la Centrale s’ouvrent, et les cargos prennent leur vrai délai. <b>Passer la prise en main</b>, à n’importe quelle étape, laisse la même base que la finir : base réparée, robots à l’Excavation, un bâtiment au niveau 1, Centrale à {nombre(c.depart.arrivee.passee.charge_pct)} %, Fox remonté avec {nombre(c.depart.arrivee.passee.carburant_fox_kg)} kg de carburant, tourelles posées, {nombre(c.depart.arrivee.passee.tx)} TX de ventes et le crédit de départ. Seuls les cadeaux des choix manquent.</p>
         </article>
         {#if jeu.vue}
         <article id="wiki-carnet">

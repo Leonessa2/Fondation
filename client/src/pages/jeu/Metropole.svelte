@@ -10,7 +10,7 @@
   import { ui } from '../../lib/interface.svelte';
   import { noterAchats } from '../../lib/ventes.svelte';
   import { villeProche } from '../../lib/villes';
-  import { choixVille, pret, TUTO, TUTO_FINI } from '../../lib/visio.svelte';
+  import { choixVille, pret, TUTO } from '../../lib/visio.svelte';
   import Annuaire from './Annuaire.svelte';
   import EnseignePage from './Enseigne.svelte';
   import MetropoleComposants from './MetropoleComposants.svelte';
@@ -35,18 +35,16 @@
   // Pendant la prise en main, seul l'acheteur de minerai répond (D524), puis Repair ; et pour la
   // deuxième vente, seulement celui de la Métropole la plus proche.
   const acheteurOuvert = $derived(
-    etape < TUTO.REVENDRE || etape >= TUTO.LIBRE || (etape < TUTO.OUVRIR_ANNONCES && ville.id === villeProche().id),
+    etape < TUTO.REVENDRE || (etape < TUTO.OUVRIR_ANNONCES && ville.id === villeProche().id),
   );
   const ouvertes = $derived(
-    etape < TUTO_FINI
+    etape < TUTO.LIBRE
       ? toutes.filter(
           (e) =>
             (e.id === ville.acheteur && acheteurOuvert) ||
             (e.id === 'repair' && etape >= TUTO.COMMANDER_REPAIR) ||
-            // Total ouvre quand on vient chercher du carburant, Sellr pour vendre les minerais raffinés (D544).
-            (e.id === 'total' && etape >= TUTO.ACHETER_CARBURANT) ||
-            (e.id === 'sellr' && etape >= TUTO.LIBRE) ||
-            (['chambre', 'tiki_bar', 'comptoir', 'recyclage', 'open_security'].includes(e.id) && etape >= TUTO.LIBRE),
+            // Total ouvre quand on vient chercher du carburant (D544). Toutes les autres ouvrent avec le jeu libre (D1530).
+            (e.id === 'total' && etape >= TUTO.ACHETER_CARBURANT),
         )
       : toutes,
   );
