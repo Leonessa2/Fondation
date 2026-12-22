@@ -2,6 +2,8 @@
 //! tourelles, et l'Essaim fait sa manœuvre (tirée de ce qui compose la horde). Les ordres se donnent avant l'attaque ; le
 //! combat se joue d'un coup et se regarde en replay (Preda, 22/12). Sans plan : « Feu à volonté », comme avant.
 //!
+//! D1516 : le même plan sert à l'assaut d'une couvée : la flotte donne les ordres, la couvée fait ses manœuvres.
+//!
 //! Le hasard d'une salve ne dépend que des salves d'avant : l'ordre d'un temps ne change rien aux temps qui le précèdent.
 
 use std::collections::BTreeMap;
@@ -10,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::armes::ClasseEssaim;
-use crate::combat::Hasard;
+use crate::combat::{Camp, Hasard};
 use crate::donnees::Donnees;
 use crate::etat::EtatBase;
 
@@ -108,6 +110,15 @@ pub struct FicheManoeuvre {
     pub classes: BTreeMap<ClasseEssaim, f64>,
 }
 
+/// D1516 : ce que l'assaut a de différent.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesAssaut {
+    /// L'usure d'un ordre sur chaque véhicule : tant de fois celle de la base.
+    pub usure_x: f64,
+}
+
 /// Contenu de `donnees/plan_defense.toml`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -121,6 +132,7 @@ pub struct ReglesPlan {
     pub ordres: Vec<FicheOrdre>,
     #[serde(rename = "manoeuvre")]
     pub manoeuvres: Vec<FicheManoeuvre>,
+    pub assaut: ReglesAssaut,
     pub appeau: crate::appeau::ReglesAppeau,
 }
 
@@ -141,7 +153,8 @@ pub struct PlanJoue {
     pub manoeuvres: [Manoeuvre; TEMPS],
     /// La première salve de chaque temps (dans la liste des salves du combat) ; au-delà de la dernière : pas atteint.
     pub debuts: [usize; TEMPS],
-    /// L'état que les ordres ont coûté à la base (points), compté dans les dégâts du combat.
+    /// L'état que les ordres ont coûté à la base (points), compté dans les dégâts du combat ; dans un assaut (D1516), à
+    /// chaque véhicule.
     #[serde(default)]
     pub usure_pct: f64,
 }
@@ -150,6 +163,8 @@ pub struct PlanJoue {
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Plan<'a> {
     pub regles: &'a ReglesPlan,
+    /// Le camp du joueur : celui qui obéit aux ordres.
+    pub camp: Camp,
     pub ordres: Ordres,
     pub manoeuvres: [Manoeuvre; TEMPS],
 }
@@ -230,10 +245,14 @@ impl Plan<'_> {
         for k in 1..TEMPS {
             debuts[k] = debuts[k - 1] + self.regles.salves_par_temps[k - 1];
         }
+        let usure_x = match self.camp {
+            Camp::Assaillant => self.regles.assaut.usure_x,
+            Camp::Defenseur => 1.0,
+        };
         let usure_pct = (0..TEMPS)
             .filter(|&k| debuts[k] < salves)
             .filter_map(|k| self.regles.ordre(self.ordres[k]))
-            .map(|o| o.usure_pct)
+            .map(|o| o.usure_pct * usure_x)
             .sum();
         PlanJoue {
             ordres: self.ordres,
@@ -332,6 +351,7 @@ pub(crate) fn plan_de<'a>(
     }
     Some(Plan {
         regles: &d.plan_defense,
+        camp: Camp::Defenseur,
         ordres: ordres_pour(etat, vague.arrivee),
         manoeuvres: manoeuvres_vague(d, vague, unites),
     })
@@ -374,13 +394,135 @@ pub fn regler(
     Ok(())
 }
 
-/// Les munitions que les ordres brûlent en plus d'un combat ordinaire (« Barrage »), pour les temps qui se sont joués.
-pub(crate) fn bruler(d: &Donnees, etat: &mut EtatBase, plan: &PlanJoue, salves: usize) {
-    let part: f64 = (0..TEMPS)
+/// D1516 : les manœuvres d'une couvée qu'on attaque, selon la garde de son niveau. Les mêmes à chaque assaut tant qu'elle ne
+/// grandit pas : un échec apprend quelque chose.
+pub fn manoeuvres_couvee(d: &Donnees, ruche: usize, niveau: usize) -> [Manoeuvre; TEMPS] {
+    manoeuvres(d, &crate::combat::horde(d, niveau), (niveau as i64, ruche))
+}
+
+/// D1516 : ce que la flotte sait des manœuvres de la couvée : toutes avec un Sonar à bord ; sinon celles des premiers temps,
+/// et celles qu'un assaut récent contre elle a déjà montrées (tant qu'elle n'a pas grandi).
+pub fn manoeuvres_vues_assaut(
+    d: &Donnees,
+    etat: &EtatBase,
+    flotte: &crate::flottes::Flotte,
+    ruche: usize,
+    niveau: usize,
+) -> usize {
+    if flotte.detecte() {
+        return TEMPS;
+    }
+    let deja = etat
+        .combats
+        .iter()
+        .filter(|c| c.ruche == ruche && c.niveau == niveau)
+        .filter_map(|c| {
+            let plan = c.assaut.as_ref()?;
+            Some(plan.debuts.iter().filter(|&&k| k < c.salves.len()).count())
+        })
+        .max()
+        .unwrap_or(0);
+    d.plan_defense.vus_sans_radar.max(deja).min(TEMPS)
+}
+
+/// D1516 : le plan de l'assaut de cette flotte contre cette couvée.
+pub(crate) fn plan_assaut<'a>(
+    d: &'a Donnees,
+    flotte: &crate::flottes::Flotte,
+    ruche: usize,
+    niveau: usize,
+) -> Plan<'a> {
+    Plan {
+        regles: &d.plan_defense,
+        camp: Camp::Assaillant,
+        ordres: flotte.assaut,
+        manoeuvres: manoeuvres_couvee(d, ruche, niveau),
+    }
+}
+
+/// D1516 : le même pour une estimation : les manœuvres qu'elle ne voit pas sont tirées au sort à chaque tirage.
+pub(crate) fn plan_assaut_estime<'a>(
+    d: &'a Donnees,
+    flotte: &crate::flottes::Flotte,
+    ruche: usize,
+    niveau: usize,
+    (vues, tirage): (usize, i64),
+) -> Plan<'a> {
+    let mut plan = plan_assaut(d, flotte, ruche, niveau);
+    let autres = manoeuvres(d, &crate::combat::horde(d, niveau), (-1 - tirage, ruche));
+    for (k, m) in plan.manoeuvres.iter_mut().enumerate().skip(vues) {
+        *m = autres[k];
+    }
+    plan
+}
+
+/// D1516 : donne à une flotte ses ordres d'assaut. Ils servent à toutes ses attaques, jusqu'à ce qu'on les change ; en route,
+/// ils peuvent encore changer.
+pub fn regler_assaut(
+    etat: &mut EtatBase,
+    flotte: usize,
+    ordres: Ordres,
+) -> Result<(), crate::actions::Refus> {
+    if !permis(&ordres) {
+        return Err(crate::actions::Refus::DemandeInvalide);
+    }
+    etat.flottes
+        .get_mut(flotte)
+        .ok_or(crate::actions::Refus::DemandeInvalide)?
+        .assaut = ordres;
+    Ok(())
+}
+
+/// La part d'un combat que les ordres joués brûlent en plus.
+fn munitions_en_plus(d: &Donnees, plan: &PlanJoue, salves: usize) -> f64 {
+    (0..TEMPS)
         .filter(|&k| plan.debuts[k] < salves)
         .filter_map(|k| d.plan_defense.ordre(plan.ordres[k]))
         .map(|o| o.munitions)
-        .sum();
+        .sum()
+}
+
+/// D1516 : ce que les ordres coûtent à la flotte après l'assaut : des munitions en plus de celles qu'elle a tirées (`avant` :
+/// elle, avant le combat), et l'usure de ses véhicules encore debout.
+pub(crate) fn payer_assaut(
+    d: &Donnees,
+    flotte: &mut crate::flottes::Flotte,
+    avant: &crate::flottes::Flotte,
+    combat: &crate::combat::Combat,
+) {
+    let Some(plan) = &combat.assaut else {
+        return;
+    };
+    let part = munitions_en_plus(d, plan, combat.salves.len());
+    if part > 0.0 {
+        let tirees: Vec<(String, f64)> = avant
+            .soute
+            .iter()
+            .filter(|(o, _)| o.starts_with("munitions_"))
+            .map(|(o, q)| (o.clone(), q - flotte.soute.get(o).copied().unwrap_or(0.0)))
+            .filter(|(_, q)| *q > 0.0)
+            .collect();
+        for (o, q) in tirees {
+            if let Some(reste) = flotte.soute.get_mut(&o) {
+                *reste -= (q * part).min(*reste);
+            }
+        }
+        flotte.soute.retain(|_, q| *q > 1e-9);
+    }
+    if plan.usure_pct > 0.0 {
+        for i in combat.unites.iter().filter_map(|u| u.vaisseau) {
+            let degats = &mut flotte.vaisseaux[i].degats_pct;
+            // L'usure n'achève jamais un véhicule.
+            if *degats < 99.0 {
+                *degats = (*degats + plan.usure_pct).min(99.0);
+            }
+        }
+    }
+}
+
+/// Les munitions que les ordres brûlent en plus d'un combat ordinaire (« Barrage »), pour les temps qui se sont joués.
+pub(crate) fn bruler(d: &Donnees, etat: &mut EtatBase, plan: &PlanJoue, salves: usize) {
+    let part = munitions_en_plus(d, plan, salves);
     if part <= 0.0 {
         return;
     }
@@ -425,6 +567,7 @@ mod tests {
         // Chaque ordre et chaque manœuvre a sa fiche, et le premier de chaque liste ne change rien.
         let neutre = Plan {
             regles: r,
+            camp: Camp::Defenseur,
             ordres: Default::default(),
             manoeuvres: Default::default(),
         };
@@ -509,7 +652,7 @@ mod tests {
                             for o in plans {
                                 let (mut tenues, mut degats) = (0, 0.0);
                                 for k in 0..essais {
-                                    let plan = Plan { regles: &d.plan_defense, ordres: *o, manoeuvres: m };
+                                    let plan = Plan { regles: &d.plan_defense, camp: Camp::Defenseur, ordres: *o, manoeuvres: m };
                                     let c = crate::combat::jouer_au_plan(d, &etat, 0, &horde, i + 9_000 + k * 7_919, Some(plan));
                                     longueur += usize::from(*o == [Volonte; 3]) * c.salves.len();
                                     let x = c.defense.unwrap();

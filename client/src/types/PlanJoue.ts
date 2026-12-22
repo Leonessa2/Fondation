@@ -11,6 +11,7 @@ export type PlanJoue = { ordres: [OrdreTir, OrdreTir, OrdreTir], manoeuvres: [Ma
  */
 debuts: [number, number, number], 
 /**
- * L'état que les ordres ont coûté à la base (points), compté dans les dégâts du combat.
+ * L'état que les ordres ont coûté à la base (points), compté dans les dégâts du combat ; dans un assaut (D1516), à
+ * chaque véhicule.
  */
 usure_pct: number, };

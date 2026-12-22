@@ -25,15 +25,15 @@ export const regles = () => jeu.catalogue!.plan_defense;
 export const ficheOrdre = (id: OrdreTir): FicheOrdre => regles().ordre.find((o) => o.id === id)!;
 export const ficheManoeuvre = (id: Manoeuvre): FicheManoeuvre => regles().manoeuvre.find((m) => m.id === id)!;
 
-/** Ce que fait un ordre, avec les chiffres des données. */
-export function effetOrdre(id: OrdreTir): string {
+/** Ce que fait un ordre, avec les chiffres des données. `assaut` : donné à une flotte (D1516), pas à la base. */
+export function effetOrdre(id: OrdreTir, assaut = false): string {
   const o = ficheOrdre(id);
-  const phrase = remplir(t.ordres[id].effet, {
+  const phrase = remplir(assaut ? t.assaut.ordres[id] : t.ordres[id].effet, {
     tirs: o.tirs,
     puissance: nombre(o.puissance * 100),
     recu: nombre(o.recu * 100),
     apres: nombre(o.apres * 100),
-    usure: nombre(o.usure_pct, 1),
+    usure: assaut ? nombre(o.usure_pct * regles().assaut.usure_x) : nombre(o.usure_pct, 1),
     munitions: nombre(o.munitions * 100),
   });
   return o.perce ? `${phrase} ${remplir(t.perce, { manoeuvre: t.manoeuvres[o.perce].nom.toLowerCase() })}` : phrase;
@@ -93,7 +93,7 @@ export async function lireApercu(vue: VueBase, palier: number, ordres: Ordres): 
   return (await chargerMoteur()).apercuAppeau(JSON.stringify({ ...vue.etat, plan_defense: ordres }), palier, vue.maintenant);
 }
 
-/** Un temps joué d'une défense : ses salves, la manœuvre de la horde, l'ordre du joueur, et s'il l'a annulée. */
+/** Un temps joué d'une défense ou d'un assaut : ses salves, la manœuvre de la horde, l'ordre du joueur, et s'il l'a annulée. */
 export interface TempsJoue {
   k: number;
   debut: number;
@@ -105,7 +105,7 @@ export interface TempsJoue {
 
 /** Les temps qu'un combat a atteints (aucun : il s'est joué sans plan). */
 export function tempsJoues(combat: Combat): TempsJoue[] {
-  const plan = combat.defense?.plan;
+  const plan = combat.defense?.plan ?? combat.assaut;
   const total = combat.salves.length;
   if (!plan) return [];
   return [0, 1, 2].flatMap((k) => {

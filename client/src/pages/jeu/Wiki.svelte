@@ -229,6 +229,7 @@
         ['tourelles', 'Tourelles'],
         ['munitions', 'Munitions des tourelles'],
         ['plan-defense', 'Plan de défense'],
+        ['plan-assaut', 'Plan d’assaut'],
         ['appeau', 'Appeau'],
         ['missiles', 'Missiles'],
         ['equilibre', 'Équilibrage des classes'],
@@ -1014,6 +1015,13 @@
             </tbody>
           </table>
           <p>La composition de la horde dit quelles manœuvres sont probables. Un <b>Radar</b> au Périmètre les montre toutes d’avance ; sans lui, seulement {c.plan_defense.vus_sans_radar === 1 ? 'la première' : `les ${c.plan_defense.vus_sans_radar} premières`}. La première horde du jeu libre est toujours connue : {c.plan_defense.premiere.map((m) => textes.jeu.plan.manoeuvres[m].nom).join(', ')}. La horde de démonstration de la prise en main n’a ni ordre ni manœuvre.</p>
+        </article>
+        <article id="wiki-plan-assaut">
+          <h4>Plan d’assaut<small>D1516</small></h4>
+          <p>Une flotte qui attaque une <b>couvée</b> se bat avec les mêmes trois temps, les mêmes ordres et les mêmes manœuvres que la base (« Plan de défense »). Les ordres se donnent avant l’attaque, dans la fiche de la couvée ou sur la page de la flotte ; en route, ils peuvent encore changer. Ils restent à la flotte pour ses assauts suivants.</p>
+          <p>Les manœuvres d’une couvée viennent de sa garde et ne changent pas tant qu’elle ne monte pas de niveau. La flotte connaît {c.plan_defense.vus_sans_radar === 1 ? 'la première' : `les ${c.plan_defense.vus_sans_radar} premières`} ; un assaut récent contre elle montre celles qu’il a atteintes ; un <b>Sonar</b> dans l’Atelier d’un véhicule les montre toutes.</p>
+          <p>« {textes.jeu.plan.ordres.surcharge.nom} » use chaque véhicule de {nombre((c.plan_defense.ordre.find((o) => o.id === 'surcharge')?.usure_pct ?? 0) * c.plan_defense.assaut.usure_x)} points d’état, sans jamais l’achever. « {textes.jeu.plan.ordres.barrage.nom} » prend ses munitions en plus dans la soute.</p>
+          <p>Mesuré (22/12), 3 à 8 véhicules : sans ordre, un assaut ôte 15 à 33 % de moins à la couvée qu’avant ce plan ; avec les bons ordres, 1,6 à 1,9 fois plus. Une couvée tombe en plusieurs assauts : elle garde ses blessures.</p>
         </article>
         <article id="wiki-appeau">
           <h4>Appeau<small>D1502</small></h4>

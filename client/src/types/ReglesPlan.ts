@@ -3,6 +3,7 @@ import type { FicheManoeuvre } from "./FicheManoeuvre";
 import type { FicheOrdre } from "./FicheOrdre";
 import type { Manoeuvre } from "./Manoeuvre";
 import type { ReglesAppeau } from "./ReglesAppeau";
+import type { ReglesAssaut } from "./ReglesAssaut";
 
 /**
  * Contenu de `donnees/plan_defense.toml`.
@@ -11,4 +12,4 @@ export type ReglesPlan = { salves_par_temps: [number, number], vus_sans_radar: n
 /**
  * Les manœuvres de la première horde du jeu libre.
  */
-premiere: [Manoeuvre, Manoeuvre, Manoeuvre], ordre: Array<FicheOrdre>, manoeuvre: Array<FicheManoeuvre>, appeau: ReglesAppeau, };
+premiere: [Manoeuvre, Manoeuvre, Manoeuvre], ordre: Array<FicheOrdre>, manoeuvre: Array<FicheManoeuvre>, assaut: ReglesAssaut, appeau: ReglesAppeau, };

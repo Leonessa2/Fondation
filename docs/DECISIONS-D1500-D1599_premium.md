@@ -43,3 +43,13 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 **D1514 · 22/12/2026 · Quai : rien à choisir, rien à cliquer.** Une seule flotte à quai, un seul véhicule : son stockage s'ouvre tout de suite (« ← Flottes » y ramène). Pas pendant la prise en main. Et « 1 véhicule(s) » s'accorde partout (« 1 véhicule », « 3 escouades mortes »).
 
 **D1515 · 22/12/2026 · Le rapport de combat montre le plan** : pour chaque temps, la manœuvre, l'ordre donné et ce qu'il a annulé ; le replay intégré prend les couleurs du joueur ; une horde de l'Appeau est nommée par son palier, pas par une ruche.
+
+**D1516 · 22/12/2026 · Le plan d'assaut** (critique : « rien à décider » au combat ; D1500 n'aidait que la défense).
+- Une flotte qui attaque une couvée donne d'avance les mêmes ordres, aux mêmes temps, contre les mêmes manœuvres que la base. Une règle apprise une fois sert partout. Le combat se voit en replay, avec le même tableau de bord et le même bilan (D1501).
+- **Le premier assaut éclaire les suivants** : les manœuvres d'une couvée ne changent pas tant qu'elle ne grandit pas ; celles qu'un assaut a atteintes sont connues au suivant. Un Sonar à bord les montre toutes d'avance.
+- Le prix des ordres : la Surcharge use chaque véhicule de 3 points (jamais jusqu'à 0 %), le Barrage brûle 50 % de munitions en plus.
+- Mesuré par `banc_du_plan_d_assaut` : pour 3 à 8 véhicules, sans ordre l'assaut ôte 15 à 33 % de moins qu'avant à la couvée ; avec les bons, 1,6 à 1,9 fois plus. Avec deux véhicules, la flotte est perdue 43 fois sur 100 avant ce plan, 70 sans ordre, 34 en annulant ce qu'on voit, 21 au mieux.
+- L'avis « Serré » avec « 0 % de chances » devient « Assaut d'usure : elle ne tombera pas cette fois », et la fiche dit combien de points la couvée perdrait.
+- Pas encore : raids entre colons, trains, structures, hordes en marche. Le joueur automatique du simulateur n'attaque pas de couvée : rien à lui apprendre.
+
+**D1517 · 22/12/2026 · Une couvée se touche dès qu'on la voit** : son repère ne se dessine qu'en K42 (D569, D702), mais toucher son mucus ouvre maintenant sa fiche à tous les zooms. Fiche plus large, « Attaquer » toujours visible en bas.

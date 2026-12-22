@@ -279,7 +279,8 @@ export function adresseReplay(vue: VueBase, combat: Combat, integre = false): st
 /** Ouvre le replay d'un combat, par-dessus tout le jeu. */
 export function ouvrirReplay(vue: VueBase, combat: Combat): void {
   // D1501 : une défense de la base a son tableau de bord (ReplayDefense.svelte) : les temps, les ordres, le bilan.
-  replay.defense = combat.defense && !combat.raid && !combat.structure ? combat : null;
+  // D1516 : l'assaut d'une couvée aussi.
+  replay.defense = (combat.defense && !combat.raid && !combat.structure) || combat.assaut ? combat : null;
   replay.adresse = adresseReplay(vue, combat, replay.defense !== null);
   replay.instant = combat.instant;
   // D1512 : le joueur se défend (raid subi, interception) : ses couleurs passent du côté du défenseur.
@@ -290,7 +291,7 @@ export function ouvrirReplay(vue: VueBase, combat: Combat): void {
 const decor = (planete: string) => (planete === 'aliare' || planete === 'celean' ? planete : undefined);
 
 /** Le replay d'un combat contre une ruche (D603). */
-function donneesRuche(vue: VueBase, combat: Combat) {
+export function donneesRuche(vue: VueBase, combat: Combat) {
   const t = textes.jeu.combat;
   const issue = combat.ruche_detruite
     ? { k: t.issue.detruite_k, h: t.issue.detruite_h, txt: remplir(t.issue.detruite, { duree: dureeJeuReel(jeu.catalogue!.flottes.combat.repousse_s) }) }

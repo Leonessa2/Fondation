@@ -4,6 +4,7 @@ import type { ColisAbord } from "./ColisAbord";
 import type { Couverture } from "./Couverture";
 import type { Embuscade } from "./Embuscade";
 import type { Interception } from "./Interception";
+import type { OrdreTir } from "./OrdreTir";
 import type { Poursuite } from "./Poursuite";
 import type { PrixEtal } from "./PrixEtal";
 import type { Saut } from "./Saut";
@@ -78,4 +79,8 @@ etal?: { [key in string]: PrixEtal },
 /**
  * D1170 : ses Réparateurs travaillent au Chantier de cette structure d'État (elle ne bouge pas).
  */
-chantier?: string, };
+chantier?: string, 
+/**
+ * D1516 : ses ordres d'assaut, un par temps du combat.
+ */
+assaut: [OrdreTir, OrdreTir, OrdreTir], };

@@ -519,6 +519,11 @@ pub enum Action {
         #[serde(default)]
         garder: bool,
     },
+    /// D1516 : les ordres d'assaut d'une flotte contre les couvées, un par temps du combat.
+    PlanAssaut {
+        flotte: usize,
+        ordres: crate::plan_defense::Ordres,
+    },
     /// D1502 : allumer l'Appeau du Périmètre : une horde de ce palier vient sur la base, combattue avec ces ordres.
     AppelerHorde {
         palier: u32,
@@ -4122,6 +4127,9 @@ fn appliquer(
         }
         Action::PlanDefense { ordres, garder } => {
             crate::plan_defense::regler(etat, *ordres, *garder)
+        }
+        Action::PlanAssaut { flotte, ordres } => {
+            crate::plan_defense::regler_assaut(etat, *flotte, *ordres)
         }
         Action::AppelerHorde { palier, ordres } => {
             crate::appeau::appeler(d, etat, *palier, *ordres, maintenant)

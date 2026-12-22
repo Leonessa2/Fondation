@@ -1,5 +1,5 @@
 <script lang="ts">
-  // D1515 : le déroulé d'une défense, temps par temps : la manœuvre de la horde, l'ordre du joueur, et ce qu'il a annulé.
+  // D1515 : le déroulé d'une défense ou d'un assaut (D1516), temps par temps : la manœuvre de la horde, l'ordre du joueur, et ce qu'il a annulé.
   // Dans le bilan du replay (D1501) et dans le rapport du combat.
   import Icone from '../../lib/Icone.svelte';
   import { COULEURS_MANOEUVRES, tempsJoues, TRACES_MANOEUVRES, TRACES_ORDRES } from '../../lib/plan.svelte';

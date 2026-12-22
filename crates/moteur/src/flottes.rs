@@ -726,6 +726,9 @@ pub struct Flotte {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub chantier: Option<String>,
+    /// D1516 : ses ordres d'assaut, un par temps du combat.
+    #[serde(default)]
+    pub assaut: crate::plan_defense::Ordres,
 }
 
 /// Une flotte interceptée par les bots d'une autre planète (D599) : sa soute est perdue, elle est
@@ -848,6 +851,7 @@ impl Flotte {
             deployee: false,
             etal: BTreeMap::new(),
             chantier: None,
+            assaut: Default::default(),
         }
     }
 

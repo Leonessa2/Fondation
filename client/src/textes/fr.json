@@ -5640,6 +5640,17 @@
         "carapace": { "nom": "Carapace", "effet": "Elle arrête {resiste} % de nos dégâts." },
         "nuee": { "nom": "Dispersion", "effet": "Elle ôte {precision} points à nos chances de toucher." }
       },
+      "assaut": {
+        "titre": "Plan d’assaut",
+        "inconnue_effet": "On la verra au premier assaut. Un Sonar dans l’Atelier d’un véhicule la montre d’avance.",
+        "ordres": {
+          "volonte": "Chaque véhicule choisit sa cible.",
+          "barrage": "{tirs} tirs à {puissance} % de puissance, {munitions} % de munitions en plus.",
+          "concentre": "Tous les véhicules sur la même cible, à {puissance} % de puissance.",
+          "surcharge": "{puissance} % de puissance, puis {apres} % au temps suivant. Chaque véhicule y perd {usure} points d’état.",
+          "rempart": "Tes véhicules ne reçoivent que {recu} % des coups, les tirs tombent à {puissance} %."
+        }
+      },
       "chances": "{pct} % de chances de la repousser",
       "coups": "environ {pct} de dégâts",
       "intacte": "presque aucun dégât",
@@ -5664,6 +5675,17 @@
       "replay": {
         "titre": "Défense de la base",
         "appeau": "Appeau · palier {n}",
+        "assaut": "Assaut de la couvée",
+        "assaut_approche": "La flotte approche",
+        "flotte": "Flotte",
+        "couvee": "Couvée",
+        "garde": "Garde",
+        "couvee_detruite": "Couvée détruite",
+        "couvee_tient": "La couvée tient",
+        "flotte_perdue": "Flotte perdue",
+        "ote": "Ôté à la couvée",
+        "reste": "Il lui reste",
+        "hors_combat": "Véhicules à 0 %",
         "approche": "La horde approche",
         "contre": "{ordre} contre {manoeuvre}",
         "base": "Base",
@@ -7759,11 +7781,13 @@
       "forces": "puissance {puissance} · {pv} PV",
       "avis": {
         "perdu": "Perdu d’avance",
+        "usure": "Assaut d’usure",
         "serre": "Serré",
         "favorable": "Favorable"
       },
       "chances": "{pct} % de chances d’abattre la ruche",
-      "pertes": "En moyenne, {n} de tes {total} véhicules armés finissent à 0 % et la ruche garde {pct} % de sa santé.",
+      "chances_usure": "elle ne tombera pas cette fois",
+      "pertes": "En moyenne, {n} de tes {total} véhicules armés finissent à 0 % et la ruche perd {pct} points de santé.",
       "risque_soute": "Dans {pct} % des cas, toute la flotte tombe : la soute est perdue.",
       "attaquer_sur": "Confirmer l’attaque",
       "sans_arme": "Aucun véhicule armé et en état : montez un Poste de combat avec des tourelles.",

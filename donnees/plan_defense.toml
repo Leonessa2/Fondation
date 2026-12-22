@@ -66,6 +66,12 @@ precision_pts = -30.0
 poids = 0.5
 classes = { artilleur = 1.0, masse = 0.6 }
 
+# D1516 : le plan d'assaut. La flotte qui attaque une couvée donne les mêmes ordres, aux mêmes temps, contre les mêmes
+# manœuvres ; ils se donnent avant l'attaque, et le combat se voit en replay. Un Sonar à bord les montre toutes.
+[assaut]
+# Ce que la Surcharge use sur chaque véhicule : tant de fois l'usure_pct de la base (points d'état).
+usure_x = 15.0
+
 # D1502 : l'Appeau, une balise du Périmètre qui imite une couvée en détresse : le joueur y appelle une horde quand il veut.
 # Des paliers sans fin, les mêmes pour tous : force(n) = force × croissance^(n-1) (somme des puissances), une composition et
 # des manœuvres fixes par palier, donc une défaite apprend quelque chose. Les paliers ne suivent pas la base : la renforcer et

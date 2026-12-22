@@ -1768,15 +1768,23 @@
     if (!deplacement) untrack(oublierSurvol);
   });
   $effect(() => () => clearTimeout(survolMinuteur));
+  /** D1517 : la couvée dont on touche le mucus : de loin son repère ne se dessine pas (D569, D702), mais elle se voit. */
+  function couveeSous(point: Point): string | null {
+    if (guide || !coucheVisible('essaim')) return null;
+    const loin = (l: Lieu) => Math.hypot(...ecart(l.point, point)) * echelle;
+    const proche = lieux.filter((l) => l.couche === 'essaim' && l.id.startsWith('essaim') && !cache(l)).sort((a, b) => loin(a) - loin(b))[0];
+    return proche && loin(proche) < 24 ? proche.id : null;
+  }
   function lacher(e: PointerEvent) {
     // Un clic dans le vide ferme la fiche ; en mode « Se déplacer » (D633), il choisit la destination.
     if (e.type === 'pointerup' && parcouru < 6) {
+      const ici = position(e);
+      const point = boucler([centre[0] + (ici[0] - largeur / 2) / echelle, centre[1] + (ici[1] - hauteur / 2) / echelle]);
       if (deplacement && menee !== null) {
-        const ici = position(e);
-        pointLibre = boucler([centre[0] + (ici[0] - largeur / 2) / echelle, centre[1] + (ici[1] - hauteur / 2) / echelle]);
+        pointLibre = point;
         deplacement = false;
         ui.lieuCarte = 'libre';
-      } else ui.lieuCarte = null;
+      } else ui.lieuCarte = couveeSous(point);
     }
     if (parcouru > 60 && attente() === 'glisser') repliqueSuivante();
     delete doigts[e.pointerId];
@@ -2289,21 +2297,23 @@
       },
     };
   }
+  /** D1516 : une couvée qu'une flotte peut attaquer montre le plan d'assaut : la fiche est plus large. */
+  const largeurFiche = $derived(ruche !== null && menee !== null && !guide ? 360 : 280);
   /** La fiche s'ouvre à côté du point, sans sortir de la carte. */
   const ancre = $derived.by(() => {
     if (fiche === null || ui.etroit) return '';
     const [x, y] = ecran(fiche.point);
     // Du côté opposé à la flotte, pour laisser voir le trajet proposé.
     const flotteADroite = apercu !== null && menee !== null && ecart(fiche.point, placeDe(menee.flotte, instant))[0] > 0;
-    const droite = flotteADroite ? x - 304 < 110 : x + 24 + 280 < libre;
-    const gauche = droite ? x + 24 : x - 304;
+    const droite = flotteADroite ? x - largeurFiche - 24 < 110 : x + 24 + largeurFiche < libre;
+    const gauche = droite ? x + 24 : x - largeurFiche - 24;
     // D1462 : jamais par-dessus la barre des flottes, où l'on choisit celle qu'on envoie.
     const bas = flottes.length > 0 && !visite ? 62 : 12;
     // D1507 : elle monte assez pour tenir en entier quand la carte en a la place.
     const haut = Math.max(60, Math.min(hauteur - Math.max(200, hauteFiche) - bas, y - 40));
     // D1336 (Kewop, 20/12) : la fiche ne sort jamais par le bas ; plus longue que la place, elle défile. Sinon le bouton
     // « Envoyer », sous les cours d'une Métropole, restait hors de l'écran.
-    return `left:${Math.max(8, gauche)}px;top:${haut}px;max-height:${Math.max(200, hauteur - haut - bas)}px`;
+    return `width:${largeurFiche}px;left:${Math.max(8, gauche)}px;top:${haut}px;max-height:${Math.max(200, hauteur - haut - bas)}px`;
   });
 
   let filtres = $state(false);
@@ -3197,7 +3207,7 @@
           {#if reste !== null}
             <span class="flotte">{remplir(textes.jeu.combat.detruite_ici, { duree: quandRepousse(reste) })}</span>
           {:else}
-            <AttaquerRuche {vue} numero={menee.numero} {ruche} libelle={remplir(textes.jeu.combat.aller_attaquer, { nom: nomFlotte(vue, menee.numero) })} attaquer={() => void allerAttaquer()} />
+            <AttaquerRuche {vue} numero={menee.numero} {ruche} libelle={remplir(textes.jeu.combat.aller_attaquer, { nom: nomFlotte(vue, menee.numero) })} attaquer={() => void allerAttaquer()} fixe />
           {/if}
         {/if}
       {:else if menee && demande}
@@ -4314,7 +4324,6 @@
   .fiche {
     position: absolute;
     z-index: 4;
-    width: 280px;
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 10px 12px 12px;

@@ -250,6 +250,10 @@ pub struct Combat {
     pub lieu: Option<Point>,
     /// Tous les véhicules sont à 0 % : la flotte est rapatriée, sa soute perdue (D40).
     pub flotte_detruite: bool,
+    /// D1516 : le plan d'assaut d'une flotte contre une couvée, tel qu'il s'est joué.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub assaut: Option<crate::plan_defense::PlanJoue>,
     /// Une vague contre la base (D607) : son issue. Sinon, une flotte contre une ruche.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -379,6 +383,7 @@ pub(crate) fn garder_structure(
             train: None,
             horde: None,
             structure: Some(structure),
+            assaut: None,
             meteo: None,
             modeles,
         },
@@ -454,22 +459,28 @@ pub fn livrer(d: &Donnees, etat: &mut EtatBase, numero: usize, ruche: usize, ins
     let garde = etat.couvees.get(&ruche).and_then(|c| c.garde);
     let tourelles = etat.couvees.get(&ruche).and_then(|c| c.tourelles);
     let choisie = &mut etat.flottes[numero];
-    let mut combat = jouer_defendue(
+    // D1516 : ses ordres d'assaut.
+    let plan = crate::plan_defense::plan_assaut(d, choisie, ruche, niveau);
+    let mut combat = jouer_assaut(
         d,
         choisie,
         (numero, ruche, niveau),
         entamee,
         (presentes, garde, tourelles),
         instant,
+        Some(plan),
     );
     combat.lieu = lieu;
     let fin = combat.sante.last().cloned().unwrap_or_default();
+    choisie.ranger(d);
+    let avant = choisie.clone();
     consommer(d, choisie, &combat, Camp::Assaillant);
     for (u, h) in combat.unites.iter().zip(&fin) {
         if let Some(i) = u.vaisseau {
             choisie.vaisseaux[i].degats_pct = ((1.0 - h) * 100.0).clamp(0.0, 100.0);
         }
     }
+    crate::plan_defense::payer_assaut(d, choisie, &avant, &combat);
     if combat.flotte_detruite {
         choisie.tomber(d, base);
     }
@@ -580,6 +591,7 @@ impl Combat {
             train: None,
             horde: None,
             structure: None,
+            assaut: None,
             meteo: None,
             modeles: Vec::new(),
         }
@@ -1008,8 +1020,29 @@ pub fn jouer_defendue(
     flotte: &Flotte,
     (numero, ruche, niveau): (usize, usize, usize),
     entamee: f64,
+    stock: (usize, Option<f64>, Option<usize>),
+    instant: i64,
+) -> Combat {
+    jouer_assaut(
+        d,
+        flotte,
+        (numero, ruche, niveau),
+        entamee,
+        stock,
+        instant,
+        None,
+    )
+}
+
+/// D1516 : le même combat, la flotte suivant son plan d'assaut. Sans plan : « Feu à volonté » et une couvée sans manœuvre.
+pub(crate) fn jouer_assaut(
+    d: &Donnees,
+    flotte: &Flotte,
+    (numero, ruche, niveau): (usize, usize, usize),
+    entamee: f64,
     (presentes, garde, tourelles): (usize, Option<f64>, Option<usize>),
     instant: i64,
+    plan: Option<crate::plan_defense::Plan>,
 ) -> Combat {
     let r = &d.flottes.combat;
     let (unites, profils, sante) = camps_ruche(
@@ -1025,7 +1058,7 @@ pub fn jouer_defendue(
         gardes_max: r.gardes_max,
     };
     let meteo = crate::dangers::meteo(d, flotte.position_a(instant), instant);
-    let (sante, salves) = echanger(
+    let (sante, salves) = echanger_au_plan(
         d,
         &unites,
         &profils,
@@ -1033,7 +1066,10 @@ pub fn jouer_defendue(
         &regle,
         Hasard::nouveau(instant, ruche, numero),
         meteo.as_ref(),
+        plan.as_ref(),
     );
+    let missiles = salves.first().is_some_and(|s| s.iter().any(|t| t.missile));
+    let assaut = plan.map(|p| p.joue(missiles, salves.len()));
     let fin = sante.last().cloned().unwrap_or_default();
     let ruche_detruite = unites
         .iter()
@@ -1057,6 +1093,7 @@ pub fn jouer_defendue(
         train: None,
         horde: None,
         structure: None,
+        assaut,
         meteo,
         modeles: Vec::new(),
     }
@@ -1153,6 +1190,8 @@ fn camps_ruche(
 #[serde(rename_all = "snake_case")]
 pub enum AvisAttaque {
     Perdu,
+    /// D1516 : la ruche ne tombera pas cette fois, mais la flotte tient : un assaut d'usure.
+    Usure,
     Serre,
     Favorable,
 }
@@ -1179,6 +1218,9 @@ pub struct Estimation {
     pub perdus: f64,
     pub reste_ruche_pct: f64,
     pub avis: AvisAttaque,
+    /// D1516 : les ordres d'assaut de la flotte, et les manœuvres de la couvée qu'elle connaît.
+    pub ordres: crate::plan_defense::Ordres,
+    pub manoeuvres: Vec<crate::plan_defense::Manoeuvre>,
 }
 
 /// D1432 : le nombre de combats joués à blanc : la part de victoires est connue à une dizaine de points près, ce qui
@@ -1220,8 +1262,16 @@ pub fn estimer(
     };
     let meteo = crate::dangers::meteo(d, lieu, instant);
     let (mut victoires, mut defaites, mut perdus, mut reste) = (0, 0, 0, 0.0);
+    let vues = crate::plan_defense::manoeuvres_vues_assaut(d, etat, flotte, ruche, niveau);
     for tirage in 0..TIRAGES {
-        let (santes, _) = echanger(
+        let plan = crate::plan_defense::plan_assaut_estime(
+            d,
+            flotte,
+            ruche,
+            niveau,
+            (vues, tirage as i64),
+        );
+        let (santes, _) = echanger_au_plan(
             d,
             &unites,
             &profils,
@@ -1229,6 +1279,7 @@ pub fn estimer(
             &regle,
             Hasard::nouveau(tirage as i64, ruche, numero),
             meteo.as_ref(),
+            Some(&plan),
         );
         let fin = santes.last().cloned().unwrap_or_default();
         let ruche_a = unites
@@ -1289,9 +1340,16 @@ pub fn estimer(
             AvisAttaque::Favorable
         } else if victoires_pct < PERDU_PCT && defaites_pct >= 50.0 {
             AvisAttaque::Perdu
+        } else if victoires_pct < PERDU_PCT {
+            AvisAttaque::Usure
         } else {
             AvisAttaque::Serre
         },
+        ordres: flotte.assaut,
+        manoeuvres: crate::plan_defense::manoeuvres_couvee(d, ruche, niveau)
+            .into_iter()
+            .take(vues)
+            .collect(),
     })
 }
 
@@ -1823,7 +1881,8 @@ pub(crate) fn echanger(
     echanger_au_plan(d, unites, profils, sante, cible, hasard, meteo, None)
 }
 
-/// D1500 : les mêmes salves, la défense obéissant à un plan (`plan`) temps par temps. Sans plan, rien ne change.
+/// D1500 : les mêmes salves, le camp du joueur (la base, ou la flotte qui donne l'assaut, D1516) obéissant à un plan
+/// (`plan`) temps par temps. Sans plan, rien ne change.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn echanger_au_plan(
     d: &Donnees,
@@ -1870,9 +1929,9 @@ pub(crate) fn echanger_au_plan(
             if avant[de] <= 0.0 {
                 continue;
             }
-            // D1500 : les ordres du joueur sur les tirs de la défense, les manœuvres de l'Essaim sur les deux.
-            let defend = u.camp == Camp::Defenseur;
-            let (tirs_par_arme, force, precision) = if defend {
+            // D1500 : les ordres du joueur sur les tirs de son camp, les manœuvres de l'Essaim sur les deux.
+            let commande = plan.is_some_and(|p| u.camp == p.camp);
+            let (tirs_par_arme, force, precision) = if commande {
                 (
                     effet.tirs,
                     effet.puissance,
@@ -1916,7 +1975,7 @@ pub(crate) fn echanger_au_plan(
                     j += 1;
                 }
                 let mut vers = cibles[j];
-                if defend && effet.concentre {
+                if commande && effet.concentre {
                     vers = concentrer(r, arme, profils, &cibles, &apres).unwrap_or(vers);
                 }
                 let touche = hasard.suivant() < precision;
@@ -2160,6 +2219,7 @@ pub(crate) fn jouer_au_plan(
         train: None,
         horde: None,
         structure: None,
+        assaut: None,
         meteo,
         modeles: Vec::new(),
         unites,
@@ -2489,6 +2549,257 @@ mod tests {
                     1 + ruche
                 );
             }
+        }
+    }
+
+    /// D1516 : les ordres d'une flotte qui lit la fiche : à chaque manœuvre vue, l'ordre qui l'annule, sinon la Surcharge.
+    fn ordres_contre(
+        d: &Donnees,
+        vues: &[crate::plan_defense::Manoeuvre],
+    ) -> crate::plan_defense::Ordres {
+        let mut ordres = crate::plan_defense::Ordres::default();
+        for (k, m) in vues.iter().enumerate() {
+            let choix = d.plan_defense.ordres.iter().find(|o| o.perce == Some(*m));
+            let choix = choix.map_or(crate::plan_defense::OrdreTir::Surcharge, |o| o.id);
+            if !ordres[..k].contains(&choix) {
+                ordres[k] = choix;
+            }
+        }
+        ordres
+    }
+
+    /// D1516 : une flotte devant une couvée toujours debout, pour les essais du plan d'assaut.
+    fn devant_une_couvee(n: usize) -> EtatBase {
+        let mut etat = EtatBase::neuve(0);
+        etat.flottes = vec![flotte(n, 2)];
+        for ruche in [0, 2] {
+            etat.couvees.insert(
+                ruche,
+                Couvee {
+                    nee_le: 0,
+                    sante: 1.0,
+                    point: None,
+                    essaim: None,
+                    gestion: None,
+                    garde: None,
+                    tourelles: None,
+                    detruite: false,
+                },
+            );
+        }
+        etat
+    }
+
+    /// D1516 : bien commander l'assaut ôte plus à la couvée et sauve des véhicules ; ne rien ordonner coûte.
+    #[test]
+    fn bien_commander_l_assaut() {
+        use crate::plan_defense::{manoeuvres_couvee, plan_assaut, Ordres};
+        let d = donnees();
+        let bilan = |ordres: &dyn Fn(usize) -> Ordres| {
+            let (mut ote, mut reste) = (0.0, 0.0);
+            for ruche in 0..24 {
+                let mut f = flotte(3, 2);
+                f.assaut = ordres(ruche);
+                for k in 0..12 {
+                    let plan = plan_assaut(d, &f, ruche, 2);
+                    let i = 1_000 + k * 7919;
+                    let stock = (1, None, None);
+                    let c = jouer_assaut(d, &f, (0, ruche, 2), 1.0, stock, i, Some(plan));
+                    let fin = c.sante.last().unwrap();
+                    for (u, h) in c.unites.iter().zip(fin) {
+                        match u.genre.as_str() {
+                            "ruche" => ote += 1.0 - h,
+                            "tank" => reste += h,
+                            _ => {}
+                        }
+                    }
+                }
+            }
+            (ote, reste)
+        };
+        let rien = bilan(&|_| Ordres::default());
+        let bien = bilan(&|r| ordres_contre(d, &manoeuvres_couvee(d, r, 2)));
+        assert!(bien.0 > rien.0 * 1.3, "{bien:?} contre {rien:?}");
+        assert!(bien.1 > rien.1 * 1.3, "{bien:?} contre {rien:?}");
+    }
+
+    /// D1516 : le combat garde le plan joué ; le premier assaut montre les manœuvres de la couvée, les suivants les
+    /// connaissent d'avance tant qu'elle n'a pas grandi.
+    #[test]
+    fn le_premier_assaut_eclaire_les_suivants() {
+        use crate::plan_defense::{manoeuvres_couvee, OrdreTir::*};
+        let d = donnees();
+        let mut etat = devant_une_couvee(12);
+        let ruche = 2;
+        let i = 1_000;
+        let niveau = niveau_ruche(d, &etat, ruche, i);
+        let toutes = manoeuvres_couvee(d, ruche, niveau);
+        let avant = estimer(d, &etat, 0, ruche, i).unwrap();
+        assert_eq!(avant.manoeuvres, toutes[..1]);
+        let ordres = [Rempart, Barrage, Volonte];
+        crate::plan_defense::regler_assaut(&mut etat, 0, ordres).unwrap();
+        assert_eq!(estimer(d, &etat, 0, ruche, i).unwrap().ordres, ordres);
+        livrer(d, &mut etat, 0, ruche, i);
+        let plan = etat.combats[0].assaut.clone().expect("le plan joué");
+        assert_eq!((plan.ordres, plan.manoeuvres), (ordres, toutes));
+        assert!(plan.debuts[2] < etat.combats[0].salves.len());
+        // La même couvée, encore debout : tout est connu ; une autre, non.
+        let apres = estimer(d, &etat, 0, ruche, i + 60).unwrap();
+        assert_eq!(apres.manoeuvres, toutes);
+        assert_eq!(estimer(d, &etat, 0, 0, i + 60).unwrap().manoeuvres.len(), 1);
+    }
+
+    /// D1516 : la Surcharge use les véhicules sans jamais les achever, le Barrage brûle des munitions en plus.
+    #[test]
+    fn les_ordres_d_assaut_ont_un_prix() {
+        use crate::plan_defense::{regler_assaut, OrdreTir::*};
+        let d = donnees();
+        let mener = |ordres| {
+            let mut etat = devant_une_couvee(12);
+            regler_assaut(&mut etat, 0, ordres).unwrap();
+            livrer(d, &mut etat, 0, 2, 1_000);
+            let c = etat.combats[0].clone();
+            let kg = etat.flottes[0].soute["munitions_magique"];
+            (etat.flottes[0].clone(), c, 1_000.0 - kg)
+        };
+        let (_, _, sans) = mener([Volonte; 3]);
+        let (_, _, avec) = mener([Barrage, Volonte, Volonte]);
+        assert!(
+            sans > 0.0 && (avec - sans * 1.5).abs() < 1e-6,
+            "{sans} {avec}"
+        );
+        let (f, c, _) = mener([Surcharge, Volonte, Volonte]);
+        let usure =
+            d.plan_defense.assaut.usure_x * d.plan_defense.ordre(Surcharge).unwrap().usure_pct;
+        assert_eq!(c.assaut.as_ref().unwrap().usure_pct, usure);
+        for (u, h) in c.unites.iter().zip(c.sante.last().unwrap()) {
+            let Some(i) = u.vaisseau else { continue };
+            let combat = (1.0 - h) * 100.0;
+            let attendu = if combat < 99.0 {
+                (combat + usure).min(99.0)
+            } else {
+                combat
+            };
+            assert!((f.vaisseaux[i].degats_pct - attendu).abs() < 1e-6);
+        }
+        // Un ordre ne sert qu'une fois, et il faut une flotte.
+        let mut etat = devant_une_couvee(1);
+        assert!(regler_assaut(&mut etat, 0, [Barrage, Barrage, Volonte]).is_err());
+        assert!(regler_assaut(&mut etat, 7, [Volonte; 3]).is_err());
+    }
+
+    /// D1516 : le banc du plan d'assaut : ce qu’un assaut ôte à la couvée et la part de flottes perdues, sans plan (la règle d'avant), sans
+    /// ordre, avec la première manœuvre connue, avec toutes (un Sonar), et avec le meilleur plan. À lancer à la main.
+    #[test]
+    #[ignore]
+    fn banc_du_plan_d_assaut() {
+        use crate::plan_defense::{manoeuvres_couvee, permis, plan_assaut, OrdreTir::*, Ordres};
+        let d = donnees();
+        let tous = [Volonte, Barrage, Concentre, Surcharge, Rempart];
+        let mut plans: Vec<Ordres> = Vec::new();
+        for a in tous {
+            for b in tous {
+                plans.extend(tous.map(|c| [a, b, c]).iter().filter(|o| permis(o)));
+            }
+        }
+        for (n, t, niveau) in [
+            (1, 1, 1),
+            (1, 2, 1),
+            (2, 2, 1),
+            (2, 2, 2),
+            (3, 2, 2),
+            (4, 2, 3),
+            (6, 2, 4),
+            (8, 3, 5),
+        ] {
+            let mesurer = |ordres: &dyn Fn(usize) -> Option<Ordres>| {
+                let (mut ote, mut perdu, mut essais, mut salves, mut sante) = (0.0, 0, 0, 0, 0.0);
+                for ruche in 0..24 {
+                    let mut f = flotte(n, t);
+                    let o = ordres(ruche);
+                    f.assaut = o.unwrap_or_default();
+                    for k in 0..12 {
+                        let plan = o.map(|_| plan_assaut(d, &f, ruche, niveau));
+                        let i = 1_000 + k * 7919;
+                        let c =
+                            jouer_assaut(d, &f, (0, ruche, niveau), 1.0, (1, None, None), i, plan);
+                        let ruche = c.unites.iter().position(|u| u.genre == "ruche").unwrap();
+                        ote += 100.0 * (1.0 - c.sante.last().unwrap()[ruche]);
+                        perdu += usize::from(c.flotte_detruite);
+                        salves += c.salves.len();
+                        sante += c
+                            .unites
+                            .iter()
+                            .zip(c.sante.last().unwrap())
+                            .filter(|(u, _)| u.camp == Camp::Assaillant)
+                            .map(|(_, h)| h)
+                            .sum::<f64>()
+                            / n as f64;
+                        essais += 1;
+                    }
+                }
+                let pct = |x: usize| 100 * x / essais;
+                format!(
+                    "{:>5.1} % / {:>3} % / {:>3.0} % / {:.1}",
+                    ote / essais as f64,
+                    pct(perdu),
+                    100.0 * sante / essais as f64,
+                    salves as f64 / essais as f64
+                )
+            };
+            println!(
+                "{n} véhicule(s) × {t}, niveau {niveau} (ôté à la couvée / flotte perdue / santé / salves)"
+            );
+            println!("   avant   {}", mesurer(&|_| None));
+            println!("   rien    {}", mesurer(&|_| Some(Ordres::default())));
+            println!(
+                "   une vue {}",
+                mesurer(&|r| Some(ordres_contre(d, &manoeuvres_couvee(d, r, niveau)[..1])))
+            );
+            println!(
+                "   toutes  {}",
+                mesurer(&|r| Some(ordres_contre(d, &manoeuvres_couvee(d, r, niveau))))
+            );
+            let mut compte = std::collections::BTreeMap::new();
+            let meilleurs: Vec<Ordres> = (0..24)
+                .map(|ruche| {
+                    let note = |o: &Ordres| {
+                        let mut f = flotte(n, t);
+                        f.assaut = *o;
+                        (0..12)
+                            .map(|k| {
+                                let plan = plan_assaut(d, &f, ruche, niveau);
+                                let c = jouer_assaut(
+                                    d,
+                                    &f,
+                                    (0, ruche, niveau),
+                                    1.0,
+                                    (1, None, None),
+                                    500 + k * 7919,
+                                    Some(plan),
+                                );
+                                let fin = c.sante.last().unwrap();
+                                let r = c.unites.iter().position(|u| u.genre == "ruche").unwrap();
+                                f64::from(u8::from(c.ruche_detruite))
+                                    - fin[r]
+                                    - f64::from(u8::from(c.flotte_detruite))
+                            })
+                            .sum::<f64>()
+                    };
+                    let o = *plans
+                        .iter()
+                        .max_by(|a, b| note(a).total_cmp(&note(b)))
+                        .unwrap();
+                    for x in o {
+                        *compte.entry(format!("{x:?}")).or_insert(0) += 1;
+                    }
+                    o
+                })
+                .collect();
+            println!(
+                "   mieux   {}  {compte:?}",
+                mesurer(&|r| Some(meilleurs[r]))
+            );
         }
     }
 

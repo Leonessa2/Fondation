@@ -77,7 +77,8 @@ L'état d'avancement est en bas de cette page.
 
 | Lot | État |
 |---|---|
-| 1. Commander la défense | Fait (D1500, D1501). Ordres avant l'attaque, bilan dans le replay. |
+| 1. Commander la défense | Fait (D1500, D1501, D1515). Ordres avant l'attaque, bilan dans le replay et le rapport. |
+| 1 bis. Commander l'assaut | Fait (D1516, D1517) : les mêmes ordres pour une flotte qui attaque une couvée. |
 | 2. L'Appeau | Fait (D1502). |
 | 3. La base vivante | Fait (D1503, D1509). |
 | 4. Moins de clics | Fait (D1506, D1507, D1510, D1513), sauf « État » et « Dégâts » côte à côte dans l'en-tête : la maquette les met là, à décider avec Preda. |

@@ -204,6 +204,7 @@ fn ruche(d: &Donnees, etat: &EtatBase, instant: i64) -> usize {
 /// Le combat contre la horde d'un palier.
 fn combat(d: &Donnees, etat: &EtatBase, palier: u32, ordres: Ordres, instant: i64) -> Combat {
     let plan = Plan {
+        camp: crate::combat::Camp::Defenseur,
         regles: &d.plan_defense,
         ordres,
         manoeuvres: manoeuvres_palier(d, palier),
@@ -238,6 +239,7 @@ fn estimer(
         let mut m = manoeuvres(d, unites, (arrivee - k, ruche));
         m[..connues.len()].copy_from_slice(connues);
         let plan = Plan {
+            camp: crate::combat::Camp::Defenseur,
             regles: &d.plan_defense,
             ordres,
             manoeuvres: m,

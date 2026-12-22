@@ -321,9 +321,9 @@
       {/if}
     </section>
 
-    {#if combat.defense?.plan}
+    {#if combat.defense?.plan || combat.assaut}
       <section class="pnl plan">
-        <h2 class="ttl">{textes.jeu.plan.titre}{#if combat.defense.palier}<Etoiles n={combat.defense.etoiles} taille={18} />{/if}</h2>
+        <h2 class="ttl">{combat.assaut ? textes.jeu.plan.assaut.titre : textes.jeu.plan.titre}{#if combat.defense?.palier}<Etoiles n={combat.defense.etoiles} taille={18} />{/if}</h2>
         <Deroule {combat} />
       </section>
     {/if}

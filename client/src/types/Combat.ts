@@ -6,6 +6,7 @@ import type { IssueInterception } from "./IssueInterception";
 import type { IssueRaid } from "./IssueRaid";
 import type { IssueTrain } from "./IssueTrain";
 import type { Meteo } from "./Meteo";
+import type { PlanJoue } from "./PlanJoue";
 import type { Tir } from "./Tir";
 import type { UniteCombat } from "./UniteCombat";
 
@@ -33,6 +34,10 @@ lieu?: [number, number],
  * Tous les véhicules sont à 0 % : la flotte est rapatriée, sa soute perdue (D40).
  */
 flotte_detruite: boolean, 
+/**
+ * D1516 : le plan d'assaut d'une flotte contre une couvée, tel qu'il s'est joué.
+ */
+assaut?: PlanJoue, 
 /**
  * Une vague contre la base (D607) : son issue. Sinon, une flotte contre une ruche.
  */

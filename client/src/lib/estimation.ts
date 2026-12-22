@@ -14,7 +14,7 @@ export function cleEstimation(vue: VueBase, numero: number, ruche: number): stri
   if (!f) return '';
   const parties = (vue.etat.hordes ?? []).filter((h) => h.ruche === ruche && h.arrivee > vue.maintenant).length;
   const orages = (vue.dangers ?? []).map((g) => g.id).join(',');
-  return JSON.stringify([numero, ruche, f.vaisseaux, f.soute, vue.etat.couvees?.[ruche], vue.etat.ruches_detruites?.[ruche], parties, orages]);
+  return JSON.stringify([numero, ruche, f.vaisseaux, f.soute, f.assaut, vue.etat.combats?.length, vue.etat.couvees?.[ruche], vue.etat.ruches_detruites?.[ruche], parties, orages]);
 }
 
 export async function estimerAttaque(vue: VueBase, numero: number, ruche: number): Promise<Estimation | null> {

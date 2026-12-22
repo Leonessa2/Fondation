@@ -3,4 +3,4 @@
 /**
  * D1432 : ce qu'une attaque de ruche a de chances de donner, lu avant de la lancer.
  */
-export type AvisAttaque = "perdu" | "serre" | "favorable";
+export type AvisAttaque = "perdu" | "usure" | "serre" | "favorable";
