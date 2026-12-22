@@ -626,13 +626,14 @@
         "Avant-poste",
         "Colonie",
         "Colonie fortifiée",
-        "Place forte"
+        "Place forte",
+        "Citadelle"
       ],
       "replier": "Replier le carnet",
       "deplier": "Déplier le carnet",
       "y_aller": "Y aller",
       "voie_finie": "Voie accomplie.",
-      "fini": "Tous les buts sont atteints : cet avant-poste est une place forte.",
+      "fini": "Tous les buts sont atteints : cet avant-poste est une citadelle.",
       "atteint": "But atteint",
       "intro": "La Capitale aide les colonies qui avancent : chaque but atteint est payé.",
       "aide": "Aide : {aide}",
@@ -658,6 +659,14 @@
         "tourelles": "Pose une 4ᵉ tourelle (Périmètre niveau 4).",
         "vague": "Repousse une vraie vague de l’Essaim.",
         "couvee": "Détruis une couvée de l’Essaim.",
+        "appeau": "Appelle une horde avec l’Appeau et gagne une étoile.",
+        "etoiles": "Gagne 15 étoiles à l’Appeau.",
+        "trouvailles": "Ramasse 25 trouvailles sur la carte.",
+        "missions_toutes": "Accomplis 7 missions de Preum’s.",
+        "convoi": "Aligne 4 véhicules.",
+        "pieces": "Fabrique 10 pièces au Chantier.",
+        "commandement": "Monte le Commandement au niveau 10.",
+        "ligue": "Rejoins une ligue (Commandement niveau 25).",
         "preparatifs": "Première horde repoussée, la base était prête."
       }
     },

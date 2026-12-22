@@ -28,9 +28,11 @@
 
   const palier = $derived(Math.min(ouvert, appeau.palier ?? ouvert));
 
-  const PAR_PAGE = 5;
+  /** Cinq paliers en vue ; trois au téléphone (D1520) : à cinq, les étoiles se touchaient et les cases étaient trop étroites. */
+  let largeur = $state(0);
+  const parPage = $derived(largeur > 0 && largeur < 420 ? 3 : 5);
   let page = $state<number | null>(null);
-  const premier = $derived(page ?? Math.max(1, palier - 2));
+  const premier = $derived(page ?? Math.max(1, palier - (parPage >> 1)));
 
   // Le plan de ce palier : celui de la base, puis ce que le joueur y change ; rien ne part avant l'appel.
   const ordres = $derived((appeau.plans[palier] ?? vue.etat.plan_defense) as Ordres);
@@ -59,10 +61,10 @@
 </script>
 
 <Panneau titre={ta.titre} badge={total > 0 ? remplir(total > 1 ? ta.total : ta.total_1, { n: total }) : ''} ton="orange" aide={ta.aide}>
-  <div class="paliers">
-    <button class="fl" aria-label={ta.precedent} disabled={premier <= 1} onclick={() => (page = Math.max(1, premier - PAR_PAGE))}>‹</button>
+  <div class="paliers" bind:clientWidth={largeur}>
+    <button class="fl" aria-label={ta.precedent} disabled={premier <= 1} onclick={() => (page = Math.max(1, premier - parPage))}>‹</button>
     <ol>
-      {#each Array.from({ length: PAR_PAGE }, (_, i) => premier + i) as n (n)}
+      {#each Array.from({ length: parPage }, (_, i) => premier + i) as n (n)}
         <li>
           <button class="palier" class:choisi={n === palier} disabled={n > ouvert} aria-pressed={n === palier} aria-label={remplir(ta.palier, { n })} onclick={() => (appeau.palier = n)}>
             <b>{n}</b>
@@ -71,7 +73,7 @@
         </li>
       {/each}
     </ol>
-    <button class="fl" aria-label={ta.suivant} disabled={premier + PAR_PAGE > ouvert + 1} onclick={() => (page = premier + PAR_PAGE)}>›</button>
+    <button class="fl" aria-label={ta.suivant} disabled={premier + parPage > ouvert + 1} onclick={() => (page = premier + parPage)}>›</button>
   </div>
 
   {#if vu}
@@ -119,7 +121,8 @@
   }
   .paliers ol {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     gap: 8px;
   }
   .palier,
@@ -273,14 +276,10 @@
   }
   @container (max-width: 560px) {
     .paliers {
-      grid-template-columns: 34px minmax(0, 1fr) 34px;
       gap: 5px;
     }
     .paliers ol {
       gap: 5px;
-    }
-    .fl {
-      min-width: 34px;
     }
   }
 </style>

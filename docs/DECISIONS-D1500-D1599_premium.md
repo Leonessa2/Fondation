@@ -62,3 +62,12 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - La case de l'Hexatag n'est plus coupée en bas.
 
 **D1519 · 22/12/2026 · « Passer » et « Continuer » du replay répondent aussi pendant la prise en main.** Défaut né avec le nouveau tableau de bord du replay (D1501) : pendant que l'IA parle, le jeu grise tous les boutons ; ceux du replay étaient grisés aussi, et on n'en sortait que par la croix. Vérifié par un parcours complet sur PC, compte neuf, uniquement avec de vrais clics.
+
+**D1520 · 22/12/2026 · Le carnet va plus loin : 20 buts au lieu de 12.** Tout se finissait dans les premiers jours et rien n'annonçait ni l'Appeau ni les ligues.
+- Produire : 10 pièces au Chantier (1 500 TX), Commandement niveau 10 (2 500 TX), rejoindre une ligue (5 000 TX). Explorer : 25 trouvailles (1 500 TX et 300 kg de carburant), 7 missions de Preum's (2 000 TX), 4 véhicules (3 000 TX). Défendre : une étoile à l'Appeau, juste après la première vague (800 TX et 200 kg de munitions), puis 15 étoiles (3 000 TX).
+- Un cinquième rang, « Citadelle », à 16 buts.
+- « Y aller » ouvre l'Appeau lui-même. Pour la ligue, il ouvre le niveau du Commandement tant que la Chambre refuserait (niveau 25, D614).
+- Appeau au téléphone : trois paliers en vue au lieu de cinq, les étoiles se touchaient et les cases faisaient 38 px.
+- Mesuré au simulateur sur 120 jours, huit profils : la première étoile vient entre le premier et le quatrième jour, le Commandement 10 entre le 6e et le 41e jour (un profil sur huit ne l'atteint pas), 15 étoiles chez deux profils sur huit. Le joueur automatique n'achète pas de Recycleur, ne fabrique pas de pièces, n'attaque pas de couvée et ne rejoint pas de ligue : ces buts-là ne sont pas mesurés. PROVISOIRE : les cibles et les aides.
+- Le simulateur écrit maintenant le jour où chaque but est atteint.
+- Une base déjà avancée reçoit d'un coup, à sa prochaine action, les aides des nouveaux buts qu'elle a déjà atteints (au plus 19 300 TX si elle les a tous), comme lors de la première version du carnet (D1362).

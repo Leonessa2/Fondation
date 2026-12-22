@@ -52,6 +52,29 @@ mesure = "fonderie"
 cible = 1.0
 tx = 1500
 
+# D1520 : la suite du carnet. Après les premiers jours, un cap de plus dans chaque voie, jusqu'au grand choix du jeu : la
+# ligue (Commandement niveau 25, D614). L'Appeau (D1502) se propose juste après la première horde.
+[[but]]
+id = "pieces"
+voie = "produire"
+mesure = "pieces_fabriquees"
+cible = 10.0
+tx = 1500
+
+[[but]]
+id = "commandement"
+voie = "produire"
+mesure = "niveau_commandement"
+cible = 10.0
+tx = 2500
+
+[[but]]
+id = "ligue"
+voie = "produire"
+mesure = "ligue"
+cible = 1.0
+tx = 5000
+
 [[but]]
 id = "points"
 voie = "explorer"
@@ -83,6 +106,28 @@ cible = 2.0
 tx = 800
 
 [[but]]
+id = "trouvailles"
+voie = "explorer"
+mesure = "trouvailles"
+cible = 25.0
+tx = 1500
+objets = { carburant = 300.0 }
+
+[[but]]
+id = "missions_toutes"
+voie = "explorer"
+mesure = "missions"
+cible = 7.0
+tx = 2000
+
+[[but]]
+id = "convoi"
+voie = "explorer"
+mesure = "vehicules"
+cible = 4.0
+tx = 3000
+
+[[but]]
 id = "perimetre"
 voie = "defendre"
 mesure = "niveau_perimetre"
@@ -99,6 +144,14 @@ tx = 1000
 objets = { lingot_fer = 6.0 }
 
 [[but]]
+id = "appeau"
+voie = "defendre"
+mesure = "etoiles_appeau"
+cible = 1.0
+tx = 800
+objets = { munitions_magique = 200.0 }
+
+[[but]]
 id = "tourelles"
 voie = "defendre"
 mesure = "tourelles"
@@ -112,3 +165,10 @@ mesure = "couvees_detruites"
 cible = 1.0
 tx = 2500
 objets = { gen_bouclier_1 = 1.0 }
+
+[[but]]
+id = "etoiles"
+voie = "defendre"
+mesure = "etoiles_appeau"
+cible = 15.0
+tx = 3000

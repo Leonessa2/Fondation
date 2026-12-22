@@ -23,12 +23,12 @@ export type Voie = { id: VoieCarnet; buts: But[]; faits: number; prochain: But |
 const VOIES: VoieCarnet[] = ['produire', 'explorer', 'defendre'];
 
 /** D1459 : ces buts demandent un niveau : leur bouton ouvre l'onglet Niveau du bâtiment. */
-const NIVEAUX: Partial<Record<MesureCarnet, IdBatiment>> = { niveau_excavation: 'foreuse', niveau_perimetre: 'perimetre' };
+const NIVEAUX: Partial<Record<MesureCarnet, IdBatiment>> = { niveau_excavation: 'foreuse', niveau_perimetre: 'perimetre', niveau_commandement: 'commandement' };
 
 /** Ce que la base a déjà fait (les mêmes mesures que le moteur) et la page où continuer. */
 function mesures(vue: VueBase): Record<MesureCarnet, [fait: number, vers: string]> {
   const e = vue.etat;
-  const niveau = (id: 'foreuse' | 'perimetre'): number => e.batiments[id]?.niveau ?? 0;
+  const niveau = (id: 'foreuse' | 'perimetre' | 'commandement'): number => e.batiments[id]?.niveau ?? 0;
   const oui = (vrai: boolean): number => (vrai ? 1 : 0);
   return {
     niveau_excavation: [niveau('foreuse'), cheminBatiment('foreuse')],
@@ -43,6 +43,10 @@ function mesures(vue: VueBase): Record<MesureCarnet, [fait: number, vers: string
     vagues_repoussees: [e.combats.filter((c) => c.defense?.repoussee && !c.defense.tutoriel).length, cheminBatiment('perimetre')],
     tourelles: [e.tourelles.length, cheminCompagnie('defense_steel')],
     couvees_detruites: [e.combats.filter((c) => c.ruche_detruite).length, CHEMIN_PLANETE],
+    etoiles_appeau: [e.appeau.etoiles.reduce((n, x) => n + x, 0), cheminBatiment('perimetre')],
+    pieces_fabriquees: [e.pieces_fabriquees, cheminBatiment('chantier')],
+    niveau_commandement: [niveau('commandement'), cheminBatiment('commandement')],
+    ligue: [oui(e.ligue != null), `${CHEMIN_CAPITALE}/chambre`],
   };
 }
 
@@ -64,7 +68,9 @@ function trouvailleProche(vue: VueBase): string | undefined {
 export function voies(vue: VueBase): Voie[] {
   const m = mesures(vue);
   const trouvaille = trouvailleProche(vue);
-  const buts = (jeu.catalogue?.carnet.but ?? []).map((b) => ({ ...b, nom: nomBut(b.id), fait: m[b.mesure][0], vers: m[b.mesure][1], lieu: b.mesure === 'trouvailles' ? trouvaille : undefined, niveau: NIVEAUX[b.mesure] }));
+  // D1520 : la Chambre refuse avant ce niveau : le bouton de la ligue ouvre d'abord le niveau du Commandement.
+  const tropTot = (vue.etat.batiments.commandement?.niveau ?? 0) < (jeu.catalogue?.ligues.niveau_commandement ?? 0);
+  const buts = (jeu.catalogue?.carnet.but ?? []).map((b) => ({ ...b, nom: nomBut(b.id), fait: m[b.mesure][0], vers: m[b.mesure][1], lieu: b.mesure === 'trouvailles' ? trouvaille : undefined, niveau: b.mesure === 'ligue' && tropTot ? ('commandement' as const) : NIVEAUX[b.mesure] }));
   // Un but aidé le reste, même si la mesure redescend (un combat sort du journal, une tourelle se perd).
   const est = (b: But): boolean => vue.etat.carnet.includes(b.id) || b.fait >= b.cible;
   return VOIES.map((id) => {

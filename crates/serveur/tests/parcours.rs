@@ -1228,6 +1228,8 @@ async fn la_bourse_de_fret_et_le_train_logistic(base: PgPool) {
         etat.ajouter("plaque", 80.0);
         if logistic {
             etat.ligue = Some(Ligue::Logistic);
+            // D1520 : le but « ligue » du carnet, déjà payé.
+            etat.carnet.push("ligue".into());
             // D1403 : sa Gare, d'où il gère son train.
             if !etat.installes.contains(&moteur::types::IdBatiment::Gare) {
                 etat.installes.push(moteur::types::IdBatiment::Gare);
@@ -4718,6 +4720,8 @@ async fn les_courses_de_gare_en_gare(base: PgPool) {
         etat.ajouter("plaque", 10.0);
         if logistic {
             etat.ligue = Some(Ligue::Logistic);
+            // D1520 : le but « ligue » du carnet, déjà payé.
+            etat.carnet.push("ligue".into());
             // D1403 : sa Gare, d'où il gère son train.
             if !etat.installes.contains(&moteur::types::IdBatiment::Gare) {
                 etat.installes.push(moteur::types::IdBatiment::Gare);
@@ -5145,6 +5149,8 @@ async fn un_train_pille_par_une_autre_planete(base: PgPool) {
         Box::new(|e: &mut EtatBase| {
             e.tutoriel = TUTO_LIBRE;
             e.ligue = Some(Ligue::Logistic);
+            // D1520 : le but « ligue » du carnet, déjà payé.
+            e.carnet.push("ligue".into());
             // D1403 : sa Gare, d'où il gère son train.
             if !e.installes.contains(&moteur::types::IdBatiment::Gare) {
                 e.installes.push(moteur::types::IdBatiment::Gare);
@@ -5465,6 +5471,8 @@ async fn les_lignes_des_superviseurs(base: PgPool) {
         etat.ajouter("munitions", 300.0);
         if logistic {
             etat.ligue = Some(Ligue::Logistic);
+            // D1520 : le but « ligue » du carnet, déjà payé.
+            etat.carnet.push("ligue".into());
             // D1403 : sa Gare, d'où il gère son train.
             if !etat.installes.contains(&moteur::types::IdBatiment::Gare) {
                 etat.installes.push(moteur::types::IdBatiment::Gare);
@@ -5836,6 +5844,8 @@ async fn la_planete_du_train_intercepte_le_pilleur(base: PgPool) {
         Box::new(|e: &mut EtatBase| {
             e.tutoriel = TUTO_LIBRE;
             e.ligue = Some(Ligue::Logistic);
+            // D1520 : le but « ligue » du carnet, déjà payé.
+            e.carnet.push("ligue".into());
             // D1403 : sa Gare, d'où il gère son train.
             if !e.installes.contains(&moteur::types::IdBatiment::Gare) {
                 e.installes.push(moteur::types::IdBatiment::Gare);

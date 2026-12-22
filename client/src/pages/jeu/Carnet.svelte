@@ -10,7 +10,7 @@
   import { aller } from '../../lib/etat.svelte';
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
-  import { ouvrirNiveau } from '../../lib/onglets.svelte';
+  import { ouvrirAppeau, ouvrirNiveau } from '../../lib/onglets.svelte';
   import { TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
@@ -75,6 +75,8 @@
                 <p class="but">{b.nom}</p>
                 {#if b.lieu}
                   <button class="btn sm" onclick={() => voir(b.lieu!)}>{t.y_aller}</button>
+                {:else if b.mesure === 'etoiles_appeau'}
+                  <button class="btn sm" onclick={ouvrirAppeau}>{t.y_aller}</button>
                 {:else if b.niveau}
                   <button class="btn sm" onclick={() => ouvrirNiveau(b.niveau!)}>{t.y_aller}</button>
                 {:else}

@@ -213,6 +213,20 @@ fn main() {
             etat.appeau.ouvert() - 1,
             etat.appeau.etoiles.iter().map(|&e| u32::from(e)).sum::<u32>()
         );
+        // D1520 : le carnet, but par but, et le jour où chacun est atteint.
+        let mut buts: Vec<(i64, &str)> =
+            joueur.buts.iter().map(|(b, t)| (*t, b.as_str())).collect();
+        buts.sort_unstable();
+        let buts: Vec<String> = buts
+            .iter()
+            .map(|(t, b)| format!("{b} j{:.1}", (*t - DEBUT) as f64 / 86_400.0))
+            .collect();
+        eprintln!(
+            "  carnet {}/{} : {}",
+            buts.len(),
+            d.carnet.buts.len(),
+            buts.join(" · ")
+        );
         if std::env::var("SIM_TRACE").is_ok_and(|n| n == joueur.profil.nom) {
             let mut contenu: Vec<(&String, f64)> = etat
                 .entrepot

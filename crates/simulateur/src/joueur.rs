@@ -43,6 +43,8 @@ pub struct Joueur {
     pub butin: BTreeMap<String, f64>,
     /// Le jour où certaines choses sont arrivées pour la première fois.
     pub premieres: BTreeMap<&'static str, i64>,
+    /// D1520 : quand chaque but du carnet a été atteint.
+    pub buts: BTreeMap<String, i64>,
     vagues_perdues_vues: u32,
     journal_vu: i64,
     /// D1316 : les événements de la carte qu'il a ramassés (ou tentés), et combien de camps de bandits il a pris.
@@ -74,6 +76,7 @@ impl Joueur {
             trouvailles: 0,
             butin: BTreeMap::new(),
             premieres: BTreeMap::new(),
+            buts: BTreeMap::new(),
             vagues_perdues_vues: 0,
             journal_vu: i64::MIN,
             pris: std::collections::BTreeSet::new(),
@@ -122,6 +125,13 @@ impl Joueur {
         heures.sort_unstable();
         heures.dedup();
         heures
+    }
+
+    /// D1520 : les buts du carnet atteints, au moment où ils le sont.
+    fn noter_carnet(&mut self, etat: &EtatBase, t: i64) {
+        for but in &etat.carnet {
+            self.buts.entry(but.clone()).or_insert(t);
+        }
     }
 
     fn noter_premiere(&mut self, quoi: &'static str, t: i64) {
@@ -226,6 +236,7 @@ impl Joueur {
             self.noter_premiere("fonderie", t);
         }
         self.quais_pleins = j.quais_pleins;
+        self.noter_carnet(etat, t);
         t
     }
 
