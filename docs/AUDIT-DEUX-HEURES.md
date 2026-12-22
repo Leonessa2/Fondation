@@ -88,6 +88,7 @@ L'état d'avancement est en bas de cette page.
 | 8. Deuxième passage | Fait (D1520 à D1524) : carnet à 20 buts, flottes arrivées, roche en un clic, attaque perdue réparée, alerte de la Centrale. |
 | 9. Montrer l'originalité tôt | Fait (D1525) : les épreuves de montage de l'Ordre, à la Capitale dès le jeu libre, sur PC et au doigt. |
 | 10. Le joueur peu présent | Fait (D1527) : une machine à l'arrêt tire moins de courant, le Régulateur en profite. |
+| 11. La stratégie entre colons | Fait (D1528) : les raids se décident ordre contre ordre, sans voir ceux d’en face, puis se regardent en replay. |
 
 ## Rejoué après les changements
 

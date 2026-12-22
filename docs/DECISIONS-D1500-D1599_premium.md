@@ -120,3 +120,16 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Mesuré**, huit profils, quatre tirages, 30 jours. La règle seule : + 3 % de niveau moyen (Du soir : + 6 niveaux, à chaque tirage ; les autres profils bougent dans le bruit). Le Régulateur seul : + 11 %.
 - Simulateur : il achète le Régulateur dès qu'il a deux fois son prix. Un défaut de jugement est corrigé : à la main, il réglait la Centrale à 110 % de la demande, puis refusait de monter ses bâtiments faute de marge. Ce défaut lui coûtait 7 % : **les anciennes mesures sont un peu trop basses**.
 - Reste, pour plus tard : l'économie a deux issues. Un « Régulier » finit vers 60 ou vers 92 au jour 30, rarement entre les deux. Dans la partie basse, le charbon prend 67 % des dépenses, contre 46 % dans l'autre. Le prix du charbon (0,1 TX le kg, BIBLE §8.7) n'est pas touché : le rythme dépasse déjà celui de D1143.
+
+**D1528 · 22/12/2026 · Ordres de raid : ordre contre ordre entre colons** (Preda, 22/12 : « on ne vit jamais le combat en temps réel, on ne voit que des replays » : tout se décide donc avant).
+- L'assaillant donne trois ordres à sa flotte, un par temps, dans la fiche de la colonie ; il peut les changer jusqu'à l'arrivée depuis la page de la flotte. La base suit son plan de défense permanent (Périmètre), et tout ce qui la défend avec elle.
+- **Un ordre annule celui d'en face, en rond** : Tir de barrage annule Tir concentré, qui annule Rempart, qui annule Surcharge, qui annule Tir de barrage. Un ordre annulé vaut « Feu à volonté » à 75 %, et coûte quand même.
+- **Les ordres d'en face sont cachés.** Après un raid, le rapport montre ceux des deux colons, et la fiche de la colonie rappelle les siens au raid suivant : elle a pu en changer. C'est là que se joue la partie.
+- Coûts : ceux de l'assaut (D1516) pour la flotte, ceux de la défense (D1500) pour la base. L'usure des ordres ne fait jamais tomber une base.
+- Un raid est court (4 à 9 salves) : son premier temps dure 1 salve, le deuxième 2, le reste est le Corps à corps.
+- **Pas d'ordres dans une interception** (flotte contre flotte) : mesuré, elle tient en une ou deux salves ; seul le premier ordre aurait compté.
+- Le raid se voit en replay des deux côtés (mené, subi), avec les ordres et le bilan. « Raid subi · … » nomme l'assaillant dans la liste des rapports.
+- Mesuré au banc (raid de 14 Buggys armés contre une base au niveau 5, ce que garde la flotte moins ce que garde la base, en points) : − 50 sans ordre des deux côtés ; − 10 avec le meilleur plan contre une base sans plan ; − 73 avec le pire. Avec 9 Buggys : − 79, − 63, − 88. Chaque plan a un plan qui le bat. PROVISOIRE : tous les chiffres.
+- **Une base sans plan de défense tient moins bien qu'avant face à une flotte qui donne des ordres.**
+- Simulateur : chaque raid tire ses ordres au hasard des deux côtés. Rien ne bouge sur 60 jours : son pillard n'envoie qu'un Buggy, détruit à chaque fois (constat de D1319, Q-K312 toujours ouverte : il faut une quinzaine de véhicules pour piller).
+- Corrigé au passage : « Rapport détaillé », dans le bilan du replay, n'ouvrait pas le rapport ; au téléphone couché, les boutons de ce bilan sortaient de l'écran ; en 1024 × 768, le bandeau « Visite » écrasait son texte.
