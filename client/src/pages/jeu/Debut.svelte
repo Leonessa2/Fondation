@@ -191,8 +191,10 @@
     justify-content: flex-end;
     gap: 4px;
     width: var(--item);
-    height: var(--item);
-    padding: 4px;
+    /* D1518 : la case grandit si le texte grandit (12 px au téléphone) : son nom n'est plus coupé en bas. */
+    height: auto;
+    min-height: var(--item);
+    padding: 4px 4px 6px;
     overflow: hidden;
     background: rgba(2, 6, 14, 0.7);
     border: 1px solid rgba(120, 190, 255, 0.22);

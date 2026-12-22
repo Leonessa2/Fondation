@@ -884,16 +884,18 @@
   $effect(() => () => cancelAnimationFrame(voyage));
 
   /** Cadre plusieurs points dans la partie libre de la carte (`bas` : hauteur cachée en bas). */
-  function cadrer(points: Point[], bas = 0) {
+  function cadrer(points: Point[], bas = 0, cote = 0) {
     if (largeur === 0 || hauteur === 0 || points.length === 0) return;
     const ecarts = points.map((p) => ecart(points[0], p));
     const xs = ecarts.map((e) => e[0]);
     const ys = ecarts.map((e) => e[1]);
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
     const plein = Math.max(largeur / carte.largeur, hauteur / carte.hauteur);
-    const tient = Math.min((libre - 180) / Math.max(1, x1 - x0), (hauteur - bas - 230) / Math.max(1, y1 - y0)) / plein;
+    // D1518 : `cote`, ce que la fiche couvre à droite (téléphone couché) ; les marges y sont plus petites, la carte aussi.
+    const [mx, my] = ui.couche ? [100, 130] : [180, 230];
+    const tient = Math.min((libre - cote - mx) / Math.max(1, x1 - x0), (hauteur - bas - my) / Math.max(1, y1 - y0)) / plein;
     const zoom = Math.max(1, Math.min(NIVEAUX[2].z, tient));
-    const decale = (largeur - libre) / 2 / (plein * zoom);
+    const decale = (largeur - libre + cote) / 2 / (plein * zoom);
     voyager([points[0][0] + (x0 + x1) / 2 + decale, points[0][1] + (y0 + y1) / 2 + bas / 2 / (plein * zoom)], zoom);
   }
 
@@ -2178,10 +2180,10 @@
     const cle = fiche.bastion !== undefined ? `bastion:${fiche.bastion}` : fiche.id === 'capitale' ? 'capitale' : `metropole:${fiche.id}`;
     return vue.etat.vivres?.[cle] ?? null;
   });
-  // Sur téléphone, la fiche couvre le bas de la carte : le trajet proposé se montre au-dessus.
+  // Sur téléphone, la fiche couvre le bas de la carte : le trajet proposé se montre au-dessus. Couché, elle est à droite.
   $effect(() => {
     if (!ui.etroit || apercu === null) return;
-    untrack(() => cadrer([placeDe(menee!.flotte, heure()), fiche!.point], 260));
+    untrack(() => cadrer([placeDe(menee!.flotte, heure()), fiche!.point], ui.couche ? 0 : 260, ui.couche ? 352 : 0));
   });
   async function envoyer() {
     if (fiche === null || menee === null) return;
@@ -4691,6 +4693,29 @@
   .etroit .fiche.haute {
     bottom: 120px;
     max-height: calc(100% - 128px);
+  }
+  /* D1518 : téléphone couché, la fiche au-dessus de la barre des flottes n'avait plus de place (son bouton passait sous
+     l'en-tête) : elle se tient à droite, sur toute la hauteur, et la barre des flottes à sa gauche. */
+  :global(.cadre.couche) .etroit .fiche {
+    --large: clamp(300px, 52%, 344px);
+    left: auto;
+    top: 8px;
+    bottom: auto;
+    width: var(--large);
+    box-sizing: border-box;
+    max-height: calc(100% - 16px);
+  }
+  :global(.cadre.couche) .etroit:has(> .fiche) .flottes {
+    right: calc(clamp(300px, 52%, 344px) + 16px);
+    max-width: none;
+    width: auto;
+  }
+  :global(.cadre.couche) .etroit:has(> .fiche) .ordre {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+  :global(.cadre.couche) .etroit:has(> .fiche) .ordre .quoi {
+    flex-basis: 90px;
   }
   .etroit .ordre .btn {
     padding: 0 9px;

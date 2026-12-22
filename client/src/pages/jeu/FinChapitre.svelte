@@ -262,6 +262,37 @@
       display: none;
     }
   }
+  /* D1518 : téléphone couché, le bandeau se posait sur le bouton à toucher : il tient dans l'en-tête, avant le portrait. */
+  @media (max-height: 480px) and (min-width: 600px) and (max-width: 900px) {
+    .fete.chapitre:not(.final),
+    .fete:not(.chapitre):not(.final) {
+      top: 58px;
+      bottom: auto;
+      left: auto;
+      right: 82px;
+      width: 270px;
+      transform: none;
+      animation-name: entree-colonne;
+    }
+    .fete.chapitre:not(.final) {
+      top: 3px;
+      right: 62px;
+      width: 250px;
+      padding: 5px 10px;
+    }
+    .fete.chapitre:not(.final) .numero {
+      margin: 0;
+      letter-spacing: 0.06em;
+    }
+    .fete.chapitre:not(.final) h2 {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.15;
+    }
+    .fete.chapitre:not(.final) .acquis {
+      display: none;
+    }
+  }
   @keyframes entree {
     from {
       opacity: 0;

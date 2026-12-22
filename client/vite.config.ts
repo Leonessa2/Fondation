@@ -18,8 +18,22 @@ const texteMinimal = {
   },
 };
 
+// D1518 : la typographie française des textes du jeu. Un « : », un « ? », un guillemet fermant ou une unité (« 60 TX »)
+// ne passe jamais seul à la ligne : son espace devient insécable. Fait ici, une fois, pour écrire fr.json au naturel.
+const typographie = {
+  name: 'typographie',
+  enforce: 'pre' as const,
+  transform(source: string, id: string) {
+    if (!id.endsWith('/textes/fr.json')) return null;
+    return source
+      .replace(/(?<=\S) (?=[:;!?»])/g, '\u00a0')
+      .replace(/« /g, '«\u00a0')
+      .replace(/(?<=[\d}]) (?=(?:TX|Ax|kg|MW|km|CPU|%)(?![\wÀ-ÿ]))/g, '\u00a0');
+  },
+};
+
 export default defineConfig({
-  plugins: [svelte()],
+  plugins: [typographie, svelte()],
   css: { postcss: { plugins: [texteMinimal] } },
   build: {
     target: 'es2022',

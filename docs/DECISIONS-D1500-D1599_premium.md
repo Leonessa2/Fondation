@@ -53,3 +53,10 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - Pas encore : raids entre colons, trains, structures, hordes en marche. Le joueur automatique du simulateur n'attaque pas de couvée : rien à lui apprendre.
 
 **D1517 · 22/12/2026 · Une couvée se touche dès qu'on la voit** : son repère ne se dessine qu'en K42 (D569, D702), mais toucher son mucus ouvre maintenant sa fiche à tous les zooms. Fiche plus large, « Attaquer » toujours visible en bas.
+
+**D1518 · 22/12/2026 · Prise en main rejouée au téléphone, debout et couché** (deux comptes neufs, Célean et Aliare, jusqu'au jeu libre).
+- Couché, la fiche d'un lieu de la carte s'ouvrait au-dessus de la barre des flottes, sur 50 à 130 px : son bouton pouvait passer sous l'en-tête pendant que l'IA parlait. Elle se tient maintenant à droite, sur toute la hauteur ; la barre des flottes et le trajet proposé restent visibles à gauche.
+- Couché, le bandeau « Chapitre terminé » se posait sur le bouton à toucher : il tient dans l'en-tête.
+- Aucune touche de clavier (« [Échap] ») ne s'affiche sur un écran tactile.
+- Typographie : l'espace devant « : ; ! ? » », après « « » et devant une unité (« 60 TX ») devient insécable à la construction (`vite.config.ts`). `fr.json` s'écrit toujours au naturel. 1 372 endroits corrigés d'un coup.
+- La case de l'Hexatag n'est plus coupée en bas.
