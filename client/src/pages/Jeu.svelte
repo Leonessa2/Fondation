@@ -74,6 +74,7 @@
   import { session } from '../lib/etat.svelte';
   import type { EtatPrologue } from '../types/EtatPrologue';
   import FinChapitre from './jeu/FinChapitre.svelte';
+  import GrandMoment from './jeu/GrandMoment.svelte';
   import Montee from './jeu/Montee.svelte';
   import { deplierBarres, tasser } from '../lib/tasser.svelte';
   import Alerte from './jeu/Alerte.svelte';
@@ -629,6 +630,7 @@
     {#if arrivee}<Arrivee planete={jeu.planete} depuis={apresPrologue ? 2 : 0} fin={finirArrivee} />{/if}
     <FinChapitre />
     <Montee bas={ui.etroit ? hautBas : 0} />
+    <GrandMoment />
     <Alerte />
     {#if ui.colon !== null}{#key ui.colon}<DossierColon pseudo={ui.colon} />{/key}{/if}
 

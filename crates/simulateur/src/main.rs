@@ -10,6 +10,7 @@
 //! privilégient. Chaque connexion : la base avance jusqu'à l'heure, le joueur fait ce qu'il peut (vendre, acheter,
 //! recharger, réparer, améliorer), puis se déconnecte. Une mesure est prise chaque jour à minuit et à chaque connexion.
 
+mod chaine;
 mod joueur;
 mod mesure;
 mod profils;
@@ -17,6 +18,7 @@ mod raids;
 mod rapport;
 mod regles;
 mod vagues;
+mod worker;
 
 use std::path::PathBuf;
 
@@ -39,6 +41,8 @@ struct Options {
     profils: Option<PathBuf>,
     regles: Vec<String>,
     vagues: bool,
+    chaine: bool,
+    worker: bool,
 }
 
 fn options() -> Options {
@@ -49,6 +53,8 @@ fn options() -> Options {
         profils: None,
         regles: Vec::new(),
         vagues: false,
+        chaine: false,
+        worker: false,
     };
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
@@ -66,9 +72,11 @@ fn options() -> Options {
             "--sortie" => o.sortie = PathBuf::from(valeur()),
             "--profils" => o.profils = Some(PathBuf::from(valeur())),
             "--vagues" => o.vagues = true,
+            "--chaine" => o.chaine = true,
+            "--worker" => o.worker = true,
             "--regle" => o.regles.push(valeur()),
             "--aide" | "-h" | "--help" => {
-                println!("simuler [--jours 90] [--planete teide] [--sortie simulation] [--profils fichier.toml] [--regle fichier.chemin=valeur]… [--vagues]");
+                println!("simuler [--jours 90] [--planete teide] [--sortie simulation] [--profils fichier.toml] [--regle fichier.chemin=valeur]… [--vagues] [--chaine] [--worker]");
                 std::process::exit(0);
             }
             autre => arreter(&format!("option inconnue : {autre}")),
@@ -113,6 +121,14 @@ fn main() {
     let d = &planetes[&o.planete];
     if o.vagues {
         vagues::tableau(d);
+        return;
+    }
+    if o.chaine {
+        chaine::tableau(d, &[1, 10]);
+        return;
+    }
+    if o.worker {
+        worker::tableau(d, i64::from(o.jours));
         return;
     }
     let fin = DEBUT + i64::from(o.jours) * JOUR;

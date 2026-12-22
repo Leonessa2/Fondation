@@ -10,7 +10,7 @@ const ry = (p, x, a) => { const c = Math.cos(a), s = Math.sin(a), X = p[0] - x; 
 const m2 = (p, q, k) => p.map((v, i) => v + (q[i] - v) * k);
 /** Passe d'une sculpture à une autre ; k(forme) : où en est chaque forme. */
 const passe = (A, B, k) => A.map((f, i) => { const q = k(f); return f.map((l, j) => (j === 2 ? l : l.map((v, n) => v + (B[i][j][n] - v) * q))); });
-const mi = (f) => (f[2][0] === 0 ? [0, 1, 2].map((i) => (f[0][i] + f[1][i]) / 2) : f[0].slice(0, 3));
+const mi = (f) => (f[2][0] % 6 === 0 ? [0, 1, 2].map((i) => (f[0][i] + f[1][i]) / 2) : f[0].slice(0, 3));
 /** Applique la déformation d'ensemble à la matrice d'une forme (sa pente au centre de la forme). */
 export const plie = (M, f, fn) => { const c = mi(f), e = .012, o = fn(c), J = [0, 1, 2].map((j) => { const a = c.slice(), b = c.slice(); a[j] += e; b[j] -= e; const A = fn(a), B = fn(b); return [0, 1, 2].map((i) => (A[i] - B[i]) / (2 * e)); }), R = []; for (let i = 0; i < 3; i++) { for (let j = 0; j < 4; j++) R.push(J[0][i] * M[j] + J[1][i] * M[4 + j] + J[2][i] * M[8 + j]); R[R.length - 1] += o[i] - (J[0][i] * c[0] + J[1][i] * c[1] + J[2][i] * c[2]); } return R; };
 const suite = (n, g, boucle) => Array.from({ length: n }, (_, i) => g(boucle ? i / n : i / (n - 1)));

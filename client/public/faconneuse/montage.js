@@ -228,6 +228,9 @@ function dessinePiece(ctx, t, x, y, s) {
   else if (t === 'barre') dessineBarre(ctx, x, y, s);
 }
 const CUIVRE = 'sepia(1) saturate(2.6) hue-rotate(-18deg) brightness(1.05)';
+// D1609 : l'alliage, rosé comme la téidite.
+const TEINTES = { cuivre: CUIVRE, alliage: 'sepia(1) saturate(1.9) hue-rotate(285deg) brightness(.98)' };
+const deMat = (m) => (m === 'alliage' ? 'd’alliage' : 'de ' + (m || 'fer'));
 // v18 : une pièce posée sur son plateau (D386). Le plateau suit le moule de départ : un rectangle pour le lingot (4 × 2 cases),
 // sinon un rond, un carré, une étoile ou un moulin, en 8 secteurs. (sx, sy) = point du sol sous le centre du plateau ;
 // R règle la taille ; vue 'iso' (35°) ou 'dessus' ; mat = métal ; pl = moule de départ ;
@@ -343,28 +346,28 @@ const codeHtml = code => '<code class="code-f">' + code + '</code>';
 // v9 : objet de la Façonneuse à 35° ; (sx, sy) = point du sol sous lui, à l'écran.
 function dessineObjetF35(ctx, o, sx, sy, C, fx) {
   if (o.f) return dessineForme(ctx, o.f, sx, sy, C * .25, 'iso', !(fx && fx.sansPlateau), o.m, o.pl, fx);
-  if (o.m === 'cuivre') { ctx.save(); ctx.filter = CUIVRE; }
+  if (TEINTES[o.m]) { ctx.save(); ctx.filter = TEINTES[o.m]; }
   if (!o.p || o.p === 'ipn') dessineBloc35(ctx, o, sx, sy, C * .16);
   else if (o.p === 'vis') dessineVis(ctx, sx, sy - 8, C * .6);
   else if (o.p === 'fil') dessineFil(ctx, sx, sy - 6, C * .58);
   else if (o.p === 'plaque') dessinePlaque(ctx, sx, sy - 6, C * .58, false);
   else dessinePiece(ctx, o.p, sx, sy - 8, C * .64);
-  if (o.m === 'cuivre') ctx.restore();
+  if (TEINTES[o.m]) ctx.restore();
 }
 function dessineObjetF(ctx, o, x, y, C) {
   if (o.f) return dessineForme(ctx, o.f, x, y, C * .22, 'dessus', true, o.m, o.pl);
-  if (o.m === 'cuivre') { ctx.save(); ctx.filter = CUIVRE; }
+  if (TEINTES[o.m]) { ctx.save(); ctx.filter = TEINTES[o.m]; }
   if (o.p === 'vis') dessineVis(ctx, x, y, C * .62);
   else if (o.p === 'fil') dessineFil(ctx, x, y, C * .6);
   else if (o.p === 'plaque') dessinePlaque(ctx, x, y, C * .62, false);
   else if (o.p) dessinePiece(ctx, o.p, x, y, C * .66);
   else dessineBloc(ctx, [o.a, o.b], x, y, C * .15);
-  if (o.m === 'cuivre') ctx.restore();
+  if (TEINTES[o.m]) ctx.restore();
 }
 function dessineEntreeF(ctx, e, C, mat) {
   marque(ctx, e.x, e.y, C, 'rgba(67,209,255,1)', 'ENTRÉE');
   flecheSortie(ctx, e.x * C + C / 2, e.y * C + C / 2, e.d, C / 2 - 6, '#43d1ff');
-  if (C >= 40) { ctx.save(); ctx.font = "600 11px 'Exo 2'"; ctx.textAlign = 'center'; ctx.fillStyle = mat === 'cuivre' ? '#f0a070' : '#c9dbef'; ctx.fillText(mat, e.x * C + C / 2, e.y * C + C - 9); ctx.restore(); }
+  if (C >= 40) { ctx.save(); ctx.font = "600 11px 'Exo 2'"; ctx.textAlign = 'center'; ctx.fillStyle = mat === 'cuivre' ? '#f0a070' : mat === 'alliage' ? '#f0a5c0' : '#c9dbef'; ctx.fillText(mat, e.x * C + C / 2, e.y * C + C - 9); ctx.restore(); }
 }
 
 // ───────── Dessin : machines ─────────
@@ -966,7 +969,7 @@ function construitF() {
     b.title = e.note; b.setAttribute('aria-pressed', FJ.exemple === id); b.onclick = () => poseExempleF(id); ex.appendChild(b); }
   // fiche : plan et taille attendue de l'élément
   const ok = FJ.etape >= 1, cmd = FJ.cmd;
-  $('f-fiche-nom').textContent = ok ? cmd.nom + (FJ.etape >= 2 ? ' de ' + FJ.plan.mat : '') : 'Produit à choisir';
+  $('f-fiche-nom').textContent = ok ? cmd.nom + (FJ.etape >= 2 ? ' ' + deMat(FJ.plan.mat) : '') : 'Produit à choisir';
   $('f-fiche-code').textContent = ok ? 'sortie' : '';
   vignette($('f-taille'), (c, w, h) => tailleAttendue(c, w, h));
   const n = ok ? M.QUARTS[cmd.id] : 0, met = ok ? M.F_MATIERES[cmd.matieres[0]].court : '', mo = M.formeMoule(FJ.plan), bon = !ok || M.MOULES[cmd.moule].g === mo.g && (cmd.g === 'rect' || (FJ.plan.entree.moule || 'lingot') === cmd.moule) || parFormeuse(cmd);
@@ -1070,7 +1073,7 @@ function majPop() {
       });
     } else {
       const ok = FJ.etape >= 1, mos = moulesDe();
-      pop.innerHTML = `<div class="pop-t">Entrée<span class="k">coulée qui entre</span><button class="pop-x" title="Fermer [Échap]" aria-label="Fermer">×</button></div><div class="pop-s" style="grid-template-columns:1fr 1fr">${Object.entries(M.F_MATIERES).map(([id, m]) => `<button data-m="${id}" aria-pressed="${FJ.etape >= 2 && P.mat === id}" ${ok && FJ.cmd.matieres.includes(id) ? '' : 'disabled'} title="${ok && !FJ.cmd.matieres.includes(id) ? 'Pas de ' + FJ.cmd.nom.toLowerCase() + ' en ' + m.court + ' (un métal par produit, D353)' : m.nom}"><canvas width="44" height="32"></canvas>${m.nom}</button>`).join('')}</div><p class="pop-l">Moule de la Fonderie</p><div class="pop-s" style="grid-template-columns:repeat(3,1fr)">${mos.map(id => { const q = M.MOULES[id]; return `<button data-mo="${id}" aria-pressed="${(P.entree.moule || 'lingot') === id}" title="${q.nom} ${q.dims} : ${q.role}"><canvas width="44" height="32"></canvas>${q.nom}</button>`; }).join('')}</div>${rangSens(P.entree.d)}<p class="pop-d">${ok ? (FJ.etape === 1 ? '2 · ' : '') + 'Une coulée tous les 4 cycles, venue de la Fonderie : ' + M.formeMoule(P).nom.toLowerCase() + ' ' + M.formeMoule(P).dims + ', 16 cubes sur un plateau à sa forme.' + (mos.length < 2 ? ' D’autres moules viendront avec la Fonderie.' : '') + ' Glisse l’entrée pour la déplacer.' : 'Configure d’abord la sortie : le produit décide du métal.'}</p>`;
+      pop.innerHTML = `<div class="pop-t">Entrée<span class="k">coulée qui entre</span><button class="pop-x" title="Fermer [Échap]" aria-label="Fermer">×</button></div><div class="pop-s" style="grid-template-columns:1fr 1fr">${Object.entries(M.F_MATIERES).map(([id, m]) => `<button data-m="${id}" aria-pressed="${FJ.etape >= 2 && P.mat === id}" ${ok && FJ.cmd.matieres.includes(id) ? '' : 'disabled'} title="${ok && !FJ.cmd.matieres.includes(id) ? 'Pas de ' + FJ.cmd.nom.toLowerCase() + ' en ' + m.court + '' : m.nom}"><canvas width="44" height="32"></canvas>${m.nom}</button>`).join('')}</div><p class="pop-l">Moule de la Fonderie</p><div class="pop-s" style="grid-template-columns:repeat(3,1fr)">${mos.map(id => { const q = M.MOULES[id]; return `<button data-mo="${id}" aria-pressed="${(P.entree.moule || 'lingot') === id}" title="${q.nom} ${q.dims} : ${q.role}"><canvas width="44" height="32"></canvas>${q.nom}</button>`; }).join('')}</div>${rangSens(P.entree.d)}<p class="pop-d">${ok ? (FJ.etape === 1 ? '2 · ' : '') + 'Une coulée tous les 4 cycles, venue de la Fonderie : ' + M.formeMoule(P).nom.toLowerCase() + ' ' + M.formeMoule(P).dims + ', 16 cubes sur un plateau à sa forme.' + (mos.length < 2 ? ' D’autres moules viendront avec la Fonderie.' : '') + ' Glisse l’entrée pour la déplacer.' : 'Configure d’abord la sortie : le produit décide du métal.'}</p>`;
       pop.querySelectorAll('[data-m]').forEach(b => {
         vignette(b.querySelector('canvas'), (cx, ww, hh) => dessineForme(cx, M.formeMoule(P).f, ww / 2, hh / 2 + 4, 9, 'iso', true, b.dataset.m, P.entree.moule || 'lingot'));
         b.onclick = () => { FJ.noter(); P.mat = b.dataset.m; FJ.etape = 2; FJ.sel = null; FJ.exemple = null; FJ.change(); };
@@ -1194,7 +1197,7 @@ function verdictF(S) {
   if (S.bloque) return { txt: (S.tick ? 'Prototype refusé, arrêt au cycle ' + S.tick + ' : ' : 'Montage refusé : ') + (S.raison ? S.raison.txt : 'la ligne se bloque.'), cls: 'err' };
   if (!S.fini) return { txt: 'Le test du prototype n’aboutit pas.', cls: 'err' };
   if (!S.conforme) return { txt: 'Prototype non conforme : aucune pièce n’arrive à la sortie.', cls: 'err' };
-  return { txt: 'Prototype validé : ' + M.F_TEST + (M.formeMoule(S.plan) === M.MOULES.lingot ? ' lingots' : ' coulées « ' + M.formeMoule(S.plan).nom.toLowerCase() + ' »') + ' de ' + (S.plan.mat || 'fer') + ' → ' + resumeF(S.prod) + (S.chute ? ' ; ' + S.chute + ' cubes de métal perdus sur ' + S.entre + ' (perte ' + fmt(S.chute / S.entre * 100) + ' %)' : ', rien de perdu') + ', en ' + S.tick + ' cycles.', cls: 'ok' };
+  return { txt: 'Prototype validé : ' + M.F_TEST + (M.formeMoule(S.plan) === M.MOULES.lingot ? ' lingots' : ' coulées « ' + M.formeMoule(S.plan).nom.toLowerCase() + ' »') + ' ' + deMat(S.plan.mat) + ' → ' + resumeF(S.prod) + (S.chute ? ' ; ' + S.chute + ' cubes de métal perdus sur ' + S.entre + ' (perte ' + fmt(S.chute / S.entre * 100) + ' %)' : ', rien de perdu') + ', en ' + S.tick + ' cycles.', cls: 'ok' };
 }
 function bilanF() {
   const S = FJ.S, m = M.fMesures(S), bi = $('f-bilan'), v = verdictF(S), sv = FJ.lignes[FJ.n].sauve;
@@ -1639,7 +1642,7 @@ function dessineF(t) {
 function infoF(e, x, y) {
   const P = FJ.plan, k = x + ',' + y, c = P.grille[k], R = FJ.prev && FJ.prev.S.bloque ? FJ.prev.S.raison : null;
   const pb = R && R.x === x && R.y === y ? '<br><span style="color:#ffb0b0">' + R.txt + '</span>' : '';
-  if (x === P.entree.x && y === P.entree.y) return info(e, `<b>Entrée · ${M.formeMoule(P).nom.toLowerCase()} de ${P.mat}</b>Une coulée (${M.formeMoule(P).dims}) tous les 4 cycles, choisi à la Fonderie. Glisse-la pour la déplacer ; un clic la fait tourner.${pb}`);
+  if (x === P.entree.x && y === P.entree.y) return info(e, `<b>Entrée · ${M.formeMoule(P).nom.toLowerCase()} ${deMat(P.mat)}</b>Une coulée (${M.formeMoule(P).dims}) tous les 4 cycles, choisi à la Fonderie. Glisse-la pour la déplacer ; un clic la fait tourner.${pb}`);
   if (x === P.sortie.x && y === P.sortie.y) return info(e, `<b>Sortie · ${FJ.cmd.nom.toLowerCase()}</b>Ne prend que ${FJ.cmd.des}, par n’importe quel côté ; tout le reste arrête la ligne. Glisse-la pour la déplacer.${pb}`);
   if (!c) return info(e, pb ? '<b>Case vide</b>' + pb : null);
   const km = c.de || k, cm = P.grille[km], o = M.F_OUTILS[cm.k], m = FJ.S.machines[km];
@@ -2292,6 +2295,7 @@ function sauverJeu() {
   const cfg = clone(cfgActuelle(true)), P = FJ.prev, n = FJ.n;
   window.JEU.sauvegarder(versJeu(cfg)).then(r => {
     if (!r.ok) { toast(r.texte, true); return; }
+    if (window.JEU.piece) { window.JEU.fermer(); return; }
     FJ.lignes[n].sauve = { cfg, m: P.m, prod: { ...P.S.prod }, chute: P.S.chute, lingots: P.S.lingots };
     majF(); construitEntete();
     if (EP) return EP.presente(r);
@@ -2326,10 +2330,10 @@ function construitEntete() {
   let h = '';
   if (vue === 'config') {
     const ok = valide(f), deja = estSauve(f, J.n), nom = f ? (FJ.etape ? FJ.cmd.nom : 'Ligne à configurer') : M.A_PRODUITS[AJ.plan.produit].nom;
-    const mots = EP ? EP.entete : { titre: 'Ligne ' + (J.n + 1) + ' · configuration', retour: f ? 'Façonneuse' : 'Assembleuse', presenter: 'Sauvegarder', puces: { deja: 'Sauvegardée', ok: 'Prototype validé, pas encore sauvegardé', non: 'Prototype non validé' } };
+    const mots = EP ? EP.entete : { titre: window.JEU && window.JEU.piece ? 'Carnet de plans' : 'Ligne ' + (J.n + 1) + ' · configuration', retour: f ? 'Façonneuse' : 'Assembleuse', presenter: 'Sauvegarder', puces: { deja: 'Sauvegardée', ok: 'Prototype validé, pas encore sauvegardé', non: 'Prototype non validé' } };
     const puce = deja ? ['ok', mots.puces.deja] : ok ? ['att', mots.puces.ok] : ['err', mots.puces.non];
     h = `<button class="btn2 retour" id="retour" ${EP ? '' : 'title="Revenir à l’onglet de cette ligne, sur la page du bâtiment"'}>‹ ${mots.retour}</button><span class="cfg-titre"><span class="k">${mots.titre}</span><b>${nom}</b></span><span class="puce ${puce[0]}">${puce[1]}</span><button class="btn2 primaire" id="sauver" ${ok && !deja ? '' : 'disabled'} ${EP ? '' : `title="${ok ? 'Garder ce montage pour la production' : 'Le prototype doit être validé avant d’être sauvegardé'}"`}>${mots.presenter}</button>`;
-    $(f ? 'f-etiq' : 'a-etiq').textContent = (EP ? '' : 'Ligne ' + (J.n + 1) + ' · ') + 'zone de travail';
+    $(f ? 'f-etiq' : 'a-etiq').textContent = (EP ? '' : (window.JEU && window.JEU.piece ? 'Carnet de plans' : 'Ligne ' + (J.n + 1)) + ' · ') + 'zone de travail';
   }
   if (barre.dataset.h === h) return;
   barre.dataset.h = h; barre.innerHTML = h;
@@ -2472,7 +2476,7 @@ function etatLigne(f, i) {
     : { ton: 'orange', titre: 'Prototype non validé', texte: 'Le montage ne sort pas encore uniquement le produit voulu.', badge: ['orange', 'Non validée'], pb: true };
 }
 const etatHtml = s => `<div class="pb-etat ${s.ton}" role="status"><i></i><b>${s.titre}</b>${s.texte ? `<span>${s.texte}</span>` : ''}</div>`;
-const nomProduit = (f, i) => { const l = (f ? FJ : AJ).lignes[i], c = l.sauve ? l.sauve.cfg : cfgLigne(f, i); return f ? M.F_COMMANDES.find(x => x.id === c.cmd).nom + ' de ' + (c.mat || 'fer') : M.A_PRODUITS[c.produit].nom; };
+const nomProduit = (f, i) => { const l = (f ? FJ : AJ).lignes[i], c = l.sauve ? l.sauve.cfg : cfgLigne(f, i); return f ? M.F_COMMANDES.find(x => x.id === c.cmd).nom + ' ' + deMat(c.mat) : M.A_PRODUITS[c.produit].nom; };
 function stockLigne(k, gros) {
   const r = el('div', 'stock-l', `<canvas width="40" height="32"></canvas><div><b>${nomE(k, 2).replace(/^./, c => c.toUpperCase())}</b>${/^debris/.test(k) ? '<span>à vendre ou broyer ailleurs (D344)</span>' : ''}</div><em>${/^debris/.test(k) ? fmt(ENTREPOT[k], 1) : fmt(ENTREPOT[k])}</em>`);
   vignette(r.querySelector('canvas'), (c, w, h) => dessineStock(c, w, h, k));
@@ -2618,6 +2622,8 @@ if (window.JEU) {
   FJ.niveau = Math.max(1, J.niveau); FJ.stock = { ...J.stock, poubelle: Infinity }; MOULES_W.debutant = J.moules.slice();
   FJ.lignes = Array.from({ length: J.ligne + 1 }, () => ligneVide(true));
   if (J.sauve) { const l = depuisJeu(J.sauve); FJ.lignes[J.ligne] = l; l.sauve = sauveF(l); }
+  // D1610 : ouvert depuis le carnet, sans plan encore : la pièce, son métal et son moule sont déjà choisis.
+  else if (J.piece) { const l = FJ.lignes[J.ligne]; Object.assign(l, { cmd: J.piece.id, mat: J.piece.metal, etape: 2 }); l.entree.moule = J.piece.moule; }
   if (EP) EP.ligne(FJ.lignes[J.ligne]);
 }
 if (Array.isArray(mem.a) && mem.a.length && mem.a.length <= 11 && mem.a.every(l => l && l.plan && l.plan.bras && l.plan.entrees && M.A_PRODUITS[l.plan.produit])) mem.a.forEach((l, i) => { AJ.lignes[i] = { plan: { ...X.A, ...l.plan }, exemple: null, sauve: l.sauve || null }; });
@@ -2640,7 +2646,7 @@ function vueTactile() {
   document.documentElement.classList.add('tactile-jeu');
   let sur = null;
   const machinesDe = e => { const b = {}; for (const c of Object.values(e.grille)) if (!c.de && c.k !== 'poubelle') b[c.k] = (b[c.k] || 0) + 1; return b; };
-  const cartes = Object.entries(X.faconneuse).map(([id, e]) => {
+  const cartes = Object.entries(X.faconneuse).filter(([, e]) => !J.piece || e.commande === J.piece.id).map(([id, e]) => {
     const cmd = M.F_COMMANDES.find(c => c.id === e.commande), moule = e.moule || 'lingot';
     const manquent = Object.entries(machinesDe(e)).filter(([k, q]) => (FJ.stock[k] || 0) < q).map(([k, q]) => (q - (FJ.stock[k] || 0)) + ' × ' + nomGen(k));
     if (!J.moules.includes(moule)) manquent.unshift('moule ' + M.MOULES[moule].nom.toLowerCase());

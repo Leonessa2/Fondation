@@ -135,6 +135,9 @@ export function remedes(vue: VueBase, catalogue: Donnees, id: IdBatiment, frein:
     case 'sans_cpu':
       return mener(vue, 'commandement');
     case 'etat_degrade':
+      // D1625 : ce qui use la base se règle à sa source, le Chantier ne ferait que réparer en boucle.
+      if (vue.bilan.cpu_utilise > vue.bilan.cpu_total) return mener(vue, 'commandement');
+      if (vue.bilan.entrepot_surcharge_pct > 0) return mener(vue, 'entrepot');
       return id === 'chantier' ? [] : mener(vue, 'chantier');
     case 'plafond':
       return mener(vue, 'labo');

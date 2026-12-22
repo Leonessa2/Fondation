@@ -15,7 +15,9 @@
   import { remplir } from '../../lib/format';
   import { echeance } from './institutions';
   import type { VueBase } from '../../types/VueBase';
-  import Atelier from './Atelier.svelte';
+  import Bras from './Bras.svelte';
+  import Fabrique from './Fabrique.svelte';
+  import FusionKits from './FusionKits.svelte';
   import BatimentDeLigue from './BatimentDeLigue.svelte';
   import Fonderie from './Fonderie.svelte';
   import Bloc from './Bloc.svelte';
@@ -137,7 +139,11 @@
           <!-- D994 : la recherche en cours se réalise au Chantier. -->
           {#if vue.etat.recherche}<p class="recherche-chantier">{remplir(textes.jeu.recherches.en_cours_chantier, { nom: (textes.jeu.recherches.liste as Record<string, { nom: string }>)[vue.etat.recherche.id]?.nom ?? vue.etat.recherche.id, temps: echeance(vue.etat.recherche.fin - vue.maintenant) })}</p>{/if}
         {/if}
-        {#if resume}
+        <!-- D1607 : l'Assembleuse et le Constructeur disent leur commande et leur file dans leur écran ; D1610 : la
+             Façonneuse aussi (son carnet de plans), avec ses lignes dessous. -->
+        {#if id === 'faconneuse' || id === 'assembleuse' || id === 'constructeur'}<Fabrique {vue} batiment={id} />{/if}
+        {#if id === 'assembleuse' || id === 'constructeur'}<!-- pas de lignes -->
+        {:else if resume}
         <ResumeLignes {vue} batiment={id} {ouvrir} />
         {:else if id === 'foreuse'}<Lignes {vue} />{:else if id === 'commandement'}<Operateurs {vue} />{:else if id === 'cuisine'}<Cuisine {vue} partie="fonction" ouvrir={(o) => ouvrir(o === 'stockage' ? 'denrees' : o)} />{:else}<Cases {vue} batiment={id} />{/if}
         <!-- D1124 : sans onglets (prise en main, téléphone), les lignes de la Façonneuse l'une sous l'autre (règle D869). -->
@@ -152,11 +158,8 @@
           {#if onglet === null}{#each Array.from({ length: nbPostesFonderie(vue) }, (_, i) => i) as i (i)}<Fonderie {vue} partie={i} />{/each}<Fonderie {vue} partie="moules" />{/if}
         {/if}
         <!-- D1149 : les anciens assemblages de la Façonneuse sont à l'Assembleuse. -->
-        {#if id === 'assembleuse'}<Atelier {vue} batiment={id} />{/if}
-        <!-- D1176 (Q-K226) : en attendant son mini-jeu, le Constructeur fait les moules de la Fonderie comme un atelier. -->
-        {#if id === 'constructeur'}<Atelier {vue} batiment={id} />{/if}
         {#if id === 'chantier' && !resume}<LignesChantier {vue} />{/if}
-        {#if id === 'fusionneur'}<Fusion {vue} />{/if}
+        {#if id === 'fusionneur'}<FusionKits {vue} /><Fusion {vue} />{/if}
         {#if id === 'bourse'}<Bourse {vue} />{/if}
         {#if id === 'lance_missiles'}<LanceMissiles {vue} />{/if}
         <!-- D988 : la profondeur et les recherches (Excavation, nappes de la Centrale), en jeu libre. -->
@@ -169,6 +172,8 @@
         <!-- D1432 (B-PER) : d'abord la prochaine vague et si la base est prête, puis les tourelles et le bouclier. -->
         {#if id === 'perimetre'}<Vague {vue} /><Defense {vue} />{#if onglet === null}<Rapports {vue} subis />{/if}{/if}
         {#if id === 'raffinerie' && !resume}<Raffinage {vue} />{/if}
+        <!-- D1612 : la Raffinerie se recharge seule avec un Bras chargeur. -->
+        {#if id === 'raffinerie' && vue.etat.tutoriel >= TUTO.LIBRE}<div class="bras-raffinerie"><Bras {vue} batiment="raffinerie" /><small>{textes.jeu.modules.aides.raffinerie}</small></div>{/if}
         {#if id === 'recycleur'}<Recyclage {vue} />{/if}
         <Reglage {vue} {portrait} partie="fonction" {compact} />
         {#if compact && onglet === null && (id === 'perimetre' || PRODUCTION.includes(id))}<Inventaire {vue} batiment={id} />{/if}
@@ -284,6 +289,14 @@
     margin-top: 12px;
   }
   /* Sur PC, les circuits (D589) sont des panneaux comme sur la maquette v4. */
+  .bras-raffinerie {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    font-size: 14px;
+    color: #8fb0d3;
+  }
   .page.onglet .sous-parties > :global(:is(.atelier, .raffinage, .recherches, .lance)),
   .page.onglet :global(.panneau) {
     padding: 20px 28px;

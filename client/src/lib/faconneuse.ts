@@ -1,6 +1,7 @@
 // D1124 : les lignes de la Façonneuse, côté interface (comme `moteur::faconneuse`) : combien de lignes, ce que donne une
 // ligne sauvegardée, son temps par coulée, les machines et les moules du colon.
 import type { Donnees } from '../types/Donnees';
+import type { IdBatiment } from '../types/IdBatiment';
 import type { LigneSauvee } from '../types/LigneSauvee';
 import type { VueBase } from '../types/VueBase';
 
@@ -55,6 +56,18 @@ export function piecesParCoulee(l: LigneSauvee): number {
   return n / Math.max(1, l.mesures.coulees);
 }
 
+/** D1183 : les pièces par heure de chaque ligne du bâtiment ; plusieurs peuvent tourner en même temps. */
+export function piecesParLigne(vue: VueBase): number[] {
+  const marche = ligneEnMarche(vue);
+  return Array.from({ length: nbLignesFaconneuse(vue.etat.batiments.faconneuse?.niveau ?? 0) }, (_, i) => {
+    const l = ligneSauvee(vue, i);
+    if (!l) return 0;
+    const machine =
+      marche === i ? vue.bilan.machines.faconneuse : vue.bilan.lignes_paralleles.find((x) => x.recette === `${PREFIXE}${i}`)?.machine;
+    return (machine?.debit_h ?? 0) * piecesParCoulee(l);
+  });
+}
+
 /** Les débris d'une coulée, en kg (16 cubes = un lingot = 1 kg). */
 export function debrisParCoulee(catalogue: Donnees, l: LigneSauvee): number {
   return l.mesures.cubes_perdus / Math.max(1, catalogue.faconneuse_lignes.cubes_coulee) / Math.max(1, l.mesures.coulees);
@@ -65,8 +78,8 @@ export function tempsCoulee(catalogue: Donnees, vue: VueBase, l: LigneSauvee): {
   const base = catalogue.faconneuse_lignes.piece.find((p) => p.id === l.montage.piece)?.base_s ?? 10;
   const niv = Math.max(1, vue.etat.batiments.faconneuse?.niveau ?? 1);
   const surface = 1 + l.mesures.cases / 100;
-  // D1153 : comme le moteur (faconneuse::facteur_niveau), × √(50 / n) au-delà du niveau 50.
-  const niveau = niv <= 50 ? 1 - (niv - 1) / 200 : (1 - 49 / 200) * Math.sqrt(50 / niv);
+  // D1626 : comme le moteur (faconneuse::vitesse_niveau).
+  const niveau = 1 / (1 + catalogue.production.faconneuse.par_niveau * (niv - 1));
   return { s: Math.max(0.1, base * surface * niveau * piecesParCoulee(l)), base, surface, niveau };
 }
 
@@ -76,12 +89,23 @@ export function nomPieces(catalogue: Donnees, piece: string): string {
 }
 
 /** Les machines du colon, par sorte : le stock de départ et celles rangées à l'Entrepôt (comme le moteur). */
+/** D1610 : une machine ou un moule neuf qui attend encore à la Sortie de l'atelier qui l'a fabriqué. */
+const FABRIQUENT: IdBatiment[] = ['assembleuse', 'constructeur'];
+const enSortie = (vue: VueBase, b: IdBatiment, objet: string) => vue.batiments.find((x) => x.id === b)?.stockage?.sortie?.contenu[objet] ?? 0;
+const aLaBase = (vue: VueBase, objet: string) => (vue.etat.entrepot[objet] ?? 0) + FABRIQUENT.reduce((s, b) => s + enSortie(vue, b, objet), 0);
+
+/** Les Sorties à ranger pour que la Façonneuse ait toutes ses machines et ses moules. */
+export function machinesARanger(catalogue: Donnees, vue: VueBase): IdBatiment[] {
+  const objets = [...catalogue.faconneuse_lignes.machine.map((m) => `machine_${m.id}`), ...catalogue.faconneuse_lignes.moule.map((m) => `moule_${m.id}`)];
+  return FABRIQUENT.filter((b) => objets.some((o) => enSortie(vue, b, o) >= 1 - 1e-6));
+}
+
 export function machinesDuColon(catalogue: Donnees, vue: VueBase): Record<string, number> {
   const depart = catalogue.faconneuse_lignes.stock.debutant ?? {};
   const stock: Record<string, number> = {};
   for (const m of catalogue.faconneuse_lignes.machine) {
     if (m.id === 'poubelle') continue;
-    stock[m.id] = (depart[m.id] ?? 0) + Math.max(0, Math.floor(vue.etat.entrepot[`machine_${m.id}`] ?? 0));
+    stock[m.id] = (depart[m.id] ?? 0) + Math.max(0, Math.floor(aLaBase(vue, `machine_${m.id}`) + 1e-6));
   }
   return stock;
 }
@@ -98,5 +122,5 @@ export function machinesLibres(catalogue: Donnees, vue: VueBase, i: number): Rec
 
 /** Les moules du colon : le lingot, et ceux rangés à l'Entrepôt. */
 export function moulesDuColon(catalogue: Donnees, vue: VueBase): string[] {
-  return catalogue.faconneuse_lignes.moule.map((m) => m.id).filter((m) => m === 'lingot' || (vue.etat.entrepot[`moule_${m}`] ?? 0) >= 1);
+  return catalogue.faconneuse_lignes.moule.map((m) => m.id).filter((m) => m === 'lingot' || aLaBase(vue, `moule_${m}`) >= 1 - 1e-6);
 }

@@ -275,6 +275,9 @@ pub fn deployer(d: &mut Donnees) {
             module: None,
             ligue: Some(Ligue::Worker),
             dechets: Vec::new(),
+            duree: None,
+            niveau: None,
+            rayon: Some("cuisine".into()),
         });
     }
     let mut plats = Vec::new();

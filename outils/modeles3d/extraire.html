@@ -41,7 +41,7 @@ onload=async()=>{const out=document.getElementById('o');try{
  const p2=prog(F2),tp=tex(W,H,pd),T=[0,1,2,3].map(()=>tex(W,H));T.forEach((t,i)=>g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0+i,g.TEXTURE_2D,t,0));g.drawBuffers([0,1,2,3].map(i=>g.COLOR_ATTACHMENT0+i));g.viewport(0,0,W,H);regle(p2,{uPas:P});g.bindTexture(g.TEXTURE_2D,tp);g.uniform1i(g.getUniformLocation(p2,'uPos'),0);
  g.enable(g.SCISSOR_TEST);for(let y=0;y<H;y+=16){g.scissor(0,y,W,16);g.drawArrays(g.TRIANGLES,0,3);g.finish();}
  const R=[0,1,2,3].map(i=>{g.readBuffer(g.COLOR_ATTACHMENT0+i);const r=new Float32Array(W*H*4);g.readPixels(0,0,W,H,g.RGBA,g.FLOAT,r);return r.subarray(0,N*4);});if(g.getError())throw Error('erreur WebGL');
- out.textContent='RESULTAT'+JSON.stringify({n:N,tri:I.length/3,dim:n,a:b64(R[0]),b:b64(R[1]),c:b64(R[2]),d:b64(R[3]),i:b64(new Uint32Array(I))})+'#FIN#';
-}catch(e){out.textContent='ERREUR'+(e.message||e)+'#FIN#';}};
+ out.textContent='RESULTAT'+JSON.stringify({n:N,tri:I.length/3,dim:n,a:b64(R[0]),b:b64(R[1]),c:b64(R[2]),d:b64(R[3]),i:b64(new Uint32Array(I))});
+}catch(e){out.textContent='ERREUR'+(e.message||e);}fetch('/',{method:'POST',body:out.textContent});};
 const ARETES=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
 </script>

@@ -3,11 +3,12 @@
   // Les recherches et la profondeur (D988 ; Preda, R12) : chaque source de l'Excavation travaille à sa plus grande
   // profondeur ouverte, sous un plafond en m³/h ; une recherche (payée, une durée, une à la fois) creuse plus bas. Les
   // nappes profondes des pompes de la Centrale (D916) s'ouvrent de même.
-  import { agir, jeu } from '../../lib/base.svelte';
+  import { agir, jeu, lignesARepartir } from '../../lib/base.svelte';
   import { nombre, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import { echeance } from './institutions';
+  import Materiaux from './Materiaux.svelte';
   import { nombreLignes } from '../../lib/batiments';
 
   // D1332 : au Labo, toutes les recherches ; elles s'y choisissent (Labo au niveau 1 au moins).
@@ -17,8 +18,12 @@
   const noms: Record<string, { nom: string; effet: string }> = t.liste;
   const c = jeu.catalogue!;
   const p = c.production.foreuse.profondeur;
+  /** D1624 : sans gisement dans la base (D1107), leur recherche ne servirait à rien : elle ne se propose pas. */
+  const gisements = $derived((vue.etat.foreuse.gisements ?? []).length > 0);
   const ids = $derived(
-    batiment === 'labo' ? c.production.recherche.map((r) => r.id) : batiment === 'foreuse' ? ['sous_sol_100m', 'gisement_50m'] : ['nappe_a_50m', 'nappe_a_500m'],
+    c.production.recherche
+      .map((r) => r.id)
+      .filter((id) => (gisements || !id.startsWith('gisement')) && (batiment === 'labo' || id.startsWith('nappe') === (batiment === 'centrale'))),
   );
   const recherches = $derived(c.production.recherche.filter((r) => ids.includes(r.id)));
   const faite = (id: string | null | undefined) => !id || vue.etat.recherches.includes(id);
@@ -38,8 +43,13 @@
   }
   const sources = $derived([
     { nom: t.sous_sol, niveaux: [...p.sous_sol].sort((a, b) => a.m - b.m), sousSol: true, chacun: false },
-    { nom: t.gisements, niveaux: [...p.gisement].sort((a, b) => a.m - b.m), sousSol: false, chacun: true },
+    ...(gisements ? [{ nom: t.gisements, niveaux: [...p.gisement].sort((a, b) => a.m - b.m), sousSol: false, chacun: true }] : []),
   ]);
+  const aRepartir = $derived(batiment === 'foreuse' ? lignesARepartir(vue) : 0);
+  /** D1332, D1624 : les composants d'une recherche, au Labo d'abord, puis à l'Entrepôt. */
+  const composants = (r: (typeof recherches)[number]) =>
+    (r.materiaux ?? []).map((m) => ({ ...m, a: (vue.etat.entrepot[`labo:${m.objet}`] ?? 0) + (vue.etat.entrepot[m.objet] ?? 0) }));
+  const reunis = (r: (typeof recherches)[number]) => composants(r).every((m) => m.a + 1e-6 >= m.quantite);
   const enCours = $derived(vue.etat.recherche ?? null);
   /** D994 : une recherche se réalise au Chantier, avec des robots ouvriers (ceux de l'inventaire, ou loués à Agency). */
   const niveauChantier = $derived(vue.etat.batiments.chantier?.niveau ?? 0);
@@ -68,6 +78,11 @@
         {/each}
       {/each}
     </dl>
+    {#if aRepartir > 0}
+      <button class="btn sm repartir" disabled={jeu.occupe} onclick={() => void agir({ type: 'repartir_profondeurs' }, t.reparties)}>
+        {remplir(t.repartir, { n: aRepartir })}
+      </button>
+    {/if}
   {/if}
   <!-- B-LAB, M14 (D1432) : une carte par recherche : son effet, ce qu'elle coûte, ce qui manque. -->
   <ul>
@@ -93,6 +108,9 @@
           <em class="ok">{t.faite}</em>
         {:else if ici && enCours}
           <em>{remplir(t.en_cours, { temps: echeance(enCours.fin - vue.maintenant) })}</em>
+        {:else if !faite(r.avant)}
+          <!-- D1624 : une recherche qui en attend une autre se dit en deux lignes : son prix se lira le moment venu. -->
+          <em class="wa">{ferme}</em>
         {:else}
           <dl>
             <dt>{t.cout}</dt>
@@ -102,26 +120,32 @@
             <dt>{t.duree}</dt>
             <dd>{echeance(duree(r.duree_s))}</dd>
           </dl>
+          {#if (r.materiaux ?? []).length > 0}
+            <p class="titre-mat">{t.composants}</p>
+            <Materiaux {vue} liste={composants(r)} />
+          {/if}
           {#if ferme}
             <em class="wa">{ferme}</em>
           {:else}
             <div class="lancer">
               <button
                 class="btn sm"
-                disabled={jeu.occupe || vue.etat.tx < r.prix_tx || robotsLibres < r.robots}
+                disabled={jeu.occupe || vue.etat.tx < r.prix_tx || robotsLibres < r.robots || !reunis(r)}
                 onclick={() => void agir({ type: 'rechercher', recherche: r.id, louer: false }, t.lancee)}
               >
                 {remplir(t.lancer_siens, { tx: nombre(r.prix_tx) })}
               </button>
               <button
                 class="btn sm ghost"
-                disabled={jeu.occupe || vue.etat.tx < loue}
+                disabled={jeu.occupe || vue.etat.tx < loue || !reunis(r)}
                 onclick={() => void agir({ type: 'rechercher', recherche: r.id, louer: true }, t.lancee)}
               >
                 {remplir(t.lancer_loues, { tx: nombre(loue) })}
               </button>
               {#if vue.etat.tx < r.prix_tx}
                 <em class="wa">{remplir(t.manque_tx, { tx: nombre(Math.ceil(r.prix_tx - vue.etat.tx)) })}</em>
+              {:else if !reunis(r)}
+                <em class="wa">{t.manque_composants}</em>
               {:else if robotsLibres < r.robots}
                 <em class="wa">{remplir(t.manque_robots, { n: r.robots - robotsLibres })}</em>
               {/if}
@@ -143,6 +167,13 @@
     align-items: center;
     gap: 6px;
     margin-top: auto;
+  }
+  .repartir {
+    justify-self: start;
+  }
+  .titre-mat {
+    margin: 0;
+    color: #8fb0d3;
   }
   .recherches {
     display: grid;
@@ -175,6 +206,7 @@
   ul {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    align-items: start;
     gap: 10px;
     margin: 0;
     padding: 0;

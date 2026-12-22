@@ -53,21 +53,24 @@ prix_tx = 400.0
 
 [[article]]
 objet = "androide_1"
-prix_tx = 350.0
+# D1604 : 350 avant, moins que son rachat (de l’argent gratuit).
+prix_tx = 420.0
 
 [[article]]
 objet = "robx_2"
-prix_tx = 850.0
+# D1604 : au-dessus de ce que coûte un ROBX Gen. 2 fait par un Worker (environ 1 250 TX de matières).
+prix_tx = 1700.0
 
 # D1176 (Preda, 17/12, Q-K226 : les moules « se trouvent … dans les camps de pillards ») : le camp de marché noir revend
 # des moules de la Fonderie. PROVISOIRE (Q-K271) : il n'y a pas de camp de pillards dans le jeu ; les prix.
 [[article]]
 objet = "moule_etoile"
-prix_tx = 1500.0
+# D1604 : au marché noir, un moule coûte environ deux fois ses matières.
+prix_tx = 850.0
 
 [[article]]
 objet = "moule_moulin"
-prix_tx = 1800.0
+prix_tx = 850.0
 
 # Les reçus de déchets traités (D670) : le contrôleur de la Capitale les accepte comme une facture du Centre
 # de recyclage. Moins cher que l'enlèvement légal pour qui a jeté ses déchets dans la nature.

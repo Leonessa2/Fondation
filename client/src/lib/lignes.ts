@@ -4,7 +4,7 @@ import { nomObjet } from './base.svelte';
 import { nombreLignes, placesModules } from './batiments';
 import { nombre, remplir } from './format';
 import { besoins, ficheRation, ligneCuisine, lireBrouillon, mesurer, quantites } from './cuisine';
-import { ligneEnMarche, ligneSauvee, nomPieces, piecesParCoulee } from './faconneuse';
+import { ligneSauvee, nomPieces, piecesParCoulee, piecesParLigne } from './faconneuse';
 
 const piecesTexte = (n: number) => nombre(n, n % 1 ? 1 : 0);
 import { TUTO } from './visio.svelte';
@@ -62,7 +62,8 @@ export function rangeesLignes(catalogue: Donnees, vue: VueBase, batiment: IdBati
     const ordre = vue.etat.raffinerie.ordre ?? [];
     const rang = (o: string) => (ordre.includes(o) ? ordre.indexOf(o) : Number.MAX_SAFE_INTEGER);
     chargees.sort((x, y) => rang(x) - rang(y));
-    const parLigne = debit / Math.max(1, Math.min(n, chargees.length));
+    // Toutes les lignes travaillent dès qu'une matière est chargée (la ligne i prend la matière i modulo leur nombre).
+    const parLigne = debit / Math.max(1, n);
     return Array.from({ length: n }, (_, i) => {
       const objet = chargees.length > 0 ? chargees[i % chargees.length] : null;
       const kg = objet && debit > 1e-6 ? parLigne : 0;
@@ -76,17 +77,22 @@ export function rangeesLignes(catalogue: Donnees, vue: VueBase, batiment: IdBati
       };
     });
   }
-  // D1124 : la Façonneuse, une ligne montée par le colon ; une seule produit à la fois (PROVISOIRE, Q-K211).
+  // D1124 : la Façonneuse, une ligne montée par le colon ; plusieurs peuvent produire en même temps (D1183).
   if (batiment === 'faconneuse') {
     const f = textes.jeu.faconneuse;
-    const marche = ligneEnMarche(vue);
+    const parLigne = piecesParLigne(vue);
     return Array.from({ length: n }, (_, i) => {
       const l = ligneSauvee(vue, i);
-      const pieces = l && marche === i ? debit * piecesParCoulee(l) : 0;
+      const pieces = parLigne[i] ?? 0;
       return {
         i,
-        quoi: l ? remplir(f.produit, { piece: nomPieces(catalogue, l.montage.piece), metal: (f.metaux as Record<string, string>)[l.montage.metal] ?? l.montage.metal }) : t.vide,
-        detail: l ? remplir(f.par_coulee, { n: piecesTexte(piecesParCoulee(l)), pieces: nomPieces(catalogue, l.montage.piece).toLowerCase() }) : f.a_configurer,
+        quoi: l ? remplir(f.produit, { piece: nomPieces(catalogue, l.montage.piece), metal: (f.metaux_de as Record<string, string>)[l.montage.metal] ?? l.montage.metal }) : t.vide,
+        detail: l
+          ? remplir(f.par_coulee, {
+              n: piecesTexte(piecesParCoulee(l)),
+              pieces: (piecesParCoulee(l) < 2 ? nomObjet(l.montage.piece) : nomPieces(catalogue, l.montage.piece)).toLowerCase(),
+            })
+          : f.a_configurer,
         kg: pieces,
         ton: pieces > 1e-6 ? 'vert' : l ? 'neutre' : 'orange',
         etat: pieces > 1e-6 ? t.en_production : l ? f.prete : f.a_configurer_court,

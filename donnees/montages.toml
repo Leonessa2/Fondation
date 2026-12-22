@@ -1,0 +1,280 @@
+# D1628 (Preda, 22/12 : « la première idée ») : le plan de montage du Constructeur. Le joueur donne chaque étape d'un objet
+# à un bras ; un bon plan le monte plus vite que le montage d'usine. PROVISOIRE : tous les chiffres.
+#
+# Un gabarit par famille d'objets. Une étape : son outil, la zone qu'elle occupe (un seul bras à la fois), ce qui doit
+# être fini avant (`apres`), son poids dans le temps de montage, et les composants qu'elle pose (`pour`) : plus il y en a,
+# plus elle dure (`exposant`). Un objet prend la première famille qui le nomme.
+[regles]
+# Changer d'outil, en part d'une étape moyenne de l'objet.
+outil = 0.35
+exposant = 0.35
+pieces_max = 11
+# Un bras de plus à chacun de ces niveaux du Constructeur.
+bras = 2
+bras_aux_niveaux = [10]
+# Une, deux, trois étoiles : le temps gagné, en part de ce que gagne le meilleur plan que le moteur connaît.
+etoiles = [0.25, 0.7, 0.97]
+
+[[gabarit]]
+id = "robot"
+objets = ["robx_1", "robot_ouvrier", "androide_1"]
+etapes = [
+  { id = "bassin", nom = "Bassin", outil = "soudure", zone = "milieu", apres = [], poids = 3, pour = ["plaque", "composite"] },
+  { id = "moteurs", nom = "Moteurs", outil = "levage", zone = "milieu", apres = ["bassin"], poids = 3, pour = ["moteur_elec"] },
+  { id = "jambes", nom = "Jambes", outil = "vissage", zone = "bas", apres = ["bassin"], poids = 3, pour = ["barre", "vis"] },
+  { id = "bras", nom = "Bras", outil = "vissage", zone = "haut", apres = ["moteurs"], poids = 3, pour = ["fixation", "vis"] },
+  { id = "cerveau", nom = "Cerveau", outil = "cablage", zone = "haut", apres = ["bassin"], poids = 4, pour = ["circuit", "calculateur"] },
+  { id = "nerfs", nom = "Nerfs", outil = "cablage", zone = "milieu", apres = ["moteurs", "cerveau"], poids = 3, pour = [] },
+  { id = "yeux", nom = "Capteurs", outil = "levage", zone = "avant", apres = ["cerveau"], poids = 2, pour = [] },
+  { id = "carenage", nom = "Carénage", outil = "soudure", zone = "milieu", apres = ["nerfs", "bras"], poids = 4, pour = ["composite", "plaque"] },
+]
+
+[[gabarit]]
+id = "armoire"
+objets = ["ia_bord", "baie_1", "regulateur", "economiseur", "gen_bouclier_1"]
+etapes = [
+  { id = "cadre", nom = "Cadre", outil = "soudure", zone = "milieu", apres = [], poids = 4, pour = ["plaque", "fixation"] },
+  { id = "alim", nom = "Alimentation", outil = "levage", zone = "bas", apres = ["cadre"], poids = 3, pour = ["rouleau_b", "rouleau_r", "cellule_energie"] },
+  { id = "cartes", nom = "Cartes de calcul", outil = "cablage", zone = "milieu", apres = ["cadre"], poids = 5, pour = ["calculateur"] },
+  { id = "sondes", nom = "Sondes", outil = "cablage", zone = "haut", apres = ["cadre"], poids = 3, pour = ["capteur"] },
+  { id = "faisceaux", nom = "Faisceaux", outil = "cablage", zone = "bas", apres = ["alim", "cartes"], poids = 3, pour = ["faisceau"] },
+  { id = "froid", nom = "Ventilation", outil = "levage", zone = "arriere", apres = ["cadre"], poids = 3, pour = [] },
+  { id = "capot", nom = "Capot", outil = "soudure", zone = "haut", apres = ["sondes", "froid"], poids = 3, pour = ["plaque"] },
+  { id = "portes", nom = "Portes", outil = "vissage", zone = "avant", apres = ["faisceaux"], poids = 3, pour = ["fixation"] },
+]
+
+[[gabarit]]
+id = "bloc"
+objets = ["veh_poste", "veh_generateur", "veh_turbine", "veh_moteur", "veh_combat", "veh_structure", "veh_atelier", "moteur_m4", "moteur_z8", "reacteur_dorsal", "charge_breche", "kit_*_n1"]
+etapes = [
+  { id = "berceau", nom = "Berceau", outil = "soudure", zone = "bas", apres = [], poids = 4, pour = ["plaque", "poutre", "barre", "plaque_r"] },
+  { id = "attaches", nom = "Attaches", outil = "vissage", zone = "bas", apres = ["berceau"], poids = 3, pour = ["fixation", "vis"] },
+  { id = "coeur", nom = "Bloc central", outil = "levage", zone = "milieu", apres = ["berceau"], poids = 4, pour = ["moteur_elec", "engrenage", "plaque_blindee", "rouleau_b", "cable_r", "cellule_energie", "munitions_siege", "uranium"] },
+  { id = "arbre", nom = "Arbre", outil = "vissage", zone = "avant", apres = ["coeur"], poids = 3, pour = ["helice", "engrenage"] },
+  { id = "carter", nom = "Carter", outil = "soudure", zone = "milieu", apres = ["coeur"], poids = 4, pour = ["composite", "titane"] },
+  { id = "commande", nom = "Commande", outil = "cablage", zone = "arriere", apres = ["coeur"], poids = 4, pour = ["circuit", "calculateur", "capteur", "carburant"] },
+  { id = "faisceaux", nom = "Branchements", outil = "cablage", zone = "avant", apres = ["arbre", "commande"], poids = 3, pour = ["faisceau", "cable_b"] },
+  { id = "capot", nom = "Capot", outil = "vissage", zone = "haut", apres = ["carter"], poids = 3, pour = ["composite"] },
+]
+
+[[gabarit]]
+id = "tourelle"
+objets = ["tourelle_*"]
+etapes = [
+  { id = "socle", nom = "Socle", outil = "soudure", zone = "bas", apres = [], poids = 12, pour = ["poutre"] },
+  { id = "jambes", nom = "Jambes", outil = "vissage", zone = "bas", apres = ["socle"], poids = 8, pour = ["barre", "disque", "croisillon"] },
+  { id = "pivot", nom = "Pivot", outil = "levage", zone = "haut", apres = ["socle"], poids = 8, pour = ["moteur_elec"] },
+  { id = "tete", nom = "Tête blindée", outil = "soudure", zone = "haut", apres = ["pivot"], poids = 14, pour = ["plaque_blindee"] },
+  { id = "canon", nom = "Canon", outil = "vissage", zone = "avant", apres = ["pivot"], poids = 8, pour = ["fixation", "demi", "disque_j"] },
+  { id = "visee", nom = "Visée", outil = "cablage", zone = "avant", apres = ["tete"], poids = 10, pour = ["circuit", "capteur", "rouleau_b"] },
+]
+
+[[gabarit]]
+id = "radar"
+objets = ["radar_perimetre_1"]
+etapes = [
+  { id = "pied", nom = "Trépied", outil = "soudure", zone = "bas", apres = [], poids = 4, pour = ["plaque"] },
+  { id = "mat", nom = "Mât", outil = "levage", zone = "milieu", apres = ["pied"], poids = 3, pour = [] },
+  { id = "boitier", nom = "Boîtier", outil = "cablage", zone = "bas", apres = ["pied"], poids = 4, pour = ["circuit"] },
+  { id = "rotor", nom = "Rotor", outil = "vissage", zone = "haut", apres = ["mat"], poids = 3, pour = [] },
+  { id = "parabole", nom = "Parabole", outil = "levage", zone = "haut", apres = ["rotor"], poids = 4, pour = [] },
+  { id = "tete", nom = "Tête de mesure", outil = "cablage", zone = "avant", apres = ["parabole"], poids = 3, pour = ["capteur"] },
+  { id = "cables", nom = "Câbles", outil = "cablage", zone = "milieu", apres = ["mat", "boitier"], poids = 3, pour = ["cable_b"] },
+]
+
+[[gabarit]]
+id = "buggy"
+exposant = 0.0
+objets = ["buggy", "reparateur"]
+etapes = [
+  { id = "chassis", nom = "Châssis", outil = "soudure", zone = "milieu", apres = [], poids = 18, pour = ["poutre"] },
+  { id = "roues_av", nom = "Roues avant", outil = "vissage", zone = "avant", apres = ["chassis"], poids = 9, pour = ["fixation"] },
+  { id = "roues_mi", nom = "Roues du milieu", outil = "vissage", zone = "milieu", apres = ["chassis"], poids = 9, pour = ["fixation"] },
+  { id = "roues_ar", nom = "Roues arrière", outil = "vissage", zone = "arriere", apres = ["chassis"], poids = 9, pour = ["fixation"] },
+  { id = "faisceaux", nom = "Faisceaux", outil = "cablage", zone = "milieu", apres = ["chassis"], poids = 14, pour = ["faisceau", "circuit", "moteur_elec"] },
+  { id = "caisse", nom = "Caisse", outil = "soudure", zone = "milieu", apres = ["faisceaux"], poids = 20, pour = ["plaque", "composite"] },
+  { id = "verriere", nom = "Verrière", outil = "levage", zone = "avant", apres = ["caisse"], poids = 11, pour = ["composite"] },
+  { id = "flancs", nom = "Portes et réservoirs", outil = "vissage", zone = "milieu", apres = ["caisse"], poids = 10, pour = ["composite"] },
+  { id = "tourelle", nom = "Tourelle", outil = "levage", zone = "toit", apres = ["caisse"], poids = 11, pour = ["fixation", "machine_bras"] },
+  { id = "feux", nom = "Feux et antenne", outil = "cablage", zone = "arriere", apres = ["caisse", "verriere"], poids = 9 },
+]
+
+[[gabarit]]
+id = "maraudeur"
+exposant = 0.0
+objets = ["maraudeur", "cuirasse"]
+etapes = [
+  { id = "chassis", nom = "Châssis", outil = "soudure", zone = "milieu", apres = [], poids = 24, pour = ["poutre"] },
+  { id = "essieux", nom = "Essieux", outil = "soudure", zone = "bas", apres = ["chassis"], poids = 14, pour = ["plaque"] },
+  { id = "moteurs", nom = "Moteurs", outil = "levage", zone = "arriere", apres = ["chassis"], poids = 14, pour = ["moteur_elec"] },
+  { id = "faisceaux", nom = "Faisceaux", outil = "cablage", zone = "milieu", apres = ["chassis", "moteurs"], poids = 18, pour = ["faisceau"] },
+  { id = "roues_av", nom = "Roues avant", outil = "vissage", zone = "bas", apres = ["essieux"], poids = 12, pour = ["fixation"] },
+  { id = "roues_ar", nom = "Roues arrière", outil = "vissage", zone = "arriere", apres = ["essieux"], poids = 12, pour = ["fixation"] },
+  { id = "caisse", nom = "Caisse", outil = "soudure", zone = "milieu", apres = ["faisceaux"], poids = 26, pour = ["plaque", "titane"] },
+  { id = "cabine", nom = "Cabine", outil = "soudure", zone = "avant", apres = ["caisse"], poids = 18, pour = ["composite"] },
+  { id = "vitrages", nom = "Vitrages", outil = "levage", zone = "avant", apres = ["cabine"], poids = 10, pour = ["composite"] },
+  { id = "carene", nom = "Carène", outil = "vissage", zone = "bas", apres = ["roues_av", "roues_ar", "caisse"], poids = 20, pour = ["composite"] },
+  { id = "couronne", nom = "Couronne", outil = "levage", zone = "toit", apres = ["caisse"], poids = 10, pour = ["fixation"] },
+  { id = "tourelle", nom = "Tourelle", outil = "soudure", zone = "toit", apres = ["couronne"], poids = 20, pour = ["plaque_blindee"] },
+  { id = "canons", nom = "Canons", outil = "vissage", zone = "toit", apres = ["tourelle"], poids = 14, pour = ["fixation"] },
+  { id = "missiles", nom = "Lance-missiles", outil = "levage", zone = "arriere", apres = ["tourelle"], poids = 10, pour = ["fixation"] },
+  { id = "feux", nom = "Feux et antenne", outil = "cablage", zone = "avant", apres = ["vitrages", "carene"], poids = 18, pour = ["calculateur"] },
+]
+
+[[gabarit]]
+id = "chasseur"
+objets = ["eclaireur", "chasseur", "furtif"]
+etapes = [
+  { id = "quille", nom = "Quille", outil = "soudure", zone = "milieu", apres = [], poids = 18, pour = ["poutre"] },
+  { id = "reacteurs", nom = "Réacteurs", outil = "levage", zone = "arriere", apres = ["quille"], poids = 14, pour = ["moteur_elec"] },
+  { id = "faisceaux", nom = "Faisceaux", outil = "cablage", zone = "milieu", apres = ["quille"], poids = 14, pour = ["faisceau"] },
+  { id = "fuselage", nom = "Fuselage", outil = "soudure", zone = "milieu", apres = ["faisceaux"], poids = 20, pour = ["plaque", "titane"] },
+  { id = "aile_g", nom = "Aile gauche", outil = "vissage", zone = "gauche", apres = ["quille"], poids = 13, pour = ["composite"] },
+  { id = "aile_d", nom = "Aile droite", outil = "vissage", zone = "droite", apres = ["quille"], poids = 13, pour = ["composite"] },
+  { id = "derives", nom = "Dérives", outil = "vissage", zone = "arriere", apres = ["fuselage", "reacteurs"], poids = 10, pour = ["composite"] },
+  { id = "verriere", nom = "Verrière", outil = "levage", zone = "avant", apres = ["fuselage"], poids = 10 },
+  { id = "nez", nom = "Nez et radar", outil = "cablage", zone = "avant", apres = ["fuselage"], poids = 12, pour = ["capteur", "calculateur"] },
+  { id = "armes", nom = "Armement", outil = "levage", zone = "bas", apres = ["aile_g", "aile_d"], poids = 12, pour = ["plaque_blindee"] },
+  { id = "feux", nom = "Feux", outil = "cablage", zone = "arriere", apres = ["derives", "armes"], poids = 9, pour = ["fixation"] },
+]
+
+[[gabarit]]
+id = "char"
+objets = ["destroyer"]
+etapes = [
+  { id = "chassis", nom = "Châssis", outil = "soudure", zone = "milieu", apres = [], poids = 24, pour = ["poutre"] },
+  { id = "galets", nom = "Galets", outil = "vissage", zone = "bas", apres = ["chassis"], poids = 16, pour = ["fixation"] },
+  { id = "moteurs", nom = "Moteurs", outil = "levage", zone = "arriere", apres = ["chassis"], poids = 15, pour = ["moteur_elec"] },
+  { id = "faisceaux", nom = "Faisceaux", outil = "cablage", zone = "milieu", apres = ["chassis"], poids = 16, pour = ["faisceau"] },
+  { id = "chenilles", nom = "Chenilles", outil = "levage", zone = "bas", apres = ["galets"], poids = 16, pour = ["fixation"] },
+  { id = "caisse", nom = "Caisse", outil = "soudure", zone = "milieu", apres = ["faisceaux", "moteurs"], poids = 26, pour = ["plaque"] },
+  { id = "blindage", nom = "Blindage avant", outil = "soudure", zone = "avant", apres = ["caisse"], poids = 20, pour = ["plaque_blindee"] },
+  { id = "jupes", nom = "Jupes", outil = "vissage", zone = "bas", apres = ["chenilles", "caisse"], poids = 18, pour = ["composite"] },
+  { id = "tourelle", nom = "Tourelle", outil = "levage", zone = "toit", apres = ["caisse"], poids = 18, pour = ["plaque_blindee"] },
+  { id = "canon", nom = "Canon", outil = "vissage", zone = "toit", apres = ["tourelle"], poids = 15, pour = ["titane"] },
+  { id = "visee", nom = "Visée", outil = "cablage", zone = "toit", apres = ["tourelle"], poids = 14, pour = ["calculateur", "capteur"] },
+  { id = "feux", nom = "Feux et antenne", outil = "cablage", zone = "avant", apres = ["blindage"], poids = 11, pour = [] },
+]
+
+[[gabarit]]
+id = "cargo"
+objets = ["cargo", "ravitailleur", "logistique", "bombardier"]
+etapes = [
+  { id = "quille", nom = "Quille", outil = "soudure", zone = "milieu", apres = [], poids = 20, pour = ["poutre"] },
+  { id = "patins", nom = "Patins", outil = "vissage", zone = "bas", apres = ["quille"], poids = 11, pour = ["fixation"] },
+  { id = "faisceaux", nom = "Faisceaux", outil = "cablage", zone = "milieu", apres = ["quille"], poids = 16, pour = ["faisceau"] },
+  { id = "fuselage", nom = "Fuselage", outil = "soudure", zone = "milieu", apres = ["faisceaux"], poids = 24, pour = ["plaque", "composite", "titane"] },
+  { id = "rotors_av", nom = "Rotors avant", outil = "levage", zone = "avant", apres = ["fuselage"], poids = 17, pour = ["moteur_elec", "helice"] },
+  { id = "rotors_ar", nom = "Rotors arrière", outil = "levage", zone = "arriere", apres = ["fuselage"], poids = 17, pour = ["moteur_elec", "helice"] },
+  { id = "soutes", nom = "Soutes", outil = "levage", zone = "bas", apres = ["fuselage"], poids = 14, pour = ["machine_bras", "pompe_1", "plaque_blindee"] },
+  { id = "dos", nom = "Dos", outil = "vissage", zone = "toit", apres = ["fuselage"], poids = 13, pour = ["composite"] },
+  { id = "derive", nom = "Dérive", outil = "vissage", zone = "arriere", apres = ["fuselage"], poids = 12, pour = ["composite"] },
+  { id = "verriere", nom = "Verrière", outil = "levage", zone = "avant", apres = ["fuselage"], poids = 11, pour = [] },
+  { id = "flancs", nom = "Flancs", outil = "vissage", zone = "milieu", apres = ["soutes"], poids = 14, pour = ["composite"] },
+  { id = "nez", nom = "Nez et radar", outil = "cablage", zone = "avant", apres = ["verriere"], poids = 13, pour = ["capteur", "calculateur", "circuit"] },
+  { id = "feux", nom = "Feux", outil = "cablage", zone = "arriere", apres = ["rotors_ar", "derive"], poids = 9, pour = [] },
+]
+
+[[gabarit]]
+id = "nef"
+objets = ["porte_vaisseaux"]
+etapes = [
+  { id = "quille", nom = "Quille", outil = "soudure", zone = "milieu", apres = [], poids = 22, pour = ["poutre"] },
+  { id = "train", nom = "Patins", outil = "vissage", zone = "bas", apres = ["quille"], poids = 12, pour = ["fixation"] },
+  { id = "reacteurs", nom = "Réacteurs", outil = "levage", zone = "arriere", apres = ["quille"], poids = 18, pour = ["moteur_elec", "helice"] },
+  { id = "faisceaux", nom = "Faisceaux", outil = "cablage", zone = "milieu", apres = ["quille"], poids = 18, pour = ["faisceau"] },
+  { id = "coque_ar", nom = "Coque arrière", outil = "soudure", zone = "arriere", apres = ["reacteurs"], poids = 20, pour = ["plaque"] },
+  { id = "coque_av", nom = "Coque avant", outil = "soudure", zone = "avant", apres = ["quille"], poids = 20, pour = ["plaque"] },
+  { id = "coque_mi", nom = "Coque centrale", outil = "soudure", zone = "milieu", apres = ["faisceaux"], poids = 22, pour = ["composite"] },
+  { id = "tuyeres", nom = "Tuyères", outil = "vissage", zone = "arriere", apres = ["coque_ar"], poids = 12, pour = ["composite"] },
+  { id = "pont", nom = "Pont", outil = "levage", zone = "toit", apres = ["coque_mi"], poids = 16, pour = ["composite"] },
+  { id = "passerelle", nom = "Passerelle", outil = "cablage", zone = "toit", apres = ["pont"], poids = 16, pour = ["calculateur", "capteur", "circuit"] },
+  { id = "flanc_g", nom = "Flanc gauche", outil = "vissage", zone = "gauche", apres = ["coque_mi"], poids = 14, pour = ["plaque_blindee", "machine_bras"] },
+  { id = "flanc_d", nom = "Flanc droit", outil = "vissage", zone = "droite", apres = ["coque_mi"], poids = 14, pour = ["plaque_blindee", "machine_bras"] },
+  { id = "proue", nom = "Proue", outil = "levage", zone = "avant", apres = ["coque_av", "coque_mi"], poids = 12, pour = [] },
+  { id = "feux", nom = "Feux", outil = "cablage", zone = "avant", apres = ["proue", "passerelle"], poids = 10, pour = [] },
+]
+
+[[gabarit]]
+id = "station"
+objets = ["station_radar", "station_marchande"]
+etapes = [
+  { id = "moyeu", nom = "Moyeu", outil = "soudure", zone = "milieu", apres = [], poids = 24, pour = ["poutre"] },
+  { id = "socle", nom = "Anneau bas", outil = "soudure", zone = "bas", apres = ["moyeu"], poids = 18, pour = ["plaque"] },
+  { id = "bras_av", nom = "Bras avant", outil = "levage", zone = "avant", apres = ["moyeu"], poids = 14, pour = ["poutre"] },
+  { id = "bras_ar", nom = "Bras arrière", outil = "levage", zone = "arriere", apres = ["moyeu"], poids = 14, pour = ["poutre"] },
+  { id = "faisceaux", nom = "Faisceaux", outil = "cablage", zone = "milieu", apres = ["moyeu"], poids = 18, pour = ["faisceau"] },
+  { id = "module_av", nom = "Module avant", outil = "soudure", zone = "avant", apres = ["bras_av"], poids = 18, pour = ["composite"] },
+  { id = "module_ar", nom = "Module arrière", outil = "soudure", zone = "arriere", apres = ["bras_ar"], poids = 18, pour = ["composite"] },
+  { id = "moteurs", nom = "Propulseurs", outil = "levage", zone = "bas", apres = ["socle"], poids = 14, pour = ["moteur_elec"] },
+  { id = "peau", nom = "Peau du moyeu", outil = "vissage", zone = "milieu", apres = ["faisceaux"], poids = 18, pour = ["composite"] },
+  { id = "panneau_g", nom = "Panneaux gauches", outil = "vissage", zone = "gauche", apres = ["bras_av", "bras_ar"], poids = 12, pour = ["composite"] },
+  { id = "panneau_d", nom = "Panneaux droits", outil = "vissage", zone = "droite", apres = ["bras_av", "bras_ar"], poids = 12, pour = ["composite"] },
+  { id = "tour", nom = "Tour", outil = "levage", zone = "toit", apres = ["peau"], poids = 14, pour = [] },
+  { id = "calcul", nom = "Salle de calcul", outil = "cablage", zone = "toit", apres = ["tour"], poids = 16, pour = ["calculateur"] },
+  { id = "antenne", nom = "Antennes", outil = "cablage", zone = "toit", apres = ["calcul"], poids = 14, pour = ["capteur"] },
+  { id = "feux", nom = "Feux d’amarrage", outil = "cablage", zone = "avant", apres = ["module_av", "calcul"], poids = 10, pour = ["fixation"] },
+]
+
+[[gabarit]]
+id = "loco"
+exposant = 0.0
+objets = ["chassis_train"]
+etapes = [
+  { id = "longerons", nom = "Longerons", outil = "soudure", zone = "milieu", apres = [], poids = 20, pour = ["poutre", "plan_chassis_train"] },
+  { id = "bogie_av", nom = "Bogie avant", outil = "levage", zone = "avant", apres = ["longerons"], poids = 13, pour = ["fixation"] },
+  { id = "bogie_ar", nom = "Bogie arrière", outil = "levage", zone = "arriere", apres = ["longerons"], poids = 13, pour = ["fixation"] },
+  { id = "moteurs", nom = "Moteurs", outil = "levage", zone = "milieu", apres = ["longerons"], poids = 14, pour = ["moteur_elec"] },
+  { id = "faisceaux", nom = "Faisceaux", outil = "cablage", zone = "milieu", apres = ["moteurs"], poids = 16, pour = ["faisceau"] },
+  { id = "caisse", nom = "Caisse", outil = "soudure", zone = "milieu", apres = ["faisceaux"], poids = 22, pour = ["plaque"] },
+  { id = "cabine", nom = "Cabine", outil = "soudure", zone = "avant", apres = ["bogie_av"], poids = 16, pour = ["composite"] },
+  { id = "flancs", nom = "Flancs", outil = "vissage", zone = "bas", apres = ["bogie_av", "bogie_ar"], poids = 14, pour = ["composite", "fil"] },
+  { id = "toit", nom = "Toit", outil = "vissage", zone = "toit", apres = ["caisse"], poids = 13, pour = ["composite"] },
+  { id = "vitres", nom = "Vitres", outil = "levage", zone = "avant", apres = ["cabine"], poids = 9 },
+  { id = "feux", nom = "Feux et radio", outil = "cablage", zone = "avant", apres = ["vitres", "toit"], poids = 11 },
+]
+
+[[gabarit]]
+id = "machine"
+objets = ["machine_*", "presse", "packageur", "refroidisseur", "bras_chargeur", "cuisine_*"]
+etapes = [
+  { id = "bati", nom = "Bâti", outil = "soudure", zone = "bas", apres = [], poids = 5, pour = ["plaque", "poutre"] },
+  { id = "table", nom = "Table", outil = "vissage", zone = "milieu", apres = ["bati"], poids = 3, pour = ["machine_tapis", "fixation", "disque"] },
+  { id = "moteur", nom = "Entraînement", outil = "levage", zone = "arriere", apres = ["bati"], poids = 4, pour = ["moteur_elec", "helice"] },
+  { id = "colonne", nom = "Colonne", outil = "levage", zone = "haut", apres = ["table"], poids = 3, pour = [] },
+  { id = "tete", nom = "Tête d’outil", outil = "vissage", zone = "haut", apres = ["colonne"], poids = 4, pour = ["machine_bras", "matrice_formeuse", "machine_coupeuse", "machine_formeuse", "machine_aiguilleur", "machine_tourneuse", "machine_empileuse", "machine_peintre", "machine_pompe"] },
+  { id = "pupitre", nom = "Pupitre", outil = "cablage", zone = "avant", apres = ["bati"], poids = 4, pour = ["circuit", "calculateur"] },
+  { id = "faisceaux", nom = "Faisceaux", outil = "cablage", zone = "arriere", apres = ["moteur", "pupitre"], poids = 3, pour = ["faisceau", "rouleau_b"] },
+  { id = "carters", nom = "Carters", outil = "soudure", zone = "milieu", apres = ["table", "moteur"], poids = 4, pour = ["composite", "plaque"] },
+]
+
+[[gabarit]]
+id = "moule"
+objets = ["moule_*"]
+etapes = [
+  { id = "semelle", nom = "Semelle", outil = "soudure", zone = "bas", apres = [], poids = 5, pour = ["plaque"] },
+  { id = "empreinte", nom = "Empreinte", outil = "levage", zone = "milieu", apres = ["semelle"], poids = 5, pour = ["matrice_formeuse", "disque"] },
+  { id = "colonnes", nom = "Colonnes", outil = "vissage", zone = "arriere", apres = ["semelle"], poids = 4, pour = ["barre"] },
+  { id = "canaux", nom = "Canaux d’eau", outil = "soudure", zone = "avant", apres = ["semelle"], poids = 4, pour = [] },
+  { id = "couvercle", nom = "Couvercle", outil = "levage", zone = "haut", apres = ["empreinte", "colonnes"], poids = 4, pour = ["plaque"] },
+  { id = "serrage", nom = "Serrage", outil = "vissage", zone = "haut", apres = ["couvercle"], poids = 3, pour = ["vis", "fixation"] },
+  { id = "sondes", nom = "Sondes", outil = "cablage", zone = "avant", apres = ["canaux"], poids = 3, pour = [] },
+]
+
+[[gabarit]]
+id = "batiment"
+objets = ["kit_*"]
+etapes = [
+  { id = "plancher", nom = "Plancher", outil = "soudure", zone = "bas", apres = [], poids = 18, pour = ["plaque"] },
+  { id = "poteaux", nom = "Poteaux", outil = "levage", zone = "milieu", apres = ["plancher"], poids = 14, pour = ["poutre"] },
+  { id = "reseaux", nom = "Réseaux", outil = "cablage", zone = "bas", apres = ["plancher"], poids = 12, pour = ["faisceau", "rouleau_b"] },
+  { id = "machines", nom = "Machines", outil = "levage", zone = "milieu", apres = ["reseaux"], poids = 16, pour = ["moteur_elec", "machine_bras", "helice", "cellule_energie"] },
+  { id = "mur_g", nom = "Mur gauche", outil = "vissage", zone = "gauche", apres = ["poteaux"], poids = 13, pour = ["composite"] },
+  { id = "mur_d", nom = "Mur droit", outil = "vissage", zone = "droite", apres = ["poteaux"], poids = 13, pour = ["composite"] },
+  { id = "mur_ar", nom = "Mur du fond", outil = "soudure", zone = "arriere", apres = ["poteaux"], poids = 12, pour = ["plaque_blindee", "plaque"] },
+  { id = "facade", nom = "Façade", outil = "soudure", zone = "avant", apres = ["machines", "poteaux"], poids = 14, pour = ["composite"] },
+  { id = "tableau", nom = "Tableau de commande", outil = "cablage", zone = "avant", apres = ["machines"], poids = 14, pour = ["circuit", "calculateur", "capteur"] },
+  { id = "toiture", nom = "Toiture", outil = "levage", zone = "toit", apres = ["mur_g", "mur_d", "machines"], poids = 14, pour = ["composite"] },
+  { id = "gaines", nom = "Gaines d’air", outil = "vissage", zone = "toit", apres = ["toiture"], poids = 10, pour = ["fixation"] },
+  { id = "enseigne", nom = "Éclairage", outil = "cablage", zone = "toit", apres = ["toiture", "facade"], poids = 9, pour = [] },
+]

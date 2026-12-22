@@ -7,7 +7,12 @@ import type { BilanCarburant } from '../types/BilanCarburant';
 import type { Donnees } from '../types/Donnees';
 import type { Estimation } from '../types/Estimation';
 import type { EstimationVague } from '../types/EstimationVague';
+import type { Deroule } from '../types/Deroule';
 import type { EtatBase } from '../types/EtatBase';
+import type { Chaine } from '../types/Chaine';
+import type { Ingredient } from '../types/Ingredient';
+import type { FusionKits } from '../types/FusionKits';
+import type { PlanMontage } from '../types/PlanMontage';
 import type { PrixMarche } from '../types/PrixMarche';
 import type { ResumeCombat } from '../types/ResumeCombat';
 import type { Vaisseau } from '../types/Vaisseau';
@@ -42,6 +47,22 @@ export interface Moteur {
   annonceDefense(etatJson: string): Annonce | null;
   /** D1502 : un palier de l'Appeau avant de l'appeler, avec le plan de la base. */
   apercuAppeau(etatJson: string, palier: number, maintenant: number): Annonce | null;
+  /** D1606 : les fusions d'un kit de véhicule avec les kits de la base, du niveau 2 au plus haut. */
+  fusionsKit(etat: EtatBase, kit: string): FusionKits[];
+  /** D1628 : un plan de montage du Constructeur, déroulé dans le temps (en parts du montage d'usine). */
+  deroulerMontage(recette: string, plan: PlanMontage): Deroule | null;
+  /** D1628 : le plan que l'écran ouvre d'abord pour cet objet. */
+  proposerMontage(etat: EtatBase, recette: string): PlanMontage | null;
+  /** D1628 : les plans de la base : recette → [temps en part du montage d'usine, étoiles]. */
+  plansMontage(etat: EtatBase): Record<string, [number, number]>;
+  /** D1617 : ce que les ateliers et les compagnies attendent : objet → quantité. */
+  reserveAteliers(etat: EtatBase): Record<string, number>;
+  /** D1624 : combien de lignes du sous-sol gagneraient à changer de profondeur. */
+  lignesARepartir(etat: EtatBase, maintenant: number): number;
+  /** D1618 : ce que cet atelier attend et que plus rien ne prépare. */
+  attenduPar(etat: EtatBase, batiment: string): Ingredient[];
+  /** D1613 : ce qu'il faut préparer, atelier par atelier, pour une commande. */
+  chaineAtelier(etat: EtatBase, batiment: string, recette: string, quantite: number): Chaine | null;
   /** Les prix du jour d'une Métropole, de n'importe quelle planète (D585). */
   marche(ville: string, maintenant: number, stocks: Record<string, StockExotique>): PrixMarche[];
   commandes(ville: string, maintenant: number): CommandeVille[];
@@ -96,6 +117,14 @@ export function chargerMoteur(): Promise<Moteur> {
       estimerVague: (etatJson) => lire<EstimationVague>(module.estimer_vague(etatJson)),
       annonceDefense: (etatJson) => lire<Annonce>(module.annonce_defense(etatJson)),
       apercuAppeau: (etatJson, palier, maintenant) => lire<Annonce>(module.apercu_appeau(etatJson, palier, maintenant)),
+      reserveAteliers: (etat) => lire<Record<string, number>>(module.reserve_ateliers(JSON.stringify(etat))) ?? {},
+      lignesARepartir: (etat, maintenant) => module.lignes_a_repartir(JSON.stringify(etat), maintenant),
+      attenduPar: (etat, batiment) => lire<Ingredient[]>(module.attendu_par(JSON.stringify(etat), batiment)) ?? [],
+      chaineAtelier: (etat, batiment, recette, quantite) => lire<Chaine>(module.chaine_atelier(JSON.stringify(etat), batiment, recette, quantite)),
+      fusionsKit: (etat, kit) => lire<FusionKits[]>(module.fusions_kit(JSON.stringify(etat), kit)) ?? [],
+      deroulerMontage: (recette, plan) => lire<Deroule>(module.derouler_montage(recette, JSON.stringify(plan))),
+      proposerMontage: (etat, recette) => lire<PlanMontage>(module.proposer_montage(JSON.stringify(etat), recette)),
+      plansMontage: (etat) => lire<Record<string, [number, number]>>(module.plans_montage(JSON.stringify(etat))) ?? {},
       commandes: (ville, maintenant) => lire<CommandeVille[]>(module.commandes_ville(ville, maintenant)) ?? [],
       serieBourse: (planete, compagnie, debut, fin, points) =>
         lire<[number, number][]>(module.serie_bourse(planete, compagnie, debut, fin, points)) ?? [],

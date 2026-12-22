@@ -25,7 +25,7 @@
 
   const t = textes.jeu.faconneuse;
   const catalogue = jeu.catalogue!;
-  const metaux: Record<string, string> = t.metaux;
+  const metaux: Record<string, string> = t.metaux_de;
 
   const l = $derived(ligneSauvee(vue, seule));
   // Une commande finie (plus rien à produire) n'est plus « en production ».

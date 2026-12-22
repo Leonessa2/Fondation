@@ -1,8 +1,7 @@
 <script lang="ts">
   // Les chiffres d'un bâtiment (fiche technique), lus dans le bilan calculé par le moteur. Ce qui
   // entre et sort se lit dans le circuit de chaque machine (D589, D590).
-  import { ligneEnMarche } from '../../lib/faconneuse';
-  import { type Portrait } from '../../lib/batiments';
+  import { type Portrait, uniteCadence } from '../../lib/batiments';
   import { debit, duree, mw, nombre, poids, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
@@ -29,7 +28,7 @@
     const f = portrait.fiche;
     const rangs: Ligne[] = [];
     if (machine) {
-      const unite = id === 'faconneuse' ? (ligneEnMarche(vue) !== null ? t.unite_coulees : t.unite_pieces) : 'kg/h';
+      const unite = uniteCadence(vue, id);
       rangs.push({ cle: t.capacite, valeur: `${nombre(machine.capacite_h, machine.capacite_h < 10 ? 1 : 0)} ${unite}` });
     }
     if (id === 'entrepot') {

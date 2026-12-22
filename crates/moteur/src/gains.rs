@@ -96,7 +96,7 @@ fn donne(d: &Donnees, id: IdBatiment, n: u32) -> Vec<(&'static str, f64)> {
             ("lignes", crate::faconneuse::nb_lignes(n) as f64),
             (
                 "vitesse_pct",
-                100.0 / crate::faconneuse::facteur_niveau(n) - 100.0,
+                100.0 * (crate::faconneuse::vitesse_niveau(d, n) - 1.0),
             ),
         ],
         IdBatiment::Assembleuse => vec![
@@ -107,10 +107,13 @@ fn donne(d: &Donnees, id: IdBatiment, n: u32) -> Vec<(&'static str, f64)> {
                     * p.assembleuse.lignes(n) as f64,
             ),
         ],
-        IdBatiment::Constructeur => vec![(
-            "debit_h",
-            debit_au_niveau(p.constructeur.base_par_h, p.constructeur.par_niveau, n),
-        )],
+        IdBatiment::Constructeur => vec![
+            ("bras", crate::montages::bras(d, n) as f64),
+            (
+                "debit_h",
+                debit_au_niveau(p.constructeur.base_par_h, p.constructeur.par_niveau, n),
+            ),
+        ],
         IdBatiment::Chantier => vec![
             ("modules", p.chantier.places(n) as f64),
             (

@@ -76,7 +76,7 @@ poids_kg = 32.0
 id = "fil"
 categorie = "piece"
 vrac = false
-poids_kg = 2.0
+poids_kg = 4.0
 
 [[objet]]
 id = "biomasse"
@@ -796,19 +796,19 @@ poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (�
 id = "circuit"
 categorie = "piece"
 vrac = false
-poids_kg = 0.5
+poids_kg = 4.0
 
 [[objet]]
 id = "faisceau"
 categorie = "piece"
 vrac = false
-poids_kg = 1.0
+poids_kg = 8.0
 
 [[objet]]
 id = "fixation"
 categorie = "piece"
 vrac = false
-poids_kg = 0.1
+poids_kg = 9.0
 
 [[objet]]
 id = "machine_bras"
@@ -922,94 +922,100 @@ poids_kg = 1.0
 id = "barre"
 categorie = "piece"
 vrac = false
-poids_kg = 0.25
+poids_kg = 4.0
 
 [[objet]]
 id = "vis"
 categorie = "piece"
 vrac = false
-poids_kg = 0.0625
+poids_kg = 1.0
 
 [[objet]]
 id = "disque"
 categorie = "piece"
 vrac = false
-poids_kg = 0.5
+poids_kg = 8.0
 
 [[objet]]
 id = "demi"
 categorie = "piece"
 vrac = false
-poids_kg = 0.5
+poids_kg = 8.0
 
 [[objet]]
 id = "engrenage"
 categorie = "piece"
 vrac = false
-poids_kg = 0.75
+poids_kg = 12.0
 
 [[objet]]
 id = "helice"
 categorie = "piece"
 vrac = false
-poids_kg = 0.5
+poids_kg = 8.0
 
 [[objet]]
 id = "plaque_r"
 categorie = "piece"
 vrac = false
-poids_kg = 2
+poids_kg = 32.0
 
 [[objet]]
 id = "disque_j"
 categorie = "piece"
 vrac = false
-poids_kg = 0.5
+poids_kg = 8.0
 
 [[objet]]
 id = "cable_b"
 categorie = "piece"
 vrac = false
-poids_kg = 0.25
+poids_kg = 4.0
 
 [[objet]]
 id = "cable_r"
 categorie = "piece"
 vrac = false
-poids_kg = 0.25
+poids_kg = 4.0
 
 [[objet]]
 id = "poutre"
 categorie = "piece"
 vrac = false
-poids_kg = 1
+poids_kg = 16.0
 
 [[objet]]
 id = "rouleau_b"
 categorie = "piece"
 vrac = false
-poids_kg = 1
+poids_kg = 16.0
 
 [[objet]]
 id = "rouleau_r"
 categorie = "piece"
 vrac = false
-poids_kg = 1
+poids_kg = 16.0
 
 [[objet]]
 id = "ecrou"
 categorie = "piece"
 vrac = false
-poids_kg = 0.5
+poids_kg = 8.0
 
 [[objet]]
 id = "croisillon"
 categorie = "piece"
 vrac = false
-poids_kg = 0.5
+poids_kg = 8.0
 
 [[objet]]
 id = "debris_fer"
+categorie = "ressource"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "debris_alliage"
 categorie = "ressource"
 vrac = true
 poids_kg = 1.0
@@ -1253,3 +1259,41 @@ id = "epluchures"
 categorie = "ressource"
 vrac = true
 poids_kg = 1.0
+
+# D1601, D1602 : le lingot d'alliage (le minerai exotique de la planète, fondu) et les composants de l'Assembleuse. Un cube de
+# la Façonneuse pèse 1 kg (une coulée en fait 16) : les poids des pièces suivent.
+[[objet]]
+id = "lingot_alliage"
+categorie = "ressource"
+vrac = false
+poids_kg = 16.0
+
+[[objet]]
+id = "composite"
+categorie = "piece"
+vrac = false
+poids_kg = 24.0
+
+[[objet]]
+id = "plaque_blindee"
+categorie = "piece"
+vrac = false
+poids_kg = 52.0
+
+[[objet]]
+id = "moteur_elec"
+categorie = "piece"
+vrac = false
+poids_kg = 20.0
+
+[[objet]]
+id = "capteur"
+categorie = "piece"
+vrac = false
+poids_kg = 8.0
+
+[[objet]]
+id = "calculateur"
+categorie = "piece"
+vrac = false
+poids_kg = 18.0

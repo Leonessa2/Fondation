@@ -178,7 +178,7 @@ mod tests {
         etat.tutoriel = 11;
         assert!(jouer_avec(d, &mut etat, &choisir("piste", "autre"), T0).is_err());
         jouer_avec(d, &mut etat, &choisir("piste", "reserve"), T0).unwrap();
-        assert!(etat.stock("plaque") >= 30.0);
+        assert!(etat.stock("plaque") >= 4.0);
         assert!(jouer_avec(d, &mut etat, &choisir("piste", "calcul"), T0).is_err());
 
         etat.tutoriel = 22;

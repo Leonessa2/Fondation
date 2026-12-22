@@ -74,6 +74,10 @@ pub struct ReglesAteliersCapitale {
     /// D1158 : les tourelles de garnison des bastions (l'objet, sa recette en plaques et vis, son temps en assemblages,
     /// et ce qu'elle en prévoit par jour et par bastion en service). PROVISOIRE (Q-K254).
     pub tourelle: String,
+    /// D1602 : ses munitions, par assemblage : kg faits, plaques et vis.
+    pub munitions_kg: f64,
+    pub munitions_plaques: f64,
+    pub munitions_vis: f64,
     pub tourelle_plaques: f64,
     pub tourelle_vis: f64,
     pub tourelle_assemblages: f64,
@@ -245,22 +249,11 @@ fn part(d: &Donnees, entree: &str, sortie: &str) -> f64 {
         .map_or(0.0, |p| p.part)
 }
 
-/// La recette des munitions de l'Assembleuse : (munitions par assemblage, plaques, vis).
+/// La recette des munitions de l'État (D1602 : la sienne, la réserve et le front sont réglés dessus) : (munitions par
+/// assemblage, plaques, vis).
 fn recette_munitions(d: &Donnees) -> (f64, f64, f64) {
-    d.production
-        .assembleuse
-        .recettes
-        .iter()
-        .find(|r| r.sortie == MUNITIONS)
-        .map_or((20.0, 1.0, 2.0), |r| {
-            let q = |o: &str| {
-                r.entrees
-                    .iter()
-                    .find(|i| i.objet == o)
-                    .map_or(0.0, |i| i.quantite)
-            };
-            (r.quantite, q(PLAQUE), q(VIS))
-        })
+    let r = &d.capitale.ateliers_capitale;
+    (r.munitions_kg, r.munitions_plaques, r.munitions_vis)
 }
 
 /// Foreuse : la roche qu'elle tire par heure au niveau `n` (comme la Raffinerie : ses lignes, chacune au débit du niveau).

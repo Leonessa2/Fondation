@@ -10,6 +10,9 @@ reste ici que des choix de jeu. Rien ne bloque : chaque point a sa proposition. 
 3. **Q-K326 · Le Labo.** Composants de chaque recherche, autres recherches. Preda (21/12) : « je ne sais pas encore ».
 4. **Q-K272 · À quoi sert la réputation.** Preda (21/12) : « pas encore d'idée précise ». Proposition : 100 = −5 % aux enseignes ; 250 = missions spéciales ; 500 = deux fois moins de contrôles ; 1 000 = badge et classement ; sous −100 = deux fois plus de contrôles.
 5. **Q-K335 · Le Quai des véhicules (D1439).** Indispensable, sans autre effet. Lui en donner un ? Proposition : non pour l'instant.
+6. **Q-K337 · L'alliage se façonne (D1609).** Six pièces de structure en fer ou en métal de la planète (règle d'avant : un seul métal par pièce). Proposition : garder.
+7. **Q-K338 · Les commandes des compagnies aux Workers (D1616).** Trois clients, mieux payées que Sellr, sans pénalité. Proposition : garder.
+8. ~~Q-K339 · Le mini-jeu du Constructeur~~ : répondu le 22/12, le plan de montage (D1628).
 
 Répondu le 21/12 : Marines (D1417), drones (D1418), abonnements (D1419), hordes et essaimage (D1420), Guerre des drapeaux (D1422), réinstallation (D1423), stockage (D1424), munitions et carburant (D1425), biomasse et débris (D1426), Radar gardé ; Aide de camp : rien d'autre pour l'instant ; fret vers le front : non ; noms Item-Terran : gardés.
 
@@ -33,7 +36,7 @@ Répondu le 21/12 : Marines (D1417), drones (D1418), abonnements (D1419), hordes
 24. **Défense du Périmètre en tuiles (v4, Q-TD1 à 27).** Valides-tu la v4 ? Restent quatre choix : le terrain sans tuile est-il praticable (Q-TD21) ? une tuile coûte-t-elle des matériaux en plus des robots (Q-TD22) ? même labyrinthe pour tous (Q-TD27) ? changer le tracé pendant l'alerte (Q-TD17) ?
 25. **Cuisine des rations.** Codée le 21/12 (D1433). Reste une idée, sans urgence : que mettre au 4ᵉ rang vide des tableaux (Q-CUI3) ?
 26. **Ferme hydroponique (v4.1, Q-FER).** Une vraie nuit pour les plantes (Q-FER21) ? courant de la base ou raccordement à part (Q-FER19) ? tourner la caméra (Q-FER28) ? un tutoriel ou la découverte (Q-FER10) ?
-27. **Constructeur (Q-ING73, 74).** Quel mini-jeu ? Fait-il tous les missiles ? Et les pièces sans perte des moules Étoile et Losange (Q-ING75) ?
+27. **Constructeur (Q-ING74).** Fait-il tous les missiles ? Et les pièces sans perte des moules Étoile et Losange (Q-ING75) ?
 28. **Scènes animées (Q-ANI).** Recycleur : que devient la balle à la Fonderie (Q-ANI8) ? Excavation : comment part le conteneur plein (Q-ANI9) ? Centrale : une scène par combustible (Q-ANI10) ?
 
 ## E. À coder, sans rien demander à Preda (valeurs décidées le 21/12)

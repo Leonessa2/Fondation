@@ -10,6 +10,13 @@
 # D1187 (Q-K271 : « les moules peuvent être trouvés dans les camps de pillards, au marché noir et être craftés par les
 # Workers avec le Constructeur ») : les camps de bandits cachent des moules. PROVISOIRE (Q-K284) : toute la table.
 
+# D1608 : le charbon ne se mine pas dans la colonie ; un conteneur en dépanne une base qui n’achète rien, à tous les niveaux.
+[[ligne]]
+sources = ["conteneur", "bandits"]
+objet = "charbon"
+quantite = 80.0
+chance = 30.0
+
 # --- Débutant (Commandement 0 à 9) ---
 [[ligne]]
 sources = ["epave", "crash", "attaque"]
@@ -42,6 +49,50 @@ niveau_max = 9
 [[ligne]]
 sources = ["epave", "bandits"]
 objet = "machine_coupeuse"
+quantite = 1.0
+chance = 6.0
+niveau_max = 14
+
+# D1608 (Preda, 22/12 : « récupérer des composants sur des épaves ») : les composants et les machines qui débloquent la suite
+# de la chaîne d'un Worker sans passer par une boutique ; un kit de véhicule vaut mieux qu'un niveau payé. PROVISOIRE.
+[[ligne]]
+sources = ["epave", "crash", "attaque"]
+objet = "cable_b"
+quantite = 4.0
+chance = 20.0
+niveau_max = 14
+
+[[ligne]]
+sources = ["epave", "crash"]
+objet = "moteur_elec"
+quantite = 1.0
+chance = 12.0
+niveau_max = 9
+
+[[ligne]]
+sources = ["tresor", "conteneur"]
+objet = "lingot_alliage"
+quantite = 2.0
+chance = 20.0
+niveau_max = 14
+
+[[ligne]]
+sources = ["epave", "tresor"]
+objet = "capteur"
+quantite = 1.0
+chance = 8.0
+niveau_max = 9
+
+[[ligne]]
+sources = ["epave", "bandits"]
+objet = "machine_pompe"
+quantite = 1.0
+chance = 6.0
+niveau_max = 14
+
+[[ligne]]
+sources = ["epave", "bandits"]
+objet = "machine_peintre"
 quantite = 1.0
 chance = 6.0
 niveau_max = 14
@@ -102,6 +153,95 @@ quantite = 10.0
 chance = 15.0
 niveau_min = 10
 
+# D1608
+[[ligne]]
+sources = ["epave", "crash", "attaque"]
+objet = "moteur_elec"
+quantite = 2.0
+chance = 25.0
+niveau_min = 10
+niveau_max = 29
+
+[[ligne]]
+sources = ["epave", "tresor"]
+objet = "capteur"
+quantite = 2.0
+chance = 18.0
+niveau_min = 10
+niveau_max = 29
+
+[[ligne]]
+sources = ["conteneur", "epave"]
+objet = "composite"
+quantite = 2.0
+chance = 18.0
+niveau_min = 10
+niveau_max = 29
+
+[[ligne]]
+sources = ["tresor"]
+objet = "calculateur"
+quantite = 1.0
+chance = 10.0
+niveau_min = 10
+niveau_max = 29
+
+[[ligne]]
+sources = ["epave", "bandits"]
+objet = "machine_presse"
+quantite = 1.0
+chance = 6.0
+niveau_min = 10
+niveau_max = 29
+
+[[ligne]]
+sources = ["epave", "bandits"]
+objet = "machine_coupeuse2"
+quantite = 1.0
+chance = 4.0
+niveau_min = 20
+niveau_max = 29
+
+[[ligne]]
+sources = ["epave", "bandits"]
+objet = "machine_tourneuse2"
+quantite = 1.0
+chance = 4.0
+niveau_min = 20
+niveau_max = 29
+
+[[ligne]]
+sources = ["tresor", "epave"]
+objet = "kit_soute_n3"
+quantite = 1.0
+chance = 6.0
+niveau_min = 10
+niveau_max = 29
+
+[[ligne]]
+sources = ["bandits"]
+objet = "kit_combat_n3"
+quantite = 1.0
+chance = 8.0
+niveau_min = 10
+niveau_max = 29
+
+[[ligne]]
+sources = ["bandits", "tresor"]
+objet = "kit_structure_n3"
+quantite = 1.0
+chance = 6.0
+niveau_min = 10
+niveau_max = 29
+
+[[ligne]]
+sources = ["epave", "conteneur"]
+objet = "kit_moteur_n3"
+quantite = 1.0
+chance = 5.0
+niveau_min = 10
+niveau_max = 29
+
 # --- Avancé (Commandement 30 et plus) ---
 [[ligne]]
 sources = ["epave", "crash", "attaque"]
@@ -150,6 +290,70 @@ sources = ["cristaux", "meteorites"]
 objet = "uranium"
 quantite = 5.0
 chance = 10.0
+niveau_min = 30
+
+# D1608
+[[ligne]]
+sources = ["epave", "crash", "attaque"]
+objet = "moteur_elec"
+quantite = 4.0
+chance = 28.0
+niveau_min = 30
+
+[[ligne]]
+sources = ["epave", "tresor"]
+objet = "calculateur"
+quantite = 1.0
+chance = 18.0
+niveau_min = 30
+
+[[ligne]]
+sources = ["epave", "crash"]
+objet = "plaque_blindee"
+quantite = 2.0
+chance = 22.0
+niveau_min = 30
+
+[[ligne]]
+sources = ["epave", "bandits"]
+objet = "machine_empileuse2"
+quantite = 1.0
+chance = 5.0
+niveau_min = 30
+
+[[ligne]]
+sources = ["epave", "bandits"]
+objet = "machine_peintre2"
+quantite = 1.0
+chance = 5.0
+niveau_min = 30
+
+[[ligne]]
+sources = ["tresor", "epave"]
+objet = "kit_soute_n8"
+quantite = 1.0
+chance = 6.0
+niveau_min = 30
+
+[[ligne]]
+sources = ["bandits"]
+objet = "kit_combat_n8"
+quantite = 1.0
+chance = 8.0
+niveau_min = 30
+
+[[ligne]]
+sources = ["bandits", "tresor"]
+objet = "kit_structure_n8"
+quantite = 1.0
+chance = 6.0
+niveau_min = 30
+
+[[ligne]]
+sources = ["epave", "conteneur"]
+objet = "kit_moteur_n8"
+quantite = 1.0
+chance = 5.0
 niveau_min = 30
 
 # --- Les moules dans les camps de pillards (Q-K271), à tous les niveaux ---

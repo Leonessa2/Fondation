@@ -31,7 +31,11 @@ developpement_s: number, objectif_pct: number,
  * D1158 : les tourelles de garnison des bastions (l'objet, sa recette en plaques et vis, son temps en assemblages,
  * et ce qu'elle en prévoit par jour et par bastion en service). PROVISOIRE (Q-K254).
  */
-tourelle: string, tourelle_plaques: number, tourelle_vis: number, tourelle_assemblages: number, tourelles_jour_par_bastion: number, 
+tourelle: string, 
+/**
+ * D1602 : ses munitions, par assemblage : kg faits, plaques et vis.
+ */
+munitions_kg: number, munitions_plaques: number, munitions_vis: number, tourelle_plaques: number, tourelle_vis: number, tourelle_assemblages: number, tourelles_jour_par_bastion: number, 
 /**
  * D1159 : sa population (Résidence) et sa Caserne.
  */

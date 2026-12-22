@@ -617,7 +617,7 @@ dims = "8 × 4 × 1"
 geo = "rect"
 code = "RuRuRuRuRuRuRuRu/RuRuRuRuRuRuRuRu/RuRuRuRuRuRuRuRu/RuRuRuRuRuRuRuRu"
 des = "des plaques (8 de long, 4 de large, 1 de haut)"
-metaux = ["fer"]
+metaux = ["fer", "alliage"]
 moule = "lingot"
 base_s = 12
 [[piece.chemin]]
@@ -641,7 +641,7 @@ dims = "4 × 1 × 1"
 geo = "rect"
 code = "RuRuRuRu--------/----------------/----------------/----------------"
 des = "des barres (4 × 1 × 1)"
-metaux = ["fer"]
+metaux = ["fer", "alliage"]
 moule = "lingot"
 base_s = 10
 [[piece.chemin]]
@@ -697,7 +697,7 @@ dims = "8 secteurs × 1"
 geo = "rond"
 code = "CuCuCuCuCuCuCuCu"
 des = "des disques (un étage)"
-metaux = ["fer"]
+metaux = ["fer", "alliage"]
 moule = "disque"
 base_s = 16
 [[piece.chemin]]
@@ -714,7 +714,7 @@ dims = "4 secteurs × 2"
 geo = "rond"
 code = "--------CuCuCuCu:--------CuCuCuCu"
 des = "des demi-disques (4 secteurs sur deux étages)"
-metaux = ["fer"]
+metaux = ["fer", "alliage"]
 moule = "disque"
 base_s = 8
 [[piece.chemin]]
@@ -839,7 +839,7 @@ dims = "8 × 1 × 2"
 geo = "rect"
 code = "RuRuRuRuRuRuRuRu/----------------/----------------/----------------:RuRuRuRuRuRuRuRu/----------------/----------------/----------------"
 des = "des poutres (8 de long, 1 de large, 2 de haut)"
-metaux = ["fer"]
+metaux = ["fer", "alliage"]
 moule = "lingot"
 base_s = 24
 [[piece.chemin]]
@@ -908,7 +908,7 @@ dims = "4 branches × 2"
 geo = "rond"
 code = "--Su--Su--Su--Su:--Su--Su--Su--Su"
 des = "des croisillons (4 branches d’étoile sur deux étages)"
-metaux = ["fer"]
+metaux = ["fer", "alliage"]
 moule = "etoile"
 base_s = 10
 [[piece.chemin]]

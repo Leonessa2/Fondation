@@ -3,7 +3,7 @@
   // suivant → sur la base. La colonne « Sur la base » calcule l'effet du niveau suivant sur
   // l'énergie et le CPU de toute la base, le reste de la base ne changeant pas. Le prix, la durée et le
   // bouton sont en tête (D1506).
-  import { type Portrait } from '../../lib/batiments';
+  import { type Portrait, uniteCadence } from '../../lib/batiments';
   import { courantPossible, tropDeCourant } from '../../lib/courant';
   import { mw, nombre, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
@@ -29,7 +29,7 @@
     if (portrait.id === 'centrale') {
       rangs.push({ nom: t.production, valeur: mw(b.centrale.net_mw) });
     } else if (machine) {
-      const unite = portrait.id === 'faconneuse' ? textes.jeu.reglage.unite_pieces : 'kg/h';
+      const unite = uniteCadence(vue, portrait.id);
       rangs.push(
         { nom: t.utilisation, valeur: `${nombre(machine.capacite_h > 0 ? (machine.debit_h / machine.capacite_h) * 100 : 0)} %` },
         { nom: t.capacite, valeur: `${nombre(machine.capacite_h)} ${unite}` },

@@ -4,8 +4,10 @@ import type { ReglesAssembleuse } from "./ReglesAssembleuse";
 import type { ReglesAtelierConstructeur } from "./ReglesAtelierConstructeur";
 import type { ReglesChantier } from "./ReglesChantier";
 import type { ReglesCommandement } from "./ReglesCommandement";
+import type { ReglesCommandesJour } from "./ReglesCommandesJour";
 import type { ReglesEntrepot } from "./ReglesEntrepot";
 import type { ReglesFaconneuse } from "./ReglesFaconneuse";
+import type { ReglesFile } from "./ReglesFile";
 import type { ReglesFonderie } from "./ReglesFonderie";
 import type { ReglesForeuse } from "./ReglesForeuse";
 import type { ReglesFusionneur } from "./ReglesFusionneur";
@@ -31,6 +33,14 @@ constructeur: ReglesAtelierConstructeur, recycleur: ReglesRecycleur, chantier: R
  * D943 : les modules de ligne des Workers.
  */
 modules_ligne: ReglesModulesLigne, 
+/**
+ * D1607 : la file de commandes des ateliers, et leur bras chargeur.
+ */
+file_ateliers: ReglesFile, 
+/**
+ * D1616 : les commandes du jour des Workers.
+ */
+commandes_jour: ReglesCommandesJour, 
 /**
  * D988 : les recherches (profondeurs de l'Excavation, nappes de la Centrale).
  */

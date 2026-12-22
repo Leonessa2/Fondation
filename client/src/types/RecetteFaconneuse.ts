@@ -14,4 +14,16 @@ ligue?: Ligue,
 /**
  * D1124 : ce qu'elle rend en plus de sa sortie, par assemblage (les débris d'une ligne de la Façonneuse).
  */
-dechets?: Array<Ingredient>, };
+dechets?: Array<Ingredient>, 
+/**
+ * D1603 : son temps, en assemblages ordinaires (aucun : 1).
+ */
+duree?: number, 
+/**
+ * D1603 : le niveau du bâtiment qu'il faut (aucun : tous).
+ */
+niveau?: number, 
+/**
+ * D1602 : le rayon où l'écran la range.
+ */
+rayon?: string, };

@@ -43,7 +43,17 @@ fn a_deux_generations(d: &Donnees) -> Vec<String> {
         .objets
         .iter()
         .filter_map(|o| o.id.strip_suffix("_1"))
-        .filter(|racine| d.objet(&format!("{racine}_2")).is_some())
+        .filter(|racine| {
+            let gen2 = format!("{racine}_2");
+            // D1602 : une Gen II qui a sa recette (les missiles, les contre-mesures) n'a pas besoin de plan.
+            let directe = d
+                .production
+                .assembleuse
+                .recettes
+                .iter()
+                .any(|r| r.sortie == gen2);
+            d.objet(&gen2).is_some() && !directe
+        })
         .map(str::to_string)
         .collect()
 }
@@ -88,6 +98,9 @@ pub fn deployer(d: &mut Donnees) {
             module: None,
             ligue: Some(Ligue::Worker),
             dechets: Vec::new(),
+            duree: None,
+            niveau: None,
+            rayon: Some("plans".into()),
         });
     }
 }
