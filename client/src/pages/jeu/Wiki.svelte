@@ -228,6 +228,8 @@
         ['armes', 'Armes et armures'],
         ['tourelles', 'Tourelles'],
         ['munitions', 'Munitions des tourelles'],
+        ['plan-defense', 'Plan de défense'],
+        ['appeau', 'Appeau'],
         ['missiles', 'Missiles'],
         ['equilibre', 'Équilibrage des classes'],
         ['structures', 'Modèle commun des structures'],
@@ -978,6 +980,46 @@
           <h4>Munitions des tourelles<small>D1435</small></h4>
           <p>Toutes les tourelles tirent des munitions de leur famille : {c.flottes.tourelles.famille.map((f) => nomObjet(`munitions_${f.id}`)).join(', ')}. Une tourelle en prend {nombre(c.flottes.tourelles.munitions_kg)} kg par combat, dans le stockage du <b>Périmètre</b> (celles de l’Entrepôt ne servent pas ; un bouton du Périmètre y charge tout ce que l’Entrepôt en a) ou dans la soute de sa flotte (véhicule) ; sans, elle ne tire pas. Les <b>Workers</b> les fabriquent à l’Assembleuse ; Defense Steel en vend aussi à la Métropole, plus cher ({nombre(c.flottes.tourelles.munitions_achat, 1)} TX / kg).</p>
           <p>Les tourelles Gen 0 trouvées à l’arrivée ont encore {nombre(c.depart.arrivee.munitions_magique_kg)} kg de M-Magique. Les munitions des bastions (« Munitions ») se fabriquent aussi chez les Workers.</p>
+        </article>
+        <article id="wiki-plan-defense">
+          <h4>Plan de défense<small>D1500 · D1501</small></h4>
+          <p>Une horde contre la base se combat en trois temps ({textes.jeu.plan.temps.join(', ')}) : {c.plan_defense.salves_par_temps.join(' puis ')} salves, et le dernier prend les suivantes. À chacun, le joueur donne d’avance un <b>ordre</b> à ses tourelles, et l’Essaim fait sa <b>manœuvre</b>. Le combat ne se commande jamais en direct : il se voit en replay, avec ce que chaque ordre a donné.</p>
+          <table>
+            <thead><tr><th>Ordre</th><th>Tirs</th><th>Puissance</th><th>Coups reçus</th><th>Annule</th><th>Coûte</th></tr></thead>
+            <tbody>
+              {#each c.plan_defense.ordre as o (o.id)}
+                <tr>
+                  <td>{textes.jeu.plan.ordres[o.id].nom}</td>
+                  <td>{o.tirs}{o.concentre ? ', même cible' : ''}</td>
+                  <td>{pourcent(o.puissance * 100)}{o.apres < 1 ? `, puis ${pourcent(o.apres * 100)}` : ''}</td>
+                  <td>{pourcent(o.recu * 100)}</td>
+                  <td>{o.perce ? textes.jeu.plan.manoeuvres[o.perce].nom : '—'}</td>
+                  <td>{o.munitions > 0 ? `+${pourcent(o.munitions * 100)} de munitions` : o.usure_pct > 0 ? `${nombre(o.usure_pct, 1)} point d’état` : '—'}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+          <p>Un ordre ne sert qu’une fois par combat, sauf « {textes.jeu.plan.ordres.volonte.nom} ». Le plan gardé sert contre toutes les hordes, même en l’absence du joueur ; on peut en donner un autre pour la seule horde annoncée.</p>
+          <table>
+            <thead><tr><th>Manœuvre</th><th>Ses coups</th><th>Nos chances de toucher</th><th>Nos dégâts qui passent</th></tr></thead>
+            <tbody>
+              {#each c.plan_defense.manoeuvre as m (m.id)}
+                <tr>
+                  <td>{textes.jeu.plan.manoeuvres[m.id].nom}</td>
+                  <td>{pourcent(m.degats * 100)}</td>
+                  <td>{m.precision_pts > 0 ? '+' : ''}{nombre(m.precision_pts)} points</td>
+                  <td>{pourcent(m.resiste * 100)}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+          <p>La composition de la horde dit quelles manœuvres sont probables. Un <b>Radar</b> au Périmètre les montre toutes d’avance ; sans lui, seulement {c.plan_defense.vus_sans_radar === 1 ? 'la première' : `les ${c.plan_defense.vus_sans_radar} premières`}. La première horde du jeu libre est toujours connue : {c.plan_defense.premiere.map((m) => textes.jeu.plan.manoeuvres[m].nom).join(', ')}. La horde de démonstration de la prise en main n’a ni ordre ni manœuvre.</p>
+        </article>
+        <article id="wiki-appeau">
+          <h4>Appeau<small>D1502</small></h4>
+          <p>Une balise du Périmètre qui imite une couvée en détresse : le joueur appelle une horde quand il veut, palier après palier, sans fin. Un palier est le même pour tous (composition et manœuvres fixes) ; le suivant s’ouvre quand le précédent est réussi. Force du palier n : {String(c.plan_defense.appeau.force).replace('.', ',')} × {String(c.plan_defense.appeau.croissance).replace('.', ',')}<sup>n − 1</sup>. Il faut {c.plan_defense.appeau.tourelles_min} tourelle au moins, un Périmètre branché et sain, et la prise en main finie.</p>
+          <p><b>Étoiles</b> : la horde repoussée avec au plus {c.plan_defense.appeau.etoiles.map((x) => String(x).replace('.', ',')).join(' · ')} points de coups reçus (bouclier compris) pour une, deux et trois étoiles. Chaque étoile ne se paie qu’une fois : {nombre(c.plan_defense.appeau.prime_tx)} TX au palier 1, {nombre(c.plan_defense.appeau.prime_par_palier_tx)} de plus par palier. Les dégâts et les munitions sont vrais.</p>
+          <p>Mesuré (22/12) : une petite base (3 tourelles Gen 0) cale aux paliers 4 à 6, 6 tourelles au palier 11, une grosse base entre 16 et 21. Bien commander divise les coups reçus par 1,5 environ.</p>
         </article>
         <article id="wiki-missiles">
           <h4>Missiles<small>D982 · D1339</small></h4>

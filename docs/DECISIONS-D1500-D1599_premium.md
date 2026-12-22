@@ -1,0 +1,40 @@
+# Décisions D1500 à D1599 — Branche « premium »
+
+Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage prise par Code le 22/12/2026, pour le travail demandé par Preda : « j'aimerai que tu joue les 2 premiere heure de mon jeu, que tu face une critique séverre […] que tu cherche des solutions pour ameliorer, puis que tu les appliques ». La critique : `AUDIT-DEUX-HEURES.md`. Tout est sur la branche locale `premium` (dossier `code-premium`), **rien n'est envoyé sans l'accord de Preda**. Choix faits en autonomie : tous PROVISOIRES jusqu'à sa validation.
+
+**D1500 · 22/12/2026 · Le plan de défense** (défauts 1, 2, 3 de la critique).
+- Une horde contre la base se combat en trois temps (Approche, Choc, Corps à corps). À chacun, un ordre à toutes les tourelles, donné d'avance : Feu à volonté, Tir de barrage, Tir concentré, Surcharge, Rempart. Un ordre ne sert qu'une fois, sauf Feu à volonté.
+- L'Essaim fait sa manœuvre à chaque temps : Meute, Ruée, Carapace, Dispersion, selon ce qui compose la horde. Trois ordres en annulent chacun une. Un Radar les montre toutes d'avance ; sans lui, seulement la première.
+- Le plan gardé sert contre toutes les hordes, même en l'absence du joueur ; on peut en donner un autre pour la horde annoncée.
+- **La première horde devient un vrai danger** : sans préparatif ni ordre, elle passe. Un seul préparatif la repousse environ une fois sur deux ; de bons ordres font le reste.
+- Données : `donnees/plan_defense.toml`. Tests : `bien_commander_repousse_la_premiere_horde`, `la_premiere_horde_depend_des_preparatifs` (assoupli), `banc_du_plan_de_defense`. Wiki, simulateur.
+
+**D1501 · 22/12/2026 · Jamais de combat en direct** (Preda, 22/12 : « on ne vie jamais le combat en temps réel, on ne vois que des replay donc le joueur ne peut pas choisir d'action »).
+- Un combat commandé en direct avait été codé le matin ; il est retiré (gardé sur la branche locale `essai-combat-direct`).
+- Le replay d'une défense a son tableau de bord : les trois temps, l'ordre et la manœuvre de chacun, ce que l'ordre a changé, puis un bilan.
+
+**D1502 · 22/12/2026 · L'Appeau** (défauts 2 et 4 : une deuxième heure creuse).
+- Une balise du Périmètre : le joueur appelle une horde quand il veut, palier après palier, sans fin. Chaque palier est le même pour tous. Trois étoiles par palier selon les coups reçus ; chacune ne se paie qu'une fois (pas de rente). Les dégâts et les munitions sont vrais.
+- Mesuré par `banc_de_l_appeau` : 3 tourelles Gen 0 calent aux paliers 4 à 6, 6 tourelles au palier 11, une grosse base entre 16 et 21 ; bien commander divise les coups reçus par 1,5 environ.
+
+**D1503 · 22/12/2026 · La base vivante** (défaut 5).
+- Sur PC, l'accueil de la base s'ouvre sur la colonie en 3D (la scène des replays, D1463) : ses tourelles, son bouclier, son état, l'heure du jour. Image fixe au téléphone, en mouvement réduit, sans 3D ou si l'appareil est trop lent (D1220). Un réglage la coupe.
+- Mesuré sur RTX 2080 SUPER, 1228 × 465 : 5,8 ms par image au plus beau, 2,4 ms au plus léger.
+
+**D1505 · 22/12/2026 · Le téléphone montre où toucher** (défaut 14) : l'onglet qui clignote vient de lui-même à l'écran.
+
+**D1506 · 22/12/2026 · Retaper en un clic** (défaut 8) : en tête de l'onglet Niveau, le prix, la durée, ce qui manque et le bouton, sans défiler ni confirmer dans le visiophone.
+
+**D1507 · 22/12/2026 · Carte : moins d'allers-retours** (défaut 9) : la flèche d'une flotte se clique ; la fiche prend la hauteur de son contenu, « Envoyer » reste visible ; sans flotte choisie, la fiche propose laquelle envoyer. La carte s'ouvre toujours sans flotte choisie (D1462).
+
+**D1508 · 22/12/2026 · Téléphone couché** (défaut 16) : les barres passent sur les côtés ; la page gagne 190 px de haut sur 390.
+
+**D1509 · 22/12/2026 · Une victoire se voit au retour** (défaut 7) : le dernier combat pas encore vu s'affiche sur l'accueil (issue, gains, « Voir le combat », « Rapport »). Un replay ouvert marque son rapport comme lu.
+
+**D1510 · 22/12/2026 · La première horde ne s'annonce qu'une fois** sur l'accueil (défaut 10).
+
+**D1511 · 22/12/2026 · La page d'accueil du site montre le jeu** (défaut 19) : sur PC, quatre batailles en 3D l'une après l'autre derrière le titre (Essaim contre une base, une couvée, deux flottes, un raid) ; une image du jeu au téléphone, en économie de données ou sans 3D. Le bastion, la Métropole et la Capitale n'y sont pas, leur dessin attend Preda.
+
+**D1512 · 22/12/2026 · Dans un replay, le bleu c'est toi** (défauts 12 et 13) : même quand le joueur se défend ; « état restant » remplace « conservé ». Fait depuis le jeu, sans toucher aux fichiers de `public/combat`.
+
+**D1513 · 22/12/2026 · Petits défauts** (11, 15, 17, 18) : « 1 point » au singulier dans tous les textes ; au téléphone, sur la carte, le bandeau de chapitre se pose en bas ; la fiche de sortie du prologue arrive droite ; sa première image montre un vaisseau dans l'espace, en attendant les vidéos de Preda ; plus de texte sous 12 px dans le prologue.

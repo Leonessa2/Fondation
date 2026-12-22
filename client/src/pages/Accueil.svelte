@@ -194,6 +194,19 @@
   .heros .etiquette {
     text-shadow: 0 0 12px rgba(2, 6, 14, 0.95), 0 0 3px rgba(2, 6, 14, 0.9);
   }
+  /* Téléphone couché : le titre et les deux boutons tiennent sans défiler. */
+  @media (max-height: 480px) {
+    .heros {
+      min-height: 0;
+      gap: 0.6rem;
+    }
+    h1 {
+      font-size: 3.2rem;
+    }
+    .accroche {
+      font-size: 1.05rem;
+    }
+  }
   /* Au téléphone, la base se voit au-dessus du titre. */
   @media (max-width: 700px) {
     .heros {

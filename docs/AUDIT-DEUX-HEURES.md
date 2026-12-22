@@ -1,0 +1,86 @@
+# Critique sévère des deux premières heures
+
+22/12/2026, faite par Claude à la demande de Preda. Partie jouée sur la branche `premium` (la version de `main` et l'audit d'ergonomie réunis), avec une horloge de serveur avancée pour ne pas attendre en vrai.
+
+**Ce qui a été joué** : inscription, prologue, prise en main entière sur PC (1366 × 768) et sur téléphone (390 × 844), puis le jeu libre sur PC : trois trouvailles, ventes, Excavation niveau 2, première horde, Métropole, Capitale.
+**Ce qui n'a pas été vu** : un vrai téléphone, un petit PC, plusieurs joueurs en même temps, la suite au-delà des deux heures.
+
+## Le verdict en trois lignes
+
+Fondation a un univers, une carte et des combats en 3D dignes d'un grand jeu. Mais le joueur **regarde** plus qu'il ne **joue** : ses combats se passent sans lui, et sa base, l'écran qu'il voit le plus, est la page la moins belle. Le plus gros gain n'est pas d'ajouter des pages : c'est de faire compter ses choix et de montrer ce qui existe déjà.
+
+## Les notes
+
+| Sujet | Note | Pourquoi |
+|---|---|---|
+| Univers, ton, humour | 8 / 10 | L'Aide de camp, les enseignes et les choix du réveil donnent envie d'en savoir plus. |
+| Beauté des grandes vues | 8 / 10 | Carte, Métropole, Capitale, combat en 3D : très haut niveau. |
+| Beauté de la base | 3 / 10 | Du texte sur du noir. On ne voit jamais sa colonie. |
+| Prise en main | 7 / 10 | Elle se termine sans blocage, avec de vrais choix. Elle reste très guidée. |
+| Ergonomie sur PC | 6 / 10 | Claire, mais trop de clics pour les gestes répétés, et des chiffres écrits plusieurs fois. |
+| Ergonomie sur téléphone | 6 / 10 | Tout se joue. Mais un tiers de l'écran part en barres, et des onglets à toucher sont hors de l'écran. |
+| Combat | 3 / 10 | Magnifique à regarder, rien à décider. |
+| Stratégie | 4 / 10 | Beaucoup de systèmes, peu de vrais dilemmes : la bonne réponse est presque toujours « tout prendre ». |
+| Originalité | 7 / 10 | Assembleuse, Cuisine et Ferme sortent du lot. Rien ne les annonce au début. |
+| Durée de vie | 5 / 10 | Énorme sur le papier. Mais après la première horde, la deuxième heure est vide. |
+
+## Les défauts, du plus grave au plus léger
+
+### A. Le joueur est spectateur
+1. **Un combat se regarde, il ne se joue pas.** Entre l'annonce de la horde et le résultat, aucune décision ne compte.
+2. **Aucun enjeu.** Mesuré sur des hordes normales : la base les repousse 100 fois sur 100 et perd environ 2 points d'état, en 2 à 5 salves.
+3. **Les préparatifs de la première horde ne sont pas un choix.** Ils coûtent 60, 300 et 0 Tx et rapportent 250 Tx chacun : il faut toujours tout prendre.
+4. **La deuxième heure est creuse.** La horde suivante arrive 14 à 22 heures plus tard, et rien ne permet d'aller chercher l'action.
+
+### B. La base ne se voit pas
+5. **L'accueil est un mur de cadres sur fond noir**, la moitié basse vide, alors que la colonie existe en 3D dans le replay.
+6. **Le Périmètre, cœur de la défense, est une liste de lignes de texte.**
+7. **Une victoire passe inaperçue.** Horde repoussée pendant que la page est fermée : au retour, l'accueil dit « Rien à signaler ».
+
+### C. Des clics et des mots en trop
+8. **Améliorer un bâtiment** : onglet, défilement (bouton hors de l'écran en 1366 × 768), bouton, puis confirmation dans le visiophone. Le prix n'est pas à côté du bouton.
+9. **La fiche d'un lieu ne propose pas de flotte** : quand aucune n'est choisie, il faut fermer la fiche, choisir la flotte, puis rouvrir. (La carte qui s'ouvre sans flotte choisie est une décision de Preda, D1462 : elle reste.) La flèche d'une flotte sur la carte ne réagit pas au clic, alors que le texte dit de cliquer dessus.
+10. **Le même chiffre partout** : État 98 % et Dégâts 2 % côte à côte ; l'état écrit quatre fois sur une page de bâtiment ; la horde annoncée trois fois sur l'accueil.
+11. **« La base perdrait 1 points d'état »** : faute d'accord, au moment le plus tendu.
+
+### D. Lisibilité du combat
+12. **Les couleurs sont à l'envers.** Dans le replay, l'Essaim est en bleu et la base en rouge. Partout ailleurs, le bleu, c'est moi, et le rouge, c'est le danger.
+13. **« Conservé »** dans le bilan ne veut rien dire pour un joueur.
+
+### E. Téléphone
+14. **Des onglets clignotent hors de l'écran** (Flottes, Défense) : le joueur cherche un bouton qu'il ne voit pas.
+15. **Le bandeau « Chapitre terminé »** recouvre les commandes de la carte.
+16. **Téléphone couché** : pas pensé, l'écran devient très étroit.
+
+### F. Premières secondes
+17. **La première image du prologue** (un vaisseau de bande dessinée dans un hangar) ne montre pas la porte de saut dont parle le texte.
+18. **La fiche de sortie arrive en glissant de travers** depuis le bas à droite.
+19. **L'accueil du site ne montre ni la 3D ni la carte** : le meilleur du jeu est caché.
+
+## Les solutions, dans l'ordre où je les applique
+
+| Lot | Ce qui change | Défauts visés |
+|---|---|---|
+| **1. Commander la défense** | Le combat se joue en trois temps. À chacun, un ordre de tir (barrage, tir concentré, surcharge, rempart) contre une manœuvre de l'Essaim. Tout se choisit **avant** l'attaque ; le combat se voit en replay, avec ce que chaque ordre a donné (Preda, 22/12 : jamais de combat en direct). | 1, 2, 3 |
+| **2. L'Appeau** | Une balise du Périmètre : le joueur appelle lui-même une horde, palier après palier, sans fin. Trois étoiles par palier, payées une seule fois. | 2, 4 |
+| **3. La base vivante** | L'accueil s'ouvre sur la colonie en 3D : son état, son dôme, l'heure du jour, la horde qui approche. Image fixe sur les petites machines. | 5, 7 |
+| **4. Moins de clics** | Amélioration en un geste avec son prix, flotte proposée dans la fiche, flèches cliquables, chiffres en double retirés. | 8, 9, 10, 11 |
+| **5. Combat lisible** | Le bleu pour moi, le rouge pour l'Essaim, des mots clairs dans le bilan. | 12, 13 |
+| **6. Téléphone** | L'onglet utile vient de lui-même à l'écran, bandeaux qui ne couvrent rien, téléphone couché. | 14, 15, 16 |
+| **7. Premières secondes** | Fiche qui apparaît droite, accueil qui montre le jeu. | 17, 18, 19 |
+
+L'état d'avancement est en bas de cette page.
+
+## Avancement
+
+22/12/2026, branche locale `premium`, rien d'envoyé. Le détail est dans `DECISIONS-D1500-D1599_premium.md`.
+
+| Lot | État |
+|---|---|
+| 1. Commander la défense | Fait (D1500, D1501). Ordres avant l'attaque, bilan dans le replay. |
+| 2. L'Appeau | Fait (D1502). |
+| 3. La base vivante | Fait (D1503, D1509). |
+| 4. Moins de clics | Fait (D1506, D1507, D1510, D1513), sauf « État » et « Dégâts » côte à côte dans l'en-tête : la maquette les met là, à décider avec Preda. |
+| 5. Combat lisible | Fait (D1512). |
+| 6. Téléphone | Fait (D1505, D1508, D1513). Jamais essayé sur un vrai téléphone. |
+| 7. Premières secondes | Fait (D1511, D1513). Les plans du prologue attendent les vidéos de Preda. |

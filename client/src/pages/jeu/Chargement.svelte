@@ -48,9 +48,16 @@
   const choisi = $derived(vehicules.find((x) => x.cle === choix) ?? null);
   function ouvrir(numero: number) {
     dossier = numero;
-    choix = null;
+    const f = flottes.find((x) => x.numero === numero);
+    // D1514 : un seul véhicule : rien à choisir, son stockage s'ouvre.
+    choix = !debut && f?.flotte.vaisseaux.length === 1 ? `${numero}:0` : null;
     ui.flotte = numero;
   }
+  // D1514 : une seule flotte à quai : elle s'ouvre d'elle-même (« ← Flottes » y ramène). Pas pendant la prise en main, qui
+  // montre les deux gestes.
+  untrack(() => {
+    if (!debut && flottes.length === 1) ouvrir(flottes[0].numero);
+  });
   function choisir(cle: string) {
     choix = cle;
   }
@@ -258,7 +265,7 @@
         {/each}
       </div>
     {:else}
-      <p class="etape"><span>3</span>{remplir(t.stockage_de, { nom: choisi.nom })}</p>
+      <p class="etape">{#if debut || flottes.length > 1 || vehicules.length > 1}<span>3</span>{/if}{remplir(t.stockage_de, { nom: choisi.nom })}</p>
       {#if deborde(choisi.flotte)}<p class="alerte">{remplir(t.surchargee_texte, { n: nombre(surchargePct(choisi.flotte)) })}</p>{/if}
       {#if !debut}
         <div class="onglets" role="group" aria-label={remplir(t.stockage_de, { nom: choisi.nom })}>
