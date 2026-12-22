@@ -66,5 +66,5 @@ function corps(fin) {
 /** Les deux versions dans les mêmes tampons : I de près, J de loin. */
 export function marine() {
   const A = corps(1), B = corps(0), V = new Uint8Array(A.V.byteLength + B.V.byteLength); if (Math.abs(A.dem - B.dem) > 1e-6) throw Error('marine : les deux versions n’ont pas la même taille');
-  V.set(new Uint8Array(A.V)); V.set(new Uint8Array(B.V), A.V.byteLength); return { V, I: A.I, J: B.I.map((i) => i + A.nv), mil: A.mil, dem: A.dem };
+  V.set(new Uint8Array(A.V)); V.set(new Uint8Array(B.V), A.V.byteLength); return { V, I: A.I, J: B.I.map((i) => i + A.nv), mil: A.mil, dem: A.dem, h: 1.02, cadre: .60 };
 }
