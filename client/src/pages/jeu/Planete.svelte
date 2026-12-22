@@ -2273,6 +2273,22 @@
             return x > -marge - margeX && y > -marge - margeY && x < largeur + marge + margeX && y < hauteur + marge + margeY;
           }),
   );
+  /** La hauteur voulue par le contenu de la fiche (elle ne dépend pas de sa place à l'écran). */
+  let hauteFiche = $state(348);
+  function mesurerFiche(el: HTMLElement) {
+    const lire = () => (hauteFiche = el.scrollHeight + 2);
+    const taille = new ResizeObserver(lire);
+    const contenu = new MutationObserver(lire);
+    taille.observe(el);
+    contenu.observe(el, { childList: true, subtree: true, characterData: true });
+    lire();
+    return {
+      destroy() {
+        taille.disconnect();
+        contenu.disconnect();
+      },
+    };
+  }
   /** La fiche s'ouvre à côté du point, sans sortir de la carte. */
   const ancre = $derived.by(() => {
     if (fiche === null || ui.etroit) return '';
@@ -2283,7 +2299,8 @@
     const gauche = droite ? x + 24 : x - 304;
     // D1462 : jamais par-dessus la barre des flottes, où l'on choisit celle qu'on envoie.
     const bas = flottes.length > 0 && !visite ? 62 : 12;
-    const haut = Math.max(60, Math.min(hauteur - 348 - bas, y - 40));
+    // D1507 : elle monte assez pour tenir en entier quand la carte en a la place.
+    const haut = Math.max(60, Math.min(hauteur - Math.max(200, hauteFiche) - bas, y - 40));
     // D1336 (Kewop, 20/12) : la fiche ne sort jamais par le bas ; plus longue que la place, elle défile. Sinon le bouton
     // « Envoyer », sous les cours d'une Métropole, restait hors de l'écran.
     return `left:${Math.max(8, gauche)}px;top:${haut}px;max-height:${Math.max(200, hauteur - haut - bas)}px`;
@@ -2640,9 +2657,12 @@
   {#each flottes as f (f.numero)}
     {@const place = ecranPose(placeDe(f.flotte, instant))}
     {@const ton = tonFlotte(f.flotte)}
+    <!-- D1507 : un repère juste à droite (la base, le plus souvent) : le nom de la flotte passe à gauche, ils ne se croisent plus. -->
+    {@const gauche = reperes.some((l) => l.place[0] - place[0] > -12 && l.place[0] - place[0] < 120 && Math.abs(l.place[1] - place[1]) < 54)}
     <!-- D1199 : une flèche tournée vers où la flotte va, comme la maquette Planète ; « F1 · 0:42 » ou « F1 · immobile ». -->
     <button
       class="fleche {ton}"
+      class:gauche
       class:menee={f.numero === menee?.numero}
       style:width="{TAILLE_FLOTTE[niveau]}px"
       style:height="{TAILLE_FLOTTE[niveau]}px"
@@ -2780,7 +2800,7 @@
   </div>
 
   {#if fiche}
-    <aside class="fiche" class:haute={flottes.length > 0} style={ancre}>
+    <aside class="fiche" class:haute={flottes.length > 0} style={ancre} use:mesurerFiche>
       <header>
         <strong>{fiche.nom}</strong>
         <span>
@@ -3070,7 +3090,7 @@
             </button>
           {/if}
         {:else}
-          <span class="flotte">{ts.aucune_flotte}</span>
+          <p class="aide">{ts.aucune_flotte}</p>
         {/each}
       {/if}
       {#if !visite && libreCarte && !guide && (fiche.infra === 'barrage' || (fiche.infra === 'mine' && fichesInfra[fiche.id]))}
@@ -3159,6 +3179,8 @@
         {#if ruche !== null && !guide}<Attaque {vue} numero={menee.numero} />{/if}
       {:else if menee && apercu}
         <!-- Sur une ruche, « Envoyer » n'est qu'un bouton secondaire (D597). -->
+        <!-- D1507 : toujours visible au bas de la fiche, même sous les cours d'une Métropole. -->
+        <div class="partir" class:fixe={ruche === null || guide}>
         <button
           class="btn"
           class:plein={ruche === null || guide}
@@ -3169,6 +3191,7 @@
         >
           {remplir(tf.envoyer, { nom: nomFlotte(vue, menee.numero) })}
         </button>
+        </div>
         {#if ruche !== null && !guide}
           {@const reste = repousse(vue, ruche)}
           {#if reste !== null}
@@ -3182,6 +3205,16 @@
         <!-- D965 : le départ impossible se voit : fond rouge (demande de Preda). -->
         <span class="flotte impossible" role="alert">{refus ? refusTextes[refus] : tf.inaccessible}</span>
         {#if remorquable}{@render remorquer()}{/if}
+      {:else if menee === null && !visite && flottes.length > 0 && (libreCarte || guide)}
+        <!-- D1507 : la flotte se choisit ici même, sans chercher la barre du bas (la carte s'ouvre toujours sans flotte, D1462). -->
+        <div class="partir fixe">
+          <span class="quelle">{t.flotte_a_choisir}</span>
+          <div class="envois">
+            {#each flottes as f (f.numero)}
+              <button class="btn" onclick={() => choisirFlotte(f.numero)}>{nomFlotte(vue, f.numero)}</button>
+            {/each}
+          </div>
+        </div>
       {/if}
       {#if visite}
         <!-- Visite (D570) : on regarde ; une colonie se raide depuis une escale (D685). -->
@@ -3331,8 +3364,8 @@
         {/if}
       {:else if fiche.menace}
         <!-- Les boutons d'interception sont plus haut. -->
-      {:else if menee === null}
-        <span class="flotte">{flottes.length > 0 ? t.flotte_a_choisir : t.flotte_requise}</span>
+      {:else if menee === null && flottes.length === 0}
+        <span class="flotte">{t.flotte_requise}</span>
       {/if}
     </aside>
   {/if}
@@ -3483,6 +3516,36 @@
     overflow: clip;
     background: #040c18;
   }
+  .partir {
+    display: grid;
+    gap: 6px;
+  }
+  .partir.fixe {
+    position: sticky;
+    bottom: -12px;
+    z-index: 1;
+    margin: 0 -12px;
+    padding: 8px 12px 10px;
+    background: rgb(5, 11, 23);
+    border-top: 1px solid rgba(120, 190, 255, 0.16);
+  }
+  .partir .btn {
+    min-height: 44px;
+  }
+  .quelle {
+    font: 600 13px var(--titre);
+    letter-spacing: 0.04em;
+    color: #b9cbe0;
+  }
+  .envois {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .envois .btn {
+    flex: 1;
+    min-height: 44px;
+  }
   /* D1191 : le calque des repères ; il laisse passer les clics vers la carte, sauf sur ce qui se clique. */
   .calque-reperes {
     position: absolute;
@@ -3490,7 +3553,7 @@
     pointer-events: none;
     will-change: transform;
   }
-  .calque-reperes > :is(.repere, .pillard, .horde-marche, .vol, .vehicule, .liste-pile) {
+  .calque-reperes > :is(.repere, .pillard, .horde-marche, .vol, .vehicule, .liste-pile, .fleche) {
     pointer-events: auto;
   }
   /* D1191 : les zones de danger coûtaient 5 ms par image, même carte immobile (neige : 140 flocons par zone, pluie : 240
@@ -3993,6 +4056,11 @@
     text-transform: uppercase;
     white-space: nowrap;
     pointer-events: none;
+  }
+
+  .fleche.gauche .etiquette {
+    left: auto;
+    right: calc(100% + 4px);
   }
 
   .main {

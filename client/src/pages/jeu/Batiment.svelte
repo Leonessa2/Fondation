@@ -395,7 +395,7 @@
       <!-- L'état en une ligne (v4) ; la Salle des machines dit déjà tout de ses lignes. -->
       <!-- D916, D917 (Preda : « pas besoin de renseigner combien consomme un bâtiment dans sa page ») : pas de ligne
            « Niveau 0 · consomme … MW » ; seulement s'il y a un souci. -->
-      {#if !infeste && !(id === 'centrale' && !cause && ['machines', 'pompe', 'chaudiere', 'turbine'].includes(onglet)) && !(portrait.banal && ton === 'vert' && verdict.titre === portrait.texte)}
+      {#if !infeste && !(onglet === 'niveau' && !debut && fiche.amelioration) && !(id === 'centrale' && !cause && ['machines', 'pompe', 'chaudiere', 'turbine'].includes(onglet)) && !(portrait.banal && ton === 'vert' && verdict.titre === portrait.texte)}
         <div class="etat-ligne {bandeau.ton}" role="status">
           <span class="pt"></span>
           <b>{bandeau.titre}</b>
