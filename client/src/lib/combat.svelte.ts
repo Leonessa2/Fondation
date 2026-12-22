@@ -1,8 +1,9 @@
 // Le combat contre l'Essaim (D603) : la ruche où se trouve une flotte, sa horde, et le replay.
-// Le replay est la maquette validée (maquettes/combat), fabriquée par outils/replay-combat.mjs :
-// public/combat/replay.html, ouvert dans un cadre avec le combat calculé par le moteur.
+// D1463 : le replay est une scène en 3D (public/combat/cinema.html), ouverte dans un cadre avec le combat calculé par le
+// moteur. Un appareil qui ne peut pas la montrer passe de lui-même à l'ancien replay (public/combat/replay.html).
 
 import textes from '../textes/fr.json';
+import type { AttaqueStructure } from '../types/AttaqueStructure';
 import type { Combat } from '../types/Combat';
 import type { Defense } from '../types/Defense';
 import type { IssueRaid } from '../types/IssueRaid';
@@ -14,6 +15,8 @@ import { jeu, niveauCouveeStructure, nomObjet } from './base.svelte';
 import { niveauAge, niveauDe, niveauMaxCouvee } from './couvees';
 import { apports, estA, nomFlotte } from './flottes';
 import { dureeJeuReel, nombre, remplir } from './format';
+import { modeleUnite } from './rapport';
+import { titreStructure } from './villes';
 
 /** Le replay ouvert : l'adresse du cadre. */
 export const replay = $state<{ adresse: string | null; instant: number | null }>({ adresse: null, instant: null });
@@ -167,7 +170,7 @@ export function hordeEnMots(ruche: number, unites?: Array<[string, number]>): st
     .join(', ');
 }
 
-/** PROVISOIRE (D842) : le replay ne dessine encore que trois unités de l'Essaim et ses tourelles (D1430) ; les autres prennent le dessin le
+/** PROVISOIRE (D842) : le replay ne dessine encore que quatre unités de l'Essaim, dont une ailée (D1466), et ses tourelles (D1430) ; les autres prennent le dessin le
  *  plus proche. */
 const DESSIN_REPLAY: Record<string, string> = {
   aiguillon: 'aig',
@@ -175,33 +178,94 @@ const DESSIN_REPLAY: Record<string, string> = {
   predaciens: 'inf',
   soutien: 'tank',
   garde: 'inf',
+  train: 'tank',
   chancre: 'gru',
   vermine: 'gru',
-  gru_aile: 'gru',
-  cra_aile: 'cra',
+  gru_aile: 'ail',
+  cra_aile: 'ail',
   cafard: 'cra',
-  cafard_aile: 'cra',
-  beh_aile: 'beh',
+  cafard_aile: 'ail',
+  beh_aile: 'ail',
+};
+
+/** D1463 : le véhicule que le replay dessine pour chaque modèle ; sans modèle connu (la flotte d'en face) ou
+ *  pour un Destroyer, un blindé. */
+const DESSIN_MODELE: Record<string, string> = {
+  predaciens: 'inf',
+  buggy: 'fox',
+  reparateur: 'fox',
+  maraudeur: 'ravageur',
+  cuirasse: 'ravageur',
+  chasseur: 'faucon',
+  furtif: 'faucon',
+  bombardier: 'frelon',
+  eclaireur: 'faucon',
+  logistique: 'frelon',
+  station_radar: 'frelon',
+  station_marchande: 'frelon',
+  cargo: 'frelon',
+  ravitailleur: 'frelon',
+  porte_vaisseaux: 'valkyrie',
 };
 
 /** Les unités pour le replay : les gardes Open Security y sont de l'infanterie. */
-function unitesReplay(combat: Combat) {
-  return combat.unites.map((u) => ({ camp: u.camp === 'assaillant' ? 'A' : 'D', type: DESSIN_REPLAY[u.genre] ?? u.genre }));
+function unitesReplay(vue: VueBase, combat: Combat) {
+  return combat.unites.map((u, i) => {
+    const type = DESSIN_REPLAY[u.genre] ?? u.genre;
+    const modele = type === 'tank' ? DESSIN_MODELE[modeleUnite(vue, combat, i) ?? ''] : undefined;
+    return { camp: u.camp === 'assaillant' ? 'A' : 'D', type, modele };
+  });
+}
+
+/** D1445 : la base est un seul bloc (ses tourelles et sa structure ne se séparent pas) ; seul son bouclier dôme est à
+ *  part, et il encaisse d'abord, comme le compte le moteur. Rend la part de santé de la base et du bouclier au début de
+ *  chaque salve. `garde_pct` : ce que la base a vraiment perdu (une vague est plafonnée). */
+function baseEtBouclier(combat: Combat, garde_pct: number, arrete_pct: number, pv?: [number, number]) {
+  const i = combat.unites.findIndex((u) => u.camp === 'defenseur' && u.genre === 'bat');
+  const debut = combat.sante[0]?.[i] ?? 1;
+  const perdus = combat.sante.map((s) => Math.min((debut - (s[i] ?? debut)) * 100, garde_pct + arrete_pct));
+  const arrondi = (x: number) => Math.round(Math.min(1, Math.max(0, x)) * 1000) / 1000;
+  // Un combat d'avant D1445 ne garde pas les PV du bouclier : on ne le montre que s'il est tombé (il a tout donné).
+  const [avant, max] = pv ?? (arrete_pct > 0 && garde_pct > 0 ? [arrete_pct, arrete_pct] : [0, 0]);
+  return {
+    sante_base: perdus.map((p) => arrondi(debut - Math.max(0, p - arrete_pct) / 100)),
+    bouclier: max > 0 ? perdus.map((p) => arrondi((avant - Math.min(p, arrete_pct)) / max)) : undefined,
+  };
+}
+
+/** D1454 : dans le calcul, la base tire d'une seule voix. Le replay lui rend ses tourelles : elles s'ajoutent au bout des
+ *  unités et se partagent ses tirs, un chacune (la base elle-même ne tire que ses missiles). */
+function avecTourelles<T extends { unites: { camp: string; type: string }[]; sante: number[][]; salves: { de: number }[][] }>(donnees: T, combat: Combat): T {
+  const n = combat.defense?.tourelles ?? combat.raid?.tourelles ?? 0;
+  const bat = donnees.unites.findIndex((u) => u.camp === 'D' && u.type === 'bat');
+  if (n < 1 || bat < 0) return donnees;
+  const premiere = donnees.unites.length;
+  return {
+    ...donnees,
+    unites: [...donnees.unites, ...Array.from({ length: n }, () => ({ camp: 'D', type: 'tour' }))],
+    sante: donnees.sante.map((s) => [...s, ...Array.from({ length: n }, () => s[bat] ?? 1)]),
+    salves: donnees.salves.map((salve, k) => {
+      let rang = 0;
+      return salve.map((x, i) => (x.de === bat && !combat.salves[k][i].missile ? { ...x, de: premiere + (rang++ % n) } : x));
+    }),
+  };
 }
 
 /** L'adresse du replay d'un combat. `integre` : dans la page du rapport, à la place de la scène (sans ✕
  *  ni « Rapport détaillé »). */
 export function adresseReplay(vue: VueBase, combat: Combat, integre = false): string {
-  const donnees = combat.raid
+  const donnees = combat.structure
+    ? donneesStructure(vue, combat, combat.structure)
+    : combat.raid
     ? donneesRaid(vue, combat, combat.raid)
     : combat.interception
-      ? donneesInterception(combat, combat.interception)
+      ? donneesInterception(vue, combat, combat.interception)
       : combat.horde
       ? donneesHorde(vue, combat, combat.horde.aneantie)
       : combat.defense
       ? donneesDefense(vue, combat, combat.defense)
       : donneesRuche(vue, combat);
-  return `/combat/replay.html${integre ? '?integre' : ''}#reel=${encodeURIComponent(JSON.stringify(donnees))}`;
+  return `/combat/cinema.html${integre ? '?integre' : ''}#reel=${encodeURIComponent(JSON.stringify(donnees))}`;
 }
 
 /** Ouvre le replay d'un combat, par-dessus tout le jeu. */
@@ -226,7 +290,7 @@ function donneesRuche(vue: VueBase, combat: Combat) {
     lieu: decor(jeu.planete),
     noms: [nomFlotte(vue, combat.flotte), remplir(t.ruche_niveau, { n: niveauCombat(combat) })],
     position: combat.lieu ?? lieuRuche(combat.ruche, vue),
-    unites: unitesReplay(combat),
+    unites: unitesReplay(vue, combat),
     sante: combat.sante.map((s) => s.map((h) => Math.round(h * 1000) / 1000)),
     salves: combat.salves.map((s) =>
       s.map((x) => ({ de: x.de, vers: x.vers, touche: x.touche, degats: Math.round(x.degats * 1000) / 1000 })),
@@ -234,6 +298,44 @@ function donneesRuche(vue: VueBase, combat: Combat) {
     issue,
   };
   return donnees;
+}
+
+/** D1463 : la structure que le replay dessine. Un Superviseur, un fort et une infrastructure n'ont pas encore leur dessin en
+ *  3D : ils prennent celui du bastion. */
+const DESSIN_STRUCTURE: Record<string, string> = { metropole: 'metropole', capitale: 'capitale' };
+
+/** D1463 : le replay de l'attaque d'une structure (un Superviseur, un fort, une Métropole, la Capitale, un bastion). Sa santé
+ *  part de son état d'avant l'attaque et finit à celui où elle l'a laissée. */
+function donneesStructure(vue: VueBase, combat: Combat, s: AttaqueStructure) {
+  const t = textes.jeu.rapport.structure;
+  const nom = titreStructure(s.cible);
+  const i = combat.unites.findIndex((u) => u.genre === 'bat');
+  const valeurs = { cible: nom, pct: nombre(s.etat_pct, 1), degats: nombre(s.degats_pct, 1) };
+  const issue =
+    s.etat_pct <= 0
+      ? { k: t.tombee_k, h: textes.jeu.rapport.victoire, txt: remplir(t.tombee, valeurs) }
+      : combat.flotte_detruite
+        ? { k: t.repoussee_k, h: textes.jeu.rapport.defaite, txt: remplir(t.repoussee, valeurs) }
+        : { k: t.touchee_k, h: t.touchee_h, txt: remplir(t.touchee, valeurs) };
+  return {
+    base: true,
+    structure: DESSIN_STRUCTURE[s.sorte] ?? 'bastion',
+    sante_base: combat.sante.map((x) => {
+      const perdus = Math.min(s.degats_pct, (1 - (x[i] ?? 1)) * 100);
+      return Math.round(Math.min(100, s.etat_pct + s.degats_pct - perdus) * 10) / 1000;
+    }),
+    titre: remplir(t.titre, { cible: nom }),
+    lieu: decor(s.planete),
+    who: [t.ta_flotte, nom],
+    noms: [nomFlotte(vue, combat.flotte), remplir(t.niveau, { n: nombre(s.niveau) })],
+    position: null,
+    unites: unitesReplay(vue, combat),
+    sante: combat.sante.map((x) => x.map((h) => Math.round(h * 1000) / 1000)),
+    salves: combat.salves.map((x) =>
+      x.map((y) => ({ de: y.de, vers: y.vers, touche: y.touche, degats: Math.round(y.degats * 1000) / 1000 })),
+    ),
+    issue,
+  };
 }
 
 /** D1420 : le replay d'un combat contre une horde en marche : une flotte et la horde, en rase campagne. */
@@ -272,23 +374,24 @@ function donneesRaid(vue: VueBase, combat: Combat, raid: IssueRaid) {
       : { k: t.replay.touchee_k, h: t.replay.touchee_h, txt: remplir(t.replay.touchee, valeurs) };
   const donnees = {
     base: true,
+    ...baseEtBouclier(combat, raid.base_avant_pct - raid.base_apres_pct, raid.bouclier_pct ?? 0, raid.bouclier),
     titre: t.titre_replay,
     lieu: decor(raid.planete),
     who: assaillant ? [t.replay.ton_raid, t.replay.colonie] : [t.replay.assaillant, t.replay.ta_base],
     noms: [raid.attaquant, raid.cible],
     position: assaillant ? null : vue.base,
-    unites: unitesReplay(combat),
+    unites: unitesReplay(vue, combat),
     sante: combat.sante.map((s) => s.map((h) => Math.round(h * 1000) / 1000)),
     salves: combat.salves.map((s) =>
       s.map((x) => ({ de: x.de, vers: x.vers, touche: x.touche, degats: Math.round(x.degats * 1000) / 1000 })),
     ),
     issue,
   };
-  return donnees;
+  return avecTourelles(donnees, combat);
 }
 
 /** Le replay d'une interception (D688) : deux flottes face à face, sur la route du pillard. */
-function donneesInterception(combat: Combat, i: IssueInterception) {
+function donneesInterception(vue: VueBase, combat: Combat, i: IssueInterception) {
   const t = textes.jeu.interception;
   const intercepteur = i.intercepteur === jeu.nom;
   const valeurs = { cible: i.cible };
@@ -304,7 +407,7 @@ function donneesInterception(combat: Combat, i: IssueInterception) {
     who: intercepteur ? [t.replay.ta_flotte, t.replay.pillard] : [t.replay.intercepteur, t.replay.ta_flotte],
     noms: [i.intercepteur, i.pillard],
     position: combat.lieu ?? null,
-    unites: unitesReplay(combat),
+    unites: unitesReplay(vue, combat),
     sante: combat.sante.map((s) => s.map((h) => Math.round(h * 1000) / 1000)),
     salves: combat.salves.map((s) =>
       s.map((x) => ({ de: x.de, vers: x.vers, touche: x.touche, degats: Math.round(x.degats * 1000) / 1000 })),
@@ -325,19 +428,20 @@ function donneesDefense(vue: VueBase, combat: Combat, defense: Defense) {
     : { k: t.passee_k, h: t.passee_h, txt: remplir(t.passee, { pct }) };
   const donnees = {
     base: true,
+    ...baseEtBouclier(combat, defense.degats_pct, defense.bouclier_pct ?? 0, defense.bouclier),
     titre: t.titre_replay,
     lieu: decor(jeu.planete),
     // D1358 : la petite horde de la prise en main n’est pas « la ruche niveau 11 » : c’est son avant-garde.
     noms: [defense.tutoriel || defense.premiere ? textes.jeu.combat.avant_garde : remplir(textes.jeu.combat.ruche_niveau, { n: niveauCombat(combat) }), jeu.nom],
     position: vue.base,
-    unites: unitesReplay(combat),
+    unites: unitesReplay(vue, combat),
     sante: combat.sante.map((s) => s.map((h) => Math.round(h * 1000) / 1000)),
     salves: combat.salves.map((s) =>
       s.map((x) => ({ de: x.de, vers: x.vers, touche: x.touche, degats: Math.round(x.degats * 1000) / 1000 })),
     ),
     issue,
   };
-  return donnees;
+  return avecTourelles(donnees, combat);
 }
 
 /** Le nom d'un genre de l'Essaim, au pluriel si besoin. */

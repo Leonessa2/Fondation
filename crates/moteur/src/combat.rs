@@ -72,6 +72,13 @@ pub struct Defense {
     /// D974 : ce que le bouclier dôme a arrêté (ses PV perdus), en points de dégâts.
     #[serde(default)]
     pub bouclier_pct: f64,
+    /// D1445 : le bouclier dôme allumé au début du combat : ses PV, et ses PV pleins (le replay le montre à part de la base).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub bouclier: Option<(f64, f64)>,
+    /// D1454 : les tourelles de la base, soudées à elle (elles tirent d'une seule voix, l'unité « bat ») : pour le replay.
+    #[serde(default)]
+    pub tourelles: usize,
     /// D1426 : la biomasse des unités tuées, entrée à l'Entrepôt (kg).
     #[serde(default)]
     pub biomasse_kg: f64,
@@ -193,6 +200,23 @@ pub struct Coup {
     pub tourelles_perdues: usize,
 }
 
+/// D1463 : l'issue de l'attaque d'une structure (un Superviseur, un fort, une Métropole, la Capitale, un bastion).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct AttaqueStructure {
+    /// Son identifiant de cible (`superviseur:N`, `metropole:ID`, `capitale`, `bastion:N`).
+    pub cible: String,
+    /// Sa sorte (la clé de sa fiche dans `[[combat.structures]]`).
+    pub sorte: String,
+    pub niveau: u32,
+    /// La planète où elle est.
+    pub planete: String,
+    /// L'état où l'attaque l'a laissée, en %.
+    pub etat_pct: f64,
+    /// Les points d'état que l'attaque lui a ôtés.
+    pub degats_pct: f64,
+}
+
 /// Le compte rendu d'un combat, de quoi le rejouer.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -232,6 +256,10 @@ pub struct Combat {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub horde: Option<crate::rencontres::IssueHorde>,
+    /// D1463 : l'attaque d'une structure.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub structure: Option<AttaqueStructure>,
     /// Le temps qu'il faisait (D810) : un orage gêne les tirs des deux camps.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -247,11 +275,7 @@ pub struct Combat {
 /// mortes au combat quittent leur flotte (`EtatBase::enterrer`). D1116 : les unités du joueur (son camp, `camp`) qui
 /// ont survécu s'aguerrissent (leur Expérience monte avec les combats).
 pub fn garder(d: &Donnees, etat: &mut EtatBase, mut combat: Combat, camp: Camp) {
-    combat.modeles = etat
-        .flottes
-        .iter()
-        .map(|f| f.vaisseaux.iter().map(|v| v.modele.clone()).collect())
-        .collect();
+    combat.modeles = modeles_des_flottes(etat);
     let fin = combat.sante.last().cloned().unwrap_or_default();
     let mut rang_raid = 0;
     for (u, &h) in combat.unites.iter().zip(&fin) {
@@ -288,9 +312,62 @@ pub fn garder(d: &Donnees, etat: &mut EtatBase, mut combat: Combat, camp: Camp) 
     }
     etat.enterrer(d, combat.instant);
     crate::faits::compter(etat, &combat, camp);
+    ranger(etat, combat);
+}
+
+/// Les modèles des véhicules de chaque flotte, comme `Combat::modeles` les note.
+fn modeles_des_flottes(etat: &EtatBase) -> Vec<Vec<String>> {
+    etat.flottes
+        .iter()
+        .map(|f| f.vaisseaux.iter().map(|v| v.modele.clone()).collect())
+        .collect()
+}
+
+/// Le combat rejoint les 5 derniers.
+fn ranger(etat: &mut EtatBase, combat: Combat) {
     etat.combats.push(combat);
     let trop = etat.combats.len().saturating_sub(5);
     etat.combats.drain(..trop);
+}
+
+/// D1463 : ce qu'il faut pour rejouer l'attaque d'une structure : ses unités, leur santé avant puis après chaque salve, les
+/// tirs.
+pub(crate) type Trace = (Vec<UniteCombat>, Vec<Vec<f64>>, Vec<Vec<Tir>>);
+
+/// D1463 : garde l'attaque d'une structure, pour son rapport et son replay. Rien d'autre : ses règles (les dégâts des
+/// véhicules, l'Expérience, les faits d'armes) restent celles de `superviseurs::rentrer_avec_pertes`.
+pub(crate) fn garder_structure(
+    etat: &mut EtatBase,
+    flotte: usize,
+    instant: i64,
+    (unites, sante, salves): Trace,
+    structure: AttaqueStructure,
+) {
+    let modeles = modeles_des_flottes(etat);
+    let fin = sante.last().cloned().unwrap_or_default();
+    let flotte_detruite = !debout(&unites, &fin, Camp::Assaillant);
+    ranger(
+        etat,
+        Combat {
+            instant,
+            ruche: 0,
+            niveau: 0,
+            flotte,
+            unites,
+            sante,
+            salves,
+            ruche_detruite: false,
+            lieu: None,
+            flotte_detruite,
+            defense: None,
+            raid: None,
+            interception: None,
+            horde: None,
+            structure: Some(structure),
+            meteo: None,
+            modeles,
+        },
+    );
 }
 
 /// Les forces d'une couvée de ce niveau : sa horde grandit avec lui (D654).
@@ -486,6 +563,7 @@ impl Combat {
             raid: None,
             interception: None,
             horde: None,
+            structure: None,
             meteo: None,
             modeles: Vec::new(),
         }
@@ -539,6 +617,18 @@ impl Profil {
         );
         p.pv = pv.max(1e-9);
         p
+    }
+
+    /// D1454 (Preda, 21/12) : la base et ses tourelles ne font qu'un : ses armes sont celles de ses tourelles, chacune la
+    /// rend plus solide, et toutes tirent tant qu'elle tient. `part` : la force de leurs tirs (D980 : l'état de la base).
+    pub(crate) fn souder(&mut self, d: &Donnees, tourelles: Vec<Profil>, part: f64) {
+        for t in tourelles {
+            self.pv += d.flottes.combat.defense.pv_tourelle;
+            self.armes.extend(t.armes.into_iter().map(|mut a| {
+                a.puissance *= part;
+                a
+            }));
+        }
     }
 
     /// Une unité qui ne tire pas (la base).
@@ -949,6 +1039,7 @@ pub fn jouer_defendue(
         raid: None,
         interception: None,
         horde: None,
+        structure: None,
         meteo,
         modeles: Vec::new(),
     }
@@ -1205,13 +1296,14 @@ pub(crate) fn infrastructure(
     infrastructure_pertes(d, flotte, cible, quand).0
 }
 
-/// D1304 : le même combat, et les escouades de la structure mortes (à 0 %) ; D1431 : ou blessées.
+/// D1304 : le même combat, et les escouades de la structure mortes (à 0 %) ; D1431 : ou blessées ; D1463 : et de quoi le
+/// rejouer (rien sans véhicule armé).
 pub(crate) fn infrastructure_pertes(
     d: &Donnees,
     flotte: &Flotte,
     cible: &crate::superviseurs::CibleInfra,
     (instant, numero): (i64, usize),
-) -> (IssueInfra, crate::rations::Pertes) {
+) -> (IssueInfra, crate::rations::Pertes, Option<Trace>) {
     let rang = cible.graine;
     let r = &d.flottes.combat.sabotage;
     let mut unites = Vec::new();
@@ -1230,7 +1322,7 @@ pub(crate) fn infrastructure_pertes(
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
     }
     if siens.is_empty() {
-        return ((0.0, Vec::new(), Vec::new()), Default::default());
+        return ((0.0, Vec::new(), Vec::new()), Default::default(), None);
     }
     let fiche = crate::structures::fiche(d, &cible.sorte);
     let tourelles = if cible.tourelles.is_empty() {
@@ -1283,7 +1375,7 @@ pub(crate) fn infrastructure_pertes(
         gardes: &gardes,
         gardes_max: 0,
     };
-    let (santes, _) = echanger(
+    let (santes, salves) = echanger(
         d,
         &unites,
         &profils,
@@ -1311,6 +1403,7 @@ pub(crate) fn infrastructure_pertes(
             sante_soutiens(&aides, &fin),
         ),
         mortes,
+        Some((unites, santes, salves)),
     )
 }
 
@@ -1852,8 +1945,7 @@ pub fn horde_vague(d: &Donnees, niveau: usize) -> Vec<(String, usize)> {
         .collect()
 }
 
-/// La vague d'une ruche contre la base : sa horde (sans la ruche) contre les tourelles du Périmètre
-/// et la base elle-même ; ne change rien à l'état (D607).
+/// La vague d'une ruche contre la base : sa horde (sans la ruche) contre la base et ses tourelles, d'un seul bloc (D1454) ; ne change rien à l'état (D607).
 pub fn jouer_vague(d: &Donnees, etat: &EtatBase, ruche: usize, instant: i64) -> Combat {
     let horde = horde_vague(d, niveau_ruche(d, etat, ruche, instant));
     jouer_horde(d, etat, ruche, &horde, instant)
@@ -1888,23 +1980,17 @@ pub fn jouer_horde(
         &etat.tourelles
     };
     let mut stock = munitions_perimetre(etat);
-    for objet in tourelles {
-        unites.push(UniteCombat {
-            camp: Camp::Defenseur,
-            genre: "tour".into(),
-            vaisseau: None,
-        });
-        profils.push(profil_tourelle(d, objet, &mut stock));
-    }
+    let mut tours: Vec<Profil> = tourelles
+        .iter()
+        .map(|objet| profil_tourelle(d, objet, &mut stock))
+        .collect();
     // D986 : les tourelles louées à Open Security, armées par l'enseigne.
-    for objet in crate::locations::tourelles(etat, instant) {
-        unites.push(UniteCombat {
-            camp: Camp::Defenseur,
-            genre: "tour".into(),
-            vaisseau: None,
-        });
-        profils.push(profil_tourelle_louee(d, &objet));
-    }
+    tours.extend(
+        crate::locations::tourelles(etat, instant)
+            .iter()
+            .map(|objet| profil_tourelle_louee(d, objet)),
+    );
+    let nombre = tours.len();
     // Les gardes d'Open Security en poste (D647).
     for _ in 0..crate::securite::en_poste(etat, instant) {
         unites.push(UniteCombat {
@@ -1921,10 +2007,11 @@ pub fn jouer_horde(
     });
     // D1112 : la colonie, au modèle commun des structures, à son niveau (celui de la base) et dans son état.
     let mut colonie = Profil::structure(d, crate::structures::COLONIE, etat.niveau_base());
+    colonie.souder(d, tours, 1.0);
     // D1339 : les missiles et contre-mesures de son Lance-missiles partent au début du combat.
     (colonie.missiles, colonie.contremesures) = crate::missiles::colonie::arsenal(d, etat);
     profils.push(colonie);
-    let gardes = ["tour".to_string(), "garde".to_string()];
+    let gardes = ["garde".to_string()];
     let regle = Cible {
         genre: "bat",
         gardes: &gardes,
@@ -1932,11 +2019,12 @@ pub fn jouer_horde(
     };
     let avant = crate::raids::etat_base_pct(etat) / 100.0;
     let mut sante = vec![1.0; unites.len()];
+    let devant = crate::dome::devant(etat);
     if let Some(s) = sante.last_mut() {
-        *s = avant;
+        *s = avant + devant;
     }
     let meteo = crate::dangers::meteo(d, etat.position(d), instant);
-    let (sante, salves) = echanger(
+    let (mut sante, salves) = echanger(
         d,
         &unites,
         &profils,
@@ -1946,10 +2034,11 @@ pub fn jouer_horde(
         meteo.as_ref(),
     );
     let fin = sante.last().cloned().unwrap_or_default();
-    let base = fin.last().copied().unwrap_or(avant);
+    let base = fin.last().copied().unwrap_or(avant + devant);
+    crate::dome::sans_bouclier(&mut sante, devant);
     // D1112 : la colonie perd ce que le combat lui ôte (comme dans un raid), au plus degats_max_pct par vague. D974 : le
     // bouclier dôme allumé prend les dégâts avant la base, tant qu'il a des PV.
-    let brut = ((avant - base).max(0.0) * 100.0).min(r.defense.degats_max_pct);
+    let brut = ((avant + devant - base).max(0.0) * 100.0).min(r.defense.degats_max_pct);
     let bouclier_pct = crate::dome::absorbe(etat, brut);
     Combat {
         instant,
@@ -1966,6 +2055,8 @@ pub fn jouer_horde(
             degats_pct: brut - bouclier_pct,
             corrompus: Vec::new(),
             bouclier_pct,
+            bouclier: crate::dome::au_combat(d, etat),
+            tourelles: nombre,
             biomasse_kg: 0.0,
             tutoriel: false,
             premiere: false,
@@ -1973,6 +2064,7 @@ pub fn jouer_horde(
         raid: None,
         interception: None,
         horde: None,
+        structure: None,
         meteo,
         modeles: Vec::new(),
         unites,
@@ -2293,6 +2385,79 @@ mod tests {
         }
     }
 
+    /// D1454 : le banc des hordes à la mesure du colon : leur force, combien sont repoussées, ce que chacune ôte.
+    #[test]
+    #[ignore]
+    fn banc_des_hordes_a_sa_mesure() {
+        let d = donnees();
+        let (depart, t) = crate::actions::prise_en_main_jouee("teide", 1_797_206_400).unwrap();
+        for (niveau, objet, nombre) in [
+            (0, "tourelle_normale_1", 0),
+            (0, "tourelle_magique_0", 3),
+            (0, "tourelle_normale_1", 3),
+            (0, "tourelle_normale_1", 6),
+            (8, "tourelle_normale_1", 6),
+            (14, "tourelle_normale_2", 8),
+            (14, "tourelle_normale_2", 12),
+        ] {
+            let mut etat = depart.clone();
+            etat.vague = None;
+            if niveau > 0 {
+                for b in etat.batiments.values_mut() {
+                    b.niveau = niveau;
+                }
+            }
+            etat.tourelles = vec![objet.to_string(); nombre];
+            for f in ["magique", "normale"] {
+                etat.ajouter(&format!("perimetre:munitions_{f}"), 3_000.0);
+            }
+            let (mut force, mut tenues, mut degats) = (0.0, 0, 0.0);
+            for k in 0..20 {
+                let i = t + 40 * 86_400 + k * 7_919;
+                let melange = crate::hordes::unites(d, 18, false);
+                let horde = crate::hordes::a_sa_mesure(d, &etat, 0, &melange, i);
+                force += crate::hordes::force(d, &horde);
+                let x = jouer_horde(d, &etat, 0, &horde, i + 9_000).defense.unwrap();
+                tenues += usize::from(x.repoussee);
+                degats += x.degats_pct + x.bouclier_pct;
+            }
+            println!(
+                "niveau {:>3}, {nombre:>2} × {objet} : force {:>6.1}, {tenues}/20 repoussées, {:.2} % par horde",
+                etat.niveau_base(),
+                force / 20.0,
+                degats / 20.0
+            );
+        }
+    }
+
+    /// D1454 : la base et ses tourelles ne font qu'un : rien d'autre à viser, chaque tourelle la rend plus solide, et toutes
+    /// tirent jusqu'à la dernière salve.
+    #[test]
+    fn la_base_et_ses_tourelles_ne_font_qu_un() {
+        let d = donnees();
+        let combat = |n: usize| {
+            let mut etat = EtatBase::neuve(0);
+            etat.tourelles = vec!["tourelle_normale_1".to_string(); n];
+            etat.ajouter("perimetre:munitions_normale", 3_000.0);
+            jouer_horde(d, &etat, 0, &[("cra".into(), 12), ("beh".into(), 4)], 4_242)
+        };
+        let c = combat(4);
+        assert_eq!(c.defense.as_ref().unwrap().tourelles, 4);
+        assert!(c.unites.iter().all(|u| u.genre != "tour"));
+        let bat = c.unites.len() - 1;
+        for (s, tirs) in c.sante.iter().zip(&c.salves) {
+            if s[bat] > 0.0 {
+                assert!(tirs.iter().filter(|t| t.de == bat).count() >= 4);
+            }
+        }
+        // Un même coup l'entame moins avec des tourelles (elle est plus solide).
+        let coup = |c: &Combat| {
+            let bat = c.unites.len() - 1;
+            1.0 - c.sante[1][bat]
+        };
+        assert!(coup(&c) < coup(&combat(0)));
+    }
+
     /// D627, D974 : le bouclier dôme allumé prend les dégâts d'une vague avant la base, tant qu'il a des PV (ceux de
     /// ses générateurs) ; il consomme ce que consomment ses générateurs et se recharge allumé.
     #[test]
@@ -2323,7 +2488,14 @@ mod tests {
         assert!(max > 0.0 && (etat.bouclier_pv - max).abs() < 1e-9);
         let defense = jouer_vague(d, &etat, 0, 4_242).defense.unwrap();
         assert!((defense.bouclier_pct - sans.min(max)).abs() < 1e-9);
+        // D1445 : le replay sait combien le bouclier avait au début.
+        assert_eq!(defense.bouclier, Some((max, max)));
         assert!((defense.degats_pct - (sans - sans.min(max))).abs() < 1e-9);
+        // D1454 : une base presque à terre ne tombe pas derrière un bouclier plein.
+        let mut basse = etat.clone();
+        basse.degats_pct = 99.0;
+        let tenue = jouer_vague(d, &basse, 0, 4_242).defense.unwrap();
+        assert!(tenue.bouclier_pct > 1.0 && tenue.degats_pct < 1e-9);
         let apres = crate::bilan::calculer_avec(d, &etat).consommation_mw
             [&crate::types::IdBatiment::Perimetre];
         assert!((apres - avant - crate::dome::mw(d, &etat)).abs() < 1e-9);
@@ -2637,7 +2809,7 @@ mod tests {
             .unwrap()
             .corrompu = true;
         let sans = jouer_vague(d, &etat, ruche, 5_000);
-        let tours = |c: &Combat| c.unites.iter().filter(|u| u.genre == "tour").count();
+        let tours = |c: &Combat| c.defense.as_ref().unwrap().tourelles;
         assert_eq!(tours(&avec), 4);
         assert_eq!(tours(&sans), 0);
     }

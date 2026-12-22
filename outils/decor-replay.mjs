@@ -8,8 +8,12 @@
 // La fenêtre (192 × 132 points, comme les autres terrains) entoure l'emplacement de base le plus plat
 // avec un peu de relief autour. Sortie : outils/decors-replay.json, lu par outils/replay-combat.mjs.
 //
+// Le tour de ces fenêtres (D1445) : le décor va jusqu'aux bords gauche, droit et bas de l'écran, bien au-delà de la
+// fenêtre du combat. outils/decors-larges.json donne, pour chaque terrain du replay, la vraie carte autour de lui,
+// en plus grossier (5 u par point) ; `--larges` ne refait que ce fichier.
+//
 // Usage (depuis code, conteneur fondation-dev démarré : ImageMagick y lit le WebP) :
-//   node outils/decor-replay.mjs
+//   node outils/decor-replay.mjs [--larges]
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -191,6 +195,50 @@ function note(r, cx, cy) {
   return -(rugueux / bande) * 20 + Math.min(montagne / n, 0.15) * 3 + Math.min(eau / n, 0.15) * 3;
 }
 
+/** Le tour d'un terrain (D1445) : la carte autour de (cx, cy), même octets que les fenêtres (hauteur, RVB, eau). */
+const LARGE = { x0: -6.3, x1: 6.3, z0: -1.4, z1: 3.1, gx: 240, gz: 86 };
+function large(r, img, cx, cy) {
+  const { x0, x1, z0, z1, gx, gz } = LARGE;
+  const donnees = Buffer.alloc(gx * gz * 5);
+  for (let j = 0; j < gz; j++)
+    for (let i = 0; i < gx; i++) {
+      const ux = boucle(cx + (x0 + ((x1 - x0) * i) / (gx - 1)) * UPW, 4800);
+      const uy = boucle(cy - (z0 + ((z1 - z0) * j) / (gz - 1) - 0.95) * UPW, 3000);
+      const k = (j * gx + i) * 5;
+      const o = (Math.floor((uy * 2) / 3) * 3200 + Math.floor((ux * 2) / 3)) * 3;
+      donnees[k] = Math.max(0, Math.min(255, Math.round((Math.max(hauteurEn(r.h, ux, uy), EAU) + 0.15) * 255)));
+      donnees.set(img.subarray(o, o + 3), k + 1);
+      donnees[k + 4] = r.eau[Math.floor(uy / 10) * W + Math.floor(ux / 10)] ? 255 : 0;
+    }
+  return { ...LARGE, data: donnees.toString('base64') };
+}
+
+/** Les terrains du replay : ceux de Teide viennent de la maquette (outils/replay-combat.mjs). */
+function ecrireLarges() {
+  const terrains = [
+    { id: 'teide-ete', planete: 'teide', saison: 'ete', centre: [4428, 1392] },
+    { id: 'teide-essaim', planete: 'teide', saison: 'hiver', centre: [3498, 797] },
+    ...JSON.parse(readFileSync(join(racine, 'outils', 'decors-replay.json'), 'utf8')).map((l) => ({
+      id: l.id,
+      planete: l.id,
+      saison: 'ete',
+      centre: l.centre,
+    })),
+  ];
+  const larges = {};
+  for (const t of terrains) {
+    const cases = grille(join(fondation, 'cartes-jeu', t.planete, `grille_${t.saison}_0.png`));
+    const img = fond(join(fondation, 'maquettes', 'cartes_concepts', 'v3', 'tuiles', `${t.planete}_v3_${t.saison}_sans_maree.webp`));
+    larges[t.id] = large(relief(cases, img), img, ...t.centre);
+    console.log(`${t.id} : tour du terrain`);
+  }
+  writeFileSync(join(racine, 'outils', 'decors-larges.json'), JSON.stringify(larges));
+}
+if (process.argv.includes('--larges')) {
+  ecrireLarges();
+  process.exit(0);
+}
+
 const sortie = [];
 for (const P of PLANETES) {
   const paquet = join(fondation, 'cartes-jeu', P.id);
@@ -247,3 +295,4 @@ for (const P of PLANETES) {
   console.log(`${P.nom} : emplacement ${l.id} (${Math.round(l.x)}, ${Math.round(l.y)}), ${marks.length} repères`);
 }
 writeFileSync(join(racine, 'outils', 'decors-replay.json'), JSON.stringify(sortie));
+ecrireLarges();

@@ -54,6 +54,11 @@ export function nomStructure(id: string): string {
   return textes.jeu.raid.nom_capitale;
 }
 
+/** D1463 : le même nom en tête de phrase ou de titre (« La Capitale »). */
+export function titreStructure(id: string): string {
+  return nomStructure(id).replace(/^./, (c) => c.toUpperCase());
+}
+
 /** D1122 : le nom de ce qu'une flotte couvre : la base d'un voisin, ou une structure de la planète qu'elle soutient. */
 export function nomCouvert(c: { nom: string; base: string; structure?: boolean }): string {
   return c.structure && (c.base.startsWith('metropole:') || c.base === 'capitale') ? nomStructure(c.base) : c.nom;

@@ -1,0 +1,28 @@
+<!doctype html><meta charset="utf-8"><pre id="o"></pre><script>
+// D1457 : explosions et fumées du replay de combat, en volume, rendues d'avance (outils/effets-replay.mjs). 8 × 8 images.
+const FS=`#version 300 es
+precision highp float;uniform vec2 uCoin;uniform float uC,uT,uG;uniform int uK,uZ;out vec4 o;
+float h(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float br(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fbm(vec3 p){float a=.5,s=0.;for(int i=uZ;i<5;i++){s+=a*br(p);p=p*2.07+3.7;a*=.5;}return s;}
+float R(){return uK>1?.30+.42*sqrt(uT):.16+.60*(1.-exp(-7.*uT));}
+vec3 ctr(){return vec3(0.,-.30+(uK>1?.42:.38)*uT,0.);}
+// L'acide éclabousse : des gouttes étirées partent en couronne et retombent, une brume rase reste au sol.
+float gouttes(vec3 p){float d=9.;for(int i=uZ;i<34;i++){float k=float(i),a=k*2.399,e=.35+.65*h(vec3(k,2.,5.)),v=.55+.45*h(vec3(k,7.,1.));vec3 D=vec3(cos(a)*sqrt(1.-e*e*.8),e*1.25,sin(a)*sqrt(1.-e*e*.8)*.8)*v;float t=uT*1.5;
+    vec3 q=p-(vec3(0.,-.38,0.)+D*(1.-exp(-2.6*t))*1.05-vec3(0.,.95*t*t,0.));vec3 w=normalize(D*exp(-2.6*t)*2.7-vec3(0.,1.9*t,0.)+1e-4);q-=w*clamp(dot(q,w),-.10*(1.-uT*.6),.03);d=min(d,length(q)-(.030+.052*h(vec3(k,3.,9.))*h(vec3(k,8.,4.)))*(1.-.75*uT)*min(1.,uT*14.+.4));}
+  vec3 m=p-vec3(0.,-.42,0.);m.y*=2.6;float n=fbm(p*6.+uG-uT*1.5)-.47;return max(clamp(-d*26.+n*2.2,0.,1.)*1.6,clamp((.16+.62*(1.-exp(-5.*uT))-length(m)+n*1.1)*2.2,0.,1.)*.20*(1.-uT));}
+float dens(vec3 p){if(uK==1)return gouttes(p)*smoothstep(1.,.86,max(abs(p.x),abs(p.y)))*smoothstep(-.62,-.50,p.y);vec3 q=p-ctr();q.y*=mix(1.15,.92,uT);float r=length(q),n=fbm(q*3.1/(.55+.6*uT)+vec3(uG,uG-uT*(uK>1?.7:1.6),uG))-.47,m=fbm(q*8.+uG*2.)-.47;
+  float d=R()-r+n*(.82+.35*uT)*min(1.,uT*6.+.25)+m*.22;float sol=smoothstep(-.52,-.40,p.y);return clamp(d*7.,0.,1.)*mix(sol,1.,.35)*smoothstep(1.,.80,max(abs(p.x),abs(p.y)));}
+vec3 feu(float t){return uK==1?vec3(.30,.85,.03)*(.16+.55*t*t)+vec3(.75,1.,.35)*pow(t,8.)*1.2:vec3(1.,.16,.018)*t*1.35+vec3(1.,.46,.10)*t*t*t*1.5+vec3(1.,.85,.6)*pow(t,9.)*2.2;}
+void main(){vec2 f=(gl_FragCoord.xy-uCoin)/uC*2.-1.;vec3 S=normalize(vec3(-.71,.62,-.35));vec3 c=vec3(0.);float A=0.;float jt=h(vec3(gl_FragCoord.xy,uT))*.04;
+  for(int i=uZ;i<52;i++){vec3 p=vec3(f,-1.+(float(i)+.5)/26.+jt);float d=dens(p);if(d<.01)continue;vec3 q=p-ctr();
+    float t=uK>1?0.:clamp(1.02-uT*2.5+(R()-length(q))*1.0*(1.-uT)+(fbm(q*5.5+uG*3.-uT)-.5)*2.1,0.,1.);
+    float l=0.;for(int j=1;j<5;j++)l+=dens(p+S*.10*float(j));l=exp(-l*.85);
+    vec3 al=uK==1?vec3(.20,.30,.03):uK==3?vec3(.034,.031,.032):uK==2?vec3(.30,.27,.24):vec3(.085,.075,.07);vec3 e=al*(vec3(1.,.82,.60)*2.6*l+vec3(.30,.36,.46)*(.6+.4*p.y))+feu(t);
+    float a=(1.-A)*(1.-exp(-d*(uK>1?.22:.34)));c+=e*a;A+=a;if(A>.985)break;}
+  float fin=1.-smoothstep(uK>1?.35:.48,1.,uT);c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));o=vec4(c*A,A)*fin;}`;
+onload=()=>{const out=document.getElementById('o');try{const R={};for(const[k,n,g]of[[0,'boum',1.3],[1,'acide',7.1],[2,'fumee',4.4],[3,'noire',9.7]]){const C=160,c=document.createElement('canvas');c.width=c.height=C*8;const w=c.getContext('webgl2',{premultipliedAlpha:true,preserveDrawingBuffer:true,antialias:false}),p=w.createProgram();
+  for(const[t,s]of[[w.VERTEX_SHADER,'#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'],[w.FRAGMENT_SHADER,FS]]){const o=w.createShader(t);w.shaderSource(o,s);w.compileShader(o);if(!w.getShaderParameter(o,w.COMPILE_STATUS))throw Error(w.getShaderInfoLog(o));w.attachShader(p,o);}
+  w.linkProgram(p);w.useProgram(p);w.bindBuffer(w.ARRAY_BUFFER,w.createBuffer());w.bufferData(w.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),w.STATIC_DRAW);w.enableVertexAttribArray(0);w.vertexAttribPointer(0,2,w.FLOAT,false,0,0);w.enable(w.SCISSOR_TEST);const u=n=>w.getUniformLocation(p,n);w.uniform1f(u('uC'),C);w.uniform1i(u('uK'),k);w.uniform1i(u('uZ'),0);w.uniform1f(u('uG'),g);
+  for(let i=0;i<64;i++){const x=(i&7)*C,y=(7-(i>>3))*C;w.scissor(x,y,C,C);w.uniform2f(u('uCoin'),x,y);w.uniform1f(u('uT'),(i+.5)/64);w.drawArrays(w.TRIANGLES,0,3);w.finish();}R[n]=c.toDataURL('image/webp',.82);}out.textContent='RESULTAT'+JSON.stringify(R)+'#FIN#';}catch(e){out.textContent='ERREUR'+e.message+'#FIN#';}};
+</script>

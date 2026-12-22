@@ -1369,6 +1369,9 @@ pub struct ReglesDefense {
     /// La part de la horde de la ruche qui part en vague (arrondi au-dessus).
     pub part_horde: f64,
     pub blindage_tourelle: f64,
+    /// D1454 : la base et ses tourelles ne font qu'un : ce que chaque tourelle ajoute à la santé de la colonie au combat (en
+    /// véhicules de référence, comme `pv` de sa fiche).
+    pub pv_tourelle: f64,
     /// D1112 : une vague ôte au plus tant de points d'état à la colonie.
     pub degats_max_pct: f64,
     /// Une vague qui atteint la base corrompt tant de bâtiments (D694).

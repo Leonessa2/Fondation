@@ -87,7 +87,7 @@ pub struct ReglesPremiereHorde {
     /// Secondes entre la sortie de la prise en main et la horde.
     #[ts(type = "number")]
     pub delai_s: i64,
-    /// Au plus tant d'unités par sorte.
+    /// D1454 : tant d'unités de chaque sorte (celles de la plus jeune couvée).
     pub par_sorte: usize,
     /// À partir de combien de tourelles (posées ou louées) le Périmètre est renforcé.
     pub tourelles: usize,
@@ -194,7 +194,7 @@ pub fn premiere_horde(d: &Donnees, etat: &mut EtatBase, instant: i64) {
     };
     let unites: Vec<(String, usize)> = crate::hordes::unites(d, 1, false)
         .into_iter()
-        .map(|(g, n)| (g, n.min(d.carnet.premiere_horde.par_sorte)))
+        .map(|(g, _)| (g, d.carnet.premiere_horde.par_sorte))
         .filter(|(_, n)| *n > 0)
         .collect();
     if unites.is_empty() {

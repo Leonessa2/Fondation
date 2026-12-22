@@ -338,6 +338,9 @@ annonce_s = 21600
 # les tourelles, déjà fortifiées) garde l'équilibre d'avant : l'UV fait le double sur l'armure lourde des Cra et Béhémoths.
 part_horde = 0.7
 blindage_tourelle = 0.0
+# D1454 (Preda, 21/12 : « chaque tourelle rendrait la base plus solide et tirerait tant que la base tient ») : la santé que
+# chaque tourelle du Périmètre ajoute à celle de la colonie (18 à 120 selon son niveau). PROVISOIRE.
+pv_tourelle = 8.0
 # D1112 : la colonie se bat au modèle commun des structures ([[combat.structures]], avant : blindage caché 0,7) ; une
 # vague lui ôte au plus degats_max_pct points d'état. D1368 (Preda, 21/12 : « toujours gérable ») : 5 (15 avant), une horde
 # par jour au moins : même sans défense, une base tient des semaines.

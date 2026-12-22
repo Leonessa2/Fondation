@@ -9,6 +9,7 @@ import type { VueBase } from '../types/VueBase';
 import { jeu, nomObjet } from './base.svelte';
 import { nomGenre } from './combat.svelte';
 import { remplir } from './format';
+import { titreStructure } from './villes';
 
 const t = textes.jeu.rapport;
 
@@ -24,6 +25,7 @@ export function campDuJoueur(combat: Combat): Camp {
 /** Le nom du camp adverse : l'Essaim, ou la base d'en face dans un raid. */
 export function nomAdverse(combat: Combat): string {
   if (combat.interception) return campDuJoueur(combat) === 'assaillant' ? combat.interception.pillard : combat.interception.intercepteur;
+  if (combat.structure) return titreStructure(combat.structure.cible);
   if (!combat.raid) return t.essaim;
   return campDuJoueur(combat) === 'assaillant' ? combat.raid.cible : combat.raid.attaquant;
 }
@@ -76,8 +78,12 @@ function nomUnite(vue: VueBase, combat: Combat, i: number): string {
     return remplir(t.vehicules_de, { nom: nomAdverse(combat) });
   }
   if (u.vaisseau !== undefined) return t.vehicule;
-  if (u.genre === 'tour') return t.tourelles;
+  // D1445 : la base et ses tourelles ne font qu'un.
+  if (u.genre === 'tour') return combat.defense || combat.raid ? t.base : t.tourelles;
   if (u.genre === 'garde') return t.gardes;
+  // D1463 : une structure attaquée porte son nom ; les flottes venues la soutenir ont leur ligne.
+  if (combat.structure && u.genre === 'bat') return titreStructure(combat.structure.cible);
+  if (combat.structure && u.genre === 'soutien') return t.structure.soutien;
   if (u.genre === 'bat') return t.base;
   if (u.genre === 'ruche') return t.ruche;
   return nomGenre(u.genre, 2).replace(/^./, (c) => c.toUpperCase());
@@ -118,6 +124,14 @@ export type LigneBilan = { modele: Modele; engages: number; neutralises: number;
 export function bilan(vue: VueBase, combat: Combat): LigneBilan[] {
   const fin = combat.sante.length - 1;
   return modeles(vue, combat).map((modele) => {
+    // D1445 : la base compte pour une, tourelles comprises ; à terre seulement si son bouclier n'a rien arrêté.
+    const base = modele.unites.find((i) => combat.unites[i].genre === 'bat');
+    if (base !== undefined) {
+      const arrete = combat.defense?.bouclier_pct ?? combat.raid?.bouclier_pct ?? 0;
+      const aTerre = combat.structure ? combat.structure.etat_pct <= 0 : (combat.sante[fin]?.[base] ?? 0) <= 0 && arrete <= 0;
+      const tombee = aTerre ? 1 : 0;
+      return { modele, engages: 1, neutralises: tombee, restants: 1 - tombee, degats: infliges(combat, modele) };
+    }
     const n = neutralises(combat, modele, fin);
     return { modele, engages: modele.unites.length, neutralises: n, restants: modele.unites.length - n, degats: infliges(combat, modele) };
   });
@@ -147,6 +161,11 @@ export function raison(vue: VueBase, combat: Combat): string | null {
 
 /** L'issue, pour le bandeau : victoire, défaite, ou repli (contre une ruche encore debout). */
 export function issue(combat: Combat): { texte: string; ton: 'victoire' | 'defaite' | 'repli' } {
+  if (combat.structure) {
+    // D1463 : une structure tombe rarement en une attaque : entre la chute et la flotte à terre, elle est touchée.
+    if (combat.structure.etat_pct <= 0) return { texte: t.victoire, ton: 'victoire' };
+    return combat.flotte_detruite ? { texte: t.defaite, ton: 'defaite' } : { texte: t.structure.touchee_k, ton: 'repli' };
+  }
   if (combat.raid) {
     // Le raid (D685) : la flotte repoussée, la colonie pillée (ou tombée), ou touchée sans pillage.
     const assaillant = campDuJoueur(combat) === 'assaillant';

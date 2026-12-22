@@ -1,0 +1,183 @@
+// D1463 : le moteur 3D du replay de combat : WebGL2, image en grande plage de lumière, ombres portées, occultation,
+// halo, mise au point. Repère : x à droite, y en haut, z vers le bas de la carte ; 1 unité = 9,5 unités de la carte.
+import * as P from './cinema-programmes.js';
+import * as MA from './cinema-matieres.js';
+
+export const mul4 = (a, b) => { const o = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) o[j * 4 + i] = a[i] * b[j * 4] + a[4 + i] * b[j * 4 + 1] + a[8 + i] * b[j * 4 + 2] + a[12 + i] * b[j * 4 + 3]; return o; };
+export function vue(e, c, haut = [0, 1, 0]) {
+  const n = norme([e[0] - c[0], e[1] - c[1], e[2] - c[2]]), r = norme(croix(haut, n)), u = croix(n, r);
+  return new Float32Array([r[0], u[0], n[0], 0, r[1], u[1], n[1], 0, r[2], u[2], n[2], 0, -scal(r, e), -scal(u, e), -scal(n, e), 1]);
+}
+export const perspective = (f, a, n, l) => new Float32Array([f / a, 0, 0, 0, 0, f, 0, 0, 0, 0, (l + n) / (n - l), -1, 0, 0, (2 * l * n) / (n - l), 0]);
+const ortho = (r, n, l) => new Float32Array([1 / r, 0, 0, 0, 0, 1 / r, 0, 0, 0, 0, -2 / (l - n), 0, 0, 0, -(l + n) / (l - n), 1]);
+export const croix = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], scal = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export const norme = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+function inverse(m) {
+  const o = new Float32Array(16), [a, b, c, d, e, f, g, h, i, j, k, l, p, q, r, s] = m;
+  const A = a * f - b * e, B = a * g - c * e, C = a * h - d * e, D = b * g - c * f, E = b * h - d * f, F = c * h - d * g, G = i * q - j * p, H = i * r - k * p, I = i * s - l * p, J = j * r - k * q, K = j * s - l * q, L = k * s - l * r, t = 1 / (A * L - B * K + C * J + D * I - E * H + F * G);
+  o.set([(f * L - g * K + h * J) * t, (c * K - b * L - d * J) * t, (q * F - r * E + s * D) * t, (k * E - j * F - l * D) * t, (g * I - e * L - h * H) * t, (a * L - c * I + d * H) * t, (r * C - p * F - s * B) * t, (i * F - k * C + l * B) * t, (e * K - f * I + h * G) * t, (b * I - a * K - d * G) * t, (p * E - q * C + s * A) * t, (j * C - i * E - l * A) * t, (f * H - e * J - g * G) * t, (a * J - b * H + c * G) * t, (q * B - p * D - r * A) * t, (i * D - j * B + k * A) * t]);
+  return o;
+}
+const image = (src) => new Promise((ok, non) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => non(Error('image absente : ' + src)); i.src = src; });
+const lire = async (src) => { const r = await fetch(src); if (!r.ok) throw Error(src + ' : ' + r.status); return r.arrayBuffer(); };
+
+/** Le relief du lieu : lu une fois, puis interrogé par les unités comme par le dessin. */
+export class Sol {
+  static async charge(id) {
+    const [b, pres, loin] = await Promise.all([lire(`m3/sol_${id}.bin`), image(`m3/sol_${id}_pres.webp`), image(`m3/sol_${id}_loin.webp`)]);
+    const s = new Sol();
+    s.A = new Int16Array(b, 0, 560 * 400); s.B = new Int16Array(b, 560 * 400 * 2, 520 * 330); s.eau = new Uint8Array(b, (560 * 400 + 520 * 330) * 2, 560 * 400);
+    s.pres = pres; s.loin = loin; s.formes = []; s.zero = 0;
+    return s;
+  }
+  static lis(D, n, m, x, y) { // B-spline cubique : aucune facette
+    x = Math.min(n - 2.001, Math.max(1, x * n - .5)); y = Math.min(m - 2.001, Math.max(1, y * m - .5));
+    const i = x | 0, j = y | 0, u = x - i, v = y - j, w = (t) => [(1 - t) ** 3 / 6, (3 * t ** 3 - 6 * t * t + 4) / 6, (-3 * t ** 3 + 3 * t * t + 3 * t + 1) / 6, t ** 3 / 6], a = w(u), b = w(v);
+    let s = 0;
+    for (let q = 0; q < 4; q++) { const k = (j + q - 1) * n + i - 1; s += b[q] * (D[k] * a[0] + D[k + 1] * a[1] + D[k + 2] * a[2] + D[k + 3] * a[3]); }
+    return s / 32000;
+  }
+  brut(x, z) {
+    const X = x, Z = z; if (Math.abs(x) > 69) x = Math.sign(x) * (138 - Math.abs(x)); if (z > 47.5) z = 95 - z; else if (z < -50.5) z = -101 - z; // au-delà de la carte : le reflet du relief
+    let y = Sol.lis(this.A, 560, 400, (x + 70) / 140, (48.5 - z) / 100);
+    const a = (x + 26) / 52, c = (17.5 - z) / 33, e = Math.min(a, 1 - a, c, 1 - c);
+    if (e > 0) { const t = Math.min(1, e / .06), w = t * t * (3 - 2 * t); y += (Sol.lis(this.B, 520, 330, a, c) - y) * w; }
+    const R = Math.hypot(X * .8, Z), l = Math.min(1, Math.max(0, (R - 13) / 34)), d = Math.max(0, R - 40);
+    return y * (7.5 + 12 * l * l * (3 - 2 * l)) + Math.min(d, 90) * .075 * (1 + Math.sin(X * .071) * Math.cos(Z * .063 + 1)) + .04 * Math.sin(x * 1.3 + z * .7) * Math.sin(z * 1.1 - x * .4);
+  }
+  /** forme : { x, z, r, bord, h } : un replat (h : hauteur ajoutée, pour l'éperon d'un bastion). */
+  forme(f) { let s = 0, n = 0; for (let i = 0; i < 60; i++) { const a = i * 2.4, d = f.r * Math.sqrt(i / 60); s += this.brut(f.x + Math.cos(a) * d, f.z + Math.sin(a) * d); n++; } f.y = s / n + (f.h || 0); this.formes.push(f); return f.y; }
+  h(x, z) {
+    let y = this.brut(x, z);
+    for (const f of this.formes) { let d = Math.hypot(x - f.x, z - f.z); if (d > f.r + f.bord * 1.6) continue; if (f.h) d += f.bord * .22 * (Math.sin(Math.atan2(z - f.z, x - f.x) * 9) + .6 * Math.sin(Math.atan2(z - f.z, x - f.x) * 23 + 1)); const t = Math.min(1, Math.max(0, (d - f.r) / f.bord)), w = 1 - t * t * (3 - 2 * t); y += (f.y - y) * w; if (f.mur) { const a = Math.atan2(z - f.z, x - f.x), n = .62 + .24 * Math.sin(a * 7 + f.x) + .20 * Math.sin(a * 17 + 2) + .10 * Math.sin(a * 41), e = Math.max(0, d - f.mur) / .62; y += .23 * n * Math.exp(-e * e); } }
+    return y;
+  }
+  maille(fin) {
+    const ax = (n, p, L) => Array.from({ length: n + 1 }, (_, i) => { const t = (i / n) * 2 - 1; return Math.sign(t) * (Math.abs(t) * p + (L - p) * Math.pow(Math.abs(t), 4.2)); });
+    const X = ax(fin ? 420 : 240, 30, 170), Z = ax(fin ? 330 : 190, 22, 150), n = X.length, m = Z.length, H = new Float32Array(n * m), V = new Float32Array(n * m * 6), I = new Uint32Array((n - 1) * (m - 1) * 6);
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) H[j * n + i] = this.h(X[i], Z[j]);
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
+      const k = j * n + i, i0 = Math.max(0, i - 1), i1 = Math.min(n - 1, i + 1), j0 = Math.max(0, j - 1), j1 = Math.min(m - 1, j + 1), N = norme([-(H[j * n + i1] - H[j * n + i0]) / (X[i1] - X[i0]), 1, -(H[j1 * n + i] - H[j0 * n + i]) / (Z[j1] - Z[j0])]);
+      V.set([X[i], H[k], Z[j], ...N], k * 6);
+    }
+    let q = 0;
+    for (let j = 0; j < m - 1; j++) for (let i = 0; i < n - 1; i++) { const k = j * n + i; I[q++] = k; I[q++] = k + n; I[q++] = k + 1; I[q++] = k + 1; I[q++] = k + n; I[q++] = k + n + 1; }
+    return { V, I };
+  }
+}
+
+const MAXI = 2600, PAS = 20; // réels par exemplaire : trois lignes de matrice, l'état, la pose
+export class Moteur {
+  constructor(canvas) {
+    const g = (this.g = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false }));
+    if (!g || !g.getExtension('EXT_color_buffer_float')) throw Error('WebGL2 indisponible');
+    g.getExtension('OES_texture_float_linear');
+    this.c = canvas; this.prog = {}; this.modeles = {}; this.niveau = 0; this.dim = null; this.lots = new Map();
+    const liste = { ciel: [P.PLEIN, P.CIEL], sol: [P.SOL_V, P.SOL_F], vif: [P.MOD_V, P.VIF_F], machine: [P.MOD_V, P.MACHINE_F], ombre: [P.OMB_V, P.OMB_F], solombre: [P.SOL_V.replace('uniform mat4 uVP;out vec3 vP,vN;', 'uniform mat4 uVP;').replace('vP=aP;vN=aN;', ''), P.OMB_F], dome: [P.DOME_V, P.DOME_F], effet: [P.EFF_V, P.EFF_F], prof: [P.PLEIN, P.PROF_F], ssao: [P.PLEIN, P.SSAO_F], compo: [P.PLEIN, P.COMPO_F], bas: [P.PLEIN, P.BAS_F], haut: [P.PLEIN, P.HAUT_F], fin: [P.PLEIN, P.FIN_F], bruit: [P.PLEIN, P.BRUIT], pente: [P.PLEIN, P.PENTE] };
+    for (const k in liste) this.compile(k, ...liste[k]);
+    this.compile('hauteur', P.PLEIN, MA.HAUTEUR); this.compile('pentes', P.PLEIN, MA.PENTES); this.compile('trace', P.TRACE_V, P.TRACE_F); this.vide = g.createVertexArray();
+    this.exemplaires = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, this.exemplaires); g.bufferData(g.ARRAY_BUFFER, MAXI * PAS * 4, g.DYNAMIC_DRAW);
+    this.E = new Float32Array(MAXI * PAS);
+  }
+  compile(k, v, f) { const g = this.g, sh = (t, s) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); return o; }, p = g.createProgram(), a = sh(g.VERTEX_SHADER, v), b = sh(g.FRAGMENT_SHADER, f); g.attachShader(p, a); g.attachShader(p, b); g.linkProgram(p); this.prog[k] = { p, a, b, u: {} }; }
+  /** Le programme de la colonie est lourd à préparer : seulement si elle est dans la scène. */
+  colonie() { return (this.pc ||= (async () => { this.compile('colonie', P.MOD_V, P.COLONIE_F); await this.verifie(['colonie']); if (this.g.getExtension('KHR_parallel_shader_compile')) { this.compile('colonie_net', P.MOD_V, P.COLONIE_NET_F); this.verifie(['colonie_net']).then(() => { this.net = 1; }, (e) => console.warn(e.message)); } })()); }
+  /** Attend et vérifie des programmes (la carte graphique les prépare ensemble). */
+  async verifie(noms) {
+    const g = this.g, x = g.getExtension('KHR_parallel_shader_compile');
+    if (x) for (const k of noms) while (!g.getProgramParameter(this.prog[k].p, x.COMPLETION_STATUS_KHR)) await new Promise((r) => setTimeout(r, 15));
+    for (const k of noms) { const o = this.prog[k]; if (!g.getProgramParameter(o.p, g.LINK_STATUS)) throw Error(k + ' : ' + (g.getShaderInfoLog(o.a) || '') + (g.getShaderInfoLog(o.b) || '') + (g.getProgramInfoLog(o.p) || '')); const n = g.getProgramParameter(o.p, g.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = g.getActiveUniform(o.p, i); o.u[a.name.replace('[0]', '')] = { l: g.getUniformLocation(o.p, a.name), t: a.type }; } }
+  }
+  async pret() {
+    const g = this.g; await this.verifie(Object.keys(this.prog).filter((k) => !k.startsWith('colonie')));
+    this.bruit = this.texture(512, 512, g.RGBA8, g.RGBA, g.UNSIGNED_BYTE, null, { filtre: g.LINEAR_MIPMAP_LINEAR, repete: 1 });
+    const f = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, this.bruit, 0); g.viewport(0, 0, 512, 512); this.plein('bruit', {}); g.bindTexture(g.TEXTURE_2D, this.bruit); g.generateMipmap(g.TEXTURE_2D);
+    this.penteB = this.texture(512, 512, g.RGBA16F, g.RGBA, g.HALF_FLOAT, null, { filtre: g.LINEAR_MIPMAP_LINEAR, repete: 1 }); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, this.penteB, 0); this.plein('pente', { uC: this.bruit }); g.bindTexture(g.TEXTURE_2D, this.penteB); g.generateMipmap(g.TEXTURE_2D); g.deleteFramebuffer(f);
+    const an = g.getExtension('EXT_texture_filter_anisotropic'); this.aniso = an; if (an) g.texParameterf(g.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+    this.matieres(this.niveau > 1 ? 512 : 1024); this.terrain = { uSolH: this.bruit, uSolR: [0, 0, 1, 1], uSolZ: -99 };
+    const N = (this.No = 2048); this.ombre = g.createTexture(); g.bindTexture(g.TEXTURE_2D_ARRAY, this.ombre); g.texStorage3D(g.TEXTURE_2D_ARRAY, 1, g.DEPTH_COMPONENT24, N, N, 2);
+    for (const [a, b] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_COMPARE_MODE, g.COMPARE_REF_TO_TEXTURE], [g.TEXTURE_COMPARE_FUNC, g.LEQUAL]]) g.texParameteri(g.TEXTURE_2D_ARRAY, a, b);
+    this.fbO = [0, 1].map((i) => { const b = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, b); g.framebufferTextureLayer(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, this.ombre, 0, i); g.drawBuffers([g.NONE]); g.readBuffer(g.NONE); return b; });
+    this.effV = g.createBuffer(); this.effA = g.createVertexArray(); g.bindVertexArray(this.effA); g.bindBuffer(g.ARRAY_BUFFER, this.effV); g.bufferData(g.ARRAY_BUFFER, 4000 * 64, g.DYNAMIC_DRAW); for (let i = 0; i < 4; i++) { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, 4, g.FLOAT, false, 64, i * 16); g.vertexAttribDivisor(i, 1); } g.bindVertexArray(null);
+  }
+  texture(w, h, f, e, t, d, { filtre, repete, niveaux } = {}) { const g = this.g, x = g.createTexture(); g.bindTexture(g.TEXTURE_2D, x); if (d instanceof Image) { g.texImage2D(g.TEXTURE_2D, 0, f, e, t, d); } else g.texImage2D(g.TEXTURE_2D, 0, f, w, h, 0, e, t, d || null); const m = filtre || g.LINEAR; g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, m); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, m === g.NEAREST ? m : g.LINEAR); const r = repete === 2 ? g.MIRRORED_REPEAT : repete ? g.REPEAT : g.CLAMP_TO_EDGE; g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, r); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, r); if (niveaux) { g.generateMipmap(g.TEXTURE_2D); if (this.aniso) g.texParameterf(g.TEXTURE_2D, this.aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8); } return x; }
+  async planches(noms, cote = 2048) { const g = this.g, L = await Promise.all(noms.map((n) => image(n))), t = (this.planche = g.createTexture()); g.bindTexture(g.TEXTURE_2D_ARRAY, t); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); const T = Math.min(cote, g.getParameter(g.MAX_TEXTURE_SIZE)); g.texStorage3D(g.TEXTURE_2D_ARRAY, 5, g.RGBA8, T, T, L.length); for (let k = 0; k < L.length; k++) { let i = L[k]; if (i.width !== T) { const c = document.createElement('canvas'); c.width = c.height = T; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, T, T); i = c; } g.texSubImage3D(g.TEXTURE_2D_ARRAY, 0, 0, 0, k, T, T, 1, g.RGBA, g.UNSIGNED_BYTE, i); } g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); g.generateMipmap(g.TEXTURE_2D_ARRAY); g.texParameteri(g.TEXTURE_2D_ARRAY, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); g.texParameteri(g.TEXTURE_2D_ARRAY, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D_ARRAY, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE); }
+  lieu(sol, fin) { this.traces(1); const g = this.g, { V, I } = sol.maille(fin); if (this.sol) { g.deleteBuffer(this.sol.v); g.deleteBuffer(this.sol.i); g.deleteVertexArray(this.sol.a); } const a = g.createVertexArray(), v = g.createBuffer(), i = g.createBuffer(); g.bindVertexArray(a); g.bindBuffer(g.ARRAY_BUFFER, v); g.bufferData(g.ARRAY_BUFFER, V, g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 3, g.FLOAT, false, 24, 0); g.enableVertexAttribArray(1); g.vertexAttribPointer(1, 3, g.FLOAT, false, 24, 12); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, i); g.bufferData(g.ELEMENT_ARRAY_BUFFER, I, g.STATIC_DRAW); g.bindVertexArray(null); this.sol = { a, v, i, n: I.length };
+    if (!sol.t) { const o = { filtre: g.LINEAR_MIPMAP_LINEAR, repete: 2, niveaux: 1 }; g.pixelStorei(g.UNPACK_ALIGNMENT, 1); sol.t = { pres: this.texture(0, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, sol.pres, o), loin: this.texture(0, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, sol.loin, o), eau: this.texture(560, 400, g.R8, g.RED, g.UNSIGNED_BYTE, sol.eau, { repete: 2 }) }; g.pixelStorei(g.UNPACK_ALIGNMENT, 4); } this.ts = sol.t; this.reliefSol(sol); }
+  /** Enregistre un modèle : genre 0 rigide, 1 créature à os, 2 véhicule, 4 ville qui s'effondre ; prog : vif, machine, colonie. */
+  modele(nom, m, prog, genre, u = {}) { const g = this.g, v = g.createBuffer(); g.bindVertexArray(null); g.bindBuffer(g.ARRAY_BUFFER, v); g.bufferData(g.ARRAY_BUFFER, m.V, g.STATIC_DRAW);
+    const va = (I) => { const a = g.createVertexArray(), i = g.createBuffer(); g.bindVertexArray(a); g.bindBuffer(g.ARRAY_BUFFER, v); const A = (k, n, t, no, o) => { g.enableVertexAttribArray(k); g.vertexAttribPointer(k, n, t, no, 20, o); }; A(0, 3, g.SHORT, true, 0); A(1, 1, g.UNSIGNED_BYTE, true, 6); A(2, 4, g.BYTE, true, 8); A(3, 3, g.UNSIGNED_BYTE, true, 12); g.enableVertexAttribArray(4); g.vertexAttribIPointer(4, 4, g.UNSIGNED_BYTE, 20, 15); g.bindBuffer(g.ARRAY_BUFFER, this.exemplaires); for (let k = 0; k < 5; k++) { g.enableVertexAttribArray(5 + k); g.vertexAttribPointer(5 + k, 4, g.FLOAT, false, PAS * 4, k * 16); g.vertexAttribDivisor(5 + k, 1); } g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, i); g.bufferData(g.ELEMENT_ARRAY_BUFFER, I, g.STATIC_DRAW); g.bindVertexArray(null); return { a, n: I.length, t: I instanceof Uint32Array ? g.UNSIGNED_INT : g.UNSIGNED_SHORT }; };
+    const o = { nom, prog, genre, mil: m.mil, dem: m.dem, haut: va(m.I), u, piv: m.piv, bouche: m.bouche, canons: m.canons, feux: m.feux, h: m.h, long: m.long, roues: m.roues, loin: m.loin, air: m.air, grand: m.grand, bas_: m.bas }; o.bas = m.J ? va(m.J) : o.haut;
+    if (m.os) { o.os = m.os; const L = m.os.total; o.tos = this.texture(m.os.n * 3, L, g.RGBA16F, g.RGBA, g.HALF_FLOAT, m.F, { filtre: g.NEAREST }); }
+    if (m.piv) { o.pivs = new Float32Array(36); m.piv.forEach((p, i) => o.pivs.set(p, i * 3)); }
+    this.modeles[nom] = o; return o; }
+  async charge(nom, prog, genre, u) { const b = await lire(`m3/${nom}.bin`), l = new DataView(b).getUint32(0, true), t = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, l)).replace(/\0+$/, '')); let o = 4 + l; const B = t.tailles.map((n) => { const d = o; o += n; return d; }), C = t.big ? Uint32Array : Uint16Array;
+    return this.modele(nom, { V: new Uint8Array(b, B[0], t.nv * 20), I: new C(b, B[1], t.haut), J: new C(b, B[2], t.bas), mil: t.mil, dem: t.dem, os: t.os, F: t.os && new Uint16Array(b, B[3], t.bruts[3] / 2) }, prog, genre, u); }
+
+  dimensionne(w, h) {
+    const g = this.g, N = [[1, 4], [.85, 4], [.75, 2], [.6, 2], [.5, 0]][Math.min(4, this.niveau)], W = Math.max(320, Math.round(w * N[0])), H = Math.max(200, Math.round(h * N[0])); if (this.c.width !== w || this.c.height !== h) { this.c.width = w; this.c.height = h; }
+    if (this.dim && this.dim.W === W && this.dim.H === H && this.dim.ms === N[1]) return;
+    if (this.dim) { this.dim.tx.forEach((t) => g.deleteTexture(t)); this.dim.fb.forEach((f) => g.deleteFramebuffer(f)); this.dim.rb.forEach((r) => g.deleteRenderbuffer(r)); }
+    const D = (this.dim = { W, H, ms: Math.min(N[1], g.getParameter(g.MAX_SAMPLES)), tx: [], fb: [], rb: [] });
+    const T = (a, b, f, e, t, o) => { const x = this.texture(a, b, f, e, t, null, o); D.tx.push(x); return x; }, FB = (c, z) => { const f = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, f); if (c) g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, c, 0); if (z) g.framebufferTexture2D(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.TEXTURE_2D, z, 0); D.fb.push(f); return f; };
+    const HF = [g.RGBA16F, g.RGBA, g.HALF_FLOAT];
+    D.c0 = T(W, H, ...HF); D.z0 = T(W, H, g.DEPTH_COMPONENT24, g.DEPTH_COMPONENT, g.UNSIGNED_INT, { filtre: g.NEAREST }); D.f0 = FB(D.c0, D.z0);
+    if (D.ms) { const f = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, f); [[g.RGBA16F, g.COLOR_ATTACHMENT0], [g.DEPTH_COMPONENT24, g.DEPTH_ATTACHMENT]].forEach(([q, a]) => { const r = g.createRenderbuffer(); g.bindRenderbuffer(g.RENDERBUFFER, r); g.renderbufferStorageMultisample(g.RENDERBUFFER, D.ms, q, W, H); g.framebufferRenderbuffer(g.FRAMEBUFFER, a, g.RENDERBUFFER, r); D.rb.push(r); }); D.fb.push(f); D.fm = f; }
+    D.p = T(W, H, g.R32F, g.RED, g.FLOAT, { filtre: g.NEAREST }); D.fp = FB(D.p); D.w2 = W >> 1; D.h2 = H >> 1; D.ao = T(D.w2, D.h2, g.R8, g.RED, g.UNSIGNED_BYTE); D.fa = FB(D.ao); D.c1 = T(W, H, ...HF); D.f1 = FB(D.c1);
+    D.b = []; let a = W, b = H; for (let i = 0; i < 6; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); const t = T(a, b, ...HF), u = T(a, b, ...HF); D.b.push({ a, b, t, f: FB(t), u, v: FB(u) }); }
+    g.bindFramebuffer(g.FRAMEBUFFER, null);
+  }
+  use(k, U) { const g = this.g, o = this.prog[k]; g.useProgram(o.p); let n = 0; const pose = (c, v) => { const q = o.u[c]; if (!q || v === undefined) return; switch (q.t) { case g.FLOAT: g.uniform1fv(q.l, typeof v === 'number' ? [v] : v); break; case g.INT: g.uniform1i(q.l, v); break; case g.FLOAT_VEC2: g.uniform2fv(q.l, v); break; case g.FLOAT_VEC3: g.uniform3fv(q.l, v); break; case g.FLOAT_VEC4: g.uniform4fv(q.l, v); break; case g.FLOAT_MAT4: g.uniformMatrix4fv(q.l, false, v); break; default: { const ar = q.t !== g.SAMPLER_2D; g.activeTexture(g.TEXTURE0 + n); g.bindTexture(ar ? g.TEXTURE_2D_ARRAY : g.TEXTURE_2D, v); g.uniform1i(q.l, n++); } } }; this.pose = pose; this.nt = () => n; if (this.commun && o.u.uOeil) for (const c in this.commun) pose(c, this.commun[c]); if (o.u.uSolH && this.terrain) for (const c in this.terrain) pose(c, this.terrain[c]); for (const c in U) pose(c, U[c]); }
+  plein(k, U) { this.use(k, U); this.g.bindVertexArray(this.vide); this.g.drawArrays(this.g.TRIANGLES, 0, 3); }
+
+  /** Ajoute un exemplaire : M trois lignes de matrice, D état (images a et b, mélange, brûlé), E pose (tourelle, canon, roues, recul). */
+  ajoute(nom, cle, M, D, E) { let l = this.lots.get(cle); if (!l) this.lots.set(cle, (l = { nom, u: {}, L: [] })); l.L.push([M, D, E]); return l; }
+  vide_() { this.lots.clear(); }
+  dessineLots(ombre, VP, C) {
+    const g = this.g; let der = null;
+    for (const l of this.lots.values()) { const m = this.modeles[l.nom]; if (!m || !l.L.length) continue; const k = ombre ? 'ombre' : l.nom === 'colonie' && this.net && this.niveau < 2 ? 'colonie_net' : m.prog; if (ombre && l.u.sansOmbre) continue;
+      if (der !== k) { this.use(k, { uVP: VP }); der = k; this.base_ = this.nt(); }
+      const p = this.pose; p('uMil', m.mil); p('uDem', m.dem); p('uGenre', m.genre); p('uEch', m.dem); p('uRuine', 0); p('uFeu', 0); p('uSale', 1); p('uVille', 0); p('uFen', [.02, .02]); p('uAncre', 0); p('uSouffle', 0); p('uSouffleF', m.genre === 3 ? 1 : 0); p('uDens', 1); p('uFondu', .20); p('uTeint', [1, 1, 1]); p('uCamp', [.1, .4, .9]); p('uPeint', [.2, .22, .24]); p('uLueur', [.6, .9, 1]); if (m.pivs) p('uPiv', m.pivs);
+      for (const c in m.u) p(c, m.u[c]); for (const c in l.u) if (c !== 'sansOmbre') p(c, l.u[c]);
+      const q = this.prog[k].u.uOs; if (q) { g.activeTexture(g.TEXTURE0 + 12); g.bindTexture(g.TEXTURE_2D, m.tos || this.bruit); g.uniform1i(q.l, 12); }
+      const A = [], B = []; for (const e of l.L) { const M = e[0], d = Math.hypot(M[3] - C[0], M[7] - C[1], M[11] - C[2]), r = m.dem * 1.8 * Math.hypot(M[0], M[4], M[8]); if (m.loin && d > m.loin * (ombre ? .55 : 1) * (this.niveau > 1 ? .5 : 1)) continue; if (!ombre) { const w = VP[3] * M[3] + VP[7] * M[7] + VP[11] * M[11] + VP[15]; if (w < -r) continue; } (m.bas !== m.haut && (ombre || d > r * 5.5) && !(m.genre !== 1 && !ombre && d < r * 9) ? B : A).push(e); }
+      for (const [L, v] of [[A, m.haut], [B, m.bas]]) for (let o = 0; o < L.length; o += MAXI) { const n = Math.min(MAXI, L.length - o); for (let i = 0; i < n; i++) { const e = L[o + i]; this.E.set(e[0], i * PAS); this.E.set(e[1], i * PAS + 12); this.E.set(e[2], i * PAS + 16); } g.bindBuffer(g.ARRAY_BUFFER, this.exemplaires); g.bufferData(g.ARRAY_BUFFER, MAXI * PAS * 4, g.DYNAMIC_DRAW); g.bufferSubData(g.ARRAY_BUFFER, 0, this.E, 0, n * PAS); g.bindVertexArray(v.a); g.drawElementsInstanced(g.TRIANGLES, v.n, v.t, 0, n); }
+    }
+  }
+  /** Les matières fines, cuites une fois : hauteurs puis pentes, avec leurs niveaux de détail. */
+  matieres(T) { const g = this.g, h = this.texture(T, T, g.RGBA16F, g.RGBA, g.HALF_FLOAT, null, { filtre: g.NEAREST }), a = g.createTexture(), f = g.createFramebuffer(), niv = Math.log2(T) + 1; g.bindTexture(g.TEXTURE_2D_ARRAY, a); g.texStorage3D(g.TEXTURE_2D_ARRAY, niv, g.RGBA8, T, T, MA.COUCHES); g.bindFramebuffer(g.FRAMEBUFFER, f); g.viewport(0, 0, T, T); for (let k = 0; k < MA.COUCHES; k++) { g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, h, 0); this.plein('hauteur', { uK: k, uT: T }); g.framebufferTextureLayer(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, a, 0, k); this.plein('pentes', { uC: h, uA: MA.AMPLI[k], uT: T }); } g.deleteFramebuffer(f); g.deleteTexture(h); g.bindTexture(g.TEXTURE_2D_ARRAY, a); g.generateMipmap(g.TEXTURE_2D_ARRAY); for (const [c, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.REPEAT], [g.TEXTURE_WRAP_T, g.REPEAT]]) g.texParameteri(g.TEXTURE_2D_ARRAY, c, v); if (this.aniso) g.texParameterf(g.TEXTURE_2D_ARRAY, this.aniso.TEXTURE_MAX_ANISOTROPY_EXT, 6); this.det = a; }
+  /** Le relief en image, pour que les modèles sachent où est le sol. */
+  reliefSol(sol) { const g = this.g, w = 640, h = 440, X = -40, Z = -26, L = 80, l = 55, D = new Float32Array(w * h * 4), z0 = sol.h(0, 0); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) D[(j * w + i) * 4] = sol.h(X + ((i + .5) / w) * L, Z + ((j + .5) / h) * l) - z0; if (this.solH) g.deleteTexture(this.solH); this.solH = this.texture(w, h, g.RGBA16F, g.RGBA, g.FLOAT, D); this.terrain = { uSolH: this.solH, uSolR: [X, Z, 1 / L, 1 / l], uSolZ: z0 }; }
+  /** La mémoire du sol : chenilles, pas, sang. Remise à neuf à chaque combat. */
+  traces(neuf) { const g = this.g, w = this.niveau > 1 ? 1536 : 3072, h = w * .625, R = [-26, -15.5, 1 / 52, 1 / 32.5]; if (!this.trc) { this.trc = { t: this.texture(w, h, g.RGBA8, g.RGBA, g.UNSIGNED_BYTE, null), f: g.createFramebuffer(), b: g.createBuffer(), a: g.createVertexArray(), D: new Float32Array(8 * 1500), n: 0, w, h, R }; const c = this.trc; g.bindFramebuffer(g.FRAMEBUFFER, c.f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, c.t, 0); g.bindVertexArray(c.a); g.bindBuffer(g.ARRAY_BUFFER, c.b); g.bufferData(g.ARRAY_BUFFER, c.D.byteLength, g.DYNAMIC_DRAW); for (let i = 0; i < 2; i++) { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, 4, g.FLOAT, false, 32, i * 16); g.vertexAttribDivisor(i, 1); } g.bindVertexArray(null); neuf = 1; } const c = this.trc; if (neuf) { c.n = 0; g.bindFramebuffer(g.FRAMEBUFFER, c.f); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); g.clearColor(0, 0, 0, 1); } if (!c.n) return; g.bindFramebuffer(g.FRAMEBUFFER, c.f); g.viewport(0, 0, c.w, c.h); g.disable(g.DEPTH_TEST); g.enable(g.BLEND); g.blendEquation(g.MAX); g.blendFunc(g.ONE, g.ONE); this.use('trace', { uTraceR: c.R, uBruit: this.bruit }); g.bindVertexArray(c.a); g.bindBuffer(g.ARRAY_BUFFER, c.b); g.bufferSubData(g.ARRAY_BUFFER, 0, c.D, 0, c.n * 8); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 4, c.n); g.blendEquation(g.FUNC_ADD); g.disable(g.BLEND); c.n = 0; }
+  /** Une marque : x, z, angle, phase ; demi-longueur, demi-largeur, genre, force. */
+  marque(x, z, a, ph, L, l, k, f) { const c = this.trc; if (!c) return; if (c.n >= 1500) this.traces(); c.D.set([x, z, a, ph, L, l, k, f], c.n++ * 8); }
+  /** Une image. S : { cam, temps, ciel, lum, dome, effets, brules, mucus, dalle, terre, flash, fondu }. */
+  rendu(S) {
+    const g = this.g, D = this.dim, C = S.cam, asp = D.W / D.H, f = 1 / Math.tan(C.fov / 2), NF = [.06, 520], Vm = vue(C.oeil, C.vise, C.haut), Pm = perspective(f, asp, ...NF), VP = mul4(Pm, Vm), L = S.ciel;
+    // ombres : un cadre serré autour du sujet, un large pour le champ de bataille
+    const so = L.soleil, vise = [0, 1].map((i) => { const r = i ? 34 : Math.max(5, Math.min(13, C.map * 1.15)), c = i ? S.milieu : C.sujet, V0 = vue([so[0] * 90 + c[0], so[1] * 90 + c[1], so[2] * 90 + c[2]], c), t = (2 * r) / this.No; V0[12] = Math.round(V0[12] / t) * t; V0[13] = Math.round(V0[13] / t) * t; return mul4(ortho(r, 10, 190), V0); });
+    this.commun = null; if (!S.vide) this.traces(); this.terrain.uT0 = S.temps; g.enable(g.DEPTH_TEST); g.depthMask(true); g.disable(g.BLEND); g.disable(g.CULL_FACE); g.enable(g.POLYGON_OFFSET_FILL); g.polygonOffset(1.6, 2.5);
+    vise.forEach((m, i) => { if (i && this.niveau > 2 && this.fige) return; g.bindFramebuffer(g.FRAMEBUFFER, this.fbO[i]); g.viewport(0, 0, this.No, this.No); g.clear(g.DEPTH_BUFFER_BIT); this.dessineLots(true, m, C.oeil); if (S.vide) return; this.use('solombre', { uVP: m }); g.bindVertexArray(this.sol.a); g.drawElements(g.TRIANGLES, this.sol.n, g.UNSIGNED_INT, 0); });
+    g.disable(g.POLYGON_OFFSET_FILL);
+    const OM = new Float32Array(32); OM.set(vise[0]); OM.set(vise[1], 16);
+    this.commun = { uOeil: C.oeil, uSoleil: so, uSolC: L.solc, uCielH: L.haut, uCielB: L.bas, uCielS: L.terre, uBrume: L.brume, uTps: S.temps, uBruit: this.bruit, uPenteB: this.penteB, uOmbre: this.ombre, uOmbreM: OM, uLum: S.lum.p, uLumC: S.lum.c, uNuage: L.nuage ?? .55, uTerre: S.terre, uDet: this.det, uMucus: S.mucus };
+    g.bindFramebuffer(g.FRAMEBUFFER, D.fm || D.f0); g.viewport(0, 0, D.W, D.H); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
+    this.dessineLots(false, VP, C.oeil);
+    if (!S.vide) { this.use('sol', { uVP: VP, uPres: this.ts.pres, uLoin: this.ts.loin, uEau: this.ts.eau, uBrul: S.brules, uDalle: S.dalle, uTrace: this.trc.t, uTraceR: this.trc.R }); g.bindVertexArray(this.sol.a); g.drawElements(g.TRIANGLES, this.sol.n, g.UNSIGNED_INT, 0); }
+    g.depthFunc(g.LEQUAL); g.depthMask(false); this.plein('ciel', { uInv: inverse(VP), uEtoiles: L.etoiles || 0, uCirrus: L.cirrus ?? 1 }); g.depthMask(true); g.depthFunc(g.LESS); g.disable(g.DEPTH_TEST);
+    if (D.fm) { g.bindFramebuffer(g.READ_FRAMEBUFFER, D.fm); g.bindFramebuffer(g.DRAW_FRAMEBUFFER, D.f0); g.blitFramebuffer(0, 0, D.W, D.H, 0, 0, D.W, D.H, g.COLOR_BUFFER_BIT, g.NEAREST); g.blitFramebuffer(0, 0, D.W, D.H, 0, 0, D.W, D.H, g.DEPTH_BUFFER_BIT, g.NEAREST); }
+    g.bindFramebuffer(g.FRAMEBUFFER, D.fp); this.plein('prof', { uZ: D.z0, uNF: NF });
+    const ao = this.niveau < 3 ? 1 : 0; if (ao) { g.bindFramebuffer(g.FRAMEBUFFER, D.fa); g.viewport(0, 0, D.w2, D.h2); this.plein('ssao', { uProf: D.p, uProj: [asp / f, 1 / f, 0, 0], uRayon: .42 }); }
+    g.bindFramebuffer(g.FRAMEBUFFER, D.f1); g.viewport(0, 0, D.W, D.H); this.plein('compo', { uC: D.c0, uAo: D.ao, uProf: D.p, uOn: ao });
+    g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); const E = [D.W, D.H];
+    for (const d of S.domes) { this.use('dome', { uVP: VP, uV: Vm, uProf: D.p, uEcran: E, uC: d.c, uForce: d.force ?? 1, uTombe: d.tombe || 0, uVerre: d.verre || 0, uCoups: d.coups || new Float32Array(48) }); g.bindVertexArray(this.vide); g.drawArrays(g.TRIANGLES, 0, 96 * 32 * 6); }
+    if (S.effets.n) { this.use('effet', { uVP: VP, uV: Vm, uProf: D.p, uEcran: E, uPlanche: this.planche }); g.bindVertexArray(this.effA); g.bindBuffer(g.ARRAY_BUFFER, this.effV); g.bufferSubData(g.ARRAY_BUFFER, 0, S.effets.D, 0, S.effets.n * 16); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 4, S.effets.n); }
+    g.disable(g.BLEND);
+    let src = D.c1; D.b.forEach((b, i) => { g.bindFramebuffer(g.FRAMEBUFFER, b.f); g.viewport(0, 0, b.a, b.b); this.plein('bas', { uC: src, uSeuil: i ? 0 : 1.5 }); src = b.t; });
+    for (let i = D.b.length - 2; i >= 0; i--) { const b = D.b[i]; g.bindFramebuffer(g.FRAMEBUFFER, b.v); g.viewport(0, 0, b.a, b.b); this.plein('haut', { uC: src, uD: b.t, uK: 1.15 }); src = b.u; }
+    const q = [so[0] * 1e4, so[1] * 1e4, so[2] * 1e4, 1], w = VP[3] * q[0] + VP[7] * q[1] + VP[11] * q[2] + VP[15], sx = (VP[0] * q[0] + VP[4] * q[1] + VP[8] * q[2] + VP[12]) / w, sy = (VP[1] * q[0] + VP[5] * q[1] + VP[9] * q[2] + VP[13]) / w, vu = w > 0 && Math.abs(sx) < 2 && Math.abs(sy) < 2;
+    g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, this.c.width, this.c.height); this.plein('fin', { uC: D.c1, uBloom: src, uProf: D.p, uTps: S.temps, uMap: C.map, uOuv: this.niveau < 3 ? C.ouv : 0, uFlash: S.flash || 0, uFondu: S.fondu || 0, uExpo: L.expo || 1, uRes: E, uSolE: vu ? [sx * .5 + .5, sy * .5 + .5] : [-10, -10], uSolT: L.solc });
+    this.VP = VP; return VP;
+  }
+}

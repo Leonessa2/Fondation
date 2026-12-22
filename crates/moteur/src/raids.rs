@@ -147,6 +147,13 @@ pub struct IssueRaid {
     /// D974 : ce que le bouclier dôme de la cible a arrêté (ses PV perdus), en points.
     #[serde(default)]
     pub bouclier_pct: f64,
+    /// D1445 : le bouclier dôme allumé au début du combat : ses PV, et ses PV pleins (le replay le montre à part de la base).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub bouclier: Option<(f64, f64)>,
+    /// D1454 : les tourelles de la base, soudées à elle (elles tirent d'une seule voix, l'unité « bat ») : pour le replay.
+    #[serde(default)]
+    pub tourelles: usize,
     /// Ce que l'assaillant a pillé.
     pub pille: BTreeMap<String, f64>,
     /// D1426 : les débris de la flotte de l'assaillant (kg) ; chez le défenseur, ce qui est entré à l'Entrepôt.
@@ -315,27 +322,20 @@ pub fn jouer(
     let mut stock = combat::munitions_perimetre(cible);
     // D980 (Preda, R11 : « vu que le % de la base est descendu, sa puissance défensive n'est plus la même ») : les
     // tourelles et les gardes entrent dans le combat à l'état de la base ; le passage suivant d'un train les trouve
-    // affaiblies.
+    // affaiblies. D1454 : les tourelles font corps avec la base.
     let defense = (etat_base_pct(cible) / 100.0).clamp(0.0, 1.0);
-    for objet in &cible.tourelles {
-        unites.push(UniteCombat {
-            camp: Camp::Defenseur,
-            genre: "tour".into(),
-            vaisseau: None,
-        });
-        profils.push(combat::profil_tourelle(d, objet, &mut stock));
-        sante.push(defense);
-    }
+    let mut tours: Vec<Profil> = cible
+        .tourelles
+        .iter()
+        .map(|objet| combat::profil_tourelle(d, objet, &mut stock))
+        .collect();
     // D986 : les tourelles louées à Open Security.
-    for objet in crate::locations::tourelles(cible, instant) {
-        unites.push(UniteCombat {
-            camp: Camp::Defenseur,
-            genre: "tour".into(),
-            vaisseau: None,
-        });
-        profils.push(combat::profil_tourelle_louee(d, &objet));
-        sante.push(defense);
-    }
+    tours.extend(
+        crate::locations::tourelles(cible, instant)
+            .iter()
+            .map(|objet| combat::profil_tourelle_louee(d, objet)),
+    );
+    let nombre = tours.len();
     for _ in 0..crate::securite::en_poste(cible, instant) {
         unites.push(UniteCombat {
             camp: Camp::Defenseur,
@@ -394,20 +394,20 @@ pub fn jouer(
         vaisseau: None,
     });
     // D1112 : la colonie, au modèle commun des structures, à son niveau.
-    profils.push(Profil::structure(
-        d,
-        crate::structures::COLONIE,
-        cible.niveau_base(),
-    ));
-    sante.push(avant);
-    let gardes = ["tour".to_string(), "garde".to_string()];
+    let mut colonie = Profil::structure(d, crate::structures::COLONIE, cible.niveau_base());
+    colonie.souder(d, tours, defense);
+    profils.push(colonie);
+    // D1454 : le bouclier dôme allumé est touché le premier.
+    let devant = crate::dome::devant(cible);
+    sante.push(avant + devant);
+    let gardes = ["garde".to_string()];
     let regle = Cible {
         genre: "bat",
         gardes: &gardes,
         gardes_max: 0,
     };
     let meteo = crate::dangers::meteo(d, cible.position(d), instant);
-    let (sante, salves) = combat::echanger(
+    let (mut sante, salves) = combat::echanger(
         d,
         &unites,
         &profils,
@@ -417,9 +417,10 @@ pub fn jouer(
         meteo.as_ref(),
     );
     let fin = sante.last().cloned().unwrap_or_default();
-    let reste = fin.last().copied().unwrap_or(avant);
+    let reste = fin.last().copied().unwrap_or(avant + devant);
+    crate::dome::sans_bouclier(&mut sante, devant);
     // D974 : le bouclier dôme allumé de la cible prend les coups avant la base, tant qu'il a des PV.
-    let perte_pct = (avant - reste).max(0.0) * 100.0;
+    let perte_pct = (avant + devant - reste).max(0.0) * 100.0;
     let bouclier_pct = crate::dome::absorbe(cible, perte_pct);
     let apres = (avant - (perte_pct - bouclier_pct) / 100.0).clamp(0.0, 1.0);
     let flotte_detruite = !combat::debout(&unites, &fin, Camp::Assaillant);
@@ -469,6 +470,7 @@ pub fn jouer(
     }
     Combat {
         horde: None,
+        structure: None,
         instant,
         ruche: 0,
         niveau: 0,
@@ -487,6 +489,8 @@ pub fn jouer(
             base_avant_pct: avant * 100.0,
             base_apres_pct: apres * 100.0,
             bouclier_pct,
+            bouclier: crate::dome::au_combat(d, cible),
+            tourelles: nombre,
             pille,
             debris,
             tombee: apres <= 1e-9,
@@ -920,13 +924,11 @@ mod tests {
         let ici = donnees_de("aliare");
         let mut base = cible();
         base.tourelles = vec!["tourelle_percante_2".to_string(); 4];
+        // D1454 : la base et ses quatre tourelles, d'un seul bloc, à l'état de la base.
         let tours = |c: &Combat| -> f64 {
-            c.unites
-                .iter()
-                .zip(&c.sante[0])
-                .filter(|(u, _)| u.genre == "tour")
-                .map(|(_, &h)| h)
-                .sum()
+            assert_eq!(c.raid.as_ref().unwrap().tourelles, 4);
+            let bat = c.unites.iter().position(|u| u.genre == "bat").unwrap();
+            c.sante[0][bat] * 4.0
         };
         let intacte = jouer(ici, &raiders(2, 1), 0, &base, 0.0, 7_000, &[], 0.0);
         base.degats_pct = 60.0;

@@ -487,18 +487,16 @@ export function lire(vue: VueBase, m: Message): Ligne {
         remplir(q.flotte_detruite ? tj.interceptee_detruite : tj.interceptee, { nom: nomFlotte(vue, q.flotte), intercepteur: q.intercepteur, cible: q.cible }),
         rapport,
       );
-    case 'sabotage':
+    case 'sabotage': {
+      // D1463 : le rapport de l'attaque, tant que la base le garde.
+      const garde = (vue.etat.combats ?? []).some((c) => c.instant === m.instant && c.structure);
+      const lien = garde ? rapport : { chemin: cheminFlotte(q.flotte), libelle: tj.flotte };
       // D817 : la flotte a saboté un Superviseur d'une autre planète.
       // D822 : son globe riposte. D829 : une Métropole ou la Capitale.
       if (q.cible)
-        return ligne(tj.raid, 'ok', remplir(tj.sabotage_structure, { nom: nomFlotte(vue, q.flotte), cible: nomStructure(q.cible), pct: q.etat_pct, riposte: q.riposte_pct }), {
-          chemin: cheminFlotte(q.flotte),
-          libelle: tj.flotte,
-        });
-      return ligne(tj.raid, 'ok', remplir(q.riposte_pct > 0 ? tj.sabotage_riposte : tj.sabotage, { nom: nomFlotte(vue, q.flotte), n: q.superviseur + 1, pct: q.etat_pct, riposte: q.riposte_pct }), {
-        chemin: cheminFlotte(q.flotte),
-        libelle: tj.flotte,
-      });
+        return ligne(tj.raid, 'ok', remplir(tj.sabotage_structure, { nom: nomFlotte(vue, q.flotte), cible: nomStructure(q.cible), pct: q.etat_pct, riposte: q.riposte_pct }), lien);
+      return ligne(tj.raid, 'ok', remplir(q.riposte_pct > 0 ? tj.sabotage_riposte : tj.sabotage, { nom: nomFlotte(vue, q.flotte), n: q.superviseur + 1, pct: q.etat_pct, riposte: q.riposte_pct }), lien);
+    }
     case 'demi_tour':
       // Le pillard fait demi-tour sur la route de son raid (D693).
       return ligne(tj.raid, 'info', remplir(tj.demi_tour, { nom: nomFlotte(vue, q.flotte), cible: q.cible, temps: duree(Math.max(0, q.retour - m.instant)) }), {

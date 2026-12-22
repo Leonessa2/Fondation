@@ -8,10 +8,11 @@
 
 # D1366 : la première horde du jeu libre, et la demi-heure pour s'y préparer. Mesuré sur 200 combats : avec les trois
 # tourelles de départ seules, elle passe (6 à 7 % de dégâts) ; une tourelle de plus, ou une patrouille, et elle est
-# repoussée. Chaque préparatif prêt à son arrivée vaut une prime si elle est repoussée. PROVISOIRE (Q-PEM13).
+# repoussée. D1454 : 6 unités de chaque sorte (8 et 2 avant), la base et ses tourelles ne faisant plus qu'un : elle passe
+# 4 fois sur 5 sans préparatif (5 % au plus). Chaque préparatif prêt à son arrivée vaut une prime si elle est repoussée. PROVISOIRE (Q-PEM13).
 [premiere_horde]
 delai_s = 1800
-par_sorte = 8
+par_sorte = 6
 tourelles = 4
 prime_tx = 250
 

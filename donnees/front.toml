@@ -265,7 +265,9 @@ part_aerienne_pct = 33.0
 ratio_defense = 0.8
 attaque_h = [14.0, 22.0]
 ecart_min_h = 8.0
-degats_geres_pct = 5.0
+# D1454 : 2 (5 avant) : la base et ses tourelles ne font qu'un, tout coup porté se voit sur sa santé ; à 5 (le plafond d'une
+# horde), la mesure n'aurait plus rien arrêté : des hordes deux fois plus grandes, 5 % à chacune.
+degats_geres_pct = 2.0
 force_min = 0.5
 # D1113 (Preda, 15/12 : « les bastions doivent progressivement perdre ou pas leur état à cause de combats incessants
 # par les couvées qui envoient des flottes sur eux régulièrement ») : contre un bastion, une horde est un vrai combat

@@ -252,6 +252,12 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Zerg** : la règle est la même, mais le jeu n'a pas encore de véhicule zerg à châssis (D1407) ; elle s'appliquera quand il y en aura un.
 - Image : celle du Quai de la colonie. Test `les_vehicules_d_avant_recoivent_leur_quai` ; Wiki.
 
+**D1441 · 21/12/2026 · Ergonomie : les derniers points faisables sans choix de jeu** (Preda, 21/12 : « poursuit »). Codé.
+- **Entrepôt au téléphone** : trois objets par rangée, les filtres sur une seule rangée qui glisse ; moins de 2 écrans au lieu de 2,7 pour 20 objets.
+- **Chaudières au téléphone** : un combustible par ligne ; ceux qu'on n'a nulle part tiennent en une phrase. 2,8 écrans au lieu de 3,4.
+- **Façonneuse** : les légendes dessinées dans les croquis grandissent aussi sur une planche réduite.
+- **Envoyer ses Réparateurs** (O3) : dans « À décider » du Gouvernement et au Chantier d'une structure d'État abîmée, un bouton ouvre la carte sur ce lieu, avec sa flotte de Réparateurs déjà choisie. Absent si elle est en route, ou si l'Essaim tient la structure. Aucune règle ne change.
+
 **D1440 · 21/12/2026 · Visiophone en colonne sur grand écran, « À l’arrêt » sous la fiche** (Preda, 21/12 : « le visiophone sur les grosse resolution peut prendre toute la colonne lateral », « la categorie "a l’arret..." devrai etre sous la fiche »). Codé.
 - À partir de 1600 px de large, le visiophone ouvert occupe toute la colonne de droite (340 px, pleine hauteur) et la page se serre à côté ; fermé, il garde ses boutons. Pas sur les cartes, qui restent plein écran. Sous 1600 px, rien ne change.
 - Page d’un véhicule : la carte « À l’arrêt · G54 / H26 » (destinations, ramassage en soute) passe sous la fiche, au-dessus d’« Équipements ».
@@ -264,12 +270,6 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - La recherche lit tous les chapitres et ne garde que les articles et les lignes de tableau qui contiennent le texte.
 - Retiré : modes d’emploi des écrans, histoire des règles, doublons. Corrigé : tableau des familles, Spatioport et Atelier, radars de région.
 - Ajouté : ligues, compagnies, contrats d’Open Security, lois, chantiers, dangers, inspection et casier, camp de marché noir, équipiers, nappes, variables du serveur (jamais leurs valeurs), et toutes les valeurs du catalogue en arbre, avec la recherche.
-**D1441 · 21/12/2026 · Ergonomie : les derniers points faisables sans choix de jeu** (Preda, 21/12 : « poursuit »). Codé.
-- **Entrepôt au téléphone** : trois objets par rangée, les filtres sur une seule rangée qui glisse ; moins de 2 écrans au lieu de 2,7 pour 20 objets.
-- **Chaudières au téléphone** : un combustible par ligne ; ceux qu'on n'a nulle part tiennent en une phrase. 2,8 écrans au lieu de 3,4.
-- **Façonneuse** : les légendes dessinées dans les croquis grandissent aussi sur une planche réduite.
-- **Envoyer ses Réparateurs** (O3) : dans « À décider » du Gouvernement et au Chantier d'une structure d'État abîmée, un bouton ouvre la carte sur ce lieu, avec sa flotte de Réparateurs déjà choisie. Absent si elle est en route, ou si l'Essaim tient la structure. Aucune règle ne change.
-
 **D1444 · 21/12/2026 · Sept points de l'audit d'ergonomie, et les favoris comme avant** (Preda, 21/12 : « Code les sept points » ; « le système de favoris dans le header je préférerais l'ancien »). Codé.
 - **Favoris** : la barre d'adresse reprend la place des ressources quand on touche le globe, l'étoile est de nouveau dedans (défait ce point de D1432). Ils suivent toujours le compte (D1436).
 - **Garnison d'un bastion tombé** (D4) : elle meurt avec lui, la page dit 0 escouade ; rebâti, il en attend de nouvelles de la Capitale. La règle existait à la reprise (D1159), elle vaut maintenant dès la chute.
@@ -281,6 +281,13 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Images manquantes** (Z11) : 29 propositions libres dans `docs/IMAGES-PROPOSEES.md` ; rien de téléchargé, en attente de l'accord de Preda.
 - **À savoir** : `/admin` n'existe pas en production ; avant l'ouverture, il faudra un accès de modération.
 - Tests `dossier_public_et_signalement`, `alertes_sur_l_appareil`, `seulement_les_services_des_navigateurs`, `la_signature_se_verifie`, `un_panier_en_un_cargo` ; Wiki.
+
+**D1445 · 21/12/2026 · Mise en scène du combat : décor jusqu'aux bords, base d'un seul bloc, bouclier devant** (Preda, 21/12 : « qu'on ne voie pas la fin du décor sur les côtés, que le décor prenne toute la place à gauche, droite et bas (pas le haut) » ; « la structure et les tourelles ne font qu'un et ne doivent pas être dissociées, seul le bouclier peut être dissocié de la base et est visé en premier »). Codé.
+- **Décor** : plus de plateau ovale. Le terrain du combat se fond dans la vraie carte autour de lui (`outils/decors-larges.json`, refait par `node outils/decor-replay.mjs --larges`), jusqu'aux bords gauche, droit et bas ; au loin, le sol s'arrondit et fait l'horizon, le ciel reste en haut. Vaut pour tous les replays (ruche, horde, raid, interception).
+- **Base** : une seule ligne « Base », une seule santé pour les tourelles, les murs et les bâtiments ; ils tombent ensemble. Le bilan du rapport n'a plus de ligne « Tourelles » à part.
+- **Bouclier** : sa ligne et son dôme, seulement s'il était allumé et chargé. Les coups s'écrasent sur lui tant qu'il tient, puis il éclate et la base commence à perdre. C'est déjà le compte du moteur (D974) ; le compte rendu garde maintenant ses PV du début (`bouclier` dans `Defense` et `IssueRaid`). Un combat plus ancien ne le montre que s'il est tombé.
+- **La règle du combat ne change pas** : dans le calcul, les tourelles ont encore leur propre santé, et une tourelle à 0 % se tait (Q-K336).
+- Téléphone debout : la scène est un peu plus large, la base et l'assaillant y tiennent en entier.
 
 **D1446 · 21/12/2026 · Radar des flottes plus large, une monnaie au nom propre par planète** (Preda, 21/12 : « le diamètre du radar n'est pas très grand » ; « tu ajoutes la première lettre de la planète et tu mets un x ensuite »). Codé.
 - **Radar** : la détection de chaque véhicule est triplée (de 60 à 180 u, soit 6 à 18 km ; doublée avec un radar de bord). Les deux stations gardent 30 km.
@@ -326,11 +333,37 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Textes** : « de {nom} » s'élide partout devant une voyelle (« d'Aliare »).
 - **Pas vu** : un vrai téléphone. Le repérage du pillard était forcé pour l'essai (`REPERAGE_PCT=100`).
 
+**D1453 · 21/12/2026 · Replay de combat en volume** (Preda, 21/12 : « il faudrait que tu améliores la qualité graphique »). Codé.
+- Sol, ciel et unités en 3D éclairée (WebGL2) : soleil rasant, ombres portées, matières, brume, fumée en volutes, étincelles, tirs lumineux (`outils/replay-rendu.js`, posé dans le replay par `outils/replay-combat.mjs`).
+- Petites configurations : la finesse baisse d'elle-même si l'image traîne, puis le replay revient au dessin en points d'avant ; pareil sans carte graphique (`?points` le force). Mesuré : 9 à 10 ms par image en 2706 × 1372 sur une RTX 2080 Super, grosse bataille comprise. Pas mesuré sur un petit PC ni sur un vrai téléphone.
+
+**D1454 · 21/12/2026 · La base et ses tourelles, une seule santé dans le calcul aussi** (Preda, 21/12 : « oui » à Q-K336). Codé.
+- Chaque tourelle (posée ou louée) ajoute 8 à la santé de la colonie (`pv_tourelle` ; la colonie seule : 18 à 120) et tire tant que la base tient. On ne vise plus une tourelle à part. Vaut pour les hordes et les raids ; bastions, couvées et villes ne changent pas.
+- Le bouclier est dans l'échange, devant la base : une base presque à terre ne tombe plus derrière un bouclier chargé.
+- **Hordes** : la plus grande que la base tient se mesure à 2 points de dégâts (`degats_geres_pct`, 5 avant). Sans cela elles doublaient et ôtaient 5 % à chaque passage. Mesuré sur 20 hordes par cas : base défendue, 20 sur 20 repoussées, 0,4 à 1,5 % perdus par horde (0 à 1 % avant) ; force 4 à 7 pour une base développée (4 à 9 avant), 0,4 à 1,6 pour une base neuve (2 à 4 avant).
+- **Première horde** : 6 unités de chaque sorte (8 et 2 avant). Sans préparatif elle passe 4 fois sur 5 ; une tourelle louée ou une patrouille la repousse 9 fois sur 10.
+- **Raids** : 2 véhicules contre 2 tourelles, 53 % d'état perdu (57 avant) ; 3 contre 4, 66 % (80 avant) ; 5 contre 4, toujours 100 %.
+- PROVISOIRE : ces chiffres.
+
+**D1455 · 21/12/2026 · Des lots d'unités, et la base de la vue Surface dans le replay** (Preda, 21/12 : « il faut qu'une unité représente un lot d'unités […] (un Grouillant, tu le représentes avec 5 à 10 unités) », « que la base utilise le modèle qu'on a créé pour la vue Surface ainsi que son bouclier »). Codé.
+- **Lots** : une unité du calcul est montrée par un groupe : Grouillant 8, garde 6, Cracheur 5, véhicule 3, Béhémoth 2. Le groupe perd ses membres un à un avec la santé de l'unité, et tire à plusieurs. Au-delà de 230 à l'écran, les groupes se resserrent. Le calcul ne change pas.
+- **Base** : la colonie à dôme v17, rendue sous l'angle du replay (`node outils/colonie-replay.mjs` → `client/public/combat/colonie_*.webp`, 235 Ko en tout) ; neuve, attaquée puis détruite selon sa santé, son anneau à la couleur du camp.
+- **Bouclier** : le v6, le même programme que là-bas, joué en direct : il vire du bleu au rose et se fissure avec l'usure, s'allume aux points d'impact, puis éclate.
+
 **D1456 · 21/12/2026 · Une image et un rôle pour chaque objet** (Preda, 21/12 : « ajoute les images et descriptions manquantes »). Codé.
 - 56 images libres de plus (Unsplash, `docs/IMAGES.md`) : pièces et machines des lignes, machines de la Cuisine, calcaire, protéine, gel nutritif, train, modules, blindages, ration, bottes. Aucun objet du jeu n'est plus sans image.
 - Chaque objet dit à quoi il sert, sous sa phrase d'humour : sur sa fiche (Entrepôt, soute, véhicule, module) et dans le Wiki. `usageObjet` prend le texte de l'objet, sinon celui de sa famille (plans, armes, armures…), sinon celui de sa catégorie.
 - « Sert à fabriquer : … » est lu dans les recettes (`sertAFabriquer`) : il reste juste quand elles changent.
 - « S'utilise » nomme aussi la Façonneuse, l'Assembleuse et la Fonderie pour leurs machines et leurs moules, le Lance-missiles pour les missiles.
+
+**D1457 · 21/12/2026 · Replay de combat refait : la vraie carte, des unités sculptées** (Preda, 21/12 : « ce n'est pas digne d'un jeu triple A », « remets-toi en question »). Codé. Remplace le rendu de D1453 ; les règles (D1454, D1455) ne bougent pas.
+- **Autocritique** : le sol était une copie floue de la carte (un point tous les 500 m) couverte de bruit et de lignes d'hologramme, alors que les cartes K421 validées existaient ; les créatures étaient des boules et des tubes ; la caméra était fixe et le premier plan vide. Livré sans l'avoir assez regardé en taille réelle.
+- **Sol** : la carte K421 du lieu, recalculée à 8 pixels par unité près du combat et 3 au loin, posée sur son vrai relief, avec son eau, ses forêts et son mucus (`node outils/decor3d-replay.mjs` ; cartes seulement lues). Quatre lieux, comme avant ; combats de Teide en été en (1785, 2534), d'Aliare en (898, 628), plus dégagés.
+- **Unités** : Grouillant, Cracheur, Béhémoth, char, garde, aiguillon, sporuleur et ruche sculptés, animés et rendus d'avance (`node outils/unites-replay.mjs`).
+- **Effets** : explosions, fumées et éclaboussures d'acide en volume (`node outils/effets-replay.mjs`) ; les tourelles tirent en rafale, la base touchée fume. Caméra qui bouge lentement. Lignes d'écran et cadre retirés.
+- **Petites configurations** : la finesse baisse de 100 à 50 %, puis le sol se fige en image, puis le dessin en points d'avant (`?points`). Le réglage suit le temps réel, plus celui du combat : ×2 et ×4 ne dégradent plus l'image.
+- **Mesuré** (PC de Preda, commandes de dessin 3D seules) : 6,7 ms par image en 2706 × 1551, 5,6 ms en 1944 × 1122, pointes de 11 à 38 ms. **Poids** : 4,4 à 5 Mo d'images par combat, plus 1,3 Mo de programme compressé.
+- **Pas vu** : un petit PC, un vrai téléphone, la fluidité dans une fenêtre visible (essais dans un volet ralenti).
 
 **D1459 · 21/12/2026 · La première heure sur téléphone : pannes et chemins** (Preda, 21/12 : « Code le premier lot », après l'audit de la première heure, partie 10 de `AUDIT-ERGONOMIE.md`). Codé.
 - **Le joueur retrouve sa horde** (H1) : « À moi de jouer » et le bandeau « Attaque dans… » de la première horde ouvrent le Résumé de la base, où sont les trois préparatifs et le carnet. Les hordes suivantes mènent toujours au Périmètre. Au téléphone, l'onglet ouvert reste à l'écran.
@@ -340,16 +373,6 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Carnet** (H9) : « Y aller » d'un but de niveau ouvre l'onglet Niveau.
 - **Corriger mon adresse** (H11) : après l'inscription, le formulaire revient rempli. Même pseudo et même mot de passe sur un compte jamais confirmé : il change d'adresse, et l'ancien lien ne vaut plus rien.
 - **Replay** (H13) : « Ta base », « Ta flotte » ; plus de saison écrite, elle était celle du décor et non celle du jour.
-
-**D1464 · 21/12/2026 · Téléphone : de la place à l'écran, et des victoires qui se sentent** (Preda, 21/12 : « si tu as d'autres lots tu peux poursuivre » ; points H5 et H7 de l'audit de la première heure). Codé.
-- **Barres du haut** (H5) : quand le joueur descend dans une page, la rangée des ressources et celle des lieux se rangent, et la page gagne 100 px (549 → 649 sur un écran de 812). Elles reviennent dès qu'il remonte, change de page, ou qu'un geste de la prise en main l'attend dans l'une d'elles. Sur les cartes, hors prise en main, les ressources laissent leur place au terrain.
-- **Visiophone de la prise en main** (H5) : « Passer la prise en main » partage la rangée du bouton. Pendant la prise en main, au téléphone, la fiche d'un objet saute sa description : le bouton du geste tient à l'écran.
-- **Chapitre fini** : trois lignes au téléphone, pour cacher moins de page.
-- **Niveau gagné** (H7) : une carte montre le bâtiment qui s'éclaire, son nouveau niveau et ce qu'il apporte (« Places de robots 3 → 6 »). Elle s'efface seule et ne bloque aucun toucher. Elle remplace le message d'une ligne, sur PC aussi.
-- **TX gagnés** (H7) : le compteur de l'en-tête monte et affiche la somme reçue, en vert, sur PC aussi.
-- **Vibration courte** au téléphone pour un niveau ou des TX gagnés ; à couper dans les Réglages. Rien sur iPhone, qui ne le permet pas. Le joueur qui a demandé moins de mouvement n'a ni vibration ni animation.
-- **Floresance** : le bouton « Après la prise en main » ne sort plus de sa carte.
-- **Pas fait** : H6, le combat en portrait, reste avec le replay 3D (D1463). **Pas vu** : un vrai téléphone, donc la vibration n'a pas été sentie.
 
 **D1458 · 21/12/2026 · Les barrages sur la carte, et leur crue** (Preda, 21/12 : « il faut mettre les infrastructures Barrage sur la carte avec leurs conséquences quand ils sont abîmés »). Codé.
 - **Sur la carte** : les 3 barrages de chacune des 12 planètes ont leur repère (rond à liseré bleu, rouge s'il est abîmé), leur fiche et leur ligne dans la liste des infrastructures (`donnees/barrages.toml`, points des Cartes, ramenés à la terre la plus proche).
@@ -376,11 +399,83 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Carburant du trajet** : avec « Se déplacer » (sous la souris) et dans la fiche d'une destination : l'aller, le reste, assez ou non pour rentrer à la base, le plein le plus proche de l'arrivée (base, Métropole ou infrastructure qui vend du carburant) et ce qui manque. Dit aussi quand elle n'a pas de quoi partir.
 - **Aucune flotte choisie** à l'ouverture de la carte. Un clic sur une flotte (en bas, ou sa flèche) la choisit ; un second clic ou [Échap] la relâche. Exceptions : la prise en main, et l'envoi demandé depuis la page d'une structure (D1441).
 
+**D1463 · 21/12/2026 · Replay de combat en vraie 3D, et les structures attaquées** (Preda, 21/12 : « j'aimerais voir plusieurs mises en scène, avec une attaque contre une couvée, un bastion, une métropole, une capitale, des flottes contre des flottes », « tu vas devoir drastiquement t'améliorer »). Codé, PROVISOIRE : l'aspect du bastion, de la Métropole et de la Capitale attend la validation de Preda (seulement dans le replay, pas sur la carte).
+- **Rendu** : la scène est calculée en direct par la carte graphique (sans bibliothèque) : ombres, matières, brume, lumière des explosions, flou de profondeur. Avant : des images d'unités rendues d'avance, posées sur le sol.
+- **Mise en scène** : la caméra change de plan toutes les 2 à 3 s (arrivée, ras du sol, épaule, orbite, poursuite en vol…), suit la chute du bouclier et l'écroulement de la structure. Le joueur peut tourner la vue à la souris ; elle reprend seule 4 s après.
+- **Sept scènes de démonstration**, sans partie en cours : `/combat/cinema.html#couvee` (`#bastion`, `#metropole`, `#capitale`, `#flottes`, `#blindes`, `#base`).
+- **Véhicules** : selon le modèle engagé (Fox, Maraudeur et Cuirassé, chasseurs, canonnières, croiseurs volants, Marines) ; un blindé pour les autres et pour la flotte d'en face, dont le modèle n'est pas connu.
+- **Attaque d'une structure** (Superviseur, fort, Métropole, Capitale, bastion, infrastructure) : le combat, calculé depuis D1110 mais jeté, est gardé avec les 5 derniers (`Combat.structure`) : il a son rapport et son replay, et le journal y mène. Aucune règle ne change (dégâts, Expérience, faits d'armes). Un Superviseur, un fort et une infrastructure prennent le dessin du bastion, faute du leur. Le défenseur en soutien n'a pas encore ce replay.
+- **Petites configurations** : cinq niveaux de qualité, baissés seuls ; sans WebGL2 ou trop lent, l'ancien replay (`replay.html`, gardé) prend la suite.
+- **Mesuré** (PC de Preda, navigateur sans fenêtre) : 60 images par seconde en qualité maximale, de 390 × 844 à 1920 × 1080. **Poids** : 16 Mo de fichiers en tout, dont 2,4 à 3,2 Mo de sol par lieu.
+- **Pas vu** : un petit PC, un vrai téléphone, une attaque de structure jouée du début à la fin dans une partie.
+- Outils : `outils/modeles3d/` (créatures et base depuis les sculptures validées ; sols depuis les cartes K421).
+
+**D1464 · 21/12/2026 · Téléphone : de la place à l'écran, et des victoires qui se sentent** (Preda, 21/12 : « si tu as d'autres lots tu peux poursuivre » ; points H5 et H7 de l'audit de la première heure). Codé.
+- **Barres du haut** (H5) : quand le joueur descend dans une page, la rangée des ressources et celle des lieux se rangent, et la page gagne 100 px (549 → 649 sur un écran de 812). Elles reviennent dès qu'il remonte, change de page, ou qu'un geste de la prise en main l'attend dans l'une d'elles. Sur les cartes, hors prise en main, les ressources laissent leur place au terrain.
+- **Visiophone de la prise en main** (H5) : « Passer la prise en main » partage la rangée du bouton. Pendant la prise en main, au téléphone, la fiche d'un objet saute sa description : le bouton du geste tient à l'écran.
+- **Chapitre fini** : trois lignes au téléphone, pour cacher moins de page.
+- **Niveau gagné** (H7) : une carte montre le bâtiment qui s'éclaire, son nouveau niveau et ce qu'il apporte (« Places de robots 3 → 6 »). Elle s'efface seule et ne bloque aucun toucher. Elle remplace le message d'une ligne, sur PC aussi.
+- **TX gagnés** (H7) : le compteur de l'en-tête monte et affiche la somme reçue, en vert, sur PC aussi.
+- **Vibration courte** au téléphone pour un niveau ou des TX gagnés ; à couper dans les Réglages. Rien sur iPhone, qui ne le permet pas. Le joueur qui a demandé moins de mouvement n'a ni vibration ni animation.
+- **Floresance** : le bouton « Après la prise en main » ne sort plus de sa carte.
+- **Pas fait** : H6, le combat en portrait, reste avec le replay 3D (D1463). **Pas vu** : un vrai téléphone, donc la vibration n'a pas été sentie.
+
+**D1465 · 21/12/2026 · Replay 3D : deuxième passe** (Preda, 21/12 : « il y a beaucoup d'amélioration et finition à apporter » ; bastion sur une crête, unités qui dansent, sorties des murs, vaisseaux peu futuristes, base sur pilotis, proportions, flottes contre la base). Codé, suite de D1463, toujours PROVISOIRE pour l'aspect des structures et des vaisseaux.
+- **Au sol** : le bastion n'est plus sur un éperon ; la base est enfoncée jusqu'à la dalle, ses pieds ne se voient plus. Son dessin validé (v17) ne change pas.
+- **Proportions** : la base et le bastion sont agrandis d'environ deux tiers, les troupes réduites devant une structure (70 % devant une base ou un bastion, 58 % devant une ville).
+- **Marche** : le pas suit le chemin parcouru, aucun pied ne glisse ; une unité avance par bonds, puis tient sa place. Les unités ne tournent plus autour de leur but.
+- **Garnison** : en ligne devant les murs dès le début ; personne n'entre dans une structure ni n'en sort. Les chasseurs contournent les tours.
+- **Vaisseaux** : chasseur, canonnière et croiseur redessinés (coques lisses, anneaux de sustentation, croiseur à double étrave, sans mât ni tourelle).
+- **Huitième scène** : `#raid`, une flotte (croiseurs, chasseurs, canonnières, blindés) contre une base sous bouclier. Les vrais raids prennent la même mise en scène.
+- **Finition** : matières de la base lues pixel par pixel, sol moins jaune, éclats de tôle, lumières et explosions moins éblouissantes, murets autour du bastion.
+- **Mesuré** (PC de Preda, navigateur sans fenêtre) : 60 images par seconde en qualité maximale, de 390 × 844 à 1920 × 1080. **Poids** : 19 Mo en tout ; la base passe à 4,1 Mo. **Pas vu** : un petit PC, un vrai téléphone.
+
+**D1466 · 21/12/2026 · Replay 3D : s'adapter à tout combat, et des modèles resculptés** (Preda, 21/12 : « parfois il y aura un seul vaisseau, parfois plusieurs, parfois beaucoup de zergs, il faut que cela s'adapte », « améliorer drastiquement les bâtiments zerg, rendre le sol vivant, que les bâtiments fassent corps avec le sol »). Codé, PROVISOIRE pour l'aspect.
+- **Toute composition** : les rangs, la distance entre les camps et le cadrage se calculent d'après les troupes présentes. Un duel se bat et se filme de près ; une marée se range en profondeur et se filme d'en haut et de face. Chaque genre d'unité a son gros plan, à tour de rôle dans les deux camps. Au-delà de 190 figurants par camp, une unité en montre moins.
+- **Ailés** : les unités volantes de l'Essaim ont leur propre créature, en vol (avant : dessinées au sol). Deux essaims ennemis n'ont pas la même teinte.
+- **Couvée, aiguillon, sporuleur** : nouvelles sculptures (gueule, arceaux de carapace, cheminées, terriers, œufs, défenses, racines qui suivent le relief). La chair respire ; détruite, la couvée s'affaisse.
+- **Créatures et Marines** : Grouillant et Marine refaits, Cracheur et Béhémoth très détaillés ; blindé, Fox et lourd reçoivent rivets, câbles, caisses, bidons.
+- **Matières** : huit matières fines (chair, chitine, mucus, terre, roche, métal, béton, gravier) calculées au chargement, aucun fichier en plus.
+- **Sol** : relief et cailloux de près, herbe sous le vent, poussière qui passe ; chenilles, pas et sang restent imprimés. Nappe de l'Essaim qui pulse, avec tentacules et œufs.
+- **Ancrage** : le bas de chaque bâtiment et de chaque unité prend la terre (ou le mucus) du lieu ; la terre remonte contre les murs, avec gravats et herbes.
+- **Bouton « Au hasard »** sur la page de démonstration : un combat tiré au sort à chaque clic.
+- **Vérifié** : 120 combats tirés au sort et joués en entier (`outils/modeles3d/combats.mjs`) : aucune erreur, personne dans les murs, aucun chevauchement relevé. 60 images par seconde en qualité maximale de 390 × 844 à 1920 × 1080 (PC de Preda, navigateur sans fenêtre). **Pas vu** : un petit PC, un vrai téléphone, un vrai combat joué dans une partie.
+- **Reste faible** : boules de feu trop rondes, épaves noircies mais entières, fenêtres des villes en simple damier.
+
 **D1467 · 21/12/2026 · Carburant dans la Cuve seulement, bouton Hyperespace, repère des cristaux** (Preda, 21/12). Codé.
 - **Carburant** : il se lit dans la Cuve du véhicule et nulle part ailleurs ; il n'est plus listé dans le Stockage, ni dans la ligne « stockage » du résumé d'une flotte, qui donne la Cuve à part. Un clic sur lui dans la Cuve ouvre sa fiche ; de véhicule à véhicule, il passe de Cuve à Cuve. Le bloc « Cuve : … km » de la route était déjà retiré (D1462).
 - **Hyperespace** (avant : « Saut ») : un bouton à côté de « Voir sur la carte », grisé tant que la flotte ne peut pas sauter ; touché, il dit pourquoi. Allumé, il ouvre ses destinations juste dessous. Le bloc du bas de page est retiré ; en vol, en escale et en raid, rien ne change (D1452).
 - **Gisements et météorites sur la carte** : un signe dessiné (rond noir en pointillés orange de ce qui se ramasse, trois cristaux de la couleur de la roche) à la place de l'image.
 - Sur grand écran, les colonnes des équipements s'alignent d'une ligne à l'autre.
+
+**D1468 · 21/12/2026 · Replay 3D : mouvements, explosions, épaves, fenêtres** (Preda, 21/12 : « améliore les explosions, épaves et fenêtres, ainsi que les models, et surtout les mouvements »). Codé, PROVISOIRE pour l'aspect.
+- **Créatures** : chacune a ses gestes (marche, coup, deux morts) ; le Grouillant galope et bondit sur sa proie, le Cracheur prend son élan pour cracher, le Béhémoth donne des cornes ou piétine, l'Ailé bat des ailes puis plane. L'effet part quand le coup porte.
+- **Marines** : course, tir debout ou un genou à terre, recul de l'arme, sursaut sous le souffle, deux façons de tomber. Ils avancent par petits groupes.
+- **Souffle** : une explosion fait tanguer les engins, chanceler les soldats, et projette ceux qu'elle tue. La santé perdue prend d'abord ceux qui viennent d'être touchés.
+- **Engins** : suspension, recul du tir, court repli après un coup proche ; chenilles et galets tournent. **Vaisseaux** : la canonnière tourne autour de sa cible, le chasseur vire sur l'aile et fait des tonneaux.
+- **Épaves** : tourelle et roues arrachées, tôles trouées et rougies, aile coupée, chasseur brisé au sol, croiseur rompu en deux en plein ciel.
+- **Explosions** : six planches tirées d'une vraie simulation de feu et de fumée (`outils/modeles3d/feu.mjs`, environ 5 Mo).
+- **Villes** : quatre sortes de façades, bureaux allumés par plateaux entiers, intérieurs en profondeur, stores.
+- **Vérifié** : plus de 100 combats au sort sans erreur ni unité dans un mur ; 60 images par seconde de 390 × 844 à 1920 × 1080 et sur une très grande bataille (PC de Preda, navigateur sans fenêtre) ; vue de secours. **Pas vu** : un petit PC, un vrai téléphone, un combat joué dans une partie.
+- **Reste faible** : mêlées très denses confuses, quelques gros plans sans sujet, visages et mains des Marines simples, structures qui s'effondrent encore d'un bloc.
+
+**D1469 · 21/12/2026 · Replay 3D : autocritique et réalisation** (Preda, 21/12 : « autocritique-toi, est-ce digne d'un triple A, tires-en les recommandations nécessaires puis applique-les »). Codé, PROVISOIRE pour l'aspect. Verdict : pas encore un triple A.
+- **Caméra** : avant chaque coupe, elle essaie les plans possibles et garde celui où il se passe le plus de choses. Elle quitte un plan qui se vide ou qu'une créature bouche, et reste hors des corps.
+- **Rythme** : les salves où plus rien ne se passe ne sont plus filmées ; la fin montre les vainqueurs.
+- **Image** : feu orangé (il était crème), fumées qui partent des épaves et suivent le vent, poussière plus légère, ocre moins envahissant et ombres plus froides.
+- **Mouvement** : les chasseurs virent sans volte-face ; le Béhémoth ne traverse plus sa proie ; deux engins ne se superposent plus.
+- **Vérifié** : une centaine de combats au sort sans erreur ni unité dans un mur ; environ 0,3 % de vues sans unité ; 60 images par seconde de 390 × 844 à 1920 × 1080 (PC de Preda, navigateur sans fenêtre) ; vue de secours. **Pas vu** : un petit PC, un vrai téléphone, un combat joué dans une partie.
+- **Reste faible** : bâtiments qui tombent d'un bloc (le bastion perd sa tour, le reste noircit), Marines simples de près, sol qui ne se creuse pas en vrai relief, aucun choc réel entre les corps ; une très grosse colonne de blindés commence un peu hors du terrain.
+
+**D1470 · 21/12/2026 · Replay 3D : lasers et bâtiments emblématiques** (Preda, 21/12 : « améliore surtout les bâtiments emblématiques comme la couvée », « ça manque de tir laser », « les flottes aériennes attendaient d'être au corps à corps »). Codé, PROVISOIRE pour l'aspect.
+- **Lasers** : les tirs étaient calculés mais effacés avant d'être dessinés ; presque aucun ne s'était jamais vu. Corrigé, puis refaits : bleu pour l'assaillant, rouge pour le défenseur, salves, gros traits des chars et des tourelles, rayons continus des croiseurs.
+- **Flottes** : elles ouvrent le feu dès l'approche, de plus loin ; un chasseur ne tire que devant lui et dégage avant le contact.
+- **Couvée** resculptée : gueule en pétales à trois couronnes de crocs, gorge qui luit, écailles sur le dos, côtes plantées dans le sol, poches de ponte, dards.
+- **Bastion, Métropole, Capitale** : équipements et aires d'envol ; rues éclairées, îlots bas, passerelles et portes ; quartiers sur les gradins.
+- **Écroulement** : le bastion et la Capitale se rompent en huit blocs qui basculent et s'écrasent, le socle reste déchiqueté. La Métropole s'enfonce encore tour par tour.
+- **Chocs** : le Béhémoth déporte les engins, et ceux qu'il achève se couchent.
+- **Moteur** : plus de rayures sur les bâtiments ni de bandes sombres au sol.
+- **Vérifié** : 60 combats au sort sans erreur ; 60 images par seconde de 390 × 844 à 1920 × 1080, sauf la plus grosse nuée, où une image sur vingt au moins prend deux fois plus de temps. **Pas vu** : un petit PC, un vrai téléphone, un combat joué dans une partie.
 
 **D1475 · 21/12/2026 · Commandement, Entrée et Sortie, Spatioport, Périmètre** (Preda, 21/12, après essai). Codé ; les chiffres sont PROVISOIRES.
 - **Commandement** : une place reçoit un opérateur ou une **baie de calcul**. La baie était invisible une fois posée et ne donnait que des GPU, retirés du jeu (D524) : elle donne maintenant du CPU (3 en Gen I, 6 en Gen II, 5 MW). Les places des deux sont réunies : 3 aux niveaux 0 à 2.
@@ -400,3 +495,10 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Choix de la planète** : la Métropole et le Superviseur les plus proches de l'emplacement que la base va recevoir, en km, donnés par `GET /api/peuplement`. Pas de planète « conseillée » : le choix reste au joueur, et le peuplement reste équilibré (D1141). Sur PC, la planète est un peu plus petite et plus haute, pour que le texte se lise.
 - **Laissés comme avant, choix de Preda** : « Retaper » (D531) ; la durée en temps de jeu d'abord, le temps réel entre parenthèses (H14 demandait l'inverse de D832).
 - **Vérifié** à 375 × 812, 1024 × 768 et 1366 × 768. **Pas vu** : un vrai téléphone.
+**D1476 · 21/12/2026 · Replay 3D : le Superviseur, le barrage, et les derniers écroulements** (Preda, 21/12 : « tu n'as pas fait les Superviseurs, et le barrage »). Codé. L'aspect des deux est PROVISOIRE, dans le replay seulement ; il attend la validation de Preda.
+- **Superviseur** : haute tour claire fendue d'un trait d'énergie, globe de verre où la planète est projetée, deux lentilles d'où part le tunnel hologramme ; au pied, la Gare, le Dépôt et le Radar. Son globe riposte par un rayon (D822). Le tunnel vacille quand il est abîmé ; hors service, la tour se rompt et bascule.
+- **Barrage** : mur de béton entre deux collines, avec sa retenue, trois déversoirs, un canal et une centrale. Sous 50 % d'état (D1458), un pan saute, la retenue passe et la crue gagne la plaine ; il n'est jamais rasé (D1000). Déjà rompu avant l'attaque, il est montré rompu.
+- **Dans le jeu** : l'attaque d'un Superviseur ou d'un barrage montre maintenant son propre décor. Un fort, une mine, une raffinerie, une usine de munitions et des habitations montrent encore un bastion.
+- **Écroulements** : les gratte-ciel de la Métropole basculent un par un et ses trois flèches se rompent ; la base du joueur se brise en huit blocs sur sa ruine.
+- **Marines** : armure plus détaillée (plaques, visière, sac, fusil).
+- **Vérifié** : 44 combats entiers sans erreur, dont 6 choisis sur ces deux structures ; 60 images par seconde sur le barrage (1920 × 1080 et 390 × 844), le Superviseur (1024 × 768) et la Métropole (1366 × 768). **Pas vu** : un petit PC, un vrai téléphone, une attaque lancée dans une partie.

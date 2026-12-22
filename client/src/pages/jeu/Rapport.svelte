@@ -16,6 +16,7 @@
   import Lien from '../../lib/Lien.svelte';
   import { gains, lire, rapports, titre } from '../../lib/rapports.svelte';
   import { bilan, campDuJoueur, issue, nomAdverse, pointsPerdus, prixReparation, raison } from '../../lib/rapport';
+  import { nomStructure, titreStructure } from '../../lib/villes';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import { photoObjet } from '../../lib/images';
@@ -51,6 +52,11 @@
   const ligne = $derived.by(() => {
     if (!combat) return '';
     const quand = date.format(new Date(combat.instant * 1000));
+    if (combat.structure) {
+      const s = combat.structure;
+      const planete = (textes.jeu.planetes as Record<string, string>)[s.planete] ?? s.planete;
+      return remplir(t.structure.ligne, { date: quand, flotte: nomFlotte(vue, combat.flotte), cible: nomStructure(s.cible), planete });
+    }
     if (combat.raid) {
       const planete = (textes.jeu.planetes as Record<string, string>)[combat.raid.planete] ?? combat.raid.planete;
       return remplir(t.ligne_raid, { date: quand, attaquant: combat.raid.attaquant, cible: combat.raid.cible, planete });
@@ -78,6 +84,27 @@
   const apresCombat = $derived.by(() => {
     if (!combat) return [];
     const liste: { titre: string; texte: string; valeur: string; ton: string }[] = [];
+    if (combat.structure) {
+      // D1463 : l'attaque d'une structure : son état, puis les dégâts des véhicules.
+      const s = combat.structure;
+      const points = pointsPerdus(combat);
+      return [
+        {
+          titre: t.structure.etat,
+          texte: remplir(t.structure.etat_d, { cible: titreStructure(s.cible) }),
+          valeur: `${nombre(Math.min(100, s.etat_pct + s.degats_pct), 1)} % → ${nombre(s.etat_pct, 1)} %`,
+          ton: s.degats_pct > 0 ? '#5fe0a0' : '#ffb547',
+        },
+        points > 0.5
+          ? {
+              titre: t.reparations,
+              texte: remplir(t.reparations_d, { points: nombre(points) }),
+              valeur: `−${nombre(prixReparation(points))} ${monnaie.sigle}`,
+              ton: '#ffb547',
+            }
+          : { titre: t.reparations, texte: t.aucun_degat, valeur: '', ton: '#5fe0a0' },
+      ];
+    }
     if (combat.raid) {
       const r = combat.raid;
       const assaillant = campDuJoueur(combat) === 'assaillant';
@@ -273,7 +300,7 @@
         {#each lignes as l (l.modele.cle)}
           <div class="rangee" class:joueur={l.modele.joueur}>
             <b>{l.modele.nom}</b>
-            {#if !ui.etroit}<span class="camp">{l.modele.renfort ?? (l.modele.joueur ? t.camp_vous : combat.raid || combat.interception ? nomAdverse(combat) : t.camp_essaim)}</span>{/if}
+            {#if !ui.etroit}<span class="camp">{l.modele.renfort ?? (l.modele.joueur ? t.camp_vous : combat.raid || combat.interception || combat.structure ? nomAdverse(combat) : t.camp_essaim)}</span>{/if}
             <span class="mono">{l.engages}</span>
             <span class="mono" class:perte={l.neutralises > 0}>{l.neutralises || '—'}</span>
             {#if !ui.etroit}
