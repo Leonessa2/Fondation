@@ -17,4 +17,4 @@ Mesure (nouveau contrôle `outils/modeles3d/murs.mjs`, relevé toutes les demi-s
 
 Coût : une image pendant la rupture demande autant de temps qu'avant (8 à 10 ms en 1920 × 1080, carte RTX 2080 Super). Vu en 1366 × 768, 1024 × 768, 390 × 844 et 844 × 390, et en qualités 0, 2 et 4. Jamais vu sur un petit PC ni sur un vrai téléphone.
 
-**État** : codé sur `rendu-3d`, pas envoyé sur le test. Aspect à valider par Preda.
+**État** : envoyé sur le site de test le 22/12 avec l’accord de Preda (« Envoie sur le test »). Rien en production. Aspect à valider par Preda.
