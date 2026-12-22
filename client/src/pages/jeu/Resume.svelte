@@ -14,7 +14,8 @@
   import { alertes, couleurEtat } from '../../lib/batiments';
   import { debit, duree, nombre, rebours, remplir } from '../../lib/format';
   import { absence, absenceLue, pendantLAbsence } from '../../lib/absence.svelte';
-  import { CHEMIN_HISTORIQUE } from '../../lib/ecrans';
+  import { nouveaux } from '../../lib/rapports.svelte';
+  import { CHEMIN_HISTORIQUE, cheminRapport } from '../../lib/ecrans';
   import { suivreLien } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import type { Snippet } from 'svelte';
@@ -35,7 +36,11 @@
   // D1510 : la première horde a son panneau juste au-dessus (Horde.svelte) : elle ne se redit pas ici.
   const aFaire = $derived(alertes(vue).filter((a) => a.cle !== 'vague' || !vue.etat.vague?.premiere || vue.etat.tutoriel < TUTO.LIBRE));
   // D1429 : « Pendant ton absence », en tête de l'avant-poste ; six lignes, le reste dans l'Historique.
-  const manques = $derived(pendantLAbsence(vue));
+  // D1524 : la victoire que la carte juste au-dessus annonce déjà ne se redit pas ; une défaite, si : sa ligne en dit plus.
+  const dite = $derived(nouveaux(vue)[0]);
+  const manques = $derived(
+    pendantLAbsence(vue).filter((l) => !(dite && l.ton === 'ok' && l.lien?.chemin === cheminRapport(dite.instant))),
+  );
   /** « NNN : … », la source une seule fois. */
   const avecSource = (l: Ligne) => (!l.source || l.texte.toUpperCase().startsWith(l.source.toUpperCase()) ? l.texte : `${l.source} : ${l.texte}`);
   const vagueEnRoute = $derived(alertes(vue).some((a) => a.cle === 'vague'));

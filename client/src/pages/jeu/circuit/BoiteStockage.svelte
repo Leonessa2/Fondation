@@ -4,6 +4,9 @@
   import { agir, jeu, nomObjet, quantiteCourte } from '../../../lib/base.svelte';
   import { nombre, poids, remplir } from '../../../lib/format';
   import { photoObjet } from '../../../lib/images';
+  import { rochesEnAttente } from '../../../lib/batiments';
+  import { chargerMinerai } from '../../../lib/remedes';
+  import { TUTO } from '../../../lib/visio.svelte';
   import textes from '../../../textes/fr.json';
   import type { IdBatiment } from '../../../types/IdBatiment';
   import type { Partie } from '../../../types/Partie';
@@ -24,6 +27,9 @@
           .sort((a, b) => b[1] - a[1])
       : [],
   );
+  // D1522 : la roche de l'Excavation part droit à la Raffinerie, si la base en a une et qu'il y reste de la place.
+  const roche = $derived(batiment === 'foreuse' && vue.etat.tutoriel >= TUTO.LIBRE ? rochesEnAttente(vue, jeu.catalogue!).excavation : 0);
+  const suite = $derived(roche >= 1 && vue.batiments.some((b) => b.id === 'raffinerie' && b.connecte) ? chargerMinerai(vue, jeu.catalogue!) : []);
   const part = $derived(s && s.capacite_kg > 0 ? (s.poids_kg / s.capacite_kg) * 100 : 0);
 </script>
 
@@ -43,6 +49,9 @@
           </li>
         {/each}
       </ul>
+      {#each suite as r (r.bouton)}
+        <button class="btn sm" disabled={jeu.occupe} onclick={r.agir}>{remplir(textes.jeu.page_batiment.remedes.vers_raffinerie, { kg: poids(roche) })}</button>
+      {/each}
       <button
         class="btn sm ghost"
         disabled={jeu.occupe}

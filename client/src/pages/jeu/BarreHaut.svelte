@@ -801,8 +801,9 @@
       gap: 6px;
     }
     .haut.pc :global(.attaque) {
-      width: 78px;
-      padding: 4px 8px;
+      width: 100px;
+      padding: 4px 6px;
+      letter-spacing: 0.5px;
       line-height: 1.15;
       text-align: center;
       white-space: normal;

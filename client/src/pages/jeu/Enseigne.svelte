@@ -92,7 +92,13 @@
     ui.enseigne = ui.etroit ? null : { id, ville: ville.id };
     return () => {
       ui.enseigne = null;
+      ui.panierDemande = 0;
     };
+  });
+  // D1524 : commandé ou vidé, le panier n'est plus demandé : le visiophone revient comme le joueur l'avait laissé.
+  let demandes = 0;
+  $effect(() => {
+    if (panier.lignes.length === 0) ui.panierDemande = 0;
   });
 
   /** L'heure réelle de l'appareil, relue à chaque battement : les horaires du Tiki Bar (D742). */
@@ -130,7 +136,7 @@
   const gardes = $derived(
     vue.etat.securite && vue.etat.securite.fin > vue.maintenant ? vue.etat.securite.gardes : 0,
   );
-  type Case = { titre: string; valeur: string; unite?: string; sous: string; vide?: boolean; orange?: boolean };
+  type Case = { titre: string; valeur: string; unite?: string; sous: string; vide?: boolean; orange?: boolean; panier?: boolean };
   const cadre = $derived.by((): Case => {
     const h = horaires(id);
     if (h && ferme) {
@@ -150,6 +156,7 @@
         valeur: nombre(panier.total),
         unite: monnaie.sigle,
         sous: panier.lignes.length === 1 ? te.article_1 : remplir(te.articles_n, { n: panier.lignes.length }),
+        panier: true,
       };
     }
     return { titre: te.panier, valeur: te.vide, sous: te.rien, vide: true };
@@ -354,6 +361,9 @@
         <dt>{cadre.titre}</dt>
         <dd class:vide={cadre.vide}>{cadre.valeur}{#if cadre.unite}<small>{cadre.unite}</small>{/if}</dd>
         <span>{cadre.sous}</span>
+        {#if cadre.panier && !ui.etroit}
+          <button class="commander" onclick={() => (ui.panierDemande = ++demandes)}>{te.commander}<i aria-hidden="true">›</i></button>
+        {/if}
       </div>
     </dl>
   </header>
@@ -873,6 +883,29 @@
   .cadre span {
     font: 500 13px/1.3 var(--corps);
     color: #a9bfdc;
+  }
+  /* D1524 : le panier se commande dans le visiophone ; ce bouton l'ouvre quand il est replié. */
+  .cadre .commander {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 32px;
+    margin-top: 8px;
+    padding: 0 14px;
+    border: 0;
+    background: var(--b-clair);
+    color: #fff;
+    font: 700 12px/1 var(--corps);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .cadre .commander:hover {
+    filter: brightness(1.12);
+  }
+  .cadre .commander i {
+    font-style: normal;
   }
   .cadre :global(.case-lien) {
     display: inline-flex;

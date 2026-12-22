@@ -600,7 +600,9 @@
       "vague": "Une vague de l’Essaim arrive sur la base dans {temps}.",
       "corrompu": "Infesté par l’Essaim : {nom} ne fonctionne plus.",
       "reprendre": "Reprendre",
-      "carte": "Carte"
+      "carte": "Carte",
+      "raffinerie_attend": "La Raffinerie est à l’arrêt : {kg} de roche l’attendent.",
+      "charger": "Charger"
     },
     "arrivees": {
       "sur_place": "{nom} est sur place : {lieu}.",
@@ -1483,6 +1485,7 @@
         "panier": "Ton panier ici",
         "article_1": "1 article",
         "articles_n": "{n} articles",
+        "commander": "Commander",
         "vide": "vide",
         "rien": "rien de choisi",
         "rachat": "Rachat",
@@ -4495,6 +4498,8 @@
         "ouvrir": "Ouvrir {nom}",
         "charger": "Charger {quoi}",
         "charger_minerai": "Charger tout le minerai · {kg}",
+        "charger_excavation": "Charger la roche de l’Excavation · {kg}",
+        "vers_raffinerie": "Charger la Raffinerie · {kg}",
         "charge_fait": "{nom} : matières chargées.",
         "n_matieres": "{n} matières",
         "vendre": "Vendre",
@@ -5033,6 +5038,7 @@
       "le_panier": "Le panier",
       "commande_faite": "Panier commandé chez {compagnie} : un cargo arrive dans {temps}.",
       "au_panier": "Au panier",
+      "le_plein": "Le plein · {kg}",
       "estimation": "≈ {tx} TX nets chez {compagnie}, en un cargo (taxe et course déduites)",
       "pas_rachete": "{compagnie} ne rachète pas cet objet.",
       "tout_cocher": "Tout cocher",

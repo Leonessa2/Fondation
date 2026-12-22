@@ -4,7 +4,7 @@
   // quand quelqu'un appelle (l'IA du joueur, une compagnie), son visage prend l'écran et sa
   // réplique s'affiche dessous, avec son numéro (« E1M3 »). Il montre aussi le détail de ce que
   // le joueur examine (son Hexatag, une offre de rachat) et, dessous, les cargos en route (D529).
-  import { agir, contenuCargo, enStock, fiche, jeu, libelleQuantite, nomObjet } from '../../lib/base.svelte';
+  import { agir, contenuCargo, enStock, fiche, jeu, nomObjet } from '../../lib/base.svelte';
   import { nomPoint } from '../../lib/carte';
   import { flottesFormees, nomFlotte, soute, souteMax, villeDe as villeDeFlotte } from '../../lib/flottes';
   import { CHEMIN_HISTORIQUE, CHEMIN_PLANETE, cheminRapport, cheminCompagnie, cheminVille } from '../../lib/ecrans';
@@ -66,6 +66,7 @@
     viderPanier,
   } from '../../lib/ventes.svelte';
   import { nomVille, trajet } from '../../lib/villes';
+  import QuantitePanier from './QuantitePanier.svelte';
   import VersSellr from './VersSellr.svelte';
   import Rapports from './Rapports.svelte';
   import { nouveaux } from '../../lib/rapports.svelte';
@@ -793,7 +794,7 @@
                 <button aria-label={tv.moins} onclick={() => reglerPanier(panier.enseigne, l.objet, l.quantite - pas)}>
                   <Icone trace={SIGNES.moins} taille={12} />
                 </button>
-                <b>{fiche(l.objet)?.vrac ? libelleQuantite(l.objet, l.quantite).split(' · ')[0] : nombre(l.quantite)}</b>
+                <QuantitePanier enseigne={panier.enseigne} objet={l.objet} quantite={l.quantite} />
                 <button aria-label={tv.plus} onclick={() => reglerPanier(panier.enseigne, l.objet, l.quantite + pas)}>
                   <Icone trace={SIGNES.plus} taille={12} />
                 </button>
@@ -1858,12 +1859,6 @@
     display: flex;
     align-items: center;
     gap: 6px;
-  }
-  .panier .pas b {
-    min-width: 22px;
-    font: 600 12.5px var(--mono);
-    color: #e8f3ff;
-    text-align: center;
   }
   .panier .pas button {
     display: grid;

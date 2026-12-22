@@ -4,7 +4,7 @@
 import { nomObjet } from './base.svelte';
 import { ligneCuisine, lignesCuisine } from './cuisine';
 import { ligneEnMarche, ligneSauvee, nbLignesFaconneuse, piecesParCoulee } from './faconneuse';
-import { type Portrait } from './batiments';
+import { AUTONOMIE_COURTE_H, type Portrait } from './batiments';
 import { duree, nombre, remplir } from './format';
 import textes from '../textes/fr.json';
 import type { Donnees } from '../types/Donnees';
@@ -52,7 +52,7 @@ export function chiffresTete(vue: VueBase, catalogue: Donnees, p: Portrait): Chi
         valeur: b.autonomie_h === undefined ? '—' : duree(b.autonomie_h * 3600),
         unite: '',
         sous: b.autonomie_h === undefined ? t.rien_ne_brule : t.autonomie,
-        ton: b.autonomie_h !== undefined && b.autonomie_h < 2 ? 'orange' : undefined,
+        ton: b.autonomie_h !== undefined && b.autonomie_h < AUTONOMIE_COURTE_H ? 'orange' : undefined,
       },
     ];
   }

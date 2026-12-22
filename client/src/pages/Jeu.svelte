@@ -380,8 +380,8 @@
   // D1432 : replié = replié. Ce que le joueur vient d'ouvrir (une fiche, une offre) s'y montre le temps de le lire, puis
   // la colonne revient comme il l'avait laissée ; un conseil, lui, ne fait qu'allumer la pastille de l'onglet.
   const demandeVisio = $derived(
-    ui.selection !== null || ui.offre !== null || ui.mission !== null || visio.file.length > 0
-      ? JSON.stringify([ui.selection, ui.offre, ui.mission, visio.file[0]?.code])
+    ui.selection !== null || ui.offre !== null || ui.mission !== null || ui.panierDemande > 0 || visio.file.length > 0
+      ? JSON.stringify([ui.selection, ui.offre, ui.mission, ui.panierDemande, visio.file[0]?.code])
       : '',
   );
   let demandeFermee = $state('');

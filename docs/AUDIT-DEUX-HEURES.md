@@ -81,7 +81,27 @@ L'état d'avancement est en bas de cette page.
 | 1 bis. Commander l'assaut | Fait (D1516, D1517) : les mêmes ordres pour une flotte qui attaque une couvée. |
 | 2. L'Appeau | Fait (D1502). |
 | 3. La base vivante | Fait (D1503, D1509). |
-| 4. Moins de clics | Fait (D1506, D1507, D1510, D1513), sauf « État » et « Dégâts » côte à côte dans l'en-tête : la maquette les met là, à décider avec Preda. |
+| 4. Moins de clics | Fait (D1506, D1507, D1510, D1513, puis D1521, D1522, D1524), sauf « État » et « Dégâts » côte à côte dans l'en-tête : la maquette les met là, à décider avec Preda. |
 | 5. Combat lisible | Fait (D1512). |
-| 6. Téléphone | Fait (D1505, D1508, D1513). Jamais essayé sur un vrai téléphone. |
+| 6. Téléphone | Fait (D1505, D1508, D1513, D1518, D1519), debout et couché. Jamais essayé sur un vrai téléphone. |
 | 7. Premières secondes | Fait (D1511, D1513). Les plans du prologue attendent les vidéos de Preda. |
+| 8. Deuxième passage | Fait (D1520 à D1524) : carnet à 20 buts, flottes arrivées, roche en un clic, attaque perdue réparée, alerte de la Centrale. |
+
+## Rejoué après les changements
+
+22/12/2026, compte neuf, prise en main refaite sur PC et téléphone, puis la deuxième heure et un retour après 16 heures d'absence. **Ces notes sont celles de Claude, qui a fait les changements** : elles valent moins que l'avis d'un joueur qui découvre.
+
+| Sujet | Avant | Après | Ce qui a changé, ce qui manque encore |
+|---|---|---|---|
+| Univers, ton, humour | 8 | 8 | Rien touché. |
+| Beauté des grandes vues | 8 | 8 | Rien touché. |
+| Beauté de la base | 3 | 7 | L'accueil s'ouvre sur la colonie en 3D. Les pages de bâtiment restent des tableaux. |
+| Prise en main | 7 | 7 | Les blocages trouvés sont levés. Elle reste longue et très guidée. |
+| Ergonomie sur PC | 6 | 7 | Les gestes répétés tiennent en un clic. Il reste beaucoup de pages et de mots. |
+| Ergonomie sur téléphone | 6 | 7 | Debout et couché, tout se touche. Jamais essayé sur un vrai téléphone. |
+| Combat | 3 | 6 | Les ordres donnés avant l'attaque changent l'issue, et le bilan dit pourquoi. Raids, trains et structures n'ont pas encore d'ordres. |
+| Stratégie | 4 | 6 | Ordres, Appeau et assauts demandent de choisir. L'économie, elle, a encore souvent une seule bonne réponse. |
+| Originalité | 7 | 7 | Assembleuse, Cuisine et Ferme restent peu annoncées au début. |
+| Durée de vie | 5 | 6 | L'Appeau et les 20 buts remplissent la deuxième heure. Rien n'est mesuré au-delà avec de vrais joueurs. |
+
+**Ce que ce deuxième passage a trouvé de plus grave** : une attaque annoncée pouvait disparaître sans jamais arriver (D1523). Le défaut est ancien et existe aussi dans la version de `main`.

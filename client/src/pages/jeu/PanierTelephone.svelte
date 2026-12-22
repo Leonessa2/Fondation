@@ -3,7 +3,7 @@
   // D1432 (Z3) : au téléphone, le panier de l'enseigne ouverte tient sur une ligne au bas de la page, « 1 article ·
   // 15 TX », qui se déplie : quantités, total, solde et commande. Sur PC, il reste dans le visiophone (Visio, D574),
   // avec les mêmes gestes.
-  import { agir, fiche, jeu, libelleQuantite, nomObjet } from '../../lib/base.svelte';
+  import { agir, fiche, jeu, nomObjet } from '../../lib/base.svelte';
   import { cheminCompagnie } from '../../lib/ecrans';
   import { flottesFormees, nomFlotte, soute, souteMax, villeDe } from '../../lib/flottes';
   import { nombre, remplir } from '../../lib/format';
@@ -15,6 +15,7 @@
   import textes from '../../textes/fr.json';
   import type { Ville } from '../../types/Ville';
   import type { VueBase } from '../../types/VueBase';
+  import QuantitePanier from './QuantitePanier.svelte';
   import VersSellr from './VersSellr.svelte';
 
   let { vue, ville, enseigne }: { vue: VueBase; ville: Ville; enseigne: string } = $props();
@@ -83,7 +84,7 @@
               <span class="prix">{nombre(l.prix)} {monnaie.sigle}</span>
               <span class="pas">
                 <button aria-label={t.moins} onclick={() => reglerPanier(enseigne, l.objet, l.quantite - pas)}><Icone trace={SIGNES.moins} taille={14} /></button>
-                <b>{fiche(l.objet)?.vrac ? libelleQuantite(l.objet, l.quantite).split(' · ')[0] : nombre(l.quantite)}</b>
+                <QuantitePanier {enseigne} objet={l.objet} quantite={l.quantite} />
                 <button aria-label={t.plus} onclick={() => reglerPanier(enseigne, l.objet, l.quantite + pas)}><Icone trace={SIGNES.plus} taille={14} /></button>
               </span>
             </li>
@@ -198,11 +199,6 @@
     border: 0;
     color: #e8f3ff;
     cursor: pointer;
-  }
-  .pas b {
-    min-width: 44px;
-    text-align: center;
-    font: 600 14px/1 var(--corps);
   }
   dl {
     display: grid;

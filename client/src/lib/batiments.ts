@@ -5,6 +5,7 @@ import { effetTourelle, lireTourelle } from './tourelles';
 import { lignesCuisine, VERBES } from './cuisine';
 import { ligneEnMarche, ligneSauvee, nbLignesFaconneuse, nomPieces, piecesParCoulee } from './faconneuse';
 import textes from '../textes/fr.json';
+import type { Combustible } from '../types/Combustible';
 import type { Donnees } from '../types/Donnees';
 import type { IdBatiment } from '../types/IdBatiment';
 import type { Ligne } from '../types/Ligne';
@@ -12,11 +13,11 @@ import type { Piece } from '../types/Piece';
 import type { VueBase } from '../types/VueBase';
 import type { VueBatiment } from '../types/VueBatiment';
 import { arrivees } from './arrivees';
-import { jeu, nomObjet } from './base.svelte';
+import { enStock, jeu, nomObjet } from './base.svelte';
 import { vagueReperee } from './combat.svelte';
-import { cheminBatiment, cheminVue, CHEMIN_METROPOLE } from './ecrans';
+import { cheminBatiment, cheminCompagnie, cheminVue, CHEMIN_METROPOLE } from './ecrans';
 import { effetEquipier, ficheEquipier } from './equipage';
-import { duree, mw, nombre, remplir } from './format';
+import { duree, mw, nombre, poids, remplir } from './format';
 import type { Sorte } from './interface.svelte';
 import { TUTO } from './visio.svelte';
 
@@ -302,10 +303,35 @@ export function munitionsManquantes(vue: VueBase): string[] {
   return [...besoins].filter(([m, kg]) => (dedans[m] ?? 0) < kg - 1e-6).map(([m]) => m);
 }
 
+/** D1522 : les roches que la Raffinerie peut traiter, en kg : à l'Entrepôt, et encore dans le stockage de l'Excavation. */
+export function rochesEnAttente(vue: VueBase, catalogue: Donnees): { entrepot: number; excavation: number } {
+  const roches = catalogue.objets.objet.filter((o) => o.categorie === 'roche' && accepte(catalogue, 'raffinerie', o.id));
+  const mine = vue.batiments.find((x) => x.id === 'foreuse' && x.connecte)?.stockage?.contenu ?? {};
+  const kg = (stock: Partial<Record<string, number>>) => roches.reduce((n, o) => n + (stock[o.id] ?? 0) * o.poids_kg, 0);
+  return { entrepot: kg(vue.etat.entrepot), excavation: kg(mine) };
+}
+
+/** D1524 : en dessous, l'autonomie de la Centrale mérite un coup d'œil avant de partir : elle ne passera pas la nuit. */
+export const AUTONOMIE_COURTE_H = 12;
+
+/** D1524 : ce que l'Entrepôt peut encore donner à la Centrale, dans l'ordre où elle brûle. Trop peu ne compte pas, et le
+ *  carburant non plus : c'est celui des véhicules, il se brûle depuis la page de la Centrale, en le voulant. */
+export function combustibleEnReserve(vue: VueBase): { combustible: Combustible; kg: number } | null {
+  const place = Math.max(0, vue.bilan.capacite_combustible_kg - vue.bilan.stock_combustible_kg);
+  const minimum = vue.bilan.capacite_combustible_kg * 0.02;
+  const combustible = vue.etat.centrale.priorites.find((c) => c !== 'carburant' && enStock(c) >= minimum);
+  return combustible === undefined || place < 1 ? null : { combustible, kg: Math.floor(Math.min(enStock(combustible), place)) };
+}
+
 export function alertes(vue: VueBase): Alerte[] {
   const b = vue.bilan;
   const a = t.alertes;
   const liste: Alerte[] = [];
+  // D1524 : rien à charger à l'Entrepôt : le combustible s'achète chez LePlein (sur l'accueil seulement, D914).
+  const auPlein = vue.etat.tutoriel >= TUTO.LIBRE && combustibleEnReserve(vue) === null;
+  const ravitailler = auPlein
+    ? { vers: cheminCompagnie('total'), action: t.compagnies.total.nom }
+    : { vers: cheminBatiment('centrale'), action: t.batiments.centrale.nom };
   const centrale = cheminBatiment('centrale');
   const aSec = b.centrale.lignes.some((ligne) => ligne.chaudieres_a_sec > 0);
   const manque =
@@ -318,14 +344,13 @@ export function alertes(vue: VueBase): Alerte[] {
       : undefined;
   if (aSec) {
     // D1432 : une seule cause, une seule ligne : le courant manque parce que la Centrale est à sec.
-    liste.push({ texte: a.combustible_vide, grave: true, vers: centrale, action: t.batiments.centrale.nom, suite: manque });
-  } else if (b.autonomie_h !== undefined && b.autonomie_h < 2) {
+    liste.push({ texte: a.combustible_vide, grave: true, ...ravitailler, suite: manque });
+  } else if (b.autonomie_h !== undefined && b.autonomie_h < (vue.etat.tutoriel >= TUTO.LIBRE ? AUTONOMIE_COURTE_H : 2)) {
     liste.push({
       cle: 'combustible_bas',
       texte: remplir(a.combustible_bas, { duree: duree(b.autonomie_h * 3600) }),
       grave: false,
-      vers: centrale,
-      action: t.batiments.centrale.nom,
+      ...ravitailler,
     });
   }
   if (manque && !aSec) {
@@ -404,6 +429,21 @@ export function alertes(vue: VueBase): Alerte[] {
       vers: cheminBatiment(ou),
       action: t.batiments[ou].nom,
     });
+  }
+  // D1522 : la Raffinerie est à l'arrêt et au moins une heure de travail l'attend (moins, ce serait du bruit).
+  const raffinerie = b.machines.raffinerie;
+  if (vue.etat.tutoriel >= TUTO.LIBRE && raffinerie?.frein === 'rien_a_charger') {
+    const roches = rochesEnAttente(vue, jeu.catalogue!);
+    const kg = roches.entrepot + roches.excavation;
+    if (raffinerie.capacite_h > 0 && kg >= raffinerie.capacite_h) {
+      liste.push({
+        cle: 'raffinerie_attend',
+        texte: remplir(a.raffinerie_attend, { kg: poids(kg) }),
+        grave: false,
+        vers: cheminBatiment('raffinerie'),
+        action: t.batiments.raffinerie.nom,
+      });
+    }
   }
   // D1521 : une flotte arrivée attend un geste : sans cette ligne, l'accueil disait « Rien à signaler ».
   for (const x of arrivees(vue)) {

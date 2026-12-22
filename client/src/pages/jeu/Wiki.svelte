@@ -10,6 +10,7 @@
   import { tick } from 'svelte';
   import ArbreValeurs from './ArbreValeurs.svelte';
   import { descriptionObjet, jeu, nomObjet } from '../../lib/base.svelte';
+  import { AUTONOMIE_COURTE_H } from '../../lib/batiments';
   import { aide, voies } from '../../lib/carnet.svelte';
   import { session } from '../../lib/etat.svelte';
   import { duree, dureeJeuReel, nombre, pourcent, remplir, taux } from '../../lib/format';
@@ -657,12 +658,12 @@
         <section class="chapitre" id="wiki-chapitre-production">
         <h3>La production</h3>
         <article id="wiki-centrale">
-          <h4>Centrale<small>D905 · D906 · D914 · D916 · D932</small></h4>
+          <h4>Centrale<small>D905 · D906 · D914 · D916 · D932 · D1524</small></h4>
           <p>Chaque ligne enchaîne trois étages : les <b>pompes</b> donnent l’eau (m³/h) ; les <b>chaudières</b> en chauffent au plus leur capacité (le surplus d’eau ne leur sert à rien), en brûlant du combustible pour chaque m³, et en font de la vapeur ({c.centrale.generation.map((g) => nombre(g.vapeur_par_m3, 1)).join(' / ')} t par m³) ; les <b>turbines</b> se partagent la vapeur <b>à parts égales</b>, chacune en prend au plus sa capacité (le reste est perdu) et en fait des MW.</p>
           <p>Exemple : une pompe donne 10 m³, la chaudière en fait 22 t de vapeur, la turbine en prend 20 ; deux turbines en recevraient 11 chacune. Une ligne d’une seule génération : {c.centrale.generation .flatMap((g, n) => (n === 0 ? [] : [g])) .map((g, n) => `${'Gen ' + ['I', 'II'][n]} ${nombre(g.pompe_m3h)} m³ → ${nombre(g.chaudiere_m3h * g.vapeur_par_m3, 1)} t → ${nombre(Math.min(g.turbine_th, g.chaudiere_m3h * g.vapeur_par_m3) * g.mw_par_th, 1)} MW`) .join(', ')}.</p>
           <p>Générations autorisées selon le niveau de la Centrale : {c.centrale.generation.flatMap((g, n) => (n === 0 ? [] : [`Gen ${['I', 'II'][n - 1]} niveau ${g.niveau_requis}`])).join(', ')}.</p>
           <p><b>Nappe phréatique</b> : chaque ligne choisit la sienne, et ses pompes n’en tirent pas plus que son débit : {(c.centrale.nappe ?? []).map((n) => `${({ surface: 'nappe de surface', a_50m: 'nappe à 50 m', a_500m: 'nappe à 500 m' } as Record<string, string>)[n.id] ?? n.id} ${nombre(n.debit_m3h)} m³/h${n.recherche ? ' (après la recherche)' : ''}`).join(', ')}. Un changement bloque le suivant pendant {dureeJeuReel(c.centrale.delai_nappe_s)}.</p>
-          <p><b>Combustible</b> : toutes les lignes brûlent le stockage de la Centrale ({nombre(c.centrale.stock_kg_par_niveau)} kg par niveau, une journée d’une ligne Gen. I à pleine charge), chacune dans son ordre de priorité. Il ne se remplit jamais seul : le joueur le charge, ou un module de ravitaillement.</p>
+          <p><b>Combustible</b> : toutes les lignes brûlent le stockage de la Centrale ({nombre(c.centrale.stock_kg_par_niveau)} kg par niveau, une journée d’une ligne Gen. I à pleine charge), chacune dans son ordre de priorité. Il ne se remplit jamais seul : le joueur le charge, ou un module de ravitaillement. « À faire » prévient à moins de {AUTONOMIE_COURTE_H} h d’autonomie ; si l’Entrepôt n’a rien à charger, son bouton ouvre LePlein, où « Le plein » met au panier ce que la Centrale peut prendre (D1524).</p>
           <p><b>Abonnements</b> : la part d’eau et de gaz de la Régie se règle ligne par ligne. L’eau complète celle des pompes ; le gaz brûle avant le combustible chargé, sans chauffer plus d’eau ; l’électricité ajoute ses MW. Chaque changement est immédiat, puis bloqué pendant {dureeJeuReel(c.centrale.delai_abonnement_s)}.</p>
         </article>
         <article id="wiki-reseaux">
@@ -717,10 +718,11 @@
           </table>
         </article>
         <article id="wiki-raffinerie">
-          <h4>Raffinerie<small>D1100 · D1153 · D1197</small></h4>
+          <h4>Raffinerie<small>D1100 · D1153 · D1197 · D1522</small></h4>
           <img class="banniere" src={BANNIERES.raffinerie} alt="" loading="lazy" />
           <p><b>Entrée et Sortie</b> : les bâtiments qui transforment (Raffinerie, Façonneuse, Assembleuse, Constructeur, Chantier, Fusionneur, Recycleur) ont deux stockages de même capacité. L’Entrée se ravitaille depuis l’Entrepôt, la Sortie se vide vers lui ; Sortie pleine, la Raffinerie s’arrête. L’Assembleuse, le Constructeur et le Chantier ne prennent que les matières du plan lancé.</p>
           <p>Raffinerie : {nombre(c.production.raffinerie.base_kg_h)} kg/h par ligne au niveau 1, +{pourcent(c.production.raffinerie.par_niveau * 100)} par niveau ; une ligne de plus tous les {c.production.raffinerie.lignes_tous_les} niveaux. Chaque ligne traite une roche brute chargée ou le minerai brut chargé (une roche se traite à {pourcent(c.production.raffinerie.part_roches * 100)} du débit, bien plus lentement ; {c.production.raffinerie.sortie.map((p) => `${nomObjet(p.objet)} ${pourcent(p.part * 100)}`).join(', ')}). Elle traite aussi {(c.production.raffinerie.matiere ?? []).map((m) => `le ${nomObjet(m.entree).toLowerCase()} (${m.sortie.map((p) => `${nomObjet(p.objet)} ${pourcent(p.part * 100)}`).join(', ')})`).join(' ; ')} : c’est ainsi qu’on fabrique le carburant. Les minerais qui en sortent restent dans son stockage : on les vide vers l’Entrepôt. Les roches chargées forment une file, qu’on réordonne.</p>
+          <p>À l’arrêt avec au moins une heure de roche en attente, elle apparaît dans « À faire » ; un clic y envoie la roche de l’Entrepôt et celle de l’Excavation (D1522).</p>
         </article>
         <article id="wiki-fonderie">
           <h4>Fonderie<small>D1148 · D1153 · D1176</small></h4>

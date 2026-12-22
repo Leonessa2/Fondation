@@ -179,13 +179,21 @@ function annoncerEssaim(vue: VueBase): void {
     vagueAnnoncee = `${v.arrivee}`;
     // D1366 : la première horde a son propre panneau et son décompte. D1367 : celle de la prise en main, l'IA l'annonce.
     if (v.premiere || v.tutoriel) return;
+    const texte = remplir(t.radio_reperee, {
+      superviseur: superviseurDe(v.ruche),
+      horde: hordeEnMots(v.ruche, v.unites),
+      temps: duree(v.arrivee - vue.maintenant),
+    });
+    // D1524 : page rechargée, la même vague ne se réannonce pas par-dessus l'écran : le bandeau rouge la dit déjà.
+    const cle = `fondation.vague.dite.${jeu.nom}`;
+    if (localStorage.getItem(cle) === vagueAnnoncee) {
+      jeu.journal = [{ instant: maintenant(), genre: 'erreur' as const, texte }, ...jeu.journal].slice(0, 60);
+      return;
+    }
+    localStorage.setItem(cle, vagueAnnoncee);
     annoncer({
       genre: 'erreur',
-      texte: remplir(t.radio_reperee, {
-        superviseur: superviseurDe(v.ruche),
-        horde: hordeEnMots(v.ruche, v.unites),
-        temps: duree(v.arrivee - vue.maintenant),
-      }),
+      texte,
       danger: true,
       lien: { chemin: cheminBatiment('perimetre'), libelle: textes.jeu.batiments.perimetre.nom },
     });

@@ -357,6 +357,20 @@ export function ajouterPanier(enseigne: string, objet: string): void {
   reglerPanier(enseigne, objet, dansPanier(enseigne, objet) + pasPanier(objet));
 }
 
+/** D1524 : « Le plein » : ce que la Centrale peut encore prendre de ce combustible, sans dépasser la place de l'Entrepôt
+ *  où il arrive, ni ce que le joueur peut payer (taxe et livraison comprises). */
+export function pleinCentrale(vue: VueBase, catalogue: Donnees, article: Article, ville: string): number {
+  if (!vue.etat.centrale.priorites.some((c) => c === article.objet)) return 0;
+  const b = vue.bilan;
+  const place = Math.min(
+    b.capacite_combustible_kg - b.stock_combustible_kg - (vue.etat.entrepot[article.objet] ?? 0),
+    b.entrepot_capacite_kg - b.entrepot_kg,
+  );
+  const kg = achatDuJour(vue, article, ville) * (1 + catalogue.metropole.regles.taxe_combustible_pct / 100);
+  const bourse = vue.etat.tx - fraisPort(vue, catalogue, catalogue.metropole.regles.livraison_tx) - 2;
+  return Math.max(0, Math.floor(Math.min(place, kg > 0 ? bourse / kg : 0) / 10) * 10);
+}
+
 export function viderPanier(enseigne: string): void {
   delete paniers[enseigne];
   garder();

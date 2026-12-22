@@ -79,3 +79,21 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - Rien ne change dans les règles : ce sont les actions d'avant, enchaînées. Pas pendant la prise en main.
 - Visiophone replié : la barre des bâtiments, de la Métropole et de la Capitale va jusqu'au bord (une bande claire restait à droite).
 - L'en-tête n'affiche plus « Dégâts 0 % ». Le bilan du replay écrit la monnaie de la planète. La location de Sellr est alignée avec le rachat. Les textes de Sellr disent « Excavation », le nom du bâtiment, au lieu de « Foreuse ».
+
+**D1522 · 22/12/2026 · La roche va de l'Excavation à la Raffinerie en un clic** (jouer : cinq clics et trois pages avant).
+- « Charger » vide l'Excavation et remplit la Raffinerie d'un même geste : depuis « À faire », la page de la Raffinerie ou celle de l'Excavation. Pendant la prise en main, les deux gestes restent séparés : on les apprend l'un après l'autre.
+- Une Raffinerie à l'arrêt avec au moins une heure de travail en attente apparaît dans « À faire ». En dessous, rien : ce serait du bruit.
+- Le transport n'est pas automatique : c'est le rôle des modules, et il doit garder son intérêt.
+
+**D1523 · 22/12/2026 · Une attaque annoncée pouvait disparaître.** Défaut ancien, aussi dans la version de `main` du 22/12.
+- Quand une horde en marche visait une base, la première lecture de la page l'annonçait et la notait « remise », mais lire une page n'enregistre pas la base. À la lecture suivante, l'attaque n'existait plus et n'arrivait jamais. Il fallait une action du joueur entre les deux pour qu'elle reste.
+- Maintenant, la horde est redonnée tant que la base enregistrée n'a pas dépassé l'heure d'arrivée. Une seule requête change (`hordes.rs`), pas de migration. Elle répare aussi les hordes déjà en route.
+- Essai ajouté : il échoue sans la correction. Vérifié en jeu : attaque annoncée, page fermée trois heures, attaque arrivée, combat dans « Pendant ton absence ».
+- Conséquence : les joueurs verront plus d'attaques qu'avant, puisque certaines se perdaient. C'est le rythme voulu par les règles.
+
+**D1524 · 22/12/2026 · La Centrale prévient avant la nuit, et LePlein se fait en quatre clics.**
+- L'alerte d'autonomie arrivait 2 h avant la panne ; un joueur qui part dormir avec 13 h de charbon retrouvait sa base à 65 % et ses machines à 21 %. En jeu libre, elle arrive à moins de 12 h. PROVISOIRE : le seuil.
+- Si l'Entrepôt n'a pas de quoi remplir, le bouton d'« À faire » ouvre LePlein ; les pages de bâtiment n'ont toujours aucun lien vers la Métropole (D914). Le bouton rapide ne propose jamais de brûler le carburant des véhicules.
+- Chez LePlein, « Le plein · 4,0 t » met au panier ce que la Centrale peut prendre, sans dépasser la place de l'Entrepôt ni la bourse. Avant, le panier avançait de 100 en 100 : 40 clics.
+- Dans toutes les enseignes, la quantité au panier se tape au clavier, et l'encadré « Ton panier ici » a un bouton « Commander » qui ouvre le visiophone sur le panier quand il est replié.
+- Une vague déjà annoncée ne se réannonce plus à chaque rechargement de la page : le bandeau rouge la dit, le Canal Radio la garde. En 1024 × 768, ce bandeau tient sur deux lignes.
