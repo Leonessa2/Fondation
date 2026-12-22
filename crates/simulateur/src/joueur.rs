@@ -934,6 +934,15 @@ fn logistique(j: &mut Tentatives, etat: &mut EtatBase, t: i64, confort: bool) {
             "scories" | "charbon" | "carburant" | "lingot_cuivre" | "minerai_brut" => f64::INFINITY,
             "ferrite" if fonderie => f64::INFINITY,
             o if o.starts_with("munitions") => f64::INFINITY,
+            // D1601 : Sellr rachète aussi les équipements ; ce qui s'achète en boutique ne se revend pas (il vient de l'acheter).
+            o if d
+                .metropole
+                .articles
+                .iter()
+                .any(|a| a.objet == o && a.achat.is_some()) =>
+            {
+                f64::INFINITY
+            }
             o if est(d, o, "roche") && !deborde => f64::INFINITY,
             _ => 0.0,
         }
@@ -1165,12 +1174,60 @@ fn investir(
         .get(&IdBatiment::Foreuse)
         .is_some_and(|m| m.frein == Some(bilan::Frein::Plafond));
     if plafond && etat.recherche.is_none() {
-        for id in ["sous_sol_100m", "gisement_50m"] {
+        // D1624 : le sous-sol, étage par étage ; les gisements n'existent plus (D1107), leur recherche ne sert à rien.
+        for id in [
+            "sous_sol_100m",
+            "sous_sol_200m",
+            "sous_sol_350m",
+            "sous_sol_500m",
+        ] {
             let Some(f) = d.production.recherche.iter().find(|r| r.id == id) else {
                 continue;
             };
-            if etat.recherches.contains(id) || etat.tx < f.prix_tx + RESERVE_TX {
+            if etat.recherches.contains(id) {
                 continue;
+            }
+            if !moteur::recherches::faite(etat, f.avant.as_deref()) {
+                break;
+            }
+            let en_route = |objet: &str| -> f64 {
+                let achats = etat.commandes.iter().filter(|c| c.achat);
+                achats
+                    .flat_map(|c| c.articles())
+                    .filter(|(o, _)| *o == objet)
+                    .map(|(_, q)| q)
+                    .sum()
+            };
+            let mut composants = 0.0;
+            let mut attend = false;
+            let mut manque: Vec<(String, f64)> = Vec::new();
+            for m in &f.materiaux {
+                let q = (m.quantite - etat.stock(&m.objet)).ceil();
+                if q <= 0.0 {
+                    continue;
+                }
+                attend = true;
+                let q = q - en_route(&m.objet);
+                let mut articles = d.metropole.articles.iter().filter(|a| a.objet == m.objet);
+                if let (true, Some(p)) = (q > 0.0, articles.find_map(|a| a.achat)) {
+                    composants += q * p;
+                    manque.push((m.objet.clone(), q));
+                }
+            }
+            if (etat.tx as f64) < f.prix_tx as f64 + composants * 1.2 + RESERVE_TX as f64 {
+                break;
+            }
+            // Livrés par un cargo : la recherche part à un passage suivant.
+            for (objet, quantite) in manque {
+                let achat = Action::Acheter {
+                    objet,
+                    quantite,
+                    ville: None,
+                };
+                j.essai(etat, &achat, t, true);
+            }
+            if attend {
+                break;
             }
             // D994 : au Chantier, avec ses robots s'il en a dans l'inventaire, sinon loués à Agency.
             let siens = Action::Rechercher {
@@ -1186,36 +1243,9 @@ fn investir(
             }
         }
     }
-    // D993 : une profondeur ouverte se choisit ligne par ligne ; plafonnée, une ligne sur deux descend à la plus
-    // profonde (le plafond est partagé par profondeur : en garder à chacune double ce qu'on tire).
-    if plafond {
-        let lignes = d
-            .production
-            .foreuse
-            .lignes(etat.niveau(IdBatiment::Foreuse));
-        for ligne in (0..lignes).step_by(2) {
-            let source = etat
-                .foreuse
-                .sources
-                .get(ligne)
-                .cloned()
-                .unwrap_or_else(|| moteur::donnees::SOUS_SOL.to_string());
-            let profonde = moteur::recherches::niveaux(d, &source)
-                .iter()
-                .filter(|n| moteur::recherches::faite(etat, n.recherche.as_deref()))
-                .map(|n| n.m)
-                .max();
-            if let Some(m) = profonde {
-                if moteur::recherches::m_ligne(d, etat, ligne) != m {
-                    let action = Action::ChoisirSource {
-                        ligne,
-                        source,
-                        profondeur: Some(m),
-                    };
-                    j.essai(etat, &action, t, true);
-                }
-            }
-        }
+    // D993, D1624 : les lignes se répartissent entre les profondeurs ouvertes (le plafond est partagé par profondeur).
+    if plafond && !moteur::recherches::repartition(d, etat, t).is_empty() {
+        j.essai(etat, &Action::RepartirProfondeurs, t, true);
     }
     // Charbon pour la Centrale de génération I.
     let b = bilan::calculer_avec(d, etat);

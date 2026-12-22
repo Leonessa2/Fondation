@@ -7,14 +7,17 @@
   // les machines libres et les moules, et « Sauvegarder » repasse par le serveur, qui rejoue les 12 coulées.
   import { onDestroy } from 'svelte';
   import { agirPour, jeu } from '../../lib/base.svelte';
-  import { ligneSauvee, machinesLibres, moulesDuColon } from '../../lib/faconneuse';
+  import { ligneSauvee, machinesARanger, machinesDuColon, machinesLibres, moulesDuColon } from '../../lib/faconneuse';
   import { remplir } from '../../lib/format';
   import { ui } from '../../lib/interface.svelte';
   import textes from '../../textes/fr.json';
+  import type { Action } from '../../types/Action';
   import type { MontageLigne } from '../../types/MontageLigne';
   import type { VueBase } from '../../types/VueBase';
 
-  let { vue, ligne, fermer }: { vue: VueBase; ligne: number; fermer: () => void } = $props();
+  // D1610 : `piece` : le montage s'ouvre depuis le carnet de plans, sur cette pièce ; sauvegarder garde son plan au carnet.
+  type Piece = { id: string; metal: string; moule: string };
+  let { vue, ligne = 0, piece, fermer }: { vue: VueBase; ligne?: number; piece?: Piece; fermer: () => void } = $props();
 
   const catalogue = jeu.catalogue!;
   type Lien = {
@@ -23,6 +26,7 @@
     stock: Record<string, number>;
     moules: string[];
     sauve: MontageLigne | null;
+    piece?: Piece;
     sauvegarder: (m: MontageLigne) => Promise<{ ok: boolean; texte: string }>;
     fermer: () => void;
     /** D1432 (Q-MOB1) : au toucher, la page montre ses montages d'exemple et non la planche. */
@@ -35,10 +39,16 @@
   const lien: Lien = {
     ligne,
     niveau: Math.max(1, vue.etat.batiments.faconneuse?.niveau ?? 1),
-    stock: machinesLibres(catalogue, vue, ligne),
+    piece,
+    stock: piece ? machinesDuColon(catalogue, vue) : machinesLibres(catalogue, vue, ligne),
     moules: moulesDuColon(catalogue, vue),
-    sauve: ligneSauvee(vue, ligne)?.montage ?? null,
-    sauvegarder: (montage) => agirPour({ type: 'sauvegarder_ligne', ligne, montage }),
+    sauve: (piece ? vue.etat.plans_faconneuse?.[piece.id]?.montage : ligneSauvee(vue, ligne)?.montage) ?? null,
+    sauvegarder: (montage) => {
+      const sauver: Action = piece ? { type: 'sauvegarder_plan', montage } : { type: 'sauvegarder_ligne', ligne, montage };
+      // Une machine tout juste fabriquée attend peut-être à la Sortie de son atelier : on la range d'abord.
+      const ranger = jeu.vue ? machinesARanger(catalogue, jeu.vue).map((batiment): Action => ({ type: 'vider', batiment, partie: 'sortie' })) : [];
+      return agirPour(ranger.length ? { type: 'lot', actions: [...ranger, sauver] } : sauver);
+    },
     fermer: () => fermer(),
     tactile,
   };
@@ -64,7 +74,7 @@
 <div class="montage" class:tactile use:portail role="dialog" aria-modal="true" aria-label={t.montage}>
   {#if tactile}
     <header>
-      <b>{remplir(t.titre_ligne, { n: ligne + 1 })}</b>
+      <b>{piece ? textes.jeu.atelier.carnet : remplir(t.titre_ligne, { n: ligne + 1 })}</b>
       <button onclick={fermer}>{t.fermer}</button>
     </header>
   {/if}

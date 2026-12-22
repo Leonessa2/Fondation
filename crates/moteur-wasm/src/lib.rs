@@ -103,6 +103,89 @@ pub fn estimer_vague(etat_json: &str) -> String {
         .unwrap_or_default()
 }
 
+/// D1606 : les fusions d'un kit de véhicule avec ce que la base possède (`FusionKits[]`, du niveau 2 au plus haut).
+#[wasm_bindgen]
+pub fn fusions_kit(etat_json: &str, kit: &str) -> String {
+    let Ok(etat) = serde_json::from_str::<EtatBase>(etat_json) else {
+        return "[]".into();
+    };
+    serde_json::to_string(&moteur::kits::table(etat.donnees(), &etat, kit)).unwrap_or_default()
+}
+
+/// D1628 : un plan de montage du Constructeur, déroulé dans le temps (`Deroule`, plan : `PlanMontage`).
+#[wasm_bindgen]
+pub fn derouler_montage(recette: &str, plan_json: &str) -> String {
+    serde_json::from_str(plan_json)
+        .ok()
+        .and_then(|p| moteur::montages::derouler(moteur::donnees::donnees(), recette, &p))
+        .and_then(|x| serde_json::to_string(&x).ok())
+        .unwrap_or_default()
+}
+
+/// D1628 : le plan que l'écran ouvre d'abord pour cet objet (`PlanMontage`) : le sien, sinon celui de sa famille.
+#[wasm_bindgen]
+pub fn proposer_montage(etat_json: &str, recette: &str) -> String {
+    serde_json::from_str::<EtatBase>(etat_json)
+        .ok()
+        .map(|etat| moteur::montages::proposer(etat.donnees(), &etat, recette))
+        .and_then(|p| serde_json::to_string(&p).ok())
+        .unwrap_or_default()
+}
+
+/// D1628 : les plans de la base : objet → [temps en part du montage d'usine, étoiles].
+#[wasm_bindgen]
+pub fn plans_montage(etat_json: &str) -> String {
+    serde_json::from_str::<EtatBase>(etat_json)
+        .ok()
+        .map(|etat| moteur::montages::resume(etat.donnees(), &etat))
+        .and_then(|r| serde_json::to_string(&r).ok())
+        .unwrap_or_default()
+}
+
+/// D1617 : ce que la vente laisse à l'Entrepôt : objet → quantité attendue par les ateliers et par les compagnies.
+#[wasm_bindgen]
+pub fn reserve_ateliers(etat_json: &str) -> String {
+    serde_json::from_str::<EtatBase>(etat_json)
+        .ok()
+        .map(|etat| moteur::chaine::reserve(etat.donnees(), &etat))
+        .and_then(|r| serde_json::to_string(&r).ok())
+        .unwrap_or_default()
+}
+
+/// D1624 : combien de lignes du sous-sol gagneraient à changer de profondeur.
+#[wasm_bindgen]
+pub fn lignes_a_repartir(etat_json: &str, maintenant: f64) -> u32 {
+    serde_json::from_str::<EtatBase>(etat_json).map_or(0, |etat| {
+        moteur::recherches::repartition(etat.donnees(), &etat, maintenant as i64).len() as u32
+    })
+}
+
+/// D1618 : ce que cet atelier attend et que plus rien ne prépare (`Ingredient[]`).
+#[wasm_bindgen]
+pub fn attendu_par(etat_json: &str, batiment: &str) -> String {
+    let Ok(etat) = serde_json::from_str::<EtatBase>(etat_json) else {
+        return String::new();
+    };
+    serde_json::from_value(serde_json::Value::String(batiment.into()))
+        .ok()
+        .map(|b| moteur::chaine::attendu_par(etat.donnees(), &etat, b))
+        .and_then(|x| serde_json::to_string(&x).ok())
+        .unwrap_or_default()
+}
+
+/// D1613 : ce qu'il faut préparer, atelier par atelier, pour cette commande (`Chaine`). Chaîne vide si l'atelier ne la fait pas.
+#[wasm_bindgen]
+pub fn chaine_atelier(etat_json: &str, batiment: &str, recette: &str, quantite: u32) -> String {
+    let Ok(etat) = serde_json::from_str::<EtatBase>(etat_json) else {
+        return String::new();
+    };
+    serde_json::from_value(serde_json::Value::String(batiment.into()))
+        .ok()
+        .and_then(|b| moteur::chaine::prevoir(etat.donnees(), &etat, b, recette, quantite).ok())
+        .and_then(|c| serde_json::to_string(&c).ok())
+        .unwrap_or_default()
+}
+
 /// Le bilan d'une base telle quelle (sans avancer le temps) : sert aux aperçus
 /// « si je règle la charge à 70 %… » — l'interface modifie une copie de l'état et demande le bilan.
 #[wasm_bindgen]

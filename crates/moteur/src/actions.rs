@@ -199,6 +199,50 @@ pub enum Action {
         position: usize,
         objet: String,
     },
+    /// D1607 : en un geste, un atelier (Chantier, Assembleuse, Constructeur) change de plan, rend les matières de l'ancien et
+    /// charge celles du nouveau depuis l'Entrepôt, puis fabrique.
+    LancerAtelier {
+        batiment: IdBatiment,
+        recette: String,
+        quantite: u32,
+        /// À la suite de la commande en cours, dans la file de l'atelier.
+        #[serde(default)]
+        ensuite: bool,
+    },
+    /// D1613 : lancer un produit et tout ce qu'il demande : chaque atelier reçoit sa part, dans l'ordre.
+    LancerChaine {
+        batiment: IdBatiment,
+        recette: String,
+        quantite: u32,
+    },
+    /// D1618 : refaire les pièces que des commandes attendent et que plus rien ne prépare.
+    CompleterChaine,
+    /// D1616 : livrer la commande de cet objet qu'une compagnie a passée.
+    LivrerCommandeJour {
+        objet: String,
+    },
+    /// D1607 : retirer une commande qui attend dans la file d'un atelier.
+    RetirerCommande {
+        batiment: IdBatiment,
+        rang: usize,
+    },
+    /// D1611 : garder `stock` de cet objet à l'Entrepôt (zéro : ne plus s'en occuper) ; l'atelier a son Bras chargeur.
+    GarderEnStock {
+        batiment: IdBatiment,
+        recette: String,
+        stock: u32,
+    },
+    /// D1606 : poser un kit à niveau de l'Entrepôt sur un véhicule à la base : son emplacement passe au niveau du kit.
+    PoserKit {
+        flotte: usize,
+        position: usize,
+        kit: String,
+    },
+    /// D1606 : fusionner des kits de l'Entrepôt (« kit_soute ») en un kit du niveau voulu.
+    FusionnerKits {
+        kit: String,
+        niveau: u32,
+    },
     /// Améliorer un équipement monté, ou la soute (« soute »), d'un véhicule à la base (D547).
     AmeliorerEquipement {
         flotte: usize,
@@ -646,6 +690,17 @@ pub enum Action {
         montage: crate::faconneuse::MontageLigne,
     },
 
+    /// D1610 : mettre un plan au carnet de la Façonneuse, sans toucher aux lignes.
+    SauvegarderPlan {
+        montage: crate::faconneuse::MontageLigne,
+    },
+
+    /// D1628 : sauvegarder le plan de montage d'un objet du Constructeur.
+    SauvegarderMontage {
+        recette: String,
+        plan: crate::montages::PlanMontage,
+    },
+
     /// D1433 : goûter un plat à la Cuisine : le carnet garde ce que donne chaque combinaison.
     GouterPlat {
         montage: crate::cuisine::MontageCuisine,
@@ -798,6 +853,16 @@ pub enum Action {
         #[ts(optional)]
         profondeur: Option<u32>,
     },
+    /// D1625 : mettre de côté les matériaux du prochain niveau d'un bâtiment, et lancer ce qui manque.
+    PreparerAmelioration {
+        batiment: IdBatiment,
+    },
+    /// D1625 : y renoncer : ils retournent à l'Entrepôt.
+    AbandonnerPreparation {
+        batiment: IdBatiment,
+    },
+    /// D1624 : répartir toutes les lignes du sous-sol entre les profondeurs ouvertes, au mieux de leurs plafonds.
+    RepartirProfondeurs,
     /// Choisir ce que traite une ligne de la Raffinerie : le minerai brut chargé ou une roche
     /// (aucune : à l'arrêt) (D549).
     ChoisirEntreeRaffinerie {
@@ -873,6 +938,16 @@ pub enum Refus {
     CpuInsuffisant,
     /// D1475 : cet atelier n'a pas de plan choisi qui prend cette matière.
     PlanRequis,
+    /// D1603 : cette recette demande un atelier d'un niveau plus haut.
+    AtelierTropBas,
+    /// D1606 : l'emplacement est déjà au niveau de ce kit, ou plus haut.
+    KitTropBas,
+    /// D1607 : la file de l'atelier est pleine.
+    FilePleine,
+    /// D1610 : aucun plan de cette pièce dans le carnet de la Façonneuse.
+    PlanManquant,
+    /// D1610 : le plan demande des machines que le colon n'a pas, ou qu'une autre ligne emploie.
+    MachinesManquantes,
     EtatTropBas,
     EmplacementsOccupes,
     EmplacementInconnu,
@@ -1084,6 +1159,8 @@ pub enum Refus {
     PilleurParti,
     /// D1124 : le test de la ligne n'est pas conforme : la pièce voulue n'arrive pas seule à la sortie (D342).
     LigneNonConforme,
+    /// D1628 : il manque des étapes au plan de montage, ou deux bras s'attendent.
+    MontageIncomplet,
     /// D1170 : il faut un Réparateur dans la flotte.
     ReparateurRequis,
 }
@@ -1219,7 +1296,11 @@ pub fn peut_ameliorer(
     if cout
         .materiaux
         .iter()
-        .any(|m| etat.stock(&m.objet) + EPSILON < m.quantite)
+        // D1625 : ce qui est déjà de côté pour lui compte.
+        .any(|m| {
+            let de_cote = crate::preparations::mis(etat, batiment, &m.objet);
+            etat.stock(&m.objet) + de_cote + EPSILON < m.quantite
+        })
     {
         return Err(Refus::MateriauxInsuffisants);
     }
@@ -1524,6 +1605,12 @@ pub fn places_modules(d: &Donnees, etat: &EtatBase, batiment: IdBatiment) -> usi
     match batiment {
         IdBatiment::Chantier => d.production.chantier.places(etat.niveau(batiment)),
         IdBatiment::Recycleur => 1,
+        // D1607, D1612 : le Bras chargeur.
+        IdBatiment::Raffinerie
+        | IdBatiment::Fonderie
+        | IdBatiment::Faconneuse
+        | IdBatiment::Assembleuse
+        | IdBatiment::Constructeur => 1,
         _ => 0,
     }
 }
@@ -1540,6 +1627,11 @@ fn module_pour(d: &Donnees, batiment: IdBatiment, objet: &str) -> bool {
                     .any(|r| r.module.as_deref() == Some(objet))
         }
         IdBatiment::Recycleur => objet == d.production.recycleur.module_auto,
+        IdBatiment::Raffinerie
+        | IdBatiment::Fonderie
+        | IdBatiment::Faconneuse
+        | IdBatiment::Assembleuse
+        | IdBatiment::Constructeur => objet == d.production.file_ateliers.bras,
         _ => false,
     }
 }
@@ -2003,6 +2095,16 @@ fn permise(d: &Donnees, etat: &EtatBase, action: &Action) -> bool {
     }
 }
 
+/// Une action jouée par une autre (D1607), sans refaire le calcul du temps.
+pub(crate) fn jouer_dans(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    action: &Action,
+    maintenant: i64,
+) -> Result<(), Refus> {
+    appliquer(d, etat, action, maintenant)
+}
+
 fn appliquer(
     d: &Donnees,
     etat: &mut EtatBase,
@@ -2262,6 +2364,7 @@ fn appliquer(
             {
                 return Err(Refus::BatimentPasVide);
             }
+            crate::preparations::rendre(etat, *batiment);
             etat.installes.retain(|b| b != batiment);
             etat.ajouter(&objet, 1.0);
             Ok(())
@@ -2272,6 +2375,7 @@ fn appliquer(
             }
             let cout = peut_ameliorer(d, etat, *batiment, maintenant)?;
             etat.tx -= cout.tx;
+            crate::preparations::rendre(etat, *batiment);
             for m in &cout.materiaux {
                 etat.ajouter(&m.objet, -m.quantite);
             }
@@ -2625,6 +2729,31 @@ fn appliquer(
                 changements.resize(*ligne + 1, 0);
             }
             changements[*ligne] = maintenant + regles.delai_source_s;
+            Ok(())
+        }
+        Action::PreparerAmelioration { batiment } => {
+            crate::preparations::preparer(d, etat, *batiment, maintenant)
+        }
+        Action::AbandonnerPreparation { batiment } => {
+            if crate::preparations::rendre(etat, *batiment) {
+                Ok(())
+            } else {
+                Err(Refus::DemandeInvalide)
+            }
+        }
+        Action::RepartirProfondeurs => {
+            let choix = crate::recherches::repartition(d, etat, maintenant);
+            if choix.is_empty() {
+                return Err(Refus::DemandeInvalide);
+            }
+            for (ligne, m) in choix {
+                let choisir = Action::ChoisirSource {
+                    ligne,
+                    source: SOUS_SOL.to_string(),
+                    profondeur: Some(m),
+                };
+                appliquer(d, etat, &choisir, maintenant)?;
+            }
             Ok(())
         }
         Action::LivrerCommandeDuJour => livrer_commande_du_jour(d, etat, maintenant),
@@ -4463,6 +4592,35 @@ fn appliquer(
             etat.ajouter(&cle_dans(fb, &resultat), f64::from(*fois));
             Ok(())
         }
+        Action::LancerAtelier {
+            batiment,
+            recette,
+            quantite,
+            ensuite,
+        } => crate::ateliers::lancer(d, etat, *batiment, recette, *quantite, *ensuite, maintenant),
+        Action::LancerChaine {
+            batiment,
+            recette,
+            quantite,
+        } => crate::chaine::lancer(d, etat, *batiment, recette, *quantite, maintenant),
+        Action::CompleterChaine => crate::chaine::completer(d, etat, maintenant),
+        Action::LivrerCommandeJour { objet } => {
+            crate::commandes_jour::livrer(d, etat, objet, maintenant)
+        }
+        Action::RetirerCommande { batiment, rang } => {
+            crate::ateliers::retirer(etat, *batiment, *rang)
+        }
+        Action::GarderEnStock {
+            batiment,
+            recette,
+            stock,
+        } => crate::ateliers::garder(d, etat, *batiment, recette, *stock, maintenant),
+        Action::PoserKit {
+            flotte,
+            position,
+            kit,
+        } => crate::kits::poser(d, etat, *flotte, *position, kit),
+        Action::FusionnerKits { kit, niveau } => crate::kits::fusionner(d, etat, kit, *niveau),
         Action::ChoisirPlanFusion { objet } => {
             let regles = &d.production.fusionneur;
             if !etat.connecte(IdBatiment::Fusionneur) {
@@ -4481,6 +4639,12 @@ fn appliquer(
         }
         Action::SauvegarderLigne { ligne, montage } => {
             crate::faconneuse::sauvegarder(d, etat, usize::from(*ligne), montage)
+        }
+        Action::SauvegarderPlan { montage } => {
+            crate::faconneuse::sauvegarder_plan(d, etat, montage)
+        }
+        Action::SauvegarderMontage { recette, plan } => {
+            crate::montages::sauvegarder(d, etat, recette, plan)
         }
         Action::GouterPlat { montage } => crate::cuisine::gouter(d, etat, montage, maintenant),
         Action::SauvegarderCuisine { ligne, montage } => {
@@ -4546,6 +4710,13 @@ fn appliquer(
                     return Err(Refus::LigueRequise);
                 }
             }
+            // D1603 : les objets complexes attendent que l'atelier ait le niveau.
+            if ligue
+                .and_then(|r| r.niveau)
+                .is_some_and(|n| etat.niveau(*batiment) < n)
+            {
+                return Err(Refus::AtelierTropBas);
+            }
             if quantite.is_some_and(|q| q == 0 || q > 1_000_000) {
                 return Err(Refus::QuantiteInvalide);
             }
@@ -4603,6 +4774,7 @@ fn appliquer(
                 etat.faconneuse_paralleles.push(EtatRecette {
                     recette: Some(id),
                     quantite: *quantite,
+                    ..EtatRecette::default()
                 });
                 if let Some(q) = quantite {
                     etat.entrepot.insert(cle, f64::from(*q));
@@ -8864,14 +9036,14 @@ mod tests {
 
     /// D572 : dix pompes Gen I donnent une pompe Gen II (D904 : Gen. II au plus ; D911 : plus d'objets d'origine).
     #[test]
-    fn le_fusionneur_combine_dix_equipements() {
+    fn le_fusionneur_combine_cinq_equipements() {
         let mut etat = base();
         etat.tutoriel = TUTO_FINI;
-        etat.ajouter("pompe_1", 20.0);
+        etat.ajouter("pompe_1", 10.0);
         let charger = Action::Charger {
             batiment: IdBatiment::Fusionneur,
             objet: "pompe_1".into(),
-            quantite: 20.0,
+            quantite: 10.0,
         };
         jouer(&mut etat, &charger, T0).unwrap();
         let fusion = |objet: &str, fois| Action::Fusionner {
@@ -8919,7 +9091,7 @@ mod tests {
         etat.ajouter(&chantier("fil"), 20.0);
         temps::avancer(&mut etat, T0 + 10 * 3600);
         assert!((etat.stock(&chantier("pompe_1")) - 2.0).abs() < 1e-6);
-        assert!((etat.stock(&chantier("plaque")) - 32.0).abs() < 1e-6);
+        assert!((etat.stock(&chantier("plaque")) - 36.0).abs() < 1e-6);
         // D802 : les deux pompes comptent pour le classement des Workers, pas les plaques consommées.
         assert!((etat.pieces_fabriquees - 2.0).abs() < 1e-6);
     }
@@ -9381,7 +9553,7 @@ mod tests {
             &Action::ChoisirRecette {
                 batiment: IdBatiment::Assembleuse,
                 recette: Some("circuit".into()),
-                quantite: Some(2),
+                quantite: Some(8),
             },
             T0,
         )
@@ -9401,7 +9573,8 @@ mod tests {
         }
         temps::avancer_avec(d, &mut etat, T0 + 4 * 3600);
         let dans = |o: &str| etat.stock(&crate::etat::cle_dans(IdBatiment::Assembleuse, o));
-        assert!((dans("circuit") - 2.0).abs() < 1e-6, "{}", dans("circuit"));
+        // D1602 : quatre circuits par plaque.
+        assert!((dans("circuit") - 8.0).abs() < 1e-6, "{}", dans("circuit"));
         assert!(dans("plaque") < 1e-6 && dans("vis") < 1e-6);
     }
 

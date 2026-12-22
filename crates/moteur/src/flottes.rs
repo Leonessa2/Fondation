@@ -292,15 +292,14 @@ impl Vaisseau {
     /// Ce que l'amélioration au niveau suivant coûte, en TX.
     pub fn cout_amelioration(&self, d: &Donnees, id: &str) -> i64 {
         let r = &d.flottes.regles;
-        let niveau = self.niveau(d, id).max(1);
-        (r.amelioration_tx * r.croissance_cout.powi(niveau as i32 - 1)).round() as i64
+        r.cout_depuis(self.niveau(d, id)).round() as i64
     }
 
     /// D969 : la recharge après l'amélioration au niveau suivant, en secondes réelles, sans le Chantier.
     pub fn recharge_amelioration_s(&self, d: &Donnees, id: &str) -> f64 {
-        let r = &d.flottes.regles;
-        let atteint = self.niveau(d, id).max(1) + 1;
-        r.amelioration_recharge_s * r.croissance_recharge.powi(atteint as i32 - 2)
+        d.flottes
+            .regles
+            .recharge_vers(self.niveau(d, id).max(1) + 1)
     }
 
     /// Capacité du stockage d'un équipement à son niveau.
@@ -309,7 +308,7 @@ impl Vaisseau {
             return 0.0;
         };
         let niveau = self.niveau(d, equipement).max(1);
-        fiche.stockage_kg * d.flottes.regles.croissance_stockage.powi(niveau as i32 - 1)
+        fiche.stockage_kg * d.flottes.regles.facteur_stockage(niveau)
     }
 
     /// Capacité de sa soute à son niveau.
@@ -327,7 +326,7 @@ impl Vaisseau {
             let base = d.flottes.vaisseau(&self.modele).map_or(0.0, |v| v.soute_kg);
             (base, self.niveau(d, SOUTE).max(1))
         };
-        base * d.flottes.regles.croissance_stockage.powi(niveau as i32 - 1)
+        base * d.flottes.regles.facteur_stockage(niveau)
     }
 
     /// Vrai si cet équipement contient cet objet.
@@ -488,7 +487,7 @@ impl Vaisseau {
             return 0.0;
         }
         let niveau = self.niveau(d, CUVE).max(1);
-        bord * d.flottes.regles.croissance_stockage.powi(niveau as i32 - 1)
+        bord * d.flottes.regles.facteur_stockage(niveau)
     }
 
     /// D975 : vrai s'il a de quoi tirer : une arme dans ses équipements, ou l'arme de bord de son châssis (ses points

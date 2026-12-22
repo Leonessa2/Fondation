@@ -5,6 +5,7 @@ import type { CadeauRecu } from "./CadeauRecu";
 import type { ColisDepose } from "./ColisDepose";
 import type { Combat } from "./Combat";
 import type { Commande } from "./Commande";
+import type { CommandesJour } from "./CommandesJour";
 import type { CompteReseau } from "./CompteReseau";
 import type { Coup } from "./Coup";
 import type { Couvee } from "./Couvee";
@@ -36,9 +37,11 @@ import type { Location } from "./Location";
 import type { Lois } from "./Lois";
 import type { ManqueMine } from "./ManqueMine";
 import type { Message } from "./Message";
+import type { PlanMontage } from "./PlanMontage";
 import type { PlanetePerdue } from "./PlanetePerdue";
 import type { PointInteret } from "./PointInteret";
 import type { Position } from "./Position";
+import type { Preparation } from "./Preparation";
 import type { Pret } from "./Pret";
 import type { RechercheEnCours } from "./RechercheEnCours";
 import type { Rencontre } from "./Rencontre";
@@ -72,6 +75,26 @@ plan_fusion: string | null, fonderie: EtatRecette, faconneuse: EtatRecette,
  * D1124 : les lignes de la Façonneuse, sauvegardées (une tous les 10 niveaux) ; vide : aucune.
  */
 lignes_faconneuse?: Array<LigneSauvee | null>, 
+/**
+ * D1610 : le carnet de plans de la Façonneuse : le dernier montage sauvegardé de chaque pièce, à relancer d'un geste.
+ */
+plans_faconneuse?: { [key in string]: LigneSauvee }, 
+/**
+ * D1628 : les plans de montage du Constructeur, un par objet.
+ */
+plans_montage?: { [key in string]: PlanMontage }, 
+/**
+ * D1625 : les matériaux mis de côté pour les prochaines améliorations, dans l'ordre où le colon les a demandées.
+ */
+preparations?: Array<Preparation>, 
+/**
+ * D1627 : les objets sortis du Constructeur et les paliers de fusion atteints, avec l'instant de la première fois.
+ */
+sorties_faites?: Record<string, number>, 
+/**
+ * D1616 : les commandes du jour du Worker.
+ */
+commandes_jour?: CommandesJour, 
 /**
  * D1183 (Preda, 18/12, Q-K211, Q-K276) : les lignes sauvegardées qui tournent en même temps que la principale
  * (`faconneuse`), chacune avec sa commande (`faconneuse::cle_commande_ligne`).

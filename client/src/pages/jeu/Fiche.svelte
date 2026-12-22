@@ -10,14 +10,14 @@
     generationsEnStock,
     jeu,
     lot,
-    descriptionObjet, nomObjet,
+    descriptionObjet, lireKit, nomObjet,
     quantiteCourte,
   } from '../../lib/base.svelte';
   import {
     accepte,
     demande,
     apport,
-    batimentDuModule,
+    batimentsDuModule,
     capacitePiece,
     destination,
     effetObjet,
@@ -48,6 +48,8 @@
   import {
     chassisPorte,
     coutAmelioration,
+    croissance,
+    rechargeVers,
     estA,
     ficheEquipement,
     ficheVaisseau,
@@ -74,6 +76,7 @@
   import type { VueBase } from '../../types/VueBase';
   import { actif, auTravail, couleurForme, ficheEquipier, formeDe } from '../../lib/equipage';
   import Gains from './Gains.svelte';
+  import Materiaux from './Materiaux.svelte';
   import Lot from './Lot.svelte';
   import { ouSUtilise, sertAFabriquer, usageObjet } from '../../lib/usages';
   import Puissance from './Puissance.svelte';
@@ -342,6 +345,7 @@
   // --- Vaisseaux : actifs au Spatioport, désactivés à l'Entrepôt (D537) --------------------------
 
   const th = textes.jeu.hangar;
+  const tmat = textes.jeu.materiaux;
   const vaisseauxRanges = $derived(
     catalogue.objets.objet.filter((o) => o.categorie === 'vaisseau' && enStock(o.id) >= 1 - 1e-9),
   );
@@ -431,6 +435,20 @@
       remplir(textes.jeu.vehicule.ameliore, { nom: nomEmplacement, n: niveau + 1 }),
     );
   }
+  /** D1606 : les kits de l'Entrepôt qui mettraient cet emplacement plus haut, du plus haut au plus bas ; à la base. */
+  function kitsPour(flotte: number, id: string, niveau: number): string[] {
+    const f = vue.etat.flottes[flotte];
+    if (!f || !vue.base || !estA(f, vue.base)) return [];
+    return Object.keys(vue.etat.entrepot)
+      .map((o): [string, ReturnType<typeof lireKit>] => [o, lireKit(o)])
+      .filter(([o, k]) => k !== null && k.equipement === id && k.niveau > niveau && enStock(o) >= 1)
+      .sort((a, b) => b[1]!.niveau - a[1]!.niveau)
+      .slice(0, 4)
+      .map(([o]) => o);
+  }
+  async function poserKit(flotte: number, position: number, kit: string) {
+    await agir({ type: 'poser_kit', flotte, position, kit }, remplir(textes.jeu.kits.pose, { nom: nomObjet(kit) }));
+  }
   // --- D969 : installer ou activer une pièce de la soute -----------------------------------------------
   // --- Jeter de la soute (D1438, Preda : « cliquer sur les items dans mon stockage pour décider de quoi jeter ») ---
   function aBord(flotte: number, position: number | null, objet: string): number {
@@ -465,12 +483,11 @@
   }
   /** D969 : la recharge qui suivra l'amélioration de cet emplacement (secondes réelles). D979 : l'Atelier l'accélère. */
   function rechargeApres(v: NonNullable<typeof equipement>, id: string): number {
-    const r = catalogue.flottes.regles;
     const atteint = Math.max(1, niveauDe(v, id)) + 1;
     // D1328 : le Spatioport (et non plus l'Atelier, retiré de la colonie) accélère les améliorations des véhicules.
     const atelier = vue.batiments.find((b) => b.id === 'spatioport' && b.connecte)?.niveau ?? 0;
     const vitesse = Math.max(1e-9, 1 + atelier * catalogue.batiments.regles.atelier_vitesse_par_niveau);
-    return etape < TUTO.LIBRE && niveauDe(v, id) === 0 ? 0 : Math.round((r.amelioration_recharge_s * r.croissance_recharge ** (atteint - 2)) / vitesse);
+    return etape < TUTO.LIBRE && niveauDe(v, id) === 0 ? 0 : Math.round(rechargeVers(atteint) / vitesse);
   }
   async function demonterEquipement(flotte: number, position: number, id: string) {
     const fait = await agir(
@@ -480,9 +497,12 @@
     if (fait) fermer();
   }
 
-  function manque(objet: string, quantite: number): boolean {
-    return (vue.etat.entrepot[objet] ?? 0) + 1e-9 < quantite;
-  }
+  /** D1625 : les matériaux mis de côté pour le prochain niveau de ce bâtiment. */
+  const preparation = $derived(vue.etat.preparations?.find((p) => p.batiment === chantier?.id) ?? null);
+  const materiaux = $derived(
+    (chantier?.amelioration?.materiaux ?? []).map((m) => ({ ...m, a: (vue.etat.entrepot[m.objet] ?? 0) + (preparation?.mis[m.objet] ?? 0) })),
+  );
+  const incomplet = $derived(materiaux.some((m) => m.a + 1e-6 < m.quantite));
 
   async function ameliorer() {
     if (!chantier) return;
@@ -824,14 +844,15 @@
             <p class="note">{t.pas_d_emplacement_libre}</p>
           {/if}
         {:else if !debut && categorie === 'module'}
-          {@const ou = batimentDuModule(catalogue, s.objet)}
-          {#if ou}
-            {@const libres = placesModules(catalogue, vue, ou) - (vue.etat.modules?.[ou]?.length ?? 0)}
-            <button class="btn plein bloc" disabled={jeu.occupe || libres <= 0} onclick={() => poserModule(ou, s.objet)}>
+          <!-- D1612 : un bouton par bâtiment qui le prend et n'en a pas encore. -->
+          {@const possibles = batimentsDuModule(catalogue, s.objet).filter((b) => vue.batiments.some((x) => x.id === b))}
+          {@const libres = possibles.filter((b) => placesModules(catalogue, vue, b) > (vue.etat.modules?.[b]?.length ?? 0))}
+          {#each libres as ou (ou)}
+            <button class="btn plein bloc" disabled={jeu.occupe} onclick={() => poserModule(ou, s.objet)}>
               {remplir(t.mettre_dans, { nom: noms[ou].nom })}
             </button>
-            {#if libres <= 0}<p class="note wa">{t.plus_de_place}</p>{/if}
-          {/if}
+          {/each}
+          {#if possibles.length > 0 && libres.length === 0}<p class="note wa">{t.plus_de_place}</p>{/if}
         {:else if !debut && categorie === 'kit' && kitPour(s.objet)}
           {@const pour = kitPour(s.objet)!}
           {@const plein = vue.places.batiments_pris >= vue.places.batiments}
@@ -1210,15 +1231,13 @@
             <dl class="kvl">
               <dt>{monnaie.sigle}</dt>
               <dd class:ba={vue.etat.tx < cout.tx}>{nombre(cout.tx)}</dd>
-              {#each cout.materiaux as materiau (materiau.objet)}
-                <dt>{nomObjet(materiau.objet)}</dt>
-                <dd class:ba={manque(materiau.objet, materiau.quantite)}>
-                  {quantiteCourte(materiau.objet, materiau.quantite)}
-                </dd>
-              {/each}
               <dt>{t.recharge}</dt>
               <dd>{duree(cout.recharge_s)}</dd>
             </dl>
+            {#if materiaux.length > 0}
+              <Materiaux {vue} liste={materiaux} libre={!debut} />
+              {#if preparation && incomplet}<p class="note">{tmat.en_preparation}</p>{/if}
+            {/if}
             <Gains fiche={chantier} />
             <p class="lab">{t.ensuite}</p>
             <dl class="kvl">
@@ -1244,6 +1263,24 @@
               >
                 {t.ameliorer}
               </button>
+              <!-- D1625 : les ateliers mangent les mêmes lingots : d'un geste, la base les garde pour ce niveau. -->
+              {#if !debut && chantier.recharge_restante_s === 0 && incomplet && !preparation}
+                <button
+                  class="btn bloc"
+                  disabled={jeu.occupe}
+                  onclick={() => void agir({ type: 'preparer_amelioration', batiment: chantier.id }, remplir(tmat.prepare, { nom: noms[chantier.id].nom }))}
+                >
+                  {tmat.mettre_de_cote}
+                </button>
+              {:else if preparation}
+                <button
+                  class="btn sm ghost bloc"
+                  disabled={jeu.occupe}
+                  onclick={() => void agir({ type: 'abandonner_preparation', batiment: chantier.id }, tmat.rendu)}
+                >
+                  {tmat.renoncer}
+                </button>
+              {/if}
             {:else}
               <p class="note">{t.niveau_max}</p>
             {/if}
@@ -1524,7 +1561,6 @@
         {@const niveau = niveauDe(v, id)}
         {@const cout = coutAmelioration(v, id)}
         {@const capacite = id === 'soute' ? souteVehicule(v) : stockageKg(v, id)}
-        {@const croissance = catalogue.flottes.regles.croissance_stockage}
         <div class="zone descr" data-titre={t.zone_description}>
         {#if descriptionObjet(id)}<p class="humour">{descriptionObjet(id)}</p>{/if}
         <p class="note">{id === 'soute' ? textes.jeu.vehicule.soute_aide : (effet(id) ?? '')}</p>
@@ -1534,7 +1570,7 @@
           <dt>{t.niveau}</dt>
           <dd>{cout === null ? niveau : `${niveau} → ${niveau + 1}`}</dd>
           {#if capacite > 0}<dt>{t.stockage}</dt>{/if}
-          {#if capacite > 0}<dd>{cout === null ? poids(capacite) : `${poids(capacite)} → ${poids(capacite * croissance)}`}</dd>{/if}
+          {#if capacite > 0}<dd>{cout === null ? poids(capacite) : `${poids(capacite)} → ${poids((capacite * croissance(niveau + 1)) / croissance(niveau))}`}</dd>{/if}
           {#if cout !== null}
             <dt>{monnaie.sigle}</dt>
             <dd class:ba={vue.etat.tx < cout}>{nombre(cout)}</dd>
@@ -1561,6 +1597,10 @@
             {textes.jeu.vehicule.ameliorer_fiche}
           </button>
         {/if}
+        <!-- D1606 : un kit de l'Entrepôt met l'emplacement à son niveau, sans TX ni attente. -->
+        {#each kitsPour(s.flotte, id, niveau) as kit (kit)}
+          <button class="btn bloc" disabled={jeu.occupe} onclick={() => poserKit(s.flotte, s.position, kit)}>{remplir(textes.jeu.kits.poser, { nom: nomObjet(kit), stock: poids((capacite * croissance(lireKit(kit)!.niveau)) / croissance(niveau)) })}</button>
+        {/each}
         <!-- D1116 : un Bâtiment-Unité fait partie de l'unité : il ne se démonte pas. -->
         {#if id !== 'soute' && !ficheEquipement(id)?.unite}
           <button class="btn sm ghost bloc" disabled={jeu.occupe} onclick={() => demonterEquipement(s.flotte, s.position, id)}>

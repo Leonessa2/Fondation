@@ -87,6 +87,16 @@ function sauverJeu() {
 fs.writeFileSync(path.join(sortie, 'index.html'), page);
 fs.writeFileSync(path.join(sortie, 'montage.js'), '// Généré par outils/faconneuse-montage.cjs depuis la maquette : ne pas modifier à la main.\n' + script);
 for (const f of ['moteur.js', 'exemples.js']) fs.copyFileSync(path.join(maquette, f), path.join(sortie, f));
+// D1609 : l'alliage du minerai de la planète.
+const alliage = require('./faconneuse-alliage.cjs');
+for (const [f, faire] of [['moteur.js', alliage.moteur], ['montage.js', alliage.montage]]) {
+  const chemin = path.join(sortie, f);
+  fs.writeFileSync(chemin, faire(fs.readFileSync(chemin, 'utf8').replace(/\r\n/g, '\n')));
+}
+
+// D1610 : ouvrir le montage depuis le carnet de plans.
+const carnet = path.join(sortie, 'montage.js');
+fs.writeFileSync(carnet, require('./faconneuse-carnet.cjs').montage(fs.readFileSync(carnet, 'utf8')));
 
 // --- Les polices, chez nous ---
 const faces = [

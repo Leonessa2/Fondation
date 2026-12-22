@@ -265,6 +265,8 @@ fn avancer_tout(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     crate::interet::expirer(etat, maintenant);
     // D1433 : les denrées de l'Entrepôt vieillissent.
     crate::cuisine::conserver(d, etat, maintenant);
+    // D1616 : les commandes du jour des Workers.
+    crate::commandes_jour::publier(d, etat, maintenant);
     if maintenant > depuis && etat.tutoriel >= crate::etat::TUTO_LIBRE {
         crate::stockage::alerter(d, etat, maintenant);
     }
@@ -276,6 +278,8 @@ fn avancer_sans_cargo(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     }
     let mut reste_h = (maintenant - etat.calcule_le) as f64 / 3600.0;
     let mut morceaux = 0;
+    // D1623 : ce que le colon vient de commander ou de livrer se met au travail tout de suite, pas au pas suivant.
+    crate::ateliers::suivre(d, etat);
     while reste_h > 0.0 && morceaux < MORCEAUX_MAX {
         let bilan = bilan::calculer_avec(d, etat);
         let pas = prochain_pas(d, etat, &bilan).min(reste_h);
@@ -284,6 +288,8 @@ fn avancer_sans_cargo(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
         crate::dome::recharger(d, etat, pas);
         // D943 : les modules de ligne vident l'Excavation et ravitaillent la Centrale.
         crate::modules_ligne::agir(d, etat);
+        // D1607 : la file des ateliers avance, leur bras range et recharge.
+        crate::ateliers::suivre(d, etat);
         reste_h -= pas;
         // D1433 : les fournées de la Cuisine.
         let instant = maintenant - (reste_h * 3600.0).round() as i64;
@@ -342,6 +348,10 @@ fn prochain_pas(d: &Donnees, etat: &EtatBase, bilan: &Bilan) -> f64 {
     }
     // D943 : un module de ligne a à agir.
     if let Some(t) = crate::modules_ligne::prochain(d, etat, bilan) {
+        plus_tot(t);
+    }
+    // D1611 : un atelier attend des matières.
+    if let Some(t) = crate::ateliers::prochain(d, etat) {
         plus_tot(t);
     }
     // D1433 : une série de la Cuisine finit.

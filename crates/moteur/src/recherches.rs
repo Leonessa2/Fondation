@@ -160,15 +160,17 @@ pub fn lancer(
     if robots.len() < f.robots as usize && !louer {
         return Err(Refus::OuvriersManquants);
     }
-    // D1332 : ses composants sont ceux réunis au Labo.
+    // D1332 : ses composants sont ceux réunis au Labo ; D1624 : l'Entrepôt complète, sans geste de plus.
     let au_labo = |objet: &str| format!("{}:{objet}", crate::types::IdBatiment::Labo.cle());
     for m in &f.materiaux {
-        if etat.stock(&au_labo(&m.objet)) < m.quantite - 1e-9 {
+        if etat.stock(&au_labo(&m.objet)) + etat.stock(&m.objet) < m.quantite - 1e-9 {
             return Err(Refus::MateriauxInsuffisants);
         }
     }
     for m in &f.materiaux {
-        etat.ajouter(&au_labo(&m.objet), -m.quantite);
+        let dedans = etat.stock(&au_labo(&m.objet)).min(m.quantite);
+        etat.ajouter(&au_labo(&m.objet), -dedans);
+        etat.ajouter(&m.objet, dedans - m.quantite);
     }
     for g in &robots {
         etat.ajouter(&format!("robx_{g}"), -1.0);
@@ -243,6 +245,69 @@ pub fn m_ligne(d: &Donnees, etat: &EtatBase, ligne: usize) -> u32 {
 /// Le plafond d'une profondeur, en kg par heure, partagé par toutes les lignes qui y creusent la même source.
 pub fn plafond_kg_h(d: &Donnees, n: &Profondeur) -> f64 {
     n.plafond_m3h * d.production.foreuse.profondeur.kg_par_m3
+}
+
+/// D1624 : la profondeur qui ferait le mieux travailler chaque ligne du sous-sol : les plus fortes d'abord, chacune là où il
+/// reste le plus à prendre sous les plafonds ouverts. Une ligne qui vient de changer garde la sienne (D838).
+pub fn repartition(d: &Donnees, etat: &EtatBase, maintenant: i64) -> Vec<(usize, u32)> {
+    let regles = &d.production.foreuse;
+    let niveau = etat.niveau(crate::types::IdBatiment::Foreuse);
+    let par_ligne = regles.par_ligne(niveau).max(1);
+    let mut reste: Vec<(u32, f64)> = niveaux(d, SOUS_SOL)
+        .iter()
+        .filter(|n| faite(etat, n.recherche.as_deref()))
+        .map(|n| (n.m, plafond_kg_h(d, n)))
+        .collect();
+    reste.sort_by_key(|(m, _)| *m);
+    let mut lignes: Vec<(usize, f64, bool)> = (0..regles.lignes(niveau))
+        .filter(|l| etat.foreuse.sources.get(*l).is_none_or(|s| s == SOUS_SOL))
+        .map(|l| {
+            let kg = etat
+                .foreuse
+                .robots
+                .iter()
+                .skip(l * par_ligne)
+                .take(par_ligne);
+            let kg: f64 = kg.filter_map(|g| regles.robx(*g)).map(|x| x.kg_h).sum();
+            let changements = &etat.foreuse.changements;
+            (l, kg, changements.get(l).is_some_and(|f| maintenant < *f))
+        })
+        .filter(|(_, kg, _)| *kg > 0.0)
+        .collect();
+    lignes.sort_by(|a, b| b.2.cmp(&a.2).then(b.1.total_cmp(&a.1)).then(a.0.cmp(&b.0)));
+    let mut choix = Vec::new();
+    for (ligne, kg, verrou) in lignes {
+        let ici = m_ligne(d, etat, ligne);
+        let vise = if verrou {
+            reste.iter().position(|(m, _)| *m == ici)
+        } else {
+            let prend = |i: usize| reste[i].1.min(kg);
+            (0..reste.len()).max_by(|&a, &b| {
+                // À égalité, elle reste où elle est, sinon au moins profond.
+                let garde = |i: usize| reste[i].0 == ici;
+                prend(a)
+                    .total_cmp(&prend(b))
+                    .then(garde(a).cmp(&garde(b)))
+                    .then(b.cmp(&a))
+            })
+        };
+        let Some(i) = vise else { continue };
+        reste[i].1 = (reste[i].1 - kg).max(0.0);
+        if !verrou && reste[i].0 != ici {
+            choix.push((ligne, reste[i].0));
+        }
+    }
+    choix.sort_unstable();
+    choix
+}
+
+/// D1616 : ce que le sous-sol peut donner en une heure, toutes profondeurs ouvertes.
+pub fn sous_sol_kg_h(d: &Donnees, etat: &EtatBase) -> f64 {
+    niveaux(d, SOUS_SOL)
+        .iter()
+        .filter(|n| faite(etat, n.recherche.as_deref()))
+        .map(|n| plafond_kg_h(d, n))
+        .sum()
 }
 
 /// Les roches que donne le sous-sol à cette profondeur, et leur part (vide : le mélange d'avant, `roches.toml`).
@@ -324,6 +389,55 @@ mod tests {
         let delai = d.production.foreuse.delai_source_s;
         jouer_avec(d, &mut etat, &remonter, T + delai).unwrap();
         assert_eq!(m_ligne(d, &etat, 0), 50);
+    }
+
+    /// D1624 : plus bas, le sous-sol donne plus (1 m³/h par mètre) ; la recherche prend ses composants à l'Entrepôt, et un
+    /// seul geste répartit les lignes entre les profondeurs ouvertes.
+    #[test]
+    fn descendre_nourrit_les_robots_de_plus() {
+        let d = donnees();
+        for n in niveaux(d, SOUS_SOL) {
+            assert_eq!(n.plafond_m3h, f64::from(n.m));
+        }
+        let mut etat = colon();
+        for b in [IdBatiment::Labo, IdBatiment::Chantier] {
+            etat.batiments.get_mut(&b).unwrap().niveau = 1;
+        }
+        etat.recherches.insert("sous_sol_100m".into());
+        let chercher = Action::Rechercher {
+            recherche: "sous_sol_200m".into(),
+            louer: true,
+        };
+        assert_eq!(
+            jouer_avec(d, &mut etat, &chercher, T),
+            Err(Refus::MateriauxInsuffisants)
+        );
+        for m in &fiche(d, "sous_sol_200m").unwrap().materiaux {
+            etat.ajouter(&cle_dans(IdBatiment::Labo, &m.objet), 1.0);
+            etat.ajouter(&m.objet, m.quantite);
+        }
+        let pompes = etat.stock("pompe_1");
+        jouer_avec(d, &mut etat, &chercher, T).unwrap();
+        // Celle du Labo d'abord, puis cinq de l'Entrepôt.
+        assert_eq!(etat.stock("pompe_1"), pompes - 5.0);
+        assert_eq!(etat.stock(&cle_dans(IdBatiment::Labo, "pompe_1")), 0.0);
+        etat.recherche = None;
+        etat.recherches.insert("sous_sol_200m".into());
+        // Deux lignes de six robots : 300 kg/h pour les 125 du premier plafond.
+        etat.batiments.get_mut(&IdBatiment::Foreuse).unwrap().niveau = 3;
+        etat.foreuse.robots = vec![1; 12];
+        etat.commandement.baies = vec![2; 5];
+        let debit = |e: &EtatBase| calculer_avec(d, e).machines[&IdBatiment::Foreuse].debit_h;
+        let avant = debit(&etat);
+        assert!(avant > 1.0, "{avant}");
+        jouer_avec(d, &mut etat, &Action::RepartirProfondeurs, T).unwrap();
+        assert!(debit(&etat) > 2.0 * avant, "{} {avant}", debit(&etat));
+        // Rien de mieux à faire : le geste est refusé, et une ligne qui vient de changer attend (D838).
+        assert!(repartition(d, &etat, T + 1).is_empty());
+        assert_eq!(
+            jouer_avec(d, &mut etat, &Action::RepartirProfondeurs, T + 1),
+            Err(Refus::DemandeInvalide)
+        );
     }
 
     #[test]

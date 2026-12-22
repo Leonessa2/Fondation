@@ -3,8 +3,8 @@
 // de drones, sans chiffre de travail, ce que donnera le niveau suivant).
 import { nomObjet } from './base.svelte';
 import { ligneCuisine, lignesCuisine } from './cuisine';
-import { ligneEnMarche, ligneSauvee, nbLignesFaconneuse, piecesParCoulee } from './faconneuse';
-import { type Portrait } from './batiments';
+import { ligneSauvee, nbLignesFaconneuse, piecesParLigne } from './faconneuse';
+import { type Portrait, uniteCadence } from './batiments';
 import { duree, nombre, remplir } from './format';
 import textes from '../textes/fr.json';
 import type { Donnees } from '../types/Donnees';
@@ -119,18 +119,14 @@ export function chiffresTete(vue: VueBase, catalogue: Donnees, p: Portrait): Chi
   if (id === 'faconneuse' && machine) {
     const n = nbLignesFaconneuse(fiche.niveau);
     const pretes = Array.from({ length: n }, (_, i) => ligneSauvee(vue, i)).filter((l) => l !== null).length;
-    // Une commande finie n'est plus en production.
-    const finie = !!vue.etat.faconneuse.quantite && (vue.etat.entrepot['faconneuse:#commande'] ?? 0) <= 1e-9;
-    const enMarche = finie ? null : ligneEnMarche(vue);
-    const l = enMarche === null ? null : ligneSauvee(vue, enMarche);
-    const pieces = l ? machine.debit_h * piecesParCoulee(l) : 0;
+    const lignes = piecesParLigne(vue).filter((x) => x > 1e-6);
     const suivante = n < 11 ? n * 10 : null;
     return [
       {
         libelle: t.production_pieces,
-        valeur: `+${court(pieces)}`,
+        valeur: `+${court(lignes.reduce((s, x) => s + x, 0))}`,
         unite: t.pieces_h,
-        sous: remplir(t.lignes_en_prod, { n: enMarche === null ? 0 : 1 }),
+        sous: remplir(lignes.length > 1 ? t.lignes_en_prod_n : t.lignes_en_prod, { n: lignes.length }),
       },
       {
         libelle: t.lignes_pretes,
@@ -155,7 +151,7 @@ export function chiffresTete(vue: VueBase, catalogue: Donnees, p: Portrait): Chi
       {
         libelle: t.capacite,
         valeur: court(machine.capacite_h),
-        unite: id === 'faconneuse' ? (ligneEnMarche(vue) !== null ? textes.jeu.reglage.unite_coulees : textes.jeu.reglage.unite_pieces) : 'kg/h',
+        unite: uniteCadence(vue, id),
         sous: remplir(t.utilisation, {
           n: nombre(machine.capacite_h > 0 ? (machine.debit_h / machine.capacite_h) * 100 : 0),
         }),

@@ -25,7 +25,12 @@ import type { BilanCarburant } from '../types/BilanCarburant';
 import type { StationVoisine } from '../types/StationVoisine';
 import type { DemandeCadeau } from '../types/DemandeCadeau';
 import type { FicheObjet } from '../types/FicheObjet';
+import type { Chaine } from '../types/Chaine';
+import type { Ingredient } from '../types/Ingredient';
+import type { Deroule } from '../types/Deroule';
+import type { FusionKits } from '../types/FusionKits';
 import type { InteretPublic } from '../types/InteretPublic';
+import type { PlanMontage } from '../types/PlanMontage';
 import type { PrixMarche } from '../types/PrixMarche';
 import type { ResumeCombat } from '../types/ResumeCombat';
 import type { Vaisseau } from '../types/Vaisseau';
@@ -601,6 +606,54 @@ export function batimentsStructure(sorte: string): string[] {
   return moteur === null ? [] : moteur.batimentsStructure(planeteJeu, sorte);
 }
 
+let reserveDe: { vue: VueBase | null; reserve: Record<string, number> } = { vue: null, reserve: {} };
+/** D1617 : combien de cet objet les commandes des ateliers et des compagnies attendent (calculé une fois par état). */
+export function attendu(objet: string): number {
+  const vue = jeu.vue;
+  if (!vue || !moteur) return 0;
+  if (reserveDe.vue !== vue) reserveDe = { vue, reserve: moteur.reserveAteliers(vue.etat) };
+  return reserveDe.reserve[objet] ?? 0;
+}
+
+/** D1624 : combien de lignes du sous-sol gagneraient à changer de profondeur. */
+export function lignesARepartir(vue: VueBase): number {
+  return moteur?.lignesARepartir(vue.etat, vue.maintenant) ?? 0;
+}
+
+/** D1618 : ce que cet atelier attend et que plus rien ne prépare. */
+export function attenduPar(vue: VueBase, batiment: string): Ingredient[] {
+  return moteur?.attenduPar(vue.etat, batiment) ?? [];
+}
+
+/** D1613 : ce qu'il faut préparer, atelier par atelier, pour cette commande. */
+export function chaineAtelier(vue: VueBase, batiment: string, recette: string, quantite: number): Chaine | null {
+  return moteur?.chaineAtelier(vue.etat, batiment, recette, quantite) ?? null;
+}
+
+/** D1628 : un plan de montage du Constructeur, déroulé dans le temps. */
+export function deroulerMontage(recette: string, plan: PlanMontage): Deroule | null {
+  return moteur === null ? null : moteur.deroulerMontage(recette, plan);
+}
+
+/** D1628 : le plan à ouvrir pour cet objet : le sien, sinon le meilleur de sa famille, sinon des bras vides. */
+export function proposerMontage(recette: string): PlanMontage | null {
+  return moteur === null || !jeu.vue ? null : moteur.proposerMontage(jeu.vue.etat, recette);
+}
+
+/** D1628 : les plans de la base : recette → [temps en part du montage d'usine, étoiles]. */
+export function plansMontage(vue: VueBase): Record<string, [number, number]> {
+  const plans = vue.etat.plans_montage;
+  if (moteur === null || !plans || !Object.keys(plans).length) return {};
+  if (plansLus?.de !== plans) plansLus = { de: plans, lus: moteur.plansMontage(vue.etat) };
+  return plansLus.lus;
+}
+let plansLus: { de: object; lus: Record<string, [number, number]> } | null = null;
+
+/** D1606 : les fusions d'un kit de véhicule avec les kits de la base. */
+export function fusionsKit(kit: string): FusionKits[] {
+  return moteur === null || !jeu.vue ? [] : moteur.fusionsKit(jeu.vue.etat, kit);
+}
+
 /** D1112 : le résumé de combat d'un véhicule. */
 export function resumeVehicule(v: Vaisseau): ResumeCombat | null {
   return moteur === null ? null : moteur.resumeVehicule(planeteJeu, v);
@@ -623,6 +676,18 @@ export function voitSuperviseurs(vue: { etat: { ligue?: string | null } }): bool
   return vue.etat.ligue === 'logistic' || jeu.tempsReglable;
 }
 
+/** D1606 : le kit de véhicule que nomme cet objet : l'emplacement qu'il met à niveau, et son niveau. */
+export function lireKit(objet: string): { id: string; equipement: string; niveau: number } | null {
+  const lu = /^(kit_[a-z]+)_n(\d+)$/.exec(objet);
+  const k = lu && jeu.catalogue?.production.fusionneur.kits.kit.find((x) => x.id === lu[1]);
+  return lu && k ? { id: k.id, equipement: k.equipement, niveau: Number(lu[2]) } : null;
+}
+
+/** Le nom d'un emplacement de véhicule : la soute, ou un Bâtiment-Véhicule. */
+export function nomEmplacement(equipement: string): string {
+  return equipement === 'soute' ? textes.jeu.kits.soute : nomObjet(equipement);
+}
+
 /** Nom affiché d'un objet : « Pompe Gen II », « Charbon »… */
 export function nomObjet(objet: string): string {
   // D1326 : une tourelle d'avant (« tourelle_normale_sol_1 ») porte le nom de la tourelle d'aujourd'hui.
@@ -638,6 +703,9 @@ export function nomObjet(objet: string): string {
       .replace('{forme}', moule.toLowerCase())
       .replace('{metal}', metaux[coulee[2]] ?? coulee[2]);
   }
+  // D1606 : un kit de véhicule (« kit_soute_n12 » : Kit Soute niv. 12).
+  const kit = lireKit(objet);
+  if (kit) return textes.jeu.kits.nom.replace('{nom}', nomEmplacement(kit.equipement)).replace('{n}', String(kit.niveau));
   // D943 : le plan de Gen II d'un équipement.
   if (objet.startsWith('plan_')) return textes.jeu.modules_ligne.plan.replace('{nom}', nomObjet(`${objet.slice(5)}_2`));
   const coupe = objet.lastIndexOf('_');
@@ -653,6 +721,8 @@ export function descriptionObjet(objet: string): string | undefined {
   const toutes: Record<string, string> = textes.jeu.descriptions_objets;
   if (toutes[objet]) return toutes[objet];
   if (objet.startsWith('coulee_')) return toutes.coulee;
+  const kit = lireKit(objet);
+  if (kit) return textes.jeu.kits.description.replace('{nom}', nomEmplacement(kit.equipement)).replace('{n}', String(kit.niveau));
   if (objet.startsWith('plan_')) return toutes.plan;
   return toutes[objet.replace(/_(?:sol|air)_(\d+)$/, '_$1').replace(/_\d+$/, '')];
 }

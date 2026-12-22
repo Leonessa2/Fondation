@@ -101,6 +101,26 @@ recherche = "sous_sol_100m"
 # D1107 : les autres roches brutes sont retirées ; Preda dira lesquelles reviennent à −100 m.
 roches = { roche_brute = 1.0 }
 
+# D1624 : plus bas encore, par recherches (« on peut faire des recherches pour descendre plus bas »), sur la règle des
+# deux premières : 1 m³/h par mètre. Sans elles, 15 robots suffisaient à tout, quel que soit le niveau. PROVISOIRE.
+[[foreuse.profondeur.sous_sol]]
+m = 200
+plafond_m3h = 200.0
+recherche = "sous_sol_200m"
+roches = { roche_brute = 1.0 }
+
+[[foreuse.profondeur.sous_sol]]
+m = 350
+plafond_m3h = 350.0
+recherche = "sous_sol_350m"
+roches = { roche_brute = 1.0 }
+
+[[foreuse.profondeur.sous_sol]]
+m = 500
+plafond_m3h = 500.0
+recherche = "sous_sol_500m"
+roches = { roche_brute = 1.0 }
+
 [[foreuse.profondeur.gisement]]
 m = 0
 plafond_m3h = 50.0
@@ -267,11 +287,51 @@ id = "lingot_cuivre"
 entree = "cuprite"
 sortie = "lingot_cuivre"
 
+# D1601 : le minerai exotique de la planète (70 % de la roche) se fond en lingots d'alliage, pour les blindages et les cellules.
+# D1609 : et la Façonneuse en fait les pièces de structure (plaques, barres, poutres…) quand le fer manque.
+[[fonderie.recette]]
+id = "lingot_alliage"
+entree = "teidite"
+sortie = "lingot_alliage"
+# D1615 : un minerai exotique est riche : 20 kg par lingot. À 32 kg, façonner l'alliage perdait de l'argent.
+kg = 20.0
+
+# D1601 : la Fonderie refond la ferraille (épaves, Recycleur) et les débris de la Façonneuse. `kg` : ce qu'il en faut par
+# lingot de 16 kg (un métal déjà pur en perd peu) ; `dechets` : les déchets laissés. PROVISOIRE.
+[[fonderie.recette]]
+id = "refonte_ferraille"
+entree = "ferraille"
+sortie = "lingot_fer"
+kg = 40.0
+dechets = 6.0
+
+[[fonderie.recette]]
+id = "refonte_debris_fer"
+entree = "debris_fer"
+sortie = "lingot_fer"
+kg = 18.0
+dechets = 0.5
+
+[[fonderie.recette]]
+id = "refonte_debris_alliage"
+entree = "debris_alliage"
+sortie = "lingot_alliage"
+kg = 18.0
+dechets = 0.5
+
+[[fonderie.recette]]
+id = "refonte_debris_cuivre"
+entree = "debris_cuivre"
+sortie = "lingot_cuivre"
+kg = 18.0
+dechets = 0.5
+
 [faconneuse]
 # Assemblages : base_par_h × (1 + par_niveau × (n−1)). D1124 : les pièces se font sur les lignes que le colon monte
 # (donnees/faconneuse.toml). D1149 : ses anciens assemblages (munitions, modules, Gen II) passent à l'Assembleuse.
+# D1626 : par_niveau, la vitesse de ses lignes. PROVISOIRE.
 base_par_h = 20.0
-par_niveau = 0.10
+par_niveau = 0.05
 
 [assembleuse]
 # D1149 (Preda, 17/12 : « mets déjà les recettes de l'Assembleuse pour que je les teste ») : les produits de la maquette de
@@ -303,211 +363,413 @@ lignes_tous_les = 10
 # aux Workers par la compagnie de sa Gen I (prix_pct du prix de la Gen I) ; à la Façonneuse (ligue Worker), un plan,
 # gen1 Gen I, des plaques et du fil donnent une Gen II. PROVISOIRE (Q-K154) : quantités et prix.
 
-# Pièces intermédiaires
+# D1602 : l'Assembleuse fait les composants (circuit, faisceau, moteur électrique, capteur, calculateur, plaque blindée,
+# composite) et les objets simples ; le Constructeur assemble les objets complexes. Chaque recette a son rayon (l'écran les
+# range), et ce qu'elle rend vaut toujours plus que ce qu'on y met, moins que son prix en boutique (tests de fabrication.rs).
+# PROVISOIRE : toutes les quantités.
+# Composants
 [[assembleuse.recette]]
 id = "circuit"
+rayon = "composants"
 sortie = "circuit"
-quantite = 1.0
+quantite = 4.0
 entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "cable_b", quantite = 2.0 }, { objet = "vis", quantite = 2.0 }]
 
 [[assembleuse.recette]]
 id = "faisceau"
+rayon = "composants"
 sortie = "faisceau"
-quantite = 1.0
+quantite = 4.0
 entrees = [{ objet = "rouleau_b", quantite = 1.0 }, { objet = "rouleau_r", quantite = 1.0 }, { objet = "croisillon", quantite = 1.0 }]
 
 [[assembleuse.recette]]
 id = "fixation"
+rayon = "composants"
 sortie = "fixation"
 quantite = 1.0
 entrees = [{ objet = "ecrou", quantite = 1.0 }, { objet = "vis", quantite = 1.0 }]
 
-# Munitions
+[[assembleuse.recette]]
+id = "composite"
+rayon = "composants"
+sortie = "composite"
+quantite = 1.0
+entrees = [{ objet = "teidite", quantite = 10.0 }, { objet = "calcaire", quantite = 4.0 }, { objet = "scories", quantite = 10.0 }]
+
+[[assembleuse.recette]]
+id = "plaque_blindee"
+rayon = "composants"
+sortie = "plaque_blindee"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "lingot_alliage", quantite = 1.0 }, { objet = "vis", quantite = 4.0 }]
+
+[[assembleuse.recette]]
+id = "moteur_elec"
+rayon = "composants"
+sortie = "moteur_elec"
+quantite = 2.0
+entrees = [{ objet = "rouleau_r", quantite = 1.0 }, { objet = "engrenage", quantite = 1.0 }, { objet = "barre", quantite = 1.0 }, { objet = "disque", quantite = 1.0 }]
+
+[[assembleuse.recette]]
+id = "capteur"
+rayon = "composants"
+sortie = "capteur"
+quantite = 2.0
+entrees = [{ objet = "circuit", quantite = 1.0 }, { objet = "disque_j", quantite = 1.0 }, { objet = "cable_r", quantite = 1.0 }]
+
+[[assembleuse.recette]]
+id = "calculateur"
+rayon = "composants"
+sortie = "calculateur"
+quantite = 1.0
+entrees = [{ objet = "circuit", quantite = 3.0 }, { objet = "faisceau", quantite = 1.0 }]
+
+[[assembleuse.recette]]
+id = "cellule_energie"
+rayon = "composants"
+sortie = "cellule_energie"
+quantite = 1.0
+entrees = [{ objet = "lithium", quantite = 2.0 }, { objet = "lingot_alliage", quantite = 1.0 }, { objet = "fil", quantite = 1.0 }, { objet = "cable_r", quantite = 1.0 }, { objet = "vis", quantite = 2.0 }]
+
+
+# Munitions, missiles et contre-mesures
 [[assembleuse.recette]]
 id = "munitions"
+rayon = "munitions"
 sortie = "munitions"
-quantite = 20.0
+quantite = 300.0
 ligue = "worker"
-entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "vis", quantite = 2.0 }]
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "vis", quantite = 2.0 }, { objet = "charbon", quantite = 140.0 }, { objet = "scories", quantite = 126.0 }]
 
 [[assembleuse.recette]]
 id = "munitions_normale"
+rayon = "munitions"
 sortie = "munitions_normale"
-quantite = 10.0
+quantite = 150.0
 ligue = "worker"
-entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "vis", quantite = 2.0 }]
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "vis", quantite = 2.0 }, { objet = "composite", quantite = 1.0 }, { objet = "charbon", quantite = 52.0 }, { objet = "scories", quantite = 40.0 }]
 
 [[assembleuse.recette]]
 id = "munitions_siege"
+rayon = "munitions"
 sortie = "munitions_siege"
-quantite = 10.0
+quantite = 180.0
 ligue = "worker"
-entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "poutre", quantite = 1.0 }]
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "poutre", quantite = 1.0 }, { objet = "charbon", quantite = 72.0 }, { objet = "scories", quantite = 60.0 }]
 
 [[assembleuse.recette]]
 id = "munitions_percante"
+rayon = "munitions"
 sortie = "munitions_percante"
-quantite = 10.0
+quantite = 160.0
 ligue = "worker"
-entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "barre", quantite = 1.0 }, { objet = "fil", quantite = 2.0 }]
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "barre", quantite = 1.0 }, { objet = "fil", quantite = 1.0 }, { objet = "charbon", quantite = 66.0 }, { objet = "scories", quantite = 54.0 }]
 
 [[assembleuse.recette]]
 id = "munitions_magique"
+rayon = "munitions"
 sortie = "munitions_magique"
-quantite = 10.0
+quantite = 160.0
 ligue = "worker"
-entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }]
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "charbon", quantite = 70.0 }, { objet = "scories", quantite = 54.0 }]
 
 [[assembleuse.recette]]
 id = "munitions_chaos"
+rayon = "munitions"
 sortie = "munitions_chaos"
-quantite = 10.0
+quantite = 170.0
 ligue = "worker"
-entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "demi", quantite = 2.0 }, { objet = "croisillon", quantite = 1.0 }]
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "demi", quantite = 1.0 }, { objet = "croisillon", quantite = 1.0 }, { objet = "charbon", quantite = 70.0 }, { objet = "scories", quantite = 52.0 }]
 
 [[assembleuse.recette]]
 id = "munitions_heros"
+rayon = "munitions"
 sortie = "munitions_heros"
-quantite = 10.0
+quantite = 200.0
 ligue = "worker"
-entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "disque_j", quantite = 1.0 }]
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "disque_j", quantite = 1.0 }, { objet = "charbon", quantite = 90.0 }, { objet = "scories", quantite = 66.0 }]
 
-# Modules de ligne
-[[assembleuse.recette]]
-id = "module_vidage"
-sortie = "module_vidage"
-quantite = 1.0
-entrees = [{ objet = "plaque", quantite = 3.0 }, { objet = "engrenage", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "vis", quantite = 4.0 }]
-
-[[assembleuse.recette]]
-id = "module_ravitaillement"
-sortie = "module_ravitaillement"
-quantite = 1.0
-entrees = [{ objet = "plaque", quantite = 3.0 }, { objet = "helice", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "vis", quantite = 4.0 }]
-
-# Équipements Gen I
-[[assembleuse.recette]]
-id = "pompe_1"
-sortie = "pompe_1"
-quantite = 1.0
-entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "helice", quantite = 1.0 }, { objet = "engrenage", quantite = 1.0 }, { objet = "cable_r", quantite = 2.0 }, { objet = "fixation", quantite = 2.0 }]
-
-[[assembleuse.recette]]
-id = "chaudiere_1"
-sortie = "chaudiere_1"
-quantite = 1.0
-entrees = [{ objet = "plaque", quantite = 4.0 }, { objet = "poutre", quantite = 2.0 }, { objet = "cable_r", quantite = 2.0 }, { objet = "vis", quantite = 6.0 }]
-
-[[assembleuse.recette]]
-id = "turbine_1"
-sortie = "turbine_1"
-quantite = 1.0
-entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "helice", quantite = 3.0 }, { objet = "barre", quantite = 1.0 }, { objet = "rouleau_r", quantite = 2.0 }, { objet = "fixation", quantite = 2.0 }]
-
-# Train
-[[assembleuse.recette]]
-id = "moteur_rail"
-sortie = "moteur_rail"
-quantite = 1.0
-entrees = [{ objet = "plaque", quantite = 6.0 }, { objet = "engrenage", quantite = 4.0 }, { objet = "rouleau_r", quantite = 2.0 }, { objet = "circuit", quantite = 2.0 }, { objet = "fixation", quantite = 4.0 }]
-
-[[assembleuse.recette]]
-id = "wagon"
-sortie = "wagon"
-quantite = 1.0
-entrees = [{ objet = "plaque", quantite = 12.0 }, { objet = "poutre", quantite = 4.0 }, { objet = "disque", quantite = 4.0 }, { objet = "fixation", quantite = 4.0 }]
-
-# Raiders
 [[assembleuse.recette]]
 id = "missile_assaut_1"
+rayon = "munitions"
 sortie = "missile_assaut_1"
 quantite = 1.0
 entrees = [{ objet = "plaque_r", quantite = 1.0 }, { objet = "demi", quantite = 2.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "carburant", quantite = 10.0 }]
 
 [[assembleuse.recette]]
 id = "missile_assaut_2"
+rayon = "munitions"
 sortie = "missile_assaut_2"
 quantite = 1.0
-entrees = [{ objet = "missile_assaut_1", quantite = 1.0 }, { objet = "plaque_r", quantite = 1.0 }, { objet = "circuit", quantite = 2.0 }]
+entrees = [{ objet = "missile_assaut_1", quantite = 1.0 }, { objet = "capteur", quantite = 1.0 }, { objet = "circuit", quantite = 2.0 }]
 
 [[assembleuse.recette]]
 id = "contremesure_1"
+rayon = "munitions"
 sortie = "contremesure_1"
 quantite = 1.0
 entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "cable_r", quantite = 1.0 }]
 
 [[assembleuse.recette]]
 id = "contremesure_2"
+rayon = "munitions"
 sortie = "contremesure_2"
 quantite = 1.0
-entrees = [{ objet = "contremesure_1", quantite = 1.0 }, { objet = "plaque", quantite = 1.0 }, { objet = "circuit", quantite = 2.0 }]
+entrees = [{ objet = "contremesure_1", quantite = 1.0 }, { objet = "capteur", quantite = 1.0 }, { objet = "circuit", quantite = 2.0 }]
+
+
+# Modules
+[[assembleuse.recette]]
+id = "module_vidage"
+rayon = "modules"
+sortie = "module_vidage"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "engrenage", quantite = 1.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "vis", quantite = 4.0 }]
+
+[[assembleuse.recette]]
+id = "module_ravitaillement"
+rayon = "modules"
+sortie = "module_ravitaillement"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "helice", quantite = 1.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "vis", quantite = 4.0 }]
+
+
+# Équipements de la Centrale
+[[assembleuse.recette]]
+id = "pompe_1"
+rayon = "centrale"
+sortie = "pompe_1"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "helice", quantite = 1.0 }, { objet = "engrenage", quantite = 1.0 }, { objet = "cable_r", quantite = 2.0 }, { objet = "vis", quantite = 4.0 }]
+
+[[assembleuse.recette]]
+id = "chaudiere_1"
+rayon = "centrale"
+sortie = "chaudiere_1"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "poutre", quantite = 1.0 }, { objet = "cable_r", quantite = 2.0 }, { objet = "vis", quantite = 6.0 }]
+
+[[assembleuse.recette]]
+id = "turbine_1"
+rayon = "centrale"
+sortie = "turbine_1"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "helice", quantite = 2.0 }, { objet = "barre", quantite = 1.0 }, { objet = "rouleau_r", quantite = 1.0 }, { objet = "fixation", quantite = 1.0 }]
+
+
+# Train
+[[assembleuse.recette]]
+id = "moteur_rail"
+rayon = "train"
+sortie = "moteur_rail"
+quantite = 1.0
+duree = 2.0
+entrees = [{ objet = "plaque", quantite = 4.0 }, { objet = "engrenage", quantite = 4.0 }, { objet = "moteur_elec", quantite = 4.0 }, { objet = "circuit", quantite = 2.0 }, { objet = "fixation", quantite = 4.0 }]
+
+[[assembleuse.recette]]
+id = "wagon"
+rayon = "train"
+sortie = "wagon"
+quantite = 1.0
+duree = 2.0
+entrees = [{ objet = "plaque", quantite = 8.0 }, { objet = "poutre", quantite = 4.0 }, { objet = "disque", quantite = 4.0 }, { objet = "fixation", quantite = 4.0 }, { objet = "composite", quantite = 4.0 }]
+
 
 # Machines des lignes
 [[assembleuse.recette]]
 id = "machine_tapis"
+rayon = "machines"
 sortie = "machine_tapis"
 quantite = 4.0
-entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "barre", quantite = 2.0 }, { objet = "disque", quantite = 2.0 }, { objet = "vis", quantite = 4.0 }]
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "barre", quantite = 2.0 }, { objet = "disque", quantite = 2.0 }, { objet = "vis", quantite = 4.0 }]
+
+[[assembleuse.recette]]
+id = "machine_tuyau"
+rayon = "machines"
+sortie = "machine_tuyau"
+quantite = 8.0
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "disque", quantite = 1.0 }, { objet = "vis", quantite = 4.0 }]
 
 [[assembleuse.recette]]
 id = "machine_aiguilleur"
+rayon = "machines"
 sortie = "machine_aiguilleur"
 quantite = 1.0
 entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "engrenage", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }]
 
 [[assembleuse.recette]]
 id = "machine_coupeuse"
+rayon = "machines"
 sortie = "machine_coupeuse"
 quantite = 1.0
-entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "engrenage", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "vis", quantite = 4.0 }]
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "engrenage", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "vis", quantite = 4.0 }]
 
 [[assembleuse.recette]]
 id = "machine_formeuse"
+rayon = "machines"
 sortie = "machine_formeuse"
 quantite = 1.0
-entrees = [{ objet = "plaque", quantite = 3.0 }, { objet = "poutre", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "fixation", quantite = 2.0 }]
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "poutre", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "fixation", quantite = 1.0 }]
 
 [[assembleuse.recette]]
 id = "matrice_formeuse"
+rayon = "machines"
 sortie = "matrice_formeuse"
 quantite = 1.0
 entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "barre", quantite = 2.0 }]
 
 [[assembleuse.recette]]
 id = "machine_presse"
+rayon = "machines"
 sortie = "machine_presse"
 quantite = 1.0
-entrees = [{ objet = "plaque", quantite = 4.0 }, { objet = "poutre", quantite = 2.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "fixation", quantite = 4.0 }]
+entrees = [{ objet = "plaque", quantite = 4.0 }, { objet = "barre", quantite = 4.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "fixation", quantite = 2.0 }]
 
 [[assembleuse.recette]]
 id = "machine_tourneuse"
+rayon = "machines"
 sortie = "machine_tourneuse"
 quantite = 1.0
 entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "disque", quantite = 1.0 }, { objet = "engrenage", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }]
 
 [[assembleuse.recette]]
 id = "machine_empileuse"
+rayon = "machines"
 sortie = "machine_empileuse"
 quantite = 1.0
-entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "barre", quantite = 2.0 }, { objet = "croisillon", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }]
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "barre", quantite = 2.0 }, { objet = "croisillon", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }]
 
 [[assembleuse.recette]]
 id = "machine_peintre"
+rayon = "machines"
 sortie = "machine_peintre"
 quantite = 1.0
-entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "helice", quantite = 1.0 }, { objet = "cable_b", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }]
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "helice", quantite = 1.0 }, { objet = "disque", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }]
 
 [[assembleuse.recette]]
 id = "machine_pompe"
+rayon = "machines"
 sortie = "machine_pompe"
 quantite = 1.0
 entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "helice", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }]
 
+
+# Composants
 [[assembleuse.recette]]
 id = "machine_bras"
+rayon = "composants"
 sortie = "machine_bras"
 quantite = 1.0
-entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "barre", quantite = 2.0 }, { objet = "faisceau", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "vis", quantite = 4.0 }]
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "barre", quantite = 2.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "vis", quantite = 4.0 }]
+
+
+# Infanterie
+[[assembleuse.recette]]
+id = "arme_normale_1"
+rayon = "infanterie"
+sortie = "arme_normale_1"
+quantite = 1.0
+entrees = [{ objet = "barre", quantite = 4.0 }, { objet = "engrenage", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "fixation", quantite = 1.0 }]
+
+[[assembleuse.recette]]
+id = "arme_percante_1"
+rayon = "infanterie"
+sortie = "arme_percante_1"
+quantite = 1.0
+entrees = [{ objet = "barre", quantite = 6.0 }, { objet = "engrenage", quantite = 1.0 }, { objet = "vis", quantite = 4.0 }, { objet = "fixation", quantite = 1.0 }]
+
+[[assembleuse.recette]]
+id = "arme_siege_1"
+rayon = "infanterie"
+sortie = "arme_siege_1"
+quantite = 1.0
+entrees = [{ objet = "disque", quantite = 2.0 }, { objet = "poutre", quantite = 1.0 }, { objet = "engrenage", quantite = 1.0 }, { objet = "fixation", quantite = 1.0 }]
+
+[[assembleuse.recette]]
+id = "arme_magique_1"
+rayon = "infanterie"
+sortie = "arme_magique_1"
+quantite = 1.0
+entrees = [{ objet = "capteur", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "cable_b", quantite = 2.0 }, { objet = "barre", quantite = 2.0 }]
+
+[[assembleuse.recette]]
+id = "armure_inf_legere"
+rayon = "infanterie"
+sortie = "armure_inf_legere"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "vis", quantite = 2.0 }]
+
+[[assembleuse.recette]]
+id = "armure_inf_moyenne"
+rayon = "infanterie"
+sortie = "armure_inf_moyenne"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "lingot_alliage", quantite = 1.0 }, { objet = "fil", quantite = 2.0 }]
+
+[[assembleuse.recette]]
+id = "armure_inf_lourde"
+rayon = "infanterie"
+sortie = "armure_inf_lourde"
+quantite = 1.0
+entrees = [{ objet = "plaque_blindee", quantite = 1.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "titane", quantite = 10.0 }, { objet = "fixation", quantite = 1.0 }]
+
+[[assembleuse.recette]]
+id = "sac_dos_1"
+rayon = "infanterie"
+sortie = "sac_dos_1"
+quantite = 1.0
+entrees = [{ objet = "fil", quantite = 2.0 }, { objet = "barre", quantite = 2.0 }, { objet = "composite", quantite = 1.0 }]
+
+[[assembleuse.recette]]
+id = "bottes"
+rayon = "infanterie"
+sortie = "bottes"
+quantite = 1.0
+entrees = [{ objet = "demi", quantite = 2.0 }, { objet = "composite", quantite = 1.0 }, { objet = "barre", quantite = 1.0 }, { objet = "vis", quantite = 2.0 }]
+
+
+# Bâtiments-véhicule et blindages
+[[assembleuse.recette]]
+id = "veh_quai"
+rayon = "vehicule"
+sortie = "veh_quai"
+quantite = 1.0
+entrees = [{ objet = "poutre", quantite = 1.0 }, { objet = "barre", quantite = 1.0 }, { objet = "composite", quantite = 2.0 }, { objet = "vis", quantite = 4.0 }]
+
+[[assembleuse.recette]]
+id = "veh_cuve"
+rayon = "vehicule"
+sortie = "veh_cuve"
+quantite = 1.0
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "disque", quantite = 1.0 }, { objet = "composite", quantite = 1.0 }]
+
+[[assembleuse.recette]]
+id = "blindage_legere"
+rayon = "vehicule"
+sortie = "blindage_legere"
+quantite = 1.0
+entrees = [{ objet = "plaque_blindee", quantite = 1.0 }, { objet = "vis", quantite = 4.0 }]
+
+[[assembleuse.recette]]
+id = "blindage_moyenne"
+rayon = "vehicule"
+sortie = "blindage_moyenne"
+quantite = 1.0
+entrees = [{ objet = "plaque_blindee", quantite = 2.0 }, { objet = "vis", quantite = 8.0 }]
+
+[[assembleuse.recette]]
+id = "blindage_lourde"
+rayon = "vehicule"
+sortie = "blindage_lourde"
+quantite = 1.0
+entrees = [{ objet = "plaque_blindee", quantite = 3.0 }, { objet = "titane", quantite = 10.0 }, { objet = "vis", quantite = 8.0 }]
+
+[[assembleuse.recette]]
+id = "blindage_fortifiee"
+rayon = "vehicule"
+sortie = "blindage_fortifiee"
+quantite = 1.0
+entrees = [{ objet = "plaque_blindee", quantite = 5.0 }, { objet = "titane", quantite = 30.0 }, { objet = "fixation", quantite = 2.0 }]
 
 # D1176 (Preda, 17/12, Q-K226 : « les moules se fabriquent au Constructeur, se trouvent sur les épaves et dans les camps
 # de pillards, et certains s'achètent ») : le Constructeur fait les moules de la Fonderie comme un atelier (chargé, plan,
@@ -518,42 +780,791 @@ entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "barre", quantite = 2
 base_par_h = 2.0
 par_niveau = 0.10
 
+# D1603 (Preda, 22/12 : « le Constructeur est le dernier stade, qui va permettre de créer des items très complexes et des
+# kits ») : robots, bâtiments-véhicule, châssis, défense, modules, machines Gen. 2, moules et kits de bâtiment. `duree` : son
+# temps, en assemblages ordinaires ; `niveau` : le niveau du Constructeur qu'il faut. PROVISOIRE : tous les chiffres.
+# Robots et calcul
+[[constructeur.recette]]
+id = "robx_1"
+rayon = "robots"
+sortie = "robx_1"
+quantite = 1.0
+duree = 1.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "barre", quantite = 2.0 }, { objet = "fixation", quantite = 1.0 }]
+
+[[constructeur.recette]]
+id = "robot_ouvrier"
+rayon = "robots"
+sortie = "robot_ouvrier"
+quantite = 1.0
+duree = 1.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "vis", quantite = 8.0 }]
+
+[[constructeur.recette]]
+id = "androide_1"
+rayon = "robots"
+sortie = "androide_1"
+quantite = 1.0
+duree = 2.0
+ligue = "worker"
+entrees = [{ objet = "composite", quantite = 2.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "vis", quantite = 4.0 }]
+
+[[constructeur.recette]]
+id = "ia_bord"
+rayon = "robots"
+sortie = "ia_bord"
+quantite = 1.0
+duree = 1.0
+ligue = "worker"
+entrees = [{ objet = "calculateur", quantite = 1.0 }, { objet = "capteur", quantite = 1.0 }]
+
+[[constructeur.recette]]
+id = "baie_1"
+rayon = "robots"
+sortie = "baie_1"
+quantite = 1.0
+duree = 2.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "faisceau", quantite = 1.0 }, { objet = "fixation", quantite = 1.0 }]
+
+
+# Bâtiments-véhicule et blindages
+[[constructeur.recette]]
+id = "veh_poste"
+rayon = "vehicule"
+sortie = "veh_poste"
+quantite = 1.0
+duree = 1.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "capteur", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "composite", quantite = 2.0 }, { objet = "fixation", quantite = 1.0 }]
+
+[[constructeur.recette]]
+id = "veh_generateur"
+rayon = "vehicule"
+sortie = "veh_generateur"
+quantite = 1.0
+duree = 1.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "rouleau_b", quantite = 1.0 }, { objet = "cable_r", quantite = 2.0 }, { objet = "fixation", quantite = 1.0 }]
+
+[[constructeur.recette]]
+id = "veh_turbine"
+rayon = "vehicule"
+sortie = "veh_turbine"
+quantite = 1.0
+duree = 2.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "helice", quantite = 2.0 }, { objet = "moteur_elec", quantite = 2.0 }, { objet = "faisceau", quantite = 1.0 }, { objet = "composite", quantite = 1.0 }, { objet = "fixation", quantite = 1.0 }]
+
+[[constructeur.recette]]
+id = "veh_moteur"
+rayon = "vehicule"
+sortie = "veh_moteur"
+quantite = 1.0
+duree = 2.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "engrenage", quantite = 2.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "composite", quantite = 2.0 }, { objet = "fixation", quantite = 1.0 }]
+
+[[constructeur.recette]]
+id = "veh_combat"
+rayon = "vehicule"
+sortie = "veh_combat"
+quantite = 1.0
+duree = 2.0
+ligue = "worker"
+entrees = [{ objet = "plaque_blindee", quantite = 1.0 }, { objet = "moteur_elec", quantite = 2.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "poutre", quantite = 1.0 }, { objet = "fixation", quantite = 2.0 }]
+
+[[constructeur.recette]]
+id = "veh_structure"
+rayon = "vehicule"
+sortie = "veh_structure"
+quantite = 1.0
+duree = 2.0
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 3.0 }, { objet = "plaque", quantite = 1.0 }, { objet = "composite", quantite = 4.0 }, { objet = "fixation", quantite = 1.0 }]
+
+[[constructeur.recette]]
+id = "veh_atelier"
+rayon = "vehicule"
+sortie = "veh_atelier"
+quantite = 1.0
+duree = 2.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "engrenage", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "fixation", quantite = 2.0 }]
+
+[[constructeur.recette]]
+id = "moteur_m4"
+rayon = "vehicule"
+sortie = "moteur_m4"
+quantite = 1.0
+duree = 2.0
+ligue = "worker"
+entrees = [{ objet = "engrenage", quantite = 4.0 }, { objet = "moteur_elec", quantite = 2.0 }, { objet = "plaque", quantite = 2.0 }, { objet = "faisceau", quantite = 1.0 }]
+
+[[constructeur.recette]]
+id = "moteur_z8"
+rayon = "vehicule"
+sortie = "moteur_z8"
+quantite = 1.0
+duree = 2.0
+ligue = "worker"
+entrees = [{ objet = "helice", quantite = 4.0 }, { objet = "moteur_elec", quantite = 3.0 }, { objet = "plaque", quantite = 2.0 }, { objet = "capteur", quantite = 1.0 }, { objet = "titane", quantite = 10.0 }]
+
+
+# Châssis
+[[constructeur.recette]]
+id = "buggy"
+rayon = "chassis"
+sortie = "buggy"
+quantite = 1.0
+duree = 5.0
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 3.0 }, { objet = "plaque", quantite = 2.0 }, { objet = "composite", quantite = 18.0 }, { objet = "faisceau", quantite = 2.0 }, { objet = "fixation", quantite = 4.0 }]
+
+[[constructeur.recette]]
+id = "eclaireur"
+rayon = "chassis"
+sortie = "eclaireur"
+quantite = 1.0
+duree = 9.0
+niveau = 3
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 4.0 }, { objet = "plaque", quantite = 3.0 }, { objet = "composite", quantite = 16.0 }, { objet = "faisceau", quantite = 4.0 }, { objet = "capteur", quantite = 3.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "titane", quantite = 20.0 }, { objet = "fixation", quantite = 4.0 }]
+
+[[constructeur.recette]]
+id = "maraudeur"
+rayon = "chassis"
+sortie = "maraudeur"
+quantite = 1.0
+duree = 12.0
+niveau = 3
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 6.0 }, { objet = "plaque", quantite = 5.0 }, { objet = "plaque_blindee", quantite = 2.0 }, { objet = "composite", quantite = 24.0 }, { objet = "faisceau", quantite = 4.0 }, { objet = "moteur_elec", quantite = 2.0 }, { objet = "fixation", quantite = 6.0 }]
+
+[[constructeur.recette]]
+id = "chasseur"
+rayon = "chassis"
+sortie = "chasseur"
+quantite = 1.0
+duree = 12.0
+niveau = 3
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 3.0 }, { objet = "plaque", quantite = 4.0 }, { objet = "plaque_blindee", quantite = 2.0 }, { objet = "composite", quantite = 12.0 }, { objet = "faisceau", quantite = 4.0 }, { objet = "capteur", quantite = 1.0 }, { objet = "moteur_elec", quantite = 2.0 }, { objet = "titane", quantite = 30.0 }, { objet = "fixation", quantite = 4.0 }]
+
+[[constructeur.recette]]
+id = "cargo"
+rayon = "chassis"
+sortie = "cargo"
+quantite = 1.0
+duree = 12.0
+niveau = 3
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 8.0 }, { objet = "plaque", quantite = 6.0 }, { objet = "composite", quantite = 44.0 }, { objet = "faisceau", quantite = 4.0 }, { objet = "moteur_elec", quantite = 3.0 }, { objet = "fixation", quantite = 6.0 }]
+
+[[constructeur.recette]]
+id = "ravitailleur"
+rayon = "chassis"
+sortie = "ravitailleur"
+quantite = 1.0
+duree = 12.0
+niveau = 6
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 7.0 }, { objet = "plaque", quantite = 8.0 }, { objet = "composite", quantite = 38.0 }, { objet = "helice", quantite = 4.0 }, { objet = "faisceau", quantite = 4.0 }, { objet = "moteur_elec", quantite = 4.0 }, { objet = "fixation", quantite = 6.0 }]
+
+[[constructeur.recette]]
+id = "reparateur"
+rayon = "chassis"
+sortie = "reparateur"
+quantite = 1.0
+duree = 12.0
+niveau = 6
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 6.0 }, { objet = "plaque", quantite = 4.0 }, { objet = "composite", quantite = 24.0 }, { objet = "machine_bras", quantite = 3.0 }, { objet = "faisceau", quantite = 4.0 }, { objet = "circuit", quantite = 3.0 }, { objet = "fixation", quantite = 5.0 }]
+
+[[constructeur.recette]]
+id = "logistique"
+rayon = "chassis"
+sortie = "logistique"
+quantite = 1.0
+duree = 16.0
+niveau = 6
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 8.0 }, { objet = "plaque", quantite = 8.0 }, { objet = "composite", quantite = 36.0 }, { objet = "calculateur", quantite = 2.0 }, { objet = "capteur", quantite = 4.0 }, { objet = "faisceau", quantite = 4.0 }, { objet = "moteur_elec", quantite = 3.0 }, { objet = "fixation", quantite = 7.0 }]
+
+[[constructeur.recette]]
+id = "bombardier"
+rayon = "chassis"
+sortie = "bombardier"
+quantite = 1.0
+duree = 16.0
+niveau = 6
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 7.0 }, { objet = "plaque", quantite = 6.0 }, { objet = "plaque_blindee", quantite = 4.0 }, { objet = "composite", quantite = 30.0 }, { objet = "faisceau", quantite = 5.0 }, { objet = "moteur_elec", quantite = 4.0 }, { objet = "titane", quantite = 30.0 }, { objet = "fixation", quantite = 6.0 }]
+
+[[constructeur.recette]]
+id = "furtif"
+rayon = "chassis"
+sortie = "furtif"
+quantite = 1.0
+duree = 20.0
+niveau = 10
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 3.0 }, { objet = "plaque", quantite = 4.0 }, { objet = "plaque_blindee", quantite = 4.0 }, { objet = "composite", quantite = 16.0 }, { objet = "capteur", quantite = 6.0 }, { objet = "calculateur", quantite = 3.0 }, { objet = "faisceau", quantite = 8.0 }, { objet = "moteur_elec", quantite = 3.0 }, { objet = "titane", quantite = 120.0 }, { objet = "fixation", quantite = 5.0 }]
+
+[[constructeur.recette]]
+id = "destroyer"
+rayon = "chassis"
+sortie = "destroyer"
+quantite = 1.0
+duree = 28.0
+niveau = 10
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 14.0 }, { objet = "plaque", quantite = 9.0 }, { objet = "plaque_blindee", quantite = 9.0 }, { objet = "composite", quantite = 44.0 }, { objet = "faisceau", quantite = 8.0 }, { objet = "moteur_elec", quantite = 4.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "fixation", quantite = 12.0 }]
+
+[[constructeur.recette]]
+id = "porte_vaisseaux"
+rayon = "chassis"
+sortie = "porte_vaisseaux"
+quantite = 1.0
+duree = 36.0
+niveau = 12
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 20.0 }, { objet = "plaque", quantite = 14.0 }, { objet = "plaque_blindee", quantite = 8.0 }, { objet = "composite", quantite = 80.0 }, { objet = "faisceau", quantite = 10.0 }, { objet = "moteur_elec", quantite = 8.0 }, { objet = "calculateur", quantite = 2.0 }, { objet = "fixation", quantite = 16.0 }]
+
+[[constructeur.recette]]
+id = "cuirasse"
+rayon = "chassis"
+sortie = "cuirasse"
+quantite = 1.0
+duree = 60.0
+niveau = 16
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 26.0 }, { objet = "plaque", quantite = 20.0 }, { objet = "plaque_blindee", quantite = 26.0 }, { objet = "composite", quantite = 80.0 }, { objet = "faisceau", quantite = 14.0 }, { objet = "moteur_elec", quantite = 8.0 }, { objet = "calculateur", quantite = 3.0 }, { objet = "titane", quantite = 80.0 }, { objet = "fixation", quantite = 20.0 }]
+
+[[constructeur.recette]]
+id = "station_radar"
+rayon = "chassis"
+sortie = "station_radar"
+quantite = 1.0
+duree = 90.0
+niveau = 20
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 40.0 }, { objet = "plaque", quantite = 30.0 }, { objet = "composite", quantite = 200.0 }, { objet = "faisceau", quantite = 20.0 }, { objet = "capteur", quantite = 30.0 }, { objet = "calculateur", quantite = 5.0 }, { objet = "moteur_elec", quantite = 8.0 }, { objet = "fixation", quantite = 24.0 }]
+
+[[constructeur.recette]]
+id = "station_marchande"
+rayon = "chassis"
+sortie = "station_marchande"
+quantite = 1.0
+duree = 90.0
+niveau = 20
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 50.0 }, { objet = "plaque", quantite = 34.0 }, { objet = "composite", quantite = 240.0 }, { objet = "faisceau", quantite = 20.0 }, { objet = "moteur_elec", quantite = 10.0 }, { objet = "calculateur", quantite = 3.0 }, { objet = "fixation", quantite = 30.0 }]
+
+
+# Défense
+[[constructeur.recette]]
+id = "tourelle_normale_1"
+rayon = "defense"
+sortie = "tourelle_normale_1"
+quantite = 1.0
+duree = 2.0
+ligue = "worker"
+entrees = [{ objet = "plaque_blindee", quantite = 1.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "poutre", quantite = 1.0 }, { objet = "barre", quantite = 8.0 }, { objet = "fixation", quantite = 1.0 }]
+
+[[constructeur.recette]]
+id = "tourelle_percante_1"
+rayon = "defense"
+sortie = "tourelle_percante_1"
+quantite = 1.0
+duree = 2.0
+ligue = "worker"
+entrees = [{ objet = "plaque_blindee", quantite = 1.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "poutre", quantite = 3.0 }, { objet = "fixation", quantite = 1.0 }]
+
+[[constructeur.recette]]
+id = "tourelle_siege_1"
+rayon = "defense"
+sortie = "tourelle_siege_1"
+quantite = 1.0
+duree = 2.0
+ligue = "worker"
+entrees = [{ objet = "plaque_blindee", quantite = 1.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "poutre", quantite = 1.0 }, { objet = "disque", quantite = 4.0 }, { objet = "fixation", quantite = 1.0 }]
+
+[[constructeur.recette]]
+id = "tourelle_magique_1"
+rayon = "defense"
+sortie = "tourelle_magique_1"
+quantite = 1.0
+duree = 2.0
+ligue = "worker"
+entrees = [{ objet = "plaque_blindee", quantite = 1.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "circuit", quantite = 2.0 }, { objet = "capteur", quantite = 1.0 }, { objet = "rouleau_b", quantite = 1.0 }, { objet = "fixation", quantite = 1.0 }]
+
+[[constructeur.recette]]
+id = "tourelle_chaos_1"
+rayon = "defense"
+sortie = "tourelle_chaos_1"
+quantite = 1.0
+duree = 2.0
+ligue = "worker"
+entrees = [{ objet = "plaque_blindee", quantite = 1.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "demi", quantite = 4.0 }, { objet = "croisillon", quantite = 2.0 }, { objet = "fixation", quantite = 1.0 }]
+
+[[constructeur.recette]]
+id = "tourelle_heros_1"
+rayon = "defense"
+sortie = "tourelle_heros_1"
+quantite = 1.0
+duree = 2.0
+ligue = "worker"
+entrees = [{ objet = "plaque_blindee", quantite = 1.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "circuit", quantite = 3.0 }, { objet = "disque_j", quantite = 2.0 }, { objet = "fixation", quantite = 1.0 }]
+
+[[constructeur.recette]]
+id = "gen_bouclier_1"
+rayon = "defense"
+sortie = "gen_bouclier_1"
+quantite = 1.0
+duree = 5.0
+niveau = 3
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "rouleau_b", quantite = 2.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "cellule_energie", quantite = 1.0 }, { objet = "fixation", quantite = 2.0 }]
+
+[[constructeur.recette]]
+id = "radar_perimetre_1"
+rayon = "defense"
+sortie = "radar_perimetre_1"
+quantite = 1.0
+duree = 2.0
+ligue = "worker"
+entrees = [{ objet = "capteur", quantite = 2.0 }, { objet = "circuit", quantite = 2.0 }, { objet = "plaque", quantite = 1.0 }, { objet = "cable_b", quantite = 1.0 }]
+
+[[constructeur.recette]]
+id = "reacteur_dorsal"
+rayon = "defense"
+sortie = "reacteur_dorsal"
+quantite = 1.0
+duree = 5.0
+niveau = 6
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "helice", quantite = 2.0 }, { objet = "moteur_elec", quantite = 4.0 }, { objet = "faisceau", quantite = 2.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "cellule_energie", quantite = 2.0 }, { objet = "titane", quantite = 15.0 }]
+
+[[constructeur.recette]]
+id = "charge_breche"
+rayon = "defense"
+sortie = "charge_breche"
+quantite = 1.0
+duree = 12.0
+niveau = 15
+ligue = "worker"
+entrees = [{ objet = "plaque_blindee", quantite = 4.0 }, { objet = "plaque_r", quantite = 4.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "munitions_siege", quantite = 200.0 }, { objet = "carburant", quantite = 100.0 }, { objet = "uranium", quantite = 10.0 }]
+
+
+# Modules
+[[constructeur.recette]]
+id = "regulateur"
+rayon = "modules"
+sortie = "regulateur"
+quantite = 1.0
+duree = 5.0
+niveau = 3
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "calculateur", quantite = 2.0 }, { objet = "capteur", quantite = 3.0 }, { objet = "faisceau", quantite = 2.0 }, { objet = "fixation", quantite = 2.0 }]
+
+[[constructeur.recette]]
+id = "economiseur"
+rayon = "modules"
+sortie = "economiseur"
+quantite = 1.0
+duree = 5.0
+niveau = 3
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 3.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "capteur", quantite = 2.0 }, { objet = "rouleau_r", quantite = 3.0 }, { objet = "fixation", quantite = 2.0 }]
+
+[[constructeur.recette]]
+id = "refroidisseur"
+rayon = "modules"
+sortie = "refroidisseur"
+quantite = 1.0
+duree = 5.0
+niveau = 3
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "helice", quantite = 4.0 }, { objet = "moteur_elec", quantite = 2.0 }, { objet = "rouleau_b", quantite = 2.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "fixation", quantite = 2.0 }]
+
+[[constructeur.recette]]
+id = "presse"
+rayon = "modules"
+sortie = "presse"
+quantite = 1.0
+duree = 5.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 6.0 }, { objet = "poutre", quantite = 6.0 }, { objet = "moteur_elec", quantite = 4.0 }, { objet = "circuit", quantite = 4.0 }, { objet = "fixation", quantite = 6.0 }]
+
+[[constructeur.recette]]
+id = "packageur"
+rayon = "modules"
+sortie = "packageur"
+quantite = 1.0
+duree = 5.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 4.0 }, { objet = "poutre", quantite = 2.0 }, { objet = "machine_bras", quantite = 2.0 }, { objet = "composite", quantite = 2.0 }, { objet = "fixation", quantite = 3.0 }]
+
+[[constructeur.recette]]
+id = "bras_chargeur"
+rayon = "modules"
+sortie = "bras_chargeur"
+quantite = 1.0
+duree = 2.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "machine_bras", quantite = 2.0 }, { objet = "fixation", quantite = 3.0 }]
+
+
+# Train
+[[constructeur.recette]]
+id = "chassis_train"
+rayon = "train"
+sortie = "chassis_train"
+quantite = 1.0
+duree = 20.0
+niveau = 6
+ligue = "worker"
+entrees = [{ objet = "plan_chassis_train", quantite = 1.0 }, { objet = "plaque", quantite = 9.0 }, { objet = "poutre", quantite = 8.0 }, { objet = "composite", quantite = 30.0 }, { objet = "moteur_elec", quantite = 4.0 }, { objet = "faisceau", quantite = 4.0 }, { objet = "fixation", quantite = 8.0 }]
+
+
+# Machines des lignes
+[[constructeur.recette]]
+id = "machine_tapis2"
+rayon = "machines"
+sortie = "machine_tapis2"
+quantite = 4.0
+duree = 1.0
+ligue = "worker"
+entrees = [{ objet = "machine_tapis", quantite = 4.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }]
+
+[[constructeur.recette]]
+id = "machine_pont"
+rayon = "machines"
+sortie = "machine_pont"
+quantite = 1.0
+duree = 1.0
+ligue = "worker"
+entrees = [{ objet = "machine_tapis", quantite = 2.0 }, { objet = "poutre", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }]
+
+[[constructeur.recette]]
+id = "machine_aiguilleur2"
+rayon = "machines"
+sortie = "machine_aiguilleur2"
+quantite = 1.0
+duree = 1.0
+ligue = "worker"
+entrees = [{ objet = "machine_aiguilleur", quantite = 1.0 }, { objet = "faisceau", quantite = 1.0 }, { objet = "circuit", quantite = 2.0 }]
+
+[[constructeur.recette]]
+id = "machine_coupeuse2"
+rayon = "machines"
+sortie = "machine_coupeuse2"
+quantite = 1.0
+duree = 2.0
+ligue = "worker"
+entrees = [{ objet = "machine_coupeuse", quantite = 1.0 }, { objet = "faisceau", quantite = 1.0 }, { objet = "circuit", quantite = 2.0 }]
+
+[[constructeur.recette]]
+id = "machine_formeuse2"
+rayon = "machines"
+sortie = "machine_formeuse2"
+quantite = 1.0
+duree = 2.0
+ligue = "worker"
+entrees = [{ objet = "machine_formeuse", quantite = 1.0 }, { objet = "matrice_formeuse", quantite = 3.0 }, { objet = "faisceau", quantite = 1.0 }, { objet = "circuit", quantite = 2.0 }]
+
+[[constructeur.recette]]
+id = "machine_tourneuse2"
+rayon = "machines"
+sortie = "machine_tourneuse2"
+quantite = 1.0
+duree = 2.0
+ligue = "worker"
+entrees = [{ objet = "machine_tourneuse", quantite = 1.0 }, { objet = "faisceau", quantite = 1.0 }, { objet = "circuit", quantite = 2.0 }]
+
+[[constructeur.recette]]
+id = "machine_empileuse2"
+rayon = "machines"
+sortie = "machine_empileuse2"
+quantite = 1.0
+duree = 2.0
+ligue = "worker"
+entrees = [{ objet = "machine_empileuse", quantite = 1.0 }, { objet = "faisceau", quantite = 1.0 }, { objet = "circuit", quantite = 2.0 }]
+
+[[constructeur.recette]]
+id = "machine_peintre2"
+rayon = "machines"
+sortie = "machine_peintre2"
+quantite = 1.0
+duree = 2.0
+ligue = "worker"
+entrees = [{ objet = "machine_peintre", quantite = 1.0 }, { objet = "faisceau", quantite = 1.0 }, { objet = "circuit", quantite = 2.0 }]
+
+[[constructeur.recette]]
+id = "machine_melangeur"
+rayon = "machines"
+sortie = "machine_melangeur"
+quantite = 1.0
+duree = 1.0
+ligue = "worker"
+entrees = [{ objet = "machine_pompe", quantite = 1.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "disque", quantite = 1.0 }]
+
+
 # Moules de la Fonderie
 [[constructeur.recette]]
 id = "moule_disque"
-ligue = "worker"
+rayon = "moules"
 sortie = "moule_disque"
 quantite = 1.0
-entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "disque", quantite = 1.0 }, { objet = "fixation", quantite = 2.0 }]
+duree = 2.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "barre", quantite = 2.0 }, { objet = "vis", quantite = 8.0 }]
 
 [[constructeur.recette]]
 id = "moule_carre"
-ligue = "worker"
+rayon = "moules"
 sortie = "moule_carre"
 quantite = 1.0
-entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "ecrou", quantite = 1.0 }, { objet = "fixation", quantite = 2.0 }]
+duree = 2.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "barre", quantite = 4.0 }, { objet = "vis", quantite = 8.0 }]
 
 [[constructeur.recette]]
 id = "moule_etoile"
-ligue = "worker"
+rayon = "moules"
 sortie = "moule_etoile"
 quantite = 1.0
-entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "croisillon", quantite = 1.0 }, { objet = "fixation", quantite = 2.0 }]
+duree = 2.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "matrice_formeuse", quantite = 1.0 }, { objet = "barre", quantite = 4.0 }, { objet = "fixation", quantite = 2.0 }]
 
 [[constructeur.recette]]
 id = "moule_moulin"
-ligue = "worker"
+rayon = "moules"
 sortie = "moule_moulin"
 quantite = 1.0
-entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "helice", quantite = 1.0 }, { objet = "fixation", quantite = 2.0 }]
+duree = 2.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "matrice_formeuse", quantite = 1.0 }, { objet = "disque", quantite = 2.0 }, { objet = "fixation", quantite = 2.0 }]
+
+
+# Kits de bâtiment
+[[constructeur.recette]]
+id = "kit_recycleur"
+rayon = "batiments"
+sortie = "kit_recycleur"
+quantite = 1.0
+duree = 12.0
+niveau = 2
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 5.0 }, { objet = "plaque", quantite = 3.0 }, { objet = "composite", quantite = 25.0 }, { objet = "moteur_elec", quantite = 4.0 }, { objet = "circuit", quantite = 2.0 }, { objet = "fixation", quantite = 5.0 }]
+
+[[constructeur.recette]]
+id = "kit_caserne"
+rayon = "batiments"
+sortie = "kit_caserne"
+quantite = 1.0
+duree = 12.0
+niveau = 3
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 8.0 }, { objet = "plaque", quantite = 5.0 }, { objet = "composite", quantite = 29.0 }, { objet = "moteur_elec", quantite = 2.0 }, { objet = "circuit", quantite = 4.0 }, { objet = "fixation", quantite = 5.0 }]
+
+[[constructeur.recette]]
+id = "kit_fonderie"
+rayon = "batiments"
+sortie = "kit_fonderie"
+quantite = 1.0
+duree = 16.0
+niveau = 3
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 8.0 }, { objet = "plaque", quantite = 8.0 }, { objet = "composite", quantite = 31.0 }, { objet = "moteur_elec", quantite = 4.0 }, { objet = "faisceau", quantite = 3.0 }, { objet = "circuit", quantite = 3.0 }, { objet = "fixation", quantite = 7.0 }]
+
+[[constructeur.recette]]
+id = "kit_radar"
+rayon = "batiments"
+sortie = "kit_radar"
+quantite = 1.0
+duree = 12.0
+niveau = 5
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 6.0 }, { objet = "plaque", quantite = 3.0 }, { objet = "composite", quantite = 28.0 }, { objet = "capteur", quantite = 8.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "fixation", quantite = 5.0 }]
+
+[[constructeur.recette]]
+id = "kit_gare"
+rayon = "batiments"
+sortie = "kit_gare"
+quantite = 1.0
+duree = 16.0
+niveau = 5
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 14.0 }, { objet = "plaque", quantite = 7.0 }, { objet = "composite", quantite = 33.0 }, { objet = "moteur_elec", quantite = 3.0 }, { objet = "circuit", quantite = 4.0 }, { objet = "fixation", quantite = 6.0 }]
+
+[[constructeur.recette]]
+id = "kit_bourse"
+rayon = "batiments"
+sortie = "kit_bourse"
+quantite = 1.0
+duree = 16.0
+niveau = 5
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 6.0 }, { objet = "plaque", quantite = 4.0 }, { objet = "composite", quantite = 33.0 }, { objet = "calculateur", quantite = 4.0 }, { objet = "faisceau", quantite = 4.0 }, { objet = "circuit", quantite = 4.0 }, { objet = "fixation", quantite = 5.0 }]
+
+[[constructeur.recette]]
+id = "kit_lance_missiles"
+rayon = "batiments"
+sortie = "kit_lance_missiles"
+quantite = 1.0
+duree = 20.0
+niveau = 6
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 10.0 }, { objet = "plaque", quantite = 7.0 }, { objet = "plaque_blindee", quantite = 4.0 }, { objet = "composite", quantite = 33.0 }, { objet = "moteur_elec", quantite = 4.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "fixation", quantite = 7.0 }]
+
+[[constructeur.recette]]
+id = "kit_cuisine"
+rayon = "batiments"
+sortie = "kit_cuisine"
+quantite = 1.0
+duree = 20.0
+niveau = 6
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 6.0 }, { objet = "plaque", quantite = 10.0 }, { objet = "composite", quantite = 45.0 }, { objet = "moteur_elec", quantite = 4.0 }, { objet = "helice", quantite = 4.0 }, { objet = "circuit", quantite = 5.0 }, { objet = "faisceau", quantite = 4.0 }, { objet = "fixation", quantite = 6.0 }]
+
+[[constructeur.recette]]
+id = "kit_faconneuse"
+rayon = "batiments"
+sortie = "kit_faconneuse"
+quantite = 1.0
+duree = 20.0
+niveau = 8
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 10.0 }, { objet = "plaque", quantite = 10.0 }, { objet = "composite", quantite = 37.0 }, { objet = "moteur_elec", quantite = 6.0 }, { objet = "faisceau", quantite = 4.0 }, { objet = "circuit", quantite = 4.0 }, { objet = "fixation", quantite = 7.0 }]
+
+[[constructeur.recette]]
+id = "kit_assembleuse"
+rayon = "batiments"
+sortie = "kit_assembleuse"
+quantite = 1.0
+duree = 20.0
+niveau = 8
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 8.0 }, { objet = "plaque", quantite = 6.0 }, { objet = "composite", quantite = 34.0 }, { objet = "machine_bras", quantite = 4.0 }, { objet = "faisceau", quantite = 4.0 }, { objet = "circuit", quantite = 3.0 }, { objet = "fixation", quantite = 6.0 }]
+
+[[constructeur.recette]]
+id = "kit_constructeur"
+rayon = "batiments"
+sortie = "kit_constructeur"
+quantite = 1.0
+duree = 20.0
+niveau = 8
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 9.0 }, { objet = "plaque", quantite = 6.0 }, { objet = "composite", quantite = 33.0 }, { objet = "machine_bras", quantite = 4.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "faisceau", quantite = 2.0 }, { objet = "fixation", quantite = 6.0 }]
+
+[[constructeur.recette]]
+id = "kit_fusionneur"
+rayon = "batiments"
+sortie = "kit_fusionneur"
+quantite = 1.0
+duree = 28.0
+niveau = 10
+ligue = "worker"
+entrees = [{ objet = "poutre", quantite = 9.0 }, { objet = "plaque", quantite = 6.0 }, { objet = "plaque_blindee", quantite = 4.0 }, { objet = "composite", quantite = 37.0 }, { objet = "cellule_energie", quantite = 4.0 }, { objet = "calculateur", quantite = 3.0 }, { objet = "rouleau_b", quantite = 4.0 }, { objet = "fixation", quantite = 5.0 }]
 
 # D943 : à l'Assembleuse (ligue Worker), un plan, gen1 Gen I, des plaques et des faisceaux donnent une Gen II (D1149 : la
 # maquette remplace les fils par un faisceau électrique). PROVISOIRE (Q-K154).
 [assembleuse.plans]
 gen1 = 3.0
-plaques = 2.0
+plaques = 1.0
 faisceaux = 1.0
 prix_pct = 50.0
+
+# D1607, D1610 : un atelier (Fonderie, Façonneuse, Chantier, Assembleuse, Constructeur) garde des commandes en attente, qui
+# s'enchaînent : `places` au niveau 0, une de plus tous les `tous_les` niveaux. D1614 : elles se rechargent à l'Entrepôt ; le
+# Bras chargeur y range ce qui est fini. D1611 : avec lui, l'atelier suit des consignes (garder N en stock) :
+# `consignes` au niveau 0, une de plus tous les `consignes_tous_les` ; il refait un objet quand il en reste
+# `consigne_pct` % ou moins. `attente_h` : un atelier sans matières regarde l'Entrepôt à cet intervalle. PROVISOIRE : les
+# chiffres.
+[file_ateliers]
+places = 6
+tous_les = 5
+bras = "bras_chargeur"
+consignes = 4
+consignes_tous_les = 2
+consigne_pct = 50.0
+attente_h = 0.5
+
+# D1616 : les commandes d'un Worker, une par rang : pour demain, sous deux jours, sous trois jours. Elles se renouvellent à
+# l'heure de celles de la Capitale. Chacune demande, par jour, pour valeur_tx de marchandise (prix de Sellr) par kilo de roche
+# que son Excavation sort en une heure, sans dépasser roche_part_max de cette roche, et paie prime_pct de plus que Sellr ; la
+# dernière ajoute un lot. PROVISOIRE : durées, valeurs, primes, clients, lots.
+[commandes_jour]
+
+[[commandes_jour.rang]]
+jours = 1
+ateliers = ["faconneuse", "assembleuse"]
+valeur_tx = 2.0
+roche_part_max = 0.3
+prime_pct = 50.0
+clients = ["coop_miniere", "astrocasse", "latter_electronics"]
+
+[[commandes_jour.rang]]
+jours = 2
+ateliers = ["assembleuse"]
+valeur_tx = 4.0
+roche_part_max = 0.4
+prime_pct = 60.0
+clients = ["coop_miniere", "astrocasse", "latter_electronics"]
+
+[[commandes_jour.rang]]
+jours = 3
+ateliers = ["constructeur"]
+valeur_tx = 8.0
+roche_part_max = 0.6
+prime_pct = 80.0
+clients = ["coop_miniere", "astrocasse", "latter_electronics"]
+lot = true
+
+[[commandes_jour.lot]]
+objet = "titane"
+quantite = 20.0
+
+[[commandes_jour.lot]]
+objet = "lithium"
+quantite = 4.0
+
+[[commandes_jour.lot]]
+objet = "cellule_energie"
+quantite = 3.0
+
+[[commandes_jour.lot]]
+objet = "calculateur"
+quantite = 3.0
+
+[[commandes_jour.lot]]
+objet = "kit_soute_n1"
+quantite = 3.0
+
+[[commandes_jour.lot]]
+objet = "kit_generateur_n1"
+quantite = 3.0
+
+[[commandes_jour.lot]]
+objet = "machine_tapis2"
+quantite = 6.0
+
+[[commandes_jour.lot]]
+objet = "machine_coupeuse2"
+quantite = 1.0
+
+[[commandes_jour.lot]]
+objet = "machine_tourneuse2"
+quantite = 1.0
+
+[[commandes_jour.lot]]
+objet = "moule_disque"
+quantite = 1.0
 
 [modules_ligne]
 vidage = "module_vidage"
@@ -590,26 +1601,28 @@ packageur = "packageur"
 base_par_h = 2.0
 par_niveau = 0.10
 
+# D1603 : le Chantier, ouvert à tous, garde ce qui fait tourner une base (la Centrale, le châssis du train), en recettes
+# simples et gourmandes ; les Workers font la même chose avec moins de matière, et tout le reste, dans leurs ateliers.
 [[chantier.recette]]
 id = "pompe_1"
 sortie = "pompe_1"
 quantite = 1.0
 module = "presse"
-entrees = [{ objet = "plaque", quantite = 4.0 }, { objet = "fil", quantite = 2.0 }]
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "fil", quantite = 2.0 }]
 
 [[chantier.recette]]
 id = "chaudiere_1"
 sortie = "chaudiere_1"
 quantite = 1.0
 module = "presse"
-entrees = [{ objet = "plaque", quantite = 6.0 }, { objet = "fil", quantite = 2.0 }]
+entrees = [{ objet = "plaque", quantite = 3.0 }, { objet = "fil", quantite = 2.0 }]
 
 [[chantier.recette]]
 id = "turbine_1"
 sortie = "turbine_1"
 quantite = 1.0
 module = "presse"
-entrees = [{ objet = "plaque", quantite = 5.0 }, { objet = "fil", quantite = 4.0 }]
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "fil", quantite = 6.0 }]
 
 # D944 : le train de la ligue Logistic, fabriqué par les Workers (presse du Chantier) et revendu au Comptoir ; seul un
 # joueur Logistic le met en service. PROVISOIRE (Q-K156) : recettes.
@@ -620,65 +1633,91 @@ id = "chassis_train"
 sortie = "chassis_train"
 quantite = 1.0
 module = "presse"
-entrees = [{ objet = "plan_chassis_train", quantite = 1.0 }, { objet = "plaque", quantite = 30.0 }, { objet = "fil", quantite = 10.0 }]
-
-[[chantier.recette]]
-id = "moteur_rail"
-sortie = "moteur_rail"
-quantite = 1.0
-module = "presse"
-ligue = "worker"
-entrees = [{ objet = "plaque", quantite = 10.0 }, { objet = "fil", quantite = 15.0 }]
-
-[[chantier.recette]]
-id = "wagon"
-sortie = "wagon"
-quantite = 1.0
-module = "presse"
-ligue = "worker"
-entrees = [{ objet = "plaque", quantite = 20.0 }, { objet = "fil", quantite = 5.0 }]
-
-# D982 : les missiles des Raiders, faits par les Workers (presse du Chantier). PROVISOIRE (Q-K181) : recettes.
-[[chantier.recette]]
-id = "missile_assaut_1"
-sortie = "missile_assaut_1"
-quantite = 1.0
-module = "presse"
-ligue = "worker"
-entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "fil", quantite = 3.0 }, { objet = "carburant", quantite = 10.0 }]
-
-[[chantier.recette]]
-id = "missile_assaut_2"
-sortie = "missile_assaut_2"
-quantite = 1.0
-module = "presse"
-ligue = "worker"
-entrees = [{ objet = "missile_assaut_1", quantite = 1.0 }, { objet = "plaque", quantite = 2.0 }, { objet = "fil", quantite = 4.0 }]
-
-[[chantier.recette]]
-id = "contremesure_1"
-sortie = "contremesure_1"
-quantite = 1.0
-module = "presse"
-ligue = "worker"
-entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "fil", quantite = 3.0 }]
-
-[[chantier.recette]]
-id = "contremesure_2"
-sortie = "contremesure_2"
-quantite = 1.0
-module = "presse"
-ligue = "worker"
-entrees = [{ objet = "contremesure_1", quantite = 1.0 }, { objet = "plaque", quantite = 1.0 }, { objet = "fil", quantite = 4.0 }]
+entrees = [{ objet = "plan_chassis_train", quantite = 1.0 }, { objet = "plaque", quantite = 12.0 }, { objet = "fil", quantite = 20.0 }]
 
 [fusionneur]
 # Combiner des équipements identiques (D572) : « nombre » objets de génération n → 1 de génération
 # n + saut, jusqu'à la génération 2 (D904 : Gen. 2 partout ; avant, 5). Exemple de Preda : 10 objets → 1 objet deux crans au-dessus.
 # PROVISOIRE.
-# D911 : plus d'objets d'origine ; PROVISOIRE (Q-K139) : 10 Gen I → 1 Gen II.
-nombre = 10
+# D911 : plus d'objets d'origine. D1605 : 5 Gen I → 1 Gen II (10 avant : dix coûtaient deux fois et demie le prix du plan
+# de l'Assembleuse, personne n'aurait fusionné) ; cinq coûtent un peu plus que le plan, sans plan à acheter. PROVISOIRE.
+nombre = 5
 saut = 1
 generation_max = 2
+
+# D1606 (Preda, 22/12 : « le fusionneur va permettre de fusionner plusieurs kits très complexes … on va pouvoir avoir direct
+# un kit soute level 30 par exemple ») : un kit par emplacement de véhicule. Le Constructeur fait ceux de niveau 1 ; un kit
+# de niveau n en vaut n × (n + 1) / 2. Le Fusionneur monte jusqu'au niveau niveau_base + le sien et brûle une cellule
+# d'énergie par tranche de unites_par_cellule. `vente` : le rachat du niveau 1. PROVISOIRE : tous les chiffres.
+[fusionneur.kits]
+niveau_base = 10
+cellule = "cellule_energie"
+unites_par_cellule = 20
+# D1627 : la première fusion à chacun de ces niveaux se fête à l'écran. PROVISOIRE.
+palier_fete = 10
+
+[[fusionneur.kits.kit]]
+id = "kit_soute"
+equipement = "soute"
+vente = 165.0
+duree = 0.6
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "composite", quantite = 1.0 }, { objet = "barre", quantite = 2.0 }, { objet = "vis", quantite = 2.0 }]
+
+[[fusionneur.kits.kit]]
+id = "kit_cuve"
+equipement = "veh_cuve"
+vente = 172.0
+duree = 0.6
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "disque", quantite = 1.0 }, { objet = "composite", quantite = 1.0 }, { objet = "vis", quantite = 4.0 }]
+
+[[fusionneur.kits.kit]]
+id = "kit_poste"
+equipement = "veh_poste"
+vente = 206.0
+duree = 0.6
+entrees = [{ objet = "circuit", quantite = 2.0 }, { objet = "capteur", quantite = 1.0 }, { objet = "fixation", quantite = 1.0 }, { objet = "barre", quantite = 2.0 }]
+
+[[fusionneur.kits.kit]]
+id = "kit_generateur"
+equipement = "veh_generateur"
+vente = 159.0
+duree = 0.6
+entrees = [{ objet = "rouleau_b", quantite = 1.0 }, { objet = "cable_r", quantite = 2.0 }, { objet = "fixation", quantite = 1.0 }]
+
+[[fusionneur.kits.kit]]
+id = "kit_moteur"
+equipement = "veh_moteur"
+vente = 144.0
+duree = 0.6
+entrees = [{ objet = "engrenage", quantite = 1.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "vis", quantite = 4.0 }]
+
+[[fusionneur.kits.kit]]
+id = "kit_turbine"
+equipement = "veh_turbine"
+vente = 145.0
+duree = 0.6
+entrees = [{ objet = "helice", quantite = 1.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "vis", quantite = 4.0 }]
+
+[[fusionneur.kits.kit]]
+id = "kit_combat"
+equipement = "veh_combat"
+vente = 157.0
+duree = 0.6
+entrees = [{ objet = "poutre", quantite = 1.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "vis", quantite = 4.0 }]
+
+[[fusionneur.kits.kit]]
+id = "kit_structure"
+equipement = "veh_structure"
+vente = 166.0
+duree = 0.6
+entrees = [{ objet = "poutre", quantite = 2.0 }, { objet = "composite", quantite = 2.0 }, { objet = "vis", quantite = 2.0 }]
+
+[[fusionneur.kits.kit]]
+id = "kit_outillage"
+equipement = "veh_atelier"
+vente = 162.0
+duree = 0.6
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "circuit", quantite = 1.0 }, { objet = "vis", quantite = 4.0 }]
 
 # D988 : les recherches (une à la fois, payée au départ, durée en secondes réelles). Elles ouvrent les profondeurs de
 # l'Excavation et les nappes profondes des pompes de la Centrale (D916). PROVISOIRE (Q-K186) : prix et durées.
@@ -691,6 +1730,32 @@ id = "sous_sol_100m"
 prix_tx = 6000
 duree_s = 86400
 robots = 3
+
+# D1624 : les étages profonds demandent des composants (D1332), que le Worker fabrique et que les enseignes vendent :
+# des pompes contre l'eau, des turbines pour l'air. PROVISOIRE.
+[[recherche]]
+id = "sous_sol_200m"
+prix_tx = 20000
+duree_s = 172800
+robots = 6
+avant = "sous_sol_100m"
+materiaux = [{ objet = "pompe_1", quantite = 6 }, { objet = "faisceau", quantite = 20 }]
+
+[[recherche]]
+id = "sous_sol_350m"
+prix_tx = 60000
+duree_s = 259200
+robots = 9
+avant = "sous_sol_200m"
+materiaux = [{ objet = "pompe_1", quantite = 12 }, { objet = "turbine_1", quantite = 6 }, { objet = "regulateur", quantite = 2 }]
+
+[[recherche]]
+id = "sous_sol_500m"
+prix_tx = 150000
+duree_s = 345600
+robots = 12
+avant = "sous_sol_350m"
+materiaux = [{ objet = "pompe_1", quantite = 20 }, { objet = "turbine_1", quantite = 12 }, { objet = "refroidisseur", quantite = 6 }]
 
 [[recherche]]
 id = "gisement_50m"

@@ -23,6 +23,7 @@
   import { ouverts } from '../../lib/onglets.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
+  import { aUneFile } from '../../lib/ateliers';
   import { batimentVise, pret, statutDebut, TUTO } from '../../lib/visio.svelte';
   import { causeCentrale, type Remede, remedes, texteSurcharge, vider } from '../../lib/remedes';
   import { CHEMIN_METROPOLE } from '../../lib/ecrans';
@@ -78,10 +79,11 @@
   const marge = $derived(net - demande);
   const centrale = $derived(vue.etat.centrale);
   const placesLibres = $derived(centrale.outils.filter((x) => x === null).length);
-  const pctStock = $derived(
-    // D1475 : le plus plein de l'Entrée et de la Sortie.
-    Math.max(0, ...(stockage?.entree && stockage.sortie ? [stockage.entree, stockage.sortie] : stockage ? [stockage] : []).map((x) => (x.capacite_kg > 0 ? (x.poids_kg / x.capacite_kg) * 100 : 0))),
-  );
+  /** D1623 : ce qui peut bloquer, la Sortie s'il en a une ; une Entrée pleine a de quoi travailler. */
+  const pctStock = $derived.by(() => {
+    const x = stockage?.entree && stockage.sortie ? stockage.sortie : stockage;
+    return x && x.capacite_kg > 0 ? (x.poids_kg / x.capacite_kg) * 100 : 0;
+  });
 
   // D997 (Preda : « enlève les "Prochaine action conseillée", ça déconcentre ») : seule reste l'alerte d'un bâtiment
   // infesté par l'Essaim (D694, D1127), que l'équipe de maintenance du Chantier désinfecte.
@@ -227,7 +229,7 @@
         return { titre: frein !== null ? texteFrein(vue, jeu.catalogue!, id, frein) : portrait.texte, texte: '' };
       case 'stockage':
         return {
-          titre: remplir(v.stockage, { n: nombre(pctStock) }),
+          titre: remplir(stockage?.entree && stockage.sortie ? v.stockage_sortie : v.stockage, { n: nombre(pctStock) }),
           texte: pctStock >= 90 ? v.stockage_plein : '',
         };
       case 'contenu':
@@ -393,7 +395,8 @@
       <!-- L'état en une ligne (v4) ; la Salle des machines dit déjà tout de ses lignes. -->
       <!-- D916, D917 (Preda : « pas besoin de renseigner combien consomme un bâtiment dans sa page ») : pas de ligne
            « Niveau 0 · consomme … MW » ; seulement s'il y a un souci. -->
-      {#if !infeste && !(id === 'centrale' && !cause && ['machines', 'pompe', 'chaudiere', 'turbine'].includes(onglet)) && !(portrait.banal && ton === 'vert' && verdict.titre === portrait.texte)}
+      <!-- D1607 : un atelier dit déjà sa commande dans sa bande ; le bandeau n'y reste que pour un souci. -->
+      {#if !infeste && !(aUneFile(id) && onglet !== 'niveau' && (bandeau.ton === 'neutre' || bandeau.ton === 'vert')) && !(id === 'centrale' && !cause && ['machines', 'pompe', 'chaudiere', 'turbine'].includes(onglet)) && !(portrait.banal && ton === 'vert' && verdict.titre === portrait.texte)}
         <div class="etat-ligne {bandeau.ton}" role="status">
           <span class="pt"></span>
           <b>{bandeau.titre}</b>

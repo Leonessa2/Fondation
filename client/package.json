@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node outils/ranger-replay.mjs && node outils/compresser.mjs",
+    "build": "vite build && node outils/ranger-replay.mjs && node outils/dater-faconneuse.mjs && node outils/compresser.mjs",
     "verifier": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
   },
   "devDependencies": {

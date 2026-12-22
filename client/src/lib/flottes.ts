@@ -264,8 +264,18 @@ export function niveauDe(v: Vaisseau, id: string): number {
   return v.niveaux[id] ?? ficheEquipement(id)?.niveau ?? 1;
 }
 
-function croissance(niveau: number): number {
-  return jeu.catalogue!.flottes.regles.croissance_stockage ** (Math.max(1, niveau) - 1);
+/** Ce que le niveau d'un emplacement fait à sa contenance (D1606 : plus doux au-delà de `niveau_doux`, comme le moteur). */
+export function croissance(niveau: number): number {
+  const r = jeu.catalogue!.flottes.regles;
+  const n = Math.max(1, niveau);
+  return r.croissance_stockage ** (Math.min(n, r.niveau_doux) - 1) * (1 + r.stockage_doux * Math.max(0, n - r.niveau_doux));
+}
+
+/** La recharge après l'amélioration vers ce niveau, en secondes réelles, avant l'aide du Spatioport. */
+export function rechargeVers(atteint: number): number {
+  const r = jeu.catalogue!.flottes.regles;
+  const n = Math.max(2, atteint);
+  return r.amelioration_recharge_s * r.croissance_recharge ** (Math.min(n, r.niveau_doux) - 2) * r.croissance_recharge_douce ** Math.max(0, n - r.niveau_doux);
 }
 
 /** Capacité du stockage d'un équipement, à son niveau. */
@@ -289,7 +299,8 @@ export function coutAmelioration(v: Vaisseau, id: string): number | null {
   const niveau = Math.max(1, niveauDe(v, id));
   // D1439 : sans stockage (le Quai), rien à améliorer.
   if (ficheEquipement(id)?.stockage_kg === 0) return null;
-  return niveau >= r.niveau_max ? null : Math.round(r.amelioration_tx * r.croissance_cout ** (niveau - 1));
+  if (niveau >= r.niveau_max) return null;
+  return Math.round(r.amelioration_tx * r.croissance_cout ** (Math.min(niveau, r.niveau_doux) - 1) * r.croissance_cout_douce ** Math.max(0, niveau - r.niveau_doux));
 }
 
 /** D976 : les liquides de la flotte (eau, carburant), au Réservoir, en kg. */

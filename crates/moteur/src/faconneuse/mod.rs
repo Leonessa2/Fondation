@@ -1899,7 +1899,7 @@ pub fn ligne<'a>(etat: &'a crate::etat::EtatBase, recette: &str) -> Option<&'a L
     etat.lignes_faconneuse.get(numero(recette)?)?.as_ref()
 }
 
-/// Les débris d'un métal (D344, D359) : les cubes perdus, en kg (16 cubes = un lingot = 1 kg).
+/// Les débris d'un métal (D344, D359) : les cubes perdus, en kg. D1601 : un cube pèse 1 kg (une coulée en fait 16, D1148).
 pub fn debris(metal: &str) -> String {
     format!("debris_{metal}")
 }
@@ -1951,10 +1951,19 @@ pub fn deployer_coulees(d: &mut Donnees) {
         .filter(|m| m != "lingot")
         .collect();
     let bases: Vec<_> = d.production.fonderie.recettes.clone();
-    for r in bases {
+    let travaille = |cat: &CatalogueFaconneuse, metal: &str| {
+        cat.piece
+            .iter()
+            .any(|p| p.metaux.iter().any(|m| m == metal))
+    };
+    // D1601 : pas la refonte (en lingots seulement) ; D1609 : l'alliage aussi, pour les pièces de structure.
+    for r in bases.iter().filter(|r| r.id == r.sortie) {
         let Some(metal) = r.sortie.strip_prefix("lingot_") else {
             continue;
         };
+        if !travaille(&d.faconneuse_lignes, metal) {
+            continue;
+        }
         let Some(fiche) = d.objet(&r.sortie).cloned() else {
             continue;
         };
@@ -1968,6 +1977,8 @@ pub fn deployer_coulees(d: &mut Donnees) {
                     entree: r.entree.clone(),
                     sortie: id.clone(),
                     moule: Some(moule.clone()),
+                    kg: r.kg,
+                    dechets: r.dechets,
                 });
             d.objets.objets.push(crate::donnees::FicheObjet {
                 id,
@@ -1980,19 +1991,21 @@ pub fn deployer_coulees(d: &mut Donnees) {
 /// D1124 : la recette que suit la Façonneuse pour une ligne sauvegardée : une coulée (un lingot) donne les pièces de la
 /// ligne, et ses cubes perdus partent en débris.
 pub fn recette(d: &Donnees, etat: &crate::etat::EtatBase, id: &str) -> Option<RecetteFaconneuse> {
-    let l = ligne(etat, id)?;
+    Some(recette_de(d, id, ligne(etat, id)?))
+}
+
+fn recette_de(d: &Donnees, id: &str, l: &LigneSauvee) -> RecetteFaconneuse {
     let m = &l.mesures;
     let coulees = f64::from(m.coulees.max(1));
     let pieces: u32 = m.produits.values().sum();
-    let cubes = f64::from(d.faconneuse_lignes.cubes_coulee.max(1));
     let mut dechets = Vec::new();
     if m.cubes_perdus > 0 {
         dechets.push(crate::donnees::Ingredient {
             objet: debris(&l.montage.metal),
-            quantite: f64::from(m.cubes_perdus) / cubes / coulees,
+            quantite: f64::from(m.cubes_perdus) / coulees * kg_par_cube(d, &l.montage.metal),
         });
     }
-    Some(RecetteFaconneuse {
+    RecetteFaconneuse {
         id: id.to_string(),
         sortie: l.montage.piece.clone(),
         quantite: f64::from(pieces) / coulees,
@@ -2003,11 +2016,20 @@ pub fn recette(d: &Donnees, etat: &crate::etat::EtatBase, id: &str) -> Option<Re
         module: None,
         ligue: None,
         dechets,
-    })
+        duree: None,
+        niveau: None,
+        rayon: None,
+    }
 }
 
-/// D356 : le temps d'une coulée, en secondes : `base_s` de la pièce × (1 + cases / 100) × (1 − (niveau − 1) / 200), pour
-/// chaque pièce qu'elle donne.
+/// D1601 : ce que pèse un cube : une coulée (un lingot de 16 kg) en fait `cubes_coulee`.
+pub fn kg_par_cube(d: &Donnees, metal: &str) -> f64 {
+    d.objet(&lingot(metal)).map_or(16.0, |o| o.poids_kg)
+        / f64::from(d.faconneuse_lignes.cubes_coulee.max(1))
+}
+
+/// D356 : le temps d'une coulée, en secondes : `base_s` de la pièce × (1 + cases / 100) ÷ la vitesse du niveau (D1626),
+/// pour chaque pièce qu'elle donne.
 pub fn temps_coulee_s(d: &Donnees, etat: &crate::etat::EtatBase, l: &LigneSauvee) -> f64 {
     let base = d
         .faconneuse_lignes
@@ -2016,10 +2038,16 @@ pub fn temps_coulee_s(d: &Donnees, etat: &crate::etat::EtatBase, l: &LigneSauvee
     let m = &l.mesures;
     let pieces = f64::from(m.produits.values().sum::<u32>()) / f64::from(m.coulees.max(1));
     let niveau = etat.niveau(crate::types::IdBatiment::Faconneuse);
-    (base * (1.0 + f64::from(m.cases) / 100.0) * facteur_niveau(niveau) * pieces).max(0.1)
+    (base * (1.0 + f64::from(m.cases) / 100.0) / vitesse_niveau(d, niveau) * pieces).max(0.1)
 }
 
-/// D356 : ce que le niveau ôte au temps d'une coulée, 1 − (n − 1) / 200 jusqu'au niveau 50 (0,755). D1153 (Preda :
+/// D1626 : la vitesse d'une ligne du colon à ce niveau : 1 au niveau 1, + `par_niveau` à chaque niveau, comme les autres
+/// ateliers (avant, D356 : une demi-part sur cent, qu'aucun colon ne voyait passer).
+pub fn vitesse_niveau(d: &Donnees, niveau: u32) -> f64 {
+    1.0 + d.production.faconneuse.par_niveau * f64::from(niveau.max(1) - 1)
+}
+
+/// D356 : ce que le niveau ôte au temps d'une coulée des lignes d'État (Capitale, Métropoles ; le colon : `vitesse_niveau`), 1 − (n − 1) / 200 jusqu'au niveau 50 (0,755). D1153 (Preda :
 /// « adapte la Façonneuse pour qu'elle puisse fonctionner jusqu'au level 500 sans négatif ») : au-delà, le gain continue
 /// en ralentissant, × √(50 / n) : 0,534 au niveau 100, 0,239 au niveau 500 ; jamais nul ni négatif.
 pub fn facteur_niveau(niveau: u32) -> f64 {
@@ -2223,6 +2251,39 @@ pub fn sauvegarder(
     if niveau == 0 || n >= nb_lignes(niveau) {
         return Err(Refus::DemandeInvalide);
     }
+    let sauvee = valider(d, etat, montage, Some(n))?;
+    if etat.lignes_faconneuse.len() <= n {
+        etat.lignes_faconneuse.resize(n + 1, None);
+    }
+    etat.lignes_faconneuse[n] = Some(sauvee.clone());
+    // D1610 : le carnet garde le dernier plan sauvegardé de chaque pièce.
+    etat.plans_faconneuse.insert(montage.piece.clone(), sauvee);
+    Ok(())
+}
+
+/// D1610 : mettre au carnet le plan d'une pièce, sans toucher aux lignes : celle qui produit garde le sien.
+pub fn sauvegarder_plan(
+    d: &Donnees,
+    etat: &mut crate::etat::EtatBase,
+    montage: &MontageLigne,
+) -> Result<(), crate::actions::Refus> {
+    if etat.niveau(crate::types::IdBatiment::Faconneuse) == 0 {
+        return Err(crate::actions::Refus::DemandeInvalide);
+    }
+    let sauvee = valider(d, etat, montage, None)?;
+    etat.plans_faconneuse.insert(montage.piece.clone(), sauvee);
+    Ok(())
+}
+
+/// Le montage passe le test (12 coulées), avec un moule et des machines du colon. Pour une ligne (`n`), les machines posées
+/// sur les autres ne comptent pas (D349) ; pour le carnet, toutes celles du colon.
+fn valider(
+    d: &Donnees,
+    etat: &crate::etat::EtatBase,
+    montage: &MontageLigne,
+    n: Option<usize>,
+) -> Result<LigneSauvee, crate::actions::Refus> {
+    use crate::actions::Refus;
     let cat = &d.faconneuse_lignes;
     let p = &montage.plan;
     if p.largeur <= 0 || p.hauteur <= 0 || p.largeur > 40 || p.hauteur > 40 || p.grille.len() > 600
@@ -2242,7 +2303,7 @@ pub fn sauvegarder(
     let stock = stock_machines(d, etat);
     let mut posees = machines_posees(p);
     for (i, autre) in etat.lignes_faconneuse.iter().enumerate() {
-        if i == n {
+        if n.is_none_or(|n| i == n) {
             continue;
         }
         if let Some(l) = autre {
@@ -2260,14 +2321,370 @@ pub fn sauvegarder(
     if !mesures.conforme() {
         return Err(Refus::LigneNonConforme);
     }
+    Ok(LigneSauvee {
+        montage: montage.clone(),
+        mesures,
+    })
+}
+
+/// D1610 : le plan du carnet pour cette pièce, dans ce métal.
+fn plan_du_carnet(
+    d: &Donnees,
+    etat: &crate::etat::EtatBase,
+    piece: &str,
+    metal: &str,
+) -> Result<LigneSauvee, crate::actions::Refus> {
+    use crate::actions::Refus;
+    let fiche = d
+        .faconneuse_lignes
+        .piece(piece)
+        .ok_or(Refus::RecetteInconnue)?;
+    if !fiche.metaux.iter().any(|m| m == metal) {
+        return Err(Refus::DemandeInvalide);
+    }
+    let mut plan = etat
+        .plans_faconneuse
+        .get(piece)
+        .cloned()
+        .ok_or(Refus::PlanManquant)?;
+    plan.montage.metal = metal.to_string();
+    Ok(plan)
+}
+
+/// D1610 : ce que donne le plan du carnet pour une coulée.
+pub fn recette_du_carnet(
+    d: &Donnees,
+    etat: &crate::etat::EtatBase,
+    piece: &str,
+    metal: &str,
+) -> Option<RecetteFaconneuse> {
+    let plan = plan_du_carnet(d, etat, piece, metal).ok()?;
+    Some(recette_de(d, &format!("{piece}:{metal}"), &plan))
+}
+
+/// D1616 : ce que donne une coulée de chaque métal pour cette pièce, si la base sait la faire : le plan du carnet, sinon un
+/// montage d'exemple dont elle a le moule et les machines.
+pub fn fiches_piece(
+    d: &Donnees,
+    etat: &crate::etat::EtatBase,
+    p: &PieceLigne,
+) -> Vec<RecetteFaconneuse> {
+    let plan = etat.plans_faconneuse.get(&p.id).cloned().or_else(|| {
+        let stock = stock_machines(d, etat);
+        p.chemin.iter().find_map(|c| {
+            let montage = exemple(&c.exemple)?;
+            let machines = machines_posees(&montage.plan);
+            let possible = montage.piece == p.id
+                && moule_possede(etat, &montage.moule)
+                && machines
+                    .iter()
+                    .all(|(k, n)| k == "poubelle" || stock.get(k).is_some_and(|s| s >= n));
+            let mesures = possible.then(|| tester(&d.faconneuse_lignes, &montage))??;
+            mesures
+                .conforme()
+                .then_some(LigneSauvee { montage, mesures })
+        })
+    });
+    let Some(mut plan) = plan else {
+        return Vec::new();
+    };
+    p.metaux
+        .iter()
+        .map(|metal| {
+            plan.montage.metal = metal.clone();
+            recette_de(d, &format!("{}:{metal}", p.id), &plan)
+        })
+        .collect()
+}
+
+/// Les rangs des lignes qui produisent.
+fn en_marche(etat: &crate::etat::EtatBase) -> Vec<usize> {
+    let principale = principale(etat)
+        .and(etat.faconneuse.recette.as_deref())
+        .and_then(numero);
+    principale
+        .into_iter()
+        .chain(paralleles(etat).filter_map(|(m, _)| numero(m.recette.as_deref()?)))
+        .collect()
+}
+
+/// D1613 : ce que les lignes ont promis : la pièce, ce qu'il en reste à faire. Les coulées des lignes parallèles sont prises au
+/// lancement ; celles de la principale sont peut-être encore à venir.
+pub fn promises(d: &Donnees, etat: &crate::etat::EtatBase) -> Vec<(RecetteFaconneuse, f64, bool)> {
+    let mut liste = Vec::new();
+    let reste = etat.stock(&crate::etat::cle_commande(
+        crate::types::IdBatiment::Faconneuse,
+    ));
+    if let (Some(l), Some(id), Some(_)) = (
+        principale(etat),
+        etat.faconneuse.recette.as_deref(),
+        etat.faconneuse.quantite,
+    ) {
+        if reste > 1e-9 {
+            liste.push((recette_de(d, id, l), reste, true));
+        }
+    }
+    for (m, l) in paralleles(etat) {
+        let (Some(id), Some(_)) = (m.recette.as_deref(), m.quantite) else {
+            continue;
+        };
+        let mut r = recette_de(d, id, l);
+        r.entrees.clear();
+        liste.push((r, etat.stock(&cle_commande_ligne(id)), true));
+    }
+    liste
+}
+
+/// D1610 : le plan, son moule et ses machines sont-ils au colon ?
+pub fn plan_permis(
+    d: &Donnees,
+    etat: &crate::etat::EtatBase,
+    piece: &str,
+    metal: &str,
+) -> Result<(), crate::actions::Refus> {
+    use crate::actions::Refus;
+    let plan = plan_du_carnet(d, etat, piece, metal)?;
+    if !moule_possede(etat, &plan.montage.moule) {
+        return Err(Refus::ObjetAbsent);
+    }
+    let stock = stock_machines(d, etat);
+    let manque = machines_posees(&plan.montage.plan)
+        .into_iter()
+        .any(|(k, q)| k != "poubelle" && q > stock.get(&k).copied().unwrap_or(0));
+    if manque {
+        return Err(Refus::MachinesManquantes);
+    }
+    Ok(())
+}
+
+/// D1610 : relance une pièce du carnet : sur une ligne libre s'il y en a une, sinon à la place de la principale. Les coulées
+/// viennent de l'Entrepôt ; les lignes au repos rendent leurs machines si le plan en a besoin.
+pub fn lancer_du_carnet(
+    d: &Donnees,
+    etat: &mut crate::etat::EtatBase,
+    piece: &str,
+    metal: &str,
+    quantite: u32,
+    maintenant: i64,
+) -> Result<(), crate::actions::Refus> {
+    use crate::actions::{jouer_dans, Action, Refus};
+    let batiment = crate::types::IdBatiment::Faconneuse;
+    plan_permis(d, etat, piece, metal)?;
+    let plan = plan_du_carnet(d, etat, piece, metal)?;
+    let marche = en_marche(etat);
+    let prise = |i: usize| etat.lignes_faconneuse.get(i).and_then(Option::as_ref);
+    let n = (0..nb_lignes(etat.niveau(batiment)))
+        .filter(|i| !marche.contains(i))
+        .min_by_key(|&i| match prise(i) {
+            Some(l) if l.montage.piece == piece => 0,
+            None => 1,
+            Some(_) => 2,
+        })
+        .or_else(|| etat.faconneuse.recette.as_deref().and_then(numero))
+        .unwrap_or(0);
+    // Les machines : celles des lignes qui produisent ne bougent pas.
+    let stock = stock_machines(d, etat);
+    let demandees = machines_posees(&plan.montage.plan);
+    let sur = |i: usize, k: &str| {
+        prise(i).map_or(0, |l| {
+            machines_posees(&l.montage.plan)
+                .get(k)
+                .copied()
+                .unwrap_or(0)
+        })
+    };
+    let mut a_demonter = std::collections::BTreeSet::new();
+    for (k, q) in demandees.iter().filter(|(k, _)| k.as_str() != "poubelle") {
+        let possedees = stock.get(k).copied().unwrap_or(0);
+        let occupees: u32 = marche.iter().filter(|&&i| i != n).map(|&i| sur(i, k)).sum();
+        if q + occupees > possedees {
+            return Err(Refus::MachinesManquantes);
+        }
+        let mut libres = possedees - occupees - q;
+        for i in (0..etat.lignes_faconneuse.len()).filter(|i| *i != n && !marche.contains(i)) {
+            let posees = sur(i, k);
+            if posees > libres {
+                a_demonter.insert(i);
+            } else {
+                libres -= posees;
+            }
+        }
+    }
+    for i in a_demonter {
+        etat.lignes_faconneuse[i] = None;
+    }
     if etat.lignes_faconneuse.len() <= n {
         etat.lignes_faconneuse.resize(n + 1, None);
     }
-    etat.lignes_faconneuse[n] = Some(LigneSauvee {
-        montage: montage.clone(),
-        mesures,
-    });
+    etat.lignes_faconneuse[n] = Some(plan);
+    let id = format!("{PREFIXE}{n}");
+    let principale_libre =
+        principale(etat).is_none() || etat.faconneuse.recette.as_deref() == Some(id.as_str());
+    let action = if principale_libre {
+        Action::ChoisirRecette {
+            batiment,
+            recette: Some(id.clone()),
+            quantite: Some(quantite),
+        }
+    } else {
+        Action::FaireTournerLigne {
+            ligne: n as u8,
+            marche: true,
+            quantite: Some(quantite),
+        }
+    };
+    jouer_dans(d, etat, &action, maintenant)?;
+    rendre_les_coulees(d, etat);
+    charger_ligne(d, etat, &id);
+    let objet = ligne(etat, &id).map(|l| coulee(&l.montage.moule, &l.montage.metal));
+    if objet.is_some_and(|o| etat.stock(&crate::etat::cle_dans(batiment, &o)) < 1.0 - 1e-9) {
+        return Err(Refus::MateriauxInsuffisants);
+    }
     Ok(())
+}
+
+/// Les coulées qu'il reste à passer sur chaque ligne qui produit : (la recette, sa coulée, combien).
+fn coulees_a_passer(etat: &crate::etat::EtatBase) -> Vec<(String, String, f64)> {
+    let batiment = crate::types::IdBatiment::Faconneuse;
+    let compte = |id: &str, l: &LigneSauvee, quantite: Option<u32>, cle: &str| {
+        let m = &l.mesures;
+        let par = f64::from(m.produits.values().sum::<u32>()) / f64::from(m.coulees.max(1));
+        let reste = match quantite {
+            Some(_) => (etat.stock(cle) / par.max(1e-9) - 1e-9).ceil().max(0.0),
+            None => f64::INFINITY,
+        };
+        (
+            id.to_string(),
+            coulee(&l.montage.moule, &l.montage.metal),
+            reste,
+        )
+    };
+    let f = &etat.faconneuse;
+    principale(etat)
+        .and_then(|l| {
+            let id = f.recette.as_deref()?;
+            Some(compte(
+                id,
+                l,
+                f.quantite,
+                &crate::etat::cle_commande(batiment),
+            ))
+        })
+        .into_iter()
+        .chain(paralleles(etat).filter_map(|(m, l)| {
+            let id = m.recette.as_deref()?;
+            Some(compte(id, l, m.quantite, &cle_commande_ligne(id)))
+        }))
+        .collect()
+}
+
+/// Les coulées chargées qu'aucune ligne ne prend plus reviennent à l'Entrepôt.
+fn rendre_les_coulees(d: &Donnees, etat: &mut crate::etat::EtatBase) {
+    let batiment = crate::types::IdBatiment::Faconneuse;
+    let prises = coulees_a_passer(etat);
+    let inutiles: Vec<String> = etat
+        .entrepot
+        .keys()
+        .filter_map(|cle| crate::etat::objet_dans(batiment, cle).map(str::to_string))
+        .filter(|o| lingot_accepte(d, o) && !prises.iter().any(|(_, c, _)| c == o))
+        .collect();
+    for objet in inutiles {
+        crate::ateliers::rendre(etat, batiment, &objet);
+    }
+}
+
+/// Met à l'Entrée ce qui manque de coulées à cette ligne (et aux autres qui prennent les mêmes), autant qu'il y en a et
+/// qu'il y tient.
+fn charger_ligne(d: &Donnees, etat: &mut crate::etat::EtatBase, id: &str) {
+    let batiment = crate::types::IdBatiment::Faconneuse;
+    let lignes = coulees_a_passer(etat);
+    let Some(objet) = lignes
+        .iter()
+        .find(|(l, _, _)| l == id)
+        .map(|(_, c, _)| c.clone())
+    else {
+        return;
+    };
+    let voulues: f64 = lignes
+        .iter()
+        .filter(|(_, c, _)| *c == objet)
+        .map(|(_, _, n)| n)
+        .sum();
+    let cle = crate::etat::cle_dans(batiment, &objet);
+    let tient = (crate::stockage::place_kg(d, etat, batiment) / d.poids_kg(&objet).max(1e-9)
+        + 1e-9)
+        .floor();
+    let q = (voulues - etat.stock(&cle))
+        .ceil()
+        .min((etat.stock(&objet) + 1e-9).floor())
+        .min(tient);
+    if q >= 1.0 {
+        etat.ajouter(&objet, -q);
+        etat.ajouter(&cle, q);
+    }
+}
+
+/// D1610 : une ligne qui produit n'a plus de coulée à l'Entrée.
+pub fn a_vide(etat: &crate::etat::EtatBase) -> bool {
+    let batiment = crate::types::IdBatiment::Faconneuse;
+    coulees_a_passer(etat)
+        .iter()
+        .any(|(_, c, _)| etat.stock(&crate::etat::cle_dans(batiment, c)) <= 1e-6)
+}
+
+/// D1610, D1614 : remet des coulées à chaque commande qui n'en a plus ; avec le Bras chargeur, aussi aux lignes qui tournent
+/// sans fin.
+pub fn recharger(d: &Donnees, etat: &mut crate::etat::EtatBase, sans_fin: bool) {
+    let batiment = crate::types::IdBatiment::Faconneuse;
+    for (id, c, reste) in coulees_a_passer(etat) {
+        if (sans_fin || reste.is_finite())
+            && etat.stock(&crate::etat::cle_dans(batiment, &c)) <= 1e-6
+        {
+            charger_ligne(d, etat, &id);
+        }
+    }
+}
+
+/// D1614 : reste-t-il une ligne qui ne produit rien ?
+pub fn ligne_libre(etat: &crate::etat::EtatBase) -> bool {
+    en_marche(etat).len() < nb_lignes(etat.niveau(crate::types::IdBatiment::Faconneuse))
+}
+
+/// D1614 : arrête les lignes du carnet qui n'ont plus de coulées : (la pièce et son métal, ce qu'il en restait à faire).
+pub fn ceder(d: &Donnees, etat: &mut crate::etat::EtatBase) -> Vec<(String, f64)> {
+    let batiment = crate::types::IdBatiment::Faconneuse;
+    let vides: Vec<String> = coulees_a_passer(etat)
+        .into_iter()
+        .filter(|(_, c, reste)| {
+            reste.is_finite() && etat.stock(&crate::etat::cle_dans(batiment, c)) <= 1e-6
+        })
+        .map(|(id, _, _)| id)
+        .collect();
+    let mut rendues = Vec::new();
+    for id in vides {
+        let Some(l) = ligne(etat, &id) else { continue };
+        let (piece, metal) = (l.montage.piece.clone(), l.montage.metal.clone());
+        // Une ligne réglée à la main, hors du carnet, garde sa commande.
+        if plan_du_carnet(d, etat, &piece, &metal).ok().as_ref() != Some(l) {
+            continue;
+        }
+        let principale = etat.faconneuse.recette.as_deref() == Some(id.as_str());
+        let cle = if principale {
+            crate::etat::cle_commande(batiment)
+        } else {
+            cle_commande_ligne(&id)
+        };
+        rendues.push((format!("{piece}:{metal}"), etat.stock(&cle)));
+        etat.entrepot.remove(&cle);
+        if principale {
+            etat.faconneuse.recette = None;
+            etat.faconneuse.quantite = None;
+        } else {
+            etat.faconneuse_paralleles
+                .retain(|m| m.recette.as_deref() != Some(id.as_str()));
+        }
+    }
+    rendues
 }
 
 #[cfg(test)]
@@ -2374,9 +2791,9 @@ mod tests {
         use crate::etat::{EtatBase, TUTO_LIBRE};
         use crate::types::IdBatiment;
         let d = crate::donnees::donnees();
-        // 2 lingots × 4 autres moules = 8 recettes de plus, chacune avec son objet.
+        // 3 métaux (fer, cuivre, D1609 alliage) × 4 autres moules = 12 recettes de plus, chacune avec son objet.
         let f = &d.production.fonderie.recettes;
-        assert_eq!(f.iter().filter(|r| r.moule.is_some()).count(), 8);
+        assert_eq!(f.iter().filter(|r| r.moule.is_some()).count(), 12);
         assert!(f
             .iter()
             .any(|r| r.id == "coulee_disque_fer" && r.entree == "ferrite"));
@@ -2463,7 +2880,8 @@ mod tests {
         let r = recette(d, &etat, "ligne:0").expect("la recette de la ligne");
         assert_eq!(r.sortie, "barre");
         assert!((r.quantite - 2.0).abs() < 1e-9, "{}", r.quantite);
-        assert!((r.dechets[0].quantite - 0.5).abs() < 1e-9);
+        // D1601 : les débris se pèsent : huit cubes d'un kilo.
+        assert!((r.dechets[0].quantite - 8.0).abs() < 1e-9);
         crate::actions::jouer(
             &mut etat,
             &crate::actions::Action::ChoisirRecette {
@@ -2503,7 +2921,7 @@ mod tests {
         if pris > 1e-6 {
             let barres = etat.stock(&cle_dans(IdBatiment::Faconneuse, "barre")) - avant.1;
             let debris = etat.stock(&cle_dans(IdBatiment::Faconneuse, "debris_fer")) - avant.2;
-            assert!((debris / pris - 0.5).abs() < 1e-6, "{debris} / {pris}");
+            assert!((debris / pris - 8.0).abs() < 1e-6, "{debris} / {pris}");
             assert!(barres / pris <= 2.0 + 1e-6, "{barres} / {pris}");
         }
     }

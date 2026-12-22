@@ -5,4 +5,12 @@ export type RecetteFonderie = { id: string, entree: string, sortie: string,
  * D1144 : la forme de la coulée (un moule de la Façonneuse à lignes) ; aucune : le lingot. Les recettes des autres
  * moules s'ajoutent au chargement (`faconneuse::deployer_coulees`).
  */
-moule: string | null, };
+moule: string | null, 
+/**
+ * D1601 : ce qu'il faut de matière par coulée (kg) ; aucun : `minerai_par_lingot`.
+ */
+kg?: number, 
+/**
+ * D1601 : les déchets laissés par coulée (kg) ; aucun : `dechets_par_lingot`.
+ */
+dechets?: number, };

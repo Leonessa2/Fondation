@@ -241,17 +241,17 @@
   const aRejet = c => !!(F_OUTILS[c.k] && F_OUTILS[c.k].rejet);
   function rejetBranche(plan, k, c) { if (!aRejet(c)) return false; const [x, y] = xy(k), r = rej(c), q = fCaseP(plan, x + DX[r], y + DY[r]); return q.k !== 'sol' && q.k !== 'hors'; }
   const ART = { presse: 'la presse', formeuse: 'la formeuse', formeuse2: 'la formeuse', coupeuse: 'la coupeuse', coupeuse2: 'la coupeuse', tourneuse: 'la tourneuse', tourneuse2: 'la tourneuse', empileuse: 'l’empileuse', empileuse2: 'l’empileuse', peintre: 'le peintre', peintre2: 'le peintre', poubelle: 'la poubelle', aiguilleur: 'l’aiguilleur', aiguilleur2: 'l’aiguilleur', pompe: 'la pompe', tuyau: 'un tuyau', melangeur: 'le mélangeur' };
-  const F_MATIERES = { fer: { nom: 'Fer', court: 'fer' }, cuivre: { nom: 'Cuivre', court: 'cuivre' } };
+  const F_MATIERES = { fer: { nom: 'Fer', court: 'fer' }, cuivre: { nom: 'Cuivre', court: 'cuivre' }, alliage: { nom: 'Alliage', court: 'alliage' } };
   // Produits (D386, PROVISOIRES Q-ING57) : les pièces de l'Assembleuse (lingot), et des pièces rondes tirées des autres moules.
   // chemins = façons connues, avec leurs machines (ex = le montage d'exemple, moule = celui qu'il demande).
   const R_ = (f) => canon(f, 'rect'), O_ = (f) => canon(f, 'rond');
   const F_COMMANDES = [
-    { id: 'plaque', nom: 'Plaques', un: 'une plaque', dims: '8 × 4 × 1', g: 'rect', code: R_(bloc([0, 1, 2, 3, 4, 5, 6, 7], [0, 1, 2, 3], 1)), des: 'des plaques (8 de long, 4 de large, 1 de haut)', matieres: ['fer'], moule: 'lingot', chemins: [
+    { id: 'plaque', nom: 'Plaques', un: 'une plaque', dims: '8 × 4 × 1', g: 'rect', code: R_(bloc([0, 1, 2, 3, 4, 5, 6, 7], [0, 1, 2, 3], 1)), des: 'des plaques (8 de long, 4 de large, 1 de haut)', matieres: ['fer', 'alliage'], moule: 'lingot', chemins: [
       { machines: ['presse', 'empileuse'], ex: 'plaques_presse', txt: 'La Presse étale chaque lingot en 4 × 4 × 1, puis l’Empileuse en marie deux bout à bout' },
       { machines: ['empileuse', 'presse'], ex: 'plaques_marier', txt: 'L’Empileuse marie deux lingots bout à bout (8 × 2 × 2), puis la Presse les étale en largeur' },
       { machines: ['empileuse', 'empileuse', 'empileuse2'], ex: 'plaques_tranche', txt: 'Marier deux lingots, couper dans la tranche (dépiler), puis remarier les deux moitiés côte à côte : sans Presse' },
       { retire: 1, machines: ['empileuse', 'formeuse'], ex: 'plaques_formeuse', txt: 'Marier deux lingots, puis la Formeuse (matrice Plaque) les presse en plaque : avec le stock du début' }] },
-    { id: 'barre', nom: 'Barres', un: 'une barre', dims: '4 × 1 × 1', g: 'rect', code: R_(bloc([0, 1, 2, 3], [0], 1)), des: 'des barres (4 × 1 × 1)', matieres: ['fer'], moule: 'lingot', chemins: [
+    { id: 'barre', nom: 'Barres', un: 'une barre', dims: '4 × 1 × 1', g: 'rect', code: R_(bloc([0, 1, 2, 3], [0], 1)), des: 'des barres (4 × 1 × 1)', matieres: ['fer', 'alliage'], moule: 'lingot', chemins: [
       { machines: ['coupeuse', 'empileuse'], ex: 'barres_g1', txt: 'Coupeuse Gen. 1 (garder le nord), puis dépiler : deux barres par lingot, la moitié en débris' },
       { machines: ['coupeuse2', 'empileuse'], ex: 'barres_g2', txt: 'Coupeuse Gen. 2 (nord | sud), puis dépiler les deux moitiés : quatre barres, rien de perdu' },
       { retire: 1, machines: ['formeuse'], ex: 'barres_forme1', txt: 'Formeuse Gen. 1 (matrice Barre) : une barre par lingot, les trois quarts en débris' }] },
@@ -260,9 +260,9 @@
     { id: 'vis', nom: 'Vis', un: 'une vis', dims: '1 cube sur un tenon', g: 'rect', code: R_([bloc([0], [0], 1, 'P')[0].map(p => p ? { t: 'P', c: '-' } : null), bloc([0], [0], 1)[0]]), des: 'des vis (un cube sur un tenon)', matieres: ['fer'], moule: 'lingot', chemins: [
       { machines: ['coupeuse', 'empileuse', 'tourneuse2', 'empileuse2'], ex: 'vis_g1', txt: 'Coupeuses Gen. 1 : deux vis par lingot, presque tout en débris' },
       { machines: ['coupeuse2', 'empileuse', 'tourneuse2', 'empileuse2'], ex: 'vis_g2', txt: 'Les mêmes gestes en Gen. 2, chaque fois les deux moitiés sur la même ligne : seize vis, rien de perdu' }] },
-    { id: 'disque', nom: 'Disques', un: 'un disque', dims: '8 secteurs × 1', g: 'rond', code: O_([couche('C')]), des: 'des disques (un étage)', matieres: ['fer'], moule: 'disque', chemins: [
+    { id: 'disque', nom: 'Disques', un: 'un disque', dims: '8 secteurs × 1', g: 'rond', code: O_([couche('C')]), des: 'des disques (un étage)', matieres: ['fer', 'alliage'], moule: 'disque', chemins: [
       { machines: ['empileuse'], ex: 'disques', moule: 'disque', txt: 'Moule « disque » à la Fonderie, puis dépiler : deux disques, rien de perdu' }] },
-    { id: 'demi', nom: 'Demi-disques', un: 'un demi-disque', dims: '4 secteurs × 2', g: 'rond', code: O_([couche('C', 'u', [0, 1, 2, 3]), couche('C', 'u', [0, 1, 2, 3])]), des: 'des demi-disques (4 secteurs sur deux étages)', matieres: ['fer'], moule: 'disque', chemins: [
+    { id: 'demi', nom: 'Demi-disques', un: 'un demi-disque', dims: '4 secteurs × 2', g: 'rond', code: O_([couche('C', 'u', [0, 1, 2, 3]), couche('C', 'u', [0, 1, 2, 3])]), des: 'des demi-disques (4 secteurs sur deux étages)', matieres: ['fer', 'alliage'], moule: 'disque', chemins: [
       { machines: ['coupeuse'], ex: 'demi_g1', moule: 'disque', txt: 'Coupeuse Gen. 1 : un demi-disque par disque, la moitié en débris' },
       { machines: ['coupeuse2'], ex: 'demi_g2', moule: 'disque', txt: 'Coupeuse Gen. 2 : deux demi-disques, rien de perdu' }] },
     { id: 'engrenage', nom: 'Engrenages', un: 'un engrenage', dims: 'disque + 4 dents', g: 'rond', code: O_([couche('C'), couche('C', 'u', [0, 2, 4, 6])]), des: 'des engrenages (un disque rond et 4 dents rondes au-dessus)', matieres: ['fer'], moule: 'disque', chemins: [
@@ -278,7 +278,7 @@
       { machines: ['coupeuse2', 'empileuse', 'peintre', 'pompe', 'tuyau'], ex: 'cables_bleus', txt: 'Les fils de la Coupeuse Gen. 2, puis un Peintre nourri par une pompe bleue' }] },
     { id: 'cable_r', nom: 'Câbles rouges', un: 'un câble rouge', dims: '4 × 1 × 1, rouge', g: 'rect', code: R_(bloc([0, 1, 2, 3], [0], 1, 'R', 'r')), des: 'des câbles rouges (fil de cuivre peint)', matieres: ['cuivre'], moule: 'lingot', bains: ['r'], chemins: [
       { machines: ['coupeuse2', 'empileuse', 'peintre', 'pompe', 'tuyau'], ex: 'cables_rouges', txt: 'Les fils de la Coupeuse Gen. 2, puis un Peintre nourri par une pompe rouge' }] },
-    { id: 'poutre', nom: 'Poutres', un: 'une poutre', dims: '8 × 1 × 2', g: 'rect', code: R_(bloc([0, 1, 2, 3, 4, 5, 6, 7], [0], 2)), des: 'des poutres (8 de long, 1 de large, 2 de haut)', matieres: ['fer'], moule: 'lingot', chemins: [
+    { id: 'poutre', nom: 'Poutres', un: 'une poutre', dims: '8 × 1 × 2', g: 'rect', code: R_(bloc([0, 1, 2, 3, 4, 5, 6, 7], [0], 2)), des: 'des poutres (8 de long, 1 de large, 2 de haut)', matieres: ['fer', 'alliage'], moule: 'lingot', chemins: [
       { machines: ['presse', 'coupeuse2', 'tourneuse2', 'empileuse'], ex: 'poutres', txt: 'Presse en longueur (8 × 2 × 1), couper nord | sud, recentrer, puis empiler les deux moitiés : une poutre par lingot, rien de perdu' }] },
     { id: 'rouleau_b', nom: 'Rouleaux de câble bleu', un: 'un rouleau bleu', dims: '8 secteurs × 2, bleu', g: 'rond', code: O_([couche('C', 'b'), couche('C', 'b')]), des: 'des rouleaux de câble bleu (un disque de cuivre entier, peint)', matieres: ['cuivre'], moule: 'disque', bains: ['b'], chemins: [
       { machines: ['peintre2', 'pompe', 'tuyau'], ex: 'rouleaux_bleus', moule: 'disque', txt: 'Le moule « disque » en cuivre, peint tout entier (Peintre Gen. 2) par une pompe bleue' }] },
@@ -287,7 +287,7 @@
     { id: 'ecrou', nom: 'Écrous', un: 'un écrou', dims: '8 secteurs carrés × 1', g: 'rond', code: O_([couche('R')]), des: 'des écrous (un carré d’un étage)', matieres: ['fer'], moule: 'carre', chemins: [
       { machines: ['empileuse'], ex: 'ecrous', moule: 'carre', txt: 'Moule « carré », puis dépiler : deux écrous, rien de perdu' },
       { retire: 1, machines: ['formeuse'], ex: 'ecrous_forme', txt: 'Sans moule carré : une Formeuse Gen. 1 (matrice Disque) presse 8 cubes du lingot ; carrés, ils font un écrou. La moitié part en débris' }] },
-    { id: 'croisillon', nom: 'Croisillons', un: 'un croisillon', dims: '4 branches × 2', g: 'rond', code: O_([couche('S', 'u', [0, 2, 4, 6]), couche('S', 'u', [0, 2, 4, 6])]), des: 'des croisillons (4 branches d’étoile sur deux étages)', matieres: ['fer'], moule: 'etoile', chemins: [
+    { id: 'croisillon', nom: 'Croisillons', un: 'un croisillon', dims: '4 branches × 2', g: 'rond', code: O_([couche('S', 'u', [0, 2, 4, 6]), couche('S', 'u', [0, 2, 4, 6])]), des: 'des croisillons (4 branches d’étoile sur deux étages)', matieres: ['fer', 'alliage'], moule: 'etoile', chemins: [
       { machines: ['formeuse2'], ex: 'croisillons', moule: 'etoile', txt: 'Moule « étoile », puis la Formeuse Gen. 2 (matrice Croisillon) : le reste est un croisillon tourné d’un huitième, deux par coulée, rien de perdu' }] },
   ];
   for (const c of F_COMMANDES) c.chemins = c.chemins.filter(q => !q.retire); // D398

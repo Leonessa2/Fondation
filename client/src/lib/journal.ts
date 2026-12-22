@@ -444,6 +444,13 @@ export function lire(vue: VueBase, m: Message): Ligne {
       });
     case 'recherche_finie':
       return ligne(tj.recherche, 'ok', remplir(tj.recherche_finie, { nom: (textes.jeu.recherches.liste as Record<string, { nom: string }>)[q.recherche]?.nom ?? q.recherche }));
+    case 'premiere_sortie':
+      return ligne(textes.jeu.batiments[/_n(?!1$)\d+$/.test(q.objet) ? 'fusionneur' : 'constructeur'].nom, 'ok', remplir(tj.premiere_sortie, { nom: nomObjet(q.objet) }));
+    case 'preparation_finie':
+      return ligne(textes.jeu.batiments[q.batiment].nom, 'ok', remplir(tj.preparation_finie, { nom: textes.jeu.batiments[q.batiment].nom }), {
+        chemin: cheminBatiment(q.batiment),
+        libelle: textes.jeu.batiments[q.batiment].nom,
+      });
     case 'location_finie':
       return ligne(tj.location, 'info', q.loue.genre === 'robot'
         ? remplir(tj.location_robots, { n: q.nombre })
