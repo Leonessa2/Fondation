@@ -837,8 +837,12 @@
       white-space: normal;
     }
     .pc:has(:global(.attaque)) .ressources :global(.jeton) {
-      padding: 0 6px 0 5px;
+      padding: 0 8px;
       gap: 4px;
+    }
+    /* D1551 : avec les dégâts toujours là, les cases gardent leur nom et leur chiffre, et laissent leur icône. */
+    .pc:has(:global(.attaque)) .ressources :global(.jeton svg) {
+      display: none;
     }
   }
 
