@@ -127,7 +127,8 @@
   .place-visio {
     float: right;
     width: var(--place-visio, 286px);
-    height: calc(var(--haut-visio, 0px) + 8px);
+    /* D1521 : replié (hauteur 0), le visiophone ne garde plus de place : la barre du haut s’arrêtait 28 px avant le bord. */
+    height: min(var(--haut-visio, 0px) * 2, var(--haut-visio, 0px) + 8px);
     margin-left: 14px;
   }
   .tete {

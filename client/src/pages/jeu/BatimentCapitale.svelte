@@ -122,7 +122,8 @@
     display: flex;
     align-items: stretch;
     height: 46px;
-    margin-right: 14px;
+    /* D1521 : jusqu’au bord quand le visiophone est replié. */
+    margin-right: min(14px, var(--haut-visio, 0px));
     padding: 0 12px;
     background: rgba(4, 10, 22, 0.78);
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);

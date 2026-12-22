@@ -463,7 +463,7 @@
     {:else if acheteur}
       <Rachat {vue} {ville} {enseigne} onglet={onglet === 'services' ? 'services' : 'rachat'} />
       <!-- D1432 (Z7) : on vient chez Sellr pour vendre ; la location passe après. -->
-      {#if id === 'sellr'}<Locations {vue} compagnie="sellr" />{/if}
+      {#if id === 'sellr'}<div class="sous-rachat"><Locations {vue} compagnie="sellr" /></div>{/if}
     {:else if id === 'repair'}
       <!-- Repair : le joueur choisit combien de points réparer (D748, 45). -->
       <section class="panneau reparer">
@@ -562,7 +562,8 @@
   .place-visio {
     float: right;
     width: var(--place-visio, 286px);
-    height: calc(var(--haut-visio, 0px) + 8px);
+    /* D1521 : replié (hauteur 0), le visiophone ne garde plus de place : la barre du haut s’arrêtait 28 px avant le bord. */
+    height: min(var(--haut-visio, 0px) * 2, var(--haut-visio, 0px) + 8px);
     margin-left: 18px;
   }
 
@@ -1181,6 +1182,15 @@
     }
     .curseur input {
       height: 44px;
+    }
+  }
+  /* D1521 : la location, sous le rachat de Sellr, dans les mêmes marges que lui. */
+  .sous-rachat {
+    padding: 0 18px;
+  }
+  @media (max-width: 900px) {
+    .sous-rachat {
+      padding: 0;
     }
   }
 </style>

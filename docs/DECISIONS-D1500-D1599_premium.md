@@ -71,3 +71,11 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - Mesuré au simulateur sur 120 jours, huit profils : la première étoile vient entre le premier et le quatrième jour, le Commandement 10 entre le 6e et le 41e jour (un profil sur huit ne l'atteint pas), 15 étoiles chez deux profils sur huit. Le joueur automatique n'achète pas de Recycleur, ne fabrique pas de pièces, n'attaque pas de couvée et ne rejoint pas de ligue : ces buts-là ne sont pas mesurés. PROVISOIRE : les cibles et les aides.
 - Le simulateur écrit maintenant le jour où chaque but est atteint.
 - Une base déjà avancée reçoit d'un coup, à sa prochaine action, les aides des nouveaux buts qu'elle a déjà atteints (au plus 19 300 TX si elle les a tous), comme lors de la première version du carnet (D1362).
+
+**D1521 · 22/12/2026 · Une flotte arrivée le dit, et son geste se fait en un clic** (trouvé en rejouant la deuxième heure).
+- Le Fox était posé sur une épave et l'accueil disait « Rien à signaler » ; sur la carte, la fiche demandait encore « Quelle flotte ? ». Maintenant, « À faire » montre la flotte arrêtée sur une trouvaille, sur le lieu d'une mission, ou à la base la soute chargée.
+- Un seul bouton fait le geste et la suite : « Récupérer et rentrer », « Charger et partir livrer », « Livrer et rentrer », « Décharger à la base ». Le même bouton est dans la fiche du lieu, au-dessus du choix de la flotte. Pour faire les gestes un par un, la barre de la flotte n'a pas changé, et la carte s'ouvre toujours sans flotte choisie (D1462).
+- « Soute chargée » ne compte que ressources, roches et pièces : munitions, rations, carburant et plaques de réparation restent à bord exprès.
+- Rien ne change dans les règles : ce sont les actions d'avant, enchaînées. Pas pendant la prise en main.
+- Visiophone replié : la barre des bâtiments, de la Métropole et de la Capitale va jusqu'au bord (une bande claire restait à droite).
+- L'en-tête n'affiche plus « Dégâts 0 % ». Le bilan du replay écrit la monnaie de la planète. La location de Sellr est alignée avec le rachat. Les textes de Sellr disent « Excavation », le nom du bâtiment, au lieu de « Foreuse ».

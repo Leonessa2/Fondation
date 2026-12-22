@@ -11,9 +11,10 @@ import type { Ligne } from '../types/Ligne';
 import type { Piece } from '../types/Piece';
 import type { VueBase } from '../types/VueBase';
 import type { VueBatiment } from '../types/VueBatiment';
+import { arrivees } from './arrivees';
 import { jeu, nomObjet } from './base.svelte';
 import { vagueReperee } from './combat.svelte';
-import { cheminBatiment, CHEMIN_METROPOLE } from './ecrans';
+import { cheminBatiment, cheminVue, CHEMIN_METROPOLE } from './ecrans';
 import { effetEquipier, ficheEquipier } from './equipage';
 import { duree, mw, nombre, remplir } from './format';
 import type { Sorte } from './interface.svelte';
@@ -402,6 +403,16 @@ export function alertes(vue: VueBase): Alerte[] {
       grave: b.etat_base_pct < 50,
       vers: cheminBatiment(ou),
       action: t.batiments[ou].nom,
+    });
+  }
+  // D1521 : une flotte arrivée attend un geste : sans cette ligne, l'accueil disait « Rien à signaler ».
+  for (const x of arrivees(vue)) {
+    liste.push({
+      cle: `arrivee:${x.numero}`,
+      texte: x.texte,
+      grave: false,
+      vers: cheminVue('planete', { genre: 'flotte', numero: x.numero }),
+      action: a.carte,
     });
   }
   // D1432 : l'attaque d'abord, puis ce qui est grave.

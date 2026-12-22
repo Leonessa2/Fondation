@@ -3,6 +3,7 @@
   // La vue Planète (maquette Planete, D78 à D90, D541) : la carte de Teide, ses repères, les trois
   // niveaux de zoom, les coordonnées, les filtres et la légende. Les bords de la carte sont reliés.
   import { untrack } from 'svelte';
+  import { arrivees as flottesArrivees } from '../../lib/arrivees';
   import { agir, apercuTrajet, bilanCarburant, casesAtteignables, casesCrue, demander, heure, jeu, nomObjet, publics, quantiteCourte } from '../../lib/base.svelte';
   import {
     coordonnees,
@@ -3219,7 +3220,11 @@
         {#if remorquable}{@render remorquer()}{/if}
       {:else if menee === null && !visite && flottes.length > 0 && (libreCarte || guide)}
         <!-- D1507 : la flotte se choisit ici même, sans chercher la barre du bas (la carte s'ouvre toujours sans flotte, D1462). -->
+        <!-- D1521 : une flotte déjà sur place : son geste d'abord, en un clic. -->
         <div class="partir fixe">
+          {#each flottesArrivees(vue).filter((a) => estA(vue.etat.flottes[a.numero], fiche!.point)) as a (a.numero)}
+            <button class="btn plein" disabled={jeu.occupe} onclick={() => void a.faire()}>{a.libelle} : {nomFlotte(vue, a.numero)}</button>
+          {/each}
           <span class="quelle">{t.flotte_a_choisir}</span>
           <div class="envois">
             {#each flottes as f (f.numero)}

@@ -144,7 +144,8 @@
       // D1197 (Preda, 18/12) : l'état de la colonie à la place de l'Entrepôt (D750, D934).
       { cle: 'etat', valeur: `${nombre(b.etat_base_pct)}\u00a0%`, alerte: b.etat_base_pct < 50, vers: CHEMIN_RESUME, bulle: t.etat_bulle },
       // D1416 (Preda, 21/12) : les dégâts à côté de l'état ; D1432 : seulement s'il y en a.
-      ...(vue.etat.degats_pct > 0
+      // D1521 : pas de « 0 % ».
+      ...(vue.etat.degats_pct >= 0.5
         ? [{ cle: 'degats' as const, valeur: `${nombre(vue.etat.degats_pct)}\u00a0%`, alerte: vue.etat.degats_pct > 0, vers: etape >= TUTO.LIBRE ? CHEMIN_RESUME : cheminBatiment('commandement'), bulle: t.degats_bulle }]
         : []),
       {

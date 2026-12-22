@@ -599,7 +599,19 @@
       "cpu_depasse": "CPU dépassé ({n} / {max}) : le Commandement fatigue et toute la colonie ralentit.",
       "vague": "Une vague de l’Essaim arrive sur la base dans {temps}.",
       "corrompu": "Infesté par l’Essaim : {nom} ne fonctionne plus.",
-      "reprendre": "Reprendre"
+      "reprendre": "Reprendre",
+      "carte": "Carte"
+    },
+    "arrivees": {
+      "sur_place": "{nom} est sur place : {lieu}.",
+      "a_livrer": "{nom} peut livrer : {lieu}.",
+      "a_la_base": "{nom} est à la base, la soute chargée : {quoi}.",
+      "recuperer": "Récupérer et rentrer",
+      "charger": "Charger et partir livrer",
+      "livrer": "Livrer et rentrer",
+      "recupere": "En soute : {lieu}. {nom} rentre à la base.",
+      "charge": "Marchandise à bord. {nom} part livrer.",
+      "livre": "Marchandise livrée. {nom} rentre à la base."
     },
     "premiere_horde": {
       "titre": "La horde arrive",
@@ -1780,7 +1792,7 @@
       "soute_pleine": "Plus de place en soute, même en surcharge : jette ou décharge quelque chose.",
       "reservoir_plein": "La Cuve de la flotte est pleine.",
       "pret_en_cours": "Un prêt de Floresance est déjà en cours : rembourse-le d’abord.",
-      "robot_loue": "Ce ROBX est loué : il reste sur la Foreuse jusqu’à la fin de la location.",
+      "robot_loue": "Ce ROBX est loué : il reste à l’Excavation jusqu’à la fin de la location.",
       "deja_fait": "Une équipe d’Agency est déjà au Chantier.",
       "station_deployee": "La station est déployée : replie-la d’abord.",
       "reparateur_requis": "Il faut un Réparateur dans la flotte.",
@@ -2367,7 +2379,7 @@
       "loue": "Location signée.",
       "robx_nom": "ROBX Gen {gen}",
       "robx": "{n} ROBX Gen {gen}",
-      "aide_sellr": "Des ROBX posés tout de suite sur la Foreuse ({places} place(s) libre(s)), qui la quittent à la fin, au milieu de leur travail.",
+      "aide_sellr": "Des ROBX mis tout de suite à l’Excavation ({places} place(s) libre(s)), qui repartent à la fin, au milieu de leur travail.",
       "aide_securite": "Des tourelles armées par Open Security, qui tiennent le Périmètre avec les tiennes sans y prendre de place ({n} / {max}).",
       "aide_agency": "Une équipe d’ouvriers à la mission : sur un bâtiment qui attend après une amélioration, elle retire {pct} % de l’attente.",
       "aucune_attente": "Aucun bâtiment n’attend après une amélioration.",

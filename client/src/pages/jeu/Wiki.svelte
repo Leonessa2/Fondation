@@ -856,7 +856,7 @@
           <h4>Équipiers<small>D1449</small></h4>
           <p>Un équipier au poste de Navigation allume sa compétence pendant les trajets, et fatigue ; à 0 % de forme, elle s’éteint jusqu’au repos à la base ({nombre(c.flottes.equipage.repos_pct_h)} points par heure). Le pilote fait rouler la flotte {nombre(c.flottes.equipage.vitesse_pct)} % plus vite et perd {nombre(c.flottes.equipage.fatigue_navigation_pct_h)} points par heure ; le cartographe repère à {nombre(c.flottes.equipage.rayon_cartographie_u * c.flottes.regles.km_par_u, 1)} km du chemin et en perd {nombre(c.flottes.equipage.fatigue_cartographie_pct_h)}.</p>
           <p>Savanah tente sa chance tous les {nombre(c.flottes.interet.pas_u * c.flottes.regles.km_par_u)} km de trajet, {nombre(c.flottes.interet.chance_pct)} % à chaque fois, et chaque trouvaille la fatigue de {nombre(c.flottes.interet.fatigue_pct)} points : une sortie de 20 km donne un spot plus d’une fois sur deux, une de 60 km presque toujours. Elle doit être <b>au poste de Navigation, compétence allumée</b>.</p>
-          <p>Ce qu’il repère n’est qu’à lui pendant {duree(c.flottes.interet.prive_s)}, puis à tous, et disparaît après {duree(c.flottes.interet.duree_s)}.</p>
+          <p>Ce qu’il repère n’est qu’à lui pendant {duree(c.flottes.interet.prive_s)}, puis à tous, et disparaît après {duree(c.flottes.interet.duree_s)}. Une flotte arrêtée sur une trouvaille ou sur le lieu d’une mission apparaît dans « À faire » : un clic ramasse et rentre, ou charge et part livrer (D1521).</p>
           <table>
             <thead><tr><th></th><th>Équipier</th><th>Compétence</th></tr></thead>
             <tbody>

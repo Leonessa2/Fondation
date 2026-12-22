@@ -14,6 +14,7 @@
   import { ouvrirAppeau } from '../../lib/onglets.svelte';
   import { appeau, COULEURS_MANOEUVRES, tempsJoues, TRACES_MANOEUVRES, TRACES_ORDRES } from '../../lib/plan.svelte';
   import { prendre, type Scene } from '../../lib/scene3d';
+  import { monnaie } from '../../lib/monnaie.svelte';
   import textes from '../../textes/fr.json';
   import type { Combat } from '../../types/Combat';
   import Deroule from './Deroule.svelte';
@@ -183,7 +184,7 @@
             <div><dt>{tr.hors_combat}</dt><dd>{remplir(tr.restent, { n: vehicules.length - debout(vehicules, derniere), max: vehicules.length })}</dd></div>
           {/if}
           <div><dt>{tr.tombes}</dt><dd>{remplir(tr.restent, { n: essaim.length - debout(essaim, derniere), max: essaim.length })}</dd></div>
-          {#if gagne > 0}<div class="or"><dt>{tr.gagne}</dt><dd>+{nombre(gagne)} TX</dd></div>{/if}
+          {#if gagne > 0}<div class="or"><dt>{tr.gagne}</dt><dd>+{nombre(gagne)} {monnaie.sigle}</dd></div>{/if}
         </dl>
         <div class="gestes">
           {#if defense && palier !== null && defense.etoiles > 0}
