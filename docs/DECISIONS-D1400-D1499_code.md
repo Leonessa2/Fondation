@@ -616,7 +616,7 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Vérifié** : 74 combats au hasard différents, dont 27 rejoués sur la version finale, sans erreur ni sujet perdu ; les 18 scènes photographiées ; 1366 × 768, 1024 × 768, 390 × 844 et 844 × 390 ; qualités 0, 1, 3 et 4 ; la scène « Essaim contre ta base » jouée dans le navigateur sans erreur.
 - **Avant l’envoi**, sur une copie propre du commit : 1 191 tests, clippy, types et construction du client sans erreur. **Pas vu** : un petit PC, un vrai téléphone.
 
-**D1498 · 22/12/2026 · Replay : plus de mélange entre l’ancienne et la nouvelle version après un envoi.** Codé sur la branche `rendu-3d`, pas envoyé.
+**D1498 · 22/12/2026 · Replay : plus de mélange entre l’ancienne et la nouvelle version après un envoi.** Codé, envoyé sur `main` (test) le 22/12 avec l’accord de Preda.
 - **Constat** (site de test, 62222c5e) : un navigateur qui avait ouvert le replay plus tôt restait sur « Chargement du combat… ». Le serveur demande de revérifier les fichiers, mais Cloudflare les fait garder quatre heures (`max-age=14400`) : l’ancien code cherchait les fichiers retirés de l’ancienne colonie. Le problème disparaît seul au bout de quatre heures.
 - **Correction** : à la construction, `client/outils/ranger-replay.mjs` range tous les fichiers du replay dans `/combat/<version>/`, un nom tiré de leur contenu. Les pages gardent leur adresse et ne sont jamais gardées en mémoire.
 - **Vérifié en local** : le même navigateur passe de la version fea308c7 à la nouvelle sans rien vider ; changement de scène, combat au format du jeu, repli sur l’ancien replay ; svelte-check et construction propres.
