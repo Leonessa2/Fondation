@@ -303,11 +303,22 @@ function donneesRuche(vue: VueBase, combat: Combat) {
   return donnees;
 }
 
-/** D1463, D1476 : la structure que le replay dessine. Un fort et une infrastructure autre qu'un barrage n'ont pas encore leur
- *  dessin en 3D : ils prennent celui du bastion. */
-const DESSIN_STRUCTURE: Record<string, string> = { superviseur: 'superviseur', metropole: 'metropole', capitale: 'capitale' };
+/** D1463, D1476, D1486 : la structure que le replay dessine ; une infrastructure se reconnaît au début de son identifiant. Un
+ *  bastion est le fort de l'État ; le reste (un camp de marché noir) prend le repaire fortifié, « bastion » dans le replay. */
+const DESSIN_STRUCTURE: Record<string, string> = { superviseur: 'superviseur', metropole: 'metropole', capitale: 'capitale', bastion: 'fort' };
+const DESSIN_INFRA: [string, string][] = [
+  ['barrage_', 'barrage'],
+  ['mine_', 'mine'],
+  ['raffinerie_', 'raffinerie'],
+  ['usine_gaz', 'raffinerie'],
+  ['usine_munitions', 'usine'],
+  ['habitations_', 'residences'],
+  ['arsenal_', 'arsenal'],
+];
 const dessinStructure = (s: AttaqueStructure) =>
-  s.cible.startsWith('infra:barrage_') ? 'barrage' : (DESSIN_STRUCTURE[s.sorte] ?? 'bastion');
+  (s.cible.startsWith('infra:')
+    ? DESSIN_INFRA.find(([debut]) => s.cible.slice('infra:'.length).startsWith(debut))?.[1]
+    : DESSIN_STRUCTURE[s.sorte]) ?? 'bastion';
 
 /** D1463 : le replay de l'attaque d'une structure (un Superviseur, un fort, une Métropole, la Capitale, un bastion). Sa santé
  *  part de son état d'avant l'attaque et finit à celui où elle l'a laissée. */
