@@ -167,14 +167,10 @@ fn avancer_tout(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
             .map(|c| c.arrivee)
             .filter(|&arrivee| arrivee <= maintenant)
             .min();
-        // D1502 : la horde de l'Appeau aussi ; la première des deux se joue d'abord.
-        let appelee = etat.appeau.appel.as_ref().map(|a| a.arrivee);
         let vague = etat
             .vague
-            .iter()
+            .as_ref()
             .map(|v| v.arrivee)
-            .chain(appelee)
-            .min()
             .filter(|&arrivee| arrivee <= maintenant);
         // D644 : avec le plein automatique de LePlein, on regarde la Centrale toutes les heures.
         let plein = crate::leplein::actif(etat, etat.calcule_le)
@@ -249,11 +245,7 @@ fn avancer_tout(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
             (_, Some(v)) if plein.is_none_or(|p| v <= p) => {
                 avancer_sans_cargo(d, etat, v);
                 etat.arriver(d, v);
-                if appelee.is_some_and(|a| a <= v) {
-                    crate::appeau::arrivee(d, etat);
-                } else {
-                    crate::combat::arrivee_vague(d, etat);
-                }
+                crate::combat::arrivee_vague(d, etat);
             }
             _ => match plein {
                 Some(p) => {

@@ -24,6 +24,7 @@
   import ContenuEntrepot from './ContenuEntrepot.svelte';
   import Defense from './Defense.svelte';
   import Vague from './Vague.svelte';
+  import Appeau from './Appeau.svelte';
   import EtatBatiment from './EtatBatiment.svelte';
   import Fret from './Fret.svelte';
   import Bourse from './Bourse.svelte';
@@ -198,6 +199,8 @@
     {/if}
     {#if id === 'cuisine' && (onglet === 'livre' || onglet === 'denrees')}<div class="seule sous-parties"><Cuisine {vue} partie={onglet === 'livre' ? 'livre' : 'stockage'} {ouvrir} /></div>{/if}
     <!-- D1475 (Preda : « dans Périmètre, fais une sous-page Rapport pour y mettre toutes les attaques subies »). -->
+    <!-- D1502 : l'Appeau. -->
+    {#if id === 'perimetre' && onglet === 'appeau'}<div class="seule sous-parties"><Appeau {vue} /></div>{/if}
     {#if id === 'perimetre' && onglet === 'rapports'}<div class="seule"><Rapports {vue} subis /></div>{/if}
     {#if id === 'fonderie' && poste !== null}<div class="seule sous-parties"><Fonderie {vue} partie={poste} /></div>{/if}
     {#if id === 'fonderie' && onglet === 'moules'}<div class="seule sous-parties"><Fonderie {vue} partie="moules" /></div>{/if}

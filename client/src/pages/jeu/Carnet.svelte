@@ -238,6 +238,21 @@
     text-underline-offset: 3px;
     cursor: pointer;
   }
+  /* D1503 : sur la page de la base, les trois voies côte à côte. */
+  @container (min-width: 700px) {
+    ul {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    li {
+      padding: 10px 12px 11px;
+    }
+    .ligne {
+      flex: 1;
+      align-items: flex-start;
+    }
+  }
   /* D1432 : au doigt. */
   @media (max-width: 900px) {
     .tete {

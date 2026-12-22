@@ -411,7 +411,7 @@ mod tests {
                 let t = t + 60;
                 crate::temps::avancer_avec(d, &mut etat, t);
                 premiere_horde(d, &mut etat, t);
-                crate::plan_defense::regler(d, &mut etat, ordres, true, t).unwrap();
+                crate::plan_defense::regler(&mut etat, ordres, true).unwrap();
                 let arrivee = etat.vague.as_ref().unwrap().arrivee;
                 crate::temps::avancer_avec(d, &mut etat, arrivee + 5);
                 let x = etat.combats.last().unwrap().defense.clone().unwrap();

@@ -107,6 +107,11 @@ export function remplir(phrase: string, valeurs: Record<string, string | number>
   });
 }
 
+/** « 1 point », « 1,6 point », « 2 points » : le pluriel commence à deux. */
+export function points(n: number, decimales = 1): string {
+  return `${nombre(n, decimales)} ${Math.abs(n) >= 2 ? 'points' : 'point'}`;
+}
+
 /** « de Teide », « d’Aliare » : la préposition devant un nom propre. */
 export function de(nom: string): string {
   return VOYELLE.test(nom) ? `d’${nom}` : `de ${nom}`;

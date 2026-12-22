@@ -12,7 +12,7 @@ import { nomBastion } from './front';
 import { coordonnees, type Point } from './carte';
 import { nomFlotte } from './flottes';
 import { nomMonnaie } from './monnaie.svelte';
-import { de, duree, dureeJeuReel, nombre, poids, remplir } from './format';
+import { de, duree, dureeJeuReel, nombre, poids, points, remplir } from './format';
 import { nomStructure, nomVille } from './villes';
 
 const t = textes.jeu.radio;
@@ -139,6 +139,16 @@ export function lire(vue: VueBase, m: Message): Ligne {
                 ? [remplir(tj.vague_corrompus, { noms: q.corrompus.map((b) => textes.jeu.batiments[b].nom).join(', ') })]
                 : []),
             ].join(' '),
+        rapport,
+      );
+    case 'appeau':
+      // D1502 : la horde appelée par l'Appeau.
+      return ligne(
+        tj.appeau,
+        q.etoiles > 0 ? 'ok' : 'alerte',
+        remplir(q.etoiles === 0 ? tj.appeau_passe : q.tx <= 0 ? tj.appeau_sans : q.etoiles === 1 ? tj.appeau_tenu_1 : tj.appeau_tenu, {
+          n: q.palier, etoiles: q.etoiles, tx: nombre(q.tx), pct: points(q.degats_pct),
+        }),
         rapport,
       );
     case 'vague_arretee':

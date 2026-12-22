@@ -1,0 +1,667 @@
+<script lang="ts">
+  // D1501 : le replay d'une défense de la base (une horde de l'Essaim, ou un palier de l'Appeau). La scène 3D est celle de
+  // tous les replays (public/combat/cinema.html) ; son tableau de bord est ici, dans les mots et les couleurs du jeu : la
+  // base en bleu, l'Essaim en rouge, et à chaque temps la manœuvre de la horde contre l'ordre que le joueur avait donné.
+  // Au bout, le bilan. Rien ne se décide pendant le replay (Preda, 22/12). Sans 3D, l'ancien replay prend le relais.
+  import { onDestroy } from 'svelte';
+  import { jeu } from '../../lib/base.svelte';
+  import { donneesDefense, replay } from '../../lib/combat.svelte';
+  import { cheminRapport } from '../../lib/ecrans';
+  import { aller } from '../../lib/etat.svelte';
+  import { nombre, points, remplir } from '../../lib/format';
+  import Icone from '../../lib/Icone.svelte';
+  import { ouvrirAppeau } from '../../lib/onglets.svelte';
+  import { appeau, COULEURS_MANOEUVRES, ficheOrdre, TRACES_MANOEUVRES, TRACES_ORDRES } from '../../lib/plan.svelte';
+  import { prendre, type Scene } from '../../lib/scene3d';
+  import textes from '../../textes/fr.json';
+  import type { Combat } from '../../types/Combat';
+  import Etoiles from './Etoiles.svelte';
+
+  let { combat, adresse }: { combat: Combat; adresse: string } = $props();
+
+  const t = textes.jeu.plan;
+  const tr = t.replay;
+
+  let cadre = $state<HTMLIFrameElement | null>(null);
+  let scene: Scene | null = null;
+  /** La scène : en chargement, prête, ou absente de cet appareil (l'ancien replay, avec son propre tableau de bord). */
+  let etat3d = $state<'charge' | 'prete' | 'sans'>('charge');
+  /** Où en est le combat, en salves (1,5 : au milieu de la deuxième) ; avant la première : négatif. */
+  let salve = $state(-1);
+  let fini = $state(false);
+  let vitesse = $state(1);
+
+  const defense = $derived(combat.defense!);
+  const plan = $derived(defense.plan ?? null);
+  const palier = $derived(defense.palier ?? null);
+  const total = $derived(combat.salves.length);
+  const titre = $derived(palier !== null ? remplir(tr.appeau, { n: palier }) : tr.titre);
+
+  /** Les temps que le combat a atteints : leurs salves, la manœuvre et l'ordre. */
+  const temps = $derived(
+    plan === null
+      ? []
+      : [0, 1, 2].flatMap((k) => {
+          const debut = k === 0 ? 0 : plan.debuts[k];
+          if (debut >= total) return [];
+          const [manoeuvre, ordre] = [plan.manoeuvres[k], plan.ordres[k]];
+          return [{ k, debut, fin: k === 2 ? total : Math.min(total, plan.debuts[k + 1]), manoeuvre, ordre, perce: ficheOrdre(ordre).perce === manoeuvre }];
+        }),
+  );
+  const courant = $derived(salve < 0 ? null : (temps.filter((x) => salve >= x.debut).at(-1) ?? null));
+
+  $effect(() => {
+    if (!cadre) return;
+    void prendre(cadre).then((s) => {
+      scene = s;
+      etat3d = s ? 'prete' : 'sans';
+    });
+  });
+
+  /** Le bilan paraît un peu après la dernière salve : le temps de voir tomber les dernières bêtes. */
+  const APRES_S = 2.4;
+  let image = requestAnimationFrame(battre);
+  function battre(): void {
+    image = requestAnimationFrame(battre);
+    if (!scene) return;
+    const { t: ici, INTRO, SAL, fin } = scene.B;
+    salve = Math.min(total, (ici - INTRO) / SAL);
+    if (!fini && ici > fin + APRES_S) fini = true;
+  }
+  onDestroy(() => cancelAnimationFrame(image));
+
+  // --- Les jauges ----------------------------------------------------------------------------------------------------
+  const donnees = $derived(donneesDefense(jeu.vue!, combat, defense));
+  const x = $derived(Math.max(0, salve));
+  function entre(suite: number[] | undefined): number {
+    if (!suite || suite.length === 0) return 0;
+    const i = Math.min(suite.length - 1, Math.floor(x));
+    const j = Math.min(suite.length - 1, i + 1);
+    return suite[i] + (suite[j] - suite[i]) * (x - Math.floor(x));
+  }
+  const base = $derived(entre(donnees.sante_base));
+  const bouclier = $derived(donnees.bouclier ? entre(donnees.bouclier) : null);
+  const essaim = $derived(donnees.unites.flatMap((u, i) => (u.camp === 'A' ? [i] : [])));
+  const debout = (a: number) => essaim.filter((i) => (donnees.sante[Math.min(donnees.sante.length - 1, a)]?.[i] ?? 0) > 1e-9).length;
+  const reste = $derived(debout(Math.floor(x + 0.35)));
+
+  // --- Les gestes -----------------------------------------------------------------------------------------------------
+  function fermer(): void {
+    replay.adresse = null;
+    replay.defense = null;
+  }
+  /** Les boutons du replay lui-même, cachés, font le travail. */
+  const toucher = (id: string) => cadre?.contentDocument?.getElementById(id)?.click();
+  function passer(): void {
+    toucher('bSkip');
+    fini = true;
+  }
+  function accelerer(): void {
+    toucher('bSpd');
+    vitesse = vitesse === 1 ? 2 : vitesse === 2 ? 4 : 1;
+  }
+  function revoir(): void {
+    fini = false;
+    salve = -1;
+    toucher('bRe');
+  }
+  /** Retour à l'Appeau, sur ce palier. */
+  function versAppeau(n: number): void {
+    appeau.palier = n;
+    fermer();
+    ouvrirAppeau();
+  }
+  const gagne = $derived.by(() => {
+    const m = jeu.vue?.etat.journal.find((j) => j.instant === combat.instant && j.quoi.type === 'appeau');
+    return m?.quoi.type === 'appeau' ? m.quoi.tx : 0;
+  });
+  function clavier(e: KeyboardEvent): void {
+    if (e.key !== 'Escape') return;
+    e.preventDefault();
+    e.stopPropagation();
+    fermer();
+  }
+</script>
+
+<svelte:window onkeydowncapture={clavier} />
+
+<div class="replay-defense" role="dialog" aria-modal="true" aria-label={titre}>
+  <iframe bind:this={cadre} src={adresse} title={titre} class:visible={etat3d !== 'charge'} class:ancien={etat3d === 'sans'} onload={() => cadre?.contentWindow?.addEventListener('keydown', clavier)}></iframe>
+  {#if etat3d === 'charge'}<p class="charge">{tr.chargement}</p>{/if}
+  {#if etat3d === 'sans'}
+    <button class="fermer seul" onclick={fermer} aria-label={tr.fermer} title="{tr.fermer} [Échap]">✕</button>
+  {:else}
+    <div class="ombres" aria-hidden="true"></div>
+    <header>
+      <div class="camp base">
+        <span class="nom">{tr.base}</span>
+        <span class="jauge"><i style:width="{base * 100}%"></i></span>
+        <b class="chiffres">{nombre(base * 100)} %</b>
+        {#if bouclier !== null}
+          <span class="nom">{tr.bouclier}</span>
+          <span class="jauge dome"><i style:width="{bouclier * 100}%"></i></span>
+          <b class="chiffres">{nombre(bouclier * 100)} %</b>
+        {/if}
+      </div>
+      <div class="titre">
+        <span class="sur">{titre}</span>
+        <strong>{courant ? t.temps[courant.k] : tr.approche}</strong>
+      </div>
+      <div class="camp essaim">
+        <b class="chiffres">{remplir(tr.restent, { n: reste, max: essaim.length })}</b>
+        <span class="jauge"><i style:width="{essaim.length > 0 ? (reste / essaim.length) * 100 : 0}%"></i></span>
+        <span class="nom">{tr.essaim}</span>
+      </div>
+      <button class="fermer" onclick={fermer} aria-label={tr.fermer} title="{tr.fermer} [Échap]">✕</button>
+    </header>
+
+    {#if courant && !fini}
+      {#key courant.k}
+        <p class="coup"><span style:color={COULEURS_MANOEUVRES[courant.manoeuvre]}>{t.manoeuvres[courant.manoeuvre].nom}</span> <small>{t.ordres[courant.ordre].nom}</small></p>
+      {/key}
+    {/if}
+
+    {#if fini}
+      <section class="bilan" class:perdu={!defense.repoussee}>
+        <span class="sur">{titre}</span>
+        <h2>{defense.repoussee ? tr.tenue : tr.percee}</h2>
+        {#if palier !== null}<Etoiles n={defense.etoiles} taille={44} />{/if}
+        {#if temps.length > 0}
+          <ol class="deroule">
+            {#each temps as x (x.k)}
+              <li>
+                <span class="quand">{t.temps[x.k]}</span>
+                <span class="eux" style:--ton={COULEURS_MANOEUVRES[x.manoeuvre]}><Icone trace={TRACES_MANOEUVRES[x.manoeuvre]} taille={20} />{t.manoeuvres[x.manoeuvre].nom}{#if x.perce}<em>{tr.annulee}</em>{/if}</span>
+                <span class="nous"><Icone trace={TRACES_ORDRES[x.ordre]} taille={20} />{t.ordres[x.ordre].nom}</span>
+              </li>
+            {/each}
+          </ol>
+        {/if}
+        <dl>
+          <div><dt>{tr.degats}</dt><dd>{defense.degats_pct < 0.05 ? tr.aucun : points(defense.degats_pct)}</dd></div>
+          {#if defense.bouclier_pct > 0.05}<div><dt>{tr.arretes}</dt><dd>{points(defense.bouclier_pct)}</dd></div>{/if}
+          <div><dt>{tr.tombes}</dt><dd>{remplir(tr.restent, { n: essaim.length - debout(combat.sante.length - 1), max: essaim.length })}</dd></div>
+          {#if gagne > 0}<div class="or"><dt>{tr.gagne}</dt><dd>+{nombre(gagne)} TX</dd></div>{/if}
+        </dl>
+        <div class="gestes">
+          {#if palier !== null && defense.etoiles > 0}
+            <button class="btn plein" onclick={() => versAppeau(palier + 1)}>{remplir(tr.suivant, { n: palier + 1 })}</button>
+            {#if defense.etoiles < 3}<button class="btn" onclick={() => versAppeau(palier)}>{tr.plan}</button>{/if}
+          {:else if palier !== null}
+            <button class="btn plein" onclick={() => versAppeau(palier)}>{tr.plan}</button>
+          {:else}
+            <button class="btn plein" onclick={fermer}>{tr.continuer}</button>
+          {/if}
+          <button class="btn ghost" onclick={revoir}>{tr.revoir}</button>
+          <button class="btn ghost" onclick={() => { fermer(); aller(cheminRapport(combat.instant)); }}>{tr.rapport}</button>
+        </div>
+      </section>
+    {:else if etat3d === 'prete'}
+      <footer>
+        {#if temps.length > 0}
+          <ol class="temps">
+            {#each temps as x (x.k)}
+              <li class="carte" class:joue={courant !== null && x.k < courant.k} class:cible={courant?.k === x.k}>
+                <span class="fil"><i style:width="{Math.min(100, Math.max(0, ((salve - x.debut) / (x.fin - x.debut)) * 100))}%"></i></span>
+                <span class="quand">{t.temps[x.k]}</span>
+                <span class="eux" class:perce={x.perce} style:--ton={COULEURS_MANOEUVRES[x.manoeuvre]}><Icone trace={TRACES_MANOEUVRES[x.manoeuvre]} taille={18} />{t.manoeuvres[x.manoeuvre].nom}</span>
+                <span class="nous"><Icone trace={TRACES_ORDRES[x.ordre]} taille={18} />{t.ordres[x.ordre].court}</span>
+              </li>
+            {/each}
+          </ol>
+        {/if}
+        <div class="commandes">
+          <button class="btn" onclick={accelerer} aria-label="{tr.vitesse} ×{vitesse}">×{vitesse}</button>
+          <button class="btn" onclick={passer}>{tr.passer}</button>
+        </div>
+      </footer>
+    {/if}
+  {/if}
+</div>
+
+<style>
+  .replay-defense {
+    position: fixed;
+    inset: 0;
+    z-index: 190;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    background: #020409;
+    color: #e8f3ff;
+  }
+  iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    opacity: 0;
+    transition: opacity 0.9s ease;
+  }
+  iframe.visible {
+    opacity: 1;
+  }
+  .ombres {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(180deg, rgba(2, 4, 9, 0.72), transparent 22%),
+      linear-gradient(0deg, rgba(2, 4, 9, 0.82), rgba(2, 4, 9, 0.3) 14%, transparent 26%);
+  }
+  .charge {
+    position: absolute;
+    left: 50%;
+    top: 42%;
+    transform: translate(-50%, -50%);
+    margin: 0;
+    width: min(90vw, 520px);
+    text-align: center;
+    color: #9fb6d1;
+    font: 500 17px var(--titre);
+    letter-spacing: 0.08em;
+  }
+  .chiffres {
+    font-variant-numeric: tabular-nums;
+  }
+  header {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) 44px;
+    gap: 20px;
+    align-items: start;
+    padding: 18px 20px 0 28px;
+  }
+  .camp {
+    display: grid;
+    grid-template-columns: auto minmax(60px, 260px) auto;
+    align-items: center;
+    gap: 8px 12px;
+    font: 600 14px var(--titre);
+    letter-spacing: 0.06em;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+  }
+  .essaim {
+    justify-content: end;
+  }
+  .camp b {
+    font: 600 18px var(--titre);
+    white-space: nowrap;
+  }
+  .base .nom {
+    color: #7fd8ff;
+  }
+  .essaim .nom {
+    color: #ff8a95;
+  }
+  .jauge {
+    height: 8px;
+    background: rgba(232, 243, 255, 0.14);
+    overflow: hidden;
+  }
+  .jauge i {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, #1f8fd6, #56d4ff);
+    transition: width 0.4s ease-out;
+  }
+  .jauge.dome i {
+    background: linear-gradient(90deg, #6fb7c9, #c9f4ff);
+  }
+  .essaim .jauge i {
+    margin-left: auto;
+    background: linear-gradient(270deg, #c3283a, #ff6b6b);
+  }
+  .titre {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
+  }
+  .sur {
+    font: 600 14px var(--titre);
+    letter-spacing: 0.06em;
+    color: #b9cbe0;
+  }
+  .titre strong {
+    font: 500 34px/1.1 var(--titre);
+    letter-spacing: 0.02em;
+  }
+  .fermer {
+    width: 44px;
+    height: 44px;
+    border: 1px solid rgba(232, 243, 255, 0.28);
+    background: rgba(4, 10, 22, 0.6);
+    color: #e8f3ff;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .fermer.seul {
+    position: absolute;
+    right: 20px;
+    top: 18px;
+  }
+  .fermer:hover {
+    border-color: #e8f3ff;
+  }
+  .coup {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 15%;
+    margin: 0;
+    text-align: center;
+    font: 600 clamp(34px, 4.6vw, 68px) / 1 var(--titre);
+    letter-spacing: 0.02em;
+    color: #fff;
+    text-shadow: 0 2px 16px rgba(0, 0, 0, 0.85);
+    pointer-events: none;
+    animation: coup 2.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .coup small {
+    display: block;
+    margin-top: 8px;
+    font-size: 0.42em;
+    font-weight: 500;
+    color: #b8ecff;
+  }
+  @keyframes coup {
+    0% {
+      opacity: 0;
+      transform: scale(1.35);
+      filter: blur(10px);
+    }
+    16%,
+    70% {
+      opacity: 1;
+      transform: none;
+      filter: none;
+    }
+    100% {
+      opacity: 0;
+      transform: scale(0.98);
+    }
+  }
+  footer {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    width: min(1240px, 100%);
+    margin: 0 auto;
+    padding: 0 28px 22px;
+  }
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .temps {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .carte {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 16px;
+    width: 100%;
+    min-height: 48px;
+    padding: 11px 14px 9px;
+    border: 0;
+    background: rgba(5, 12, 24, 0.72);
+    color: #e8f3ff;
+    font: 500 15px var(--titre);
+    text-align: left;
+  }
+  .carte.cible {
+    background: rgba(16, 52, 80, 0.86);
+  }
+  .carte.joue {
+    opacity: 0.55;
+  }
+  .fil {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 3px;
+    background: rgba(232, 243, 255, 0.16);
+  }
+  .fil i {
+    display: block;
+    height: 100%;
+    background: #43d1ff;
+  }
+  .carte .quand {
+    flex: 1;
+    font-weight: 600;
+  }
+  .eux,
+  .nous {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .eux {
+    color: var(--ton, #9fb6d1);
+  }
+  .eux.perce {
+    color: #5fe0a0;
+    text-decoration: line-through;
+  }
+  .nous {
+    color: #7fd8ff;
+  }
+  .commandes {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+  }
+  .commandes .btn {
+    min-width: 60px;
+    min-height: 48px;
+    background: rgba(5, 12, 24, 0.72);
+  }
+  .bilan {
+    position: relative;
+    align-self: center;
+    margin: auto 16px;
+    width: min(640px, calc(100% - 32px));
+    max-height: calc(100dvh - 120px);
+    overflow: auto;
+    padding: 28px 34px 26px;
+    background: rgba(4, 10, 20, 0.88);
+    border-top: 3px solid #5fe0a0;
+    text-align: center;
+    animation: entree 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .bilan.perdu {
+    border-top-color: #ff6b6b;
+  }
+  @keyframes entree {
+    from {
+      opacity: 0;
+      translate: 0 26px;
+    }
+  }
+  .bilan h2 {
+    margin: 2px 0 12px;
+    font: 500 44px/1.05 var(--titre);
+  }
+  .deroule {
+    margin: 18px 0 4px;
+    text-align: left;
+    font: 500 15px var(--titre);
+  }
+  .deroule li {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr 1.1fr;
+    gap: 10px;
+    align-items: center;
+    padding: 9px 0;
+    border-bottom: 1px solid rgba(120, 190, 255, 0.12);
+  }
+  .deroule em {
+    font-style: normal;
+    font-size: 13px;
+    color: #5fe0a0;
+  }
+  dl {
+    margin: 0;
+  }
+  dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(120, 190, 255, 0.12);
+  }
+  dt {
+    color: #a9bfd8;
+  }
+  dd {
+    margin: 0;
+    font: 600 17px var(--titre);
+  }
+  .or dd {
+    color: #ffd36b;
+  }
+  .gestes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 20px;
+  }
+  .gestes .btn {
+    min-height: 46px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .coup,
+    .bilan {
+      animation: none;
+    }
+  }
+  @media (max-width: 1180px) {
+    .camp {
+      grid-template-columns: auto minmax(40px, 160px) auto;
+    }
+  }
+  /* Téléphone debout. */
+  @media (max-width: 760px) {
+    header {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
+      gap: 6px 12px;
+      padding: 10px 10px 0 14px;
+    }
+    .titre {
+      order: -1;
+      grid-column: 1 / 3;
+      align-items: flex-start;
+      text-align: left;
+    }
+    .fermer {
+      order: -1;
+    }
+    .titre strong {
+      font-size: 26px;
+    }
+    .camp {
+      grid-template-columns: 1fr auto;
+      gap: 3px 8px;
+    }
+    .camp .jauge {
+      grid-column: 1 / -1;
+      order: 3;
+    }
+    .essaim {
+      justify-content: stretch;
+      grid-column: 2 / 4;
+    }
+    .essaim .nom {
+      order: -1;
+    }
+    .base .nom:nth-of-type(n + 2) {
+      order: 4;
+    }
+    .base .jauge.dome {
+      order: 6;
+    }
+    .base b:last-child {
+      order: 5;
+    }
+    .camp b {
+      font-size: 15px;
+    }
+    footer {
+      flex-direction: column;
+      align-items: stretch;
+      padding: 0 10px calc(10px + env(safe-area-inset-bottom));
+      gap: 8px;
+    }
+    .temps {
+      gap: 6px;
+    }
+    .carte {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      padding: 9px 8px 7px;
+      font-size: 13px;
+    }
+    .commandes .btn {
+      flex: 1;
+    }
+    .commandes {
+      margin: 0;
+    }
+    .bilan {
+      padding: 20px 18px;
+    }
+    .bilan h2 {
+      font-size: 34px;
+    }
+    .deroule li {
+      grid-template-columns: 1fr 1fr;
+    }
+    .deroule .quand {
+      grid-column: 1 / -1;
+      color: #a9bfd8;
+    }
+  }
+  /* Téléphone couché : tout tient en deux bandes, la scène au milieu. */
+  @media (max-height: 480px) and (min-width: 600px) {
+    header {
+      padding: 6px 8px 0 12px;
+    }
+    .titre strong {
+      font-size: 22px;
+    }
+    footer {
+      gap: 5px;
+      padding: 0 10px 8px;
+    }
+    .carte {
+      min-height: 40px;
+      padding: 7px 10px 5px;
+      font-size: 13px;
+      gap: 2px 10px;
+    }
+    .bilan {
+      max-height: calc(100dvh - 16px);
+      padding: 14px 20px;
+    }
+    .bilan h2 {
+      font-size: 28px;
+      margin-bottom: 4px;
+    }
+  }
+</style>

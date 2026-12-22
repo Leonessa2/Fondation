@@ -4,13 +4,8 @@
 
 # Les salves des deux premiers temps ; le troisième prend les suivantes.
 salves_par_temps = [2, 3]
-# Dans les dernières fenetre_s secondes avant l'arrivée, le combat se commande en direct : un temps dure fenetre_s / 3, son
-# ordre se fige quand il commence.
-fenetre_s = 66
-# Sans radar au Périmètre, on ne voit d'avance que les manœuvres des `vus_sans_radar` premiers temps.
+# Sans radar au Périmètre, on ne voit que les manœuvres des `vus_sans_radar` premiers temps.
 vus_sans_radar = 1
-# La manœuvre du temps suivant se voit annonce_s secondes avant qu'il commence : le temps de changer d'ordre.
-annonce_s = 12
 # Les manœuvres de la première horde du jeu libre, connues d'avance : sans préparatif ni ordre elle passe ; bien commandées,
 # les trois tourelles de départ la repoussent (test `bien_commander_repousse_la_premiere_horde`).
 premiere = ["ruee", "nuee", "meute"]
@@ -76,10 +71,6 @@ classes = { artilleur = 1.0, masse = 0.6 }
 # des manœuvres fixes par palier, donc une défaite apprend quelque chose. Les paliers ne suivent pas la base : la renforcer et
 # mieux commander font monter. PROVISOIRE : tous les chiffres, mesurés par `banc_de_l_appeau` (moteur/src/appeau.rs).
 [appeau]
-# De l'appel à l'arrivée : le temps de préparer, puis le combat en direct (fenetre_s).
-delai_s = 74
-# Pas d'appel si une horde de l'Essaim arrive dans moins de…
-ecart_s = 420
 tourelles_min = 1
 force = 0.75
 croissance = 1.17

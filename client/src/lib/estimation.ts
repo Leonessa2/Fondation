@@ -26,7 +26,7 @@ export async function estimerAttaque(vue: VueBase, numero: number, ruche: number
 export function cleVague(vue: VueBase): string {
   const e = vue.etat;
   if (!e.vague) return '';
-  return JSON.stringify([e.vague, e.tourelles, e.locations, e.securite, e.bouclier, e.dome, Math.round(e.bouclier_pv), Math.round(e.degats_pct),
+  return JSON.stringify([e.vague, e.plan_defense, e.ordres_horde, e.tourelles, e.locations, e.securite, e.bouclier, e.dome, Math.round(e.bouclier_pv), Math.round(e.degats_pct),
     e.batiments, Object.entries(e.entrepot).filter(([o]) => o.includes('munitions') || o.includes('missile'))]);
 }
 

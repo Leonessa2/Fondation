@@ -14,6 +14,8 @@
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
+  import BaseVivante from './BaseVivante.svelte';
+  import { baseVivante } from '../../lib/reglages.svelte';
   import Batiment from './Batiment.svelte';
   import BatimentAbsent from './BatimentAbsent.svelte';
   import Inventaire from './Inventaire.svelte';
@@ -67,7 +69,8 @@
   {#if image}
     <!-- Le bâtiment fait le décor de toute la page, jusque sous la colonne des vues (D558). -->
     <img class="decor" src={image} alt="" />
-    <div class="voile"></div>
+    {#if ouvert === null && baseVivante.active}<BaseVivante {vue} />{/if}
+    <div class="voile" class:base={ouvert === null}></div>
   {/if}
   <div class="defile">
     <!-- D565 : la place du visiophone, seulement sur sa hauteur ; plus bas, la page prend toute la largeur. -->
@@ -108,7 +111,7 @@
           <p class="sur">{remplir(t.base_sur, { planete: planetes[jeu.planete] ?? jeu.planete })}</p>
           <h2>{jeu.nom}</h2>
           <p class="etat-base" style:color={teinte.texte}>
-            <span class="pastille" style:background={teinte.point}></span>
+            <span class="pastille" style:background={aFaire.length === 0 ? '#5fe0a0' : teinte.point}></span>
             {aFaire.length === 0
               ? t.rien_a_signaler
               : aFaire.length === 1
@@ -141,8 +144,9 @@
   }
   .tete-base h2 {
     margin: 2px 0 4px;
-    font: 700 26px var(--titre);
-    letter-spacing: 0.1em;
+    font: 700 clamp(26px, 3.1vw, 48px) / 1.08 var(--titre);
+    letter-spacing: 0.08em;
+    text-wrap: balance;
     color: #e8f3ff;
     text-transform: uppercase;
   }
@@ -197,6 +201,12 @@
     background:
       linear-gradient(90deg, rgba(2, 6, 14, 0.94) 0%, rgba(2, 6, 14, 0.7) 38%, rgba(2, 6, 14, 0.42) 100%),
       linear-gradient(180deg, rgba(2, 6, 14, 0.75) 0%, transparent 22%, transparent 68%, rgba(2, 6, 14, 0.92) 100%);
+  }
+  /* D1503 : la base se voit en grand à droite ; la page écrit à gauche, sur le sombre. */
+  .voile.base {
+    background:
+      linear-gradient(90deg, rgba(2, 6, 14, 0.9) 0%, rgba(2, 6, 14, 0.62) 34%, transparent 62%),
+      linear-gradient(180deg, #02060e 0, #02060e 56px, rgba(2, 6, 14, 0.62) 57px, transparent 20%, transparent 36%, rgba(2, 6, 14, 0.86) 62%, #02060e 68%);
   }
   /* --- Barre des noms (D563–D565) : une seule ligne, symbole au-dessus du nom -------------------- */
   /* D623 : la barre reste en haut quand la page défile, pour changer de bâtiment sans remonter ;

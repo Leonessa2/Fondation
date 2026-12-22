@@ -4,7 +4,7 @@ import type { HordeAppeau } from "./HordeAppeau";
 /**
  * Les règles de l'Appeau (bloc `[appeau]` de `donnees/plan_defense.toml`).
  */
-export type ReglesAppeau = { delai_s: number, ecart_s: number, tourelles_min: number, force: number, croissance: number, 
+export type ReglesAppeau = { tourelles_min: number, force: number, croissance: number, 
 /**
  * Les coups reçus au plus (points, bouclier compris) pour une, deux et trois étoiles.
  */

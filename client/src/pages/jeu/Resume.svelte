@@ -18,6 +18,7 @@
   import Lien from '../../lib/Lien.svelte';
   import type { Snippet } from 'svelte';
   import type { Ligne } from '../../lib/journal';
+  import { TUTO } from '../../lib/visio.svelte';
   import ReglerIci from './ReglerIci.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
@@ -110,6 +111,8 @@
      sur la page de chaque bâtiment, en bulle ici) ; les recharges seulement s'il y en a ; les cadres passent à la ligne
      plutôt que de se serrer (plus de chiffres qui se chevauchent en 1024 × 768). -->
 <div class="resume">
+  <!-- D1503 : ce qui compte d'abord, à gauche ; à droite, la base en grand. -->
+  <div class="heros">
   {#if absence.depuis !== null && manques.length > 0}
     <section class="cadre absence">
       <h3 class="lab">{remplir(t.absence, { duree: duree(vue.maintenant - absence.depuis) })}</h3>
@@ -128,6 +131,8 @@
       </p>
     </section>
   {/if}
+  <!-- Rien à faire : la ligne d'état de la page le dit déjà. -->
+  {#if aFaire.length > 0 || vue.etat.tutoriel < TUTO.LIBRE}
   <section class="cadre a-faire">
     <h3 class="lab">{t.a_faire}</h3>
     <ul class="taches">
@@ -144,6 +149,8 @@
       {/each}
     </ul>
   </section>
+  {/if}
+  </div>
   {@render children?.()}
   <div class="rangee">
   <div class="etat cadre">
@@ -307,6 +314,17 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
+  }
+  .heros {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  @container (min-width: 700px) {
+    .heros {
+      max-width: min(600px, 62%);
+      min-height: clamp(200px, 31vh, 400px);
+    }
   }
   .rangee {
     display: grid;

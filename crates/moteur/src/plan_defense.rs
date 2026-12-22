@@ -1,9 +1,8 @@
 //! D1500 : le plan de défense de la base. Une horde se joue en trois temps ; à chacun, le joueur donne un ordre à ses
-//! tourelles, et l'Essaim fait sa manœuvre (tirée de ce qui compose la horde). Le plan se règle d'avance ; quand le joueur
-//! est là, il le change en direct jusqu'au début de chaque temps. Sans plan : « Feu à volonté », comme avant.
+//! tourelles, et l'Essaim fait sa manœuvre (tirée de ce qui compose la horde). Les ordres se donnent avant l'attaque ; le
+//! combat se joue d'un coup et se regarde en replay (Preda, 22/12). Sans plan : « Feu à volonté », comme avant.
 //!
-//! Le hasard d'une salve ne dépend que des salves d'avant : changer l'ordre d'un temps à venir ne change rien à ce qui est
-//! déjà joué. L'interface peut donc montrer le combat pendant qu'il se commande.
+//! Le hasard d'une salve ne dépend que des salves d'avant : l'ordre d'un temps ne change rien aux temps qui le précèdent.
 
 use std::collections::BTreeMap;
 
@@ -115,12 +114,7 @@ pub struct FicheManoeuvre {
 #[serde(deny_unknown_fields)]
 pub struct ReglesPlan {
     pub salves_par_temps: [usize; TEMPS - 1],
-    #[ts(type = "number")]
-    pub fenetre_s: i64,
     pub vus_sans_radar: usize,
-    /// La manœuvre d'un temps se voit tant de secondes avant qu'il commence.
-    #[ts(type = "number")]
-    pub annonce_s: i64,
     /// Les manœuvres de la première horde du jeu libre.
     pub premiere: [Manoeuvre; TEMPS],
     #[serde(rename = "ordre")]
@@ -297,12 +291,6 @@ pub fn ordres_pour(etat: &EtatBase, arrivee: i64) -> Ordres {
         .map_or(etat.plan_defense, |o| o.ordres)
 }
 
-/// Le début (l'heure) d'un temps du combat qui se termine à `arrivee`.
-pub fn debut_temps(d: &Donnees, arrivee: i64, temps: usize) -> i64 {
-    let f = d.plan_defense.fenetre_s;
-    arrivee - f + f * temps as i64 / TEMPS as i64
-}
-
 /// Les manœuvres de la horde de l'Essaim qui vient sur la base.
 pub fn manoeuvres_vague(
     d: &Donnees,
@@ -315,17 +303,20 @@ pub fn manoeuvres_vague(
     manoeuvres(d, unites, (vague.arrivee, vague.ruche))
 }
 
-/// Combien de manœuvres on connaît d'avance : toutes avec un radar qui marche (ou contre la première horde du jeu libre,
-/// que l'Aide de camp a suivie), et celles des temps déjà commencés.
-pub fn manoeuvres_vues(d: &Donnees, etat: &EtatBase, arrivee: i64, instant: i64) -> usize {
+/// Combien de manœuvres on connaît d'avance : toutes avec un radar qui marche, ou contre la première horde du jeu libre, que
+/// l'Aide de camp a suivie.
+pub fn manoeuvres_vues(d: &Donnees, etat: &EtatBase) -> usize {
     let suivie = etat.vague.as_ref().is_some_and(|v| v.premiere);
     if suivie || crate::dome::radar(d, etat).is_some() {
-        return TEMPS;
+        TEMPS
+    } else {
+        d.plan_defense.vus_sans_radar.min(TEMPS)
     }
-    let commences = (0..TEMPS)
-        .filter(|&k| instant >= debut_temps(d, arrivee, k) - d.plan_defense.annonce_s)
-        .count();
-    commences.max(d.plan_defense.vus_sans_radar).min(TEMPS)
+}
+
+/// La horde de l'Essaim contre laquelle on donne des ordres. Celle que l'IA montre dans la prise en main n'en a pas.
+pub fn vague_a_commander(etat: &EtatBase) -> Option<&crate::combat::Vague> {
+    etat.vague.as_ref().filter(|v| !v.tutoriel || v.premiere)
 }
 
 /// Le plan qui se joue vraiment contre la horde de la base, à son arrivée. La horde de démonstration de la prise en main n'a
@@ -363,27 +354,19 @@ pub(crate) fn plan_estime<'a>(
     Some(plan)
 }
 
-/// Donne des ordres : pour toutes les hordes (`garder`), ou pour celle qui arrive seulement. L'ordre d'un temps déjà
-/// commencé ne change plus.
+/// Donne des ordres : pour toutes les hordes (`garder`), ou pour celle qui arrive seulement.
 pub fn regler(
-    d: &Donnees,
     etat: &mut EtatBase,
     ordres: Ordres,
     garder: bool,
-    instant: i64,
 ) -> Result<(), crate::actions::Refus> {
     if !etat.connecte(crate::types::IdBatiment::Perimetre) || !permis(&ordres) {
         return Err(crate::actions::Refus::DemandeInvalide);
     }
-    if let Some((arrivee, avant)) = crate::appeau::a_commander(etat) {
-        let fige =
-            (0..TEMPS).any(|k| instant >= debut_temps(d, arrivee, k) && ordres[k] != avant[k]);
-        if fige {
-            return Err(crate::actions::Refus::TropTard);
-        }
-        crate::appeau::commander(etat, arrivee, ordres);
-    } else if !garder {
-        return Err(crate::actions::Refus::DemandeInvalide);
+    match vague_a_commander(etat).map(|v| v.arrivee) {
+        Some(arrivee) => etat.ordres_horde = Some(OrdresHorde { arrivee, ordres }),
+        None if !garder => return Err(crate::actions::Refus::DemandeInvalide),
+        None => {}
     }
     if garder {
         etat.plan_defense = ordres;

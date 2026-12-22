@@ -130,6 +130,8 @@
         for (let i = 0; i < nombreLignes(jeu.catalogue!, vue, id); i++)
           liste.push({ id: `ligne_${i}`, nom: remplir(o.ligne, { n: i + 1 }), probleme: etats[i]?.ton === 'orange' });
       }
+      // D1502 : l'Appeau, juste après le fonctionnement : c'est là qu'on revient jouer.
+      if (id === 'perimetre' && !debut && vue.etat.tutoriel >= TUTO.LIBRE) liste.push({ id: 'appeau', nom: textes.jeu.plan.appeau.titre });
       if (stockage) liste.push({ id: 'stockage', nom: o.stockage, probleme: pctStock >= 90 });
       if (id === 'perimetre' && !debut) liste.push({ id: 'rapports', nom: o.rapports });
       // D1433 : la Cuisine a son livre de recettes ; ses denrées et ses rations sont à l'Entrepôt.

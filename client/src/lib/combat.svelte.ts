@@ -19,7 +19,7 @@ import { modeleUnite } from './rapport';
 import { titreStructure } from './villes';
 
 /** Le replay ouvert : l'adresse du cadre. */
-export const replay = $state<{ adresse: string | null; instant: number | null }>({ adresse: null, instant: null });
+export const replay = $state<{ adresse: string | null; instant: number | null; defense: Combat | null }>({ adresse: null, instant: null, defense: null });
 
 /** Où est une couvée : une ruche de la carte, ou une couvée née d'un nid qui a éclos (D683). */
 export function lieuRuche(ruche: number, vue: VueBase | null = jeu.vue ?? null): [number, number] | null {
@@ -270,7 +270,9 @@ export function adresseReplay(vue: VueBase, combat: Combat, integre = false): st
 
 /** Ouvre le replay d'un combat, par-dessus tout le jeu. */
 export function ouvrirReplay(vue: VueBase, combat: Combat): void {
-  replay.adresse = adresseReplay(vue, combat);
+  // D1501 : une défense de la base a son tableau de bord (ReplayDefense.svelte) : les temps, les ordres, le bilan.
+  replay.defense = combat.defense && !combat.raid && !combat.structure ? combat : null;
+  replay.adresse = adresseReplay(vue, combat, replay.defense !== null);
   replay.instant = combat.instant;
 }
 
@@ -416,8 +418,21 @@ function donneesInterception(vue: VueBase, combat: Combat, i: IssueInterception)
   };
 }
 
-/** Le replay d'une vague contre la base (D607). */
-function donneesDefense(vue: VueBase, combat: Combat, defense: Defense) {
+/** Ce que la scène reçoit d'une défense de la base. */
+export type DonneesReplay = {
+  unites: { camp: string; type: string; modele?: string }[];
+  salves: { de: number; vers: number; touche: boolean; degats: number }[][];
+  sante: number[][];
+  sante_base: number[];
+  bouclier?: number[];
+  titre: string;
+  noms: string[];
+  lieu?: string;
+  issue: { k: string; h: string; txt: string };
+};
+
+/** Le replay d'une vague contre la base (D607), ou d'une horde de l'Appeau (D1502). */
+export function donneesDefense(vue: VueBase, combat: Combat, defense: Defense): DonneesReplay & { base: boolean; position: unknown } {
   const t = textes.jeu.combat.vague;
   const pct = nombre(defense.degats_pct, 1);
   // D1366 : la prime des préparatifs, versée à l'instant de la première horde.
@@ -432,7 +447,7 @@ function donneesDefense(vue: VueBase, combat: Combat, defense: Defense) {
     titre: t.titre_replay,
     lieu: decor(jeu.planete),
     // D1358 : la petite horde de la prise en main n’est pas « la ruche niveau 11 » : c’est son avant-garde.
-    noms: [defense.tutoriel || defense.premiere ? textes.jeu.combat.avant_garde : remplir(textes.jeu.combat.ruche_niveau, { n: niveauCombat(combat) }), jeu.nom],
+    noms: [defense.palier ? remplir(textes.jeu.plan.replay.appeau, { n: defense.palier }) : defense.tutoriel || defense.premiere ? textes.jeu.combat.avant_garde : remplir(textes.jeu.combat.ruche_niveau, { n: niveauCombat(combat) }), jeu.nom],
     position: vue.base,
     unites: unitesReplay(vue, combat),
     sante: combat.sante.map((s) => s.map((h) => Math.round(h * 1000) / 1000)),

@@ -4,18 +4,14 @@ import type { Manoeuvre } from "./Manoeuvre";
 import type { OrdreTir } from "./OrdreTir";
 
 /**
- * Une horde qui vient sur la base (celle de l'Essaim, ou celle de l'Appeau), et ce que la défense en sait : pour
+ * Une horde contre la base (celle de l'Essaim qui arrive, ou un palier de l'Appeau), et ce que la défense en sait : pour
  * l'interface.
  */
 export type Annonce = { palier?: number, arrivee: number, unites: Array<[string, number]>, 
 /**
  * Les manœuvres connues ; au-delà, on ne sait pas encore.
  */
-manoeuvres: Array<Manoeuvre>, ordres: [OrdreTir, OrdreTir, OrdreTir], 
-/**
- * L'heure où chaque temps commence (son ordre ne change plus).
- */
-debuts: [number, number, number], chances: EstimationVague, 
+manoeuvres: Array<Manoeuvre>, ordres: [OrdreTir, OrdreTir, OrdreTir], chances: EstimationVague, 
 /**
  * Les coups qu'elle porte en moyenne, bouclier compris (ce que comptent les étoiles).
  */

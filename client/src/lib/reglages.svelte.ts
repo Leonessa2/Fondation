@@ -41,3 +41,23 @@ export function choisirTaille(pct: number): void {
     // Stockage refusé : le choix vaut pour la session.
   }
 }
+
+/** D1503 : la base en 3D derrière l'avant-poste, sur PC. Éteinte d'elle-même sur un appareil qui peine ; le joueur peut la
+ *  couper. */
+const CLE_VIVANTE = 'fondation.base-vivante';
+function lireVivante(): boolean {
+  try {
+    return localStorage.getItem(CLE_VIVANTE) !== '0';
+  } catch {
+    return true;
+  }
+}
+export const baseVivante = $state<{ active: boolean }>({ active: lireVivante() });
+export function reglerBaseVivante(oui: boolean): void {
+  baseVivante.active = oui;
+  try {
+    localStorage.setItem(CLE_VIVANTE, oui ? '1' : '0');
+  } catch {
+    // Stockage refusé : le choix vaut pour la session.
+  }
+}

@@ -1,6 +1,7 @@
 // Le moteur de règles (Rust compilé en WebAssembly) : les mêmes calculs que le serveur.
 // Il n'est téléchargé que par les écrans de jeu.
 
+import type { Annonce } from '../types/Annonce';
 import type { Bilan } from '../types/Bilan';
 import type { BilanCarburant } from '../types/BilanCarburant';
 import type { Donnees } from '../types/Donnees';
@@ -37,6 +38,10 @@ export interface Moteur {
   estimerAttaque(etatJson: string, flotte: number, ruche: number, maintenant: number): Estimation | null;
   /** D1437 : les chances de la base contre sa vague (aucune : pas de vague). */
   estimerVague(etatJson: string): EstimationVague | null;
+  /** D1500 : ce que la défense sait de la horde qui vient : ses unités, ses manœuvres connues, les ordres, les chances. */
+  annonceDefense(etatJson: string): Annonce | null;
+  /** D1502 : un palier de l'Appeau avant de l'appeler, avec le plan de la base. */
+  apercuAppeau(etatJson: string, palier: number, maintenant: number): Annonce | null;
   /** Les prix du jour d'une Métropole, de n'importe quelle planète (D585). */
   marche(ville: string, maintenant: number, stocks: Record<string, StockExotique>): PrixMarche[];
   commandes(ville: string, maintenant: number): CommandeVille[];
@@ -89,6 +94,8 @@ export function chargerMoteur(): Promise<Moteur> {
       estimerAttaque: (etatJson, flotte, ruche, maintenant) =>
         lire<Estimation>(module.estimer_attaque(etatJson, flotte, ruche, maintenant)),
       estimerVague: (etatJson) => lire<EstimationVague>(module.estimer_vague(etatJson)),
+      annonceDefense: (etatJson) => lire<Annonce>(module.annonce_defense(etatJson)),
+      apercuAppeau: (etatJson, palier, maintenant) => lire<Annonce>(module.apercu_appeau(etatJson, palier, maintenant)),
       commandes: (ville, maintenant) => lire<CommandeVille[]>(module.commandes_ville(ville, maintenant)) ?? [],
       serieBourse: (planete, compagnie, debut, fin, points) =>
         lire<[number, number][]>(module.serie_bourse(planete, compagnie, debut, fin, points)) ?? [],

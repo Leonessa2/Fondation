@@ -7,11 +7,7 @@ import type { ReglesAppeau } from "./ReglesAppeau";
 /**
  * Contenu de `donnees/plan_defense.toml`.
  */
-export type ReglesPlan = { salves_par_temps: [number, number], fenetre_s: number, vus_sans_radar: number, 
-/**
- * La manœuvre d'un temps se voit tant de secondes avant qu'il commence.
- */
-annonce_s: number, 
+export type ReglesPlan = { salves_par_temps: [number, number], vus_sans_radar: number, 
 /**
  * Les manœuvres de la première horde du jeu libre.
  */

@@ -1,0 +1,97 @@
+<script lang="ts">
+  // D1503 : la base vivante. Derrière le résumé de l'avant-poste, la vraie base du joueur, en 3D, à l'heure du jeu : ses
+  // tourelles, son bouclier, le soleil de sa planète, la nuit et ses étoiles. C'est la scène des replays (scene3d.ts), sans
+  // combat. L'image du décor reste dessous : elle se voit pendant le chargement, et partout où la 3D ne passe pas.
+  import { onDestroy } from 'svelte';
+  import { replay } from '../../lib/combat.svelte';
+  import { ciel, habiter, preparerBase, type BaseHabitee } from '../../lib/scene3d';
+  import { jeu } from '../../lib/base.svelte';
+  import type { VueBase } from '../../types/VueBase';
+
+  let { vue }: { vue: VueBase } = $props();
+
+  let cadre = $state<HTMLIFrameElement | null>(null);
+  let visible = $state(false);
+  let perdue = $state(false);
+  let scene = $state.raw<BaseHabitee | null>(null);
+
+  // Ce qui se voit de la base : si cela change, la scène se refait.
+  const bouclier = $derived(vue.etat.bouclier && vue.etat.bouclier_pv > 0);
+  const cle = $derived(`${jeu.planete}/${vue.etat.tourelles.length}/${bouclier}/${vue.etat.degats_pct >= 50}`);
+  const donnees = $derived.by(() => {
+    void cle;
+    return preparerBase(jeu.planete, vue.etat.tourelles.length, bouclier, Math.max(0.02, 1 - vue.etat.degats_pct / 100));
+  });
+  const heure = $derived(vue.date.heure + vue.date.minute / 60);
+
+  /** On laisse d'abord la page s'ouvrir : le décor vient après. */
+  let partie = $state(false);
+  const attente = setTimeout(() => (partie = true), 900);
+
+  let faite = '';
+  $effect(() => {
+    if (!cadre) return;
+    const ici = cle;
+    void habiter(cadre).then((s) => {
+      if (!s || !cadre) {
+        perdue = true;
+        return;
+      }
+      scene = s;
+      faite = ici;
+      s.poser(ciel(jeu.planete, heure));
+      visible = true;
+    });
+  });
+  $effect(() => scene?.poser(ciel(jeu.planete, heure)));
+  $effect(() => {
+    if (cle === faite || !scene || !visible) return;
+    faite = cle;
+    void scene.refaire(donnees);
+  });
+
+  // La caméra tourne très lentement autour de la base, à 30 images par seconde ; rien ne se dessine si la page est cachée ou
+  // si un replay est ouvert par-dessus. Le mouvement réduit du système donne une image fixe.
+  const FIXE = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let der = 0;
+  const page = $derived(cadre?.parentElement?.querySelector('.defile'));
+  let posee = 0;
+  let image = requestAnimationFrame(battre);
+  function battre(ici: number): void {
+    image = requestAnimationFrame(battre);
+    if (!scene || document.hidden || replay.adresse || ici - der < 31 || (page?.scrollTop ?? 0) > 420) return;
+    if (FIXE && posee > 40) return;
+    posee += 1;
+    const dt = Math.min(0.05, (ici - der) / 1000);
+    der = ici;
+    if (!scene.vivre(dt, ici / 1000)) {
+      scene = null;
+      perdue = true;
+    }
+  }
+  onDestroy(() => {
+    cancelAnimationFrame(image);
+    clearTimeout(attente);
+  });
+</script>
+
+{#if partie && !perdue}
+  <iframe bind:this={cadre} class:visible src="/combat/cinema.html?integre#reel={encodeURIComponent(JSON.stringify(donnees))}" title="" tabindex="-1" aria-hidden="true"></iframe>
+{/if}
+
+<style>
+  iframe {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: -1;
+    width: 100%;
+    height: clamp(420px, 66%, 760px);
+    border: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 1.6s ease;
+  }
+  iframe.visible {
+    opacity: 1;
+  }
+</style>
