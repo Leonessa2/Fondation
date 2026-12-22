@@ -278,6 +278,8 @@ fn avancer_sans_cargo(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     }
     let mut reste_h = (maintenant - etat.calcule_le) as f64 / 3600.0;
     let mut morceaux = 0;
+    // D1623 : ce que le colon vient de commander ou de livrer se met au travail tout de suite, pas au pas suivant.
+    crate::ateliers::suivre(d, etat);
     while reste_h > 0.0 && morceaux < MORCEAUX_MAX {
         let bilan = bilan::calculer_avec(d, etat);
         let pas = prochain_pas(d, etat, &bilan).min(reste_h);

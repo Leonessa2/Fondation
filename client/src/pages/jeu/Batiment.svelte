@@ -79,10 +79,11 @@
   const marge = $derived(net - demande);
   const centrale = $derived(vue.etat.centrale);
   const placesLibres = $derived(centrale.outils.filter((x) => x === null).length);
-  const pctStock = $derived(
-    // D1475 : le plus plein de l'Entrée et de la Sortie.
-    Math.max(0, ...(stockage?.entree && stockage.sortie ? [stockage.entree, stockage.sortie] : stockage ? [stockage] : []).map((x) => (x.capacite_kg > 0 ? (x.poids_kg / x.capacite_kg) * 100 : 0))),
-  );
+  /** D1623 : ce qui peut bloquer, la Sortie s'il en a une ; une Entrée pleine a de quoi travailler. */
+  const pctStock = $derived.by(() => {
+    const x = stockage?.entree && stockage.sortie ? stockage.sortie : stockage;
+    return x && x.capacite_kg > 0 ? (x.poids_kg / x.capacite_kg) * 100 : 0;
+  });
 
   // D997 (Preda : « enlève les "Prochaine action conseillée", ça déconcentre ») : seule reste l'alerte d'un bâtiment
   // infesté par l'Essaim (D694, D1127), que l'équipe de maintenance du Chantier désinfecte.
@@ -228,7 +229,7 @@
         return { titre: frein !== null ? texteFrein(vue, jeu.catalogue!, id, frein) : portrait.texte, texte: '' };
       case 'stockage':
         return {
-          titre: remplir(v.stockage, { n: nombre(pctStock) }),
+          titre: remplir(stockage?.entree && stockage.sortie ? v.stockage_sortie : v.stockage, { n: nombre(pctStock) }),
           texte: pctStock >= 90 ? v.stockage_plein : '',
         };
       case 'contenu':

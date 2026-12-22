@@ -941,6 +941,16 @@ pub(crate) mod tests {
         etat.commandement.personnel = vec![1; 6];
         lancer_ici(&mut etat, IdBatiment::Faconneuse, "plaque:fer", 60, true).unwrap();
         lancer_ici(&mut etat, IdBatiment::Faconneuse, "barre:fer", 60, true).unwrap();
+        // D1623 : la ligne libre s'y met tout de suite, pas au premier changement de l'autre ligne.
+        let mut tot = etat.clone();
+        let cap = crate::bilan::calculer(&tot).capacite_combustible_kg;
+        let biomasse = crate::types::Combustible::Biomasse;
+        tot.centrale.stock.insert(biomasse, cap * 0.9);
+        let t = tot.calcule_le + 60;
+        crate::temps::avancer(&mut tot, t);
+        let seconde = tot.faconneuse_paralleles[0].recette.clone().unwrap();
+        let reste = tot.stock(&faconneuse::cle_commande_ligne(&seconde));
+        assert!(reste > 0.0 && reste < 60.0 - 1e-3, "{seconde} {reste}");
         attendre(&mut etat, 1);
         assert!(etat.faconneuse.suite.is_empty() && etat.lignes_faconneuse.len() == 2);
     }

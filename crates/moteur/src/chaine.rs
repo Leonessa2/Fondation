@@ -460,15 +460,27 @@ pub fn a_refaire(d: &Donnees, etat: &EtatBase) -> Chaine {
 
 /// D1618 : parmi ce qu'il faut refaire, ce que cet atelier attend lui-même.
 pub fn attendu_par(d: &Donnees, etat: &EtatBase, batiment: IdBatiment) -> Vec<Ingredient> {
-    let entrees: Vec<String> = ateliers::promises(d, etat, batiment)
+    let entrees: Vec<Ingredient> = ateliers::promises(d, etat, batiment)
         .into_iter()
         .flat_map(|(r, _, _)| r.entrees)
-        .map(|e| e.objet)
         .collect();
+    // Une réserve qui se refait toute seule (D1611) et qui suffit à un assemblage les prépare déjà.
+    let seuil = d.production.file_ateliers.consigne_pct / 100.0;
+    let tenu = |objet: &str| {
+        let lot = entrees
+            .iter()
+            .filter(|e| e.objet == objet)
+            .fold(0.0, |m: f64, e| m.max(e.quantite));
+        ATELIERS
+            .into_iter()
+            .filter(|b| ateliers::equipe(d, etat, *b))
+            .flat_map(|b| ateliers::gardes(d, etat, b))
+            .any(|(sortie, stock)| sortie == objet && stock * seuil >= lot)
+    };
     let refaire = a_refaire(d, etat).etapes;
     refaire
         .into_iter()
-        .filter(|e| entrees.contains(&e.sortie))
+        .filter(|e| entrees.iter().any(|x| x.objet == e.sortie) && !tenu(&e.sortie))
         .map(|e| Ingredient {
             objet: e.sortie,
             quantite: f64::from(e.quantite),

@@ -56,6 +56,18 @@ export function piecesParCoulee(l: LigneSauvee): number {
   return n / Math.max(1, l.mesures.coulees);
 }
 
+/** D1183 : les pièces par heure de chaque ligne du bâtiment ; plusieurs peuvent tourner en même temps. */
+export function piecesParLigne(vue: VueBase): number[] {
+  const marche = ligneEnMarche(vue);
+  return Array.from({ length: nbLignesFaconneuse(vue.etat.batiments.faconneuse?.niveau ?? 0) }, (_, i) => {
+    const l = ligneSauvee(vue, i);
+    if (!l) return 0;
+    const machine =
+      marche === i ? vue.bilan.machines.faconneuse : vue.bilan.lignes_paralleles.find((x) => x.recette === `${PREFIXE}${i}`)?.machine;
+    return (machine?.debit_h ?? 0) * piecesParCoulee(l);
+  });
+}
+
 /** Les débris d'une coulée, en kg (16 cubes = un lingot = 1 kg). */
 export function debrisParCoulee(catalogue: Donnees, l: LigneSauvee): number {
   return l.mesures.cubes_perdus / Math.max(1, catalogue.faconneuse_lignes.cubes_coulee) / Math.max(1, l.mesures.coulees);

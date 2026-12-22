@@ -3,7 +3,7 @@
 
 import { effetTourelle, lireTourelle } from './tourelles';
 import { lignesCuisine, VERBES } from './cuisine';
-import { ligneEnMarche, ligneSauvee, nbLignesFaconneuse, nomPieces, piecesParCoulee } from './faconneuse';
+import { ligneEnMarche, ligneSauvee, nbLignesFaconneuse, nomPieces, piecesParLigne } from './faconneuse';
 import textes from '../textes/fr.json';
 import type { Donnees } from '../types/Donnees';
 import type { IdBatiment } from '../types/IdBatiment';
@@ -178,7 +178,7 @@ export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): 
     const unite = pieces ? c.unite_pieces : id === 'cuisine' ? textes.jeu.cuisine.unite.toUpperCase() : 'KG/H';
     // D1124 : une ligne de la Façonneuse compte ses coulées ; on montre ses pièces.
     const enLigne = id === 'faconneuse' ? ligneSauvee(vue, ligneEnMarche(vue) ?? -1) : null;
-    const debit = debitMachine(machine.debit_h * (enLigne ? piecesParCoulee(enLigne) : plan ? plan.quantite : 1));
+    const debit = debitMachine(enLigne ? piecesParLigne(vue).reduce((s, x) => s + x, 0) : machine.debit_h * (plan ? plan.quantite : 1));
     let quoi = t.batiments[id].nom;
     if (id === 'foreuse') {
       const n = vue.etat.foreuse.robots.length;

@@ -108,7 +108,8 @@ pub fn capacite_kg(d: &Donnees, etat: &EtatBase, id: IdBatiment) -> f64 {
 }
 
 /// D917 (Preda) : une notification quand le stockage d'un bâtiment arrive à 90 % de sa capacité. Une seule fois :
-/// le bâtiment est retenu jusqu'à redescendre sous 85 %.
+/// le bâtiment est retenu jusqu'à redescendre sous 85 %. D1623 : avec une Entrée et une Sortie, seule la Sortie bloque
+/// (une Entrée pleine a de quoi travailler) ; et un Bras chargeur la vide sans qu'on le demande.
 pub const ALERTE_STOCKAGE: f64 = 0.9;
 const REARME_STOCKAGE: f64 = 0.85;
 
@@ -121,9 +122,12 @@ pub fn alerter(d: &Donnees, etat: &mut EtatBase, instant: i64) {
         let Some(s) = stockage(d, etat, id) else {
             continue;
         };
-        let part = s.remplissage();
+        let part = match (&s.entree, &s.sortie) {
+            (Some(_), Some(sortie)) => sortie.poids_kg / sortie.capacite_kg,
+            _ => s.remplissage(),
+        };
         let deja = etat.stockages_alertes.contains(&id);
-        if part >= ALERTE_STOCKAGE && !deja {
+        if part >= ALERTE_STOCKAGE && !deja && !crate::ateliers::equipe(d, etat, id) {
             etat.stockages_alertes.push(id);
             let quoi = crate::journal::Evenement::StockagePresquePlein {
                 batiment: id,
@@ -355,5 +359,29 @@ mod tests {
         etat.ajouter(objet, q * 0.5);
         alerter(d, &mut etat, 40);
         assert_eq!(annonces(&etat), 2);
+    }
+
+    /// D1623 : une Entrée pleine ne s'annonce pas, une Sortie pleine si ; avec un Bras chargeur, rien.
+    #[test]
+    fn seule_la_sortie_pleine_s_annonce() {
+        let d = crate::donnees::donnees();
+        let id = IdBatiment::Raffinerie;
+        let annonce = |objet: &str, bras: bool| {
+            let mut etat = EtatBase::neuve_avec(d, 0);
+            if bras {
+                let module = d.production.file_ateliers.bras.clone();
+                etat.modules.entry(id).or_default().push(module);
+            }
+            let cap = capacite_kg(d, &etat, id);
+            etat.ajouter(
+                &crate::etat::cle_dans(id, objet),
+                cap * 0.95 / d.poids_kg(objet),
+            );
+            alerter(d, &mut etat, 10);
+            etat.stockages_alertes.contains(&id)
+        };
+        assert!(!annonce("roche_brute", false));
+        assert!(annonce("ferrite", false));
+        assert!(!annonce("ferrite", true));
     }
 }

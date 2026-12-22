@@ -4,6 +4,7 @@
   import { agir, attenduPar, enStock, jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { attentes, nomCommande, parLot, sortieDe, type AvecFile } from '../../lib/ateliers';
   import { resteCommande } from '../../lib/batiments';
+  import { cleCommandeLigne, enParallele, ligneSauvee, piecesParCoulee, PREFIXE } from '../../lib/faconneuse';
   import { duree, nombre, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
@@ -28,7 +29,6 @@
   const bras = $derived(vue.etat.modules?.[batiment]?.includes(file.bras) ?? false);
   const nom = (recette: string) => nomCommande(catalogue, vue, batiment, recette);
   const sortie = (recette: string) => sortieDe(catalogue, vue, batiment, recette);
-  const pourcent = $derived(machine.quantite ? Math.min(100, (1 - reste / machine.quantite) * 100) : 0);
   /** Ce que l'atelier donne par heure : à la Fonderie, son débit est en minerai. */
   const parHeure = $derived.by(() => {
     if (!bilan || bilan.debit_h <= 1e-9) return 0;
@@ -40,27 +40,55 @@
   const attendues = $derived(occupe ? [] : attentes(catalogue, vue, batiment));
   /** D1618 : des pièces promises sont parties ailleurs, et plus rien ne les prépare. */
   const manques = $derived(occupe || suite.length > 0 ? attenduPar(vue, batiment) : []);
-  const resteH = $derived(occupe && machine.quantite && parHeure > 0 ? reste / parHeure : null);
+  type Travail = { recette: string; quantite: number | null; reste: number; parHeure: number; frein: string | null; arreter: () => void };
+  /** Tout ce qui tourne : la commande de l'atelier et, à la Façonneuse, celles des autres lignes (D1183). */
+  const travaux = $derived.by((): Travail[] => {
+    const liste: Travail[] = [];
+    if (occupe && machine.recette)
+      liste.push({
+        recette: machine.recette,
+        quantite: machine.quantite ?? null,
+        reste,
+        parHeure,
+        frein: bilan?.frein ?? null,
+        arreter: () => void agir({ type: 'choisir_recette', batiment }, t.arrete),
+      });
+    if (batiment !== 'faconneuse') return liste;
+    for (const p of vue.bilan.lignes_paralleles) {
+      const ligne = Number(p.recette.slice(PREFIXE.length));
+      const l = ligneSauvee(vue, ligne);
+      if (!l || !enParallele(vue, ligne)) continue;
+      liste.push({
+        recette: p.recette,
+        quantite: vue.etat.faconneuse_paralleles?.find((x) => x.recette === p.recette)?.quantite ?? null,
+        reste: vue.etat.entrepot[cleCommandeLigne(ligne)] ?? 0,
+        parHeure: p.machine.debit_h * piecesParCoulee(l),
+        frein: p.machine.frein ?? null,
+        arreter: () => void agir({ type: 'faire_tourner_ligne', ligne, marche: false }, t.arrete),
+      });
+    }
+    return liste;
+  });
 </script>
 
 <!-- L’enveloppe : les pages de bâtiment ôtent la marge intérieure de ce qu’elles empilent. -->
 <div>
-<div class="travail" class:arret={!occupe}>
-  {#if occupe && machine.recette}
-    <ImageObjet objet={sortie(machine.recette)} taille={52} />
+<div class="travail" class:arret={travaux.length === 0}>
+  {#each travaux as x (x.recette)}
+    <ImageObjet objet={sortie(x.recette)} taille={travaux.length > 1 ? 40 : 52} />
     <div class="avance">
       <p class="ligne-haut">
-        <b>{nom(machine.recette)}</b>
-        <span class="mono">{machine.quantite ? `${nombre(Math.floor(machine.quantite - reste + 1e-6))} / ${nombre(machine.quantite)}` : t.sans_fin}</span>
-        {#if resteH !== null}<span class="mono doux">{remplir(t.encore, { temps: duree(resteH * 3600) })}</span>{/if}
-        {#if bilan?.frein}<span class="wa">{freins[bilan.frein] ?? bilan.frein}</span>{/if}
+        <b>{nom(x.recette)}</b>
+        <span class="mono">{x.quantite ? `${nombre(Math.floor(x.quantite - x.reste + 1e-6))} / ${nombre(x.quantite)}` : t.sans_fin}</span>
+        {#if x.quantite && x.parHeure > 0}<span class="mono doux">{remplir(t.encore, { temps: duree((x.reste / x.parHeure) * 3600) })}</span>{/if}
+        {#if x.frein}<span class="wa">{freins[x.frein] ?? x.frein}</span>{/if}
       </p>
-      {#if machine.quantite}<span class="fil"><span style:width="{pourcent}%"></span></span>{/if}
+      {#if x.quantite}<span class="fil"><span style:width="{Math.min(100, (1 - x.reste / x.quantite) * 100)}%"></span></span>{/if}
     </div>
-    <button class="btn sm ghost" disabled={jeu.occupe} onclick={() => void agir({ type: 'choisir_recette', batiment }, t.arrete)}>{t.arreter}</button>
+    <button class="btn sm ghost" disabled={jeu.occupe} onclick={x.arreter}>{t.arreter}</button>
   {:else}
     <p class="rien">{attendues.length > 0 ? remplir(t.attend, { liste: attendues.map(nomObjet).join(', ') }) : t.arrete}</p>
-  {/if}
+  {/each}
   <div class="file" aria-label={t.file}>
     <span class="lab">{t.file} <span class="mono">{suite.length} / {places}</span></span>
     {#each suite as c, i (i)}

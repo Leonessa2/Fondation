@@ -221,6 +221,19 @@ fn ce_qui_est_parti_se_refait() {
     let manque = attendu_par(d, &etat, IdBatiment::Constructeur);
     assert_eq!(manque.len(), 1, "{manque:?}");
     assert_eq!(manque[0].objet, "plaque");
+    // Une réserve de plaques les refera : rien à signaler.
+    let mut garde = etat.clone();
+    poser_bras(&mut garde, IdBatiment::Faconneuse);
+    ateliers::garder(
+        d,
+        &mut garde,
+        IdBatiment::Faconneuse,
+        "plaque:alliage",
+        20,
+        0,
+    )
+    .unwrap();
+    assert!(attendu_par(d, &garde, IdBatiment::Constructeur).is_empty());
     completer(d, &mut etat, 0).unwrap();
     assert!(a_refaire(d, &etat).etapes.is_empty());
 }

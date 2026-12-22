@@ -4527,6 +4527,7 @@
         "chantier_equipe_un": "Équipe de maintenance : 1 robot.",
         "chantier_degats": "La colonie a {pct} % de dégâts.",
         "stockage": "Plein à {n} %.",
+        "stockage_sortie": "Sortie pleine à {n} %.",
         "stockage_plein": "Presque plein : vide-le avant qu’il ne s’arrête."
       }
     },
