@@ -99,3 +99,5 @@ Avis donné en rejouant la chaîne à l'écran et avec le simulateur ; **aucun v
 3. **L'usine ne montre pas le travail du joueur** : les scènes animées (Fonderie, Façonneuse, Assembleuse, Constructeur) sont belles, mais en bas de page ; hors Fonderie, elles tournent même à l'arrêt et ne montrent pas l'objet en cours. Rien à l'Excavation ni à la Raffinerie. Aucun son d'atelier.
 4. **Les compagnies n'ont pas de visage** : trois commandes par jour, sans client connu, sans histoire ni suite.
 5. ~~Après le niveau 30, les processeurs du Commandement freinent tout.~~ Réglé : processeurs de Gen III à V (D1630), bâtiments jusqu'au niveau 100 (D1631).
+
+D1630 à D1634 envoyées sur le site de test le 22/12 au soir (670d4315). Avis de Claude après cet envoi : 7/10. Suite proposée à Preda : commandes spéciales des compagnies (un personnage, une contrainte qui oblige à repenser un montage : points 2 et 4), puis un vrai jeu à l'Excavation (point 1).
