@@ -33,8 +33,7 @@
   import Floresance from './Floresance.svelte';
   import Change from './Change.svelte';
   import Decrets from './Decrets.svelte';
-  import Effort from './Effort.svelte';
-  import Epreuves from './Epreuves.svelte';
+  import EpreuvesLigue from './EpreuvesLigue.svelte';
   import Classements from './Classements.svelte';
   import CapitaleComposants from './CapitaleComposants.svelte';
   import { CHEMIN_COMPOSANTS } from '../../lib/ecrans';
@@ -147,10 +146,8 @@
   <BatimentCapitale {vue} id="parlement"><Parlement /></BatimentCapitale>
 {:else if service === 'decrets' && libre}
   <BatimentCapitale {vue} id="decrets"><Decrets /></BatimentCapitale>
-{:else if service === 'effort' && libre}
-  <BatimentCapitale {vue} id="effort"><Effort {vue} /></BatimentCapitale>
-{:else if service === 'epreuves' && libre}
-  <BatimentCapitale {vue} id="epreuves"><Epreuves {vue} /></BatimentCapitale>
+{:else if (service === 'effort' || service === 'epreuves') && libre}
+  <BatimentCapitale {vue} id="effort"><EpreuvesLigue {vue} /></BatimentCapitale>
 {:else if service === 'classements' && libre}
   <BatimentCapitale {vue} id="classements"><Classements /></BatimentCapitale>
 {:else if service === 'chantiers' && libre}

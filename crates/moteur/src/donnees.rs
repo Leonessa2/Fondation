@@ -34,8 +34,8 @@ pub const PLANETES: [&str; 12] = [
 ];
 const MISSIONS_TOML: &str = include_str!("../../../donnees/missions.toml");
 const CARNET_TOML: &str = include_str!("../../../donnees/carnet.toml");
-const PLAN_DEFENSE_TOML: &str = include_str!("../../../donnees/plan_defense.toml");
 const EPREUVES_TOML: &str = include_str!("../../../donnees/epreuves.toml");
+const EPREUVES_LIGUE_TOML: &str = include_str!("../../../donnees/epreuves_ligue.toml");
 const INCIDENTS_TOML: &str = include_str!("../../../donnees/incidents.toml");
 const FLOTTES_TOML: &str = include_str!("../../../donnees/flottes.toml");
 const ROCHES_TOML: &str = include_str!("../../../donnees/roches.toml");
@@ -92,8 +92,6 @@ pub struct ReglesBatiments {
     pub part_recharge_retrogradation: f64,
     pub conso_par_niveau: f64,
     pub part_conso_niveau_0: f64,
-    /// D1527 : ce que tire encore une machine au ralenti, qui n'a rien à faire (part de son courant).
-    pub part_conso_ralenti: f64,
     pub cpu_tranche_niveaux: u32,
     pub surcharge_tranche: f64,
     pub surcharge_malus_pct: f64,
@@ -598,6 +596,10 @@ pub struct FicheRobx {
 pub struct ReglesPerimetre {
     pub places_base: u32,
     pub places_tous_les: u32,
+    /// D1548 : les tourelles d'une ligne, et les modules de tir (un par ligne).
+    pub par_ligne: usize,
+    #[serde(default, rename = "module")]
+    pub modules: Vec<crate::perimetre::ModuleTir>,
     /// Consommation d'une tourelle, par génération (0 = d'origine).
     pub tourelle_mw: Vec<f64>,
     /// D974 : les places de générateurs du Dôme, et les générateurs de bouclier.
@@ -611,6 +613,8 @@ pub struct ReglesPerimetre {
     pub radars: Vec<RadarPerimetre>,
     /// D1475 : éteint, le bouclier se recharge autant de fois plus vite.
     pub recharge_eteint: f64,
+    /// D1548 : le CPU qu'occupe un module de tir posé sur une ligne.
+    pub module_cpu: u32,
     /// D1300 : sans radar qui porte plus loin, la colonie voit les pillards à moins de `vue_u`, chacun avec
     /// `vue_chance_pct` de chance.
     #[serde(default)]
@@ -649,6 +653,14 @@ fn deployer_generateurs(d: &mut Donnees) {
                 .iter()
                 .map(|r| (r.id.clone(), r.poids_kg, r.achat)),
         )
+        // D1548 : et les modules de tir.
+        .chain(
+            d.production
+                .perimetre
+                .modules
+                .iter()
+                .map(|m| (m.id.clone(), m.poids_kg, m.achat)),
+        )
         .collect();
     for (id, poids_kg, achat) in fiches {
         d.objets.objets.push(FicheObjet {
@@ -668,7 +680,7 @@ fn deployer_generateurs(d: &mut Donnees) {
     }
 }
 
-/// D974 : un générateur de bouclier, posé dans la ligne du Dôme : PV du bouclier, recharge, consommation.
+/// D974 : un générateur de bouclier, posé dans le Dôme du Périmètre : PV du bouclier, recharge, consommation.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(deny_unknown_fields)]
@@ -1443,8 +1455,6 @@ pub struct ReglesDefense {
     pub corrompus_par_vague: usize,
     /// Les bâtiments que l'Essaim peut corrompre.
     pub corruptibles: Vec<crate::types::IdBatiment>,
-    /// D1536 : la brèche qu'une horde ouvre dans la machine la plus bruyante.
-    pub breche: crate::breche::ReglesBreche,
 }
 
 /// Les raids entre colons de planètes différentes (BIBLE §11.2 ter, D35, D673, D685). PROVISOIRE (Q-K71).
@@ -1864,10 +1874,10 @@ pub struct Donnees {
     pub missions: FichierMissions,
     /// D1362 : le carnet de colonie et ses aides.
     pub carnet: crate::carnet::FichierCarnet,
-    /// D1500 : les ordres de tir et les manœuvres de l'Essaim, quand une horde attaque la base.
-    pub plan_defense: crate::plan_defense::ReglesPlan,
     /// D1525 : les épreuves de montage de l'Ordre des Bénédictrices, à la Capitale.
     pub epreuves: crate::epreuves::ReglesEpreuves,
+    /// D1549 : l'épreuve de la semaine de chaque ligue.
+    pub epreuves_ligue: crate::epreuves_ligue::ReglesEpreuvesLigue,
     /// D1537 : les imprévus de la colonie.
     pub incidents: crate::incidents::ReglesIncidents,
     pub flottes: FichierFlottes,
@@ -2221,8 +2231,8 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         carte: toml::from_str(CARTE_TOML)?,
         missions: toml::from_str(MISSIONS_TOML)?,
         carnet: toml::from_str(CARNET_TOML)?,
-        plan_defense: toml::from_str(PLAN_DEFENSE_TOML)?,
         epreuves: toml::from_str(EPREUVES_TOML)?,
+        epreuves_ligue: toml::from_str(EPREUVES_LIGUE_TOML)?,
         incidents: toml::from_str(INCIDENTS_TOML)?,
         flottes: toml::from_str(FLOTTES_TOML)?,
         roches: toml::from_str(ROCHES_TOML)?,

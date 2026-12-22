@@ -13,4 +13,8 @@ tutoriel?: boolean,
 /**
  * D1362 : la première horde du jeu libre, lancée elle aussi par le moteur (`tutoriel` est vrai).
  */
-premiere?: boolean, };
+premiere?: boolean, 
+/**
+ * D1545 : le bastion que le colon soulage en encaissant cette horde (il a réveillé son nid).
+ */
+appeau?: number, };

@@ -53,9 +53,13 @@ pub enum Evenement {
         /// Gagnés, moins ce que la réponse a coûté.
         #[ts(type = "number")]
         tx: i64,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        #[ts(optional)]
-        breche: Option<crate::types::IdBatiment>,
+    },
+    /// D1545 : la horde d'un nid réveillé pour soulager ce bastion est passée ; la Capitale a payé.
+    NidReveille {
+        bastion: usize,
+        repoussee: bool,
+        #[ts(type = "number")]
+        tx: i64,
     },
     /// Une vague de l'Essaim est arrivée sur la base (D607).
     Vague {
@@ -64,21 +68,9 @@ pub enum Evenement {
         /// Les bâtiments que la horde a pris (D694).
         #[serde(default)]
         corrompus: Vec<crate::types::IdBatiment>,
-        /// D1536 : la machine où elle a ouvert une brèche.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        #[ts(optional)]
-        breche: Option<crate::types::IdBatiment>,
         /// D1426 : la biomasse des unités tuées, entrée à l'Entrepôt.
         #[serde(default)]
         biomasse_kg: f64,
-    },
-    /// D1502 : la horde appelée par l'Appeau s'est battue : ses étoiles, ce qu'elle a ôté à la base, la prime.
-    Appeau {
-        palier: u32,
-        etoiles: u8,
-        degats_pct: f64,
-        #[ts(type = "number")]
-        tx: i64,
     },
     /// La ruche d'une vague est tombée avant son arrivée : la vague n'a pas eu lieu.
     VagueArretee { ruche: usize },
@@ -397,6 +389,7 @@ pub enum Evenement {
         #[ts(optional, type = "number")]
         retour: Option<i64>,
     },
+    /// D1549 : il n'y a plus de drapeaux ; ces quatre lignes restent pour lire les journaux d'avant.
     /// Effort de Guerre (D699) : le raid a pris un drapeau ; il voyage dans la soute jusqu'à la base.
     DrapeauPris {
         flotte: usize,

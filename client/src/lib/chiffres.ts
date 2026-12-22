@@ -32,12 +32,11 @@ export function chiffresTete(vue: VueBase, catalogue: Donnees, p: Portrait): Chi
     libelle: t.energie,
     valeur: court(b.consommation_mw[id] ?? fiche.consommation_mw),
     unite: 'MW',
-    // D1527 : une machine qui n'a rien à faire tire moins de courant.
-    sous: b.au_ralenti.includes(id) ? t.au_ralenti : t.consommee,
+    sous: t.consommee,
   };
 
   if (id === 'centrale') {
-    // Avec le courant de l'abonnement, comme en haut de l'écran. La couleur prévoit toutes les machines en marche (D1527).
+    // Avec le courant de l'abonnement, comme en haut de l'écran.
     const net = b.centrale.net_mw + b.reseau_mw;
     const marge = net - b.demande_mw;
     const possible = courantPossible(vue);
@@ -49,7 +48,7 @@ export function chiffresTete(vue: VueBase, catalogue: Donnees, p: Portrait): Chi
         valeur: `${court(b.demande_mw)} / ${court(net)}`,
         unite: 'MW',
         sous: remplir(marge >= 0 ? t.marge : t.manque, { mw: court(Math.abs(marge)) }),
-        ton: marge < 0 ? 'rouge' : possible - b.demande_pleine_mw < possible * 0.1 ? 'orange' : 'vert',
+        ton: marge < 0 ? 'rouge' : possible - b.demande_mw < possible * 0.1 ? 'orange' : 'vert',
       },
       {
         libelle: brule === null ? t.combustible : nomObjet(brule),

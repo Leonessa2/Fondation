@@ -3,7 +3,7 @@
   import { activerConseils, ui } from '../../lib/interface.svelte';
   import { musique, reglerVolume } from '../../lib/musique.svelte';
   import { choisir, choix, type Choix } from '../../lib/qualite-carte';
-  import { baseVivante, choisirTaille, reglages, reglerBaseVivante, reglerVibrations, TAILLES } from '../../lib/reglages.svelte';
+  import { choisirTaille, reglages, reglerVibrations, TAILLES } from '../../lib/reglages.svelte';
   import { alertes, IPHONE, reglerAlertes } from '../../lib/alertes.svelte';
   import { session } from '../../lib/etat.svelte';
   import { DES_EFFETS, effets, reglerEffets, sonner } from '../../lib/son.svelte';
@@ -36,13 +36,6 @@
     </select>
   </label>
   <p class="note">{t.carte_note}</p>
-  {#if !ui.etroit}
-    <label class="ligne">
-      <span>{t.base_vivante}</span>
-      <input type="checkbox" checked={baseVivante.active} onchange={(e) => reglerBaseVivante(e.currentTarget.checked)} />
-    </label>
-    {#if baseVivante.active && baseVivante.lente}<p class="note">{t.base_vivante_lente}</p>{/if}
-  {/if}
   <label class="ligne">
     <span>{t.texte}</span>
     <select value={reglages.texte} onchange={(e) => choisirTaille(Number(e.currentTarget.value))}>

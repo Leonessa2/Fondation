@@ -298,8 +298,6 @@ fn combattre(d: &Donnees, flotte: &Flotte, numero: usize, h: &Horde, instant: i6
     let fin = sante.last().cloned().unwrap_or_default();
     Combat {
         structure: None,
-        assaut: None,
-        duel: None,
         instant,
         ruche: h.ruche,
         niveau: 0,

@@ -12,7 +12,7 @@ import { nomBastion } from './front';
 import { coordonnees, type Point } from './carte';
 import { nomFlotte } from './flottes';
 import { nomMonnaie } from './monnaie.svelte';
-import { de, duree, dureeJeuReel, nombre, poids, points, remplir } from './format';
+import { de, duree, dureeJeuReel, nombre, poids, remplir } from './format';
 import { nomStructure, nomVille } from './villes';
 
 const t = textes.jeu.radio;
@@ -130,15 +130,14 @@ export function lire(vue: VueBase, m: Message): Ligne {
     case 'vague':
       return ligne(
         tj.perimetre,
-        q.repoussee && !q.breche ? 'ok' : 'alerte',
+        q.repoussee ? 'ok' : 'alerte',
         q.repoussee
-          ? tj.vague_repoussee + restes(tj.biomasse, q.biomasse_kg) + (q.breche ? ` ${remplir(tj.vague_breche, { nom: textes.jeu.batiments[q.breche].nom })}` : '')
+          ? tj.vague_repoussee + restes(tj.biomasse, q.biomasse_kg)
           : [
               remplir(tj.vague_passee, { pct: nombre(q.degats_pct, 1) }),
               ...((q.corrompus ?? []).length > 0
                 ? [remplir(tj.vague_corrompus, { noms: q.corrompus.map((b) => textes.jeu.batiments[b].nom).join(', ') })]
                 : []),
-              ...(q.breche ? [remplir(tj.vague_breche, { nom: textes.jeu.batiments[q.breche].nom })] : []),
             ].join(' '),
         rapport,
       );
@@ -146,18 +145,11 @@ export function lire(vue: VueBase, m: Message): Ligne {
       // D1537 : un imprévu, la réponse, et ce qui est arrivé.
       const i = (textes.jeu.incidents.liste as Record<string, { titre: string; options: Record<string, { nom: string; issues: string[] }> }>)[q.id];
       const o = i?.options[q.option];
-      return ligne(textes.jeu.incidents.titre, q.breche ? 'alerte' : 'ok', o ? remplir(tj.incident, { titre: i.titre, option: o.nom, issue: o.issues[q.issue] ?? '' }) : q.id);
+      return ligne(textes.jeu.incidents.titre, 'ok', o ? remplir(tj.incident, { titre: i.titre, option: o.nom, issue: o.issues[q.issue] ?? '' }) : q.id);
     }
-    case 'appeau':
-      // D1502 : la horde appelée par l'Appeau.
-      return ligne(
-        tj.appeau,
-        q.etoiles > 0 ? 'ok' : 'alerte',
-        remplir(q.etoiles === 0 ? tj.appeau_passe : q.tx <= 0 ? tj.appeau_sans : q.etoiles === 1 ? tj.appeau_tenu_1 : tj.appeau_tenu, {
-          n: q.palier, etoiles: q.etoiles, tx: nombre(q.tx), pct: points(q.degats_pct),
-        }),
-        rapport,
-      );
+    case 'nid_reveille':
+      // D1545 : le nid réveillé pour soulager un bastion : la Capitale a payé.
+      return ligne(tj.nid, q.repoussee ? 'ok' : 'alerte', remplir(q.repoussee ? tj.nid_repousse : tj.nid_passe, { bastion: nomStructure(`bastion:${q.bastion}`), tx: nombre(q.tx) }), rapport);
     case 'vague_arretee':
       return ligne(tj.perimetre, 'ok', tj.vague_arretee);
     case 'interception':

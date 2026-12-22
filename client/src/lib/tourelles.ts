@@ -27,6 +27,21 @@ export function generationTourelle(objet: string): number {
   return Number(/_(\d+)$/.exec(objet)?.[1] ?? 0);
 }
 
+/** D1548 : ce que change un module de tir du Périmètre, avec ses chiffres ; vide si l'objet n'en est pas un. */
+export function effetModuleTir(catalogue: Donnees, objet: string): string {
+  const m = catalogue.production.perimetre.module.find((x) => x.id === objet);
+  if (!m) return '';
+  const pct = (n: number) => nombre(Math.abs(n) * 100);
+  return remplir((textes.jeu.defense.effets as Record<string, string>)[objet] ?? '', {
+    tirs: m.tirs,
+    force: pct(m.puissance),
+    ecart: pct(m.puissance - 1),
+    recu: pct(m.recu - 1),
+    munitions: pct(m.munitions - 1),
+    usure: nombre(m.usure_pct, 1),
+  });
+}
+
 /** « Attaque magique, contre le sol et l'air · puissance 15. » */
 export function effetTourelle(catalogue: Donnees, objet: string): string {
   const tourelle = lireTourelle(catalogue, objet);

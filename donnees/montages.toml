@@ -31,10 +31,10 @@ etapes = [
 
 [[gabarit]]
 id = "armoire"
-objets = ["ia_bord", "baie_1", "regulateur", "economiseur", "gen_bouclier_1"]
+objets = ["ia_bord", "baie_1", "regulateur", "economiseur", "gen_bouclier_1", "module_barrage", "module_concentre", "module_surcharge", "module_rempart"]
 etapes = [
   { id = "cadre", nom = "Cadre", outil = "soudure", zone = "milieu", apres = [], poids = 4, pour = ["plaque", "fixation"] },
-  { id = "alim", nom = "Alimentation", outil = "levage", zone = "bas", apres = ["cadre"], poids = 3, pour = ["rouleau_b", "rouleau_r", "cellule_energie"] },
+  { id = "alim", nom = "Alimentation", outil = "levage", zone = "bas", apres = ["cadre"], poids = 3, pour = ["rouleau_b", "rouleau_r", "cellule_energie", "moteur_elec"] },
   { id = "cartes", nom = "Cartes de calcul", outil = "cablage", zone = "milieu", apres = ["cadre"], poids = 5, pour = ["calculateur"] },
   { id = "sondes", nom = "Sondes", outil = "cablage", zone = "haut", apres = ["cadre"], poids = 3, pour = ["capteur"] },
   { id = "faisceaux", nom = "Faisceaux", outil = "cablage", zone = "bas", apres = ["alim", "cartes"], poids = 3, pour = ["faisceau"] },

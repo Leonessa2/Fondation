@@ -102,7 +102,6 @@
   import Ordres from './Ordres.svelte';
   import Attaque from './Attaque.svelte';
   import AttaquerRuche from './AttaquerRuche.svelte';
-  import RaiderColonie from './RaiderColonie.svelte';
   import AchatStation from './AchatStation.svelte';
   import BilanCarburantTrajet from './BilanCarburant.svelte';
   import { nomInfra as nomDeInfra } from '../../lib/infrastructures';
@@ -3242,12 +3241,16 @@
           {#if vue.grade !== 'major'}
             <span class="flotte">{remplir(tr.pas_major, { points: nombre(rr.points_major) })}</span>
           {:else}
-          {#if raideuses.length > 0}
-            <RaiderColonie {vue} colonie={c} numeros={raideuses.map((f) => f.numero)} duree={(n) => dureeRaid(vue.etat.flottes[n], c)} raider={(n) => void raider(n, c)} />
-          {:else if !enRaid.some((f) => f.flotte.saut?.raid?.nom === c.nom)}
+          {#each raideuses as f (f.numero)}
+            <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => void raider(f.numero, c)}>
+              {remplir(tr.raider, { nom: nomFlotte(vue, f.numero) })}{dureeRaid(f.flotte, c)}
+            </button>
+          {:else}
             <!-- D1452 : pas quand ma flotte est justement en route vers elle. -->
-            <span class="flotte">{remplir(tr.aucune_flotte, { de_planete: de(nomPlanete) })}</span>
-          {/if}
+            {#if !enRaid.some((f) => f.flotte.saut?.raid?.nom === c.nom)}
+              <span class="flotte">{remplir(tr.aucune_flotte, { de_planete: de(nomPlanete) })}</span>
+            {/if}
+          {/each}
           {/if}
           {#each enRaid.filter((f) => f.flotte.saut?.raid?.nom === c.nom) as f (f.numero)}
             <!-- Le demi-tour (D693), avec ce qu'en dit le radar de bord (D692). -->

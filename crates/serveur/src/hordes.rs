@@ -22,10 +22,11 @@ fn lire_unites(texte: &str) -> Vec<(String, usize)> {
 }
 
 /// D1322 (lot L3) : une couvée debout de la planète, avec son stock.
+#[derive(Clone)]
 pub(crate) struct Vivante {
     pub(crate) ruche: i32,
-    nee_le: i64,
-    point: Point,
+    pub(crate) nee_le: i64,
+    pub(crate) point: Point,
     /// Son Essaim (vide : celui de la planète).
     pub(crate) essaim: String,
     pub(crate) stock: Option<StockCouvee>,
@@ -771,13 +772,13 @@ struct Prete {
 }
 
 /// Une horde qui part.
-struct Depart<'a> {
-    ruche: i32,
-    cible: &'a str,
-    aerienne: bool,
-    unites: &'a [(String, usize)],
-    chemin: &'a moteur::trajets::Chemin,
-    arrivee: i64,
+pub(crate) struct Depart<'a> {
+    pub(crate) ruche: i32,
+    pub(crate) cible: &'a str,
+    pub(crate) aerienne: bool,
+    pub(crate) unites: &'a [(String, usize)],
+    pub(crate) chemin: &'a moteur::trajets::Chemin,
+    pub(crate) arrivee: i64,
 }
 
 /// L'état d'une base visée, telle qu'elle est maintenant : celle du passage, ou relue.
@@ -798,14 +799,14 @@ async fn etat_de(
     Ok(texte.and_then(|t| crate::bases::lire_etat(&t).ok()))
 }
 
-/// Une horde quitte sa couvée : elle est sur la carte, et ses unités sont prises au stock (D1320).
-async fn partir(
+/// Une horde quitte sa couvée : elle est sur la carte, et ses unités sont prises au stock (D1320). Rend son numéro.
+pub(crate) async fn partir(
     connexion: &mut sqlx::PgConnection,
     planete: &str,
     horde: Depart<'_>,
     stock: &mut StockCouvee,
     instant: i64,
-) -> Resultat<()> {
+) -> Resultat<i64> {
     let id: i64 = sqlx::query_scalar(
         "insert into hordes (planete, ruche, cible, aerienne, unites, chemin, depart, arrivee) \
          values ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7, $8) returning id",
@@ -838,7 +839,8 @@ async fn partir(
         reg::horde(id),
         Cause::DepartHorde,
     )];
-    crate::bases::inscrire_registre(&mut *connexion, planete, instant, &depart).await
+    crate::bases::inscrire_registre(&mut *connexion, planete, instant, &depart).await?;
+    Ok(id)
 }
 
 /// Lance les hordes prêtes, donne au colon celles qui viennent sur sa base, et lui montre celles en marche.
@@ -858,6 +860,21 @@ pub(crate) async fn avancer(
     // D1420 : les hordes que ses flottes ont combattues en route.
     for r in std::mem::take(&mut base.rencontres) {
         reprendre(&mut *connexion, planete, &r, instant).await?;
+    }
+    // D1545 : la horde d'un nid qu'il a réveillé, anéantie en route (par ses flottes ou celles d'un autre) : la Capitale
+    // paie, une fois.
+    let aneanties: Vec<(i32, i64)> = sqlx::query_as(
+        "update hordes set appeau_par = null where planete = $1 and appeau_par = $2 and appeau is not null \
+         and unites = '[]'::jsonb returning appeau, arrivee",
+    )
+    .bind(planete)
+    .bind(compte_id)
+    .fetch_all(&mut *connexion)
+    .await?;
+    for (bastion, arrivee) in aneanties {
+        if let Ok(bastion) = usize::try_from(bastion) {
+            moteur::appeau::recompenser(d, base, bastion, true, arrivee);
+        }
     }
     // D1320 : les survivantes des hordes jouées contre la base rentrent à leur couvée.
     for (rang, arrivee, parties, debout) in std::mem::take(&mut base.survivantes_hordes) {
@@ -976,6 +993,8 @@ pub(crate) async fn avancer(
     let ordres = crate::ordres::esprit(&mut *connexion, planete, instant).await?;
     let superviseur_pct = moteur::ordres::superviseur_pct(d, &ordres);
     let part_aerienne_pct = moteur::ordres::part_aerienne_pct(d, &ordres);
+    // D1545 : les nids réveillés par un Appeau : ils laissent leur bastion tranquille un temps.
+    let en_repit = crate::appeau::en_repit(&mut *connexion, planete, instant).await?;
     // D901 : les bases qui réveillent les couvées.
     let bases_libres: Vec<Point> = colons
         .iter()
@@ -1074,6 +1093,10 @@ pub(crate) async fn avancer(
         }
         // D1120 : une horde rentrée chez elle ne ressort qu'au changement de marée qui suit (`sortie_le` dans le futur).
         if sortie_le.is_some_and(|s| s > instant) {
+            continue;
+        }
+        // D1545 : réveillé par l'Appeau d'un colon, il ne frappe plus son bastion pendant le répit.
+        if attire.is_some() && en_repit.contains(&ruche) {
             continue;
         }
         // D902 : l'Essaimoir tient un nombre de hordes en marche en même temps.
@@ -1542,9 +1565,10 @@ pub(crate) async fn avancer(
     // D1523 : `remise` ne suffit pas. Lire sa base (`GET /api/base`) passe aussi par ici, mais ne l'enregistre pas : la
     // horde était notée remise, la vague jetée, et l'attaque disparaissait à la lecture suivante. Tant que la base
     // enregistrée n'a pas dépassé l'heure d'arrivée, elle n'a pas joué cette horde : on la lui redonne.
-    type Remise = (i64, i32, bool, String, i64);
+    type Remise = (i64, i32, bool, String, i64, Option<i32>);
     let remises: Vec<Remise> = sqlx::query_as(
-        "select id, ruche, aerienne, unites::text, arrivee from hordes \
+        "select id, ruche, aerienne, unites::text, arrivee, \
+         case when 'base:' || appeau_par::text = cible then appeau end from hordes \
          where planete = $1 and cible = $2 and (not remise or (not appliquee and arrivee > $3)) order by arrivee",
     )
     .bind(planete)
@@ -1552,7 +1576,7 @@ pub(crate) async fn avancer(
     .bind(base.calcule_le)
     .fetch_all(&mut *connexion)
     .await?;
-    for (id, ruche, aerienne, unites, arrivee) in remises {
+    for (id, ruche, aerienne, unites, arrivee, appeau) in remises {
         let libre = base
             .vague
             .as_ref()
@@ -1568,6 +1592,7 @@ pub(crate) async fn avancer(
                 aerienne,
                 tutoriel: false,
                 premiere: false,
+                appeau: appeau.and_then(|b| usize::try_from(b).ok()),
             });
         }
         sqlx::query("update hordes set remise = true where id = $1")

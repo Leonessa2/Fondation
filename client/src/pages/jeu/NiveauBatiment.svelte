@@ -45,8 +45,7 @@
   /** Ce que le niveau suivant ajoute à la demande de la base, en MW et en CPU. */
   const deltaMw = $derived((fiche.consommation_suivante_mw ?? fiche.consommation_mw) - fiche.consommation_mw);
   const deltaCpu = $derived(fiche.cpu_suivant - fiche.cpu);
-  // D1527 : toutes machines en marche, pas la demande du moment.
-  const demandeApres = $derived(b.demande_pleine_mw + deltaMw);
+  const demandeApres = $derived(b.demande_mw + deltaMw);
   const cpuApres = $derived(b.cpu_utilise + deltaCpu);
   const tropMw = $derived(tropDeCourant(vue, deltaMw));
   const tropCpu = $derived(cpuApres > b.cpu_total);
@@ -99,7 +98,7 @@
         <dl>
           <dt>{t.energie_base}</dt>
           <dd class={tropMw ? 'ba' : 'wa'}>
-            {fleche(court(b.demande_pleine_mw), court(demandeApres))} / {nombre(courantPossible(vue))} MW
+            {fleche(court(b.demande_mw), court(demandeApres))} / {nombre(courantPossible(vue))} MW
           </dd>
           <dt>{t.cpu_base}</dt>
           <dd class={tropCpu ? 'ba' : ''}>{fleche(String(b.cpu_utilise), String(cpuApres))} / {b.cpu_total}</dd>

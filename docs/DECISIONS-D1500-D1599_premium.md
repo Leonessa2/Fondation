@@ -202,3 +202,40 @@ PROVISOIRE : tous les chiffres de D1536 et D1537.
 - Une horde est taillée à 0,9 de ce que la défense repousse (0,8 avant), et à 0,9 de cette taille juste après la première (0,75 avant), avec la même montée sur deux semaines. Elle est toujours repoussée (D1368 : « toujours gérable ») ; sans ordres, elle laisse une brèche.
 - Appeau : 60 TX par étoile + 15 par palier (100 + 25 avant). Neuf paliers donnaient 5 400 TX en quelques minutes, contre environ 375 TX pour dix heures de mine.
 - Le crédit de départ de la Banque (10 000 TX) est un choix de Preda : inchangé.
+
+---
+
+**Premiers avis de Preda (22/12/2026 au soir).** Gardés (« ok ») : le carnet, la page d'accueil du site en 3D, la photo de la Façonneuse, le retour en jeu, le bleu des replays, le téléphone, « Passer » la prise en main. « Il faudrai que je test » : les clics en moins. Sans réponse : la carte (D1507). Le reste est repris ci-dessous, D1545 à D1549 ; ces cinq décisions remplacent celles qu'elles citent.
+
+**D1545 · 22/12/2026 · Plus d'ordres avant un combat, plus de brèche ; l'Appeau devient une mission de la Capitale.** Remplace D1500, D1502, D1515, D1516, D1528, D1534, D1536 et la partie Appeau de D1544.
+- Preda sur le plan de défense : « suis pas tres fans du concept, surtout qu'on peut ce faire attaquer a tout moment par un joueur d'une autre planete ». **Retirés** : ordres de tir, plan d'assaut, ordres de raid.
+- Preda sur la brèche : « non le ralentissement de la base doit etre pat sa barre d'etat ou de degat ». **Retirée** : aucune horde n'arrête plus une machine ; ses coups baissent l'état de la base. Hordes : taille d'avant D1544.
+- Preda sur l'Appeau : « on peut essayer de garder l'appeau maintenant qu'il es develloper pour des missions de la capital, qui consisterai a reveiller un nid pour subir sa vague afin (RP PARLANT) de soulager un front / des bastions ».
+- **Soulager le front** (Capitale, Preum's) : jusqu'à trois bastions sous pression sont proposés. La carte dit la horde, son arrivée, les chances de la repousser et la prime. Accepter réveille le nid : sa horde vient à la base, et le nid laisse son bastion tranquille 8 h. Prime entière et 15 de réputation si elle est repoussée, la moitié si elle passe.
+- Il faut 3 tourelles avec des munitions, 3 h de repos, et aucune attaque en route. La mission compte comme l'attaque du jour : jamais deux.
+- Données : `[appeau]` de `donnees/front.toml`. Migration `0085`. Banc : `banc_de_l_appeau`.
+
+**D1546 · 22/12/2026 · Un imprévu par jour, au retour.** Preda : « les imprévus peuvent peut etre, etre une bonne idée mais une fois par jour, lors de la reconnexion ». Un seul par jour réel (heure de Paris), à la première reconnexion ; jamais empilés. Remplace « toutes les 8 heures » de D1537.
+
+**D1547 · 22/12/2026 · Deux retraits.** Preda a répondu « non » : les machines au ralenti (D1527) et la base en 3D à l'accueil (D1503, D1540), avec leurs réglages et leurs textes. Une machine sans travail consomme comme avant ; l'accueil retrouve son image.
+
+**D1548 · 22/12/2026 · Périmètre : des lignes pour les tourelles, un module par ligne.**
+- Preda : « dans perimetre, ligne 1, 2, 3 etc... sont dédier au tourelle. le bouclier a sa propre categorie mais ne prend pas de ligne tout comme le radar ». Les tourelles se rangent par lignes ; Bouclier et Radar ont chacun leur catégorie et leurs places, sans prendre de ligne ni de place de tourelle.
+- Preda : « Plan de défense, pourra peut etre, etre utile. on debloquera une de ces fonctions via un module qu'on mettra sur une lignes ». Quatre **modules de tir**, un par ligne, choisis une fois et valables à chaque combat : barrage (2 coups à 52 %, moitié de munitions en plus), tir concentré (même cible jusqu'à ce qu'elle tombe, 15 % plus fort), surcharge (30 % plus fort, use un peu la base), rempart (30 % de dégâts en moins, tir à 95 %).
+- Chez Defense Steel (1 800 à 2 400 TX) ou fabriqués par un Worker (D1600). Les tourelles louées ne sont dans aucune ligne.
+- Mesuré (`banc_des_modules_de_tir`) : contre des hordes moyennes, 98 à 100 % repoussées avec ou sans module, mais 2,2 à 2,7 points de dégâts au lieu de 3,1 ; contre des hordes fortes, 17 à 100 % repoussées au lieu de 0 à 66 %.
+- Un module occupe **1 CPU** (`module_cpu`) : voir la mesure à la fin de D1549.
+
+**D1549 · 22/12/2026 · Les épreuves de ligue, à la place de la guerre des drapeaux.** Remplace la guerre des drapeaux de D1422 et D1525.
+- Preda : « on pourrai imaginer a la place de la guerre des drapeaux, une epreuve de league, chaque league aurai ces epreuvres, celle que ta créer "epreuves de l'ordre" serai pour les workers ».
+- Page EDG de la Capitale. Chaque semaine, du mardi au lundi, une épreuve par ligue, la même pour tous ses colons sur toutes les planètes. **Raider** : une flotte prêtée contre une horde, vue en replay. **Trader** : une tournée de marchés. **Worker** : une pièce à monter. **Support** : couvrir les postes du front. **Logistic** : un convoi à livrer.
+- Trois objectifs, une étoile chacun, calculés par le jeu à partir de la meilleure réponse trouvée : toujours atteignables. Le serveur rejoue chaque réponse. 150 TX par étoile, une fois.
+- Les étoiles des 3 meilleurs de chaque ligue font le total de la planète ; à la clôture, 10 000, 6 000 et 4 000 TX au Trésor public.
+- Tout colon peut essayer les cinq. Seul un colon de la ligue présente sa réponse, donc à partir du Commandement 25 (D614, inchangé). Les 12 montages de l'Ordre et leurs records restent, pour les Workers.
+- Au passage de la mise à jour, les drapeaux de la semaine en cours sont perdus.
+- Données : `donnees/epreuves_ligue.toml`. Migration `0086`. Banc : `banc_des_epreuves_de_ligue`.
+
+**Trouvé en vérifiant D1545 à D1549 (22/12/2026).**
+- **Horde qui passe sans combattre** (ancien défaut, aussi sur le site de test) : une petite horde aérienne n'avait parfois que des nuées, qui ne frappent que dans les airs (D842). Aucun tir, une victoire pour rien, et un replay qui dit « Ce combat ne peut pas être rejoué ». Une horde garde maintenant toujours de quoi frapper le sol ; un ancien combat sans tir ne propose plus de replay. Essai : `une_petite_horde_aerienne_frappe_quand_meme`.
+- **Module de tir : 1 CPU au lieu de 2.** Simulateur, 14 jours, trois graines, huit profils : à 2 CPU, 6 % de niveaux en moins que sans module ; à 1 CPU, 2 %. Le simulateur ne mesure que ce coût : ses vagues arrivent avant l'achat du module. Le gain en défense vient du banc (D1548).
+- Le simulateur ne sait pas réveiller un nid (il n'a pas de serveur).

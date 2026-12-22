@@ -15,6 +15,9 @@ type Photo = { tx: number; entrepot: { [cle in string]?: number } };
 export type Ecart = { objet: string | null; n: number };
 
 export const absence = $state<{ depuis: number | null; ecarts: Ecart[] }>({ depuis: null, ecarts: [] });
+/** D1546 : l'imprévu du jour, tel qu'il attendait à l'arrivée du joueur. Un autre jour qui commence pendant qu'il joue n'en
+ *  fait pas surgir un : il vient à la reconnexion. */
+export const retour = $state<{ imprevu: string | null }>({ imprevu: null });
 let cle = '';
 let vuLe = 0;
 let photo: Photo | null = null;
@@ -66,6 +69,7 @@ export function suivrePresence(nom: string, vue: VueBase): void {
   const laSienne = `fondation.vu.${nom}`;
   if (cle !== laSienne) {
     cle = laSienne;
+    retour.imprevu = vue.incident?.id ?? null;
     try {
       vuLe = Number(localStorage.getItem(cle) ?? 0);
       photo = JSON.parse(localStorage.getItem(clePhoto()) ?? 'null') as Photo | null;
@@ -76,6 +80,7 @@ export function suivrePresence(nom: string, vue: VueBase): void {
   }
   if (vuLe > 0 && maintenant - vuLe >= ABSENCE_MIN_S) {
     absence.depuis = vuLe;
+    retour.imprevu = vue.incident?.id ?? null;
     absence.ecarts = photo ? comparer(photo, vue) : [];
   }
   if (maintenant - vuLe >= 15 || maintenant < vuLe) noter(vue);

@@ -218,15 +218,6 @@ pub struct EtatBase {
     /// La prochaine vague de l'Essaim contre la base (D607).
     #[serde(default)]
     pub vague: Option<crate::combat::Vague>,
-    /// D1500 : le plan de défense de la base (un ordre de tir par temps du combat), et celui donné pour la seule horde annoncée.
-    #[serde(default)]
-    pub plan_defense: crate::plan_defense::Ordres,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub ordres_horde: Option<crate::plan_defense::OrdresHorde>,
-    /// D1502 : l'Appeau : ses paliers réussis, et la horde qu'il a appelée.
-    #[serde(default)]
-    pub appeau: crate::appeau::EtatAppeau,
     /// D1525 : les épreuves de montage réussies à la Capitale, par pièce.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(
@@ -234,9 +225,19 @@ pub struct EtatBase {
         optional
     )]
     pub epreuves: BTreeMap<String, crate::epreuves::EtatEpreuve>,
+    /// D1549 : ce que le colon a fait cette semaine à l'épreuve de sa ligue.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub semaine_ligue: Option<crate::epreuves_ligue::SemaineLigue>,
+    /// D1549 : ses étoiles de ligue, depuis toujours.
+    #[serde(default)]
+    pub etoiles_ligue: u32,
     /// D1537 : ses imprévus.
     #[serde(default)]
     pub incidents: crate::incidents::EtatIncidents,
+    /// D1545 : les nids réveillés par l'Appeau, leur horde passée (les missions du front).
+    #[serde(default)]
+    pub nids_reveilles: u32,
     /// D1320 (lot L1) : les hordes jouées contre la base, pas encore rendues à leur couvée par le serveur : (couvée, heure
     /// du combat, unités parties, unités encore debout).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -464,6 +465,11 @@ pub struct EtatBase {
     /// Les tourelles posées au Périmètre : leurs objets (D841 ; des générations avant).
     #[serde(default)]
     pub tourelles: Vec<String>,
+    /// D1548 : la ligne du Périmètre où le joueur a mis chacune (`perimetre::rangs`), et le module de tir de chaque ligne.
+    #[serde(default)]
+    pub lignes_tourelles: Vec<usize>,
+    #[serde(default)]
+    pub modules_tir: BTreeMap<usize, String>,
     /// Le bouclier dôme du Périmètre est allumé (D627).
     #[serde(default)]
     pub bouclier: bool,
@@ -663,12 +669,6 @@ pub struct EtatBatiment {
     /// Pris par l'Essaim (D694) : à 0 %, il ne fonctionne plus jusqu'à ce qu'on le reprenne.
     #[serde(default)]
     pub corrompu: bool,
-    /// D1536 : la brèche ouverte par une horde : les points à réparer avant qu'il ne reparte (0 : aucune).
-    #[serde(default)]
-    pub breche: f64,
-    /// D1543 : ces points viennent d'une panne (un imprévu), pas d'une horde : même réparation, un autre nom à l'écran.
-    #[serde(default)]
-    pub panne: bool,
 }
 
 /// Une ligne de la Centrale en trois étages : pompes → chaudières → turbines (D578). Chaque étage a
@@ -983,8 +983,6 @@ impl EtatBase {
                         integrite: 100.0,
                         fin_recharge: 0,
                         corrompu: false,
-                        breche: 0.0,
-                        panne: false,
                     },
                 )
             })
@@ -1121,6 +1119,8 @@ impl EtatBase {
             cadeaux_total: 0,
             plein: None,
             tourelles: Vec::new(),
+            lignes_tourelles: Vec::new(),
+            modules_tir: BTreeMap::new(),
             bouclier: false,
             dome: d.depart.arrivee.dome.clone(),
             radar_perimetre: None,
@@ -1157,11 +1157,11 @@ impl EtatBase {
             choix: BTreeMap::new(),
             premiere_horde: false,
             premiere_horde_le: None,
-            plan_defense: Default::default(),
-            ordres_horde: None,
-            appeau: Default::default(),
             epreuves: BTreeMap::new(),
+            semaine_ligue: None,
+            etoiles_ligue: 0,
             incidents: Default::default(),
+            nids_reveilles: 0,
             trouvailles: 0,
             premieres_trouvailles: false,
             degats_pct: 0.0,
@@ -1241,8 +1241,6 @@ impl EtatBase {
                 integrite: 100.0,
                 fin_recharge: 0,
                 corrompu: false,
-                breche: 0.0,
-                panne: false,
             });
         }
         if self.version < 11 {
@@ -1780,7 +1778,7 @@ impl EtatBase {
     /// Le bâtiment fonctionne : reconnecté pendant la prise en main (D524), et pas corrompu par
     /// l'Essaim (D694).
     pub fn connecte(&self, id: IdBatiment) -> bool {
-        self.relie(id) && !self.arrete(id)
+        self.relie(id) && !self.corrompu(id)
     }
 
     /// D1337 : le rayon de vue de la base (unités) : celui où elle voit passer les trains d'État (D1165), élargi par son
@@ -1794,13 +1792,6 @@ impl EtatBase {
         base * (1.0
             + r.radar_vue_base
             + r.radar_vue_par_niveau * self.niveau(IdBatiment::Radar) as f64)
-    }
-
-    /// L'Essaim l'a mis à l'arrêt : pris (D694), ou éventré par une horde (D1536).
-    pub fn arrete(&self, id: IdBatiment) -> bool {
-        self.batiments
-            .get(&id)
-            .is_some_and(|b| b.corrompu || b.breche > 0.0)
     }
 
     /// Le bâtiment a été pris par l'Essaim (D694).
@@ -1940,9 +1931,7 @@ impl EtatBase {
     /// L'équipe de maintenance travaille (D696) : D1127 (Preda, Q-K75 : « remise en état, puis désinfection ») : elle
     /// répare d'abord les dégâts de la base, puis désinfecte les bâtiments pris par l'Essaim, un à un (leur état remonte
     /// de 0 à 100 %, et ils repartent).
-    /// D1536 : une machine éventrée d'abord : c'est elle qui manque.
     pub fn entretenir(&mut self, points: f64) {
-        let points = crate::breche::reparer(self, points);
         let repare = points.min(self.degats_pct).max(0.0);
         self.reparer(repare);
         let mut reste = points - repare;
@@ -2549,8 +2538,6 @@ mod tests {
                     integrite: 100.0,
                     fin_recharge: 0,
                     corrompu: false,
-                    breche: 0.0,
-                    panne: false,
                 },
             );
         }
@@ -2572,8 +2559,6 @@ mod tests {
                     integrite: 100.0,
                     fin_recharge: 0,
                     corrompu: false,
-                    breche: 0.0,
-                    panne: false,
                 },
             );
         }

@@ -2,7 +2,7 @@
 import type { CampEffort } from "./CampEffort";
 
 /**
- * Une semaine close : les drapeaux de chaque planète, et la gagnante.
+ * Une semaine close : les étoiles de chaque planète, et la gagnante.
  */
 export type SemaineEffort = { semaine: number, camps: Array<CampEffort>, gagnante?: string, 
 /**

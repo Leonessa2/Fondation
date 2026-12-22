@@ -13,7 +13,6 @@ import type { Don } from "./Don";
 import type { DonInfra } from "./DonInfra";
 import type { Engagement } from "./Engagement";
 import type { Equipier } from "./Equipier";
-import type { EtatAppeau } from "./EtatAppeau";
 import type { EtatBastion } from "./EtatBastion";
 import type { EtatBatiment } from "./EtatBatiment";
 import type { EtatCentrale } from "./EtatCentrale";
@@ -39,8 +38,6 @@ import type { Location } from "./Location";
 import type { Lois } from "./Lois";
 import type { ManqueMine } from "./ManqueMine";
 import type { Message } from "./Message";
-import type { OrdreTir } from "./OrdreTir";
-import type { OrdresHorde } from "./OrdresHorde";
 import type { PlanMontage } from "./PlanMontage";
 import type { PlanetePerdue } from "./PlanetePerdue";
 import type { PointInteret } from "./PointInteret";
@@ -50,6 +47,7 @@ import type { Pret } from "./Pret";
 import type { RechercheEnCours } from "./RechercheEnCours";
 import type { Rencontre } from "./Rencontre";
 import type { Rupture } from "./Rupture";
+import type { SemaineLigue } from "./SemaineLigue";
 import type { StockExotique } from "./StockExotique";
 import type { Train } from "./Train";
 import type { Vague } from "./Vague";
@@ -168,21 +166,25 @@ combats: Array<Combat>,
  */
 vague: Vague | null, 
 /**
- * D1500 : le plan de défense de la base (un ordre de tir par temps du combat), et celui donné pour la seule horde annoncée.
- */
-plan_defense: [OrdreTir, OrdreTir, OrdreTir], ordres_horde?: OrdresHorde, 
-/**
- * D1502 : l'Appeau : ses paliers réussis, et la horde qu'il a appelée.
- */
-appeau: EtatAppeau, 
-/**
  * D1525 : les épreuves de montage réussies à la Capitale, par pièce.
  */
 epreuves?: Record<string, import("./EtatEpreuve").EtatEpreuve>, 
 /**
+ * D1549 : ce que le colon a fait cette semaine à l'épreuve de sa ligue.
+ */
+semaine_ligue?: SemaineLigue, 
+/**
+ * D1549 : ses étoiles de ligue, depuis toujours.
+ */
+etoiles_ligue: number, 
+/**
  * D1537 : ses imprévus.
  */
 incidents: EtatIncidents, 
+/**
+ * D1545 : les nids réveillés par l'Appeau, leur horde passée (les missions du front).
+ */
+nids_reveilles: number, 
 /**
  * D1320 (lot L1) : les hordes jouées contre la base, pas encore rendues à leur couvée par le serveur : (couvée, heure
  * du combat, unités parties, unités encore debout).
@@ -405,6 +407,10 @@ plein: string | null,
  * Les tourelles posées au Périmètre : leurs objets (D841 ; des générations avant).
  */
 tourelles: Array<string>, 
+/**
+ * D1548 : la ligne du Périmètre où le joueur a mis chacune (`perimetre::rangs`), et le module de tir de chaque ligne.
+ */
+lignes_tourelles: Array<number>, modules_tir: { [key in number]: string }, 
 /**
  * Le bouclier dôme du Périmètre est allumé (D627).
  */

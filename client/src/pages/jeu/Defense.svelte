@@ -4,6 +4,8 @@
   // Dessin de la maquette v4 (D591) : un panneau « Tourelles · n / m », une carte par emplacement.
   // D627 : deux lignes, les tourelles puis le bouclier dôme, qui s'allume et s'éteint. D974 : le Dôme a des places de
   // générateurs de bouclier ; ils lui donnent ses PV, sa recharge et sa consommation.
+  // D1548 (Preda, 22/12 : « ligne 1, 2, 3 sont dédiées aux tourelles ; le bouclier a sa propre catégorie mais ne prend pas de
+  // ligne, tout comme le radar ») : une ligne tient ses tourelles et un module de tir ; le bouclier et le radar suivent.
   import { agir, enStock, jeu, nomObjet } from '../../lib/base.svelte';
   import { placesDome } from '../../lib/batiments';
   import { tropDeCourant } from '../../lib/courant';
@@ -13,7 +15,7 @@
   import { SIGNES } from '../../lib/icones';
   import { photoObjet } from '../../lib/images';
   import { basculer, estSelection } from '../../lib/interface.svelte';
-  import { generationTourelle } from '../../lib/tourelles';
+  import { effetModuleTir, generationTourelle } from '../../lib/tourelles';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import Panneau from './circuit/Panneau.svelte';
@@ -24,7 +26,7 @@
   const t = textes.jeu.defense;
   const consommation = jeu.catalogue!.production.perimetre.tourelle_mw;
   const posees = $derived(vue.etat.tourelles);
-  const libres = $derived(Math.max(0, vue.places.tourelles - posees.length));
+  const lignes = $derived(vue.places.perimetre);
 
   const regles = jeu.catalogue!.production.perimetre;
   const allume = $derived(vue.etat.bouclier ?? false);
@@ -40,44 +42,60 @@
   /** Allumer le bouclier ferait dépasser ce que la Centrale fournit. */
   const tropMw = $derived(!allume && tropDeCourant(vue, mwDome));
   /** D1535 : ce qui se pose dans une place libre, sans passer par l'inventaire. */
+  const modules = regles.module.map((m) => m.id);
   const tourelles = $derived(Object.keys(vue.etat.entrepot).filter((o) => o !== 'tourelle_garnison' && o.startsWith('tourelle_') && enStock(o) >= 1 - 1e-9));
-  function poser(type: 'poser_tourelle' | 'poser_generateur' | 'poser_radar', objet: string) {
-    void agir({ type, objet }, remplir(textes.jeu.fiche[type === 'poser_radar' ? 'radar_pose' : type === 'poser_generateur' ? 'generateur_pose' : 'pose'], { nom: nomObjet(objet) }));
+  function poser(type: 'poser_generateur' | 'poser_radar', objet: string) {
+    void agir({ type, objet }, remplir(textes.jeu.fiche[type === 'poser_radar' ? 'radar_pose' : 'generateur_pose'], { nom: nomObjet(objet) }));
   }
+  const poserTourelle = (objet: string, ligne: number) => void agir({ type: 'poser_tourelle', objet, ligne }, remplir(textes.jeu.fiche.pose, { nom: nomObjet(objet) }));
+  const poserModule = (objet: string, ligne: number) =>
+    void agir({ type: 'poser_module_tir', objet, ligne }, remplir(t.module_pose, { nom: nomObjet(objet), n: ligne + 1 }));
   function basculerBouclier() {
     void agir({ type: 'bouclier', actif: !allume }, allume ? t.bouclier_eteint : t.bouclier_allume);
   }
 </script>
 
-<Panneau
-  titre={remplir(t.ligne, { n: 1, nom: t.titre })}
-  badge="{posees.length} / {vue.places.tourelles}"
-  droite={t.poser}
-  aide={t.protege}
->
-  <ul>
-    {#each posees as objet, position (position)}
-      {@const choisie = estSelection({ genre: 'tourelle', position })}
-      <li>
-        <button class="place" class:choisie aria-pressed={choisie} title={nomObjet(objet)} onclick={() => basculer({ genre: 'tourelle', position })}>
-          <span class="photo"><img src={photoObjet(objet)} alt="" /></span>
-          <span class="nom">
-            <b>{nomObjet(objet)}</b>
-            <span class="v">{nombre(consommation[generationTourelle(objet)] ?? 0, 1)}<small>&nbsp;MW</small></span>
-          </span>
-          <span class="sous">{t.posee}</span>
-        </button>
-      </li>
-    {/each}
-    {#each { length: libres }, i (i)}
-      <li><PlaceLibre objets={tourelles} sous={t.libre_sous} poser={(o) => poser('poser_tourelle', o)} /></li>
-    {/each}
-  </ul>
-</Panneau>
+<div class="lignes">
+  {#each lignes as l, n (n)}
+    <Panneau titre={remplir(t.ligne, { n: n + 1 })} badge="{l.tourelles.length} / {l.places}" aide={n === 0 ? t.protege : undefined}>
+      <div class="rang">
+        <ul>
+          {#each l.tourelles as position (position)}
+            {@const objet = posees[position]}
+            {@const choisie = estSelection({ genre: 'tourelle', position })}
+            <li>
+              <button class="place" class:choisie aria-pressed={choisie} title={nomObjet(objet)} onclick={() => basculer({ genre: 'tourelle', position })}>
+                <span class="photo"><img src={photoObjet(objet)} alt="" /></span>
+                <span class="nom">
+                  <b>{nomObjet(objet)}</b>
+                  <span class="v">{nombre(consommation[generationTourelle(objet)] ?? 0, 1)}<small>&nbsp;MW</small></span>
+                </span>
+              </button>
+            </li>
+          {/each}
+          {#each { length: l.places - l.tourelles.length }, i (i)}
+            <li><PlaceLibre objets={tourelles} sous={t.libre_sous} poser={(o) => poserTourelle(o, n)} /></li>
+          {/each}
+        </ul>
+        {#if vue.etat.tutoriel >= TUTO.LIBRE}
+          {#if l.module}
+            {@const choisie = estSelection({ genre: 'module_tir', ligne: n })}
+            <button class="module" class:choisie class:inutile={l.tourelles.length === 0} aria-pressed={choisie} onclick={() => basculer({ genre: 'module_tir', ligne: n })}>
+              <img src={photoObjet(l.module)} alt="" />
+              <span><b>{nomObjet(l.module)}</b><small>{l.tourelles.length === 0 ? t.module_seul : effetModuleTir(jeu.catalogue!, l.module)}</small></span>
+            </button>
+          {:else}
+            <PlaceLibre objets={modules} nom={t.module_libre} sous={t.libre_sous} poser={(o) => poserModule(o, n)} />
+          {/if}
+        {/if}
+      </div>
+    </Panneau>
+  {/each}
+</div>
 
 {#if vue.etat.tutoriel >= TUTO.LIBRE}
   <Panneau
-    titre={remplir(t.ligne, { n: 2, nom: t.bouclier })}
+    titre={t.bouclier}
     badge={allume ? t.allume : t.eteint}
     ton={allume ? 'vert' : 'neutre'}
     aide={t.bouclier_aide}
@@ -122,7 +140,7 @@
 
   <!-- D1189 (Q-K268) : le radar du Périmètre ; un clic ouvre sa fiche (D575 : retirer depuis la fiche). -->
   <Panneau
-    titre={remplir(t.ligne, { n: 3, nom: t.radar })}
+    titre={t.radar}
     badge={radar ? t.radar_actif : t.radar_absent}
     ton={radar && b.radar_u > 0 ? 'vert' : 'neutre'}
     aide={t.radar_aide}
@@ -151,6 +169,63 @@
 {/if}
 
 <style>
+  .lignes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 560px), 1fr));
+    gap: inherit;
+  }
+  .rang {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .rang ul {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  /* D1548 : le module de la ligne, à côté de ses tourelles : ce qu'il change se lit sans l'ouvrir. */
+  .module {
+    display: flex;
+    flex: 1 1 220px;
+    gap: 12px;
+    max-width: 420px;
+    min-height: 84px;
+    padding: 6px;
+    border: 1px solid rgba(255, 181, 71, 0.4);
+    background: rgba(4, 10, 22, 0.9);
+    color: #e8f3ff;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .module:hover,
+  .module.choisie {
+    border-color: #ffb547;
+  }
+  .module img {
+    flex: none;
+    width: 84px;
+    object-fit: cover;
+  }
+  .module.inutile img {
+    opacity: 0.45;
+  }
+  .module span {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+  }
+  .module b {
+    font: 600 14px/1.2 var(--corps);
+    color: #ffcf7a;
+  }
+  .module small {
+    font-size: 13px;
+    line-height: 1.35;
+    color: #c9dbef;
+  }
   ul {
     display: grid;
     grid-template-columns: repeat(auto-fill, var(--item-largeur));
@@ -208,11 +283,6 @@
   }
   .v small {
     font-size: 11px;
-    color: #6f88ad;
-  }
-  .sous {
-    padding: 0;
-    font-size: 12px;
     color: #6f88ad;
   }
   .bouclier {

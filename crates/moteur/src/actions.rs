@@ -553,6 +553,10 @@ pub enum Action {
     /// D841 : une tourelle (son objet : famille, catégorie, génération).
     PoserTourelle {
         objet: String,
+        /// D1548 : la ligne du Périmètre où la mettre (aucune : la première qui a de la place).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        ligne: Option<usize>,
     },
     RetirerTourelle {
         position: usize,
@@ -561,28 +565,14 @@ pub enum Action {
     Bouclier {
         actif: bool,
     },
-    /// D1500 : les ordres de tir des trois temps d'une horde contre la base. `garder` : ils deviennent le plan de la base ;
-    /// sinon, ils ne servent que contre la horde annoncée.
-    PlanDefense {
-        ordres: crate::plan_defense::Ordres,
-        #[serde(default)]
-        garder: bool,
-    },
-    /// D1516 : les ordres d'assaut d'une flotte contre les couvées, un par temps du combat.
-    PlanAssaut {
-        flotte: usize,
-        ordres: crate::plan_defense::Ordres,
-    },
-    /// D1502 : allumer l'Appeau du Périmètre : une horde de ce palier vient sur la base, combattue avec ces ordres.
-    AppelerHorde {
-        palier: u32,
-        #[serde(default)]
-        ordres: crate::plan_defense::Ordres,
-    },
     /// D1525 : présenter un montage à une épreuve de l'Ordre des Bénédictrices.
     PresenterEpreuve {
         piece: String,
         montage: crate::faconneuse::MontageLigne,
+    },
+    /// D1549 : présenter une réponse à l'épreuve de la semaine de sa ligue.
+    PresenterEpreuveLigue {
+        reponse: crate::epreuves_ligue::Reponse,
     },
     /// D974 : poser un générateur de bouclier de l'Entrepôt dans le Dôme, ou l'y reprendre.
     PoserGenerateur {
@@ -681,6 +671,15 @@ pub enum Action {
         munitions_kg: f64,
         carburant_kg: f64,
         plaques: f64,
+    },
+    /// D1548 : poser un module de tir de l'Entrepôt sur une ligne du Périmètre (celui qui y était y revient).
+    PoserModuleTir {
+        ligne: usize,
+        objet: String,
+    },
+    /// D1548 : retirer le module de tir d'une ligne vers l'Entrepôt.
+    RetirerModuleTir {
+        ligne: usize,
     },
     /// D943 : poser un module de ligne de l'Entrepôt (vidage : Excavation ; ravitaillement : Centrale).
     PoserModuleLigne {
@@ -1187,6 +1186,8 @@ pub enum Refus {
     PilleurParti,
     /// D1124 : le test de la ligne n'est pas conforme : la pièce voulue n'arrive pas seule à la sortie (D342).
     LigneNonConforme,
+    /// D1549 : la réponse ne réussit pas l'épreuve de la semaine.
+    EpreuveManquee,
     /// D1628 : il manque des étapes au plan de montage, ou deux bras s'attendent.
     MontageIncomplet,
     /// D1170 : il faut un Réparateur dans la flotte.
@@ -1427,6 +1428,7 @@ pub fn lancer_horde_du_tutoriel(d: &Donnees, etat: &mut EtatBase, maintenant: i6
         aerienne: false,
         tutoriel: true,
         premiere: false,
+        appeau: None,
     });
 }
 
@@ -1980,6 +1982,7 @@ fn finir_d_office(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     }
     let tourelle = Action::PoserTourelle {
         objet: crate::armes::VIEUX_STOCK.into(),
+        ligne: None,
     };
     while faire(etat, tourelle.clone()) {}
     if !etat.pret_depart {
@@ -2412,10 +2415,7 @@ fn appliquer(
             if etat.tutoriel < TUTO_REPARER_BASE || etat.commandement.maintenance.is_empty() {
                 return Err(Refus::DemandeInvalide);
             }
-            if etat.degats_pct <= 0.0
-                && etat.a_purger().is_none()
-                && crate::breche::restant(etat) <= 0.0
-            {
+            if etat.degats_pct <= 0.0 && etat.a_purger().is_none() {
                 return Err(Refus::RienAReparer);
             }
             etat.commandement.reparation = true;
@@ -4306,31 +4306,17 @@ fn appliquer(
             recuperer_dans(d, etat, *flotte, &point)
         }
 
-        Action::PoserTourelle { objet } => {
-            let places = d
-                .production
-                .perimetre
-                .places(etat.niveau(IdBatiment::Perimetre));
+        Action::PoserTourelle { objet, ligne } => {
             if !etat.connecte(IdBatiment::Perimetre) {
                 return Err(Refus::DemandeInvalide);
-            }
-            if etat.tourelles.len() >= places {
-                return Err(Refus::PlusDePlace);
             }
             if crate::armes::lire(&d.flottes.tourelles, objet).is_none() {
                 return Err(Refus::DemandeInvalide);
             }
-            prendre(etat, objet, 1.0)?;
-            etat.tourelles.push(objet.clone());
-            Ok(())
+            crate::perimetre::poser_tourelle(d, etat, objet, *ligne)
         }
         Action::RetirerTourelle { position } => {
-            if *position >= etat.tourelles.len() {
-                return Err(Refus::EmplacementInconnu);
-            }
-            let objet = etat.tourelles.remove(*position);
-            etat.ajouter(&objet, 1.0);
-            Ok(())
+            crate::perimetre::retirer_tourelle(d, etat, *position)
         }
         Action::Bouclier { actif } => {
             if !etat.connecte(IdBatiment::Perimetre) {
@@ -4339,17 +4325,11 @@ fn appliquer(
             etat.bouclier = *actif;
             Ok(())
         }
-        Action::PlanDefense { ordres, garder } => {
-            crate::plan_defense::regler(etat, *ordres, *garder)
-        }
-        Action::PlanAssaut { flotte, ordres } => {
-            crate::plan_defense::regler_assaut(etat, *flotte, *ordres)
-        }
-        Action::AppelerHorde { palier, ordres } => {
-            crate::appeau::appeler(d, etat, *palier, *ordres, maintenant)
-        }
         Action::PresenterEpreuve { piece, montage } => {
-            crate::epreuves::presenter(d, etat, piece, montage)
+            crate::epreuves::presenter(d, etat, piece, montage, maintenant)
+        }
+        Action::PresenterEpreuveLigue { reponse } => {
+            crate::epreuves_ligue::presenter(etat, reponse, maintenant)
         }
         Action::PoserGenerateur { objet } => {
             if !etat.connecte(IdBatiment::Perimetre) {
@@ -4643,6 +4623,10 @@ fn appliquer(
             etat.ajouter(objet, 1.0);
             Ok(())
         }
+        Action::PoserModuleTir { ligne, objet } => {
+            crate::perimetre::poser_module(d, etat, *ligne, objet)
+        }
+        Action::RetirerModuleTir { ligne } => crate::perimetre::retirer_module(etat, *ligne),
         Action::PoserModuleLigne { batiment, ligne } => {
             crate::modules_ligne::poser(d, etat, *batiment, *ligne)
         }
@@ -5567,7 +5551,11 @@ fn verifier_retrogradation(
             }
         }
         IdBatiment::Perimetre => {
-            if etat.tourelles.len() > d.production.perimetre.places(nouveau) {
+            // D1548 : un module de tir ne reste pas dans une ligne qui se ferme.
+            let lignes = crate::perimetre::places(d, nouveau).len();
+            if etat.tourelles.len() > d.production.perimetre.places(nouveau)
+                || etat.modules_tir.keys().any(|&l| l >= lignes)
+            {
                 return occupe;
             }
         }
@@ -5673,6 +5661,7 @@ fn geste_attendu(d: &Donnees, etat: &EtatBase) -> Action {
         TUTO_RELANCER_PERIMETRE => relancer(IdBatiment::Perimetre),
         TUTO_POSER_TOURELLES => Action::PoserTourelle {
             objet: crate::armes::VIEUX_STOCK.into(),
+            ligne: None,
         },
         TUTO_RAFFINER => Action::ChargerRaffinerie {
             kg: etat.stock("minerai_brut"),
@@ -8671,6 +8660,7 @@ mod tests {
         jouer(&mut etat, &relancer(IdBatiment::Perimetre), t).unwrap();
         let tourelle = Action::PoserTourelle {
             objet: crate::armes::VIEUX_STOCK.into(),
+            ligne: None,
         };
         jouer(&mut etat, &trois(tourelle), t).unwrap();
         assert_eq!(etat.horde, None);
@@ -9419,6 +9409,7 @@ mod tests {
             },
             Action::PoserTourelle {
                 objet: crate::armes::VIEUX_STOCK.into(),
+                ligne: None,
             },
             Action::RetirerTourelle { position: 0 },
             Action::ChargerRaffinerie { kg: 1.0 },

@@ -10,14 +10,6 @@ export type Bilan = {
  */
 consommation_mw: { [key in IdBatiment]?: number }, demande_mw: number, 
 /**
- * D1527 : la demande quand toutes les machines tournent (celle à prévoir avant de monter un niveau).
- */
-demande_pleine_mw: number, 
-/**
- * D1527 : les machines au ralenti, qui n'ont rien à faire : elles tirent moins de courant.
- */
-au_ralenti: Array<IdBatiment>, 
-/**
  * Part de la demande servie d'abord (Commandement, défense : D303).
  */
 prioritaire_mw: number, centrale: CalculCentrale, 

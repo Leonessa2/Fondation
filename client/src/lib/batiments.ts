@@ -1,7 +1,7 @@
 // Le « portrait » de chaque bâtiment pour la vue Composant : statut, phrase d'état, chiffre clé,
 // jauge. Tout est lu dans la vue calculée par le moteur ; ici on ne fait que choisir les mots.
 
-import { effetTourelle, lireTourelle } from './tourelles';
+import { effetModuleTir, effetTourelle, lireTourelle } from './tourelles';
 import { lignesCuisine, VERBES } from './cuisine';
 import { ligneEnMarche, ligneSauvee, nbLignesFaconneuse, nomPieces, piecesParLigne } from './faconneuse';
 import textes from '../textes/fr.json';
@@ -20,6 +20,7 @@ import { effetEquipier, ficheEquipier } from './equipage';
 import { estA, ficheVaisseau, nomFlotte } from './flottes';
 import { duree, mw, nombre, poids, remplir } from './format';
 import type { Sorte } from './interface.svelte';
+import { nomStructure } from './villes';
 import { TUTO } from './visio.svelte';
 
 const t = textes.jeu;
@@ -68,15 +69,6 @@ function debitMachine(valeur: number): string {
   return nombre(valeur, valeur < 10 && valeur % 1 !== 0 ? 1 : 0);
 }
 
-/** D1536 : le temps avant que toutes les brèches soient refermées : la colonie seule, et l'équipe de maintenance si elle
- *  travaille. */
-export function tempsBreche(vue: VueBase, catalogue: Donnees): string {
-  const points = vue.batiments.reduce((n, b) => n + b.breche, 0);
-  const r = catalogue.production.commandement;
-  const equipe = vue.etat.commandement.reparation ? vue.etat.commandement.maintenance.length : 0;
-  return duree((points / (r.reparation_seule_pct_h + equipe * r.maintenance_pct_h)) * 3600);
-}
-
 export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): Portrait {
   const b = vue.bilan;
   const c = t.composant;
@@ -101,20 +93,6 @@ export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): 
       usage: null,
       libelleUsage: c.consommation,
       pied: c.corrompu_pied,
-    };
-  }
-
-  // D1536 : éventré par une horde : à l'arrêt, il se répare.
-  if (fiche.breche > 0) {
-    return {
-      ...commun,
-      statut: 'danger',
-      texte: remplir(fiche.panne ? c.panne_etat : c.breche_etat, { temps: tempsBreche(vue, catalogue) }),
-      chiffre: nombre(100 - (fiche.breche / catalogue.flottes.combat.defense.breche.points) * 100),
-      unite: '%',
-      usage: null,
-      libelleUsage: c.consommation,
-      pied: c.breche_pied,
     };
   }
 
@@ -434,22 +412,12 @@ export function alertes(vue: VueBase): Alerte[] {
   // D1543 : ce qui répare vraiment : une équipe au travail, ou la colonie toute seule. Une équipe au repos a son bouton (ReglerIci).
   const reparation =
     vue.etat.commandement.maintenance.length === 0 ? a.se_repare : vue.etat.commandement.reparation ? a.equipe_y_va : undefined;
-  for (const fiche of vue.batiments) {
-    if (!(fiche.breche > 0)) continue;
-    liste.push({
-      cle: `breche:${fiche.id}`,
-      texte: remplir(fiche.panne ? a.panne : a.breche, { nom: t.batiments[fiche.id].nom, temps: tempsBreche(vue, jeu.catalogue!) }),
-      suite: reparation,
-      grave: true,
-      vers: cheminBatiment(fiche.id),
-      action: t.batiments[fiche.id].nom,
-    });
-  }
   const vague = vagueReperee(vue);
   if (vague) {
     liste.push({
       cle: 'vague',
-      texte: remplir(a.vague, { temps: duree(vague.arrivee - vue.maintenant) }),
+      // D1545 : le nid qu'il a réveillé pour soulager un bastion.
+      texte: remplir(vague.appeau === undefined ? a.vague : a.vague_appeau, { temps: duree(vague.arrivee - vue.maintenant), bastion: nomStructure(`bastion:${vague.appeau}`) }),
       grave: true,
       vers: cheminBatiment('perimetre'),
       action: t.batiments.perimetre.nom,
@@ -741,6 +709,8 @@ export function performance(catalogue: Donnees, ligne: Ligne): { pct: number; fr
 export function effetObjet(catalogue: Donnees, objet: string): string {
   if (ficheEquipier(catalogue, objet)) return effetEquipier(catalogue, objet);
   if (objet.startsWith('tourelle_')) return effetTourelle(catalogue, objet);
+  const tir = effetModuleTir(catalogue, objet);
+  if (tir) return tir;
   const place = sorteDe(objet);
   if (place) return apport(catalogue, place.sorte, place.generation);
   const piece = /^(pompe|chaudiere|turbine)_(\d)$/.exec(objet);

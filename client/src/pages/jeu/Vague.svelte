@@ -2,7 +2,7 @@
   // Les vagues de l'Essaim contre la base (D607), sous les tourelles du Périmètre : la vague que le
   // Superviseur a repérée (d'où elle part, ce qu'elle amène, quand elle arrive), puis la dernière, à revoir.
   import { hordeEnMots, niveauCouvee, ouvrirReplay, superviseurDe, vagueReperee } from '../../lib/combat.svelte';
-  import { cleDefense, lireAnnonce, type Ordres } from '../../lib/plan.svelte';
+  import { cleVague, estimerVague } from '../../lib/estimation';
   import { nouveau } from '../../lib/rapports.svelte';
   import { cheminCompagnie, cheminRapport } from '../../lib/ecrans';
   import Lien from '../../lib/Lien.svelte';
@@ -11,11 +11,9 @@
   import { lireTourelle } from '../../lib/tourelles';
   import { TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
-  import type { Annonce } from '../../types/Annonce';
+  import type { EstimationVague } from '../../types/EstimationVague';
   import type { VueBase } from '../../types/VueBase';
   import Panneau from './circuit/Panneau.svelte';
-  import PlanDefense from './PlanDefense.svelte';
-  import Vise from './Vise.svelte';
 
   let { vue }: { vue: VueBase } = $props();
 
@@ -43,28 +41,19 @@
       .map(([m, kg]) => remplir(t.sans_munitions, { nom: nomObjet(m), a: poids(perimetre[m] ?? 0), kg: poids(kg) }));
   });
   // D1437 (Z17) : ce que la défense vaut contre la vague annoncée, jouée à blanc par le moteur : des chances, pas l'issue.
-  // D1500 : avec les ordres du plan et les manœuvres connues.
-  let annonce = $state.raw<Annonce | null>(null);
-  const cle = $derived(vague ? cleDefense(vue) : '');
+  let chances = $state.raw<EstimationVague | null>(null);
+  const cle = $derived(vague ? cleVague(vue) : '');
   $effect(() => {
     if (cle === '') {
-      annonce = null;
+      chances = null;
       return;
     }
     let fini = false;
-    void lireAnnonce(vue).then((a) => {
-      if (!fini) annonce = a;
+    void estimerVague(vue).then((e) => {
+      if (!fini) chances = e;
     });
     return () => (fini = true);
   });
-  const chances = $derived(annonce?.chances ?? null);
-  const ordres = $derived((annonce?.ordres ?? vue.etat.plan_defense) as Ordres);
-  /** Contre la horde annoncée, l'ordre ne vaut que pour elle ; sans horde, c'est le plan de la base. */
-  function commander(neufs: Ordres): void {
-    void agir({ type: 'plan_defense', ordres: neufs, garder: annonce === null }, annonce === null ? textes.jeu.plan.enregistre : undefined);
-  }
-  /** D1528 : le plan de la base sert aussi dans les raids, qui commencent au grade Major. */
-  const raid = $derived(annonce === null && vue.grade === 'major');
   /** Sous cette part de vagues repoussées, la base n'est pas prête (le seuil « favorable » du moteur). */
   const faible = $derived(chances !== null && chances.repoussee_pct < 70);
   const derniere = $derived([...(vue.etat.combats ?? [])].reverse().find((c) => c.defense) ?? null);
@@ -95,14 +84,7 @@
         {chances.degats_pct >= 0.5 ? remplir(t.chances_degats, { pct: nombre(chances.degats_pct) }) : t.chances_intacte}
       </p>
     {/if}
-    {#if annonce?.vise}<Vise nom={textes.jeu.batiments[annonce.vise].nom} pct={annonce.chances.breche_pct} />{/if}
     <p>{remplir(t.depart, { n: niveauCouvee(vague.ruche) })}</p>
-  {/if}
-  {#if libre && vue.etat.tourelles.length > 0}
-    <!-- D1500 : le plan de défense : contre la horde annoncée, sinon celui de la base. -->
-    <h4>{textes.jeu.plan.titre}</h4>
-    <PlanDefense {ordres} manoeuvres={annonce?.manoeuvres ?? null} {raid} occupe={jeu.occupe} changer={commander} />
-    <p class="note">{textes.jeu.plan.aide}{#if annonce === null}&nbsp;{textes.jeu.plan.aide_permanent}{#if raid}&nbsp;{textes.jeu.plan.aide_raid}{/if}{/if}</p>
   {/if}
   {#if derniere?.defense}
     <p class="note">
@@ -150,11 +132,6 @@
   p {
     margin: 0;
     font-size: 14px;
-    color: #e8f3ff;
-  }
-  h4 {
-    margin: 6px 0 0;
-    font: 600 16px var(--titre);
     color: #e8f3ff;
   }
   .alerte {

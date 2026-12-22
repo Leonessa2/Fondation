@@ -182,3 +182,20 @@ Ses 25 défauts, après vérification de chacun :
 | Prise en main très guidée ; photos de banque d'images ; noms « Item-Terran-… » | Laissé : choix de Preda, ou accord nécessaire |
 
 Ce qu'il ne faut pas toucher, selon lui : le réveil de la base, le replay 3D, les épreuves, le Fox en un clic, la difficulté de l'Appeau, la carte, les enseignes et l'écriture.
+
+## L'avis de Preda (22/12/2026, le soir)
+
+| Ajout | Avis | Suite |
+|---|---|---|
+| Ordres de tir, plan de défense, ordres de raid | Non ; une de ces fonctions, plus tard, par un module posé sur une ligne | Retirés ; quatre modules de tir (D1545, D1548) |
+| L'Appeau et ses paliers | Non ; oui en missions de la Capitale | « Soulager le front » (D1545) |
+| La brèche | Non : c'est l'état de la base qui doit ralentir | Retirée (D1545) |
+| Épreuves de l'Ordre | Pour les Workers ; une épreuve par ligue à la place de la guerre des drapeaux | Fait (D1549) |
+| Les imprévus | Peut-être, une fois par jour, à la reconnexion | Fait (D1546) |
+| Machines au ralenti, base en 3D à l'accueil | Non | Retirées (D1547) |
+| Périmètre | Lignes pour les tourelles ; bouclier et radar à part | Fait (D1548) |
+| Carnet, page du site en 3D, photo de la Façonneuse, retour en jeu, bleu = toi, téléphone, « Passer » | Oui | Gardés |
+| Moins de clics | À tester par Preda | En attente |
+| Carte (D1507) | Sans réponse | Gardée en attendant |
+
+Les notes et les solutions plus haut datent d'avant cet avis : elles parlent encore des ordres, des paliers et de la base en 3D.

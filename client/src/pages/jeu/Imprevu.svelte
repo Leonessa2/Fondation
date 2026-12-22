@@ -1,11 +1,11 @@
 <script lang="ts">
   // D1537 : l'imprévu qui attend le joueur : deux ou trois réponses, chacune avec son prix, ce qu'elle rapporte et ses
-  // chances. Un au plus toutes les huit heures. Une fois répondu, la carte dit ce qui est arrivé.
+  // chances. D1546 : un par jour, quand le joueur revient. Une fois répondu, la carte dit ce qui est arrivé.
+  import { retour } from '../../lib/absence.svelte';
   import { agir, fiche, jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { nombre, points, pourcent, remplir } from '../../lib/format';
   import { IMAGES_IMPREVUS } from '../../lib/images';
   import { monnaie } from '../../lib/monnaie.svelte';
-  import { dureeBreche } from '../../lib/plan.svelte';
   import textes from '../../textes/fr.json';
   import type { IssueIncident } from '../../types/IssueIncident';
   import type { OptionIncident } from '../../types/OptionIncident';
@@ -17,8 +17,8 @@
   const t = textes.jeu.incidents;
   const liste = t.liste as Record<string, Mots>;
   /** Répondu à l'instant : ce qui est arrivé reste à l'écran jusqu'au clic. */
-  let fait = $state.raw<{ id: string; option: OptionIncident; issue: number; breche: string | null } | null>(null);
-  const ouvert = $derived(fait === null ? (vue.incident ?? null) : null);
+  let fait = $state.raw<{ id: string; option: OptionIncident; issue: number } | null>(null);
+  const ouvert = $derived(fait === null && vue.incident?.id === retour.imprevu ? (vue.incident ?? null) : null);
   const mots = $derived(ouvert ? liste[ouvert.id] : fait ? liste[fait.id] : null);
   const image = $derived(IMAGES_IMPREVUS[ouvert?.id ?? fait?.id ?? '']);
 
@@ -26,14 +26,13 @@
   function cout(o: OptionIncident): string[] {
     return [...(o.cout_tx > 0 ? [`−${nombre(o.cout_tx)} ${monnaie.sigle}`] : []), ...Object.entries(o.cout_objets).map(([x, n]) => signe(x, n ?? 0, '−'))];
   }
-  function gains(i: IssueIncident, nom: string | null = null): string[] {
+  function gains(i: IssueIncident): string[] {
     return [
       ...(i.tx > 0 ? [`+${nombre(i.tx)} ${monnaie.sigle}`] : []),
       ...Object.entries(i.objets).map(([x, n]) => signe(x, n ?? 0, '+')),
       ...(i.centrale ? [t.centrale] : []),
       ...(i.degats_pct < 0 ? [remplir(t.repares, { n: points(-i.degats_pct) })] : []),
       ...(i.degats_pct > 0 ? [remplir(t.degats, { n: points(i.degats_pct) })] : []),
-      ...(i.breche ? [nom ? remplir(t.breche_nom, { nom, temps: dureeBreche() }) : remplir(t.breche, { temps: dureeBreche() })] : []),
     ];
   }
   const suites = (o: OptionIncident) => o.issue.map((i) => ({ pct: o.issue.length > 1 ? pourcent(i.pct) : null, quoi: gains(i).join(' · ') || t.rien }));
@@ -54,7 +53,7 @@
     if (!(await agir({ type: 'repondre_incident', incident: id, option: o.id }))) return;
     const quoi = [...(jeu.vue?.etat.journal ?? [])].reverse().find((m) => m.quoi.type === 'incident')?.quoi;
     if (quoi?.type !== 'incident') return;
-    fait = { id, option: o, issue: quoi.issue, breche: quoi.breche ? textes.jeu.batiments[quoi.breche].nom : null };
+    fait = { id, option: o, issue: quoi.issue };
   }
 </script>
 
@@ -77,7 +76,7 @@
           {/each}
         </div>
       {:else if fait}
-        {@const g = [...cout(fait.option), ...gains(fait.option.issue[fait.issue], fait.breche)]}
+        {@const g = [...cout(fait.option), ...gains(fait.option.issue[fait.issue])]}
         <p class="texte">{mots.options[fait.option.id].issues[fait.issue]}</p>
         {#if g.length > 0}<p class="bilan">{g.join(' · ')}</p>{/if}
         <button class="btn sm" onclick={() => (fait = null)}>{t.fermer}</button>

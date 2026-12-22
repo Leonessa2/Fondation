@@ -92,10 +92,9 @@ export function gains(vue: VueBase, combat: Combat): Gain[] {
     if (tx > 0) liste.push({ objet: null, nom: t.prime_touchee, valeur: `+${nombre(tx)} ${monnaie.sigle}`, perte: false });
   };
   const assaillant = campDuJoueur(combat) === 'assaillant';
-  // D1536 : la machine qu'elle a éventrée.
-  const breche = combat.defense?.breche;
-  if (breche) liste.push({ objet: null, nom: textes.jeu.combat.vague.breche_nom, valeur: textes.jeu.batiments[breche].nom, perte: true });
   prime(primeDefense(vue, combat));
+  // D1545 : un nid réveillé pour soulager un bastion.
+  prime(combat.defense?.prime_tx ?? 0);
   objets({ biomasse: combat.defense?.biomasse_kg ?? combat.horde?.biomasse_kg ?? 0 });
   if (combat.raid) {
     if (assaillant) {

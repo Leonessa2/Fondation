@@ -39,16 +39,16 @@ pub enum MesureCarnet {
     VaguesRepoussees,
     Tourelles,
     CouveesDetruites,
-    /// D1520 : la somme des étoiles gagnées à l'Appeau.
-    EtoilesAppeau,
     /// D1520 : les pièces et équipements sortis du Chantier et de la Façonneuse (D802).
     PiecesFabriquees,
     /// D1520 : le niveau du Commandement ; il ouvre les ligues (D614).
     NiveauCommandement,
     /// D1520 : membre d'une ligue.
     Ligue,
-    /// D1525 : les épreuves de l'Ordre des Bénédictrices réussies.
-    Epreuves,
+    /// Ses étoiles aux épreuves de ligue (D1549).
+    Etoiles,
+    /// D1545 : les nids réveillés pour soulager un bastion.
+    NidsReveilles,
 }
 
 /// Un but du carnet et son aide.
@@ -150,25 +150,25 @@ pub fn mesurer(etat: &EtatBase, mesure: MesureCarnet) -> f64 {
         MesureCarnet::Trouvailles => f64::from(etat.trouvailles),
         MesureCarnet::Missions => etat.missions_faites.len() as f64,
         MesureCarnet::NiveauPerimetre => f64::from(etat.niveau(IdBatiment::Perimetre)),
-        // La horde de démonstration de la prise en main ne compte pas, ni celles de l'Appeau (D1543) : elles ont leur but.
+        // La horde de démonstration de la prise en main ne compte pas.
         MesureCarnet::VaguesRepoussees => etat
             .combats
             .iter()
             .filter(|c| {
                 c.defense
                     .as_ref()
-                    .is_some_and(|x| x.repoussee && !x.tutoriel && x.palier.is_none())
+                    .is_some_and(|x| x.repoussee && !x.tutoriel)
             })
             .count() as f64,
         MesureCarnet::Tourelles => etat.tourelles.len() as f64,
         MesureCarnet::CouveesDetruites => {
             etat.combats.iter().filter(|c| c.ruche_detruite).count() as f64
         }
-        MesureCarnet::EtoilesAppeau => etat.appeau.etoiles.iter().map(|e| f64::from(*e)).sum(),
         MesureCarnet::PiecesFabriquees => etat.pieces_fabriquees,
         MesureCarnet::NiveauCommandement => f64::from(etat.niveau(IdBatiment::Commandement)),
         MesureCarnet::Ligue => oui(etat.ligue.is_some()),
-        MesureCarnet::Epreuves => etat.epreuves.len() as f64,
+        MesureCarnet::Etoiles => f64::from(etat.etoiles_ligue),
+        MesureCarnet::NidsReveilles => f64::from(etat.nids_reveilles),
     }
 }
 
@@ -224,6 +224,7 @@ pub fn premiere_horde(d: &Donnees, etat: &mut EtatBase, instant: i64) {
         aerienne: false,
         tutoriel: true,
         premiere: true,
+        appeau: None,
     });
 }
 
@@ -310,7 +311,7 @@ mod tests {
     fn les_buts_du_carnet_se_tiennent() {
         let d = donnees();
         for (v, n) in [
-            (VoieCarnet::Produire, 9),
+            (VoieCarnet::Produire, 8),
             (VoieCarnet::Explorer, 7),
             (VoieCarnet::Defendre, 6),
         ] {
@@ -331,36 +332,25 @@ mod tests {
         }
     }
 
-    /// D1520 : l'Appeau, les pièces, le Commandement et la ligue comptent pour le carnet, et sont payés une fois.
+    /// D1520 : les pièces, le Commandement et la ligue comptent pour le carnet, et sont payés une fois.
     #[test]
     fn la_suite_du_carnet_se_mesure() {
         let d = donnees();
         let mut etat = EtatBase::neuve(0);
         etat.tutoriel = crate::etat::TUTO_LIBRE;
-        for m in [
-            MesureCarnet::EtoilesAppeau,
-            MesureCarnet::PiecesFabriquees,
-            MesureCarnet::Ligue,
-        ] {
+        for m in [MesureCarnet::PiecesFabriquees, MesureCarnet::Ligue] {
             assert_eq!(mesurer(&etat, m), 0.0);
         }
-        etat.appeau.etoiles = vec![3, 3, 3, 3, 2];
         etat.pieces_fabriquees = 10.0;
         etat.ligue = Some(crate::types::Ligue::Trader);
-        assert_eq!(mesurer(&etat, MesureCarnet::EtoilesAppeau), 14.0);
         aider(d, &mut etat, 0);
-        for id in ["appeau", "pieces", "ligue"] {
+        for id in ["pieces", "ligue"] {
             assert_eq!(etat.carnet.iter().filter(|b| *b == id).count(), 1, "{id}");
         }
-        assert!(!etat.carnet.iter().any(|b| b == "etoiles"));
-        etat.appeau.etoiles.push(1);
-        aider(d, &mut etat, 0);
-        assert!(etat.carnet.iter().any(|b| b == "etoiles"));
     }
 
     /// D1366 : la première horde passe une base laissée telle quelle, sans rien d'irréparable ; une tourelle louée ou une
-    /// patrouille la repousse une fois sur deux ; les trois préparatifs, ou un seul et de bons ordres, presque
-    /// toujours, sur les trois planètes, et la Capitale paie ce qui était prêt.
+    /// patrouille la repousse, sur les trois planètes, et la Capitale paie ce qui était prêt.
     #[test]
     fn la_premiere_horde_depend_des_preparatifs() {
         use crate::actions::{jouer_avec, Action};
@@ -376,18 +366,12 @@ mod tests {
         for planete in crate::donnees::PLANETES_OUVERTES {
             let d = crate::donnees::donnees_de(planete);
             let regles = &d.carnet.premiere_horde;
-            use crate::plan_defense::OrdreTir::{Barrage, Concentre, Surcharge};
-            let ordres = Action::PlanDefense {
-                ordres: [Surcharge, Barrage, Concentre],
-                garder: true,
-            };
-            let cas: [(&[&Action], i64); 6] = [
+            let cas: [(&[&Action], i64); 5] = [
                 (&[], 0),
                 (&[&bouclier], 1),
                 (&[&louer], 1),
                 (&[&patrouille], 1),
                 (&[&bouclier, &louer, &patrouille], 3),
-                (&[&patrouille, &ordres], 1),
             ];
             for (n, (gestes, prets)) in cas.iter().enumerate() {
                 let (mut gagnees, mut pires) = (0, 0.0_f64);
@@ -429,47 +413,11 @@ mod tests {
                 assert!(pires < 15.0, "{planete} {n} {pires}");
                 if n < 2 {
                     assert!(gagnees <= 4, "{planete} {n} {gagnees}");
-                } else if n < 4 {
-                    // D1500 : un seul préparatif ne suffit plus à coup sûr ; de bons ordres font le reste.
-                    assert!(gagnees >= 7, "{planete} {n} {gagnees}");
                 } else {
                     assert!(gagnees >= 18, "{planete} {n} {gagnees}");
                 }
             }
         }
-    }
-
-    /// D1500 : sans aucun préparatif, de bons ordres de tir suffisent le plus souvent contre la première horde.
-    #[test]
-    fn bien_commander_repousse_la_premiere_horde() {
-        use crate::plan_defense::OrdreTir::*;
-        let d = donnees();
-        let mut par_plan = Vec::new();
-        for ordres in [
-            [Volonte, Volonte, Volonte],
-            [Volonte, Barrage, Surcharge],
-            [Concentre, Barrage, Surcharge],
-            [Surcharge, Barrage, Concentre],
-            [Rempart, Concentre, Volonte],
-        ] {
-            let mut gagnees = 0;
-            for k in 0..40 {
-                let depart = 1_797_206_400 + k * 7_919;
-                let (mut etat, t) = crate::actions::prise_en_main_jouee("teide", depart).unwrap();
-                let t = t + 60;
-                crate::temps::avancer_avec(d, &mut etat, t);
-                premiere_horde(d, &mut etat, t);
-                crate::plan_defense::regler(&mut etat, ordres, true).unwrap();
-                let arrivee = etat.vague.as_ref().unwrap().arrivee;
-                crate::temps::avancer_avec(d, &mut etat, arrivee + 5);
-                let x = etat.combats.last().unwrap().defense.clone().unwrap();
-                gagnees += i32::from(x.repoussee);
-            }
-            par_plan.push(gagnees);
-        }
-        assert!(par_plan[0] <= 8, "{par_plan:?}");
-        assert!(par_plan[2].max(par_plan[3]) >= 24, "{par_plan:?}");
-        assert!(par_plan[4] <= 12, "{par_plan:?}");
     }
 
     /// D1368 : la taille des hordes monte après la première.

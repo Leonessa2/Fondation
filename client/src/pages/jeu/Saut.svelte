@@ -26,12 +26,10 @@
   import { nomVille } from '../../lib/villes';
   import { cheminRapport, cheminSurface } from '../../lib/ecrans';
   import { lire } from '../../lib/journal';
-  import { ordresVus, type Ordres } from '../../lib/plan.svelte';
   import Lien from '../../lib/Lien.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import DemiTour from './DemiTour.svelte';
-  import PlanAssaut from './PlanAssaut.svelte';
 
   let { vue, numero }: { vue: VueBase; numero: number } = $props();
 
@@ -198,10 +196,6 @@
             ? remplir(t.raid_vers, { nom: raid.nom, temps: rebours(raid.arrivee - maintenant) })
             : remplir(t.raid_combat, { nom: raid.nom })}
         </p>
-        {#if raid.arrivee > maintenant}
-          <!-- D1528 : jusqu'à l'arrivée, ses ordres peuvent changer. -->
-          <PlanAssaut ordres={flotte.assaut as Ordres} vus={ordresVus(vue, raid.nom)} occupe={jeu.occupe} changer={(ordres) => void agir({ type: 'plan_assaut', flotte: numero, ordres })} />
-        {/if}
       {/if}
       <!-- Le demi-tour (D693), avec ce qu'en dit le radar de bord (D692). -->
       <DemiTour {vue} {numero} instant={maintenant} />

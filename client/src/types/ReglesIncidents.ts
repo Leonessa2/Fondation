@@ -3,10 +3,6 @@ import type { Incident } from "./Incident";
 
 export type ReglesIncidents = { 
 /**
- * Le temps, après une réponse, avant le suivant.
- */
-periode_s: number, 
-/**
  * Un imprévu ne revient pas avant tant d'autres.
  */
 souvenir: number, 

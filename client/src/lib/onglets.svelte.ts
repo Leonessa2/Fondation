@@ -23,12 +23,6 @@ export function ouvrirNiveau(batiment: IdBatiment): void {
   aller(cheminBatiment(batiment));
 }
 
-/** D1502 : l'Appeau, au Périmètre. */
-export function ouvrirAppeau(): void {
-  ouverts.perimetre = 'appeau';
-  aller(cheminBatiment('perimetre'));
-}
-
 /** Une rangée d'onglets qui défile garde l'onglet ouvert à l'écran, sans bouger la page. */
 export function ongletVisible(rangee: HTMLElement, _actif: unknown) {
   const cadrer = () =>

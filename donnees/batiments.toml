@@ -24,9 +24,6 @@ part_recharge_retrogradation = 0.50
 # Énergie : c0 × (1 + conso_par_niveau × (n−1)) MW ; au niveau 0, part_conso_niveau_0 × c0.
 conso_par_niveau = 0.15
 part_conso_niveau_0 = 0.25
-# D1527 : une machine qui n'a rien à faire (stockage plein, rien à traiter, commande finie) passe au ralenti et ne tire plus
-# que cette part de son courant, robots compris. PROVISOIRE.
-part_conso_ralenti = 0.25
 # CPU : 1 par tranche de cpu_tranche_niveaux niveaux (niv 1–5 : 1, 6–10 : 2…). Niveau 0 : aucun.
 cpu_tranche_niveaux = 5
 # Surcharge d'un stock (D305) : −surcharge_malus_pct d'état par tranche de surcharge_tranche en trop ;

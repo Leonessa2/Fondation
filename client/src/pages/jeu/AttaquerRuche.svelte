@@ -3,15 +3,13 @@
   // compris), les chances que donne le moteur et ce qu'on risque ; puis l'attaque, confirmée dans son bouton. Le même bloc
   // sur la page de la flotte et sur la carte.
   import { untrack } from 'svelte';
-  import { agir, jeu } from '../../lib/base.svelte';
+  import { jeu } from '../../lib/base.svelte';
   import { nomGenre, santeRuche } from '../../lib/combat.svelte';
   import { cleEstimation, estimerAttaque } from '../../lib/estimation';
   import { nombre, remplir } from '../../lib/format';
-  import type { Ordres } from '../../lib/plan.svelte';
   import textes from '../../textes/fr.json';
   import type { Estimation } from '../../types/Estimation';
   import type { VueBase } from '../../types/VueBase';
-  import PlanAssaut from './PlanAssaut.svelte';
 
   /** `fixe` : dans une fiche qui défile, le bouton reste au bas. */
   let { vue, numero, ruche, libelle, attaquer, fixe = false }: { vue: VueBase; numero: number; ruche: number; libelle: string; attaquer: () => void; fixe?: boolean } = $props();
@@ -39,17 +37,13 @@
 {#if estimation}
   {@const e = estimation}
   <p class="ennemis">{ennemis}</p>
-  {#if e.vehicules > 0}
-    <!-- D1516 : les ordres se donnent avant l'attaque ; les chances, dessous, en tiennent compte. -->
-    <PlanAssaut ordres={vue.etat.flottes[numero].assaut as Ordres} manoeuvres={e.manoeuvres} occupe={jeu.occupe} changer={(ordres) => void agir({ type: 'plan_assaut', flotte: numero, ordres })} />
-  {/if}
   {#if e.vehicules === 0}
     <p class="manque">{t.sans_arme}</p>
   {:else}
     <dl class="estimation">
       <div><dt>{remplir(e.vehicules > 1 ? t.combattants_n : t.combattant_1, { n: e.vehicules })}</dt><dd>{remplir(t.forces, { puissance: nombre(e.puissance), pv: nombre(e.pv) })}</dd></div>
       <div><dt>{t.en_face}</dt><dd>{remplir(t.forces, { puissance: nombre(e.puissance_ennemie), pv: nombre(e.pv_ennemis) })}</dd></div>
-      <div class="avis {e.avis}"><dt>{t.avis[e.avis]}</dt><dd>{e.avis === 'usure' && e.victoires_pct < 1 ? t.chances_usure : remplir(t.chances, { pct: nombre(e.victoires_pct) })}</dd></div>
+      <div class="avis {e.avis}"><dt>{t.avis[e.avis]}</dt><dd>{remplir(t.chances, { pct: nombre(e.victoires_pct) })}</dd></div>
     </dl>
     <p class="risque">
       {remplir(t.pertes, { n: nombre(e.perdus, e.perdus < 1 ? 1 : 0), total: e.vehicules, pct: nombre(santeRuche(ruche) * 100 - e.reste_ruche_pct, 1) })}

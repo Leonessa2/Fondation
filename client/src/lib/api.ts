@@ -31,6 +31,8 @@ import type { DossierPublic } from '../types/DossierPublic';
 import type { ReglagesCompte } from '../types/ReglagesCompte';
 import type { Moi } from '../types/Moi';
 import type { ReponseBase } from '../types/ReponseBase';
+import type { DemandeAppeau } from '../types/DemandeAppeau';
+import type { MissionsAppeau } from '../types/MissionsAppeau';
 import type { Voisins } from '../types/Voisins';
 import type { Comptoir } from '../types/Comptoir';
 import type { DemandeOffre } from '../types/DemandeOffre';
@@ -175,6 +177,9 @@ export const api = {
   /** Les autres bases de la planète, à leur emplacement (D583). */
   voisins: () => appel<Voisins>('GET', '/voisins'),
   /** Récupérer un point d'intérêt qu'un autre colon a repéré, devenu public (D631). */
+  /** D1545 : les bastions à soulager et le nid à réveiller pour chacun ; puis en réveiller un. */
+  missionsAppeau: () => appel<MissionsAppeau>('GET', '/appeau'),
+  reveillerNid: (demande: DemandeAppeau) => appel<ReponseBase>('POST', '/appeau', demande),
   recupererInteret: (demande: DemandeInteret) => appel<ReponseBase>('POST', '/interet/recuperer', demande),
   recupererButin: (demande: DemandeButin) => appel<ReponseBase>('POST', '/butin/recuperer', demande),
   // D1180 : attaquer une colonie abandonnée de sa planète.

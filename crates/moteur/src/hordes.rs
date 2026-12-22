@@ -457,6 +457,18 @@ pub fn a_sa_mesure(
     unites: &[(String, usize)],
     instant: i64,
 ) -> Vec<(String, usize)> {
+    a_la_part(d, etat, ruche, unites, instant, regles(d).ratio_defense)
+}
+
+/// La même, à la part `ratio` de la plus grande horde que la défense tient (D1545 : un nid réveillé par l'Appeau).
+pub(crate) fn a_la_part(
+    d: &Donnees,
+    etat: &crate::etat::EtatBase,
+    ruche: usize,
+    unites: &[(String, usize)],
+    instant: i64,
+    ratio: f64,
+) -> Vec<(String, usize)> {
     let r = regles(d);
     if unites.is_empty() {
         return Vec::new();
@@ -482,7 +494,7 @@ pub fn a_sa_mesure(
             haut = milieu;
         }
     }
-    let mut k = bas * r.ratio_defense;
+    let mut k = bas * ratio;
     let f = force(d, unites);
     if f > 0.0 {
         k = k.max(r.force_min / f);
@@ -492,6 +504,24 @@ pub fn a_sa_mesure(
     let mut mises = echelle(unites, k);
     if mises.is_empty() {
         mises.push((unites[0].0.clone(), 1));
+    }
+    // D1545 : une horde peut toujours frapper sa cible. Réduite, une horde aérienne n'avait parfois plus que des nuées, qui
+    // passent au-dessus de la base (D842) : aucun tir, un replay vide, et la prime d'une mission pour rien. L'une d'elles
+    // laisse sa place à la plus faible des unités du nid qui touche le sol.
+    if !frappe_au_sol(d, &mises) {
+        let frappeur = unites
+            .iter()
+            .map(|(g, _)| g)
+            .filter(|g| frappe_au_sol(d, &[((*g).clone(), 1)]))
+            .min_by(|a, b| {
+                let f = |g: &String| force(d, &[(g.clone(), 1)]);
+                f(a).total_cmp(&f(b))
+            });
+        if let Some(g) = frappeur {
+            mises[0].1 -= 1;
+            mises.retain(|(_, n)| *n > 0);
+            mises.push((g.clone(), 1));
+        }
     }
     mises
 }
@@ -828,6 +858,27 @@ mod tests {
         // Des unités qui ne visent que ce qui vole ne frappent pas une base.
         assert!(!frappe_au_sol(d, &[("gru_aile".into(), 5)]));
         assert!(frappe_au_sol(d, &[("gru".into(), 5)]));
+    }
+
+    /// D1545 : même taillée au plus petit, une horde aérienne garde de quoi frapper la base : il y a un combat, et un replay.
+    #[test]
+    fn une_petite_horde_aerienne_frappe_quand_meme() {
+        let d = donnees();
+        for niveau in 1..=crate::couvees::niveau_max(d) {
+            let nid = unites(d, niveau, true);
+            if !frappe_au_sol(d, &nid) {
+                continue;
+            }
+            for tourelles in [0, 3] {
+                let mut etat = crate::etat::EtatBase::neuve(0);
+                etat.tutoriel = crate::etat::TUTO_LIBRE;
+                etat.tourelles = vec![crate::armes::VIEUX_STOCK.to_string(); tourelles];
+                let horde = a_sa_mesure(d, &etat, 0, &nid, 5_000);
+                assert!(frappe_au_sol(d, &horde), "niveau {niveau} : {horde:?}");
+                let combat = crate::combat::jouer_horde(d, &etat, 0, &horde, 5_000);
+                assert!(!combat.salves.is_empty(), "niveau {niveau} : aucun tir");
+            }
+        }
     }
 
     /// D896 : contre une base, la horde est à sa mesure : une base sans tourelle reçoit une petite horde, une base

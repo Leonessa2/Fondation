@@ -7,9 +7,9 @@
   // en route (Allumer, Activer…) se place sous le nom, et le contenu est celui que l'IA a déjà rallumé.
   // D1432 (Q-ERG5) : `compact`, dans l'accordéon du téléphone : les mêmes onglets et le même bandeau, sans la bannière
   // ni le titre (l'accordéon les donne déjà).
-  import { agir, jeu } from '../../lib/base.svelte';
+  import { jeu } from '../../lib/base.svelte';
   import { chiffresTete } from '../../lib/chiffres';
-  import { couleurEtat, nomFamille, type Portrait, TEINTES, texteFrein, A_LIGNES, nombreLignes, tempsBreche } from '../../lib/batiments';
+  import { couleurEtat, nomFamille, type Portrait, TEINTES, texteFrein, A_LIGNES, nombreLignes } from '../../lib/batiments';
   import { rangeesLignes } from '../../lib/lignes';
   import { CHEMIN_RESUME, cheminBatiment } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
@@ -134,8 +134,6 @@
         for (let i = 0; i < nombreLignes(jeu.catalogue!, vue, id); i++)
           liste.push({ id: `ligne_${i}`, nom: remplir(o.ligne, { n: i + 1 }), probleme: etats[i]?.ton === 'orange' });
       }
-      // D1502 : l'Appeau, juste après le fonctionnement : c'est là qu'on revient jouer.
-      if (id === 'perimetre' && !debut && vue.etat.tutoriel >= TUTO.LIBRE) liste.push({ id: 'appeau', nom: textes.jeu.plan.appeau.titre });
       if (stockage) liste.push({ id: 'stockage', nom: o.stockage, probleme: pctStock >= 90 });
       if (id === 'perimetre' && !debut) liste.push({ id: 'rapports', nom: o.rapports });
       // D1433 : la Cuisine a son livre de recettes ; ses denrées et ses rations sont à l'Entrepôt.
@@ -398,21 +396,6 @@
         <span class="texte">{t.conseils.corrompu_texte}</span>
       </div>
       <button class="cta" onclick={() => aller(cheminBatiment('chantier'))}>{t.conseils.corrompu_bouton}</button>
-    </div>
-  {/if}
-  {#if fiche.breche > 0}
-    {@const equipe = vue.etat.commandement.maintenance.length > 0}
-    {@const auTravail = equipe && vue.etat.commandement.reparation}
-    <!-- D1536 : une brèche se referme seule ; l'équipe de maintenance va bien plus vite, d'un clic. -->
-    <div class="conseil alerte">
-      <div class="mots">
-        <span class="sur">{t.alerte_titre}</span>
-        <span class="titre">{fiche.panne ? t.conseils.panne_titre : t.conseils.breche_titre}</span>
-        <span class="texte">{remplir(auTravail ? t.conseils.breche_equipe : t.conseils.breche_texte, { temps: tempsBreche(vue, jeu.catalogue!) })}</span>
-      </div>
-      {#if !auTravail}
-        <button class="cta" disabled={jeu.occupe} onclick={() => (equipe ? void agir({ type: 'reparer_base' }) : aller(cheminBatiment('chantier')))}>{equipe ? t.conseils.breche_envoyer : t.conseils.breche_chantier}</button>
-      {/if}
     </div>
   {/if}
   <!-- Les avertissements de l'état (frein, état de la base trop bas), sans les jauges. -->

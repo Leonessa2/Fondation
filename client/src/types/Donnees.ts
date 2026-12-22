@@ -25,9 +25,9 @@ import type { FichierRoches } from "./FichierRoches";
 import type { FichierSecurite } from "./FichierSecurite";
 import type { FichierTiki } from "./FichierTiki";
 import type { ReglesEpreuves } from "./ReglesEpreuves";
+import type { ReglesEpreuvesLigue } from "./ReglesEpreuvesLigue";
 import type { ReglesFront } from "./ReglesFront";
 import type { ReglesIncidents } from "./ReglesIncidents";
-import type { ReglesPlan } from "./ReglesPlan";
 
 /**
  * Tous les chiffres du jeu. C'est aussi le « catalogue » envoyé à l'interface.
@@ -42,13 +42,13 @@ planete: string, batiments: FichierBatiments, centrale: FichierCentrale, product
  */
 carnet: FichierCarnet, 
 /**
- * D1500 : les ordres de tir et les manœuvres de l'Essaim, quand une horde attaque la base.
- */
-plan_defense: ReglesPlan, 
-/**
  * D1525 : les épreuves de montage de l'Ordre des Bénédictrices, à la Capitale.
  */
 epreuves: ReglesEpreuves, 
+/**
+ * D1549 : l'épreuve de la semaine de chaque ligue.
+ */
+epreuves_ligue: ReglesEpreuvesLigue, 
 /**
  * D1537 : les imprévus de la colonie.
  */

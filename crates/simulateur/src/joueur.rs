@@ -17,7 +17,6 @@ use moteur::actions::{jouer_avec, peut_ameliorer, Action, Materiau, Refus};
 use moteur::bilan::{self, Bilan};
 use moteur::donnees::Donnees;
 use moteur::etat::EtatBase;
-use moteur::plan_defense::{Manoeuvre, OrdreTir, Ordres, TEMPS};
 use moteur::stockage;
 use moteur::temps::avancer_avec;
 use moteur::types::{IdBatiment, Mode, Piece};
@@ -177,16 +176,7 @@ impl Joueur {
         entretenir(&mut j, etat, t);
         if self.profil.defense {
             defendre(&mut j, etat, t, vague_perdue);
-            commander(&mut j, etat, t);
-            if let Some(palier) = appeler_une_horde(&mut j, etat, t) {
-                self.noter_premiere("appeau", t);
-                if palier >= 5 {
-                    self.noter_premiere("appeau_5", t);
-                }
-                if palier >= 10 {
-                    self.noter_premiere("appeau_10", t);
-                }
-            }
+            module_de_tir(&mut j, etat, t);
         }
         if self.profil.explore {
             t = self.explorer(&mut j, etat, t);
@@ -1039,7 +1029,7 @@ fn utiles(d: &Donnees, etat: &EtatBase, b: &Bilan, quais_pleins: bool) -> Vec<Id
         .production
         .foreuse
         .places_robots(etat.niveau(IdBatiment::Foreuse));
-    if b.demande_pleine_mw > b.capacite_mw * 0.95 {
+    if b.demande_mw > b.capacite_mw * 0.95 {
         v.push(IdBatiment::Centrale);
     }
     if roches_h > raffinage_h * 0.8 {
@@ -1192,7 +1182,7 @@ fn investir(
         }
     }
     if !etat.commandement.maintenance.is_empty()
-        && (etat.degats_pct > 0.0 || moteur::breche::restant(etat) > 0.0)
+        && etat.degats_pct > 0.0
         && !etat.commandement.reparation
     {
         j.essai(etat, &Action::ReparerBase, t, false);
@@ -1288,7 +1278,7 @@ fn investir(
         let a_fond = b.centrale.net_mw / charge;
         regulateur(j, etat, t);
         if a_fond > 1.0 && etat.centrale.mode == Mode::Manuel {
-            let vise = ((110.0 * b.demande_pleine_mw / a_fond).ceil() as u32).clamp(20, 100);
+            let vise = ((110.0 * b.demande_mw / a_fond).ceil() as u32).clamp(20, 100);
             if vise.abs_diff(etat.centrale.charge_pct) >= 5 {
                 j.essai(
                     etat,
@@ -1373,7 +1363,7 @@ fn investir(
     // Achats, du plus rentable au moins rentable. Chacun attend la livraison (prochaine connexion).
     let b = bilan::calculer_avec(d, etat);
     let cpu_libre = b.cpu_total.saturating_sub(b.cpu_utilise);
-    let marge_mw = b.capacite_mw - b.demande_pleine_mw;
+    let marge_mw = b.capacite_mw - b.demande_mw;
     let en_route = |etat: &EtatBase, objet: &str| etat.commandes.iter().any(|c| c.objet == objet);
     let robots_gen1 = etat.foreuse.robots.iter().filter(|g| **g >= 1).count();
     // 1. Un robot minier (400 TX, 25 kg/h) : tant qu'il y a une place (ou une équipe de maintenance vide, D1323), du
@@ -1434,7 +1424,7 @@ fn investir(
         })
         .find(|v| !v.is_empty())
         .unwrap_or_default();
-    if b.demande_pleine_mw > b.capacite_mw * 0.95 && etat.niveau(IdBatiment::Centrale) >= 1 {
+    if b.demande_mw > b.capacite_mw * 0.95 && etat.niveau(IdBatiment::Centrale) >= 1 {
         for objet in pieces_a_acheter {
             if etat.stock(objet) < 1.0 && !en_route(etat, objet) && etat.tx >= 400 + RESERVE_TX {
                 j.essai(
@@ -1601,7 +1591,7 @@ fn investir(
         let mut fait = false;
         // D1313 : les autres bâtiments seulement avec une marge d'énergie (10 %) : leurs premiers niveaux coûtent peu, le
         // joueur ne monte pas ce qu'il ne peut pas alimenter.
-        let marge = b.demande_pleine_mw <= b.capacite_mw * 0.9;
+        let marge = b.demande_mw <= b.capacite_mw * 0.9;
         let autres = if epargne || !marge {
             Vec::new()
         } else {
@@ -1619,7 +1609,7 @@ fn investir(
                 .iter()
                 .all(|m| m.objet == "lingot_fer" || etat.stock(&m.objet) >= m.quantite)
         });
-        let manque_energie = b.demande_pleine_mw > b.capacite_mw * 1.1 && centrale_libre;
+        let manque_energie = b.demande_mw > b.capacite_mw * 1.1 && centrale_libre;
         // D1143 : et le Commandement, qui donne le CPU que la Centrale demande à chaque tranche de niveaux (sinon le
         // joueur restait bloqué : la Centrale attendait du CPU, le Commandement n'était jamais monté).
         let liste: Vec<IdBatiment> = if manque_energie {
@@ -1805,6 +1795,37 @@ fn besoin_materiau(d: &Donnees, etat: &EtatBase, objet: &str) -> f64 {
         .sum()
 }
 
+/// D1548 : quand la caisse le permet, un module de tir « concentré » dans la première ligne qui a des tourelles et pas de module.
+/// SIM_SANS_MODULE_TIR : le même joueur sans lui, pour comparer.
+fn module_de_tir(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
+    const MODULE: &str = "module_concentre";
+    if std::env::var_os("SIM_SANS_MODULE_TIR").is_some() {
+        return;
+    }
+    let lignes = moteur::perimetre::lignes(j.d, etat);
+    let Some(ligne) = lignes
+        .iter()
+        .position(|l| l.module.is_none() && l.tourelles.len() >= 2)
+    else {
+        return;
+    };
+    if etat.stock(MODULE) >= 1.0 {
+        let poser = Action::PoserModuleTir {
+            ligne,
+            objet: MODULE.into(),
+        };
+        j.essai(etat, &poser, t, false);
+    } else if etat.tx >= 1800 + 2 * RESERVE_TX && !etat.commandes.iter().any(|c| c.objet == MODULE)
+    {
+        let acheter = Action::Acheter {
+            objet: MODULE.into(),
+            quantite: 1.0,
+            ville: None,
+        };
+        j.essai(etat, &acheter, t, false);
+    }
+}
+
 /// Après une vague perdue, une tourelle de génération I (800 TX) à la place d'une vieille tourelle.
 fn defendre(j: &mut Tentatives, etat: &mut EtatBase, t: i64, vague_perdue: bool) {
     let d = j.d;
@@ -1823,6 +1844,7 @@ fn defendre(j: &mut Tentatives, etat: &mut EtatBase, t: i64, vague_perdue: bool)
             etat,
             &Action::PoserTourelle {
                 objet: NEUVE.into(),
+                ligne: None,
             },
             t,
             true,
@@ -1865,60 +1887,6 @@ fn defendre(j: &mut Tentatives, etat: &mut EtatBase, t: i64, vague_perdue: bool)
     }
 }
 
-/// D1500 : les ordres d'un joueur qui lit la fiche : à chaque manœuvre connue, l'ordre qui l'annule ; la Surcharge contre une
-/// horde qui ne fait rien de particulier. Un ordre ne sert qu'une fois.
-fn ordres_contre(d: &Donnees, manoeuvres: &[Manoeuvre]) -> Ordres {
-    let mut ordres = Ordres::default();
-    for (k, m) in manoeuvres.iter().enumerate().take(TEMPS) {
-        let choix = d
-            .plan_defense
-            .ordres
-            .iter()
-            .find(|o| o.perce == Some(*m))
-            .map_or(OrdreTir::Surcharge, |o| o.id);
-        if !ordres[..k].contains(&choix) {
-            ordres[k] = choix;
-        }
-    }
-    ordres
-}
-
-/// D1500 : une horde est annoncée : il donne ses ordres pour elle.
-fn commander(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
-    let Some(a) = moteur::appeau::annonce(j.d, etat) else {
-        return;
-    };
-    let ordres = ordres_contre(j.d, &a.manoeuvres);
-    if ordres != a.ordres {
-        let action = Action::PlanDefense {
-            ordres,
-            garder: false,
-        };
-        j.essai(etat, &action, t, true);
-    }
-}
-
-/// D1502 : l'Appeau, un palier par connexion : base saine, aucune horde annoncée, et au moins trois chances sur quatre de
-/// tenir. Rend le palier appelé.
-fn appeler_une_horde(j: &mut Tentatives, etat: &mut EtatBase, t: i64) -> Option<u32> {
-    // SIM_SANS_APPEAU : le même joueur sans l’Appeau, pour comparer.
-    if std::env::var_os("SIM_SANS_APPEAU").is_some() {
-        return None;
-    }
-    if etat.vague.is_some() || etat.degats_pct > 5.0 || etat.tourelles.is_empty() {
-        return None;
-    }
-    let palier = etat.appeau.ouvert();
-    let vue = moteur::appeau::apercu(j.d, etat, palier, Ordres::default(), t);
-    let ordres = ordres_contre(j.d, &vue.manoeuvres);
-    let chances = moteur::appeau::apercu(j.d, etat, palier, ordres, t).chances;
-    if chances.repoussee_pct < 75.0 {
-        return None;
-    }
-    j.essai(etat, &Action::AppelerHorde { palier, ordres }, t, true)
-        .then_some(palier)
-}
-
 /// D1537 : l'imprévu de la colonie : les réponses à tour de rôle, la première qu'il peut payer.
 fn repondre_a_l_imprevu(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
     // SIM_SANS_IMPREVUS : le même joueur sans les imprévus, pour comparer.
@@ -1941,11 +1909,13 @@ fn repondre_a_l_imprevu(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
     }
 }
 
-/// D1525 : une épreuve de montage par connexion, avec le montage de référence le plus simple. Rend le nombre d'épreuves
+/// D1525, D1549 : pour un Worker, une épreuve de montage par connexion, avec le montage de référence le plus simple. Rend le nombre d'épreuves
 /// réussies.
 fn passer_une_epreuve(j: &mut Tentatives, etat: &mut EtatBase, t: i64) -> Option<usize> {
     // SIM_SANS_EPREUVES : le même joueur sans les épreuves, pour comparer.
-    if std::env::var_os("SIM_SANS_EPREUVES").is_some() {
+    if etat.ligue != Some(moteur::types::Ligue::Worker)
+        || std::env::var_os("SIM_SANS_EPREUVES").is_some()
+    {
         return None;
     }
     let (piece, ids) = moteur::epreuves::REFERENCES

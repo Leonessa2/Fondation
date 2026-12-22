@@ -142,6 +142,7 @@
   function utile(objet: string): boolean {
     if (/^munitions_/.test(objet)) return pourTourelles(objet) !== null;
     if (/^tourelle_/.test(objet)) return vue.places.tourelles > vue.etat.tourelles.length;
+    if (catalogue.production.perimetre.module.some((m) => m.id === objet)) return vue.places.perimetre.some((l) => l.tourelles.length > 0 && !l.module);
     if (fiche(objet)?.categorie === 'combustible') {
       return ((vue.bilan.centrale.combustibles_kg_h as Record<string, number | undefined>)[objet] ?? 0) > 0;
     }

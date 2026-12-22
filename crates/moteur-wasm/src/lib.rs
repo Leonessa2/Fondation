@@ -103,34 +103,6 @@ pub fn estimer_vague(etat_json: &str) -> String {
         .unwrap_or_default()
 }
 
-/// D1500 : ce que la défense sait de la horde de l'Essaim qui vient (`Annonce`) : ses unités, ses manœuvres connues, les
-/// ordres et les chances ; chaîne vide si rien ne vient.
-#[wasm_bindgen]
-pub fn annonce_defense(etat_json: &str) -> String {
-    let Ok(etat) = serde_json::from_str::<EtatBase>(etat_json) else {
-        return String::new();
-    };
-    moteur::appeau::annonce(etat.donnees(), &etat)
-        .and_then(|a| serde_json::to_string(&a).ok())
-        .unwrap_or_default()
-}
-
-/// D1502 : un palier de l'Appeau avant de l'appeler (`Annonce`), avec le plan de la base.
-#[wasm_bindgen]
-pub fn apercu_appeau(etat_json: &str, palier: u32, maintenant: f64) -> String {
-    let Ok(etat) = serde_json::from_str::<EtatBase>(etat_json) else {
-        return String::new();
-    };
-    let vu = moteur::appeau::apercu(
-        etat.donnees(),
-        &etat,
-        palier,
-        etat.plan_defense,
-        maintenant as i64,
-    );
-    serde_json::to_string(&vu).unwrap_or_default()
-}
-
 /// D1606 : les fusions d'un kit de véhicule avec ce que la base possède (`FusionKits[]`, du niveau 2 au plus haut).
 #[wasm_bindgen]
 pub fn fusions_kit(etat_json: &str, kit: &str) -> String {
@@ -308,4 +280,32 @@ pub fn resume_vehicule(planete: &str, vaisseau_json: &str) -> String {
     };
     let d = moteur::donnees::donnees_de(planete);
     serde_json::to_string(&moteur::structures::resume_vehicule(d, &v)).unwrap_or_default()
+}
+
+/// D1549 : l'épreuve de la semaine d'une ligue (`EpreuveSemaine`). Vide si la ligue n'existe pas.
+#[wasm_bindgen]
+pub fn epreuve_ligue(ligue: &str, maintenant: f64) -> String {
+    serde_json::from_value(serde_json::Value::String(ligue.into()))
+        .ok()
+        .and_then(|l| {
+            let semaine = moteur::effort::semaine(maintenant as i64);
+            serde_json::to_string(&*moteur::epreuves_ligue::epreuve(l, semaine)).ok()
+        })
+        .unwrap_or_default()
+}
+
+/// D1549 : ce que vaut une réponse à cette épreuve, même incomplète (`Jugement`). Vide si elle ne se lit pas.
+#[wasm_bindgen]
+pub fn juger_epreuve(ligue: &str, maintenant: f64, reponse_json: &str) -> String {
+    let (Ok(l), Ok(reponse)) = (
+        serde_json::from_value(serde_json::Value::String(ligue.into())),
+        serde_json::from_str(reponse_json),
+    ) else {
+        return String::new();
+    };
+    let semaine = moteur::effort::semaine(maintenant as i64);
+    moteur::epreuves_ligue::juger(l, semaine, &reponse)
+        .ok()
+        .and_then(|j| serde_json::to_string(&j).ok())
+        .unwrap_or_default()
 }

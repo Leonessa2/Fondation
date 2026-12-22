@@ -14,7 +14,7 @@ export function cleEstimation(vue: VueBase, numero: number, ruche: number): stri
   if (!f) return '';
   const parties = (vue.etat.hordes ?? []).filter((h) => h.ruche === ruche && h.arrivee > vue.maintenant).length;
   const orages = (vue.dangers ?? []).map((g) => g.id).join(',');
-  return JSON.stringify([numero, ruche, f.vaisseaux, f.soute, f.assaut, vue.etat.combats?.length, vue.etat.couvees?.[ruche], vue.etat.ruches_detruites?.[ruche], parties, orages]);
+  return JSON.stringify([numero, ruche, f.vaisseaux, f.soute, vue.etat.couvees?.[ruche], vue.etat.ruches_detruites?.[ruche], parties, orages]);
 }
 
 export async function estimerAttaque(vue: VueBase, numero: number, ruche: number): Promise<Estimation | null> {
@@ -26,7 +26,7 @@ export async function estimerAttaque(vue: VueBase, numero: number, ruche: number
 export function cleVague(vue: VueBase): string {
   const e = vue.etat;
   if (!e.vague) return '';
-  return JSON.stringify([e.vague, e.plan_defense, e.ordres_horde, e.tourelles, e.locations, e.securite, e.bouclier, e.dome, Math.round(e.bouclier_pv), Math.round(e.degats_pct),
+  return JSON.stringify([e.vague, e.tourelles, e.lignes_tourelles, e.modules_tir, e.locations, e.securite, e.bouclier, e.dome, Math.round(e.bouclier_pv), Math.round(e.degats_pct),
     e.batiments, Object.entries(e.entrepot).filter(([o]) => o.includes('munitions') || o.includes('missile'))]);
 }
 

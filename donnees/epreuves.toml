@@ -1,7 +1,7 @@
-# D1525 : les épreuves de montage de l'Ordre des Bénédictrices. Le mini-jeu de la Façonneuse est réservé aux Workers, donc au
-# Commandement niveau 25 : la plupart des joueurs ne le voyaient jamais. Ici, tout colon monte des lignes d'essai dès le jeu
-# libre, à la Capitale, avec des machines prêtées. Rien n'est produit : seul le montage est jugé, par le même test que la
-# Façonneuse (12 coulées). PROVISOIRE : tous les chiffres.
+# D1525, D1549 : les épreuves de montage de l'Ordre des Bénédictrices, à la Capitale. Les colons de la ligue Worker montent des
+# lignes d'essai avec des machines prêtées ; l'une d'elles est l'épreuve de la semaine de leur ligue (epreuves_ligue.toml), les
+# autres sont leur entraînement. Rien n'est produit : seul le montage est jugé, par le même test que la Façonneuse (12 coulées).
+# PROVISOIRE : tous les chiffres.
 
 # Tant d'épreuves à la fois : la première pas encore réussie et les suivantes.
 ouvertes = 3

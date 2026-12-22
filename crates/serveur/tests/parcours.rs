@@ -2102,29 +2102,14 @@ async fn un_raid_entre_planetes_pille_et_met_une_prime(base: PgPool) {
     .execute(&base)
     .await
     .unwrap();
-    // D699 : le raid a pris le drapeau de Tom ; il voyage dans la soute d'Ilsa jusqu'à sa base.
+    // D1549 : l'EDG ne lit que les étoiles de ligue ; une vieille base ne le gêne pas.
     let effort = banc
         .appel(Method::GET, "/api/effort", None, Some(&tom))
         .await;
     assert_eq!(effort.statut, StatusCode::OK, "{:?}", effort.corps);
-    assert_eq!(effort.corps["a_le_grade"], true);
-    assert_eq!(effort.corps["mon_drapeau"]["chez"], "Avant-poste d’Ilsa");
-    assert_eq!(effort.corps["mon_drapeau"]["a_moi"], false);
-    assert_eq!(effort.corps["mon_drapeau"]["flotte"], 0);
-    assert_eq!(effort.corps["transit"][0]["colon"], "Avant-poste de Tom");
-    assert_eq!(effort.corps["transit"][0]["porteur"], "Avant-poste d’Ilsa");
     let camps = effort.corps["camps"].as_array().unwrap();
     assert_eq!(camps[0]["planete"], "teide");
-    assert_eq!(camps[0]["drapeaux"], 0);
-    assert_eq!(camps[1]["planete"], "aliare");
-    assert_eq!(camps[1]["drapeaux"], 1);
-    let journal = ilsa_apres.corps["etat"]["journal"].as_array().unwrap();
-    assert!(
-        journal
-            .iter()
-            .any(|m| m["quoi"]["type"] == "drapeau_pris"
-                && m["quoi"]["colon"] == "Avant-poste de Tom")
-    );
+    assert_eq!(camps[0]["etoiles"], 0);
 
     // Tom lui rend la monnaie de sa pièce : une part de la prime.
     let flotte = raiders("cendrelune");
@@ -4046,9 +4031,10 @@ async fn un_essaimage_se_combat_en_route(base: PgPool) {
     assert!(detruite.is_some_and(|t| t >= depart));
 }
 
-/// D1422 : la semaine close de la guerre des drapeaux verse une somme au Trésor de chaque planète, une seule fois.
+/// D1549 : un colon gagne des étoiles à l'épreuve de sa ligue ; elles comptent pour sa planète, et la semaine close verse une
+/// somme au Trésor de chacune, une seule fois (D1422).
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
-async fn la_guerre_des_drapeaux_paie_les_tresors(base: PgPool) {
+async fn les_etoiles_de_ligue_paient_les_tresors(base: PgPool) {
     let banc = banc(base.clone());
     let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
     let lu = banc
@@ -4059,8 +4045,34 @@ async fn la_guerre_des_drapeaux_paie_les_tresors(base: PgPool) {
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
         .as_secs() as i64;
+    // Sans ligue, l'épreuve se refuse ; avec elle, elle se présente.
+    let action = json!({ "type": "presenter_epreuve_ligue", "reponse": { "genre": "convoi",
+        "arrets": [1, 0, 2, 0, 3, 0, 4, 0, 5, 0, 6] } });
+    let presenter = || {
+        banc.appel(
+            Method::POST,
+            "/api/base/action",
+            Some(action.clone()),
+            Some(&helia),
+        )
+    };
+    assert_ne!(presenter().await.statut, StatusCode::OK);
+    sqlx::query("update bases set etat = etat || jsonb_build_object('ligue', 'logistic', 'tutoriel', $1::int)")
+        .bind(i32::from(moteur::etat::TUTO_LIBRE))
+        .execute(&base)
+        .await
+        .unwrap();
+    let fait = presenter().await;
+    assert_eq!(fait.statut, StatusCode::OK, "{:?}", fait.corps);
+    let gagnees = fait.corps["etat"]["semaine_ligue"]["etoiles"].clone();
+    let page = banc
+        .appel(Method::GET, "/api/effort", None, Some(&helia))
+        .await;
+    assert_eq!(page.corps["camps"][0]["etoiles"], gagnees);
+    // La semaine d'avant, avec deux étoiles.
     sqlx::query(
-        "insert into drapeaux (semaine, colon, origine, detenteur) select $1, id, planete, id from bases",
+        "insert into etoiles_ligue (semaine, base, planete, ligue, etoiles) \
+         select $1, id, planete, 'logistic', 2 from bases",
     )
     .bind(moteur::effort::semaine(maintenant) - 1)
     .execute(&base)
@@ -4239,6 +4251,189 @@ async fn l_essaim_vit_de_ses_stocks(base: PgPool) {
         (avant - apres - debarquees).abs() < 1e-3,
         "{avant} {apres} {debarquees}"
     );
+}
+
+/// D1545 : la Capitale propose de réveiller un nid pour soulager un bastion. Sa horde part vraiment vers la base, prise à
+/// son stock ; le nid laisse le bastion tranquille pendant le répit ; la Capitale paie quand la horde est passée.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_nid_reveille_soulage_un_bastion(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_FINI};
+
+    let banc = banc(base.clone());
+    let tom = banc.joueur_confirme("tom@exemple.fr", "Tom", MDP).await;
+    let lu = banc.appel(Method::GET, "/api/base", None, Some(&tom)).await;
+    assert_eq!(lu.statut, StatusCode::OK, "{:?}", lu.corps);
+    // Pendant la prise en main, rien.
+    let lu = banc
+        .appel(Method::GET, "/api/appeau", None, Some(&tom))
+        .await;
+    assert_eq!(lu.statut, StatusCode::OK, "{:?}", lu.corps);
+    assert_eq!(lu.corps["empeche"], json!("pas_encore"));
+    assert_eq!(lu.corps["missions"], json!([]));
+
+    let maintenant: i64 = sqlx::query_scalar("select extract(epoch from now())::bigint")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    let (compte, texte): (uuid::Uuid, String) =
+        sqlx::query_as("select compte_id, etat::text from bases where nom = 'Avant-poste de Tom'")
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+    etat.tutoriel = TUTO_FINI;
+    etat.premiere_horde = true;
+    etat.premiere_horde_le = Some(maintenant - 4 * 3600);
+    if !etat
+        .installes
+        .contains(&moteur::types::IdBatiment::Perimetre)
+    {
+        etat.installes.push(moteur::types::IdBatiment::Perimetre);
+    }
+    etat.tourelles = vec!["tourelle_magique_0".into(); 4];
+    etat.entrepot
+        .insert("perimetre:munitions_magique".into(), 5_000.0);
+    sqlx::query("update bases set etat = $2::jsonb where compte_id = $1")
+        .bind(compte)
+        .bind(serde_json::to_string(&etat).unwrap())
+        .execute(&base)
+        .await
+        .unwrap();
+    // Toutes les Couveuses sont pleines, aucune horde en marche ; elles ne sortent pas d'elles-mêmes tout de suite.
+    let remplir =
+        "update couvees set stock = jsonb_build_object('unites', 1000000, 'dotation', 1000000, \
+         'calcule_le', nee_le), sortie_le = $1 where planete = 'teide'";
+    sqlx::query("delete from hordes")
+        .execute(&base)
+        .await
+        .unwrap();
+    sqlx::query(remplir)
+        .bind(Some(maintenant + 86_400))
+        .execute(&base)
+        .await
+        .unwrap();
+
+    let lu = banc
+        .appel(Method::GET, "/api/appeau", None, Some(&tom))
+        .await;
+    assert_eq!(lu.statut, StatusCode::OK, "{:?}", lu.corps);
+    assert_eq!(lu.corps.get("empeche"), None, "{:?}", lu.corps);
+    let missions = lu.corps["missions"].as_array().unwrap().clone();
+    assert!(!missions.is_empty(), "{:?}", lu.corps);
+    let etats: Vec<f64> = missions
+        .iter()
+        .map(|m| m["etat_pct"].as_f64().unwrap())
+        .collect();
+    assert!(etats.windows(2).all(|e| e[0] <= e[1]), "{etats:?}");
+    assert!(missions.iter().all(|m| m["prime_tx"].as_i64() > Some(0)
+        && m["arrivee"].as_i64() > Some(maintenant)
+        && m["arrivee"].as_i64() < Some(maintenant + 8 * 3600 + 60)
+        && m["chances"]["repoussee_pct"].as_f64().is_some()));
+    // Lire ne fait partir personne.
+    let parties: i64 = sqlx::query_scalar("select count(*) from hordes")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert_eq!(parties, 0);
+
+    let (bastion, ruche) = (missions[0]["bastion"].clone(), missions[0]["ruche"].clone());
+    let faux = json!({ "bastion": bastion, "ruche": 9_999 });
+    let refus = banc
+        .appel(Method::POST, "/api/appeau", Some(faux), Some(&tom))
+        .await;
+    assert_eq!(refus.statut, StatusCode::BAD_REQUEST, "{:?}", refus.corps);
+    let demande = json!({ "bastion": bastion, "ruche": ruche });
+    let fait = banc
+        .appel(
+            Method::POST,
+            "/api/appeau",
+            Some(demande.clone()),
+            Some(&tom),
+        )
+        .await;
+    assert_eq!(fait.statut, StatusCode::OK, "{:?}", fait.corps);
+    assert_eq!(fait.corps["etat"]["vague"]["appeau"], bastion);
+    assert_eq!(fait.corps["etat"]["vague"]["ruche"], ruche);
+    let (cible, soulage, par): (String, Option<i32>, Option<uuid::Uuid>) = sqlx::query_as(
+        "select cible, appeau, appeau_par from hordes where ruche = $1 and appeau is not null",
+    )
+    .bind(ruche.as_i64().unwrap() as i32)
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert_eq!(cible, format!("base:{compte}"));
+    assert_eq!(soulage.map(i64::from), bastion.as_i64());
+    assert_eq!(par, Some(compte));
+    // Une seule à la fois.
+    let lu = banc
+        .appel(Method::GET, "/api/appeau", None, Some(&tom))
+        .await;
+    assert_eq!(lu.corps["empeche"], json!("attaque"), "{:?}", lu.corps);
+    let refus = banc
+        .appel(Method::POST, "/api/appeau", Some(demande), Some(&tom))
+        .await;
+    assert_eq!(refus.statut, StatusCode::BAD_REQUEST, "{:?}", refus.corps);
+
+    // Le nid ne frappe pas son bastion pendant le répit ; il recommence après.
+    let frappes = "select count(*) from hordes where ruche = $1 and cible like 'bastion:%'";
+    let repit = (moteur::donnees::donnees().front.appeau.repit_h * 3600.0) as i64;
+    for (recule, attendu) in [(0_i64, false), (repit + 60, true)] {
+        sqlx::query("delete from hordes where appeau is null")
+            .execute(&base)
+            .await
+            .unwrap();
+        sqlx::query("update hordes set depart = depart - $1")
+            .bind(recule)
+            .execute(&base)
+            .await
+            .unwrap();
+        sqlx::query(remplir)
+            .bind(None::<i64>)
+            .execute(&base)
+            .await
+            .unwrap();
+        banc.appel(Method::GET, "/api/base", None, Some(&tom)).await;
+        let n: i64 = sqlx::query_scalar(frappes)
+            .bind(ruche.as_i64().unwrap() as i32)
+            .fetch_one(&base)
+            .await
+            .unwrap();
+        assert_eq!(n > 0, attendu, "{recule} s après le départ");
+    }
+
+    // Elle arrive : le combat, puis la prime, une fois.
+    for ordre in [
+        "update hordes set arrivee = $2 where appeau_par = $1",
+        "update bases set etat = jsonb_set(etat, '{vague,arrivee}', to_jsonb($2::bigint)) \
+         || jsonb_build_object('calcule_le', $2::bigint - 60) where compte_id = $1",
+    ] {
+        sqlx::query(ordre)
+            .bind(compte)
+            .bind(maintenant - 1)
+            .execute(&base)
+            .await
+            .unwrap();
+    }
+    for _ in 0..2 {
+        // Une action avance la base jusqu'à maintenant : la vague s'y joue.
+        let ordre = fait.corps["etat"]["centrale"]["priorites"].clone();
+        let action = json!({ "type": "ordre_combustibles", "ordre": ordre });
+        let lu = banc
+            .appel(Method::POST, "/api/base/action", Some(action), Some(&tom))
+            .await;
+        assert_eq!(lu.statut, StatusCode::OK, "{:?}", lu.corps);
+        let etat = &lu.corps["etat"];
+        assert_eq!(etat["nids_reveilles"], json!(1), "{:?}", etat["journal"]);
+        let payes: Vec<i64> = etat["journal"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|m| m["quoi"]["type"] == json!("nid_reveille"))
+            .map(|m| m["quoi"]["tx"].as_i64().unwrap())
+            .collect();
+        assert_eq!(payes.len(), 1);
+        assert!(payes[0] > 0);
+    }
 }
 
 /// D896, D898, D900 : les couvées pleines lancent leurs hordes (vers un bastion en service ou une base), les hordes
@@ -4532,7 +4727,8 @@ async fn les_hordes_de_l_essaim(base: PgPool) {
         let vague = &lu.corps["etat"]["vague"];
         assert_eq!(vague["unites"], json!([["gru", 3]]), "{vague:?}");
     }
-    let action = json!({ "type": "plan_defense", "ordres": ["volonte", "volonte", "volonte"], "garder": true });
+    let ordre = lu.corps["etat"]["centrale"]["priorites"].clone();
+    let action = json!({ "type": "ordre_combustibles", "ordre": ordre });
     let fait = banc
         .appel(Method::POST, "/api/base/action", Some(action), Some(&tom))
         .await;

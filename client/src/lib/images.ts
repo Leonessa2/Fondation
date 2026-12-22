@@ -130,6 +130,9 @@ import obj_veh_moteur from '../images/obj_veh_moteur.jpg';
 import obj_moteur_m4 from '../images/obj_moteur_m4.jpg';
 import obj_radar from '../images/obj_radar.jpg';
 import tour_mitrailleuse_sol from '../images/obj_tourelle_mitrailleuse_sol.jpg';
+import tour_laser_air from '../images/obj_tourelle_laser_air.jpg';
+import tour_mitrailleuse_air from '../images/obj_tourelle_mitrailleuse_air.jpg';
+import tour_uv_air from '../images/obj_tourelle_uv_air.jpg';
 import tour_laser_sol from '../images/obj_tourelle_laser_sol.jpg';
 import tour_obus_sol from '../images/obj_tourelle_obus_sol.jpg';
 import tour_uv_sol from '../images/obj_tourelle_uv_sol.jpg';
@@ -488,6 +491,11 @@ const PHOTOS_OBJETS: Record<string, string> = {
   machine_tuyau: obj_ma_tuyau,
   module_ravitaillement: obj_module_ravitaillement,
   module_vidage: obj_module_vidage,
+  // D1548 : les modules de tir du Périmètre.
+  module_barrage: tour_mitrailleuse_air,
+  module_concentre: tour_laser_air,
+  module_surcharge: tour_uv_air,
+  module_rempart: obj_gen_bouclier,
   moteur_rail: obj_moteur_rail,
   plaque_r: obj_plaque_r,
   poutre: obj_poutre,

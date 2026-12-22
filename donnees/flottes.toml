@@ -362,15 +362,6 @@ degats_max_pct = 5.0
 corrompus_par_vague = 1
 corruptibles = ["foreuse", "raffinerie", "fonderie", "faconneuse", "chantier", "fusionneur", "recycleur", "perimetre", "quai", "spatioport"]
 
-# D1536 (premium, 22/12 : une horde repoussée ne laissait aucune trace) : la brèche. L'Essaim va au bruit : la horde vise la
-# machine de production qui tire le plus de courant à son arrivée. Au-delà de seuil_pct points de coups (bouclier déduit), elle y
-# ouvre une brèche de points : la machine s'arrête, la colonie la répare seule à reparation_seule_pct_h (production.toml),
-# l'équipe de maintenance bien plus vite. Rien n'est détruit ni perdu (D1368 : « toujours gérable »). Pas dans l'Appeau.
-[combat.defense.breche]
-seuil_pct = 1.5
-points = 20.0
-visables = ["foreuse", "raffinerie", "fonderie", "faconneuse", "assembleuse", "constructeur", "chantier", "recycleur", "fusionneur", "cuisine"]
-
 # Les raids d'un colon d'une autre planète contre une base (BIBLE §11.2 ter, D35, D673, D685). Une flotte
 # terrestre armée, en escale sur la planète, attaque une colonie : tourelles, gardes d'Open Security et
 # flottes arrêtées à la base la défendent. Les forces de sécurité arrivent fenetre_s après la première

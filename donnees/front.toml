@@ -238,6 +238,24 @@ couleur = "#b8ccff"
 planete = "celean"
 reine = "Reine de Celean"
 
+# D1545 (Preda, 22/12 : « garder l'Appeau pour des missions de la Capitale, qui consisteraient à réveiller un nid pour subir
+# sa vague afin de soulager un front / des bastions ») : à Preum's, les bastions les plus abîmés et le nid qui presse chacun.
+# Le colon le réveille : une horde de ce nid marche vers sa base, à ratio_defense de ce que sa défense tient, et le nid ne
+# frappe plus le bastion pendant repit_h heures réelles. PROVISOIRE : tous ces chiffres.
+[appeau]
+propositions = 3
+tourelles_min = 3
+# Le temps de souffler après la dernière horde : moins que ecart_min_h, puisque c'est le colon qui l'appelle.
+repos_h = 3.0
+ratio_defense = 0.9
+repit_h = 8.0
+# Au sol si sa horde arrive dans ce temps, sinon par les airs ; trop loin même en volant, le nid ne se propose pas.
+trajet_max_h = 8.0
+prime_tx = 250
+par_niveau = 0.01
+part_passee = 0.5
+reputation = 15
+
 # D896 (Preda, 11/12) : « il faudrait que les unités soient produites par les bâtiments zerg, puis à partir d'un
 # certain seuil qu'elles attaquent ; on les verrait sur la carte se déplacer vers leur cible ; les attaques peuvent être
 # aériennes, avec que des flottes aériennes, ou des flottes terrestres. Les bastions actifs ne doivent être que ceux à
@@ -262,9 +280,7 @@ part_aerienne_pct = 33.0
 # gérable en fonction des défenses du joueur ») : 0,8 de ce que sa défense repousse (1 avant : elle perdait trois fois sur
 # quatre). attaque_h : la suivante arrive au plus tard 14 à 22 h réelles après la précédente, tirées au sort ; jamais deux à
 # moins de ecart_min_h. PROVISOIRE (Q-PEM14).
-# D1544 (premium, 22/12) : 0,9 (0,8 avant) : à 0,8, « Feu à volonté » suffisait toujours et la horde ne laissait pas de trace.
-# Mesuré (`banc_de_la_breche`) : toujours repoussée, mais sans ordres elle ouvre une brèche deux fois sur trois.
-ratio_defense = 0.9
+ratio_defense = 0.8
 attaque_h = [14.0, 22.0]
 ecart_min_h = 8.0
 # D1454 : 2 (5 avant) : la base et ses tourelles ne font qu'un, tout coup porté se voit sur sa santé ; à 5 (le plafond d'une

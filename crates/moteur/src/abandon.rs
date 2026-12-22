@@ -49,8 +49,6 @@ pub fn mener(
         return;
     };
     let fin = combat.sante.last().cloned().unwrap_or_default();
-    flotte.ranger(d);
-    let avant = flotte.clone();
     crate::combat::consommer(d, flotte, combat, Camp::Assaillant);
     for (u, h) in combat.unites.iter().zip(&fin) {
         if let (Camp::Assaillant, Some(i)) = (u.camp, u.vaisseau) {
@@ -59,7 +57,6 @@ pub fn mener(
             }
         }
     }
-    crate::plan_defense::payer(d, flotte, &avant, combat, Camp::Assaillant);
     let mut debris_kg = 0.0;
     if combat.flotte_detruite {
         flotte.tomber(d, base);

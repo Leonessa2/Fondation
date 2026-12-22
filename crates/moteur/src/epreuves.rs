@@ -1,5 +1,5 @@
-//! D1525 : les épreuves de montage de l'Ordre des Bénédictrices. Tout colon monte des lignes d'essai de la Façonneuse à la
-//! Capitale, avec des machines prêtées ; rien n'est produit, le montage est jugé par le test de la Façonneuse. Trois
+//! D1525, D1549 : les épreuves de montage de l'Ordre des Bénédictrices, pour la ligue Worker. Ses colons montent des lignes
+//! d'essai de la Façonneuse à la Capitale, avec des machines prêtées ; rien n'est produit, le montage est jugé par le test de la Façonneuse. Trois
 //! médailles par épreuve (rapide, sans perte, compacte) : la meilleure valeur de chacune compte, tous montages confondus.
 //! Les données sont dans `donnees/epreuves.toml`.
 
@@ -179,9 +179,15 @@ pub fn presenter(
     etat: &mut EtatBase,
     piece: &str,
     montage: &MontageLigne,
+    t: i64,
 ) -> Result<(), Refus> {
     let fiche = d.epreuves.fiche(piece).ok_or(Refus::DemandeInvalide)?;
-    if etat.tutoriel < TUTO_LIBRE || !ouverte(d, etat, piece) {
+    // D1549 : les épreuves de montage sont celles de la ligue Worker ; celle de la semaine est toujours ouverte.
+    let de_la_semaine = du_jour(t) == piece;
+    if etat.tutoriel < TUTO_LIBRE
+        || etat.ligue != Some(crate::types::Ligue::Worker)
+        || !(de_la_semaine || ouverte(d, etat, piece))
+    {
         return Err(Refus::DemandeInvalide);
     }
     let m = juger(d, fiche, montage)?;
@@ -197,7 +203,24 @@ pub fn presenter(
     let nouvelles = compte(&apres) - avant.map_or(0, compte);
     etat.tx += reussite + nouvelles * d.epreuves.medaille_tx;
     etat.epreuves.insert(piece.to_string(), apres);
+    if de_la_semaine {
+        let valeurs = [f64::from(m.cycles), m.perte, f64::from(m.cases)];
+        let reponse = crate::epreuves_ligue::Reponse::Montage {
+            montage: Box::new(montage.clone()),
+        };
+        crate::epreuves_ligue::noter(etat, reponse, valeurs, t);
+    }
     Ok(())
+}
+
+/// D1549 : la pièce de la semaine de `t`.
+pub fn du_jour(t: i64) -> String {
+    match &crate::epreuves_ligue::epreuve(crate::types::Ligue::Worker, crate::effort::semaine(t))
+        .enonce
+    {
+        crate::epreuves_ligue::Enonce::Montage { piece } => piece.clone(),
+        _ => String::new(),
+    }
 }
 
 #[cfg(test)]
@@ -237,6 +260,7 @@ mod tests {
     fn libre(d: &'static Donnees) -> EtatBase {
         let mut etat = EtatBase::neuve_avec(d, 1_000_000);
         etat.tutoriel = TUTO_LIBRE;
+        etat.ligue = Some(crate::types::Ligue::Worker);
         etat
     }
 
@@ -285,12 +309,12 @@ mod tests {
         };
         assert_eq!(ouvertes(&etat), d.epreuves.ouvertes);
         let vis = cale(d, "vis", "vis_g2");
-        assert!(presenter(d, &mut etat, "vis", &vis).is_err());
+        assert!(presenter(d, &mut etat, "vis", &vis, 1_000_000).is_err());
 
         let f = d.epreuves.fiche("barre").unwrap();
         let tx = etat.tx;
         let rapide = cale(d, "barre", "barres_g1");
-        presenter(d, &mut etat, "barre", &rapide).unwrap();
+        presenter(d, &mut etat, "barre", &rapide, 1_000_000).unwrap();
         let medailles_avant = medailles(d, &etat) as i64;
         assert_eq!(
             etat.tx,
@@ -300,9 +324,16 @@ mod tests {
 
         // Le même montage ne rapporte plus rien ; un autre, sans perte, ajoute sa médaille sans ôter les premières.
         let tx = etat.tx;
-        presenter(d, &mut etat, "barre", &rapide).unwrap();
+        presenter(d, &mut etat, "barre", &rapide, 1_000_000).unwrap();
         assert_eq!(etat.tx, tx);
-        presenter(d, &mut etat, "barre", &cale(d, "barre", "barres_g2")).unwrap();
+        presenter(
+            d,
+            &mut etat,
+            "barre",
+            &cale(d, "barre", "barres_g2"),
+            1_000_000,
+        )
+        .unwrap();
         assert_eq!(medailles(d, &etat) as i64, medailles_avant + 1);
         assert_eq!(etat.tx, tx + d.epreuves.medaille_tx);
         assert!(f.medailles(&etat.epreuves["barre"])[1]);
@@ -314,26 +345,26 @@ mod tests {
         let mut etat = libre(d);
         // Une autre pièce, un autre moule, une machine qui n'est pas prêtée, une ligne qui ne sort rien.
         let mut m = cale(d, "demi", "demi_g1");
-        assert!(presenter(d, &mut etat, "barre", &m).is_err());
+        assert!(presenter(d, &mut etat, "barre", &m, 1_000_000).is_err());
         m.moule = "lingot".into();
-        assert!(presenter(d, &mut etat, "demi", &m).is_err());
+        assert!(presenter(d, &mut etat, "demi", &m, 1_000_000).is_err());
         let mut m = cale(d, "barre", "barres_g1");
         for c in m.plan.grille.iter_mut().filter(|c| c.k == "tapis") {
             c.k = "tapis2".into();
         }
         assert_eq!(
-            presenter(d, &mut etat, "barre", &m),
+            presenter(d, &mut etat, "barre", &m, 1_000_000),
             Err(Refus::MateriauxInsuffisants)
         );
         let mut m = cale(d, "barre", "barres_g1");
         m.plan.grille.pop();
         assert_eq!(
-            presenter(d, &mut etat, "barre", &m),
+            presenter(d, &mut etat, "barre", &m, 1_000_000),
             Err(Refus::LigneNonConforme)
         );
         // Pas pendant la prise en main.
         etat.tutoriel = 0;
         let m = cale(d, "barre", "barres_g1");
-        assert!(presenter(d, &mut etat, "barre", &m).is_err());
+        assert!(presenter(d, &mut etat, "barre", &m, 1_000_000).is_err());
     }
 }

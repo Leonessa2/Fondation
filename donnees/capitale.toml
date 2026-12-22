@@ -415,7 +415,7 @@ extraction_pct = 0.0
 exotique_pct = 0.0
 # D1422 (Preda, 21/12 : « on va pour l'instant donner des sommes en TX aux trois, puis on améliorera ça plus tard ») : ce
 # que l'Imperium verse au Trésor public de chaque planète à la clôture, de la première à la dernière. Des planètes à
-# égalité se partagent leurs rangs ; sans un seul drapeau de la semaine, rien. PROVISOIRE (de quoi financer, en un mois,
+# égalité se partagent leurs rangs ; sans une seule étoile de ligue de la semaine (D1549), rien. PROVISOIRE (de quoi financer, en un mois,
 # un ou deux projets de région : ils coûtent de 10 000 à 260 000 TX).
 gains_tx = [10000, 6000, 4000]
 

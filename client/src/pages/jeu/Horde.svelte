@@ -1,7 +1,7 @@
 <script lang="ts">
   // D1366 : le compte à rebours avant la première horde du jeu libre. L'IA dit franchement si la base tiendra, et propose
   // trois préparatifs, chacun à un clic ; ceux qui sont prêts quand la horde arrive valent une prime si elle est repoussée.
-  // D1500 : le quatrième préparatif, gratuit : les ordres de tir, donnés ici même. Les chances viennent du moteur.
+  // D1543 : les chances viennent du moteur (D1437), et des munitions manquantes passent avant tout le reste.
   // En tête de la base ; ailleurs, l'en-tête du jeu porte déjà le décompte de l'attaque (D1432).
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
   import { munitionsManquantes } from '../../lib/batiments';
@@ -10,10 +10,8 @@
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { TUTO } from '../../lib/visio.svelte';
-  import { cleDefense, lireAnnonce, type Ordres } from '../../lib/plan.svelte';
-  import type { Annonce } from '../../types/Annonce';
-  import PlanDefense from './PlanDefense.svelte';
-  import Vise from './Vise.svelte';
+  import { cleVague, estimerVague } from '../../lib/estimation';
+  import type { EstimationVague } from '../../types/EstimationVague';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
@@ -44,24 +42,21 @@
   });
   const prets = $derived([tourelle, gardes, bouclier].filter(Boolean).length);
 
-  // D1500 : ce que la défense vaut, avec les ordres du moment.
-  let annonce = $state.raw<Annonce | null>(null);
-  const cle = $derived(vague ? cleDefense(vue) : '');
+  // D1437 : ce que la défense vaut contre elle.
+  let chances = $state.raw<EstimationVague | null>(null);
+  const cle = $derived(vague ? cleVague(vue) : '');
   $effect(() => {
     if (cle === '') {
-      annonce = null;
+      chances = null;
       return;
     }
     let fini = false;
-    void lireAnnonce(vue).then((a) => {
-      if (!fini) annonce = a;
+    void estimerVague(vue).then((e) => {
+      if (!fini) chances = e;
     });
     return () => (fini = true);
   });
-  const pct = $derived(annonce?.chances.repoussee_pct ?? null);
-  const ordres = $derived((annonce?.ordres ?? vue.etat.plan_defense) as Ordres);
-  const donnes = $derived(ordres.some((o) => o !== 'volonte'));
-  let ouverts = $state(false);
+  const pct = $derived(chances?.repoussee_pct ?? null);
 
   /** Allumer le bouclier ferait dépasser ce que la Centrale fournit. */
   const mwDome = $derived(
@@ -101,10 +96,9 @@
       <span class="decompte" role="timer">{decompte}</span>
     </div>
     <p class="avis">
-      {#if pct !== null}<b>{remplir(textes.jeu.plan.chances, { pct: nombre(pct) })}</b>{/if}
+      {#if pct !== null}<b>{remplir(t.chances, { pct: nombre(pct) })}</b>{/if}
       {manquent.length > 0 ? t.avis_munitions : pct === null || pct < 40 ? (bouclier ? t.avis_bouclier : t.avis_passe) : pct < 80 ? t.avis_moitie : prets === 3 ? t.avis_complet : t.avis_tient}
     </p>
-    {#if annonce?.vise}<Vise nom={textes.jeu.batiments[annonce.vise].nom} pct={annonce.chances.breche_pct} />{/if}
     <ul>
       {#if manquent.length > 0}
         <li>
@@ -125,15 +119,7 @@
           {/if}
         </li>
       {/each}
-      <li class:fait={donnes}>
-        {#if donnes}<span class="coche" aria-hidden="true"><Icone trace={SIGNES.coche} taille={12} /></span>{/if}
-        <span class="quoi"><b>{t.ordres.nom}</b><small>{donnes ? t.ordres.pret : t.ordres.effet}</small></span>
-        <button class="btn sm" aria-expanded={ouverts} onclick={() => (ouverts = !ouverts)}>{ouverts ? t.ordres.fermer : donnes ? t.ordres.changer : t.ordres.choisir}</button>
-      </li>
     </ul>
-    {#if ouverts}
-      <PlanDefense {ordres} manoeuvres={annonce?.manoeuvres ?? null} occupe={jeu.occupe} changer={(o) => void agir({ type: 'plan_defense', ordres: o, garder: false })} />
-    {/if}
     <p class="prime">{prets > 0 ? remplir(t.prime, { tx: nombre(prets * regles.prime_tx) }) : remplir(t.prime_chaque, { tx: nombre(regles.prime_tx) })}</p>
   </section>
 {/if}

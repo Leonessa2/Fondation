@@ -26,7 +26,7 @@
       <ul>{#each gains(vue, c) as g (g.nom + g.valeur)}<li class:perte={g.perte}><b>{g.valeur}</b> {g.nom}</li>{/each}</ul>
     {/if}
     <div class="gestes">
-      <button class="btn plein" onclick={() => ouvrirReplay(vue, c)}>{t.voir_combat}</button>
+      {#if c.salves.length > 0}<button class="btn plein" onclick={() => ouvrirReplay(vue, c)}>{t.voir_combat}</button>{/if}
       <Lien vers={cheminRapport(c.instant)} classe="btn ghost">{t.rapport}</Lien>
       {#if neufs.length > 1}<Lien vers={CHEMIN_HISTORIQUE} classe="suite">{remplir(neufs.length === 2 ? t.un_autre : t.n_autres, { n: neufs.length - 1 })} ›</Lien>{/if}
     </div>

@@ -1,5 +1,5 @@
-//! D1537 : les imprévus de la colonie. Un au plus par période après la dernière réponse, jamais empilés : le joueur absent en
-//! trouve un à son retour. Chaque réponse dit d'avance ce qu'elle coûte, ce qu'elle rapporte et ses chances. Les imprévus, leurs
+//! D1537, D1546 : les imprévus de la colonie. Un par jour réel (heure de Paris), jamais empilés ; le jeu le montre quand le
+//! joueur revient. Chaque réponse dit d'avance ce qu'elle coûte, ce qu'elle rapporte et ses chances. Les imprévus, leurs
 //! réponses et leurs suites sont dans `donnees/incidents.toml` ; leurs mots, dans les textes du client.
 
 use std::collections::BTreeMap;
@@ -33,9 +33,6 @@ pub struct IssueIncident {
     /// Points de dégâts pris par la base (négatif : réparés).
     #[serde(default)]
     pub degats_pct: f64,
-    /// Une machine s'arrête, comme sous une horde (D1536).
-    #[serde(default)]
-    pub breche: bool,
     /// La Centrale est remise à neuf.
     #[serde(default)]
     pub centrale: bool,
@@ -71,9 +68,6 @@ pub struct Incident {
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct ReglesIncidents {
-    /// Le temps, après une réponse, avant le suivant.
-    #[ts(type = "number")]
-    pub periode_s: i64,
     /// Un imprévu ne revient pas avant tant d'autres.
     pub souvenir: usize,
     /// Les montants montent de cette part par niveau de la colonie.
@@ -115,12 +109,12 @@ fn hasard(etat: &EtatBase, sorte: usize) -> Hasard {
 }
 
 fn propose<'a>(d: &'a Donnees, etat: &EtatBase, maintenant: i64) -> Option<&'a Incident> {
-    let r = regles(d);
     let premiere = etat.vague.as_ref().is_some_and(|v| v.premiere);
-    if etat.tutoriel < TUTO_LIBRE || premiere || maintenant < etat.incidents.le + r.periode_s {
+    let repondu = crate::heure::jour(maintenant) <= crate::heure::jour(etat.incidents.le);
+    if etat.tutoriel < TUTO_LIBRE || premiere || repondu {
         return None;
     }
-    let siens: Vec<&Incident> = r
+    let siens: Vec<&Incident> = regles(d)
         .incident
         .iter()
         .filter(|i| i.batiment.is_none_or(|b| etat.relie(b)))
@@ -214,17 +208,11 @@ pub fn repondre(
             c.integrite = 100.0;
         }
     }
-    let breche = if i.breche {
-        crate::breche::ouvrir(d, etat, true)
-    } else {
-        None
-    };
     let fait = crate::journal::Evenement::Incident {
         id: incident.to_string(),
         option: option.to_string(),
         issue,
         tx: i.tx - o.cout_tx,
-        breche,
     };
     crate::journal::noter(etat, maintenant, fait);
     let e = &mut etat.incidents;
@@ -242,6 +230,7 @@ mod tests {
     use crate::donnees::donnees;
 
     const T: i64 = 1_800_000_000;
+    const JOUR: i64 = 86_400;
 
     fn base() -> EtatBase {
         let mut etat = EtatBase::neuve(0);
@@ -298,7 +287,7 @@ mod tests {
             repondre(d, &mut etat, &vu.id, &o.id, T + 1),
             Err(Refus::DemandeInvalide)
         );
-        let suivant = ouvert(d, &etat, T + regles(d).periode_s).unwrap();
+        let suivant = ouvert(d, &etat, T + JOUR).unwrap();
         assert_ne!(suivant.id, vu.id);
     }
 
@@ -316,6 +305,7 @@ mod tests {
             aerienne: false,
             tutoriel: true,
             premiere: true,
+            appeau: None,
         });
         assert!(ouvert(d, &etat, T).is_none());
         etat.vague = None;
@@ -328,7 +318,7 @@ mod tests {
         let mut vus = std::collections::BTreeSet::new();
         let mut etat = base();
         for k in 0..60 {
-            let t = T + k * regles(d).periode_s;
+            let t = T + k * JOUR;
             etat.tx = 5_000;
             let i = ouvert(d, &etat, t).unwrap();
             vus.insert(i.id.clone());
@@ -339,12 +329,6 @@ mod tests {
             assert!(possibles.contains(&(etat.tx - avant)), "{} {}", i.id, o.id);
             for objet in ["carburant", "charbon", "plaque", "munitions_magique"] {
                 etat.ajouter(objet, 1_000.0);
-            }
-            for b in etat.batiments.values_mut() {
-                // D1543 : un imprévu met en panne, il n'ouvre pas de brèche.
-                assert!(b.breche == 0.0 || b.panne);
-                b.breche = 0.0;
-                b.panne = false;
             }
             etat.degats_pct = 0.0;
         }
@@ -362,7 +346,7 @@ mod tests {
         etat.tx = 0;
         etat.entrepot.clear();
         for k in 0..20 {
-            let t = T + k * regles(d).periode_s;
+            let t = T + k * JOUR;
             let i = ouvert(d, &etat, t).unwrap();
             for o in &i.option {
                 if o.cout_tx > 0 || !o.cout_objets.is_empty() {

@@ -11,8 +11,6 @@ import { remplir } from './format';
 export type Medailles = [rapide: boolean, sansPerte: boolean, compacte: boolean];
 export type Epreuve = { rang: number; fiche: FicheEpreuve; nom: string; etat: EtatEpreuve | null; ouverte: boolean; medailles: Medailles; reste: number };
 
-export const CHEMIN_EPREUVES = '/capitale/epreuves';
-
 export function medailles(f: FicheEpreuve, e: EtatEpreuve | null): Medailles {
   if (e === null) return [false, false, false];
   return [e.cycles <= f.cycles, e.perte <= f.perte + 1e-9, e.cases <= f.cases];

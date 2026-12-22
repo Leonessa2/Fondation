@@ -7,7 +7,7 @@
   import { photoObjet } from '../../lib/images';
   import textes from '../../textes/fr.json';
 
-  let { objets, sous, poser }: { objets: string[]; sous: string; poser: (objet: string) => void } = $props();
+  let { objets, sous, nom, poser }: { objets: string[]; sous: string; nom?: string; poser: (objet: string) => void } = $props();
 
   const t = textes.jeu.defense;
   const stock = $derived(objets.filter((o) => enStock(o) >= 1 - 1e-9));
@@ -21,7 +21,7 @@
 {#if stock.length === 0}
   <div class="libre vide">
     <Icone trace={SIGNES.plus} taille={16} couleur="#6f88ad" />
-    <span>{t.libre}</span>
+    <span>{nom ?? t.libre}</span>
     <small>{t.rien_a_poser}</small>
   </div>
 {:else if ouvert && stock.length > 1}
@@ -35,7 +35,7 @@
 {:else}
   <button class="libre" disabled={jeu.occupe} aria-expanded={stock.length > 1 ? ouvert : undefined} onclick={toucher}>
     <Icone trace={SIGNES.plus} taille={18} couleur="#43d1ff" />
-    <span>{t.libre}</span>
+    <span>{nom ?? t.libre}</span>
     <small>{stock.length === 1 ? nomObjet(stock[0]) : sous}</small>
   </button>
 {/if}

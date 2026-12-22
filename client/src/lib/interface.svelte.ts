@@ -43,6 +43,8 @@ export type Selection =
   | { genre: 'equipement'; flotte: number; position: number; equipement: string }
   /** Une tourelle posée au Périmètre (D575 : elle se retire depuis la fiche, jamais de sa place). */
   | { genre: 'tourelle'; position: number }
+  /** D1548 : le module de tir d'une ligne du Périmètre. */
+  | { genre: 'module_tir'; ligne: number }
   /** D974 : un générateur de bouclier posé dans le Dôme. */
   | { genre: 'generateur'; position: number }
   /** D1189 : le radar posé dans le Périmètre. */

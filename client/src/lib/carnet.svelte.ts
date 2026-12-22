@@ -12,7 +12,7 @@ import type { VueBase } from '../types/VueBase';
 import { contenuCargo, jeu } from './base.svelte';
 import { distanceCarte } from './carte';
 import { cheminBatiment, cheminCompagnie, CHEMIN_CAPITALE, CHEMIN_PLANETE } from './ecrans';
-import { CHEMIN_EPREUVES } from './epreuves';
+import { CHEMIN_EDG } from './epreuves-ligue';
 import { nombre } from './format';
 
 const t = textes.jeu.carnet;
@@ -44,11 +44,11 @@ function mesures(vue: VueBase): Record<MesureCarnet, [fait: number, vers: string
     vagues_repoussees: [e.combats.filter((c) => c.defense?.repoussee && !c.defense.tutoriel).length, cheminBatiment('perimetre')],
     tourelles: [e.tourelles.length, cheminCompagnie('defense_steel')],
     couvees_detruites: [e.combats.filter((c) => c.ruche_detruite).length, CHEMIN_PLANETE],
-    etoiles_appeau: [e.appeau.etoiles.reduce((n, x) => n + x, 0), cheminBatiment('perimetre')],
+    nids_reveilles: [e.nids_reveilles ?? 0, `${CHEMIN_CAPITALE}/preums`],
     pieces_fabriquees: [e.pieces_fabriquees, cheminBatiment('chantier')],
     niveau_commandement: [niveau('commandement'), cheminBatiment('commandement')],
     ligue: [oui(e.ligue != null), `${CHEMIN_CAPITALE}/chambre`],
-    epreuves: [Object.keys(e.epreuves ?? {}).length, CHEMIN_EPREUVES],
+    etoiles: [e.etoiles_ligue, CHEMIN_EDG],
   };
 }
 

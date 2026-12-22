@@ -1,11 +1,11 @@
-# D1537 (premium, 22/12 : « à mon retour, rien ne m'attend ») : les imprévus de la colonie. Un au plus toutes les periode_s
-# secondes réelles après la dernière réponse, jamais empilés : le joueur absent en trouve un à son retour, pas dix. Chaque réponse
+# D1537 (premium, 22/12 : « à mon retour, rien ne m'attend ») : les imprévus de la colonie. D1546
+# (Preda, 22/12 : « une fois par jour, lors de la reconnexion ») : un par jour réel (heure de Paris), à son retour dans le jeu,
+# jamais empilés : absent trois jours, il en trouve un. Chaque réponse
 # dit d'avance ce qu'elle coûte, ce qu'elle rapporte et ses chances ; une au moins ne coûte rien. Aucune n'est un piège : elles
 # servent des façons de jouer différentes. Les montants en TX et en vrac montent de par_niveau par niveau de la colonie.
 # issue : ce qui arrive (pct : ses chances, 100 par défaut) ; tx, objets : gagnés ; degats_pct : points de dégâts pris (négatif :
-# réparés) ; breche : une machine s'arrête (D1536) ; centrale : la Centrale est remise à neuf.
+# réparés) ; centrale : la Centrale est remise à neuf.
 # batiment : l'imprévu ne se propose que si la colonie a ce bâtiment. PROVISOIRE : tous les chiffres, décidés par Claude.
-periode_s = 28800
 souvenir = 6
 par_niveau = 0.01
 
@@ -40,7 +40,7 @@ pct = 65.0
 tx = 420
 [[incident.option.issue]]
 pct = 35.0
-breche = true
+degats_pct = 5.0
 [[incident.option]]
 id = "ignorer"
 [[incident.option.issue]]
@@ -83,7 +83,7 @@ pct = 60.0
 centrale = true
 [[incident.option.issue]]
 pct = 40.0
-breche = true
+degats_pct = 5.0
 [[incident.option]]
 id = "congedier"
 [[incident.option.issue]]
@@ -115,7 +115,7 @@ batiment = "foreuse"
 id = "installer"
 [[incident.option.issue]]
 objets = { robx_1 = 1.0 }
-breche = true
+degats_pct = 5.0
 [[incident.option]]
 id = "reporter"
 [[incident.option.issue]]
@@ -223,7 +223,7 @@ cout_objets = { plaque = 8.0 }
 [[incident.option]]
 id = "couper"
 [[incident.option.issue]]
-breche = true
+degats_pct = 1.5
 [[incident.option]]
 id = "tourner"
 [[incident.option.issue]]

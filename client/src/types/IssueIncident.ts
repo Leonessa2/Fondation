@@ -13,10 +13,6 @@ pct: number, tx: number, objets: { [key in string]: number },
  */
 degats_pct: number, 
 /**
- * Une machine s'arrête, comme sous une horde (D1536).
- */
-breche: boolean, 
-/**
  * La Centrale est remise à neuf.
  */
 centrale: boolean, };

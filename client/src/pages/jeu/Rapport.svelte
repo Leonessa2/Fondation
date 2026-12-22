@@ -21,8 +21,6 @@
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import { photoObjet } from '../../lib/images';
-  import Deroule from './Deroule.svelte';
-  import Etoiles from './Etoiles.svelte';
   import Rapports from './Rapports.svelte';
 
   let { vue, instant }: { vue: VueBase; instant: number } = $props();
@@ -79,8 +77,8 @@
     }
     if (combat.defense) {
       const valeurs = { date: quand, base: jeu.nom, planete: (textes.jeu.planetes as Record<string, string>)[jeu.planete] ?? jeu.planete };
-      // D1502 : une horde de l'Appeau vient d'un palier, pas d'une ruche.
-      return combat.defense.palier ? remplir(t.ligne_appeau, { ...valeurs, n: combat.defense.palier }) : remplir(t.ligne_vague, { ...valeurs, n: niveauCombat(combat) });
+      // D1545 : le nid qu'il a réveillé pour soulager un bastion.
+      return combat.defense.appeau !== undefined ? remplir(t.ligne_nid, { ...valeurs, bastion: nomStructure(`bastion:${combat.defense.appeau}`) }) : remplir(t.ligne_vague, { ...valeurs, n: niveauCombat(combat) });
     }
     const lieu = combat.lieu ?? jeu.catalogue!.carte.ruches[combat.ruche];
     return remplir(combat.horde ? t.ligne_horde : t.ligne_ruche, { date: quand, flotte: nomFlotte(vue, combat.flotte), lieu: lieu ? coordonnees(lieu, 2) : '' });
@@ -321,15 +319,10 @@
       {/if}
     </section>
 
-    {#if combat.defense?.plan || combat.assaut || combat.duel}
-      <section class="pnl plan">
-        <h2 class="ttl">{combat.duel ? textes.jeu.plan.raid.titre : combat.assaut ? textes.jeu.plan.assaut.titre : textes.jeu.plan.titre}{#if combat.defense?.palier}<Etoiles n={combat.defense.etoiles} taille={18} />{/if}</h2>
-        <Deroule {combat} />
-      </section>
-    {/if}
-
-    <h2 class="ttl">{remplir(n > 1 ? t.detail_n : t.detail_1, { n })}</h2>
-    {#if ui.etroit}
+    {#if n > 0}<h2 class="ttl">{remplir(n > 1 ? t.detail_n : t.detail_1, { n })}</h2>{/if}
+    {#if n === 0}
+      <!-- Un combat sans un seul tir (hordes d'avant D1545) : il n'y a rien à rejouer. -->
+    {:else if ui.etroit}
       <!-- D1432 : au téléphone, le ralenti ne tient pas dans la page : une image, et le ralenti en plein écran. -->
       <section class="pnl scene fixe">
         <img src={IMAGES.fond} alt="" />
@@ -372,7 +365,7 @@
             {#if a.valeur}<span class="mono valeur" style:color={a.ton}>{a.valeur}</span>{/if}
           </div>
         {/each}
-        {#if !ui.etroit}<button class="btn plein" onclick={() => ouvrirReplay(vue, combat)}>{t.plein_ecran}</button>{/if}
+        {#if !ui.etroit && n > 0}<button class="btn plein" onclick={() => ouvrirReplay(vue, combat)}>{t.plein_ecran}</button>{/if}
       </section>
     </div>
     <Rapports {vue} tous ouvert={instant} />
@@ -389,14 +382,6 @@
   .pnl {
     background: rgba(4, 10, 22, 0.78);
     border: 1px solid rgba(120, 190, 255, 0.2);
-  }
-  .plan {
-    padding: 14px 18px 6px;
-  }
-  .plan h2 {
-    display: flex;
-    align-items: center;
-    gap: 12px;
   }
   .vide {
     margin: 24px;

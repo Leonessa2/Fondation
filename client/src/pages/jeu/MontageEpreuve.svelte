@@ -6,6 +6,7 @@
   import { compter, type Epreuve, epreuves, medailles, type Medailles, MESURES, prochaine } from '../../lib/epreuves';
   import { nombre, remplir } from '../../lib/format';
   import { ui } from '../../lib/interface.svelte';
+  import { chargerMoteur } from '../../lib/moteur';
   import { monnaie } from '../../lib/monnaie.svelte';
   import textes from '../../textes/fr.json';
   import type { EtatEpreuve } from '../../types/EtatEpreuve';
@@ -15,7 +16,8 @@
   import ImageObjet from './ImageObjet.svelte';
   import MedaillesEpreuve from './Medailles.svelte';
 
-  let { vue, epreuve, records, relire, ouvrir, fermer }: { vue: VueBase; epreuve: Epreuve; records: Record<string, RecordsEpreuve>; relire: () => Promise<void>; ouvrir: (piece: string) => void; fermer: () => void } = $props();
+  // `essai` (D1549) : un colon d'une autre ligue ; son montage est jugé ici, rien n'est présenté.
+  let { vue, epreuve, records, relire, ouvrir, fermer, essai = false }: { vue: VueBase; epreuve: Epreuve; records: Record<string, RecordsEpreuve>; relire: () => Promise<unknown>; ouvrir?: (piece: string) => void; fermer: () => void; essai?: boolean } = $props();
 
   const t = textes.jeu.epreuves;
   const mots: Record<string, string> = t.mots;
@@ -39,14 +41,27 @@
     tactile,
     sauvegarder: async (montage: MontageLigne): Promise<{ ok: boolean; texte: string; etat?: EtatEpreuve }> => {
       const avant = medailles(fiche, vue.etat.epreuves?.[fiche.piece] ?? null);
+      if (essai) {
+        const j = (await chargerMoteur()).jugerEpreuve('worker', vue.maintenant, { genre: 'montage', montage });
+        if (!j) return { ok: false, texte: t.editeur.non_valide };
+        const juge: EtatEpreuve = { montage, cycles: j.valeurs[0], perte: j.valeurs[1], cases: j.valeurs[2] };
+        const m = medailles(fiche, juge);
+        resultat = { record: false, premiere: true, neuves: m, gagnees: m, etat: juge, tx: 0, suivante: null };
+        return { ok: true, texte: '', etat: juge };
+      }
       const premiere = !vue.etat.epreuves?.[fiche.piece];
+      const payees = vue.etat.semaine_ligue?.payees ?? 0;
+      const semaine = vue.etat.semaine_ligue?.semaine;
       const registre = records[fiche.piece];
       const r = await agirPour({ type: 'presenter_epreuve', piece: fiche.piece, montage });
       const etat = jeu.vue?.etat.epreuves?.[fiche.piece];
       if (!r.ok || !etat) return r;
       const gagnees = medailles(fiche, etat);
       const neuves = gagnees.map((g, i) => g && !avant[i]) as Medailles;
-      const suivante = prochaine(epreuves(jeu.vue!));
+      const suivante = ouvrir ? prochaine(epreuves(jeu.vue!)) : null;
+      // D1549 : la pièce de la semaine paie aussi ses étoiles.
+      const s = jeu.vue?.etat.semaine_ligue;
+      const etoiles = s ? s.payees - (s.semaine === semaine ? payees : 0) : 0;
       await relire();
       const neuf = records[fiche.piece];
       resultat = {
@@ -56,7 +71,7 @@
         neuves,
         gagnees,
         etat,
-        tx: (premiere ? fiche.tx : 0) + compter(neuves) * jeu.catalogue!.epreuves.medaille_tx,
+        tx: (premiere ? fiche.tx : 0) + compter(neuves) * jeu.catalogue!.epreuves.medaille_tx + etoiles * jeu.catalogue!.epreuves_ligue.etoile_tx,
         suivante: suivante?.fiche.piece === fiche.piece ? null : suivante,
       };
       return { ...r, etat };
@@ -112,10 +127,11 @@
         {#if r.record}<p class="record">{t.records.battu}</p>{/if}
         <MedaillesEpreuve {fiche} gagnees={r.gagnees} neuves={r.neuves} valeurs={r.etat} records={records[fiche.piece]} />
         {#if r.tx > 0}<p class="gain">+ {nombre(r.tx)}<small>{monnaie.sigle}</small></p>{/if}
+        {#if essai}<p class="sur">{textes.jeu.epreuves_ligue.essai_montage}</p>{/if}
         <div class="gestes">
           {#if r.suivante}
             {@const s = r.suivante}
-            <button class="btn plein bloc" use:foyer onclick={() => ouvrir(s.fiche.piece)}>{remplir(t.suivante, { piece: s.nom })}</button>
+            <button class="btn plein bloc" use:foyer onclick={() => ouvrir?.(s.fiche.piece)}>{remplir(t.suivante, { piece: s.nom })}</button>
           {/if}
           {#if compter(r.gagnees) < 3}
             <button class="btn bloc" onclick={() => (resultat = null)}>{t.ameliorer}</button>

@@ -137,7 +137,6 @@ mod tests {
                     repoussee,
                     degats_pct: 0.0,
                     corrompus: Vec::new(),
-                    breche: None,
                     biomasse_kg: 0.0,
                 },
             );

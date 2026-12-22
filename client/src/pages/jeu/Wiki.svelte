@@ -11,10 +11,10 @@
   import ArbreValeurs from './ArbreValeurs.svelte';
   import { descriptionObjet, jeu, nomEmplacement, nomObjet } from '../../lib/base.svelte';
   import { AUTONOMIE_COURTE_H } from '../../lib/batiments';
+  import { effetModuleTir } from '../../lib/tourelles';
   import { aide, voies } from '../../lib/carnet.svelte';
   import { session } from '../../lib/etat.svelte';
   import { duree, dureeJeuReel, nombre, pourcent, remplir, taux } from '../../lib/format';
-  import { dureeBreche } from '../../lib/plan.svelte';
   import { nomAtelier, nomSorteInfra } from '../../lib/infrastructures';
   import { BANNIERES, IMAGES, PHOTOS_ESSAIM, photoObjet } from '../../lib/images';
   import { fondDe } from '../../lib/images-carte';
@@ -186,7 +186,7 @@
         ['kits', 'Caserne, Radar, Gare, Lance-missiles'],
         ['dome', 'Bouclier du Dôme'],
         ['radar', 'Radar du Périmètre'],
-        ['ralenti', 'Machines au ralenti'],
+        ['lignes-perimetre', 'Lignes du Périmètre et modules de tir'],
         ['modules', 'Modules'],
         ['cuve', 'Cuve de l’Entrepôt'],
         ['locations', 'Locations'],
@@ -234,11 +234,8 @@
         ['armes', 'Armes et armures'],
         ['tourelles', 'Tourelles'],
         ['munitions', 'Munitions des tourelles'],
-        ['plan-defense', 'Plan de défense'],
-        ['plan-assaut', 'Plan d’assaut'],
-        ['ordres-raid', 'Ordres de raid'],
-        ['imprevus', 'Imprévus'], ['breche', 'Brèche'],
-        ['appeau', 'Appeau'],
+        ['imprevus', 'Imprévus'],
+        ['appeau', 'Missions de l’Appeau'],
         ['missiles', 'Missiles'],
         ['equilibre', 'Équilibrage des classes'],
         ['structures', 'Modèle commun des structures'],
@@ -288,7 +285,7 @@
       articles: [
         ['parlement', 'Parlement'],
         ['chantiers', 'Chantiers planétaires'],
-        ['effort', 'Guerre des drapeaux'],
+        ['effort', 'Épreuves de ligue (EDG)'],
         ['institutions', 'Institutions de la Capitale'],
         ['justice', 'Inspection, police, casier'],
         ['marche-noir', 'Camp de marché noir'],
@@ -638,18 +635,23 @@
         </article>
         <article id="wiki-dome">
           <h4>Bouclier du Dôme<small>D627 · D974 · D1120</small></h4>
-          <p>La ligne 2 du Périmètre. Ses {c.production.perimetre.dome_places} places (une de plus tous les {c.production.perimetre.dome_places_tous_les} niveaux du Périmètre) reçoivent des <b>générateurs de bouclier</b> (Defense Steel) ; chacun donne des PV au bouclier, une recharge par heure et une consommation : {c.production.perimetre.generateur.map((g) => `${nomObjet(g.id)} ${nombre(g.pv)} PV, +${nombre(g.recharge_pv_h, 1)} PV/h, ${nombre(g.mw)} MW, ${nombre(g.achat)} TX`).join(' · ')}. Allumé, le bouclier prend les dégâts d’une vague ou d’un raid avant la base (1 PV = 1 point de dégâts), tant qu’il a des PV. Il se recharge toujours, {nombre(c.production.perimetre.recharge_eteint, 1)} fois plus vite <b>éteint</b>. La base arrive avec un générateur Gen I dans le Dôme. Dans le replay d’un combat (D1445), il a sa propre barre et reçoit les
+          <p>La catégorie Bouclier du Périmètre ; elle ne prend pas de ligne (D1548). Ses {c.production.perimetre.dome_places} places (une de plus tous les {c.production.perimetre.dome_places_tous_les} niveaux du Périmètre) reçoivent des <b>générateurs de bouclier</b> (Defense Steel) ; chacun donne des PV au bouclier, une recharge par heure et une consommation : {c.production.perimetre.generateur.map((g) => `${nomObjet(g.id)} ${nombre(g.pv)} PV, +${nombre(g.recharge_pv_h, 1)} PV/h, ${nombre(g.mw)} MW, ${nombre(g.achat)} TX`).join(' · ')}. Allumé, le bouclier prend les dégâts d’une vague ou d’un raid avant la base (1 PV = 1 point de dégâts), tant qu’il a des PV. Il se recharge toujours, {nombre(c.production.perimetre.recharge_eteint, 1)} fois plus vite <b>éteint</b>. La base arrive avec un générateur Gen I dans le Dôme. Dans le replay d’un combat (D1445), il a sa propre barre et reçoit les
       coups en premier.</p>
           <p><b>La base et ses tourelles ne font qu’un</b> (D1454) : une seule santé. Chaque tourelle du Périmètre ou louée y ajoute {nombre(c.flottes.combat.defense.pv_tourelle)} (la colonie seule : 18 à 120 selon son niveau) et tire tant que la base tient ; l’ennemi ne vise plus les tourelles à part, seulement le bouclier, puis la base (et les gardes). Dans le replay (D1455), chaque unité est montrée par un groupe (un Grouillant : huit) qui se vide à mesure qu’elle perd sa santé ; le calcul, lui, compte toujours une unité.</p>
         </article>
-        <article id="wiki-radar">
-          <h4>Radar du Périmètre<small>D851 · D936 · D1189</small></h4>
-          <p>La ligne 3 du Périmètre, une seule place. Un radar (Defense Steel) y repère les pillards en route autour de la colonie, même hors de portée des Superviseurs : ils s’affichent sur la carte et peuvent être interceptés, comme ceux qu’une flotte voit passer. Il consomme tant que le Périmètre est relié : {c.production.perimetre.radar.map((r) => `${nomObjet(r.id)} ${nombre(r.rayon_u / 10)} km, ${nombre(r.mw)} MW, ${nombre(r.achat)} TX`).join(' · ')}. Les radars des Superviseurs, eux, montent par le projet que la Capitale propose aux colons de financer (chantier « Radars des Superviseurs »).</p>
+        <article id="wiki-lignes-perimetre">
+          <h4>Lignes du Périmètre et modules de tir<small>D1548</small></h4>
+          <p>Une ligne tient {c.production.perimetre.par_ligne} tourelles et un <b>module de tir</b>. Les places suivent le niveau : {c.production.perimetre.places_base} au départ, une de plus tous les {c.production.perimetre.places_tous_les} niveaux ; une ligne s’ouvre quand la précédente est pleine de places (niveaux 4, 16, 28 et 40). Le bouclier et le radar ont chacun leur catégorie, sans prendre de ligne.</p>
+          <p>Un module change le tir des tourelles de sa ligne à chaque combat de la base, horde ou raid : il se choisit une fois, pas avant une attaque. Il occupe {c.production.perimetre.module_cpu} CPU et s’achète chez Defense Steel. Les tourelles louées ne sont dans aucune ligne. Il ne fait jamais tomber la base. PROVISOIRE : chiffres dans <b>donnees/production.toml</b> ([[perimetre.module]]).</p>
+          <ul>
+            {#each c.production.perimetre.module as m (m.id)}
+              <li><b>{nomObjet(m.id)}</b> ({nombre(m.achat)} TX) : {effetModuleTir(c, m.id)}</li>
+            {/each}
+          </ul>
         </article>
-        <article id="wiki-ralenti">
-          <h4>Machines au ralenti<small>D1527</small></h4>
-          <p>En jeu libre, une machine qui n’a rien à faire (stockage plein, rien à traiter, aucun robot, commande finie) ne tire plus que {nombre(c.batiments.regles.part_conso_ralenti * 100)} % de son courant, robots compris. Elle repart à plein dès qu’elle a du travail. Le CPU ne change pas.</p>
-          <p>À la main, la Centrale brûle selon sa charge, ralenti ou non. Avec le <b>Régulateur</b> ({nombre(c.metropole.article.find((a) => a.objet === 'regulateur')?.achat ?? 0)} TX, au Bazar), le mode AUTO suit la demande avec {nombre(c.centrale.auto_reserve_pct)} % de réserve : elle brûle moins quand le colon est absent et que ses stockages sont pleins. Avant de monter un niveau, la page compte le courant quand tout tourne.</p>
+        <article id="wiki-radar">
+          <h4>Radar du Périmètre<small>D851 · D936 · D1189 · D1548</small></h4>
+          <p>Une catégorie à part du Périmètre, sans ligne : une seule place. Un radar (Defense Steel) y repère les pillards en route autour de la colonie, même hors de portée des Superviseurs : ils s’affichent sur la carte et peuvent être interceptés, comme ceux qu’une flotte voit passer. Il consomme tant que le Périmètre est relié : {c.production.perimetre.radar.map((r) => `${nomObjet(r.id)} ${nombre(r.rayon_u / 10)} km, ${nombre(r.mw)} MW, ${nombre(r.achat)} TX`).join(' · ')}. Les radars des Superviseurs, eux, montent par le projet que la Capitale propose aux colons de financer (chantier « Radars des Superviseurs »).</p>
         </article>
         <article id="wiki-modules">
           <h4>Modules<small>D943</small></h4>
@@ -780,8 +782,8 @@
           <p>S'il manque du CPU, les lignes ralentissent ; les robots de l'Excavation tournent toujours, et le Commandement s'use.</p>
         </article>
         <article id="wiki-epreuves">
-          <h4>Épreuves de l’Ordre<small>D1525, D1529</small></h4>
-          <p>Le montage de la Façonneuse, ouvert à tous dès le jeu libre, à la Capitale : {c.epreuves.epreuve.length} pièces à sortir avec des machines prêtées, sur un petit plateau. Rien n’est produit et rien n’est consommé : fabriquer reste l’affaire de la ligue Worker. Les {c.epreuves.ouvertes} premières épreuves non réussies sont ouvertes.</p>
+          <h4>Montages des Workers<small>D1525 · D1529 · D1549</small></h4>
+          <p>Les épreuves de la ligue Worker, à l’EDG de la Capitale : celle de la semaine est l’une d’elles, les autres servent d’entraînement. {c.epreuves.epreuve.length} pièces à sortir avec des machines prêtées, sur un petit plateau. Rien n’est produit et rien n’est consommé. Les {c.epreuves.ouvertes} premières épreuves non réussies sont ouvertes.</p>
           <p>Le serveur rejoue le test de la Façonneuse ({c.faconneuse_lignes.coulees_test} coulées). Trois médailles par épreuve : <b>rapide</b> (cycles), <b>sans perte</b> (métal perdu) et <b>compacte</b> (cases). La meilleure valeur de chacune compte, tous montages confondus : elles se gagnent en plusieurs fois.</p>
           <p>Réussite : {nombre(c.epreuves.epreuve[0].tx)} à {nombre(Math.max(...c.epreuves.epreuve.map((e) => e.tx)))} TX ; médaille : {nombre(c.epreuves.medaille_tx)} TX ; chacune payée une seule fois, {nombre(c.epreuves.epreuve.reduce((n, e) => n + e.tx + 3 * c.epreuves.medaille_tx, 0))} TX en tout. Les <b>records du système</b> : par épreuve réussie, la meilleure valeur de chaque mesure parmi tous les colons de toutes les planètes, et qui la tient. Rien n’est payé pour un record. Toutes les médailles sont gagnables avec les machines prêtées (vérifié par les tests).</p>
           <table>
@@ -1058,71 +1060,17 @@
           <p>Toutes les tourelles tirent des munitions de leur famille : {c.flottes.tourelles.famille.map((f) => nomObjet(`munitions_${f.id}`)).join(', ')}. Une tourelle en prend {nombre(c.flottes.tourelles.munitions_kg)} kg par combat, dans le stockage du <b>Périmètre</b> (celles de l’Entrepôt ne servent pas ; un bouton du Périmètre y charge tout ce que l’Entrepôt en a) ou dans la soute de sa flotte (véhicule) ; sans, elle ne tire pas. Les <b>Workers</b> les fabriquent à l’Assembleuse ; Defense Steel en vend aussi à la Métropole, plus cher ({nombre(c.flottes.tourelles.munitions_achat, 1)} TX / kg).</p>
           <p>Les tourelles Gen 0 trouvées à l’arrivée ont encore {nombre(c.depart.arrivee.munitions_magique_kg)} kg de M-Magique. Les munitions des bastions (« Munitions ») se fabriquent aussi chez les Workers.</p>
         </article>
-        <article id="wiki-plan-defense">
-          <h4>Plan de défense<small>D1500 · D1501</small></h4>
-          <p>Une horde contre la base se combat en trois temps ({textes.jeu.plan.temps.join(', ')}) : {c.plan_defense.salves_par_temps.join(' puis ')} salves, et le dernier prend les suivantes. À chacun, le joueur donne d’avance un <b>ordre</b> à ses tourelles, et l’Essaim fait sa <b>manœuvre</b>. Le combat ne se commande jamais en direct : il se voit en replay, avec ce que chaque ordre a donné.</p>
-          <table>
-            <thead><tr><th>Ordre</th><th>Tirs</th><th>Puissance</th><th>Coups reçus</th><th>Annule</th><th>Coûte</th></tr></thead>
-            <tbody>
-              {#each c.plan_defense.ordre as o (o.id)}
-                <tr>
-                  <td>{textes.jeu.plan.ordres[o.id].nom}</td>
-                  <td>{o.tirs}{o.concentre ? ', même cible' : ''}</td>
-                  <td>{pourcent(o.puissance * 100)}{o.apres < 1 ? `, puis ${pourcent(o.apres * 100)}` : ''}</td>
-                  <td>{pourcent(o.recu * 100)}</td>
-                  <td>{o.perce ? textes.jeu.plan.manoeuvres[o.perce].nom : '—'}</td>
-                  <td>{o.munitions > 0 ? `+${pourcent(o.munitions * 100)} de munitions` : o.usure_pct > 0 ? `${nombre(o.usure_pct, 1)} point d’état` : '—'}</td>
-                </tr>
-              {/each}
-            </tbody>
-          </table>
-          <p>Un ordre ne sert qu’une fois par combat, sauf « {textes.jeu.plan.ordres.volonte.nom} ». Le plan gardé sert contre toutes les hordes, même en l’absence du joueur ; on peut en donner un autre pour la seule horde annoncée.</p>
-          <table>
-            <thead><tr><th>Manœuvre</th><th>Ses coups</th><th>Nos chances de toucher</th><th>Nos dégâts qui passent</th></tr></thead>
-            <tbody>
-              {#each c.plan_defense.manoeuvre as m (m.id)}
-                <tr>
-                  <td>{textes.jeu.plan.manoeuvres[m.id].nom}</td>
-                  <td>{pourcent(m.degats * 100)}</td>
-                  <td>{m.precision_pts > 0 ? '+' : ''}{nombre(m.precision_pts)} points</td>
-                  <td>{pourcent(m.resiste * 100)}</td>
-                </tr>
-              {/each}
-            </tbody>
-          </table>
-          <p>La composition de la horde dit quelles manœuvres sont probables. Un <b>Radar</b> au Périmètre les montre toutes d’avance ; sans lui, seulement {c.plan_defense.vus_sans_radar === 1 ? 'la première' : `les ${c.plan_defense.vus_sans_radar} premières`}. La première horde du jeu libre est toujours connue : {c.plan_defense.premiere.map((m) => textes.jeu.plan.manoeuvres[m].nom).join(', ')}. La horde de démonstration de la prise en main n’a ni ordre ni manœuvre.</p>
-        </article>
-        <article id="wiki-plan-assaut">
-          <h4>Plan d’assaut<small>D1516</small></h4>
-          <p>Une flotte qui attaque une <b>couvée</b> se bat avec les mêmes trois temps, les mêmes ordres et les mêmes manœuvres que la base (« Plan de défense »). Les ordres se donnent avant l’attaque, dans la fiche de la couvée ou sur la page de la flotte ; en route, ils peuvent encore changer. Ils restent à la flotte pour ses assauts suivants.</p>
-          <p>Les manœuvres d’une couvée viennent de sa garde et ne changent pas tant qu’elle ne monte pas de niveau. La flotte connaît {c.plan_defense.vus_sans_radar === 1 ? 'la première' : `les ${c.plan_defense.vus_sans_radar} premières`} ; un assaut récent contre elle montre celles qu’il a atteintes ; un <b>Sonar</b> dans l’Atelier d’un véhicule les montre toutes.</p>
-          <p>« {textes.jeu.plan.ordres.surcharge.nom} » use chaque véhicule de {nombre((c.plan_defense.ordre.find((o) => o.id === 'surcharge')?.usure_pct ?? 0) * c.plan_defense.assaut.usure_x)} points d’état, sans jamais l’achever. « {textes.jeu.plan.ordres.barrage.nom} » prend ses munitions en plus dans la soute.</p>
-          <p>Mesuré (22/12), 3 à 8 véhicules : sans ordre, un assaut ôte 15 à 33 % de moins à la couvée qu’avant ce plan ; avec les bons ordres, 1,6 à 1,9 fois plus. Une couvée tombe en plusieurs assauts : elle garde ses blessures.</p>
-        </article>
-        <article id="wiki-ordres-raid">
-          <h4>Ordres de raid<small>D1528</small></h4>
-          <p>Dans un raid contre une colonie, les deux colons ont donné d’avance leurs trois ordres, sans voir ceux de l’autre : ceux de la flotte (fiche de la colonie, ou page de la flotte jusqu’à l’arrivée) contre le plan permanent de la base. Tout ce qui défend la base suit ce plan.</p>
-          <p>Un ordre annule celui d’en face, en rond : {c.plan_defense.ordre.filter((o) => o.contre).map((o) => `${textes.jeu.plan.ordres[o.id].nom} annule ${textes.jeu.plan.ordres[o.contre!].nom}`).join(' ; ')}. Un ordre annulé vaut « {textes.jeu.plan.ordres.volonte.nom} » à {nombre(c.plan_defense.duel.annule * 100)} % de puissance, et coûte quand même.</p>
-          <p>Après un raid, le rapport montre les ordres des deux colons ; la fiche de la colonie rappelle les siens au raid suivant. Le premier temps dure {c.plan_defense.duel.salves_par_temps[0]} salve, le deuxième {c.plan_defense.duel.salves_par_temps[1]}. Une interception entre flottes n’a pas d’ordres : elle tient en une ou deux salves.</p>
-        </article>
         <article id="wiki-imprevus">
           <h4>Imprévus<small>D1537</small></h4>
-          <p>Au plus un toutes les {duree(c.incidents.periode_s)} réelles après la dernière réponse, jamais empilés : un joueur absent trois jours en trouve un, pas neuf. Il attend sur l’accueil de la base, sans date limite. Aucun pendant la prise en main ni avant la première horde.</p>
-          <p>Une réponse peut mettre une machine en <b>panne</b> : même arrêt et même réparation qu’une brèche, mais l’écran n’accuse pas la horde (D1543).</p>
+          <p>Un par jour réel (heure de Paris), montré quand le joueur revient dans le jeu : à l’ouverture de la page, ou après dix minutes d’absence. Jamais empilés : absent trois jours, il en trouve un. Il attend sans date limite. Aucun pendant la prise en main ni avant la première horde.</p>
           <p>{c.incidents.incident.length} imprévus, deux ou trois réponses chacun. Le prix, le gain et les chances sont écrits sur le bouton ; une réponse au moins ne coûte rien. Un imprévu ne revient pas avant {c.incidents.souvenir} autres. Les montants en TX et en vrac montent de {pourcent(c.incidents.par_niveau * 100)} par niveau de bâtiment de la colonie.</p>
           <p>Le tirage est fait par le serveur au moment de la réponse. Chiffres dans <b>donnees/incidents.toml</b>, textes dans <b>fr.json</b> (jeu.incidents). PROVISOIRE.</p>
         </article>
-        <article id="wiki-breche">
-          <h4>Brèche<small>D1536</small></h4>
-          <p>L’Essaim va au bruit : une horde vise la machine de production qui tire le plus de courant à son arrivée ({c.flottes.combat.defense.breche.visables.map((b) => textes.jeu.batiments[b].nom).join(', ')}). Jamais le Commandement, la Centrale, l’Entrepôt, le Quai ni la défense. Une machine gourmande de peu de valeur peut servir d’appât.</p>
-          <p>À partir de {String(c.flottes.combat.defense.breche.seuil_pct).replace('.', ',')} point de coups reçus (bouclier déduit), elle y ouvre une <b>brèche</b> : la machine s’arrête, sans rien perdre. La colonie la répare seule en {dureeBreche()} ; chaque robot de l’équipe de maintenance répare aussi vite qu’elle, et commence par là. Une horde de l’Appeau n’ouvre pas de brèche.</p>
-          <p>Mesuré (22/12), contre des hordes à la mesure de la base : sans ordre, 45 à 87 % ouvrent une brèche ; avec le meilleur plan, 8 à 29 % (41 % avec trois tourelles de départ). Dans les deux semaines qui suivent la première horde, un peu moins : elles sont plus petites.</p>
-        </article>
         <article id="wiki-appeau">
-          <h4>Appeau<small>D1502</small></h4>
-          <p>Une balise du Périmètre qui imite une couvée en détresse : le joueur appelle une horde quand il veut, palier après palier, sans fin. Un palier est le même pour tous (composition et manœuvres fixes) ; le suivant s’ouvre quand le précédent est réussi. Force du palier n : {String(c.plan_defense.appeau.force).replace('.', ',')} × {String(c.plan_defense.appeau.croissance).replace('.', ',')}<sup>n − 1</sup>. Il faut {c.plan_defense.appeau.tourelles_min} tourelle au moins, un Périmètre branché et sain, et la prise en main finie.</p>
-          <p><b>Étoiles</b> : la horde repoussée avec au plus {c.plan_defense.appeau.etoiles.map((x) => String(x).replace('.', ',')).join(' · ')} points de coups reçus (bouclier compris) pour une, deux et trois étoiles. Une horde de l’Appeau ne compte pas pour le but « vraie vague » du carnet (D1543). Chaque étoile ne se paie qu’une fois : {nombre(c.plan_defense.appeau.prime_tx)} TX au palier 1, {nombre(c.plan_defense.appeau.prime_par_palier_tx)} de plus par palier. Les dégâts et les munitions sont vrais.</p>
-          <p>Mesuré (22/12) : une petite base (3 tourelles Gen 0) cale aux paliers 4 à 6, 6 tourelles au palier 11, une grosse base entre 16 et 21. Bien commander divise les coups reçus par 1,5 environ.</p>
+          <h4>Missions de l’Appeau<small>D1545</small></h4>
+          <p>Chez Preum’s, « {textes.jeu.front_appeau.titre} » : jusqu’à {c.front.appeau.propositions} bastions, les plus abîmés d’abord, et pour chacun un nid qui le presse (le plus proche de la base). Le colon réveille ce nid : une horde en part vraiment, prise à son stock, et devient la vague de la base. Pendant {nombre(c.front.appeau.repit_h)} h réelles, ce nid ne frappe plus le bastion.</p>
+          <p>Il faut la première horde passée, un Périmètre relié et sain, {c.front.appeau.tourelles_min} tourelles avec des munitions, aucune horde en vue, et {nombre(c.front.appeau.repos_h)} h depuis la dernière. Le trajet dure {nombre(c.front.appeau.trajet_max_h)} h au plus (au sol, sinon par les airs). La horde ordinaire suivante attend comme après toute attaque : la mission compte comme celle du jour. La horde fait {pourcent(c.front.appeau.ratio_defense * 100)} de ce que la défense tient ({pourcent(c.front.hordes.ratio_defense * 100)} pour une horde ordinaire) ; ses chances sont écrites avant d’accepter, et le combat se voit en replay.</p>
+          <p>Prime : {nombre(c.front.appeau.prime_tx)} TX, {pourcent(c.front.appeau.par_niveau * 100)} de plus par niveau de la colonie, et {c.front.appeau.reputation} de réputation. Si la horde passe : {pourcent(c.front.appeau.part_passee * 100)} de la prime. Un nid réveillé par un colon ne peut pas l’être par un autre avant la fin du répit. PROVISOIRE.</p>
         </article>
         <article id="wiki-missiles">
           <h4>Missiles<small>D982 · D1339</small></h4>
@@ -1424,12 +1372,20 @@
           </table>
         </article>
         <article id="wiki-effort">
-          <h4>Guerre des drapeaux<small>D800 · D1422</small></h4>
-          <p>Chaque semaine, les planètes s’affrontent à la <b>guerre des drapeaux</b>. La gagnante a pendant {duree(c.capitale.effort.bonus_s)} +{nombre(c.capitale.effort.extraction_pct)} % d’extraction et +{nombre(c.capitale.effort.exotique_pct)} % sur le rachat de l’exotique. À la clôture, le Trésor public de chaque planète reçoit, de la première à la dernière : {c.capitale.effort.gains_tx.map((x) => nombre(x)).join(', ')} TX.</p>
+          <h4>Épreuves de ligue (EDG)<small>D1549 · D1422</small></h4>
+          <p>À la place de la guerre des drapeaux. Chaque semaine, du mardi au lundi, chaque ligue a son épreuve, la même pour tous ses colons sur toutes les planètes. Le jeu la fabrique à partir du numéro de la semaine et calcule ses trois objectifs en cherchant la meilleure réponse : ils sont toujours atteignables. Une étoile par objectif ; elles peuvent se gagner en plusieurs réponses, la meilleure valeur de chacune compte.</p>
+          <ul>
+            <li><b>Raider</b> : une flotte prêtée ({c.epreuves_ligue.assaut.budget} points, {c.epreuves_ligue.assaut.vehicules_max} véhicules au plus) contre une horde en rase campagne. Peu de salves, sans perte, peu de points.</li>
+            <li><b>Trader</b> : une tournée de {c.epreuves_ligue.tournee.etapes_max} marchés avec {nombre(c.epreuves_ligue.tournee.mise_tx)} TX et {nombre(c.epreuves_ligue.tournee.soute_kg)} kg de soute. Bénéfice, heures, routes dangereuses.</li>
+            <li><b>Worker</b> : l’une des pièces de l’Ordre à monter. Cycles, perte, cases.</li>
+            <li><b>Support</b> : radars, ateliers et ravitailleurs à placer pour couvrir les postes du front. Peu d’appuis, hors du feu, près de la base.</li>
+            <li><b>Logistic</b> : un train de {c.epreuves_ligue.convoi.wagons_max} wagons et des gares à livrer. Heures, carburant, retards.</li>
+          </ul>
+          <p>Tout colon peut essayer les cinq ; seul un colon de la ligue présente sa réponse, que le serveur rejoue. Chaque étoile de la semaine paie {nombre(c.epreuves_ligue.etoile_tx)} TX, une fois. Les étoiles des {c.epreuves_ligue.meilleurs} meilleurs colons de chaque ligue font le total de la planète. À la clôture, le Trésor public de chacune reçoit, de la première à la dernière : {c.capitale.effort.gains_tx.map((x) => nombre(x)).join(', ')} TX (rangs partagés à égalité, rien sans étoile). Chiffres dans <b>donnees/epreuves_ligue.toml</b>.</p>
         </article>
         <article id="wiki-institutions">
           <h4>Institutions de la Capitale<small>D984 · D1422</small></h4>
-          <p>Ses institutions en quatre menus. <i>Services</i> : Chambre de Commerce (les ligues), Floresance (les prêts), Régie des réseaux, Chantiers planétaires. <i>Service consultatif</i> : Preum’s (les missions et la commande du jour), Classements, Avis de recherche (les primes sur les pillards), EDG (les compétitions de la semaine, dont la guerre des drapeaux : à la clôture, le Trésor public de chaque planète reçoit {c.capitale.effort.gains_tx.map((x) => nombre(x)).join(', ')} TX de la première à la dernière).</p>
+          <p>Ses institutions en quatre menus. <i>Services</i> : Chambre de Commerce (les ligues), Floresance (les prêts), Régie des réseaux, Chantiers planétaires. <i>Service consultatif</i> : Preum’s (les missions et la commande du jour), Classements, Avis de recherche (les primes sur les pillards), EDG (les épreuves de ligue de la semaine).</p>
           <p><i>Politique</i> : Parlement, Décrets et registre. <i>Bâtiments</i> : ses usines. Les kits des bâtiments sont chez Agency, à la Métropole.</p>
         </article>
         <article id="wiki-justice">
@@ -1630,7 +1586,7 @@
           <p>Prête, la horde part vers sa cible, et toute la planète la voit marcher sur la carte (couche Essaim), avec son chemin restant : la tête de bête dans son disque à pointes, la pointe vers où elle marche, son nom et son nombre d’unités dessous. Le cercle rouge autour est la zone qu’elle couvre : la place au sol de ses unités, selon leur classe ({Object.entries(c.front.hordes.emprise_u2).map(([k, v]) => `${k} ${nombre(v ?? 0)} u²`).join(', ')}), au moins {nombre(c.front.hordes.rayon_min_u / 10)} km de rayon ; plus pâle pour une horde aérienne.</p>
           <p><b>La croiser</b> : une horde terrestre qui passe sur une flotte au sol (à moins de {nombre(c.front.hordes.contact_u * 100)} m), arrêtée ou en route, l’attaque avec {nombre(c.front.hordes.attaque_pct)} % de chances, une seule fois. À côté de son chemin, même dans le cercle rouge, elle ne fait rien ; en vol non plus. Un vrai combat, avec son replay ; ses unités mortes manquent à sa cible.</p>
           <p><b>Biomasse</b> : chaque bête tuée en laisse de {nombre(c.front.hordes.biomasse_kg.kamikaze ?? 0, 1)} à {nombre(c.front.hordes.biomasse_kg.ruche ?? 0)} kg selon sa classe, dans la place libre de la flotte victorieuse, ou de l’Entrepôt quand la horde attaque la base.</p>
-          <p><b>Lui couper la route</b> : depuis sa fiche sur la carte, une flotte armée part l’attendre sur son chemin et la combat à coup sûr, horde aérienne comprise. Un <b>essaimage</b> anéanti ne refonde pas sa couvée, et aucun autre ne part avant {dureeJeuReel(c.flottes.combat.repousse_s)}. Une horde sur {nombre(100 / c.front.hordes.part_aerienne_pct)} environ est <b>aérienne</b> (seulement les unités volantes de la couvée, tout droit, {nombre(c.front.hordes.vitesse_air_u_h / 10)} km/h réels) ; les autres sont <b>terrestres</b> (les unités au sol, {nombre(c.front.hordes.vitesse_sol_u_h / 10)} km/h réels sur le coût des cases) et suivent les chemins de la saison, de la marée et des barrages, recalculés à chaque changement en route.</p>
+          <p><b>Lui couper la route</b> : depuis sa fiche sur la carte, une flotte armée part l’attendre sur son chemin et la combat à coup sûr, horde aérienne comprise. Un <b>essaimage</b> anéanti ne refonde pas sa couvée, et aucun autre ne part avant {dureeJeuReel(c.flottes.combat.repousse_s)}. Une horde sur {nombre(100 / c.front.hordes.part_aerienne_pct)} environ est <b>aérienne</b> (seulement les unités volantes de la couvée, dont une au moins frappe le sol, tout droit, {nombre(c.front.hordes.vitesse_air_u_h / 10)} km/h réels) ; les autres sont <b>terrestres</b> (les unités au sol, {nombre(c.front.hordes.vitesse_sol_u_h / 10)} km/h réels sur le coût des cases) et suivent les chemins de la saison, de la marée et des barrages, recalculés à chaque changement en route.</p>
           <p>Sans chemin au sol vers sa cible, seules les unités volantes de sa horde partent ; ses unités au sol restent dans son stock jusqu’à ce qu’un chemin existe. Une horde au sol qu’un barrage rompu coupe de sa cible <b>change de cible</b> : la plus proche qu’elle peut atteindre d’où elle est (un autre bastion en service si elle allait sur un bastion, sinon une autre base à sa portée, à sa mesure) ; s’il n’y en a aucune, elle passe quand même par son ancien chemin.</p>
         </article>
         <article id="wiki-cibles">

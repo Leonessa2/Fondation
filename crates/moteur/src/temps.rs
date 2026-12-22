@@ -468,10 +468,6 @@ fn prochain_pas(d: &Donnees, etat: &EtatBase, bilan: &Bilan) -> f64 {
     if etat.degats_pct > 0.0 && seule > 0.0 {
         plus_tot(etat.degats_pct / seule);
     }
-    // D1536 : une brèche se referme : la machine repart.
-    if seule > 0.0 && crate::breche::restant(etat) > 0.0 {
-        plus_tot(crate::breche::restant(etat) / seule);
-    }
 
     // L'équipe de maintenance remonte l'état en continu : on le suit à petits pas.
     if maintenance_au_travail(etat) {
@@ -500,9 +496,7 @@ fn reparation_seule(d: &Donnees, etat: &EtatBase) -> f64 {
 fn maintenance_au_travail(etat: &EtatBase) -> bool {
     etat.commandement.reparation
         && !etat.commandement.maintenance.is_empty()
-        && (etat.degats_pct > 0.0
-            || etat.a_purger().is_some()
-            || crate::breche::restant(etat) > 0.0)
+        && (etat.degats_pct > 0.0 || etat.a_purger().is_some())
 }
 
 /// Ce qui compte comme fabriqué pour le classement des Workers (D802) : les pièces et les équipements
@@ -525,27 +519,19 @@ fn appliquer(d: &Donnees, etat: &mut EtatBase, bilan: &Bilan, pas: f64) {
         // D880 : la purge d'un bâtiment pris par l'Essaim reste lente ; les dégâts vont bien plus vite. D1127 : les dégâts
         // d'abord, la désinfection ensuite.
         let c = &d.production.commandement;
-        let vitesse = if etat.degats_pct <= 0.0
-            && etat.a_purger().is_some()
-            && crate::breche::restant(etat) <= 0.0
-        {
+        let vitesse = if etat.degats_pct <= 0.0 && etat.a_purger().is_some() {
             c.purge_pct_h
         } else {
             c.maintenance_pct_h
         };
         let gain = etat.commandement.maintenance.len() as f64 * vitesse * pas;
         etat.entretenir(gain);
-        if etat.degats_pct <= 0.0
-            && etat.a_purger().is_none()
-            && crate::breche::restant(etat) <= 0.0
-        {
+        if etat.degats_pct <= 0.0 && etat.a_purger().is_none() {
             etat.commandement.reparation = false;
         }
     }
     // D879 : sans personne, la base se répare toute seule, très lentement.
-    let seule = reparation_seule(d, etat) * pas;
-    etat.reparer(seule);
-    crate::breche::reparer(etat, seule);
+    etat.reparer(reparation_seule(d, etat) * pas);
     // D981 : les stations radar déployées réparent les flottes arrimées.
     crate::stations::reparer(d, etat, pas);
     crate::reseaux::consommer(etat, &bilan.reseau_conso, pas);
@@ -728,6 +714,7 @@ mod tests {
             aerienne: false,
             tutoriel: false,
             premiere: false,
+            appeau: None,
         });
         let depart = &depart;
         let mut d_un_coup = depart.clone();

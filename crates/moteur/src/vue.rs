@@ -52,10 +52,6 @@ pub struct VueBatiment {
     pub connecte: bool,
     /// Infesté par l'Essaim (D694, D1127) : il ne fonctionne plus jusqu'à sa désinfection par l'équipe de maintenance.
     pub corrompu: bool,
-    /// D1536 : les points de la brèche encore à réparer (0 : aucune).
-    pub breche: f64,
-    /// D1543 : une panne (un imprévu), pas l'œuvre d'une horde.
-    pub panne: bool,
     /// Son stockage (D546) ; absent pour le Quai et le Spatioport.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -93,6 +89,8 @@ pub struct Places {
     pub vaisseaux: u32,
     pub flottes: u32,
     pub tourelles: u32,
+    /// D1548 : les lignes du Périmètre, leurs tourelles et leur module de tir.
+    pub perimetre: Vec<crate::perimetre::LignePerimetre>,
     /// D855 : places de bâtiments ouvertes par le Commandement, et celles déjà prises.
     pub batiments: u32,
     pub batiments_pris: u32,
@@ -317,8 +315,6 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
                 refus,
                 connecte: etat.relie(fiche.id),
                 corrompu: etat.corrompu(fiche.id),
-                breche: b.breche,
-                panne: b.panne,
                 stockage: stockage::stockage(d, &etat, fiche.id),
             }
         })
@@ -360,6 +356,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
             .production
             .perimetre
             .places(etat.niveau(IdBatiment::Perimetre)) as u32,
+        perimetre: crate::perimetre::lignes(d, &etat),
     };
 
     let cours = cours_du_jour(d, &etat, maintenant);

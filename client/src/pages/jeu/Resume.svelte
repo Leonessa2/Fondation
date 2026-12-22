@@ -12,7 +12,6 @@
   import { niveauBase } from '../../lib/ventes.svelte';
   import CombatAVoir from './CombatAVoir.svelte';
   import ResumeCombat from './ResumeCombat.svelte';
-  import AppeauAccueil from './AppeauAccueil.svelte';
   import Imprevu from './Imprevu.svelte';
   import { alertes, couleurEtat } from '../../lib/batiments';
   import { debit, duree, nombre, rebours, remplir } from '../../lib/format';
@@ -145,8 +144,8 @@
 {/snippet}
 
 <div class="resume">
-  <!-- D1503 : ce qui compte d'abord, à gauche ; à droite, la base en grand. -->
-  <div class="heros" class:serre={vue.etat.vague?.premiere === true}>
+  <!-- Ce qui compte d'abord : seul, un cadre prend toute la largeur ; à plusieurs, ils se rangent côte à côte. -->
+  <div class="premiers">
   {#if presse}{@render taches()}{/if}
   <CombatAVoir {vue} />
   {#if absence.depuis !== null && (manques.length > 0 || absence.ecarts.length > 0)}
@@ -177,7 +176,6 @@
   {/if}
   <Imprevu {vue} />
   {#if !presse}{@render taches()}{/if}
-  <AppeauAccueil {vue} />
   </div>
   {@render children?.()}
   <div class="rangee">
@@ -356,20 +354,11 @@
     flex-direction: column;
     gap: 14px;
   }
-  .heros {
-    display: flex;
-    flex-direction: column;
+  .premiers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    align-items: start;
     gap: 14px;
-  }
-  @container (min-width: 700px) {
-    .heros {
-      max-width: min(600px, 62%);
-      min-height: clamp(200px, 31vh, 400px);
-    }
-    /* Sous le panneau de la première horde, la base est déjà plus haut : pas de vide. */
-    .heros.serre {
-      min-height: 0;
-    }
   }
   .rangee {
     display: grid;
@@ -430,7 +419,7 @@
     gap: 12px;
   }
   .mesure .lab {
-    width: 96px;
+    width: 124px;
     flex: none;
   }
   .mesure .fil {

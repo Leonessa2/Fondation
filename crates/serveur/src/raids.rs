@@ -736,14 +736,6 @@ async fn jouer_interception(
         let d = base.donnees();
         moteur::interceptions::subir(d, base, &combat);
     }
-    // Le pillard à 0 % perd les drapeaux qu'il ramenait (D699) : ils rentrent chez leurs colons.
-    if combat
-        .interception
-        .as_ref()
-        .is_some_and(|i| i.pillard_detruit)
-    {
-        crate::effort::rendre(connexion, a.0, n).await?;
-    }
     if c.0 != i.0 {
         if let Some(base) = etats.get_mut(&c.0) {
             moteur::interceptions::prevenir(base, &combat);
@@ -1087,19 +1079,6 @@ async fn resoudre_un(etat: &Etat, id: i64) -> Resultat<()> {
         .bind(depart_retour)
         .bind(fin_retour)
         .execute(&mut *transaction)
-        .await?;
-    }
-    // L'Effort de Guerre (D699) : un raid réussi prend un drapeau ; une flotte à 0 % perd les siens.
-    if combat.flotte_detruite {
-        crate::effort::rendre(&mut transaction, a.0, n).await?;
-    } else if touche {
-        crate::effort::prendre(
-            &mut transaction,
-            (a.0, &a.2, &a.3, &mut base_a),
-            (c.0, &c.2, &c.3, &mut base_c),
-            n,
-            arrivee,
-        )
         .await?;
     }
     if let Some(issue) = &combat.raid {

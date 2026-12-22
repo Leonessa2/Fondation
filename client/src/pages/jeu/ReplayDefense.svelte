@@ -1,9 +1,9 @@
 <script lang="ts">
-  // D1501 : le replay d'un combat commandé d'avance : une défense de la base (une horde de l'Essaim, ou un palier de
-  // l'Appeau), l'assaut d'une couvée par une flotte (D1516), ou un raid, mené ou subi (D1528). La scène 3D est celle de
-  // tous les replays (public/combat/cinema.html) ; son tableau de bord est ici, dans les mots et les couleurs du jeu : le
-  // joueur en bleu, l'adversaire en rouge, et à chaque temps ce que l'un et l'autre ont fait.
-  // Au bout, le bilan. Rien ne se décide pendant le replay (Preda, 22/12). Sans 3D, l'ancien replay prend le relais.
+  // D1501 : le replay d'une défense de la base (une horde de l'Essaim, un nid réveillé D1545), de l'assaut d'une couvée par
+  // une flotte (D1516), ou d'un raid, mené ou subi (D1528). La scène 3D est celle de tous les replays
+  // (public/combat/cinema.html) ; son tableau de bord est ici, dans les mots et les couleurs du jeu : le joueur en bleu,
+  // l'adversaire en rouge. Au bout, le bilan. Rien ne se décide pendant le replay (Preda, 22/12). Sans 3D, l'ancien replay
+  // prend le relais.
   import { onDestroy } from 'svelte';
   import { fiche, jeu } from '../../lib/base.svelte';
   import { donneesDefense, donneesRaid, donneesRuche, replay } from '../../lib/combat.svelte';
@@ -11,23 +11,18 @@
   import { cheminRapport } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
   import { nombre, poids, points, remplir } from '../../lib/format';
-  import Icone from '../../lib/Icone.svelte';
-  import { ouvrirAppeau } from '../../lib/onglets.svelte';
-  import { appeau, dureeBreche, tempsJoues } from '../../lib/plan.svelte';
   import { campDuJoueur } from '../../lib/rapport';
   import { TUTO } from '../../lib/visio.svelte';
   import { prendre, type Scene } from '../../lib/scene3d';
   import { monnaie } from '../../lib/monnaie.svelte';
+  import { titreStructure } from '../../lib/villes';
   import textes from '../../textes/fr.json';
   import type { Combat } from '../../types/Combat';
-  import Deroule from './Deroule.svelte';
-  import Etoiles from './Etoiles.svelte';
 
   let { combat, adresse }: { combat: Combat; adresse: string } = $props();
 
-  const t = textes.jeu.plan;
-  const tr = t.replay;
-  const primeTx = $derived(jeu.vue ? primeDefense(jeu.vue, combat) : 0);
+  const tr = textes.jeu.replay_combat;
+  const primeTx = $derived((jeu.vue ? primeDefense(jeu.vue, combat) : 0) + (combat.defense?.prime_tx ?? 0));
 
   let cadre = $state<HTMLIFrameElement | null>(null);
   let scene: Scene | null = null;
@@ -43,13 +38,11 @@
   const raid = $derived(combat.raid ?? null);
   /** Le joueur attaque (un assaut, un raid mené). */
   const attaque = $derived(raid ? campDuJoueur(combat) === 'assaillant' : !defense);
-  const palier = $derived(defense?.palier ?? null);
+  /** D1545 : le bastion soulagé par cette horde. */
+  const bastion = $derived(defense?.appeau ?? null);
   const total = $derived(combat.salves.length);
-  const titre = $derived(raid ? textes.jeu.raid.titre_replay : !defense ? tr.assaut : palier !== null ? remplir(tr.appeau, { n: palier }) : tr.titre);
+  const titre = $derived(raid ? textes.jeu.raid.titre_replay : !defense ? tr.assaut : bastion !== null ? tr.nid : tr.titre);
 
-  /** Les temps que le combat a atteints : leurs salves, la manœuvre et l'ordre. */
-  const temps = $derived(tempsJoues(combat));
-  const courant = $derived(salve < 0 ? null : (temps.filter((x) => salve >= x.debut).at(-1) ?? null));
 
   $effect(() => {
     if (!cadre) return;
@@ -109,10 +102,10 @@
   const base = (nom: string): Jauge[] => [sante(nom, entre(sol?.sante_base)), ...(sol?.bouclier ? [sante(tr.bouclier, entre(sol.bouclier), true)] : [])];
   const nous = $derived(attaque ? [sante(tr.flotte, entre(flotte))] : base(tr.base));
   const eux = $derived.by((): Jauge[] => {
-    if (raid && !attaque) return [compte(t.raid.assaillant)];
+    if (raid && !attaque) return [compte(tr.raid.assaillant)];
     if (raid) {
-      const colonie = base(t.raid.colonie);
-      return colonie.length === 1 && adverses.length > 0 ? [...colonie, compte(t.raid.defense)] : colonie;
+      const colonie = base(tr.raid.colonie);
+      return colonie.length === 1 && adverses.length > 0 ? [...colonie, compte(tr.raid.defense)] : colonie;
     }
     return defense ? [compte(tr.essaim)] : [sante(tr.couvee, entre(couvees), false, 1), compte(tr.garde)];
   });
@@ -140,16 +133,6 @@
     salve = -1;
     toucher('bRe');
   }
-  /** Retour à l'Appeau, sur ce palier. */
-  function versAppeau(n: number): void {
-    appeau.palier = n;
-    fermer();
-    ouvrirAppeau();
-  }
-  const gagne = $derived.by(() => {
-    const m = jeu.vue?.etat.journal.find((j) => j.instant === combat.instant && j.quoi.type === 'appeau');
-    return m?.quoi.type === 'appeau' ? m.quoi.tx : 0;
-  });
   function clavier(e: KeyboardEvent): void {
     if (e.key !== 'Escape') return;
     e.preventDefault();
@@ -176,8 +159,8 @@
         {/each}
       </div>
       <div class="titre">
-        <span class="sur">{titre}</span>
-        <strong>{courant ? t.temps[courant.k] : attaque ? tr.assaut_approche : raid ? t.raid.approche : tr.approche}</strong>
+        <strong>{titre}</strong>
+        <span class="sur" class:parti={salve >= 0}>{attaque ? tr.assaut_approche : raid ? tr.raid.approche : tr.approche}</span>
       </div>
       <div class="camp essaim">
         {#each eux as j (j.nom)}
@@ -189,48 +172,32 @@
       <button class="fermer" onclick={fermer} aria-label={tr.fermer} title="{tr.fermer} [Échap]">✕</button>
     </header>
 
-    {#if courant && !fini}
-      {#key courant.k}
-        <p class="coup"><span class:barre={courant.eux.annule} style:color={courant.eux.couleur}>{courant.eux.nom}</span> <small>{courant.nous.nom}</small></p>
-      {/key}
-    {/if}
-
     {#if fini}
       <section class="bilan" class:perdu>
         <span class="sur">{titre}</span>
         <h2>{raidee ? raidee.issue.h : defense ? (defense.repoussee ? tr.tenue : tr.percee) : combat.ruche_detruite ? tr.couvee_detruite : combat.flotte_detruite ? tr.flotte_perdue : tr.couvee_tient}</h2>
-        {#if defense && palier !== null}<Etoiles n={defense.etoiles} taille={44} />{/if}
-        <div class="deroule"><Deroule {combat} /></div>
         <dl>
           {#if raid}
-            <div><dt>{attaque ? t.raid.etat : t.raid.etat_base}</dt><dd>{remplir(t.raid.etat_valeur, { avant: nombre(raid.base_avant_pct), apres: nombre(raid.base_apres_pct) })}</dd></div>
+            <div><dt>{attaque ? tr.raid.etat : tr.raid.etat_base}</dt><dd>{remplir(tr.raid.etat_valeur, { avant: nombre(raid.base_avant_pct), apres: nombre(raid.base_apres_pct) })}</dd></div>
             {#if (raid.bouclier_pct ?? 0) > 0.05}<div><dt>{tr.arretes}</dt><dd>{points(raid.bouclier_pct)}</dd></div>{/if}
-            <div class:or={attaque && kgPille > 0}><dt>{t.raid.pille}</dt><dd>{kgPille > 0 ? poids(kgPille) : t.raid.rien}</dd></div>
+            <div class:or={attaque && kgPille > 0}><dt>{tr.raid.pille}</dt><dd>{kgPille > 0 ? poids(kgPille) : tr.raid.rien}</dd></div>
             {#if attaque}<div><dt>{tr.hors_combat}</dt><dd>{remplir(tr.restent, { n: vehicules.length - debout(vehicules, derniere), max: vehicules.length })}</dd></div>{/if}
           {:else if defense}
           <div><dt>{tr.degats}</dt><dd>{defense.degats_pct < 0.05 ? tr.aucun : points(defense.degats_pct)}</dd></div>
           {#if defense.bouclier_pct > 0.05}<div><dt>{tr.arretes}</dt><dd>{points(defense.bouclier_pct)}</dd></div>{/if}
-          {#if defense.breche}<div class="breche"><dt>{tr.breche}</dt><dd>{remplir(tr.breche_valeur, { nom: textes.jeu.batiments[defense.breche].nom, temps: dureeBreche() })}</dd></div>{/if}
+          {#if bastion !== null}<div><dt>{tr.nid_soulage}</dt><dd>{remplir(tr.nid_repit, { bastion: titreStructure(`bastion:${bastion}`), h: nombre(jeu.catalogue!.front.appeau.repit_h) })}</dd></div>{/if}
           {:else}
             <div><dt>{tr.ote}</dt><dd>{points(((couvees[0] ?? 0) - couvees[derniere]) * 100)}</dd></div>
             <div><dt>{tr.reste}</dt><dd>{nombre(couvees[derniere] * 100, 1)} %</dd></div>
             <div><dt>{tr.hors_combat}</dt><dd>{remplir(tr.restent, { n: vehicules.length - debout(vehicules, derniere), max: vehicules.length })}</dd></div>
           {/if}
-          {#if adverses.length > 0}<div><dt>{raid ? t.raid.abattus : tr.tombes}</dt><dd>{remplir(tr.restent, { n: adverses.length - debout(adverses, derniere), max: adverses.length })}</dd></div>{/if}
-          {#if attaque && (raid?.prime_tx ?? 0) > 0}<div class="or"><dt>{t.raid.prime}</dt><dd>+{nombre(raid!.prime_tx!)} {monnaie.sigle}</dd></div>{/if}
+          {#if adverses.length > 0}<div><dt>{raid ? tr.raid.abattus : tr.tombes}</dt><dd>{remplir(tr.restent, { n: adverses.length - debout(adverses, derniere), max: adverses.length })}</dd></div>{/if}
+          {#if attaque && (raid?.prime_tx ?? 0) > 0}<div class="or"><dt>{tr.raid.prime}</dt><dd>+{nombre(raid!.prime_tx!)} {monnaie.sigle}</dd></div>{/if}
           {#if primeTx > 0}<div class="or"><dt>{tr.prime}</dt><dd>+{nombre(primeTx)} {monnaie.sigle}</dd></div>{/if}
           {#if (defense?.biomasse_kg ?? 0) >= 0.5}<div class="or"><dt>{tr.biomasse}</dt><dd>+{poids(defense!.biomasse_kg)}</dd></div>{/if}
-          {#if gagne > 0}<div class="or"><dt>{tr.gagne}</dt><dd>+{nombre(gagne)} {monnaie.sigle}</dd></div>{/if}
         </dl>
         <div class="gestes">
-          {#if defense && palier !== null && defense.etoiles > 0}
-            <button class="btn plein" onclick={() => versAppeau(palier + 1)}>{remplir(tr.suivant, { n: palier + 1 })}</button>
-            {#if defense.etoiles < 3}<button class="btn" onclick={() => versAppeau(palier)}>{tr.plan}</button>{/if}
-          {:else if palier !== null}
-            <button class="btn plein" onclick={() => versAppeau(palier)}>{tr.plan}</button>
-          {:else}
-            <button class="btn plein" onclick={fermer}>{tr.continuer}</button>
-          {/if}
+          <button class="btn plein" onclick={fermer}>{tr.continuer}</button>
           <button class="btn ghost" onclick={revoir}>{tr.revoir}</button>
           <!-- D1535 : pendant la prise en main, la page des rapports n'est pas encore là. -->
           {#if (jeu.vue?.etat.tutoriel ?? 0) >= TUTO.LIBRE}<button class="btn ghost" onclick={() => { const ou = cheminRapport(combat.instant); fermer(); aller(ou); }}>{tr.rapport}</button>{/if}
@@ -238,18 +205,7 @@
       </section>
     {:else if etat3d === 'prete'}
       <footer>
-        {#if temps.length > 0}
-          <ol class="temps">
-            {#each temps as x (x.k)}
-              <li class="carte" class:joue={courant !== null && x.k < courant.k} class:cible={courant?.k === x.k}>
-                <span class="fil"><i style:width="{Math.min(100, Math.max(0, ((salve - x.debut) / (x.fin - x.debut)) * 100))}%"></i></span>
-                <span class="quand">{t.temps[x.k]}</span>
-                <span class="eux" class:perce={x.eux.annule} style:--ton={x.eux.couleur}><Icone trace={x.eux.trace} taille={18} />{x.eux.court}</span>
-                <span class="nous" class:contree={x.nous.annule}><Icone trace={x.nous.trace} taille={18} />{x.nous.court}</span>
-              </li>
-            {/each}
-          </ol>
-        {/if}
+        <span class="fil" aria-hidden="true"><i style:width="{Math.min(100, Math.max(0, (salve / Math.max(1, total)) * 100))}%"></i></span>
         <div class="commandes">
           <button class="btn" onclick={accelerer} aria-label="{tr.vitesse} ×{vitesse}">×{vitesse}</button>
           <button class="btn" onclick={passer}>{tr.passer}</button>
@@ -366,6 +322,12 @@
     letter-spacing: 0.06em;
     color: #b9cbe0;
   }
+  .titre .sur {
+    transition: opacity 0.6s;
+  }
+  .titre .sur.parti {
+    opacity: 0;
+  }
   .titre strong {
     font: 500 34px/1.1 var(--titre);
     letter-spacing: 0.02em;
@@ -387,94 +349,17 @@
   .fermer:hover {
     border-color: #e8f3ff;
   }
-  .coup {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 15%;
-    margin: 0;
-    text-align: center;
-    font: 600 clamp(34px, 4.6vw, 68px) / 1 var(--titre);
-    letter-spacing: 0.02em;
-    color: #fff;
-    text-shadow: 0 2px 16px rgba(0, 0, 0, 0.85);
-    pointer-events: none;
-    animation: coup 2.6s cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-  .coup .barre {
-    text-decoration: line-through;
-    text-decoration-thickness: 3px;
-  }
-  .coup small {
-    display: block;
-    margin-top: 8px;
-    font-size: 0.42em;
-    font-weight: 500;
-    color: #b8ecff;
-  }
-  @keyframes coup {
-    0% {
-      opacity: 0;
-      transform: scale(1.35);
-      filter: blur(10px);
-    }
-    16%,
-    70% {
-      opacity: 1;
-      transform: none;
-      filter: none;
-    }
-    100% {
-      opacity: 0;
-      transform: scale(0.98);
-    }
-  }
   footer {
     position: relative;
     display: flex;
-    align-items: flex-end;
-    gap: 14px;
+    align-items: center;
+    gap: 20px;
     width: min(1240px, 100%);
     margin: 0 auto;
     padding: 0 28px 22px;
   }
-  ol {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .temps {
-    flex: 1;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-  }
-  .carte {
-    position: relative;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 16px;
-    width: 100%;
-    min-height: 48px;
-    padding: 11px 14px 9px;
-    border: 0;
-    background: rgba(5, 12, 24, 0.72);
-    color: #e8f3ff;
-    font: 500 15px var(--titre);
-    text-align: left;
-  }
-  .carte.cible {
-    background: rgba(16, 52, 80, 0.86);
-  }
-  .carte.joue {
-    opacity: 0.55;
-  }
   .fil {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
+    flex: 1;
     height: 3px;
     background: rgba(232, 243, 255, 0.16);
   }
@@ -482,31 +367,6 @@
     display: block;
     height: 100%;
     background: #43d1ff;
-  }
-  .carte .quand {
-    flex: 1;
-    font-weight: 600;
-  }
-  .eux,
-  .nous {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    white-space: nowrap;
-  }
-  .eux {
-    color: var(--ton, #9fb6d1);
-  }
-  .eux.perce {
-    color: #5fe0a0;
-    text-decoration: line-through;
-  }
-  .nous {
-    color: #7fd8ff;
-  }
-  .nous.contree {
-    color: #ffb547;
-    text-decoration: line-through;
   }
   .commandes {
     display: flex;
@@ -544,11 +404,6 @@
     margin: 2px 0 12px;
     font: 500 44px/1.05 var(--titre);
   }
-  .deroule {
-    margin: 18px 0 4px;
-    text-align: left;
-    font: 500 15px var(--titre);
-  }
   dl {
     margin: 0;
   }
@@ -566,9 +421,6 @@
     margin: 0;
     font: 600 17px var(--titre);
   }
-  .breche dd {
-    color: #ffb547;
-  }
   .or dd {
     color: #ffd36b;
   }
@@ -583,7 +435,6 @@
     min-height: 46px;
   }
   @media (prefers-reduced-motion: reduce) {
-    .coup,
     .bilan {
       animation: none;
     }
@@ -654,15 +505,8 @@
       padding: 0 10px calc(10px + env(safe-area-inset-bottom));
       gap: 8px;
     }
-    .temps {
-      gap: 6px;
-    }
-    .carte {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 3px;
-      padding: 9px 8px 7px;
-      font-size: 13px;
+    .fil {
+      flex: none;
     }
     .commandes .btn {
       flex: 1;
@@ -689,24 +533,12 @@
       gap: 5px;
       padding: 0 10px 8px;
     }
-    .carte {
-      min-height: 40px;
-      padding: 7px 10px 5px;
-      font-size: 13px;
-      gap: 2px 10px;
-    }
-    /* Les ordres à gauche, le bilan à droite : les boutons restent à l’écran. */
+    /* Le bilan sur deux colonnes : les boutons restent à l’écran. */
     .bilan {
-      display: grid;
-      grid-template-columns: 1.25fr 1fr;
-      gap: 0 26px;
       width: min(800px, calc(100% - 20px));
       max-height: calc(100dvh - 66px);
       margin: auto 10px 8px;
       padding: 10px 18px;
-    }
-    .bilan > * {
-      grid-column: 1 / -1;
     }
     .bilan .sur {
       display: none;
@@ -715,12 +547,10 @@
       font-size: 26px;
       margin: 0 0 4px;
     }
-    .bilan .deroule {
-      grid-column: 1;
-      margin: 0;
-    }
     .bilan dl {
-      grid-column: 2;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0 26px;
     }
     .bilan dl div {
       padding: 5px 0;
