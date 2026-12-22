@@ -150,6 +150,9 @@ pub struct EtatBase {
     /// D1610 : le carnet de plans de la Façonneuse : le dernier montage sauvegardé de chaque pièce, à relancer d'un geste.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub plans_faconneuse: BTreeMap<String, crate::faconneuse::LigneSauvee>,
+    /// D1625 : les matériaux mis de côté pour les prochaines améliorations, dans l'ordre où le colon les a demandées.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub preparations: Vec<crate::preparations::Preparation>,
     /// D1616 : les commandes du jour du Worker.
     #[serde(
         default,
@@ -993,6 +996,7 @@ impl EtatBase {
             faconneuse: EtatRecette::default(),
             lignes_faconneuse: Vec::new(),
             plans_faconneuse: BTreeMap::new(),
+            preparations: Vec::new(),
             commandes_jour: Default::default(),
             faconneuse_paralleles: Vec::new(),
             moules_postes: Vec::new(),

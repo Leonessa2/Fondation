@@ -76,6 +76,7 @@
   import type { VueBase } from '../../types/VueBase';
   import { actif, auTravail, couleurForme, ficheEquipier, formeDe } from '../../lib/equipage';
   import Gains from './Gains.svelte';
+  import Materiaux from './Materiaux.svelte';
   import Lot from './Lot.svelte';
   import { ouSUtilise, sertAFabriquer, usageObjet } from '../../lib/usages';
   import Puissance from './Puissance.svelte';
@@ -344,6 +345,7 @@
   // --- Vaisseaux : actifs au Spatioport, désactivés à l'Entrepôt (D537) --------------------------
 
   const th = textes.jeu.hangar;
+  const tmat = textes.jeu.materiaux;
   const vaisseauxRanges = $derived(
     catalogue.objets.objet.filter((o) => o.categorie === 'vaisseau' && enStock(o.id) >= 1 - 1e-9),
   );
@@ -495,9 +497,12 @@
     if (fait) fermer();
   }
 
-  function manque(objet: string, quantite: number): boolean {
-    return (vue.etat.entrepot[objet] ?? 0) + 1e-9 < quantite;
-  }
+  /** D1625 : les matériaux mis de côté pour le prochain niveau de ce bâtiment. */
+  const preparation = $derived(vue.etat.preparations?.find((p) => p.batiment === chantier?.id) ?? null);
+  const materiaux = $derived(
+    (chantier?.amelioration?.materiaux ?? []).map((m) => ({ ...m, a: (vue.etat.entrepot[m.objet] ?? 0) + (preparation?.mis[m.objet] ?? 0) })),
+  );
+  const incomplet = $derived(materiaux.some((m) => m.a + 1e-6 < m.quantite));
 
   async function ameliorer() {
     if (!chantier) return;
@@ -1226,15 +1231,13 @@
             <dl class="kvl">
               <dt>{monnaie.sigle}</dt>
               <dd class:ba={vue.etat.tx < cout.tx}>{nombre(cout.tx)}</dd>
-              {#each cout.materiaux as materiau (materiau.objet)}
-                <dt>{nomObjet(materiau.objet)}</dt>
-                <dd class:ba={manque(materiau.objet, materiau.quantite)}>
-                  {quantiteCourte(materiau.objet, materiau.quantite)}
-                </dd>
-              {/each}
               <dt>{t.recharge}</dt>
               <dd>{duree(cout.recharge_s)}</dd>
             </dl>
+            {#if materiaux.length > 0}
+              <Materiaux {vue} liste={materiaux} libre={!debut} />
+              {#if preparation && incomplet}<p class="note">{tmat.en_preparation}</p>{/if}
+            {/if}
             <Gains fiche={chantier} />
             <p class="lab">{t.ensuite}</p>
             <dl class="kvl">
@@ -1260,6 +1263,24 @@
               >
                 {t.ameliorer}
               </button>
+              <!-- D1625 : les ateliers mangent les mêmes lingots : d'un geste, la base les garde pour ce niveau. -->
+              {#if !debut && chantier.recharge_restante_s === 0 && incomplet && !preparation}
+                <button
+                  class="btn bloc"
+                  disabled={jeu.occupe}
+                  onclick={() => void agir({ type: 'preparer_amelioration', batiment: chantier.id }, remplir(tmat.prepare, { nom: noms[chantier.id].nom }))}
+                >
+                  {tmat.mettre_de_cote}
+                </button>
+              {:else if preparation}
+                <button
+                  class="btn sm ghost bloc"
+                  disabled={jeu.occupe}
+                  onclick={() => void agir({ type: 'abandonner_preparation', batiment: chantier.id }, tmat.rendu)}
+                >
+                  {tmat.renoncer}
+                </button>
+              {/if}
             {:else}
               <p class="note">{t.niveau_max}</p>
             {/if}

@@ -1901,6 +1901,17 @@
       "place_libre": "Place libre",
       "humain_androide": "opérateur ou baie de calcul"
     },
+    "materiaux": {
+      "sur": "{a} / {n}",
+      "aide": "Ce que la base possède / ce qu’il faut",
+      "mettre_de_cote": "Mettre les matériaux de côté",
+      "prepare": "{nom} : la base garde ses matériaux et lance ce qui manque.",
+      "en_preparation": "Mis de côté dès qu’ils arrivent à l’Entrepôt, avant les ateliers. Le Canal Radio prévient quand tout est là.",
+      "renoncer": "Rendre les matériaux",
+      "rendu": "Matériaux rendus à l’Entrepôt.",
+      "de_cote": "De côté : {n} sur {total}",
+      "pret": "Matériaux réunis"
+    },
     "travaux": {
       "ameliorer": "Retaper",
       "retrograder": "Rétrograder",
@@ -2291,6 +2302,10 @@
       "une_a_la_fois": "Une seule recherche à la fois.",
       "manque_tx": "Il manque {tx} TX.",
       "manque_robots": "Il manque {n} robots.",
+      "manque_composants": "Il manque des composants.",
+      "composants": "Composants",
+      "repartir": "Répartir les lignes entre les profondeurs · {n}",
+      "reparties": "Les lignes creusent là où il reste le plus à prendre.",
       "titre_foreuse": "Profondeur et recherches",
       "titre_centrale": "Nappes profondes",
       "titre_labo": "Recherches",
@@ -2316,7 +2331,10 @@
       "lancee": "Recherche lancée.",
       "ailleurs": "Une recherche est déjà en cours : {nom}.",
       "liste": {
-        "sous_sol_100m": { "nom": "Sous-sol à −100 m", "effet": "Le plafond du sous-sol double ; il donne aussi de l’hématite et de la chalcopyrite." },
+        "sous_sol_100m": { "nom": "Sous-sol à −100 m", "effet": "Un étage de plus sous l’Excavation : 100 m³/h de roche brute, en plus des 50 d’au-dessus." },
+        "sous_sol_200m": { "nom": "Sous-sol à −200 m", "effet": "Un étage de plus : 200 m³/h de roche brute. L’eau s’infiltre : il faut des pompes et de quoi les alimenter." },
+        "sous_sol_350m": { "nom": "Sous-sol à −350 m", "effet": "Un étage de plus : 350 m³/h de roche brute. Il faut pomper de plus haut, ventiler et tout réguler." },
+        "sous_sol_500m": { "nom": "Sous-sol à −500 m", "effet": "Le plus profond : 500 m³/h de roche brute. La roche y est brûlante : tout doit être refroidi." },
         "gisement_50m": { "nom": "Gisements à −50 m", "effet": "Le plafond de chaque gisement double." },
         "nappe_a_50m": { "nom": "Nappe à 50 m", "effet": "Les pompes de la Centrale peuvent aspirer dans la nappe à 50 m." },
         "nappe_a_500m": { "nom": "Nappe à 500 m", "effet": "Les pompes peuvent aspirer dans la nappe à 500 m." }
@@ -6267,6 +6285,7 @@
       "chaine_manque": "Les commandes attendront :",
       "deja_commandes": "{n} commandés",
       "chaine_pleine": "Pas assez de place dans la file : {liste}.",
+      "chaine_poids": "Ces pièces pèseront {kg} : il reste {place} de place à l’Entrepôt.",
       "chaine_bras": "Sans Bras chargeur, la Sortie se range à la main : {liste}.",
       "consignes": "Garde en stock",
       "manque_pieces": "Il manque : {liste}. Plus rien ne les prépare.",
@@ -8576,6 +8595,7 @@
       "location": "Location",
       "recherche": "Recherche",
       "recherche_finie": "Recherche finie : {nom}.",
+      "preparation_finie": "{nom} : tous les matériaux du prochain niveau sont réunis.",
       "location_robots": "Fin de location : {n} ROBX quittent la Foreuse.",
       "location_tourelles": "Fin de location : {n} tourelle(s) d’Open Security repartent.",
       "location_equipe": "L’équipe d’Agency quitte le Chantier.",

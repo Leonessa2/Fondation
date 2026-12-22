@@ -122,6 +122,14 @@ pub fn reserve_ateliers(etat_json: &str) -> String {
         .unwrap_or_default()
 }
 
+/// D1624 : combien de lignes du sous-sol gagneraient à changer de profondeur.
+#[wasm_bindgen]
+pub fn lignes_a_repartir(etat_json: &str, maintenant: f64) -> u32 {
+    serde_json::from_str::<EtatBase>(etat_json).map_or(0, |etat| {
+        moteur::recherches::repartition(etat.donnees(), &etat, maintenant as i64).len() as u32
+    })
+}
+
 /// D1618 : ce que cet atelier attend et que plus rien ne prépare (`Ingredient[]`).
 #[wasm_bindgen]
 pub fn attendu_par(etat_json: &str, batiment: &str) -> String {

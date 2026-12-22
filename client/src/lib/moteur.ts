@@ -44,6 +44,8 @@ export interface Moteur {
   fusionsKit(etat: EtatBase, kit: string): FusionKits[];
   /** D1617 : ce que les ateliers et les compagnies attendent : objet → quantité. */
   reserveAteliers(etat: EtatBase): Record<string, number>;
+  /** D1624 : combien de lignes du sous-sol gagneraient à changer de profondeur. */
+  lignesARepartir(etat: EtatBase, maintenant: number): number;
   /** D1618 : ce que cet atelier attend et que plus rien ne prépare. */
   attenduPar(etat: EtatBase, batiment: string): Ingredient[];
   /** D1613 : ce qu'il faut préparer, atelier par atelier, pour une commande. */
@@ -101,6 +103,7 @@ export function chargerMoteur(): Promise<Moteur> {
         lire<Estimation>(module.estimer_attaque(etatJson, flotte, ruche, maintenant)),
       estimerVague: (etatJson) => lire<EstimationVague>(module.estimer_vague(etatJson)),
       reserveAteliers: (etat) => lire<Record<string, number>>(module.reserve_ateliers(JSON.stringify(etat))) ?? {},
+      lignesARepartir: (etat, maintenant) => module.lignes_a_repartir(JSON.stringify(etat), maintenant),
       attenduPar: (etat, batiment) => lire<Ingredient[]>(module.attendu_par(JSON.stringify(etat), batiment)) ?? [],
       chaineAtelier: (etat, batiment, recette, quantite) => lire<Chaine>(module.chaine_atelier(JSON.stringify(etat), batiment, recette, quantite)),
       fusionsKit: (etat, kit) => lire<FusionKits[]>(module.fusions_kit(JSON.stringify(etat), kit)) ?? [],

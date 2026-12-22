@@ -96,7 +96,7 @@ fn donne(d: &Donnees, id: IdBatiment, n: u32) -> Vec<(&'static str, f64)> {
             ("lignes", crate::faconneuse::nb_lignes(n) as f64),
             (
                 "vitesse_pct",
-                100.0 / crate::faconneuse::facteur_niveau(n) - 100.0,
+                100.0 * (crate::faconneuse::vitesse_niveau(d, n) - 1.0),
             ),
         ],
         IdBatiment::Assembleuse => vec![

@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use moteur::donnees::Donnees;
 use moteur::fabrication::{rachat, voies, Voie};
-use moteur::faconneuse::{exemple, facteur_niveau, nb_lignes, tester};
+use moteur::faconneuse::{exemple, nb_lignes, tester, vitesse_niveau};
 use moteur::types::IdBatiment;
 
 /// Ce qu'un objet demande à chaque bâtiment, en heures au niveau 1, et ce qu'il faut acheter ou trouver.
@@ -111,7 +111,7 @@ fn au_niveau(d: &Donnees, b: IdBatiment, niveau: u32) -> f64 {
         IdBatiment::Fonderie => {
             (1.0 + p.fonderie.par_niveau * n) * p.fonderie.lignes(niveau) as f64
         }
-        IdBatiment::Faconneuse => nb_lignes(niveau) as f64 / facteur_niveau(niveau),
+        IdBatiment::Faconneuse => nb_lignes(niveau) as f64 * vitesse_niveau(d, niveau),
         IdBatiment::Assembleuse => 1.0 + p.assembleuse.par_niveau * n,
         IdBatiment::Constructeur => 1.0 + p.constructeur.par_niveau * n,
         IdBatiment::Chantier => 1.0 + p.chantier.par_niveau * n,

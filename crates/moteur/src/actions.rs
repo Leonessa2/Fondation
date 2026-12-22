@@ -847,6 +847,16 @@ pub enum Action {
         #[ts(optional)]
         profondeur: Option<u32>,
     },
+    /// D1625 : mettre de côté les matériaux du prochain niveau d'un bâtiment, et lancer ce qui manque.
+    PreparerAmelioration {
+        batiment: IdBatiment,
+    },
+    /// D1625 : y renoncer : ils retournent à l'Entrepôt.
+    AbandonnerPreparation {
+        batiment: IdBatiment,
+    },
+    /// D1624 : répartir toutes les lignes du sous-sol entre les profondeurs ouvertes, au mieux de leurs plafonds.
+    RepartirProfondeurs,
     /// Choisir ce que traite une ligne de la Raffinerie : le minerai brut chargé ou une roche
     /// (aucune : à l'arrêt) (D549).
     ChoisirEntreeRaffinerie {
@@ -1278,7 +1288,11 @@ pub fn peut_ameliorer(
     if cout
         .materiaux
         .iter()
-        .any(|m| etat.stock(&m.objet) + EPSILON < m.quantite)
+        // D1625 : ce qui est déjà de côté pour lui compte.
+        .any(|m| {
+            let de_cote = crate::preparations::mis(etat, batiment, &m.objet);
+            etat.stock(&m.objet) + de_cote + EPSILON < m.quantite
+        })
     {
         return Err(Refus::MateriauxInsuffisants);
     }
@@ -2342,6 +2356,7 @@ fn appliquer(
             {
                 return Err(Refus::BatimentPasVide);
             }
+            crate::preparations::rendre(etat, *batiment);
             etat.installes.retain(|b| b != batiment);
             etat.ajouter(&objet, 1.0);
             Ok(())
@@ -2352,6 +2367,7 @@ fn appliquer(
             }
             let cout = peut_ameliorer(d, etat, *batiment, maintenant)?;
             etat.tx -= cout.tx;
+            crate::preparations::rendre(etat, *batiment);
             for m in &cout.materiaux {
                 etat.ajouter(&m.objet, -m.quantite);
             }
@@ -2705,6 +2721,31 @@ fn appliquer(
                 changements.resize(*ligne + 1, 0);
             }
             changements[*ligne] = maintenant + regles.delai_source_s;
+            Ok(())
+        }
+        Action::PreparerAmelioration { batiment } => {
+            crate::preparations::preparer(d, etat, *batiment, maintenant)
+        }
+        Action::AbandonnerPreparation { batiment } => {
+            if crate::preparations::rendre(etat, *batiment) {
+                Ok(())
+            } else {
+                Err(Refus::DemandeInvalide)
+            }
+        }
+        Action::RepartirProfondeurs => {
+            let choix = crate::recherches::repartition(d, etat, maintenant);
+            if choix.is_empty() {
+                return Err(Refus::DemandeInvalide);
+            }
+            for (ligne, m) in choix {
+                let choisir = Action::ChoisirSource {
+                    ligne,
+                    source: SOUS_SOL.to_string(),
+                    profondeur: Some(m),
+                };
+                appliquer(d, etat, &choisir, maintenant)?;
+            }
             Ok(())
         }
         Action::LivrerCommandeDuJour => livrer_commande_du_jour(d, etat, maintenant),

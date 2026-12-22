@@ -2028,8 +2028,8 @@ pub fn kg_par_cube(d: &Donnees, metal: &str) -> f64 {
         / f64::from(d.faconneuse_lignes.cubes_coulee.max(1))
 }
 
-/// D356 : le temps d'une coulée, en secondes : `base_s` de la pièce × (1 + cases / 100) × (1 − (niveau − 1) / 200), pour
-/// chaque pièce qu'elle donne.
+/// D356 : le temps d'une coulée, en secondes : `base_s` de la pièce × (1 + cases / 100) ÷ la vitesse du niveau (D1626),
+/// pour chaque pièce qu'elle donne.
 pub fn temps_coulee_s(d: &Donnees, etat: &crate::etat::EtatBase, l: &LigneSauvee) -> f64 {
     let base = d
         .faconneuse_lignes
@@ -2038,10 +2038,16 @@ pub fn temps_coulee_s(d: &Donnees, etat: &crate::etat::EtatBase, l: &LigneSauvee
     let m = &l.mesures;
     let pieces = f64::from(m.produits.values().sum::<u32>()) / f64::from(m.coulees.max(1));
     let niveau = etat.niveau(crate::types::IdBatiment::Faconneuse);
-    (base * (1.0 + f64::from(m.cases) / 100.0) * facteur_niveau(niveau) * pieces).max(0.1)
+    (base * (1.0 + f64::from(m.cases) / 100.0) / vitesse_niveau(d, niveau) * pieces).max(0.1)
 }
 
-/// D356 : ce que le niveau ôte au temps d'une coulée, 1 − (n − 1) / 200 jusqu'au niveau 50 (0,755). D1153 (Preda :
+/// D1626 : la vitesse d'une ligne du colon à ce niveau : 1 au niveau 1, + `par_niveau` à chaque niveau, comme les autres
+/// ateliers (avant, D356 : une demi-part sur cent, qu'aucun colon ne voyait passer).
+pub fn vitesse_niveau(d: &Donnees, niveau: u32) -> f64 {
+    1.0 + d.production.faconneuse.par_niveau * f64::from(niveau.max(1) - 1)
+}
+
+/// D356 : ce que le niveau ôte au temps d'une coulée des lignes d'État (Capitale, Métropoles ; le colon : `vitesse_niveau`), 1 − (n − 1) / 200 jusqu'au niveau 50 (0,755). D1153 (Preda :
 /// « adapte la Façonneuse pour qu'elle puisse fonctionner jusqu'au level 500 sans négatif ») : au-delà, le gain continue
 /// en ralentissant, × √(50 / n) : 0,534 au niveau 100, 0,239 au niveau 500 ; jamais nul ni négatif.
 pub fn facteur_niveau(niveau: u32) -> f64 {

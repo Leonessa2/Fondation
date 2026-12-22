@@ -96,8 +96,17 @@ pub fn disponible(d: &Donnees, etat: &EtatBase) -> BTreeMap<String, f64> {
     dispo
 }
 
-/// Ce que les commandes en cours et en attente prendront encore à l'Entrepôt.
-fn attendu(d: &Donnees, etat: &EtatBase) -> BTreeMap<String, f64> {
+/// Ce que les commandes en cours et en attente prendront encore à l'Entrepôt, et les améliorations qu'il prépare (D1625).
+pub(crate) fn attendu(d: &Donnees, etat: &EtatBase) -> BTreeMap<String, f64> {
+    let mut pris = attendu_des_ateliers(d, etat);
+    for (objet, q) in crate::preparations::attendu(d, etat) {
+        *pris.entry(objet).or_default() += q;
+    }
+    pris
+}
+
+/// Ce que les seules commandes des ateliers prendront encore à l'Entrepôt.
+pub(crate) fn attendu_des_ateliers(d: &Donnees, etat: &EtatBase) -> BTreeMap<String, f64> {
     let mut pris = BTreeMap::new();
     for b in ATELIERS {
         for (r, quantite, en_cours) in ateliers::promises(d, etat, b) {

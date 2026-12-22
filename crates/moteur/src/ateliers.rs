@@ -478,8 +478,22 @@ fn ranger(d: &Donnees, etat: &mut EtatBase, batiment: IdBatiment) {
     }
 }
 
+/// D1625 : la Sortie a-t-elle de quoi servir une commande ou une préparation que l'Entrepôt ne sert pas encore ?
+fn attendue(d: &Donnees, etat: &EtatBase, sortie: &stockage::Compartiment) -> bool {
+    if sortie.contenu.values().all(|q| *q < 1.0) {
+        return false;
+    }
+    let attendu = crate::chaine::attendu(d, etat);
+    sortie
+        .contenu
+        .iter()
+        .any(|(o, q)| *q >= 1.0 && attendu.get(o).copied().unwrap_or(0.0) > etat.stock(o) + 1e-6)
+}
+
 /// Ce que font les ateliers entre deux pas de calcul : le Bras range et recharge, la file avance, les consignes repartent.
 pub fn suivre(d: &Donnees, etat: &mut EtatBase) {
+    // D1625 : les améliorations qu'il prépare se servent avant les ateliers.
+    crate::preparations::servir(d, etat);
     servir_raffinerie(d, etat);
     for batiment in ATELIERS {
         if !etat.connecte(batiment) {
@@ -491,11 +505,16 @@ pub fn suivre(d: &Donnees, etat: &mut EtatBase) {
         let tourne = occupe
             || batiment == IdBatiment::Faconneuse && faconneuse::paralleles(etat).next().is_some();
         if equipe {
-            let plein = stockage::stockage(d, etat, batiment)
-                .and_then(|s| s.sortie)
-                .is_some_and(|c| c.poids_kg >= c.capacite_kg * (1.0 - 1e-6));
-            if !tourne || plein {
+            // Il range à la fin, quand la Sortie est pleine, ou dès qu'on attend ailleurs ce qu'elle contient.
+            let vider = !tourne
+                || stockage::stockage(d, etat, batiment)
+                    .and_then(|s| s.sortie)
+                    .is_some_and(|c| {
+                        c.poids_kg >= c.capacite_kg * (1.0 - 1e-6) || attendue(d, etat, &c)
+                    });
+            if vider {
                 ranger(d, etat, batiment);
+                crate::preparations::servir(d, etat);
             }
             if tourne {
                 recharger(d, etat, batiment);
@@ -1008,6 +1027,37 @@ pub(crate) mod tests {
             assert_eq!(ranges > 399.0, bras, "seul le Bras les range : {ranges}");
         }
         assert!(d.objet(&d.production.file_ateliers.bras).is_some());
+    }
+
+    /// D1625 : une pièce finie sur une ligne libre part à l'Entrepôt dès qu'on l'y attend, sans attendre la fin de la
+    /// grosse commande de la ligne d'à côté.
+    #[test]
+    fn le_bras_range_ce_qu_on_attend_ailleurs() {
+        let mut etat = chaine(&[("lingot_fer", 200.0)]);
+        etat.batiments
+            .get_mut(&IdBatiment::Faconneuse)
+            .unwrap()
+            .niveau = 10;
+        poser_bras(&mut etat, IdBatiment::Faconneuse);
+        etat.ajouter("faconneuse:plaque", 3.0);
+        lancer_ici(&mut etat, IdBatiment::Faconneuse, "barre:fer", 600, false).unwrap();
+        let t = etat.calcule_le;
+        temps::avancer(&mut etat, t + 60);
+        assert_eq!(etat.stock("plaque"), 0.0, "rien ne l'attend");
+        let raff = IdBatiment::Raffinerie;
+        etat.batiments.get_mut(&raff).unwrap().niveau = 5;
+        jouer(
+            &mut etat,
+            &Action::PreparerAmelioration { batiment: raff },
+            t + 60,
+        )
+        .unwrap();
+        temps::avancer(&mut etat, t + 120);
+        assert!(
+            occupe(&etat, IdBatiment::Faconneuse),
+            "la grosse commande continue"
+        );
+        assert!(crate::preparations::mis(&etat, raff, "plaque") > 0.0);
     }
 
     pub(crate) fn poser_bras(etat: &mut EtatBase, batiment: IdBatiment) {

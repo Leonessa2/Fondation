@@ -4,7 +4,7 @@
   import { AVEC_SORTIE, sources, type AvecFile } from '../../lib/ateliers';
   import { aller } from '../../lib/etat.svelte';
   import { CHEMIN_METROPOLE } from '../../lib/ecrans';
-  import { nombre, remplir } from '../../lib/format';
+  import { nombre, poids, remplir } from '../../lib/format';
   import { allerAcheter } from '../../lib/ventes.svelte';
   import { viser } from '../../lib/viser.svelte';
   import textes from '../../textes/fr.json';
@@ -42,6 +42,10 @@
     const ok = await agir(actions.length > 1 ? { type: 'lot', actions } : actions[0], remplir(t.chaine_lancee, { n: chaine!.etapes.length, nom: nomObjet(sortie) }));
     if (ok) lancee();
   }
+  /** Ce que pèseront les pièces de la chaîne, en attendant la dernière étape, contre la place qui reste à l'Entrepôt. */
+  const poidsDe = (o: string) => jeu.catalogue!.objets.objet.find((x) => x.id === o)?.poids_kg ?? 0;
+  const pese = $derived(avant.filter((e) => e.batiment !== 'fonderie').reduce((s, e) => s + e.quantite * poidsDe(e.sortie), 0));
+  const place = $derived(Math.max(0, vue.bilan.entrepot_capacite_kg - vue.bilan.entrepot_kg));
   /** Là où se trouve une matière que la base ne fabrique pas. */
   const ou = (objet: string) => sources(jeu.catalogue!, 'constructeur', objet)[0]?.chemin;
   /** Y aller ; chez une compagnie, la quantité est déjà au panier. */
@@ -84,6 +88,7 @@
       </p>
     {/if}
     {#if chaine.files_pleines.length > 0}<p class="wa">{remplir(t.chaine_pleine, { liste: nomsDe(chaine.files_pleines) })}</p>{/if}
+    {#if pese > place}<p class="wa">{remplir(t.chaine_poids, { kg: poids(pese), place: poids(place) })}</p>{/if}
     {#if chaine.sans_bras.length > 0}<p>{remplir(t.chaine_bras, { liste: nomsDe(chaine.sans_bras) })}</p>{/if}
     <button class="btn plein" disabled={jeu.occupe || chaine.a_monter.length > 0 || chaine.files_pleines.length > 0} onclick={lancer}>
       {remplir(t.chaine_lancer, { n: chaine.etapes.length })}

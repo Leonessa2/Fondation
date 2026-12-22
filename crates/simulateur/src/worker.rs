@@ -68,19 +68,54 @@ fn base(d: &Donnees, niveau: u32, bras: bool) -> EtatBase {
     for b in [IdBatiment::Commandement, IdBatiment::Centrale] {
         e.batiments.get_mut(&b).unwrap().niveau = 30;
     }
-    let etage = d.centrale.emplacements_etage(30);
-    e.centrale.lignes = (0..8)
-        .map(|_| {
-            let mut l: Ligne = e.centrale.lignes[0].clone();
-            l.pompes = vec![Some(2); etage];
-            l.chaudieres = vec![Some(2); etage];
-            l.turbines = vec![Some(2); etage];
-            l
-        })
-        .collect();
-    e.commandement.personnel = vec![2; 40];
     let robots = d.production.foreuse.places_robots(niveau);
     e.foreuse.robots = vec![1; robots];
+    // Le Commandement aussi suit la base : autant de baies Gen II qu'il a de places, avec un peu d'avance.
+    e.commandement.ia = true;
+    e.commandement.personnel.clear();
+    for n in (30..=120).step_by(5) {
+        e.batiments
+            .get_mut(&IdBatiment::Commandement)
+            .unwrap()
+            .niveau = n;
+        e.commandement.baies = vec![2; d.production.commandement.places(n)];
+        let b = bilan::calculer_avec(d, &e);
+        if b.cpu_total >= b.cpu_utilise + 3 {
+            break;
+        }
+    }
+    // La Centrale suit la base : au niveau 30 s'il suffit, plus haut sinon.
+    let modele: Ligne = e.centrale.lignes[0].clone();
+    for n in (30..=60).step_by(5) {
+        e.batiments.get_mut(&IdBatiment::Centrale).unwrap().niveau = n;
+        let etage = d.centrale.emplacements_etage(n);
+        let mut l = modele.clone();
+        l.pompes = vec![Some(2); etage];
+        l.chaudieres = vec![Some(2); etage];
+        l.turbines = vec![Some(2); etage];
+        e.centrale.lignes = vec![l; d.centrale.lignes(n)];
+        entretenir(d, &mut e);
+        let b = bilan::calculer_avec(d, &e);
+        if b.centrale.net_mw > b.demande_mw * 1.1 {
+            break;
+        }
+    }
+    // D1624 : un colon de ce niveau a ouvert de quoi occuper ses robots.
+    for r in [
+        "sous_sol_100m",
+        "sous_sol_200m",
+        "sous_sol_350m",
+        "sous_sol_500m",
+    ] {
+        let b = bilan::calculer_avec(d, &e);
+        let frein = b.machines[&IdBatiment::Foreuse].frein;
+        if frein != Some(bilan::Frein::Plafond) || std::env::var("SIM_50M").is_ok() {
+            break;
+        }
+        e.recherches.insert(r.into());
+        let _ = jouer_avec(d, &mut e, &Action::RepartirProfondeurs, DEBUT);
+        e.foreuse.changements.clear();
+    }
     // Le carnet complet : le casse-tête est déjà résolu.
     for m in &d.faconneuse_lignes.machine {
         e.ajouter(&format!("machine_{}", m.id), 12.0);
@@ -92,6 +127,18 @@ fn base(d: &Donnees, niveau: u32, bras: bool) -> EtatBase {
         if let Some(m) = faconneuse::exemple(&c.exemple) {
             let _ = faconneuse::sauvegarder_plan(d, &mut e, &m);
         }
+    }
+    if std::env::var("SIM_TRACE").is_ok() {
+        let b = bilan::calculer_avec(d, &e);
+        eprintln!(
+            "base n{niveau} : CPU {}/{} (Commandement {}), Centrale {}, Excavation {:?}, {:?}",
+            b.cpu_utilise,
+            b.cpu_total,
+            e.niveau(IdBatiment::Commandement),
+            e.niveau(IdBatiment::Centrale),
+            b.machines[&IdBatiment::Foreuse],
+            e.recherches
+        );
     }
     if bras {
         for b in ATELIERS.into_iter().chain([IdBatiment::Raffinerie]) {
@@ -193,20 +240,12 @@ fn vendre(d: &Donnees, e: &mut EtatBase, t: i64, c: &mut Compte, choix: impl Fn(
 }
 
 /// Ce qui se fabrique avec ce qu'on a, et sa valeur par heure d'atelier.
-fn meilleurs(d: &Donnees, e: &EtatBase) -> Vec<(f64, IdBatiment, String, String)> {
+fn meilleurs(d: &Donnees, e: &EtatBase) -> Vec<(f64, IdBatiment, String, String, f64)> {
     let mut liste = Vec::new();
+    let machines = bilan::calculer_avec(d, e).machines;
     for b in [IdBatiment::Constructeur, IdBatiment::Assembleuse] {
-        let (recettes, par_h) = match b {
-            IdBatiment::Assembleuse => (
-                &d.production.assembleuse.recettes,
-                d.production.assembleuse.base_par_h,
-            ),
-            _ => (
-                &d.production.constructeur.recettes,
-                d.production.constructeur.base_par_h,
-            ),
-        };
-        for r in recettes {
+        let par_h = machines.get(&b).map_or(0.0, |m| m.capacite_h).max(1.0);
+        for r in moteur::ateliers::recettes(d, b) {
             let Some(prix) = d.rachat(&r.sortie, "sellr") else {
                 continue;
             };
@@ -222,6 +261,7 @@ fn meilleurs(d: &Donnees, e: &EtatBase) -> Vec<(f64, IdBatiment, String, String)
                 b,
                 r.id.clone(),
                 r.sortie.clone(),
+                h,
             ));
         }
     }
@@ -268,11 +308,17 @@ fn passer(d: &Donnees, e: &mut EtatBase, essai: &Essai, t: i64, c: &mut Compte) 
                 .iter()
                 .filter(|m| e.stock(m) > RESERVE_KG)
                 .cloned()
+                .chain(
+                    (e.stock("roche_brute")
+                        > 0.3 * d.production.entrepot.capacite_kg(e.niveau(Entrepot)))
+                    .then(|| "roche_brute".into()),
+                )
                 .collect();
             vendre(d, e, t, c, |o| trop.iter().any(|m| m == o));
             // Trois produits par passage, de quoi occuper l'atelier jusqu'au prochain.
             let mut lances = 0;
-            for (_, b, recette, sortie) in meilleurs(d, e) {
+            let absence = 24.0 / essai.heures.len() as f64;
+            for (_, b, recette, sortie, h) in meilleurs(d, e) {
                 if lances == 3 {
                     break;
                 }
@@ -280,7 +326,20 @@ fn passer(d: &Donnees, e: &mut EtatBase, essai: &Essai, t: i64, c: &mut Compte) 
                     .iter()
                     .find(|r| r.id == recette)
                     .unwrap();
-                let mut quantite = (r.quantite * 12.0) as u32;
+                // Ce qu'il attend déjà ne se relance pas.
+                if moteur::ateliers::promises(d, e, b)
+                    .iter()
+                    .any(|(x, _, _)| x.id == recette)
+                {
+                    continue;
+                }
+                // De quoi occuper l'atelier un tiers de l'absence, trois fois, sans remplir l'Entrepôt de pièces.
+                let poids = |o: &str| d.objet(o).map_or(1.0, |x| x.poids_kg);
+                let pese: f64 = r.entrees.iter().map(|m| m.quantite * poids(&m.objet)).sum();
+                let place = 0.2 * d.production.entrepot.capacite_kg(e.niveau(Entrepot));
+                let lots = (absence / 3.0 / h.max(0.01)).min(place / pese.max(1.0));
+                let lots = lots.clamp(1.0, 300.0).ceil();
+                let mut quantite = (r.quantite * lots) as u32;
                 while quantite >= r.quantite as u32 {
                     let possible = chaine::prevoir(d, e, b, &recette, quantite)
                         .is_ok_and(|x| x.matieres.is_empty() && x.files_pleines.is_empty());
@@ -431,7 +490,11 @@ pub fn tableau(d: &Donnees, jours: i64) {
         },
     ];
     std::thread::scope(|s| {
-        let liste: Vec<_> = [5, 10, 20]
+        let debutants: Vec<_> = [1, 5]
+            .into_iter()
+            .map(|n| s.spawn(move || debuter(d, n, jours)))
+            .collect();
+        let liste: Vec<_> = [5, 10, 20, 30]
             .into_iter()
             .flat_map(|n| essais.iter().map(move |x| (n, x)))
             .map(|(n, x)| s.spawn(move || mesurer(d, n, x, jours)))
@@ -439,10 +502,10 @@ pub fn tableau(d: &Donnees, jours: i64) {
         for l in liste {
             println!("{}", l.join().unwrap());
         }
+        for l in debutants {
+            println!("{}", l.join().unwrap());
+        }
     });
-    for niveau in [1, 5] {
-        println!("{}", debuter(d, niveau, jours));
-    }
 }
 
 /// Ce qui manque au colon pour monter ce plan : machines et moule.
@@ -520,51 +583,179 @@ fn se_procurer(d: &Donnees, e: &mut EtatBase, objet: &str, n: u32, t: i64, c: &m
     achete
 }
 
+/// D1624 : des robots plein l'Excavation, et la recherche suivante quand elle bute sur son plafond.
+fn creuser(d: &Donnees, e: &mut EtatBase, t: i64, c: &mut Compte) {
+    while e.stock("robx_1") >= 1.0 && agir(d, e, Action::PoserRobot { generation: 1 }, t, c) {}
+    let places = d
+        .production
+        .foreuse
+        .places_robots(e.niveau(IdBatiment::Foreuse));
+    let plafond = |e: &EtatBase| {
+        let b = bilan::calculer_avec(d, e);
+        b.machines[&IdBatiment::Foreuse].frein == Some(bilan::Frein::Plafond)
+    };
+    if !plafond(e) {
+        if e.foreuse.robots.len() < places {
+            let n = (places - e.foreuse.robots.len()) as u32;
+            se_procurer(d, e, "robx_1", n.min(6), t, c);
+        }
+        return;
+    }
+    if !moteur::recherches::repartition(d, e, t).is_empty() {
+        agir(d, e, Action::RepartirProfondeurs, t, c);
+        return;
+    }
+    if e.recherche.is_some() {
+        return;
+    }
+    let suivante = d.production.recherche.iter().find(|r| {
+        r.id.starts_with("sous_sol")
+            && !e.recherches.contains(&r.id)
+            && moteur::recherches::faite(e, r.avant.as_deref())
+    });
+    let Some(f) = suivante else { return };
+    if e.tx < f.prix_tx + moteur::recherches::prix_location(d, f) {
+        return;
+    }
+    let mut pret = true;
+    for m in &f.materiaux {
+        let promis = chaine::disponible(d, e)
+            .get(&m.objet)
+            .copied()
+            .unwrap_or(0.0);
+        let manque = (m.quantite - promis).ceil();
+        if manque > 0.0 {
+            pret = false;
+            let quantite = manque as u32;
+            let lance = [IdBatiment::Assembleuse, IdBatiment::Constructeur]
+                .into_iter()
+                .any(|batiment| {
+                    let recette = m.objet.clone();
+                    let a = Action::LancerChaine {
+                        batiment,
+                        recette,
+                        quantite,
+                    };
+                    agir(d, e, a, t, c)
+                });
+            if !lance {
+                acheter(d, e, &m.objet, quantite, t, c);
+            }
+        }
+    }
+    if pret {
+        let recherche = f.id.clone();
+        let louer = true;
+        agir(d, e, Action::Rechercher { recherche, louer }, t, c);
+    }
+}
+
+/// Le Commandement et la Centrale du débutant suivent sa base : des baies de calcul, des étages de chaudières, puis le niveau
+/// suivant. `false` : la base ne peut pas grandir sans eux.
+fn soutenir(d: &Donnees, e: &mut EtatBase, t: i64, c: &mut Compte) -> bool {
+    let b = bilan::calculer_avec(d, e);
+    let monter = |e: &mut EtatBase, c: &mut Compte, batiment| {
+        if !agir(d, e, Action::Ameliorer { batiment }, t, c)
+            && !e.preparations.iter().any(|p| p.batiment == batiment)
+        {
+            agir(d, e, Action::PreparerAmelioration { batiment }, t, c);
+        }
+    };
+    if std::env::var("SIM_NIVEAUX").is_ok() {
+        eprintln!(
+            "soutien j{} CPU {}/{} · {:.0}/{:.0} MW · Commandement {} Centrale {} · {} TX · prep {:?}",
+            (t - DEBUT) / 86_400 + 1,
+            b.cpu_utilise,
+            b.cpu_total,
+            b.demande_mw,
+            b.centrale.net_mw,
+            e.niveau(IdBatiment::Commandement),
+            e.niveau(IdBatiment::Centrale),
+            e.tx,
+            e.preparations.iter().map(|p| (p.batiment, &p.mis)).collect::<Vec<_>>()
+        );
+    }
+    let mut suit = true;
+    if b.cpu_total < b.cpu_utilise + 3 {
+        suit = false;
+        let pose = Action::PoserBaie { generation: 1 };
+        let places = d
+            .production
+            .commandement
+            .places(e.niveau(IdBatiment::Commandement));
+        if places > e.commandement.personnel.len() + e.commandement.baies.len() {
+            if !agir(d, e, pose, t, c) {
+                acheter(d, e, "baie_1", 1, t, c);
+            }
+        } else if let (Some(i), true) = (
+            e.commandement.baies.iter().position(|g| *g == 1),
+            e.tx > 5_000,
+        ) {
+            // Cinq baies Gen I (600 TX) fusionnées en une Gen II, à la place d'une Gen I : + 3 CPU.
+            e.commandement.baies[i] = 2;
+            e.tx -= 3_000;
+            c.gestes += 4;
+        } else {
+            monter(e, c, IdBatiment::Commandement);
+        }
+    }
+    if b.centrale.net_mw < b.demande_mw * 1.1 + 5.0 {
+        suit = false;
+        let n = e.niveau(IdBatiment::Centrale);
+        let etage = d.centrale.emplacements_etage(n);
+        let mut lignes = e.centrale.lignes.clone();
+        let vide = lignes.iter().position(|l| l.pompes.len() < etage);
+        match vide {
+            Some(i) if e.tx >= 1_100 => {
+                lignes[i].pompes.push(Some(1));
+                lignes[i].chaudieres.push(Some(1));
+                lignes[i].turbines.push(Some(1));
+                e.centrale.lignes = lignes;
+                e.tx -= 1_100;
+                c.gestes += 3;
+            }
+            Some(_) => {}
+            None if lignes.len() < d.centrale.lignes(n) => {
+                let mut l = lignes[0].clone();
+                for x in [&mut l.pompes, &mut l.chaudieres, &mut l.turbines] {
+                    x.clear();
+                }
+                e.centrale.lignes.push(l);
+            }
+            None => monter(e, c, IdBatiment::Centrale),
+        }
+    }
+    suit
+}
+
 /// Améliore l'atelier le plus bas ; ses matériaux se fabriquent, ou s'achètent.
 fn ameliorer(d: &Donnees, e: &mut EtatBase, t: i64, c: &mut Compte) {
-    let mut bas: Vec<IdBatiment> = [IdBatiment::Raffinerie]
+    let mut bas: Vec<IdBatiment> = [IdBatiment::Foreuse, IdBatiment::Raffinerie]
         .into_iter()
         .chain(ATELIERS)
         .collect();
     bas.sort_by_key(|b| e.niveau(*b));
     for batiment in &bas {
         let batiment = *batiment;
+        if std::env::var("SIM_NIVEAUX").is_ok() {
+            let a = Action::Ameliorer { batiment };
+            let refus = jouer_avec(d, &mut e.clone(), &a, t).err();
+            let jour = (t - DEBUT) / 86_400 + 1;
+            eprintln!(
+                "j{jour} {batiment:?} n{} {refus:?} {} TX",
+                e.niveau(batiment),
+                e.tx
+            );
+        }
         if agir(d, e, Action::Ameliorer { batiment }, t, c) {
             return;
         }
     }
-    let vise = e.niveau(bas[0]) + 1;
-    let Some(cout) = moteur::actions::cout_amelioration(d, bas[0], vise) else {
-        return;
-    };
-    if e.tx < cout.tx {
-        return;
-    }
-    for m in &cout.materiaux {
-        let promis = chaine::disponible(d, e)
-            .get(&m.objet)
-            .copied()
-            .unwrap_or(0.0);
-        let manque = (m.quantite - promis).ceil();
-        if manque < 1.0 {
-            continue;
-        }
-        let quantite = manque as u32;
-        let voies = [
-            (IdBatiment::Fonderie, m.objet.clone()),
-            (IdBatiment::Faconneuse, format!("{}:fer", m.objet)),
-            (IdBatiment::Faconneuse, format!("{}:cuivre", m.objet)),
-        ];
-        let lance = voies.into_iter().any(|(batiment, recette)| {
-            let a = Action::LancerChaine {
-                batiment,
-                recette,
-                quantite,
-            };
-            agir(d, e, a, t, c)
-        });
-        if !lance {
-            acheter(d, e, &m.objet, quantite, t, c);
+    // D1625 : les matériaux des prochains niveaux se mettent de côté ; les ateliers font ce qui manque.
+    for batiment in bas {
+        let preparee = e.preparations.iter().any(|p| p.batiment == batiment);
+        if !preparee {
+            agir(d, e, Action::PreparerAmelioration { batiment }, t, c);
         }
     }
 }
@@ -576,6 +767,35 @@ fn debuter(d: &Donnees, niveau: u32, jours: i64) -> String {
     e.entrepot
         .retain(|o, _| !o.starts_with("machine_") && !o.starts_with("moule_"));
     e.plans_faconneuse.clear();
+    e.recherches.clear();
+    e.foreuse.profondeurs.clear();
+    // Il n'a monté que sa chaîne : le reste de la base est encore au niveau 0.
+    for (b, x) in e.batiments.iter_mut() {
+        x.niveau = match b {
+            IdBatiment::Foreuse | IdBatiment::Raffinerie | IdBatiment::Entrepot => niveau,
+            IdBatiment::Labo | IdBatiment::Chantier => 1,
+            b if ATELIERS.contains(b) => niveau,
+            _ => 0,
+        };
+    }
+    // Son Commandement et sa Centrale sont ceux de son niveau, en Gen I.
+    let (mut lignes, cent) = (e.centrale.lignes.clone(), d.centrale.clone());
+    let appui = niveau.max(3);
+    for b in [IdBatiment::Commandement, IdBatiment::Centrale] {
+        e.batiments.get_mut(&b).unwrap().niveau = appui;
+    }
+    lignes.truncate(cent.lignes(appui));
+    for l in &mut lignes {
+        for x in [&mut l.pompes, &mut l.chaudieres, &mut l.turbines] {
+            *x = vec![Some(1); cent.emplacements_etage(appui)];
+        }
+    }
+    e.centrale.lignes = lignes;
+    // L'Opérateur, transféré pendant la prise en main.
+    e.commandement.ia = true;
+    e.commandement.personnel.clear();
+    e.commandement.baies = vec![1; d.production.commandement.places(appui)];
+    e.foreuse.robots.truncate(6);
     e.tx = 1_500;
     let mut c = Compte {
         gestes: 0,
@@ -597,6 +817,7 @@ fn debuter(d: &Donnees, niveau: u32, jours: i64) -> String {
         .filter_map(|x| faconneuse::exemple(&x.exemple))
         .collect();
     let mut appris: Vec<(String, i64)> = Vec::new();
+    let mut creuse: Vec<String> = Vec::new();
     let mut semaines = vec![0.0];
     for h in 0..jours * 24 {
         let t = DEBUT + h * HEURE;
@@ -609,6 +830,12 @@ fn debuter(d: &Donnees, niveau: u32, jours: i64) -> String {
         }
         if !essai.heures.contains(&(h % 24)) {
             continue;
+        }
+        for r in &e.recherches {
+            let m = r.trim_start_matches("sous_sol_");
+            if !creuse.iter().any(|x| x.starts_with(m)) {
+                creuse.push(format!("{m} j{}", h / 24 + 1));
+            }
         }
         for m in &plans {
             if !e.plans_faconneuse.contains_key(&m.piece)
@@ -689,8 +916,15 @@ fn debuter(d: &Donnees, niveau: u32, jours: i64) -> String {
                 break;
             }
         }
+        // D1618 : ce que plus rien ne prépare se refait d'un geste.
+        if !chaine::a_refaire(d, &e).etapes.is_empty() {
+            agir(d, &mut e, Action::CompleterChaine, t, &mut c);
+        }
         // Apprendre d'abord, puis grandir, puis gagner sa journée.
-        ameliorer(d, &mut e, t, &mut c);
+        if soutenir(d, &mut e, t, &mut c) {
+            creuser(d, &mut e, t, &mut c);
+            ameliorer(d, &mut e, t, &mut c);
+        }
         passer(d, &mut e, &essai, t, &mut c);
     }
     semaines.push(c.ventes);
@@ -707,10 +941,13 @@ fn debuter(d: &Donnees, niveau: u32, jours: i64) -> String {
         .filter(|p| !e.plans_faconneuse.contains_key(*p))
         .collect();
     format!(
-        "n{niveau:<2} Débutant : {} TX/j par semaine · {} commandes · {} TX en main · Raffinerie {}, Façonneuse {}\n     plans : {}\n     jamais : {}",
+        "n{niveau:<2} Débutant : {} TX/j par semaine · {} commandes · {} TX en main · Excavation {} ({} robots, {}), Raffinerie {}, Façonneuse {}\n     plans : {}\n     jamais : {}",
         gains.join(" / "),
         c.livrees,
         e.tx,
+        e.niveau(IdBatiment::Foreuse),
+        e.foreuse.robots.len(),
+        creuse.join(", "),
         e.niveau(IdBatiment::Raffinerie),
         e.niveau(IdBatiment::Faconneuse),
         liste.join(", "),

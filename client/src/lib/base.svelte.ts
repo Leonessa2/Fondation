@@ -613,6 +613,11 @@ export function attendu(objet: string): number {
   return reserveDe.reserve[objet] ?? 0;
 }
 
+/** D1624 : combien de lignes du sous-sol gagneraient à changer de profondeur. */
+export function lignesARepartir(vue: VueBase): number {
+  return moteur?.lignesARepartir(vue.etat, vue.maintenant) ?? 0;
+}
+
 /** D1618 : ce que cet atelier attend et que plus rien ne prépare. */
 export function attenduPar(vue: VueBase, batiment: string): Ingredient[] {
   return moteur?.attenduPar(vue.etat, batiment) ?? [];

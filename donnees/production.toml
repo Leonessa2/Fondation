@@ -101,6 +101,26 @@ recherche = "sous_sol_100m"
 # D1107 : les autres roches brutes sont retirées ; Preda dira lesquelles reviennent à −100 m.
 roches = { roche_brute = 1.0 }
 
+# D1624 : plus bas encore, par recherches (« on peut faire des recherches pour descendre plus bas »), sur la règle des
+# deux premières : 1 m³/h par mètre. Sans elles, 15 robots suffisaient à tout, quel que soit le niveau. PROVISOIRE.
+[[foreuse.profondeur.sous_sol]]
+m = 200
+plafond_m3h = 200.0
+recherche = "sous_sol_200m"
+roches = { roche_brute = 1.0 }
+
+[[foreuse.profondeur.sous_sol]]
+m = 350
+plafond_m3h = 350.0
+recherche = "sous_sol_350m"
+roches = { roche_brute = 1.0 }
+
+[[foreuse.profondeur.sous_sol]]
+m = 500
+plafond_m3h = 500.0
+recherche = "sous_sol_500m"
+roches = { roche_brute = 1.0 }
+
 [[foreuse.profondeur.gisement]]
 m = 0
 plafond_m3h = 50.0
@@ -309,8 +329,9 @@ dechets = 0.5
 [faconneuse]
 # Assemblages : base_par_h × (1 + par_niveau × (n−1)). D1124 : les pièces se font sur les lignes que le colon monte
 # (donnees/faconneuse.toml). D1149 : ses anciens assemblages (munitions, modules, Gen II) passent à l'Assembleuse.
+# D1626 : par_niveau, la vitesse de ses lignes. PROVISOIRE.
 base_par_h = 20.0
-par_niveau = 0.10
+par_niveau = 0.05
 
 [assembleuse]
 # D1149 (Preda, 17/12 : « mets déjà les recettes de l'Assembleuse pour que je les teste ») : les produits de la maquette de
@@ -1703,6 +1724,32 @@ id = "sous_sol_100m"
 prix_tx = 6000
 duree_s = 86400
 robots = 3
+
+# D1624 : les étages profonds demandent des composants (D1332), que le Worker fabrique et que les enseignes vendent :
+# des pompes contre l'eau, des turbines pour l'air. PROVISOIRE.
+[[recherche]]
+id = "sous_sol_200m"
+prix_tx = 20000
+duree_s = 172800
+robots = 6
+avant = "sous_sol_100m"
+materiaux = [{ objet = "pompe_1", quantite = 6 }, { objet = "faisceau", quantite = 20 }]
+
+[[recherche]]
+id = "sous_sol_350m"
+prix_tx = 60000
+duree_s = 259200
+robots = 9
+avant = "sous_sol_200m"
+materiaux = [{ objet = "pompe_1", quantite = 12 }, { objet = "turbine_1", quantite = 6 }, { objet = "regulateur", quantite = 2 }]
+
+[[recherche]]
+id = "sous_sol_500m"
+prix_tx = 150000
+duree_s = 345600
+robots = 12
+avant = "sous_sol_350m"
+materiaux = [{ objet = "pompe_1", quantite = 20 }, { objet = "turbine_1", quantite = 12 }, { objet = "refroidisseur", quantite = 6 }]
 
 [[recherche]]
 id = "gisement_50m"

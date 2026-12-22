@@ -392,6 +392,8 @@ pub enum Evenement {
     RaidRepousse { flotte: usize, cible: String },
     /// D988 : une recherche est finie.
     RechercheFinie { recherche: String },
+    /// D1625 : tous les matériaux de la prochaine amélioration de ce bâtiment sont de côté.
+    PreparationFinie { batiment: crate::types::IdBatiment },
     /// D986 : une location est finie (les ROBX loués ont quitté la Foreuse).
     LocationFinie {
         loue: crate::locations::Loue,

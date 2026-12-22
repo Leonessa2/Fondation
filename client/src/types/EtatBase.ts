@@ -40,6 +40,7 @@ import type { Message } from "./Message";
 import type { PlanetePerdue } from "./PlanetePerdue";
 import type { PointInteret } from "./PointInteret";
 import type { Position } from "./Position";
+import type { Preparation } from "./Preparation";
 import type { Pret } from "./Pret";
 import type { RechercheEnCours } from "./RechercheEnCours";
 import type { Rencontre } from "./Rencontre";
@@ -77,6 +78,10 @@ lignes_faconneuse?: Array<LigneSauvee | null>,
  * D1610 : le carnet de plans de la Façonneuse : le dernier montage sauvegardé de chaque pièce, à relancer d'un geste.
  */
 plans_faconneuse?: { [key in string]: LigneSauvee }, 
+/**
+ * D1625 : les matériaux mis de côté pour les prochaines améliorations, dans l'ordre où le colon les a demandées.
+ */
+preparations?: Array<Preparation>, 
 /**
  * D1616 : les commandes du jour du Worker.
  */
