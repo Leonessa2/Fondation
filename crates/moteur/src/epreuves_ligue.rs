@@ -1,4 +1,4 @@
-//! D1549 (Preda, 22/12 : « à la place de la guerre des drapeaux, une épreuve de ligue, chaque ligue aurait ses épreuves, celle que
+//! D1549, D1550 (Preda, 22/12 : « une épreuve de ligue, chaque ligue aurait ses épreuves », en plus de la guerre des drapeaux ; « celle que
 //! tu as créée "épreuves de l'Ordre" serait pour les Workers ») : chaque semaine, une épreuve par ligue, la même pour tous ses
 //! colons. L'énoncé sort du numéro de la semaine ; les objectifs des trois étoiles sortent d'une recherche complète des réponses
 //! possibles, donc ils sont toujours atteignables. Rien ne se joue en direct : le colon prépare sa réponse, le moteur la juge.
@@ -43,6 +43,9 @@ pub struct ReglesEpreuvesLigue {
     pub etoile_tx: i64,
     /// Les étoiles des tant de meilleurs colons de chaque ligue comptent pour leur planète.
     pub meilleurs: usize,
+    /// D1550 : ce que reçoit le Trésor public de chaque planète à la clôture, de la première à la dernière.
+    #[ts(type = "Array<number>")]
+    pub gains_tx: Vec<i64>,
     pub assaut: ReglesAssaut,
     pub couverture: ReglesCouverture,
     pub tournee: ReglesTournee,

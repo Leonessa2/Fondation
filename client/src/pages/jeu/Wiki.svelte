@@ -285,7 +285,8 @@
       articles: [
         ['parlement', 'Parlement'],
         ['chantiers', 'Chantiers planétaires'],
-        ['effort', 'Épreuves de ligue (EDG)'],
+        ['epreuves-ligue', 'Épreuves de ligue (EDG)'],
+        ['effort', 'Guerre des drapeaux (EDG)'],
         ['institutions', 'Institutions de la Capitale'],
         ['justice', 'Inspection, police, casier'],
         ['marche-noir', 'Camp de marché noir'],
@@ -640,8 +641,8 @@
           <p><b>La base et ses tourelles ne font qu’un</b> (D1454) : une seule santé. Chaque tourelle du Périmètre ou louée y ajoute {nombre(c.flottes.combat.defense.pv_tourelle)} (la colonie seule : 18 à 120 selon son niveau) et tire tant que la base tient ; l’ennemi ne vise plus les tourelles à part, seulement le bouclier, puis la base (et les gardes). Dans le replay (D1455), chaque unité est montrée par un groupe (un Grouillant : huit) qui se vide à mesure qu’elle perd sa santé ; le calcul, lui, compte toujours une unité.</p>
         </article>
         <article id="wiki-lignes-perimetre">
-          <h4>Lignes du Périmètre et modules de tir<small>D1548</small></h4>
-          <p>Une ligne tient {c.production.perimetre.par_ligne} tourelles et un <b>module de tir</b>. Les places suivent le niveau : {c.production.perimetre.places_base} au départ, une de plus tous les {c.production.perimetre.places_tous_les} niveaux ; une ligne s’ouvre quand la précédente est pleine de places (niveaux 4, 16, 28 et 40). Le bouclier et le radar ont chacun leur catégorie, sans prendre de ligne.</p>
+          <h4>Lignes du Périmètre et modules de tir<small>D1548 · D1551</small></h4>
+          <p>Une ligne tient {c.production.perimetre.par_ligne} tourelles et un <b>module de tir</b>. Les places suivent le niveau : {c.production.perimetre.places_base} au départ, une de plus tous les {c.production.perimetre.places_tous_les} niveaux ; une ligne s’ouvre quand la précédente est pleine de places (niveaux 4, 16, 28 et 40). Le bouclier et le radar ont chacun leur catégorie, sans prendre de ligne. La page ne montre que ce qui est posé, et le compte de chaque ligne ; le module est à part, derrière un trait. Tout se pose depuis l’inventaire, où la fiche demande la ligne quand plusieurs ont de la place.</p>
           <p>Un module change le tir des tourelles de sa ligne à chaque combat de la base, horde ou raid : il se choisit une fois, pas avant une attaque. Il occupe {c.production.perimetre.module_cpu} CPU et s’achète chez Defense Steel. Les tourelles louées ne sont dans aucune ligne. Il ne fait jamais tomber la base. PROVISOIRE : chiffres dans <b>donnees/production.toml</b> ([[perimetre.module]]).</p>
           <ul>
             {#each c.production.perimetre.module as m (m.id)}
@@ -1295,7 +1296,8 @@
         <section class="chapitre" id="wiki-chapitre-ligues">
         <h3>Ligues et trains</h3>
         <article id="wiki-ligues">
-          <h4>Les cinq ligues<small>D944</small></h4>
+          <h4>Les cinq ligues<small>D944 · D1552</small></h4>
+          <p>Le colon choisit la sienne à la Chambre de Commerce de la Capitale dès le Commandement <b>niveau {c.ligues.niveau_commandement}</b>, et peut en changer tous les {c.ligues.changement_jours} jours.</p>
           <table>
             <thead><tr><th>Ligue</th><th>Compagnie réservée</th><th>Frais de port</th><th>Débit</th><th>Butin</th><th>Délai entre raids</th><th>Offert à l’adhésion</th></tr></thead>
             <tbody>
@@ -1372,8 +1374,12 @@
           </table>
         </article>
         <article id="wiki-effort">
-          <h4>Épreuves de ligue (EDG)<small>D1549 · D1422</small></h4>
-          <p>À la place de la guerre des drapeaux. Chaque semaine, du mardi au lundi, chaque ligue a son épreuve, la même pour tous ses colons sur toutes les planètes. Le jeu la fabrique à partir du numéro de la semaine et calcule ses trois objectifs en cherchant la meilleure réponse : ils sont toujours atteignables. Une étoile par objectif ; elles peuvent se gagner en plusieurs réponses, la meilleure valeur de chacune compte.</p>
+          <h4>Guerre des drapeaux<small>D800 · D1422 · D1550</small></h4>
+          <p>Le deuxième onglet de l’EDG, à la Capitale. Chaque semaine, les planètes s’affrontent à la <b>guerre des drapeaux</b>. Un raid réussi prend un drapeau, qui compte une fois rentré à la base. À la clôture, le Trésor public de chaque planète reçoit, de la première à la dernière : {c.capitale.effort.gains_tx.map((x) => nombre(x)).join(', ')} TX.</p>
+        </article>
+        <article id="wiki-epreuves-ligue">
+          <h4>Épreuves de ligue (EDG)<small>D1549 · D1550</small></h4>
+          <p>En plus de la guerre des drapeaux, sur la même semaine. Du mardi au lundi, les cinq ligues ont leur épreuve en même temps, la même pour tous ses colons sur toutes les planètes. Le jeu la fabrique à partir du numéro de la semaine et calcule ses trois objectifs en cherchant la meilleure réponse : ils sont toujours atteignables. Une étoile par objectif ; elles peuvent se gagner en plusieurs réponses, la meilleure valeur de chacune compte.</p>
           <ul>
             <li><b>Raider</b> : une flotte prêtée ({c.epreuves_ligue.assaut.budget} points, {c.epreuves_ligue.assaut.vehicules_max} véhicules au plus) contre une horde en rase campagne. Peu de salves, sans perte, peu de points.</li>
             <li><b>Trader</b> : une tournée de {c.epreuves_ligue.tournee.etapes_max} marchés avec {nombre(c.epreuves_ligue.tournee.mise_tx)} TX et {nombre(c.epreuves_ligue.tournee.soute_kg)} kg de soute. Bénéfice, heures, routes dangereuses.</li>
@@ -1381,11 +1387,11 @@
             <li><b>Support</b> : radars, ateliers et ravitailleurs à placer pour couvrir les postes du front. Peu d’appuis, hors du feu, près de la base.</li>
             <li><b>Logistic</b> : un train de {c.epreuves_ligue.convoi.wagons_max} wagons et des gares à livrer. Heures, carburant, retards.</li>
           </ul>
-          <p>Tout colon peut essayer les cinq ; seul un colon de la ligue présente sa réponse, que le serveur rejoue. Chaque étoile de la semaine paie {nombre(c.epreuves_ligue.etoile_tx)} TX, une fois. Les étoiles des {c.epreuves_ligue.meilleurs} meilleurs colons de chaque ligue font le total de la planète. À la clôture, le Trésor public de chacune reçoit, de la première à la dernière : {c.capitale.effort.gains_tx.map((x) => nombre(x)).join(', ')} TX (rangs partagés à égalité, rien sans étoile). Chiffres dans <b>donnees/epreuves_ligue.toml</b>.</p>
+          <p>Tout colon peut essayer les cinq ; seul un colon de la ligue présente sa réponse, que le serveur rejoue. Chaque étoile de la semaine paie {nombre(c.epreuves_ligue.etoile_tx)} TX, une fois. Les étoiles des {c.epreuves_ligue.meilleurs} meilleurs colons de chaque ligue font le total de la planète. À la clôture, le Trésor public de chacune reçoit, de la première à la dernière : {c.epreuves_ligue.gains_tx.map((x) => nombre(x)).join(', ')} TX (rangs partagés à égalité, rien sans étoile), en plus de la somme des drapeaux. Chiffres dans <b>donnees/epreuves_ligue.toml</b>.</p>
         </article>
         <article id="wiki-institutions">
           <h4>Institutions de la Capitale<small>D984 · D1422</small></h4>
-          <p>Ses institutions en quatre menus. <i>Services</i> : Chambre de Commerce (les ligues), Floresance (les prêts), Régie des réseaux, Chantiers planétaires. <i>Service consultatif</i> : Preum’s (les missions et la commande du jour), Classements, Avis de recherche (les primes sur les pillards), EDG (les épreuves de ligue de la semaine).</p>
+          <p>Ses institutions en quatre menus. <i>Services</i> : Chambre de Commerce (les ligues), Floresance (les prêts), Régie des réseaux, Chantiers planétaires. <i>Service consultatif</i> : Preum’s (les missions et la commande du jour), Classements, Avis de recherche (les primes sur les pillards), EDG (les deux compétitions de la semaine : épreuves de ligue et guerre des drapeaux).</p>
           <p><i>Politique</i> : Parlement, Décrets et registre. <i>Bâtiments</i> : ses usines. Les kits des bâtiments sont chez Agency, à la Métropole.</p>
         </article>
         <article id="wiki-justice">

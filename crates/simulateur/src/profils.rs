@@ -40,6 +40,9 @@ pub struct Profil {
     /// D1319 : Major, il raide les colons des autres planètes (src/raids.rs).
     #[serde(default)]
     pub pillard: bool,
+    /// D1550 : la ligue qu'il rejoint dès que la Chambre de Commerce l'accepte.
+    #[serde(default)]
+    pub ligue: Option<moteur::types::Ligue>,
 }
 
 fn un() -> u32 {

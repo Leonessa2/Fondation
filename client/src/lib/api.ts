@@ -63,6 +63,7 @@ import type { DemandeVote } from '../types/DemandeVote';
 import type { Parlement } from '../types/Parlement';
 import type { Decrets } from '../types/Decrets';
 import type { EffortGuerre } from '../types/EffortGuerre';
+import type { PageEtoiles } from '../types/PageEtoiles';
 import type { ClassementsCapitale } from '../types/ClassementsCapitale';
 import type { TchatPlanete } from '../types/TchatPlanete';
 import type { Chantiers } from '../types/Chantiers';
@@ -222,6 +223,8 @@ export const api = {
   parlement: () => appel<Parlement>('GET', '/parlement'),
   decrets: () => appel<Decrets>('GET', '/decrets'),
   effort: () => appel<EffortGuerre>('GET', '/effort'),
+  /** D1549 : les épreuves de ligue de la semaine, les étoiles des planètes et des colons. */
+  etoilesLigue: () => appel<PageEtoiles>('GET', '/epreuves/ligue'),
   classements: (sorte: string, portee: string) =>
     appel<ClassementsCapitale>('GET', `/classements?sorte=${encodeURIComponent(sorte)}&portee=${encodeURIComponent(portee)}`),
   /** D1529 : par épreuve de l'Ordre réussie, ses records. */

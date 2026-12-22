@@ -15,4 +15,8 @@ etoile_tx: number,
 /**
  * Les étoiles des tant de meilleurs colons de chaque ligue comptent pour leur planète.
  */
-meilleurs: number, assaut: ReglesAssaut, couverture: ReglesCouverture, tournee: ReglesTournee, convoi: ReglesConvoi, };
+meilleurs: number, 
+/**
+ * D1550 : ce que reçoit le Trésor public de chaque planète à la clôture, de la première à la dernière.
+ */
+gains_tx: Array<number>, assaut: ReglesAssaut, couverture: ReglesCouverture, tournee: ReglesTournee, convoi: ReglesConvoi, };

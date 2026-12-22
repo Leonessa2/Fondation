@@ -689,7 +689,7 @@
         "convoi": "Aligne 4 véhicules.",
         "pieces": "Fabrique 10 pièces au Chantier.",
         "commandement": "Monte le Commandement au niveau 10.",
-        "ligue": "Rejoins une ligue (Commandement niveau 25).",
+        "ligue": "Rejoins une ligue (Commandement niveau {n}).",
         "preparatifs": "Première horde repoussée, la base était prête."
       }
     },
@@ -4886,8 +4886,8 @@
       "adherer_texte": "Les cadeaux d’adhésion arrivent à l’Entrepôt. Tu pourras changer de ligue dans 7 jours.",
       "quitter_texte": "Tu quitteras la ligue {ancienne}. Changement possible une fois tous les 7 jours.",
       "attendre": "Changement possible dans {temps}",
-      "mi_jeu": "La Chambre n’accepte que les colons confirmés : reviens quand tu auras atteint le rang {n} : le rang monte avec les chapitres du jeu.",
-      "mi_jeu_bouton": "Rang {n} requis",
+      "mi_jeu": "La Chambre accepte les colons dont le Commandement est au niveau {n}.",
+      "mi_jeu_bouton": "Monter le Commandement",
       "votre": "Ta ligue",
       "votre_texte": "Tu es membre : ses avantages actifs comptent pour toi.",
       "membre": "Membre",
@@ -5936,13 +5936,11 @@
     },
     "defense": {
       "protege": "Elles protègent la base de l’Essaim et des pilleurs.",
-      "libre_sous": "touche pour choisir",
-      "rien_a_poser": "rien à y poser dans l’Entrepôt",
       "aide": "Elles protègent la base de l’Essaim et des pilleurs. Pour en poser : prends-les dans l’Entrepôt.",
       "libre": "Emplacement libre",
       "ligne": "Ligne {n}",
       "module": "Module de tir",
-      "module_libre": "Module de tir",
+      "ligne_vide": "Aucune tourelle sur cette ligne.",
       "module_seul": "Sans tourelle sur sa ligne, il ne sert à rien.",
       "module_pose": "{nom} posé sur la ligne {n}.",
       "effets": {
@@ -5961,7 +5959,6 @@
       "bouclier_pv": "Bouclier",
       "bouclier_vide": "Aucun générateur : posé dans le Dôme, un générateur de bouclier donne ses PV, sa recharge et sa consommation.",
       "generateurs": "Générateurs",
-      "generateur_libre": "touche pour choisir",
       "generateur_fiche": "{pv} PV · +{recharge} PV/h · {mw}",
       "bouclier_aide": "Le bouclier coûte très cher en énergie : allume-le quand une vague arrive, éteins-le ensuite.",
       "bouclier_trop": "La Centrale ne fournit que {mw} MW : allumé, le bouclier ferait manquer d’énergie au reste de la base.",
@@ -5974,7 +5971,6 @@
       "radar_vide": "Aucun radar : posé dans le Périmètre, un radar repère les pillards en route autour de la colonie.",
       "vue_colonie": "Sans radar qui porte plus loin, la colonie voit à {km} km : un pillard qui passe dans ce cercle a {pct} % de chance d’être vu.",
       "radar_coupe": "Le Périmètre n’est pas relié : le radar ne voit rien.",
-      "radar_libre": "touche pour choisir",
       "radar_fiche": "{km} km · {mw}",
       "radar_aide": "Un seul radar par colonie : un meilleur prend la place de l’ancien, qui retourne à l’Entrepôt."
     },
@@ -7063,8 +7059,8 @@
         "parlement": { "nom": "Parlement", "onglet": "Parlement", "carte": "Les colons votent les lois, sur 7 jours.", "desc": "Les colons votent les lois de la planète, sur un cycle de 7 jours." },
         "decrets": { "nom": "Décrets et registre", "onglet": "Décrets", "carte": "Les ordres de l’Impératrice et d’Angie.", "desc": "Les ordres de l’Impératrice et d’Angie, l’IA de Teide, et le registre des lois." },
         "chantiers": { "nom": "Chantiers planétaires", "onglet": "Chantiers", "carte": "Tes dons pour la planète, en civisme.", "desc": "Financés par les dons des colons, pour toute la planète ; ils rapportent du civisme." },
-        "effort": { "nom": "EDG", "onglet": "EDG", "carte": "L’épreuve de la semaine de chaque ligue, et le rang des planètes.", "desc": "Chaque semaine, une épreuve par ligue. Les étoiles des meilleurs colons font le rang de leur planète, à la gloire de l’Impératrice." },
-        "classements": { "nom": "Classements", "onglet": "Classements", "carte": "Les colons, chaque ligue, le civisme, les étoiles.", "desc": "Les colons, chaque ligue, le civisme, les étoiles de ligue." },
+        "effort": { "nom": "EDG", "onglet": "EDG", "carte": "Les épreuves de ligue et la guerre des drapeaux de la semaine.", "desc": "Chaque semaine, l’Imperium oppose les trois planètes, à la gloire de l’Impératrice : les épreuves des cinq ligues, et la guerre des drapeaux.", "epreuves": "Épreuves de ligue", "drapeaux": "Guerre des drapeaux" },
+        "classements": { "nom": "Classements", "onglet": "Classements", "carte": "Les colons, chaque ligue, le civisme, les drapeaux, les étoiles.", "desc": "Les colons, chaque ligue, le civisme, les drapeaux, les étoiles de ligue." },
         "reseaux": { "nom": "Régie des réseaux", "onglet": "Réseaux", "carte": "Électricité, eau et gaz pour ta Centrale.", "desc": "Électricité, eau et gaz de ville : la Capitale branche ta Centrale à son réseau ; tu paies l’abonnement et ta consommation, chaque jour." },
         "usines": { "nom": "Usines de la Capitale", "onglet": "Usines", "carte": "Électricité, eau, gaz ; munitions, carburant et plaques du front.", "desc": "Les bâtiments qui produisent pour le front et pour la Régie : les bastions d’abord, les abonnés ensuite." }
       }
@@ -7098,6 +7094,10 @@
           "nom": "Civisme",
           "unite": "Points"
         },
+        "drapeaux": {
+          "nom": "Drapeaux",
+          "unite": "Points de drapeau"
+        },
         "etoiles": {
           "nom": "Étoiles",
           "unite": "Étoiles de ligue"
@@ -7119,6 +7119,48 @@
       "note_supports": "Heures passées par tes flottes en couverture chez un voisin, comptées depuis le 7 décembre 2026."
     },
     "effort": {
+      "charge": "On compte les drapeaux…",
+      "erreur": "L’EDG ne répond pas. Réessaie dans un moment.",
+      "ma_planete": "Ta planète",
+      "adversaire": "Adversaire",
+      "flag_points": "{n} points de drapeau",
+      "semaine": "Saison · {saison}",
+      "drapeaux": "Drapeaux",
+      "cloture": "clôture dans",
+      "transit": "Drapeaux en transit",
+      "transit_note": "Un drapeau volé voyage dans la soute : mets la flotte à 0 % (son état : dégâts à 100 %) pour qu’il rentre.",
+      "en_escale": "En escale à {ville}, attend l’ordre de rentrer.",
+      "eta": "Temps avant l’arrivée de l’étape en cours",
+      "emporte": "{qui} emporte le drapeau de {de} (vers {vers})",
+      "aucun_transit": "Aucun drapeau en chemin.",
+      "precedentes": "Saisons précédentes",
+      "s": "S{n}",
+      "gagnee": "Saison {n} gagnée par {planete}.",
+      "gagnee_bonus": "Saison {n} gagnée par {planete} : extraction +{ext} % et minerai exotique racheté +{exo} % jusqu’à jeudi soir.",
+      "egalite": "Saison {n} : égalité en tête, pas de gagnante.",
+      "aucune_semaine": "Pas encore de saison close.",
+      "rapporte": "Ce que rapporte la saison",
+      "rapporte_texte": "À la clôture, l’Imperium verse au Trésor public de chaque planète, selon les drapeaux que ses colons détiennent :",
+      "rapporte_rangs": ["Première", "Deuxième", "Troisième"],
+      "rapporte_note": "À égalité, les planètes se partagent les sommes de leurs rangs. Le Trésor finance les chantiers et les primes votés au Parlement.",
+      "recu": "{planete} a reçu {tx} à son Trésor public.",
+      "mon_drapeau": "Ton drapeau",
+      "reserve": "Réservé au grade Major. Tu es Recrue : ton drapeau arrive avec ce grade.",
+      "en_attendant": "En attendant : intercepte les voleurs, ou couvre une base en Support.",
+      "pas_encore": "Ton drapeau de la saison arrive à ta prochaine visite.",
+      "chez_moi": "À ta base. Un raid réussi contre ta colonie peut le prendre.",
+      "emporte_par": "Emporté par {chez}, encore dans sa soute.",
+      "chez_lui": "Chez {chez}. Pille sa colonie pour le reprendre.",
+      "en_chemin": "en chemin · F{n}",
+      "a_la_base": "à la base",
+      "mes_points": "Tes points de drapeau : {n}.",
+      "porte_drapeaux": "Porte-drapeaux de {planete}",
+      "drap": "{n} drap.",
+      "personne": "Personne pour l’instant.",
+      "regles_titre": "Règles de la saison",
+      "regles": "À l’ouverture de la saison : chaque colon Major reçoit son drapeau. Un raid réussi en prend un (3 au maximum, un par planète d’origine) ; il compte une fois rentré à la base. À la clôture (dans {temps}), la planète dont les colons en détiennent le plus gagne la saison ; les drapeaux d’autres colons gardés jusqu’au bout rapportent des points de drapeau."
+    },
+    "semaine_ligues": {
       "charge": "On compte les étoiles…",
       "erreur": "L’EDG ne répond pas. Réessaie dans un moment.",
       "ma_planete": "Ta planète",

@@ -22,11 +22,12 @@ export const INSTITUTIONS: Institution[] = [
   { id: 'reseaux', section: 'services', image: sRegie, vers: '/capitale/reseaux' },
   { id: 'chantiers', section: 'services', image: BANNIERES.chantier, vers: '/capitale/chantiers' },
   // Service consultatif. D984 : Preum's regroupe les missions et la commande du jour de la Capitale (D839) ; l'Avis
-  // de recherche (D602, D673) quitte la Métropole ; l'EDG (ex-Effort de guerre, D749) : les épreuves de ligue de la semaine (D1549).
+  // de recherche (D602, D673) quitte la Métropole ; l'EDG (ex-Effort de guerre, D749) regroupe les compétitions : les épreuves
+  // de ligue de la semaine et la guerre des drapeaux (D1550).
   { id: 'preums', section: 'consultatif', image: hPreums, vers: '/capitale/preums' },
   { id: 'classements', section: 'consultatif', image: BANNIERES.spatioport, vers: '/capitale/classements' },
   { id: 'avis', section: 'consultatif', image: hAvis, vers: '/capitale/avis' },
-  { id: 'effort', section: 'consultatif', image: sEffort, vers: '/capitale/effort' },
+  { id: 'effort', section: 'consultatif', image: sEffort, vers: '/capitale/epreuves' },
   // Politique.
   { id: 'parlement', section: 'politique', image: IMAGES.capitale, vers: '/capitale/parlement' },
   { id: 'decrets', section: 'politique', image: BANNIERES.commandement, vers: '/capitale/decrets' },

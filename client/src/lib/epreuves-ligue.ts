@@ -11,7 +11,7 @@ import { jeu } from './base.svelte';
 import { nombre, remplir } from './format';
 import { monnaie } from './monnaie.svelte';
 
-export const CHEMIN_EDG = '/capitale/effort';
+export const CHEMIN_EPREUVES = '/capitale/epreuves';
 export const LIGUES: Ligue[] = ['raider', 'trader', 'worker', 'support', 'logistic'];
 export const COULEURS: Record<Ligue, string> = { raider: '#ff8a8d', trader: '#7fb2ff', worker: '#f0b429', support: '#5fe0a0', logistic: '#c9a2ff' };
 export const NOMS: Record<Ligue, { nom: string }> = textes.jeu.ligues.liste;

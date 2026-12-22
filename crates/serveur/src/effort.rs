@@ -1,67 +1,196 @@
-//! D1549 : les épreuves de ligue de la semaine (l'EDG de la Capitale), à la place de la guerre des drapeaux (D699). Le moteur
-//! fabrique et juge les épreuves (`moteur::epreuves_ligue`) ; le serveur tient les étoiles de chaque colon (`etoiles_ligue`),
-//! celles de sa planète, et verse à la clôture la somme de chaque Trésor (D1422).
+//! L'Effort de Guerre (BIBLE §13, D699), première version : les drapeaux de la semaine, qui lient
+//! plusieurs bases et plusieurs planètes. Le moteur dit les règles (`moteur::effort`) ; le serveur tient
+//! la table `drapeaux` : il donne son drapeau à chaque colon Major, le fait prendre par un raid réussi,
+//! le dépose à la base quand la flotte qui le porte rentre, et le rend à son colon si elle tombe.
 
 use std::collections::BTreeMap;
 
 use axum::extract::State;
 use axum::Json;
-use moteur::effort;
+use moteur::effort::{self, Drapeau, Porteuse};
 use moteur::etat::EtatBase;
-use moteur::types::Ligue;
 use serde::Serialize;
 use ts_rs::TS;
 use uuid::Uuid;
 
-use crate::bases::maintenant_ms;
+use crate::bases::{lire_etat, maintenant_ms};
 use crate::comptes::Connecte;
 use crate::erreurs::{ErreurApi, Resultat};
 use crate::etat::Etat;
 
-/// Les colons montrés pour chaque ligue de la planète du joueur.
-const COLONS: usize = 5;
-
-/// La semaine en cours (temps réel, comme le Parlement).
+/// La semaine de l'Effort de Guerre en cours (temps réel, comme le Parlement).
 pub(crate) fn semaine_reelle() -> i64 {
     effort::semaine(maintenant_ms().div_euclid(1000))
 }
 
-/// Le nom d'une ligue dans la base de données (celui de ses données).
-fn nom_ligue(ligue: Ligue) -> String {
-    serde_json::to_value(ligue)
-        .ok()
-        .and_then(|v| v.as_str().map(str::to_string))
-        .unwrap_or_default()
-}
-
-/// Après une action : les étoiles que le colon a cette semaine à l'épreuve de sa ligue.
-pub(crate) async fn relever(
+/// Donne son drapeau de la semaine au colon Major qui ne l'a pas encore reçu.
+pub(crate) async fn donner(
     connexion: &mut sqlx::PgConnection,
     base: Uuid,
     planete: &str,
     etat: &EtatBase,
-    instant: i64,
+    semaine: i64,
 ) -> Resultat<()> {
-    let Some(s) = moteur::epreuves_ligue::en_cours(etat, instant) else {
+    if moteur::vue::grade(etat) != moteur::vue::Grade::Major {
         return Ok(());
-    };
+    }
     sqlx::query(
-        "insert into etoiles_ligue (semaine, base, planete, ligue, etoiles) values ($1, $2, $3, $4, $5) \
-         on conflict (semaine, base) do update set planete = $3, ligue = $4, etoiles = $5, gagnees_le = now() \
-         where (etoiles_ligue.planete, etoiles_ligue.ligue, etoiles_ligue.etoiles) \
-           is distinct from ($3, $4, $5)",
+        "insert into drapeaux (semaine, colon, origine, detenteur) values ($1, $2, $3, $2) \
+         on conflict do nothing",
     )
-    .bind(semaine_reelle())
+    .bind(semaine)
     .bind(base)
     .bind(planete)
-    .bind(nom_ligue(s.ligue))
-    .bind(i32::try_from(s.etoiles).unwrap_or(i32::MAX))
     .execute(&mut *connexion)
     .await?;
     Ok(())
 }
 
-/// La semaine close juste avant, versée une seule fois au Trésor public de chaque planète, selon son rang (D1422).
+/// Les drapeaux de la semaine que détient une base : (colon, nom du colon, origine, flotte).
+async fn detenus(
+    connexion: &mut sqlx::PgConnection,
+    base: Uuid,
+    semaine: i64,
+) -> Resultat<Vec<(Uuid, String, String, Option<i32>)>> {
+    Ok(sqlx::query_as(
+        "select d.colon, b.nom, d.origine, d.flotte from drapeaux d join bases b on b.id = d.colon \
+         where d.semaine = $1 and d.detenteur = $2 order by b.nom",
+    )
+    .bind(semaine)
+    .bind(base)
+    .fetch_all(&mut *connexion)
+    .await?)
+}
+
+/// Un raid réussi de la flotte `n` de `a` contre `c` (D699) : il prend un drapeau, s'il y en a un à
+/// prendre ; il passe dans la soute de la flotte. Le journal des deux bases le dit.
+pub(crate) async fn prendre(
+    connexion: &mut sqlx::PgConnection,
+    (a, nom_a, planete_a, etat_a): (Uuid, &str, &str, &mut EtatBase),
+    (c, nom_c, planete_c, etat_c): (Uuid, &str, &str, &mut EtatBase),
+    n: usize,
+    instant: i64,
+) -> Resultat<()> {
+    let semaine = semaine_reelle();
+    donner(connexion, a, planete_a, etat_a, semaine).await?;
+    donner(connexion, c, planete_c, etat_c, semaine).await?;
+    let chez = detenus(connexion, c, semaine).await?;
+    let a_moi = detenus(connexion, a, semaine).await?;
+    let vers = |l: &[(Uuid, String, String, Option<i32>)]| -> Vec<Drapeau> {
+        l.iter()
+            .map(|(_, nom, origine, _)| Drapeau {
+                colon: nom.clone(),
+                origine: origine.clone(),
+            })
+            .collect()
+    };
+    // Seuls ceux qui sont à la base de la colonie se prennent (pas ceux encore dans ses soutes).
+    let a_la_base: Vec<_> = chez.iter().filter(|d| d.3.is_none()).cloned().collect();
+    let Some(i) = effort::a_prendre(&vers(&a_la_base), nom_a, nom_c, &vers(&a_moi)) else {
+        return Ok(());
+    };
+    let (colon, nom_colon, _, _) = &a_la_base[i];
+    sqlx::query(
+        "update drapeaux set detenteur = $3, flotte = $4, pris_le = now() \
+         where semaine = $1 and colon = $2",
+    )
+    .bind(semaine)
+    .bind(colon)
+    .bind(a)
+    .bind(i32::try_from(n).unwrap_or(i32::MAX))
+    .execute(&mut *connexion)
+    .await?;
+    moteur::journal::noter(
+        etat_a,
+        instant,
+        moteur::journal::Evenement::DrapeauPris {
+            flotte: n,
+            colon: nom_colon.clone(),
+            cible: nom_c.to_string(),
+        },
+    );
+    moteur::journal::noter(
+        etat_c,
+        instant,
+        moteur::journal::Evenement::DrapeauVole {
+            par: nom_a.to_string(),
+            colon: nom_colon.clone(),
+        },
+    );
+    Ok(())
+}
+
+/// La flotte `n` de la base est tombée (D699) : les drapeaux qu'elle portait rentrent chez leurs
+/// colons. Rend leur nombre.
+pub(crate) async fn rendre(
+    connexion: &mut sqlx::PgConnection,
+    base: Uuid,
+    n: usize,
+) -> Resultat<u32> {
+    let rendus = sqlx::query(
+        "update drapeaux set detenteur = colon, flotte = null, pris_le = null \
+         where detenteur = $1 and flotte = $2",
+    )
+    .bind(base)
+    .bind(i32::try_from(n).unwrap_or(i32::MAX))
+    .execute(&mut *connexion)
+    .await?;
+    Ok(u32::try_from(rendus.rows_affected()).unwrap_or(u32::MAX))
+}
+
+/// Les flottes de la base qui portent des drapeaux (D699) : rentrées, elles les déposent ; tombées
+/// (ou parties), elles les perdent. Le journal le dit.
+pub(crate) async fn deposer(
+    connexion: &mut sqlx::PgConnection,
+    base: Uuid,
+    etat: &mut EtatBase,
+    instant: i64,
+) -> Resultat<()> {
+    let flottes: Vec<i32> = sqlx::query_scalar(
+        "select distinct flotte from drapeaux where detenteur = $1 and flotte is not null",
+    )
+    .bind(base)
+    .fetch_all(&mut *connexion)
+    .await?;
+    for fl in flottes {
+        let n = usize::try_from(fl).unwrap_or(usize::MAX);
+        match effort::porteuse(etat.donnees(), etat, n) {
+            Porteuse::EnChemin => {}
+            Porteuse::Rentree => {
+                let poses = sqlx::query(
+                    "update drapeaux set flotte = null where detenteur = $1 and flotte = $2",
+                )
+                .bind(base)
+                .bind(fl)
+                .execute(&mut *connexion)
+                .await?;
+                let n_drapeaux = u32::try_from(poses.rows_affected()).unwrap_or(u32::MAX);
+                moteur::journal::noter(
+                    etat,
+                    instant,
+                    moteur::journal::Evenement::DrapeauxDeposes {
+                        flotte: n,
+                        n: n_drapeaux,
+                    },
+                );
+            }
+            Porteuse::Tombee | Porteuse::Partie => {
+                let perdus = rendre(connexion, base, n).await?;
+                moteur::journal::noter(
+                    etat,
+                    instant,
+                    moteur::journal::Evenement::DrapeauxPerdus {
+                        flotte: n,
+                        n: perdus,
+                    },
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
+/// D1422 : la semaine close juste avant, versée une seule fois au Trésor public de chaque planète, selon son rang.
 pub(crate) async fn verser_gains(connexion: &mut sqlx::PgConnection) -> Resultat<()> {
     let semaine = semaine_reelle() - 1;
     let deja: bool =
@@ -72,8 +201,13 @@ pub(crate) async fn verser_gains(connexion: &mut sqlx::PgConnection) -> Resultat
     if deja {
         return Ok(());
     }
-    let liste = totaux(&camps(connexion, semaine).await?);
-    for (planete, tx) in effort::gains(moteur::donnees::donnees(), &liste) {
+    let sc = scores(connexion, semaine).await?;
+    let liste: Vec<(String, u32)> = camps(&sc, &BTreeMap::new())
+        .into_iter()
+        .map(|c| (c.planete, c.drapeaux))
+        .collect();
+    for (planete, tx) in effort::gains(&moteur::donnees::donnees().capitale.effort.gains_tx, &liste)
+    {
         let versee = sqlx::query(
             "insert into gains_drapeaux (semaine, planete, tx) values ($1, $2, $3) on conflict do nothing",
         )
@@ -89,7 +223,8 @@ pub(crate) async fn verser_gains(connexion: &mut sqlx::PgConnection) -> Resultat
     Ok(())
 }
 
-/// La victoire de la planète (D800), tant que ses bonus durent : la gagnante de la semaine close juste avant.
+/// La victoire de la planète à l'Effort de Guerre (D800), tant que ses bonus durent : la gagnante de la
+/// semaine close juste avant.
 pub(crate) async fn victoire(
     connexion: &mut sqlx::PgConnection,
     planete: &str,
@@ -98,7 +233,11 @@ pub(crate) async fn victoire(
     let Some(v) = effort::victoire_a(d, maintenant_ms().div_euclid(1000)) else {
         return Ok(None);
     };
-    let liste = totaux(&camps(connexion, v.semaine).await?);
+    let sc = scores(connexion, v.semaine).await?;
+    let liste: Vec<(String, u32)> = camps(&sc, &BTreeMap::new())
+        .into_iter()
+        .map(|c| (c.planete, c.drapeaux))
+        .collect();
     Ok((effort::gagnante(&liste).as_deref() == Some(planete)).then_some(v))
 }
 
@@ -122,27 +261,73 @@ pub(crate) async fn ecrire_victoire(
     Ok(())
 }
 
-/// Les étoiles d'une planète pour une semaine : celles des meilleurs colons de chaque ligue.
+/// Le score d'une planète pour une semaine (D699).
 #[derive(Serialize, TS)]
 #[ts(export)]
 pub struct CampEffort {
     pub planete: String,
-    pub etoiles: u32,
-    #[ts(type = "Partial<Record<import(\"./Ligue\").Ligue, number>>")]
-    pub par_ligue: BTreeMap<String, u32>,
+    /// Les drapeaux que ses colons détiennent à leur base.
+    pub drapeaux: u32,
+    /// Les Flag Points de ses colons, toutes semaines closes : un par drapeau d'un autre colon gardé
+    /// jusqu'à la clôture.
+    pub flag_points: u32,
 }
 
-/// Un colon de la planète du joueur et ses étoiles de la semaine.
+/// Un drapeau en transit dans une soute (D699).
 #[derive(Serialize, TS)]
 #[ts(export)]
-pub struct ColonEtoiles {
-    pub nom: String,
-    pub ligue: Ligue,
-    pub etoiles: u32,
-    pub moi: bool,
+pub struct DrapeauTransit {
+    /// La base dont la flotte l'emporte, et sa planète.
+    pub porteur: String,
+    pub planete_porteur: String,
+    /// Le colon à qui il appartient, et sa planète.
+    pub colon: String,
+    pub origine: String,
+    /// En route vers sa base (D805) : le départ et l'arrivée de l'étape (saut de retour ou trajet).
+    #[ts(optional, type = "number")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub depart: Option<i64>,
+    #[ts(optional, type = "number")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub arrivee: Option<i64>,
+    /// En escale dans cette Métropole d'une autre planète : elle attend l'ordre de rentrer.
+    #[ts(optional)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub escale: Option<String>,
 }
 
-/// Une semaine close : les étoiles de chaque planète, et la gagnante.
+/// Un drapeau que détient le joueur, d'un autre colon (D699).
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct DrapeauTenu {
+    pub colon: String,
+    pub origine: String,
+    /// Le numéro de la flotte qui le ramène, s'il est encore en chemin.
+    #[ts(optional)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub flotte: Option<i32>,
+}
+
+/// Où est le drapeau du joueur (D699) : chez qui, et la flotte qui l'emporte s'il est en chemin.
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct MonDrapeau {
+    pub chez: String,
+    pub a_moi: bool,
+    #[ts(optional)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub flotte: Option<i32>,
+}
+
+/// Un porte-drapeau de la planète du joueur : ses drapeaux à la base.
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct PorteDrapeau {
+    pub nom: String,
+    pub drapeaux: u32,
+}
+
+/// Une semaine close : les drapeaux de chaque planète, et la gagnante.
 #[derive(Serialize, TS)]
 #[ts(export)]
 pub struct SemaineEffort {
@@ -157,7 +342,7 @@ pub struct SemaineEffort {
     pub gain_tx: i64,
 }
 
-/// La page de l'EDG : la semaine en cours, ses planètes, les colons de celle du joueur et les semaines closes.
+/// La page de l'Effort de Guerre (D699, maquette « Capitale · Effort de Guerre »).
 #[derive(Serialize, TS)]
 #[ts(export)]
 pub struct EffortGuerre {
@@ -170,8 +355,17 @@ pub struct EffortGuerre {
     #[ts(type = "number")]
     pub maintenant: i64,
     pub camps: Vec<CampEffort>,
-    /// Les meilleurs de chaque ligue, sur la planète du joueur.
-    pub colons: Vec<ColonEtoiles>,
+    pub transit: Vec<DrapeauTransit>,
+    /// Le joueur a le grade qu'il faut pour avoir un drapeau (Major).
+    pub a_le_grade: bool,
+    /// Où est son drapeau : chez lui, ou chez qui (et en chemin ou non). Absent : pas de drapeau.
+    #[ts(optional)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mon_drapeau: Option<MonDrapeau>,
+    /// Les drapeaux d'autres colons qu'il détient.
+    pub tenus: Vec<DrapeauTenu>,
+    pub flag_points: u32,
+    pub porte_drapeaux: Vec<PorteDrapeau>,
     /// Les semaines closes, la plus récente d'abord (5 au plus).
     pub semaines: Vec<SemaineEffort>,
     /// La victoire de la planète du joueur, tant que ses bonus durent (D800).
@@ -180,45 +374,36 @@ pub struct EffortGuerre {
     pub victoire: Option<effort::Victoire>,
 }
 
-/// Les étoiles de chaque planète ouverte aux colons, pour une semaine.
-async fn camps(connexion: &mut sqlx::PgConnection, semaine: i64) -> Resultat<Vec<CampEffort>> {
-    let meilleurs = moteur::donnees::donnees().epreuves_ligue.meilleurs;
-    let lignes: Vec<(String, String, i64)> = sqlx::query_as(
-        "select planete, ligue, sum(etoiles) from ( \
-           select planete, ligue, etoiles, \
-             row_number() over (partition by planete, ligue order by etoiles desc) as rang \
-           from etoiles_ligue where semaine = $1) e \
-         where rang <= $2 group by planete, ligue",
+/// Les drapeaux d'une semaine détenus à la base, par planète du détenteur.
+async fn scores(
+    connexion: &mut sqlx::PgConnection,
+    semaine: i64,
+) -> Resultat<BTreeMap<String, u32>> {
+    let lignes: Vec<(String, i64)> = sqlx::query_as(
+        "select b.planete, count(*) from drapeaux d join bases b on b.id = d.detenteur \
+         where d.semaine = $1 and d.flotte is null group by b.planete",
     )
     .bind(semaine)
-    .bind(i64::try_from(meilleurs).unwrap_or(i64::MAX))
     .fetch_all(&mut *connexion)
     .await?;
-    Ok(moteur::donnees::PLANETES_OUVERTES
-        .iter()
-        .map(|p| {
-            let par_ligue: BTreeMap<String, u32> = lignes
-                .iter()
-                .filter(|l| l.0 == *p)
-                .map(|l| (l.1.clone(), u32::try_from(l.2).unwrap_or(u32::MAX)))
-                .collect();
-            CampEffort {
-                planete: (*p).to_string(),
-                etoiles: par_ligue.values().sum(),
-                par_ligue,
-            }
-        })
+    Ok(lignes
+        .into_iter()
+        .map(|(p, n)| (p, u32::try_from(n).unwrap_or(u32::MAX)))
         .collect())
 }
 
-fn totaux(camps: &[CampEffort]) -> Vec<(String, u32)> {
-    camps
+fn camps(scores: &BTreeMap<String, u32>, points: &BTreeMap<String, u32>) -> Vec<CampEffort> {
+    moteur::donnees::PLANETES_OUVERTES
         .iter()
-        .map(|c| (c.planete.clone(), c.etoiles))
+        .map(|p| CampEffort {
+            planete: (*p).to_string(),
+            drapeaux: scores.get(*p).copied().unwrap_or(0),
+            flag_points: points.get(*p).copied().unwrap_or(0),
+        })
         .collect()
 }
 
-/// `GET /api/effort` — les épreuves de ligue de la semaine (D1549).
+/// `GET /api/effort` — la course aux drapeaux de la semaine (D699).
 pub async fn effort(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json<EffortGuerre>> {
     let maintenant = maintenant_ms().div_euclid(1000);
     let semaine = effort::semaine(maintenant);
@@ -229,39 +414,83 @@ pub async fn effort(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Js
             .fetch_optional(&mut *transaction)
             .await?;
     let (base_id, planete) = moi.ok_or(ErreurApi::Introuvable)?;
-    let lignes: Vec<(Uuid, String, String, i32)> = sqlx::query_as(
-        "select base, nom, ligue, etoiles from ( \
-           select e.base, b.nom, e.ligue, e.etoiles, \
-             row_number() over (partition by e.ligue order by e.etoiles desc, e.gagnees_le) as rang \
-           from etoiles_ligue e join bases b on b.id = e.base \
-           where e.semaine = $1 and e.planete = $2 and e.etoiles > 0) x \
-         where rang <= $3 or base = $4 order by ligue, rang",
+    // Chaque colon Major reçoit son drapeau de la semaine.
+    let bases: Vec<(Uuid, String, String)> =
+        sqlx::query_as("select id, planete, etat::text from bases")
+            .fetch_all(&mut *transaction)
+            .await?;
+    let mut a_le_grade = false;
+    for (id, p, texte) in &bases {
+        let Ok(e) = lire_etat(texte) else {
+            continue;
+        };
+        if *id == base_id {
+            a_le_grade = moteur::vue::grade(&e) == moteur::vue::Grade::Major;
+        }
+        donner(&mut transaction, *id, p, &e, semaine).await?;
+    }
+    // Les Flag Points : les drapeaux d'autres colons détenus à la base à la clôture des semaines passées.
+    let fp: Vec<(Uuid, String, i64)> = sqlx::query_as(
+        "select b.id, b.planete, count(*) from drapeaux d join bases b on b.id = d.detenteur \
+         where d.semaine < $1 and d.flotte is null and d.colon <> d.detenteur group by b.id, b.planete",
+    )
+    .bind(semaine)
+    .fetch_all(&mut *transaction)
+    .await?;
+    let mut points_planete: BTreeMap<String, u32> = BTreeMap::new();
+    let mut flag_points = 0;
+    for (id, p, n) in fp {
+        let n = u32::try_from(n).unwrap_or(u32::MAX);
+        *points_planete.entry(p).or_insert(0) += n;
+        if id == base_id {
+            flag_points = n;
+        }
+    }
+    let actuels = scores(&mut transaction, semaine).await?;
+    let transit: Vec<(String, String, String, String, String, Option<i32>)> = sqlx::query_as(
+        "select p.nom, p.planete, c.nom, d.origine, p.etat::text, d.flotte from drapeaux d \
+         join bases p on p.id = d.detenteur join bases c on c.id = d.colon \
+         where d.semaine = $1 and d.flotte is not null order by d.pris_le",
+    )
+    .bind(semaine)
+    .fetch_all(&mut *transaction)
+    .await?;
+    let mien: Option<(String, Uuid, Option<i32>)> = sqlx::query_as(
+        "select b.nom, b.id, d.flotte from drapeaux d join bases b on b.id = d.detenteur \
+         where d.semaine = $1 and d.colon = $2",
+    )
+    .bind(semaine)
+    .bind(base_id)
+    .fetch_optional(&mut *transaction)
+    .await?;
+    let tenus = detenus(&mut transaction, base_id, semaine)
+        .await?
+        .into_iter()
+        .filter(|d| d.0 != base_id)
+        .map(|(_, colon, origine, flotte)| DrapeauTenu {
+            colon,
+            origine,
+            flotte,
+        })
+        .collect();
+    let porteurs: Vec<(String, i64)> = sqlx::query_as(
+        "select b.nom, count(*) from drapeaux d join bases b on b.id = d.detenteur \
+         where d.semaine = $1 and d.flotte is null and b.planete = $2 \
+         group by b.nom order by count(*) desc, b.nom limit 10",
     )
     .bind(semaine)
     .bind(&planete)
-    .bind(COLONS as i64)
-    .bind(base_id)
     .fetch_all(&mut *transaction)
     .await?;
-    let colons = lignes
-        .into_iter()
-        .filter_map(|(id, nom, ligue, etoiles)| {
-            Some(ColonEtoiles {
-                nom,
-                ligue: serde_json::from_value(serde_json::Value::String(ligue)).ok()?,
-                etoiles: u32::try_from(etoiles).unwrap_or(0),
-                moi: id == base_id,
-            })
-        })
-        .collect();
     verser_gains(&mut transaction).await?;
     let mut semaines = Vec::new();
     for s in (semaine - 5..semaine).rev() {
-        let c = camps(&mut transaction, s).await?;
-        let liste = totaux(&c);
-        if liste.iter().all(|x| x.1 == 0) {
+        let sc = scores(&mut transaction, s).await?;
+        if sc.is_empty() {
             continue;
         }
+        let c = camps(&sc, &BTreeMap::new());
+        let liste: Vec<(String, u32)> = c.iter().map(|k| (k.planete.clone(), k.drapeaux)).collect();
         semaines.push(SemaineEffort {
             semaine: s,
             gagnante: effort::gagnante(&liste),
@@ -276,16 +505,57 @@ pub async fn effort(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Js
             camps: c,
         });
     }
-    let page = EffortGuerre {
+    let victoire = victoire(&mut transaction, &planete).await?;
+    transaction.commit().await?;
+    Ok(Json(EffortGuerre {
+        planete,
         semaine,
         cloture: effort::cloture(maintenant),
         maintenant,
-        camps: camps(&mut transaction, semaine).await?,
-        colons,
+        camps: camps(&actuels, &points_planete),
+        transit: transit
+            .into_iter()
+            .map(|(porteur, planete_porteur, colon, origine, etat, flotte)| {
+                // D805 : où en est la flotte porteuse.
+                let n = flotte.and_then(|n| usize::try_from(n).ok());
+                let retour = match (lire_etat(&etat), n) {
+                    (Ok(e), Some(n)) => effort::retour(&e, n, maintenant),
+                    _ => effort::Retour::Arretee,
+                };
+                let (depart, arrivee, escale) = match retour {
+                    effort::Retour::EnRoute { depart, arrivee } => {
+                        (Some(depart), Some(arrivee), None)
+                    }
+                    effort::Retour::Escale { ville } => (None, None, Some(ville)),
+                    effort::Retour::Arretee => (None, None, None),
+                };
+                DrapeauTransit {
+                    porteur,
+                    planete_porteur,
+                    colon,
+                    origine,
+                    depart,
+                    arrivee,
+                    escale,
+                }
+            })
+            .collect(),
+        a_le_grade,
+        mon_drapeau: mien.map(|(chez, id, flotte)| MonDrapeau {
+            chez,
+            a_moi: id == base_id,
+            flotte,
+        }),
+        tenus,
+        flag_points,
+        porte_drapeaux: porteurs
+            .into_iter()
+            .map(|(nom, n)| PorteDrapeau {
+                nom,
+                drapeaux: u32::try_from(n).unwrap_or(u32::MAX),
+            })
+            .collect(),
         semaines,
-        victoire: victoire(&mut transaction, &planete).await?,
-        planete,
-    };
-    transaction.commit().await?;
-    Ok(Json(page))
+        victoire,
+    }))
 }

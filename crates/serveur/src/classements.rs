@@ -56,13 +56,14 @@ pub struct ClassementsCapitale {
 
 /// Les classements et la ligue qu'ils retiennent (comme la maquette : Raiders, Traders, Workers,
 /// Supports ne classent que les colons de leur ligue).
-const SORTES: [(&str, Option<&str>); 7] = [
+const SORTES: [(&str, Option<&str>); 8] = [
     ("colons", None),
     ("raiders", Some("raider")),
     ("traders", Some("trader")),
     ("workers", Some("worker")),
     ("supports", Some("support")),
     ("civisme", None),
+    ("drapeaux", None),
     ("etoiles", None),
 ];
 
@@ -108,6 +109,10 @@ async fn valeurs(connexion: &mut PgConnection, sorte: &str) -> Result<Vec<Classe
         "civisme" => {
             Some("select base_id, sum(points)::bigint from chantier_dons group by base_id")
         }
+        "drapeaux" => Some(
+            "select detenteur, count(*) from drapeaux \
+             where semaine < $1 and flotte is null and colon <> detenteur group by detenteur",
+        ),
         // D1549 : les étoiles gagnées aux épreuves de ligue, toutes semaines confondues.
         "etoiles" => Some(
             "select base, sum(etoiles)::bigint from etoiles_ligue where etoiles > 0 group by base",
@@ -115,12 +120,17 @@ async fn valeurs(connexion: &mut PgConnection, sorte: &str) -> Result<Vec<Classe
         _ => None,
     };
     let par_base: HashMap<Uuid, f64> = match requete {
-        Some(sql) => sqlx::query_as::<_, (Uuid, i64)>(sql)
-            .fetch_all(&mut *connexion)
-            .await?
-            .into_iter()
-            .map(|(id, n)| (id, n as f64))
-            .collect(),
+        Some(sql) => {
+            let mut q = sqlx::query_as::<_, (Uuid, i64)>(sql);
+            if sorte == "drapeaux" {
+                q = q.bind(crate::effort::semaine_reelle());
+            }
+            q.fetch_all(&mut *connexion)
+                .await?
+                .into_iter()
+                .map(|(id, n)| (id, n as f64))
+                .collect()
+        }
         None => HashMap::new(),
     };
     Ok(bases

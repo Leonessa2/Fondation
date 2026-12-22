@@ -17,7 +17,7 @@
   const planetes: Record<string, string> = textes.jeu.planetes;
   const ligues: Record<string, { nom: string }> = textes.jeu.ligues.liste;
   const COULEURS_LIGUE: Record<string, string> = { raider: '#ff8a8d', trader: '#7fb2ff', worker: '#f0b429', support: '#5fe0a0' };
-  const SORTES = ['colons', 'raiders', 'traders', 'workers', 'supports', 'civisme', 'etoiles'] as const;
+  const SORTES = ['colons', 'raiders', 'traders', 'workers', 'supports', 'civisme', 'drapeaux', 'etoiles'] as const;
   const PORTEES = ['teide', 'aliare', 'celean', 'systeme'] as const;
   const noms: Record<string, { nom: string; unite: string }> = t.sortes;
 

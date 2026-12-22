@@ -389,7 +389,6 @@ pub enum Evenement {
         #[ts(optional, type = "number")]
         retour: Option<i64>,
     },
-    /// D1549 : il n'y a plus de drapeaux ; ces quatre lignes restent pour lire les journaux d'avant.
     /// Effort de Guerre (D699) : le raid a pris un drapeau ; il voyage dans la soute jusqu'à la base.
     DrapeauPris {
         flotte: usize,

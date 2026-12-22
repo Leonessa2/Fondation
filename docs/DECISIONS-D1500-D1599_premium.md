@@ -226,16 +226,33 @@ PROVISOIRE : tous les chiffres de D1536 et D1537.
 - Mesuré (`banc_des_modules_de_tir`) : contre des hordes moyennes, 98 à 100 % repoussées avec ou sans module, mais 2,2 à 2,7 points de dégâts au lieu de 3,1 ; contre des hordes fortes, 17 à 100 % repoussées au lieu de 0 à 66 %.
 - Un module occupe **1 CPU** (`module_cpu`) : voir la mesure à la fin de D1549.
 
-**D1549 · 22/12/2026 · Les épreuves de ligue, à la place de la guerre des drapeaux.** Remplace la guerre des drapeaux de D1422 et D1525.
+**D1549 · 22/12/2026 · Les épreuves de ligue.** D’abord à la place de la guerre des drapeaux (D1422, D1525) ; **corrigé par D1550** : en plus d’elle.
 - Preda : « on pourrai imaginer a la place de la guerre des drapeaux, une epreuve de league, chaque league aurai ces epreuvres, celle que ta créer "epreuves de l'ordre" serai pour les workers ».
 - Page EDG de la Capitale. Chaque semaine, du mardi au lundi, une épreuve par ligue, la même pour tous ses colons sur toutes les planètes. **Raider** : une flotte prêtée contre une horde, vue en replay. **Trader** : une tournée de marchés. **Worker** : une pièce à monter. **Support** : couvrir les postes du front. **Logistic** : un convoi à livrer.
 - Trois objectifs, une étoile chacun, calculés par le jeu à partir de la meilleure réponse trouvée : toujours atteignables. Le serveur rejoue chaque réponse. 150 TX par étoile, une fois.
-- Les étoiles des 3 meilleurs de chaque ligue font le total de la planète ; à la clôture, 10 000, 6 000 et 4 000 TX au Trésor public.
-- Tout colon peut essayer les cinq. Seul un colon de la ligue présente sa réponse, donc à partir du Commandement 25 (D614, inchangé). Les 12 montages de l'Ordre et leurs records restent, pour les Workers.
-- Au passage de la mise à jour, les drapeaux de la semaine en cours sont perdus.
+- Les étoiles des 3 meilleurs de chaque ligue font le total de la planète ; à la clôture, une somme au Trésor public (5 000, 3 000 et 2 000 TX depuis D1550).
+- Tout colon peut essayer les cinq. Seul un colon de la ligue présente sa réponse, donc à partir du niveau du Commandement qui ouvre les ligues (4 depuis D1552). Les 12 montages de l'Ordre et leurs records restent, pour les Workers.
 - Données : `donnees/epreuves_ligue.toml`. Migration `0086`. Banc : `banc_des_epreuves_de_ligue`.
 
 **Trouvé en vérifiant D1545 à D1549 (22/12/2026).**
 - **Horde qui passe sans combattre** (ancien défaut, aussi sur le site de test) : une petite horde aérienne n'avait parfois que des nuées, qui ne frappent que dans les airs (D842). Aucun tir, une victoire pour rien, et un replay qui dit « Ce combat ne peut pas être rejoué ». Une horde garde maintenant toujours de quoi frapper le sol ; un ancien combat sans tir ne propose plus de replay. Essai : `une_petite_horde_aerienne_frappe_quand_meme`.
 - **Module de tir : 1 CPU au lieu de 2.** Simulateur, 14 jours, trois graines, huit profils : à 2 CPU, 6 % de niveaux en moins que sans module ; à 1 CPU, 2 %. Le simulateur ne mesure que ce coût : ses vagues arrivent avant l'achat du module. Le gain en défense vient du banc (D1548).
 - Le simulateur ne sait pas réveiller un nid (il n'a pas de serveur).
+
+**D1550 · 22/12/2026 · Les épreuves de ligue en plus de la guerre des drapeaux.** Corrige D1549.
+- Preda : « l'epreuve de ligue ne doit pas remplacer la guerre des drapeaux, elle doit etre en plus et toute les ligue en meme temps une fois par semaine ».
+- La guerre des drapeaux est revenue telle qu'avant : drapeaux pris en raid, transit, saison gagnée, 10 000, 6 000 et 4 000 TX au Trésor public.
+- Les cinq épreuves de ligue sont ouvertes en même temps, une fois par semaine, sur la même semaine que les drapeaux (du mardi au lundi). Elles versent leur propre somme au Trésor public : 5 000, 3 000 et 2 000 TX (la moitié, choix provisoire).
+- L'EDG, à la Capitale, a deux onglets : « Épreuves de ligue » et « Guerre des drapeaux ». Les Classements ont les deux : Drapeaux et Étoiles.
+- Route `GET /api/epreuves/ligue` pour les étoiles, `GET /api/effort` pour les drapeaux. Migration `0087` (`gains_epreuves`).
+- Les drapeaux de la semaine en cours : « pas grave il n'y a pas de réel joueur juste des alpha testeur amis ». Ils ne sont finalement pas perdus.
+
+**D1551 · 22/12/2026 · Périmètre sans places libres, module à part, dégâts dans la barre du haut.** Corrige D1535 et D1548.
+- Preda : « pas besoin de montré les place libre ». Le Périmètre, le bouclier et le radar ne montrent plus que ce qui est posé ; le compte de la ligne (2 / 3) dit la place qui reste. Tout se pose depuis l'inventaire (D1151) ; quand plusieurs lignes ont de la place, la fiche demande laquelle.
+- Preda : « les modules doivent etre présenter dans les lignes mais de façon un peut séparer des items pour pas qu'on les melange ». Une ligne par rangée : ses tourelles, un trait, puis « Module de tir » et le module.
+- Preda : « il manque dans le header la signalisation de la barre de degat ». Les dégâts sont toujours dans la barre du haut, même à 0 %, avec leur barre rouge ; l'état a la sienne. Change D1432 et D1521, qui cachaient les dégâts à 0 %.
+
+**D1552 · 22/12/2026 · Les ligues s'ouvrent au Commandement niveau 4.** Remplace le niveau 25 de D614.
+- Preda : « donne l'acces au league assez tot ».
+- Mesuré au simulateur (14 jours, 3 tirages, joueurs qui visent leur ligue) : le deuxième jour pour qui vient trois fois par jour, le quatrième ou cinquième pour qui vient une fois par jour, vers le sixième pour qui joue surtout le week-end, du dixième au treizième pour l'occasionnel. Au niveau 5, le joueur d'une visite par jour attendrait le huitième.
+- La Chambre de Commerce dit le niveau demandé et mène au Commandement. Dans le carnet, le but de la ligue vient avant la suite et donne 1 500 TX ; les 5 000 TX passent au Commandement 10.

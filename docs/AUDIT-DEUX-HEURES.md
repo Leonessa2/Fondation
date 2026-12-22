@@ -190,10 +190,12 @@ Ce qu'il ne faut pas toucher, selon lui : le réveil de la base, le replay 3D, l
 | Ordres de tir, plan de défense, ordres de raid | Non ; une de ces fonctions, plus tard, par un module posé sur une ligne | Retirés ; quatre modules de tir (D1545, D1548) |
 | L'Appeau et ses paliers | Non ; oui en missions de la Capitale | « Soulager le front » (D1545) |
 | La brèche | Non : c'est l'état de la base qui doit ralentir | Retirée (D1545) |
-| Épreuves de l'Ordre | Pour les Workers ; une épreuve par ligue à la place de la guerre des drapeaux | Fait (D1549) |
+| Épreuves de l'Ordre | Pour les Workers ; une épreuve par ligue, toutes en même temps chaque semaine, en plus de la guerre des drapeaux | Fait (D1549, D1550) |
+| Ligues | Les ouvrir assez tôt | Commandement niveau 4 au lieu de 25 (D1552) |
+| Barre du haut | Il y manquait la barre de dégâts | Toujours là, avec sa barre (D1551) |
 | Les imprévus | Peut-être, une fois par jour, à la reconnexion | Fait (D1546) |
 | Machines au ralenti, base en 3D à l'accueil | Non | Retirées (D1547) |
-| Périmètre | Lignes pour les tourelles ; bouclier et radar à part | Fait (D1548) |
+| Périmètre | Lignes pour les tourelles ; bouclier et radar à part ; pas de places libres ; module séparé des tourelles | Fait (D1548, D1551) |
 | Carnet, page du site en 3D, photo de la Façonneuse, retour en jeu, bleu = toi, téléphone, « Passer » | Oui | Gardés |
 | Moins de clics | À tester par Preda | En attente |
 | Carte (D1507) | Sans réponse | Gardée en attendant |

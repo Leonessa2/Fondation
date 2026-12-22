@@ -23,6 +23,7 @@
     type Sujet,
   } from '../../lib/ecrans';
   import { aller, route, session } from '../../lib/etat.svelte';
+  import { couleurEtat } from '../../lib/batiments';
   import { nomFlotte } from '../../lib/flottes';
   import { nomBastion } from '../../lib/front';
   import { nombre, rebours, remplir } from '../../lib/format';
@@ -92,6 +93,8 @@
     alerte: boolean;
     bulle?: string;
     vers: string;
+    /** D1551 : la part de la barre, et sa couleur (l'état et les dégâts de la colonie). */
+    barre?: { pct: number; couleur: string };
   };
 
   // D1464 : sur la carte du téléphone, la rangée des ressources laisse la place au terrain.
@@ -142,12 +145,17 @@
     const toutes: Ressource[] = [
       { cle: 'tx', valeur: nombre(vue.etat.tx), alerte: false, vers: CHEMIN_METROPOLE },
       // D1197 (Preda, 18/12) : l'état de la colonie à la place de l'Entrepôt (D750, D934).
-      { cle: 'etat', valeur: `${nombre(b.etat_base_pct)}\u00a0%`, alerte: b.etat_base_pct < 50, vers: CHEMIN_RESUME, bulle: t.etat_bulle },
-      // D1416 (Preda, 21/12) : les dégâts à côté de l'état ; D1432 : seulement s'il y en a.
-      // D1521 : pas de « 0 % ».
-      ...(vue.etat.degats_pct >= 0.5
-        ? [{ cle: 'degats' as const, valeur: `${nombre(vue.etat.degats_pct)}\u00a0%`, alerte: vue.etat.degats_pct > 0, vers: etape >= TUTO.LIBRE ? CHEMIN_RESUME : cheminBatiment('commandement'), bulle: t.degats_bulle }]
-        : []),
+      { cle: 'etat', valeur: `${nombre(b.etat_base_pct)}\u00a0%`, alerte: b.etat_base_pct < 50, vers: CHEMIN_RESUME, bulle: t.etat_bulle, barre: { pct: b.etat_base_pct, couleur: couleurEtat(b.etat_base_pct) } },
+      // D1416 (Preda, 21/12) : les dégâts à côté de l'état. D1551 (Preda, 22/12 : « il manque dans le header la signalisation de la
+      // barre de dégât ») : toujours là, même à 0 %, avec leur barre ; l'état a la sienne.
+      {
+        cle: 'degats',
+        valeur: `${nombre(vue.etat.degats_pct)}\u00a0%`,
+        alerte: vue.etat.degats_pct >= 0.5,
+        vers: etape >= TUTO.LIBRE ? CHEMIN_RESUME : cheminBatiment('commandement'),
+        bulle: t.degats_bulle,
+        barre: { pct: vue.etat.degats_pct, couleur: '#ff7b6b' },
+      },
       {
         cle: 'watt',
         // Preda, 20/12 : l’énergie se lit en MW, pas en watts.
@@ -481,6 +489,7 @@
   {:else}
     <span class="lab" style:color={ui.etroit ? RESSOURCES[r.cle].couleur : null}>{t.ressources[r.cle]}</span>
     <span class="valeur">{r.valeur}</span>
+    {#if r.barre}<i class="fil" aria-hidden="true"><i style:width="{Math.min(100, Math.max(0, r.barre.pct))}%" style:background={r.barre.couleur}></i></i>{/if}
   {/if}
 {/snippet}
 
@@ -744,6 +753,8 @@
     background: rgba(67, 209, 255, 0.14);
   }
   .deux {
+    position: relative;
+    min-width: 52px;
     display: flex;
     flex-direction: column;
     line-height: 1.1;
@@ -756,6 +767,20 @@
   }
   .valeur {
     font: 14px var(--mono);
+  }
+  /* D1551 : la barre se pose sous le chiffre, sans décaler le nom par rapport aux autres cases. */
+  .fil {
+    position: absolute;
+    right: 0;
+    bottom: -6px;
+    left: 0;
+    height: 4px;
+    background: rgba(143, 176, 211, 0.26);
+  }
+  .fil > i {
+    display: block;
+    height: 100%;
+    transition: width 0.6s ease;
   }
   .ressources :global(.jeton.alerte .valeur) {
     color: #ff9a9a;
@@ -1259,7 +1284,12 @@
     max-height: calc(100dvh - 130px);
     overflow-y: auto;
   }
+  .bande .fil {
+    bottom: 2px;
+  }
   .bande :global(.vers-page) {
+    position: relative;
+    min-width: 48px;
     display: flex;
     flex-direction: column;
     justify-content: center;

@@ -192,8 +192,12 @@
     if (await agir({ type: 'poser_module_tir', ligne, objet }, remplir(textes.jeu.defense.module_pose, { nom: nomObjet(objet), n: ligne + 1 }))) fermer();
   }
   /** Des tourelles de l'Entrepôt vont au Périmètre (D545). */
+  /** D1551 : les lignes du Périmètre qui ont de la place ; à plusieurs, on choisit la sienne. */
+  const lignesOuvertes = $derived(vue.places.perimetre.flatMap((l, n) => (l.places > l.tourelles.length ? [{ n, libres: l.places - l.tourelles.length }] : [])));
+  let ligneVoulue = $state<number | null>(null);
+  const ligneVisee = $derived(lignesOuvertes.find((l) => l.n === ligneVoulue) ?? lignesOuvertes[0] ?? null);
   async function poserTourelles(objet: string, combien: number) {
-    const actions: Action[] = Array(combien).fill({ type: 'poser_tourelle', objet });
+    const actions: Action[] = Array(combien).fill({ type: 'poser_tourelle', objet, ...(ligneVisee ? { ligne: ligneVisee.n } : {}) });
     await agir(lot(actions), remplir(t.pose, { nom: fois(nomObjet(objet), combien) }));
     if (enStock(objet) < 1 - 1e-9) fermer();
   }
@@ -673,7 +677,7 @@
       case 'tourelle': {
         const objet = vue.etat.tourelles[s.position] ?? VIEUX_STOCK;
         const generation = generationTourelle(objet);
-        return a(dessinObjet(objet, 'defense'), nomObjet(objet), remplir(t.emplacement_n, { n: s.position + 1 }), COULEURS_GENERATION[generation], photoObjet(objet));
+        return a(dessinObjet(objet, 'defense'), nomObjet(objet), remplir(t.ligne_n, { n: vue.places.perimetre.findIndex((l) => l.tourelles.includes(s.position)) + 1 }), COULEURS_GENERATION[generation], photoObjet(objet));
       }
       case 'module':
         return a(dessinObjet(s.objet, 'module'), nomObjet(s.objet), noms[s.batiment].nom, undefined, photoObjet(s.objet));
@@ -908,10 +912,17 @@
           {/each}
           {#if cpuLibres < catalogue.production.perimetre.module_cpu}<p class="note wa">{remplir(textes.jeu.modules_ligne.cpu_manque, { cpu: catalogue.production.perimetre.module_cpu, libres: cpuLibres })}</p>{/if}
         {:else if categorie === 'defense'}
-          {@const libres = vue.places.tourelles - vue.etat.tourelles.length}
+          {@const libres = Math.max(0, vue.places.tourelles - vue.etat.tourelles.length)}
+          {#if lignesOuvertes.length > 1}
+            <div class="choix-ligne" role="radiogroup" aria-label={noms.perimetre.nom}>
+              {#each lignesOuvertes as l (l.n)}
+                <button class="btn sm" role="radio" aria-checked={ligneVisee?.n === l.n} onclick={() => (ligneVoulue = l.n)}>{remplir(t.ligne_n, { n: l.n + 1 })}</button>
+              {/each}
+            </div>
+          {/if}
           <Lot
-            max={Math.min(libres, Math.floor(stock))}
-            libelle={remplir(t.mettre_dans, { nom: noms.perimetre.nom })}
+            max={Math.min(lignesOuvertes.length > 1 ? (ligneVisee?.libres ?? 0) : libres, Math.floor(stock))}
+            libelle={lignesOuvertes.length > 1 ? t.poser : remplir(t.mettre_dans, { nom: noms.perimetre.nom })}
             clignote={etape === TUTO.POSER_TOURELLES && pret()}
             onvalide={(n) => void poserTourelles(s.objet, n)}
           />
@@ -1661,6 +1672,20 @@
 {/if}
 
 <style>
+  .choix-ligne {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .choix-ligne .btn {
+    flex: 1;
+    min-height: 44px;
+  }
+  .choix-ligne .btn[aria-checked='true'] {
+    border-color: #43d1ff;
+    background: rgba(67, 209, 255, 0.18);
+    color: #fff;
+  }
   .fiche {
     display: flex;
     flex-direction: column;

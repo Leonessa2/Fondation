@@ -1,5 +1,5 @@
 <script lang="ts">
-  // D1549 (Preda : « à la place de la guerre des drapeaux, une épreuve de ligue ») : l'EDG, à la Capitale. En haut les planètes
+  // D1549, D1550 : les épreuves de ligue de la semaine, un des deux onglets de l'EDG (l'autre : la guerre des drapeaux). En haut les planètes
   // face à face, par leurs étoiles ; puis l'épreuve de la semaine de ma ligue, à relever en un clic ; puis celles des autres
   // ligues, à essayer. Le moteur du navigateur fabrique et juge les mêmes épreuves que le serveur.
   import { onMount } from 'svelte';
@@ -13,9 +13,9 @@
   import { chargerMoteur, type Moteur } from '../../lib/moteur';
   import { monnaie } from '../../lib/monnaie.svelte';
   import textes from '../../textes/fr.json';
-  import type { EffortGuerre } from '../../types/EffortGuerre';
-  import type { EpreuveSemaine } from '../../types/EpreuveSemaine';
+    import type { EpreuveSemaine } from '../../types/EpreuveSemaine';
   import type { Ligue } from '../../types/Ligue';
+  import type { PageEtoiles } from '../../types/PageEtoiles';
   import type { VueBase } from '../../types/VueBase';
   import EpreuveOuverte from './EpreuveOuverte.svelte';
   import EtoilesLigue from './EtoilesLigue.svelte';
@@ -26,13 +26,13 @@
 
   let { vue }: { vue: VueBase } = $props();
 
-  const t = textes.jeu.effort;
+  const t = textes.jeu.semaine_ligues;
   const te = textes.jeu.epreuves_ligue;
   const planetes: Record<string, string> = textes.jeu.planetes;
   const regles = $derived(jeu.catalogue!.epreuves_ligue);
   const maLigue = $derived(vue.etat.ligue ?? null);
 
-  let page = $state.raw<EffortGuerre | null>(null);
+  let page = $state.raw<PageEtoiles | null>(null);
   let erreur = $state(false);
   let maintenant = $state(0);
   /** L'instant des épreuves : il ne bouge qu'avec la semaine, une épreuve ouverte n'est pas refaite à chaque relecture. */
@@ -40,7 +40,7 @@
   let moteur = $state.raw<Moteur | null>(null);
   const lire = () =>
     api
-      .effort()
+      .etoilesLigue()
       .then((e) => {
         if (page?.semaine !== e.semaine) instant = e.maintenant;
         page = e;
@@ -168,7 +168,7 @@
         <h4>{t.rapporte}</h4>
         <p class="note">{t.rapporte_texte}</p>
         <ul class="gains">
-          {#each jeu.catalogue!.capitale.effort.gains_tx as tx, i (i)}
+          {#each regles.gains_tx as tx, i (i)}
             <li><b>{t.rapporte_rangs[i]}</b><span>{nombre(tx)} {monnaie.sigle}</span></li>
           {/each}
         </ul>

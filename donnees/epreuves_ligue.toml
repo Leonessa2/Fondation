@@ -1,12 +1,16 @@
-# D1549 (Preda, 22/12 : « à la place de la guerre des drapeaux, une épreuve de ligue, chaque ligue aurait ses épreuves, celle que
-# tu as créée serait pour les Workers ») : chaque semaine (du mardi au lundi, comme avant), une épreuve par ligue, la même pour
-# tous les colons de la ligue, sur les trois planètes. Le jeu la fabrique à partir du numéro de la semaine et calcule lui-même
+# D1549 (Preda, 22/12 : « une épreuve de ligue, chaque ligue aurait ses épreuves, celle que tu as créée serait pour les
+# Workers ») ; D1550 (Preda, 22/12 : « elle doit être en plus [de la guerre des drapeaux], et toutes les ligues en même temps, une
+# fois par semaine ») : chaque semaine, du mardi au lundi, une épreuve par ligue, les cinq en même temps, la même pour tous les
+# colons de la ligue, sur les trois planètes. Le jeu la fabrique à partir du numéro de la semaine et calcule lui-même
 # les trois objectifs en cherchant la meilleure réponse : ils sont toujours atteignables. PROVISOIRE : tous les chiffres.
 
 # Chaque étoile gagnée dans la semaine, une seule fois.
 etoile_tx = 150
 # Les étoiles des tant de meilleurs colons de chaque ligue comptent pour leur planète.
 meilleurs = 3
+# D1550 : ce que l'Imperium verse au Trésor public de chaque planète à la clôture, selon ses étoiles, de la première à la dernière.
+# La moitié de la guerre des drapeaux (capitale.toml), qui se joue en même temps.
+gains_tx = [5000, 3000, 2000]
 
 # RAIDER : détruire une horde de l'Essaim en rase campagne, avec une flotte prêtée. Chaque véhicule vaut des points ; budget : au
 # plus tant de points. force : celle de la horde, tirée parmi trois genres de l'Essaim (chacun a la sienne) ; passent_pct : la part

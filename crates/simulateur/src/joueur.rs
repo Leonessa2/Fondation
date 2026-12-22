@@ -60,6 +60,15 @@ pub struct Joueur {
     pub tombee: u32,
 }
 
+/// Les niveaux du Commandement dont le simulateur dit le jour (D1550 : à quand les ligues ?).
+const COMMANDEMENT: [(u32, &str); 5] = [
+    (4, "commandement_4"),
+    (6, "commandement_6"),
+    (8, "commandement_8"),
+    (10, "commandement_10"),
+    (14, "commandement_14"),
+];
+
 impl Joueur {
     pub fn nouveau(profil: Profil, rang: u64) -> Joueur {
         Joueur {
@@ -185,6 +194,19 @@ impl Joueur {
             t = self.ramasser_evenements(&mut j, etat, t);
         }
         repondre_a_l_imprevu(&mut j, etat, t);
+        // D1550 : la ligue, dès qu'elle s'ouvre.
+        if etat.niveau(IdBatiment::Commandement) >= d.ligues.niveau_commandement {
+            if let (None, Some(ligue)) = (etat.ligue, self.profil.ligue) {
+                if j.essai(etat, &Action::RejoindreLigue { ligue }, t, false) {
+                    self.noter_premiere("ligue", t);
+                }
+            }
+        }
+        for (n, nom) in COMMANDEMENT {
+            if etat.niveau(IdBatiment::Commandement) >= n {
+                self.noter_premiere(nom, t);
+            }
+        }
         if let Some(reussies) = passer_une_epreuve(&mut j, etat, t) {
             self.noter_premiere("epreuve", t);
             if reussies >= 12 {
@@ -203,15 +225,7 @@ impl Joueur {
         for _ in 0..3 {
             t = attendre_cargos(d, etat, t);
             j.quais_pleins = false;
-            investir(
-                &mut j,
-                etat,
-                t,
-                self.profil.confort,
-                self.quais_pleins,
-                self.profil.explore,
-                &self.profil.priorite,
-            );
+            investir(&mut j, etat, t, self.quais_pleins, &self.profil);
             if !j.quais_pleins {
                 break;
             }
@@ -1079,15 +1093,15 @@ fn utiles(d: &Donnees, etat: &EtatBase, b: &Bilan, quais_pleins: bool) -> Vec<Id
     v
 }
 
-fn investir(
-    j: &mut Tentatives,
-    etat: &mut EtatBase,
-    t: i64,
-    confort: bool,
-    quais_pleins: bool,
-    explore: bool,
-    priorite: &[String],
-) {
+fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool, profil: &Profil) {
+    let Profil {
+        confort,
+        explore,
+        priorite,
+        ligue,
+        ..
+    } = profil;
+    let (confort, explore, vise_ligue) = (*confort, *explore, ligue.is_some());
     let d = j.d;
     // Ce qui est arrivé depuis la dernière fois : robots, androïdes, kit, pièces de Centrale.
     while etat.stock("androide_1") >= 1.0
@@ -1577,6 +1591,14 @@ fn investir(
                     .unwrap_or(usize::MAX)
             };
             liste.sort_by_key(rang);
+        }
+        // D1552 : la Chambre de Commerce demande un niveau du Commandement : le joueur qui veut sa ligue le monte d'abord.
+        if vise_ligue
+            && etat.ligue.is_none()
+            && etat.niveau(IdBatiment::Commandement) < d.ligues.niveau_commandement
+        {
+            liste.retain(|id| *id != IdBatiment::Commandement);
+            liste.insert(0, IdBatiment::Commandement);
         }
         let autres: Vec<IdBatiment> = IdBatiment::TOUS
             .into_iter()

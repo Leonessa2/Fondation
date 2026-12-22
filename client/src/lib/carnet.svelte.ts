@@ -12,8 +12,8 @@ import type { VueBase } from '../types/VueBase';
 import { contenuCargo, jeu } from './base.svelte';
 import { distanceCarte } from './carte';
 import { cheminBatiment, cheminCompagnie, CHEMIN_CAPITALE, CHEMIN_PLANETE } from './ecrans';
-import { CHEMIN_EDG } from './epreuves-ligue';
-import { nombre } from './format';
+import { CHEMIN_EPREUVES } from './epreuves-ligue';
+import { nombre, remplir } from './format';
 
 const t = textes.jeu.carnet;
 const noms: Record<string, string> = t.buts;
@@ -48,11 +48,12 @@ function mesures(vue: VueBase): Record<MesureCarnet, [fait: number, vers: string
     pieces_fabriquees: [e.pieces_fabriquees, cheminBatiment('chantier')],
     niveau_commandement: [niveau('commandement'), cheminBatiment('commandement')],
     ligue: [oui(e.ligue != null), `${CHEMIN_CAPITALE}/chambre`],
-    etoiles: [e.etoiles_ligue, CHEMIN_EDG],
+    etoiles: [e.etoiles_ligue, CHEMIN_EPREUVES],
   };
 }
 
-export const nomBut = (id: string): string => noms[id] ?? id;
+/** D1552 : le but de la ligue dit le niveau que la Chambre demande. */
+export const nomBut = (id: string): string => remplir(noms[id] ?? id, { n: jeu.catalogue?.ligues.niveau_commandement ?? 0 });
 
 /** L'aide d'un but, en clair : « 500 TX · 4 × Lingot de fer ». */
 export function aide(b: { tx: number; objets: Partial<Record<string, number>> }): string {

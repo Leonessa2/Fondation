@@ -1918,7 +1918,7 @@ pub struct Donnees {
 pub struct FichierLigues {
     /// On ne change de ligue qu'une fois tous ces jours.
     pub changement_jours: u32,
-    /// On ne choisit sa ligue qu'avec le Commandement à ce niveau, à la moitié du jeu (D614).
+    /// On ne choisit sa ligue qu'avec le Commandement à ce niveau (D614, D1552).
     pub niveau_commandement: u32,
     #[serde(rename = "ligue")]
     pub ligues: Vec<FicheLigue>,

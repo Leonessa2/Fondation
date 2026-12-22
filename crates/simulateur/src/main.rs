@@ -229,6 +229,12 @@ fn main() {
             etat.epreuves.len(),
             moteur::epreuves::medailles(d, etat)
         );
+        let premieres: Vec<String> = joueur
+            .premieres
+            .iter()
+            .map(|(quoi, t)| format!("{quoi} j{:.1}", (*t - DEBUT) as f64 / 86_400.0))
+            .collect();
+        eprintln!("  premières fois : {}", premieres.join(" · "));
         // D1520 : le carnet, but par but, et le jour où chacun est atteint.
         let mut buts: Vec<(i64, &str)> =
             joueur.buts.iter().map(|(b, t)| (*t, b.as_str())).collect();

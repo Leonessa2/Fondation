@@ -2102,14 +2102,29 @@ async fn un_raid_entre_planetes_pille_et_met_une_prime(base: PgPool) {
     .execute(&base)
     .await
     .unwrap();
-    // D1549 : l'EDG ne lit que les étoiles de ligue ; une vieille base ne le gêne pas.
+    // D699 : le raid a pris le drapeau de Tom ; il voyage dans la soute d'Ilsa jusqu'à sa base.
     let effort = banc
         .appel(Method::GET, "/api/effort", None, Some(&tom))
         .await;
     assert_eq!(effort.statut, StatusCode::OK, "{:?}", effort.corps);
+    assert_eq!(effort.corps["a_le_grade"], true);
+    assert_eq!(effort.corps["mon_drapeau"]["chez"], "Avant-poste d’Ilsa");
+    assert_eq!(effort.corps["mon_drapeau"]["a_moi"], false);
+    assert_eq!(effort.corps["mon_drapeau"]["flotte"], 0);
+    assert_eq!(effort.corps["transit"][0]["colon"], "Avant-poste de Tom");
+    assert_eq!(effort.corps["transit"][0]["porteur"], "Avant-poste d’Ilsa");
     let camps = effort.corps["camps"].as_array().unwrap();
     assert_eq!(camps[0]["planete"], "teide");
-    assert_eq!(camps[0]["etoiles"], 0);
+    assert_eq!(camps[0]["drapeaux"], 0);
+    assert_eq!(camps[1]["planete"], "aliare");
+    assert_eq!(camps[1]["drapeaux"], 1);
+    let journal = ilsa_apres.corps["etat"]["journal"].as_array().unwrap();
+    assert!(
+        journal
+            .iter()
+            .any(|m| m["quoi"]["type"] == "drapeau_pris"
+                && m["quoi"]["colon"] == "Avant-poste de Tom")
+    );
 
     // Tom lui rend la monnaie de sa pièce : une part de la prime.
     let flotte = raiders("cendrelune");
@@ -4031,8 +4046,47 @@ async fn un_essaimage_se_combat_en_route(base: PgPool) {
     assert!(detruite.is_some_and(|t| t >= depart));
 }
 
+/// D1422 : la semaine close de la guerre des drapeaux verse une somme au Trésor de chaque planète, une seule fois.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn la_guerre_des_drapeaux_paie_les_tresors(base: PgPool) {
+    let banc = banc(base.clone());
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let lu = banc
+        .appel(Method::GET, "/api/base", None, Some(&helia))
+        .await;
+    assert_eq!(lu.statut, StatusCode::OK, "{:?}", lu.corps);
+    let maintenant = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    sqlx::query(
+        "insert into drapeaux (semaine, colon, origine, detenteur) select $1, id, planete, id from bases",
+    )
+    .bind(moteur::effort::semaine(maintenant) - 1)
+    .execute(&base)
+    .await
+    .unwrap();
+    for _ in 0..2 {
+        let r = banc
+            .appel(Method::GET, "/api/effort", None, Some(&helia))
+            .await;
+        assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+        assert_eq!(r.corps["semaines"][0]["gain_tx"], 10_000);
+    }
+    let tresors: Vec<(String, i64)> =
+        sqlx::query_as("select planete, tx from tresor order by planete")
+            .fetch_all(&base)
+            .await
+            .unwrap();
+    assert_eq!(
+        tresors,
+        [("aliare", 5_000), ("celean", 5_000), ("teide", 10_000)]
+            .map(|(p, tx)| (p.to_string(), tx))
+    );
+}
+
 /// D1549 : un colon gagne des étoiles à l'épreuve de sa ligue ; elles comptent pour sa planète, et la semaine close verse une
-/// somme au Trésor de chacune, une seule fois (D1422).
+/// somme au Trésor de chacune, une seule fois, à part de celle des drapeaux (D1550).
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
 async fn les_etoiles_de_ligue_paient_les_tresors(base: PgPool) {
     let banc = banc(base.clone());
@@ -4066,7 +4120,7 @@ async fn les_etoiles_de_ligue_paient_les_tresors(base: PgPool) {
     assert_eq!(fait.statut, StatusCode::OK, "{:?}", fait.corps);
     let gagnees = fait.corps["etat"]["semaine_ligue"]["etoiles"].clone();
     let page = banc
-        .appel(Method::GET, "/api/effort", None, Some(&helia))
+        .appel(Method::GET, "/api/epreuves/ligue", None, Some(&helia))
         .await;
     assert_eq!(page.corps["camps"][0]["etoiles"], gagnees);
     // La semaine d'avant, avec deux étoiles.
@@ -4080,10 +4134,10 @@ async fn les_etoiles_de_ligue_paient_les_tresors(base: PgPool) {
     .unwrap();
     for _ in 0..2 {
         let r = banc
-            .appel(Method::GET, "/api/effort", None, Some(&helia))
+            .appel(Method::GET, "/api/epreuves/ligue", None, Some(&helia))
             .await;
         assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
-        assert_eq!(r.corps["semaines"][0]["gain_tx"], 10_000);
+        assert_eq!(r.corps["semaines"][0]["gain_tx"], 5_000);
     }
     let tresors: Vec<(String, i64)> =
         sqlx::query_as("select planete, tx from tresor order by planete")
@@ -4092,8 +4146,7 @@ async fn les_etoiles_de_ligue_paient_les_tresors(base: PgPool) {
             .unwrap();
     assert_eq!(
         tresors,
-        [("aliare", 5_000), ("celean", 5_000), ("teide", 10_000)]
-            .map(|(p, tx)| (p.to_string(), tx))
+        [("aliare", 2_500), ("celean", 2_500), ("teide", 5_000)].map(|(p, tx)| (p.to_string(), tx))
     );
 }
 
