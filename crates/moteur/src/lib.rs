@@ -44,6 +44,7 @@ pub mod dome;
 pub mod donnees;
 pub mod effort;
 pub mod energie;
+pub mod epreuves;
 pub mod equipage;
 pub mod essai;
 pub mod essaims;

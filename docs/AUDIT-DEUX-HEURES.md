@@ -86,6 +86,7 @@ L'état d'avancement est en bas de cette page.
 | 6. Téléphone | Fait (D1505, D1508, D1513, D1518, D1519), debout et couché. Jamais essayé sur un vrai téléphone. |
 | 7. Premières secondes | Fait (D1511, D1513). Les plans du prologue attendent les vidéos de Preda. |
 | 8. Deuxième passage | Fait (D1520 à D1524) : carnet à 20 buts, flottes arrivées, roche en un clic, attaque perdue réparée, alerte de la Centrale. |
+| 9. Montrer l'originalité tôt | Fait (D1525) : les épreuves de montage de l'Ordre, à la Capitale dès le jeu libre, sur PC et au doigt. |
 
 ## Rejoué après les changements
 
@@ -101,7 +102,7 @@ L'état d'avancement est en bas de cette page.
 | Ergonomie sur téléphone | 6 | 7 | Debout et couché, tout se touche. Jamais essayé sur un vrai téléphone. |
 | Combat | 3 | 6 | Les ordres donnés avant l'attaque changent l'issue, et le bilan dit pourquoi. Raids, trains et structures n'ont pas encore d'ordres. |
 | Stratégie | 4 | 6 | Ordres, Appeau et assauts demandent de choisir. L'économie, elle, a encore souvent une seule bonne réponse. |
-| Originalité | 7 | 7 | Assembleuse, Cuisine et Ferme restent peu annoncées au début. |
-| Durée de vie | 5 | 6 | L'Appeau et les 20 buts remplissent la deuxième heure. Rien n'est mesuré au-delà avec de vrais joueurs. |
+| Originalité | 7 | 8 | Le montage de la Façonneuse se joue dès le premier jour (épreuves de l'Ordre). Cuisine et Assembleuse restent loin : Commandement 25. |
+| Durée de vie | 5 | 7 | L'Appeau, 22 buts, 12 épreuves et 36 médailles. Rien n'est mesuré avec de vrais joueurs ; un joueur du week-end peut encore se retrouver à 0 TX. |
 
 **Ce que ce deuxième passage a trouvé de plus grave** : une attaque annoncée pouvait disparaître sans jamais arriver (D1523). Le défaut est ancien et existe aussi dans la version de `main`.

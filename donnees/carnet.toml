@@ -37,6 +37,14 @@ mesure = "ventes_tx"
 cible = 1000.0
 tx = 800
 
+# D1525 : les épreuves de montage de l'Ordre des Bénédictrices (epreuves.toml), à la Capitale : la première, puis les deux tiers.
+[[but]]
+id = "epreuve"
+voie = "produire"
+mesure = "epreuves"
+cible = 1.0
+tx = 300
+
 [[but]]
 id = "recycleur"
 voie = "produire"
@@ -60,6 +68,13 @@ voie = "produire"
 mesure = "pieces_fabriquees"
 cible = 10.0
 tx = 1500
+
+[[but]]
+id = "epreuves"
+voie = "produire"
+mesure = "epreuves"
+cible = 8.0
+tx = 1000
 
 [[but]]
 id = "commandement"

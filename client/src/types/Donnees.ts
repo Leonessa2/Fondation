@@ -23,6 +23,7 @@ import type { FichierRecyclage } from "./FichierRecyclage";
 import type { FichierRoches } from "./FichierRoches";
 import type { FichierSecurite } from "./FichierSecurite";
 import type { FichierTiki } from "./FichierTiki";
+import type { ReglesEpreuves } from "./ReglesEpreuves";
 import type { ReglesFront } from "./ReglesFront";
 import type { ReglesPlan } from "./ReglesPlan";
 
@@ -41,7 +42,11 @@ carnet: FichierCarnet,
 /**
  * D1500 : les ordres de tir et les manœuvres de l'Essaim, quand une horde attaque la base.
  */
-plan_defense: ReglesPlan, flottes: FichierFlottes, roches: FichierRoches, ligues: FichierLigues, dangers: FichierDangers, 
+plan_defense: ReglesPlan, 
+/**
+ * D1525 : les épreuves de montage de l'Ordre des Bénédictrices, à la Capitale.
+ */
+epreuves: ReglesEpreuves, flottes: FichierFlottes, roches: FichierRoches, ligues: FichierLigues, dangers: FichierDangers, 
 /**
  * Les événements publics de la planète (D636).
  */

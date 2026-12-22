@@ -152,6 +152,10 @@ plan_defense: [OrdreTir, OrdreTir, OrdreTir], ordres_horde?: OrdresHorde,
  */
 appeau: EtatAppeau, 
 /**
+ * D1525 : les épreuves de montage réussies à la Capitale, par pièce.
+ */
+epreuves?: Record<string, import("./EtatEpreuve").EtatEpreuve>, 
+/**
  * D1320 (lot L1) : les hordes jouées contre la base, pas encore rendues à leur couvée par le serveur : (couvée, heure
  * du combat, unités parties, unités encore debout).
  */

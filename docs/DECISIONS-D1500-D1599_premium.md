@@ -97,3 +97,17 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - Chez LePlein, « Le plein · 4,0 t » met au panier ce que la Centrale peut prendre, sans dépasser la place de l'Entrepôt ni la bourse. Avant, le panier avançait de 100 en 100 : 40 clics.
 - Dans toutes les enseignes, la quantité au panier se tape au clavier, et l'encadré « Ton panier ici » a un bouton « Commander » qui ouvre le visiophone sur le panier quand il est replié.
 - Une vague déjà annoncée ne se réannonce plus à chaque rechargement de la page : le bandeau rouge la dit, le Canal Radio la garde. En 1024 × 768, ce bandeau tient sur deux lignes.
+
+**D1525 · 22/12/2026 · Épreuves de l'Ordre : le mini-jeu de la Façonneuse ouvert à tous** (critique : l'originalité du jeu ne se voit pas au début ; la Façonneuse demande la ligue Worker, donc le Commandement 25).
+- À la Capitale, dès le jeu libre : 12 pièces à sortir, une par une, avec des machines prêtées par l'Ordre des Bénédictrices, sur un petit plateau. **Rien n'est produit** : fabriquer reste réservé à la ligue Worker (D614 ne change pas).
+- Trois médailles par épreuve : rapide, sans perte, compacte. Elles s'affichent en direct pendant le montage et se gagnent en plusieurs fois. Le serveur rejoue le test (12 coulées) : on ne peut pas tricher. Les tests prouvent que les 36 médailles se gagnent avec les machines prêtées.
+- Trois épreuves ouvertes à la fois. Sœur-Ouvrière Maëva donne un indice par pièce, jamais la solution : les exemples et les chemins de la Façonneuse y sont cachés.
+- Sur ordinateur, l'éditeur de la Façonneuse, plateau agrandi. **Au doigt, un plateau vu de dessus** : on trace les tapis en glissant, debout ou couché. La Façonneuse elle-même n'a toujours pas d'éditeur au téléphone ; celui-ci pourrait y servir.
+- Un montage commencé est gardé dans le navigateur.
+- Primes : 100 à 400 TX par épreuve, 40 par médaille, payées une fois ; 4 315 TX en tout. Deux buts de plus au carnet, 22 en tout : une épreuve (300 TX), huit épreuves (1 000 TX).
+- Mesuré au simulateur, huit profils, avec et sans épreuves : niveau de base moyen + 12 % à 14 jours, + 16 % à 30 jours. C'est un maximum : le joueur automatique connaît les réponses et prend 33 médailles tout de suite. Avec des primes doubles, c'était + 20 % à 14 jours : réduites de moitié. Les écarts d'un profil à l'autre sont grands (de − 2 à + 20 niveaux à 30 jours). PROVISOIRE : tous les chiffres.
+- Constat à part : sans épreuves, le profil « Week-end » reste à 0 TX et au niveau 25 entre le 14e et le 30e jour. L'économie peut bloquer un joueur peu présent.
+- Dans l'éditeur, pour la Façonneuse aussi : l'infobulle ne recouvre plus la fiche ouverte d'une machine ; « 8 sur 16 perdus » devient « 8 perdus » (les textes se chevauchaient).
+- Capitale : une institution seule sur sa rangée garde un bandeau bas (son image l'étirait).
+
+**D1526 · 22/12/2026 · Photo de la Façonneuse retouchée.** La machine photographiée portait trois svastikas peintes à la main (sans doute un porte-bonheur hindou, mais un joueur d'ici y verra autre chose), bien visibles sur la page de la Façonneuse. Elles sont effacées ; le reste de la photo ne change pas. La photo d'origine est aussi sur `main` : le commit `e96bc91f` se reprend seul. Les autres photos du jeu ont été regardées en vignettes : rien d'autre vu.

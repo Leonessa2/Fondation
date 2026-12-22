@@ -1,0 +1,124 @@
+# D1525 : les épreuves de montage de l'Ordre des Bénédictrices. Le mini-jeu de la Façonneuse est réservé aux Workers, donc au
+# Commandement niveau 25 : la plupart des joueurs ne le voyaient jamais. Ici, tout colon monte des lignes d'essai dès le jeu
+# libre, à la Capitale, avec des machines prêtées. Rien n'est produit : seul le montage est jugé, par le même test que la
+# Façonneuse (12 coulées). PROVISOIRE : tous les chiffres.
+
+# Tant d'épreuves à la fois : la première pas encore réussie et les suivantes.
+ouvertes = 3
+# Chaque médaille gagnée pour la première fois.
+medaille_tx = 40
+
+# Dans l'ordre où elles s'ouvrent, de la plus simple à la plus dure ; chacune apporte une machine de plus.
+# plateau : ses colonnes et ses rangées, petites pour que les cases se touchent au doigt sur un téléphone.
+# tx : la réussite, une seule fois. machines : ce que l'Ordre prête (la Poubelle est sans fin).
+# Les trois médailles : cycles au plus (« Rapide »), part du métal perdue au plus (« Sans perte »), cases au plus
+# (« Compacte »). Les cibles sont les meilleures valeurs des montages de référence (`faconneuse/exemples.json`, vérifié
+# par les tests) : chacune se gagne avec les machines prêtées, pas toujours les trois avec le même montage ; les meilleures
+# valeurs de plusieurs montages s'ajoutent.
+[[epreuve]]
+piece = "barre"
+plateau = [7, 7]
+tx = 100
+machines = { tapis = 16, coupeuse = 2, coupeuse2 = 1, empileuse = 2 }
+cycles = 54
+perte = 0.0
+cases = 5
+
+[[epreuve]]
+piece = "demi"
+plateau = [7, 7]
+tx = 125
+machines = { tapis = 16, coupeuse = 1, coupeuse2 = 1, empileuse = 1 }
+cycles = 49
+perte = 0.0
+cases = 2
+
+[[epreuve]]
+piece = "disque"
+plateau = [7, 7]
+tx = 150
+machines = { tapis = 16, empileuse = 2, coupeuse2 = 1, tourneuse = 1 }
+cycles = 52
+perte = 0.0
+cases = 4
+
+[[epreuve]]
+piece = "plaque"
+plateau = [7, 7]
+tx = 175
+machines = { tapis = 16, empileuse = 2, empileuse2 = 1, presse = 1 }
+cycles = 53
+perte = 0.0
+cases = 3
+
+[[epreuve]]
+piece = "engrenage"
+plateau = [7, 7]
+tx = 200
+machines = { tapis = 16, formeuse2 = 1, empileuse = 1, coupeuse2 = 1 }
+cycles = 49
+perte = 0.25
+cases = 3
+
+[[epreuve]]
+piece = "poutre"
+plateau = [8, 7]
+tx = 225
+machines = { tapis = 16, presse = 1, coupeuse2 = 1, tourneuse2 = 1, empileuse = 2 }
+cycles = 59
+perte = 0.0
+cases = 8
+
+[[epreuve]]
+piece = "croisillon"
+plateau = [7, 7]
+tx = 250
+machines = { tapis = 16, formeuse2 = 1, empileuse = 1, aiguilleur = 1 }
+cycles = 52
+perte = 0.0
+cases = 6
+
+[[epreuve]]
+piece = "rouleau_b"
+plateau = [7, 7]
+tx = 275
+machines = { tapis = 16, peintre = 1, peintre2 = 1, pompe = 1, tuyau = 8, empileuse = 1 }
+cycles = 51
+perte = 0.0
+cases = 4
+
+[[epreuve]]
+piece = "plaque_r"
+plateau = [7, 7]
+tx = 300
+machines = { tapis = 16, empileuse = 2, presse = 1, peintre = 1, peintre2 = 1, pompe = 1, tuyau = 8 }
+cycles = 56
+perte = 0.0
+cases = 6
+
+[[epreuve]]
+piece = "cable_b"
+plateau = [8, 7]
+tx = 325
+machines = { tapis = 20, coupeuse2 = 1, empileuse = 2, peintre = 2, pompe = 2, tuyau = 8, aiguilleur = 1 }
+cycles = 155
+perte = 0.0
+cases = 12
+
+[[epreuve]]
+piece = "disque_j"
+plateau = [7, 7]
+tx = 350
+machines = { tapis = 20, empileuse = 2, peintre = 2, melangeur = 1, pompe = 2, tuyau = 8 }
+cycles = 79
+perte = 0.0
+cases = 9
+
+[[epreuve]]
+piece = "vis"
+plateau = [10, 7]
+tx = 400
+machines = { tapis = 24, coupeuse = 3, coupeuse2 = 3, empileuse = 2, tourneuse2 = 1, empileuse2 = 1, aiguilleur2 = 1 }
+cycles = 86
+perte = 0.0
+cases = 10

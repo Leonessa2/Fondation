@@ -530,6 +530,11 @@ pub enum Action {
         #[serde(default)]
         ordres: crate::plan_defense::Ordres,
     },
+    /// D1525 : présenter un montage à une épreuve de l'Ordre des Bénédictrices.
+    PresenterEpreuve {
+        piece: String,
+        montage: crate::faconneuse::MontageLigne,
+    },
     /// D974 : poser un générateur de bouclier de l'Entrepôt dans le Dôme, ou l'y reprendre.
     PoserGenerateur {
         objet: String,
@@ -4133,6 +4138,9 @@ fn appliquer(
         }
         Action::AppelerHorde { palier, ordres } => {
             crate::appeau::appeler(d, etat, *palier, *ordres, maintenant)
+        }
+        Action::PresenterEpreuve { piece, montage } => {
+            crate::epreuves::presenter(d, etat, piece, montage)
         }
         Action::PoserGenerateur { objet } => {
             if !etat.connecte(IdBatiment::Perimetre) {

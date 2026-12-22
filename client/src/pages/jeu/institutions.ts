@@ -24,6 +24,8 @@ export const INSTITUTIONS: Institution[] = [
   // Service consultatif. D984 : Preum's regroupe les missions et la commande du jour de la Capitale (D839) ; l'Avis
   // de recherche (D602, D673) quitte la Métropole ; l'EDG (ex-Effort de guerre, D749) regroupe les compétitions.
   { id: 'preums', section: 'consultatif', image: hPreums, vers: '/capitale/preums' },
+  // D1525 : les épreuves de montage de l'Ordre des Bénédictrices (le mini-jeu de la Façonneuse, ouvert à tous).
+  { id: 'epreuves', section: 'consultatif', image: BANNIERES.faconneuse, vers: '/capitale/epreuves' },
   { id: 'classements', section: 'consultatif', image: BANNIERES.spatioport, vers: '/capitale/classements' },
   { id: 'avis', section: 'consultatif', image: hAvis, vers: '/capitale/avis' },
   { id: 'effort', section: 'consultatif', image: sEffort, vers: '/capitale/effort' },

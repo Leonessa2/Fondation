@@ -201,6 +201,7 @@
         ['raffinerie', 'Raffinerie'],
         ['fonderie', 'Fonderie'],
         ['faconneuse', 'Façonneuse'],
+        ['epreuves', 'Épreuves de l’Ordre'],
         ['assembleuse', 'Assembleuse'],
         ['constructeur', 'Constructeur'],
         ['cuisine', 'Cuisine des rations'],
@@ -534,7 +535,7 @@
         </article>
         {#if jeu.vue}
         <article id="wiki-carnet">
-          <h4>Carnet de colonie<small>D1361 · D1362 · D1364 · D1366 · D1520</small></h4>
+          <h4>Carnet de colonie<small>D1361 · D1362 · D1364 · D1366 · D1520 · D1525</small></h4>
           <p>Après la prise en main, trois voies au choix. Chaque but atteint vaut une aide au développement de la Capitale, versée une seule fois ; le rang de la colonie monte tous les quatre buts ({textes.jeu.carnet.rangs.join(' › ')}). {#each voies(jeu.vue) as v (v.id)} <b>{textes.jeu.carnet.voies[v.id]}</b> : {v.buts.map((b) => `${b.nom.replace(/\.$/, '')} (${aide(b)})`).join(' ; ')}.{' '} {/each} Trois trouvailles t’attendent autour de ta base, que toi seul vois pendant trois jours ; les courses de Preum’s partent de la Métropole et des Superviseurs les plus proches de chez toi.</p>
           <p>Une première horde attaque une demi-heure après la prise en main : les trois tourelles de départ ne suffisent pas. Une tourelle louée ou une patrouille d’Open Security la repousse, le bouclier du Dôme amortit les coups, et la Capitale paie {nombre(jeu.catalogue!.carnet.premiere_horde.prime_tx)} TX par préparatif prêt. Si elle passe, la base prend quelques dégâts, rien d’irréparable.</p>
           <p>Ensuite, au moins une horde par jour réel (voir « Hordes de l’Essaim ») : les premières sont plus petites, {pourcent(jeu.catalogue!.carnet.montee.part_debut * 100)} de leur taille normale, et elles y montent en {dureeJeuReel(jeu.catalogue!.carnet.montee.duree_s)}.</p>
@@ -738,6 +739,20 @@
           <p>Une machine posée sur une ligne ne sert pas aux autres. Pièces : {c.faconneuse_lignes.piece.map((p) => `${p.nom.toLowerCase()} (${p.base_s} s)`).join(', ')}. Le débutant a {Object.entries(c.faconneuse_lignes.stock.debutant ?? {}).map(([k, n]) => `${n} ${nomObjet('machine_' + k).toLowerCase()}`).join(', ')} et le moule lingot ; les autres machines et moules se rangent à l'Entrepôt (provisoire : panneau d'essai).</p>
           <p><b>Plusieurs lignes en même temps</b> : si une ligne tourne déjà, <b>Produire en même temps</b> lance la suivante avec sa propre commande. Chaque ligne qui produit, la première comprise, coûte selon sa configuration et pendant toute la fabrication : les MW de ses machines et 1 CPU par machine qui travaille (les tapis, ponts, tuyaux et la Poubelle ne comptent pas) ; sa durée suit ses coulées et la quantité demandée.</p>
           <p>S'il manque du CPU, les lignes ralentissent ; les robots de l'Excavation tournent toujours, et le Commandement s'use.</p>
+        </article>
+        <article id="wiki-epreuves">
+          <h4>Épreuves de l’Ordre<small>D1525</small></h4>
+          <p>Le montage de la Façonneuse, ouvert à tous dès le jeu libre, à la Capitale : {c.epreuves.epreuve.length} pièces à sortir avec des machines prêtées, sur un petit plateau. Rien n’est produit et rien n’est consommé : fabriquer reste l’affaire de la ligue Worker. Les {c.epreuves.ouvertes} premières épreuves non réussies sont ouvertes.</p>
+          <p>Le serveur rejoue le test de la Façonneuse ({c.faconneuse_lignes.coulees_test} coulées). Trois médailles par épreuve : <b>rapide</b> (cycles), <b>sans perte</b> (métal perdu) et <b>compacte</b> (cases). La meilleure valeur de chacune compte, tous montages confondus : elles se gagnent en plusieurs fois.</p>
+          <p>Réussite : {nombre(c.epreuves.epreuve[0].tx)} à {nombre(Math.max(...c.epreuves.epreuve.map((e) => e.tx)))} TX ; médaille : {nombre(c.epreuves.medaille_tx)} TX ; chacune payée une seule fois, {nombre(c.epreuves.epreuve.reduce((n, e) => n + e.tx + 3 * c.epreuves.medaille_tx, 0))} TX en tout. Toutes les médailles sont gagnables avec les machines prêtées (vérifié par les tests).</p>
+          <table>
+            <thead><tr><th>Pièce</th><th>Plateau</th><th>Cycles</th><th>Perte</th><th>Cases</th><th>TX</th></tr></thead>
+            <tbody>
+              {#each c.epreuves.epreuve as e (e.piece)}
+                <tr><td>{c.faconneuse_lignes.piece.find((p) => p.id === e.piece)?.nom ?? e.piece}</td><td>{e.plateau[0]} × {e.plateau[1]}</td><td>{e.cycles}</td><td>{pourcent(e.perte * 100)}</td><td>{e.cases}</td><td>{nombre(e.tx)}</td></tr>
+              {/each}
+            </tbody>
+          </table>
         </article>
         <article id="wiki-assembleuse">
           <h4>Assembleuse<small>D1149 · D1157</small></h4>

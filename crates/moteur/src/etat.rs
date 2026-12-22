@@ -208,6 +208,13 @@ pub struct EtatBase {
     /// D1502 : l'Appeau : ses paliers réussis, et la horde qu'il a appelée.
     #[serde(default)]
     pub appeau: crate::appeau::EtatAppeau,
+    /// D1525 : les épreuves de montage réussies à la Capitale, par pièce.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(
+        type = "Record<string, import(\"./EtatEpreuve\").EtatEpreuve>",
+        optional
+    )]
+    pub epreuves: BTreeMap<String, crate::epreuves::EtatEpreuve>,
     /// D1320 (lot L1) : les hordes jouées contre la base, pas encore rendues à leur couvée par le serveur : (couvée, heure
     /// du combat, unités parties, unités encore debout).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -1110,6 +1117,7 @@ impl EtatBase {
             plan_defense: Default::default(),
             ordres_horde: None,
             appeau: Default::default(),
+            epreuves: BTreeMap::new(),
             trouvailles: 0,
             premieres_trouvailles: false,
             degats_pct: 0.0,

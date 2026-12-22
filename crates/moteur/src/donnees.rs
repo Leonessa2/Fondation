@@ -35,6 +35,7 @@ pub const PLANETES: [&str; 12] = [
 const MISSIONS_TOML: &str = include_str!("../../../donnees/missions.toml");
 const CARNET_TOML: &str = include_str!("../../../donnees/carnet.toml");
 const PLAN_DEFENSE_TOML: &str = include_str!("../../../donnees/plan_defense.toml");
+const EPREUVES_TOML: &str = include_str!("../../../donnees/epreuves.toml");
 const FLOTTES_TOML: &str = include_str!("../../../donnees/flottes.toml");
 const ROCHES_TOML: &str = include_str!("../../../donnees/roches.toml");
 const LIGUES_TOML: &str = include_str!("../../../donnees/ligues.toml");
@@ -1760,6 +1761,8 @@ pub struct Donnees {
     pub carnet: crate::carnet::FichierCarnet,
     /// D1500 : les ordres de tir et les manœuvres de l'Essaim, quand une horde attaque la base.
     pub plan_defense: crate::plan_defense::ReglesPlan,
+    /// D1525 : les épreuves de montage de l'Ordre des Bénédictrices, à la Capitale.
+    pub epreuves: crate::epreuves::ReglesEpreuves,
     pub flottes: FichierFlottes,
     pub roches: FichierRoches,
     pub ligues: FichierLigues,
@@ -2110,6 +2113,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         missions: toml::from_str(MISSIONS_TOML)?,
         carnet: toml::from_str(CARNET_TOML)?,
         plan_defense: toml::from_str(PLAN_DEFENSE_TOML)?,
+        epreuves: toml::from_str(EPREUVES_TOML)?,
         flottes: toml::from_str(FLOTTES_TOML)?,
         roches: toml::from_str(ROCHES_TOML)?,
         ligues: toml::from_str(LIGUES_TOML)?,

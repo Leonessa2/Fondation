@@ -194,6 +194,12 @@ impl Joueur {
             // carte.
             t = self.ramasser_evenements(&mut j, etat, t);
         }
+        if let Some(reussies) = passer_une_epreuve(&mut j, etat, t) {
+            self.noter_premiere("epreuve", t);
+            if reussies >= 12 {
+                self.noter_premiere("epreuves_12", t);
+            }
+        }
         suivre_le_carnet(&mut j, etat, t);
         // Un joueur qui explore a déjà sa flotte dehors.
         if !self.profil.explore {
@@ -1841,6 +1847,29 @@ fn appeler_une_horde(j: &mut Tentatives, etat: &mut EtatBase, t: i64) -> Option<
     }
     j.essai(etat, &Action::AppelerHorde { palier, ordres }, t, true)
         .then_some(palier)
+}
+
+/// D1525 : une épreuve de montage par connexion, avec le montage de référence le plus simple. Rend le nombre d'épreuves
+/// réussies.
+fn passer_une_epreuve(j: &mut Tentatives, etat: &mut EtatBase, t: i64) -> Option<usize> {
+    // SIM_SANS_EPREUVES : le même joueur sans les épreuves, pour comparer.
+    if std::env::var_os("SIM_SANS_EPREUVES").is_some() {
+        return None;
+    }
+    let (piece, ids) = moteur::epreuves::REFERENCES
+        .iter()
+        .find(|(piece, _)| !etat.epreuves.contains_key(*piece))?;
+    if !moteur::epreuves::ouverte(j.d, etat, piece) {
+        return None;
+    }
+    let fiche = j.d.epreuves.fiche(piece)?;
+    let montage = moteur::epreuves::caler(fiche, &moteur::faconneuse::exemple(ids[0])?);
+    let presenter = Action::PresenterEpreuve {
+        piece: (*piece).into(),
+        montage,
+    };
+    j.essai(etat, &presenter, t, true)
+        .then_some(etat.epreuves.len())
 }
 
 /// Le premier matériau qui manque pour améliorer ce bâtiment.

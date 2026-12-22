@@ -34,6 +34,7 @@
   import Change from './Change.svelte';
   import Decrets from './Decrets.svelte';
   import Effort from './Effort.svelte';
+  import Epreuves from './Epreuves.svelte';
   import Classements from './Classements.svelte';
   import CapitaleComposants from './CapitaleComposants.svelte';
   import { CHEMIN_COMPOSANTS } from '../../lib/ecrans';
@@ -148,6 +149,8 @@
   <BatimentCapitale {vue} id="decrets"><Decrets /></BatimentCapitale>
 {:else if service === 'effort' && libre}
   <BatimentCapitale {vue} id="effort"><Effort {vue} /></BatimentCapitale>
+{:else if service === 'epreuves' && libre}
+  <BatimentCapitale {vue} id="epreuves"><Epreuves {vue} /></BatimentCapitale>
 {:else if service === 'classements' && libre}
   <BatimentCapitale {vue} id="classements"><Classements /></BatimentCapitale>
 {:else if service === 'chantiers' && libre}
@@ -537,6 +540,11 @@
     flex: 0 0 calc((100% - 42px) / 4);
     height: auto;
     min-height: 96px;
+  }
+  /* L'image suit la hauteur du bandeau, elle ne la fixe pas. */
+  .cartes :global(.institution:last-child:nth-child(4n + 1) .image img) {
+    position: absolute;
+    inset: 0;
   }
   .cartes :global(.institution:last-child:nth-child(4n + 1) .bas) {
     align-content: center;

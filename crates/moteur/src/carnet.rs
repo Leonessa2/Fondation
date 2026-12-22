@@ -47,6 +47,8 @@ pub enum MesureCarnet {
     NiveauCommandement,
     /// D1520 : membre d'une ligue.
     Ligue,
+    /// D1525 : les épreuves de l'Ordre des Bénédictrices réussies.
+    Epreuves,
 }
 
 /// Un but du carnet et son aide.
@@ -166,6 +168,7 @@ pub fn mesurer(etat: &EtatBase, mesure: MesureCarnet) -> f64 {
         MesureCarnet::PiecesFabriquees => etat.pieces_fabriquees,
         MesureCarnet::NiveauCommandement => f64::from(etat.niveau(IdBatiment::Commandement)),
         MesureCarnet::Ligue => oui(etat.ligue.is_some()),
+        MesureCarnet::Epreuves => etat.epreuves.len() as f64,
     }
 }
 
@@ -307,7 +310,7 @@ mod tests {
     fn les_buts_du_carnet_se_tiennent() {
         let d = donnees();
         for (v, n) in [
-            (VoieCarnet::Produire, 7),
+            (VoieCarnet::Produire, 9),
             (VoieCarnet::Explorer, 7),
             (VoieCarnet::Defendre, 6),
         ] {

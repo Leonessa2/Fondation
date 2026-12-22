@@ -12,6 +12,7 @@ import type { VueBase } from '../types/VueBase';
 import { contenuCargo, jeu } from './base.svelte';
 import { distanceCarte } from './carte';
 import { cheminBatiment, cheminCompagnie, CHEMIN_CAPITALE, CHEMIN_PLANETE } from './ecrans';
+import { CHEMIN_EPREUVES } from './epreuves';
 import { nombre } from './format';
 
 const t = textes.jeu.carnet;
@@ -47,6 +48,7 @@ function mesures(vue: VueBase): Record<MesureCarnet, [fait: number, vers: string
     pieces_fabriquees: [e.pieces_fabriquees, cheminBatiment('chantier')],
     niveau_commandement: [niveau('commandement'), cheminBatiment('commandement')],
     ligue: [oui(e.ligue != null), `${CHEMIN_CAPITALE}/chambre`],
+    epreuves: [Object.keys(e.epreuves ?? {}).length, CHEMIN_EPREUVES],
   };
 }
 

@@ -2,6 +2,7 @@
 'use strict';
 {
 const M = window.Moteur, X = window.Exemples, DX = M.DX, DY = M.DY;
+const EP = window.EPREUVE || null; // D1525 : une épreuve de l'Ordre (epreuve.js)
 const fm = k => M.FAM(k), surT = k => M.surTapis(k), genDe = k => (M.F_OUTILS[k] && M.F_OUTILS[k].gen) || 1;
 const nomGen = k => { const o = M.F_OUTILS[k]; return o ? o.nom + (['tapis', 'trieur', 'poubelle'].includes(k) ? '' : ' Gen. ' + o.gen) : k; };
 // Coupe simple (travers, long, epaisseur) ou double (te, tl, le) : un ou deux pictos.
@@ -991,6 +992,7 @@ function construitF() {
   }
   $('f-test-k').textContent = M.F_TEST + ' coulées';
   majF(); majPop();
+  if (EP) EP.construit();
 }
 // La taille attendue : le bloc qu'il faut obtenir, puis la pièce qu'il devient.
 // D1441 : sur une planche réduite, les légendes des croquis grandissent aussi.
@@ -1030,7 +1032,7 @@ function cadreMachine(k) {
 const DIRS = ['vers la droite', 'vers le bas', 'vers la gauche', 'vers le haut'];
 function placePop(pop, x0, y0, w, h, zh, bas) {
   placePop.der = [x0, y0, w, h, zh];
-  const haut = sy35(y0 + 6, zh), dessous = bas || haut < 230;
+  const haut = sy35(y0 + 6, zh), dessous = bas ?? haut < 230;
   pop.classList.toggle('bas', dessous);
   const z = +getComputedStyle(pop).zoom || 1; // agrandi (petit) : sa place se compte dans sa propre échelle
   pop.style.left = Math.max(170, Math.min(WF - 170, sx35(x0 + w / 2, y0 + h / 2))) / z + 'px';
@@ -1043,6 +1045,8 @@ function finPop(pop) {
   pop.querySelectorAll('[data-s]').forEach(b => { b.onclick = () => changerCote(b.dataset.s); });
   pop.hidden = false;
   { const r = pop.getBoundingClientRect(), p = $('f-plateau').getBoundingClientRect(); if (r.top < p.top - 2 && !pop.classList.contains('bas') && placePop.der) placePop(pop, ...placePop.der, true); }
+  info(null, null);
+  if (EP) EP.place(pop, dessous => placePop(pop, ...placePop.der, dessous));
   pop.querySelector('.pop-x').onclick = () => { FJ.sel = null; majPop(); };
   pop.querySelectorAll('[data-d]').forEach(b => { b.onclick = () => orienterSel(+b.dataset.d); });
   pop.hidden = false;
@@ -1050,6 +1054,7 @@ function finPop(pop) {
 function majPop() {
   outilsF();
   const pop = $('f-pop'), k = FJ.sel, C = CF, P = FJ.plan;
+  if (EP && (k === 'sortie' || k === 'entree')) { pop.hidden = true; return EP.impose(k); }
   if (k === 'sortie' || k === 'entree') {
     const q = P[k]; pop.className = 'pop large'; placePop(pop, q.x * C, q.y * C, C, C, 24);
     if (k === 'sortie') {
@@ -1161,7 +1166,7 @@ function planLingot(ctx, w, h) {
   col(152, 'Nord | sud', [garde(G.NORD), sauf(G.NORD)], 'les deux', 0);
   col(212, 'Dépiler', [L.slice(1), L.slice(0, 1)], 'haut + bas', 0);
   if (mo.g === 'rect') col(272, 'Presse', [M.presser(L, 'largeur')], 'en largeur', 0);
-  else col(272, 'Coupe G1', [garde(G.EST)], 'garde l’est', '8 sur 16');
+  else col(272, 'Coupe G1', [garde(G.EST)], 'garde l’est', 8);
 }
 function majF() {
   const S = FJ.S; if (!S || !FJ.prev) return;
@@ -1179,6 +1184,7 @@ function majF() {
   mesuresF($('f-cmp'), F_MES, P.S.fini && P.S.conforme ? avecT(P.m) : null, sv ? avecT(sv.m) : null);
   if (FJ.majBoutons) FJ.majBoutons();
   construitEntete();
+  if (EP) EP.maj();
 }
 const resumeF = prod => Object.keys(PLURIEL).filter(t => prod[t]).map(t => fmt(prod[t], prod[t] % 1 ? 2 : 0) + ' ' + (prod[t] > 1 ? PLURIEL[t] : SINGULIER[t] || t)).join(' + ') || 'rien';
 // Verdict du prototype : tout le flux doit être conforme au produit voulu (D342) ; un refus est une cause d'arrêt (D348).
@@ -1193,7 +1199,7 @@ function verdictF(S) {
 function bilanF() {
   const S = FJ.S, m = M.fMesures(S), bi = $('f-bilan'), v = verdictF(S), sv = FJ.lignes[FJ.n].sauve;
   bi.className = 'bilan' + (S.conforme ? '' : ' ko');
-  bi.innerHTML = `<h2>${S.conforme ? 'Prototype validé' : 'Prototype non conforme'}</h2><p class="sous">${v.txt}${S.conforme ? ' Par lingot : ' + resumeF(m.parLingot) + '.' : ''}</p><div class="cmp"></div><div class="pied">${S.conforme ? '<button class="btn2 primaire" id="f-bilan-sauve">Sauvegarder la configuration</button>' : ''}<button class="btn2" id="f-bilan-ok">Retour au montage</button></div>`;
+  bi.innerHTML = `<h2>${S.conforme ? 'Prototype validé' : 'Prototype non conforme'}</h2><p class="sous">${v.txt}${S.conforme ? ' Par lingot : ' + resumeF(m.parLingot) + '.' : ''}</p><div class="cmp"></div><div class="pied">${S.conforme ? '<button class="btn2 primaire" id="f-bilan-sauve">' + (EP ? EP.entete.presenter : 'Sauvegarder la configuration') + '</button>' : ''}<button class="btn2" id="f-bilan-ok">Retour au montage</button></div>`;
   comparaison(bi.querySelector('.cmp'), F_DEFS, m, sv ? [{ court: 'Sauvegardée', m: sv.m }] : []);
   const p = $('f-plateau'); bi.style.left = (parseFloat(p.style.left) + (WF - 760) / 2) + 'px'; bi.style.top = (parseFloat(p.style.top) + 90) + 'px';
   bi.hidden = false; $('f-bilan-ok').onclick = () => { bi.hidden = true; };
@@ -1637,6 +1643,7 @@ function infoF(e, x, y) {
   if (x === P.sortie.x && y === P.sortie.y) return info(e, `<b>Sortie · ${FJ.cmd.nom.toLowerCase()}</b>Ne prend que ${FJ.cmd.des}, par n’importe quel côté ; tout le reste arrête la ligne. Glisse-la pour la déplacer.${pb}`);
   if (!c) return info(e, pb ? '<b>Case vide</b>' + pb : null);
   const km = c.de || k, cm = P.grille[km], o = M.F_OUTILS[cm.k], m = FJ.S.machines[km];
+  if (km === FJ.sel && !$('f-pop').hidden) return info(e, null); // sa fiche est déjà ouverte
   let etat = '';
   if (m && (m.entree || m.attente)) etat = '<br>' + (m.pret ? 'En cours : ' : 'Attend sa seconde pièce : ') + [m.entree, m.attente].filter(Boolean).map(q => M.NOM_OBJ(q)).join(' + ');
   if (FJ.S.bains && (FJ.S.bains.reseau[km] || FJ.S.bains.machine[km])) etat += '<br>Bain : ' + (NOM_T[FJ.S.bains.reseau[km] || FJ.S.bains.machine[km]] || 'deux bains mêlés');
@@ -1659,7 +1666,7 @@ function poseF(x, y, outil, dir, noter = true, r, r2, sc) {
   }
   FJ.exemple = null; FJ.change();
 }
-function flash(id, t) { const b = $(id); b.hidden = false; b.className = 'bandeau erreur'; b.textContent = t; clearTimeout(flash[id]); flash[id] = setTimeout(() => { b.hidden = true; majF(); majA(); }, 2600); }
+function flash(id, t) { if (EP && EP.flash(t)) return; const b = $(id); b.hidden = false; b.className = 'bandeau erreur'; b.textContent = t; clearTimeout(flash[id]); flash[id] = setTimeout(() => { b.hidden = true; majF(); majA(); }, 2600); }
 let fGlisse = null, fDeplace = null, fBouge = null;
 // v11 : glisser une machine posée (mains vides) la déplace, avec son sens et son réglage.
 function deplacerMachine(k, nx, ny) {
@@ -2266,7 +2273,7 @@ function refusStock(J, id) {
   flash(id, 'Pas assez de ' + nom + ' libres : ' + (J.stock[k] || 0) + ' en stock, dont ' + (places(J, k) - placesLigne(J, k, J.n)) + ' déjà sur tes autres lignes. Une machine ne sert qu’à une ligne à la fois (D349).');
   return true;
 }
-const manque = nom => 'Plus de ' + nom.toLowerCase() + ' en stock : achète-en à la Métropole (D340).';
+const manque = nom => EP ? EP.manque(nom) : 'Plus de ' + nom.toLowerCase() + ' en stock : achète-en à la Métropole (D340).';
 
 // ───────── Sauvegarde d'un prototype validé (D342) ─────────
 // D1124 : la ligne de la maquette ↔ le montage du moteur : la grille garde l'ordre de pose (il règle qui passe d'abord).
@@ -2287,6 +2294,7 @@ function sauverJeu() {
     if (!r.ok) { toast(r.texte, true); return; }
     FJ.lignes[n].sauve = { cfg, m: P.m, prod: { ...P.S.prod }, chute: P.S.chute, lingots: P.S.lingots };
     majF(); construitEntete();
+    if (EP) return EP.presente(r);
     toast('Configuration de la ligne ' + (n + 1) + ' sauvegardée : elle peut produire depuis la page du bâtiment.');
   });
 }
@@ -2318,9 +2326,10 @@ function construitEntete() {
   let h = '';
   if (vue === 'config') {
     const ok = valide(f), deja = estSauve(f, J.n), nom = f ? (FJ.etape ? FJ.cmd.nom : 'Ligne à configurer') : M.A_PRODUITS[AJ.plan.produit].nom;
-    const puce = deja ? ['ok', 'Sauvegardée'] : ok ? ['att', 'Prototype validé, pas encore sauvegardé'] : ['err', 'Prototype non validé'];
-    h = `<button class="btn2 retour" id="retour" title="Revenir à l’onglet de cette ligne, sur la page du bâtiment">‹ ${f ? 'Façonneuse' : 'Assembleuse'}</button><span class="cfg-titre"><span class="k">Ligne ${J.n + 1} · configuration</span><b>${nom}</b></span><span class="puce ${puce[0]}">${puce[1]}</span><button class="btn2 primaire" id="sauver" ${ok && !deja ? '' : 'disabled'} title="${ok ? 'Garder ce montage pour la production' : 'Le prototype doit être validé avant d’être sauvegardé'}">Sauvegarder</button>`;
-    $(f ? 'f-etiq' : 'a-etiq').textContent = 'Ligne ' + (J.n + 1) + ' · zone de travail';
+    const mots = EP ? EP.entete : { titre: 'Ligne ' + (J.n + 1) + ' · configuration', retour: f ? 'Façonneuse' : 'Assembleuse', presenter: 'Sauvegarder', puces: { deja: 'Sauvegardée', ok: 'Prototype validé, pas encore sauvegardé', non: 'Prototype non validé' } };
+    const puce = deja ? ['ok', mots.puces.deja] : ok ? ['att', mots.puces.ok] : ['err', mots.puces.non];
+    h = `<button class="btn2 retour" id="retour" ${EP ? '' : 'title="Revenir à l’onglet de cette ligne, sur la page du bâtiment"'}>‹ ${mots.retour}</button><span class="cfg-titre"><span class="k">${mots.titre}</span><b>${nom}</b></span><span class="puce ${puce[0]}">${puce[1]}</span><button class="btn2 primaire" id="sauver" ${ok && !deja ? '' : 'disabled'} ${EP ? '' : `title="${ok ? 'Garder ce montage pour la production' : 'Le prototype doit être validé avant d’être sauvegardé'}"`}>${mots.presenter}</button>`;
+    $(f ? 'f-etiq' : 'a-etiq').textContent = (EP ? '' : 'Ligne ' + (J.n + 1) + ' · ') + 'zone de travail';
   }
   if (barre.dataset.h === h) return;
   barre.dataset.h = h; barre.innerHTML = h;
@@ -2609,6 +2618,7 @@ if (window.JEU) {
   FJ.niveau = Math.max(1, J.niveau); FJ.stock = { ...J.stock, poubelle: Infinity }; MOULES_W.debutant = J.moules.slice();
   FJ.lignes = Array.from({ length: J.ligne + 1 }, () => ligneVide(true));
   if (J.sauve) { const l = depuisJeu(J.sauve); FJ.lignes[J.ligne] = l; l.sauve = sauveF(l); }
+  if (EP) EP.ligne(FJ.lignes[J.ligne]);
 }
 if (Array.isArray(mem.a) && mem.a.length && mem.a.length <= 11 && mem.a.every(l => l && l.plan && l.plan.bras && l.plan.entrees && M.A_PRODUITS[l.plan.produit])) mem.a.forEach((l, i) => { AJ.lignes[i] = { plan: { ...X.A, ...l.plan }, exemple: null, sauve: l.sauve || null }; });
 if (mem.entrepot) Object.assign(ENTREPOT, mem.entrepot);
@@ -2659,7 +2669,10 @@ function vueTactile() {
   page.appendChild(liste); page.appendChild($('toast'));
   document.body.appendChild(page);
 }
-if (TACTILE) vueTactile();
+// D1525 : une épreuve a son propre plateau au doigt ; ailleurs, la liste des montages.
+if (EP) EP.brancher({ M, FJ, $, el, ICO, TEINTE, COURT_R, flash, poseF, deplacerMachine, orienterSel, reglerSel, changerCote, reste, construitF, sauvegarder, picto, vignette, vignetteSorte, vignetteAiguilleur, dessineForme, dessineCmd, cmdDe, sortes: () => F_LISTE, dejaSauve: () => estSauve(true, FJ.n) });
+else if (TACTILE) vueTactile();
+if (EP) construitF();
 
 window.Jeu = { dessineBloc35, FJ, AJ, dessineF, dessineA, dessineTapis, dessineVirage, ENTREPOT, PRODS, onglet, sauvegarder, lancer, qtes, get vue() { return vue; } }; // pour les essais
 let avant = performance.now();
@@ -2673,9 +2686,9 @@ function boucle(t) {
       J.frac = J.accu / T;
     } else J.frac = J.fige != null ? J.fige : Math.min(1, J.frac + dt / T);
   }
-  if (vue === 'config') { if (actif === 'f') dessineF(t); else dessineA(t); }
+  if (vue === 'config' && !(EP && EP.dessine(t))) { if (actif === 'f') dessineF(t); else dessineA(t); }
   suivreProductions();
   requestAnimationFrame(boucle);
 }
-if (!TACTILE) requestAnimationFrame(boucle);
+if (!TACTILE || EP) requestAnimationFrame(boucle);
 }

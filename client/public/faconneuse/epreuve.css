@@ -1,0 +1,99 @@
+/* D1525 : une épreuve de l'Ordre dans l'éditeur de la Façonneuse (epreuve.js). */
+.epreuve [hidden] { display: none !important; }
+/* Peu de machines prêtées : la colonne garde ses deux cases larges quand on choisit entre deux générations. */
+.epreuve #f-rayon, .epreuve #f-rayon.serre { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.epreuve #f-pop { zoom: calc(1 / var(--ep-z, 1)); width: 344px; }
+.epreuve.petit #f-pop { zoom: calc(1.2 / var(--ep-z, 1)); }
+.epreuve.serre #f-pop { zoom: calc(1.35 / var(--ep-z, 1)); }
+.epreuve #f-pop.cote::after { display: none; }
+/* Le choix entre deux générations : la place est libre dessous, les textes se lisent. */
+.epreuve #f-sous .variante { grid-template-columns: 44px 1fr; align-items: start; padding: 8px 6px; }
+.epreuve #f-sous .variante canvas { width: 44px; height: 32px; }
+.epreuve #f-sous .variante .v-t b { font-size: 16px; }
+.epreuve #f-sous .variante small { font-size: 14px; line-height: 1.35; }
+.epreuve #f-sous .variante .v-c, .epreuve #f-sous .variante .prix { font-size: 13px; }
+.epreuve.petit #f-sous .variante .v-t b { font-size: 19px; }
+.epreuve.petit #f-sous .variante small { font-size: 16px; }
+.epreuve.petit #f-sous .variante .v-c, .epreuve.petit #f-sous .variante .prix { font-size: 15px; white-space: normal; }
+.epreuve #f-bandeau { margin-top: 14px; }
+/* Une fiche ouverte au-dessus de sa machine prend la place du bandeau ; le texte du test dit la même chose. */
+.epreuve:has(#f-pop:not([hidden]):not(.bas)) #f-bandeau { visibility: hidden; }
+.ep-ordre { margin: 14px 12px; padding: 12px 14px; border-left: 2px solid #e6c06a; background: rgba(230, 192, 106, .07); }
+.ep-ordre p { margin: 0; font: italic 500 15px/1.5 'Exo 2', sans-serif; color: #f3e3bd; }
+.ep-ordre small { display: block; margin-top: 8px; font: 600 12px/1.2 Rajdhani, sans-serif; letter-spacing: .08em; color: #c9ad6b; }
+.petit .ep-ordre p { font-size: 18px; }
+.petit .ep-ordre small { font-size: 15px; }
+.epreuve .barre-test .mesures, .epreuve.petit .barre-test .mesures { grid-template-columns: repeat(3, 1fr); gap: 12px; height: 100%; }
+.ep-med { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; padding: 8px 12px 8px 62px; border: 1px solid rgba(120, 190, 255, .2); background: rgba(4, 10, 22, .55); color: #9db9d8; }
+.ep-med .ep-ico { position: absolute; left: 12px; top: 50%; width: 38px; height: 38px; margin-top: -19px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(120, 190, 255, .28); color: #7f9cbd; }
+.ep-med .ep-ico svg { width: 22px; height: 22px; }
+.ep-med b { font: 700 24px/1 Rajdhani, sans-serif; color: #e8f3ff; }
+.ep-med small { font: 500 13px/1.25 'Exo 2', sans-serif; }
+.petit .barre-test .ep-med small { font-size: 16px; }
+.epreuve.serre .barre-test .ep-med { padding: 8px 10px 8px 12px; }
+.epreuve.serre .barre-test .ep-med .ep-ico { left: auto; right: 8px; top: 8px; margin: 0; width: 34px; height: 34px; }
+.epreuve.serre .barre-test .ep-med .k { font-size: 18px; }
+.epreuve.serre .barre-test .ep-med small { font-size: 19px; }
+.petit .barre-test .ep-med { padding: 8px 8px 8px 50px; }
+.petit .barre-test .ep-med .ep-ico { left: 9px; width: 34px; height: 34px; margin-top: -17px; }
+.petit .barre-test .ep-med b { font-size: 23px; white-space: nowrap; }
+.ep-med.ici { border-color: rgba(95, 224, 160, .7); }
+.ep-med.ici b, .ep-med.ici .ep-ico { color: #5fe0a0; border-color: rgba(95, 224, 160, .7); }
+.ep-med.acquise .ep-ico { color: #1b1303; background: radial-gradient(circle at 35% 30%, #ffe9b3, #e0a93f 70%); border-color: #ffdf94; }
+.ep-med.acquise small { color: #e6c06a; }
+
+/* Au doigt : le plateau vu de dessus, puis les médailles, les machines et les commandes ; couché, côte à côte. */
+.epreuve.tactile-jeu, .epreuve.tactile-jeu body { height: 100%; overflow: hidden; }
+.dt { position: fixed; inset: 0; display: flex; flex-direction: column; color: #e8f3ff; font: 14px/1.4 'Exo 2', sans-serif; background: radial-gradient(ellipse at 50% 20%, #0a1c33, #040b16 70%); }
+.dt-zone { flex: none; display: grid; place-items: center; padding: 8px 8px 4px; }
+.dt-plateau { display: block; touch-action: none; border: 1px solid rgba(120, 190, 255, .4); box-shadow: 0 14px 34px rgba(0, 0, 0, .55); }
+.dt-cote { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 4px 10px calc(8px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; }
+.dt-meds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.dt-meds .ep-med { padding: 6px 8px; gap: 2px; text-align: center; align-items: center; }
+.dt-meds .ep-ico { display: none; }
+.dt-meds .k { font-size: 13px; letter-spacing: .04em; color: inherit; }
+.dt-meds .ep-med b { font-size: 17px; }
+.dt-meds .ep-med small { font-size: 12px; }
+.dt-meds .ep-med.acquise { border-color: rgba(230, 192, 106, .7); background: rgba(230, 192, 106, .1); }
+.dt-mot { min-height: 38px; font-size: 13.5px; line-height: 1.4; color: #c9dbef; }
+.dt-mot.err { color: #ffb0b0; }
+.dt-bas { flex: none; }
+.dt-rayon { display: flex; flex-wrap: wrap; gap: 6px; scrollbar-width: thin; scrollbar-color: rgba(120, 190, 255, .4) transparent; }
+.dt-rayon.cinq .dt-machine { flex-basis: calc(20% - 4.8px); }
+.dt-machine { flex: 0 0 calc(25% - 4.5px); min-height: 80px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1px; padding: 4px 2px 6px; background: linear-gradient(180deg, #12263c, #0b1828); border: 1px solid rgba(120, 190, 255, .25); color: #e8f3ff; font: 600 13px/1.15 Rajdhani, sans-serif; }
+.dt-machine canvas { width: 56px; height: 40px; }
+.dt-machine small { font: 12px 'Share Tech Mono', monospace; color: #ffb547; }
+.dt-machine[aria-pressed=true] { border-color: #43d1ff; background: linear-gradient(180deg, #17496c, #0c2a42); }
+.dt-machine:disabled { opacity: .45; }
+.dt-ico { width: 30px; height: 40px; display: grid; place-items: center; color: #ff9d9d; }
+.dt-ico svg { width: 26px; height: 26px; }
+.dt-machine.gomme { justify-content: center; gap: 6px; }
+.dt-nom { font-size: 13.5px; line-height: 1.4; color: #b8cde4; }
+.dt-nom b { color: #fff; font: 700 16px/1.2 Rajdhani, sans-serif; margin-right: 6px; }
+.dt-rang { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.dt-reglage, .dt-carre, .dt-large { min-height: 46px; border: 1px solid rgba(120, 190, 255, .3); background: rgba(120, 190, 255, .07); color: #e8f3ff; font: 600 14px/1.1 Rajdhani, sans-serif; }
+.dt-reglage { flex: 1 1 74px; max-width: 120px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px; }
+.dt-reglage canvas { width: 40px; height: 30px; }
+.dt-carre { flex: none; width: 48px; display: grid; place-items: center; }
+.dt-carre svg { width: 20px; height: 20px; }
+.dt-large { flex: 1 1 88px; padding: 0 10px; font-size: 15px; }
+.dt [aria-pressed=true]:not(.dt-machine) { border-color: #43d1ff; color: #43d1ff; background: rgba(67, 209, 255, .16); }
+.dt button:disabled { opacity: .45; }
+.dt-act { display: flex; gap: 6px; margin-top: auto; }
+.dt-act .primaire { flex: 2 1 130px; background: linear-gradient(180deg, #5fdcff, #2ba9d8); border-color: #8be6ff; color: #03101c; font-weight: 700; }
+.dt .ok { border-color: #43d1ff; color: #43d1ff; }
+.dt .toast { position: fixed; left: 12px; right: 12px; bottom: 80px; transform: none; font-size: 15px; }
+@media (orientation: landscape) {
+  .dt-rayon { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+  .dt-machine { flex: 1 0 56px; min-height: 76px; }
+  /* Couché, neuf machines tiennent en deux rangées basses. */
+  .dt-rayon.cinq { flex-wrap: wrap; }
+  .dt-rayon.cinq .dt-machine { flex: 0 0 calc(20% - 4.8px); min-height: 62px; padding: 1px 1px 3px; }
+  .dt-rayon.cinq .dt-machine canvas { width: 42px; height: 28px; }
+  .dt-rayon.cinq .dt-ico { height: 28px; }
+  .dt-rayon.cinq .gomme { gap: 0; justify-content: flex-end; }
+  .dt { flex-direction: row; }
+  .dt-zone { padding: 6px; }
+  .dt-cote { padding-top: 6px; gap: 6px; }
+  .dt-mot { min-height: 0; }
+}

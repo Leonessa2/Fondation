@@ -205,13 +205,15 @@ fn main() {
             minuit += JOUR;
         }
         eprintln!(
-            "{:<14} niveau de base {:>4} · {:>9} TX · {} connexions · Appeau {} palier(s), {} étoile(s)",
+            "{:<14} niveau de base {:>4} · {:>9} TX · {} connexions · Appeau {} palier(s), {} étoile(s) · {} épreuve(s), {} médaille(s)",
             joueur.profil.nom,
             etat.niveau_base(),
             etat.tx,
             suivi.connexions,
             etat.appeau.ouvert() - 1,
-            etat.appeau.etoiles.iter().map(|&e| u32::from(e)).sum::<u32>()
+            etat.appeau.etoiles.iter().map(|&e| u32::from(e)).sum::<u32>(),
+            etat.epreuves.len(),
+            moteur::epreuves::medailles(d, etat)
         );
         // D1520 : le carnet, but par but, et le jour où chacun est atteint.
         let mut buts: Vec<(i64, &str)> =
