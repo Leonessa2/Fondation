@@ -28,7 +28,9 @@ ia_cpu = 9
 androide_cpu = [2, 4]
 # D1475 : le CPU donné par une baie de calcul Gen I ou II (il n'y a plus de GPU, D524), et sa consommation. Plus qu'un
 # androïde, mais elle tire du courant. PROVISOIRE (chiffres).
-baie_cpu = [3, 6]
+# D1630 : Gen III à V, sur les rapports d'avant D904 (4, 8, 12, 16, 24 GPU). Sans elles, une base au niveau 30 demandait un
+# Commandement au niveau 70.
+baie_cpu = [3, 6, 9, 12, 18]
 baie_mw = 5.0
 # Équipe de maintenance (D531) : chaque robot affecté répare les dégâts généraux de la base,
 # en points par heure, une fois la réparation lancée. D880 : 20 (au lieu de 2), pour rester bien
@@ -67,8 +69,9 @@ delai_source_s = 300
 # que la base possède (une seule roche).
 
 # D1323 (Preda, 20/12) : plus de robot d'entretien ; la prise en main donne des ROBX Gen I.
-# ROBX Gen I et II (D904, Preda : « Gen. 2 partout » ; les Gen III à V d'avant : 65, 100, 160 kg/h) : minerai brut par
-# heure, GPU occupé, consommation.
+# ROBX Gen I à V (D904 les avait ramenés à deux, D1630 les rend) : minerai brut par heure, processeurs occupés (« gpu »),
+# consommation. D1630 : un ROBX occupe un seul processeur, quelle que soit sa génération (avant : 1, 2, 3, 5, 8) ; les
+# processeurs freinent les grandes bases, un robot meilleur devait les soulager. PROVISOIRE.
 [[foreuse.robx]]
 kg_h = 25.0
 gpu = 1
@@ -76,8 +79,23 @@ mw = 3.0
 
 [[foreuse.robx]]
 kg_h = 40.0
-gpu = 2
+gpu = 1
 mw = 4.0
+
+[[foreuse.robx]]
+kg_h = 65.0
+gpu = 1
+mw = 5.0
+
+[[foreuse.robx]]
+kg_h = 100.0
+gpu = 1
+mw = 7.0
+
+[[foreuse.robx]]
+kg_h = 160.0
+gpu = 1
+mw = 9.0
 
 # D988 (Preda, 14/12, R12 : « le Sous-sol à −50 m permet d'en extraire jusqu'à 50 m³/h, 3 robots en extraient 10 m³
 # chacun ; il donne la roche brute de Teide (70 % de teidite, 10 % de cuivre, 10 % de fer, 5 % de calcaire, 5 % de
@@ -119,6 +137,20 @@ roches = { roche_brute = 1.0 }
 m = 500
 plafond_m3h = 500.0
 recherche = "sous_sol_500m"
+roches = { roche_brute = 1.0 }
+
+# D1631 : deux étages de plus pour les niveaux 60 à 100, sur la même règle : sans eux, l'Excavation ne gagnait plus rien
+# au-delà du niveau 58. PROVISOIRE.
+[[foreuse.profondeur.sous_sol]]
+m = 700
+plafond_m3h = 700.0
+recherche = "sous_sol_700m"
+roches = { roche_brute = 1.0 }
+
+[[foreuse.profondeur.sous_sol]]
+m = 1000
+plafond_m3h = 1000.0
+recherche = "sous_sol_1000m"
 roches = { roche_brute = 1.0 }
 
 [[foreuse.profondeur.gisement]]
@@ -828,6 +860,161 @@ quantite = 1.0
 duree = 2.0
 ligue = "worker"
 entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "faisceau", quantite = 1.0 }, { objet = "fixation", quantite = 1.0 }]
+
+
+# D1630 (Preda, 22/12 : « il y aura des Gen. 3 à Gen. 5 de processeurs […] ainsi que les pompes, chaudière, turbine et ROBX ») :
+# deux de la génération d'avant, des composants, et les minerais rares que rapportent les flottes (GISEMENTS.md § 8 : lithium,
+# terres rares, uranium à la Gen III ; or et platine à la Gen IV ; diamants à la Gen V). PROVISOIRE : tous les chiffres.
+[[constructeur.recette]]
+id = "robx_3"
+rayon = "robots"
+sortie = "robx_3"
+quantite = 1.0
+duree = 8.0
+niveau = 10
+ligue = "worker"
+entrees = [{ objet = "robx_2", quantite = 2.0 }, { objet = "moteur_elec", quantite = 2.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "composite", quantite = 2.0 }, { objet = "faisceau", quantite = 1.0 }, { objet = "titane", quantite = 5.0 }, { objet = "lithium", quantite = 2.0 }, { objet = "terres_rares", quantite = 3.0 }]
+
+[[constructeur.recette]]
+id = "robx_4"
+rayon = "robots"
+sortie = "robx_4"
+quantite = 1.0
+duree = 20.0
+niveau = 20
+ligue = "worker"
+entrees = [{ objet = "robx_3", quantite = 2.0 }, { objet = "moteur_elec", quantite = 3.0 }, { objet = "calculateur", quantite = 2.0 }, { objet = "plaque_blindee", quantite = 1.0 }, { objet = "capteur", quantite = 2.0 }, { objet = "cellule_energie", quantite = 2.0 }, { objet = "or", quantite = 1.0 }, { objet = "platine", quantite = 1.0 }]
+
+[[constructeur.recette]]
+id = "robx_5"
+rayon = "robots"
+sortie = "robx_5"
+quantite = 1.0
+duree = 45.0
+niveau = 30
+ligue = "worker"
+entrees = [{ objet = "robx_4", quantite = 2.0 }, { objet = "moteur_elec", quantite = 4.0 }, { objet = "calculateur", quantite = 3.0 }, { objet = "plaque_blindee", quantite = 2.0 }, { objet = "capteur", quantite = 3.0 }, { objet = "cellule_energie", quantite = 3.0 }, { objet = "or", quantite = 2.0 }, { objet = "platine", quantite = 2.0 }, { objet = "diamants", quantite = 1.0 }]
+
+[[constructeur.recette]]
+id = "baie_3"
+rayon = "robots"
+sortie = "baie_3"
+quantite = 1.0
+duree = 8.0
+niveau = 10
+ligue = "worker"
+entrees = [{ objet = "baie_2", quantite = 2.0 }, { objet = "plaque", quantite = 1.0 }, { objet = "calculateur", quantite = 2.0 }, { objet = "capteur", quantite = 1.0 }, { objet = "faisceau", quantite = 2.0 }, { objet = "titane", quantite = 5.0 }, { objet = "lithium", quantite = 2.0 }, { objet = "terres_rares", quantite = 4.0 }]
+
+[[constructeur.recette]]
+id = "baie_4"
+rayon = "robots"
+sortie = "baie_4"
+quantite = 1.0
+duree = 20.0
+niveau = 20
+ligue = "worker"
+entrees = [{ objet = "baie_3", quantite = 2.0 }, { objet = "composite", quantite = 2.0 }, { objet = "calculateur", quantite = 4.0 }, { objet = "capteur", quantite = 2.0 }, { objet = "faisceau", quantite = 3.0 }, { objet = "cellule_energie", quantite = 2.0 }, { objet = "or", quantite = 2.0 }, { objet = "platine", quantite = 1.0 }]
+
+[[constructeur.recette]]
+id = "baie_5"
+rayon = "robots"
+sortie = "baie_5"
+quantite = 1.0
+duree = 45.0
+niveau = 30
+ligue = "worker"
+entrees = [{ objet = "baie_4", quantite = 2.0 }, { objet = "plaque_blindee", quantite = 1.0 }, { objet = "calculateur", quantite = 6.0 }, { objet = "capteur", quantite = 3.0 }, { objet = "faisceau", quantite = 4.0 }, { objet = "cellule_energie", quantite = 4.0 }, { objet = "or", quantite = 4.0 }, { objet = "platine", quantite = 2.0 }, { objet = "diamants", quantite = 1.0 }]
+
+# Équipements de la Centrale (D1630)
+[[constructeur.recette]]
+id = "pompe_3"
+rayon = "centrale"
+sortie = "pompe_3"
+quantite = 1.0
+duree = 8.0
+niveau = 10
+ligue = "worker"
+entrees = [{ objet = "pompe_2", quantite = 2.0 }, { objet = "helice", quantite = 2.0 }, { objet = "engrenage", quantite = 2.0 }, { objet = "moteur_elec", quantite = 1.0 }, { objet = "fixation", quantite = 1.0 }, { objet = "titane", quantite = 5.0 }, { objet = "lithium", quantite = 1.0 }, { objet = "terres_rares", quantite = 2.0 }]
+
+[[constructeur.recette]]
+id = "pompe_4"
+rayon = "centrale"
+sortie = "pompe_4"
+quantite = 1.0
+duree = 20.0
+niveau = 20
+ligue = "worker"
+entrees = [{ objet = "pompe_3", quantite = 2.0 }, { objet = "helice", quantite = 3.0 }, { objet = "engrenage", quantite = 3.0 }, { objet = "moteur_elec", quantite = 2.0 }, { objet = "capteur", quantite = 2.0 }, { objet = "plaque_blindee", quantite = 1.0 }, { objet = "or", quantite = 1.0 }, { objet = "platine", quantite = 1.0 }]
+
+[[constructeur.recette]]
+id = "pompe_5"
+rayon = "centrale"
+sortie = "pompe_5"
+quantite = 1.0
+duree = 45.0
+niveau = 30
+ligue = "worker"
+entrees = [{ objet = "pompe_4", quantite = 2.0 }, { objet = "helice", quantite = 4.0 }, { objet = "engrenage", quantite = 4.0 }, { objet = "moteur_elec", quantite = 4.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "plaque_blindee", quantite = 2.0 }, { objet = "or", quantite = 1.0 }, { objet = "platine", quantite = 2.0 }, { objet = "diamants", quantite = 1.0 }]
+
+[[constructeur.recette]]
+id = "chaudiere_3"
+rayon = "centrale"
+sortie = "chaudiere_3"
+quantite = 1.0
+duree = 8.0
+niveau = 10
+ligue = "worker"
+entrees = [{ objet = "chaudiere_2", quantite = 2.0 }, { objet = "plaque", quantite = 2.0 }, { objet = "poutre", quantite = 1.0 }, { objet = "rouleau_r", quantite = 1.0 }, { objet = "fixation", quantite = 2.0 }, { objet = "titane", quantite = 5.0 }, { objet = "terres_rares", quantite = 2.0 }, { objet = "uranium", quantite = 1.0 }]
+
+[[constructeur.recette]]
+id = "chaudiere_4"
+rayon = "centrale"
+sortie = "chaudiere_4"
+quantite = 1.0
+duree = 20.0
+niveau = 20
+ligue = "worker"
+entrees = [{ objet = "chaudiere_3", quantite = 2.0 }, { objet = "plaque_blindee", quantite = 2.0 }, { objet = "rouleau_r", quantite = 2.0 }, { objet = "capteur", quantite = 2.0 }, { objet = "fixation", quantite = 2.0 }, { objet = "uranium", quantite = 2.0 }, { objet = "or", quantite = 1.0 }, { objet = "platine", quantite = 1.0 }]
+
+[[constructeur.recette]]
+id = "chaudiere_5"
+rayon = "centrale"
+sortie = "chaudiere_5"
+quantite = 1.0
+duree = 45.0
+niveau = 30
+ligue = "worker"
+entrees = [{ objet = "chaudiere_4", quantite = 2.0 }, { objet = "plaque_blindee", quantite = 3.0 }, { objet = "rouleau_r", quantite = 4.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "capteur", quantite = 2.0 }, { objet = "uranium", quantite = 4.0 }, { objet = "platine", quantite = 2.0 }, { objet = "diamants", quantite = 1.0 }]
+
+[[constructeur.recette]]
+id = "turbine_3"
+rayon = "centrale"
+sortie = "turbine_3"
+quantite = 1.0
+duree = 8.0
+niveau = 10
+ligue = "worker"
+entrees = [{ objet = "turbine_2", quantite = 2.0 }, { objet = "helice", quantite = 3.0 }, { objet = "rouleau_b", quantite = 1.0 }, { objet = "plaque", quantite = 1.0 }, { objet = "fixation", quantite = 2.0 }, { objet = "titane", quantite = 8.0 }, { objet = "lithium", quantite = 1.0 }, { objet = "terres_rares", quantite = 3.0 }]
+
+[[constructeur.recette]]
+id = "turbine_4"
+rayon = "centrale"
+sortie = "turbine_4"
+quantite = 1.0
+duree = 20.0
+niveau = 20
+ligue = "worker"
+entrees = [{ objet = "turbine_3", quantite = 2.0 }, { objet = "helice", quantite = 4.0 }, { objet = "rouleau_b", quantite = 2.0 }, { objet = "plaque_blindee", quantite = 1.0 }, { objet = "capteur", quantite = 2.0 }, { objet = "titane", quantite = 10.0 }, { objet = "or", quantite = 1.0 }, { objet = "platine", quantite = 1.0 }]
+
+[[constructeur.recette]]
+id = "turbine_5"
+rayon = "centrale"
+sortie = "turbine_5"
+quantite = 1.0
+duree = 45.0
+niveau = 30
+ligue = "worker"
+entrees = [{ objet = "turbine_4", quantite = 2.0 }, { objet = "helice", quantite = 6.0 }, { objet = "rouleau_b", quantite = 3.0 }, { objet = "plaque_blindee", quantite = 2.0 }, { objet = "calculateur", quantite = 1.0 }, { objet = "titane", quantite = 15.0 }, { objet = "or", quantite = 2.0 }, { objet = "platine", quantite = 2.0 }, { objet = "diamants", quantite = 1.0 }]
 
 
 # Bâtiments-véhicule et blindages
@@ -1641,9 +1828,12 @@ entrees = [{ objet = "plan_chassis_train", quantite = 1.0 }, { objet = "plaque",
 # PROVISOIRE.
 # D911 : plus d'objets d'origine. D1605 : 5 Gen I → 1 Gen II (10 avant : dix coûtaient deux fois et demie le prix du plan
 # de l'Assembleuse, personne n'aurait fusionné) ; cinq coûtent un peu plus que le plan, sans plan à acheter. PROVISOIRE.
+# D1630 : jusqu'à la Gen V pour ce qui l'a ; à partir de la Gen II, `nombre_ensuite` suffisent : un cinquième à un tiers plus
+# cher que le Constructeur, mais sans minerais rares.
 nombre = 5
+nombre_ensuite = 3
 saut = 1
-generation_max = 2
+generation_max = 5
 
 # D1606 (Preda, 22/12 : « le fusionneur va permettre de fusionner plusieurs kits très complexes … on va pouvoir avoir direct
 # un kit soute level 30 par exemple ») : un kit par emplacement de véhicule. Le Constructeur fait ceux de niveau 1 ; un kit
@@ -1756,6 +1946,23 @@ duree_s = 345600
 robots = 12
 avant = "sous_sol_350m"
 materiaux = [{ objet = "pompe_1", quantite = 20 }, { objet = "turbine_1", quantite = 12 }, { objet = "refroidisseur", quantite = 6 }]
+
+# D1631 : plus bas, il faut de meilleures générations (D1630).
+[[recherche]]
+id = "sous_sol_700m"
+prix_tx = 350000
+duree_s = 432000
+robots = 15
+avant = "sous_sol_500m"
+materiaux = [{ objet = "pompe_2", quantite = 12 }, { objet = "turbine_2", quantite = 6 }, { objet = "refroidisseur", quantite = 10 }]
+
+[[recherche]]
+id = "sous_sol_1000m"
+prix_tx = 800000
+duree_s = 518400
+robots = 18
+avant = "sous_sol_700m"
+materiaux = [{ objet = "pompe_3", quantite = 8 }, { objet = "turbine_3", quantite = 4 }, { objet = "refroidisseur", quantite = 16 }]
 
 [[recherche]]
 id = "gisement_50m"

@@ -8,7 +8,7 @@ import type { LigneSauvee } from '../types/LigneSauvee';
 import type { PieceLigne } from '../types/PieceLigne';
 import type { RecetteFaconneuse } from '../types/RecetteFaconneuse';
 import type { VueBase } from '../types/VueBase';
-import { nomObjet, plansMontage } from './base.svelte';
+import { nomObjet, plansMontage, programmesBras } from './base.svelte';
 import { cheminBatiment, CHEMIN_METROPOLE } from './ecrans';
 import { enParallele, ligneEnMarche, ligneSauvee, nbLignesFaconneuse, piecesParCoulee, PREFIXE, tempsCoulee } from './faconneuse';
 
@@ -165,9 +165,10 @@ export function dureeLot(c: Donnees, vue: VueBase, atelier: Atelier, r: Fiche): 
   return ((r.duree ?? 1) * partMontage(vue, atelier, r.id)) / (machine.capacite_h * (choisi?.duree ?? 1) * partMontage(vue, atelier, choisi?.id));
 }
 
-/** D1628 : ce que le plan de montage laisse du temps d'usine (1 : pas de plan, ou un autre atelier). */
+/** D1628, D1632 : ce que le plan de montage ou le programme des bras laisse du temps d'usine (1 : aucun, ou la Façonneuse). */
 function partMontage(vue: VueBase, atelier: Atelier, recette?: string): number {
-  return atelier === 'constructeur' && recette ? (plansMontage(vue)[recette]?.[0] ?? 1) : 1;
+  if (!recette) return 1;
+  return (atelier === 'constructeur' ? plansMontage(vue) : atelier === 'assembleuse' ? programmesBras(vue) : {})[recette]?.[0] ?? 1;
 }
 
 /** D1628 : secondes (réelles) d'un montage d'usine au Constructeur, sans plan ; à l'arrêt, celles de sa pleine cadence. */

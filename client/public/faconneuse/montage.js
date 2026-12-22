@@ -207,9 +207,18 @@ function dessineCircuit(ctx, x, y, s) { // carte verte, pistes de cuivre, une pu
   ctx.fillStyle = '#0c1520'; ctx.fillRect(x - w * .02, y - h * .25, w * .36, h * .5);
   ctx.fillStyle = '#43d1ff'; ctx.fillRect(x + w * .12, y - h * .06, w * .06, h * .12);
 }
+// D1632 : les pièces que la maquette ne dessine pas (moteur, capteur, composite…) prennent leur photo du jeu.
+function dessinePhoto(ctx, im, x, y, s) {
+  const w = s * .74, g = x - w / 2, h = y - w / 2;
+  ctx.fillStyle = 'rgba(0,0,0,.45)'; rr(ctx, g + 3, h + 5, w, w, s * .09); ctx.fill();
+  ctx.save(); rr(ctx, g, h, w, w, s * .09); ctx.fillStyle = '#1b3046'; ctx.fill(); ctx.clip();
+  if (im.complete && im.naturalWidth) { const c = Math.min(im.naturalWidth, im.naturalHeight); ctx.drawImage(im, (im.naturalWidth - c) / 2, (im.naturalHeight - c) / 2, c, c, g, h, w, w); }
+  ctx.restore(); ctx.strokeStyle = '#a9c4dc'; ctx.lineWidth = 1.4; rr(ctx, g, h, w, w, s * .09); ctx.stroke();
+}
 function dessinePiece(ctx, t, x, y, s) {
   if (t === 'fixation') return dessineFixation(ctx, x, y, s);
   if (t === 'circuit') return dessineCircuit(ctx, x, y, s);
+  if (PHOTOS[t]) return dessinePhoto(ctx, PHOTOS[t], x, y, s);
   if (M.A_PRODUITS[t] && !M.F_COMMANDES.some(c => c.id === t)) { // un assemblage repris comme pièce
     const w = s * .66; ctx.fillStyle = 'rgba(0,0,0,.45)'; rr(ctx, x - w / 2 + 3, y - w / 2 + 4, w, w, 4); ctx.fill();
     ctx.fillStyle = '#2a4a6b'; rr(ctx, x - w / 2, y - w / 2, w, w, 4); ctx.fill(); ctx.strokeStyle = '#8fb3d1'; ctx.lineWidth = 1.2; ctx.stroke();
@@ -1747,6 +1756,28 @@ fCan.addEventListener('pointerleave', () => { FJ.survol = null; info(null, null)
 
 // ═══════════════════════ ASSEMBLEUSE ═══════════════════════
 const CA = 76;
+// D1632 : ouverte par le jeu pour une recette de l'Assembleuse : son modèle, le montage d'usine, celui à deux bras, le programme
+// déjà sauvegardé. Le programme du jeu (programmes.rs) ↔ le plan de la maquette.
+const JB = (window.JEU && window.JEU.bras) || null, PHOTOS = {};
+const depuisBras = p => M.aDepuisJeu(JB, X.A, p), versBras = M.aVersJeu;
+if (JB) {
+  for (const p of JB.modele.pieces) { if (JB.photos[p.objet] && !['vis', 'fil', 'plaque', 'barre', 'disque', 'poutre', 'fixation', 'circuit'].includes(p.objet) && !M.F_COMMANDES.some(c => c.id === p.objet)) { const im = PHOTOS[p.objet] = new Image(); im.onload = () => { if (AJ.lignes) construitA(); }; im.src = JB.photos[p.objet]; } }
+  M.aDuJeu(JB);
+  if (JB.photo) { const im = PHOTOS.objet = new Image(); im.onload = () => { if (AJ.lignes) construitA(); }; im.src = JB.photo; }
+  $('a-ex-t').textContent = 'Montages prêts'; $('a-entrees-k').textContent = '';
+  const exemple = (nom, p, rythme) => ({ nom, court: nom, produit: JB.recette, ...depuisBras(p), rythme, note: '' });
+  for (const k of Object.keys(X.assembleuse)) delete X.assembleuse[k];
+  X.assembleuse.seul = exemple('Un bras · l’usine', JB.usine, JB.rythme_usine);
+  X.assembleuse.deux = exemple('Deux bras', JB.deux_bras, JB.rythme_deux_bras);
+}
+/** Combien de fois plus vite que l'usine, borné comme dans le jeu. */
+const partB = rythme => Math.min(1, Math.max(JB.temps_min, rythme / JB.rythme_usine));
+const etoilesB = part => JB.etoiles.filter(e => part <= e + 1e-9).length;
+/** Les objets en plus que donnent ces étoiles (D1634), et le rythme de l'étoile suivante. */
+const plusB = part => { const n = etoilesB(part); return '+' + (n ? fmt(JB.en_plus[n - 1]) : 0) + ' %'; };
+const suivanteB = part => { const n = etoilesB(part); return n < 3 ? '<small>' + '★'.repeat(n + 1) + ' à ' + Math.floor(JB.etoiles[n] * JB.rythme_usine) + '</small>' : ''; };
+const foisB = part => '×' + (1 / part).toLocaleString('fr-FR', { maximumFractionDigits: 2 });
+const starsB = n => '<i class="etoiles" role="img" aria-label="' + n + ' étoiles sur 3">' + '★'.repeat(n) + '<s>' + '★'.repeat(3 - n) + '</s></i>';
 const AJ = { plans: new Set(), plan: null, outil: null, dir: 1, ordre: 'P', joue: false, vitesse: 1, accu: 0, frac: 1, exemple: 'seul', S: null, prev: null, survolBras: null, parts: [] };
 AJ.reset = () => { AJ.S = M.aDepart(AJ.plan); AJ.accu = 0; AJ.frac = 1; $('a-bilan').hidden = true; majA(); };
 AJ.termine = () => AJ.S.fini || !!AJ.S.erreur;
@@ -1755,20 +1786,27 @@ AJ.change = () => { AJ.joue = false; AJ.reset(); prevoirA(); construitA(); ecrir
 AJ.vider = () => { AJ.noter(); AJ.plan.grille = {}; AJ.plan.bras = []; AJ.plan.prog = {}; AJ.exemple = null; AJ.change(); };
 AJ.refuse = () => refusStock(AJ, 'a-bandeau');
 historique(AJ, () => ({ produit: AJ.plan.produit, entrees: AJ.plan.entrees, sortie: AJ.plan.sortie, grille: AJ.plan.grille, bras: AJ.plan.bras, prog: AJ.plan.prog, longueur: AJ.plan.longueur }), e => { Object.assign(AJ.plan, e); AJ.exemple = null; });
-const planA = id => { const e = X.assembleuse[id]; return { ...X.A, produit: e.produit, entrees: clone(e.entrees), grille: clone(e.grille), bras: clone(e.bras), prog: clone(e.prog), longueur: e.longueur }; };
+const planA = id => { const e = X.assembleuse[id]; return { ...X.A, sortie: { ...(e.sortie || X.A.sortie) }, produit: e.produit, entrees: clone(e.entrees), grille: clone(e.grille), bras: clone(e.bras), prog: clone(e.prog), longueur: e.longueur }; };
 function chargeExempleA(id) { AJ.exemple = id; AJ.plan = planA(id); }
 const nomsA = pr => pr.pl || pr.nom.toLowerCase() + 's';
 chargeExempleA('seul');
 const aCan = $('a-can'), ax = preparePlateau(aCan, X.A.W, X.A.H, CA);
 { const p = $('a-plateau'); p.style.left = (268 + (1296 - X.A.W * CA) / 2) + 'px'; p.style.top = (16 + (676 - X.A.H * CA) / 2) + 'px'; }
-const A_LISTE = ['bras', 'rail', 'tapis', 'perceuse', 'soudeuse', 'visseuse', 'trefile', 'remplisseuse', 'peintre', 'gomme'];
+// En jeu, seulement les outils qui servent à cette recette.
+const A_LISTE = JB
+  ? ['bras', 'rail', 'tapis', ...(JB.modele.percee ? ['perceuse'] : []), ...(JB.modele.pieces.slice(1).some(p => !p.vissee) ? ['soudeuse'] : []), ...(JB.modele.pieces.slice(1).some(p => p.vissee) ? ['visseuse'] : []), ...(JB.modele.dose ? ['remplisseuse'] : []), 'gomme']
+  : ['bras', 'rail', 'tapis', 'perceuse', 'soudeuse', 'visseuse', 'trefile', 'remplisseuse', 'peintre', 'gomme'];
 const A_REFS = {};
 for (const [id, ex] of Object.entries(X.assembleuse)) {
   const S = M.aDepart({ ...X.A, produit: ex.produit, entrees: ex.entrees, grille: ex.grille, bras: ex.bras, prog: ex.prog, longueur: ex.longueur });
   for (let i = 0; i < 6000 && !S.fini && !S.erreur; i++) M.aPas(S);
   A_REFS[id] = { court: ex.court, produit: ex.produit, m: M.aMesures(S) };
 }
-const A_DEFS = [
+const A_DEFS = JB ? [
+  { cle: 'rythme', nom: 'Rythme', u: 'pas par pièce', f: v => fmt(v) },
+  { cle: 'nbBras', nom: 'Bras', u: 'posés', f: v => fmt(v) },
+  { cle: 'surface', nom: 'Surface', u: 'cases', f: v => fmt(v) },
+] : [
   { cle: 'rythme', nom: 'Rythme', u: 'pas par pièce', f: v => fmt(v) },
   { cle: 'cycles', nom: 'Test', u: 'pas pour 6 pièces', f: v => fmt(v) },
   { cle: 'mw', nom: 'Puissance', u: 'MW', f: v => fmt(v, 1) },
@@ -1806,8 +1844,8 @@ function construitA() {
   rayonCommun(AJ, 'a-sens', 'a-ed', construitA);
   const ex = $('a-ex'); ex.innerHTML = '';
   for (const [id, e] of Object.entries(X.assembleuse)) {
-    if (id !== 'seul') continue;
-    const b = el('button', 'exemple', `<b>${e.nom}</b><span>Le montage du tutoriel : un clic le pose sur cette ligne.</span>`);
+    if (id !== 'seul' && !JB) continue;
+    const b = el('button', 'exemple', `<b>${e.nom}</b><span>${JB ? fmt(e.rythme) + ' pas par pièce' : 'Le montage du tutoriel : un clic le pose sur cette ligne.'}</span>`);
     b.dataset.id = id; b.title = e.note; b.setAttribute('aria-pressed', AJ.exemple === id);
     b.onclick = () => { const avant = AJ.plan, exA = AJ.exemple; chargeExempleA(id); if (refusStock(AJ, 'a-bandeau')) { AJ.plan = avant; AJ.exemple = exA; return; } const nv = AJ.plan; AJ.plan = avant; AJ.noter(); AJ.plan = nv; AJ.change(); };
     ex.appendChild(b);
@@ -1816,7 +1854,8 @@ function construitA() {
   const pr = M.A_PRODUITS[AJ.plan.produit];
   $('a-fiche-nom').textContent = pr.nom;
   const pz = $('a-prods'); pz.innerHTML = '';
-  { // D396 : 37 produits, rangés par catégorie ; un bouton pose le montage d'exemple du produit choisi
+  if (JB) pz.hidden = true;
+  else { // D396 : 37 produits, rangés par catégorie ; un bouton pose le montage d'exemple du produit choisi
     pz.style.gridTemplateColumns = '1fr auto';
     const sel = el('select', 'choix-produit'); sel.setAttribute('aria-label', 'Produit de la ligne');
     const cats = {};
@@ -1837,7 +1876,7 @@ function construitA() {
   const en = $('a-entrees'); en.innerHTML = '';
   for (const e of AJ.plan.entrees) {
     const ligne = el('div', 'entree', `<b>${e.nom}</b>`), ps = el('div', 'morceaux');
-    const utiles = new Set([pr.base === 'plaque_percee' ? 'plaque' : pr.base, ...pr.fixes.map(q => q[0]), e.piece]); if (utiles.has('fil')) utiles.add('barre');
+    const utiles = new Set(JB ? [] : [pr.base === 'plaque_percee' ? 'plaque' : pr.base, ...pr.fixes.map(q => q[0]), e.piece]); if (utiles.has('fil')) utiles.add('barre');
     for (const [t, p] of Object.entries(M.A_PIECES).filter(([t]) => utiles.has(t))) {
       const b = el('button', 'morceau', `<canvas width="22" height="22"></canvas><span>${p.nom}<em>× ${ENTREPOT[t]}</em></span>`);
       b.setAttribute('aria-pressed', e.piece === t); b.title = 'Entrée ' + e.nom + ' : ' + p.nom.toLowerCase() + ', prise à l’Entrepôt (' + ENTREPOT[t] + ' en stock)';
@@ -1845,11 +1884,17 @@ function construitA() {
       ps.appendChild(b);
       vignette(b.querySelector('canvas'), (x, w, h) => dessinePiece(x, t, w / 2, h / 2, 20));
     }
+    if (JB) { // en jeu, chaque entrée a sa pièce ; une prise peut en porter plusieurs
+      const p = JB.modele.pieces[AJ.plan.entrees.indexOf(e)];
+      ps.className = 'piece-e'; ps.innerHTML = `<canvas width="34" height="34"></canvas><span>${M.A_PIECES[p.objet].nom}${p.par_prise > 1 ? '<em>par ' + p.par_prise + '</em>' : ''}</span>`;
+      vignette(ps.querySelector('canvas'), (x, w, h) => dessinePiece(x, p.objet, w / 2, h / 2, 32));
+    }
     ligne.appendChild(ps); en.appendChild(ligne);
   }
   // ordres
   const or = $('a-ordres'); or.innerHTML = '<div class="k" style="margin-bottom:2px">Ordres · choisis puis peins</div>';
-  for (const [c, nom] of Object.entries(M.A_CMDS).concat([['', 'Effacer']])) {
+  for (const [c, long] of Object.entries(M.A_CMDS).concat([['', 'Effacer']])) {
+    const nom = JB ? long.replace(' sur le rail', '') : long;
     const b = el('button', 'ordre', `${c ? ICO[c] : ICO.gomme}<span>${nom}</span><kbd>${c ? (c === '+' || c === '-' ? c : c) : 'Suppr'}</kbd>`);
     b.setAttribute('aria-pressed', AJ.ordre === c);
     b.onclick = () => { AJ.ordre = c; construitA(); };
@@ -1861,7 +1906,7 @@ function construitA() {
 function construitLT() {
   const P = AJ.plan, L = P.longueur, lt = $('a-lt'), prev = AJ.prev;
   $('a-l').textContent = L;
-  { const dispo = (lt.parentNode && lt.parentNode.clientWidth) || 1290, w = Math.max(30, Math.min(38, Math.floor((dispo - 66) / L) - 2)); lt.style.gridTemplateColumns = `64px repeat(${L}, ${w}px)`; }
+  { const dispo = (lt.parentNode && lt.parentNode.clientWidth) || 1290, w = Math.max(30, Math.min(38, Math.floor((dispo - 66) / L) - 2)); lt.style.gridTemplateColumns = `${JB ? 92 : 64}px repeat(${L}, ${w}px)`; }
   lt.innerHTML = '';
   if (!P.bras.length) { lt.style.gridTemplateColumns = '1fr'; lt.appendChild(el('div', 'lt-vide', 'Pose un bras sur le plateau : sa piste apparaît ici.')); return; }
   const pasErr = prev.S.erreur ? prev.S.erreurI : -1;
@@ -1872,9 +1917,16 @@ function construitLT() {
     lt.appendChild(b);
   }
   lt.appendChild(el('div', 'lab out', 'Outils'));
-  for (let i = 0; i < L; i++) { const s = prev.evts[i]; lt.appendChild(el('div', 'evt' + (s ? ' on' : ''), s ? [...s].join(' ') : '')); }
+  for (let i = 0; i < L; i++) { const s = prev.evts[i]; lt.appendChild(el('div', 'evt' + (s ? ' on' : ''), s ? (JB && L > 20 ? '' : [...s].join(' ')) : '')); if (s) lt.lastChild.title = [...s].join(', '); }
   for (const b of P.bras) {
-    const lab = el('div', 'lab', `<i>${b.id}</i>bras`); lab.dataset.bras = b.id;
+    const lab = el('div', 'lab', `<i>${b.id}</i>${JB ? '' : 'bras'}`); lab.dataset.bras = b.id;
+    if (JB) {
+      const dep = el('button', 'dep', 'tour ' + ((b.depart || 0) + 1));
+      dep.title = 'Le bras ' + b.id + ' commence au tour ' + ((b.depart || 0) + 1) + '. Un clic : un tour plus tard ; clic droit : un tour plus tôt.';
+      const regle = s => { AJ.noter(); b.depart = ((b.depart || 0) + s + JB.depart_max + 1) % (JB.depart_max + 1); AJ.exemple = null; AJ.change(); };
+      dep.onclick = () => regle(1); dep.oncontextmenu = ev => { ev.preventDefault(); regle(-1); };
+      lab.appendChild(dep);
+    }
     lab.onpointerenter = () => { AJ.survolBras = b.id; }; lab.onpointerleave = () => { AJ.survolBras = null; };
     lt.appendChild(lab);
     const prog = P.prog[b.id] || (P.prog[b.id] = new Array(L).fill(''));
@@ -1928,7 +1980,7 @@ function majA() {
   [M.nomPart(pr.base) + ' dessous'].concat(pr.fixes.map(([t, l]) => M.lie(t, l))).forEach(n => { besoin[n] = (besoin[n] || 0) + 1; });
   for (const [n, c] of Object.entries(besoin)) rq.appendChild(el('div', 'req', `<b>${c} ×</b>${n}`));
   const mp = M.aMesuresPlan(AJ.plan);
-  $('a-leds').innerHTML = [['Puissance', fmt(mp.mw, 1) + ' MW', ''], ['CPU des bras', mp.cpu, ''], ['Test : ' + nomsA(pr), S.prod + ' / ' + pr.cible, P.S.erreur ? 'err' : 'att']]
+  $('a-leds').innerHTML = (JB ? [['Contre l’usine', P.S.fini ? foisB(partB(P.m.rythme)) : '—', ''], ['Pas par pièce', P.S.fini ? suivanteB(partB(P.m.rythme)) + fmt(P.m.rythme) : '—', ''], ['Objets en plus', P.S.fini ? plusB(partB(P.m.rythme)) : '—', '']] : [['Puissance', fmt(mp.mw, 1) + ' MW', ''], ['CPU des bras', mp.cpu, '']]).concat([ [JB ? 'Test' : 'Test : ' + nomsA(pr), S.prod + ' / ' + pr.cible, P.S.erreur ? 'err' : 'att']])
     .map(([n, v, c]) => `<div class="led"><span>${n}</span><b class="${c}">${v}</b></div>`).join('');
   majTeteLT();
   if (AJ.majBoutons) AJ.majBoutons();
@@ -1937,8 +1989,8 @@ function majA() {
 function bilanA() {
   const m = M.aMesures(AJ.S), bi = $('a-bilan'), pr = M.A_PRODUITS[AJ.plan.produit], sv = AJ.lignes[AJ.n].sauve;
   bi.className = 'bilan';
-  bi.innerHTML = `<h2>Prototype validé</h2><p class="sous">${pr.cible} ${nomsA(pr)} conformes en ${m.cycles} pas · en régime, 1 ${pr.nom.toLowerCase()} tous les ${fmt(m.rythme)} pas · ${fmt(m.mw, 1)} MW et ${m.cpu} CPU.</p><div class="cmp"></div><div class="pied"><button class="btn2 primaire" id="a-bilan-sauve">Sauvegarder la configuration</button><button class="btn2" id="a-bilan-ok">Retour au montage</button></div>`;
-  comparaison(bi.querySelector('.cmp'), A_DEFS, m, sv ? [{ court: 'Sauvegardée', m: sv.m }] : []);
+  bi.innerHTML = `<h2>Prototype validé</h2><p class="sous">${pr.cible} ${nomsA(pr)} conformes en ${m.cycles} pas · en régime, 1 ${pr.nom.toLowerCase()} tous les ${fmt(m.rythme)} pas${JB ? ' · ' + starsB(etoilesB(partB(m.rythme))) + ' ' + foisB(partB(m.rythme)) + ' contre l’usine, ' + plusB(partB(m.rythme)) + ' d’objets' : ' · ' + fmt(m.mw, 1) + ' MW et ' + m.cpu + ' CPU'}.</p><div class="cmp"></div><div class="pied"><button class="btn2 primaire" id="a-bilan-sauve">Sauvegarder la configuration</button><button class="btn2" id="a-bilan-ok">Retour au montage</button></div>`;
+  comparaison(bi.querySelector('.cmp'), A_DEFS, m, sv ? [{ court: 'Sauvegardée', m: sv.m }] : JB ? [{ court: 'L’usine', m: A_REFS.seul.m }] : []);
   const p = $('a-plateau'); bi.style.left = (parseFloat(p.style.left) + (X.A.W * CA - 760) / 2) + 'px'; bi.style.top = (parseFloat(p.style.top) + 70) + 'px';
   bi.hidden = false; $('a-bilan-ok').onclick = () => { bi.hidden = true; };
   $('a-bilan-sauve').onclick = () => { bi.hidden = true; sauvegarder(); };
@@ -1950,11 +2002,23 @@ function planProduit(ctx, w, h) {
   ctx.strokeStyle = 'rgba(120,190,255,.08)'; for (let x = 0; x < w; x += 12) { ctx.beginPath(); ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, h); ctx.stroke(); } for (let y = 0; y < h; y += 12) { ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(w, y + .5); ctx.stroke(); }
   const pieces = [[pr.base, null]].concat(pr.fixes), ys = [116, 72, 30];
   ctx.font = "600 12px 'Exo 2'";
+  if (JB) { // toutes les pièces, la base en bas, et la photo de l'objet
+    const liste = [[pr.base, null, 1]];
+    for (const [t, l] of pr.fixes) { const la = liste.find(q => q[0] === t && q[1] === l); if (la) la[2]++; else liste.push([t, l, 1]); }
+    const pas = Math.min(40, (h - 10) / liste.length), c = Math.min(38, pas + 6);
+    liste.forEach(([t, l, n], i) => {
+      const y = h / 2 + (liste.length / 2 - i - .5) * pas;
+      dessinePiece(ctx, t, 28, y, c);
+      ctx.textAlign = 'left'; ctx.fillStyle = '#c3d6ea'; ctx.fillText((n > 1 ? n + ' × ' : '') + (l ? M.lie(t, l) : M.nomPart(t)), 54, y + 4, w - 54 - 96);
+    });
+    if (PHOTOS.objet) dessinePhoto(ctx, PHOTOS.objet, w - 50, h / 2, 112);
+    return;
+  }
   pieces.forEach(([t, l], i) => {
     const y = ys[i];
     dessinePiece(ctx, t, 62, y, t === 'vis' ? 40 : t === 'fil' ? 44 : 52);
     ctx.strokeStyle = 'rgba(67,209,255,.55)'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(100, y); ctx.lineTo(120, y); ctx.stroke(); ctx.setLineDash([]);
-    ctx.textAlign = 'left'; ctx.fillStyle = '#9db9d8'; ctx.fillText(l ? M.lie(t, l) : M.nomPart(t) + ', dessous', 124, y + 4);
+    ctx.textAlign = 'left'; ctx.fillStyle = '#9db9d8'; ctx.fillText(l ? M.lie(t, l) : M.nomPart(t) + (JB ? '' : ', dessous'), 124, y + 4);
   });
   dessineObjetA(ctx, { parts: pieces.map(([t, l]) => ({ t, fixe: true, lien: l })) }, 262, 90, 62);
 }
@@ -2085,7 +2149,7 @@ function poseA(x, y, outil, dir, noter = true) {
       if (!id) return flash('a-bandeau', 'Huit bras au plus.');
       if (reste(AJ, 'bras') <= 0) return flash('a-bandeau', manque('bras'));
       if (noter) AJ.noter();
-      P.bras.push({ id, x, y, d: dir, e: 0 }); P.prog[id] = new Array(P.longueur).fill('');
+      P.bras.push({ id, x, y, d: dir, e: 0, depart: 0 }); P.prog[id] = new Array(P.longueur).fill('');
     }
   } else {
     if (b && outil !== 'rail') return flash('a-bandeau', 'Un bras occupe cette case.');
@@ -2138,7 +2202,7 @@ addEventListener('pointerup', e => {
 aCan.addEventListener('pointerleave', () => { AJ.survol = null; AJ.survolBras = null; info(null, null); });
 addEventListener('pointerup', () => { aGlisse = null; });
 $('a-lmoins').onclick = () => { if (AJ.plan.longueur <= 4) return; AJ.noter(); AJ.plan.longueur--; for (const id in AJ.plan.prog) AJ.plan.prog[id].length = AJ.plan.longueur; AJ.exemple = null; AJ.change(); };
-$('a-lplus').onclick = () => { if (AJ.plan.longueur >= 40) return; AJ.noter(); AJ.plan.longueur++; for (const id in AJ.plan.prog) AJ.plan.prog[id].push(''); AJ.exemple = null; AJ.change(); };
+$('a-lplus').onclick = () => { if (AJ.plan.longueur >= (JB ? JB.longueur_max : 40)) return; AJ.noter(); AJ.plan.longueur++; for (const id in AJ.plan.prog) AJ.plan.prog[id].push(''); AJ.exemple = null; AJ.change(); };
 
 // ═══════════════════════ Notes, onglets, clavier, boucle ═══════════════════════
 function pastilleSur(parent, n, left, top) { const p = el('span', 'pastille sur', n); p.style.left = left + 'px'; p.style.top = top + 'px'; parent.appendChild(p); }
@@ -2161,7 +2225,7 @@ function onglet(v, ligne) {
   info(null, null);
 }
 function lireHash() {
-  if (window.JEU) { onglet('f', window.JEU.ligne); return; }
+  if (window.JEU) { onglet(JB ? 'a' : 'f', JB ? 0 : window.JEU.ligne); return; }
   // maquette : « &pas=n » avance le test de n cycles (pour les captures)
   const m = location.hash.match(/^#(faconneuse|assembleuse)(?:-ligne-(\d+))?(?:&ex=([a-z_0-9]+))?(?:&pas=(\d+))?(?:&fige=([\d.]+))?(?:&uni)?(?:&loupe=[\d.,]+)?$/);
   if (/&uni/.test(location.hash)) VUE_UNIE = true;
@@ -2192,6 +2256,7 @@ addEventListener('keydown', e => {
     if ((e.key === 'Delete' || e.key === 'Backspace') && FJ.sel && FJ.plan.grille[FJ.sel]) { e.preventDefault(); const [x, y] = M.xy(FJ.sel); FJ.sel = null; poseF(x, y, 'gomme'); return; }
   }
   if (e.key === 'Escape' && J.outil) { J.outil = null; actif === 'f' ? construitF() : construitA(); return; }
+  if (e.key === 'Escape' && JB) { fermerBras(); return; }
   if (e.key === 'r' || e.key === 'R') { J.dir = (J.dir + 1) % 4; actif === 'f' ? construitF() : construitA(); return; }
   if (e.key === ' ') { e.preventDefault(); if (J.termine()) J.reset(); J.joue = !J.joue; J.majBoutons(); return; }
   if (actif === 'a') {
@@ -2221,7 +2286,7 @@ FJ.lignes = [
   { grille: clone(X.faconneuse.barres_g1.grille), cmd: 'barre', mat: 'fer', entree: { ...X.F.entree, moule: 'lingot' }, sortie: { ...X.faconneuse.barres_g1.sortie }, exemple: 'barres_g1', etape: 2 },
   ligneVide(true), ligneVide(true),
 ];
-AJ.lignes = [{ plan: planA('seul'), exemple: 'seul' }, { plan: planA('pompe'), exemple: null }, ligneVide(false)];
+AJ.lignes = JB ? [{ plan: planA('seul'), exemple: 'seul' }] : [{ plan: planA('seul'), exemple: 'seul' }, { plan: planA('pompe'), exemple: null }, ligneVide(false)];
 function rangeF() { Object.assign(FJ.lignes[FJ.n], { etape: FJ.etape, grille: FJ.plan.grille, cmd: FJ.cmd.id, entree: FJ.plan.entree, sortie: FJ.plan.sortie, mat: FJ.plan.mat, exemple: FJ.exemple, hist: FJ.hist, futur: FJ.futur }); }
 function rangeA() { Object.assign(AJ.lignes[AJ.n], { plan: AJ.plan, exemple: AJ.exemple, hist: AJ.hist, futur: AJ.futur }); }
 function sorsF(n) { const l = FJ.lignes[n]; FJ.n = n; FJ.sel = null; FJ.etape = l.etape ?? 2; FJ.plan.grille = l.grille; FJ.plan.entree = l.entree || { ...X.F.entree }; FJ.plan.sortie = l.sortie || { ...X.F.sortie }; FJ.plan.mat = l.mat || 'fer'; FJ.cmd = M.F_COMMANDES.find(c => c.id === l.cmd) || M.F_COMMANDES[0]; FJ.exemple = l.exemple; FJ.hist = l.hist || []; FJ.futur = l.futur || []; }
@@ -2284,6 +2349,23 @@ function depuisJeu(m) {
   for (const c of m.plan.grille) { const { x, y, ...reste } = c; grille[x + ',' + y] = reste; }
   return { grille, cmd: m.piece, mat: m.metal, entree: { ...X.F.entree, ...m.plan.entree, moule: m.moule }, sortie: { ...m.plan.sortie }, exemple: null, sauve: null, etape: 2 };
 }
+function sauverBras() {
+  window.JEU.sauvegarder(versBras(AJ.plan)).then(r => { if (r.ok) { brouillon(null); window.JEU.fermer(); } else toast(r.texte, true); });
+}
+// Un programme commencé reste dans le navigateur jusqu'à la prochaine fois.
+const CLE_BRAS = JB && 'fondation.bras.' + JB.recette;
+function brouillon(p) {
+  try { if (p) localStorage.setItem(CLE_BRAS, JSON.stringify({ modele: JB.modele, p })); else localStorage.removeItem(CLE_BRAS); } catch (e) { /* sans mémoire, tant pis */ }
+}
+function lireBrouillon() {
+  try { const b = JSON.parse(localStorage.getItem(CLE_BRAS)); return b && JSON.stringify(b.modele) === JSON.stringify(JB.modele) ? b.p : null; } catch (e) { return null; }
+}
+// Fermer : un programme complet et plus rapide se sauvegarde tout seul, comme le plan de montage du Constructeur (D1628).
+function fermerBras() {
+  if (memeB(JB.sauve || JB.usine)) { brouillon(null); return window.JEU.fermer(); }
+  if (valide(false) && AJ.prev.m.rythme < (JB.sauve ? JB.rythme_sauve : JB.rythme_usine)) return sauverBras();
+  brouillon(versBras(AJ.plan)); window.JEU.fermer();
+}
 function sauverJeu() {
   const cfg = clone(cfgActuelle(true)), P = FJ.prev, n = FJ.n;
   window.JEU.sauvegarder(versJeu(cfg)).then(r => {
@@ -2301,13 +2383,14 @@ const cfgLigne = (f, i) => f ? (i === FJ.n ? cfgActuelle(true) : cfgF(FJ.lignes[
 function sauveF(cfg) { const r = simuleF(cfg); return r.S.conforme ? { cfg: clone(cfgF(cfg)), m: r.m, prod: { ...r.S.prod }, chute: r.S.chute, lingots: r.S.lingots } : null; }
 function sauveA(plan) { const r = simuleA(plan); return r.S.fini && !r.S.erreur ? { cfg: clone(cfgA(plan)), m: r.m } : null; }
 FJ.lignes[0].sauve = sauveF(FJ.lignes[0]);
-AJ.lignes[0].sauve = sauveA(AJ.lignes[0].plan); AJ.lignes[1].sauve = sauveA(AJ.lignes[1].plan);
+for (const l of AJ.lignes.slice(0, 2)) l.sauve = sauveA(l.plan);
 const valide = f => f ? FJ.etape >= 2 && FJ.prev.S.conforme : (AJ.prev.S.fini && !AJ.prev.S.erreur);
-const estSauve = (f, i) => { const l = (f ? FJ : AJ).lignes[i]; return !!l.sauve && JSON.stringify(l.sauve.cfg) === JSON.stringify(cfgLigne(f, i)); };
+const memeB = p => !!p && JSON.stringify(versBras(depuisBras(p))) === JSON.stringify(versBras(AJ.plan));
+const estSauve = (f, i) => { if (JB) return memeB(JB.sauve || JB.usine); const l = (f ? FJ : AJ).lignes[i]; return !!l.sauve && JSON.stringify(l.sauve.cfg) === JSON.stringify(cfgLigne(f, i)); };
 function sauvegarder() {
   const f = actif === 'f', J = f ? FJ : AJ, P = J.prev;
   if (!valide(f)) return;
-  if (window.JEU && f) return sauverJeu();
+  if (window.JEU) return JB ? sauverBras() : sauverJeu();
   J.lignes[J.n].sauve = f ? { cfg: clone(cfgActuelle(true)), m: P.m, prod: { ...P.S.prod }, chute: P.S.chute, lingots: P.S.lingots } : { cfg: clone(cfgActuelle(false)), m: P.m };
   ecrireMem();
   f ? majF() : majA();
@@ -2322,13 +2405,14 @@ function construitEntete() {
   let h = '';
   if (vue === 'config') {
     const ok = valide(f), deja = estSauve(f, J.n), nom = f ? (FJ.etape ? FJ.cmd.nom : 'Ligne à configurer') : M.A_PRODUITS[AJ.plan.produit].nom;
-    const puce = deja ? ['ok', 'Sauvegardée'] : ok ? ['att', 'Prototype validé, pas encore sauvegardé'] : ['err', 'Prototype non validé'];
-    h = `<button class="btn2 retour" id="retour" title="Revenir à l’onglet de cette ligne, sur la page du bâtiment">‹ ${f ? 'Façonneuse' : 'Assembleuse'}</button><span class="cfg-titre"><span class="k">${window.JEU && window.JEU.piece ? 'Carnet de plans' : 'Ligne ' + (J.n + 1) + ' · configuration'}</span><b>${nom}</b></span><span class="puce ${puce[0]}">${puce[1]}</span><button class="btn2 primaire" id="sauver" ${ok && !deja ? '' : 'disabled'} title="${ok ? 'Garder ce montage pour la production' : 'Le prototype doit être validé avant d’être sauvegardé'}">Sauvegarder</button>`;
-    $(f ? 'f-etiq' : 'a-etiq').textContent = (window.JEU && window.JEU.piece ? 'Carnet de plans' : 'Ligne ' + (J.n + 1)) + ' · zone de travail';
+    const puce = JB && deja && !JB.sauve ? ['att', 'Montage d’usine'] : deja ? ['ok', 'Sauvegardée'] : ok ? ['att', 'Prototype validé, pas encore sauvegardé'] : ['err', 'Prototype non validé'];
+    h = `<button class="btn2 retour" id="retour" title="Revenir à l’onglet de cette ligne, sur la page du bâtiment">‹ ${f ? 'Façonneuse' : 'Assembleuse'}</button><span class="cfg-titre"><span class="k">${JB ? 'Programme des bras' : window.JEU && window.JEU.piece ? 'Carnet de plans' : 'Ligne ' + (J.n + 1) + ' · configuration'}</span><b>${nom}</b></span><span class="puce ${puce[0]}">${puce[1]}</span><button class="btn2 primaire" id="sauver" ${ok && !deja ? '' : 'disabled'} title="${ok ? 'Garder ce montage pour la production' : 'Le prototype doit être validé avant d’être sauvegardé'}">Sauvegarder</button>`;
+    if (JB) $('a-etiq').textContent = 'Zone de travail';
+    else $(f ? 'f-etiq' : 'a-etiq').textContent = (window.JEU && window.JEU.piece ? 'Carnet de plans' : 'Ligne ' + (J.n + 1)) + ' · zone de travail';
   }
   if (barre.dataset.h === h) return;
   barre.dataset.h = h; barre.innerHTML = h;
-  if (h) { $('retour').onclick = () => { if (window.JEU) return window.JEU.fermer(); OB[actif] = 'l' + J.n; onglet(actif); }; $('sauver').onclick = sauvegarder; }
+  if (h) { $('retour').onclick = () => { if (JB) return fermerBras(); if (window.JEU) return window.JEU.fermer(); OB[actif] = 'l' + J.n; onglet(actif); }; $('sauver').onclick = sauvegarder; }
 }
 
 // ───────── Page du bâtiment (D342) : lignes, Configurer, Produire ─────────
@@ -2608,7 +2692,11 @@ const mem = window.JEU ? {} : lireMem();
 FJ.niveau = Math.max(1, Math.min(100, +mem.nivF || 25)); AJ.niveau = Math.max(1, Math.min(100, +mem.nivA || 25));
 if (Array.isArray(mem.f) && mem.f.length && mem.f.length <= 11) mem.f.forEach((l, i) => { const ok = q => q && Number.isInteger(q.x) && Number.isInteger(q.y); FJ.lignes[i] = { grille: (l && l.grille) || {}, cmd: (l && M.F_COMMANDES.some(c => c.id === l.cmd) && l.cmd) || 'plaque', entree: l && ok(l.entree) ? l.entree : { ...X.F.entree }, sortie: l && ok(l.sortie) ? l.sortie : { ...X.F.sortie }, mat: l && M.F_MATIERES[l.mat] ? l.mat : 'fer', exemple: null, sauve: (l && l.sauve) || null, etape: l && [0, 1, 2].includes(l.etape) ? l.etape : 2 }; });
 if (mem.equipe) { FJ.equipe = true; FJ.stock = { ...STOCK_F.equipe }; } else FJ.niveau = 1;
-if (window.JEU) {
+if (JB) {
+  const garde = lireBrouillon(), la = depuisBras(garde || JB.sauve || JB.usine);
+  AJ.niveau = 1; AJ.stock = { bras: JB.nb, ...JB.outils };
+  AJ.lignes = [{ plan: la, exemple: garde || JB.sauve ? null : 'seul', sauve: JB.sauve ? sauveA(depuisBras(JB.sauve)) : null }];
+} else if (window.JEU) {
   const J = window.JEU;
   FJ.niveau = Math.max(1, J.niveau); FJ.stock = { ...J.stock, poubelle: Infinity }; MOULES_W.debutant = J.moules.slice();
   FJ.lignes = Array.from({ length: J.ligne + 1 }, () => ligneVide(true));
@@ -2620,7 +2708,7 @@ if (Array.isArray(mem.a) && mem.a.length && mem.a.length <= 11 && mem.a.every(l 
 if (mem.entrepot) Object.assign(ENTREPOT, mem.entrepot);
 if (Array.isArray(mem.prods)) PRODS.push(...mem.prods.filter(p => p && p.c && p.c.sortie));
 completer(FJ, true); completer(AJ, false);
-sorsF(window.JEU ? window.JEU.ligne : Math.min(nbLignes(FJ.niveau) - 1, +mem.nf || 0)); sorsA(Math.min(nbLignes(AJ.niveau) - 1, +mem.na || 0));
+sorsF(JB ? 0 : window.JEU ? window.JEU.ligne : Math.min(nbLignes(FJ.niveau) - 1, +mem.nf || 0)); sorsA(Math.min(nbLignes(AJ.niveau) - 1, +mem.na || 0));
 const exF = FJ.exemple;
 if (document.fonts) document.fonts.ready.then(() => { construitF(); });
 document.addEventListener('pointerdown', e => { if (FJ.sous && !e.target.closest('#f-sous, #f-rayon')) { FJ.sous = null; construitF(); } });
@@ -2665,7 +2753,34 @@ function vueTactile() {
   page.appendChild(liste); page.appendChild($('toast'));
   document.body.appendChild(page);
 }
-if (TACTILE) vueTactile();
+// D1632 : au toucher, la ligne tourne sous les yeux du joueur, et il choisit un montage prêt ; le programme libre reste sur PC.
+function vueTactileBras() {
+  const page = el('div', 'tactile'), liste = el('div', 'tac-liste'), scene = $('a-plateau');
+  document.documentElement.classList.add('tactile-jeu', 'tactile-bras');
+  let montre = JB.sauve || JB.deux_bras;
+  const joue = () => { AJ.plan = depuisBras(montre); AJ.reset(); prevoirA(); AJ.vitesse = 1; AJ.joue = true; };
+  const cartes = [['Un bras · l’usine', JB.usine, JB.rythme_usine], ['Deux bras', JB.deux_bras, JB.rythme_deux_bras]];
+  if (JB.sauve && !cartes.some(([, p]) => JSON.stringify(versBras(depuisBras(p))) === JSON.stringify(versBras(depuisBras(JB.sauve))))) cartes.unshift(['Ton programme', JB.sauve, JB.rythme_sauve]);
+  const meme = (a, b) => JSON.stringify(versBras(depuisBras(a))) === JSON.stringify(versBras(depuisBras(b)));
+  function dessine() {
+    liste.innerHTML = '';
+    for (const [nom, p, rythme] of cartes) {
+      const part = partB(rythme), la = meme(p, JB.sauve || JB.usine), vu = meme(p, montre);
+      const b = el('button', 'tac' + (la ? ' pris' : ''), '<b>' + nom + ' ' + starsB(etoilesB(part)) + '</b><span>' + fmt(rythme) + ' pas par pièce · ' + foisB(part) + ' contre l’usine · ' + plusB(part) + ' d’objets</span><span class="tac-etat">' + (la ? 'En place' : vu ? 'Toucher pour sauvegarder' : 'Regarder') + '</span>');
+      b.setAttribute('aria-pressed', vu);
+      b.onclick = () => {
+        if (!vu) { montre = p; joue(); dessine(); return; }
+        if (la) return;
+        b.disabled = true;
+        window.JEU.sauvegarder(versBras(depuisBras(p))).then(r => { if (r.ok) { window.JEU.fermer(); return; } dessine(); toast(r.texte, true); });
+      };
+      liste.appendChild(b);
+    }
+  }
+  scene.style.left = scene.style.top = '0'; scene.style.pointerEvents = 'none';
+  dessine(); page.append(scene, liste, $('toast')); document.body.appendChild(page); onglet('a', 0); joue();
+}
+if (TACTILE) (JB ? vueTactileBras : vueTactile)();
 
 window.Jeu = { dessineBloc35, FJ, AJ, dessineF, dessineA, dessineTapis, dessineVirage, ENTREPOT, PRODS, onglet, sauvegarder, lancer, qtes, get vue() { return vue; } }; // pour les essais
 let avant = performance.now();
@@ -2675,7 +2790,7 @@ function boucle(t) {
     const T = 420 / J.vitesse;
     if (J.joue) {
       J.accu += dt;
-      while (J.accu >= T) { J.accu -= T; J.pas(); J.accu = Math.max(0, J.accu); if (J.termine()) { J.joue = false; J.majBoutons(); break; } }
+      while (J.accu >= T) { J.accu -= T; J.pas(); J.accu = Math.max(0, J.accu); if (J.termine()) { if (TACTILE) { J.reset(); break; } J.joue = false; J.majBoutons(); break; } }
       J.frac = J.accu / T;
     } else J.frac = J.fige != null ? J.fige : Math.min(1, J.frac + dt / T);
   }
@@ -2683,5 +2798,5 @@ function boucle(t) {
   suivreProductions();
   requestAnimationFrame(boucle);
 }
-if (!TACTILE) requestAnimationFrame(boucle);
+if (!TACTILE || JB) requestAnimationFrame(boucle);
 }

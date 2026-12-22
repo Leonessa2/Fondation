@@ -43,6 +43,7 @@ import type { PointInteret } from "./PointInteret";
 import type { Position } from "./Position";
 import type { Preparation } from "./Preparation";
 import type { Pret } from "./Pret";
+import type { ProgrammeSauve } from "./ProgrammeSauve";
 import type { RechercheEnCours } from "./RechercheEnCours";
 import type { Rencontre } from "./Rencontre";
 import type { Rupture } from "./Rupture";
@@ -83,6 +84,10 @@ plans_faconneuse?: { [key in string]: LigneSauvee },
  * D1628 : les plans de montage du Constructeur, un par objet.
  */
 plans_montage?: { [key in string]: PlanMontage }, 
+/**
+ * D1632 : les programmes des bras de l'Assembleuse, un par recette.
+ */
+programmes?: { [key in string]: ProgrammeSauve }, 
 /**
  * D1625 : les matériaux mis de côté pour les prochaines améliorations, dans l'ordre où le colon les a demandées.
  */

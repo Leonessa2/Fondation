@@ -304,6 +304,17 @@ pub fn atteignables(d: &Donnees, depart: Depart) -> BTreeSet<String> {
                 a.insert(objet.clone());
             }
         }
+        // D1630 : le Fusionneur fait une génération avec plusieurs de la précédente.
+        for o in &d.objets.objets {
+            let fusion = crate::actions::generation_de(&o.id).is_some_and(|(racine, g)| {
+                g > 1
+                    && g <= d.production.fusionneur.generation_max
+                    && a.contains(&format!("{racine}_{}", g - 1))
+            });
+            if fusion {
+                a.insert(o.id.clone());
+            }
+        }
         if a.len() == avant {
             return a;
         }
@@ -499,9 +510,21 @@ mod tests {
         for _ in 0..12 {
             for (o, liste) in &v {
                 for voie in liste {
-                    let Voie::Fabrique { entrees, rendu, .. } = voie else {
+                    let Voie::Fabrique {
+                        batiment,
+                        recette,
+                        entrees,
+                        rendu,
+                        ..
+                    } = voie
+                    else {
                         continue;
                     };
+                    // D1634 : au mieux, trois étoiles au programme de l'Assembleuse.
+                    let programme = *batiment == IdBatiment::Assembleuse
+                        && crate::programmes::modele(d, recette).is_some();
+                    let plus = d.programmes.regles.objets_en_plus_pct[2] / 100.0;
+                    let rendu = rendu * if programme { 1.0 + plus } else { 1.0 };
                     let total: Option<f64> = entrees
                         .iter()
                         .map(|e| cout.get(&e.objet).map(|c| c * e.quantite))

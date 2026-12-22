@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::donnees::{
-    debit_au_niveau, Donnees, PartSortie, RecetteFaconneuse, RoleBatiment, SOUS_SOL,
+    debit_au_niveau, Donnees, Ingredient, PartSortie, RecetteFaconneuse, RoleBatiment, SOUS_SOL,
 };
 use crate::energie::{self, CalculCentrale};
 use crate::etat::{cle_commande, cle_dans, objet_dans, EtatBase, EtatRecette, EPSILON};
@@ -631,6 +631,18 @@ fn flux(
         .recette
         .as_ref()
         .and_then(|id| p.assembleuse.recettes.iter().find(|r| &r.id == id));
+    // D1632 : le programme des bras raccourcit la recette ; D1634 : ses étoiles donnent des objets en plus.
+    let programmee = recette
+        .filter(|r| etat.programmes.contains_key(&r.id))
+        .map(|r| RecetteFaconneuse {
+            duree: Some(r.temps() * crate::programmes::part(d, etat, &r.id)),
+            dechets: vec![Ingredient {
+                objet: r.sortie.clone(),
+                quantite: r.quantite * crate::programmes::en_plus(d, etat, &r.id),
+            }],
+            ..r.clone()
+        });
+    let recette = programmee.as_ref().or(recette);
     let capacite = nominal * facteur * branche(ab);
     let machine = assembler(
         etat,

@@ -162,3 +162,46 @@ Joueur « Commandes », 42 jours simulés, moyenne de 5 parties, avec puis sans 
 - Le simulateur sait maintenant rejouer d'autres parties de Worker : `SIM_GRAINE=2`, `SIM_SEUL=Commandes`, `SIM_SANS_PLAN=1`.
 
 **D1629 · 22/12/2026 · La page de montage de la Façonneuse ne reste plus en arrière après un envoi.** Même piège que D1498 : Cloudflare fait garder les fichiers quatre heures aux navigateurs. Le nouveau jeu aurait ouvert l'ancienne page de montage, sans l'alliage ni le carnet de plans. À la construction, `client/outils/dater-faconneuse.mjs` ajoute l'empreinte de chaque fichier à son adresse.
+
+**D1630 · 22/12/2026 · Les générations III à V** (Preda : « il y aura des Gen.3 à Gen.5 de processeurs […] tu peut les integrer ainsi que les pompes, chaudiere, turbine et robx »). Baies de calcul, ROBX, pompes, chaudières et turbines vont maintenant de la Gen I à la Gen V. Revient en partie sur D904 (« Gen. 2 partout »), pour ces cinq objets seulement.
+
+| Génération | Baie de calcul | ROBX (minerai par heure) | Ligne de la Centrale | Constructeur |
+|---|---|---|---|---|
+| III | 9 processeurs | 65 kg | niveau 18 | niveau 10 |
+| IV | 12 | 100 kg | niveau 28 | niveau 20 |
+| V | 18 | 160 kg | niveau 38 | niveau 30 |
+
+- **Les fabriquer** : au Constructeur (Worker), avec deux exemplaires de la génération d'avant, des composants et des minerais rares : titane, lithium et terres rares, puis uranium, or et platine, puis diamants.
+- **Les minerais rares** : les flottes en ramènent des cristaux, des météorites, des trésors et des camps de bandits. Coop Minière en vend, cher : deux voies, comme partout. PROVISOIRE (Q-K340).
+- **Un ROBX prend un seul processeur**, quelle que soit sa génération (la Gen II en prenait deux). Un meilleur robot soulage donc le Commandement.
+- **Remplacer d'un geste** : poser une génération meilleure quand tout est plein prend la place de la plus ancienne, qui retourne à l'Entrepôt. Un robot loué reste où il est.
+- **Au Fusionneur** : cinq Gen I font une Gen II, comme avant ; ensuite, trois suffisent pour monter d'une génération.
+- **Rythme mesuré** (joueur automatique, trois passages par jour, toutes ses baies changées) : au niveau 20, Gen III au jour 9 ; au niveau 30, Gen III au jour 7, Gen IV au 17, Gen V au 40 ; au niveau 40, Gen V au jour 35 ; au niveau 50, au jour 22. Toute la base au niveau 50 demande plus de processeurs que la Gen II n'en donne, même au Commandement le plus haut : la Gen III y devient nécessaire.
+- PROVISOIRE : tous les chiffres.
+
+**D1631 · 22/12/2026 · Un bâtiment monte jusqu'au niveau 100** (Preda : « le niveau max d'un bat es 100 » ; 50 avant).
+
+- **Prix** : + 18 % par niveau jusqu'au 30, comme avant, puis + 5 %. À + 18 % jusqu'au bout, le Commandement aurait coûté 5 milliards de TX au niveau 100 ; il en coûte 1,5 million.
+- **Attente** : la règle de Preda (D854) continue, 3 h 09 de plus par niveau.
+- **Deux étages de plus sous l'Excavation**, −700 et −1000 m, par recherche au Labo : 1 m³/h par mètre, comme les autres. Sans eux, l'Excavation ne gagnait plus rien après le niveau 58. Ils demandent des pompes et des turbines de Gen II, puis de Gen III.
+- PROVISOIRE : prix et étages.
+
+**D1632 · 22/12/2026 · Le programme des bras de l'Assembleuse** (Preda : « la Façonneuse et l'assembleuse on un gameplay original chacun non ? […] l'un travaille la forme, l'autre les assemble »). Le jeu des bras existait dans la maquette de l'atelier (D395, D396) ; il s'ouvre maintenant depuis la page de l'Assembleuse, avec [M].
+
+- **Le jeu** : sur un plateau de 12 × 8 cases, le joueur pose bras, rails, tapis et outils, puis donne à chaque bras un ordre par pas. La pièce de base passe d'outil en outil ; les autres s'y soudent ou s'y vissent.
+- **72 produits** ont le leur, tirés de leur recette. Le composite, fait d'une seule matière, ne se programme pas.
+- **Bras** : deux au départ, un de plus aux niveaux 10, 20, 30 et 40 de l'Assembleuse.
+- **Ce qu'on gagne** : du temps, jusqu'à quatre fois moins que l'usine. Trois étoiles, à 70, 45 et 30 % du temps d'usine. Sans jouer, rien ne change : c'est le montage d'usine, à un bras.
+- **Deux voies** : un montage à deux bras tout prêt se pose d'un clic et va environ deux fois plus vite ; faire mieux demande de le monter soi-même.
+- **Ajout à la maquette** : un bras peut commencer un à quatre tours après les autres. Sans cela, deux bras qui se passent une pièce gâchaient toujours le premier objet.
+- **Fermer sans perdre** : un programme complet et plus rapide que celui en place se sauvegarde tout seul à la fermeture ; un programme inachevé reste en brouillon dans le navigateur.
+- **Au téléphone** : on regarde la ligne tourner et on choisit entre l'usine, les deux bras et son programme fait sur PC. Programmer reste sur PC.
+- **Le serveur rejoue** le programme avant de l'accepter : six objets conformes d'affilée. `outils/essai-programmes.mjs` vérifie que la page et le serveur comptent pareil.
+- PROVISOIRE : tous les chiffres.
+
+**D1633 · 22/12/2026 · Une commande en chaîne entre entière dans la file.** Une baie de Gen III demande plus de pièces différentes que la file de la Façonneuse n'a de places au niveau 10 : « Tout lancer » était refusé, sans issue simple. Une place libre suffit maintenant pour toute la chaîne ; une file pleine la refuse toujours.
+
+- **Plus de manques fantômes** : pendant qu'un objet se fabriquait, le compte arrondissait au lot entier et annonçait des pièces manquantes qui étaient déjà dans la machine. « Compléter » en refaisait alors des dizaines pour rien. Seuls comptent maintenant les lots dont les matières ne sont pas encore chargées.
+- **Une coulée entamée sert jusqu'au bout** : deux lignes de la Façonneuse qui se partageaient la dernière coulée en réclamaient ensuite une entière chacune, et la chaîne s'arrêtait pour une demi-pièce. La fin d'une commande se contente maintenant du reste.
+
+**D1634 · 22/12/2026 · Les étoiles d'un programme donnent des objets en plus** : 4, 8 ou 12 % à une, deux ou trois étoiles, avec les mêmes pièces. Mesuré : l'Assembleuse ne travaille que 12 à 20 % du temps, et un programme qui la rendait seulement plus rapide ne rapportait rien. Ce qui manque à une base, c'est la matière. La planche montre ce gain et le nombre de pas de l'étoile suivante. Avec le seul montage à deux bras tout prêt, la base gagne environ 4 % au niveau 10 et 1 à 2 % ensuite (vendeur automatique, 14 jours) ; monter soi-même un programme à trois étoiles rapporte davantage, et n'a pas été simulé. PROVISOIRE : les chiffres.

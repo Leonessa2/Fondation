@@ -142,6 +142,36 @@ pub fn plans_montage(etat_json: &str) -> String {
         .unwrap_or_default()
 }
 
+/// D1632 : l'atelier des bras pour cette recette de l'Assembleuse (`AtelierBras`) ; vide : rien à programmer.
+#[wasm_bindgen]
+pub fn atelier_bras(etat_json: &str, recette: &str) -> String {
+    serde_json::from_str::<EtatBase>(etat_json)
+        .ok()
+        .and_then(|etat| moteur::programmes::ouvrir(etat.donnees(), &etat, recette))
+        .and_then(|x| serde_json::to_string(&x).ok())
+        .unwrap_or_default()
+}
+
+/// D1632 : les recettes de l'Assembleuse qui se programment (le composite n'a qu'une pièce : rien à monter).
+#[wasm_bindgen]
+pub fn programmables(etat_json: &str) -> String {
+    serde_json::from_str::<EtatBase>(etat_json)
+        .ok()
+        .map(|etat| moteur::programmes::programmables(etat.donnees()))
+        .and_then(|r| serde_json::to_string(&r).ok())
+        .unwrap_or_default()
+}
+
+/// D1632 : les programmes de la base : recette → [temps en part du montage d'usine, étoiles].
+#[wasm_bindgen]
+pub fn programmes(etat_json: &str) -> String {
+    serde_json::from_str::<EtatBase>(etat_json)
+        .ok()
+        .map(|etat| moteur::programmes::resume(etat.donnees(), &etat))
+        .and_then(|r| serde_json::to_string(&r).ok())
+        .unwrap_or_default()
+}
+
 /// D1617 : ce que la vente laisse à l'Entrepôt : objet → quantité attendue par les ateliers et par les compagnies.
 #[wasm_bindgen]
 pub fn reserve_ateliers(etat_json: &str) -> String {

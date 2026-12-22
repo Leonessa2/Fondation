@@ -6,8 +6,8 @@
 use crate::calcul::{arrondi, puissance};
 use crate::donnees;
 
-/// Coût en TX de l'amélioration **vers** le niveau `niveau_vise` (1 à 50) :
-/// `B × 1,18^(n−1)`, arrondi au TX le plus proche ; D1313 : les premiers niveaux à une part de ce prix
+/// Coût en TX de l'amélioration **vers** le niveau `niveau_vise` (1 à 100) : `B × 1,18^(n−1)`, puis × 1,05 par niveau
+/// au-delà du 30 (D1631), arrondi au TX le plus proche ; D1313 : les premiers niveaux à une part de ce prix
 /// (`remise_premiers_niveaux`).
 ///
 /// `base_tx` est le « B » propre au bâtiment. Renvoie `None` si le niveau est hors limites.
@@ -32,8 +32,12 @@ fn cout(base_tx: f64, niveau_vise: u32, avec_remise: bool) -> Option<u64> {
         Some(&r) if avec_remise => r,
         _ => 1.0,
     };
+    let doux = niveau_vise.saturating_sub(regles.niveau_doux);
     Some(arrondi(
-        base_tx * puissance(regles.croissance_cout, niveau_vise - 1) * remise,
+        base_tx
+            * puissance(regles.croissance_cout, niveau_vise - 1 - doux)
+            * puissance(regles.croissance_cout_douce, doux)
+            * remise,
     ))
 }
 

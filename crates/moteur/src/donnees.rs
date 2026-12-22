@@ -51,6 +51,7 @@ const FACONNEUSE_TOML: &str = include_str!("../../../donnees/faconneuse.toml");
 const FRONT_TOML: &str = include_str!("../../../donnees/front.toml");
 const CUISINE_TOML: &str = include_str!("../../../donnees/cuisine.toml");
 const MONTAGES_TOML: &str = include_str!("../../../donnees/montages.toml");
+const PROGRAMMES_TOML: &str = include_str!("../../../donnees/programmes.toml");
 /// D1433 : les codes cachés des denrées ; le navigateur ne les reçoit pas.
 #[cfg(not(target_arch = "wasm32"))]
 const CUISINE_CODES_TOML: &str = include_str!("../../../donnees/cuisine_codes.toml");
@@ -78,6 +79,9 @@ pub struct FichierBatiments {
 pub struct ReglesBatiments {
     pub niveau_max: u32,
     pub croissance_cout: f64,
+    /// D1631 : au-delà de ce niveau, le coût × cette croissance-ci par niveau.
+    pub niveau_doux: u32,
+    pub croissance_cout_douce: f64,
     /// D1313 : la part du prix des premiers niveaux (le niveau 1 d'abord) ; au-delà, le prix entier.
     #[serde(default)]
     pub remise_premiers_niveaux: Vec<f64>,
@@ -951,16 +955,30 @@ impl ReglesChantier {
     }
 }
 
-/// Le Fusionneur (D572) : « nombre » objets identiques de génération n → 1 de génération n + « saut ».
+/// Le Fusionneur (D572) : « nombre » objets identiques de génération n → 1 de génération n + « saut » (D1630 :
+/// « nombre_ensuite » à partir de la Gen II).
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct ReglesFusionneur {
     pub nombre: u32,
+    /// D1630 : à partir de la Gen II.
+    pub nombre_ensuite: u32,
     pub saut: u8,
     pub generation_max: u8,
     /// D1606 : les kits de véhicule à niveau.
     pub kits: crate::kits::ReglesKits,
+}
+
+impl ReglesFusionneur {
+    /// D1630 : combien d'objets de cette génération pour un de la suivante.
+    pub fn nombre(&self, generation: u8) -> u32 {
+        if generation <= 1 {
+            self.nombre
+        } else {
+            self.nombre_ensuite
+        }
+    }
 }
 
 /// Débit d'une machine au niveau `n` : base × (1 + par_niveau × (n−1)).
@@ -1870,6 +1888,8 @@ pub struct Donnees {
     pub cuisine: crate::cuisine::CatalogueCuisine,
     /// D1628 : les étapes de montage des objets du Constructeur.
     pub montages: crate::montages::CatalogueMontages,
+    /// D1632 : le jeu des bras de l'Assembleuse.
+    pub programmes: crate::programmes::CatalogueProgrammes,
 }
 
 /// Les ligues (D24, D584, `donnees/ligues.toml`).
@@ -2209,6 +2229,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         front: toml::from_str(FRONT_TOML)?,
         cuisine: toml::from_str(CUISINE_TOML)?,
         montages: toml::from_str(MONTAGES_TOML)?,
+        programmes: toml::from_str(PROGRAMMES_TOML)?,
     };
     #[cfg(not(target_arch = "wasm32"))]
     {
@@ -2384,10 +2405,11 @@ mod tests {
     #[test]
     fn les_fichiers_se_lisent() {
         let d = lire().expect("fichiers valides");
-        assert_eq!(d.batiments.regles.niveau_max, 50);
-        // D904 : d'origine, Gen I et Gen II.
-        assert_eq!(d.centrale.generations.len(), 3);
-        assert_eq!(d.production.foreuse.robx.len(), 2);
+        assert_eq!(d.batiments.regles.niveau_max, 100);
+        // D1630 : d'origine, puis Gen I à V.
+        assert_eq!(d.centrale.generations.len(), 6);
+        assert_eq!(d.production.foreuse.robx.len(), 5);
+        assert_eq!(d.production.commandement.baie_cpu.len(), 5);
     }
 
     #[test]
@@ -2489,7 +2511,7 @@ mod tests {
                 cites.push(objet_equipement(piece, g));
             }
         }
-        // D904 : Gen. II au plus partout ; chaque génération des données a son objet.
+        // Chaque génération des données a son objet.
         for g in 1..=d.production.foreuse.robx.len() as u8 {
             cites.push(format!("robx_{g}"));
         }

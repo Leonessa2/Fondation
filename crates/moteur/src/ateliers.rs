@@ -228,6 +228,42 @@ pub fn lancer(
     ensuite: bool,
     maintenant: i64,
 ) -> Result<(), Refus> {
+    let max = places(d, etat, batiment);
+    lancer_borne(d, etat, batiment, id, quantite, ensuite, max, maintenant)
+}
+
+/// D1633 : une étape d'une chaîne : la file la prend même sans place, la chaîne y est entrée entière.
+pub fn lancer_etape(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    batiment: IdBatiment,
+    id: &str,
+    quantite: u32,
+    maintenant: i64,
+) -> Result<(), Refus> {
+    lancer_borne(
+        d,
+        etat,
+        batiment,
+        id,
+        quantite,
+        true,
+        usize::MAX,
+        maintenant,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn lancer_borne(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    batiment: IdBatiment,
+    id: &str,
+    quantite: u32,
+    ensuite: bool,
+    max: usize,
+    maintenant: i64,
+) -> Result<(), Refus> {
     if !ATELIERS.contains(&batiment) || !etat.connecte(batiment) {
         return Err(Refus::DemandeInvalide);
     }
@@ -235,7 +271,7 @@ pub fn lancer(
         return Err(Refus::QuantiteInvalide);
     }
     if !ensuite {
-        return demarrer(d, etat, batiment, id, quantite, maintenant);
+        return demarrer(d, etat, batiment, id, quantite, 0.0, maintenant);
     }
     // La file ne prend que ce que l'atelier saurait faire ; ses matières peuvent encore manquer (D1613).
     permis(d, etat, batiment, id, maintenant)?;
@@ -245,12 +281,11 @@ pub fn lancer(
         fait: 0.0,
     };
     if !occupe(etat, batiment) && !attend_la_file(d, etat, batiment, &c, None) {
-        if let Some(apres) = essayer(d, etat, batiment, id, quantite) {
+        if let Some(apres) = essayer(d, etat, batiment, id, quantite, 0.0) {
             *etat = apres;
             return Ok(());
         }
     }
-    let max = places(d, etat, batiment);
     let suite = &mut machine_mut(etat, batiment).suite;
     // D1613 : la même commande attend déjà : elle grossit, sans prendre une place de plus.
     if let Some(deja) = suite.iter_mut().find(|x| x.recette == c.recette) {
@@ -263,7 +298,8 @@ pub fn lancer(
     Ok(())
 }
 
-/// D1613 : la file de cet atelier a-t-elle de la place pour toutes ces commandes ?
+/// D1613 : la file de cet atelier prend-elle ces commandes d'une chaîne ? D1633 : une place libre suffit pour la chaîne
+/// entière ; sinon un processeur de Gen III, dix pièces à façonner, demanderait un bâtiment de niveau 20 ou dix allers-retours.
 pub fn file_accepte<'a>(
     d: &Donnees,
     etat: &EtatBase,
@@ -271,10 +307,8 @@ pub fn file_accepte<'a>(
     recettes: impl Iterator<Item = &'a str>,
 ) -> bool {
     let suite = &machine(etat, batiment).suite;
-    let neuves = recettes
-        .filter(|id| !suite.iter().any(|c| c.recette == *id))
-        .count();
-    suite.len() + neuves <= places(d, etat, batiment)
+    let mut neuves = recettes.filter(|id| !suite.iter().any(|c| c.recette == *id));
+    suite.len() < places(d, etat, batiment) || neuves.next().is_none()
 }
 
 /// D1613 : ce que cet atelier a promis : la recette, ce qu'il en reste à faire, et si elle est en cours (ses matières sont
@@ -353,18 +387,19 @@ pub(crate) fn permis(
     jouer_dans(d, &mut etat.clone(), &choisir, maintenant)
 }
 
-/// Choisit le plan, charge ses matières et fabrique.
+/// Choisit le plan, charge ses matières et fabrique ; `fait` : ce qu'une commande interrompue a déjà donné.
 fn demarrer(
     d: &Donnees,
     etat: &mut EtatBase,
     batiment: IdBatiment,
     id: &str,
     quantite: u32,
+    fait: f64,
     maintenant: i64,
 ) -> Result<(), Refus> {
     if batiment == IdBatiment::Faconneuse {
         let (piece, metal) = id.split_once(':').ok_or(Refus::RecetteInconnue)?;
-        return faconneuse::lancer_du_carnet(d, etat, piece, metal, quantite, maintenant);
+        return faconneuse::lancer_du_carnet(d, etat, piece, metal, quantite, fait, maintenant);
     }
     let r = fiche(d, etat, batiment, id).ok_or(Refus::RecetteInconnue)?;
     let choisir = Action::ChoisirRecette {
@@ -373,6 +408,9 @@ fn demarrer(
         quantite: Some(quantite),
     };
     jouer_dans(d, etat, &choisir, maintenant)?;
+    if fait > 0.0 {
+        etat.ajouter(&cle_commande(batiment), -fait);
+    }
     if batiment == IdBatiment::Fonderie {
         // D1148 : elle prend son minerai à l'Entrepôt ; rien à charger.
         return if faisable(etat, batiment, &r) < 1.0 {
@@ -547,33 +585,14 @@ fn servir_la_file(
         if attend_la_file(d, etat, batiment, c, Some(rang)) {
             continue;
         }
-        let apres = essayer(d, etat, batiment, &c.recette, c.quantite);
+        let apres = essayer(d, etat, batiment, &c.recette, c.quantite, c.fait);
         if let Some(mut apres) = apres.filter(&accepte) {
             machine_mut(&mut apres, batiment).suite.remove(rang);
-            if c.fait > 0.0 {
-                let cle = cle_lancee(&apres, batiment, etat);
-                apres.ajouter(&cle, -c.fait);
-            }
             *etat = apres;
             return true;
         }
     }
     false
-}
-
-/// Le compteur de la commande qui vient de partir : l'atelier, ou une ligne en parallèle de la Façonneuse.
-fn cle_lancee(apres: &EtatBase, batiment: IdBatiment, avant: &EtatBase) -> String {
-    let deja =
-        |id: &str| faconneuse::paralleles(avant).any(|(m, _)| m.recette.as_deref() == Some(id));
-    (batiment == IdBatiment::Faconneuse)
-        .then(|| {
-            faconneuse::paralleles(apres)
-                .filter_map(|(m, _)| m.recette.as_deref())
-                .find(|id| !deja(id))
-                .map(faconneuse::cle_commande_ligne)
-        })
-        .flatten()
-        .unwrap_or_else(|| cle_commande(batiment))
 }
 
 /// D1614 : une commande à court de matières se recharge à l'Entrepôt ; s'il n'a plus rien, elle passe son tour et
@@ -643,14 +662,20 @@ fn essayer(
     batiment: IdBatiment,
     id: &str,
     quantite: u32,
+    fait: f64,
 ) -> Option<EtatBase> {
     let r = fiche(d, etat, batiment, id)?;
-    if faisable(etat, batiment, &r) < 1.0 {
+    let lot = ((f64::from(quantite) - fait) / r.quantite).min(1.0);
+    let commence = r.entrees.iter().all(|i| {
+        let en_tout = etat.stock(&i.objet) + etat.stock(&cle_dans(batiment, &i.objet));
+        en_tout + EPSILON >= lot * i.quantite
+    });
+    if !commence {
         return None;
     }
     let mut essai = etat.clone();
     let t = essai.calcule_le;
-    demarrer(d, &mut essai, batiment, id, quantite, t).ok()?;
+    demarrer(d, &mut essai, batiment, id, quantite, fait, t).ok()?;
     Some(essai)
 }
 
@@ -716,7 +741,7 @@ fn suivre_consignes(d: &Donnees, etat: &mut EtatBase, batiment: IdBatiment) {
         if quantite < 1.0 {
             continue;
         }
-        if let Some(apres) = essayer(d, etat, batiment, &id, quantite as u32) {
+        if let Some(apres) = essayer(d, etat, batiment, &id, quantite as u32, 0.0) {
             *etat = apres;
             return;
         }
@@ -973,6 +998,42 @@ pub(crate) mod tests {
         assert!(reste > 0.0 && reste < 60.0 - 1e-3, "{seconde} {reste}");
         attendre(&mut etat, 1);
         assert!(etat.faconneuse.suite.is_empty() && etat.lignes_faconneuse.len() == 2);
+    }
+
+    /// D1633 : deux lignes se partagent les dernières coulées ; celle qui manquait suffit pour finir les deux commandes.
+    #[test]
+    fn deux_lignes_se_partagent_une_coulee() {
+        let d = donnees();
+        let f = IdBatiment::Faconneuse;
+        let mut etat = chaine(&[]);
+        etat.batiments.get_mut(&f).unwrap().niveau = 10;
+        etat.commandement.personnel = vec![1; 6];
+        let mut voulu = Vec::new();
+        let mut lingots = -1.0;
+        for id in ["plaque:fer", "barre:fer"] {
+            let r = fiche(d, &etat, f, id).unwrap();
+            let q = r.quantite.ceil();
+            lancer_ici(&mut etat, f, id, q as u32, true).unwrap();
+            lingots += q / r.quantite;
+            voulu.push((r.sortie, q));
+        }
+        etat.ajouter("lingot_fer", lingots);
+        attendre(&mut etat, 1);
+        let manque: f64 = crate::chaine::attendu(d, &etat)
+            .get("lingot_fer")
+            .map_or(0.0, |q| q - etat.stock("lingot_fer"));
+        assert!(
+            (manque - 1.0).abs() < 1e-6,
+            "{manque} {:?}",
+            etat.faconneuse
+        );
+        etat.ajouter("lingot_fer", 1.0);
+        attendre(&mut etat, 2);
+        for (sortie, q) in voulu {
+            let fait = etat.stock(&sortie) + etat.stock(&cle_dans(f, &sortie));
+            assert!((fait - q).abs() < 1e-6, "{sortie} : {fait} sur {q}");
+        }
+        assert!(etat.faconneuse.suite.is_empty() && !occupe(&etat, f));
     }
 
     /// D1612 : avec le Bras chargeur, la Raffinerie traite toute la roche de l'Entrepôt et y range les minerais ; sans lui,

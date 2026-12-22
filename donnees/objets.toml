@@ -159,8 +159,25 @@ categorie = "equipement"
 vrac = false
 poids_kg = 80.0
 
+# D1630 (Preda, 22/12 : « il y aura des Gen. 3 à Gen. 5 de processeurs […] ainsi que les pompes, chaudière, turbine et ROBX ») :
+# les poids d’avant D904.
+[[objet]]
+id = "pompe_3"
+categorie = "equipement"
+vrac = false
+poids_kg = 100.0
 
+[[objet]]
+id = "pompe_4"
+categorie = "equipement"
+vrac = false
+poids_kg = 120.0
 
+[[objet]]
+id = "pompe_5"
+categorie = "equipement"
+vrac = false
+poids_kg = 140.0
 
 [[objet]]
 id = "chaudiere_1"
@@ -174,8 +191,23 @@ categorie = "equipement"
 vrac = false
 poids_kg = 160.0
 
+[[objet]]
+id = "chaudiere_3"
+categorie = "equipement"
+vrac = false
+poids_kg = 200.0
 
+[[objet]]
+id = "chaudiere_4"
+categorie = "equipement"
+vrac = false
+poids_kg = 240.0
 
+[[objet]]
+id = "chaudiere_5"
+categorie = "equipement"
+vrac = false
+poids_kg = 280.0
 
 [[objet]]
 id = "turbine_1"
@@ -189,8 +221,23 @@ categorie = "equipement"
 vrac = false
 poids_kg = 120.0
 
+[[objet]]
+id = "turbine_3"
+categorie = "equipement"
+vrac = false
+poids_kg = 150.0
 
+[[objet]]
+id = "turbine_4"
+categorie = "equipement"
+vrac = false
+poids_kg = 180.0
 
+[[objet]]
+id = "turbine_5"
+categorie = "equipement"
+vrac = false
+poids_kg = 210.0
 
 # L'Hexatag : la clé où voyage l'IA personnelle du joueur (prise en main, D529).
 [[objet]]
@@ -219,8 +266,23 @@ categorie = "robot"
 vrac = false
 poids_kg = 60.0
 
+[[objet]]
+id = "robx_3"
+categorie = "robot"
+vrac = false
+poids_kg = 70.0
 
+[[objet]]
+id = "robx_4"
+categorie = "robot"
+vrac = false
+poids_kg = 80.0
 
+[[objet]]
+id = "robx_5"
+categorie = "robot"
+vrac = false
+poids_kg = 90.0
 
 [[objet]]
 id = "baie_1"
@@ -234,8 +296,23 @@ categorie = "baie"
 vrac = false
 poids_kg = 0.0 # D1197 : un élément de bâtiment à installer ne pèse rien (était 110.0).
 
+[[objet]]
+id = "baie_3"
+categorie = "baie"
+vrac = false
+poids_kg = 0.0
 
+[[objet]]
+id = "baie_4"
+categorie = "baie"
+vrac = false
+poids_kg = 0.0
 
+[[objet]]
+id = "baie_5"
+categorie = "baie"
+vrac = false
+poids_kg = 0.0
 
 # L'équipage (D609) : des personnes, pas des objets à vendre ; elles se placent au poste de navigation.
 # Sans poids (PROVISOIRE, Q-K45) : elles ne prennent pas la place des androïdes ni de l'Entrepôt.

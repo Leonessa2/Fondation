@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && node outils/ranger-replay.mjs && node outils/dater-faconneuse.mjs && node outils/compresser.mjs",
-    "verifier": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
+    "verifier": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && node ../outils/essai-programmes.mjs"
   },
   "devDependencies": {
     "@fontsource/anton": "^5.3.1",

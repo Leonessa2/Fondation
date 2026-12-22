@@ -167,10 +167,10 @@ La cadence est retirée (D137, D138), **sauf la charge et le surcadençage de la
 #### 5.4.1 Règles communes (D301 à D305)
 | Règle | Valeur |
 |---|---|
-| Niveaux | **0 à 50** (bâtiments de ligue : 1 à 30). Niveau 0 = bâtiment offert, déjà posé à l'arrivée, qui consomme le quart de son c0 (D317). |
+| Niveaux | **0 à 100** (D1631, Preda, 22/12 ; 50 avant). Niveau 0 = bâtiment offert, déjà posé à l'arrivée, qui consomme le quart de son c0 (D317). |
 | Amélioration | **immédiate** : on profite du niveau tout de suite. Elle coûte des TX et des matériaux, puis lance un **temps de recharge** sur ce bâtiment seulement. |
 | Temps de recharge après l'up vers le niveau n | **R(n) = 1 min × 1,16^(n−1)** × multiplicateur du bâtiment. Repères (×1) : niv 5 → 2 min · 10 → 4 min · 15 → 8 min · 20 → 17 min · 25 → 35 min · 30 → 1 h 15 · 35 → 2 h 35 · 40 → 5 h 25 · 45 → 11 h 25 · 50 → 24 h. Monter un bâtiment de 1 à 50 ≈ 7 jours de recharges cumulées. |
-| Coût de l'up vers n | **TX = B × 1,18^(n−1)** (B propre au bâtiment ; ×4 au niv 10, ×23 au niv 20, ×120 au niv 30, ×3 300 au niv 50) + matériaux par palier : niv 1–9 lingots et plaques · 10–19 pièces mécaniques · 20–29 pièces complexes · 30–39 Hyperblocs · 40–50 Hyperblocs + objet rare (événements). |
+| Coût de l'up vers n | **TX = B × 1,18^(n−1)** jusqu'au niveau 30, puis **+ 5 % par niveau** (D1631 ; B propre au bâtiment ; ×4 au niv 10, ×23 au niv 20, ×120 au niv 30, ×320 au niv 50, ×3 700 au niv 100) + matériaux par palier : niv 1–9 lingots et plaques · 10–19 pièces mécaniques · 20–29 pièces complexes · 30–39 Hyperblocs · 40–50 Hyperblocs + objet rare (événements). |
 | Rétrogradation | immédiate aussi ; rend **80 %** du coût du dernier niveau ; lance une recharge de moitié. |
 | Énergie | chaque bâtiment consomme **c0 × (1 + 0,15 × (n−1)) MW** (c0 par bâtiment, ci-dessous) + ce que consomment ses objets posés (robots, baies, tourelles…). Unité affichée : **MW** (l'en-tête garde l'icône « Watt »). |
 | CPU | chaque bâtiment (sauf le Commandement) occupe **1 CPU par tranche de 5 niveaux** (niv 1–5 : 1 · 6–10 : 2 · … · 46–50 : 10). Pas assez de CPU libre → pas d'amélioration. |

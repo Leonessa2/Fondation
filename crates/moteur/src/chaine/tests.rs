@@ -257,3 +257,67 @@ fn ce_qui_s_achete_evite_de_monter() {
     let c = prevoir(d, &etat, IdBatiment::Constructeur, "machine_coupeuse2", 1).unwrap();
     assert!(c.a_monter.is_empty() && c.a_acheter.is_empty(), "{c:?}");
 }
+
+/// D1633 : une chaîne entre entière dans une file où il reste une place ; une file pleine la refuse.
+#[test]
+fn une_chaine_entre_entiere_dans_la_file() {
+    let d = donnees();
+    let mut etat = atelier(4000.0);
+    let ici = IdBatiment::Faconneuse;
+    let vide = prevoir(d, &etat, IdBatiment::Constructeur, "kit_soute_n1", 1).unwrap();
+    let pieces = vide.etapes.iter().filter(|e| e.batiment == ici).count();
+    assert!(pieces > 1, "{vide:?}");
+    // Des commandes qui attendent un minerai que la base n'a pas : la file garde une place, puis plus aucune.
+    let places = ateliers::places(d, &etat, ici);
+    let attente = |i: usize| crate::ateliers::CommandeAtelier {
+        recette: format!("attente_{i}"),
+        quantite: 1,
+        fait: 0.0,
+    };
+    etat.faconneuse.suite = (1..places).map(attente).collect();
+    commander(&mut etat, "kit_soute_n1", 1).unwrap();
+    assert!(etat.faconneuse.suite.len() > places);
+    etat.faconneuse.suite = (0..places).map(attente).collect();
+    let c = prevoir(d, &etat, IdBatiment::Constructeur, "kit_soute_n1", 9).unwrap();
+    assert_eq!(c.files_pleines, [ici]);
+    assert_eq!(
+        commander(&mut etat, "kit_soute_n1", 9),
+        Err(Refus::FilePleine)
+    );
+}
+
+/// Une chaîne qui avance ne réclame rien : un lot entamé a déjà ses matières (D1633).
+#[test]
+fn une_chaine_en_cours_ne_reclame_rien() {
+    let d = donnees();
+    let mut etat = atelier(8000.0);
+    for b in [
+        IdBatiment::Faconneuse,
+        IdBatiment::Assembleuse,
+        IdBatiment::Constructeur,
+    ] {
+        poser_bras(&mut etat, b);
+    }
+    commander(&mut etat, "kit_soute_n1", 5).unwrap();
+    // Six minutes à la fois, trois jours en tout.
+    for pas in 0..720 {
+        if pas % 240 == 0 {
+            let cap = crate::bilan::calculer(&etat).capacite_combustible_kg;
+            let stock = &mut etat.centrale.stock;
+            stock.insert(crate::types::Combustible::Biomasse, cap * 0.9);
+        }
+        let t = etat.calcule_le + 360;
+        crate::temps::avancer(&mut etat, t);
+        let c = a_refaire(d, &etat);
+        assert!(
+            c.etapes.is_empty() && c.matieres.is_empty(),
+            "{c:?} · {:?}",
+            etat.constructeur
+        );
+    }
+    assert!(
+        etat.stock("kit_soute_n1") >= 5.0 - 1e-6,
+        "{:?}",
+        etat.entrepot
+    );
+}

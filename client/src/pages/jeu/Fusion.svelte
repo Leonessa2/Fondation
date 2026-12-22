@@ -47,7 +47,9 @@
       [...plans].sort((a, b) => charge(b.entree) - charge(a.entree))[0],
   );
   const dedans = $derived(plan ? charge(plan.entree) : 0);
-  const fois = $derived(Math.floor(dedans / r.nombre));
+  /** D1630 : à partir de la Gen II, il en faut moins. */
+  const nombre = $derived(plan && plan.generation > 1 ? r.nombre_ensuite : r.nombre);
+  const fois = $derived(Math.floor(dedans / nombre));
 
   /** B-FUS (D1432) : d'abord les plans dont le joueur a des pièces (à l'Entrepôt ou déjà chargées) ; les autres à part. */
   const avecPieces = $derived(
@@ -81,16 +83,16 @@
   badge={fois >= 1 ? t.pret : t.a_charger}
   ton={fois >= 1 ? 'vert' : 'orange'}
   ligue={LIGUE_WORKER.includes('fusionneur') ? textes.jeu.atelier.ligue_worker : ''}
-  aide={remplir(t.aide, { n: r.nombre, saut: r.saut })}
+  aide={remplir(t.aide, { n: r.nombre, m: r.nombre_ensuite })}
 >
   {#if plan}
     <Circuit
       colonnes="minmax(260px, 340px) var(--fleche, 88px) minmax(0, 1fr) var(--fleche, 88px) minmax(220px, 300px)"
       serre="minmax(170px, 210px) var(--fleche) minmax(0, 1fr) var(--fleche) minmax(160px, 190px)"
     >
-      <ColonneTete titre={nomObjet(plan.entree)} valeur="{dedans} / {r.nombre}" col={1} />
+      <ColonneTete titre={nomObjet(plan.entree)} valeur="{dedans} / {nombre}" col={1} />
       <div class="cases" style:--col={1}>
-        {#each { length: r.nombre }, k (k)}
+        {#each { length: nombre }, k (k)}
           <span class="case" class:pleine={k < dedans}>
             {#if k < dedans}
               {@render image(plan.entree, plan.generation, 22)}
@@ -99,7 +101,7 @@
             {/if}
           </span>
         {/each}
-        {#if dedans > r.nombre}<span class="plus">+{dedans - r.nombre}</span>{/if}
+        {#if dedans > nombre}<span class="plus">+{dedans - nombre}</span>{/if}
       </div>
       <FlecheFlux col={2} />
 
@@ -126,7 +128,7 @@
         <div class="recette">
           <span class="bout">
             <span class="img">{@render image(plan.entree, plan.generation, 28)}</span>
-            <small>×{r.nombre}</small>
+            <small>×{nombre}</small>
           </span>
           <Icone trace={SIGNES.fleche} taille={18} />
           <span class="bout">
@@ -138,7 +140,7 @@
         {#if fois >= 1}
           <Lot max={fois} depart={1} libelle={t.fusionner} onvalide={fusionner} />
         {:else}
-          <p class="note">{remplir(t.manque_nom, { n: r.nombre - dedans, nom: nomObjet(plan.entree) })}</p>
+          <p class="note">{remplir(t.manque_nom, { n: nombre - dedans, nom: nomObjet(plan.entree) })}</p>
         {/if}
       </div>
       <FlecheFlux col={4} />
