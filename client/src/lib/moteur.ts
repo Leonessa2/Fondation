@@ -8,6 +8,7 @@ import type { Estimation } from '../types/Estimation';
 import type { EstimationVague } from '../types/EstimationVague';
 import type { EtatBase } from '../types/EtatBase';
 import type { Chaine } from '../types/Chaine';
+import type { Ingredient } from '../types/Ingredient';
 import type { FusionKits } from '../types/FusionKits';
 import type { PrixMarche } from '../types/PrixMarche';
 import type { ResumeCombat } from '../types/ResumeCombat';
@@ -41,6 +42,10 @@ export interface Moteur {
   estimerVague(etatJson: string): EstimationVague | null;
   /** D1606 : les fusions d'un kit de véhicule avec les kits de la base, du niveau 2 au plus haut. */
   fusionsKit(etat: EtatBase, kit: string): FusionKits[];
+  /** D1617 : ce que les ateliers et les compagnies attendent : objet → quantité. */
+  reserveAteliers(etat: EtatBase): Record<string, number>;
+  /** D1618 : ce que cet atelier attend et que plus rien ne prépare. */
+  attenduPar(etat: EtatBase, batiment: string): Ingredient[];
   /** D1613 : ce qu'il faut préparer, atelier par atelier, pour une commande. */
   chaineAtelier(etat: EtatBase, batiment: string, recette: string, quantite: number): Chaine | null;
   /** Les prix du jour d'une Métropole, de n'importe quelle planète (D585). */
@@ -95,6 +100,8 @@ export function chargerMoteur(): Promise<Moteur> {
       estimerAttaque: (etatJson, flotte, ruche, maintenant) =>
         lire<Estimation>(module.estimer_attaque(etatJson, flotte, ruche, maintenant)),
       estimerVague: (etatJson) => lire<EstimationVague>(module.estimer_vague(etatJson)),
+      reserveAteliers: (etat) => lire<Record<string, number>>(module.reserve_ateliers(JSON.stringify(etat))) ?? {},
+      attenduPar: (etat, batiment) => lire<Ingredient[]>(module.attendu_par(JSON.stringify(etat), batiment)) ?? [],
       chaineAtelier: (etat, batiment, recette, quantite) => lire<Chaine>(module.chaine_atelier(JSON.stringify(etat), batiment, recette, quantite)),
       fusionsKit: (etat, kit) => lire<FusionKits[]>(module.fusions_kit(JSON.stringify(etat), kit)) ?? [],
       commandes: (ville, maintenant) => lire<CommandeVille[]>(module.commandes_ville(ville, maintenant)) ?? [],

@@ -3,9 +3,12 @@
   // réglette : ce que la fusion prend, ce qu'elle rend et ce qu'elle brûle se lit à côté. Un seul geste, quel que soit le
   // nombre de kits.
   import { agir, enStock, fusionsKit, jeu, nomEmplacement, nomObjet } from '../../lib/base.svelte';
+  import { cheminBatiment } from '../../lib/ecrans';
+  import { aller } from '../../lib/etat.svelte';
   import { croissance } from '../../lib/flottes';
   import { nombre, remplir } from '../../lib/format';
   import { photoObjet } from '../../lib/images';
+  import { viser } from '../../lib/viser.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import Panneau from './circuit/Panneau.svelte';
@@ -45,6 +48,11 @@
       .map(([n, q]) => remplir(t.part, { q: nombre(q ?? 0), n }))
       .join(' + ');
 
+  /** Le Constructeur s'ouvre sur ce kit, avec le nombre qui manque. */
+  function fabriquer(n: number) {
+    viser('constructeur', `${kit.id}_n1`, n);
+    aller(cheminBatiment('constructeur'));
+  }
   function fusionner() {
     void agir({ type: 'fusionner_kits', kit: kit.id, niveau }, remplir(t.fait, { nom: nomObjet(`${kit.id}_n${niveau}`) }));
     vise = null;
@@ -102,7 +110,11 @@
               </dl>
             {/if}
           </div>
-          <button class="btn plein" disabled={jeu.occupe || !faisable(niveau)} onclick={fusionner}>{remplir(t.fusionner, { n: niveau })}</button>
+          {#if niveau <= possible && fusion.manque > 0 && vue.etat.batiments.constructeur}
+            <button class="btn plein" onclick={() => fabriquer(fusion.manque)}>{remplir(t.fabriquer, { n: nombre(fusion.manque) })}</button>
+          {:else}
+            <button class="btn plein" disabled={jeu.occupe || !faisable(niveau)} onclick={fusionner}>{remplir(t.fusionner, { n: niveau })}</button>
+          {/if}
         </div>
       {/if}
       {#if stock.length === 0}<p class="note">{t.vide}</p>{/if}

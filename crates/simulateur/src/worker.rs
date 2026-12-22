@@ -125,7 +125,18 @@ struct Compte {
 }
 
 fn agir(d: &Donnees, e: &mut EtatBase, a: Action, t: i64, c: &mut Compte) -> bool {
+    let trace = std::env::var("SIM_PROMIS").is_ok();
+    let avant = trace.then(|| chaine::disponible(d, e));
     let ok = jouer_avec(d, e, &a, t).is_ok();
+    if let Some(avant) = avant {
+        // Une commande privée de ce qui lui était promis ne finirait jamais.
+        for (o, q) in chaine::disponible(d, e) {
+            let q0 = avant.get(&o).copied().unwrap_or(0.0);
+            if q < -0.5 && q < q0 - 0.5 {
+                eprintln!("promis en moins : {o} {q0:.1} → {q:.1} par {a:?}");
+            }
+        }
+    }
     c.gestes += u32::from(ok);
     ok
 }
@@ -429,6 +440,282 @@ pub fn tableau(d: &Donnees, jours: i64) {
             println!("{}", l.join().unwrap());
         }
     });
+    for niveau in [1, 5] {
+        println!("{}", debuter(d, niveau, jours));
+    }
+}
+
+/// Ce qui manque au colon pour monter ce plan : machines et moule.
+fn manque_au_plan(d: &Donnees, e: &EtatBase, m: &faconneuse::MontageLigne) -> Vec<(String, u32)> {
+    let stock = faconneuse::stock_machines(d, e);
+    let mut manque: Vec<(String, u32)> = faconneuse::machines_posees(&m.plan)
+        .into_iter()
+        .filter(|(k, _)| k != "poubelle")
+        .filter_map(|(k, q)| {
+            let n = q.saturating_sub(stock.get(&k).copied().unwrap_or(0));
+            (n > 0).then(|| (format!("machine_{k}"), n))
+        })
+        .collect();
+    if !faconneuse::moule_possede(e, &m.moule) {
+        manque.push((format!("moule_{}", m.moule), 1));
+    }
+    manque
+}
+
+/// Le vendeur d'un objet, le moins cher.
+fn vendeur(d: &Donnees, objet: &str) -> Option<(String, f64)> {
+    d.metropole
+        .articles
+        .iter()
+        .filter(|a| a.objet == objet)
+        .filter_map(|a| Some((a.compagnie.clone(), a.achat?)))
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+}
+
+/// Acheter, si l'argent suffit (tout est livré avant le passage suivant).
+fn acheter(d: &Donnees, e: &mut EtatBase, objet: &str, n: u32, t: i64, c: &mut Compte) -> bool {
+    let quantite = f64::from(n);
+    let Some((compagnie, _)) = vendeur(d, objet) else {
+        return false;
+    };
+    let articles = vec![Materiau {
+        objet: objet.into(),
+        quantite,
+    }];
+    let a = Action::CommanderPanier {
+        compagnie,
+        articles,
+        ville: None,
+    };
+    agir(d, e, a, t, c)
+}
+
+/// Acheter une machine, ou la fabriquer ; les pièces qu'il ne sait pas encore faire s'achètent. `false` : hors de portée.
+fn se_procurer(d: &Donnees, e: &mut EtatBase, objet: &str, n: u32, t: i64, c: &mut Compte) -> bool {
+    if vendeur(d, objet).is_some() {
+        acheter(d, e, objet, n, t, c);
+        // Pas assez d'argent : il économise.
+        return true;
+    }
+    let promis = chaine::disponible(d, e).get(objet).copied().unwrap_or(0.0);
+    if promis >= f64::from(n) {
+        return true;
+    }
+    let lancer = Action::LancerChaine {
+        batiment: IdBatiment::Constructeur,
+        recette: objet.into(),
+        quantite: n,
+    };
+    if agir(d, e, lancer, t, c) {
+        return true;
+    }
+    // La chaîne dit ce qui s'achète tout fait.
+    let Ok(prevue) = chaine::prevoir(d, e, IdBatiment::Constructeur, objet, n) else {
+        return false;
+    };
+    let mut achete = !prevue.a_acheter.is_empty();
+    for x in &prevue.a_acheter {
+        achete &= acheter(d, e, &x.objet, x.quantite as u32, t, c);
+    }
+    achete
+}
+
+/// Améliore l'atelier le plus bas ; ses matériaux se fabriquent, ou s'achètent.
+fn ameliorer(d: &Donnees, e: &mut EtatBase, t: i64, c: &mut Compte) {
+    let mut bas: Vec<IdBatiment> = [IdBatiment::Raffinerie]
+        .into_iter()
+        .chain(ATELIERS)
+        .collect();
+    bas.sort_by_key(|b| e.niveau(*b));
+    for batiment in &bas {
+        let batiment = *batiment;
+        if agir(d, e, Action::Ameliorer { batiment }, t, c) {
+            return;
+        }
+    }
+    let vise = e.niveau(bas[0]) + 1;
+    let Some(cout) = moteur::actions::cout_amelioration(d, bas[0], vise) else {
+        return;
+    };
+    if e.tx < cout.tx {
+        return;
+    }
+    for m in &cout.materiaux {
+        let promis = chaine::disponible(d, e)
+            .get(&m.objet)
+            .copied()
+            .unwrap_or(0.0);
+        let manque = (m.quantite - promis).ceil();
+        if manque < 1.0 {
+            continue;
+        }
+        let quantite = manque as u32;
+        let voies = [
+            (IdBatiment::Fonderie, m.objet.clone()),
+            (IdBatiment::Faconneuse, format!("{}:fer", m.objet)),
+            (IdBatiment::Faconneuse, format!("{}:cuivre", m.objet)),
+        ];
+        let lance = voies.into_iter().any(|(batiment, recette)| {
+            let a = Action::LancerChaine {
+                batiment,
+                recette,
+                quantite,
+            };
+            agir(d, e, a, t, c)
+        });
+        if !lance {
+            acheter(d, e, &m.objet, quantite, t, c);
+        }
+    }
+}
+
+/// Un Worker qui vient de poser ses ateliers : aucune machine de plus que celles du départ, aucun plan. À chaque passage, il
+/// monte ce qu'il peut, achète ou fabrique ce qui manque au plan le moins cher, puis sert les compagnies.
+fn debuter(d: &Donnees, niveau: u32, jours: i64) -> String {
+    let mut e = base(d, niveau, false);
+    e.entrepot
+        .retain(|o, _| !o.starts_with("machine_") && !o.starts_with("moule_"));
+    e.plans_faconneuse.clear();
+    e.tx = 1_500;
+    let mut c = Compte {
+        gestes: 0,
+        ventes: 0.0,
+        lances: BTreeMap::new(),
+        livrees: 0,
+    };
+    let essai = Essai {
+        nom: "Débutant",
+        but: But::Commandes,
+        bras: false,
+        heures: &[8, 13, 21],
+    };
+    let plans: Vec<faconneuse::MontageLigne> = d
+        .faconneuse_lignes
+        .piece
+        .iter()
+        .flat_map(|p| &p.chemin)
+        .filter_map(|x| faconneuse::exemple(&x.exemple))
+        .collect();
+    let mut appris: Vec<(String, i64)> = Vec::new();
+    let mut semaines = vec![0.0];
+    for h in 0..jours * 24 {
+        let t = DEBUT + h * HEURE;
+        avancer_avec(d, &mut e, t);
+        if h % 6 == 0 {
+            entretenir(d, &mut e);
+        }
+        if h % 168 == 0 && h > 0 {
+            semaines.push(c.ventes);
+        }
+        if !essai.heures.contains(&(h % 24)) {
+            continue;
+        }
+        for m in &plans {
+            if !e.plans_faconneuse.contains_key(&m.piece)
+                && faconneuse::sauvegarder_plan(d, &mut e, m).is_ok()
+            {
+                appris.push((m.piece.clone(), h / 24 + 1));
+            }
+        }
+        if std::env::var("SIM_TRACE").is_ok() && h % 24 == 21 && h / 24 % 3 == 0 {
+            for b in ATELIERS {
+                let file: Vec<String> = moteur::ateliers::promises(d, &e, b)
+                    .into_iter()
+                    .map(|(r, q, en_cours)| {
+                        format!("{}{q:.0} {}", if en_cours { "▶" } else { "" }, r.id)
+                    })
+                    .collect();
+                eprintln!("n{niveau} j{} {b:?} {file:?}", h / 24 + 1);
+            }
+            let minerais: Vec<String> = [
+                "ferrite",
+                "cuprite",
+                "bauxite",
+                "scories",
+                "circuit",
+                "faisceau",
+                "roche_brute",
+            ]
+            .iter()
+            .map(|o| format!("{o} {:.0}", e.stock(o)))
+            .collect();
+            let ici = |b| {
+                moteur::ateliers::promises(d, &e, b)
+                    .into_iter()
+                    .map(move |(r, q, _)| (b, r, q))
+            };
+            for (b, r, q) in ici(IdBatiment::Assembleuse).chain(ici(IdBatiment::Constructeur)) {
+                let x: Vec<String> = r
+                    .entrees
+                    .iter()
+                    .map(|x| {
+                        let dedans = e.stock(&moteur::etat::cle_dans(b, &x.objet));
+                        format!(
+                            "{} {:.0}+{dedans:.0}/{:.0}",
+                            x.objet,
+                            e.stock(&x.objet),
+                            q * x.quantite / r.quantite
+                        )
+                    })
+                    .collect();
+                eprintln!("   {} : {}", r.id, x.join(" "));
+            }
+            eprintln!("   {} TX · {}", e.tx, minerais.join(" "));
+        }
+        // Le plan suivant : le moins cher de ceux qu'il sait compléter.
+        let prix = |(o, n): &(String, u32)| f64::from(*n) * vendeur(d, o).map_or(700.0, |(_, p)| p);
+        let mut suivants: Vec<Vec<(String, u32)>> = plans
+            .iter()
+            .filter(|m| !e.plans_faconneuse.contains_key(&m.piece))
+            .map(|m| manque_au_plan(d, &e, m))
+            .collect();
+        suivants.sort_by(|a, b| {
+            let (a, b): (f64, f64) = (a.iter().map(prix).sum(), b.iter().map(prix).sum());
+            a.total_cmp(&b)
+        });
+        for manque in suivants {
+            let mut avance = true;
+            for (objet, n) in &manque {
+                avance &= se_procurer(d, &mut e, objet, *n, t, &mut c);
+            }
+            if std::env::var("SIM_TRACE").is_ok() && h % 72 == 21 {
+                eprintln!(
+                    "plan n{niveau} j{} {avance} {manque:?} {} TX",
+                    h / 24 + 1,
+                    e.tx
+                );
+            }
+            if avance {
+                break;
+            }
+        }
+        // Apprendre d'abord, puis grandir, puis gagner sa journée.
+        ameliorer(d, &mut e, t, &mut c);
+        passer(d, &mut e, &essai, t, &mut c);
+    }
+    semaines.push(c.ventes);
+    let gains: Vec<String> = semaines
+        .windows(2)
+        .map(|x| format!("{:.0}", (x[1] - x[0]) / 7.0))
+        .collect();
+    let liste: Vec<String> = appris.iter().map(|(p, j)| format!("{p} j{j}")).collect();
+    let jamais: Vec<&str> = d
+        .faconneuse_lignes
+        .piece
+        .iter()
+        .map(|p| p.id.as_str())
+        .filter(|p| !e.plans_faconneuse.contains_key(*p))
+        .collect();
+    format!(
+        "n{niveau:<2} Débutant : {} TX/j par semaine · {} commandes · {} TX en main · Raffinerie {}, Façonneuse {}\n     plans : {}\n     jamais : {}",
+        gains.join(" / "),
+        c.livrees,
+        e.tx,
+        e.niveau(IdBatiment::Raffinerie),
+        e.niveau(IdBatiment::Faconneuse),
+        liste.join(", "),
+        jamais.join(", ")
+    )
 }
 
 fn mesurer(d: &Donnees, niveau: u32, essai: &Essai, jours: i64) -> String {

@@ -6,7 +6,7 @@
   // ce que le joueur possède en jaune et en tête. L'onglet Services : le contrat de transport (D554).
   import { abonnementsOuverts } from '../../lib/abonnements';
   import { pasEncoreRenouvelable } from '../../lib/renouvellement';
-  import { agir, jeu, nomObjet, quantiteCourte, unites } from '../../lib/base.svelte';
+  import { agir, attendu, jeu, nomObjet, quantiteCourte, unites } from '../../lib/base.svelte';
   import { contenuCargo } from '../../lib/base.svelte';
   import { nombre, remplir, taux } from '../../lib/format';
   import { echeance } from './institutions';
@@ -24,6 +24,7 @@
     lot,
     noterVente,
     quantiteDerniere,
+    quantiteLibre,
     quantiteLot,
     rachatDuJour,
     reglerLot,
@@ -77,7 +78,9 @@
   const montrees = $derived(tout ? lignes : lignes.slice(0, VISIBLES));
   const reste = $derived(lignes.slice(montrees.length));
   const choisis = $derived(coches(enseigne.id));
-  const toutCoche = $derived(lignes.length > 0 && lignes.every((l) => choisis.includes(l.objet)));
+  /** D1617 : « tout cocher » laisse ce que les ateliers et les compagnies attendent en entier. */
+  const vendables = $derived(lignes.filter((l) => quantiteLibre(l.objet) >= 1));
+  const toutCoche = $derived(vendables.length > 0 && vendables.every((l) => choisis.includes(l.objet)));
 
   function basculerObjet(objet: string) {
     cocher(enseigne.id, objet);
@@ -85,7 +88,7 @@
     lot.ouvert = !libre && lot.objets.length > 0;
   }
   function basculerTout() {
-    cocherTout(enseigne.id, toutCoche ? [] : lignes.map((l) => l.objet));
+    cocherTout(enseigne.id, toutCoche ? [] : vendables.map((l) => l.objet));
     lot.ouvert = !libre && lot.objets.length > 0;
   }
 
@@ -223,7 +226,7 @@
         </h2>
         {#if lignes.length > 1}
           <button class="lien" onclick={basculerTout}>
-            {toutCoche ? t.tout_decocher : remplir(tv.tout_cocher, { n: lignes.length })}
+            {toutCoche ? t.tout_decocher : remplir(tv.tout_cocher, { n: vendables.length })}
           </button>
         {/if}
       </div>
@@ -278,7 +281,10 @@
                           taille={15}
                         />{/if}
                   </button>
-                  <label class="nom" for={`lot-${l.objet}`}>{nomObjet(l.objet)}</label>
+                  <label class="nom" for={`lot-${l.objet}`}>
+                    {nomObjet(l.objet)}
+                    {#if attendu(l.objet) >= 0.5}<small class="attendu">{remplir(tv.attendu, { n: quantiteCourte(l.objet, Math.min(l.quantite, attendu(l.objet))) })}</small>{/if}
+                  </label>
                 </td>
                 <td class="nombre mono doux cours">
                   {taux(l.cours)}
@@ -492,11 +498,17 @@
     position: relative;
   }
   .nom {
+    display: inline-block;
     margin-left: 10px;
     color: #eef3fb;
     font: 500 14px/1.2 var(--corps);
     vertical-align: middle;
     cursor: pointer;
+  }
+  .attendu {
+    display: block;
+    font: 12px/1.3 var(--corps);
+    color: #ffcf7a;
   }
   /* Le libellé couvre sa ligne : elle coche où qu'on touche ; la vignette et la quantité restent au-dessus. */
   .nom::after {

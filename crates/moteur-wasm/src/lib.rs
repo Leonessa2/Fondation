@@ -112,6 +112,29 @@ pub fn fusions_kit(etat_json: &str, kit: &str) -> String {
     serde_json::to_string(&moteur::kits::table(etat.donnees(), &etat, kit)).unwrap_or_default()
 }
 
+/// D1617 : ce que la vente laisse à l'Entrepôt : objet → quantité attendue par les ateliers et par les compagnies.
+#[wasm_bindgen]
+pub fn reserve_ateliers(etat_json: &str) -> String {
+    serde_json::from_str::<EtatBase>(etat_json)
+        .ok()
+        .map(|etat| moteur::chaine::reserve(etat.donnees(), &etat))
+        .and_then(|r| serde_json::to_string(&r).ok())
+        .unwrap_or_default()
+}
+
+/// D1618 : ce que cet atelier attend et que plus rien ne prépare (`Ingredient[]`).
+#[wasm_bindgen]
+pub fn attendu_par(etat_json: &str, batiment: &str) -> String {
+    let Ok(etat) = serde_json::from_str::<EtatBase>(etat_json) else {
+        return String::new();
+    };
+    serde_json::from_value(serde_json::Value::String(batiment.into()))
+        .ok()
+        .map(|b| moteur::chaine::attendu_par(etat.donnees(), &etat, b))
+        .and_then(|x| serde_json::to_string(&x).ok())
+        .unwrap_or_default()
+}
+
 /// D1613 : ce qu'il faut préparer, atelier par atelier, pour cette commande (`Chaine`). Chaîne vide si l'atelier ne la fait pas.
 #[wasm_bindgen]
 pub fn chaine_atelier(etat_json: &str, batiment: &str, recette: &str, quantite: u32) -> String {

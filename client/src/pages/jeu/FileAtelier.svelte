@@ -1,8 +1,8 @@
 <script lang="ts">
   // D1607, D1610, D1611 : la commande en cours d'un atelier, celles qui attendent, le Bras chargeur et ce qu'il garde en
   // stock. La même bande à la Fonderie, à la Façonneuse, à l'Assembleuse et au Constructeur.
-  import { agir, enStock, jeu, quantiteCourte } from '../../lib/base.svelte';
-  import { nomCommande, parLot, sortieDe, type AvecFile } from '../../lib/ateliers';
+  import { agir, attenduPar, enStock, jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
+  import { attentes, nomCommande, parLot, sortieDe, type AvecFile } from '../../lib/ateliers';
   import { resteCommande } from '../../lib/batiments';
   import { duree, nombre, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
@@ -36,6 +36,10 @@
     const f = catalogue.production.fonderie;
     return bilan.debit_h / (f.recette.find((r) => r.id === machine.recette)?.kg ?? f.minerai_par_lingot);
   });
+  /** À l'arrêt avec une file : ce qu'elle attend. */
+  const attendues = $derived(occupe ? [] : attentes(catalogue, vue, batiment));
+  /** D1618 : des pièces promises sont parties ailleurs, et plus rien ne les prépare. */
+  const manques = $derived(occupe || suite.length > 0 ? attenduPar(vue, batiment) : []);
   const resteH = $derived(occupe && machine.quantite && parHeure > 0 ? reste / parHeure : null);
 </script>
 
@@ -55,7 +59,7 @@
     </div>
     <button class="btn sm ghost" disabled={jeu.occupe} onclick={() => void agir({ type: 'choisir_recette', batiment }, t.arrete)}>{t.arreter}</button>
   {:else}
-    <p class="rien">{t.arrete}</p>
+    <p class="rien">{attendues.length > 0 ? remplir(t.attend, { liste: attendues.map(nomObjet).join(', ') }) : t.arrete}</p>
   {/if}
   <div class="file" aria-label={t.file}>
     <span class="lab">{t.file} <span class="mono">{suite.length} / {places}</span></span>
@@ -67,6 +71,12 @@
     {/each}
     <Bras {vue} {batiment} />
   </div>
+  {#if manques.length > 0}
+    <div class="file">
+      <span class="wa">{remplir(t.manque_pieces, { liste: manques.map((m) => `${quantiteCourte(m.objet, m.quantite)} × ${nomObjet(m.objet)}`).join(', ') })}</span>
+      <button class="btn sm" disabled={jeu.occupe} onclick={() => void agir({ type: 'completer_chaine' }, t.refait)}>{t.refaire}</button>
+    </div>
+  {/if}
   {#if consignes.length > 0}
     <div class="file" class:endormi={!bras} aria-label={t.consignes}>
       <span class="lab">{t.consignes}</span>

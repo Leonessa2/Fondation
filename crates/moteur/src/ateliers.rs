@@ -279,7 +279,7 @@ pub fn file_accepte<'a>(
 
 /// D1613 : ce que cet atelier a promis : la recette, ce qu'il en reste à faire, et si elle est en cours (ses matières sont
 /// peut-être déjà à l'Entrée).
-pub(crate) fn promises(
+pub fn promises(
     d: &Donnees,
     etat: &EtatBase,
     batiment: IdBatiment,
@@ -556,8 +556,8 @@ fn cle_lancee(apres: &EtatBase, batiment: IdBatiment, avant: &EtatBase) -> Strin
         .unwrap_or_else(|| cle_commande(batiment))
 }
 
-/// D1614 : une commande à court de matières se recharge à l'Entrepôt ; s'il n'a plus rien, elle laisse l'atelier et reprend
-/// sa place en tête de file, pour que la suivante travaille.
+/// D1614 : une commande à court de matières se recharge à l'Entrepôt ; s'il n'a plus rien, elle passe son tour et
+/// retourne dans la file, pour que la suivante travaille.
 fn ceder(d: &Donnees, etat: &mut EtatBase, batiment: IdBatiment) {
     if batiment == IdBatiment::Faconneuse {
         if faconneuse::a_vide(etat) {
@@ -587,7 +587,9 @@ fn ceder(d: &Donnees, etat: &mut EtatBase, batiment: IdBatiment) {
     remettre(etat, batiment, id, reste);
 }
 
-/// Remet en tête de file ce qu'il reste d'une commande ; elle y rejoint la même commande, si elle attend déjà.
+/// Remet en tête de file ce qu'il reste d'une commande ; elle y rejoint la même commande, si elle attend déjà. D1620 : à la
+/// Fonderie, en fin de file : toutes ses coulées prennent les mêmes minerais, et une grosse commande en tête n'en laisserait
+/// jamais aux suivantes. Aux autres ateliers, passer son tour empêcherait les gros assemblages de finir.
 fn remettre(etat: &mut EtatBase, batiment: IdBatiment, recette: String, reste: f64) {
     if reste <= 1e-6 {
         return;
@@ -601,14 +603,17 @@ fn remettre(etat: &mut EtatBase, batiment: IdBatiment, recette: String, reste: f
     let total = reste + en_file;
     let quantite = (total - 1e-6).ceil() as u32;
     let fait = (f64::from(quantite) - total).max(0.0);
-    suite.insert(
-        0,
-        CommandeAtelier {
-            recette,
-            quantite,
-            fait: if fait < 1e-6 { 0.0 } else { fait },
-        },
-    );
+    let reste = CommandeAtelier {
+        recette,
+        quantite,
+        fait: if fait < 1e-6 { 0.0 } else { fait },
+    };
+    let rang = if batiment == IdBatiment::Fonderie {
+        suite.len()
+    } else {
+        0
+    };
+    suite.insert(rang, reste);
 }
 
 /// La base avec cette commande lancée, si elle a ses matières.
@@ -627,6 +632,17 @@ fn essayer(
     let t = essai.calcule_le;
     demarrer(d, &mut essai, batiment, id, quantite, t).ok()?;
     Some(essai)
+}
+
+/// D1611 : ce que cet atelier garde en stock : (l'objet, combien).
+pub fn gardes(d: &Donnees, etat: &EtatBase, batiment: IdBatiment) -> Vec<(String, f64)> {
+    let consignes = &machine(etat, batiment).consignes;
+    consignes
+        .iter()
+        .filter_map(|c| {
+            fiche(d, etat, batiment, &c.recette).map(|r| (r.sortie, f64::from(c.stock)))
+        })
+        .collect()
 }
 
 /// D1611 : les consignes à refaire, de la plus entamée à la moins entamée : (ce qu'il en reste, la recette, ce qui manque).
@@ -896,6 +912,22 @@ pub(crate) mod tests {
         attendre(&mut etat, 1);
         assert!((etat.stock("assembleuse:circuit") - 8.0).abs() < 1e-6);
         assert!(etat.assembleuse.suite.is_empty());
+    }
+
+    /// D1620 : le minerai manque ; il arrive par petites quantités : la grosse commande n'affame pas celle qui la suit.
+    #[test]
+    fn une_matiere_rare_se_partage() {
+        let f = IdBatiment::Fonderie;
+        let mut etat = chaine(&[("ferrite", 40.0)]);
+        etat.ajouter("moule_carre", 1.0);
+        lancer_ici(&mut etat, f, "lingot_fer", 200, true).unwrap();
+        lancer_ici(&mut etat, f, "coulee_carre_fer", 2, true).unwrap();
+        for _ in 0..4 {
+            attendre(&mut etat, 3);
+            etat.ajouter("ferrite", 40.0);
+        }
+        assert!(etat.stock("coulee_carre_fer") >= 2.0, "{:?}", etat.fonderie);
+        assert!(etat.stock("lingot_fer") >= 2.0);
     }
 
     /// D1614 : avec deux lignes et du CPU, la Façonneuse mène deux commandes de front.

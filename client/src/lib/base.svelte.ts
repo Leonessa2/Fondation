@@ -26,6 +26,7 @@ import type { StationVoisine } from '../types/StationVoisine';
 import type { DemandeCadeau } from '../types/DemandeCadeau';
 import type { FicheObjet } from '../types/FicheObjet';
 import type { Chaine } from '../types/Chaine';
+import type { Ingredient } from '../types/Ingredient';
 import type { FusionKits } from '../types/FusionKits';
 import type { InteretPublic } from '../types/InteretPublic';
 import type { PrixMarche } from '../types/PrixMarche';
@@ -601,6 +602,20 @@ export function niveauCouveeStructure(niveau: number): number {
 /** D1112 : les bâtiments d'État dont les niveaux font celui d'une structure (bastion, Superviseur, Métropole, Capitale). */
 export function batimentsStructure(sorte: string): string[] {
   return moteur === null ? [] : moteur.batimentsStructure(planeteJeu, sorte);
+}
+
+let reserveDe: { vue: VueBase | null; reserve: Record<string, number> } = { vue: null, reserve: {} };
+/** D1617 : combien de cet objet les commandes des ateliers et des compagnies attendent (calculé une fois par état). */
+export function attendu(objet: string): number {
+  const vue = jeu.vue;
+  if (!vue || !moteur) return 0;
+  if (reserveDe.vue !== vue) reserveDe = { vue, reserve: moteur.reserveAteliers(vue.etat) };
+  return reserveDe.reserve[objet] ?? 0;
+}
+
+/** D1618 : ce que cet atelier attend et que plus rien ne prépare. */
+export function attenduPar(vue: VueBase, batiment: string): Ingredient[] {
+  return moteur?.attenduPar(vue.etat, batiment) ?? [];
 }
 
 /** D1613 : ce qu'il faut préparer, atelier par atelier, pour cette commande. */

@@ -259,6 +259,8 @@ pub fn livrer(d: &Donnees, etat: &mut EtatBase, objet: &str, maintenant: i64) ->
         etat.ajouter(&lot.objet, lot.quantite);
     }
     etat.commandes_jour.liste[i].livree = true;
+    // D1618 : si un atelier attendait ces pièces, elles se refont ; files pleines, sa page le propose.
+    let _ = crate::chaine::completer(d, etat, maintenant);
     Ok(())
 }
 

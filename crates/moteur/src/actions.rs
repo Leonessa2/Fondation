@@ -215,6 +215,8 @@ pub enum Action {
         recette: String,
         quantite: u32,
     },
+    /// D1618 : refaire les pièces que des commandes attendent et que plus rien ne prépare.
+    CompleterChaine,
     /// D1616 : livrer la commande de cet objet qu'une compagnie a passée.
     LivrerCommandeJour {
         objet: String,
@@ -4552,6 +4554,7 @@ fn appliquer(
             recette,
             quantite,
         } => crate::chaine::lancer(d, etat, *batiment, recette, *quantite, maintenant),
+        Action::CompleterChaine => crate::chaine::completer(d, etat, maintenant),
         Action::LivrerCommandeJour { objet } => {
             crate::commandes_jour::livrer(d, etat, objet, maintenant)
         }

@@ -20,6 +20,10 @@ matieres: Array<Ingredient>,
  */
 a_monter: Array<string>, 
 /**
+ * D1619 : ce qu'une compagnie vend tout fait, et qui éviterait de monter ces pièces.
+ */
+a_acheter: Array<Ingredient>, 
+/**
  * Les ateliers dont la file n'a pas assez de places.
  */
 files_pleines: Array<IdBatiment>, 

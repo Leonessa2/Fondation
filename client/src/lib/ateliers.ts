@@ -77,6 +77,24 @@ export function commande(c: Donnees, vue: VueBase, batiment: AvecFile, objet: st
   return Math.ceil(suite + enCours - 1e-6);
 }
 
+/** Ce que les commandes en file attendent pour partir : les objets dont l'Entrepôt n'a pas de quoi faire un seul assemblage. */
+export function attentes(c: Donnees, vue: VueBase, batiment: AvecFile): string[] {
+  const f = c.production.fonderie;
+  const entrees = (recette: string): { objet: string; quantite: number }[] => {
+    if (batiment === 'fonderie') {
+      const r = f.recette.find((x) => x.id === recette);
+      return r ? [{ objet: r.entree, quantite: r.kg ?? f.minerai_par_lingot }] : [];
+    }
+    if (batiment !== 'faconneuse') return c.production[batiment].recette.find((x) => x.id === recette)?.entrees ?? [];
+    const [id, metal] = recette.split(':');
+    const p = c.faconneuse_lignes.piece.find((x) => x.id === id);
+    return p && metal ? fichePiece(vue, p, metal).entrees : [];
+  };
+  const a = (o: string) => (vue.etat.entrepot[o] ?? 0) + (vue.etat.entrepot[`${batiment}:${o}`] ?? 0);
+  const manques = (vue.etat[batiment].suite ?? []).flatMap((x) => entrees(x.recette).filter((e) => a(e.objet) < e.quantite - 1e-6));
+  return [...new Set(manques.map((e) => e.objet))];
+}
+
 /** Ce que l'atelier donne par assemblage (ou par coulée) pour sa commande en cours. */
 export function parLot(c: Donnees, vue: VueBase, batiment: AvecFile): number {
   const recette = vue.etat[batiment]?.recette;

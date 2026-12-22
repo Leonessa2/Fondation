@@ -172,11 +172,13 @@ export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): 
   const machine = b.machines[id];
   if (machine) {
     const regles = catalogue.production;
-    const pieces = id === 'faconneuse';
+    // D1607 : l'Assembleuse et le Constructeur comptent ce qu'ils assemblent, pas des kilos.
+    const plan = id === 'assembleuse' || id === 'constructeur' ? regles[id].recette.find((r) => r.id === vue.etat[id].recette) : undefined;
+    const pieces = id === 'faconneuse' || id === 'assembleuse' || id === 'constructeur';
     const unite = pieces ? c.unite_pieces : id === 'cuisine' ? textes.jeu.cuisine.unite.toUpperCase() : 'KG/H';
     // D1124 : une ligne de la Façonneuse compte ses coulées ; on montre ses pièces.
     const enLigne = id === 'faconneuse' ? ligneSauvee(vue, ligneEnMarche(vue) ?? -1) : null;
-    const debit = debitMachine(machine.debit_h * (enLigne ? piecesParCoulee(enLigne) : 1));
+    const debit = debitMachine(machine.debit_h * (enLigne ? piecesParCoulee(enLigne) : plan ? plan.quantite : 1));
     let quoi = t.batiments[id].nom;
     if (id === 'foreuse') {
       const n = vue.etat.foreuse.robots.length;
@@ -187,6 +189,8 @@ export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): 
       const choisie = vue.etat[id].recette;
       const recette = regles[id].recette.find((r) => r.id === choisie);
       quoi = enLigne ? nomPieces(catalogue, enLigne.montage.piece) : recette ? nomObjet(recette.sortie) : c.sans_recette;
+    } else if (plan) {
+      quoi = nomObjet(plan.sortie);
     } else if (id === 'recycleur') {
       quoi = remplir(c.recycleur_marche, { nom: nomObjet(regles.recycleur.objet).toLowerCase() });
     }
@@ -666,7 +670,7 @@ export function effetObjet(catalogue: Donnees, objet: string): string {
 export const PRODUCTION: IdBatiment[] = ['raffinerie', 'fonderie', 'faconneuse', 'assembleuse', 'constructeur', 'chantier', 'recycleur', 'fusionneur'];
 
 /** Les bâtiments réservés à la ligue Worker (D572), quand les ligues existeront. */
-export const LIGUE_WORKER: IdBatiment[] = ['fonderie', 'faconneuse', 'assembleuse', 'fusionneur'];
+export const LIGUE_WORKER: IdBatiment[] = ['fonderie', 'faconneuse', 'assembleuse', 'constructeur', 'fusionneur'];
 
 /** Ce qu'il y a de cet objet dans le stockage du bâtiment. */
 export function dansBatiment(vue: VueBase, batiment: IdBatiment, objet: string): number {
@@ -827,6 +831,11 @@ export function texteFrein(vue: VueBase, catalogue: Donnees, batiment: IdBatimen
       ([objet, n]) => (n ?? 0) >= 1 - 1e-9 && accepte(catalogue, batiment, objet),
     );
     if (!dispo) return batiment === 'raffinerie' ? freins.rien_a_charger_mine : freins.rien_a_charger_attente;
+  }
+  // D1614 : plus rien en cours, mais des commandes attendent leurs matières.
+  if (frein === 'commande_finie' || frein === 'sans_recette') {
+    const atelier = batiment === 'fonderie' || batiment === 'faconneuse' || batiment === 'assembleuse' || batiment === 'constructeur';
+    if (atelier && (vue.etat[batiment].suite ?? []).length > 0) return freins.file_attend;
   }
   return freins[frein] ?? frein;
 }

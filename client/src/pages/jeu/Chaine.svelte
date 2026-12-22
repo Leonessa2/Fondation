@@ -3,7 +3,9 @@
   import { agir, chaineAtelier, jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { AVEC_SORTIE, sources, type AvecFile } from '../../lib/ateliers';
   import { aller } from '../../lib/etat.svelte';
+  import { CHEMIN_METROPOLE } from '../../lib/ecrans';
   import { nombre, remplir } from '../../lib/format';
+  import { allerAcheter } from '../../lib/ventes.svelte';
   import { viser } from '../../lib/viser.svelte';
   import textes from '../../textes/fr.json';
   import type { Action } from '../../types/Action';
@@ -42,6 +44,10 @@
   }
   /** Là où se trouve une matière que la base ne fabrique pas. */
   const ou = (objet: string) => sources(jeu.catalogue!, 'constructeur', objet)[0]?.chemin;
+  /** Y aller ; chez une compagnie, la quantité est déjà au panier. */
+  function chercher(objet: string, q: number) {
+    if (ou(objet) !== CHEMIN_METROPOLE || !allerAcheter(jeu.catalogue!, objet, q)) aller(ou(objet)!);
+  }
 </script>
 
 {#if chaine && (avant.length > 0 || chaine.a_monter.length > 0)}
@@ -65,10 +71,16 @@
         {#each chaine.a_monter as p (p)}<button onclick={() => ouvrir('faconneuse', p, 1)}>{nomObjet(p)}</button>{/each}
       </p>
     {/if}
+    {#if chaine.a_acheter.length > 0}
+      <p class="wa">
+        {t.chaine_acheter}
+        {#each chaine.a_acheter as m (m.objet)}<button onclick={() => allerAcheter(jeu.catalogue!, m.objet, m.quantite)}>{quantiteCourte(m.objet, m.quantite)} {nomObjet(m.objet)}</button>{/each}
+      </p>
+    {/if}
     {#if chaine.matieres.length > 0}
       <p class="wa">
         {t.chaine_manque}
-        {#each chaine.matieres as m (m.objet)}<button disabled={!ou(m.objet)} onclick={() => aller(ou(m.objet)!)}>{nomObjet(m.objet)} {quantiteCourte(m.objet, m.quantite)}</button>{/each}
+        {#each chaine.matieres as m (m.objet)}<button disabled={!ou(m.objet)} onclick={() => chercher(m.objet, m.quantite)}>{nomObjet(m.objet)} {quantiteCourte(m.objet, m.quantite)}</button>{/each}
       </p>
     {/if}
     {#if chaine.files_pleines.length > 0}<p class="wa">{remplir(t.chaine_pleine, { liste: nomsDe(chaine.files_pleines) })}</p>{/if}
@@ -147,7 +159,7 @@
     color: #ffcf7a !important;
   }
   .wa button {
-    margin-left: 8px;
+    margin-right: 8px;
     text-decoration: underline;
   }
   :global(.fd.etroit) .chaine li {

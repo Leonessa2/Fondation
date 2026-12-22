@@ -39,6 +39,8 @@ pub struct Chaine {
     pub matieres: Vec<Ingredient>,
     /// Les pièces de la Façonneuse à monter d'abord (pas de plan au carnet, ou des machines manquantes).
     pub a_monter: Vec<String>,
+    /// D1619 : ce qu'une compagnie vend tout fait, et qui éviterait de monter ces pièces.
+    pub a_acheter: Vec<Ingredient>,
     /// Les ateliers dont la file n'a pas assez de places.
     pub files_pleines: Vec<IdBatiment>,
     /// Les ateliers sans Bras chargeur dont une autre étape attend ce qu'ils font : leur Sortie est à ranger à la main.
@@ -84,8 +86,21 @@ pub fn disponible(d: &Donnees, etat: &EtatBase) -> BTreeMap<String, f64> {
         }
     }
     for b in ATELIERS {
-        for (r, quantite, en_cours) in ateliers::promises(d, etat, b) {
+        for (r, quantite, _) in ateliers::promises(d, etat, b) {
             *dispo.entry(r.sortie.clone()).or_default() += quantite;
+        }
+    }
+    for (objet, q) in attendu(d, etat) {
+        *dispo.entry(objet).or_default() -= q;
+    }
+    dispo
+}
+
+/// Ce que les commandes en cours et en attente prendront encore à l'Entrepôt.
+fn attendu(d: &Donnees, etat: &EtatBase) -> BTreeMap<String, f64> {
+    let mut pris = BTreeMap::new();
+    for b in ATELIERS {
+        for (r, quantite, en_cours) in ateliers::promises(d, etat, b) {
             for e in &r.entrees {
                 let charge = if en_cours {
                     etat.stock(&cle_dans(b, &e.objet))
@@ -93,11 +108,30 @@ pub fn disponible(d: &Donnees, etat: &EtatBase) -> BTreeMap<String, f64> {
                     0.0
                 };
                 let encore = lots(&r, quantite) * e.quantite - charge;
-                *dispo.entry(e.objet.clone()).or_default() -= encore.max(0.0);
+                *pris.entry(e.objet.clone()).or_default() += encore.max(0.0);
             }
         }
     }
-    dispo
+    pris
+}
+
+/// D1617 : ce que l'écran de vente laisse à l'Entrepôt : ce que les ateliers prendront encore, ce que les compagnies ont
+/// commandé, et ce que le colon garde en stock (l'atelier le referait).
+pub fn reserve(d: &Donnees, etat: &EtatBase) -> BTreeMap<String, f64> {
+    let mut garde = attendu(d, etat);
+    for c in etat.commandes_jour.liste.iter().filter(|c| !c.livree) {
+        *garde.entry(c.objet.clone()).or_default() += f64::from(c.quantite);
+    }
+    for b in ATELIERS
+        .into_iter()
+        .filter(|b| ateliers::equipe(d, etat, *b))
+    {
+        for (sortie, stock) in ateliers::gardes(d, etat, b) {
+            *garde.entry(sortie).or_default() += stock;
+        }
+    }
+    garde.retain(|_, q| *q > 1e-6);
+    garde
 }
 
 impl Calcul<'_> {
@@ -192,15 +226,16 @@ impl Calcul<'_> {
             .fold(f64::INFINITY, f64::min)
     }
 
-    /// Prend `quantite` de cet objet à la base, et fait faire ce qui manque.
-    fn besoin(&mut self, objet: &str, quantite: f64) {
+    /// Prend `quantite` de cet objet à la base, et fait faire ce qui manque. `true` : une pièce sans plan le bloque, et rien ne
+    /// s'achète pour s'en passer.
+    fn besoin(&mut self, objet: &str, quantite: f64) -> bool {
         let pris = self.a(objet).min(quantite);
         if pris > 0.0 {
             *self.dispo.entry(objet.to_string()).or_default() -= pris;
         }
         let manque = quantite - pris;
         if manque <= 1e-6 {
-            return;
+            return false;
         }
         let voie = if self.pile.iter().any(|o| o == objet) {
             Ok(None)
@@ -217,33 +252,39 @@ impl Calcul<'_> {
                 }
             }
         };
-        match voie {
+        let bloque = match voie {
             Ok(Some((b, r))) => {
                 self.pile.push(objet.to_string());
-                let fait = self.commander(b, &r, manque);
+                let (fait, bloque) = self.commander(b, &r, manque);
                 self.pile.pop();
                 *self.dispo.entry(objet.to_string()).or_default() += fait - manque;
+                bloque
             }
-            Ok(None) => match self.chaine.matieres.iter_mut().find(|m| m.objet == objet) {
-                Some(m) => m.quantite += manque,
-                None => self.chaine.matieres.push(Ingredient {
-                    objet: objet.to_string(),
-                    quantite: manque,
-                }),
-            },
+            Ok(None) => {
+                compter(&mut self.chaine.matieres, objet, manque);
+                false
+            }
             Err(()) => {
                 if !self.chaine.a_monter.iter().any(|p| p == objet) {
                     self.chaine.a_monter.push(objet.to_string());
                 }
+                true
             }
+        };
+        let mut vendus = self.d.metropole.articles.iter();
+        if bloque && vendus.any(|a| a.objet == objet && a.achat.is_some()) {
+            compter(&mut self.chaine.a_acheter, objet, manque.ceil());
+            return false;
         }
+        bloque
     }
 
-    /// Les matières d'une commande, puis la commande. Rend ce qu'elle donnera.
-    fn commander(&mut self, b: IdBatiment, r: &RecetteFaconneuse, quantite: f64) -> f64 {
+    /// Les matières d'une commande, puis la commande. Rend ce qu'elle donnera, et si une pièce sans plan la bloque.
+    fn commander(&mut self, b: IdBatiment, r: &RecetteFaconneuse, quantite: f64) -> (f64, bool) {
         let n = lots(r, quantite);
+        let mut bloque = false;
         for e in &r.entrees {
-            self.besoin(&e.objet, n * e.quantite);
+            bloque |= self.besoin(&e.objet, n * e.quantite);
         }
         // Une coulée peut donner un nombre de pièces à virgule : on commande à la pièce.
         let fait = if b == IdBatiment::Faconneuse {
@@ -265,7 +306,17 @@ impl Calcul<'_> {
                 quantite: fait as u32,
             }),
         }
-        fait
+        (fait, bloque)
+    }
+}
+
+fn compter(liste: &mut Vec<Ingredient>, objet: &str, quantite: f64) {
+    match liste.iter_mut().find(|m| m.objet == objet) {
+        Some(m) => m.quantite += quantite,
+        None => liste.push(Ingredient {
+            objet: objet.to_string(),
+            quantite,
+        }),
     }
 }
 
@@ -375,6 +426,69 @@ pub fn lancer(
         return Err(Refus::FilePleine);
     }
     for e in &chaine.etapes {
+        ateliers::lancer(
+            d, etat, e.batiment, &e.recette, e.quantite, true, maintenant,
+        )?;
+    }
+    Ok(())
+}
+
+/// D1618 : ce que des commandes attendent et que plus rien ne prépare : des pièces promises sont parties ailleurs (livrées,
+/// vendues, posées sur un chantier), ou leur commande a été arrêtée. Les étapes sont ce qu'il faut refaire ; une matière que
+/// la base n'a plus n'y est pas, elle viendra de la roche.
+pub fn a_refaire(d: &Donnees, etat: &EtatBase) -> Chaine {
+    let mut dispo = disponible(d, etat);
+    let manques: Vec<(String, f64)> = dispo
+        .iter_mut()
+        .filter(|(_, q)| **q < -1e-6)
+        .map(|(o, q)| (o.clone(), -std::mem::take(q)))
+        .collect();
+    let mut c = Calcul {
+        d,
+        etat,
+        dispo,
+        pile: Vec::new(),
+        voies: BTreeMap::new(),
+        montables: false,
+        chaine: Chaine::default(),
+    };
+    for (objet, q) in manques {
+        c.besoin(&objet, q);
+    }
+    c.chaine
+}
+
+/// D1618 : parmi ce qu'il faut refaire, ce que cet atelier attend lui-même.
+pub fn attendu_par(d: &Donnees, etat: &EtatBase, batiment: IdBatiment) -> Vec<Ingredient> {
+    let entrees: Vec<String> = ateliers::promises(d, etat, batiment)
+        .into_iter()
+        .flat_map(|(r, _, _)| r.entrees)
+        .map(|e| e.objet)
+        .collect();
+    let refaire = a_refaire(d, etat).etapes;
+    refaire
+        .into_iter()
+        .filter(|e| entrees.contains(&e.sortie))
+        .map(|e| Ingredient {
+            objet: e.sortie,
+            quantite: f64::from(e.quantite),
+        })
+        .collect()
+}
+
+/// D1618 : refait ce que des commandes attendent et que plus rien ne prépare.
+pub fn completer(d: &Donnees, etat: &mut EtatBase, maintenant: i64) -> Result<(), Refus> {
+    let etapes = a_refaire(d, etat).etapes;
+    if etapes.is_empty() {
+        return Err(Refus::DemandeInvalide);
+    }
+    for b in ATELIERS {
+        let ici = etapes.iter().filter(|e| e.batiment == b);
+        if !ateliers::file_accepte(d, etat, b, ici.map(|e| e.recette.as_str())) {
+            return Err(Refus::FilePleine);
+        }
+    }
+    for e in &etapes {
         ateliers::lancer(
             d, etat, e.batiment, &e.recette, e.quantite, true, maintenant,
         )?;

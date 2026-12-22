@@ -20,6 +20,7 @@ const TEINTES: Record<string, string> = {
   vaisseau: '#4aa8ff',
   defense: '#ff8a5a',
   kit: '#c98a5a',
+  kit_vehicule: '#d9a07a',
   document: '#e8e0c8',
   machine: '#8a96a6',
   train: '#b0a090',

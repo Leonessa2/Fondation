@@ -2,9 +2,11 @@
 // et les comptes qui vont avec. Le moteur refait les mêmes calculs au moment de l'action
 // (crates/moteur/src/actions.rs : `vendre`, `commander_panier`).
 
-import { enStock, fiche } from './base.svelte';
+import { attendu, enStock, fiche } from './base.svelte';
 import { baissePortPct, metropoleProche } from './batimentsEtat';
+import { cheminCompagnie } from './ecrans';
 import { venduEnMetropole } from './enseignes';
+import { aller } from './etat.svelte';
 import { TUTO } from './visio.svelte';
 import type { Article } from '../types/Article';
 import type { Commande } from '../types/Commande';
@@ -84,6 +86,19 @@ export function quantiteVendue(objet: string): number {
   return Math.floor(enStock(objet) + 1e-9);
 }
 
+/** D1617 : ce qui peut se vendre sans rien prendre à ce que les ateliers et les compagnies attendent. */
+export function quantiteLibre(objet: string): number {
+  return Math.max(0, Math.floor(enStock(objet) - attendu(objet) + 1e-9));
+}
+
+/** D1617 : coché, un objet attendu ne part que pour ce qui est libre ; s'il est attendu en entier, tout son stock (le
+ * joueur l'a voulu). */
+function parts(objets: string[]): Record<string, number> {
+  return Object.fromEntries(
+    objets.map((o): [string, number] => [o, quantiteLibre(o)]).filter(([o, q]) => q >= 1 && q < quantiteVendue(o)),
+  );
+}
+
 /** D1432 : ce que le lot vend d'un objet coché : la part choisie, au plus le stock ; sinon tout. */
 export function quantiteLot(objet: string): number {
   return Math.min(quantiteVendue(objet), lot.quantites[objet] ?? Infinity);
@@ -104,6 +119,7 @@ export function cocher(compagnie: string, objet: string): void {
     lot.quantites = {};
   }
   delete lot.quantites[objet];
+  if (!lot.objets.includes(objet)) Object.assign(lot.quantites, parts([objet]));
   lot.objets = lot.objets.includes(objet) ? lot.objets.filter((o) => o !== objet) : [...lot.objets, objet];
   if (lot.objets.length === 0) lot.ouvert = false;
 }
@@ -112,7 +128,7 @@ export function cocher(compagnie: string, objet: string): void {
 export function cocherTout(compagnie: string, objets: string[]): void {
   lot.compagnie = compagnie;
   lot.objets = objets;
-  lot.quantites = {};
+  lot.quantites = parts(objets);
   if (objets.length === 0) lot.ouvert = false;
 }
 
@@ -327,7 +343,7 @@ export function reprendreVente(catalogue: Donnees, compagnie: string): void {
   cocherTout(compagnie, derniereVente(catalogue, compagnie));
   for (const o of lot.objets) {
     const q = derniers.ventes[compagnie][o];
-    if (q >= 1) reglerLot(o, q);
+    if (q >= 1) reglerLot(o, Math.min(q, lot.quantites[o] ?? q));
   }
 }
 
@@ -409,8 +425,8 @@ export function venteEntrepot(vue: VueBase, catalogue: Donnees, compagnie: strin
   const objets = catalogue.metropole.article
     .filter((a) => a.compagnie === compagnie && a.vente != null)
     .map((a) => a.objet)
-    .filter((objet) => quantiteVendue(objet) >= 1);
-  const compte = compteLot(vue, catalogue, compagnie, objets, quantiteVendue);
+    .filter((objet) => quantiteLibre(objet) >= 1);
+  const compte = compteLot(vue, catalogue, compagnie, objets, quantiteLibre);
   return { objets: compte.articles.length, net: compte.net };
 }
 
@@ -452,4 +468,15 @@ export function prixRepair(vue: VueBase, catalogue: Donnees, points: number): nu
 export function dureeRepair(vue: VueBase, catalogue: Donnees, points: number): number {
   if (vue.etat.tutoriel < TUTO.FINI) return 0;
   return Math.round(points * catalogue.metropole.repair.s_par_point * facteurRepair(vue, catalogue));
+}
+
+/** D1619 : ouvre l'enseigne qui vend cet objet le moins cher, la quantité déjà au panier. `false` : personne ne le vend. */
+export function allerAcheter(catalogue: Donnees, objet: string, quantite: number): boolean {
+  const vendeurs = catalogue.metropole.article.filter((a) => a.objet === objet && a.achat);
+  const a = vendeurs.sort((x, y) => x.achat! - y.achat!)[0];
+  if (!a) return false;
+  reglerPanier(a.compagnie, objet, Math.max(dansPanier(a.compagnie, objet), Math.ceil(quantite)));
+  cherche.objet = objet;
+  aller(cheminCompagnie(a.compagnie));
+  return true;
 }

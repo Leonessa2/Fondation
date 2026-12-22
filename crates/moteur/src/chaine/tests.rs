@@ -186,3 +186,61 @@ fn les_debris_ne_se_reclament_pas() {
     let c = prevoir(d, &etat, IdBatiment::Faconneuse, "plaque:fer", 10).unwrap();
     assert_eq!(c.etapes[0].recette, "refonte_debris_fer");
 }
+
+/// D1617 : ce que les ateliers attendent, et ce que les compagnies ont commandé, ne se vend pas par mégarde.
+#[test]
+fn la_vente_laisse_ce_qui_est_attendu() {
+    let d = donnees();
+    let mut etat = base(&[("ferrite", 1_000.0)]);
+    assert!(reserve(d, &etat).is_empty());
+    lancer(d, &mut etat, IdBatiment::Faconneuse, "plaque:fer", 5, 0).unwrap();
+    let garde = reserve(d, &etat);
+    assert!(garde["lingot_fer"] >= 10.0, "{garde:?}");
+    let kg = d.production.fonderie.minerai_par_lingot;
+    assert!(
+        garde["ferrite"] <= 10.0 * kg && garde["ferrite"] > 0.0,
+        "{garde:?}"
+    );
+    // Une réserve ne compte qu'avec le Bras chargeur qui la refait.
+    let mut etat = atelier(1_000.0);
+    poser_bras(&mut etat, IdBatiment::Faconneuse);
+    ateliers::garder(d, &mut etat, IdBatiment::Faconneuse, "vis:fer", 60, 0).unwrap();
+    assert!(reserve(d, &etat)["vis"] >= 60.0);
+}
+
+/// D1618 : des pièces promises à une commande partent ailleurs : l'atelier dit ce qui lui manque, et tout se refait d'un geste.
+#[test]
+fn ce_qui_est_parti_se_refait() {
+    let d = donnees();
+    let mut etat = atelier(4000.0);
+    etat.ajouter("plaque", 100.0);
+    commander(&mut etat, "kit_soute_n1", 2).unwrap();
+    assert!(a_refaire(d, &etat).etapes.is_empty());
+    assert_eq!(completer(d, &mut etat, 0), Err(Refus::DemandeInvalide));
+    etat.ajouter("plaque", -100.0);
+    let manque = attendu_par(d, &etat, IdBatiment::Constructeur);
+    assert_eq!(manque.len(), 1, "{manque:?}");
+    assert_eq!(manque[0].objet, "plaque");
+    completer(d, &mut etat, 0).unwrap();
+    assert!(a_refaire(d, &etat).etapes.is_empty());
+}
+
+/// D1619 : sans plan de vis, le circuit s'achète tout fait : la chaîne le dit.
+#[test]
+fn ce_qui_s_achete_evite_de_monter() {
+    let d = donnees();
+    let mut etat = atelier(4000.0);
+    etat.plans_faconneuse.remove("vis");
+    etat.ajouter("machine_coupeuse", 1.0);
+    etat.ajouter("faisceau", 1.0);
+    let c = prevoir(d, &etat, IdBatiment::Constructeur, "machine_coupeuse2", 1).unwrap();
+    assert!(c.a_monter.contains(&"vis".to_string()), "{c:?}");
+    assert_eq!(c.a_acheter.len(), 1, "{c:?}");
+    assert_eq!(
+        (c.a_acheter[0].objet.as_str(), c.a_acheter[0].quantite),
+        ("circuit", 2.0)
+    );
+    etat.ajouter("circuit", 2.0);
+    let c = prevoir(d, &etat, IdBatiment::Constructeur, "machine_coupeuse2", 1).unwrap();
+    assert!(c.a_monter.is_empty() && c.a_acheter.is_empty(), "{c:?}");
+}
