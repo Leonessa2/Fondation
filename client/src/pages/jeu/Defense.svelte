@@ -6,6 +6,7 @@
   // générateurs de bouclier ; ils lui donnent ses PV, sa recharge et sa consommation.
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
   import { placesDome } from '../../lib/batiments';
+  import { tropDeCourant } from '../../lib/courant';
   import { mw, nombre, remplir } from '../../lib/format';
   import { TUTO } from '../../lib/visio.svelte';
   import Icone from '../../lib/Icone.svelte';
@@ -36,7 +37,7 @@
   const pv = $derived(Math.min(pvMax, vue.etat.bouclier_pv ?? 0));
   const libresDome = $derived(Math.max(0, placesDome(jeu.catalogue!, vue) - generateurs.length));
   /** Allumer le bouclier ferait dépasser ce que la Centrale fournit. */
-  const tropMw = $derived(!allume && b.demande_mw + mwDome > b.centrale.net_mw + b.reseau_mw + 1e-9);
+  const tropMw = $derived(!allume && tropDeCourant(vue, mwDome));
   function basculerBouclier() {
     void agir({ type: 'bouclier', actif: !allume }, allume ? t.bouclier_eteint : t.bouclier_allume);
   }

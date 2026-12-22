@@ -90,6 +90,8 @@ pub struct ReglesBatiments {
     pub part_recharge_retrogradation: f64,
     pub conso_par_niveau: f64,
     pub part_conso_niveau_0: f64,
+    /// D1527 : ce que tire encore une machine au ralenti, qui n'a rien à faire (part de son courant).
+    pub part_conso_ralenti: f64,
     pub cpu_tranche_niveaux: u32,
     pub surcharge_tranche: f64,
     pub surcharge_malus_pct: f64,

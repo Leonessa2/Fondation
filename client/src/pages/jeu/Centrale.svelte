@@ -269,12 +269,15 @@
         <ul class="cons-box">
           {#each consommateurs as [id, valeur] (id)}
             <li>
-              <span class="nom" title={textes.jeu.batiments[id].nom}>{textes.jeu.batiments[id].nom}</span>
+              <span class="nom" title={textes.jeu.batiments[id].nom}>{textes.jeu.batiments[id].nom}{#if bilan.au_ralenti.includes(id)}<small>{t.au_ralenti}</small>{/if}</span>
               <span class="fil"><span style:width="{(valeur / plusGros) * 100}%"></span></span>
               <span class="mono">{mw(valeur)}</span>
             </li>
           {/each}
         </ul>
+        {#if bilan.au_ralenti.length > 0}
+          <p class="aide-c"><Icone trace={SIGNES.info} taille={14} />{remplir(t.ralenti_aide, { mw: mw(bilan.demande_pleine_mw) })}</p>
+        {/if}
         <p class="aide-c"><Icone trace={SIGNES.info} taille={14} />{t.priorite_energie}</p>
       </div>
     </section>
@@ -539,6 +542,11 @@
     display: block;
     height: 100%;
     background: #8fb0d3;
+  }
+  .cons-box .nom small {
+    margin-left: 6px;
+    font-size: 12px;
+    color: #ffc861;
   }
   .cons-box .mono {
     min-width: 40px;

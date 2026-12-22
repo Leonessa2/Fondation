@@ -1029,7 +1029,7 @@ fn utiles(d: &Donnees, etat: &EtatBase, b: &Bilan, quais_pleins: bool) -> Vec<Id
         .production
         .foreuse
         .places_robots(etat.niveau(IdBatiment::Foreuse));
-    if b.demande_mw > b.centrale.net_mw * 0.95 {
+    if b.demande_pleine_mw > b.capacite_mw * 0.95 {
         v.push(IdBatiment::Centrale);
     }
     if roches_h > raffinage_h * 0.8 {
@@ -1255,8 +1255,9 @@ fn investir(
     if chaudiere_qui_brule {
         let charge = f64::from(etat.centrale.charge_pct.max(1)) / 100.0;
         let a_fond = b.centrale.net_mw / charge;
-        if a_fond > 1.0 {
-            let vise = ((110.0 * b.demande_mw / a_fond).ceil() as u32).clamp(20, 100);
+        regulateur(j, etat, t);
+        if a_fond > 1.0 && etat.centrale.mode == Mode::Manuel {
+            let vise = ((110.0 * b.demande_pleine_mw / a_fond).ceil() as u32).clamp(20, 100);
             if vise.abs_diff(etat.centrale.charge_pct) >= 5 {
                 j.essai(
                     etat,
@@ -1341,7 +1342,7 @@ fn investir(
     // Achats, du plus rentable au moins rentable. Chacun attend la livraison (prochaine connexion).
     let b = bilan::calculer_avec(d, etat);
     let cpu_libre = b.cpu_total.saturating_sub(b.cpu_utilise);
-    let marge_mw = b.centrale.net_mw - b.demande_mw;
+    let marge_mw = b.capacite_mw - b.demande_pleine_mw;
     let en_route = |etat: &EtatBase, objet: &str| etat.commandes.iter().any(|c| c.objet == objet);
     let robots_gen1 = etat.foreuse.robots.iter().filter(|g| **g >= 1).count();
     // 1. Un robot minier (400 TX, 25 kg/h) : tant qu'il y a une place (ou une équipe de maintenance vide, D1323), du
@@ -1402,7 +1403,7 @@ fn investir(
         })
         .find(|v| !v.is_empty())
         .unwrap_or_default();
-    if b.demande_mw > b.centrale.net_mw * 0.95 && etat.niveau(IdBatiment::Centrale) >= 1 {
+    if b.demande_pleine_mw > b.capacite_mw * 0.95 && etat.niveau(IdBatiment::Centrale) >= 1 {
         for objet in pieces_a_acheter {
             if etat.stock(objet) < 1.0 && !en_route(etat, objet) && etat.tx >= 400 + RESERVE_TX {
                 j.essai(
@@ -1569,7 +1570,7 @@ fn investir(
         let mut fait = false;
         // D1313 : les autres bâtiments seulement avec une marge d'énergie (10 %) : leurs premiers niveaux coûtent peu, le
         // joueur ne monte pas ce qu'il ne peut pas alimenter.
-        let marge = b.demande_mw <= b.centrale.net_mw * 0.9;
+        let marge = b.demande_pleine_mw <= b.capacite_mw * 0.9;
         let autres = if epargne || !marge {
             Vec::new()
         } else {
@@ -1587,7 +1588,7 @@ fn investir(
                 .iter()
                 .all(|m| m.objet == "lingot_fer" || etat.stock(&m.objet) >= m.quantite)
         });
-        let manque_energie = b.demande_mw > b.centrale.net_mw * 1.1 && centrale_libre;
+        let manque_energie = b.demande_pleine_mw > b.capacite_mw * 1.1 && centrale_libre;
         // D1143 : et le Commandement, qui donne le CPU que la Centrale demande à chaque tranche de niveaux (sinon le
         // joueur restait bloqué : la Centrale attendait du CPU, le Commandement n'était jamais monté).
         let liste: Vec<IdBatiment> = if manque_energie {
@@ -1709,6 +1710,44 @@ const PIECES: [(Piece, &str); 3] = [
     (Piece::Chaudiere, "chaudiere_1"),
     (Piece::Turbine, "turbine_1"),
 ];
+
+/// D1527 : le Régulateur (1 500 TX, au Bazar) fait suivre la demande à la Centrale : le joueur l'achète dès qu'il en a deux
+/// fois le prix, le pose et passe en automatique. SIM_SANS_REGULATEUR : le même joueur sans lui, pour comparer.
+fn regulateur(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
+    use moteur::types::Outil;
+    if std::env::var_os("SIM_SANS_REGULATEUR").is_some() || etat.centrale.mode == Mode::Auto {
+        return;
+    }
+    if !etat.centrale.a_outil(Outil::Regulateur) {
+        let Some(emplacement) = etat.centrale.outils.iter().position(Option::is_none) else {
+            return;
+        };
+        if etat.stock("regulateur") < 1.0 {
+            let en_route = etat.commandes.iter().any(|c| c.objet == "regulateur");
+            if !en_route && etat.tx >= 3000 + RESERVE_TX {
+                let acheter = Action::Acheter {
+                    objet: "regulateur".into(),
+                    quantite: 1.0,
+                    ville: None,
+                };
+                j.essai(etat, &acheter, t, true);
+            }
+            return;
+        }
+        let poser = Action::PoserOutil {
+            emplacement,
+            outil: Outil::Regulateur,
+        };
+        if !j.essai(etat, &poser, t, false) {
+            return;
+        }
+    }
+    let auto = Action::ReglerPuissance {
+        mode: Mode::Auto,
+        charge_pct: 100,
+    };
+    j.essai(etat, &auto, t, false);
+}
 
 /// Vrai si la première case de cet étage de la ligne est vide ou d'origine.
 fn a_changer(ligne: &moteur::etat::Ligne, piece: Piece) -> bool {

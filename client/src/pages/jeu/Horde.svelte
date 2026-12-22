@@ -4,6 +4,7 @@
   // D1500 : le quatrième préparatif, gratuit : les ordres de tir, donnés ici même. Les chances viennent du moteur.
   // En tête de la base ; ailleurs, l'en-tête du jeu porte déjà le décompte de l'attaque (D1432).
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
+  import { tropDeCourant } from '../../lib/courant';
   import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
@@ -56,7 +57,7 @@
   const mwDome = $derived(
     vue.etat.dome.reduce((s, g) => s + (jeu.catalogue!.production.perimetre.generateur.find((x) => x.id === g)?.mw ?? 0), 0),
   );
-  const tropMw = $derived(vue.bilan.demande_mw + mwDome > vue.bilan.centrale.net_mw + vue.bilan.reseau_mw + 1e-9);
+  const tropMw = $derived(tropDeCourant(vue, mwDome));
 
   const lignes = $derived([
     {

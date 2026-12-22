@@ -80,7 +80,7 @@
 {/if}
 
 {#if modeVoulu === 'auto'}
-  <p class="note">{t.auto_aide}</p>
+  <p class="note">{remplir(t.auto_aide, { n: nombre(regles.auto_reserve_pct) })}</p>
 {:else}
   <div class="charge">
     <span class="ligne-charge">

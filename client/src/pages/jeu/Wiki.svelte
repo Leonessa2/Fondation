@@ -184,6 +184,7 @@
         ['kits', 'Caserne, Radar, Gare, Lance-missiles'],
         ['dome', 'Bouclier du Dôme'],
         ['radar', 'Radar du Périmètre'],
+        ['ralenti', 'Machines au ralenti'],
         ['modules', 'Modules'],
         ['cuve', 'Cuve de l’Entrepôt'],
         ['locations', 'Locations'],
@@ -623,6 +624,11 @@
         <article id="wiki-radar">
           <h4>Radar du Périmètre<small>D851 · D936 · D1189</small></h4>
           <p>La ligne 3 du Périmètre, une seule place. Un radar (Defense Steel) y repère les pillards en route autour de la colonie, même hors de portée des Superviseurs : ils s’affichent sur la carte et peuvent être interceptés, comme ceux qu’une flotte voit passer. Il consomme tant que le Périmètre est relié : {c.production.perimetre.radar.map((r) => `${nomObjet(r.id)} ${nombre(r.rayon_u / 10)} km, ${nombre(r.mw)} MW, ${nombre(r.achat)} TX`).join(' · ')}. Les radars des Superviseurs, eux, montent par le projet que la Capitale propose aux colons de financer (chantier « Radars des Superviseurs »).</p>
+        </article>
+        <article id="wiki-ralenti">
+          <h4>Machines au ralenti<small>D1527</small></h4>
+          <p>En jeu libre, une machine qui n’a rien à faire (stockage plein, rien à traiter, aucun robot, commande finie) ne tire plus que {nombre(c.batiments.regles.part_conso_ralenti * 100)} % de son courant, robots compris. Elle repart à plein dès qu’elle a du travail. Le CPU ne change pas.</p>
+          <p>À la main, la Centrale brûle selon sa charge, ralenti ou non. Avec le <b>Régulateur</b> ({nombre(c.metropole.article.find((a) => a.objet === 'regulateur')?.achat ?? 0)} TX, au Bazar), le mode AUTO suit la demande avec {nombre(c.centrale.auto_reserve_pct)} % de réserve : elle brûle moins quand le colon est absent et que ses stockages sont pleins. Avant de monter un niveau, la page compte le courant quand tout tourne.</p>
         </article>
         <article id="wiki-modules">
           <h4>Modules<small>D943</small></h4>

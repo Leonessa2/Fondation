@@ -66,6 +66,12 @@ pub struct Bilan {
     /// Consommation de chaque bâtiment (avec ses robots, ses baies…), en MW.
     pub consommation_mw: BTreeMap<IdBatiment, f64>,
     pub demande_mw: f64,
+    /// D1527 : la demande quand toutes les machines tournent (celle à prévoir avant de monter un niveau).
+    #[serde(default)]
+    pub demande_pleine_mw: f64,
+    /// D1527 : les machines au ralenti, qui n'ont rien à faire : elles tirent moins de courant.
+    #[serde(default)]
+    pub au_ralenti: Vec<IdBatiment>,
     /// Part de la demande servie d'abord (Commandement, défense : D303).
     pub prioritaire_mw: f64,
     pub centrale: CalculCentrale,
@@ -769,6 +775,25 @@ pub fn calculer(etat: &EtatBase) -> Bilan {
     calculer_avec(etat.donnees(), etat)
 }
 
+/// D1527 : les machines qui n'ont rien à faire (stockage plein, rien à traiter, aucun robot, commande finie), en jeu libre.
+/// Cela ne dépend que des stocks et des réglages, jamais du courant reçu : le calcul ne tourne pas en rond.
+fn machines_au_ralenti(d: &Donnees, etat: &EtatBase, robots: &Robots) -> Vec<IdBatiment> {
+    if etat.tutoriel < crate::etat::TUTO_LIBRE {
+        return Vec::new();
+    }
+    flux(d, etat, robots, 1.0, 1.0, 1.0)
+        .machines
+        .into_iter()
+        // Au niveau 0, un bâtiment tire déjà le minimum ; une ligne lancée à la Façonneuse compte ses propres machines.
+        .filter(|(id, m)| {
+            m.debit_h <= EPSILON
+                && etat.niveau(*id) > 0
+                && !(*id == IdBatiment::Faconneuse && crate::faconneuse::mw(etat) > 0.0)
+        })
+        .map(|(id, _)| id)
+        .collect()
+}
+
 pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
     let regles = &d.batiments.regles;
 
@@ -781,8 +806,10 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
     let cpu_utilise = cpu_batiments + cpu_lignes + robots.actifs;
 
     // --- demande d'énergie ---
+    let au_ralenti = machines_au_ralenti(d, etat, &robots);
     let mut consommation_mw = BTreeMap::new();
     let mut demande_mw = 0.0;
+    let mut demande_pleine_mw = 0.0;
     let mut prioritaire_mw = 0.0;
     for fiche in &d.batiments.batiments {
         // Un bâtiment pas encore connecté (prise en main, D524) ne consomme rien.
@@ -817,6 +844,10 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
             // D1433 : les machines des lignes qui cuisinent.
             IdBatiment::Cuisine => mw += crate::cuisine::mw(etat),
             _ => {}
+        }
+        demande_pleine_mw += mw;
+        if au_ralenti.contains(&fiche.id) {
+            mw *= regles.part_conso_ralenti;
         }
         demande_mw += mw;
         if fiche.role != RoleBatiment::Autre {
@@ -1044,6 +1075,8 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
     Bilan {
         consommation_mw,
         demande_mw,
+        demande_pleine_mw,
+        au_ralenti,
         prioritaire_mw,
         centrale,
         charge,
@@ -1207,6 +1240,64 @@ mod tests {
         assert_eq!(bilan.cpu_total, 9);
         // Deux ROBX au travail : 2 CPU (il n'y a plus de GPU, D524).
         assert_eq!(bilan.cpu_utilise, 2);
+    }
+
+    /// D1527 : sans rien à traiter, la Raffinerie passe au ralenti ; la demande baisse d'autant, pas la demande pleine.
+    #[test]
+    fn une_machine_sans_travail_passe_au_ralenti() {
+        let d = donnees();
+        let mut etat = EtatBase::neuve(0);
+        etat.tutoriel = crate::etat::TUTO_LIBRE;
+        etat.batiments
+            .get_mut(&IdBatiment::Raffinerie)
+            .unwrap()
+            .niveau = 3;
+        etat.entrepot
+            .retain(|cle, _| objet_dans(IdBatiment::Raffinerie, cle).is_none());
+        let plein = consommation_batiment_mw(d, IdBatiment::Raffinerie, 3);
+        let vide = calculer(&etat);
+        assert!(vide.au_ralenti.contains(&IdBatiment::Raffinerie));
+        let part = d.batiments.regles.part_conso_ralenti;
+        let tire = vide.consommation_mw[&IdBatiment::Raffinerie];
+        assert!((tire - plein * part).abs() < 1e-9, "{tire}");
+        assert!(vide.demande_pleine_mw - vide.demande_mw >= plein * (1.0 - part) - 1e-9);
+
+        // Chargée, elle repart à plein.
+        etat.entrepot
+            .insert(cle_dans(IdBatiment::Raffinerie, "roche_brute"), 500.0);
+        let chargee = calculer(&etat);
+        assert!(!chargee.au_ralenti.contains(&IdBatiment::Raffinerie));
+        assert!((chargee.consommation_mw[&IdBatiment::Raffinerie] - plein).abs() < 1e-9);
+        assert!((chargee.demande_pleine_mw - vide.demande_pleine_mw).abs() < 1e-9);
+
+        // Pendant la prise en main, rien ne change.
+        etat.tutoriel = 0;
+        assert!(calculer(&etat).au_ralenti.is_empty());
+    }
+
+    /// D1527 : Excavation pleine, le Régulateur baisse la charge et la Centrale brûle moins ; à la main, elle brûle autant.
+    #[test]
+    fn le_regulateur_suit_les_machines_au_ralenti() {
+        let d = donnees();
+        let mut etat = EtatBase::neuve(0);
+        etat.tutoriel = crate::etat::TUTO_LIBRE;
+        etat.centrale.outils[0] = Some(crate::types::Outil::Regulateur);
+        let brule = |etat: &EtatBase| calculer(etat).centrale.combustible_kg_h;
+        for (mode, baisse) in [
+            (crate::types::Mode::Auto, true),
+            (crate::types::Mode::Manuel, false),
+        ] {
+            let mut etat = etat.clone();
+            etat.batiments.get_mut(&IdBatiment::Foreuse).unwrap().niveau = 3;
+            etat.centrale.mode = mode;
+            let avant = brule(&etat);
+            let place = crate::stockage::place_kg(d, &etat, IdBatiment::Foreuse);
+            etat.entrepot
+                .insert(cle_dans(IdBatiment::Foreuse, "roche_brute"), place);
+            assert!(calculer(&etat).au_ralenti.contains(&IdBatiment::Foreuse));
+            let apres = brule(&etat);
+            assert_eq!(apres < avant - 1e-6, baisse, "{avant} → {apres}");
+        }
     }
 
     /// BIBLE §8.7 : la base démo Riverdale consomme ≈ 231 MW.

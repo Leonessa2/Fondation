@@ -15,7 +15,11 @@ recharges_s: Array<number>,
 /**
  * Au-delà de la table : tant de secondes de plus par niveau.
  */
-recharge_au_dela_s: number, part_retrogradation: number, part_recharge_retrogradation: number, conso_par_niveau: number, part_conso_niveau_0: number, cpu_tranche_niveaux: number, surcharge_tranche: number, surcharge_malus_pct: number, surcharge_blocage: number, poids_commandement: number, poids_defense: number, poids_surcharge: number, croissance_stockage: number, 
+recharge_au_dela_s: number, part_retrogradation: number, part_recharge_retrogradation: number, conso_par_niveau: number, part_conso_niveau_0: number, 
+/**
+ * D1527 : ce que tire encore une machine au ralenti, qui n'a rien à faire (part de son courant).
+ */
+part_conso_ralenti: number, cpu_tranche_niveaux: number, surcharge_tranche: number, surcharge_malus_pct: number, surcharge_blocage: number, poids_commandement: number, poids_defense: number, poids_surcharge: number, croissance_stockage: number, 
 /**
  * D854 : la recharge est divisée par 1 + niveau du Chantier × ceci.
  */

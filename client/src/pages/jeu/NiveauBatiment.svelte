@@ -4,6 +4,7 @@
   // l'énergie et le CPU de toute la base, le reste de la base ne changeant pas. Le prix, la durée et le
   // bouton sont en tête (D1506).
   import { type Portrait } from '../../lib/batiments';
+  import { courantPossible, tropDeCourant } from '../../lib/courant';
   import { mw, nombre, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
@@ -41,9 +42,10 @@
   /** Ce que le niveau suivant ajoute à la demande de la base, en MW et en CPU. */
   const deltaMw = $derived((fiche.consommation_suivante_mw ?? fiche.consommation_mw) - fiche.consommation_mw);
   const deltaCpu = $derived(fiche.cpu_suivant - fiche.cpu);
-  const demandeApres = $derived(b.demande_mw + deltaMw);
+  // D1527 : toutes machines en marche, pas la demande du moment.
+  const demandeApres = $derived(b.demande_pleine_mw + deltaMw);
   const cpuApres = $derived(b.cpu_utilise + deltaCpu);
-  const tropMw = $derived(demandeApres > b.centrale.net_mw + b.reseau_mw + 1e-9);
+  const tropMw = $derived(tropDeCourant(vue, deltaMw));
   const tropCpu = $derived(cpuApres > b.cpu_total);
 
   const fleche = (a: string, c: string) => (a === c ? a : `${a} → ${c}`);
@@ -91,12 +93,12 @@
         <dl>
           <dt>{t.energie_base}</dt>
           <dd class={tropMw ? 'ba' : 'wa'}>
-            {fleche(court(b.demande_mw), court(demandeApres))} / {nombre(b.centrale.net_mw + b.reseau_mw)} MW
+            {fleche(court(b.demande_pleine_mw), court(demandeApres))} / {nombre(courantPossible(vue))} MW
           </dd>
           <dt>{t.cpu_base}</dt>
           <dd class={tropCpu ? 'ba' : ''}>{fleche(String(b.cpu_utilise), String(cpuApres))} / {b.cpu_total}</dd>
         </dl>
-        {#if tropMw}<p class="alerte">{remplir(t.trop_energie, { mw: nombre(b.centrale.net_mw + b.reseau_mw) })}</p>{/if}
+        {#if tropMw}<p class="alerte">{remplir(t.trop_energie, { mw: nombre(courantPossible(vue)) })}</p>{/if}
         {#if tropCpu}<p class="alerte">{remplir(t.trop_cpu, { n: b.cpu_total })}</p>{/if}
       </div>
     </div>

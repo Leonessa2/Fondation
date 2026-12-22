@@ -5,6 +5,7 @@ import { nomObjet } from './base.svelte';
 import { ligneCuisine, lignesCuisine } from './cuisine';
 import { ligneEnMarche, ligneSauvee, nbLignesFaconneuse, piecesParCoulee } from './faconneuse';
 import { AUTONOMIE_COURTE_H, type Portrait } from './batiments';
+import { courantPossible } from './courant';
 import { duree, nombre, remplir } from './format';
 import textes from '../textes/fr.json';
 import type { Donnees } from '../types/Donnees';
@@ -31,12 +32,15 @@ export function chiffresTete(vue: VueBase, catalogue: Donnees, p: Portrait): Chi
     libelle: t.energie,
     valeur: court(b.consommation_mw[id] ?? fiche.consommation_mw),
     unite: 'MW',
-    sous: t.consommee,
+    // D1527 : une machine qui n'a rien à faire tire moins de courant.
+    sous: b.au_ralenti.includes(id) ? t.au_ralenti : t.consommee,
   };
 
   if (id === 'centrale') {
-    const net = b.centrale.net_mw;
+    // Avec le courant de l'abonnement, comme en haut de l'écran. La couleur prévoit toutes les machines en marche (D1527).
+    const net = b.centrale.net_mw + b.reseau_mw;
     const marge = net - b.demande_mw;
+    const possible = courantPossible(vue);
     const centrale = vue.etat.centrale;
     const brule = centrale.priorites.find((c) => (centrale.stock[c] ?? 0) > 1e-9) ?? null;
     return [
@@ -45,7 +49,7 @@ export function chiffresTete(vue: VueBase, catalogue: Donnees, p: Portrait): Chi
         valeur: `${court(b.demande_mw)} / ${court(net)}`,
         unite: 'MW',
         sous: remplir(marge >= 0 ? t.marge : t.manque, { mw: court(Math.abs(marge)) }),
-        ton: marge < 0 ? 'rouge' : marge < net * 0.1 ? 'orange' : 'vert',
+        ton: marge < 0 ? 'rouge' : possible - b.demande_pleine_mw < possible * 0.1 ? 'orange' : 'vert',
       },
       {
         libelle: brule === null ? t.combustible : nomObjet(brule),
