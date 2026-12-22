@@ -18,6 +18,15 @@ const annonces: Record<string, { titre: string }> = textes.jeu.missions;
 const RAPPORTE = ['ressource', 'roche', 'piece'];
 const rapporte = (o: string): boolean => o !== 'plaque' && RAPPORTE.includes(fiche(o)?.categorie ?? '');
 
+/** D1535 : la marchandise d'une mission à bord, la flotte part aussitôt la livrer : le même geste sur la carte et dans la
+ *  barre de la flotte. */
+export async function chargerEtLivrer(vue: VueBase, numero: number, livraison: Point): Promise<boolean> {
+  const flotte = vue.etat.flottes[numero];
+  if (!flotte || !(await agir({ type: 'recuperer', flotte: numero }))) return false;
+  const [x, y] = livraison;
+  return estA(flotte, livraison) || agir({ type: 'deplacer', flotte: numero, x, y }, remplir(t.charge, { nom: nomFlotte(vue, numero) }));
+}
+
 export function arrivees(vue: VueBase): Arrivee[] {
   if (vue.etat.tutoriel < TUTO.LIBRE) return [];
   const liste: Arrivee[] = [];
@@ -42,7 +51,7 @@ export function arrivees(vue: VueBase): Arrivee[] {
         numero,
         texte: remplir(t.sur_place, { nom, lieu: annonces[marquee.id].titre }),
         libelle: t.charger,
-        faire: async () => (await agir({ type: 'recuperer', flotte: numero })) && partir(marquee.livraison, remplir(t.charge, { nom })),
+        faire: () => chargerEtLivrer(vue, numero, marquee.livraison),
       });
       continue;
     }

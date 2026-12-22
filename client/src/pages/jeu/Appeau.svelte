@@ -5,7 +5,7 @@
   import { nomGenre } from '../../lib/combat.svelte';
   import { nombre, points, remplir } from '../../lib/format';
   import { PHOTOS_ESSAIM } from '../../lib/images';
-  import { appeau, garde, lireApercu, regles, type Ordres } from '../../lib/plan.svelte';
+  import { appeau, garde, lireApercu, palierOuvert, regles, type Ordres } from '../../lib/plan.svelte';
   import textes from '../../textes/fr.json';
   import type { Annonce } from '../../types/Annonce';
   import type { VueBase } from '../../types/VueBase';
@@ -20,10 +20,7 @@
   const r = regles().appeau;
   const etoiles = $derived(vue.etat.appeau?.etoiles ?? []);
   /** Le plus haut palier qu'on peut appeler : le premier pas encore réussi. */
-  const ouvert = $derived.by(() => {
-    const i = etoiles.findIndex((e) => e === 0);
-    return (i < 0 ? etoiles.length : i) + 1;
-  });
+  const ouvert = $derived(palierOuvert(etoiles));
   const total = $derived(etoiles.reduce((s, e) => s + e, 0));
 
   const palier = $derived(Math.min(ouvert, appeau.palier ?? ouvert));
@@ -82,17 +79,18 @@
         <PlanDefense {ordres} manoeuvres={vu.manoeuvres} occupe={jeu.occupe} changer={(o) => (appeau.plans[palier] = o)} />
       </div>
       <div class="fiche">
-        <ul class="horde" aria-label={ta.horde}>
-          {#each vu.unites as [genre, n] (genre)}
-            <li><img src={PHOTOS_ESSAIM[genre]} alt="" loading="lazy" /><span><b>{n}</b> {nomGenre(genre, n)}</span></li>
-          {/each}
-        </ul>
+        <!-- D1534 : les chances et l'appel d'abord : à 1366 × 768, le bouton passait sous la barre d'inventaire. -->
         <p class="chances" class:faible={vu.coups_pct > r.etoiles[0] || vu.chances.repoussee_pct < 70} role="status">
           <b>{remplir(t.chances, { pct: nombre(vu.chances.repoussee_pct) })}</b>
           <span>{vu.coups_pct >= 0.5 ? remplir(t.coups, { pct: points(vu.coups_pct) }) : t.intacte}</span>
         </p>
         <button class="btn plein" disabled={jeu.occupe || refus !== ''} onclick={appeler}>{ta.appeler}</button>
         {#if refus}<p class="note">{refus}</p>{/if}
+        <ul class="horde" aria-label={ta.horde}>
+          {#each vu.unites as [genre, n] (genre)}
+            <li><img src={PHOTOS_ESSAIM[genre]} alt="" loading="lazy" /><span><b>{n}</b> {nomGenre(genre, n)}</span></li>
+          {/each}
+        </ul>
         <div class="prix">
           <ul>
             {#each r.etoiles as max, i (max)}

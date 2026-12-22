@@ -131,7 +131,7 @@
   let kgDechets = $state(0);
   const panier = $derived(comptePanier(vue, catalogue, id, ville.id));
   const objetsEntrepot = $derived(
-    siens.filter((x) => x.vente != null && (vue.etat.entrepot[x.objet] ?? 0) >= 1 - 1e-9).length,
+    siens.filter((x) => x.vente != null && (vue.etat.entrepot[x.objet] ?? 0) >= 1 - 1e-9 && (vue.etat.tutoriel >= TUTO.LIBRE || x.objet === 'minerai_brut')).length,
   );
   const gardes = $derived(
     vue.etat.securite && vue.etat.securite.fin > vue.maintenant ? vue.etat.securite.gardes : 0,

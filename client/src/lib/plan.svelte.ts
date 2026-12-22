@@ -14,6 +14,7 @@ import { jeu } from './base.svelte';
 import { nombre, remplir } from './format';
 import { chargerMoteur } from './moteur';
 import { campDuJoueur } from './rapport';
+import { TUTO } from './visio.svelte';
 
 export type Ordres = [OrdreTir, OrdreTir, OrdreTir];
 
@@ -23,6 +24,18 @@ const t = textes.jeu.plan;
 export const appeau = $state<{ palier: number | null; plans: Record<number, Ordres> }>({ palier: null, plans: {} });
 
 export const regles = () => jeu.catalogue!.plan_defense;
+
+/** Le plus haut palier de l'Appeau qu'on peut appeler : le premier pas encore réussi. */
+export function palierOuvert(etoiles: number[]): number {
+  const i = etoiles.findIndex((e) => e === 0);
+  return (i < 0 ? etoiles.length : i) + 1;
+}
+
+/** D1534 : l'Appeau peut servir : la première horde est passée, et une tourelle est posée. */
+export function appeauPret(vue: VueBase): boolean {
+  const e = vue.etat;
+  return e.tutoriel >= TUTO.LIBRE && !e.vague?.premiere && !e.vague?.tutoriel && e.tourelles.length >= regles().appeau.tourelles_min;
+}
 export const ficheOrdre = (id: OrdreTir): FicheOrdre => regles().ordre.find((o) => o.id === id)!;
 export const ficheManoeuvre = (id: Manoeuvre): FicheManoeuvre => regles().manoeuvre.find((m) => m.id === id)!;
 

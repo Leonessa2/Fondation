@@ -470,7 +470,7 @@
                         <span class="num">{place + 1}</span>
                         <img src={PHOTOS_PIECES[piece]} alt="" />
                         <span class="cg" style:color={COULEURS_GENERATION[generation]}>{generations[generation]}</span>
-                        <span class="cv">{nombre(forcePiece(catalogue, piece, generation))}<small> {UNITES[piece]}</small></span>
+                        <span class="cv">{nombre(forcePiece(catalogue, piece, generation))}<small>&nbsp;{UNITES[piece]}</small></span>
                       </button>
                     {/if}
                   {/each}

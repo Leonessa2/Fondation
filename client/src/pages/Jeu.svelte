@@ -980,7 +980,7 @@
     width: 268px;
     margin: 0;
     padding: 9px 16px;
-    background: rgba(4, 10, 22, 0.96);
+    background: #040a16;
     border: 1px solid rgba(95, 224, 160, 0.5);
     color: #e8f3ff;
     font-size: 13px;

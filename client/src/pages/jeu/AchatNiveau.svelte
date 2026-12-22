@@ -9,7 +9,8 @@
   import type { VueBase } from '../../types/VueBase';
   import type { VueBatiment } from '../../types/VueBatiment';
 
-  let { vue, fiche }: { vue: VueBase; fiche: VueBatiment } = $props();
+  /** D1533 : ce que ce niveau coûtera à la colonie (CPU ou courant dépassés), écrit au-dessus du bouton, avant le clic. */
+  let { vue, fiche, avis = [] }: { vue: VueBase; fiche: VueBatiment; avis?: string[] } = $props();
 
   const t = textes.jeu.page_batiment.niveau;
   const blocages: Record<string, string> = textes.jeu.blocages;
@@ -33,12 +34,13 @@
       <li class="temps"><b>{duree(cout.recharge_s)}</b> {t.de_travaux}</li>
     </ul>
     {#if fiche.refus !== undefined && !recharge}<p class="refus">{blocages[fiche.refus] ?? fiche.refus}</p>{/if}
+    {#each avis as a (a)}<p class="avis">{a}</p>{/each}
   </div>
   <div class="gestes">
     {#if fiche.niveau > 0 && !recharge}
       <button class="btn ghost" onclick={() => basculer({ genre: 'travaux', batiment: fiche.id, sens: -1 })}>{textes.jeu.travaux.retrograder}</button>
     {/if}
-    <button class="btn plein" disabled={jeu.occupe || recharge || fiche.refus !== undefined} onclick={() => void agir({ type: 'ameliorer', batiment: fiche.id })}>
+    <button class="btn plein" class:risque={avis.length > 0} disabled={jeu.occupe || recharge || fiche.refus !== undefined} onclick={() => void agir({ type: 'ameliorer', batiment: fiche.id })}>
       {recharge ? `${textes.jeu.travaux.recharge} · ${rebours(fiche.recharge_restante_s)}` : textes.jeu.travaux.ameliorer}
     </button>
   </div>
@@ -90,6 +92,17 @@
   }
   .refus {
     font-size: 14px;
+  }
+  .avis {
+    max-width: 62ch;
+    font-size: 14px;
+    line-height: 1.4;
+    color: #ffcf7a;
+  }
+  .gestes .btn.plein.risque:not(:disabled) {
+    background: #ffb547;
+    border-color: #ffb547;
+    color: #1b1002;
   }
   .gestes {
     display: flex;

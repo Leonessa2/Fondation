@@ -4,6 +4,7 @@
   // prise en main, une carte reste à l'écran jusqu'au clic. Rien quand on passe la prise en main, ni au chargement.
   import { untrack } from 'svelte';
   import { jeu } from '../../lib/base.svelte';
+  import { replay } from '../../lib/combat.svelte';
   import { aide, type But, suivreCarnet, voies } from '../../lib/carnet.svelte';
   import { remplir } from '../../lib/format';
   import { lieuDe } from '../../lib/ecrans';
@@ -42,10 +43,14 @@
       if (atteints.length === 0) return;
       const suite = voies(vue).find((v) => v.id === atteints[0].voie)?.prochain ?? null;
       but = { buts: atteints, suite };
-      sonner('but');
-      clearTimeout(minuterieBut);
-      minuterieBut = setTimeout(() => (but = null), 7000);
     });
+  });
+  // D1535 : un but atteint par un combat attend que son replay soit fermé : il passait dessous, sans être vu.
+  $effect(() => {
+    if (but === null || replay.adresse !== null) return;
+    sonner('but');
+    clearTimeout(minuterieBut);
+    minuterieBut = setTimeout(() => (but = null), 7000);
   });
 
   $effect(() => {
@@ -96,7 +101,7 @@
   </div>
 {/if}
 
-{#if but && !fete}
+{#if but && !fete && replay.adresse === null}
   <div class="fete" class:bas={surCarte} role="status" aria-live="polite">
     <span class="eclat" aria-hidden="true"></span>
     <p class="numero">{tc.atteint}</p>
@@ -128,7 +133,7 @@
     padding: 16px 22px 16px;
     box-sizing: border-box;
     text-align: center;
-    background: linear-gradient(180deg, rgba(8, 30, 52, 0.96), rgba(4, 12, 24, 0.96));
+    background: linear-gradient(180deg, #081e34, #040c18);
     border: 1px solid rgba(67, 209, 255, 0.55);
     box-shadow:
       0 0 0 1px rgba(67, 209, 255, 0.12),
@@ -139,11 +144,12 @@
     pointer-events: none;
     animation: entree 0.55s cubic-bezier(0.2, 1.3, 0.4, 1) both;
   }
-  /* D1369 : sur PC, dans la colonne du visiophone, vide à ce moment-là : il ne cache rien de la page. */
+  /* D1369, D1535 : sur PC, un chapitre fini comme un but atteint se dit dans la colonne de droite, au-dessus de l'avis du
+     moment : il ne cache rien de la page. */
   @media (min-width: 901px) {
-    .fete.chapitre:not(.final) {
+    .fete:not(.final) {
       top: auto;
-      bottom: 88px;
+      bottom: 112px;
       left: auto;
       right: 14px;
       width: 270px;
@@ -151,12 +157,15 @@
       transform: none;
       animation-name: entree-colonne;
     }
-    .fete.chapitre:not(.final) h2 {
+    .fete.chapitre h2 {
       font-size: 20px;
       letter-spacing: 0.06em;
     }
-    .fete.chapitre:not(.final) .acquis {
+    .fete.chapitre .acquis {
       font-size: 13px;
+    }
+    .fete:not(.final) .fort {
+      font-size: 16px;
     }
   }
   @keyframes entree-colonne {

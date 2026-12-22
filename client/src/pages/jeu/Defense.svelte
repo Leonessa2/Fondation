@@ -4,7 +4,7 @@
   // Dessin de la maquette v4 (D591) : un panneau « Tourelles · n / m », une carte par emplacement.
   // D627 : deux lignes, les tourelles puis le bouclier dôme, qui s'allume et s'éteint. D974 : le Dôme a des places de
   // générateurs de bouclier ; ils lui donnent ses PV, sa recharge et sa consommation.
-  import { agir, jeu, nomObjet } from '../../lib/base.svelte';
+  import { agir, enStock, jeu, nomObjet } from '../../lib/base.svelte';
   import { placesDome } from '../../lib/batiments';
   import { tropDeCourant } from '../../lib/courant';
   import { mw, nombre, remplir } from '../../lib/format';
@@ -17,6 +17,7 @@
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import Panneau from './circuit/Panneau.svelte';
+  import PlaceLibre from './PlaceLibre.svelte';
 
   let { vue }: { vue: VueBase } = $props();
 
@@ -38,6 +39,11 @@
   const libresDome = $derived(Math.max(0, placesDome(jeu.catalogue!, vue) - generateurs.length));
   /** Allumer le bouclier ferait dépasser ce que la Centrale fournit. */
   const tropMw = $derived(!allume && tropDeCourant(vue, mwDome));
+  /** D1535 : ce qui se pose dans une place libre, sans passer par l'inventaire. */
+  const tourelles = $derived(Object.keys(vue.etat.entrepot).filter((o) => o !== 'tourelle_garnison' && o.startsWith('tourelle_') && enStock(o) >= 1 - 1e-9));
+  function poser(type: 'poser_tourelle' | 'poser_generateur' | 'poser_radar', objet: string) {
+    void agir({ type, objet }, remplir(textes.jeu.fiche[type === 'poser_radar' ? 'radar_pose' : type === 'poser_generateur' ? 'generateur_pose' : 'pose'], { nom: nomObjet(objet) }));
+  }
   function basculerBouclier() {
     void agir({ type: 'bouclier', actif: !allume }, allume ? t.bouclier_eteint : t.bouclier_allume);
   }
@@ -57,18 +63,14 @@
           <span class="photo"><img src={photoObjet(objet)} alt="" /></span>
           <span class="nom">
             <b>{nomObjet(objet)}</b>
-            <span class="v">{nombre(consommation[generationTourelle(objet)] ?? 0, 1)}<small> MW</small></span>
+            <span class="v">{nombre(consommation[generationTourelle(objet)] ?? 0, 1)}<small>&nbsp;MW</small></span>
           </span>
           <span class="sous">{t.posee}</span>
         </button>
       </li>
     {/each}
     {#each { length: libres }, i (i)}
-      <li class="place libre">
-        <Icone trace={SIGNES.plus} taille={16} couleur="#6f88ad" />
-        <span>{t.libre}</span>
-        <small>{t.libre_sous}</small>
-      </li>
+      <li><PlaceLibre objets={tourelles} sous={t.libre_sous} poser={(o) => poser('poser_tourelle', o)} /></li>
     {/each}
   </ul>
 </Panneau>
@@ -113,11 +115,7 @@
         </li>
       {/each}
       {#each { length: libresDome }, i (i)}
-        <li class="place libre">
-          <Icone trace={SIGNES.plus} taille={16} couleur="#6f88ad" />
-          <span>{t.libre}</span>
-          <small>{t.generateur_libre}</small>
-        </li>
+        <li><PlaceLibre objets={regles.generateur.map((g) => g.id)} sous={t.generateur_libre} poser={(o) => poser('poser_generateur', o)} /></li>
       {/each}
     </ul>
   </Panneau>
@@ -146,11 +144,7 @@
           </button>
         </li>
       {:else}
-        <li class="place libre">
-          <Icone trace={SIGNES.plus} taille={16} couleur="#6f88ad" />
-          <span>{t.libre}</span>
-          <small>{t.radar_libre}</small>
-        </li>
+        <li><PlaceLibre objets={regles.radar.map((r) => r.id)} sous={t.radar_libre} poser={(o) => poser('poser_radar', o)} /></li>
       {/if}
     </ul>
   </Panneau>

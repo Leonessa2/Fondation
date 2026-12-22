@@ -1987,6 +1987,7 @@
     },
     "reglage": {
       "statut": "Statut",
+      "repare": "Répare la base",
       "statuts": {
         "ok": "En service",
         "travail": "En production",
@@ -3620,8 +3621,8 @@
             "code": "E14M1",
             "voix": "ia",
             "attend": "villes",
-            "texte": "L’Entrepôt est plein, il faut vendre. Et j’ai du neuf : une Métropole s’est construite tout près, Port-Sélène. J’en fais ta favorite : clique sur MÉTRO, à gauche, elle s’ouvre aussitôt.",
-            "tel": "L’Entrepôt est plein, il faut vendre. Et j’ai du neuf : une Métropole s’est construite tout près, Port-Sélène. J’en fais ta favorite : touche MÉTRO, en haut de l’écran."
+            "texte": "Ce minerai dort dans l’Entrepôt : vendons-le. Et j’ai du neuf : une Métropole s’est construite tout près, Port-Sélène. J’en fais ta favorite : clique sur MÉTRO, à gauche, elle s’ouvre aussitôt.",
+            "tel": "Ce minerai dort dans l’Entrepôt : vendons-le. Et j’ai du neuf : une Métropole s’est construite tout près, Port-Sélène. J’en fais ta favorite : touche MÉTRO, en haut de l’écran."
           },
           {
             "code": "E14M4",
@@ -4120,7 +4121,7 @@
           {
             "code": "E35M2",
             "voix": "ia",
-            "texte": "Mais la horde traîne vers chez nous, et le Périmètre est éteint faute de courant : ses tourelles avec. Le carburant du Fox va remettre la Centrale à flot."
+            "texte": "Mais la horde traîne vers chez nous, et le Périmètre est encore débranché, ses tourelles avec. Le carburant du Fox donnera à la Centrale de quoi le tenir allumé."
           },
           {
             "code": "E35M1",
@@ -4429,8 +4430,8 @@
         "cpu_base": "CPU de la base",
         "retaper": "retaper",
         "ensuite": "ensuite",
-        "trop_energie": "Au-delà de {mw} MW, la Centrale ne suit plus.",
-        "trop_cpu": "Au-delà de {n} CPU, le Commandement ne suit plus.",
+        "trop_energie": "Il faudra {a} MW, et la Centrale en donne {mw} au plus : toute la colonie ralentira.",
+        "trop_cpu": "Il faudra {a} CPU pour {n} : toute la colonie ralentira, tant que le Commandement n’a pas un opérateur ou une baie de plus.",
         "max": "Le bâtiment est au niveau maximum."
       },
       "etat": "État",
@@ -5719,6 +5720,10 @@
         "etoile": "{pct} de dégâts au plus",
         "etoiles_n": "{n} sur 3",
         "appeler": "Appeler la horde",
+        "accueil_debut": "Attire une horde quand tu le décides, avec ton plan de défense.",
+        "accueil": "La horde suivante attend ton signal.",
+        "accueil_prime": "Jusqu’à {tx} TX.",
+        "choisir": "Préparer",
         "sans_tourelle": "Pose d’abord une tourelle au Périmètre.",
         "total": "{n} étoiles",
         "total_1": "{n} étoile",
@@ -5766,10 +5771,11 @@
     },
     "defense": {
       "titre": "Tourelles",
-      "poser": "Pour en poser : prends-les dans l’Entrepôt.",
+      "poser": "Pour en poser : touche une place libre.",
       "protege": "Elles protègent la base de l’Essaim et des pilleurs.",
       "posee": "posée",
-      "libre_sous": "prends-la dans l’Entrepôt",
+      "libre_sous": "touche pour choisir",
+      "rien_a_poser": "rien à y poser dans l’Entrepôt",
       "aide": "Elles protègent la base de l’Essaim et des pilleurs. Pour en poser : prends-les dans l’Entrepôt.",
       "libre": "Emplacement libre",
       "ligne": "Ligne {n} · {nom}",
@@ -5783,7 +5789,7 @@
       "bouclier_pv": "Bouclier",
       "bouclier_vide": "Aucun générateur : posé dans le Dôme, un générateur de bouclier donne ses PV, sa recharge et sa consommation.",
       "generateurs": "Générateurs",
-      "generateur_libre": "prends-le dans l’Entrepôt",
+      "generateur_libre": "touche pour choisir",
       "generateur_fiche": "{pv} PV · +{recharge} PV/h · {mw}",
       "bouclier_aide": "Le bouclier coûte très cher en énergie : allume-le quand une vague arrive, éteins-le ensuite.",
       "bouclier_trop": "La Centrale ne fournit que {mw} MW : allumé, le bouclier ferait manquer d’énergie au reste de la base.",
@@ -5796,7 +5802,7 @@
       "radar_vide": "Aucun radar : posé dans le Périmètre, un radar repère les pillards en route autour de la colonie.",
       "vue_colonie": "Sans radar qui porte plus loin, la colonie voit à {km} km : un pillard qui passe dans ce cercle a {pct} % de chance d’être vu.",
       "radar_coupe": "Le Périmètre n’est pas relié : le radar ne voit rien.",
-      "radar_libre": "prends-le dans l’Entrepôt",
+      "radar_libre": "touche pour choisir",
       "radar_fiche": "{km} km · {mw}",
       "radar_aide": "Un seul radar par colonie : un meilleur prend la place de l’ancien, qui retourne à l’Entrepôt."
     },
@@ -6284,7 +6290,7 @@
       "ma_planete": "MA PLANÈTE",
       "rivale": "PLANÈTE RIVALE",
       "colonisee": "COLONISÉE",
-      "siege": " Siège de votre Avant-poste.",
+      "siege": " Siège de ton Avant-poste.",
       "plus_court": "Saut plus court",
       "plus_court_vers": "Saut plus court vers {planete}",
       "plus_court_dans": "dans {temps}",

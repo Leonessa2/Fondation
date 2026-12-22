@@ -11,6 +11,7 @@
   import { niveauBase } from '../../lib/ventes.svelte';
   import CombatAVoir from './CombatAVoir.svelte';
   import ResumeCombat from './ResumeCombat.svelte';
+  import AppeauAccueil from './AppeauAccueil.svelte';
   import { alertes, couleurEtat } from '../../lib/batiments';
   import { debit, duree, nombre, rebours, remplir } from '../../lib/format';
   import { absence, absenceLue, pendantLAbsence } from '../../lib/absence.svelte';
@@ -158,6 +159,7 @@
     </ul>
   </section>
   {/if}
+  <AppeauAccueil {vue} />
   </div>
   {@render children?.()}
   <div class="rangee">
@@ -208,7 +210,7 @@
     {#each cles as cle (cle.nom)}
       <li title={cle.sous}>
         <span class="lab">{cle.nom}</span>
-        <span class="valeur" class:ba={cle.alerte}>{cle.valeur}<small> {cle.unite}</small></span>
+        <span class="valeur" class:ba={cle.alerte}>{cle.valeur}<small>&nbsp;{cle.unite}</small></span>
       </li>
     {/each}
   </ul>

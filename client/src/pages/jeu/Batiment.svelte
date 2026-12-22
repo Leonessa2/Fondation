@@ -63,8 +63,10 @@
   const sante = $derived(
     portrait.statut === 'danger' ? TEINTES.danger.point : portrait.statut === 'attention' ? TEINTES.attention.point : '#5fe0a0',
   );
+  /** D1535 : une équipe qui répare la base : le Chantier n'est pas « à l'arrêt ». */
+  const repare = $derived(id === 'chantier' && vue.etat.commandement.reparation && vue.etat.commandement.maintenance.length > 0 && vue.etat.degats_pct > 0);
   const statut = $derived(
-    machine && machine.debit_h <= 0 && portrait.statut === 'ok' ? t.arret : statuts[portrait.statut],
+    repare ? t.repare : machine && machine.debit_h <= 0 && portrait.statut === 'ok' ? t.arret : statuts[portrait.statut],
   );
   const fiche = $derived(portrait.fiche);
   // `ordre` : la réplique de l'Ordre des Bénédictrices, qui appelle chaque machine par son vrai nom (D873,
@@ -351,7 +353,7 @@
         {#each chiffres as c (c.libelle)}
           <div class="chiffre">
             <span class="lib">{c.libelle}</span>
-            <span class="val {c.ton ?? ''}">{c.valeur}{#if c.unite}<small> {c.unite}</small>{/if}</span>
+            <span class="val {c.ton ?? ''}">{c.valeur}{#if c.unite}<small>&nbsp;{c.unite}</small>{/if}</span>
             {#if c.sous}<span class="pied {c.ton ?? ''}">{c.sous}</span>{/if}
           </div>
         {/each}

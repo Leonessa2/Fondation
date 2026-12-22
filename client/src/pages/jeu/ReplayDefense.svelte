@@ -14,6 +14,7 @@
   import { ouvrirAppeau } from '../../lib/onglets.svelte';
   import { appeau, tempsJoues } from '../../lib/plan.svelte';
   import { campDuJoueur } from '../../lib/rapport';
+  import { TUTO } from '../../lib/visio.svelte';
   import { prendre, type Scene } from '../../lib/scene3d';
   import { monnaie } from '../../lib/monnaie.svelte';
   import textes from '../../textes/fr.json';
@@ -226,7 +227,8 @@
             <button class="btn plein" onclick={fermer}>{tr.continuer}</button>
           {/if}
           <button class="btn ghost" onclick={revoir}>{tr.revoir}</button>
-          <button class="btn ghost" onclick={() => { const ou = cheminRapport(combat.instant); fermer(); aller(ou); }}>{tr.rapport}</button>
+          <!-- D1535 : pendant la prise en main, la page des rapports n'est pas encore là. -->
+          {#if (jeu.vue?.etat.tutoriel ?? 0) >= TUTO.LIBRE}<button class="btn ghost" onclick={() => { const ou = cheminRapport(combat.instant); fermer(); aller(ou); }}>{tr.rapport}</button>{/if}
         </div>
       </section>
     {:else if etat3d === 'prete'}

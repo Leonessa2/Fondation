@@ -20,7 +20,7 @@
   </span>
   <span class="nom">
     <b>{titre}</b>
-    {#if valeur}<span class="v">{valeur}{#if unite}<small> {unite}</small>{/if}</span>{/if}
+    {#if valeur}<span class="v">{valeur}{#if unite}<small>&nbsp;{unite}</small>{/if}</span>{/if}
   </span>
   {#if sous}<span class="sous">{sous}</span>{/if}
 </article>

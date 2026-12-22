@@ -39,6 +39,9 @@
     return rangs;
   });
 
+  /** Une décimale seulement quand elle compte. */
+  const court = (n: number) => nombre(n, Math.abs(n % 1) >= 0.05 ? 1 : 0);
+
   /** Ce que le niveau suivant ajoute à la demande de la base, en MW et en CPU. */
   const deltaMw = $derived((fiche.consommation_suivante_mw ?? fiche.consommation_mw) - fiche.consommation_mw);
   const deltaCpu = $derived(fiche.cpu_suivant - fiche.cpu);
@@ -47,17 +50,20 @@
   const cpuApres = $derived(b.cpu_utilise + deltaCpu);
   const tropMw = $derived(tropDeCourant(vue, deltaMw));
   const tropCpu = $derived(cpuApres > b.cpu_total);
+  /** D1533 : le prix caché d'un niveau de trop se lit à côté du bouton. Seulement si ce niveau-ci l'aggrave. */
+  const avis = $derived([
+    ...(tropCpu && deltaCpu > 0 ? [remplir(t.trop_cpu, { a: cpuApres, n: b.cpu_total })] : []),
+    ...(tropMw && deltaMw > 0 ? [remplir(t.trop_energie, { a: court(demandeApres), mw: nombre(courantPossible(vue)) })] : []),
+  ]);
 
   const fleche = (a: string, c: string) => (a === c ? a : `${a} → ${c}`);
-  /** Une décimale seulement quand elle compte. */
-  const court = (n: number) => nombre(n, Math.abs(n % 1) >= 0.05 ? 1 : 0);
 </script>
 
 {#if suivant === null}
   <p class="max">{t.max}</p>
 {:else}
   <!-- D1506 : le prix et le bouton d'abord. -->
-  <AchatNiveau {vue} {fiche} />
+  <AchatNiveau {vue} {fiche} {avis} />
   <section class="niveau">
     <Gains {fiche} />
     <div class="grille">
@@ -98,8 +104,6 @@
           <dt>{t.cpu_base}</dt>
           <dd class={tropCpu ? 'ba' : ''}>{fleche(String(b.cpu_utilise), String(cpuApres))} / {b.cpu_total}</dd>
         </dl>
-        {#if tropMw}<p class="alerte">{remplir(t.trop_energie, { mw: nombre(courantPossible(vue)) })}</p>{/if}
-        {#if tropCpu}<p class="alerte">{remplir(t.trop_cpu, { n: b.cpu_total })}</p>{/if}
       </div>
     </div>
   </section>
@@ -177,11 +181,6 @@
   }
   dd.ba {
     color: #ff6b6b;
-  }
-  .alerte {
-    padding: 8px 0 4px;
-    font-size: 13px;
-    color: #ffb547;
   }
   .fleche {
     display: none;

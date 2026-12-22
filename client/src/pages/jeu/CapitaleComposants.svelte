@@ -484,7 +484,7 @@
                   {#each tete.chiffres as c (c.lib)}
                     <div class="chiffre">
                       <span class="lib">{c.lib}</span>
-                      <span class="val">{c.val}{#if c.unite}<small> {c.unite}</small>{/if}</span>
+                      <span class="val">{c.val}{#if c.unite}<small>&nbsp;{c.unite}</small>{/if}</span>
                       {#if c.pied}<span class="pied">{c.pied}</span>{/if}
                     </div>
                   {/each}

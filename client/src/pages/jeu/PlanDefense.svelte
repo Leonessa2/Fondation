@@ -289,7 +289,8 @@
   .choix {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 5px;
+    gap: 4px;
+    margin: 0 -4px;
   }
   .choix button {
     display: grid;
@@ -301,6 +302,7 @@
     background: rgba(4, 10, 22, 0.6);
     color: #b9cbe0;
     font: 600 12px var(--titre);
+    letter-spacing: -0.02em;
     white-space: nowrap;
     cursor: pointer;
   }
