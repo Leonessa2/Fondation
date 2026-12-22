@@ -237,3 +237,79 @@ export function casemate() {
   m.m = null;
   return { ...m.fini(), piv, bouche: [.578 * S, .185 * S, 0], long: 2, h: .6 };
 }
+
+/* ------------------------------------------------------------------ le repaire du marché noir */
+const mel = (a, b, t) => a + (b - a) * t;
+/** Une voile tendue entre quatre mâts : bords échancrés, creux au milieu, un lé mince à deux faces. C : quatre coins [x, y, z] dans l'ordre. */
+const voile = (m, C, creux, mat, { mats = 1, n = 16, e = .13 } = {}) => {
+  const [A, B, D, E] = C, o = [0, 1, 2].map((k) => (A[k] + B[k] + D[k] + E[k]) / 4), R = [];
+  for (let j = 0; j <= n; j++) { const v = j / n, L = []; for (let i = 0; i <= n; i++) { const u = i / n, p = [0, 1, 2].map((k) => (A[k] * (1 - u) + B[k] * u) * (1 - v) + (E[k] * (1 - u) + D[k] * u) * v), eu = 4 * u * (1 - u), ev = 4 * v * (1 - v), q = e * (eu * (1 - ev) + ev * (1 - eu)); L.push([p[0] + (o[0] - p[0]) * q, p[1] - creux * (eu * ev + .16 * Math.sin((u + v) * 17 + u * v * 9) * Math.pow(eu * ev, .5) + .12 * Math.sin((u - v) * 23) * Math.pow(eu * ev, .7)), p[2] + (o[2] - p[2]) * q]); } R.push([...L, ...L.slice().reverse().map(([x, y, z]) => [x, y - .005, z])]); }
+  m.peau(R, mat, { vif: .35 });
+  if (mats) C.forEach((c) => { const x = c[0] + (c[0] - o[0]) * .05, z = c[2] + (c[2] - o[2]) * .05; m.cyl([x, -.02, z], [c[0], c[1] + .012, c[2]], .0085, .0055, 8, 6); m.cyl([x, 0, z], [x, .012, z], .018, .014, 10, 6); });
+};
+/** Un éperon rocheux en croissant, en surplomb vers l'intérieur : des bancs de roche décalés, des failles, un sommet haché. */
+const eperon = (m, a0, a1, R, H, g, larg = 1) => {
+  const n = Math.round(38 * (a1 - a0)) + 8, q = hasard(g), J = 24, ph = g * 1.7, val = Array.from({ length: 400 }, () => q() - .5), v1 = (x) => { const i = Math.floor(x), f = x - i, s = f * f * (3 - 2 * f); return val[(i + 800) % 400] * (1 - s) + val[(i + 801) % 400] * s; };
+  const no = (a, b) => v1(a * 4.2 + ph + Math.floor(b) * 7.3) * .9 + v1(a * 9.7 + b * 1.3 + 40) * .6 + v1(a * 21 - b * 2.1 + 90) * .34;
+  const haut = []; const bancs = Array.from({ length: 7 }, (_, k) => (k % 2 ? .035 : -.028) + (q() - .5) * .04);
+  m.peau(Array.from({ length: n + 1 }, (_, i) => {
+    const u = i / n, a = a0 + (a1 - a0) * u, f = Math.pow(Math.sin(Math.PI * Math.min(.985, Math.max(.015, u))), .55), faille = Math.pow(Math.max(0, 1 - Math.abs(((a * 1.45 + ph) % 1 + 1) % 1 - .5) * 9), 1.2), h = H(u) * f * (1 + .26 * no(a, 0) - .26 * faille), w = larg * (.35 + .65 * f);
+    const L = Array.from({ length: J }, (_, j) => { // du pied extérieur au pied intérieur, par le sommet
+      const ext = j < J / 2, k = ext ? j / (J / 2 - 1) : (J - 1 - j) / (J / 2 - 1), y = k * h, b = Math.max(0, Math.min(6, Math.floor(k * 6.5 + .4 * no(a * .6, 3)))), d = ext ? mel(.35, .05, Math.pow(k, 1.5)) + bancs[b] * (1 - k * .5) : mel(-.06, -.17, Math.pow(k, 2.2)) * (k > .86 ? .7 : 1) - bancs[(b + 3) % 7] * .7, z = (.052 * no(a, b + (ext ? 0 : 11)) - .07 * faille * (ext ? 1 : .3)) * (.35 + .65 * f), ro = R + d * w + z;
+      return [Math.cos(a) * ro, j === 0 || j === J - 1 ? -.14 : y + .018 * no(a * 1.6, j) * f, Math.sin(a) * ro]; }); haut.push([a, L[J / 2 - 1], L[J / 2]]); return L; }), 16, { vif: .88 });
+  // où poser une tourelle : la crête, à l'angle voulu
+  return (a) => { const [, p, q] = haut.reduce((x, y) => (Math.abs(y[0] - a) < Math.abs(x[0] - a) ? y : x)); return [(p[0] + q[0]) / 2, Math.min(p[1], q[1]) - .035, (p[2] + q[2]) / 2]; };
+};
+/** Une caisse de fret, nervurée, posée ou empilée. */
+const caisse = (m, x, y, z, a, mat, l = .118) => m.dans({ p: [x, y, z], a }, () => { m.boite([0, .046, 0], [l, .044, .046], mat, { b: .005 }); for (let q = -3; q <= 3; q++) m.boite([(q * l) / 3.35, .046, 0], [.004, .0455, .0485], 6, { b: 0 }); T.forEach((s) => { m.boite([s * l, .046, 0], [.004, .046, .0475], 6, { b: .002 }); m.boite([0, .046 + s * .043, 0], [l * 1.01, .004, .048], 6, { b: .001 }); }); });
+/** Un étal : un comptoir, ses marchandises, une lampe. */
+const etal = (m, x, z, a, g) => { const r = hasard(g); m.dans({ p: [x, 0, z], a }, () => { m.boite([0, .026, 0], [.086, .026, .024], 6, { b: .004 }); m.boite([0, .055, 0], [.094, .004, .031], 13, { b: .002 }); m.boite([0, .028, .0252], [.076, .003, .001], 14, { b: 0 }); for (let i = 0; i < 6; i++) { const u = -.074 + i * .029, h = .007 + r() * .015, t = r(); m.boite([u, .059 + h, (r() - .5) * .020], [.009 + r() * .005, h, .009], t < .3 ? 7 : t < .5 ? 9 : t < .75 ? 13 : 6, { b: .002, a: r() }); } for (let i = 0; i < 3; i++) m.boite([-.07 + i * .064 + r() * .014, .021, -.062 - r() * .016], [.024, .021, .021], r() < .5 ? 9 : 13, { b: .004, a: r() - .5 }); T.forEach((s) => m.cyl([s * .088, .058, -.024], [s * .088, .125, -.020], .003, .003, 6, 6)); m.boite([0, .125, -.018], [.090, .003, .004], 14, { b: 0 }); }); };
+
+/** Repaire : rien n'est construit, tout peut repartir. Un cargo de contrebande posé contre un éperon rocheux, soute ouverte sur le
+ *  marché ; des voiles de camouflage par-dessus ; du fret empilé en guise de rempart ; un brouilleur pour ne pas être vu ; une aire
+ *  pour le vaisseau des clients. */
+export function repaire() {
+  const m = new Atelier(), r = hasard(77);
+  const crete = eperon(m, -2.45, .52, 1.12, (u) => .62 + .42 * Math.sin(Math.PI * Math.min(1, u * 1.15)), 4);
+  eperon(m, .78, 1.22, 1.30, () => .26, 9, .55); eperon(m, -2.72, -2.44, 1.36, () => .24, 2, .5);
+  [[-.86, .90, .10], [.98, .98, .085], [-1.30, -.55, .075], [.20, 1.33, .07], [-1.02, 1.02, .05]].forEach(([x, z, q], i) => { const F = hasard(50 + i); m.peau(Array.from({ length: 6 }, (_, j) => { const k = j / 5, w = q * (1.25 * Math.sqrt(Math.max(0, 1 - k * k)) + .03); return Array.from({ length: 11 }, (_, s) => { const a = (s / 11) * 6.283, f = .82 + .36 * F(); return [x + Math.cos(a) * w * f, -.05 + k * q * 1.25, z + Math.sin(a) * w * f]; }); }), 16, { vif: .75 }); });
+
+  // le cargo : caisson trapu, cockpit bas, deux gros propulseurs de part et d'autre de la poupe
+  m.part(.7, () => m.dans({ p: [.14, .02, -.40], a: -.13 }, () => {
+    const S = [[-.90, .060, .036, .040, .262], [-.83, .112, .066, .066, .270], [-.66, .172, .108, .098, .288], [-.46, .218, .152, .126, .302], [-.12, .236, .172, .134, .306], [.32, .236, .172, .134, .306], [.54, .205, .156, .118, .312], [.70, .160, .118, .096, .320]], e = 3.6;
+    m.coque(S, 5, { n: 32, e }); m.boite([.72, .322, 0], [.030, .085, .125], 6, { b: .010 });
+    // la verrière, son capot, les tôles rapportées : aucune ne va avec l'autre
+    m.plaque(S, e, -.815, -.660, .52, 2.62, 8, .006); m.plaque(S, e, -.650, -.600, .20, 2.94, 6, .012); m.boite([-.735, .372, 0], [.075, .003, .004], 14, { b: 0, i: .38 });
+    [[-.58, -.30, .62, 1.50, 13], [-.28, .06, .72, 2.42, 5], [.10, .46, .66, 1.30, 9], [.10, .30, 1.85, 2.50, 13], [-.56, -.34, 1.75, 2.55, 5], [.34, .50, 1.85, 2.50, 6]].forEach(([a, b, c, d, q]) => m.plaque(S, e, a, b, c, d, q, .011));
+    T.forEach((s) => { [[-.56, -.30, -.42, .34, 13], [.24, .52, -.40, .36, s > 0 ? 9 : 13]].forEach(([a, b, c, d, q]) => m.plaque(S, e, a, b, c, d, q, .012, s)); m.boite([-.10, .205, s * .222], [.50, .012, .016], 6, { b: .003 }); m.boite([-.55, .300, s * .206], [.040, .005, .004], 7, { b: 0, a: s * .10 }); });
+    m.boite([.02, .490, 0], [.42, .018, .050], 6, { b: .006, t: [.04, .3] }); m.pieces([.05, .505, 0], [.36, 0, 0], [0, 0, .035], [0, 1, 0], 12, 70, 6, .022, .035);
+    m.cyl([-.30, .470, .08], [-.30, .520, .08], .038, .030, 16, 13); m.cyl([-.30, .520, .08], [-.30, .528, .08], .022, .022, 16, 6);
+    // les propulseurs sur leurs moignons d'aile, tuyères éteintes ; les dérives repliées
+    T.forEach((s) => { m.boite([.42, .320, s * .265], [.15, .026, .085], 6, { b: .010 }); const N = [[.10, .062, .062], [.16, .092, .092], [.30, .104, .104], [.52, .100, .100], [.68, .080, .080]].map(([x, w, h]) => [x, w, h, h, .325, 0]); m.dans({ p: [0, 0, s * .390] }, () => { m.coque(N, 5, { n: 24, e: 2.6 }); m.cyl([.094, .325, 0], [.112, .325, 0], .050, .056, 20, 6); m.cyl([.090, .325, 0], [.096, .325, 0], .018, .030, 14, 13); m.cyl([.67, .325, 0], [.755, .325, 0], .082, .064, 24, 6, { bi: .05 }); m.cyl([.752, .325, 0], [.757, .325, 0], .050, .050, 20, 11, { bi: 0 }); [.20, .44, .60].forEach((x) => m.cyl([x, .325, 0], [x + .016, .325, 0], x > .5 ? .098 : .108, x > .5 ? .095 : .108, 24, 6, { bi: .1 })); m.plaque(N, 2.6, .24, .43, .5, 2.6, s > 0 ? 13 : 9, .009); m.profil([[.34, .41], [.66, .40], [.80, .70], [.68, .72]], -.011, .011, 5, { b: .006 }); m.boite([.745, .715, 0], [.060, .007, .015], 6, { b: .003 }); }); });
+    // le train d'atterrissage
+    [[-.62, .13], [.02, .20], [.50, .17]].forEach(([x, z]) => T.forEach((s) => { m.cyl([x, .20, s * z * .75], [x + .02, .035, s * z * 1.12], .017, .013, 10, 6); m.cyl([x + .05, .19, s * z * .7], [x + .02, .075, s * z * 1.06], .008, .008, 8, 13); m.boite([x + .02, .008, s * z * 1.13], [.046, .012, .028], 6, { b: .004, t: [.25, .2] }); }));
+    // la soute ouverte sur le marché : un cadre, une cale éclairée, des caisses à contre-jour, le panneau rabattu en rampe
+    m.boite([-.06, .312, .232], [.178, .124, .022], 6, { b: .008 }); m.boite([-.06, .312, .2535], [.152, .100, .002], 14, { b: 0 }); [[-.165, .245, .026, .033], [-.10, .236, .030, .024], [.055, .250, .034, .038], [.050, .315, .024, .026], [-.155, .300, .018, .021]].forEach(([x, y, w, h], i) => m.boite([x, y, .262], [w, h, .010], [5, 6, 5, 9, 6][i], { b: .003 })); T.forEach((s) => m.boite([-.06 + s * .162, .312, .262], [.010, .118, .014], 13, { b: .003 })); m.boite([-.06, .428, .264], [.172, .010, .016], 13, { b: .003 }); m.boite([-.06, .418, .276], [.140, .003, .003], 7, { b: 0 });
+    m.dans({ p: [-.06, .200, .258], a: -Math.PI / 2, i: -.62 }, () => { m.boite([.165, -.008, 0], [.170, .008, .150], 5, { b: .004 }); for (let i = 0; i < 7; i++) m.boite([.040 + i * .044, .003, 0], [.004, .003, .130], 6, { b: 0 }); T.forEach((s) => m.boite([.165, .004, s * .142], [.160, .004, .004], 14, { b: 0 })); });
+  }));
+
+  // les voiles : une grande, couleur de terrain, du rocher à la poupe ; trois plus basses au-dessus du marché
+  voile(m, [[.16, .80, -.98], [1.00, .78, -.58], [.98, .60, .16], [.22, .64, -.02]], .085, 18, { mats: 0, n: 22 }); [[.98, .60, .16], [.22, .64, -.02]].forEach(([x, y, z]) => m.cyl([x + .03, 0, z + .05], [x, y + .02, z], .013, .008, 10, 6)); [[.16, .80, -.98], [1.00, .78, -.58]].forEach(([x, y, z]) => m.cyl([x, y - .22, z - .02], [x, y + .02, z], .013, .008, 10, 6));
+  voile(m, [[-.78, .25, .10], [-.30, .29, .14], [-.34, .22, .56], [-.80, .19, .50]], .040, 19); voile(m, [[-.22, .27, .30], [.24, .31, .28], [.27, .22, .74], [-.20, .20, .72]], .045, 18); voile(m, [[.36, .25, .26], [.74, .28, .22], [.76, .20, .60], [.38, .21, .66]], .035, 19);
+  [[-.66, .20, 0], [-.46, .22, 0], [-.68, .42, Math.PI], [-.44, .44, Math.PI], [-.10, .42, .1], [.12, .41, -.1], [-.09, .62, Math.PI], [.14, .63, 3.0], [.47, .32, .2], [.63, .31, 0], [.50, .53, 3.3], [.66, .50, 3.1]].forEach(([x, z, a], i) => etal(m, x, z, a, 200 + i));
+
+  // le rempart de fret, sa porte, les tôles dressées dans les trous
+  const teintes = [5, 6, 9, 5, 13, 5, 6, 9]; for (let i = 0; i < 19; i++) { const a = .62 + i * .212; if (Math.abs(a - Math.PI) < .19) continue; const R = 1.235 + .025 * Math.sin(i * 2.3), x = Math.cos(a) * R, z = Math.sin(a) * R, la = -a + Math.PI / 2 + (r() - .5) * .16, nv = [1, 2, 1, 2, 2, 1, 2, 1, 1, 2, 1, 2, 2, 1, 1, 2, 1, 2, 1][i]; for (let k = 0; k < nv; k++) caisse(m, x + (r() - .5) * .02 * k, k * .092, z + (r() - .5) * .02 * k, la + (r() - .5) * .10 * k, teintes[(i * 3 + k * 5) % 8]); if (i % 3 === 1) m.dans({ p: [Math.cos(a + .106) * (R + .035), 0, Math.sin(a + .106) * (R + .035)], a: -a - .106 }, () => { m.boite([0, .075, 0], [.007, .095, .058], 5, { b: .003, i: .16 }); m.boite([.012, .075, 0], [.004, .006, .056], 6, { b: 0, i: .16 }); }); }
+  m.dans({ a: Math.PI }, () => { T.forEach((s) => { for (let k = 0; k < 2; k++) m.dans({ p: [1.225, 0, s * (.215 + k * .10)] }, () => { m.boite([0, .125, 0], [.046, .125, .046], k ? 5 : s > 0 ? 9 : 6, { b: .005 }); [.02, .085, .165, .23].forEach((y) => m.boite([0, y, 0], [.0485, .005, .0485], 6, { b: 0 })); }); m.boite([1.225, .262, s * .265], [.050, .010, .100], 6, { b: .004 }); m.cyl([1.225, .27, s * .215], [1.225, .315, s * .215], .010, .008, 8, 6); m.cyl([1.225, .315, s * .215], [1.225, .335, s * .215], .014, .014, 12, 14); m.boite([1.272, .135, s * .175], [.003, .085, .003], 14, { b: 0 }); }); m.boite([1.225, .300, 0], [.030, .012, .185], 6, { b: .005 }); m.boite([1.240, .11, -.105], [.008, .11, .062], 13, { b: .004 }); [.05, .11, .17].forEach((y) => m.boite([1.250, y, -.105], [.004, .005, .060], 6, { b: 0 })); });
+
+  // le brouilleur : une embase, un mât, trois couronnes froides ; c'est lui qui rend le camp invisible
+  m.part(.9, () => m.dans({ p: [-.74, 0, -.42] }, () => { m.dalle(ngone(6, .115), 0, .07, 5, { k: .82, b: .008, mh: 6 }); cycle(3, (i, a) => m.dans({ a: -a }, () => m.profil([[.05, 0], [.175, 0], [.03, .28], [.01, .28]], -.008, .008, 6, { b: .003 }))); m.cyl([0, .06, 0], [0, .92, 0], .021, .013, 12, 13); [[.44, .105], [.60, .085], [.76, .064]].forEach(([y, q]) => { m.anneau([0, y, 0], q, .010, .012, 6, 7, 30); cycle(3, (i, a) => m.boite([Math.cos(a) * q * .5, y, Math.sin(a) * q * .5], [q * .5, .004, .006], 6, { b: 0, a: -a })); m.cyl([0, y - .02, 0], [0, y + .02, 0], .028, .028, 12, 5); }); m.cyl([0, .92, 0], [0, .96, 0], .018, .004, 10, 7); T.forEach((s) => m.boite([.15, .035, s * .10], [.045, .035, .030], 13, { b: .005, a: s * .3 })); }));
+  // l'aire des clients et sa navette
+  m.dans({ p: [.86, 0, .60], a: .5 }, () => { m.dalle(ngone(10, .200), -.02, .014, 6, { k: .96, b: .004, mh: 11 }); m.anneau([0, .016, 0], .165, .004, .003, 7, 7, 30); m.dans({ p: [0, .030, 0], a: .9 }, () => { const S = [[-.155, .010, .008, .008, .05], [-.11, .030, .022, .016, .052], [-.02, .042, .032, .022, .055], [.08, .036, .028, .020, .056], [.13, .024, .018, .014, .057]]; m.coque(S, 13, { n: 20, e: 2.6 }); m.plaque(S, 2.6, -.105, -.045, .6, 2.54, 8, .003); T.forEach((s) => { m.profil([[-.02, .050], [.12, .050], [.15, .056], [.05, .058]], s * .036, s * .125, 5, { b: .003 }); m.cyl([.06, .056, s * .105], [.155, .056, s * .105], .014, .011, 12, 6); m.cyl([-.05, .04, s * .022], [-.05, -.012, s * .034], .004, .004, 6, 6); m.cyl([.07, .04, s * .022], [.07, -.012, s * .034], .004, .004, 6, 6); }); }); });
+  // l'énergie de contrebande : des cellules en râtelier ; le groupe électrogène ; le guet
+  m.dans({ p: [-.46, 0, -.02], a: .1 }, () => { m.boite([0, .010, 0], [.110, .010, .036], 6, { b: .003 }); for (let i = 0; i < 6; i++) { m.cyl([-.088 + i * .035, .018, 0], [-.088 + i * .035, .082, 0], .012, .012, 12, 7); [.022, .078].forEach((y) => m.cyl([-.088 + i * .035, y, 0], [-.088 + i * .035, y + .010, 0], .0145, .0145, 12, 6)); } });
+  m.dans({ p: [.96, 0, .22], a: 1.2 }, () => { m.boite([0, .050, 0], [.095, .050, .050], 5, { b: .008, mh: 6 }); m.boite([-.02, .055, .051], [.050, .030, .002], 6, { b: 0 }); m.cyl([.06, .09, 0], [.06, .19, 0], .012, .010, 10, 6); m.cyl([-.05, .035, .085], [.06, .035, .085], .032, .032, 16, 9); });
+  m.part(.6, () => { const x = -.98, z = .56; treillis(m, [x, 0, z], [x, .46, z], .050, .036, 6, .006); m.dalle(ngone(6, .080), .455, .475, 6, { b: .003 }); cycle(6, (i, a) => m.boite([x + Math.cos(a) * .072, .505, z + Math.sin(a) * .072], [.003, .028, .040], 5, { b: 0, a: -a })); }, .6);
+  conteneurs(m, .06, .92, -.05, 3, 2, 91); conteneurs(m, -.62, .72, .4, 2, 2, 92); gare(m, -.92, .10, .2); gare(m, -.98, -.10, -.1); gare(m, .46, .88, 2.6); gare(m, -.28, .90, 1.2);
+  return { ...m.fini(), h: 1.05, fumees: [[.96, .20, .27, .05]], canons: [[-1.225, .27, .265, .16], [-1.225, .27, -.265, .16], [-.50, .185, 1.12, .16], [.44, .185, 1.15, .15], [...crete(-2.12), .16], [...crete(-.92), .16]] };
+}

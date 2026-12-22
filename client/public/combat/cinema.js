@@ -25,7 +25,7 @@ const CIELS = {
 };
 /** L'herbe de chaque lieu : combien de plaques, quelle taille, quelle couleur. */
 const HERBES = { 'teide-ete': { n: 240, k: 1, u: { uPeint: [1.05, 1.0, .72] } }, 'teide-essaim': { n: 90, k: .8, u: { uPeint: [1.15, 1.05, 1.0] } }, aliare: { n: 150, k: .95, u: { uPeint: [1.35, .72, .42] } }, celean: { n: 200, k: 1.05, u: { uPeint: [.72, .92, .88] } } };
-const SOIR = { soleil: norme([-.80, .17, -.50]), solc: [4.9, 2.2, .98], haut: [.046, .082, .205], bas: [.50, .26, .21], terre: [.045, .034, .040], brume: 1.0, cirrus: 1, etoiles: .5, expo: 1.22 };
+const SOIR = { soleil: norme([-.80, .21, -.50]), solc: [5.6, 2.75, 1.35], haut: [.075, .125, .285], bas: [.60, .34, .28], terre: [.085, .062, .066], brume: .85, cirrus: 1, etoiles: .5, expo: 1.30 };
 
 /** Les données du jeu, contrôlées : un combat étrange doit rester visible, un combat illisible doit le dire. */
 function lireCombat() {
@@ -49,7 +49,7 @@ async function modeles(R) {
     if (n === 'inf') return M.charge(n, 'machine', 1, { uRigide: 1, uSale: .45, uEch: .5, uAncre: 0 }, marine());
     if (['gru', 'cra', 'beh', 'ail'].includes(n)) return M.charge(n, 'vif', 1, { uDens: n === 'beh' ? 1.5 : 1.25 });
     if (n === 'casemate') return M.modele(n, VIL.casemate(), 'machine', 2, { uSale: .25 });
-    if (VIL[n]) return M.modele(n, VIL[n](), 'machine', 4, { uVille: INFRAS[n] || n === 'bastion' ? 2 : n === 'metropole' || n === 'capitale' ? 1.2 : 1, uSale: INFRAS[n] ? .20 : n === 'metropole' || n === 'capitale' ? .16 : .35, uFen: n === 'metropole' ? [.0080, .0100] : n === 'capitale' ? [.0095, .0135] : INFRAS[n] ? [.014, .020] : [.030, .040], uEch: n === 'metropole' ? .9 : 1.1, ...(['barrage', 'superviseur', 'borne'].includes(n) ? { uDens: .98 } : {}) });
+    if (VIL[n]) return M.modele(n, VIL[n](), 'machine', 4, { uVille: INFRAS[n] ? 2 : n === 'metropole' || n === 'capitale' ? 1.2 : 1, uSale: INFRAS[n] ? .20 : n === 'metropole' || n === 'capitale' ? .16 : .35, uFen: n === 'metropole' ? [.0080, .0100] : n === 'capitale' ? [.0095, .0135] : INFRAS[n] ? [.014, .020] : [.030, .040], uEch: n === 'metropole' ? .9 : 1.1, ...(['barrage', 'superviseur', 'borne', 'repaire'].includes(n) ? { uDens: .98 } : {}) });
     return M.modele(n, VEH[n](), 'machine', 2, { uSale: VEH[n].name === 'tourelle' ? .5 : ['faucon', 'frelon', 'valkyrie'].includes(n) ? .12 : 1 });
   })())));
 }
@@ -209,7 +209,7 @@ function dessine() {
   if (s?.genre === 'colonie' && !(s.tombe && B.t - s.tombe > .5)) domes.push({ c: [s.x, s.y + .17 * s.k, s.z, .463 * s.k], verre: 1 }); if (s?.dome) { const q = s.dome.tt ? (B.t - s.dome.tt) / 1.5 : 0; if (q < 1) domes.push({ c: [s.x, s.y - .1, s.z, s.bouclier], force: Math.max(.05, s.dome.force), tombe: q, coups: s.coups }); }
   if (s?.genre === 'superviseur' && !s.tombe) domes.push({ c: [s.x, s.y + 1.86 * s.k, s.z, .200 * s.k], verre: 1 });
   if (B.tr) for (const [x, y, z] of B.tr.tours) domes.push({ c: [x, y + 1.86 * B.tr.k, z, .200 * B.tr.k], verre: 1 });
-  M.rendu({ lac: B.sol.lac && [B.sol.lac.x, B.sol.lac.z, B.sol.lac.ca, B.sol.lac.sa], lacK: [s?.genre === 'barrage' ? 1 : 0, 0, 0, 0], crue: s?.breche && B.t - s.breche > .7 ? [B.t - s.breche - .7, B.sol.lac.y, B.sol.lac.bx, B.sol.lac.bz] : null, cam, temps: B.t, milieu: s ? [s.x * .35, s.y, 0] : B.tr ? [B.tr.ox, B.h(B.tr.ox, 0) + 2, 0] : [0, B.h(0, 0), 0], ciel, lum: { p: E.Lp, c: E.Lc }, domes, effets: E, brules: E.brules, mucus: s?.genre === 'ruche' ? [s.x, s.z, 12, 1] : [0, 0, 0, 0], dalle: s && s.genre !== 'ruche' && s.genre !== 'barrage' ? [s.x, s.z, s.r * (s.genre === 'bastion' ? 1.10 : s.genre === 'colonie' ? 1.07 : 1.08), 1] : [0, 0, 0, 0], terre: ta, flash: E.flash, fondu: 1 - lisse(0, .7, B.t) });
+  M.rendu({ lac: B.sol.lac && [B.sol.lac.x, B.sol.lac.z, B.sol.lac.ca, B.sol.lac.sa], lacK: [s?.genre === 'barrage' ? 1 : 0, 0, 0, 0], crue: s?.breche && B.t - s.breche > .7 ? [B.t - s.breche - .7, B.sol.lac.y, B.sol.lac.bx, B.sol.lac.bz] : null, cam, temps: B.t, milieu: s ? [s.x * .35, s.y, 0] : B.tr ? [B.tr.ox, B.h(B.tr.ox, 0) + 2, 0] : [0, B.h(0, 0), 0], ciel, lum: { p: E.Lp, c: E.Lc }, domes, effets: E, brules: E.brules, mucus: s?.genre === 'ruche' ? [s.x, s.z, 12, 1] : [0, 0, 0, 0], dalle: s && s.genre !== 'ruche' && s.genre !== 'barrage' && !s.sauvage ? [s.x, s.z, s.r * (s.genre === 'bastion' ? 1.10 : s.genre === 'colonie' ? 1.07 : 1.08), 1] : [0, 0, 0, 0], terre: ta, flash: E.flash, fondu: 1 - lisse(0, .7, B.t) });
 }
 function avance(dt) { B.pas(dt); }
 let der = 0; const temps = [];
