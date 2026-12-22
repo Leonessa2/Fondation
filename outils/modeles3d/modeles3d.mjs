@@ -2,17 +2,16 @@
 //  - créatures et gardes : outils/unites-replay.html (mêmes formes, même animation : une matrice par forme et par image) ;
 //  - la colonie : maquettes/audit-ui/v4/sources/colonie_rendu.html (v17 validée, mêmes volumes, même programme de matières).
 // Écrit client/public/combat/m3/<nom>.bin et client/public/combat/m3/colonie-matieres.js.   usage : node outils/modeles3d/modeles3d.mjs [noms…]
-import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { simplifie } from './simplifie.mjs';
 import { ESSAIM } from './essaim.mjs';
 import { patte, unites } from './unites.mjs';
 import { gestes } from './gestes.mjs';
-const ICI = dirname(fileURLToPath(import.meta.url)), SORTIE = join(ICI, '../../client/public/combat/m3'), EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+import { ouvre } from './navigateur.mjs';
+const ICI = dirname(fileURLToPath(import.meta.url)), SORTIE = join(ICI, '../../client/public/combat/m3');
 mkdirSync(SORTIE, { recursive: true });
 const lire = (f) => readFileSync(join(ICI, f), 'utf8').replace(/\r\n/g, '\n');
 /** La foulée des sprites est trop courte pour la 3D : le corps glisserait sur ses pattes. */
@@ -64,9 +63,9 @@ const LISTE = [() => creature('gru', .0078, 26000, 3200), () => creature('ail', 
   () => colonie('colonie', 0, .0050, 170000, 32000), () => colonie('colonie_ruine', 3, .0066, 100000, 24000)];
 
 /** La page est servie sur ce poste et rend son résultat par envoi : les versions récentes d'Edge ne rendent plus rien avec --dump-dom. */
-const edge = (html, image) => new Promise((ok, non) => { const d = mkdtempSync(join(tmpdir(), 'm3-')); let p, to; const fin = (e, r) => { clearTimeout(to); srv.close(); p?.kill(); setTimeout(() => { try { rmSync(d, { recursive: true, force: true }); } catch { /* le navigateur garde parfois un fichier un instant */ } }, 400); e ? non(e) : ok(r); };
+const edge = (html, image) => new Promise((ok, non) => { let ferme, to; const fin = async (e, r) => { clearTimeout(to); srv.close(); await ferme?.(); e ? non(e) : ok(r); };
   const srv = createServer((q, s) => { if (q.method === 'POST') { const b = []; q.on('data', (x) => b.push(x)); q.on('end', () => { s.end('ok'); const t = Buffer.concat(b).toString(); t.startsWith('RESULTAT') ? fin(null, JSON.parse(t.slice(8))) : fin(Error(t.slice(0, 4000))); }); } else if (q.url === '/image' && image) s.end(readFileSync(image)); else if (q.url === '/') { s.setHeader('content-type', 'text/html;charset=utf-8'); s.end(html); } else { s.statusCode = 404; s.end(); } });
-  srv.listen(0, '127.0.0.1', () => { p = spawn(EDGE, ['--headless=new', '--ignore-gpu-blocklist', '--use-angle=vulkan', `--user-data-dir=${join(d, 'profil')}`, 'http://127.0.0.1:' + srv.address().port + '/'], { stdio: 'ignore' }); to = setTimeout(() => fin(Error('délai dépassé')), 540000); }); });
+  srv.listen(0, '127.0.0.1', () => { ferme = ouvre('http://127.0.0.1:' + srv.address().port + '/', { angle: 'vulkan' }); to = setTimeout(() => fin(Error('délai dépassé')), 540000); }); });
 const demi = new DataView(new ArrayBuffer(4)), f16 = (v) => { demi.setFloat32(0, v); const x = demi.getUint32(0), s = (x >> 16) & 0x8000; let e = ((x >> 23) & 255) - 112, m = (x >> 13) & 1023; if (e <= 0) return s; if (e > 30) { e = 30; m = 1023; } return s | (e << 10) | m; };
 const BR = Number(process.env.BROUILLON) || 1;
 async function ecrit(o) { const t0 = Date.now(); if (BR > 1) o = { ...o, pas: o.pas * BR, tri: Math.round(o.tri / BR), bas: Math.round(o.bas / BR) };
