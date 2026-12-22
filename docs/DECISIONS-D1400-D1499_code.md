@@ -621,3 +621,15 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Correction** : à la construction, `client/outils/ranger-replay.mjs` range tous les fichiers du replay dans `/combat/<version>/`, un nom tiré de leur contenu. Les pages gardent leur adresse et ne sont jamais gardées en mémoire.
 - **Vérifié en local** : le même navigateur passe de la version fea308c7 à la nouvelle sans rien vider ; changement de scène, combat au format du jeu, repli sur l’ancien replay ; svelte-check et construction propres.
 - Même faiblesse, pas corrigée : les scripts de la Façonneuse (`/faconneuse/`).
+
+**D1499 · 22/12/2026 · Replay 3D : la colonie à sa vraie taille, un nouveau bouclier, l'Essaim par les airs, des plans fixes** (Preda, 22/12 : « ton objectif c'est ameliorer les modeles 3D et scene. Il faut aussi faire des combat de zerg aerien contre la colonnie. pas besoin de laisser la camera libre, les combat peuvent etre sur plans fixe […] elles longe le bouclier plutot que l'attaquer. La colonnie devrai a etre une plus grosse echelle », puis « un plus jolie bouclier aussi »). Codé sur la branche `rendu-3d`, pas envoyé. Aspect PROVISOIRE, à valider par Preda.
+- **Échelle** : la colonie fait 300 m de large et les troupes y sont ramenées à 0,44 de leur taille. Portes, étages, garde-corps, lampes et véhicules garés suivent la même mesure.
+- **Assaut du bouclier** : chaque assaillant va droit sur un point du bouclier et le frappe de face. Mesuré sur deux scènes : 218 unités relevées au contact, 184 de face, 6 qui longent encore.
+- **Bouclier** : coque de cellules hexagonales, onde à chaque impact, reflets du ciel, couleur qui passe du bleu au lilas puis au rose avec l'usure, fissures, et rupture par morceaux depuis le point touché.
+- **Essaim par les airs** : deux créatures nouvelles, le cracheur ailé (`cral`) et le béhémoth ailé (`beha`), avec leurs gestes. Dans le jeu, la gargouille et le cafard ailé prennent le premier dessin, l'outre le second ; la nuée garde l'ailé. Deux scènes nouvelles : « Assaut aérien » et « Assaut général ».
+- **Plans fixes** : la caméra est posée à chaque plan. Le décor est peint une fois puis rafraîchi par sixièmes. Six cadrages nouveaux, dont l'assaut vu du rempart ; la caméra cherche un endroit dégagé pour ne jamais entrer dans un mur.
+- **Coût** (RTX 2080 Super, 1920 × 1080, qualité 1, carte partagée avec d'autres programmes) : assaut général 13 à 17 ms contre 17,4 ; base 10,7 ms contre 16,6.
+- **Vérifié** : décor gardé contre décor repeint sur les 21 scènes, sans erreur ; 34 combats au hasard : une image vide, deux instants où l'unité suivie sort du cadre ; quatre formats d'écran, qualités 0, 2 et 4 ; types et construction du client propres sur une copie du commit réuni avec `main` (moteur identique à d7ccbc45, construction 296). **Pas vu** : un petit PC, un vrai téléphone.
+- **Leçon** : ne pas recopier une carte d'ombre en tableau d'une image à l'autre (`blitFramebuffer` de profondeur) : la copie échoue sans erreur et peint des taches. Deux cartes lues séparément.
+
+> Plage pleine : la suite des décisions de Code va dans **D1700–D1799** (PROVISOIRE, à confirmer par Preda).
