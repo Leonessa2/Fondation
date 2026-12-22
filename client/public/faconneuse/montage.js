@@ -2766,7 +2766,7 @@ function vueTactileBras() {
     liste.innerHTML = '';
     for (const [nom, p, rythme] of cartes) {
       const part = partB(rythme), la = meme(p, JB.sauve || JB.usine), vu = meme(p, montre);
-      const b = el('button', 'tac' + (la ? ' pris' : ''), '<b>' + nom + ' ' + starsB(etoilesB(part)) + '</b><span>' + fmt(rythme) + ' pas par pièce · ' + foisB(part) + ' contre l’usine · ' + plusB(part) + ' d’objets</span><span class="tac-etat">' + (la ? 'En place' : vu ? 'Toucher pour sauvegarder' : 'Regarder') + '</span>');
+      const b = el('button', 'tac' + (la ? ' pris' : ''), '<b>' + nom + ' ' + starsB(etoilesB(part)) + '</b><span>' + fmt(rythme) + ' pas par pièce' + (part < 1 ? ' · ' + foisB(part) + ' contre l’usine · ' + plusB(part) + ' d’objets' : '') + '</span><span class="tac-etat">' + (la ? 'En place' : vu ? 'Toucher pour sauvegarder' : 'Regarder') + '</span>');
       b.setAttribute('aria-pressed', vu);
       b.onclick = () => {
         if (!vu) { montre = p; joue(); dessine(); return; }
