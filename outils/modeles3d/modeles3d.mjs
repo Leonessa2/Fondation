@@ -1,7 +1,7 @@
 // D1463 : les modèles 3D du replay de combat, tirés des sculptures en champ de distance :
 //  - créatures et gardes : outils/unites-replay.html (mêmes formes, même animation : une matrice par forme et par image) ;
-//  - la colonie : maquettes/audit-ui/v4/sources/colonie_rendu.html (v17 validée, mêmes volumes, même programme de matières).
-// Écrit client/public/combat/m3/<nom>.bin et client/public/combat/m3/colonie-matieres.js.   usage : node outils/modeles3d/modeles3d.mjs [noms…]
+//  - la colonie, elle, est montée au chargement depuis D1494 (client/public/combat/cinema-colonie.js) : plus aucun fichier à fabriquer.
+// Écrit client/public/combat/m3/<nom>.bin.   usage : node outils/modeles3d/modeles3d.mjs [noms…]
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -17,7 +17,7 @@ mkdirSync(SORTIE, { recursive: true });
 const lire = (f) => readFileSync(join(ICI, f), 'utf8').replace(/\r\n/g, '\n');
 /** La foulée des sprites est trop courte pour la 3D : le corps glisserait sur ses pattes. */
 const allonge = (s) => [['e.marche?.30:0,.13', 'e.marche?.52:0,.17'], ['e.marche?.24:0,.12', 'e.marche?.40:0,.16'], ['(e.marche?.26*', '(e.marche?.42*'], ['X=k*.20,Y=l*.11', 'X=k*.31,Y=l*.15']].reduce((t, [a, b]) => { if (!t.includes(a)) throw Error('foulée absente : ' + a); return t.replace(a, b); }, s);
-const UNITES = allonge(lire('../unites-replay.html')), COLONIE = lire('../../../maquettes/audit-ui/v4/sources/colonie_rendu.html'), PAGE = lire('extraire.html');
+const UNITES = allonge(lire('../unites-replay.html')), PAGE = lire('extraire.html');
 const entre = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); if (i < 0 || j < 0) throw Error('repère absent : ' + a + ' / ' + b); return s.slice(i, j); };
 
 /* ---- créatures */
@@ -34,7 +34,7 @@ void habit(vec3 p,vec3 n,out vec3 a,out float lu,out float ma){scene(p);int im=m
     // la faux : brune et laquée à la racine et sur le dos, ambrée au milieu, ivoire au fil et à la pointe
     if(int(C[im].x)==6&&D[im].y<.5){vec3 ba=B[im].xyz-A[im].xyz,nn=normalize(cross(ba,vec3(0.,1.,0.))+vec3(0.,0.,1e-5)),u=normalize(cross(nn,ba));float h=clamp(dot(p-A[im].xyz,ba)/dot(ba,ba),0.,1.),w=mix(A[im].w,B[im].w,h),s=dot(p-A[im].xyz-ba*h,u)/w,l=1.-smoothstep(.008,.060,r/uRel+(n1-.5)*.012),f=clamp(l*.75+smoothstep(.15,-.85,s)*.62-.16,0.,1.);a=mix(mix(vec3(.060,.030,.036),vec3(.300,.165,.095),smoothstep(0.,.45,f)),vec3(.700,.560,.400),smoothstep(.40,1.,f))*(.82+.36*n2);}}
   else if(m==3){a=uGlande*.30;lu=.55;}else if(m==4){a=vec3(1.,.5,.12);lu=1.;}else if(m==7){a=vec3(.25,.75,1.);lu=1.;}
-  else if(m==6&&cre){a=mix(vec3(.16,.050,.050),vec3(.30,.13,.09),n1);lu=.0;}else if(m==5)a=vec3(.20,.21,.20);else if(m==9)a=vec3(.10,.42,.75);else if(m==8)a=vec3(.02,.03,.04);else a=vec3(.045,.048,.054);if(m==6&&cre)ma=0.;}
+  else if(m==6&&cre){a=mix(vec3(.16,.050,.050),vec3(.30,.13,.09),n1);lu=.0;}else if(m==5)a=vec3(.20,.21,.20);else if(m==9)a=vec3(.10,.42,.75);else if(m==8)a=vec3(.02,.03,.04);else a=vec3(.045,.048,.054);}
 vec4 os(vec3 p){float d0=9.,d1=9.;int i0=0,i1=0;for(int i=uZero;i<N;i++){float q=prim(i,p);if(q<d0){d1=d0;i1=i0;d0=q;i0=i;}else if(q<d1){d1=q;i1=i;}}return vec4(float(i0),float(i1),.5*smoothstep(.07,.0,d1-max(d0,0.)),0.);}`;
 const G3 = (g) => { const f = (p) => { let [x, y, z] = p, c = Math.cos(g[0]), s = Math.sin(g[0]);[x, y] = [x * c + y * s, y * c - x * s]; c = Math.cos(g[1]); s = Math.sin(g[1]);[x, z] = [x * c + z * s, z * c - x * s]; c = Math.cos(g[2]); s = Math.sin(g[2]);[y, z] = [y * c + z * s, z * c - y * s]; return [x, y, z]; }; const a = f([1, 0, 0]), b = f([0, 1, 0]), c = f([0, 0, 1]); return [[a[0], b[0], c[0]], [a[1], b[1], c[1]], [a[2], b[2], c[2]]]; };
 const mul = (A, B) => A.map((l) => [0, 1, 2].map((j) => l[0] * B[0][j] + l[1] * B[1][j] + l[2] * B[2][j])), tra = (A) => [0, 1, 2].map((i) => [0, 1, 2].map((j) => A[j][i]));
@@ -52,18 +52,7 @@ const creature = (t, pas, tri, bas, rel = 1) => { const mo = MOD[t], L = mo.f({ 
   const { clips, F } = gestes(t, mo.f, L, os), total = F.length / 12 / n;
   return { nom: t, glsl: GLSL_U, u, ent: ['N', 'uZero'], min, max, pas, tri, bas, ao: 2.4, os: { n, total, clips, F } }; };
 
-/* ---- colonie */
-const FSC = entre(COLONIE, 'const FS = `', 'vec3 shadeSolid(').replace(/^const FS = `#version 300 es\s*precision highp float;/, '').replace(/\$\{SS\}/g, '1').replace('out vec4 oCol;', '');
-const VILLE = FSC.replace('vec2 res=vec2(p.y,0.);', 'vec2 res=vec2(1e5,0.);').replace('  if(win){', '  if(false){').replace('float D=0.17;', 'float D=0.17;/*plateau*/') + `
-float carte(vec3 p){gNoDome=true;return max(map(p).x*.9,-p.y-.01);}
-void habit(vec3 p,vec3 n,out vec3 a,out float lu,out float ma){gNoDome=true;ma=map(p).y;float g;a=clamp(albedo(p,n,ma,g),0.,1.);lu=0.;}
-vec4 os(vec3 p){return vec4(0.);}`;
-const S19 = (v) => v.map((x) => Math.pow(x / 255, 1.9)), MU = [[34, 8, 28], [90, 18, 56], [132, 32, 86], [212, 78, 150], [244, 150, 198], [22, 5, 20]].map(S19);
-const colonie = (nom, etat, pas, tri, bas) => ({ nom, glsl: VILLE, min: [-1.3, -.015, -1.25], max: [1.3, .87, 1.25], pas, tri, bas, ao: 2.2, poidsMat: 1,
-  tex: { src: join(ICI, '../../client/src/images/carte/teide.webp'), rect: [2720, 1576, 256, 256] }, ent: ['uZero', 'uEtat', 'uSaison', 'uMode', 'uMuTex'],
-  u: { uZero: 0, uEtat: etat, uSaison: 1, uMode: 0, uMuTex: 3, uAz: 0, uSable: [.62, .46, .30], uTint: [1, 1, 1], uExpo: 1, uOmb: [0, 0, 0], uSunT: [1, 1, 1], uMuC0: MU[0], uMuC1: MU[1], uMuC2: MU[2], uMuV: MU[3], uMuP: MU[4], uMuB: MU[5] } });
-const LISTE = [() => creature('gru', .0078, 26000, 3200), () => creature('ail', .0078, 20000, 3000), () => creature('cra', .0088, 30000, 3800), () => creature('beh', .0112, 42000, 5200, 1.7), () => ({ nom: 'inf', os: 1, squelette: 1 }), ...ESSAIM,
-  () => colonie('colonie', 0, .0050, 170000, 32000), () => colonie('colonie_ruine', 3, .0066, 100000, 24000)];
+const LISTE = [() => creature('gru', .0078, 26000, 3200), () => creature('ail', .0078, 20000, 3000), () => creature('cra', .0088, 30000, 3800), () => creature('beh', .0112, 42000, 5200, 1.7), () => ({ nom: 'inf', os: 1, squelette: 1 }), ...ESSAIM];
 
 /** La page est servie sur ce poste et rend son résultat par envoi : les versions récentes d'Edge ne rendent plus rien avec --dump-dom. */
 const edge = (html, image) => new Promise((ok, non) => { let ferme, to; const fin = async (e, r) => { clearTimeout(to); srv.close(); await ferme?.(); e ? non(e) : ok(r); };
@@ -90,7 +79,3 @@ function gestesSeuls(o) { const p = join(SORTIE, o.nom + '.bin'), b = readFileSy
 function squelette(o) { const rep = Object.assign(OS_MARINE.slice(), { os: OS_MARINE }), { clips, F } = gestes(o.nom, null, rep, null), T = new Uint16Array(F.length); F.forEach((v, i) => { T[i] = f16(v); }); const pad = (x) => Buffer.concat([x, Buffer.alloc((4 - x.length % 4) % 4)]), q = pad(Buffer.from(T.buffer)), total = F.length / 12 / rep.length, j = pad(Buffer.from(JSON.stringify({ nv: 0, big: false, mil: [0, 0, 0], dem: 1, haut: 0, bas: 0, os: { n: rep.length, total, clips }, tailles: [0, 0, 0, q.length], bruts: [0, 0, 0, T.length * 2] }) + '   ')), h = Buffer.alloc(4); h.writeUInt32LE(j.length); writeFileSync(join(SORTIE, o.nom + '.bin'), Buffer.concat([h, j, q])); console.log(o.nom, rep.length, 'os,', total, 'images', (q.length / 1024).toFixed(0) + ' Ko'); }
 const veut = process.argv.slice(2), seuls = veut[0] === 'gestes'; if (seuls) veut.shift();
 for (const f of LISTE) { const o = f(); if (!veut.length || veut.includes(o.nom)) { if (o.squelette) squelette(o); else if (seuls) { if (o.os) gestesSeuls(o); } else await ecrit(o); } }
-// Le programme de matières de la colonie, pour le replay : les fonctions de la maquette, telles quelles, sans l'Essaim ; map() y sert à lire la matière exacte sous chaque pixel.
-if (!seuls && (!veut.length || veut.includes('matieres'))) { const T = (a, b) => entre(FSC, a, b), d = VILLE.indexOf('// bloc courbe : morceau'), carteV = VILLE.slice(d, VILLE.indexOf('\n}', VILLE.indexOf('vec2 map(vec3 p)')) + 2);
-  const g = ['#define PI 3.14159265', 'const float D=0.17;const float DR=0.47;const int uEtat=0,uSaison=1;const float uAz=0.;uniform vec3 uSable;', 'const vec3 uMuC0=vec3(0.),uMuC1=vec3(0.),uMuC2=vec3(0.),uMuV=vec3(0.),uMuP=vec3(0.),uMuB=vec3(0.);float muT3(vec3 q,vec3 n){return 0.;}vec3 muRamp(float l){return vec3(0.);}', T('float h11(float n)', 'float sdBox('), T('vec2 vor(vec2 x)', '// bloc courbe : morceau'), 'bool gNoDome=true;const int uZero=0;float muL(vec2 u){return 0.;}', T('float sdBox(', 'float muL(vec2 uv)'), T('float strand(', 'vec2 vor(vec2 x)'), carteV, FSC.slice(FSC.indexOf('vec3 albedo(vec3 p')) ].join('\n');
-  writeFileSync(join(SORTIE, 'colonie-matieres.js'), '// Fichier produit par outils/modeles3d/modeles3d.mjs depuis colonie_rendu.html (v17) : ne pas modifier.\nexport const COLONIE_GLSL=' + JSON.stringify(g) + ';\n'); }

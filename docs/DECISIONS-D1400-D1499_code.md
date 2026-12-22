@@ -594,3 +594,24 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 - **Vérifié** : 48 combats au hasard sans erreur (12 sur la version finale), les 18 scènes photographiées, les cinq niveaux de qualité, 1366 × 768, 1024 × 768 et 390 × 844 ; svelte-check et construction propres.
 - **Cadence** : mesurée en alternance avec la version de D1489, carte graphique occupée par d’autres programmes. Écart : 1 à 2 ms sur 40. Pas de mesure sur carte libre.
 - **Pas vu** : un petit PC, un vrai téléphone.
+
+**D1494 · 22/12/2026 · Replay 3D : la colonie attaquée est refaite** (Preda, 22/12 : « commence par la colonnie qui ce fait attaquer tres regulierement »). Codé, pas encore envoyé. Aspect PROVISOIRE, à valider par Preda.
+- Même plan que la colonie v17 : dôme au centre, base ronde, porte face à l’attaquant. Tout est remonté en pièces dures au chargement (`cinema-colonie.js`), et non plus tiré du dessin de la carte.
+- **Chaque quartier a sa fonction** : caserne, centrale, fonderie, foreuse, spatioport, radar, serres, raffinerie, entrepôt, logements, tour de commandement ; parc et arbres sous le dôme. L’enceinte porte six pylônes de bouclier et huit bastions à tourelle.
+- **Dégâts lisibles** : les vitres du dôme cassent à mesure que la base perd de la vie, et les lumières s’éteignent quartier par quartier en vacillant.
+- Les fichiers de l’ancienne colonie sont retirés (5,9 Mo). La colonie v17 de la carte n’est pas touchée.
+
+**D1495 · 22/12/2026 · Replay 3D : les plans larges mènent le film** (Preda, 22/12 : « si garder des plans large et eloignée peut donner l'illusion et renforcer la qualité on peut essayer de ne faire que ça, a toi de jugger »). Codé.
+- Plus aucun plan au ras du sol. Trois plans larges nouveaux : travelling le long du champ de bataille, grue qui découvre le but, mêlée vue d’en haut.
+- Mesuré sur les tirages : un tiers des plans environ suit une unité, de plus haut et de plus loin qu’avant ; les autres sont larges. Une coupe toutes les trois secondes environ.
+- L’ouverture se place derrière les appareils volants au lieu de passer au milieu.
+
+**D1496 · 22/12/2026 · Replay 3D : l’Essaim.** Codé. Aspect PROVISOIRE.
+- **Cracheur** : la poche d’acide a une peau, des veines et un liquide éclairé de l’intérieur. **Ailé** : ses ailes sont de vraies membranes nervurées, que le soleil traverse. **Chair** : marbrée, moins rouge.
+- **Colonie infestée** (D694, D1127) : quand l’Essaim fait tomber la base à 0 %, le mucus pousse par la porte et monte sur les ruines. Rien de tel si la base tient ou si l’attaquant est humain.
+
+**D1497 · 22/12/2026 · Replay 3D : effondrements allégés, contrôles.** Codé.
+- Un ouvrage qui s’effondre était redessiné neuf fois en entier ; chaque bloc ne dessine plus que ses morceaux. Vaut pour tous les ouvrages qui tombent en blocs.
+- **Cadence** à vue fixe (RTX 2080 Super, 1920 × 1080, qualité 1) : colonie debout 19,4 ms contre 19,2 en ligne ; colonie qui tombe 32,2 ms contre 33,9 (42 avant la découpe). En combat complet, les mesures variaient trop (carte graphique partagée) pour conclure.
+- **Vérifié** : 74 combats au hasard différents, dont 27 rejoués sur la version finale, sans erreur ni sujet perdu ; les 18 scènes photographiées ; 1366 × 768, 1024 × 768, 390 × 844 et 844 × 390 ; qualités 0, 1, 3 et 4 ; la scène « Essaim contre ta base » jouée dans le navigateur sans erreur.
+- **Pas fait** : la vérification complète d’avant envoi (Rust, types, construction du client) ; elle se fera au moment d’envoyer. **Pas vu** : un petit PC, un vrai téléphone.
