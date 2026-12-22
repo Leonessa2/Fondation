@@ -153,6 +153,10 @@ pub struct EtatBase {
     /// D1625 : les matériaux mis de côté pour les prochaines améliorations, dans l'ordre où le colon les a demandées.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub preparations: Vec<crate::preparations::Preparation>,
+    /// D1627 : les objets sortis du Constructeur et les paliers de fusion atteints, avec l'instant de la première fois.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(type = "Record<string, number>", optional)]
+    pub sorties_faites: BTreeMap<String, i64>,
     /// D1616 : les commandes du jour du Worker.
     #[serde(
         default,
@@ -997,6 +1001,7 @@ impl EtatBase {
             lignes_faconneuse: Vec::new(),
             plans_faconneuse: BTreeMap::new(),
             preparations: Vec::new(),
+            sorties_faites: BTreeMap::new(),
             commandes_jour: Default::default(),
             faconneuse_paralleles: Vec::new(),
             moules_postes: Vec::new(),

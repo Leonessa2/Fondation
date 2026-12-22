@@ -3220,6 +3220,17 @@
       "rang": "Rang"
     },
     "montee": { "niveau": "Niveau {n}" },
+    "moment": {
+      "premiere": "Première sortie du Constructeur",
+      "fusion": "Fusion réussie",
+      "fusion_nom": "{nom} niveau {n}",
+      "fusion_vaut": "L’équivalent de {n} kits de niveau 1, réunis en un seul.",
+      "compose": "Monté avec",
+      "aussi": "Aussi pour la première fois : {liste}.",
+      "collection": "Collection : {n} / {total}",
+      "continuer": "Continuer",
+      "entree": "Entrée"
+    },
     "fin_chapitre": {
       "termine": "Chapitre {n} sur {total} terminé",
       "suite": "Ensuite : {titre}",
@@ -6299,6 +6310,7 @@
       "garder_changer": "Changer",
       "garder_aide": "Le bras relance ce produit quand il en reste la moitié.",
       "prets": "Prêts",
+      "deja_monte": "Déjà monté au moins une fois",
       "chercher": "Chercher un produit",
       "aucun_nom": "Aucun produit de ce nom.",
       "aucun_pret": "Rien de prêt : il manque des matières pour chaque produit.",
@@ -8595,6 +8607,7 @@
       "location": "Location",
       "recherche": "Recherche",
       "recherche_finie": "Recherche finie : {nom}.",
+      "premiere_sortie": "Première fois : {nom}.",
       "preparation_finie": "{nom} : tous les matériaux du prochain niveau sont réunis.",
       "location_robots": "Fin de location : {n} ROBX quittent la Foreuse.",
       "location_tourelles": "Fin de location : {n} tourelle(s) d’Open Security repartent.",

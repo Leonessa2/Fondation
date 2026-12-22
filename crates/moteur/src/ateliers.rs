@@ -492,6 +492,7 @@ fn attendue(d: &Donnees, etat: &EtatBase, sortie: &stockage::Compartiment) -> bo
 
 /// Ce que font les ateliers entre deux pas de calcul : le Bras range et recharge, la file avance, les consignes repartent.
 pub fn suivre(d: &Donnees, etat: &mut EtatBase) {
+    crate::sorties::suivre(d, etat);
     // D1625 : les améliorations qu'il prépare se servent avant les ateliers.
     crate::preparations::servir(d, etat);
     servir_raffinerie(d, etat);
@@ -807,7 +808,7 @@ pub(crate) mod tests {
         etat
     }
 
-    fn lancer_ici(
+    pub(crate) fn lancer_ici(
         etat: &mut EtatBase,
         b: IdBatiment,
         r: &str,

@@ -28,6 +28,8 @@ pub struct ReglesKits {
     /// Ce qu'il brûle : une cellule par tranche de `unites_par_cellule` kits de niveau 1 ajoutés au plus gros.
     pub cellule: String,
     pub unites_par_cellule: u32,
+    /// D1627 : la première fusion à chaque multiple de ce niveau se fête à l'écran.
+    pub palier_fete: u32,
     #[serde(rename = "kit")]
     pub kits: Vec<Kit>,
 }
@@ -203,6 +205,10 @@ pub fn fusionner(d: &Donnees, etat: &mut EtatBase, kit: &str, niveau: u32) -> Re
         etat.ajouter(&objet(kit, *n), f64::from(*q));
     }
     etat.ajouter(&objet(kit, niveau), 1.0);
+    // D1627 : un palier atteint pour la première fois se fête.
+    if niveau.is_multiple_of(r.palier_fete.max(1)) {
+        crate::sorties::noter(etat, &objet(kit, niveau), etat.calcule_le);
+    }
     Ok(())
 }
 

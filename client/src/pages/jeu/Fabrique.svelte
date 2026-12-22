@@ -63,6 +63,8 @@
   const ouverte = (r: Fiche) => niveau >= (r.niveau ?? 0) && (!r.ligue || vue.etat.ligue === r.ligue);
   const pretes = $derived(new Map(recettes.map((r) => [cle(r), ouverte(r) ? faisables(vue, batiment, r) : 0])));
   const nbPretes = $derived([...pretes.values()].filter((n) => n > 0).length);
+  /** D1627 : la collection du Constructeur : ce que la base a déjà monté au moins une fois. */
+  const montes = $derived(recettes.filter((r) => vue.etat.sorties_faites?.[r.sortie] !== undefined).length);
   /** Les rayons, dans l'ordre des données du jeu. */
   const listeRayons = $derived([...new Set(recettes.map((r) => r.rayon ?? 'divers'))]);
 
@@ -174,6 +176,7 @@
 
   <div class="corps">
     <div class="liste">
+      {#if batiment === 'constructeur'}<p class="collection">{remplir(textes.jeu.moment.collection, { n: montes, total: recettes.length })}</p>{/if}
       <input type="search" placeholder={t.chercher} aria-label={t.chercher} bind:value={cherche} oninput={() => ((choisie = null), (pile = []))} />
       <div class="rayons" role="tablist" aria-label={t.plans}>
         {#each [PRETS, ...listeRayons] as id (id)}
@@ -188,7 +191,7 @@
           <li>
             <button class="produit" aria-current={cle(vise) === cle(r)} class:ferme={!ouverte(r)} onclick={() => choisir(cle(r))}>
               <ImageObjet objet={r.sortie} taille={34} />
-              <span class="nom">{nomObjet(r.sortie)}</span>
+              <span class="nom">{nomObjet(r.sortie)}{#if batiment === 'constructeur' && vue.etat.sorties_faites?.[r.sortie] !== undefined}<i class="fait" title={t.deja_monte}> ✓</i>{/if}</span>
               {#if niveau < (r.niveau ?? 0)}<small class="verrou">{remplir(t.niv, { n: r.niveau ?? 0 })}</small>
               {:else if !ouverte(r)}<small class="verrou">{t.workers}</small>
               {:else if r.piece && !r.plan}<small class="verrou">{t.a_monter}</small>
@@ -377,6 +380,11 @@
     color: #e8f3ff;
     font: 14px var(--corps);
   }
+  .collection {
+    margin: 0;
+    font-size: 13px;
+    color: #8fb0d3;
+  }
   .rayons {
     display: flex;
     flex-wrap: wrap;
@@ -441,6 +449,10 @@
   .produit .nom {
     overflow-wrap: anywhere;
     line-height: 1.25;
+  }
+  .fait {
+    font-style: normal;
+    color: #5fe0a0;
   }
   .produit small {
     font: 12px var(--mono);

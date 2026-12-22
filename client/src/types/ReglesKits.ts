@@ -9,4 +9,8 @@ niveau_base: number,
 /**
  * Ce qu'il brûle : une cellule par tranche de `unites_par_cellule` kits de niveau 1 ajoutés au plus gros.
  */
-cellule: string, unites_par_cellule: number, kit: Array<Kit>, };
+cellule: string, unites_par_cellule: number, 
+/**
+ * D1627 : la première fusion à chaque multiple de ce niveau se fête à l'écran.
+ */
+palier_fete: number, kit: Array<Kit>, };

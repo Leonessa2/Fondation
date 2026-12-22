@@ -775,9 +775,10 @@
           {@render recettesAtelier(c.production.assembleuse.recette.filter((r) => !r.id.startsWith('plan_')))}
         </article>
         <article id="wiki-constructeur">
-          <h4>Constructeur<small>D1142 · D1176 · D1187 · D1220</small></h4>
+          <h4>Constructeur<small>D1142 · D1176 · D1187 · D1220 · D1627</small></h4>
           <img class="banniere" src={sceneConstructeur} alt="" loading="lazy" />
           <p>Le dernier maillon de la chaîne Fonderie › Façonneuse › Assembleuse › Constructeur. Il construit les objets les plus complexes à partir des composants de l’Assembleuse : châssis, tourelles, robots, androïdes, Bâtiments-Véhicule, kits de bâtiment et <b>kits de véhicule</b> (de niveau 1, à réunir au Fusionneur). En kit chez Agency (ligue Worker), {nombre(c.batiments.batiment.find((b) => b.id === 'constructeur')?.c0_mw ?? 0)} MW, {nombre(c.production.constructeur.base_par_h)} constructions ordinaires par heure (+{nombre(c.production.constructeur.par_niveau * 100)} % par niveau). Chaque objet a sa durée (en constructions ordinaires) et, pour les plus gros, le niveau qu’il demande. Même écran, même file et même bras chargeur que l’Assembleuse.</p>
+          <p><b>Premières sorties</b> : la base retient la première fois qu’elle monte chacun des {c.production.constructeur.recette.length} objets du Constructeur, et la première fusion d’un kit à chaque niveau multiple de {c.production.fusionneur.kits.palier_fete}. Le joueur le voit une fois, en plein écran : les pièces qui composent l’objet, puis l’objet. Après une absence, un seul écran montre le plus marquant et nomme les autres. La page du Constructeur compte la collection et coche ce qui a déjà été monté.</p>
           {@render recettesAtelier(c.production.constructeur.recette)}
         </article>
         <article id="wiki-fusionneur">

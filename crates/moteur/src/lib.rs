@@ -99,6 +99,7 @@ pub mod restes;
 pub mod saisons;
 pub mod securite;
 pub mod sommeil;
+pub mod sorties;
 pub mod stations;
 pub mod stockage;
 pub mod structures;

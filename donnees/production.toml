@@ -1649,6 +1649,8 @@ generation_max = 2
 niveau_base = 10
 cellule = "cellule_energie"
 unites_par_cellule = 20
+# D1627 : la première fusion à chacun de ces niveaux se fête à l'écran. PROVISOIRE.
+palier_fete = 10
 
 [[fusionneur.kits.kit]]
 id = "kit_soute"

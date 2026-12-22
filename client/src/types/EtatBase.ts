@@ -83,6 +83,10 @@ plans_faconneuse?: { [key in string]: LigneSauvee },
  */
 preparations?: Array<Preparation>, 
 /**
+ * D1627 : les objets sortis du Constructeur et les paliers de fusion atteints, avec l'instant de la première fois.
+ */
+sorties_faites?: Record<string, number>, 
+/**
  * D1616 : les commandes du jour du Worker.
  */
 commandes_jour?: CommandesJour, 
