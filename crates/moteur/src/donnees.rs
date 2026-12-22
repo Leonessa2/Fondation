@@ -36,6 +36,7 @@ const MISSIONS_TOML: &str = include_str!("../../../donnees/missions.toml");
 const CARNET_TOML: &str = include_str!("../../../donnees/carnet.toml");
 const PLAN_DEFENSE_TOML: &str = include_str!("../../../donnees/plan_defense.toml");
 const EPREUVES_TOML: &str = include_str!("../../../donnees/epreuves.toml");
+const INCIDENTS_TOML: &str = include_str!("../../../donnees/incidents.toml");
 const FLOTTES_TOML: &str = include_str!("../../../donnees/flottes.toml");
 const ROCHES_TOML: &str = include_str!("../../../donnees/roches.toml");
 const LIGUES_TOML: &str = include_str!("../../../donnees/ligues.toml");
@@ -1398,6 +1399,8 @@ pub struct ReglesDefense {
     pub corrompus_par_vague: usize,
     /// Les bâtiments que l'Essaim peut corrompre.
     pub corruptibles: Vec<crate::types::IdBatiment>,
+    /// D1536 : la brèche qu'une horde ouvre dans la machine la plus bruyante.
+    pub breche: crate::breche::ReglesBreche,
 }
 
 /// Les raids entre colons de planètes différentes (BIBLE §11.2 ter, D35, D673, D685). PROVISOIRE (Q-K71).
@@ -1781,6 +1784,8 @@ pub struct Donnees {
     pub plan_defense: crate::plan_defense::ReglesPlan,
     /// D1525 : les épreuves de montage de l'Ordre des Bénédictrices, à la Capitale.
     pub epreuves: crate::epreuves::ReglesEpreuves,
+    /// D1537 : les imprévus de la colonie.
+    pub incidents: crate::incidents::ReglesIncidents,
     pub flottes: FichierFlottes,
     pub roches: FichierRoches,
     pub ligues: FichierLigues,
@@ -2132,6 +2137,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         carnet: toml::from_str(CARNET_TOML)?,
         plan_defense: toml::from_str(PLAN_DEFENSE_TOML)?,
         epreuves: toml::from_str(EPREUVES_TOML)?,
+        incidents: toml::from_str(INCIDENTS_TOML)?,
         flottes: toml::from_str(FLOTTES_TOML)?,
         roches: toml::from_str(ROCHES_TOML)?,
         ligues: toml::from_str(LIGUES_TOML)?,

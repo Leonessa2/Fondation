@@ -40,6 +40,10 @@ connecte: boolean,
  */
 corrompu: boolean, 
 /**
+ * D1536 : les points de la brèche encore à réparer (0 : aucune).
+ */
+breche: number, 
+/**
  * Son stockage (D546) ; absent pour le Quai et le Spatioport.
  */
 stockage?: Stockage, };

@@ -69,6 +69,10 @@ pub struct Defense {
     /// Les bâtiments que la horde a corrompus en atteignant la base (D694).
     #[serde(default)]
     pub corrompus: Vec<crate::types::IdBatiment>,
+    /// D1536 : la machine où la horde a ouvert une brèche : à l'arrêt jusqu'à sa réparation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub breche: Option<crate::types::IdBatiment>,
     /// D974 : ce que le bouclier dôme a arrêté (ses PV perdus), en points de dégâts.
     #[serde(default)]
     pub bouclier_pct: f64,
@@ -2207,6 +2211,7 @@ pub(crate) fn jouer_au_plan(
             repoussee: base > 0.0 && !menace(&unites, &profils, &fin, Camp::Assaillant),
             degats_pct: brut - bouclier_pct + plan.as_ref().map_or(0.0, |p| p.usure_pct),
             corrompus: Vec::new(),
+            breche: None,
             bouclier_pct,
             bouclier: crate::dome::au_combat(d, etat),
             tourelles: nombre,
@@ -2273,6 +2278,8 @@ pub struct EstimationVague {
     pub repoussee_pct: f64,
     /// L'état que la base perd, en moyenne (points).
     pub degats_pct: f64,
+    /// D1536 : la part des tirages où la horde ouvre une brèche.
+    pub breche_pct: f64,
 }
 
 /// D1437 : les chances de la base contre sa vague, avec ce qui la défendra encore à son arrivée. Aucune sans vague, ou si sa
@@ -2293,18 +2300,20 @@ pub fn estimer_vague_vue(d: &Donnees, etat: &EtatBase, vues: usize) -> Option<Es
     } else {
         vague.unites.clone()
     };
-    let (mut repoussees, mut degats) = (0, 0.0);
+    let (mut repoussees, mut degats, mut breches) = (0, 0.0, 0);
     for k in 1..=TIRAGES {
         let plan = crate::plan_defense::plan_estime(d, etat, vague, &horde, vues, k as i64);
         let combat = jouer_au_plan(d, etat, vague.ruche, &horde, vague.arrivee - k as i64, plan);
         if let Some(x) = combat.defense {
             repoussees += usize::from(x.repoussee);
             degats += x.degats_pct;
+            breches += usize::from(crate::breche::passe(d, &x));
         }
     }
     Some(EstimationVague {
         repoussee_pct: repoussees as f64 / TIRAGES as f64 * 100.0,
         degats_pct: degats / TIRAGES as f64,
+        breche_pct: breches as f64 / TIRAGES as f64 * 100.0,
     })
 }
 
@@ -2387,11 +2396,19 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
         }
         regler_defense(d, etat, &mut combat);
         etat.ordres_horde = None;
+        // D1536 : la horde qui passe ouvre une brèche dans la machine la plus bruyante. Pas celle que l'IA montre.
+        if let Some(defense) = combat.defense.as_mut() {
+            if !defense.tutoriel && defense.corrompus.is_empty() && crate::breche::passe(d, defense)
+            {
+                defense.breche = crate::breche::ouvrir(d, etat);
+            }
+        }
         if let Some(defense) = combat.defense.as_ref() {
             let issue = crate::journal::Evenement::Vague {
                 repoussee: defense.repoussee,
                 degats_pct: defense.degats_pct,
                 corrompus: defense.corrompus.clone(),
+                breche: defense.breche,
                 biomasse_kg: defense.biomasse_kg,
             };
             let repoussee = defense.repoussee;

@@ -12,7 +12,7 @@
   import { nombre, poids, points, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { ouvrirAppeau } from '../../lib/onglets.svelte';
-  import { appeau, tempsJoues } from '../../lib/plan.svelte';
+  import { appeau, dureeBreche, tempsJoues } from '../../lib/plan.svelte';
   import { campDuJoueur } from '../../lib/rapport';
   import { TUTO } from '../../lib/visio.svelte';
   import { prendre, type Scene } from '../../lib/scene3d';
@@ -208,6 +208,7 @@
           {:else if defense}
           <div><dt>{tr.degats}</dt><dd>{defense.degats_pct < 0.05 ? tr.aucun : points(defense.degats_pct)}</dd></div>
           {#if defense.bouclier_pct > 0.05}<div><dt>{tr.arretes}</dt><dd>{points(defense.bouclier_pct)}</dd></div>{/if}
+          {#if defense.breche}<div class="breche"><dt>{tr.breche}</dt><dd>{remplir(tr.breche_valeur, { nom: textes.jeu.batiments[defense.breche].nom, temps: dureeBreche() })}</dd></div>{/if}
           {:else}
             <div><dt>{tr.ote}</dt><dd>{points(((couvees[0] ?? 0) - couvees[derniere]) * 100)}</dd></div>
             <div><dt>{tr.reste}</dt><dd>{nombre(couvees[derniere] * 100, 1)} %</dd></div>
@@ -215,6 +216,7 @@
           {/if}
           {#if adverses.length > 0}<div><dt>{raid ? t.raid.abattus : tr.tombes}</dt><dd>{remplir(tr.restent, { n: adverses.length - debout(adverses, derniere), max: adverses.length })}</dd></div>{/if}
           {#if attaque && (raid?.prime_tx ?? 0) > 0}<div class="or"><dt>{t.raid.prime}</dt><dd>+{nombre(raid!.prime_tx!)} {monnaie.sigle}</dd></div>{/if}
+          {#if (defense?.biomasse_kg ?? 0) >= 0.5}<div class="or"><dt>{tr.biomasse}</dt><dd>+{poids(defense!.biomasse_kg)}</dd></div>{/if}
           {#if gagne > 0}<div class="or"><dt>{tr.gagne}</dt><dd>+{nombre(gagne)} {monnaie.sigle}</dd></div>{/if}
         </dl>
         <div class="gestes">
@@ -560,6 +562,9 @@
   dd {
     margin: 0;
     font: 600 17px var(--titre);
+  }
+  .breche dd {
+    color: #ffb547;
   }
   .or dd {
     color: #ffd36b;

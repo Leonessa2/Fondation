@@ -17,6 +17,7 @@ pub mod config;
 pub mod courrier;
 pub mod courses;
 pub mod effort;
+pub mod epreuves;
 pub mod erreurs;
 pub mod essaims;
 pub mod etat;
@@ -227,6 +228,8 @@ pub fn application(etat: Etat) -> Router {
         .route("/decrets", get(bases::decrets))
         .route("/effort", get(effort::effort))
         .route("/classements", get(classements::classements))
+        // D1529 : les records des épreuves de l’Ordre.
+        .route("/epreuves/records", get(epreuves::lire))
         .route("/chantiers", get(bases::chantiers))
         .route("/front", get(front::front_planete))
         .route("/capitale/usines", get(front::usines))

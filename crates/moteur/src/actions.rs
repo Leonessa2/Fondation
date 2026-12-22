@@ -495,6 +495,11 @@ pub enum Action {
         choix: String,
         option: String,
     },
+    /// D1537 : répondre à l'imprévu de la colonie.
+    RepondreIncident {
+        incident: String,
+        option: String,
+    },
     /// Faire remorquer jusqu'à la base une flotte prise par la marée (D695).
     Remorquer {
         flotte: usize,
@@ -2146,6 +2151,9 @@ fn appliquer(
             Ok(())
         }
         Action::Choisir { choix, option } => crate::choix::choisir(d, etat, choix, option),
+        Action::RepondreIncident { incident, option } => {
+            crate::incidents::repondre(d, etat, incident, option, maintenant)
+        }
         Action::TransfererIa => {
             if etat.tutoriel != TUTO_TRANSFERER_IA {
                 return Err(Refus::DemandeInvalide);
@@ -2301,7 +2309,10 @@ fn appliquer(
             if etat.tutoriel < TUTO_REPARER_BASE || etat.commandement.maintenance.is_empty() {
                 return Err(Refus::DemandeInvalide);
             }
-            if etat.degats_pct <= 0.0 && etat.a_purger().is_none() {
+            if etat.degats_pct <= 0.0
+                && etat.a_purger().is_none()
+                && crate::breche::restant(etat) <= 0.0
+            {
                 return Err(Refus::RienAReparer);
             }
             etat.commandement.reparation = true;

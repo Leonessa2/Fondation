@@ -580,6 +580,22 @@ const PHOTOS_TOURELLES: Record<string, string> = {
   magique_0: tour_uv_sol_0,
 };
 /** Photo d'une unité de l'Essaim (D842), d'après son genre. */
+/** D1537 : derrière le titre de chaque imprévu, une image déjà dans le jeu. */
+export const IMAGES_IMPREVUS: Record<string, string | undefined> = {
+  cargo_en_panne: banQuai,
+  oeufs: banForeuse,
+  meteorite: fond,
+  benedictrice: banCentrale,
+  colporteur: banPerimetre,
+  mise_a_jour: banAtelier,
+  mineurs: banForeuse,
+  ville_sans_courant: metropole,
+  drone: banSpatioport,
+  inspecteur: capitale,
+  orage: banCentrale,
+  fichier: banCommandement,
+};
+
 export const PHOTOS_ESSAIM: Record<string, string> = {
   chancre: essaim_chancre,
   vermine: essaim_vermine,

@@ -23,6 +23,7 @@
     return preparerBase(jeu.planete, vue.etat.tourelles.length, bouclier, Math.max(0.02, 1 - vue.etat.degats_pct / 100));
   });
   // L'adresse ne change plus ensuite : la scène se refait sans recharger sa page.
+  const premiere = untrack(() => cle);
   const adresse = untrack(() => `/combat/cinema.html?integre&niveau=1#reel=${encodeURIComponent(JSON.stringify(donnees))}`);
   const heure = $derived(vue.date.heure + vue.date.minute / 60);
 
@@ -34,12 +35,11 @@
   $effect(() => {
     const f = cadre;
     if (!f) return;
-    const ici = untrack(() => cle);
     void habiter(f).then((s) => {
       if (!f.isConnected) return;
       if (!s) return baseVivanteLente();
       scene = s;
-      faite = ici;
+      faite = premiere;
       s.poser(untrack(() => ciel(jeu.planete, heure)));
       visible = true;
     });
@@ -48,7 +48,12 @@
   $effect(() => {
     if (cle === faite || !scene || !visible) return;
     faite = cle;
-    void scene.refaire(donnees);
+    // D1540 : le temps de la refaire, l'image du décor reprend sa place.
+    visible = false;
+    void scene.refaire(donnees).then(
+      () => (visible = true),
+      () => perdue(),
+    );
   });
 
   // La caméra tourne très lentement autour de la base, à 30 images par seconde ; rien ne se dessine si la page est cachée ou
@@ -77,6 +82,16 @@
       baseVivanteLente();
     }
   }
+  /** D1540 : la scène est perdue : on la rouvre une fois ; la fois d'après, l'image du décor suffit. */
+  let reprises = 0;
+  function perdue(): void {
+    scene = null;
+    visible = false;
+    if (reprises > 0) return baseVivanteLente();
+    reprises += 1;
+    partie = false;
+    setTimeout(() => (partie = true), 1500);
+  }
   let image = requestAnimationFrame(battre);
   function battre(ici: number): void {
     image = requestAnimationFrame(battre);
@@ -86,9 +101,10 @@
     posee += 1;
     const dt = Math.min(0.05, (ici - der) / 1000);
     der = ici;
-    if (!scene.vivre(dt, ici / 1000)) {
-      scene = null;
-      baseVivanteLente();
+    try {
+      if (!scene.vivre(dt, ici / 1000)) perdue();
+    } catch {
+      perdue();
     }
   }
   onDestroy(() => {
@@ -111,9 +127,10 @@
     border: 0;
     pointer-events: none;
     opacity: 0;
-    transition: opacity 1.6s ease;
   }
+  /* Elle vient en fondu ; elle part d'un coup, avant d'être noire. */
   iframe.visible {
     opacity: 1;
+    transition: opacity 1.6s ease;
   }
 </style>

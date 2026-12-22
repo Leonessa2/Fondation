@@ -215,6 +215,9 @@ pub struct EtatBase {
         optional
     )]
     pub epreuves: BTreeMap<String, crate::epreuves::EtatEpreuve>,
+    /// D1537 : ses imprévus.
+    #[serde(default)]
+    pub incidents: crate::incidents::EtatIncidents,
     /// D1320 (lot L1) : les hordes jouées contre la base, pas encore rendues à leur couvée par le serveur : (couvée, heure
     /// du combat, unités parties, unités encore debout).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -641,6 +644,9 @@ pub struct EtatBatiment {
     /// Pris par l'Essaim (D694) : à 0 %, il ne fonctionne plus jusqu'à ce qu'on le reprenne.
     #[serde(default)]
     pub corrompu: bool,
+    /// D1536 : la brèche ouverte par une horde : les points à réparer avant qu'il ne reparte (0 : aucune).
+    #[serde(default)]
+    pub breche: f64,
 }
 
 /// Une ligne de la Centrale en trois étages : pompes → chaudières → turbines (D578). Chaque étage a
@@ -947,6 +953,7 @@ impl EtatBase {
                         integrite: 100.0,
                         fin_recharge: 0,
                         corrompu: false,
+                        breche: 0.0,
                     },
                 )
             })
@@ -1118,6 +1125,7 @@ impl EtatBase {
             ordres_horde: None,
             appeau: Default::default(),
             epreuves: BTreeMap::new(),
+            incidents: Default::default(),
             trouvailles: 0,
             premieres_trouvailles: false,
             degats_pct: 0.0,
@@ -1190,6 +1198,7 @@ impl EtatBase {
                 integrite: 100.0,
                 fin_recharge: 0,
                 corrompu: false,
+                breche: 0.0,
             });
         }
         if self.version < 11 {
@@ -1708,7 +1717,7 @@ impl EtatBase {
     /// Le bâtiment fonctionne : reconnecté pendant la prise en main (D524), et pas corrompu par
     /// l'Essaim (D694).
     pub fn connecte(&self, id: IdBatiment) -> bool {
-        self.relie(id) && !self.corrompu(id)
+        self.relie(id) && !self.arrete(id)
     }
 
     /// D1337 : le rayon de vue de la base (unités) : celui où elle voit passer les trains d'État (D1165), élargi par son
@@ -1722,6 +1731,13 @@ impl EtatBase {
         base * (1.0
             + r.radar_vue_base
             + r.radar_vue_par_niveau * self.niveau(IdBatiment::Radar) as f64)
+    }
+
+    /// L'Essaim l'a mis à l'arrêt : pris (D694), ou éventré par une horde (D1536).
+    pub fn arrete(&self, id: IdBatiment) -> bool {
+        self.batiments
+            .get(&id)
+            .is_some_and(|b| b.corrompu || b.breche > 0.0)
     }
 
     /// Le bâtiment a été pris par l'Essaim (D694).
@@ -1861,7 +1877,9 @@ impl EtatBase {
     /// L'équipe de maintenance travaille (D696) : D1127 (Preda, Q-K75 : « remise en état, puis désinfection ») : elle
     /// répare d'abord les dégâts de la base, puis désinfecte les bâtiments pris par l'Essaim, un à un (leur état remonte
     /// de 0 à 100 %, et ils repartent).
+    /// D1536 : une machine éventrée d'abord : c'est elle qui manque.
     pub fn entretenir(&mut self, points: f64) {
+        let points = crate::breche::reparer(self, points);
         let repare = points.min(self.degats_pct).max(0.0);
         self.reparer(repare);
         let mut reste = points - repare;
@@ -2468,6 +2486,7 @@ mod tests {
                     integrite: 100.0,
                     fin_recharge: 0,
                     corrompu: false,
+                    breche: 0.0,
                 },
             );
         }
@@ -2489,6 +2508,7 @@ mod tests {
                     integrite: 100.0,
                     fin_recharge: 0,
                     corrompu: false,
+                    breche: 0.0,
                 },
             );
         }

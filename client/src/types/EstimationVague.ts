@@ -11,4 +11,8 @@ repoussee_pct: number,
 /**
  * L'état que la base perd, en moyenne (points).
  */
-degats_pct: number, };
+degats_pct: number, 
+/**
+ * D1536 : la part des tirages où la horde ouvre une brèche.
+ */
+breche_pct: number, };

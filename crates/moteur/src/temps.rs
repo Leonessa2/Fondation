@@ -279,7 +279,11 @@ fn avancer_sans_cargo(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     while reste_h > 0.0 && morceaux < MORCEAUX_MAX {
         let bilan = bilan::calculer_avec(d, etat);
         let pas = prochain_pas(d, etat, &bilan).min(reste_h);
+        // D1539 : un stockage presque plein s'annonce à l'heure où il l'est devenu, pas à celle du calcul.
+        let ici = maintenant - (reste_h * 3600.0).round() as i64;
+        let avant = crate::stockage::a_surveiller(d, etat, ici);
         appliquer(d, etat, &bilan, pas);
+        crate::stockage::franchis(d, etat, &avant, ici, pas);
         // D974 : le bouclier se recharge.
         crate::dome::recharger(d, etat, pas);
         // D943 : les modules de ligne vident l'Excavation et ravitaillent la Centrale.
@@ -454,6 +458,10 @@ fn prochain_pas(d: &Donnees, etat: &EtatBase, bilan: &Bilan) -> f64 {
     if etat.degats_pct > 0.0 && seule > 0.0 {
         plus_tot(etat.degats_pct / seule);
     }
+    // D1536 : une brèche se referme : la machine repart.
+    if seule > 0.0 && crate::breche::restant(etat) > 0.0 {
+        plus_tot(crate::breche::restant(etat) / seule);
+    }
 
     // L'équipe de maintenance remonte l'état en continu : on le suit à petits pas.
     if maintenance_au_travail(etat) {
@@ -482,7 +490,9 @@ fn reparation_seule(d: &Donnees, etat: &EtatBase) -> f64 {
 fn maintenance_au_travail(etat: &EtatBase) -> bool {
     etat.commandement.reparation
         && !etat.commandement.maintenance.is_empty()
-        && (etat.degats_pct > 0.0 || etat.a_purger().is_some())
+        && (etat.degats_pct > 0.0
+            || etat.a_purger().is_some()
+            || crate::breche::restant(etat) > 0.0)
 }
 
 /// Ce qui compte comme fabriqué pour le classement des Workers (D802) : les pièces et les équipements
@@ -505,19 +515,27 @@ fn appliquer(d: &Donnees, etat: &mut EtatBase, bilan: &Bilan, pas: f64) {
         // D880 : la purge d'un bâtiment pris par l'Essaim reste lente ; les dégâts vont bien plus vite. D1127 : les dégâts
         // d'abord, la désinfection ensuite.
         let c = &d.production.commandement;
-        let vitesse = if etat.degats_pct <= 0.0 && etat.a_purger().is_some() {
+        let vitesse = if etat.degats_pct <= 0.0
+            && etat.a_purger().is_some()
+            && crate::breche::restant(etat) <= 0.0
+        {
             c.purge_pct_h
         } else {
             c.maintenance_pct_h
         };
         let gain = etat.commandement.maintenance.len() as f64 * vitesse * pas;
         etat.entretenir(gain);
-        if etat.degats_pct <= 0.0 && etat.a_purger().is_none() {
+        if etat.degats_pct <= 0.0
+            && etat.a_purger().is_none()
+            && crate::breche::restant(etat) <= 0.0
+        {
             etat.commandement.reparation = false;
         }
     }
     // D879 : sans personne, la base se répare toute seule, très lentement.
-    etat.reparer(reparation_seule(d, etat) * pas);
+    let seule = reparation_seule(d, etat) * pas;
+    etat.reparer(seule);
+    crate::breche::reparer(etat, seule);
     // D981 : les stations radar déployées réparent les flottes arrimées.
     crate::stations::reparer(d, etat, pas);
     crate::reseaux::consommer(etat, &bilan.reseau_conso, pas);
@@ -769,6 +787,48 @@ mod tests {
         crate::actions::jouer(&mut fin, &crate::actions::Action::ViderForeuse, instant).unwrap();
         assert!(fin.poids_entrepot_kg(d) > avant + capacite * 0.99);
         assert!(crate::stockage::place_kg(d, &fin, IdBatiment::Foreuse) > capacite * 0.99);
+    }
+
+    /// D1539 : l'heure de l'annonce « stockage presque plein » ne dépend pas du moment où l'on regarde. Avant, l'écran, qui
+    /// recalcule la base chaque seconde depuis la même sauvegarde, la redisait chaque seconde.
+    #[test]
+    fn un_stockage_presque_plein_s_annonce_a_son_heure() {
+        let d = donnees();
+        let mut depart = base_active();
+        depart.tutoriel = crate::etat::TUTO_LIBRE;
+        depart.centrale.lignes[0] = Ligne::simple(0, 0, 0);
+        let annonces = |jours: i64, s: i64| {
+            let mut e = depart.clone();
+            let t = e.calcule_le + jours * 86_400 + s;
+            avancer(&mut e, t);
+            e.journal
+                .iter()
+                .filter(|m| {
+                    matches!(
+                        m.quoi,
+                        crate::journal::Evenement::StockagePresquePlein {
+                            batiment: IdBatiment::Foreuse,
+                            ..
+                        }
+                    )
+                })
+                .map(|m| m.instant)
+                .collect::<Vec<_>>()
+        };
+        let vues = annonces(10, 0);
+        assert_eq!(vues.len(), 1, "l'Excavation se remplit une fois");
+        assert_eq!(vues, annonces(10, 1));
+        assert_eq!(vues, annonces(10, 3_607));
+        // À cette heure-là, elle est bien à 90 %.
+        let mut e = depart.clone();
+        avancer(&mut e, vues[0]);
+        let part = crate::stockage::stockage(d, &e, IdBatiment::Foreuse)
+            .unwrap()
+            .remplissage();
+        assert!(
+            proche(part, crate::stockage::ALERTE_STOCKAGE, 0.01),
+            "{part}"
+        );
     }
 
     #[test]

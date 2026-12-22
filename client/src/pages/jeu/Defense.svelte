@@ -215,21 +215,6 @@
     font-size: 12px;
     color: #6f88ad;
   }
-  .place.libre {
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    padding: 10px;
-    border: 1px dashed rgba(120, 190, 255, 0.35);
-    background: rgba(4, 10, 22, 0.4);
-    color: #c9dbef;
-    font-size: 13px;
-    text-align: center;
-  }
-  .place.libre small {
-    font-size: 12px;
-    color: #6f88ad;
-  }
   .bouclier {
     display: grid;
     grid-template-columns: auto auto minmax(0, 1fr);

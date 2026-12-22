@@ -177,6 +177,22 @@ export async function habiter(cadre: HTMLIFrameElement): Promise<BaseHabitee | n
     B.ambiance = () => {};
   };
   calmer();
+  // D1540 : la carte graphique peut perdre la scène (un replay lourd ouvert par-dessus) ou ne plus rendre que du noir : de
+  // temps en temps, huit pixels sur huit de l'image suffisent à le voir.
+  const temoin = document.createElement('canvas');
+  temoin.width = temoin.height = 8;
+  const pixels = temoin.getContext('2d', { willReadFrequently: true });
+  let perdue = false;
+  M.c.addEventListener('webglcontextlost', () => (perdue = true));
+  let regarde = 0;
+  let noires = 0;
+  const eteinte = (temps: number): boolean => {
+    if (!pixels || temps - regarde < 1.2) return false;
+    regarde = temps;
+    pixels.drawImage(M.c, 0, 0, 8, 8);
+    noires = pixels.getImageData(0, 0, 8, 8).data.some((v, i) => i % 4 !== 3 && v > 3) ? 0 : noires + 1;
+    return noires >= 2;
+  };
   return {
     poser: (x) => void (c = x),
     async refaire(d) {
@@ -190,7 +206,7 @@ export async function habiter(cadre: HTMLIFrameElement): Promise<BaseHabitee | n
       return true;
     },
     vivre(dt, temps) {
-      if (!cadre.isConnected || !cadre.contentWindow || (cadre.contentWindow as Fenetre).__cine !== s) return false;
+      if (perdue || !cadre.isConnected || !cadre.contentWindow || (cadre.contentWindow as Fenetre).__cine !== s) return false;
       const b = s.B.s;
       if (!b) return true;
       s.avance(dt);
@@ -207,7 +223,7 @@ export async function habiter(cadre: HTMLIFrameElement): Promise<BaseHabitee | n
       s.cam.fov = 0.5;
       (s.cam as unknown as { haut: Vecteur }).haut = [0, 1, 0];
       s.dessine();
-      return true;
+      return !eteinte(temps);
     },
   };
 }

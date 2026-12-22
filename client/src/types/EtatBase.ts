@@ -19,6 +19,7 @@ import type { EtatCentrale } from "./EtatCentrale";
 import type { EtatCommandement } from "./EtatCommandement";
 import type { EtatCuisine } from "./EtatCuisine";
 import type { EtatForeuse } from "./EtatForeuse";
+import type { EtatIncidents } from "./EtatIncidents";
 import type { EtatRaffinerie } from "./EtatRaffinerie";
 import type { EtatRecette } from "./EtatRecette";
 import type { EtatRecycleur } from "./EtatRecycleur";
@@ -155,6 +156,10 @@ appeau: EtatAppeau,
  * D1525 : les épreuves de montage réussies à la Capitale, par pièce.
  */
 epreuves?: Record<string, import("./EtatEpreuve").EtatEpreuve>, 
+/**
+ * D1537 : ses imprévus.
+ */
+incidents: EtatIncidents, 
 /**
  * D1320 (lot L1) : les hordes jouées contre la base, pas encore rendues à leur couvée par le serveur : (couvée, heure
  * du combat, unités parties, unités encore debout).

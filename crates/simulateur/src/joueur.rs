@@ -194,6 +194,7 @@ impl Joueur {
             // carte.
             t = self.ramasser_evenements(&mut j, etat, t);
         }
+        repondre_a_l_imprevu(&mut j, etat, t);
         if let Some(reussies) = passer_une_epreuve(&mut j, etat, t) {
             self.noter_premiere("epreuve", t);
             if reussies >= 12 {
@@ -1182,7 +1183,7 @@ fn investir(
         }
     }
     if !etat.commandement.maintenance.is_empty()
-        && etat.degats_pct > 0.0
+        && (etat.degats_pct > 0.0 || moteur::breche::restant(etat) > 0.0)
         && !etat.commandement.reparation
     {
         j.essai(etat, &Action::ReparerBase, t, false);
@@ -1886,6 +1887,28 @@ fn appeler_une_horde(j: &mut Tentatives, etat: &mut EtatBase, t: i64) -> Option<
     }
     j.essai(etat, &Action::AppelerHorde { palier, ordres }, t, true)
         .then_some(palier)
+}
+
+/// D1537 : l'imprévu de la colonie : les réponses à tour de rôle, la première qu'il peut payer.
+fn repondre_a_l_imprevu(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
+    // SIM_SANS_IMPREVUS : le même joueur sans les imprévus, pour comparer.
+    if std::env::var_os("SIM_SANS_IMPREVUS").is_some() {
+        return;
+    }
+    let Some(i) = moteur::incidents::ouvert(j.d, etat, t) else {
+        return;
+    };
+    let n = i.option.len();
+    for k in 0..n {
+        let o = &i.option[(etat.incidents.n as usize + k) % n];
+        let action = Action::RepondreIncident {
+            incident: i.id.clone(),
+            option: o.id.clone(),
+        };
+        if j.essai(etat, &action, t, true) {
+            return;
+        }
+    }
 }
 
 /// D1525 : une épreuve de montage par connexion, avec le montage de référence le plus simple. Rend le nombre d'épreuves

@@ -112,6 +112,50 @@ pub fn capacite_kg(d: &Donnees, etat: &EtatBase, id: IdBatiment) -> f64 {
 pub const ALERTE_STOCKAGE: f64 = 0.9;
 const REARME_STOCKAGE: f64 = 0.85;
 
+/// D1539 : au début d'un pas de temps : ce qui a débordé d'un coup (une livraison) s'annonce à cette heure, et on retient le
+/// remplissage des autres, pour savoir quand ils passent l'alerte pendant le pas.
+pub(crate) fn a_surveiller(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    instant: i64,
+) -> Vec<(IdBatiment, f64)> {
+    if etat.tutoriel < crate::etat::TUTO_LIBRE {
+        return Vec::new();
+    }
+    alerter(d, etat, instant);
+    IdBatiment::TOUS
+        .into_iter()
+        .filter(|b| *b != IdBatiment::Centrale && !etat.stockages_alertes.contains(b))
+        .filter_map(|b| Some((b, stockage(d, etat, b)?.remplissage())))
+        .collect()
+}
+
+/// D1539 : après un pas de `pas_h` heures commencé à `debut` : les stockages qui ont passé l'alerte, à l'heure où ils l'ont
+/// passée (ils se remplissent régulièrement pendant un pas).
+pub(crate) fn franchis(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    avant: &[(IdBatiment, f64)],
+    debut: i64,
+    pas_h: f64,
+) {
+    for &(id, hier) in avant {
+        let Some(part) = stockage(d, etat, id).map(|s| s.remplissage()) else {
+            continue;
+        };
+        if part < ALERTE_STOCKAGE || part <= hier {
+            continue;
+        }
+        let quand = pas_h * ((ALERTE_STOCKAGE - hier) / (part - hier)).clamp(0.0, 1.0);
+        etat.stockages_alertes.push(id);
+        let quoi = crate::journal::Evenement::StockagePresquePlein {
+            batiment: id,
+            pct: (ALERTE_STOCKAGE * 100.0).round(),
+        };
+        crate::journal::noter(etat, debut + (quand * 3600.0).round() as i64, quoi);
+    }
+}
+
 pub fn alerter(d: &Donnees, etat: &mut EtatBase, instant: i64) {
     // La Centrale n'en est pas : son stockage de combustible, le joueur le remplit lui-même.
     for id in IdBatiment::TOUS

@@ -19,6 +19,10 @@ degats_pct: number,
  */
 corrompus: Array<IdBatiment>, 
 /**
+ * D1536 : la machine où la horde a ouvert une brèche : à l'arrêt jusqu'à sa réparation.
+ */
+breche?: IdBatiment, 
+/**
  * D974 : ce que le bouclier dôme a arrêté (ses PV perdus), en points de dégâts.
  */
 bouclier_pct: number, 

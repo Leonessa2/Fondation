@@ -7,9 +7,9 @@
   // en route (Allumer, Activer…) se place sous le nom, et le contenu est celui que l'IA a déjà rallumé.
   // D1432 (Q-ERG5) : `compact`, dans l'accordéon du téléphone : les mêmes onglets et le même bandeau, sans la bannière
   // ni le titre (l'accordéon les donne déjà).
-  import { jeu } from '../../lib/base.svelte';
+  import { agir, jeu } from '../../lib/base.svelte';
   import { chiffresTete } from '../../lib/chiffres';
-  import { couleurEtat, nomFamille, type Portrait, TEINTES, texteFrein, A_LIGNES, nombreLignes } from '../../lib/batiments';
+  import { couleurEtat, nomFamille, type Portrait, TEINTES, texteFrein, A_LIGNES, nombreLignes, tempsBreche } from '../../lib/batiments';
   import { rangeesLignes } from '../../lib/lignes';
   import { CHEMIN_RESUME, cheminBatiment } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
@@ -388,6 +388,21 @@
         <span class="texte">{t.conseils.corrompu_texte}</span>
       </div>
       <button class="cta" onclick={() => aller(cheminBatiment('chantier'))}>{t.conseils.corrompu_bouton}</button>
+    </div>
+  {/if}
+  {#if fiche.breche > 0}
+    {@const equipe = vue.etat.commandement.maintenance.length > 0}
+    {@const auTravail = equipe && vue.etat.commandement.reparation}
+    <!-- D1536 : une brèche se referme seule ; l'équipe de maintenance va bien plus vite, d'un clic. -->
+    <div class="conseil alerte">
+      <div class="mots">
+        <span class="sur">{t.alerte_titre}</span>
+        <span class="titre">{t.conseils.breche_titre}</span>
+        <span class="texte">{remplir(auTravail ? t.conseils.breche_equipe : t.conseils.breche_texte, { temps: tempsBreche(vue, jeu.catalogue!) })}</span>
+      </div>
+      {#if !auTravail}
+        <button class="cta" disabled={jeu.occupe} onclick={() => (equipe ? void agir({ type: 'reparer_base' }) : aller(cheminBatiment('chantier')))}>{equipe ? t.conseils.breche_envoyer : t.conseils.breche_chantier}</button>
+      {/if}
     </div>
   {/if}
   <!-- Les avertissements de l'état (frein, état de la base trop bas), sans les jauges. -->

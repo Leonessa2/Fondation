@@ -52,6 +52,8 @@ pub struct VueBatiment {
     pub connecte: bool,
     /// Infesté par l'Essaim (D694, D1127) : il ne fonctionne plus jusqu'à sa désinfection par l'équipe de maintenance.
     pub corrompu: bool,
+    /// D1536 : les points de la brèche encore à réparer (0 : aucune).
+    pub breche: f64,
     /// Son stockage (D546) ; absent pour le Quai et le Spatioport.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -124,6 +126,10 @@ pub struct VueBase {
     /// palier du programme d'aide aux nouveaux colons (D877).
     #[ts(type = "number")]
     pub points: i64,
+    /// D1537 : l'imprévu qui attend la réponse du joueur.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub incident: Option<crate::incidents::IncidentOuvert>,
     /// Où est la base sur la carte (D292).
     pub base: crate::donnees::Point,
     /// Les dangers de la carte à cet instant (D615) ; aucun pendant la prise en main. Sans les vers (D820).
@@ -309,6 +315,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
                 refus,
                 connecte: etat.relie(fiche.id),
                 corrompu: etat.corrompu(fiche.id),
+                breche: b.breche,
                 stockage: stockage::stockage(d, &etat, fiche.id),
             }
         })
@@ -417,8 +424,10 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
     let missions = crate::missions::toutes(d, &etat);
     let change = crate::change::vue(d, &etat, maintenant);
     let infrastructures = crate::infrastructures::vue(d);
+    let incident = crate::incidents::ouvert(d, &etat, maintenant);
     VueBase {
         maintenant,
+        incident,
         etat,
         bilan,
         batiments,

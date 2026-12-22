@@ -11,7 +11,7 @@ import type { Manoeuvre } from '../types/Manoeuvre';
 import type { OrdreTir } from '../types/OrdreTir';
 import type { VueBase } from '../types/VueBase';
 import { jeu } from './base.svelte';
-import { nombre, remplir } from './format';
+import { duree, nombre, remplir } from './format';
 import { chargerMoteur } from './moteur';
 import { campDuJoueur } from './rapport';
 import { TUTO } from './visio.svelte';
@@ -24,6 +24,12 @@ const t = textes.jeu.plan;
 export const appeau = $state<{ palier: number | null; plans: Record<number, Ordres> }>({ palier: null, plans: {} });
 
 export const regles = () => jeu.catalogue!.plan_defense;
+
+/** D1536 : le temps qu'une brèche met à se refermer seule. */
+export function dureeBreche(): string {
+  const c = jeu.catalogue!;
+  return duree((c.flottes.combat.defense.breche.points / c.production.commandement.reparation_seule_pct_h) * 3600);
+}
 
 /** Le plus haut palier de l'Appeau qu'on peut appeler : le premier pas encore réussi. */
 export function palierOuvert(etoiles: number[]): number {

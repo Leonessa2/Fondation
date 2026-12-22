@@ -3,6 +3,7 @@
   // qui, une fois l'ordre donné, réparent peu à peu les dégâts généraux de la base.
   // D575 : l'équipe se clique ; c'est la fiche (panneau d'interaction) qui renvoie ses robots à l'Entrepôt.
   import { agir, enStock, jeu } from '../../lib/base.svelte';
+  import { tempsBreche } from '../../lib/batiments';
   import { duree, nombre, remplir } from '../../lib/format';
   import { photoObjet } from '../../lib/images';
   import { basculer, estSelection } from '../../lib/interface.svelte';
@@ -19,17 +20,20 @@
   // D696, D1127 : l'équipe remet d'abord la base en état, puis désinfecte les bâtiments infestés par l'Essaim.
   const pris = $derived(vue.batiments.filter((b) => b.corrompu));
   const degats = $derived(vue.etat.degats_pct);
-  const travail = $derived(degats + pris.reduce((n, b) => n + Math.max(0, 100 - b.etat_pct), 0));
+  /** D1536 : les brèches ouvertes par une horde, que l'équipe referme d'abord. */
+  const eventres = $derived(vue.batiments.filter((b) => b.breche > 0));
+  const breches = $derived(eventres.reduce((n, b) => n + b.breche, 0));
+  const travail = $derived(degats + breches + pris.reduce((n, b) => n + Math.max(0, 100 - b.etat_pct), 0));
   const enCours = $derived(vue.etat.commandement.reparation);
   // D879, D880 : après la prise en main, la base se répare aussi toute seule (100 % en 5 h), même
   // pendant que l'équipe purge ; la purge d'un bâtiment pris par l'Essaim, elle, reste lente.
   const regles = jeu.catalogue!.production.commandement;
   const seule = $derived(etape >= TUTO.LIBRE ? regles.reparation_seule_pct_h : 0);
   const lente = $derived(seule > 0 && degats > 0 ? duree((degats / seule) * 3600) : '');
-  const aPurger = $derived(travail - degats);
+  const aPurger = $derived(travail - degats - breches);
   const heures = $derived.by(() => {
     if (equipe === 0) return 0;
-    return degats / (equipe * regles.maintenance_pct_h + seule) + aPurger / (equipe * regles.purge_pct_h);
+    return (degats + breches) / (equipe * regles.maintenance_pct_h + seule) + aPurger / (equipe * regles.purge_pct_h);
   });
   const temps = $derived(heures > 0 ? duree(heures * 3600) : '');
 </script>
@@ -53,6 +57,9 @@
 
   {#if lente && !(equipe > 0 && enCours)}<p class="note">{remplir(t.lente, { temps: lente, degats: nombre(degats) })}</p>{/if}
   {#if dispo > 0 && travail > 0}<p class="note">{t.aide}</p>{/if}
+  {#if eventres.length > 0}
+    <p class="note breche">{remplir(textes.jeu.alertes.breche, { nom: eventres.map((b) => textes.jeu.batiments[b.id].nom).join(', '), temps: tempsBreche(vue, jeu.catalogue!) })}</p>
+  {/if}
   {#if pris.length > 0}
     <p class="note">{remplir(t.purge, { noms: pris.map((b) => textes.jeu.batiments[b.id].nom).join(', ') })}</p>
   {/if}

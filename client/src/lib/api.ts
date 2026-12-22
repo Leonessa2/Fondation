@@ -72,6 +72,7 @@ import type { GesteStructure } from '../types/GesteStructure';
 import type { GestionCouvee } from '../types/GestionCouvee';
 import type { GestionStructure } from '../types/GestionStructure';
 import type { Production } from '../types/Production';
+import type { RecordsEpreuve } from '../types/RecordsEpreuve';
 import type { Recyclage } from '../types/Recyclage';
 import type { Session } from '../types/Session';
 import type { Colonies } from '../types/Colonies';
@@ -218,6 +219,8 @@ export const api = {
   effort: () => appel<EffortGuerre>('GET', '/effort'),
   classements: (sorte: string, portee: string) =>
     appel<ClassementsCapitale>('GET', `/classements?sorte=${encodeURIComponent(sorte)}&portee=${encodeURIComponent(portee)}`),
+  /** D1529 : par épreuve de l'Ordre réussie, ses records. */
+  recordsEpreuves: () => appel<Record<string, RecordsEpreuve>>('GET', '/epreuves/records'),
   chantiers: () => appel<Chantiers>('GET', '/chantiers'),
   /** Les colons et les convois de chaque bastion du front (D861). */
   front: () => appel<FrontBastion[]>('GET', '/front'),

@@ -14,6 +14,7 @@
   import { aide, voies } from '../../lib/carnet.svelte';
   import { session } from '../../lib/etat.svelte';
   import { duree, dureeJeuReel, nombre, pourcent, remplir, taux } from '../../lib/format';
+  import { dureeBreche } from '../../lib/plan.svelte';
   import { nomAtelier, nomSorteInfra } from '../../lib/infrastructures';
   import { BANNIERES, IMAGES, PHOTOS_ESSAIM, photoObjet } from '../../lib/images';
   import { fondDe } from '../../lib/images-carte';
@@ -234,6 +235,7 @@
         ['plan-defense', 'Plan de défense'],
         ['plan-assaut', 'Plan d’assaut'],
         ['ordres-raid', 'Ordres de raid'],
+        ['imprevus', 'Imprévus'], ['breche', 'Brèche'],
         ['appeau', 'Appeau'],
         ['missiles', 'Missiles'],
         ['equilibre', 'Équilibrage des classes'],
@@ -749,10 +751,10 @@
           <p>S'il manque du CPU, les lignes ralentissent ; les robots de l'Excavation tournent toujours, et le Commandement s'use.</p>
         </article>
         <article id="wiki-epreuves">
-          <h4>Épreuves de l’Ordre<small>D1525</small></h4>
+          <h4>Épreuves de l’Ordre<small>D1525, D1529</small></h4>
           <p>Le montage de la Façonneuse, ouvert à tous dès le jeu libre, à la Capitale : {c.epreuves.epreuve.length} pièces à sortir avec des machines prêtées, sur un petit plateau. Rien n’est produit et rien n’est consommé : fabriquer reste l’affaire de la ligue Worker. Les {c.epreuves.ouvertes} premières épreuves non réussies sont ouvertes.</p>
           <p>Le serveur rejoue le test de la Façonneuse ({c.faconneuse_lignes.coulees_test} coulées). Trois médailles par épreuve : <b>rapide</b> (cycles), <b>sans perte</b> (métal perdu) et <b>compacte</b> (cases). La meilleure valeur de chacune compte, tous montages confondus : elles se gagnent en plusieurs fois.</p>
-          <p>Réussite : {nombre(c.epreuves.epreuve[0].tx)} à {nombre(Math.max(...c.epreuves.epreuve.map((e) => e.tx)))} TX ; médaille : {nombre(c.epreuves.medaille_tx)} TX ; chacune payée une seule fois, {nombre(c.epreuves.epreuve.reduce((n, e) => n + e.tx + 3 * c.epreuves.medaille_tx, 0))} TX en tout. Toutes les médailles sont gagnables avec les machines prêtées (vérifié par les tests).</p>
+          <p>Réussite : {nombre(c.epreuves.epreuve[0].tx)} à {nombre(Math.max(...c.epreuves.epreuve.map((e) => e.tx)))} TX ; médaille : {nombre(c.epreuves.medaille_tx)} TX ; chacune payée une seule fois, {nombre(c.epreuves.epreuve.reduce((n, e) => n + e.tx + 3 * c.epreuves.medaille_tx, 0))} TX en tout. Les <b>records du système</b> : par épreuve réussie, la meilleure valeur de chaque mesure parmi tous les colons de toutes les planètes, et qui la tient. Rien n’est payé pour un record. Toutes les médailles sont gagnables avec les machines prêtées (vérifié par les tests).</p>
           <table>
             <thead><tr><th>Pièce</th><th>Plateau</th><th>Cycles</th><th>Perte</th><th>Cases</th><th>TX</th></tr></thead>
             <tbody>
@@ -1053,6 +1055,18 @@
           <p>Dans un raid contre une colonie, les deux colons ont donné d’avance leurs trois ordres, sans voir ceux de l’autre : ceux de la flotte (fiche de la colonie, ou page de la flotte jusqu’à l’arrivée) contre le plan permanent de la base. Tout ce qui défend la base suit ce plan.</p>
           <p>Un ordre annule celui d’en face, en rond : {c.plan_defense.ordre.filter((o) => o.contre).map((o) => `${textes.jeu.plan.ordres[o.id].nom} annule ${textes.jeu.plan.ordres[o.contre!].nom}`).join(' ; ')}. Un ordre annulé vaut « {textes.jeu.plan.ordres.volonte.nom} » à {nombre(c.plan_defense.duel.annule * 100)} % de puissance, et coûte quand même.</p>
           <p>Après un raid, le rapport montre les ordres des deux colons ; la fiche de la colonie rappelle les siens au raid suivant. Le premier temps dure {c.plan_defense.duel.salves_par_temps[0]} salve, le deuxième {c.plan_defense.duel.salves_par_temps[1]}. Une interception entre flottes n’a pas d’ordres : elle tient en une ou deux salves.</p>
+        </article>
+        <article id="wiki-imprevus">
+          <h4>Imprévus<small>D1537</small></h4>
+          <p>Au plus un toutes les {duree(c.incidents.periode_s)} réelles après la dernière réponse, jamais empilés : un joueur absent trois jours en trouve un, pas neuf. Il attend sur l’accueil de la base, sans date limite. Aucun pendant la prise en main ni avant la première horde.</p>
+          <p>{c.incidents.incident.length} imprévus, deux ou trois réponses chacun. Le prix, le gain et les chances sont écrits sur le bouton ; une réponse au moins ne coûte rien. Un imprévu ne revient pas avant {c.incidents.souvenir} autres. Les montants en TX et en vrac montent de {pourcent(c.incidents.par_niveau * 100)} par niveau de bâtiment de la colonie.</p>
+          <p>Le tirage est fait par le serveur au moment de la réponse. Chiffres dans <b>donnees/incidents.toml</b>, textes dans <b>fr.json</b> (jeu.incidents). PROVISOIRE.</p>
+        </article>
+        <article id="wiki-breche">
+          <h4>Brèche<small>D1536</small></h4>
+          <p>L’Essaim va au bruit : une horde vise la machine de production qui tire le plus de courant à son arrivée ({c.flottes.combat.defense.breche.visables.map((b) => textes.jeu.batiments[b].nom).join(', ')}). Jamais le Commandement, la Centrale, l’Entrepôt, le Quai ni la défense. Une machine gourmande de peu de valeur peut servir d’appât.</p>
+          <p>À partir de {String(c.flottes.combat.defense.breche.seuil_pct).replace('.', ',')} point de coups reçus (bouclier déduit), elle y ouvre une <b>brèche</b> : la machine s’arrête, sans rien perdre. La colonie la répare seule en {dureeBreche()} ; chaque robot de l’équipe de maintenance répare aussi vite qu’elle, et commence par là. Une horde de l’Appeau n’ouvre pas de brèche.</p>
+          <p>Mesuré (22/12), contre des hordes à la mesure de la base : sans ordre, 45 à 87 % ouvrent une brèche ; avec le meilleur plan, 0 à 20 %. Trois tourelles de départ contre les premières hordes : aucune.</p>
         </article>
         <article id="wiki-appeau">
           <h4>Appeau<small>D1502</small></h4>

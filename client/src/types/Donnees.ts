@@ -25,6 +25,7 @@ import type { FichierSecurite } from "./FichierSecurite";
 import type { FichierTiki } from "./FichierTiki";
 import type { ReglesEpreuves } from "./ReglesEpreuves";
 import type { ReglesFront } from "./ReglesFront";
+import type { ReglesIncidents } from "./ReglesIncidents";
 import type { ReglesPlan } from "./ReglesPlan";
 
 /**
@@ -46,7 +47,11 @@ plan_defense: ReglesPlan,
 /**
  * D1525 : les épreuves de montage de l'Ordre des Bénédictrices, à la Capitale.
  */
-epreuves: ReglesEpreuves, flottes: FichierFlottes, roches: FichierRoches, ligues: FichierLigues, dangers: FichierDangers, 
+epreuves: ReglesEpreuves, 
+/**
+ * D1537 : les imprévus de la colonie.
+ */
+incidents: ReglesIncidents, flottes: FichierFlottes, roches: FichierRoches, ligues: FichierLigues, dangers: FichierDangers, 
 /**
  * Les événements publics de la planète (D636).
  */

@@ -2,12 +2,13 @@
   // D1525 : les trois médailles d'une épreuve de montage : rapide, sans perte, compacte. En petit, trois pastilles ; en
   // grand, chacune avec son nom, sa cible et la meilleure valeur du colon.
   import { remplir } from '../../lib/format';
-  import type { Medailles } from '../../lib/epreuves';
+  import { dire, type Medailles, MESURES, tenants } from '../../lib/epreuves';
   import textes from '../../textes/fr.json';
   import type { FicheEpreuve } from '../../types/FicheEpreuve';
+  import type { RecordsEpreuve } from '../../types/RecordsEpreuve';
 
   type Valeurs = { cycles: number; perte: number; cases: number };
-  let { gagnees, fiche, valeurs = null, neuves = [false, false, false], petit = false }: { gagnees: Medailles; fiche: FicheEpreuve; valeurs?: Valeurs | null; neuves?: Medailles; petit?: boolean } = $props();
+  let { gagnees, fiche, valeurs = null, records = null, neuves = [false, false, false], petit = false }: { gagnees: Medailles; fiche: FicheEpreuve; valeurs?: Valeurs | null; records?: RecordsEpreuve | null; neuves?: Medailles; petit?: boolean } = $props();
 
   const t = textes.jeu.epreuves;
   const TRACES = [
@@ -15,17 +16,14 @@
     'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
     'M9 9h6v6H9zM3 8V3h5M21 8V3h-5M3 16v5h5M21 16v5h-5',
   ];
-  const dit = {
-    cycles: (v: number) => remplir(t.editeur.cycles, { n: v }),
-    perte: (v: number) => remplir(t.editeur.perte, { n: `${Math.round(v * 100)} %` }),
-    cases: (v: number) => remplir(t.editeur.cases, { n: v }),
-  };
   const lignes = $derived(
-    (['cycles', 'perte', 'cases'] as const).map((cle, i) => ({
+    MESURES.map((cle, i) => ({
       cle,
       nom: [t.editeur.rapide, t.editeur.sans_perte, t.editeur.compacte][i],
-      cible: remplir(fiche[cle] === 0 ? t.editeur.zero : t.editeur.au_plus, { v: dit[cle](fiche[cle]) }),
-      valeur: valeurs ? dit[cle](valeurs[cle]) : null,
+      cible: remplir(fiche[cle] === 0 ? t.editeur.zero : t.editeur.au_plus, { v: dire(cle, fiche[cle]) }),
+      valeur: valeurs ? dire(cle, valeurs[cle]) : null,
+      // D1529 : le record de tous les colons.
+      record: records ? { dit: records[cle].moi ? t.records.toi : dire(cle, records[cle].valeur), moi: records[cle].moi, qui: tenants(records[cle]) } : null,
     })),
   );
 </script>
@@ -38,6 +36,7 @@
         <b>{l.nom}</b>
         <span class="cible">{l.cible}</span>
         {#if l.valeur}<span class="valeur">{l.valeur}</span>{/if}
+        {#if l.record}<span class="record" class:moi={l.record.moi} title={l.record.qui}>{remplir(t.records.record, { v: l.record.dit })}</span>{/if}
       {:else}
         <span class="lu">{l.nom} : {gagnees[i] ? t.editeur.gagnee : l.cible}</span>
       {/if}
@@ -97,6 +96,13 @@
     color: #e8f3ff;
   }
   .gagnee .valeur {
+    color: #ffd98a;
+  }
+  .record {
+    font-size: 13px;
+    color: #9db9d8;
+  }
+  .record.moi {
     color: #ffd98a;
   }
   .neuve .rond {

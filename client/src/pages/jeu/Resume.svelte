@@ -7,11 +7,13 @@
 
 <script lang="ts">
   // Le résumé de la base (maquette : anneau d'état, « à faire », chiffres clés, recharges).
-  import { resumeStructure } from '../../lib/base.svelte';
+  import { nomObjet, quantiteCourte, resumeStructure } from '../../lib/base.svelte';
+  import { monnaie } from '../../lib/monnaie.svelte';
   import { niveauBase } from '../../lib/ventes.svelte';
   import CombatAVoir from './CombatAVoir.svelte';
   import ResumeCombat from './ResumeCombat.svelte';
   import AppeauAccueil from './AppeauAccueil.svelte';
+  import Imprevu from './Imprevu.svelte';
   import { alertes, couleurEtat } from '../../lib/batiments';
   import { debit, duree, nombre, rebours, remplir } from '../../lib/format';
   import { absence, absenceLue, pendantLAbsence } from '../../lib/absence.svelte';
@@ -122,9 +124,17 @@
   <!-- D1503 : ce qui compte d'abord, à gauche ; à droite, la base en grand. -->
   <div class="heros" class:serre={vue.etat.vague?.premiere === true}>
   <CombatAVoir {vue} />
-  {#if absence.depuis !== null && manques.length > 0}
+  {#if absence.depuis !== null && (manques.length > 0 || absence.ecarts.length > 0)}
     <section class="cadre absence">
       <h3 class="lab">{remplir(t.absence, { duree: duree(vue.maintenant - absence.depuis) })}</h3>
+      <!-- D1538 : ce que la base a gagné et dépensé sans lui. -->
+      {#if absence.ecarts.length > 0}
+        <ul class="ecarts">
+          {#each absence.ecarts as e (e.objet)}
+            <li class:moins={e.n < 0}><b>{e.n < 0 ? '−' : '+'}{e.objet ? quantiteCourte(e.objet, Math.abs(e.n)) : nombre(Math.abs(e.n))}</b> {e.objet ? nomObjet(e.objet) : monnaie.sigle}</li>
+          {/each}
+        </ul>
+      {/if}
       <ul class="taches">
         {#each manques.slice(0, 6) as l, i (i)}
           <li class:grave={l.ton === 'alerte'} class:bien={l.ton === 'ok'}>
@@ -140,6 +150,7 @@
       </p>
     </section>
   {/if}
+  <Imprevu {vue} />
   <!-- Rien à faire : la ligne d'état de la page le dit déjà. -->
   {#if aFaire.length > 0 || vue.etat.tutoriel < TUTO.LIBRE}
   <section class="cadre a-faire">
@@ -292,6 +303,19 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+  }
+  .ecarts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    font-size: 14px;
+    color: #c9dbef;
+  }
+  .ecarts b {
+    color: #5fe0a0;
+  }
+  .ecarts .moins b {
+    color: #ffb58a;
   }
   .absence {
     border-color: rgba(67, 209, 255, 0.4);

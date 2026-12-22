@@ -67,6 +67,15 @@ function debitMachine(valeur: number): string {
   return nombre(valeur, valeur < 10 && valeur % 1 !== 0 ? 1 : 0);
 }
 
+/** D1536 : le temps avant que toutes les brèches soient refermées : la colonie seule, et l'équipe de maintenance si elle
+ *  travaille. */
+export function tempsBreche(vue: VueBase, catalogue: Donnees): string {
+  const points = vue.batiments.reduce((n, b) => n + b.breche, 0);
+  const r = catalogue.production.commandement;
+  const equipe = vue.etat.commandement.reparation ? vue.etat.commandement.maintenance.length : 0;
+  return duree((points / (r.reparation_seule_pct_h + equipe * r.maintenance_pct_h)) * 3600);
+}
+
 export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): Portrait {
   const b = vue.bilan;
   const c = t.composant;
@@ -91,6 +100,20 @@ export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): 
       usage: null,
       libelleUsage: c.consommation,
       pied: c.corrompu_pied,
+    };
+  }
+
+  // D1536 : éventré par une horde : à l'arrêt, il se répare.
+  if (fiche.breche > 0) {
+    return {
+      ...commun,
+      statut: 'danger',
+      texte: remplir(c.breche_etat, { temps: tempsBreche(vue, catalogue) }),
+      chiffre: nombre(100 - (fiche.breche / catalogue.flottes.combat.defense.breche.points) * 100),
+      unite: '%',
+      usage: null,
+      libelleUsage: c.consommation,
+      pied: c.breche_pied,
     };
   }
 
@@ -384,6 +407,16 @@ export function alertes(vue: VueBase): Alerte[] {
       grave: true,
       vers: cheminBatiment(fiche.id),
       action: a.reprendre,
+    });
+  }
+  for (const fiche of vue.batiments) {
+    if (!(fiche.breche > 0)) continue;
+    liste.push({
+      cle: `breche:${fiche.id}`,
+      texte: remplir(a.breche, { nom: t.batiments[fiche.id].nom, temps: tempsBreche(vue, jeu.catalogue!) }),
+      grave: true,
+      vers: cheminBatiment(vue.etat.commandement.reparation ? fiche.id : 'chantier'),
+      action: vue.etat.commandement.reparation ? t.batiments[fiche.id].nom : a.breche_action,
     });
   }
   const vague = vagueReperee(vue);

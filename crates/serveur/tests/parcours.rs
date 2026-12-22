@@ -1771,6 +1771,18 @@ async fn le_parlement_montre_les_lois_de_la_session(base: PgPool) {
         )
         .await;
     assert_eq!(mauvaise.statut, StatusCode::BAD_REQUEST);
+    // D1529 : les records des épreuves de l’Ordre : rien avant d’en avoir réussi une.
+    let records = || banc.appel(Method::GET, "/api/epreuves/records", None, Some(&helia));
+    assert_eq!(records().await.corps, json!({}));
+    sqlx::query("update bases set etat = etat || $1::jsonb")
+        .bind(json!({ "epreuves": { "barre": { "montage": {}, "cycles": 40, "perte": 0.0, "cases": 12 } } }))
+        .execute(&base)
+        .await
+        .unwrap();
+    let records = records().await;
+    assert_eq!(records.statut, StatusCode::OK, "{:?}", records.corps);
+    assert_eq!(records.corps["barre"]["cycles"]["valeur"], 40.0);
+    assert_eq!(records.corps["barre"]["cycles"]["moi"], true);
 }
 
 /// D684 : on choisit sa planète à l'inscription (Teide, Aliare ou Celean) ; sans choix, le serveur prend

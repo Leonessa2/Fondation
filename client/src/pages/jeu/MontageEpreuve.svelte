@@ -3,24 +3,25 @@
   // « Présenter » passe par le serveur, qui rejoue les 12 coulées ; le résultat s'affiche par-dessus, avec la suite en un clic.
   import { onDestroy } from 'svelte';
   import { agirPour, jeu } from '../../lib/base.svelte';
-  import { compter, type Epreuve, epreuves, medailles, type Medailles, prochaine } from '../../lib/epreuves';
+  import { compter, type Epreuve, epreuves, medailles, type Medailles, MESURES, prochaine } from '../../lib/epreuves';
   import { nombre, remplir } from '../../lib/format';
   import { ui } from '../../lib/interface.svelte';
   import { monnaie } from '../../lib/monnaie.svelte';
   import textes from '../../textes/fr.json';
   import type { EtatEpreuve } from '../../types/EtatEpreuve';
   import type { MontageLigne } from '../../types/MontageLigne';
+  import type { RecordsEpreuve } from '../../types/RecordsEpreuve';
   import type { VueBase } from '../../types/VueBase';
   import ImageObjet from './ImageObjet.svelte';
   import MedaillesEpreuve from './Medailles.svelte';
 
-  let { vue, epreuve, ouvrir, fermer }: { vue: VueBase; epreuve: Epreuve; ouvrir: (piece: string) => void; fermer: () => void } = $props();
+  let { vue, epreuve, records, relire, ouvrir, fermer }: { vue: VueBase; epreuve: Epreuve; records: Record<string, RecordsEpreuve>; relire: () => Promise<void>; ouvrir: (piece: string) => void; fermer: () => void } = $props();
 
   const t = textes.jeu.epreuves;
   const mots: Record<string, string> = t.mots;
   const tactile = ui.etroit || matchMedia('(hover: none) and (pointer: coarse)').matches;
 
-  type Resultat = { premiere: boolean; neuves: Medailles; gagnees: Medailles; tx: number; suivante: Epreuve | null; etat: EtatEpreuve };
+  type Resultat = { premiere: boolean; neuves: Medailles; gagnees: Medailles; tx: number; suivante: Epreuve | null; etat: EtatEpreuve; record: boolean };
   let resultat = $state.raw<Resultat | null>(null);
 
   // Le cadre lit ces données une fois, à son ouverture (la page remonte ce composant à chaque épreuve).
@@ -39,13 +40,18 @@
     sauvegarder: async (montage: MontageLigne): Promise<{ ok: boolean; texte: string; etat?: EtatEpreuve }> => {
       const avant = medailles(fiche, vue.etat.epreuves?.[fiche.piece] ?? null);
       const premiere = !vue.etat.epreuves?.[fiche.piece];
+      const registre = records[fiche.piece];
       const r = await agirPour({ type: 'presenter_epreuve', piece: fiche.piece, montage });
       const etat = jeu.vue?.etat.epreuves?.[fiche.piece];
       if (!r.ok || !etat) return r;
       const gagnees = medailles(fiche, etat);
       const neuves = gagnees.map((g, i) => g && !avant[i]) as Medailles;
       const suivante = prochaine(epreuves(jeu.vue!));
+      await relire();
+      const neuf = records[fiche.piece];
       resultat = {
+        // D1529 : une valeur que personne n'avait atteinte ; seul à avoir réussi l'épreuve, ce n'est pas un record.
+        record: !!neuf && neuf.reussites > 1 && MESURES.some((m) => neuf[m].moi && neuf[m].colons.length === 0 && (!registre?.[m].moi || neuf[m].valeur < registre[m].valeur - 1e-9)),
         premiere,
         neuves,
         gagnees,
@@ -103,7 +109,8 @@
         <ImageObjet objet={fiche.piece} taille={96} />
         <p class="sur">{epreuve.nom}</p>
         <h2>{r.premiere ? t.reussie : compter(r.neuves) > 0 ? t.mieux : t.retenu}</h2>
-        <MedaillesEpreuve {fiche} gagnees={r.gagnees} neuves={r.neuves} valeurs={r.etat} />
+        {#if r.record}<p class="record">{t.records.battu}</p>{/if}
+        <MedaillesEpreuve {fiche} gagnees={r.gagnees} neuves={r.neuves} valeurs={r.etat} records={records[fiche.piece]} />
         {#if r.tx > 0}<p class="gain">+ {nombre(r.tx)}<small>{monnaie.sigle}</small></p>{/if}
         <div class="gestes">
           {#if r.suivante}
@@ -186,6 +193,11 @@
     margin: -8px 0 4px;
     font: 700 30px/1.1 var(--titre);
     text-align: center;
+  }
+  .record {
+    margin: -8px 0 2px;
+    font: 600 17px/1.2 var(--titre);
+    color: #ffd36b;
   }
   .resultat :global(ul) {
     width: 100%;

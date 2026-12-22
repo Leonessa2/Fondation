@@ -2,6 +2,8 @@
   // D1525 : les épreuves de montage de l'Ordre des Bénédictrices, à la Capitale. Le mini-jeu de la Façonneuse, ouvert à
   // tous dès le jeu libre, avec des machines prêtées : rien n'est produit, le montage seul est jugé. En haut, l'épreuve à
   // faire ; dessous, les douze. Un clic sur une épreuve ouverte ouvre l'éditeur.
+  import { api } from '../../lib/api';
+  import { onMount } from 'svelte';
   import { jeu } from '../../lib/base.svelte';
   import { compter, type Epreuve, epreuves, prochaine } from '../../lib/epreuves';
   import { nombre, remplir } from '../../lib/format';
@@ -10,10 +12,12 @@
   import { ui } from '../../lib/interface.svelte';
   import { monnaie } from '../../lib/monnaie.svelte';
   import textes from '../../textes/fr.json';
+  import type { RecordsEpreuve } from '../../types/RecordsEpreuve';
   import type { VueBase } from '../../types/VueBase';
   import ImageObjet from './ImageObjet.svelte';
   import Medailles from './Medailles.svelte';
   import MontageEpreuve from './MontageEpreuve.svelte';
+  import RecordsEpreuves from './RecordsEpreuves.svelte';
 
   let { vue }: { vue: VueBase } = $props();
 
@@ -33,6 +37,13 @@
           })
       : [],
   );
+
+  /** D1529 : les records de tous les colons, pour les épreuves réussies ; sans eux, la page marche quand même. */
+  let records = $state.raw<Record<string, RecordsEpreuve>>({});
+  const lire = async (): Promise<void> => {
+    records = await api.recordsEpreuves().catch(() => records);
+  };
+  onMount(() => void lire());
 
   let piece = $state<string | null>(null);
   const choisie = $derived(liste.find((e) => e.fiche.piece === piece) ?? null);
@@ -56,7 +67,7 @@
       <p class="pret"><span>{t.pretees}</span>{machines.join(' · ')}</p>
     </div>
     <div class="but">
-      <Medailles fiche={e.fiche} gagnees={e.medailles} valeurs={e.etat} />
+      <Medailles fiche={e.fiche} gagnees={e.medailles} valeurs={e.etat} records={records[e.fiche.piece]} />
       <button class="btn plein bloc" onclick={() => (piece = e.fiche.piece)}>{e.etat ? t.ameliorer : t.monter}</button>
       <p class="prime">{etat(e)}</p>
     </div>
@@ -81,11 +92,13 @@
     </li>
   {/each}
 </ol>
+
+<RecordsEpreuves {liste} {records} ouvrir={(p) => (piece = p)} />
 </div>
 
 {#if choisie}
   {#key piece}
-    <MontageEpreuve {vue} epreuve={choisie} ouvrir={(p) => (piece = p)} fermer={() => (piece = null)} />
+    <MontageEpreuve {vue} epreuve={choisie} {records} relire={lire} ouvrir={(p) => (piece = p)} fermer={() => (piece = null)} />
   {/key}
 {/if}
 

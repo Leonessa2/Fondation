@@ -12,6 +12,7 @@
   import { cleDefense, lireAnnonce, type Ordres } from '../../lib/plan.svelte';
   import type { Annonce } from '../../types/Annonce';
   import PlanDefense from './PlanDefense.svelte';
+  import Vise from './Vise.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
@@ -94,6 +95,7 @@
       {#if pct !== null}<b>{remplir(textes.jeu.plan.chances, { pct: nombre(pct) })}</b>{/if}
       {pct === null || pct < 40 ? (bouclier ? t.avis_bouclier : t.avis_passe) : pct < 80 ? t.avis_moitie : prets === 3 ? t.avis_complet : t.avis_tient}
     </p>
+    {#if annonce?.vise}<Vise nom={textes.jeu.batiments[annonce.vise].nom} pct={annonce.chances.breche_pct} />{/if}
     <ul>
       {#each lignes as l (l.id)}
         <li class:fait={l.pret}>

@@ -15,6 +15,7 @@ import type { GesteStructure } from '../types/GesteStructure';
 import type { GestionStructure } from '../types/GestionStructure';
 import type { Bilan } from '../types/Bilan';
 import type { Donnees } from '../types/Donnees';
+import type { IdBatiment } from '../types/IdBatiment';
 import type { EtatBase } from '../types/EtatBase';
 import type { DemandeAbandonnee } from '../types/DemandeAbandonnee';
 import type { DemandeInteret } from '../types/DemandeInteret';
@@ -119,7 +120,7 @@ function battre(force = false): void {
   const vue = moteur.vue(etatJson, maintenant());
   if (vue === null) return;
   jeu.vue = vue;
-  if (!document.hidden) suivrePresence(jeu.nom, vue.maintenant);
+  if (!document.hidden) suivrePresence(jeu.nom, vue);
   suivreJournal(vue);
   annoncerEssaim(vue);
   suivreRaids(vue);
@@ -145,6 +146,7 @@ function suivreRaids(vue: VueBase): void {
 // Le journal du moteur (D610) : chaque nouveau message s'affiche un instant et compte comme non lu.
 // À l'ouverture du jeu, ce qui est arrivé depuis la dernière lecture du Canal Radio est non lu.
 let journalVu: number | undefined = undefined;
+let pleinsDits: IdBatiment[] = [];
 function cleLu(): string {
   return `fondation.radio.lu.${jeu.nom}`;
 }
@@ -156,10 +158,15 @@ function suivreJournal(vue: VueBase): void {
   } else {
     for (const m of messages.filter((m) => m.instant > journalVu!)) {
       const l = lire(vue, m);
+      // D1537 : la réponse à un imprévu se lit déjà sur sa carte.
+      if (m.quoi.type === 'incident') continue;
+      // D1539 : un stockage déjà annoncé plein ne se redit pas.
+      if (m.quoi.type === 'stockage_presque_plein' && pleinsDits.includes(m.quoi.batiment)) continue;
       jeu.non_lus += 1;
       afficher({ genre: l.ton === 'alerte' ? 'erreur' : 'succes', texte: l.texte, lien: l.lien, danger: l.ton === 'alerte' });
     }
   }
+  pleinsDits = vue.etat.stockages_alertes ?? [];
   journalVu = Math.max(journalVu ?? 0, messages.at(-1)?.instant ?? 0);
 }
 

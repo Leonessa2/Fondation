@@ -304,7 +304,7 @@ fn flux(
     // Excavation (D549) : chaque ligne puise dans sa source. Le sous-sol donne le
     // mélange des roches brutes (pendant la prise en main : le minerai brut), un gisement sa roche.
     // Une Foreuse corrompue par l'Essaim ne fore plus (D694).
-    let corrompue = if etat.corrompu(IdBatiment::Foreuse) {
+    let corrompue = if etat.arrete(IdBatiment::Foreuse) {
         0.0
     } else {
         1.0

@@ -15,6 +15,7 @@
   import type { VueBase } from '../../types/VueBase';
   import Panneau from './circuit/Panneau.svelte';
   import PlanDefense from './PlanDefense.svelte';
+  import Vise from './Vise.svelte';
 
   let { vue }: { vue: VueBase } = $props();
 
@@ -94,6 +95,7 @@
         {chances.degats_pct >= 0.5 ? remplir(t.chances_degats, { pct: nombre(chances.degats_pct) }) : t.chances_intacte}
       </p>
     {/if}
+    {#if annonce?.vise}<Vise nom={textes.jeu.batiments[annonce.vise].nom} pct={annonce.chances.breche_pct} />{/if}
     <p>{remplir(t.depart, { n: niveauCouvee(vague.ruche) })}</p>
   {/if}
   {#if libre && vue.etat.tourelles.length > 0}

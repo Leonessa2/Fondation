@@ -45,6 +45,18 @@ pub enum Evenement {
         #[serde(default)]
         biomasse_kg: f64,
     },
+    /// D1537 : un imprévu, la réponse du joueur, et ce qui est arrivé.
+    Incident {
+        id: String,
+        option: String,
+        issue: usize,
+        /// Gagnés, moins ce que la réponse a coûté.
+        #[ts(type = "number")]
+        tx: i64,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        breche: Option<crate::types::IdBatiment>,
+    },
     /// Une vague de l'Essaim est arrivée sur la base (D607).
     Vague {
         repoussee: bool,
@@ -52,6 +64,10 @@ pub enum Evenement {
         /// Les bâtiments que la horde a pris (D694).
         #[serde(default)]
         corrompus: Vec<crate::types::IdBatiment>,
+        /// D1536 : la machine où elle a ouvert une brèche.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        breche: Option<crate::types::IdBatiment>,
         /// D1426 : la biomasse des unités tuées, entrée à l'Entrepôt.
         #[serde(default)]
         biomasse_kg: f64,

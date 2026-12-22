@@ -72,6 +72,10 @@ pub struct Annonce {
     pub chances: EstimationVague,
     /// Les coups qu'elle porte en moyenne, bouclier compris (ce que comptent les étoiles).
     pub coups_pct: f64,
+    /// D1536 : la machine que la horde vise (la plus bruyante) ; aucune pour l'Appeau.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub vise: Option<crate::types::IdBatiment>,
     /// L'Appeau : ce que chaque étoile encore à gagner rapporterait.
     #[ts(type = "number")]
     pub prime_tx: i64,
@@ -234,7 +238,7 @@ fn estimer(
     (ruche, arrivee): (usize, i64),
 ) -> (EstimationVague, f64) {
     let essais = crate::combat::TIRAGES;
-    let (mut tenues, mut degats, mut coups) = (0, 0.0, 0.0);
+    let (mut tenues, mut degats, mut coups, mut breches) = (0, 0.0, 0.0, 0);
     for k in 1..=essais as i64 {
         let mut m = manoeuvres(d, unites, (arrivee - k, ruche));
         m[..connues.len()].copy_from_slice(connues);
@@ -249,6 +253,7 @@ fn estimer(
             tenues += usize::from(x.repoussee);
             degats += x.degats_pct;
             coups += x.degats_pct + x.bouclier_pct;
+            breches += usize::from(crate::breche::passe(d, &x));
         }
     }
     let n = essais.max(1) as f64;
@@ -256,6 +261,7 @@ fn estimer(
         EstimationVague {
             repoussee_pct: 100.0 * tenues as f64 / n,
             degats_pct: degats / n,
+            breche_pct: 100.0 * breches as f64 / n,
         },
         coups / n,
     )
@@ -298,6 +304,11 @@ fn annonce_de(
         ordres,
         chances,
         coups_pct,
+        vise: if palier.is_none() {
+            crate::breche::visee(d, etat)
+        } else {
+            None
+        },
         prime_tx: palier.map_or(0, |p| reste(d, etat, p)),
     }
 }
