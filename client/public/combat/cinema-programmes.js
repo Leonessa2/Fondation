@@ -281,7 +281,7 @@ void main(){vec3 N=normalize(vN),Vv=normalize(uOeil-vP);float prof=texture(uProf
 export const EFF_V = V + `layout(location=0)in vec4 iP;layout(location=1)in vec4 iX;layout(location=2)in vec4 iC;layout(location=3)in vec4 iK;uniform mat4 uVP,uV;uniform vec3 uOeil,uSoleil;out vec2 vU;out vec4 vC;flat out vec4 vK;out vec3 vP;out float vZ,vT;
 void main(){vT=iP.w;vec2 q=vec2[4](vec2(-1.,-1.),vec2(1.,-1.),vec2(-1.,1.),vec2(1.,1.))[gl_VertexID];vU=q;vC=iC;vK=iK;vec3 D=vec3(uV[0][0],uV[1][0],uV[2][0]),H=vec3(uV[0][1],uV[1][1],uV[2][1]),p=iP.xyz;int k=int(iK.x);
   if(k==2&&vK.y!=3.)vK.w=dot(D,uSoleil)>0.?1.:0.;
-  if(k==1||k==4){vec3 a=iX.xyz,c=cross(normalize(a),normalize(uOeil-p));float l=length(c);c=l>.02?c/l:D;p+=a*(q.y*.5+.5);float ec=length(uOeil-p),la=k==1?min(iP.w,ec*(iK.y>0.?.034:.0125)):iP.w;if(k==1){float mi=ec*.0021;if(la<mi){vC.rgb*=pow(la/mi,.55);la=mi;}}p+=c*q.x*la;}
+  if(k==1||k==4){vec3 a=iX.xyz,c=cross(normalize(a),normalize(uOeil-p));float l=length(c);c=l>.02?c/l:D;p+=a*(q.y*.5+.5);float ec=length(uOeil-p),la=k==1?min(iP.w,ec*(iK.y>0.?.021:.0110)):iP.w;if(k==1){float mi=ec*.0021;if(la<mi){vC.rgb*=pow(la/mi,.55);la=mi;}}p+=c*q.x*la;}
   else if(k==3){vec3 n=normalize(iX.xyz),t=normalize(cross(n,abs(n.y)>.9?vec3(1.,0.,0.):vec3(0.,1.,0.))),b=cross(n,t);p+=(t*q.x+b*q.y)*iP.w;}
   else{float c=cos(iX.x),s=sin(iX.x);vec2 r=vec2(q.x*c-q.y*s,q.x*s+q.y*c);if(k==2&&iK.y>3.5)H=normalize(H+vec3(0.,1.6,0.));p+=(D*r.x+H*r.y)*iP.w;if(k==2){if(iK.y>3.5||iK.y<.5)p+=H*iP.w*.88;else if(iK.y<2.5)p+=H*iP.w*.22;}}
   vP=p;vZ=-(uV*vec4(p,1.)).z;gl_Position=uVP*vec4(p,1.);}`;
