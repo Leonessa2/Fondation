@@ -175,7 +175,7 @@ function realise(p) {
 const p_fin = () => (B.s?.tombe ? 9 : 5);
 let garde = 0;
 function choisit() {
-  const t = B.t, m = B.moment; if (m && (m.genre === 'dome' || m.genre === 'chute') && t - m.t < (B.s?.breche > 0 && m.genre === 'chute' ? 6.4 : 3.6)) return { n: 'orbite', d: B.s?.breche > 0 ? 6.4 : 3.6, t: m.t, cle: 'm' + m.t };
+  const t = B.t, m = B.moment; if (m && (m.genre === 'dome' || m.genre === 'chute') && t - m.t < (B.s?.breche > 0 && m.genre === 'chute' ? 6.4 : m.genre === 'dome' ? 4 : 3.6)) return { n: 'orbite', d: B.s?.breche > 0 ? 6.4 : m.genre === 'dome' ? 4 : 3.6, t: m.t, cle: 'm' + m.t };
   if (t >= B.fin) return { n: B.s ? 'orbite' : 'large', d: p_fin(), t: B.fin, cle: 'fin' }; let g = B.plans[0]; for (const p of B.plans) if (p.t <= t) g = p; if (plan && plan.cle === g.t + (plan.bis || 0) / 100) return { ...g, t: plan.t, cle: plan.cle }; return { ...g, cle: g.t };
 }
 /** Une explosion secoue l'image, pas la caméra : un léger glissement, au pixel près. */
@@ -242,7 +242,7 @@ function voile(v) { $('voile').classList.toggle('on', !!v); }
 function taille() { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, Math.sqrt(2.9e6 / (w * h))); M.dimensionne(Math.round(w * d), Math.round(h * d)); }
 function dessine() {
   B.oeil = cam.oeil; B.montre(rochers); E.range(cam.oeil, cam.vise); const s = B.s, domes = [], ta = CIELS[R.lieu].sable;
-  if (s?.genre === 'colonie' && !(s.tombe && B.t - s.tombe > .9)) domes.push({ c: [s.x, s.y + VERRIERE.y * s.k, s.z, VERRIERE.r * s.k], verre: 2, tombe: s.tombe ? 1 : 1 - s.sante }); if (s?.dome) { const q = s.dome.tt ? (B.t - s.dome.tt) / 2.4 : 0; if (q < 1) domes.push({ c: [s.x, s.y - .1, s.z, s.bouclier], force: Math.max(.05, s.dome.force), tombe: q, coups: s.coups, faille: s.faille }); }
+  if (s?.genre === 'colonie' && !(s.tombe && B.t - s.tombe > .9)) domes.push({ c: [s.x, s.y + VERRIERE.y * s.k, s.z, VERRIERE.r * s.k], verre: 2, tombe: s.tombe ? 1 : 1 - s.sante }); if (s?.dome) { const q = s.dome.tt ? Math.max(1e-3, B.t - s.dome.tt) : 0; if (q < 5) domes.push({ c: [s.x, s.y - .1, s.z, s.bouclier], sol: s.y0 - s.y + .16, force: Math.max(.05, s.dome.force), tombe: q, coups: s.coups, faille: s.faille }); }
   if (s?.genre === 'superviseur' && !s.tombe) domes.push({ c: [s.x, s.y + 1.86 * s.k, s.z, .200 * s.k], verre: 1 });
   if (B.tr) for (const [x, y, z] of B.tr.tours) domes.push({ c: [x, y + 1.86 * B.tr.k, z, .200 * B.tr.k], verre: 1 });
   M.rendu({ lac: B.sol.lac && [B.sol.lac.x, B.sol.lac.z, B.sol.lac.ca, B.sol.lac.sa], lacK: [s?.genre === 'barrage' ? 1 : 0, 0, 0, 0], crue: s?.breche && B.t - s.breche > .7 ? [B.t - s.breche - .7, B.sol.lac.y, B.sol.lac.bx, B.sol.lac.bz] : null, cam, temps: B.t, milieu: s ? [s.x * .35, s.y, 0] : B.tr ? [B.tr.ox, B.h(B.tr.ox, 0) + 2, 0] : [0, B.h(0, 0), 0], ciel, lum: { p: E.Lp, c: E.Lc }, domes, effets: E, brules: E.brules, grain: Math.pow(B.ech, -.85), mucus: B.mucus && B.mucus.recul < 50 ? [B.mucus.x, B.mucus.z, 12, 1] : [0, 0, 0, 0], dalle: s && s.genre !== 'ruche' && s.genre !== 'barrage' && !s.sauvage ? [s.x, s.z, s.r * (s.genre === 'bastion' ? 1.10 : 1.08), 1] : [0, 0, 0, 0], terre: ta, flash: E.flash, image: IMAGE, fixe: B.tr || s?.genre === 'barrage' || window.__entier ? undefined : cam.n * 2 + (B.calme() ? 1 : 0), fondu: 1 - lisse(0, .7, B.t) });
@@ -257,7 +257,7 @@ function image(now) {
   requestAnimationFrame(image); if (!B || !B.plans) return; const brut = Math.min(.25, (now - der) / 1000); der = now; if (document.hidden) return;
   if (sonde) { sonde.push(brut * 1000); if (sonde.length < 8) return; const c = sonde.slice(3).sort((a, b) => a - b)[2]; cadence = sondes++ === 1 ? Math.min(cadence, c) : c; sonde = null; const m = lent; temps.length = 0; if (m > cadence * 1.25) { if (M.niveau < 4) { M.niveau++; taille(); } else if (m > 62 && DU_JEU) repli('trop lent'); } return; }
   if (!window.__fixe) { temps.push(brut); if (temps.length >= 45) { const m = temps.slice().sort((a, b) => a - b)[22] * 1000; temps.length = 0; if (m > Math.max(26, sondes > 1 ? cadence * 1.25 : 0)) { lent = m; sonde = []; return; } } }
-  if (window.__pas) return; let dt = pause ? 0 : Math.min(.05, brut) * vitesse; const m = B.moment; if (m && m.genre === 'chute' && B.t - m.t < 1.6) dt *= .38; if (dt) { const n = Math.ceil(dt / .034); for (let i = 0; i < n; i++) avance(dt / n); }
+  if (window.__pas) return; let dt = pause ? 0 : Math.min(.05, brut) * vitesse; const m = B.moment; if (m && m.genre === 'chute' && B.t - m.t < 1.6) dt *= .38; else if (m && m.genre === 'dome' && B.t - m.t < 1.0) dt *= .55; if (dt) { const n = Math.ceil(dt / .034); for (let i = 0; i < n; i++) avance(dt / n); }
   camera(dt || 1e-3); dessine(); maj(); if (!fini && B.t > B.fin + (B.s?.tombe ? 4.2 : 2.6)) { fini = true; resultat(); }
 }
 function repli(pourquoi) { console.warn('Replay 3D abandonné : ' + pourquoi); if (DU_JEU) location.replace('replay.html' + location.search + location.hash.replace(/%22(ail|cral|beha)%22/g, '%22gru%22')); else { $('voile').classList.add('on'); $('voile').textContent = 'La 3D n’est pas disponible sur cet appareil.'; } }
