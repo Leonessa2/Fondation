@@ -314,10 +314,10 @@ export const HAUT_F = F + `in vec2 vU;uniform sampler2D uC,uD;uniform float uK;o
 export const FIN_F = F + `in vec2 vU;uniform sampler2D uC,uBloom,uProf;uniform float uTps,uMap,uOuv,uFlash,uFondu,uExpo;uniform vec2 uRes,uSolE;uniform vec3 uSolT;out vec4 o;
 vec3 aces(vec3 x){x=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*x;x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.4329510)+.238081);return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*x,0.,1.);}
 float cf(float z){return clamp(abs(z-uMap)/max(z,.1)*uOuv,0.,1.);}
-void main(){vec2 q=vU-.5;float z=texture(uProf,vU).r,co=cf(z);vec3 c=texture(uC,vU).rgb;
-  if(uOuv>0.){float w=1.;float g=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))*6.283;for(int i=0;i<18;i++){float r=sqrt((float(i)+.5)/18.),t=g+float(i)*2.39996;vec2 u=vU+vec2(cos(t)*uRes.y/uRes.x,sin(t))*r*.011;float zi=texture(uProf,u).r,ci=cf(zi);float k=clamp(((zi<z?ci:min(ci,co))-r)*9.,0.,1.);c+=min(texture(uC,u).rgb,vec3(12.))*k;w+=k;}c/=w;}
-  {vec2 e=1./uRes;vec3 v=(texture(uC,vU+vec2(e.x,0.)).rgb+texture(uC,vU-vec2(e.x,0.)).rgb+texture(uC,vU+vec2(0.,e.y)).rgb+texture(uC,vU-vec2(0.,e.y)).rgb)*.25;c+=clamp(c-v,-.25*c,.25*c+.02)*.55*(1.-co);} // le piqué : ce qui est net l'est franchement
-  float ab=dot(q,q)*.0016;c.r=mix(c.r,texture(uC,vU+q*ab).r,.6*(1.-co));c.b=mix(c.b,texture(uC,vU-q*ab).b,.6*(1.-co));
+void main(){vec2 q=vU-.5;float z=texture(uProf,vU).r,co=cf(z),net=1.;vec3 c=texture(uC,vU).rgb,c0=c;
+  if(uOuv>0.){float w=1.;float g=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))*6.283;for(int i=0;i<18;i++){float r=sqrt((float(i)+.5)/18.),t=g+float(i)*2.39996;vec2 u=vU+vec2(cos(t)*uRes.y/uRes.x,sin(t))*r*.011;float zi=texture(uProf,u).r,ci=cf(zi);float k=clamp(((zi<z?ci:min(ci,co))-r)*9.,0.,1.);c+=min(texture(uC,u).rgb,vec3(12.))*k;w+=k;}c/=w;net=1./w;}net*=1.-co; // ce que le flou d'un voisin recouvre n'a plus ni piqué ni frange
+  {vec2 e=1./uRes;vec3 v=(texture(uC,vU+vec2(e.x,0.)).rgb+texture(uC,vU-vec2(e.x,0.)).rgb+texture(uC,vU+vec2(0.,e.y)).rgb+texture(uC,vU-vec2(0.,e.y)).rgb)*.25;c+=clamp(c0-v,-.25*c0,.25*c0+.02)*.55*net;} // le piqué : ce qui est net l'est franchement
+  float ab=dot(q,q)*.0016;c.r+=(min(texture(uC,vU+q*ab).r,12.)-min(c0.r,12.))*.6*net;c.b+=(min(texture(uC,vU-q*ab).b,12.)-min(c0.b,12.))*.6*net;c=max(c,0.);
   vec3 bl=texture(uBloom,vU).rgb;c+=bl*.085;
   // rayons du soleil voilé
   if(uSolE.x>-9.){vec2 d=(uSolE-vU)/22.,u=vU+d*fract(sin(dot(gl_FragCoord.xy,vec2(12.9,78.2)))*437.);float s=0.;for(int i=0;i<22;i++){vec2 b=smoothstep(.5,.36,abs(u-.5));s+=step(120.,texture(uProf,clamp(u,0.,1.)).r)*b.x*b.y;u+=d;}c+=uSolT*(s/22.)*exp(-length((uSolE-vU)*vec2(uRes.x/uRes.y,1.))*2.1)*.13;}
