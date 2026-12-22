@@ -11,10 +11,11 @@
   import { nombre, points, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { ouvrirAppeau } from '../../lib/onglets.svelte';
-  import { appeau, COULEURS_MANOEUVRES, ficheOrdre, TRACES_MANOEUVRES, TRACES_ORDRES } from '../../lib/plan.svelte';
+  import { appeau, COULEURS_MANOEUVRES, tempsJoues, TRACES_MANOEUVRES, TRACES_ORDRES } from '../../lib/plan.svelte';
   import { prendre, type Scene } from '../../lib/scene3d';
   import textes from '../../textes/fr.json';
   import type { Combat } from '../../types/Combat';
+  import Deroule from './Deroule.svelte';
   import Etoiles from './Etoiles.svelte';
 
   let { combat, adresse }: { combat: Combat; adresse: string } = $props();
@@ -32,22 +33,12 @@
   let vitesse = $state(1);
 
   const defense = $derived(combat.defense!);
-  const plan = $derived(defense.plan ?? null);
   const palier = $derived(defense.palier ?? null);
   const total = $derived(combat.salves.length);
   const titre = $derived(palier !== null ? remplir(tr.appeau, { n: palier }) : tr.titre);
 
   /** Les temps que le combat a atteints : leurs salves, la manœuvre et l'ordre. */
-  const temps = $derived(
-    plan === null
-      ? []
-      : [0, 1, 2].flatMap((k) => {
-          const debut = k === 0 ? 0 : plan.debuts[k];
-          if (debut >= total) return [];
-          const [manoeuvre, ordre] = [plan.manoeuvres[k], plan.ordres[k]];
-          return [{ k, debut, fin: k === 2 ? total : Math.min(total, plan.debuts[k + 1]), manoeuvre, ordre, perce: ficheOrdre(ordre).perce === manoeuvre }];
-        }),
-  );
+  const temps = $derived(tempsJoues(combat));
   const courant = $derived(salve < 0 ? null : (temps.filter((x) => salve >= x.debut).at(-1) ?? null));
 
   $effect(() => {
@@ -166,17 +157,7 @@
         <span class="sur">{titre}</span>
         <h2>{defense.repoussee ? tr.tenue : tr.percee}</h2>
         {#if palier !== null}<Etoiles n={defense.etoiles} taille={44} />{/if}
-        {#if temps.length > 0}
-          <ol class="deroule">
-            {#each temps as x (x.k)}
-              <li>
-                <span class="quand">{t.temps[x.k]}</span>
-                <span class="eux" style:--ton={COULEURS_MANOEUVRES[x.manoeuvre]}><Icone trace={TRACES_MANOEUVRES[x.manoeuvre]} taille={20} />{t.manoeuvres[x.manoeuvre].nom}{#if x.perce}<em>{tr.annulee}</em>{/if}</span>
-                <span class="nous"><Icone trace={TRACES_ORDRES[x.ordre]} taille={20} />{t.ordres[x.ordre].nom}</span>
-              </li>
-            {/each}
-          </ol>
-        {/if}
+        <div class="deroule"><Deroule {combat} /></div>
         <dl>
           <div><dt>{tr.degats}</dt><dd>{defense.degats_pct < 0.05 ? tr.aucun : points(defense.degats_pct)}</dd></div>
           {#if defense.bouclier_pct > 0.05}<div><dt>{tr.arretes}</dt><dd>{points(defense.bouclier_pct)}</dd></div>{/if}
@@ -501,19 +482,6 @@
     text-align: left;
     font: 500 15px var(--titre);
   }
-  .deroule li {
-    display: grid;
-    grid-template-columns: 1fr 1.25fr 1.1fr;
-    gap: 10px;
-    align-items: center;
-    padding: 9px 0;
-    border-bottom: 1px solid rgba(120, 190, 255, 0.12);
-  }
-  .deroule em {
-    font-style: normal;
-    font-size: 13px;
-    color: #5fe0a0;
-  }
   dl {
     margin: 0;
   }
@@ -628,13 +596,6 @@
     }
     .bilan h2 {
       font-size: 34px;
-    }
-    .deroule li {
-      grid-template-columns: 1fr 1fr;
-    }
-    .deroule .quand {
-      grid-column: 1 / -1;
-      color: #a9bfd8;
     }
   }
   /* Téléphone couché : tout tient en deux bandes, la scène au milieu. */

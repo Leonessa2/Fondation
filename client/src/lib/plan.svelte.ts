@@ -2,6 +2,7 @@
 // manœuvres, et on dit ce qu'ils font avec les chiffres des données.
 
 import textes from '../textes/fr.json';
+import type { Combat } from '../types/Combat';
 import type { Annonce } from '../types/Annonce';
 import type { EtatBase } from '../types/EtatBase';
 import type { FicheManoeuvre } from '../types/FicheManoeuvre';
@@ -90,4 +91,27 @@ export async function lireAnnonce(vue: VueBase): Promise<Annonce | null> {
 /** Un palier de l'Appeau, avec ces ordres. */
 export async function lireApercu(vue: VueBase, palier: number, ordres: Ordres): Promise<Annonce | null> {
   return (await chargerMoteur()).apercuAppeau(JSON.stringify({ ...vue.etat, plan_defense: ordres }), palier, vue.maintenant);
+}
+
+/** Un temps joué d'une défense : ses salves, la manœuvre de la horde, l'ordre du joueur, et s'il l'a annulée. */
+export interface TempsJoue {
+  k: number;
+  debut: number;
+  fin: number;
+  manoeuvre: Manoeuvre;
+  ordre: OrdreTir;
+  perce: boolean;
+}
+
+/** Les temps qu'un combat a atteints (aucun : il s'est joué sans plan). */
+export function tempsJoues(combat: Combat): TempsJoue[] {
+  const plan = combat.defense?.plan;
+  const total = combat.salves.length;
+  if (!plan) return [];
+  return [0, 1, 2].flatMap((k) => {
+    const debut = k === 0 ? 0 : plan.debuts[k];
+    if (debut >= total) return [];
+    const [manoeuvre, ordre] = [plan.manoeuvres[k], plan.ordres[k]];
+    return [{ k, debut, fin: k === 2 ? total : Math.min(total, plan.debuts[k + 1]), manoeuvre, ordre, perce: ficheOrdre(ordre).perce === manoeuvre }];
+  });
 }
