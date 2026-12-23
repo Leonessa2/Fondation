@@ -100,4 +100,4 @@ Banc : `simuler --metiers` (`crates/simulateur/src/metiers.rs`), une seconde ; `
 
 Simulation entière, dix jours, trois tirages : le métier rapporte 4 600 à 9 200 TX au Support et 0 à 19 800 TX au Raider, qui n'a pas toujours eu de quoi acheter son deuxième véhicule.
 
-Vu en passant, pas touché : à partir du niveau 5 du Commandement, chaque conteneur trouvé en explorant donne une pompe Gen II que Sellr rachète 830 TX. Un joueur simulé en a tiré environ 10 000 TX par jour, plus que n'importe quel métier de son niveau.
+Les pompes trouvées en explorant, vues en passant, sont réglées : décision D1826.

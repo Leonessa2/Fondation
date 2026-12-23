@@ -101,3 +101,23 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage p
 | Niveau 100, Cuirassés (15 · 12) | 19 793 | 14 652 | 1 192 | 9 563 | 3 663 |
 
 Entre parenthèses, les véhicules qu'on peut avoir : Raider · Support. Une interception demande un pillard : elle s'ajoute, elle n'est pas dans la journée.
+
+**D1826 · 23/12/2026 · Explorer ne rend plus millionnaire** (Preda : « Vérifier les pompes Gen II trouvées en explorant »).
+- **Le constat était pire que prévu.** Un conteneur trouvé par Savanah donnait des pompes dont le nombre et la génération montaient avec le Commandement (D631). Le retour des Gen III à V avec leur prix de rachat (D1630, 22/12) l'a fait s'emballer : au niveau 20, 11 pompes Gen V, soit 149 000 TX le conteneur, contre 1 800 TX pour une épave.
+- **Une erreur de la veille corrigée** : Sellr rachète aussi les pompes Gen I (228 TX, D1604). Le joueur simulé, lui, laissait les conteneurs dès qu'il avait une pompe : les simulations d'avant cachaient donc le problème. Il les ramasse maintenant.
+- **Maintenant** : une pompe Gen I jusqu'au niveau 9, Gen II à partir du niveau 10 (la Centrale s'en sert au niveau 8), jamais au-dessus : les Gen III à V se fabriquent chez les Workers. Leur nombre monte plus lentement : 1 jusqu'au niveau 16, 2 au niveau 20, 4 au niveau 50, 7 au niveau 100. Les matières (ferraille, plaques, teidite, carburant) ne changent pas.
+- Essai `un_conteneur_vaut_une_epave` : à tous les niveaux, un conteneur reste proche d'une épave, et rien ne dépasse la Gen II.
+- Mesure : `simuler --trouvailles` (quelques secondes), avec le vrai moteur.
+- Parties simulées de dix jours, trois tirages : les joueurs réguliers finissaient avec 58 000 à 75 000 TX en caisse, l'acharné avec 184 000 à 224 000. Ils finissent avec 9 700 à 17 300 et 1 000 à 14 800, **au même niveau de base** : ils n'attendent rien de plus pour construire.
+- Les pompes Gen III à V déjà trouvées restent aux joueurs. PROVISOIRE : les chiffres.
+
+| Commandement | Un conteneur : avant | maintenant | Une épave | Dix jours de sorties, TX par jour : avant | maintenant |
+|---|---|---|---|---|---|
+| 0 | 278 | 278 | 273 | 6 308 | 6 308 |
+| 5 | 2 540 | 278 | 546 | 17 843 | 7 300 |
+| 10 | 12 921 | 971 | 1 164 | 47 468 | 11 614 |
+| 20 | 149 147 | 1 757 | 1 766 | 289 322 | 13 237 |
+| 30 | 217 103 | 1 963 | 3 086 | 353 712 | 15 829 |
+| 50 | 352 603 | 3 623 | 4 361 | 394 515 | 17 079 |
+
+Les sorties : trois de trente minutes par jour, en Buggy avec une soute de niveau 30, tout ramassé et tout revendu. Avec la soute d'usine, 4 200 à 6 700 TX par jour à tous les niveaux ; avant, jusqu'à 24 400.

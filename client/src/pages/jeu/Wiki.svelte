@@ -1806,9 +1806,10 @@
           <p>La flotte emporte <b>ce qui tient</b> dans sa soute, surcharge comprise, et sa Cuve (les objets entiers d’abord, puis le vrac), le reste est perdu ; une soute déjà pleine n’attaque pas.</p>
         </article>
         <article id="wiki-butins">
-          <h4>Butins<small>D977 · D1187</small></h4>
+          <h4>Butins<small>D631 · D977 · D1187 · D1826</small></h4>
           <p>Chaque butin (points de Savanah, épaves, conteneurs, cristaux, trésors, cargos écrasés, convois, camps de bandits, météorites) donne en plus, parfois, ce qui sert au palier du colon (niveau du Commandement) : {['0 à 9', '10 à 29', '30 et plus'].map((p, i) => `${p} : ${[...new Set(c.butins.ligne.filter((l) => (i === 0 ? l.niveau_min <= 9 : i === 1 ? l.niveau_min <= 29 && l.niveau_max >= 10 : l.niveau_max >= 30) && !l.objet.startsWith('moule_')).map((l) => nomObjet(l.objet).toLowerCase()))].join(', ')}`).join(' ; ')}. Rien qui saute une étape : ce qu’on trouve sert à son palier.</p>
-          <p><b>Épaves des événements</b> : le butin, le même pour tous sur la carte, se ramasse à la mesure du colon, comme les trouvailles de l'équipage : plus de quantité et des générations plus hautes avec le niveau du Commandement.</p>
+          <p><b>Épaves des événements</b> : le butin, le même pour tous sur la carte, se ramasse à la mesure du colon, comme les trouvailles de l'équipage.</p>
+          <p><b>À la mesure du colon</b> : les matières montent avec le niveau du Commandement, × (1 + {nombre(c.flottes.interet.par_niveau, 2)} × niveau). Les équipements, comme les pompes d’un conteneur, montent moins vite, × (1 + {nombre(c.flottes.interet.equipement_par_niveau, 2)} × niveau), et gagnent une génération tous les {c.flottes.interet.generation_tous} niveaux, jusqu’à la Gen {['', 'I', 'II', 'III', 'IV', 'V'][c.flottes.interet.generation_max]}. Au-dessus, ils se fabriquent ou s’achètent : ils ne se trouvent pas.</p>
         </article>
         </section>
       {/if}

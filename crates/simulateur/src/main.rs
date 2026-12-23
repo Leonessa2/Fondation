@@ -19,6 +19,7 @@ mod profils;
 mod raids;
 mod rapport;
 mod regles;
+mod trouvailles;
 mod vagues;
 mod worker;
 
@@ -46,6 +47,7 @@ struct Options {
     chaine: bool,
     worker: bool,
     metiers: bool,
+    trouvailles: bool,
 }
 
 fn options() -> Options {
@@ -59,6 +61,7 @@ fn options() -> Options {
         chaine: false,
         worker: false,
         metiers: false,
+        trouvailles: false,
     };
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
@@ -79,9 +82,10 @@ fn options() -> Options {
             "--chaine" => o.chaine = true,
             "--worker" => o.worker = true,
             "--metiers" => o.metiers = true,
+            "--trouvailles" => o.trouvailles = true,
             "--regle" => o.regles.push(valeur()),
             "--aide" | "-h" | "--help" => {
-                println!("simuler [--jours 90] [--planete teide] [--sortie simulation] [--profils fichier.toml] [--regle fichier.chemin=valeur]… [--vagues] [--chaine] [--worker] [--metiers]");
+                println!("simuler [--jours 90] [--planete teide] [--sortie simulation] [--profils fichier.toml] [--regle fichier.chemin=valeur]… [--vagues] [--chaine] [--worker] [--metiers] [--trouvailles]");
                 std::process::exit(0);
             }
             autre => arreter(&format!("option inconnue : {autre}")),
@@ -180,6 +184,10 @@ fn main() {
     }
     if o.metiers {
         metiers::tableau(d);
+        return;
+    }
+    if o.trouvailles {
+        trouvailles::tableau(d);
         return;
     }
     let fin = DEBUT + i64::from(o.jours) * JOUR;

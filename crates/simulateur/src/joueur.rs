@@ -507,6 +507,18 @@ impl Joueur {
         t
     }
 
+    /// D1826 : une sortie seule, sans le reste de la connexion (`simuler --trouvailles`) ; rend l'heure du retour.
+    pub fn sortir(&mut self, d: &Donnees, etat: &mut EtatBase, t: i64) -> i64 {
+        let mut suivi = Suivi::nouveau();
+        let mut j = Tentatives {
+            d,
+            suivi: &mut suivi,
+            quais_pleins: false,
+            trace: std::env::var("SIM_TRACE").is_ok_and(|n| n == self.profil.nom),
+        };
+        self.explorer(&mut j, etat, t)
+    }
+
     /// Une sortie en Buggy : Savanah au poste, cap au hasard, chaque point repéré est récupéré ; on rentre quand
     /// Savanah est fatiguée, la soute pleine ou le temps écoulé, et on décharge.
     fn explorer(&mut self, j: &mut Tentatives, etat: &mut EtatBase, debut: i64) -> i64 {
@@ -598,16 +610,12 @@ impl Joueur {
             {
                 t += PAS_S;
                 avancer_avec(d, etat, t);
-                // Un conteneur ne donne qu'une pompe (personne ne la rachète) et 40 kg de carburant : une fois
-                // qu'on a une pompe de rechange, on le laisse.
-                let assez_de_pompes = etat.stock("pompe_1") >= 1.0;
                 let point = etat
                     .points_interet
                     .iter()
                     .find(|p| {
-                        p.expire > t
-                            && !recuperes.contains(&p.numero)
-                            && !(p.sorte == "conteneur" && assez_de_pompes)
+                        // D1826 : Sellr rachète les pompes depuis D1604 : les conteneurs se ramassent comme le reste.
+                        p.expire > t && !recuperes.contains(&p.numero)
                     })
                     .map(|p| (p.numero, p.point));
                 let Some((numero, ici)) = point else { continue };
