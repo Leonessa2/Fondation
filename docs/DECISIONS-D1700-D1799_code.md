@@ -44,7 +44,7 @@ Désormais : le bouclier en surcharge vacille ; un trou s’ouvre au point d’i
 
 **Mesures** (D1701 à D1703) : 15 scènes contrôlées, au plus 0,1 % des relevés contre un mur, pour 80 cm. Dans un combat inventé à trois groupes de béhémoths devant les Résidences, 2,7 % (1,1 m au pire), contre 2,2 % (0,8 m) avant. 50 combats au hasard, soit 1 960 vues : 3 plans vides, 1 sujet absent. Temps par image égal à la version en ligne à 0,6 ms près (8 à 11 ms en 1366 × 768, RTX 2080 Super). Vu en 1366 × 768, 1024 × 768, 390 × 844 et 844 × 390. Jamais vu sur un petit PC ni sur un vrai téléphone.
 
-**État** : en local (branche `rendu-3d`), pas envoyé. Aspect à valider par Preda.
+**État** : envoyé sur le site de test le 23/12 avec l’accord de Preda (« Envoie sur le test »), avec D1701 à D1709. Rien en production. Aspect à valider par Preda.
 
 ## D1704 — Replay 3D : des morts et des impacts qui ont du poids (23/12/2026)
 
@@ -64,7 +64,7 @@ Deux tons à bords francs dans la couleur de l’armée, numéro d’engin au po
 
 **Mesures** (D1704 et D1705) : 15 scènes contrôlées, au plus 0,1 % des relevés contre un mur. 50 combats au hasard, soit 2 126 vues : 5 plans vides et 2 sujets absents, contre 5 et 6 avant sur les mêmes combats. Temps par image : + 0,5 à 0,7 ms environ (9 à 13 ms en 1366 × 768, RTX 2080 Super), même écart en qualité 3. Croiseur : 9° et 13° par seconde au plus. Décor gardé en mémoire : 3,95 % de pixels différents au pire (mêlée de la Capitale), contre 2,65 % avant, seulement à l’instant des éclairs. Vu en 1366 × 768, 1024 × 768, 390 × 844 et 844 × 390. Jamais vu sur un petit PC ni sur un vrai téléphone.
 
-**État** : en local (branche `rendu-3d`), pas envoyé. Aspect à valider par Preda.
+**État** : envoyé sur le site de test le 23/12 avec l’accord de Preda (« Envoie sur le test »), avec D1701 à D1709. Rien en production. Aspect à valider par Preda.
 
 ## D1706 — Replay 3D : la fleur de lys et le gothique français futuriste (23/12/2026)
 
@@ -89,7 +89,7 @@ La suie noircissait un ouvrage presque d’un bloc et on ne voyait plus son arch
 
 **Mesures** (D1706 et D1707) : 15 scènes contrôlées, au plus 0,1 % des relevés contre un mur. 75 combats au hasard, soit 2 955 vues : 5 plans vides et 2 sujets absents. Temps par image à 0,5 ms près celui de D1705 (Capitale 13,6 contre 13,1 ms, Métropole 11,1 contre 11,0, colonie 9,5 contre 9,4 en 1366 × 768, RTX 2080 Super) ; qualité 3 : 8 à 11 ms. La Métropole demande 0,2 s de plus à préparer. Vu en 1366 × 768, 1024 × 768, 390 × 844 et 844 × 390. Jamais vu sur un petit PC ni sur un vrai téléphone.
 
-**État** : en local (branche `rendu-3d`), pas envoyé. Aspect à valider par Preda.
+**État** : envoyé sur le site de test le 23/12 avec l’accord de Preda (« Envoie sur le test »), avec D1701 à D1709. Rien en production. Aspect à valider par Preda.
 
 ## D1708 — Replay 3D : le style d'une base militaire, très proche de StarCraft (23/12/2026)
 
@@ -109,7 +109,7 @@ La suie noircissait un ouvrage presque d’un bloc et on ne voyait plus son arch
 
 **Défaut connu, déjà là avant** : quand deux croiseurs attaquent un train, un plan tournant montre parfois un cadre vide.
 
-**État** : en local (branche `rendu-3d`), pas envoyé. Aspect à valider par Preda.
+**État** : envoyé sur le site de test le 23/12 avec l’accord de Preda (« Envoie sur le test »), avec D1701 à D1709. Rien en production. Aspect à valider par Preda.
 
 ## D1709 — Replay 3D : coupole, bouclier du Superviseur, usine, emblèmes discrets, comparaison de la colonie (23/12/2026)
 
@@ -130,4 +130,4 @@ La suie noircissait un ouvrage presque d’un bloc et on ne voyait plus son arch
 
 **Outil** : `photo.mjs` accepte `SITE=` (une autre version du jeu) et `NU=1` (sans bouclier).
 
-**État** : en local (branche `rendu-3d`), pas envoyé. Aspect à valider par Preda.
+**État** : envoyé sur le site de test le 23/12 avec l’accord de Preda (« Envoie sur le test »), avec D1701 à D1709. Rien en production. Aspect à valider par Preda.
