@@ -1,127 +1,131 @@
 // D1463 : les structures de l'État dans le replay : Métropole, Capitale, Superviseur, barrage ; et les rochers du sol.
-import { Atelier, T, add, cycle, dot, hasard, ngone, nrm } from './cinema-atelier.js';
+// D1708 : des villes-forteresses : plaques épaisses, contreforts à vérins, bandes de danger ; l'emblème est la fleur de lys.
+import { Atelier, T, add, cycle, dot, hasard, ngone, nrm, sur } from './cinema-atelier.js';
+import { ACI, CAMP, CLA, DANGER, FER, FEU, GRILLE, LUM, OR, antenne, echappement, insigne, module, plaque, projecteur, ventilo, verin } from './cinema-blindage.js';
+import { cuve, voute } from './cinema-pieces.js';
 
-/** D1481 : une tour. Quatre silhouettes franches (lame, fût à pans, gradins, tours jumelles), façades à fenêtres, arêtes de métal, un seul trait de lumière. */
+/** Une tour (D1481, D1708) : quatre silhouettes trapues, des étages vitrés pris entre des ceintures de blindage, des piles aux angles, des machines sur le toit. */
 function immeuble(m, x, z, w, h, g) {
-  const r = hasard(g), q = h > .34 ? (r() * 4) | 0 : 2, tr = (c, d) => m.boite(c, d, 7, { b: 0 });
+  const r = hasard(g), q = h > .30 ? (r() * 4) | 0 : r() < .7 ? 2 : 4, tr = (c, d, M = FEU) => m.boite(c, d, M, { b: 0 }), cap = (y, W, D, e, M = ACI) => m.boite([0, y, 0], [W, e, D], M, { b: e * .5, mh: 11 }), toit = (y, W, D) => { const l = Math.min(W, D); if (r() < .35) ventilo(m, W * .2, y, 0, l * .42, { n: 8, pales: 4 }); m.boite([-W * .45, y + l * .14, D * .25 * (r() < .5 ? 1 : -1)], [W * .28, l * .16, D * .34], r() < .4 ? CLA : FER, { b: l * .05 }); if (h > .34 && r() < .6) antenne(m, -W * .5, y, -D * .5, h * .22, { bras: 2 }); };
+  const piles = (W, D, y0, y1, e, M) => T.forEach((s) => T.forEach((t) => m.boite([s * W, (y0 + y1) / 2, t * D], [e, (y1 - y0) / 2, e], M, { b: e * .4 })));
   m.part(h, () => m.dans({ p: [x, .055, z], a: q === 1 ? .39 : 0 }, () => {
-    m.boite([0, .018, 0], [w * 1.12, .022, w * 1.12], 5, { b: .004, t: [.05, .05], mh: 11 });
-    if (q === 0) { // la lame : un biseau au sommet, un voile de métal sur le côté
-      m.profil([[-w, 0], [w, 0], [w * .86, h * .80], [-w * .30, h], [-w * .86, h * .94]], -w * .62, w * .62, 12, { b: w * .08 });
-      T.forEach((s) => m.profil([[-w * 1.06, 0], [w * .25, 0], [-w * .12, h * 1.02], [-w * .92, h * .97]], s * w * .60, s * w * .74, 5, { b: w * .05 })); tr([w * .965, h * .38, 0], [w * .035, h * .34, w * .07]);
-    } else if (q === 1) { // le fût : huit pans, bagues, couronne
-      m.dalle(ngone(8, w, .3927), 0, h * .62, 12, { k: .88, b: w * .05, mh: 6 }); m.dalle(ngone(8, w * .78, .3927), h * .62, h * .94, 12, { k: .84, b: w * .05, mh: 6 }); m.dalle(ngone(8, w * .98, .3927), h * .60, h * .635, 5, { b: .003 }); m.dalle(ngone(8, w * .80, .3927), h * .635, h * .642, 7, { b: 0 }); m.dalle(ngone(8, w * .74, .3927), h * .93, h * .97, 5, { k: .8, b: .003 });
-    } else if (q === 2) { // les gradins
-      let y = 0, W = w, D = w * (.75 + r() * .25); const n = h > .22 ? 3 : 2; for (let i = 0; i < n; i++) { const H = i === n - 1 ? h - y : (h - y) * (.42 + r() * .2); m.boite([0, y + H / 2, 0], [W, H / 2, D], 12, { b: W * .07, t: [.04, .04], mh: 11 }); m.boite([0, y + H, 0], [W * .97, w * .045, D * .97], 6, { b: .002 }); y += H; W *= .66; D *= .70; } if (h > .16) tr([w * .99, h * .20, 0], [w * .03, h * .17, w * .06]);
-    } else { // les jumelles, réunies par un pont
-      T.forEach((s) => { const H = s > 0 ? h : h * .84; m.boite([0, H / 2, s * w * .56], [w * .72, H / 2, w * .36], 12, { b: w * .06, t: [.10, .06], mh: 6 }); m.boite([0, H * 1.01, s * w * .56], [w * .58, w * .06, w * .28], 5, { b: .003 }); }); m.boite([0, h * .56, 0], [w * .42, w * .16, w * .30], 5, { b: .004 }); tr([w * .43, h * .56, 0], [.002, w * .05, w * .24]);
+    m.boite([0, .014, 0], [w * 1.16, .022, w * 1.16], FER, { b: .004, t: [.05, .05] });
+    if (q === 0) { // le bastion : un fût carré entre quatre piles, deux ceintures, une tête débordante
+      const y1 = h * .56, y2 = h * .90; m.boite([0, h * .46, 0], [w * .80, h * .46, w * .80], 12, { b: w * .05 }); piles(w * .80, w * .80, 0, y1, w * .20, ACI); piles(w * .74, w * .74, y1, y2, w * .15, CLA); cap(y1, w * 1.0, w * 1.0, w * .11); cap(h * .24, w * .90, w * .90, w * .08, CLA); m.boite([0, h * .945, 0], [w * .98, h * .055, w * .98], ACI, { b: w * .10, t: [.10, .10], mh: 11 }); m.boite([0, y2, 0], [w * .90, w * .045, w * .90], CLA, { b: 0 }); T.forEach((s) => { tr([s * w * .985, h * .945, 0], [w * .02, h * .012, w * .52]); tr([0, h * .945, s * w * .985], [w * .52, h * .012, w * .02]); }); toit(h, w * .8, w * .8);
+    } else if (q === 1) { // le tambour : huit pans, trois bagues épaisses, deux cheminées
+      m.dalle(ngone(8, w * .92, .3927), 0, h * .64, 12, { k: .94, b: 0 }); m.dalle(ngone(8, w * .70, .3927), h * .64, h * .93, 12, { k: .92, b: 0 }); [[0, .10, 1.06, ACI], [.32, .39, 1.0, CLA], [.60, .68, 1.08, ACI], [.915, .97, .86, ACI]].forEach(([a, b, k, M]) => m.dalle(ngone(8, w * k, .3927), h * a, h * b, M, { k: .97, b: w * .05, mh: 11 })); m.dalle(ngone(8, w * .99, .3927), h * .575, h * .60, CLA, { b: 0 }); cycle(4, (i, a) => m.dans({ a: -a - .3927 }, () => m.profil([[w * .80, 0], [w * 1.16, 0], [w * 1.04, h * .30], [w * .96, h * .62], [w * .80, h * .62]], -w * .11, w * .11, ACI, { b: w * .04 }))); T.forEach((s) => echappement(m, s * w * .40, h * .965, 0, w * .16, h * .10 + w * .4, { n: 7 }));
+    } else if (q === 2) { // les gradins : des blocs décalés, chacun sous son capot
+      let y = 0, W = w, D = w * (.78 + r() * .22), dx = 0; const n = h > .22 ? 3 : 2; for (let i = 0; i < n; i++) { const H = i === n - 1 ? h - y : (h - y) * (.44 + r() * .2); m.dans({ p: [dx, 0, 0] }, () => { m.boite([0, y + H / 2, 0], [W * .94, H / 2, D * .94], i === 1 && r() < .4 ? ACI : 12, { b: W * .05 }); piles(W * .90, D * .90, y, y + H, W * .11, i % 2 ? CLA : ACI); cap(y + H, W * 1.04, D * 1.04, w * .070, i % 2 ? CLA : ACI); T.forEach((s) => tr([s * W * 1.045, y + H, 0], [W * .012, w * .020, D * .5], r() < .3 ? LUM : FEU)); }); y += H; W *= .68; D *= .72; dx += (r() - .5) * w * .22; } m.dans({ p: [dx, 0, 0] }, () => toit(y + w * .05, W * 1.2, D * 1.2));
+    } else if (q === 3) { // les jumelles, prises dans un même blindage et réunies par un pont
+      T.forEach((s) => { const H = s > 0 ? h : h * .86; m.boite([0, H / 2, s * w * .56], [w * .74, H / 2, w * .34], 12, { b: w * .04 }); T.forEach((t) => m.boite([t * w * .72, H / 2, s * w * .56], [w * .10, H / 2, w * .40], t * s > 0 ? ACI : CLA, { b: w * .05 })); m.boite([0, H * 1.005, s * w * .56], [w * .88, w * .10, w * .44], ACI, { b: w * .05, mh: 11 }); m.boite([0, H * .985 - w * .14, s * w * .56], [w * .85, w * .04, w * .41], CLA, { b: 0 }); }); [.30, .62].forEach((k) => { m.boite([0, h * k, 0], [w * .56, w * .20, w * .30], CLA, { b: w * .06 }); T.forEach((s) => tr([s * w * .575, h * k, 0], [w * .015, w * .06, w * .20], k > .5 ? LUM : FEU)); }); ventilo(m, 0, h + w * .10, w * .56, w * .28, { n: 9, pales: 4 });
+    } else { // l'atelier bas : un caisson trapu, ses quatre piles, un volet peint et une grille
+      const D = w * .88, H = h * .92, c = r(); m.boite([0, H / 2, 0], [w * .94, H / 2, D * .94], FER, { b: w * .05 }); piles(w * .90, D * .88, 0, H * 1.02, w * .15, ACI); cap(H, w * .98, D * .98, w * .08, CLA); T.forEach((s) => { sur(m, [0, H * .50, s * D * .94], [0, 0, s], () => { plaque(m, w * .64, H * .30, w * .07, c < .4 ? CAMP : c < .75 ? ACI : CLA, { boulons: 0 }); if (c > .75) m.boite([0, 0, w * .075], [w * .42, H * .16, w * .01], GRILLE, { b: 0 }); }); m.boite([s * w * .955, H * .66, 0], [w * .03, H * .022, D * .42], s > 0 ? FEU : LUM, { b: 0 }); m.boite([0, H * .13, s * D * .95], [w * .70, H * .05, w * .02], CLA, { b: 0 }); }); toit(H + w * .04, w * .8, D * .8);
     }
-    if (h > .40 && r() < .6) { m.cyl([-w * .3, h * .95, 0], [-w * .3, h * 1.16, 0], w * .06, w * .012, 6, 6); m.boite([-w * .3, h * 1.16, 0], [.003, .003, .003], 14, { b: 0 }); }
   }));
 }
-
 /** Métropole : une forêt de tours derrière son rempart, trois flèches maîtresses. */
 export function metropole() {
   const m = new Atelier(), r = hasard(77);
   m.dalle(ngone(24, 1.45), -.12, .06, 11, { k: .97, b: .015 });
   cycle(24, (i, a) => m.dans({ a: -a }, () => {
-    // le rempart : un mur incliné, une galerie éclairée, un chemin de ronde
-    m.profil([[1.33, -.02], [1.475, -.06], [1.430, .115], [1.385, .125], [1.33, .125]], -.186, .186, 5, { b: .008 }); m.profil([[1.33, .125], [1.400, .125], [1.418, .185], [1.385, .215], [1.33, .215]], -.184, .184, 13, { b: .008 }); m.boite([1.408, .124, 0], [.010, .006, .172], 7, { b: 0 });
-    m.profil([[1.36, -.05], [1.500, -.075], [1.452, .15], [1.40, .235], [1.36, .235]], -.013, .013, 6, { b: .004 }); if (i % 2) m.boite([1.452, .055, .093], [.010, .016, .050], 9, { b: .002, i: .25 }); else T.forEach((q) => m.boite([1.450, .050, q * .093], [.012, .030, .040], 6, { b: .004, i: .25 }));
-    if (i % 4 === 2) { m.dans({ p: [1.40, 0, .185] }, () => { m.dalle(ngone(8, .085, .3927), -.06, .27, 5, { k: .84, b: .008 }); m.dalle(ngone(8, .086, .3927), .27, .30, 13, { k: .94, b: .005 }); m.dalle(ngone(8, .072, .3927), .30, .312, 7, { b: 0 }); m.dalle(ngone(8, .078, .3927), .312, .345, 6, { k: .7, b: .004 }); }); }
+// le rempart : une coque inclinée, ses grandes plaques, une galerie éclairée, un parapet épais ; un contrefort par pan
+    const v = (i * 5) % 7; m.profil([[1.33, -.02], [1.490, -.06], [1.436, .115], [1.385, .130], [1.33, .130]], -.186, .186, FER, { b: .006 }); sur(m, [1.4640, .028, 0], [.955, .295, 0], () => { [-1, 1].forEach((q) => plaque(m, .078, .068, .010, v === 1 && q > 0 ? CAMP : (v + q) % 3 ? ACI : CLA, { x: q * .084 })); if (v === 3) m.boite([.084, 0, .011], [.050, .034, .002], GRILLE, { b: 0 }); });
+    m.profil([[1.33, .125], [1.408, .125], [1.428, .185], [1.392, .228], [1.33, .228]], -.180, .180, ACI, { b: .010 }); m.boite([1.412, .128, 0], [.010, .006, .172], i % 2 ? LUM : FEU, { b: 0 }); sur(m, [1.413, .205, 0], [.76, .64, 0], () => plaque(m, .130, .018, .006, i % 3 ? CLA : ACI, { boulons: 0 }));
+    m.dans({ a: .1309 }, () => { m.profil([[1.36, -.05], [1.560, -.090], [1.545, -.050], [1.470, .15], [1.440, .262], [1.36, .262]], -.030, .030, ACI, { b: .008 }); m.boite([1.540, -.058, 0], [.028, .026, .034], FER, { b: .003 }); m.boite([1.462, .200, 0], [.004, .020, .010], FEU, { b: 0, i: .26 }); if (i % 3 === 0) T.forEach((q) => verin(m, [1.520, -.040, q * .046], [1.430, .170, q * .046], .009, { n: 6 })); });
+    if (i % 4 === 2) { m.dans({ p: [1.40, 0, .185] }, () => { m.dalle(ngone(8, .100, .3927), -.06, .270, ACI, { k: .86, b: .010 }); cycle(4, (k, t) => m.dans({ a: -t - .3927 }, () => m.profil([[.06, -.06], [.122, -.06], [.104, .270], [.06, .290]], -.016, .016, CLA, { b: .004 }))); m.dalle(ngone(8, .092, .3927), .270, .288, FER, { b: 0 }); m.dalle(ngone(8, .100, .3927), .288, .330, ACI, { k: .94, b: .008 }); m.dalle(ngone(8, .084, .3927), .330, .342, LUM, { b: 0 }); m.dalle(ngone(8, .090, .3927), .342, .372, ACI, { k: .74, b: .006 }); ventilo(m, 0, .370, 0, .036, { n: 12 }); antenne(m, .05, .37, .04, .13, { bras: 2 }); }); }
   }));
   const pas = .178;
   // les quartiers : peu de tours, larges, de plus en plus hautes vers le cœur ; les avenues restent libres
   for (let i = -7; i <= 7; i++) for (let j = -7; j <= 7; j++) {
     const x = i * pas, z = j * pas, d = Math.hypot(x, z), g = Math.exp(-d * d * 2.1), h = .07 + .12 * r() + g * (.26 + .62 * Math.pow(r(), 1.4)), w = .050 + .016 * r(), l = r();
     if (d > 1.24 || d < .26) continue;
-    if (l < .12 && d > .5) { m.dalle(ngone(8, .070, .3927).map(([a, b]) => [a + x, b + z]), .055, .085, 5, { k: .94, b: .004, c: [x, z], mh: 11 }); m.anneau([x, .088, z], .046, .003, .002, 7, 7, 20); continue; }
+    if (l < .12 && d > .5) { m.dalle(ngone(8, .078, .3927).map(([a, b]) => [a + x, b + z]), .055, .085, ACI, { k: .94, b: .005, c: [x, z], mh: 11 }); m.dalle(ngone(8, .070, .3927).map(([a, b]) => [a + x, b + z]), .085, .0885, FER, { b: 0 }); m.dalle(ngone(8, .060, .3927).map(([a, b]) => [a + x, b + z]), .0885, .0905, 11, { b: 0 }); if (l < .06) m.dans({ p: [x, .092, z], a: l * 90 }, () => { m.boite([0, .014, 0], [.038, .010, .012], CLA, { b: .003, t: [.2, .2] }); T.forEach((s) => { m.boite([-.012, .012, s * .024], [.022, .007, .008], CAMP, { b: .002 }); m.boite([-.035, .012, s * .024], [.002, .005, .006], FEU, { b: 0 }); }); }); else m.anneau([x, .0915, z], .040, .003, .002, 7, 7, 20); continue; }
     immeuble(m, x, z, w, h, i * 53 + j * 7 + 400);
     // au pied : des îlots bas et leurs machines
-    for (let k = 0; k < 4; k++) { const a = k * 1.5708 + .785, q = .080, u = .010 + .012 * r(), H = .012 + .030 * r(); m.boite([x + Math.cos(a) * q, .06 + H, z + Math.sin(a) * q], [u, H, .010 + .010 * r()], r() < .6 ? 12 : 5, { b: .002, mh: 11 }); }
+    for (let k = 0; k < 4; k++) { const a = k * 1.5708 + .785, q = .080, u = .010 + .012 * r(), H = .012 + .030 * r(); m.boite([x + Math.cos(a) * q, .06 + H, z + Math.sin(a) * q], [u, H, .010 + .010 * r()], r() < .4 ? 12 : r() < .5 ? CLA : ACI, { b: .003, mh: 11 }); }
   }
   // les avenues : deux filets continus, blanc dans un sens, ambre dans l'autre, une rue sur deux
   for (let i = -7; i <= 6; i++) for (const s of [0, 1]) { const u = (i + .5) * pas, L = Math.sqrt(Math.max(0, 1.28 * 1.28 - u * u)), grand = i % 2 === 0; if (L < .2) continue; for (const t of T) { const a = Math.abs(u) < .27 ? .27 : 0, l = (L - a) / 2, c = t * (a + l); T.forEach((q) => { const e = q * .007, h = [.0016, .0012, l]; if (!grand && q < 0) return; m.boite(s ? [u + e, .0615, c] : [c, .0615, u + e], s ? h : [h[2], h[1], h[0]], q < 0 ? 14 : 7, { b: 0 }); }); } }
   // passerelles suspendues entre les trois flèches et les quartiers hauts
-  for (let i = 0; i < 14; i++) { const a = i * 2.4, d = .30 + .035 * i, y = .30 + .05 * (i % 5), b = a + .55 + r() * .4, A = [Math.cos(a) * d, y, Math.sin(a) * d], B = [Math.cos(b) * d * .92, y + .02, Math.sin(b) * d * .92]; m.part(y, () => { m.cyl(A, B, .0055, .0055, 8, 5); m.cyl([A[0], y - .006, A[2]], [B[0], y + .014, B[2]], .0022, .0022, 6, 7); }, 1); }
+  for (let i = 0; i < 14; i++) { const a = i * 2.4, d = .30 + .035 * i, y = .30 + .05 * (i % 5), b = a + .55 + r() * .4, A = [Math.cos(a) * d, y, Math.sin(a) * d], B = [Math.cos(b) * d * .92, y + .02, Math.sin(b) * d * .92]; m.part(y, () => { m.cyl(A, B, .0095, .0095, 6, ACI); m.cyl([A[0], y - .010, A[2]], [B[0], y + .010, B[2]], .0024, .0024, 6, 7); }, 1); }
   // les portes du rempart : quatre sas monumentaux
-  cycle(4, (i, a) => m.dans({ a: -a - .39 }, () => { m.boite([1.43, .13, 0], [.055, .19, .13], 5, { b: .012, t: [.25, .12] }); m.boite([1.482, .07, 0], [.006, .10, .070], 8, { b: 0 }); T.forEach((s) => { m.boite([1.484, .07, s * .080], [.006, .11, .005], 7, { b: 0 }); m.profil([[1.40, -.05], [1.56, -.05], [1.50, .30], [1.42, .36]], s * .135 - .014, s * .135 + .014, 6, { b: .004 }); }); m.boite([1.486, .185, 0], [.006, .005, .078], 14, { b: 0 }); m.boite([1.62, .064, 0], [.16, .003, .004], 14, { b: 0 }); T.forEach((s) => m.boite([1.60, .02, s * .11], [.14, .03, .010], 11, { b: .004 })); }));
-  m.dalle(ngone(12, .23), .04, .16, 5, { k: .9, b: .015 });
+  cycle(4, (i, a) => m.dans({ a: -a - .39 }, () => { m.boite([1.43, .13, 0], [.055, .19, .13], ACI, { b: .012, t: [.25, .12] }); m.boite([1.482, .07, 0], [.006, .10, .070], FER, { b: 0 }); for (let k = 0; k < 4; k++) m.boite([1.489, -.010 + k * .046, 0], [.006, .021, .068], k ? k % 2 ? CLA : ACI : DANGER, { b: .003 }); sur(m, [1.468, .262, 0], [1, .12, 0], () => { plaque(m, .072, .044, .012, ACI); insigne(m, .026, .012); }); T.forEach((s) => { m.boite([1.484, .07, s * .080], [.006, .11, .005], 7, { b: 0 }); m.profil([[1.40, -.05], [1.60, -.05], [1.585, .0], [1.515, .30], [1.46, .37], [1.40, .37]], s * .158 - .034, s * .158 + .034, ACI, { b: .008 }); m.boite([1.580, -.018, s * .158], [.026, .032, .037], DANGER, { b: .003 }); verin(m, [1.560, .02, s * .114], [1.480, .26, s * .114], .010); projecteur(m, 1.47, .395, s * .158, .020); }); m.boite([1.486, .185, 0], [.006, .005, .078], 14, { b: 0 }); m.boite([1.62, .064, 0], [.16, .003, .004], 14, { b: 0 }); T.forEach((s) => m.boite([1.60, .02, s * .11], [.14, .03, .010], 11, { b: .004 })); }));
+  m.dalle(ngone(12, .25), .04, .16, ACI, { k: .9, b: .015 }); m.dalle(ngone(12, .2275), .16, .172, FER, { b: 0 });
   [[0, 0, 1.75, .105], [-.11, .13, 1.18, .066], [.10, -.15, 1.34, .070]].forEach(([x, z, h, w], k) => m.part(h, () => m.dans({ p: [x, .10, z], a: k * .5 }, () => {
     let y = 0, W = w;
     [.34, .28, .22, .16].forEach((q) => {
       const H = h * q;
-      m.dalle(ngone(6, W), y, y + H, 12, { k: .84, b: W * .07, mh: 6 });
-      m.dalle(ngone(6, W * .92), y + H - .010, y + H + .014, 7, { b: 0 });
-      cycle(6, (c, a) => m.dans({ a: -a }, () => m.profil([[W * .84, y], [W * 1.10, y], [W * .90, y + H * .96], [W * .76, y + H]], -W * .05, W * .05, 6, { b: 0 })));
+      m.dalle(ngone(6, W * .97), y, y + H, 12, { k: .86, b: 0 }); m.dalle(ngone(6, W * 1.10), y + H * .90, y + H * .97, ACI, { k: .96, b: W * .06, mh: 11 }); m.dalle(ngone(6, W * 1.04), y + H * .865, y + H * .90, FER, { b: 0 }); m.dalle(ngone(6, W * 1.04), y + H * .40, y + H * .46, CLA, { k: .97, b: W * .04 });
+      m.dalle(ngone(6, W * .92), y + H * .97, y + H + .008, LUM, { b: 0 });
+      cycle(6, (c, a) => m.dans({ a: -a }, () => m.profil([[W * .70, y], [W * 1.18, y], [W * 1.10, y + H * .30], [W * .98, y + H * .90], [W * .70, y + H * .94]], -W * .13, W * .13, c % 2 ? ACI : CLA, { b: W * .05 }))); cycle(3, (c, a) => sur(m, [Math.cos(a + .5236) * W * .82, y + H * .20, Math.sin(a + .5236) * W * .82], [Math.cos(a + .5236), .08, Math.sin(a + .5236)], () => { plaque(m, W * .24, H * .13, W * .08, ACI, { boulons: 0 }); m.boite([0, 0, W * .085], [W * .15, H * .07, W * .012], GRILLE, { b: 0 }); }));
       y += H; W *= .74;
     });
-    m.cyl([0, y, 0], [0, y + h * .22, 0], W * .28, .003, 8, 6);
+    m.dalle(ngone(6, W * 1.20), y, y + h * .030, ACI, { k: .85, b: W * .08 }); T.forEach((s) => echappement(m, s * W * .55, y + h * .028, 0, W * .22, h * .06, { n: 8 })); antenne(m, 0, y + h * .02, 0, h * .20, { bras: 4 });
     // trois voiles de blindage montent le long du fût ; la maîtresse porte une couronne
-    cycle(3, (c, a) => m.dans({ a: -a - .5236 }, () => { m.profil([[W * 1.9, 0], [w * 1.75, 0], [w * 1.22, h * .30], [w * .92, h * .66], [w * .62, h * .80], [w * .60, h * .62], [w * .80, h * .28]], -w * .12, w * .12, 13, { b: w * .03 }); m.boite([w * 1.10, h * .36, 0], [.004, h * .10, w * .035], 7, { b: 0 }); }));
-    if (!k) { m.anneau([0, h * .815, 0], w * 1.55, w * .16, w * .14, 13, 7, 40); cycle(3, (c, a) => m.dans({ a: -a - .5236 }, () => m.boite([w * .95, h * .815, 0], [w * .55, w * .05, w * .07], 6, { b: .002 }))); }
+    cycle(3, (c, a) => m.dans({ a: -a - .5236 }, () => { m.profil([[W * 1.9, 0], [w * 1.75, 0], [w * 1.22, h * .30], [w * .92, h * .66], [w * .62, h * .80], [w * .60, h * .62], [w * .80, h * .28]], -w * .17, w * .17, ACI, { b: w * .05 }); m.profil([[w * 1.2, h * .02], [w * 1.98, h * .02], [w * 1.90, h * .06], [w * 1.36, h * .27], [w * 1.0, h * .27]], -w * .25, w * .25, CLA, { b: w * .05 }); m.boite([w * 1.93, h * .035, 0], [w * .10, h * .018, w * .27], FER, { b: 0 }); m.boite([w * 1.12, h * .38, 0], [.004, h * .07, w * .05], LUM, { b: 0, i: .15 }); }));
+    if (!k) { cycle(3, (c, a) => sur(m, [Math.cos(a + .5236) * w * 1.255, h * .315, Math.sin(a + .5236) * w * 1.255], [Math.cos(a + .5236), .10, Math.sin(a + .5236)], () => { m.boite([0, 0, -w * .28], [w * .30, h * .040, w * .28], FER, { b: 0 }); plaque(m, w * .52, h * .062, w * .10, ACI); m.boite([0, 0, w * .105], [w * .34, h * .020, w * .02], GRILLE, { b: 0 }); })); m.anneau([0, h * .815, 0], w * 1.55, w * .20, w * .18, ACI, LUM, 24); cycle(3, (c, a) => m.dans({ a: -a - .5236 }, () => m.boite([w * .95, h * .815, 0], [w * .55, w * .10, w * .14], CLA, { b: .004 }))); }
   }), .98 + k * .004));
   return { ...m.fini(), h: 1.6, canons: Array.from({ length: 6 }, (_, i) => { const a = (i * Math.PI) / 3 + .13; return [Math.cos(a) * 1.36, .20, Math.sin(a) * 1.36, .14]; }) };
 }
 
-/** Capitale (Fort-Couronne) : socle monumental, basilique axiale, donjon ceint d'une couronne de flèches. */
+/** Capitale (Fort-Couronne) : trois gradins blindés, la voie d'honneur, la grande halle d'État et ses trois tours, le donjon qui porte la fleur de lys. */
 export function capitale() {
   const m = new Atelier();
   [[1.55, -.14, .10, 11], [1.30, .10, .24, 5], [1.02, .24, .40, 11]].forEach(([r, a, b, q], i) => {
     m.dalle(ngone(16, r, .196), a, b, q, { k: .955, b: .02, mh: 11 });
-    m.dalle(ngone(16, r * .962, .196), b - .004, b + .012, i === 1 ? 15 : 6, { b: .004 });
-    cycle(16, (j, an) => m.dans({ a: -an }, () => {
-      m.profil([[r * .93, a], [r * 1.03, a], [r * .965, b + .05], [r * .925, b + .07]], -.030, .030, 5, { b: .008 });
-      if (i) T.forEach((s) => m.boite([r * .972, (a + b) / 2, s * .11], [.010, .040, .010], 7, { b: 0 })); m.boite([r * .955, b + .02, .197 * r * 1.0], [.012, .016, .10 * r], 5, { b: .004 });
-    }));
+m.dalle(ngone(16, r * .966, .196), b - .004, b + .014, i === 1 ? OR : FER, { b: .004 }); m.dalle(ngone(16, r * 1.012, .196), a, a + (b - a) * .22, FER, { k: .99, b: .006 });
+    const ap = r * .981, H = b - a, p = (ap * .045) / H; cycle(16, (j, an) => {
+      // chaque pan : deux grandes plaques, une meurtrière ; un sur quatre porte l'emblème
+      if (!(i === 2 && Math.abs(j - 8) < 1)) m.dans({ a: -an }, () => sur(m, [ap * .9775 + .002, (a + b) / 2, 0], [1, p, 0], () => { const v = (j * 7 + i * 3) % 5, w = r * .068, h = H * .36; T.forEach((s) => plaque(m, w, h, .016, (v + s + 5) % 5 === 1 ? CAMP : (v + s) % 2 ? ACI : CLA, { x: s * r * .105 })); if (j % 4 === 2) { plaque(m, r * .078, h * 1.10, .030, ACI, { b: .008 }); m.boite([0, 0, .031], [r * .046, h * .30, .002], GRILLE, { b: 0 }); } else { m.boite([0, 0, .006], [r * .024, h * .8, .010], FER, { b: .002 }); m.boite([0, 0, .017], [r * .008, h * .55, .003], v % 2 ? LUM : FEU, { b: 0 }); if (v === 2) m.boite([r * .105, 0, .0175], [w * .62, h * .5, .002], GRILLE, { b: 0 }); } }));
+      // à chaque angle : un contrefort épais, son pied marqué, un vérin
+      m.dans({ a: -an - .19635 }, () => { m.profil([[r * .90, a], [r * 1.065, a], [r * 1.058, a + H * .22], [r * 1.005, b + .005], [r * .985, b + .085], [r * .90, b + .085]], -.046, .046, ACI, { b: .012 }); m.boite([r * 1.050, a + H * .10, 0], [.030, H * .11, .050], FER, { b: .003 }); m.boite([r * .998, b + .045, 0], [.004, .020, .016], FEU, { b: 0, i: .2 }); if (i < 2 && j % 2) T.forEach((s) => verin(m, [r * 1.045, a + H * .26, s * .062], [r * .975, b + .040, s * .062], .011, { n: 6 })); });
+      m.dans({ a: -an }, () => m.boite([r * .940, b + .022, 0], [.014, .020, .150 * r], i % 2 ? CLA : ACI, { b: .005 }));
+    });
   });
   // les gradins sont habités : maisons fortes, cours et lampes en couronne
-  { const r = hasard(41); [[1.48, .105, 90, 1.34], [1.23, .245, 74, 1.07]].forEach(([R, y0, n, R2], q) => { for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + (r() - .5) * .02, c = Math.cos(a), z = Math.sin(a); if (c < -.93) continue; const w = .014 + .014 * r(), h = .018 + .040 * r(), d = R2 + (R - R2) * (.2 + .6 * r()); m.dans({ a: -a }, () => { m.boite([d, y0 + h, 0], [w, h, .016 + .014 * r()], 12, { b: .002, t: [.15, .15], mh: 5 }); if (r() < .45) m.cyl([d, y0 + 2 * h, 0], [d, y0 + 2 * h + .05 + .05 * r(), 0], .004, .001, 6, 15); }); m.dans({ a: -a - .035 }, () => m.boite([R - .015, y0 + .012, 0], [.0035, .008, .0035], 14, { b: 0 })); } }); }
+  { const r = hasard(41); [[1.48, .105, 90, 1.34], [1.23, .245, 74, 1.07]].forEach(([R, y0, n, R2], q) => { for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + (r() - .5) * .02, c = Math.cos(a), z = Math.sin(a); if (c < -.93) continue; const w = .014 + .014 * r(), h = .018 + .040 * r(), d = R2 + (R - R2) * (.2 + .6 * r()); m.dans({ a: -a }, () => { m.boite([d, y0 + h, 0], [w, h, .016 + .014 * r()], 12, { b: .002, t: [.15, .15], mh: 5 }); m.boite([d, y0 + 2 * h, 0], [w * .92, .004, .016], r() < .3 ? CLA : ACI, { b: .001 }); if (r() < .30) ventilo(m, d, y0 + 2 * h + .003, 0, .009, { n: 8, pales: 4 }); }); m.dans({ a: -a - .035 }, () => m.boite([R - .015, y0 + .012, 0], [.0035, .008, .0035], 14, { b: 0 })); } }); }
   // la voie triomphale, face à l'assaillant (−x)
-  m.boite([-1.18, .20, 0], [.52, .20, .15], 5, { b: .02, t: [.12, .05] });
+  m.boite([-1.18, .20, 0], [.52, .20, .15], ACI, { b: .02, t: [.12, .05] }); T.forEach((s) => { m.boite([-1.18, .408, s * .128], [.46, .012, .010], FER, { b: .002 }); for (let i = 0; i < 4; i++) sur(m, [-1.52 + i * .20, .22, s * .148], [0, .05, s], () => plaque(m, .080, .125, .014, i % 2 ? CLA : ACI)); }); sur(m, [-1.655, .22, 0], [-1, .30, 0], () => { plaque(m, .110, .130, .020, ACI); insigne(m, .046, .020, 2); });
   T.forEach((s) => {
-    for (let i = 0; i < 6; i++) { m.boite([-1.60 + i * .17, .45, s * .115], [.022, .11, .022], 5, { b: .005, t: [.5, .5] }); m.boite([-1.60 + i * .17, .575, s * .115], [.009, .016, .009], 14, { b: 0 }); }
+    for (let i = 0; i < 6; i++) { m.boite([-1.60 + i * .17, .45, s * .115], [.030, .090, .026], i % 2 ? CLA : ACI, { b: .008, t: [.35, .35] }); m.boite([-1.60 + i * .17, .552, s * .115], [.024, .016, .021], FER, { b: .004 }); m.boite([-1.60 + i * .17, .552, s * .1145], [.0245, .007, .0150], FEU, { b: 0 }); }
     m.boite([-1.18, .405, s * .085], [.44, .006, .006], 7, { b: 0 });
   });
   // basilique : nef sous un toit aigu, bas-côtés, arcs-boutants, façade à trois flèches
   m.part(.8, () => {
-  m.boite([-.10, .58, 0], [.70, .20, .21], 12, { b: .015 });
-  m.dans({ a: Math.PI / 2 }, () => m.profil([[-.23, .77], [.23, .77], [.02, 1.0], [-.02, 1.0]], -.80, .60, 6, { b: .01 }));
+m.boite([-.10, .58, 0], [.70, .20, .21], 12, { b: .015 });
+  // le toit : une carène à pans, des arceaux épais, des plaques et des ventilateurs
+  m.dans({ a: Math.PI / 2 }, () => { m.profil([[-.23, .76], [.23, .76], [.13, .93], [.06, .965], [-.06, .965], [-.13, .93]], -.80, .60, FER, { b: .01 }); for (let i = 0; i < 8; i++) { const q = -.76 + i * .188; m.profil([[-.265, .74], [.265, .74], [.265, .80], [.155, .965], [.07, 1.0], [-.07, 1.0], [-.155, .965], [-.265, .80]], q - .026, q + .026, ACI, { b: .008 }); } });
+  for (let i = 0; i < 7; i++) { const x = -.666 + .188 * (6 - i) - .0; T.forEach((s) => sur(m, [x - .0, .850, s * .184], [0, .52, s * .86], () => plaque(m, .058, .070, .014, i % 3 === 1 ? CAMP : i % 2 ? CLA : ACI, { boulons: 0 }))); if (i % 2) ventilo(m, x, .964, 0, .048, { n: 14, pales: 6 }); else m.boite([x, .985, 0], [.050, .022, .036], CLA, { b: .006 }); }
   T.forEach((s) => {
-    m.boite([-.10, .50, s * .31], [.66, .12, .11], 12, { b: .015, t: [0, .2] });
-    for (let i = 0; i < 8; i++) m.dans({ p: [-.72 + i * .18, 0, 0], a: s > 0 ? -Math.PI / 2 : Math.PI / 2 }, () => { m.profil([[.22, .38], [.50, .38], [.43, .62], [.26, .86], [.20, .86]], -.020, .020, 5, { b: .006 }); m.cyl([.44, .58, 0], [.44, .80, 0], .020, .003, 6, 15); });
+    m.boite([-.10, .50, s * .31], [.66, .12, .11], 12, { b: .015, t: [0, .2] }); m.boite([-.10, .628, s * .285], [.68, .016, .095], ACI, { b: .006, mh: 11 }); m.boite([-.10, .400, s * .315], [.68, .022, .120], FER, { b: .002 });
+    for (let i = 0; i < 8; i++) m.dans({ p: [-.72 + i * .18, 0, 0], a: s > 0 ? -Math.PI / 2 : Math.PI / 2 }, () => { m.profil([[.30, .38], [.56, .38], [.55, .45], [.46, .60], [.44, .72], [.30, .72]], -.030, .030, ACI, { b: .010 }); m.profil([[.22, .66], [.40, .66], [.32, .84], [.22, .88]], -.022, .022, CLA, { b: .006 }); m.boite([.545, .412, 0], [.018, .030, .033], FER, { b: .002 }); verin(m, [.420, .690, 0], [.262, .862, 0], .013, { n: 7 }); m.boite([.484, .575, 0], [.004, .030, .010], FEU, { b: 0, i: .5 }); });
   });
   }, .35);
   [[0, 1.30, .085], [.20, .98, .062], [-.20, .98, .062]].forEach(([z, h, w], q) => m.part(h, () => m.dans({ p: [-.86, .38, z] }, () => {
-    m.boite([0, h * .26, 0], [w, h * .26, w], 5, { b: .012, t: [.10, .10] });
-    m.boite([-w * .97, h * .24, 0], [.008, h * .17, w * .30], 7, { b: 0 });
-    m.dalle(ngone(8, w * 1.04, .39), h * .52, h * .66, 12, { k: .8, b: .006 });
-    m.dalle(ngone(8, w * .82, .39), h * .66, h * .80, 5, { k: .80, b: .004 }); m.dalle(ngone(8, w * .70, .39), h * .795, h * .81, 7, { b: 0 }); m.dalle(ngone(8, w * .60, .39), h * .81, h * .92, 12, { k: .74, b: .004 }); m.dalle(ngone(8, w * .46, .39), h * .92, h * .99, 5, { k: .5, b: .004 }); cycle(4, (i, a) => m.dans({ a: a + .785 }, () => m.profil([[w * .55, h * .60], [w * 1.02, h * .60], [w * .90, h * .84], [w * .60, h * 1.04], [w * .48, h * .80]], -w * .05, w * .05, 5, { b: .002 })));
-    T.forEach((a) => T.forEach((b) => m.cyl([a * w * .85, h * .48, b * w * .85], [a * w * .85, h * .72, b * w * .85], w * .17, .002, 6, 15)));
-    m.cyl([0, h * .98, 0], [0, h * 1.10, 0], .006, .002, 6, 15);
+// une tour blindée : quatre piles, la façade à l'emblème, l'étage vitré, la tête et ses cheminées
+    m.boite([0, h * .27, 0], [w * .92, h * .27, w * .92], FER, { b: .008, t: [.08, .08] }); T.forEach((a) => T.forEach((b) => { m.profil([[a * w * .55, 0], [a * w * 1.22, 0], [a * w * 1.14, h * .10], [a * w * .98, h * .56], [a * w * .55, h * .56]].sort(() => 0), b * w * .84 - w * .24, b * w * .84 + w * .24, ACI, { b: w * .07 }); m.boite([a * w * 1.16, h * .030, b * w * .84], [w * .09, h * .030, w * .26], FER, { b: .002 }); }));
+    [-1, 1].forEach((a) => sur(m, [a * w * .90, h * .30, 0], [a, .05, 0], () => { m.boite([0, -h * .13, 0], [w * .22, h * .13, w * .10], LUM, { b: 0 }); plaque(m, w * .52, h * .085, w * .22, ACI, { y: h * .115 }); })); T.forEach((s) => sur(m, [0, h * .28, s * w * .90], [0, .05, s], () => { plaque(m, w * .50, h * .17, w * .10, CLA); m.boite([0, 0, w * .11], [w * .30, h * .09, w * .02], GRILLE, { b: 0 }); }));
+    m.boite([0, h * .565, 0], [w * 1.16, h * .022, w * 1.16], ACI, { b: w * .06, mh: 11 }); m.boite([0, h * .592, 0], [w * 1.04, h * .008, w * 1.04], OR, { b: 0 });
+    m.dalle(ngone(8, w * 1.02, .3927), h * .598, h * .78, 12, { k: .90, b: .004 }); cycle(8, (i, a) => m.dans({ a: -a - .3927 }, () => m.profil([[w * .72, h * .598], [w * 1.14, h * .598], [w * 1.06, h * .80], [w * .72, h * .82]], -w * .10, w * .10, i % 2 ? ACI : CLA, { b: w * .03 }))); m.dalle(ngone(8, w * 1.10, .3927), h * .785, h * .845, ACI, { k: .92, b: w * .07, mh: 11 }); m.dalle(ngone(8, w * 1.02, .3927), h * .772, h * .785, FER, { b: 0 });
+    m.dalle(ngone(8, w * .72, .3927), h * .845, h * .92, FER, { k: .85, b: w * .05 }); m.dalle(ngone(8, w * .66, .3927), h * .92, h * .932, LUM, { b: 0 }); m.dalle(ngone(8, w * .70, .3927), h * .932, h * .965, ACI, { k: .75, b: w * .06 }); T.forEach((s) => echappement(m, w * .45, h * .84, s * w * .62, w * .13, h * .12, { n: 8 })); antenne(m, 0, h * .96, 0, h * .17, { bras: 3 });
   }), .3 + q * .3));
   // le donjon, ses gradins et leurs contreforts
   let y = .38;
   m.dans({ p: [.16, 0, 0] }, () => {
     [[.46, .34], [.37, .42], [.28, .52], [.19, .50]].forEach(([r, h], i) => m.part([.35, .9, 1.7, 2.3][i], () => {
-      m.dalle(ngone(8, r, .3927), y, y + h, i % 2 ? 12 : 5, { k: .84, b: .015, mh: 11 });
-      m.dalle(ngone(8, r * .90, .3927), y + h - .015, y + h + .02, i === 3 ? 7 : 15, { b: .004 });
+      m.dalle(ngone(8, r, .3927), y, y + h, i % 2 ? 12 : FER, { k: .84, b: .010, mh: 11 }); m.dalle(ngone(8, r * .99, .3927), y + h * .82, y + h * .95, ACI, { k: .94, b: r * .05, mh: 11 }); m.dalle(ngone(8, r * .96, .3927), y + h * .785, y + h * .82, FER, { b: 0 });
+      m.dalle(ngone(8, r * .885, .3927), y + h * .95, y + h + .012, i === 3 ? LUM : OR, { b: .004 }); const f = (k) => r * .9239 * (1 - .16 * k); cycle(8, (j, a) => sur(m, [Math.cos(a) * f(.40), y + h * .40, Math.sin(a) * f(.40)], [Math.cos(a), (r * .148) / h, Math.sin(a)], () => { if (i % 2) { plaque(m, r * .20, h * .07, r * .05, CLA, { y: -h * .27, boulons: 0 }); return; } plaque(m, r * .23, h * .30, r * .06, j % 2 ? ACI : CLA); if (j % 2) { m.boite([0, 0, r * .062], [r * .14, h * .17, .003], GRILLE, { b: 0 }); } else { plaque(m, r * .19, h * .22, r * .11, CLA, { boulons: 0 }); m.boite([0, 0, r * .113], [r * .10, h * .05, .003], LUM, { b: 0 }); } }));
       cycle(8, (j, a) => m.dans({ a: -a }, () => {
-        m.profil([[r * .80, y], [r * 1.16, y], [r * 1.04, y + h * .62], [r * .82, y + h * 1.12], [r * .74, y + h]], -r * .055, r * .055, 5, { b: .005 });
-        T.forEach((s) => m.boite([r * .85, y + h * .45, s * r * .21], [.008, h * .28, r * .035], 7, { b: 0 }));
-        m.cyl([r * .98, y + h * .60, 0], [r * .98, y + h * .98, 0], r * .055, .002, 6, 15);
+        m.dans({ a: -.3927 }, () => { m.profil([[r * .74, y], [r * 1.24, y], [r * 1.22, y + h * .12], [r * 1.06, y + h * .60], [r * .99, y + h * 1.06], [r * .72, y + h * 1.06]], -r * .100, r * .100, ACI, { b: r * .03 }); m.profil([[r * .90, y + h * .16], [r * 1.255, y + h * .16], [r * 1.10, y + h * .60], [r * .90, y + h * .60]], -r * .055, r * .055, CLA, { b: r * .02 }); m.boite([r * 1.215, y + h * .06, 0], [r * .05, h * .06, r * .108], FER, { b: .002 }); m.boite([r * 1.035, y + h * .82, 0], [.004, h * .12, r * .035], LUM, { b: 0, i: .14 }); });
       }));
       y += h;
     }, [.1, .25, .4, .52][i]));
     m.part(2.6, () => {
-    // la couronne : douze flèches penchées vers le cœur, et le faisceau
-    cycle(12, (i, a) => m.dans({ a: -a - .13 }, () => {
-      const h = i % 2 ? .62 : .84;
-      m.profil([[.14, y - .30], [.235, y - .30], [.300, y + h * .25], [.205, y + h], [.200, y + h * .30], [.13, y - .02]], -.014, .014, i % 2 ? 5 : 15, { b: .004 });
-      m.boite([.262, y + .02, 0], [.006, .12, .006], 7, { b: 0 });
-    }));
-    m.cyl([0, y - .02, 0], [0, y + .30, 0], .070, .030, 12, 6);
-    m.cyl([0, y + .28, 0], [0, y + 1.0, 0], .012, .006, 8, 7, { bi: 0 });
+// la tête du donjon : une passerelle débordante, quatre grands boucliers à la fleur de lys, le faisceau et ses mâts
+    m.dalle(ngone(8, .175, .3927), y - .02, y + .10, FER, { k: 1.45, b: .008 }); m.dalle(ngone(8, .262, .3927), y + .10, y + .125, FER, { b: 0 }); m.dalle(ngone(8, .272, .3927), y + .125, y + .30, ACI, { k: .94, b: .016, mh: 11 }); m.dalle(ngone(8, .262, .3927), y + .300, y + .335, 24, { k: .98, b: 0 }); m.dalle(ngone(8, .275, .3927), y + .335, y + .385, ACI, { k: .84, b: .014 }); m.dalle(ngone(8, .222, .3927), y + .385, y + .397, OR, { b: .002 });
+    cycle(8, (i, a) => { m.dans({ a: -a - .3927 }, () => { m.profil([[.18, y - .16], [.235, y - .16], [.318, y + .09], [.322, y + .30], [.292, y + .50], [.24, y + .52], [.24, y + .10]].slice(0, 5).concat([[.23, y + .50]]), -.024, .024, i % 2 ? CLA : ACI, { b: .008 }); m.boite([.323, y + .20, 0], [.004, .060, .008], FEU, { b: 0 }); }); if (i % 2 === 0) sur(m, [Math.cos(a) * .249, y + .212, Math.sin(a) * .249], [Math.cos(a), .06, Math.sin(a)], () => { plaque(m, .078, .092, .022, ACI); if (Math.cos(a) < -.5) insigne(m, .034, .022, 2); }); });
+    m.dalle(ngone(8, .150, .3927), y + .395, y + .520, FER, { k: .82, b: .008 }); m.dalle(ngone(8, .132, .3927), y + .520, y + .555, ACI, { k: .85, b: .010 }); cycle(4, (i, a) => { echappement(m, Math.cos(a + .785) * .168, y + .39, Math.sin(a + .785) * .168, .024, .150); antenne(m, Math.cos(a) * .10, y + .55, Math.sin(a) * .10, .26, { bras: 3 }); });
+    m.cyl([0, y + .55, 0], [0, y + .60, 0], .060, .040, 12, FER); m.cyl([0, y + .58, 0], [0, y + 1.0, 0], .012, .006, 8, 7, { bi: 0 });
     }, .60);
   });
   // palais bas et tours d'angle
@@ -129,12 +133,11 @@ export function capitale() {
     const b = a + .3927;
     m.part(.9, () => m.dans({ a: -b }, () => {
       m.boite([.78, .52, 0], [.09, .13, .15], 12, { b: .012, t: [.1, .1], mh: 11 });
-      m.boite([.78, .70, 0], [.065, .06, .11], 5, { b: .01, t: [.15, .15] }); m.boite([.78, .80, 0], [.045, .05, .07], 12, { b: .006, t: [.2, .2] }); m.boite([.78, .765, 0], [.058, .006, .10], 15, { b: .002 }); T.forEach((s) => m.profil([[.70, .60], [.86, .60], [.83, .84], [.78, .98], [.74, .80]], s * .10 - .006, s * .10 + .006, 5, { b: .002 }));
+      m.boite([.78, .655, 0], [.098, .014, .158], ACI, { b: .006, mh: 11 }); m.boite([.78, .71, 0], [.070, .05, .115], ACI, { b: .014, t: [.12, .12] }); m.boite([.78, .765, 0], [.066, .010, .105], OR, { b: .002 }); m.boite([.78, .80, 0], [.050, .04, .075], 12, { b: .006 }); m.boite([.78, .846, 0], [.060, .012, .085], ACI, { b: .005, mh: 11 }); ventilo(m, .78, .857, .03, .034, { n: 12 }); echappement(m, .78, .855, -.050, .016, .085); sur(m, [.862, .52, 0], [1, .08, 0], () => { plaque(m, .060, .082, .014, CLA); m.boite([0, 0, .015], [.036, .012, .002], FEU, { b: 0 }); }); T.forEach((s) => { m.profil([[.70, .39], [.905, .39], [.895, .43], [.855, .62], [.850, .76], [.70, .76]], s * .140 - .020, s * .140 + .020, ACI, { b: .006 }); m.boite([.896, .408, s * .140], [.014, .018, .023], FER, { b: .002 }); });
       m.dans({ p: [1.12, .24, 0] }, () => {
-        m.dalle(ngone(8, .105, .39), 0, .42, 5, { k: .82, b: .012 });
-        m.dalle(ngone(8, .100, .39), .42, .47, 15, { b: .005 });
-        m.dalle(ngone(8, .086, .39), .47, .60, 12, { k: .92, b: .006 }); m.dalle(ngone(8, .070, .39), .60, .68, 5, { k: .74, b: .006 }); m.dalle(ngone(8, .080, .39), .595, .612, 15, { b: .003 }); T.forEach((s) => m.profil([[.030, .44], [.098, .44], [.090, .74], [.066, .86], [.040, .62]], s * .034 - .005, s * .034 + .005, 5, { b: .002 })); m.cyl([0, .66, 0], [0, .98, 0], .010, .002, 6, 6);
-        m.boite([.090, .22, 0], [.008, .12, .012], 7, { b: 0 });
+// les tours d'angle : un fût blindé à quatre jambes, la galerie, la tête
+        m.dalle(ngone(8, .100, .39), 0, .42, FER, { k: .86, b: .008 }); cycle(4, (q, t) => { m.dans({ a: -t - .39 }, () => { m.profil([[.055, 0], [.150, 0], [.146, .035], [.112, .22], [.102, .44], [.055, .44]], -.026, .026, ACI, { b: .008 }); m.boite([.142, .018, 0], [.012, .020, .029], FER, { b: .002 }); }); sur(m, [Math.cos(t + .785) * .0885, .23, Math.sin(t + .785) * .0885], [Math.cos(t + .785), .03, Math.sin(t + .785)], () => { plaque(m, .030, .105, .010, q % 2 ? CLA : ACI); m.boite([0, .03, .011], [.016, .040, .002], q % 2 ? GRILLE : FEU, { b: 0 }); }); });
+        m.dalle(ngone(8, .112, .39), .42, .455, ACI, { k: .96, b: .008 }); m.dalle(ngone(8, .106, .39), .455, .468, OR, { b: 0 }); m.dalle(ngone(8, .094, .39), .468, .575, 12, { k: .97, b: 0 }); cycle(8, (q, t) => m.dans({ a: -t - .39 }, () => m.profil([[.06, .46], [.108, .46], [.104, .60], [.06, .60]], -.011, .011, q % 2 ? ACI : CLA, { b: .003 }))); m.dalle(ngone(8, .106, .39), .575, .588, FER, { b: 0 }); m.dalle(ngone(8, .112, .39), .588, .640, ACI, { k: .84, b: .010 }); m.dalle(ngone(8, .070, .39), .640, .690, FER, { k: .8, b: .006 }); ventilo(m, 0, .688, 0, .036, { n: 12 }); antenne(m, .05, .64, 0, .24, { bras: 3 });
       });
     }));
   });
@@ -153,31 +156,31 @@ export function rocher(g) {
   return m.fini();
 }
 
-/** Superviseur : la tour relais de l'État. Manteau clair fendu d'un trait d'énergie, globe de verre où tourne la planète, deux lentilles qui portent le tunnel hologramme ; au pied, la Gare, le Dépôt et le Radar. */
+/** Superviseur : la tour relais de l'État. Un manteau de blindage fendu d'un trait d'énergie, porté par quatre jambes à vérins, globe de verre où tourne la planète, deux lentilles qui portent le tunnel hologramme ; au pied, la Gare, le Dépôt et le Radar. */
 export function superviseur() {
   const m = new Atelier();
   // l'esplanade blindée : basse, en deux niveaux, une embase par tourelle
   m.dalle(ngone(24, 1.16), -.10, .045, 11, { k: .985, b: .010 }); m.dalle(ngone(12, .98, .26), .045, .085, 5, { k: .97, b: .010, mh: 11 });
   m.anneau([0, .087, 0], .90, .006, .004, 7, 7, 48); m.anneau([0, .087, 0], .56, .006, .004, 7, 7, 40);
-  cycle(6, (i, a) => m.dans({ a: -a }, () => { m.dalle(ngone(8, .13, .3927), .045, .20, 5, { k: .80, b: .012, c: [.98, 0], mh: 6 }); m.boite([1.075, .11, 0], [.010, .014, .050], 7, { b: 0 }); T.forEach((s) => m.boite([.98, .13, s * .125], [.055, .045, .014], 6, { b: .004 })); }));
-  cycle(24, (i, a) => { if (i % 4 === 0) return; m.dans({ a: -a }, () => { m.profil([[1.075, .040], [1.150, .040], [1.128, .088], [1.105, .100], [1.075, .100]], -.140, .140, 13, { b: .006 }); m.boite([1.141, .066, 0], [.005, .004, .115], 7, { b: 0, i: .4 }); m.profil([[1.07, .040], [1.160, .040], [1.132, .108], [1.07, .108]], -.150, -.138, 6, { b: .003 }); }); });
+  cycle(6, (i, a) => m.dans({ a: -a }, () => { m.dalle(ngone(8, .15, .3927).map(([x, z]) => [x + .98, z]), .045, .185, ACI, { k: .80, b: .012, c: [.98, 0], mh: 6 }); m.dalle(ngone(8, .122, .3927).map(([x, z]) => [x + .98, z]), .185, .200, DANGER, { b: 0 }); m.boite([1.105, .11, 0], [.010, .014, .050], FEU, { b: 0, i: .2 }); T.forEach((s) => m.boite([.98, .13, s * .125], [.055, .045, .014], 6, { b: .004 })); }));
+  cycle(24, (i, a) => { if (i % 4 === 0) return; m.dans({ a: -a }, () => { m.profil([[1.060, .040], [1.165, .040], [1.150, .085], [1.128, .128], [1.060, .128]], -.140, .140, i % 3 ? ACI : CLA, { b: .010 }); sur(m, [1.154, .086, 0], [1, .42, 0], () => { plaque(m, .100, .026, .008, i % 4 === 1 ? CAMP : i % 3 ? CLA : ACI, { boulons: 0 }); m.boite([0, 0, .0085], [.060, .005, .002], i % 2 ? LUM : FEU, { b: 0 }); }); m.profil([[1.05, .040], [1.190, .040], [1.176, .07], [1.145, .145], [1.05, .145]], -.158, -.130, ACI, { b: .005 }); m.boite([1.176, .050, -.144], [.018, .018, .016], DANGER, { b: .002 }); }); });
   // la Gare : halle longue aux bandes vitrées ; le Dépôt : citernes et blocs ; le Radar : coupole et parabole
   m.dans({ a: .5 }, () => {
-    m.profil([[.42, .08], [.80, .08], [.80, .20], [.72, .275], [.50, .275], [.42, .20]], -.24, .24, 13, { b: .012 }); for (let k = -3; k < 4; k++) { m.profil([[.405, .08], [.815, .08], [.815, .205], [.728, .290], [.492, .290], [.405, .205]], k * .075 - .008, k * .075 + .008, 6, { b: .003 }); }
-    for (let k = -3; k < 3; k++) m.boite([.803, .15, k * .075 + .0375], [.004, .036, .024], 12, { b: 0 }); T.forEach((s) => { m.boite([.61, .155, s * .242], [.10, .070, .004], 8, { b: 0 }); m.boite([.61, .232, s * .246], [.11, .006, .005], 7, { b: 0 }); });
+    m.dans({ p: [.62, .08, 0], a: Math.PI / 2 }, () => { voute(m, .235, .165, .200, { n: 4, mat: ACI }); T.forEach((q) => echappement(m, .17, .175, q * .09, .016, .080)); });
   });
   m.dans({ a: 2.7 }, () => {
-    [[.52, -.20], [.70, -.12], [.52, .02]].forEach(([x, z], i) => { m.cyl([x, .08, z], [x, .27 - i * .02, z], .078, .078, 24, 13); m.cyl([x, .27 - i * .02, z], [x, .295 - i * .02, z], .078, .040, 24, 6); m.cyl([x, .165, z], [x, .178, z], .0805, .0805, 24, 6); m.cyl([x, .182, z], [x, .186, z], .0800, .0800, 24, 7); });
-    m.boite([.70, .14, .12], [.09, .06, .085], 5, { b: .010, t: [.06, .06], mh: 11 }); m.boite([.52, .13, .20], [.075, .05, .060], 13, { b: .010, mh: 11 }); m.garnit([[.62, .201, .19], [.78, .201, .19], [.78, .201, .05], [.62, .201, .05]], 9, 71, 6, .028, .030); m.boite([.792, .14, .12], [.003, .030, .060], 12, { b: 0 });
+    m.dans({ p: [0, .08, 0] }, () => [[.52, -.20], [.71, -.13], [.52, .02]].forEach(([x, z], i) => cuve(m, x, z, .076, .185 - i * .02))); module(m, [.72, .08, .125], .092, .125, .088, { g: 71 }); module(m, [.53, .08, .205], .072, .095, .058, { g: 72, mat: CLA, clair: ACI });
   });
   m.dans({ a: 4.55 }, () => {
-    m.dalle(ngone(8, .17, .3927), .08, .20, 5, { k: .93, b: .010, c: [.62, 0], mh: 11 }); m.cyl([.62, .20, 0], [.62, .30, 0], .045, .035, 16, 6); m.dans({ p: [.62, .325, 0], a: .6 }, () => { const S = [[.020, -.02], [.075, -.005], [.125, .030], [.150, .062]]; for (let k = 0; k < 3; k++) m.cyl([S[k][1] * .8 + .01, S[k][1], 0], [S[k + 1][1] * .8 + .01, S[k + 1][1], 0], S[k][0], S[k + 1][0], 26, k === 2 ? 6 : 13, { bi: .02 }); m.cyl([.02, 0, 0], [.12, .13, 0], .006, .004, 8, 6); });
-    T.forEach((s) => { m.boite([.52, .13, s * .22], [.07, .05, .045], 13, { b: .008, mh: 11 }); m.cyl([.55, .18, s * .22], [.55, .38, s * .22], .006, .003, 8, 6); m.boite([.55, .383, s * .22], [.007, .005, .007], 14, { b: 0 }); });
+    m.dalle(ngone(8, .17, .3927).map(([x, z]) => [x + .62, z]), .08, .185, ACI, { k: .90, b: .010, c: [.62, 0], mh: 11 }); m.dalle(ngone(8, .150, .3927).map(([x, z]) => [x + .62, z]), .185, .200, DANGER, { b: 0 }); m.cyl([.62, .20, 0], [.62, .30, 0], .055, .042, 12, FER); T.forEach((q) => verin(m, [.62 - .06, .20, q * .07], [.62 + .01, .315, q * .035], .010)); m.dans({ p: [.62, .325, 0], a: .6 }, () => { const S = [[.020, -.02], [.075, -.005], [.125, .030], [.150, .062]]; for (let k = 0; k < 3; k++) m.cyl([S[k][1] * .8 + .01, S[k][1], 0], [S[k + 1][1] * .8 + .01, S[k + 1][1], 0], S[k][0], S[k + 1][0], 26, k === 2 ? 6 : 13, { bi: .02 }); m.cyl([.02, 0, 0], [.12, .13, 0], .006, .004, 8, 6); });
+    T.forEach((s) => { module(m, [.52, .08, s * .235], .072, .095, .050, { g: 80 + s, fan: 0 }); antenne(m, .55, .175, s * .235, .22); });
   });
   // le pied de la tour : une embase massive, qui ne bougera pas
   const G = (r, f, c) => [[-r, f], [-r * .52, r * .90], [r * .52, r * .90], [r * .98, r * .38], [r * .98, f]].map(([x, z]) => [x, z * c]); // une demi-coque
   const coque = (y0, y1, r, k, f = .038) => T.forEach((s) => m.dalle(G(r, f, s), y0, y1, 13, { k, b: .010, c: [0, 0] }));
-  m.dalle(ngone(8, .44, .3927), .08, .22, 6, { k: .88, b: .014, mh: 11 }); cycle(8, (i, a) => m.dans({ a: -a }, () => { m.profil([[.26, .20], [.47, .08], [.43, .23], [.27, .52]], -.020, .020, 5, { b: .006 }); m.boite([.375, .17, .085], [.005, .020, .035], 7, { b: 0 }); }));
+  m.dalle(ngone(8, .44, .3927), .08, .22, 6, { k: .88, b: .014, mh: 11 }); cycle(8, (i, a) => { sur(m, [Math.cos(a) * .388, .150, Math.sin(a) * .388], [Math.cos(a), .35, Math.sin(a)], () => { plaque(m, .085, .050, .012, i % 2 ? ACI : CLA); m.boite([0, 0, .013], [.046, .008, .002], i % 2 ? LUM : FEU, { b: 0 }); }); });
+  // quatre jambes massives, leurs semelles marquées, leurs vérins
+  cycle(4, (i, a) => m.dans({ a: -a - .785 }, () => { m.profil([[.20, .20], [.40, .08], [.60, .08], [.595, .125], [.47, .20], [.36, .38], [.325, .60], [.20, .62]], -.062, .062, ACI, { b: .016 }); m.profil([[.36, .17], [.480, .20], [.372, .385], [.335, .54], [.26, .54]], -.038, .076, CLA, { b: .010 }); m.boite([.572, .100, 0], [.034, .026, .068], DANGER, { b: .004 }); T.forEach((q) => verin(m, [.520, .160, q * .084], [.300, .500, q * .074], .017, { n: 10 })); m.boite([.402, .330, 0], [.004, .040, .012], FEU, { b: 0, i: .52 }); }));
   coque(.20, .55, .300, .90); m.cyl([0, .10, 0], [0, .57, 0], .17, .15, 20, 6); m.boite([0, .36, 0], [.215, .20, .014], 7, { b: 0 });
   // tout ce qui suit d'un seul tenant : la tour se rompt au-dessus de son embase
   m.part(1.55, () => {
@@ -185,10 +188,11 @@ export function superviseur() {
     [[.565, 1.02, .262, .885, .205], [1.045, 1.42, .226, .88, .172], [1.445, 1.66, .194, .90, .150]].forEach(([y0, y1, r, k, l], i) => {
       coque(y0, y1, r, k); m.boite([0, (y0 + y1) / 2, 0], [l * .92, (y1 - y0) / 2, .015], 7, { b: 0 });
       m.dalle(ngone(10, r * .93), y0 - .030, y0 + .004, 6, { b: .004 });
-      T.forEach((s) => { m.boite([-r * .45, (y0 + y1) / 2, s * r * .80], [r * .10, (y1 - y0) * .36, .010], 12, { b: 0, a: s * -.35 }); m.boite([r * .10, y1 - .05, s * r * .855], [r * .34, .008, .010], 7, { b: 0 }); for (let j = 0; j < 4; j++) m.boite([r * .12, y0 + (y1 - y0) * (.18 + j * .17), s * r * .868], [r * .30, .005, .008], 6, { b: .001 }); });
+      m.dalle(ngone(10, r * .96), y1 - .032, y1 - .012, FER, { b: 0 }); T.forEach((s) => { sur(m, [r * .02, (y0 + y1) / 2 + .01, s * r * .835], [0, .08, s], () => { plaque(m, r * .36, (y1 - y0) * .30, .016, ACI); if (!i) insigne(m, r * .20, .016, 2); else { m.boite([0, (y1 - y0) * .10, .017], [r * .24, (y1 - y0) * .10, .002], GRILLE, { b: 0 }); m.boite([0, -(y1 - y0) * .16, .017], [r * .20, .006, .003], FEU, { b: 0 }); } }); sur(m, [r * .815, (y0 + y1) / 2, s * r * .54], [1, .08, s * .62], () => plaque(m, r * .22, (y1 - y0) * .34, .014, i % 2 ? CAMP : CLA, { boulons: 0 }));
+      m.boite([-r * .45, (y0 + y1) / 2, s * r * .80], [r * .10, (y1 - y0) * .36, .010], 12, { b: 0, a: s * -.35 }); m.boite([r * .10, y1 - .05, s * r * .855], [r * .34, .008, .010], 7, { b: 0 });  });
     });
     // la tête : balcon vitré, coupe qui porte le globe, arche fine et ses deux lentilles
-    m.dalle(ngone(24, .150), 1.655, 1.725, 5, { k: 1.72, b: .006 }); m.dalle(ngone(24, .262), 1.725, 1.752, 13, { b: .006, mh: 11 }); m.cyl([0, 1.688, 0], [0, 1.700, 0], .213, .220, 36, 7); m.anneau([0, 1.790, 0], .252, .003, .003, 6, 6, 40); cycle(20, (i, a) => m.cyl([Math.cos(a) * .252, 1.75, Math.sin(a) * .252], [Math.cos(a) * .252, 1.79, Math.sin(a) * .252], .0022, .0022, 5, 6));
+    m.dalle(ngone(12, .155), 1.655, 1.725, ACI, { k: 1.72, b: .008 }); m.dalle(ngone(12, .278), 1.725, 1.758, ACI, { b: .010, mh: 11 }); m.dalle(ngone(12, .268), 1.714, 1.726, FER, { b: 0 }); cycle(6, (i, a) => m.dans({ a: -a - .2618 }, () => { m.profil([[.14, 1.60], [.175, 1.60], [.300, 1.72], [.300, 1.775], [.235, 1.775], [.14, 1.70]], -.018, .018, i % 2 ? CLA : ACI, { b: .006 }); m.boite([.302, 1.748, 0], [.003, .014, .009], FEU, { b: 0 }); })); m.cyl([0, 1.688, 0], [0, 1.700, 0], .213, .220, 36, 7); m.anneau([0, 1.790, 0], .252, .003, .003, 6, 6, 40); cycle(20, (i, a) => m.cyl([Math.cos(a) * .252, 1.75, Math.sin(a) * .252], [Math.cos(a) * .252, 1.79, Math.sin(a) * .252], .0022, .0022, 5, 6));
     m.cyl([0, 1.750, 0], [0, 1.800, 0], .125, .200, 36, 6); m.cyl([0, 1.800, 0], [0, 1.832, 0], .200, .200, 36, 5); m.cyl([0, 1.833, 0], [0, 1.838, 0], .150, .150, 30, 7);
     const Y = 1.850; m.anneau([0, Y - .012, 0], .216, .010, .012, 13, 7, 48);
     T.forEach((s) => { m.boite([0, Y - .055, s * .238], [.030, .050, .018], 5, { b: .006, t: [.2, .1] }); m.cyl([0, Y, s * .215], [0, Y, s * .275], .046, .034, 24, 6); m.cyl([0, Y, s * .275], [0, Y, s * .280], .026, .026, 24, 7); m.cyl([0, Y, s * .240], [0, Y, s * .250], .050, .050, 24, 13); });
@@ -202,16 +206,16 @@ export function superviseur() {
 export function barrage() {
   const m = new Atelier(), H = .44, av = (y) => -.10 - .20 * ((H - y) / .40), COUPE = (y0, y1, o = 0) => [[av(y0) - o, y0], [.10, y0], [.10, y1], [av(y1) - o, y1]];
   for (let i = 0; i < 12; i++) { const z = -1.5 + i * .25; if (z > .2 && z < .7) continue; m.profil(COUPE(-.12, H), z + .002, z + .248, 11, { b: .006 }); }
-  for (let i = 0; i <= 12; i++) { const z = -1.5 + i * .25; if (z > .3 && z < .7) continue; m.profil(COUPE(-.12, H - .035, .026), z - .020, z + .020, 5, { b: .005 }); m.boite([av(H) - .030, H - .075, z], [.006, .026, .008], 7, { b: 0 }); }
+  for (let i = 0; i <= 12; i++) { const z = -1.5 + i * .25; if ((z > .3 && z < .7) || (z > -.8 && z < -.2)) continue; m.profil(COUPE(-.12, H - .030, .042), z - .030, z + .030, ACI, { b: .008 }); m.profil([[av(.05) - .060, -.05], [av(.05), -.05], [av(.26), .28], [av(.26) - .058, .28]], z - .016, z + .016, CLA, { b: .005 }); m.boite([av(H) - .046, H - .075, z], [.006, .026, .010], FEU, { b: 0 }); m.boite([av(.02) - .062, .010, z], [.016, .030, .033], DANGER, { b: .003 }); if (i % 2) T.forEach((q) => verin(m, [av(.05) - .040, .050, z + q * .044], [av(.30) - .020, .330, z + q * .044], .009, { n: 6 })); }
   // le couronnement : chaussée, parapets, lampes
-  for (let i = 0; i < 12; i++) { const z = -1.375 + i * .25; if (z > .2 && z < .8) continue; T.forEach((s) => m.boite([s * .098, H + .016, z], [.008, .018, .122], 6, { b: .003 })); m.boite([-.110, H - .012, z], [.012, .012, .122], 5, { b: .003 }); m.boite([-.123, H - .012, z], [.002, .003, .100], 7, { b: 0 }); m.cyl([.088, H + .02, z], [.088, H + .095, z], .0030, .0022, 6, 6); m.boite([.074, H + .096, z], [.018, .003, .005], 14, { b: 0 }); }
-  for (let i = 0; i < 12; i++) { const z = -1.375 + i * .25; if ((z > .2 && z < .8) || (z > -.9 && z < -.1)) continue; const y = .235; m.boite([av(y) - .012, y, z], [.020, .006, .100], 6, { b: .002 }); m.boite([av(y) - .030, y + .016, z], [.002, .003, .100], 6, { b: 0 }); m.boite([av(y + .035) - .001, y + .035, z + .06], [.006, .022, .014], 6, { b: .002, i: -.46 }); m.boite([av(y + .035) - .009, y + .035, z + .06], [.002, .016, .009], 8, { b: 0, i: -.46 }); [-.07, 0].forEach((q) => m.boite([av(y + .03) - .004, y + .032, z + q], [.003, .003, .008], 14, { b: 0 })); }
+  for (let i = 0; i < 12; i++) { const z = -1.375 + i * .25; if (z > .2 && z < .8) continue; T.forEach((s) => m.boite([s * .100, H + .018, z], [.012, .022, .122], s < 0 ? ACI : FER, { b: .005 })); m.boite([-.112, H - .014, z], [.014, .014, .122], i % 2 ? CLA : ACI, { b: .004 }); m.boite([-.1265, H - .014, z], [.002, .007, .100], i % 3 ? DANGER : LUM, { b: 0 }); m.cyl([.088, H + .02, z], [.088, H + .095, z], .0030, .0022, 6, 6); m.boite([.074, H + .096, z], [.018, .003, .005], 14, { b: 0 }); }
+  for (let i = 0; i < 12; i++) { const z = -1.375 + i * .25; if ((z > .2 && z < .8) || (z > -.9 && z < -.1)) continue; const y = .235; sur(m, [av(.13) - .004, .130, z], [-1, .5, 0], () => { plaque(m, .080, .070, .010, i % 3 ? ACI : CLA); if (i % 3 === 0) { plaque(m, .054, .052, .018, CLA, { boulons: 0 }); } else m.boite([0, 0, .011], [.050, .034, .002], GRILLE, { b: 0 }); }); m.boite([av(y) - .012, y, z], [.020, .006, .100], 6, { b: .002 }); m.boite([av(y) - .030, y + .016, z], [.002, .003, .100], 6, { b: 0 }); m.boite([av(y + .035) - .001, y + .035, z + .06], [.006, .022, .014], 6, { b: .002, i: -.46 }); m.boite([av(y + .035) - .009, y + .035, z + .06], [.002, .016, .009], 8, { b: 0, i: -.46 }); [-.07, 0].forEach((q) => m.boite([av(y + .03) - .004, y + .032, z + q], [.003, .003, .008], 14, { b: 0 })); }
   // les déversoirs : piles, vannes et nappes d'eau
   for (const z of [-.75, -.5, -.25]) {
     for (let j = 0; j < 6; j++) { const y1 = .392 - j * .062, y0 = y1 - .064; m.profil([[av(y0) - .018, y0], [av(y0) + .01, y0], [av(y1) + .01, y1], [av(y1) - .018, y1]], z - .078, z + .078, 17, { b: 0 }); }
-    m.boite([-.075, .415, z], [.060, .024, .080], 6, { b: .006 }); m.boite([-.137, .425, z], [.003, .004, .060], 14, { b: 0 });
-    T.forEach((s) => m.profil(COUPE(-.12, H + .02, .055), z + s * .090 - .010, z + s * .090 + .010, 11, { b: .004 }));
-    m.boite([0, H + .085, z], [.070, .070, .062], 5, { b: .012, t: [.12, .10], mh: 11 }); m.boite([-.068, H + .095, z], [.004, .016, .040], 12, { b: 0 }); m.boite([0, H + .162, z], [.040, .008, .036], 6, { b: .003 }); T.forEach((s) => m.cyl([-.055, H + .02, z + s * .045], [-.115, .40, z + s * .045], .006, .006, 8, 6));
+    m.boite([-.075, .415, z], [.060, .024, .080], ACI, { b: .008 }); m.boite([-.137, .415, z], [.003, .013, .070], DANGER, { b: 0 });
+    T.forEach((s) => { m.profil(COUPE(-.12, H + .03, .060), z + s * .098 - .016, z + s * .098 + .016, ACI, { b: .006 }); m.boite([av(H) - .062, H - .02, z + s * .098], [.004, .034, .008], FEU, { b: 0 }); });
+    module(m, [0, H + .010, z], .074, .145, .066, { g: 40 + z * 8, clair: CLA }); T.forEach((s) => m.cyl([-.055, H + .02, z + s * .045], [-.115, .40, z + s * .045], .006, .006, 8, 6));
   }
   m.dalle([[-.52, -.92], [-.30, -.92], [-.30, -.08], [-.52, -.08]], -.10, .012, 11, { k: .98, b: .006, c: [-.4, -.5] }); for (let k = 0; k < 9; k++) m.boite([-.455, .022, -.86 + k * .09], [.020, .022, .014], 11, { b: .004, t: [.4, .2] });
   // la centrale : une salle des machines vitrée, ses alternateurs et ses transformateurs
@@ -228,11 +232,11 @@ export function barrage() {
     }
   });
   m.dans({ p: [-.60, 0, 1.0] }, () => { m.dalle([[-.030, -.24], [.045, -.24], [.045, .24], [-.030, .24]], -.10, .008, 11, { b: .004 }); });
-  m.dans({ p: [-.42, 0, -1.14] }, () => { m.dalle([[-.12, -.15], [.10, -.15], [.10, .15], [-.12, .15]], -.10, .010, 11, { b: .004 }); m.boite([0, .05, 0], [.075, .06, .100], 13, { b: .010, t: [.05, .05], mh: 11 }); m.boite([-.076, .06, 0], [.004, .022, .070], 12, { b: 0 }); for (let k = -1; k < 2; k++) { m.boite([.0, .128, k * .06], [.030, .022, .018], 6, { b: .004 }); T.forEach((s) => m.cyl([s * .015, .148, k * .06], [s * .015, .185, k * .06], .004, .003, 8, 11)); } });
+  m.dans({ p: [-.42, 0, -1.14] }, () => { m.dalle([[-.12, -.15], [.10, -.15], [.10, .15], [-.12, .15]], -.10, .010, 11, { b: .004 }); module(m, [0, .005, 0], .078, .108, .104, { g: 33, fan: 0 }); for (let k = -1; k < 2; k++) { m.boite([.0, .128, k * .06], [.030, .022, .018], 6, { b: .004 }); T.forEach((s) => m.cyl([s * .015, .148, k * .06], [s * .015, .185, k * .06], .004, .003, 8, 11)); } });
   // les tours d'ancrage, aux deux rives
   T.forEach((s) => m.dans({ p: [0, 0, s * 1.27] }, () => {
-    m.dalle(ngone(8, .175, .3927), -.12, .60, 5, { k: .86, b: .014, mh: 11 }); m.dalle(ngone(8, .168, .3927), .60, .635, 6, { b: .006 }); m.dalle(ngone(8, .110, .3927), .635, .725, 12, { k: .9, b: .006, mh: 11 }); m.dalle(ngone(8, .115, .3927), .725, .745, 6, { b: .004 });
-    cycle(8, (i, a) => m.dans({ a: -a }, () => { m.boite([.146, .40, 0], [.006, .13, .010], 7, { b: 0 }); m.profil([[.13, -.10], [.205, -.10], [.150, .57], [.12, .57]], -.055, -.040, 6, { b: .003 }); })); m.cyl([.03, .74, 0], [.03, .95, 0], .008, .003, 8, 6); m.boite([.03, .953, 0], [.007, .005, .007], 14, { b: 0 });
+    m.dalle(ngone(8, .175, .3927), -.12, .585, FER, { k: .88, b: .012 }); m.dalle(ngone(8, .160, .3927), .585, .602, FER, { b: 0 }); m.dalle(ngone(8, .180, .3927), .602, .640, ACI, { k: .96, b: .010, mh: 11 }); m.dalle(ngone(8, .112, .3927), .635, .715, 24, { k: .96, b: .004 }); m.dalle(ngone(8, .128, .3927), .715, .750, ACI, { k: .86, b: .008 }); ventilo(m, -.03, .748, -.03, .036, { n: 12 }); cycle(8, (i, a) => sur(m, [Math.cos(a) * .1525, .330, Math.sin(a) * .1525], [Math.cos(a), .03, Math.sin(a)], () => { if (i % 2) { plaque(m, .042, .190, .012, i % 4 === 1 ? ACI : CLA); m.boite([0, .05, .0125], [.024, .060, .002], GRILLE, { b: 0 }); } else { plaque(m, .042, .100, .012, ACI, { y: -.105 }); plaque(m, .044, .080, .020, ACI, { y: .095 }); m.dans({ p: [0, .095, 0] }, () => insigne(m, .025, .020)); } }));
+    cycle(8, (i, a) => m.dans({ a: -a }, () => { m.dans({ a: -.3927 }, () => { m.profil([[.12, -.10], [.226, -.10], [.220, -.03], [.186, .20], [.172, .585], [.12, .585]], -.022, .022, ACI, { b: .007 }); m.boite([.214, -.055, 0], [.016, .040, .025], DANGER, { b: .002 }); }); })); m.cyl([.03, .74, 0], [.03, .95, 0], .008, .003, 8, 6); m.boite([.03, .953, 0], [.007, .005, .007], 14, { b: 0 });
   }));
   // la retenue derrière le pan qui saute, cachée tant qu'il tient
   const N = [[.10, .372], [.00, .325], [-.10, .235], [-.185, .125], [-.255, .020]]; for (let i = 0; i < 4; i++) m.profil([[N[i + 1][0], -.10], [N[i][0], -.10], N[i], N[i + 1]], .256, .744, 17, { b: 0 });
@@ -244,7 +248,7 @@ export function barrage() {
 /** Borne de la ligne : deux pylônes bas qui projettent un anneau du tunnel et tiennent le rail de lumière. */
 export function borne() {
   const m = new Atelier();
-  m.dalle([[-.30, -1.05], [.30, -1.05], [.30, 1.05], [-.30, 1.05]], -.12, .022, 11, { k: .98, b: .008 }); m.boite([0, .026, 0], [.045, .006, .60], 7, { b: 0 });
+  m.dalle([[-.30, -1.05], [.30, -1.05], [.30, 1.05], [-.30, 1.05]], -.12, .022, 11, { k: .98, b: .008 }); T.forEach((s) => { sur(m, [0, .36, s * 1.13], [0, 0, s], () => plaque(m, .070, .15, .030, CAMP)); [-1, 1].forEach((q) => { m.boite([q * .17, .03, s * 1.05], [.030, .040, .085], DANGER, { b: .004 }); verin(m, [q * .20, .07, s * 1.05], [q * .07, .46, s * 1.05], .018, { n: 7 }); }); }); m.boite([0, .026, 0], [.045, .006, .60], 7, { b: 0 });
   T.forEach((s) => { m.profil([[-.17, -.05], [.17, -.05], [.12, .34], [.05, .66], [-.05, .66], [-.12, .34]], Math.min(s * .97, s * 1.13), Math.max(s * .97, s * 1.13), 5, { b: .014 }); m.boite([0, .36, s * .960], [.028, .25, .010], 7, { b: 0 }); m.boite([0, .30, s * 1.145], [.070, .18, .020], 6, { b: .006 }); m.boite([0, .678, s * 1.05], [.030, .012, .050], 14, { b: 0 }); T.forEach((q) => m.boite([q * .22, .05, s * 1.02], [.050, .040, .11], 6, { b: .008 })); });
   return { ...m.fini(), h: .75 };
 }

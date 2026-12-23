@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1701.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1704.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -18,3 +18,116 @@ Mesure (nouveau contrôle `outils/modeles3d/murs.mjs`, relevé toutes les demi-s
 Coût : une image pendant la rupture demande autant de temps qu'avant (8 à 10 ms en 1920 × 1080, carte RTX 2080 Super). Vu en 1366 × 768, 1024 × 768, 390 × 844 et 844 × 390, et en qualités 0, 2 et 4. Jamais vu sur un petit PC ni sur un vrai téléphone.
 
 **État** : envoyé sur le site de test le 22/12 avec l’accord de Preda (« Envoie sur le test »). Rien en production. Aspect à valider par Preda.
+
+## D1701 — Replay 3D : l’eau du barrage et les vaisseaux lourds (23/12/2026)
+
+**Demande de Preda** : « le barrage a quelques probleme d'animation d'eau a la fin et le vaisseau en l'air reagit bizzarement aussi ».
+
+- **L’eau** : quand le barrage cède, un front de crue avance dans la vallée, et l’eau tombe des brèches en rideaux. Plus de nappe qui apparaît d’un coup. Les contreforts laissent la place aux déversoirs.
+- **Le croiseur** : il a maintenant l’inertie de sa masse. Sur la scène du barrage, son roulis passe de 31° à 6° au plus, et sa vitesse de rotation de 173° à 10° par seconde. Vaut pour toutes les scènes (8° et 12° par seconde au plus ailleurs).
+
+## D1702 — Replay 3D : la rupture du bouclier est une rupture d’énergie (23/12/2026)
+
+**Demande de Preda** : « je n'aime toujorus pas trop la façon que casse le bouclier, ça fait pas trop bouclier d'energie futuriste ». La rupture en verre de D1700 est **refusée** et retirée : ni plaques, ni chute, ni éclats au sol.
+
+Désormais : le bouclier en surcharge vacille ; un trou s’ouvre au point d’impact, bordé de plasma ; la membrane brûle et laisse voir sa trame d’hexagones lumineux ; un tiers des cellules se détache en contours de lumière, qui rapetissent et s’éteignent. Les émetteurs déchargent des arcs. Vaut pour tout ouvrage à bouclier. Le rouge du bouclier usé tire moins sur le rose.
+
+## D1703 — Replay 3D : Marines en armure lourde, char refait, une couleur par armée (23/12/2026)
+
+**Demande de Preda** : « essaye de faire des marines a la warharmmer ». Dessin original : aucun emblème, aucun nom ni aucune forme repris d’une marque ; l’insigne est la couronne de la Fondation.
+
+- **Marines** : armure lourde, grandes épaulières bombées bordées de clair et rivetées, casque enfoncé dans le col, yeux lumineux, tabard, sac à deux cheminées, gros fusil à chargeur courbe. Gestes réglés sur la nouvelle carrure. Un peu plus grands à l’écran, pour rester lisibles de loin.
+- **Char lourd** refait : deux longues chenilles sous jupe blindée, casemates latérales, tourelle massive, canon à rails et frein de bouche.
+- **Rover et lourd** : plus de grande verrière civile ni de damier clair ; plaques à la couleur de l’armée, joncs clairs, insigne.
+- **Une couleur par armée**, au sol comme en l’air : bleu nuit pour l’assaillant, rouge sombre pour le défenseur.
+- **Murs** : un ouvrage n’est pas rond ; le nez, la croupe et les flancs de chaque corps sont regardés un par un. Le char qui frôlait l’Arsenal (reste de D1700) n’y touche plus. Le contrôle `murs.mjs` mesure désormais les véhicules à leur vraie taille (il prenait une taille toute faite).
+
+**Mesures** (D1701 à D1703) : 15 scènes contrôlées, au plus 0,1 % des relevés contre un mur, pour 80 cm. Dans un combat inventé à trois groupes de béhémoths devant les Résidences, 2,7 % (1,1 m au pire), contre 2,2 % (0,8 m) avant. 50 combats au hasard, soit 1 960 vues : 3 plans vides, 1 sujet absent. Temps par image égal à la version en ligne à 0,6 ms près (8 à 11 ms en 1366 × 768, RTX 2080 Super). Vu en 1366 × 768, 1024 × 768, 390 × 844 et 844 × 390. Jamais vu sur un petit PC ni sur un vrai téléphone.
+
+**État** : envoyé sur le site de test le 23/12 avec l’accord de Preda (« Envoie sur le test »), avec D1701 à D1709. Rien en production. Aspect à valider par Preda.
+
+## D1704 — Replay 3D : des morts et des impacts qui ont du poids (23/12/2026)
+
+**Demande de Preda** : « Oui, commence » (réponse à « Est-ce que je commence par les morts, les impacts et la matière des véhicules ? »).
+
+- **Une panne trouvée** : les flammes qui durent (épaves, bâtiments touchés, torchère de la raffinerie et de la colonie) étaient calculées mais jamais visibles, à cause d’une erreur de calcul en place depuis le 21/12 (D1468). Elles brûlent maintenant, posées sur les vrais toits et sur la pointe des torchères.
+- **Véhicules** : plusieurs morts. L’engin saute d’un coup ; ou bien il s’arrête, crache des flammes par ses trappes pendant une à deux secondes, puis ses munitions sautent et la tourelle part ; un rover peut se retourner. L’épave garde des restes de peinture, ses bords rougissent puis refroidissent, elle noircit peu à peu. Un engin très abîmé fume, puis brûle, avant de mourir.
+- **Marines** : projetés dans le sens du coup, plus loin si c’est un Béhémoth. Étincelles et fumée, plus de flaque violette de créature sous eux. Un sac dorsal sur quatre environ explose à son tour.
+- **Créatures** : une petite créature prise de plein fouet éclate en lambeaux. Le Béhémoth tombe l’avant d’abord, ses faux s’affaissent, un anneau de poussière part et le sol tremble.
+- **Impacts** : un obus secoue la caisse du véhicule touché et en arrache des tôles ; la chair gicle ; la terre monte en gerbe. Les gros vaisseaux ne bougent pas sous les coups : ils gardent l’inertie de D1701.
+- **Éclats** : tôles pliées et rougies qui retombent à plat, au lieu de losanges noirs. Étincelles plus fines de près. Les fumées collées à la caméra deviennent transparentes.
+- **Caméra** : le plan « passage » (un avion file devant une caméra fixe) coupe dès que l’avion est sorti de l’image.
+
+## D1705 — Replay 3D : la peinture de guerre des véhicules (23/12/2026)
+
+Deux tons à bords francs dans la couleur de l’armée, numéro d’engin au pochoir (différent d’un véhicule à l’autre, il reste sur l’épave et sur la tourelle arrachée), boue qui monte du sol, éclaboussures, rayures, arêtes usées jusqu’au métal. Vaut pour le char, le rover et le lourd ; pas pour les vaisseaux.
+
+**Mesures** (D1704 et D1705) : 15 scènes contrôlées, au plus 0,1 % des relevés contre un mur. 50 combats au hasard, soit 2 126 vues : 5 plans vides et 2 sujets absents, contre 5 et 6 avant sur les mêmes combats. Temps par image : + 0,5 à 0,7 ms environ (9 à 13 ms en 1366 × 768, RTX 2080 Super), même écart en qualité 3. Croiseur : 9° et 13° par seconde au plus. Décor gardé en mémoire : 3,95 % de pixels différents au pire (mêlée de la Capitale), contre 2,65 % avant, seulement à l’instant des éclairs. Vu en 1366 × 768, 1024 × 768, 390 × 844 et 844 × 390. Jamais vu sur un petit PC ni sur un vrai téléphone.
+
+**État** : envoyé sur le site de test le 23/12 avec l’accord de Preda (« Envoie sur le test »), avec D1701 à D1709. Rien en production. Aspect à valider par Preda.
+
+## D1706 — Replay 3D : la fleur de lys et le gothique français futuriste (23/12/2026)
+
+> Le style gothique est abandonné (« le style ne me conviens pas », 23/12) et remplacé par D1708. La fleur de lys reste.
+
+**Demande de Preda** : « met une fleurs de lys plutot qu'une courronne, c'est le symbole de preda, et essaye une esteticité gothique française mais toujours en restant dans le domaine scifi / futuriste. »
+
+- **Emblème** : la fleur de lys remplace la couronne partout dans le replay (Marines, véhicules, vaisseaux, portes, pointes des flèches). Règle générale : tout insigne de la Fondation est une fleur de lys, jamais une couronne.
+- **Style** : ogives, flèches, pinacles, arcs-boutants, roses et vitraux, toujours en métal et en lumière. Les vitraux sont de l’énergie : bleu froid, un ambre et un rubis de loin en loin ; ils s’éteignent quand l’ouvrage brûle. Toujours pas de pierre, de créneaux, d’escaliers ni d’or.
+- **Marines** : heaume à croix de lumière, écu à fleur de lys sur l’épaulière gauche, sac dorsal en petite chapelle à trois pinacles. **Véhicules** : ogives sur les jupes, échappements en tuyaux d’orgue. **Croiseur** : arcs-boutants entre le pont et la crête, trois flèches inclinées.
+- **Colonie** : portail à voussures sous une rose, entre deux flèches ; arcs-boutants autour du dôme ; combles aigus sur une partie des logements ; pylônes du bouclier en lanternes.
+- **Métropole** : chaque tour finit en flèche ou en pinacles ; quatre portails ; trois flèches maîtresses étayées d’arcs-boutants.
+- **Capitale** : une façade de cathédrale (deux tours, grande rose, trois portails), une nef à arcs-boutants et vitraux, et une fleur de lys géante au sommet du donjon, à la place des douze pointes de bronze. Le donjon est moins haut, pour tenir sous son bouclier.
+- **Autres ouvrages**, par touches : Superviseur (arcs-boutants au pied, hautes baies ; le globe reste), bastion (lys aux portes et sur les pointes, toujours bas), Résidences (une flèche par pile), Arsenal, Usine, Mine, Raffinerie, barrage. Le camp du marché noir n’a pas l’emblème.
+- Pièces communes dans `cinema-gothique.js`.
+
+Ne concerne que le replay de combat : ni les scènes animées des bâtiments, ni les sprites de la carte.
+
+## D1707 — Replay 3D : une ville en feu reste lisible (23/12/2026)
+
+La suie noircissait un ouvrage presque d’un bloc et on ne voyait plus son architecture. Elle vient maintenant en plaques et en coulées ; le métal clair et l’emblème restent visibles jusqu’à l’effondrement.
+
+**Mesures** (D1706 et D1707) : 15 scènes contrôlées, au plus 0,1 % des relevés contre un mur. 75 combats au hasard, soit 2 955 vues : 5 plans vides et 2 sujets absents. Temps par image à 0,5 ms près celui de D1705 (Capitale 13,6 contre 13,1 ms, Métropole 11,1 contre 11,0, colonie 9,5 contre 9,4 en 1366 × 768, RTX 2080 Super) ; qualité 3 : 8 à 11 ms. La Métropole demande 0,2 s de plus à préparer. Vu en 1366 × 768, 1024 × 768, 390 × 844 et 844 × 390. Jamais vu sur un petit PC ni sur un vrai téléphone.
+
+**État** : envoyé sur le site de test le 23/12 avec l’accord de Preda (« Envoie sur le test »), avec D1701 à D1709. Rien en production. Aspect à valider par Preda.
+
+## D1708 — Replay 3D : le style d'une base militaire, très proche de StarCraft (23/12/2026)
+
+**Demande de Preda** : « non finalement laisse tomber, je prefere un style tres proche de celui de starcraft ». Remplace le gothique (D1706) et l'essai d'après la planche « Atlantis » de KitBash3D, abandonné avant d'être fini.
+
+- **Règle** : la manière d'une base terrane, avec des modèles originaux. Aucun nom, emblème ni modèle de la marque n'est repris.
+- **Vocabulaire commun** : plaques épaisses à pans coupés et boulons, métal usé, membrures sombres, bandes de danger jaune et noir, vérins, ventilateurs, échappements, grilles chaudes, lampes ambre et bleu froid, panneaux à la couleur du camp. L'emblème reste la fleur de lys, en or terni.
+- **Colonie** : enceinte et portes blindées, pylônes trapus, dôme à arceaux épais, quartiers en modules industriels.
+- **Marines** : casque rond à grande visière dorée, épaulières larges, tuyaux, vérins aux jambes. **Véhicules** : plaques, marques de danger, vitrages dorés. **Croiseur** refait : vaisseau de ligne massif, proue à deux branches.
+- **Métropole** : rempart à contreforts, immeubles trapus pris dans des ceintures de blindage, trois tours maîtresses en blindage. **Capitale** : trois gradins blindés, grande halle d'État et ses trois tours, donjon à tête débordante portant quatre fleurs de lys.
+- **Superviseur**, **barrage**, **fort**, **mine**, **raffinerie**, **usine**, **résidences**, **arsenal** et **train** : même vocabulaire, par touches. Le camp du marché noir reste sombre et sans emblème.
+- Pièces communes dans `cinema-blindage.js` (`cinema-gothique.js` supprimé). La suie en plaques de D1707 est gardée.
+
+**Mesures** : modèles contrôlés sans erreur ; 12 scènes, au plus 0,1 % des relevés contre un mur. 75 combats au hasard, 3 047 vues : 11 plans vides et 7 sujets absents, contre 13 et 4 avec l'ancienne version sur les mêmes combats. Décor gardé en mémoire : 2,89 % de pixels différents au pire. Temps par image (image figée, mêmes plans, RTX 2080 Super, 1366 × 768) : de − 1,0 à + 1,3 ms selon la scène par rapport à D1705. Vu en 1366 × 768, 1024 × 768, 390 × 844 et 844 × 390. Jamais vu sur un petit PC ni sur un vrai téléphone.
+
+**Outil** : `cadence.mjs` montre maintenant les mêmes plans d'une version à l'autre et donne le temps d'une image figée ; les moyennes seules changeaient trop quand la machine est occupée.
+
+**Défaut connu, déjà là avant** : quand deux croiseurs attaquent un train, un plan tournant montre parfois un cadre vide.
+
+**État** : envoyé sur le site de test le 23/12 avec l’accord de Preda (« Envoie sur le test »), avec D1701 à D1709. Rien en production. Aspect à valider par Preda.
+
+## D1709 — Replay 3D : coupole, bouclier du Superviseur, usine, emblèmes discrets, comparaison de la colonie (23/12/2026)
+
+**Demandes de Preda** : « c'est pas digne d'un jeu triple A, la coupole es aussi a ameliorer. le bouclier du superviseur doit etre different, vue que le batiment es tres haut. l'usine fait tres clicher il faut du realisme et de la coherence » ; « les emblemes sont un peut trop mis en avant il faut que sa reste discret et elegant » ; « il faudra faire un comparatif entre la colonnie avant retouche et la nouvelle ».
+
+- **Bouclier du Superviseur** : une ogive qui enveloppe toute la tour, en trois étages séparés par un cerceau de lumière. Impacts, usure, rupture, tirs et vols suivent cette forme. Les autres ouvrages gardent le dôme.
+- **Emblèmes** : de petites pastilles d'acier (une par ouvrage, deux à la porte de la colonie), fleur de lys en bronze patiné, à peine en relief ; plus de grandes fleurs ni de panneaux bleus derrière elles.
+- **Usine de munitions** refaite dans l'ordre de la fabrication : barres d'acier sous portique, forge et son filtre, passerelle, usinage et quais, mur pare-souffle, trois cellules de chargement isolées, deux magasins enterrés. Autour : cuves en rétention, transformateur, nappe de tuyaux, réserve d'incendie.
+- **Coupole de la colonie** refaite : verre à facettes sur un réseau de barres, cinq grands arcs blindés jusqu'à une couronne de ventilation, volets d'acier, chemin de ronde. Dessous, un parc éclairé avec allées, étang et logements. Les carreaux se brisent un à un.
+- **Colonie, tous bâtiments** : armure plus claire, plaques droites à joints fins, rythme régulier sur le mur, bien moins de bandes jaunes et noires et de néons. Capitale et Métropole : bandes de danger retirées, sauf à la porte de la Métropole.
+- **Défaut corrigé** : le talus au pied des murs soulevait toute la cour ; le terrain bosselé perçait les dalles et enterrait les véhicules, dans toutes les infrastructures.
+- **Matières ajoutées** : bardage, bitume, hangar ouvert avec profondeur, lampes à diodes.
+- **Petites machines** : en qualité 3 et 4, le verre de la coupole est presque plein.
+
+**Comparaison** : colonie d'avant le 23/12 (d42fb5f8) et nouvelle, mêmes angles, même lumière, sans bouclier. Avis donné à Preda : la nouvelle est meilleure aux distances du combat ; vue d'en haut, l'ancienne montre mieux son parc. Le choix revient à Preda.
+
+**Mesures** : modèles contrôlés sans erreur. 10 scènes, au plus 0,1 % des relevés contre un mur. 75 combats au hasard, 3 047 vues : 13 plans vides et 6 sujets absents (D1708 : 11 et 7). Décor gardé en mémoire : 1,83 % de pixels différents au pire, sur 3 scènes. Temps par image, 1366 × 768, RTX 2080 Super : colonie 9,1 à 9,4 ms contre 9,0 à 9,2 ; usine 6,2 à 7,5 ms contre 5,8 à 7,5, sauf une mesure isolée à 13,1 ms, non reproduite. Vu en 1366 × 768, 1024 × 768, 390 × 844 et 844 × 390. Jamais vu sur un petit PC ni sur un vrai téléphone.
+
+**Outil** : `photo.mjs` accepte `SITE=` (une autre version du jeu) et `NU=1` (sans bouclier).
+
+**État** : envoyé sur le site de test le 23/12 avec l’accord de Preda (« Envoie sur le test »), avec D1701 à D1709. Rien en production. Aspect à valider par Preda.
