@@ -24,7 +24,7 @@ export class Effets {
     if (noir && r > .3) this.a({ k: 2, co: 2, p: [p[0], pied[1] + r * 1.3, p[2]], v: [.22, .42 + r * .22, 0], f: .25, s0: r * .75, s1: r * (sol ? 1.7 : 2.9), rot: sol ? pen() : this.r() * 6.283, vr: sol ? 0 : (this.r() - .5) * .35, vent: sol ? .12 : .34, c: [.62, .58, .55], al: sol ? .72 : .58, vie: (sol ? 4 : 2.6) + r * 1.6, t: sol ? -.55 : -.25 });
     this.etincelles(p, Math.round(10 + r * 38) * eclats, 2.6 + r * 3.8, [11, 5, 1.2], .007 + r * .006);
     if (sol) {
-      this.a({ k: 3, p: [p[0], this.h(p[0], p[2]) + .05, p[2]], ax: [0, 1, 0], s0: r * .4, s1: r * 4.6, c: [.8, .55, .35], al: gros ? .10 : .04, vie: .26 }); this.brule(p[0], p[2], r * (terre ? 1.0 : 1.5), terre ? .75 : .72, terre ? .32 : .17);
+      this.a({ k: 3, p: [p[0], this.h(p[0], p[2]) + .05, p[2]], ax: [0, 1, 0], s0: r * .4, s1: r * 4.6, c: [.8, .55, .35], al: gros ? .10 : .04, vie: .26 }); this.brule(p[0], p[2], r * (terre ? 1.0 : 1.2), terre ? .75 : .72, terre ? .32 : .17);
       this.a({ k: 2, co: 5, p: [...pied], s0: r * (terre ? 1.7 : 1.5), s1: r * (terre ? 2.5 : 2.2), rot: pen(), c: this.sable.map((v) => v * .72), al: terre ? 1 : .8, vie: 1.35 + r * .5 }); this.mottes(p, Math.max(.25, r), Math.round((terre ? 12 : 7) + r * 9));
       for (let i = 0; i < 4 + r * 4; i++) { const a = this.r() * 6.283; this.a({ k: 2, co: 1, p: [p[0] + Math.cos(a) * r * .5, p[1] + r * .12, p[2] + Math.sin(a) * r * .5], v: [Math.cos(a) * r * 3.4, .12 + this.r() * r * .5, Math.sin(a) * r * 3.4], f: 2.4, s0: r * .30, s1: r * (.9 + this.r() * .6), rot: pen(), c: this.sable.map((v) => v * .85), al: .24, vie: 1.6 + this.r() * 1.6 }); }
     }

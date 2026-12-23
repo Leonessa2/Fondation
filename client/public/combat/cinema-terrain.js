@@ -27,7 +27,8 @@ void main(){vec2 q=vec2[4](vec2(-1.,-1.),vec2(1.,-1.),vec2(-1.,1.),vec2(1.,1.))[
 export const CREUSE_F = `#version 300 es
 precision highp float;in vec2 vU;flat in vec4 vI;flat in float vD;uniform sampler2D uBruit;out vec4 o;
 void main(){float p=vI.x,a=atan(vU.y,vU.x),L=length(vU),d=L/(1.+.07*sin(3.*a+p)+.06*sin(5.*a+p*2.3)+.035*sin(9.*a+p*4.1)),e=(d-1.05)/(d<1.05?.16:.34);
-  float n=texture(uBruit,vU*.19+p).r,m=texture(uBruit,vU*.71+p*1.7).r,r=texture(uBruit,vU/max(L,.001)*.21+p*.37).g; // r : les gerbes, en rayons
+  vec2 w=mat2(cos(p),sin(p),-sin(p),cos(p))*vU;w+=(texture(uBruit,w*.47+p*.6).rg-.5)*1.1; // tourné et troublé : sans cela, les taches ont des bords droits
+  float n=texture(uBruit,w*.19+p).r,m=texture(uBruit,w*.71+p*1.7).r,r=texture(uBruit,vU/max(L,.001)*.21+p*.37).g; // r : les gerbes, en rayons
   float h=vD*(.30*exp(-e*e)-pow(max(0.,1.-d*d),1.15))+vD*(m-.5)*.34*smoothstep(1.9,1.1,d)*smoothstep(.1,.7,d);
   float f=texture(uBruit,vU*2.3+p).r-.5,ray=smoothstep(.47,.70,r+f*.25),x=d+(n-.5)*.8+(m-.5)*.7+f*.5,fin=smoothstep(2.62,2.05,L),s=fin*vI.y*(.80*smoothstep(1.10,.45,x)+.55*smoothstep(.95+.35*vI.y+.95*ray,.75+.25*ray,x+f*.4)),t=fin*vI.z*clamp(smoothstep(1.70,1.25,x)+ray*smoothstep(2.5,1.6,x)*.9,0.,1.);
   o=vec4(h,s,t,s+t>.02?vI.w:0.);}`;

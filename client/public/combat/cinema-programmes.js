@@ -59,7 +59,8 @@ vec3 p3(vec3 p,vec3 w,float cel){vec4 x=texture(uPenteB,p.zy),y=texture(uPenteB,
 
 /** Bruit qui se répète sans couture : r grandes masses, g grain, b cellules, a rayures et fibres. */
 export const BRUIT = F + `out vec4 o;
-float h(vec2 p,float n){p=mod(p,n);return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+/* D1712 : au point zéro, le sinus rendait 0 à toutes les octaves : un carré sombre au milieu du champ */
+float h(vec2 p,float n){p=mod(p,n);return p.x+p.y<.5?.55:fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float v(vec2 p,float n){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i,n),h(i+vec2(1,0),n),f.x),mix(h(i+vec2(0,1),n),h(i+vec2(1,1),n),f.x),f.y);}
 float f(vec2 u,float n){float s=0.,a=.5;for(int i=0;i<6;i++){s+=a*v(u*n,n);n*=2.;a*=.5;}return s;}
 float w(vec2 p,float n){vec2 i=floor(p),q=fract(p);float d=9.,e=9.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(x,y),k=g+vec2(h(i+g,n),h(i+g+41.,n))-q;float l=dot(k,k);if(l<d){e=d;d=l;}else if(l<e)e=l;}return sqrt(e)-sqrt(d);}
@@ -68,7 +69,7 @@ void main(){vec2 u=gl_FragCoord.xy/512.;float r=f(u,4.),g=f(u+.37,32.);o=vec4(r,
 export const PENTE = F + `uniform sampler2D uC;out vec4 o;vec4 t(ivec2 p){return texelFetch(uC,p&511,0);}void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec4 x=t(p+ivec2(1,0))-t(p-ivec2(1,0)),y=t(p+ivec2(0,1))-t(p-ivec2(0,1));o=vec4(x.r,y.r,x.b*.35,y.b*.35)*256.;}`;
 /** Les traces : chaque marque est un rectangle posé à plat. k : 0 chenille, 1 pas, 2 sang, 3 roue. */
 export const TRACE_V = V + `layout(location=0)in vec4 iA;layout(location=1)in vec4 iB;uniform vec4 uTraceR;out vec2 vU;flat out vec4 vI;void main(){vec2 q=vec2[4](vec2(-1.,-1.),vec2(1.,-1.),vec2(-1.,1.),vec2(1.,1.))[gl_VertexID];vU=q;vI=vec4(iB.zw,iA.w,iB.y/iB.x);float c=cos(iA.z),s=sin(iA.z);vec2 p=q*iB.xy;p=vec2(p.x*c+p.y*s,-p.x*s+p.y*c)+iA.xy;gl_Position=vec4((p-uTraceR.xy)*uTraceR.zw*2.-1.,0.,1.);}`;
-export const TRACE_F = F + `in vec2 vU;flat in vec4 vI;uniform sampler2D uBruit;out vec4 o;void main(){float k=vI.x,d=length(vU),f=vI.y;if(k<.5||k>2.5){float b=smoothstep(1.,.80,abs(vU.y)),l=k<.5?.60+.40*step(.45,fract(vI.z*1.)):.75+.25*step(.5,fract(vI.z+abs(vU.y)*.5));o=vec4(b*l,0.,0.,0.)*f;}else if(k<1.5)o=vec4(0.,0.,smoothstep(1.,.35,d),0.)*f;else{float n=texture(uBruit,vU*.23+vI.z).r,m=texture(uBruit,vU*.9+vI.z).r;o=vec4(0.,smoothstep(1.,.45,d+(n-.5)*1.3+(m-.5)*.5),0.,0.)*f;}}`;
+export const TRACE_F = F + `in vec2 vU;flat in vec4 vI;uniform sampler2D uBruit;out vec4 o;void main(){float k=vI.x,d=length(vU),f=vI.y;if(k<.5||k>2.5){float b=smoothstep(1.,.80,abs(vU.y)),l=k<.5?.60+.40*step(.45,fract(vI.z*1.)):.75+.25*step(.5,fract(vI.z+abs(vU.y)*.5));o=vec4(b*l,0.,0.,0.)*f;}else if(k<1.5)o=vec4(0.,0.,smoothstep(1.,.35,d),0.)*f;else{float n=texture(uBruit,vU*.23+vI.z).r,m=texture(uBruit,vU*.9+vI.z).r;o=vec4(0.,smoothstep(1.,.45,d+(n-.5)*1.3+(m-.5)*.5)*smoothstep(1.,.78,d),0.,0.)*f;}}`;
 export const PLEIN = V + `out vec2 vU;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));vU=p;gl_Position=vec4(p*2.-1.,1.,1.);}`;
 
 export const CIEL = F + COMMUN + `in vec2 vU;uniform mat4 uInv;uniform float uEtoiles,uCirrus;out vec4 o;
@@ -109,7 +110,11 @@ void main(){vec2 q=vP.xz,e=q-uLac.xy;if(e.x*uLac.z-e.y*uLac.w>-.25||q.x<-39.3||q
   // l'eau de la retenue sort verte et profonde, puis se charge de la terre qu'elle arrache
   float bou=smoothstep(3.,15.,R+(bg.b-.5)*3.)*.80+.20*smoothstep(5.,0.,d);vec3 a=mix(vec3(.022,.053,.054),vec3(.098,.076,.047),bou)*(.75+.7*n);a=mix(a,mix(vec3(.66,.70,.69),vec3(.50,.45,.37),bou*.75),ecu);
   vec3 c=eclaire(vP,N,Vv,a,mix(.10,.80,ecu),0.,1.,a*ecu*.35);float al=max(1.-exp(-dep*15.),ecu*.95)*smoothstep(0.,.012,dep);o=vec4(brume(c,vP),al);}`;
-export const SOL_F = F + COMMUN + CRUE + LIT_CREUX + `in vec3 vP,vN;in float vH;uniform sampler2D uPres,uLoin,uEau,uTrace;uniform vec4 uDalle,uLac,uLacK;uniform vec3 uTerre;uniform float uGrain;out vec4 o;
+export const SOL_F = F + COMMUN + CRUE + LIT_CREUX + `
+#define CREUX .52
+#define PENTE 1.
+#define LISERE 0.
+in vec3 vP,vN;in float vH;uniform sampler2D uPres,uLoin,uEau,uTrace;uniform vec4 uDalle,uLac,uLacK;uniform vec3 uTerre;uniform float uGrain;out vec4 o;
 mat2 T1=mat2(.8,.6,-.6,.8);
 /* deux lectures tournées, mêlées par grandes plages : aucune répétition visible */
 vec4 dd(float k,vec2 u,float m){vec4 a=d2(k,u),b=d2(k,T1*u*.83+.37);b.xy=b.xy*T1;return mix(a,b,smoothstep(.35,.65,m));}
@@ -117,7 +122,7 @@ void main(){vec3 P=vP,N=normalize(vN),Vv=normalize(uOeil-P);vec2 q=P.xz;float D=
   float w,fl=3.2*smoothstep(18.,4.,D);vec2 t=vec2((q.x+70.)/140.,(q.y+51.5)/100.),n=vec2((mix(q.x,70.-abs(mod(q.x+70.,280.)-140.),uTourne)+26.)/52.,(q.y+15.5)/33.);{vec2 e=(texture(uBruit,q*.13).rg-.5)*.9+(texture(uBruit,q*.57).rg-.5)*.35;n+=e/vec2(52.,33.);t+=e/vec2(140.,100.);}w=smoothstep(0.,.06,min(min(n.x,1.-n.x),min(n.y,1.-n.y)));
   vec3 a=pow(texture(uLoin,t).rgb,vec3(2.2)),lo=pow(textureLod(uLoin,t,5.).rgb,vec3(2.2));if(w>0.)a=mix(a,pow(texture(uPres,n,fl).rgb,vec3(2.2)),w);
   float bleu=smoothstep(-.03,.03,lo.b-lo.r*.92),eau=bleu*smoothstep(.4,.7,texture(uEau,vec2(t.x,1.-t.y)).r),rive=bleu*smoothstep(.04,.45,texture(uEau,vec2(t.x,1.-t.y)).r)*(1.-eau);
-  vec4 b0=texture(uBruit,q*.043),b2=texture(uBruit,q*1.1*uGrain),b1=texture(uBruit,q*.21+b0.rg*.1+(b2.rg-.5)*.07); /* D1711 : sans ce trouble, le bruit laissait des bords droits */
+  vec4 b0=texture(uBruit,q*.043),b2=texture(uBruit,q*1.1*uGrain),b1=texture(uBruit,q*.21+b0.rg*.1+(b2.rg-.5)*.11); /* D1711 : sans ce trouble, le bruit laissait des bords droits */
   // le barrage : sa retenue, son canal, et la crue quand un pan a cédé
   float lac=0.,ecu=0.;if(uLacK.x>0.){vec2 e=q-uLac.xy;float X=e.x*uLac.z-e.y*uLac.w,Z=e.x*uLac.w+e.y*uLac.z,on=smoothstep(1.5,4.,X)*(.5*sin(X*1.3+Z*.7)+.35*sin(Z*1.9-X*.8)),u=clamp((uLac.x-3.6-q.x)/13.,0.,1.);vec2 k=vec2(abs(X-6.8)-5.8,abs(Z)-4.2),k2=vec2(abs(X+2.5)-.7,abs(Z+3.)-2.4);float r=length(max(k,0.))+min(max(k.x,k.y),0.)-3.+on,ca=length(max(k2,0.))+min(max(k2.x,k2.y),0.);if(X<-1.9)ca=min(ca,abs(q.y-(uLac.y-1.4-7.4*u*u*(3.-2.*u)+.7*sin(q.x*.33)*u))/length(vec2(1.,3.4*u*(1.-u)))-.75);ca+=(b1.r-.5)*.22;
     float la=smoothstep(.02,-.06,r)*step(.0,X),cn=smoothstep(.04,-.06,ca)*step(X,-1.);rive=max(rive,max(smoothstep(.55,.0,r)*step(0.,X)*(1.-la),smoothstep(.40,.0,ca)*step(X,-1.)*(1.-cn)));lac=max(la,cn);ecu=cn*smoothstep(-5.5,-1.8,X)*smoothstep(.35,.62,texture(uBruit,vec2(Z*.35,X*.16+uTps*.22)).r+.25*b2.r);
@@ -148,9 +153,9 @@ void main(){vec3 P=vP,N=normalize(vN),Vv=normalize(uOeil-P);vec2 q=P.xz;float D=
     // le pied des murs : la terre s'y tasse, la lumière s'y perd
     O*=1.-.62*exp(-pow(max(d-uDalle.z*.925,0.)*1.7,1.3))*step(uDalle.z*.86,d);}
   // D1711 : les cratères. Leur pente éclaire le trou, leur bourrelet lui fait de l'ombre, la terre retournée s'étale en gerbes, la suie noircit le fond
-  {vec4 K=crat(q);if(abs(K.r)+K.g+K.b>.006){const float e=.05;vec2 gc=vec2(crat(q+vec2(e,0.)).r-crat(q-vec2(e,0.)).r,crat(q+vec2(0.,e)).r-crat(q-vec2(0.,e)).r)/(2.*e);float sec=(1.-eau),fond=smoothstep(.01,.15,-K.r),tf=smoothstep(.10,.80,K.b*(.55+.9*te.z))*sec,su=smoothstep(.10,.80,K.g*(1.42-.95*te.z-.35*gr.z*gv+.6*(b2.r-.5)))*sec;
+  {vec4 K=crat(q);if(abs(K.r)+K.g+K.b>.006){const float e=.05;vec2 gc=vec2(crat(q+vec2(e,0.)).r-crat(q-vec2(e,0.)).r,crat(q+vec2(0.,e)).r-crat(q-vec2(0.,e)).r)/(2.*e);float sec=(1.-eau),fond=smoothstep(.01,.15,-K.r),tf=smoothstep(.10,.80,K.b*(.55+.9*te.z))*sec,su=smoothstep(.10,.95,min(K.g,1.1)*(1.42-.95*te.z-.35*gr.z*gv+.6*(b2.r-.5)))*sec;
     vec3 mo=uTerre*vec3(.60,.55,.50)*(.34+.62*te.z+.42*gr.z)*(.62+.7*b2.r)*mix(1.,2.1,smoothstep(-.02,.035,K.r));a=mix(a,mo,tf*.78);g=mix(g,te.xy*1.5+fi.xy*.8*tp+gr.xy*.45,tf*pr*.85);h=mix(h,te.z*.7+gr.z*.3,tf*.7);R=mix(R,.96,max(tf,su));
-    su=(1.-exp(-1.5*su))*(.74+.26*fond);a*=mix(vec3(1.),vec3(.165,.150,.142)*(.55+.9*te.z),su);O*=1.-.52*fond;g+=gc*sec;
+    su=1.-exp(-1.5*su);float cr=clamp(smoothstep(.08,.26,-K.r)+smoothstep(.60,1.,b1.g+b2.r*.35)*.25,0.,1.);a*=mix(vec3(1.),mix(vec3(.70,.60,.52)*(.72+.55*te.z),vec3(.165,.150,.142)*(.55+.9*te.z),cr),su);O*=1.-CREUX*fond;g+=gc*sec*PENTE;a*=1.+LISERE*smoothstep(.006,.05,K.r)*sec;
     vec2 ds=normalize(uSoleil.xz);float ta=uSoleil.y/length(uSoleil.xz),oc=0.,jt=.8+.4*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));for(int i=0;i<6;i++){float s=.055*exp2(float(i)*.72)*jt;oc=max(oc,(crat(q+ds*s).r-K.r-s*ta)/(.012+s*.11));}gCreux=1.-clamp(oc,0.,1.)*sec;
     float ag=uTps+1.-K.a;if(K.a>.5&&ag<11.){float nb=texture(uBruit,q*3.7+3.).r*.55+texture(uBruit,q*.9).r*.45;em+=vec3(2.6,.50,.05)*smoothstep(.60,1.05,K.g)*pow(smoothstep(.56,.80,nb+(fi.z-.5)*.22),2.)*(.35+fi.z)*2.2*exp(-ag*.62);}}}
   if(uLacK.x>0.){a=mix(a,vec3(.030,.085,.095),lac);N=normalize(mix(N,vec3(0.,1.,0.),lac));}
@@ -338,7 +343,7 @@ export function matiere(k) {
   return garde(f, FAMILLES[v > 0 ? 'V' : 'E'][g]);
 }
 /** Pour les petits appareils : moitié moins de lectures d'ombre et de lumières (les plus fortes sont rangées en tête). */
-export const allege = (f) => f.replace('for(int i=0;i<8;i++)a+=', 'for(int i=0;i<4;i++)a+=').replace('for(int i=0;i<8;i++)f+=', 'for(int i=0;i<4;i++)f+=').replace('return a*.125;', 'return a*.25;').replace('for(int i=0;i<8;i++){vec4 L=uLum[i];', 'for(int i=0;i<4;i++){vec4 L=uLum[i];');
+export const allege = (f) => f.replace('CREUX .52', 'CREUX .74').replace('PENTE 1.', 'PENTE 1.45').replace('LISERE 0.', 'LISERE .30').replace('for(int i=0;i<8;i++)a+=', 'for(int i=0;i<4;i++)a+=').replace('for(int i=0;i<8;i++)f+=', 'for(int i=0;i<4;i++)f+=').replace('return a*.125;', 'return a*.25;').replace('for(int i=0;i<8;i++){vec4 L=uLum[i];', 'for(int i=0;i<4;i++){vec4 L=uLum[i];');
 
 /* ------------------------------------------------------------------ fumées, flammes, traits */
 export const EFF_V = V + `layout(location=0)in vec4 iP;layout(location=1)in vec4 iX;layout(location=2)in vec4 iC;layout(location=3)in vec4 iK;uniform mat4 uVP,uV;uniform vec3 uOeil,uSoleil;out vec2 vU;out vec4 vC;flat out vec4 vK;out vec3 vP;out float vZ,vT;
