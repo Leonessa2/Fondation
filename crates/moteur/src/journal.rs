@@ -417,6 +417,11 @@ pub enum Evenement {
     RaidRepousse { flotte: usize, cible: String },
     /// D988 : une recherche est finie.
     RechercheFinie { recherche: String },
+    /// D1651 : un étage est ouvert : ce que le mécha n'avait pas remonté est donné, en kg.
+    EtageOuvert {
+        m: u32,
+        reste: BTreeMap<String, f64>,
+    },
     /// D1625 : tous les matériaux de la prochaine amélioration de ce bâtiment sont de côté.
     PreparationFinie { batiment: crate::types::IdBatiment },
     /// D1627 : un objet sort pour la première fois du Constructeur, ou une fusion atteint un palier.

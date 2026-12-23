@@ -39,6 +39,9 @@ pub async fn en_tetes(State(etat): State<Etat>, requete: Request, suite: Next) -
     } else if chemin.starts_with("/cartes/") && chemin != "/cartes/manifeste.json" {
         // D1118 : une tuile de carte change rarement (une reprise des Cartes) : une heure de cache.
         "public, max-age=3600"
+    } else if chemin == "/modeles/excavation.bin" {
+        // D1651 : son adresse porte sa version ; gardé par le navigateur du colon, jamais par un relais.
+        "private, max-age=31536000, immutable"
     } else if chemin.starts_with("/assets/") && !est_html {
         // Les fichiers de /assets/ portent une empreinte dans leur nom : cache long sans risque.
         "public, max-age=31536000, immutable"
@@ -51,8 +54,10 @@ pub async fn en_tetes(State(etat): State<Etat>, requete: Request, suite: Next) -
         en_tetes.insert(nom, HeaderValue::from_static(valeur));
     };
     poser(header::CACHE_CONTROL, cache);
-    // D1124 : le montage d'une ligne de la Façonneuse s'ouvre lui aussi dans un cadre du jeu.
-    let cadre = chemin.starts_with("/combat/") || chemin.starts_with("/faconneuse/");
+    // D1124 : le montage d'une ligne de la Façonneuse s'ouvre lui aussi dans un cadre du jeu. D1651 : la descente aussi.
+    let cadre = ["/combat/", "/faconneuse/", "/excavation/"]
+        .iter()
+        .any(|debut| chemin.starts_with(debut));
     // D1152 : les cartes hébergées ailleurs (`CARTES_ADRESSE`) : le navigateur peut y prendre images et manifeste.
     let csp = if cadre { CSP_CADRE } else { CSP };
     let csp = match etat.config.cartes_adresse.as_deref() {

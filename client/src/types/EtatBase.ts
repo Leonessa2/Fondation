@@ -18,6 +18,7 @@ import type { EtatBatiment } from "./EtatBatiment";
 import type { EtatCentrale } from "./EtatCentrale";
 import type { EtatCommandement } from "./EtatCommandement";
 import type { EtatCuisine } from "./EtatCuisine";
+import type { EtatExcavation } from "./EtatExcavation";
 import type { EtatForeuse } from "./EtatForeuse";
 import type { EtatIncidents } from "./EtatIncidents";
 import type { EtatRaffinerie } from "./EtatRaffinerie";
@@ -492,6 +493,10 @@ ligue?: Ligue,
  * D988 : les recherches finies, et celle en cours.
  */
 recherches: Array<string>, recherche?: RechercheEnCours, 
+/**
+ * D1651 : l'étage qui se creuse sous la colonie, et son mécha.
+ */
+excavation?: EtatExcavation, 
 /**
  * D987 : les TX des autres planètes et les Px que tient le colon (ses TX à lui sont dans `tx`).
  */

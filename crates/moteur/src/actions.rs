@@ -319,6 +319,21 @@ pub enum Action {
         #[serde(default)]
         louer: bool,
     },
+    /// D1651 : prendre les commandes du mécha : il descend dans l'étage en chantier.
+    DescendreMecha,
+    /// D1651 : le mécha rapporte ce qu'il a à bord ; avec `fini`, il se range.
+    RemonterMecha {
+        remontee: crate::excavation::Remontee,
+    },
+    /// D1651 : monter un équipement du mécha, ou le ranger en réserve.
+    MonterMecha {
+        equipement: u32,
+        monte: bool,
+    },
+    /// D1651 : un niveau de plus à un équipement du mécha.
+    AmeliorerMecha {
+        equipement: u32,
+    },
     /// D987 : changer `montant` de la monnaie `de` (une planète ou « px ») en `vers`, à la Capitale ou à sa Bourse.
     Changer {
         de: String,
@@ -1066,6 +1081,14 @@ pub enum Refus {
     PretEnCours,
     /// D988 : une recherche est déjà en cours.
     RechercheEnCours,
+    /// D1651 : la colonie n'a pas de mécha.
+    PasDeMecha,
+    /// D1651 : le mécha est en panne : il attend la fin de ses réparations.
+    MechaEnPanne,
+    /// D1651 : ses équipements demandent plus que son générateur.
+    MechaSansEnergie,
+    /// D1651 : aucun étage à creuser : le chantier est fini.
+    EtageFini,
     /// D986 : un ROBX loué ne se retire pas de la Foreuse avant la fin de sa location.
     RobotLoue,
     /// D986 : une équipe d'Agency est déjà au Chantier.
@@ -4198,6 +4221,14 @@ fn appliquer(
         Action::Rechercher { recherche, louer } => {
             crate::recherches::lancer(d, etat, recherche, *louer, maintenant)
         }
+        Action::DescendreMecha => crate::excavation::descendre(d, etat, maintenant),
+        Action::RemonterMecha { remontee } => {
+            crate::excavation::remonter(d, etat, remontee, maintenant)
+        }
+        Action::MonterMecha { equipement, monte } => {
+            crate::excavation::monter(d, etat, *equipement, *monte)
+        }
+        Action::AmeliorerMecha { equipement } => crate::excavation::ameliorer(d, etat, *equipement),
         Action::Changer {
             de,
             vers,

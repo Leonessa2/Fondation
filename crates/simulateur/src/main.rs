@@ -11,6 +11,7 @@
 //! recharger, réparer, améliorer), puis se déconnecte. Une mesure est prise chaque jour à minuit et à chaque connexion.
 
 mod chaine;
+mod excavation;
 mod joueur;
 mod mesure;
 mod profils;

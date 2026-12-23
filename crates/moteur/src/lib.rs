@@ -53,6 +53,7 @@ pub mod essai;
 pub mod essaims;
 pub mod etat;
 pub mod evenements;
+pub mod excavation;
 pub mod exotique;
 pub mod fabrication;
 pub mod faconneuse;

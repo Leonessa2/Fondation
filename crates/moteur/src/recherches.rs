@@ -181,6 +181,8 @@ pub fn lancer(
         fin: instant + duree(d, etat, f),
         robots,
     });
+    // D1651 : une profondeur du sous-sol, c'est un étage à creuser.
+    crate::excavation::ouvrir_chantier(d, etat, instant);
     Ok(())
 }
 
@@ -190,7 +192,7 @@ pub fn prochaine_fin(etat: &EtatBase) -> Option<i64> {
 }
 
 /// La recherche finie à cet instant.
-pub fn finir(etat: &mut EtatBase, instant: i64) {
+pub fn finir(d: &Donnees, etat: &mut EtatBase, instant: i64) {
     let Some(r) = etat.recherche.take_if(|r| r.fin <= instant) else {
         return;
     };
@@ -202,8 +204,12 @@ pub fn finir(etat: &mut EtatBase, instant: i64) {
     crate::journal::noter(
         etat,
         r.fin,
-        crate::journal::Evenement::RechercheFinie { recherche: r.id },
+        crate::journal::Evenement::RechercheFinie {
+            recherche: r.id.clone(),
+        },
     );
+    // D1651 : le chantier donne tout ce que le mécha n'a pas remonté.
+    crate::excavation::solder(d, etat, &r.id, r.fin);
 }
 
 /// La profondeur où travaille une source : la plus grande ouverte.

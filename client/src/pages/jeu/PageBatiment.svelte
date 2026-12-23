@@ -26,6 +26,7 @@
   import ContenuEntrepot from './ContenuEntrepot.svelte';
   import Defense from './Defense.svelte';
   import Vague from './Vague.svelte';
+  import Etages from './Etages.svelte';
   import EtatBatiment from './EtatBatiment.svelte';
   import Fret from './Fret.svelte';
   import Bourse from './Bourse.svelte';
@@ -202,6 +203,8 @@
       </div>
     {/if}
     {#if id === 'cuisine' && (onglet === 'livre' || onglet === 'denrees')}<div class="seule sous-parties"><Cuisine {vue} partie={onglet === 'livre' ? 'livre' : 'stockage'} {ouvrir} /></div>{/if}
+    <!-- D1651 : le sous-sol de la colonie : l'étage en chantier et le mécha. -->
+    {#if id === 'foreuse' && voir('etages') && vue.etat.tutoriel >= TUTO.LIBRE}<div class="seule"><Etages {vue} {ouvrir} /></div>{/if}
     <!-- D1475 (Preda : « dans Périmètre, fais une sous-page Rapport pour y mettre toutes les attaques subies »). -->
     {#if id === 'perimetre' && onglet === 'rapports'}<div class="seule"><Rapports {vue} subis /></div>{/if}
     {#if id === 'fonderie' && poste !== null}<div class="seule sous-parties"><Fonderie {vue} partie={poste} /></div>{/if}

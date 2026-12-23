@@ -14,6 +14,7 @@
   import { effetModuleTir } from '../../lib/tourelles';
   import { aide, voies } from '../../lib/carnet.svelte';
   import { session } from '../../lib/etat.svelte';
+  import { nomMecha } from '../../lib/excavation';
   import { fenetreSaut } from '../../lib/flottes';
   import { duree, dureeJeuReel, nombre, pourcent, remplir, taux } from '../../lib/format';
   import { nomAtelier, nomSorteInfra } from '../../lib/infrastructures';
@@ -202,6 +203,7 @@
         ['centrale', 'Centrale'],
         ['reseaux', 'Réseaux de la Capitale'],
         ['excavation', 'Excavation'],
+        ['etages', 'Étages et mécha'],
         ['roches', 'Roches brutes'],
         ['raffinerie', 'Raffinerie'],
         ['fonderie', 'Fonderie'],
@@ -745,6 +747,24 @@
               {/each}
             </tbody>
           </table>
+        </article>
+        <article id="wiki-etages">
+          <h4>Étages et mécha<small>D1640 à D1651</small></h4>
+          <p>Chaque recherche de profondeur du sous-sol est un <b>chantier d’étage</b>. L’étage contient un nombre fixe de cubes, le même pour tous. À la fin du chantier, tout ce qui n’a pas été remonté est donné au colon, caisses comprises. Le chantier garde le prix et la durée de sa recherche : creuser ne l’écourte pas.</p>
+          <table>
+            <thead><tr><th>Étage</th><th>Cubes</th><th>{nomObjet('roche_brute')}</th><th>Minerais</th><th>Caisses</th></tr></thead>
+            <tbody>
+              {#each c.excavation.etage as e (e.m)}
+                {@const m = Object.entries(e.minerais)}
+                <tr><td>−{e.m} m</td><td>{nombre(e.cubes)}</td><td>{nombre((e.cubes - m.reduce((n, [, q]) => n + (q ?? 0), 0)) * e.kg_cube)} kg</td><td>{m.map(([o, q]) => `${nombre((q ?? 0) * (c.excavation.kg_minerai[o] ?? 0))} kg ${nomObjet(o)}`).join(', ')}</td><td>{e.caisses.map(nomMecha).join(', ')}</td></tr>
+              {/each}
+            </tbody>
+          </table>
+          <p><b>Mécha</b> : offert avec le premier chantier qui se creuse ({c.excavation.etage.filter((e) => e.creuse).map((e) => `−${e.m} m`).join(', ')}). Aux commandes, il remonte une partie du contenu avant la fin. Le total ne change pas : descendre donne de l’avance, jamais plus. La descente demande une carte graphique ; sans elle, le chantier se finit seul.</p>
+          <p><b>Comptes tenus par le serveur</b> : il connaît chaque mine, ne paie un cube qu’une fois, et refuse une remontée plus lourde que la benne ({c.excavation.benne_par_place} cubes de roche par place de soute) ou plus rapide que la foreuse ({nombre(c.excavation.cubes_par_s, 1)} cubes/s au plus pour un forage de 1). Un cube refusé reste dû à la fin.</p>
+          <p><b>Équipement</b> : quatre familles obligatoires (navigation, générateur, propulseur, foreuse), puis les emplacements au choix du châssis. Les équipements viennent des caisses, et montent jusqu’au niveau {c.excavation.niveau_max} contre des TX. Le générateur doit couvrir la somme des MW.</p>
+          <p><b>Dégâts</b> : de 0 à 100, réparés tout seuls en {duree(c.excavation.reparation_s)} au plus. À 100, le mécha est hors service jusqu’à la réparation complète, et sa charge reste dans l’étage. Une créature entrée par le sas pendant la descente coûte 1 % de dégâts à la colonie ; aucune attaque sans le joueur.</p>
+          <p><b>Arrivée à l’Entrepôt</b> : les minerais entrent d’abord, puis la roche brute jusqu’à {pourcent(c.excavation.entrepot_part * 100)} de l’Entrepôt. Le reste attend au pied du monte-charge et entre dès qu’il y a de la place.</p>
         </article>
         <article id="wiki-roches">
           <h4>Roches brutes<small>D988 · D1107</small></h4>
