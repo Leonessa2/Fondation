@@ -85,3 +85,19 @@ Les chiffres sont de Claude (mesurés), PROVISOIRES.
 - Fait (soir) : grands moments et collection du Constructeur (D1627) ; maquette jouable de trois idées de mini-jeu pour le Constructeur (Q-K339).
 - Preda a validé les trois étages sous l'Excavation (D1624) et choisi le plan de montage (Q-K339).
 - Fait ensuite : le plan de montage dans le jeu, pour les 94 objets du Constructeur, avec le hall en 3D (D1628).
+
+## Où en est le jeu du Worker (avis de Claude, 22/12, après D1629)
+
+Avis donné en rejouant la chaîne à l'écran et avec le simulateur ; **aucun vrai joueur ne l'a encore essayé**.
+
+**Solide** : tout se fabrique, chaque pièce sert, une grosse commande se lance d'un clic, rien ne se perd en route, chaque niveau rapporte jusqu'au 30.
+
+**Encore loin d'un triple A**, par ordre d'importance :
+
+1. **Trois bâtiments sur sept n'ont pas de vrai jeu** : Excavation, Raffinerie et Fonderie sont des listes et des files. L'Assembleuse a le sien depuis D1632 : le jeu des bras de la maquette, porté dans le jeu (Preda, 22/12 : « l'un travaille la forme, l'autre les assemble »). Ses étoiles donnent des objets en plus (D1634).
+2. ~~Un casse-tête résolu ne revient plus.~~ Réglé pour trois ateliers : commandes spéciales, une nouvelle par atelier chaque semaine (D1636).
+3. **L'usine ne montre pas le travail du joueur** : les scènes animées (Fonderie, Façonneuse, Assembleuse, Constructeur) sont belles, mais en bas de page ; hors Fonderie, elles tournent même à l'arrêt et ne montrent pas l'objet en cours. Rien à l'Excavation ni à la Raffinerie. Aucun son d'atelier.
+4. **Les compagnies commencent à avoir un visage** : trois personnages passent les commandes spéciales (D1636), mais sans histoire ni suite.
+5. ~~Après le niveau 30, les processeurs du Commandement freinent tout.~~ Réglé : processeurs de Gen III à V (D1630), bâtiments jusqu'au niveau 100 (D1631).
+
+D1630 à D1634 envoyées sur le site de test le 22/12 au soir (670d4315). Avis de Claude après cet envoi : 7/10. Commandes spéciales faites ensuite (D1636). Suite : maquettes jouables de l'Excavation (à côté des ROBX) et de la Fonderie, deux voies partout (D1635).

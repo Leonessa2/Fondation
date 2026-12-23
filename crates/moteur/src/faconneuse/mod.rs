@@ -2215,27 +2215,21 @@ pub fn moule_possede(etat: &crate::etat::EtatBase, moule: &str) -> bool {
     moule == "lingot" || etat.stock(&format!("moule_{moule}")) >= 1.0
 }
 
-/// Un montage d'exemple de la maquette (`exemples.json`), par son identifiant : le tuto « Barres · Gen. 1 » est
-/// `barres_g1` (D343).
-pub fn exemple(id: &str) -> Option<MontageLigne> {
+/// Les montages d'exemple de la maquette (`exemples.json`), avec leur identifiant.
+pub fn exemples() -> Vec<(String, MontageLigne)> {
     #[derive(Deserialize)]
     struct Ex {
         id: String,
-        piece: String,
-        moule: String,
-        metal: String,
-        plan: PlanLigne,
+        #[serde(flatten)]
+        montage: MontageLigne,
     }
-    let liste: Vec<Ex> = serde_json::from_str(include_str!("exemples.json")).ok()?;
-    liste
-        .into_iter()
-        .find(|e| e.id == id)
-        .map(|e| MontageLigne {
-            plan: e.plan,
-            piece: e.piece,
-            moule: e.moule,
-            metal: e.metal,
-        })
+    let liste: Vec<Ex> = serde_json::from_str(include_str!("exemples.json")).unwrap_or_default();
+    liste.into_iter().map(|e| (e.id, e.montage)).collect()
+}
+
+/// Celui-ci : le tuto « Barres · Gen. 1 » est `barres_g1` (D343).
+pub fn exemple(id: &str) -> Option<MontageLigne> {
+    exemples().into_iter().find(|(e, _)| e == id).map(|e| e.1)
 }
 
 /// D1124 : sauvegarder le montage de la ligne `n` (D342) : il doit être conforme au test (12 coulées), avec les machines
@@ -2275,14 +2269,11 @@ pub fn sauvegarder_plan(
     Ok(())
 }
 
-/// Le montage passe le test (12 coulées), avec un moule et des machines du colon. Pour une ligne (`n`), les machines posées
-/// sur les autres ne comptent pas (D349) ; pour le carnet, toutes celles du colon.
-fn valider(
+/// Le test d'un montage (12 coulées), sans regarder ce que le colon possède : il est conforme, ou refusé.
+pub fn prototype(
     d: &Donnees,
-    etat: &crate::etat::EtatBase,
     montage: &MontageLigne,
-    n: Option<usize>,
-) -> Result<LigneSauvee, crate::actions::Refus> {
+) -> Result<MesuresLigne, crate::actions::Refus> {
     use crate::actions::Refus;
     let cat = &d.faconneuse_lignes;
     let p = &montage.plan;
@@ -2294,11 +2285,28 @@ fn valider(
     if !piece.metaux.contains(&montage.metal) || cat.moule(&montage.moule).is_none() {
         return Err(Refus::DemandeInvalide);
     }
-    if !moule_possede(etat, &montage.moule) {
-        return Err(Refus::ObjetAbsent);
-    }
     if p.grille.iter().any(|c| cat.machine(&c.k).is_none()) {
         return Err(Refus::DemandeInvalide);
+    }
+    let mesures = tester(cat, montage).ok_or(Refus::DemandeInvalide)?;
+    if !mesures.conforme() {
+        return Err(Refus::LigneNonConforme);
+    }
+    Ok(mesures)
+}
+
+/// Le montage passe le test (12 coulées), avec un moule et des machines du colon. Pour une ligne (`n`), les machines posées
+/// sur les autres ne comptent pas (D349) ; pour le carnet, toutes celles du colon.
+fn valider(
+    d: &Donnees,
+    etat: &crate::etat::EtatBase,
+    montage: &MontageLigne,
+    n: Option<usize>,
+) -> Result<LigneSauvee, crate::actions::Refus> {
+    use crate::actions::Refus;
+    let p = &montage.plan;
+    if !moule_possede(etat, &montage.moule) {
+        return Err(Refus::ObjetAbsent);
     }
     let stock = stock_machines(d, etat);
     let mut posees = machines_posees(p);
@@ -2317,10 +2325,7 @@ fn valider(
             return Err(Refus::MateriauxInsuffisants);
         }
     }
-    let mesures = tester(cat, montage).ok_or(Refus::DemandeInvalide)?;
-    if !mesures.conforme() {
-        return Err(Refus::LigneNonConforme);
-    }
+    let mesures = prototype(d, montage)?;
     Ok(LigneSauvee {
         montage: montage.clone(),
         mesures,
@@ -2465,6 +2470,7 @@ pub fn lancer_du_carnet(
     piece: &str,
     metal: &str,
     quantite: u32,
+    fait: f64,
     maintenant: i64,
 ) -> Result<(), crate::actions::Refus> {
     use crate::actions::{jouer_dans, Action, Refus};
@@ -2534,10 +2540,22 @@ pub fn lancer_du_carnet(
         }
     };
     jouer_dans(d, etat, &action, maintenant)?;
+    if fait > 0.0 {
+        let cle = if principale_libre {
+            crate::etat::cle_commande(batiment)
+        } else {
+            cle_commande_ligne(&id)
+        };
+        etat.ajouter(&cle, -fait);
+    }
     rendre_les_coulees(d, etat);
     charger_ligne(d, etat, &id);
-    let objet = ligne(etat, &id).map(|l| coulee(&l.montage.moule, &l.montage.metal));
-    if objet.is_some_and(|o| etat.stock(&crate::etat::cle_dans(batiment, &o)) < 1.0 - 1e-9) {
+    // Une coulée au moins, ou la fin d'une coulée entamée.
+    let prete = coulees_a_passer(etat).iter().any(|(l, objet, reste)| {
+        let dedans = etat.stock(&crate::etat::cle_dans(batiment, objet));
+        *l == id && dedans >= reste.min(1.0) - 1e-9
+    });
+    if !prete {
         return Err(Refus::MateriauxInsuffisants);
     }
     Ok(())
@@ -2550,7 +2568,7 @@ fn coulees_a_passer(etat: &crate::etat::EtatBase) -> Vec<(String, String, f64)> 
         let m = &l.mesures;
         let par = f64::from(m.produits.values().sum::<u32>()) / f64::from(m.coulees.max(1));
         let reste = match quantite {
-            Some(_) => (etat.stock(cle) / par.max(1e-9) - 1e-9).ceil().max(0.0),
+            Some(_) => (etat.stock(cle) / par.max(1e-9)).max(0.0),
             None => f64::INFINITY,
         };
         (
@@ -2593,8 +2611,27 @@ fn rendre_les_coulees(d: &Donnees, etat: &mut crate::etat::EtatBase) {
     }
 }
 
+/// Les coulées que les lignes en marche prendront encore à l'Entrepôt : (la coulée, combien).
+pub(crate) fn coulees_attendues(
+    etat: &crate::etat::EtatBase,
+) -> std::collections::BTreeMap<String, f64> {
+    let batiment = crate::types::IdBatiment::Faconneuse;
+    let mut attendues = std::collections::BTreeMap::new();
+    for (_, objet, reste) in coulees_a_passer(etat) {
+        if reste.is_finite() {
+            *attendues.entry(objet).or_insert(0.0) += reste;
+        }
+    }
+    for (objet, q) in &mut attendues {
+        let dedans = etat.stock(&crate::etat::cle_dans(batiment, objet));
+        *q = (*q - dedans).max(0.0);
+    }
+    attendues
+}
+
 /// Met à l'Entrée ce qui manque de coulées à cette ligne (et aux autres qui prennent les mêmes), autant qu'il y en a et
-/// qu'il y tient.
+/// qu'il y tient. Deux lignes qui se partagent une coulée en prennent chacune une part : la fin d'une commande se contente
+/// du reste.
 fn charger_ligne(d: &Donnees, etat: &mut crate::etat::EtatBase, id: &str) {
     let batiment = crate::types::IdBatiment::Faconneuse;
     let lignes = coulees_a_passer(etat);
@@ -2614,11 +2651,15 @@ fn charger_ligne(d: &Donnees, etat: &mut crate::etat::EtatBase, id: &str) {
     let tient = (crate::stockage::place_kg(d, etat, batiment) / d.poids_kg(&objet).max(1e-9)
         + 1e-9)
         .floor();
-    let q = (voulues - etat.stock(&cle))
+    let manque = voulues - etat.stock(&cle);
+    let mut q = (manque - 1e-9)
         .ceil()
         .min((etat.stock(&objet) + 1e-9).floor())
         .min(tient);
-    if q >= 1.0 {
+    if q < 1.0 && tient >= 1.0 && manque > 1e-6 && manque <= etat.stock(&objet) + 1e-9 {
+        q = manque.min(etat.stock(&objet));
+    }
+    if q > 0.0 {
         etat.ajouter(&objet, -q);
         etat.ajouter(&cle, q);
     }

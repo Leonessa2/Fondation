@@ -208,9 +208,18 @@ function dessineCircuit(ctx, x, y, s) { // carte verte, pistes de cuivre, une pu
   ctx.fillStyle = '#0c1520'; ctx.fillRect(x - w * .02, y - h * .25, w * .36, h * .5);
   ctx.fillStyle = '#43d1ff'; ctx.fillRect(x + w * .12, y - h * .06, w * .06, h * .12);
 }
+// D1632 : les pièces que la maquette ne dessine pas (moteur, capteur, composite…) prennent leur photo du jeu.
+function dessinePhoto(ctx, im, x, y, s) {
+  const w = s * .74, g = x - w / 2, h = y - w / 2;
+  ctx.fillStyle = 'rgba(0,0,0,.45)'; rr(ctx, g + 3, h + 5, w, w, s * .09); ctx.fill();
+  ctx.save(); rr(ctx, g, h, w, w, s * .09); ctx.fillStyle = '#1b3046'; ctx.fill(); ctx.clip();
+  if (im.complete && im.naturalWidth) { const c = Math.min(im.naturalWidth, im.naturalHeight); ctx.drawImage(im, (im.naturalWidth - c) / 2, (im.naturalHeight - c) / 2, c, c, g, h, w, w); }
+  ctx.restore(); ctx.strokeStyle = '#a9c4dc'; ctx.lineWidth = 1.4; rr(ctx, g, h, w, w, s * .09); ctx.stroke();
+}
 function dessinePiece(ctx, t, x, y, s) {
   if (t === 'fixation') return dessineFixation(ctx, x, y, s);
   if (t === 'circuit') return dessineCircuit(ctx, x, y, s);
+  if (PHOTOS[t]) return dessinePhoto(ctx, PHOTOS[t], x, y, s);
   if (M.A_PRODUITS[t] && !M.F_COMMANDES.some(c => c.id === t)) { // un assemblage repris comme pièce
     const w = s * .66; ctx.fillStyle = 'rgba(0,0,0,.45)'; rr(ctx, x - w / 2 + 3, y - w / 2 + 4, w, w, 4); ctx.fill();
     ctx.fillStyle = '#2a4a6b'; rr(ctx, x - w / 2, y - w / 2, w, w, 4); ctx.fill(); ctx.strokeStyle = '#8fb3d1'; ctx.lineWidth = 1.2; ctx.stroke();
@@ -903,6 +912,20 @@ const TRAIT = { tapis: '1 case par cycle', tapis2: '2 cases par cycle', pont: 'd
   peintre: 'teint l’étage du dessus', peintre2: 'le dessus, tout, ou émailler', pompe: 'bain rouge, vert ou bleu', tuyau: 'porte un bain', melangeur: 'mélange deux bains', poubelle: 'prend tout, illimitée' };
 const chiffresVar = k => { const o = M.F_OUTILS[k]; return (o.t ? o.t + ' cycles · ' : '') + fmt(o.mw, o.mw < 1 ? 2 : 1) + ' MW'; };
 let F_LISTE = F_TOUS.slice();
+// D1636 : ouverte pour une commande spéciale : un prototype à rendre, avec le matériel prêté et une contrainte. Rien n'est
+// pris sur les machines du joueur, et son montage sauvegardé ne bouge pas.
+const JS = (window.JEU && window.JEU.speciale) || null;
+/** Ce que la commande compte : les cases du plateau, ou les pas par objet. */
+const mesureS = f => f ? FJ.prev.m.surface : JS.mesure === 'pas' ? AJ.prev.m.rythme : Object.keys(AJ.plan.grille).length;
+const etoilesS = v => JS.paliers.filter(p => v <= p + 1e-6).length;
+const perteS = () => JS.perte_max == null || FJ.prev.m.perte * 100 <= JS.perte_max + 1e-6;
+/** Le bloc de la commande : qui la passe et ce qui est demandé, puis les trois paliers et où en est ce prototype. */
+function blocS(f) {
+  const ok = valide(f) && (!f || perteS()), v = ok ? mesureS(f) : null, n = ok ? etoilesS(v) : 0;
+  const qui = '<b>' + JS.qui + '</b><p>' + JS.mot + '</p><ul>' + JS.demandes.map(d => '<li>' + d + '</li>').join('') + '</ul>';
+  const paliers = JS.paliers.map((p, i) => '<div class="palier' + (n > i ? ' pris' : '') + (JS.etoiles > i ? ' paye' : '') + '"><i>' + '★'.repeat(i + 1) + '</i><span>' + fmt(p) + ' ' + JS.unite + (i < 2 ? ' au plus' : '') + '</span><em>' + (JS.etoiles > i ? 'payée' : JS.gains[i]) + '</em></div>').join('');
+  for (const [boite, h] of [[$(f ? 'f-ex' : 'a-ex'), qui], [$(f ? 'f-paliers' : 'a-paliers'), paliers]]) if (boite.dataset.h !== h) { boite.dataset.h = h; boite.classList.add('speciale'); boite.innerHTML = h; }
+}
 const majListeF = () => { F_LISTE = F_TOUS.filter(k => FJ.stock[k] > 0 || Object.values(FJ.plan.grille).some(c => c.k === k)); FAM_LISTE = FAMILLES.filter(f => variantes(f).some(k => F_LISTE.includes(k))); for (const f of FAMILLES) if (!FJ.var[f] || !F_LISTE.includes(FJ.var[f])) FJ.var[f] = variantes(f).find(k => F_LISTE.includes(k)) || variantes(f)[0]; };
 const larg2 = k => !!(M.F_OUTILS[k] && M.F_OUTILS[k].larg === 2);
 const F_REFS = {};
@@ -963,20 +986,21 @@ function construitF() {
     b.onclick = () => { if (FJ.equipe === v) return; FJ.equipe = v; FJ.stock = { ...STOCK_F[v ? 'equipe' : 'debutant'] }; FJ.outil = null; FJ.niveau = v ? 25 : 1; completer(FJ, true); if (FJ.n >= nbLignes(FJ.niveau)) { rangeF(); sorsF(0); } construitEntete(); construitF(); ecrireMem(); if (depasse(FJ)) flash('f-bandeau', 'Tes lignes utilisent plus de machines que ce Worker n’en a : retire-en avant d’en poser d’autres.'); };
     wk.appendChild(b);
   }
-  $('f-aide').textContent = (window.JEU ? 'Tes machines libres pour cette ligne : ' : FJ.equipe ? 'Worker équipé, bâtiment niveau 25 (3 lignes) : ' : 'Worker débutant, bâtiment niveau 1 (une ligne) : ') + F_LISTE.filter(k => FJ.stock[k] > 0 && isFinite(FJ.stock[k])).map(k => FJ.stock[k] + ' ' + (k === 'tapis' ? 'tapis' : nomGen(k).toLowerCase().replace(/^(\S+)( rapide)?/, (m, w, r) => FJ.stock[k] > 1 ? (/[sx]$/.test(w) ? w : /au$/.test(w) ? w + 'x' : w + 's') + (r ? r + 's' : '') : m))).join(', ') + ' ; poubelle illimitée.';
-  const ex = $('f-ex'); ex.innerHTML = '';
-  { const id = 'barres_g1', e = X.faconneuse[id], b = el('button', 'exemple', `<b>${e.nom}</b><span>Le montage du tutoriel, avec le stock du départ : une Coupeuse Gen. 1 et une Empileuse, la moitié du fer en débris. À toi de perdre moins. Un clic le pose sur cette ligne.</span>`);
+  if (JS) $('f-aide').textContent = JS.pret; else $('f-aide').textContent = (window.JEU ? 'Tes machines libres pour cette ligne : ' : FJ.equipe ? 'Worker équipé, bâtiment niveau 25 (3 lignes) : ' : 'Worker débutant, bâtiment niveau 1 (une ligne) : ') + F_LISTE.filter(k => FJ.stock[k] > 0 && isFinite(FJ.stock[k])).map(k => FJ.stock[k] + ' ' + (k === 'tapis' ? 'tapis' : nomGen(k).toLowerCase().replace(/^(\S+)( rapide)?/, (m, w, r) => FJ.stock[k] > 1 ? (/[sx]$/.test(w) ? w : /au$/.test(w) ? w + 'x' : w + 's') + (r ? r + 's' : '') : m))).join(', ') + ' ; poubelle illimitée.';
+  const ex = $('f-ex'); if (!JS) ex.innerHTML = '';
+  if (JS) $('f-ex-t').textContent = 'Commande spéciale';
+  else { const id = 'barres_g1', e = X.faconneuse[id], b = el('button', 'exemple', `<b>${e.nom}</b><span>Le montage du tutoriel, avec le stock du départ : une Coupeuse Gen. 1 et une Empileuse, la moitié du fer en débris. À toi de perdre moins. Un clic le pose sur cette ligne.</span>`);
     b.title = e.note; b.setAttribute('aria-pressed', FJ.exemple === id); b.onclick = () => poseExempleF(id); ex.appendChild(b); }
   // fiche : plan et taille attendue de l'élément
   const ok = FJ.etape >= 1, cmd = FJ.cmd;
   $('f-fiche-nom').textContent = ok ? cmd.nom + (FJ.etape >= 2 ? ' ' + deMat(FJ.plan.mat) : '') : 'Produit à choisir';
   $('f-fiche-code').textContent = ok ? 'sortie' : '';
   vignette($('f-taille'), (c, w, h) => tailleAttendue(c, w, h));
-  const n = ok ? M.QUARTS[cmd.id] : 0, met = ok ? M.F_MATIERES[cmd.matieres[0]].court : '', mo = M.formeMoule(FJ.plan), bon = !ok || M.MOULES[cmd.moule].g === mo.g && (cmd.g === 'rect' || (FJ.plan.entree.moule || 'lingot') === cmd.moule) || parFormeuse(cmd);
+  const n = ok ? M.QUARTS[cmd.id] : 0, met = ok ? M.F_MATIERES[FJ.etape >= 2 ? FJ.plan.mat || 'fer' : cmd.matieres[0]].court : '', mo = M.formeMoule(FJ.plan), bon = !ok || M.MOULES[cmd.moule].g === mo.g && (cmd.g === 'rect' || (FJ.plan.entree.moule || 'lingot') === cmd.moule) || parFormeuse(cmd);
   const bainsTxt = ok && cmd.bains ? ' Bain' + (cmd.bains.length > 1 ? 's' : '') + ' : ' + cmd.bains.map(t => NOM_T[t]).join(' et ') + (cmd.bains.length > 1 ? ' (un Mélangeur en fait du ' + NOM_T[M.melange(...cmd.bains)] + ')' : '') + '.' : '';
   $('f-plan-k').textContent = mo.nom + ' · 16 cubes';
   $('f-taille-t').innerHTML = !ok ? 'Clique la <b>sortie</b> sur le plateau et choisis ce que la ligne produit : la pièce s’affiche ici.'
-    : `<b>${cmd.nom}</b> <span class="code-f" title="${cmd.code}">${cmd.dims}</span> : ${n} cube${n > 1 ? 's' : ''} de ${met}${cmd.code.includes('P-') ? ' posé sur un tenon' : ''}, ${cmd.g === 'rect' ? 'où qu’ils soient sur le plateau' : 'dans n’importe quel sens'}. ` + (bon ? (n > 16 ? `Une coulée donne 16 cubes : il en faut ${fmt(n / 16)} pour ${cmd.un}, à marier entre elles. Chaque cube qui n’arrive pas à la sortie est perdu.` : `Chaque coulée donne 16 cubes, de quoi faire ${fmt(16 / n)} ${PLURIEL[cmd.id] || cmd.nom.toLowerCase()} : chaque cube qui n’arrive pas à la sortie est perdu.`) : `<b style="color:#ffb547">Il faut le moule « ${M.MOULES[cmd.moule].nom.toLowerCase()} »</b> : choisis-le sur l’entrée.`) + bainsTxt;
+    : `<b>${cmd.nom}</b> <span class="code-f" title="${cmd.code}">${cmd.dims}</span> : ${n} cube${n > 1 ? 's' : ''} ${deMat(met)}${cmd.code.includes('P-') ? ' posé sur un tenon' : ''}, ${cmd.g === 'rect' ? 'où qu’ils soient sur le plateau' : 'dans n’importe quel sens'}. ` + (bon ? (n > 16 ? `Une coulée donne 16 cubes : il en faut ${fmt(n / 16)} pour ${cmd.un}, à marier entre elles. Chaque cube qui n’arrive pas à la sortie est perdu.` : `Chaque coulée donne 16 cubes, de quoi faire ${fmt(16 / n)} ${PLURIEL[cmd.id] || cmd.nom.toLowerCase()} : chaque cube qui n’arrive pas à la sortie est perdu.`) : `<b style="color:#ffb547">Il faut le moule « ${M.MOULES[cmd.moule].nom.toLowerCase()} »</b> : choisis-le sur l’entrée.`) + bainsTxt;
   vignette($('f-plan'), (c, w, h) => planLingot(c, w, h));
   const chm = $('f-chemins'); chm.innerHTML = '';
   const connus = ok ? cmd.chemins.filter(w => w.machines.every(k => FJ.stock[k] > 0) && (!w.moule || moulesDe().includes(w.moule))) : [];
@@ -988,8 +1012,8 @@ function construitF() {
     if (exId) { for (const c of Object.values(X.faconneuse[exId].grille)) if (!c.de && c.k !== 'poubelle') besoin[c.k] = (besoin[c.k] || 0) + 1; }
     else w.machines.forEach(k => { besoin[k] = (besoin[k] || 0) + 1; });
     const manquent = Object.entries(besoin).filter(([k, q]) => (FJ.stock[k] || 0) < q).map(([k, q]) => { const m = q - (FJ.stock[k] || 0); return m + ' ' + (k === 'tapis' ? 'tapis' : nomGen(k).toLowerCase().replace(/^(\S+)/, x => m > 1 ? x + 's' : x)); });
-    const d = el('div', 'chemin' + (manquent.length ? ' manque' : ''), `<span class="ch-m">${w.machines.map(() => '<canvas width="30" height="24"></canvas>').join('')}</span><span class="ch-t">${w.txt}${exId ? '<small class="ch-c">' + chiffresChemin(F_REFS[exId].m) + '</small>' : ''}<small>${manquent.length ? 'Il te manque : ' + manquent.join(', ') : 'Tu as ces machines'}</small></span>`);
-    if (exId) { const b = el('button', 'btn2', 'Poser'); b.title = 'Poser ce montage sur la ligne (' + X.faconneuse[exId].note + ')'; b.onclick = () => poseExempleF(exId); d.appendChild(b); }
+    const d = el('div', 'chemin' + (manquent.length ? ' manque' : ''), `<span class="ch-m">${w.machines.map(() => '<canvas width="30" height="24"></canvas>').join('')}</span><span class="ch-t">${w.txt}${exId && !JS ? '<small class="ch-c">' + chiffresChemin(F_REFS[exId].m) + '</small>' : ''}<small>${JS ? '' : manquent.length ? 'Il te manque : ' + manquent.join(', ') : 'Tu as ces machines'}</small></span>`);
+    if (exId && !JS) { const b = el('button', 'btn2', 'Poser'); b.title = 'Poser ce montage sur la ligne (' + X.faconneuse[exId].note + ')'; b.onclick = () => poseExempleF(exId); d.appendChild(b); }
     d.querySelectorAll('canvas').forEach((cv, i) => { cv.title = nomGen(w.machines[i]); vignette(cv, (c, ww, hh) => { if (surT(w.machines[i])) { c.save(); c.scale(.6, .6); vignetteSorte(c, ww / .6, hh / .6, w.machines[i]); c.restore(); } else vignetteMachine(c, ww, hh, w.machines[i]); }); });
     chm.appendChild(d);
   }
@@ -1073,7 +1097,7 @@ function majPop() {
       });
     } else {
       const ok = FJ.etape >= 1, mos = moulesDe();
-      pop.innerHTML = `<div class="pop-t">Entrée<span class="k">coulée qui entre</span><button class="pop-x" title="Fermer [Échap]" aria-label="Fermer">×</button></div><div class="pop-s" style="grid-template-columns:1fr 1fr">${Object.entries(M.F_MATIERES).map(([id, m]) => `<button data-m="${id}" aria-pressed="${FJ.etape >= 2 && P.mat === id}" ${ok && FJ.cmd.matieres.includes(id) ? '' : 'disabled'} title="${ok && !FJ.cmd.matieres.includes(id) ? 'Pas de ' + FJ.cmd.nom.toLowerCase() + ' en ' + m.court + '' : m.nom}"><canvas width="44" height="32"></canvas>${m.nom}</button>`).join('')}</div><p class="pop-l">Moule de la Fonderie</p><div class="pop-s" style="grid-template-columns:repeat(3,1fr)">${mos.map(id => { const q = M.MOULES[id]; return `<button data-mo="${id}" aria-pressed="${(P.entree.moule || 'lingot') === id}" title="${q.nom} ${q.dims} : ${q.role}"><canvas width="44" height="32"></canvas>${q.nom}</button>`; }).join('')}</div>${rangSens(P.entree.d)}<p class="pop-d">${ok ? (FJ.etape === 1 ? '2 · ' : '') + 'Une coulée tous les 4 cycles, venue de la Fonderie : ' + M.formeMoule(P).nom.toLowerCase() + ' ' + M.formeMoule(P).dims + ', 16 cubes sur un plateau à sa forme.' + (mos.length < 2 ? ' D’autres moules viendront avec la Fonderie.' : '') + ' Glisse l’entrée pour la déplacer.' : 'Configure d’abord la sortie : le produit décide du métal.'}</p>`;
+      pop.innerHTML = `<div class="pop-t">Entrée<span class="k">coulée qui entre</span><button class="pop-x" title="Fermer [Échap]" aria-label="Fermer">×</button></div><div class="pop-s" style="grid-template-columns:1fr 1fr">${Object.entries(M.F_MATIERES).map(([id, m]) => `<button data-m="${id}" aria-pressed="${FJ.etape >= 2 && P.mat === id}" ${ok && (JS ? id === window.JEU.piece.metal : FJ.cmd.matieres.includes(id)) ? '' : 'disabled'} title="${ok && !FJ.cmd.matieres.includes(id) ? 'Pas de ' + FJ.cmd.nom.toLowerCase() + ' en ' + m.court + '' : m.nom}"><canvas width="44" height="32"></canvas>${m.nom}</button>`).join('')}</div><p class="pop-l">Moule de la Fonderie</p><div class="pop-s" style="grid-template-columns:repeat(3,1fr)">${mos.map(id => { const q = M.MOULES[id]; return `<button data-mo="${id}" aria-pressed="${(P.entree.moule || 'lingot') === id}" title="${q.nom} ${q.dims} : ${q.role}"><canvas width="44" height="32"></canvas>${q.nom}</button>`; }).join('')}</div>${rangSens(P.entree.d)}<p class="pop-d">${ok ? (FJ.etape === 1 ? '2 · ' : '') + 'Une coulée tous les 4 cycles, venue de la Fonderie : ' + M.formeMoule(P).nom.toLowerCase() + ' ' + M.formeMoule(P).dims + ', 16 cubes sur un plateau à sa forme.' + (mos.length < 2 ? ' D’autres moules viendront avec la Fonderie.' : '') + ' Glisse l’entrée pour la déplacer.' : 'Configure d’abord la sortie : le produit décide du métal.'}</p>`;
       pop.querySelectorAll('[data-m]').forEach(b => {
         vignette(b.querySelector('canvas'), (cx, ww, hh) => dessineForme(cx, M.formeMoule(P).f, ww / 2, hh / 2 + 4, 9, 'iso', true, b.dataset.m, P.entree.moule || 'lingot'));
         b.onclick = () => { FJ.noter(); P.mat = b.dataset.m; FJ.etape = 2; FJ.sel = null; FJ.exemple = null; FJ.change(); };
@@ -1185,6 +1209,7 @@ function majF() {
   etat.className = 'verdict ' + v.cls; etat.textContent = v.txt;
   const sv = FJ.lignes && FJ.lignes[FJ.n] && FJ.lignes[FJ.n].sauve, avecT = m => ({ ...m, temps: tLingot({ m }) });
   mesuresF($('f-cmp'), F_MES, P.S.fini && P.S.conforme ? avecT(P.m) : null, sv ? avecT(sv.m) : null);
+  if (JS && FJ.lignes) blocS(true);
   if (FJ.majBoutons) FJ.majBoutons();
   construitEntete();
   if (EP) EP.maj();
@@ -1202,7 +1227,7 @@ function verdictF(S) {
 function bilanF() {
   const S = FJ.S, m = M.fMesures(S), bi = $('f-bilan'), v = verdictF(S), sv = FJ.lignes[FJ.n].sauve;
   bi.className = 'bilan' + (S.conforme ? '' : ' ko');
-  bi.innerHTML = `<h2>${S.conforme ? 'Prototype validé' : 'Prototype non conforme'}</h2><p class="sous">${v.txt}${S.conforme ? ' Par lingot : ' + resumeF(m.parLingot) + '.' : ''}</p><div class="cmp"></div><div class="pied">${S.conforme ? '<button class="btn2 primaire" id="f-bilan-sauve">' + (EP ? EP.entete.presenter : 'Sauvegarder la configuration') + '</button>' : ''}<button class="btn2" id="f-bilan-ok">Retour au montage</button></div>`;
+  bi.innerHTML = `<h2>${S.conforme ? 'Prototype validé' : 'Prototype non conforme'}</h2><p class="sous">${v.txt}${S.conforme ? ' Par lingot : ' + resumeF(m.parLingot) + '.' : ''}</p><div class="cmp"></div><div class="pied">${S.conforme ? '<button class="btn2 primaire" id="f-bilan-sauve"' + (JS && !rendableS(true) ? ' disabled' : '') + '>' + (EP ? EP.entete.presenter : JS ? 'Rendre le prototype' : 'Sauvegarder la configuration') + '</button>' : ''}<button class="btn2" id="f-bilan-ok">Retour au montage</button></div>`;
   comparaison(bi.querySelector('.cmp'), F_DEFS, m, sv ? [{ court: 'Sauvegardée', m: sv.m }] : []);
   const p = $('f-plateau'); bi.style.left = (parseFloat(p.style.left) + (WF - 760) / 2) + 'px'; bi.style.top = (parseFloat(p.style.top) + 90) + 'px';
   bi.hidden = false; $('f-bilan-ok').onclick = () => { bi.hidden = true; };
@@ -1754,6 +1779,29 @@ fCan.addEventListener('pointerleave', () => { FJ.survol = null; info(null, null)
 
 // ═══════════════════════ ASSEMBLEUSE ═══════════════════════
 const CA = 76;
+// D1632 : ouverte par le jeu pour une recette de l'Assembleuse : son modèle, le montage d'usine, celui à deux bras, le programme
+// déjà sauvegardé. Le programme du jeu (programmes.rs) ↔ le plan de la maquette.
+const JB = (window.JEU && window.JEU.bras) || null, PHOTOS = {};
+const BLOQUEES = new Set((JS && JS.bloquees) || []);
+const depuisBras = p => M.aDepuisJeu(JB, X.A, p), versBras = M.aVersJeu;
+if (JB) {
+  for (const p of JB.modele.pieces) { if (JB.photos[p.objet] && !['vis', 'fil', 'plaque', 'barre', 'disque', 'poutre', 'fixation', 'circuit'].includes(p.objet) && !M.F_COMMANDES.some(c => c.id === p.objet)) { const im = PHOTOS[p.objet] = new Image(); im.onload = () => { if (AJ.lignes) construitA(); }; im.src = JB.photos[p.objet]; } }
+  M.aDuJeu(JB);
+  if (JB.photo) { const im = PHOTOS.objet = new Image(); im.onload = () => { if (AJ.lignes) construitA(); }; im.src = JB.photo; }
+  $('a-ex-t').textContent = JS ? 'Commande spéciale' : 'Montages prêts'; $('a-entrees-k').textContent = '';
+  const exemple = (nom, p, rythme) => ({ nom, court: nom, produit: JB.recette, ...depuisBras(p), rythme, note: '' });
+  for (const k of Object.keys(X.assembleuse)) delete X.assembleuse[k];
+  X.assembleuse.seul = exemple('Un bras · l’usine', JB.usine, JB.rythme_usine);
+  X.assembleuse.deux = exemple('Deux bras', JB.deux_bras, JB.rythme_deux_bras);
+}
+/** Combien de fois plus vite que l'usine, borné comme dans le jeu. */
+const partB = rythme => Math.min(1, Math.max(JB.temps_min, rythme / JB.rythme_usine));
+const etoilesB = part => JB.etoiles.filter(e => part <= e + 1e-9).length;
+/** Les objets en plus que donnent ces étoiles (D1634), et le rythme de l'étoile suivante. */
+const plusB = part => { const n = etoilesB(part); return '+' + (n ? fmt(JB.en_plus[n - 1]) : 0) + ' %'; };
+const suivanteB = part => { const n = etoilesB(part); return n < 3 ? '<small>' + '★'.repeat(n + 1) + ' à ' + Math.floor(JB.etoiles[n] * JB.rythme_usine) + '</small>' : ''; };
+const foisB = part => '×' + (1 / part).toLocaleString('fr-FR', { maximumFractionDigits: 2 });
+const starsB = n => '<i class="etoiles" role="img" aria-label="' + n + ' étoiles sur 3">' + '★'.repeat(n) + '<s>' + '★'.repeat(3 - n) + '</s></i>';
 const AJ = { plans: new Set(), plan: null, outil: null, dir: 1, ordre: 'P', joue: false, vitesse: 1, accu: 0, frac: 1, exemple: 'seul', S: null, prev: null, survolBras: null, parts: [] };
 AJ.reset = () => { AJ.S = M.aDepart(AJ.plan); AJ.accu = 0; AJ.frac = 1; $('a-bilan').hidden = true; majA(); };
 AJ.termine = () => AJ.S.fini || !!AJ.S.erreur;
@@ -1762,20 +1810,31 @@ AJ.change = () => { AJ.joue = false; AJ.reset(); prevoirA(); construitA(); ecrir
 AJ.vider = () => { AJ.noter(); AJ.plan.grille = {}; AJ.plan.bras = []; AJ.plan.prog = {}; AJ.exemple = null; AJ.change(); };
 AJ.refuse = () => refusStock(AJ, 'a-bandeau');
 historique(AJ, () => ({ produit: AJ.plan.produit, entrees: AJ.plan.entrees, sortie: AJ.plan.sortie, grille: AJ.plan.grille, bras: AJ.plan.bras, prog: AJ.plan.prog, longueur: AJ.plan.longueur }), e => { Object.assign(AJ.plan, e); AJ.exemple = null; });
-const planA = id => { const e = X.assembleuse[id]; return { ...X.A, produit: e.produit, entrees: clone(e.entrees), grille: clone(e.grille), bras: clone(e.bras), prog: clone(e.prog), longueur: e.longueur }; };
+const planA = id => { const e = X.assembleuse[id]; return { ...X.A, sortie: { ...(e.sortie || X.A.sortie) }, produit: e.produit, entrees: clone(e.entrees), grille: clone(e.grille), bras: clone(e.bras), prog: clone(e.prog), longueur: e.longueur }; };
 function chargeExempleA(id) { AJ.exemple = id; AJ.plan = planA(id); }
 const nomsA = pr => pr.pl || pr.nom.toLowerCase() + 's';
 chargeExempleA('seul');
 const aCan = $('a-can'), ax = preparePlateau(aCan, X.A.W, X.A.H, CA);
 { const p = $('a-plateau'); p.style.left = (268 + (1296 - X.A.W * CA) / 2) + 'px'; p.style.top = (16 + (676 - X.A.H * CA) / 2) + 'px'; }
-const A_LISTE = ['bras', 'rail', 'tapis', 'perceuse', 'soudeuse', 'visseuse', 'trefile', 'remplisseuse', 'peintre', 'gomme'];
+// En jeu, seulement les outils qui servent à cette recette.
+const A_LISTE = JB
+  ? ['bras', 'rail', 'tapis', ...(JB.modele.percee ? ['perceuse'] : []), ...(JB.modele.pieces.slice(1).some(p => !p.vissee) ? ['soudeuse'] : []), ...(JB.modele.pieces.slice(1).some(p => p.vissee) ? ['visseuse'] : []), ...(JB.modele.dose ? ['remplisseuse'] : []), 'gomme']
+  : ['bras', 'rail', 'tapis', 'perceuse', 'soudeuse', 'visseuse', 'trefile', 'remplisseuse', 'peintre', 'gomme'];
 const A_REFS = {};
 for (const [id, ex] of Object.entries(X.assembleuse)) {
   const S = M.aDepart({ ...X.A, produit: ex.produit, entrees: ex.entrees, grille: ex.grille, bras: ex.bras, prog: ex.prog, longueur: ex.longueur });
   for (let i = 0; i < 6000 && !S.fini && !S.erreur; i++) M.aPas(S);
   A_REFS[id] = { court: ex.court, produit: ex.produit, m: M.aMesures(S) };
 }
-const A_DEFS = [
+const A_DEFS = JS && JB ? [
+  { cle: 'rythme', nom: 'Rythme', u: 'pas par pièce', f: v => fmt(v) },
+  { cle: 'cases', nom: 'Cases', u: 'occupées', f: v => fmt(v) },
+  { cle: 'nbBras', nom: 'Bras', u: 'posés', f: v => fmt(v) },
+] : JB ? [
+  { cle: 'rythme', nom: 'Rythme', u: 'pas par pièce', f: v => fmt(v) },
+  { cle: 'nbBras', nom: 'Bras', u: 'posés', f: v => fmt(v) },
+  { cle: 'surface', nom: 'Surface', u: 'cases', f: v => fmt(v) },
+] : [
   { cle: 'rythme', nom: 'Rythme', u: 'pas par pièce', f: v => fmt(v) },
   { cle: 'cycles', nom: 'Test', u: 'pas pour 6 pièces', f: v => fmt(v) },
   { cle: 'mw', nom: 'Puissance', u: 'MW', f: v => fmt(v, 1) },
@@ -1811,10 +1870,10 @@ function construitA() {
     });
   });
   rayonCommun(AJ, 'a-sens', 'a-ed', construitA);
-  const ex = $('a-ex'); ex.innerHTML = '';
+  const ex = $('a-ex'); if (!JS) ex.innerHTML = '';
   for (const [id, e] of Object.entries(X.assembleuse)) {
-    if (id !== 'seul') continue;
-    const b = el('button', 'exemple', `<b>${e.nom}</b><span>Le montage du tutoriel : un clic le pose sur cette ligne.</span>`);
+    if (JS || (id !== 'seul' && !JB)) continue;
+    const b = el('button', 'exemple', `<b>${e.nom}</b><span>${JB ? fmt(e.rythme) + ' pas par pièce' : 'Le montage du tutoriel : un clic le pose sur cette ligne.'}</span>`);
     b.dataset.id = id; b.title = e.note; b.setAttribute('aria-pressed', AJ.exemple === id);
     b.onclick = () => { const avant = AJ.plan, exA = AJ.exemple; chargeExempleA(id); if (refusStock(AJ, 'a-bandeau')) { AJ.plan = avant; AJ.exemple = exA; return; } const nv = AJ.plan; AJ.plan = avant; AJ.noter(); AJ.plan = nv; AJ.change(); };
     ex.appendChild(b);
@@ -1823,7 +1882,8 @@ function construitA() {
   const pr = M.A_PRODUITS[AJ.plan.produit];
   $('a-fiche-nom').textContent = pr.nom;
   const pz = $('a-prods'); pz.innerHTML = '';
-  { // D396 : 37 produits, rangés par catégorie ; un bouton pose le montage d'exemple du produit choisi
+  if (JB) pz.hidden = true;
+  else { // D396 : 37 produits, rangés par catégorie ; un bouton pose le montage d'exemple du produit choisi
     pz.style.gridTemplateColumns = '1fr auto';
     const sel = el('select', 'choix-produit'); sel.setAttribute('aria-label', 'Produit de la ligne');
     const cats = {};
@@ -1844,7 +1904,7 @@ function construitA() {
   const en = $('a-entrees'); en.innerHTML = '';
   for (const e of AJ.plan.entrees) {
     const ligne = el('div', 'entree', `<b>${e.nom}</b>`), ps = el('div', 'morceaux');
-    const utiles = new Set([pr.base === 'plaque_percee' ? 'plaque' : pr.base, ...pr.fixes.map(q => q[0]), e.piece]); if (utiles.has('fil')) utiles.add('barre');
+    const utiles = new Set(JB ? [] : [pr.base === 'plaque_percee' ? 'plaque' : pr.base, ...pr.fixes.map(q => q[0]), e.piece]); if (utiles.has('fil')) utiles.add('barre');
     for (const [t, p] of Object.entries(M.A_PIECES).filter(([t]) => utiles.has(t))) {
       const b = el('button', 'morceau', `<canvas width="22" height="22"></canvas><span>${p.nom}<em>× ${ENTREPOT[t]}</em></span>`);
       b.setAttribute('aria-pressed', e.piece === t); b.title = 'Entrée ' + e.nom + ' : ' + p.nom.toLowerCase() + ', prise à l’Entrepôt (' + ENTREPOT[t] + ' en stock)';
@@ -1852,11 +1912,17 @@ function construitA() {
       ps.appendChild(b);
       vignette(b.querySelector('canvas'), (x, w, h) => dessinePiece(x, t, w / 2, h / 2, 20));
     }
+    if (JB) { // en jeu, chaque entrée a sa pièce ; une prise peut en porter plusieurs
+      const p = JB.modele.pieces[AJ.plan.entrees.indexOf(e)];
+      ps.className = 'piece-e'; ps.innerHTML = `<canvas width="34" height="34"></canvas><span>${M.A_PIECES[p.objet].nom}${p.par_prise > 1 ? '<em>par ' + p.par_prise + '</em>' : ''}</span>`;
+      vignette(ps.querySelector('canvas'), (x, w, h) => dessinePiece(x, p.objet, w / 2, h / 2, 32));
+    }
     ligne.appendChild(ps); en.appendChild(ligne);
   }
   // ordres
   const or = $('a-ordres'); or.innerHTML = '<div class="k" style="margin-bottom:2px">Ordres · choisis puis peins</div>';
-  for (const [c, nom] of Object.entries(M.A_CMDS).concat([['', 'Effacer']])) {
+  for (const [c, long] of Object.entries(M.A_CMDS).concat([['', 'Effacer']])) {
+    const nom = JB ? long.replace(' sur le rail', '') : long;
     const b = el('button', 'ordre', `${c ? ICO[c] : ICO.gomme}<span>${nom}</span><kbd>${c ? (c === '+' || c === '-' ? c : c) : 'Suppr'}</kbd>`);
     b.setAttribute('aria-pressed', AJ.ordre === c);
     b.onclick = () => { AJ.ordre = c; construitA(); };
@@ -1868,7 +1934,7 @@ function construitA() {
 function construitLT() {
   const P = AJ.plan, L = P.longueur, lt = $('a-lt'), prev = AJ.prev;
   $('a-l').textContent = L;
-  { const dispo = (lt.parentNode && lt.parentNode.clientWidth) || 1290, w = Math.max(30, Math.min(38, Math.floor((dispo - 66) / L) - 2)); lt.style.gridTemplateColumns = `64px repeat(${L}, ${w}px)`; }
+  { const dispo = (lt.parentNode && lt.parentNode.clientWidth) || 1290, w = Math.max(30, Math.min(38, Math.floor((dispo - 66) / L) - 2)); lt.style.gridTemplateColumns = `${JB ? 92 : 64}px repeat(${L}, ${w}px)`; }
   lt.innerHTML = '';
   if (!P.bras.length) { lt.style.gridTemplateColumns = '1fr'; lt.appendChild(el('div', 'lt-vide', 'Pose un bras sur le plateau : sa piste apparaît ici.')); return; }
   const pasErr = prev.S.erreur ? prev.S.erreurI : -1;
@@ -1879,9 +1945,16 @@ function construitLT() {
     lt.appendChild(b);
   }
   lt.appendChild(el('div', 'lab out', 'Outils'));
-  for (let i = 0; i < L; i++) { const s = prev.evts[i]; lt.appendChild(el('div', 'evt' + (s ? ' on' : ''), s ? [...s].join(' ') : '')); }
+  for (let i = 0; i < L; i++) { const s = prev.evts[i]; lt.appendChild(el('div', 'evt' + (s ? ' on' : ''), s ? (JB && L > 20 ? '' : [...s].join(' ')) : '')); if (s) lt.lastChild.title = [...s].join(', '); }
   for (const b of P.bras) {
-    const lab = el('div', 'lab', `<i>${b.id}</i>bras`); lab.dataset.bras = b.id;
+    const lab = el('div', 'lab', `<i>${b.id}</i>${JB ? '' : 'bras'}`); lab.dataset.bras = b.id;
+    if (JB) {
+      const dep = el('button', 'dep', 'tour ' + ((b.depart || 0) + 1));
+      dep.title = 'Le bras ' + b.id + ' commence au tour ' + ((b.depart || 0) + 1) + '. Un clic : un tour plus tard ; clic droit : un tour plus tôt.';
+      const regle = s => { AJ.noter(); b.depart = ((b.depart || 0) + s + JB.depart_max + 1) % (JB.depart_max + 1); AJ.exemple = null; AJ.change(); };
+      dep.onclick = () => regle(1); dep.oncontextmenu = ev => { ev.preventDefault(); regle(-1); };
+      lab.appendChild(dep);
+    }
     lab.onpointerenter = () => { AJ.survolBras = b.id; }; lab.onpointerleave = () => { AJ.survolBras = null; };
     lt.appendChild(lab);
     const prog = P.prog[b.id] || (P.prog[b.id] = new Array(L).fill(''));
@@ -1935,17 +2008,18 @@ function majA() {
   [M.nomPart(pr.base) + ' dessous'].concat(pr.fixes.map(([t, l]) => M.lie(t, l))).forEach(n => { besoin[n] = (besoin[n] || 0) + 1; });
   for (const [n, c] of Object.entries(besoin)) rq.appendChild(el('div', 'req', `<b>${c} ×</b>${n}`));
   const mp = M.aMesuresPlan(AJ.plan);
-  $('a-leds').innerHTML = [['Puissance', fmt(mp.mw, 1) + ' MW', ''], ['CPU des bras', mp.cpu, ''], ['Test : ' + nomsA(pr), S.prod + ' / ' + pr.cible, P.S.erreur ? 'err' : 'att']]
+  if (JS) blocS(false);
+  $('a-leds').innerHTML = (JS ? [['Pas par pièce', P.S.fini ? fmt(P.m.rythme) : '—', ''], ['Cases occupées', Object.keys(AJ.plan.grille).length, ''], ['Étoiles', starsB(P.S.fini ? etoilesS(mesureS(false)) : 0), '']] : JB ? [['Contre l’usine', P.S.fini ? foisB(partB(P.m.rythme)) : '—', ''], ['Pas par pièce', P.S.fini ? suivanteB(partB(P.m.rythme)) + fmt(P.m.rythme) : '—', ''], ['Objets en plus', P.S.fini ? plusB(partB(P.m.rythme)) : '—', '']] : [['Puissance', fmt(mp.mw, 1) + ' MW', ''], ['CPU des bras', mp.cpu, '']]).concat([ [JB ? 'Test' : 'Test : ' + nomsA(pr), S.prod + ' / ' + pr.cible, P.S.erreur ? 'err' : 'att']])
     .map(([n, v, c]) => `<div class="led"><span>${n}</span><b class="${c}">${v}</b></div>`).join('');
   majTeteLT();
   if (AJ.majBoutons) AJ.majBoutons();
   construitEntete();
 }
 function bilanA() {
-  const m = M.aMesures(AJ.S), bi = $('a-bilan'), pr = M.A_PRODUITS[AJ.plan.produit], sv = AJ.lignes[AJ.n].sauve;
+  const m = { ...M.aMesures(AJ.S), cases: Object.keys(AJ.plan.grille).length }, bi = $('a-bilan'), pr = M.A_PRODUITS[AJ.plan.produit], sv = AJ.lignes[AJ.n].sauve;
   bi.className = 'bilan';
-  bi.innerHTML = `<h2>Prototype validé</h2><p class="sous">${pr.cible} ${nomsA(pr)} conformes en ${m.cycles} pas · en régime, 1 ${pr.nom.toLowerCase()} tous les ${fmt(m.rythme)} pas · ${fmt(m.mw, 1)} MW et ${m.cpu} CPU.</p><div class="cmp"></div><div class="pied"><button class="btn2 primaire" id="a-bilan-sauve">Sauvegarder la configuration</button><button class="btn2" id="a-bilan-ok">Retour au montage</button></div>`;
-  comparaison(bi.querySelector('.cmp'), A_DEFS, m, sv ? [{ court: 'Sauvegardée', m: sv.m }] : []);
+  bi.innerHTML = `<h2>Prototype validé</h2><p class="sous">${pr.cible} ${nomsA(pr)} conformes en ${m.cycles} pas · en régime, 1 ${pr.nom.toLowerCase()} tous les ${fmt(m.rythme)} pas${JS ? ' · ' + starsB(etoilesS(mesureS(false))) : JB ? ' · ' + starsB(etoilesB(partB(m.rythme))) + ' ' + foisB(partB(m.rythme)) + ' contre l’usine, ' + plusB(partB(m.rythme)) + ' d’objets' : ' · ' + fmt(m.mw, 1) + ' MW et ' + m.cpu + ' CPU'}.</p><div class="cmp"></div><div class="pied"><button class="btn2 primaire" id="a-bilan-sauve"${JS && !rendableS(false) ? ' disabled' : ''}>${JS ? 'Rendre le prototype' : 'Sauvegarder la configuration'}</button><button class="btn2" id="a-bilan-ok">Retour au montage</button></div>`;
+  comparaison(bi.querySelector('.cmp'), A_DEFS, m, sv ? [{ court: 'Sauvegardée', m: sv.m }] : JB && !JS ? [{ court: 'L’usine', m: A_REFS.seul.m }] : []);
   const p = $('a-plateau'); bi.style.left = (parseFloat(p.style.left) + (X.A.W * CA - 760) / 2) + 'px'; bi.style.top = (parseFloat(p.style.top) + 70) + 'px';
   bi.hidden = false; $('a-bilan-ok').onclick = () => { bi.hidden = true; };
   $('a-bilan-sauve').onclick = () => { bi.hidden = true; sauvegarder(); };
@@ -1957,11 +2031,23 @@ function planProduit(ctx, w, h) {
   ctx.strokeStyle = 'rgba(120,190,255,.08)'; for (let x = 0; x < w; x += 12) { ctx.beginPath(); ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, h); ctx.stroke(); } for (let y = 0; y < h; y += 12) { ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(w, y + .5); ctx.stroke(); }
   const pieces = [[pr.base, null]].concat(pr.fixes), ys = [116, 72, 30];
   ctx.font = "600 12px 'Exo 2'";
+  if (JB) { // toutes les pièces, la base en bas, et la photo de l'objet
+    const liste = [[pr.base, null, 1]];
+    for (const [t, l] of pr.fixes) { const la = liste.find(q => q[0] === t && q[1] === l); if (la) la[2]++; else liste.push([t, l, 1]); }
+    const pas = Math.min(40, (h - 10) / liste.length), c = Math.min(38, pas + 6);
+    liste.forEach(([t, l, n], i) => {
+      const y = h / 2 + (liste.length / 2 - i - .5) * pas;
+      dessinePiece(ctx, t, 28, y, c);
+      ctx.textAlign = 'left'; ctx.fillStyle = '#c3d6ea'; ctx.fillText((n > 1 ? n + ' × ' : '') + (l ? M.lie(t, l) : M.nomPart(t)), 54, y + 4, w - 54 - 96);
+    });
+    if (PHOTOS.objet) dessinePhoto(ctx, PHOTOS.objet, w - 50, h / 2, 112);
+    return;
+  }
   pieces.forEach(([t, l], i) => {
     const y = ys[i];
     dessinePiece(ctx, t, 62, y, t === 'vis' ? 40 : t === 'fil' ? 44 : 52);
     ctx.strokeStyle = 'rgba(67,209,255,.55)'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(100, y); ctx.lineTo(120, y); ctx.stroke(); ctx.setLineDash([]);
-    ctx.textAlign = 'left'; ctx.fillStyle = '#9db9d8'; ctx.fillText(l ? M.lie(t, l) : M.nomPart(t) + ', dessous', 124, y + 4);
+    ctx.textAlign = 'left'; ctx.fillStyle = '#9db9d8'; ctx.fillText(l ? M.lie(t, l) : M.nomPart(t) + (JB ? '' : ', dessous'), 124, y + 4);
   });
   dessineObjetA(ctx, { parts: pieces.map(([t, l]) => ({ t, fixe: true, lien: l })) }, 262, 90, 62);
 }
@@ -2014,6 +2100,21 @@ function dessineBrasA(ctx, b, bx, by, C, tenu, ext = b.e, surligne) {
   for (const [a, b2] of [[.22, .22], [.78, .22], [.22, .78], [.78, .78]]) { ctx.beginPath(); ctx.arc(bx + C * a, by + C * b2, C * .025, 0, 7); ctx.fill(); }
   if (b.id) { ctx.fillStyle = '#43d1ff'; ctx.beginPath(); ctx.arc(cx, cy, C * .18, 0, 7); ctx.fill(); ctx.fillStyle = '#03101c'; ctx.font = `700 ${Math.round(C * .24)}px Rajdhani`; ctx.textAlign = 'center'; ctx.fillText(b.id, cx, cy + C * .085); }
 }
+// D1636 : la cuve restée au milieu de l'atelier, vue de dessus : rien ne se pose sur ses cases.
+function dessineCuve(ctx, C) {
+  const q = [...BLOQUEES].map(k => M.xy(k)), xs = q.map(a => a[0]), ys = q.map(a => a[1]);
+  const x0 = Math.min(...xs) * C, y0 = Math.min(...ys) * C, w = (Math.max(...xs) + 1) * C - x0, h = (Math.max(...ys) + 1) * C - y0, cx = x0 + w / 2, cy = y0 + h / 2, R = Math.min(w, h) / 2 - 9;
+  ctx.save();
+  ctx.fillStyle = '#0a1524'; ctx.fillRect(x0 + 2, y0 + 2, w - 4, h - 4); ctx.strokeStyle = 'rgba(255,181,71,.55)'; ctx.lineWidth = 2; ctx.setLineDash([10, 8]); ctx.strokeRect(x0 + 4, y0 + 4, w - 8, h - 8); ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.arc(cx + 5, cy + 7, R, 0, 7); ctx.fill();
+  const g = ctx.createRadialGradient(cx - R * .35, cy - R * .4, R * .1, cx, cy, R); g.addColorStop(0, '#8ea3b8'); g.addColorStop(.55, '#54687e'); g.addColorStop(1, '#263547');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill(); ctx.strokeStyle = '#0b1420'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.strokeStyle = 'rgba(10,20,34,.55)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, R * .82, 0, 7); ctx.stroke();
+  ctx.fillStyle = '#1c2a3a'; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * R * .91, cy + Math.sin(a) * R * .91, 2.6, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#34475b'; ctx.strokeStyle = '#0f1c2b'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(cx, cy, R * .34, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#8ea3b8'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, cy, R * .2, 0, 7); ctx.moveTo(cx - R * .2, cy); ctx.lineTo(cx + R * .2, cy); ctx.moveTo(cx, cy - R * .2); ctx.lineTo(cx, cy + R * .2); ctx.stroke();
+  ctx.restore();
+}
 function dessineA(t) {
   const S = AJ.S, ctx = ax, P = AJ.plan, C = CA, W = P.W, H = P.H, f = lisse(AJ.frac);
   sol(ctx, W, H, C);
@@ -2032,6 +2133,7 @@ function dessineA(t) {
     if (c.k === 'peintre') { ctx.fillStyle = T_HEX[c.r || 'r']; ctx.strokeStyle = '#0a1424'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x * C + C - 16, y * C + 16, 7, 0, 7); ctx.fill(); ctx.stroke(); }
     
   }
+  if (BLOQUEES.size) dessineCuve(ctx, C);
   for (const e of P.entrees) marque(ctx, e.x, e.y, C, 'rgba(67,209,255,1)', 'ENTRÉE ' + e.nom);
   marque(ctx, P.sortie.x, P.sortie.y, C, 'rgba(95,224,160,1)', 'SORTIE');
   // pièces posées
@@ -2078,6 +2180,7 @@ function poseA(x, y, outil, dir, noter = true) {
   const P = AJ.plan, k = x + ',' + y;
   if (x < 0 || y < 0 || x >= P.W || y >= P.H) return;
   if (x === P.sortie.x && y === P.sortie.y) return flash('a-bandeau', 'La sortie reste libre.');
+  if (BLOQUEES.has(k) && outil !== 'gomme') return flash('a-bandeau', 'La cuve occupe cette case.');
   const b = brasEn(x, y), c = P.grille[k];
   if (outil === 'gomme') {
     if (!b && !c) return;
@@ -2092,7 +2195,7 @@ function poseA(x, y, outil, dir, noter = true) {
       if (!id) return flash('a-bandeau', 'Huit bras au plus.');
       if (reste(AJ, 'bras') <= 0) return flash('a-bandeau', manque('bras'));
       if (noter) AJ.noter();
-      P.bras.push({ id, x, y, d: dir, e: 0 }); P.prog[id] = new Array(P.longueur).fill('');
+      P.bras.push({ id, x, y, d: dir, e: 0, depart: 0 }); P.prog[id] = new Array(P.longueur).fill('');
     }
   } else {
     if (b && outil !== 'rail') return flash('a-bandeau', 'Un bras occupe cette case.');
@@ -2137,7 +2240,7 @@ addEventListener('pointerup', e => {
   if (!dansCanvas(aCan, e)) return;
   const { x, y } = caseSous(aCan, CA, e);
   if (x === d.x && y === d.y) return;
-  if (P.grille[x + ',' + y] || brasEn(x, y) || P.entrees.some(q => q.x === x && q.y === y) || (P.sortie.x === x && P.sortie.y === y)) return flash('a-bandeau', 'Case occupée : choisis une case libre.');
+  if (BLOQUEES.has(x + ',' + y) || P.grille[x + ',' + y] || brasEn(x, y) || P.entrees.some(q => q.x === x && q.y === y) || (P.sortie.x === x && P.sortie.y === y)) return flash('a-bandeau', 'Case occupée : choisis une case libre.');
   AJ.noter();
   if (d.i >= 0) P.entrees = P.entrees.map((q, j) => j === d.i ? { ...q, x, y } : q); else P.sortie = { x, y };
   AJ.exemple = null; AJ.change();
@@ -2145,7 +2248,7 @@ addEventListener('pointerup', e => {
 aCan.addEventListener('pointerleave', () => { AJ.survol = null; AJ.survolBras = null; info(null, null); });
 addEventListener('pointerup', () => { aGlisse = null; });
 $('a-lmoins').onclick = () => { if (AJ.plan.longueur <= 4) return; AJ.noter(); AJ.plan.longueur--; for (const id in AJ.plan.prog) AJ.plan.prog[id].length = AJ.plan.longueur; AJ.exemple = null; AJ.change(); };
-$('a-lplus').onclick = () => { if (AJ.plan.longueur >= 40) return; AJ.noter(); AJ.plan.longueur++; for (const id in AJ.plan.prog) AJ.plan.prog[id].push(''); AJ.exemple = null; AJ.change(); };
+$('a-lplus').onclick = () => { if (AJ.plan.longueur >= (JB ? JB.longueur_max : 40)) return; AJ.noter(); AJ.plan.longueur++; for (const id in AJ.plan.prog) AJ.plan.prog[id].push(''); AJ.exemple = null; AJ.change(); };
 
 // ═══════════════════════ Notes, onglets, clavier, boucle ═══════════════════════
 function pastilleSur(parent, n, left, top) { const p = el('span', 'pastille sur', n); p.style.left = left + 'px'; p.style.top = top + 'px'; parent.appendChild(p); }
@@ -2168,7 +2271,7 @@ function onglet(v, ligne) {
   info(null, null);
 }
 function lireHash() {
-  if (window.JEU) { onglet('f', window.JEU.ligne); return; }
+  if (window.JEU) { onglet(JB ? 'a' : 'f', JB ? 0 : window.JEU.ligne); return; }
   // maquette : « &pas=n » avance le test de n cycles (pour les captures)
   const m = location.hash.match(/^#(faconneuse|assembleuse)(?:-ligne-(\d+))?(?:&ex=([a-z_0-9]+))?(?:&pas=(\d+))?(?:&fige=([\d.]+))?(?:&uni)?(?:&loupe=[\d.,]+)?$/);
   if (/&uni/.test(location.hash)) VUE_UNIE = true;
@@ -2199,6 +2302,7 @@ addEventListener('keydown', e => {
     if ((e.key === 'Delete' || e.key === 'Backspace') && FJ.sel && FJ.plan.grille[FJ.sel]) { e.preventDefault(); const [x, y] = M.xy(FJ.sel); FJ.sel = null; poseF(x, y, 'gomme'); return; }
   }
   if (e.key === 'Escape' && J.outil) { J.outil = null; actif === 'f' ? construitF() : construitA(); return; }
+  if (e.key === 'Escape' && JB) { fermerBras(); return; }
   if (e.key === 'r' || e.key === 'R') { J.dir = (J.dir + 1) % 4; actif === 'f' ? construitF() : construitA(); return; }
   if (e.key === ' ') { e.preventDefault(); if (J.termine()) J.reset(); J.joue = !J.joue; J.majBoutons(); return; }
   if (actif === 'a') {
@@ -2228,7 +2332,7 @@ FJ.lignes = [
   { grille: clone(X.faconneuse.barres_g1.grille), cmd: 'barre', mat: 'fer', entree: { ...X.F.entree, moule: 'lingot' }, sortie: { ...X.faconneuse.barres_g1.sortie }, exemple: 'barres_g1', etape: 2 },
   ligneVide(true), ligneVide(true),
 ];
-AJ.lignes = [{ plan: planA('seul'), exemple: 'seul' }, { plan: planA('pompe'), exemple: null }, ligneVide(false)];
+AJ.lignes = JB ? [{ plan: planA('seul'), exemple: 'seul' }] : [{ plan: planA('seul'), exemple: 'seul' }, { plan: planA('pompe'), exemple: null }, ligneVide(false)];
 function rangeF() { Object.assign(FJ.lignes[FJ.n], { etape: FJ.etape, grille: FJ.plan.grille, cmd: FJ.cmd.id, entree: FJ.plan.entree, sortie: FJ.plan.sortie, mat: FJ.plan.mat, exemple: FJ.exemple, hist: FJ.hist, futur: FJ.futur }); }
 function rangeA() { Object.assign(AJ.lignes[AJ.n], { plan: AJ.plan, exemple: AJ.exemple, hist: AJ.hist, futur: AJ.futur }); }
 function sorsF(n) { const l = FJ.lignes[n]; FJ.n = n; FJ.sel = null; FJ.etape = l.etape ?? 2; FJ.plan.grille = l.grille; FJ.plan.entree = l.entree || { ...X.F.entree }; FJ.plan.sortie = l.sortie || { ...X.F.sortie }; FJ.plan.mat = l.mat || 'fer'; FJ.cmd = M.F_COMMANDES.find(c => c.id === l.cmd) || M.F_COMMANDES[0]; FJ.exemple = l.exemple; FJ.hist = l.hist || []; FJ.futur = l.futur || []; }
@@ -2248,7 +2352,7 @@ const MOULES_W = { debutant: ['lingot'], equipe: ['lingot', 'disque', 'carre', '
 // Le produit qu'une matrice de Formeuse donne (le fil est une barre de cuivre, le disque jaune un disque peint).
 const MAT_DE = { plaque: 'plaque', plaque_r: 'plaque', disque: 'disque', disque_j: 'disque', barre: 'barre', fil: 'barre', vis: 'vis', cable_b: 'barre', cable_r: 'barre', ecrou: 'disque', croisillon: 'croisillon', engrenage: 'engrenage', helice: 'helice' };
 const parFormeuse = c => ['formeuse', 'formeuse2'].some(k => FJ.stock[k] > 0 && M.F_OUTILS[k].reglages[MAT_DE[c.id]]);
-const cmdsW = () => M.F_COMMANDES.filter(c => (moulesDe().includes(c.moule) || parFormeuse(c)) && (!c.bains || FJ.stock.peintre > 0 || FJ.stock.peintre2 > 0));
+const cmdsW = () => M.F_COMMANDES.filter(c => JS ? c.id === window.JEU.piece.id : (moulesDe().includes(c.moule) || parFormeuse(c)) && (!c.bains || FJ.stock.peintre > 0 || FJ.stock.peintre2 > 0));
 const moulesDe = () => MOULES_W[FJ.equipe ? 'equipe' : 'debutant'];
 FJ.equipe = false; FJ.stock = { ...STOCK_F.debutant };
 AJ.stock = { bras: 3, rail: 36, tapis: 60, perceuse: 2, soudeuse: 3, visseuse: 3, trefile: 1, remplisseuse: 2, peintre: 2 };
@@ -2267,8 +2371,8 @@ const reste = (J, k) => (J.stock[k] || 0) - places(J, k);
 const stockTxt = (J, k) => places(J, k) + ' / ' + (isFinite(J.stock[k] ?? 0) ? J.stock[k] || 0 : '∞');
 // Une machine posée sur une ligne n'est plus libre pour les autres (D349).
 function placesLigne(J, k, i) { let n = 0; if (J === FJ) { const g = grilleDe(i); for (const q in g) if (g[q].k === k && !g[q].de) n++; } else { const p = planDe(i); if (k === 'bras') n += p.bras.length; else for (const q in p.grille) if (p.grille[q].k === k) n++; } return n; }
-const libresTxt = (J, k) => { if (!isFinite(J.stock[k] ?? 0)) return 'illimitée'; if (!J.stock[k]) return 'pas à toi'; const r = Math.max(0, reste(J, k)); return r + ' libre' + (r > 1 ? 's' : ''); };
-const detailStock = (J, k) => { if (!isFinite(J.stock[k] ?? 0)) return 'Illimitée.'; if (!J.stock[k]) return 'Ce Worker n’en a pas.'; const ici = placesLigne(J, k, J.n), ail = places(J, k) - ici; return ici + ' sur cette ligne, ' + ail + ' sur tes autres lignes, ' + (J.stock[k] || 0) + ' en stock (achetés à la Métropole).'; };
+const libresTxt = (J, k) => { if (JS && !isFinite(J.stock[k] ?? 0)) return 'prêtée'; if (!isFinite(J.stock[k] ?? 0)) return 'illimitée'; if (!J.stock[k]) return 'pas à toi'; const r = Math.max(0, reste(J, k)); return r + ' libre' + (r > 1 ? 's' : ''); };
+const detailStock = (J, k) => { if (JS) return 'Prêtée pour cette commande.'; if (!isFinite(J.stock[k] ?? 0)) return 'Illimitée.'; if (!J.stock[k]) return 'Ce Worker n’en a pas.'; const ici = placesLigne(J, k, J.n), ail = places(J, k) - ici; return ici + ' sur cette ligne, ' + ail + ' sur tes autres lignes, ' + (J.stock[k] || 0) + ' en stock (achetés à la Métropole).'; };
 const depasse = J => Object.keys(J.stock).find(k => reste(J, k) < 0);
 function refusStock(J, id) {
   const k = depasse(J); if (!k) return false;
@@ -2276,7 +2380,7 @@ function refusStock(J, id) {
   flash(id, 'Pas assez de ' + nom + ' libres : ' + (J.stock[k] || 0) + ' en stock, dont ' + (places(J, k) - placesLigne(J, k, J.n)) + ' déjà sur tes autres lignes. Une machine ne sert qu’à une ligne à la fois (D349).');
   return true;
 }
-const manque = nom => EP ? EP.manque(nom) : 'Plus de ' + nom.toLowerCase() + ' en stock : achète-en à la Métropole (D340).';
+const manque = nom => EP ? EP.manque(nom) : JS ? 'Pas plus de ' + nom.toLowerCase() + ' pour cette commande.' : 'Plus de ' + nom.toLowerCase() + ' en stock : achète-en à la Métropole (D340).';
 
 // ───────── Sauvegarde d'un prototype validé (D342) ─────────
 // D1124 : la ligne de la maquette ↔ le montage du moteur : la grille garde l'ordre de pose (il règle qui passe d'abord).
@@ -2290,6 +2394,43 @@ function depuisJeu(m) {
   const grille = {};
   for (const c of m.plan.grille) { const { x, y, ...reste } = c; grille[x + ',' + y] = reste; }
   return { grille, cmd: m.piece, mat: m.metal, entree: { ...X.F.entree, ...m.plan.entree, moule: m.moule }, sortie: { ...m.plan.sortie }, exemple: null, sauve: null, etape: 2 };
+}
+function sauverBras() {
+  window.JEU.sauvegarder(versBras(AJ.plan)).then(r => { if (r.ok) { brouillon(null); window.JEU.fermer(); } else toast(r.texte, true); });
+}
+// Un programme commencé reste dans le navigateur jusqu'à la prochaine fois.
+const CLE_BRAS = JB && (JS ? 'fondation.speciale.' + JS.id : 'fondation.bras.' + JB.recette);
+function brouillon(p) {
+  try { if (p) localStorage.setItem(CLE_BRAS, JSON.stringify({ modele: JB.modele, p })); else localStorage.removeItem(CLE_BRAS); } catch (e) { /* sans mémoire, tant pis */ }
+}
+function lireBrouillon() {
+  try { const b = JSON.parse(localStorage.getItem(CLE_BRAS)); return b && JSON.stringify(b.modele) === JSON.stringify(JB.modele) ? b.p : null; } catch (e) { return null; }
+}
+// Fermer : un programme complet et plus rapide se sauvegarde tout seul, comme le plan de montage du Constructeur (D1628).
+function fermerBras() {
+  if (JS) { brouillon(versBras(AJ.plan)); return window.JEU.fermer(); }
+  if (memeB(JB.sauve || JB.usine)) { brouillon(null); return window.JEU.fermer(); }
+  if (valide(false) && AJ.prev.m.rythme < (JB.sauve ? JB.rythme_sauve : JB.rythme_usine)) return sauverBras();
+  brouillon(versBras(AJ.plan)); window.JEU.fermer();
+}
+// D1636 : un prototype se rend s'il gagne une étoile de plus que le précédent ; il reste dans le navigateur pour faire mieux.
+const rendableS = f => valide(f) && (!f || perteS()) && etoilesS(mesureS(f)) > JS.etoiles;
+const garderS = f => { if (!f) return brouillon(versBras(AJ.plan)); try { localStorage.setItem('fondation.speciale.' + JS.id, JSON.stringify(versJeu(clone(cfgActuelle(true))))); } catch (e) { /* sans mémoire, tant pis */ } };
+const repriseS = () => { try { const m = JSON.parse(localStorage.getItem('fondation.speciale.' + JS.id)); return m && m.piece === window.JEU.piece.id && m.plan ? m : null; } catch (e) { return null; } };
+function rendreS(f) {
+  if (!rendableS(f)) return;
+  garderS(f);
+  window.JEU.sauvegarder(f ? versJeu(clone(cfgActuelle(true))) : versBras(AJ.plan)).then(r => { if (r.ok) window.JEU.fermer(); else toast(r.texte, true); });
+}
+/** Le montage tout prêt, sans ce que la cuve recouvre : à réparer. */
+function departS() {
+  const p = depuisBras(JB.nb > 1 ? JB.deux_bras : JB.usine), libre = (x, y) => !BLOQUEES.has(x + ',' + y);
+  for (const k of BLOQUEES) delete p.grille[k];
+  p.bras = p.bras.filter(b => libre(b.x, b.y)); for (const id in p.prog) if (!p.bras.some(b => b.id === id)) delete p.prog[id];
+  const pris = new Set([...p.entrees, p.sortie, ...p.bras].map(q => q.x + ',' + q.y));
+  const place = q => { if (libre(q.x, q.y)) return q; for (let y = 0; y < p.H; y++) { const k = '0,' + y; if (!pris.has(k) && !p.grille[k]) { pris.add(k); return { ...q, x: 0, y }; } } return q; };
+  p.entrees = p.entrees.map(place); p.sortie = place(p.sortie);
+  return p;
 }
 function sauverJeu() {
   const cfg = clone(cfgActuelle(true)), P = FJ.prev, n = FJ.n;
@@ -2309,13 +2450,15 @@ const cfgLigne = (f, i) => f ? (i === FJ.n ? cfgActuelle(true) : cfgF(FJ.lignes[
 function sauveF(cfg) { const r = simuleF(cfg); return r.S.conforme ? { cfg: clone(cfgF(cfg)), m: r.m, prod: { ...r.S.prod }, chute: r.S.chute, lingots: r.S.lingots } : null; }
 function sauveA(plan) { const r = simuleA(plan); return r.S.fini && !r.S.erreur ? { cfg: clone(cfgA(plan)), m: r.m } : null; }
 FJ.lignes[0].sauve = sauveF(FJ.lignes[0]);
-AJ.lignes[0].sauve = sauveA(AJ.lignes[0].plan); AJ.lignes[1].sauve = sauveA(AJ.lignes[1].plan);
+for (const l of AJ.lignes.slice(0, 2)) l.sauve = sauveA(l.plan);
 const valide = f => f ? FJ.etape >= 2 && FJ.prev.S.conforme : (AJ.prev.S.fini && !AJ.prev.S.erreur);
-const estSauve = (f, i) => { const l = (f ? FJ : AJ).lignes[i]; return !!l.sauve && JSON.stringify(l.sauve.cfg) === JSON.stringify(cfgLigne(f, i)); };
+const memeB = p => !!p && JSON.stringify(versBras(depuisBras(p))) === JSON.stringify(versBras(AJ.plan));
+const estSauve = (f, i) => { if (JS) return false; if (JB) return memeB(JB.sauve || JB.usine); const l = (f ? FJ : AJ).lignes[i]; return !!l.sauve && JSON.stringify(l.sauve.cfg) === JSON.stringify(cfgLigne(f, i)); };
 function sauvegarder() {
   const f = actif === 'f', J = f ? FJ : AJ, P = J.prev;
   if (!valide(f)) return;
-  if (window.JEU && f) return sauverJeu();
+  if (JS) return rendreS(f);
+  if (window.JEU) return JB ? sauverBras() : sauverJeu();
   J.lignes[J.n].sauve = f ? { cfg: clone(cfgActuelle(true)), m: P.m, prod: { ...P.S.prod }, chute: P.S.chute, lingots: P.S.lingots } : { cfg: clone(cfgActuelle(false)), m: P.m };
   ecrireMem();
   f ? majF() : majA();
@@ -2330,14 +2473,16 @@ function construitEntete() {
   let h = '';
   if (vue === 'config') {
     const ok = valide(f), deja = estSauve(f, J.n), nom = f ? (FJ.etape ? FJ.cmd.nom : 'Ligne à configurer') : M.A_PRODUITS[AJ.plan.produit].nom;
-    const mots = EP ? EP.entete : { titre: window.JEU && window.JEU.piece ? 'Carnet de plans' : 'Ligne ' + (J.n + 1) + ' · configuration', retour: f ? 'Façonneuse' : 'Assembleuse', presenter: 'Sauvegarder', puces: { deja: 'Sauvegardée', ok: 'Prototype validé, pas encore sauvegardé', non: 'Prototype non validé' } };
-    const puce = deja ? ['ok', mots.puces.deja] : ok ? ['att', mots.puces.ok] : ['err', mots.puces.non];
-    h = `<button class="btn2 retour" id="retour" ${EP ? '' : 'title="Revenir à l’onglet de cette ligne, sur la page du bâtiment"'}>‹ ${mots.retour}</button><span class="cfg-titre"><span class="k">${mots.titre}</span><b>${nom}</b></span><span class="puce ${puce[0]}">${puce[1]}</span><button class="btn2 primaire" id="sauver" ${ok && !deja ? '' : 'disabled'} ${EP ? '' : `title="${ok ? 'Garder ce montage pour la production' : 'Le prototype doit être validé avant d’être sauvegardé'}"`}>${mots.presenter}</button>`;
-    $(f ? 'f-etiq' : 'a-etiq').textContent = (EP ? '' : (window.JEU && window.JEU.piece ? 'Carnet de plans' : 'Ligne ' + (J.n + 1)) + ' · ') + 'zone de travail';
+    const ns = JS && ok && (!f || perteS()) ? etoilesS(mesureS(f)) : 0;
+    const mots = EP && EP.entete;
+    const puce = EP ? (deja ? ['ok', mots.puces.deja] : ok ? ['att', mots.puces.ok] : ['err', mots.puces.non]) : JS ? (!ok ? ['err', 'Prototype non validé'] : ns > JS.etoiles ? ['ok', 'Prototype prêt à rendre ' + '★'.repeat(ns)] : ns ? ['att', 'Déjà payé : fais mieux que ' + '★'.repeat(JS.etoiles)] : ['att', 'Prototype hors du cahier des charges']) : JB && deja && !JB.sauve ? ['att', 'Montage d’usine'] : deja ? ['ok', 'Sauvegardée'] : ok ? ['att', 'Prototype validé, pas encore sauvegardé'] : ['err', 'Prototype non validé'];
+    h = `<button class="btn2 retour" id="retour" ${EP ? '' : 'title="Revenir à l’onglet de cette ligne, sur la page du bâtiment"'}>‹ ${EP ? mots.retour : f ? 'Façonneuse' : 'Assembleuse'}</button><span class="cfg-titre"><span class="k">${EP ? mots.titre : JS ? 'Commande spéciale · ' + JS.client : JB ? 'Programme des bras' : window.JEU && window.JEU.piece ? 'Carnet de plans' : 'Ligne ' + (J.n + 1) + ' · configuration'}</span><b>${nom}</b></span><span class="puce ${puce[0]}">${puce[1]}</span><button class="btn2 primaire" id="sauver" ${(JS ? ns > JS.etoiles : ok && !deja) ? '' : 'disabled'} ${EP ? '' : `title="${JS ? 'Rendre ce prototype à ' + JS.client : ok ? 'Garder ce montage pour la production' : 'Le prototype doit être validé avant d’être sauvegardé'}"`}>${EP ? mots.presenter : JS ? 'Rendre le prototype' : 'Sauvegarder'}</button>`;
+    if (JB) $('a-etiq').textContent = 'Zone de travail';
+    else $(f ? 'f-etiq' : 'a-etiq').textContent = EP || JS ? 'Zone de travail' : (window.JEU && window.JEU.piece ? 'Carnet de plans' : 'Ligne ' + (J.n + 1)) + ' · zone de travail';
   }
   if (barre.dataset.h === h) return;
   barre.dataset.h = h; barre.innerHTML = h;
-  if (h) { $('retour').onclick = () => { if (window.JEU) return window.JEU.fermer(); OB[actif] = 'l' + J.n; onglet(actif); }; $('sauver').onclick = sauvegarder; }
+  if (h) { $('retour').onclick = () => { if (JB) return fermerBras(); if (JS) garderS(true); if (window.JEU) return window.JEU.fermer(); OB[actif] = 'l' + J.n; onglet(actif); }; $('sauver').onclick = sauvegarder; }
 }
 
 // ───────── Page du bâtiment (D342) : lignes, Configurer, Produire ─────────
@@ -2617,11 +2762,17 @@ const mem = window.JEU ? {} : lireMem();
 FJ.niveau = Math.max(1, Math.min(100, +mem.nivF || 25)); AJ.niveau = Math.max(1, Math.min(100, +mem.nivA || 25));
 if (Array.isArray(mem.f) && mem.f.length && mem.f.length <= 11) mem.f.forEach((l, i) => { const ok = q => q && Number.isInteger(q.x) && Number.isInteger(q.y); FJ.lignes[i] = { grille: (l && l.grille) || {}, cmd: (l && M.F_COMMANDES.some(c => c.id === l.cmd) && l.cmd) || 'plaque', entree: l && ok(l.entree) ? l.entree : { ...X.F.entree }, sortie: l && ok(l.sortie) ? l.sortie : { ...X.F.sortie }, mat: l && M.F_MATIERES[l.mat] ? l.mat : 'fer', exemple: null, sauve: (l && l.sauve) || null, etape: l && [0, 1, 2].includes(l.etape) ? l.etape : 2 }; });
 if (mem.equipe) { FJ.equipe = true; FJ.stock = { ...STOCK_F.equipe }; } else FJ.niveau = 1;
-if (window.JEU) {
+if (JB) {
+  const garde = lireBrouillon(), la = JS && !garde ? departS() : depuisBras(garde || JB.sauve || JB.usine);
+  AJ.niveau = 1; AJ.stock = { bras: JB.nb, ...JB.outils };
+  AJ.lignes = [{ plan: la, exemple: JS || garde || JB.sauve ? null : 'seul', sauve: JB.sauve ? sauveA(depuisBras(JB.sauve)) : null }];
+} else if (window.JEU) {
   const J = window.JEU;
   FJ.niveau = Math.max(1, J.niveau); FJ.stock = { ...J.stock, poubelle: Infinity }; MOULES_W.debutant = J.moules.slice();
   FJ.lignes = Array.from({ length: J.ligne + 1 }, () => ligneVide(true));
-  if (J.sauve) { const l = depuisJeu(J.sauve); FJ.lignes[J.ligne] = l; l.sauve = sauveF(l); }
+  const garde = JS && repriseS();
+  if (garde) FJ.lignes[J.ligne] = { ...depuisJeu(garde), etape: 2 };
+  else if (J.sauve) { const l = depuisJeu(J.sauve); FJ.lignes[J.ligne] = l; l.sauve = sauveF(l); }
   // D1610 : ouvert depuis le carnet, sans plan encore : la pièce, son métal et son moule sont déjà choisis.
   else if (J.piece) { const l = FJ.lignes[J.ligne]; Object.assign(l, { cmd: J.piece.id, mat: J.piece.metal, etape: 2 }); l.entree.moule = J.piece.moule; }
   if (EP) EP.ligne(FJ.lignes[J.ligne]);
@@ -2630,7 +2781,7 @@ if (Array.isArray(mem.a) && mem.a.length && mem.a.length <= 11 && mem.a.every(l 
 if (mem.entrepot) Object.assign(ENTREPOT, mem.entrepot);
 if (Array.isArray(mem.prods)) PRODS.push(...mem.prods.filter(p => p && p.c && p.c.sortie));
 completer(FJ, true); completer(AJ, false);
-sorsF(window.JEU ? window.JEU.ligne : Math.min(nbLignes(FJ.niveau) - 1, +mem.nf || 0)); sorsA(Math.min(nbLignes(AJ.niveau) - 1, +mem.na || 0));
+sorsF(JB ? 0 : window.JEU ? window.JEU.ligne : Math.min(nbLignes(FJ.niveau) - 1, +mem.nf || 0)); sorsA(Math.min(nbLignes(AJ.niveau) - 1, +mem.na || 0));
 const exF = FJ.exemple;
 if (document.fonts) document.fonts.ready.then(() => { construitF(); });
 document.addEventListener('pointerdown', e => { if (FJ.sous && !e.target.closest('#f-sous, #f-rayon')) { FJ.sous = null; construitF(); } });
@@ -2675,9 +2826,36 @@ function vueTactile() {
   page.appendChild(liste); page.appendChild($('toast'));
   document.body.appendChild(page);
 }
+// D1632 : au toucher, la ligne tourne sous les yeux du joueur, et il choisit un montage prêt ; le programme libre reste sur PC.
+function vueTactileBras() {
+  const page = el('div', 'tactile'), liste = el('div', 'tac-liste'), scene = $('a-plateau');
+  document.documentElement.classList.add('tactile-jeu', 'tactile-bras');
+  let montre = JB.sauve || JB.deux_bras;
+  const joue = () => { AJ.plan = depuisBras(montre); AJ.reset(); prevoirA(); AJ.vitesse = 1; AJ.joue = true; };
+  const cartes = [['Un bras · l’usine', JB.usine, JB.rythme_usine], ['Deux bras', JB.deux_bras, JB.rythme_deux_bras]];
+  if (JB.sauve && !cartes.some(([, p]) => JSON.stringify(versBras(depuisBras(p))) === JSON.stringify(versBras(depuisBras(JB.sauve))))) cartes.unshift(['Ton programme', JB.sauve, JB.rythme_sauve]);
+  const meme = (a, b) => JSON.stringify(versBras(depuisBras(a))) === JSON.stringify(versBras(depuisBras(b)));
+  function dessine() {
+    liste.innerHTML = '';
+    for (const [nom, p, rythme] of cartes) {
+      const part = partB(rythme), la = meme(p, JB.sauve || JB.usine), vu = meme(p, montre);
+      const b = el('button', 'tac' + (la ? ' pris' : ''), '<b>' + nom + ' ' + starsB(etoilesB(part)) + '</b><span>' + fmt(rythme) + ' pas par pièce' + (part < 1 ? ' · ' + foisB(part) + ' contre l’usine · ' + plusB(part) + ' d’objets' : '') + '</span><span class="tac-etat">' + (la ? 'En place' : vu ? 'Toucher pour sauvegarder' : 'Regarder') + '</span>');
+      b.setAttribute('aria-pressed', vu);
+      b.onclick = () => {
+        if (!vu) { montre = p; joue(); dessine(); return; }
+        if (la) return;
+        b.disabled = true;
+        window.JEU.sauvegarder(versBras(depuisBras(p))).then(r => { if (r.ok) { window.JEU.fermer(); return; } dessine(); toast(r.texte, true); });
+      };
+      liste.appendChild(b);
+    }
+  }
+  scene.style.left = scene.style.top = '0'; scene.style.pointerEvents = 'none';
+  dessine(); page.append(scene, liste, $('toast')); document.body.appendChild(page); onglet('a', 0); joue();
+}
 // D1525 : une épreuve a son propre plateau au doigt ; ailleurs, la liste des montages.
 if (EP) EP.brancher({ M, FJ, $, el, ICO, TEINTE, COURT_R, flash, poseF, deplacerMachine, orienterSel, reglerSel, changerCote, reste, construitF, sauvegarder, picto, vignette, vignetteSorte, vignetteAiguilleur, dessineForme, dessineCmd, cmdDe, sortes: () => F_LISTE, dejaSauve: () => estSauve(true, FJ.n) });
-else if (TACTILE) vueTactile();
+else if (TACTILE) (JB ? vueTactileBras : vueTactile)();
 if (EP) construitF();
 
 window.Jeu = { dessineBloc35, FJ, AJ, dessineF, dessineA, dessineTapis, dessineVirage, ENTREPOT, PRODS, onglet, sauvegarder, lancer, qtes, get vue() { return vue; } }; // pour les essais
@@ -2688,7 +2866,7 @@ function boucle(t) {
     const T = 420 / J.vitesse;
     if (J.joue) {
       J.accu += dt;
-      while (J.accu >= T) { J.accu -= T; J.pas(); J.accu = Math.max(0, J.accu); if (J.termine()) { J.joue = false; J.majBoutons(); break; } }
+      while (J.accu >= T) { J.accu -= T; J.pas(); J.accu = Math.max(0, J.accu); if (J.termine()) { if (TACTILE) { J.reset(); break; } J.joue = false; J.majBoutons(); break; } }
       J.frac = J.accu / T;
     } else J.frac = J.fige != null ? J.fige : Math.min(1, J.frac + dt / T);
   }
@@ -2696,5 +2874,5 @@ function boucle(t) {
   suivreProductions();
   requestAnimationFrame(boucle);
 }
-if (!TACTILE || EP) requestAnimationFrame(boucle);
+if (!TACTILE || EP || JB) requestAnimationFrame(boucle);
 }

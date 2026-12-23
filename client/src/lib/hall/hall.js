@@ -48,13 +48,14 @@ export class Hall {
       e.lots = [...cles.values()].map((P) => { const a = [9, 9, 9], b = [-9, -9, -9]; P.forEach((i) => { for (let j = 0; j < 3; j++) { a[j] = Math.min(a[j], R[i].a[j]); b[j] = Math.max(b[j], R[i].b[j]); } }); const c = mel3(a, b, .5); return { P, a, b, c, prise: [c[0], b[1], c[2]] }; });
     }
     this.veh = this.r.charger(at, true); this.r.quai = [Math.max(av, -ar) + .28, larg + .24, Math.max(av, -ar), larg];
-    const dz = larg + .92, dx = -ar + 1.0;
-    // Trois postes : un bras derrière, le pont roulant au-dessus, un bras devant. tap : le tapis qui l'alimente (milieu, sens).
+    const dz = larg + .92, dx = -ar + 1.0, dv = av + 1.0;
+    // Quatre postes : un bras derrière, le pont roulant au-dessus, un bras devant, et un second pont, côté nez, sur les mêmes rails (D1636). tap : le tapis qui l'alimente (milieu, sens).
     this.postes = [
       { o: [0, 0, -dz], u: [1, 0, 0], v: [0, 0, 1], pris: [-.55, .62, -dz - .62], repos: [.1, .95, -dz + .18], sens: [1, 0, 0] },
       { pont: true, pris: [-dx - .15, .62, .35], repos: [-dx + .55, 1.72, 0], sens: [0, 0, -1] },
-      { o: [0, 0, dz], u: [-1, 0, 0], v: [0, 0, -1], pris: [.75, .62, dz + .62], repos: [-1.6, .62, dz + .05], sens: [-1, 0, 0] }];
-    this.cam.h = bras > 2 ? .50 : .40; this.portee = dx + .55; this.larg = dz + .12;
+      { o: [0, 0, dz], u: [-1, 0, 0], v: [0, 0, -1], pris: [.75, .62, dz + .62], repos: [-1.6, .62, dz + .05], sens: [-1, 0, 0] },
+      { pont: true, pris: [dv + .15, .62, -.35], repos: [dv - .55, 1.72, 0], sens: [0, 0, 1] }].slice(0, bras);
+    this.cam.h = bras > 2 ? .50 : .40; this.portee = (bras > 3 ? Math.max(dx, dv) : dx) + .55; this.larg = dz + .12;
     this.cam.cible = [0, this.dim.haut * .46 - (bras > 2 ? .34 : .16), 0]; this.cam.d = Math.max(3.3, Math.max(av, -ar, this.dim.haut * .70) * 4.2); this.cam.a = { armoire: .98, moule: .80 }[gabarit] ?? .62;
     return true;
   }
@@ -103,7 +104,7 @@ export class Hall {
     calcul.pistes.forEach((_, b) => {
       const q = this.postes[b], y1 = [0, 1, 0], tapis = add(q.pris, q.sens, -1.75); blocs.push({ g: this.B.tapis, M: mat([tapis[0], 0, tapis[2]], q.sens, y1, cross(q.sens, y1)) });
       if (q.pont) {
-        const p = poses[b].pt, h = this.HP, y = p[1] + LO; blocs.push({ g: this.B.portique, M: mat([0, 0, 0], [this.portee / 2.5, 0, 0], y1, [0, 0, this.larg / 1.7]) }); blocs.push({ g: this.B.pont, M: mat([p[0], h, 0], [1, 0, 0], y1, [0, 0, this.larg / 1.7]) }); blocs.push({ g: this.B.treuil, M: mat([p[0], h, p[2]], [1, 0, 0], y1, [0, 0, 1]) });
+        const p = poses[b].pt, h = this.HP, y = p[1] + LO; if (b < 3) blocs.push({ g: this.B.portique, M: mat([0, 0, 0], [this.portee / 2.5, 0, 0], y1, [0, 0, this.larg / 1.7]) }); blocs.push({ g: this.B.pont, M: mat([p[0], h, 0], [1, 0, 0], y1, [0, 0, this.larg / 1.7]) }); blocs.push({ g: this.B.treuil, M: mat([p[0], h, p[2]], [1, 0, 0], y1, [0, 0, 1]) });
         const l = Math.max(.05, h - .12 - y), a = Math.min(l, .52); blocs.push({ g: this.B.mat1, M: mat([p[0], h - .12, p[2]], [1, 0, 0], [0, a, 0], [0, 0, 1]) }); blocs.push({ g: this.B.mat2, M: mat([p[0], h - .12, p[2]], [1, 0, 0], [0, Math.min(l, a + .42), 0], [0, 0, 1]) }); blocs.push({ g: this.B.mat3, M: mat([p[0], h - .12, p[2]], [1, 0, 0], [0, l, 0], [0, 0, 1]) }); blocs.push({ g: this.B.outil, M: mat([p[0], y, p[2]], [1, 0, 0], y1, [0, 0, 1]) });
         this.feu(etin, poses[b], p, vif, b, (f) => { if (torche[3] < f) torche = [p[0], p[1] + .05, p[2], f]; }); return;
       }

@@ -2,16 +2,20 @@
 # Changer un chiffre d'équilibrage = changer ce fichier, pas le code.
 
 [regles]
-# Niveau le plus haut d'un bâtiment.
-niveau_max = 50
-# Coût en TX de l'amélioration vers le niveau n : B × croissance_cout^(n−1).
+# Niveau le plus haut d'un bâtiment. D1631 (Preda, 22/12 : « le niveau max d'un bat es 100 ») : 100 (50 avant).
+niveau_max = 100
+# Coût en TX de l'amélioration vers le niveau n : B × croissance_cout^(n−1) jusqu'à niveau_doux, puis
+# × croissance_cout_douce par niveau. D1631 : à + 18 % jusqu'au bout, le niveau 70 du Commandement coûtait 36 millions de TX
+# et le niveau 100, 5 milliards ; il en coûte 342 000 et 1,5 million. PROVISOIRE.
 croissance_cout = 1.18
+niveau_doux = 30
+croissance_cout_douce = 1.05
 # D1313 (Preda, 19/12 : « le joueur devrait, une fois sorti du tuto, arriver à up facilement ») : les premiers niveaux
 # coûtent une part du prix : remise_premiers_niveaux[n−1] × B × croissance_cout^(n−1). PROVISOIRE (Q-K309).
 remise_premiers_niveaux = [0.2, 0.5]
 # Recharge après l'amélioration vers le niveau n (D854, table de Preda du 08/12, secondes réelles) : recharges_s[n−1]
 # × multiplicateur du bâtiment ; au-delà du niveau 31, recharge_au_dela_s de plus par niveau (3 h 09, l'écart de la
-# table depuis le niveau 11). PROVISOIRE (Q-K107) : les niveaux 32 à 50. D856 : niveaux 4 et 5 adoucis (3 h 52 et 4 h 50
+# table depuis le niveau 11). PROVISOIRE (Q-K107) : les niveaux 32 à 100. D856 : niveaux 4 et 5 adoucis (3 h 52 et 4 h 50
 # dans la table de Preda), pour éviter le saut × 11 après le niveau 3.
 #   1 : 1 min 30 · 2 : 13 min 36 · 3 : 20 min 24 · 4 : 1 h 30 · 5 : 3 h · 6 : 5 h 48 · 7 : 10 h 59 min 45
 #   8 : 12 h 33 min 59 · 9 : 14 h 08 min 14 · 10 : 15 h 42 min 29 · 11 : 1 j 10 h 39 · puis + 3 h 09 par niveau
@@ -70,7 +74,7 @@ chantier_remise_tx_max = 0.25
 # Sous cet état de la base, les améliorations sont bloquées.
 etat_min_ameliorations_pct = 50.0
 # D855 (Preda, 08/12) : 12 places de bâtiments dès le départ, plus ensuite avec le Commandement. Les préinstallés y
-# comptent. PROVISOIRE (Q-K108) : une place de plus tous les 10 niveaux du Commandement (17 au niveau 50).
+# comptent. PROVISOIRE (Q-K108) : une place de plus tous les 10 niveaux du Commandement (17 au niveau 50, 22 au niveau 100).
 places_base = 12
 places_niveaux = 10
 

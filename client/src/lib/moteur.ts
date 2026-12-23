@@ -1,6 +1,7 @@
 // Le moteur de règles (Rust compilé en WebAssembly) : les mêmes calculs que le serveur.
 // Il n'est téléchargé que par les écrans de jeu.
 
+import type { AtelierBras } from '../types/AtelierBras';
 import type { Bilan } from '../types/Bilan';
 import type { BilanCarburant } from '../types/BilanCarburant';
 import type { Donnees } from '../types/Donnees';
@@ -57,6 +58,12 @@ export interface Moteur {
   proposerMontage(etat: EtatBase, recette: string): PlanMontage | null;
   /** D1628 : les plans de la base : recette → [temps en part du montage d'usine, étoiles]. */
   plansMontage(etat: EtatBase): Record<string, [number, number]>;
+  /** D1632 : ce que l'écran des bras de l'Assembleuse ouvre pour cette recette (rien : elle ne se programme pas). */
+  atelierBras(etat: EtatBase, recette: string): AtelierBras | null;
+  /** D1632 : les recettes de l'Assembleuse qui se programment. */
+  programmables(etat: EtatBase): string[];
+  /** D1632 : les programmes de la base : recette → [temps en part du montage d'usine, étoiles]. */
+  programmes(etat: EtatBase): Record<string, [number, number]>;
   /** D1617 : ce que les ateliers et les compagnies attendent : objet → quantité. */
   reserveAteliers(etat: EtatBase): Record<string, number>;
   /** D1624 : combien de lignes du sous-sol gagneraient à changer de profondeur. */
@@ -127,6 +134,9 @@ export function chargerMoteur(): Promise<Moteur> {
       deroulerMontage: (recette, plan) => lire<Deroule>(module.derouler_montage(recette, JSON.stringify(plan))),
       proposerMontage: (etat, recette) => lire<PlanMontage>(module.proposer_montage(JSON.stringify(etat), recette)),
       plansMontage: (etat) => lire<Record<string, [number, number]>>(module.plans_montage(JSON.stringify(etat))) ?? {},
+      atelierBras: (etat, recette) => lire<AtelierBras>(module.atelier_bras(JSON.stringify(etat), recette)),
+      programmables: (etat) => lire<string[]>(module.programmables(JSON.stringify(etat))) ?? [],
+      programmes: (etat) => lire<Record<string, [number, number]>>(module.programmes(JSON.stringify(etat))) ?? {},
       commandes: (ville, maintenant) => lire<CommandeVille[]>(module.commandes_ville(ville, maintenant)) ?? [],
       serieBourse: (planete, compagnie, debut, fin, points) =>
         lire<[number, number][]>(module.serie_bourse(planete, compagnie, debut, fin, points)) ?? [],

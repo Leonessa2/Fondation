@@ -136,9 +136,24 @@
     // D1475 : les opérateurs et les baies de calcul se partagent les places du Commandement.
     return vue.places.personnel - places('personnel').length - places('baies').length;
   }
-  /** Combien on peut en poser d'un coup. */
+  /** D1630 : les ROBX et les baies plus anciens qu'un meilleur peut remplacer ; un robot loué reste où il est. */
+  function plusAnciens(sorte: Sorte, generation: number): number[] {
+    if (sorte === 'personnel') return [];
+    const loues = (g: number) =>
+      sorte !== 'robots'
+        ? 0
+        : (vue.etat.locations ?? []).reduce((n, l) => n + (l.loue.genre === 'robot' && l.loue.generation === g ? l.nombre : 0), 0);
+    const poses = places(sorte);
+    return Array.from({ length: Math.max(0, generation - 1) }, (_, i) => i + 1).flatMap((g) =>
+      Array<number>(Math.max(0, poses.filter((x) => x === g).length - loues(g))).fill(g),
+    );
+  }
+  /** Combien on peut en poser d'un coup, à une place libre ou à celle d'un plus ancien. */
   function posables(sorte: Sorte, generation: number): number {
-    return Math.min(placesLibres(sorte), Math.floor(enStock(`${RACINE[sorte]}_${generation}`)));
+    return Math.min(
+      Math.max(0, placesLibres(sorte)) + plusAnciens(sorte, generation).length,
+      Math.floor(enStock(`${RACINE[sorte]}_${generation}`)),
+    );
   }
   /** D1323 : la fiche d'un ROBX (robx_1, robx_2), ou rien. */
   function ficheRobx(objet: string) {
@@ -960,7 +975,11 @@
             clignote={poseRobots && place.sorte === 'robots' && pret()}
             onvalide={(n) => void poserObjet(s.objet, place.sorte, place.generation, n)}
           />
-          {#if libres <= 0}<p class="note wa">{t.plus_de_place}</p>{/if}
+          {#if libres <= 0}
+            {@const ancien = plusAnciens(place.sorte, place.generation)[0]}
+            {#if ancien}<p class="note">{remplir(t.prend_la_place, { nom: nomPose(place.sorte, ancien) })}</p>
+            {:else}<p class="note wa">{t.plus_de_place}</p>{/if}
+          {/if}
         {:else if categorie === 'vaisseau'}
           {@const libres = vue.places.vaisseaux - vue.etat.hangar.length}
           <button class="btn plein bloc" disabled={jeu.occupe || libres <= 0} onclick={() => activer(s.objet)}>

@@ -20,6 +20,9 @@ Format inchangé : numéro · date · décision · pourquoi. Une décision ne ch
 | D1200–D1299 | `DECISIONS-D1200-D1299_gameplay.md` | Gameplay (depuis le 16/12, D300–D399 pleine à D399) |
 | D1300–D1399 | `DECISIONS-D1300-D1399_code.md` | Code (depuis le 18/12, D1100–D1199 pleine ; PROVISOIRE, à confirmer par Preda) |
 | D1400–D1499 | `DECISIONS-D1400-D1499_code.md` | Code (depuis le 20/12, à la demande de Preda) |
+| D1500–D1599 | `DECISIONS-D1500-D1599_premium.md` | Branche locale « premium » (critique des deux premières heures, 22/12) |
+| D1600–D1699 | `DECISIONS-D1600-D1699_worker.md` | Gameplay Worker (depuis le 22/12, Preda absent : PROVISOIRE) |
+| D1700–D1799 | `DECISIONS-D1700-D1799_code.md` | Code (depuis le 22/12, D1400–D1499 pleine ; PROVISOIRE, à confirmer par Preda) |
 
 ⚠️ Numéros pris deux fois (par deux conversations) : D270, D271, D272 — les deux entrées sont gardées ; citer « D270 (Cartes six planètes) » pour lever le doute.
 

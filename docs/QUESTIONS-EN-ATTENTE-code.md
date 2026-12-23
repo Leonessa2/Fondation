@@ -13,6 +13,7 @@ reste ici que des choix de jeu. Rien ne bloque : chaque point a sa proposition. 
 6. **Q-K337 · L'alliage se façonne (D1609).** Six pièces de structure en fer ou en métal de la planète (règle d'avant : un seul métal par pièce). Proposition : garder.
 7. **Q-K338 · Les commandes des compagnies aux Workers (D1616).** Trois clients, mieux payées que Sellr, sans pénalité. Proposition : garder.
 8. ~~Q-K339 · Le mini-jeu du Constructeur~~ : répondu le 22/12, le plan de montage (D1628).
+9. **Q-K340 · Qui vend les minerais rares (D1630).** Les flottes en ramènent ; Coop Minière en vend aussi, cher. Proposition : garder.
 
 Répondu le 21/12 : Marines (D1417), drones (D1418), abonnements (D1419), hordes et essaimage (D1420), Guerre des drapeaux (D1422), réinstallation (D1423), stockage (D1424), munitions et carburant (D1425), biomasse et débris (D1426), Radar gardé ; Aide de camp : rien d'autre pour l'instant ; fret vers le front : non ; noms Item-Terran : gardés.
 

@@ -2,6 +2,8 @@
 import type { CatalogueCuisine } from "./CatalogueCuisine";
 import type { CatalogueFaconneuse } from "./CatalogueFaconneuse";
 import type { CatalogueMontages } from "./CatalogueMontages";
+import type { CatalogueProgrammes } from "./CatalogueProgrammes";
+import type { CatalogueSpeciales } from "./CatalogueSpeciales";
 import type { FichierBatiments } from "./FichierBatiments";
 import type { FichierButins } from "./FichierButins";
 import type { FichierCapitale } from "./FichierCapitale";
@@ -100,4 +102,12 @@ cuisine: CatalogueCuisine,
 /**
  * D1628 : les étapes de montage des objets du Constructeur.
  */
-montages: CatalogueMontages, };
+montages: CatalogueMontages, 
+/**
+ * D1632 : le jeu des bras de l'Assembleuse.
+ */
+programmes: CatalogueProgrammes, 
+/**
+ * D1636 : les commandes spéciales de la ligue Worker (`donnees/speciales.toml`).
+ */
+speciales: CatalogueSpeciales, };

@@ -3,7 +3,7 @@
   // rayon ; au milieu, la fiche du produit choisi (ce qu'il faut, ce qu'on a, d'où ça vient) et un seul bouton, qui choisit,
   // charge et lance ; à droite, l'Entrée et la Sortie. En haut, la commande en cours et la file.
   import { untrack } from 'svelte';
-  import { agir, jeu, nomObjet, descriptionObjet, plansMontage, quantiteCourte } from '../../lib/base.svelte';
+  import { agir, atelierBras, jeu, nomObjet, descriptionObjet, plansMontage, programmesBras, quantiteCourte, seProgramme } from '../../lib/base.svelte';
   import {
     aRamener,
     auxSorties,
@@ -21,7 +21,7 @@
     type Fiche,
     type Source,
   } from '../../lib/ateliers';
-  import { effetObjet, resteCommande } from '../../lib/batiments';
+  import { effetObjet, generationDe, resteCommande } from '../../lib/batiments';
   import { aller } from '../../lib/etat.svelte';
   import { cpuLigne, machinesDuColon, moulesDuColon, piecesParCoulee } from '../../lib/faconneuse';
   import { duree, nombre, remplir } from '../../lib/format';
@@ -33,11 +33,13 @@
   import BoiteStockage from './circuit/BoiteStockage.svelte';
   import ColonneTete from './circuit/ColonneTete.svelte';
   import Chaine from './Chaine.svelte';
+  import CommandeSpeciale from './CommandeSpeciale.svelte';
   import CommandesClients from './CommandesClients.svelte';
   import FileAtelier from './FileAtelier.svelte';
   import EtoilesMontage from './EtoilesMontage.svelte';
   import Garder from './Garder.svelte';
   import ImageObjet from './ImageObjet.svelte';
+  import MontageAssembleuse from './MontageAssembleuse.svelte';
   import MontageConstructeur from './MontageConstructeur.svelte';
   import MontageFaconneuse from './MontageFaconneuse.svelte';
 
@@ -68,13 +70,22 @@
   const nbPretes = $derived([...pretes.values()].filter((n) => n > 0).length);
   /** D1627 : la collection du Constructeur : ce que la base a déjà monté au moins une fois. */
   const montes = $derived(recettes.filter((r) => vue.etat.sorties_faites?.[r.sortie] !== undefined).length);
-  /** D1628 : les plans de montage du Constructeur : recette → [temps en part de l'usine, étoiles]. */
-  const plans = $derived(batiment === 'constructeur' ? plansMontage(vue) : {});
+  /** D1628, D1632 : les plans du Constructeur, les programmes des bras de l'Assembleuse : recette → [temps en part de l'usine, étoiles]. */
+  const plans = $derived(batiment === 'constructeur' ? plansMontage(vue) : batiment === 'assembleuse' ? programmesBras(vue) : {});
+  const tm = $derived(batiment === 'assembleuse' ? textes.jeu.programme : textes.jeu.montage);
+  /** D1634 : les étoiles d'un programme donnent aussi des objets en plus. */
+  function gagne([part, n]: [number, number]): string {
+    const temps = remplir(tm.gagne, { p: nombre((1 - part) * 100) });
+    const plus = batiment === 'assembleuse' && n > 0 ? catalogue.programmes.regles.objets_en_plus_pct[n - 1] : 0;
+    return plus ? `${temps} · ${remplir(textes.jeu.programme.en_plus, { p: nombre(plus) })}` : temps;
+  }
+  const seMonte = (r: Fiche) => batiment === 'constructeur' || (batiment === 'assembleuse' && seProgramme(vue, r.id));
+  const nbAMonter = $derived(recettes.filter(seMonte).length);
   const etoiles = $derived(Object.values(plans).reduce((n, p) => n + p[1], 0));
   let plan = $state<Fiche | null>(null);
   function touche(e: KeyboardEvent) {
     const ecrit = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement;
-    if (batiment !== 'constructeur' || plan || ecrit || e.ctrlKey || e.altKey || e.metaKey || e.key.toLowerCase() !== 'm') return;
+    if (!seMonte(vise) || plan || ecrit || e.ctrlKey || e.altKey || e.metaKey || e.key.toLowerCase() !== 'm') return;
     if (document.querySelector('[role="dialog"], [aria-modal="true"]') || !ouverte(vise)) return;
     e.preventDefault();
     plan = vise;
@@ -89,11 +100,19 @@
   let pile = $state<string[]>([]);
   const rayon = $derived(rayonVu ?? enCours?.rayon ?? (nbPretes > 0 ? PRETS : listeRayons[0]));
   const plat = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  /** Les générations d'un même objet se suivent ; le reste garde l'ordre des données du jeu. */
+  function parGeneration(liste: Fiche[]): Fiche[] {
+    const racine = (r: Fiche) => generationDe(r.sortie)?.racine ?? r.sortie;
+    const rang = new Map<string, number>();
+    for (const r of liste) if (!rang.has(racine(r))) rang.set(racine(r), rang.size);
+    const generation = (r: Fiche) => generationDe(r.sortie)?.generation ?? 0;
+    return [...liste].sort((x, y) => rang.get(racine(x))! - rang.get(racine(y))! || generation(x) - generation(y));
+  }
   const montrees = $derived.by(() => {
     const mot = plat(cherche.trim());
     if (mot) return recettes.filter((r) => plat(nomObjet(r.sortie)).includes(mot));
     if (rayon === PRETS) return recettes.filter((r) => (pretes.get(cle(r)) ?? 0) > 0);
-    return recettes.filter((r) => (r.rayon ?? 'divers') === rayon);
+    return parGeneration(recettes.filter((r) => (r.rayon ?? 'divers') === rayon));
   });
   const vise = $derived(
     recettes.find((r) => cle(r) === choisie) ?? (cherche ? montrees[0] : undefined) ?? (rayonVu === null ? enCours : null) ?? montrees[0] ?? recettes[0],
@@ -186,11 +205,12 @@
 
 <section class="fabrique">
   <FileAtelier {vue} {batiment} />
+  <CommandeSpeciale {vue} {batiment} />
   <CommandesClients {vue} />
 
   <div class="corps">
     <div class="liste">
-      {#if batiment === 'constructeur'}<p class="collection">{remplir(textes.jeu.moment.collection, { n: montes, total: recettes.length })}{#if etoiles} · {remplir(textes.jeu.montage.total, { n: etoiles, total: recettes.length * 3 })}{/if}</p>{/if}
+      {#if batiment === 'constructeur' || etoiles}<p class="collection">{#if batiment === 'constructeur'}{remplir(textes.jeu.moment.collection, { n: montes, total: recettes.length })}{#if etoiles} · {/if}{/if}{#if etoiles}{remplir(textes.jeu.montage.total, { n: etoiles, total: nbAMonter * 3 })}{/if}</p>{/if}
       <input type="search" placeholder={t.chercher} aria-label={t.chercher} bind:value={cherche} oninput={() => ((choisie = null), (pile = []))} />
       <div class="rayons" role="tablist" aria-label={t.plans}>
         {#each [PRETS, ...listeRayons] as id (id)}
@@ -232,10 +252,10 @@
             {#if commandes > 0}<span class="bon">{remplir(t.deja_commandes, { n: nombre(commandes) })}</span>{/if}
             {#if vise.niveau}<span class:wa={niveau < vise.niveau}>{remplir(t.niveau_requis, { nom: nomsBatiments[batiment].nom, n: vise.niveau })}</span>{/if}
           </p>
-          {#if batiment === 'constructeur' && ouverte(vise)}
+          {#if seMonte(vise) && ouverte(vise)}
             <p class="faits montage">
-              {#if plans[vise.id]}<EtoilesMontage n={plans[vise.id][1]} /><span class="bon">{remplir(textes.jeu.montage.gagne, { p: nombre((1 - plans[vise.id][0]) * 100) })}</span>{:else}<span>{textes.jeu.montage.aide_usine}</span>{/if}
-              <button class="btn ghost" onclick={() => (plan = vise)}>{textes.jeu.montage.ouvrir}{ui.etroit ? '' : ' [M]'}</button>
+              {#if plans[vise.id]}<EtoilesMontage n={plans[vise.id][1]} /><span class="bon">{gagne(plans[vise.id])}</span>{:else}<span>{tm.aide_usine}</span>{/if}
+              <button class="btn ghost" onclick={() => (plan = vise)}>{tm.ouvrir}{ui.etroit ? '' : ' [M]'}</button>
             </p>
           {/if}
           {#if vise.plan}
@@ -357,7 +377,10 @@
 
 <svelte:window onkeydown={touche} />
 
-{#if plan}
+{#if plan && batiment === 'assembleuse'}
+  {@const atelier = untrack(() => atelierBras(vue, plan!.id))}
+  {#if atelier}<MontageAssembleuse recette={plan.id} sortie={plan.sortie} {atelier} fermer={() => (plan = null)} />{/if}
+{:else if plan}
   <MontageConstructeur {vue} recette={plan.id} sortie={plan.sortie} fermer={() => (plan = null)} />
 {/if}
 {#if montage && vise.piece}

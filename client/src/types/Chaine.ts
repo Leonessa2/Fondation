@@ -24,7 +24,7 @@ a_monter: Array<string>,
  */
 a_acheter: Array<Ingredient>, 
 /**
- * Les ateliers dont la file n'a pas assez de places.
+ * Les ateliers dont la file est pleine.
  */
 files_pleines: Array<IdBatiment>, 
 /**

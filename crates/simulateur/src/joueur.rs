@@ -1213,6 +1213,8 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
             "sous_sol_200m",
             "sous_sol_350m",
             "sous_sol_500m",
+            "sous_sol_700m",
+            "sous_sol_1000m",
         ] {
             let Some(f) = d.production.recherche.iter().find(|r| r.id == id) else {
                 continue;

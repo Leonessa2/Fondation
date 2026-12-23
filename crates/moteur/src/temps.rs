@@ -267,6 +267,8 @@ fn avancer_tout(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     crate::cuisine::conserver(d, etat, maintenant);
     // D1616 : les commandes du jour des Workers.
     crate::commandes_jour::publier(d, etat, maintenant);
+    // D1636 : et leurs commandes spéciales, chaque semaine.
+    crate::speciales::publier(d, etat, maintenant);
     if maintenant > depuis && etat.tutoriel >= crate::etat::TUTO_LIBRE {
         crate::stockage::alerter(d, etat, maintenant);
     }

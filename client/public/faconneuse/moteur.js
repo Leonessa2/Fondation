@@ -800,7 +800,7 @@
   function aDepart(plan) {
     const S = { plan, pas: 0, objets: {}, bras: [], energie: 0, prod: 0, pieces: {}, livraisons: [], journal: [],
       erreur: null, erreurCase: null, fini: false, vues: new Set(), sorties: [], travaux: [] };
-    for (const b of plan.bras) S.bras.push({ id: b.id, x: b.x, y: b.y, d: b.d, e: b.e || 0, px: b.x, py: b.y, pe: b.e || 0, tenu: null, action: '' });
+    for (const b of plan.bras) S.bras.push({ id: b.id, x: b.x, y: b.y, d: b.d, depart: b.depart || 0, e: b.e || 0, px: b.x, py: b.y, pe: b.e || 0, tenu: null, action: '' });
     for (const e of plan.entrees) S.vues.add(cle(e.x, e.y));
     S.vues.add(cle(plan.sortie.x, plan.sortie.y));
     return S;
@@ -820,7 +820,8 @@
   const FEM = { plaque: 1, plaque_percee: 1, barre: 1, vis: 1, poutre: 1, helice: 1, plaque_r: 1, fixation: 1, contre_mesure_1: 1 };
   function lie(t, l) { return nomPart(t) + ' ' + LIENS[l] + (FEM[t] ? 'e' : ''); }
   // « 2 × câble bleu soudé » : les pièces identiques sont regroupées.
-  function decrire(pr) { const plus = (pr.fluide ? ', ' + pr.fluide[1] + ' de carburant' : '') + (pr.couleur ? ', peinte en ' + A_COUL_NOM[pr.couleur] : ''); const n = {}; for (const [t, l] of pr.fixes) n[t + '|' + l] = (n[t + '|' + l] || 0) + 1; return [nomPart(pr.base) + ' dessous'].concat(Object.entries(n).map(([k, q]) => { const [t, l] = k.split('|'); return (q > 1 ? q + ' × ' : '') + lie(t, l); })).join(', ') + plus; }
+  const deFluide = pr => 'de ' + (pr.fluide ? pr.fluide[0] : 'carburant');
+  function decrire(pr) { const plus = (pr.fluide ? ', ' + pr.fluide[1] + ' ' + deFluide(pr) : '') + (pr.couleur ? ', peinte en ' + A_COUL_NOM[pr.couleur] : ''); const n = {}; for (const [t, l] of pr.fixes) n[t + '|' + l] = (n[t + '|' + l] || 0) + 1; return [nomPart(pr.base) + ' dessous'].concat(Object.entries(n).map(([k, q]) => { const [t, l] = k.split('|'); return (q > 1 ? q + ' × ' : '') + lie(t, l); })).join(', ') + plus; }
   function aConforme(o, pr) {
     const voulu = [pr.base].concat(pr.fixes.map(x => x[0])).sort().join('+');
     if (o.parts.map(p => p.t).sort().join('+') !== voulu) return 'il faut ' + decrire(pr) + ' (reçu : ' + o.parts.map(p => nomPart(p.t)).join(', ') + ').';
@@ -831,12 +832,13 @@
       if (p.lien !== lien) return nomPart(p.t) + ' doit être ' + LIENS[lien] + (FEM[p.t] ? 'e.' : '.');
     }
     const qf = o.fluide ? o.fluide.q : 0, qv = pr.fluide ? pr.fluide[1] : 0;
-    if (qf !== qv) return qv ? 'il faut ' + qv + ' de carburant, ni plus ni moins (reçu : ' + qf + ').' : 'la pièce ne doit pas contenir de carburant.';
+    if (qf !== qv) return qv ? 'il faut ' + qv + ' ' + deFluide(pr) + ', ni plus ni moins (reçu : ' + qf + ').' : 'la pièce ne doit rien contenir.';
     if (pr.couleur && o.couleur !== pr.couleur) return 'il faut la peindre en ' + A_COUL_NOM[pr.couleur] + (o.couleur ? ' (reçue en ' + A_COUL_NOM[o.couleur] + ').' : '.');
     return null;
   }
   function stop(S, msg, x, y) { S.erreur = msg; S.erreurI = S.iCourant; S.erreurCase = x == null ? null : { x, y }; }
   const dedans = (p, x, y) => x >= 0 && y >= 0 && x < p.W && y < p.H;
+  const ordreCases = (a, b) => { const [ax, ay] = a.split(',').map(Number), [bx, by] = b.split(',').map(Number); return ay - by || ax - bx; };
   function aPas(S) {
     if (S.fini || S.erreur) return;
     const p = S.plan, L = p.longueur, i = S.pas % L;
@@ -851,7 +853,8 @@
     const bases = new Set(S.bras.map(b => cle(b.x, b.y)));
     for (const b of S.bras) {
       b.px = b.x; b.py = b.y; b.pe = b.e;
-      const cmd = (p.prog[b.id] || [])[i] || '';
+      // D1632 : un bras peut attendre quelques tours : les pièces qu'il reprend n'arrivent pas au premier.
+      const cmd = S.pas < b.depart * L ? '' : (p.prog[b.id] || [])[i] || '';
       b.action = cmd;
       if (cmd === 'E') { if (b.e >= A_LONG_MAX) return stop(S, 'Le bras ' + b.id + ' est déjà allongé au maximum.', b.x, b.y); b.e++; }
       else if (cmd === 'T') { if (b.e <= 0) return stop(S, 'Le bras ' + b.id + ' est déjà raccourci.', b.x, b.y); b.e--; }
@@ -901,7 +904,8 @@
     const fait = new Set();
     for (let passe = 0, encore = true; encore && passe < 40; passe++) {
       encore = false;
-      for (const k of Object.keys(S.objets)) {
+      // D1632 : de haut en bas puis de gauche à droite, comme le serveur (programmes.rs), qui rejoue le programme.
+      for (const k of Object.keys(S.objets).sort(ordreCases)) {
         const c = p.grille[k], o = S.objets[k];
         if (!c || c.k !== 'tapis' || fait.has(o)) continue;
         const nx = o.x + DX[c.d], ny = o.y + DY[c.d], nk = cle(nx, ny);
@@ -936,9 +940,32 @@
     return Object.assign(m, { cycles: S.pas, surface: vues.size, energie: S.energie, energieParPiece: ePiece, rythme });
   }
 
+  // D1632 : la recette de l'Assembleuse que le jeu ouvre (modèle de programmes.rs) devient un produit de la planche, et ses
+  // programmes, des plans. `outils/essai-programmes.mjs` vérifie que la planche et le serveur comptent pareil.
+  function aDuJeu(jeu) {
+    const m = jeu.modele, [base, ...autres] = m.pieces;
+    for (const p of m.pieces) A_PIECES[p.objet] = { nom: jeu.noms[p.objet], prix: 0 };
+    A_PRODUITS[jeu.recette] = {
+      nom: jeu.nom, pl: 'objets', cat: '', cible: jeu.essai, base: m.percee ? 'plaque_percee' : base.objet, brut: base.objet, perce: m.percee, autres: [],
+      fixes: autres.flatMap(p => Array.from({ length: p.prises }, () => [p.objet, p.vissee ? 'vis' : 'soudure'])),
+      entrees: m.pieces.map(p => p.objet), fluide: m.dose ? [m.vrac.map(o => jeu.noms[o].toLowerCase()).join(' et de '), m.dose] : undefined,
+    };
+  }
+  function aDepuisJeu(jeu, taille, p) {
+    const grille = {}, prog = {};
+    for (const c of p.cases) grille[cle(c.x, c.y)] = { k: c.k, d: c.d };
+    const bras = p.bras.map((b, i) => { const id = 'ABCDEFGH'[i]; prog[id] = [...b.ordres].map(o => o === '.' ? '' : o); return { id, x: b.x, y: b.y, d: b.d, e: 0, depart: b.depart }; });
+    return { W: taille.W, H: taille.H, produit: jeu.recette, entrees: p.entrees.map((e, i) => ({ nom: String(i + 1), x: e.x, y: e.y, piece: jeu.modele.pieces[i].objet })), sortie: { x: p.sortie.x, y: p.sortie.y }, grille, bras, prog, longueur: p.longueur };
+  }
+  function aVersJeu(p) {
+    const cases = Object.entries(p.grille).map(([q, c]) => { const [x, y] = xy(q); return { x, y, k: c.k, d: c.d }; }).sort((a, b) => a.y - b.y || a.x - b.x);
+    const bras = p.bras.map(b => ({ x: b.x, y: b.y, d: b.d, depart: b.depart || 0, ordres: Array.from({ length: p.longueur }, (_, i) => (p.prog[b.id] || [])[i] || '.').join('') }));
+    return { entrees: p.entrees.map(e => ({ x: e.x, y: e.y })), sortie: { x: p.sortie.x, y: p.sortie.y }, cases, bras, longueur: p.longueur };
+  }
+
   const Moteur = { DX, DY, cle, xy, FAM, surTapis, estFluide, estAig, reglage2, cote, voiePont, lire, ecrire, NC, NR, NQ, GEO, geoDe, geoCode, canon, mode, couche, MOULES, formeMoule, normale, boite, memeForme, centrer, presser, marier, NQR, decaler, nbMetal, nbParts, FORMES, TEINTES, BAINS_BASE, melange, gravite, tourner, nomForme, fBains,
     rej, aRejet, rejetBranche, dimsF, refusMatrice, MATRICES, F_OUTILS, F_COMMANDES, F_MATIERES, F_TEST, QUARTS, CUBES, CUBES_LINGOT, NOM_OBJ, reglage, fRegler, fSec, fDansPlan, fPoser, fRetirer, fDeplacer, fVerifier, fAvis, fOutils, fDepart, fPas, fCase, fMesures, fMesuresPlan,
-    A_OUTILS, A_OUTILS_AUTO, A_PIECES, A_PRODUITS, A_LISTE_P, A_COULEURS, A_COUL_NOM, A_CMDS, decrire, lie, A_LONG_MAX, aDepart, aPas, aMesures, aMesuresPlan, main, nomPart };
+    A_OUTILS, A_OUTILS_AUTO, A_PIECES, A_PRODUITS, A_LISTE_P, A_COULEURS, A_COUL_NOM, A_CMDS, decrire, lie, A_LONG_MAX, aDepart, aPas, aMesures, aMesuresPlan, aDuJeu, aDepuisJeu, aVersJeu, main, nomPart };
   if (typeof module !== 'undefined' && module.exports) module.exports = Moteur;
   else racine.Moteur = Moteur;
 })(typeof window !== 'undefined' ? window : globalThis);

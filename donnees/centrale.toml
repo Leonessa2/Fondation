@@ -37,7 +37,8 @@ auto_reserve_pct = 10.0
 # D911 (Preda : « départ en Gen I, supprime d'origine ») : la génération 0 (d'origine) n'a plus de pièces ; elle
 # reste ici pour garder les numéros. Gen I dès le niveau 0 (avant, niveau 1).
 # Générations des équipements, dans l'ordre : d'origine (0), Gen I et Gen II (D904, Preda : « Gen. 2 partout » ; les
-# Gen III à V d'avant : 100, 160, 256 m³/h, niveaux 18, 28, 38).
+# Gen III à V d'avant : 100, 160, 256 m³/h, niveaux 18, 28, 38). D1630 (Preda, 22/12) : les Gen III à V reviennent, avec les
+# valeurs de la Bible (§ 8.7), pour les seuls équipements de la Centrale, les ROBX et les baies de calcul.
 # D905 (Preda, 11/12) : la pompe donne de l'eau ; la chaudière en chauffe au plus chaudiere_m3h (le surplus d'eau
 # ne lui sert à rien), en brûlant du combustible, et en fait vapeur_par_m3 tonnes de vapeur par m³ ; la turbine en
 # prend au plus turbine_th (le surplus est perdu) et donne mw_par_th MW par tonne. Plusieurs turbines d'une ligne se
@@ -77,6 +78,33 @@ vapeur_par_m3 = 2.2
 turbine_th = 128.0
 mw_par_th = 1.1
 niveau_requis = 8
+
+[[generation]]
+pompe_m3h = 100.0
+pompe_mw = 4.0
+chaudiere_m3h = 100.0
+vapeur_par_m3 = 2.2
+turbine_th = 200.0
+mw_par_th = 1.2
+niveau_requis = 18
+
+[[generation]]
+pompe_m3h = 160.0
+pompe_mw = 6.0
+chaudiere_m3h = 160.0
+vapeur_par_m3 = 2.2
+turbine_th = 320.0
+mw_par_th = 1.3
+niveau_requis = 28
+
+[[generation]]
+pompe_m3h = 256.0
+pompe_mw = 8.0
+chaudiere_m3h = 256.0
+vapeur_par_m3 = 2.2
+turbine_th = 512.0
+mw_par_th = 1.4
+niveau_requis = 38
 
 # Combustibles : kg brûlés par m³ d'eau chauffée (D905 ; avant, par tonne de vapeur, la même chose) ; chaudiere_min = génération minimale de chaudière.
 # L'ordre de cette liste est l'ordre de priorité d'une base neuve.

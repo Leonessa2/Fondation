@@ -5,6 +5,10 @@
  */
 export type ReglesBatiments = { niveau_max: number, croissance_cout: number, 
 /**
+ * D1631 : au-delà de ce niveau, le coût × cette croissance-ci par niveau.
+ */
+niveau_doux: number, croissance_cout_douce: number, 
+/**
  * D1313 : la part du prix des premiers niveaux (le niveau 1 d'abord) ; au-delà, le prix entier.
  */
 remise_premiers_niveaux: Array<number>, 

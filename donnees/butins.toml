@@ -389,3 +389,46 @@ sources = ["bandits"]
 objet = "moule_moulin"
 quantite = 1.0
 chance = 3.0
+
+# --- D1630 : les minerais rares des Gen III à V (GISEMENTS.md § 8), à partir du palier où ils servent. PROVISOIRE. ---
+[[ligne]]
+sources = ["cristaux", "meteorites"]
+objet = "lithium"
+quantite = 6.0
+chance = 20.0
+niveau_min = 5
+
+[[ligne]]
+sources = ["cristaux", "meteorites"]
+objet = "terres_rares"
+quantite = 8.0
+chance = 20.0
+niveau_min = 5
+
+[[ligne]]
+sources = ["tresor", "conteneur"]
+objet = "terres_rares"
+quantite = 6.0
+chance = 10.0
+niveau_min = 10
+
+[[ligne]]
+sources = ["tresor", "bandits"]
+objet = "or"
+quantite = 4.0
+chance = 15.0
+niveau_min = 15
+
+[[ligne]]
+sources = ["meteorites", "cristaux"]
+objet = "platine"
+quantite = 3.0
+chance = 12.0
+niveau_min = 15
+
+[[ligne]]
+sources = ["cristaux", "tresor"]
+objet = "diamants"
+quantite = 2.0
+chance = 10.0
+niveau_min = 25

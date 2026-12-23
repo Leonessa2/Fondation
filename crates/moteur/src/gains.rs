@@ -101,6 +101,7 @@ fn donne(d: &Donnees, id: IdBatiment, n: u32) -> Vec<(&'static str, f64)> {
         ],
         IdBatiment::Assembleuse => vec![
             ("lignes", p.assembleuse.lignes(n) as f64),
+            ("bras", crate::programmes::bras(d, n) as f64),
             (
                 "debit_h",
                 debit_au_niveau(p.assembleuse.base_par_h, p.assembleuse.par_niveau, n)
