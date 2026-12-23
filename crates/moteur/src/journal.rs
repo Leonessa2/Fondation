@@ -54,12 +54,15 @@ pub enum Evenement {
         #[ts(type = "number")]
         tx: i64,
     },
-    /// D1545 : la horde d'un nid réveillé pour soulager ce bastion est passée ; la Capitale a payé.
+    /// D1588 : la horde d'un nid réveillé par la toxine est passée ; le bastion qu'il pressait souffle.
     NidReveille {
-        bastion: usize,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        mission: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        bastion: Option<usize>,
         repoussee: bool,
-        #[ts(type = "number")]
-        tx: i64,
     },
     /// Une vague de l'Essaim est arrivée sur la base (D607).
     Vague {

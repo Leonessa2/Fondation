@@ -4,7 +4,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::donnees::{debit_au_niveau, Donnees};
+use crate::donnees::Donnees;
 use crate::etat::EtatBase;
 use crate::types::IdBatiment;
 
@@ -79,21 +79,23 @@ fn donne(d: &Donnees, id: IdBatiment, n: u32) -> Vec<(&'static str, f64)> {
             // D1557 : ce que tire un ROBX Gen I à ce niveau.
             (
                 "robot_kg_h",
-                p.foreuse.robx(1).map_or(0.0, |r| r.kg_h) * p.foreuse.facteur_niveau(n),
+                p.foreuse.robx(1).map_or(0.0, |r| r.kg_h) * p.foreuse.facteur_niveau(&p.niveaux, n),
             ),
         ],
         IdBatiment::Raffinerie => vec![
             ("lignes", p.raffinerie.lignes(n) as f64),
             (
                 "debit_kg_h",
-                debit_au_niveau(p.raffinerie.base_kg_h, p.raffinerie.par_niveau, n),
+                p.niveaux
+                    .debit(p.raffinerie.base_kg_h, p.raffinerie.par_niveau, n),
             ),
         ],
         IdBatiment::Fonderie => vec![
             ("lignes", p.fonderie.lignes(n) as f64),
             (
                 "debit_kg_h",
-                debit_au_niveau(p.fonderie.base_kg_h, p.fonderie.par_niveau, n)
+                p.niveaux
+                    .debit(p.fonderie.base_kg_h, p.fonderie.par_niveau, n)
                     * p.fonderie.lignes(n) as f64,
             ),
         ],
@@ -109,7 +111,8 @@ fn donne(d: &Donnees, id: IdBatiment, n: u32) -> Vec<(&'static str, f64)> {
             ("bras", crate::programmes::bras(d, n) as f64),
             (
                 "debit_h",
-                debit_au_niveau(p.assembleuse.base_par_h, p.assembleuse.par_niveau, n)
+                p.niveaux
+                    .debit(p.assembleuse.base_par_h, p.assembleuse.par_niveau, n)
                     * p.assembleuse.lignes(n) as f64,
             ),
         ],
@@ -117,14 +120,16 @@ fn donne(d: &Donnees, id: IdBatiment, n: u32) -> Vec<(&'static str, f64)> {
             ("bras", crate::montages::bras(d, n) as f64),
             (
                 "debit_h",
-                debit_au_niveau(p.constructeur.base_par_h, p.constructeur.par_niveau, n),
+                p.niveaux
+                    .debit(p.constructeur.base_par_h, p.constructeur.par_niveau, n),
             ),
         ],
         IdBatiment::Chantier => vec![
             ("modules", p.chantier.places(n) as f64),
             (
                 "debit_h",
-                debit_au_niveau(p.chantier.base_par_h, p.chantier.par_niveau, n),
+                p.niveaux
+                    .debit(p.chantier.base_par_h, p.chantier.par_niveau, n),
             ),
             (
                 "travaux_pct",
@@ -138,7 +143,8 @@ fn donne(d: &Donnees, id: IdBatiment, n: u32) -> Vec<(&'static str, f64)> {
         ],
         IdBatiment::Recycleur => vec![(
             "debit_kg_h",
-            debit_au_niveau(p.recycleur.base_kg_h, p.recycleur.par_niveau, n),
+            p.niveaux
+                .debit(p.recycleur.base_kg_h, p.recycleur.par_niveau, n),
         )],
         IdBatiment::Bourse => {
             let b = &d.ligues.bourse;

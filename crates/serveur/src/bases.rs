@@ -14,6 +14,7 @@ use axum::Json;
 use moteur::actions::{self, Action};
 use moteur::etat::EtatBase;
 use serde::{Deserialize, Serialize};
+use sqlx::Connection as _;
 use ts_rs::TS;
 use uuid::Uuid;
 
@@ -696,14 +697,18 @@ pub async fn lire(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json
         let d = moteur::donnees::donnees_de(&planete);
         moteur::flottes::barrages_en_route(d, &mut base, &anciennes);
     }
+    // D1589 : dans une transaction, comme une action : les couvées verrouillées le restent jusqu'au bout. Sans elle, trois
+    // lectures arrivées ensemble faisaient partir trois fois la même horde.
+    let mut transaction = connexion.begin().await?;
     couvees(
-        &mut connexion,
+        &mut transaction,
         &planete,
         connecte.compte_id,
         &mut base,
         maintenant,
     )
     .await?;
+    transaction.commit().await?;
     Ok(Json(ReponseBase {
         nom,
         planete,
@@ -856,7 +861,7 @@ pub async fn agir(
     actions::jouer(&mut base, &action, instant).map_err(|refus| ErreurApi::Regle(refus.code()))?;
     // D1362 : les buts du carnet atteints, par cette action ou pendant son absence : la Capitale verse son aide.
     moteur::carnet::aider(base.donnees(), &mut base, instant);
-    moteur::carnet::premiere_horde(base.donnees(), &mut base, instant);
+    moteur::carnet::ouvrir_les_attaques(&mut base, instant);
     moteur::carnet::premieres_trouvailles(base.donnees(), &mut base, instant);
     base.chantiers_pct.clear();
     // D1346 : la mesure de la prise en main (l'heure réelle de chaque étape atteinte).
@@ -968,6 +973,15 @@ pub async fn agir(
     crate::effort::deposer(&mut transaction, id, &mut base, instant).await?;
     // D1549 : ses étoiles de la semaine à l'épreuve de sa ligue.
     crate::etoiles::relever(&mut transaction, id, &planete, &base, instant).await?;
+    // D1588 : la toxine versée dans un nid : sa horde part.
+    crate::toxine::lancer(
+        &mut transaction,
+        &planete,
+        connecte.compte_id,
+        &mut base,
+        instant,
+    )
+    .await?;
     couvees(
         &mut transaction,
         &planete,

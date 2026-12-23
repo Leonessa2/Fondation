@@ -117,7 +117,7 @@ pub fn donnees(
 ) -> Value {
     let series: Vec<Value> = joueurs
         .iter()
-        .map(|(j, _, s)| json!({ "nom": j.profil.nom, "description": j.profil.description, "serie": s.serie }))
+        .map(|(j, _, s)| json!({ "nom": j.profil.nom, "type": j.profil.genre, "description": j.profil.description, "serie": s.serie }))
         .collect();
 
     let graphes = json!([
@@ -141,6 +141,7 @@ pub fn donnees(
             let m = derniere(s);
             json!([
                 j.profil.nom,
+                j.profil.genre,
                 s.connexions,
                 e.niveau_base(),
                 m.map_or(0, |m| m.niveau_max),
@@ -258,7 +259,7 @@ pub fn donnees(
         "graphes": graphes,
         "constats": constats,
         "fin": {
-            "entetes": ["Joueur", "Connexions", "Niveau base", "Bât. le plus haut", "Points", "TX", "Ventes / jour (7 derniers)", "Roches / h", "Robots", "Trouvailles", "Événements", "Camps de bandits", "Raids menés", "Pillé (kg)", "Raids subis", "Perdu (kg)", "Plaques trouvées", "État %"],
+            "entetes": ["Joueur", "Type", "Connexions", "Niveau base", "Bât. le plus haut", "Points", "TX", "Ventes / jour (7 derniers)", "Roches / h", "Robots", "Trouvailles", "Événements", "Camps de bandits", "Raids menés", "Pillé (kg)", "Raids subis", "Perdu (kg)", "Plaques trouvées", "État %"],
             "lignes": fin_lignes,
         },
         "jalons": { "entetes": jalons_entetes, "lignes": jalons_lignes },
@@ -267,7 +268,8 @@ pub fn donnees(
         "limites": [
             "Rien de ce que le serveur fait entre les joueurs : raids d'autres planètes (seulement contre les Major), commande du jour disputée, événements publics et leur butin, Comptoir, Parlement, chantiers de la planète, front de l'Essaim, sabotages.",
             "Les vagues de l'Essaim viennent de la ruche la plus proche, sans la santé partagée des ruches tenue par le serveur.",
-            "Une ligue dès qu'elle s'ouvre (D1550), mais pas ses bâtiments : pas de Façonneuse, de Fusionneur ni de Recycleur, pas de vaisseaux ni de raids lancés par le joueur.",
+            "Un type par façon de jouer (D1592) : les Normaux se comparent entre eux, les ligues entre elles. Le Worker n'est pas ici : il vit de ses ateliers, que ce joueur-ci ne sait pas faire tourner (simuler --worker).",
+            "Une ligue dès qu'elle s'ouvre (D1550), mais pas ses bâtiments : pas de Façonneuse, de Fusionneur ni de Recycleur, pas de vaisseaux ; seul le Raider lance des raids.",
             "Le joueur automatique est sensé mais pas génial : il suit un ordre fixe (entretien, logistique, robots, androïdes, Fonderie, Centrale, améliorations utiles, puis les autres). Un vrai joueur fera mieux ou moins bien.",
             "Chaque sortie en Buggy dure au plus le temps prévu dans le profil ; le joueur reste connecté pendant la sortie.",
         ],

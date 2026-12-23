@@ -4,6 +4,7 @@
   // niveaux de zoom, les coordonnées, les filtres et la légende. Les bords de la carte sont reliés.
   import { untrack } from 'svelte';
   import { arrivees as flottesArrivees } from '../../lib/arrivees';
+  import { avisToxine, doseAuNid } from '../../lib/toxine.svelte';
   import { agir, apercuTrajet, bilanCarburant, casesAtteignables, casesCrue, demander, heure, jeu, nomObjet, objetCompte, publics } from '../../lib/base.svelte';
   import {
     coordonnees,
@@ -2872,13 +2873,20 @@
         </div>
         {#if fiche.couche === 'mission' && mission && !fiche.libre}
           <div>
-            <dt>{t.livraison}</dt>
+            <dt>{mission.toxine ? textes.jeu.toxine.verser : t.livraison}</dt>
             <dd>{nomPoint(mission.livraison)}</dd>
           </div>
-          <div>
-            <dt>{t.prime}</dt>
-            <dd>{nombre(mission.prime_tx)} {monnaie.sigle}</dd>
-          </div>
+          {#if mission.toxine}
+            <div>
+              <dt>{textes.jeu.annonces.poids}</dt>
+              <dd>{nombre(mission.poids_kg)} kg</dd>
+            </div>
+          {:else}
+            <div>
+              <dt>{t.prime}</dt>
+              <dd>{nombre(mission.prime_tx)} {monnaie.sigle}</dd>
+            </div>
+          {/if}
         {/if}
         {#if fiche.menace}
           {@const m = fiche.menace}
@@ -3056,7 +3064,7 @@
           </div>
         {/if}
       </dl>
-      {#if fiche.couche === 'mission' && mission && !fiche.libre && mission.niveau > jeu.catalogue!.missions.niveau_jouable}
+      {#if fiche.couche === 'mission' && mission && !fiche.libre && !mission.toxine && mission.niveau > jeu.catalogue!.missions.niveau_jouable}
         <!-- D1347 : une mission marquée avant qu'elles ne soient fermées : on prévient avant le voyage. -->
         <span class="flotte impossible" role="alert">{textes.jeu.annonces.bientot_aide}</span>
       {/if}
@@ -3499,7 +3507,7 @@
             {remplir(menee.flotte.trajet ? ts.en_route : ts.en_poste, { nom: nomCouvert(menee.flotte.couverture) })}
           {:else if menee.flotte.couverture}
             {remplir(menee.flotte.trajet ? tc.en_route : tc.en_poste, { base: menee.flotte.couverture.nom })}
-          {:else}{but ? remplir(tf.en_route, { lieu: nomLieu(vue, but) }) : remplir(tf.a_larret, { lieu: nomLieu(vue, menee.flotte.position) })}{/if}{#if refusMenee}<b class="refus">{' · '}{refusCourts[refusMenee] ?? refusTextes[refusMenee]}</b>{/if}
+          {:else}{but ? remplir(tf.en_route, { lieu: nomLieu(vue, but) }) : doseAuNid(vue, menee.flotte) && avisToxine() !== '' ? avisToxine() : remplir(tf.a_larret, { lieu: nomLieu(vue, menee.flotte.position) })}{/if}{#if refusMenee}<b class="refus">{' · '}{refusCourts[refusMenee] ?? refusTextes[refusMenee]}</b>{/if}
         </span>
         {#if !guide}
           <!-- D1459 : arrivée sans que le joueur regarde, la flotte propose quand même son geste ici. -->

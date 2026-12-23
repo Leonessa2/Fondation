@@ -238,24 +238,6 @@ couleur = "#b8ccff"
 planete = "celean"
 reine = "Reine de Celean"
 
-# D1545 (Preda, 22/12 : « garder l'Appeau pour des missions de la Capitale, qui consisteraient à réveiller un nid pour subir
-# sa vague afin de soulager un front / des bastions ») : à Preum's, les bastions les plus abîmés et le nid qui presse chacun.
-# Le colon le réveille : une horde de ce nid marche vers sa base, et le nid ne frappe plus le bastion pendant repit_h heures
-# réelles. D1570 : cette horde est la plus grande que la base repousse encore chances_visees_pct fois sur cent. PROVISOIRE : tous ces chiffres.
-[appeau]
-propositions = 3
-tourelles_min = 3
-# Le temps de souffler après la dernière horde : moins que ecart_min_h, puisque c'est le colon qui l'appelle.
-repos_h = 3.0
-chances_visees_pct = 75.0
-repit_h = 8.0
-# Au sol si sa horde arrive dans ce temps, sinon par les airs ; trop loin même en volant, le nid ne se propose pas.
-trajet_max_h = 8.0
-prime_tx = 250
-par_niveau = 0.01
-part_passee = 0.5
-reputation = 15
-
 # D896 (Preda, 11/12) : « il faudrait que les unités soient produites par les bâtiments zerg, puis à partir d'un
 # certain seuil qu'elles attaquent ; on les verrait sur la carte se déplacer vers leur cible ; les attaques peuvent être
 # aériennes, avec que des flottes aériennes, ou des flottes terrestres. Les bastions actifs ne doivent être que ceux à

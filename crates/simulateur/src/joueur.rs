@@ -184,7 +184,7 @@ impl Joueur {
         }
         entretenir(&mut j, etat, t);
         if self.profil.defense {
-            defendre(&mut j, etat, t, vague_perdue);
+            defendre(&mut j, etat, t, vague_perdue, dose_trop_forte(d, etat, t));
             module_de_tir(&mut j, etat, t);
         }
         if self.profil.explore {
@@ -214,6 +214,9 @@ impl Joueur {
             }
         }
         suivre_le_carnet(&mut j, etat, t);
+        if self.profil.defense {
+            t = self.porter_la_toxine(&mut j, etat, t);
+        }
         // Un joueur qui explore a déjà sa flotte dehors.
         if !self.profil.explore {
             faire_une_course(&mut j, etat, t);
@@ -248,6 +251,69 @@ impl Joueur {
         }
         self.quais_pleins = j.quais_pleins;
         self.noter_carnet(etat, t);
+        t
+    }
+
+    /// D1588 : la quête de la toxine. Il y va quand sa base a de bonnes chances : il charge la dose, la porte au nid, la verse et
+    /// rentre, dans la même connexion.
+    fn porter_la_toxine(&mut self, j: &mut Tentatives, etat: &mut EtatBase, debut: i64) -> i64 {
+        let d = j.d;
+        let Some(m) = moteur::toxine::du_moment(d, etat).cloned() else {
+            return debut;
+        };
+        let (Some(dose), Some(f)) = (m.toxine.as_ref(), etat.flottes.first()) else {
+            return debut;
+        };
+        let base = etat.position(d);
+        let chez_lui = moteur::trajets::distance(f.position, base) <= d.flottes.regles.portee_u
+            && f.trajet.as_ref().is_none_or(|tr| tr.arrivee <= debut);
+        if !chez_lui
+            || f.mission.is_some()
+            || moteur::toxine::empeche(d, etat, dose, debut).is_some()
+            || moteur::toxine::apercu(d, etat, debut, usize::MAX)
+                .is_none_or(|a| a.chances.repoussee_pct < CHANCES_DOSE_PCT)
+        {
+            return debut;
+        }
+        decharger_si_a_la_base(j, etat, debut, base);
+        let suivre = Action::SuivreMission {
+            mission: m.id.clone(),
+        };
+        if etat.mission.as_deref() != Some(m.id.as_str()) && !j.essai(etat, &suivre, debut, true) {
+            return debut;
+        }
+        let Some(m) = moteur::missions::trouver(d, etat, &m.id, debut) else {
+            return debut;
+        };
+        let mut t = debut;
+        for (lieu, geste) in [
+            (m.retrait, Some(Action::Recuperer { flotte: 0 })),
+            (m.livraison, Some(Action::Livrer { flotte: 0 })),
+            (base, None),
+        ] {
+            let aller = Action::Deplacer {
+                flotte: 0,
+                x: lieu[0],
+                y: lieu[1],
+            };
+            if !j.essai(etat, &aller, t, true) {
+                return t;
+            }
+            t = attendre_arrivee(d, etat, t, t + 7_200);
+            if geste.is_some_and(|g| !j.essai(etat, &g, t, true)) {
+                j.essai(
+                    etat,
+                    &Action::Deplacer {
+                        flotte: 0,
+                        x: base[0],
+                        y: base[1],
+                    },
+                    t,
+                    false,
+                );
+                return t;
+            }
+        }
         t
     }
 
@@ -618,7 +684,8 @@ impl Tentatives<'_> {
             Ok(()) => {
                 // D1362 : le carnet de colonie, comme le serveur après chaque action.
                 moteur::carnet::aider(self.d, etat, t);
-                moteur::carnet::premiere_horde(self.d, etat, t);
+                moteur::carnet::ouvrir_les_attaques(etat, t);
+                moteur::toxine::lancer_seul(self.d, etat);
                 moteur::carnet::premieres_trouvailles(self.d, etat, t);
                 true
             }
@@ -724,21 +791,9 @@ fn faire_le_plein(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
 
 /// D1362 : le carnet de colonie. Il monte le Périmètre au niveau 2 (l'Excavation et les ventes viennent toutes seules).
 fn suivre_le_carnet(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
-    // D1366 : la première horde arrive : le bouclier s'il reste du courant, et une tourelle louée pour un jour.
-    if etat.vague.as_ref().is_some_and(|v| v.premiere) {
-        if !etat.bouclier {
-            j.essai(etat, &Action::Bouclier { actif: true }, t, false);
-        }
-        if moteur::locations::tourelles(etat, t).is_empty() {
-            if let Some(r) = j.d.metropole.locations.tourelles.first() {
-                let louer = Action::LouerTourelles {
-                    objet: r.objet.clone(),
-                    nombre: 1,
-                    duree: 0,
-                };
-                j.essai(etat, &louer, t, false);
-            }
-        }
+    // D1366, D1588 : une horde arrive : le bouclier s'il reste du courant.
+    if etat.vague.is_some() && !etat.bouclier {
+        j.essai(etat, &Action::Bouclier { actif: true }, t, false);
     }
     if etat.niveau(IdBatiment::Perimetre) < 2 && etat.tx > RESERVE_TX {
         j.essai(
@@ -769,7 +824,7 @@ fn faire_une_course(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
     if let Some(m) = f
         .mission
         .as_ref()
-        .and_then(|id| moteur::missions::trouver(d, etat, id))
+        .and_then(|id| moteur::missions::trouver(d, etat, id, t))
     {
         if j.essai(etat, &Action::Livrer { flotte: 0 }, t, false) {
             j.essai(etat, &aller(etat.position(d)), t, false);
@@ -781,7 +836,7 @@ fn faire_une_course(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
     if let Some(m) = etat
         .mission
         .as_ref()
-        .and_then(|id| moteur::missions::trouver(d, etat, id))
+        .and_then(|id| moteur::missions::trouver(d, etat, id, t))
     {
         if j.essai(etat, &Action::Recuperer { flotte: 0 }, t, false) {
             j.essai(etat, &aller(m.livraison), t, false);
@@ -808,9 +863,11 @@ fn faire_une_course(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
         }
         return;
     }
-    let suivante = moteur::missions::toutes(d, etat)
-        .into_iter()
-        .find(|m| m.niveau <= d.missions.niveau_jouable && !etat.missions_faites.contains(&m.id));
+    let suivante = moteur::missions::toutes(d, etat, t).into_iter().find(|m| {
+        m.toxine.is_none()
+            && m.niveau <= d.missions.niveau_jouable
+            && !etat.missions_faites.contains(&m.id)
+    });
     if let Some(m) = suivante {
         let suivre = Action::SuivreMission {
             mission: m.id.clone(),
@@ -1099,6 +1156,7 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
         confort,
         explore,
         priorite,
+        neglige,
         ligue,
         ..
     } = profil;
@@ -1144,12 +1202,13 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
         .production
         .foreuse
         .places_robots(etat.niveau(IdBatiment::Foreuse));
-    // D1475 : tous les robots posés tournent ; au-delà du CPU, ils usent le Commandement. On en retire, on n'en ajoute pas.
+    // D1475 : tous les robots posés tournent ; au-delà du CPU, ils usent le Commandement. On en retire, on n'en ajoute pas. Jamais
+    // le dernier (D1592) : sans lui la base n'avait plus un kilo de minerai, et ne montait plus un seul bâtiment.
     let cpu_libre = |etat: &EtatBase| {
         let b = bilan::calculer_avec(d, etat);
         i64::from(b.cpu_total) - i64::from(b.cpu_utilise)
     };
-    while cpu_libre(etat) < 0 && !etat.foreuse.robots.is_empty() {
+    while cpu_libre(etat) < 0 && etat.foreuse.robots.len() > 1 {
         let position = etat.foreuse.robots.len() - 1;
         if !j.essai(etat, &Action::RetirerRobot { position }, t, true) {
             break;
@@ -1583,14 +1642,24 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
     for _ in 0..40 {
         let b = bilan::calculer_avec(d, etat);
         let mut liste = utiles(d, etat, &b, quais_pleins);
+        // D1592 : il se concentre sur ses bâtiments ; ce qu'il néglige ne suit que de loin, quand la base en a besoin.
+        let dans = |l: &[String], id: IdBatiment| {
+            l.iter().any(|p| p.eq_ignore_ascii_case(&format!("{id:?}")))
+        };
         if !priorite.is_empty() {
-            let rang = |id: &IdBatiment| {
-                priorite
-                    .iter()
-                    .position(|p| p.eq_ignore_ascii_case(&format!("{id:?}")))
-                    .unwrap_or(usize::MAX)
-            };
-            liste.sort_by_key(rang);
+            let siens: Vec<IdBatiment> = IdBatiment::TOUS
+                .into_iter()
+                .filter(|id| dans(priorite, *id) && etat.connecte(*id))
+                .collect();
+            let moyenne =
+                siens.iter().map(|id| etat.niveau(*id)).sum::<u32>() / (siens.len() as u32).max(1);
+            liste.retain(|id| !dans(neglige, *id) || etat.niveau(*id) < moyenne / 2);
+            for id in siens {
+                if !liste.contains(&id) {
+                    liste.push(id);
+                }
+            }
+            liste.sort_by_key(|id| etat.niveau(*id));
         }
         // D1552 : la Chambre de Commerce demande un niveau du Commandement : le joueur qui veut sa ligue le monte d'abord.
         if vise_ligue
@@ -1605,6 +1674,7 @@ fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool,
             // D1332 : le Labo ne sert qu'au niveau 1 ; ses niveaux suivants ne rapportent rien.
             .filter(|id| {
                 !liste.contains(id)
+                    && !dans(neglige, *id)
                     && *id != IdBatiment::TourDrones
                     && *id != IdBatiment::Labo
                     && etat.connecte(*id)
@@ -1848,8 +1918,19 @@ fn module_de_tir(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
     }
 }
 
-/// Après une vague perdue, une tourelle de génération I (800 TX) à la place d'une vieille tourelle.
-fn defendre(j: &mut Tentatives, etat: &mut EtatBase, t: i64, vague_perdue: bool) {
+/// D1588 : il porte la dose quand sa base a au moins ces chances.
+const CHANCES_DOSE_PCT: f64 = 60.0;
+
+/// D1588 : la prochaine étape de la quête est trop forte pour sa base : il se prépare.
+fn dose_trop_forte(d: &Donnees, etat: &EtatBase, t: i64) -> bool {
+    moteur::toxine::du_moment(d, etat).is_some_and(|m| m.toxine.as_ref().is_some_and(|x| !x.repete))
+        && moteur::toxine::apercu(d, etat, t, usize::MAX)
+            .is_some_and(|a| a.chances.repoussee_pct < CHANCES_DOSE_PCT)
+}
+
+/// Après une vague perdue, ou pour l'étape suivante de la quête (D1588), une tourelle de génération I (800 TX) à la place d'une
+/// vieille tourelle.
+fn defendre(j: &mut Tentatives, etat: &mut EtatBase, t: i64, vague_perdue: bool, se_prepare: bool) {
     let d = j.d;
     const NEUVE: &str = "tourelle_magique_1";
     if etat.stock(NEUVE) >= 1.0 {
@@ -1890,8 +1971,13 @@ fn defendre(j: &mut Tentatives, etat: &mut EtatBase, t: i64, vague_perdue: bool)
             }
         }
     }
+    // D1588 : toutes ses places tiennent déjà une tourelle neuve : il lui en faut d'autres, donc un Périmètre plus haut.
+    if se_prepare && vieilles == 0 && etat.tourelles.len() >= places {
+        let batiment = IdBatiment::Perimetre;
+        j.essai(etat, &Action::Ameliorer { batiment }, t, false);
+    }
     let commandee = etat.commandes.iter().any(|c| c.objet == NEUVE);
-    if vague_perdue
+    if (vague_perdue || se_prepare)
         && (vieilles > 0 || etat.tourelles.len() < places)
         && !commandee
         && etat.tx >= 800 + RESERVE_TX

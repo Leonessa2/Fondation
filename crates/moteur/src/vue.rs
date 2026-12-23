@@ -421,7 +421,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
     // D983 : la Bourse.
     let bourse = crate::bourse::vue(d, &etat, maintenant);
     let floresance = crate::prets::vue(d, &etat, maintenant);
-    let missions = crate::missions::toutes(d, &etat);
+    let missions = crate::missions::toutes(d, &etat, maintenant);
     let change = crate::change::vue(d, &etat, maintenant);
     let infrastructures = crate::infrastructures::vue(d);
     let incident = crate::incidents::ouvert(d, &etat, maintenant);

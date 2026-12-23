@@ -2044,7 +2044,9 @@ pub fn temps_coulee_s(d: &Donnees, etat: &crate::etat::EtatBase, l: &LigneSauvee
 /// D1626 : la vitesse d'une ligne du colon à ce niveau : 1 au niveau 1, + `par_niveau` à chaque niveau, comme les autres
 /// ateliers (avant, D356 : une demi-part sur cent, qu'aucun colon ne voyait passer).
 pub fn vitesse_niveau(d: &Donnees, niveau: u32) -> f64 {
-    1.0 + d.production.faconneuse.par_niveau * f64::from(niveau.max(1) - 1)
+    d.production
+        .niveaux
+        .debit(1.0, d.production.faconneuse.par_niveau, niveau.max(1))
 }
 
 /// D356 : ce que le niveau ôte au temps d'une coulée des lignes d'État (Capitale, Métropoles ; le colon : `vitesse_niveau`), 1 − (n − 1) / 200 jusqu'au niveau 50 (0,755). D1153 (Preda :

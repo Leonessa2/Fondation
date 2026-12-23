@@ -84,7 +84,7 @@
                   <span class="mesure">{nombre(Math.floor(b.fait))} / {nombre(b.cible)}</span>
                 </div>
               {/if}
-              <p class="aide" title={t.aide_titre}>{remplir(t.aide, { aide: aide(b) })}</p>
+              {#if aide(b) !== ''}<p class="aide" title={t.aide_titre}>{remplir(t.aide, { aide: aide(b) })}</p>{/if}
             {:else}
               <p class="but">{t.voie_finie}</p>
             {/if}

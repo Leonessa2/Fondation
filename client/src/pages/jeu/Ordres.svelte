@@ -6,6 +6,7 @@
   import { aPorteeDuFeu, cuves, estA, nomFlotte, vole } from '../../lib/flottes';
   import { nombre, remplir } from '../../lib/format';
   import { nomStructure, nomVille } from '../../lib/villes';
+  import { avisToxine, doseAuNid } from '../../lib/toxine.svelte';
   import { lieuGarnison, rationsDe } from '../../lib/vivres';
   import { pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
@@ -25,6 +26,8 @@
   /** D1410 : le bouton dit le geste et son prix ; `note`, au-dessus, dit de quoi il s’agit (objet, stock, lieu).
    *  `faire` : un ordre qui ne passe pas par une action de la base (un point d'un autre colon, D631). */
   type Ordre = { action?: Action; faire?: () => Promise<boolean>; libelle: string; note?: string; succes?: string; etape: number; court?: boolean; second?: boolean };
+  /** D1588 : la dose à bord, au nid : ce qui en sortira se lit au-dessus du bouton. */
+  const auNid = $derived(doseAuNid(vue, vue.etat.flottes[numero]));
   const ordres = $derived.by((): Ordre[] => {
     const flotte = vue.etat.flottes[numero];
     if (!flotte) return [];
@@ -35,13 +38,13 @@
     // D1572 : le geste et sa suite en un clic (« Récupérer et rentrer », « Livrer et rentrer »), comme sur la base ; prendre
     // ou livrer sans repartir reste possible, dessous.
     const suite = arrivees(vue).find((a) => a.numero === numero);
-    const enchaine = suite && (suite.libelle === textes.jeu.arrivees.recuperer || suite.libelle === textes.jeu.arrivees.livrer);
-    if (suite && enchaine) liste.push({ faire: suite.faire, libelle: suite.libelle, etape: TUTO.LIBRE, court: true });
+    const enchaine = suite && ([textes.jeu.arrivees.recuperer, textes.jeu.arrivees.livrer, textes.jeu.toxine.verser_rentrer] as string[]).includes(suite.libelle);
+    if (suite && enchaine) liste.push({ faire: suite.faire, libelle: suite.libelle, note: auNid ? avisToxine() : undefined, etape: TUTO.LIBRE, court: true });
     if (marquee && !portee && estA(flotte, marquee.retrait)) {
       liste.push({
         // D1535 : hors de la prise en main, elle part livrer aussitôt : après « Charger », plus rien ne se passait.
         ...(etape >= TUTO.LIBRE ? { faire: () => chargerEtLivrer(vue, numero, marquee.livraison) } : { action: { type: 'recuperer' as const, flotte: numero } }),
-        libelle: etape >= TUTO.LIBRE ? textes.jeu.arrivees.charger : caisses(marquee.id) ? t.recuperer : t.recuperer_autre,
+        libelle: marquee.toxine ? textes.jeu.toxine.charger_partir : etape >= TUTO.LIBRE ? textes.jeu.arrivees.charger : caisses(marquee.id) ? t.recuperer : t.recuperer_autre,
         etape: TUTO.RECUPERER,
         court: true,
       });
@@ -49,8 +52,8 @@
     if (portee && estA(flotte, portee.livraison)) {
       liste.push({
         action: { type: 'livrer', flotte: numero },
-        libelle: caisses(portee.id) ? t.livrer : t.livrer_autre,
-        succes: remplir(t.accomplie, { nom: annonces[portee.id].titre }),
+        libelle: portee.toxine ? textes.jeu.toxine.verser_ici : caisses(portee.id) ? t.livrer : t.livrer_autre,
+        succes: portee.toxine ? textes.jeu.toxine.versee : remplir(t.accomplie, { nom: annonces[portee.id].titre }),
         etape: TUTO.LIVRER,
         court: true,
         second: enchaine,

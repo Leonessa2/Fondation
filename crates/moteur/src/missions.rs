@@ -54,8 +54,8 @@ fn lieu(d: &Donnees, base: Point, l: LieuCourse) -> Point {
     }
 }
 
-/// La mission, ses deux bouts choisis pour cette base.
-pub fn situer(d: &Donnees, etat: &EtatBase, mission: &Mission) -> Mission {
+/// La mission, ses deux bouts choisis pour cette base. Rien pour une dose de toxine sans nid où la porter (D1588).
+pub fn situer(d: &Donnees, etat: &EtatBase, mission: &Mission, instant: i64) -> Option<Mission> {
     let base = etat.position(d);
     let mut m = mission.clone();
     if let Some(l) = m.de {
@@ -64,22 +64,36 @@ pub fn situer(d: &Donnees, etat: &EtatBase, mission: &Mission) -> Mission {
     if let Some(l) = m.vers {
         m.livraison = lieu(d, base, l);
     }
-    m
+    if let Some(dose) = &m.toxine {
+        let ruche = crate::toxine::nid(d, etat, dose, instant)?;
+        m.livraison = crate::combat::lieu_ruche(d, etat, ruche)?;
+    }
+    Some(m)
 }
 
 /// La mission `id`, située pour cette base.
-pub fn trouver(d: &Donnees, etat: &EtatBase, id: &str) -> Option<Mission> {
-    d.mission(id).map(|m| situer(d, etat, m))
+pub fn trouver(d: &Donnees, etat: &EtatBase, id: &str, instant: i64) -> Option<Mission> {
+    d.mission(id).and_then(|m| situer(d, etat, m, instant))
 }
 
-/// Toutes les missions, situées pour cette base : celles qu'on peut jouer d'abord, la plus proche en tête.
-pub fn toutes(d: &Donnees, etat: &EtatBase) -> Vec<Mission> {
+/// Toutes les missions, situées pour cette base : celles qu'on peut jouer d'abord, la plus proche en tête. De la quête de la
+/// toxine, la dose du moment seulement (et celle qu'une flotte porte).
+pub fn toutes(d: &Donnees, etat: &EtatBase, instant: i64) -> Vec<Mission> {
     let base = etat.position(d);
+    let du_moment = (etat.tutoriel >= crate::etat::TUTO_LIBRE)
+        .then(|| crate::toxine::du_moment(d, etat).map(|m| m.id.as_str()))
+        .flatten();
+    let portee = |m: &Mission| {
+        etat.flottes
+            .iter()
+            .any(|f| f.mission.as_ref() == Some(&m.id))
+    };
     let mut toutes: Vec<Mission> = d
         .missions
         .missions
         .iter()
-        .map(|m| situer(d, etat, m))
+        .filter(|m| m.toxine.is_none() || du_moment == Some(m.id.as_str()) || portee(m))
+        .filter_map(|m| situer(d, etat, m, instant))
         .collect();
     toutes.sort_by(|a, b| {
         let cle = |m: &Mission| {
@@ -110,8 +124,11 @@ mod tests {
             for e in &d.carte.emplacements {
                 let mut etat = depart.clone();
                 etat.emplacement = e.lieu;
-                let toutes = toutes(d, &etat);
-                let faciles: Vec<&Mission> = toutes.iter().filter(|m| m.de.is_some()).collect();
+                let toutes = toutes(d, &etat, t);
+                let faciles: Vec<&Mission> = toutes
+                    .iter()
+                    .filter(|m| m.de.is_some() && m.toxine.is_none())
+                    .collect();
                 assert_eq!(faciles.len(), 6);
                 let mut premiere = i64::MAX;
                 for m in faciles {

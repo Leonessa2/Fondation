@@ -7,7 +7,6 @@
   import { onDestroy } from 'svelte';
   import { fiche, jeu } from '../../lib/base.svelte';
   import { donneesDefense, donneesRaid, donneesRuche, replay } from '../../lib/combat.svelte';
-  import { primeDefense } from '../../lib/rapports.svelte';
   import { cheminRapport } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
   import { nombre, poids, points, remplir } from '../../lib/format';
@@ -22,7 +21,6 @@
   let { combat, adresse }: { combat: Combat; adresse: string } = $props();
 
   const tr = textes.jeu.replay_combat;
-  const primeTx = $derived((jeu.vue ? primeDefense(jeu.vue, combat) : 0) + (combat.defense?.prime_tx ?? 0));
 
   let cadre = $state<HTMLIFrameElement | null>(null);
   let scene: Scene | null = null;
@@ -38,10 +36,10 @@
   const raid = $derived(combat.raid ?? null);
   /** Le joueur attaque (un assaut, un raid mené). */
   const attaque = $derived(raid ? campDuJoueur(combat) === 'assaillant' : !defense);
-  /** D1545 : le bastion soulagé par cette horde. */
-  const bastion = $derived(defense?.appeau ?? null);
+  /** D1588 : le bastion que pressait le nid réveillé. */
+  const bastion = $derived(defense?.toxine?.bastion ?? null);
   const total = $derived(combat.salves.length);
-  const titre = $derived(raid ? textes.jeu.raid.titre_replay : !defense ? tr.assaut : bastion !== null ? tr.nid : tr.titre);
+  const titre = $derived(raid ? textes.jeu.raid.titre_replay : !defense ? tr.assaut : defense.toxine ? tr.nid : tr.titre);
 
 
   $effect(() => {
@@ -185,7 +183,7 @@
           {:else if defense}
           <div><dt>{tr.degats}</dt><dd>{defense.degats_pct < 0.05 ? tr.aucun : points(defense.degats_pct)}</dd></div>
           {#if defense.bouclier_pct > 0.05}<div><dt>{tr.arretes}</dt><dd>{points(defense.bouclier_pct)}</dd></div>{/if}
-          {#if bastion !== null}<div><dt>{tr.nid_soulage}</dt><dd>{remplir(tr.nid_repit, { bastion: titreStructure(`bastion:${bastion}`), h: nombre(jeu.catalogue!.front.appeau.repit_h) })}</dd></div>{/if}
+          {#if bastion !== null}<div><dt>{tr.nid_soulage}</dt><dd>{remplir(tr.nid_repit, { bastion: titreStructure(`bastion:${bastion}`), h: nombre(jeu.catalogue!.missions.toxine.repit_h) })}</dd></div>{/if}
           {:else}
             <div><dt>{tr.ote}</dt><dd>{points(((couvees[0] ?? 0) - couvees[derniere]) * 100)}</dd></div>
             <div><dt>{tr.reste}</dt><dd>{nombre(couvees[derniere] * 100, 1)} %</dd></div>
@@ -193,7 +191,6 @@
           {/if}
           {#if adverses.length > 0}<div><dt>{raid ? tr.raid.abattus : tr.tombes}</dt><dd>{remplir(tr.restent, { n: adverses.length - debout(adverses, derniere), max: adverses.length })}</dd></div>{/if}
           {#if attaque && (raid?.prime_tx ?? 0) > 0}<div class="or"><dt>{tr.raid.prime}</dt><dd>+{nombre(raid!.prime_tx!)} {monnaie.sigle}</dd></div>{/if}
-          {#if primeTx > 0}<div class="or"><dt>{tr.prime}</dt><dd>+{nombre(primeTx)} {monnaie.sigle}</dd></div>{/if}
           {#if (defense?.biomasse_kg ?? 0) >= 0.5}<div class="or"><dt>{tr.biomasse}</dt><dd>+{poids(defense!.biomasse_kg)}</dd></div>{/if}
         </dl>
         <div class="gestes">

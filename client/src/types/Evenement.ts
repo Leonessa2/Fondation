@@ -14,7 +14,7 @@ biomasse_kg: number, } | { "type": "incident", id: string, option: string, issue
 /**
  * Gagnés, moins ce que la réponse a coûté.
  */
-tx: number, } | { "type": "nid_reveille", bastion: number, repoussee: boolean, tx: number, } | { "type": "vague", repoussee: boolean, degats_pct: number, 
+tx: number, } | { "type": "nid_reveille", mission?: string, bastion?: number, repoussee: boolean, } | { "type": "vague", repoussee: boolean, degats_pct: number, 
 /**
  * Les bâtiments que la horde a pris (D694).
  */

@@ -79,6 +79,7 @@
   import { deplierBarres, tasser } from '../lib/tasser.svelte';
   import Alerte from './jeu/Alerte.svelte';
   import { preparerCarte } from '../lib/images-carte';
+  import { cleToxine, doseAuNid, lireToxine } from '../lib/toxine.svelte';
 
   let { moi, lieu: demande }: { moi: Moi; lieu: Lieu } = $props();
 
@@ -220,6 +221,12 @@
   $effect(() => {
     const sujet = sujetDe(lieu);
     if (sujet !== null) ui.sujet = sujet;
+  });
+
+  // D1588 : une flotte attend au nid, sa toxine à bord : ce qui en sortira se lit partout où le geste est proposé.
+  const auNid = $derived(jeu.vue?.etat.flottes.some((f) => doseAuNid(jeu.vue!, f)) ? cleToxine(jeu.vue) : '');
+  $effect(() => {
+    if (auNid !== '') void lireToxine();
   });
 
   // Ouvrir la page que l'IA vient de montrer fait avancer la prise en main.
