@@ -15,6 +15,11 @@ import type { DemandeConnexion } from '../types/DemandeConnexion';
 import type { DemandeEmail } from '../types/DemandeEmail';
 import type { DemandeInscription } from '../types/DemandeInscription';
 import type { DemandeInteret } from '../types/DemandeInteret';
+import type { CibleVue } from '../types/CibleVue';
+import type { DemandeFrappe } from '../types/DemandeFrappe';
+import type { DemandeFrappeStructure } from '../types/DemandeFrappeStructure';
+import type { ReponseFrappe } from '../types/ReponseFrappe';
+import type { RoutesRaid } from '../types/RoutesRaid';
 import type { DemandeAbandonnee } from '../types/DemandeAbandonnee';
 import type { DemandeReinstallation } from '../types/DemandeReinstallation';
 import type { EmplacementLibre } from '../types/EmplacementLibre';
@@ -86,6 +91,9 @@ import type { Pillards } from '../types/Pillards';
 import type { Menaces } from '../types/Menaces';
 import type { DemandeInterception } from '../types/DemandeInterception';
 import type { DemandeCouverture } from '../types/DemandeCouverture';
+import type { DemandeDepannage } from '../types/DemandeDepannage';
+import type { ReponseAppels } from '../types/ReponseAppels';
+import type { ReponseDepannage } from '../types/ReponseDepannage';
 import type { DemandeSoutien } from '../types/DemandeSoutien';
 import type { DemandeEmbuscade } from '../types/DemandeEmbuscade';
 import type { DemandeDemiTour } from '../types/DemandeDemiTour';
@@ -287,6 +295,13 @@ export const api = {
   pillards: () => appel<Pillards>('GET', '/pillards'),
   /** Envoyer une flotte en escale raider une colonie de cette planète (D685). */
   raid: (demande: DemandeRaid) => appel<ReponseBase>('POST', '/raid', demande),
+  /** D1803 : la route directe et la route discrète d'un raid, avant de partir (les Raiders). */
+  routesRaid: (demande: DemandeRaid) => appel<RoutesRaid>('POST', '/raid/routes', demande),
+  /** D1804 : une salve du Lance-missiles sur une colonie d'une autre planète (les Raiders). */
+  frapper: (demande: DemandeFrappe) => appel<ReponseFrappe>('POST', '/frapper', demande),
+  /** D1821 : la même sur une structure de l'État d'une autre planète, et ce qu'on voit de ses structures. */
+  frapperStructure: (demande: DemandeFrappeStructure) => appel<ReponseFrappe>('POST', '/frapper-structure', demande),
+  cibles: (planete: string) => appel<Record<string, CibleVue>>('GET', `/cibles/${planete}`),
   /** D953 : les lignes des Superviseurs de ma planète, et mon abonnement. */
   lignes: () => appel<Lignes>('GET', '/lignes'),
   abonnerLignes: () => appel<ReponseBase>('POST', '/lignes/abonner'),
@@ -307,6 +322,9 @@ export const api = {
   /** Les pillards en route vers une base de la planète du joueur (D688). */
   menaces: () => appel<Menaces>('GET', '/menaces'),
   /** Une flotte armée part couper la route d'un pillard (D688). */
+  /** D1814 : les flottes de la planète qui appellent un Logistic, et en dépanner une. */
+  depannages: () => appel<ReponseAppels>('GET', '/depannages'),
+  depanner: (demande: DemandeDepannage) => appel<ReponseDepannage>('POST', '/depanner', demande),
   intercepter: (demande: DemandeInterception) => appel<ReponseBase>('POST', '/intercepter', demande),
   couvrir: (demande: DemandeCouverture) => appel<ReponseBase>('POST', '/couvrir', demande),
   soutenir: (demande: DemandeSoutien) => appel<ReponseBase>('POST', '/soutenir', demande),

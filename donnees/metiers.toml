@@ -1,0 +1,73 @@
+# D1800 (Preda, 23/12) : les métiers de trois ligues. « Le Raider est un attaquant, le Support est au contraire un
+# défenseur », « le Logistic va transporter, ravitailler, réparer les flottes ». Les avantages tout simples (butin, délai,
+# frais de port, débit, cadeaux) restent dans ligues.toml ; ici, les règles propres à chaque métier.
+# PROVISOIRE (Q-K350) : tous les chiffres.
+
+# --- Raider : « il va pouvoir mettre un peu plus de véhicules dans ses flottes », « va surtout piller les colonies de la
+# planète voisine », « dispose d'un bâtiment lance-missiles pour affaiblir le bouclier des colonies ou les flottes en
+# support », « va chercher à s'infiltrer sans se faire repérer par les Superviseurs », « il fait son beurre en vendant du
+# minerai exotique ».
+[raider]
+# D1801 : ses flottes portent vehicules_pct % de véhicules de plus que les places du Spatioport (arrondi au-dessus).
+vehicules_pct = 25.0
+# D1802 : pillard, il charge d'abord l'exotique de la planète, puis les autres minerais.
+exotique_d_abord = true
+
+# D1803 : la route discrète évite les Superviseurs qui voient ; elle fait au plus detour_max fois la route directe.
+[raider.route]
+detour_max = 2.5
+# Ce que coûte, en longueur, chaque unité de route sous les yeux d'un Superviseur (en plus d'elle-même).
+en_vue = 12.0
+# Elle roule aussi en silence : chaque Superviseur qui la voit n'a plus que reperage_pct % de sa chance habituelle, et la
+# flotte avance à allure_pct % de son allure.
+reperage_pct = 50.0
+allure_pct = 75.0
+
+# D1804 : le Lance-missiles frappe une colonie d'une autre planète qu'une flotte du Raider, en escale là-bas, lui désigne.
+# Une salve part d'un coup : salve missiles, plus un tous les salve_tous_les niveaux ; puis il recharge recharge_s.
+[raider.frappe]
+salve = 4
+salve_tous_les = 10
+recharge_s = 3600
+# Les PV de bouclier qu'ôte un missile, par point de sa puissance (60 et 100 selon sa génération).
+bouclier_par_puissance = 0.2
+
+# D1805 : l'attaque d'une mine de l'État ennemi rapporte de l'exotique, par point d'état qu'on lui ôte.
+[raider.mine]
+kg_par_point = 60.0
+
+# --- Support : « le joueur qui va défendre les colonies de sa planète », « chercher à intercepter, affaiblir les Raiders »,
+# « surveiller les zones où les Superviseurs ne peuvent rien détecter en y plaçant des plateformes », « il fait son beurre en
+# récupérant la marchandise volée », « il a des primes de sa ligue pour chaque % enlevé à la flotte assaillante lorsqu'il
+# défend une colonie de joueur », « la Capitale fait appel à lui pour venir en aide aux bastions ».
+[support]
+# D1810 : la prime de la ligue, en TX par point d'état qu'il ôte aux véhicules du pillard d'une autre colonie que la sienne
+# (100 points par véhicule). Toujours moins que ce que la réparation coûte au pillard (flottes.toml,
+# reparation_tx_par_point = 3) : deux joueurs d'accord y perdraient.
+prime_par_point_tx = 2.5
+
+# D1812 : une flotte arrêtée laisse sur place un Radar de sa soute : une plateforme de surveillance, avec le rayon de ce
+# Radar. Au plus nombre_max à la fois ; elle tient duree_s, puis son Radar est perdu.
+[support.plateforme]
+nombre_max = 3
+duree_s = 604800
+
+# D1813 : ce que la Capitale paie à ses flottes en soutien d'un bastion attaqué : les réparations de ce qu'elles y ont perdu
+# (au prix de flottes.toml, reparation_tx_par_point : ni gain ni perte), et une prime par point d'état que leur présence lui
+# a épargné et par bête de plus tombée grâce à elles. Mesuré au banc (banc_raider, soutien_d_un_bastion) : 380 bêtes couchent
+# presque toujours deux à huit véhicules ; sans les réparations, le Support y perdait à chaque fois.
+[support.bastion]
+tx_par_point = 150.0
+tx_par_bete = 12.0
+
+# --- Logistic : « le Logistic va transporter, ravitailler, réparer les flottes ».
+# D1814 : le dépannage : la flotte d'un voisin, arrêtée loin de sa base, l'appelle ; il la répare et la ravitaille sur place
+# avec ce qu'il a en soute, et le voisin le paie. Rien n'est créé. Une plaque se vend 91,5 TX et s'achète 120 : à 30 points
+# la plaque, un point coûte de 3 à 4 TX au Logistic, toujours plus que la prime du Support (2,5) : deux joueurs d'accord
+# n'y gagnent rien. À la base, réparer coûte 3 TX le point ; loin d'elle, un peu plus, sans le trajet.
+[logistic.depannage]
+points_par_plaque = 30.0
+tx_par_point = 5.0
+carburant_tx_kg = 0.6
+munitions_tx_kg = 1.5
+munitions_par_tourelle_kg = 50.0

@@ -18,6 +18,7 @@ import type { FichierEvenements } from "./FichierEvenements";
 import type { FichierFlottes } from "./FichierFlottes";
 import type { FichierLigues } from "./FichierLigues";
 import type { FichierMarcheNoir } from "./FichierMarcheNoir";
+import type { FichierMetiers } from "./FichierMetiers";
 import type { FichierMetropole } from "./FichierMetropole";
 import type { FichierMissions } from "./FichierMissions";
 import type { FichierObjets } from "./FichierObjets";
@@ -112,6 +113,10 @@ programmes: CatalogueProgrammes,
  * D1636 : les commandes spéciales de la ligue Worker (`donnees/speciales.toml`).
  */
 speciales: CatalogueSpeciales, 
+/**
+ * D1800 : les métiers du Raider, du Support et du Logistic (`donnees/metiers.toml`).
+ */
+metiers: FichierMetiers, 
 /**
  * D1651 : creuser sous la colonie, et le mécha (`donnees/excavation.toml`).
  */

@@ -12,6 +12,7 @@
   import { descriptionObjet, jeu, nomEmplacement, nomObjet } from '../../lib/base.svelte';
   import { AUTONOMIE_COURTE_H } from '../../lib/batiments';
   import { effetModuleTir } from '../../lib/tourelles';
+  import { arret } from '../../lib/missiles';
   import { aide, voies } from '../../lib/carnet.svelte';
   import { session } from '../../lib/etat.svelte';
   import { nomMecha, OBJET as MECHA, phraseObjet } from '../../lib/excavation';
@@ -58,6 +59,14 @@
     superviseur: 'Superviseur',
     colonie: 'Colonie',
     marche_noir: 'Camp du marché noir',
+  };
+  const ciblesMissiles: Record<string, string> = {
+    infrastructure: 'Mine, raffinerie, usine, habitations',
+    superviseur: 'Superviseur',
+    barrage: 'Barrage',
+    bastion: 'Bastion',
+    metropole: 'Métropole',
+    capitale: 'Capitale',
   };
   const sourcesTourelles: Record<string, string> = {
     colonie: 'celles de son Périmètre',
@@ -188,6 +197,8 @@
         ['reparation', 'Dégâts, réparation, désinfection'],
         ['kits', 'Caserne, Radar, Gare, Lance-missiles'],
         ['dome', 'Bouclier du Dôme'],
+        ['contremesures', 'Système contre-mesure'],
+        ['contremesures-etat', 'Contre-mesures de l’État'],
         ['radar', 'Radar du Périmètre'],
         ['lignes-perimetre', 'Lignes du Périmètre et modules de tir'],
         ['modules', 'Modules'],
@@ -274,6 +285,9 @@
       nom: 'Ligues et trains',
       articles: [
         ['ligues', 'Les cinq ligues'],
+        ['raider', 'Raider : attaquer et piller'],
+        ['support', 'Support : intercepter et défendre'],
+        ['depannage', 'Logistic : dépanner les flottes'],
         ['fret', 'Bourse de fret'],
         ['train', 'Le train des Logisticiens'],
         ['lignes', 'Lignes des Superviseurs'],
@@ -645,15 +659,44 @@
           <p><b>Désinfecter</b> : une horde qui fait tomber la base à 0 % infeste un de ses bâtiments (jamais le Commandement, la Centrale ni l’Entrepôt) ; la colonie, elle, ne passe jamais à l’Essaim. Le bâtiment infesté ne fonctionne plus ; il ne se reprend pas contre des TX : l’équipe de maintenance remet d’abord la base en état, puis le désinfecte, lentement : {nombre(c.production.commandement.purge_pct_h)} points par heure et par robot.</p>
         </article>
         <article id="wiki-kits">
-          <h4>Caserne, Radar, Gare, Lance-missiles<small>D1333 · D1337 · D1338 · D1339 · D1403</small></h4>
+          <h4>Caserne, Radar, Gare, Lance-missiles<small>D1333 · D1337 · D1338 · D1339 · D1403 · D1818</small></h4>
           <p>Quatre bâtiments de colonie en kit, vendus à la Métropole. La Caserne pour toutes les colonies : elle forme {nombre(c.batiments.regles.caserne_recrues_h * 24, 1)} recrues par jour (+ {nombre(c.batiments.regles.caserne_recrues_par_niveau * 100)} % par niveau), en garde {nombre(c.batiments.regles.caserne_recrues_max)} (+ {nombre(c.batiments.regles.caserne_recrues_max_par_niveau)} par niveau), et un Marine en prend {nombre(c.batiments.regles.caserne_recrues_par_unite)}, le Radar et la Gare aux seuls Logisticiens (la Gare : leur train et leurs commandes de fret, en cours ou à prendre, se gèrent depuis elle et seulement elle ; le Quai garde les envois de chacun), le Lance-missiles aux seuls Raiders.</p>
-          <p>Le Radar élargit le rayon de vue de la base. Le Lance-missiles se charge de missiles d’assaut et de contre-mesures : il frappe une couvée à moins de {nombre(c.batiments.regles.lance_missiles_portee_u * c.flottes.regles.km_par_u)} km (+ {nombre(c.batiments.regles.lance_missiles_portee_par_niveau_u * c.flottes.regles.km_par_u)} km par niveau), sans pouvoir la raser seul ; contre une horde qui attaque la colonie, ses missiles partent d’eux-mêmes au début du combat.</p>
+          <p>Le Radar élargit le rayon de vue de la base. Le Lance-missiles se charge de missiles d’assaut, depuis sa page ou la fiche du missile (les contre-mesures n’y vont plus : elles sont au Périmètre, D1818) : il frappe une couvée à moins de {nombre(c.batiments.regles.lance_missiles_portee_u * c.flottes.regles.km_par_u)} km (+ {nombre(c.batiments.regles.lance_missiles_portee_par_niveau_u * c.flottes.regles.km_par_u)} km par niveau), sans pouvoir la raser seul ; contre une horde qui attaque la colonie, ses missiles partent d’eux-mêmes au début du combat.</p>
         </article>
         <article id="wiki-dome">
           <h4>Bouclier du Dôme<small>D627 · D974 · D1120</small></h4>
           <p>La catégorie Bouclier du Périmètre ; elle ne prend pas de ligne (D1548). Ses {c.production.perimetre.dome_places} places (une de plus tous les {c.production.perimetre.dome_places_tous_les} niveaux du Périmètre) reçoivent des <b>générateurs de bouclier</b> (Defense Steel) ; chacun donne des PV au bouclier, une recharge par heure et une consommation : {c.production.perimetre.generateur.map((g) => `${nomObjet(g.id)} ${nombre(g.pv)} PV, +${nombre(g.recharge_pv_h, 1)} PV/h, ${nombre(g.mw)} MW, ${nombre(g.achat)} TX`).join(' · ')}. Allumé, le bouclier prend les dégâts d’une horde ou d’un raid avant la base (1 PV = 1 point de dégâts), tant qu’il a des PV. Il se recharge toujours, {nombre(c.production.perimetre.recharge_eteint, 1)} fois plus vite <b>éteint</b>. La base arrive avec un générateur Gen I dans le Dôme. Dans le replay d’un combat (D1445), il a sa propre barre et reçoit les
       coups en premier.</p>
-          <p><b>La base et ses tourelles ne font qu’un</b> (D1454) : une seule santé. Chaque tourelle du Périmètre ou louée y ajoute {nombre(c.flottes.combat.defense.pv_tourelle)} (la colonie seule : 18 à 120 selon son niveau) et tire tant que la base tient ; l’ennemi ne vise plus les tourelles à part, seulement le bouclier, puis la base (et les gardes). Dans le replay (D1455), chaque unité est montrée par un groupe (un Grouillant : huit) qui se vide à mesure qu’elle perd sa santé ; le calcul, lui, compte toujours une unité.</p>
+          <p><b>La base et ses tourelles ne font qu’un</b> (D1454) : une seule santé. Chaque tourelle du Périmètre ou louée y ajoute {nombre(c.flottes.combat.defense.pv_tourelle)} (la colonie seule : 18 à 120 selon son niveau) et tire tant que la base tient ; l’ennemi ne vise plus les tourelles à part, seulement le bouclier, puis la base (et les gardes). Dans le replay (D1455), chaque unité est montrée par un groupe (un Grouillant : huit) qui se vide à mesure qu’elle perd sa santé ; le calcul, lui, compte toujours une unité. Chaque tourelle y tire selon son type d’attaque (D1719, D1720) ; à court de munitions, elle se tait.</p>
+        </article>
+        <article id="wiki-contremesures">
+          <h4>Système contre-mesure<small>D1817 à D1819</small></h4>
+          <p>La catégorie du Périmètre qui arrête les missiles des Raiders ; sans ligne, comme le bouclier, et présentée comme lui. Son magasin, à part des munitions des tourelles, tient {c.production.perimetre.contremesures.places} missiles contre-mesure, un de plus tous les {c.production.perimetre.contremesures.places_tous_les} niveaux du Périmètre. Gen I et II, faites à l’Assembleuse. Il se ravitaille depuis l’Entrepôt, d’un bouton ou depuis la fiche de la contre-mesure.</p>
+          <p>Armé (de base) et chargé, il consomme {nombre(c.production.perimetre.contremesures.mw)} MW et part de lui-même : <b>une contre-mesure par missile</b> qui arrive, sur le bouclier ou sur les flottes en renfort, la plus haute génération d’abord. Il répond aussi aux missiles que porte une flotte venue raider la colonie. Vide ou désarmé, tout passe. Un Périmètre pris par l’Essaim ne tire pas.</p>
+          <table>
+            <thead><tr><th>Contre-mesure</th>{#each c.flottes.combat.missiles.assaut as m, i (m)}<th>contre un missile Gen {['I', 'II', 'III', 'IV', 'V'][i]}</th>{/each}</tr></thead>
+            <tbody>
+              {#each c.flottes.combat.missiles.contremesures as cm, j (cm)}
+                <tr><td>Gen {['I', 'II', 'III', 'IV', 'V'][j]}</td>{#each c.flottes.combat.missiles.assaut as m, i (m)}<td>{nombre(arret(c, j + 1, i + 1))} %</td>{/each}</tr>
+              {/each}
+            </tbody>
+          </table>
+          <p>Le journal du défenseur dit ce qui a été arrêté, et prévient quand le magasin est à sec. Le Raider voit d’avance si le système est armé, pas ce qu’il contient. Contre une horde, il ne sert pas : elle ne tire pas de missile. PROVISOIRE : chiffres dans <b>donnees/production.toml</b> ([perimetre.contremesures]) et <b>donnees/flottes.toml</b> ([combat.missiles]).</p>
+        </article>
+        <article id="wiki-contremesures-etat">
+          <h4>Contre-mesures de l’État<small>D1820 · D1821</small></h4>
+          <p>Un Raider peut tirer ses salves sur les structures de l’État d’une autre planète. Bastions, Superviseurs, Métropoles, Capitale et barrages peuvent recevoir des contre-mesures ; mines, raffineries, usines et habitations restent <b>sans protection</b>. D’où des cibles faciles et des cibles difficiles. Ce qu’un missile ôte à chacune, l’état sous lequel les missiles ne peuvent plus rien, et les contre-mesures qu’elle peut tenir :</p>
+          <table>
+            <thead><tr><th>Cible</th>{#each c.flottes.combat.missiles.assaut as m, i (m)}<th>Gen {['I', 'II', 'III', 'IV', 'V'][i]}</th>{/each}<th>Seuil</th><th>Places</th></tr></thead>
+            <tbody>
+              {#each c.flottes.combat.missiles.cibles as x (x.sorte)}
+                <tr><td>{ciblesMissiles[x.sorte] ?? x.sorte}</td>{#each x.pct as p, i (i)}<td>−{nombre(p, 1)} %</td>{/each}<td>{nombre(x.plancher_pct)} %</td><td>{x.places || 'aucune'}</td></tr>
+              {/each}
+            </tbody>
+          </table>
+          <p>Sous le seuil, il faut y envoyer une flotte. Un barrage ne cède donc jamais aux missiles seuls.</p>
+          <p><b>Les poser</b> : une flotte arrêtée devant la structure y laisse ses missiles contre-mesure, tout ce qui tient, la plus haute génération d’abord. Le Trésor de la planète paie {c.flottes.combat.missiles.prime_tx.map((p, i) => `${nombre(Number(p))} TX par Gen ${['I', 'II', 'III', 'IV', 'V'][i]}`).join(', ')}, dans la limite de sa caisse. Elles sont à l’État : personne ne les reprend. Une structure tombée, infestée ou prise par l’Essaim ne tire pas.</p>
+          <p>Le système part de lui-même, contre une salve comme contre les missiles d’une flotte qui attaque. Le Raider voit d’avance l’état de la cible et si elle est armée, pas combien elle en a. PNN annonce chaque salve à la planète visée. PROVISOIRE : chiffres dans <b>donnees/flottes.toml</b> ([[combat.missiles.cibles]]).</p>
         </article>
         <article id="wiki-lignes-perimetre">
           <h4>Lignes du Périmètre et modules de tir<small>D1548 · D1551</small></h4>
@@ -1126,9 +1169,9 @@
           <p>Les unités sortent du vrai stock du nid. La toxine les rend folles : elles courent {nombre(c.missions.toxine.course)} fois plus vite qu’une horde qui marche, et arrivent {nombre(c.missions.toxine.trajet_max_h)} h après leur départ au plus tard. Une seule horde à la fois ; elle compte comme l’attaque du jour. Pendant {nombre(c.missions.toxine.repit_h)} h, ce nid ne frappe plus son bastion. Chiffres dans <b>donnees/missions.toml</b>. PROVISOIRE.</p>
         </article>
         <article id="wiki-missiles">
-          <h4>Missiles<small>D982 · D1339</small></h4>
-          <p>Le <b>Lance-missiles</b> de la colonie (kit réservé aux Raiders) tire des <b>missiles d’assaut</b> et des <b>contre-mesures</b>, Gen I et II, fabriqués par les Workers.</p>
-          <p>Au début d’un combat, chaque missile d’assaut part sur l’ennemi debout le plus solide ({c.flottes.combat.missiles.puissance.map((p) => nombre(p)).join(' / ')} points de dégâts selon la génération, attaque {attaques[c.flottes.combat.missiles.attaque]}) ; il ne rate pas. Une contre-mesure du camp visé part à sa rencontre et l’arrête {nombre(c.flottes.combat.missiles.interception_pct)} fois sur 100 à génération égale, {nombre(c.flottes.combat.missiles.ecart_pct)} de plus (ou de moins) par génération d’écart. Missiles tirés et contre-mesures parties sont perdus.</p>
+          <h4>Missiles<small>D982 · D1339 · D1816 · D1818</small></h4>
+          <p>Le <b>Lance-missiles</b> de la colonie (kit réservé aux Raiders) tire des <b>missiles d’assaut</b> faits à l’Assembleuse, en deux générations : Gen I (puissance {nombre(c.flottes.combat.missiles.puissance[0])}) et Gen II (puissance {nombre(c.flottes.combat.missiles.puissance[1])}). Le Raider choisit celle qui part, sur une couvée comme sur une colonie ; une salve est d’une seule génération. Dans le replay, elles se ressemblent.</p>
+          <p>Au début d’un combat, chaque missile d’assaut part sur l’ennemi debout le plus solide ({c.flottes.combat.missiles.puissance.map((p) => nombre(p)).join(' / ')} points de dégâts selon la génération, attaque {attaques[c.flottes.combat.missiles.attaque]}) ; il ne rate pas. Contre une horde, tous les missiles chargés partent, les deux générations ensemble. Ceux qui visent une colonie ou une structure de l’État peuvent être arrêtés par son <b>système contre-mesure</b> (articles à part). Missiles tirés et contre-mesures parties sont perdus.</p>
         </article>
         <article id="wiki-equilibre">
           <h4>Équilibrage des classes<small>D1108 · D1111</small></h4>
@@ -1360,6 +1403,26 @@
             </tbody>
           </table>
           <p>La cinquième ligue. « Trader finance, Worker crée, Logistique amène, Support protège, Raider attaque. » Les Superviseurs sont des gares ; le Logistic y fait rouler un train (une locomotive et des wagons, fabriqués par les Workers au Chantier) plus vite que tout véhicule.</p>
+        </article>
+        <article id="wiki-raider">
+          <h4>Raider : attaquer et piller<small>D1800 à D1805 · D1816 · D1821</small></h4>
+          <p>L’attaquant. Ses flottes portent <b>{nombre(c.metiers.raider.vehicules_pct)} % de véhicules de plus</b> que les places du Spatioport (arrondi au-dessus). Il vit du minerai exotique des autres planètes : en raid, il le charge d’abord, avant les autres minerais.</p>
+          <p><b>Route discrète</b> : au départ d’un raid, il compare la ligne droite et la route discrète, avec la durée et la chance d’être repéré de chacune. La route discrète contourne les Superviseurs (au plus {nombre(c.metiers.raider.route.detour_max, 1)} fois la route directe) et la flotte y roule en silence : chaque Superviseur garde {nombre(c.metiers.raider.route.reperage_pct)} % de sa chance de la repérer, et elle avance à {nombre(c.metiers.raider.route.allure_pct)} % de son allure. Les plateformes du Support n’y sont jamais annoncées.</p>
+          <p><b>Salve du Lance-missiles</b> : une flotte à lui, en escale sur la planète, désigne une colonie ; la salve part sur son bouclier ou sur les flottes en renfort, dans la génération choisie. {c.metiers.raider.frappe.salve} missiles, un de plus tous les {c.metiers.raider.frappe.salve_tous_les} niveaux, recharge {duree(c.metiers.raider.frappe.recharge_s)}. Un missile ôte {nombre(c.metiers.raider.frappe.bouclier_par_puissance, 1)} PV de bouclier par point de puissance ({c.flottes.combat.missiles.puissance.map((p, i) => `Gen ${['I', 'II', 'III', 'IV', 'V'][i]} : ${nombre(p * c.metiers.raider.frappe.bouclier_par_puissance)} PV`).join(', ')}) ; le système contre-mesure de la colonie en arrête. La même salve peut viser une structure de l’État ennemi (article « Contre-mesures de l’État »). <b>Replay</b> (D1720) : la salve se montre dès qu’elle est tirée, et se revoit depuis l’Historique, chez le tireur comme chez la cible. Le serveur garde ses comptes, pas l’ordre des missiles arrêtés.</p>
+          <p><b>Mine ennemie</b> : {nombre(c.metiers.raider.mine.kg_par_point)} kg d’exotique par point d’état ôté, dans la limite de la soute et de ce que la mine a en stock.</p>
+        </article>
+        <article id="wiki-support">
+          <h4>Support : intercepter et défendre<small>D1810 à D1813</small></h4>
+          <p>Le défenseur. Sa ligue lui paie <b>{nombre(c.metiers.support.prime_par_point_tx, 1)} TX par point d’état</b> ôté aux véhicules d’un pillard (100 points par véhicule), en interception ou en renfort chez un voisin ; rien quand il défend sa propre base. C’est moins que ce que la réparation coûte au pillard ({nombre(c.flottes.combat.reparation_tx_par_point)} TX) : deux joueurs d’accord y perdent.</p>
+          <p><b>Marchandise reprise</b> : si le pillard rentre chargé et s’échappe, il en laisse la même part que l’état perdu. Détruit, il laisse tout, comme avec les autres ligues.</p>
+          <p><b>Plateforme de surveillance</b> : arrêtée hors de la base, une flotte laisse un Radar de sa soute. Il voit les pillards dans son rayon pour toute la planète. {c.metiers.support.plateforme.nombre_max} à la fois, {duree(c.metiers.support.plateforme.duree_s)} chacune, jamais à moins d’un demi-rayon l’une de l’autre ; le Radar est perdu à la fin.</p>
+          <p><b>Appel de la Capitale</b> : sa flotte en soutien d’un bastion attaqué par une horde touche ses réparations, {nombre(c.metiers.support.bastion.tx_par_point)} TX par point d’état épargné au bastion et {nombre(c.metiers.support.bastion.tx_par_bete)} TX par bête de plus abattue. Le serveur rejoue le combat sans elle pour savoir ce qu’elle a changé.</p>
+        </article>
+        <article id="wiki-depannage">
+          <h4>Logistic : dépanner les flottes<small>D1814</small></h4>
+          <p>Une flotte arrêtée loin de sa base, abîmée ou presque vide, peut <b>appeler un Logistic</b>. Le prix au plus est affiché avant l’appel. Les Logistic de la planète la voient sur la carte ; l’un d’eux la rejoint et la dépanne avec ce qu’il a en soute.</p>
+          <p>Une plaque rend {nombre(c.metiers.logistic.depannage.points_par_plaque)} points d’état. La flotte paie {nombre(c.metiers.logistic.depannage.tx_par_point)} TX le point (contre {nombre(c.flottes.combat.reparation_tx_par_point)} à la base), {nombre(c.metiers.logistic.depannage.carburant_tx_kg, 1)} TX le kg de carburant, {nombre(c.metiers.logistic.depannage.munitions_tx_kg, 1)} TX le kg de munitions, jusqu’à {nombre(c.metiers.logistic.depannage.munitions_par_tourelle_kg)} kg par tourelle.</p>
+          <p>Les TX passent d’un joueur à l’autre, rien n’est créé. D’abord les dégâts, puis le carburant, puis les munitions, tant que la flotte peut payer. Repartie, elle n’appelle plus.</p>
         </article>
         <article id="wiki-fret">
           <h4>Bourse de fret<small>D945</small></h4>

@@ -311,6 +311,10 @@ pub enum Action {
     /// D1339 : le Lance-missiles de la colonie tire un missile d'assaut sur une couvée à portée.
     TirerMissile {
         ruche: usize,
+        /// D1816 : la génération du missile ; aucune : la plus haute chargée.
+        #[serde(default)]
+        #[ts(optional)]
+        generation: Option<u8>,
     },
     /// D988 : lancer une recherche (profondeur de l'Excavation, nappe de la Centrale).
     Rechercher {
@@ -414,6 +418,12 @@ pub enum Action {
         /// `bastion:3`, `metropole:x`, `capitale`.
         structure: String,
     },
+    /// D1820 : poser sur une structure de l'État les missiles contre-mesure d'une flotte arrêtée devant.
+    InstallerContremesures {
+        flotte: usize,
+        /// `bastion:3`, `superviseur:1`, `metropole:x`, `capitale`, `infra:barrage_1`.
+        structure: String,
+    },
     /// D1461 : mettre en vente un objet de la soute de ma station marchande, à ce prix par unité ; sans prix, le retirer.
     FixerPrix {
         flotte: usize,
@@ -429,6 +439,15 @@ pub enum Action {
     /// D976 : vider le Réservoir de la flotte dans la Cuve (le carburant va d'abord à la Centrale, comme au déchargement).
     ViderReservoir {
         flotte: usize,
+    },
+    /// D1812 : la flotte arrêtée laisse là un Radar de sa soute : une plateforme de surveillance (les Supports).
+    PoserPlateforme {
+        flotte: usize,
+    },
+    /// D1814 : la flotte, arrêtée loin de la base, appelle un Logistic, ou retire son appel.
+    AppelerDepannage {
+        flotte: usize,
+        oui: bool,
     },
     /// Récupérer le point d'intérêt où la flotte est arrêtée (D611) : son contenu va en soute.
     RecupererInteret {
@@ -594,6 +613,18 @@ pub enum Action {
     /// Allumer ou éteindre le bouclier dôme du Périmètre (D627).
     Bouclier {
         actif: bool,
+    },
+    /// D1817 : armer ou désarmer le système contre-mesure du Périmètre, le ravitailler depuis l'Entrepôt, ou l'y vider.
+    ArmerContremesures {
+        actif: bool,
+    },
+    ChargerContremesures {
+        objet: String,
+        quantite: usize,
+    },
+    RetirerContremesures {
+        objet: String,
+        quantite: usize,
     },
     /// D1525 : présenter un montage à une épreuve de l'Ordre des Bénédictrices.
     PresenterEpreuve {
@@ -1002,6 +1033,18 @@ pub enum Refus {
     NiveauMax,
     NiveauMin,
     RechargeEnCours,
+    /// D1812 : déjà trop de plateformes de surveillance.
+    PlateformesMax,
+    /// D1812 : une de ses plateformes surveille déjà cet endroit.
+    DejaSurveille,
+    /// D1812 : pas de Radar dans la soute de cette flotte.
+    RadarManquant,
+    /// D1814 : cette flotte n'appelle plus de Logistic (repartie, ou déjà dépannée).
+    DepannageFini,
+    /// D1814 : rien d'utile à cette flotte dans la soute du Logistic.
+    RienPourElle,
+    /// D1814 : le propriétaire de la flotte n'a plus de TX pour payer.
+    VoisinSansTx,
     /// On ne change de ligue qu'une fois tous les 7 jours (D584).
     LigueTropTot,
     /// Les ligues s'ouvrent à la moitié du jeu : Commandement au niveau voulu (D614).
@@ -1599,7 +1642,7 @@ pub fn accepte(d: &Donnees, batiment: IdBatiment, objet: &str) -> bool {
             .iter()
             .any(|r| r.entrees.iter().any(|i| i.objet == objet)),
         IdBatiment::Recycleur => p.recycleur.broyables.iter().any(|b| b == objet),
-        // D1339 : le Lance-missiles prend ses missiles d'assaut et ses contre-mesures.
+        // D1339 : le Lance-missiles prend ses missiles d'assaut (D1818 : plus de contre-mesures).
         IdBatiment::LanceMissiles => crate::missiles::colonie::accepte(d, objet),
         // D1435 : le Périmètre garde les munitions que tirent ses tourelles.
         IdBatiment::Perimetre => crate::armes::est_munition(&d.flottes.tourelles, objet),
@@ -3142,7 +3185,9 @@ fn appliquer(
             if *position >= etat.hangar.len() {
                 return Err(Refus::EmplacementVide);
             }
-            if vaisseaux_en_flotte(etat) >= places_hangar(d, etat) {
+            if vaisseaux_en_flotte(etat)
+                >= crate::metiers::vehicules_max(d, etat, places_hangar(d, etat))
+            {
                 return Err(Refus::PlusDePlace);
             }
             let base = etat.position(d);
@@ -4230,8 +4275,8 @@ fn appliquer(
             objet,
             quantite,
         } => crate::infrastructures::acheter(d, etat, *flotte, mine, objet, *quantite, maintenant),
-        Action::TirerMissile { ruche } => {
-            crate::missiles::colonie::tirer(d, etat, *ruche, maintenant).map(|_| ())
+        Action::TirerMissile { ruche, generation } => {
+            crate::missiles::colonie::tirer(d, etat, *ruche, *generation, maintenant).map(|_| ())
         }
         Action::Rechercher { recherche, louer } => {
             crate::recherches::lancer(d, etat, recherche, *louer, maintenant)
@@ -4295,6 +4340,9 @@ fn appliquer(
         }
         Action::LivrerRations { flotte, structure } => {
             crate::vivres::livrer(d, etat, *flotte, structure, maintenant)
+        }
+        Action::InstallerContremesures { flotte, structure } => {
+            crate::contremesures_etat::installer(d, etat, *flotte, structure, maintenant)
         }
         Action::FixerPrix {
             flotte,
@@ -4466,6 +4514,12 @@ fn appliquer(
             recuperer_dans(d, etat, *flotte, &point)
         }
 
+        Action::PoserPlateforme { flotte } => {
+            crate::metiers::poser_plateforme(d, etat, *flotte, maintenant)
+        }
+        Action::AppelerDepannage { flotte, oui } => {
+            crate::depannages::appeler(d, etat, *flotte, *oui)
+        }
         Action::PoserTourelle { objet, ligne } => {
             if !etat.connecte(IdBatiment::Perimetre) {
                 return Err(Refus::DemandeInvalide);
@@ -4484,6 +4538,19 @@ fn appliquer(
             }
             etat.bouclier = *actif;
             Ok(())
+        }
+        Action::ArmerContremesures { actif } => {
+            if etat.tutoriel < TUTO_LIBRE || !etat.connecte(IdBatiment::Perimetre) {
+                return Err(Refus::DemandeInvalide);
+            }
+            etat.contremesures_coupees = !*actif;
+            Ok(())
+        }
+        Action::ChargerContremesures { objet, quantite } => {
+            crate::contremesures::charger(d, etat, objet, *quantite)
+        }
+        Action::RetirerContremesures { objet, quantite } => {
+            crate::contremesures::retirer(etat, objet, *quantite)
         }
         Action::PresenterEpreuve { piece, montage } => {
             crate::epreuves::presenter(d, etat, piece, montage, maintenant)
@@ -5726,7 +5793,9 @@ fn verifier_retrogradation(
             let libres = (regles.flottes(nouveau) as usize)
                 .saturating_sub(usize::from(etat.train.is_some()));
             let formees = etat.flottes.iter().skip(libres);
-            if etat.hangar.len().max(vaisseaux_en_flotte(etat)) > regles.places(nouveau)
+            let places = regles.places(nouveau);
+            if etat.hangar.len() > places
+                || vaisseaux_en_flotte(etat) > crate::metiers::vehicules_max(d, etat, places)
                 || formees.into_iter().any(|f| !f.vaisseaux.is_empty())
             {
                 return occupe;
@@ -8059,17 +8128,29 @@ mod tests {
         debut.tutoriel = TUTO_VENDRE_MINERAI;
         assert!(jouer(&mut debut, &rejoindre(Ligue::Raider), T0).is_err());
         assert_eq!(debut.ligue, None);
-        // D593 : un Raider reçoit un Chasseur, un Support un Ravitailleur, une seule fois.
+        // D593, D1815 : un Raider et un Support reçoivent chacun un Chasseur, un Logistic un Ravitailleur, une seule fois.
         let mut raider = base();
         mi_jeu(&mut raider);
         let chasseurs = raider.stock("chasseur");
         jouer(&mut raider, &rejoindre(Ligue::Raider), T0).unwrap();
         assert_eq!(raider.stock("chasseur"), chasseurs + 1.0);
-        let ravitailleurs = raider.stock("ravitailleur");
         jouer(&mut raider, &rejoindre(Ligue::Support), semaine).unwrap();
+        assert_eq!(raider.stock("chasseur"), chasseurs + 2.0);
+        let ravitailleurs = raider.stock("ravitailleur");
+        jouer(
+            &mut raider,
+            &rejoindre(Ligue::Logistic),
+            semaine + 7 * 86_400,
+        )
+        .unwrap();
         assert_eq!(raider.stock("ravitailleur"), ravitailleurs + 1.0);
-        jouer(&mut raider, &rejoindre(Ligue::Raider), semaine + 7 * 86_400).unwrap();
-        assert_eq!(raider.stock("chasseur"), chasseurs + 1.0);
+        jouer(
+            &mut raider,
+            &rejoindre(Ligue::Raider),
+            semaine + 14 * 86_400,
+        )
+        .unwrap();
+        assert_eq!(raider.stock("chasseur"), chasseurs + 2.0);
     }
 
     /// Les données du jeu sans cours du jour ni taxe sur les combustibles : les prix de base (D582).

@@ -3,7 +3,7 @@
   // La vue Planète (maquette Planete, D78 à D90, D541) : la carte de Teide, ses repères, les trois
   // niveaux de zoom, les coordonnées, les filtres et la légende. Les bords de la carte sont reliés.
   import { untrack } from 'svelte';
-  import { arrivees as flottesArrivees } from '../../lib/arrivees';
+  import { arrivees as flottesArrivees, rayonPlateforme } from '../../lib/arrivees';
   import { avisToxine, doseAuNid } from '../../lib/toxine.svelte';
   import { agir, apercuTrajet, bilanCarburant, casesAtteignables, casesCrue, demander, heure, jeu, nomObjet, objetCompte, publics } from '../../lib/base.svelte';
   import {
@@ -43,21 +43,25 @@
     liquides,
     refusDepart,
     nomLieu,
-    partRaid,
+    placeRaid,
     placeDe,
     poursuivantes,
     surPlace,
     vitesseRoute,
     vole,
   } from '../../lib/flottes';
+  import RaiderColonie from './RaiderColonie.svelte';
   import type { Colonie } from '../../types/Colonie';
   import type { EtatSuperviseur } from '../../types/EtatSuperviseur';
   import type { Menace } from '../../types/Menace';
+  import type { AppelDepannage } from '../../types/AppelDepannage';
+  import type { Plateforme } from '../../types/Plateforme';
+  import { appels, cleAppel, depanner, direBesoins, peutAider, prixAu } from '../../lib/depannages.svelte';
   import { IMAGES } from '../../lib/images';
   import type { Butin } from '../../types/Butin';
   import type { CampNoir } from '../../types/CampNoir';
   import type { Flotte } from '../../types/Flotte';
-  import { JEU_PAR_REEL, de, duree, dureeJeu, dureeJeuReel, nombre, poids, rebours, remplir, tauxFixe } from '../../lib/format';
+  import { JEU_PAR_REEL, de, duree, dureeJeu, dureeJeuReel, nombre, poids, rebours, remplir, taux, tauxFixe } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { fondDe } from '../../lib/images-carte';
@@ -97,10 +101,13 @@
   import type { Trajet } from '../../types/Trajet';
   import type { Voisin } from '../../types/Voisin';
   import type { TrainVu } from '../../types/TrainVu';
+  import type { CibleVue } from '../../types/CibleVue';
   import type { FicheInfrastructure } from '../../types/FicheInfrastructure';
   import type { PilleurVu } from '../../types/PilleurVu';
   import type { VueBase } from '../../types/VueBase';
+  import { magasinEtat } from '../../lib/missiles';
   import MarcheVille from './MarcheVille.svelte';
+  import RaiderStructure from './RaiderStructure.svelte';
   import Ordres from './Ordres.svelte';
   import Attaque from './Attaque.svelte';
   import AttaquerRuche from './AttaquerRuche.svelte';
@@ -186,6 +193,8 @@
     const visitee = planete;
     // D1452 : relues quand un raid part ou s'achève : le délai avant d'y revenir a changé.
     void enRaid.length;
+    // D1804 : et après une salve de mon Lance-missiles, sa défense.
+    void vue.etat.frappe_le;
     void api
       .colonies(visitee)
       .then((r) => {
@@ -226,6 +235,21 @@
         if (ici === planete) fichesInfra = Object.fromEntries(r.map((f) => [f.id, f]));
       })
       .catch(() => (fichesInfra = {}));
+  });
+  // D1821 : les structures de l'État de la planète visitée, comme cibles : leur état, leur système contre-mesure, et ses bastions.
+  let cibles = $state<Record<string, CibleVue>>({});
+  $effect(() => {
+    if (!visite || !libreCarte) return;
+    const visitee = planete;
+    // Relues après une salve, et quand une de mes flottes part ou revient.
+    void vue.etat.frappe_le;
+    void enRaid.length;
+    void api
+      .cibles(visitee)
+      .then((r) => {
+        if (visitee === planete) cibles = r;
+      })
+      .catch(() => (cibles = {}));
   });
   /** D1458 : l'état d'un barrage, et sa crue s'il a cédé. */
   function texteBarrage(f: FicheInfrastructure): string {
@@ -331,7 +355,8 @@
   function texteSup(i: number): string {
     if (prises.has(`superviseur:${i}`)) return `${details.superviseur} ${tr.prise_essaim}`;
     const e = etatsSup[i];
-    if (!e || e.pct >= 100) return details.superviseur;
+    // En visite, son état est sur la ligne de sa défense (D1821).
+    if (!e || e.pct >= 100 || (visite && !e.infeste)) return details.superviseur;
     const etat = e.infeste ? tr.superviseur_hs : remplir(tr.etat_superviseur, { pct: Math.round(e.pct) });
     return `${details.superviseur} ${etat}`;
   }
@@ -347,6 +372,13 @@
       () => api.saboter({ flotte: numero, planete, superviseur: 0, cible }),
       remplir(tr.sabote_structure, { nom: nomFlotte(vue, numero), cible: nomStructure(cible) }),
     );
+  }
+  /** D1821 : une de mes flottes est en escale là-bas : elle désigne les cibles à mon Lance-missiles. */
+  const observee = $derived(visite && flottesFormees(vue).some((f) => villesIci.includes(escale(f.flotte, vue.maintenant) ?? '')));
+  /** La structure de l'État que montre la fiche, sur la planète visitée ou la sienne : sa clé. */
+  function cleStructure(f: NonNullable<typeof fiche>): string | null {
+    if (f.infra === 'mine' || f.infra === 'barrage') return `infra:${f.id}`;
+    return soutenable(f)?.cle ?? null;
   }
   /** L'état d'une Métropole ou de la Capitale sabotée (D829), s'il n'est pas à 100 %. */
   function etatStructure(cible: string): string | null {
@@ -374,9 +406,6 @@
   }
   /** D952 : mes flottes parties piller un train de cette planète. */
   const enPillage = $derived(visite ? flottesFormees(vue).filter((f) => f.flotte.saut?.pillage && villesIci.includes(f.flotte.saut.ville)) : []);
-  async function raider(numero: number, c: Colonie): Promise<void> {
-    await demander(() => api.raid({ flotte: numero, base: c.nom }), remplir(tr.parti, { nom: nomFlotte(vue, numero), cible: c.nom }));
-  }
   // Les pillards en route vers une base de la planète (D688) : le sonar des Superviseurs ne les montre
   // que dans leur rayon (D826), et un colon d'ici peut leur couper la route. Ils roulent vite : relus toutes les 10 s.
   const ti = textes.jeu.interception;
@@ -446,7 +475,7 @@
     // D1458 : ni l'Iris, ni une mine, ni un barrage (le bouton y envoyait la flotte à la Capitale).
     if (f.infra) return null;
     if (f.bastion !== undefined) return { cle: `bastion:${f.bastion}`, nom: f.nom };
-    if (f.couche === 'superviseur') {
+    if (f.couche === 'superviseur' && !f.plateforme) {
       const cle = `superviseur:${Number(f.id.slice('superviseur'.length))}`;
       return { cle, nom: nomStructure(cle) };
     }
@@ -458,6 +487,10 @@
   async function couperHorde(numero: number, horde: number): Promise<void> {
     await agir({ type: 'intercepter_horde', flotte: numero, horde }, remplir(th.interception_lancee, { nom: nomFlotte(vue, numero) }));
   }
+  // D1812 : les plateformes de surveillance du Support : un Radar de la soute, laissé là où la flotte s'arrête.
+  const tpl = textes.jeu.plateforme;
+  const td = textes.jeu.depannage;
+  const plateformes = $derived(visite ? [] : (vue.etat.plateformes ?? []).filter((p) => p.fin > instant));
   // L'embuscade (D691, D52) : sur un point choisi, la flotte attend le premier pillard qui passe.
   const te = textes.jeu.embuscade;
   async function embusquer(numero: number, [x, y]: Point): Promise<void> {
@@ -504,6 +537,10 @@
     trainVu?: TrainVu;
     /** D1165 : une infrastructure de l'État abîmée. */
     abimee?: boolean;
+    /** D1814 : la flotte d'un voisin qui appelle un Logistic. */
+    appel?: AppelDepannage;
+    /** D1812 : une de mes plateformes de surveillance. */
+    plateforme?: Plateforme;
     /** Un pillard en route vers une base d'ici (D688). */
     menace?: Menace;
     /** D957 : un pilleur d'une autre planète en route vers un train d'ici. */
@@ -611,6 +648,12 @@
           sorte: f.sorte,
           abimee: f.etat_pct < 99.5,
         })),
+        // D1821 : ses bastions, des cibles aussi.
+        ...Object.entries(cibles).flatMap(([cle, c]) =>
+          c.bastion
+            ? [{ id: cle.replace(':', ''), couche: 'front' as const, nom: c.bastion[0], point: c.bastion[1] as Point, texte: details.front, bastion: Number(cle.slice('bastion:'.length)) }]
+            : [],
+        ),
         ...autre.metropoles.map((point, i) => ({
           id: villesAutre[i] ?? `metropole${i}`,
           couche: 'metropole' as const,
@@ -680,6 +723,24 @@
         point,
         texte: texteSup(i),
         prise: prises.has(`superviseur:${i}`) ? planete : undefined,
+      })),
+      // D1814 : les flottes qui appellent un Logistic.
+      ...(visite ? [] : appels.liste).map((a) => ({
+        id: cleAppel(a),
+        couche: 'mission' as const,
+        nom: remplir(td.titre, { base: a.base }),
+        point: a.point as Point,
+        texte: td.texte,
+        appel: a,
+      })),
+      // D1812 : mes plateformes de surveillance, avec les Superviseurs : elles voient là où eux ne voient pas.
+      ...plateformes.map((p, i) => ({
+        id: `plateforme${i}`,
+        couche: 'superviseur' as const,
+        nom: tpl.nom,
+        point: p.point as Point,
+        texte: tpl.texte,
+        plateforme: p,
       })),
       {
         id: 'capitale',
@@ -1048,7 +1109,7 @@
   const roule = $derived(
     flottes.some((f) => f.flotte.trajet !== null) || enRaid.length > 0 || menaces.length > 0 || pilleursTrains.length > 0,
   );
-  /** Mes flottes en raid sur la carte visitée : de leur Métropole à la colonie, en ligne droite. */
+  /** Mes flottes en raid sur la carte visitée : de leur Métropole à la colonie, tout droit ou par leur route discrète (D1803). */
   const mesRaids = $derived([
     ...enPillage.map((f) => {
       const s = f.flotte.saut!;
@@ -1061,9 +1122,7 @@
       const s = f.flotte.saut!;
       const r = s.raid!;
       const depuis = autre?.metropoles[villesAutre.indexOf(s.ville)] ?? r.point;
-      const part = partRaid(r, instant);
-      const [dx, dy] = ecart(depuis, r.point);
-      return [{ numero: f.numero, nom: nomFlotte(vue, f.numero), point: [depuis[0] + dx * part, depuis[1] + dy * part] as Point }];
+      return [{ numero: f.numero, nom: nomFlotte(vue, f.numero), point: placeRaid(depuis, r, instant) }];
     }),
   ]);
   /** Le sonar (D826) : un Superviseur en service (pas à 0 %) dont le rayon couvre ce point. */
@@ -1075,15 +1134,13 @@
     menaces
       .filter((m) => m.depart <= instant && instant < finRaid(m))
       .flatMap((m): Lieu[] => {
-        const part = partRaid(m, instant);
-        const [dx, dy] = ecart(m.depuis, m.point);
         const de_planete = de((textes.jeu.planetes as Record<string, string>)[m.planete] ?? m.planete);
-        const point: Point = [m.depuis[0] + dx * part, m.depuis[1] + dy * part];
+        const point = placeRaid(m.depuis, m, instant);
         // D826 : hors du rayon d'un Superviseur en service, le sonar le perd (sauf si mes flottes le poursuivent, ou
         // si l'une d'elles l'a vu passer, D851).
         // D1189 : ou que le radar du Périmètre de ma colonie l'a repéré.
-        const vu = m.poursuivants.length > 0 || m.vu_par != null || m.vu_radar || sonarVoit(point);
-        return vu ? [{ id: `pillard${m.id}`, couche: 'colon', nom: m.pillard, point, texte: m.charge ? remplir(ti.texte_charge, { de_planete }) : m.vu_par != null ? remplir(ti.texte_vu, { de_planete, nom: nomFlotte(vue, m.vu_par) }) : m.vu_radar ? remplir(ti.texte_radar, { de_planete }) : remplir(ti.texte, { de_planete }), menace: m }] : [];
+        const vu = m.poursuivants.length > 0 || m.vu_par != null || m.vu_radar || m.vu_plateforme || sonarVoit(point);
+        return vu ? [{ id: `pillard${m.id}`, couche: 'colon', nom: m.pillard, point, texte: m.charge ? remplir(ti.texte_charge, { de_planete }) : m.vu_par != null ? remplir(ti.texte_vu, { de_planete, nom: nomFlotte(vue, m.vu_par) }) : m.vu_radar ? remplir(ti.texte_radar, { de_planete }) : m.vu_plateforme ? remplir(ti.texte_plateforme, { de_planete }) : remplir(ti.texte, { de_planete }), menace: m }] : [];
       })
       .concat(
         pilleursTrains
@@ -2037,6 +2094,9 @@
         cadrer(lieu.couche === 'mission' && mission ? [vue.base, mission.retrait, mission.livraison] : [vue.base, lieu.point]);
         // Après la remise à zéro du changement de page (Jeu.svelte), qui passe dans le même tour.
         setTimeout(() => (ui.lieuCarte = lieu.id), 0);
+      } else if (cible) {
+        // Ce qui bouge (un pillard) n'est pas un lieu : sa fiche s'ouvre sur lui.
+        setTimeout(() => (ui.lieuCarte = cible), 0);
       }
     });
   });
@@ -2155,7 +2215,6 @@
     const sortie = new Map<number, number | null>();
     if (!m || (m.demi_tour != null && !m.charge)) return sortie;
     void tranche;
-    const [dx, dy] = ecart(m.depuis, m.point);
     return untrack(() => {
       const debut = Math.max(instant, m.charge ? (m.demi_tour ?? m.depart) : m.depart);
       const fin = m.charge ? finRaid(m) : m.arrivee;
@@ -2164,8 +2223,7 @@
         for (let k = 1; k < ESSAIS; k++) {
           const quand = debut + Math.trunc(((fin - debut) * k) / ESSAIS);
           if (quand <= instant) continue;
-          const part = partRaid(m, quand);
-          const trajet = apercuTrajet(f.numero, [m.depuis[0] + dx * part, m.depuis[1] + dy * part]);
+          const trajet = apercuTrajet(f.numero, placeRaid(m.depuis, m, quand));
           if (trajet && trajet.maree == null && trajet.arrivee <= quand) {
             sortie.set(f.numero, quand);
             break;
@@ -2211,6 +2269,11 @@
     if (fiche === null || visite) return null;
     const cle = fiche.bastion !== undefined ? `bastion:${fiche.bastion}` : fiche.id === 'capitale' ? 'capitale' : `metropole:${fiche.id}`;
     return vue.etat.vivres?.[cle] ?? null;
+  });
+  /** Les contre-mesures de la structure de l'État ouverte, sur sa planète (D1820). */
+  const contreFiche = $derived.by(() => {
+    if (fiche === null || visite || !libreCarte) return null;
+    return magasinEtat(vue, cleStructure(fiche) ?? '');
   });
   // Sur téléphone, la fiche couvre le bas de la carte (couché, la droite) : la destination se montre à côté d'elle, au zoom
   // du joueur (D1565).
@@ -2583,7 +2646,7 @@
       title={l.nom}
       onclick={() => choisir(l)}
     >
-      <Repere couche={l.couche} {niveau} horde={l.id === 'horde'} cap={l.id === 'horde' ? capHorde : null} livraison={l.livraison} ligue={vue.etat.ligue ?? null} planete={l.essaim ?? planete} picto={pictoDe(l)} roche={rocheDe(l)} photo={l.photo ?? ''} couvee={l.couvee ?? 0} front={l.front} prise={l.prise ?? null} infra={l.infra ?? ''} sorte={l.sorte ?? ''} abimee={l.abimee ?? false} />
+      <Repere couche={l.couche} {niveau} horde={l.id === 'horde'} cap={l.id === 'horde' ? capHorde : null} livraison={l.livraison} ligue={vue.etat.ligue ?? null} planete={l.essaim ?? planete} picto={pictoDe(l)} roche={rocheDe(l)} photo={l.photo ?? ''} couvee={l.couvee ?? 0} front={l.front} prise={l.prise ?? null} infra={l.plateforme ? 'plateforme' : (l.infra ?? '')} sorte={l.sorte ?? ''} abimee={l.abimee ?? false} />
       <!-- D1191 (Preda, 18/12) : le nom des infrastructures de l'État (mines, usines…), de tout près seulement (K42). -->
       {#if (l.id === 'horde' || ['base', 'metropole', 'capitale', 'mission', 'interet'].includes(l.couche)) && (!l.infra || nomInfra(l))}<span class="nom" class:base={l.couche === 'base'}>{l.nom}</span>{/if}
     </button>
@@ -2701,6 +2764,18 @@
         style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, -50%)"
       ></span>
     {/if}
+  {/each}
+  <!-- D1812 : la zone que voit chacune de mes plateformes de surveillance. -->
+  {#each plateformes as p, i (i)}
+    {@const r = rayonPlateforme(p) * pose.echelle}
+    {@const place = ecranPose(p.point as Point)}
+    <span
+      class="zone-radar"
+      aria-hidden="true"
+      style:width="{2 * r}px"
+      style:height="{2 * r}px"
+      style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, -50%)"
+    ></span>
   {/each}
   {#each flottes as f (f.numero)}
     {@const place = ecranPose(placeDe(f.flotte, instant))}
@@ -2858,6 +2933,8 @@
               ? remplir(ti.sorte, { planete: (textes.jeu.planetes as Record<string, string>)[fiche.menace.planete] ?? fiche.menace.planete })
               : fiche.station
                 ? textes.jeu.etal.sorte
+                : fiche.plateforme
+                  ? tpl.sorte
                 : fiche.infra === 'barrage'
                   ? textes.jeu.infra.sortes.barrage
                   : fiche.couche === 'interet'
@@ -2908,6 +2985,12 @@
               <dd>{remplir(ti.prime_valeur, { tx: nombre(Math.round(m.prime_tx)) })}</dd>
             </div>
           {/if}
+          {#if vue.etat.ligue === 'support' && !m.mienne}
+            <div>
+              <dt>{ti.prime_ligue}</dt>
+              <dd>{remplir(ti.prime_ligue_valeur, { tx: taux(jeu.catalogue!.metiers.support.prime_par_point_tx) })}</dd>
+            </div>
+          {/if}
         {:else if !fiche.station && (fiche.couche === 'colon' || fiche.couche === 'ligue')}
           <div>
             <dt>{t.ligue}</dt>
@@ -2951,6 +3034,28 @@
               </div>
             {/each}
           {/each}
+        {/if}
+        {#if fiche.appel}
+          {@const b = fiche.appel.besoins}
+          <div>
+            <dt>{td.besoins}</dt>
+            <dd>{direBesoins(b)}</dd>
+          </div>
+          <div>
+            <dt>{td.paie}</dt>
+            <dd>{prixAu(b)}</dd>
+          </div>
+        {/if}
+        {#if fiche.plateforme}
+          {@const p = fiche.plateforme}
+          <div>
+            <dt>{tpl.rayon}</dt>
+            <dd>{nombre(rayonPlateforme(p) / 10)} km</dd>
+          </div>
+          <div>
+            <dt>{tpl.tient}</dt>
+            <dd>{duree(Math.max(0, p.fin - instant))}</dd>
+          </div>
         {/if}
         {#if fiche.interet}
           {@const p = fiche.interet}
@@ -3063,6 +3168,12 @@
             <dd class:alerte={vivresFiche.rations <= 0}>{vivresFiche.rations <= 0 ? textes.jeu.vivres.aucune : remplir(textes.jeu.vivres.valeur, { n: nombre(vivresFiche.rations), max: nombre(vivresFiche.max) })}</dd>
           </div>
         {/if}
+        {#if contreFiche}
+          <div>
+            <dt>{textes.jeu.contremesures_etat.titre}</dt>
+            <dd class:alerte={contreFiche.n === 0}>{contreFiche.n === 0 ? textes.jeu.contremesures_etat.aucune : remplir(textes.jeu.contremesures_etat.valeur, contreFiche)}</dd>
+          </div>
+        {/if}
       </dl>
       {#if fiche.couche === 'mission' && mission && !fiche.libre && !mission.toxine && mission.niveau > jeu.catalogue!.missions.niveau_jouable}
         <!-- D1347 : une mission marquée avant qu'elles ne soient fermées : on prévient avant le voyage. -->
@@ -3122,6 +3233,11 @@
       {#if !visite && libreCarte && !guide && soutenable(fiche)}
         <!-- D1122 : soutenir une structure de la planète : sur place, la flotte se bat avec elle. -->
         {@const s = soutenable(fiche)!}
+        {#if s.cle.startsWith('bastion:') && vue.etat.ligue === 'support'}
+          {@const a = jeu.catalogue!.metiers.support.bastion}
+          <!-- D1813 : l'appel de la Capitale. -->
+          <p class="aide">{remplir(ts.appel, { point: nombre(a.tx_par_point), bete: nombre(a.tx_par_bete) })}</p>
+        {/if}
         {#each chasseurs as f (f.numero)}
           {#if f.flotte.couverture?.structure && f.flotte.couverture.base === s.cle}
             <span class="flotte ok">{remplir(f.flotte.trajet ? ts.vers : ts.ici, { nom: nomFlotte(vue, f.numero) })}</span>
@@ -3171,6 +3287,16 @@
           <span class="flotte">{tc.aucune_flotte}</span>
         {/each}
         <p class="aide">{remplir(tc.aide, { de_planete: de(nomPlanete) })}</p>
+      {/if}
+      {#if fiche.appel}
+        <!-- D1814 : sur place, avec de quoi l'aider : la dépanner. -->
+        {@const a = fiche.appel}
+        {#each flottes.filter((f) => estA(f.flotte, a.point) && !f.flotte.trajet && !f.flotte.saut) as f (f.numero)}
+          <button class="btn plein" disabled={jeu.occupe || !peutAider(f.flotte.soute, a.besoins)} onclick={() => void depanner(f.numero, a)}>
+            {remplir(td.depanner_avec, { nom: nomFlotte(vue, f.numero) })}
+          </button>
+        {/each}
+        <p class="aide">{remplir(td.aide, { points: jeu.catalogue!.metiers.logistic.depannage.points_par_plaque })}</p>
       {/if}
       {#if fiche.menace}
         <!-- Couper la route du pillard (D688). -->
@@ -3288,16 +3414,12 @@
           {#if vue.grade !== 'major'}
             <span class="flotte">{remplir(tr.pas_major, { points: nombre(rr.points_major) })}</span>
           {:else}
-          {#each raideuses as f (f.numero)}
-            <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => void raider(f.numero, c)}>
-              {remplir(tr.raider, { nom: nomFlotte(vue, f.numero) })}{dureeRaid(f.flotte, c)}
-            </button>
-          {:else}
+            <!-- D1802 à D1804 : tout droit, par la route discrète du Raider, et la salve de son Lance-missiles. -->
+            <RaiderColonie {vue} colonie={c} flottes={raideuses.map((f) => f.numero)} dureeDroite={(n) => dureeRaid(vue.etat.flottes[n], c)} />
             <!-- D1452 : pas quand ma flotte est justement en route vers elle. -->
-            {#if !enRaid.some((f) => f.flotte.saut?.raid?.nom === c.nom)}
+            {#if raideuses.length === 0 && !enRaid.some((f) => f.flotte.saut?.raid?.nom === c.nom)}
               <span class="flotte">{remplir(tr.aucune_flotte, { de_planete: de(nomPlanete) })}</span>
             {/if}
-          {/each}
           {/if}
           {#each enRaid.filter((f) => f.flotte.saut?.raid?.nom === c.nom) as f (f.numero)}
             <!-- Le demi-tour (D693), avec ce qu'en dit le radar de bord (D692). -->
@@ -3326,7 +3448,7 @@
           <p class="aide">{tp.aide}</p>
         {/if}
         <!-- D891, D892 : la page d'un Superviseur, d'une couvée (leurs bâtiments, leurs organes). -->
-        {#if fiche.couche === 'superviseur'}
+        {#if fiche.couche === 'superviseur' && !fiche.plateforme}
           <Lien vers={cheminSuperviseur(Number(fiche.id.slice('superviseur'.length)))} classe="btn">{textes.jeu.reseau.ouvrir_sup}</Lien>
         {/if}
         {#if ruche !== null && repousse(vue, ruche) === null}
@@ -3337,8 +3459,28 @@
           {/if}
           <Lien vers={cheminCouvee(ruche)} classe="btn">{textes.jeu.couvee.ouvrir}</Lien>
         {/if}
+        <!-- D1821 : son état, son système contre-mesure, et la salve d'un Raider. -->
+        {#if libreCarte && cibles[cleStructure(fiche) ?? '']}
+          {@const cle = cleStructure(fiche)!}
+          <RaiderStructure {vue} {planete} structure={cle} cible={cibles[cle]} {observee} />
+        {/if}
+        <!-- D862, D1821 : un bastion du front ennemi s'attaque depuis une escale. -->
+        {#if fiche.bastion !== undefined && libreCarte}
+          {#if vue.grade !== 'major'}
+            <span class="flotte">{remplir(tr.pas_major, { points: nombre(jeu.catalogue!.flottes.combat.raid.points_major) })}</span>
+          {:else}
+            {#each raideuses as f (f.numero)}
+              <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => void saboterStructure(f.numero, `bastion:${fiche.bastion}`)}>
+                {remplir(tr.saboter, { nom: nomFlotte(vue, f.numero) })}
+              </button>
+            {:else}
+              <span class="flotte">{remplir(tr.saboter_aucune, { de_planete: de(nomPlanete) })}</span>
+            {/each}
+          {/if}
+          <p class="aide">{tr.saboter_bastion}</p>
+        {/if}
         <!-- D817 : un Superviseur se sabote depuis une escale, comme un raid. -->
-        {#if fiche.couche === 'superviseur' && libreCarte}
+        {#if fiche.couche === 'superviseur' && !fiche.plateforme && libreCarte}
           {@const rang = Number(fiche.id.slice('superviseur'.length))}
           {#if vue.grade !== 'major'}
             <span class="flotte">{remplir(tr.pas_major, { points: nombre(jeu.catalogue!.flottes.combat.raid.points_major) })}</span>
@@ -3368,13 +3510,14 @@
             {:else}
               <span class="flotte">{remplir(tr.saboter_aucune, { de_planete: de(nomPlanete) })}</span>
             {/each}
+            {#if fiche.infra === 'mine' && vue.etat.ligue === 'raider'}<p class="aide">{remplir(tr.piller_mine, { kg: nombre(jeu.catalogue!.metiers.raider.mine.kg_par_point) })}</p>{/if}
             <p class="aide">{fiche.infra === 'barrage' ? tr.saboter_barrage : remplir(tr.saboter_infra, { p: nombre(jeu.catalogue!.capitale.ateliers_capitale.infrastructure.find((r) => r.sorte === 'mine')?.part_pct ?? 0) })}</p>
           {/if}
         {/if}
         <!-- D829 : les Métropoles et la Capitale se sabotent aussi, plus solides. -->
         {#if (fiche.couche === 'metropole' || (fiche.couche === 'capitale' && !fiche.infra)) && libreCarte && structuresSup.length > 0}
           {@const cible = fiche.couche === 'capitale' ? 'capitale' : `metropole:${fiche.id}`}
-          {@const etatCible = etatStructure(cible)}
+          {@const etatCible = (cibles[cible]?.etat_pct ?? 0) > 0 ? null : etatStructure(cible)}
           {#if etatCible}<span class="flotte">{etatCible}</span>{/if}
           {#if structuresSup.includes(cible)}
             {#if vue.grade !== 'major'}

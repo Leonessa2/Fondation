@@ -249,6 +249,7 @@ pub fn cible_infra(d: &Donnees, id: &str) -> Option<crate::superviseurs::CibleIn
         nourries: false,
         graine: crate::superviseurs::structures(d).len() + rang,
         soutiens: Vec::new(),
+        contremesures: Vec::new(),
     })
 }
 

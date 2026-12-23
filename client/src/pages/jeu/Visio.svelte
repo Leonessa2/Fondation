@@ -1046,7 +1046,7 @@
                       onclick={() => {
                         aller(s.vers!);
                         // Changer de page ferme la fiche ouverte (Jeu.svelte) : on l'ouvre juste après.
-                        void tick().then(() => (ui.lieuCarte = s.lieu!));
+                        void tick().then(() => (ui.ouvrirLieu = s.lieu!));
                       }}
                     >
                       {s.libelle}

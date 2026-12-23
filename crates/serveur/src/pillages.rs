@@ -1033,6 +1033,8 @@ fn vu(
         demi_tour: None,
         charge: false,
         pille: Default::default(),
+        detour: Vec::new(),
+        discret: false,
     };
     if moi.is_some_and(|m| {
         moteur::raids::vu_par_mes_flottes(ici, m, depuis, &route, instant).is_some()
@@ -1198,6 +1200,14 @@ pub async fn intercepter(
         quand,
     );
     combat.lieu = Some(point);
+    // D1810 : un Support qui protège le train d'un autre touche aussi la prime de sa ligue.
+    moteur::metiers::servir(
+        d,
+        &base,
+        &base_pilleur.flottes[flotte_pilleur],
+        logistic != Some(moi.0),
+        &mut combat,
+    );
     if let Some(issue) = combat.interception.as_mut() {
         issue.intercepteur = moi.2.clone();
         issue.pillard = pilleur.2.clone();

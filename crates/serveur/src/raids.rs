@@ -30,6 +30,10 @@ pub struct DemandeRaid {
     pub flotte: usize,
     /// Le nom de la base visée.
     pub base: String,
+    /// D1803 : par la route discrète (les Raiders).
+    #[serde(default)]
+    #[ts(optional, as = "Option<bool>")]
+    pub discrete: bool,
 }
 
 /// Une colonie d'une autre planète, vue de sa surface (D685).
@@ -52,6 +56,22 @@ pub struct Colonie {
     /// Ce que rapporterait de la raider : la part de la prime que la planète du joueur a mise sur la
     /// tête de ce colon (D673), en TX.
     pub prime_tx: f64,
+    /// D1804 : ce que voit de sa défense une flotte à moi en escale sur sa planète ; aucune : je n'y ai personne.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub defense: Option<DefenseVue>,
+}
+
+/// D1804 : la défense d'une colonie, vue par une flotte en escale sur sa planète.
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct DefenseVue {
+    /// Le bouclier dôme allumé : ses PV, et ses PV pleins.
+    pub bouclier: Option<(f64, f64)>,
+    /// Les véhicules venus d'autres colons en renfort.
+    pub renforts: usize,
+    /// D1817 : son système contre-mesure est armé et chargé (sans dire combien il en tient).
+    pub contremesures: bool,
 }
 
 #[derive(Serialize, TS)]
@@ -89,7 +109,7 @@ fn regles() -> &'static moteur::donnees::ReglesRaid {
 }
 
 /// Pourquoi une base est à l'abri des raids à cet instant, et jusqu'à quand (D685).
-async fn abri(
+pub(crate) async fn abri(
     connexion: &mut sqlx::PgConnection,
     base: Uuid,
     etat: &EtatBase,
@@ -203,6 +223,7 @@ pub async fn colonies(
     .await?;
     let ici = donnees_de(&planete);
     let instant = maintenant_ms().div_euclid(1000);
+    let yeux = moteur::frappes::observe(mon_etat.donnees(), &mon_etat, &planete, instant);
     let mut colonies = Vec::new();
     for (id, compte, nom, texte) in lignes {
         let Ok(base) = lire_etat(&texte) else {
@@ -215,7 +236,17 @@ pub async fn colonies(
                 .map(|fin| ("recente".to_string(), Some(fin)));
         }
         let prime_tx = prime_sur(&mut connexion, compte, &ma_planete, instant).await?;
+        let defense = if yeux {
+            Some(DefenseVue {
+                bouclier: moteur::dome::au_combat(ici, &base),
+                renforts: crate::metiers::vehicules_en_renfort(&mut connexion, id, instant).await?,
+                contremesures: moteur::contremesures::pret(&base),
+            })
+        } else {
+            None
+        };
         colonies.push(Colonie {
+            defense,
             nom,
             point: base.position(ici),
             jusqu_a: abri.as_ref().and_then(|a| a.1),
@@ -317,14 +348,32 @@ pub async fn raider(
     let ici = donnees_de(&cible.3);
     let point = base_cible.position(ici);
     let d = base.donnees();
-    let arrivee = moteur::raids::partir(
+    // D1803 : la route discrète du Raider.
+    let discrete = if demande.discrete {
+        if !moteur::metiers::est(&base, moteur::types::Ligue::Raider) {
+            return Err(ErreurApi::Regle("ligue_requise".into()));
+        }
+        crate::metiers::routes(
+            &mut transaction,
+            &base,
+            demande.flotte,
+            &cible.3,
+            point,
+            instant,
+        )
+        .await?
+        .map(|r| r.discrete.detour)
+    } else {
+        None
+    };
+    let arrivee = moteur::raids::partir_par(
         d,
         ici,
         &mut base,
         demande.flotte,
-        &cible.0.to_string(),
-        &cible.2,
+        (&cible.0.to_string(), &cible.2),
         point,
+        discrete,
         instant,
     )
     .map_err(regle)?;
@@ -602,7 +651,7 @@ async fn fini(connexion: &mut sqlx::PgConnection, id: i64) -> Resultat<()> {
 }
 
 /// Une base lue pour un raid : id, compte, nom, planète, état, horloge.
-type LigneBase = (Uuid, Uuid, String, String, String, i64, i16, i64);
+pub(crate) type LigneBase = (Uuid, Uuid, String, String, String, i64, i16, i64);
 
 /// Enregistre les bases changées par les interceptions (sauf celles que le raid enregistre).
 async fn sauver(
@@ -678,6 +727,10 @@ async fn jouer_interception(
         return interception_finie(connexion, interception).await;
     };
     let mut combat = moteur::interceptions::jouer(ici, &chasseur, fl, &pillard, n, rencontre);
+    // D1810, D1811 : la prime de sa ligue et la marchandise reprise, pour un Support.
+    if let Some(base) = etats.get(&i.0) {
+        moteur::metiers::servir(ici, base, &pillard, c.0 != i.0, &mut combat);
+    }
     let touche = moteur::interceptions::touche(&combat);
     let flotte_detruite = combat.flotte_detruite;
     // D751 : un pillard « en série » (3 vols ou plus sans être arrêté, autant de primes en attente).
@@ -1016,7 +1069,7 @@ async fn resoudre_un(etat: &Etat, id: i64) -> Resultat<()> {
         .iter()
         .map(|(nom, f, flotte)| (nom.clone(), *f, flotte))
         .collect();
-    let mut combat = moteur::raids::jouer(
+    let mut combat = moteur::raids::jouer_avec(
         ici,
         &base_a.flottes[n],
         n,
@@ -1027,6 +1080,9 @@ async fn resoudre_un(etat: &Etat, id: i64) -> Resultat<()> {
         base_a
             .fiche_ligue(base_a.donnees())
             .map_or(0.0, |l| l.butin_pct),
+        // D1802 : un Raider charge l'exotique d'abord.
+        ici.metiers.raider.exotique_d_abord
+            && moteur::metiers::est(&base_a, moteur::types::Ligue::Raider),
     );
     let Some(issue) = combat.raid.as_mut() else {
         return Ok(());
@@ -1188,6 +1244,9 @@ pub struct Menace {
     pub depuis: [f64; 2],
     #[ts(type = "[number, number]")]
     pub point: [f64; 2],
+    /// D1803 : les points de sa route, s'il ne vient pas tout droit.
+    #[ts(type = "Array<[number, number]>")]
+    pub detour: Vec<[f64; 2]>,
     #[ts(type = "number")]
     pub depart: i64,
     #[ts(type = "number")]
@@ -1212,6 +1271,8 @@ pub struct Menace {
     pub vu_par: Option<usize>,
     /// D1189 : le radar du Périmètre de ma colonie l'a repéré.
     pub vu_radar: bool,
+    /// D1812 : une plateforme de surveillance d'un Support de la planète l'a vu passer.
+    pub vu_plateforme: bool,
 }
 
 #[derive(Serialize, TS)]
@@ -1273,12 +1334,16 @@ pub(crate) fn sur_le_sonar(
         r.reperage_pct = pct;
         r.reperage_par_rang.clear();
     }
+    // D1803 : une flotte qui roule en silence se fait moins repérer.
+    if raid.discret && forcee.is_none() {
+        r = r.attenue(d.metiers.raider.route.reperage_pct);
+    }
     let r = &r;
     let ou = raid.position(depuis, instant);
     if !moteur::superviseurs::detecte(d, r, ou, vole, instant, etats) {
         return false;
     }
-    let longueur = moteur::trajets::distance(depuis, raid.point).max(10.0);
+    let longueur = moteur::trajets::longueur(&raid.chemin(depuis)).max(10.0);
     let pas_s = ((raid.arrivee - raid.depart) as f64 * 10.0 / longueur).ceil() as i64;
     let fin = instant.min(raid.fin());
     moteur::superviseurs::reperage(d, r, raid.depart, fin, pas_s, vole, graine, etats, |t| {
@@ -1335,6 +1400,7 @@ pub(crate) async fn menaces_de(etat: &Etat, compte_id: Uuid) -> Resultat<Vec<Men
     // D826 : le sonar des Superviseurs, lu une fois pour la planète du joueur.
     let mut sonar: Option<Vec<moteur::superviseurs::EtatSuperviseur>> = None;
     let mut radar: Option<ReglesSuperviseurs> = None;
+    let mut plateformes: Option<Vec<moteur::metiers::Plateforme>> = None;
     for (id, pillard, planete, texte, flotte, cible, nom_cible, mienne, compte, ici, depart) in
         lignes
     {
@@ -1378,7 +1444,18 @@ pub(crate) async fn menaces_de(etat: &Etat, compte_id: Uuid) -> Resultat<Vec<Men
         let vu_radar = moi
             .as_ref()
             .is_some_and(|m| moteur::raids::vu_par_ma_colonie(d, m, depuis, &raid, instant));
-        if poursuivants.is_empty() && vu_par.is_none() && !vu_radar {
+        // D1812 : ou une plateforme de surveillance d'un Support de la planète, pour tous ses colons.
+        if plateformes.is_none() {
+            plateformes = Some(crate::metiers::plateformes(&mut connexion, &ici).await?);
+        }
+        let vu_plateforme = moteur::raids::vu_par_plateforme(
+            d,
+            plateformes.as_deref().unwrap_or_default(),
+            depuis,
+            &raid,
+            instant,
+        );
+        if poursuivants.is_empty() && vu_par.is_none() && !vu_radar && !vu_plateforme {
             if sonar.is_none() {
                 sonar = Some(crate::superviseurs::etats(&mut connexion, &ici, instant).await?);
                 radar = Some(crate::superviseurs::regles_radar(&mut connexion, &ici).await?);
@@ -1407,6 +1484,7 @@ pub(crate) async fn menaces_de(etat: &Etat, compte_id: Uuid) -> Resultat<Vec<Men
             mienne,
             depuis,
             point: raid.point,
+            detour: raid.detour.clone(),
             depart: raid.depart,
             arrivee: raid.arrivee,
             demi_tour: raid.demi_tour,
@@ -1419,6 +1497,7 @@ pub(crate) async fn menaces_de(etat: &Etat, compte_id: Uuid) -> Resultat<Vec<Men
                 .collect(),
             vu_par,
             vu_radar,
+            vu_plateforme,
         });
     }
     Ok(menaces)

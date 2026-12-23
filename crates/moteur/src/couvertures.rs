@@ -127,6 +127,23 @@ pub fn defendre(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat
     if detruite {
         flotte.tomber(d, base);
     }
+    // D1810 : la prime de la ligue Support, pour ce que cette flotte-là a ôté au pillard.
+    if let Some(premiere) = combat
+        .unites
+        .iter()
+        .enumerate()
+        .filter(|(_, u)| u.camp == Camp::Defenseur && u.genre == "tank")
+        .map(|(k, _)| k)
+        .nth(avant)
+    {
+        crate::metiers::payer_renfort(
+            d,
+            etat,
+            combat,
+            premiere..premiere + renfort.vaisseaux.len(),
+            (&issue.cible, &issue.attaquant),
+        );
+    }
     let raconte = crate::journal::Evenement::CouvertureCombat {
         flotte: numero,
         base: issue.cible.clone(),

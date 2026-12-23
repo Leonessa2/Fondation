@@ -59,3 +59,7 @@ Lesquels garder ou changer ?
 **Q-K347 · RÉPONDU le 23/12 : « Enceinte ouverte ».** Le bouclier du Superviseur. *Question d'origine : deux essais montrés à Preda (D1710) : (1) une paroi collée à la silhouette, socle et tour ; (2) une enceinte autour du socle, ouverte en haut, la tour dépasse. Proposition : l'essai 2, déjà en place (la tour reste visible, l'essai 1 garde une allure de cloche).*
 
 **Q-K348 · 23/12 · Ce que rapporte une étape de la toxine (D1588).** Rien n'est payé : chaque étape ne donne que de la réputation (15, 30, 60) et la suite de la quête. Suffit-il de la réputation, ou la couvée mère doit-elle laisser un trophée (un objet, un titre, une médaille), jamais des TX ? Proposition : un seul trophée, à la couvée mère. Rien n'est ajouté en attendant.
+
+**Q-K350 · 23/12 · Les chiffres des métiers (D1801 à D1821).** Tous dans `donnees/metiers.toml`, et pour les missiles et les contre-mesures dans `production.toml` et `flottes.toml`. Ils reviennent à Claude, mesurés au banc `banc_raider` ; à revoir quand de vrais joueurs auront joué ces ligues.
+
+**Q-K351 · 23/12 · Une opération commune et des quêtes de ligue.** Le premier plan proposait une opération de la semaine jouée ensemble par le Raider, le Support et le Logistic, et des quêtes propres à chaque ligue. La réponse de Preda du 23/12 n'en parle pas. Proposition : attendre que les trois métiers aient été joués, puis en reparler. Rien n'est codé.

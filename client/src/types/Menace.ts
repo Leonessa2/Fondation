@@ -19,7 +19,11 @@ cible: string, mienne: boolean,
 /**
  * D'où il part (sa Métropole d'escale) et où il va.
  */
-depuis: [number, number], point: [number, number], depart: number, arrivee: number, 
+depuis: [number, number], point: [number, number], 
+/**
+ * D1803 : les points de sa route, s'il ne vient pas tout droit.
+ */
+detour: Array<[number, number]>, depart: number, arrivee: number, 
 /**
  * L'instant où il a fait demi-tour (D693) : il rentre à son escale, au même pas.
  */
@@ -47,4 +51,8 @@ vu_par?: number,
 /**
  * D1189 : le radar du Périmètre de ma colonie l'a repéré.
  */
-vu_radar: boolean, };
+vu_radar: boolean, 
+/**
+ * D1812 : une plateforme de surveillance d'un Support de la planète l'a vu passer.
+ */
+vu_plateforme: boolean, };

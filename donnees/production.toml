@@ -279,6 +279,16 @@ vue_chance_pct = 50.0
 # D1548 : le CPU qu'occupe un module de tir. Mesuré au simulateur : à 2, il coûtait 6 % de niveaux en deux semaines.
 module_cpu = 1
 
+# D1817 (Preda, 23/12 : « un système contre-mesure dans les Périmètres, semblable au bouclier, qui doit être ravitaillé avec
+# des missiles contre-mesure ») : son magasin tient places missiles, un de plus tous les places_tous_les niveaux ; armé et
+# chargé, il consomme mw. Chaque missile de Raider qui arrive en fait partir un ; ses chances de l'arrêter sont dans
+# flottes.toml [combat.missiles] (60 % à génération égale, 25 % de plus ou de moins par génération d'écart). Une salve en
+# compte 4 à 9 : un magasin plein tient une à deux salves, puis il faut le ravitailler. PROVISOIRE : tous les chiffres.
+[perimetre.contremesures]
+places = 6
+places_tous_les = 5
+mw = 3.0
+
 # D1548 (Preda, 22/12 : « on débloquera une de ces fonctions via un module qu'on mettra sur une ligne ») : les modules de tir,
 # un par ligne, vendus par Defense Steel ; chacun occupe module_cpu CPU. Il change le tir des tourelles de sa ligne à
 # chaque combat de la base. tirs : coups par arme ; puissance : de chaque coup ; concentre : la même cible jusqu'à ce qu'elle

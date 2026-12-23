@@ -76,10 +76,14 @@ pub struct IssueInterception {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(as = "Option<BTreeMap<String, f64>>", optional)]
     pub repris: BTreeMap<String, f64>,
+    /// D1810 : la prime de la ligue Support, par point ôté au pillard (TX).
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub prime_ligue_tx: i64,
 }
 
 /// D1173 : ce que le pillard abattu lâche : le minerai volé qu'il rapporte encore (au plus ce qui est dans sa soute).
-fn butin_lache(pillard: &Flotte) -> BTreeMap<String, f64> {
+pub(crate) fn butin_lache(pillard: &Flotte) -> BTreeMap<String, f64> {
     let Some(raid) = pillard.saut.as_ref().and_then(|s| s.raid.as_ref()) else {
         return BTreeMap::new();
     };
@@ -122,9 +126,9 @@ fn reprendre(
 /// Les points où l'on cherche à rattraper le pillard, le long de sa route.
 const ESSAIS: usize = 24;
 
-/// La route d'un raid : tout droit de la Métropole d'escale (`depuis`) à la base visée.
+/// La route d'un raid, de la Métropole d'escale (`depuis`) à la base visée : tout droit, ou par son détour (D1803).
 pub fn route(depuis: Point, raid: &RaidEnRoute) -> Chemin {
-    trajets::voler(depuis, raid.point, &[])
+    raid.chemin(depuis)
 }
 
 /// Où est le pillard à cet instant.
@@ -382,6 +386,7 @@ pub fn jouer(
             pillard_detruit,
             prime_tx: 0,
             embuscade: flotte.poursuite.as_ref().is_some_and(|p| p.embuscade),
+            prime_ligue_tx: 0,
             repris: if pillard_detruit && !flotte_detruite {
                 butin_lache(pillard)
             } else {
@@ -439,7 +444,7 @@ pub fn mener(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat) {
             repris = reprendre(d, flotte, &issue.repris);
         }
     }
-    etat.tx += issue.prime_tx;
+    etat.tx += issue.prime_tx + issue.prime_ligue_tx;
     // D1139 : arrêter un pillard (le toucher, ou le mettre à 0 %) rapporte de la réputation.
     if !combat.flotte_detruite && (issue.pillard_detruit || touche(combat)) {
         let gain = d.capitale.reputation.interception;
@@ -451,6 +456,7 @@ pub fn mener(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat) {
         pillard_detruit: issue.pillard_detruit,
         flotte_detruite: combat.flotte_detruite,
         prime_tx: issue.prime_tx,
+        prime_ligue_tx: issue.prime_ligue_tx,
         repris,
     };
     crate::journal::noter(etat, combat.instant, raconte);
@@ -470,6 +476,19 @@ pub fn subir(d: &Donnees, etat: &mut EtatBase, combat: &Combat) {
         if issue.pillard_detruit {
             flotte.tomber(d, base);
             flotte.saut = None;
+        } else {
+            // D1811 : un Support lui a repris une part de son butin.
+            for (objet, q) in &issue.repris {
+                if let Some(reste) = flotte.soute.get_mut(objet) {
+                    *reste = (*reste - q).max(0.0);
+                }
+                if let Some(raid) = flotte.saut.as_mut().and_then(|s| s.raid.as_mut()) {
+                    if let Some(reste) = raid.pille.get_mut(objet) {
+                        *reste = (*reste - q).max(0.0);
+                    }
+                }
+            }
+            flotte.soute.retain(|_, q| *q > 1e-9);
         }
     }
     let raconte = crate::journal::Evenement::Interceptee {
@@ -575,6 +594,8 @@ mod tests_embuscade {
             demi_tour: None,
             charge: false,
             pille: Default::default(),
+            detour: Vec::new(),
+            discret: false,
         }
     }
 
@@ -716,6 +737,8 @@ mod tests {
             demi_tour: None,
             charge: false,
             pille: Default::default(),
+            detour: Vec::new(),
+            discret: false,
         };
         (etat, depuis, raid)
     }
@@ -819,6 +842,72 @@ mod tests {
         let beaucoup = [("ferrite".to_string(), 1e9)].into();
         reprendre(d, flotte, &beaucoup);
         assert!((flotte.fret_kg(d) - flotte.soute_max_kg(d)).abs() < 1e-6);
+    }
+
+    /// D1810, D1811 : un Support blesse un pillard qui rentre chargé : sa ligue paie chaque point ôté, et il reprend la même
+    /// part du butin ; ce que le pillard perd, c'est ce que l'intercepteur a repris.
+    #[test]
+    fn un_support_touche_sa_prime_et_reprend_du_butin() {
+        let d = donnees_de("aliare");
+        let (mut ici, _, raid) = situation(3);
+        let teide = crate::donnees::donnees();
+        let mut pillard = EtatBase::neuve(1_000);
+        let mut f = Flotte::vide([0.0, 0.0]);
+        for _ in 0..6 {
+            f.vaisseaux.push(buggy(teide, 3));
+        }
+        let mut charge = raid.clone();
+        charge.charge = true;
+        charge.pille.insert("ferrite".into(), 20.0);
+        f.saut = Some(crate::flottes::Saut {
+            ville: "cendrelune".into(),
+            depart: 0,
+            arrivee: 10,
+            retour: false,
+            alerte: false,
+            risque_pct: 0.0,
+            resolu: true,
+            zone: None,
+            raid: Some(charge),
+            pillage: None,
+            iris: false,
+        });
+        f.soute.insert("ferrite".into(), 20.0);
+        pillard.flottes.push(f);
+        let fl = pillard.flottes[0].clone();
+        let mut combat = jouer(d, &ici.flottes[0], 0, &fl, 0, 1_300);
+        crate::metiers::servir(d, &ici, &fl, true, &mut combat);
+        let issue = combat.interception.clone().unwrap();
+        assert_eq!((issue.prime_ligue_tx, issue.repris.len()), (0, 0));
+        ici.ligue = Some(crate::types::Ligue::Support);
+        crate::metiers::servir(d, &ici, &fl, true, &mut combat);
+        let (points, debut) = crate::metiers::points_otes(&combat, Camp::Defenseur, None);
+        assert!(
+            points > 0.0 && (debut - 600.0).abs() < 1e-6,
+            "{points} / {debut}"
+        );
+        let issue = combat.interception.clone().unwrap();
+        assert_eq!(
+            issue.prime_ligue_tx,
+            (points * d.metiers.support.prime_par_point_tx).floor() as i64
+        );
+        assert!(!issue.pillard_detruit);
+        // Le chasseur est tombé : la prime reste, le butin non. Debout, il en reprendrait sa part.
+        if combat.flotte_detruite {
+            assert!(issue.repris.is_empty());
+            combat.flotte_detruite = false;
+            crate::metiers::servir(d, &ici, &fl, true, &mut combat);
+        }
+        let repris = combat.interception.as_ref().unwrap().repris["ferrite"];
+        assert!((repris - 20.0 * points / debut).abs() < 1e-9);
+        let tx = ici.tx;
+        mener(d, &mut ici, 0, &combat);
+        assert_eq!(ici.tx, tx + issue.prime_ligue_tx);
+        subir(teide, &mut pillard, &combat);
+        assert!((pillard.flottes[0].soute["ferrite"] - (20.0 - repris)).abs() < 1e-9);
+        // Sa propre colonie visée : il se défend, la ligue ne paie pas.
+        crate::metiers::servir(d, &ici, &fl, false, &mut combat);
+        assert_eq!(combat.interception.as_ref().unwrap().prime_ligue_tx, 0);
     }
 
     #[test]

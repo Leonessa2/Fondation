@@ -105,6 +105,16 @@ impl ReglesSuperviseurs {
         }
     }
 
+    /// D1803 : les mêmes règles contre une flotte qui roule en silence : il reste `pct` % de chaque chance de repérage.
+    pub fn attenue(&self, pct: f64) -> Self {
+        let part = (pct / 100.0).clamp(0.0, 1.0);
+        Self {
+            reperage_pct: self.reperage_pct * part,
+            reperage_par_rang: self.reperage_par_rang.iter().map(|c| c * part).collect(),
+            ..self.clone()
+        }
+    }
+
     /// La chance de repérage du Superviseur de ce rang.
     pub fn chance_de(&self, rang: usize) -> f64 {
         self.reperage_par_rang
@@ -181,6 +191,7 @@ pub fn cible_infra(
         nourries: false,
         graine: rang,
         soutiens: Vec::new(),
+        contremesures: Vec::new(),
     })
 }
 
@@ -205,6 +216,9 @@ pub struct CibleInfra {
     /// D1122 (Preda, 16/12, Q-K205 : « les joueurs peuvent mettre des flottes véhicule ou unité en support sur les
     /// bastions ou autres bâtiments pour les protéger ») : les flottes de colons en soutien, sur place.
     pub soutiens: Vec<crate::flottes::Flotte>,
+    /// D1821 : les générations des missiles contre-mesure de son magasin, la plus haute d'abord : ils partent à la rencontre
+    /// des missiles que porte la flotte.
+    pub contremesures: Vec<u8>,
 }
 
 /// Un coup porté à un Superviseur : à `instant` (temps universel, secondes), `degats_pct` points d'état
@@ -743,6 +757,7 @@ mod tests {
             nourries: false,
             graine: 2,
             soutiens: Vec::new(),
+            contremesures: Vec::new(),
         };
         let quoi = (0, Some("superviseur:2".to_string()));
         let faits = etat.faits_armes;

@@ -79,6 +79,11 @@ pub struct Defense {
     /// D1454 : les tourelles de la base, soudées à elle (elles tirent d'une seule voix, l'unité « bat ») : pour le replay.
     #[serde(default)]
     pub tourelles: usize,
+    /// D1720 : le type d'attaque de chaque tourelle qui tire, pour le replay (à court de munitions, elle n'y est pas ; vide : un
+    /// combat d'avant).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<crate::armes::Attaque>>")]
+    pub attaques: Vec<crate::armes::Attaque>,
     /// D1426 : la biomasse des unités tuées, entrée à l'Entrepôt (kg).
     #[serde(default)]
     pub biomasse_kg: f64,
@@ -897,6 +902,14 @@ pub(crate) fn profil_tourelle_couvee(d: &Donnees, objet: &str) -> Profil {
     profil
 }
 
+/// D1720 : le type d'attaque de chaque tourelle qui tire.
+pub(crate) fn attaques(tours: &[Profil]) -> Vec<crate::armes::Attaque> {
+    tours
+        .iter()
+        .filter_map(|t| t.armes.first().map(|a| a.attaque))
+        .collect()
+}
+
 /// D986 : une tourelle louée à Open Security, qui arrive avec ses munitions.
 pub(crate) fn profil_tourelle_louee(d: &Donnees, objet: &str) -> Profil {
     let mut plein = BTreeMap::new();
@@ -1374,7 +1387,9 @@ pub(crate) fn infrastructure_pertes(
         genre: "bat".into(),
         vaisseau: None,
     });
-    profils.push(Profil::structure(d, &cible.sorte, cible.niveau));
+    let mut batiment = Profil::structure(d, &cible.sorte, cible.niveau);
+    batiment.contremesures.clone_from(&cible.contremesures);
+    profils.push(batiment);
     sante.push(1.0);
     let gardes = [
         "tour".to_string(),
@@ -2030,6 +2045,7 @@ pub fn jouer_horde(
             .map(|objet| profil_tourelle_louee(d, objet)),
     );
     let nombre = tours.len();
+    let attaques = attaques(&tours);
     // Les gardes d'Open Security en poste (D647).
     for _ in 0..crate::securite::en_poste(etat, instant) {
         unites.push(UniteCombat {
@@ -2050,8 +2066,9 @@ pub fn jouer_horde(
     if !tourelles.is_empty() {
         colonie.pv /= crate::perimetre::recu(d, etat);
     }
-    // D1339 : les missiles et contre-mesures de son Lance-missiles partent au début du combat.
-    (colonie.missiles, colonie.contremesures) = crate::missiles::colonie::arsenal(d, etat);
+    // D1339 : les missiles de son Lance-missiles partent au début du combat. Une horde n'en tire pas : le système
+    // contre-mesure du Périmètre (D1817) n'a rien à y faire.
+    colonie.missiles = crate::missiles::colonie::arsenal(d, etat);
     profils.push(colonie);
     let gardes = ["garde".to_string()];
     let regle = Cible {
@@ -2099,6 +2116,7 @@ pub fn jouer_horde(
             bouclier_pct,
             bouclier: crate::dome::au_combat(d, etat),
             tourelles: nombre,
+            attaques,
             biomasse_kg: 0.0,
             tutoriel: false,
             toxine: None,
@@ -3409,6 +3427,7 @@ mod tests {
             nourries: false,
             graine: 2,
             soutiens: Vec::new(),
+            contremesures: Vec::new(),
         };
         let sup = cible(crate::structures::SUPERVISEUR, 30);
         let chasseurs = flotte("bombardier", 8);
@@ -3478,6 +3497,7 @@ mod tests {
                     nourries: false,
                     graine: 2,
                     soutiens: Vec::new(),
+                    contremesures: Vec::new(),
                 };
                 let mut ligne = format!("{:<12} niv {:>4} :", s.id, niveau);
                 for (nom, f) in &flottes {

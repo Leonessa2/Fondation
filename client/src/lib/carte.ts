@@ -33,7 +33,7 @@ export const TAILLES: Record<Couche, [number, number, number]> = {
 };
 /** D993 (Preda) : l'Iris et les mines industrielles seulement de tout près (K42) ; une mine, moins importante,
  *  reste plus petite qu'un Superviseur. */
-export const TAILLES_INFRA: Record<'iris' | 'mine' | 'ferme' | 'barrage' | 'station', [number, number, number]> = { iris: [0, 0, 30], mine: [16, 19, 22], ferme: [16, 19, 22], barrage: [18, 22, 26], station: [18, 22, 26] };
+export const TAILLES_INFRA: Record<'iris' | 'mine' | 'ferme' | 'barrage' | 'plateforme' | 'station', [number, number, number]> = { iris: [0, 0, 30], mine: [16, 19, 22], ferme: [16, 19, 22], barrage: [18, 22, 26], plateforme: [18, 22, 26], station: [18, 22, 26] };
 /** La horde (D702) ; une flotte n'est jamais plus grosse que ta base (Preda, D617). */
 export const TAILLE_HORDE: [number, number, number] = [30, 40, 48];
 export const TAILLE_FLOTTE: [number, number, number] = [26, 34, 40];

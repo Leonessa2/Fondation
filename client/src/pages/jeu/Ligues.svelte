@@ -44,10 +44,11 @@
     const f = regles.ligue.find((l) => l.id === ligue);
     if (f === undefined) return false;
     // D944 à D946 : le lien des Superviseurs, le train, la bourse de fret et le ravitaillement du front.
-    if (ligue === 'logistic') return rang <= 3;
-    // Les avantages appliqués sont en tête de liste : frais de port, débit, butin ; puis le délai du Raider (D690).
-    if (rang === 0) return f.frais_port_pct > 0 || f.debit_pct > 0 || f.butin_pct > 0;
-    return rang === 1 && f.delai_raid_pct > 0;
+    // D1800, D1814 : tout ce que les listes de ces trois ligues annoncent compte.
+    if (ligue === 'logistic' || ligue === 'raider' || ligue === 'support') return true;
+    // Les avantages appliqués sont en tête de liste : frais de port, débit.
+    if (rang === 0) return f.frais_port_pct > 0 || f.debit_pct > 0;
+    return false;
   }
   /** D1432 (A14) : les avantages qui comptent déjà d'abord ; leur rang d'origine dit s'ils sont actifs. */
   const avantages = $derived(

@@ -559,6 +559,8 @@ pub fn rattraper(
         demi_tour: None,
         charge: false,
         pille: Default::default(),
+        detour: Vec::new(),
+        discret: false,
     };
     crate::interceptions::rencontre(d, etat, numero, depuis, &raid, maintenant)
 }

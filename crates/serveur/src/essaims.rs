@@ -399,6 +399,7 @@ pub async fn rendre(connexion: &mut sqlx::PgConnection, planete: &str) -> Result
         "delete from structures_essaim where planete = $1",
         "delete from bastions where planete = $1",
         "delete from logistique where planete = $1",
+        "delete from contremesures_etat where planete = $1",
     ] {
         sqlx::query(requete)
             .bind(planete)

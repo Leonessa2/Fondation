@@ -46,6 +46,14 @@ pub struct RaidEnRoute {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(as = "Option<BTreeMap<String, f64>>", optional)]
     pub pille: BTreeMap<String, f64>,
+    /// D1803 : les points de passage de sa route discrète, de l'escale à la colonie ; aucun : tout droit.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<[f64; 2]>>", optional)]
+    pub detour: Vec<Point>,
+    /// D1803 : elle roule en silence (la route discrète du Raider) : les Superviseurs la repèrent moins.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(as = "Option<bool>", optional)]
+    pub discret: bool,
 }
 
 /// D851 : la première de mes flottes qui a eu ce pillard (parti de `depuis`) dans son rayon de détection, de son
@@ -63,7 +71,7 @@ pub fn vu_par_mes_flottes(
         return None;
     }
     let duree = (raid.arrivee - raid.depart).max(1) as f64;
-    let v_raid = trajets::distance(depuis, raid.point) / duree;
+    let v_raid = trajets::longueur(&raid.chemin(depuis)) / duree;
     etat.flottes.iter().position(|f| {
         if f.vaisseaux.is_empty() || f.saut.is_some() {
             return false;
@@ -102,20 +110,68 @@ pub fn vu_par_ma_colonie(
             return false;
         }
     }
+    passe_pres(depuis, raid, ici, rayon, fin)
+}
+
+/// Le raid est-il passé à moins de `rayon` de ce point, de son départ jusqu'à `fin` ?
+fn passe_pres(depuis: Point, raid: &RaidEnRoute, ici: Point, rayon: f64, fin: i64) -> bool {
     let duree = (raid.arrivee - raid.depart).max(1) as f64;
-    let v = trajets::distance(depuis, raid.point) / duree;
+    let v = trajets::longueur(&raid.chemin(depuis)) / duree;
     let pas = ((rayon / v.max(1e-6)) / 2.0).floor().clamp(1.0, 600.0) as i64;
     let voit = |t: i64| trajets::distance(raid.position(depuis, t), ici) <= rayon;
     (raid.depart..=fin).step_by(pas as usize).any(voit) || voit(fin)
 }
 
+/// D1812 : une plateforme de surveillance de la planète a-t-elle eu ce pillard dans son rayon ? Vu une fois, il reste suivi.
+pub fn vu_par_plateforme(
+    d: &Donnees,
+    plateformes: &[crate::metiers::Plateforme],
+    depuis: Point,
+    raid: &RaidEnRoute,
+    instant: i64,
+) -> bool {
+    let fin = instant.min(raid.fin());
+    fin >= raid.depart
+        && plateformes.iter().any(|p| {
+            let rayon = crate::metiers::rayon_plateforme_u(d, p);
+            rayon > 0.0 && passe_pres(depuis, raid, p.point, rayon, fin.min(p.fin))
+        })
+}
+
 impl RaidEnRoute {
+    /// Une route sans nom ni heure, à remplir.
+    pub fn vide() -> RaidEnRoute {
+        RaidEnRoute {
+            base: String::new(),
+            nom: String::new(),
+            point: [0.0, 0.0],
+            depart: 0,
+            arrivee: 0,
+            demi_tour: None,
+            charge: false,
+            pille: BTreeMap::new(),
+            detour: Vec::new(),
+            discret: false,
+        }
+    }
+
     /// L'heure où le raid finit : à la colonie, ou de retour à l'escale après un demi-tour.
     pub fn fin(&self) -> i64 {
         self.demi_tour.map_or(self.arrivee, |t| 2 * t - self.depart)
     }
 
-    /// Où en est la flotte à `instant`, en ligne droite de son escale `depuis` à la colonie ; elle
+    /// Sa route, de son escale `depuis` à la colonie : tout droit, ou par les points de sa route discrète (D1803).
+    pub fn chemin(&self, depuis: Point) -> trajets::Chemin {
+        let mut chemin = vec![[depuis[0], depuis[1], 0.0]];
+        for &p in self.detour.iter().chain(std::iter::once(&self.point)) {
+            let [x, y, cout] = chemin[chemin.len() - 1];
+            let [dx, dy] = trajets::ecart([x, y], p);
+            chemin.push([x + dx, y + dy, cout + dx.hypot(dy)]);
+        }
+        chemin
+    }
+
+    /// Où en est la flotte à `instant`, sur sa route de son escale `depuis` à la colonie ; elle
     /// revient au même pas après un demi-tour (D693).
     pub fn position(&self, depuis: Point, instant: i64) -> Point {
         let duree = (self.arrivee - self.depart).max(1) as f64;
@@ -124,10 +180,11 @@ impl RaidEnRoute {
             None => (instant - self.depart) as f64 / duree,
         }
         .clamp(0.0, 1.0);
-        [
-            depuis[0] + (self.point[0] - depuis[0]) * part,
-            depuis[1] + (self.point[1] - depuis[1]) * part,
-        ]
+        if part <= 0.0 || part >= 1.0 {
+            return if part <= 0.0 { depuis } else { self.point };
+        }
+        let chemin = self.chemin(depuis);
+        trajets::point_a(&chemin, trajets::longueur(&chemin) * part)
     }
 }
 
@@ -154,6 +211,11 @@ pub struct IssueRaid {
     /// D1454 : les tourelles de la base, soudées à elle (elles tirent d'une seule voix, l'unité « bat ») : pour le replay.
     #[serde(default)]
     pub tourelles: usize,
+    /// D1720 : le type d'attaque de chaque tourelle qui tire, pour le replay (à court de munitions, elle n'y est pas ; vide : un
+    /// combat d'avant).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<crate::armes::Attaque>>")]
+    pub attaques: Vec<crate::armes::Attaque>,
     /// Ce que l'assaillant a pillé.
     pub pille: BTreeMap<String, f64>,
     /// D1426 : les débris de la flotte de l'assaillant (kg) ; chez le défenseur, ce qui est entré à l'Entrepôt.
@@ -222,6 +284,22 @@ pub fn partir(
     point: Point,
     maintenant: i64,
 ) -> Result<i64, Refus> {
+    partir_par(d, ici, etat, numero, (base, nom), point, None, maintenant)
+}
+
+/// D1803 : le même départ, tout droit (aucune route `discrete`) ou en silence par ces points de passage (la route discrète
+/// du Raider, moins vite).
+#[allow(clippy::too_many_arguments)]
+pub fn partir_par(
+    d: &Donnees,
+    ici: &Donnees,
+    etat: &mut EtatBase,
+    numero: usize,
+    (base, nom): (&str, &str),
+    point: Point,
+    discrete: Option<Vec<Point>>,
+    maintenant: i64,
+) -> Result<i64, Refus> {
     if etat.tutoriel < TUTO_LIBRE {
         return Err(Refus::DemandeInvalide);
     }
@@ -242,8 +320,18 @@ pub fn partir(
         return Err(Refus::SansArme);
     }
     let depuis = ici.carte.villes.get(&ville).copied().unwrap_or(point);
-    let vitesse = flotte.vitesse_u_s(d, tutoriel).max(1e-6);
-    let arrivee = maintenant + (trajets::distance(depuis, point) / vitesse).ceil() as i64;
+    let discret = discrete.is_some();
+    let mut vitesse = flotte.vitesse_u_s(d, tutoriel).max(1e-6);
+    if discret {
+        vitesse *= crate::metiers::allure_discrete(d);
+    }
+    let route = RaidEnRoute {
+        point,
+        detour: discrete.unwrap_or_default(),
+        ..RaidEnRoute::vide()
+    };
+    let arrivee = maintenant + (trajets::longueur(&route.chemin(depuis)) / vitesse).ceil() as i64;
+    let detour = route.detour;
     let saut = flotte.saut.as_mut().ok_or(Refus::PasSurPlace)?;
     saut.raid = Some(RaidEnRoute {
         base: base.to_string(),
@@ -254,6 +342,8 @@ pub fn partir(
         demi_tour: None,
         charge: false,
         pille: Default::default(),
+        detour,
+        discret,
     });
     Ok(arrivee)
 }
@@ -303,6 +393,25 @@ pub fn jouer(
     renforts: &[(String, usize, &crate::flottes::Flotte)],
     butin_pct: f64,
 ) -> Combat {
+    jouer_avec(
+        ici, flotte, numero, cible, plafond_kg, instant, renforts, butin_pct, false,
+    )
+}
+
+/// D1802 : le même raid ; `exotique_d_abord` : l'assaillant (un Raider) charge d'abord l'exotique de la planète, puis les
+/// autres minerais avec la place qui reste.
+#[allow(clippy::too_many_arguments)]
+pub fn jouer_avec(
+    ici: &Donnees,
+    flotte: &crate::flottes::Flotte,
+    numero: usize,
+    cible: &EtatBase,
+    plafond_kg: f64,
+    instant: i64,
+    renforts: &[(String, usize, &crate::flottes::Flotte)],
+    butin_pct: f64,
+    exotique_d_abord: bool,
+) -> Combat {
     let d = ici;
     let r = &d.flottes.combat;
     let mut unites = Vec::new();
@@ -338,6 +447,7 @@ pub fn jouer(
             .map(|objet| combat::profil_tourelle_louee(d, objet)),
     );
     let nombre = tours.len();
+    let attaques = combat::attaques(&tours);
     for _ in 0..crate::securite::en_poste(cible, instant) {
         unites.push(UniteCombat {
             camp: Camp::Defenseur,
@@ -399,6 +509,11 @@ pub fn jouer(
     let mut colonie = Profil::structure(d, crate::structures::COLONIE, cible.niveau_base());
     colonie.souder(d, tours, defense);
     colonie.pv /= crate::perimetre::recu(d, cible);
+    // D1821 : son système contre-mesure part à la rencontre des missiles que porte la flotte.
+    if crate::contremesures::pret(cible) {
+        colonie.contremesures =
+            crate::contremesures::generations(&r.missiles, &cible.contremesures);
+    }
     profils.push(colonie);
     // D1454 : le bouclier dôme allumé est touché le premier.
     let devant = crate::dome::devant(cible);
@@ -454,10 +569,24 @@ pub fn jouer(
         let total = minerai_stocke_kg(d, cible);
         let kg = place.min(plafond_kg.max(0.0)).min(total);
         if kg > 1e-6 && total > 0.0 {
-            let part = kg / total;
+            // D1802 : l'exotique d'abord ; le reste se partage entre les autres minerais.
+            let exotique = exotique_d_abord
+                .then(|| d.ici().map(|p| p.exotique.as_str()))
+                .flatten();
+            let poids = |o: &str| cible.stock(o).max(0.0) * d.poids_kg(o);
+            let precieux = exotique.map_or(0.0, poids).min(kg);
+            let part = (kg - precieux) / (total - exotique.map_or(0.0, poids)).max(1e-9);
             for (objet, &quantite) in &cible.entrepot {
-                if pillable(d, objet) && quantite > 0.0 {
-                    pille.insert(objet.clone(), quantite * part);
+                if !pillable(d, objet) || quantite <= 0.0 {
+                    continue;
+                }
+                let pris = if exotique == Some(objet.as_str()) {
+                    precieux / d.poids_kg(objet).max(1e-9)
+                } else {
+                    quantite * part.min(1.0)
+                };
+                if pris > 1e-9 {
+                    pille.insert(objet.clone(), pris);
                 }
             }
         }
@@ -495,6 +624,7 @@ pub fn jouer(
             bouclier_pct,
             bouclier: crate::dome::au_combat(d, cible),
             tourelles: nombre,
+            attaques,
             pille,
             debris,
             tombee: apres <= 1e-9,
@@ -526,6 +656,7 @@ pub fn subir(d: &Donnees, etat: &mut EtatBase, combat: &Combat) {
     etat.bouclier_pv = (etat.bouclier_pv - issue.bouclier_pct).max(0.0);
     combat::consommer_tourelles(d, etat);
     crate::perimetre::user(d, etat);
+    crate::contremesures::depenser(d, etat, combat);
     for (objet, quantite) in &issue.pille {
         let pris = quantite.min(etat.stock(objet));
         etat.ajouter(objet, -pris);
@@ -612,7 +743,7 @@ pub fn mener(
             match (escale, saut.raid.as_mut()) {
                 (Some(depuis), Some(raid)) if charge => {
                     let duree =
-                        ((trajets::distance(depuis, raid.point) / vitesse).ceil() as i64).max(1);
+                        ((trajets::longueur(&raid.chemin(depuis)) / vitesse).ceil() as i64).max(1);
                     raid.depart = combat.instant - duree;
                     raid.arrivee = combat.instant;
                     raid.demi_tour = Some(combat.instant);
@@ -743,6 +874,44 @@ mod tests {
         etat
     }
 
+    /// D1819 : les missiles que porte la flotte rencontrent le système contre-mesure du Périmètre ; ceux qu'il a tirés
+    /// quittent son magasin. Vide ou désarmé, tout passe.
+    #[test]
+    fn le_systeme_contre_mesure_arrete_les_missiles_du_raid() {
+        let d = donnees_de("aliare");
+        let m = &d.flottes.combat.missiles;
+        let mut f = raiders(4, 1);
+        for v in &mut f.vaisseaux {
+            v.equipements.push(m.lanceur.clone());
+            v.contenus
+                .insert(m.lanceur.clone(), [(m.assaut[0].clone(), 2.0)].into());
+        }
+        let raid = |coupees: bool| {
+            let mut base = cible();
+            base.contremesures = [(m.contremesures[1].clone(), 5.0)].into();
+            base.contremesures_coupees = coupees;
+            let combat = jouer(d, &f, 0, &base, 1e9, 1_000, &[], 0.0);
+            let missiles: Vec<_> = combat
+                .salves
+                .iter()
+                .flatten()
+                .filter(|t| t.missile)
+                .cloned()
+                .collect();
+            subir(d, &mut base, &combat);
+            (missiles, crate::contremesures::charges(&base))
+        };
+        let (tirs, reste) = raid(false);
+        assert_eq!(tirs.len(), 8);
+        let contre = tirs.iter().filter(|t| t.contremesure.is_some()).count();
+        assert!(contre > 0, "{tirs:?}");
+        assert_eq!(reste, 5 - contre);
+        assert!(tirs.iter().any(|t| !t.touche));
+        let (tirs, reste) = raid(true);
+        assert!(tirs.iter().all(|t| t.touche && t.contremesure.is_none()));
+        assert_eq!(reste, 5);
+    }
+
     /// D1426 : l'assaillant blessé laisse des débris métalliques à l'Entrepôt de la base attaquée.
     #[test]
     fn l_assaillant_blesse_laisse_des_debris() {
@@ -816,6 +985,8 @@ mod tests {
             demi_tour: None,
             charge: false,
             pille: Default::default(),
+            detour: Vec::new(),
+            discret: false,
         });
         charge.flottes.push(f);
         mener(donnees(), &mut charge, 0, &combat, Some(depuis));
@@ -953,6 +1124,21 @@ mod tests {
             .all(|v| v.degats_pct >= 100.0));
     }
 
+    /// D1720 : le rapport dit comment tire chaque tourelle ; celle qui n'a pas ses munitions n'y est pas.
+    #[test]
+    fn le_rapport_dit_le_type_des_tourelles_qui_tirent() {
+        let ici = donnees_de("aliare");
+        let mut base = cible(); // des munitions magiques, aucune perçante
+        base.tourelles = vec![
+            "tourelle_percante_2".to_string(),
+            "tourelle_magique_2".to_string(),
+        ];
+        let combat = jouer(ici, &raiders(2, 1), 0, &base, 0.0, 7_000, &[], 0.0);
+        let raid = combat.raid.unwrap();
+        assert_eq!(raid.tourelles, 2);
+        assert_eq!(raid.attaques, vec![crate::armes::Attaque::Magique]);
+    }
+
     #[test]
     fn partir_d_une_escale_seulement() {
         let d = donnees();
@@ -1068,6 +1254,8 @@ mod tests {
             demi_tour: None,
             charge: false,
             pille: Default::default(),
+            detour: Vec::new(),
+            discret: false,
         };
         let depuis = |dy: f64| [ici[0] - 1000.0, ici[1] + dy];
         assert_eq!(crate::dome::vue(&d, &etat).0, d.production.perimetre.vue_u);
@@ -1113,6 +1301,8 @@ mod tests {
             demi_tour: None,
             charge: false,
             pille: Default::default(),
+            detour: Vec::new(),
+            discret: false,
         };
         assert!(
             !vu_par_ma_colonie(d, &etat, depuis, &raid, 1000),
@@ -1183,6 +1373,8 @@ mod tests {
             demi_tour: None,
             charge: false,
             pille: Default::default(),
+            detour: Vec::new(),
+            discret: false,
         };
         let buggy = |position| {
             let mut f = Flotte::vide(position);
