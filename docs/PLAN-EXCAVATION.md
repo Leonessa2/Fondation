@@ -2,7 +2,7 @@
 
 > Demande de Preda (23/12) : « Oui, prépare », après la maquette jouable (`maquettes/atelier-idees/excavation`, D1640 à D1644).
 > Revu le même jour sur ses règles : contenu fixe par étage, reste donné à la fin, aucune triche (D1646).
-> **État (D1651)** : étapes 1 à 4 codées dans `code-excavation` et envoyées sur le site de test à la demande de Preda (« met en ligne, pas de version privée »). Restent 5, 6 et la réponse de Synty avant la production.
+> **État (D1651)** : étapes 1 à 4 codées dans `code-excavation` et envoyées sur le site de test à la demande de Preda (« met en ligne, pas de version privée »). Étape 6 codée (D1652), avec la fabrication par le Worker, et plus aucun modèle Synty. Reste l'étape 5.
 > Écrit en lisant le jeu tel qu'il est sur le site de test (`main`, 88d11792), avant d'écrire le code.
 
 ## 1. Ce que le joueur aura
@@ -95,7 +95,9 @@ les commandes » vont là où la recherche s'affiche déjà. Vérification en 13
 - Environ 0,5 Mo de code et 1,7 Mo de modèles, chargés seulement quand un chantier est ouvert.
 - La colonie est celle du replay, à la ligue du joueur (D1710), au lieu d'une copie.
 
-## 7. Les modèles Synty
+## 7. Les modèles Synty (retirés, D1652)
+
+**Plus rien ne vient de Synty** : le mécha, le sas et le matériel de l'étage sont à nous. Ce qui suit reste pour mémoire.
 
 Lu le 23/12 sur [la licence](https://syntystore.com/pages/one-time-purchase-licence) et [les questions fréquentes](https://syntystore.com/community/faq) :
 - **Permis** : utiliser les modèles dans un jeu, même payant, et les modifier pour lui.
@@ -123,7 +125,7 @@ passe tous les essais avant la suivante.
 | 6 | Châssis et équipements à la Métropole | prix mesurés au simulateur |
 | 7 | Envoi sur le site de test | **accord de Preda**, pour les modèles sur son serveur et pour l'envoi |
 
-La production vient après, avec la réponse de Synty et un accord à part.
+La production vient après, avec un accord à part. La réponse de Synty n'est plus nécessaire (D1652).
 
 ## 9. Les risques
 

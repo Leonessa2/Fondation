@@ -64,6 +64,22 @@ Photos libres de droits téléchargées avec l'accord de Preda, réduites à 320
 | nef_bombardier, nef_furtif, nef_maraudeur, obj_tourelle (D573) | Pixabay 7102944 (spaceship), 8843872 (spaceship), 8352675 (véhicule blindé), 3984626 (turret) ; convertis en WebP 960 px, fond sombre sous les PNG transparents | Pixabay | Licence Pixabay | https://pixabay.com/illustrations/spaceship-space-sf-future-7102944/ · https://pixabay.com/illustrations/spaceship-8843872/ · https://pixabay.com/illustrations/colorful-8352675/ · https://pixabay.com/illustrations/turret-3984626/ |
 | nef_cargo, nef_chasseur (= nef_sentinelle), nef_ravitailleur (= nef_mule), nef_porte_vaisseaux (= nef_ville), nef_logistique (= nef_buggy) (D573) | images de la maquette, ligne « Vaisseaux » ci-dessus | Pixabay | Licence Pixabay | — |
 
+## Pubs in-game, images créées (23/12/2026, D439) — aucune source extérieure
+54 images faites pour les pubs, copies dans `maquettes/pubs/images_creees/` (WebP). **Provisoires**, à remplacer par celles de Preda.
+- **Planètes** (teide, aliare, celean, veyra, jademe, ossane, meride, naesepe, thalys, aurele, lazuria, opaline ; `r_*` : ras d'orbite et saisons ;
+  croise, saut, duel, brule, feu) : calculées à partir des cartes du jeu. `noyau`, `bourse` : calculées aussi.
+- **Produits rétro** (`p_*`) : objets modélisés et rendus en 3D, fond transparent.
+- **Scènes** : soeur, drapeau, cierges, hymne, trone, cristal, cuves, oeufs, oeuf2, motclou, ginette, gazette, mouchard, avis (rendus 3D retouchés).
+  `mouchard` et `avis` reprennent, tramés, deux portraits déjà listés ici.
+- **Deuxième série** (D446) : p_boulon9, hexatag, scelle, medailles, lettre, pv, noirveuve, standard (rendus 3D) ; fusee_d (d'après `fond_volcan`), vitre
+  (d'après `metropole`), siege (dessinée). `breche` : `obj_charge_breche` du jeu, texte anglais remplacé par « Ce côté vers eux ».
+- **Modèles 3D du jeu** (D447) : 19 prises `m_*` dans `maquettes/pubs/images_creees/modeles_3d/`, faites avec le replay 3D (modèles du projet, aucune
+  source extérieure). Elles remplacent dans les pubs : `essaim_gru`, `essaim_gru_aile`, `tex_miasme_teide`, les anciens replays, `veh_buggy`, `obj_tourelle`,
+  les photos de barrage, et les scènes `oeufs`, `oeuf2`, `siege`.
+- **Portraits de l'Essaim** : sept images 1280 × 720 dans `maquettes/pubs/images_creees/portraits_essaim/`, proposées au Code pour le wiki du jeu.
+- `bastion_predaciens` n'est plus utilisée dans les pubs : armures trop proches de Warhammer (D446). Elle est encore dans le jeu.
+Les autres pubs réutilisent des images du jeu déjà listées.
+
 ## Pubs in-game (05/12/2026, D407)
 Aucune nouvelle image : le canevas « Fondation — Pubs in-game » réutilise des images déjà listées ci-dessus (capitale, metropole, fond_volcan,
 tex_miasme_teide, ban_foreuse, base, tikibar, wobx, nef_buggy, nef_cargo, photo_alveoles, crew_tess, crew_okoro, crew_ilsa, crew_graham,
@@ -398,3 +414,10 @@ Licence Unsplash. Originaux dans `maquettes/images_provisoires/sources_d1456/` ;
 | obj_charge_breche | [Unsplash NO8y6H5tocA](https://unsplash.com/photos/NO8y6H5tocA) |
 | obj_carburant | [Unsplash vPW4W2weFqo](https://unsplash.com/photos/vPW4W2weFqo) |
 | obj_veh_cuve | [Unsplash cc5WscjfQT8](https://unsplash.com/photos/cc5WscjfQT8) |
+
+## Pubs in-game (D436, 23/12/2026)
+Les pubs reprennent 33 images déjà dans le jeu (`code-premium/client/src/images/`), réduites en WebP sur le canevas des pubs. Aucune image nouvelle : mêmes sources et mêmes licences que ci-dessus.
+Enseignes `h_*` (Coop, LePlein, Preum's, Comptoir, Latter, Open Security, Agency, Linoi, Sellr, Avis, AstroCasse, Defense Steel, CoyoTech, Recyclage) ; `sup_gare`, `sup_tour`, `s_sup_vers`, `s_effort`, `s_regie` ; `bastion_nid`, `bastion_roc`, `bastion_predaciens` ; `infra_barrage`, `infra_barrage_2`, `infra_residence_capitale` ; `ban_cuisine`, `ban_lance_missiles` ; `obj_charge_breche`, `obj_gel_nutritif`, `obj_cui_deshydrateur` ; `essaim_gru`, `essaim_gru_aile` (CC BY-SA : à créditer aussi si la pub sort du jeu) ; `accueil_combat`.
+
+## Pièces du mécha (23/12/2026, D1652) — aucune source extérieure
+Seize images `mecha_*.webp` (quatre châssis, douze équipements) : notre propre modèle 3D, photographié dans la descente de l’Excavation. Ni photo, ni modèle acheté.

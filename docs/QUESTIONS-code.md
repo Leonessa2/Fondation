@@ -63,3 +63,7 @@ Lesquels garder ou changer ?
 **Q-K350 · 23/12 · Les chiffres des métiers (D1801 à D1821).** Tous dans `donnees/metiers.toml`, et pour les missiles et les contre-mesures dans `production.toml` et `flottes.toml`. Ils reviennent à Claude, mesurés au banc `banc_raider` ; à revoir quand de vrais joueurs auront joué ces ligues.
 
 **Q-K351 · 23/12 · Une opération commune et des quêtes de ligue.** Le premier plan proposait une opération de la semaine jouée ensemble par le Raider, le Support et le Logistic, et des quêtes propres à chaque ligue. La réponse de Preda du 23/12 n'en parle pas. Proposition : attendre que les trois métiers aient été joués, puis en reparler. Rien n'est codé.
+
+**Q-K352 · 23/12 · Un Raider qui perd son raid doit-il pouvoir se replier ?** Aujourd'hui, un raid perdu se bat jusqu'au dernier véhicule et la soute est perdue. Sans salve de missiles avant, seuls des Cuirassés gagnent contre une colonie défendue : sept Bombardiers ne rapportent rien, même au niveau 5. Proposition : un repli automatique quand la flotte est à moitié détruite, la même règle pour tous : elle rentre avec un peu de butin, selon les dégâts faits. Rien à choisir ni à commander, avant ou pendant (refusé le 22/12) : le combat reste un replay. Rien n'est codé.
+
+**Q-K360 · 23/12 · Les prix du mécha (D1652).** Prix, recettes et niveaux requis des quinze pièces, dans `metropole.toml` et `production.toml`. Ils reviennent à Claude, mesurés au simulateur ; à revoir quand de vrais joueurs auront équipé leur mécha.

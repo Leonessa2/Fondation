@@ -3,7 +3,7 @@
   // Preda (23/12) : ni image animée ni 3D dans la page, aucun étage injouable affiché, aucun bouton vers une boutique.
   import type { ComponentProps } from 'svelte';
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
-  import { aMonter, autresChassis, bilan, degats, emplacements, MATIERES, nomChassis, nomFamille, nomMecha, phrase, phraseChassis, phraseObjet, prixNiveau, reserve, ROCHE } from '../../lib/excavation';
+  import { aMonter, autresChassis, bilan, court, degats, emplacements, MATIERES, nomChassis, nomFamille, nomMecha, phrase, phraseChassis, phraseObjet, prixNiveau, reserve, ROCHE } from '../../lib/excavation';
   import { nombre, poids, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { monnaie } from '../../lib/monnaie.svelte';
@@ -59,6 +59,11 @@
   const places = $derived(mecha ? emplacements(c, mecha) : []);
   let choisi = $state<string | null>(null);
   const place = $derived(places.find((p) => p.cle === choisi) ?? null);
+  /** Sur téléphone, les cases remplissent l'écran : la fiche vient sous les yeux. */
+  let cadreFiche = $state<HTMLElement>();
+  $effect(() => {
+    if (choisi) cadreFiche?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
   const tire = $derived(Math.min(b?.coups ?? 0, Math.floor((vue.etat.entrepot[c.munition] ?? 0) / c.kg_coup)));
 
   /** La descente en cours. Elle garde son étage : le chantier peut finir pendant qu'on est en bas, et l'étage s'ouvre alors sous nos yeux. */
@@ -180,14 +185,14 @@
     </div>
     {#if choisi === 'chassis'}
       {@const autres = autresChassis(c, mecha, vue.etat.entrepot)}
-      <div class="fiche">
+      <div class="fiche" bind:this={cadreFiche}>
         <p><b>{nomChassis(mecha.chassis)}</b> <span>{phraseChassis(c, mecha.chassis)}</span></p>
         {#if autres.length > 0}
           <h4>{t.entrepot}</h4>
           <div class="gestes">
             {#each autres as o (o)}
               <button class="objet" disabled={jeu.occupe} title={t.changer_chassis} onclick={() => void agir({ type: 'changer_chassis', objet: o }, remplir(t.change_chassis, { nom: nomObjet(o) }))}>
-                <b>{nomObjet(o)}</b><span>{phraseObjet(c, o)}</span>
+                <b>{nomChassis(court(o))}</b><span>{phraseObjet(c, o)}</span>
               </button>
             {/each}
           </div>
@@ -201,7 +206,7 @@
       {@const stock = aMonter(c, mecha, place, vue.etat.entrepot)}
       {@const prix = m ? prixNiveau(c, m.niveau) : null}
       {@const dispo = reserve(c, mecha, place)}
-      <div class="fiche">
+      <div class="fiche" bind:this={cadreFiche}>
         {#if m}
           <p><b>{nomMecha(m.objet)}</b> <span>{phrase(c, m.objet, m.niveau)}</span></p>
           <div class="gestes">
@@ -234,8 +239,8 @@
           <h4>{t.entrepot}</h4>
           <div class="gestes">
             {#each stock as o (o)}
-              <button class="objet" disabled={jeu.occupe} onclick={() => void agir({ type: 'equiper_mecha', objet: o, ...remplace }, remplir(t.monte, { nom: nomObjet(o) }))}>
-                <b>{nomObjet(o)}</b><em>{remplir(t.niveau, { n: 1 })}</em><span>{phraseObjet(c, o)}</span>
+              <button class="objet" disabled={jeu.occupe} onclick={() => void agir({ type: 'equiper_mecha', objet: o, ...remplace }, remplir(t.monte, { nom: nomMecha(court(o)) }))}>
+                <b>{nomMecha(court(o))}</b><em>{remplir(t.niveau, { n: 1 })}</em><span>{phraseObjet(c, o)}</span>
               </button>
             {/each}
           </div>

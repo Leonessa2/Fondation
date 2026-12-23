@@ -11,7 +11,9 @@ const t = textes.jeu.excavation;
 export const ROCHE = 'roche_brute';
 /** D1652 : ses châssis et ses équipements sont des objets de l'Entrepôt : « mecha_ », puis leur nom d'ici. */
 export const OBJET = 'mecha_';
-const court = (objet: string): string => objet.slice(OBJET.length);
+export const court = (objet: string): string => objet.slice(OBJET.length);
+/** « 24 », « 7,2 » : pas de zéro après la virgule. */
+const net = (v: number): string => nombre(v, Math.abs(v - Math.round(v)) < 0.05 ? 0 : 1);
 /** Ce qui se creuse, dans l'ordre du tableau, et sa teinte dans la mine. */
 export const MATIERES: [string, string][] = [
   [ROCHE, '#9aa8b8'],
@@ -43,16 +45,16 @@ export function phrase(c: CatalogueExcavation, objet: string, niveau: number): s
   const v = effet(c, objet, niveau);
   const u = t.unites;
   const dit =
-    f.famille === 'navigation' ? remplir(u.navigation, { v: nombre(v * 2, 1) })
-    : f.famille === 'generateur' ? remplir(u.generateur, { v: nombre(v, 1) })
-    : f.famille === 'propulseur' ? remplir(u.propulseur, { v: nombre(v, 1) })
-    : f.famille === 'foreuse' ? remplir(u.foreuse, { v: nombre(v, 1) })
+    f.famille === 'navigation' ? remplir(u.navigation, { v: net(v * 2) })
+    : f.famille === 'generateur' ? remplir(u.generateur, { v: net(v) })
+    : f.famille === 'propulseur' ? remplir(u.propulseur, { v: net(v) })
+    : f.famille === 'foreuse' ? remplir(u.foreuse, { v: net(v) })
     : f.famille === 'stockage' ? remplir(u.stockage, { v: Math.round(v), cubes: Math.round(v) * c.benne_par_place })
-    : f.famille === 'combat' ? remplir(u.combat, { v: nombre(v, 1), n: f.coups })
+    : f.famille === 'combat' ? remplir(u.combat, { v: net(v), n: f.coups })
     : f.famille === 'structure' ? remplir(u.structure, { v: Math.round(v) })
-    : f.sonar ? remplir(u.sonar, { v: nombre(v * 2, 1) })
-    : remplir(u.soudeur, { v: nombre(v, 1) });
-  return f.mw > 0 ? `${dit} · ${nombre(f.mw, 1)} MW` : dit;
+    : f.sonar ? remplir(u.sonar, { v: net(v * 2) })
+    : remplir(u.soudeur, { v: net(v) });
+  return f.mw > 0 ? `${dit} · ${net(f.mw)}\u00a0MW` : dit;
 }
 
 /** Ce que vaut un châssis nu. Une case de mine fait deux mètres. */
@@ -60,7 +62,7 @@ export function phraseChassis(c: CatalogueExcavation, id: string): string {
   const x = c.chassis.find((q) => q.id === id);
   if (!x) return '';
   return [
-    remplir(t.chassis_dit, { libres: x.libres, soute: nombre(x.soute), forage: nombre(x.forage, 2), vitesse: Math.round(x.vitesse * 2 * 3.6) }),
+    remplir(t.chassis_dit, { libres: x.libres, soute: nombre(x.soute), forage: net(x.forage), vitesse: Math.round(x.vitesse * 2 * 3.6) }),
     ...(x.armure ? [remplir(t.chassis_blindage, { v: `${x.armure > 0 ? '+' : '−'}${nombre(Math.abs(x.armure))}` })] : []),
     ...x.refuse.map((f) => remplir(t.chassis_refuse, { famille: nomFamille(f).toLowerCase() })),
   ].join(' · ');
