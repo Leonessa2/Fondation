@@ -438,3 +438,7 @@ Mines, raffineries, usines, résidences : aucune, tout passe. L'Arsenal et le Re
 **Contre-mesures** : la colonie et les structures les montrent dès que l'une d'elles part, par une salve ou une flotte qui porte des missiles (D1819, D1820).
 
 **Un coup se voit dans la seconde** : le serveur arrondissait l'heure d'arrivée au plus proche ; un missile arrivé dans la seconde moitié d'une seconde ne changeait l'état de la structure qu'à la seconde suivante, donc pas dans la fiche relue juste après le tir. Il garde maintenant la seconde entamée (`infrastructures::coups`, `crues`, `superviseurs::coups`, `resoudre_dus`). Trouvé par l'essai de bout en bout du D1821, qui échouait une fois sur cinq.
+
+## D1721 · 23/12/2026 · Replay 3D : un cratère n'apparaît plus coupé en deux
+
+**D1721 · 23/12/2026** (vu en montrant les scènes d'attaque à Preda) En plan fixe (D1499), le décor est repeint par sixièmes d'image ; un cratère tout neuf apparaissait donc tranche par tranche, avec une coupure nette au sol pendant quelques images. Les six tranches se peignent maintenant dans un second décor, montré une fois complet ; cratères et traces n'y entrent qu'à la première tranche. Le calcul par image ne change pas ; il faut un décor de plus en mémoire vidéo (environ 12 Mo en 1366 × 768). Un cratère se voit au plus douze images après l'explosion, sous la boule de feu.
