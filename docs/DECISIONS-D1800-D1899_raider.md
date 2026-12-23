@@ -1,6 +1,6 @@
 # Décisions D1800 à D1899 — Branche « raider-support »
 
-Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage prise par Code le 23/12/2026 pour les ligues Raider, Support et Logistic. Le plan : `PLAN-RAIDER-SUPPORT.md`. Tout est sur la branche locale `raider-support` (dossier `code-raider`), rien en ligne. Règles chiffrées : `donnees/metiers.toml`, toutes PROVISOIRES (Q-K350).
+Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier. Plage prise par Code le 23/12/2026 pour les ligues Raider, Support et Logistic. Le plan : `PLAN-RAIDER-SUPPORT.md`. Branche `raider-support` (dossier `code-raider`) ; D1800 à D1821 envoyées sur le site de test le 23/12 avec le replay 3D (D1720), rien en production. Règles chiffrées : `donnees/metiers.toml`, toutes PROVISOIRES (Q-K350).
 
 **D1800 · 23/12/2026 · Les rôles des ligues** (Preda, 23/12 : « le raider es un attaquant, le support es sont contraire un defenseur […] le logistic va transporter, ravitailler, réparer les flottes »).
 - Le premier plan (Raider contre l'Essaim, Support mécanicien du front) est abandonné.

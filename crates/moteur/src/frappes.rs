@@ -48,6 +48,15 @@ pub struct IssueFrappe {
     pub structure_pct: f64,
     #[serde(default)]
     pub etat_pct: f64,
+    /// D1720, pour le replay de la salve : la planète visée, le bouclier avant elle (ses PV, et ses PV pleins) et le nombre de
+    /// véhicules en renfort. Rien : une salve d'avant.
+    #[serde(default)]
+    pub planete: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub bouclier: Option<(f64, f64)>,
+    #[serde(default)]
+    pub vehicules: usize,
 }
 
 /// Un véhicule en renfort n'est jamais mis hors de combat par des missiles tirés de loin : il garde ces points d'état.
@@ -126,6 +135,7 @@ pub fn tirer_structure(
     let mut issue = IssueFrappe {
         generation: g,
         etat_pct,
+        planete: ici.planete.clone(),
         ..Default::default()
     };
     for _ in 0..assaut.len().min(missiles_par_salve(d, etat)) {
@@ -184,6 +194,9 @@ pub fn tirer(
     let mut hasard = Hasard::nouveau(instant, 0xf1a9, assaut.len());
     let mut issue = IssueFrappe {
         generation: g,
+        planete: ici.planete.clone(),
+        bouclier: crate::dome::au_combat(ici, cible),
+        vehicules: renforts.iter().map(|f| f.vaisseaux.len()).sum(),
         ..Default::default()
     };
     for _ in 0..assaut.len().min(missiles_par_salve(d, etat)) {
@@ -372,6 +385,8 @@ mod tests {
             issue.renforts_pct > 0.0 && v.degats_pct <= 95.0,
             "{issue:?}"
         );
+        // D1720 : ce que le replay montre.
+        assert_eq!((issue.planete.as_str(), issue.vehicules), ("aliare", 1));
     }
 
     /// D1816 : la salve part tout entière dans la génération choisie ; une Gen II entame davantage le bouclier.

@@ -49,7 +49,7 @@ exposant = 0.6
 # D1810 : la prime de la ligue, en TX par point d'état qu'il ôte aux véhicules du pillard d'une autre colonie que la sienne
 # (100 points par véhicule). Toujours moins que ce que la réparation coûte au pillard (flottes.toml,
 # reparation_tx_par_point = 3) : deux joueurs d'accord y perdraient.
-# D1822 : la ligue paie aussi les réparations de ses véhicules, à la même condition, au prix de la base : ni gain ni perte.
+# D1824 : la ligue paie aussi les réparations de ses véhicules, à la même condition, au prix de la base : ni gain ni perte.
 prime_par_point_tx = 2.5
 
 # D1812 : une flotte arrêtée laisse sur place un Radar de sa soute : une plateforme de surveillance, avec le rayon de ce
@@ -62,7 +62,7 @@ duree_s = 604800
 # (au prix de flottes.toml, reparation_tx_par_point : ni gain ni perte), et une prime par point d'état que leur présence lui
 # a épargné et par bête de plus tombée grâce à elles. Mesuré au banc (banc_raider, soutien_d_un_bastion) : 380 bêtes couchent
 # presque toujours deux à huit véhicules ; sans les réparations, le Support y perdait à chaque fois.
-# D1822 : la prime des bêtes : tx_betes × bêtes ^ exposant, sur la journée de chaque colon (avant : 12 TX la bête, et garder un
+# D1823 : la prime des bêtes : tx_betes × bêtes ^ exposant, sur la journée de chaque colon (avant : 12 TX la bête, et garder un
 # bastion ne payait pas les munitions).
 [support.bastion]
 tx_par_point = 150.0

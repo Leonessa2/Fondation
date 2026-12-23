@@ -76,11 +76,11 @@ pub struct IssueInterception {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(as = "Option<BTreeMap<String, f64>>", optional)]
     pub repris: BTreeMap<String, f64>,
-    /// D1810 : la prime de la ligue Support, par point ôté au pillard (TX), réparations comprises (D1822).
+    /// D1810 : la prime de la ligue Support, par point ôté au pillard (TX), réparations comprises (D1824).
     #[serde(default)]
     #[ts(type = "number")]
     pub prime_ligue_tx: i64,
-    /// D1822 : dont les réparations de ses véhicules (TX).
+    /// D1824 : dont les réparations de ses véhicules (TX).
     #[serde(default)]
     #[ts(type = "number")]
     pub soin_ligue_tx: i64,
@@ -893,7 +893,7 @@ mod tests {
             "{points} / {debut}"
         );
         let issue = combat.interception.clone().unwrap();
-        // D1822 : avec les réparations de ses véhicules, au prix de la base.
+        // D1824 : avec les réparations de ses véhicules, au prix de la base.
         assert!(issue.soin_ligue_tx > 0);
         assert_eq!(
             issue.prime_ligue_tx - issue.soin_ligue_tx,

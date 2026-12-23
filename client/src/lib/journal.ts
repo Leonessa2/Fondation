@@ -13,8 +13,8 @@ import { nomBastion } from './front';
 import { coordonnees, type Point } from './carte';
 import { nomFlotte } from './flottes';
 import { nomMonnaie } from './monnaie.svelte';
-import { gen } from './missiles';
 import { de, duree, dureeJeuReel, nombre, poids, remplir } from './format';
+import { texteSalve, type Salve } from './salves';
 import { nomStructure, titreStructure, nomVille } from './villes';
 
 const t = textes.jeu.radio;
@@ -33,6 +33,8 @@ export type Ligne = {
   /** D966 : la position citée dans le texte (cliquable dans le Canal Radio), et ses coordonnées écrites. */
   point?: Point;
   position?: string;
+  /** D1720 : la salve de missiles que cette ligne raconte (son replay). */
+  salve?: Salve;
 };
 
 /** D966 : une ligne qui cite une position y mène : ses coordonnées et son lien ouvrent la carte sur ce point. */
@@ -466,6 +468,11 @@ export function lire(vue: VueBase, m: Message): Ligne {
       });
     case 'recherche_finie':
       return ligne(tj.recherche, 'ok', remplir(tj.recherche_finie, { nom: (textes.jeu.recherches.liste as Record<string, { nom: string }>)[q.recherche]?.nom ?? q.recherche }));
+    case 'etage_ouvert':
+      // D1651 : l'étage est ouvert ; ce que le mécha n'avait pas remonté est donné.
+      return ligne(textes.jeu.batiments.foreuse.nom, 'ok', Object.values(q.reste).some((kg) => (kg ?? 0) >= 0.5)
+        ? remplir(tj.etage_ouvert, { m: q.m, lot: Object.entries(q.reste).filter(([, kg]) => (kg ?? 0) >= 0.5).map(([o, kg]) => `${poids(kg ?? 0)} ${nomObjet(o)}`).join(', ') })
+        : remplir(tj.etage_ouvert_vide, { m: q.m }), { chemin: cheminBatiment('foreuse'), libelle: textes.jeu.batiments.foreuse.nom });
     case 'premiere_sortie':
       return ligne(textes.jeu.batiments[/_n(?!1$)\d+$/.test(q.objet) ? 'fusionneur' : 'constructeur'].nom, 'ok', remplir(tj.premiere_sortie, { nom: nomObjet(q.objet) }));
     case 'preparation_finie':
@@ -532,13 +539,13 @@ export function lire(vue: VueBase, m: Message): Ligne {
     }
     case 'frappe_menee':
       // D1804 : la salve de son Lance-missiles sur une colonie d'une autre planète.
-      return ligne(tj.missiles, 'ok', remplir(q.sur === 'bouclier' ? tj.frappe_bouclier : tj.frappe_renforts, { cible: q.base, n: q.issue.tires, gen: q.issue.generation > 0 ? ` ${gen(q.issue.generation)}` : '', i: q.issue.interceptes, pv: nombre(q.issue.bouclier_pv), pct: nombre(q.issue.renforts_pct) }));
+      return { ...ligne(tj.missiles, 'ok', texteSalve(q)), salve: q };
     case 'structure_frappee':
       // D1821 : la même sur une structure de l'État d'une autre planète.
-      return ligne(tj.missiles, 'ok', remplir(tj.frappe_structure, { cible: nomStructure(q.structure), n: q.issue.tires, gen: ` ${gen(q.issue.generation)}`, i: q.issue.interceptes, pct: nombre(q.issue.structure_pct, 1), etat: nombre(q.issue.etat_pct) }));
+      return { ...ligne(tj.missiles, 'ok', texteSalve(q)), salve: q };
     case 'frappe_subie':
       // D1804 : un Raider a tiré sur la base, ou sur la flotte qu'on a en renfort chez un autre colon.
-      return ligne(tj.missiles, 'alerte', remplir(q.renfort ? (q.sur === 'bouclier' ? tj.frappe_chez_allie : tj.frappe_flotte) : q.sur === 'bouclier' ? tj.frappe_subie_bouclier : tj.frappe_subie_renforts, { attaquant: q.attaquant, base: q.base, n: q.issue.tires, gen: q.issue.generation > 0 ? ` ${gen(q.issue.generation)}` : '', i: q.issue.interceptes, pv: nombre(q.issue.bouclier_pv), pct: nombre(q.issue.renforts_pct) }) + (q.a_sec ? ` ${tj.contremesures_a_sec}` : ''), q.renfort ? undefined : { chemin: cheminBatiment('perimetre'), libelle: textes.jeu.batiments.perimetre.nom });
+      return { ...ligne(tj.missiles, 'alerte', texteSalve(q) + (q.a_sec ? ` ${tj.contremesures_a_sec}` : ''), q.renfort ? undefined : { chemin: cheminBatiment('perimetre'), libelle: textes.jeu.batiments.perimetre.nom }), salve: q };
     case 'prime_defense':
       // D1810 : la ligue Support paie ce que la flotte en renfort a ôté au pillard.
       return ligne(tj.source_interception, 'ok', remplir(q.soin > 0 ? tj.prime_defense_soin : tj.prime_defense, { base: q.base, pillard: q.pillard, pct: nombre(q.points), tx: nombre(q.tx), soin: nombre(q.soin) }), rapport);

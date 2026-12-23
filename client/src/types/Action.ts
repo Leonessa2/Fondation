@@ -13,6 +13,7 @@ import type { Piece } from "./Piece";
 import type { PlanMontage } from "./PlanMontage";
 import type { Programme } from "./Programme";
 import type { Prototype } from "./Prototype";
+import type { Remontee } from "./Remontee";
 import type { Reponse } from "./Reponse";
 import type { TacheChantier } from "./TacheChantier";
 import type { Voie } from "./Voie";
@@ -40,7 +41,7 @@ generation?: number, } | { "type": "rechercher", recherche: string,
 /**
  * D994 : louer les robots ouvriers à Agency au lieu de prendre ceux de l'inventaire.
  */
-louer: boolean, } | { "type": "changer", de: string, vers: string, montant: number, bourse: boolean, } | { "type": "louer_robots", generation: number, nombre: number, duree: number, } | { "type": "louer_tourelles", objet: string, nombre: number, duree: number, } | { "type": "equipe_batiment", batiment: IdBatiment, } | { "type": "equipe_chantier" } | { "type": "emprunter_floresance", montant: number, } | { "type": "emprunter_depart" } | { "type": "rembourser", pret: number, tx: number, } | { "type": "acheter_actions", planete: string, compagnie: string, nombre: number, } | { "type": "vendre_actions", planete: string, compagnie: string, nombre: number, } | { "type": "deployer_station", flotte: number, } | { "type": "replier_station", flotte: number, } | { "type": "livrer_rations", flotte: number, 
+louer: boolean, } | { "type": "descendre_mecha" } | { "type": "remonter_mecha", remontee: Remontee, } | { "type": "monter_mecha", equipement: number, monte: boolean, } | { "type": "ameliorer_mecha", equipement: number, } | { "type": "changer", de: string, vers: string, montant: number, bourse: boolean, } | { "type": "louer_robots", generation: number, nombre: number, duree: number, } | { "type": "louer_tourelles", objet: string, nombre: number, duree: number, } | { "type": "equipe_batiment", batiment: IdBatiment, } | { "type": "equipe_chantier" } | { "type": "emprunter_floresance", montant: number, } | { "type": "emprunter_depart" } | { "type": "rembourser", pret: number, tx: number, } | { "type": "acheter_actions", planete: string, compagnie: string, nombre: number, } | { "type": "vendre_actions", planete: string, compagnie: string, nombre: number, } | { "type": "deployer_station", flotte: number, } | { "type": "replier_station", flotte: number, } | { "type": "livrer_rations", flotte: number, 
 /**
  * `bastion:3`, `metropole:x`, `capitale`.
  */

@@ -188,7 +188,7 @@
   // dans une de ses Métropoles peut partir en raider une.
   const tr = textes.jeu.raid;
   const abris: Record<string, string> = tr.abris;
-  // D1822 : ce que le Raider ou le Support a déjà fait aujourd'hui.
+  // D1822, D1823 : ce que le Raider ou le Support a déjà fait aujourd'hui.
   const fait = $derived(journee(vue.etat, vue.maintenant));
   let colonies = $state<Colonie[]>([]);
   $effect(() => {

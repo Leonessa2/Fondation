@@ -115,7 +115,7 @@ pub fn defendre(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat
     let Some(flotte) = etat.flottes.get_mut(numero) else {
         return;
     };
-    // D1822 : ce qu'il lui faudra réparer.
+    // D1824 : ce qu'il lui faudra réparer.
     let perdus = crate::metiers::points_a_reparer(
         d,
         flotte,

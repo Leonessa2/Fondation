@@ -16,6 +16,7 @@
   import { butinMine, primeBetes } from '../../lib/gainsMetiers';
   import { aide, voies } from '../../lib/carnet.svelte';
   import { session } from '../../lib/etat.svelte';
+  import { nomMecha } from '../../lib/excavation';
   import { fenetreSaut } from '../../lib/flottes';
   import { duree, dureeJeuReel, nombre, pourcent, remplir, taux } from '../../lib/format';
   import { nomAtelier, nomSorteInfra } from '../../lib/infrastructures';
@@ -214,6 +215,7 @@
         ['centrale', 'Centrale'],
         ['reseaux', 'Réseaux de la Capitale'],
         ['excavation', 'Excavation'],
+        ['etages', 'Étages et mécha'],
         ['roches', 'Roches brutes'],
         ['raffinerie', 'Raffinerie'],
         ['fonderie', 'Fonderie'],
@@ -666,7 +668,7 @@
           <h4>Bouclier du Dôme<small>D627 · D974 · D1120</small></h4>
           <p>La catégorie Bouclier du Périmètre ; elle ne prend pas de ligne (D1548). Ses {c.production.perimetre.dome_places} places (une de plus tous les {c.production.perimetre.dome_places_tous_les} niveaux du Périmètre) reçoivent des <b>générateurs de bouclier</b> (Defense Steel) ; chacun donne des PV au bouclier, une recharge par heure et une consommation : {c.production.perimetre.generateur.map((g) => `${nomObjet(g.id)} ${nombre(g.pv)} PV, +${nombre(g.recharge_pv_h, 1)} PV/h, ${nombre(g.mw)} MW, ${nombre(g.achat)} TX`).join(' · ')}. Allumé, le bouclier prend les dégâts d’une horde ou d’un raid avant la base (1 PV = 1 point de dégâts), tant qu’il a des PV. Il se recharge toujours, {nombre(c.production.perimetre.recharge_eteint, 1)} fois plus vite <b>éteint</b>. La base arrive avec un générateur Gen I dans le Dôme. Dans le replay d’un combat (D1445), il a sa propre barre et reçoit les
       coups en premier.</p>
-          <p><b>La base et ses tourelles ne font qu’un</b> (D1454) : une seule santé. Chaque tourelle du Périmètre ou louée y ajoute {nombre(c.flottes.combat.defense.pv_tourelle)} (la colonie seule : 18 à 120 selon son niveau) et tire tant que la base tient ; l’ennemi ne vise plus les tourelles à part, seulement le bouclier, puis la base (et les gardes). Dans le replay (D1455), chaque unité est montrée par un groupe (un Grouillant : huit) qui se vide à mesure qu’elle perd sa santé ; le calcul, lui, compte toujours une unité.</p>
+          <p><b>La base et ses tourelles ne font qu’un</b> (D1454) : une seule santé. Chaque tourelle du Périmètre ou louée y ajoute {nombre(c.flottes.combat.defense.pv_tourelle)} (la colonie seule : 18 à 120 selon son niveau) et tire tant que la base tient ; l’ennemi ne vise plus les tourelles à part, seulement le bouclier, puis la base (et les gardes). Dans le replay (D1455), chaque unité est montrée par un groupe (un Grouillant : huit) qui se vide à mesure qu’elle perd sa santé ; le calcul, lui, compte toujours une unité. Chaque tourelle y tire selon son type d’attaque (D1719, D1720) ; à court de munitions, elle se tait.</p>
         </article>
         <article id="wiki-contremesures">
           <h4>Système contre-mesure<small>D1817 à D1819</small></h4>
@@ -789,6 +791,24 @@
               {/each}
             </tbody>
           </table>
+        </article>
+        <article id="wiki-etages">
+          <h4>Étages et mécha<small>D1640 à D1651</small></h4>
+          <p>Chaque recherche de profondeur du sous-sol est un <b>chantier d’étage</b>. L’étage contient un nombre fixe de cubes, le même pour tous. À la fin du chantier, tout ce qui n’a pas été remonté est donné au colon, caisses comprises. Le chantier garde le prix et la durée de sa recherche : creuser ne l’écourte pas.</p>
+          <table>
+            <thead><tr><th>Étage</th><th>Cubes</th><th>{nomObjet('roche_brute')}</th><th>Minerais</th><th>Caisses</th></tr></thead>
+            <tbody>
+              {#each c.excavation.etage as e (e.m)}
+                {@const m = Object.entries(e.minerais)}
+                <tr><td>−{e.m} m</td><td>{nombre(e.cubes)}</td><td>{nombre((e.cubes - m.reduce((n, [, q]) => n + (q ?? 0), 0)) * e.kg_cube)} kg</td><td>{m.map(([o, q]) => `${nombre((q ?? 0) * (c.excavation.kg_minerai[o] ?? 0))} kg ${nomObjet(o)}`).join(', ')}</td><td>{e.caisses.map(nomMecha).join(', ')}</td></tr>
+              {/each}
+            </tbody>
+          </table>
+          <p><b>Mécha</b> : offert avec le premier chantier qui se creuse ({c.excavation.etage.filter((e) => e.creuse).map((e) => `−${e.m} m`).join(', ')}). Aux commandes, il remonte une partie du contenu avant la fin. Le total ne change pas : descendre donne de l’avance, jamais plus. La descente demande une carte graphique ; sans elle, le chantier se finit seul.</p>
+          <p><b>Comptes tenus par le serveur</b> : il connaît chaque mine, ne paie un cube qu’une fois, et refuse une remontée plus lourde que la benne ({c.excavation.benne_par_place} cubes de roche par place de soute) ou plus rapide que la foreuse ({nombre(c.excavation.cubes_par_s, 1)} cubes/s au plus pour un forage de 1). Un cube refusé reste dû à la fin.</p>
+          <p><b>Équipement</b> : quatre familles obligatoires (navigation, générateur, propulseur, foreuse), puis les emplacements au choix du châssis. Les équipements viennent des caisses, et montent jusqu’au niveau {c.excavation.niveau_max} contre des TX. Le générateur doit couvrir la somme des MW.</p>
+          <p><b>Dégâts</b> : de 0 à 100, réparés tout seuls en {duree(c.excavation.reparation_s)} au plus. À 100, le mécha est hors service jusqu’à la réparation complète, et sa charge reste dans l’étage. Une créature entrée par le sas pendant la descente coûte 1 % de dégâts à la colonie ; aucune attaque sans le joueur.</p>
+          <p><b>Arrivée à l’Entrepôt</b> : les minerais entrent d’abord, puis la roche brute jusqu’à {pourcent(c.excavation.entrepot_part * 100)} de l’Entrepôt. Le reste attend au pied du monte-charge et entre dès qu’il y a de la place.</p>
         </article>
         <article id="wiki-roches">
           <h4>Roches brutes<small>D988 · D1107</small></h4>
@@ -1378,11 +1398,11 @@
           <h4>Raider : attaquer et piller<small>D1800 à D1805 · D1816 · D1821 · D1822</small></h4>
           <p>L’attaquant. Ses flottes portent <b>{nombre(c.metiers.raider.vehicules_pct)} % de véhicules de plus</b> que les places du Spatioport (arrondi au-dessus). Il vit du minerai exotique des autres planètes : en raid, il le charge d’abord, avant les autres minerais.</p>
           <p><b>Route discrète</b> : au départ d’un raid, il compare la ligne droite et la route discrète, avec la durée et la chance d’être repéré de chacune. La route discrète contourne les Superviseurs (au plus {nombre(c.metiers.raider.route.detour_max, 1)} fois la route directe) et la flotte y roule en silence : chaque Superviseur garde {nombre(c.metiers.raider.route.reperage_pct)} % de sa chance de la repérer, et elle avance à {nombre(c.metiers.raider.route.allure_pct)} % de son allure. Les plateformes du Support n’y sont jamais annoncées.</p>
-          <p><b>Salve du Lance-missiles</b> : une flotte à lui, en escale sur la planète, désigne une colonie ; la salve part sur son bouclier ou sur les flottes en renfort, dans la génération choisie. {c.metiers.raider.frappe.salve} missiles, un de plus tous les {c.metiers.raider.frappe.salve_tous_les} niveaux, recharge {duree(c.metiers.raider.frappe.recharge_s)}. Un missile ôte {nombre(c.metiers.raider.frappe.bouclier_par_puissance, 1)} PV de bouclier par point de puissance ({c.flottes.combat.missiles.puissance.map((p, i) => `Gen ${['I', 'II', 'III', 'IV', 'V'][i]} : ${nombre(p * c.metiers.raider.frappe.bouclier_par_puissance)} PV`).join(', ')}) ; le système contre-mesure de la colonie en arrête. La même salve peut viser une structure de l’État ennemi (article « Contre-mesures de l’État »).</p>
+          <p><b>Salve du Lance-missiles</b> : une flotte à lui, en escale sur la planète, désigne une colonie ; la salve part sur son bouclier ou sur les flottes en renfort, dans la génération choisie. {c.metiers.raider.frappe.salve} missiles, un de plus tous les {c.metiers.raider.frappe.salve_tous_les} niveaux, recharge {duree(c.metiers.raider.frappe.recharge_s)}. Un missile ôte {nombre(c.metiers.raider.frappe.bouclier_par_puissance, 1)} PV de bouclier par point de puissance ({c.flottes.combat.missiles.puissance.map((p, i) => `Gen ${['I', 'II', 'III', 'IV', 'V'][i]} : ${nombre(p * c.metiers.raider.frappe.bouclier_par_puissance)} PV`).join(', ')}) ; le système contre-mesure de la colonie en arrête. La même salve peut viser une structure de l’État ennemi (article « Contre-mesures de l’État »). <b>Replay</b> (D1720) : la salve se montre dès qu’elle est tirée, et se revoit depuis l’Historique, chez le tireur comme chez la cible. Le serveur garde ses comptes, pas l’ordre des missiles arrêtés.</p>
           <p><b>Mine ennemie</b> : {nombre(c.metiers.raider.mine.kg)} kg d’exotique pour le premier point d’état ôté de la journée, puis un peu moins à chaque point : {[1, 5, 10, 30].map((p) => `${nombre(butinMine(c, p))} kg pour ${p}`).join(', ')}. Une petite flotte y gagne sa vie, une grosse ne creuse pas l’écart. Le compte est celui du joueur sur sa journée (heure de Paris) : attaquer avec une flotte ou avec cinq rapporte pareil. Dans la limite de la soute et de ce que la mine a en stock.</p>
         </article>
         <article id="wiki-support">
-          <h4>Support : intercepter et défendre<small>D1810 à D1813 · D1822</small></h4>
+          <h4>Support : intercepter et défendre<small>D1810 à D1813 · D1823 · D1824</small></h4>
           <p>Le défenseur. Sa ligue lui paie <b>{nombre(c.metiers.support.prime_par_point_tx, 1)} TX par point d’état</b> ôté aux véhicules d’un pillard (100 points par véhicule), en interception ou en renfort chez un voisin ; rien quand il défend sa propre base. C’est moins que ce que la réparation coûte au pillard ({nombre(c.flottes.combat.reparation_tx_par_point)} TX) : deux joueurs d’accord y perdent. Elle paie aussi <b>ses réparations</b>, au prix de la base, sous la même condition. Une unité guérit seule : blessée, elle ne compte pas ; morte, si.</p>
           <p><b>Marchandise reprise</b> : si le pillard rentre chargé et s’échappe, il en laisse la même part que l’état perdu. Détruit, il laisse tout, comme avec les autres ligues.</p>
           <p><b>Plateforme de surveillance</b> : arrêtée hors de la base, une flotte laisse un Radar de sa soute. Il voit les pillards dans son rayon pour toute la planète. {c.metiers.support.plateforme.nombre_max} à la fois, {duree(c.metiers.support.plateforme.duree_s)} chacune, jamais à moins d’un demi-rayon l’une de l’autre ; le Radar est perdu à la fin.</p>

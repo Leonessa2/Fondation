@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1713.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1721.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -230,3 +230,209 @@ Rien de mesurable : ancien et nouveau programme du sol peints tour à tour dans 
 **Reste** : en qualité 4, l'image garde de gros carrés sur les engins (non choisi par Preda pour l'instant). À la métropole, 3 relevés sur 2 441 montrent un grouillant contre un mur.
 
 **État** : envoyé sur le site de test le 23/12 avec D1711 et l'accord de Preda (« Envoie sur le test », pour ces deux décisions seulement). Rien en production. Aspect à valider par Preda.
+
+## D1713 — Replay 3D : la mise en scène (23/12/2026)
+
+**Demande de Preda** : « fait d'abord la mise en scene puis on fera l'image nette ». L'idée proposée : mieux raconter l'attaque (l'arrivée, le moment où le bouclier cède, une vraie image de fin) et corriger les rares plans presque vides.
+
+### Ce qui change à l'écran
+- **L'arrivée** : le film s'ouvre sur les assaillants, de face, qui marchent vers la caméra ; puis leur but par-dessus leur épaule. Dans un duel, les deux camps se répondent, l'un puis l'autre. Avant, les trois premiers plans montraient presque la même vue lointaine.
+- **Le bouclier cède** : le combat est déjà calculé, le film sait donc quand cela arrive. Il montre l'assaut juste avant, coupe à l'instant de la rupture sur un cadre fait pour elle, du côté de ceux qui frappent, puis la ruée.
+- **La chute** : un plan de l'assaut juste avant, puis l'ouvrage qui s'effondre.
+- **La fin** : les vainqueurs devant la ruine ; si l'ouvrage a tenu, il est debout derrière ce qui reste de l'assaut ; dans un duel, le camp qui l'emporte ; pour un train abattu, son épave. Avant, le même cadre lointain restait immobile.
+- **Entre les deux** : un nouveau cadre dans le dos de ceux qui frappent ; moins de vues entières de l'ouvrage à la suite ; plus de rafales de coupes d'une seconde (jusqu'à neuf de suite pendant un raid) ; un plan caché par la fumée, par une butte ou par l'eau n'est plus choisi.
+- **Le résultat** s'affiche 3 secondes après le début de la dernière image. « Passer » y mène plus vite, sans ralenti.
+
+La caméra reste posée, jamais au ras du sol. Pendant l'arrivée, l'assaut avant la rupture et la dernière image, l'image avance de 4 à 6 % : c'est l'image déjà peinte qui est agrandie, rien n'est redessiné. Rien de tel dans les qualités 3 et 4.
+
+### Comment c'est fait
+- `montage()` (`cinema.js`) pose d'abord les instants qui comptent (fin, chute ou brèche, rupture, arrivée), puis `grille()` remplit les vides. `realise()` choisit le meilleur cadre dans la liste de chaque instant.
+- Cadres ajoutés : `face`, `assaut`, `rupture`, `conquete`, `depouille`, `epave`. `fumees()` mesure la part de l'image cachée par la fumée.
+- La silhouette des toits d'une colonie se calcule au chargement : l'arrêt le plus long à une coupe passe de 257 à 90 ms (PC de travail, trois scènes, deux mesures).
+- Nouvel outil : `outils/modeles3d/film.mjs`, une image par plan, dans l'ordre du film.
+
+**Contrôles** : 18 scènes vues plan par plan ; 13 combats au hasard, 549 vues : 0 plan vide (3 avant) ; 13 autres combats, 529 vues : 1 ; décor gardé en mémoire : 2,7 % de pixels différents au pire (la lueur de la Couvée, qui bat) ; au plus 0,1 % des relevés contre un mur (métropole, inchangé) ; 30 programmes sur 30. Vu en format large, 4:3, téléphone debout et couché.
+
+**Reste** : dans un combat où il ne reste presque personne, un plan peut encore finir vide (1 sur 529).
+
+**État** : enregistré en local. Pas envoyé : tout nouvel envoi sur le site de test demande l'accord de Preda. Aspect à valider par Preda.
+
+## D1715 — Replay 3D : une image nette en qualité basse (23/12/2026)
+
+**Demande de Preda** : « fait d'abord la mise en scene puis on fera l'image nette ». Dans les deux qualités les plus basses (petits PC, téléphones), les chars et les unités avaient des contours en gros carrés et des éclats blancs qui grésillaient.
+
+### Ce qui change à l'écran
+- **Contours lisses** sur les engins, les créatures, les bâtiments, les herbes et l'horizon.
+- **Plus d'éclats blancs** : un reflet très brillant ne déborde plus sur ses voisins.
+- **Couleurs et volumes proches de la haute qualité** : les creux d'ombre, absents jusque-là en qualité basse, sont de retour.
+- **Les hautes qualités ne changent pas** : 0 pixel différent sur l'image comparée.
+
+### Comment c'est fait (qualités 3 et 4 seulement)
+- La lumière est rangée serrée pendant le lissage des bords (`serre`, `ouvre`), à deux points par pixel.
+- Un court passage (`lisse`) efface les marches que la poussière et les ombres remettent ensuite.
+- L'image est agrandie par une courbe, et non plus en droite ligne (`grand`).
+- En échange : ni frange de couleur sur les bords de l'image, ni lecture de la profondeur à la fin, des rayons de soleil en huit pas au lieu de vingt-deux, des halos en quatre étages au lieu de six.
+
+### Ce que cela coûte
+Ancien et nouveau moteur côte à côte, même vue, temps de la seule carte graphique, en 1366 × 768 : 0,1 à 0,2 ms de plus par image, soit 3 à 9 %. En très grande image, l'écart disparaît. Téléchargement et chargement inchangés.
+
+**Contrôles** : 30 programmes sur 30 ; décor gardé en mémoire : 4,3 % de pixels différents au pire en qualité 4 (la lueur de la Couvée, qui bat) ; blindés, déferlante, métropole, usine, barrage et Couvée vus en qualité 4.
+
+**Reste** : les très petits détails (numéro sur le flanc d'un char) restent illisibles en qualité basse, l'image étant peinte à la moitié de sa taille. À essayer sur un vrai petit PC et un vrai téléphone.
+
+**État** : enregistré en local. Pas envoyé : tout nouvel envoi sur le site de test demande l'accord de Preda. Aspect à valider par Preda.
+
+## D1716 — Replay 3D : les missiles des Raiders et leurs contre-mesures (23/12/2026)
+
+**Demande de Preda** : « il faudra aussi prendre en compte les missiles d'attaque des raider, et les missile contre mesur (destiner a arreter les missiles) que peuvent lancer les raider avec le batiment lancemissile de leur colonnie », puis « parfois il peut y avoir qu'une vague de missile contre la colonnie, parfois les contre mesur peuvent louper l'interception d'un missile ».
+
+**Règles du jeu** : inchangées (D982, D1339). Le replay montre ce que le moteur a déjà décidé, missile par missile : arrêté par une contre-mesure, passé malgré elle, ou passé sans que rien ne s'y oppose.
+
+**Ce qu'on voit** :
+- Un acte des missiles avant l'assaut, puisque le jeu les fait partir tous ensemble avant le premier échange de tirs. Les troupes tiennent leurs postes en attendant.
+- Quatre plans fixes : ceux qui tirent, la colonie qui riposte, la rencontre en plein ciel, puis les impacts. Un plan sans objet est sauté.
+- Interception réussie : le missile explose en l'air, ses morceaux retombent en fumant. Interception ratée : la contre-mesure le frôle et se détruit plus loin, il continue et frappe.
+- Impact sur le bouclier (qui peut céder), sur un toit, ou sur l'unité visée.
+- Les véhicules qui tirent portent une rampe ; les appareils ont leurs missiles sous la voilure.
+- **Le Lance-missiles de la colonie** : deux rampes à trois missiles, un coffre de neuf contre-mesures, un radar de tir et un magasin blindé, dans la cour, du côté de l'assaillant. Il prend la place de l'entrepôt, qui passe à celle de la fonderie. On le voit sur ta colonie si tu l'as construit ; sur celle d'un autre, seulement s'il a tiré.
+- **Vague de missiles seule** : film à part d'une dizaine de secondes. Les missiles nous dépassent en plein ciel et plongent vers la colonie ; puis la riposte, la rencontre et les impacts. Le bilan compte les missiles tirés, arrêtés et passés.
+- Deux scènes d'essai : « Missiles et contre-mesures » et « Vague de missiles ». « Au hasard » tire aussi des missiles, environ une fois sur trois.
+
+**Choix de Claude** : 24 missiles à l'écran au plus (14 en qualité basse) ; au-delà, chacun en vaut plusieurs. Les rampes ne montrent que les missiles qui vont partir.
+
+**À savoir** : dans les règles actuelles, le Lance-missiles de la colonie ne se charge que contre une horde (`combat.rs`), pas pendant le raid d'un autre joueur (`raids.rs`). Une horde ne tirant pas de missiles, les contre-mesures de la colonie ne servent donc jamais en combat ; seules celles des véhicules servent. La vague seule n'existe pas encore dans cette version : c'est la frappe de la branche Raider (D1804). Le replay est prêt pour les deux cas.
+
+**Contrôles** : combats sans missile identiques au point près ; 39 combats joués en entier sans erreur, dont 13 de missiles écrits exprès ; personne dans les murs ; décor gardé en mémoire : 1,6 % de pixels différents au pire ; un plan de missiles ne coûte pas plus qu'un autre (qualité basse, 1366 × 768) ; vu en 1366 × 768, 1024 × 768 et téléphone 390 × 844 ; « Passer » marche ; données au format du jeu essayées pour un raid et pour une vague ; svelte-check sans erreur, construction du client passée.
+
+**Reste** : essai sur un vrai petit PC et un vrai téléphone.
+
+**État** : enregistré en local. Pas envoyé : tout nouvel envoi sur le site de test demande l'accord de Preda. Aspect à valider par Preda.
+
+## D1717 — Replay 3D : les contre-mesures partent du Périmètre (23/12/2026)
+
+**Demande de Preda** : « les raider auront des missiles de differente generation (on va ce contenté de gen.1 et gen.2 pour l'instant) pas besoin de leur faire un look different pour le replay. et les missile contre mesur vont disparaitre du lance missile. on va ajouté un systeme contre mesur dans les perimetre qui sera semblable au bouclier (en terme de presentation dans l'interface), et qui doit etre ravitailler avec des missile contre mesur pour fonctionner. ils ce declencheront quand des missiles de raider attaqueront. »
+
+**Partage** : les règles et l'écran du Périmètre se codent dans une autre conversation (D1816 à D1818, `code-raider`). Ici, seulement ce que montre le replay.
+
+**Ce qui change dans le replay** (remplace, dans D1716, le coffre de contre-mesures du Lance-missiles) :
+- **Lance-missiles de la colonie** : trois rampes de trois missiles d'assaut, le radar de tir et le magasin blindé. Plus de coffre de contre-mesures.
+- **Batteries de contre-mesures** : six, sur le chemin de ronde, entre les pylônes du bouclier et les tourelles. Au repos, elles sont couchées vers l'extérieur ; à l'alerte, elles se redressent et se tournent vers les missiles, puis tirent. Les deux qui encadrent la porte tirent d'abord ; une batterie vide passe la main à la suivante.
+- Elles existent sur toute colonie équipée, quelle que soit sa ligue, avec ou sans Lance-missiles.
+- Le plan de la riposte est filmé depuis le mur, au niveau de la batterie qui tire.
+- **Générations** : même missile à l'écran pour les Gen I et II, comme demandé.
+- « Au hasard » ne donne plus de contre-mesures qu'aux colonies.
+
+**Pour brancher les règles** : `contremesures: true` dans les données du replay montre les batteries même si rien n'est tiré (l'équivalent de `contremesures::pret`). Sans ce champ, elles se montrent dès qu'une contre-mesure part de la base (`contremesure` d'un tir = l'unité `bat`). Un combat d'avant, où un véhicule lançait encore sa contre-mesure, se rejoue toujours.
+
+**Contrôles** : combat sans missile identique octet pour octet ; 19 combats joués en entier, dont 7 de missiles écrits exprès, sans erreur (2 vues vides et 3 plans sans leur sujet, défauts déjà connus) ; personne dans les murs ; décor gardé en mémoire : 0,91 % de pixels différents au pire ; coût des batteries de l'ordre d'une milliseconde par image au plus, à la même caméra ; vu en 1366 × 768, 1024 × 768 et téléphone 390 × 844 ; svelte-check sans erreur.
+
+**Véhicules** (réponse de Preda, 23/12 : « oui les vehicules raiders n'auront plus de contre mesures ») : plus aucune contre-mesure sur les véhicules. C'était déjà le cas en jeu : ils n'ont plus de Lance-missiles du tout depuis D1327 (20/12) ; seul le code restait. L'« À savoir » de D1716 (« seules celles des véhicules servent ») était donc faux.
+
+**Qui tire des missiles aujourd'hui** (lu dans `code-raider`) : le Lance-missiles d'une colonie, contre une horde qui l'attaque, contre une couvée, ou contre la colonie d'un autre (D1804). Les véhicules n'en tirent pas : dans le replay, l'assaut dont les véhicules tirent des missiles (scène « Missiles et contre-mesures ») ne vient d'aucune règle actuelle.
+
+**Bâtiments de l'État** (question de Preda, 23/12) : aucune contre-mesure dans les règles, et aucun missile ne peut les viser. Le replay sait les faire riposter, mais depuis leur toit, sans batterie visible. **Tranché le 23/12 : voir D1718.**
+
+**Reste** : brancher `contremesures` quand les règles seront réunies ; essai sur un vrai petit PC et un vrai téléphone.
+
+**État** : enregistré en local. Pas envoyé : tout nouvel envoi sur le site de test demande l'accord de Preda. Aspect à valider par Preda.
+
+## D1718 — Replay 3D : contre-mesures sur les ouvrages de l'État, tir selon le type d'attaque (23/12/2026)
+
+**Demandes de Preda** (23/12) :
+1. « "en donner aux bastions, aux Superviseurs, à la Métropole et à la Capitale, et laisser les mines, raffineries, usines, résidences et barrages sans protection. Les Raiders auraient ainsi des cibles faciles et des cibles difficiles." ok »
+2. Puis : « le barrage pourra aussi avoir des contre mesur » (corrige la première pour le barrage).
+3. « pas besoin de design different pour des gen differente (meme modele de tourelle pour toute gens, seul type d'attaque qui varie) »
+
+Remplace, dans D1717, le paragraphe « Bâtiments de l'État » (« À trancher par Preda »).
+
+**Qui a des contre-mesures**
+
+| Ouvrage | Batteries | Où |
+|---|---|---|
+| Colonie (D1717) | 6 | sur le mur du Périmètre |
+| Bastion | 3 | sur les courtines, à la place de trois petites tourelles |
+| Superviseur | 6 | derrière le parapet, entre les tourelles |
+| Métropole | 6 | sur les contreforts du rempart |
+| Capitale | 6 | au pied du deuxième gradin, de part et d'autre de la voie d'honneur |
+| Barrage | 2 | aux deux bouts de la crête, loin du pan qui saute |
+
+Mines, raffineries, usines, résidences : aucune, tout passe. L'Arsenal et le Repaire du marché noir n'ont pas été cités : aucune non plus (PROVISOIRE).
+
+**Dans le replay**
+- Même batterie que celle de la colonie, à l'échelle de chaque ouvrage ; un socle la porte là où le sol n'est pas plat (Métropole, Capitale). Même déroulé : elle se redresse à l'alerte, se tourne vers les missiles, tire, et une batterie vide passe la main.
+- Une salve seule, sans assaut, marche aussi contre ces ouvrages. Nouvelle scène d'essai : « Salve sur un bastion ».
+- Sans contre-mesures, l'ouvrage garde toutes ses tourelles et son combat ne change pas.
+
+**Tourelles : un seul modèle, un tir par type d'attaque**
+- Le modèle était déjà le même pour toutes les générations ; il le reste, comme pour les missiles et les batteries. Ce qui manquait : toutes tiraient le même obus.
+- Normale : rafale de mitrailleuse ; Perçante : laser rouge, fin et bref ; Siège : l'obus d'avant ; Magique (UV) : rayon violet, plus long ; Chaos : trois bolides de feu ; Héros : un seul gros trait doré.
+- Une tourelle dont le type est connu ne tire plus à travers sa colonie : une autre, qui voit la cible, tire à sa place.
+
+**Pour brancher les règles** (autre conversation) :
+- `contremesures: true` vaut maintenant aussi avec `structure` = `fort`, `superviseur`, `metropole`, `capitale` ou `barrage`.
+- Chaque tourelle (`{ camp: 'D', type: 'tour' }`) accepte `attaque` : `normale`, `percante`, `siege`, `magique`, `chaos`, `heros`. Sans lui, l'obus. **Le rapport de combat ne garde aujourd'hui que le nombre de tourelles** (`defense.tourelles`, `raid.tourelles`), pas leurs types : tant que les règles ne les donnent pas, le jeu montre l'obus pour toutes.
+- Manquent aussi : qu'une salve puisse viser un ouvrage de l'État (`CibleFrappe` ne connaît que les colonies), et une réserve de contre-mesures pour ces ouvrages, que quelqu'un doit remplir.
+
+**Contrôles** : « Essaim contre ta base » et « Bastion », sans contre-mesures ni type, identiques à avant octet pour octet ; 15 combats joués en entier sans erreur (dont 9 écrits exprès ; 2 vues vides et 3 plans sans leur sujet, défauts déjà connus) ; personne dans les murs (salve sur un bastion, assauts d'un Superviseur et d'une Métropole) ; décor gardé en mémoire : 0,27 % de pixels différents au pire ; pas de ralentissement mesuré sur la Capitale ; vu en 1366 × 768, 1024 × 768 (dont qualité basse) et 390 × 844, par les données telles que le jeu les envoie.
+
+**Reste** : les règles ci-dessus ; essai sur un vrai petit PC et un vrai téléphone ; construction complète du client à refaire avant un envoi.
+
+**État** : enregistré en local. Pas envoyé : tout nouvel envoi sur le site de test demande l'accord de Preda. Aspect à valider par Preda.
+
+## D1719 — Replay 3D : bouclier en énergie, un effet par type d'attaque, tirs arrêtés par les murs, bastion redessiné (23/12/2026)
+
+**Demandes de Preda (23/12)**
+1. « il y a des laser qui traverse des murs c'est pas realiste. il y a du feu sur une tour qui rend mal. il faut different effet pour chaque type d'attaque les deux tour cote a cote sur le barrage je trouve pas sa super. j'aime pas trop le bouclier hexagonal, je preferai qui soit energetique, qu'on resente bien chaque impacte quand c'est des gros tirs qui font bcp de degat, et au contraire qu'il vassile plus legerement quand c'est des petite frappe. le bouclier doit etre trés soigner. »
+2. « les tourelle du bastion sont vraiment trop disproportionner, il faudra retravailler son esteticité »
+
+**Bouclier**
+- Plus aucun hexagone (ni plaque de verre, refusée avant) : une membrane d'énergie parcourue de filaments, bleue, puis violette, puis rouge à mesure qu'elle s'use.
+- Il répond à la force du tir. Petite frappe : une étincelle, à peine un frisson. Gros tir : éclat, arcs jusqu'aux émetteurs, onde qui traverse tout le bouclier et le déforme.
+- La rupture le déchire en lambeaux d'énergie. Le Superviseur garde son enceinte ouverte en haut.
+
+**Tirs et murs**
+- Chaque ouvrage a une carte exacte de ses murs et de ses toits (`cinema-murs.js`), calculée au chargement. Un rayon s'arrête au premier mur, au sol ou au bouclier, et l'impact se voit là.
+- Une tourelle dont la vue est bouchée passe la main à une autre, ou vise un autre ennemi qu'elle voit ; sinon elle ne tire pas.
+- Mesuré sur les vrais triangles des modèles (nouvel outil `outils/modeles3d/tirs.mjs`) : 64 tirs sur 1 806 à travers un mur avant, 0 après.
+
+**Un effet par type d'attaque** (départ, trajet, impact ; complète D1718)
+
+| Type | À l'image |
+|---|---|
+| Normale | rafale de traçantes courtes, ricochets |
+| Perçante | laser fin et bref, à la couleur du camp, métal fondu à l'impact |
+| Siège | obus en cloche, traînée de fumée, explosion |
+| Magique (UV) | rayons violets enroulés, cible irradiée |
+| Chaos | trois boules de feu qui zigzaguent, flammes collées à la cible |
+| Héros | lumière qui se rassemble, trait d'or, onde |
+
+- Les véhicules aussi : `unitesReplay` (`client/src/lib/combat.svelte.ts`) donne maintenant le type d'attaque du châssis quand son modèle est connu. Pour les autres et pour les tourelles, le rapport ne le dit pas encore (voir D1718).
+
+**Ouvrages**
+- Bastion redessiné : étoile à cinq saillants bas, parapets, tours sur les courtines, deux portes, cour avec blindés et fret, donjon à passerelle vitrée. Il porte la même tourelle que les autres ouvrages, à une taille crédible ; les quatre énormes canons rouges sont retirés.
+- Barrage : une tourelle sur chaque tour d'ancrage, une au milieu de la crête. Quand un combat compte plus de tourelles que de places, elles partagent un emplacement au lieu de se serrer, sur tous les ouvrages.
+- Feu sur une tour : la torchère brûle d'une petite flamme de brûleur, sans fumée noire ; les incendies prennent sur de vrais toits plats, loin des tours, des mâts et des canons.
+- Tourelles et contre-mesures portent les couleurs de leur ouvrage.
+
+**Contrôles** : 0 tir à travers un mur sur 2 088 à la dernière passe (colonie, Métropole, Capitale, barrage, mine, raffinerie, résidences et Superviseur vus lors des passes précédentes, 0 aussi) ; aucune unité dans un mur sur les ouvrages ; combats tirés au sort et écrits exprès sans erreur (quelques plans vides ou sans leur sujet, déjà présents avant là où la comparaison a été faite) ; tous les modèles se construisent ; types du client sans erreur ; décor gardé en mémoire : 1,24 % de pixels différents au pire, lueur d'une explosion au sol. Vu en 1366 × 768 (données telles que le jeu les envoie), 1024 × 768 et 390 × 844, et en qualité la plus basse. Vitesse : calcul d'une image 3,6 ms contre 3,9 avant (médiane, bastion) ; au total, pas d'écart net, la machine étant occupée par ailleurs.
+
+**Reste** : essai sur un vrai petit PC et un vrai téléphone ; construction complète du client à refaire avant un envoi.
+
+**État** : enregistré en local. Pas envoyé : tout nouvel envoi sur le site de test demande l'accord de Preda. Aspect du bastion et du bouclier validé par Preda le 23/12 (« Ça me va ») ; le reste (six attaques, barrage, incendies) montré en images le même jour, sans remarque.
+
+## D1720 — Replay 3D réuni avec les Raiders : les salves se rejouent, les tourelles tirent selon leur type (23/12/2026)
+
+**Demande de Preda (23/12)** : « peut on grouper l'envoie avc la converse raider », puis « Réunis et envoie » (accord pour cet envoi sur le site de test : D1713, D1715 à D1720 et D1800 à D1821 ; rien en production).
+
+**Une salve tirée de loin a son replay** (D1804, D1821)
+- Elle se montre dès qu'elle est tirée, comme un combat qui vient d'avoir lieu (D606), et se revoit depuis l'Historique et la fiche de la cible. La cible la revoit aussi, depuis son Historique : sa base et ses renforts.
+- C'est le film « une vague de missiles seule » (D1716) : colonie, avec son bouclier ou ses véhicules en renfort (six au plus à l'image), ou structure de l'État.
+- Le serveur ne garde pas un combat, seulement des comptes. Le nombre de missiles arrêtés, passés malgré une contre-mesure ou venus sans en croiser est donc le vrai ; leur ordre est réparti.
+- `IssueFrappe` garde en plus la planète, le bouclier avant la salve et le nombre de véhicules en renfort. Une salve plus ancienne n'a pas de bouton. Pas de « Rapport détaillé » à la fin de ce film : une salve n'en a pas.
+- Fichiers : `client/src/lib/salves.ts` (phrase et données), `Historique`, `RaiderColonie`, `RaiderStructure`.
+
+**Les tourelles de la base tirent selon leur type d'attaque** (D1718, D1719)
+- `Defense` et `IssueRaid` gardent `attaques` : le type de chaque tourelle qui tire. À court de munitions, elle se tait à l'image aussi. Un combat d'avant garde l'obus pour toutes.
+- Restent sans type : les véhicules d'en face, dont le modèle n'est pas connu, et les tourelles des structures de l'État.
+
+**Contre-mesures** : la colonie et les structures les montrent dès que l'une d'elles part, par une salve ou une flotte qui porte des missiles (D1819, D1820).

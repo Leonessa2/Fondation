@@ -122,7 +122,7 @@ pub struct ReglesPlateforme {
 pub struct ReglesAppel {
     /// TX par point d'état épargné au bastion.
     pub tx_par_point: f64,
-    /// D1822 : TX pour la première bête de plus tombée grâce à ce colon ; `tx_betes` × bêtes ^ `exposant` sur sa journée.
+    /// D1823 : TX pour la première bête de plus tombée grâce à ce colon ; `tx_betes` × bêtes ^ `exposant` sur sa journée.
     pub tx_betes: f64,
     pub exposant: f64,
 }
@@ -165,7 +165,7 @@ pub fn vitesse_u_s(d: &Donnees, etat: &EtatBase, numero: usize) -> f64 {
         .map_or(1e-6, |f| f.vitesse_u_s(d, etat.tutoriel).max(1e-6))
 }
 
-/// D1822 : ce qu'un Raider ou un Support a déjà fait dans la journée (heure de Paris). Ses gains se comptent sur ce total : en
+/// D1822, D1823 : ce qu'un Raider ou un Support a déjà fait dans la journée (heure de Paris). Ses gains se comptent sur ce total : en
 /// une flotte ou en cinq, en une attaque ou en trois, il gagne la même chose.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -311,7 +311,7 @@ pub fn points_otes(
     )
 }
 
-/// D1822 : les points d'état perdus par les véhicules de `flotte` (son état avant le combat) dont la santé finale est donnée par
+/// D1824 : les points d'état perdus par les véhicules de `flotte` (son état avant le combat) dont la santé finale est donnée par
 /// numéro, et qu'il faudra réparer. Une unité guérit toute seule : elle ne compte que si elle meurt.
 pub fn points_a_reparer(
     d: &Donnees,
@@ -355,7 +355,7 @@ fn prime_defense(d: &Donnees, etat: &EtatBase, points: f64) -> i64 {
 }
 
 /// D1810, D1811 : un Support vient d'intercepter `pillard` (sa flotte avant le combat). Sa ligue lui verse sa prime si le
-/// pillard en voulait à la colonie d'un autre (`autrui`), avec ses réparations (D1822), et il reprend du butin même si le pillard s'échappe : la même part
+/// pillard en voulait à la colonie d'un autre (`autrui`), avec ses réparations (D1824), et il reprend du butin même si le pillard s'échappe : la même part
 /// que les points d'état qu'il lui a ôtés. Complète l'issue du combat, ne change rien d'autre.
 pub fn servir(d: &Donnees, etat: &EtatBase, pillard: &Flotte, autrui: bool, combat: &mut Combat) {
     if !est(etat, Ligue::Support) {
@@ -363,7 +363,7 @@ pub fn servir(d: &Donnees, etat: &EtatBase, pillard: &Flotte, autrui: bool, comb
     }
     let (points, debut) = points_otes(combat, Camp::Defenseur, None);
     let perdu = combat.flotte_detruite;
-    // D1822 : payés seulement les points que le pillard devra réparer ; les siens, au prix de la base.
+    // D1824 : payés seulement les points que le pillard devra réparer ; les siens, au prix de la base.
     let (prime, soin) = if autrui {
         let ote = points_a_reparer(d, pillard, santes_finales(combat, Camp::Defenseur));
         let perdu = etat.flottes.get(combat.flotte).map_or(0.0, |f| {
@@ -387,7 +387,7 @@ pub fn servir(d: &Donnees, etat: &EtatBase, pillard: &Flotte, autrui: bool, comb
 }
 
 /// D1810 : une flotte de ce colon, en renfort chez `base`, y a combattu un pillard : ses unités sont `tireurs`. La ligue
-/// Support lui verse sa prime, et les réparations des `perdus` points d'état qu'elle y a laissés (D1822). Rend les TX.
+/// Support lui verse sa prime, et les réparations des `perdus` points d'état qu'elle y a laissés (D1824). Rend les TX.
 pub fn payer_renfort(
     d: &Donnees,
     etat: &mut EtatBase,
@@ -428,7 +428,7 @@ pub fn apport_soutien(avec: (f64, usize), sans: (f64, usize)) -> (f64, f64) {
     )
 }
 
-/// D1813 : ce que la Capitale paie à un colon (TX) pour ces points épargnés et ces bêtes. D1822 : ses premières bêtes de la
+/// D1813 : ce que la Capitale paie à un colon (TX) pour ces points épargnés et ces bêtes. D1823 : ses premières bêtes de la
 /// journée rapportent le plus (`deja` : celles d'avant) ; à plusieurs, chacun a les siennes.
 pub fn prime_soutien(d: &Donnees, deja: f64, (points, betes): (f64, f64)) -> f64 {
     let r = &d.metiers.support.bastion;
@@ -604,7 +604,7 @@ mod tests {
         assert!(d.metiers.support.prime_par_point_tx < d.flottes.combat.reparation_tx_par_point);
     }
 
-    /// D1822 : une petite flotte gagne plus qu'avant (60 kg le point, 12 TX la bête), une très grosse pas davantage ; chaque
+    /// D1822, D1823 : une petite flotte gagne plus qu'avant (60 kg le point, 12 TX la bête), une très grosse pas davantage ; chaque
     /// point et chaque bête de plus rapportent encore. Couper sa flotte en morceaux ne rapporte rien.
     #[test]
     fn les_petites_flottes_gagnent_le_plus() {
@@ -631,7 +631,7 @@ mod tests {
         assert!((prime_soutien(d, 0.0, (2.0, 0.0)) - 2.0 * r.tx_par_point).abs() < 1e-6);
     }
 
-    /// D1822 : la Capitale paie deux flottes d'un même Support comme une seule ; le lendemain, sa journée repart de zéro.
+    /// D1823 : la Capitale paie deux flottes d'un même Support comme une seule ; le lendemain, sa journée repart de zéro.
     #[test]
     fn la_journee_du_support_se_compte_en_tout() {
         let d = donnees();
@@ -655,7 +655,7 @@ mod tests {
         assert_eq!((autre.tx, autre.journee_metier), (tx, None));
     }
 
-    /// D1822 : la ligue ne paie que ce qui se répare : une unité blessée guérit seule, morte elle compte ; les dégâts d'avant
+    /// D1824 : la ligue ne paie que ce qui se répare : une unité blessée guérit seule, morte elle compte ; les dégâts d'avant
     /// le combat ne comptent pas.
     #[test]
     fn une_unite_blessee_ne_se_paie_pas() {

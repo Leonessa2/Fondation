@@ -23,4 +23,9 @@ renforts_pct: number,
 /**
  * D1821 : les points d'état ôtés à une structure de l'État, et l'état où la salve la laisse.
  */
-structure_pct: number, etat_pct: number, };
+structure_pct: number, etat_pct: number, 
+/**
+ * D1720, pour le replay de la salve : la planète visée, le bouclier avant elle (ses PV, et ses PV pleins) et le nombre de
+ * véhicules en renfort. Rien : une salve d'avant.
+ */
+planete: string, bouclier?: [number, number], vehicules: number, };

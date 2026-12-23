@@ -136,6 +136,8 @@
           liste.push({ id: `ligne_${i}`, nom: remplir(o.ligne, { n: i + 1 }), probleme: etats[i]?.ton === 'orange' });
       }
       if (stockage) liste.push({ id: 'stockage', nom: o.stockage, probleme: pctStock >= 90 });
+      // D1651 : le sous-sol de la colonie, étage par étage, et le mécha.
+      if (id === 'foreuse' && !debut) liste.push({ id: 'etages', nom: o.etages, probleme: Object.values(vue.etat.excavation?.attente ?? {}).some((q) => (q ?? 0) >= 0.5) });
       if (id === 'perimetre' && !debut) liste.push({ id: 'rapports', nom: o.rapports });
       // D1433 : la Cuisine a son livre de recettes ; ses denrées et ses rations sont à l'Entrepôt.
       if (id === 'cuisine') liste.push({ id: 'livre', nom: textes.jeu.cuisine.livre }, { id: 'denrees', nom: o.stockage });
@@ -248,6 +250,7 @@
     switch (onglet) {
       case 'niveau':
       case 'outils':
+      case 'etages':
         return 'neutre';
       case 'stockage':
         return pctStock >= 90 ? 'orange' : 'neutre';
@@ -266,7 +269,7 @@
   const surcharge = $derived(texteSurcharge(vue, portrait));
   const cause = $derived(id === 'centrale' && !debut && onglet !== 'niveau' ? causeCentrale(vue, ouvrir, surcharge) : null);
   const boutons = $derived.by((): Remede[] => {
-    if (debut || infeste || onglet === 'niveau') return [];
+    if (debut || infeste || onglet === 'niveau' || onglet === 'etages') return [];
     if (id === 'centrale') return cause?.boutons ?? [];
     if (id === 'entrepot') {
       if (portrait.statut === 'ok') return [];
@@ -404,7 +407,7 @@
       <!-- D916, D917 (Preda : « pas besoin de renseigner combien consomme un bâtiment dans sa page ») : pas de ligne
            « Niveau 0 · consomme … MW » ; seulement s'il y a un souci. -->
       <!-- D1607 : un atelier dit déjà sa commande dans sa bande ; le bandeau n'y reste que pour un souci. -->
-      {#if !infeste && !(onglet === 'niveau' && !debut && fiche.amelioration) && !(aUneFile(id) && onglet !== 'niveau' && (bandeau.ton === 'neutre' || bandeau.ton === 'vert')) && !(id === 'centrale' && !cause && ['machines', 'pompe', 'chaudiere', 'turbine'].includes(onglet)) && !(portrait.banal && ton === 'vert' && verdict.titre === portrait.texte)}
+      {#if !infeste && onglet !== 'etages' && !(onglet === 'niveau' && !debut && fiche.amelioration) && !(aUneFile(id) && onglet !== 'niveau' && (bandeau.ton === 'neutre' || bandeau.ton === 'vert')) && !(id === 'centrale' && !cause && ['machines', 'pompe', 'chaudiere', 'turbine'].includes(onglet)) && !(portrait.banal && ton === 'vert' && verdict.titre === portrait.texte)}
         <div class="etat-ligne {bandeau.ton}" role="status">
           <span class="pt"></span>
           <b>{bandeau.titre}</b>

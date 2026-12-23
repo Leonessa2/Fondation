@@ -454,7 +454,7 @@ pub enum Evenement {
         points: f64,
         #[ts(type = "number")]
         tx: i64,
-        /// D1822 : dont les réparations de ses véhicules.
+        /// D1824 : dont les réparations de ses véhicules.
         #[serde(default)]
         #[ts(type = "number")]
         soin: i64,
@@ -489,6 +489,11 @@ pub enum Evenement {
     },
     /// D988 : une recherche est finie.
     RechercheFinie { recherche: String },
+    /// D1651 : un étage est ouvert : ce que le mécha n'avait pas remonté est donné, en kg.
+    EtageOuvert {
+        m: u32,
+        reste: BTreeMap<String, f64>,
+    },
     /// D1625 : tous les matériaux de la prochaine amélioration de ce bâtiment sont de côté.
     PreparationFinie { batiment: crate::types::IdBatiment },
     /// D1627 : un objet sort pour la première fois du Constructeur, ou une fusion atteint un palier.
@@ -528,11 +533,11 @@ pub enum Evenement {
         flotte_detruite: bool,
         #[ts(type = "number")]
         prime_tx: i64,
-        /// D1810 : la prime de la ligue Support, réparations comprises (D1822).
+        /// D1810 : la prime de la ligue Support, réparations comprises (D1824).
         #[serde(default)]
         #[ts(type = "number")]
         prime_ligue_tx: i64,
-        /// D1822 : dont ces réparations.
+        /// D1824 : dont ces réparations.
         #[serde(default)]
         #[ts(type = "number")]
         soin_ligue_tx: i64,

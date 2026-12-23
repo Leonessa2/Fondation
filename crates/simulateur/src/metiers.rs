@@ -1,4 +1,4 @@
-//! `simuler --metiers` : D1822 (Preda, 23/12 : « oui, règle les gains »), ce que rapportent par jour les métiers du Raider et du
+//! `simuler --metiers` : D1825 (Preda, 23/12 : « oui, règle les gains »), ce que rapportent par jour les métiers du Raider et du
 //! Support, avec les véhicules qu'ils ont vraiment à leur niveau de Spatioport. Comme le banc du Worker, il ne compte que le
 //! métier : le minerai de l'Excavation, toute ligue l'a. Les combats, le butin et les primes sont ceux du moteur.
 //!

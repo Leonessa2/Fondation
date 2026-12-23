@@ -11,6 +11,7 @@
 //! recharger, réparer, améliorer), puis se déconnecte. Une mesure est prise chaque jour à minuit et à chaque connexion.
 
 mod chaine;
+mod excavation;
 mod joueur;
 mod mesure;
 mod metiers;
@@ -274,7 +275,7 @@ fn main() {
             *libre = joueur.jouer(d, etat, t, suivi);
             // D1180 : comme le serveur à chaque action, la dernière action du colon (7 jours sans rien : abandonnée).
             etat.vu_le = *libre;
-            // D1822 : un Raider ou un Support vit aussi de sa flotte.
+            // D1825 : un Raider ou un Support vit aussi de sa flotte.
             metiers::jouer(d, joueur, etat, &mut metiers[i], *libre);
             suivi.mesurer(d, etat, *libre, DEBUT, true);
         }

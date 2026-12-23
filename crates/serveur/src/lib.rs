@@ -33,6 +33,7 @@ pub mod lignes;
 pub mod limite;
 pub mod loterie;
 pub mod metiers;
+pub mod modeles;
 pub mod ordres;
 pub mod peuplement;
 pub mod pillages;
@@ -283,6 +284,8 @@ pub fn application(etat: Etat) -> Router {
         // D1118 : les cartes rendues au K421, servies seulement si `CARTES_DOSSIER` est posé.
         .route("/cartes/manifeste.json", get(cartes::manifeste))
         .route("/cartes/{planete}/{*chemin}", get(cartes::tuile))
+        // D1651 : les modèles en 3D de la descente, hors du dépôt.
+        .route("/modeles/{nom}", get(modeles::fichier))
         .fallback_service(interface)
         .layer(middleware::from_fn_with_state(
             etat.clone(),

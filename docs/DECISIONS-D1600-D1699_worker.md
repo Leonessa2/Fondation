@@ -226,3 +226,121 @@ Joueur « Commandes », 42 jours simulés, moyenne de 5 parties, avec puis sans 
 - PROVISOIRE : tous les chiffres et les noms des personnages.
 
 **D1637 · 22/12/2026 · Le « meilleur montage connu » du Constructeur était parfois faux.** Les étoiles se comptent par rapport à lui. Pour une tourelle à deux bras, le jeu croyait 78 % du temps d'usine alors que 73 % se fait : les trois étoiles tombaient trop facilement. La recherche part maintenant de deux fois plus de plans, dont la moitié tirés au hasard ; un essai vérifie que 3 000 plans au hasard ne la battent sur aucune famille d'objets. Un plan déjà sauvegardé garde son temps ; il peut perdre une étoile. Le hall en 3D reçoit un quatrième poste (second pont roulant), et la photo de l'objet prend sa place si la 3D s'arrête.
+
+**D1638 · 22/12/2026 · Excavation : une boucle exactement comme Dome Keeper (Preda), en maquette.** « les graphismes c'est pas digne d'un jeu triple A, et je voudrais un gameplay exactement comme Dome Keeper ». Remplace l'avis de D1635 (« pas de vagues d'ennemis à l'Excavation »). Dans l'Excavation, et seulement là, le joueur commande lui-même la défense : il creuse, remonte ses blocs au dôme, l'améliore et tire au laser sur les vagues de l'Essaim. Ailleurs, la règle « jamais de combat commandé » ne change pas.
+- **La voie facile** ne perd rien : les ROBX creusent seuls, au même rendement.
+- **Ce que rapporte une descente** : des filons que les ROBX exploitent ensuite. Mesuré par des joueurs automatiques sur 7 jours, une descente d'environ 4 minutes par jour : + 10 % (débutant) à + 17 % (habile).
+- **Plafonds de −50 et −100 m, prix et durées de recherche** : inchangés.
+- PROVISOIRE : tous les autres chiffres. Maquette jouable : `maquettes/atelier-idees/excavation/index.html`. Rien n'est codé dans le jeu.
+
+**D1639 · 23/12/2026 · Excavation : plus de vagues, la vraie colonie en surface, une plateforme qui s'enfonce (Preda), en maquette.** « il faut pas qu'il y es de vague », « on doit voir le vraie model de colonnie qui doit etre gigantesque en surface », « inspire toi aussi de drill core ». Remplace les vagues, le dôme et le laser de D1638. La règle « jamais de combat commandé » vaut donc de nouveau partout.
+- **Trois façons de jouer** : ne rien faire (les ROBX creusent seuls, au même rendement), marquer des cases que l'équipe de ROBX creuse, ou descendre soi-même.
+- **La plateforme** (idée de Drill Core) : au fond du puits, elle recharge la batterie, reçoit les blocs, et s'enfonce de dix mètres contre du carbure. À −90 m elle bute sur la dalle : il faut la recherche −100 m.
+- **En surface** : redescendre ou quitter, sans écran de bilan. La colonie est celle du replay de combat.
+- **Mesuré** par des joueurs automatiques sur 7 jours : + 7 % (marques seules), + 17 % (débutant, 5 min par jour), + 19 % (habile, 10 min par jour).
+- **Plafonds de −50 et −100 m, prix et durées de recherche** : inchangés.
+- PROVISOIRE : tous les autres chiffres. Maquette jouable : `maquettes/atelier-idees/excavation/index.html`. Rien n'est codé dans le jeu.
+
+**D1640 · 23/12/2026 · Excavation : un étage aux ROBX, un mécha dessous, la recherche à appliquer soi-même (Preda), en maquette.** « on va dédier un étage à la mise en scène des ROBX », « le joueur prend le contrôle à distance d'un mécha qui s'éveille sous la plateforme », « en descendant lui-même et réalisant les travaux il diminue drastiquement le coût d'application de la recherche au chantier ». Remplace la descente de D1639 (marques, batterie, plateforme qui s'enfonce). Restent : pas de vagues, la vraie colonie en surface, jamais de combat commandé.
+- **L'étage des ROBX** est sûr et aménagé : ils minent la paroi du fond et chargent la plateforme. Rien ne s'y règle.
+- **La recherche** : la payer au Labo ouvre le chantier du palier suivant. Une équipe de ROBX l'applique, prise à l'étage (production en moins) ou louée (TX). Le joueur peut faire les travaux lui-même : percer, décaisser les deux côtés, poser étais, sol et lumières. Loyer et durée baissent d'autant ; tout faire soi-même les ramène à zéro.
+- **Validé par Preda le 23/12** (« Oui, comme ça ») : une équipe de ROBX peut finir un chantier seule, sans que le joueur descende. Descendre reste un choix, qui réduit le coût.
+- **Le mécha** : une barre d'état, une barre de dégâts, une soute. À 0 % il est inutilisable le temps des réparations. Aucune amélioration en descente. Il se configure à la base comme un châssis de véhicule : quatre équipements obligatoires, des emplacements libres.
+- **Dans la roche** : créatures de l'Essaim endormies dans leurs cavernes, blocs qui tombent, gaz qui s'estompe, lave qui durcit.
+- **Mesuré** par un joueur automatique : −100 m ouvert en 9 minutes environ, −200 m en 15 à 18 minutes.
+- **Plafonds, prix, durées et composants de recherche** : inchangés.
+- PROVISOIRE : loyers (1 200 et 2 400 TX), châssis, équipements et tous les autres chiffres. Maquette jouable : `maquettes/atelier-idees/excavation/index.html`. Rien n'est codé dans le jeu.
+
+**D1641 · 23/12/2026 · Excavation : dans l'interface du jeu, sans temps mort, avec lumière, remorque, galeries, défense et tir (Preda), en maquette.** « il faut que l'excavation s'intègre à l'interface du jeu comme l'assembleuse », « on est dans un univers futuristique, il ne faut pas de temps mort pour les robx », « jouer sur l'éclairage […] pour qu'il ne voit pas les blocs au-delà de son cercle de lumière », « il faut remonter le minerai », « des entrées de galerie qui font sortir parfois des monstres qui s'en prennent à l'entrée de l'étage des robx, si ils rentrent ils infligent un malus de travail », « il faut un système de défense sur l'étage des robx », « pouvoir tirer si on dispose de munitions avec le mécha ». Complète D1640.
+- **Interface** : la page du bâtiment, avec ses onglets et son visiophone. Deux onglets nouveaux, Mécha et Défense. Piloter ouvre le plein écran, comme la planche de l'Assembleuse.
+- **ROBX** : découpe au plasma, convoyeur, bennes qui se relaient. Un ROBX ne s'arrête jamais (100 % du temps au travail, mesuré).
+- **Lumière** : hors du cercle de phares, tout est noir. Le module Navigation agrandit le cercle ; une lumière posée reste allumée.
+- **Minerai** : il tombe au sol, le mécha le remorque jusqu'à la plateforme, il va à l'Entrepôt.
+- **Galeries** : percer certaines cavernes ouvre une galerie de l'Essaim. Des créatures en sortent parfois et montent vers le sas de l'étage. Toujours pas de vagues. Un sceau ferme la galerie pour de bon. Une équipe de ROBX seule n'en ouvre jamais.
+- **Défense de l'étage** : tourelles du sas (munitions), sas blindé, drones de garde. Une créature entrée retire 12 % du travail des ROBX, 60 % au plus, jusqu'à ce qu'elle soit chassée.
+- **Tir** : à la main, à la souris ou au bouton, avec les munitions de l'Entrepôt. Remplace « le mécha tire seul » de D1640, dans la mine seulement : les combats de la base restent des replays.
+- **Mesuré** par un joueur automatique : −100 m en 9 minutes environ, −200 m en 18 à 19 minutes ; une galerie laissée ouverte coûte 2 à 8 % du travail des ROBX à −200 m avec une défense de niveau 1 (1 à 3 heures de présence par jour), presque rien avec une défense de niveau 4.
+- **Validé par Preda le 23/12** (« Non, seulement présent ») : une galerie laissée ouverte n'attaque que quand le joueur est présent, jamais en son absence. Une créature déjà entrée à son départ reste jusqu'à ce que les drones la chassent (choix provisoire).
+- PROVISOIRE : tous ces chiffres. Plafonds, prix et durées de recherche inchangés. Rien n'est codé dans le jeu.
+
+**D1642 · 23/12/2026 · Excavation : reprise de l'image de la maquette** (à la demande de Preda, « poursuit l'amélioration graphique »)
+- **Étage des ROBX** : lampes en faisceaux, mur du fond dans l'ombre, sol en métal qui reflète les lumières, aucun pilier devant un ROBX. Sur téléphone, la vue passe d'une aile à l'autre.
+- **Mine** : roche, veines et cassures refaites, lampe du mécha plus forte, lave en une seule coulée, fumée et gaz arrêtés au bord de la lumière.
+- **Vue d'ensemble et Chantier** : coupe géologique (couches, plis, failles, fondations de la colonie), plan des travaux dessiné dessus. Les bâtiments tranchés montrent leurs étages éclairés.
+- **Règles du jeu** : aucune ne change.
+- PROVISOIRE : tout l'aspect, à valider par Preda. Rien n'est codé dans le jeu.
+
+**D1643 · 23/12/2026 · Excavation : pages sans image animée, caisse centrale, sas, bêtes du sous-sol, image refaite (Preda), en maquette.** « pas besoin d'animation ou visuel en direct dans le chantier ni dans l'excavation, je ne veux voir l'animation que quand je rentre prendre le contrôle du robot », « je préfère que le monte-charge est une grosse caisse centrale et monte à la colonie, une autre prend sa place quelques secondes après », « ce ne sont pas des portes mais un sas qui protège l'entrée », « ce ne sont pas des zergs qui attaquent dans le sous-sol », « il faut faire une autocritique et améliorer ça ».
+- **Pages Excavation et Chantier** : chiffres et boutons, aucune image animée. Remplace la vue en direct et la vue d'ensemble de D1641 et D1642. La 3D n'existe qu'aux commandes du mécha, en plein écran.
+- **Monte-charge** : une seule grosse caisse au centre de l'étage. Pleine, elle monte à la colonie ; la suivante est en place 5 secondes après. Les ROBX ne s'arrêtent pas (0 % du temps, mesuré). Remplace les bennes de D1641.
+- **Sas** : l'étage est fermé par un sas verrouillé, qui ne s'ouvre que pour laisser passer le mécha.
+- **Bêtes du sous-sol** : plus rien de l'Essaim sous terre. Trois espèces, noms PROVISOIRES : Fouisseur, Soufflard, Broyeur. Mêmes nombres et mêmes forces qu'avant. Remplace « créatures de l'Essaim » (D1640) et « galerie de l'Essaim » (D1641).
+- **Image** : roches en photos libres (Poly Haven, CC0, accord de Preda pour la maquette seulement), mécha, caisse et sas tirés des modèles Synty de Preda, colonie actuelle du replay.
+- **Règles et équilibre** : inchangés, remesurés (−100 m en 9 minutes environ, −200 m en 17 à 18 minutes).
+- PROVISOIRE : tout l'aspect et les noms des bêtes, à valider par Preda. Rien n'est codé dans le jeu.
+
+**D1644 · 23/12/2026 · Excavation : style Synty et grand mécha (Preda), en maquette.** « tu peux mettre en ligne mais il va falloir améliorer, je veux qu'on se dirige vers un style plus proche de celui de Synty, le mécha devrait être beaucoup plus gros qu'un ROBX ».
+- **Tailles** : mécha 6 m, ROBX 2 m (ils se valaient presque). Galeries, caméra et créatures réglées en conséquence. L'étage a deux niveaux, le sol et une passerelle ; les ROBX du haut y montent par un petit élévateur.
+- **Style** : facettes et couleurs unies partout, sans photo ni grain (roche, minerais, lave, bêtes, colonie, coupe du terrain). Matériel de l'étage tiré des modèles Synty de Preda. Remplace les roches en photos de D1643.
+- **En ligne** : page privée claude.ai, visible de Preda seulement. Rien sur le site de test.
+- **Règles et équilibre** : inchangés, remesurés (−100 m en 8 minutes environ, −200 m en 14 à 15 minutes, joueur automatique).
+- **À trancher avant le jeu** : le dépôt du jeu est public, les modèles Synty ne doivent pas y entrer. Piste : les servir depuis le volume du VPS, comme les cartes.
+- PROVISOIRE : tout l'aspect, à valider par Preda. Rien n'est codé dans le jeu.
+
+**D1645 · 23/12/2026 · Excavation : plan d'entrée dans le jeu (Preda : « Oui, prépare »).** Écrit dans `PLAN-EXCAVATION.md`, sans code ni envoi.
+- **Voie facile inchangée** : le mécha raccourcit seulement la recherche en cours ; lancement « sans équipe » en plus.
+- **Écarts relevés entre la maquette et le jeu** : ROBX (D1557, D1586), 4 kg par m³, équipe prise à l'Entrepôt (D994), −700 et −1000 m (D1631), étage envahi à remplacer par les dégâts du bâtiment.
+- **Modèles Synty** : jamais dans le dépôt public ; servis depuis le dossier des cartes du serveur ; question à poser à Synty avant la production.
+- **Question à Preda** : à quoi sert le mécha une fois les six étages ouverts (filons proposés).
+- PROVISOIRE : tous les choix du plan, partie 4.
+
+**D1646 · 23/12/2026 · Excavation : contenu fixe par étage, reste donné à la fin, aucune triche (Preda), en maquette.** « je ne veux pas que tout faire permette d'ouvrir l'étage tout de suite », « les cases qui restaient à excaver lui sont données en ressource lors de l'accomplissement du chantier, comme s'il avait tout creusé avec le mécha », « il faut qu'aucune triche soit possible », « le mécha doit de base se défendre avec la foreuse, la tourelle à munitions doit être un équipement supplémentaire déblocable ».
+- **Un étage = un nombre fixe de cubes** : 880 à −100 m, 1 860 à −200 m, le même pour tous. La plupart sont de la roche brute, les autres du minerai, plus quelques caisses.
+- **Le mécha donne de l'avance, jamais plus** : ce qu'il remonte arrive tout de suite, le reste à la fin du chantier. Le total est le même avec ou sans lui.
+- **Creuser n'ouvre pas l'étage** : durée et loyer fixes. Remplace « il diminue drastiquement le coût » et l'ouverture immédiate (D1640).
+- **Aucune triche** : chaque cube est payé une fois puis rayé ; une remontée impossible est refusée en bloc. Quatorze tentatives refusées, neuf façons de jouer, même total au kilo près.
+- **Arme** : foreuse au départ ; tourelle à munitions dans la caisse de −100 m, trouvée ou donnée à la fin.
+- **Refusés** : le lancement « sans équipe » et les filons (D1645). Preda cherche l'idée pour après le sixième étage.
+- **Chiffres du jeu repris** : un ROBX par ligne, 4 kg par m³, étages ouverts qui travaillent ensemble, équipe prise à l'Entrepôt ou louée, recherches jusqu'à −1000 m.
+- **Mesuré** (joueur automatique) : tout creuser prend 21 minutes à −100 m et 52 à −200 m ; le minerai seul, 5 et 14 minutes.
+- PROVISOIRE : nombre de cubes, poids de la roche, place de la tourelle. À confirmer par Preda : creuser ne raccourcit pas du tout le chantier. Rien n'est codé dans le jeu.
+
+**D1647 · 23/12/2026 · Excavation : benne de mine, tourelles fixées, maquette allégée, sons refaits (Preda), en maquette.** « les effets sonores sont nuls », « que ce soit très fluide et léger pour les petites configs », « le but n'est pas qu'il enchaîne les étages tout de suite, ça doit être fait [avec] parcimonie sur plusieurs jours quand on arrive à débloquer la recherche et à la réaliser au chantier », « je trouve le conteneur inadapté. la roche est bien. les tourelles sont mal placées, on dirait qu'elles sont dans le vide », « le réalisme est important », « pas besoin d'afficher les étages injouables ».
+- **Rythme confirmé** : un étage s'ouvre par la recherche, puis par un chantier de durée fixe (24 h, 48 h). Creuser ne l'avance pas. Répond à la question laissée ouverte en D1646.
+- **Benne** : le conteneur devient une benne de mine ouverte, en acier, avec cadre et câbles ; une pleine monte, une vide descend.
+- **Rien ne flotte** : col d'acier de trois cases sous le sas, qui porte les tourelles ; ROBX du puits pendus à un filin ; blocs de minerai pris dans la paroi ; bague d'acier au bout du puits. La roche garde son aspect.
+- **Contenu fixe revu** (le col remplace 18 cubes) : 860 cubes à −100 m (4 788 kg de roche), 1 840 à −200 m (10 296 kg). Même minerai. Remplace 880 et 1 860 (D1646). Essais contre la triche refaits : tous refusés.
+- **Étages non jouables retirés** des pages de la maquette. Le plan garde les six paliers du jeu.
+- **Légèreté** : première ouverture de la 3D sur un processeur ralenti quatre fois, de 18,7 s à environ 4 s ; une image, de 43–99 ms à 10–25 ms ; mémoire des images, de 235 à 98 Mo en haute, 37 Mo en basse. La finesse baisse d'abord, la qualité ensuite.
+- **Sons** : 31 sons calculés en arrière-plan, avec écho, distance et variantes ; quatre sons du jeu repris (D1365). Jamais écoutés. Sept fichiers CC0 repérés, à accorder avant téléchargement (liste dans le LISEZMOI de la maquette).
+- PROVISOIRE : nombre de cubes, choix des sons. Pas essayé sur une vraie petite machine ni un vrai téléphone. Rien n'est codé dans le jeu.
+
+**D1648 · 23/12/2026 · Excavation : pas de version sans carte graphique (Preda), en maquette.** « pas de version sans carte graphique ». Vaut pour l'Excavation ; exception au repli demandé par D1220.
+- La vue simplifiée est retirée. Sans carte graphique, « Prendre les commandes » est grisé ; le chantier se fait avec l'équipe et donne tout l'étage : rien n'est perdu.
+- Si la carte lâche en pleine descente, le jeu attend, l'image se refait une fois en qualité basse, au même endroit.
+- **Sons** : « les sons de la maquette sont pas fous ». Les sons calculés ne conviennent pas ; de vrais enregistrements libres restent à accorder avant téléchargement.
+
+**D1649 · 23/12/2026 · Excavation : de vrais sons, en maquette.** « Oui, télécharge » : accord de Preda pour sept fichiers libres (CC0, 38 Mo, OpenGameArt), licences relues sur chaque page avant de prendre.
+- Les sons calculés sont retirés. La foreuse est une vraie perceuse, la roche de vraies pierres qui cassent, les bêtes de vraies voix, ralenties. Pas du mécha ajoutés, un par pied posé.
+- Bouton par son dans les notes de la maquette, pour que Preda juge chacun. Trois sons de page restent ceux du jeu (D1365).
+- La page passe de 3 472 à 4 201 Ko. Dans le jeu, les sons seraient des fichiers à part, chargés à la descente.
+- PROVISOIRE : choix faits à l'image du son et aux mesures, jamais écoutés. Crédit à prévoir pour bart (« workshop »). Rien n'est codé dans le jeu.
+
+**D1650 · 23/12/2026 · Excavation : la foreuse à refaire, en maquette.** Preda : « le bruit de la foreuse n'est pas top ». Aucune remarque sur les autres sons.
+- Le sifflement de perceuse est presque retiré. Le son a deux parts : un moteur qui s'élance et retombe, et la mèche qui casse la roche ; sur une roche trop dure, le moteur s'emballe et la mèche mord à peine.
+- Trois caractères au choix de Preda, dans les notes de la maquette : lourde, percussion, broyeuse. Lourde par défaut.
+- PROVISOIRE : le choix de Preda ; les deux autres seront retirées.
+
+**D1651 · 23/12/2026 · L'Excavation dans le vrai jeu : étages, mécha, descente (Preda).** « met en ligne, pas de version privée ». Codé dans `code-excavation`, branche `excavation`.
+- **Règles** (`crates/moteur/src/excavation.rs`, `donnees/excavation.toml`) : chaque recherche de profondeur du sous-sol est un chantier sur un étage au contenu fixe. À la fin, tout ce que le mécha n'a pas remonté est donné, caisses comprises. Prix et durée des recherches inchangés.
+- **Contre la triche** : le serveur tient la mine (`donnees/mines.json`, huit mines par étage), paie un cube une seule fois, refuse plus que la benne et plus vite que la foreuse. Mêmes totaux avec ou sans descente.
+- **Pages** : onglet Étages de l'Excavation (contenu, chantier, mécha), sans image animée ni bouton de boutique. La descente s'ouvre en plein écran, dans un cadre du jeu (`client/public/excavation`).
+- **Entrepôt** : les minerais entrent d'abord ; la roche brute s'arrête à 80 % de l'Entrepôt, pour ne pas bloquer la base. Le reste attend au pied du monte-charge, rien ne se perd.
+- **Mécha** : offert avec le premier chantier qui se creuse. Équipements par les caisses, niveaux en TX. Panne : réparé seul en cinq heures au plus.
+- **Créature entrée par le sas** : 1 % de dégâts à la colonie, seulement pendant une descente.
+- **Modèles Synty** : servis par `/modeles/` aux colons connectés, rangés sur le serveur à côté des cartes, jamais dans le dépôt.
+- **Descente** à −100 et −200 m. De −350 à −1000 m, le chantier donne son contenu sans descente.
+- **Bases existantes** : rien n'est donné pour les étages déjà ouverts ; un chantier déjà lancé reçoit son étage.
+- **Pas encore** : châssis et équipements à la Métropole, galeries et défense vues de la base, descentes sous −200 m, colonie à la ligue du joueur.
+- **Mesuré** (simulateur, 90 jours, une partie par cas, huit types de joueurs ; avant → étages sans descente → avec le mécha), niveau de base au jour 89 : acharné 191 → 191 → 195 ; régulier 187 → 187 → 187 ; du soir 162 → 163 → 163 ; occasionnel 68 → 68 → 68 ; Trader 182 → 182 → 182 ; Logistic 184 → 184 → 184 ; Support 180 → 183 → 183 ; Raider 177 → 177 → 182. Mesuré avant la règle des 80 % de l'Entrepôt.
+- PROVISOIRE : contenu de −350 à −1000 m, foreuse « lourde » en attendant le choix de Preda (D1650).

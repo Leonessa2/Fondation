@@ -211,6 +211,11 @@ pub struct IssueRaid {
     /// D1454 : les tourelles de la base, soudées à elle (elles tirent d'une seule voix, l'unité « bat ») : pour le replay.
     #[serde(default)]
     pub tourelles: usize,
+    /// D1720 : le type d'attaque de chaque tourelle qui tire, pour le replay (à court de munitions, elle n'y est pas ; vide : un
+    /// combat d'avant).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<crate::armes::Attaque>>")]
+    pub attaques: Vec<crate::armes::Attaque>,
     /// Ce que l'assaillant a pillé.
     pub pille: BTreeMap<String, f64>,
     /// D1426 : les débris de la flotte de l'assaillant (kg) ; chez le défenseur, ce qui est entré à l'Entrepôt.
@@ -442,6 +447,7 @@ pub fn jouer_avec(
             .map(|objet| combat::profil_tourelle_louee(d, objet)),
     );
     let nombre = tours.len();
+    let attaques = combat::attaques(&tours);
     for _ in 0..crate::securite::en_poste(cible, instant) {
         unites.push(UniteCombat {
             camp: Camp::Defenseur,
@@ -618,6 +624,7 @@ pub fn jouer_avec(
             bouclier_pct,
             bouclier: crate::dome::au_combat(d, cible),
             tourelles: nombre,
+            attaques,
             pille,
             debris,
             tombee: apres <= 1e-9,
@@ -1115,6 +1122,21 @@ mod tests {
             .vaisseaux
             .iter()
             .all(|v| v.degats_pct >= 100.0));
+    }
+
+    /// D1720 : le rapport dit comment tire chaque tourelle ; celle qui n'a pas ses munitions n'y est pas.
+    #[test]
+    fn le_rapport_dit_le_type_des_tourelles_qui_tirent() {
+        let ici = donnees_de("aliare");
+        let mut base = cible(); // des munitions magiques, aucune perçante
+        base.tourelles = vec![
+            "tourelle_percante_2".to_string(),
+            "tourelle_magique_2".to_string(),
+        ];
+        let combat = jouer(ici, &raiders(2, 1), 0, &base, 0.0, 7_000, &[], 0.0);
+        let raid = combat.raid.unwrap();
+        assert_eq!(raid.tourelles, 2);
+        assert_eq!(raid.attaques, vec![crate::armes::Attaque::Magique]);
     }
 
     #[test]

@@ -8,6 +8,7 @@
   import { nomFlotte } from '../../lib/flottes';
   import { nombre, rebours, remplir } from '../../lib/format';
   import { gen } from '../../lib/missiles';
+  import { ouvrirSalve, seRejoue, tirerEtMontrer } from '../../lib/salves';
   import textes from '../../textes/fr.json';
   import type { CibleFrappe } from '../../types/CibleFrappe';
   import type { Colonie } from '../../types/Colonie';
@@ -54,7 +55,7 @@
     return m && m.quoi.type === 'frappe_menee' && m.instant === vue.etat.frappe_le ? m.quoi : null;
   });
   const frapper = (sur: CibleFrappe) => (generation: number) =>
-    void demander(async () => (await api.frapper({ base: colonie.nom, sur, generation })).base, remplir(t.salve_partie, { cible: colonie.nom }));
+    void tirerEtMontrer(() => demander(async () => (await api.frapper({ base: colonie.nom, sur, generation })).base, remplir(t.salve_partie, { cible: colonie.nom })));
   const cibles = $derived([
     ...(d?.bouclier && d.bouclier[0] > 0 ? [{ libelle: t.frapper_bouclier, tirer: frapper('bouclier') }] : []),
     ...(d && d.renforts > 0 ? [{ libelle: t.frapper_renforts, tirer: frapper('renforts') }] : []),
@@ -79,6 +80,7 @@
         pv: nombre(derniere.issue.bouclier_pv),
         pct: nombre(derniere.issue.renforts_pct),
       })}
+      {#if seRejoue(derniere)}<button class="btn sm ghost" onclick={() => ouvrirSalve(vue, derniere)}>{t.salve.revoir}</button>{/if}
     </p>
   {/if}
 {/if}
@@ -111,6 +113,10 @@
   }
   .defense b {
     font-weight: 600;
+  }
+  .note .btn {
+    display: block;
+    margin-top: 8px;
   }
   .note {
     color: #9fb6cf;

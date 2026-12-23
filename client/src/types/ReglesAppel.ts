@@ -9,6 +9,6 @@ export type ReglesAppel = {
  */
 tx_par_point: number, 
 /**
- * D1822 : TX pour la première bête de plus tombée grâce à ce colon ; `tx_betes` × bêtes ^ `exposant` sur sa journée.
+ * D1823 : TX pour la première bête de plus tombée grâce à ce colon ; `tx_betes` × bêtes ^ `exposant` sur sa journée.
  */
 tx_betes: number, exposant: number, };

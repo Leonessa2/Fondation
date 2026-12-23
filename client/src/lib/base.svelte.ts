@@ -315,16 +315,16 @@ export async function agir(action: Action, succes?: string): Promise<boolean> {
 
 /** D1124 : une action dont le résultat s'affiche ailleurs (le cadre du montage de la Façonneuse) : réussite, ou le
  *  texte du refus. */
-export async function agirPour(action: Action): Promise<{ ok: boolean; texte: string }> {
-  if (jeu.occupe) return { ok: false, texte: textes.jeu.faconneuse.occupe };
+export async function agirPour(action: Action): Promise<{ ok: boolean; texte: string; code: string }> {
+  if (jeu.occupe) return { ok: false, texte: textes.jeu.faconneuse.occupe, code: 'occupe' };
   jeu.occupe = true;
   try {
     recevoir(await api.action(action));
-    return { ok: true, texte: '' };
+    return { ok: true, texte: '', code: '' };
   } catch (erreur) {
     const refus: Record<string, string> = textes.jeu.refus;
     const code = erreur instanceof ErreurApi ? erreur.code : '';
-    return { ok: false, texte: refus[code] ?? texteErreur(erreur) };
+    return { ok: false, texte: refus[code] ?? texteErreur(erreur), code };
   } finally {
     jeu.occupe = false;
   }

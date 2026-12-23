@@ -3,7 +3,7 @@
 // abrite des blindés, le fort est bas et tout en canons. Repère : l'assaillant arrive de -x ; rayon des ouvrages : 1,35 environ.
 // D1708 : la manière d'une base militaire (plaques, bandes de danger, vérins) ; le repaire, lui, reste sombre et sans emblème.
 import { Atelier, T, cycle, hasard, ngone, sur } from './cinema-atelier.js';
-import { ACI, BET, CAMP, CLA, DANGER, FER, FEU, GRILLE, LUM, OR, antenne, echappement, insigne, lys, module, plaque, ventilo, verin } from './cinema-blindage.js';
+import { ACI, BET, CAMP, CLA, DANGER, FER, FEU, GRILLE, LUM, OR, antenne, echappement, insigne, lys, module, plaque, tourne, ventilo, verin } from './cinema-blindage.js';
 import { BAR, BIT, VIT, barres, camion, cellule, conduit, echelle, filtre, halle, mat, nappe, porte, portique, rambarde, reservoir, transfo } from './cinema-industrie.js';
 import { tuyau, boule, treillis, galerie, cuve, enceinte, portail, voute, bloc, conteneurs, gare, parvis } from './cinema-pieces.js';
 
@@ -176,49 +176,55 @@ export function arsenal() {
   return { ...m.fini(), h: 1.0, fumees: [[1.12, .58, .20, .07], [1.12, .58, -.20, .07]], canons: [[-1.14, .0, .66, .18], [-1.14, .0, -.68, .18], [1.08, .405, .0, .18], [.42, .33, .66, .15], [.42, .33, -.68, .15], [.30, .0, -1.20, .16]] };
 }
 
-/* ------------------------------------------------------------------ le fort */
-/** Fort : une étoile basse et large, enfoncée dans son glacis ; cinq casemates à canons lourds, une citadelle plate qui commande. */
+/* ------------------------------------------------------------------ le bastion (« fort » dans les données) */
+/** D1719 (Preda : « les tourelles du bastion sont vraiment trop disproportionnées, il faudra retravailler son esthétique »). Une étoile de cinq saillants
+ *  bas, chacun sa tourelle, la même que partout, derrière un parapet ; entre eux, des courtines et leurs tours, deux portes face à l'assaut ; au milieu, une
+ *  cour où la garnison gare ses blindés, et le donjon : un fût à contreforts, la passerelle de commandement en encorbellement, l'émetteur du bouclier. */
 export function fort() {
-  const m = new Atelier(), N = 5, L = Math.PI / N;
-  // le glacis : la pente qui dévie les tirs, d'un seul tenant tout autour
-  cycle(N, (i, a0) => { const a = a0 + Math.PI; m.dans({ a: -a }, () => {
-    // la pointe, en trois nappes : fondation, cuirasse, terrasse
-    m.dalle([[1.44, .0], [1.08, .44], [.40, .50], [.40, -.50], [1.08, -.44]], -.12, .10, 11, { k: .93, b: .014, c: [.7, 0] });
-    m.dalle([[1.32, .035], [1.03, .375], [.40, .44], [.40, -.44], [1.03, -.375], [1.32, -.035]], .10, .27, 5, { k: .88, b: .016, c: [.62, 0] });
-    T.forEach((s) => { // les deux joues de la pointe : de grandes plaques claires, fendues d'une seule ligne
-      m.dans({ p: [1.155, .175, s * .200], a: s * .863 }, () => { m.boite([0, 0, 0], [.185, .075, .016], 13, { b: .010, t: [.05, .1] }); m.boite([0, -.004, s * .017], [.150, .006, .004], 6, { b: 0 }); [-.14, .14].forEach((u) => m.boite([u, -.02, s * .014], [.012, .085, .016], ACI, { b: .004 })); m.boite([0, -.066, s * .0165], [.126, .010, .002], DANGER, { b: 0 }); sur(m, [0, .008, s * .016], [0, .12, s], () => { plaque(m, .056, .046, .012, ACI); if (!i && s > 0) insigne(m, .025, .012); }); });
-      m.dans({ p: [.73, .185, s * .418], a: s * .10 }, () => { m.boite([0, 0, 0], [.20, .070, .014], 5, { b: .008 }); for (let k = -2; k < 3; k++) { m.boite([k * .075, .008, s * .015], [.024, .020, .004], 8, { b: 0 }); m.boite([k * .075, .034, s * .016], [.030, .006, .008], 6, { b: 0 }); } }); });
-    m.dalle([[1.18, .03], [.95, .30], [.40, .36], [.40, -.36], [.95, -.30], [1.18, -.03]], .265, .305, 11, { k: .97, b: .008, c: [.7, 0] });
-    // l'embase de la casemate (casemate(), qui tourne et tire)
-    m.dalle(ngone(16, .262, .196).map(([x, z]) => [x + .86, z]), .300, .312, 6, { b: .004 });
-  }); });
-  // les courtines, entre les pointes : une galerie de tir et, face à l'assaillant, la porte
-  cycle(N, (i, a0) => m.dans({ a: -(a0 + Math.PI + L) }, () => { const av = i === 0 || i === N - 1;
-    m.profil([[.60, -.12], [.895, -.12], [.80, .24], [.60, .30]], -.225, .225, 5, { b: .012 }); m.profil([[.60, .30], [.785, .245], [.765, .31], [.60, .34]], -.215, .215, 13, { b: .008 }); m.boite([.818, .175, 0], [.004, .006, .20], 7, { b: 0, i: .26 }); for (let k = -2; k < 3; k++) if (!av || k) m.boite([.845, .07, k * .085], [.030, .12, .012], 6, { b: .004, t: [.7, 0] });
-    if (av) { m.profil([[.70, -.12], [.945, -.12], [.905, .20], [.70, .24]], -.118, .118, 6, { b: .010 }); m.boite([.938, .045, 0], [.006, .100, .070], 5, { b: .002, i: .12 }); for (let k = 0; k < 4; k++) m.boite([.945 - k * .006, -.03 + k * .048, 0], [.004, .003, .066], 6, { b: 0 }); T.forEach((s) => m.boite([.940, .045, s * .084], [.006, .100, .005], 6, { b: 0, i: .12 })); m.boite([.918, .172, 0], [.008, .008, .085], 14, { b: 0 }); m.boite([1.06, -.02, 0], [.14, .022, .085], 11, { b: .008, t: [.3, .1] }); }
+  const m = new Atelier(), N = 5, L = Math.PI / N, P = Math.PI, oct = (r, x = 0, n = 8, a = .3927) => ngone(n, r, a).map(([u, v]) => [u + x, v]);
+  m.dalle(ngone(10, .86, .314), -.12, .012, BET, { b: .004 });
+  cycle(N, (i, a0) => m.dans({ a: -(a0 + P) }, () => {
+    // le saillant : fondation, cuirasse, corniche, pont de tir
+    m.dalle([[1.46, 0], [1.10, .44], [.76, .50], [.76, -.50], [1.10, -.44]], -.12, .070, BET, { k: .94, b: .014, c: [.9, 0] });
+    m.dalle([[1.34, .045], [1.055, .375], [.79, .43], [.79, -.43], [1.055, -.375], [1.34, -.045]], .070, .235, ACI, { k: .90, b: .010, c: [.9, 0] });
+    m.dalle([[1.262, .040], [1.012, .330], [.800, .388], [.800, -.388], [1.012, -.330], [1.262, -.040]], .235, .256, CLA, { k: .985, b: .005, c: [.9, 0], mh: BET });
+    T.forEach((s) => {
+      m.dans({ p: [1.197, 0, s * .210], a: -s * .712 }, () => { // la joue : trois contreforts, des plaques entre eux, la fente de tir
+        for (const t of [-.190, .0, .190]) { m.profil([[-.05, -.06], [.092, -.06], [.084, .040], [.006, .245], [-.05, .245]], t - .017, t + .017, t ? ACI : CLA, { b: .005 }); m.boite([.072, .008, t], [.018, .034, .020], FER, { b: .002, i: .1 }); m.boite([.0275, .200, t], [.004, .008, .008], t ? 8 : FEU, { b: 0, i: .36 }); }
+        for (const t of [-.095, .095]) sur(m, [.016, .128, t], [1, .26, 0], () => { const g = (i * 5 + (t > 0 ? 2 : 0) + (s > 0 ? 1 : 0)) % 7; plaque(m, .068, .044, .012, g === 3 ? CAMP : g % 2 ? CLA : ACI, { y: -.008 }); if (!i && s > 0 && t < 0) insigne(m, .027, .013); else if (g === 5) m.boite([0, -.008, .013], [.044, .022, .002], GRILLE, { b: 0 }); m.boite([0, .060, .004], [.066, .0090, .003], 8, { b: 0 }); m.boite([0, .060, .0075], [.050, .0026, .001], FEU, { b: 0 }); m.boite([0, .076, .010], [.070, .0050, .011], FER, { b: .001 }); m.boite([0, -.064, .006], [.066, .0075, .004], DANGER, { b: 0 }); });
+      });
+      m.dans({ p: [1.128, .256, s * .180], a: -s * .712 }, () => { m.boite([0, .021, 0], [.012, .023, .176], ACI, { b: .004, t: [.3, 0] }); for (const t of [-.132, -.044, .044, .132]) m.boite([.008, .022, t], [.010, .017, .034], CLA, { b: .003 }); m.boite([-.013, .038, 0], [.002, .002, .165], LUM, { b: 0 }); }); // le parapet
+      m.boite([.905, .276, s * .345], [.085, .020, .010], ACI, { b: .003, a: -s * .24 });
+    });
+    m.profil([[1.20, .070], [1.375, .070], [1.292, .240], [1.235, .262], [1.20, .262]], -.044, .044, CLA, { b: .007 }); m.boite([1.340, .150, 0], [.004, .030, .020], FER, { b: 0, i: .455 }); m.boite([1.344, .150, 0], [.003, .022, .005], LUM, { b: 0, i: .455 });
+    // la plate-forme de la tourelle, et ce qui la sert : le monte-charge à obus, la trappe, la ventilation
+    m.dalle(oct(.158, 1.035), .256, .272, FER, { b: .003, c: [1.035, 0] }); m.dalle(oct(.150, 1.035), .272, .288, ACI, { k: .95, b: .004, c: [1.035, 0] }); m.dalle(oct(.146, 1.035), .272, .277, DANGER, { b: 0 }); m.dalle(oct(.118, 1.035, 20, 0), .288, .296, CLA, { b: .002, c: [1.035, 0] });
+    module(m, [.850, .256, i % 2 ? .175 : -.175], .038, .054, .062, { g: 60 + i, fan: 1 }); ventilo(m, .872, .256, i % 2 ? -.165 : .165, .032, { n: 12, pales: 5 }); m.boite([.875, .262, i % 2 ? -.255 : .255], [.030, .010, .030], FER, { b: .002 }); m.boite([.875, .273, i % 2 ? -.255 : .255], [.022, .003, .022], CLA, { b: .001 });
+    rambarde(m, [[.806, .256, -.360], [.806, .256, -.050]], .020, .045); rambarde(m, [[.806, .256, .050], [.806, .256, .360]], .020, .045); sur(m, [.800, .012, i % 2 ? .25 : -.25], [-1, 0, 0], () => echelle(m, .235));
+    // la galerie couverte qui relie le saillant au donjon
+    m.part(.3, () => { m.boite([.600, .170, 0], [.215, .030, .034], ACI, { b: .006 }); m.boite([.600, .203, 0], [.215, .005, .030], CLA, { b: .002 }); T.forEach((s) => { for (let k = -2; k < 3; k++) m.boite([.600 + k * .078, .178, s * .035], [.028, .007, .002], k % 2 ? 8 : FEU, { b: 0 }); m.boite([.600, .152, s * .036], [.215, .004, .004], FER, { b: 0 }); }); [.52, .69].forEach((x) => { m.boite([x, .075, 0], [.012, .070, .020], FER, { b: .002, t: [.2, .2] }); m.boite([x, .137, 0], [.016, .008, .042], ACI, { b: .002 }); }); });
   }));
-  // la citadelle : deux nappes plates, un anneau de guet, le dôme du bouclier
-  m.dalle(ngone(10, .66, .314), -.05, .33, 11, { k: .96, b: .014 });
-  m.part(.6, () => { m.dalle(ngone(10, .54, .314), .33, .44, 5, { k: .84, b: .016, mh: 11 }); cycle(10, (i, a) => m.dans({ a: -a - .314 * 2 }, () => { m.boite([.478, .392, 0], [.010, .020, .090], i % 2 ? 12 : 8, { b: 0, i: .75 }); })); cycle(10, (i, a) => m.dans({ a: -a - .314 }, () => m.profil([[.42, .33], [.575, .33], [.46, .452], [.42, .452]], -.018, .018, 13, { b: .006 }))); });
-  m.part(.8, () => { m.dalle(ngone(10, .37, .314), .44, .545, 13, { k: .86, b: .014, mh: 5 }); m.dalle(ngone(10, .345, .314), .468, .476, 6, { b: 0 }); m.dalle(ngone(10, .300, .314), .545, .575, 6, { k: .96, b: .006 }); cycle(5, (i, a) => sur(m, [Math.cos(a + .628) * .333, .498, Math.sin(a + .628) * .333], [Math.cos(a + .628), .32, Math.sin(a + .628)], () => { plaque(m, .072, .044, .014, i % 2 ? CLA : ACI); m.boite([0, 0, .0145], [.046, i % 2 ? .022 : .006, .002], i % 2 ? GRILLE : LUM, { b: 0 }); })); m.dalle(ngone(10, .318, .314), .545, .556, DANGER, { b: 0 }); cycle(5, (i, a) => m.dans({ a: -a }, () => { m.boite([.325, .505, 0], [.030, .022, .075], 8, { b: .003, i: .3 }); m.boite([.325, .534, 0], [.040, .006, .085], 6, { b: .002, i: .3 }); })); });
-  m.part(1.0, () => { // l'émetteur du bouclier : un dôme bas fendu de lumière
-    m.peau(Array.from({ length: 7 }, (_, j) => { const k = (j / 6) * 1.45; return ngone(30, .235 * Math.cos(k), 0).map(([x, z]) => [x, .572 + Math.sin(k) * .155, z]); }), 5, { vif: .55 }); cycle(10, (i, a) => { for (let j = 0; j < 4; j++) { const p = (k) => [Math.cos(a) * .240 * Math.cos(k), .572 + Math.sin(k) * .160, Math.sin(a) * .240 * Math.cos(k)]; m.cyl(p((j / 4) * 1.35), p(((j + 1) / 4) * 1.35), .0085, .0085, 6, i % 2 ? 13 : 6, { bi: 0 }); } }); m.anneau([0, .640, 0], .216, .006, .006, 7, 7, 36); m.dalle(ngone(10, .060), .715, .745, 6, { b: .005 }); m.cyl([0, .74, 0], [0, .765, 0], .034, .030, 16, 7);
-    [[-.24, .20, .34], [-.27, .10, .24], [.22, -.22, .28]].forEach(([x, z, h]) => { m.cyl([x, .55, z], [x, .55 + h, z], .009, .003, 8, 6); m.boite([x, .55 + h, z], [.005, .005, .005], 14, { b: 0 }); }); m.dans({ p: [.18, .57, .20], a: -.8 }, () => { m.cyl([0, 0, 0], [0, .07, 0], .014, .012, 10, 6); m.boite([.012, .11, 0], [.008, .045, .075], 13, { b: .004, i: -.25 }); m.boite([.021, .112, 0], [.002, .036, .064], 6, { b: 0, i: -.25 }); });
+  cycle(N, (i, a0) => m.dans({ a: -(a0 + P + L) }, () => { const av = i === 0 || i === N - 1; // la courtine, sa tour et, devant, la porte
+    m.profil([[.70, -.12], [.965, -.12], [.905, .205], [.70, .205]], -.215, .215, av ? ACI : 5, { b: .008 }); m.profil([[.69, .205], [.912, .205], [.902, .224], [.69, .224]], -.205, .205, CLA, { b: .004 }); m.boite([.888, .241, 0], [.010, .018, .185], ACI, { b: .003 }); m.boite([.913, .190, 0], [.003, .004, .180], LUM, { b: 0, i: .18 });
+    m.dalle(oct(.134, .755), .0, .272, FER, { k: .93, b: .004, c: [.755, 0] }); m.dalle(oct(.140, .755), .262, .290, ACI, { k: .97, b: .005, c: [.755, 0], mh: BET }); m.dalle(oct(.1405, .755), .270, .275, DANGER, { b: 0 }); m.dalle(oct(.100, .755, 20, 0), .290, .298, CLA, { b: .002, c: [.755, 0] });
+    if (av) { T.forEach((s) => { m.profil([[.86, -.12], [1.045, -.12], [1.030, .010], [.955, .200], [.86, .205]], s * .128 - .026, s * .128 + .026, CLA, { b: .007 }); m.boite([1.000, .090, s * .128], [.005, .032, .0040], FEU, { b: 0, i: .38 }); m.boite([1.030, -.015, s * .128], [.022, .028, .030], FER, { b: .003 }); }); m.profil([[.86, .148], [.992, .148], [.965, .200], [.86, .205]], -.104, .104, ACI, { b: .005 }); m.boite([.985, .172, 0], [.004, .0050, .070], FEU, { b: 0, i: .45 }); m.boite([.940, .060, 0], [.010, .090, .102], FER, { b: 0 }); T.forEach((s) => { for (let k = 0; k < 4; k++) m.boite([.952, .000 + k * .040, s * .050], [.004, .017, .047], k % 2 ? 5 : ACI, { b: .002 }); }); m.boite([.957, .055, 0], [.002, .085, .003], DANGER, { b: 0 }); m.boite([1.10, -.020, 0], [.14, .020, .100], BET, { b: .006, t: [.25, .06] }); }
+    else { for (const t of [-.105, .105]) sur(m, [.938, .070, t], [1, .18, 0], () => { plaque(m, .078, .075, .012, (i + (t > 0 ? 1 : 0)) % 3 ? ACI : CLA); m.boite([0, .010, .013], [.050, .034, .002], t > 0 ? GRILLE : 6, { b: 0 }); }); m.profil([[.86, -.12], [1.01, -.12], [1.00, -.02], [.930, .205], [.86, .205]], -.016, .016, CLA, { b: .005 }); [.030, .050].forEach((y, k) => tuyau(m, [[.972 - k * .004, y, -.20], [.972 - k * .004, y, -.03]], .006, 13)); }
+    // la cour : des blindés devant les portes, du fret, une citerne
+    if (av) { gare(m, .565, .060, .15, 1); gare(m, .560, -.075, -.1, 1); m.dalle([[.47, -.15], [.65, -.18], [.65, .18], [.47, .15]], .012, .0135, FER, { b: 0 }); } else if (i === 1) conteneurs(m, .555, 0, P / 2, 2, 2, 71); else if (i === 2) reservoir(m, .560, 0, .080, .036, P / 2); else { transfo(m, .555, .055, 1.2); mat(m, .60, -.09, .20, P); }
+  }));
+  // le donjon : le fût et ses contreforts
+  m.part(.4, () => { m.dalle(ngone(10, .425, .314), .0, .215, ACI, { k: .90, b: .010 }); m.dalle(ngone(10, .400, .314), .215, .238, CLA, { k: .97, b: .006, mh: BET }); cycle(10, (i, a) => { m.dans({ a: -a - .314 }, () => { m.profil([[.32, -.02], [.490, -.02], [.478, .050], [.412, .222], [.372, .300], [.32, .300]], -.020, .020, i % 2 ? CLA : ACI, { b: .006 }); m.boite([.452, .092, 0], [.004, .034, .008], FEU, { b: 0, i: .37 }); }); sur(m, [Math.cos(a) * .392, .110, Math.sin(a) * .392], [Math.cos(a), .19, Math.sin(a)], () => { if (i % 2) { plaque(m, .072, .064, .010, i === 5 ? CAMP : ACI, { y: .006 }); m.boite([0, .030, .011], [.048, .007, .002], 8, { b: 0 }); m.boite([0, -.018, .011], [.040, .020, .002], GRILLE, { b: 0 }); } }); }); });
+  m.part(.62, () => { m.dalle(ngone(10, .325, .314), .238, .425, 12, { k: .90, b: .004 }); [[.238, .262, .345, ACI], [.322, .340, .326, CLA], [.405, .432, .312, ACI]].forEach(([y0, y1, r, M]) => m.dalle(ngone(10, r, .314), y0, y1, M, { k: .98, b: .004 })); cycle(5, (i, a) => { sur(m, [Math.cos(a + L) * .300, .335, Math.sin(a + L) * .300], [Math.cos(a + L), .17, Math.sin(a + L)], () => { plaque(m, .056, .080, .014, i % 2 ? ACI : CLA); m.boite([0, .02, .0145], [.034, .036, .002], i % 2 ? GRILLE : 6, { b: 0 }); }); m.dans({ a: -a }, () => verin(m, [.352, .262, .0], [.292, .455, .0], .012, { n: 8 })); }); });
+  m.part(.85, () => { // la passerelle, en encorbellement, et son bandeau vitré
+    m.dalle(ngone(10, .235, .314), .430, .500, FER, { k: .97, b: .003 }); tourne(m, [[.235, .478, FER], [.318, .540, ACI], [.340, .548, 8], [.322, .604, ACI], [.342, .610, CLA], [.334, .642, BET], [.05, .646]], 10, { a0: .314, vif: .5, bouts: [0, 1] }); cycle(10, (i, a) => { m.dans({ a: -a - .314 }, () => m.profil([[.225, .455], [.262, .480], [.352, .545], [.338, .616], [.322, .616], [.326, .552], [.225, .500]], -.009, .009, ACI, { b: .002 })); sur(m, [Math.cos(a) * .3165, .574, Math.sin(a) * .3165], [Math.cos(a), .31, Math.sin(a)], () => { m.boite([0, -.012, .0015], [.080, .0032, .001], i % 3 ? FEU : LUM, { b: 0 }); [-.034, .034].forEach((u) => m.boite([u, 0, .001], [.0022, .027, .002], FER, { b: 0 })); }); });
+    ventilo(m, .215, .645, .130, .038, { n: 12, pales: 5 }); ventilo(m, .215, .645, -.130, .038, { n: 12, pales: 5 }); antenne(m, .255, .645, 0, .300, { bras: 3 }); antenne(m, -.06, .645, .270, .190, { bras: 2 }); m.boite([-.060, .660, -.262], [.036, .018, .028], CLA, { b: .003 }); rambarde(m, Array.from({ length: 7 }, (_, k) => [Math.cos(P * .7 + k * .314 * .64) * .318, .645, Math.sin(P * .7 + k * .314 * .64) * .318]), .020, .05);
+  });
+  m.part(1.0, () => { // l'émetteur du bouclier : la sphère, tenue par cinq griffes
+    m.dalle(ngone(10, .165, .314), .642, .668, ACI, { k: .95, b: .004 }); m.dalle(ngone(20, .110, 0), .668, .684, FER, { b: .002 }); m.anneau([0, .686, 0], .094, .005, .004, LUM, LUM, 28); m.cyl([0, .68, 0], [0, .722, 0], .046, .030, 16, FER); boule(m, [0, .772, 0], .050, LUM, 20);
+    cycle(5, (i, a) => m.dans({ a: -a }, () => { m.profil([[.086, .664], [.150, .664], [.146, .730], [.098, .808], [.066, .836], [.062, .822], [.100, .768], [.108, .712]], -.013, .013, i % 2 ? CLA : ACI, { b: .003 }); m.boite([.140, .712, 0], [.004, .016, .006], FEU, { b: 0, i: .2 }); }));
   }, .5);
-  cycle(N, (i, a0) => m.dans({ a: -(a0 + Math.PI + L) }, () => { m.dalle([[.50, .16], [.72, .20], [.72, -.20], [.50, -.16]], .325, .345, 6, { b: .004 }); if (i % 2) { m.cyl([.61, .345, 0], [.61, .352, 0], .085, .085, 24, 5); m.anneau([.61, .354, 0], .070, .004, .003, 7, 7, 24); } else m.pieces([.61, .345, 0], [.09, 0, 0], [0, 0, .14], [0, 1, 0], 9, 90 + i, 6, .05, .035); }));
-  const place = (a, d, y, k, mo) => [Math.cos(a) * d, y, Math.sin(a) * d, k, mo], P = Math.PI, g = (j) => place(P + j * 2 * L, .86, .30, .508, 'casemate'), q = (j) => place(P + (2 * j - 1) * L, .61, .345, .13); // les cinq casemates d'abord, puis les tourelles des courtines
-  return { ...m.fini(), h: .78, canons: [q(3), q(-1), q(0), g(-2), g(-1), g(0), g(1), g(2), q(1), q(2)] };
-}
-
-/** La casemate du fort : un berceau tournant, un bouclier en coin, deux tubes longs ; c'est elle qu'on voit de loin. Os : 1 tourelle, 2 canons. */
-export function casemate() {
-  const m = new Atelier(), S = 2.4, piv = [[0, 0, 0], [0, .06 * S, 0], [.04 * S, .135 * S, 0]]; m.m = (p) => p.map((v) => v * S);
-  m.dalle(ngone(16, .235, .196), 0, .030, 6, { b: .006 }); m.dalle(ngone(16, .215, .196), .030, .037, 7, { b: 0 }); m.os = 1; m.dalle(ngone(16, .205, .196), .037, .062, 5, { b: .004 });
-  m.solide([[-.21, .06, -.13], [.10, .06, -.175], [.10, .06, .175], [-.21, .06, .13], [-.17, .215, -.085], [.015, .225, -.110], [.015, .225, .110], [-.17, .215, .085]], [[0, 1, 2, 3], [7, 6, 5, 4], [0, 4, 5, 1], [2, 6, 7, 3], [1, 5, 6, 2], [3, 7, 4, 0]], 5, .014, [6, 13, 13, 13, 5, 6]);
-  T.forEach((s) => { m.profil([[.02, .070], [.23, .078], [.20, .135], [.02, .200]], s * .118 - .030, s * .118 + .030, 13, { b: .008 }); const z = s * .052; m.os = 2; m.cyl([.04, .135, z], [.20, .150, z], .036, .034, 16, 6); m.cyl([.18, .148, z], [.52, .180, z], .0215, .0175, 16, 6); m.cyl([.27, .156, z], [.36, .165, z], .030, .030, 16, 5); m.cyl([.50, .178, z], [.575, .185, z], .0265, .0265, 16, 5); m.cyl([.574, .185, z], [.578, .1853, z], .015, .015, 12, 14, { bi: 0 }); m.boite([.40, .1905, z], [.055, .003, .004], 7, { b: 0, i: .094 }); m.os = 1; });
-  m.boite([-.215, .130, 0], [.030, .050, .085], 6, { b: .008 }); T.forEach((s) => sur(m, [.112, .118, s * .148], [0, 0, s], () => { plaque(m, .062, .036, .006, 5, { boulons: 0 }); })); m.boite([-.10, .236, .05], [.030, .018, .024], 6, { b: .005 }); m.boite([-.069, .240, .05], [.002, .008, .016], 14, { b: 0 }); m.boite([-.05, .225, -.055], [.060, .006, .028], 6, { b: .002 });
-  m.m = null;
-  return { ...m.fini(), piv, bouche: [.578 * S, .185 * S, 0], long: 2, h: .6 };
+  const place = (a, d, y, k) => [Math.cos(a) * d, y, Math.sin(a) * d, k], g = (j) => place(P + j * 2 * L, 1.035, .294, .165), q = (j) => place(P + (2 * j - 1) * L, .755, .296, .135); // les saillants d'abord, puis les tours des courtines
+  return { ...m.fini(), h: .84, canons: [q(3), q(-1), q(0), g(-2), g(-1), g(0), g(1), g(2), q(1), q(2)] };
 }
 
 /* ------------------------------------------------------------------ le repaire du marché noir */

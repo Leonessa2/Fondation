@@ -1,4 +1,4 @@
-// D1822 : ce que rapportent les métiers du Raider et du Support, comme le moteur (metiers.rs) : les premiers points et les
+// D1822, D1823 : ce que rapportent les métiers du Raider et du Support, comme le moteur (metiers.rs) : les premiers points et les
 // premières bêtes de la journée rapportent le plus.
 import type { Donnees } from '../types/Donnees';
 import type { JourneeMetier } from '../types/JourneeMetier';

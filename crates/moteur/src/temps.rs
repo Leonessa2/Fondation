@@ -157,6 +157,8 @@ fn avancer_tout(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
         // L'équipage arrive à la fin de la prise en main (D609).
         crate::equipage::accueillir(d, etat, etat.calcule_le);
     }
+    // D1651 : une recherche de profondeur lancée avant l'Excavation à creuser reçoit son étage.
+    crate::excavation::ouvrir_chantier(d, etat, etat.calcule_le);
     // On s'arrête à chaque arrivée de cargo : le paiement tombe à cet instant-là (D529). Et à
     // l'arrivée d'une vague de l'Essaim : ses dégâts comptent dès cet instant (D607).
     loop {
@@ -223,7 +225,7 @@ fn avancer_tout(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
             avancer_sans_cargo(d, etat, f);
             etat.arriver(d, f);
             crate::locations::expirer(etat, f);
-            crate::recherches::finir(etat, f);
+            crate::recherches::finir(d, etat, f);
             continue;
         }
         if let Some(f) = facture.filter(|&f| {
@@ -265,6 +267,8 @@ fn avancer_tout(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     crate::interet::expirer(etat, maintenant);
     // D1433 : les denrées de l'Entrepôt vieillissent.
     crate::cuisine::conserver(d, etat, maintenant);
+    // D1651 : ce qui attend au pied du monte-charge entre à l'Entrepôt.
+    crate::excavation::verser(d, etat);
     // D1616 : les commandes du jour des Workers.
     crate::commandes_jour::publier(d, etat, maintenant);
     // D1636 : et leurs commandes spéciales, chaque semaine.
