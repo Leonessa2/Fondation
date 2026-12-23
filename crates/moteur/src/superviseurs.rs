@@ -105,6 +105,16 @@ impl ReglesSuperviseurs {
         }
     }
 
+    /// D1803 : les mêmes règles contre une flotte qui roule en silence : il reste `pct` % de chaque chance de repérage.
+    pub fn attenue(&self, pct: f64) -> Self {
+        let part = (pct / 100.0).clamp(0.0, 1.0);
+        Self {
+            reperage_pct: self.reperage_pct * part,
+            reperage_par_rang: self.reperage_par_rang.iter().map(|c| c * part).collect(),
+            ..self.clone()
+        }
+    }
+
     /// La chance de repérage du Superviseur de ce rang.
     pub fn chance_de(&self, rang: usize) -> f64 {
         self.reperage_par_rang

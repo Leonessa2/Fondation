@@ -1,82 +1,60 @@
-# Plan · Les ligues Raider et Support
+# Plan · Les ligues Raider, Support et Logistic
 
-23/12/2026. **Proposé à Preda, en attente de sa réponse. Rien n'est codé.** Branche locale `raider-support` (dossier `code-raider`), partie du site de test (`88d11792`).
+23/12/2026. **Rôles donnés par Preda le 23/12 ; la première proposition (Raider contre l'Essaim, Support mécanicien du front) est abandonnée.** Branche locale `raider-support` (dossier `code-raider`). Rien en ligne.
 
-## 1. Ce que j'ai constaté
+## 1. Les rôles, selon Preda
 
-Un Raider puis un Support joués sur une copie locale, de la première connexion à la ligue, puis sur une base que j'ai montée d'un coup au niveau 20.
+**Raider : l'attaquant, l'offensif du groupe.**
+- Un peu plus de véhicules dans ses flottes.
+- Il pille surtout les colonies de la planète voisine.
+- Il attaque des couvées ou des joueurs pour ralentir leur développement, et les infrastructures de la planète ennemie.
+- Son bâtiment, le Lance-missiles, affaiblit le bouclier des colonies ou les flottes en support.
+- Il cherche à s'infiltrer sans être repéré par les Superviseurs.
+- Il fait son beurre en vendant du minerai exotique.
 
-- **Aucune des deux n'a de métier.** Dans une partie simulée de 30 jours, les quatre joueurs (Worker, Raider, Support, Trader) ont les mêmes bâtiments, aux mêmes niveaux.
-- **Attaquer l'Essaim ne rapporte rien.** Deux Bombardiers contre une jeune ruche : 12 salves, sa garde détruite, 222 TX de réparations, « Rien à ramasser ».
-- **Piller une colonie ne vaut pas la flotte** : environ 1 t de minerai, avec au moins 88 800 TX de véhicules.
-- **Aider le front coûte de l'argent** : la Capitale rembourse la moitié de ce qu'on livre à un bastion.
-- **Les quatre avantages du Support sont marqués « à venir »**, et il n'a plus de bâtiment à lui.
-- **Le Chasseur offert au Raider arrive en carcasse** : environ 5 700 TX d'achats et 23 gestes avant de rouler.
-- **Le seul vrai contenu propre aux deux** : leur épreuve de la semaine, 450 TX au plus. Celle du Support (placer ses appuis sur une grille) est la meilleure idée à porter sur le vrai front.
+**Support : le défenseur.**
+- Il défend les colonies de sa planète, intercepte et affaiblit les Raiders en route vers elles.
+- Il place pour un temps ses flottes en renfort sur une colonie ou un bastion.
+- Il surveille avec des plateformes les zones que les Superviseurs ne voient pas.
+- Il fait son beurre en récupérant la marchandise volée des Raiders qu'il intercepte.
+- Sa ligue lui paie une prime pour chaque % enlevé à la flotte qui attaque une colonie qu'il défend.
+- La Capitale fait appel à lui pour aider un bastion.
 
-## 2. Le Raider : il va chercher
+**Logistic : il transporte, ravitaille et répare les flottes.**
 
-**Sa journée.** Il repère une ruche, choisit sa flotte et ses munitions, frappe, regarde le replay, ramène le butin, répare, repart. Une ruche garde ses blessures : on l'use en plusieurs fois.
+## 2. Ce qui existait déjà, et ce qui manque
 
-**Son butin.** Il dépend des dégâts faits, et il faut de la place pour le rapporter : plus d'armes, ou plus de soute. Une ruche déjà vidée donne moins, il faut changer de proie.
-
-**Ses proies**, toutes déjà sur la carte : les jeunes ruches, les petites hordes en route, les camps de bandits. Chaque jour, son tableau de chasse en montre trois à sa mesure.
-
-| Il monte | Pourquoi | Il délaisse |
+| | Déjà dans le jeu | À construire |
 |---|---|---|
-| Spatioport | plus de véhicules et de flottes | Fonderie |
-| Périmètre | la base tient pendant qu'il est dehors | Façonneuse |
-| Lance-missiles | ouvrir la ruche avant l'assaut | Assembleuse |
-| Recycleur | tirer des matières de son butin : son usine à lui | Constructeur |
-| Caserne | ses Marines | Fusionneur |
+| Raider | raids sur les colonies, attaque des Superviseurs, mines et villes, Lance-missiles contre les couvées, chance d'être repéré par chaque Superviseur | flottes plus grosses, exotique d'abord, butin des mines, missiles sur les boucliers et les renforts, route discrète |
+| Support | couvrir une colonie, renforcer un bastion, intercepter, tendre une embuscade, reprendre le minerai volé | prime au % enlevé, plateformes de surveillance, appels de la Capitale |
+| Logistic | train, colis, courses, ravitaillement des bastions | réparer et ravitailler les flottes des autres joueurs |
 
-**Sa quête : la Balafrée.** Une bête s'échappe d'une ruche qu'il a attaquée. Elle revient ailleurs avec les blessures qu'il lui a faites, jusqu'à ce qu'il l'achève.
+## 3. Comment les trois se répondent
 
-## 3. Le Support : il fait tenir
+- Le Raider choisit une route qui évite les Superviseurs ; le Support pose ses plateformes sur ces passages, et le Raider ne sait pas où elles sont.
+- Le Raider use le bouclier au missile ; le Support en renfort encaisse et touche sa prime.
+- Le Raider rentre chargé, donc plus lent ; le Support l'attend au retour et reprend le minerai.
+- Le Logistic remet les deux en état ; le Worker leur vend véhicules, munitions et missiles.
 
-**Sa journée.** Il lit le front (quel bastion sera frappé, par quoi, à quelle heure), y place ses appuis, les fournit, puis voit ce qui a tenu grâce à lui.
+## 4. Les gains
 
-**Ses appuis**, comme dans son épreuve mais sur la vraie carte : le radar aide les tourelles à toucher, l'atelier répare le bastion et les flottes des autres joueurs, le ravitailleur remplit les munitions. Chacun a une portée, consomme des plaques ou du carburant, et peut être attaqué.
+- Le minerai exotique étranger se vend jusqu'à cinq fois son prix d'origine, et son cours baisse à mesure qu'on en vend : le frein aux gros gains existe déjà.
+- Visée : à niveau et temps de jeu égaux, autant que le Worker, à 15 % près.
 
-**Sa paie.** Ce qui a vraiment servi : points réparés, munitions tirées, coup encaissé. Un appui posé au mauvais endroit ne rapporte rien.
+## 5. Les bâtiments
 
-| Il monte | Pourquoi | Il délaisse |
+| Ligue | Elle monte | Elle délaisse |
 |---|---|---|
-| Atelier | réparer les véhicules des autres | Fonderie |
-| Quai et Entrepôt | recevoir et stocker plaques et munitions | Façonneuse |
-| Spatioport | plus d'appuis dehors en même temps | Assembleuse |
-| Cuisine | nourrir les garnisons | Constructeur |
-| Périmètre | tenir sa propre base | Fusionneur |
+| Raider | Spatioport, Lance-missiles, Caserne, Périmètre | Fonderie, Façonneuse, Assembleuse, Constructeur, Fusionneur |
+| Support | Spatioport, Périmètre, Caserne | les mêmes |
+| Logistic | Quai, Entrepôt, Gare, Radar | les mêmes |
 
-**Sa quête : le bastion perdu.** Il choisit un bastion tombé et le remet debout : le faire nettoyer, le rebâtir, le garnir, tenir le premier assaut. Son nom reste sur la fiche du bastion.
+## 6. Les lots
 
-## 4. Ce qui relie les trois ligues
+1. Raider. 2. Support. 3. Logistic. À chaque lot : essais, images aux trois tailles, Wiki.
 
-- **Chaque jour** : le Worker fabrique munitions, plaques et missiles ; le Raider et le Support les consomment. Près d'un atelier du Support, le Raider enchaîne ses assauts sans rentrer.
-- **Chaque semaine, une opération par planète** : une ruche et le bastion d'en face. Les Raiders usent la ruche, les Supports tiennent le bastion, les Workers fournissent les deux. Chacun est payé pour sa part. Elle s'ajoute aux épreuves et à la guerre des drapeaux.
-- **Seul sur sa planète**, chacun peut jouer : les ruches et les bastions de l'État suffisent.
-
-## 5. Les gains
-
-- **La règle** : à niveau et temps de jeu égaux, les trois ligues gagnent à peu près autant, à 15 % près. Repères du Worker : 4 500 TX par jour au niveau 5, 9 000 au 10, 25 000 au 20.
-- **Pas d'emballement** : la place en soute, l'usure et les ruches qui se vident limitent les gros joueurs. Je suivrai la courbe que la conversation d'origine est en train de lisser.
-- **Réservé aux membres de la ligue**, comme les commandes du Worker. Les autres peuvent toujours se battre et livrer, comme aujourd'hui.
-- **Le véhicule offert arrive monté**, sans munitions.
-
-## 6. Trois choix pour Preda
-
-1. **De quoi vit le Raider ?** Ma proposition : d'abord de l'Essaim ; les raids contre les colonies des autres planètes restent, en plus. L'autre voie : d'abord des autres joueurs, avec de vraies pertes pour eux.
-2. **Quel bâtiment pour le Support ?** Ma proposition : l'Atelier, qui existe déjà. Tout le monde le garde, seul le Support y répare les véhicules des autres. L'autre voie : un bâtiment neuf.
-3. **L'opération de la semaine est-elle commune aux trois ligues ?** Ma proposition : oui. L'autre voie : chaque ligue garde sa semaine à elle.
-
-## 7. L'ordre des lots
-
-1. Raider : butin des ruches, tableau de chasse, véhicule offert monté.
-2. Support : appuis sur le vrai front, paie, Atelier.
-3. Opération de la semaine.
-4. Les deux quêtes.
-
-À chaque lot : essais, images aux trois tailles, Wiki. Tout reste en local.
+Laissé de côté tant que Preda n'en a pas parlé : l'opération de la semaine commune, les quêtes propres à chaque ligue.
 
 ## Annexe · Les mesures
 

@@ -412,6 +412,58 @@ pub enum Evenement {
     /// D980 (Preda, R11) : arrivée après la minute du train sur une base tombée, la flotte trouve les forces de
     /// sécurité de la planète : elles la mettent à 0 %.
     RaidRepousse { flotte: usize, cible: String },
+    /// D1804 : sa salve sur une colonie d'une autre planète : missiles tirés, interceptés, PV ôtés au bouclier, points ôtés
+    /// aux flottes en renfort.
+    FrappeMenee {
+        base: String,
+        sur: crate::frappes::CibleFrappe,
+        issue: crate::frappes::IssueFrappe,
+    },
+    /// D1804 : un Raider a tiré sur sa colonie, ou sur la flotte qu'il a en renfort à `base`.
+    FrappeSubie {
+        attaquant: String,
+        base: String,
+        sur: crate::frappes::CibleFrappe,
+        issue: crate::frappes::IssueFrappe,
+        #[serde(default)]
+        renfort: bool,
+    },
+    /// D1810 : la ligue Support paie les points ôtés à un pillard par une flotte en renfort.
+    PrimeDefense {
+        base: String,
+        pillard: String,
+        points: f64,
+        #[ts(type = "number")]
+        tx: i64,
+    },
+    /// D1813 : la Capitale paie le soutien d'un Support à un bastion attaqué.
+    PrimeBastion {
+        bastion: String,
+        #[ts(type = "number")]
+        tx: i64,
+        /// Dont les réparations de ses véhicules.
+        #[ts(type = "number")]
+        soin: i64,
+    },
+    /// D1814 : cette flotte du Logistic a dépanné celle de `base`.
+    DepannageMene {
+        flotte: usize,
+        base: String,
+        fait: crate::depannages::Depannage,
+    },
+    /// D1814 : un Logistic a dépanné cette flotte.
+    DepannageRecu {
+        flotte: usize,
+        logistic: String,
+        fait: crate::depannages::Depannage,
+    },
+    /// D1805 : la flotte a pillé une mine d'une autre planète.
+    MinePillee {
+        flotte: usize,
+        mine: String,
+        objet: String,
+        kg: f64,
+    },
     /// D988 : une recherche est finie.
     RechercheFinie { recherche: String },
     /// D1625 : tous les matériaux de la prochaine amélioration de ce bâtiment sont de côté.
@@ -453,6 +505,10 @@ pub enum Evenement {
         flotte_detruite: bool,
         #[ts(type = "number")]
         prime_tx: i64,
+        /// D1810 : la prime de la ligue Support.
+        #[serde(default)]
+        #[ts(type = "number")]
+        prime_ligue_tx: i64,
         /// D1173 (Q-K216) : le minerai volé repris au pillard abattu sur le chemin du retour, chargé dans la soute.
         #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
         #[ts(as = "Option<BTreeMap<String, f64>>", optional)]

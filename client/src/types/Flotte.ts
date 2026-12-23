@@ -72,6 +72,10 @@ colis?: ColisAbord,
  */
 deployee: boolean, 
 /**
+ * D1814 : arrêtée loin de la base, elle appelle un Logistic pour la réparer et la ravitailler.
+ */
+depannage?: boolean, 
+/**
  * D1461 : les prix de la station marchande (objet de sa soute → prix et monnaie).
  */
 etal?: { [key in string]: PrixEtal }, 

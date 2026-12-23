@@ -17,6 +17,7 @@ pub mod comptes;
 pub mod config;
 pub mod courrier;
 pub mod courses;
+pub mod depannages;
 pub mod effort;
 pub mod epreuves;
 pub mod erreurs;
@@ -31,6 +32,7 @@ pub mod infrastructures;
 pub mod lignes;
 pub mod limite;
 pub mod loterie;
+pub mod metiers;
 pub mod ordres;
 pub mod peuplement;
 pub mod pillages;
@@ -141,6 +143,10 @@ pub fn application(etat: Etat) -> Router {
         .route("/base/recommencer", post(bases::recommencer))
         .route("/base/vitesse", post(bases::vitesse))
         .route("/raid", post(raids::raider))
+        .route("/raid/routes", post(metiers::routes_raid))
+        .route("/frapper", post(metiers::frapper))
+        .route("/depannages", get(depannages::appels))
+        .route("/depanner", post(depannages::depanner))
         .route("/piller-train", post(pillages::piller))
         .route("/intercepter-pilleur", post(pillages::intercepter))
         .route("/lignes/abonner", post(lignes::abonner))

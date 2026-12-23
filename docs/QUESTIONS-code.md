@@ -57,3 +57,7 @@ Lesquels garder ou changer ?
 **Q-K346 · RÉPONDU le 23/12 : « non ». Aucun avantage de jeu par planète ; ne pas le reproposer.** *Question d'origine : Le choix est définitif, mais Teide, Aliare et Celean ne diffèrent que par leur carte et leur minerai exotique. Leur donner à chacune un petit avantage de jeu, écrit au largage ? Proposition : oui, un seul par planète, léger, trouvé avec Preda.*
 
 **Q-K347 · RÉPONDU le 23/12 : « Enceinte ouverte ».** Le bouclier du Superviseur. *Question d'origine : deux essais montrés à Preda (D1710) : (1) une paroi collée à la silhouette, socle et tour ; (2) une enceinte autour du socle, ouverte en haut, la tour dépasse. Proposition : l'essai 2, déjà en place (la tour reste visible, l'essai 1 garde une allure de cloche).*
+
+**Q-K350 · 23/12 · Les chiffres des métiers (D1801 à D1814).** Tous dans `donnees/metiers.toml`. Ils reviennent à Claude, mesurés au banc `banc_raider` ; à revoir quand de vrais joueurs auront joué ces ligues.
+
+**Q-K351 · 23/12 · Une opération commune et des quêtes de ligue.** Le premier plan proposait une opération de la semaine jouée ensemble par le Raider, le Support et le Logistic, et des quêtes propres à chaque ligue. La réponse de Preda du 23/12 n'en parle pas. Proposition : attendre que les trois métiers aient été joués, puis en reparler. Rien n'est codé.

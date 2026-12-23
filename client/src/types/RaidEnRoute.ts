@@ -24,4 +24,12 @@ charge?: boolean,
 /**
  * D1173 : ce qu'il rapporte de son raid (le minerai volé), que reprend celui qui l'abat sur le chemin du retour.
  */
-pille?: { [key in string]: number }, };
+pille?: { [key in string]: number }, 
+/**
+ * D1803 : les points de passage de sa route discrète, de l'escale à la colonie ; aucun : tout droit.
+ */
+detour?: Array<[number, number]>, 
+/**
+ * D1803 : elle roule en silence (la route discrète du Raider) : les Superviseurs la repèrent moins.
+ */
+discret?: boolean, };

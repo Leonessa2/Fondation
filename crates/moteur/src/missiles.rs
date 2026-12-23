@@ -154,6 +154,25 @@ pub(crate) fn depenser(d: &Donnees, v: &mut Vaisseau, combat: &Combat, unite: us
     }
 }
 
+/// D1804 : une contre-mesure de cette génération quitte le Lance-missiles du véhicule.
+pub(crate) fn retirer_contremesure(d: &Donnees, v: &mut Vaisseau, generation: u8) {
+    let m = &d.flottes.combat.missiles;
+    let Some(objet) = m
+        .contremesures
+        .get(usize::from(generation).saturating_sub(1))
+    else {
+        return;
+    };
+    if let Some(contenu) = v.contenus.get_mut(&m.lanceur) {
+        if let Some(q) = contenu.get_mut(objet) {
+            *q -= 1.0;
+            if *q <= 1e-9 {
+                contenu.remove(objet);
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -304,6 +323,14 @@ pub mod colonie {
                 etat.ajouter(&k, -(pris as f64));
                 n -= pris;
             }
+        }
+    }
+
+    /// D1804 : les missiles d'assaut partis (leurs générations) quittent le stockage.
+    pub(crate) fn retirer_tires(d: &Donnees, etat: &mut EtatBase, generations: &[u8]) {
+        for g in generations {
+            let objet = &d.flottes.combat.missiles.assaut[usize::from(*g) - 1];
+            etat.ajouter(&cle(objet), -1.0);
         }
     }
 

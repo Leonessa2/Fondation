@@ -679,6 +679,15 @@ async fn resoudre_dus(etat: &Etat, compte_id: Uuid) -> Resultat<()> {
                     combat.as_ref(),
                     arrivee,
                 );
+                // D1805 : un Raider repart avec l'exotique de la mine.
+                crate::metiers::piller_mine(
+                    &mut transaction,
+                    (base_id, &mut base, numero),
+                    (&planete, &infra),
+                    pct,
+                    (arrivee, arrivee_le),
+                )
+                .await?;
             }
             sqlx::query("update sabotages set resolu = true where id = $1")
                 .bind(id)

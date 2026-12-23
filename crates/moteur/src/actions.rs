@@ -400,6 +400,15 @@ pub enum Action {
     ViderReservoir {
         flotte: usize,
     },
+    /// D1812 : la flotte arrêtée laisse là un Radar de sa soute : une plateforme de surveillance (les Supports).
+    PoserPlateforme {
+        flotte: usize,
+    },
+    /// D1814 : la flotte, arrêtée loin de la base, appelle un Logistic, ou retire son appel.
+    AppelerDepannage {
+        flotte: usize,
+        oui: bool,
+    },
     /// Récupérer le point d'intérêt où la flotte est arrêtée (D611) : son contenu va en soute.
     RecupererInteret {
         flotte: usize,
@@ -972,6 +981,18 @@ pub enum Refus {
     NiveauMax,
     NiveauMin,
     RechargeEnCours,
+    /// D1812 : déjà trop de plateformes de surveillance.
+    PlateformesMax,
+    /// D1812 : une de ses plateformes surveille déjà cet endroit.
+    DejaSurveille,
+    /// D1812 : pas de Radar dans la soute de cette flotte.
+    RadarManquant,
+    /// D1814 : cette flotte n'appelle plus de Logistic (repartie, ou déjà dépannée).
+    DepannageFini,
+    /// D1814 : rien d'utile à cette flotte dans la soute du Logistic.
+    RienPourElle,
+    /// D1814 : le propriétaire de la flotte n'a plus de TX pour payer.
+    VoisinSansTx,
     /// On ne change de ligue qu'une fois tous les 7 jours (D584).
     LigueTropTot,
     /// Les ligues s'ouvrent à la moitié du jeu : Commandement au niveau voulu (D614).
@@ -3099,7 +3120,9 @@ fn appliquer(
             if *position >= etat.hangar.len() {
                 return Err(Refus::EmplacementVide);
             }
-            if vaisseaux_en_flotte(etat) >= places_hangar(d, etat) {
+            if vaisseaux_en_flotte(etat)
+                >= crate::metiers::vehicules_max(d, etat, places_hangar(d, etat))
+            {
                 return Err(Refus::PlusDePlace);
             }
             let base = etat.position(d);
@@ -4383,6 +4406,12 @@ fn appliquer(
             recuperer_dans(d, etat, *flotte, &point)
         }
 
+        Action::PoserPlateforme { flotte } => {
+            crate::metiers::poser_plateforme(d, etat, *flotte, maintenant)
+        }
+        Action::AppelerDepannage { flotte, oui } => {
+            crate::depannages::appeler(d, etat, *flotte, *oui)
+        }
         Action::PoserTourelle { objet, ligne } => {
             if !etat.connecte(IdBatiment::Perimetre) {
                 return Err(Refus::DemandeInvalide);
@@ -5626,7 +5655,9 @@ fn verifier_retrogradation(
             let libres = (regles.flottes(nouveau) as usize)
                 .saturating_sub(usize::from(etat.train.is_some()));
             let formees = etat.flottes.iter().skip(libres);
-            if etat.hangar.len().max(vaisseaux_en_flotte(etat)) > regles.places(nouveau)
+            let places = regles.places(nouveau);
+            if etat.hangar.len() > places
+                || vaisseaux_en_flotte(etat) > crate::metiers::vehicules_max(d, etat, places)
                 || formees.into_iter().any(|f| !f.vaisseaux.is_empty())
             {
                 return occupe;
@@ -7959,17 +7990,29 @@ mod tests {
         debut.tutoriel = TUTO_VENDRE_MINERAI;
         assert!(jouer(&mut debut, &rejoindre(Ligue::Raider), T0).is_err());
         assert_eq!(debut.ligue, None);
-        // D593 : un Raider reçoit un Chasseur, un Support un Ravitailleur, une seule fois.
+        // D593, D1815 : un Raider et un Support reçoivent chacun un Chasseur, un Logistic un Ravitailleur, une seule fois.
         let mut raider = base();
         mi_jeu(&mut raider);
         let chasseurs = raider.stock("chasseur");
         jouer(&mut raider, &rejoindre(Ligue::Raider), T0).unwrap();
         assert_eq!(raider.stock("chasseur"), chasseurs + 1.0);
-        let ravitailleurs = raider.stock("ravitailleur");
         jouer(&mut raider, &rejoindre(Ligue::Support), semaine).unwrap();
+        assert_eq!(raider.stock("chasseur"), chasseurs + 2.0);
+        let ravitailleurs = raider.stock("ravitailleur");
+        jouer(
+            &mut raider,
+            &rejoindre(Ligue::Logistic),
+            semaine + 7 * 86_400,
+        )
+        .unwrap();
         assert_eq!(raider.stock("ravitailleur"), ravitailleurs + 1.0);
-        jouer(&mut raider, &rejoindre(Ligue::Raider), semaine + 7 * 86_400).unwrap();
-        assert_eq!(raider.stock("chasseur"), chasseurs + 1.0);
+        jouer(
+            &mut raider,
+            &rejoindre(Ligue::Raider),
+            semaine + 14 * 86_400,
+        )
+        .unwrap();
+        assert_eq!(raider.stock("chasseur"), chasseurs + 2.0);
     }
 
     /// Les données du jeu sans cours du jour ni taxe sur les combustibles : les prix de base (D582).

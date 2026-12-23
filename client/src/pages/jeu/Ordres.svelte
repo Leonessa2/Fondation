@@ -3,6 +3,7 @@
   // un gisement (D555). Les mêmes boutons sur la carte et sur la page de la flotte.
   import { arrivees, chargerEtLivrer } from '../../lib/arrivees';
   import { agir, attaquerAbandonnee, fiche, jeu, nomObjet, publics, recupererButin, recupererPublic } from '../../lib/base.svelte';
+  import { direBesoins, prixAu } from '../../lib/depannages.svelte';
   import { aPorteeDuFeu, cuves, estA, nomFlotte, vole } from '../../lib/flottes';
   import { nombre, remplir } from '../../lib/format';
   import { nomStructure, nomVille } from '../../lib/villes';
@@ -16,6 +17,7 @@
   let { vue, numero, barre = false }: { vue: VueBase; numero: number; barre?: boolean } = $props();
 
   const t = textes.jeu.flotte;
+  const td = textes.jeu.depannage;
   const interets: Record<string, string> = textes.jeu.planete.interets;
   const butins: Record<string, string> = textes.jeu.planete.butins;
   const annonces: Record<string, { titre: string }> = textes.jeu.missions;
@@ -37,6 +39,32 @@
     const suite = arrivees(vue).find((a) => a.numero === numero);
     const enchaine = suite && (suite.libelle === textes.jeu.arrivees.recuperer || suite.libelle === textes.jeu.arrivees.livrer);
     if (suite && enchaine) liste.push({ faire: suite.faire, libelle: suite.libelle, etape: TUTO.LIBRE, court: true });
+    // D1812, D1814 : le geste d'un métier : poser une plateforme de surveillance, dépanner une flotte voisine.
+    if (suite && (suite.libelle === textes.jeu.arrivees.poser_plateforme || suite.libelle === td.depanner))
+      liste.push({ faire: suite.faire, libelle: suite.libelle, note: suite.texte, etape: TUTO.LIBRE, court: true });
+    // D1814 : abîmée ou vide loin de la base, elle appelle un Logistic ; le prix est connu avant.
+    const besoin = vue.depannages.find((b) => b.flotte === numero);
+    if (flotte.depannage) {
+      liste.push({
+        action: { type: 'appeler_depannage', flotte: numero, oui: false },
+        libelle: td.retirer,
+        note: td.appelle,
+        succes: td.retire,
+        etape: TUTO.LIBRE,
+        court: true,
+        second: true,
+      });
+    } else if (besoin) {
+      liste.push({
+        action: { type: 'appeler_depannage', flotte: numero, oui: true },
+        libelle: td.appeler,
+        note: remplir(td.appeler_note, { quoi: direBesoins(besoin.besoins), tx: prixAu(besoin.besoins) }),
+        succes: td.appelee,
+        etape: TUTO.LIBRE,
+        court: true,
+        second: true,
+      });
+    }
     if (marquee && !portee && estA(flotte, marquee.retrait)) {
       liste.push({
         // D1535 : hors de la prise en main, elle part livrer aussitôt : après « Charger », plus rien ne se passait.

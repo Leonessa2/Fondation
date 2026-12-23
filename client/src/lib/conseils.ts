@@ -12,6 +12,8 @@ import { alertes } from './batiments';
 import { CHEMIN_PLANETE, cheminFlotte } from './ecrans';
 import { allures, aSec, estA, finRaid, nomFlotte, nomLieu } from './flottes';
 import { nombre, rebours, remplir } from './format';
+import { appels, cleAppel, direBesoins, peutAider, prixAu } from './depannages.svelte';
+import { bastions, etatBastion } from './front';
 import { menaces } from './menaces.svelte';
 import { TUTO } from './visio.svelte';
 
@@ -20,6 +22,17 @@ export type Solution = { libelle: string; action?: Action; reussite?: string; ve
 export type Conseil = { id: string; texte: string; grave: boolean; solutions: Solution[] };
 
 const t = textes.jeu.conseils;
+
+/** D1813 : le bastion que la Capitale demande au Support de secourir. */
+function appelCapitale(vue: VueBase): { bastion: number; nom: string; pct: number; arrivee: number } | null {
+  const appels = (vue.etat.hordes ?? []).flatMap((h) => {
+    const b = h.bastion;
+    if (b == null || h.arrivee <= vue.maintenant || vue.etat.flottes.some((f) => f?.couverture?.base === `bastion:${b}`)) return [];
+    const e = etatBastion(vue, b, vue.maintenant);
+    return e && e.tombe_le == null ? [{ bastion: b, nom: bastions()[b]?.nom ?? '', pct: e.etat_pct, arrivee: h.arrivee }] : [];
+  });
+  return appels.sort((a, b) => a.pct - b.pct || a.arrivee - b.arrivee)[0] ?? null;
+}
 
 /** Les conseils du moment (vide pendant la prise en main : l'Aide de camp guide déjà). */
 export function conseils(vue: VueBase): Conseil[] {
@@ -34,6 +47,39 @@ export function conseils(vue: VueBase): Conseil[] {
       texte: remplir(m.charge ? t.pillard_charge : t.pillard, { nom: m.pillard, temps: rebours(reste) }),
       grave: true,
       solutions: [{ libelle: t.voir_pillard, vers: CHEMIN_PLANETE, lieu: `pillard${m.id}` }],
+    });
+  }
+  // D1810, D1813 : un Support est prévenu des pillards qui visent les colonies des autres, et des bastions que la Capitale lui
+  // demande de secourir : le plus abîmé de ceux sur qui une horde marche, tant qu'aucune de ses flottes n'y va.
+  if (vue.etat.ligue === 'support') {
+    for (const m of menaces.liste) {
+      const reste = finRaid(m) - vue.maintenant;
+      if (m.mienne || reste <= 0 || (m.demi_tour != null && !m.charge) || m.poursuivants.length > 0) continue;
+      liste.push({
+        id: `pillard:${m.id}`,
+        texte: remplir(m.charge ? t.support_charge : t.support_pillard, { nom: m.pillard, cible: m.cible, temps: rebours(reste) }),
+        grave: true,
+        solutions: [{ libelle: t.voir_pillard, vers: CHEMIN_PLANETE, lieu: `pillard${m.id}` }],
+      });
+    }
+    const appel = appelCapitale(vue);
+    if (appel)
+      liste.push({
+        id: `appel:${appel.bastion}`,
+        texte: remplir(t.appel, { nom: appel.nom, pct: nombre(appel.pct), temps: rebours(appel.arrivee - vue.maintenant) }),
+        grave: false,
+        solutions: [{ libelle: t.voir_bastion, vers: CHEMIN_PLANETE, lieu: `bastion${appel.bastion}` }],
+      });
+  }
+  // D1814 : un Logistic est prévenu des flottes qui l'appellent.
+  for (const a of appels.liste) {
+    // Déjà à côté avec de quoi l'aider : le geste est dans « À faire » (arrivees.ts).
+    if (vue.etat.flottes.some((f) => f && f.vaisseaux.length > 0 && !f.trajet && estA(f, a.point) && peutAider(f.soute, a.besoins))) continue;
+    liste.push({
+      id: cleAppel(a),
+      texte: remplir(textes.jeu.depannage.conseil, { base: a.base, quoi: direBesoins(a.besoins), tx: prixAu(a.besoins) }),
+      grave: false,
+      solutions: [{ libelle: t.voir_flotte, vers: CHEMIN_PLANETE, lieu: cleAppel(a) }],
     });
   }
   const prix = jeu.catalogue!.flottes.regles.remorquage_tx;

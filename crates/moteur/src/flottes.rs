@@ -718,6 +718,10 @@ pub struct Flotte {
     /// D981 : la station de la flotte est déployée (elle sert, mais ne bouge pas).
     #[serde(default)]
     pub deployee: bool,
+    /// D1814 : arrêtée loin de la base, elle appelle un Logistic pour la réparer et la ravitailler.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub depannage: bool,
     /// D1461 : les prix de la station marchande (objet de sa soute → prix et monnaie).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub etal: BTreeMap<String, crate::stations::PrixEtal>,
@@ -845,6 +849,7 @@ impl Flotte {
             chasse: None,
             colis: None,
             deployee: false,
+            depannage: false,
             etal: BTreeMap::new(),
             chantier: None,
         }
@@ -1303,6 +1308,8 @@ impl Flotte {
     /// celui du nouveau.
     pub fn partir(&mut self, trajet: Trajet, maintenant: i64) {
         self.arreter(maintenant);
+        // D1814 : repartie, elle n'attend plus le Logistic.
+        self.depannage = false;
         if let Some(p) = &trajet.carburant {
             if let Some(q) = self.soute.get_mut(&p.objet) {
                 *q -= p.kg;

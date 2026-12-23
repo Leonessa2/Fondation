@@ -403,10 +403,10 @@
     for (let numero = 0; numero < Math.max(1, vue.places.flottes); numero++) {
       const f = vue.etat.flottes[numero];
       if (f && f.vaisseaux.length > 0) {
-        liste.push({ numero, existe: true, possible: enFlotte < vue.places.vaisseaux && estA(f, vue.base) && melangePossible([...f.vaisseaux, v]) });
+        liste.push({ numero, existe: true, possible: enFlotte < vue.places.en_flotte && estA(f, vue.base) && melangePossible([...f.vaisseaux, v]) });
       } else if (!libreVue) {
         libreVue = true;
-        liste.push({ numero, existe: false, possible: enFlotte < vue.places.vaisseaux });
+        liste.push({ numero, existe: false, possible: enFlotte < vue.places.en_flotte });
       }
     }
     // Pendant la prise en main, seulement la formation de la première flotte.
@@ -1241,7 +1241,7 @@
                 {remplir(c.existe ? th.ajouter_a : th.former, { nom: nomFlotte(vue, c.numero) })}
               </button>
             {/each}
-            <p class="note">{textes.jeu.flotte.regle}{#if enFlotte >= vue.places.vaisseaux} {remplir(th.flottes_pleines, { n: vue.places.vaisseaux })}{/if}</p>
+            <p class="note">{textes.jeu.flotte.regle}{#if enFlotte >= vue.places.en_flotte} {remplir(th.flottes_pleines, { n: vue.places.en_flotte })}{/if}</p>
           </div>
           {/if}
           {#if remplacables(position).length > 0}

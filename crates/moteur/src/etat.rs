@@ -492,6 +492,14 @@ pub struct EtatBase {
     pub radar_perimetre: Option<String>,
     #[serde(default)]
     pub bouclier_pv: f64,
+    /// D1804 : la dernière salve de son Lance-missiles sur une colonie d'une autre planète.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "number")]
+    pub frappe_le: Option<i64>,
+    /// D1812 : les plateformes de surveillance du Support.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<crate::metiers::Plateforme>>", optional)]
+    pub plateformes: Vec<crate::metiers::Plateforme>,
     /// Étape de la prise en main (`TUTO_*`). Les bases d'avant le scénario sont « finies ».
     #[serde(default = "tuto_fini")]
     pub tutoriel: u8,
@@ -1148,6 +1156,8 @@ impl EtatBase {
             dome: d.depart.arrivee.dome.clone(),
             radar_perimetre: None,
             bouclier_pv: 0.0,
+            frappe_le: None,
+            plateformes: Vec::new(),
             tutoriel: TUTO_FINI,
             // Une base d'avant le scénario n'est pas dans le programme d'aide (D876).
             sortie_aide: Some(0),

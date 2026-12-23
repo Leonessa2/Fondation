@@ -40,7 +40,7 @@ louer: boolean, } | { "type": "changer", de: string, vers: string, montant: numb
 /**
  * `bastion:3`, `metropole:x`, `capitale`.
  */
-structure: string, } | { "type": "fixer_prix", flotte: number, objet: string, prix: number | null, monnaie: string, } | { "type": "remplir_reservoir", flotte: number, } | { "type": "vider_reservoir", flotte: number, } | { "type": "recuperer_interet", flotte: number, numero: number, } | { "type": "sauter", flotte: number, ville: string, 
+structure: string, } | { "type": "fixer_prix", flotte: number, objet: string, prix: number | null, monnaie: string, } | { "type": "remplir_reservoir", flotte: number, } | { "type": "vider_reservoir", flotte: number, } | { "type": "poser_plateforme", flotte: number, } | { "type": "appeler_depannage", flotte: number, oui: boolean, } | { "type": "recuperer_interet", flotte: number, numero: number, } | { "type": "sauter", flotte: number, ville: string, 
 /**
  * Ignorée depuis D852 : la flotte se pose au hasard sur la planète (avant : la zone des étrangers, D288).
  */

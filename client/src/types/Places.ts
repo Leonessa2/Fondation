@@ -4,7 +4,11 @@ import type { LignePerimetre } from "./LignePerimetre";
 /**
  * Nombre de places de chaque sorte, au niveau actuel des bâtiments.
  */
-export type Places = { robots: number, personnel: number, vaisseaux: number, flottes: number, tourelles: number, 
+export type Places = { robots: number, personnel: number, vaisseaux: number, flottes: number, 
+/**
+ * D1801 : les véhicules qu'il peut avoir en flotte (un Raider, un peu plus que les places).
+ */
+en_flotte: number, tourelles: number, 
 /**
  * D1548 : les lignes du Périmètre, leurs tourelles et leur module de tir.
  */

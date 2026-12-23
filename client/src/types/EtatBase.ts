@@ -40,6 +40,7 @@ import type { ManqueMine } from "./ManqueMine";
 import type { Message } from "./Message";
 import type { PlanMontage } from "./PlanMontage";
 import type { PlanetePerdue } from "./PlanetePerdue";
+import type { Plateforme } from "./Plateforme";
 import type { PointInteret } from "./PointInteret";
 import type { Position } from "./Position";
 import type { Preparation } from "./Preparation";
@@ -438,6 +439,14 @@ dome: Array<string>,
  * D1189 : le radar posé dans le Périmètre.
  */
 radar_perimetre?: string, bouclier_pv: number, 
+/**
+ * D1804 : la dernière salve de son Lance-missiles sur une colonie d'une autre planète.
+ */
+frappe_le?: number, 
+/**
+ * D1812 : les plateformes de surveillance du Support.
+ */
+plateformes?: Array<Plateforme>, 
 /**
  * Étape de la prise en main (`TUTO_*`). Les bases d'avant le scénario sont « finies ».
  */

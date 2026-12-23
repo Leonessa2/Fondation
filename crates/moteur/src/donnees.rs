@@ -44,6 +44,7 @@ const DANGERS_TOML: &str = include_str!("../../../donnees/dangers.toml");
 const EVENEMENTS_TOML: &str = include_str!("../../../donnees/evenements.toml");
 const BUTINS_TOML: &str = include_str!("../../../donnees/butins.toml");
 const MARCHE_NOIR_TOML: &str = include_str!("../../../donnees/marche_noir.toml");
+const METIERS_TOML: &str = include_str!("../../../donnees/metiers.toml");
 const CAPITALE_TOML: &str = include_str!("../../../donnees/capitale.toml");
 const TIKI_TOML: &str = include_str!("../../../donnees/tiki_bar.toml");
 const RECYCLAGE_TOML: &str = include_str!("../../../donnees/recyclage.toml");
@@ -1996,6 +1997,8 @@ pub struct Donnees {
     pub programmes: crate::programmes::CatalogueProgrammes,
     /// D1636 : les commandes spéciales de la ligue Worker (`donnees/speciales.toml`).
     pub speciales: crate::speciales::CatalogueSpeciales,
+    /// D1800 : les métiers du Raider, du Support et du Logistic (`donnees/metiers.toml`).
+    pub metiers: crate::metiers::FichierMetiers,
 }
 
 /// Les ligues (D24, D584, `donnees/ligues.toml`).
@@ -2211,6 +2214,14 @@ impl Donnees {
         libres.first().map(|e| e.lieu)
     }
 
+    /// La planète de ces chiffres, au marché du secteur.
+    pub fn ici(&self) -> Option<&PlaneteMarche> {
+        self.metropole
+            .planetes
+            .iter()
+            .find(|p| p.id == self.planete)
+    }
+
     /// La planète d'une Métropole, de n'importe où dans le secteur (D585).
     pub fn planete_de_ville(&self, ville: &str) -> Option<&PlaneteMarche> {
         self.metropole
@@ -2340,6 +2351,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         montages: toml::from_str(MONTAGES_TOML)?,
         programmes: toml::from_str(PROGRAMMES_TOML)?,
         speciales: toml::from_str(SPECIALES_TOML)?,
+        metiers: toml::from_str(METIERS_TOML)?,
     };
     #[cfg(not(target_arch = "wasm32"))]
     {

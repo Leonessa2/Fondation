@@ -15,6 +15,7 @@
   import { nouveaux } from '../lib/rapports.svelte';
   import { suivreReglages } from '../lib/reglages-compte.svelte';
   import { ecouter, messagesNonLus } from '../lib/radio.svelte';
+  import { suivreAppels } from '../lib/depannages.svelte';
   import { suivreMenaces } from '../lib/menaces.svelte';
   import { nombre, remplir } from '../lib/format';
   import { lirePaniers, lot, viderLot } from '../lib/ventes.svelte';
@@ -445,6 +446,11 @@
   });
   $effect(() => {
     if (citoyen) return suivreMenaces();
+  });
+  // D1814 : les flottes qui appellent un Logistic.
+  const logistic = $derived(citoyen && jeu.vue?.etat.ligue === 'logistic');
+  $effect(() => {
+    if (logistic) return suivreAppels();
   });
   // D1432 : le bouton touché montre qu'il travaille.
   let touche: Element | null = null;

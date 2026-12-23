@@ -1467,6 +1467,11 @@
     margin-top: 0;
     min-width: min(100%, 280px);
   }
+  /* Le bouton garde sa taille sous une longue phrase. */
+  .ordres :global(.geste .btn.bloc) {
+    justify-self: start;
+    width: min(100%, 280px);
+  }
   .absent {
     border: 1px dashed rgba(255, 181, 71, 0.6);
     background: rgba(4, 10, 22, 0.6);

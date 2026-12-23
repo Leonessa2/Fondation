@@ -81,7 +81,14 @@ fn assaut_d_une_couvee() {
                 let essais = 12;
                 for k in 0..essais {
                     let c = moteur::combat::jouer(
-                        d, &f, 0, k as usize, niveau, 1.0, gardes, t + k * 7_919,
+                        d,
+                        &f,
+                        0,
+                        k as usize,
+                        niveau,
+                        1.0,
+                        gardes,
+                        t + k * 7_919,
                     );
                     g += usize::from(c.ruche_detruite);
                     salves += c.salves.len();
@@ -174,7 +181,11 @@ fn raid_sur_une_colonie() {
         cible.ajouter("perimetre:munitions_normale", 3_000.0);
         cible.ajouter("minerai_brut", 4_000.0);
         cible.flottes.clear();
-        for (m, fam) in [("chasseur", "normale"), ("bombardier", "siege"), ("cuirasse", "siege")] {
+        for (m, fam) in [
+            ("chasseur", "normale"),
+            ("bombardier", "siege"),
+            ("cuirasse", "siege"),
+        ] {
             let (v, cout) = monter(ici, m, fam, 1);
             for n in [2usize, 4, 8, 16] {
                 let mut f = flotte(&base.flottes[0], &v, n);
@@ -184,12 +195,27 @@ fn raid_sur_une_colonie() {
                 });
                 let (mut apres, mut pille, mut deg) = (0.0, 0.0, 0.0);
                 for k in 0..8 {
-                    let c = moteur::raids::jouer(ici, &f, 0, &cible, moteur::raids::minerai_stocke_kg(ici, &cible) * 0.25, t + k * 7_919, &[], 15.0);
+                    let c = moteur::raids::jouer(
+                        ici,
+                        &f,
+                        0,
+                        &cible,
+                        moteur::raids::minerai_stocke_kg(ici, &cible) * 0.25,
+                        t + k * 7_919,
+                        &[],
+                        15.0,
+                    );
                     let x = c.raid.as_ref().unwrap();
                     apres += x.base_apres_pct;
                     pille += moteur::raids::kg_pille(ici, &x.pille).max(0.0);
                     let fin = c.sante.last().unwrap();
-                    deg += c.unites.iter().zip(fin).filter(|(u, _)| u.vaisseau.is_some()).map(|(_, h)| (1.0 - h) * 100.0).sum::<f64>();
+                    deg += c
+                        .unites
+                        .iter()
+                        .zip(fin)
+                        .filter(|(u, _)| u.vaisseau.is_some())
+                        .map(|(_, h)| (1.0 - h) * 100.0)
+                        .sum::<f64>();
                 }
                 println!("base niv. {niveau} ({} au total), {tours} tourelles · {n} {m} ({:.0} TX) : base à {:.0} %, pillé {:.0} kg, réparation {:.0} TX", cible.niveau_base(), cout * n as f64, apres / 8.0, pille / 8.0, deg / 8.0 * 3.0);
             }
@@ -206,14 +232,25 @@ fn chasse_d_une_horde() {
     let (base, t) = moteur::actions::prise_en_main_jouee("teide", 1_797_206_400).unwrap();
     let echelle = d.front.hordes.echelle_bastion;
     println!("échelle contre un bastion : × {echelle}");
-    for (niveau, fois) in [(5usize, 1.0f64), (10, 1.0), (20, 1.0), (5, echelle), (20, echelle)] {
+    for (niveau, fois) in [
+        (5usize, 1.0f64),
+        (10, 1.0),
+        (20, 1.0),
+        (5, echelle),
+        (20, echelle),
+    ] {
         let unites: Vec<(String, usize)> = moteur::hordes::unites(d, niveau, false)
             .into_iter()
             .map(|(g, n)| (g, (n as f64 * fois).round() as usize))
             .collect();
         let total: usize = unites.iter().map(|u| u.1).sum();
         println!("horde de niveau {niveau} × {fois} : {total} unités {unites:?}");
-        for (m, fam) in [("chasseur", "normale"), ("maraudeur", "percante"), ("bombardier", "siege"), ("cuirasse", "siege")] {
+        for (m, fam) in [
+            ("chasseur", "normale"),
+            ("maraudeur", "percante"),
+            ("bombardier", "siege"),
+            ("cuirasse", "siege"),
+        ] {
             let (v, cout) = monter(d, m, fam, 1);
             for n in [1usize, 2, 4, 8] {
                 let (mut tuees, mut bio, mut points, mut tombees) = (0usize, 0.0, 0.0, 0);
@@ -250,11 +287,82 @@ fn chasse_d_une_horde() {
                     let c = etat.combats.iter().find(|c| c.horde.is_some()).unwrap();
                     bio += moteur::restes::biomasse_kg(d, c, moteur::combat::Camp::Defenseur);
                     tombees += usize::from(c.flotte_detruite);
-                    points += c.unites.iter().zip(c.sante.last().unwrap()).filter(|(u, _)| u.vaisseau.is_some()).map(|(_, h)| (1.0 - h) * 100.0).sum::<f64>();
+                    points += c
+                        .unites
+                        .iter()
+                        .zip(c.sante.last().unwrap())
+                        .filter(|(u, _)| u.vaisseau.is_some())
+                        .map(|(_, h)| (1.0 - h) * 100.0)
+                        .sum::<f64>();
                 }
                 println!(
                     "  {n} {m} ({:.0} TX) : {:.0} tuées, {:.0} kg de biomasse, réparation {:.0} TX, flotte perdue {tombees}/4",
                     cout * n as f64, tuees as f64 / 4.0, bio / 4.0, points / 4.0 * d.flottes.combat.reparation_tx_par_point
+                );
+            }
+        }
+    }
+}
+
+/// D1813 : ce que vaut le soutien d'un bastion attaqué, par taille de flotte : points d'état épargnés, bêtes de plus
+/// tombées, prime de la Capitale, réparation des véhicules. Un bastion sans munitions (il en manque) et un bastion plein.
+#[test]
+#[ignore = "banc de mesure"]
+fn soutien_d_un_bastion() {
+    let d = donnees();
+    let r = &d.front;
+    let (base, t) = moteur::actions::prise_en_main_jouee("teide", 1_797_206_400).unwrap();
+    let modele = &base.flottes[0];
+    let rep = d.flottes.combat.reparation_tx_par_point;
+    let cible = moteur::front::cible_infra(d, &moteur::batiments_etat::Niveaux::new(), 0).unwrap();
+    for (nom, munitions) in [("sec", 0.0), ("plein", r.munitions_kg)] {
+        for niveau in [1usize, 3, 5, 8] {
+            let horde =
+                moteur::hordes::contre_bastion(d, &moteur::hordes::unites(d, niveau, false));
+            for (m, fam, gen) in [("bombardier", "siege", 1), ("cuirasse", "normale", 1)] {
+                let (v, cout) = monter(d, m, fam, gen);
+                let mut ligne = String::new();
+                for n in [2usize, 4, 8, 16] {
+                    let (mut points, mut betes, mut tx, mut soin) = (0.0, 0.0, 0.0, 0.0);
+                    let essais = 4;
+                    for k in 0..essais {
+                        let mut b = moteur::front::EtatBastion::neuf(r, 0);
+                        b.munitions_kg = munitions;
+                        let quand = t + k * 7_919;
+                        let sans = moteur::hordes::combat_bastion(
+                            d,
+                            r,
+                            &mut b.clone(),
+                            &horde,
+                            &cible,
+                            quand,
+                        );
+                        let mut aidee = cible.clone();
+                        aidee.soutiens = vec![flotte(modele, &v, n)];
+                        let avec =
+                            moteur::hordes::combat_bastion(d, r, &mut b, &horde, &aidee, quand);
+                        points += sans.0 - avec.0;
+                        betes += sans.2 as f64 - avec.2 as f64;
+                        tx +=
+                            moteur::metiers::valeur_soutien(d, (avec.0, avec.2), (sans.0, sans.2));
+                        soin += avec.1[0]
+                            .iter()
+                            .map(|&(_, h)| (1.0 - h) * 100.0)
+                            .sum::<f64>()
+                            * rep;
+                    }
+                    let e = essais as f64;
+                    ligne += &format!(
+                        " | {n} : {:.1} pt, {:.0} bêtes, {:.0} TX, soin {:.0}",
+                        points / e,
+                        betes / e,
+                        tx / e,
+                        soin / e
+                    );
+                }
+                println!(
+                    "{nom} horde niv {niveau} ({} bêtes) {m} ({cout:.0} TX){ligne}",
+                    moteur::hordes::total(&horde)
                 );
             }
         }
