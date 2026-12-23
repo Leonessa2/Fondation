@@ -3,7 +3,9 @@
   // les ligues, à droite celle qu'on regarde : ses avantages (ceux qui comptent déjà sont « actifs »),
   // ses cadeaux d'adhésion (une fois par compte), sa compagnie réservée, et le bouton pour adhérer.
   import { agir, jeu, libelleQuantite } from '../../lib/base.svelte';
+  import { cheminBatiment } from '../../lib/ecrans';
   import { duree, remplir } from '../../lib/format';
+  import Lien from '../../lib/Lien.svelte';
   import textes from '../../textes/fr.json';
   import type { Ligue } from '../../types/Ligue';
   import type { VueBase } from '../../types/VueBase';
@@ -55,9 +57,7 @@
   const attente = $derived(
     mienne === null ? 0 : Math.max(0, vue.etat.ligue_depuis + regles.changement_jours * 86_400 - vue.maintenant),
   );
-  /** Les ligues s'ouvrent à la moitié du jeu : Commandement au niveau voulu (D614). PROVISOIRE (D750) : la maquette
-   * dit « Rang 25 requis » (le rang = le niveau du joueur, gagné avec les chapitres) ; le moteur compte encore le
-   * niveau du Commandement, le seuil affiché est le sien. */
+  /** D1552 : les ligues s'ouvrent tôt, à ce niveau du Commandement ; le bouton y mène. */
   const tropTot = $derived((vue.etat.batiments.commandement?.niveau ?? 0) < regles.niveau_commandement);
   /** D1146 : la ligue d'un bâtiment, celle de l'article de son kit (comme le moteur, `sommeil::ligue_du_batiment`). */
   function ligueDu(id: string): Ligue | null {
@@ -158,7 +158,7 @@
         <button class="btn desactive" disabled>{t.membre}</button>
       {:else if tropTot}
         <p><b>{remplir(t.adherer, { nom: texte.nom })}</b> · {remplir(t.mi_jeu, { n: regles.niveau_commandement })}</p>
-        <button class="btn desactive" disabled>{remplir(t.mi_jeu_bouton, { n: regles.niveau_commandement })}</button>
+        <Lien vers={cheminBatiment('commandement')} classe="btn">{t.mi_jeu_bouton}</Lien>
       {:else}
         <p>
           <b>{remplir(t.adherer, { nom: texte.nom })}</b> ·

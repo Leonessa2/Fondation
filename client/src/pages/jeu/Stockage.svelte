@@ -16,6 +16,7 @@
   import Circuit from './circuit/Circuit.svelte';
   import ColonneTete from './circuit/ColonneTete.svelte';
   import FlecheFlux from './circuit/FlecheFlux.svelte';
+  import JaugeStockage from './circuit/JaugeStockage.svelte';
   import Panneau from './circuit/Panneau.svelte';
 
   // `partie` (D1475) : un bâtiment qui transforme montre son Entrée, puis sa Sortie.
@@ -43,8 +44,6 @@
           .sort((a, b) => b[1] - a[1])
       : [],
   );
-  const part = $derived(s && s.capacite_kg > 0 ? (s.poids_kg / s.capacite_kg) * 100 : 0);
-  const couleur = $derived(part > 100 ? '#ff6b6b' : part > 90 ? '#ffb547' : '#b48cff');
 </script>
 
 {#if s}
@@ -83,12 +82,9 @@
         </ul>
         <FlecheFlux haut={34} col={2} />
 
-        <ColonneTete titre={t.rempli} valeur={nombre(part)} unite="%" couleur="#b48cff" col={3} />
+        <ColonneTete titre={t.rempli} couleur="#b48cff" col={3} />
         <div class="boite" style:--col={3}>
-          <span class="gros">{nombre(s.poids_kg, s.poids_kg < 10 && s.poids_kg % 1 !== 0 ? 1 : 0)}<small>
-              kg / {poids(s.capacite_kg)}</small
-            ></span>
-          <span class="fil"><span style:width="{Math.min(100, part)}%" style:background={couleur}></span></span>
+          <JaugeStockage kg={s.poids_kg} max={s.capacite_kg} />
           {#if contenu.length > 0 && vue.etat.tutoriel >= TUTO.LIBRE}
             <button
               class="btn sm ghost"
@@ -157,22 +153,6 @@
     padding: 14px;
     border: 1px solid rgba(180, 140, 255, 0.4);
     background: linear-gradient(180deg, rgba(180, 140, 255, 0.1), rgba(4, 10, 22, 0.8) 60%);
-  }
-  .gros {
-    font: 30px var(--mono);
-    color: #e8f3ff;
-  }
-  .gros small {
-    font-size: 13px;
-    color: #8fb0d3;
-  }
-  .fil {
-    height: 6px;
-    background: rgba(120, 190, 255, 0.12);
-  }
-  .fil span {
-    display: block;
-    height: 100%;
   }
   .boite button {
     width: 100%;

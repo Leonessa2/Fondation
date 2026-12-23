@@ -1,7 +1,6 @@
 <script lang="ts">
   // D1361 : le carnet de colonie, à la place des « Premiers pas » : trois voies, le prochain but de chacune, sa jauge et le
   // bouton qui y mène. Le joueur choisit par où commencer. Repliable (D565) ; le choix est gardé sur cet appareil.
-  import { agir, jeu } from '../../lib/base.svelte';
   import { aide, type But, rang, voies } from '../../lib/carnet.svelte';
   import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
@@ -11,14 +10,12 @@
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import { ouvrirNiveau } from '../../lib/onglets.svelte';
-  import { TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
   let { vue }: { vue: VueBase } = $props();
 
   const t = textes.jeu.carnet;
-  const tuto = textes.jeu.tutoriel;
   const lesVoies = $derived(voies(vue));
   const faits = $derived(lesVoies.reduce((n, v) => n + v.faits, 0));
   const total = $derived(lesVoies.reduce((n, v) => n + v.buts.length, 0));
@@ -77,7 +74,7 @@
                   <button class="btn sm" onclick={() => voir(b.lieu!)}>{t.y_aller}</button>
                 {:else if b.niveau}
                   <button class="btn sm" onclick={() => ouvrirNiveau(b.niveau!)}>{t.y_aller}</button>
-                {:else}
+                {:else if b.vers}
                   <Lien vers={b.vers} classe="btn sm">{t.y_aller}</Lien>
                 {/if}
               </div>
@@ -94,9 +91,6 @@
           </li>
         {/each}
       </ul>
-    {/if}
-    {#if vue.etat.tutoriel === TUTO.LIBRE}
-      <button class="reste" disabled={jeu.occupe} onclick={() => void agir({ type: 'passer_tutoriel' }, tuto.passe)}>{tuto.reconnecter}</button>
     {/if}
   {/if}
 </section>
@@ -226,17 +220,20 @@
     background: var(--teinte);
     transition: width 0.6s ease-out;
   }
-  .reste {
-    align-self: flex-start;
-    padding: 0;
-    border: 0;
-    background: none;
-    font: inherit;
-    font-size: 12px;
-    color: #93abcc;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    cursor: pointer;
+  /* Sur la page de la base, les trois voies côte à côte. */
+  @container (min-width: 700px) {
+    ul {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    li {
+      padding: 10px 12px 11px;
+    }
+    .ligne {
+      flex: 1;
+      align-items: flex-start;
+    }
   }
   /* D1432 : au doigt. */
   @media (max-width: 900px) {

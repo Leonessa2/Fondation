@@ -1,12 +1,14 @@
 <script lang="ts">
   // L'onglet Niveau d'un bâtiment, comme la maquette v4 (D577, D579) : aujourd'hui → au niveau
   // suivant → sur la base. La colonne « Sur la base » calcule l'effet du niveau suivant sur
-  // l'énergie et le CPU de toute la base, le reste de la base ne changeant pas. Le prix et la durée
-  // s'affichent dans le visiophone avant de valider (D548).
+  // l'énergie et le CPU de toute la base, le reste de la base ne changeant pas. Le prix, la durée et le
+  // bouton sont en tête (D1506).
   import { type Portrait, uniteCadence } from '../../lib/batiments';
+  import { courantPossible, tropDeCourant } from '../../lib/courant';
   import { mw, nombre, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
+  import AchatNiveau from './AchatNiveau.svelte';
   import Gains from './Gains.svelte';
   import Travaux from './Travaux.svelte';
 
@@ -37,24 +39,31 @@
     return rangs;
   });
 
+  /** Une décimale seulement quand elle compte. */
+  const court = (n: number) => nombre(n, Math.abs(n % 1) >= 0.05 ? 1 : 0);
+
   /** Ce que le niveau suivant ajoute à la demande de la base, en MW et en CPU. */
   const deltaMw = $derived((fiche.consommation_suivante_mw ?? fiche.consommation_mw) - fiche.consommation_mw);
   const deltaCpu = $derived(fiche.cpu_suivant - fiche.cpu);
   const demandeApres = $derived(b.demande_mw + deltaMw);
   const cpuApres = $derived(b.cpu_utilise + deltaCpu);
-  const tropMw = $derived(demandeApres > b.centrale.net_mw + b.reseau_mw + 1e-9);
+  const tropMw = $derived(tropDeCourant(vue, deltaMw));
   const tropCpu = $derived(cpuApres > b.cpu_total);
+  /** D1533 : le prix caché d'un niveau de trop se lit à côté du bouton. Seulement si ce niveau-ci l'aggrave. */
+  const avis = $derived([
+    ...(tropCpu && deltaCpu > 0 ? [remplir(t.trop_cpu, { a: cpuApres, n: b.cpu_total })] : []),
+    ...(tropMw && deltaMw > 0 ? [remplir(t.trop_energie, { a: court(demandeApres), mw: nombre(courantPossible(vue)) })] : []),
+  ]);
 
   const fleche = (a: string, c: string) => (a === c ? a : `${a} → ${c}`);
-  /** Une décimale seulement quand elle compte. */
-  const court = (n: number) => nombre(n, Math.abs(n % 1) >= 0.05 ? 1 : 0);
 </script>
 
 {#if suivant === null}
   <p class="max">{t.max}</p>
 {:else}
+  <!-- D1506 : le prix et le bouton d'abord. -->
+  <AchatNiveau {vue} {fiche} {avis} />
   <section class="niveau">
-    <h3>{remplir(t.titre, { a: fiche.niveau, b: suivant })}</h3>
     <Gains {fiche} />
     <div class="grille">
       <p class="k" style:--col={1}>{remplir(t.aujourd_hui, { n: fiche.niveau })}</p>
@@ -89,18 +98,16 @@
         <dl>
           <dt>{t.energie_base}</dt>
           <dd class={tropMw ? 'ba' : 'wa'}>
-            {fleche(court(b.demande_mw), court(demandeApres))} / {nombre(b.centrale.net_mw + b.reseau_mw)} MW
+            {fleche(court(b.demande_mw), court(demandeApres))} / {nombre(courantPossible(vue))} MW
           </dd>
           <dt>{t.cpu_base}</dt>
           <dd class={tropCpu ? 'ba' : ''}>{fleche(String(b.cpu_utilise), String(cpuApres))} / {b.cpu_total}</dd>
         </dl>
-        {#if tropMw}<p class="alerte">{remplir(t.trop_energie, { mw: nombre(b.centrale.net_mw + b.reseau_mw) })}</p>{/if}
-        {#if tropCpu}<p class="alerte">{remplir(t.trop_cpu, { n: b.cpu_total })}</p>{/if}
       </div>
     </div>
   </section>
 {/if}
-<div class="bas"><Travaux {fiche} /></div>
+{#if suivant === null}<div class="bas"><Travaux {fiche} /></div>{/if}
 
 <style>
   .niveau {
@@ -110,12 +117,6 @@
     padding: 20px 24px 24px;
     background: rgba(4, 10, 22, 0.8);
     border: 1px solid rgba(120, 190, 255, 0.16);
-  }
-  h3 {
-    font: 700 18px var(--titre);
-    letter-spacing: 0.14em;
-    color: #e8f3ff;
-    text-transform: uppercase;
   }
   .k {
     padding-bottom: 8px;
@@ -179,11 +180,6 @@
   }
   dd.ba {
     color: #ff6b6b;
-  }
-  .alerte {
-    padding: 8px 0 4px;
-    font-size: 13px;
-    color: #ffb547;
   }
   .fleche {
     display: none;

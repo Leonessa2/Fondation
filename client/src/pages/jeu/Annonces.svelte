@@ -1,7 +1,8 @@
 <script lang="ts">
   import { monnaie } from '../../lib/monnaie.svelte';
   // Preum's (D541, D984) : les annonces de missions de la Capitale, « au premier qui l'accomplit ». Le détail
-  // s'ouvre dans le visiophone. Pendant la prise en main, l'IA y fait ouvrir « Caisses perdues ».
+  // s'ouvre dans le visiophone. Pendant la prise en main, l'IA y fait ouvrir « Caisses perdues ». D1545 : au-dessus, les
+  // bastions à soulager.
   import { jeu } from '../../lib/base.svelte';
   import { distanceCarte as distance, nomPoint } from '../../lib/carte';
   import { nombre, remplir } from '../../lib/format';
@@ -12,6 +13,7 @@
   import { pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
+  import FrontAppeau from './FrontAppeau.svelte';
 
   let { vue }: { vue: VueBase } = $props();
 
@@ -64,6 +66,7 @@
 {/snippet}
 
 <div class="page">
+  {#if etape >= TUTO.LIBRE}<FrontAppeau {vue} />{/if}
   {#if dispo.length > 0}{@render liste(dispo)}{:else}<p class="aucune">{a.aucune}</p>{/if}
   {#if autres.length > 0}
     <button class="plier" aria-expanded={deplie} onclick={() => (deplie = !deplie)}>

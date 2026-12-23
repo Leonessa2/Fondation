@@ -168,7 +168,7 @@
                 {:else}
                   {remplir(t.egalite, { n: String(derniere.semaine) })}
                 {/if}
-                {#if derniere.gain_tx > 0}{remplir(t.recu, { planete: nomPlanete(page.planete), tx: nombre(derniere.gain_tx) })}{/if}
+                {#if derniere.gain_tx > 0}{remplir(t.recu, { planete: nomPlanete(page.planete), tx: `${nombre(derniere.gain_tx)} ${monnaie.sigle}` })}{/if}
               </p>
             {/if}
           {:else}
@@ -352,9 +352,31 @@
     grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
     gap: 14px;
   }
+  @media (max-width: 900px) {
+    .effort {
+      padding: 0 0 18px;
+    }
+  }
   @media (max-width: 1100px) {
     .cols {
       grid-template-columns: minmax(0, 1fr);
+    }
+    /* D1550 : sans la place d'une quatrième colonne, la saison et sa clôture tiennent en une ligne au-dessus des planètes. */
+    .semaine {
+      order: -1;
+      flex: 1 0 100%;
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 10px;
+      padding: 0;
+      border-left: 0;
+    }
+    .semaine b {
+      display: none;
+    }
+    .semaine .cloture {
+      margin-left: auto;
     }
   }
   .col {

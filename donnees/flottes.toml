@@ -76,19 +76,35 @@ puissance_moitie = 100.0
 detection_pct = 40.0
 avis_recherche_s = 172800
 
-[[saut.destination]]
+# D1563 (Preda, 23/12 : « il faut que le déplacement des planètes soit logique et coordonné, afin d'offrir une ou deux
+# fois par jour des opportunités de saut hyperespace court vers une autre planète pour favoriser le pillage »). Les
+# planètes tournent vraiment autour d'Hélia : la durée d'un saut est la distance entre les deux à l'instant du départ,
+# et la vue Espace dessine ces mêmes positions. Teide croise Aliare toutes les 22 h (réelles) et Celean toutes les 26 h :
+# une fenêtre par jour vers chacune, qui glisse de 2 h d'un jour à l'autre pour tomber tour à tour à toute heure. Aliare
+# et Celean, plus loin l'une de l'autre, se croisent toutes les 12 h environ.
+# heures_par_u : la durée du saut pour une unité de distance (29 min au plus près de Teide, 2 à 3 h au plus loin ;
+# avant : 1 à 3 h vers Aliare une fois par semaine, 1 h 30 à 4 h 30 vers Celean). Le saut est « court » tant qu'il dure
+# moins de court_facteur fois le plus court : une fenêtre de 3 à 4 h. PROVISOIRE (Q-K342).
+heures_par_u = 0.005
+court_facteur = 1.5
+
+[[saut.orbite]]
 planete = "aliare"
-min_h = 1.0
-max_h = 3.0
-periode_h = 168.0
+rayon_u = 150.0
+periode_h = 10.0
 phase = 0.0
 
-[[saut.destination]]
-planete = "celean"
-min_h = 1.5
-max_h = 4.5
-periode_h = 240.0
+[[saut.orbite]]
+planete = "teide"
+rayon_u = 248.0
+periode_h = 18.3333
 phase = 0.35
+
+[[saut.orbite]]
+planete = "celean"
+rayon_u = 345.0
+periode_h = 62.1739
+phase = 0.1
 
 # Le combat contre l'Essaim (D603) : une flotte armée (D841 : aériens compris) attaque une ruche, en salves
 # d'échanges simultanés (au plus salves_max). Un véhicule tire selon sa puissance de feu

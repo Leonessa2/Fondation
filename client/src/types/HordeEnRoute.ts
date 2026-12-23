@@ -11,4 +11,12 @@ bastion?: number,
 /**
  * D938 : le Superviseur visé (son rang).
  */
-superviseur?: number, base?: string, aerienne: boolean, depart: number, arrivee: number, unites: Array<[string, number]>, };
+superviseur?: number, 
+/**
+ * D1554 : l'infrastructure visée (son identifiant).
+ */
+infra?: string, base?: string, 
+/**
+ * D1120 : coupée de toute cible, elle rentre à sa couvée.
+ */
+retour: boolean, aerienne: boolean, depart: number, arrivee: number, unites: Array<[string, number]>, };

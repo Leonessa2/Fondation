@@ -267,6 +267,8 @@ fn avancer_tout(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     crate::cuisine::conserver(d, etat, maintenant);
     // D1616 : les commandes du jour des Workers.
     crate::commandes_jour::publier(d, etat, maintenant);
+    // D1636 : et leurs commandes spéciales, chaque semaine.
+    crate::speciales::publier(d, etat, maintenant);
     if maintenant > depuis && etat.tutoriel >= crate::etat::TUTO_LIBRE {
         crate::stockage::alerter(d, etat, maintenant);
     }
@@ -283,7 +285,11 @@ fn avancer_sans_cargo(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     while reste_h > 0.0 && morceaux < MORCEAUX_MAX {
         let bilan = bilan::calculer_avec(d, etat);
         let pas = prochain_pas(d, etat, &bilan).min(reste_h);
+        // D1539 : un stockage presque plein s'annonce à l'heure où il l'est devenu, pas à celle du calcul.
+        let ici = maintenant - (reste_h * 3600.0).round() as i64;
+        let avant = crate::stockage::a_surveiller(d, etat, ici);
         appliquer(d, etat, &bilan, pas);
+        crate::stockage::franchis(d, etat, &avant, ici, pas);
         // D974 : le bouclier se recharge.
         crate::dome::recharger(d, etat, pas);
         // D943 : les modules de ligne vident l'Excavation et ravitaillent la Centrale.
@@ -488,9 +494,11 @@ fn reparation_seule(d: &Donnees, etat: &EtatBase) -> f64 {
     }
 }
 
-/// Vrai si des robots de maintenance ont encore quelque chose à réparer.
+/// Vrai si des robots de maintenance ont encore quelque chose à réparer. D1558 : en jeu libre, l'équipe de la ligne 1 du
+/// Chantier s'y met toute seule ; l'ordre ne sert qu'à la prise en main.
 fn maintenance_au_travail(etat: &EtatBase) -> bool {
-    etat.commandement.reparation
+    (etat.commandement.reparation || etat.tutoriel >= crate::etat::TUTO_LIBRE)
+        && etat.chantier_tache == crate::etat::TacheChantier::Maintenance
         && !etat.commandement.maintenance.is_empty()
         && (etat.degats_pct > 0.0 || etat.a_purger().is_some())
 }
@@ -584,7 +592,7 @@ mod tests {
         etat.ajouter("minerai_charge", 50.0);
         avancer(&mut etat, HEURE);
         assert_eq!(etat.calcule_le, HEURE);
-        // 2 ROBX Gen I : 50 kg de roches du sous-sol (D549) ; les 50 kg chargés dans la Raffinerie
+        // Un ROBX Gen I au niveau 0 : 60 kg de roches du sous-sol (D549) ; les 50 kg chargés dans la Raffinerie
         // sont traités ; minerais et scories restent dans son stockage (D572).
         assert!(proche(etat.stock(&raffine("teidite")), 20.0, 1e-6));
         assert!(proche(etat.stock(&raffine("ferrite")), 2.0, 1e-6));
@@ -598,7 +606,7 @@ mod tests {
             .map(|r| etat.stock(&crate::etat::cle_dans(IdBatiment::Foreuse, &r.id)))
             .sum();
         // D887 : dans le stockage de l'Excavation.
-        assert!(proche(roches, 50.0, 1e-6));
+        assert!(proche(roches, 60.0, 1e-6));
         assert!(proche(etat.stock("scories"), 0.0, 1e-6));
         // D911 : la ligne Gen I à pleine charge brûle 160 kg/h.
         assert!(proche(
@@ -680,10 +688,7 @@ mod tests {
             .unwrap()
             .niveau = 1;
         etat.centrale.lignes[0] = Ligne::simple(1, 1, 1);
-        // Six ROBX au travail occupent 6 CPU (D524), la Centrale niveau 1 en demande 1 : il faut
-        // un troisième membre du personnel.
-        etat.commandement.personnel.push(0);
-        etat.foreuse.robots = vec![1, 1, 1, 1, 1, 1];
+        etat.foreuse.robots = vec![1];
         etat.fonderie.recette = Some("lingot_fer".into());
         // D1124 : la Façonneuse produit avec la ligne du tuto.
         let barres = crate::faconneuse::exemple("barres_g1").unwrap();
@@ -710,6 +715,7 @@ mod tests {
             aerienne: false,
             tutoriel: false,
             premiere: false,
+            appeau: None,
         });
         let depart = &depart;
         let mut d_un_coup = depart.clone();
@@ -779,6 +785,48 @@ mod tests {
         crate::actions::jouer(&mut fin, &crate::actions::Action::ViderForeuse, instant).unwrap();
         assert!(fin.poids_entrepot_kg(d) > avant + capacite * 0.99);
         assert!(crate::stockage::place_kg(d, &fin, IdBatiment::Foreuse) > capacite * 0.99);
+    }
+
+    /// D1539 : l'heure de l'annonce « stockage presque plein » ne dépend pas du moment où l'on regarde. Avant, l'écran, qui
+    /// recalcule la base chaque seconde depuis la même sauvegarde, la redisait chaque seconde.
+    #[test]
+    fn un_stockage_presque_plein_s_annonce_a_son_heure() {
+        let d = donnees();
+        let mut depart = base_active();
+        depart.tutoriel = crate::etat::TUTO_LIBRE;
+        depart.centrale.lignes[0] = Ligne::simple(0, 0, 0);
+        let annonces = |jours: i64, s: i64| {
+            let mut e = depart.clone();
+            let t = e.calcule_le + jours * 86_400 + s;
+            avancer(&mut e, t);
+            e.journal
+                .iter()
+                .filter(|m| {
+                    matches!(
+                        m.quoi,
+                        crate::journal::Evenement::StockagePresquePlein {
+                            batiment: IdBatiment::Foreuse,
+                            ..
+                        }
+                    )
+                })
+                .map(|m| m.instant)
+                .collect::<Vec<_>>()
+        };
+        let vues = annonces(10, 0);
+        assert_eq!(vues.len(), 1, "l'Excavation se remplit une fois");
+        assert_eq!(vues, annonces(10, 1));
+        assert_eq!(vues, annonces(10, 3_607));
+        // À cette heure-là, elle est bien à 90 %.
+        let mut e = depart.clone();
+        avancer(&mut e, vues[0]);
+        let part = crate::stockage::stockage(d, &e, IdBatiment::Foreuse)
+            .unwrap()
+            .remplissage();
+        assert!(
+            proche(part, crate::stockage::ALERTE_STOCKAGE, 0.01),
+            "{part}"
+        );
     }
 
     #[test]

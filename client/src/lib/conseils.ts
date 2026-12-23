@@ -9,7 +9,7 @@ import type { VueBase } from '../types/VueBase';
 import textes from '../textes/fr.json';
 import { jeu } from './base.svelte';
 import { alertes } from './batiments';
-import { CHEMIN_PLANETE, cheminCompagnie, cheminFlotte } from './ecrans';
+import { CHEMIN_PLANETE, cheminFlotte } from './ecrans';
 import { allures, aSec, estA, finRaid, nomFlotte, nomLieu } from './flottes';
 import { nombre, rebours, remplir } from './format';
 import { menaces } from './menaces.svelte';
@@ -55,7 +55,7 @@ export function conseils(vue: VueBase): Conseil[] {
         id: `affames:${numero}`,
         texte: remplir(t.affames, { nom, n: nombre(allure * 100), min: nombre(jeu.catalogue!.flottes.unites.repas.etat_min_pct) }),
         grave: !estA(flotte, vue.base),
-        solutions: [{ libelle: t.acheter_rations, vers: cheminCompagnie('defense_steel') }, voir],
+        solutions: [voir],
       });
     }
     const prise = vue.prises_maree.find((p) => p.flotte === numero);

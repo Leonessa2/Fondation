@@ -197,12 +197,12 @@ pub fn gagnante(scores: &[(String, u32)]) -> Option<String> {
 }
 
 /// D1422 : ce que chaque planète reçoit de l'Imperium à la clôture, selon son rang. À égalité, les planètes se partagent
-/// les sommes de leurs rangs ; si personne n'a de drapeau, la semaine n'a pas été jouée : rien.
-pub fn gains(d: &Donnees, scores: &[(String, u32)]) -> Vec<(String, i64)> {
+/// les sommes de leurs rangs ; si personne n'a rien marqué, la semaine n'a pas été jouée : rien. D1550 : la même règle pour les
+/// drapeaux (`capitale.toml`) et pour les étoiles des épreuves de ligue (`epreuves_ligue.toml`), chacun avec ses sommes.
+pub fn gains(sommes: &[i64], scores: &[(String, u32)]) -> Vec<(String, i64)> {
     if scores.iter().all(|s| s.1 == 0) {
         return Vec::new();
     }
-    let sommes = &d.capitale.effort.gains_tx;
     scores
         .iter()
         .map(|(planete, n)| {
@@ -223,10 +223,13 @@ mod tests {
         let d = crate::donnees::donnees();
         let s = |a, b, c| {
             let l = [("teide", a), ("aliare", b), ("celean", c)];
-            gains(d, &l.map(|(p, n)| (p.to_string(), n)))
-                .into_iter()
-                .map(|g| g.1)
-                .collect::<Vec<_>>()
+            gains(
+                &d.capitale.effort.gains_tx,
+                &l.map(|(p, n)| (p.to_string(), n)),
+            )
+            .into_iter()
+            .map(|g| g.1)
+            .collect::<Vec<_>>()
         };
         assert_eq!(s(2, 5, 0), [6_000, 10_000, 4_000]);
         assert_eq!(s(3, 3, 1), [8_000, 8_000, 4_000]);

@@ -135,7 +135,7 @@
     <Lien vers={cheminCompagnie('sellr', villeDe(catalogue, 'sellr').id)} classe="vers-sellr">
       <span>
         <b>{tc.sellr.titre}</b>
-        <small>{remplir(tc.sellr.detail, { n: vente.objets, tx: nombre(vente.net) })}</small>
+        <small>{remplir(vente.objets === 1 ? tc.sellr.detail_un : tc.sellr.detail, { n: vente.objets, tx: nombre(vente.net) })}</small>
         <small class="suffit">{suffit}</small>
       </span>
       <Icone trace={SIGNES.droite} taille={16} />

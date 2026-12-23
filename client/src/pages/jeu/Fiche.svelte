@@ -24,6 +24,9 @@
     etageDe,
     nomPose,
     placesDome,
+    enMaintenance,
+    kgRobot,
+    placesMaintenance,
     placesModules,
     PRODUCTION,
     RACINE,
@@ -74,7 +77,7 @@
   import type { Outil } from '../../types/Outil';
   import type { Piece } from '../../types/Piece';
   import type { VueBase } from '../../types/VueBase';
-  import { actif, auTravail, couleurForme, ficheEquipier, formeDe } from '../../lib/equipage';
+  import { actif, auTravail, couleurForme, epuise, ficheEquipier, formeDe } from '../../lib/equipage';
   import Gains from './Gains.svelte';
   import Materiaux from './Materiaux.svelte';
   import Lot from './Lot.svelte';
@@ -178,6 +181,8 @@
   async function affecterMaintenance(objet: string, combien: number) {
     const generation = Number(objet.slice(-1));
     const actions: Action[] = Array(combien).fill({ type: 'affecter_maintenance', generation });
+    // D1558 : une ligne 1 qui fabrique repasse d'abord en maintenance.
+    if (!enMaintenance(vue)) actions.unshift({ type: 'choisir_tache_chantier', tache: 'maintenance' });
     await agir(lot(actions), remplir(t.affecte, { nom: fois(nomObjet(objet), combien) }));
     if (enStock(objet) < 1 - 1e-9) fermer();
   }
@@ -201,9 +206,18 @@
     const fait = await agir({ type: 'retirer_generateur', position }, remplir(t.range, { nom: nomObjet(objet) }));
     if (fait) fermer();
   }
+  /** D1548 : un module de tir va sur une ligne du Périmètre. */
+  const cpuLibres = $derived(Math.max(0, vue.bilan.cpu_total - vue.bilan.cpu_utilise + vue.bilan.robots_actifs));
+  async function poserModuleTir(ligne: number, objet: string) {
+    if (await agir({ type: 'poser_module_tir', ligne, objet }, remplir(textes.jeu.defense.module_pose, { nom: nomObjet(objet), n: ligne + 1 }))) fermer();
+  }
   /** Des tourelles de l'Entrepôt vont au Périmètre (D545). */
+  /** D1551 : les lignes du Périmètre qui ont de la place ; à plusieurs, on choisit la sienne. */
+  const lignesOuvertes = $derived(vue.places.perimetre.flatMap((l, n) => (l.places > l.tourelles.length ? [{ n, libres: l.places - l.tourelles.length }] : [])));
+  let ligneVoulue = $state<number | null>(null);
+  const ligneVisee = $derived(lignesOuvertes.find((l) => l.n === ligneVoulue) ?? lignesOuvertes[0] ?? null);
   async function poserTourelles(objet: string, combien: number) {
-    const actions: Action[] = Array(combien).fill({ type: 'poser_tourelle', objet });
+    const actions: Action[] = Array(combien).fill({ type: 'poser_tourelle', objet, ...(ligneVisee ? { ligne: ligneVisee.n } : {}) });
     await agir(lot(actions), remplir(t.pose, { nom: fois(nomObjet(objet), combien) }));
     if (enStock(objet) < 1 - 1e-9) fermer();
   }
@@ -226,12 +240,23 @@
   async function poserModule(id: IdBatiment, objet: string) {
     if (await agir({ type: 'poser_module', batiment: id, objet }, remplir(t.pose, { nom: nomObjet(objet) }))) fermer();
   }
+  /** D1558 : la ligne 1 du Chantier passe en fabrication et reçoit l'équipement ; son équipe rentre à l'Entrepôt. */
+  async function poserLigne1(objet: string) {
+    const actions: Action[] = [
+      { type: 'choisir_tache_chantier', tache: 'fabrication' },
+      { type: 'poser_module', batiment: 'chantier', objet },
+    ];
+    if (await agir(lot(actions), remplir(t.pose, { nom: nomObjet(objet) }))) fermer();
+  }
   // --- Ce qui est posé dans un emplacement (D575) -------------------------------------------------
   // Un objet en place ne se retire jamais d'un bouton dans son emplacement : on clique l'emplacement,
   // et c'est ici, dans la fiche, que se trouve « Retirer vers l'Entrepôt ».
   async function retirerTourelle(position: number, objet: string) {
     const fait = await agir({ type: 'retirer_tourelle', position }, remplir(t.range, { nom: nomObjet(objet) }));
     if (fait) fermer();
+  }
+  async function retirerModuleTir(ligne: number, objet: string) {
+    if (await agir({ type: 'retirer_module_tir', ligne }, remplir(t.range, { nom: nomObjet(objet) }))) fermer();
   }
   async function retirerModule(id: IdBatiment, objet: string) {
     const fait = await agir({ type: 'retirer_module', batiment: id, objet }, remplir(t.range, { nom: nomObjet(objet) }));
@@ -572,6 +597,8 @@
                 ? t.titre_combustibles
                 : s.genre === 'equipement'
                   ? t.titre_equipement
+                : s.genre === 'module_tir'
+                  ? textes.jeu.defense.module
                 : s.genre === 'generateur'
                   ? t.titre_generateur
                 : s.genre === 'radar'
@@ -671,10 +698,14 @@
         const objet = (vue.etat.dome ?? [])[s.position] ?? 'gen_bouclier_1';
         return a(dessinObjet(objet, 'defense'), nomObjet(objet), remplir(t.emplacement_n, { n: s.position + 1 }), undefined, photoObjet(objet));
       }
+      case 'module_tir': {
+        const objet = vue.etat.modules_tir[s.ligne] ?? catalogue.production.perimetre.module[0].id;
+        return a(dessinObjet(objet, 'module'), nomObjet(objet), remplir(t.ligne_n, { n: s.ligne + 1 }), undefined, photoObjet(objet));
+      }
       case 'tourelle': {
         const objet = vue.etat.tourelles[s.position] ?? VIEUX_STOCK;
         const generation = generationTourelle(objet);
-        return a(dessinObjet(objet, 'defense'), nomObjet(objet), remplir(t.emplacement_n, { n: s.position + 1 }), COULEURS_GENERATION[generation], photoObjet(objet));
+        return a(dessinObjet(objet, 'defense'), nomObjet(objet), remplir(t.ligne_n, { n: vue.places.perimetre.findIndex((l) => l.tourelles.includes(s.position)) + 1 }), COULEURS_GENERATION[generation], photoObjet(objet));
       }
       case 'module':
         return a(dessinObjet(s.objet, 'module'), nomObjet(s.objet), noms[s.batiment].nom, undefined, photoObjet(s.objet));
@@ -796,7 +827,7 @@
             <dt class="long">{t.robot_foreuse}</dt>
             <dd class="long">
               {remplir(t.robot_foreuse_valeur, {
-                kg: nombre(ficheRobx(s.objet)!.kg_h),
+                kg: nombre(kgRobot(catalogue, vue, Number(s.objet.slice(5)))),
                 mw: mw(ficheRobx(s.objet)!.mw),
               })}
             </dd>
@@ -814,13 +845,15 @@
         {#if stock < 1}
           <p class="note wa">{t.plus_en_stock}</p>
         {:else if s.objet.startsWith('robx_') && batiment === 'chantier'}
+          {@const placesEquipe = placesMaintenance(catalogue, vue) - vue.etat.commandement.maintenance.length}
           <Lot
-            max={Math.floor(stock)}
-            libelle={t.affecter_maintenance}
+            max={Math.min(Math.floor(stock), Math.max(0, placesEquipe))}
+            libelle={enMaintenance(vue) ? t.affecter_maintenance : t.passer_maintenance}
             clignote={etape === TUTO.AFFECTER_MAINTENANCE && pret()}
             disabled={etape < TUTO.AFFECTER_MAINTENANCE}
             onvalide={(n) => void affecterMaintenance(s.objet, n)}
           />
+          {#if placesEquipe <= 0}<p class="note wa">{t.equipe_pleine}</p>{/if}
         {:else if !debut && batiment !== null && (PRODUCTION.includes(batiment) || batiment === 'perimetre') && accepte(catalogue, batiment, s.objet)}
           <!-- D572 : la barre rapide charge le bâtiment ouvert ; ses lignes s'y servent. -->
           {@const vrac = fiche(s.objet)?.vrac ?? false}
@@ -867,7 +900,11 @@
               {remplir(t.mettre_dans, { nom: noms[ou].nom })}
             </button>
           {/each}
-          {#if possibles.length > 0 && libres.length === 0}<p class="note wa">{t.plus_de_place}</p>{/if}
+          {#if possibles.includes('chantier') && !libres.includes('chantier') && enMaintenance(vue)}
+            <!-- D1558 : la ligne 1 répare ; elle peut fabriquer à la place. -->
+            <button class="btn plein bloc" disabled={jeu.occupe} onclick={() => poserLigne1(s.objet)}>{t.passer_fabrication}</button>
+            {#if vue.etat.commandement.maintenance.length > 0}<p class="note">{t.equipe_rentre}</p>{/if}
+          {:else if possibles.length > 0 && libres.length === 0}<p class="note wa">{t.plus_de_place}</p>{/if}
         {:else if !debut && categorie === 'kit' && kitPour(s.objet)}
           {@const pour = kitPour(s.objet)!}
           {@const plein = vue.places.batiments_pris >= vue.places.batiments}
@@ -897,11 +934,29 @@
             onvalide={(n) => void poserGenerateurs(s.objet, n)}
           />
           {#if libres <= 0}<p class="note wa">{t.plus_de_place}</p>{/if}
+        {:else if catalogue.production.perimetre.module.some((m) => m.id === s.objet)}
+          <!-- D1548 : un module de tir par ligne ; celui qui y est revient à l'Entrepôt. -->
+          {#each vue.places.perimetre as l, n (n)}
+            {#if l.module !== s.objet}
+              <button class="btn plein bloc" disabled={jeu.occupe || stock < 1 || (!l.module && cpuLibres < catalogue.production.perimetre.module_cpu)} onclick={() => void poserModuleTir(n, s.objet)}>
+                {remplir(t.mettre_dans, { nom: remplir(t.ligne_n, { n: n + 1 }) })}
+              </button>
+              {#if l.module}<p class="note">{remplir(t.radar_remplace, { nom: nomObjet(l.module) })}</p>{/if}
+            {/if}
+          {/each}
+          {#if cpuLibres < catalogue.production.perimetre.module_cpu}<p class="note wa">{remplir(textes.jeu.modules_ligne.cpu_manque, { cpu: catalogue.production.perimetre.module_cpu, libres: cpuLibres })}</p>{/if}
         {:else if categorie === 'defense'}
-          {@const libres = vue.places.tourelles - vue.etat.tourelles.length}
+          {@const libres = Math.max(0, vue.places.tourelles - vue.etat.tourelles.length)}
+          {#if lignesOuvertes.length > 1}
+            <div class="choix-ligne" role="radiogroup" aria-label={noms.perimetre.nom}>
+              {#each lignesOuvertes as l (l.n)}
+                <button class="btn sm" role="radio" aria-checked={ligneVisee?.n === l.n} onclick={() => (ligneVoulue = l.n)}>{remplir(t.ligne_n, { n: l.n + 1 })}</button>
+              {/each}
+            </div>
+          {/if}
           <Lot
-            max={Math.min(libres, Math.floor(stock))}
-            libelle={remplir(t.mettre_dans, { nom: noms.perimetre.nom })}
+            max={Math.min(lignesOuvertes.length > 1 ? (ligneVisee?.libres ?? 0) : libres, Math.floor(stock))}
+            libelle={lignesOuvertes.length > 1 ? t.poser : remplir(t.mettre_dans, { nom: noms.perimetre.nom })}
             clignote={etape === TUTO.POSER_TOURELLES && pret()}
             onvalide={(n) => void poserTourelles(s.objet, n)}
           />
@@ -1371,6 +1426,26 @@
             <p class="note">{t.generateur_aide}</p>
           </div>
         {/if}
+      {:else if s.genre === 'module_tir'}
+        {@const ligne = s.ligne}
+        {@const objet = vue.etat.modules_tir[ligne]}
+        {#if !objet}
+          <p class="note">{blocages.emplacement_vide}</p>
+        {:else}
+          <div class="zone descr" data-titre={t.zone_description}>
+            {#if effet(objet)}<p class="effet">{effet(objet)}</p>{/if}
+            <p class="note">{usageObjet(catalogue, objet)}</p>
+          </div>
+          <div class="zone" data-titre={t.zone_information}>
+            <dl class="kvl">
+              <dt>CPU</dt>
+              <dd>{catalogue.production.perimetre.module_cpu}</dd>
+            </dl>
+          </div>
+          <div class="zone actions" data-titre={t.zone_actions}>
+            <button class="btn bloc" disabled={jeu.occupe} onclick={() => void retirerModuleTir(ligne, objet)}>{t.ranger}</button>
+          </div>
+        {/if}
       {:else if s.genre === 'tourelle'}
         {@const posee = vue.etat.tourelles[s.position]}
         {#if posee === undefined}
@@ -1465,7 +1540,7 @@
             <div class="zone" data-titre={t.zone_information}>
               <dl class="kvl">
                 <dt>{te.competence}</dt>
-                <dd>{nom} · {forme <= 0 ? te.epuise : allume ? te.active : te.coupee}</dd>
+                <dd>{nom} · {epuise(catalogue, vue, s.objet) ? te.epuise : allume ? te.active : te.coupee}</dd>
                 <dt>{te.forme}</dt>
                 <dd class="forme">
                   <span class="jauge"><span style:width="{forme}%" style:background={couleurForme(forme)}></span></span>
@@ -1635,6 +1710,20 @@
 {/if}
 
 <style>
+  .choix-ligne {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .choix-ligne .btn {
+    flex: 1;
+    min-height: 44px;
+  }
+  .choix-ligne .btn[aria-checked='true'] {
+    border-color: #43d1ff;
+    background: rgba(67, 209, 255, 0.18);
+    color: #fff;
+  }
   .fiche {
     display: flex;
     flex-direction: column;

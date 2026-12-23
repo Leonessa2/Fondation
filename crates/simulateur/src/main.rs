@@ -221,11 +221,33 @@ fn main() {
             minuit += JOUR;
         }
         eprintln!(
-            "{:<14} niveau de base {:>4} · {:>9} TX · {} connexions",
+            "{:<14} niveau de base {:>4} · {:>9} TX · {} connexions · {} épreuve(s), {} médaille(s)",
             joueur.profil.nom,
             etat.niveau_base(),
             etat.tx,
-            suivi.connexions
+            suivi.connexions,
+            etat.epreuves.len(),
+            moteur::epreuves::medailles(d, etat)
+        );
+        let premieres: Vec<String> = joueur
+            .premieres
+            .iter()
+            .map(|(quoi, t)| format!("{quoi} j{:.1}", (*t - DEBUT) as f64 / 86_400.0))
+            .collect();
+        eprintln!("  premières fois : {}", premieres.join(" · "));
+        // D1520 : le carnet, but par but, et le jour où chacun est atteint.
+        let mut buts: Vec<(i64, &str)> =
+            joueur.buts.iter().map(|(b, t)| (*t, b.as_str())).collect();
+        buts.sort_unstable();
+        let buts: Vec<String> = buts
+            .iter()
+            .map(|(t, b)| format!("{b} j{:.1}", (*t - DEBUT) as f64 / 86_400.0))
+            .collect();
+        eprintln!(
+            "  carnet {}/{} : {}",
+            buts.len(),
+            d.carnet.buts.len(),
+            buts.join(" · ")
         );
         if std::env::var("SIM_TRACE").is_ok_and(|n| n == joueur.profil.nom) {
             let mut contenu: Vec<(&String, f64)> = etat

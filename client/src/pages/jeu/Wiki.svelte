@@ -10,8 +10,11 @@
   import { tick } from 'svelte';
   import ArbreValeurs from './ArbreValeurs.svelte';
   import { descriptionObjet, jeu, nomEmplacement, nomObjet } from '../../lib/base.svelte';
+  import { AUTONOMIE_COURTE_H } from '../../lib/batiments';
+  import { effetModuleTir } from '../../lib/tourelles';
   import { aide, voies } from '../../lib/carnet.svelte';
   import { session } from '../../lib/etat.svelte';
+  import { fenetreSaut } from '../../lib/flottes';
   import { duree, dureeJeuReel, nombre, pourcent, remplir, taux } from '../../lib/format';
   import { nomAtelier, nomSorteInfra } from '../../lib/infrastructures';
   import { BANNIERES, IMAGES, PHOTOS_ESSAIM, photoObjet } from '../../lib/images';
@@ -185,6 +188,7 @@
         ['kits', 'Caserne, Radar, Gare, Lance-missiles'],
         ['dome', 'Bouclier du Dôme'],
         ['radar', 'Radar du Périmètre'],
+        ['lignes-perimetre', 'Lignes du Périmètre et modules de tir'],
         ['modules', 'Modules'],
         ['cuve', 'Cuve de l’Entrepôt'],
         ['locations', 'Locations'],
@@ -202,6 +206,7 @@
         ['raffinerie', 'Raffinerie'],
         ['fonderie', 'Fonderie'],
         ['faconneuse', 'Façonneuse'],
+        ['epreuves', 'Épreuves de l’Ordre'],
         ['assembleuse', 'Assembleuse'],
         ['constructeur', 'Constructeur'],
         ['fusionneur', 'Fusionneur'],
@@ -231,6 +236,8 @@
         ['armes', 'Armes et armures'],
         ['tourelles', 'Tourelles'],
         ['munitions', 'Munitions des tourelles'],
+        ['imprevus', 'Imprévus'],
+        ['appeau', 'Missions de l’Appeau'],
         ['missiles', 'Missiles'],
         ['equilibre', 'Équilibrage des classes'],
         ['structures', 'Modèle commun des structures'],
@@ -280,7 +287,8 @@
       articles: [
         ['parlement', 'Parlement'],
         ['chantiers', 'Chantiers planétaires'],
-        ['effort', 'Guerre des drapeaux'],
+        ['epreuves-ligue', 'Épreuves de ligue (EDG)'],
+        ['effort', 'Guerre des drapeaux (EDG)'],
         ['institutions', 'Institutions de la Capitale'],
         ['justice', 'Inspection, police, casier'],
         ['marche-noir', 'Camp de marché noir'],
@@ -550,13 +558,14 @@
           <p>Les autres viennent du jeu ({c.capitale.haut_fait.filter((h) => !h.auto && !h.equipe).map((h) => nomHautFait(h.id)).join(', ')}) ou de l’<b>équipe d’animation</b> ({c.capitale.haut_fait.filter((h) => h.equipe).length} hauts faits : {c.capitale.haut_fait.filter((h) => h.equipe).map((h) => nomHautFait(h.id)).join(', ')}). Au Tiki Bar, on offre {c.tiki.cadeau.map((x) => (textes.jeu.tiki_bar.cadeaux as Record<string, { nom: string }>)[x.id]?.nom ?? x.id).join(', ')}.</p>
         </article>
         <article id="wiki-choix">
-          <h4>Choix de la prise en main<small>D1365</small></h4>
+          <h4>Choix de la prise en main<small>D1365, D1530, D1531</small></h4>
           <p>L’IA, CashCaillou et le Fixer te laissent décider : une avance ou des plaques, l’allée de l’Entrepôt à fouiller, le bâtiment à remettre à neuf, la charge de la Centrale, la prime du Fixer, et comment passer la horde. Aucune réponse n’est un piège : elles valent à peu près autant, mais servent une autre façon de jouer. L’IA s’en souvient.</p>
+          <p><b>Fin de la prise en main</b> : le crédit pris, plus rien n’est débranché ; le Labo, toutes les enseignes de la Métropole et la surcadence de la Centrale s’ouvrent, et les cargos prennent leur vrai délai. <b>Passer la prise en main</b>, à n’importe quelle étape, laisse la même base que la finir : base réparée, robots à l’Excavation, un bâtiment au niveau 1, Centrale à {nombre(c.depart.arrivee.passee.charge_pct)} %, Fox remonté avec {nombre(c.depart.arrivee.passee.carburant_fox_kg)} kg de carburant, tourelles posées, {nombre(c.depart.arrivee.passee.tx)} TX de ventes et le crédit de départ. Seuls les cadeaux des choix manquent.</p>
         </article>
         {#if jeu.vue}
         <article id="wiki-carnet">
-          <h4>Carnet de colonie<small>D1361 · D1362 · D1364 · D1366</small></h4>
-          <p>Après la prise en main, trois voies au choix. Chaque but atteint vaut une aide au développement de la Capitale, versée une seule fois. {#each voies(jeu.vue) as v (v.id)} <b>{textes.jeu.carnet.voies[v.id]}</b> : {v.buts.map((b) => `${b.nom.replace(/\.$/, '')} (${aide(b)})`).join(' ; ')}.{' '} {/each} Trois trouvailles t’attendent autour de ta base, que toi seul vois pendant trois jours ; les courses de Preum’s partent de la Métropole et des Superviseurs les plus proches de chez toi.</p>
+          <h4>Carnet de colonie<small>D1361 · D1362 · D1364 · D1366 · D1520 · D1525</small></h4>
+          <p>Après la prise en main, trois voies au choix. Chaque but atteint vaut une aide au développement de la Capitale, versée une seule fois ; le rang de la colonie monte tous les quatre buts ({textes.jeu.carnet.rangs.join(' › ')}). {#each voies(jeu.vue) as v (v.id)} <b>{textes.jeu.carnet.voies[v.id]}</b> : {v.buts.map((b) => `${b.nom.replace(/\.$/, '')} (${aide(b)})`).join(' ; ')}.{' '} {/each} Trois trouvailles t’attendent autour de ta base, que toi seul vois pendant trois jours ; les courses de Preum’s partent de la Métropole et des Superviseurs les plus proches de chez toi.</p>
           <p>Une première horde attaque une demi-heure après la prise en main : les trois tourelles de départ ne suffisent pas. Une tourelle louée ou une patrouille d’Open Security la repousse, le bouclier du Dôme amortit les coups, et la Capitale paie {nombre(jeu.catalogue!.carnet.premiere_horde.prime_tx)} TX par préparatif prêt. Si elle passe, la base prend quelques dégâts, rien d’irréparable.</p>
           <p>Ensuite, au moins une horde par jour réel (voir « Hordes de l’Essaim ») : les premières sont plus petites, {pourcent(jeu.catalogue!.carnet.montee.part_debut * 100)} de leur taille normale, et elles y montent en {dureeJeuReel(jeu.catalogue!.carnet.montee.duree_s)}.</p>
         </article>
@@ -626,9 +635,10 @@
           <p>L’<b>état de la colonie</b> est la moyenne de ses bâtiments installés : Commandement × {nombre(c.batiments.regles.poids_commandement)}, défense × {nombre(c.batiments.regles.poids_defense)}, un bâtiment surchargé × {nombre(c.batiments.regles.poids_surcharge)}, les autres × 1 ; les dégâts de la colonie s’en retirent. Le <b>rendement</b> vaut cet état au carré : à 80 %, les machines ne font plus que 64 % de leur travail. Sous {nombre(c.batiments.regles.etat_min_ameliorations_pct)} %, plus d’amélioration. Pendant la prise en main, ni le courant ni le CPU ne pèsent.</p>
         </article>
         <article id="wiki-reparation">
-          <h4>Dégâts, réparation, désinfection<small>D879 · D880 · D1127</small></h4>
+          <h4>Dégâts, réparation, désinfection<small>D879 · D880 · D1127 · D1558</small></h4>
           <p><b>Repair</b> facture {nombre(c.metropole.repair.tx_par_point, 2)} TX le point, arrondi au TX inférieur (le tutoriel laisse donc 1 TX après la réparation). Plus la base est grosse (la somme des niveaux de ses bâtiments), plus le point coûte et plus les travaux durent : au-delà du niveau {c.metropole.repair.niveaux_offerts}, +{nombre(c.metropole.repair.hausse_pct_par_niveau)} % par niveau sur le prix et sur la durée ({nombre(c.metropole.repair.s_par_point)} s par point pour une petite base, après le trajet de l’équipe).</p>
-          <p>Sans personne, une fois la prise en main finie, la base se répare <b>toute seule</b> : {nombre(c.production.commandement.reparation_seule_pct_h)} points de dégâts par heure, soit une base à 100 % réparée en {nombre(100 / c.production.commandement.reparation_seule_pct_h, 1)} h. Chaque robot de l’équipe de maintenance (au Chantier) en répare {nombre(c.production.commandement.maintenance_pct_h)} de plus par heure, et Repair répare tout d’un coup.</p>
+          <p>Sans personne, une fois la prise en main finie, la base se répare <b>toute seule</b> : {nombre(c.production.commandement.reparation_seule_pct_h)} points de dégâts par heure, soit une base à 100 % réparée en {nombre(100 / c.production.commandement.reparation_seule_pct_h, 1)} h. Chaque robot de l’équipe de maintenance en répare {nombre(c.production.commandement.maintenance_pct_h)} de plus par heure, et Repair répare tout d’un coup.</p>
+          <p><b>L’équipe de maintenance</b> est la tâche de départ de la <b>ligne 1 du Chantier</b> : jusqu’à {c.production.chantier.robots_base} ROBX, un de plus tous les {c.production.chantier.robots_tous_les} niveaux. Ils se mettent au travail seuls dès que la base est touchée. La ligne 1 peut passer en <b>fabrication</b> (un équipement, comme les autres lignes) : ses robots rentrent alors à l’Entrepôt.</p>
           <p><b>Désinfecter</b> : une vague qui fait tomber la base à 0 % infeste un de ses bâtiments (jamais le Commandement, la Centrale ni l’Entrepôt) ; la colonie, elle, ne passe jamais à l’Essaim. Le bâtiment infesté ne fonctionne plus ; il ne se reprend pas contre des TX : l’équipe de maintenance remet d’abord la base en état, puis le désinfecte, lentement : {nombre(c.production.commandement.purge_pct_h)} points par heure et par robot.</p>
         </article>
         <article id="wiki-kits">
@@ -638,13 +648,23 @@
         </article>
         <article id="wiki-dome">
           <h4>Bouclier du Dôme<small>D627 · D974 · D1120</small></h4>
-          <p>La ligne 2 du Périmètre. Ses {c.production.perimetre.dome_places} places (une de plus tous les {c.production.perimetre.dome_places_tous_les} niveaux du Périmètre) reçoivent des <b>générateurs de bouclier</b> (Defense Steel) ; chacun donne des PV au bouclier, une recharge par heure et une consommation : {c.production.perimetre.generateur.map((g) => `${nomObjet(g.id)} ${nombre(g.pv)} PV, +${nombre(g.recharge_pv_h, 1)} PV/h, ${nombre(g.mw)} MW, ${nombre(g.achat)} TX`).join(' · ')}. Allumé, le bouclier prend les dégâts d’une vague ou d’un raid avant la base (1 PV = 1 point de dégâts), tant qu’il a des PV. Il se recharge toujours, {nombre(c.production.perimetre.recharge_eteint, 1)} fois plus vite <b>éteint</b>. La base arrive avec un générateur Gen I dans le Dôme. Dans le replay d’un combat (D1445), il a sa propre barre et reçoit les
+          <p>La catégorie Bouclier du Périmètre ; elle ne prend pas de ligne (D1548). Ses {c.production.perimetre.dome_places} places (une de plus tous les {c.production.perimetre.dome_places_tous_les} niveaux du Périmètre) reçoivent des <b>générateurs de bouclier</b> (Defense Steel) ; chacun donne des PV au bouclier, une recharge par heure et une consommation : {c.production.perimetre.generateur.map((g) => `${nomObjet(g.id)} ${nombre(g.pv)} PV, +${nombre(g.recharge_pv_h, 1)} PV/h, ${nombre(g.mw)} MW, ${nombre(g.achat)} TX`).join(' · ')}. Allumé, le bouclier prend les dégâts d’une vague ou d’un raid avant la base (1 PV = 1 point de dégâts), tant qu’il a des PV. Il se recharge toujours, {nombre(c.production.perimetre.recharge_eteint, 1)} fois plus vite <b>éteint</b>. La base arrive avec un générateur Gen I dans le Dôme. Dans le replay d’un combat (D1445), il a sa propre barre et reçoit les
       coups en premier.</p>
           <p><b>La base et ses tourelles ne font qu’un</b> (D1454) : une seule santé. Chaque tourelle du Périmètre ou louée y ajoute {nombre(c.flottes.combat.defense.pv_tourelle)} (la colonie seule : 18 à 120 selon son niveau) et tire tant que la base tient ; l’ennemi ne vise plus les tourelles à part, seulement le bouclier, puis la base (et les gardes). Dans le replay (D1455), chaque unité est montrée par un groupe (un Grouillant : huit) qui se vide à mesure qu’elle perd sa santé ; le calcul, lui, compte toujours une unité.</p>
         </article>
+        <article id="wiki-lignes-perimetre">
+          <h4>Lignes du Périmètre et modules de tir<small>D1548 · D1551</small></h4>
+          <p>Une ligne tient {c.production.perimetre.par_ligne} tourelles et un <b>module de tir</b>. Les places suivent le niveau : {c.production.perimetre.places_base} au départ, une de plus tous les {c.production.perimetre.places_tous_les} niveaux ; une ligne s’ouvre quand la précédente est pleine de places (niveaux 4, 16, 28 et 40). Le bouclier et le radar ont chacun leur catégorie, sans prendre de ligne. La page ne montre que ce qui est posé, et le compte de chaque ligne ; le module est à part, derrière un trait. Tout se pose depuis l’inventaire, où la fiche demande la ligne quand plusieurs ont de la place.</p>
+          <p>Un module change le tir des tourelles de sa ligne à chaque combat de la base, horde ou raid : il se choisit une fois, pas avant une attaque. Il occupe {c.production.perimetre.module_cpu} CPU et s’achète chez Defense Steel. Les tourelles louées ne sont dans aucune ligne. Il ne fait jamais tomber la base. PROVISOIRE : chiffres dans <b>donnees/production.toml</b> ([[perimetre.module]]).</p>
+          <ul>
+            {#each c.production.perimetre.module as m (m.id)}
+              <li><b>{nomObjet(m.id)}</b> ({nombre(m.achat)} TX) : {effetModuleTir(c, m.id)}</li>
+            {/each}
+          </ul>
+        </article>
         <article id="wiki-radar">
-          <h4>Radar du Périmètre<small>D851 · D936 · D1189</small></h4>
-          <p>La ligne 3 du Périmètre, une seule place. Un radar (Defense Steel) y repère les pillards en route autour de la colonie, même hors de portée des Superviseurs : ils s’affichent sur la carte et peuvent être interceptés, comme ceux qu’une flotte voit passer. Il consomme tant que le Périmètre est relié : {c.production.perimetre.radar.map((r) => `${nomObjet(r.id)} ${nombre(r.rayon_u / 10)} km, ${nombre(r.mw)} MW, ${nombre(r.achat)} TX`).join(' · ')}. Les radars des Superviseurs, eux, montent par le projet que la Capitale propose aux colons de financer (chantier « Radars des Superviseurs »).</p>
+          <h4>Radar du Périmètre<small>D851 · D936 · D1189 · D1548</small></h4>
+          <p>Une catégorie à part du Périmètre, sans ligne : une seule place. Un radar (Defense Steel) y repère les pillards en route autour de la colonie, même hors de portée des Superviseurs : ils s’affichent sur la carte et peuvent être interceptés, comme ceux qu’une flotte voit passer. Il consomme tant que le Périmètre est relié : {c.production.perimetre.radar.map((r) => `${nomObjet(r.id)} ${nombre(r.rayon_u / 10)} km, ${nombre(r.mw)} MW, ${nombre(r.achat)} TX`).join(' · ')}. Les radars des Superviseurs, eux, montent par le projet que la Capitale propose aux colons de financer (chantier « Radars des Superviseurs »).</p>
         </article>
         <article id="wiki-modules">
           <h4>Modules<small>D943</small></h4>
@@ -681,12 +701,13 @@
         <section class="chapitre" id="wiki-chapitre-production">
         <h3>La production</h3>
         <article id="wiki-centrale">
-          <h4>Centrale<small>D905 · D906 · D914 · D916 · D932</small></h4>
+          <h4>Centrale<small>D905 · D906 · D914 · D916 · D932 · D1524</small></h4>
           <p>Chaque ligne enchaîne trois étages : les <b>pompes</b> donnent l’eau (m³/h) ; les <b>chaudières</b> en chauffent au plus leur capacité (le surplus d’eau ne leur sert à rien), en brûlant du combustible pour chaque m³, et en font de la vapeur ({c.centrale.generation.map((g) => nombre(g.vapeur_par_m3, 1)).join(' / ')} t par m³) ; les <b>turbines</b> se partagent la vapeur <b>à parts égales</b>, chacune en prend au plus sa capacité (le reste est perdu) et en fait des MW.</p>
           <p>Exemple : une pompe donne 10 m³, la chaudière en fait 22 t de vapeur, la turbine en prend 20 ; deux turbines en recevraient 11 chacune. Une ligne d’une seule génération : {c.centrale.generation .flatMap((g, n) => (n === 0 ? [] : [g])) .map((g, n) => `${'Gen ' + ['I', 'II', 'III', 'IV', 'V'][n]} ${nombre(g.pompe_m3h)} m³ → ${nombre(g.chaudiere_m3h * g.vapeur_par_m3, 1)} t → ${nombre(Math.min(g.turbine_th, g.chaudiere_m3h * g.vapeur_par_m3) * g.mw_par_th, 1)} MW`) .join(', ')}.</p>
           <p>Générations autorisées selon le niveau de la Centrale : {c.centrale.generation.flatMap((g, n) => (n === 0 ? [] : [`Gen ${['I', 'II', 'III', 'IV', 'V'][n - 1]} niveau ${g.niveau_requis}`])).join(', ')}.</p>
           <p><b>Nappe phréatique</b> : chaque ligne choisit la sienne, et ses pompes n’en tirent pas plus que son débit : {(c.centrale.nappe ?? []).map((n) => `${({ surface: 'nappe de surface', a_50m: 'nappe à 50 m', a_500m: 'nappe à 500 m' } as Record<string, string>)[n.id] ?? n.id} ${nombre(n.debit_m3h)} m³/h${n.recherche ? ' (après la recherche)' : ''}`).join(', ')}. Un changement bloque le suivant pendant {dureeJeuReel(c.centrale.delai_nappe_s)}.</p>
-          <p><b>Combustible</b> : toutes les lignes brûlent le stockage de la Centrale ({nombre(c.centrale.stock_kg_par_niveau)} kg par niveau, une journée d’une ligne Gen. I à pleine charge), chacune dans son ordre de priorité. Il ne se remplit jamais seul : le joueur le charge, ou un module de ravitaillement.</p>
+          <p><b>Autonomie</b> : les heures avant qu’une chaudière s’arrête. Chaque combustible compte à son propre débit, l’un après l’autre (D1543).</p>
+          <p><b>Combustible</b> : toutes les lignes brûlent le stockage de la Centrale ({nombre(c.centrale.stock_kg_par_niveau)} kg par niveau, une journée d’une ligne Gen. I à pleine charge), chacune dans son ordre de priorité. Il ne se remplit jamais seul : le joueur le charge, ou un module de ravitaillement. « À faire » prévient à moins de {AUTONOMIE_COURTE_H} h d’autonomie ; si l’Entrepôt n’a rien à charger, son bouton ouvre LePlein, où « Le plein » met au panier ce que la Centrale peut prendre (D1524).</p>
           <p><b>Abonnements</b> : la part d’eau et de gaz de la Régie se règle ligne par ligne. L’eau complète celle des pompes ; le gaz brûle avant le combustible chargé, sans chauffer plus d’eau ; l’électricité ajoute ses MW. Chaque changement est immédiat, puis bloqué pendant {dureeJeuReel(c.centrale.delai_abonnement_s)}.</p>
         </article>
         <article id="wiki-reseaux">
@@ -699,13 +720,13 @@
           <p><b>S’abonner</b> à la Régie fait aussi quitter le programme, tout de suite et pour toujours. La prise en main ne fait plus prendre d’abonnement : on apprend d’abord à faire tourner sa Centrale.</p>
         </article>
         <article id="wiki-excavation">
-          <h4>Excavation<small>D279 · D282 · D887 · D988 · D993 · D994 · D1107 · D1332 · D1624</small></h4>
+          <h4>Excavation<small>D279 · D282 · D887 · D988 · D993 · D994 · D1107 · D1332 · D1557 · D1624</small></h4>
           <img class="banniere" src={BANNIERES.foreuse} alt="" loading="lazy" />
-          <p>Lignes : 1 au niveau 0 et 1, puis {c.production.foreuse.cases_base} + niveau / {c.production.foreuse.cases_tous_les}. {c.production.foreuse.robots_par_case} robots par ligne ({c.production.foreuse.places_niveau_0} au niveau 0). Chaque ligne puise dans le sous-sol (tout le monde l’a) ou dans un des deux gisements de la base, ceux de son emplacement : un de volume, un rare (une roche chacun, inépuisables ; ceux des voisins restent secrets ; aucun pour l’instant).</p>
+          <p>Lignes : {c.production.foreuse.cases_base} au départ, une de plus tous les {c.production.foreuse.cases_tous_les} niveaux ; <b>un ROBX par ligne</b>. Entre deux lignes, chaque niveau du bâtiment donne +{pourcent(c.production.foreuse.robot_par_niveau * 100)} de débit à tous ses robots. Chaque ligne puise dans le sous-sol (tout le monde l’a) ou dans un des deux gisements de la base, ceux de son emplacement : un de volume, un rare (une roche chacun, inépuisables ; ceux des voisins restent secrets ; aucun pour l’instant).</p>
           <p>La quantité ne dépend que des robots de la ligne. Chaque roche donne 40 % de minerai exotique, la roche brute du sous-sol 70 %.</p>
-          <p><b>Profondeur</b> : chaque ligne choisit dans ses Réglages sa source, puis sa profondeur parmi celles ouvertes (un seul délai de {dureeJeuReel(c.production.foreuse.delai_source_s)} pour les deux). Chaque profondeur a un plafond, partagé par les lignes qui y creusent la même source (un ROBX Gen I tire 10 m³/h, soit {nombre(c.production.foreuse.profondeur.kg_par_m3, 1)} kg par m³) : sous-sol {c.production.foreuse.profondeur.sous_sol.map((n) => `à −${n.m} m ${nombre(n.plafond_m3h)} m³/h`).join(', ')} (la même roche brute à tous les étages, 1 m³/h par mètre ; les plafonds s’ajoutent, d’une ligne à l’autre) ; chaque gisement {c.production.foreuse.profondeur.gisement.map((n) => `${n.m === 0 ? 'en surface' : `à −${n.m} m`} ${nombre(n.plafond_m3h)} m³/h`).join(', ')}.</p>
-          <p>Une <b>recherche</b> (choisie au <b>Labo</b>, qu’il faut monter au niveau 1 ; ses composants s’y réunissent ; ou à l’Entrepôt ; aussi depuis l’encadré de l’Excavation ou de la Centrale ; une à la fois) se réalise au <b>Chantier</b> : il y faut des robots ouvriers, ceux de l’inventaire (rendus à la fin) ou loués à Agency ({nombre(c.metropole.locations.ouvrier_recherche_tx)} TX le robot) ; elle dure moins quand le Chantier monte de niveau.</p>
-          <p>Elle ouvre une profondeur de plus aux Réglages des lignes, et les nappes profondes des pompes. Pendant la prise en main, pas de plafond, et le sous-sol donne du {nomObjet(c.production.foreuse.objet).toLowerCase()}. Chaque robot posé tourne et occupe 1 CPU ; il ne compte pas dans le stockage. <b>Répartir les lignes</b> (encadré de l’Excavation) place d’un clic chaque ligne du sous-sol là où il reste le plus à prendre sous les plafonds.</p>
+          <p><b>Profondeur</b> : chaque ligne choisit dans ses Réglages sa source, puis sa profondeur parmi celles ouvertes (un seul délai de {dureeJeuReel(c.production.foreuse.delai_source_s)} pour les deux). Chaque profondeur a un plafond, partagé par les lignes qui y creusent la même source (un ROBX Gen I tire {nombre(c.production.foreuse.robx[0].kg_h / c.production.foreuse.profondeur.kg_par_m3)} m³/h, soit {nombre(c.production.foreuse.profondeur.kg_par_m3, 1)} kg par m³) : sous-sol {c.production.foreuse.profondeur.sous_sol.map((n) => `à −${n.m} m ${nombre(n.plafond_m3h)} m³/h`).join(', ')} (la même roche brute à tous les étages, 1 m³/h par mètre ; les plafonds s’ajoutent, d’une ligne à l’autre) ; chaque gisement {c.production.foreuse.profondeur.gisement.map((n) => `${n.m === 0 ? 'en surface' : `à −${n.m} m`} ${nombre(n.plafond_m3h)} m³/h`).join(', ')}.</p>
+          <p>Une <b>recherche</b> (choisie au <b>Labo</b>, qu’il faut monter au niveau 1 ; ses composants s’y réunissent ; ou à l’Entrepôt ; aussi depuis l’onglet Niveau de l’Excavation ou depuis la Centrale ; une à la fois) se réalise au <b>Chantier</b> : il y faut des robots ouvriers, ceux de l’inventaire (rendus à la fin) ou loués à Agency ({nombre(c.metropole.locations.ouvrier_recherche_tx)} TX le robot) ; elle dure moins quand le Chantier monte de niveau.</p>
+          <p>Elle ouvre une profondeur de plus aux Réglages des lignes, et les nappes profondes des pompes. Pendant la prise en main, pas de plafond, et le sous-sol donne du {nomObjet(c.production.foreuse.objet).toLowerCase()}. Chaque robot posé tourne et occupe 1 CPU ; il ne compte pas dans le stockage. <b>Répartir les lignes</b> (onglet Niveau de l’Excavation) place d’un clic chaque ligne du sous-sol là où il reste le plus à prendre sous les plafonds.</p>
           <table>
             <thead><tr><th>Recherche</th><th>Prix</th><th>Robots</th><th>Durée</th><th>Composants</th></tr></thead>
             <tbody>
@@ -749,10 +770,11 @@
           </table>
         </article>
         <article id="wiki-raffinerie">
-          <h4>Raffinerie<small>D1100 · D1153 · D1197 · D1612</small></h4>
+          <h4>Raffinerie<small>D1100 · D1153 · D1197 · D1522 · D1612</small></h4>
           <img class="banniere" src={BANNIERES.raffinerie} alt="" loading="lazy" />
           <p><b>Entrée et Sortie</b> : les bâtiments qui transforment (Raffinerie, Façonneuse, Assembleuse, Constructeur, Chantier, Fusionneur, Recycleur) ont deux stockages de même capacité. L’Entrée se ravitaille depuis l’Entrepôt, la Sortie se vide vers lui ; Sortie pleine, la Raffinerie s’arrête. L’Assembleuse, le Constructeur et le Chantier ne prennent que les matières du plan lancé.</p>
           <p>Raffinerie : {nombre(c.production.raffinerie.base_kg_h)} kg/h par ligne au niveau 1, +{pourcent(c.production.raffinerie.par_niveau * 100)} par niveau ; une ligne de plus tous les {c.production.raffinerie.lignes_tous_les} niveaux. Chaque ligne traite une roche brute chargée ou le minerai brut chargé (une roche se traite à {pourcent(c.production.raffinerie.part_roches * 100)} du débit, bien plus lentement ; {c.production.raffinerie.sortie.map((p) => `${nomObjet(p.objet)} ${pourcent(p.part * 100)}`).join(', ')}). Elle traite aussi {(c.production.raffinerie.matiere ?? []).map((m) => `le ${nomObjet(m.entree).toLowerCase()} (${m.sortie.map((p) => `${nomObjet(p.objet)} ${pourcent(p.part * 100)}`).join(', ')})`).join(' ; ')} : c’est ainsi qu’on fabrique le carburant. Les minerais qui en sortent restent dans son stockage : on les vide vers l’Entrepôt. Les roches chargées forment une file, qu’on réordonne. Un <b>{nomObjet(c.production.file_ateliers.bras)}</b> posé ici recharge toute la roche de l’Entrepôt quand la file est finie, et range les minerais.</p>
+          <p>À l’arrêt avec au moins une heure de roche en attente, elle apparaît dans « À faire » ; un clic y envoie la roche de l’Entrepôt et celle de l’Excavation (D1522).</p>
         </article>
         <article id="wiki-fonderie">
           <h4>Fonderie<small>D1148 · D1153 · D1176 · D1609 · D1610</small></h4>
@@ -772,8 +794,22 @@
           <p><b>Plusieurs lignes en même temps</b> : si une ligne tourne déjà, <b>Produire en même temps</b> lance la suivante avec sa propre commande. Chaque ligne qui produit, la première comprise, coûte selon sa configuration et pendant toute la fabrication : les MW de ses machines et 1 CPU par machine qui travaille (les tapis, ponts, tuyaux et la Poubelle ne comptent pas) ; sa durée suit ses coulées et la quantité demandée. La page montre l’avancement de chacune. Deux lignes qui demandent la même machine attendent leur tour si le colon n’en a pas assez.</p>
           <p>S'il manque du CPU, les lignes ralentissent ; les robots de l'Excavation tournent toujours, et le Commandement s'use.</p>
         </article>
+        <article id="wiki-epreuves">
+          <h4>Montages des Workers<small>D1525 · D1529 · D1549</small></h4>
+          <p>Les épreuves de la ligue Worker, à l’EDG de la Capitale : celle de la semaine est l’une d’elles, les autres servent d’entraînement. {c.epreuves.epreuve.length} pièces à sortir avec des machines prêtées, sur un petit plateau. Rien n’est produit et rien n’est consommé. Les {c.epreuves.ouvertes} premières épreuves non réussies sont ouvertes.</p>
+          <p>Le serveur rejoue le test de la Façonneuse ({c.faconneuse_lignes.coulees_test} coulées). Trois médailles par épreuve : <b>rapide</b> (cycles), <b>sans perte</b> (métal perdu) et <b>compacte</b> (cases). La meilleure valeur de chacune compte, tous montages confondus : elles se gagnent en plusieurs fois.</p>
+          <p>Réussite : {nombre(c.epreuves.epreuve[0].tx)} à {nombre(Math.max(...c.epreuves.epreuve.map((e) => e.tx)))} TX ; médaille : {nombre(c.epreuves.medaille_tx)} TX ; chacune payée une seule fois, {nombre(c.epreuves.epreuve.reduce((n, e) => n + e.tx + 3 * c.epreuves.medaille_tx, 0))} TX en tout. Les <b>records du système</b> : par épreuve réussie, la meilleure valeur de chaque mesure parmi tous les colons de toutes les planètes, et qui la tient. Rien n’est payé pour un record. Toutes les médailles sont gagnables avec les machines prêtées (vérifié par les tests).</p>
+          <table>
+            <thead><tr><th>Pièce</th><th>Plateau</th><th>Cycles</th><th>Perte</th><th>Cases</th><th>TX</th></tr></thead>
+            <tbody>
+              {#each c.epreuves.epreuve as e (e.piece)}
+                <tr><td>{c.faconneuse_lignes.piece.find((p) => p.id === e.piece)?.nom ?? e.piece}</td><td>{e.plateau[0]} × {e.plateau[1]}</td><td>{e.cycles}</td><td>{pourcent(e.perte * 100)}</td><td>{e.cases}</td><td>{nombre(e.tx)}</td></tr>
+              {/each}
+            </tbody>
+          </table>
+        </article>
         <article id="wiki-assembleuse">
-          <h4>Assembleuse<small>D1149 · D1157 · D1602 · D1607 · D1611 · D1613 · D1614 · D1616 à D1622 · D1632 à D1634</small></h4>
+          <h4>Assembleuse<small>D1149 · D1157 · D1602 · D1607 · D1611 · D1613 · D1614 · D1616 à D1622 · D1632 à D1634 · D1636</small></h4>
           <p>Le troisième maillon de la chaîne. En kit chez Agency (ligue Worker), {nombre(c.batiments.batiment.find((b) => b.id === 'assembleuse')?.c0_mw ?? 0)} MW. Elle assemble les pièces de la Façonneuse en composants, munitions, modules et machines : {nombre(c.production.assembleuse.base_par_h)} assemblages par heure (+{nombre(c.production.assembleuse.par_niveau * 100)} % par niveau) sur chacune de ses lignes, une de plus tous les {c.production.assembleuse.lignes_tous_les} niveaux. Un assemblage long compte pour plusieurs.</p>
           <p><b>Programme des bras</b> : chaque produit (sauf le composite) peut avoir le sien, sur un plateau de {c.programmes.regles.largeur} × {c.programmes.regles.hauteur} cases. Le joueur pose des bras, des rails, des tapis et des outils ({c.programmes.outils.rail} rails, {c.programmes.outils.tapis} tapis, {c.programmes.outils.soudeuse} Soudeuses, {c.programmes.outils.visseuse} Visseuses, {c.programmes.outils.perceuse} Perceuses, {c.programmes.outils.remplisseuse} Remplisseuses), puis donne à chaque bras un ordre par pas : saisir, lâcher, allonger, raccourcir, avancer ou reculer sur le rail. La pièce de base passe d’outil en outil ; les autres s’y soudent ou s’y vissent ; la Remplisseuse verse les matières en vrac. {c.programmes.regles.bras} bras, un de plus au niveau {c.programmes.regles.bras_aux_niveaux.join(', ')} ; un tour a {c.programmes.regles.longueur_max} pas au plus, et un bras peut commencer quelques tours après les autres. Le programme est accepté quand il sort {c.programmes.regles.essai} objets conformes d’affilée ; le serveur le rejoue.</p>
           <p>Sans programme, c’est le montage d’usine, à un seul bras. Le temps d’un objet suit le nombre de pas par pièce, comparé à l’usine, sans descendre sous {nombre(c.programmes.regles.temps_min * 100)} % de son temps. Un montage à deux bras tout prêt se pose d’un clic ; faire mieux demande de le monter soi-même. Étoiles : {c.programmes.regles.etoiles.map((x) => `${nombre(x * 100)} %`).join(', ')} du temps d’usine ; elles donnent {c.programmes.regles.objets_en_plus_pct.map((x) => `${nombre(x)} %`).join(', ')} d’objets en plus avec les mêmes pièces. Au téléphone, le joueur regarde la ligne tourner et choisit entre l’usine, les deux bras et son programme fait sur PC.</p>
@@ -783,6 +819,7 @@
           <p><b>La vente et les ateliers</b> : chez Sellr, « Tout cocher » laisse à l’Entrepôt ce que les ateliers vont prendre, ce que les compagnies ont commandé et les réserves tenues par un Bras chargeur. Le colon peut toujours vendre ces objets en les cochant lui-même.</p>
           <p><b>{nomObjet(c.production.file_ateliers.bras)}</b> : posé à l’atelier, il range à l’Entrepôt ce qui est fini, au fur et à mesure. Les pièces de la Façonneuse servent alors à l’Assembleuse, et ses composants au Constructeur, sans personne. Sans lui, la Sortie se vide à la main.</p>
           <p><b>Commandes des compagnies</b> (ligue Worker) : {c.production.commandes_jour.rang.length} à la fois, sur la page de la Façonneuse, de l’Assembleuse et du Constructeur ({c.production.commandes_jour.rang.map((x) => `${x.jours} jour${x.jours > 1 ? 's' : ''}, ${nombre(x.prime_pct)} % de plus que Sellr`).join(' ; ')}). Elles ne demandent que ce que la base sait faire, et leur taille suit la roche que l’Excavation sort. La plus longue ajoute un lot : {c.production.commandes_jour.lot.map((l) => `${nombre(l.quantite)} ${nomObjet(l.objet).toLowerCase()}`).join(', ')}. Livrée, une commande est remplacée à la publication suivante ({c.metropole.commandes.publication_h} h UTC) ; pas livrée, elle disparaît à son terme, sans pénalité.</p>
+          <p><b>Commandes spéciales</b> (ligue Worker) : tous les {c.speciales.regles.jours} jours, une par atelier (Façonneuse, Assembleuse, Constructeur), les mêmes pour tous les Workers de la planète. Une compagnie prête son matériel et demande un prototype, avec une contrainte : machine en panne, métal imposé, aucune perte, un seul bras, plateau à moitié pris par une cuve. Rien n’est pris au colon et son montage sauvegardé ne bouge pas. Une, deux ou trois étoiles selon le résultat, chacune payée une seule fois : {c.speciales.regles.valeur_tx.map((v) => `${nombre(v)} TX`).join(', ')} par kilo de roche que l’Excavation sort en une heure. Le colon peut faire mieux jusqu’au terme ; pas rendue, elle disparaît sans pénalité. {c.speciales.speciale.length} commandes tournent ({['faconneuse', 'assembleuse', 'constructeur'].map((b) => c.speciales.speciale.filter((x) => x.batiment === b).length).join(', ')}) ; un prototype à trois étoiles existe pour chacune. Au téléphone, seule celle du Constructeur se monte.</p>
           <p><b>Garder en stock</b> : avec un Bras chargeur, un atelier tient une réserve d’un produit. Quand le stock tombe sous {c.production.file_ateliers.consigne_pct} % de la réserve et que l’atelier est libre, il en refait. {c.production.file_ateliers.consignes} réserves par atelier, une de plus tous les {c.production.file_ateliers.consignes_tous_les} niveaux.</p>
           {@render recettesAtelier(c.production.assembleuse.recette.filter((r) => !r.id.startsWith('plan_')))}
         </article>
@@ -910,10 +947,10 @@
           <p>On peut <b>surcharger</b> la soute, jusqu’à {nombre(c.flottes.regles.surcharge_soute_pct ?? 0)} % de plus ; pleine, une flotte <b>ramasse</b> quand même, en surcharge. Comme un bâtiment, elle perd alors {nombre(c.batiments.regles.surcharge_malus_pct)} % d’état par tranche de {pourcent(c.batiments.regles.surcharge_tranche * 100)} en trop, et autant de vitesse (elle en garde au moins {nombre(c.flottes.vitesse.surcharge_plancher_pct)} %). La Cuve, elle, ne déborde jamais : le liquide en trop est perdu. Un clic sur un objet de la soute ouvre sa fiche : on en <b>jette</b> la quantité voulue, il est perdu ; les déchets, seulement loin de la base et des villes.</p>
         </article>
         <article id="wiki-equipage">
-          <h4>Équipiers<small>D1449</small></h4>
+          <h4>Équipiers<small>D1449, D1564</small></h4>
           <p>Un équipier au poste de Navigation allume sa compétence pendant les trajets, et fatigue ; à 0 % de forme, elle s’éteint jusqu’au repos à la base ({nombre(c.flottes.equipage.repos_pct_h)} points par heure). Le pilote fait rouler la flotte {nombre(c.flottes.equipage.vitesse_pct)} % plus vite et perd {nombre(c.flottes.equipage.fatigue_navigation_pct_h)} points par heure ; le cartographe repère à {nombre(c.flottes.equipage.rayon_cartographie_u * c.flottes.regles.km_par_u, 1)} km du chemin et en perd {nombre(c.flottes.equipage.fatigue_cartographie_pct_h)}.</p>
-          <p>Savanah tente sa chance tous les {nombre(c.flottes.interet.pas_u * c.flottes.regles.km_par_u)} km de trajet, {nombre(c.flottes.interet.chance_pct)} % à chaque fois, et chaque trouvaille la fatigue de {nombre(c.flottes.interet.fatigue_pct)} points : une sortie de 20 km donne un spot plus d’une fois sur deux, une de 60 km presque toujours. Elle doit être <b>au poste de Navigation, compétence allumée</b>.</p>
-          <p>Ce qu’il repère n’est qu’à lui pendant {duree(c.flottes.interet.prive_s)}, puis à tous, et disparaît après {duree(c.flottes.interet.duree_s)}.</p>
+          <p>Savanah tente sa chance tous les {nombre(c.flottes.interet.pas_u * c.flottes.regles.km_par_u)} km de trajet, {nombre(c.flottes.interet.chance_pct)} % à chaque fois, et chaque trouvaille la fatigue de {nombre(c.flottes.interet.fatigue_pct)} points : une sortie de 20 km donne un spot plus d’une fois sur deux, une de 60 km presque toujours. Elle doit être <b>au poste de Navigation, compétence allumée</b>. Sous {nombre(c.flottes.interet.fatigue_pct)} % de forme, elle n’a plus de quoi payer une trouvaille : elle est épuisée et ne trouve rien (D1564). Ce que voient les autres colons porte leur nom, pas le sien.</p>
+          <p>Ce qu’il repère n’est qu’à lui pendant {duree(c.flottes.interet.prive_s)}, puis à tous, et disparaît après {duree(c.flottes.interet.duree_s)}. Une flotte arrêtée sur une trouvaille ou sur le lieu d’une mission apparaît dans « À faire » : un clic ramasse et rentre, ou charge et part livrer (D1521).</p>
           <table>
             <thead><tr><th></th><th>Équipier</th><th>Compétence</th></tr></thead>
             <tbody>
@@ -1038,6 +1075,18 @@
           <h4>Munitions des tourelles<small>D1435</small></h4>
           <p>Toutes les tourelles tirent des munitions de leur famille : {c.flottes.tourelles.famille.map((f) => nomObjet(`munitions_${f.id}`)).join(', ')}. Une tourelle en prend {nombre(c.flottes.tourelles.munitions_kg)} kg par combat, dans le stockage du <b>Périmètre</b> (celles de l’Entrepôt ne servent pas ; un bouton du Périmètre y charge tout ce que l’Entrepôt en a) ou dans la soute de sa flotte (véhicule) ; sans, elle ne tire pas. Les <b>Workers</b> les fabriquent à l’Assembleuse ; Defense Steel en vend aussi à la Métropole, plus cher ({nombre(c.flottes.tourelles.munitions_achat, 1)} TX / kg).</p>
           <p>Les tourelles Gen 0 trouvées à l’arrivée ont encore {nombre(c.depart.arrivee.munitions_magique_kg)} kg de M-Magique. Les munitions des bastions (« Munitions ») se fabriquent aussi chez les Workers.</p>
+        </article>
+        <article id="wiki-imprevus">
+          <h4>Imprévus<small>D1537</small></h4>
+          <p>Un par jour réel (heure de Paris), montré quand le joueur revient dans le jeu : à l’ouverture de la page, ou après dix minutes d’absence. Jamais empilés : absent trois jours, il en trouve un. Il attend sans date limite. Aucun pendant la prise en main ni avant la première horde.</p>
+          <p>{c.incidents.incident.length} imprévus, deux ou trois réponses chacun. Le prix, le gain et les chances sont écrits sur le bouton ; une réponse au moins ne coûte rien. Un imprévu ne revient pas avant {c.incidents.souvenir} autres. Les montants en TX et en vrac montent de {pourcent(c.incidents.par_niveau * 100)} par niveau de bâtiment de la colonie.</p>
+          <p>Le tirage est fait par le serveur au moment de la réponse. Chiffres dans <b>donnees/incidents.toml</b>, textes dans <b>fr.json</b> (jeu.incidents). PROVISOIRE.</p>
+        </article>
+        <article id="wiki-appeau">
+          <h4>Missions de l’Appeau<small>D1545</small></h4>
+          <p>Chez Preum’s, « {textes.jeu.front_appeau.titre} » : jusqu’à {c.front.appeau.propositions} bastions, les plus abîmés d’abord, et pour chacun un nid qui le presse (le plus proche de la base). Le colon réveille ce nid : une horde en part vraiment, prise à son stock, et devient la vague de la base. Pendant {nombre(c.front.appeau.repit_h)} h réelles, ce nid ne frappe plus le bastion.</p>
+          <p>Il faut la première horde passée, un Périmètre relié et sain, {c.front.appeau.tourelles_min} tourelles avec des munitions, aucune horde en vue, et {nombre(c.front.appeau.repos_h)} h depuis la dernière. Le trajet dure {nombre(c.front.appeau.trajet_max_h)} h au plus (au sol, sinon par les airs). La horde ordinaire suivante attend comme après toute attaque : la mission compte comme celle du jour. La horde fait {pourcent(c.front.appeau.ratio_defense * 100)} de ce que la défense tient ({pourcent(c.front.hordes.ratio_defense * 100)} pour une horde ordinaire) ; ses chances sont écrites avant d’accepter, et le combat se voit en replay.</p>
+          <p>Prime : {nombre(c.front.appeau.prime_tx)} TX, {pourcent(c.front.appeau.par_niveau * 100)} de plus par niveau de la colonie, et {c.front.appeau.reputation} de réputation. Si la horde passe : {pourcent(c.front.appeau.part_passee * 100)} de la prime. Un nid réveillé par un colon ne peut pas l’être par un autre avant la fin du répit. PROVISOIRE.</p>
         </article>
         <article id="wiki-missiles">
           <h4>Missiles<small>D982 · D1339</small></h4>
@@ -1221,6 +1270,7 @@
         <article id="wiki-iris">
           <h4>L’Iris</h4>
           <p><b>Hyperespace</b> : sur la page d’une flotte, ce bouton est à côté de « Voir sur la carte ». Il ouvre les destinations. Grisé, il dit pourquoi quand on le touche : rien à bord ne vole, un Logistique (il passe l’Iris), une station, ou la flotte est en route.</p>
+          <p><b>Saut court</b> (D1563) : les planètes tournent autour d’Hélia, et la vue Espace les montre à leur vraie place. La durée d’un saut est la distance entre les deux planètes au moment du départ. Quand elles se croisent, le saut est court : {duree(fenetreSaut('aliare', 0)?.mini ?? fenetreSaut('teide', 0)?.mini ?? 0)} au plus près, contre 2 à 3 h quand l’étoile les sépare. Teide croise Aliare toutes les 22 h et Celean toutes les 26 h ; Aliare et Celean se croisent toutes les 12 h, d’un peu plus loin. La fenêtre dure 3 à 4 h et se décale chaque jour : c’est le moment de partir piller, ou de se méfier. La vue Espace trace alors un arc vert entre les deux planètes, et le bouton Hyperespace de la flotte passe au vert.</p>
           <p>L’<b>Iris</b>, porte de la Capitale (pictogramme doré à lames, visible seulement de tout près, en K42) : une flotte faite <b>seulement de véhicules Logistique</b>, arrêtée devant, passe vers une Métropole d’une autre planète en {duree(c.capitale.iris.duree_s)}, sans voler ni carburant, pour {nombre(c.capitale.iris.peage_tx)} TX. Passage officiel : pas d’alerte, pas d’interception. Le Logistique ne saute pas dans l’hyperespace : c’est sa seule route vers les autres planètes.</p>
           <p>Retour par l’Iris depuis l’escale, péage payé dans la monnaie de cette planète (bureau de change).</p>
         </article>
@@ -1262,7 +1312,8 @@
         <section class="chapitre" id="wiki-chapitre-ligues">
         <h3>Ligues et trains</h3>
         <article id="wiki-ligues">
-          <h4>Les cinq ligues<small>D944</small></h4>
+          <h4>Les cinq ligues<small>D944 · D1552</small></h4>
+          <p>Le colon choisit la sienne à la Chambre de Commerce de la Capitale dès le Commandement <b>niveau {c.ligues.niveau_commandement}</b>, et peut en changer tous les {c.ligues.changement_jours} jours.</p>
           <table>
             <thead><tr><th>Ligue</th><th>Compagnie réservée</th><th>Frais de port</th><th>Débit</th><th>Butin</th><th>Délai entre raids</th><th>Offert à l’adhésion</th></tr></thead>
             <tbody>
@@ -1339,12 +1390,24 @@
           </table>
         </article>
         <article id="wiki-effort">
-          <h4>Guerre des drapeaux<small>D800 · D1422</small></h4>
-          <p>Chaque semaine, les planètes s’affrontent à la <b>guerre des drapeaux</b>. La gagnante a pendant {duree(c.capitale.effort.bonus_s)} +{nombre(c.capitale.effort.extraction_pct)} % d’extraction et +{nombre(c.capitale.effort.exotique_pct)} % sur le rachat de l’exotique. À la clôture, le Trésor public de chaque planète reçoit, de la première à la dernière : {c.capitale.effort.gains_tx.map((x) => nombre(x)).join(', ')} TX.</p>
+          <h4>Guerre des drapeaux<small>D800 · D1422 · D1550</small></h4>
+          <p>Le deuxième onglet de l’EDG, à la Capitale. Chaque semaine, les planètes s’affrontent à la <b>guerre des drapeaux</b>. Un raid réussi prend un drapeau, qui compte une fois rentré à la base. À la clôture, le Trésor public de chaque planète reçoit, de la première à la dernière : {c.capitale.effort.gains_tx.map((x) => nombre(x)).join(', ')} TX.</p>
+        </article>
+        <article id="wiki-epreuves-ligue">
+          <h4>Épreuves de ligue (EDG)<small>D1549 · D1550</small></h4>
+          <p>En plus de la guerre des drapeaux, sur la même semaine. Du mardi au lundi, les cinq ligues ont leur épreuve en même temps, la même pour tous ses colons sur toutes les planètes. Le jeu la fabrique à partir du numéro de la semaine et calcule ses trois objectifs en cherchant la meilleure réponse : ils sont toujours atteignables. Une étoile par objectif ; elles peuvent se gagner en plusieurs réponses, la meilleure valeur de chacune compte.</p>
+          <ul>
+            <li><b>Raider</b> : une flotte prêtée ({c.epreuves_ligue.assaut.budget} points, {c.epreuves_ligue.assaut.vehicules_max} véhicules au plus) contre une horde en rase campagne. Peu de salves, sans perte, peu de points.</li>
+            <li><b>Trader</b> : une tournée de {c.epreuves_ligue.tournee.etapes_max} marchés avec {nombre(c.epreuves_ligue.tournee.mise_tx)} TX et {nombre(c.epreuves_ligue.tournee.soute_kg)} kg de soute. Bénéfice, heures, routes dangereuses.</li>
+            <li><b>Worker</b> : l’une des pièces de l’Ordre à monter. Cycles, perte, cases.</li>
+            <li><b>Support</b> : radars, ateliers et ravitailleurs à placer pour couvrir les postes du front. Peu d’appuis, hors du feu, près de la base.</li>
+            <li><b>Logistic</b> : un train de {c.epreuves_ligue.convoi.wagons_max} wagons et des gares à livrer. Heures, carburant, retards.</li>
+          </ul>
+          <p>Tout colon peut essayer les cinq ; seul un colon de la ligue présente sa réponse, que le serveur rejoue. Chaque étoile de la semaine paie {nombre(c.epreuves_ligue.etoile_tx)} TX, une fois. Les étoiles des {c.epreuves_ligue.meilleurs} meilleurs colons de chaque ligue font le total de la planète. À la clôture, le Trésor public de chacune reçoit, de la première à la dernière : {c.epreuves_ligue.gains_tx.map((x) => nombre(x)).join(', ')} TX (rangs partagés à égalité, rien sans étoile), en plus de la somme des drapeaux. Chiffres dans <b>donnees/epreuves_ligue.toml</b>.</p>
         </article>
         <article id="wiki-institutions">
           <h4>Institutions de la Capitale<small>D984 · D1422</small></h4>
-          <p>Ses institutions en quatre menus. <i>Services</i> : Chambre de Commerce (les ligues), Floresance (les prêts), Régie des réseaux, Chantiers planétaires. <i>Service consultatif</i> : Preum’s (les missions et la commande du jour), Classements, Avis de recherche (les primes sur les pillards), EDG (les compétitions de la semaine, dont la guerre des drapeaux : à la clôture, le Trésor public de chaque planète reçoit {c.capitale.effort.gains_tx.map((x) => nombre(x)).join(', ')} TX de la première à la dernière).</p>
+          <p>Ses institutions en quatre menus. <i>Services</i> : Chambre de Commerce (les ligues), Floresance (les prêts), Régie des réseaux, Chantiers planétaires. <i>Service consultatif</i> : Preum’s (les missions et la commande du jour), Classements, Avis de recherche (les primes sur les pillards), EDG (les deux compétitions de la semaine : épreuves de ligue et guerre des drapeaux).</p>
           <p><i>Politique</i> : Parlement, Décrets et registre. <i>Bâtiments</i> : ses usines. Les kits des bâtiments sont chez Agency, à la Métropole.</p>
         </article>
         <article id="wiki-justice">
@@ -1545,7 +1608,7 @@
           <p>Prête, la horde part vers sa cible, et toute la planète la voit marcher sur la carte (couche Essaim), avec son chemin restant : la tête de bête dans son disque à pointes, la pointe vers où elle marche, son nom et son nombre d’unités dessous. Le cercle rouge autour est la zone qu’elle couvre : la place au sol de ses unités, selon leur classe ({Object.entries(c.front.hordes.emprise_u2).map(([k, v]) => `${k} ${nombre(v ?? 0)} u²`).join(', ')}), au moins {nombre(c.front.hordes.rayon_min_u / 10)} km de rayon ; plus pâle pour une horde aérienne.</p>
           <p><b>La croiser</b> : une horde terrestre qui passe sur une flotte au sol (à moins de {nombre(c.front.hordes.contact_u * 100)} m), arrêtée ou en route, l’attaque avec {nombre(c.front.hordes.attaque_pct)} % de chances, une seule fois. À côté de son chemin, même dans le cercle rouge, elle ne fait rien ; en vol non plus. Un vrai combat, avec son replay ; ses unités mortes manquent à sa cible.</p>
           <p><b>Biomasse</b> : chaque bête tuée en laisse de {nombre(c.front.hordes.biomasse_kg.kamikaze ?? 0, 1)} à {nombre(c.front.hordes.biomasse_kg.ruche ?? 0)} kg selon sa classe, dans la place libre de la flotte victorieuse, ou de l’Entrepôt quand la horde attaque la base.</p>
-          <p><b>Lui couper la route</b> : depuis sa fiche sur la carte, une flotte armée part l’attendre sur son chemin et la combat à coup sûr, horde aérienne comprise. Un <b>essaimage</b> anéanti ne refonde pas sa couvée, et aucun autre ne part avant {dureeJeuReel(c.flottes.combat.repousse_s)}. Une horde sur {nombre(100 / c.front.hordes.part_aerienne_pct)} environ est <b>aérienne</b> (seulement les unités volantes de la couvée, tout droit, {nombre(c.front.hordes.vitesse_air_u_h / 10)} km/h réels) ; les autres sont <b>terrestres</b> (les unités au sol, {nombre(c.front.hordes.vitesse_sol_u_h / 10)} km/h réels sur le coût des cases) et suivent les chemins de la saison, de la marée et des barrages, recalculés à chaque changement en route.</p>
+          <p><b>Lui couper la route</b> : depuis sa fiche sur la carte, une flotte armée part l’attendre sur son chemin et la combat à coup sûr, horde aérienne comprise. Un <b>essaimage</b> anéanti ne refonde pas sa couvée, et aucun autre ne part avant {dureeJeuReel(c.flottes.combat.repousse_s)}. Une horde sur {nombre(100 / c.front.hordes.part_aerienne_pct)} environ est <b>aérienne</b> (seulement les unités volantes de la couvée, dont une au moins frappe le sol, tout droit, {nombre(c.front.hordes.vitesse_air_u_h / 10)} km/h réels) ; les autres sont <b>terrestres</b> (les unités au sol, {nombre(c.front.hordes.vitesse_sol_u_h / 10)} km/h réels sur le coût des cases) et suivent les chemins de la saison, de la marée et des barrages, recalculés à chaque changement en route.</p>
           <p>Sans chemin au sol vers sa cible, seules les unités volantes de sa horde partent ; ses unités au sol restent dans son stock jusqu’à ce qu’un chemin existe. Une horde au sol qu’un barrage rompu coupe de sa cible <b>change de cible</b> : la plus proche qu’elle peut atteindre d’où elle est (un autre bastion en service si elle allait sur un bastion, sinon une autre base à sa portée, à sa mesure) ; s’il n’y en a aucune, elle passe quand même par son ancien chemin.</p>
         </article>
         <article id="wiki-cibles">

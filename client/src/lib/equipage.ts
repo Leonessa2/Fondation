@@ -29,6 +29,12 @@ export function formeDe(vue: VueBase, objet: string): number {
   return vue.etat.equipage?.[objet]?.forme ?? 100;
 }
 
+/** Trop fatigué pour travailler (D1564) : la cartographie demande de quoi payer une trouvaille. */
+export function epuise(catalogue: Donnees, vue: VueBase, objet: string): boolean {
+  const forme = formeDe(vue, objet);
+  return forme <= 0 || (ficheEquipier(catalogue, objet)?.competence === 'cartographie' && forme < catalogue.flottes.interet.fatigue_pct - 1e-6);
+}
+
 export function actif(vue: VueBase, objet: string): boolean {
   return vue.etat.equipage?.[objet]?.actif ?? true;
 }

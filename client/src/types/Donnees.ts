@@ -3,6 +3,7 @@ import type { CatalogueCuisine } from "./CatalogueCuisine";
 import type { CatalogueFaconneuse } from "./CatalogueFaconneuse";
 import type { CatalogueMontages } from "./CatalogueMontages";
 import type { CatalogueProgrammes } from "./CatalogueProgrammes";
+import type { CatalogueSpeciales } from "./CatalogueSpeciales";
 import type { FichierBatiments } from "./FichierBatiments";
 import type { FichierButins } from "./FichierButins";
 import type { FichierCapitale } from "./FichierCapitale";
@@ -25,7 +26,10 @@ import type { FichierRecyclage } from "./FichierRecyclage";
 import type { FichierRoches } from "./FichierRoches";
 import type { FichierSecurite } from "./FichierSecurite";
 import type { FichierTiki } from "./FichierTiki";
+import type { ReglesEpreuves } from "./ReglesEpreuves";
+import type { ReglesEpreuvesLigue } from "./ReglesEpreuvesLigue";
 import type { ReglesFront } from "./ReglesFront";
+import type { ReglesIncidents } from "./ReglesIncidents";
 
 /**
  * Tous les chiffres du jeu. C'est aussi le « catalogue » envoyé à l'interface.
@@ -38,7 +42,19 @@ planete: string, batiments: FichierBatiments, centrale: FichierCentrale, product
 /**
  * D1362 : le carnet de colonie et ses aides.
  */
-carnet: FichierCarnet, flottes: FichierFlottes, roches: FichierRoches, ligues: FichierLigues, dangers: FichierDangers, 
+carnet: FichierCarnet, 
+/**
+ * D1525 : les épreuves de montage de l'Ordre des Bénédictrices, à la Capitale.
+ */
+epreuves: ReglesEpreuves, 
+/**
+ * D1549 : l'épreuve de la semaine de chaque ligue.
+ */
+epreuves_ligue: ReglesEpreuvesLigue, 
+/**
+ * D1537 : les imprévus de la colonie.
+ */
+incidents: ReglesIncidents, flottes: FichierFlottes, roches: FichierRoches, ligues: FichierLigues, dangers: FichierDangers, 
 /**
  * Les événements publics de la planète (D636).
  */
@@ -90,4 +106,8 @@ montages: CatalogueMontages,
 /**
  * D1632 : le jeu des bras de l'Assembleuse.
  */
-programmes: CatalogueProgrammes, };
+programmes: CatalogueProgrammes, 
+/**
+ * D1636 : les commandes spéciales de la ligue Worker (`donnees/speciales.toml`).
+ */
+speciales: CatalogueSpeciales, };

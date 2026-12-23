@@ -45,6 +45,22 @@ pub enum Evenement {
         #[serde(default)]
         biomasse_kg: f64,
     },
+    /// D1537 : un imprévu, la réponse du joueur, et ce qui est arrivé.
+    Incident {
+        id: String,
+        option: String,
+        issue: usize,
+        /// Gagnés, moins ce que la réponse a coûté.
+        #[ts(type = "number")]
+        tx: i64,
+    },
+    /// D1545 : la horde d'un nid réveillé pour soulager ce bastion est passée ; la Capitale a payé.
+    NidReveille {
+        bastion: usize,
+        repoussee: bool,
+        #[ts(type = "number")]
+        tx: i64,
+    },
     /// Une vague de l'Essaim est arrivée sur la base (D607).
     Vague {
         repoussee: bool,

@@ -25,9 +25,7 @@
     VERBES,
     versions,
   } from '../../lib/cuisine';
-  import { cheminCompagnie } from '../../lib/ecrans';
   import { duree, nombre, remplir } from '../../lib/format';
-  import Lien from '../../lib/Lien.svelte';
   import { rangeesLignes } from '../../lib/lignes';
   import textes from '../../textes/fr.json';
   import type { MontageCuisine } from '../../types/MontageCuisine';
@@ -161,7 +159,6 @@
           </div>
         {/each}
       </div>
-      <Lien vers={cheminCompagnie(regles.compagnie)} classe="btn">{t.enseigne}</Lien>
       <p class="note">{t.machines_note}</p>
     </Panneau>
     <Panneau titre={tl.stockage}>

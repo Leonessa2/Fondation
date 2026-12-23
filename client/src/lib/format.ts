@@ -96,15 +96,34 @@ export function tauxFixe(valeur: number): string {
   return (Math.abs(valeur) < 1 ? tauxFinFixe : tauxGrosFixe).format(valeur);
 }
 
+/** « 1 véhicule(s) » → « 1 véhicule », « 3 escouade(s) morte(s) » → « 3 escouades mortes » : chaque « (s) » suit le dernier
+ *  nombre écrit avant lui. */
+function accorder(texte: string): string {
+  if (!texte.includes('(s)')) return texte;
+  let plusieurs = true;
+  return texte.replace(/\d[\d\u00a0\u202f]*(?:,\d+)?|\(s\)/g, (bout) => {
+    if (bout === '(s)') return plusieurs ? 's' : '';
+    plusieurs = Number(bout.replace(/[\u00a0\u202f]/g, '').replace(',', '.')) >= 2;
+    return bout;
+  });
+}
+
 const VOYELLE = /^[aeiouyàâéèêëîïôöûü]/i;
 export function remplir(phrase: string, valeurs: Record<string, string | number>): string {
   // D1452 : « de {nom} » s'élide devant une voyelle : « d’Aliare », « d’Ilsa ».
-  return phrase.replace(/\b([Dd])e \{(\w+)\}|\{(\w+)\}/g, (trou, d: string | undefined, apresDe: string, seule: string) => {
+  const plein = phrase.replace(/\b([Dd])e \{(\w+)\}|\{(\w+)\}/g, (trou, d: string | undefined, apresDe: string, seule: string) => {
     const cle = d === undefined ? seule : apresDe;
     if (!(cle in valeurs)) return trou;
     const valeur = String(valeurs[cle]);
     return d === undefined ? valeur : VOYELLE.test(valeur) ? `${d}’${valeur}` : `${d}e ${valeur}`;
   });
+  // « 1 point d'état », « 0,4 point » : le pluriel commence à deux.
+  return accorder(plein).replace(/(?<![\d,.])([01](?:,\d+)?)([ \u00a0\u202f])points\b/g, '$1$2point');
+}
+
+/** « 1 point », « 1,6 point », « 2 points » : le pluriel commence à deux. */
+export function points(n: number, decimales = 1): string {
+  return `${nombre(n, decimales)} ${Math.abs(n) >= 2 ? 'points' : 'point'}`;
 }
 
 /** « de Teide », « d’Aliare » : la préposition devant un nom propre. */

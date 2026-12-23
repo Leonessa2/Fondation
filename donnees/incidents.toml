@@ -1,0 +1,255 @@
+# D1537 (premium, 22/12 : « à mon retour, rien ne m'attend ») : les imprévus de la colonie. D1546
+# (Preda, 22/12 : « une fois par jour, lors de la reconnexion ») : un par jour réel (heure de Paris), à son retour dans le jeu,
+# jamais empilés : absent trois jours, il en trouve un. Chaque réponse
+# dit d'avance ce qu'elle coûte, ce qu'elle rapporte et ses chances ; une au moins ne coûte rien. Aucune n'est un piège : elles
+# servent des façons de jouer différentes. Les montants en TX et en vrac montent de par_niveau par niveau de la colonie.
+# issue : ce qui arrive (pct : ses chances, 100 par défaut) ; tx, objets : gagnés ; degats_pct : points de dégâts pris (négatif :
+# réparés) ; centrale : la Centrale est remise à neuf.
+# batiment : l'imprévu ne se propose que si la colonie a ce bâtiment. PROVISOIRE : tous les chiffres, décidés par Claude.
+souvenir = 6
+par_niveau = 0.01
+
+[[incident]]
+id = "cargo_en_panne"
+[[incident.option]]
+id = "depanner"
+cout_objets = { carburant = 100.0 }
+[[incident.option.issue]]
+tx = 220
+[[incident.option]]
+id = "racheter"
+cout_tx = 200
+[[incident.option.issue]]
+objets = { plaque = 25.0, fil = 12.0 }
+[[incident.option]]
+id = "laisser"
+[[incident.option.issue]]
+
+[[incident]]
+id = "oeufs"
+batiment = "foreuse"
+[[incident.option]]
+id = "bruler"
+cout_objets = { carburant = 60.0 }
+[[incident.option.issue]]
+objets = { biomasse = 60.0 }
+[[incident.option]]
+id = "vendre"
+[[incident.option.issue]]
+pct = 65.0
+tx = 420
+[[incident.option.issue]]
+pct = 35.0
+degats_pct = 5.0
+[[incident.option]]
+id = "ignorer"
+[[incident.option.issue]]
+pct = 50.0
+[[incident.option.issue]]
+pct = 50.0
+degats_pct = 3.0
+
+[[incident]]
+id = "meteorite"
+[[incident.option]]
+id = "fondre"
+[[incident.option.issue]]
+objets = { ferrite = 120.0, cuprite = 70.0 }
+[[incident.option]]
+id = "vendre"
+[[incident.option.issue]]
+tx = 200
+[[incident.option]]
+id = "ouvrir"
+[[incident.option.issue]]
+pct = 50.0
+tx = 480
+[[incident.option.issue]]
+pct = 50.0
+degats_pct = 3.0
+
+[[incident]]
+id = "benedictrice"
+[[incident.option]]
+id = "donner"
+cout_objets = { plaque = 12.0 }
+[[incident.option.issue]]
+centrale = true
+degats_pct = -10.0
+[[incident.option]]
+id = "ouvrir"
+[[incident.option.issue]]
+pct = 60.0
+centrale = true
+[[incident.option.issue]]
+pct = 40.0
+degats_pct = 5.0
+[[incident.option]]
+id = "congedier"
+[[incident.option.issue]]
+
+[[incident]]
+id = "colporteur"
+batiment = "perimetre"
+[[incident.option]]
+id = "acheter"
+cout_tx = 120
+[[incident.option.issue]]
+pct = 70.0
+objets = { munitions_magique = 200.0, plaque = 15.0 }
+[[incident.option.issue]]
+pct = 30.0
+objets = { calcaire = 200.0 }
+[[incident.option]]
+id = "denoncer"
+[[incident.option.issue]]
+tx = 110
+[[incident.option]]
+id = "laisser"
+[[incident.option.issue]]
+
+[[incident]]
+id = "mise_a_jour"
+batiment = "foreuse"
+[[incident.option]]
+id = "installer"
+[[incident.option.issue]]
+objets = { robx_1 = 1.0 }
+degats_pct = 5.0
+[[incident.option]]
+id = "reporter"
+[[incident.option.issue]]
+pct = 70.0
+[[incident.option.issue]]
+pct = 30.0
+degats_pct = 2.0
+[[incident.option]]
+id = "revendre"
+[[incident.option.issue]]
+tx = 100
+
+[[incident]]
+id = "mineurs"
+[[incident.option]]
+id = "heberger"
+cout_tx = 80
+[[incident.option.issue]]
+objets = { minerai_brut = 420.0 }
+[[incident.option]]
+id = "atelier"
+cout_objets = { carburant = 40.0 }
+[[incident.option.issue]]
+pct = 60.0
+objets = { plaque = 20.0, fil = 15.0 }
+[[incident.option.issue]]
+pct = 40.0
+objets = { plaque = 6.0 }
+[[incident.option]]
+id = "renvoyer"
+[[incident.option.issue]]
+
+[[incident]]
+id = "ville_sans_courant"
+[[incident.option]]
+id = "livrer"
+cout_objets = { charbon = 300.0 }
+[[incident.option.issue]]
+tx = 190
+[[incident.option]]
+id = "encherir"
+cout_objets = { charbon = 300.0 }
+[[incident.option.issue]]
+pct = 50.0
+tx = 420
+[[incident.option.issue]]
+pct = 50.0
+[[incident.option]]
+id = "laisser"
+[[incident.option.issue]]
+
+[[incident]]
+id = "drone"
+batiment = "perimetre"
+[[incident.option]]
+id = "abattre"
+cout_objets = { munitions_magique = 10.0 }
+[[incident.option.issue]]
+pct = 60.0
+objets = { plaque = 12.0, fil = 14.0 }
+[[incident.option.issue]]
+pct = 40.0
+[[incident.option]]
+id = "suivre"
+cout_objets = { carburant = 80.0 }
+[[incident.option.issue]]
+pct = 60.0
+tx = 340
+[[incident.option.issue]]
+pct = 40.0
+[[incident.option]]
+id = "ignorer"
+[[incident.option.issue]]
+pct = 70.0
+[[incident.option.issue]]
+pct = 30.0
+degats_pct = 2.0
+
+[[incident]]
+id = "inspecteur"
+batiment = "perimetre"
+[[incident.option]]
+id = "recevoir"
+cout_objets = { carburant = 50.0 }
+[[incident.option.issue]]
+tx = 160
+[[incident.option]]
+id = "enveloppe"
+cout_tx = 100
+[[incident.option.issue]]
+pct = 60.0
+tx = 380
+[[incident.option.issue]]
+pct = 40.0
+[[incident.option]]
+id = "attendre"
+[[incident.option.issue]]
+
+[[incident]]
+id = "orage"
+[[incident.option]]
+id = "blinder"
+cout_objets = { plaque = 8.0 }
+[[incident.option.issue]]
+[[incident.option]]
+id = "couper"
+[[incident.option.issue]]
+degats_pct = 1.5
+[[incident.option]]
+id = "tourner"
+[[incident.option.issue]]
+pct = 55.0
+tx = 120
+[[incident.option.issue]]
+pct = 45.0
+degats_pct = 4.0
+
+[[incident]]
+id = "fichier"
+batiment = "commandement"
+[[incident.option]]
+id = "dechiffrer"
+cout_tx = 100
+[[incident.option.issue]]
+pct = 50.0
+tx = 420
+[[incident.option.issue]]
+pct = 50.0
+tx = 60
+[[incident.option]]
+id = "ordre"
+[[incident.option.issue]]
+tx = 130
+[[incident.option]]
+id = "effacer"
+[[incident.option.issue]]
+degats_pct = -5.0

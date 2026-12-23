@@ -7,7 +7,7 @@
   // D857 : le serveur publie une commande par jour (ses minerais) ; « livrer_commande_du_jour » l'envoie en
   // entier, dans un seul cargo. Dès qu'un minerai est livré, la commande est remportée (par toi ou un autre).
   import { agir, commandesVille, fiche, jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
-  import { cheminBatiment, cheminCompagnie, cheminSurface } from '../../lib/ecrans';
+  import { cheminBatiment, cheminSurface } from '../../lib/ecrans';
   import { nombre, poids, remplir, taux } from '../../lib/format';
   import { photoObjet } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
@@ -45,7 +45,7 @@
     return remplir(phrase, { q: quantiteCourte(objet, fiche(objet)?.vrac ? q : Math.ceil(q)), nom });
   }
   /** Où l'objet se trouve : dans un gisement de la base, chez une enseigne, sinon sur la carte de la planète. */
-  function source(objet: string): { vers: string; nom: string } {
+  function source(objet: string): { vers?: string; nom: string } {
     const cat = jeu.catalogue!;
     const donne = (roche: string) =>
       roche === objet || (cat.roches.roche.find((r) => r.id === roche)?.sortie.some((s) => s.objet === objet) ?? false);
@@ -55,7 +55,7 @@
     const article = cat.metropole.article.find((a) => a.objet === objet && a.achat != null);
     if (article) {
       const noms: Record<string, { nom: string }> = textes.jeu.compagnies;
-      return { vers: cheminCompagnie(article.compagnie), nom: noms[article.compagnie]?.nom ?? article.compagnie };
+      return { nom: noms[article.compagnie]?.nom ?? article.compagnie };
     }
     return { vers: cheminSurface(jeu.planete), nom: textes.jeu.annonces.carte };
   }
@@ -86,7 +86,7 @@
 
 {#snippet trouver(objet: string, q: number)}
   {@const s = source(objet)}
-  <span class="reste">{texteReste(objet, q)} <Lien vers={s.vers} classe="ou">{s.nom} →</Lien></span>
+  <span class="reste">{texteReste(objet, q)} {#if s.vers}<Lien vers={s.vers} classe="ou">{s.nom} →</Lien>{:else}({s.nom}){/if}</span>
 {/snippet}
 
 <section class="commandes" aria-label={tc.titre}>

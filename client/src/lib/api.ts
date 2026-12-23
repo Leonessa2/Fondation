@@ -31,6 +31,8 @@ import type { DossierPublic } from '../types/DossierPublic';
 import type { ReglagesCompte } from '../types/ReglagesCompte';
 import type { Moi } from '../types/Moi';
 import type { ReponseBase } from '../types/ReponseBase';
+import type { DemandeAppeau } from '../types/DemandeAppeau';
+import type { MissionsAppeau } from '../types/MissionsAppeau';
 import type { Voisins } from '../types/Voisins';
 import type { Comptoir } from '../types/Comptoir';
 import type { DemandeOffre } from '../types/DemandeOffre';
@@ -61,6 +63,7 @@ import type { DemandeVote } from '../types/DemandeVote';
 import type { Parlement } from '../types/Parlement';
 import type { Decrets } from '../types/Decrets';
 import type { EffortGuerre } from '../types/EffortGuerre';
+import type { PageEtoiles } from '../types/PageEtoiles';
 import type { ClassementsCapitale } from '../types/ClassementsCapitale';
 import type { TchatPlanete } from '../types/TchatPlanete';
 import type { Chantiers } from '../types/Chantiers';
@@ -72,6 +75,7 @@ import type { GesteStructure } from '../types/GesteStructure';
 import type { GestionCouvee } from '../types/GestionCouvee';
 import type { GestionStructure } from '../types/GestionStructure';
 import type { Production } from '../types/Production';
+import type { RecordsEpreuve } from '../types/RecordsEpreuve';
 import type { Recyclage } from '../types/Recyclage';
 import type { Session } from '../types/Session';
 import type { Colonies } from '../types/Colonies';
@@ -174,6 +178,9 @@ export const api = {
   /** Les autres bases de la planète, à leur emplacement (D583). */
   voisins: () => appel<Voisins>('GET', '/voisins'),
   /** Récupérer un point d'intérêt qu'un autre colon a repéré, devenu public (D631). */
+  /** D1545 : les bastions à soulager et le nid à réveiller pour chacun ; puis en réveiller un. */
+  missionsAppeau: () => appel<MissionsAppeau>('GET', '/appeau'),
+  reveillerNid: (demande: DemandeAppeau) => appel<ReponseBase>('POST', '/appeau', demande),
   recupererInteret: (demande: DemandeInteret) => appel<ReponseBase>('POST', '/interet/recuperer', demande),
   recupererButin: (demande: DemandeButin) => appel<ReponseBase>('POST', '/butin/recuperer', demande),
   // D1180 : attaquer une colonie abandonnée de sa planète.
@@ -216,8 +223,12 @@ export const api = {
   parlement: () => appel<Parlement>('GET', '/parlement'),
   decrets: () => appel<Decrets>('GET', '/decrets'),
   effort: () => appel<EffortGuerre>('GET', '/effort'),
+  /** D1549 : les épreuves de ligue de la semaine, les étoiles des planètes et des colons. */
+  etoilesLigue: () => appel<PageEtoiles>('GET', '/epreuves/ligue'),
   classements: (sorte: string, portee: string) =>
     appel<ClassementsCapitale>('GET', `/classements?sorte=${encodeURIComponent(sorte)}&portee=${encodeURIComponent(portee)}`),
+  /** D1529 : par épreuve de l'Ordre réussie, ses records. */
+  recordsEpreuves: () => appel<Record<string, RecordsEpreuve>>('GET', '/epreuves/records'),
   chantiers: () => appel<Chantiers>('GET', '/chantiers'),
   /** Les colons et les convois de chaque bastion du front (D861). */
   front: () => appel<FrontBastion[]>('GET', '/front'),

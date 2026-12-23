@@ -480,3 +480,10 @@ a:hover {
     --texte-min: 0px;
   }
 }
+
+/* D1518 : une touche du clavier ([Échap]) ne s'affiche pas sur un écran qu'on touche, même couché. */
+@media (hover: none) and (pointer: coarse) {
+  kbd {
+    display: none;
+  }
+}

@@ -122,8 +122,28 @@
     border-radius: 50%;
   }
   @media (max-height: 480px) and (min-width: 600px) {
-    .rangee {
-      padding: 2px 8px;
+    /* D1508 : une colonne à gauche. */
+    .rangee,
+    .rangee.rangees {
+      flex-direction: column;
+      margin: 0;
+      padding: 6px 6px 6px calc(6px + env(safe-area-inset-left));
+      border-right: 1px solid rgba(120, 190, 255, 0.12);
+      border-bottom: 0;
+      overflow: hidden;
+    }
+    .lieux {
+      flex-direction: column;
+      overflow: hidden auto;
+    }
+    .lieux :global(.lieu) {
+      flex: 0 0 44px;
+      width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .lieux :global(.lieu.actif) {
+      box-shadow: inset 3px 0 0 #43d1ff;
     }
   }
   .villes {

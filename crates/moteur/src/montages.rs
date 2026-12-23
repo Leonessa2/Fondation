@@ -265,6 +265,9 @@ struct Pose {
     attend: Option<usize>,
 }
 
+/// Combien de plans de départ essaie la recherche du meilleur montage.
+const DEPARTS: usize = 48;
+
 impl Piste {
     fn de(etapes: &[EtapeMontage], change: f64) -> Self {
         let rang = |id: &String| etapes.iter().position(|e| &e.id == id);
@@ -342,7 +345,8 @@ impl Piste {
         }
     }
 
-    /// Le meilleur plan trouvé : on part de plans posés au plus tôt, puis on déplace une étape tant que ça aide.
+    /// Le meilleur plan trouvé : on part de plans posés au plus tôt, puis d'autres posés au hasard des bras (D1636 : le
+    /// plus tôt mène parfois tous les départs dans le même creux), et on déplace une étape tant que ça aide.
     fn chercher(&self, nb: usize) -> (f64, Vec<Vec<usize>>) {
         let n = self.temps.len();
         let mut graine = 0x9e37_79b9_u32;
@@ -353,7 +357,7 @@ impl Piste {
             graine as usize % max.max(1)
         };
         let mut mieux = (f64::INFINITY, Vec::new());
-        for essai in 0..24 {
+        for essai in 0..DEPARTS {
             let mut plan = vec![Vec::new(); nb];
             let mut reste: Vec<usize> = (0..n).collect();
             while !reste.is_empty() {
@@ -369,6 +373,10 @@ impl Piste {
                     pretes[hasard(pretes.len())]
                 };
                 let e = reste.remove(i);
+                if essai >= DEPARTS / 2 {
+                    plan[hasard(nb)].push(e);
+                    continue;
+                }
                 let mut choix = (f64::INFINITY, 0);
                 for b in 0..nb {
                     plan[b].push(e);
@@ -616,7 +624,7 @@ pub fn resume(d: &Donnees, etat: &EtatBase) -> BTreeMap<String, (f64, u32)> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::actions::{jouer, Action};
     use crate::ateliers::tests::worker;
@@ -624,7 +632,7 @@ mod tests {
     use std::collections::BTreeSet;
 
     /// Le joueur qui clique les étapes dans l'ordre de la liste : chacune va au bras qui la finit le plus tôt.
-    fn evident(d: &Donnees, recette: &str, nb: usize) -> f64 {
+    pub(crate) fn evident(d: &Donnees, recette: &str, nb: usize) -> f64 {
         let e = etapes(d, recette);
         let p = Piste::de(&e, changement(d, &e));
         let mut plan = vec![Vec::new(); nb];
@@ -716,6 +724,43 @@ mod tests {
         }
         let n = recettes.len() as f64;
         assert!(paresse / n - mieux / n > 0.05, "{paresse} {mieux}");
+    }
+
+    /// Le « meilleur plan connu » règle les étoiles : aucun plan tiré au hasard ne doit le battre.
+    #[test]
+    fn rien_ne_bat_le_meilleur_plan() {
+        let d = donnees();
+        let (mut vus, mut graine, mut battus) = (BTreeSet::new(), 7_u32, Vec::new());
+        for r in &d.production.constructeur.recettes {
+            if !vus.insert(&gabarit(d, &r.sortie).unwrap().id) {
+                continue;
+            }
+            let e = etapes(d, &r.id);
+            let p = Piste::de(&e, changement(d, &e));
+            for nb in 1..=4 {
+                let bon = meilleur(d, &r.id, nb).0;
+                let mut mieux = f64::INFINITY;
+                for _ in 0..3000 {
+                    let mut plan = vec![Vec::new(); nb];
+                    let mut reste: Vec<usize> = (0..e.len()).collect();
+                    while !reste.is_empty() {
+                        let mut tirer = |max: usize| {
+                            graine = graine.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                            (graine >> 16) as usize % max
+                        };
+                        let k = tirer(reste.len());
+                        if !p.apres[reste[k]].iter().any(|a| reste.contains(a)) {
+                            plan[tirer(nb)].push(reste.remove(k));
+                        }
+                    }
+                    mieux = mieux.min(p.duree(&plan));
+                }
+                if mieux < bon - 0.002 {
+                    battus.push(format!("{} à {nb} bras : {mieux:.3} bat {bon:.3}", r.id));
+                }
+            }
+        }
+        assert!(battus.is_empty(), "{battus:#?}");
     }
 
     /// Un relevé à lire, objet par objet.

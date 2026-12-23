@@ -28,6 +28,10 @@ export declare class MoteurEspace extends Moteur {
   parImage?: (image: Image) => void;
   /** D1432 : les lignes de saut de la fiche d'une planète (nom, valeur, couleur), à la place de l'horloge de la planche. */
   face?: (id: string) => string[][];
+  /** D1563 : l'heure du jeu (heures réelles depuis l'instant zéro) : les planètes sont dessinées où elles sont. */
+  heure?: () => number;
+  /** Les planètes : rayon de l'orbite (a), tours par jour (N), part de tour à l'instant zéro (L0). */
+  PM: Record<string, { a: number; N: number; L0: number }>;
 }
 
 export declare class MoteurGalaxie extends Moteur {}

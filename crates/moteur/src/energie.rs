@@ -382,6 +382,52 @@ pub fn calculer_avec(
     resultat
 }
 
+/// D1543 : les heures avant qu'une chaudière s'arrête, au rythme actuel. Les combustibles brûlent l'un après l'autre, chacun
+/// à son débit : un kilo de biomasse ne dure pas un kilo de charbon. Absent si rien ne brûle, ou si le gaz de ville suffit.
+pub fn autonomie_h(
+    regles: &FichierCentrale,
+    centrale: &EtatCentrale,
+    etat_pct: f64,
+    charge: f64,
+    reseaux: &Reseaux,
+    calcul: &CalculCentrale,
+) -> Option<f64> {
+    if calcul.combustible_kg_h <= 0.0 {
+        return None;
+    }
+    let a_sec = |c: &CalculCentrale| c.lignes.iter().map(|l| l.chaudieres_a_sec).sum::<u32>();
+    let depart = a_sec(calcul);
+    let mut centrale = centrale.clone();
+    let mut calcul = calcul.clone();
+    let mut heures = 0.0;
+    // Chaque tour épuise au moins un combustible : il y en a peu.
+    for _ in 0..=centrale.stock.len() {
+        let mut dt = f64::INFINITY;
+        for (c, &kg_h) in &calcul.combustibles_kg_h {
+            if kg_h > 0.0 {
+                dt = dt.min(centrale.stock_de(*c).max(0.0) / kg_h);
+            }
+        }
+        if !dt.is_finite() {
+            return None;
+        }
+        heures += dt;
+        for (c, &kg_h) in &calcul.combustibles_kg_h {
+            if let Some(kg) = centrale.stock.get_mut(c) {
+                *kg -= kg_h * dt;
+                if *kg <= EPSILON {
+                    *kg = 0.0;
+                }
+            }
+        }
+        calcul = calculer_avec(regles, &centrale, etat_pct, charge, reseaux);
+        if a_sec(&calcul) > depart || calcul.combustible_kg_h <= 0.0 {
+            break;
+        }
+    }
+    Some(heures)
+}
+
 /// La charge réellement appliquée (1.0 = 100 %).
 ///
 /// MANUEL : la charge réglée. AUTO (avec le Régulateur posé) : la plus petite charge, au plus
@@ -520,6 +566,34 @@ mod tests {
         let par_mw_plein = plein.combustible_kg_h / plein.lignes[0].vapeur_th;
         let par_mw_reduit = reduit.combustible_kg_h / reduit.lignes[0].vapeur_th;
         assert!((par_mw_reduit / par_mw_plein - 0.8985).abs() < 0.001);
+    }
+
+    /// D1543 : l'autonomie suit chaque combustible à son débit : ajouter du combustible ne la fait jamais baisser.
+    #[test]
+    fn l_autonomie_suit_chaque_combustible() {
+        let regles = &donnees().centrale;
+        let mut centrale = centrale_niv6();
+        centrale.lignes.truncate(1);
+        let heures = |centrale: &EtatCentrale| {
+            let calcul = calculer(regles, centrale, 100.0, 1.0);
+            autonomie_h(regles, centrale, 100.0, 1.0, &Reseaux::default(), &calcul)
+        };
+        centrale.stock = [(Combustible::Charbon, 400.0)].into();
+        let charbon = heures(&centrale).unwrap();
+        let debit = calculer(regles, &centrale, 100.0, 1.0).combustible_kg_h;
+        assert!((charbon - 400.0 / debit).abs() < 1e-9);
+        // De la biomasse en plus : sa part à elle s'ajoute, quel que soit l'ordre.
+        centrale.stock.insert(Combustible::Biomasse, 150.0);
+        for ordre in [
+            [Combustible::Biomasse, Combustible::Charbon],
+            [Combustible::Charbon, Combustible::Biomasse],
+        ] {
+            centrale.priorites = ordre.to_vec();
+            let les_deux = heures(&centrale).unwrap();
+            assert!(les_deux > charbon + 0.1, "{ordre:?} {les_deux} {charbon}");
+        }
+        centrale.stock.clear();
+        assert_eq!(heures(&centrale), None);
     }
 
     #[test]

@@ -4,8 +4,9 @@
 import { nomObjet } from './base.svelte';
 import { ligneCuisine, lignesCuisine } from './cuisine';
 import { ligneSauvee, nbLignesFaconneuse, piecesParLigne } from './faconneuse';
-import { type Portrait, uniteCadence } from './batiments';
-import { duree, nombre, remplir } from './format';
+import { AUTONOMIE_COURTE_H, type Portrait, uniteCadence } from './batiments';
+import { courantPossible } from './courant';
+import { duree, nombre, poids, remplir } from './format';
 import textes from '../textes/fr.json';
 import type { Donnees } from '../types/Donnees';
 import type { VueBase } from '../types/VueBase';
@@ -23,6 +24,19 @@ function tonnes(kg: number): string {
   return nombre(kg / 1000, 1);
 }
 
+/** D1559 : ce que garde le bâtiment, en pour cent de ce qu'il peut garder. */
+function stockageRempli(vue: VueBase, id: string): Chiffre {
+  const s = vue.batiments.find((b) => b.id === id)?.stockage;
+  const part = s && s.capacite_kg > 0 ? (s.poids_kg / s.capacite_kg) * 100 : 0;
+  return {
+    libelle: t.stockage_rempli,
+    valeur: part >= 99.5 && part < 100 - 1e-6 ? '99' : nombre(part),
+    unite: '%',
+    sous: s ? remplir(t.sur, { max: poids(s.capacite_kg) }) : '',
+    ton: part >= 100 - 1e-6 ? 'rouge' : part >= 90 ? 'orange' : undefined,
+  };
+}
+
 export function chiffresTete(vue: VueBase, catalogue: Donnees, p: Portrait): Chiffre[] {
   const b = vue.bilan;
   const id = p.id;
@@ -35,8 +49,10 @@ export function chiffresTete(vue: VueBase, catalogue: Donnees, p: Portrait): Chi
   };
 
   if (id === 'centrale') {
-    const net = b.centrale.net_mw;
+    // Avec le courant de l'abonnement, comme en haut de l'écran.
+    const net = b.centrale.net_mw + b.reseau_mw;
     const marge = net - b.demande_mw;
+    const possible = courantPossible(vue);
     const centrale = vue.etat.centrale;
     const brule = centrale.priorites.find((c) => (centrale.stock[c] ?? 0) > 1e-9) ?? null;
     return [
@@ -45,14 +61,14 @@ export function chiffresTete(vue: VueBase, catalogue: Donnees, p: Portrait): Chi
         valeur: `${court(b.demande_mw)} / ${court(net)}`,
         unite: 'MW',
         sous: remplir(marge >= 0 ? t.marge : t.manque, { mw: court(Math.abs(marge)) }),
-        ton: marge < 0 ? 'rouge' : marge < net * 0.1 ? 'orange' : 'vert',
+        ton: marge < 0 ? 'rouge' : possible - b.demande_mw < possible * 0.1 ? 'orange' : 'vert',
       },
       {
         libelle: brule === null ? t.combustible : nomObjet(brule),
         valeur: b.autonomie_h === undefined ? '—' : duree(b.autonomie_h * 3600),
         unite: '',
         sous: b.autonomie_h === undefined ? t.rien_ne_brule : t.autonomie,
-        ton: b.autonomie_h !== undefined && b.autonomie_h < 2 ? 'orange' : undefined,
+        ton: b.autonomie_h !== undefined && b.autonomie_h < AUTONOMIE_COURTE_H ? 'orange' : undefined,
       },
     ];
   }
@@ -98,7 +114,8 @@ export function chiffresTete(vue: VueBase, catalogue: Donnees, p: Portrait): Chi
         unite: 'kg/h',
         sous: remplir(robots === 1 ? t.robot_1 : t.robots_n, { n: robots }),
       },
-      { libelle: t.places_libres, valeur: String(Math.max(0, vue.places.robots - robots)), unite: `/ ${vue.places.robots}`, sous: '' },
+      // D1551, D1557 : pas de places libres ; ce qui arrête l'Excavation, c'est son stockage plein.
+      stockageRempli(vue, id),
     ];
   }
   // D1148 : les chiffres de la maquette de l'atelier : la fonte et les coulées de la Fonderie ; la production en pièces
@@ -200,8 +217,10 @@ export function chiffresTete(vue: VueBase, catalogue: Donnees, p: Portrait): Chi
     ];
   }
   if (id === 'perimetre') {
+    // D1543 : une tourelle louée tire aussi : sans elle, « 3 / 3 » faisait croire à une location perdue.
+    const louees = vue.etat.locations.reduce((n, l) => n + (l.loue.genre === 'tourelle' && l.fin > vue.maintenant ? l.nombre : 0), 0);
     return [
-      { libelle: t.tourelles, valeur: `${vue.etat.tourelles.length} / ${vue.places.tourelles}`, unite: '', sous: t.posees },
+      { libelle: t.tourelles, valeur: `${vue.etat.tourelles.length} / ${vue.places.tourelles}`, unite: '', sous: louees > 0 ? remplir(t.posees_louees, { n: louees }) : t.posees },
       energie,
     ];
   }

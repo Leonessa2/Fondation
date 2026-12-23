@@ -206,7 +206,8 @@ pub(crate) async fn verser_gains(connexion: &mut sqlx::PgConnection) -> Resultat
         .into_iter()
         .map(|c| (c.planete, c.drapeaux))
         .collect();
-    for (planete, tx) in effort::gains(moteur::donnees::donnees(), &liste) {
+    for (planete, tx) in effort::gains(&moteur::donnees::donnees().capitale.effort.gains_tx, &liste)
+    {
         let versee = sqlx::query(
             "insert into gains_drapeaux (semaine, planete, tx) values ($1, $2, $3) on conflict do nothing",
         )

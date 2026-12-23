@@ -162,6 +162,7 @@ export const RESSOURCES = {
 };
 
 export const SIGNES = {
+  resume: 'M3 11l9-7 9 7 M5 10v10h14V10 M10 20v-6h4v6',
   plus: 'M12 5v14 M5 12h14',
   croix: 'M6 6l12 12 M18 6L6 18',
   haut: 'M6 14l6-6 6 6',

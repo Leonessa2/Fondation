@@ -798,8 +798,10 @@ pub async fn agir(
     // D649 : les lois en vigueur sur chaque planète, avant l'action ; les taxes votées, au Trésor après.
     promulguer(&mut transaction, &planete).await?;
     base.lois = lois_en_vigueur(&mut transaction).await?;
-    // D800 : la victoire de la planète à l'Effort de Guerre, et ses bonus.
+    // D1422, D1550 : la semaine close des drapeaux et celle des épreuves de ligue, versées aux Trésors.
     crate::effort::verser_gains(&mut transaction).await?;
+    crate::etoiles::verser_gains(&mut transaction).await?;
+    // D800 : la victoire de la planète à l'Effort de Guerre, et ses bonus.
     crate::effort::ecrire_victoire(&mut transaction, &planete, &mut base).await?;
     // D651 : l'avancement des chantiers de la planète, verrouillé si le joueur y contribue.
     let don = matches!(action, Action::ContribuerChantier { .. });
@@ -964,6 +966,8 @@ pub async fn agir(
     .await?;
     // D699 : les flottes rentrées déposent leurs drapeaux, celles tombées les perdent.
     crate::effort::deposer(&mut transaction, id, &mut base, instant).await?;
+    // D1549 : ses étoiles de la semaine à l'épreuve de sa ligue.
+    crate::etoiles::relever(&mut transaction, id, &planete, &base, instant).await?;
     couvees(
         &mut transaction,
         &planete,

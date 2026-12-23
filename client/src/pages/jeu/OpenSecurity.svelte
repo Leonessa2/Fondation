@@ -94,7 +94,8 @@
           <dd>{avec(0)} → <b class="apres">{avec(c.gardes)}</b></dd>
           {#if sans !== null && chances[c.id] !== undefined}
             <dt>{t.contre_vague}</dt>
-            <dd>{nombre(sans)} → <b class="apres">{nombre(chances[c.id])} %</b></dd>
+            <!-- D1541 : « 100 → 100 % » ne disait pas que le contrat ne sert à rien contre elle. -->
+            <dd>{#if nombre(chances[c.id]) === nombre(sans)}{remplir(t.sans_effet, { pct: nombre(sans) })}{:else}{nombre(sans)} → <b class="apres">{nombre(chances[c.id])} %</b>{/if}</dd>
           {/if}
         </dl>
         <!-- D746 : le prix écrit au-dessus du bouton ; « Il te manque » quand le solde ne suffit pas. -->

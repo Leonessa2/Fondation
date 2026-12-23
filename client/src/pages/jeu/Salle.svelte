@@ -470,7 +470,7 @@
                         <span class="num">{place + 1}</span>
                         <img src={PHOTOS_PIECES[piece]} alt="" />
                         <span class="cg" style:color={COULEURS_GENERATION[generation]}>{generations[generation]}</span>
-                        <span class="cv">{nombre(forcePiece(catalogue, piece, generation))}<small> {UNITES[piece]}</small></span>
+                        <span class="cv">{nombre(forcePiece(catalogue, piece, generation))}<small>&nbsp;{UNITES[piece]}</small></span>
                       </button>
                     {/if}
                   {/each}
@@ -1654,6 +1654,20 @@
   }
   /* D1360 : en 1024 de large, « Chaudières » tient dans sa case. */
   @container (max-width: 599.98px) {
+    /* D1527 : au téléphone, trois étages côte à côte et le total dessous (ils se chevauchaient). */
+    .rl-etages {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .rl-fl {
+      display: none;
+    }
+    .rl-net {
+      grid-column: 1 / -1;
+      flex-direction: row;
+      justify-content: flex-end;
+      align-items: baseline;
+      gap: 8px;
+    }
     .rl-etage {
       padding-left: 8px;
       padding-right: 8px;

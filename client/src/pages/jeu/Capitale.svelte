@@ -26,6 +26,7 @@
   import Parlement from './Parlement.svelte';
   import Chantiers from './Chantiers.svelte';
   import BatimentCapitale from './BatimentCapitale.svelte';
+  import { aller } from '../../lib/etat.svelte';
   import Reseaux from './Reseaux.svelte';
   import Usines from './Usines.svelte';
   import Annonces from './Annonces.svelte';
@@ -34,6 +35,7 @@
   import Change from './Change.svelte';
   import Decrets from './Decrets.svelte';
   import Effort from './Effort.svelte';
+  import EpreuvesLigue from './EpreuvesLigue.svelte';
   import Classements from './Classements.svelte';
   import CapitaleComposants from './CapitaleComposants.svelte';
   import { CHEMIN_COMPOSANTS } from '../../lib/ecrans';
@@ -146,8 +148,16 @@
   <BatimentCapitale {vue} id="parlement"><Parlement /></BatimentCapitale>
 {:else if service === 'decrets' && libre}
   <BatimentCapitale {vue} id="decrets"><Decrets /></BatimentCapitale>
-{:else if service === 'effort' && libre}
-  <BatimentCapitale {vue} id="effort"><Effort {vue} /></BatimentCapitale>
+{:else if (service === 'effort' || service === 'epreuves') && libre}
+  <!-- D1550 (Preda : « l'épreuve de ligue ne doit pas remplacer la guerre des drapeaux, elle doit être en plus ») : l'EDG, ses deux
+       compétitions de la semaine. -->
+  <BatimentCapitale {vue} id="effort">
+    <div class="onglets-preums" role="tablist">
+      <button role="tab" aria-selected={service === 'epreuves'} class:choisi={service === 'epreuves'} onclick={() => aller('/capitale/epreuves')}>{t.services.effort.epreuves}</button>
+      <button role="tab" aria-selected={service === 'effort'} class:choisi={service === 'effort'} onclick={() => aller('/capitale/effort')}>{t.services.effort.drapeaux}</button>
+    </div>
+    {#if service === 'effort'}<Effort {vue} />{:else}<EpreuvesLigue {vue} />{/if}
+  </BatimentCapitale>
 {:else if service === 'classements' && libre}
   <BatimentCapitale {vue} id="classements"><Classements /></BatimentCapitale>
 {:else if service === 'chantiers' && libre}
@@ -537,6 +547,11 @@
     flex: 0 0 calc((100% - 42px) / 4);
     height: auto;
     min-height: 96px;
+  }
+  /* L'image suit la hauteur du bandeau, elle ne la fixe pas. */
+  .cartes :global(.institution:last-child:nth-child(4n + 1) .image img) {
+    position: absolute;
+    inset: 0;
   }
   .cartes :global(.institution:last-child:nth-child(4n + 1) .bas) {
     align-content: center;

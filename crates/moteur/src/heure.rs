@@ -45,6 +45,11 @@ pub fn decalage_paris_h(t: i64) -> i64 {
     }
 }
 
+/// Le jour réel à Paris à l'instant `t` : il change à minuit.
+pub fn jour(t: i64) -> i64 {
+    (t + decalage_paris_h(t) * 3600).div_euclid(JOUR_S)
+}
+
 /// L'heure (de 0 à 23) à Paris à l'instant `t` (secondes Unix).
 pub fn heure_paris(t: i64) -> i64 {
     (t + decalage_paris_h(t) * 3600).rem_euclid(JOUR_S) / 3600

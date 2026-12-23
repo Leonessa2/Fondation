@@ -267,7 +267,7 @@ pub fn donnees(
         "limites": [
             "Rien de ce que le serveur fait entre les joueurs : raids d'autres planètes (seulement contre les Major), commande du jour disputée, événements publics et leur butin, Comptoir, Parlement, chantiers de la planète, front de l'Essaim, sabotages.",
             "Les vagues de l'Essaim viennent de la ruche la plus proche, sans la santé partagée des ruches tenue par le serveur.",
-            "Pas de ligue (il faut le Commandement au niveau 25), pas de Façonneuse, de Fusionneur ni de Recycleur, pas de vaisseaux ni de raids lancés par le joueur.",
+            "Une ligue dès qu'elle s'ouvre (D1550), mais pas ses bâtiments : pas de Façonneuse, de Fusionneur ni de Recycleur, pas de vaisseaux ni de raids lancés par le joueur.",
             "Le joueur automatique est sensé mais pas génial : il suit un ordre fixe (entretien, logistique, robots, androïdes, Fonderie, Centrale, améliorations utiles, puis les autres). Un vrai joueur fera mieux ou moins bien.",
             "Chaque sortie en Buggy dure au plus le temps prévu dans le profil ; le joueur reste connecté pendant la sortie.",
         ],

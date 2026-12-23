@@ -7,13 +7,14 @@ import type { Combustible } from '../types/Combustible';
 import type { Donnees } from '../types/Donnees';
 import type { IdBatiment } from '../types/IdBatiment';
 import type { VueBase } from '../types/VueBase';
-import { accepte, dansBatiment, type Portrait, resteCommande } from './batiments';
+import { accepte, dansBatiment, type Portrait, resteCommande, rochesEnAttente } from './batiments';
 import { agir, enStock, lot, nomObjet } from './base.svelte';
-import { cheminBatiment, CHEMIN_METROPOLE } from './ecrans';
+import { cheminBatiment } from './ecrans';
 import { aller } from './etat.svelte';
 import { ligneEnMarche, ligneSauvee } from './faconneuse';
 import { mw, nombre, poids, remplir } from './format';
 import { selectionner } from './interface.svelte';
+import { TUTO } from './visio.svelte';
 
 const t = textes.jeu.page_batiment.remedes;
 const noms: Record<string, { nom: string }> = textes.jeu.batiments;
@@ -42,16 +43,22 @@ export function vider(id: IdBatiment): Remede {
   };
 }
 
-/** Tout le minerai de l'Entrepôt vers la Raffinerie (D1105), quand il y en a et qu'il reste de la place. */
+/** Tout le minerai de l'Entrepôt vers la Raffinerie (D1105), quand il y en a et qu'il reste de la place. D1522 : et celui
+ *  qui est encore dans l'Excavation, vidée au passage : un clic au lieu de cinq, d'une page à l'autre. */
 export function chargerMinerai(vue: VueBase, catalogue: Donnees): Remede[] {
-  const kg = catalogue.objets.objet
-    .filter((o) => o.categorie === 'roche' && accepte(catalogue, 'raffinerie', o.id))
-    .reduce((n, o) => n + (vue.etat.entrepot[o.id] ?? 0) * o.poids_kg, 0);
+  const roches = rochesEnAttente(vue, catalogue);
+  // Pendant la prise en main, on apprend les deux gestes l'un après l'autre.
+  const mine = vue.etat.tutoriel >= TUTO.LIBRE && roches.excavation >= 1;
+  const kg = roches.entrepot + (mine ? roches.excavation : 0);
   if (kg < 1 || place(vue, 'raffinerie') < 1) return [];
   return [
     {
-      bouton: remplir(t.charger_minerai, { kg: poids(kg) }),
-      agir: () => void agir({ type: 'charger_minerai' }, textes.jeu.inventaire.tout_charge),
+      bouton: remplir(mine && roches.entrepot < 1 ? t.charger_excavation : t.charger_minerai, { kg: poids(kg) }),
+      agir: () =>
+        void agir(
+          lot([...(mine ? [{ type: 'vider', batiment: 'foreuse', partie: null } as Action] : []), { type: 'charger_minerai' }]),
+          textes.jeu.inventaire.tout_charge,
+        ),
     },
   ];
 }
@@ -122,7 +129,8 @@ export function remedes(vue: VueBase, catalogue: Donnees, id: IdBatiment, frein:
     case 'stockage_plein':
       return [vider(id)];
     case 'entrepot_plein':
-      return [{ bouton: t.vendre, agir: () => aller(CHEMIN_METROPOLE) }, ...mener(vue, 'entrepot')];
+      // D1560 (Preda, 23/12) : aucun bouton de la base ne pousse vers les boutiques.
+      return mener(vue, 'entrepot');
     case 'sans_energie':
       return mener(vue, 'centrale');
     case 'sans_cpu':

@@ -3,6 +3,7 @@
   // La vue Planète (maquette Planete, D78 à D90, D541) : la carte de Teide, ses repères, les trois
   // niveaux de zoom, les coordonnées, les filtres et la légende. Les bords de la carte sont reliés.
   import { untrack } from 'svelte';
+  import { arrivees as flottesArrivees } from '../../lib/arrivees';
   import { agir, apercuTrajet, bilanCarburant, casesAtteignables, casesCrue, demander, heure, jeu, nomObjet, publics, quantiteCourte } from '../../lib/base.svelte';
   import {
     coordonnees,
@@ -489,6 +490,8 @@
     camp?: CampNoir;
     /** D989 : l'Iris ou une mine industrielle de la Capitale. */
     infra?: 'iris' | 'mine' | 'ferme' | 'barrage' | 'station';
+    /** D1556 : la sorte d'une infrastructure de l'État, pour son symbole. */
+    sorte?: string;
     /** D1461 : la station marchande déployée d'un autre colon. */
     station?: StationVoisine;
     /** Une illustration au lieu d'un pictogramme (le camp, D656). */
@@ -594,6 +597,7 @@
           point: f.point as Point,
           texte: f.sorte === 'barrage' ? `${t.barrage_texte} ${texteBarrage(f)}` : t.infra_texte,
           infra: f.sorte === 'barrage' ? ('barrage' as const) : ('mine' as const),
+          sorte: f.sorte,
           abimee: f.etat_pct < 99.5,
         })),
         ...autre.metropoles.map((point, i) => ({
@@ -654,7 +658,8 @@
           point: b.point as Point,
           texte: details.front,
           bastion: i,
-          front: COULEURS_FRONT[statut],
+          // D1556 : en noir et blanc ; son liseré ne se colore que s'il va mal.
+          front: statut === 'ok' ? undefined : COULEURS_FRONT[statut],
         };
       }),
       ...carte.superviseurs.map((point, i) => ({
@@ -694,6 +699,7 @@
                   ? `${t.infra_texte}${m.article.length ? ` ${m.article.map((a) => `${nomObjet(a.objet)} ${tauxFixe(a.prix_tx)} ${monnaie.sigle}/kg`).join(', ')}.` : ''}`
                   : remplir(t.mine_texte, { roches: m.article.map((a) => `${nomObjet(a.objet)} ${tauxFixe(a.prix_tx)} ${monnaie.sigle}/kg`).join(', ') }),
               infra: m.ferme ? ('ferme' as const) : m.sorte === 'barrage' ? ('barrage' as const) : ('mine' as const),
+              sorte: m.sorte,
               abimee: (fichesInfra[m.id]?.etat_pct ?? 100) < 99.5,
             })).map((l) => {
               const f = fichesInfra[l.id];
@@ -884,17 +890,34 @@
   $effect(() => () => cancelAnimationFrame(voyage));
 
   /** Cadre plusieurs points dans la partie libre de la carte (`bas` : hauteur cachée en bas). */
-  function cadrer(points: Point[], bas = 0) {
+  function cadrer(points: Point[], bas = 0, cote = 0) {
     if (largeur === 0 || hauteur === 0 || points.length === 0) return;
     const ecarts = points.map((p) => ecart(points[0], p));
     const xs = ecarts.map((e) => e[0]);
     const ys = ecarts.map((e) => e[1]);
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
     const plein = Math.max(largeur / carte.largeur, hauteur / carte.hauteur);
-    const tient = Math.min((libre - 180) / Math.max(1, x1 - x0), (hauteur - bas - 230) / Math.max(1, y1 - y0)) / plein;
+    // D1518 : `cote`, ce que la fiche couvre à droite (téléphone couché) ; les marges y sont plus petites, la carte aussi.
+    const [mx, my] = ui.couche ? [100, 130] : [180, 230];
+    const tient = Math.min((libre - cote - mx) / Math.max(1, x1 - x0), (hauteur - bas - my) / Math.max(1, y1 - y0)) / plein;
     const zoom = Math.max(1, Math.min(NIVEAUX[2].z, tient));
-    const decale = (largeur - libre) / 2 / (plein * zoom);
+    const decale = (largeur - libre + cote) / 2 / (plein * zoom);
     voyager([points[0][0] + (x0 + x1) / 2 + decale, points[0][1] + (y0 + y1) / 2 + bas / 2 / (plein * zoom)], zoom);
+  }
+
+  /** D1565 (un joueur, 23/12 : « sur mobile, désactiver le dézoom de la carte quand on veut envoyer quelqu'un ») : montre un
+   *  point sans jamais toucher au zoom ; la carte glisse juste ce qu'il faut pour le sortir de dessous la fiche (`bas`,
+   *  `cote` : ce qu'elle couvre en bas ou à droite), et ne bouge pas s'il est déjà bien en vue. */
+  function degager(point: Point, bas = 0, cote = 0) {
+    if (largeur === 0 || hauteur === 0) return;
+    const echelle = Math.max(largeur / carte.largeur, hauteur / carte.hauteur) * z;
+    const [dx, dy] = ecart(centre, point);
+    const [x, y] = [largeur / 2 + dx * echelle, hauteur / 2 + dy * echelle];
+    const borner = (v: number, de: number, a: number) => (a < de ? (de + a) / 2 : Math.min(a, Math.max(de, v)));
+    const vx = borner(x, 60, libre - cote - 60);
+    const vy = borner(y, ui.couche ? 70 : 110, hauteur - bas - 60);
+    if (Math.hypot(vx - x, vy - y) < 2) return;
+    voyager([centre[0] + (x - vx) / echelle, centre[1] + (y - vy) / echelle], z);
   }
 
   // --- Le sujet (D569) : la base, une flotte ou une Métropole ; en jeu libre, la carte s'ouvre sur lui,
@@ -940,12 +963,23 @@
 
   // L'IA présente un élément : la carte s'arrange pour qu'on le voie.
   const presente = $derived(visio.file[0]?.montre?.startsWith('carte:') ? visio.file[0].montre.slice(6) : null);
+  // Ce qu'elle a ouvert, elle le referme : sur Celean, la légende restée là couvrait la Métropole à cliquer.
+  let ouvertParElle = false;
   $effect(() => {
-    if (presente === null) return;
+    if (presente === null) {
+      untrack(() => {
+        if (!ouvertParElle) return;
+        ouvertParElle = false;
+        legende = false;
+        filtres = false;
+      });
+      return;
+    }
     untrack(() => {
       if (presente === 'coordonnees') return;
       if (presente === 'maree') return voyager(vue.base, 1.8);
       if (presente === 'horde') return viser();
+      ouvertParElle = true;
       filtres = true;
       // La légende se replie pour ne pas recouvrir la mission à cliquer.
       legende = presente !== 'mission';
@@ -1768,15 +1802,23 @@
     if (!deplacement) untrack(oublierSurvol);
   });
   $effect(() => () => clearTimeout(survolMinuteur));
+  /** D1517 : la couvée dont on touche le mucus : de loin son repère ne se dessine pas (D569, D702), mais elle se voit. */
+  function couveeSous(point: Point): string | null {
+    if (guide || !coucheVisible('essaim')) return null;
+    const loin = (l: Lieu) => Math.hypot(...ecart(l.point, point)) * echelle;
+    const proche = lieux.filter((l) => l.couche === 'essaim' && l.id.startsWith('essaim') && !cache(l)).sort((a, b) => loin(a) - loin(b))[0];
+    return proche && loin(proche) < 24 ? proche.id : null;
+  }
   function lacher(e: PointerEvent) {
     // Un clic dans le vide ferme la fiche ; en mode « Se déplacer » (D633), il choisit la destination.
     if (e.type === 'pointerup' && parcouru < 6) {
+      const ici = position(e);
+      const point = boucler([centre[0] + (ici[0] - largeur / 2) / echelle, centre[1] + (ici[1] - hauteur / 2) / echelle]);
       if (deplacement && menee !== null) {
-        const ici = position(e);
-        pointLibre = boucler([centre[0] + (ici[0] - largeur / 2) / echelle, centre[1] + (ici[1] - hauteur / 2) / echelle]);
+        pointLibre = point;
         deplacement = false;
         ui.lieuCarte = 'libre';
-      } else ui.lieuCarte = null;
+      } else ui.lieuCarte = couveeSous(point);
     }
     if (parcouru > 60 && attente() === 'glisser') repliqueSuivante();
     delete doigts[e.pointerId];
@@ -2170,10 +2212,14 @@
     const cle = fiche.bastion !== undefined ? `bastion:${fiche.bastion}` : fiche.id === 'capitale' ? 'capitale' : `metropole:${fiche.id}`;
     return vue.etat.vivres?.[cle] ?? null;
   });
-  // Sur téléphone, la fiche couvre le bas de la carte : le trajet proposé se montre au-dessus.
+  // Sur téléphone, la fiche couvre le bas de la carte (couché, la droite) : la destination se montre à côté d'elle, au zoom
+  // du joueur (D1565).
   $effect(() => {
     if (!ui.etroit || apercu === null) return;
-    untrack(() => cadrer([placeDe(menee!.flotte, heure()), fiche!.point], 260));
+    // La hauteur vraie de la fiche, posée au-dessus de la barre des flottes.
+    const [pied, plein] = [120, hauteur - 128];
+    const bas = ui.couche ? 0 : pied + Math.min(hauteFiche, plein);
+    untrack(() => degager(fiche!.point, bas, ui.couche ? 352 : 0));
   });
   async function envoyer() {
     if (fiche === null || menee === null) return;
@@ -2273,20 +2319,39 @@
             return x > -marge - margeX && y > -marge - margeY && x < largeur + marge + margeX && y < hauteur + marge + margeY;
           }),
   );
+  /** La hauteur voulue par le contenu de la fiche (elle ne dépend pas de sa place à l'écran). */
+  let hauteFiche = $state(348);
+  function mesurerFiche(el: HTMLElement) {
+    const lire = () => (hauteFiche = el.scrollHeight + 2);
+    const taille = new ResizeObserver(lire);
+    const contenu = new MutationObserver(lire);
+    taille.observe(el);
+    contenu.observe(el, { childList: true, subtree: true, characterData: true });
+    lire();
+    return {
+      destroy() {
+        taille.disconnect();
+        contenu.disconnect();
+      },
+    };
+  }
+  /** D1516, D1528 : une couvée ou une colonie qu'une flotte peut attaquer montre ses ordres : la fiche est plus large. */
+  const largeurFiche = $derived((ruche !== null && menee !== null && !guide) || raidables.some((c) => c === fiche?.colonie) ? 360 : 280);
   /** La fiche s'ouvre à côté du point, sans sortir de la carte. */
   const ancre = $derived.by(() => {
     if (fiche === null || ui.etroit) return '';
     const [x, y] = ecran(fiche.point);
     // Du côté opposé à la flotte, pour laisser voir le trajet proposé.
     const flotteADroite = apercu !== null && menee !== null && ecart(fiche.point, placeDe(menee.flotte, instant))[0] > 0;
-    const droite = flotteADroite ? x - 304 < 110 : x + 24 + 280 < libre;
-    const gauche = droite ? x + 24 : x - 304;
+    const droite = flotteADroite ? x - largeurFiche - 24 < 110 : x + 24 + largeurFiche < libre;
+    const gauche = droite ? x + 24 : x - largeurFiche - 24;
     // D1462 : jamais par-dessus la barre des flottes, où l'on choisit celle qu'on envoie.
     const bas = flottes.length > 0 && !visite ? 62 : 12;
-    const haut = Math.max(60, Math.min(hauteur - 348 - bas, y - 40));
+    // D1507 : elle monte assez pour tenir en entier quand la carte en a la place.
+    const haut = Math.max(60, Math.min(hauteur - Math.max(200, hauteFiche) - bas, y - 40));
     // D1336 (Kewop, 20/12) : la fiche ne sort jamais par le bas ; plus longue que la place, elle défile. Sinon le bouton
     // « Envoyer », sous les cours d'une Métropole, restait hors de l'écran.
-    return `left:${Math.max(8, gauche)}px;top:${haut}px;max-height:${Math.max(200, hauteur - haut - bas)}px`;
+    return `width:${largeurFiche}px;left:${Math.max(8, gauche)}px;top:${haut}px;max-height:${Math.max(200, hauteur - haut - bas)}px`;
   });
 
   let filtres = $state(false);
@@ -2518,7 +2583,7 @@
       title={l.nom}
       onclick={() => choisir(l)}
     >
-      <Repere couche={l.couche} {niveau} horde={l.id === 'horde'} cap={l.id === 'horde' ? capHorde : null} livraison={l.livraison} ligue={vue.etat.ligue ?? null} planete={l.essaim ?? planete} picto={pictoDe(l)} roche={rocheDe(l)} photo={l.photo ?? ''} couvee={l.couvee ?? 0} front={l.front} prise={l.prise ?? null} infra={l.infra ?? ''} abimee={l.abimee ?? false} />
+      <Repere couche={l.couche} {niveau} horde={l.id === 'horde'} cap={l.id === 'horde' ? capHorde : null} livraison={l.livraison} ligue={vue.etat.ligue ?? null} planete={l.essaim ?? planete} picto={pictoDe(l)} roche={rocheDe(l)} photo={l.photo ?? ''} couvee={l.couvee ?? 0} front={l.front} prise={l.prise ?? null} infra={l.infra ?? ''} sorte={l.sorte ?? ''} abimee={l.abimee ?? false} />
       <!-- D1191 (Preda, 18/12) : le nom des infrastructures de l'État (mines, usines…), de tout près seulement (K42). -->
       {#if (l.id === 'horde' || ['base', 'metropole', 'capitale', 'mission', 'interet'].includes(l.couche)) && (!l.infra || nomInfra(l))}<span class="nom" class:base={l.couche === 'base'}>{l.nom}</span>{/if}
     </button>
@@ -2640,9 +2705,12 @@
   {#each flottes as f (f.numero)}
     {@const place = ecranPose(placeDe(f.flotte, instant))}
     {@const ton = tonFlotte(f.flotte)}
+    <!-- D1507 : un repère juste à droite (la base, le plus souvent) : le nom de la flotte passe à gauche, ils ne se croisent plus. -->
+    {@const gauche = reperes.some((l) => l.place[0] - place[0] > -12 && l.place[0] - place[0] < 120 && Math.abs(l.place[1] - place[1]) < 54)}
     <!-- D1199 : une flèche tournée vers où la flotte va, comme la maquette Planète ; « F1 · 0:42 » ou « F1 · immobile ». -->
     <button
       class="fleche {ton}"
+      class:gauche
       class:menee={f.numero === menee?.numero}
       style:width="{TAILLE_FLOTTE[niveau]}px"
       style:height="{TAILLE_FLOTTE[niveau]}px"
@@ -2780,7 +2848,7 @@
   </div>
 
   {#if fiche}
-    <aside class="fiche" class:haute={flottes.length > 0} style={ancre}>
+    <aside class="fiche" class:haute={flottes.length > 0} style={ancre} use:mesurerFiche>
       <header>
         <strong>{fiche.nom}</strong>
         <span>
@@ -2880,7 +2948,8 @@
           {#if !p.prive}
             <div>
               <dt>{t.repere_par}</dt>
-              <dd>{fiche.autre ? `${nomObjet(p.equipier)} · ${fiche.autre}` : nomObjet(p.equipier)}</dd>
+              <!-- D1564 : la trouvaille d'un autre colon porte son nom à lui : « Savanah » faisait croire à la nôtre. -->
+              <dd>{fiche.autre ?? nomObjet(p.equipier)}</dd>
             </div>
           {/if}
           <div>
@@ -3070,7 +3139,7 @@
             </button>
           {/if}
         {:else}
-          <span class="flotte">{ts.aucune_flotte}</span>
+          <p class="aide">{ts.aucune_flotte}</p>
         {/each}
       {/if}
       {#if !visite && libreCarte && !guide && (fiche.infra === 'barrage' || (fiche.infra === 'mine' && fichesInfra[fiche.id]))}
@@ -3159,6 +3228,8 @@
         {#if ruche !== null && !guide}<Attaque {vue} numero={menee.numero} />{/if}
       {:else if menee && apercu}
         <!-- Sur une ruche, « Envoyer » n'est qu'un bouton secondaire (D597). -->
+        <!-- D1507 : toujours visible au bas de la fiche, même sous les cours d'une Métropole. -->
+        <div class="partir" class:fixe={ruche === null || guide}>
         <button
           class="btn"
           class:plein={ruche === null || guide}
@@ -3169,12 +3240,13 @@
         >
           {remplir(tf.envoyer, { nom: nomFlotte(vue, menee.numero) })}
         </button>
+        </div>
         {#if ruche !== null && !guide}
           {@const reste = repousse(vue, ruche)}
           {#if reste !== null}
             <span class="flotte">{remplir(textes.jeu.combat.detruite_ici, { duree: quandRepousse(reste) })}</span>
           {:else}
-            <AttaquerRuche {vue} numero={menee.numero} {ruche} libelle={remplir(textes.jeu.combat.aller_attaquer, { nom: nomFlotte(vue, menee.numero) })} attaquer={() => void allerAttaquer()} />
+            <AttaquerRuche {vue} numero={menee.numero} {ruche} libelle={remplir(textes.jeu.combat.aller_attaquer, { nom: nomFlotte(vue, menee.numero) })} attaquer={() => void allerAttaquer()} fixe />
           {/if}
         {/if}
       {:else if menee && demande}
@@ -3182,6 +3254,20 @@
         <!-- D965 : le départ impossible se voit : fond rouge (demande de Preda). -->
         <span class="flotte impossible" role="alert">{refus ? refusTextes[refus] : tf.inaccessible}</span>
         {#if remorquable}{@render remorquer()}{/if}
+      {:else if menee === null && !visite && flottes.length > 0 && (libreCarte || guide)}
+        <!-- D1507 : la flotte se choisit ici même, sans chercher la barre du bas (la carte s'ouvre toujours sans flotte, D1462). -->
+        <!-- D1521 : une flotte déjà sur place : son geste d'abord, en un clic. -->
+        <div class="partir fixe">
+          {#each flottesArrivees(vue).filter((a) => estA(vue.etat.flottes[a.numero], fiche!.point)) as a (a.numero)}
+            <button class="btn plein" disabled={jeu.occupe} onclick={() => void a.faire()}>{a.libelle} : {nomFlotte(vue, a.numero)}</button>
+          {/each}
+          <span class="quelle">{t.flotte_a_choisir}</span>
+          <div class="envois">
+            {#each flottes as f (f.numero)}
+              <button class="btn" onclick={() => choisirFlotte(f.numero)}>{nomFlotte(vue, f.numero)}</button>
+            {/each}
+          </div>
+        </div>
       {/if}
       {#if visite}
         <!-- Visite (D570) : on regarde ; une colonie se raide depuis une escale (D685). -->
@@ -3314,6 +3400,8 @@
           <Lien vers={cheminBastion(fiche.horde.bastion)} classe="btn">{th.voir_bastion}</Lien>
         {:else if fiche.horde.superviseur != null}
           <Lien vers={cheminSuperviseur(fiche.horde.superviseur)} classe="btn">{th.voir_superviseur}</Lien>
+        {:else if fiche.horde.infra != null}
+          <Lien vers={cheminInfrastructure(fiche.horde.infra)} classe="btn">{tr.fiche_infra}</Lien>
         {/if}
         {#if !fiche.horde.aerienne}<p class="aide">{th.zone}</p>{/if}
         {#if libreCarte && !guide && !visite}
@@ -3331,8 +3419,8 @@
         {/if}
       {:else if fiche.menace}
         <!-- Les boutons d'interception sont plus haut. -->
-      {:else if menee === null}
-        <span class="flotte">{flottes.length > 0 ? t.flotte_a_choisir : t.flotte_requise}</span>
+      {:else if menee === null && flottes.length === 0}
+        <span class="flotte">{t.flotte_requise}</span>
       {/if}
     </aside>
   {/if}
@@ -3450,6 +3538,8 @@
     display: flex;
     align-items: center;
     gap: 14px;
+    /* Sans largeur, left: 50% ne lui laisse que la moitié de la carte. */
+    width: max-content;
     max-width: calc(100% - 24px);
     padding: 8px 10px 8px 14px;
     background: rgba(4, 10, 22, 0.86);
@@ -3483,6 +3573,36 @@
     overflow: clip;
     background: #040c18;
   }
+  .partir {
+    display: grid;
+    gap: 6px;
+  }
+  .partir.fixe {
+    position: sticky;
+    bottom: -12px;
+    z-index: 1;
+    margin: 0 -12px;
+    padding: 8px 12px 10px;
+    background: rgb(5, 11, 23);
+    border-top: 1px solid rgba(120, 190, 255, 0.16);
+  }
+  .partir .btn {
+    min-height: 44px;
+  }
+  .quelle {
+    font: 600 13px var(--titre);
+    letter-spacing: 0.04em;
+    color: #b9cbe0;
+  }
+  .envois {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .envois .btn {
+    flex: 1;
+    min-height: 44px;
+  }
   /* D1191 : le calque des repères ; il laisse passer les clics vers la carte, sauf sur ce qui se clique. */
   .calque-reperes {
     position: absolute;
@@ -3490,7 +3610,7 @@
     pointer-events: none;
     will-change: transform;
   }
-  .calque-reperes > :is(.repere, .pillard, .horde-marche, .vol, .vehicule, .liste-pile) {
+  .calque-reperes > :is(.repere, .pillard, .horde-marche, .vol, .vehicule, .liste-pile, .fleche) {
     pointer-events: auto;
   }
   /* D1191 : les zones de danger coûtaient 5 ms par image, même carte immobile (neige : 140 flocons par zone, pluie : 240
@@ -3995,6 +4115,11 @@
     pointer-events: none;
   }
 
+  .fleche.gauche .etiquette {
+    left: auto;
+    right: calc(100% + 4px);
+  }
+
   .main {
     position: absolute;
     left: 50%;
@@ -4246,7 +4371,6 @@
   .fiche {
     position: absolute;
     z-index: 4;
-    width: 280px;
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 10px 12px 12px;
@@ -4614,6 +4738,29 @@
   .etroit .fiche.haute {
     bottom: 120px;
     max-height: calc(100% - 128px);
+  }
+  /* D1518 : téléphone couché, la fiche au-dessus de la barre des flottes n'avait plus de place (son bouton passait sous
+     l'en-tête) : elle se tient à droite, sur toute la hauteur, et la barre des flottes à sa gauche. */
+  :global(.cadre.couche) .etroit .fiche {
+    --large: clamp(300px, 52%, 344px);
+    left: auto;
+    top: 8px;
+    bottom: auto;
+    width: var(--large);
+    box-sizing: border-box;
+    max-height: calc(100% - 16px);
+  }
+  :global(.cadre.couche) .etroit:has(> .fiche) .flottes {
+    right: calc(clamp(300px, 52%, 344px) + 16px);
+    max-width: none;
+    width: auto;
+  }
+  :global(.cadre.couche) .etroit:has(> .fiche) .ordre {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+  :global(.cadre.couche) .etroit:has(> .fiche) .ordre .quoi {
+    flex-basis: 90px;
   }
   .etroit .ordre .btn {
     padding: 0 9px;

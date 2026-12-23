@@ -4,14 +4,15 @@
   // sur la page de la flotte et sur la carte.
   import { untrack } from 'svelte';
   import { jeu } from '../../lib/base.svelte';
-  import { nomGenre } from '../../lib/combat.svelte';
+  import { nomGenre, santeRuche } from '../../lib/combat.svelte';
   import { cleEstimation, estimerAttaque } from '../../lib/estimation';
   import { nombre, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
   import type { Estimation } from '../../types/Estimation';
   import type { VueBase } from '../../types/VueBase';
 
-  let { vue, numero, ruche, libelle, attaquer }: { vue: VueBase; numero: number; ruche: number; libelle: string; attaquer: () => void } = $props();
+  /** `fixe` : dans une fiche qui défile, le bouton reste au bas. */
+  let { vue, numero, ruche, libelle, attaquer, fixe = false }: { vue: VueBase; numero: number; ruche: number; libelle: string; attaquer: () => void; fixe?: boolean } = $props();
 
   const t = textes.jeu.combat;
   let estimation = $state.raw<Estimation | null>(null);
@@ -45,10 +46,11 @@
       <div class="avis {e.avis}"><dt>{t.avis[e.avis]}</dt><dd>{remplir(t.chances, { pct: nombre(e.victoires_pct) })}</dd></div>
     </dl>
     <p class="risque">
-      {remplir(t.pertes, { n: nombre(e.perdus, e.perdus < 1 ? 1 : 0), total: e.vehicules, pct: nombre(e.reste_ruche_pct) })}
+      {remplir(t.pertes, { n: nombre(e.perdus, e.perdus < 1 ? 1 : 0), total: e.vehicules, pct: nombre(santeRuche(ruche) * 100 - e.reste_ruche_pct, 1) })}
       {#if e.defaites_pct >= 1}{remplir(t.risque_soute, { pct: nombre(e.defaites_pct) })}{/if}
     </p>
   {/if}
+  <div class="lancer" class:fixe>
   <button
     class="btn plein attaquer"
     disabled={jeu.occupe || e.vehicules === 0}
@@ -64,6 +66,7 @@
   >
     {sur ? t.attaquer_sur : libelle}
   </button>
+  </div>
 {/if}
 
 <style>
@@ -121,9 +124,25 @@
     letter-spacing: 1px;
     text-transform: uppercase;
   }
+  .lancer {
+    display: grid;
+  }
+  .lancer.fixe {
+    position: sticky;
+    bottom: -12px;
+    z-index: 1;
+    margin: 0 -12px;
+    padding: 8px 12px 10px;
+    background: rgb(5, 11, 23);
+    border-top: 1px solid rgba(120, 190, 255, 0.16);
+  }
+  .lancer.fixe .btn {
+    min-height: 44px;
+  }
   .btn.plein.attaquer,
   .btn.plein.attaquer:hover:not(:disabled) {
     background: #c42a3a;
     border-color: #ff5263;
+    color: #fff;
   }
 </style>

@@ -92,7 +92,13 @@
     ui.enseigne = ui.etroit ? null : { id, ville: ville.id };
     return () => {
       ui.enseigne = null;
+      ui.panierDemande = 0;
     };
+  });
+  // D1524 : commandé ou vidé, le panier n'est plus demandé : le visiophone revient comme le joueur l'avait laissé.
+  let demandes = 0;
+  $effect(() => {
+    if (panier.lignes.length === 0) ui.panierDemande = 0;
   });
 
   /** L'heure réelle de l'appareil, relue à chaque battement : les horaires du Tiki Bar (D742). */
@@ -125,12 +131,12 @@
   let kgDechets = $state(0);
   const panier = $derived(comptePanier(vue, catalogue, id, ville.id));
   const objetsEntrepot = $derived(
-    siens.filter((x) => x.vente != null && (vue.etat.entrepot[x.objet] ?? 0) >= 1 - 1e-9).length,
+    siens.filter((x) => x.vente != null && (vue.etat.entrepot[x.objet] ?? 0) >= 1 - 1e-9 && (vue.etat.tutoriel >= TUTO.LIBRE || x.objet === 'minerai_brut')).length,
   );
   const gardes = $derived(
     vue.etat.securite && vue.etat.securite.fin > vue.maintenant ? vue.etat.securite.gardes : 0,
   );
-  type Case = { titre: string; valeur: string; unite?: string; sous: string; vide?: boolean; orange?: boolean };
+  type Case = { titre: string; valeur: string; unite?: string; sous: string; vide?: boolean; orange?: boolean; panier?: boolean };
   const cadre = $derived.by((): Case => {
     const h = horaires(id);
     if (h && ferme) {
@@ -150,6 +156,7 @@
         valeur: nombre(panier.total),
         unite: monnaie.sigle,
         sous: panier.lignes.length === 1 ? te.article_1 : remplir(te.articles_n, { n: panier.lignes.length }),
+        panier: true,
       };
     }
     return { titre: te.panier, valeur: te.vide, sous: te.rien, vide: true };
@@ -354,6 +361,9 @@
         <dt>{cadre.titre}</dt>
         <dd class:vide={cadre.vide}>{cadre.valeur}{#if cadre.unite}<small>{cadre.unite}</small>{/if}</dd>
         <span>{cadre.sous}</span>
+        {#if cadre.panier && !ui.etroit}
+          <button class="commander" onclick={() => (ui.panierDemande = ++demandes)}>{te.commander}<i aria-hidden="true">›</i></button>
+        {/if}
       </div>
     </dl>
   </header>
@@ -463,7 +473,7 @@
     {:else if acheteur}
       <Rachat {vue} {ville} {enseigne} onglet={onglet === 'services' ? 'services' : 'rachat'} />
       <!-- D1432 (Z7) : on vient chez Sellr pour vendre ; la location passe après. -->
-      {#if id === 'sellr'}<Locations {vue} compagnie="sellr" />{/if}
+      {#if id === 'sellr'}<div class="sous-rachat"><Locations {vue} compagnie="sellr" /></div>{/if}
     {:else if id === 'repair'}
       <!-- Repair : le joueur choisit combien de points réparer (D748, 45). -->
       <section class="panneau reparer">
@@ -562,7 +572,8 @@
   .place-visio {
     float: right;
     width: var(--place-visio, 286px);
-    height: calc(var(--haut-visio, 0px) + 8px);
+    /* D1521 : replié (hauteur 0), le visiophone ne garde plus de place : la barre du haut s’arrêtait 28 px avant le bord. */
+    height: min(var(--haut-visio, 0px) * 2, var(--haut-visio, 0px) + 8px);
     margin-left: 18px;
   }
 
@@ -873,6 +884,29 @@
     font: 500 13px/1.3 var(--corps);
     color: #a9bfdc;
   }
+  /* D1524 : le panier se commande dans le visiophone ; ce bouton l'ouvre quand il est replié. */
+  .cadre .commander {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 32px;
+    margin-top: 8px;
+    padding: 0 14px;
+    border: 0;
+    background: var(--b-clair);
+    color: #fff;
+    font: 700 12px/1 var(--corps);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .cadre .commander:hover {
+    filter: brightness(1.12);
+  }
+  .cadre .commander i {
+    font-style: normal;
+  }
   .cadre :global(.case-lien) {
     display: inline-flex;
     align-items: center;
@@ -1181,6 +1215,15 @@
     }
     .curseur input {
       height: 44px;
+    }
+  }
+  /* D1521 : la location, sous le rachat de Sellr, dans les mêmes marges que lui. */
+  .sous-rachat {
+    padding: 0 18px;
+  }
+  @media (max-width: 900px) {
+    .sous-rachat {
+      padding: 0;
     }
   }
 </style>

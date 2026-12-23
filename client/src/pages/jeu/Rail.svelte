@@ -110,27 +110,29 @@
   </div>
 
   <div class="vues" class:dessus={surCarte || (lieu.vue === 'metropole' && !lieu.compagnie) || pageAeree}>
+    <!-- D1555 (Preda, 23/12) : pas de nom sous les boutons ; il reste à la souris et pour les lecteurs d'écran. -->
     <!-- L'IA demande de changer de vue : une étiquette la nomme, à côté de son icône (D545). -->
     {#snippet etiquette(nom: string)}<span class="etiquette" aria-hidden="true">{nom}</span>{/snippet}
     {#each VUES_AVANT as vue (vue)}
       {#if vue === 'planete' && planeteOuverte(etape)}
         <Lien
           vers={cheminVue('planete', sujet)}
+          titre={t.vues.planete}
           classe={`vue${lieu.vue === 'planete' || lieu.vue === 'surface' ? ' active' : planeteVisee(etape) ? ' clignote' : ''}`}
         >
           <Icone trace={VUES.planete} taille={20} />
-          <span class="nom-vue">{t.vues.planete}</span>
+          <span class="hors-ecran">{t.vues.planete}</span>
           {#if lieu.vue !== 'planete' && planeteVisee(etape)}{@render etiquette(t.vues.planete)}{/if}
         </Lien>
       {:else if vue === 'espace' && etape >= TUTO.LIBRE}
-        <Lien vers={cheminVue('espace', sujet)} classe={`vue${lieu.vue === 'espace' || lieu.vue === 'galaxie' ? ' active' : ''}`}>
+        <Lien vers={cheminVue('espace', sujet)} titre={t.vues.espace} classe={`vue${lieu.vue === 'espace' || lieu.vue === 'galaxie' ? ' active' : ''}`}>
           <Icone trace={VUES.espace} taille={20} />
-          <span class="nom-vue">{t.vues.espace}</span>
+          <span class="hors-ecran">{t.vues.espace}</span>
         </Lien>
       {:else}
         <span class="vue fermee" title="{t.vues[vue]} · {t.bientot}">
           <Icone trace={VUES[vue]} taille={20} />
-          <span class="nom-vue">{t.vues[vue]}</span>
+          <span class="hors-ecran">{t.vues[vue]}</span>
         </span>
       {/if}
     {/each}
@@ -139,10 +141,11 @@
       vers={surCarte && viseBase
         ? cheminVue('composant', SUJET_BASE)
         : cheminVue('composant', sujet) + (lieu.vue === 'flotte' && lieu.vehicule !== null ? `/${lieu.vehicule + 1}` : '')}
+      titre={t.vues.composant}
       classe={!surCarte ? 'vue active' : viseBase ? 'vue clignote' : 'vue'}
     >
       <Icone trace={VUES.composant} taille={20} />
-      <span class="nom-vue">{t.vues.composant}</span>
+      <span class="hors-ecran">{t.vues.composant}</span>
       {#if surCarte && viseBase}{@render etiquette(t.vues.composant)}{/if}
     </Lien>
   </div>
@@ -261,16 +264,6 @@
     border: 1px solid #02060e;
     border-radius: 50%;
   }
-  .nom-vue {
-    position: absolute;
-    top: 100%;
-    left: 50%;
-    transform: translateX(-50%);
-    font: 600 11px/14px var(--titre);
-    color: #c9dbef;
-    text-shadow: 0 0 4px #02060e, 0 0 4px #02060e;
-    white-space: nowrap;
-  }
   .trait {
     width: 36px;
     height: 1px;
@@ -286,7 +279,7 @@
     /* En haut du rail (retour de Preda, D524), pas au milieu. */
     justify-content: flex-start;
     padding-top: 12px;
-    gap: 24px;
+    gap: 10px;
   }
   .vues :global(.vue) {
     position: relative;

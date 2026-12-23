@@ -19,6 +19,7 @@ import type { EtatCentrale } from "./EtatCentrale";
 import type { EtatCommandement } from "./EtatCommandement";
 import type { EtatCuisine } from "./EtatCuisine";
 import type { EtatForeuse } from "./EtatForeuse";
+import type { EtatIncidents } from "./EtatIncidents";
 import type { EtatRaffinerie } from "./EtatRaffinerie";
 import type { EtatRecette } from "./EtatRecette";
 import type { EtatRecycleur } from "./EtatRecycleur";
@@ -47,7 +48,10 @@ import type { ProgrammeSauve } from "./ProgrammeSauve";
 import type { RechercheEnCours } from "./RechercheEnCours";
 import type { Rencontre } from "./Rencontre";
 import type { Rupture } from "./Rupture";
+import type { SemaineLigue } from "./SemaineLigue";
+import type { Speciales } from "./Speciales";
 import type { StockExotique } from "./StockExotique";
+import type { TacheChantier } from "./TacheChantier";
 import type { Train } from "./Train";
 import type { Vague } from "./Vague";
 import type { Vaisseau } from "./Vaisseau";
@@ -89,6 +93,10 @@ plans_montage?: { [key in string]: PlanMontage },
  */
 programmes?: { [key in string]: ProgrammeSauve }, 
 /**
+ * D1636 : les commandes spéciales de la semaine (ligue Worker).
+ */
+speciales?: Speciales, 
+/**
  * D1625 : les matériaux mis de côté pour les prochaines améliorations, dans l'ordre où le colon les a demandées.
  */
 preparations?: Array<Preparation>, 
@@ -114,6 +122,10 @@ moules_postes?: Array<string>,
  * Ce que fabrique le Chantier avec sa presse (D572).
  */
 chantier: EtatRecette, 
+/**
+ * D1558 : ce que fait la ligne 1 du Chantier.
+ */
+chantier_tache: TacheChantier, 
 /**
  * D1149 : ce qu'assemble l'Assembleuse.
  */
@@ -168,6 +180,26 @@ combats: Array<Combat>,
  * La prochaine vague de l'Essaim contre la base (D607).
  */
 vague: Vague | null, 
+/**
+ * D1525 : les épreuves de montage réussies à la Capitale, par pièce.
+ */
+epreuves?: Record<string, import("./EtatEpreuve").EtatEpreuve>, 
+/**
+ * D1549 : ce que le colon a fait cette semaine à l'épreuve de sa ligue.
+ */
+semaine_ligue?: SemaineLigue, 
+/**
+ * D1549 : ses étoiles de ligue, depuis toujours.
+ */
+etoiles_ligue: number, 
+/**
+ * D1537 : ses imprévus.
+ */
+incidents: EtatIncidents, 
+/**
+ * D1545 : les nids réveillés par l'Appeau, leur horde passée (les missions du front).
+ */
+nids_reveilles: number, 
 /**
  * D1320 (lot L1) : les hordes jouées contre la base, pas encore rendues à leur couvée par le serveur : (couvée, heure
  * du combat, unités parties, unités encore debout).
@@ -390,6 +422,10 @@ plein: string | null,
  * Les tourelles posées au Périmètre : leurs objets (D841 ; des générations avant).
  */
 tourelles: Array<string>, 
+/**
+ * D1548 : la ligne du Périmètre où le joueur a mis chacune (`perimetre::rangs`), et le module de tir de chaque ligne.
+ */
+lignes_tourelles: Array<number>, modules_tir: { [key in number]: string }, 
 /**
  * Le bouclier dôme du Périmètre est allumé (D627).
  */

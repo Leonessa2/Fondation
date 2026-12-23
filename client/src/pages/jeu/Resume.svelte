@@ -7,17 +7,22 @@
 
 <script lang="ts">
   // Le résumé de la base (maquette : anneau d'état, « à faire », chiffres clés, recharges).
-  import { resumeStructure } from '../../lib/base.svelte';
+  import { nomObjet, quantiteCourte, resumeStructure } from '../../lib/base.svelte';
+  import { monnaie } from '../../lib/monnaie.svelte';
   import { niveauBase } from '../../lib/ventes.svelte';
+  import CombatAVoir from './CombatAVoir.svelte';
   import ResumeCombat from './ResumeCombat.svelte';
+  import Imprevu from './Imprevu.svelte';
   import { alertes, couleurEtat } from '../../lib/batiments';
   import { debit, duree, nombre, rebours, remplir } from '../../lib/format';
   import { absence, absenceLue, pendantLAbsence } from '../../lib/absence.svelte';
-  import { CHEMIN_HISTORIQUE } from '../../lib/ecrans';
+  import { nouveaux } from '../../lib/rapports.svelte';
+  import { CHEMIN_HISTORIQUE, cheminRapport } from '../../lib/ecrans';
   import { suivreLien } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import type { Snippet } from 'svelte';
   import type { Ligne } from '../../lib/journal';
+  import { TUTO } from '../../lib/visio.svelte';
   import ReglerIci from './ReglerIci.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
@@ -30,12 +35,19 @@
 
   const b = $derived(vue.bilan);
   const etat = $derived(b.etat_base_pct);
-  const aFaire = $derived(alertes(vue));
+  // D1510 : la première horde a son panneau juste au-dessus (Horde.svelte) : elle ne se redit pas ici.
+  const aFaire = $derived(alertes(vue).filter((a) => a.cle !== 'vague' || !vue.etat.vague?.premiere || vue.etat.tutoriel < TUTO.LIBRE));
+  /** D1543 : la base est à l'arrêt ou presque : ce qui la relance passe avant la victoire et les nouvelles de la nuit. */
+  const presse = $derived(vue.etat.tutoriel >= TUTO.LIBRE && (b.alimentation < 0.5 || b.entrepot_bloque));
   // D1429 : « Pendant ton absence », en tête de l'avant-poste ; six lignes, le reste dans l'Historique.
-  const manques = $derived(pendantLAbsence(vue));
+  // D1524 : la victoire que la carte juste au-dessus annonce déjà ne se redit pas ; une défaite, si : sa ligne en dit plus.
+  const dite = $derived(nouveaux(vue)[0]);
+  const manques = $derived(
+    pendantLAbsence(vue).filter((l) => !(dite && l.ton === 'ok' && l.lien?.chemin === cheminRapport(dite.instant))),
+  );
   /** « NNN : … », la source une seule fois. */
   const avecSource = (l: Ligne) => (!l.source || l.texte.toUpperCase().startsWith(l.source.toUpperCase()) ? l.texte : `${l.source} : ${l.texte}`);
-  const vagueEnRoute = $derived(aFaire.some((a) => a.cle === 'vague'));
+  const vagueEnRoute = $derived(alertes(vue).some((a) => a.cle === 'vague'));
 
   const PERIMETRE = 2 * Math.PI * 50;
 
@@ -109,25 +121,9 @@
      aux informations inutiles, n'afficher que le strict minimum ») : quatre chiffres clés sans sous-ligne (le détail est
      sur la page de chaque bâtiment, en bulle ici) ; les recharges seulement s'il y en a ; les cadres passent à la ligne
      plutôt que de se serrer (plus de chiffres qui se chevauchent en 1024 × 768). -->
-<div class="resume">
-  {#if absence.depuis !== null && manques.length > 0}
-    <section class="cadre absence">
-      <h3 class="lab">{remplir(t.absence, { duree: duree(vue.maintenant - absence.depuis) })}</h3>
-      <ul class="taches">
-        {#each manques.slice(0, 6) as l, i (i)}
-          <li class:grave={l.ton === 'alerte'} class:bien={l.ton === 'ok'}>
-            {#if l.lien}
-              <button class="evenement" title={l.lien.libelle} onclick={() => suivreLien(l.lien!)}><span class="mot">{avecSource(l)}</span><i aria-hidden="true">›</i></button>
-            {:else}<span>{avecSource(l)}</span>{/if}
-          </li>
-        {/each}
-      </ul>
-      <p class="bas">
-        <Lien vers={CHEMIN_HISTORIQUE} classe="btn sm ghost">{manques.length > 6 ? remplir(t.absence_reste, { n: manques.length - 6 }) : t.historique}</Lien>
-        <button class="btn sm" onclick={absenceLue}>{t.absence_vu}</button>
-      </p>
-    </section>
-  {/if}
+{#snippet taches()}
+  <!-- Rien à faire : la ligne d'état de la page le dit déjà. -->
+  {#if aFaire.length > 0 || vue.etat.tutoriel < TUTO.LIBRE}
   <section class="cadre a-faire">
     <h3 class="lab">{t.a_faire}</h3>
     <ul class="taches">
@@ -144,6 +140,43 @@
       {/each}
     </ul>
   </section>
+  {/if}
+{/snippet}
+
+<div class="resume">
+  <!-- Ce qui compte d'abord : seul, un cadre prend toute la largeur ; à plusieurs, ils se rangent côte à côte. -->
+  <div class="premiers">
+  {#if presse}{@render taches()}{/if}
+  <CombatAVoir {vue} />
+  {#if absence.depuis !== null && (manques.length > 0 || absence.ecarts.length > 0)}
+    <section class="cadre absence">
+      <h3 class="lab">{remplir(t.absence, { duree: duree(vue.maintenant - absence.depuis) })}</h3>
+      <!-- D1538 : ce que la base a gagné et dépensé sans lui. -->
+      {#if absence.ecarts.length > 0}
+        <ul class="ecarts">
+          {#each absence.ecarts as e (e.objet)}
+            <li class:moins={e.n < 0}><b>{e.n < 0 ? '−' : '+'}{e.objet ? quantiteCourte(e.objet, Math.abs(e.n)) : nombre(Math.abs(e.n))}</b> {e.objet ? nomObjet(e.objet) : monnaie.sigle}</li>
+          {/each}
+        </ul>
+      {/if}
+      <ul class="taches">
+        {#each manques.slice(0, 6) as l, i (i)}
+          <li class:grave={l.ton === 'alerte'} class:bien={l.ton === 'ok'}>
+            {#if l.lien}
+              <button class="evenement" title={l.lien.libelle} onclick={() => suivreLien(l.lien!)}><span class="mot">{avecSource(l)}</span><i aria-hidden="true">›</i></button>
+            {:else}<span>{avecSource(l)}</span>{/if}
+          </li>
+        {/each}
+      </ul>
+      <p class="bas">
+        <Lien vers={CHEMIN_HISTORIQUE} classe="btn sm ghost">{manques.length > 6 ? remplir(t.absence_reste, { n: manques.length - 6 }) : t.historique}</Lien>
+        <button class="btn sm" onclick={absenceLue}>{t.absence_vu}</button>
+      </p>
+    </section>
+  {/if}
+  <Imprevu {vue} />
+  {#if !presse}{@render taches()}{/if}
+  </div>
   {@render children?.()}
   <div class="rangee">
   <div class="etat cadre">
@@ -193,7 +226,7 @@
     {#each cles as cle (cle.nom)}
       <li title={cle.sous}>
         <span class="lab">{cle.nom}</span>
-        <span class="valeur" class:ba={cle.alerte}>{cle.valeur}<small> {cle.unite}</small></span>
+        <span class="valeur" class:ba={cle.alerte}>{cle.valeur}<small>&nbsp;{cle.unite}</small></span>
       </li>
     {/each}
   </ul>
@@ -276,6 +309,19 @@
     flex-wrap: wrap;
     gap: 8px;
   }
+  .ecarts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    font-size: 14px;
+    color: #c9dbef;
+  }
+  .ecarts b {
+    color: #5fe0a0;
+  }
+  .ecarts .moins b {
+    color: #ffb58a;
+  }
   .absence {
     border-color: rgba(67, 209, 255, 0.4);
   }
@@ -306,6 +352,12 @@
     container-type: inline-size;
     display: flex;
     flex-direction: column;
+    gap: 14px;
+  }
+  .premiers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    align-items: start;
     gap: 14px;
   }
   .rangee {
@@ -367,7 +419,7 @@
     gap: 12px;
   }
   .mesure .lab {
-    width: 96px;
+    width: 124px;
     flex: none;
   }
   .mesure .fil {

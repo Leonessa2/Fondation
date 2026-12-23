@@ -5,12 +5,16 @@
   import { agirPour, jeu, nomObjet } from '../../lib/base.svelte';
   import { photoObjet } from '../../lib/images';
   import { ui } from '../../lib/interface.svelte';
+  import { pourPlanche, type Speciale } from '../../lib/speciales';
   import textes from '../../textes/fr.json';
   import type { AtelierBras } from '../../types/AtelierBras';
   import type { Programme } from '../../types/Programme';
+  import type { Prototype } from '../../types/Prototype';
   import CadreAtelier from './CadreAtelier.svelte';
 
-  let { recette, sortie, atelier, fermer }: { recette: string; sortie: string; atelier: AtelierBras; fermer: () => void } = $props();
+  /** D1636 : `speciale` : un prototype à rendre, avec les bras prêtés ; le programme sauvegardé ne bouge pas. */
+  type Props = { recette: string; sortie: string; atelier: AtelierBras; speciale?: Speciale; rendre?: (p: Prototype) => Promise<{ ok: boolean; texte: string }>; fermer: () => void };
+  let { recette, sortie, atelier, speciale, rendre, fermer }: Props = $props();
 
   const { regles, outils } = jeu.catalogue!.programmes;
   const tactile = ui.etroit || matchMedia('(hover: none) and (pointer: coarse)').matches;
@@ -30,9 +34,9 @@
       deux_bras: atelier.deux_bras,
       rythme_usine: atelier.rythme_usine,
       rythme_deux_bras: atelier.rythme_deux_bras,
-      sauve: atelier.sauve?.programme ?? null,
-      rythme_sauve: atelier.sauve?.rythme ?? null,
-      nb: atelier.bras,
+      sauve: speciale ? null : (atelier.sauve?.programme ?? null),
+      rythme_sauve: speciale ? null : (atelier.sauve?.rythme ?? null),
+      nb: speciale?.fiche.bras ?? atelier.bras,
       outils: { ...outils },
       essai: regles.essai,
       temps_min: regles.temps_min,
@@ -41,7 +45,8 @@
       depart_max: regles.depart_max,
       longueur_max: regles.longueur_max,
     },
-    sauvegarder: (programme: Programme) => agirPour({ type: 'sauvegarder_programme', recette, programme }),
+    speciale: speciale ? pourPlanche(speciale) : null,
+    sauvegarder: (programme: Programme) => rendre ? rendre({ sorte: 'programme', programme }) : agirPour({ type: 'sauvegarder_programme', recette, programme }),
     fermer: () => fermer(),
     tactile,
   };

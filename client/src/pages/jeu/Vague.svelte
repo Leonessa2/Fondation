@@ -4,7 +4,7 @@
   import { hordeEnMots, niveauCouvee, ouvrirReplay, superviseurDe, vagueReperee } from '../../lib/combat.svelte';
   import { cleVague, estimerVague } from '../../lib/estimation';
   import { nouveau } from '../../lib/rapports.svelte';
-  import { cheminCompagnie, cheminRapport } from '../../lib/ecrans';
+  import { cheminRapport } from '../../lib/ecrans';
   import Lien from '../../lib/Lien.svelte';
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
   import { duree, nombre, poids, remplir } from '../../lib/format';
@@ -60,14 +60,16 @@
 </script>
 
 <Panneau titre={t.titre} badge={vague ? duree(vague.arrivee - vue.maintenant) : ''} ton={vague ? 'orange' : 'neutre'}>
-  <p class="pret" class:non={manques.length > 0 || faible} role="status"><b>{manques.length > 0 || faible ? t.pas_pret : t.pret}</b> {manques.join(' ')}</p>
-  {#if libre && familles.length > 0}
-    <p class="note">{remplir(t.reserve, { liste: familles.map((m) => `${nomObjet(m)} ${poids(perimetre[m] ?? 0)}`).join(' · ') })}</p>
-    <div class="boutons">
-      <button class="btn sm" class:plein={manques.length > 0 && aCharger.length > 0} disabled={jeu.occupe || aCharger.length === 0} onclick={charger}>{t.charger}</button>
-      {#if aCharger.length === 0}<Lien vers={cheminCompagnie('defense_steel')} classe="btn sm ghost">{t.acheter}</Lien>{/if}
+  <div class="situation">
+    <div class="mots">
+      <p class="pret" class:non={manques.length > 0 || faible} role="status"><b>{manques.length > 0 || faible ? t.pas_pret : t.pret}</b> {manques.length > 0 ? manques.join(' ') : vague ? '' : t.calme}</p>
+      {#if libre && familles.length > 0}<p class="note">{remplir(t.reserve, { liste: familles.map((m) => `${nomObjet(m)} ${poids(perimetre[m] ?? 0)}`).join(' · ') })}</p>{/if}
     </div>
-  {/if}
+    {#if libre && familles.length > 0}
+      {#if aCharger.length > 0}<button class="btn sm" class:plein={manques.length > 0} disabled={jeu.occupe} onclick={charger}>{t.charger}</button>
+{/if}
+    {/if}
+  </div>
   {#if vague}
     <p class="alerte">
       {remplir(t.reperee, {
@@ -83,9 +85,6 @@
       </p>
     {/if}
     <p>{remplir(t.depart, { n: niveauCouvee(vague.ruche) })}</p>
-    <p class="note">{remplir(t.tourelles, { n: vue.etat.tourelles.length })}</p>
-  {:else}
-    <p class="note">{t.calme}</p>
   {/if}
   {#if derniere?.defense}
     <p class="note">
@@ -119,8 +118,19 @@
   :global(.fd.etroit) :global(.btn) {
     min-height: 44px;
   }
+  .situation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 20px;
+  }
+  .situation .mots {
+    display: grid;
+    gap: 4px;
+  }
   p {
-    margin: 0 0 8px;
+    margin: 0;
     font-size: 14px;
     color: #e8f3ff;
   }

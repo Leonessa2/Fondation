@@ -42,6 +42,8 @@ pub struct Joueur {
     pub butin: BTreeMap<String, f64>,
     /// Le jour où certaines choses sont arrivées pour la première fois.
     pub premieres: BTreeMap<&'static str, i64>,
+    /// D1520 : quand chaque but du carnet a été atteint.
+    pub buts: BTreeMap<String, i64>,
     vagues_perdues_vues: u32,
     journal_vu: i64,
     /// D1316 : les événements de la carte qu'il a ramassés (ou tentés), et combien de camps de bandits il a pris.
@@ -58,6 +60,15 @@ pub struct Joueur {
     pub tombee: u32,
 }
 
+/// Les niveaux du Commandement dont le simulateur dit le jour (D1550 : à quand les ligues ?).
+const COMMANDEMENT: [(u32, &str); 5] = [
+    (4, "commandement_4"),
+    (6, "commandement_6"),
+    (8, "commandement_8"),
+    (10, "commandement_10"),
+    (14, "commandement_14"),
+];
+
 impl Joueur {
     pub fn nouveau(profil: Profil, rang: u64) -> Joueur {
         Joueur {
@@ -73,6 +84,7 @@ impl Joueur {
             trouvailles: 0,
             butin: BTreeMap::new(),
             premieres: BTreeMap::new(),
+            buts: BTreeMap::new(),
             vagues_perdues_vues: 0,
             journal_vu: i64::MIN,
             pris: std::collections::BTreeSet::new(),
@@ -123,6 +135,13 @@ impl Joueur {
         heures
     }
 
+    /// D1520 : les buts du carnet atteints, au moment où ils le sont.
+    fn noter_carnet(&mut self, etat: &EtatBase, t: i64) {
+        for but in &etat.carnet {
+            self.buts.entry(but.clone()).or_insert(t);
+        }
+    }
+
     fn noter_premiere(&mut self, quoi: &'static str, t: i64) {
         self.premieres.entry(quoi).or_insert(t);
     }
@@ -166,12 +185,33 @@ impl Joueur {
         entretenir(&mut j, etat, t);
         if self.profil.defense {
             defendre(&mut j, etat, t, vague_perdue);
+            module_de_tir(&mut j, etat, t);
         }
         if self.profil.explore {
             t = self.explorer(&mut j, etat, t);
             // D1316 (Preda, 19/12 : le joueur trouve du loot, nettoie les camps de pillards) : les événements de la
             // carte.
             t = self.ramasser_evenements(&mut j, etat, t);
+        }
+        repondre_a_l_imprevu(&mut j, etat, t);
+        // D1550 : la ligue, dès qu'elle s'ouvre.
+        if etat.niveau(IdBatiment::Commandement) >= d.ligues.niveau_commandement {
+            if let (None, Some(ligue)) = (etat.ligue, self.profil.ligue) {
+                if j.essai(etat, &Action::RejoindreLigue { ligue }, t, false) {
+                    self.noter_premiere("ligue", t);
+                }
+            }
+        }
+        for (n, nom) in COMMANDEMENT {
+            if etat.niveau(IdBatiment::Commandement) >= n {
+                self.noter_premiere(nom, t);
+            }
+        }
+        if let Some(reussies) = passer_une_epreuve(&mut j, etat, t) {
+            self.noter_premiere("epreuve", t);
+            if reussies >= 12 {
+                self.noter_premiere("epreuves_12", t);
+            }
         }
         suivre_le_carnet(&mut j, etat, t);
         // Un joueur qui explore a déjà sa flotte dehors.
@@ -185,15 +225,7 @@ impl Joueur {
         for _ in 0..3 {
             t = attendre_cargos(d, etat, t);
             j.quais_pleins = false;
-            investir(
-                &mut j,
-                etat,
-                t,
-                self.profil.confort,
-                self.quais_pleins,
-                self.profil.explore,
-                &self.profil.priorite,
-            );
+            investir(&mut j, etat, t, self.quais_pleins, &self.profil);
             if !j.quais_pleins {
                 break;
             }
@@ -215,6 +247,7 @@ impl Joueur {
             self.noter_premiere("fonderie", t);
         }
         self.quais_pleins = j.quais_pleins;
+        self.noter_carnet(etat, t);
         t
     }
 
@@ -236,7 +269,8 @@ impl Joueur {
         // Le Poste de combat (2 MW) et une troisième Cellule d'énergie au Générateur, sans laquelle le Buggy (12 MW pour
         // 12,2 demandés) ne roulerait plus.
         // Puis une tourelle Perçante dans le Poste, et ses munitions en soute (10 kg par combat).
-        for objet in ["veh_combat", "cellule_energie", TOURELLE_BUGGY] {
+        // La Cellule d'abord : un Poste monté sans elle immobilisait le Buggy pour toute la partie.
+        for objet in ["cellule_energie", "veh_combat", TOURELLE_BUGGY] {
             if etat.stock(objet) >= 1.0
                 && j.essai(
                     etat,
@@ -1010,7 +1044,7 @@ fn utiles(d: &Donnees, etat: &EtatBase, b: &Bilan, quais_pleins: bool) -> Vec<Id
         .production
         .foreuse
         .places_robots(etat.niveau(IdBatiment::Foreuse));
-    if b.demande_mw > b.centrale.net_mw * 0.95 {
+    if b.demande_mw > b.capacite_mw * 0.95 {
         v.push(IdBatiment::Centrale);
     }
     if roches_h > raffinage_h * 0.8 {
@@ -1060,15 +1094,15 @@ fn utiles(d: &Donnees, etat: &EtatBase, b: &Bilan, quais_pleins: bool) -> Vec<Id
     v
 }
 
-fn investir(
-    j: &mut Tentatives,
-    etat: &mut EtatBase,
-    t: i64,
-    confort: bool,
-    quais_pleins: bool,
-    explore: bool,
-    priorite: &[String],
-) {
+fn investir(j: &mut Tentatives, etat: &mut EtatBase, t: i64, quais_pleins: bool, profil: &Profil) {
+    let Profil {
+        confort,
+        explore,
+        priorite,
+        ligue,
+        ..
+    } = profil;
+    let (confort, explore, vise_ligue) = (*confort, *explore, ligue.is_some());
     let d = j.d;
     // Ce qui est arrivé depuis la dernière fois : robots, androïdes, kit, pièces de Centrale.
     while etat.stock("androide_1") >= 1.0
@@ -1123,7 +1157,8 @@ fn investir(
     }
     while etat.stock("robx_1") >= 1.0 {
         if etat.foreuse.robots.len() >= places || cpu_libre(etat) < 1 {
-            // Plus de place : D1323, le ROBX acheté va à l'équipe de maintenance si elle n'en a pas.
+            // Plus de place : D1323, le ROBX acheté va à l'équipe de maintenance (la ligne 1 du Chantier, D1558) si elle
+            // n'en a pas : elle répare seule.
             if !etat.commandement.maintenance.is_empty()
                 || !j.essai(
                     etat,
@@ -1161,12 +1196,6 @@ fn investir(
                 j.essai(etat, &action, t, true);
             }
         }
-    }
-    if !etat.commandement.maintenance.is_empty()
-        && etat.degats_pct > 0.0
-        && !etat.commandement.reparation
-    {
-        j.essai(etat, &Action::ReparerBase, t, false);
     }
     // D988 : l'Excavation bute sur le plafond de sa profondeur : on creuse (le sous-sol, puis les gisements).
     let plafond = bilan::calculer_avec(d, etat)
@@ -1259,7 +1288,8 @@ fn investir(
     if chaudiere_qui_brule {
         let charge = f64::from(etat.centrale.charge_pct.max(1)) / 100.0;
         let a_fond = b.centrale.net_mw / charge;
-        if a_fond > 1.0 {
+        regulateur(j, etat, t);
+        if a_fond > 1.0 && etat.centrale.mode == Mode::Manuel {
             let vise = ((110.0 * b.demande_mw / a_fond).ceil() as u32).clamp(20, 100);
             if vise.abs_diff(etat.centrale.charge_pct) >= 5 {
                 j.essai(
@@ -1345,14 +1375,14 @@ fn investir(
     // Achats, du plus rentable au moins rentable. Chacun attend la livraison (prochaine connexion).
     let b = bilan::calculer_avec(d, etat);
     let cpu_libre = b.cpu_total.saturating_sub(b.cpu_utilise);
-    let marge_mw = b.centrale.net_mw - b.demande_mw;
+    let marge_mw = b.capacite_mw - b.demande_mw;
     let en_route = |etat: &EtatBase, objet: &str| etat.commandes.iter().any(|c| c.objet == objet);
     let robots_gen1 = etat.foreuse.robots.iter().filter(|g| **g >= 1).count();
-    // 1. Un robot minier (400 TX, 25 kg/h) : tant qu'il y a une place (ou une équipe de maintenance vide, D1323), du
-    //    CPU et de l'énergie.
+    // 1. Un robot minier (D1557 : un par ligne, 120 kg/h, 12 MW) : tant qu'il y a une place (ou une équipe de
+    //    maintenance vide, D1323), du CPU et de l'énergie.
     if (robots_gen1 < places || etat.commandement.maintenance.is_empty())
         && cpu_libre >= 1
-        && marge_mw >= 3.0
+        && marge_mw >= d.production.foreuse.robx[0].mw
         && !en_route(etat, "robx_1")
         && etat.tx >= 400 + RESERVE_TX
     {
@@ -1406,7 +1436,7 @@ fn investir(
         })
         .find(|v| !v.is_empty())
         .unwrap_or_default();
-    if b.demande_mw > b.centrale.net_mw * 0.95 && etat.niveau(IdBatiment::Centrale) >= 1 {
+    if b.demande_mw > b.capacite_mw * 0.95 && etat.niveau(IdBatiment::Centrale) >= 1 {
         for objet in pieces_a_acheter {
             if etat.stock(objet) < 1.0 && !en_route(etat, objet) && etat.tx >= 400 + RESERVE_TX {
                 j.essai(
@@ -1496,17 +1526,19 @@ fn investir(
         && !etat.flottes.is_empty()
         && etat.tx >= 950 + 1000 + RESERVE_TX
     {
-        for objet in ["veh_combat", "cellule_energie"] {
-            j.essai(
-                etat,
-                &Action::Acheter {
-                    objet: objet.into(),
-                    quantite: 1.0,
-                    ville: None,
-                },
-                t,
-                true,
-            );
+        // La Cellule d'abord ; sans quai libre pour elle, le Poste attend aussi.
+        for objet in ["cellule_energie", "veh_combat"] {
+            if etat.stock(objet) >= 1.0 || en_route(etat, objet) {
+                continue;
+            }
+            let achat = Action::Acheter {
+                objet: objet.into(),
+                quantite: 1.0,
+                ville: None,
+            };
+            if !j.essai(etat, &achat, t, true) {
+                break;
+            }
         }
     }
     if epargne && etat.tx >= 4000 + RESERVE_TX {
@@ -1560,6 +1592,14 @@ fn investir(
             };
             liste.sort_by_key(rang);
         }
+        // D1552 : la Chambre de Commerce demande un niveau du Commandement : le joueur qui veut sa ligue le monte d'abord.
+        if vise_ligue
+            && etat.ligue.is_none()
+            && etat.niveau(IdBatiment::Commandement) < d.ligues.niveau_commandement
+        {
+            liste.retain(|id| *id != IdBatiment::Commandement);
+            liste.insert(0, IdBatiment::Commandement);
+        }
         let autres: Vec<IdBatiment> = IdBatiment::TOUS
             .into_iter()
             // D1332 : le Labo ne sert qu'au niveau 1 ; ses niveaux suivants ne rapportent rien.
@@ -1573,7 +1613,7 @@ fn investir(
         let mut fait = false;
         // D1313 : les autres bâtiments seulement avec une marge d'énergie (10 %) : leurs premiers niveaux coûtent peu, le
         // joueur ne monte pas ce qu'il ne peut pas alimenter.
-        let marge = b.demande_mw <= b.centrale.net_mw * 0.9;
+        let marge = b.demande_mw <= b.capacite_mw * 0.9;
         let autres = if epargne || !marge {
             Vec::new()
         } else {
@@ -1591,7 +1631,7 @@ fn investir(
                 .iter()
                 .all(|m| m.objet == "lingot_fer" || etat.stock(&m.objet) >= m.quantite)
         });
-        let manque_energie = b.demande_mw > b.centrale.net_mw * 1.1 && centrale_libre;
+        let manque_energie = b.demande_mw > b.capacite_mw * 1.1 && centrale_libre;
         // D1143 : et le Commandement, qui donne le CPU que la Centrale demande à chaque tranche de niveaux (sinon le
         // joueur restait bloqué : la Centrale attendait du CPU, le Commandement n'était jamais monté).
         let liste: Vec<IdBatiment> = if manque_energie {
@@ -1714,6 +1754,44 @@ const PIECES: [(Piece, &str); 3] = [
     (Piece::Turbine, "turbine_1"),
 ];
 
+/// D1527 : le Régulateur (1 500 TX, au Bazar) fait suivre la demande à la Centrale : le joueur l'achète dès qu'il en a deux
+/// fois le prix, le pose et passe en automatique. SIM_SANS_REGULATEUR : le même joueur sans lui, pour comparer.
+fn regulateur(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
+    use moteur::types::Outil;
+    if std::env::var_os("SIM_SANS_REGULATEUR").is_some() || etat.centrale.mode == Mode::Auto {
+        return;
+    }
+    if !etat.centrale.a_outil(Outil::Regulateur) {
+        let Some(emplacement) = etat.centrale.outils.iter().position(Option::is_none) else {
+            return;
+        };
+        if etat.stock("regulateur") < 1.0 {
+            let en_route = etat.commandes.iter().any(|c| c.objet == "regulateur");
+            if !en_route && etat.tx >= 3000 + RESERVE_TX {
+                let acheter = Action::Acheter {
+                    objet: "regulateur".into(),
+                    quantite: 1.0,
+                    ville: None,
+                };
+                j.essai(etat, &acheter, t, true);
+            }
+            return;
+        }
+        let poser = Action::PoserOutil {
+            emplacement,
+            outil: Outil::Regulateur,
+        };
+        if !j.essai(etat, &poser, t, false) {
+            return;
+        }
+    }
+    let auto = Action::ReglerPuissance {
+        mode: Mode::Auto,
+        charge_pct: 100,
+    };
+    j.essai(etat, &auto, t, false);
+}
+
 /// Vrai si la première case de cet étage de la ligne est vide ou d'origine.
 fn a_changer(ligne: &moteur::etat::Ligne, piece: Piece) -> bool {
     let place = match piece {
@@ -1739,6 +1817,37 @@ fn besoin_materiau(d: &Donnees, etat: &EtatBase, objet: &str) -> f64 {
         .sum()
 }
 
+/// D1548 : quand la caisse le permet, un module de tir « concentré » dans la première ligne qui a des tourelles et pas de module.
+/// SIM_SANS_MODULE_TIR : le même joueur sans lui, pour comparer.
+fn module_de_tir(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
+    const MODULE: &str = "module_concentre";
+    if std::env::var_os("SIM_SANS_MODULE_TIR").is_some() {
+        return;
+    }
+    let lignes = moteur::perimetre::lignes(j.d, etat);
+    let Some(ligne) = lignes
+        .iter()
+        .position(|l| l.module.is_none() && l.tourelles.len() >= 2)
+    else {
+        return;
+    };
+    if etat.stock(MODULE) >= 1.0 {
+        let poser = Action::PoserModuleTir {
+            ligne,
+            objet: MODULE.into(),
+        };
+        j.essai(etat, &poser, t, false);
+    } else if etat.tx >= 1800 + 2 * RESERVE_TX && !etat.commandes.iter().any(|c| c.objet == MODULE)
+    {
+        let acheter = Action::Acheter {
+            objet: MODULE.into(),
+            quantite: 1.0,
+            ville: None,
+        };
+        j.essai(etat, &acheter, t, false);
+    }
+}
+
 /// Après une vague perdue, une tourelle de génération I (800 TX) à la place d'une vieille tourelle.
 fn defendre(j: &mut Tentatives, etat: &mut EtatBase, t: i64, vague_perdue: bool) {
     let d = j.d;
@@ -1757,6 +1866,7 @@ fn defendre(j: &mut Tentatives, etat: &mut EtatBase, t: i64, vague_perdue: bool)
             etat,
             &Action::PoserTourelle {
                 objet: NEUVE.into(),
+                ligne: None,
             },
             t,
             true,
@@ -1797,6 +1907,53 @@ fn defendre(j: &mut Tentatives, etat: &mut EtatBase, t: i64, vague_perdue: bool)
             true,
         );
     }
+}
+
+/// D1537 : l'imprévu de la colonie : les réponses à tour de rôle, la première qu'il peut payer.
+fn repondre_a_l_imprevu(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
+    // SIM_SANS_IMPREVUS : le même joueur sans les imprévus, pour comparer.
+    if std::env::var_os("SIM_SANS_IMPREVUS").is_some() {
+        return;
+    }
+    let Some(i) = moteur::incidents::ouvert(j.d, etat, t) else {
+        return;
+    };
+    let n = i.option.len();
+    for k in 0..n {
+        let o = &i.option[(etat.incidents.n as usize + k) % n];
+        let action = Action::RepondreIncident {
+            incident: i.id.clone(),
+            option: o.id.clone(),
+        };
+        if j.essai(etat, &action, t, true) {
+            return;
+        }
+    }
+}
+
+/// D1525, D1549 : pour un Worker, une épreuve de montage par connexion, avec le montage de référence le plus simple. Rend le nombre d'épreuves
+/// réussies.
+fn passer_une_epreuve(j: &mut Tentatives, etat: &mut EtatBase, t: i64) -> Option<usize> {
+    // SIM_SANS_EPREUVES : le même joueur sans les épreuves, pour comparer.
+    if etat.ligue != Some(moteur::types::Ligue::Worker)
+        || std::env::var_os("SIM_SANS_EPREUVES").is_some()
+    {
+        return None;
+    }
+    let (piece, ids) = moteur::epreuves::REFERENCES
+        .iter()
+        .find(|(piece, _)| !etat.epreuves.contains_key(*piece))?;
+    if !moteur::epreuves::ouverte(j.d, etat, piece) {
+        return None;
+    }
+    let fiche = j.d.epreuves.fiche(piece)?;
+    let montage = moteur::epreuves::caler(fiche, &moteur::faconneuse::exemple(ids[0])?);
+    let presenter = Action::PresenterEpreuve {
+        piece: (*piece).into(),
+        montage,
+    };
+    j.essai(etat, &presenter, t, true)
+        .then_some(etat.epreuves.len())
 }
 
 /// Le premier matériau qui manque pour améliorer ce bâtiment.

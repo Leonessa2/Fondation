@@ -539,6 +539,11 @@ pub enum Action {
         choix: String,
         option: String,
     },
+    /// D1537 : répondre à l'imprévu de la colonie.
+    RepondreIncident {
+        incident: String,
+        option: String,
+    },
     /// Faire remorquer jusqu'à la base une flotte prise par la marée (D695).
     Remorquer {
         flotte: usize,
@@ -548,6 +553,10 @@ pub enum Action {
     /// D841 : une tourelle (son objet : famille, catégorie, génération).
     PoserTourelle {
         objet: String,
+        /// D1548 : la ligne du Périmètre où la mettre (aucune : la première qui a de la place).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        ligne: Option<usize>,
     },
     RetirerTourelle {
         position: usize,
@@ -555,6 +564,15 @@ pub enum Action {
     /// Allumer ou éteindre le bouclier dôme du Périmètre (D627).
     Bouclier {
         actif: bool,
+    },
+    /// D1525 : présenter un montage à une épreuve de l'Ordre des Bénédictrices.
+    PresenterEpreuve {
+        piece: String,
+        montage: crate::faconneuse::MontageLigne,
+    },
+    /// D1549 : présenter une réponse à l'épreuve de la semaine de sa ligue.
+    PresenterEpreuveLigue {
+        reponse: crate::epreuves_ligue::Reponse,
     },
     /// D974 : poser un générateur de bouclier de l'Entrepôt dans le Dôme, ou l'y reprendre.
     PoserGenerateur {
@@ -654,6 +672,15 @@ pub enum Action {
         carburant_kg: f64,
         plaques: f64,
     },
+    /// D1548 : poser un module de tir de l'Entrepôt sur une ligne du Périmètre (celui qui y était y revient).
+    PoserModuleTir {
+        ligne: usize,
+        objet: String,
+    },
+    /// D1548 : retirer le module de tir d'une ligne vers l'Entrepôt.
+    RetirerModuleTir {
+        ligne: usize,
+    },
     /// D943 : poser un module de ligne de l'Entrepôt (vidage : Excavation ; ravitaillement : Centrale).
     PoserModuleLigne {
         batiment: IdBatiment,
@@ -705,6 +732,12 @@ pub enum Action {
     SauvegarderProgramme {
         recette: String,
         programme: crate::programmes::Programme,
+    },
+
+    /// D1636 : rendre le prototype d'une commande spéciale.
+    RendreSpeciale {
+        commande: String,
+        prototype: crate::speciales::Prototype,
     },
 
     /// D1433 : goûter un plat à la Cuisine : le carnet garde ce que donne chaque combinaison.
@@ -848,6 +881,10 @@ pub enum Action {
     ReparerBase,
     /// Renvoyer le dernier robot de l'équipe de maintenance dans l'Entrepôt.
     RetirerMaintenance,
+    /// D1558 : ce que fait la ligne 1 du Chantier.
+    ChoisirTacheChantier {
+        tache: TacheChantier,
+    },
     /// Vider le stockage de la Foreuse vers l'Entrepôt (D533).
     ViderForeuse,
     /// Changer la source d'une ligne de l'Excavation (D548), et D993 sa profondeur (en m ; aucune : la moins
@@ -1165,6 +1202,8 @@ pub enum Refus {
     PilleurParti,
     /// D1124 : le test de la ligne n'est pas conforme : la pièce voulue n'arrive pas seule à la sortie (D342).
     LigneNonConforme,
+    /// D1549 : la réponse ne réussit pas l'épreuve de la semaine.
+    EpreuveManquee,
     /// D1628 : il manque des étapes au plan de montage, ou deux bras s'attendent.
     MontageIncomplet,
     /// D1170 : il faut un Réparateur dans la flotte.
@@ -1354,23 +1393,9 @@ pub fn jouer_avec(
     }
     // D1433 : les denrées déchargées prennent leur date de péremption.
     crate::cuisine::conserver(d, &mut essai, maintenant);
+    crate::stockage::deja_su(d, etat, &mut essai);
     *etat = essai;
     Ok(())
-}
-
-/// D1357 : l'équipe de maintenance retourne à l'Excavation ; ce qui n'y tient pas va à l'Entrepôt.
-pub fn rendre_robots_a_la_foreuse(d: &Donnees, etat: &mut EtatBase) {
-    let places = d
-        .production
-        .foreuse
-        .places_robots(etat.niveau(IdBatiment::Foreuse));
-    for generation in std::mem::take(&mut etat.commandement.maintenance) {
-        if etat.foreuse.robots.len() < places {
-            etat.foreuse.robots.push(generation);
-        } else {
-            etat.ajouter(&format!("robx_{generation}"), 1.0);
-        }
-    }
 }
 
 /// D1354 : secondes entre les tourelles posées et l'arrivée de la horde (le temps que l'IA l'annonce).
@@ -1404,6 +1429,7 @@ pub fn lancer_horde_du_tutoriel(d: &Donnees, etat: &mut EtatBase, maintenant: i6
         aerienne: false,
         tutoriel: true,
         premiere: false,
+        appeau: None,
     });
 }
 
@@ -1609,7 +1635,11 @@ fn charger_munitions(d: &Donnees, etat: &mut EtatBase, maintenant: i64) -> Resul
 /// Emplacements de modules d'un bâtiment à son niveau (D572) ; 0 : il n'en prend pas.
 pub fn places_modules(d: &Donnees, etat: &EtatBase, batiment: IdBatiment) -> usize {
     match batiment {
-        IdBatiment::Chantier => d.production.chantier.places(etat.niveau(batiment)),
+        // D1558 : en maintenance, la ligne 1 ne prend pas d'équipement.
+        IdBatiment::Chantier => {
+            let maintenance = etat.chantier_tache == TacheChantier::Maintenance;
+            d.production.chantier.places(etat.niveau(batiment)) - usize::from(maintenance)
+        }
         IdBatiment::Recycleur => 1,
         // D1607, D1612 : le Bras chargeur.
         IdBatiment::Raffinerie
@@ -1904,6 +1934,76 @@ fn donner_buggy(d: &Donnees, etat: &mut EtatBase) {
     }
 }
 
+/// D1531 : ce qui restait à faire dans la prise en main est réputé fait. Passer laisse la même base que finir : robots à
+/// l'Excavation et au Chantier, base réparée, un bâtiment retapé, Centrale montée, Fox remonté et ravitaillé, tourelles posées, ventes
+/// encaissées et crédit de départ versé. Ce que le joueur a déjà fait reste tel quel ; un geste impossible est laissé.
+fn finir_d_office(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
+    let gains = &d.depart.arrivee.passee;
+    let faire = |etat: &mut EtatBase, action: Action| {
+        let mut essai = etat.clone();
+        let fait = appliquer(d, &mut essai, &action, maintenant).is_ok();
+        if fait {
+            *etat = essai;
+        }
+        fait
+    };
+    // D1557, D1558 : un robot à l'Excavation, les autres à la maintenance.
+    faire(etat, Action::PoserRobot { generation: 1 });
+    while faire(etat, Action::AffecterMaintenance { generation: None }) {}
+    etat.commandement.reparation = false;
+    etat.degats_pct = 0.0;
+    if etat.batiments.values().all(|b| b.niveau == 0) {
+        let retape = crate::choix::a_retaper(d, etat);
+        if let Some(b) = etat.batiments.get_mut(&retape) {
+            b.niveau = 1;
+        }
+    }
+    etat.centrale.charge_pct = etat.centrale.charge_pct.max(gains.charge_pct);
+    if etat.flottes.iter().all(|f| f.vaisseaux.is_empty()) {
+        let former = Action::FormerFlotte {
+            flotte: 0,
+            position: 0,
+        };
+        if faire(etat, former) {
+            etat.ajouter("carburant", gains.carburant_fox_kg);
+            faire(
+                etat,
+                Action::ChargerSoute {
+                    flotte: 0,
+                    objet: "carburant".into(),
+                    quantite: gains.carburant_fox_kg,
+                    position: None,
+                },
+            );
+            etat.ranger_centrale(d, "carburant", gains.carburant_centrale_kg);
+        }
+    }
+    for objet in pieces_du_buggy(d) {
+        let charger = Action::ChargerSoute {
+            flotte: 0,
+            objet: objet.clone(),
+            quantite: 1.0,
+            position: None,
+        };
+        faire(etat, charger);
+        let monter = Action::MonterEquipement {
+            flotte: 0,
+            position: 0,
+            objet,
+        };
+        faire(etat, monter);
+    }
+    let tourelle = Action::PoserTourelle {
+        objet: crate::armes::VIEUX_STOCK.into(),
+        ligne: None,
+    };
+    while faire(etat, tourelle.clone()) {}
+    if !etat.pret_depart {
+        etat.tx = etat.tx.max(gains.tx);
+        faire(etat, Action::EmprunterDepart);
+    }
+}
+
 /// Les pièces du Buggy à remonter pendant la prise en main (D545, D546).
 fn pieces_du_buggy(d: &Donnees) -> Vec<String> {
     d.flottes
@@ -2035,11 +2135,9 @@ const LOT_MAX: usize = 200;
 /// bloquer le joueur (D538). Les actions du scénario vérifient elles-mêmes leur étape.
 fn permise(d: &Donnees, etat: &EtatBase, action: &Action) -> bool {
     let etape = etat.tutoriel;
+    // D1530 : la prise en main finie, tout est permis, la surcadence de la Centrale comprise.
     if etape >= TUTO_LIBRE {
-        // D540 : pas de surcadence tant que la prise en main n'est pas tout à fait finie.
-        let surcadence =
-            matches!(action, Action::ReglerPuissance { charge_pct, .. } if *charge_pct > 100);
-        return etape >= TUTO_FINI || !surcadence;
+        return true;
     }
     match action {
         Action::PasserTutoriel
@@ -2147,9 +2245,8 @@ fn appliquer(
             if etat.tutoriel < TUTO_REVENDRE {
                 etat.metropole = d.ville_proche().id.clone();
             }
-            // Et Repair est réputé passé : la base est jouable.
-            etat.degats_pct = etat.degats_pct.min(d.metropole.repair.degats_passe_pct);
             etat.livrer_scriptes(d);
+            let etape = etat.tutoriel;
             // Et le joueur a ce que la suite lui aurait donné (D544).
             if etat.tutoriel <= TUTO_ACTIVER_SPATIOPORT {
                 donner_buggy(d, etat);
@@ -2167,9 +2264,15 @@ fn appliquer(
             }
             etat.recycleur.auto = true;
             etat.tutoriel = TUTO_FINI;
+            if etape < TUTO_LIBRE {
+                finir_d_office(d, etat, maintenant);
+            }
             Ok(())
         }
         Action::Choisir { choix, option } => crate::choix::choisir(d, etat, choix, option),
+        Action::RepondreIncident { incident, option } => {
+            crate::incidents::repondre(d, etat, incident, option, maintenant)
+        }
         Action::TransfererIa => {
             if etat.tutoriel != TUTO_TRANSFERER_IA {
                 return Err(Refus::DemandeInvalide);
@@ -2257,7 +2360,7 @@ fn appliquer(
             }
             etat.tx -= prix;
             // D859 : les travaux durent selon le niveau de la base ; pas pendant la prise en main.
-            let travaux = if etat.tutoriel < TUTO_FINI {
+            let travaux = if etat.tutoriel < TUTO_LIBRE {
                 0
             } else {
                 duree_repair(d, niveau, *points)
@@ -2317,6 +2420,16 @@ fn appliquer(
             {
                 return Err(Refus::DemandeInvalide);
             }
+            // D1558 : l'équipe tient dans la ligne 1 du Chantier, quand elle est en maintenance.
+            if etat.chantier_tache != TacheChantier::Maintenance {
+                return Err(Refus::DemandeInvalide);
+            }
+            let regles = &d.production.chantier;
+            if etat.commandement.maintenance.len()
+                >= regles.places_robots(etat.niveau(IdBatiment::Chantier))
+            {
+                return Err(Refus::PlusDePlace);
+            }
             prendre(etat, &format!("robx_{generation}"), 1.0)?;
             etat.commandement.maintenance.push(generation);
             Ok(())
@@ -2329,6 +2442,37 @@ fn appliquer(
                 return Err(Refus::RienAReparer);
             }
             etat.commandement.reparation = true;
+            Ok(())
+        }
+        Action::ChoisirTacheChantier { tache } => {
+            if etat.tutoriel < TUTO_LIBRE || etat.chantier_tache == *tache {
+                return Err(Refus::DemandeInvalide);
+            }
+            etat.chantier_tache = *tache;
+            match tache {
+                // L'équipe rentre à l'Entrepôt.
+                TacheChantier::Fabrication => {
+                    etat.commandement.reparation = false;
+                    for g in std::mem::take(&mut etat.commandement.maintenance) {
+                        etat.ajouter(&format!("robx_{g}"), 1.0);
+                    }
+                }
+                // L'équipement de la ligne 1 laisse sa place, si les autres lignes sont prises.
+                TacheChantier::Maintenance => {
+                    let id = IdBatiment::Chantier;
+                    let poses = etat.modules.get(&id).cloned().unwrap_or_default();
+                    if poses.len() > places_modules(d, etat, id) {
+                        let objet = poses[0].clone();
+                        let batiment = id;
+                        appliquer(
+                            d,
+                            etat,
+                            &Action::RetirerModule { batiment, objet },
+                            maintenant,
+                        )?;
+                    }
+                }
+            }
             Ok(())
         }
         Action::RetirerMaintenance => {
@@ -3291,8 +3435,7 @@ fn appliquer(
                     etat.commandement.reparation = false;
                     // D1357 (Preda, 20/12 : « si tu penses que c'est un point noir de les enlever puis les remettre, on peut
                     // éviter ; c'était pour apprendre au joueur à réparer sa base ») : la réparation reste à faire par le
-                    // joueur (étapes 15 à 17) ; finie, l'IA renvoie l'équipe à l'Excavation, au plus ce qu'elle tient.
-                    rendre_robots_a_la_foreuse(d, etat);
+                    // joueur (étapes 16 et 17) ; l'équipe reste au Chantier (D1558).
                     // D1369 : le temps du retour, le joueur raffine ce que les robots ont sorti.
                     etat.ajouter("minerai_brut", d.depart.arrivee.raffinage_minerai);
                     etat.tutoriel = TUTO_RAFFINER;
@@ -4240,31 +4383,17 @@ fn appliquer(
             recuperer_dans(d, etat, *flotte, &point)
         }
 
-        Action::PoserTourelle { objet } => {
-            let places = d
-                .production
-                .perimetre
-                .places(etat.niveau(IdBatiment::Perimetre));
+        Action::PoserTourelle { objet, ligne } => {
             if !etat.connecte(IdBatiment::Perimetre) {
                 return Err(Refus::DemandeInvalide);
-            }
-            if etat.tourelles.len() >= places {
-                return Err(Refus::PlusDePlace);
             }
             if crate::armes::lire(&d.flottes.tourelles, objet).is_none() {
                 return Err(Refus::DemandeInvalide);
             }
-            prendre(etat, objet, 1.0)?;
-            etat.tourelles.push(objet.clone());
-            Ok(())
+            crate::perimetre::poser_tourelle(d, etat, objet, *ligne)
         }
         Action::RetirerTourelle { position } => {
-            if *position >= etat.tourelles.len() {
-                return Err(Refus::EmplacementInconnu);
-            }
-            let objet = etat.tourelles.remove(*position);
-            etat.ajouter(&objet, 1.0);
-            Ok(())
+            crate::perimetre::retirer_tourelle(d, etat, *position)
         }
         Action::Bouclier { actif } => {
             if !etat.connecte(IdBatiment::Perimetre) {
@@ -4272,6 +4401,12 @@ fn appliquer(
             }
             etat.bouclier = *actif;
             Ok(())
+        }
+        Action::PresenterEpreuve { piece, montage } => {
+            crate::epreuves::presenter(d, etat, piece, montage, maintenant)
+        }
+        Action::PresenterEpreuveLigue { reponse } => {
+            crate::epreuves_ligue::presenter(etat, reponse, maintenant)
         }
         Action::PoserGenerateur { objet } => {
             if !etat.connecte(IdBatiment::Perimetre) {
@@ -4341,8 +4476,6 @@ fn appliquer(
                 for sortie in &regles.sorties {
                     etat.ajouter(&sortie.objet, quantite * sortie.part);
                 }
-                // Une partie arrêtée à l'ancienne étape 38 avait encore son équipe au Chantier.
-                rendre_robots_a_la_foreuse(d, etat);
                 // D855 : le Recycleur s'achète à la Capitale ; ses étapes ont quitté la prise en main.
                 etat.tutoriel = TUTO_DECHARGER;
             } else {
@@ -4530,7 +4663,7 @@ fn appliquer(
         }
         Action::PoserModule { batiment, objet } => {
             let places = places_modules(d, etat, *batiment);
-            if places == 0 || !module_pour(d, *batiment, objet) {
+            if !module_pour(d, *batiment, objet) {
                 return Err(Refus::ObjetRefuse);
             }
             if etat.module_pose(*batiment, objet) {
@@ -4565,6 +4698,10 @@ fn appliquer(
             etat.ajouter(objet, 1.0);
             Ok(())
         }
+        Action::PoserModuleTir { ligne, objet } => {
+            crate::perimetre::poser_module(d, etat, *ligne, objet)
+        }
+        Action::RetirerModuleTir { ligne } => crate::perimetre::retirer_module(etat, *ligne),
         Action::PoserModuleLigne { batiment, ligne } => {
             crate::modules_ligne::poser(d, etat, *batiment, *ligne)
         }
@@ -4686,6 +4823,10 @@ fn appliquer(
         Action::SauvegarderProgramme { recette, programme } => {
             crate::programmes::sauvegarder(d, etat, recette, programme)
         }
+        Action::RendreSpeciale {
+            commande,
+            prototype,
+        } => crate::speciales::rendre(d, etat, commande, prototype, maintenant),
         Action::GouterPlat { montage } => crate::cuisine::gouter(d, etat, montage, maintenant),
         Action::SauvegarderCuisine { ligne, montage } => {
             crate::cuisine::sauvegarder(d, etat, usize::from(*ligne), montage, maintenant)
@@ -4881,7 +5022,7 @@ fn appliquer(
                 etat.ajouter(&crate::caserne::cle(), -recrues);
             }
             etat.tx -= cout;
-            let delai = if etat.tutoriel < TUTO_FINI {
+            let delai = if etat.tutoriel < TUTO_LIBRE {
                 ville.delai_tutoriel_s
             } else {
                 ville.delai_s
@@ -5409,7 +5550,7 @@ fn commander_panier(
 /// Temps de trajet du vaisseau d'une compagnie (secondes) : selon sa Métropole.
 fn delai_cargo(d: &Donnees, etat: &EtatBase, compagnie: &str) -> i64 {
     let ville = d.ville_de(compagnie);
-    if etat.tutoriel < TUTO_FINI {
+    if etat.tutoriel < TUTO_LIBRE {
         ville.delai_tutoriel_s
     } else {
         ville.delai_s
@@ -5492,7 +5633,11 @@ fn verifier_retrogradation(
             }
         }
         IdBatiment::Perimetre => {
-            if etat.tourelles.len() > d.production.perimetre.places(nouveau) {
+            // D1548 : un module de tir ne reste pas dans une ligne qui se ferme.
+            let lignes = crate::perimetre::places(d, nouveau).len();
+            if etat.tourelles.len() > d.production.perimetre.places(nouveau)
+                || etat.modules_tir.keys().any(|&l| l >= lignes)
+            {
                 return occupe;
             }
         }
@@ -5598,6 +5743,7 @@ fn geste_attendu(d: &Donnees, etat: &EtatBase) -> Action {
         TUTO_RELANCER_PERIMETRE => relancer(IdBatiment::Perimetre),
         TUTO_POSER_TOURELLES => Action::PoserTourelle {
             objet: crate::armes::VIEUX_STOCK.into(),
+            ligne: None,
         },
         TUTO_RAFFINER => Action::ChargerRaffinerie {
             kg: etat.stock("minerai_brut"),
@@ -6724,7 +6870,7 @@ mod tests {
     fn un_vaisseau_de_combat_fait_l_aller_retour_du_plus_long_saut() {
         let d = donnees();
         let s = &d.flottes.saut;
-        let plus_long = s.destinations.iter().map(|p| p.max_h).fold(0.0, f64::max);
+        let plus_long = s.plus_long_h();
         // Par véhicule qui vole : l'aller (saut et approche), puis le retour.
         let heures = plus_long * 2.0 + s.approche_s as f64 / 3600.0;
         let besoin = heures * s.carburant_kg_h;
@@ -7402,7 +7548,7 @@ mod tests {
         assert!((etat.ventes_tx - avant - 299.0).abs() < 1e-9);
     }
 
-    /// D540 : pas de surcadence pendant la prise en main, chapitre libre compris.
+    /// D540, D1530 : pas de surcadence pendant la prise en main ; elle s'ouvre avec le jeu libre.
     #[test]
     fn pas_de_surcadence_pendant_la_prise_en_main() {
         let mut etat = base();
@@ -7410,14 +7556,13 @@ mod tests {
             mode: Mode::Manuel,
             charge_pct,
         };
-        etat.tutoriel = TUTO_LIBRE;
+        etat.tutoriel = TUTO_REGLER_CHARGE;
         assert_eq!(
             jouer(&mut etat, &regler(105), T0),
             Err(Refus::DemandeInvalide)
         );
-        jouer(&mut etat, &regler(95), T0).unwrap();
-        etat.tutoriel = TUTO_FINI;
-        jouer(&mut etat, &regler(105), T0 + 300).unwrap();
+        etat.tutoriel = TUTO_LIBRE;
+        jouer(&mut etat, &regler(105), T0).unwrap();
     }
 
     #[test]
@@ -8041,19 +8186,64 @@ mod tests {
     fn robots_et_places() {
         let mut etat = base();
         etat.ajouter("robx_1", 10.0);
-        // Niveau 0 : 3 places, 2 déjà prises. Un lot qui ne tient pas en entier ne pose rien.
+        // D1557 : une place, déjà prise. Un lot qui ne tient pas en entier ne pose rien.
         let poser = Action::PoserRobot { generation: 1 };
         let deux = Action::Lot {
             actions: vec![poser.clone(); 2],
         };
-        assert_eq!(jouer(&mut etat, &deux, T0), Err(Refus::PlusDePlace));
-        assert_eq!(etat.foreuse.robots.len(), 2);
-        jouer(&mut etat, &poser, T0).unwrap();
+        assert_eq!(jouer(&mut etat, &poser, T0), Err(Refus::PlusDePlace));
         jouer(&mut etat, &Action::RetirerRobot { position: 0 }, T0).unwrap();
-        assert_eq!(etat.foreuse.robots.len(), 2);
+        assert_eq!(jouer(&mut etat, &deux, T0), Err(Refus::PlusDePlace));
+        assert!(etat.foreuse.robots.is_empty());
+        jouer(&mut etat, &poser, T0).unwrap();
+        assert_eq!(etat.foreuse.robots.len(), 1);
         assert_eq!(etat.stock("robx_1"), 10.0);
-        // Dès le niveau 1 : une case de 6.
-        assert_eq!(donnees().production.foreuse.places_robots(1), 6);
+        // Une place de plus tous les dix niveaux.
+        let foreuse = &donnees().production.foreuse;
+        assert_eq!(
+            [0, 1, 9, 10, 25, 100].map(|n| foreuse.places_robots(n)),
+            [1, 1, 1, 2, 3, 11]
+        );
+    }
+
+    /// D1558 : la ligne 1 du Chantier est en maintenance ou en fabrication ; ce qui l'occupait rentre à l'Entrepôt.
+    #[test]
+    fn la_ligne_1_du_chantier_choisit_sa_tache() {
+        let mut etat = base();
+        etat.tutoriel = TUTO_FINI;
+        etat.ajouter("robx_1", 5.0);
+        etat.ajouter("presse", 1.0);
+        let id = IdBatiment::Chantier;
+        let affecter = Action::AffecterMaintenance { generation: None };
+        for _ in 0..3 {
+            jouer(&mut etat, &affecter, T0).unwrap();
+        }
+        assert_eq!(jouer(&mut etat, &affecter, T0), Err(Refus::PlusDePlace));
+        // L'équipe répare d'elle-même, sans ordre : 60 points par heure, et 20 pour la base seule.
+        etat.degats_pct = 80.0;
+        temps::avancer(&mut etat, T0 + 1800);
+        assert!((etat.degats_pct - 40.0).abs() < 1e-6, "{}", etat.degats_pct);
+        let t = T0 + 1800;
+        let presse = Action::PoserModule {
+            batiment: id,
+            objet: "presse".into(),
+        };
+        assert_eq!(jouer(&mut etat, &presse, t), Err(Refus::PlusDePlace));
+        let tache = |tache| Action::ChoisirTacheChantier { tache };
+        jouer(&mut etat, &tache(TacheChantier::Fabrication), t).unwrap();
+        assert!(etat.commandement.maintenance.is_empty());
+        assert_eq!(etat.stock("robx_1"), 5.0);
+        assert_eq!(jouer(&mut etat, &affecter, t), Err(Refus::DemandeInvalide));
+        jouer(&mut etat, &presse, t).unwrap();
+        jouer(&mut etat, &tache(TacheChantier::Maintenance), t).unwrap();
+        assert!(!etat.module_pose(id, "presse"));
+        assert_eq!(etat.stock("presse"), 1.0);
+        // Au niveau 5, une deuxième ligne garde l'équipement.
+        etat.batiments.get_mut(&id).unwrap().niveau = 5;
+        jouer(&mut etat, &presse, t).unwrap();
+        jouer(&mut etat, &tache(TacheChantier::Fabrication), t).unwrap();
+        jouer(&mut etat, &tache(TacheChantier::Maintenance), t).unwrap();
+        assert!(etat.module_pose(id, "presse"));
     }
 
     /// D1475 : à quai, un véhicule se range au Spatioport ou laisse sa place à un autre ; ce qui ne tient plus à bord va à
@@ -8370,11 +8560,8 @@ mod tests {
         jouer(&mut etat, &relancer(IdBatiment::Foreuse), 5003).unwrap();
         // D1350 : les robots se posent tout de suite, sans passer par l'Entrepôt.
         assert_eq!(etat.tutoriel, TUTO_POSER_ROBOTS);
-        jouer(&mut etat, &poser, 5005).unwrap();
-        jouer(&mut etat, &poser, 5006).unwrap();
-        assert_eq!(etat.tutoriel, TUTO_POSER_ROBOTS);
         assert_eq!(etat.degats_pct, 99.0);
-        // Au troisième robot posé, Repair arrive : 99 − 74 = 25 % de dégâts.
+        // D1557 : l'Excavation n'a qu'une place. Le robot posé, Repair arrive : 99 − 74 = 25 % de dégâts.
         jouer(&mut etat, &poser, 5007).unwrap();
         assert_eq!(etat.degats_pct, 25.0);
         assert_eq!(etat.integrite(IdBatiment::Entrepot), 100.0);
@@ -8389,21 +8576,20 @@ mod tests {
             jouer(&mut etat, &Action::ViderForeuse, 5008),
             Err(Refus::DemandeInvalide)
         );
-        assert_eq!(etat.tutoriel, TUTO_RETIRER_ROBOTS);
-
-        // Les trois robots quittent la Foreuse pour l'équipe de maintenance.
-        let retirer = trois(Action::RetirerRobot { position: 0 });
-        jouer(&mut etat, &retirer, 5008).unwrap();
+        // D1557 : les deux robots restés à l'Entrepôt feront l'équipe de maintenance ; celui de la Foreuse y reste.
         assert_eq!(etat.tutoriel, TUTO_AFFECTER_MAINTENANCE);
+        assert_eq!(etat.stock("robx_1"), 2.0);
         // Ils ne peuvent plus retourner à la Foreuse : l'étape suivante serait impossible (D538).
         assert_eq!(jouer(&mut etat, &poser, 5008), Err(Refus::DemandeInvalide));
         jouer(
             &mut etat,
-            &trois(Action::AffecterMaintenance { generation: None }),
+            &Action::Lot {
+                actions: vec![Action::AffecterMaintenance { generation: None }; 2],
+            },
             5009,
         )
         .unwrap();
-        assert_eq!(etat.commandement.maintenance.len(), 3);
+        assert_eq!(etat.commandement.maintenance.len(), 2);
         assert_eq!(etat.tutoriel, TUTO_REPARER_BASE);
         jouer(&mut etat, &Action::ReparerBase, 5010).unwrap();
         assert_eq!(etat.tutoriel, TUTO_REVENDRE);
@@ -8446,8 +8632,8 @@ mod tests {
         jouer(&mut etat, &visiter(LieuVisite::RepereMission), 5017).unwrap();
         assert_eq!(etat.tutoriel, TUTO_ACTIVER_SPATIOPORT);
 
-        // L'équipe de maintenance répare : 3 robots × 20 points par heure (D880), 25 % en 25 min.
-        crate::temps::avancer(&mut etat, 5010 + 600);
+        // L'équipe de maintenance répare : 2 robots × 20 points par heure (D880), 25 % en 38 min.
+        crate::temps::avancer(&mut etat, 5010 + 900);
         assert!((etat.degats_pct - 15.0).abs() < 0.05, "{}", etat.degats_pct);
 
         // D544 : le Buggy, la première flotte, la mission.
@@ -8576,10 +8762,10 @@ mod tests {
         assert_eq!(etat.tx, 141 - 90);
         jouer(&mut etat, &aller(d.carte.base), t).unwrap();
 
-        // Pendant le retour : la base est réparée, et l'IA renvoie les robots à la Foreuse (D1357).
+        // Pendant le retour : la base est réparée ; l'équipe reste au Chantier (D1558).
         assert_eq!(etat.degats_pct, 0.0);
-        assert!(etat.commandement.maintenance.is_empty());
-        assert_eq!(etat.foreuse.robots.len(), 3);
+        assert_eq!(etat.commandement.maintenance.len(), 2);
+        assert_eq!(etat.foreuse.robots.len(), 1);
         // D1369 : le temps du retour, la Raffinerie.
         assert_eq!(etat.tutoriel, TUTO_RAFFINER);
         let charger = Action::ChargerRaffinerie { kg: 150.0 };
@@ -8597,6 +8783,7 @@ mod tests {
         jouer(&mut etat, &relancer(IdBatiment::Perimetre), t).unwrap();
         let tourelle = Action::PoserTourelle {
             objet: crate::armes::VIEUX_STOCK.into(),
+            ligne: None,
         };
         jouer(&mut etat, &trois(tourelle), t).unwrap();
         assert_eq!(etat.horde, None);
@@ -9170,6 +9357,7 @@ mod tests {
             quantite: Some(2),
         };
         assert_eq!(jouer(&mut etat, &commande, T0), Err(Refus::ModuleRequis));
+        etat.chantier_tache = TacheChantier::Fabrication;
         etat.ajouter("presse", 1.0);
         jouer(
             &mut etat,
@@ -9285,7 +9473,7 @@ mod tests {
         assert_eq!(etat.tx, 81);
         assert_eq!(etat.degats_pct, 25.0);
         assert_eq!(etat.niveau(IdBatiment::Foreuse), 1);
-        assert_eq!(etat.commandement.maintenance.len(), 3);
+        assert_eq!(etat.commandement.maintenance.len(), 2);
         assert!(etat.commandement.ia && etat.commandement.reparation);
         assert_eq!(etat.metropole, "port_selene");
         assert_eq!(etat.centrale.charge_pct, 50);
@@ -9400,6 +9588,7 @@ mod tests {
             },
             Action::PoserTourelle {
                 objet: crate::armes::VIEUX_STOCK.into(),
+                ligne: None,
             },
             Action::RetirerTourelle { position: 0 },
             Action::ChargerRaffinerie { kg: 1.0 },
@@ -9495,6 +9684,64 @@ mod tests {
                 assert!(etat.pret_depart);
             }
         }
+    }
+
+    /// D1530 : la prise en main finie, plus rien ne reste débranché : le Labo est relié, la Centrale peut surcadencer.
+    #[test]
+    fn la_prise_en_main_finie_ouvre_tout() {
+        let (mut etat, t) = prise_en_main_jouee("teide", 1_797_206_400).expect("jouée");
+        assert_eq!(etat.tutoriel, TUTO_LIBRE);
+        for b in &donnees().batiments.batiments {
+            assert_eq!(etat.relie(b.id), b.objet.is_none(), "{:?}", b.id);
+        }
+        assert!(etat.recycleur.auto);
+        let pousser = Action::ReglerPuissance {
+            mode: Mode::Manuel,
+            charge_pct: 110,
+        };
+        jouer(&mut etat, &pousser, t + 3600).unwrap();
+    }
+
+    /// D1531 : passer la prise en main, à n'importe quelle étape, laisse la même base que la finir.
+    #[test]
+    fn passer_la_prise_en_main_vaut_la_finir() {
+        let d = donnees();
+        let depart = 1_797_206_400;
+        let (jouee, _) = prise_en_main_jouee("teide", depart).expect("jouée");
+        let mut etat = EtatBase::arrivee_avec(d, depart);
+        let mut quand = depart;
+        let mut vues = std::collections::BTreeSet::new();
+        while etat.tutoriel < TUTO_LIBRE {
+            if vues.insert(etat.tutoriel) {
+                let etape = etat.tutoriel;
+                let mut p = etat.clone();
+                jouer(&mut p, &Action::PasserTutoriel, quand).unwrap();
+                assert_eq!(p.tutoriel, TUTO_FINI);
+                assert_eq!(p.foreuse.robots, jouee.foreuse.robots, "étape {etape}");
+                assert_eq!(p.tourelles, jouee.tourelles, "étape {etape}");
+                assert_eq!(p.degats_pct, 0.0, "étape {etape}");
+                assert_eq!(p.centrale.charge_pct, 75, "étape {etape}");
+                assert!(p.pret_depart && p.prets.len() == 1, "étape {etape}");
+                assert!(p.tx >= jouee.tx - 1, "étape {etape} : {} TX", p.tx);
+                assert!(p.batiments.values().any(|b| b.niveau > 0), "étape {etape}");
+                let fox = &p.flottes[0].vaisseaux[0];
+                let modele = &jouee.flottes[0].vaisseaux[0];
+                let mut pieces = fox.equipements.clone();
+                pieces.sort();
+                let mut attendues = modele.equipements.clone();
+                attendues.sort();
+                assert_eq!(pieces, attendues, "étape {etape}");
+                assert_eq!(fox.contenus, modele.contenus, "étape {etape}");
+                let b = bilan::calculer(&p);
+                assert!(b.alimentation > 0.999, "étape {etape} : {}", b.alimentation);
+            }
+            let geste = geste_attendu(d, &etat);
+            if jouer(&mut etat, &geste, quand).is_err() {
+                quand += 20;
+                temps::avancer(&mut etat, quand);
+            }
+        }
+        assert!(vues.len() > 30);
     }
 
     /// D684 : la prise en main se joue aussi sur Aliare et sur Celean, avec leurs Métropoles.

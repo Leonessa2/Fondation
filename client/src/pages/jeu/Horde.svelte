@@ -1,12 +1,17 @@
 <script lang="ts">
   // D1366 : le compte à rebours avant la première horde du jeu libre. L'IA dit franchement si la base tiendra, et propose
   // trois préparatifs, chacun à un clic ; ceux qui sont prêts quand la horde arrive valent une prime si elle est repoussée.
+  // D1543 : les chances viennent du moteur (D1437), et des munitions manquantes passent avant tout le reste.
   // En tête de la base ; ailleurs, l'en-tête du jeu porte déjà le décompte de l'attaque (D1432).
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
+  import { munitionsManquantes } from '../../lib/batiments';
+  import { tropDeCourant } from '../../lib/courant';
   import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { TUTO } from '../../lib/visio.svelte';
+  import { cleVague, estimerVague } from '../../lib/estimation';
+  import type { EstimationVague } from '../../types/EstimationVague';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
@@ -27,13 +32,37 @@
   const tourelle = $derived(tourelles >= regles.tourelles);
   const gardes = $derived((vue.etat.securite?.fin ?? 0) > vue.maintenant);
   const bouclier = $derived(vue.etat.bouclier && vue.etat.dome.length > 0);
+  /** D1543 : sans munitions, rien d'autre ne sert : c'est la première ligne, et l'avis du moment. */
+  const manquent = $derived(munitionsManquantes(vue));
+  const enReserve = $derived(manquent.some((m) => (vue.etat.entrepot[m] ?? 0) >= 1));
+  const pvDome = $derived(vue.etat.dome.reduce((s, g) => s + (jeu.catalogue!.production.perimetre.generateur.find((x) => x.id === g)?.pv ?? 0), 0));
+  const regleDome = $derived({
+    pct: nombre(pvDome > 0 ? (vue.etat.bouclier_pv / pvDome) * 100 : 0),
+    fois: nombre(jeu.catalogue!.production.perimetre.recharge_eteint),
+  });
   const prets = $derived([tourelle, gardes, bouclier].filter(Boolean).length);
+
+  // D1437 : ce que la défense vaut contre elle.
+  let chances = $state.raw<EstimationVague | null>(null);
+  const cle = $derived(vague ? cleVague(vue) : '');
+  $effect(() => {
+    if (cle === '') {
+      chances = null;
+      return;
+    }
+    let fini = false;
+    void estimerVague(vue).then((e) => {
+      if (!fini) chances = e;
+    });
+    return () => (fini = true);
+  });
+  const pct = $derived(chances?.repoussee_pct ?? null);
 
   /** Allumer le bouclier ferait dépasser ce que la Centrale fournit. */
   const mwDome = $derived(
     vue.etat.dome.reduce((s, g) => s + (jeu.catalogue!.production.perimetre.generateur.find((x) => x.id === g)?.mw ?? 0), 0),
   );
-  const tropMw = $derived(vue.bilan.demande_mw + mwDome > vue.bilan.centrale.net_mw + vue.bilan.reseau_mw + 1e-9);
+  const tropMw = $derived(tropDeCourant(vue, mwDome));
 
   const lignes = $derived([
     {
@@ -61,17 +90,28 @@
 </script>
 
 {#if vague}
-  <section class="horde" class:proche={reste < 300} class:pret={tourelle || gardes} aria-label={t.titre}>
+  <section class="horde" class:proche={reste < 300} class:pret={(pct ?? 0) >= 40} class:sur={(pct ?? 0) >= 80} aria-label={t.titre}>
     <div class="tete">
       <span class="titre">{t.titre}</span>
       <span class="decompte" role="timer">{decompte}</span>
     </div>
-    <p class="avis">{tourelle || gardes ? (prets === 3 ? t.avis_complet : t.avis_tient) : bouclier ? t.avis_bouclier : t.avis_passe}</p>
+    <p class="avis">
+      {#if pct !== null}<b>{remplir(t.chances, { pct: nombre(pct) })}</b>{/if}
+      {manquent.length > 0 ? t.avis_munitions : pct === null || pct < 40 ? (bouclier ? t.avis_bouclier : t.avis_passe) : pct < 80 ? t.avis_moitie : prets === 3 ? t.avis_complet : t.avis_tient}
+    </p>
     <ul>
+      {#if manquent.length > 0}
+        <li>
+          <span class="quoi"><b>{t.munitions.nom}</b><small>{enReserve ? t.munitions.effet : t.munitions.nulle_part}</small></span>
+          {#if enReserve}
+            <button class="btn sm plein" disabled={jeu.occupe} onclick={() => void agir({ type: 'charger_munitions' }, textes.jeu.combat.vague.charge)}>{t.munitions.charger}</button>
+          {/if}
+        </li>
+      {/if}
       {#each lignes as l (l.id)}
         <li class:fait={l.pret}>
           {#if l.pret}<span class="coche" aria-hidden="true"><Icone trace={SIGNES.coche} taille={12} /></span>{/if}
-          <span class="quoi"><b>{t[l.id].nom}</b><small>{l.pret ? t[l.id].pret : l.ferme || t[l.id].effet}</small></span>
+          <span class="quoi"><b>{t[l.id].nom}</b><small>{l.pret ? remplir(t[l.id].pret, regleDome) : l.ferme || remplir(t[l.id].effet, regleDome)}</small></span>
           {#if !l.pret}
             <button class="btn sm" disabled={jeu.occupe || l.ferme !== '' || vue.etat.tx < l.prix} onclick={() => void l.agir()}>
               {l.prix > 0 ? remplir(t.payer, { tx: nombre(l.prix) }) : t.allumer}
@@ -101,6 +141,16 @@
     --teinte: #ffb547;
     background: linear-gradient(180deg, rgba(66, 42, 8, 0.7), rgba(4, 10, 22, 0.88) 60%);
     border-color: rgba(255, 181, 71, 0.4);
+  }
+  .horde.sur {
+    --teinte: #5fe0a0;
+    background: linear-gradient(180deg, rgba(10, 58, 40, 0.7), rgba(4, 10, 22, 0.88) 60%);
+    border-color: rgba(95, 224, 160, 0.4);
+  }
+  .avis b {
+    margin-right: 4px;
+    font: 600 16px var(--titre);
+    color: var(--teinte);
   }
   .tete {
     display: flex;
@@ -180,15 +230,20 @@
     font-size: 12px;
     color: #ffd27a;
   }
-  /* Sur PC : les trois préparatifs côte à côte. */
+  /* Sur PC : les préparatifs côte à côte. */
   @container (min-width: 620px) {
     ul {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 8px;
     }
     li {
       padding: 8px 10px;
+    }
+  }
+  @container (min-width: 960px) {
+    ul {
+      grid-template-columns: repeat(4, 1fr);
     }
   }
   @media (prefers-reduced-motion: reduce) {

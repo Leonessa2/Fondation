@@ -6,7 +6,15 @@ export type ReglesForeuse = { cases_base: number, cases_tous_les: number, robots
 /**
  * Places de robots au niveau 0, avant de retaper la Foreuse (D538).
  */
-places_niveau_0: number, objet: string, 
+places_niveau_0: number, 
+/**
+ * D1557 : ce que chaque niveau au-dessus du premier ajoute au débit d'un ROBX (part).
+ */
+robot_par_niveau: number, 
+/**
+ * D1557 : la part de son débit au niveau 0, la mine pas encore retapée.
+ */
+part_niveau_0: number, objet: string, 
 /**
  * D838 : après un changement de source, la ligne attend ce temps (secondes réelles) avant d'en
  * changer de nouveau.

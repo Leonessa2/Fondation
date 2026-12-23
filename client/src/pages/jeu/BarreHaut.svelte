@@ -23,9 +23,12 @@
     type Sujet,
   } from '../../lib/ecrans';
   import { aller, route, session } from '../../lib/etat.svelte';
+  import { couleurEtat } from '../../lib/batiments';
   import { nomFlotte } from '../../lib/flottes';
   import { nomBastion } from '../../lib/front';
   import { nombre, rebours, remplir } from '../../lib/format';
+  // D1561 (Preda, 23/12) : l'en-tête dit la monnaie de la planète du joueur : TX sur Teide, AX sur Aliare…
+  import { monnaie } from '../../lib/monnaie.svelte';
   import Icone from '../../lib/Icone.svelte';
   import { RESSOURCES, SIGNES } from '../../lib/icones';
   import { ui } from '../../lib/interface.svelte';
@@ -59,6 +62,8 @@
   let sortirSur = $state(false);
   /** D1432 : l'attaque annoncée reste écrite tant que la vague est en route. */
   const vague = $derived(vue.etat.tutoriel >= TUTO.LIBRE ? vagueReperee(vue) : null);
+  /** D1510 : au Résumé, le panneau de la première horde porte déjà le décompte. */
+  const dite = $derived(vague?.premiere === true && lieu.vue === 'composant' && lieu.batiment === null);
   const nNouveaux = $derived(vue.etat.tutoriel >= TUTO.LIBRE ? totalNouveaux() : jeu.non_lus);
 
   const saisons: Record<string, string> = textes.jeu.planete.saisons;
@@ -90,6 +95,8 @@
     alerte: boolean;
     bulle?: string;
     vers: string;
+    /** D1551 : la part de la barre, et sa couleur (l'état et les dégâts de la colonie). */
+    barre?: { pct: number; couleur: string };
   };
 
   // D1464 : sur la carte du téléphone, la rangée des ressources laisse la place au terrain.
@@ -140,11 +147,17 @@
     const toutes: Ressource[] = [
       { cle: 'tx', valeur: nombre(vue.etat.tx), alerte: false, vers: CHEMIN_METROPOLE },
       // D1197 (Preda, 18/12) : l'état de la colonie à la place de l'Entrepôt (D750, D934).
-      { cle: 'etat', valeur: `${nombre(b.etat_base_pct)}\u00a0%`, alerte: b.etat_base_pct < 50, vers: CHEMIN_RESUME, bulle: t.etat_bulle },
-      // D1416 (Preda, 21/12) : les dégâts à côté de l'état ; D1432 : seulement s'il y en a.
-      ...(vue.etat.degats_pct > 0
-        ? [{ cle: 'degats' as const, valeur: `${nombre(vue.etat.degats_pct)}\u00a0%`, alerte: vue.etat.degats_pct > 0, vers: etape >= TUTO.LIBRE ? CHEMIN_RESUME : cheminBatiment('commandement'), bulle: t.degats_bulle }]
-        : []),
+      { cle: 'etat', valeur: `${nombre(b.etat_base_pct)}\u00a0%`, alerte: b.etat_base_pct < 50, vers: CHEMIN_RESUME, bulle: t.etat_bulle, barre: { pct: b.etat_base_pct, couleur: couleurEtat(b.etat_base_pct) } },
+      // D1416 (Preda, 21/12) : les dégâts à côté de l'état. D1551 (Preda, 22/12 : « il manque dans le header la signalisation de la
+      // barre de dégât ») : toujours là, même à 0 %, avec leur barre ; l'état a la sienne.
+      {
+        cle: 'degats',
+        valeur: `${nombre(vue.etat.degats_pct)}\u00a0%`,
+        alerte: vue.etat.degats_pct >= 0.5,
+        vers: etape >= TUTO.LIBRE ? CHEMIN_RESUME : cheminBatiment('commandement'),
+        bulle: t.degats_bulle,
+        barre: { pct: vue.etat.degats_pct, couleur: '#ff7b6b' },
+      },
       {
         cle: 'watt',
         // Preda, 20/12 : l’énergie se lit en MW, pas en watts.
@@ -206,9 +219,10 @@
     favOuvert = false;
     telOuvert = false;
   }
-  // Changer de page referme le menu.
+  // Changer de page referme le menu. D1532 : c'est l'adresse qui compte ; à la Métropole, `lieu` est refait à chaque
+  // seconde, et le menu se refermait aussitôt ouvert.
   $effect(() => {
-    void lieu.vue;
+    void route.chemin;
     menu = false;
   });
 
@@ -386,7 +400,7 @@
   }
   // Changer de page referme les menus du navigateur.
   $effect(() => {
-    void lieu;
+    void route.chemin;
     favOuvert = false;
   });
 </script>
@@ -475,18 +489,20 @@
     <span class="lab gagne">+{nombre(tx.gagne)}</span>
     <span class="valeur gagne">{nombre(tx.montre ?? vue.etat.tx)}</span>
   {:else}
-    <span class="lab" style:color={ui.etroit ? RESSOURCES[r.cle].couleur : null}>{t.ressources[r.cle]}</span>
+    <span class="lab" style:color={ui.etroit ? RESSOURCES[r.cle].couleur : null}>{r.cle === 'tx' ? monnaie.sigle.toUpperCase() : t.ressources[r.cle]}</span>
     <span class="valeur">{r.valeur}</span>
+    {#if r.barre}<i class="fil" aria-hidden="true"><i style:width="{Math.min(100, Math.max(0, r.barre.pct))}%" style:background={r.barre.couleur}></i></i>{/if}
   {/if}
 {/snippet}
 
 {#snippet attaque()}
-  {@const dit = remplir(t.vague, { temps: rebours(Math.max(0, vague!.arrivee - vue.maintenant)) })}
+  {@const temps = rebours(Math.max(0, vague!.arrivee - vue.maintenant))}
+  {@const dit = remplir(t.vague, { temps })}
   <!-- D1459 : la première horde se prépare au Résumé (D1366), les suivantes au Périmètre. -->
   {#if vague!.premiere}
-    <button class="attaque" onclick={ouvrirResume}>{dit}</button>
+    <button class="attaque" aria-label={dit} onclick={ouvrirResume}>{#if ui.etroit}<small>{t.vague_court}</small>{temps}{:else}{dit}{/if}</button>
   {:else}
-    <Lien vers={cheminBatiment('perimetre')} classe="attaque">{dit}</Lien>
+    <Lien vers={cheminBatiment('perimetre')} classe="attaque">{#if ui.etroit}<small>{t.vague_court}</small>{temps}{:else}{dit}{/if}</Lien>
   {/if}
 {/snippet}
 
@@ -503,6 +519,8 @@
         <h1>{titre}</h1>
         <p>{horloge}</p>
       </div>
+      <!-- D1542 : l'attaque tient dans la première rangée ; avant, elle prenait une barre de plus et poussait la page. -->
+      {#if vague && !dite}{@render attaque()}{/if}
       {@render compte()}
     </div>
     <ul class="bande" class:rangee-haut={barres.rangees || surCarte} inert={barres.rangees || surCarte} bind:this={bande} aria-label={t.ressources_titre}>
@@ -514,7 +532,6 @@
         </li>
       {/each}
     </ul>
-    {#if vague}{@render attaque()}{/if}
   </header>
 {:else}
   <header class="haut pc">
@@ -536,7 +553,7 @@
       </div>
     </div>
     <span class="hachures" aria-hidden="true"></span>
-    {#if vague}{@render attaque()}{/if}
+    {#if vague && !dite}{@render attaque()}{/if}
 
     <div class="centre">
     <ul class="ressources" class:cache={navigateur && adresse} aria-hidden={navigateur && adresse} aria-label={t.ressources_titre}>
@@ -738,6 +755,8 @@
     background: rgba(67, 209, 255, 0.14);
   }
   .deux {
+    position: relative;
+    min-width: 52px;
     display: flex;
     flex-direction: column;
     line-height: 1.1;
@@ -750,6 +769,20 @@
   }
   .valeur {
     font: 14px var(--mono);
+  }
+  /* D1551 : la barre se pose sous le chiffre, sans décaler le nom par rapport aux autres cases. */
+  .fil {
+    position: absolute;
+    right: 0;
+    bottom: -6px;
+    left: 0;
+    height: 4px;
+    background: rgba(143, 176, 211, 0.26);
+  }
+  .fil > i {
+    display: block;
+    height: 100%;
+    transition: width 0.6s ease;
   }
   .ressources :global(.jeton.alerte .valeur) {
     color: #ff9a9a;
@@ -798,15 +831,20 @@
       gap: 6px;
     }
     .haut.pc :global(.attaque) {
-      width: 78px;
-      padding: 4px 8px;
+      width: 100px;
+      padding: 4px 6px;
+      letter-spacing: 0.5px;
       line-height: 1.15;
       text-align: center;
       white-space: normal;
     }
     .pc:has(:global(.attaque)) .ressources :global(.jeton) {
-      padding: 0 6px 0 5px;
+      padding: 0 8px;
       gap: 4px;
+    }
+    /* D1551 : avec les dégâts toujours là, les cases gardent leur nom et leur chiffre, et laissent leur icône. */
+    .pc:has(:global(.attaque)) .ressources :global(.jeton svg) {
+      display: none;
     }
   }
 
@@ -895,9 +933,18 @@
     white-space: nowrap;
   }
   .mobile :global(.attaque) {
+    flex-direction: column;
     justify-content: center;
+    gap: 1px;
     min-height: 44px;
-    border-width: 1px 0 0;
+    padding: 0 10px;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+  }
+  .mobile :global(.attaque small) {
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: #ff9a9a;
   }
   .bascule {
     flex: none;
@@ -1222,6 +1269,9 @@
     text-overflow: ellipsis;
   }
   .titre p {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     font: 11px var(--mono);
     letter-spacing: 1.5px;
     color: #8fb0d3;
@@ -1240,7 +1290,12 @@
     max-height: calc(100dvh - 130px);
     overflow-y: auto;
   }
+  .bande .fil {
+    bottom: 2px;
+  }
   .bande :global(.vers-page) {
+    position: relative;
+    min-width: 48px;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -1301,11 +1356,6 @@
       flex: 1 1 0;
       min-width: 0;
       border-top: 0;
-    }
-    .mobile :global(.attaque) {
-      order: 4;
-      flex-basis: 100%;
-      min-height: 36px;
     }
   }
   /* D1464 : rangée pendant qu'on descend dans la page, et sur les cartes. */

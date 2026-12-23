@@ -43,7 +43,6 @@
   /** L'automatique ne se règle qu'en jeu libre. */
   const reglable = $derived(bras && etape >= TUTO.LIBRE);
   const places = $derived(placesModules(jeu.catalogue!, vue, 'recycleur'));
-  const stockage = $derived(vue.batiments.find((b) => b.id === 'recycleur')?.stockage ?? null);
   const parts = $derived(
     [...regles.sortie.map((p) => `${nomObjet(p.objet)} ${pourcent(p.part * 100)}`), `${t.poussiere.toLowerCase()} ${pourcent(poussiere * 100)}`].join(' · '),
   );
@@ -110,7 +109,7 @@
     </div>
     <FlecheFlux col={4} />
 
-    <ColonneTete titre={textes.jeu.stockage.sortie} valeur={stockage?.sortie ? poids(stockage.sortie.poids_kg) : ''} couleur="#b48cff" col={5} />
+    <ColonneTete titre={textes.jeu.stockage.sortie} couleur="#b48cff" col={5} />
     <BoiteStockage {vue} batiment="recycleur" partie="sortie" col={5} />
   </Circuit>
   {#if dedans < 1 && entrepot < 1}

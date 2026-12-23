@@ -76,6 +76,11 @@ fn donne(d: &Donnees, id: IdBatiment, n: u32) -> Vec<(&'static str, f64)> {
         IdBatiment::Foreuse => vec![
             ("robots", p.foreuse.places_robots(n) as f64),
             ("lignes", p.foreuse.lignes(n) as f64),
+            // D1557 : ce que tire un ROBX Gen I à ce niveau.
+            (
+                "robot_kg_h",
+                p.foreuse.robx(1).map_or(0.0, |r| r.kg_h) * p.foreuse.facteur_niveau(n),
+            ),
         ],
         IdBatiment::Raffinerie => vec![
             ("lignes", p.raffinerie.lignes(n) as f64),
@@ -253,17 +258,17 @@ mod tests {
         (d, etat)
     }
 
-    /// L'Excavation : retapée au niveau 1, elle passe de trois à six robots ; au niveau 2 rien ne s'ouvre, et la page
-    /// dit à quel niveau vient la case suivante.
+    /// L'Excavation (D1557) : retapée au niveau 1, son robot creuse deux fois plus vite ; ensuite la page dit à quel niveau
+    /// vient la place suivante.
     #[test]
     fn l_excavation_dit_ses_gains_et_son_palier() {
         let (d, mut etat) = base();
         let id = IdBatiment::Foreuse;
         etat.batiments.get_mut(&id).unwrap().niveau = 0;
         let gains = suivant(&d, &etat, id);
-        let robots = gains.iter().find(|g| g.quoi == "robots").unwrap();
-        assert_eq!((robots.avant, robots.apres), (3.0, 6.0));
-        assert!(palier(&d, &etat, id).is_none());
+        let robot = gains.iter().find(|g| g.quoi == "robot_kg_h").unwrap();
+        assert_eq!((robot.avant, robot.apres), (60.0, 120.0));
+        assert!(!gains.iter().any(|g| g.quoi == "robots"));
 
         etat.batiments.get_mut(&id).unwrap().niveau = 1;
         assert!(!suivant(&d, &etat, id).iter().any(|g| g.quoi == "robots"));
@@ -274,7 +279,7 @@ mod tests {
             d.production.foreuse.places_robots(p.niveau) as f64
         );
         assert!(robots.apres > robots.avant);
-        assert_eq!(d.production.foreuse.places_robots(p.niveau - 1), 6);
+        assert_eq!(d.production.foreuse.places_robots(p.niveau - 1), 1);
     }
 
     /// Chaque niveau dit ce qu'il apporte, ou le prochain niveau qui ouvre quelque chose (sauf tout en haut de l'échelle).
@@ -310,7 +315,7 @@ mod tests {
         etat.tutoriel = crate::etat::TUTO_LIBRE;
         let id = IdBatiment::Foreuse;
         etat.batiments.get_mut(&id).unwrap().niveau = 1;
-        etat.foreuse.robots = vec![1, 1, 1];
+        etat.foreuse.robots = vec![1];
         let lire = |e: &EtatBase| {
             let v = crate::vue::construire_avec(&d, e, e.calcule_le);
             v.batiments.iter().find(|b| b.id == id).unwrap().clone()

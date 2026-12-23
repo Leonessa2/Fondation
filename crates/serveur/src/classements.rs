@@ -56,7 +56,7 @@ pub struct ClassementsCapitale {
 
 /// Les classements et la ligue qu'ils retiennent (comme la maquette : Raiders, Traders, Workers,
 /// Supports ne classent que les colons de leur ligue).
-const SORTES: [(&str, Option<&str>); 7] = [
+const SORTES: [(&str, Option<&str>); 8] = [
     ("colons", None),
     ("raiders", Some("raider")),
     ("traders", Some("trader")),
@@ -64,6 +64,7 @@ const SORTES: [(&str, Option<&str>); 7] = [
     ("supports", Some("support")),
     ("civisme", None),
     ("drapeaux", None),
+    ("etoiles", None),
 ];
 
 /// Une base pour les classements : id, compte, pseudo, planète, ligue, points, volume des ventes,
@@ -111,6 +112,10 @@ async fn valeurs(connexion: &mut PgConnection, sorte: &str) -> Result<Vec<Classe
         "drapeaux" => Some(
             "select detenteur, count(*) from drapeaux \
              where semaine < $1 and flotte is null and colon <> detenteur group by detenteur",
+        ),
+        // D1549 : les étoiles gagnées aux épreuves de ligue, toutes semaines confondues.
+        "etoiles" => Some(
+            "select base, sum(etoiles)::bigint from etoiles_ligue where etoiles > 0 group by base",
         ),
         _ => None,
     };

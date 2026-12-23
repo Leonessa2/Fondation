@@ -5,7 +5,10 @@
   import { ouvrirReplay, replay } from '../../lib/combat.svelte';
   import { cheminRapport } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
+  import { lire } from '../../lib/rapports.svelte';
+  import { auxCouleursDuJoueur } from '../../lib/scene3d';
   import { attente, repliqueSuivante } from '../../lib/visio.svelte';
+  import ReplayDefense from './ReplayDefense.svelte';
 
   // Un combat qui vient d'avoir lieu sous les yeux du joueur (une flotte envoyée attaquer arrive,
   // D606) s'ouvre tout seul. Ceux d'avant l'ouverture du jeu se revoient depuis la flotte.
@@ -20,6 +23,13 @@
     const recent = c !== undefined && jeu.vue !== null && jeu.vue !== undefined && jeu.vue.maintenant - c.instant <= RECENT_S;
     if (vu !== undefined && cle !== null && cle !== vu && recent) untrack(() => ouvrirReplay(jeu.vue!, c!));
     vu = cle;
+  });
+
+  // D1509 : un combat revu en replay est lu : son rapport ne se réclame plus.
+  $effect(() => {
+    if (replay.adresse === null || replay.instant === null) return;
+    const instant = replay.instant;
+    untrack(() => jeu.vue && lire(jeu.vue, [instant]));
   });
 
   // D1354 : l’IA annonce la horde du chapitre 9 et attend : la vague passée (repoussée, ou jamais lancée), elle reprend.
@@ -42,9 +52,11 @@
 <!-- D1430 : [Échap] ferme aussi quand le jeu, et non le cadre, a le clavier. -->
 <svelte:window onmessage={message} onkeydown={(e) => e.key === 'Escape' && (replay.adresse = null)} />
 
-{#if replay.adresse}
+{#if replay.adresse && replay.defense}
+  {#key replay.adresse}<ReplayDefense combat={replay.defense} adresse={replay.adresse} />{/key}
+{:else if replay.adresse}
   <div class="replay">
-    <iframe src={replay.adresse} title="Replay de combat"></iframe>
+    <iframe src={replay.adresse} title="Replay de combat" onload={(e) => auxCouleursDuJoueur(e.currentTarget as HTMLIFrameElement, replay.subi)}></iframe>
   </div>
 {/if}
 

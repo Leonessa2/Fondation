@@ -77,7 +77,7 @@
     grid-template-columns: 96px minmax(0, 1fr);
     width: min(400px, calc(100vw - 32px));
     transform: translateX(-50%);
-    background: linear-gradient(180deg, rgba(8, 34, 40, 0.97), rgba(4, 12, 24, 0.97));
+    background: linear-gradient(180deg, #082228, #040c18);
     border: 1px solid rgba(95, 224, 160, 0.6);
     box-shadow:
       0 18px 50px rgba(0, 0, 0, 0.6),

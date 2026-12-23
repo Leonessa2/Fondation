@@ -1,6 +1,7 @@
 <script lang="ts">
   // Ce qu'une flotte arrêtée peut faire là où elle est : charger, livrer, décharger (D544), prospecter
   // un gisement (D555). Les mêmes boutons sur la carte et sur la page de la flotte.
+  import { chargerEtLivrer } from '../../lib/arrivees';
   import { agir, attaquerAbandonnee, fiche, jeu, nomObjet, publics, recupererButin, recupererPublic } from '../../lib/base.svelte';
   import { aPorteeDuFeu, cuves, estA, nomFlotte, vole } from '../../lib/flottes';
   import { nombre, remplir } from '../../lib/format';
@@ -33,8 +34,9 @@
     const caisses = (id: string) => id === jeu.catalogue!.missions.tutoriel;
     if (marquee && !portee && estA(flotte, marquee.retrait)) {
       liste.push({
-        action: { type: 'recuperer', flotte: numero },
-        libelle: caisses(marquee.id) ? t.recuperer : t.recuperer_autre,
+        // D1535 : hors de la prise en main, elle part livrer aussitôt : après « Charger », plus rien ne se passait.
+        ...(etape >= TUTO.LIBRE ? { faire: () => chargerEtLivrer(vue, numero, marquee.livraison) } : { action: { type: 'recuperer' as const, flotte: numero } }),
+        libelle: etape >= TUTO.LIBRE ? textes.jeu.arrivees.charger : caisses(marquee.id) ? t.recuperer : t.recuperer_autre,
         etape: TUTO.RECUPERER,
         court: true,
       });

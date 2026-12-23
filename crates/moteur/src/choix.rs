@@ -154,8 +154,9 @@ mod tests {
         for _ in 0..2 {
             jouer_avec(d, &mut etat, &Action::PoserAndroide { generation: 1 }, t).unwrap();
         }
-        let places = |n| d.production.foreuse.places_robots(n);
-        assert!(places(1) > places(0));
+        // D1557 : retapée, l'Excavation fait creuser son robot plus vite.
+        let foreuse = &d.production.foreuse;
+        assert!(foreuse.facteur_niveau(1) > foreuse.facteur_niveau(0));
         let (mut etat, t) = sortie(1);
         assert_eq!(etat.quais(d), 2);
         assert!(etat.stock("robx_1") >= 1.0);

@@ -114,7 +114,9 @@ pub fn cpu(d: &Donnees, etat: &EtatBase) -> u32 {
             .iter()
             .filter(|l| l.ravitaillement.is_some())
             .count();
+    // D1548 : et les modules de tir du Périmètre.
     n as u32 * d.production.modules_ligne.cpu
+        + etat.modules_tir.len() as u32 * d.production.perimetre.module_cpu
 }
 
 /// Le module qui se pose dans les lignes de ce bâtiment.

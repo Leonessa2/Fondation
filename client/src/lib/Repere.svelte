@@ -23,9 +23,10 @@
     roche = '',
     photo = '',
     couvee = 0,
-    front = '#5fe0a0',
+    front = '#f4f8fc',
     prise = null,
     infra = '',
+    sorte = '',
     abimee = false,
   }: {
     couche: Couche;
@@ -50,9 +51,21 @@
     prise?: string | null;
     /** D989 : l'Iris ou une mine industrielle de la Capitale. */
     infra?: '' | 'iris' | 'mine' | 'ferme' | 'barrage' | 'station';
+    /** D1556 : la sorte d'une infrastructure de l'État, pour son symbole (mine, raffinerie, usine de munitions…). */
+    sorte?: string;
     /** D1165 : une infrastructure de l'État abîmée (son liseré passe au rouge). */
     abimee?: boolean;
   } = $props();
+  /** D1556 (Preda, 23/12 : « les infrastructures d'État doivent avoir leur symbole en noir et blanc ») : fond noir, liseré et
+   *  symbole blancs ; un symbole par sorte. Seul un dégât met de la couleur, au liseré. */
+  const BLANC = '#f4f8fc';
+  const SYMBOLES: Record<string, string> = {
+    mine: 'M3.5 15L6.5 6.5 12.5 3.5 19 6l1.8 7.5-4 6.5-8.3.6z M6.5 6.5l6 4 6.5-4.5 M12.5 10.5v9.6 M12.5 10.5L3.5 15 M12.500 10.500l8.300 3',
+    raffinerie: 'M3 20.5h18 M5 20.5V9.500h4.500v11 M12.500 20.500V5.500h4v15 M5 13h4.500 M12.500 9.500h4 M12.500 13.500h4 M9.500 16.500h3 M19.500 20.500v-9 M19.500 8.500c-1.200-1.300-.6-2.600 0-4 .6 1.400 1.200 2.700 0 4z',
+    usine_munitions: 'M4 20.500V11c0-3 1.300-5.300 3-7.500 1.700 2.200 3 4.500 3 7.500v9.500z M14 20.500V11c0-3 1.300-5.300 3-7.500 1.700 2.200 3 4.500 3 7.500v9.500z M4 16.500h6 M14 16.500h6',
+    habitation: 'M3 20.500h18 M5.500 20.500V8.500h6v12 M11.500 20.500V4h7v16.500 M8.500 12v.1 M8.500 16v.1 M15 8v.1 M15 12v.1 M15 16v.1',
+    arsenal: 'M3.500 9.500h17v10.500h-17z M3.500 13.500h17 M8.500 9.500V6h7v3.500 M12 12v3.200',
+  };
   /** Une étoile à n branches, centrée, dans un carré de 100 (D654). */
   function etoile(n: number, grand: number, petit: number): string {
     return Array.from({ length: n * 2 }, (_, i) => {
@@ -91,39 +104,40 @@
     <span class="prise" style:color={(COULEURS_ESSAIM[prise] ?? COULEURS_ESSAIM.teide).bord} style:width="{Math.round(taille * 1.8)}px" style:height="{Math.round(taille * 1.8)}px"></span>
   {/if}
   {#if infra === 'iris'}
-    <!-- D989 : l'Iris, porte de la Capitale : anneau doré, lames fermées en spirale. -->
+    <!-- D989 : l'Iris, porte de la Capitale : lames fermées en spirale. D1556 : en noir et blanc. -->
     <svg width={taille} height={taille} viewBox="-12 -12 24 24" class="ombre">
-      <circle r="10.5" fill="#0b0f16" stroke="#e8c15a" stroke-width="2" />
+      <circle r="10.5" fill="#0b0f16" stroke={BLANC} stroke-width="1.8" />
       {#each [0, 60, 120, 180, 240, 300] as a (a)}
-        <path d="M0 0L7.5 -4.3A8.6 8.6 0 0 0 0 -8.6z" fill="#e8c15a" opacity="0.85" transform="rotate({a})" stroke="#0b0f16" stroke-width="0.7" />
+        <path d="M0 0L7.5 -4.3A8.6 8.6 0 0 0 0 -8.6z" fill={BLANC} opacity="0.9" transform="rotate({a})" stroke="#0b0f16" stroke-width="0.7" />
       {/each}
     </svg>
   {:else if infra === 'mine'}
     <!-- D993 (Preda : « comme celle des Superviseurs : une forme, un fond noir et un symbole ») : octogone noir, liseré
-         blanc, un bloc de minerai blanc ; plus petit qu'un Superviseur. -->
+         blanc ; plus petit qu'un Superviseur. D1556 : le symbole de sa sorte (un bloc de minerai pour une mine). -->
     <svg width={taille} height={taille} viewBox="0 0 24 24" class="ombre fond">
       <polygon points="7.6,1.4 16.4,1.4 22.6,7.6 22.6,16.4 16.4,22.6 7.6,22.6 1.4,16.4 1.4,7.6" fill="#0b0f16" stroke={abimee ? '#ff5f5f' : '#f4f8fc'} stroke-width={abimee ? 2.2 : 1.5} />
     </svg>
     <svg width={taille * 0.66} height={taille * 0.66} viewBox="0 0 24 24" class="dessus" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M3.5 15L6.5 6.5 12.5 3.5 19 6l1.8 7.5-4 6.5-8.3.6z M6.5 6.5l6 4 6.5-4.5 M12.5 10.5v9.6 M12.5 10.5L3.5 15 M12.5 10.5l8.3 3" />
+      <path d={SYMBOLES[sorte] ?? SYMBOLES.mine} />
     </svg>
   {:else if infra === 'ferme'}
     <!-- D1104 : une ferme hydroponique, sur le modèle de la mine (une forme, un fond noir, un symbole) : hexagone noir à liseré
-         vert, une pousse à deux feuilles. -->
+         blanc (D1556), une pousse à deux feuilles. -->
     <svg width={taille} height={taille} viewBox="0 0 24 24" class="ombre fond">
-      <polygon points="12,1.2 21.6,6.6 21.6,17.4 12,22.8 2.4,17.4 2.4,6.6" fill="#0b0f16" stroke={abimee ? '#ff5f5f' : '#7fe08a'} stroke-width={abimee ? 2.2 : 1.5} />
+      <polygon points="12,1.2 21.6,6.6 21.6,17.4 12,22.8 2.4,17.4 2.4,6.6" fill="#0b0f16" stroke={abimee ? '#ff5f5f' : BLANC} stroke-width={abimee ? 2.2 : 1.5} />
     </svg>
     <svg width={taille * 0.62} height={taille * 0.62} viewBox="0 0 24 24" class="dessus" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M12 21v-9 M12 12C12 7 8.5 4.5 4 4.5 4 9 7 12 12 12z M12 14.5c0-4 3-6.5 8-6.5 0 4-3 6.5-8 6.5z M7 21h10" />
     </svg>
   {:else if infra === 'barrage'}
-    <!-- D1458 : un barrage : rond noir à liseré bleu (rouge s'il est abîmé), son mur et l'eau qu'il retient. -->
+    <!-- D1458, D1556 (Preda, 23/12 : « le barrage doit avoir une forme hexagonale ») : hexagone noir à liseré blanc (rouge
+         s'il est abîmé), son mur et l'eau qu'il retient. -->
     <svg width={taille} height={taille} viewBox="0 0 24 24" class="ombre fond">
-      <circle cx="12" cy="12" r="10.6" fill="#0b0f16" stroke={abimee ? '#ff5f5f' : '#4db4ff'} stroke-width={abimee ? 2.4 : 1.7} />
+      <polygon points="12,1 21.6,6.5 21.6,17.5 12,23 2.4,17.5 2.4,6.5" fill="#0b0f16" stroke={abimee ? '#ff5f5f' : BLANC} stroke-width={abimee ? 2.2 : 1.5} stroke-linejoin="round" />
     </svg>
     <svg width={taille * 0.68} height={taille * 0.68} viewBox="0 0 24 24" class="dessus" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M3 5h3.5l3.5 14H3z M6.5 5h3l3.5 14 M14.5 19H21" />
-      <path d="M13 15.2c1.2-1.2 2.4-1.2 3.6 0s2.4 1.2 3.6 0" stroke="#6cc4ff" />
+      <path d="M4 5h4l4.500 14H4z" fill="#fff" />
+      <path d="M12.500 11.500c1.300-1.300 2.700-1.300 4 0s2.700 1.300 4 0 M14 15.500c1.100-1.300 2.200-1.300 3.300 0s2.200 1.300 3.300 0 M15 19.500h5.500" />
     </svg>
   {:else if infra === 'station'}
     <!-- D1461 : la station marchande déployée d'un colon : rond noir à liseré doré, un étal. -->
@@ -187,18 +201,18 @@
     <!-- Carré blanc « M » (D118). -->
     <span class="metropole" style:font-size="{Math.round(taille * 0.7)}px">M</span>
   {:else if couche === 'capitale'}
-    <!-- Losange doré à étoile (D194). -->
+    <!-- Losange à étoile (D194), en noir et blanc comme tout ce qui est à l'État (D1556). -->
     <span class="losange" style:width="{taille * 0.65}px" style:height="{taille * 0.65}px"></span>
     <svg width={taille * 0.46} height={taille * 0.46} viewBox="0 0 24 24" class="dessus">
-      <path d="M12 1.5l2.4 8.1 8.1 2.4-8.1 2.4-2.4 8.1-2.4-8.1L1.5 12l8.1-2.4z" fill="#4a2a00" />
+      <path d="M12 1.5l2.4 8.1 8.1 2.4-8.1 2.4-2.4 8.1-2.4-8.1L1.5 12l8.1-2.4z" fill="#fff" />
     </svg>
   {:else if couche === 'front'}
     <!-- Un bastion du front (D861, maquette « Front de l'Essaim ») : contour de la couleur de son état, petite tour.
          D1315 (Preda, 19/12 : « les icônes de bastion doivent plutôt être hexagonales ») : un hexagone à plat (celui des
-         Superviseurs est pointu en haut). -->
+         Superviseurs est pointu en haut). D1556 : sa tour est blanche ; le liseré ne prend une couleur que s'il va mal. -->
     <svg width={taille} height={taille} viewBox="-12 -12 24 24" class="ombre">
       <polygon points="-10.8,0 -5.4,-9.35 5.4,-9.35 10.8,0 5.4,9.35 -5.4,9.35" fill="#0b0f16" stroke={front} stroke-width="2.4" stroke-linejoin="round" />
-      <path d="M-5 5.5V-1.2l2.5-1.5V0h1.8v-3.7l.7-.6.7.6V0h1.8v-2.7L5-1.2v6.7z" fill={front} />
+      <path d="M-5 5.5V-1.2l2.5-1.5V0h1.8v-3.7l.7-.6.7.6V0h1.8v-2.7L5-1.2v6.7z" fill={BLANC} />
     </svg>
   {:else if couche === 'superviseur'}
     <!-- Hexagone noir, petite tour blanche, liseré blanc (D198). -->
@@ -358,10 +372,10 @@
   }
   .losange {
     transform: rotate(45deg);
-    background: linear-gradient(135deg, #fff0bf, #f3be4a 50%, #b7780f);
-    border: 1.5px solid #fff6dc;
+    background: #0b0f16;
+    border: 1.5px solid #f4f8fc;
     box-shadow:
-      0 0 0 2px rgba(40, 24, 0, 0.7),
+      0 0 0 2px rgba(2, 6, 14, 0.7),
       0 3px 10px rgba(0, 0, 0, 0.6);
   }
   .caisses {

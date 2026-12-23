@@ -39,6 +39,16 @@ pub enum MesureCarnet {
     VaguesRepoussees,
     Tourelles,
     CouveesDetruites,
+    /// D1520 : les pièces et équipements sortis du Chantier et de la Façonneuse (D802).
+    PiecesFabriquees,
+    /// D1520 : le niveau du Commandement ; il ouvre les ligues (D614).
+    NiveauCommandement,
+    /// D1520 : membre d'une ligue.
+    Ligue,
+    /// Ses étoiles aux épreuves de ligue (D1549).
+    Etoiles,
+    /// D1545 : les nids réveillés pour soulager un bastion.
+    NidsReveilles,
 }
 
 /// Un but du carnet et son aide.
@@ -154,6 +164,11 @@ pub fn mesurer(etat: &EtatBase, mesure: MesureCarnet) -> f64 {
         MesureCarnet::CouveesDetruites => {
             etat.combats.iter().filter(|c| c.ruche_detruite).count() as f64
         }
+        MesureCarnet::PiecesFabriquees => etat.pieces_fabriquees,
+        MesureCarnet::NiveauCommandement => f64::from(etat.niveau(IdBatiment::Commandement)),
+        MesureCarnet::Ligue => oui(etat.ligue.is_some()),
+        MesureCarnet::Etoiles => f64::from(etat.etoiles_ligue),
+        MesureCarnet::NidsReveilles => f64::from(etat.nids_reveilles),
     }
 }
 
@@ -209,6 +224,7 @@ pub fn premiere_horde(d: &Donnees, etat: &mut EtatBase, instant: i64) {
         aerienne: false,
         tutoriel: true,
         premiere: true,
+        appeau: None,
     });
 }
 
@@ -294,12 +310,18 @@ mod tests {
     #[test]
     fn les_buts_du_carnet_se_tiennent() {
         let d = donnees();
-        for v in [
-            VoieCarnet::Produire,
-            VoieCarnet::Explorer,
-            VoieCarnet::Defendre,
+        for (v, n) in [
+            (VoieCarnet::Produire, 8),
+            (VoieCarnet::Explorer, 7),
+            (VoieCarnet::Defendre, 6),
         ] {
-            assert_eq!(d.carnet.buts.iter().filter(|b| b.voie == v).count(), 4);
+            assert_eq!(d.carnet.buts.iter().filter(|b| b.voie == v).count(), n);
+        }
+        // D1520 : deux buts sur la même mesure : le second demande plus que le premier.
+        for (i, b) in d.carnet.buts.iter().enumerate() {
+            assert!(d.carnet.buts[..i]
+                .iter()
+                .all(|a| a.mesure != b.mesure || a.cible < b.cible));
         }
         for (i, b) in d.carnet.buts.iter().enumerate() {
             assert!(b.cible > 0.0 && b.tx > 0, "{}", b.id);
@@ -307,6 +329,23 @@ mod tests {
             for objet in b.objets.keys() {
                 assert!(d.objet(objet).is_some(), "{objet}");
             }
+        }
+    }
+
+    /// D1520 : les pièces, le Commandement et la ligue comptent pour le carnet, et sont payés une fois.
+    #[test]
+    fn la_suite_du_carnet_se_mesure() {
+        let d = donnees();
+        let mut etat = EtatBase::neuve(0);
+        etat.tutoriel = crate::etat::TUTO_LIBRE;
+        for m in [MesureCarnet::PiecesFabriquees, MesureCarnet::Ligue] {
+            assert_eq!(mesurer(&etat, m), 0.0);
+        }
+        etat.pieces_fabriquees = 10.0;
+        etat.ligue = Some(crate::types::Ligue::Trader);
+        aider(d, &mut etat, 0);
+        for id in ["pieces", "ligue"] {
+            assert_eq!(etat.carnet.iter().filter(|b| *b == id).count(), 1, "{id}");
         }
     }
 
@@ -375,7 +414,8 @@ mod tests {
                 if n < 2 {
                     assert!(gagnees <= 4, "{planete} {n} {gagnees}");
                 } else {
-                    assert!(gagnees >= 18, "{planete} {n} {gagnees}");
+                    // Sur 200 tirages : 99 % avec une tourelle, 86 % avec une patrouille ; 20 tirages en laissent passer 14.
+                    assert!(gagnees >= 14, "{planete} {n} {gagnees}");
                 }
             }
         }

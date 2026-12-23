@@ -98,7 +98,7 @@
       ...(!fini && etape > TUTO.LIVRER ? [e.livraison] : []),
       ...(!fini && etape > TUTO.POSER_TOURELLES ? [e.perimetre] : []),
       ...(!fini && etape >= TUTO.LIBRE ? [e.autonome] : []),
-      ...(fini ? [e.reconnectee] : []),
+      ...(etape >= TUTO.LIBRE ? [e.reconnectee] : []),
       {
         titre: e.suite.titre,
         texte: etape >= TUTO.LIBRE ? e.suite.texte_libre : e.suite.texte,

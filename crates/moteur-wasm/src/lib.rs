@@ -311,3 +311,31 @@ pub fn resume_vehicule(planete: &str, vaisseau_json: &str) -> String {
     let d = moteur::donnees::donnees_de(planete);
     serde_json::to_string(&moteur::structures::resume_vehicule(d, &v)).unwrap_or_default()
 }
+
+/// D1549 : l'épreuve de la semaine d'une ligue (`EpreuveSemaine`). Vide si la ligue n'existe pas.
+#[wasm_bindgen]
+pub fn epreuve_ligue(ligue: &str, maintenant: f64) -> String {
+    serde_json::from_value(serde_json::Value::String(ligue.into()))
+        .ok()
+        .and_then(|l| {
+            let semaine = moteur::effort::semaine(maintenant as i64);
+            serde_json::to_string(&*moteur::epreuves_ligue::epreuve(l, semaine)).ok()
+        })
+        .unwrap_or_default()
+}
+
+/// D1549 : ce que vaut une réponse à cette épreuve, même incomplète (`Jugement`). Vide si elle ne se lit pas.
+#[wasm_bindgen]
+pub fn juger_epreuve(ligue: &str, maintenant: f64, reponse_json: &str) -> String {
+    let (Ok(l), Ok(reponse)) = (
+        serde_json::from_value(serde_json::Value::String(ligue.into())),
+        serde_json::from_str(reponse_json),
+    ) else {
+        return String::new();
+    };
+    let semaine = moteur::effort::semaine(maintenant as i64);
+    moteur::epreuves_ligue::juger(l, semaine, &reponse)
+        .ok()
+        .and_then(|j| serde_json::to_string(&j).ok())
+        .unwrap_or_default()
+}

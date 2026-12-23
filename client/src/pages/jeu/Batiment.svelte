@@ -9,7 +9,7 @@
   // ni le titre (l'accordéon les donne déjà).
   import { jeu } from '../../lib/base.svelte';
   import { chiffresTete } from '../../lib/chiffres';
-  import { couleurEtat, nomFamille, type Portrait, TEINTES, texteFrein, A_LIGNES, nombreLignes } from '../../lib/batiments';
+  import { couleurEtat, enMaintenance, nomFamille, type Portrait, TEINTES, texteFrein, A_LIGNES, nombreLignes } from '../../lib/batiments';
   import { rangeesLignes } from '../../lib/lignes';
   import { CHEMIN_RESUME, cheminBatiment } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
@@ -26,7 +26,6 @@
   import { aUneFile } from '../../lib/ateliers';
   import { batimentVise, pret, statutDebut, TUTO } from '../../lib/visio.svelte';
   import { causeCentrale, type Remede, remedes, texteSurcharge, vider } from '../../lib/remedes';
-  import { CHEMIN_METROPOLE } from '../../lib/ecrans';
   import ActionDebut from './ActionDebut.svelte';
   import Centrale from './Centrale.svelte';
   import Debut from './Debut.svelte';
@@ -64,8 +63,12 @@
   const sante = $derived(
     portrait.statut === 'danger' ? TEINTES.danger.point : portrait.statut === 'attention' ? TEINTES.attention.point : '#5fe0a0',
   );
+  /** D1535, D1558 : une équipe qui répare la base (toute seule, en jeu libre) : le Chantier n'est pas « à l'arrêt ». */
+  const repare = $derived(
+    id === 'chantier' && (vue.etat.commandement.reparation || vue.etat.tutoriel >= TUTO.LIBRE) && vue.etat.commandement.maintenance.length > 0 && vue.etat.degats_pct > 0,
+  );
   const statut = $derived(
-    machine && machine.debit_h <= 0 && portrait.statut === 'ok' ? t.arret : statuts[portrait.statut],
+    repare ? t.repare : machine && machine.debit_h <= 0 && portrait.statut === 'ok' ? t.arret : statuts[portrait.statut],
   );
   const fiche = $derived(portrait.fiche);
   // `ordre` : la réplique de l'Ordre des Bénédictrices, qui appelle chaque machine par son vrai nom (D873,
@@ -182,6 +185,15 @@
 
   // --- Le verdict en une phrase de chaque onglet (règle v3) ------------------------------------
   const verdict = $derived.by((): { titre: string; texte: string } => {
+    // B-CHA, D1558 : au Chantier, la ligne 1 qui répare dit son équipe et les dégâts de la colonie, pas une recette.
+    if (id === 'chantier' && enMaintenance(vue) && (onglet === 'ligne_0' || (onglet === 'fonction' && (frein === null || discret)))) {
+      const n = vue.etat.commandement.maintenance.length;
+      const degats = vue.etat.degats_pct;
+      return {
+        titre: n === 0 ? v.chantier_sans_equipe : remplir(n === 1 ? v.chantier_equipe_un : v.chantier_equipe, { n }),
+        texte: degats >= 1 ? remplir(v.chantier_degats, { pct: nombre(degats) }) : '',
+      };
+    }
     switch (onglet) {
       case 'machines': {
         const n = centrale.lignes.length;
@@ -217,15 +229,6 @@
           texte: fiche.amelioration ? remplir(v.niveau_suivant, { n: fiche.niveau + 1 }) : v.niveau_max,
         };
       case 'fonction':
-        // B-CHA : au Chantier, l'équipe et les dégâts de la colonie, pas une recette.
-        if (id === 'chantier' && (frein === null || discret)) {
-          const n = vue.etat.commandement.maintenance.length;
-          const degats = vue.etat.degats_pct;
-          return {
-            titre: n === 0 ? v.chantier_sans_equipe : remplir(n === 1 ? v.chantier_equipe_un : v.chantier_equipe, { n }),
-            texte: degats >= 1 ? remplir(v.chantier_degats, { pct: nombre(degats) }) : '',
-          };
-        }
         return { titre: frein !== null ? texteFrein(vue, jeu.catalogue!, id, frein) : portrait.texte, texte: '' };
       case 'stockage':
         return {
@@ -267,10 +270,7 @@
     if (id === 'centrale') return cause?.boutons ?? [];
     if (id === 'entrepot') {
       if (portrait.statut === 'ok') return [];
-      return [
-        { bouton: t.remedes.vendre, agir: () => aller(CHEMIN_METROPOLE) },
-        { bouton: t.remedes.charger_flotte, agir: () => aller(cheminBatiment('quai')) },
-      ];
+      return [{ bouton: t.remedes.charger_flotte, agir: () => aller(cheminBatiment('quai')) }];
     }
     if (onglet === 'stockage') return pctStock >= 90 ? [vider(id)] : [];
     return frein !== null && !discret ? remedes(vue, jeu.catalogue!, id, frein) : [];
@@ -286,14 +286,22 @@
   const dit = $derived(onglet !== 'niveau' && (bandeau.ton === 'orange' || bandeau.ton === 'rouge'));
 
   let rangee = $state<HTMLElement | null>(null);
+  /** D1543 : des onglets restent à droite, hors de l'écran : le bord s'estompe pour le dire. */
+  let ongletsRestent = $state(false);
+  function bordOnglets(): void {
+    ongletsRestent = !!rangee && rangee.scrollWidth - rangee.scrollLeft - rangee.clientWidth > 6;
+  }
   // Au téléphone, la rangée d'onglets défile : l'onglet ouvert reste en vue.
   $effect(() => {
     void onglet;
     const choisi = rangee?.querySelector<HTMLElement>('.choisi');
-    if (!compact || !rangee || !choisi) return;
-    const r = rangee.getBoundingClientRect();
-    const c = choisi.getBoundingClientRect();
-    rangee.scrollBy({ left: c.left + c.width / 2 - (r.left + r.width / 2) });
+    if (!rangee) return;
+    if (compact && choisi) {
+      const r = rangee.getBoundingClientRect();
+      const c = choisi.getBoundingClientRect();
+      rangee.scrollBy({ left: c.left + c.width / 2 - (r.left + r.width / 2) });
+    }
+    bordOnglets();
   });
 </script>
 
@@ -351,7 +359,7 @@
         {#each chiffres as c (c.libelle)}
           <div class="chiffre">
             <span class="lib">{c.libelle}</span>
-            <span class="val {c.ton ?? ''}">{c.valeur}{#if c.unite}<small> {c.unite}</small>{/if}</span>
+            <span class="val {c.ton ?? ''}">{c.valeur}{#if c.unite}<small>&nbsp;{c.unite}</small>{/if}</span>
             {#if c.sous}<span class="pied {c.ton ?? ''}">{c.sous}</span>{/if}
           </div>
         {/each}
@@ -360,7 +368,7 @@
     </div>
     {/if}
     {#if sousPages}
-    <div class="onglets" bind:this={rangee} role="tablist" aria-label={t.onglets_aide}>
+    <div class="onglets" class:reste={ongletsRestent} bind:this={rangee} onscroll={bordOnglets} role="tablist" aria-label={t.onglets_aide}>
       {#each onglets as o (o.id)}
         <button role="tab" aria-selected={onglet === o.id} class:choisi={onglet === o.id} onclick={() => ouvrir(o.id)}>
           {o.nom}
@@ -396,7 +404,7 @@
       <!-- D916, D917 (Preda : « pas besoin de renseigner combien consomme un bâtiment dans sa page ») : pas de ligne
            « Niveau 0 · consomme … MW » ; seulement s'il y a un souci. -->
       <!-- D1607 : un atelier dit déjà sa commande dans sa bande ; le bandeau n'y reste que pour un souci. -->
-      {#if !infeste && !(aUneFile(id) && onglet !== 'niveau' && (bandeau.ton === 'neutre' || bandeau.ton === 'vert')) && !(id === 'centrale' && !cause && ['machines', 'pompe', 'chaudiere', 'turbine'].includes(onglet)) && !(portrait.banal && ton === 'vert' && verdict.titre === portrait.texte)}
+      {#if !infeste && !(onglet === 'niveau' && !debut && fiche.amelioration) && !(aUneFile(id) && onglet !== 'niveau' && (bandeau.ton === 'neutre' || bandeau.ton === 'vert')) && !(id === 'centrale' && !cause && ['machines', 'pompe', 'chaudiere', 'turbine'].includes(onglet)) && !(portrait.banal && ton === 'vert' && verdict.titre === portrait.texte)}
         <div class="etat-ligne {bandeau.ton}" role="status">
           <span class="pt"></span>
           <b>{bandeau.titre}</b>
@@ -599,6 +607,9 @@
     background: rgba(2, 6, 14, 0.66);
     overflow-x: auto;
     scrollbar-width: none;
+  }
+  .onglets.reste {
+    mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent);
   }
   .onglets button {
     flex: none;

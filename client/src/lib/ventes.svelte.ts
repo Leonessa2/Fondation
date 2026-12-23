@@ -4,10 +4,9 @@
 
 import { attendu, enStock, fiche } from './base.svelte';
 import { baissePortPct, metropoleProche } from './batimentsEtat';
-import { cheminCompagnie } from './ecrans';
 import { venduEnMetropole } from './enseignes';
-import { aller } from './etat.svelte';
 import { TUTO } from './visio.svelte';
+import textes from '../textes/fr.json';
 import type { Article } from '../types/Article';
 import type { Commande } from '../types/Commande';
 import type { Donnees } from '../types/Donnees';
@@ -192,7 +191,7 @@ export function compteLot(
   const contrat = (vue.etat.contrats?.[compagnie] ?? 0) > vue.maintenant;
   const course = contrat || articles.length === 0 ? 0 : Math.min(fraisPort(vue, catalogue, ville.course_tx), brut - taxe);
   // Pendant la prise en main, les cargos font la route plus vite (comme le serveur).
-  const delai = vue.etat.tutoriel < 100 ? ville.delai_tutoriel_s : ville.delai_s;
+  const delai = vue.etat.tutoriel < TUTO.LIBRE ? ville.delai_tutoriel_s : ville.delai_s;
   return { articles, brut, taxe, course, net: brut - taxe - course, delai, contrat };
 }
 
@@ -373,6 +372,25 @@ export function ajouterPanier(enseigne: string, objet: string): void {
   reglerPanier(enseigne, objet, dansPanier(enseigne, objet) + pasPanier(objet));
 }
 
+/** D1524 : « Le plein » : ce que la Centrale peut encore prendre de ce combustible, sans dépasser la place de l'Entrepôt
+ *  où il arrive, ni ce que le joueur peut payer (taxe et livraison comprises). */
+export function pleinCentrale(vue: VueBase, catalogue: Donnees, article: Article, ville: string): number {
+  if (!vue.etat.centrale.priorites.some((c) => c === article.objet)) return 0;
+  const b = vue.bilan;
+  const place = Math.min(
+    b.capacite_combustible_kg - b.stock_combustible_kg - (vue.etat.entrepot[article.objet] ?? 0),
+    b.entrepot_capacite_kg - b.entrepot_kg,
+  );
+  const kg = achatDuJour(vue, article, ville) * (1 + catalogue.metropole.regles.taxe_combustible_pct / 100);
+  const bourse = vue.etat.tx - fraisPort(vue, catalogue, catalogue.metropole.regles.livraison_tx) - 2;
+  return Math.max(0, Math.floor(Math.min(place, kg > 0 ? bourse / kg : 0) / 10) * 10);
+}
+
+/** D1543 : un combustible commandé s'arrête à l'Entrepôt (D1435) : le dire au moment de l'achat. */
+export function suiteCombustible(vue: VueBase, lignes: { objet: string }[]): string {
+  return lignes.some((l) => vue.etat.centrale.priorites.some((c) => c === l.objet && c !== 'carburant')) ? ` ${textes.jeu.ventes.commande_combustible}` : '';
+}
+
 export function viderPanier(enseigne: string): void {
   delete paniers[enseigne];
   garder();
@@ -466,17 +484,7 @@ export function prixRepair(vue: VueBase, catalogue: Donnees, points: number): nu
 
 /** La durée des travaux à la base, en secondes, après le trajet du cargo (D859) ; aucune pendant la prise en main. */
 export function dureeRepair(vue: VueBase, catalogue: Donnees, points: number): number {
-  if (vue.etat.tutoriel < TUTO.FINI) return 0;
+  if (vue.etat.tutoriel < TUTO.LIBRE) return 0;
   return Math.round(points * catalogue.metropole.repair.s_par_point * facteurRepair(vue, catalogue));
 }
 
-/** D1619 : ouvre l'enseigne qui vend cet objet le moins cher, la quantité déjà au panier. `false` : personne ne le vend. */
-export function allerAcheter(catalogue: Donnees, objet: string, quantite: number): boolean {
-  const vendeurs = catalogue.metropole.article.filter((a) => a.objet === objet && a.achat);
-  const a = vendeurs.sort((x, y) => x.achat! - y.achat!)[0];
-  if (!a) return false;
-  reglerPanier(a.compagnie, objet, Math.max(dansPanier(a.compagnie, objet), Math.ceil(quantite)));
-  cherche.objet = objet;
-  aller(cheminCompagnie(a.compagnie));
-  return true;
-}

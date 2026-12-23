@@ -52,6 +52,38 @@ mesure = "fonderie"
 cible = 1.0
 tx = 1500
 
+# D1552 : la ligue s'ouvre tôt (ligues.toml, niveau_commandement) : son but vient avant la suite du carnet, avec une aide de début
+# de partie ; l'ancienne somme (5 000) passe au Commandement 10.
+[[but]]
+id = "ligue"
+voie = "produire"
+mesure = "ligue"
+cible = 1.0
+tx = 1500
+
+# D1549 : la première étoile à l'épreuve de la semaine de sa ligue.
+[[but]]
+id = "etoile"
+voie = "produire"
+mesure = "etoiles"
+cible = 1.0
+tx = 1500
+
+# D1520 : la suite du carnet. Après les premiers jours, un cap de plus dans chaque voie.
+[[but]]
+id = "pieces"
+voie = "produire"
+mesure = "pieces_fabriquees"
+cible = 10.0
+tx = 1500
+
+[[but]]
+id = "commandement"
+voie = "produire"
+mesure = "niveau_commandement"
+cible = 10.0
+tx = 5000
+
 [[but]]
 id = "points"
 voie = "explorer"
@@ -83,6 +115,28 @@ cible = 2.0
 tx = 800
 
 [[but]]
+id = "trouvailles"
+voie = "explorer"
+mesure = "trouvailles"
+cible = 25.0
+tx = 1500
+objets = { carburant = 300.0 }
+
+[[but]]
+id = "missions_toutes"
+voie = "explorer"
+mesure = "missions"
+cible = 7.0
+tx = 2000
+
+[[but]]
+id = "convoi"
+voie = "explorer"
+mesure = "vehicules"
+cible = 4.0
+tx = 3000
+
+[[but]]
 id = "perimetre"
 voie = "defendre"
 mesure = "niveau_perimetre"
@@ -112,3 +166,19 @@ mesure = "couvees_detruites"
 cible = 1.0
 tx = 2500
 objets = { gen_bouclier_1 = 1.0 }
+
+# D1545 : les missions de l'Appeau (réveiller un nid pour soulager un bastion) : la première, puis dix.
+[[but]]
+id = "appeau"
+voie = "defendre"
+mesure = "nids_reveilles"
+cible = 1.0
+tx = 800
+objets = { munitions_magique = 200.0 }
+
+[[but]]
+id = "appeau_dix"
+voie = "defendre"
+mesure = "nids_reveilles"
+cible = 10.0
+tx = 3000

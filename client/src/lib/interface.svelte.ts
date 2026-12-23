@@ -43,6 +43,8 @@ export type Selection =
   | { genre: 'equipement'; flotte: number; position: number; equipement: string }
   /** Une tourelle posée au Périmètre (D575 : elle se retire depuis la fiche, jamais de sa place). */
   | { genre: 'tourelle'; position: number }
+  /** D1548 : le module de tir d'une ligne du Périmètre. */
+  | { genre: 'module_tir'; ligne: number }
   /** D974 : un générateur de bouclier posé dans le Dôme. */
   | { genre: 'generateur'; position: number }
   /** D1189 : le radar posé dans le Périmètre. */
@@ -75,6 +77,8 @@ export type Appel = {
 
 /** D1432 : un téléphone couché a aussi la version téléphone (il est large, mais trop bas pour celle du PC). */
 const etroit = window.matchMedia('(max-width: 900px), (max-height: 480px) and (pointer: coarse)');
+/** D1508 : un téléphone couché : les lieux passent à gauche, les vues à droite, sous les pouces ; la page garde la hauteur. */
+const couche = window.matchMedia('(max-height: 480px) and (min-width: 600px)');
 /** D1440 : assez large pour que le visiophone prenne une colonne entière. */
 const grand = window.matchMedia('(min-width: 1600px)');
 const CLE_COLONNE = 'fondation.colonne.repliee';
@@ -86,6 +90,8 @@ const CLE_TUS = 'fondation.conseils.tus';
 export const ui = $state<{
   /** Vrai sur un écran étroit (téléphone) : mise en page mobile de la maquette. */
   etroit: boolean;
+  /** D1508 : un téléphone couché. */
+  couche: boolean;
   /** D1440 : un grand écran (1600 px et plus). */
   grand: boolean;
   selection: Selection | null;
@@ -107,6 +113,9 @@ export const ui = $state<{
   paniersVille: string | null;
   /** La page d'enseigne ouverte en jeu libre (maquette V5, D748) : le visiophone en tient compte. */
   enseigne: { id: string; ville: string } | null;
+  /** D1524 : le panier de cette enseigne, demandé depuis sa page : le visiophone replié s'ouvre dessus. 0 : pas demandé ;
+   *  sinon un numéro, nouveau à chaque clic. */
+  panierDemande: number;
   /** Carte : niveau de zoom (0 = K, 1 = K4, 2 = K42), couches masquées, mission cliquée. */
   zoom: number;
   couchesCachees: string[];
@@ -136,6 +145,7 @@ export const ui = $state<{
   conseilsTus: string[];
 }>({
   etroit: etroit.matches,
+  couche: etroit.matches && couche.matches,
   grand: grand.matches,
   selection: null,
   appel: null,
@@ -149,6 +159,7 @@ export const ui = $state<{
   panier: null,
   paniersVille: null,
   enseigne: null,
+  panierDemande: 0,
   zoom: 0,
   couchesCachees: [],
   repereMission: false,
@@ -250,7 +261,9 @@ retour.fermer = () => {
 grand.addEventListener('change', (evenement) => (ui.grand = evenement.matches));
 etroit.addEventListener('change', (evenement) => {
   ui.etroit = evenement.matches;
+  ui.couche = etroit.matches && couche.matches;
 });
+couche.addEventListener('change', () => (ui.couche = etroit.matches && couche.matches));
 
 export function selectionner(selection: Selection | null): void {
   ui.selection = selection;

@@ -21,6 +21,10 @@ bastion?: number,
  */
 superviseur?: number, 
 /**
+ * D1157, D1554 : l'infrastructure visée (son identifiant).
+ */
+infra?: string, 
+/**
  * D1322, D1420 : un essaimage : le site de la couvée qu'elle va refonder.
  */
 essaimage?: number, 

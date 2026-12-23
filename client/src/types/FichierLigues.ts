@@ -15,7 +15,7 @@ export type FichierLigues = {
  */
 changement_jours: number, 
 /**
- * On ne choisit sa ligue qu'avec le Commandement à ce niveau, à la moitié du jeu (D614).
+ * On ne choisit sa ligue qu'avec le Commandement à ce niveau (D614, D1552).
  */
 niveau_commandement: number, ligue: Array<FicheLigue>, 
 /**

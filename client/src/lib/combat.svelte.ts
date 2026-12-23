@@ -20,7 +20,12 @@ import { campDuJoueur, modeleUnite, nomTrain } from './rapport';
 import { titreStructure } from './villes';
 
 /** Le replay ouvert : l'adresse du cadre. */
-export const replay = $state<{ adresse: string | null; instant: number | null }>({ adresse: null, instant: null });
+export const replay = $state<{ adresse: string | null; instant: number | null; defense: Combat | null; subi: boolean }>({
+  adresse: null,
+  instant: null,
+  defense: null,
+  subi: false,
+});
 
 /** Où est une couvée : une ruche de la carte, ou une couvée née d'un nid qui a éclos (D683). */
 export function lieuRuche(ruche: number, vue: VueBase | null = jeu.vue ?? null): [number, number] | null {
@@ -139,7 +144,8 @@ export function vagueReperee(vue: VueBase): Vague | null {
   const v = vue.etat.vague;
   if (!v) return null;
   const reste = v.arrivee - vue.maintenant;
-  return reste > 0 && reste <= jeu.catalogue!.flottes.combat.defense.annonce_s ? v : null;
+  // D1545 : le nid qu'il a réveillé lui-même, il sait quand sa horde arrive.
+  return reste > 0 && (v.appeau !== undefined || reste <= jeu.catalogue!.flottes.combat.defense.annonce_s) ? v : null;
 }
 
 /** Le Superviseur le plus proche d'une ruche : c'est lui qui repère sa vague (D605, D607). */
@@ -271,17 +277,32 @@ export function adresseReplay(vue: VueBase, combat: Combat, integre = false): st
   return `/combat/cinema.html${integre ? '?integre' : ''}#reel=${encodeURIComponent(JSON.stringify(donnees))}`;
 }
 
+/** D1549 : le combat d'une épreuve des Raiders : la flotte n'est pas au joueur, elle lui est prêtée. */
+export function adresseEpreuve(vue: VueBase, combat: Combat, flotte: string): string {
+  const donnees = donneesHorde(vue, combat, combat.horde?.aneantie ?? false);
+  donnees.noms = [flotte, donnees.noms[1]];
+  return `/combat/cinema.html?integre#reel=${encodeURIComponent(JSON.stringify(donnees))}`;
+}
+
+/** L'assaut d'une couvée par une flotte, et rien d'autre. */
+const assautCouvee = (c: Combat) => !c.defense && !c.raid && !c.structure && !c.interception && !c.train && !c.horde;
+
 /** Ouvre le replay d'un combat, par-dessus tout le jeu. */
 export function ouvrirReplay(vue: VueBase, combat: Combat): void {
-  replay.adresse = adresseReplay(vue, combat);
+  // D1501 : une défense de la base a son tableau de bord (ReplayDefense.svelte) : les jauges et le bilan.
+  // D1516 : l'assaut d'une couvée aussi ; D1528 : un raid, mené ou subi.
+  replay.defense = (combat.defense && !combat.structure) || assautCouvee(combat) || combat.raid ? combat : null;
+  replay.adresse = adresseReplay(vue, combat, replay.defense !== null);
   replay.instant = combat.instant;
+  // D1512 : le joueur se défend (raid subi, interception) : ses couleurs passent du côté du défenseur.
+  replay.subi = campDuJoueur(combat) === 'defenseur';
 }
 
 /** Le décor du replay : la planète du combat, quand le replay en a un (Aliare, Celean ; sinon Teide). */
 const decor = (planete: string) => (planete === 'aliare' || planete === 'celean' ? planete : undefined);
 
 /** Le replay d'un combat contre une ruche (D603). */
-function donneesRuche(vue: VueBase, combat: Combat) {
+export function donneesRuche(vue: VueBase, combat: Combat) {
   const t = textes.jeu.combat;
   const issue = combat.ruche_detruite
     ? { k: t.issue.detruite_k, h: t.issue.detruite_h, txt: remplir(t.issue.detruite, { duree: dureeJeuReel(jeu.catalogue!.flottes.combat.repousse_s) }) }
@@ -378,7 +399,7 @@ export function resteHorde(combat: Combat): number {
 }
 
 /** Le replay d'un raid d'un colon d'une autre planète (D685), vu par l'assaillant ou par la base attaquée. */
-function donneesRaid(vue: VueBase, combat: Combat, raid: IssueRaid) {
+export function donneesRaid(vue: VueBase, combat: Combat, raid: IssueRaid) {
   const t = textes.jeu.raid;
   const assaillant = raid.attaquant === jeu.nom;
   const pille = Object.values(raid.pille).reduce((a: number, b) => a + (b ?? 0), 0);
@@ -461,8 +482,21 @@ function donneesTrain(vue: VueBase, combat: Combat, i: IssueTrain) {
   };
 }
 
+/** Ce que la scène reçoit d'une défense de la base. */
+export type DonneesReplay = {
+  unites: { camp: string; type: string; modele?: string }[];
+  salves: { de: number; vers: number; touche: boolean; degats: number }[][];
+  sante: number[][];
+  sante_base: number[];
+  bouclier?: number[];
+  titre: string;
+  noms: string[];
+  lieu?: string;
+  issue: { k: string; h: string; txt: string };
+};
+
 /** Le replay d'une vague contre la base (D607). */
-function donneesDefense(vue: VueBase, combat: Combat, defense: Defense) {
+export function donneesDefense(vue: VueBase, combat: Combat, defense: Defense): DonneesReplay & { base: boolean; position: unknown } {
   const t = textes.jeu.combat.vague;
   const pct = nombre(defense.degats_pct, 1);
   // D1366 : la prime des préparatifs, versée à l'instant de la première horde.

@@ -1,22 +1,26 @@
 // Le « portrait » de chaque bâtiment pour la vue Composant : statut, phrase d'état, chiffre clé,
 // jauge. Tout est lu dans la vue calculée par le moteur ; ici on ne fait que choisir les mots.
 
-import { effetTourelle, lireTourelle } from './tourelles';
+import { effetModuleTir, effetTourelle, lireTourelle } from './tourelles';
 import { lignesCuisine, VERBES } from './cuisine';
 import { ligneEnMarche, ligneSauvee, nbLignesFaconneuse, nomPieces, piecesParLigne } from './faconneuse';
 import textes from '../textes/fr.json';
+import type { Combustible } from '../types/Combustible';
 import type { Donnees } from '../types/Donnees';
 import type { IdBatiment } from '../types/IdBatiment';
 import type { Ligne } from '../types/Ligne';
 import type { Piece } from '../types/Piece';
 import type { VueBase } from '../types/VueBase';
 import type { VueBatiment } from '../types/VueBatiment';
-import { jeu, nomObjet } from './base.svelte';
+import { arrivees } from './arrivees';
+import { enStock, jeu, nomObjet } from './base.svelte';
 import { vagueReperee } from './combat.svelte';
-import { cheminBatiment, CHEMIN_METROPOLE } from './ecrans';
+import { cheminBatiment, cheminFlotte, cheminVue } from './ecrans';
 import { effetEquipier, ficheEquipier } from './equipage';
-import { duree, mw, nombre, remplir } from './format';
+import { estA, ficheVaisseau, nomFlotte } from './flottes';
+import { duree, mw, nombre, poids, remplir } from './format';
 import type { Sorte } from './interface.svelte';
+import { nomStructure } from './villes';
 import { TUTO } from './visio.svelte';
 
 const t = textes.jeu;
@@ -197,6 +201,22 @@ export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): 
     const frein = machine.frein;
     // V5 (16) : « Commande terminée » n'est plus un état à surveiller.
     const discret = frein === 'sans_recette' || frein === 'sans_robot' || frein === 'commande_finie';
+    // D1558 : la ligne 1 du Chantier répare, et rien ne se fabrique : c'est l'équipe qui compte, pas une recette.
+    if (id === 'chantier' && enMaintenance(vue) && discret && machine.debit_h <= 0) {
+      const n = vue.etat.commandement.maintenance.length;
+      const degats = vue.etat.degats_pct;
+      const v = textes.jeu.page_batiment.verdicts;
+      return {
+        ...commun,
+        statut: n > 0 && degats >= 1 ? 'travail' : 'ok',
+        texte: n === 0 ? v.chantier_sans_equipe : remplir(n === 1 ? v.chantier_equipe_un : v.chantier_equipe, { n }),
+        chiffre: nombre(degats),
+        unite: '%',
+        usage: Math.min(100, degats),
+        libelleUsage: c.degats,
+        pied: c.degats,
+      };
+    }
     return {
       ...commun,
       statut:
@@ -295,6 +315,11 @@ export type Alerte = {
 
 /** D1435 : les munitions des tourelles posées que le Périmètre n'a pas pour un combat. */
 export function munitionsManquantes(vue: VueBase): string[] {
+  return munitionsDuCombat(vue).filter((m) => m.a < m.kg - 1e-6).map((m) => m.objet);
+}
+
+/** D1543 : ce que les tourelles posées tirent dans un combat, et ce que le Périmètre en a. */
+export function munitionsDuCombat(vue: VueBase): { objet: string; kg: number; a: number }[] {
   const c = jeu.catalogue!;
   const dedans = vue.batiments.find((b) => b.id === 'perimetre')?.stockage?.contenu ?? {};
   const besoins = new Map<string, number>();
@@ -302,14 +327,47 @@ export function munitionsManquantes(vue: VueBase): string[] {
     const f = lireTourelle(c, o)?.famille.id;
     if (f) besoins.set(`munitions_${f}`, (besoins.get(`munitions_${f}`) ?? 0) + c.flottes.tourelles.munitions_kg);
   }
-  return [...besoins].filter(([m, kg]) => (dedans[m] ?? 0) < kg - 1e-6).map(([m]) => m);
+  return [...besoins].map(([objet, kg]) => ({ objet, kg, a: dedans[objet] ?? 0 }));
+}
+
+/** D1522 : les roches que la Raffinerie peut traiter, en kg : à l'Entrepôt, et encore dans le stockage de l'Excavation. */
+export function rochesEnAttente(vue: VueBase, catalogue: Donnees): { entrepot: number; excavation: number } {
+  const roches = catalogue.objets.objet.filter((o) => o.categorie === 'roche' && accepte(catalogue, 'raffinerie', o.id));
+  const mine = vue.batiments.find((x) => x.id === 'foreuse' && x.connecte)?.stockage?.contenu ?? {};
+  const kg = (stock: Partial<Record<string, number>>) => roches.reduce((n, o) => n + (stock[o.id] ?? 0) * o.poids_kg, 0);
+  return { entrepot: kg(vue.etat.entrepot), excavation: kg(mine) };
+}
+
+/** D1524 : en dessous, l'autonomie de la Centrale mérite un coup d'œil avant de partir : elle ne passera pas la nuit. */
+export const AUTONOMIE_COURTE_H = 12;
+
+/** D1524 : ce que l'Entrepôt peut encore donner à la Centrale, dans l'ordre où elle brûle. Trop peu ne compte pas, et le
+ *  carburant non plus : c'est celui des véhicules, il se brûle depuis la page de la Centrale, en le voulant. */
+export function combustibleEnReserve(vue: VueBase): { combustible: Combustible; kg: number } | null {
+  const place = Math.max(0, vue.bilan.capacite_combustible_kg - vue.bilan.stock_combustible_kg);
+  const minimum = vue.bilan.capacite_combustible_kg * 0.02;
+  const combustible = vue.etat.centrale.priorites.find((c) => c !== 'carburant' && enStock(c) >= minimum);
+  return combustible === undefined || place < 1 ? null : { combustible, kg: Math.floor(Math.min(enStock(combustible), place)) };
+}
+
+/** D1543 : dans combien de secondes un cargo apporte du combustible à l'Entrepôt ; aucun : rien en route. */
+function combustibleEnRoute(vue: VueBase): number | null {
+  const brule: string[] = vue.etat.centrale.priorites.filter((c) => c !== 'carburant');
+  const arrivees = vue.etat.commandes
+    .filter((c) => c.achat && (c.lignes.length > 0 ? c.lignes : [c]).some((l) => brule.includes(l.objet)))
+    .map((c) => c.arrivee - vue.maintenant);
+  return arrivees.length > 0 ? Math.max(0, Math.min(...arrivees)) : null;
 }
 
 export function alertes(vue: VueBase): Alerte[] {
   const b = vue.bilan;
   const a = t.alertes;
   const liste: Alerte[] = [];
+  // D1560 (Preda, 23/12) : aucun bouton de la base ne pousse vers les boutiques.
+  const ravitailler = { vers: cheminBatiment('centrale'), action: t.batiments.centrale.nom };
   const centrale = cheminBatiment('centrale');
+  const route = combustibleEnRoute(vue);
+  const enRoute = route === null ? undefined : remplir(a.combustible_en_route, { temps: duree(route) });
   const aSec = b.centrale.lignes.some((ligne) => ligne.chaudieres_a_sec > 0);
   const manque =
     b.alimentation < 0.999
@@ -321,14 +379,14 @@ export function alertes(vue: VueBase): Alerte[] {
       : undefined;
   if (aSec) {
     // D1432 : une seule cause, une seule ligne : le courant manque parce que la Centrale est à sec.
-    liste.push({ texte: a.combustible_vide, grave: true, vers: centrale, action: t.batiments.centrale.nom, suite: manque });
-  } else if (b.autonomie_h !== undefined && b.autonomie_h < 2) {
+    liste.push({ texte: a.combustible_vide, grave: true, ...ravitailler, suite: enRoute ?? manque });
+  } else if (b.autonomie_h !== undefined && b.autonomie_h < (vue.etat.tutoriel >= TUTO.LIBRE ? AUTONOMIE_COURTE_H : 2)) {
     liste.push({
       cle: 'combustible_bas',
       texte: remplir(a.combustible_bas, { duree: duree(b.autonomie_h * 3600) }),
+      suite: enRoute,
       grave: false,
-      vers: centrale,
-      action: t.batiments.centrale.nom,
+      ...ravitailler,
     });
   }
   if (manque && !aSec) {
@@ -341,7 +399,7 @@ export function alertes(vue: VueBase): Alerte[] {
     });
   }
   if (b.entrepot_bloque) {
-    liste.push({ texte: a.entrepot_bloque, grave: true, vers: CHEMIN_METROPOLE, action: a.vendre });
+    liste.push({ texte: a.entrepot_bloque, grave: true, vers: cheminBatiment('entrepot'), action: a.ranger });
   } else if (b.entrepot_surcharge_pct > 0) {
     liste.push({ texte: a.entrepot_surcharge, grave: false, vers: cheminBatiment('entrepot'), action: a.ranger });
   }
@@ -364,11 +422,14 @@ export function alertes(vue: VueBase): Alerte[] {
       action: a.reprendre,
     });
   }
+  // D1543, D1558 : ce qui répare vraiment : l'équipe de la ligne 1 du Chantier (toute seule), ou la colonie.
+  const reparation = vue.etat.commandement.maintenance.length === 0 ? a.se_repare : a.equipe_y_va;
   const vague = vagueReperee(vue);
   if (vague) {
     liste.push({
       cle: 'vague',
-      texte: remplir(a.vague, { temps: duree(vague.arrivee - vue.maintenant) }),
+      // D1545 : le nid qu'il a réveillé pour soulager un bastion.
+      texte: remplir(vague.appeau === undefined ? a.vague : a.vague_appeau, { temps: duree(vague.arrivee - vue.maintenant), bastion: nomStructure(`bastion:${vague.appeau}`) }),
       grave: true,
       vers: cheminBatiment('perimetre'),
       action: t.batiments.perimetre.nom,
@@ -391,9 +452,24 @@ export function alertes(vue: VueBase): Alerte[] {
     liste.push({
       cle: 'degats',
       texte: remplir(a.degats, { pct: nombre(degats) }),
+      suite: reparation,
       grave: degats >= 25,
       vers: cheminBatiment('chantier'),
       action: t.batiments.chantier.nom,
+    });
+  }
+  // D1543 : une flotte rentrée avec un véhicule abîmé d'un quart : elle se répare depuis sa page (D604).
+  if (vue.etat.tutoriel >= TUTO.LIBRE) {
+    vue.etat.flottes.forEach((f, i) => {
+      const pire = Math.max(0, ...f.vaisseaux.filter((v) => !ficheVaisseau(v.modele)?.unite).map((v) => v.degats_pct));
+      if (pire < 25 || !estA(f, vue.base)) return;
+      liste.push({
+        cle: `vehicules_abimes:${i}`,
+        texte: remplir(a.vehicules_abimes, { nom: nomFlotte(vue, i), pct: nombre(pire) }),
+        grave: false,
+        vers: cheminFlotte(i),
+        action: nomFlotte(vue, i),
+      });
     });
   }
   if (b.etat_base_pct < 60) {
@@ -406,6 +482,31 @@ export function alertes(vue: VueBase): Alerte[] {
       grave: b.etat_base_pct < 50,
       vers: cheminBatiment(ou),
       action: t.batiments[ou].nom,
+    });
+  }
+  // D1522 : la Raffinerie est à l'arrêt et au moins une heure de travail l'attend (moins, ce serait du bruit).
+  const raffinerie = b.machines.raffinerie;
+  if (vue.etat.tutoriel >= TUTO.LIBRE && raffinerie?.frein === 'rien_a_charger') {
+    const roches = rochesEnAttente(vue, jeu.catalogue!);
+    const kg = roches.entrepot + roches.excavation;
+    if (raffinerie.capacite_h > 0 && kg >= raffinerie.capacite_h) {
+      liste.push({
+        cle: 'raffinerie_attend',
+        texte: remplir(a.raffinerie_attend, { kg: poids(kg) }),
+        grave: false,
+        vers: cheminBatiment('raffinerie'),
+        action: t.batiments.raffinerie.nom,
+      });
+    }
+  }
+  // D1521 : une flotte arrivée attend un geste : sans cette ligne, l'accueil disait « Rien à signaler ».
+  for (const x of arrivees(vue)) {
+    liste.push({
+      cle: `arrivee:${x.numero}`,
+      texte: x.texte,
+      grave: false,
+      vers: cheminVue('planete', { genre: 'flotte', numero: x.numero }),
+      action: a.carte,
     });
   }
   // D1432 : l'attaque d'abord, puis ce qui est grave.
@@ -460,13 +561,21 @@ export function uniteCadence(vue: VueBase, id: IdBatiment): string {
   return ['assembleuse', 'constructeur', 'chantier'].includes(id) ? t.unite_assemblages : 'kg/h';
 }
 
+/** D1557 : ce que tire un ROBX de cette génération au niveau de l'Excavation (comme `facteur_niveau` du moteur). */
+export function kgRobot(catalogue: Donnees, vue: VueBase | null, generation: number): number {
+  const r = catalogue.production.foreuse;
+  const niveau = vue?.etat.batiments.foreuse?.niveau ?? 0;
+  const facteur = niveau === 0 ? r.part_niveau_0 : 1 + r.robot_par_niveau * (niveau - 1);
+  return (r.robx[generation - 1]?.kg_h ?? 0) * facteur;
+}
+
 /** Ce qu'apporte un objet posé : « 25 kg/h · 1 GPU · 3 MW », « +4 CPU »… */
 export function apport(catalogue: Donnees, sorte: Sorte, generation: number): string {
   const regles = catalogue.production;
   const p = t.production;
   if (sorte === 'robots') {
     const robx = regles.foreuse.robx[generation - 1];
-    return robx ? remplir(p.robot_fiche, { kg: nombre(robx.kg_h), mw: nombre(robx.mw) }) : '';
+    return robx ? remplir(p.robot_fiche, { kg: nombre(kgRobot(catalogue, jeu.vue, generation)), mw: nombre(robx.mw) }) : '';
   }
   if (sorte === 'baies') {
     return `${remplir(p.donne_cpu, { n: regles.commandement.baie_cpu[generation - 1] ?? 0 })} · ${mw(regles.commandement.baie_mw)}`;
@@ -620,6 +729,8 @@ export function performance(catalogue: Donnees, ligne: Ligne): { pct: number; fr
 export function effetObjet(catalogue: Donnees, objet: string): string {
   if (ficheEquipier(catalogue, objet)) return effetEquipier(catalogue, objet);
   if (objet.startsWith('tourelle_')) return effetTourelle(catalogue, objet);
+  const tir = effetModuleTir(catalogue, objet);
+  if (tir) return tir;
   const place = sorteDe(objet);
   if (place) return apport(catalogue, place.sorte, place.generation);
   const piece = /^(pompe|chaudiere|turbine)_(\d)$/.exec(objet);
@@ -757,11 +868,32 @@ export function placesDome(catalogue: Donnees, vue: VueBase): number {
   return p.dome_places + Math.floor((vue.etat.batiments.perimetre?.niveau ?? 0) / Math.max(1, p.dome_places_tous_les));
 }
 
-/** Emplacements de modules d'un bâtiment à son niveau (0 : il n'en prend pas). */
-export function placesModules(catalogue: Donnees, vue: VueBase, batiment: IdBatiment): number {
-  if (batiment !== 'chantier') return batimentsDuModule(catalogue, catalogue.production.recycleur.module_auto).includes(batiment) ? 1 : 0;
+/** D976 : ce que garde la Cuve de l'Entrepôt (les liquides), en kg. */
+export function cuveMax(catalogue: Donnees, vue: VueBase): number {
+  const r = catalogue.production.entrepot;
+  const niveau = vue.etat.batiments.entrepot?.niveau ?? 0;
+  return r.cuve_kg * (niveau === 0 ? 1 / r.croissance : r.croissance ** (niveau - 1));
+}
+
+/** Les lignes du Chantier à son niveau, la première (qui a sa tâche) comprise. */
+export function lignesChantier(catalogue: Donnees, vue: VueBase): number {
   const c = catalogue.production.chantier;
   return c.places_base + Math.floor((vue.etat.batiments.chantier?.niveau ?? 0) / Math.max(1, c.places_tous_les));
+}
+
+/** D1558 : la ligne 1 du Chantier répare la base (de base) ; sinon elle fabrique. */
+export const enMaintenance = (vue: VueBase): boolean => vue.etat.chantier_tache !== 'fabrication';
+
+/** D1558 : les ROBX que prend la ligne 1 en maintenance (comme `ReglesChantier::places_robots` du moteur). */
+export function placesMaintenance(catalogue: Donnees, vue: VueBase): number {
+  const c = catalogue.production.chantier;
+  return c.robots_base + Math.floor((vue.etat.batiments.chantier?.niveau ?? 0) / Math.max(1, c.robots_tous_les));
+}
+
+/** Emplacements de modules d'un bâtiment à son niveau (0 : il n'en prend pas) ; en maintenance, la ligne 1 du Chantier n'en prend pas. */
+export function placesModules(catalogue: Donnees, vue: VueBase, batiment: IdBatiment): number {
+  if (batiment !== 'chantier') return batimentsDuModule(catalogue, catalogue.production.recycleur.module_auto).includes(batiment) ? 1 : 0;
+  return lignesChantier(catalogue, vue) - (enMaintenance(vue) ? 1 : 0);
 }
 
 /** D917 : les bâtiments rangés comme la Centrale, une sous-page Fonctionnement qui résume et une par ligne. */
@@ -784,7 +916,7 @@ export function nombreLignes(catalogue: Donnees, vue: VueBase, batiment: IdBatim
   const p = catalogue.production;
   if (batiment === 'foreuse') return niveau === 0 ? 1 : p.foreuse.cases_base + Math.floor(niveau / p.foreuse.cases_tous_les);
   if (batiment === 'raffinerie') return 1 + Math.floor(niveau / Math.max(1, p.raffinerie.lignes_tous_les));
-  if (batiment === 'chantier') return placesModules(catalogue, vue, 'chantier');
+  if (batiment === 'chantier') return lignesChantier(catalogue, vue);
   // D1124 : une ligne tous les 10 niveaux.
   if (batiment === 'faconneuse') return nbLignesFaconneuse(niveau);
   if (batiment === 'cuisine') return lignesCuisine(niveau);

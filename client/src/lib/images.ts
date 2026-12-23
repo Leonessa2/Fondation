@@ -17,6 +17,7 @@ import banSpatioport from '../images/ban_spatioport.webp';
 import base from '../images/base.webp';
 import chaudiere from '../images/cen_chaudiere.webp';
 import pompe from '../images/cen_pompe.webp';
+import rech_engin from '../images/h_coop_miniere.jpg';
 import turbine from '../images/cen_turbine.webp';
 import fond from '../images/fond_volcan.webp';
 // Photos libres de droits (Wikimedia Commons), provisoires : sources dans docs/IMAGES.md.
@@ -130,6 +131,9 @@ import obj_veh_moteur from '../images/obj_veh_moteur.jpg';
 import obj_moteur_m4 from '../images/obj_moteur_m4.jpg';
 import obj_radar from '../images/obj_radar.jpg';
 import tour_mitrailleuse_sol from '../images/obj_tourelle_mitrailleuse_sol.jpg';
+import tour_laser_air from '../images/obj_tourelle_laser_air.jpg';
+import tour_mitrailleuse_air from '../images/obj_tourelle_mitrailleuse_air.jpg';
+import tour_uv_air from '../images/obj_tourelle_uv_air.jpg';
 import tour_laser_sol from '../images/obj_tourelle_laser_sol.jpg';
 import tour_obus_sol from '../images/obj_tourelle_obus_sol.jpg';
 import tour_uv_sol from '../images/obj_tourelle_uv_sol.jpg';
@@ -275,6 +279,19 @@ import uni_sac from '../images/uni_sac.jpg';
 import uni_structure from '../images/uni_structure.jpg';
 
 export const IMAGES = { fond, base, metropole, capitale, superviseur: supTour, supRelais, bastion: bastionRoc, bastionNid, bastionReserve, predaciens: bastionPredaciens, operateurs: banCommandement, supGare, supGlobe, supRadars, supVers, soute: vehSoute, hordeTete, station, f1Vol, campNoir: obj_camp_noir };
+
+/** D1562 (Preda, 23/12 : « les recherches doivent être plus jolies et comporter une petite bannière pour chaque projet »). */
+export const BANNIERES_RECHERCHES: Record<string, string> = {
+  sous_sol_100m: banForeuse,
+  sous_sol_200m: obj_ma_pompe,
+  sous_sol_350m: turbine,
+  sous_sol_500m: rech_engin,
+  sous_sol_700m: obj_pegmatite_complexe,
+  sous_sol_1000m: obj_minerai_aurifere,
+  gisement_50m: obj_minerai_brut,
+  nappe_a_50m: obj_ma_tuyau,
+  nappe_a_500m: pompe,
+};
 
 /** Bannière d'un bâtiment (vue Composant). Sans bannière : son pictogramme en grand. */
 export const BANNIERES: Partial<Record<IdBatiment, string>> = {
@@ -488,6 +505,11 @@ const PHOTOS_OBJETS: Record<string, string> = {
   machine_tuyau: obj_ma_tuyau,
   module_ravitaillement: obj_module_ravitaillement,
   module_vidage: obj_module_vidage,
+  // D1548 : les modules de tir du Périmètre.
+  module_barrage: tour_mitrailleuse_air,
+  module_concentre: tour_laser_air,
+  module_surcharge: tour_uv_air,
+  module_rempart: obj_gen_bouclier,
   moteur_rail: obj_moteur_rail,
   plaque_r: obj_plaque_r,
   poutre: obj_poutre,
@@ -592,6 +614,22 @@ const PHOTOS_TOURELLES: Record<string, string> = {
   magique_0: tour_uv_sol_0,
 };
 /** Photo d'une unité de l'Essaim (D842), d'après son genre. */
+/** D1537 : derrière le titre de chaque imprévu, une image déjà dans le jeu. */
+export const IMAGES_IMPREVUS: Record<string, string | undefined> = {
+  cargo_en_panne: banQuai,
+  oeufs: banForeuse,
+  meteorite: fond,
+  benedictrice: banCentrale,
+  colporteur: banPerimetre,
+  mise_a_jour: banAtelier,
+  mineurs: banForeuse,
+  ville_sans_courant: metropole,
+  drone: banSpatioport,
+  inspecteur: capitale,
+  orage: banCentrale,
+  fichier: banCommandement,
+};
+
 export const PHOTOS_ESSAIM: Record<string, string> = {
   chancre: essaim_chancre,
   vermine: essaim_vermine,

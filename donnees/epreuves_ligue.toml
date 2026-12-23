@@ -1,0 +1,105 @@
+# D1549 (Preda, 22/12 : « une épreuve de ligue, chaque ligue aurait ses épreuves, celle que tu as créée serait pour les
+# Workers ») ; D1550 (Preda, 22/12 : « elle doit être en plus [de la guerre des drapeaux], et toutes les ligues en même temps, une
+# fois par semaine ») : chaque semaine, du mardi au lundi, une épreuve par ligue, les cinq en même temps, la même pour tous les
+# colons de la ligue, sur les trois planètes. Le jeu la fabrique à partir du numéro de la semaine et calcule lui-même
+# les trois objectifs en cherchant la meilleure réponse : ils sont toujours atteignables. PROVISOIRE : tous les chiffres.
+
+# Chaque étoile gagnée dans la semaine, une seule fois.
+etoile_tx = 150
+# Les étoiles des tant de meilleurs colons de chaque ligue comptent pour leur planète.
+meilleurs = 3
+# D1550 : ce que l'Imperium verse au Trésor public de chaque planète à la clôture, selon ses étoiles, de la première à la dernière.
+# La moitié de la guerre des drapeaux (capitale.toml), qui se joue en même temps.
+gains_tx = [5000, 3000, 2000]
+
+# RAIDER : détruire une horde de l'Essaim en rase campagne, avec une flotte prêtée. Chaque véhicule vaut des points ; budget : au
+# plus tant de points. force : celle de la horde, tirée parmi trois genres de l'Essaim (chacun a la sienne) ; passent_pct : la part
+# des flottes possibles qui doivent réussir, sinon une autre horde est tirée. Objectifs : le moins de salves, le moins de véhicules
+# perdus, le moins de points.
+[assaut]
+vehicules_max = 8
+budget = 20
+force = 24.0
+passent_pct = [4.0, 45.0]
+genres = [
+  { genre = "gru", force = 1.0 },
+  { genre = "gru_aile", force = 1.0 },
+  { genre = "cra", force = 1.5 },
+  { genre = "cra_aile", force = 1.5 },
+  { genre = "chancre", force = 1.5 },
+  { genre = "cafard", force = 2.5 },
+  { genre = "cafard_aile", force = 2.5 },
+  { genre = "beh", force = 5.0 },
+]
+
+[[assaut.vehicule]]
+modele = "buggy"
+points = 2
+
+[[assaut.vehicule]]
+modele = "predaciens"
+points = 3
+
+[[assaut.vehicule]]
+modele = "maraudeur"
+points = 4
+
+[[assaut.vehicule]]
+modele = "chasseur"
+points = 4
+
+[[assaut.vehicule]]
+modele = "bombardier"
+points = 5
+
+# SUPPORT : couvrir des postes du front avec trois sortes d'appuis. Une case reçoit un appui de chaque sorte ; jamais sur un
+# rocher ni sur un poste. portee : en cases, de côté ou en hauteur (pas en diagonale). feux : les postes sous le feu, dont les
+# cases voisines sont dangereuses. Objectifs : le moins d'appuis, le moins d'appuis sous le feu, le moins de cases jusqu'à la base.
+[couverture]
+colonnes = 8
+rangees = 7
+postes = 6
+rochers = 9
+feux = 3
+
+[[couverture.appui]]
+sorte = "radar"
+portee = 3
+
+[[couverture.appui]]
+sorte = "atelier"
+portee = 2
+
+[[couverture.appui]]
+sorte = "ravitailleur"
+portee = 2
+
+# TRADER : une tournée de marchés, chacun visité une fois au plus. Un marché vend une marchandise et en rachète d'autres ; la soute
+# en porte une seule à la fois. seuil_pct : la part du meilleur bénéfice qu'il faut pour réussir. Objectifs : le bénéfice, le moins
+# d'heures, le moins de routes dangereuses.
+[tournee]
+marches = 6
+etapes_max = 5
+mise_tx = 4000.0
+soute_kg = 2000.0
+km_par_case = 9.0
+kmh = 90.0
+risques_pct = 30.0
+seuil_pct = 50.0
+marchandises = [
+  { objet = "ferrite", prix = 2.0 },
+  { objet = "cuprite", prix = 3.0 },
+  { objet = "titane", prix = 5.0 },
+  { objet = "lithium", prix = 6.0 },
+  { objet = "argent", prix = 8.0 },
+]
+
+# LOGISTIC : le convoi d'un train. Chaque gare attend des wagons avant une heure donnée ; le train repart plein de la Capitale
+# quand il y repasse. Plus il est chargé, plus il brûle. Objectifs : le moins d'heures, le moins de carburant, le moins de retards.
+[convoi]
+gares = 6
+wagons_max = 6
+km_par_case = 16.0
+kmh = 240.0
+locomotive = 3.0
+carburant_kg_km = 0.6

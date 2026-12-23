@@ -1,14 +1,16 @@
 <script lang="ts">
   // La vue Composant sur téléphone (maquette MobileGestion) : les lieux, les onglets de famille,
   // puis un accordéon par bâtiment — un seul ouvert à la fois, avec son contenu complet.
+  import { untrack } from 'svelte';
   import { jeu } from '../../lib/base.svelte';
-  import { couleurEtat, nomFamille, ORDRE_FAMILLES, portraits, TEINTES } from '../../lib/batiments';
+  import { nouveaux } from '../../lib/rapports.svelte';
+  import { alertes, couleurEtat, nomFamille, ORDRE_FAMILLES, portraits, TEINTES } from '../../lib/batiments';
   import { CHEMIN_RESUME, cheminBatiment } from '../../lib/ecrans';
   import { aller, arrivee } from '../../lib/etat.svelte';
   import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { BATIMENTS, SIGNES } from '../../lib/icones';
-  import { BANNIERES } from '../../lib/images';
+  import { BANNIERES, IMAGES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
   import { ongletVisible, resume } from '../../lib/onglets.svelte';
   import { batimentCache, batimentVise, pret, statutDebut, TUTO } from '../../lib/visio.svelte';
@@ -27,6 +29,8 @@
   let { vue, batiment }: { vue: VueBase; batiment: IdBatiment | null } = $props();
 
   const t = textes.jeu.composant;
+  const aFaire = $derived(alertes(vue));
+  const nCombats = $derived(nouveaux(vue).length);
 
   // Prise en main (D529) : lieux et pages s'ouvrent un à un ; ce que l'IA montre clignote.
   const etape = $derived(vue.etat.tutoriel);
@@ -60,11 +64,33 @@
     requestAnimationFrame(() => cadreListe?.querySelector('article.deplie')?.scrollIntoView({ block: 'start' }));
   });
 
+  // D1505 : la prise en main finie (ou passée), la base s'ouvre sur son Résumé, pas sur le dernier bâtiment montré.
+  let etaitDebut = untrack(() => debut);
+  $effect(() => {
+    if (etaitDebut && !debut) choisie = null;
+    etaitDebut = debut;
+  });
+
+  /** D1505 : le signe de chaque famille : celui de son bâtiment le plus connu. */
+  const SIGNE: Record<string, IdBatiment> = {
+    essentiel: 'commandement',
+    logistique: 'entrepot',
+    production: 'foreuse',
+    industrie: 'fonderie',
+    craft: 'chantier',
+    flottes: 'spatioport',
+    defense: 'perimetre',
+  };
+  /** Ce qui ne va pas dans une famille se voit sur son onglet. */
+  const souci = (nom: string) => (debut ? null : (['danger', 'attention'] as const).find((s) => liste.some((p) => p.famille === nom && p.statut === s)) ?? null);
+
   function choisir(nom: string | null) {
     choisie = nom;
     // Pendant la prise en main il n'y a pas de résumé : on ouvre le premier bâtiment de la famille.
-    const premier = liste.find((p) => p.famille === nom);
-    if (debut && premier) aller(cheminBatiment(premier.id));
+    const siens = liste.filter((p) => p.famille === nom);
+    const premier = siens[0];
+    // D1505 : une famille d'un seul bâtiment l'ouvre tout de suite.
+    if (premier && (debut || siens.length === 1)) aller(cheminBatiment(premier.id));
     else if (batiment !== null) aller(CHEMIN_RESUME);
   }
 </script>
@@ -72,7 +98,7 @@
 <div class="mobile">
   <nav class="onglets" aria-label={t.batiments} use:ongletVisible={famille}>
     {#if !debut}
-      <button class="onglet" class:actif={famille === null} onclick={() => choisir(null)}>{t.resume}</button>
+      <button class="onglet" class:actif={famille === null} onclick={() => choisir(null)}><Icone trace={SIGNES.resume} taille={18} /><span>{t.resume}</span></button>
     {/if}
     {#each familles as nom (nom)}
       <button
@@ -81,7 +107,9 @@
         class:clignote={nom === familleVisee && nom !== famille}
         onclick={() => choisir(nom)}
       >
-        {nomFamille(nom)}
+        <Icone trace={BATIMENTS[SIGNE[nom]].trace} taille={18} />
+        <span>{nomFamille(nom)}</span>
+        {#if souci(nom)}<i class="point" style:background={TEINTES[souci(nom)!].point}></i>{/if}
       </button>
     {/each}
   </nav>
@@ -90,6 +118,12 @@
     {#if batiment !== null && ouvert === null && !debut}<BatimentAbsent {batiment} />{/if}
     {#if famille === null}
       <!-- D1432 : « À faire » d'abord ; le carnet vient après. -->
+      <!-- D1505 : la base en image, son nom et son état, avant le reste. -->
+      <header class="accueil">
+        <img src={IMAGES.base} alt="" />
+        <h2>{jeu.nom}</h2>
+        <p><span class="point" style:background={aFaire.length === 0 ? (nCombats > 0 ? '#43d1ff' : '#5fe0a0') : aFaire.some((a) => a.grave) ? '#ff6b6b' : '#ffb547'}></span>{aFaire.length === 0 ? (nCombats === 0 ? t.rien_a_signaler : nCombats === 1 ? t.un_combat : remplir(t.n_combats, { n: nCombats })) : aFaire.length === 1 ? t.une_alerte : remplir(t.alertes, { n: aFaire.length })}</p>
+      </header>
       <Horde {vue} />
       <Resume {vue}><Carnet {vue} /></Resume>
     {:else}
@@ -165,23 +199,80 @@
     background: #02060e;
     border-block: 1px solid rgba(120, 190, 255, 0.12);
   }
+  /* D1505 : tous les onglets tiennent dans la largeur, un signe et un nom chacun. */
   .onglet {
-    flex: none;
-    height: 44px;
-    padding: 0 14px;
+    position: relative;
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    height: 52px;
+    padding: 0 3px;
     border: 0;
     border-bottom: 2px solid transparent;
     background: transparent;
     cursor: pointer;
     color: #8fb0d3;
-    font: 700 12px var(--titre);
-    letter-spacing: 2px;
-    text-transform: uppercase;
+    font: 600 12px var(--titre);
     white-space: nowrap;
   }
   .onglet.actif {
     border-bottom-color: #43d1ff;
+    background: linear-gradient(0deg, rgba(67, 209, 255, 0.16), transparent);
     color: #e8f3ff;
+  }
+  .point {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+  .onglet .point {
+    position: absolute;
+    top: 6px;
+    left: calc(50% + 10px);
+  }
+  .accueil {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 2px;
+    min-height: 168px;
+    margin: -10px -10px 0;
+    padding: 12px;
+    isolation: isolate;
+    overflow: hidden;
+  }
+  .accueil img {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .accueil::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(180deg, rgba(2, 6, 14, 0.35), transparent 35%, rgba(2, 6, 14, 0.94));
+  }
+  .accueil h2 {
+    font: 700 24px/1.1 var(--titre);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #fff;
+    overflow-wrap: anywhere;
+  }
+  .accueil p {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+    color: #dcebfb;
   }
 
   .liste {
@@ -191,7 +282,7 @@
     padding: 10px 10px 24px;
   }
   article {
-    scroll-margin-top: 50px;
+    scroll-margin-top: 58px;
     background: rgba(4, 10, 22, 0.82);
     border: 1px solid rgba(120, 190, 255, 0.16);
   }

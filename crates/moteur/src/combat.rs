@@ -90,6 +90,13 @@ pub struct Defense {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub premiere: bool,
+    /// D1545 : le nid réveillé pour soulager ce bastion (une mission de la Capitale), et la prime touchée.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub appeau: Option<usize>,
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub prime_tx: i64,
 }
 
 /// Une vague de l'Essaim en route vers la base (D607). D896 : c'est une horde lancée par le serveur, à la mesure de la
@@ -113,6 +120,10 @@ pub struct Vague {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub premiere: bool,
+    /// D1545 : le bastion que le colon soulage en encaissant cette horde (il a réveillé son nid).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub appeau: Option<usize>,
 }
 
 /// Une couvée de l'Essaim telle que toute la planète la voit (D654, D682), tenue par le serveur :
@@ -733,8 +744,9 @@ pub(crate) fn munitions_perimetre(etat: &EtatBase) -> BTreeMap<String, f64> {
 pub(crate) fn consommer_tourelles(d: &Donnees, etat: &mut EtatBase) {
     let avant = munitions_perimetre(etat);
     let mut stock = avant.clone();
-    for objet in &etat.tourelles {
-        armer(d, objet, 1.0, &mut stock);
+    let parts = crate::perimetre::munitions(d, etat);
+    for (objet, part) in etat.tourelles.iter().zip(parts) {
+        armer(d, objet, part, &mut stock);
     }
     for (objet, q) in avant {
         let tire = q - stock.get(&objet).copied().unwrap_or(0.0);
@@ -788,6 +800,7 @@ pub(crate) fn profil_vehicule(
                 puissance: apport.puissance * quantite * part * r.puissance_par_point,
                 attaque,
                 contre,
+                concentre: false,
             },
         );
     }
@@ -808,6 +821,7 @@ pub(crate) fn profil_vehicule(
             } else {
                 vec![Contre::Sol, Contre::Air]
             },
+            concentre: false,
         };
         for _ in 0..tirs as usize {
             armes.push(arme.clone());
@@ -941,6 +955,7 @@ pub(crate) fn profil_garde(d: &Donnees) -> Profil {
             puissance: garde.puissance * d.flottes.combat.puissance_par_point,
             attaque: garde.attaque,
             contre: garde.contre.clone(),
+            concentre: false,
         }],
         armure: garde.armure,
         blindage: garde.blindage,
@@ -1173,7 +1188,7 @@ pub struct Estimation {
 
 /// D1432 : le nombre de combats joués à blanc : la part de victoires est connue à une dizaine de points près, ce qui
 /// suffit à trois avis, sans attente dans le navigateur.
-const TIRAGES: usize = 40;
+pub(crate) const TIRAGES: usize = 40;
 /// D1432 : à partir de cette part de victoires, l'attaque est « favorable ».
 const FAVORABLE_PCT: f64 = 70.0;
 /// D1432 : sous cette part de victoires, si la flotte tombe au moins une fois sur deux, c'est « perdu d'avance ».
@@ -1762,6 +1777,7 @@ fn profil_fiche(fiche: Option<&crate::donnees::GenreEssaim>) -> Profil {
                 puissance: g.puissance,
                 attaque: g.attaque,
                 contre: g.portee.vise(g.vole),
+                concentre: false,
             },
         );
     }
@@ -1872,7 +1888,11 @@ pub(crate) fn echanger(
                     }
                     j += 1;
                 }
-                let vers = cibles[j];
+                let mut vers = cibles[j];
+                // D1548 : le Tir concentré, d'un module de ligne du Périmètre.
+                if arme.concentre {
+                    vers = concentrer(r, arme, profils, &cibles, &apres).unwrap_or(vers);
+                }
                 let touche = hasard.suivant() < chance;
                 let alea = hasard.suivant();
                 let degats = if touche {
@@ -1911,6 +1931,27 @@ pub(crate) fn echanger(
         salves.push(tirs);
     }
     (toutes, salves)
+}
+
+/// D1548 : « Tir concentré » : la cible la plus dangereuse encore debout dans cette salve, celle qui est déjà entamée
+/// d'abord ; aucune si toutes sont tombées.
+fn concentrer(
+    r: &crate::donnees::ReglesCombat,
+    arme: &Arme,
+    profils: &[Profil],
+    cibles: &[usize],
+    apres: &[f64],
+) -> Option<usize> {
+    let note = |t: usize| {
+        let menace: f64 = profils[t].armes.iter().map(|a| a.puissance).sum();
+        let entamee = if apres[t] < 1.0 { 1.0 } else { 0.0 };
+        (entamee + menace) * r.part(arme.attaque, profils[t].armure)
+    };
+    cibles
+        .iter()
+        .copied()
+        .filter(|&t| apres[t] > 0.0)
+        .max_by(|&a, &b| note(a).total_cmp(&note(b)).then(b.cmp(&a)))
 }
 
 /// Vrai si une unité debout de ce camp peut encore atteindre un ennemi debout (D842).
@@ -1991,6 +2032,8 @@ pub fn jouer_horde(
         .iter()
         .map(|objet| profil_tourelle(d, objet, &mut stock))
         .collect();
+    // D1548 : les modules de tir des lignes.
+    crate::perimetre::regler(d, etat, &mut tours);
     // D986 : les tourelles louées à Open Security, armées par l'enseigne.
     tours.extend(
         crate::locations::tourelles(etat, instant)
@@ -2015,6 +2058,9 @@ pub fn jouer_horde(
     // D1112 : la colonie, au modèle commun des structures, à son niveau (celui de la base) et dans son état.
     let mut colonie = Profil::structure(d, crate::structures::COLONIE, etat.niveau_base());
     colonie.souder(d, tours, 1.0);
+    if !tourelles.is_empty() {
+        colonie.pv /= crate::perimetre::recu(d, etat);
+    }
     // D1339 : les missiles et contre-mesures de son Lance-missiles partent au début du combat.
     (colonie.missiles, colonie.contremesures) = crate::missiles::colonie::arsenal(d, etat);
     profils.push(colonie);
@@ -2067,6 +2113,8 @@ pub fn jouer_horde(
             biomasse_kg: 0.0,
             tutoriel: false,
             premiere: false,
+            appeau: None,
+            prime_tx: 0,
         }),
         raid: None,
         interception: None,
@@ -2136,18 +2184,38 @@ pub fn estimer_vague(d: &Donnees, etat: &EtatBase) -> Option<EstimationVague> {
     } else {
         vague.unites.clone()
     };
+    Some(estimer_horde(
+        d,
+        etat,
+        vague.ruche,
+        &horde,
+        vague.arrivee,
+        TIRAGES,
+    ))
+}
+
+/// Les chances de la base contre cette horde, sur `tirages` combats joués à blanc avant l'heure `arrivee`.
+pub(crate) fn estimer_horde(
+    d: &Donnees,
+    etat: &EtatBase,
+    ruche: usize,
+    horde: &[(String, usize)],
+    arrivee: i64,
+    tirages: usize,
+) -> EstimationVague {
     let (mut repoussees, mut degats) = (0, 0.0);
-    for k in 1..=TIRAGES {
-        let combat = jouer_horde(d, etat, vague.ruche, &horde, vague.arrivee - k as i64);
+    for k in 1..=tirages {
+        let combat = jouer_horde(d, etat, ruche, horde, arrivee - k as i64);
         if let Some(x) = combat.defense {
             repoussees += usize::from(x.repoussee);
             degats += x.degats_pct;
         }
     }
-    Some(EstimationVague {
-        repoussee_pct: repoussees as f64 / TIRAGES as f64 * 100.0,
-        degats_pct: degats / TIRAGES as f64,
-    })
+    let n = tirages.max(1) as f64;
+    EstimationVague {
+        repoussee_pct: repoussees as f64 / n * 100.0,
+        degats_pct: degats / n,
+    }
 }
 
 /// La vague arrive : si sa ruche a été détruite entre-temps, elle ne vient pas ; sinon le combat, et
@@ -2200,6 +2268,7 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
             defense.biomasse_kg = biomasse;
             etat.degats_pct = (etat.degats_pct + defense.degats_pct).min(100.0);
             etat.bouclier_pv = (etat.bouclier_pv - defense.bouclier_pct).max(0.0);
+            crate::perimetre::user(d, etat);
             // La horde qui atteint la base prend des bâtiments (D694). D1127 : seulement si la colonie tombe à 0 %.
             if !defense.repoussee && etat.degats_pct >= 100.0 - 1e-9 {
                 defense.corrompus = corrompre(d, etat, vague.ruche, vague.arrivee);
@@ -2214,6 +2283,14 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
             crate::journal::noter(etat, vague.arrivee, issue);
             if repoussee {
                 crate::carnet::primer(d, etat, prets, vague.arrivee);
+            }
+            // D1545 : un nid réveillé pour soulager un bastion : la Capitale paie.
+            if let Some(bastion) = vague.appeau {
+                let tx = crate::appeau::recompenser(d, etat, bastion, repoussee, vague.arrivee);
+                if let Some(x) = combat.defense.as_mut() {
+                    x.appeau = Some(bastion);
+                    x.prime_tx = tx;
+                }
             }
         }
         garder(d, etat, combat, Camp::Defenseur);
@@ -2536,6 +2613,7 @@ mod tests {
             aerienne: false,
             tutoriel: false,
             premiere: false,
+            appeau: None,
         });
         let avant = etat.clone();
         let nue = estimer_vague(d, &etat).unwrap();
@@ -2573,6 +2651,7 @@ mod tests {
             aerienne: false,
             tutoriel: false,
             premiere: false,
+            appeau: None,
         });
         // D1127 : la colonie est déjà presque à 0 %, la vague l'y fait tomber.
         crate::temps::avancer_avec(d, &mut etat, 4_990);
@@ -2617,6 +2696,7 @@ mod tests {
             aerienne: false,
             tutoriel: false,
             premiere: false,
+            appeau: None,
         });
         etat.ruches_detruites.insert(0, 8_990);
         let avant = etat.combats.len();
@@ -2783,6 +2863,7 @@ mod tests {
             aerienne: false,
             tutoriel: false,
             premiere: false,
+            appeau: None,
         });
         crate::temps::avancer_avec(d, &mut etat, 5_060);
         let c = etat.combats.last().expect("la vague a frappé");

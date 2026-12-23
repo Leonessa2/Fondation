@@ -174,6 +174,10 @@ pub struct Horde {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub superviseur: Option<usize>,
+    /// D1157, D1554 : l'infrastructure visée (son identifiant).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub infra: Option<String>,
     /// D1322, D1420 : un essaimage : le site de la couvée qu'elle va refonder.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -438,7 +442,7 @@ pub fn force(d: &Donnees, unites: &[(String, usize)]) -> f64 {
         .sum()
 }
 
-fn echelle(unites: &[(String, usize)], k: f64) -> Vec<(String, usize)> {
+pub(crate) fn echelle(unites: &[(String, usize)], k: f64) -> Vec<(String, usize)> {
     unites
         .iter()
         .map(|(g, n)| (g.clone(), (*n as f64 * k).round() as usize))
@@ -456,6 +460,18 @@ pub fn a_sa_mesure(
     ruche: usize,
     unites: &[(String, usize)],
     instant: i64,
+) -> Vec<(String, usize)> {
+    a_la_part(d, etat, ruche, unites, instant, regles(d).ratio_defense)
+}
+
+/// La même, à la part `ratio` de la plus grande horde que la défense tient (D1545 : un nid réveillé par l'Appeau).
+pub(crate) fn a_la_part(
+    d: &Donnees,
+    etat: &crate::etat::EtatBase,
+    ruche: usize,
+    unites: &[(String, usize)],
+    instant: i64,
+    ratio: f64,
 ) -> Vec<(String, usize)> {
     let r = regles(d);
     if unites.is_empty() {
@@ -482,7 +498,7 @@ pub fn a_sa_mesure(
             haut = milieu;
         }
     }
-    let mut k = bas * r.ratio_defense;
+    let mut k = bas * ratio;
     let f = force(d, unites);
     if f > 0.0 {
         k = k.max(r.force_min / f);
@@ -492,6 +508,24 @@ pub fn a_sa_mesure(
     let mut mises = echelle(unites, k);
     if mises.is_empty() {
         mises.push((unites[0].0.clone(), 1));
+    }
+    // D1545 : une horde peut toujours frapper sa cible. Réduite, une horde aérienne n'avait parfois plus que des nuées, qui
+    // passent au-dessus de la base (D842) : aucun tir, un replay vide, et la prime d'une mission pour rien. L'une d'elles
+    // laisse sa place à la plus faible des unités du nid qui touche le sol.
+    if !frappe_au_sol(d, &mises) {
+        let frappeur = unites
+            .iter()
+            .map(|(g, _)| g)
+            .filter(|g| frappe_au_sol(d, &[((*g).clone(), 1)]))
+            .min_by(|a, b| {
+                let f = |g: &String| force(d, &[(g.clone(), 1)]);
+                f(a).total_cmp(&f(b))
+            });
+        if let Some(g) = frappeur {
+            mises[0].1 -= 1;
+            mises.retain(|(_, n)| *n > 0);
+            mises.push((g.clone(), 1));
+        }
     }
     mises
 }
@@ -540,28 +574,58 @@ pub fn tracer(
     Some((chemin, arrivee))
 }
 
-/// D900 : une horde au sol en marche reprend son chemin à `instant` (un barrage vient de céder) : la part faite du
-/// chemin, puis le meilleur chemin du point atteint vers `vers` sur la carte du moment ; son arrivée suit, à la même
-/// vitesse. Rien s'il n'y a plus de chemin au sol (elle garde alors l'ancien).
-/// Où en est une horde au sol partie à `depart` sur ce chemin, à `instant`.
-pub fn point_atteint(d: &Donnees, chemin: &Chemin, depart: i64, instant: i64) -> Point {
-    let v = regles(d).vitesse_sol_u_h.max(1e-6);
+/// Où en est une horde partie à `depart` sur ce chemin, à `instant`.
+pub fn point_atteint(
+    d: &Donnees,
+    chemin: &Chemin,
+    aerienne: bool,
+    depart: i64,
+    instant: i64,
+) -> Point {
+    let v = vitesse_u_h(d, aerienne);
     let fait = ((instant - depart).max(0) as f64 / 3600.0 * v).min(trajets::longueur(chemin));
     trajets::point_a(chemin, fait)
 }
 
+/// Sa vitesse, au sol ou par les airs (u par heure).
+fn vitesse_u_h(d: &Donnees, aerienne: bool) -> f64 {
+    let r = regles(d);
+    let v = if aerienne {
+        r.vitesse_air_u_h
+    } else {
+        r.vitesse_sol_u_h
+    };
+    v.max(1e-6)
+}
+
+/// D1554 : une horde ne marche plus sur un bastion qui vient de tomber, ou qui a quitté le service (un repli rendu à la
+/// réserve) : vrai si `rang` n'est plus une cible.
+pub fn cible_perdue(
+    d: &Donnees,
+    bastions: &std::collections::BTreeMap<usize, EtatBastion>,
+    rang: usize,
+) -> bool {
+    !crate::front::en_service(d, bastions, rang)
+        || bastions.get(&rang).is_some_and(|b| b.tombe_le.is_some())
+}
+
+/// D900 : une horde au sol en marche reprend son chemin à `instant` (un barrage vient de céder) : la part faite du
+/// chemin, puis le meilleur chemin du point atteint vers `vers` sur la carte du moment ; son arrivée suit, à la même
+/// vitesse. D1554 : une horde aérienne aussi, tout droit.
+/// Rien s'il n'y a plus de chemin au sol (elle garde alors l'ancien).
 pub fn retracer(
     d: &Donnees,
     ruptures: &[crate::marees::Rupture],
     chemin: &Chemin,
+    aerienne: bool,
     depart: i64,
     instant: i64,
     vers: Point,
 ) -> Option<(Chemin, i64)> {
-    let v = regles(d).vitesse_sol_u_h.max(1e-6);
+    let v = vitesse_u_h(d, aerienne);
     let fait = ((instant - depart).max(0) as f64 / 3600.0 * v).min(trajets::longueur(chemin));
-    let ici = point_atteint(d, chemin, depart, instant);
-    let (suite, _) = tracer(d, ruptures, ici, vers, false, instant)?;
+    let ici = point_atteint(d, chemin, aerienne, depart, instant);
+    let (suite, _) = tracer(d, ruptures, ici, vers, aerienne, instant)?;
     let tout = crate::flottes::raccorder(chemin, fait, suite);
     let arrivee = depart + (trajets::longueur(&tout) / v * 3600.0).round() as i64;
     Some((tout, arrivee))
@@ -762,6 +826,8 @@ mod tests {
             b.tomber(10);
         }
         assert!(bastion_attire(d, &bastions, ici).is_none());
+        // D1554 : tombé, il n'est plus une cible ; un repli en réserve non plus.
+        assert!(cible_perdue(d, &bastions, rang));
     }
 
     /// Une horde aérienne n'a que des unités volantes, une horde terrestre aucune.
@@ -830,6 +896,27 @@ mod tests {
         assert!(frappe_au_sol(d, &[("gru".into(), 5)]));
     }
 
+    /// D1545 : même taillée au plus petit, une horde aérienne garde de quoi frapper la base : il y a un combat, et un replay.
+    #[test]
+    fn une_petite_horde_aerienne_frappe_quand_meme() {
+        let d = donnees();
+        for niveau in 1..=crate::couvees::niveau_max(d) {
+            let nid = unites(d, niveau, true);
+            if !frappe_au_sol(d, &nid) {
+                continue;
+            }
+            for tourelles in [0, 3] {
+                let mut etat = crate::etat::EtatBase::neuve(0);
+                etat.tutoriel = crate::etat::TUTO_LIBRE;
+                etat.tourelles = vec![crate::armes::VIEUX_STOCK.to_string(); tourelles];
+                let horde = a_sa_mesure(d, &etat, 0, &nid, 5_000);
+                assert!(frappe_au_sol(d, &horde), "niveau {niveau} : {horde:?}");
+                let combat = crate::combat::jouer_horde(d, &etat, 0, &horde, 5_000);
+                assert!(!combat.salves.is_empty(), "niveau {niveau} : aucun tir");
+            }
+        }
+    }
+
     /// D896 : contre une base, la horde est à sa mesure : une base sans tourelle reçoit une petite horde, une base
     /// défendue une plus grande, qu'elle tient encore (ratio 1).
     #[test]
@@ -875,6 +962,7 @@ mod tests {
             unites: Vec::new(),
             bastion: None,
             superviseur: None,
+            infra: None,
             essaimage: None,
             base: None,
             vers_moi: true,
@@ -992,7 +1080,7 @@ mod tests {
         let vers = d.carte.bastions[0].point;
         let (chemin, arrivee) = tracer(d, &[], de, vers, false, 10_000).unwrap();
         let instant = 10_000 + (arrivee - 10_000) / 2;
-        let (nouveau, fin) = retracer(d, &[], &chemin, 10_000, instant, vers).unwrap();
+        let (nouveau, fin) = retracer(d, &[], &chemin, false, 10_000, instant, vers).unwrap();
         let v = regles(d).vitesse_sol_u_h;
         let fait = (instant - 10_000) as f64 / 3600.0 * v;
         let (a, b) = (

@@ -34,9 +34,7 @@
     VERBES,
     versions,
   } from '../../lib/cuisine';
-  import { cheminCompagnie } from '../../lib/ecrans';
   import { duree, nombre, remplir } from '../../lib/format';
-  import Lien from '../../lib/Lien.svelte';
   import textes from '../../textes/fr.json';
   import type { MontageCuisine } from '../../types/MontageCuisine';
   import type { VueBase } from '../../types/VueBase';
@@ -295,7 +293,6 @@
           </button>
         {/each}
       </div>
-      <Lien vers={cheminCompagnie(regles.compagnie)} classe="btn sm">{t.enseigne}</Lien>
       <p class="aide">{t.aide_poser}</p>
       <p class="aide m">{remplir(t.eau_stock, { eau: nombre(Math.floor(enStock(vue, regles.eau))) })}</p>
     </aside>

@@ -40,4 +40,8 @@ tutoriel?: boolean,
 /**
  * D1362 : la première horde du jeu libre : elle compte dans le carnet ; petite, elle n'est pas au niveau de sa ruche.
  */
-premiere?: boolean, };
+premiere?: boolean, 
+/**
+ * D1545 : le nid réveillé pour soulager ce bastion (une mission de la Capitale), et la prime touchée.
+ */
+appeau?: number, prime_tx: number, };

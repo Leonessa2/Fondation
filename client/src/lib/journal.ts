@@ -141,6 +141,15 @@ export function lire(vue: VueBase, m: Message): Ligne {
             ].join(' '),
         rapport,
       );
+    case 'incident': {
+      // D1537 : un imprévu, la réponse, et ce qui est arrivé.
+      const i = (textes.jeu.incidents.liste as Record<string, { titre: string; options: Record<string, { nom: string; issues: string[] }> }>)[q.id];
+      const o = i?.options[q.option];
+      return ligne(textes.jeu.incidents.titre, 'ok', o ? remplir(tj.incident, { titre: i.titre, option: o.nom, issue: o.issues[q.issue] ?? '' }) : q.id);
+    }
+    case 'nid_reveille':
+      // D1545 : le nid réveillé pour soulager un bastion : la Capitale a payé.
+      return ligne(tj.nid, q.repoussee ? 'ok' : 'alerte', remplir(q.repoussee ? tj.nid_repousse : tj.nid_passe, { bastion: nomStructure(`bastion:${q.bastion}`), tx: nombre(q.tx) }), rapport);
     case 'vague_arretee':
       return ligne(tj.perimetre, 'ok', tj.vague_arretee);
     case 'interception':

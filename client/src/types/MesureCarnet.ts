@@ -3,4 +3,4 @@
 /**
  * Ce qu'un but compte dans la base.
  */
-export type MesureCarnet = "niveau_excavation" | "ventes_tx" | "recycleur" | "fonderie" | "courrier" | "vehicules" | "trouvailles" | "missions" | "niveau_perimetre" | "vagues_repoussees" | "tourelles" | "couvees_detruites";
+export type MesureCarnet = "niveau_excavation" | "ventes_tx" | "recycleur" | "fonderie" | "courrier" | "vehicules" | "trouvailles" | "missions" | "niveau_perimetre" | "vagues_repoussees" | "tourelles" | "couvees_detruites" | "pieces_fabriquees" | "niveau_commandement" | "ligue" | "etoiles" | "nids_reveilles";

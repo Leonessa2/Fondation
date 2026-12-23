@@ -381,8 +381,8 @@
   // D1432 : replié = replié. Ce que le joueur vient d'ouvrir (une fiche, une offre) s'y montre le temps de le lire, puis
   // la colonne revient comme il l'avait laissée ; un conseil, lui, ne fait qu'allumer la pastille de l'onglet.
   const demandeVisio = $derived(
-    ui.selection !== null || ui.offre !== null || ui.mission !== null || visio.file.length > 0
-      ? JSON.stringify([ui.selection, ui.offre, ui.mission, visio.file[0]?.code])
+    ui.selection !== null || ui.offre !== null || ui.mission !== null || ui.panierDemande > 0 || visio.file.length > 0
+      ? JSON.stringify([ui.selection, ui.offre, ui.mission, ui.panierDemande, visio.file[0]?.code])
       : '',
   );
   let demandeFermee = $state('');
@@ -459,6 +459,7 @@
   class="fd cadre"
   class:attend-ia={attendIa}
   class:etroit={ui.etroit}
+  class:couche={ui.couche}
   class:sous-carte={lieu.vue === 'planete'}
   class:rallume
   class:eteint={jeu.vue !== null && jeu.vue.etat.tutoriel <= TUTO.ALLUMER_CENTRALE}
@@ -505,7 +506,7 @@
         <Rail {lieu} {vue} admin={moi.admin} gouvernement={moi.gouvernement.includes(jeu.planete)} mene={moi.gouvernement.length > 0} />
       {/if}
 
-      <main use:tasser={ui.etroit && !surCarte} class:page={lieu.vue !== 'planete' && lieu.vue !== 'espace' && lieu.vue !== 'galaxie' && lieu.vue !== 'surface' && ((lieu.vue !== 'composant' && !pageBatiment) || ui.etroit)} class:carte={lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface'}
+      <main use:tasser={ui.etroit && !ui.couche && !surCarte} class:page={lieu.vue !== 'planete' && lieu.vue !== 'espace' && lieu.vue !== 'galaxie' && lieu.vue !== 'surface' && ((lieu.vue !== 'composant' && !pageBatiment) || ui.etroit)} class:carte={lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface'}
         class:rue={!ui.etroit && (lieu.vue === 'metropole' || (lieu.vue === 'capitale' && !lieu.service) || pageBatiment)}
         class:sous-visio={!ui.etroit && !decor}
         style:zoom={reglages.texte === 100 || lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface' ? null : reglages.texte / 100}
@@ -617,7 +618,8 @@
       {:else if ui.selection && !(ui.selection.genre === 'objet' && ui.selection.objet === 'hexatag')}
         <Visio {vue} compact><Fiche {vue} batiment={lieu.vue === 'composant' ? lieu.batiment : null} /></Visio>
       {:else}
-        <Visio {vue} compact />
+        <!-- D1509 : le résumé de la base montre déjà le combat à voir. -->
+        <Visio {vue} compact sansRapports={lieu.vue === 'composant' && lieu.batiment === null} />
       {/if}
       </div>
       <BarreBas {lieu} {vue} />
@@ -755,7 +757,8 @@
       opacity: 0.35;
     }
   }
-  .attend-ia :global(button.btn:not(.parole button):not(.clignote)) {
+  /* D1519 : jamais ceux du replay, affiché par-dessus tout : « Passer » et « Continuer » restaient morts pendant la prise en main. */
+  .attend-ia :global(button.btn:not(.parole button):not(.replay-defense button):not(.clignote)) {
     opacity: 0.4;
     filter: grayscale(0.6);
     pointer-events: none;
@@ -819,6 +822,44 @@
   main.rue {
     margin-left: -46px;
     padding: 0;
+  }
+  /* D1508 : téléphone couché. Cinq barres empilées ne laissaient que 148 px de page sur 390 : les lieux passent dans une
+     colonne à gauche, les vues dans une colonne à droite, sous les pouces. */
+  .cadre.couche {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) auto / calc(84px + env(safe-area-inset-left)) minmax(0, 1fr) calc(76px + env(safe-area-inset-right));
+  }
+  .couche > :global(header) {
+    grid-area: 1 / 1 / 2 / -1;
+  }
+  .couche > :global(.rangee) {
+    grid-area: 2 / 1 / 4 / 2;
+  }
+  .couche > .corps,
+  .couche > :global(.villes) {
+    grid-area: 2 / 2 / 3 / 3;
+  }
+  .couche > .bas-visio {
+    grid-area: 3 / 2 / 4 / 3;
+    min-width: 0;
+  }
+  .couche > :global(nav.bas) {
+    grid-area: 2 / 3 / 4 / 4;
+  }
+  /* Une seule ligne à dire (des rapports à lire…) : elle tient dans l'en-tête, à côté du portrait. */
+  @media (min-width: 800px) {
+    .couche > .bas-visio:has(:global(.visio > .a-lire:only-child)) {
+      position: relative;
+      z-index: 41;
+      height: 45px;
+      grid-area: 1 / 2 / 2 / 3;
+      align-self: center;
+      justify-self: end;
+      width: max-content;
+      max-width: 262px;
+      overflow: hidden;
+      white-space: nowrap;
+    }
   }
   .etroit main.carte {
     margin-left: 0;
@@ -941,7 +982,7 @@
     width: 268px;
     margin: 0;
     padding: 9px 16px;
-    background: rgba(4, 10, 22, 0.96);
+    background: #040a16;
     border: 1px solid rgba(95, 224, 160, 0.5);
     color: #e8f3ff;
     font-size: 13px;

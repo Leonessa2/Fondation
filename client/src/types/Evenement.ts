@@ -10,7 +10,11 @@ export type Evenement = { "type": "cargo", commande: Commande, } | { "type": "fl
 /**
  * D1426 : la biomasse ramassée.
  */
-biomasse_kg: number, } | { "type": "vague", repoussee: boolean, degats_pct: number, 
+biomasse_kg: number, } | { "type": "incident", id: string, option: string, issue: number, 
+/**
+ * Gagnés, moins ce que la réponse a coûté.
+ */
+tx: number, } | { "type": "nid_reveille", bastion: number, repoussee: boolean, tx: number, } | { "type": "vague", repoussee: boolean, degats_pct: number, 
 /**
  * Les bâtiments que la horde a pris (D694).
  */

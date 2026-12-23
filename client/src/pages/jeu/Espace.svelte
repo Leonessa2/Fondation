@@ -1,6 +1,6 @@
 <script lang="ts" module>
   // D1432 : l'arrivée (la plongée sur la planète) se joue une fois par visite du jeu ; ensuite la vue s'ouvre posée sur la
-  // planète du joueur, noms affichés.
+  // planète du joueur. D1555 (Preda, 23/12) : les noms viennent quand la scène est jouée, pas avant.
   let jouee = false;
 </script>
 
@@ -13,8 +13,8 @@
   import { cheminSurface, cheminVue, PLANETES, type Sujet } from '../../lib/ecrans';
   import { DOM_ESPACE, MoteurEspace } from '../../lib/espace/cinematique';
   import { domA, lancer, suivreLien, suivreTaille, type Taille } from '../../lib/espace/cinema';
-  import { dessinerNoms, dessinerRoutes, type Route } from '../../lib/espace/routes';
-  import { escale, flottesFormees, nomFlotte, sautPlusCourtDans } from '../../lib/flottes';
+  import { dessinerRoutes, type Fenetre, type Route } from '../../lib/espace/routes';
+  import { dureeSaut, escale, fenetreSaut, flottesFormees, nomFlotte, planetesASauter } from '../../lib/flottes';
   import { duree, remplir } from '../../lib/format';
   import { nomVille } from '../../lib/villes';
   import textes from '../../textes/fr.json';
@@ -61,9 +61,17 @@
     });
   });
   // Lues à chaque image par le moteur, hors de la réactivité.
-  let enCours: { routes: Route[]; ici: string } = { routes: [], ici: '' };
+  // D1563 : les planètes toutes proches en ce moment, avec la durée du saut et le temps qu'il reste pour en profiter.
+  const fenetres = $derived.by((): Fenetre[] =>
+    planetesASauter().flatMap((p) => {
+      const f = fenetreSaut(p, vue.maintenant);
+      if (!f?.ouverte) return [];
+      return [{ de: jeu.planete, vers: p, label: remplir(t.fenetre, { temps: duree(dureeSaut(p, vue.maintenant) ?? 0), reste: duree(f.ferme) }) }];
+    }),
+  );
+  let enCours: { routes: Route[]; fenetres: Fenetre[]; ici: string } = { routes: [], fenetres: [], ici: '' };
   $effect(() => {
-    enCours = { routes, ici };
+    enCours = { routes, fenetres, ici };
     const el = cadre?.querySelector('#es-c-ici');
     if (el) el.textContent = ici;
   });
@@ -82,7 +90,7 @@
     for (const id of PLANETES) {
       const f = m.FI[id];
       if (!f) continue;
-      f.info = f.info.replace(t.siege, '') + (id === chez ? t.siege : '');
+      f.info = f.info.replace(t.siege, '').replace(' Siège de votre Avant-poste.', '') + (id === chez ? t.siege : '');
       if (id === chez) f.tag = t.ma_planete;
       else if (f.tag === t.ma_planete) f.tag = t.rivale;
       f.href = id === chez ? cheminVue('planete', sujet) : cheminSurface(id);
@@ -95,23 +103,27 @@
     racine.querySelector('#es-c-go')?.setAttribute('href', '#');
     racine.dataset.fin = jouee && !depuisGalaxie() ? '1' : '0';
     const toile = racine.querySelector<HTMLCanvasElement>('canvas.routes')!;
-    // D1432 : les noms dès l'arrivée, et quand le saut est le plus court (la règle du jeu, pas l'horloge des planches).
-    const nomsPlanetes = textes.jeu.planetes as Record<string, string>;
-    const voisines = jeu.catalogue!.flottes.saut.destination.map((d) => d.planete).filter((p) => p !== chez);
-    const noms = [chez, ...voisines].map((id) => ({ id, nom: nomsPlanetes[id] ?? id, sous: id === chez ? t.ma_planete : undefined }));
+    // D1563 : les planètes sont dessinées là où la règle du saut les met, à l'heure du jeu.
     const decalageJeu = vue.maintenant - Date.now() / 1000;
+    const maintenantJeu = () => Date.now() / 1000 + decalageJeu;
+    for (const o of jeu.catalogue!.flottes.saut.orbite) {
+      const p = m.PM[o.planete];
+      if (p) Object.assign(p, { a: o.rayon_u, N: 24 / o.periode_h, L0: o.phase });
+    }
+    m.heure = () => maintenantJeu() / 3600;
+    // D1432, D1563 : quand le saut est court (la règle du jeu, pas l'horloge des planches).
+    const nomsPlanetes = textes.jeu.planetes as Record<string, string>;
+    const voisines = planetesASauter();
     m.face = (id) =>
-      (id === chez ? voisines : voisines.filter((p) => p === id)).map((p) => [
-        id === chez ? remplir(t.plus_court_vers, { planete: nomsPlanetes[p] ?? p }) : t.plus_court,
-        remplir(t.plus_court_dans, { temps: duree(Math.ceil((sautPlusCourtDans(p, Date.now() / 1000 + decalageJeu) ?? 0) / 60) * 60) }),
-        '#ffd696',
-      ]);
-    let arrivee = racine.dataset.fin === '0';
-    m.parImage = (image) => {
-      dessinerRoutes(toile, w, h, enCours.routes, image);
-      if (arrivee) dessinerNoms(toile, noms, image);
-      if (image.ui >= 1) arrivee = false;
-    };
+      (id === chez ? voisines : voisines.filter((p) => p === id)).map((p) => {
+        const f = fenetreSaut(p, maintenantJeu());
+        return [
+          id === chez ? remplir(t.court_vers, { planete: nomsPlanetes[p] ?? p }) : t.court,
+          f?.ouverte ? remplir(t.court_ouvert, { reste: duree(f.ferme) }) : remplir(t.court_dans, { temps: duree(Math.ceil((f?.dans ?? 0) / 60) * 60) }),
+          f?.ouverte ? '#5fe0a0' : '#ffd696',
+        ];
+      });
+    m.parImage = (image) => dessinerRoutes(toile, w, h, enCours.routes, image, enCours.fenetres);
     racine.addEventListener('click', suivreLien);
     const arreter = lancer(m, racine);
     jouee = true;

@@ -7,6 +7,7 @@ import type { Danger } from "./Danger";
 import type { DateJeu } from "./DateJeu";
 import type { EtatBase } from "./EtatBase";
 import type { Grade } from "./Grade";
+import type { IncidentOuvert } from "./IncidentOuvert";
 import type { Maree } from "./Maree";
 import type { Mission } from "./Mission";
 import type { Places } from "./Places";
@@ -40,6 +41,10 @@ grade: Grade,
  * palier du programme d'aide aux nouveaux colons (D877).
  */
 points: number, 
+/**
+ * D1537 : l'imprévu qui attend la réponse du joueur.
+ */
+incident?: IncidentOuvert, 
 /**
  * Où est la base sur la carte (D292).
  */

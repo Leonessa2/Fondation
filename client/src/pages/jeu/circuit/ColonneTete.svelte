@@ -13,7 +13,7 @@
 <div class="ct" style:--col={col} style:--c={couleur || 'rgba(143,176,211,.7)'} style:--t={couleur || '#8fb0d3'}>
   <span class="haut">
     <span class="k">{titre}</span>
-    {#if valeur}<span class="v">{valeur}{#if unite}<small> {unite}</small>{/if}</span>{/if}
+    {#if valeur}<span class="v">{valeur}{#if unite}<small>&nbsp;{unite}</small>{/if}</span>{/if}
   </span>
   <span class="trait"></span>
 </div>

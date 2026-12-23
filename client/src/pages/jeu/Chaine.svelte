@@ -3,9 +3,7 @@
   import { agir, chaineAtelier, jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { AVEC_SORTIE, sources, type AvecFile } from '../../lib/ateliers';
   import { aller } from '../../lib/etat.svelte';
-  import { CHEMIN_METROPOLE } from '../../lib/ecrans';
   import { nombre, poids, remplir } from '../../lib/format';
-  import { allerAcheter } from '../../lib/ventes.svelte';
   import { viser } from '../../lib/viser.svelte';
   import textes from '../../textes/fr.json';
   import type { Action } from '../../types/Action';
@@ -46,12 +44,8 @@
   const poidsDe = (o: string) => jeu.catalogue!.objets.objet.find((x) => x.id === o)?.poids_kg ?? 0;
   const pese = $derived(avant.filter((e) => e.batiment !== 'fonderie').reduce((s, e) => s + e.quantite * poidsDe(e.sortie), 0));
   const place = $derived(Math.max(0, vue.bilan.entrepot_capacite_kg - vue.bilan.entrepot_kg));
-  /** Là où se trouve une matière que la base ne fabrique pas. */
-  const ou = (objet: string) => sources(jeu.catalogue!, 'constructeur', objet)[0]?.chemin;
-  /** Y aller ; chez une compagnie, la quantité est déjà au panier. */
-  function chercher(objet: string, q: number) {
-    if (ou(objet) !== CHEMIN_METROPOLE || !allerAcheter(jeu.catalogue!, objet, q)) aller(ou(objet)!);
-  }
+  /** Le bâtiment d'où vient une matière que la base ne fabrique pas ; aucun quand elle s'achète (D1560). */
+  const ou = (objet: string) => sources(jeu.catalogue!, 'constructeur', objet).find((s) => s.batiment)?.chemin;
 </script>
 
 {#if chaine && (avant.length > 0 || chaine.a_monter.length > 0)}
@@ -78,13 +72,13 @@
     {#if chaine.a_acheter.length > 0}
       <p class="wa">
         {t.chaine_acheter}
-        {#each chaine.a_acheter as m (m.objet)}<button onclick={() => allerAcheter(jeu.catalogue!, m.objet, m.quantite)}>{quantiteCourte(m.objet, m.quantite)} {nomObjet(m.objet)}</button>{/each}
+        {#each chaine.a_acheter as m (m.objet)}<b>{quantiteCourte(m.objet, m.quantite)} {nomObjet(m.objet)}</b>{/each}
       </p>
     {/if}
     {#if chaine.matieres.length > 0}
       <p class="wa">
         {t.chaine_manque}
-        {#each chaine.matieres as m (m.objet)}<button disabled={!ou(m.objet)} onclick={() => chercher(m.objet, m.quantite)}>{nomObjet(m.objet)} {quantiteCourte(m.objet, m.quantite)}</button>{/each}
+        {#each chaine.matieres as m (m.objet)}{#if ou(m.objet)}<button onclick={() => aller(ou(m.objet)!)}>{nomObjet(m.objet)} {quantiteCourte(m.objet, m.quantite)}</button>{:else}<b>{nomObjet(m.objet)} {quantiteCourte(m.objet, m.quantite)}</b>{/if}{/each}
       </p>
     {/if}
     {#if chaine.files_pleines.length > 0}<p class="wa">{remplir(t.chaine_pleine, { liste: nomsDe(chaine.files_pleines) })}</p>{/if}

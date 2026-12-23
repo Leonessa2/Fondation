@@ -127,6 +127,7 @@
       "titre": "Prologue",
       "passer": "Passer",
       "passer_tout": "Passer le prologue",
+      "passer_vers": "Passer le prologue · base sur {planete}",
       "porte": "Une porte de saut s’active. Le vaisseau prison en sort.",
       "fiche_legende": "Vaisseau prison · Sortie",
       "fiche_cachet": "Dossier militaire",
@@ -444,6 +445,7 @@
       "etat_vues": "État",
       "quitter_sur": "Confirmer : se déconnecter",
       "vague": "Attaque dans {temps}",
+      "vague_court": "Attaque",
       "reglages": "Réglages",
       "en_main": "En main",
       "reposer": "Reposer",
@@ -541,6 +543,8 @@
       "base_sur": "Base · {planete}",
       "etat_base": "État de la base",
       "rien_a_signaler": "Rien à signaler",
+      "un_combat": "1 combat à voir",
+      "n_combats": "{n} combats à voir",
       "une_alerte": "1 point à regarder",
       "alertes": "{n} points à regarder",
       "commandement_etat": "CPU {cpu} · Aide de camp + {personnel} places prises",
@@ -567,6 +571,7 @@
       "raffinerie_marche": "Raffine les roches brutes",
       "recycleur_marche": "Broie les {nom}",
       "sans_recette": "Aucune recette",
+      "degats": "Dégâts de la base",
       "extraction": "Extraction",
       "utilisation": "Utilisation",
       "en_marche": "En marche",
@@ -583,29 +588,51 @@
     },
     "alertes": {
       "combustible_vide": "La Centrale n’a plus de combustible : charge-la.",
+      "vehicules_abimes": "{nom} : {pct} % de dégâts. Il roule moins vite et tient moins longtemps au combat.",
       "munitions": "Le Périmètre manque de munitions : {noms}.",
       "combustible_bas": "Combustible : il reste {duree} d’autonomie.",
+      "combustible_en_route": "Un cargo en apporte dans {temps}. Il décharge à l’Entrepôt : il te restera à charger la Centrale.",
       "energie": "Énergie insuffisante : {net} MW pour {demande} MW demandés. Les machines tournent à {part} %.",
       "entrepot_bloque": "Entrepôt saturé : plus rien n’entre. Vends du stock ou agrandis l’Entrepôt.",
       "entrepot_surcharge": "Entrepôt en surcharge : son état baisse tant qu’il déborde.",
       "etat_bas": "État de la base à {pct} % : sous 50 %, les remises en état sont bloquées.",
-      "degats": "La colonie a reçu {pct} % de dégâts : l’équipe de maintenance du Chantier les répare.",
-      "vendre": "Vendre",
+      "degats": "La colonie a reçu {pct} % de dégâts.",
       "ranger": "Entrepôt",
       "cpu_depasse": "CPU dépassé ({n} / {max}) : le Commandement fatigue et toute la colonie ralentit.",
       "vague": "Une vague de l’Essaim arrive sur la base dans {temps}.",
       "corrompu": "Infesté par l’Essaim : {nom} ne fonctionne plus.",
-      "reprendre": "Reprendre"
+      "vague_appeau": "La horde du nid que tu as réveillé pour {bastion} arrive dans {temps}.",
+      "se_repare": "La colonie répare seule ; des ROBX sur la ligne 1 du Chantier iraient plus vite.",
+      "equipe_y_va": "L’équipe du Chantier y travaille.",
+      "reprendre": "Reprendre",
+      "carte": "Carte",
+      "raffinerie_attend": "La Raffinerie est à l’arrêt : {kg} de roche l’attendent.",
+      "charger": "Charger"
+    },
+    "arrivees": {
+      "sur_place": "{nom} est sur place : {lieu}.",
+      "a_livrer": "{nom} peut livrer : {lieu}.",
+      "a_la_base": "{nom} est à la base, la soute chargée : {quoi}.",
+      "recuperer": "Récupérer et rentrer",
+      "charger": "Charger et partir livrer",
+      "livrer": "Livrer et rentrer",
+      "recupere": "En soute : {lieu}. {nom} rentre à la base.",
+      "charge": "Marchandise à bord. {nom} part livrer.",
+      "livre": "Marchandise livrée. {nom} rentre à la base."
     },
     "premiere_horde": {
       "titre": "La horde arrive",
       "avis_passe": "Trois tourelles ne suffiront pas : elle passera. Il nous faut du renfort, tourelle ou gardes.",
+      "chances": "{pct} % de chances de la repousser.",
       "avis_bouclier": "Le bouclier amortira les coups, mais elle passera quand même. Il nous faut une tourelle ou des gardes.",
+      "avis_moitie": "C’est jouable, pas gagné. Encore un renfort, et elle recule.",
       "avis_tient": "Avec ça, on devrait tenir. Ce qui reste à préparer nous évitera des dégâts.",
       "avis_complet": "Tout est prêt. Qu’elle vienne.",
+      "avis_munitions": "Nos tourelles n’ont plus de quoi tirer. C’est la première chose à régler.",
+      "munitions": { "nom": "Des munitions", "effet": "Le Périmètre n’en a pas assez pour un combat", "nulle_part": "Ni au Périmètre, ni à l’Entrepôt", "charger": "Charger" },
       "tourelle": { "nom": "Une tourelle de plus", "effet": "Louée pour un jour", "pret": "En place", "fait": "Louée pour un jour : {objet}." },
       "gardes": { "nom": "Une patrouille", "effet": "Deux gardes pour un jour", "pret": "En poste", "fait": "Deux gardes d’Open Security sont en poste au Périmètre." },
-      "bouclier": { "nom": "Le bouclier", "effet": "Plus tôt allumé, plus chargé", "pret": "Allumé, il se charge", "fait": "Le bouclier est allumé : il se charge." },
+      "bouclier": { "nom": "Le bouclier", "effet": "Chargé à {pct} % ; éteint, il se charge {fois} fois plus vite", "pret": "Allumé, chargé à {pct} %", "fait": "Le bouclier est allumé." },
       "payer": "{tx} TX",
       "allumer": "Allumer",
       "sans_generateur": "Pose un générateur dans le Dôme",
@@ -620,13 +647,14 @@
         "Avant-poste",
         "Colonie",
         "Colonie fortifiée",
-        "Place forte"
+        "Place forte",
+        "Citadelle"
       ],
       "replier": "Replier le carnet",
       "deplier": "Déplier le carnet",
       "y_aller": "Y aller",
       "voie_finie": "Voie accomplie.",
-      "fini": "Tous les buts sont atteints : cet avant-poste est une place forte.",
+      "fini": "Tous les buts sont atteints : cet avant-poste est une citadelle.",
       "atteint": "But atteint",
       "intro": "La Capitale aide les colonies qui avancent : chaque but atteint est payé.",
       "aide": "Aide : {aide}",
@@ -641,6 +669,7 @@
       },
       "buts": {
         "ventes": "Vends pour 1 000 TX.",
+        "etoile": "Gagne une étoile à l’épreuve de ta ligue.",
         "excavation": "Monte l’Excavation au niveau 2.",
         "recycleur": "Installe un Recycleur.",
         "fonderie": "Installe une Fonderie.",
@@ -652,6 +681,14 @@
         "tourelles": "Pose une 4ᵉ tourelle (Périmètre niveau 4).",
         "vague": "Repousse une vraie vague de l’Essaim.",
         "couvee": "Détruis une couvée de l’Essaim.",
+        "appeau": "Réveille un nid pour soulager un bastion.",
+        "appeau_dix": "Soulage dix fois un bastion.",
+        "trouvailles": "Ramasse 25 trouvailles sur la carte.",
+        "missions_toutes": "Accomplis 7 missions de Preum’s.",
+        "convoi": "Aligne 4 véhicules.",
+        "pieces": "Fabrique 10 pièces au Chantier.",
+        "commandement": "Monte le Commandement au niveau 10.",
+        "ligue": "Rejoins une ligue (Commandement niveau {n}).",
         "preparatifs": "Première horde repoussée, la base était prête."
       }
     },
@@ -998,6 +1035,10 @@
       "colis": "Colis",
       "wagon": "Wagon",
       "module_vidage": "Module de vidage",
+      "module_barrage": "Module de barrage",
+      "module_concentre": "Module de tir concentré",
+      "module_surcharge": "Module de surcharge",
+      "module_rempart": "Module de rempart",
       "module_ravitaillement": "Module de ravitaillement",
       "kit_fonderie": "Fonderie (kit)",
       "kit_recycleur": "Recycleur (kit)",
@@ -1277,6 +1318,7 @@
       "duree": "Durée",
       "defense": "Puissance de ta défense",
       "contre_vague": "Chances contre la vague",
+      "sans_effet": "{pct} %, sans changement",
       "signer": "Signer · {tx} TX",
       "prolonger": "Prolonger · {tx} TX",
       "signe": "Contrat signé : {nom}.",
@@ -1465,6 +1507,7 @@
         "panier": "Ton panier ici",
         "article_1": "1 article",
         "articles_n": "{n} articles",
+        "commander": "Commander",
         "vide": "vide",
         "rien": "rien de choisi",
         "rachat": "Rachat",
@@ -1667,6 +1710,8 @@
       "refroidisseur": "Divise par deux l’usure en surcadence."
     },
     "refus": {
+      "appeau": "Ton Appeau ne peut pas s’allumer maintenant.",
+      "nid": "Ce nid ne se réveillera plus : regarde les missions du moment.",
       "montage_incomplet": "Ce plan ne va pas au bout : place toutes les étapes, et veille à ce que deux bras ne s’attendent pas l’un l’autre.",
       "commande_fermee": "La commande du jour est déjà remplie, ou close : reviens à la prochaine.",
       "raid_tutoriel": "Cette colonie s’installe encore : on ne la raide pas pendant sa prise en main.",
@@ -1740,6 +1785,7 @@
       "plat_pas_goute": "Une combinaison de ce plat n’a jamais été goûtée.",
       "pas_la_recette": "Ce plat n’a pas les signes de la ration.",
       "ligne_en_production": "Cette ligne finit d’abord ses fournées.",
+      "epreuve_manquee": "Cette réponse ne réussit pas encore l’épreuve.",
       "ligne_non_conforme": "Le test n’est pas conforme : seule la pièce voulue doit arriver à la sortie, et rien ne doit rester bloqué.",
       "ligne_coupee": "Aucune route entre ces gares : des Superviseurs sont trop abîmés (75 % de dégâts ou plus) pour faire passer un train.",
       "outil_deja_pose": "Cet outil est déjà posé.",
@@ -1780,13 +1826,13 @@
       "soute_pleine": "Plus de place en soute, même en surcharge : jette ou décharge quelque chose.",
       "reservoir_plein": "La Cuve de la flotte est pleine.",
       "pret_en_cours": "Un prêt de Floresance est déjà en cours : rembourse-le d’abord.",
-      "robot_loue": "Ce ROBX est loué : il reste sur la Foreuse jusqu’à la fin de la location.",
+      "robot_loue": "Ce ROBX est loué : il reste à l’Excavation jusqu’à la fin de la location.",
       "deja_fait": "Une équipe d’Agency est déjà au Chantier.",
       "station_deployee": "La station est déployée : replie-la d’abord.",
       "reparateur_requis": "Il faut un Réparateur dans la flotte.",
       "station_sans_saut": "Une station ne quitte pas sa planète.",
       "iris_logistique": "L’Iris ne laisse passer que les flottes faites de véhicules Logistique.",
-      "chantier_requis": "Une recherche se réalise au Chantier : construis-le d’abord.",
+      "chantier_requis": "Une recherche se réalise au Chantier : monte-le au niveau 1 d’abord.",
       "labo_requis": "Une recherche se choisit au Labo : monte-le au niveau 1 d’abord.",
       "recrues_manquantes": "Un Marine se forme avec dix recrues de la Caserne : installe-la, et attends qu’elle les ait formées.",
       "lance_missiles_requis": "Il faut le Lance-missiles installé et en état.",
@@ -1897,11 +1943,7 @@
       "cliquer": "Clique un véhicule : sa fiche, dans le visiophone, le met dans une flotte."
     },
     "cases": {
-      "libre_une": "1 place libre",
-      "libre_par_inventaire": "Clique un objet de l’inventaire pour le poser ici.",
-      "libres": "{n} places libres",
-      "place_libre": "Place libre",
-      "humain_androide": "opérateur ou baie de calcul"
+      "libre_par_inventaire": "Clique un objet de l’inventaire pour le poser ici."
     },
     "materiaux": {
       "sur": "{a} / {n}",
@@ -2231,7 +2273,7 @@
       "reglage": "Mode de réglage",
       "manuel": "Manuel",
       "auto": "Auto",
-      "auto_aide": "La Centrale suit la demande toute seule.",
+      "auto_aide": "La Centrale suit la demande toute seule, avec {n} % de réserve : elle ne brûle que ce qu’il faut.",
       "auto_sans_regulateur": "Le mode AUTO demande un Régulateur (emplacement d’outil).",
       "charge": "Charge",
       "charge_aide": "Au-delà de 100 %, la Centrale surcadence : plus d’énergie, mais elle s’use et brûle beaucoup plus.",
@@ -2311,8 +2353,10 @@
       "titre_foreuse": "Profondeur et recherches",
       "titre_centrale": "Nappes profondes",
       "titre_labo": "Recherches",
+      "labo_chantier_requis": "Se choisit au Labo et se réalise au Chantier : monte-les au niveau 1 d’abord.",
       "labo_requis": "Se choisit au Labo : monte-le au niveau 1 d’abord.",
       "sous_sol": "Sous-sol",
+      "nappe": "Nappe d’eau",
       "gisements": "Gisements",
       "a_m": "à −{m} m",
       "surface": "en surface",
@@ -2321,14 +2365,16 @@
       "choix_ligne": "Chaque ligne choisit sa source puis sa profondeur dans ses Réglages. Le plafond d’une profondeur est partagé par les lignes qui y creusent la même source.",
       "lignes": "{n} ligne(s)",
       "fermee": "fermée",
-      "faite": "faite",
-      "en_cours": "en cours · fin dans {temps}",
-      "apres": "après « {nom} »",
+      "faite": "Faite",
+      "se_fait": "En cours",
+      "verrouillee": "Verrouillée",
+      "en_cours": "Fin dans {temps}",
+      "apres": "Après « {nom} »",
       "lancer": "Lancer · {tx} TX · {temps}",
       "lancer_siens": "Avec mes robots · {tx} TX",
       "lancer_loues": "Louer les ouvriers (Agency) · {tx} TX",
       "au_chantier": "Au Chantier : {n} robots ouvriers (tu en as {libres} dans l’inventaire, rendus à la fin) · {temps}",
-      "chantier_requis": "Se réalise au Chantier : construis-le d’abord.",
+      "chantier_requis": "Se réalise au Chantier : monte-le au niveau 1 d’abord.",
       "en_cours_chantier": "Au Chantier : {nom}, fin dans {temps}.",
       "lancee": "Recherche lancée.",
       "ailleurs": "Une recherche est déjà en cours : {nom}.",
@@ -2389,7 +2435,7 @@
       "loue": "Location signée.",
       "robx_nom": "ROBX Gen {gen}",
       "robx": "{n} ROBX Gen {gen}",
-      "aide_sellr": "Des ROBX posés tout de suite sur la Foreuse ({places} place(s) libre(s)), qui la quittent à la fin, au milieu de leur travail.",
+      "aide_sellr": "Des ROBX mis tout de suite à l’Excavation ({places} place(s) libre(s)), qui repartent à la fin, au milieu de leur travail.",
       "aide_securite": "Des tourelles armées par Open Security, qui tiennent le Périmètre avec les tiennes sans y prendre de place ({n} / {max}).",
       "aide_agency": "Une équipe d’ouvriers à la mission : sur un bâtiment qui attend après une amélioration, elle retire {pct} % de l’attente.",
       "aucune_attente": "Aucun bâtiment n’attend après une amélioration.",
@@ -2726,6 +2772,10 @@
       "moteur_rail": "Va tout droit, très vite. Les virages sont l’affaire des rails.",
       "plan_chassis_train": "Offert aux Logisticiens. Se lit de gauche à droite, comme un trajet.",
       "wagon": "Une grande boîte sur roues. Sa vie dépend de ce qu’il y a devant.",
+      "module_barrage": "Deux coups valent mieux qu’un. Les munitions pensent le contraire.",
+      "module_concentre": "Tout le monde regarde au même endroit. C’est rare, ici.",
+      "module_surcharge": "La notice tient en un mot : non.",
+      "module_rempart": "Il ne tue personne de plus. Toi non plus, tu ne meurs pas.",
       "module_vidage": "Vide la ligne de l’Excavation avant qu’elle ne déborde. Quelqu’un devait le faire.",
       "module_ravitaillement": "Remet du combustible dans la ligne quand elle a faim. Ne demande jamais merci.",
       "kit_faconneuse": "Une Façonneuse en pièces détachées. Il faudrait une Façonneuse pour la monter.",
@@ -2876,7 +2926,11 @@
       "consomme": "Consomme",
       "contenu_de": "Dans : {equipement} · {vehicule}",
       "affecter_maintenance": "Affecter à la maintenance",
-      "affecte": "{nom} : à la maintenance.",
+      "affecte": "{nom} : à la maintenance.",
+      "passer_maintenance": "Passer la ligne 1 en maintenance et affecter",
+      "passer_fabrication": "Passer la ligne 1 en fabrication et l’installer",
+      "equipe_rentre": "Son équipe de ROBX rentre à l’Entrepôt.",
+      "equipe_pleine": "L’équipe est au complet.",
       "robot_foreuse": "À l’Excavation",
       "robot_foreuse_valeur": "{kg} kg/h · {mw}",
       "robot_maintenance": "À la maintenance",
@@ -2958,6 +3012,10 @@
         "presse": "Se pose au Chantier et y ouvre les recettes de pièces.",
         "packageur": "Se pose au Chantier. Il emballe les colis que les trains transportent.",
         "bras_chargeur": "Au Recycleur et à la Raffinerie, il charge depuis l’Entrepôt. Dans un atelier, de la Fonderie au Constructeur, il range ce qui est fini et garde en stock ce qu’on lui demande.",
+        "module_barrage": "Se pose sur une ligne du Périmètre et change le tir de ses tourelles.",
+        "module_concentre": "Se pose sur une ligne du Périmètre et change le tir de ses tourelles.",
+        "module_surcharge": "Se pose sur une ligne du Périmètre et change le tir de ses tourelles.",
+        "module_rempart": "Se pose sur une ligne du Périmètre et change le tir de ses tourelles.",
         "module_vidage": "Se pose dans une ligne de l’Excavation et vide son stockage dans l’Entrepôt avant qu’il ne déborde.",
         "module_ravitaillement": "Se pose dans une ligne de la Centrale et la recharge en combustible depuis l’Entrepôt, sous le seuil que tu règles.",
         "chassis_train": "La base du train d’un Logisticien. Avec un Moteur rail, il forme la tête du train.",
@@ -3129,7 +3187,7 @@
         "suite": {
           "titre": "La suite du scénario",
           "texte": "L’Aide de camp fouille les hangars : le prochain chapitre arrive.",
-          "texte_libre": "Le prochain chapitre arrive. En attendant : raffine, vends, accepte des missions, explore la carte."
+          "texte_libre": "Ton carnet donne la suite : produire, explorer ou défendre."
         }
       },
       "armes": "Faits d’armes",
@@ -3285,8 +3343,7 @@
       "message_sur": "Message {n} sur {total}",
       "compris": "Compris",
       "passer": "Passer la prise en main",
-      "passe": "Prise en main passée : tous les bâtiments sont reconnectés.",
-      "reconnecter": "Reconnecter toute la base",
+      "passe": "Prise en main passée : la base est réparée, le Fox est prêt, les tourelles sont posées et ton crédit de départ est versé.",
       "voix": {
         "ia": {
           "nom": "Aide de camp",
@@ -3598,16 +3655,16 @@
           {
             "code": "E10M1",
             "voix": "ia",
-            "texte": "L’Excavation répond, mais personne n’y travaille. L’indexation de l’Entrepôt avance, et j’y vois trois ROBX Gen I qu’on pourrait remettre en service à la mine. Va voir dans l’Entrepôt."
+            "texte": "L’Excavation répond, mais personne n’y travaille. L’indexation de l’Entrepôt avance, et j’y vois trois ROBX Gen I qu’on pourrait remettre en service. Un pour la mine, déjà. Va voir dans l’Entrepôt."
           }
         ],
         "13": [
           {
             "code": "E11M1",
             "voix": "ia",
-            "texte": "L’Excavation répond, mais personne n’y travaille. L’Entrepôt cache trois robots miniers, des ROBX Gen I : clique dessus dans la barre rapide, en bas, puis sur « Mettre dans : Excavation ».",
+            "texte": "L’Excavation répond, mais personne n’y travaille. L’Entrepôt cache trois robots, des ROBX Gen I. La mine n’a de place que pour un : clique dessus dans la barre rapide, en bas, puis sur « Mettre dans : Excavation ».",
             "montre": "robots",
-            "tel": "L’Excavation répond, mais personne n’y travaille. L’Entrepôt cache trois robots miniers, des ROBX Gen I : touche-les dans la barre rapide, puis « Mettre dans : Excavation »."
+            "tel": "L’Excavation répond, mais personne n’y travaille. L’Entrepôt cache trois robots, des ROBX Gen I. La mine n’a de place que pour un : touche-les dans la barre rapide, puis « Mettre dans : Excavation »."
           }
         ],
         "14": [
@@ -3634,8 +3691,8 @@
           {
             "code": "E13M4",
             "voix": "ia",
-            "texte": "J’ai rebranché le Chantier, où travaille l’équipe de maintenance. Vas-y, clique sur les robots dans la barre rapide, en bas, puis sur « Affecter à la maintenance ».",
-            "tel": "J’ai rebranché le Chantier, où travaille l’équipe de maintenance. Vas-y, touche les robots dans la barre rapide, puis « Affecter à la maintenance »."
+            "texte": "Nos robots savent réparer : c’est même leur vrai métier. J’ai rebranché le Chantier : sa première ligne sert à la maintenance. Vas-y, clique sur les robots qui restent dans la barre rapide, en bas, puis sur « Affecter à la maintenance ».",
+            "tel": "Nos robots savent réparer : c’est même leur vrai métier. J’ai rebranché le Chantier : sa première ligne sert à la maintenance. Vas-y, touche les robots qui restent dans la barre rapide, puis « Affecter à la maintenance »."
           }
         ],
         "17": [
@@ -3650,8 +3707,8 @@
             "code": "E14M1",
             "voix": "ia",
             "attend": "villes",
-            "texte": "L’Entrepôt est plein, il faut vendre. Et j’ai du neuf : une Métropole s’est construite tout près, Port-Sélène. J’en fais ta favorite : clique sur MÉTRO, à gauche, elle s’ouvre aussitôt.",
-            "tel": "L’Entrepôt est plein, il faut vendre. Et j’ai du neuf : une Métropole s’est construite tout près, Port-Sélène. J’en fais ta favorite : touche MÉTRO, en haut de l’écran."
+            "texte": "Ce minerai dort dans l’Entrepôt : vendons-le. Et j’ai du neuf : une Métropole s’est construite tout près, Port-Sélène. J’en fais ta favorite : clique sur MÉTRO, à gauche, elle s’ouvre aussitôt.",
+            "tel": "Ce minerai dort dans l’Entrepôt : vendons-le. Et j’ai du neuf : une Métropole s’est construite tout près, Port-Sélène. J’en fais ta favorite : touche MÉTRO, en haut de l’écran."
           },
           {
             "code": "E14M4",
@@ -3825,7 +3882,7 @@
           {
             "code": "E20M10",
             "voix": "ia",
-            "texte": "Et là… l’Essaim et ses ruches. Face à lui, les forts du Front tiennent les ruches en respect : vert, le fort tient ; rouge, il est à sec. S’ils tombent tous, la planète est perdue.",
+            "texte": "Et là… l’Essaim et ses ruches. Face à lui, les bastions du Front tiennent les ruches en respect : vert, le bastion tient ; rouge, il est à sec. S’ils tombent tous, la planète est perdue.",
             "montre": "carte:essaim"
           },
           {
@@ -4087,7 +4144,7 @@
             "code": "E31R2",
             "voix": "fixer",
             "si": "paiement:robot",
-            "texte": "Et ton robot : il t’attend à l’Entrepôt. Pose-le à l’Excavation dès qu’elle a une place libre."
+            "texte": "Et ton robot : il t’attend à l’Entrepôt. Pose-le à l’Excavation si sa ligne est libre, ou au Chantier : il réparera la base."
           },
           {
             "code": "E31R3",
@@ -4132,7 +4189,7 @@
           {
             "code": "E33M5",
             "voix": "ia",
-            "texte": "Le Fox rentre tout seul. Et bonne nouvelle : les robots ont fini de réparer la base, 0 % de dégâts ! Je les ai renvoyés à l’Excavation."
+            "texte": "Le Fox rentre tout seul. Et bonne nouvelle : les robots ont fini de réparer la base, 0 % de dégâts ! Ils restent au Chantier : au prochain coup dur, ils s’y remettront tout seuls."
           },
           {
             "code": "E33M6",
@@ -4150,7 +4207,7 @@
           {
             "code": "E35M2",
             "voix": "ia",
-            "texte": "Mais la horde traîne vers chez nous, et le Périmètre est éteint faute de courant : ses tourelles avec. Le carburant du Fox va remettre la Centrale à flot."
+            "texte": "Mais la horde traîne vers chez nous, et le Périmètre est encore débranché, ses tourelles avec. Le carburant du Fox donnera à la Centrale de quoi le tenir allumé."
           },
           {
             "code": "E35M1",
@@ -4250,7 +4307,11 @@
         "vide": "Aucun robot affecté.",
         "robots": "{n} robots dans l’équipe.",
         "robots_un": "1 robot dans l’équipe.",
-        "aide": "Pour affecter un ROBX, sélectionne-le dans la barre rapide de l’Entrepôt.",
+        "aide": "Clique un ROBX dans la barre rapide, puis « Affecter à la maintenance » : il réparera la base tout seul dès qu’elle est touchée.",
+        "aide_sans": "Des ROBX ici répareraient la base tout seuls dès qu’elle est touchée. Tu n’en as aucun à l’Entrepôt.",
+        "veille": "La base n’a rien. L’équipe se mettra au travail toute seule au premier dégât.",
+        "degats_base": "Dégâts de la base",
+        "vitesse": "−{n} % / h",
         "estime": "Temps estimé des réparations : {temps} ({degats} % de dégâts).",
         "reparer": "Réparer la base",
         "en_cours": "Réparation en cours · reste {temps}",
@@ -4298,7 +4359,7 @@
         "retape": {
           "foreuse": {
             "nom": "L’Excavation",
-            "effet": "Six robots au lieu de trois : plus de minerai"
+            "effet": "Ton robot creuse deux fois plus vite"
           },
           "quai": {
             "nom": "Le Quai",
@@ -4382,7 +4443,8 @@
         "production": "Production",
         "robot_1": "1 robot au travail",
         "robots_n": "{n} robots au travail",
-        "places_libres": "Places libres",
+        "stockage_rempli": "Stockage",
+        "sur": "sur {max}",
         "capacite": "Capacité",
         "utilisation": "utilisation {n} %",
         "ameliorations": "Améliorations",
@@ -4400,6 +4462,7 @@
         "possibles": "au Spatioport",
         "tourelles": "Tourelles",
         "posees": "posées",
+        "posees_louees": "posées, + {n} en location",
         "au_niveau": "Au niveau {n}",
         "cpu": "CPU {avant} → {apres}"
       },
@@ -4414,6 +4477,7 @@
         "production": "Production nette",
         "energie": "Énergie consommée",
         "energie_seul": "Énergie du bâtiment",
+        "de_travaux": "de travaux",
         "tu_gagnes": "Tu gagnes",
         "rien_de_neuf": "Rien de neuf à ce niveau.",
         "palier": "Prochain cap au niveau {n} :",
@@ -4451,6 +4515,7 @@
           "portee_km": { "nom": "Portée des missiles", "unite": "km" },
           "recherches": { "nom": "Les recherches s’ouvrent" },
           "stockage_kg": { "nom": "Stockage", "unite": "kg" },
+          "robot_kg_h": { "nom": "Débit d’un ROBX", "unite": "kg/h" },
           "sante_base": { "nom": "PV de la base" }
         },
         "cpu": "CPU demandé",
@@ -4458,8 +4523,8 @@
         "cpu_base": "CPU de la base",
         "retaper": "retaper",
         "ensuite": "ensuite",
-        "trop_energie": "Au-delà de {mw} MW, la Centrale ne suit plus.",
-        "trop_cpu": "Au-delà de {n} CPU, le Commandement ne suit plus.",
+        "trop_energie": "Il faudra {a} MW, et la Centrale en donne {mw} au plus : toute la colonie ralentira.",
+        "trop_cpu": "Il faudra {a} CPU pour {n} : toute la colonie ralentira, tant que le Commandement n’a pas un opérateur ou une baie de plus.",
         "max": "Le bâtiment est au niveau maximum."
       },
       "etat": "État",
@@ -4468,6 +4533,7 @@
       "contenu": "Contenu de l’Entrepôt",
       "technique": "Fiche technique",
       "arret": "À l’arrêt",
+      "repare": "Répare la base",
       "onglets_aide": "Parties du bâtiment",
       "onglets": {
         "apercu": "Aperçu",
@@ -4531,6 +4597,8 @@
         "ouvrir": "Ouvrir {nom}",
         "charger": "Charger {quoi}",
         "charger_minerai": "Charger tout le minerai · {kg}",
+        "charger_excavation": "Charger la roche de l’Excavation · {kg}",
+        "vers_raffinerie": "Charger la Raffinerie · {kg}",
         "charge_fait": "{nom} : matières chargées.",
         "n_matieres": "{n} matières",
         "vendre": "Vendre",
@@ -4821,7 +4889,7 @@
     },
     "ligues": {
       "titre": "Les ligues",
-      "intro": "Cinq façons de servir l’Impératrice. Chaque ligue offre des objets à l’adhésion, réserve certains équipements à ses membres et propose un contrat chaque semaine.",
+      "intro": "Cinq façons de servir l’Impératrice. Chaque ligue offre des objets à l’adhésion, réserve certains équipements à ses membres et propose une épreuve chaque semaine.",
       "ma_ligue": "Ta ligue",
       "membre_depuis": "Membre depuis {temps}",
       "avantages": "Avantages des membres",
@@ -4836,8 +4904,8 @@
       "adherer_texte": "Les cadeaux d’adhésion arrivent à l’Entrepôt. Tu pourras changer de ligue dans 7 jours.",
       "quitter_texte": "Tu quitteras la ligue {ancienne}. Changement possible une fois tous les 7 jours.",
       "attendre": "Changement possible dans {temps}",
-      "mi_jeu": "La Chambre n’accepte que les colons confirmés : reviens quand tu auras atteint le rang {n} : le rang monte avec les chapitres du jeu.",
-      "mi_jeu_bouton": "Rang {n} requis",
+      "mi_jeu": "La Chambre accepte les colons dont le Commandement est au niveau {n}.",
+      "mi_jeu_bouton": "Monter le Commandement",
       "votre": "Ta ligue",
       "votre_texte": "Tu es membre : ses avantages actifs comptent pour toi.",
       "membre": "Membre",
@@ -4869,7 +4937,7 @@
             ],
             [
               "Prime de meute",
-              "Quand un allié prend un drapeau sur la même cible",
+              "Quand un allié pille la même cible",
               "+300 TX"
             ],
             [
@@ -5069,7 +5137,9 @@
       "les_paniers": "Les {n} paniers",
       "le_panier": "Le panier",
       "commande_faite": "Panier commandé chez {compagnie} : un cargo arrive dans {temps}.",
+      "commande_combustible": "Il décharge à l’Entrepôt : charge ensuite la Centrale.",
       "au_panier": "Au panier",
+      "le_plein": "Le plein · {kg}",
       "estimation": "≈ {tx} TX nets chez {compagnie}, en un cargo (taxe et course déduites)",
       "pas_rachete": "{compagnie} ne rachète pas cet objet.",
       "tout_cocher": "Tout cocher",
@@ -5278,6 +5348,43 @@
         "texte": "Un laboratoire de la Capitale veut un morceau de ruche. Vivant, le morceau. Toi, si possible aussi."
       }
     },
+    "front_appeau": {
+      "titre": "Soulager le front",
+      "aide": "Un nid occupé par ta base laisse son bastion tranquille {h} h. Allume l’Appeau du Périmètre, et sa horde vient chez toi.",
+      "missions": "Missions",
+      "niveau": "Nid niveau {n}",
+      "etat": "État {pct} %",
+      "textes": [
+        "Ses tourelles n’ont plus le temps de refroidir. Le nid d’en face, lui, est en pleine forme.",
+        "La relève attend une accalmie pour passer. Le nid ne la lui offrira pas tout seul.",
+        "La garnison dort debout, casque compris. Une nuit sans sirène, et elle tient un mois."
+      ],
+      "horde": "Horde",
+      "trajet": "Arrivée",
+      "sol": "dans {temps}",
+      "airs": "dans {temps}, par les airs",
+      "chances": "Repoussée",
+      "chances_valeur": "{pct} % de chances",
+      "degats": "Dégâts",
+      "degats_valeur": "environ {pct}",
+      "degats_nuls": "presque aucun",
+      "reputation": "+{n} de réputation",
+      "moitie": "La moitié si elle passe.",
+      "reveiller": "Réveiller le nid",
+      "sur": "Confirmer : elle vient ici",
+      "reveille": "Le nid est réveillé. Sa horde arrive dans {temps}.",
+      "en_cours": "Nid réveillé",
+      "en_cours_texte": "Sa horde arrive sur ta base dans {temps}. Pendant ce temps, personne ne frappe à la porte du bastion.",
+      "calme": "Aucun nid à réveiller en ce moment : les bastions respirent.",
+      "empeche": {
+        "pas_encore": "D’abord ta première horde.",
+        "perimetre": "Ton Périmètre est à l’arrêt : l’Appeau aussi.",
+        "tourelles": "Il faut {n} tourelles au Périmètre.",
+        "munitions": "Il faut {n} tourelles avec des munitions : charge le Périmètre.",
+        "attaque": "Une horde vient déjà sur ta base.",
+        "repos": "L’Appeau refroidit : prêt dans {temps}."
+      }
+    },
     "annonces": {
       "niveau": "Difficulté {n}",
       "prime": "Prime",
@@ -5332,7 +5439,7 @@
       "chambre": "Chambre de Commerce",
       "aucune_flotte": "Aucune flotte sur Teide",
       "choisir_flotte": "Aucune flotte choisie. Clique sur l’une d’elles pour la déplacer ou agir avec elle.",
-      "flotte_a_choisir": "Choisis une flotte en bas de la carte pour l’envoyer ici.",
+      "flotte_a_choisir": "Quelle flotte ?",
       "relacher": "Relâcher cette flotte [Échap]",
       "se_deplacer": "Se déplacer",
       "annuler": "Annuler",
@@ -5583,7 +5690,7 @@
       "reservoir_tuto": "Pendant la prise en main, elle roule sans brûler de carburant.",
       "reservoir_niveau": "{nom} : il faut des véhicules de niveau {n} au moins.",
       "cuve": "Cuve",
-      "cuve_detail": "{kg} / {max} · {lignes} / {lignes_max} lignes",
+      "cuve_lignes": "{lignes} / {lignes_max} lignes",
       "cuve_vide": "Vide : l’eau et le carburant de la base viennent ici.",
       "remplir_reservoir": "Faire le plein à l’Entrepôt",
       "vider_reservoir": "Vider à l’Entrepôt",
@@ -5676,15 +5783,190 @@
       "abandonnee_attaquee": "Attaque menée contre {nom} : voir le journal.",
       "recupere_interet": "{nom} : contenu chargé en soute."
     },
+    "replay_combat": {
+      "titre": "Défense de la base",
+      "assaut": "Assaut de la couvée",
+      "assaut_approche": "La flotte approche",
+      "flotte": "Flotte",
+      "couvee": "Couvée",
+      "garde": "Garde",
+      "couvee_detruite": "Couvée détruite",
+      "couvee_tient": "La couvée tient",
+      "flotte_perdue": "Flotte perdue",
+      "ote": "Ôté à la couvée",
+      "reste": "Il lui reste",
+      "hors_combat": "Véhicules à 0 %",
+      "approche": "La horde approche",
+      "base": "Base",
+      "bouclier": "Bouclier",
+      "essaim": "Essaim",
+      "restent": "{n} sur {max}",
+      "chargement": "Chargement du combat…",
+      "passer": "Passer",
+      "vitesse": "Vitesse",
+      "fermer": "Fermer le replay",
+      "biomasse": "Biomasse ramassée",
+      "prime": "Prime de la Capitale",
+      "tenue": "Défense tenue",
+      "percee": "L’Essaim passe",
+      "degats": "Dégâts reçus",
+      "aucun": "Aucun",
+      "arretes": "Arrêtés par le bouclier",
+      "tombes": "Essaim abattu",
+      "revoir": "Revoir",
+      "rapport": "Rapport détaillé",
+      "continuer": "Continuer",
+      "nid": "Nid réveillé",
+      "nid_soulage": "Soulagé",
+      "nid_repit": "{bastion}, {h} h de répit",
+      "raid": {
+        "approche": "L’assaillant approche",
+        "colonie": "Colonie",
+        "assaillant": "Assaillant",
+        "etat": "État de la colonie",
+        "etat_base": "État de la base",
+        "etat_valeur": "{avant} % → {apres} %",
+        "pille": "Pillé",
+        "rien": "Rien",
+        "abattus": "Véhicules abattus",
+        "defense": "Défenseurs",
+        "prime": "Prime"
+      }
+    },
+    "incidents": {
+      "titre": "Imprévu",
+      "rien": "rien",
+      "degats": "{n} de dégâts",
+      "repares": "{n} réparés",
+      "centrale": "Centrale remise à neuf",
+      "manque": "il manque {quoi}",
+      "fermer": "Continuer",
+      "liste": {
+        "cargo_en_panne": {
+          "titre": "Un cargo en panne",
+          "texte": "Un cargo de Sellr est tombé en panne à deux kilomètres de la base. Son pilote demande du carburant.",
+          "options": {
+            "depanner": { "nom": "Le dépanner", "issues": ["Il repart, et la course est pour toi."] },
+            "racheter": { "nom": "Racheter sa cargaison", "issues": ["Il a vidé sa soute et fini la route à pied."] },
+            "laisser": { "nom": "Passer ton chemin", "issues": ["Un concurrent est passé avant la nuit."] }
+          }
+        },
+        "oeufs": {
+          "titre": "Des œufs sous l’Excavation",
+          "texte": "Les robots ont ouvert une poche pleine d’œufs. Ils sont tièdes.",
+          "options": {
+            "bruler": { "nom": "Les brûler", "issues": ["Ça sent le crabe grillé. La biomasse, elle, se garde."] },
+            "vendre": { "nom": "Les vendre au marché noir", "issues": ["L’acheteur n’a pas posé de question.", "Ils ont éclos avant la vente."] },
+            "ignorer": { "nom": "Reboucher le trou", "issues": ["Rien n’a bougé. Pour l’instant.", "Ça a bougé."] }
+          }
+        },
+        "meteorite": {
+          "titre": "Une météorite dans la cour",
+          "texte": "Elle fume encore. Elle a manqué la Centrale de trente mètres.",
+          "options": {
+            "fondre": { "nom": "La passer au concasseur", "issues": ["Deux métaux, un peu de poussière, aucune facture."] },
+            "vendre": { "nom": "La vendre à la Capitale", "issues": ["Elle trônera dans un hall que personne ne visite."] },
+            "ouvrir": { "nom": "L’ouvrir ici", "issues": ["Un cœur de métal rare, vendu dans l’heure.", "Elle était sous pression."] }
+          }
+        },
+        "benedictrice": {
+          "titre": "Une sœur à la porte",
+          "texte": "Une sœur de l’Ordre des Bénédictrices attend devant le sas : « Vos machines souffrent, colon. Laissez-moi les entendre. »",
+          "options": {
+            "donner": { "nom": "Donner des plaques pour ses sœurs", "issues": ["« Elles vous le rendront. » La Centrale tourne comme au premier jour."] },
+            "ouvrir": { "nom": "Lui ouvrir la salle des machines", "issues": ["Elle a parlé à la Centrale toute la nuit. La Centrale a écouté.", "« Ça ira mieux demain. » Demain, il a fallu réparer."] },
+            "congedier": { "nom": "La laisser dehors", "issues": ["Elle a béni la porte et elle est repartie."] }
+          }
+        },
+        "colporteur": {
+          "titre": "Un colporteur et ses caisses",
+          "texte": "Il déballe des munitions devant le Périmètre. Pas de facture, pas de nom.",
+          "options": {
+            "acheter": { "nom": "Acheter le lot", "issues": ["Des munitions, des plaques et un clin d’œil.", "Des caisses de calcaire. Il est déjà loin."] },
+            "denoncer": { "nom": "Le dénoncer", "issues": ["La Capitale remercie les bons citoyens."] },
+            "laisser": { "nom": "Le laisser passer", "issues": ["Il a salué les tourelles en partant."] }
+          }
+        },
+        "mise_a_jour": {
+          "titre": "Mise à jour des ROBX",
+          "texte": "Les robots réclament une mise à jour. Durée annoncée : une minute.",
+          "options": {
+            "installer": { "nom": "L’installer", "issues": ["Ils ont monté un collègue avec les pièces en trop. Elles tenaient un mur."] },
+            "reporter": { "nom": "Me le rappeler plus tard", "issues": ["Ils ont râlé, puis repris le travail.", "Un ROBX est sorti par le mur."] },
+            "revendre": { "nom": "Revendre la licence", "issues": ["Quelqu’un, quelque part, attend une minute."] }
+          }
+        },
+        "mineurs": {
+          "titre": "Trois mineurs sans base",
+          "texte": "Ils ont marché toute la nuit depuis un camp que l’Essaim a pris.",
+          "options": {
+            "heberger": { "nom": "Les loger", "issues": ["Ils ont creusé pour payer leur lit."] },
+            "atelier": { "nom": "Leur prêter l’atelier", "issues": ["De vraies mains de Workers.", "Ils ont surtout dormi."] },
+            "renvoyer": { "nom": "Leur montrer la route", "issues": ["Ils ont dit merci quand même."] }
+          }
+        },
+        "ville_sans_courant": {
+          "titre": "La ville s’est éteinte",
+          "texte": "Panne générale dans la Métropole voisine. Le maire cherche du charbon, tout de suite.",
+          "options": {
+            "livrer": { "nom": "Livrer au prix fort", "issues": ["La ville se rallume. Le maire se souviendra de toi, il l’a promis."] },
+            "encherir": { "nom": "Attendre que le prix monte", "issues": ["Il a payé sans lire.", "Un autre colon a livré avant toi. Ton charbon, lui, a disparu du quai."] },
+            "laisser": { "nom": "Éteindre la radio", "issues": ["La nuit a été plus calme que d’habitude."] }
+          }
+        },
+        "drone": {
+          "titre": "Un drone sans matricule",
+          "texte": "Il tourne au-dessus du Périmètre depuis dix minutes.",
+          "options": {
+            "abattre": { "nom": "L’abattre", "issues": ["Beaucoup de pièces pour un si petit drone.", "Il a esquivé. Les tourelles font comme si de rien n’était."] },
+            "suivre": { "nom": "Le suivre", "issues": ["Il menait à une cache de pillards.", "Il menait à un parking."] },
+            "ignorer": { "nom": "L’ignorer", "issues": ["Il s’est lassé.", "Il a lâché quelque chose en partant."] }
+          }
+        },
+        "inspecteur": {
+          "titre": "Un inspecteur de la Capitale",
+          "texte": "Il vient compter tes tourelles. Il compte lentement.",
+          "options": {
+            "recevoir": { "nom": "Lui faire la visite", "issues": ["Rapport élogieux, et une prime de mérite."] },
+            "enveloppe": { "nom": "Lui glisser une enveloppe", "issues": ["La subvention est arrivée dans l’heure.", "Il a gardé l’enveloppe. Il a tout noté."] },
+            "attendre": { "nom": "Le faire attendre", "issues": ["Il est reparti avec un compte faux."] }
+          }
+        },
+        "orage": {
+          "titre": "Orage magnétique",
+          "texte": "Il sera là dans dix minutes. Les machines n’aiment pas ça.",
+          "options": {
+            "blinder": { "nom": "Blinder les armoires", "issues": ["Des étincelles, et c’est tout."] },
+            "couper": { "nom": "Tout couper en attendant", "issues": ["Tout a redémarré, sauf deux armoires."] },
+            "tourner": { "nom": "Laisser tourner", "issues": ["Le ciel a donné du courant. La ville l’a racheté.", "Les plombs, puis le toit."] }
+          }
+        },
+        "fichier": {
+          "titre": "Un fichier d’avant ton réveil",
+          "texte": "La mémoire de la base garde un fichier chiffré, daté d’avant l’Arrivée.",
+          "options": {
+            "dechiffrer": { "nom": "Le déchiffrer", "issues": ["Les coordonnées d’un dépôt. Il était encore plein.", "Une berceuse. Quelqu’un l’achète quand même."] },
+            "ordre": { "nom": "Le confier à l’Ordre", "issues": ["« Nous chercherons qui chantait. »"] },
+            "effacer": { "nom": "L’effacer", "issues": ["De la place pour les routines de réparation."] }
+          }
+        }
+      }
+    },
     "defense": {
-      "titre": "Tourelles",
-      "poser": "Pour en poser : prends-les dans l’Entrepôt.",
       "protege": "Elles protègent la base de l’Essaim et des pilleurs.",
-      "posee": "posée",
-      "libre_sous": "prends-la dans l’Entrepôt",
       "aide": "Elles protègent la base de l’Essaim et des pilleurs. Pour en poser : prends-les dans l’Entrepôt.",
       "libre": "Emplacement libre",
-      "ligne": "Ligne {n} · {nom}",
+      "ligne": "Ligne {n}",
+      "module": "Module de tir",
+      "ligne_vide": "Aucune tourelle sur cette ligne.",
+      "module_seul": "Sans tourelle sur sa ligne, il ne sert à rien.",
+      "module_pose": "{nom} posé sur la ligne {n}.",
+      "effets": {
+        "module_barrage": "Ses tourelles tirent {tirs} fois, à {force} % de leur force. Elles brûlent {munitions} % de munitions en plus.",
+        "module_concentre": "Ses tourelles visent toutes la même cible jusqu’à ce qu’elle tombe, {ecart} % plus fort.",
+        "module_surcharge": "Ses tourelles tirent {ecart} % plus fort. À chaque combat, la base y perd {usure} point d’état.",
+        "module_rempart": "La base reçoit {recu} % de dégâts en moins. Ses tourelles tirent {ecart} % moins fort."
+      },
       "bouclier": "Bouclier dôme",
       "allume": "Allumé",
       "eteint": "Éteint",
@@ -5695,7 +5977,6 @@
       "bouclier_pv": "Bouclier",
       "bouclier_vide": "Aucun générateur : posé dans le Dôme, un générateur de bouclier donne ses PV, sa recharge et sa consommation.",
       "generateurs": "Générateurs",
-      "generateur_libre": "prends-le dans l’Entrepôt",
       "generateur_fiche": "{pv} PV · +{recharge} PV/h · {mw}",
       "bouclier_aide": "Le bouclier coûte très cher en énergie : allume-le quand une vague arrive, éteins-le ensuite.",
       "bouclier_trop": "La Centrale ne fournit que {mw} MW : allumé, le bouclier ferait manquer d’énergie au reste de la base.",
@@ -5708,7 +5989,6 @@
       "radar_vide": "Aucun radar : posé dans le Périmètre, un radar repère les pillards en route autour de la colonie.",
       "vue_colonie": "Sans radar qui porte plus loin, la colonie voit à {km} km : un pillard qui passe dans ce cercle a {pct} % de chance d’être vu.",
       "radar_coupe": "Le Périmètre n’est pas relié : le radar ne voit rien.",
-      "radar_libre": "prends-le dans l’Entrepôt",
       "radar_fiche": "{km} km · {mw}",
       "radar_aide": "Un seul radar par colonie : un meilleur prend la place de l’ancien, qui retourne à l’Entrepôt."
     },
@@ -5831,7 +6111,7 @@
       "points": "Points att. / déf.",
       "pv": "PV",
       "cadence": "Cadence",
-      "tourelles_possibles": "Tourelles",
+      "tourelles_possibles": "Tourelles acceptées",
       "protections_possibles": "Plaques",
       "aucune": "aucune",
       "chassis_refuse": "Le châssis de ce véhicule ne le porte pas : voir ses tourelles et plaques possibles.",
@@ -5990,6 +6270,7 @@
         "sous_sol": "Sous-sol de Teide"
       },
       "melange": "La roche brute de la planète ; plus bas, d’autres roches",
+      "melange_seul": "La roche brute de la planète",
       "gisements": "Gisements",
       "aucun_gisement_court": "les deux de ta base s’ouvrent à la fin de la prise en main.",
       "gisement": "Gisement",
@@ -5999,10 +6280,10 @@
       "en_production": "En production",
       "a_l_arret": "À l’arrêt",
       "en_attente": "En attente",
-      "resume": "{n} / {total} robots · +{kg} kg/h de {quoi}",
+      "resume": "{n} / {total} ROBX · +{kg} kg/h de {quoi}",
       "robots_titre": "Robots · {n}",
       "arret_cpu": "Arrêté · CPU",
-      "poser": "Poser un ROBX",
+      "sans_robot": "Pas de ROBX sur cette ligne : pose-le depuis l’inventaire, en bas de l’écran.",
       "reserve": "Réserve",
       "kg_de": "kg de {quoi}",
       "autres": "{n} autres",
@@ -6196,15 +6477,16 @@
       "ma_planete": "MA PLANÈTE",
       "rivale": "PLANÈTE RIVALE",
       "colonisee": "COLONISÉE",
-      "siege": " Siège de votre Avant-poste.",
-      "plus_court": "Saut plus court",
-      "plus_court_vers": "Saut plus court vers {planete}",
-      "plus_court_dans": "dans {temps}",
+      "siege": " Siège de ton Avant-poste.",
+      "court": "Saut court",
+      "court_vers": "Saut court vers {planete}",
+      "court_ouvert": "maintenant · encore {reste}",
+      "court_dans": "dans {temps}",
+      "fenetre": "SAUT COURT · {temps} · encore {reste}",
       "saut_vers": "{nom} → {ville}",
       "saut_retour": "{nom} → base"
     },
     "operateurs": {
-      "recruter": "Recruter chez {nom}",
       "modules": "Modules",
       "modules_aide": "Branchés sur le Commandement, ils ne prennent pas de place d’opérateur.",
       "modules_vide": "Aucun module branché.",
@@ -6222,6 +6504,62 @@
       "faite": "Livrée",
       "en_cours": "{n} en route",
       "livree": "Commande livrée : {nom}. Reçu : {gain}."
+    },
+    "speciales": {
+      "titre": "Commande spéciale",
+      "ouvrir": "Monter le prototype",
+      "mieux": "Faire mieux",
+      "sur_pc": "Se monte sur ordinateur",
+      "rendu": "Prototype accepté par {client}. Reçu : {gain} TX.",
+      "pret": "Matériel prêté par {client} : rien n’est pris dans ton stock.",
+      "rendre": "Rendre le prototype",
+      "a_rendre": "Prototype prêt à rendre",
+      "payee": "payée",
+      "au_plus": "{v} au plus",
+      "metal": "Métal imposé : {metal}",
+      "metaux": { "fer": "fer", "alliage": "alliage", "cuivre": "cuivre" },
+      "en_panne": "En panne : {machine}",
+      "gen": "{nom} Gen. {n}",
+      "sans_perte": "Aucune perte de métal",
+      "perte_max": "{p} % de perte au plus",
+      "un_bras": "Un seul bras",
+      "des_bras": "{n} bras prêtés",
+      "cuve": "Une cuve bloque le milieu du plateau",
+      "mesures": {
+        "cases": "Prendre le moins de cases possible",
+        "pas": "Sortir un objet en peu de pas",
+        "temps": "Monter le plus vite possible"
+      },
+      "unites": { "cases": "cases", "pas": "pas par objet", "temps": "" },
+      "qui": {
+        "coop_miniere": "Magda Ferrol, magasin",
+        "astrocasse": "Basile Krantz, patron de casse",
+        "latter_electronics": "Iris Vandal, innovation"
+      },
+      "mots": {
+        "plaques_sans_presse": "La presse est morte. Le SAV dit « bientôt ». Les plaques, elles, sont pour lundi.",
+        "vis_sans_perte": "Zéro déchet, cent pour cent impact. C’est déjà imprimé sur la boîte, alors autant que ce soit vrai.",
+        "poutres_serrees": "J’ai loué un box pour ta ligne. Il est petit. Le loyer, non.",
+        "cables_serres": "Du câble bleu, du cuivre intact et un espace de travail agile. Comprends : minuscule.",
+        "croisillons_serres": "Fais petit. Ici, le mètre carré vaut plus cher que le croisillon.",
+        "plaques_rouges_serrees": "Rouge sécurité. Le budget peinture est large, le local ne l’est pas.",
+        "disques_sans_teinture": "Le jaune est notre nouveau bleu. Le grand peintre est en tournée promo, fais avec le petit.",
+        "barres_sans_scie": "La belle coupeuse est partie en gage. Il reste l’ancienne, et toi.",
+        "circuit_cuve": "On nous a livré une cuve au milieu de l’atelier. Personne ne l’a commandée, personne ne la reprend.",
+        "capteur_seul": "Un bras. L’autre est en réunion syndicale.",
+        "peintre_presse": "J’ai dit « demain » au client. C’était hier.",
+        "missile_petit": "C’est pour une coque de collection, avec ses missiles d’époque. Ne pose pas de question, pose les pièces.",
+        "wagon_seul": "Un wagon entier, un seul bras, un coin de hangar. Voilà ce que j’appelle un devis.",
+        "ravitaillement_presse": "Le time to market, tu connais ? Chaque pas de trop, c’est une diapo de plus à faire.",
+        "formeuse_petite": "On monte nos machines dans la réserve. La réserve est pleine. Débrouille-toi.",
+        "blindage_petit": "Du blindage neuf pour une coque d’occasion. Ma marge, c’est la place que tu ne prends pas.",
+        "robx_deux": "Deux bras pour monter un robot. Les autres bras sont sur le robot.",
+        "buggy_quatre": "Quatre bras, un buggy, et le client qui regarde. Fais-moi du spectacle.",
+        "radar_deux": "Un radar, deux bras. Le marketing appelle ça « une édition artisanale ».",
+        "cargo_seul": "Un cargo d’occasion, un seul bras, et je ferme à dix-huit heures.",
+        "poste_seul": "Un poste de pilotage, un bras. Depuis qu’on prête le matériel, il n’en revient jamais plus.",
+        "radar_quatre": "Quatre bras en open space. S’ils se gênent, dis que c’est de la synergie."
+      }
     },
     "atelier": {
       "forme": "Forme en sortie",
@@ -6451,7 +6789,7 @@
       "pose": "Posé",
       "poser": "Poser le module ({n} à l’Entrepôt)",
       "aucun_stock": "Aucun à l’Entrepôt.",
-      "cpu_manque": "Il faut {cpu} CPU libres ({libres} libres).",
+      "cpu_manque": "Il faut {cpu} CPU de libre (tu en as {libres}).",
       "pose_fait": "Ligne {n} : module posé.",
       "retire_fait": "Ligne {n} : module rangé dans l’Entrepôt.",
       "ranger": "Ranger dans l’Entrepôt",
@@ -6612,7 +6950,7 @@
       "total_pieces": "{n} lignes · {kg} pièces/h",
       "total_pieces_1": "1 ligne · {kg} pièces/h",
       "ligne": "Ligne {n}",
-      "robots": "{n} / {total} robots",
+      "robots": "{n} / {total} ROBX",
       "rien_charge": "Rien de chargé",
       "raffine": "Chargé, raffiné par la ligne",
       "charge_aide": "Charge une matière depuis l’inventaire",
@@ -6625,6 +6963,10 @@
       "ouvrir": "Ouvrir",
       "stockage": "Stockage",
       "voir_stockage": "Voir tout le stockage",
+      "maintenance": "Maintenance de la base",
+      "repare": "Répare",
+      "prete": "Prête",
+      "pct_h": "% réparés/h",
       "verrouillee": "Verrouillée",
       "debloquee": "débloquée au niveau {n} du bâtiment",
       "machines": "Machines possédées",
@@ -6634,6 +6976,15 @@
     },
     "lignes_chantier": {
       "ligne": "Ligne {n}",
+      "tache": "Tâche de la ligne",
+      "maintenance": "Maintenance",
+      "fabrication": "Fabrication",
+      "maintenance_dit": "Des ROBX réparent la base",
+      "fabrication_dit": "Un équipement fabrique",
+      "passee_maintenance": "Ligne 1 : à la maintenance.",
+      "passee_fabrication": "Ligne 1 : à la fabrication.",
+      "repare": "Répare",
+      "prete": "Prête",
       "ligne_de": "Ligne {n} · {nom}",
       "en_production": "En production",
       "a_l_arret": "À l’arrêt",
@@ -6645,6 +6996,82 @@
       "une_presse": "Une seule presse travaille à la fois pour l’instant : celle de la ligne {n}.",
       "fermee": "Ligne {n} · s’ouvre au niveau {niveau} du bâtiment.",
       "aide": "Le Chantier ne fabrique pas lui-même : chaque ligne reçoit un équipement, et c’est l’équipement qui travaille."
+    },
+    "epreuves": {
+      "titre_n": "Épreuve {n} sur {total}",
+      "montage": "Épreuve de montage : {piece}",
+      "fermer": "Fermer",
+      "reussies": "Épreuves réussies",
+      "medailles": "Médailles",
+      "monter": "Monter la ligne",
+      "ameliorer": "Améliorer ce montage",
+      "prime": "Jusqu’à {tx}",
+      "reste": "Encore {tx} à gagner",
+      "parfaite": "Trois médailles",
+      "fermee": "Réussis d’abord les précédentes",
+      "fini": "« Douze épreuves, trente-six médailles. L’Ordre n’a plus rien à vous apprendre, colon. Étincelle gardée. »",
+      "reussie": "Épreuve réussie",
+      "mieux": "Nouvelle médaille",
+      "retenu": "Montage retenu",
+      "suivante": "Suivante : {piece}",
+      "revenir": "Revenir aux épreuves",
+      "records": {
+        "titre": "Records du système",
+        "reussie_1": "Réussie par un colon",
+        "reussie_n": "Réussie par {n} colons",
+        "toi": "Toi",
+        "ta_valeur": "Toi : {v}",
+        "et_autres": "{noms} et {n} de plus",
+        "record": "Record : {v}",
+        "battu": "Nouveau record du système"
+      },
+      "mots": {
+        "barre": "« Un lingot, c’est quatre barres endormies. La Coupeuse le partage, l’Empileuse sépare les étages. Qu’elle tourne. »",
+        "demi": "« La vieille Coupeuse garde une moitié et jette l’autre. La nouvelle ne jette rien. À vous de choisir, colon. »",
+        "disque": "« La coulée porte deux disques, l’un sur l’autre. L’Empileuse sait les séparer ; guidez-les ensemble vers la sortie. »",
+        "plaque": "« Une plaque demande deux lingots. La Presse étale, l’Empileuse marie bout à bout. »",
+        "engrenage": "« La Formeuse porte cinq matrices : choisissez l’engrenage. Ce qui dépasse sort par le côté ; donnez-lui où aller. »",
+        "poutre": "« Presser, couper, recentrer, empiler. Quatre gestes, une poutre. Récitez-les dans l’ordre. »",
+        "croisillon": "« L’étoile cache deux croisillons. La Formeuse pousse le second sur le côté : ramenez-le, il est bon. »",
+        "rouleau_b": "« Une Pompe, un tuyau, un Peintre : le bain entre par le flanc de la machine. Que le cuivre soit bleu. »",
+        "plaque_r": "« Vous savez faire la plaque. Donnez-lui sa robe rouge, sans allonger la ligne. »",
+        "cable_b": "« Couper, séparer, teindre. Le Peintre est lent, colon : il est de métal, il ne s’en excuse pas. »",
+        "disque_j": "« Aucune Pompe ne donne le jaune. Rouge, vert : le Mélangeur les accorde. »",
+        "vis": "« Seize cubes, seize vis. Elle est longue, celle-là : pliez-la dans un coin, et rien ne se perdra. »"
+      },
+      "editeur": {
+        "voix": "Sœur-Ouvrière Maëva, Ordre des Bénédictrices",
+        "retour": "Épreuves",
+        "entree": "Entrée",
+        "sortie": "Sortie",
+        "presenter": "Présenter à l’Ordre",
+        "presente": "Montage présenté",
+        "pret": "La ligne marche : présente-la à l’Ordre.",
+        "non_valide": "La ligne ne sort pas encore la pièce",
+        "rapide": "Rapide",
+        "sans_perte": "Sans perte",
+        "compacte": "Compacte",
+        "cycles": "{n} cycles",
+        "perte": "{n} perdu",
+        "cases": "{n} cases", "case_une": "1 case",
+        "au_plus": "{v} au plus",
+        "zero": "rien de perdu",
+        "gagnee": "Gagnée",
+        "tenue": "Médaille tenue",
+        "manque": "L’Ordre ne prête pas d’autre {machine}.",
+        "impose": "L’épreuve impose cette pièce. Glisse la sortie pour la déplacer.",
+        "vide": "Prends une machine à gauche, pose-la, puis relie l’entrée à la sortie avec des tapis. L’entrée et la sortie se déplacent aussi.",
+        "vide_doigt": "Touche une machine, puis une case. Avec les tapis, glisse le doigt de l’entrée à la sortie. L’entrée et la sortie se déplacent aussi.",
+        "rien_sort": "Aucune pièce n’arrive à la sortie.",
+        "retirer": "Retirer",
+        "autre_cote": "Autre côté",
+        "ok": "OK",
+        "essayer": "Essayer",
+        "pause": "Pause",
+        "revoir": "Revoir",
+        "annuler": "Annuler",
+        "vider": "Vider le plateau"
+      }
     },
     "capitale": {
       "titre": "Capitale",
@@ -6703,6 +7130,7 @@
       "sellr": {
         "titre": "Vendre ton Entrepôt chez Sellr",
         "detail": "{n} objets · ≈ {tx} TX après taxe et course",
+        "detail_un": "1 objet · ≈ {tx} TX après taxe et course",
         "couvre": "De quoi tout couvrir.",
         "assez_pour": "Assez pour {noms}.",
         "manquerait": "Il manquerait encore {liste}.",
@@ -6726,8 +7154,8 @@
         "parlement": { "nom": "Parlement", "onglet": "Parlement", "carte": "Les colons votent les lois, sur 7 jours.", "desc": "Les colons votent les lois de la planète, sur un cycle de 7 jours." },
         "decrets": { "nom": "Décrets et registre", "onglet": "Décrets", "carte": "Les ordres de l’Impératrice et d’Angie.", "desc": "Les ordres de l’Impératrice et d’Angie, l’IA de Teide, et le registre des lois." },
         "chantiers": { "nom": "Chantiers planétaires", "onglet": "Chantiers", "carte": "Tes dons pour la planète, en civisme.", "desc": "Financés par les dons des colons, pour toute la planète ; ils rapportent du civisme." },
-        "effort": { "nom": "EDG", "onglet": "EDG", "carte": "Les compétitions de la semaine, dont la guerre des drapeaux, et leur suivi.", "desc": "La guerre des drapeaux : chaque saison, l’Imperium oppose les trois planètes, à la gloire de l’Impératrice." },
-        "classements": { "nom": "Classements", "onglet": "Classements", "carte": "Les colons, chaque ligue, le civisme, les drapeaux.", "desc": "Les colons, chaque ligue, le civisme, les drapeaux." },
+        "effort": { "nom": "EDG", "onglet": "EDG", "carte": "Les épreuves de ligue et la guerre des drapeaux de la semaine.", "desc": "Chaque semaine, l’Imperium oppose les trois planètes, à la gloire de l’Impératrice : les épreuves des cinq ligues, et la guerre des drapeaux.", "epreuves": "Épreuves de ligue", "drapeaux": "Guerre des drapeaux" },
+        "classements": { "nom": "Classements", "onglet": "Classements", "carte": "Les colons, chaque ligue, le civisme, les drapeaux, les étoiles.", "desc": "Les colons, chaque ligue, le civisme, les drapeaux, les étoiles de ligue." },
         "reseaux": { "nom": "Régie des réseaux", "onglet": "Réseaux", "carte": "Électricité, eau et gaz pour ta Centrale.", "desc": "Électricité, eau et gaz de ville : la Capitale branche ta Centrale à son réseau ; tu paies l’abonnement et ta consommation, chaque jour." },
         "usines": { "nom": "Usines de la Capitale", "onglet": "Usines", "carte": "Électricité, eau, gaz ; munitions, carburant et plaques du front.", "desc": "Les bâtiments qui produisent pour le front et pour la Régie : les bastions d’abord, les abonnés ensuite." }
       }
@@ -6764,6 +7192,10 @@
         "drapeaux": {
           "nom": "Drapeaux",
           "unite": "Points de drapeau"
+        },
+        "etoiles": {
+          "nom": "Étoiles",
+          "unite": "Étoiles de ligue"
         }
       },
       "systeme": "Système",
@@ -6783,7 +7215,7 @@
     },
     "effort": {
       "charge": "On compte les drapeaux…",
-      "erreur": "L’Effort de Guerre ne répond pas. Réessaie dans un moment.",
+      "erreur": "L’EDG ne répond pas. Réessaie dans un moment.",
       "ma_planete": "Ta planète",
       "adversaire": "Adversaire",
       "flag_points": "{n} points de drapeau",
@@ -6806,7 +7238,7 @@
       "rapporte_texte": "À la clôture, l’Imperium verse au Trésor public de chaque planète, selon les drapeaux que ses colons détiennent :",
       "rapporte_rangs": ["Première", "Deuxième", "Troisième"],
       "rapporte_note": "À égalité, les planètes se partagent les sommes de leurs rangs. Le Trésor finance les chantiers et les primes votés au Parlement.",
-      "recu": "{planete} a reçu {tx} TX à son Trésor public.",
+      "recu": "{planete} a reçu {tx} à son Trésor public.",
       "mon_drapeau": "Ton drapeau",
       "reserve": "Réservé au grade Major. Tu es Recrue : ton drapeau arrive avec ce grade.",
       "en_attendant": "En attendant : intercepte les voleurs, ou couvre une base en Support.",
@@ -6822,6 +7254,156 @@
       "personne": "Personne pour l’instant.",
       "regles_titre": "Règles de la saison",
       "regles": "À l’ouverture de la saison : chaque colon Major reçoit son drapeau. Un raid réussi en prend un (3 au maximum, un par planète d’origine) ; il compte une fois rentré à la base. À la clôture (dans {temps}), la planète dont les colons en détiennent le plus gagne la saison ; les drapeaux d’autres colons gardés jusqu’au bout rapportent des points de drapeau."
+    },
+    "semaine_ligues": {
+      "charge": "On compte les étoiles…",
+      "erreur": "L’EDG ne répond pas. Réessaie dans un moment.",
+      "ma_planete": "Ta planète",
+      "adversaire": "Adversaire",
+      "semaine": "Semaine en cours",
+      "cloture": "clôture dans",
+      "etoiles_sur": "sur {n}",
+      "precedentes": "Semaines précédentes",
+      "s": "S{n}",
+      "gagnee": "Semaine {n} gagnée par {planete}.",
+      "egalite": "Semaine {n} : égalité en tête, pas de gagnante.",
+      "aucune_semaine": "Pas encore de semaine close.",
+      "rapporte": "Ce que rapporte la semaine",
+      "rapporte_texte": "À la clôture, l’Imperium verse au Trésor public de chaque planète, selon ses étoiles :",
+      "rapporte_rangs": ["Première", "Deuxième", "Troisième"],
+      "rapporte_note": "À égalité, les planètes se partagent les sommes de leurs rangs.",
+      "recu": " {planete} a reçu {tx} à son Trésor public.",
+      "meilleurs": "Les meilleurs de {planete}",
+      "meilleurs_note": "Les {n} premiers de chaque ligue comptent pour la planète.",
+      "personne": "Personne pour l’instant.",
+      "toi": "Toi"
+    },
+    "epreuves_ligue": {
+      "ta_ligue": "L’épreuve de ta ligue",
+      "sans_ligue": "Les ligues s’ouvrent au Commandement niveau {n}. En attendant, essaie leurs épreuves : rien n’est compté.",
+      "choisir": "Choisis ta ligue à la Chambre de Commerce pour que tes étoiles comptent.",
+      "relever": "Relever l’épreuve",
+      "ameliorer": "Améliorer ma réponse",
+      "parfaite": "Trois étoiles : rien à redire.",
+      "prime": "{tx} par étoile",
+      "essayer": "Essayer",
+      "autres": "Les autres ligues",
+      "toutes": "Les épreuves de la semaine",
+      "planete": "{planete} : {n} sur {max}",
+      "au_plus": "{v} au plus",
+      "au_moins": "au moins {v}",
+      "zero": "{v}",
+      "ton_mieux": "Ton mieux : {v}",
+      "objectifs": "Trois étoiles",
+      "presenter": "Présenter ma réponse",
+      "pas_encore": "Pas encore réussie",
+      "essai": "Essai : seuls les colons de la ligue {ligue} présentent leur réponse.",
+      "fermer": "Fermer",
+      "effacer": "Tout effacer",
+      "annuler": "Annuler la dernière étape",
+      "retenue": "Réponse retenue : {n} sur 3.",
+      "entrainement": "Montages d’entraînement",
+      "essai_montage": "Montage réussi. Seuls les Workers le présentent.",
+      "assaut": {
+        "horde": "La horde",
+        "flotte": "Ta flotte prêtée",
+        "points": "{n} / {max} points",
+        "places": "{n} / {max} véhicules",
+        "cout": "{n} pts",
+        "attaque": "Attaque {attaque}",
+        "armure": "Armure {armure}",
+        "vole": "vole",
+        "sol": "au sol",
+        "lancer": "Lancer le combat",
+        "revoir": "Revoir le combat",
+        "gagne": "Horde anéantie.",
+        "perdu": "Ta flotte est détruite.",
+        "tient": "Il reste {n} ennemis debout.",
+        "attente": "Compose ta flotte, puis lance le combat. Autant d’essais que tu veux.",
+        "pretee": "Flotte prêtée"
+      },
+      "couverture": {
+        "appuis": { "radar": "Radar", "atelier": "Atelier", "ravitailleur": "Ravitailleur" },
+        "portee": "porte à {n} cases",
+        "poste": "Poste {n}",
+        "attend": "attend : {liste}",
+        "base": "Base",
+        "feu": "Sous le feu",
+        "rocher": "Rocher",
+        "aide": "Choisis un appui, puis touche une case. Touche-le encore pour le reprendre.",
+        "manque_1": "Il manque un appui.",
+        "manque_n": "Il manque {n} appuis.",
+        "tout": "Tous les postes sont couverts."
+      },
+      "route": {
+        "depart": "Départ",
+        "capitale": "Capitale",
+        "marche": "Marché {l}",
+        "gare": "Gare {l}",
+        "vend": "vend",
+        "achete": "rachète",
+        "tx_kg": "{n} {sigle}/kg",
+        "en_main": "En main",
+        "soute": "Soute",
+        "vide": "vide",
+        "kg": "{n} kg",
+        "heures": "{n} h",
+        "charger": "Charger : {objet}",
+        "sans": "Repartir à vide",
+        "vente": "+ {n}",
+        "danger": "route dangereuse",
+        "retard": "en retard",
+        "gain_min": "Il faut au moins {n} de bénéfice.",
+        "aide_tournee": "Touche un marché pour y aller : tu vends ce qu’il rachète, puis tu charges. Cinq marchés au plus, une fois chacun.",
+        "aide_convoi": "Touche une gare pour y livrer ses wagons. Repasse par la Capitale pour en reprendre : six au plus par voyage.",
+        "wagons_1": "1 wagon",
+        "wagons_n": "{n} wagons",
+        "avant": "avant {n} h",
+        "plein": "plus assez de wagons",
+        "train": "Dans le train",
+        "heure": "Heure",
+        "reste_1": "Encore une gare à livrer.",
+        "reste_n": "Encore {n} gares à livrer.",
+        "tout": "Tout est livré.",
+        "trajet": "Ton trajet"
+      },
+      "genres": {
+        "raider": {
+          "titre": "Rase campagne",
+          "quoi": "Détruis une horde de l’Essaim avec une flotte prêtée.",
+          "objectifs": ["Éclair", "Sans perte", "À l’économie"],
+          "unites": [["{n} salve", "{n} salves"], ["{n} véhicule perdu", "{n} véhicules perdus"], ["{n} point", "{n} points"]],
+          "courtes": ["{n}", "{n}", "{n}"]
+        },
+        "trader": {
+          "titre": "Tournée des marchés",
+          "quoi": "Une mise, une soute, cinq marchés : ramène du bénéfice.",
+          "objectifs": ["Bénéfice", "Rapide", "Sans risque"],
+          "unites": [["{n} {sigle}", "{n} {sigle}"], ["{n} h", "{n} h"], ["{n} route dangereuse", "{n} routes dangereuses"]],
+          "courtes": ["{n} {sigle}", "{n} h", "{n}"]
+        },
+        "worker": {
+          "titre": "Montage : {piece}",
+          "quoi": "Monte une ligne qui sort la pièce, avec des machines prêtées.",
+          "objectifs": ["Rapide", "Sans perte", "Compacte"],
+          "unites": [["{n} cycle", "{n} cycles"], ["{n} de perte", "{n} de perte"], ["{n} case", "{n} cases"]],
+          "courtes": ["{n}", "{n}", "{n}"]
+        },
+        "support": {
+          "titre": "Couverture du front",
+          "quoi": "Radars, ateliers, ravitailleurs : chaque poste reçoit les appuis qu’il attend.",
+          "objectifs": ["Peu d’appuis", "À l’abri", "Près de la base"],
+          "unites": [["{n} appui", "{n} appuis"], ["{n} appui sous le feu", "{n} appuis sous le feu"], ["{n} case de trajet", "{n} cases de trajet"]],
+          "courtes": ["{n}", "{n}", "{n}"]
+        },
+        "logistic": {
+          "titre": "Le convoi",
+          "quoi": "Un train, six gares : livre tous les wagons.",
+          "objectifs": ["Rapide", "Sobre", "À l’heure"],
+          "unites": [["{n} h", "{n} h"], ["{n} kg de carburant", "{n} kg de carburant"], ["{n} retard", "{n} retards"]],
+          "courtes": ["{n} h", "{n} kg", "{n}"]
+        }
+      }
     },
     "decrets": {
       "charge": "On ouvre le registre…",
@@ -7449,7 +8031,6 @@
       "consommation": "Consommation",
       "etoiles": "{nom} : {n} étoiles sur 5",
       "notes": "Étoiles",
-      "enseigne": "Acheter des machines",
       "machines_note": "Une machine possédée se pose sur toutes les lignes, autant de fois que le plan a de places. Elle se fabrique aussi au Constructeur.",
       "machine_detail": "Gen. {g} · pertes {p} par passage · {s} s · {mw} MW",
       "pertes_court": "pertes {p}",
@@ -7753,7 +8334,6 @@
       "voir_flotte": "Voir la flotte",
       "enlisee": "{nom} est enlisée ({lieu}) : la mer la libère dans {temps}. Tu peux attendre, ou la faire remorquer jusqu’à la base.",
       "affames": "{nom} : des Marines sont sans ration. Ils marchent à {n} % de leur vitesse, et leur état baisse en route jusqu’à {min} %.",
-      "acheter_rations": "Acheter des rations",
       "a_sec": "{nom} est à sec ({lieu}) : elle ne peut plus bouger. Envoie-lui un Ravitailleur avec du carburant, ou fais-la remorquer jusqu’à la base.",
       "reglage": "Conseils de l’Aide de camp",
       "reglage_aide": "Le visiophone propose des solutions quand une flotte est à sec ou enlisée, ou qu’un bâtiment a un problème.",
@@ -7882,6 +8462,9 @@
       "ne_vole_pas": "Pour passer en hyperespace vers une autre planète, il faut une flotte qui vole.",
       "sans_hyperespace": "Un véhicule Logistique ne saute pas dans l’hyperespace : pour aller sur une autre planète, une flotte faite de Logistique passe l’Iris, près de la Capitale.",
       "duree": "{temps} de saut",
+      "court": "Saut court · encore {reste}",
+      "court_vers": "{planete} à {temps}",
+      "court_dans": "Saut court ({mini}) dans {temps}",
       "carburant": "{kg} kg de carburant aller-retour · à bord : {bord} kg",
       "rachat": "Rachat : {nom}, {prix} TX/kg",
       "manque": "Pas assez de carburant à bord pour l’aller et le retour.",
@@ -7936,7 +8519,7 @@
         "favorable": "Favorable"
       },
       "chances": "{pct} % de chances d’abattre la ruche",
-      "pertes": "En moyenne, {n} de tes {total} véhicules armés finissent à 0 % et la ruche garde {pct} % de sa santé.",
+      "pertes": "En moyenne, {n} de tes {total} véhicules armés finissent à 0 % et la ruche perd {pct} points de santé.",
       "risque_soute": "Dans {pct} % des cas, toute la flotte tombe : la soute est perdue.",
       "attaquer_sur": "Confirmer l’attaque",
       "sans_arme": "Aucun véhicule armé et en état : montez un Poste de combat avec des tourelles.",
@@ -7952,6 +8535,7 @@
       "repares": "Véhicules réparés.",
       "revoir": "Revoir le dernier combat",
       "titre_replay": "Contre l’Essaim",
+      "etat_restant": "état restant",
       "genres": {
         "gru": [
           "grouillant",
@@ -8005,7 +8589,6 @@
         "reserve": "Munitions au Périmètre : {liste}.",
         "charger": "Charger les munitions de l’Entrepôt",
         "charge": "Munitions chargées au Périmètre.",
-        "acheter": "Acheter des munitions",
         "derniere": "Dernière vague : {issue}.",
         "repoussee_court": "repoussée",
         "passee_court": "la horde a atteint la base, +{pct} % de dégâts",
@@ -8507,6 +9090,7 @@
         "tombe_d": "Tous les véhicules du pilleur sont à 0 % : rien n’est pris, la course continue."
       },
       "titre_raid": "Raid · {cible}",
+      "titre_raid_subi": "Raid subi · {attaquant}",
       "titre_interception": "Interception · {pillard}",
       "titre_interceptee": "Interceptée · {intercepteur}",
       "titre_embuscade": "Embuscade · {pillard}",
@@ -8548,6 +9132,11 @@
       "aucune_subie": "Aucune attaque pour l’instant : les vagues de l’Essaim et les raids s’afficheront ici.",
       "nouveau": "Nouveau",
       "un_nouveau": "1 nouveau",
+      "voir_combat": "Voir le combat",
+      "rapport": "Rapport",
+      "il_y_a": "il y a {duree}",
+      "un_autre": "1 autre",
+      "n_autres": "{n} autres",
       "n_nouveaux": "{n} nouveaux",
       "tout_lu": "Tout marquer lu",
       "autres": "{n} de plus dans l’historique, au filtre Combats.",
@@ -8568,7 +9157,8 @@
       "horde_debout_d": "Elle continue vers sa cible avec {n} unités.",
       "ligne_ruche": "{date} · {flotte} contre la ruche en {lieu} · Teide · combat au sol",
       "ligne_horde": "{date} · {flotte} contre une horde en marche en {lieu} · combat en route",
-      "ligne_vague": "{date} · une vague de l’Essaim (ruche de niveau {n}) contre {base} · Teide · combat au sol",
+      "ligne_vague": "{date} · une vague de l’Essaim (ruche de niveau {n}) contre {base} · {planete} · combat au sol",
+      "ligne_nid": "{date} · nid réveillé pour {bastion} contre {base} · {planete}",
       "victoire": "Victoire",
       "defaite": "Défaite",
       "repli": "Repli",
@@ -8656,7 +9246,8 @@
         "desinfection": "structure désinfectée",
         "interception": "pillard arrêté",
         "ravitaillement": "bastion ravitaillé",
-        "soutien": "bastion soutenu au combat"
+        "soutien": "bastion soutenu au combat",
+        "appeau": "bastion soulagé"
       },
       "commandes_source": "Capitale",
       "commandes_publiees": "La Capitale de {planete} publie la commande du jour, payée 2 à 3 fois le prix de Sellr, jusqu’à demain midi.",
@@ -8687,6 +9278,7 @@
       "blackout_source": "Régie des réseaux",
       "blackout_annonce": "Bulletin météo : un orage magnétique fera tomber les réseaux de la Capitale dans {dans}, pendant {duree}. Pense à t’abonner ou à remplir tes réserves.",
       "stockage_presque_plein": "{nom} : stockage plein à {pct} %. Vide-le avant qu’il ne bloque.",
+      "stockage_plein": "{nom} : stockage plein, tout s’y est arrêté.",
       "fin_aide_nouveaux": "Tu as atteint {points} points : tu sors du programme d’aide aux nouveaux colons de la Capitale. Son électricité et son eau ne te seront plus offertes dans {duree}. Abonne-toi à ses réseaux, ou débrouille-toi avec ta Centrale.",
       "facture_reseau": "Facture {reseau} : {q} {unite} consommés, {cout} TX ; {rendu} TX de trop-perçu déduits ; avance du jour {avance} TX.",
       "facture_reseau_coupe": "Facture {reseau} : {q} {unite} consommés, {cout} TX. Pas de quoi payer l’avance de {avance} TX : la Régie coupe le réseau.",
@@ -8770,8 +9362,12 @@
       "debris": " Sa flotte a laissé {kg} de débris métalliques, rangés à l’Entrepôt.",
       "vague_repoussee": "Vague de l’Essaim repoussée par les tourelles.",
       "vague_passee": "La vague de l’Essaim a atteint la base : +{pct} % de dégâts.",
+      "incident": "{titre} : {option}. {issue}",
       "vague_corrompus": "La base est tombée, l’Essaim a infesté : {noms}. Ordre des Bénédictrices : « Nous viendrons vous rechercher, mes sœurs. »",
       "vague_arretee": "La ruche est tombée : sa vague n’aura pas lieu.",
+      "nid": "Capitale",
+      "nid_repousse": "Nid réveillé, horde repoussée : {bastion} respire. +{tx} TX.",
+      "nid_passe": "Nid réveillé, la horde est passée, mais {bastion} respire. +{tx} TX.",
       "interception": "Interceptée à l’approche de {ville} : soute perdue, retour à la base."
     }
   },

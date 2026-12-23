@@ -7,6 +7,7 @@ import { jeu } from './base.svelte';
 import type { Point } from './carte';
 import { nomGenre } from './combat.svelte';
 import { bastions } from './front';
+import { nomInfra } from './infrastructures';
 import { dureeJeuReel, nombre, remplir } from './format';
 
 type Chemin = Array<[number, number, number]>;
@@ -68,6 +69,7 @@ export function cibleEnMots(h: Horde): string {
   if (h.essaimage != null) return remplir(t.cible_essaimage, { n: h.essaimage + 1 });
   // D938 : très rarement, une horde frappe un Superviseur.
   if (h.superviseur != null) return remplir(t.cible_superviseur, { n: h.superviseur + 1 });
+  if (h.infra != null) return nomInfra(h.infra);
   return remplir(t.cible_base, { nom: h.base ?? '' });
 }
 

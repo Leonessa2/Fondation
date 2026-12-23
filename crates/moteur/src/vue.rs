@@ -89,6 +89,8 @@ pub struct Places {
     pub vaisseaux: u32,
     pub flottes: u32,
     pub tourelles: u32,
+    /// D1548 : les lignes du Périmètre, leurs tourelles et leur module de tir.
+    pub perimetre: Vec<crate::perimetre::LignePerimetre>,
     /// D855 : places de bâtiments ouvertes par le Commandement, et celles déjà prises.
     pub batiments: u32,
     pub batiments_pris: u32,
@@ -124,6 +126,10 @@ pub struct VueBase {
     /// palier du programme d'aide aux nouveaux colons (D877).
     #[ts(type = "number")]
     pub points: i64,
+    /// D1537 : l'imprévu qui attend la réponse du joueur.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub incident: Option<crate::incidents::IncidentOuvert>,
     /// Où est la base sur la carte (D292).
     pub base: crate::donnees::Point,
     /// Les dangers de la carte à cet instant (D615) ; aucun pendant la prise en main. Sans les vers (D820).
@@ -350,6 +356,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
             .production
             .perimetre
             .places(etat.niveau(IdBatiment::Perimetre)) as u32,
+        perimetre: crate::perimetre::lignes(d, &etat),
     };
 
     let cours = cours_du_jour(d, &etat, maintenant);
@@ -417,8 +424,10 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
     let missions = crate::missions::toutes(d, &etat);
     let change = crate::change::vue(d, &etat, maintenant);
     let infrastructures = crate::infrastructures::vue(d);
+    let incident = crate::incidents::ouvert(d, &etat, maintenant);
     VueBase {
         maintenant,
+        incident,
         etat,
         bilan,
         batiments,
@@ -698,7 +707,7 @@ mod tests {
         assert_eq!(vue.centrale.prochaine_ligne_niveau, Some(5));
         assert_eq!(vue.centrale.emplacements_etage, 1);
         assert_eq!(vue.centrale.prochain_emplacement_niveau, Some(3));
-        assert_eq!(vue.places.robots, 3);
+        assert_eq!(vue.places.robots, 1);
         // D1475 : opérateurs et baies de calcul ensemble.
         assert_eq!(vue.places.personnel, 3);
         assert_eq!(vue.places.vaisseaux, 2);

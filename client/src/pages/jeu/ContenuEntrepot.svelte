@@ -5,7 +5,7 @@
   // Métropole, ou on charge une flotte au Quai pour aller vendre.
   import { aCharger } from '../../lib/a-charger.svelte';
   import { agir, jeu, lot, nomObjet, quantiteCourte, unites } from '../../lib/base.svelte';
-  import { accepte } from '../../lib/batiments';
+  import { accepte, cuveMax } from '../../lib/batiments';
   import { cheminBatiment, cheminCompagnie } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
   import { estA, flottesFormees } from '../../lib/flottes';
@@ -20,6 +20,7 @@
   import { poids, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
+  import JaugeStockage from './circuit/JaugeStockage.svelte';
 
   let { vue }: { vue: VueBase } = $props();
 
@@ -76,7 +77,7 @@
   // D976 : la Cuve, les liquides de l'Entrepôt (un par ligne), avec sa contenance et ses lignes.
   const niveauEntrepot = $derived(vue.etat.batiments.entrepot?.niveau ?? 0);
   const regleEntrepot = catalogue.production.entrepot;
-  const cuveMax = $derived((regleEntrepot.cuve_kg * (niveauEntrepot === 0 ? 1 / regleEntrepot.croissance : regleEntrepot.croissance ** (niveauEntrepot - 1))));
+  const maxCuve = $derived(cuveMax(catalogue, vue));
   const lignesMax = $derived(Math.min(regleEntrepot.cuve_lignes_max, regleEntrepot.cuve_lignes + Math.floor(niveauEntrepot / Math.max(1, regleEntrepot.cuve_palier))));
   const cuve = $derived(objets.filter((o) => o.fiche.liquide));
   const cuveKg = $derived(cuve.reduce((s, o) => s + (vue.etat.entrepot[o.fiche.id] ?? 0) * o.fiche.poids_kg, 0));
@@ -253,14 +254,15 @@
       {/each}
     </ul>
   {:else if onglet === 'entrepot'}
+    <div class="cuve"><JaugeStockage nom={tc.entrepot} kg={vue.bilan.entrepot_kg} max={vue.bilan.entrepot_capacite_kg} /></div>
     <ul class="objets">
       {@render cartes(solides)}
       {#if solides.length === 0}<li class="vide">{objets.length > 0 ? t.rien_trouve : textes.jeu.inventaire.vide}</li>{/if}
     </ul>
   {:else}
     <div class="cuve" aria-label={tf.cuve}>
-      <span class="mono">{remplir(tf.cuve_detail, { kg: poids(cuveKg), max: poids(cuveMax), lignes: cuve.length, lignes_max: lignesMax })}</span>
-      <span class="jauge"><span style:width="{cuveMax > 0 ? Math.min(100, (cuveKg / cuveMax) * 100) : 0}%"></span></span>
+      <JaugeStockage nom={tf.cuve} kg={cuveKg} max={maxCuve} couleur="#43d1ff" />
+      <span class="mono">{remplir(tf.cuve_lignes, { lignes: cuve.length, lignes_max: lignesMax })}</span>
       {#if cuve.length === 0}<small>{tf.cuve_vide}</small>{/if}
     </div>
     {#if liquides.length > 0}
@@ -589,26 +591,13 @@
   }
   .cuve {
     display: grid;
-    grid-template-columns: auto auto minmax(80px, 1fr);
     gap: 6px 12px;
-    align-items: center;
     margin-bottom: 12px;
     padding: 8px 12px;
     border: 1px solid rgba(120, 190, 255, 0.18);
     background: rgba(4, 10, 22, 0.5);
   }
-
-  .cuve .jauge {
-    height: 5px;
-    background: rgba(120, 190, 255, 0.15);
-  }
-  .cuve .jauge span {
-    display: block;
-    height: 100%;
-    background: #43d1ff;
-  }
   .cuve small {
-    grid-column: 1 / -1;
     color: #8fa6c8;
   }
   /* D1197 : l'Entrepôt et la Cuve, dissociés en deux onglets. */

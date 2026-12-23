@@ -5,9 +5,10 @@
 # (raids, couverture, Boutiques, Bourse, objets réservés, contrat de la semaine) viendront avec leurs règles.
 # Les cadeaux de la maquette qui n'existent pas encore dans le catalogue ne sont pas donnés.
 changement_jours = 7
-# On ne choisit sa ligue qu'à la moitié du jeu (Preda, 06/12 ; D614) : le Commandement doit avoir ce niveau
-# (la moitié du niveau le plus haut). PROVISOIRE (Q-K48).
-niveau_commandement = 25
+# D1552 (Preda, 22/12 : « donne l'accès aux ligues assez tôt ») : le Commandement doit avoir ce niveau ; il en fallait 25, la moitié
+# du jeu (D614, Q-K48). Mesuré au simulateur (14 jours, 3 tirages) : le deuxième jour pour qui vient trois fois par jour, le
+# quatrième ou cinquième pour qui vient une fois par jour (au niveau 5, il attendrait le huitième).
+niveau_commandement = 4
 
 # L'attaquant : un Chasseur offert (BIBLE §10 : « un pilote + un chasseur »). PROVISOIRE (D593) : le pilote
 # n'existe pas encore. Avec les raids (D685), ses deux premiers avantages comptent (D690, maquette « Ligues ») ;

@@ -1,11 +1,10 @@
 <script lang="ts">
   // D1624, D1625 : des matériaux demandés (une amélioration, une recherche) : ce qu'on en a, et d'où vient ce qui manque.
-  // Un clic mène à l'atelier qui le fait, sur la bonne recette, ou à l'enseigne qui le vend, la quantité au panier.
+  // Un clic mène à l'atelier qui le fait, sur la bonne recette ; l'enseigne qui le vend est écrite, sans bouton (D1560).
   import { jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { type Source, sources } from '../../lib/ateliers';
   import { aller } from '../../lib/etat.svelte';
   import { remplir } from '../../lib/format';
-  import { allerAcheter } from '../../lib/ventes.svelte';
   import { viser } from '../../lib/viser.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
@@ -21,7 +20,6 @@
     return [s.find((x) => x.batiment), s.find((x) => !x.batiment)].filter((x) => x !== undefined);
   };
   function suivre(s: Source, objet: string, manque: number) {
-    if (!s.batiment && allerAcheter(jeu.catalogue!, objet, manque)) return;
     if (s.batiment) viser(s.batiment, objet, manque);
     if (s.chemin) aller(s.chemin);
   }
@@ -39,7 +37,7 @@
         {@const chemins = ou(m.objet)}
         {#if chemins.length > 0}
           <span class="ou">
-            {#each chemins as s (s.nom)}<button onclick={() => suivre(s, m.objet, manque)}>{s.nom}</button>{/each}
+            {#each chemins as s (s.nom)}{#if s.batiment}<button onclick={() => suivre(s, m.objet, manque)}>{s.nom}</button>{:else}<span>{s.nom}</span>{/if}{/each}
           </span>
         {/if}
       {/if}
@@ -77,6 +75,11 @@
     flex-wrap: wrap;
     grid-column: 1 / -1;
     gap: 4px 12px;
+  }
+  .ou span {
+    padding: 2px 0;
+    color: #8fb0d3;
+    font-size: 12px;
   }
   .ou button {
     padding: 2px 0;

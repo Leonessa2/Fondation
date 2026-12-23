@@ -50,7 +50,7 @@ export function lire(vue: VueBase, instants: number[]): void {
 /** Le titre d'un rapport. */
 export function titre(combat: Combat): string {
   if (combat.structure) return remplir(t.structure.titre, { cible: titreStructure(combat.structure.cible) });
-  if (combat.raid) return remplir(t.titre_raid, { cible: combat.raid.cible });
+  if (combat.raid) return campDuJoueur(combat) === 'assaillant' ? remplir(t.titre_raid, { cible: combat.raid.cible }) : remplir(t.titre_raid_subi, { attaquant: combat.raid.attaquant });
   if (combat.interception) {
     const i = combat.interception;
     return campDuJoueur(combat) === 'assaillant'
@@ -73,6 +73,12 @@ export interface Gain {
   perte: boolean;
 }
 
+/** D1543 : la prime de la Capitale pour les préparatifs de la première horde, versée quand elle est repoussée. */
+export function primeDefense(vue: VueBase, combat: Combat): number {
+  const m = (vue.etat.journal ?? []).find((j) => j.instant === combat.instant && j.quoi.type === 'aide_developpement' && j.quoi.but === 'preparatifs');
+  return m?.quoi.type === 'aide_developpement' ? m.quoi.tx : 0;
+}
+
 /** Ce que le joueur a gagné au combat, puis ce qu'on lui a pris. */
 export function gains(vue: VueBase, combat: Combat): Gain[] {
   const liste: Gain[] = [];
@@ -86,6 +92,9 @@ export function gains(vue: VueBase, combat: Combat): Gain[] {
     if (tx > 0) liste.push({ objet: null, nom: t.prime_touchee, valeur: `+${nombre(tx)} ${monnaie.sigle}`, perte: false });
   };
   const assaillant = campDuJoueur(combat) === 'assaillant';
+  prime(primeDefense(vue, combat));
+  // D1545 : un nid réveillé pour soulager un bastion.
+  prime(combat.defense?.prime_tx ?? 0);
   objets({ biomasse: combat.defense?.biomasse_kg ?? combat.horde?.biomasse_kg ?? 0 });
   if (combat.raid) {
     if (assaillant) {

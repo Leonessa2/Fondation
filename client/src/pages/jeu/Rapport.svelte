@@ -16,6 +16,7 @@
   import Lien from '../../lib/Lien.svelte';
   import { gains, lire, rapports, titre } from '../../lib/rapports.svelte';
   import { bilan, campDuJoueur, issue, nomAdverse, nomTrain, pointsPerdus, prixReparation, raison } from '../../lib/rapport';
+  import { auxCouleursDuJoueur } from '../../lib/scene3d';
   import { nomStructure, titreStructure } from '../../lib/villes';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
@@ -74,7 +75,11 @@
       const valeurs = { date: quand, pilleur: i.pilleur || jeu.nom, train: nomTrain(i.logistic) };
       return remplir(t.train.ligne, { ...valeurs, planete_pilleur: nom(i.planete_pilleur), planete: nom(i.planete) });
     }
-    if (combat.defense) return remplir(t.ligne_vague, { date: quand, n: niveauCombat(combat), base: jeu.nom });
+    if (combat.defense) {
+      const valeurs = { date: quand, base: jeu.nom, planete: (textes.jeu.planetes as Record<string, string>)[jeu.planete] ?? jeu.planete };
+      // D1545 : le nid qu'il a réveillé pour soulager un bastion.
+      return combat.defense.appeau !== undefined ? remplir(t.ligne_nid, { ...valeurs, bastion: nomStructure(`bastion:${combat.defense.appeau}`) }) : remplir(t.ligne_vague, { ...valeurs, n: niveauCombat(combat) });
+    }
     const lieu = combat.lieu ?? jeu.catalogue!.carte.ruches[combat.ruche];
     return remplir(combat.horde ? t.ligne_horde : t.ligne_ruche, { date: quand, flotte: nomFlotte(vue, combat.flotte), lieu: lieu ? coordonnees(lieu, 2) : '' });
   });
@@ -314,8 +319,10 @@
       {/if}
     </section>
 
-    <h2 class="ttl">{remplir(n > 1 ? t.detail_n : t.detail_1, { n })}</h2>
-    {#if ui.etroit}
+    {#if n > 0}<h2 class="ttl">{remplir(n > 1 ? t.detail_n : t.detail_1, { n })}</h2>{/if}
+    {#if n === 0}
+      <!-- Un combat sans un seul tir (hordes d'avant D1545) : il n'y a rien à rejouer. -->
+    {:else if ui.etroit}
       <!-- D1432 : au téléphone, le ralenti ne tient pas dans la page : une image, et le ralenti en plein écran. -->
       <section class="pnl scene fixe">
         <img src={IMAGES.fond} alt="" />
@@ -323,7 +330,7 @@
       </section>
     {:else}
       <section class="pnl scene">
-        {#key combat.instant}<iframe src={adresse} title={t.titre}></iframe>{/key}
+        {#key combat.instant}<iframe src={adresse} title={t.titre} onload={(e) => auxCouleursDuJoueur(e.currentTarget as HTMLIFrameElement, campDuJoueur(combat) === 'defenseur')}></iframe>{/key}
       </section>
     {/if}
 
@@ -358,7 +365,7 @@
             {#if a.valeur}<span class="mono valeur" style:color={a.ton}>{a.valeur}</span>{/if}
           </div>
         {/each}
-        {#if !ui.etroit}<button class="btn plein" onclick={() => ouvrirReplay(vue, combat)}>{t.plein_ecran}</button>{/if}
+        {#if !ui.etroit && n > 0}<button class="btn plein" onclick={() => ouvrirReplay(vue, combat)}>{t.plein_ecran}</button>{/if}
       </section>
     </div>
     <Rapports {vue} tous ouvert={instant} />

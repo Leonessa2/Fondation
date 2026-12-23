@@ -7,7 +7,7 @@
   import { onMount } from 'svelte';
   import { agir, contenuCargo, enStock, fiche, jeu, libelleQuantite, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { effetObjet, sorteDe } from '../../lib/batiments';
-  import { nombre, remplir, taux } from '../../lib/format';
+  import { nombre, poids, remplir, taux } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { flottesFormees, manquants, nomFlotte, PROPULSION, soute, souteMax, villeDe } from '../../lib/flottes';
@@ -21,11 +21,13 @@
     dernierPanier,
     fraisPort,
     pasPanier,
+    pleinCentrale,
     rachatDuJour,
     reglerPanier,
     reprendrePanier,
     tendance,
   } from '../../lib/ventes.svelte';
+  import QuantitePanier from './QuantitePanier.svelte';
   import Tendance from './Tendance.svelte';
   import { dessinObjet } from '../../lib/icones';
   import { pret, TUTO } from '../../lib/visio.svelte';
@@ -140,6 +142,7 @@
   function utile(objet: string): boolean {
     if (/^munitions_/.test(objet)) return pourTourelles(objet) !== null;
     if (/^tourelle_/.test(objet)) return vue.places.tourelles > vue.etat.tourelles.length;
+    if (catalogue.production.perimetre.module.some((m) => m.id === objet)) return vue.places.perimetre.some((l) => l.tourelles.length > 0 && !l.module);
     if (fiche(objet)?.categorie === 'combustible') {
       return ((vue.bilan.centrale.combustibles_kg_h as Record<string, number | undefined>)[objet] ?? 0) > 0;
     }
@@ -294,7 +297,7 @@
                       <button aria-label={t.moins} onclick={() => reglerPanier(enseigne.id, article.objet, dedans - pas)}>
                         <Icone trace={SIGNES.moins} taille={14} />
                       </button>
-                      <b>{nombre(dedans)}{vrac ? ' kg' : ''}</b>
+                      <QuantitePanier enseigne={enseigne.id} objet={article.objet} quantite={dedans} />
                       <button aria-label={t.plus} onclick={() => ajouterPanier(enseigne.id, article.objet)}>
                         <Icone trace={SIGNES.plus} taille={14} />
                       </button>
@@ -307,6 +310,12 @@
                   </button>
                 {/if}
               </span>
+              {#if libre && article.objet === 'charbon'}
+                {@const plein = pleinCentrale(vue, catalogue, article, ville.id)}
+                {#if plein >= pas && plein !== dedans}
+                  <button class="lien plein" onclick={() => reglerPanier(enseigne.id, article.objet, plein)}>{remplir(t.le_plein, { kg: poids(plein) })}</button>
+                {/if}
+              {/if}
               {#if combustible}
                 <span class="frais">
                   {remplir(t.frais_combustible, { pct: catalogue.metropole.regles.taxe_combustible_pct, tx: fraisPort(vue, catalogue, catalogue.metropole.regles.livraison_tx) })}
@@ -598,12 +607,9 @@
   .ctl button:hover {
     background: rgba(95, 224, 160, 0.18);
   }
-  .ctl b {
-    min-width: 30px;
-    text-align: center;
-    font: 700 15px/1 var(--corps);
-    color: #e8fff2;
-    font-variant-numeric: tabular-nums;
+  .plein {
+    align-self: flex-start;
+    font-weight: 600;
   }
   .lien {
     padding: 0;

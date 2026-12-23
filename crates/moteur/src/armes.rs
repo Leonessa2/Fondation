@@ -117,6 +117,8 @@ pub struct Arme {
     pub puissance: f64,
     pub attaque: Attaque,
     pub contre: Vec<Contre>,
+    /// D1548 : elle vise la même cible que les autres armes concentrées, jusqu'à ce qu'elle tombe.
+    pub concentre: bool,
 }
 
 impl Arme {
@@ -274,6 +276,7 @@ pub fn arme(r: &ReglesTourelles, t: &Tourelle) -> Arme {
         attaque: t.famille.attaque,
         // D1326 : le sol et l'air.
         contre: Contre::TOUS.to_vec(),
+        concentre: false,
     }
 }
 

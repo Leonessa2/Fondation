@@ -222,14 +222,20 @@ fn robots(d: &Donnees, etat: &EtatBase) -> Robots {
         kg_h_poses: 0.0,
         mw: 0.0,
     };
+    let niveau = d
+        .production
+        .foreuse
+        .facteur_niveau(etat.niveau(IdBatiment::Foreuse));
     for &generation in &etat.foreuse.robots {
         let Some(fiche) = d.production.foreuse.robx(generation) else {
             continue;
         };
-        r.kg_h_poses += fiche.kg_h;
+        // D1557 : chaque niveau de l'Excavation pousse ses robots.
+        let kg_h = fiche.kg_h * niveau;
+        r.kg_h_poses += kg_h;
         r.actifs += 1;
-        r.kg_h += fiche.kg_h;
-        r.par_robot.push(fiche.kg_h);
+        r.kg_h += kg_h;
+        r.par_robot.push(kg_h);
         r.mw += fiche.mw;
     }
     r
@@ -912,11 +918,14 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
     .max(0.0)
         + reseau_mw;
     let usure_pct_h = energie::usure_pct_h(&d.centrale, &etat.centrale, &centrale);
-    let autonomie_h = if centrale.combustible_kg_h > 0.0 {
-        Some(stock_combustible_kg / centrale.combustible_kg_h)
-    } else {
-        None
-    };
+    let autonomie_h = energie::autonomie_h(
+        &d.centrale,
+        &etat.centrale,
+        etat_production_pct,
+        charge,
+        &reseaux,
+        &centrale,
+    );
 
     // --- état de la base (D130, D1414) ---
     // Chaque bâtiment poussé au-delà de ses capacités perd surcharge_malus_pct points par tranche en trop.
@@ -1205,7 +1214,7 @@ mod tests {
     use super::*;
     use crate::donnees::donnees;
 
-    /// D317 : base neuve = 28 MW de bâtiments (D979 : + 1,5 MW pour l'Atelier ; D983 : + 1 MW pour la Bourse ; D1142 : + 3 MW pour le Constructeur ; D1149 : + 3 MW pour l'Assembleuse) ; avec le matériel offert, 47,5 MW.
+    /// D317 : base neuve = 28 MW de bâtiments (D979 : + 1,5 MW pour l'Atelier ; D983 : + 1 MW pour la Bourse ; D1142 : + 3 MW pour le Constructeur ; D1149 : + 3 MW pour l'Assembleuse) ; avec le matériel offert, 55 MW (D1557).
     #[test]
     fn la_base_neuve_est_tout_juste_alimentee() {
         let d = donnees();
@@ -1219,7 +1228,7 @@ mod tests {
         assert!((batiments - 38.0).abs() < 1e-9, "{batiments}");
         let bilan = calculer(&etat);
         assert!(
-            (bilan.demande_mw - 49.0).abs() < 1e-9,
+            (bilan.demande_mw - 55.0).abs() < 1e-9,
             "{}",
             bilan.demande_mw
         );
@@ -1229,8 +1238,8 @@ mod tests {
         assert_eq!(bilan.etat_base_pct, 100.0);
         // D1475 : deux humains (3 CPU chacun) et une baie de calcul Gen I (3).
         assert_eq!(bilan.cpu_total, 9);
-        // Deux ROBX au travail : 2 CPU (il n'y a plus de GPU, D524).
-        assert_eq!(bilan.cpu_utilise, 2);
+        // Un ROBX au travail : 1 CPU (il n'y a plus de GPU, D524).
+        assert_eq!(bilan.cpu_utilise, 1);
     }
 
     /// BIBLE §8.7 : la base démo Riverdale consomme ≈ 231 MW.
@@ -1282,9 +1291,9 @@ mod tests {
         assert_eq!(bilan.machines[&IdBatiment::Raffinerie].debit_h, 0.0);
         etat.ajouter("minerai_charge", 500.0);
         let bilan = calculer(&etat);
-        // 2 ROBX Gen I : 50 kg/h de roches brutes mêlées du sous-sol (D549), pour l'Entrepôt. La
+        // Un ROBX Gen I au niveau 0 : 60 kg/h de roches brutes mêlées du sous-sol (D549), pour l'Entrepôt. La
         // Raffinerie traite 132 kg/h de sa charge ; ce qui en sort reste dans son stockage (D572).
-        assert!((bilan.machines[&IdBatiment::Foreuse].debit_h - 50.0).abs() < 1e-9);
+        assert!((bilan.machines[&IdBatiment::Foreuse].debit_h - 60.0).abs() < 1e-9);
         assert!((bilan.machines[&IdBatiment::Raffinerie].debit_h - 132.0).abs() < 1e-9);
         assert!(!bilan.debits.contains_key("minerai_brut"));
         // D887 : les roches vont dans le stockage de l'Excavation.
@@ -1298,7 +1307,7 @@ mod tests {
                     .unwrap_or(0.0)
             })
             .sum();
-        assert!((roches - 50.0).abs() < 1e-9, "{roches}");
+        assert!((roches - 60.0).abs() < 1e-9, "{roches}");
         let raffine = |objet: &str| cle_dans(IdBatiment::Raffinerie, objet);
         assert!(!bilan.debits.contains_key("ferrite"));
         assert!((bilan.debits[&raffine("teidite")] - 52.8).abs() < 1e-9);
@@ -1369,27 +1378,27 @@ mod tests {
         let mut etat = EtatBase::neuve(0);
         // D911 : la ligne Gen I à mi-charge donne 43 MW nets.
         etat.centrale.charge_pct = 50;
-        // 4 ROBX de plus : 12 MW de trop (et assez de GPU avec une seconde baie… qui consomme aussi).
+        // Un ROBX de plus (12 MW) et une seconde baie (5 MW) : 72 MW, bien trop.
         etat.commandement.baies.push(1);
-        etat.foreuse.robots.extend([1, 1, 1, 1]);
-        // D988 : le sous-sol à −100 m, pour que son plafond ne borne pas les 6 ROBX mesurés ici.
+        etat.foreuse.robots.push(1);
+        // D988 : le sous-sol à −100 m, pour que son plafond ne borne pas les ROBX mesurés ici.
         etat.recherches.insert("sous_sol_100m".into());
         // D993 : chaque ligne creuse à −100 m.
         etat.foreuse.profondeurs = vec![100; 8];
         let bilan = calculer(&etat);
         assert!(
-            (bilan.demande_mw - 66.0).abs() < 1e-9,
+            (bilan.demande_mw - 72.0).abs() < 1e-9,
             "{}",
             bilan.demande_mw
         );
         // Prioritaires : Commandement 2,5 + 2 baies 10 + Périmètre 2 = 14,5 MW.
         assert!((bilan.prioritaire_mw - 14.5).abs() < 1e-9);
         assert_eq!(bilan.alimentation_prioritaire, 1.0);
-        let attendu = (bilan.centrale.net_mw - 14.5) / (66.0 - 14.5);
+        let attendu = (bilan.centrale.net_mw - 14.5) / (72.0 - 14.5);
         assert!((bilan.alimentation - attendu).abs() < 1e-9);
         // D1414 : la surcharge de la Centrale baisse aussi l'état de la colonie, donc le rendement.
         assert!(bilan.rendement < 1.0);
-        let debit = 150.0 * attendu * bilan.rendement;
+        let debit = 120.0 * attendu * bilan.rendement;
         assert!((bilan.machines[&IdBatiment::Foreuse].debit_h - debit).abs() < 1e-9);
     }
 
@@ -1472,7 +1481,9 @@ mod tests {
     fn sans_cpu_les_robots_tournent_et_la_colonie_souffre() {
         let mut etat = EtatBase::neuve(0);
         let cpu = cpu_total(donnees(), &etat) as usize;
-        // Assez de courant pour n'y voir que le CPU.
+        // Assez de courant pour n'y voir que le CPU : trois lignes à la Centrale.
+        let ligne = etat.centrale.lignes[0].clone();
+        etat.centrale.lignes.extend([ligne.clone(), ligne]);
         etat.commandement.baies.clear();
         let cpu = cpu - 3;
         etat.foreuse.robots = vec![1; cpu];

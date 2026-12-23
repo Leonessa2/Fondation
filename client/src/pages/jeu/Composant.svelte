@@ -14,6 +14,7 @@
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
+  import { nouveaux } from '../../lib/rapports.svelte';
   import Batiment from './Batiment.svelte';
   import BatimentAbsent from './BatimentAbsent.svelte';
   import Inventaire from './Inventaire.svelte';
@@ -41,6 +42,7 @@
   const peu = $derived(liste.length <= 10);
   const ouvert = $derived(batiment === null ? null : (liste.find((p) => p.id === batiment) ?? null));
   const aFaire = $derived(alertes(vue));
+  const nCombats = $derived(nouveaux(vue).length);
   const image = $derived(ouvert === null ? IMAGES.base : BANNIERES[ouvert.id]);
   // La page d'un bâtiment est aérée et prend toute la largeur (D558) ; celle de l'avant-poste aussi (D567).
   // Touches [ et ] : le bâtiment voisin (maquette v3, D560).
@@ -108,9 +110,13 @@
           <p class="sur">{remplir(t.base_sur, { planete: planetes[jeu.planete] ?? jeu.planete })}</p>
           <h2>{jeu.nom}</h2>
           <p class="etat-base" style:color={teinte.texte}>
-            <span class="pastille" style:background={teinte.point}></span>
+            <span class="pastille" style:background={aFaire.length > 0 ? teinte.point : nCombats > 0 ? '#43d1ff' : '#5fe0a0'}></span>
             {aFaire.length === 0
-              ? t.rien_a_signaler
+              ? nCombats === 0
+                ? t.rien_a_signaler
+                : nCombats === 1
+                  ? t.un_combat
+                  : remplir(t.n_combats, { n: nCombats })
               : aFaire.length === 1
                 ? t.une_alerte
                 : remplir(t.alertes, { n: aFaire.length })}
@@ -141,8 +147,9 @@
   }
   .tete-base h2 {
     margin: 2px 0 4px;
-    font: 700 26px var(--titre);
-    letter-spacing: 0.1em;
+    font: 700 clamp(26px, 3.1vw, 48px) / 1.08 var(--titre);
+    letter-spacing: 0.08em;
+    text-wrap: balance;
     color: #e8f3ff;
     text-transform: uppercase;
   }
@@ -287,7 +294,8 @@
   .place-visio {
     float: right;
     width: var(--place-visio, 286px);
-    height: calc(var(--haut-visio, 0px) + 8px);
+    /* D1521 : replié (hauteur 0), le visiophone ne garde plus de place : la barre du haut s’arrêtait 28 px avant le bord. */
+    height: min(var(--haut-visio, 0px) * 2, var(--haut-visio, 0px) + 8px);
     /* D879 : un peu d'air entre le visiophone et ce qui le longe (« Flottes possibles » du Spatioport
        touchait son ombre). */
     margin-left: 14px;

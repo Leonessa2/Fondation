@@ -209,7 +209,7 @@ fn tresors_en_route(d: &Donnees, trajet: &Trajet, avant: f64, apres: f64) -> Vec
 /// Les points de contrôle franchis entre `avant` et `apres` unités de chemin (flotte `flotte`) : à chacun, un tirage
 /// (toujours le même pour un même trajet) décide si l'équipier repère quelque chose ; et les trésors des zones
 /// qu'une tempête a balayées, à portée de son chemin (D813). Chaque trouvaille lui coûte de la forme (D631) :
-/// il s'arrête quand il n'en a plus. Rend le nombre de trouvailles.
+/// il s'arrête quand il n'a plus de quoi en payer une (D1564). Rend le nombre de trouvailles.
 #[allow(clippy::too_many_arguments)]
 pub fn reperer(
     d: &Donnees,
@@ -236,7 +236,11 @@ pub fn reperer(
     occasions.sort_by(|a, b| a.0.total_cmp(&b.0));
     for (le_long, occasion) in occasions {
         if etat.points_interet.len() >= r.max
-            || forme - r.fatigue_pct * f64::from(trouvailles) <= 0.0
+            || crate::equipage::epuise(
+                d,
+                crate::equipage::Competence::Cartographie,
+                forme - r.fatigue_pct * f64::from(trouvailles),
+            )
         {
             return trouvailles;
         }
@@ -527,6 +531,46 @@ mod tests {
         let (longues, avec, spots) = sorties(600.0);
         println!("60 km : {avec} sorties sur {longues} avec un spot, {spots} spots");
         assert!(longues >= 20 && avec * 100 >= longues * 75);
+    }
+
+    /// D1564 (un joueur, 23/12 : « Savanah, même épuisée, continue à trouver des conteneurs un peu partout ») : quelques
+    /// secondes à la base lui rendaient un dixième de point, assez pour une trouvaille de plus à chaque sortie. Il lui faut
+    /// maintenant de quoi payer la trouvaille.
+    #[test]
+    fn savanah_epuisee_ne_trouve_plus_rien() {
+        let d = donnees();
+        let base = avec_charly().position(d);
+        let trouvees = |forme: f64, repos_s: i64| -> u32 {
+            let (mut parties, mut spots) = (0, 0);
+            for i in 0..60_i64 {
+                let depart = T0 + i * 5_003;
+                let angle = i as f64 * 0.7;
+                let mut etat = avec_charly_a(depart - repos_s);
+                etat.equipage.get_mut("charly").unwrap().forme = forme;
+                let action = Action::Deplacer {
+                    flotte: 0,
+                    x: base[0] + 600.0 * angle.cos(),
+                    y: base[1] + 600.0 * angle.sin(),
+                };
+                if jouer(&mut etat, &action, depart).is_err() {
+                    continue;
+                }
+                let arrivee = etat.flottes[0].trajet.as_ref().unwrap().arrivee;
+                crate::temps::avancer_avec(d, &mut etat, arrivee + 1);
+                parties += 1;
+                spots += etat.points_interet_vus;
+                assert!(crate::equipage::forme_a(d, &etat, "charly", arrivee + 1) >= 0.0);
+            }
+            assert!(parties >= 20, "{parties}");
+            spots
+        };
+        // Épuisée, puis une minute à la base ; et juste au-dessous du prix d'une trouvaille.
+        assert_eq!(trouvees(0.0, 0), 0);
+        assert_eq!(trouvees(0.0, 60), 0);
+        assert_eq!(trouvees(d.flottes.interet.fatigue_pct - 0.5, 0), 0);
+        // De quoi en payer une : une par sortie au plus.
+        let une = trouvees(d.flottes.interet.fatigue_pct, 0);
+        assert!(une > 0 && une <= 60, "{une}");
     }
 
     /// D813 : après une tempête, Savanah qui passe à portée de la zone balayée y repère un trésor, une fois.

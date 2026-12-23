@@ -329,6 +329,8 @@ pub fn jouer(
         .iter()
         .map(|objet| combat::profil_tourelle(d, objet, &mut stock))
         .collect();
+    // D1548 : les modules de tir des lignes.
+    crate::perimetre::regler(d, cible, &mut tours);
     // D986 : les tourelles louées à Open Security.
     tours.extend(
         crate::locations::tourelles(cible, instant)
@@ -396,6 +398,7 @@ pub fn jouer(
     // D1112 : la colonie, au modèle commun des structures, à son niveau.
     let mut colonie = Profil::structure(d, crate::structures::COLONIE, cible.niveau_base());
     colonie.souder(d, tours, defense);
+    colonie.pv /= crate::perimetre::recu(d, cible);
     profils.push(colonie);
     // D1454 : le bouclier dôme allumé est touché le premier.
     let devant = crate::dome::devant(cible);
@@ -522,6 +525,7 @@ pub fn subir(d: &Donnees, etat: &mut EtatBase, combat: &Combat) {
     etat.degats_pct = (100.0 - issue.base_apres_pct).clamp(0.0, 100.0);
     etat.bouclier_pv = (etat.bouclier_pv - issue.bouclier_pct).max(0.0);
     combat::consommer_tourelles(d, etat);
+    crate::perimetre::user(d, etat);
     for (objet, quantite) in &issue.pille {
         let pris = quantite.min(etat.stock(objet));
         etat.ajouter(objet, -pris);
