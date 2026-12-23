@@ -65,3 +65,26 @@ Deux tons à bords francs dans la couleur de l’armée, numéro d’engin au po
 **Mesures** (D1704 et D1705) : 15 scènes contrôlées, au plus 0,1 % des relevés contre un mur. 50 combats au hasard, soit 2 126 vues : 5 plans vides et 2 sujets absents, contre 5 et 6 avant sur les mêmes combats. Temps par image : + 0,5 à 0,7 ms environ (9 à 13 ms en 1366 × 768, RTX 2080 Super), même écart en qualité 3. Croiseur : 9° et 13° par seconde au plus. Décor gardé en mémoire : 3,95 % de pixels différents au pire (mêlée de la Capitale), contre 2,65 % avant, seulement à l’instant des éclairs. Vu en 1366 × 768, 1024 × 768, 390 × 844 et 844 × 390. Jamais vu sur un petit PC ni sur un vrai téléphone.
 
 **État** : en local (branche `rendu-3d`), pas envoyé. Aspect à valider par Preda.
+
+## D1706 — Replay 3D : la fleur de lys et le gothique français futuriste (23/12/2026)
+
+**Demande de Preda** : « met une fleurs de lys plutot qu'une courronne, c'est le symbole de preda, et essaye une esteticité gothique française mais toujours en restant dans le domaine scifi / futuriste. »
+
+- **Emblème** : la fleur de lys remplace la couronne partout dans le replay (Marines, véhicules, vaisseaux, portes, pointes des flèches). Règle générale : tout insigne de la Fondation est une fleur de lys, jamais une couronne.
+- **Style** : ogives, flèches, pinacles, arcs-boutants, roses et vitraux, toujours en métal et en lumière. Les vitraux sont de l’énergie : bleu froid, un ambre et un rubis de loin en loin ; ils s’éteignent quand l’ouvrage brûle. Toujours pas de pierre, de créneaux, d’escaliers ni d’or.
+- **Marines** : heaume à croix de lumière, écu à fleur de lys sur l’épaulière gauche, sac dorsal en petite chapelle à trois pinacles. **Véhicules** : ogives sur les jupes, échappements en tuyaux d’orgue. **Croiseur** : arcs-boutants entre le pont et la crête, trois flèches inclinées.
+- **Colonie** : portail à voussures sous une rose, entre deux flèches ; arcs-boutants autour du dôme ; combles aigus sur une partie des logements ; pylônes du bouclier en lanternes.
+- **Métropole** : chaque tour finit en flèche ou en pinacles ; quatre portails ; trois flèches maîtresses étayées d’arcs-boutants.
+- **Capitale** : une façade de cathédrale (deux tours, grande rose, trois portails), une nef à arcs-boutants et vitraux, et une fleur de lys géante au sommet du donjon, à la place des douze pointes de bronze. Le donjon est moins haut, pour tenir sous son bouclier.
+- **Autres ouvrages**, par touches : Superviseur (arcs-boutants au pied, hautes baies ; le globe reste), bastion (lys aux portes et sur les pointes, toujours bas), Résidences (une flèche par pile), Arsenal, Usine, Mine, Raffinerie, barrage. Le camp du marché noir n’a pas l’emblème.
+- Pièces communes dans `cinema-gothique.js`.
+
+Ne concerne que le replay de combat : ni les scènes animées des bâtiments, ni les sprites de la carte.
+
+## D1707 — Replay 3D : une ville en feu reste lisible (23/12/2026)
+
+La suie noircissait un ouvrage presque d’un bloc et on ne voyait plus son architecture. Elle vient maintenant en plaques et en coulées ; le métal clair et l’emblème restent visibles jusqu’à l’effondrement.
+
+**Mesures** (D1706 et D1707) : 15 scènes contrôlées, au plus 0,1 % des relevés contre un mur. 75 combats au hasard, soit 2 955 vues : 5 plans vides et 2 sujets absents. Temps par image à 0,5 ms près celui de D1705 (Capitale 13,6 contre 13,1 ms, Métropole 11,1 contre 11,0, colonie 9,5 contre 9,4 en 1366 × 768, RTX 2080 Super) ; qualité 3 : 8 à 11 ms. La Métropole demande 0,2 s de plus à préparer. Vu en 1366 × 768, 1024 × 768, 390 × 844 et 844 × 390. Jamais vu sur un petit PC ni sur un vrai téléphone.
+
+**État** : en local (branche `rendu-3d`), pas envoyé. Aspect à valider par Preda.
