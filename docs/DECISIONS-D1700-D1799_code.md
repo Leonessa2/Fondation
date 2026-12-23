@@ -182,4 +182,4 @@ La suie noircissait un ouvrage presque d’un bloc et on ne voyait plus son arch
 
 **Ancien replay** (repli sans 3D : `replay.html`, `replay.js` et ses images, 11,6 Mo sur le serveur) : gardé. Il n'est téléchargé que par les appareils sans 3D.
 
-**État** : en local sur `rendu-3d`, **pas envoyé**. L'accord du 23/12 ne valait que pour D1701 à D1709.
+**État** : envoyé sur le site de test le 23/12 avec l'accord de Preda (« Envoie sur le test », pour D1710 seulement). Rien en production. Aspect à valider par Preda, et chargement à essayer sur un vrai petit PC et un vrai téléphone.
