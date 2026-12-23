@@ -353,6 +353,7 @@ const LEGER = [
   ['s*uRayon*.24', 's*uRayon*.48'],
   ['for(int y=-2;y<=1;y++)for(int x=-2;x<=1;x++){vec2 u=vU+(vec2(x,y)+.5)*e;', 'for(int y=0;y<2;y++)for(int x=0;x<2;x++){vec2 u=vU+(vec2(x,y)-.5)*e;'],
   ['CREUX .52', 'CREUX .74'],
+  ['const bool FIN=true;', 'const bool FIN=false;'],
   ['PENTE 1.', 'PENTE 1.45'],
   ['LISERE 0.', 'LISERE .30'],
   ['for(int i=0;i<8;i++)a+=', 'for(int i=0;i<4;i++)a+='],

@@ -33,6 +33,12 @@ export class Effets {
   }
   /** Un feu qui dure : à rappeler à chaque image tant qu'il brûle ; il s'éteint seul. */
   feu(cle, p, s, al = 1) { let o = this.foyers.get(cle); if (!o) { o = this.a({ k: 2, co: 6, p: [...p], s0: s, s1: s, c: [.8, .75, .7], al: .01, vie: 1e9, rot: 0, bt: this.r() * 64, boucle: 20 + this.r() * 8 }); this.foyers.set(cle, o); } o.p = [...p]; o.s0 = o.s1 = s; o.veut = al; o.vu = .12; if (this.r() < .05) this.lumiere([p[0], p[1] + s * .4, p[2]], 1.6 + s * 3, [6, 2.3, .5], .30); if (this.r() < .10) this.a({ k: 0, p: [p[0] + (this.r() - .5) * s * .5, p[1] + s * .5, p[2]], v: [.25, .5 + this.r() * .6, (this.r() - .5) * .3], f: .4, s0: .020, s1: .012, c: [8, 3, .6], vie: 1.4 }); }
+  /** D1719 (Preda : « il y a du feu sur une tour qui rend mal ») : la flamme d'un brûleur, haute de h, posée sur son bec p. Une langue fine, bleue au pied,
+   *  jaune puis orange, qui penche et tremble ; elle ne fume pas. t : l'heure. */
+  bec(p, h, t) {
+    const v = .88 + .12 * Math.sin(t * 9.1) * Math.sin(t * 3.7); for (let i = 0; i < 11; i++) { const u = i / 10, q = u * h * v, o = Math.sin(t * 13 - u * 6) * .055 * u * h + Math.sin(t * 7.3 - u * 4) * .04 * u * h, a = 1 - u * .72, c = u < .12 ? [1.2, 2.0, 5.0] : [6.4 * a, 3.3 * a * (1 - u * .55), .75 * a * (1 - u)]; this.a({ k: 0, p: [p[0] + .30 * h * u ** 1.6 + o, p[1] + q, p[2] + o * .6], s0: h * (.075 + .16 * Math.sin(Math.PI * Math.min(1, u * .82 + .12)) * (1 - u * .35)), s1: h * .08, c, vie: 5e-4 }); }
+    if (this.r() < .06) this.lumiere([p[0], p[1] + h * .5, p[2]], 1.2 + h * 2.2, [4.4, 2.0, .5], .30);
+  }
   /** Mottes et filets de terre lancés d'un impact. */
   mottes(p, r, n, c) { for (let i = 0; i < n; i++) { const a = this.r() * 6.283, e = .75 + this.r() * .75, v = (2.2 + this.r() * 4.6) * Math.sqrt(r); this.a({ k: 4, etin: 2, p: [p[0], p[1] + .03, p[2]], v: [Math.cos(a) * Math.cos(e) * v, Math.sin(e) * v, Math.sin(a) * Math.cos(e) * v], g: 6.5, f: .5, s0: r * (.05 + this.r() * .06), s1: r * .13, c: c || this.sable.map((x) => x * .42), al: .95, vie: .7 + this.r() * .7, m: this.r() }); } }
   acide(p, r = .3) { for (let i = 0; i < 3; i++) this.a({ k: 2, co: 3, p: [p[0] + (this.r() - .5) * r, p[1] + .05, p[2] + (this.r() - .5) * r], v: [(this.r() - .5) * .8, .5, (this.r() - .5) * .8], f: 2, s0: r * .5, s1: r * 1.25, c: [1, 1, 1], al: .7, vie: .7 + this.r() * .4 }); this.etincelles(p, 12, 2.2, [1.4, 5, .5], .014); this.lumiere(p, 2.2, [1.5, 7, .8], .45); this.brule(p[0], p[2], r * 1.05, .42, .06); }

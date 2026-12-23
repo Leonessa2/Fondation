@@ -14,7 +14,7 @@ import type { Flotte } from '../types/Flotte';
 import type { VueBase } from '../types/VueBase';
 import { jeu, niveauCouveeStructure, nomObjet, publics } from './base.svelte';
 import { niveauAge, niveauDe, niveauMaxCouvee } from './couvees';
-import { apports, estA, nomFlotte } from './flottes';
+import { apports, estA, ficheVaisseau, nomFlotte } from './flottes';
 import { dureeJeuReel, nombre, remplir } from './format';
 import { campDuJoueur, modeleUnite, nomTrain } from './rapport';
 import { titreStructure } from './villes';
@@ -219,8 +219,9 @@ const DESSIN_MODELE: Record<string, string> = {
 function unitesReplay(vue: VueBase, combat: Combat) {
   return combat.unites.map((u, i) => {
     const type = DESSIN_REPLAY[u.genre] ?? u.genre;
-    const modele = type === 'tank' ? DESSIN_MODELE[modeleUnite(vue, combat, i) ?? ''] : undefined;
-    return { camp: u.camp === 'assaillant' ? 'A' : 'D', type, modele };
+    const vehicule = type === 'tank' ? (modeleUnite(vue, combat, i) ?? '') : '';
+    // D1719 : le type d'attaque de son châssis donne à son tir son départ, son trajet et son impact.
+    return { camp: u.camp === 'assaillant' ? 'A' : 'D', type, modele: DESSIN_MODELE[vehicule], attaque: ficheVaisseau(vehicule)?.attaque };
   });
 }
 

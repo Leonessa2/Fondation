@@ -51,7 +51,7 @@ export function socle() { const m = new Atelier(); m.dalle(ngone(8, .070, .3927)
  *  Barrage, aux deux bouts de la crête, loin du pan qui saute, tournées vers l'aval (f). Les autres ouvrages n'en ont pas. */
 const pans = (L, r, y) => L.map((a) => [a, r, y]), ORDRE = [0, 1, 0], POSTES = {
   colonie: { k: 1, L: pans([153, 207, 99, 261, 54, 306], 1.318, .1565) },
-  fort: { k: 1.42, L: pans([144, 216, 0], .61, .345) },
+  fort: { k: 1.42, L: pans([144, 216, 0], .755, .296) },
   superviseur: { k: 1.55, L: pans([210, 150, 270, 90, 330, 30], .925, .085) },
   metropole: { k: 1.36, s: 1, L: pans([172.5, 142.5, 232.5, 82.5, 262.5, 352.5], 1.378, .264) },
   capitale: { k: 1.46, s: 1, L: pans([157.5, 202.5, 112.5, 247.5, 67.5, 292.5], 1.408, .215) },
@@ -156,7 +156,7 @@ export class Salve {
   eclate(o) { const { B, r } = this, E = B.e, p = o.p, ec = B.e.ech || 1; E.explose(p, .62, { sol: 0, noir: 1, eclats: 1.5 }); E.lueur(p, 1.15 * ec, [7, 5.6, 3.6], .10); E.a({ k: 3, p: [...p], ax: o.d, s0: .15, s1: 2.0 * ec, c: [1.4, 1.2, .9], al: .5, vie: .40 }); E.flash = Math.max(E.flash, .10); for (let i = 0; i < 7; i++) { const a = r() * 6.283, v = .8 + r() * 1.7; E.debris.push({ p: [...p], v: [o.d[0] * 1.6 + Math.cos(a) * v, o.d[1] + r() * 1.6, o.d[2] * 1.6 + Math.sin(a) * v], a: r() * 6, w: (r() - .5) * 13, s: .030 + r() * .035, t: 0, vie: 4, m: (r() * 3) | 0, traine: true }); } B.son('explosion'); }
   /** Il a passé : le bouclier s'illumine, le toit s'ouvre, ou l'engin encaisse. */
   frappe(o) {
-    const { B } = this, E = B.e, s = B.s, p = o.P[3]; if (o.n && s.dome && !s.dome.tt) { B.touche({ b: { n: o.n }, p, camp: o.camp, f: 1.25, vrai: 1 }); const w = plus(p, o.n, .10); E.explose(w, .72, { sol: 0, noir: 0 }); E.a({ k: 3, p: [...w], ax: o.n, s0: .3, s1: 3.6, c: [.9, 2.4, 4.4], al: .55, vie: .55 }); E.lumiere(plus(p, o.n, .5), 9, [8, 14, 22], .5); }
+    const { B } = this, E = B.e, s = B.s, p = o.P[3]; if (o.n && s.dome && !s.dome.tt) { B.touche({ b: { n: o.n, part: .12 }, p, camp: o.camp, c: [13, 8, 4], f: 1.6, vrai: 1 }); const w = plus(p, o.n, .10); E.explose(w, .72, { sol: 0, noir: 0 }); E.a({ k: 3, p: [...w], ax: o.n, s0: .3, s1: 3.6, c: [.9, 2.4, 4.4], al: .55, vie: .55 }); E.lumiere(plus(p, o.n, .5), 9, [8, 14, 22], .5); }
     else if (o.m && !o.toit) { const m = o.m, sol = !m.air && !m.fixe; B.touche({ b: { m }, p, camp: o.camp, f: 1.5, vrai: 1 }); E.explose(p, 1.0, { sol: sol ? 1 : 0 }); }
     else { const y = o.n ? [p[0] * .4 + s.x * .6, s.y + s.h * .35, p[2] * .4 + s.z * .6] : p; E.explose(y, 1.15, { sol: 0 }); E.fumee(y, .5, 3, 1, 1.1, 5, .5); B.son('explosion'); }
     E.secousse = Math.min(1, E.secousse + .22);

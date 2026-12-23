@@ -1,6 +1,6 @@
 # Décisions D1700 à D1799 — Code
 
-> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1719.
+> Plage ouverte le 22/12/2026, D1400–D1499 étant pleine (PROVISOIRE, à confirmer par Preda). Prochaine décision : D1720.
 
 ## D1700 — Replay 3D : personne dans les murs, et une vraie rupture du bouclier (22/12/2026)
 
@@ -376,5 +376,46 @@ Mines, raffineries, usines, résidences : aucune, tout passe. L'Arsenal et le Re
 **Contrôles** : « Essaim contre ta base » et « Bastion », sans contre-mesures ni type, identiques à avant octet pour octet ; 15 combats joués en entier sans erreur (dont 9 écrits exprès ; 2 vues vides et 3 plans sans leur sujet, défauts déjà connus) ; personne dans les murs (salve sur un bastion, assauts d'un Superviseur et d'une Métropole) ; décor gardé en mémoire : 0,27 % de pixels différents au pire ; pas de ralentissement mesuré sur la Capitale ; vu en 1366 × 768, 1024 × 768 (dont qualité basse) et 390 × 844, par les données telles que le jeu les envoie.
 
 **Reste** : les règles ci-dessus ; essai sur un vrai petit PC et un vrai téléphone ; construction complète du client à refaire avant un envoi.
+
+**État** : enregistré en local. Pas envoyé : tout nouvel envoi sur le site de test demande l'accord de Preda. Aspect à valider par Preda.
+
+## D1719 — Replay 3D : bouclier en énergie, un effet par type d'attaque, tirs arrêtés par les murs, bastion redessiné (23/12/2026)
+
+**Demandes de Preda (23/12)**
+1. « il y a des laser qui traverse des murs c'est pas realiste. il y a du feu sur une tour qui rend mal. il faut different effet pour chaque type d'attaque les deux tour cote a cote sur le barrage je trouve pas sa super. j'aime pas trop le bouclier hexagonal, je preferai qui soit energetique, qu'on resente bien chaque impacte quand c'est des gros tirs qui font bcp de degat, et au contraire qu'il vassile plus legerement quand c'est des petite frappe. le bouclier doit etre trés soigner. »
+2. « les tourelle du bastion sont vraiment trop disproportionner, il faudra retravailler son esteticité »
+
+**Bouclier**
+- Plus aucun hexagone (ni plaque de verre, refusée avant) : une membrane d'énergie parcourue de filaments, bleue, puis violette, puis rouge à mesure qu'elle s'use.
+- Il répond à la force du tir. Petite frappe : une étincelle, à peine un frisson. Gros tir : éclat, arcs jusqu'aux émetteurs, onde qui traverse tout le bouclier et le déforme.
+- La rupture le déchire en lambeaux d'énergie. Le Superviseur garde son enceinte ouverte en haut.
+
+**Tirs et murs**
+- Chaque ouvrage a une carte exacte de ses murs et de ses toits (`cinema-murs.js`), calculée au chargement. Un rayon s'arrête au premier mur, au sol ou au bouclier, et l'impact se voit là.
+- Une tourelle dont la vue est bouchée passe la main à une autre, ou vise un autre ennemi qu'elle voit ; sinon elle ne tire pas.
+- Mesuré sur les vrais triangles des modèles (nouvel outil `outils/modeles3d/tirs.mjs`) : 64 tirs sur 1 806 à travers un mur avant, 0 après.
+
+**Un effet par type d'attaque** (départ, trajet, impact ; complète D1718)
+
+| Type | À l'image |
+|---|---|
+| Normale | rafale de traçantes courtes, ricochets |
+| Perçante | laser fin et bref, à la couleur du camp, métal fondu à l'impact |
+| Siège | obus en cloche, traînée de fumée, explosion |
+| Magique (UV) | rayons violets enroulés, cible irradiée |
+| Chaos | trois boules de feu qui zigzaguent, flammes collées à la cible |
+| Héros | lumière qui se rassemble, trait d'or, onde |
+
+- Les véhicules aussi : `unitesReplay` (`client/src/lib/combat.svelte.ts`) donne maintenant le type d'attaque du châssis quand son modèle est connu. Pour les autres et pour les tourelles, le rapport ne le dit pas encore (voir D1718).
+
+**Ouvrages**
+- Bastion redessiné : étoile à cinq saillants bas, parapets, tours sur les courtines, deux portes, cour avec blindés et fret, donjon à passerelle vitrée. Il porte la même tourelle que les autres ouvrages, à une taille crédible ; les quatre énormes canons rouges sont retirés.
+- Barrage : une tourelle sur chaque tour d'ancrage, une au milieu de la crête. Quand un combat compte plus de tourelles que de places, elles partagent un emplacement au lieu de se serrer, sur tous les ouvrages.
+- Feu sur une tour : la torchère brûle d'une petite flamme de brûleur, sans fumée noire ; les incendies prennent sur de vrais toits plats, loin des tours, des mâts et des canons.
+- Tourelles et contre-mesures portent les couleurs de leur ouvrage.
+
+**Contrôles** : 0 tir à travers un mur sur 2 088 à la dernière passe (colonie, Métropole, Capitale, barrage, mine, raffinerie, résidences et Superviseur vus lors des passes précédentes, 0 aussi) ; aucune unité dans un mur sur les ouvrages ; combats tirés au sort et écrits exprès sans erreur (quelques plans vides ou sans leur sujet, déjà présents avant là où la comparaison a été faite) ; tous les modèles se construisent ; types du client sans erreur ; décor gardé en mémoire : 1,24 % de pixels différents au pire, lueur d'une explosion au sol. Vu en 1366 × 768 (données telles que le jeu les envoie), 1024 × 768 et 390 × 844, et en qualité la plus basse. Vitesse : calcul d'une image 3,6 ms contre 3,9 avant (médiane, bastion) ; au total, pas d'écart net, la machine étant occupée par ailleurs.
+
+**Reste** : essai sur un vrai petit PC et un vrai téléphone ; construction complète du client à refaire avant un envoi.
 
 **État** : enregistré en local. Pas envoyé : tout nouvel envoi sur le site de test demande l'accord de Preda. Aspect à valider par Preda.
