@@ -1,12 +1,14 @@
 // D1463 : les modèles 3D du replay de combat, tirés des sculptures en champ de distance :
 //  - créatures et gardes : outils/unites-replay.html (mêmes formes, même animation : une matrice par forme et par image) ;
 //  - la colonie, elle, est montée au chargement depuis D1494 (client/public/combat/cinema-colonie.js) : plus aucun fichier à fabriquer.
-// Écrit client/public/combat/m3/<nom>.bin.   usage : node outils/modeles3d/modeles3d.mjs [noms…]
+// Écrit client/public/combat/m3/<nom>.bin et <nom>_haut.bin (D1710 : compact.mjs, lus par cinema-lecture.js).   usage : node outils/modeles3d/modeles3d.mjs [noms…]
 import { createServer } from 'node:http';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { simplifie } from './simplifie.mjs';
+import { but, compacte, ecrit as range } from './compact.mjs';
+import { deplie } from '../../client/public/combat/cinema-lecture.js';
 import { ESSAIM } from './essaim.mjs';
 import { patte, unites } from './unites.mjs';
 import { gestes } from './gestes.mjs';
@@ -58,24 +60,22 @@ const LISTE = [() => creature('gru', .0078, 26000, 3200), () => creature('ail', 
 const edge = (html, image) => new Promise((ok, non) => { let ferme, to; const fin = async (e, r) => { clearTimeout(to); srv.close(); await ferme?.(); e ? non(e) : ok(r); };
   const srv = createServer((q, s) => { if (q.method === 'POST') { const b = []; q.on('data', (x) => b.push(x)); q.on('end', () => { s.end('ok'); const t = Buffer.concat(b).toString(); t.startsWith('RESULTAT') ? fin(null, JSON.parse(t.slice(8))) : fin(Error(t.slice(0, 4000))); }); } else if (q.url === '/image' && image) s.end(readFileSync(image)); else if (q.url === '/') { s.setHeader('content-type', 'text/html;charset=utf-8'); s.end(html); } else { s.statusCode = 404; s.end(); } });
   srv.listen(0, '127.0.0.1', () => { ferme = ouvre('http://127.0.0.1:' + srv.address().port + '/', { angle: 'vulkan' }); to = setTimeout(() => fin(Error('délai dépassé')), 540000); }); });
-const demi = new DataView(new ArrayBuffer(4)), f16 = (v) => { demi.setFloat32(0, v); const x = demi.getUint32(0), s = (x >> 16) & 0x8000; let e = ((x >> 23) & 255) - 112, m = (x >> 13) & 1023; if (e <= 0) return s; if (e > 30) { e = 30; m = 1023; } return s | (e << 10) | m; };
+const DOSSIER = SORTIE + '/', tete = (os) => os && { n: os.n, total: os.total, clips: os.clips };
 const BR = Number(process.env.BROUILLON) || 1;
 async function ecrit(o) { const t0 = Date.now(); if (BR > 1) o = { ...o, pas: o.pas * BR, tri: Math.round(o.tri / BR), bas: Math.round(o.bas / BR) };
   const r = await edge(PAGE.replace('/*OPTS*/', () => JSON.stringify({ u: o.u, ent: o.ent, min: o.min, max: o.max, pas: o.pas, ao: o.ao, tex: o.tex })).replace('/*GLSL*/', () => JSON.stringify(o.glsl)).replace('<!--IMAGE-->', o.tex ? '<img id="T" src="/image">' : ''), o.tex?.src);
   const F = (k) => { const b = Buffer.from(r[k], 'base64'); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); }, a = F('a'), b = F('b'), c = F('c'), d = F('d'), ib = Buffer.from(r.i, 'base64'), idx = new Uint32Array(ib.buffer.slice(ib.byteOffset, ib.byteOffset + ib.length)), n = r.n;
   const pos = new Float32Array(n * 3), att = new Float32Array(n * 4); for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) pos[i * 3 + j] = a[i * 4 + j]; att[i * 4] = a[i * 4 + 3] * 3; att[i * 4 + 1] = o.os ? c[i * 4] * 2 : 0; att[i * 4 + 2] = o.os ? c[i * 4 + 1] * 2 : 0; att[i * 4 + 3] = b[i * 4 + 3] * .8; }
-  const haut = simplifie(pos, att, 4, idx, o.tri, o.os ? .02 : .004), basse = simplifie(pos, att, 4, haut, o.bas, o.os ? .02 : .004);
+  const haut = simplifie(pos, att, 4, idx, o.tri, o.os ? .02 : .004);
   const num = new Int32Array(n).fill(-1), ordre = []; for (const i of haut) if (num[i] < 0) { num[i] = ordre.length; ordre.push(i); } const nv = ordre.length;
   const mil = [0, 1, 2].map((i) => (o.min[i] + o.max[i]) / 2), dem = Math.max(...[0, 1, 2].map((i) => (o.max[i] - o.min[i]) / 2)) * 1.02, V = Buffer.alloc(nv * 20), q = (v, m) => Math.max(-m, Math.min(m, Math.round(v * m))), u8 = (v) => Math.max(0, Math.min(255, Math.round(v * 255)));
   ordre.forEach((i, k) => { const p = k * 20; for (let j = 0; j < 3; j++) { V.writeInt16LE(q((pos[i * 3 + j] - mil[j]) / dem, 32767), p + j * 2); V.writeInt8(q(b[i * 4 + j], 127), p + 8 + j); V[p + 12 + j] = u8(Math.sqrt(Math.max(0, c[i * 4 + j]))); } V[p + 6] = u8(c[i * 4 + 3]); V[p + 11] = u8(b[i * 4 + 3]) >> 1; V[p + 15] = Math.round(a[i * 4 + 3]); V[p + 16] = d[i * 4]; V[p + 17] = d[i * 4 + 1]; V[p + 18] = u8(d[i * 4 + 2]); });
-  const big = nv > 65535, ix = (t) => { const T = big ? new Uint32Array(t.length) : new Uint16Array(t.length); t.forEach((i, k) => { T[k] = num[i]; }); return Buffer.from(T.buffer); };
-  const B = [V, ix(haut), ix(basse)]; if (o.os) { const T = new Uint16Array(o.os.F.length); o.os.F.forEach((v, i) => { T[i] = f16(v); }); B.push(Buffer.from(T.buffer)); }
-  const pad = (x) => Buffer.concat([x, Buffer.alloc((4 - x.length % 4) % 4)]), P = B.map(pad), tete = { nv, big, mil, dem, haut: haut.length, bas: basse.length, os: o.os && { n: o.os.n, total: o.os.total, clips: o.os.clips }, tailles: P.map((x) => x.length), bruts: B.map((x) => x.length) };
-  const j = pad(Buffer.from(JSON.stringify(tete) + ' '.repeat(3))), l = Buffer.alloc(4); l.writeUInt32LE(j.length); const f = Buffer.concat([l, j, ...P]); writeFileSync(join(SORTIE, o.nom + '.bin'), f);
-  console.log(o.nom.padEnd(14), `grille ${r.dim.join('×')}, ${r.tri} triangles -> ${haut.length / 3} et ${basse.length / 3}, ${nv} sommets, ${(f.length / 1024).toFixed(0)} Ko, ${((Date.now() - t0) / 1000).toFixed(0)} s`); }
+  // D1710 : la forme légère, la forme fine et les gestes, rangés par compact.mjs
+  const ligne = range(DOSSIER, o.nom, compacte({ V, I: haut.map((i) => num[i]), F: o.os ? o.os.F : null, mil, dem, os: tete(o.os) }, but(o.nom)));
+  console.log(`grille ${r.dim.join('×')}, ${r.tri} triangles -> ${ligne}, ${((Date.now() - t0) / 1000).toFixed(0)} s`); }
 /** Les gestes seuls : la forme ne change pas, on remplace les matrices dans le fichier. */
-function gestesSeuls(o) { const p = join(SORTIE, o.nom + '.bin'), b = readFileSync(p), l = b.readUInt32LE(0), t = JSON.parse(b.subarray(4, 4 + l).toString().replace(/\0+$/, '')); if (t.os.n !== o.os.n) throw Error(o.nom + ' : la sculpture a changé, tout refaire'); let d = 4 + l; const G = t.tailles.slice(0, 3).map((n) => { const s = b.subarray(d, d + n); d += n; return s; }), T = new Uint16Array(o.os.F.length); o.os.F.forEach((v, i) => { T[i] = f16(v); }); const pad = (x) => Buffer.concat([x, Buffer.alloc((4 - x.length % 4) % 4)]), q = pad(Buffer.from(T.buffer)); t.os = { n: o.os.n, total: o.os.total, clips: o.os.clips }; t.tailles[3] = q.length; t.bruts[3] = T.length * 2; const j = pad(Buffer.from(JSON.stringify(t) + '   ')), h = Buffer.alloc(4); h.writeUInt32LE(j.length); writeFileSync(p, Buffer.concat([h, j, ...G, q])); console.log(o.nom, o.os.total, 'images', (q.length / 1024).toFixed(0) + ' Ko'); }
+function gestesSeuls(o) { const lit = (n) => { const b = readFileSync(DOSSIER + n + '.bin'); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); }, r = deplie(lit(o.nom), lit(o.nom + '_haut')); if (r.os.n !== o.os.n) throw Error(o.nom + ' : la sculpture a changé, tout refaire'); console.log(range(DOSSIER, o.nom, compacte({ V: r.V, I: Array.from(r.I), F: o.os.F, mil: r.mil, dem: r.dem, os: tete(o.os) }, but(o.nom))), o.os.total, 'images'); }
 /** D1488 : le squelette seul du Marine ; sa forme est montée en pièces dures par client/public/combat/cinema-marine.js. */
-function squelette(o) { const rep = Object.assign(OS_MARINE.slice(), { os: OS_MARINE }), { clips, F } = gestes(o.nom, null, rep, null), T = new Uint16Array(F.length); F.forEach((v, i) => { T[i] = f16(v); }); const pad = (x) => Buffer.concat([x, Buffer.alloc((4 - x.length % 4) % 4)]), q = pad(Buffer.from(T.buffer)), total = F.length / 12 / rep.length, j = pad(Buffer.from(JSON.stringify({ nv: 0, big: false, mil: [0, 0, 0], dem: 1, haut: 0, bas: 0, os: { n: rep.length, total, clips }, tailles: [0, 0, 0, q.length], bruts: [0, 0, 0, T.length * 2] }) + '   ')), h = Buffer.alloc(4); h.writeUInt32LE(j.length); writeFileSync(join(SORTIE, o.nom + '.bin'), Buffer.concat([h, j, q])); console.log(o.nom, rep.length, 'os,', total, 'images', (q.length / 1024).toFixed(0) + ' Ko'); }
+function squelette(o) { const rep = Object.assign(OS_MARINE.slice(), { os: OS_MARINE }), { clips, F } = gestes(o.nom, null, rep, null), total = F.length / 12 / rep.length; console.log(range(DOSSIER, o.nom, compacte({ V: new Uint8Array(0), I: [], F, mil: [0, 0, 0], dem: 1, os: { n: rep.length, total, clips } }, but(o.nom))), rep.length, 'os,', total, 'images'); }
 const veut = process.argv.slice(2), seuls = veut[0] === 'gestes'; if (seuls) veut.shift();
 for (const f of LISTE) { const o = f(); if (!veut.length || veut.includes(o.nom)) { if (o.squelette) squelette(o); else if (seuls) { if (o.os) gestesSeuls(o); } else await ecrit(o); } }

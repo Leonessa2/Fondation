@@ -11,24 +11,39 @@ export const COUPS = 24;
 export function passe(c, n) { const d = Math.acos(Math.max(-1, Math.min(1, c[0] * n[0] + c[1] * n[1] + c[2] * n[2]))) / Math.PI; return .10 + 1.35 * Math.pow(d, .80) + .13 * Math.sin(c[0] * 5.1 + c[1] * 3.3 - c[2] * 4.2 + 1) * Math.sin(-c[0] * 3.7 + c[1] * 4.9 + c[2] * 2.6 + 2); }
 /** Le bord du trou à l'instant T, dans la direction `a` autour du point percé. */
 export function bord(T, a, n) { const u = nrm(Math.abs(n[1]) > .9 ? [n[1], -n[0], 0] : [-n[2], 0, n[0]]), v = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]], P = (d) => [0, 1, 2].map((i) => Math.cos(d) * n[i] + Math.sin(d) * (Math.cos(a) * u[i] + Math.sin(a) * v[i])); let p = 0, q = 3.1; for (let i = 0; i < 9; i++) { const m = (p + q) / 2; if (passe(P(m), n) < T) p = m; else q = m; } return P(p); }
-/** D1709 : la forme de la coque. Une demi-sphère pour presque tout ; une ogive à étages pour un ouvrage très haut. f : [hauteur sur rayon, resserrement vers
- *  le haut, étages], n : une direction, dont la composante y est la hauteur sur la coque (0 au sol, 1 au sommet). Même calcul dans les programmes. */
-const DOME = [1, 0], ss = (x) => { const t = Math.max(0, Math.min(1, x / .9)); return t * t * (3 - 2 * t); };
-export function point(n, f = DOME) { const k = 1 - f[1] * ss(n[1]); return [n[0] * k, n[1] * f[0], n[2] * k]; }
+/** D1710 : la forme de la coque. Une demi-sphère pour presque tout. Pour un ouvrage très haut, un contour : un profil tourné autour de l'axe, qui
+ *  suit l'ouvrage de près au lieu de le coiffer d'un dôme. K : le profil, [rayon, hauteur] en tailles de l'ouvrage, du sol vers le haut ; R : le rayon
+ *  du bouclier, dans la même unité ; E : les hauteurs où passe un anneau de lumière ; ouvert : une enceinte, sans toit. Une direction n reste ce qui
+ *  repère un point : sa composante y dit où l'on est le long du profil (0 au sol, 1 en haut), le reste dit de quel côté. */
+const NP = 56, S0 = -.07;
+export function contour(K, R, { E = [], ouvert = 0 } = {}) {
+  let P = K.map((p) => p.map((v) => v / R)); for (let k = 0; k < 2; k++) { const Q = [P[0]]; for (let i = 0; i + 1 < P.length; i++) { const a = P[i], c = P[i + 1]; Q.push([a[0] * .75 + c[0] * .25, a[1] * .75 + c[1] * .25], [a[0] * .25 + c[0] * .75, a[1] * .25 + c[1] * .75]); } Q.push(P[P.length - 1]); P = Q; }
+  const s1 = ouvert ? .92 : 1, d = (a, c) => Math.hypot(c[0] - a[0], c[1] - a[1]); let L = 0; for (let i = 0; i + 1 < P.length; i++) L += d(P[i], P[i + 1]);
+  P.unshift([P[0][0], P[0][1] + L * S0 / s1]); L *= (s1 - S0) / s1; const T = new Float32Array(NP * 4), pas = L / (NP - 1); let i = 0, u = 0; // des points à égale distance le long du profil, le premier sous terre
+  for (let k = 0; k < NP; k++) { const but = Math.min(L - 1e-6, k * pas); while (i + 2 < P.length && u + d(P[i], P[i + 1]) < but) { u += d(P[i], P[i + 1]); i++; } const w = Math.min(1, (but - u) / (d(P[i], P[i + 1]) || 1)); T[k * 4] = P[i][0] + (P[i + 1][0] - P[i][0]) * w; T[k * 4 + 1] = P[i][1] + (P[i + 1][1] - P[i][1]) * w; }
+  for (let k = 0; k < NP; k++) { const a = Math.max(0, k - 1) * 4, c = Math.min(NP - 1, k + 1) * 4, x = T[c] - T[a], y = T[c + 1] - T[a + 1], l = Math.hypot(x, y) || 1; T[k * 4 + 2] = y / l; T[k * 4 + 3] = -x / l; } if (!ouvert) { T[(NP - 1) * 4 + 2] = 0; T[(NP - 1) * 4 + 3] = 1; }
+  const f = { T, s1, L, ouvert, h: 0, E: [] }; for (let k = 0; k < NP; k++) f.h = Math.max(f.h, T[k * 4 + 1]); f.E = E.map((y) => { let k = 0; while (k < NP - 1 && T[k * 4 + 1] < y / R) k++; return S0 + (k / (NP - 1)) * (s1 - S0); }); return f;
+}
+const lis = (s, f) => { const x = Math.max(0, Math.min(NP - 1.001, ((s - S0) / (f.s1 - S0)) * (NP - 1))), k = Math.floor(x) * 4, w = x - Math.floor(x), T = f.T; return [0, 1, 2, 3].map((q) => T[k + q] + (T[k + 4 + q] - T[k + q]) * w); };
+/** Le point de la coque dans la direction n, en rayons. */
+export function point(n, f) { if (!f) return n; const p = lis(n[1], f), h = Math.hypot(n[0], n[2]) || 1; return [(n[0] / h) * p[0], p[1], (n[2] / h) * p[0]]; }
 /** La normale de la coque dans la direction n. */
-export function normale(n, f = DOME) { const t = Math.max(0, Math.min(1, n[1] / .9)), k = 1 - f[1] * ss(n[1]), dk = -f[1] * 6 * t * (1 - t) / .9; return nrm([n[0] * f[0], n[1] * k - (1 - n[1] * n[1]) * dk, n[2] * f[0]]); }
-/** Où est un point (x, y, z, en rayons, depuis le centre) par rapport à la coque : [1 dessus, moins dedans, plus dehors ; la direction]. */
-export function situe(x, y, z, f = DOME) { const l = Math.hypot(x, y, z) || 1e-6; if (f[0] === 1 && !f[1]) return [l, [x / l, y / l, z / l]]; const h = Math.hypot(x, z), g = (q) => { const s = Math.max(-1, Math.min(1, y / q / f[0])); return h / q - Math.sqrt(1 - s * s) * (1 - f[1] * ss(s)); }; let a = Math.max(Math.abs(y) / f[0], h * .2, 1e-4), b = l * 3 + .1; for (let i = 0; i < 22; i++) { const m = (a + b) / 2; if (g(m) > 0) a = m; else b = m; } const s = Math.max(-1, Math.min(1, y / b / f[0])), q = Math.sqrt(1 - s * s), v = h || 1; return [b, [(x / v) * q, s, (z / v) * q]]; }
-/** Une coque à étages : à chaque étage son nombre de cellules, pour qu'elles restent régulières jusqu'en haut. Mêmes sommets que `coque`. */
-export function ogive(f, fin = 1) {
-  const V = [], I = [], prof = (s) => [Math.sqrt(Math.max(0, 1 - s * s)) * (1 - f[1] * ss(s)), s * f[0]], E = [-.07, ...f[2], .992], NB = [64, 48, 32, 18].map((q) => Math.round(q * fin)); let n = 0, g = 11;
-  const met = (a, s) => { const q = Math.sqrt(Math.max(0, 1 - s * s)); return [Math.cos(a) * q, s, Math.sin(a) * q]; }, cel = (c, P) => { g = (g * 16807) % 2147483647; const h = g / 2147483647; V.push(...c, ...c, 0, h); for (const p of P) V.push(...p, ...c, 1, h); for (let i = 0; i < P.length; i++) I.push(n, n + 1 + ((i + 1) % P.length), n + 1 + i); n += P.length + 1; };
-  for (let b = 0; b + 1 < E.length; b++) { const N = NB[b], s0 = E[b], s1 = E[b + 1], da = 6.283185 / N, L = [s0]; // les rangées : leur hauteur suit la largeur des cellules
-    for (let s = s0; s < s1 - 1e-5;) { const w = prof(s)[0] * da * .866; let t = s; for (let i = 0; i < 60; i++) { t += .0025; const A = prof(s), B = prof(Math.min(t, 1)); if (Math.hypot(B[0] - A[0], B[1] - A[1]) >= w) break; } L.push(t); s = t; }
-    const m = L.length - 1, z = (q) => { const x = Math.max(0, Math.min(m, q)) / m * m, i = Math.min(m - 1, Math.floor(x)), v = L[i] + (L[i + 1] - L[i]) * (x - i); return s0 + (v - s0) * (s1 - s0) / (L[m] - s0); };
-    for (let j = 0; j <= m; j++) for (let i = 0; i < N; i++) { const a = (i + (j % 2) * .5) * da, P = [[0, 2 / 3], [-.5, 1 / 3], [-.5, -1 / 3], [0, -2 / 3], [.5, -1 / 3], [.5, 1 / 3]].map(([x, y]) => [a + x * da, z(j + y)]); cel(met(a, (z(j + 1 / 3) + z(j - 1 / 3)) / 2), P.map(([x, s]) => met(x, s))); } }
-  const e = E[E.length - 1]; cel([0, 1, 0], Array.from({ length: 24 }, (_, i) => met(-i / 24 * 6.283185, e)));
-  return { V: new Float32Array(V), I: new Uint16Array(I) };
+export function normale(n, f) { if (!f) return n; const p = lis(n[1], f), h = Math.hypot(n[0], n[2]) || 1; return nrm([(n[0] / h) * p[2], p[3], (n[2] / h) * p[2]]); }
+/** À quelle distance de la coque est un point (x, y, z depuis le centre, en rayons ; négatif : dedans), et au droit de quelle direction. */
+export function situe(x, y, z, f) {
+  const l = Math.hypot(x, y, z) || 1e-6; if (!f) return [l - 1, [x / l, y / l, z / l]]; const h = Math.hypot(x, z) || 1e-6, T = f.T; let m = 1e9, s = 0, dd = 0;
+  for (let k = 0; k < NP - 1; k++) { const a = k * 4, ux = T[a + 4] - T[a], uy = T[a + 5] - T[a + 1], w = Math.max(0, Math.min(1, ((h - T[a]) * ux + (y - T[a + 1]) * uy) / (ux * ux + uy * uy || 1))), X = h - T[a] - ux * w, Y = y - T[a + 1] - uy * w, d = Math.hypot(X, Y); if (d < m) { m = d; s = S0 + ((k + w) / (NP - 1)) * (f.s1 - S0); dd = X * uy - Y * ux; } }
+  if (f.ouvert && (dd < 0 || y > f.h)) m = 9; else if (dd < 0) m = -m; const q = Math.sqrt(Math.max(0, 1 - s * s)); return [m, [(x / h) * q, s, (z / h) * q]];
+}
+/** La coque d'un contour : ses rangées de cellules suivent le profil, et leur nombre suit le tour, pour rester régulières. Mêmes sommets que `coque`. */
+export function gaine(f, fin = 1) {
+  const V = [], I = [], W = .092 / fin, ray = (s) => lis(s, f)[0], nb = (r) => Math.max(9, Math.round(6.283185 * r / W)), haut = f.ouvert ? f.s1 : .985, met = (a, s) => { const q = Math.sqrt(Math.max(0, 1 - s * s)); return [Math.cos(a) * q, s, Math.sin(a) * q]; }; let n = 0, g = 11;
+  const cel = (c, P) => { g = (g * 16807) % 2147483647; const h = g / 2147483647; V.push(...c, ...c, 0, h); for (const p of P) V.push(...p, ...c, 1, h); for (let i = 0; i < P.length; i++) I.push(n, n + 1 + ((i + 1) % P.length), n + 1 + i); n += P.length + 1; }, k = (f.s1 - S0) / f.L;
+  for (let s0 = S0; s0 < haut - 1e-4;) { const r0 = ray(s0), N = nb(r0), da = 6.283185 / N, L = [s0]; let s = s0; while (s < haut - 1e-4) { const r = ray(s); if (L.length > 1 && (r < r0 * .74 || r > r0 * 1.35)) break; s = Math.min(haut, s + Math.max(.004, r * da * .866 * k)); L.push(s); }
+    const m = L.length - 1, s1 = L[m], z = (q) => { const x = Math.max(0, Math.min(m, q)), i = Math.min(m - 1, Math.floor(x)); return L[i] + (L[i + 1] - L[i]) * (x - i); };
+    for (let j = 0; j <= m; j++) for (let i = 0; i < N; i++) { const a = (i + (j % 2) * .5) * da; cel(met(a, (z(j + 1 / 3) + z(j - 1 / 3)) / 2), [[0, 2 / 3], [-.5, 1 / 3], [-.5, -1 / 3], [0, -2 / 3], [.5, -1 / 3], [.5, 1 / 3]].map(([x, y]) => met(a + x * da, z(j + y)))); }
+    s0 = s1; }
+  if (!f.ouvert) cel([0, 1, 0], Array.from({ length: 24 }, (_, i) => met((-i / 24) * 6.283185, haut))); return { V: new Float32Array(V), I: new Uint16Array(I) };
 }
 /** La coque : par sommet, sa direction, celle du milieu de sa cellule, sa place dans la cellule (0 au milieu, 1 au bord), un tirage. f : finesse. */
 export function coque(f = 15, bas = -.13) {
@@ -42,23 +57,30 @@ export function coque(f = 15, bas = -.13) {
     C.sort((a, b) => an(a) - an(b)); s = (s * 16807) % 2147483647; const h = s / 2147483647; V.push(...c, ...c, 0, h); for (const q of C) V.push(...q, ...c, 1, h); for (let i = 0; i < C.length; i++) I.push(n, n + 1 + i, n + 1 + ((i + 1) % C.length)); n += C.length + 1; }
   return { V: new Float32Array(V), I: new Uint16Array(I) };
 }
+/** Les coups, comme le programme les attend : leur place sur la coque, leur âge, leur force. */
+const LIEUX = new Float32Array(COUPS * 4), FORCES = new Float32Array(COUPS);
+export function places(C, f) { for (let i = 0; i < COUPS * 4; i += 4) { LIEUX[i + 3] = C[i + 3]; if (!(C[i + 3] > 0)) continue; const l = Math.hypot(C[i], C[i + 1], C[i + 2]) || 1, p = point([C[i] / l, C[i + 1] / l, C[i + 2] / l], f); LIEUX[i] = p[0]; LIEUX[i + 1] = p[1]; LIEUX[i + 2] = p[2]; FORCES[i >> 2] = l; } return { uCoups: LIEUX, uCoupsF: FORCES }; }
 /** Ce qu'un coup fait à la surface en un point de direction N : la hauteur de l'onde, la lueur du cœur, l'éclat des cellules. */
-const ONDE = `uniform vec4 uCoups[${COUPS}];uniform vec4 uC;uniform vec2 uForme;uniform vec3 uEtages;
-vec3 surC(vec3 n){float k=1.-uForme.y*smoothstep(0.,.9,n.y);return vec3(n.x*k,n.y*uForme.x,n.z*k);}
-vec3 norC(vec3 n){float t=clamp(n.y/.9,0.,1.),k=1.-uForme.y*t*t*(3.-2.*t),dk=-uForme.y*6.6667*t*(1.-t);return normalize(vec3(n.x*uForme.x,n.y*k-(1.-n.y*n.y)*dk,n.z*uForme.x));}
-vec3 onde(vec3 N0,vec3 C0){vec3 r=vec3(0.),N=surC(N0),Ce=surC(C0);for(int i=0;i<${COUPS};i++){vec4 q=uCoups[i];if(q.w<=0.||q.w>1.)continue;float f=length(q.xyz);vec3 n=surC(q.xyz/f);float d=length(N-n)*uC.w,e=length(Ce-n)*uC.w,a=1.-q.w,R=q.w*(2.2+3.4*f),l=(d-R)/(.16+.30*q.w);r.x+=exp(-l*l)*a*a*f;r.y+=exp(-d*d*(3.2-1.7*f))*a*a*a*f;r.z+=exp(-e*(1.35-.55*f))*a*a*f*(1.-smoothstep(R*.9,R*1.15+.2,e));}return r;}
+const RONDE = `vec3 surC(vec3 n){return n;}vec3 norC(vec3 n){return n;}
+`, PROFIL = `uniform vec4 uProfil[${NP}];uniform vec3 uEtages;uniform vec2 uForme;
+vec4 profC(float s){float x=clamp((s+.07)/(uForme.x+.07),0.,.9999)*${NP - 1}.;int i=int(x);return mix(uProfil[i],uProfil[i+1],x-float(i));}
+vec3 surC(vec3 n){vec4 p=profC(n.y);vec2 a=n.xz/max(length(n.xz),1e-5);return vec3(a.x*p.x,p.y,a.y*p.x);}
+vec3 norC(vec3 n){vec4 p=profC(n.y);vec2 a=n.xz/max(length(n.xz),1e-5);return normalize(vec3(a.x*p.z,p.w+1e-5,a.y*p.z));}
+`;
+const ONDE = `uniform vec4 uCoups[${COUPS}];uniform float uCoupsF[${COUPS}];uniform vec4 uC;
+vec3 onde(vec3 N0,vec3 C0){vec3 r=vec3(0.),N=surC(N0),Ce=surC(C0);for(int i=0;i<${COUPS};i++){vec4 q=uCoups[i];if(q.w<=0.||q.w>1.)continue;float f=uCoupsF[i];vec3 n=q.xyz;float d=length(N-n)*uC.w,e=length(Ce-n)*uC.w,a=1.-q.w,R=q.w*(2.2+3.4*f),l=(d-R)/(.16+.30*q.w);r.x+=exp(-l*l)*a*a*f;r.y+=exp(-d*d*(3.2-1.7*f))*a*a*a*f;r.z+=exp(-e*(1.35-.55*f))*a*a*f*(1.-smoothstep(R*.9,R*1.15+.2,e));}return r;}
 `;
 const PASSE = `uniform vec3 uFaille;
 float passe(vec3 c){return .10+1.35*pow(acos(clamp(dot(c,uFaille),-1.,1.))/3.14159,.80)+.13*sin(dot(c,vec3(5.1,3.3,-4.2))+1.)*sin(dot(c,vec3(-3.7,4.9,2.6))+2.);}
 `;
-export const BOUCLIER_V = V + ONDE + PASSE + `layout(location=0)in vec3 aP;layout(location=1)in vec3 aC;layout(location=2)in vec2 aE;uniform mat4 uVP;uniform float uTombe,uTps,uForce;out vec3 vP,vN;flat out vec3 vC;out float vE;flat out vec2 vH;
+const sommet = (forme) => V + forme + ONDE + PASSE + `layout(location=0)in vec3 aP;layout(location=1)in vec3 aC;layout(location=2)in vec2 aE;uniform mat4 uVP;uniform float uTombe,uTps,uForce;out vec3 vP,vN;flat out vec3 vC;out float vE;flat out vec2 vH;
 void main(){vN=aP;vC=aC;vE=aE.x;float h=aE.y,u=-9.;vec3 w=onde(aP,aC),nP=norC(aP),sP=surC(aP),p=sP*uC.w*(1.+.0016*(1.-aE.x)*sin(uTps*1.3+h*40.))+nP*(-.10*w.y+.050*w.x);
   /* D1702 : la coque se gonfle au passage du bord. Derrière lui, une cellule sur trois se détache : un hexagone de lumière, creux, qui
      s'écarte, monte et rétrécit. Ce n'est pas un éclat : rien ne pèse, rien ne tombe. */
   if(uTombe>0.){u=uTombe-passe(aC);float v=max(u-.03,0.),r=fract(h*13.);float ub=uTombe-passe(aP);p+=nP*uC.w*(.030*exp(-pow((ub+.05)*8.,2.))+.0035*sin(uTps*75.+aP.y*30.)*smoothstep(-.45,-.05,ub)*step(ub,0.));
     if(h>.64&&v>0.){vec3 c=surC(aC)*uC.w;p=c+(p-c)*(1.-.80*smoothstep(.05,1.,v*(.75+.5*r)));p+=norC(aC)*(.8+1.5*r)*v+vec3(0.,.75*v*v,0.)+.16*v*vec3(sin(uTps*3.1+h*50.),0.,cos(uTps*2.7+h*31.));}}
   vP=uC.xyz+p;vH=vec2(h,u);gl_Position=uVP*vec4(vP,1.);}`;
-export const BOUCLIER_F = F + COMMUN + ONDE + PASSE + `in vec3 vP,vN;flat in vec3 vC;in float vE;flat in vec2 vH;uniform sampler2D uProf,uFond;uniform vec2 uEcran;uniform float uForce,uTombe,uDos;uniform mat4 uV;out vec4 o;
+const surface = (forme, etages, fin) => F + COMMUN + forme + ONDE + PASSE + `in vec3 vP,vN;flat in vec3 vC;in float vE;flat in vec2 vH;uniform sampler2D uProf,uFond;uniform vec2 uEcran;uniform float uForce,uTombe,uDos;uniform mat4 uV;out vec4 o;
 /* du bruit sans grain : lu dans une image déjà réduite */
 vec4 lis(vec3 p,vec3 w,float l){return textureLod(uBruit,p.yz,l)*w.x+textureLod(uBruit,p.xz,l)*w.y+textureLod(uBruit,p.xy,l)*w.z;}
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
@@ -91,9 +113,7 @@ void main(){vec2 uv=gl_FragCoord.xy/uEcran;float prof=texture(uProf,uv).r,z=-(uV
   I+=fil*vi*(.040+.46*pied+.30*f+.75*ba+.30*re)+halo*vi*(.030+.16*pied)+re*vi*.050+ba*.040;
   I+=pied*(.10+.30*cr)+sol*.75+smoothstep(.16,.0,s)*.9;
   I+=w.x*(.42+2.2*fil+.7*halo)+w.z*(.34+1.5*fil+.4*h)+al*(.05+.25*fil);
-  // D1709 : les étages d'une haute coque : à chaque anneau de la tour, un cerceau de lumière où courent des impulsions ; entre eux, le champ monte en filets
-  float et=0.;if(uEtages.x>0.){float py=N.y*uForme.x*uC.w,fy=max(fwidth(py),1e-4),aa=atan(N.z,N.x)/6.28318;for(int i=0;i<3;i++){float d=abs(N.y-uEtages[i])*uForme.x*uC.w,co=fract(aa*(i==1?-3.:3.)+t*(.13+.05*float(i)));et+=(smoothstep(.030+fy,.010,d)*1.05+.34*exp(-d*7.5))*(.50+.95*pow(co,7.))+.10*exp(-max(uEtages[i]-N.y,0.)*uForme.x*uC.w*.9)*step(N.y,uEtages[i]);}
-    float mo=fract(N.y*2.6-t*.16+h2(vec2(floor(aa*48.),5.))),fi2=smoothstep(.42,.5,abs(fract(aa*48.)-.5));et+=fi2*.20*pow(mo,5.)*smoothstep(0.,.10,N.y);et*=vi*(1.-.5*mo*0.);I+=et*.95;}
+  float et=0.;${etages}
   float bc=w.y*3.4+fi*1.25+et*.10;
   vec3 c=c0*I+c1*bc+c1*max(I-.85,0.)*.55;
   // chaque cellule est une facette à peine inclinée : le ciel et le soleil s'y prennent
@@ -105,5 +125,10 @@ void main(){vec2 uv=gl_FragCoord.xy/uEcran;float prof=texture(uProf,uv).r,z=-(uV
     float q=smoothstep(0.,.12,uTombe),av=exp(u*4.6),pr=exp(u*30.),tr=floor(t*23.),cl=.40+.95*h2(vec2(tr,3.)),dc=acos(clamp(dot(N,uFaille),-1.,1.));vec3 el=vec3(.12,.60,1.);
     c=mix(c,vec3(.10,.50,1.10)*(dot(c,vec3(.36))+.03),clamp(av*1.3,0.,1.));c*=mix(1.,cl*(1.+.45*sin(vP.y*19.-t*46.)),q*.85);c*=1.-.85*step(h2(vec2(floor(t*13.+h*9.),h*31.)),.10*q+.50*av);
     float co=pow(.5+.5*sin(dc*26.+t*30.+h*2.),8.);c+=mix(c1,el,clamp(av*1.6,0.,1.))*fil*(.18*q*cl+.75*av+.55*co*q)+el*fil*2.2*pr+vec3(.45,.82,1.)*ec*(.9*q*cl+2.0*av)+el*halo*(.16*av+.22*co*q)+vec3(.55,.88,1.)*.9*pr*pr;}
-  if(uDos>.5)c*=.42;c*=smoothstep(0.,.16,nv)*.45+.55;A*=uTombe>0.?1.:smoothstep(.015,.085,nv);
+  if(uDos>.5)c*=.42;c*=smoothstep(0.,.16,nv)*.45+.55;${fin}A*=uTombe>0.?1.:smoothstep(.015,.085,nv);
   float teinte=clamp(I*.16+f*.10+.03,0.,.45);o=vec4((fo*k+c)*A,(k+(1.-k)*teinte)*A);}`;
+/** Les anneaux d'un contour : un cerceau de lumière au collet de la tour, à mi-hauteur et sous la tête, où courent des impulsions. */
+const ANNEAUX = `{float aa=atan(N.z,N.x)/6.28318,sy=N.y,ky=uForme.y*uC.w,fy=max(fwidth(sy)*ky,1e-4);for(int i=0;i<3;i++){if(uEtages[i]<=0.)continue;float d=abs(sy-uEtages[i])*ky,co=fract(aa*(i==1?-3.:3.)+t*(.13+.05*float(i)));et+=(smoothstep(.026+fy,.008,d)*.80+.24*exp(-d*9.))*(.50+.95*pow(co,7.));}et*=vi;I+=et*.9;}`;
+/** L'enceinte : ouverte en haut. Pas de bord net ni de flammes : ses dernières rangées s'éteignent cellule par cellule, en créneaux de lumière. */
+const CRETE = `if(uForme.x<.99){float r=1.-vC.y/uForme.x,v=r-.035-.20*fract(h*5.7)*(.85+.15*sin(t*(1.1+h)+h*40.)),k2=smoothstep(-.012,.020,v),bo=smoothstep(.07,0.,v)*k2;c=c*k2+c0*bo*(fil*.75+halo*.35);A*=k2;}`;
+export const BOUCLIER_V = sommet(RONDE), BOUCLIER_F = surface(RONDE, '', ''), CONTOUR_V = sommet(PROFIL), CONTOUR_F = surface(PROFIL, ANNEAUX, CRETE);

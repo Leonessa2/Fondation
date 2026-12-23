@@ -314,6 +314,24 @@ void main(){float cha=vD.z<9.?vD.z:fract(vD.z);vec2 s5,s6;vec3 gd=vec3(0.);vec3 
   if(uMucus.w>0.&&uRuine>0.&&uVille>0.){vec2 s7;vec3 g7=d3(2.,vL*uDens*2.3,w,s7);float bm=bordM(vP.xz)+(b.r-.5)*1.5+(c.g-.5)*.5-vH*.95,m7=smoothstep(-.05,.40,bm),bo=m7*smoothstep(.95,.2,bm);if(m7>0.){a=mix(a,mix(peauM(s7.x,s7.y,b.g),vec3(.260,.092,.118)*(.5+.6*s7.x),bo*.5),m7);gd=mix(gd,g7*1.1,m7);R=mix(R,.30+.2*(1.-s7.x),m7);M*=1.-m7;S=mix(S,vec3(.42,.060,.105)*(.2+.5*s7.y),m7);O=mix(O,clamp(.35+.8*s7.x,0.,1.),m7);e*=1.-m7;e+=vec3(.9,.10,.17)*s7.y*s7.y*m7*.10*pow(.5+.5*sin(bm*2.4-uTps*1.6+b.r*8.),6.);}}
   O*=O;if(uVille>0.&&haut>.9&&(vM==11||vM==26||vM==6&&vH<.02)){ /* D1709 : une cour reste une cour : le sable s'y pose par plaques, il ne la recouvre pas */ float sa=smoothstep(.50,.72,b.r*.62+texture(uBruit,vP.xz*.11).g*.40);a=mix(a,uTerre*.60*(.7+.6*c.r),sa*.62);R=mix(R,.94,sa);h*=1.-sa;}else ancre(a,gd,R,M,O,S,e,w,N);if(dedans&&gl_FrontFacing){o=vec4(brume(vec3(.006,.005,.004)+e,vP),1.);return;}Ng=N;N=relief(vP,N,vL*vK,gd);vec3 q=eclaire(vP,N,Vv,a,clamp(R,.05,1.),M,clamp(O,.06,1.),S)+e;o=sortie(q,vP);}`;
 
+/* D1710 : un seul programme pour toutes les matières se compile en neuf secondes sous Windows, et ce temps croît bien plus vite que le
+   nombre de matières. On le découpe donc : une version par sorte de modèle (uVille) et par famille de matières, que la carte graphique prépare
+   ensemble, et seulement si la scène s'en sert. Les triangles d'un modèle sont rangés dans l'ordre des familles (voir Moteur.modele). */
+const FAMILLES = { V: [[5, 13, 9, 6, 15, 7, 14, 10, 8], [12, 27, 21, 22, 23, 25], [11, 26, 16, 20, 17, 18, 19, 24]], E: [[5, 9, 13, 6, 7, 14, 15], [8, 10, 11, 12, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27]] };
+/** La famille d'une matière, pour un ouvrage ou pour un engin. */
+export const famille = (ville) => { const T = new Uint8Array(256); FAMILLES[ville > 0 ? 'V' : 'E'].forEach((L, k) => L.forEach((m) => (T[m] = k))); return T; };
+const garde = (f, L) => { const S = new Set(L); return f.replace(/vM==(\d+)/g, (m, n) => (S.has(+n) ? m : 'false')).replace(/vM!=(\d+)/g, (m, n) => (S.has(+n) ? m : 'true')); };
+/** Le texte d'un programme de modèle : 'machine|<uVille>|<famille>', 'herbe' ou 'vif'. */
+export function matiere(k) {
+  if (k === 'herbe') return garde(VIF_F, [20]); if (k === 'vif') return garde(VIF_F, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  const [, v, g, infeste] = k.split('|'); let f = MACHINE_F.replace('uniform float uVille,uSale,uJoint;', `const float uVille=${(+v).toFixed(1)};uniform float uSale,uJoint;`);
+  // un ouvrage ne se casse qu'en blocs, un engin qu'en pièces ; le mucus ne gagne que la colonie infestée
+  f = v > 0 ? f.replace('bool casse=vD.x>9.5', 'bool casse=false').replace('else if(casse){float tr', 'else if(false){float tr') : f.replace('if(vD.x>59.){ //', 'if(false){ //'); if (!infeste) f = f.replace('if(uMucus.w>0.&&uRuine>0.', 'if(false&&uRuine>0.');
+  return garde(f, FAMILLES[v > 0 ? 'V' : 'E'][g]);
+}
+/** Pour les petits appareils : moitié moins de lectures d'ombre et de lumières (les plus fortes sont rangées en tête). */
+export const allege = (f) => f.replace('for(int i=0;i<8;i++)a+=', 'for(int i=0;i<4;i++)a+=').replace('for(int i=0;i<8;i++)f+=', 'for(int i=0;i<4;i++)f+=').replace('return a*.125;', 'return a*.25;').replace('for(int i=0;i<8;i++){vec4 L=uLum[i];', 'for(int i=0;i<4;i++){vec4 L=uLum[i];');
+
 /* ------------------------------------------------------------------ fumées, flammes, traits */
 export const EFF_V = V + `layout(location=0)in vec4 iP;layout(location=1)in vec4 iX;layout(location=2)in vec4 iC;layout(location=3)in vec4 iK;uniform mat4 uVP,uV;uniform vec3 uOeil,uSoleil;out vec2 vU;out vec4 vC;flat out vec4 vK;out vec3 vP;out float vZ,vT;
 void main(){vT=iP.w;vec2 q=vec2[4](vec2(-1.,-1.),vec2(1.,-1.),vec2(-1.,1.),vec2(1.,1.))[gl_VertexID];vU=q;vC=iC;vK=iK;vec3 D=vec3(uV[0][0],uV[1][0],uV[2][0]),H=vec3(uV[0][1],uV[1][1],uV[2][1]),p=iP.xyz;int k=int(iK.x);
@@ -355,6 +373,8 @@ vec3 pt(vec2 u){ivec2 t=textureSize(uProf,0),i=clamp(ivec2(u*vec2(t)),ivec2(0),t
 void main(){vec2 e=1./vec2(textureSize(uProf,0)),vU=(floor(gl_FragCoord.xy)*2.+.5)*e; /* au centre d'un pixel, jamais entre deux : sinon le sol se couvre de bandes */ vec3 P=pt(vU);if(-P.z>70.){o=vec4(1.);return;}vec3 a=pt(vU+vec2(e.x,0.))-P,b=P-pt(vU-vec2(e.x,0.)),c=pt(vU+vec2(0.,e.y))-P,d=P-pt(vU-vec2(0.,e.y));bool ga=vU.x<e.x*1.5||(vU.x<1.-e.x*2.5&&abs(a.z)<abs(b.z)),ba=vU.y<e.y*1.5||(vU.y<1.-e.y*2.5&&abs(c.z)<abs(d.z));vec3 N=normalize(cross(ga?a:b,ba?c:d));
   ivec2 ij=ivec2(gl_FragCoord.xy)&3;float g=(float((ij.x*4+ij.y*7+(ij.x^ij.y)*3)&15)+.5)/16.*6.283,s=0.;float R=clamp(uRayon/(-P.z)/uProj.y*.5,.004,.10);for(int i=0;i<12;i++){float r=(float(i)+.5)/12.,t=g+float(i)*2.4;vec2 u=vU+vec2(cos(t)*uProj.y/uProj.x,sin(t))*r*R;if(any(lessThan(u,vec2(0.)))||any(greaterThan(u,vec2(1.))))continue;vec3 v=pt(u)-P;float l=dot(v,v);s+=max(dot(v,N)-.012*(-P.z)*.12,0.)/(l+.004)*smoothstep(uRayon*uRayon*2.2,0.,l);}
   o=vec4(clamp(1.-s*uRayon*.24,0.,1.));}`;
+/** D1710 : une planche de feu : la lumière en haut de l'image, l'épaisseur en bas. */
+export const FILM_F = F + `uniform sampler2D uC;out vec4 o;void main(){ivec2 p=ivec2(gl_FragCoord.xy);o=vec4(texelFetch(uC,p,0).rgb,texelFetch(uC,p+ivec2(0,textureSize(uC,0).x),0).r);}`;
 export const COMPO_F = F + `in vec2 vU;uniform sampler2D uC,uAo,uProf;uniform float uOn;out vec4 o;void main(){vec3 c=texture(uC,vU).rgb;if(uOn>0.){vec2 e=1./vec2(textureSize(uAo,0));float z=texture(uProf,vU).r,s=0.,w=0.;for(int y=-2;y<=1;y++)for(int x=-2;x<=1;x++){vec2 u=vU+(vec2(x,y)+.5)*e;float k=exp(-abs(texture(uProf,u).r-z)*6./(z*.08+.2));s+=texture(uAo,u).r*k;w+=k;}float a=w>0.?s/w:1.;a=.24+.76*a;c*=mix(vec3(1.),pow(vec3(a),vec3(1.12,1.18,1.24)),.90);}o=vec4(min(c,vec3(60.)),1.);}`;
 export const BAS_F = F + `in vec2 vU;uniform sampler2D uC;uniform float uSeuil;out vec4 o;void main(){vec2 e=1./vec2(textureSize(uC,0));vec3 s=vec3(0.);float W=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec3 c=min(texture(uC,vU+vec2(x,y)*e*1.5).rgb,vec3(40.));float w=(2.-abs(float(x)))*(2.-abs(float(y)));if(uSeuil>0.){float l=max(c.r,max(c.g,c.b));w/=1.+l*.25;c*=smoothstep(uSeuil*.5,uSeuil*2.2,l);}s+=c*w;W+=w;}o=vec4(s/W,1.);}`;
 export const HAUT_F = F + `in vec2 vU;uniform sampler2D uC,uD;uniform float uK;out vec4 o;void main(){vec2 e=1./vec2(textureSize(uC,0));vec3 s=vec3(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)s+=texture(uC,vU+vec2(x,y)*e).rgb*(2.-abs(float(x)))*(2.-abs(float(y)))/16.;o=vec4(s*uK+texture(uD,vU).rgb,1.);}`;

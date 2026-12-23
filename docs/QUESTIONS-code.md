@@ -47,3 +47,13 @@ Lesquels garder ou changer ?
 **Q-K340 · 22/12 · Qui vend les minerais rares (D1630).** Les processeurs, robots et machines de Gen III à V en demandent : titane, lithium, terres rares, uranium, or, platine et diamants. Les flottes en ramènent. PROVISOIRE : Coop Minière en vend aussi, cher, pour qui n'a pas de flotte. Garder ? Proposition : oui (deux voies partout).
 
 **Q-K342 · 23/12 · Les fenêtres de saut court (D1563).** Provisoire : une fenêtre de 3 à 4 h par jour vers chaque planète, un saut de 30 minutes environ au plus près, 2 à 3 h au plus loin. Est-ce le bon rythme pour le pillage, ou faut-il des fenêtres plus courtes ou plus nombreuses ?
+
+**Q-K343 · 23/12 · Les préparatifs de la première horde.** Les trois rapportent chacun 250 TX et coûtent moins : on les prend toujours tous, ce n'est pas un choix. Proposition : n'en laisser choisir que **deux sur trois**, avec la même prime. Rien n'est changé en attendant.
+
+**Q-K344 · RÉPONDU le 23/12 : « ok ». La saison et le jour seulement (D1584).** *Question d'origine : Elle court treize fois plus vite que les « min » et les « /h » du jeu (7 jours réels = 90 jours de jeu, D831) : deux joueurs neufs y ont vu une erreur. Proposition : n'écrire que la saison et le jour (« Printemps, J89 »). Rien n'est changé en attendant.*
+
+**Q-K345 · RÉPONDU le 23/12 : « ok ». L'épreuve de ligue garde la Façonneuse (D1585).** *Question d'origine : L'épreuve de ligue (à l'EDG, D1550) et la commande spéciale (page de la Façonneuse, D1636) posent toutes deux un casse-tête à la Façonneuse chaque semaine : la première donne des étoiles à la planète, la seconde des TX. Garder les deux, ou un seul ? Proposition : l'épreuve de ligue garde la Façonneuse ; les commandes spéciales restent à l'Assembleuse et au Constructeur.*
+
+**Q-K346 · RÉPONDU le 23/12 : « non ». Aucun avantage de jeu par planète ; ne pas le reproposer.** *Question d'origine : Le choix est définitif, mais Teide, Aliare et Celean ne diffèrent que par leur carte et leur minerai exotique. Leur donner à chacune un petit avantage de jeu, écrit au largage ? Proposition : oui, un seul par planète, léger, trouvé avec Preda.*
+
+**Q-K347 · 23/12 · Le bouclier du Superviseur.** Deux essais montrés à Preda (D1710) : (1) une paroi collée à la silhouette, socle et tour ; (2) une enceinte autour du socle, ouverte en haut, la tour dépasse. Proposition : l'essai 2, déjà en place (la tour reste visible, l'essai 1 garde une allure de cloche).

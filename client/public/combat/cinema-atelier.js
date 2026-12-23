@@ -13,8 +13,20 @@ export const T = [1, -1];
 export const ngone = (n, r, a0 = 0, k = 1) => Array.from({ length: n }, (_, i) => { const a = a0 + (i / n) * Math.PI * 2; return [Math.cos(a) * r, Math.sin(a) * r * k]; });
 export const cycle = (n, f) => { for (let i = 0; i < n; i++) f(i, (i / n) * Math.PI * 2); };
 
+/** Les coins et les arêtes d'un volume, à partir de ses faces : le même plan sert à toutes les boîtes, à tous les profils de n côtés. */
+const PLANS = new Map();
+const BOITE = [[0, 1, 2, 3], [7, 6, 5, 4], [0, 4, 5, 1], [2, 6, 7, 3], [1, 5, 6, 2], [3, 7, 4, 0]], PROFIL = new Map(), DALLE = new Map();
+function plan(F, nV) {
+  if (F.plan) return F.plan; let k = nV; for (const f of F) k += '|' + f; let p = PLANS.get(k); if (p) return (F.plan = p); const de = [], ar = new Map(), so = Array.from({ length: nV }, () => []), aretes = []; let q = 0;
+  for (const f of F) { de.push(q); f.forEach((v, i) => { ar.set(v * nV + f[(i + 1) % f.length], [q + i, q + ((i + 1) % f.length)]); so[v].push(q + i); }); q += f.length; }
+  for (const [c, a] of ar) { const v = (c / nV) | 0, w = c % nV; if (v > w) continue; const o = ar.get(w * nV + v); if (o) aretes.push([a[1], a[0], o[1], o[0]]); }
+  p = { de, n: q, aretes, coins: so.map((L, v) => [v, L]).filter(([, L]) => L.length > 2) }; PLANS.set(k, p); return (F.plan = p);
+}
 export class Atelier {
-  constructor() { this.P = []; this.N = []; this.E = []; this.I = []; this.os = 0; this.haut = 0; this.np = 0; this.m = null; }
+  /** D1710 : version légère, pour les petits appareils : les mêmes volumes, sans arêtes abattues, et des ronds à moins de côtés. */
+  static leger = 0;
+  constructor() { this.t = 12000; this.n = 0; this.V = new Float64Array(this.t * 7); this.M = new Uint8Array(this.t * 3); this.ti = 24000; this.ni = 0; this.J = new Uint32Array(this.ti); this.os = 0; this.haut = 0; this.np = 0; this.m = null; }
+  tri(a, b, c) { if (this.ni + 3 > this.ti) { this.ti *= 2; const J = new Uint32Array(this.ti); J.set(this.J); this.J = J; } const J = this.J; J[this.ni++] = a; J[this.ni++] = b; J[this.ni++] = c; }
   /** Un bâtiment entier : il s'écroulera d'un bloc. H : sa hauteur ; g : ce qui en tombe (0 à 1). */
   part(H, f, g) { const o = this.os, h = this.haut; this.np++; this.os = g === undefined ? 1 + ((this.np * 97) % 240) : 1 + Math.round(g * 250); this.haut = H; f(this); this.os = o; this.haut = h; return this; }
   /** Place ce que dessine f : p déplacement, a lacet, i inclinaison autour de z. */
@@ -26,53 +38,53 @@ export class Atelier {
     this.m = av;
     return this;
   }
-  som(p, n, mat, use) { this.P.push(...p); this.N.push(...n); this.E.push(mat, use, this.os, this.haut); }
+  som(p, n, mat, use) { this.sommet(p[0], p[1], p[2], n[0], n[1], n[2], mat, use); }
+  sommet(x, y, z, a, b, c, mat, use) {
+    if (this.n === this.t) { this.t *= 2; const V = new Float64Array(this.t * 7), M = new Uint8Array(this.t * 3); V.set(this.V); M.set(this.M); this.V = V; this.M = M; }
+    const V = this.V, M = this.M; let i = this.n * 7, j = this.n * 3; V[i++] = x; V[i++] = y; V[i++] = z; V[i++] = a; V[i++] = b; V[i++] = c; V[i] = this.haut; M[j++] = mat; M[j++] = use; M[j] = this.os; this.n++;
+  }
   /** Une face plane (sens direct vu de dehors). use : 1 sur une arête abattue (le métal y est à nu). */
   face(L, mat, use = 0) {
-    if (this.m) L = L.map(this.m);
-    let n = [0, 0, 0];
-    for (let i = 1; i < L.length - 1; i++) n = add(n, cross(sub(L[i], L[0]), sub(L[i + 1], L[0])));
-    if (len(n) < 1e-12) return;
-    n = nrm(n);
-    const d = this.P.length / 3;
-    L.forEach((p) => this.som(p, n, mat, use));
-    for (let i = 1; i < L.length - 1; i++) this.I.push(d, d + i, d + i + 1);
+    if (this.m) L = L.map(this.m); const n = L.length, o = L[0]; let x = 0, y = 0, z = 0, p = L[1];
+    for (let i = 1; i < n - 1; i++) { const q = L[i + 1], a = p[0] - o[0], b = p[1] - o[1], c = p[2] - o[2], d = q[0] - o[0], e = q[1] - o[1], f = q[2] - o[2]; x += b * f - c * e; y += c * d - a * f; z += a * e - b * d; p = q; }
+    let l = Math.sqrt(x * x + y * y + z * z); if (l < 1e-12) return; x /= l; y /= l; z /= l; const d = this.n;
+    for (let i = 0; i < n; i++) { const q = L[i]; this.sommet(q[0], q[1], q[2], x, y, z, mat, use); }
+    for (let i = 1; i < n - 1; i++) this.tri(d, d + i, d + i + 1);
   }
   /** Un volume convexe : V sommets, F faces (sens direct vu de dehors), b largeur du chanfrein. */
   solide(V, F, mat, b = 0.02, mats) {
-    const ar = {}, so = V.map(() => []);
-    F.forEach((f, k) => {
-      const l = f.length;
-      const Q = f.map((v, i) => {
-        const p = V[v], a = sub(V[f[(i + l - 1) % l]], p), d = sub(V[f[(i + 1) % l]], p), la = len(a) || 1e-9, ld = len(d) || 1e-9, si = Math.max(0.35, len(cross(nrm(a), nrm(d)))), e = Math.min(b / si, la * 0.32, ld * 0.32);
-        return add(add(p, a, e / la), d, e / ld);
-      });
-      this.face(Q, mats?.[k] ?? mat, 0);
-      f.forEach((v, i) => { const w = f[(i + 1) % l]; ar[v + '_' + w] = [Q[i], Q[(i + 1) % l]]; so[v].push(Q[i]); });
-    });
+    if (Atelier.leger) b = 0; const P = plan(F, V.length), Q = new Array(P.n); let q = 0;
+    for (let k = 0; k < F.length; k++) {
+      const f = F[k], l = f.length;
+      for (let i = 0; i < l; i++) {
+        const p = V[f[i]]; if (!b) { Q[q++] = p; continue; } const u = V[f[(i + l - 1) % l]], w = V[f[(i + 1) % l]], a = u[0] - p[0], c = u[1] - p[1], g = u[2] - p[2], d = w[0] - p[0], h = w[1] - p[1], j = w[2] - p[2], la = Math.sqrt(a * a + c * c + g * g) || 1e-9, ld = Math.sqrt(d * d + h * h + j * j) || 1e-9;
+        const X = (c * j - g * h) / (la * ld), Y = (g * d - a * j) / (la * ld), Z = (a * h - c * d) / (la * ld), si = Math.max(0.35, Math.sqrt(X * X + Y * Y + Z * Z)), e = Math.min(b / si, la * 0.32, ld * 0.32), r = e / la, s = e / ld;
+        Q[q++] = [p[0] + a * r + d * s, p[1] + c * r + h * s, p[2] + g * r + j * s];
+      }
+      this.face(Q.slice(P.de[k], q), mats?.[k] ?? mat, 0);
+    }
     if (!b) return;
-    for (const k in ar) { const [v, w] = k.split('_').map(Number); if (v > w) continue; const o = ar[w + '_' + v]; if (o) this.face([ar[k][1], ar[k][0], o[1], o[0]], mat, 1); }
+    for (const [i, j, k, l] of P.aretes) this.face([Q[i], Q[j], Q[k], Q[l]], mat, 1);
     const cen = moy(V);
-    so.forEach((L, v) => {
-      if (L.length < 3) return;
-      const m = moy(L), n = nrm(sub(V[v], cen)), u = nrm(sub(L[0], m)), t = cross(n, u), an = (q) => Math.atan2(dot(sub(q, m), t), dot(sub(q, m), u));
-      this.face(L.slice().sort((p, q) => an(p) - an(q)), mat, 1);
-    });
+    for (const [v, C] of P.coins) {
+      const L = C.map((i) => Q[i]), m = moy(L), n = nrm(sub(V[v], cen)), u = nrm(sub(L[0], m)), t = cross(n, u), A = L.map((p) => { const d = sub(p, m); return [Math.atan2(dot(d, t), dot(d, u)), p]; });
+      this.face(A.sort((p, q) => p[0] - q[0]).map((a) => a[1]), mat, 1);
+    }
   }
   /** Boîte : centre, demi-tailles ; t resserre le haut [x, z] ; d le décale ; mh matière du dessus. */
   boite(c, h, mat, { b = Math.min(...h) * 0.22, t = [0, 0], d = [0, 0], mh, a = 0, i = 0 } = {}) {
     return this.dans({ p: c, a, i }, () => {
       const [X, Y, Z] = h, x = X * (1 - t[0]), z = Z * (1 - t[1]);
       const V = [[-X, -Y, -Z], [X, -Y, -Z], [X, -Y, Z], [-X, -Y, Z], [-x + d[0], Y, -z + d[1]], [x + d[0], Y, -z + d[1]], [x + d[0], Y, z + d[1]], [-x + d[0], Y, z + d[1]]];
-      this.solide(V, [[0, 1, 2, 3], [7, 6, 5, 4], [0, 4, 5, 1], [2, 6, 7, 3], [1, 5, 6, 2], [3, 7, 4, 0]], mat, b, mh === undefined ? undefined : [mat, mh, mat, mat, mat, mat]);
+      this.solide(V, BOITE, mat, b, mh === undefined ? undefined : [mat, mh, mat, mat, mat, mat]);
     });
   }
   /** Profil [x, y] épaissi en z de z0 à z1 ; k0, k1 : échelle du profil à chaque bout. */
   profil(L, z0, z1, mat, { b = 0.015, k0 = 1, k1 = 1 } = {}) {
     if (aire(L) < 0) L = L.slice().reverse();
     if (z0 > z1) [z0, z1, k0, k1] = [z1, z0, k1, k0];
-    const n = L.length, V = [...L.map(([x, y]) => [x * k0, y * k0, z0]), ...L.map(([x, y]) => [x * k1, y * k1, z1])], av = L.map((_, i) => i), F = [av.slice().reverse(), av.map((i) => i + n)];
-    for (let i = 0; i < n; i++) { const j = (i + 1) % n; F.push([i, j, j + n, i + n]); }
+    const n = L.length, V = [...L.map(([x, y]) => [x * k0, y * k0, z0]), ...L.map(([x, y]) => [x * k1, y * k1, z1])], av = L.map((_, i) => i); let F = PROFIL.get(n);
+    if (!F) { F = [av.slice().reverse(), av.map((i) => i + n)]; for (let i = 0; i < n; i++) { const j = (i + 1) % n; F.push([i, j, j + n, i + n]); } PROFIL.set(n, F); }
     this.solide(V, F, mat, b);
     return this;
   }
@@ -80,20 +92,21 @@ export class Atelier {
   dalle(L, y0, y1, mat, { b = 0.015, k = 1, mh, c = [0, 0] } = {}) {
     if (aire(L) < 0) L = L.slice().reverse();
     const n = L.length, y = [Math.min(y0, y1), Math.max(y0, y1)], haut = L.map(([x, z]) => [c[0] + (x - c[0]) * k, c[1] + (z - c[1]) * k]), [A, B] = y1 >= y0 ? [L, haut] : [haut, L];
-    const V = [...A.map(([x, z]) => [x, y[0], z]), ...B.map(([x, z]) => [x, y[1], z])], av = L.map((_, i) => i), F = [av.slice(), av.map((i) => i + n).reverse()];
-    for (let i = 0; i < n; i++) { const j = (i + 1) % n; F.push([i, i + n, j + n, j]); }
+    const V = [...A.map(([x, z]) => [x, y[0], z]), ...B.map(([x, z]) => [x, y[1], z])], av = L.map((_, i) => i); let F = DALLE.get(n);
+    if (!F) { F = [av.slice(), av.map((i) => i + n).reverse()]; for (let i = 0; i < n; i++) { const j = (i + 1) % n; F.push([i, i + n, j + n, j]); } DALLE.set(n, F); }
     this.solide(V, F, mat, b, F.map((_, i) => (i === 1 && mh !== undefined ? mh : mat)));
     return this;
   }
   /** Tronc de cône de a (rayon ra) à b (rayon rb), bouts chanfreinés ; mc : matière du bout b. */
   cyl(a, b, ra, rb, n, mat, { bi = 0.12, mc } = {}) {
+    if (Atelier.leger) { bi = 0; if (n > 8) n = Math.max(8, Math.round(n * .6)); }
     const u = nrm(sub(b, a)), v = nrm(cross(u, Math.abs(u[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])), w = cross(u, v), e = Math.min(ra, rb) * bi, M = this.m || ((p) => p), o = M([0, 0, 0]);
     const an = [[a, ra - e], [add(a, u, e), ra], [add(b, u, -e), rb], [b, rb - e]];
-    const dir = (i) => { const t = (i / n) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); return [0, 1, 2].map((k) => v[k] * c + w[k] * s); };
+    const DI = Array.from({ length: n + 1 }, (_, i) => { const t = (i / n) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); return [v[0] * c + w[0] * s, v[1] * c + w[1] * s, v[2] * c + w[2] * s]; }), dir = (i) => DI[i];
     for (let k = e > 0 ? 0 : 1; k < (e > 0 ? 3 : 2); k++) {
-      const [A, R] = an[k], [B, S] = an[k + 1], d = this.P.length / 3, dl = len(sub(B, A)) || 1e-6;
+      const [A, R] = an[k], [B, S] = an[k + 1], d = this.n, dl = len(sub(B, A)) || 1e-6;
       for (let i = 0; i <= n; i++) { const q = dir(i), no = nrm(sub(M(nrm(add(q, u, (R - S) / dl))), o)); this.som(M(add(A, q, R)), no, mat, k === 1 ? 0 : 1); this.som(M(add(B, q, S)), no, mat, k === 1 ? 0 : 1); }
-      for (let i = 0; i < n; i++) { const p = d + i * 2; this.I.push(p, p + 2, p + 1, p + 2, p + 3, p + 1); }
+      for (let i = 0; i < n; i++) { const p = d + i * 2; this.tri(p, p + 2, p + 1); this.tri(p + 2, p + 3, p + 1); }
     }
     const L = (C, R) => Array.from({ length: n }, (_, i) => add(C, dir(i), R));
     if (ra - e > 1e-4) this.face(L(a, ra - e).reverse(), mat);
@@ -109,9 +122,9 @@ export class Atelier {
     if (sens < 0) q.forEach((L) => L.forEach((v, i) => { L[i] = [-v[0], -v[1], -v[2]]; }));
     const no = (j, i, dj, di) => { const v = q[j][i]; let s = [0, 0, 0]; for (const a of [j, j + dj]) for (const b of [i, (i + di + n) % n]) { const w = q[a]?.[b]; if (w && len(w) > 0.5 && dot(w, v) > vif) s = add(s, w); } return len(s) > 0.1 ? nrm(s) : v; };
     for (let j = 0; j < J; j++) for (let i = 0; i < n; i++) {
-      if (len(q[j][i]) < 0.5) continue; const k = (i + 1) % n, d = this.P.length / 3, M = typeof mat === 'function' ? mat(i, j) : mat;
+      if (len(q[j][i]) < 0.5) continue; const k = (i + 1) % n, d = this.n, M = typeof mat === 'function' ? mat(i, j) : mat;
       this.som(R[j][i], no(j, i, -1, -1), M, 0); this.som(R[j][k], no(j, i, -1, 1), M, 0); this.som(R[j + 1][k], no(j, i, 1, 1), M, 0); this.som(R[j + 1][i], no(j, i, 1, -1), M, 0);
-      if (sens < 0) this.I.push(d, d + 2, d + 1, d, d + 3, d + 2); else this.I.push(d, d + 1, d + 2, d, d + 2, d + 3);
+      if (sens < 0) { this.tri(d, d + 2, d + 1); this.tri(d, d + 3, d + 2); } else { this.tri(d, d + 1, d + 2); this.tri(d, d + 2, d + 3); }
     }
     const av = this.m; this.m = null; const M0 = mb ?? (typeof mat === 'function' ? mat(0, 0) : mat);
     [[0, 1], [J, 0]].forEach(([j, o], b) => { if (!bouts[b]) return; const L = R[j].slice(); this.face((sens < 0) === !!o ? L : L.reverse(), M0); });
@@ -146,7 +159,7 @@ export class Atelier {
     P.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const c = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), demi = (L) => { const h = []; for (const p of L) { while (h.length > 1 && c(h[h.length - 2], h[h.length - 1], p) <= 1e-9) h.pop(); h.push(p); } h.pop(); return h; }, H = [...demi(P), ...demi(P.slice().reverse())], n = H.length, no = H.map((p, i) => { const a = H[(i + n - 1) % n], b = H[(i + 1) % n]; return nrm([b[1] - a[1], a[0] - b[0], 0]); });
     let L = 0; const S = [0]; for (let i = 0; i < n; i++) { const a = H[i], b = H[(i + 1) % n]; L += Math.hypot(b[0] - a[0], b[1] - a[1]); S.push(L); } const av = this.haut;
     for (let i = 0; i < n; i++) { const j = (i + 1) % n, A = H[i], B = H[j], o = (p, q, e) => [p[0] + q[0] * e, p[1] + q[1] * e], bandes = [[[o(A, no[i], ep), z0], [o(A, no[i], ep), z1], [o(B, no[j], ep), z1], [o(B, no[j], ep), z0], no[i], no[j]], [[A, z1], [A, z0], [B, z0], [B, z1], no[i].map((v) => -v), no[j].map((v) => -v)], [[o(A, no[i], ep), z1], [A, z1], [B, z1], [o(B, no[j], ep), z1], [0, 0, 1], [0, 0, 1]], [[A, z0], [o(A, no[i], ep), z0], [o(B, no[j], ep), z0], [B, z0], [0, 0, -1], [0, 0, -1]]];
-      for (const [a, b, c2, e, na, nb] of bandes) { const d = this.P.length / 3, V = [a, b, c2, e].map(([p, z]) => [p[0], p[1], z]), f = dot(cross(sub(V[1], V[0]), sub(V[2], V[0])), na) > 0; V.forEach((p, k) => { this.haut = (part * (k < 2 ? S[i] : S[i + 1])) / L; this.som(p, k < 2 ? na : nb, 10, 0); }); if (f) this.I.push(d, d + 1, d + 2, d, d + 2, d + 3); else this.I.push(d, d + 2, d + 1, d, d + 3, d + 2); } }
+      for (const [a, b, c2, e, na, nb] of bandes) { const d = this.n, V = [a, b, c2, e].map(([p, z]) => [p[0], p[1], z]), f = dot(cross(sub(V[1], V[0]), sub(V[2], V[0])), na) > 0; V.forEach((p, k) => { this.haut = (part * (k < 2 ? S[i] : S[i + 1])) / L; this.som(p, k < 2 ? na : nb, 10, 0); }); if (f) { this.tri(d, d + 1, d + 2); this.tri(d, d + 2, d + 3); } else { this.tri(d, d + 2, d + 1); this.tri(d, d + 3, d + 2); } } }
     this.haut = av; return this;
   }
   /** Petites pièces au hasard sur un rectangle (origine, demi-axes u et v, normale n). */
@@ -171,20 +184,14 @@ export class Atelier {
   }
   /** Les tampons, au même format que m3/*.bin : position, usure, normale, occultation, couleur, matière, os. */
   fini() {
-    const n = this.P.length / 3;
-    let m = 0;
-    for (const v of this.P) m = Math.max(m, Math.abs(v));
-    const dem = m * 1.001, V = new ArrayBuffer(n * 20), d = new DataView(V);
-    for (let i = 0; i < n; i++) {
-      const p = i * 20;
-      for (let j = 0; j < 3; j++) { d.setInt16(p + j * 2, Math.round((this.P[i * 3 + j] / dem) * 32767), true); d.setInt8(p + 8 + j, Math.round(this.N[i * 3 + j] * 127)); d.setUint8(p + 12 + j, 128); }
-      d.setUint8(p + 6, this.E[i * 4 + 1] ? 255 : 0);
-      d.setInt8(p + 11, Math.round(127 * Math.min(1, 0.72 + 0.28 * Math.max(0, this.N[i * 3 + 1] + 0.6))));
-      d.setUint8(p + 15, this.E[i * 4]);
-      d.setUint8(p + 16, this.E[i * 4 + 2]);
-      d.setUint8(p + 17, Math.min(255, Math.round((this.E[i * 4] === 10 ? this.E[i * 4 + 3] : this.E[i * 4 + 3] / dem) * 255)));
+    const n = this.n, V = this.V, M = this.M; let m = 0; for (let i = 0, q = 0; i < n; i++, q += 7) m = Math.max(m, Math.abs(V[q]), Math.abs(V[q + 1]), Math.abs(V[q + 2]));
+    const dem = m * 1.001, T = new ArrayBuffer(n * 20), W = new Int16Array(T), B = new Uint8Array(T), k = 32767 / dem, r = (v) => Math.round(v * 127);
+    for (let i = 0, q = 0, p = 0; i < n; i++, q += 7, p += 20) {
+      const w = p >> 1, mat = M[i * 3]; W[w] = Math.round(V[q] * k); W[w + 1] = Math.round(V[q + 1] * k); W[w + 2] = Math.round(V[q + 2] * k); B[p + 6] = M[i * 3 + 1] ? 255 : 0;
+      B[p + 8] = r(V[q + 3]); B[p + 9] = r(V[q + 4]); B[p + 10] = r(V[q + 5]); B[p + 11] = Math.round(127 * Math.min(1, 0.72 + 0.28 * Math.max(0, V[q + 4] + 0.6))); B[p + 12] = B[p + 13] = B[p + 14] = 128;
+      B[p + 15] = mat; B[p + 16] = M[i * 3 + 2]; B[p + 17] = Math.min(255, Math.round((mat === 10 ? V[q + 6] : V[q + 6] / dem) * 255));
     }
-    return { V, I: new Uint32Array(this.I), mil: [0, 0, 0], dem, nv: n };
+    return { V: T, I: this.J.slice(0, this.ni), mil: [0, 0, 0], dem, nv: n };
   }
 }
 

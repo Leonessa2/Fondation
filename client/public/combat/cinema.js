@@ -2,8 +2,8 @@
 // (#reel=…, comme replay.html) ; sans elles, la page montre les mises en scène de démonstration (cinema-scenes.js).
 import { Moteur, Sol, norme } from './cinema-moteur.js';
 import { Effets } from './cinema-effets.js';
-import { Bataille, GENRES, STRUCTURES, mat } from './cinema-bataille.js';
-import { hasard } from './cinema-atelier.js';
+import { Bataille, GENRES, LIGUES, STRUCTURES, mat } from './cinema-bataille.js';
+import { Atelier, hasard } from './cinema-atelier.js';
 import * as VEH from './cinema-vehicules.js';
 import * as VILLES from './cinema-villes.js';
 import * as OUVRAGES from './cinema-infras.js';
@@ -34,7 +34,7 @@ function lireCombat() {
   const unites = (R.unites || []).map((u) => { const base = u.type === 'tank' ? (GENRES[u.modele] ? u.modele : 'char') : u.type; return { camp: u.camp === 'A' ? 'A' : 'D', type: GENRES[base] || base === 'bat' || base === 'ruche' ? base : 'gru' }; }), n = unites.length; if (!n) throw Error('aucune unité');
   const salves = (R.salves || []).slice(0, 30).map((s) => (s || []).filter((t) => num(t.de) < n && num(t.vers) < n).map((t) => ({ de: num(t.de) | 0, vers: num(t.vers) | 0, touche: !!t.touche, degats: num(t.degats) }))), N = salves.length, suite = (v) => (Array.isArray(v) && v.length ? Array.from({ length: N + 1 }, (_, k) => part(v[Math.min(k, v.length - 1)])) : undefined);
   if (!N) throw Error('aucune salve');
-  return { unites, salves, sante: Array.from({ length: N + 1 }, (_, k) => unites.map((_, i) => part((R.sante || [])[k]?.[i]))), sante_base: suite(R.sante_base), bouclier: suite(R.bouclier), base: R.base === true, structure: STRUCTURES[R.structure] ? R.structure : undefined, nom: R.structure ? txt(R.who?.[1]) : '', duel: R.duel === true, titre: txt(R.titre), noms: [txt(R.noms?.[0]), txt(R.noms?.[1])], who: Array.isArray(R.who) ? R.who.map(txt) : null, essaim: unites.some((u) => ['gru', 'cra', 'beh', 'ail', 'aig', 'spo', 'ruche'].includes(u.type)) ? 1 : 0, lieu: ['aliare', 'celean'].includes(R.lieu) ? R.lieu : unites.some((u) => u.type === 'ruche') ? 'teide-essaim' : 'teide-ete', soir: ['metropole', 'capitale'].includes(R.structure) ? 1 : 0, issue: { k: txt(R.issue?.k), h: txt(R.issue?.h), txt: txt(R.issue?.txt) } };
+  return { unites, salves, sante: Array.from({ length: N + 1 }, (_, k) => unites.map((_, i) => part((R.sante || [])[k]?.[i]))), sante_base: suite(R.sante_base), bouclier: suite(R.bouclier), base: R.base === true, structure: STRUCTURES[R.structure] ? R.structure : undefined, nom: R.structure ? txt(R.who?.[1]) : '', duel: R.duel === true, ligue: Object.hasOwn(LIGUES, R.ligue) ? R.ligue : 'inconnue', titre: txt(R.titre), noms: [txt(R.noms?.[0]), txt(R.noms?.[1])], who: Array.isArray(R.who) ? R.who.map(txt) : null, essaim: unites.some((u) => ['gru', 'cra', 'beh', 'ail', 'aig', 'spo', 'ruche'].includes(u.type)) ? 1 : 0, lieu: ['aliare', 'celean'].includes(R.lieu) ? R.lieu : unites.some((u) => u.type === 'ruche') ? 'teide-essaim' : 'teide-ete', soir: ['metropole', 'capitale'].includes(R.structure) ? 1 : 0, issue: { k: txt(R.issue?.k), h: txt(R.issue?.h), txt: txt(R.issue?.txt) } };
 }
 
 let M, B, E, R, ciel, sols = {}, rochers = [], horloge = 0, vitesse = 1, pause = false, fini = false, portraits = {}, scene = null, SCENES = null, chargement = 0;
@@ -89,7 +89,7 @@ function toit(x, z) { const s = B.s; if (!s || !M.modeles[s.m]?.src) return -99;
 /** Un regard dégagé : rien autour de l'objectif, et rien entre lui et ce qu'il montre, au centre comme sur les côtés. */
 function degage(o, v, e = .9) { for (let i = 0; i < 12; i++) { const a = i * .524, r = i % 2 ? .28 : .5; if (toit(o[0] + Math.cos(a) * r, o[2] + Math.sin(a) * r) > o[1] - .10) return 0; } const d = [v[0] - o[0], v[1] - o[1], v[2] - o[2]]; let n = 0; for (const w of [-.42, -.2, 0, .2, .42]) { const c = Math.cos(w), s = Math.sin(w), x = d[0] * c - d[2] * s, z = d[0] * s + d[2] * c; let ok = 1; for (let i = 1; i < 26 && ok; i++) { const q = (i / 26) * e; if (toit(o[0] + x * q, o[2] + z * q) > o[1] + d[1] * q) ok = 0; } n += ok; } return n / 5; }
 const PLANS = {
-  ouverture(u) { const a = B.centre('A'), d = but(), s = B.s, q = lisse(0, 1, u); let r = 0; for (const e of B.mobiles) if (e.air && e.u.camp === 'A') r = Math.max(r, a[0] - e.x + e.k * 2.6); r = Math.max(0, r - 4.9); /* derrière les appareils, jamais au milieu d'eux */ const g = s?.forme ? s.bouclier * s.forme[0] : 0; /* un ouvrage très haut : on recule et on lève les yeux, pour le voir jusqu'en haut */ return { o: pos(a, -7.5 - r - g * .22 + 2.6 * q, 4.6 - 1.2 * q, 6.2 + r * .35 + g * .10 - 3.6 * q), v: mel3(a, [d[0], d[1] + (s ? s.h * .3 : 0) + g * .20, d[2]], .72 + .16 * q), f: g ? .74 : .66, ou: .15 }; },
+  ouverture(u) { const a = B.centre('A'), d = but(), s = B.s, q = lisse(0, 1, u); let r = 0; for (const e of B.mobiles) if (e.air && e.u.camp === 'A') r = Math.max(r, a[0] - e.x + e.k * 2.6); r = Math.max(0, r - 4.9); /* derrière les appareils, jamais au milieu d'eux */ const g = s?.haut > 9 ? s.haut * 1.1 : 0; /* un ouvrage très haut : on recule et on lève les yeux, pour le voir jusqu'en haut */ return { o: pos(a, -7.5 - r - g * .22 + 2.6 * q, 4.6 - 1.2 * q, 6.2 + r * .35 + g * .10 - 3.6 * q), v: mel3(a, [d[0], d[1] + (s ? s.h * .3 : 0) + g * .20, d[2]], .72 + .16 * q), f: g ? .74 : .66, ou: .15 }; },
   epaule(u, e) { const p = corps(e), d = but(), k = e.u.g.k * (e.u.g.vif ? 1.5 : 1.7), c = e.u.camp === 'A' ? 1 : -1, v = loin(p, c > 0 ? [d[0], d[1] + (B.s ? B.s.h * .28 : 0), d[2]] : B.centre('A'), k * 6 + 7, .9); v[1] = Math.min(v[1], p[1] + k * .9 + Math.hypot(v[0] - p[0], v[2] - p[2]) * .14); /* une cible en l'air ne fait pas perdre le sujet */ return { o: pos(p, -c * (k * (4.6 - .9 * u) + 1.1), k * 1.7 + .5, k * 1.9 + .75 + .35 * u), v, f: .68, ou: .03 }; },
   // D1499 : depuis la base. Le rempart, au-dessus du parapet, l'assaut contre le bouclier à ses pieds ; la vigie, par-dessus les toits ; et du dehors, le pied du bouclier et son sommet
   rempart() {
@@ -98,7 +98,7 @@ const PLANS = {
     return b ? { o: b, v, f: .92, ou: 0, dans: 1 } : { ...PLANS.vigie(), rate: 1 }; },
   vigie() { const s = B.s, a = B.centre('A'); return { o: [s.x + .62 * s.k, s.y + .86 * s.k, s.z + .52 * s.k], v: [s.x - .9 * s.k, s.y + (B.nuee ? .55 : .10) * s.k, s.z + (a[2] - s.z) * .25 - .10 * s.k], f: .90, ou: 0, dans: 1 }; },
   pied() { const s = B.s, a = 2.35, R = s.bouclier + 3.4, x = s.x + Math.cos(a) * R, z = s.z + Math.sin(a) * R; return { o: [x, B.h(x, z) + .55, z], v: [s.x - s.bouclier * .28, s.y + s.bouclier * .62, s.z + 1], f: 1.02, ou: 0 }; },
-  sommet() { const s = B.s, h = s.dome && !s.dome.tt ? s.bouclier * (s.forme?.[0] || 1) : Math.max(s.haut || 0, s.h * 1.3); return { o: [s.x - s.r * 1.15, s.y + h * 1.42, s.z + s.r * 1.10], v: [s.x + .4, s.y + h * .52, s.z - .5], f: .82, ou: 0 }; },
+  sommet() { const s = B.s, h = s.dome && !s.dome.tt ? s.bouclier * (s.forme?.h || 1) : Math.max(s.haut || 0, s.h * 1.3); return { o: [s.x - s.r * 1.15, s.y + h * 1.42, s.z + s.r * 1.10], v: [s.x + .4, s.y + h * .52, s.z - .5], f: .82, ou: 0 }; },
   nuee() { const s = B.s, L = B.mobiles.filter((e) => e.air && e.u.camp === 'A' && !e.mort); if (!L.length) return PLANS.large(.5); let x = 0, y = 0, z = 0; for (const e of L) { x += e.x; y += e.y; z += e.z; } x /= L.length; y /= L.length; z /= L.length; const d = s ? [s.x, s.y + s.h, s.z] : B.centre('D'), D = norme([d[0] - x, 0, d[2] - z]); return { o: [x - D[0] * 5.4 - D[2] * 2.6, y + 1.5, z - D[2] * 5.4 + D[0] * 2.6], v: [x + D[0] * 9, y - .8, z + D[2] * 9], f: .84, ou: 0 }; },
   /** L'appareil vient vers l'objectif et passe tout près : la caméra l'attend, un peu en contrebas de sa route. */
   passage(u, e) { const v = e.u.g.v, k = e.k, D = norme([e.dir[0], e.dir[1] * .4, e.dir[2]]), q = [e.x + D[0] * v * 1.5, e.y + D[1] * v * 1.5, e.z + D[2] * v * 1.5], w = 1.1 + k * 3.2; return { o: [q[0] - D[2] * w, q[1] - k * .9, q[2] + D[0] * w], v: [e.x + D[0] * v * .35, e.y + D[1] * v * .35, e.z + D[2] * v * .35], f: .80, ou: 0, m: [e.x, e.y, e.z] }; },
@@ -233,14 +233,25 @@ function photos() {
 
 /* ------------------------------------------------------------------ vie de la page */
 const SECRET = { banc: 0 };
+/** D1710 : ce que la scène demandera à la carte graphique en plus de ses modèles ; commandé d'avance, tout se prépare ensemble. */
+function commande(R) {
+  const a = (t) => R.unites.some((u) => u.type === t), q = R.base ? STRUCTURES[R.structure || 'colonie'].m : '', fin = (R.sante_base || R.santeBase || [1]).at(-1), v = { metropole: 1.2, capitale: 1.2 }[q] || (INFRAS[q] ? 2 : 1); M.infeste = q === 'colonie' && fin <= .001 && R.unites.some((u) => u.camp === 'A' && GENRES[u.type]?.vif && GENRES[u.type].m !== 'inf') ? 1 : 0;
+  M.demande('herbe'); if (R.essaim) M.demande('vif'); for (const g of [0, 1, 2]) { if (q && q !== 'ruche') M.demande(`machine|${v}|${g}${M.infeste ? '|m' : ''}`); if (g < 2) M.demande('machine|0|' + g); }
+  if (a('ruche') || M.infeste) ['mucus', 'ombremucus'].forEach((k) => M.demande(k)); if (R.base) M.demande(STRUCTURES[R.structure]?.forme ? 'contour' : 'bouclier'); if (q === 'colonie' || q === 'superviseur' || (a('train') && !R.base)) M.demande('verre'); if (q === 'barrage') M.demande('eau'); }
+/** Quand chaque étape du chargement s'est finie, en millisecondes (lu par outils/modeles3d/poids.mjs). */
+const etape = (n) => { (window.__temps ||= {})[n] ??= Math.round(performance.now()); };
 async function lance(r) {
-  const n = ++chargement; R = r; fini = false; horloge = 0; plan = null; $('res').classList.remove('on'); voile(1); await modeles(R); const sol = (sols[R.lieu] = await (sols[R.lieu] ||= Sol.charge(R.lieu))); if (n !== chargement) return;
+  const n = ++chargement; R = r; fini = false; horloge = 0; plan = null; $('res').classList.remove('on'); voile(1); commande(R); etape('page'); const suit = (n, p) => Promise.resolve(p).then((v) => { etape(n); return v; }), [sol] = await Promise.all([suit('sol', (sols[R.lieu] ||= Sol.charge(R.lieu))), suit('moteur', (M.prete ||= M.pret())), suit('modeles', modeles(R))]); sols[R.lieu] = sol; if (n !== chargement) return;
   E = new Effets((x, z) => B.h(x, z)); { const q = CIELS[R.lieu].sable, m = Math.max(...q); E.sable = q.map((v) => mel(1, v / m, .62)); } B = new Bataille(M, sol, E, R, son); B.toit = toit; B.plans = grille(); M.lieu(sol, M.niveau < 3, B.mucus); rochers = seme(B); ciel = R.soir ? { ...CIELS[R.lieu], ...SOIR } : CIELS[R.lieu]; if (B.air && !B.s) ciel = { ...ciel, brume: ciel.brume * .7 };
-  if (SECRET.banc) return; photos(); taille(); tableau(); for (let i = 0; i < 6; i++) B.pas(1 / 30); B.t = 0; voile(0); der = performance.now();
+  if (SECRET.banc) return; etape('lieu'); await M.verifie(); etape('programmes'); if (n !== chargement) return; photos(); etape('portraits'); taille(); tableau(); for (let i = 0; i < 6; i++) B.pas(1 / 30); B.t = 0; voile(0); der = performance.now(); if (!vu) { vu = 1; document.body.dataset.pret = 1; } ensuite(sol);
 }
+/** D1710 : le combat est à l'écran ; ce qui l'affine arrive ensuite : les films de feu (d'abord petits), puis les grandes images. */
+let vu = 0, feu = 0; const FILMS = ['boum', 'poudre', 'noire', 'acide', 'jet', 'terre', 'flamme'];
+async function ensuite(sol) { try { if (!feu) { feu = 1; await M.planches(FILMS, '_p'); } if (M.niveau < 3 && !M.leger) { await sol.grand(); if (feu < 2) { feu = 2; await M.planches(FILMS, ''); } } } catch (e) { console.warn('Replay 3D : images fines absentes', e); } document.body.dataset.plein = 1; }
 function voile(v) { $('voile').classList.toggle('on', !!v); }
 function taille() { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, Math.sqrt(2.9e6 / (w * h))); M.dimensionne(Math.round(w * d), Math.round(h * d)); }
 function dessine() {
+  if (sols[R.lieu]?.neuf && (cam.n !== coupe_ || window.__pas)) { M.affine(sols[R.lieu]); M.dim.cle = null; } coupe_ = cam.n; // les grandes images du sol prennent leur place sur une coupe
   B.oeil = cam.oeil; B.montre(rochers); E.range(cam.oeil, cam.vise); const s = B.s, domes = [], ta = CIELS[R.lieu].sable;
   if (s?.genre === 'colonie' && !(s.tombe && B.t - s.tombe > .9)) domes.push({ c: [s.x, s.y + VERRIERE.y * s.k, s.z, VERRIERE.r * s.k], verre: 2, tombe: s.tombe ? 1 : 1 - s.sante }); if (s?.dome) { const q = s.dome.tt ? Math.max(1e-3, B.t - s.dome.tt) : 0; if (q < 2.9) domes.push({ c: [s.x, s.y - .1, s.z, s.bouclier], forme: s.forme, force: Math.max(.05, s.dome.force), tombe: q, coups: s.coups, faille: s.faille }); }
   if (s?.genre === 'superviseur' && !s.tombe) domes.push({ c: [s.x, s.y + 1.86 * s.k, s.z, .200 * s.k], verre: 1 });
@@ -249,13 +260,24 @@ function dessine() {
 }
 function avance(dt) { B.pas(dt); }
 let der = 0; const temps = [];
+/** D1710 : la qualité de départ. Celle que la page demande (?niveau=), sinon celle que cet appareil a tenue la dernière fois, sinon d'après
+    sa carte graphique et sa mémoire. Un petit appareil part tout de suite en léger, au lieu de tout charger puis de baisser cran par cran. */
+const GARDE = 'fondation-replay-qualite';
+function depart(c) {
+  let n = Math.min(4, Math.max(0, Number(Q.get('niveau')) || 0)); try { const g = JSON.parse(localStorage.getItem(GARDE)); if (g && Date.now() - g.t < 6048e5) return Math.max(n, g.n); } catch { /* rien de gardé */ }
+  let carte = ''; try { const g = document.createElement('canvas').getContext('webgl2'), x = g.getExtension('WEBGL_debug_renderer_info'); carte = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)); g.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* carte inconnue */ }
+  const mem = navigator.deviceMemory || 8, tel = navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 700;
+  if (/swiftshader|llvmpipe|basic render/i.test(carte)) n = 4; else if (mem <= 4 || (navigator.hardwareConcurrency || 8) <= 4 || /intel.*(hd|uhd) graphics|gma|mali-[gt]?[3-6]\d\b|adreno.*[3-5]\d\d/i.test(carte)) n = Math.max(n, 3); else if (tel || /iris|vega|radeon(\(tm\))? graphics|adreno|mali|powervr/i.test(carte)) n = Math.max(n, 2);
+  return n;
+}
+const retiens = () => { try { localStorage.setItem(GARDE, JSON.stringify({ n: M.niveau, t: Date.now() })); } catch { /* navigation privée */ } };
 /** D1482 : avant de baisser la qualité, huit images sans rien dessiner donnent la cadence de l'écran lui-même. Un
     navigateur bridé à 30 images par seconde ne gagnerait rien à une image plus pauvre : on ne baisse que si c'est le replay qui traîne. Deux sondes au début :
     une seule, prise pendant un à-coup, ferait croire à un écran lent. */
-let sonde = null, cadence = 0, lent = 0, sondes = 0;
+let sonde = null, coupe_ = -1, cadence = 0, lent = 0, sondes = 0;
 function image(now) {
   requestAnimationFrame(image); if (!B || !B.plans) return; const brut = Math.min(.25, (now - der) / 1000); der = now; if (document.hidden) return;
-  if (sonde) { sonde.push(brut * 1000); if (sonde.length < 8) return; const c = sonde.slice(3).sort((a, b) => a - b)[2]; cadence = sondes++ === 1 ? Math.min(cadence, c) : c; sonde = null; const m = lent; temps.length = 0; if (m > cadence * 1.25) { if (M.niveau < 4) { M.niveau++; taille(); } else if (m > 62 && DU_JEU) repli('trop lent'); } return; }
+  if (sonde) { sonde.push(brut * 1000); if (sonde.length < 8) return; const c = sonde.slice(3).sort((a, b) => a - b)[2]; cadence = sondes++ === 1 ? Math.min(cadence, c) : c; sonde = null; const m = lent; temps.length = 0; if (m > cadence * 1.25) { if (M.niveau < 4) { M.niveau++; taille(); retiens(); } else if (m > 62 && DU_JEU) repli('trop lent'); } return; }
   if (!window.__fixe) { temps.push(brut); if (temps.length >= 45) { const m = temps.slice().sort((a, b) => a - b)[22] * 1000; temps.length = 0; if (m > Math.max(26, sondes > 1 ? cadence * 1.25 : 0)) { lent = m; sonde = []; return; } } }
   if (window.__pas) return; let dt = pause ? 0 : Math.min(.05, brut) * vitesse; const m = B.moment; if (m && m.genre === 'chute' && B.t - m.t < 1.6) dt *= .38; else if (m && m.genre === 'dome' && B.t - m.t < 1.0) dt *= .55; if (dt) { const n = Math.ceil(dt / .034); for (let i = 0; i < n; i++) avance(dt / n); }
   camera(dt || 1e-3); dessine(); maj(); if (!fini && B.t > B.fin + (B.s?.tombe ? 4.2 : 2.6)) { fini = true; resultat(); }
@@ -272,10 +294,10 @@ if (DU_JEU && !INTEGRE) { const x = document.createElement('button'); x.classNam
 
 (async () => {
   try {
-    M = new Moteur(cv); const petit = (navigator.deviceMemory || 8) <= 4 || Math.min(screen.width, screen.height) < 700, p = M.planches(['m3/feu_boum.webp', 'm3/feu_poudre.webp', 'm3/feu_noire.webp', 'effet_acide.webp', 'm3/feu_jet.webp', 'm3/feu_terre.webp', 'm3/feu_flamme.webp'], petit ? 1024 : 2048); let r;
+    M = new Moteur(cv, depart(cv)); Atelier.leger = M.leger ? 1 : 0; let r;
     if (DU_JEU) { try { r = lireCombat(); } catch { $('voile').textContent = 'Ce combat ne peut pas être rejoué.'; return; } }
     else { const SC = await import('./cinema-scenes.js'), h0 = location.hash.slice(1), dit = h0.startsWith('essai=') ? h0.slice(6) : null; SCENES = { ...SC.SCENES, hasard: ['Au hasard', () => SC.essai(dit && !SCENES.vu && (SCENES.vu = 1) ? dit : SC.tirage((Math.random() * 1e6) | 0))] }; Object.defineProperty(SCENES, 'vu', { value: 0, writable: true, enumerable: false }); const q = dit ? 'hasard' : h0; scene = SCENES[q] ? q : 'couvee'; const grille = document.createElement('div'), choix = document.createElement('button'); choix.textContent = 'Scènes : ' + SCENES[scene][0]; choix.onclick = () => $('tabs').classList.toggle('ouvert'); $('tabs').append(choix, grille); addEventListener('pointerdown', (e) => { if (!$('tabs').contains(e.target)) $('tabs').classList.remove('ouvert'); }); const va = (k) => { scene = k; history.replaceState(null, '', location.pathname + location.search + '#' + k); [...grille.children].forEach((b) => b.classList.toggle('on', b.dataset.k === k)); choix.textContent = 'Scènes : ' + SCENES[k][0]; $('tabs').classList.remove('ouvert'); return lance(SCENES[k][1]()); }; for (const k in SCENES) { const b = document.createElement('button'); b.textContent = SCENES[k][0]; b.dataset.k = k; b.classList.toggle('on', k === scene); b.onclick = () => va(k).catch((e) => repli(e.message)); grille.appendChild(b); } r = SCENES[scene][1](); }
-    await Promise.all([M.pret(), p]); M.niveau = Math.max(0, Number(Q.get('niveau')) || 0); await lance(r); requestAnimationFrame(image); document.body.dataset.pret = 1;
+    await lance(r); requestAnimationFrame(image);
   } catch (e) { console.error(e); document.body.dataset.erreur = e.message; repli(e.message); }
 })();
 window.__cine = { PLANS, toit, degage, silhouette, banc: async (r) => { SECRET.banc = 1; await lance(r); SECRET.banc = 0; plan = null; return B; }, plan: () => ({ n: plan?.n, e: suivi?.e }), etat: () => ({ plan: plan?.n, q: plan?.q, u: suivi?.e?.u.type, oeil: cam.oeil.map((v) => +v.toFixed(2)), sol: +B.h(cam.oeil[0], cam.oeil[2]).toFixed(2), leve: +(cam.leve || 0).toFixed(2), vise: cam.vise.map((v) => +v.toFixed(2)) }), get B() { return B; }, get M() { return M; }, get E() { return E; }, cam, avance, camera, dessine, maj, lance, get SCENES() { return SCENES; }, saut(t, dt = 1 / 30) { saute = true; while (B.t < t) { avance(dt); if (B.t > t - 2) camera(dt); } saute = false; camera(dt); dessine(); maj(); } };
