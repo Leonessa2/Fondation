@@ -28,11 +28,9 @@ export const GENRES = {
 };
 /** Les structures : modèle, taille, rayon des murs (personne n'y entre ni n'en sort), hauteur visée, replat du terrain, ech : taille
  * des troupes devant elles (une ville n'a pas la taille d'un char), enf : enfoncement, pour qu'elle soit posée au sol. */
-/** D1710 : le bouclier du Superviseur suit son contour (Preda : « juste une protection pour son contour ») : l'esplanade et ses tourelles, puis la tour. */
-const CONTOURS = {
-  peau: contour([[1.25, 0], [1.25, .16], [1.20, .44], [1.10, .52], [.56, .52], [.47, .58], [.33, .84], [.315, 1.03], [.285, 1.05], [.27, 1.42], [.25, 1.44], [.24, 1.64], [.35, 1.70], [.35, 1.80], [.27, 1.85], [.25, 1.98], [.14, 2.08], [0, 2.09]], 1.26, { E: [1.04, 1.43, 1.76] }),
-  enceinte: contour([[1.26, 0], [1.26, .30], [1.25, .50], [1.22, .72], [1.18, .88]], 1.26, { ouvert: 1 }),
-};
+/** D1710 : le bouclier du Superviseur n'est pas un dôme (Preda : « juste une protection pour son contour ») : une enceinte autour de l'esplanade et de ses
+ *  tourelles, ouverte en haut, la tour dépasse. */
+const ENCEINTE = contour([[1.26, 0], [1.26, .30], [1.25, .50], [1.22, .72], [1.18, .88]], 1.26, { ouvert: 1 });
 /** D1710 : la ligue d'une colonie se lit comme sur le modèle d'origine (colonie_rendu.html) : même bâtiment, mais ses lampes, le filet de son mur et ses
  *  quelques panneaux peints sont à la couleur de la ligue. Blanc : un colon sans ligue. Ligue inconnue (la base d'un autre, D700) : signalisation éteinte. */
 export const LIGUES = {
@@ -53,7 +51,7 @@ export const STRUCTURES = {
   residences: { m: 'residences', k: 4.4, r: 6.1, h: 2.8, haut: 6.4, replat: { r: 6.8, bord: 5 }, bouclier: 7.0, nom: 'Résidences', a: 0, ech: .54, enf: -.018, peint: [.145, .150, .155], chute: 'blocs' },
   arsenal: { m: 'arsenal', k: 4.4, r: 6.1, h: 1.9, replat: { r: 6.8, bord: 5 }, bouclier: 6.9, nom: 'Arsenal', a: 0, ech: .56, enf: -.018, peint: [.088, .112, .104], chute: 'blocs' },
   metropole: { m: 'metropole', k: 6.0, r: 8.9, h: 4.6, replat: { r: 10, bord: 6 }, bouclier: 10.6, nom: 'Métropole', a: 0, ech: .40, enf: .01 },
-  superviseur: { m: 'superviseur', k: 5.0, r: 5.9, h: 6.2, haut: 10.6, replat: { r: 6.7, bord: 5 }, bouclier: 6.3, forme: CONTOURS.enceinte, nom: 'Superviseur', a: .42, ech: .54, enf: .010 },
+  superviseur: { m: 'superviseur', k: 5.0, r: 5.9, h: 6.2, haut: 10.6, replat: { r: 6.7, bord: 5 }, bouclier: 6.3, forme: ENCEINTE, nom: 'Superviseur', a: .42, ech: .54, enf: .010 },
   barrage: { m: 'barrage', k: 6.0, r: 7.6, h: 3.2, replat: { r: 8.6, bord: 5 }, nom: 'Barrage', a: .52, ech: .52, enf: .008, sansMur: 1 },
   capitale: { m: 'capitale', k: 5.6, r: 9.6, h: 6.0, replat: { r: 10.4, bord: 6 }, bouclier: 10.8, nom: 'Capitale', a: 0, ech: .40, enf: .01 },
 };

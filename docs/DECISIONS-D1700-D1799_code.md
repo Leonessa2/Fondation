@@ -168,7 +168,7 @@ La suie noircissait un ouvrage presque d’un bloc et on ne voyait plus son arch
 - **Jamais essayé** sur un vrai petit PC ni sur un vrai téléphone : le petit PC est simulé (processeur quatre fois plus lent, 10 Mb/s), avec la carte graphique du PC d'essai.
 
 ### Bouclier du Superviseur
-- Deux essais, montrés à Preda : (1) une paroi collée à la silhouette ; (2) une **enceinte autour du socle, ouverte en haut**, la tour dépasse. **L'essai 2 est en place (PROVISOIRE, choix de Preda attendu, Q-K347)** ; l'essai 1 reste dans le code (`CONTOURS.peau`, `cinema-bataille.js`).
+- Deux essais, montrés à Preda : (1) une paroi collée à la silhouette ; (2) une **enceinte autour du socle, ouverte en haut**, la tour dépasse. **Preda a choisi l'essai 2 le 23/12 (« Enceinte ouverte », Q-K347)** ; l'essai 1 est retiré du code.
 - Le haut de l'enceinte s'éteint cellule par cellule. Impacts, usure (bleu, lilas, rouge), rupture, tirs et vols suivent cette forme. Les autres ouvrages gardent leur dôme.
 
 ### Colonies selon la ligue
