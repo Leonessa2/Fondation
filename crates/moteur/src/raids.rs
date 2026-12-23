@@ -1103,9 +1103,6 @@ mod tests {
         // D1454 : la base et ses quatre tourelles, d'un seul bloc, à l'état de la base.
         let tours = |c: &Combat| -> f64 {
             assert_eq!(c.raid.as_ref().unwrap().tourelles, 4);
-            // D1720 : elles ont leurs munitions : leur type d'attaque est au rapport.
-            let percante = crate::armes::Attaque::Percante;
-            assert_eq!(c.raid.as_ref().unwrap().attaques, vec![percante; 4]);
             let bat = c.unites.iter().position(|u| u.genre == "bat").unwrap();
             c.sante[0][bat] * 4.0
         };
@@ -1125,6 +1122,21 @@ mod tests {
             .vaisseaux
             .iter()
             .all(|v| v.degats_pct >= 100.0));
+    }
+
+    /// D1720 : le rapport dit comment tire chaque tourelle ; celle qui n'a pas ses munitions n'y est pas.
+    #[test]
+    fn le_rapport_dit_le_type_des_tourelles_qui_tirent() {
+        let ici = donnees_de("aliare");
+        let mut base = cible(); // des munitions magiques, aucune perçante
+        base.tourelles = vec![
+            "tourelle_percante_2".to_string(),
+            "tourelle_magique_2".to_string(),
+        ];
+        let combat = jouer(ici, &raiders(2, 1), 0, &base, 0.0, 7_000, &[], 0.0);
+        let raid = combat.raid.unwrap();
+        assert_eq!(raid.tourelles, 2);
+        assert_eq!(raid.attaques, vec![crate::armes::Attaque::Magique]);
     }
 
     #[test]
