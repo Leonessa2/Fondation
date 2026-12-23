@@ -225,7 +225,7 @@
     },
     "plateforme": {
       "nom": "Plateforme de surveillance",
-      "sorte": "À toi",
+      "sorte": "À toi",
       "texte": "Un Radar que tu as laissé là. Tout pillard qui passe dans son rayon est vu par ta planète entière ; lui n’en sait rien.",
       "rayon": "Rayon",
       "tient": "Tient encore"

@@ -2,6 +2,7 @@
   // D1802 à D1804 : raider une colonie d'une autre planète, dans sa fiche. Tout colon y envoie une flotte tout droit ; un
   // Raider choisit aussi la route discrète, qui contourne les Superviseurs, et tire une salve de son Lance-missiles sur le
   // bouclier ou sur les flottes en renfort que sa flotte voit de là-bas.
+  import { untrack } from 'svelte';
   import { api } from '../../lib/api';
   import { demander, jeu } from '../../lib/base.svelte';
   import { nomFlotte } from '../../lib/flottes';
@@ -28,15 +29,18 @@
   $effect(() => {
     if (!cle) return;
     const demandee = cle;
-    routes = {};
-    for (const flotte of flottes)
-      void api
-        .routesRaid({ flotte, base: colonie.nom })
-        .then((r) => {
-          if (demandee === cle) routes[flotte] = r;
-        })
-        // Sans réponse, il reste le départ tout droit.
-        .catch(() => {});
+    // Une demande par colonie et par flotte : la liste des flottes, elle, est refaite à chaque seconde.
+    untrack(() => {
+      routes = {};
+      for (const flotte of flottes)
+        void api
+          .routesRaid({ flotte, base: colonie.nom })
+          .then((r) => {
+            if (demandee === cle) routes[flotte] = r;
+          })
+          // Sans réponse, il reste le départ tout droit.
+          .catch(() => {});
+    });
   });
   const partir = (flotte: number, discrete: boolean) =>
     void demander(() => api.raid({ flotte, base: colonie.nom, discrete }), remplir(t.parti, { nom: nomFlotte(vue, flotte), cible: colonie.nom }));

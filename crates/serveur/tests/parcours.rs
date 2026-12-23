@@ -10361,7 +10361,7 @@ async fn un_logistic_depanne_la_flotte_d_un_voisin(base: PgPool) {
     let point = [2_000.0, 1_500.0];
     modifier(&base, "Avant-poste de Sam", |e| {
         e.tutoriel = moteur::etat::TUTO_FINI;
-        e.tx = 5_000.0;
+        e.tx = 5_000;
         let mut f = flotte_a(point, "buggy", &[]);
         f.vaisseaux[0].degats_pct = 60.0;
         e.flottes = vec![f];
@@ -10369,7 +10369,7 @@ async fn un_logistic_depanne_la_flotte_d_un_voisin(base: PgPool) {
     .await;
     modifier(&base, "Avant-poste de Lou", |e| {
         e.tutoriel = moteur::etat::TUTO_FINI;
-        e.tx = 1_000.0;
+        e.tx = 1_000;
         e.ligue = Some(Ligue::Support);
         e.flottes = vec![flotte_a(
             point,
@@ -10417,8 +10417,8 @@ async fn un_logistic_depanne_la_flotte_d_un_voisin(base: PgPool) {
 
     let r = agir(&lou, "/api/depanner", demande.clone()).await;
     assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
-    let paye = r.corps["fait"]["tx"].as_f64().unwrap();
-    assert!(paye > 0.0);
+    let paye = r.corps["fait"]["tx"].as_i64().unwrap();
+    assert!(paye > 0);
     let etat = |nom: &'static str| {
         let base = base.clone();
         async move {
@@ -10434,15 +10434,25 @@ async fn un_logistic_depanne_la_flotte_d_un_voisin(base: PgPool) {
         etat("Avant-poste de Sam").await,
         etat("Avant-poste de Lou").await,
     );
-    assert!((chez_sam.tx - (5_000.0 - paye)).abs() < 0.01);
-    assert!((chez_lou.tx - (1_000.0 + paye)).abs() < 0.01);
+    assert_eq!(chez_sam.tx, 5_000 - paye);
+    assert_eq!(chez_lou.tx, 1_000 + paye);
     assert_eq!(chez_sam.flottes[0].vaisseaux[0].degats_pct, 0.0);
-    assert!(!chez_sam.flottes[0].depannage);
     assert_eq!(chez_lou.flottes[0].soute.get("plaque"), Some(&3.0));
+    // Il lui manque encore du carburant : elle appelle toujours, sans rien à réparer.
+    let vus = appels().await;
+    assert_eq!(vus.len(), 1, "{vus:?}");
+    assert_eq!(vus[0]["besoins"]["points"], 0.0);
+    modifier(&base, "Avant-poste de Lou", |e| {
+        e.flottes[0].soute.insert("carburant".into(), 1_000.0);
+    })
+    .await;
+    let r = agir(&lou, "/api/depanner", demande.clone()).await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
     // Servie, elle n'appelle plus.
+    assert!(!etat("Avant-poste de Sam").await.flottes[0].depannage);
     assert!(appels().await.is_empty());
     let r = agir(&lou, "/api/depanner", demande).await;
-    assert_ne!(r.statut, StatusCode::OK);
+    assert_eq!(r.corps["erreur"], "depannage_fini");
 }
 
 /// D1803, D1804 : un Raider en escale compare ses deux routes, tire une salve sur le bouclier de la colonie visée, puis part par

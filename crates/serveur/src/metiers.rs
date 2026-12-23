@@ -355,7 +355,7 @@ pub(crate) async fn plateformes(
 
 /// D1813 : la Capitale paie les flottes du Support qui se sont battues avec le bastion `nom`. `issue` : les points qu'il a perdus et
 /// les bêtes encore debout ; le même combat est rejoué sans elles (`bastion` : avant le combat) pour savoir ce qu'elles valaient.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
 pub(crate) fn payer_soutiens(
     d: &moteur::donnees::Donnees,
     r: &moteur::front::ReglesFront,

@@ -165,6 +165,7 @@ pub fn vitesse_u_s(d: &Donnees, etat: &EtatBase, numero: usize) -> f64 {
 /// D1805 (Preda : le Raider « va s'en prendre aux infrastructures de la planète ennemie », « il fait son beurre en vendant
 /// du minerai exotique ») : sa flotte `numero` vient d'ôter `ote_pct` points d'état à une mine de la planète de `ici`, qui
 /// a encore `exotique_kg` d'exotique en stock ; elle en charge ce qui tient. Rend l'exotique et ce qu'elle a pris (kg).
+#[allow(clippy::too_many_arguments)]
 pub fn piller_mine(
     d: &Donnees,
     ici: &Donnees,
